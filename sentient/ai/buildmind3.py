@@ -152,8 +152,8 @@ def design3(spec, rng, critic=None, style=None, architect=None, district="reside
             tries=7, alts=(), repertoires=(), tier_max=None, max_floors=None):
     """Choose a generation-3 design for `spec` (an archetype spec).  Returns (spec, report).
 
-    max_floors: the most storeys the crew will raise (a town's own builders put up two-storey homes and shops; towers
-    of flats and offices keep the storeys that make them what they are)."""
+    max_floors: the most storeys the crew will raise (a town's own builders put up homes, shops and services of two
+    storeys at most - the towers of a town are its plan's)."""
     from ..build.city_engine import plot_blueprint
     from ..build.structures import catalogue as CAT
     best = None
@@ -199,7 +199,7 @@ def design3(spec, rng, critic=None, style=None, architect=None, district="reside
                 lo, hi = a1.floors_for(cand.get("tier", 1), cand.get("tech", 0.5), cand.get("culture"), (1, 2))
                 if not cand.get("floors"):
                     cand["floors"] = rng.randint(lo, max(lo, hi))
-                cand["floors"] = max(1, min(int(cand["floors"]), max(int(max_floors), lo)))
+                cand["floors"] = max(1, min(int(cand["floors"]), int(max_floors)))
         try:
             bp = plot_blueprint({"spec": cand, "rot": 0, "x0": 0, "z0": 0, "x1": cand["w"] - 1, "z1": cand["d"] - 1})
         except Exception:

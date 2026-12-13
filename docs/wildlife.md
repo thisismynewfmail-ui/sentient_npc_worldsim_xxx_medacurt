@@ -9,6 +9,7 @@ animals (pets, tamed livestock) and the things of the night use the same creatur
 |---|---|
 | `sentient/world/fauna.py` | the species catalogue (pure data and functions; the chunk generators import it) |
 | `sentient/world/terrain2.py` `FAUNA`, `_spawns` | generation 2: which species live in each biome, and one group per stocked chunk |
+| `sentient/world/terrain2.py` `FAUNA3`, `_spawns3` | generation 3: richer tables of the same species (a land group in about 30% of chunks, a second kind in 35% of those, a shoal in deep water in 30%), always on open ground - every animal of a group kept off a town's ground (its levelled and blended edge) and the roads; the spawn records are generation 2's |
 | `sentient/sim/ecology.py` | groups (`Herd`), regions (capacity, places, which chunks were stocked), breeding, return, seasons |
 | `sentient/sim/wildlife.py` | behaviour (`WildMind`): senses, herd movement, flight, hunting, rest, drinking, safe ground, birds |
 | `sentient/sim/creatures.py` | `Creature` and `CreatureManager`: the API the rest of the game uses, the tick, folding, saving |
@@ -152,7 +153,8 @@ numbered above every restored id). A world saved before this file existed loads 
 
 Adding a species:
 1. Add its entry to `fauna.SPECIES` (only what differs from `_BASE`), with drops that exist in `items.py`.
-2. Add it to the biomes it lives in, in `terrain2.FAUNA` and in its `habitat` (the test checks they agree).
+2. Add it to the biomes it lives in, in `terrain2.FAUNA` and in its `habitat` (the test checks they agree) - and in
+   `terrain2.FAUNA3` for generation-3 worlds (`tests/test_world_g3.py`).
    Never touch `terrain.py` (generation 1 is frozen).
 3. Give it a look in `web/js/models.js` `LOOK` (and `REARS` if it rears up); check it with
    `node tools/creature_gallery.mjs --species <id>`.

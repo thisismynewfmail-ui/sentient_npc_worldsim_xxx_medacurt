@@ -29,10 +29,20 @@ is frozen so old saves regenerate byte for byte; new worlds are generation 2.
 
 ### Versions
 
-`create_world(..., version=GEN_VERSION)` builds a generation-2 world; every town record carries `"gen": 2`, and
-`plot_blueprint` sends specs without it (generation 1) to `sentient/legacy`. `tests/golden_v1.py` regenerates a
-version-1 world and must print `ok   version-1 world generation is unchanged`: never change generation-1 output
-(new optional parameters with defaults are fine).
+`create_world(..., version=GEN_VERSION)` builds a world of the current generation (`GEN_VERSION = 3`); every town
+record carries its `"gen"`, and `plot_blueprint` sends specs without it (generation 1) to `sentient/legacy`, generation 2
+to the house and mega engines and generation 3 to the structure library (docs/structures.md). `tests/golden_v1.py`
+regenerates a version-1 world and must print `ok   version-1 world generation is unchanged`, and `tests/golden_v2.py`
+does the same for generation 2: never change the output of a frozen generation (new optional parameters with defaults
+are fine). A generation-3 world keeps `worldgen: 3` in its map features (`WorldMap2.worldgen`, absent for generation 2):
+the chunk generator's generation-3 branches (`terrain2` `ctx.g3`) and the map's own (below) follow it.
+
+**Town ground of generation 3** (`WorldMap2.column`): a town's ground is level out to 1.22 R (its last blocks' plots and
+the streets round them) and meets the land along an irregular edge out to about 1.6-1.9 R; where the grounds of two towns
+meet, the town a column lies deeper inside levels it (a neighbour's edge never lifts or sinks a town's streets); and a
+world road crossing a town keeps to the town's level - its streets are the road there. Generation 2 kept roads at their
+own grade and applied overlapping towns one after another, which buried stretches of town streets under a block of
+ground.
 
 ### The world map (`WorldMap2.build`)
 
@@ -104,15 +114,18 @@ middle, no ground cover within 1.1 r), on a road (a tree's low parts, any featur
 on it), at a site of the lost age, a wild structure or a rock formation (`_works3`: they level the ground and stamp over
 it - a trunk cut there would leave its crown in the air), over a cave mouth or a ravine (`_open_points3`), on a lava pool or
 a cliff. Every block of a tree or feature is joined face to face to the ground (`flora.py`: limbs are paths of face steps,
-leaf clusters grow outward from their middle, wide trunks and roots have feet). The flora costs about 13 ms of a chunk's
-35 ms (seed 1234, 2048 blocks; `tests/test_world_g3.py` reports it).
+leaf clusters grow outward from their middle, wide trunks and roots have feet). A wild chunk of generation 3 generates as
+fast as one of generation 2 (about 28 ms on the development machine, seed 1234, 2048 blocks: the column hashes are cheap and a
+tree is built only if it can reach into the chunk); `tests/test_world_g3.py` reports the time of every chunk it makes.
 
 ### Buildings
 
 Blueprints are local (the front door faces north, -z) and carry anchors (door, bed, seat, counter, station...)
 that the simulation uses; `walkcheck` rules keep every anchor reachable with the NPC movement rules
-(`tests/test_buildings.py`). Storeys are four high (slab plus three of air). Generation-2 blueprints are built by
-NPCs storey by storey (`meta["order"] = "storey"`, see building.md).
+(`tests/test_buildings.py`). Storeys are four high (slab plus three of air). Generation-2 and generation-3 blueprints are
+built by NPCs storey by storey (`meta["order"] = "storey"`, see building.md). Generation 3's buildings - the cultural
+structure library, the megastructures and the town planner's quarters and superblocks - are described in
+structures.md.
 
 ## World options (the New World screen)
 

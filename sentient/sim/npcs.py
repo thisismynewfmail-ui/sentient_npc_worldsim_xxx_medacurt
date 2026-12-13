@@ -2535,24 +2535,44 @@ class NPCManager:
         return None
 
     def warm_spot(self, n):
-        """Somewhere warm and dry: the hearth or stove at home, else the nearest built tavern, temple or
-        home-like room with a fire or seats (any roof beats standing in the rain)."""
+        """Somewhere warm and dry: the hearth or stove at home, else the nearest built tavern, temple, inn, guard house,
+        market hall or explorers' lodge with a fire or seats (any roof beats standing in the rain) - and that public fire
+        rather than home when home is much farther away (out on an errand in the cold, nobody walks home to warm up)."""
+        X = getattr(self.s, "explorers", None)
+        lodge = X.preparing_lodge(n.id) if X is not None and hasattr(X, "preparing_lodge") else None
+        if lodge is not None:
+            for kinds in (("hearth", "stove"), ("seat",)):
+                for a in lodge.get("anchors", []):
+                    if a["k"] in kinds:
+                        a = self._with_stand(a)
+                        if a:
+                            return a                     # (getting an expedition ready: by the lodge's fire, beside the packs)
         home = self._home(n)
+        home_a = None
         for kinds in (("hearth", "stove"), ("bed", "seat", "table")):
             for a in self._anchors(home, kinds):
                 a = self._with_stand(a)
                 if a:
-                    return a
+                    home_a = a
+                    break
+            if home_a is not None:
+                break
         best = None
         for e in self.s.townreg.buildings.get(n.town, []):
-            if e.get("status") != "built" or not (e.get("store") in ("tavern", "eatery", "inn") or e.get("kind") in ("tavern", "temple", "inn", "guardhouse", "market_hall")):
+            if e.get("status") != "built" or not (e.get("store") in ("tavern", "eatery", "inn", "explorers_lodge") or
+                                                  e.get("kind") in ("tavern", "temple", "inn", "guardhouse", "market_hall", "lodge")):
                 continue
             for a in e.get("anchors", []):
                 if a["k"] in ("hearth", "stove", "seat"):
                     d = math.dist(a["p"], n.pos) - (6 if a["k"] in ("hearth", "stove") else 0)
                     if best is None or d < best[0]:
                         best = (d, a)
-        return self._with_stand(best[1]) if best else None
+        pub = self._with_stand(best[1]) if best else None
+        if home_a is not None:
+            if pub is not None and math.dist(pub["p"], n.pos) + 12.0 < math.dist(home_a["p"], n.pos):
+                return pub
+            return home_a
+        return pub
 
     def _with_stand(self, a):
         """An anchor with a place to stand beside it (fires and beds are not stood in)."""

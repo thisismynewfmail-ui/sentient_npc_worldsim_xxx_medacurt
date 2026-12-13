@@ -1371,7 +1371,15 @@ class Interact:
     def _grow_tree(self, x, y, z, kind):
         w = self.s.world
         rng = random.Random(hash64(self.s.seed, x, y, z, "sapling"))
-        if getattr(self.s.wm, "version", 1) >= 2:
+        if int(getattr(self.s.wm, "worldgen", 2) or 2) >= 3 and getattr(self.s.wm, "version", 1) >= 2:
+            # a world of generation 3 grows the trees of its own forests (a sapling grows into a young tree of its kind,
+            # never a giant: those are centuries old)
+            from ..world import flora
+            fk = {"oak": "oak_wide3" if rng.random() < 0.2 else "oak3", "birch": "birch3", "pine": "pine3", "jungle": "jungle3",
+                  "acacia": "acacia3", "dark": "dark3", "maple": "oak3", "cherry": "cherry3", "palm": "palm3", "spruce": "spruce3",
+                  "willow": "willow3", "redwood": "redwood3"}.get(kind, "oak3")
+            blocks = flora.tree3(fk, rng, s=0.8 + rng.random() * 0.25, max_t=max(8, min(flora.TALLEST3.get(fk, 20), 120 - y)))
+        elif getattr(self.s.wm, "version", 1) >= 2:
             # a world of generation 2 grows the trees of its own forests
             from ..world import flora
             fk = {"oak": "oak_big" if rng.random() < 0.25 else "oak", "birch": "birch", "pine": "spruce", "jungle": "jungle",

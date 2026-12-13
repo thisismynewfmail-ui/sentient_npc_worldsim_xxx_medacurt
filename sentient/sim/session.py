@@ -1398,6 +1398,18 @@ class Session:
              "pop": len(self.npcs.by_town.get(t["id"], [])) if hasattr(self, "npcs") else 0}
         if t["id"] in self.townreg.dormant:
             d["asleep"] = int(t.get("sim_npcs", 0))    # (a dormant town of the largest worlds: the people it will have)
+        # (generation 3: the town's quarters by name, and its landmarks - the megastructures and great buildings)
+        ents = self.townreg.buildings.get(t["id"]) or []
+        qs = []
+        for e in ents:
+            q = e.get("qname")
+            if q and q not in qs:
+                qs.append(q)
+        if qs:
+            d["quarters"] = qs[:10]
+        marks = [e.get("name") or e.get("label") for e in ents if e.get("arch") in LANDMARKS and e.get("status") in ("built", "ruin")]
+        if marks:
+            d["landmarks"] = [m for m in marks if m][:8]
         return d
 
     def map_info(self):
@@ -1410,6 +1422,11 @@ class Session:
 
     def npc_detail(self, nid):
         return self.npcs.detail(nid) if hasattr(self, "npcs") else {"error": "no npcs"}
+
+
+# the great works a town's map entry names (generation 3)
+LANDMARKS = ("castle", "stadium", "biodome", "sky_needle", "grand_arch", "capitol", "great_temple", "noble_palace", "arcology",
+             "skyscraper", "sun_bazaar", "media_tower", "monastery", "ziggurat_temple", "pagoda_temple")
 
 
 # ---------------------------------------------------------------------------

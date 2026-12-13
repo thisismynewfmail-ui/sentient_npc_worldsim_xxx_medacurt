@@ -32,7 +32,7 @@ _a("shack", "Shack", "shack", "home", rooms={0: ["cottage"]}, massing=("rect", "
 _a("hovel_row", "Lean-to Cottage", "shack", "home", rooms={0: ["cottage", "storage"]}, massing=("L", "rect"), floors=(1, 1),
    size=((7, 9), (6, 8)), min_size=(6, 6), districts=("slum", "poor"), residents=(1, 3), labels={"ashen": "Salvage Hut"})
 _a("cottage", "Cottage", "house", "home", rooms={0: ["living", "bedroom"]}, massing=("L", "rect", "T"), floors=(1, 1),
-   size=((7, 10), (7, 9)), min_size=(6, 6), districts=("residential", "poor", "farm"), residents=(1, 3),
+   size=((7, 10), (7, 9)), min_size=(5, 5), districts=("residential", "poor", "farm"), residents=(1, 3),
    labels={"frost": "Log Cottage", "verdant": "Garden Hut", "sun": "Adobe Cottage", "neo": "Minka"})
 _a("bungalow", "Bungalow", "house", "home", rooms={0: ["living", "kitchen", "bedroom", "bath"]}, massing=("L", "T", "rect"),
    floors=(1, 1), size=((11, 14), (8, 10)), min_size=(9, 8), districts=("residential",), residents=(2, 4),

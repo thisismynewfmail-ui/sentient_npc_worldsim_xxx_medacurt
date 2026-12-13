@@ -1,6 +1,6 @@
 """Generation 3: the living world of the chunks - trees, ground features, cave life and wildlife (no server needed).
 
-    python tests/test_world_g3.py [seed] [size]          (default 1234 2048; two or three minutes)
+    python tests/test_world_g3.py [seed] [size]          (default 1234 2048; about a minute)
 
   * a world made with create_world's default version is generation 3 and its chunks take the generation-3 branches of
     terrain2 (ctx.g3); a generation-2 world's do not (tests/golden_v2.py proves those unchanged);
@@ -16,7 +16,10 @@
     the structure (no floating leaves), every plant and carpet stands on something solid, every vine and lichen hangs on
     something;
   * nothing of the flora on a town's streets and plots (its plan_town plan; the town itself left unstamped to see the
-    ground beneath), on a road, or in the water (lily pads on it are all);
+    ground beneath), on a road, in the water (lily pads on it are all), in a cave mouth, at a site of the lost age or a
+    wild structure (left unstamped too), or in the canyon country's arches and hoodoos;
+  * a tropical world's bamboo groves (stems with leaf tufts), swamps (weeping willows, swamp oaks hung with vines),
+    palm clusters and jungle vines, grounded like the rest;
   * the same seed gives the same chunks, from a fresh context and in any order;
   * the wildlife: only species of the catalogue, spawn records exactly as generation 2 writes them, every biome stocked,
     land animals on open ground and fish in the water;
@@ -423,8 +426,15 @@ def world_checks(seed, size):
         check(count(savanna, [B.LOG["acacia"]]) > 0 and ("baobab" in giants), "acacias in the savanna, and baobabs (%d)" % len(giants.get("baobab", [])))
     waste = biome_chunks("wasteland", 5)
     if waste:
-        dead, other = count(waste, [B.LOG["dead"]]), count(waste, LOGS - {B.LOG["dead"]})
-        check(dead > 0 and dead > 2 * other, "dead snags in the wasteland (%d dead logs, %d others from the lands around)" % (dead, other))
+        wid = BIOMES.index("wasteland")
+        dead = other = 0
+        for ch in waste:
+            for i, v in enumerate(ch.ids):
+                if v in LOGS and ch.biomes[i // H] == wid:
+                    dead += v == B.LOG["dead"]
+                    other += v != B.LOG["dead"]
+        check(dead > 0 and dead > 3 * other, "dead snags in the wasteland (%d dead logs in its columns, %d others reaching in from the "
+              "lands around)" % (dead, other))
     snowy = biome_chunks("snowy_taiga", 4) or biome_chunks("tundra", 4)
     if snowy:
         snow_on_spruce = 0
@@ -610,6 +620,60 @@ def world_checks(seed, size):
                             road_bad.append((x, y, z, B.BLOCKS[v]["name"]))
     check(road_cols + more > 200 and not road_bad, "roads stay open: nothing grows on them up to head height (%d road columns: %s)"
           % (road_cols + more, road_bad[:5] or "all clear"))
+
+    # ---- cave mouths, sites of the lost age, wild structures ----------------------------------------------------------
+    mouth_bad, mouth_cols = [], 0
+    mouths = []
+    for rx in range(2, size // 96 - 2, 2):
+        for rz in range(2, size // 96 - 2, 2):
+            for kind, data, open_n in T2._region_caves(ctx, rx, rz):
+                if kind == "worm" and open_n:
+                    mouths.append(data[0])
+    for (px, py, pz, rad) in mouths[:14]:
+        px, pz = int(px), int(pz)
+        for x in range(px - 2, px + 3):
+            for z in range(pz - 2, pz + 3):
+                hgt, bi, info = ctx.wm.column(x, z)
+                if info:
+                    continue
+                ch = gen(x >> 4, z >> 4)
+                base = (((x & 15) << 4) | (z & 15)) * H
+                mouth_cols += 1
+                carved = ch.ids[base + hgt] == 0
+                for y in range(max(2, hgt - 6), hgt + 3):
+                    v = ch.ids[base + y]
+                    plant = v and not B.SOLID[v] and v not in (WATER_B, LAVA) or v in CARPETS - {SNOW_L}
+                    if v in FLORA_IDS or (carved and plant) or (v and y > hgt and B.SOLID[v] and B.SHAPE[v] == "cube"):
+                        mouth_bad.append((x, y, z, B.BLOCKS[v]["name"]))
+                        break
+    check(mouth_cols > 50 and not mouth_bad, "nothing grows into the cave mouths (%d columns round %d mouths: %s)"
+          % (mouth_cols, min(14, len(mouths)), mouth_bad[:4] or "all open"))
+    real_pois, real_wild = T2._pois, T2._wild
+    T2._pois = T2._wild = lambda *a, **k: None               # (the ground beneath them: the sites left unstamped)
+    try:
+        site_bad, site_cols, bare = [], 0, {}
+        works = [(p["x"], p["z"], 14) for p in (getattr(ctx.wm, "pois", None) or [])[:4]]
+        for rx in range(0, size // 256):
+            for rz in range(0, size // 256):
+                works += [(st["x"], st["z"], 7) for st in T2._wild_structures(ctx, rx, rz)][:1]
+        for (wx, wz, wr) in works[:12]:
+            for x in range(wx - wr, wx + wr + 1, 2):
+                for z in range(wz - wr, wz + wr + 1, 2):
+                    hgt, bi, info = ctx.wm.column(x, z)
+                    k = (x >> 4, z >> 4)
+                    if k not in bare:
+                        bare[k] = G.generate(ctx, *k)
+                    ch = bare[k]
+                    base = (((x & 15) << 4) | (z & 15)) * H
+                    site_cols += 1
+                    for y in range(hgt + 1, min(H - 1, hgt + 30)):
+                        if ch.ids[base + y] in FLORA_IDS:
+                            site_bad.append((wx, wz, x, y, z, B.BLOCKS[ch.ids[base + y]]["name"]))
+                            break
+        check(site_cols > 200 and not site_bad, "no tree grows into a site of the lost age or a wild structure (%d sites, %d columns: %s)"
+              % (min(12, len(works)), site_cols, site_bad[:4] or "all clear"))
+    finally:
+        T2._pois, T2._wild = real_pois, real_wild
 
     # ---- the same seed, the same chunks --------------------------------------------------------------------------------
     keys = sorted(cache)[:24]

@@ -911,6 +911,14 @@ class Explorers:
             self.s.npcs.hear_noise((p[0] + 0.5, p[1] + 0.5, p[2] + 0.5), 0.15, "rummage", n.id)
         return got
 
+    def preparing_lodge(self, nid):
+        """The lodge of the expedition this person leads while it is being made ready (its packs are filled there), or
+        None: the leader warms up by the lodge's fire rather than walking home in the rain."""
+        for ex in self.exps.values():
+            if ex.get("leader") == nid and ex.get("state") == "preparing" and ex.get("lodge"):
+                return self.s.townreg.by_key.get(ex["lodge"])
+        return None
+
     def supply_anchor(self, ex):
         lodge = self.s.townreg.by_key.get(ex.get("lodge")) if ex.get("lodge") else None
         if lodge is None:

@@ -733,7 +733,7 @@ FRIDGE = _g3(cube("fridge", "Refrigerator", tex={"top": "fridge_side", "bottom":
                   hardness=2.5, tool="pickaxe", mat="metal", color=(226, 228, 230), container=18, furniture="storage",
                   tags=["furniture", "storage", "modern", "cook"]))
 BIG_SCREEN = _g3(cube("big_screen", "Screen Wall", tex={"top": "screen_back", "bottom": "screen_back", "side": "screen_back", "front": "big_screen"},
-                      hardness=1.0, mat="glass", light=7, color=(50, 90, 150), furniture="decor", tags=["decor", "modern", "screen"]))
+                      hardness=1.0, mat="glass", light=10, color=(50, 90, 150), furniture="decor", tags=["decor", "modern", "screen"]))
 SERVER_RACK = _g3(cube("server_rack", "Server Rack", tex={"top": "metal_plate", "bottom": "metal_plate", "side": "server_rack"},
                        hardness=3.0, tool="pickaxe", mat="metal", light=4, color=(40, 44, 50), tags=["modern", "tech", "decor"]))
 LAB_BENCH = _g3(cube("lab_bench", "Lab Bench", tex={"top": "lab_top", "bottom": "counter_side", "side": "lab_side"}, hardness=2.0,

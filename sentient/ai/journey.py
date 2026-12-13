@@ -861,7 +861,8 @@ def candidates(brain, ctx, n, out, add, sch, exposed):
             a = X.supply_anchor(ex)
             packing = not ex.get("prepared") and a is not None and a.get("s") and not sch["night"]
             if packing:
-                add(1.0, PrepareSupplies, "I need to pack the supplies", anchor=a, exp=eid)
+                # (the leader's duty before the journey, like the muster and the report after it: before the day's work)
+                add(1.25, PrepareSupplies, "I need to pack the supplies", anchor=a, exp=eid)
             for oid, inv in ex["invited"].items():
                 if not inv.get("asked") and oid in ctx.active and not sch["night"]:
                     # (the packs first, then the asking round - unless there is nothing to pack here)

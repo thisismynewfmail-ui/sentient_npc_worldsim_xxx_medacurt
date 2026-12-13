@@ -66,7 +66,7 @@ def _anchor_world(a, ox, oy, oz, rot, w, d):
         if key in a:
             out[short] = tw(a[key])
     for key in ("station", "slot", "room", "text", "unit", "main", "stall", "throne", "worship", "loot", "undead", "open_air",
-                "crop", "down", "kind2", "audience", "student", "bar", "terrace", "supplies", "game", "exhibit"):
+                "crop", "down", "kind2", "audience", "student", "bar", "terrace", "supplies", "game", "exhibit", "natural"):
         if key in a:
             out[key] = a[key]
     return out
@@ -86,6 +86,8 @@ def town_directory(town, seed, aest_json=None):
                  "owner": None, "residents": [], "anchors": [], "rooms": [], "beauty": 0.0, "value": 0.0}
         if pl.get("quarter"):
             entry["quarter"] = pl["quarter"]          # (generation 3: the quarter's character, and its archetype below)
+        if pl.get("qname"):
+            entry["qname"] = pl["qname"]
         if (pl.get("spec") or {}).get("arch"):
             entry["arch"] = pl["spec"]["arch"]
         if not pl.get("spec"):
@@ -857,7 +859,9 @@ class TownRegistry:
         for e in self.buildings.get(t["id"], []):
             if e.get("status") == "built":
                 k += self.KNOWLEDGE.get(e.get("arch") or "", 0.0) or self.KNOWLEDGE.get(e.get("store") or "", 0.0)
-        rate = (0.4 + min(k, 12.0) * 0.6) * (0.5 + min(1.5, pop / 40.0)) * max(0.0, 1.0 - cur) * 1.5e-9
+        # (a game day is 1200 clock units: a town of forty with a school, a library and an academy learns about 0.05 a month
+        #  of game days at the middle of the road - slower near the top, faster with more to learn from)
+        rate = (0.4 + min(k, 12.0) * 0.6) * (0.5 + min(1.5, pop / 40.0)) * max(0.0, 1.0 - cur) * 8e-7
         # what the neighbours know seeps in (traders, travellers, books)
         nb = st.get("_nb")
         if nb is None:
@@ -868,7 +872,7 @@ class TownRegistry:
             o = self.s.town_by_id.get(oid)
             if o is not None:
                 pull += max(0.0, self.tech_of(o) - cur)
-        rate += min(0.5, pull) * 0.6e-9
+        rate += min(0.5, pull) * 3e-7
         new = min(1.0, cur + rate * gdt)
         for thr, text in self.TECH_STEPS:
             if cur < thr <= new:
@@ -907,8 +911,13 @@ class TownRegistry:
                                          }.get(lot.get("district"), "residential")
         lw = (lot["x1"] - lot["x0"] + 1) if lot["rot"] in (0, 2) else (lot["z1"] - lot["z0"] + 1)
         ld = (lot["z1"] - lot["z0"] + 1) if lot["rot"] in (0, 2) else (lot["x1"] - lot["x0"] + 1)
-        fits = lambda a: a.min_size[0] <= lw - 2 and a.min_size[1] <= ld - 3 if not lot.get("edge") else \
-            (a.min_size[0] <= lw and a.min_size[1] <= ld)
+        tier0 = int(lot.get("tier", 1))
+        tech0 = self.tech_of(t)
+        # (the town's own crews raise buildings of up to two storeys: towers, terraces of flats and megastructures are the
+        #  plan's, not a crew's)
+        low_rise = lambda a: not a.builder and a.floors_for(tier0, tech0, t["culture"])[0] <= 2
+        fits = lambda a: low_rise(a) and (a.min_size[0] <= lw - 2 and a.min_size[1] <= ld - 3 if not lot.get("edge") else
+                                          (a.min_size[0] <= lw and a.min_size[1] <= ld))
         arch = None
         alts = []
         if choice == "civic" and not store:
@@ -939,7 +948,7 @@ class TownRegistry:
                                                         (list(STORES[arch.store]["stations"]) if arch.store in STORES else None))
         r = arch.residents if arch.residents is not None else 2
         spec = {"kind": arch.kind, "arch": arch.id, "culture": t["culture"], "tier": tier, "tech": round(self.tech_of(t), 4), "w": w, "d": dd,
-                "seed": self.rng.randint(0, 10 ** 8), "variant": self.rng.randint(0, 99),
+                "crew": True, "seed": self.rng.randint(0, 10 ** 8), "variant": self.rng.randint(0, 99),
                 "residents": self.rng.randint(r[0], r[1]) if isinstance(r, (tuple, list)) else int(r),
                 "stations": stations, "name": (info["label"] if info else arch.label_for(t["culture"], t.get("tech", 0.4))), "gen": 3,
                 "district": lot.get("district"), "quarter": quarter}
@@ -1174,7 +1183,7 @@ class TownRegistry:
             arch = next((CAT.ARCHETYPES[a] for a in want if CAT.ARCHETYPES[a].allowed(t["culture"])
                          and CAT.ARCHETYPES[a].min_size[0] <= w and CAT.ARCHETYPES[a].min_size[1] <= dd), CAT.ARCHETYPES["cottage"])
             bkind = arch.kind
-            spec.update({"kind": bkind, "arch": arch.id, "gen": 3, "quarter": lot.get("quarter") or "residential"})
+            spec.update({"kind": bkind, "arch": arch.id, "gen": 3, "quarter": lot.get("quarter") or "residential", "crew": True})
         if t.get("era") not in (None, "mixed"):
             spec["era"] = t["era"]
         if style:

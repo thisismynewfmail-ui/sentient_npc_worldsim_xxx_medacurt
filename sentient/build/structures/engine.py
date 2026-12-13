@@ -130,7 +130,9 @@ class StructureEngine(HouseEngine):
         if room:
             # the sky above the lot: storeys, the roof and what crowns it stay under the top of the world
             floors = max(1, min(floors, (int(room) - 14) // 4))
-        if arch.tall:
+        # (a hall the town's own crew raises keeps an ordinary storey: nobody reaches a ceiling eight blocks up from the floor)
+        tall = arch.tall if not self.spec.get("crew") else False
+        if tall:
             floors = 1
         if min(self.w, self.d) < 7:
             floors = 1
@@ -150,10 +152,10 @@ class StructureEngine(HouseEngine):
         if not wings:
             wings = M.make("rect", self.w, self.d, floors, rng, {})
             self.massing_kind = "rect"
-        if arch.tall:
+        if tall:
             for wg in wings:
                 wg.floors = 1
-                if wg.core or "nave" in wg.tags or arch.tall == "all" or wg.width * wg.depth >= 0.45 * self.w * self.d:
+                if wg.core or "nave" in wg.tags or tall == "all" or wg.width * wg.depth >= 0.45 * self.w * self.d:
                     wg.h = 7
         # a core too small to climb inside keeps one storey (its lower wings follow)
         core = wings[0]
@@ -784,6 +786,26 @@ class StructureEngine(HouseEngine):
             for (name, x0, z0, x1, z1) in rects:
                 RM.furnish(self, name, x0, z0, x1, z1, y, k, plan, stations)
             self._lights(rects, y, 4 if k > 0 or self.storey_h == 4 else self.storey_h, plan)
+        # 2b) every home has a fire - and so does the shop or workshop someone lives above: a stove or a fireplace in the
+        #     living quarters (to cook at, to warm up and dry out by)
+        lives = self.arch.role == "home" or any(a["kind"] == "bed" and a.get("slot", 0) < 10 for a in self.bp.anchors)
+        if lives and not any(a["kind"] in ("stove", "hearth") for a in self.bp.anchors):
+            fire = self.p.get("stove") or b("stove")
+            homey = ("living", "kitchen", "cottage", "hall", "dining", "bedroom", "inn", "suite", "storage")
+            done = False
+            for pass_ in (0, 1, 2):
+                for (k, y, plan, rects) in layout:
+                    if pass_ < 2:
+                        for (name, x0, z0, x1, z1) in sorted(rects, key=lambda r: -((r[3] - r[1] + 1) * (r[4] - r[2] + 1))):
+                            if (pass_ == 1 or name in homey) and self._place_item(plan, x0, z0, x1, z1, y, fire, kind="stove"):
+                                done = True
+                                break
+                    elif self._place_item(plan, 0, 0, self.w - 1, self.d - 1, y, fire, kind="stove"):
+                        done = True
+                    if done:
+                        break
+                if done:
+                    break
         # 3) leftover stations: anywhere on the ground floor, then any floor
         for (k, y, plan, rects) in layout:
             if not stations:

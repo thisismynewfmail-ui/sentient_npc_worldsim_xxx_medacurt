@@ -120,6 +120,9 @@ CIVIC = [
     ("hearth_mill_house", "outskirts", lambda p: 1 if p.type in ("farm", "village") and p.culture in ("hearth", "frost", "aurelian", "iron") else 0),
 ]
 MEGASTRUCTURES = ("castle", "capitol", "stadium", "biodome", "sky_needle", "grand_arch")
+# the blocks a megastructure takes of a town's share for them (a quarter of its blocks): a town is not all monuments - its
+# people need homes, shops and workshops (the capitol, the seat of government, is never left out)
+MEGA_COST = {"castle": 3, "stadium": 3, "biodome": 2, "sky_needle": 1, "grand_arch": 1, "capitol": 0}
 SIZE_OF = {"hamlet": 0, "camp": 0, "village": 1, "farm": 1, "fishing": 1, "mining": 1, "monastery": 1, "fortress": 2, "ruins": 1,
            "town": 2, "industrial": 3, "city": 3, "metropolis": 4}
 
@@ -144,11 +147,14 @@ class TownPlanner3(TownPlanner):
         res = super().plan()
         # (the sky above the town: no tower, spire, needle or crown of a generation-3 town rises out of the world)
         room = max(12, H - 3 - int(self.y))
+        qnames = {bl.get("id"): bl.get("qname") for bl in getattr(self, "blocks", None) or ()}
         for pl in res["plots"]:
             sp = pl.get("spec")
             if sp:
                 sp["gen"] = GEN3
                 sp["headroom"] = room
+            if pl.get("block") in qnames and qnames[pl["block"]]:
+                pl["qname"] = qnames[pl["block"]]       # (the quarter's name: the map and the people know it)
         return res
 
     # ------------------------------------------------------------------ quarters
@@ -269,10 +275,19 @@ class TownPlanner3(TownPlanner):
         else:
             self._mega_block(center, "plaza", {"stations": self._plaza_stalls()})
         cap = int(len([bl for bl in free_blocks if not bl.get("mega")]) * 0.4)
+        budget = max(1, len(blocks) // 4)
+        kept = []
+        for item in big:
+            if item[0] in MEGASTRUCTURES:
+                c = MEGA_COST.get(item[0], 1)
+                if c > budget:
+                    continue
+                budget -= c
+            kept.append(item)
+        big = kept
         merged = self._superblocks(blocks, big, center, small_town)
         if merged:
             free_blocks = [bl for bl in blocks if bl is not center or small_town]
-            cap += len(merged)
         used = 0
         for (kind, pref, extra) in big:
             if used >= cap and kind not in MEGASTRUCTURES:
@@ -286,8 +301,13 @@ class TownPlanner3(TownPlanner):
                 need = a.min_size
             else:
                 need = {"market_hall": (13, 11), "apartment": (13, 12), "warehouse_big": (13, 10), "bank_hq": (17, 14)}.get(kind, (11, 11))
-            pool = [bl for bl in cands if ((bl["x1"] - bl["x0"] + 1) >= need[0] + 2 and (bl["z1"] - bl["z0"] + 1) >= need[1] + 4)
-                    or ((bl["x1"] - bl["x0"] + 1) >= need[1] + 4 and (bl["z1"] - bl["z0"] + 1) >= need[0] + 2)]
+            if a is not None:
+                # (the room _mega_block3 leaves an archetype: two off the width, a setback and one off the depth)
+                pool = [bl for bl in cands if ((bl["x1"] - bl["x0"] + 1) - 2 >= need[0] and (bl["z1"] - bl["z0"] + 1) - 3 >= need[1])
+                        or ((bl["z1"] - bl["z0"] + 1) - 2 >= need[0] and (bl["x1"] - bl["x0"] + 1) - 3 >= need[1])]
+            else:
+                pool = [bl for bl in cands if ((bl["x1"] - bl["x0"] + 1) >= need[0] + 2 and (bl["z1"] - bl["z0"] + 1) >= need[1] + 4)
+                        or ((bl["x1"] - bl["x0"] + 1) >= need[1] + 4 and (bl["z1"] - bl["z0"] + 1) >= need[0] + 2)]
             if not pool:
                 continue
 
@@ -305,8 +325,8 @@ class TownPlanner3(TownPlanner):
                 return sc + rng.random() * 0.4
             bl = min(pool, key=score)
             ok = self._mega_block3(bl, a, extra) if a is not None else self._mega_block(bl, kind, extra)
-            if ok and kind not in MEGASTRUCTURES:
-                used += 1
+            if ok:
+                used += len(bl.get("super") or (1,))       # (a merged block counts every block it was made of)
             if ok:
                 if a is None:
                     sp = self.plots[-1].get("spec")
@@ -401,7 +421,11 @@ class TownPlanner3(TownPlanner):
         # (the megastructures go first: a town is known by them; they do not count against the share of blocks the other
         #  great buildings may take)
         first = [o for o in out if o[0] in MEGASTRUCTURES]
-        first.sort(key=lambda o: MEGASTRUCTURES.index(o[0]))
+        order = list(MEGASTRUCTURES)
+        if cult in ("elder", "verdant") or (tech >= 0.9 and cult in ("meridian", "neo")):
+            order.remove("biodome")
+            order.insert(order.index("stadium"), "biodome")     # (the peoples of green and glass raise their dome first)
+        first.sort(key=lambda o: order.index(o[0]))
         out = first + [o for o in out if o[0] not in MEGASTRUCTURES]
         # (a world of one age keeps to it: no towers in the ancient world, no factories before machines)
         if self.era:
@@ -454,7 +478,11 @@ class TownPlanner3(TownPlanner):
                     if not fits(x1 - x0 + 1, z1 - z0 + 1):
                         continue
                     dd = math.hypot((x0 + x1) / 2.0 - self.cx, (z0 + z1) / 2.0 - self.cz) / max(1.0, float(self.R))
+                    far = max(math.hypot(px - self.cx, pz - self.cz) for px in (x0, x1) for pz in (z0, z1)) / max(1.0, float(self.R))
+                    if far > 1.12:
+                        continue                         # (a megastructure stands on the town's levelled ground)
                     sc = len(g) * 0.6 + abs(dd - self.SUPER[kind]) * 2.0 + sum(ln[1][2] for ln in lines) * 0.4 + \
+                        max(0.0, far - 0.9) * 6.0 + \
                         sum(1.0 for m in mem if m.get("district") == "industrial" and kind != "castle") + self.rng.random() * 0.2
                     if best is None or sc < best[0]:
                         best = (sc, g, mem, lines, (x0, z0, x1, z1), dd)
@@ -693,7 +721,10 @@ class TownPlanner3(TownPlanner):
         fits = lambda a: self._fits_lot(pl, a)
         a = self._pick(choices, fits)
         if a is None:
-            a = self._pick([("cottage", 1), ("shack", 1), ("family_house", 1)], fits)
+            # (a lot too small for the quarter's homes: a cottage - a shack only where the poor live)
+            poor = q in ("slum", "workers_quarter") and pl.get("tier", 1) <= 0
+            a = self._pick([("family_house", 1), ("cottage", 3)] + ([("shack", 4)] if poor else []), fits) or \
+                self._pick([("shack", 1)], fits)
         if a is None:
             pl["kind"] = "lot"
             pl["assigned"] = True

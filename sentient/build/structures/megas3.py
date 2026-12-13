@@ -1112,7 +1112,7 @@ class MegaEngine(StructureEngine):
             else:
                 bp.set(x, 1, z, B.FENCE["dark"])
                 bp.set(x, 2, z, b("lantern"))
-        self._gateway(cxi, z0)
+        self._gateway(cxi, 0)                        # (the way in is from the street, across the plaza, through the arch)
         self.floors = 1
         self.storey_h = Ha
         self.extra.update({"arch_kind": "triumphal", "height": Ha})

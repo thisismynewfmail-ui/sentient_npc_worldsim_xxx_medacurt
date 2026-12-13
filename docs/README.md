@@ -17,6 +17,7 @@ the architecture page, then read the page for the system you want to change.
 | [explorers.md](explorers.md) | Routes over the world map, seeing the land (landmarks, ore, caves, water), the explorers' guilds and their expeditions, follow-ups |
 | [travel.md](travel.md) | Fast travel between visited towns: the journey's plan and time, refusals, the world living through the hours on the road, arrival, explorers on the map |
 | [content.md](content.md) | Adding blocks, items, recipes, clothing, profession stations and stores, buildings |
+| [structures.md](structures.md) | Generation 3's buildings: the archetypes of the cultural structure library, the massing grammar, roofs, rooms, features and design languages, validation, the megastructures (stadium, castle, biodome, grand arch, sky needle), the town planner's quarters and superblocks, the builders' minds |
 | [building.md](building.md) | How towns decide what to build, choose a design, and how their people raise it: the construction order, reach, scaffolding, materials and substitutes, crews, the debug view |
 | [client.md](client.md) | The browser: entity interpolation, the person model and skin, faces, animations and poses, lighting, debug views; the Display Stand's field, pose and panel, the 18+ notice |
 | [weather.md](weather.md) | The weather and what it leaves on the ground (snow, wet ground, ice), its save; sky, clouds, haze, biome colours, snow cover, ambient particles and lamp glow |

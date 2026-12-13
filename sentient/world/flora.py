@@ -661,12 +661,16 @@ def giant_oak(rng, s=1.0, leaf=None, log=None, max_t=30):
     t = max(9, min(max_t - 8, int(round(rng.randint(10, 14) * s))))
     _trunk2(out, t, log)
     _flare(out, rng, log, 3)
-    nl = rng.randint(5, 7)
+    nl = rng.randint(6, 8)
     a0 = rng.random() * math.tau
     for k in range(nl):
         ang = a0 + k * math.tau / nl + rng.uniform(-0.35, 0.35)
         sx, sz = _side(ang)
-        tip = _limb(out, (sx, rng.randint(int(t * 0.45), t - 2), sz), ang, rng.uniform(3.0, 4.6) * s, rng.randint(2, 3), log)
+        n0 = len(out)
+        tip = _limb(out, (sx, rng.randint(int(t * 0.4), t - 2), sz), ang, rng.uniform(3.8, 5.4) * s, rng.randint(2, 3), log)
+        if len(out) - n0 >= 4:
+            mx, my, mz = out[n0 + (len(out) - n0) // 2][:3]            # leaves along the limb too: a full, layered crown
+            _ball(lv, mx, my + 1, mz, rng.uniform(1.8, 2.4) * s, leaf, rng, sq=0.6, fill=0.5)
         if rng.random() < 0.65:
             tip2 = _limb(out, tip, ang + rng.uniform(-0.9, 0.9), rng.uniform(1.5, 2.5), rng.randint(1, 2), log)
             _ball(lv, tip2[0], tip2[1] + 1, tip2[2], rng.uniform(2.3, 3.0) * s, leaf, rng, sq=0.55, fill=0.5)
@@ -738,9 +742,9 @@ def spruce3(rng, s=1.0, cold=False, leaf=None, log=None, max_t=30):
     log = log or LOG["pine"]
     out, lv = [], []
     if cold:
-        t, w = rng.randint(8, 12), rng.uniform(2.0, 2.6) * s
+        t, w = rng.randint(8, 12), rng.uniform(2.5, 3.1) * s
     else:
-        t, w = rng.randint(10, 15), rng.uniform(2.8, 3.6) * s
+        t, w = rng.randint(10, 15), rng.uniform(2.9, 3.7) * s
     t = max(6, min(max_t - 4, int(round(t * s))))
     for y in range(t):
         out.append((0, y, 0, log, 0))
@@ -751,7 +755,7 @@ def spruce3(rng, s=1.0, cold=False, leaf=None, log=None, max_t=30):
         r = (1.0 - rel) ** 0.85 * w + 1.0
         wide = (top - y) % 2 == 0
         if not wide:
-            r = max(1.0, r - (1.0 if cold else 1.3))                 # tiers: wide, narrow, wide ... (never a bare trunk)
+            r = max(1.0, r - 1.5)                                     # tiers: wide, narrow, wide ... (never a bare trunk)
         got = _tier(lv, 0, y, 0, r, leaf, rng, fill=0.55 if cold else 0.5, middle=True)
         if wide and r > 1.6:
             lim = (r - 1.0) * (r - 1.0)
@@ -913,28 +917,31 @@ def willow3(rng, s=1.0):
 def palm3(rng, s=1.0, lean=None):
     log, leaf = LOG["palm"], LEAF["palm"]
     out, lv = [], []
-    t = max(5, int(round(rng.randint(7, 10) * s)))
+    t = rng.randint(8, 12) + (1 if s > 1.1 else 0) - (1 if s < 0.8 else 0)       # palms stay tall: a slim trunk, a small crown
     ox, oz = lean if lean else N4[rng.randrange(4)]
     x = z = 0
-    steps = {y for y in (int(t * 0.3), int(t * 0.55), int(t * 0.75), t - 2) if 1 <= y < t - 1 and rng.random() < 0.7}
+    steps = {y for y in (int(t * 0.35), int(t * 0.6), int(t * 0.8), t - 2) if 1 <= y < t - 1 and rng.random() < 0.7}
     for y in range(t):
         out.append((x, y, z, log, 0))
         if y in steps:
             x += ox
             z += oz
             out.append((x, y, z, log, 1 if ox else 2))            # the trunk curves out, face to face
-    top = (x, t, z)
     lv.append((x, t, z, leaf, 0))
-    for dx, dz in N4:
-        lv.append((x + dx, t, z + dz, leaf, 0))
     lv.append((x, t + 1, z, leaf, 0))
     a0 = rng.random() * math.tau
-    for k in range(8):
-        ang = a0 + k * math.tau / 8 + rng.uniform(-0.2, 0.2)
-        L = rng.uniform(3.0, 4.6) * s
-        mid = (x + int(round(math.cos(ang) * L * 0.45)), t + 1, z + int(round(math.sin(ang) * L * 0.45)))
-        end = (x + int(round(math.cos(ang) * L)), t - 1 - (1 if L > 4.0 else 0), z + int(round(math.sin(ang) * L)))
-        _path(lv, _path(lv, top, mid, leaf, axis=False), end, leaf, axis=False)     # a frond arching up and drooping
+    n = rng.randint(6, 8)
+    for k in range(n):
+        ang = a0 + k * math.tau / n + rng.uniform(-0.15, 0.15)
+        L = rng.uniform(3.2, 4.6) * min(1.1, max(0.9, s))
+        ca, sa = math.cos(ang), math.sin(ang)
+        # a frond: out from the crown just over the top of the trunk, then hanging at its tip
+        reach = (x + int(round(ca * (L - 1))), t + 1, z + int(round(sa * (L - 1))))
+        tip = _path(lv, (x, t + 1, z), reach, leaf, axis=False)
+        end = (x + int(round(ca * L)), t + 1, z + int(round(sa * L)))
+        tip = _path(lv, tip, end, leaf, axis=False)
+        for k2 in range(1, rng.randint(2, 3) + 1):
+            lv.append((tip[0], tip[1] - k2, tip[2], leaf, 0))
     return out + lv
 
 
@@ -1238,10 +1245,10 @@ def tree3(kind, rng, s=1.0, max_t=30, lean=None):
 
 # how far a generation-3 tree reaches from its root column (measured over thousands of trees at the largest size, with a
 # block to spare): (all of it, what hangs lower than two blocks over the ground), and how high it grows at most
-REACH3 = {"oak3": (6, 1), "oak_wide3": (9, 1), "giant_oak": (12, 6), "giant_dark": (11, 6), "dark3": (8, 2), "birch3": (4, 2),
-          "aspen": (4, 2), "spruce3": (6, 6), "spruce_snow3": (5, 5), "pine3": (6, 1), "krummholz": (3, 3),
+REACH3 = {"oak3": (6, 1), "oak_wide3": (9, 1), "giant_oak": (13, 6), "giant_dark": (11, 6), "dark3": (8, 2), "birch3": (4, 2),
+          "aspen": (4, 2), "spruce3": (6, 6), "spruce_snow3": (6, 6), "pine3": (6, 1), "krummholz": (3, 3),
           "giant_spruce": (8, 6), "redwood3": (7, 6), "maple3": (8, 1), "maple_red3": (8, 1), "maple_gold3": (8, 1),
-          "cherry3": (10, 1), "willow3": (9, 8), "palm3": (11, 2), "acacia3": (9, 1), "baobab": (8, 3), "jungle3": (8, 5),
+          "cherry3": (10, 1), "willow3": (9, 8), "palm3": (10, 1), "acacia3": (9, 1), "baobab": (8, 3), "jungle3": (8, 5),
           "jungle_giant": (12, 6), "swamp3": (8, 7), "snag": (3, 3), "snag_big": (4, 1)}
 TALLEST3 = {"giant_spruce": 34, "redwood3": 34, "jungle_giant": 34, "giant_oak": 30, "giant_dark": 24, "baobab": 22,
             "spruce3": 24, "pine3": 24, "jungle3": 24}

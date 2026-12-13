@@ -57,7 +57,14 @@ def main():
         check(wslot is not None, "a Waypoint in the starter kit (slot %s)" % wslot)
         old = Player.from_json({"kit": 2, "inv": {"size": 36, "slots": [None] * 36}})
         check(any(it and it.get("k") == "b:waypoint" for it in old.inv.slots), "and one turns up in a world from before waypoints")
-        c = nav.nearest_standable(w, int(p.pos[0]) + 3, int(p.pos[1]), int(p.pos[2]), 3)
+        # (beside the player, where nobody is standing: a block is never placed into a passer-by)
+        c = None
+        for (ox, oz) in ((3, 0), (0, 3), (-3, 0), (0, -3), (3, 3), (-3, -3), (3, -3), (-3, 3)):
+            cc = nav.nearest_standable(w, int(p.pos[0]) + ox, int(p.pos[1]), int(p.pos[2]) + oz, 3)
+            if cc and not mgr.occupies(*cc) and not mgr.occupies(cc[0], cc[1] + 1, cc[2]):
+                c = cc
+                break
+        c = c or nav.nearest_standable(w, int(p.pos[0]) + 3, int(p.pos[1]), int(p.pos[2]), 3)
         here = list(p.pos)
         p.inv.slots[8], p.inv.slots[wslot] = p.inv.slots[wslot], p.inv.slots[8]
         p.hotbar = 8

@@ -12,6 +12,7 @@ borders seamlessly), scatters boulders and fallen logs, lays snow on everything 
 too), stamps whole towns, the sites of the lost age and wilderness structures, and spawns wildlife.
 Each chunk also records the biome of every column, which the client uses for climate tints and snow.
 """
+import bisect
 import math
 import random
 from collections import OrderedDict
@@ -1355,15 +1356,15 @@ TREES3 = {
     "forest": (0.05, [("oak3", 6), ("oak_wide3", 1), ("birch3", 2), ("maple_red3", 1)]),
     "birch_forest": (0.05, [("birch3", 9), ("aspen", 1), ("oak3", 1)]),
     "dark_forest": (0.06, [("dark3", 6), ("oak3", 1), ("birch3", 0.4)]),
-    "taiga": (0.05, [("spruce3", 7), ("pine3", 3), ("birch3", 0.6)]),
-    "snowy_taiga": (0.035, [("spruce_snow3", 9), ("pine3", 1)]),
+    "taiga": (0.04, [("spruce3", 7), ("pine3", 3), ("birch3", 0.6)]),
+    "snowy_taiga": (0.022, [("spruce_snow3", 9), ("pine3", 1)]),
     "giant_taiga": (0.05, [("spruce3", 4), ("redwood3", 2), ("pine3", 1)]),
     "tundra": (0.003, [("krummholz", 2), ("spruce_snow3", 1)]),
     "mountains": (0.008, [("spruce3", 4), ("krummholz", 3), ("pine3", 1)]),
     "alpine_meadow": (0.006, [("krummholz", 3), ("spruce3", 2), ("birch3", 0.5)]),
     "highlands": (0.006, [("oak3", 3), ("pine3", 2), ("birch3", 1), ("oak_wide3", 1)]),
     "autumn_forest": (0.055, [("maple3", 5), ("maple_red3", 2), ("maple_gold3", 2), ("aspen", 2), ("oak3", 1)]),
-    "cherry_grove": (0.03, [("cherry3", 8), ("birch3", 1)]),
+    "cherry_grove": (0.016, [("cherry3", 8), ("birch3", 1)]),
     "savanna": (0.006, [("acacia3", 6), ("oak3", 0.4)]),
     "jungle": (0.08, [("jungle3", 7), ("palm3", 0.4)]),
     "bamboo_forest": (0.012, [("jungle3", 2), ("cherry3", 1)]),
@@ -1377,7 +1378,7 @@ TREES3 = {
 # taiga, cherry groves in the meadows, copses on the plains, stands of golden aspen, clusters of acacias
 GROVES3 = {
     "forest": (0.16, 0.06, [("birch3", 6), ("aspen", 1)]),
-    "meadow": (0.14, 0.035, [("cherry3", 1)]),
+    "meadow": (0.14, 0.022, [("cherry3", 1)]),
     "plains": (0.08, 0.03, [("oak3", 3), ("birch3", 2), ("oak_wide3", 1)]),
     "autumn_forest": (0.14, 0.06, [("aspen", 3), ("birch3", 1)]),
     "taiga": (0.1, 0.05, [("birch3", 3), ("aspen", 1)]),
@@ -1543,6 +1544,17 @@ def _open_points3(ctx, xa, za, xb, zb):
                 for (px, pz, rad) in pts:
                     if xa - rad - 3 <= px <= xb + rad + 3 and za - rad - 3 <= pz <= zb + rad + 3:
                         out.append((px, pz, rad + 2.0))
+    return out
+
+
+def _open_cols3(opens, x0, z0):
+    """The columns of a chunk round its cave mouths and ravines: (lx, lz)."""
+    out = set()
+    for (px, pz, pr) in opens:
+        for lx in range(max(0, int(math.floor(px - pr)) - x0), min(CS - 1, int(math.ceil(px + pr)) - x0) + 1):
+            for lz in range(max(0, int(math.floor(pz - pr)) - z0), min(CS - 1, int(math.ceil(pz + pr)) - z0) + 1):
+                if (x0 + lx + 0.5 - px) ** 2 + (z0 + lz + 0.5 - pz) ** 2 < pr * pr:
+                    out.add((lx, lz))
     return out
 
 
@@ -1780,7 +1792,7 @@ def _vegetation3(ctx, ch, x0, z0, col, cols, surf_y, water_lv, biome_n, opens):
             if _lava_pool3(ctx, x, z, bname) or _is_open3(opens, x, z, fr) or _blocked3(ctx, x, z, fr, fr, works):
                 continue
             _feature3(ctx, ch, x0, z0, lx, lz, x, z, h, bname, pick, col)
-    _cover3(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n)
+    _cover3(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n, _open_cols3(opens, x0, z0) if opens else ())
 
 
 def _bare3(ch, lx, lz, surf_y, wide):
@@ -1861,7 +1873,6 @@ def _feature3(ctx, ch, x0, z0, lx, lz, x, z, h, bname, pick, col):
 
 def _rank3(v):
     """Where a noise value falls among all the values the noise takes (0..1): spreads a palette evenly over the land."""
-    import bisect
     return bisect.bisect_left(_Q, v) / float(len(_Q))
 
 
@@ -1960,11 +1971,11 @@ _PEBBLE_T = patch_thr(0.4)
 _LILY_T = patch_thr(0.3)
 
 
-def _cover3(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n):
+def _cover3(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n, opened=()):
     """Ground cover, a block (or two) a column: what grows in the open and what in the shade of trees (ferns, leaf litter,
     moss and mushrooms under the canopy; blossom petals under the cherries), flower meadows in patches of colour, berry
-    patches, reed beds, sugar cane and pebbles along the water, lily pads on still water.  Never on roads, nor on a
-    town's streets and plots."""
+    patches, reed beds, sugar cane and pebbles along the water, lily pads on still water.  Never on roads, on a town's
+    streets and plots, or round a cave mouth (`opened`)."""
     K = ctx.k3
     ids = ch.ids
     hm = ch.heightmap
@@ -1974,6 +1985,8 @@ def _cover3(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n):
         for lz in range(CS):
             z = z0 + lz
             info = cols[(lx, lz)][2]
+            if opened and (lx, lz) in opened:
+                continue
             if info:
                 if info.get("road") is not None or info.get("lava") is not None or info.get("ice"):
                     continue
@@ -2076,7 +2089,7 @@ def _cave_life3(ctx, ch, x0, z0, cols, surf_y, opens):
                     if u < 0.09 and _fh(kl, x >> 3, (z >> 3) * 256 + (y >> 3)) < 0.3:
                         ch.set(lx, y, lz, MOSS_CARPET)
                         continue
-                if _fh(kl, x >> 2, (z >> 2) * 256 + (y >> 2)) < 0.2 and _fh(kl, x, zy) < 0.4:
+                if _fh(kl, x >> 2, (z >> 2) * 256 + (y >> 2)) < 0.25 and _fh(kl, x, zy) < 0.5:
                     for d, (dx, dz) in enumerate(B.DIRS):
                         tx, tz = lx + dx, lz + dz
                         if 0 <= tx < CS and 0 <= tz < CS and ids[((tx << 4) | tz) * H + y] in CAVE_ROCK3:
@@ -2155,14 +2168,24 @@ def _spawns3(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n):
             return lx, wl - 1, lz
         return None
 
+    def clear_of_towns(x, z):
+        """(the group spreads round its spot: every one of them off a town's ground and the roads, like the spot itself)"""
+        lx_, lz_ = int(math.floor(x)) - x0, int(math.floor(z)) - z0
+        c = cols.get((lx_, lz_)) if (0 <= lx_ < CS and 0 <= lz_ < CS) else None
+        info = c[2] if c is not None else ctx.wm.column(int(math.floor(x)), int(math.floor(z)))[2]
+        return not (info and (info.get("site") is not None or info.get("road") is not None))
+
     def put(sp, at):
         lx, y, lz = at
         lo, hi = FA.group_range(sp)
         n = rng.randint(lo, hi)
         spread = 1.5 + n * 0.3
         for i in range(n):
-            ch.spawns.append({"type": "creature", "species": sp, "x": x0 + lx + rng.uniform(-spread, spread) + 0.5, "y": y,
-                              "z": z0 + lz + rng.uniform(-spread, spread) + 0.5, "group": gkey})
+            px = x0 + lx + rng.uniform(-spread, spread) + 0.5
+            pz = z0 + lz + rng.uniform(-spread, spread) + 0.5
+            if not clear_of_towns(px, pz):
+                px, pz = x0 + lx + 0.5, z0 + lz + 0.5
+            ch.spawns.append({"type": "creature", "species": sp, "x": px, "y": y, "z": pz, "group": gkey})
 
     first = None
     if rng.random() < FAUNA3_LAND:

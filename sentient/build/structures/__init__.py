@@ -26,6 +26,9 @@ def _gen2(spec):
     s = dict(spec)
     s["gen"] = 2
     s.pop("arch", None)
+    if s.get("headroom") and s.get("floors"):
+        # (a generation-2 tower in a generation-3 town stays under the top of the world too)
+        s["floors"] = max(1, min(int(s["floors"]), (int(s["headroom"]) - 16) // 4))
     if s.get("kind") in MEGA_KINDS:
         return build_mega(s)
     return build_house(s)
