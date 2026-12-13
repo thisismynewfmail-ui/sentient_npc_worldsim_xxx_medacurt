@@ -1259,6 +1259,18 @@ class HollowManager:
             return 200, {"t": round(self.now(), 1), "list": self.hive_list()}, "json"
         if path == "hollow/debug":
             return 200, self.debug(), "json"
+        if path == "hollow/devices":
+            # every device of a hive (for tools: the screenshot tour, tests): kind, anchor, facing, where a Keeper stands,
+            # who is in it; plus the hive's anchors (gate, pad, ramp, nexus...)
+            h = self.hives.get(str(q.get("hive") or "")) or (next(iter(self.hives.values())) if self.hives else None)
+            if h is None:
+                return 200, {"hive": None, "devices": []}, "json"
+            devs = [{"id": d["id"], "kind": d["kind"], "a": d["a"], "f": d.get("f", 0), "stand": d.get("stand"),
+                     "occ": [o for o in d.get("occ") or () if o], "st": d.get("st"), "room": d.get("room")}
+                    for d in h["devices"].values()]
+            return 200, {"hive": h["id"], "name": h["name"], "x": h["x"], "y": h["y"], "z": h["z"], "rot": h.get("rot"),
+                         "a": {k: v for k, v in (h.get("a") or {}).items() if k not in ("rooms",)},
+                         "stands": h.get("stands"), "pens": h.get("pens"), "devices": devs}, "json"
         return None
 
     def debug(self):
