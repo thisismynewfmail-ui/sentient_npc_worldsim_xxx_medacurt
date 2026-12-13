@@ -3838,6 +3838,612 @@ P.awning = (t, p) => {
   return t;
 };
 
+// ================================================================================================ the Hollow
+// An alien hive (docs/hollow.md; sentient/world/blocks.py HOLLOW_*): black glossy chitin, pale ribbed bone, dark
+// red-purple flesh, amber resin - and lumen green, the one colour in a hive that glows. Chitin is shaded smoothly (gloss:
+// glossy, not posterised) with a hard highlight along each plate; a glowing line is a soft halo round a bright core
+// (hiveGlow), never a lone speck. The device anchors (hdev_*) wear their kind's sigil; the living parts of a device are
+// meshes (web/js/hollow/devices.js), not textures.
+const HGREEN = C('#5dff8a'), HDARK = C('#030605');
+const CHITIN = R('#040706', '#090e0c', '#0f1714', '#16211c', '#1e2c26', '#2a3c33', '#3a5145', '#52705e', '#80a08c');
+const HBONE = R('#7f745e', '#958a72', '#aaa087', '#bdb49b', '#cec6ae', '#ddd6c1', '#eae5d3', '#f5f2e6');
+const FLESH = R('#18070f', '#250b18', '#341021', '#45152b', '#561b35', '#6a2340', '#802d4c', '#9c3d5c');
+const AMBER = R('#4e2004', '#6e3208', '#8e4810', '#b0621a', '#cc7e26', '#e29c38', '#f2bc58', '#fdd98e');
+const LAVENDER = C('#b69cff');
+// a 0..1 value through a ramp without banding (glossy surfaces)
+const gloss = (ramp, v) => { const n = ramp.length - 1, f = clamp(v) * n, i = Math.min(n - 1, Math.floor(f)); return mixc(ramp[i], ramp[i + 1], f - i); };
+// wrapped neighbours of a mask (a texture that tiles must not light its own edges)
+const hasW = (m, x, y) => m[(y & W) * S + (x & W)] === 1;
+// light a mask's shape from the upper left, wrapping round the edges: a lit rim above and left, a dark one below and right
+function rimW(t, m, hi = 1.3, lo = 0.62) {
+  for (let k = 0; k < N; k++) {
+    if (m[k] !== 1) continue;
+    const x = k & W, y = k >> 5;
+    if (!hasW(m, x - 1, y) || !hasW(m, x, y - 1)) t.mul(x, y, hi);
+    else if (!hasW(m, x + 1, y) || !hasW(m, x, y + 1)) t.mul(x, y, lo);
+  }
+}
+// a glowing line: a soft green halo round the shape, its body lumen green, its heart (inside on every side) pale.
+// o: c (colour), core, halo (strength), r (halo radius), hot (the whole line pale - for thin lines that must read bright)
+function hiveGlow(t, sh, o = {}) {
+  const c = o.c || HGREEN, core = o.core || mixc(c, WHITE, 0.62), k = o.halo ?? 0.6;
+  const g = blur(Float32Array.from(sh.m), o.r ?? 2);
+  for (let i = 0; i < N; i++) if (!sh.m[i] && g[i] > 0.01) t.over(i & W, i >> 5, c, clamp(g[i] * 1.8) * k);
+  for (let i = 0; i < N; i++) {
+    if (!sh.m[i]) continue;
+    const x = i & W, y = i >> 5;
+    const inner = hasW(sh.m, x - 1, y) && hasW(sh.m, x + 1, y) && hasW(sh.m, x, y - 1) && hasW(sh.m, x, y + 1);
+    t.pw(x, y, inner ? core : o.hot ? mixc(c, core, 0.55) : c, o.a ?? 255);
+  }
+}
+// a hex lattice that tiles the texture: n x n cells (n even), every other row shifted by half a cell, as Worley cells
+function hexCells(n, r) {
+  const pts = [];
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) pts.push([((i + 0.5 + (j % 2) * 0.5) * S) / n, ((j + 0.5) * S) / n, r ? r() : 0.5]);
+  return worleyPts(pts);
+}
+// branching lines that wander and wrap round the edges (veins, threads, roots): a Shape. o: n trunks, len, w (width),
+// wiggle (turning), fork (chance a step), depth (forks of forks), x/y/a (where the first trunk starts, its heading)
+function branches(r, o = {}) {
+  const sh = shape();
+  const walk = (x, y, a, len, w, depth) => {
+    for (let s = 0; s < len; s++) {
+      if (w > 1.2) sh.discw(x, y, w / 2, 1); else sh.pw(x, y, 1);
+      x += Math.cos(a); y += Math.sin(a); a += (r() - 0.5) * (o.wiggle ?? 0.6);
+      if (depth < (o.depth ?? 2) && r() < (o.fork ?? 0.08)) walk(x, y, a + (r() < 0.5 ? -1 : 1) * (0.55 + r() * 0.5), Math.round(len * 0.5), Math.max(1, w - 1), depth + 1);
+    }
+  };
+  for (let i = 0; i < (o.n ?? 3); i++) walk(i === 0 && o.x !== undefined ? o.x : r() * S, i === 0 && o.y !== undefined ? o.y : r() * S, i === 0 && o.a !== undefined ? o.a : r() * Math.PI * 2, o.len ?? 26, o.w ?? 1, 0);
+  return sh;
+}
+// the seams between chitin plates: near black, glowing a faint green where the field (0..1) runs high
+const seamCol = (s) => mixc(HDARK, mul(HGREEN, 0.42), clamp((s - 0.56) * 2.4));
+
+// hive deck: black metal in hexagonal plates, each bevelled (lit along its upper left), a fine brushed grain; o: v (tone),
+// n (cells across), pins (a few pinholes of green light)
+function hiveDeck(t, o = {}) {
+  const r = t.r, w = hexCells(o.n ?? 4, r), fine = vnoise(r, 16, 2, 0.5), f = fbm(r, 3, 3);
+  const h = new Float32Array(N);
+  for (let k = 0; k < N; k++) h[k] = smooth(Math.min(1, (w.f2[k] - w.f1[k]) / 1.7));
+  const lit = relief(h, { light: 1.4, shadow: 0.3, cavity: 0.3, len: 2 });
+  for (let k = 0; k < N; k++) {
+    const x = k & W, y = k >> 5;
+    if (w.f2[k] - w.f1[k] < 1.05) { t.px(x, y, HDARK); continue; }
+    t.px(x, y, gloss(o.ramp || CHITIN, (o.v ?? 0.34) + (w.pts[w.id[k]][2] - 0.5) * 0.1 + lit[k] * 0.36 + (f[k] - 0.5) * 0.08 + (fine[k] - 0.5) * 0.06));
+  }
+  for (let i = 0; i < (o.pins ?? 0); i++) {
+    const p = w.pts[r.int(0, w.pts.length - 1)], x = Math.floor(p[0]), y = Math.floor(p[1]);
+    t.pw(x, y, mixc(HGREEN, WHITE, 0.3)); t.over(x + 1, y, HGREEN, 0.35); t.over(x - 1, y, HGREEN, 0.35); t.over(x, y + 1, HGREEN, 0.35); t.over(x, y - 1, HGREEN, 0.35);
+  }
+  return w;
+}
+
+// -- the materials
+P.hollow_carapace = (t) => { // black chitin in overlapping bands like the plates of an insect's back: finely ribbed, glossy along each
+  // band's raised edge, the seams between them faintly green, a split here and there where one plate meets the next
+  const r = t.r, f = fbm(r, 3, 3), gl = fbm(r, 2, 2), fine = vnoise(r, 16), seam = fbm(r, 2, 3), ph = r() * 6.3;
+  const splits = [];
+  for (let b = 0; b < 4; b++) splits.push(r.int(0, W));
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const k = y * S + x, yy = y + Math.sin((x / S) * Math.PI * 2 + ph) * 1.2 + Math.sin((x / S) * Math.PI * 4 + ph * 1.7) * 0.5 + 0.5;
+    const band = Math.floor(yy / 8) & 3, v = (((yy / 8) % 1) + 1) % 1;
+    if (v > 0.885) { t.px(x, y, seamCol(seam[k])); continue; }
+    if (x === splits[band] && v > 0.25) { t.px(x, y, HDARK); continue; }
+    const dome = Math.sin(Math.PI * (0.08 + 0.92 * v)), spec = Math.exp(-(((v - 0.16) / 0.1) ** 2)) * (0.35 + gl[k] * 0.75);
+    const rib = Math.sin(((x + band * 1.5) / 4) * Math.PI * 2);
+    t.px(x, y, gloss(CHITIN, 0.13 + dome * 0.2 + spec * 0.55 + rib * 0.045 * (1 - v) + (f[k] - 0.5) * 0.08 + (fine[k] - 0.5) * 0.04));
+  }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { // the lip over each seam takes a little of its green
+    const k = y * S + x, kd = ((y + 1) & W) * S + x;
+    if (t.d[k * 4] > 3 && lum(t.get(x, y + 1)) < 30 && lum(t.get(x, y)) > 18) t.over(x, y, HGREEN, clamp((seam[kd] - 0.56) * 2.4) * 0.16);
+  }
+  return t;
+};
+P.hollow_carapace_top = (t) => { // the same chitin from above: domed plates of every shape, glossy, ringed with growth ribs
+  const r = t.r, L = cellsLayout(r, 3, 1.15, 0.8), d = edgeDist(L.id, 5), f = fbm(r, 3, 3), seam = fbm(r, 2, 3);
+  const h = new Float32Array(N);
+  for (let k = 0; k < N; k++) h[k] = L.id[k] < 0 ? 0 : smooth(Math.min(1, d[k] / 4));
+  const lit = relief(h, { light: 1.7, shadow: 0.45, cavity: 0.5, len: 2 });
+  const tone = L.pieces.map(() => (r() - 0.5) * 0.1);
+  for (let k = 0; k < N; k++) {
+    const x = k & W, y = k >> 5, p = L.id[k];
+    if (p < 0) { t.px(x, y, seamCol(seam[k])); continue; }
+    const pc = L.pieces[p];
+    let dx = x + 0.5 - pc.cx, dy = y + 0.5 - pc.cy;
+    if (dx > S / 2) dx -= S; if (dx < -S / 2) dx += S; if (dy > S / 2) dy -= S; if (dy < -S / 2) dy += S;
+    const spec = Math.max(0, lit[k] - 0.04) ** 1.3 * 1.5;
+    t.px(x, y, gloss(CHITIN, 0.17 + tone[p] + h[k] * 0.12 + lit[k] * 0.3 + spec + Math.sin(Math.hypot(dx, dy) * 1.5) * 0.03 + (f[k] - 0.5) * 0.08));
+  }
+  return t;
+};
+P.hollow_bone = (t) => { // pale ribs fused in rows, like a ribcage turned to stone: each rounded and finely ridged, dark crevices between
+  const r = t.r, warp = fbm(r, 2, 2), f = fbm(r, 2, 3), streak = vnoise(r, 16, 0.25, 2), phase = r() * 6.3;
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const k = y * S + x;
+    const yy = y + Math.sin((x / S) * Math.PI * 2 + phase) * 0.8 + (warp[k] - 0.5) * 1.7;
+    const ph = (((yy / 8) % 1) + 1) % 1, prof = Math.sin(ph * Math.PI);
+    if (prof < 0.33) { t.px(x, y, mixc(C('#352c21'), C('#5a4d3c'), prof / 0.33)); continue; }
+    const v = 0.24 + prof * 0.62 - Math.max(0, ph - 0.5) * 0.9 + (f[k] - 0.5) * 0.2 + (streak[k] - 0.5) * 0.16;
+    t.px(x, y, HBONE[Math.max(0, Math.min(HBONE.length - 1, Math.round(clamp(v) * (HBONE.length - 1) + dith(x, y) * 0.45)))]);
+  }
+  for (const [x, y] of scatter(r, 6)) { if (lum(t.get(x, y)) < 110) continue; t.pw(x, y, C('#5c5140')); t.over(x + 1, y + 1, HBONE[7], 0.5); }
+  return t;
+};
+P.hollow_bone_top = (t) => { // the ribs cut across: rings of compact bone round spongy marrow, a dark marrow hole in each, a pale matrix between
+  const r = t.r, pts = [];
+  for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) pts.push([(i + 0.5 + (j % 2) * 0.5) * 16 + (r() - 0.5) * 2, (j + 0.5) * 16 + (r() - 0.5) * 2, r()]);
+  const w = worleyPts(pts), pore = worley(r, 10, 0.9), f = fbm(r, 3, 2);
+  for (let k = 0; k < N; k++) {
+    const x = k & W, y = k >> 5, p = w.pts[w.id[k]];
+    let dx = x + 0.5 - p[0], dy = y + 0.5 - p[1];
+    if (dx > S / 2) dx -= S; if (dx < -S / 2) dx += S; if (dy > S / 2) dy -= S; if (dy < -S / 2) dy += S;
+    const d = Math.hypot(dx, dy), R0 = 6 + p[2] * 1.3, hole = 1.5 + p[2] * 0.8, lit = (-dx - dy) / (R0 * 2.8);
+    let c;
+    if (w.f2[k] - w.f1[k] < 1) c = C('#4a4032');
+    else if (d < hole) c = mixc(C('#241a14'), C('#5a4634'), clamp(d / hole));                                        // the marrow
+    else if (d < R0 - 1.4) c = pore.f1[k] < 1.15 ? C('#6a5e48') : HBONE[Math.max(1, Math.min(5, Math.round(3 + lit * 3 + (f[k] - 0.5) * 2 + dith(x, y) * 0.5)))];
+    else if (d < R0) c = HBONE[Math.max(3, Math.min(7, Math.round(5.5 + lit * 4 + dith(x, y) * 0.4)))];             // the compact rim
+    else c = HBONE[Math.max(0, Math.min(5, Math.round(2.2 + (f[k] - 0.5) * 3 - (d - R0) * 0.15 + dith(x, y) * 0.5)))];
+    t.px(x, y, c);
+  }
+  return t;
+};
+P.hollow_flesh = (t) => { // a living wall: dark red-purple tissue in soft swollen lobes, veined, glistening where the lobes catch the light
+  const r = t.r, w = worley(r, 5, 0.9), f = fbm(r, 3, 4), fine = vnoise(r, 16);
+  const h = new Float32Array(N), v = new Float32Array(N);
+  for (let k = 0; k < N; k++) h[k] = (1 - smooth(w.f1[k] / 5.5)) * 0.7 + f[k] * 0.4;
+  const lit = relief(h, { light: 1.8, shadow: 0.35, cavity: 0.9, len: 2 });
+  for (let k = 0; k < N; k++) v[k] = 0.44 + (f[k] - 0.5) * 0.3 + lit[k] * 0.7 + (fine[k] - 0.5) * 0.06 - (w.f2[k] - w.f1[k] < 1.4 ? 0.2 : 0);
+  t.mapc(v, FLESH, 0.35);
+  const vein = branches(r, { n: 3, len: 24, wiggle: 0.55, fork: 0.1 });
+  for (let k = 0; k < N; k++) {
+    if (!vein.m[k]) continue;
+    const x = k & W, y = k >> 5;
+    t.px(x, y, mixc(C('#1a0c2a'), C('#3a1c4c'), fine[k]));
+    if (!vein.m[((y + 1) & W) * S + x]) t.over(x, y + 1, FLESH[7], 0.35);
+  }
+  for (let k = 0; k < N; k++) if (lit[k] > 0.3 && h[k] > 0.5 && fine[k] > 0.5 && !vein.m[k]) t.over(k & W, k >> 5, C('#ffd2de'), 0.7);   // wet glints
+  return t;
+};
+P.hollow_resin = (t) => { // amber resin, half clear: a slow swirl of honey and rust, bubbles caught in it, dark threads of root
+  const r = t.r, f = fbm(r, 2, 4), sw = fbm(r, 3, 3);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const k = y * S + x, v = clamp(0.42 + (f[k] - 0.5) * 0.55 + Math.sin(((x + y) / S) * Math.PI * 2 + sw[k] * 4) * 0.12);
+    t.px(x, y, gloss(AMBER, v), Math.round(140 + v * 80));
+  }
+  const th = branches(r, { n: 2, len: 20, wiggle: 0.7, fork: 0.1 });
+  for (let k = 0; k < N; k++) if (th.m[k]) t.px(k & W, k >> 5, mixc(C('#3a1206'), C('#6a2410'), f[k]), 228);
+  for (const [bx, by, s] of scatter(r, 9)) {
+    const rad = 0.9 + s * 1.7;
+    for (let y = Math.floor(by - rad - 1); y <= Math.ceil(by + rad + 1); y++) for (let x = Math.floor(bx - rad - 1); x <= Math.ceil(bx + rad + 1); x++) {
+      const d = Math.hypot(x + 0.5 - bx, y + 0.5 - by);
+      if (d > rad + 0.4) continue;
+      if (d < rad - 0.7) { t.over(x, y, C('#ffe9b8'), 0.18); t.setA(x, y, Math.round(t.a(x, y) * 0.62)); }
+      else { const lit = (bx - x) + (by - y) > 0; t.over(x, y, lit ? C('#fff0c8') : C('#7a3a0c'), lit ? 0.75 : 0.5); t.setA(x, y, lit ? 235 : 210); }
+    }
+    t.pw(Math.floor(bx - rad * 0.4), Math.floor(by - rad * 0.4), C('#ffffff'), 240);
+  }
+  return t;
+};
+P.hollow_deck = (t) => { hiveDeck(t); return t; };
+P.hollow_grate = (t) => { // a catwalk grate: chitin-black bars in hexagons, open between them
+  t.clearAll();
+  const w = hexCells(4, t.r), fine = vnoise(t.r, 16), m = new Uint8Array(N);
+  for (let k = 0; k < N; k++) if (w.f2[k] - w.f1[k] < 1.9) { m[k] = 1; t.px(k & W, k >> 5, gloss(CHITIN, 0.46 + (fine[k] - 0.5) * 0.12)); }
+  rimW(t, m, 1.6, 0.55);
+  return t;
+};
+P.hollow_glass = (t) => { // dark green glass in a thin chitin frame, smoky, a faint web of paler veins in it
+  pane(t, C('#0c1410'), C('#1e5236'), 150, { fw: 1, band: 4 });
+  const vein = branches(t.r, { n: 2, len: 22, wiggle: 0.5, fork: 0.12 });
+  for (let k = 0; k < N; k++) {
+    const x = k & W, y = k >> 5;
+    if (!vein.m[k] || t.a(x, y) >= 255) continue;
+    t.over(x, y, C('#7fe0a4'), 0.32); t.setA(x, y, Math.min(255, t.a(x, y) + 30));
+  }
+  return t;
+};
+P.hollow_lamp = (t) => { // a lumen node: a bulb of green light gripped by four black chitin claws, brightest at its heart
+  hiveDeck(t, { v: 0.22 });
+  const vein = branches(t.r, { n: 3, len: 10, wiggle: 0.8, fork: 0.2, x: 16, y: 16 });
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const d = Math.hypot(x + 0.5 - 16, y + 0.5 - 16);
+    if (d < 10.5) {
+      let c = mixc(mixc(C('#f4fff6'), HGREEN, clamp((d - 1.5) / 5)), C('#1c7a40'), clamp((d - 6.5) / 4));
+      if (vein.m[y * S + x] && d > 3) c = mul(c, 0.78);
+      t.px(x, y, c);
+    } else if (d < 15) t.over(x, y, HGREEN, (15 - d) / 4.5 * 0.42);
+  }
+  const claws = shape();
+  for (const [sx, sy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {
+    for (let s = 0; s <= 12; s++) { const k = s / 12, a = 0.7 * k; claws.disc(16 + sx * (14.5 - k * 8.5 + Math.sin(a) * 2), 16 + sy * (14.5 - k * 8.5 - Math.sin(a) * 2), 2.2 - k * 1.4, 1); }
+  }
+  t.fillShape(claws, (x, y) => gloss(CHITIN, 0.3 + ((32 - x - y) / 32) * 0.25));
+  rimW(t, claws.m, 1.6, 0.6);
+  t.shadowShape(claws, 0.55);
+  return t;
+};
+P.hollow_vein = (t) => { // a lumen vein on the wall: a glowing trunk branching as it climbs, a dark green sheath round its light
+  t.clearAll();
+  const r = t.r, sh = shape(), ph = r() * 6.3;
+  const trunk = (y) => 15.5 + Math.sin((y / S) * Math.PI * 2 + ph) * 4 + Math.sin((y / S) * Math.PI * 4 + ph * 2) * 1.5;   // (wraps: it meets the vein above and below)
+  for (let y = 0; y < S; y++) sh.discw(trunk(y + 0.5), y + 0.5, 1.5, 1);
+  for (let i = 0; i < 4; i++) {
+    let y = 3 + i * 8 + r() * 3, x = trunk(y), a = (i % 2 ? 0 : Math.PI) + (r() - 0.5) * 0.6 - 0.5 * (i % 2 ? 1 : -1);
+    for (let s = 0; s < 12 + r() * 8; s++) { sh.pw(x, y, 1); x += Math.cos(a); y += Math.sin(a) * 0.8; a += (r() - 0.5) * 0.5; if (r() < 0.12) { const b = a + (r() < 0.5 ? 0.8 : -0.8); for (let q = 0; q < 4; q++) sh.pw(x + Math.cos(b) * q, y + Math.sin(b) * q, 1); } }
+  }
+  const sheath = new Uint8Array(N);
+  for (let k = 0; k < N; k++) {
+    if (sh.m[k]) continue;
+    const x = k & W, y = k >> 5;
+    if (hasW(sh.m, x - 1, y) || hasW(sh.m, x + 1, y) || hasW(sh.m, x, y - 1) || hasW(sh.m, x, y + 1)) sheath[k] = 1;
+  }
+  for (let k = 0; k < N; k++) if (sheath[k]) t.px(k & W, k >> 5, C('#0f3a1f'));
+  hiveGlow(t, sh, { halo: 0, hot: true });
+  return t;
+};
+P.hollow_conduit = (t) => { // a lumen conduit (the pipe's box shows columns 10-21): ribbed black chitin round a channel of green light
+  const f = fbm(t.r, 2, 2, 0.5, 0.5, 3);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    if (x < 10 || x > 21) { t.px(x, y, gloss(CHITIN, 0.1 + (at(f, x, y) - 0.5) * 0.06)); continue; }
+    const u = (x - 9.5) / 12, rib = y & 3;
+    if (x >= 14 && x <= 17 && rib !== 0) { t.px(x, y, x === 15 || x === 16 ? mixc(HGREEN, WHITE, rib === 2 ? 0.55 : 0.35) : mixc(C('#13502c'), HGREEN, 0.45)); continue; }
+    const v = 0.1 + Math.sin(u * Math.PI) * 0.3 + (1 - u) * 0.16 + (rib === 0 ? 0.22 : rib === 1 ? -0.06 : 0) + (at(f, x, y) - 0.5) * 0.06;
+    t.px(x, y, gloss(CHITIN, v));
+  }
+  return t;
+};
+P.hollow_bars = (t) => { // cage bars: ribbed black spines like vertebrae, a knuckle every few inches, open between them
+  t.clearAll();
+  const m = new Uint8Array(N);
+  for (const cx of [6, 14, 22, 30]) for (let y = 0; y < S; y++) {
+    const knuckle = (y & 3) === 1 || (y & 3) === 2;
+    for (let x = cx - (knuckle ? 1 : 0); x <= cx + (knuckle ? 2 : 1); x++) {
+      const u = (x - cx + 1) / 3;
+      t.pw(x, y, gloss(CHITIN, 0.16 + Math.max(0, Math.cos((u - 0.25) * Math.PI * 0.9)) * 0.32 + (knuckle ? 0.08 : 0) - ((y & 3) === 0 ? 0.06 : 0)));
+      m[(y & W) * S + (x & W)] = 1;
+    }
+  }
+  for (const y0 of [3, 27]) for (let x = 0; x < S; x++) {     // two rails across, a green seam along each
+    t.pw(x, y0 - 1, gloss(CHITIN, 0.5)); t.pw(x, y0, mixc(C('#0d2a18'), HGREEN, 0.5)); t.pw(x, y0 + 1, gloss(CHITIN, 0.12));
+    m[(y0 - 1) * S + x] = 1; m[y0 * S + x] = 1; m[(y0 + 1) * S + x] = 1;
+  }
+  rimW(t, m, 1.25, 0.75);
+  return t;
+};
+// the Seal-Door: black ribs fused edge to edge in a chitin frame, red-black membrane between them (its halves are
+// hollow_door_lo / hollow_door_up - never door_*_lower, which P.door would draw as a wooden door); the ribs bow in at the
+// top like a gate of teeth, and the lower half carries the green sigil lock only the hive's own open
+function sealDoor(t, up) {
+  const r = t.r, f = fbm(r, 2, 3), fine = vnoise(r, 16);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) t.px(x, y, gloss(FLESH, 0.18 + (f[y * S + x] - 0.5) * 0.2));
+  const m = new Uint8Array(N);
+  for (const c0 of [5.5, 11, 16, 21, 26.5]) for (let y = 0; y < S; y++) {
+    const c = up ? 16 + (c0 - 16) * (0.62 + 0.38 * smooth(y / 26)) : c0, half = up ? 2 - 0.5 * (1 - smooth(y / 26)) : 2.1;
+    for (let x = Math.floor(c - half); x <= Math.ceil(c + half); x++) {
+      const u = (x + 0.5 - (c - half)) / (half * 2);
+      if (u < 0 || u > 1) continue;
+      t.px(x, y, gloss(CHITIN, 0.12 + Math.sin(u * Math.PI) * 0.3 + Math.max(0, 0.35 - u) * 0.6 + (fine[y * S + (x & W)] - 0.5) * 0.06 - ((y + (c0 | 0)) % 6 === 0 ? 0.05 : 0)));
+      m[y * S + (x & W)] = 1;
+    }
+  }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { // the frame
+    if (x > 1 && x < 30 && (up ? y > 1 : true)) continue;
+    t.px(x, y, gloss(CHITIN, x < 2 ? 0.42 - x * 0.12 : y < 2 ? 0.46 - y * 0.12 : 0.2));
+    m[y * S + x] = 1;
+  }
+  if (!up) {
+    for (let y = 3; y <= 12; y++) for (let x = 2; x <= 29; x++) t.px(x, y, gloss(CHITIN, 0.2 + (y === 3 ? 0.3 : y === 12 ? -0.08 : 0) + (fine[y * S + x] - 0.5) * 0.05));
+    const sig = shape();
+    sig.ring(16, 7.5, 3.4, 1, 0.65); sig.ellipse(16, 7.5, 0.9, 2.4, 1); sig.rect(8, 7, 11, 8); sig.rect(21, 7, 24, 8);
+    hiveGlow(t, sig, { halo: 0.7 });
+  } else for (let x = 2; x <= 29; x++) { t.px(x, 29, gloss(CHITIN, 0.45)); t.px(x, 30, mixc(C('#0d2a18'), HGREEN, 0.4)); t.px(x, 31, gloss(CHITIN, 0.1)); }
+  return t;
+}
+P.hollow_door_lo = (t) => sealDoor(t, false);
+P.hollow_door_up = (t) => sealDoor(t, true);
+P.hollow_spines = (t) => { // a clump of black thorns: curved spines rising from the ground, glossy along one edge, a few tipped with green
+  t.clearAll();
+  const r = t.r, sh = shape(), tips = [];
+  for (const [x0, hgt, lean] of [[5, 20, -0.35], [10, 13, -0.6], [13, 29, 0.12], [18, 24, -0.2], [23, 17, 0.45], [27, 23, 0.25]]) {
+    for (let s = 0; s <= hgt; s++) {
+      const k = s / hgt, cx = x0 + lean * hgt * k * k, w = 3.6 * (1 - k) + 0.6;
+      for (let x = Math.floor(cx - w / 2); x <= Math.ceil(cx + w / 2); x++) if (Math.abs(x + 0.5 - cx) <= w / 2) sh.px(x, 31 - s, 1);
+    }
+    tips.push([Math.round(x0 + lean * hgt) , 31 - hgt]);
+  }
+  t.fillShape(sh, (x, y) => gloss(CHITIN, 0.12 + ((31 - y) / 31) * 0.1 + (r() - 0.5) * 0.04));
+  rimW(t, sh.m, 2.4, 0.7);
+  for (const [x, y] of tips) if (r() < 0.7) { t.px(x, y, mixc(HGREEN, WHITE, 0.2)); t.px(x, y + 1, mixc(C('#0f3a1f'), HGREEN, 0.6)); }
+  return t;
+};
+P.hollow_pad = (t) => { // a harrow pad: hive deck marked with a landing ring of green light, four chevrons pointing in
+  hiveDeck(t, { v: 0.28 });
+  const sh = shape();
+  sh.ring(16, 16, 8.5, 1, 0.8);
+  sh.disc(16, 16, 1.6, 1);
+  for (const [dx, dy] of [[0, -1], [1, 0], [0, 1], [-1, 0]]) {
+    const ex = 16 + dx * 13.5, ey = 16 + dy * 13.5, px = -dy, py = dx;
+    sh.stroke(ex - px * 3.2 - dx * 2.2, ey - py * 3.2 - dy * 2.2, ex + dx * 0.6, ey + dy * 0.6, 1.4, 1);
+    sh.stroke(ex + px * 3.2 - dx * 2.2, ey + py * 3.2 - dy * 2.2, ex + dx * 0.6, ey + dy * 0.6, 1.4, 1);
+  }
+  hiveGlow(t, sh, { halo: 0.55, hot: true });
+  return t;
+};
+
+// -- machines: the conveyor (devices.js moves its treads), the gullet, the ossuary
+P.hollow_belt_top = (t) => { // the belt: dark ribbed links of chitin, a faint green seam between them (reads the same either way it runs)
+  const fine = vnoise(t.r, 16);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const lx = x & 7, ly = y & 7;
+    if (lx === 7 || ly === 7) { t.px(x, y, ly === 7 && lx !== 7 ? mixc(HDARK, HGREEN, 0.16) : HDARK); continue; }
+    const e = Math.min(lx, 6 - lx, ly, 6 - ly);
+    const v = 0.2 + smooth(e / 2) * 0.14 + (ly === 2 || ly === 4 ? 0.13 : ly === 3 || ly === 5 ? -0.05 : 0) + (lx === 0 || ly === 0 ? 0.16 : 0) - (lx === 6 || ly === 6 ? 0.06 : 0) + (fine[y * S + x] - 0.5) * 0.05;
+    t.px(x, y, gloss(CHITIN, v));
+  }
+  return t;
+};
+// the belt's edge along the top of a side (its treads notched) and the housing's foot rail
+function beltEdge(t) {
+  for (let x = 0; x < S; x++) for (let y = 0; y <= 4; y++) t.px(x, y, gloss(CHITIN, y === 0 ? 0.5 : y === 4 ? 0.06 : (x & 3) === 0 ? 0.08 : 0.24));
+  for (let x = 0; x < S; x++) { t.px(x, 29, gloss(CHITIN, 0.42)); t.px(x, 30, gloss(CHITIN, 0.2)); t.px(x, 31, HDARK); }
+}
+P.hollow_belt_side = (t) => { // its side: the belt's edge along the top, the chitin housing with two rollers turning on green axles
+  hiveDeck(t, { v: 0.2 });
+  beltEdge(t);
+  for (const cx of [8, 24]) {
+    for (let y = 7; y < 30; y++) for (let x = cx - 7; x <= cx + 7; x++) {
+      const d = Math.hypot(x + 0.5 - cx, y + 0.5 - 18);
+      if (d > 6.4) continue;
+      if (d < 1.6) t.pw(x, y, mixc(HGREEN, WHITE, 0.4 - d * 0.2));
+      else if (d < 2.6) t.pw(x, y, mixc(C('#0f3a1f'), HGREEN, 0.5));
+      else t.pw(x, y, gloss(CHITIN, 0.18 + ((cx - x) + (18 - y)) / 12 * 0.22 + (d > 5.4 ? 0.12 : 0) - ((Math.atan2(y - 18, x - cx) * 3 / Math.PI + 6) % 1 < 0.15 ? 0.06 : 0)));
+    }
+  }
+  return t;
+};
+P.hollow_belt_front = (t) => { // the end it carries to: the belt rolling over its drum, the drum's cap with a green heart
+  hiveDeck(t, { v: 0.2 });
+  beltEdge(t);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const d = Math.hypot(x + 0.5 - 16, y + 0.5 - 18);
+    if (d > 10.5) continue;
+    if (d < 2.4) t.px(x, y, mixc(C('#f2fff6'), HGREEN, d / 2.4));
+    else if (d < 3.4) t.px(x, y, C('#145a30'));
+    else t.px(x, y, gloss(CHITIN, 0.16 + ((16 - x) + (18 - y)) / 20 * 0.26 + (d > 9.4 ? 0.16 : 0)));
+  }
+  for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.3; rivet(t, Math.round(16 + Math.cos(a) * 6.4), Math.round(18 + Math.sin(a) * 6.4), CHITIN); }
+  return t;
+};
+P.hollow_gullet_top = (t) => { // the gullet's mouth: an iris of chitin blades closing in a spiral round a throat lit green deep down
+  hiveDeck(t, { v: 0.22 });
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const dx = x + 0.5 - 16, dy = y + 0.5 - 16, d = Math.hypot(dx, dy);
+    if (d > 15.4) continue;
+    if (d > 13.4) { t.px(x, y, HBONE[Math.max(1, Math.min(7, Math.round(4.5 + (-dx - dy) / 8 + dith(x, y) * 0.5)))]); continue; }
+    if (d < 3.8) { t.px(x, y, mixc(C('#a8ffc4'), C('#0a2414'), clamp(d / 3.8) ** 0.7)); continue; }
+    const a = Math.atan2(dy, dx), blade = (((a + d * 0.22) / (Math.PI * 2)) * 8 % 1 + 1) % 1;
+    t.px(x, y, blade > 0.92 ? HDARK : gloss(CHITIN, 0.14 + blade * 0.34 + (13.4 - d) / 13.4 * 0.06));
+  }
+  return t;
+};
+P.hollow_gullet = (t) => { // its sides: chitin plates braced by two ribs of bone, a seam of green light low down
+  P.hollow_carapace(t);
+  for (const x0 of [2, 26]) for (let y = 0; y < S; y++) for (let x = x0; x <= x0 + 3; x++) t.px(x, y, HBONE[Math.max(0, Math.min(7, Math.round(2 + Math.sin(((x - x0 + 0.5) / 4) * Math.PI) * 3.5 - ((y & 3) === 3 ? 1.2 : 0) + dith(x, y) * 0.4)))]);
+  const sh = shape(); sh.rect(6, 24, 25, 25);
+  hiveGlow(t, sh, { halo: 0.55 });
+  return t;
+};
+// the ossuary (a chest: its box shows columns 2-29, rows 4-31): a bone frame round panels of black chitin
+P.hollow_vault = (t) => { // the sides: bone pillars at the corners and bands along the lip and foot, ribs of bone on the chitin between
+  P.hollow_carapace(t);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const pillar = x <= 5 || x >= 26, band = (y >= 4 && y <= 6) || y >= 28, rib = (x === 11 || x === 12 || x === 19 || x === 20) && y > 6 && y < 28;
+    if (!pillar && !band && !rib) continue;
+    const u = pillar ? (x <= 5 ? (x - 2) / 4 : (x - 26) / 4) : band ? (y >= 28 ? (y - 28) / 4 : (y - 4) / 3) : (x === 11 || x === 19 ? 0.2 : 0.8);
+    t.px(x, y, HBONE[Math.max(0, Math.min(7, Math.round(2 + Math.sin(clamp(u) * Math.PI) * 4 - ((pillar ? y : x) % 5 === 0 ? 1 : 0) + dith(x, y) * 0.4)))]);
+  }
+  return t;
+};
+P.hollow_vault_top = (t) => { // the lid: black chitin with a spine of bone knuckles along it, a rim of bone
+  P.hollow_carapace_top(t);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const rim = x <= 3 || x >= 28 || y <= 3 || y >= 28;
+    const spine = Math.abs(y + 0.5 - 16) < 2.6 - ((x & 3) === 3 ? 0.8 : 0);
+    if (rim) t.px(x, y, HBONE[Math.max(0, Math.min(6, Math.round(3 + (x <= 3 || y <= 3 ? 1.5 : -1) + dith(x, y) * 0.4)))]);
+    else if (spine) t.px(x, y, HBONE[Math.max(1, Math.min(7, Math.round(5 - (y + 0.5 - 16) * 0.9 + dith(x, y) * 0.4)))]);
+  }
+  return t;
+};
+P.hollow_vault_front = (t) => { // its front: the same, a plate of bone in the middle holding the green sigil lock
+  P.hollow_vault(t);
+  for (let y = 9; y <= 20; y++) for (let x = 10; x <= 21; x++) t.px(x, y, HBONE[Math.max(1, Math.min(6, Math.round(4 - (x - 10) * 0.12 - (y - 9) * 0.12 + dith(x, y) * 0.5)))]);
+  t.bevel(10, 9, 21, 20, 1.15, 0.7);
+  const sig = shape(); sig.ring(15.5, 14.5, 3.6, 1, 0.65); sig.ellipse(15.5, 14.5, 0.9, 2.4, 1);
+  for (let k = 0; k < N; k++) if (sig.m[k]) { const x = k & W, y = k >> 5; t.mul(x, y, 0.4); }
+  hiveGlow(t, sig, { halo: 0.45 });
+  return t;
+};
+
+// -- the device anchors: P.hdev_top(t, kind) / P.hdev_side(t, kind). Most are carpets under the device's own mesh: the top
+// is a socket plate - a ring of bone round black chitin - wearing the kind's sigil in lumen green, the sides (two rows of
+// them seen) a chitin edge with its seam. The loom's stool, the memory chair, the dynamo's axle and the skin vat (cubes)
+// are drawn as what they are; the cradle and the vine hang on cords in columns 15-16 (the chain's box), the rest of their
+// side texture a picture of the device for its item icon (never seen in the world).
+const HDEV_SIGIL = {
+  berth(sh) { // a coffin pod, banded
+    sh.disc(16, 10, 5.2, 1); sh.disc(16, 22, 5.2, 1); sh.rect(11, 10, 20, 22, 1);
+    sh.disc(16, 10, 3.7, 0); sh.disc(16, 22, 3.7, 0); sh.rect(13, 10, 18, 22, 0);
+    for (const y of [12, 16, 20]) sh.rect(13, y, 18, y, 1);
+  },
+  frame(sh) { // a ribcage opened outward, the gland's bulb above it
+    sh.rect(15, 10, 16, 27, 1);
+    for (let i = 0; i < 3; i++) {
+      const y0 = 13 + i * 4.4, w = 7.5 - i * 0.6;
+      for (let s = 0; s <= 14; s++) { const k = s / 14, dx = 1 + k * w, dy = -Math.sin(k * Math.PI * 0.85) * 2.6 + k * 3.4; sh.disc(15.5 - dx, y0 + dy, 0.65, 1); sh.disc(15.5 + dx, y0 + dy, 0.65, 1); }
+    }
+    sh.ring(15.5, 6.2, 3.1, 1, 0.65); sh.disc(15.5, 6.6, 1.2, 1);
+  },
+  cocoon(sh) { // the shell's outline rooted by tendrils, crystals budding
+    sh.ellipse(16, 16, 6.6, 9.6, 1); sh.ellipse(16, 16, 5, 8, 0); sh.ellipse(16, 13, 1.8, 2.4, 1);
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3 + 0.5, x0 = 16 + Math.cos(a) * 7, y0 = 16 + Math.sin(a) * 9.6; sh.stroke(x0, y0, 16 + Math.cos(a + 0.3) * 13.5, 16 + Math.sin(a + 0.3) * 13.5, 1, 1); }
+    for (const [x, y] of [[8, 6], [25, 9], [24, 25]]) sh.poly([[x, y - 2.2], [x + 1.3, y], [x, y + 2.2], [x - 1.3, y]], 1);
+  },
+  loom(sh) { // a weave: threads crossing
+    for (const v of [11, 16, 21]) { sh.rect(v - 0.5, 9, v, 23, 1); sh.rect(9, v - 0.5, 23, v, 1); }
+  },
+  memory(sh) { // an eye under a halo of needles
+    sh.poly([[8.5, 17], [12, 13.6], [16, 12.6], [20, 13.6], [23.5, 17], [20, 20.4], [16, 21.4], [12, 20.4]], 1);
+    sh.poly([[10.5, 17], [13, 15], [16, 14.3], [19, 15], [21.5, 17], [19, 19], [16, 19.7], [13, 19]], 0);
+    sh.disc(16, 17, 2.1, 1);
+    for (let i = 0; i < 7; i++) { const a = Math.PI * (1.12 + i * 0.127); sh.stroke(16 + Math.cos(a) * 8.5, 17 + Math.sin(a) * 8.5, 16 + Math.cos(a) * 12, 17 + Math.sin(a) * 12, 1, 1); }
+  },
+  organ(sh) { // bone pipes rising, the chord's rings above
+    [[9, 10], [12.5, 14], [16, 18], [19.5, 14], [23, 10]].forEach(([x, hh]) => sh.rect(x - 1, 25 - hh, x, 25, 1));
+    sh.rect(7, 26, 25, 26, 1);
+    for (const R0 of [14, 17.5]) for (let i = 0; i <= 18; i++) { const a = -Math.PI / 2 + (i / 18 - 0.5) * 1.3; sh.px(16 + Math.cos(a) * R0, 25 + Math.sin(a) * R0, 1); }
+  },
+  dynamo(sh) { // a wheel: rim, hub, six spokes
+    sh.ring(16, 16, 10, 1, 0.85); sh.disc(16, 16, 2.4, 1);
+    for (let i = 0; i < 6; i++) { const a = i * Math.PI / 3; sh.stroke(16 + Math.cos(a) * 3, 16 + Math.sin(a) * 3, 16 + Math.cos(a) * 9.5, 16 + Math.sin(a) * 9.5, 1, 1); }
+  },
+  maw(sh) { // a jaw: an arch of ribs with its teeth turned in
+    for (let i = 0; i <= 28; i++) { const a = Math.PI + (i / 28) * Math.PI; sh.disc(16 + Math.cos(a) * 10, 21 + Math.sin(a) * 12, 0.8, 1); }
+    sh.rect(5, 21, 27, 22, 1);
+    for (let i = 1; i < 8; i++) { const a = Math.PI + (i / 8) * Math.PI; sh.stroke(16 + Math.cos(a) * 9.4, 21 + Math.sin(a) * 11.4, 16 + Math.cos(a) * 6.8, 21 + Math.sin(a) * 8.6, 1.1, 1); }
+  },
+  echo(sh) { // a bell, its echo spreading on either side
+    sh.poly([[16, 7], [19, 9.5], [20, 17], [23, 23], [9, 23], [12, 17], [13, 9.5]], 1);
+    sh.poly([[16, 9.2], [17.6, 10.6], [18.4, 17.4], [20.4, 21.6], [11.6, 21.6], [13.6, 17.4], [14.4, 10.6]], 0);
+    sh.disc(16, 25, 1.4, 1);
+    for (const s of [-1, 1]) for (const R0 of [11, 14]) for (let i = -3; i <= 3; i++) { const a = (s > 0 ? 0 : Math.PI) + i * 0.16; sh.px(16 + Math.cos(a) * R0, 16 + Math.sin(a) * R0, 1); }
+  },
+  rest(sh) { // a closed eye: sleep
+    for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI; sh.disc(16 + Math.cos(a) * 8, 13 + Math.sin(a) * 5, 0.75, 1); }
+    for (const x of [10, 13, 16, 19, 22]) sh.stroke(x, 18.5, x - 0.8 * Math.sign(x - 16), 21, 0.9, 1);
+  },
+  nexus(sh) { // the Cantor's ring of glyphs: two rings, the glyph ticks between, the slit eye at its heart
+    sh.ring(16, 16, 11.5, 1, 0.7); sh.ring(16, 16, 6.5, 1, 0.6);
+    for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6, l = i % 3 === 0 ? 3.6 : 2; sh.stroke(16 + Math.cos(a) * (10.8 - l), 16 + Math.sin(a) * (10.8 - l), 16 + Math.cos(a) * 10.6, 16 + Math.sin(a) * 10.6, 1, 1); }
+    sh.ellipse(16, 16, 1.4, 3.6, 1);
+  },
+};
+// the socket plate under a device: hive deck, a ring of bone, black chitin inside
+function hdevPlate(t, kind) {
+  hiveDeck(t, { v: 0.24 });
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const dx = x + 0.5 - 16, dy = y + 0.5 - 16, d = Math.hypot(dx, dy);
+    if (d > 14.6) continue;
+    if (d > 13.2) t.px(x, y, HBONE[Math.max(1, Math.min(7, Math.round(4 + (-dx - dy) / 7 + dith(x, y) * 0.5)))]);
+    else t.px(x, y, gloss(CHITIN, 0.1 + (d / 13.2) * 0.08 + Math.max(0, (-dx - dy) / 28) * 0.06));
+  }
+  const sh = shape();
+  (HDEV_SIGIL[kind] || HDEV_SIGIL.rest)(sh);
+  hiveGlow(t, sh, { halo: kind === 'nexus' ? 0.85 : 0.6, hot: kind === 'nexus' });
+}
+// a cord hanging in columns 15-16 (the chain's box): fleshy and segmented for the cradle, a glistening vine for the vine
+function hangCord(t, kind) {
+  for (let y = 0; y < S; y++) {
+    const seg = (y % 5) === 4;
+    if (kind === 'vine') { t.px(15, y, mixc(C('#5c8a4a'), C('#a8d890'), seg ? 0 : 0.35)); t.px(16, y, seg ? C('#1e3a1a') : C('#2e5a28')); }
+    else { t.px(15, y, seg ? C('#5e4a5a') : C('#a08a96')); t.px(16, y, seg ? C('#3a2a3a') : C('#6e5866')); }
+  }
+}
+P.hdev_top = (t, kind) => {
+  if (kind === 'cradle' || kind === 'vine') { t.clearAll(); for (const [x, y] of [[15, 15], [16, 15], [15, 16], [16, 16]]) t.px(x, y, kind === 'vine' ? C('#3e6a34') : C('#8a7482')); return t; }
+  if (kind === 'loom') { // the stool's seat (its box shows columns and rows 6-25): fused bone, the weave of the loom glowing in it
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const d = Math.max(Math.abs(x + 0.5 - 16), Math.abs(y + 0.5 - 16)); t.px(x, y, HBONE[Math.max(0, Math.min(7, Math.round(4.6 - d * 0.12 + ((x - y) % 7 === 0 ? -1 : 0) + dith(x, y) * 0.6)))]); }
+    t.bevel(6, 6, 25, 25, 1.12, 0.78, 2);
+    const sh = shape(); HDEV_SIGIL.loom(sh); hiveGlow(t, sh, { halo: 0.4 });
+    return t;
+  }
+  if (kind === 'memory') { // the chair's seat: pale bone ridged like a cupped palm, the eye of the loom in it
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const d = Math.hypot(x + 0.5 - 16, y + 0.5 - 18); t.px(x, y, HBONE[Math.max(0, Math.min(7, Math.round(5 - d * 0.08 + Math.sin(d * 1.3) * 0.9 + dith(x, y) * 0.5)))]); }
+    const sh = shape(); HDEV_SIGIL.memory(sh); hiveGlow(t, sh, { halo: 0.4 });
+    return t;
+  }
+  if (kind === 'skinvat') { // the vat seen from above: a rim of chitin, a murky fluid in it, a slow swirl, a bubble or two
+    const f = fbm(t.r, 3, 3);
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const rim = Math.min(x, y, W - x, W - y);
+      if (rim < 4) { t.px(x, y, gloss(CHITIN, rim === 0 ? 0.42 : rim === 3 ? 0.08 : 0.24)); continue; }
+      const v = f[y * S + x];
+      t.px(x, y, mixc(mixc(C('#2a3a1a'), C('#6a6a2a'), v), C('#9ac870'), Math.max(0, Math.sin((x - y) * 0.35 + v * 5) - 0.85) * 2));
+    }
+    for (const [x, y] of [[11, 12], [20, 18], [15, 22]]) { t.ring(x, y, 1.4, C('#c8e0a0'), 0.5); t.px(x - 1, y - 1, WHITE); }
+    return t;
+  }
+  if (kind === 'dynamo') { hiveDeck(t, { v: 0.2 }); const sh = shape(); HDEV_SIGIL.dynamo(sh); hiveGlow(t, sh, { halo: 0.6 }); return t; }
+  hdevPlate(t, kind);
+  return t;
+};
+P.hdev_side = (t, kind) => {
+  if (kind === 'cradle' || kind === 'vine') {
+    t.clearAll();
+    if (kind === 'cradle') { // (the icon: a chrysalis of grey-green membrane, lit lavender inside, hanging on its cord)
+      for (let y = 12; y < 31; y++) for (let x = 7; x < 25; x++) {
+        if (x === 15 || x === 16) continue;
+        const dx = (x + 0.5 - 16) / 7.5, dy = (y + 0.5 - 21.5) / 9.2, d = dx * dx + dy * dy;
+        if (d > 1) continue;
+        t.px(x, y, mixc(mixc(C('#c9b8ff'), C('#7e8c78'), clamp(d * 1.4)), C('#3e4a40'), clamp((d - 0.75) * 4)));
+      }
+      for (let y = 14; y < 29; y += 4) for (let x = 8; x < 24; x++) if (x !== 15 && x !== 16 && t.a(x, y) > 0) t.mul(x, y, 0.82);
+    } else { // (the icon: pale pods weeping on either side of the vine)
+      for (const [cx, cy] of [[11, 9], [20.5, 15], [11, 21], [20.5, 26]]) {
+        for (let y = Math.floor(cy - 3); y <= cy + 3; y++) for (let x = Math.floor(cx - 3); x <= cx + 3; x++) {
+          const d = ((x + 0.5 - cx) / 2.6) ** 2 + ((y + 0.5 - cy) / 3) ** 2;
+          if (d <= 1 && x !== 15 && x !== 16) t.px(x, y, mixc(C('#f2f4d8'), C('#9aa878'), clamp(d + (x + y - cx - cy) * 0.08)));
+        }
+        t.px(Math.round(cx), Math.round(cy + 3.4), C('#c8e0b0')); t.px(Math.round(cx), Math.round(cy + 5), C('#a8c890'));
+        for (let x = Math.min(cx, 16); x <= Math.max(cx, 15); x++) if (x !== 15 && x !== 16) t.px(x, Math.round(cy - 3.2), C('#3e6a34'));
+      }
+    }
+    hangCord(t, kind);
+    return t;
+  }
+  if (kind === 'loom') { // the stool's sides (its box: columns 6-25, rows 12-31): a bone seat rim, two bone legs, tendrils between
+    hiveDeck(t, { v: 0.14 });
+    for (let y = 12; y < S; y++) for (let x = 6; x <= 25; x++) {
+      const leg = x <= 9 || x >= 22, seat = y <= 15;
+      if (seat || leg) t.px(x, y, HBONE[Math.max(0, Math.min(7, Math.round((seat ? 5.2 - (y - 12) * 0.6 : 3.6 + Math.sin(((x <= 9 ? x - 6 : x - 22) + 0.5) / 4 * Math.PI) * 2.4) + dith(x, y) * 0.5)))]);
+      else t.px(x, y, (x + Math.floor(y / 3)) % 4 === 0 ? mixc(C('#1e3a26'), HGREEN, 0.35) : gloss(FLESH, 0.12));
+    }
+    return t;
+  }
+  if (kind === 'memory') { // the chair: its back (rows 0-15) the fingers of a cupped hand of bone round a glowing eye, its seat ridged below
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      if (y < 16) { const u = ((x - 2) % 7 + 7) % 7 / 7; t.px(x, y, HBONE[Math.max(0, Math.min(7, Math.round(2 + Math.sin(u * Math.PI) * 4.6 + dith(x, y) * 0.5)))]); }
+      else t.px(x, y, HBONE[Math.max(0, Math.min(7, Math.round(4.4 - ((y - 16) % 4 === 3 ? 1.6 : 0) - (y - 16) * 0.08 + dith(x, y) * 0.5)))]);
+    }
+    const sh = shape(); sh.poly([[10, 8], [13, 5.4], [16, 4.8], [19, 5.4], [22, 8], [19, 10.6], [16, 11.2], [13, 10.6]], 1); sh.poly([[12, 8], [14, 6.6], [16, 6.2], [18, 6.6], [20, 8], [18, 9.4], [16, 9.8], [14, 9.4]], 0); sh.disc(16, 8, 1.4, 1);
+    hiveGlow(t, sh, { halo: 0.45 });
+    return t;
+  }
+  if (kind === 'dynamo') { // the axle's drum: a coil wound round it glowing green, uprights of chitin at its ends
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      if (x < 4 || x > 27) { t.px(x, y, gloss(CHITIN, 0.14 + (x < 4 ? (3 - x) * 0.09 : 0) + ((y & 7) === 0 ? 0.12 : 0))); continue; }
+      const w = (y % 3), u = Math.sin(((x - 4) / 24) * Math.PI);
+      t.px(x, y, w === 2 ? C('#0a1a10') : mixc(C('#1c5a32'), mixc(HGREEN, WHITE, 0.25), clamp(u * (w === 0 ? 0.9 : 0.6))));
+    }
+    return t;
+  }
+  if (kind === 'skinvat') { // the vat: a chitin frame braced with bone, a window of murky fluid with bubbles rising
+    hiveDeck(t, { v: 0.2 });
+    for (let y = 5; y < 27; y++) for (let x = 5; x < 27; x++) {
+      const v = (y - 5) / 22;
+      t.px(x, y, y < 8 ? gloss(CHITIN, 0.08) : mixc(mixc(C('#7c8a3c'), C('#3a4a1e'), v), C('#c8d890'), y === 8 ? 0.5 : 0));
+    }
+    for (const [x, y, rr] of [[10, 22, 1.2], [12, 17, 0.9], [21, 20, 1.4], [19, 12, 0.8]]) { t.ring(x, y, rr, C('#d8e8b0'), 0.5); t.px(Math.floor(x - rr * 0.5), Math.floor(y - rr * 0.5), WHITE); }
+    t.inset(4, 4, 27, 27, 0.6, 1.25);
+    for (const x0 of [0, 28]) for (let y = 0; y < S; y++) for (let x = x0; x < x0 + 4; x++) t.px(x, y, HBONE[Math.max(0, Math.min(7, Math.round(2.4 + Math.sin(((x - x0) + 0.5) / 4 * Math.PI) * 3.6 - ((y & 3) === 3 ? 1 : 0) + dith(x, y) * 0.4)))]);
+    return t;
+  }
+  // a carpet device's edge (rows 30-31 seen): chitin, its seam of green low down
+  P.hollow_carapace(t);
+  for (let x = 0; x < S; x++) { t.px(x, 28, gloss(CHITIN, 0.5)); t.px(x, 29, gloss(CHITIN, 0.16)); t.px(x, 30, mixc(C('#0f3a1f'), HGREEN, kind === 'nexus' ? 0.8 : 0.5)); t.px(x, 31, HDARK); }
+  return t;
+};
+
 // ================================================================================================ build all layers
 let STATIONS = {};
 export function setStations(list) { STATIONS = {}; for (const s of list) STATIONS[s.key] = s; }

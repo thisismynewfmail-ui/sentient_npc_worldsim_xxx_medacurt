@@ -455,6 +455,94 @@ export function drawExplorer(g, kind, state, x, y, opts = {}) {
   } else disc(g, x, y, 2.2, col);
 }
 
+// ------------------------------------------------------------------------------------------------ the Hollow
+// An alien hive (docs/hollow.md): always on your map, drawn on the live layer (it breathes slowly - callers pass pulse
+// from a period of seconds, and no light swings more than about a fifth either way: never a strobe); a harrow-ship
+// moving over the land like a party of explorers.
+export const HIVE_R = 10.5;
+const HGREEN = '#5dff8a';
+const hex = (r) => Array.from({ length: 6 }, (_, i) => { const a = Math.PI / 6 + i * Math.PI / 3; return [Math.cos(a) * r, Math.sin(a) * r]; });
+// a hive: a ribbed black carapace hexagon round a slit-pupilled eye of green light, a green glow breathing round it;
+// opts: k (size), pulse 0..1, sel (lit rim), visited (a dashed green ring: you have been inside), dead (its light gone out)
+export function drawHive(g, x, y, opts = {}) {
+  const R = HIVE_R * (opts.k || 1), p = opts.pulse ?? 0.5, dead = !!opts.dead;
+  g.save();
+  g.translate(x, y);
+  if (!dead) {
+    const glow = g.createRadialGradient(0, 0, R * 0.3, 0, 0, R + 9 + p * 4);
+    glow.addColorStop(0, `rgba(93,255,138,${(0.28 + p * 0.16).toFixed(3)})`); glow.addColorStop(1, 'rgba(93,255,138,0)');
+    disc(g, 0, 0, R + 9 + p * 4, glow);
+  }
+  g.save(); g.translate(0.8, 1.5); poly(g, hex(R + 2), 'rgba(0,0,0,.5)'); g.restore();
+  poly(g, hex(R + 1.6), INK);
+  poly(g, hex(R + 0.6), opts.sel ? '#d9ffe4' : dead ? '#4a4f4c' : '#2f4a3a');
+  const face = g.createRadialGradient(-R * 0.3, -R * 0.4, R * 0.1, 0, 0, R);
+  face.addColorStop(0, '#1d2b24'); face.addColorStop(1, '#0a0f0c');
+  poly(g, hex(R - 1.2), face);
+  g.strokeStyle = dead ? 'rgba(150,160,155,.35)' : `rgba(93,255,138,${(0.4 + p * 0.2).toFixed(3)})`; g.lineWidth = 0.9;            // the ribs
+  for (const s of [-1, 1]) { g.beginPath(); g.ellipse(0, s * R * 0.55, R * 0.6, R * 0.18, 0, 0, Math.PI * 2); g.stroke(); }
+  g.beginPath(); g.moveTo(-R * 0.72, 0); g.quadraticCurveTo(0, -R * 0.62, R * 0.72, 0); g.quadraticCurveTo(0, R * 0.62, -R * 0.72, 0); g.closePath();
+  g.fillStyle = dead ? '#6d746f' : HGREEN; g.fill(); g.strokeStyle = INK; g.lineWidth = 1.1; g.stroke();                       // the eye
+  g.fillStyle = INK; g.beginPath(); g.ellipse(0, 0, R * 0.12, R * 0.34, 0, 0, Math.PI * 2); g.fill();                         // its slit
+  if (!dead) disc(g, R * 0.16, -R * 0.14, R * 0.07, 'rgba(255,255,255,.8)');
+  if (opts.visited) { g.setLineDash([2.5, 2]); g.strokeStyle = dead ? '#9aa39d' : HGREEN; g.lineWidth = 1.3; g.beginPath(); g.arc(0, 0, R + 4.4, 0, Math.PI * 2); g.stroke(); g.setLineDash([]); }
+  g.restore();
+}
+// a harrow-ship: a dark ribbed saucer under a green dome, its ring of lights going round (each fading in and out as it
+// passes behind), its shadow on the land falling further off the higher it flies, its beam when it is down;
+// opts: k (size), pulse 0..1, t (seconds), beam, alt 0..1, hot (hovered), dir [dx, dz] (a faint wake behind it)
+export function drawUfo(g, x, y, opts = {}) {
+  const p = opts.pulse ?? 0.5, t = opts.t || 0, alt = clamp01(opts.alt ?? 1);
+  g.save();
+  g.translate(x, y); g.scale(opts.k || 1, opts.k || 1);
+  if (opts.dir && (opts.dir[0] || opts.dir[1])) {
+    const l = Math.hypot(opts.dir[0], opts.dir[1]) || 1, dx = -opts.dir[0] / l, dy = -opts.dir[1] / l;
+    const wake = g.createLinearGradient(0, 0, dx * 22, dy * 22);
+    wake.addColorStop(0, 'rgba(93,255,138,.32)'); wake.addColorStop(1, 'rgba(93,255,138,0)');
+    g.strokeStyle = wake; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(dx * 6, dy * 6); g.lineTo(dx * 22, dy * 22); g.stroke();
+  }
+  g.fillStyle = `rgba(0,0,0,${(0.25 + 0.2 * (1 - alt)).toFixed(3)})`; g.beginPath(); g.ellipse(2 + alt * 4, 4 + alt * 6, 8, 3, 0, 0, Math.PI * 2); g.fill();
+  const halo = g.createRadialGradient(0, 0, 3, 0, 0, 14);                      // (a dark ship on dark land: a faint glow round it)
+  halo.addColorStop(0, `rgba(93,255,138,${(0.2 + 0.05 * p).toFixed(3)})`); halo.addColorStop(1, 'rgba(93,255,138,0)');
+  disc(g, 0, 0, 14, halo);
+  if (opts.beam) {                                                              // the beam: a cone of green light, its pool on the ground
+    const b = g.createLinearGradient(0, 1, 0, 17);
+    b.addColorStop(0, `rgba(160,255,190,${(0.72 + 0.12 * p).toFixed(3)})`); b.addColorStop(1, 'rgba(120,255,160,0.08)');
+    poly(g, [[-3.2, 1.5], [3.2, 1.5], [8.4, 16.5], [-8.4, 16.5]], b);
+    g.fillStyle = `rgba(150,255,185,${(0.4 + 0.08 * p).toFixed(3)})`; g.beginPath(); g.ellipse(0, 16.5, 8.4, 2.6, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(220,255,232,.55)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(0, 2); g.lineTo(0, 15.5); g.stroke();
+  }
+  const hull = g.createLinearGradient(0, -3.6, 0, 3.6);
+  hull.addColorStop(0, '#93ad9f'); hull.addColorStop(0.42, '#2c3b33'); hull.addColorStop(1, '#070b09');
+  g.beginPath(); g.ellipse(0, 0, 10, 3.6, 0, 0, Math.PI * 2); g.fillStyle = hull; g.fill(); g.strokeStyle = INK; g.lineWidth = opts.hot ? 2 : 1.3; g.stroke();
+  g.strokeStyle = 'rgba(160,190,175,.35)'; g.lineWidth = 0.7;                                                                   // its ribs
+  for (const rx of [4.2, 7.2]) { g.beginPath(); g.ellipse(0, 0.2, rx, rx * 0.34, 0, 0, Math.PI); g.stroke(); }
+  g.beginPath(); g.ellipse(0, -1.6, 4.6, 3.4, 0, Math.PI, 0); g.closePath();
+  g.fillStyle = 'rgba(120,255,165,.62)'; g.fill(); g.strokeStyle = INK; g.lineWidth = 1; g.stroke();
+  disc(g, -1.4, -3, 0.9, 'rgba(255,255,255,.55)');
+  for (let i = 0; i < 6; i++) {
+    const a = t * 1.6 + (i * Math.PI) / 3, front = Math.sin(a);
+    if (front < -0.35) continue;
+    disc(g, Math.cos(a) * 7.6, front * 2.3 + 0.7, 1.05, `rgba(150,255,185,${((0.5 + 0.25 * p) * clamp01((front + 0.35) / 0.6)).toFixed(3)})`);
+  }
+  if (opts.hot) { g.strokeStyle = 'rgba(217,255,228,.9)'; g.lineWidth = 1.2; g.beginPath(); g.ellipse(0, 0, 12.5, 5.6, 0, 0, Math.PI * 2); g.stroke(); }
+  g.restore();
+}
+function clamp01(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+// the map key's preview for hives (and harrow-ships): drawHalo's breathing ring in lumen green
+export function drawHiveHalo(g, x, y, r, pulse) {
+  g.save();
+  const R = r + 4 + pulse * 3;
+  const grad = g.createRadialGradient(x, y, r * 0.4, x, y, R + 8);
+  grad.addColorStop(0, 'rgba(93,255,138,0)');
+  grad.addColorStop(0.55, 'rgba(93,255,138,' + (0.22 + pulse * 0.12).toFixed(3) + ')');
+  grad.addColorStop(1, 'rgba(60,210,110,0)');
+  g.fillStyle = grad; g.beginPath(); g.arc(x, y, R + 8, 0, Math.PI * 2); g.fill();
+  g.strokeStyle = 'rgba(6,12,8,.8)'; g.lineWidth = 3.4; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = 'rgba(190,255,210,' + (0.7 + pulse * 0.25).toFixed(3) + ')'; g.lineWidth = 1.8; g.beginPath(); g.arc(x, y, R, 0, Math.PI * 2); g.stroke();
+  g.restore();
+}
+
 // ------------------------------------------------------------------------------------------------ the frame
 // a name on the map, with a dark halo so it reads on any land
 export function drawLabel(g, text, x, y, opts = {}) {
