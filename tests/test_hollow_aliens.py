@@ -4,13 +4,18 @@
   * a Keeper carries out an order end to end: a captive out of a harvest frame, on its tether, into a hush cradle;
   * a Sentinel that sees the player inside the walls screeches (the hive's alarm rises) and fights;
   * the strip reflex takes everything a captive carries and never her clothes;
-  * a Drone puts a haul away in a vault;
+  * a Drone puts a haul away in a vault; a Wright frees a jammed dynamo's axle;
   * a Reaper on a raid at night stuns, takes and slings a woman walking alone - and never goes for a man or a girl
     standing alone nearer to it;
   * a Seeker on a seek mission learns a town that comes into its sight;
   * a Mask in a town lures a willing woman out past its edge and takes her; a refusal is a refusal;
   * a Mask whose face is torn to nothing sheds it in front of everyone;
+  * words, a blow answered, a freed captive taken back, a pen fed, the hive's people out of the world (a Mask's face
+    wearing in town, a new one from the skin vat);
   * what it costs (ms per alien per tick), and no errors anywhere.
+
+The device kinds' extras (dev_*.py) and the gallery are used where they are there; without them the castes fall back to
+the plain fixtures (the test passes either way).
 
     python tests/test_hollow_aliens.py [seed]
 """
@@ -409,19 +414,29 @@ def main():
         drone = next((active(k) for k in H.units_of(hive, "drone") if active(k) is not None), None)
         check(drone is not None, "a Drone in the world")
         if drone is not None:
-            vault_c = a["vaults"][0]
-
             def vault_items():
+                # (how many plates: stacks merge in a vault's chest)
                 n_ = 0
                 for c in a["vaults"]:
                     t = s.world.get_tile(c[0], c[1], c[2]) or {}
-                    n_ += sum(1 for it in (t.get("inv") or ()) if it and it.get("k") == "chitin_plate")
-                return n_ + sum(1 for it in hive.get("vault_q") or () if it and it.get("k") == "chitin_plate")
+                    n_ += sum(int(it.get("n", 1)) for it in (t.get("inv") or ()) if it and it.get("k") == "chitin_plate")
+                return n_ + sum(int(it.get("n", 1)) for it in hive.get("vault_q") or () if it and it.get("k") == "chitin_plate")
             before = vault_items()
             drone.d["hollow"]["haul"] = [I.make("chitin_plate", 3), I.make("chitin_plate", 2)]
             ok = ticks(3600, 10, lambda i: vault_items() > before)
             check(not drone.d["hollow"].get("haul"), "the Drone's haul is put away")
             check(ok is not None, "the plates are in a vault (%d -> %d)" % (before, vault_items()))
+
+        # ================================================================ 4b. a Wright frees a jammed wheel
+        wheel = next((d for d in H.devices.devices_of(hive, "dynamo") if d.get("stand") and not d.get("broken")), None)
+        wr = next((active(k) for k in H.units_of(hive, "wright") if active(k) is not None), None)
+        if wheel is not None and wr is not None:
+            wheel.setdefault("st", {})["jam"] = True
+            put_npc(wr, stand_at(wheel["stand"]))
+            ok = ticks(2400, 10, lambda i: not (wheel.get("st") or {}).get("jam"))
+            check(ok is not None, "a Wright frees the jammed axle of the dynamo (after %s ticks)" % ok)
+        else:
+            print("     (no dynamo with a Wright in this hive: the jammed axle is not tried)")
 
         # ================================================================ 5. a Sentinel and the player inside the walls
         sent = None
@@ -727,12 +742,13 @@ def main():
             mk.d["hollow"]["mask"]["integrity"] = 0.9
             r1 = AM.reply(rng, mk, "hello there", mgr, p.id)
             r2 = AM.reply(rng, mk, "what's your name?", mgr, p.id)
-            r3 = AM.reply(rng, mk, "kiss me", mgr, p.id)
+            r3 = AM.reply(rng, mk, "will you dance with me?", mgr, p.id)
             check(all(isinstance(r, dict) and set(r) >= {"say", "emotion", "action", "like"} and r["say"] for r in (r1, r2, r3)),
                   "a Mask answers like a man (%s / %s / %s)" % (r1["say"], r2["say"], r3["say"]))
+            check(r3["say"] in AM.MASK_DEFLECT, "and turns aside anything like courting (%s)" % r3["say"])
             check(mk.name.split(" ")[0] in r2["say"] or mk.d.get("first", "?") in r2["say"], "with the name its face goes by")
             pc_txt = AM.persona_clause(mk, mgr)
-            check("not human" in pc_txt and "sexual" in pc_txt and "conceal" in pc_txt, "its persona: conceal what it is, never sexual")
+            check("not human" in pc_txt and "never flirt" in pc_txt and "conceal" in pc_txt, "its persona: conceal what it is, never flirt")
         # back to the hive, outside its gate
         p.pos = list(outside)
         load(s, hive["x"], hive["z"], 5)
@@ -826,8 +842,24 @@ def main():
             AM.bg_hive(H, hive, 60.0, s.clock.t, False)
             check(H.inside(hive, sm["pos"]), "home again when it has no mission (%s)" % sm.get("pos"))
             sm["mask_i"] = 0.2
-            for _ in range(8):
+            if AA.skin_start() is not None:
+                # the vat grows the face itself, over a game day, from one the Memory Loom read out (hive["faces"])
+                for o_id in H.units_of(hive, "mask"):
+                    if o_id != m2 and o_id not in mgr.active:
+                        mgr.index[o_id]["mask_i"] = 1.0         # (no other Mask away from the world takes the vat first)
+                for v in H.devices.devices_of(hive, "skinvat"):
+                    v.pop("mask", None)
+                hive["faces"] = max(1, int(hive.get("faces", 0) or 0))
                 AM.bg_hive(H, hive, 60.0, s.clock.t, False)
+                vat = AA.vat_for(H, hive, m2)
+                check(vat is not None, "a worn Mask at home: the skin vat begins a face for it (faces left %s)" % hive.get("faces"))
+                if vat is not None:
+                    from sentient.hollow.devices import KINDS
+                    KINDS["skinvat"].work(H, hive, vat, 1300.0, s.clock.t)
+                    AM.bg_hive(H, hive, 60.0, s.clock.t, False)
+            else:
+                for _ in range(8):
+                    AM.bg_hive(H, hive, 60.0, s.clock.t, False)
             check(sm.get("mask_i", 0) == 1.0, "a worn Mask at home grows a new face (%s)" % sm.get("mask_i"))
 
         # ================================================================ errors

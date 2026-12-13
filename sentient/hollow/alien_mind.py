@@ -164,6 +164,30 @@ def _wounds(H, ctx, n, rt, now):
     return tear
 
 
+def _ship_task(H, ctx, n, h, task, add):
+    """ufo.py's tasks: "board" (to the ship before it lifts, or back to it), "fetch" (set down near a woman under a roof:
+    go in, stun her, take her and carry her out to the ship, which takes her aboard; then aboard itself).  False when the
+    ship is gone or no longer waiting (the task is dropped: the unit goes its own way home)."""
+    u = AA.ship_of(H, task.get("ufo"))
+    waiting = u is not None and (u.get("state") == "landed" or (u.get("state") == "docked" and u.get("mission")))
+    if not waiting:
+        h["task"] = {"k": "idle"}
+        return False
+    if task.get("k") == "fetch":
+        nid = task.get("target")
+        her = ctx.active.get(nid) if nid else None
+        if her is not None and AA.holder_of(her) == n.id:
+            add(6.0, AA.HollowLead, "Out. The ship.", target=her.id, to="ship:" + u["id"])
+            return True
+        if her is not None and nid not in (u.get("cargo") or ()) and target_ok(her.sex, her.age, her.alive) and \
+                AA.HollowSubdue._ok(her, n.id):
+            add(6.0, AA.HollowSubdue, "Under their roof. Bring her out.", target=her.id, how="stun", lash=True, known=True,
+                to="ship:" + u["id"])
+            return True
+    add(6.0, AA.HollowBoard, "The ship. Aboard.", ufo=u["id"])
+    return True
+
+
 def _my_captive(ctx, n):
     """Whoever is on its tether, and where she is going: (NPC, to) or (None, None)."""
     h = AA.hv(n)
@@ -237,9 +261,11 @@ def candidates(brain, ctx, n, out, add, sch):
     if h.get("form") != "mask" and AA.town_at(ctx, n.pos) is not None and (k == "lure" or AA.daylight(ctx) >= 0.35):
         add(3.0, AA.HollowRetreat, "Seen. Home. Now.")
 
-    # -- the pilots' ship has them
-    if k == "crew":
+    # -- a harrow-ship's crew (ufo.py): aboard, back aboard, or sent in under a roof after the woman it came for
+    if k in ("crew", "ufo"):
         add(6.0, AA.HollowCrew, "The ship. Hold.")
+        return out
+    if k in ("board", "fetch") and _ship_task(H, ctx, n, h, task, add):
         return out
 
     # -- gravely hurt: home to mend (preserve), letting go of a captive it cannot keep
@@ -479,20 +505,12 @@ def _wright(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
                 ripe = float(st.get("grow", 0.0)) >= 0.95 or int(st.get("cr", 0) or 0) >= 6
             if ripe:
                 jobs.append((1.0 * (0.6 + tend * 0.6), dev, "crack"))
-        elif kind == "loom" and can_collect and (int(dev.get("out", 0) or 0) > 0 or float(st.get("tray", 0) or 0) > 0):
+        elif kind == "loom" and can_collect and float(st.get("tray", 0) or 0) > 0:
             jobs.append((0.9 * (0.6 + tend * 0.6), dev, "collect"))
-    # a worn Mask home in the world: its new face at the vat
-    vats = H.devices.devices_of(hive, "skinvat")
-    if vats:
-        for mid in H.units_of(hive, "mask"):
-            m = ctx.active.get(mid)
-            if m is None or (AA.hv(m).get("task") or {}).get("k") not in (None, "idle"):
-                continue
-            mh = AA.hv(m)
-            worn = mh.get("form") != "mask" or float((mh.get("mask") or {}).get("integrity", 1.0)) < 0.5
-            if worn and H.inside(hive, m.pos) and AA.hd(m.pos, AA.centre(vats[0].get("stand") or vats[0]["a"])) < 6.0:
-                jobs.append((1.1 * (0.6 + tend * 0.6), vats[0], "skin:" + mid))
-                break
+        elif kind == "dynamo" and st.get("jam"):
+            jobs.append((1.6 * (0.6 + tend * 0.6), dev, "unjam"))      # (the hive's power stands still with the wheel)
+    # a worn Mask at home: its new face from the vat
+    jobs += _skin_jobs(H, ctx, hive, tend)
     jobs.sort(key=lambda j: -j[0])
     for sc, dev, job in jobs[:2]:
         if job.startswith("skin:"):
@@ -500,7 +518,8 @@ def _wright(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
         else:
             add(sc - min(0.3, AA.hd(AA.centre(dev["stand"]), n.pos) / 200.0), AA.HollowTend,
                 {"restart": "The frame is still. The hive wants it drawing.", "crack": "Geodes. Ripe. Crack them.",
-                 "collect": "Parts in the tray. Carry them."}[job], dev=dev["id"], job=job)
+                 "collect": "Parts in the tray. Carry them.", "unjam": "The wheel is still. Free it."}[job],
+                dev=dev["id"], job=job)
     # the gallery's specimens studied
     shown = _stands_held(ctx, hive)
     if shown:
@@ -510,6 +529,35 @@ def _wright(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
     if devs:
         dev = random.choice(devs)
         add(0.38, AA.HollowTend, AA.thought_text(n, ctx) or "Look it over.", dev=dev["id"], job="inspect")
+
+
+def _worn(h):
+    return h.get("form") != "mask" or float((h.get("mask") or {}).get("integrity", 1.0)) < 0.5
+
+
+def _skin_jobs(H, ctx, hive, tend):
+    """A face to start for a worn Mask at home.  Where the vat grows faces itself (alien_actions.skin_start) it needs a
+    face the Memory Loom read out (hive["faces"]) and an idle vat, and the Mask need not be by it; where it is only a
+    fixture, the Mask waits at it and the face is grown there and then."""
+    vats = H.devices.devices_of(hive, "skinvat")
+    if not vats:
+        return []
+    real = AA.skin_start() is not None
+    if real:
+        vat = AA.vat_for(H, hive)
+        if vat is None or int(hive.get("faces", 0) or 0) <= 0 or not vat.get("stand"):
+            return []
+    else:
+        vat = vats[0]
+    for mid in H.units_of(hive, "mask"):
+        m = ctx.active.get(mid)
+        if m is None or (AA.hv(m).get("task") or {}).get("k") not in (None, "idle") or not _worn(AA.hv(m)):
+            continue
+        if real and AA.vat_for(H, hive, mid) is not None:
+            continue                                # (its face is growing already)
+        if real or (H.inside(hive, m.pos) and AA.hd(m.pos, AA.centre(vat.get("stand") or vat["a"])) < 6.0):
+            return [(1.1 * (0.6 + tend * 0.6), vat, "skin:" + mid)]
+    return []
 
 
 def _stands_held(ctx, hive):
@@ -537,6 +585,12 @@ def _drone(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
         haul = h.get("haul") or []
         if haul:
             add(0.85 + min(0.6, 0.1 * len(haul)), AA.HollowDeposit, "Gems to the ossuary. Trinkets to the ossuary.")
+        if AA.ext("dev_loom", "collect") or AA.kind_ext("loom", "collect"):
+            for dev in H.devices.devices_of(hive, "loom"):     # (a full tray: carried to the vaults, dev_loom.collect)
+                if dev.get("stand") and not dev.get("broken") and float((dev.get("st") or {}).get("tray", 0) or 0) > 0 \
+                        and not AA.claimed(H, "dev:" + dev["id"], n.id, now, ttl=60.0):
+                    add(0.8 + 0.3 * tend, AA.HollowTend, "Parts in the tray. Carry them.", dev=dev["id"], job="collect")
+                    break
         for uid in H.units_of(hive):
             if uid == n.id or uid not in ctx.active:
                 continue
@@ -663,9 +717,21 @@ def _mask(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
         else:
             _lure_mission(H, ctx, n, hive, h, m, t, acq, integ, now, add)
             return
-    if h.get("form") != "mask" or integ < 0.5:
+    sm = ctx.index.get(n.id)
+    mi = integ if h.get("form") == "mask" else 0.0
+    if sm is not None and sm.get("mask_i") != mi:
+        sm["mask_i"] = mi                           # (the face as bg_hive will find it: worn, torn, or new from the vat)
+    if _worn(h) and inside:
         vats = H.devices.devices_of(hive, "skinvat")
-        if vats and inside:
+        if AA.skin_start() is not None:
+            # the vat grows the face itself: wait by it only to start it where no Wright of the hive is about to
+            vat = AA.vat_for(H, hive)
+            if AA.vat_for(H, hive, n.id) is not None or vat is None or int(hive.get("faces", 0) or 0) <= 0 or \
+                    any(u in ctx.active for u in H.units_of(hive, "wright")):
+                vats = []
+            else:
+                vats = [vat]
+        if vats:
             add(0.9, AA.HollowPost, "The skin itches. A new one.", spot=list(vats[0].get("stand") or vats[0]["a"]), post="vat",
                 dur=random.uniform(60.0, 120.0))
 
@@ -879,17 +945,31 @@ def _home_of(H, nid, sm):
 
 def _bg_mask(H, hive, nid, sm, m, dtc, now):
     mgr = H.s.npcs
+    start = AA.skin_start()
     mi = sm.get("mask_i")
-    if mi is None:
+    if mi is None or (start is not None and sm.get("vat") and AA.vat_for(H, hive, nid) is None):
+        # (not known yet - or its face was growing in the vat and is done: dev_fixtures wrote it on its record)
         rec = mgr.load_record(nid) or {}
         hh = rec.get("hollow") or {}
         mi = float((hh.get("mask") or {}).get("integrity", 1.0)) if hh.get("form") == "mask" else 0.0
+        sm.pop("vat", None)
     mi = float(mi)
     if m is not None and m.get("kind") == "lure" and m.get("state") == "work":
         mi -= AA.MASK_DAY * dtc / GAME_DAY
         if mi <= 0.1:
             m["state"] = "back"                     # (out of town before the face fails)
     sm["mask_i"] = round(clamp(mi), 4)
+    if m is None and mi < 0.5 and start is not None:
+        # the hive's vat grows it a face over a game day, from one the Memory Loom read out (none read: it waits)
+        if AA.vat_for(H, hive, nid) is not None:
+            sm["vat"] = True
+        else:
+            vat = AA.vat_for(H, hive)
+            if vat is not None and int(hive.get("faces", 0) or 0) > 0:
+                ok, began = AA.call(start, H, hive, vat, nid, what="the Hollow: the skin vat")
+                if ok and began:
+                    sm["vat"] = True
+        return
     if m is None and mi < 0.5:
         sm["vat_t"] = float(sm.get("vat_t", 0.0) or 0.0) + dtc
         if sm["vat_t"] >= VAT_BG:
@@ -906,7 +986,6 @@ def _bg_mask(H, hive, nid, sm, m, dtc, now):
                 for k in ("name", "first", "last"):
                     if rec.get(k):
                         sm[k] = rec[k]
-                hive["faces"] = int(hive.get("faces", 0)) + 1
                 H.log("A Mask of %s grew a new face." % hive.get("name", "the hive"), hive["id"])
             sm.pop("vat_t", None)
     else:
@@ -1011,7 +1090,8 @@ def percept(mgr, n, o, pc):
 # ====================================================================== words
 def persona_clause(n, ctx):
     """The language model's clause: a Mask conceals what it is and answers as the man it pretends to be; a true form
-    speaks rarely, coldly, in the Choir's layered way.  Never anything sexual (no rating rule is appended)."""
+    speaks rarely, coldly, in the Choir's layered way.  Both keep their words plain: no flirting, no innuendo, no talk
+    of bodies (the faction's hard rule, docs/hollow.md)."""
     h = n.d.get("hollow") or {}
     H = AA.H_of(ctx)
     hive = AA.hive_of(H, n) if H is not None else None
@@ -1020,13 +1100,14 @@ def persona_clause(n, ctx):
     if h.get("form") == "mask":
         return ("\nYou are not human. You are %s, a Mask of %s, wearing a grown human face; conceal it: answer as the man you"
                 " pretend to be (%s, a %s) - plausibly, evasively, never revealing what you are, where you come from or what"
-                " you want; you know nothing of feelings but imitate them, a little stiffly. You never flirt, never touch, and"
-                " nothing you say is ever sexual." % (desig, hname, n.name, (n.profession or "traveller").replace("_", " ")))
+                " you want; you know nothing of feelings but imitate them, a little stiffly. You never flirt, never court"
+                " anyone, never touch anyone, and your words stay plain and decent."
+                % (desig, hname, n.name, (n.profession or "traveller").replace("_", " ")))
     caste = h.get("caste") or "drone"
     return ("\nYou are not human. You are %s, a %s of %s, one voice of the Hollow Choir: a cold biomechanical being. You speak"
             " rarely and coldly, in a few short layered words, as if many voices said them at once and they echoed after;"
-            " you regard people as stock to be kept, never as persons; you never explain the hive or its purpose. Nothing"
-            " you say is ever sexual." % (desig, caste, hname))
+            " you regard people as stock to be kept, never as persons; you never explain the hive or its purpose. You never"
+            " flirt and never speak of affection or of anyone's body; your words stay plain and cold." % (desig, caste, hname))
 
 
 MASK_DEFLECT = ["I would rather not. Forgive me.", "No, thank you. I am only passing through.", "That is kind. But no.",
