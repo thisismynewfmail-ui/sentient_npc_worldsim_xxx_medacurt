@@ -20,13 +20,26 @@ for, avoids or fights the player; people still do.  Back in survival the Hollow 
      its menu unaware keeps the stand's own controls, and Release from the field lets it down); held until it dawns on it,
      it blames nobody, and let down in a rage it neither answers nor turns on the player - no word, no fight or flight,
      no report; no captor, and no memory, feeling, harm or grudge from the field names them (survival control: another,
-     held and let down the same way, does);
+     held and let down the same way, does); let go while out of the world (the stand's Release with it away:
+     display.release_record) and set down by the field's error path (display._set_down_plain), it is set down by nobody
+     and no memory or harm names the player (survival controls: they do);
  11. people still see, hear and answer the creative player;
  12. F4 while a Sentinel runs to an alarm the player raised, or to their footsteps: it stops there, and nobody comes on
      to where the player was (survival control: it runs there);
- 13. back in survival the Hollow go for the player again; creative set directly and creative after a reload hide the
+ 13. a door the player opens: no alien hears it or glances at it - neither the player's own noise nor the louder one a
+     door makes for everyone (survival control: it hears it and glances there);
+ 14. the party: one of the Hollow that joined it in survival (as a conversation's "follow" does) follows the player and
+     catches up when left far behind; at F4 it stays in the party but follows nobody - no Follow, no catch-up, no
+     answer to the party window's Wait or Follow, and fast travel leaves it where it is - and back in survival it
+     follows the player again and catches up; a collar on it (in the party) stays on through F4, the chain in the
+     player's hand, and it knows no holder until survival;
+ 15. back in survival the Hollow go for the player again; creative set directly and creative after a reload hide the
      player as well;
- 14. no errors anywhere.
+ 16. no errors anywhere.
+
+Every section sets up what it needs if the world does not offer it (a Sentinel brought to the gate, one of the hive's
+people brought into the world, a wider search for a place to set someone down or put a stand), so every check runs on
+any seed.
 
     python tests/test_hollow_creative.py [seed]
 """
@@ -94,6 +107,7 @@ def main():
     from sentient.ai import perception as P
     from sentient.ai import situation as SIT
     from sentient.items import items as I
+    from sentient.life.npc import NPC
     from sentient.world import blocks as B
     data = tempfile.mkdtemp(prefix="hollow_creative_")
     t_start = time.time()
@@ -132,11 +146,29 @@ def main():
         def stand_at(cell):
             c = nav.nearest_standable(s.world, int(cell[0]), int(cell[1]), int(cell[2]), 3) or cell
             return [c[0] + 0.5, c[1] + 0.01, c[2] + 0.5]
+
+        def cell_near(pos, avoid=()):
+            """A cell to stand in (to set someone down or a stand on) near pos: the nearest, searched wider and further
+            round if need be - the ground by a gate can be steep.  None only if there is none at all."""
+            for r in (2, 3, 5):
+                for dx, dz in ((0, 0), (2, 0), (-2, 0), (0, 2), (0, -2), (3, 3), (-3, 3), (3, -3), (-3, -3), (5, 0), (-5, 0),
+                               (0, 5), (0, -5)):
+                    c = nav.nearest_standable(s.world, int(math.floor(pos[0])) + dx, int(math.floor(pos[1])), int(math.floor(pos[2])) + dz, r)
+                    if c is not None and tuple(c) not in avoid:
+                        return list(c)
+            return None
+        load(s, hive["x"], hive["z"], 5)                # (first: the ground by the gate is looked at below)
         ox, oz = g[0] - gi[0], g[2] - gi[2]
         ol = math.hypot(ox, oz) or 1.0
-        outside = stand_at([g[0] + ox / ol * 6.0, g[1], g[2] + oz / ol * 6.0])
+        outside = None
+        for k_ in (6.0, 5.0, 7.0, 4.0, 8.0):            # six paces out of the gate - or as near that as there is ground
+            c_ = nav.nearest_standable(s.world, int(g[0] + ox / ol * k_), int(g[1]), int(g[2] + oz / ol * k_), 3)
+            if c_ is not None:
+                outside = [c_[0] + 0.5, c_[1] + 0.01, c_[2] + 0.5]
+                break
+        if outside is None:
+            outside = stand_at([g[0] + ox / ol * 6.0, g[1], g[2] + oz / ol * 6.0])
         p.pos = list(outside)
-        load(s, hive["x"], hive["z"], 5)
 
         def ticks(k, fn=None, every=1):
             for i in range(k):
@@ -164,6 +196,48 @@ def main():
 
         def unit_ids():
             return {o.id for o in aliens()} | set(hive.get("units") or ())
+
+        def alien_for(caste=None, true_form=False, exclude=(), at=None):
+            """One of the hive's people in the world to try something with - of a caste (else no Cantor), in its true form
+            if asked, awake, free and none of exclude.  If none is about, one is brought into the world (at `at`, else
+            outside the gate) - so a section never goes without; failing that (and for no caste), one of another hive."""
+            ex = {getattr(o, "id", o) for o in exclude if o is not None}
+
+            def fit(o):
+                hh = o.d.get("hollow") or {}
+                if not o.alive or o.id in ex or o.d.get("display") or o.d.get("party") or o.d.get("collar") or o.body.unconscious:
+                    return False
+                if caste is not None:
+                    return hh.get("caste") == caste
+                return hh.get("caste") != "cantor" and (not true_form or hh.get("form") != "mask")
+            mine = set(hive.get("units") or ())
+            for o in aliens():
+                if o.id in mine and fit(o):
+                    return o
+            for uid in H.units_of(hive, caste):
+                if uid in ex or uid in mgr.active:
+                    continue
+                o = H.activate(uid, list(at or outside))
+                if o is not None and fit(o):
+                    return o
+            if caste is None:
+                return next((o for o in aliens() if fit(o)), None)
+            return None
+
+        def far_from(pos, dmin=55.0):
+            """Somewhere to stand at least dmin from pos, on the loaded land round the hive (its own places first)."""
+            cands = [c for c in list(a.get("patrol") or []) + list(a.get("rest") or []) + [a.get("pad"), a.get("nexus")] if c]
+            for ang in range(0, 360, 20):
+                for r in (dmin + 5.0, dmin + 15.0):
+                    x, z = int(pos[0] + r * math.cos(math.radians(ang))), int(pos[2] + r * math.sin(math.radians(ang)))
+                    y = s.world.surface_y(x, z)
+                    if y is not None and y < 250:
+                        cands.append([x, y + 1, z])
+            for c in cands:
+                cc = nav.nearest_standable(s.world, int(c[0]), int(c[1]), int(c[2]), 3)
+                if cc is not None and math.dist([cc[0] + 0.5, cc[1] + 0.01, cc[2] + 0.5], pos) >= dmin:
+                    return [cc[0] + 0.5, cc[1] + 0.01, cc[2] + 0.5]
+            return None
 
         def noticed(o):
             """Every way one of the Hollow can hold the player (a list of what it holds; empty: nothing)."""
@@ -228,15 +302,36 @@ def main():
             if u is not None and H.inside(hive, u.pos) and u.pos[1] > hive["y"]:
                 sent = u
                 break
+
+        def at_the_gate(u):
+            """Just inside the gate, as section 4 has it, looking into the compound."""
+            put_npc(u, stand_at(gi))
+            u.yaw = math.atan2(-(hive["x"] - gi[0]), -(hive["z"] - gi[2]))
+            mgr.brains[u.id].switch(A.Idle(dur=1.0), mgr)
+        if sent is None:
+            # (none up there just now - below in the halls, or out of the world: one of the hive's Sentinels, at the gate)
+            sent = alien_for("sentinel", at=stand_at(gi))
+            if sent is not None:
+                at_the_gate(sent)
         check(sent is not None, "a Sentinel on the surface")
         if sent is None:
             return 1
-        fx_, fz_ = -math.sin(sent.yaw), -math.cos(sent.yaw)
-        sent_home = list(sent.pos)
-        before_sent = stand_at([sent.pos[0] + fx_ * 4.0, sent.pos[1], sent.pos[2] + fz_ * 4.0])
-        p.pos = list(before_sent)
-        i0 = len(ws.sent)
-        hit = ticks(1200, lambda i: fighting_player(i) and bool(blows_at_player(i0)), 2)
+
+        def sentinel_fight():
+            """The player four paces in front of the Sentinel: does it fight them, and strike?  (tick, where it stood, where
+            the player stood, the index of the first message)"""
+            fx_, fz_ = -math.sin(sent.yaw), -math.cos(sent.yaw)
+            home_ = list(sent.pos)
+            before_ = stand_at([sent.pos[0] + fx_ * 4.0, sent.pos[1], sent.pos[2] + fz_ * 4.0])
+            p.pos = list(before_)
+            i0_ = len(ws.sent)
+            return ticks(1200, lambda i: fighting_player(i) and bool(blows_at_player(i0_)), 2), home_, before_, i0_
+        hit, sent_home, before_sent, i0 = sentinel_fight()
+        if hit is None:
+            # (where it stood it never took the player for an intruder - up on a ledge, its back to the compound: once
+            # more, at the gate)
+            at_the_gate(sent)
+            hit, sent_home, before_sent, i0 = sentinel_fight()
         check(hit is not None, "survival: a Sentinel fights the player inside the walls and strikes (tick %s, %d screech)"
               % (hit, len(screeches(i0))))
 
@@ -322,6 +417,9 @@ def main():
             return len(mn) == 1 and mn[0].get("unaware") is True and "thoughts" in (mn[0].get("menu") or ()) \
                 and set(mn[0].get("menu") or ()) <= UNAWARE and not mn[0].get("labels")
         tf = next((o for o in aliens() if (o.d.get("hollow") or {}).get("form") != "mask" and o is not sent), None)
+        if tf is None:
+            tf = alien_for(true_form=True, exclude=(sent,))        # (nobody else about: one brought into the world)
+        check(tf is not None, "one of the Hollow in its true form to try things with")
         if tf is not None:
             put_npc(tf, stand_at([outside[0] + 1.2, outside[1], outside[2]]))
             mgr.brains[tf.id].switch(A.Idle(dur=60.0), mgr)
@@ -350,6 +448,7 @@ def main():
                 mask = H.activate(mid, list(outside)) or mgr.active.get(mid)
                 if mask is not None:
                     break
+        check(mask is not None, "one of the hive's Masks")
         if mask is not None:
             mask.d["hollow"]["form"] = "mask"
             mask.d["hollow"].setdefault("mask", {})["integrity"] = 0.9
@@ -404,6 +503,9 @@ def main():
         can = mgr.active.get(hive.get("cantor")) if hive.get("cantor") else None
         devs = H.devices.devices_of(hive, "nexus")
         spot = (devs[0].get("stand") if devs else None) or a.get("nexus")
+        if can is None and hive.get("cantor") and spot:
+            can = H.activate(hive["cantor"], stand_at(spot))            # (out of the world just now: brought to its dais)
+        check(can is not None and bool(spot), "the hive's Cantor and its dais (%s, %s)" % (can and can.id, spot))
         if can is not None and spot:
             said = {}
             for mode in ("survival", "creative"):
@@ -415,11 +517,14 @@ def main():
                     put_npc(can, stand_at(spot))
                     ticks(1)
                     best = None
-                    for ang in range(0, 360, 15):
-                        c = stand_at([can.pos[0] + 4 * math.cos(math.radians(ang)), can.pos[1], can.pos[2] + 4 * math.sin(math.radians(ang))])
-                        if abs(c[1] - can.pos[1]) < 1.5 and P.raycast_visibility(s.world, (can.pos[0], can.pos[1] + 1.6, can.pos[2]),
-                                                                                   (c[0], c[1] + 1.6, c[2])) > 0.5:
-                            best = c
+                    for rad in (4, 3, 5, 6):                    # (four paces off - or as near that as the hall allows)
+                        for ang in range(0, 360, 15):
+                            c = stand_at([can.pos[0] + rad * math.cos(math.radians(ang)), can.pos[1], can.pos[2] + rad * math.sin(math.radians(ang))])
+                            if abs(c[1] - can.pos[1]) < 1.5 and \
+                                    P.raycast_visibility(s.world, (can.pos[0], can.pos[1] + 1.6, can.pos[2]), (c[0], c[1] + 1.6, c[2])) > 0.5:
+                                best = c
+                                break
+                        if best is not None:
                             break
                     if best is None:
                         break
@@ -438,25 +543,29 @@ def main():
                 check(bool(said["survival"]), "survival control: the Cantor speaks for the hive before the player (%s)" % said["survival"][:1])
                 check(not said["creative"], "creative: the Cantor says nothing before the player (%s)" % said["creative"][:1])
             else:
-                print("     (no clear place before the dais: not tried)")
+                check(False, "a clear place before the dais, four paces or so off (none: the Cantor not tried)")
             p.gamemode = "creative"
 
         # ================================================================ 8. the Maw, music, a witnessed theft
         maw = next(iter(H.devices.devices_of(hive, "maw")), None)
+        check(maw is not None, "the hive's Maw")
         if maw is not None:
             tw, busy = {}, {}
             for mode in ("survival", "creative"):
                 p.gamemode = mode
-                DMW._twitch.clear()
-                p.pos = [maw["a"][0] + 0.5, maw["a"][1] + 0.01, maw["a"][2] + 0.5]
-                i7 = len(ws.sent)
-                busy[mode] = False
-                for _ in range(60):
-                    s._tick(0.05)
-                    busy[mode] = busy[mode] or bool((maw.get("st") or {}).get("busy"))     # (taking someone in: no twitch)
-                tw[mode] = sum(1 for m in ws.sent[i7:] if m.get("t") == "fx" and m.get("kind") == "hollow_maw" and m.get("twitch"))
-            if not busy["survival"]:
-                check(tw["survival"] >= 1, "survival control: the Maw's feelers twitch after the player (%d)" % tw["survival"])
+                for attempt in range(4 if mode == "survival" else 1):     # (survival: again while it is taking someone in)
+                    DMW._twitch.clear()
+                    p.pos = [maw["a"][0] + 0.5, maw["a"][1] + 0.01, maw["a"][2] + 0.5]
+                    i7 = len(ws.sent)
+                    busy[mode] = False
+                    for _ in range(60):
+                        s._tick(0.05)
+                        busy[mode] = busy[mode] or bool((maw.get("st") or {}).get("busy"))     # (taking someone in: no twitch)
+                    tw[mode] = sum(1 for m in ws.sent[i7:] if m.get("t") == "fx" and m.get("kind") == "hollow_maw" and m.get("twitch"))
+                    if not busy[mode]:
+                        break
+            check(not busy["survival"] and tw["survival"] >= 1, "survival control: the Maw's feelers twitch after the player (%d%s)"
+                  % (tw["survival"], "; busy taking someone in" if busy["survival"] else ""))
             check(tw["creative"] == 0, "creative: the Maw's feelers do not twitch at the player (survival: %d)" % tw["survival"])
             p.gamemode = "creative"
         if tf is not None:
@@ -483,6 +592,15 @@ def main():
 
         # ================================================================ 9. the hive's alarm
         dev = next((d for d in H.devices.devices_of(hive, "frame") if any(d["occ"]) and mgr.active.get(next(x for x in d["occ"] if x))), None)
+        if dev is None:
+            # (nobody held in a frame is in the world just now: someone in any of its devices, brought in if need be -
+            # where the device holds her)
+            for d_ in [d for d in H.devices.devices_of(hive) if any(d.get("occ") or ()) and d.get("stand")]:
+                nid_ = next(x for x in d_["occ"] if x)
+                if mgr.active.get(nid_) is not None or H.activate(nid_) is not None:
+                    dev = d_
+                    break
+        check(dev is not None, "someone held in one of the hive's devices, in the world (%s)" % (dev and dev["id"]))
         if dev is not None:
             slot = next(i for i, o in enumerate(dev["occ"]) if o)
             fr = mgr.active.get(dev["occ"][slot])
@@ -506,6 +624,7 @@ def main():
                     break
             if wall:
                 break
+        check(wall is not None, "a wall of the hive to break (%s)" % (wall,))
         if wall is not None:
             al0 = float(hive.get("alarm", 0.0))
             was = {o.id: (AA.rt_of(o).get("alarm") or {}).get("t") for o in aliens()}
@@ -552,32 +671,56 @@ def main():
             o.mind.emotions["anger"], o.mind.emotions["fear"] = 1.0, 0.0
             o.tags["aggressive"], o.tags["anxious"] = 1.0, 0.0
             o.stats["courage"] = 0.95
+
+        def clear_stand(c):
+            """Nobody standing on the stand (one just let down from it may stand right there - and the field takes
+            nobody while someone does): moved off it, a few paces aside."""
+            for o in list(mgr.active.values()):
+                if not o.d.get("display") and abs(o.pos[0] - (c[0] + 0.5)) < 1.3 and abs(o.pos[2] - (c[2] + 0.5)) < 1.3 \
+                        and c[1] - 0.5 < o.pos[1] < c[1] + 3.5:
+                    put_npc(o, stand_at([c[0] + 4.0, c[1], c[2] + 2.0]))
         cap_t = next((o for o in aliens() if o is not sent and o is not tf and o is not mask and o is not can), None)
+        if cap_t is None:
+            cap_t = alien_for(exclude=(sent, tf, mask, can))
+        check(cap_t is not None, "one of the Hollow to catch in a capsule")
         if cap_t is not None:
             p.pos = [cap_t.pos[0] + 2.0, cap_t.pos[1], cap_t.pos[2]]
             s._handle(conn, {"t": "capsule", "op": "capture", "id": cap_t.id})
             check(cap_t.id not in mgr.active, "J catches one of the Hollow")
             p.pos = list(outside)
             ticks(2)
-            cell = nav.nearest_standable(s.world, int(outside[0]) + 2, int(outside[1]), int(outside[2]), 2)
+            # (two paces along from the gate - or, the ground there being too rough, the nearest place to set it down)
+            cell = nav.nearest_standable(s.world, int(outside[0]) + 2, int(outside[1]), int(outside[2]), 2) or \
+                cell_near([outside[0] + 2, outside[1], outside[2]]) or cell_near(outside)
             s._handle(conn, {"t": "capsule", "op": "release", "x": cell[0], "y": cell[1], "z": cell[2], "id": cap_t.id})
             o2 = mgr.active.get(cap_t.id)
             mem = [m for m in (o2.mind.memories if o2 else ()) if "capsule" in (m.get("tags") or ())]
             check(o2 is not None and (o2.d.get("placed") or {}).get("by") is None and all(m.get("who") is None for m in mem),
                   "set down, it never knows who set it down (placed %s)" % ((o2.d.get("placed") if o2 else None),))
         if tf is not None:
-            cell = nav.nearest_standable(s.world, int(outside[0]) - 4, int(outside[1]), int(outside[2]), 3)
             p.inv.add(I.make("b:display_stand", 1))
             sl = next(i for i, it in enumerate(p.inv.slots) if it and it.get("k") == "b:display_stand")
             p.inv.slots[8], p.inv.slots[sl] = p.inv.slots[sl], p.inv.slots[8]
             p.hotbar = 8
-            p.pos = [cell[0] + 3.5, cell[1], cell[2] + 0.5]
-            s._handle(conn, {"t": "place", "x": cell[0], "y": cell[1], "z": cell[2], "face": 1, "hit": [cell[0] + 0.5, cell[1], cell[2] + 0.5],
-                             "pos": list(p.pos)})
-            ticks(1)
-            if s.world.get(*cell) == B.DISPLAY_STAND:
+            cell, tried = None, set()
+            # (four paces along from the gate - or, the ground there too rough for a stand, somewhere else near it)
+            for dx_, dz_ in ((-4, 0), (4, 0), (0, 4), (0, -4), (-6, 3), (6, -3), (-3, -6), (3, 6), (-8, 0), (8, 0)):
+                c_ = nav.nearest_standable(s.world, int(outside[0]) + dx_, int(outside[1]), int(outside[2]) + dz_, 3)
+                if c_ is None or tuple(c_) in tried or any(s.world.get(c_[0], c_[1] + k_, c_[2]) for k_ in range(1, 5)):
+                    continue                                    # (and the open sky over it: room for the field)
+                tried.add(tuple(c_))
+                p.pos = [c_[0] + 3.5, c_[1], c_[2] + 0.5]
+                s._handle(conn, {"t": "place", "x": c_[0], "y": c_[1], "z": c_[2], "face": 1, "hit": [c_[0] + 0.5, c_[1], c_[2] + 0.5],
+                                 "pos": list(p.pos)})
+                ticks(1)
+                if s.world.get(*c_) == B.DISPLAY_STAND:
+                    cell = list(c_)
+                    break
+            check(cell is not None, "a Display Stand set up by the gate (%s; %d place(s) tried)" % (cell, len(tried)))
+            if cell is not None:
                 p.pos = [tf.pos[0] + 2.0, tf.pos[1], tf.pos[2]]
                 s._handle(conn, {"t": "capsule", "op": "capture", "id": tf.id})
+                clear_stand(cell)
                 p.pos = [cell[0] + 2.5, cell[1], cell[2] + 0.5]
                 i8 = len(ws.sent)
                 t_in = mgr.now()
@@ -625,9 +768,14 @@ def main():
                     # survival control: another of them, held and let down the same way in survival, blames and turns on them
                     sv = next((o for o in aliens() if o not in (sent, tf, mask, can, cap_t) and not o.d.get("display")
                                and (o.d.get("hollow") or {}).get("form") != "mask" and AA.caste_of(o) != "cantor"), None)
+                    if sv is None:
+                        sv = alien_for(true_form=True, exclude=(sent, tf, mask, can, cap_t))
+                    check(sv is not None, "another of them for the survival control")
                     if sv is not None:
                         p.pos = [sv.pos[0] + 2.0, sv.pos[1], sv.pos[2]]
+                        i8c = len(ws.sent)
                         s._handle(conn, {"t": "capsule", "op": "capture", "id": sv.id})
+                        clear_stand(cell)
                         p.pos = [cell[0] + 2.5, cell[1], cell[2] + 0.5]
                         s._handle(conn, {"t": "capsule", "op": "display", "x": cell[0], "y": cell[1], "z": cell[2], "id": sv.id})
                         hs = mgr.active.get(sv.id)
@@ -650,9 +798,55 @@ def main():
                             creative(True)
                             ticks(2)
                         else:
-                            print("     (the stand did not take a second one: no survival control)")
-            else:
-                print("     (no room for a stand here: not tried)")
+                            check(False, "the stand takes a second one for the survival control (%s)"
+                                  % [m.get("text") for m in ws.sent[i8c:] if m.get("t") == "notify"][:3])
+
+                    # let go while out of the world (sim/display.py release_record: the stand's Release while the one in
+                    # it is away), and set down by the field's error path (_set_down_plain: the field never took it)
+                    used = [sent, tf, mask, can, cap_t, sv]
+                    rr, sd = {}, {}
+                    for mode in ("creative", "survival"):
+                        o = alien_for(true_form=True, exclude=used)
+                        if o is None:
+                            break
+                        used.append(o)
+                        creative(True)                      # (the capsule and the stand: creative mode's tools)
+                        p.pos = [o.pos[0] + 2.0, o.pos[1], o.pos[2]]
+                        s._handle(conn, {"t": "capsule", "op": "capture", "id": o.id})
+                        clear_stand(cell)
+                        p.pos = [cell[0] + 2.5, cell[1], cell[2] + 0.5]
+                        i8d = len(ws.sent)
+                        s._handle(conn, {"t": "capsule", "op": "display", "x": cell[0], "y": cell[1], "z": cell[2], "id": o.id})
+                        ho = mgr.active.get(o.id)
+                        if ho is None or not ho.d.get("display"):
+                            check(False, "the stand takes one more (%s)" % [m.get("text") for m in ws.sent[i8d:] if m.get("t") == "notify"][:3])
+                            break
+                        creative(mode == "creative")
+                        ticks(5)
+                        mgr.release(o.id)                   # (out of the world, still held: as when the player walks away)
+                        t_r = mgr.now()
+                        away = o.id not in mgr.active and bool((mgr.load_record(o.id) or {}).get("display"))
+                        s._handle(conn, {"t": "display_release", "x": cell[0], "y": cell[1], "z": cell[2]})
+                        rec = mgr.load_record(o.id) or {}
+                        mem = [m.get("text") for m in NPC(dict(rec)).mind.memories if "display" in (m.get("tags") or ())
+                               and m.get("who") == p.id and float(m.get("t", 0)) >= t_r - 1e-6]
+                        hm = [e for e in ((rec.get("trauma") or {}).get("ev") or ()) if e.get("by") == p.id]
+                        rr[mode] = (away and not rec.get("display"), (rec.get("placed") or {}).get("by"), len(mem), len(hm))
+                        o3 = alien_for(true_form=True, exclude=used)
+                        if o3 is not None:
+                            used.append(o3)
+                            s.displays._set_down_plain(o3, cell)
+                            sd[mode] = (o3.d.get("placed") or {}).get("by")
+                    creative(True)
+                    ticks(2)
+                    check(rr.get("creative") == (True, None, 0, 0),
+                          "creative: let go while out of the world (the stand's Release with it away), it is set down by "
+                          "nobody and no memory or harm names the player (let go, placed by, memories, harms: %s)" % (rr.get("creative"),))
+                    rs = rr.get("survival") or (None, None, 0, 0)
+                    check(rs[0] is True and rs[1] == p.id and rs[2] >= 1 and rs[3] >= 1,
+                          "survival control: the same names the player (%s)" % (rs,))
+                    check("creative" in sd and sd["creative"] is None and sd.get("survival") == p.id,
+                          "set down by the field's error path, it is set down by nobody - survival control: by the player (%s)" % (sd,))
 
         # ================================================================ 11. people still see the creative player
         human = next((o for o in mgr.active.values() if not o.d.get("species") and not o.d.get("taken") and not o.d.get("ahold")
@@ -666,6 +860,19 @@ def main():
                     human = mgr.activate(nid)
                     if human is not None:
                         break
+        if human is None:
+            # (none of that town could come into the world where their lives have them: a grown-up of the nearest town
+            # with people, brought in by the gate)
+            for T in sorted((t for t in s.towns if not t.get("destroyed")), key=lambda t: math.hypot(t["x"] - hive["x"], t["z"] - hive["z"])):
+                for nid in mgr.by_town.get(T["id"], ()):
+                    sm = mgr.index.get(nid) or {}
+                    if sm.get("alive") and not sm.get("ax") and not sm.get("taken") and sm.get("state") != "capsule" \
+                            and (sm.get("age") or 0) >= 16:
+                        human = mgr.activate(nid, at=stand_at([outside[0] + 3.0, outside[1], outside[2]]))
+                        if human is not None:
+                            break
+                if human is not None:
+                    break
         check(human is not None, "a person in the world")
         if human is not None:
             p.pos = list(outside)
@@ -722,7 +929,147 @@ def main():
             check(not now_ and later is None and not noticed(sent),
                   "creative: F4 stops it there - nobody comes on to where the player was (%s; tick %s; %s)" % (now_, later, noticed(sent)))
 
-        # ================================================================ 13. back to survival; creative set directly; a reload
+        # ================================================================ 13. a door the player opens
+        # (a doorway on open ground by the gate: the door, the player a step to one side of it, one of the Hollow three
+        # paces to the other, its back to them both - it can only hear what happens there)
+        DOOR = B.bid("door_wood")
+        dw = None
+        for dx_, dz_ in ((-5, 3), (5, 3), (-5, -3), (5, -3), (0, 6), (6, 0), (-6, 0), (0, -6), (-8, 5), (8, -5), (-3, 8), (3, -8)):
+            c_ = nav.nearest_standable(s.world, int(outside[0]) + dx_, int(outside[1]), int(outside[2]) + dz_, 2)
+            if c_ is None or s.world.get(*c_) != 0 or s.world.get(c_[0], c_[1] + 1, c_[2]) != 0:
+                continue
+            for ax_, az_ in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+                pl_ = (c_[0] - 2 * ax_, c_[1], c_[2] - 2 * az_)
+                al_ = (c_[0] + 3 * ax_, c_[1], c_[2] + 3 * az_)
+                okp, oka = nav.node_ok(s.world, *pl_), nav.node_ok(s.world, *al_)
+                if okp and okp[1] >= nav.STAND_H and oka and oka[1] >= nav.STAND_H:
+                    dw = (list(c_), pl_, al_, (ax_, az_))
+                    break
+            if dw is not None:
+                break
+        dal = alien_for(true_form=True, exclude=(sent, can))
+        check(dw is not None and dal is not None, "a doorway by the gate, and one of the Hollow beside it (%s)" % (dw and dw[0],))
+        if dw is not None and dal is not None:
+            dc, pl_, al_, (ax_, az_) = dw
+            s.world.set(dc[0], dc[1], dc[2], DOOR, 0, ("player", p.id))
+            s.world.set(dc[0], dc[1] + 1, dc[2], DOOR, 16, ("player", p.id))
+            dp = (dc[0] + 0.5, dc[1], dc[2] + 0.5)
+
+            def heard_door(o):
+                return [hh for hh in o.heard or () if hh[2] == "door" and math.dist(hh[0], dp) < 1.6]
+            res13 = {}
+            for mode in ("creative", "survival"):
+                creative(mode == "creative")
+                put_npc(dal, [al_[0] + 0.5, al_[1] + 0.01, al_[2] + 0.5])
+                mgr.brains[dal.id].switch(A.Idle(dur=60.0), mgr)
+                dal.yaw = math.atan2(-ax_, -az_)              # (its back to the door and the player)
+                p.pos = [pl_[0] + 0.5, pl_[1] + 0.01, pl_[2] + 0.5]
+                ticks(5)
+                for yy in (dc[1], dc[1] + 1):                   # (shut, quietly)
+                    s.world.set(dc[0], yy, dc[2], DOOR, s.world.get_meta(dc[0], yy, dc[2]) & ~4, ("player", p.id))
+                mgr.noises[:] = []
+                dal.look = None
+                dal.heard = []
+                s._handle(conn, {"t": "use_block", "x": dc[0], "y": dc[1], "z": dc[2]})
+                opened = bool(s.world.get_meta(dc[0], dc[1], dc[2]) & 4)
+                ours = list(mgr.noises)                         # (the door's noises: the player's own, and the louder one)
+                mgr._perceive(dal, mgr.now())                 # its next look round, at once
+                lk = dal.look
+                glance = bool(lk) and lk[0] == "pos" and math.hypot(lk[1][0] - dp[0], lk[1][2] - dp[2]) < 1.0
+                hd = len(heard_door(dal))
+                later = 0
+                for i in range(30):                             # (and its looks round while the noise hangs in the air -
+                    s._tick(0.05)                               # until someone else comes through the door: theirs it hears)
+                    if any(nz.kind == "door" and math.dist(nz.pos, dp) < 1.6 and not any(nz is o_ for o_ in ours) for nz in mgr.noises):
+                        break
+                    later += len(heard_door(dal))
+                res13[mode] = (opened, hd, glance, later)
+            creative(True)
+            check(res13["creative"][0] and res13["creative"][1:] == (0, False, 0),
+                  "creative: a door the player opens three paces behind one of the Hollow - it hears nothing and does not "
+                  "glance there (opened, heard, glanced, heard later: %s)" % (res13["creative"],))
+            check(res13["survival"][0] and res13["survival"][1] >= 1 and res13["survival"][2],
+                  "survival control: it hears the door and glances there (%s)" % (res13["survival"],))
+            for yy in (dc[1] + 1, dc[1]):
+                s.world.set(dc[0], yy, dc[2], 0, 0, ("player", p.id))
+
+        # ================================================================ 14. the party, and a collar
+        pm = mask if (mask is not None and mask.alive and not mask.d.get("display") and not mask.d.get("collar")) else None
+        if pm is None:
+            pm = alien_for(exclude=(sent, can))
+        far = far_from(outside, 56.0)
+        check(pm is not None and far is not None, "one of the Hollow to join the party, and somewhere far from the player (%s)" % (far,))
+        if pm is not None and far is not None:
+            def following(o):
+                cur_ = doing(o)
+                return cur_ is not None and cur_.name == "follow" and getattr(cur_, "target", None) == p.id
+            creative(False)
+            p.pos = list(outside)
+            # (the player looking out from the gate: the catch-up sets a follower down a few paces behind them - here the
+            # gate's own level ground, never the slope beyond it)
+            p.yaw = math.atan2(-(outside[0] - g[0]), -(outside[2] - g[2]))
+            put_npc(pm, stand_at([outside[0] + 1.5, outside[1], outside[2]]))
+            mgr._chat_act(pm, "follow", conn)                 # it agreed to come along (as a conversation's "follow" does)
+            check(pm.id in p.party and pm.d.get("party") and mgr.follow_target(pm) == p.id and following(pm),
+                  "survival: one of the Hollow joins the party and follows the player (follow_target %s, doing %s)"
+                  % (mgr.follow_target(pm), doing(pm) and doing(pm).name))
+            put_npc(pm, far)
+            mgr.brains[pm.id].switch(A.Idle(dur=60.0), mgr)
+            back = ticks(100, lambda i: math.dist(pm.pos, p.pos) < 12.0)
+            check(back is not None, "survival control: left far behind, it catches up (tick %s; %.0f m off, in the world %s, doing %s)"
+                  % (back, math.dist(pm.pos, p.pos), pm.id in mgr.active, doing(pm) and doing(pm).name))
+            mgr._chat_act(pm, "follow", conn)
+            creative(True)
+            check(pm.id in p.party and pm.d.get("party") and mgr.follow_target(pm) is None and not following(pm),
+                  "F4: it stays in the party, but follows nobody (follow_target %s, doing %s)" % (mgr.follow_target(pm), doing(pm) and doing(pm).name))
+            put_npc(pm, far)
+            mgr.brains[pm.id].switch(A.Idle(dur=60.0), mgr)
+            d0 = math.dist(pm.pos, p.pos)
+            near = ticks(60, lambda i: math.dist(pm.pos, p.pos) < 20.0)
+            check(near is None and pm.id in mgr.active and pm.id in p.party and not following(pm),
+                  "left far behind, it is not brought to the player, nor does it come (%.0f m, then %.0f m)"
+                  % (d0, math.dist(pm.pos, p.pos)))
+            i14 = len(ws.sent)
+            s._handle(conn, {"t": "party_cmd", "cmd": "wait", "id": pm.id})
+            s._handle(conn, {"t": "party_cmd", "cmd": "follow", "id": pm.id})
+            check(not pm.d.get("party_wait") and not alien_words(i14, pm.id) and len(not_noticed(i14)) == 2,
+                  "the party window's Wait and Follow reach nothing: no answer and nothing changes, only 'doesn't notice you'")
+            comp = s.travel.companions()
+            check(pm not in comp["come"] and pm in comp["wait"] and pm.id not in comp["gone"],
+                  "fast travel would leave it where it is (coming: %s)" % [o.id for o in comp["come"]])
+            creative(False)
+            check(mgr.follow_target(pm) == p.id, "back in survival it follows the player again (follow_target %s)" % mgr.follow_target(pm))
+            put_npc(pm, far)
+            mgr.brains[pm.id].switch(A.Idle(dur=60.0), mgr)
+            back = ticks(100, lambda i: math.dist(pm.pos, p.pos) < 12.0)
+            check(back is not None, "and, left far behind, it catches up (tick %s; %.0f m off, in the world %s, doing %s)"
+                  % (back, math.dist(pm.pos, p.pos), pm.id in mgr.active, doing(pm) and doing(pm).name))
+            # a collar on it (the collar won't close on one of the Hollow from the hand - collar_toggle - but one on it
+            # all the same, as an old save may have it): F4 neither takes it off nor takes the chain from the hand
+            put_npc(pm, stand_at([outside[0] + 1.5, outside[1], outside[2]]))
+            p.pos = list(outside)
+            mgr._chat_act(pm, "follow", conn)                 # (in the party, with the collar on - as before F4)
+            mgr.collar_on(pm, conn)
+            ticks(5)
+            check(bool(pm.d.get("collar")) and p.leash == pm.id and (doing(pm) is not None and doing(pm).name == "leashed"),
+                  "survival: a collar on it, the chain in the player's hand (doing %s)" % (doing(pm) and doing(pm).name))
+            creative(True)
+            ticks(40)
+            cur = doing(pm)
+            check(bool(pm.d.get("collar")) and p.leash == pm.id and pm.id in p.party and not (cur is not None and cur.name == "leashed")
+                  and not [k for k in noticed(pm) if k != "party"],
+                  "F4: the collar stays on, the chain in the player's hand and it in the party - and it knows no holder "
+                  "(doing %s; %s)" % (cur and cur.name, noticed(pm)))
+            creative(False)
+            ticks(10)
+            check(bool(pm.d.get("collar")) and p.leash == pm.id and (doing(pm) is not None and doing(pm).name == "leashed"),
+                  "back in survival it is on the chain again (doing %s)" % (doing(pm) and doing(pm).name))
+            mgr.collar_off(pm, conn)
+            mgr._chat_act(pm, "stop_following", conn)
+            creative(True)
+            ticks(2)
+
+        # ================================================================ 15. back to survival; creative set directly; a reload
         creative(False)
         check(p.gamemode == "survival", "F4 again: survival")
         put_npc(sent, sent_home)
@@ -750,7 +1097,7 @@ def main():
         check(not blows_at_player(i10) and not held, "after the reload: no blow (%d), nobody holds the player (%s)"
               % (len(blows_at_player(i10)), held))
 
-        # ================================================================ 14. errors
+        # ================================================================ 16. errors
         act_err = [(o.id, o.debug.get("action_error")) for o in mgr.active.values() if o.d.get("species") and o.debug.get("action_error")]
         check(not act_err, "no action of theirs broke (%s)" % act_err[:3])
         for sig in errors._seen:

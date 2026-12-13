@@ -108,11 +108,12 @@ def forget_player(mgr, n):
     """Creative mode: one of the Hollow lets go of everything it holds about the player at once - where it last saw or
     heard them and how aware of them it was, its eyes on them (and the feel of theirs on it), who struck it (the blow is
     nobody's now), an alarm the player set off, a talk with them (the engagement, a language-model answer still on its
-    way), a place in their party, and whatever it was doing to or about them (a fight, a chase, a screech, a flight,
-    following them, running to an alarm they raised or to their footsteps: alien_mind tags those with by).  Idempotent
-    and cheap: npcs._perceive calls it with each look while player_hidden(s, n), session._m_creative for every alien in
-    the world the moment F4 goes on.  Its memories and feelings stay; back in survival its next look sees the player
-    again."""
+    way), and whatever it was doing to or about them (a fight, a chase, a screech, a flight, following them, running to
+    an alarm they raised or to their footsteps: alien_mind tags those with by).  Idempotent and cheap: npcs._perceive
+    calls it with each look while player_hidden(s, n), session._m_creative for every alien in the world the moment F4
+    goes on.  Its memories and feelings stay, and so do a place in the player's party and a collar on it: in the party
+    it follows nobody meanwhile (npcs.follow_target, the catch-up, fast travel's companions) - back in survival its next
+    look sees the player again, and it follows them as before."""
     s = getattr(mgr, "s", None)
     p = getattr(s, "player", None)
     pid = getattr(p, "id", None)
@@ -153,11 +154,6 @@ def forget_player(mgr, n):
             rt.pop("hit_t", None)
         if (rt.get("alarm") or {}).get("by") == pid:
             rt.pop("alarm", None)
-    party = getattr(p, "party", None)
-    if party and n.id in party:
-        H = H_of(mgr)
-        if H is not None:
-            H._unparty(n.id)                        # (it cannot follow someone it does not perceive)
     br = (getattr(mgr, "brains", None) or {}).get(n.id)
     cur = br.current if br is not None else None
     if cur is not None:

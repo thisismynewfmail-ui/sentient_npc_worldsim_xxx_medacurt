@@ -45,6 +45,7 @@ from ..life.npc import NPC
 from ..life.genome import Genome, human_phenotype
 from ..life.memory import GAME_HOUR, GAME_DAY
 from ..persist import writer
+from ..hollow import player_hidden          # creative mode (F4): the player is not there for the Hollow (hollow/__init__.py)
 from .world import untracked
 from . import display_cfg as DC
 from .display_cfg import (DEFAULTS, BUILTIN_PRESETS, BUILTIN_ORDER, PLATE_H, FIELD_PAD, HEAD_MARGIN, CHILD_AGE, COOL_S,
@@ -876,7 +877,8 @@ class DisplayStands:
             n.on_ground = True
             n.fall_start = None
             caught = n.d.pop("capsule", None) or {}
-            n.d["placed"] = {"t": now, "by": self.s.player.id, "how": "capsule", "from": caught.get("from")}
+            hid = player_hidden(self.s, n)                # (creative mode: one of the Hollow never knows who set it down)
+            n.d["placed"] = {"t": now, "by": None if hid else self.s.player.id, "how": "capsule", "from": caught.get("from")}
             SIT.mark(n)
             sm = mgr.index.get(n.id)
             if sm is not None:
@@ -1363,15 +1365,18 @@ class DisplayStands:
             if at is not None:
                 loaded = self.s.world.get(*at) is not None
                 n.pos = self._set_down_spot(at, n.yaw) if loaded else [at[0] + 0.5, at[1] + PLATE_H + 0.01, at[2] + 0.5]
-                n.d["placed"] = {"t": now, "by": d.get("by"), "how": "display", "from": d.get("from")}
+                by = d.get("by")
+                if by is not None and by == self.s.player.id and player_hidden(self.s, rec):
+                    by = None                             # (creative mode: one of the Hollow never learns who held it)
+                n.d["placed"] = {"t": now, "by": by, "how": "display", "from": d.get("from")}
                 n.d["loc"] = {"kind": "street", "key": None}
                 held = now - d["t"]
                 n.mind.remember(now, "captive", "%s held me in a column of light on a metal stand %s, on show where anyone could see" % (
-                    mgr.name_of(d.get("by")), held_words(held)), d.get("by"), [round(v) for v in n.pos], -0.85, 0.95,
+                    mgr.name_of(by), held_words(held)), by, [round(v) for v in n.pos], -0.85, 0.95,
                     tags=["captive", "display"])
                 try:
                     sev = clamp(0.25 + min(0.4, held / (GAME_HOUR * 12) * 0.4) + d["peak"] * 0.25 + d["fpk"] * 0.2)
-                    TR.add(n, "display", d.get("by"), sev, now, cue="display_stand")
+                    TR.add(n, "display", by, sev, now, cue="display_stand")
                 except Exception:
                     errors.report("the display field: trauma", who=nid)
             n.state = "background"

@@ -95,6 +95,7 @@ from ..life.npc import YEAR
 from . import explorers as XP
 from .clock import Clock, DAY_SECONDS
 from .player import clean_map_view, clean_marker, bookmark_name, BOOKMARKS_MAX
+from ..hollow import player_hidden          # creative mode (F4): the player is not there for the Hollow (hollow/__init__.py)
 
 GAME_HOUR = 50.0
 WALK = 3.0                     # blocks per game second over open grassland: your sustained pace on foot (you walk 4.3)
@@ -739,7 +740,9 @@ class Travel:
 
     def companions(self):
         """Who comes along: the party (not those told to wait), the person on the collar chain, following pets - and
-        who stays: party members told to wait, someone chained to a wall."""
+        who stays: party members told to wait, someone chained to a wall.  One of the Hollow in the party while the
+        player is hidden from it (creative mode, F4: docs/hollow.md) follows nobody: it stays where it is, as one told
+        to wait (out of the world - the hive's unit, ax "unit" - it does not turn up where you arrive either)."""
         s = self.s
         p = s.player
         npcs = s.npcs
@@ -748,12 +751,12 @@ class Travel:
             n = npcs.active.get(nid)
             sm = npcs.index.get(nid) or {}
             if n is None:
-                if sm.get("alive") and sm.get("state") not in ("capsule", "dead"):
+                if sm.get("alive") and sm.get("state") not in ("capsule", "dead") and not (sm.get("ax") == "unit" and player_hidden(s)):
                     gone.append(nid)                       # (in the background: they turn up where you arrive)
                 continue
             if not n.alive:
                 continue
-            (wait if n.d.get("party_wait") else come).append(n)
+            (wait if n.d.get("party_wait") or player_hidden(s, n) else come).append(n)
         chain = npcs.active.get(p.leash) if p.leash else None
         if chain is not None and (not chain.alive or not chain.d.get("collar") or math.dist(chain.pos, p.pos) > 14.0):
             chain = None
