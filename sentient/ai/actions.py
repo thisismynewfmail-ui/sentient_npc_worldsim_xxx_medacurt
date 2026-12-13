@@ -454,8 +454,11 @@ class ReportCrime(Action):
         if not getattr(self, "spoke", False):
             self.spoke = True
             self.talk_t = self.t
+            crime = (self.it.get("data") or {}).get("crime", "do something terrible")
+            if crime == "hollow":
+                crime = "- he isn't what he seems. He's one of the Hollow"     # (sentient/hollow/town_watch.py: a Mask seen through)
             ctx.say(npc, "Guard! %s - I saw %s %s." % (random.choice(["Please, listen", "Excuse me", "You need to hear this"]),
-                                                        ctx.name_of(self.it.get("target")), (self.it.get("data") or {}).get("crime", "do something terrible")))
+                                                        ctx.name_of(self.it.get("target")), crime))
         elif self.t - self.talk_t > 3.0:
             g = ctx.npc(gid)
             if g is not None:

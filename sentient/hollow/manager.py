@@ -576,7 +576,7 @@ class HollowManager:
         return None
 
     # ================================================================== taking people
-    def strip(self, n, by=None, why="contact"):
+    def strip(self, n, by=None, why="contact", hive=None):
         """Every item a person carries (pockets, the item in her hand, her purse) is taken at once; her clothes stay.  The
         items go to the alien that took them (its haul, deposited in a vault once she is put away) or to the hive.
         Returns the number of items taken."""
@@ -599,7 +599,7 @@ class HollowManager:
         if not items and money <= 0:
             return 0
         a = mgr.active.get(by) if by else None
-        hive = self.hive_of(n) or (self.hive_of(a) if a is not None else None)
+        hive = hive or self.hive_of(n) or (self.hive_of(a) if a is not None else None)
         if a is not None and is_hollow(a):
             h = a.d.setdefault("hollow", {})
             h.setdefault("haul", []).extend(items)
@@ -671,18 +671,23 @@ class HollowManager:
             except Exception:
                 n.d.pop("crown", None)
 
-    def take(self, n, by=None, how="grab"):
+    def take(self, n, by=None, how="grab", hive=None):
         """The moment someone is taken (a Reaper's grab, the beam's lift, a lure sprung): everything she carries is gone,
         she is the hive's - out of her party, off her expedition, missing from her town.  Live (n in the world)."""
         mgr = self.s.npcs
         a = mgr.active.get(by) if by else None
-        hive = self.hive_of(a) if a is not None else None
+        if hive is None:
+            hive = self.hive_of(a) if a is not None else None
+        if hive is None and by:
+            sm_by = mgr.index.get(by) or {}
+            rec_by = mgr.load_record(by) if sm_by.get("ax") == "unit" else None
+            hive = self.hive_of(rec_by) if rec_by else None      # (a Pilot aboard its ship: out of the world)
         if hive is None:
             hive = self.hive_at(n.pos, r=600.0) or (next(iter(self.hives.values())) if self.hives else None)
         if hive is None or not target_ok(n.sex, n.age, n.alive):
             return None
         self._unparty(n.id)
-        self.strip(n, by, why="take")
+        self.strip(n, by, why="take", hive=hive)
         tk = self.mark_taken(n.d, hive, by, how=how, stage="taken")
         X = getattr(self.s, "explorers", None)
         if X is not None:
@@ -714,7 +719,7 @@ class HollowManager:
         mgr = self.s.npcs
         if nid in mgr.active:
             n = mgr.active[nid]
-            if self.take(n, by, how) is None:
+            if self.take(n, by, how, hive=hive) is None:
                 return False
             return True
         sm = mgr.index.get(nid)
@@ -860,7 +865,7 @@ class HollowManager:
             sm.pop("taken", None)
             sm.pop("pinned", None)
         n = mgr.active.get(nid)
-        d = n.d if n is not None else None
+        d = n.d if n is not None else mgr.load_record(nid)      # (out of the world: her record, written back below)
         if d is not None:
             tk = d.pop("taken", None)
             d["was_taken"] = {"hive": (tk or {}).get("hive"), "t": (tk or {}).get("t"), "back": round(self.now(), 1), "why": why}
@@ -869,6 +874,9 @@ class HollowManager:
                 med["mark"] = "scar"
             d.pop("tether", None)
             d.pop("crown", None)
+            d.pop("beam", None)
+            if n is None:
+                mgr._write(d)
         if hive is not None:
             if nid in hive.get("captives", []):
                 hive["captives"].remove(nid)

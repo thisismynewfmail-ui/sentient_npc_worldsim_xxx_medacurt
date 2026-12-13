@@ -2327,7 +2327,7 @@ class NPCManager:
             except Exception:
                 errors.report("a guard finding someone in a Display Stand", who=guard.id)
             return
-        self.say(guard, "%s! You're under arrest for %s!" % (o.d["first"], crime))
+        self.say(guard, "%s! You're under arrest for %s!" % (o.d["first"], "being one of the Hollow" if crime == "hollow" else crime))
         o.mind.feel("fear", 0.4, guard.id, "a guard came for me", None, self.now())
         br = self.brains.get(guard.id)
         if br:
@@ -4812,7 +4812,9 @@ class NPCManager:
                 speaker.mind.intents.bump("tell", None, -0.3)
         elif topic == "report":
             it = speaker.mind.intents.top("report")
-            self.say(speaker, "Guard, I saw %s %s." % (self.name_of(it.get("target")), (it.get("data") or {}).get("crime", "do something terrible")))
+            crime = (it.get("data") or {}).get("crime", "do something terrible")
+            self.say(speaker, "Guard, I saw %s %s." % (self.name_of(it.get("target")),
+                                                       "- he's one of the Hollow" if crime == "hollow" else crime))
             SOCIETY.deliver_report(self, speaker, listener, it, now)
             react = None
         elif topic == "trade":

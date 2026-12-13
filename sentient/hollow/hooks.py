@@ -34,7 +34,8 @@ def kept(sm):
 def pinned(n):
     """sync_record: held where she is (nobody walks her home while the player is away)."""
     d = n.d
-    return bool(d.get("ahold") or d.get("crown") or d.get("tether") or (d.get("taken") or {}).get("stage") in ("pen", "held", "taken"))
+    return bool(d.get("ahold") or d.get("crown") or d.get("tether") or
+                (d.get("taken") or {}).get("stage") in ("pen", "held", "taken", "ufo", "gallery"))
 
 
 # ====================================================================== the brain

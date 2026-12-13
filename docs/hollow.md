@@ -390,3 +390,34 @@ the vine - eating portion after portion until she is fed -, an idle spot; `crown
 against the crown's grip (willpower, anger, grief, time) until a breakthrough (freeze, stagger, plea, claw, bolt for the
 gate) and a pulse (`crown[1]` in the snapshot). `update_carried` is the update of a body in a beam or a sling. `free(H, n,
 by, conn)` frees her from either (the NPC menu's "free").
+
+### Harrow-ships (ufo.py)
+
+Every hive keeps a ship docked on its pad (a large hive a second, moored 14 blocks over the compound). `launch(hive,
+mission)` refuses without a docked ship, a free Pilot, the reach for the distance (`range_of`: 400 + 1600 x reach) or a
+target it may take (adult women only, checked again over her and at the beam). A Reaper (or a Keeper) joins abduction
+and raid crews; crew in the world board first (`{"k": "board", "ufo"}`). The flight: docked, lift, cruise (14 b/s at the
+land's height + 28, climbing ahead of hills), seek, hover 12-16 over her (7 over a roof), beam - her items into the ship's
+hold, `H.take(n, pilot, "ufo")`, `n.d["beam"]` while she rises at 1.5 b/s into the belly, then out of the world as cargo,
+her index position riding with the ship -, home, descend, landed, unload: near the player she is set down on the pad and
+a Keeper is ordered to take her through the Maw (the ship takes her in itself after two minutes if none comes); far away
+the intake happens at once; the hold goes into the vaults. Under a roof the ship lands on open ground and sends its Reaper
+in (`{"k": "fetch", "target", "ufo"}`), or waits, then gives up. Far from the player (700 blocks) a ship flies by time and
+its beam is a roll on her situation (indoors, the town's alert, night, reach; an F6 abduction at least 0.85). Ships hum
+(noise `ufo`), beam (noise `beam`), are seen (lines of sight, 170 m by day, less by night) and survive a save mid-flight.
+
+### The town watch (town_watch.py)
+
+Per town: `alert` 0..1 (decaying 0.25 a day), `level` (unknown, rumour, known), evidence, the missing, sightings, the
+curfew. What people perceive drives it: a true form seen - terror, a cry heard by others (`w_alien_terror`,
+`guard_alien`), guards, soldiers and armed hunters go for it, the alert and the level rise, news; a Mask - suspicion built
+look by look from its tell, the dark, what it does (lingering by lone women), the observer's perception and wariness: past
+0.35 people keep clear (`hollow_avoid`), past 0.5 they warn others, past 0.65 they report it ("he's one of the Hollow");
+a guard's grapple can tear its face; a held woman - horror, a report, a witnessed kidnapping if she is led on a tether
+(guards and brave kin go for the holder), and people may free her from a device when none of them is near
+(`hollow_free`); a taken woman found by her people - joy and an escort home. The missing are noticed at night (news), her
+kin told when they are next in the world (a memory, grief, `hollow_search` by day calling her name, weeping); she comes
+home - a reunion, the town knows where the hive is (and its explorers' guild). Curfew above 0.5 alert at night: women and
+children home (`hollow_curfew`), guards on the town's edge (`hollow_watch`). Lights in the sky and a beam seen
+(`on_ufo_seen`, `on_beam_seen`). A woman the hive once held who sees one of them again may relive it
+(`captive_mind.flashback`, from hooks.seen_by).
