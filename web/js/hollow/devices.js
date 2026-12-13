@@ -594,7 +594,9 @@ KIND.berth = {
     for (let z = 0.38; z > -1.45; z -= 0.27) bone.push(tube([[-0.42, 0.19, z], [-0.3, 0.06, z], [0, 0.03, z], [0.3, 0.06, z], [0.42, 0.19, z]], 0.028, 0.028, { radial: 6 }));
     resin.push(box(0.78, 0.05, 1.92, [0, 0.05, -0.5]));
     for (const z of [0.49, -1.49]) {                                       // the end bulkheads: half discs closing the lid
-      chitin.push(cyl(0.44, 0.44, 0.05, 16, [0, 0.2, z], [-Math.PI / 2, 0, 0], false, -Math.PI / 2, Math.PI));
+      // (the head end is chitin; the foot end - the end that faces the aisle in a rack - is smoky glass like the lid
+      // (built in build()), so whoever walks the aisle sees who lies in each pod)
+      if (z > 0) chitin.push(cyl(0.44, 0.44, 0.05, 16, [0, 0.2, z], [-Math.PI / 2, 0, 0], false, -Math.PI / 2, Math.PI));
       chitin.push(torus(0.44, 0.03, [0, 0.2, z], [0, 0, 0], 6, 20, Math.PI));
       chitin.push(cyl(0.05, 0.06, 0.1, 8, [0, 0.46, z * 0.92], [Math.PI / 2, 0, 0]));   // the mask's hose port
     }
@@ -617,6 +619,9 @@ KIND.berth = {
       const m = D._mesh(S.g.lid, mat, glassDv, v.lidPivot);
       m.position.set(-0.43, 0, -0.5);
       m.renderOrder = ro;
+      const cap = D._mesh(S.g.podCap, mat, glassDv, v.grp);               // the foot end's glass (fixed: it does not open)
+      cap.position.set(0, 0.2, -1.49);
+      cap.renderOrder = ro;
     }
     v.under = D._mesh(S.g.quad, S.m.glowSoft, v.underDv = { uColor: dev.u.uGlowC, uI: 0 }, v.grp);
     v.under.rotation.x = -Math.PI / 2;
@@ -1675,6 +1680,7 @@ export class DeviceVisuals {
     S.g.gem = new THREE.OctahedronGeometry(1, 0).scale(0.72, 1, 0.72);
     S.g.crystal = merge([cyl(0.5, 0.5, 0.75, 6, [0, 0.375, 0]), cyl(0, 0.5, 0.25, 6, [0, 0.875, 0])]);
     S.g.lid = cyl(0.42, 0.42, 2.0, 24, [0, 0, 0], [-Math.PI / 2, 0, 0], true, -Math.PI / 2, Math.PI);
+    S.g.podCap = cyl(0.44, 0.44, 0.05, 16, [0, 0, 0], [-Math.PI / 2, 0, 0], false, -Math.PI / 2, Math.PI);
     // the breathing mask, in metres for a head of nominal size, its front toward -z: a ribbed half shell over nose and mouth
     S.g.mask = merge([
       xf(uvm(new THREE.SphereGeometry(1, 14, 10, Math.PI, Math.PI), 0.4, 0.3), [0, 0, 0], [0, 0, 0], [0.105, 0.075, 0.06]),

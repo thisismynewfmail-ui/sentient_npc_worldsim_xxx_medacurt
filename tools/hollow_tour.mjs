@@ -95,14 +95,22 @@ async function main() {
   // the devices: one shot per kind, the occupied one first
   const byKind = {};
   for (const d of hv.devices) (byKind[d.kind] = byKind[d.kind] || []).push(d);
-  const CAM = { berth: [2.6, 1.0, -0.3], frame: [3.0, 1.7, -0.1], cocoon: [2.8, 1.7, -0.05], loom: [2.4, 1.8, -0.25], memory: [2.6, 1.9, -0.3],
-    cradle: [4.0, -1.4, 0.25], organ: [3.4, 2.0, 0.0], dynamo: [7.0, -0.4, 0.05], maw: [6.0, 2.2, -0.05], echo: [2.8, 1.7, -0.1], vine: [5.5, 1.2, -0.05],
+  const CAM = { berth: [3.4, 2.2, -0.45], frame: [3.0, 1.7, -0.1], cocoon: [2.8, 1.7, -0.05], loom: [2.4, 1.8, -0.25], memory: [2.6, 1.9, -0.3],
+    cradle: [3.4, -2.6, -0.12], organ: [3.4, 2.0, 0.0], dynamo: [7.0, -0.4, 0.05], maw: [6.0, 2.2, -0.05], echo: [1.7, 1.6, -0.25], vine: [5.5, 1.2, -0.05],
     skinvat: [2.6, 1.6, -0.15], rest: [2.6, 1.6, -0.1], nexus: [4.0, 2.4, -0.25] };
   for (const [kind, list] of Object.entries(byKind)) {
-    const d = list.find((x) => x.occ && x.occ.length) || list[0];
+    // an occupied one (for a rack, the top tier: seen from the aisle, down through the lid)
+    const occ = list.filter((x) => x.occ && x.occ.length).sort((p, q) => q.a[1] - p.a[1]);
+    const d = occ[0] || list[0];
     const [back, up, pitch] = CAM[kind] || [3, 1.7, -0.1];
-    const f = kind === 'berth' ? d.f : d.f;          // (in front of whoever it holds: the way she faces)
-    add({ name: 'dev_' + kind, ...facing(d.a, f, back, up, pitch), hour: 13, tag: kind, wait: 4 });
+    if (kind === 'maw' && d.stand) {
+      // the arch stands inside its hood: from the Keeper's stand, a little back from the arch, looking at it
+      const ox = d.stand[0] - d.a[0], oz = d.stand[2] - d.a[2], ol = Math.hypot(ox, oz) || 1;
+      add({ name: 'dev_maw', pos: [d.stand[0] + 0.5 + ox / ol * 2.5, d.stand[1] + 2.0, d.stand[2] + 0.5 + oz / ol * 2.5],
+        yaw: Math.atan2(ox, oz), pitch: -0.05, hour: 13, tag: kind, wait: 4 });
+      continue;
+    }
+    add({ name: 'dev_' + kind, ...facing(d.a, d.f, back, up, pitch), hour: 13, tag: kind, wait: 4 });   // (in front of whoever it holds)
   }
   if (byKind.berth) {
     const d = byKind.berth[0];
