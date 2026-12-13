@@ -1955,6 +1955,10 @@ P_KNOW = (" You can talk, plead, warn whoever you are talking to about the Hollo
           " every pocket of the people they take, they never eat or sleep, they hum to each other through the walls, and the"
           " one that sings commands the rest.")
 P_COLD = " What they do to you is a procedure, cold and mechanical - they handle you like stock - and that is its horror."
+P_GALLERY = ("You are held on one of the display stands in the gallery of the Hollow's hive: you float upright above a metal"
+             " plate in a column of cold light, held fast at the wrists and ankles by glowing cuffs, unable to move a limb or"
+             " reach anything, while the things that took you come and study you - how you breathe, where your eyes go - and"
+             " change the light.")
 
 
 def persona_clause(n, ctx):
@@ -2007,6 +2011,8 @@ def _persona(n, ctx):
                    " your spine; green light runs along the spines when it commands. It moves your body for you with a puppet's"
                    " precision%s, and your own will breaks through only for a moment at a time. While it commands you, you can"
                    " only whisper." % ((" (%s)" % task) if task and task not in ("idle", "device") else ""))
+    elif d.get("display") or tk.get("stage") == "gallery":
+        out.append(P_GALLERY)
     elif bm or tk.get("stage") == "ufo":
         if bm:
             out.append("A cone of cold light from a ship hanging over you is lifting you off the ground; there is nothing to hold.")
@@ -2076,7 +2082,7 @@ def _persona(n, ctx):
     feel = _p_feel(n)
     if feel:
         out.append(feel)
-    if ah or tt or cr or bm:
+    if ah or tt or cr or bm or d.get("display"):
         out.append("You cannot free yourself." + P_KNOW + P_COLD + " The only actions you can take are none, cry or nod.")
     else:
         out.append(P_KNOW + P_COLD)

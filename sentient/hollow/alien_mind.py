@@ -6,6 +6,7 @@ Interface (every call guarded by its caller):
     on_activate(H, n)                           an alien came into the world: resume its task at once
     bg_hive(H, hive, dtc, now, near)            the hive's people out of the world over dtc clock seconds
     on_alarm(H, hive, why, nid, by, pos=None)   something is wrong in the hive (a captive freed, a door broken, a screech)
+    shed(H, n, why="torn")                      a Mask's face comes away (town_watch: a guard's grapple tore it through)
     percept(mgr, n, o, pc)                      what a person sees of an alien (fields on the percept)
     persona_clause(n, ctx)                      the language model's clause for one of them
     reply(rng, n, text, ctx, player)            a template answer (no language model)
@@ -18,6 +19,9 @@ and knows (orders, missions, alarm, power) and from chance.  The actions are in 
 
 The human reactions an alien's body would otherwise set off (a flinch, running off screaming at a blow, a touch read as
 welcome) are numbed on activation: what hurt it, its own mind sees (_wounds) - and a blow also tears a Mask's face.
+
+A harrow-ship's crew follows the ship's tasks (ufo.py): "board" (to the ship before it lifts, or back to it), "fetch"
+(set down near a woman under a roof: in after her, the lash or the sting, and out to the ship with her), "ufo" (aboard).
 """
 import math
 import random
@@ -26,7 +30,7 @@ from ..core import errors
 from ..core.rng import clamp
 from ..ai import actions as A
 from ..life.memory import GAME_DAY
-from . import is_hollow, masked, target_ok
+from . import is_hollow, masked, target_ok, player_hidden
 from . import alien_actions as AA
 
 ALARM_FRESH = 60.0          # clock seconds an alarm keeps the hive's people turned toward it
@@ -98,12 +102,15 @@ def _look(ctx, H, hive, n):
     hid = hive["id"]
     see = {"spec": [], "down": [], "threat": [], "cover": [], "loose": [], "taken": [], "intr": [], "player": None, "people": 0}
     for pc in getattr(n, "percepts", None) or ():
-        if pc.get("kind") != "person":
-            continue
+        kind = pc.get("kind")
+        if kind != "person" and not (kind == "weapon_aimed" and pc.get("id") == pid):
+            continue                                # (the player aiming a drawn weapon at it is seen as that: npcs._percept)
         oid = pc.get("id")
         if oid == n.id:
             continue
         if pc.get("player") or oid == pid:
+            if player_hidden(ctx.s):
+                continue                            # (creative mode: the player is not there for it - seen or aiming)
             see["player"] = pc
             see["threat"].append(pc)
             if H.inside(hive, ctx.s.player.pos):
@@ -136,8 +143,10 @@ def _look(ctx, H, hive, n):
     return see
 
 
-def _wounds(H, ctx, n, rt, now):
-    """What hurt it since it last looked (each part's loss over its maximum); a blow tears a Mask's face as much."""
+def _wounds(H, ctx, n, rt, now, struck=False):
+    """What hurt it since it last looked (each part's loss over its maximum); a blow tears a Mask's face as much.  Whoever
+    struck it (n.combat) is its foe only when the loss came with a blow (struck: the brain told "attacked" - npcs.attack),
+    never for a fall or a bleed long after."""
     parts = n.body.parts
     cur = {k: p["hp"] for k, p in parts.items()}
     last = rt.get("hp")
@@ -151,9 +160,11 @@ def _wounds(H, ctx, n, rt, now):
             tear += d / max(1.0, float(parts[k].get("max", 1.0)))
     if tear <= 0:
         return 0.0
-    rt["hit_t"] = now
-    foe = n.combat if isinstance(n.combat, str) and n.combat != n.id else None
+    foe = n.combat if struck and isinstance(n.combat, str) and n.combat != n.id else None
+    if foe and foe == ctx.s.player.id and player_hidden(ctx.s):
+        foe = None                                  # (creative mode: a blow from nobody it can perceive)
     if foe:
+        rt["hit_t"] = now
         rt["foe"] = foe
     if masked(n):
         m = AA.hv(n).setdefault("mask", {})
@@ -164,10 +175,11 @@ def _wounds(H, ctx, n, rt, now):
     return tear
 
 
-def _ship_task(H, ctx, n, h, task, add):
+def _ship_task(H, ctx, n, h, task, add, health=1.0):
     """ufo.py's tasks: "board" (to the ship before it lifts, or back to it), "fetch" (set down near a woman under a roof:
-    go in, stun her, take her and carry her out to the ship, which takes her aboard; then aboard itself).  False when the
-    ship is gone or no longer waiting (the task is dropped: the unit goes its own way home)."""
+    go in, stun her, take her and carry her out to the ship, which takes her aboard; then aboard itself).  Gravely hurt,
+    it lets her go and makes for the ship.  False when the ship is gone or no longer waiting (the task is dropped: the
+    unit goes its own way home)."""
     u = AA.ship_of(H, task.get("ufo"))
     waiting = u is not None and (u.get("state") == "landed" or (u.get("state") == "docked" and u.get("mission")))
     if not waiting:
@@ -177,12 +189,15 @@ def _ship_task(H, ctx, n, h, task, add):
         nid = task.get("target")
         her = ctx.active.get(nid) if nid else None
         if her is not None and AA.holder_of(her) == n.id:
-            add(6.0, AA.HollowLead, "Out. The ship.", target=her.id, to="ship:" + u["id"])
-            return True
-        if her is not None and nid not in (u.get("cargo") or ()) and target_ok(her.sex, her.age, her.alive) and \
-                AA.HollowSubdue._ok(her, n.id):
-            add(6.0, AA.HollowSubdue, "Under their roof. Bring her out.", target=her.id, how="stun", lash=True, known=True,
-                to="ship:" + u["id"])
+            if health >= 0.22:
+                add(6.0, AA.HollowLead, "Out. The ship.", target=her.id, to="ship:" + u["id"])
+                return True
+            AA.untether(H, her, "holder_hurt")      # (too hurt to carry her: preserve itself)
+            h.pop("lead", None)
+        elif her is not None and health >= 0.35 and nid not in (u.get("cargo") or ()) and \
+                target_ok(her.sex, her.age, her.alive) and AA.HollowSubdue._ok(her, n.id):
+            add(6.0, AA.HollowSubdue, "Under their roof. Bring her out.", target=her.id, how="stun",
+                lash=AA.caste_of(n) != "keeper", known=True, to="ship:" + u["id"])   # (a Keeper stings, a Reaper lashes)
             return True
     add(6.0, AA.HollowBoard, "The ship. Aboard.", ufo=u["id"])
     return True
@@ -242,9 +257,10 @@ def candidates(brain, ctx, n, out, add, sch):
         n.body.sensations = _Numb()
     _scrub(n, ctx)
     see = _look(ctx, H, hive, n)
-    _wounds(H, ctx, n, rt, now)
+    _wounds(H, ctx, n, rt, now, struck=getattr(brain, "interrupt", None) == "attacked")
     inside = H.inside(hive, n.pos)
     _reflex(H, ctx, n, hive, see, inside)
+    AA.shut_left(H, ctx)                            # (a seal-door left open with someone in it: shut once it is clear)
     health = n.body.health()
     task = h.get("task") or {}
     k = task.get("k") or "idle"
@@ -252,20 +268,19 @@ def candidates(brain, ctx, n, out, add, sch):
     pre = float(dr.get("preserve", 0.5))
 
     # -- a face spent: it comes away where it stands, and it makes for home
-    if h.get("form") == "mask":
-        if float((h.get("mask") or {}).get("integrity", 1.0)) <= 0.0 and AA.shed(H, ctx, n, "spent"):
-            m = AA.mission_of(hive, n)
-            if m is not None:
-                m["state"] = "back"
-    # -- never in a town's streets in its true form by day (nor, a face gone, at any hour)
-    if h.get("form") != "mask" and AA.town_at(ctx, n.pos) is not None and (k == "lure" or AA.daylight(ctx) >= 0.35):
+    if h.get("form") == "mask" and float((h.get("mask") or {}).get("integrity", 1.0)) <= 0.0:
+        shed(H, n, "spent")
+    # -- never in a town's streets in its true form by day (nor, a face gone, at any hour) - unless a ship set it down
+    #    there to fetch someone: then its way out is the ship
+    if h.get("form") != "mask" and AA.town_at(ctx, n.pos) is not None and (k == "lure" or AA.daylight(ctx) >= 0.35) \
+            and k not in ("board", "fetch"):
         add(3.0, AA.HollowRetreat, "Seen. Home. Now.")
 
     # -- a harrow-ship's crew (ufo.py): aboard, back aboard, or sent in under a roof after the woman it came for
     if k in ("crew", "ufo"):
         add(6.0, AA.HollowCrew, "The ship. Hold.")
         return out
-    if k in ("board", "fetch") and _ship_task(H, ctx, n, h, task, add):
+    if k in ("board", "fetch") and _ship_task(H, ctx, n, h, task, add, health):
         return out
 
     # -- gravely hurt: home to mend (preserve), letting go of a captive it cannot keep
@@ -282,9 +297,13 @@ def candidates(brain, ctx, n, out, add, sch):
 
     # -- struck: answer it (or, hurt enough, not)
     foe = rt.get("foe")
+    if foe and foe == ctx.s.player.id and player_hidden(ctx.s):
+        foe = None                                  # (creative mode: no grudge against someone it cannot perceive)
     fo = ctx.active.get(foe) if foe else None
     if fo is not None and is_hollow(fo) and AA.hv(fo).get("hive") == h.get("hive"):
         foe = None                                  # (one of its own, in the press: no grudge)
+    elif fo is not None and AA.minor(fo):
+        foe = None                                  # (a child: never a blow back - it shrugs it off)
     if foe and now - rt.get("hit_t", -1e9) < FOE_FRESH and ctx.entity_alive(foe) and health >= 0.35:
         fp = ctx.known_pos(n, foe, 20.0)
         if fp is not None and AA.hd(fp, n.pos) < 24.0:
@@ -354,10 +373,10 @@ def _sentinel(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
         if o is not None and target_ok(o.sex, o.age, o.alive):
             add(1.8 + 0.6 * float(dr.get("acquire", 0.5)), AA.HollowSubdue, "It walked in. Stock.", target=o.id,
                 how="intruder", lash=True, to="maw")
-        else:
-            add(1.7 + 0.8 * ag, AA.HollowFight, "Intruder. Remove it.", target=pc["id"])
+        elif o is None or not AA.minor(o):
+            add(1.7 + 0.8 * ag, AA.HollowFight, "Intruder. Remove it.", target=pc["id"])     # (never a child: the alarm only)
     if al is not None and al.get("pos"):
-        add(1.55 + 0.2 * float(dr.get("obey", 0.5)), AA.HollowConverge, "The alarm. There.", pos=al["pos"])
+        add(1.55 + 0.2 * float(dr.get("obey", 0.5)), AA.HollowConverge, "The alarm. There.", pos=al["pos"], by=al.get("by"))
     # heard inside the walls: someone who is not of the hive (nor its stock) making a noise
     for hp in getattr(n, "heard", None) or ():
         try:
@@ -366,11 +385,13 @@ def _sentinel(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
             continue
         if lvl < 0.15 or not src or kind in ("screech", "voice"):
             continue
+        if src == ctx.s.player.id and player_hidden(ctx.s):
+            continue                                # (creative mode: no noise of the player's reaches it)
         o = ctx.active.get(src)
         if src != ctx.s.player.id and (o is None or is_hollow(o) or o.d.get("taken")):
             continue
         if H.inside(hive, pos) and AA.hd(pos, n.pos) > 3.0:
-            add(1.35, AA.HollowConverge, "Footsteps. Heavy. Watch.", pos=list(pos))
+            add(1.35, AA.HollowConverge, "Footsteps. Heavy. Watch.", pos=list(pos), by=src)
             break
     for pc2, o2 in see["loose"]:
         if inside and pc2.get("dist", 99.0) < 18.0:
@@ -411,9 +432,9 @@ def _keeper(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
         if o is not None and o.alive and AA.stage_of(H, o) == "loose":
             add(2.0, AA.HollowSubdue, "Freed. Take her back.", target=o.id, how="recapture", lash=False, to=_dest_for(H, hive, o))
         elif al.get("pos"):
-            add(1.4, AA.HollowConverge, "Something is wrong with the stock.", pos=al["pos"])
+            add(1.4, AA.HollowConverge, "Something is wrong with the stock.", pos=al["pos"], by=al.get("by"))
     elif al is not None and al.get("pos") and AA.hd(al["pos"], n.pos) < 40.0:
-        add(1.2, AA.HollowConverge, "The alarm.", pos=al["pos"])
+        add(1.2, AA.HollowConverge, "The alarm.", pos=al["pos"], by=al.get("by"))
     # loose stock in sight
     for pc, o in see["loose"]:
         if (inside or H.inside(hive, o.pos, pad=20.0)) and not AA.claimed(H, o.id, n.id, now):
@@ -440,10 +461,10 @@ def _keeper(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
         o = best[1]
         add(0.9 + 0.8 * obey - min(0.4, best[0] / 150.0) + (0.4 if o.get("to") == "maw" else 0.0), AA.HollowOrder,
             "%s. The Cantor wills it." % ("To the Maw" if o.get("to") == "maw" else "Move her"), target=o["id"])
-    # the caged fed
-    pen = _hungry_pen(H, ctx, hive)
+    # the caged fed (the hungrier, the sooner: before the Cantor's routine moves)
+    pen, hunger = _hungry_pen(H, ctx, hive)
     if pen is not None and not AA.claimed(H, "feed:" + pen["id"], n.id, now, ttl=120.0):
-        add(0.55 + 0.5 * tend, AA.HollowFeed, "Gel. Hunger thins the yield.", pen=pen["id"])
+        add(0.55 + 0.5 * tend + 2.0 * max(0.0, hunger - 0.45), AA.HollowFeed, "Gel. Hunger thins the yield.", pen=pen["id"])
     # a round among the stock
     stand = _stock_spot(ctx, hive)
     if stand:
@@ -452,11 +473,13 @@ def _keeper(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
 
 
 def _hungry_pen(H, ctx, hive):
-    """A pen whose people (in the world) are hungry and have no bowl lying by them."""
+    """A pen whose people (in the world) are hungry and have no bowl lying by them, and how hungry: (pen, hunger) or
+    (None, 0)."""
     for p in hive.get("pens") or ():
         occ = [ctx.active.get(nid) for nid in p.get("occ") or ()]
         occ = [o for o in occ if o is not None and o.alive and not o.body.unconscious]
-        if not occ or max(o.body.hunger for o in occ) < 0.45:
+        hunger = max((o.body.hunger for o in occ), default=0.0)
+        if hunger < 0.45:
             continue
         cells = p.get("cells") or []
         if not cells or not p.get("inside"):
@@ -464,8 +487,8 @@ def _hungry_pen(H, ctx, hive):
         mid = cells[len(cells) // 2]
         if any(e.item.get("k") == "hollow_gel" for e in ctx.s.entities.near((mid[0] + 0.5, mid[1] + 0.5, mid[2] + 0.5), 3.0)):
             continue
-        return p
-    return None
+        return p, hunger
+    return None, 0.0
 
 
 def _stock_spot(ctx, hive):
@@ -502,7 +525,7 @@ def _wright(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
                 ok, r = AA.call(ripe_fn, dev, what="the Hollow: a cocoon's ripeness")
                 ripe = bool(ok and r)
             else:
-                ripe = float(st.get("grow", 0.0)) >= 0.95 or int(st.get("cr", 0) or 0) >= 6
+                ripe = float(st.get("grow", 0.0)) >= 0.95       # (fully grown, as dev_cocoon.ripe has it)
             if ripe:
                 jobs.append((1.0 * (0.6 + tend * 0.6), dev, "crack"))
         elif kind == "loom" and can_collect and float(st.get("tray", 0) or 0) > 0:
@@ -516,10 +539,11 @@ def _wright(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
         if job.startswith("skin:"):
             add(sc, AA.HollowTend, "A face for the Mask.", dev=dev["id"], job="skin", mask=job[5:])
         else:
+            occ = next((x for x in dev.get("occ") or () if x), None)     # (whom it works over: captive_mind._for_me)
             add(sc - min(0.3, AA.hd(AA.centre(dev["stand"]), n.pos) / 200.0), AA.HollowTend,
                 {"restart": "The frame is still. The hive wants it drawing.", "crack": "Geodes. Ripe. Crack them.",
                  "collect": "Parts in the tray. Carry them.", "unjam": "The wheel is still. Free it."}[job],
-                dev=dev["id"], job=job)
+                dev=dev["id"], job=job, occ=occ)
     # the gallery's specimens studied
     shown = _stands_held(ctx, hive)
     if shown:
@@ -596,7 +620,8 @@ def _drone(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
                 continue
             u = ctx.active[uid]
             uh = AA.hv(u)
-            if (uh.get("haul") or uh.get("haul_money")) and H.inside(hive, u.pos) and (uh.get("task") or {}).get("k") in (None, "idle") \
+            # (goods to carry off its hands - money alone it puts away itself: HollowDeposit, or passing a vault)
+            if uh.get("haul") and H.inside(hive, u.pos) and (uh.get("task") or {}).get("k") in (None, "idle") \
                     and not uh.get("lead"):
                 add(0.6, AA.HollowHaul, "It carries for the stores. Take it.", frm=uid)
                 break
@@ -658,10 +683,10 @@ def _reaper(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
     if pc is not None and inside:
         if o is not None and target_ok(o.sex, o.age, o.alive):
             add(1.5 + 0.5 * acq, AA.HollowSubdue, "It walked in. Stock.", target=o.id, how="intruder", lash=True, to="maw")
-        elif pc.get("dist", 99.0) < 10.0:
+        elif pc.get("dist", 99.0) < 10.0 and (o is None or not AA.minor(o)):
             add(1.3 + 0.6 * float(dr.get("aggress", 0.5)), AA.HollowFight, "Intruder.", target=pc["id"])
     if al is not None and al.get("pos") and AA.hd(al["pos"], n.pos) < 30.0:
-        add(1.2, AA.HollowConverge, "The alarm.", pos=al["pos"])
+        add(1.2, AA.HollowConverge, "The alarm.", pos=al["pos"], by=al.get("by"))
     if inside:
         add(0.3, AA.HollowPatrol, AA.thought_text(n, ctx) or "Walk. Wait for dark.")
 
@@ -738,6 +763,8 @@ def _mask(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
 
 def _lure_mission(H, ctx, n, hive, h, m, t, acq, integ, now, add):
     st = m.get("state")
+    if h.get("form") != "mask" and st in ("out", "work"):
+        m["state"] = st = "back"                    # (no face to wear: no lure - home, to the vat)
     in_town = AA.hd(n.pos, (t["x"], 0.0, t["z"])) < float(t.get("r", 40)) * 1.05   # (its own town's streets, whichever is nearer)
     if st == "out":
         if in_town:
@@ -822,11 +849,7 @@ def _lure_target(H, ctx, n, hive, t, now):
         if AA.watchers(ctx, o.pos, exclude=(o.id, n.id), r=12.0):
             continue                                # not alone
         tags = o.tags
-        sus = o.d.get("suspect") or {}
-        try:
-            s_ = float(sus.get(n.id, 0.0)) if isinstance(sus, dict) else 0.0
-        except (TypeError, ValueError):
-            s_ = 0.0
+        s_ = AA.suspicion(o, n.id)                  # (what she already makes of it: the town watch's look by look)
         v = clamp(0.35 + tags.get("kind", 0.0) * 0.3 + tags.get("curious", 0.0) * 0.2 + tags.get("adventurous", 0.0) * 0.1
                   - o.mind.emotions.get("fear", 0.0) * 0.3 - s_ * 0.6 - alert * 0.4)
         if best is None or v > best[0]:
@@ -864,10 +887,27 @@ def on_activate(H, n):
         br.interrupt = "task"
 
 
+def shed(H, n, why="torn"):
+    """Its face comes away where it stands - town_watch's guard tore it through (`_tear`), or anyone else who calls it:
+    alien_actions.shed does it all once (its words, the index's mask_i, fx hollow_shed, the log, its brain told), and a
+    Mask out on a mission turns for home.  True when it shed (False: it wore no face)."""
+    if n is None or not masked(n):
+        return False
+    if not AA.shed(H, H.s.npcs, n, why):
+        return False
+    hive = AA.hive_of(H, n)
+    m = AA.mission_of(hive, n) if hive is not None else None
+    if m is not None:
+        m["state"] = "back"
+    return True
+
+
 def on_alarm(H, hive, why, nid, by, pos=None):
     """The hive's people in the world turn toward trouble: Sentinels to the place or the intruder, Keepers after a
     freed captive, the Cantor screeches (alien_actions: each by its caste's mind, from rt["alarm"]).  Out of the world
     nothing happens."""
+    if by is not None and by == getattr(getattr(H.s, "player", None), "id", None) and player_hidden(H.s):
+        return                                      # creative mode: nothing the player does reaches the hive's minds
     mgr = H.s.npcs
     now = H.now()
     where = list(pos) if pos else None
@@ -891,12 +931,13 @@ def on_alarm(H, hive, why, nid, by, pos=None):
 
 
 def bg_hive(H, hive, dtc, now, near):
-    """The hive's people out of the world: at home (where it put them) and mending, unless on a mission (cantor.py moves
-    those); Masks in town wearing their faces down (kept on the index: sm["mask_i"]), worn ones at home growing new ones;
-    captives in transit with a holder out of the world carried along and taken in when it is home; orders for captives
-    no longer in the world carried out (nobody is there to see it)."""
+    """The hive's people out of the world: at home (where it put them) and mending, unless on a mission or aboard a ship
+    in flight (cantor.py, ufo.py move those); Masks in town wearing their faces down (kept on the index: sm["mask_i"]),
+    worn ones at home growing new ones; captives in transit with a holder out of the world carried along and taken in
+    when it is home; orders for captives no longer in the world carried out (nobody is there to see it)."""
     mgr = H.s.npcs
     ms = {m.get("unit"): m for m in hive.get("missions") or () if m.get("unit")}
+    crew = _crews(H, hive)
     for nid in list(hive.get("units") or ()):
         if nid in mgr.active:
             continue
@@ -909,8 +950,8 @@ def bg_hive(H, hive, dtc, now, near):
                 _bg_mask(H, hive, nid, sm, m, dtc, now)
             except Exception:
                 errors.report("the Hollow: a Mask away", who=nid)
-        if m is not None:
-            continue
+        if m is not None or nid in crew:
+            continue                                # (out on a mission, or aboard a ship in flight: not at home)
         sm["hv_rest"] = round(min(GAME_DAY, float(sm.get("hv_rest", 0.0) or 0.0) + dtc), 1)
         pos = sm.get("pos")
         if not pos or not H.inside(hive, pos, pad=4.0):
@@ -930,6 +971,18 @@ def bg_hive(H, hive, dtc, now, near):
         _bg_carried(H, hive)
     except Exception:
         errors.report("the Hollow: captives carried in the background", who=hive.get("id"))
+
+
+def _crews(H, hive):
+    """The crews of the hive's harrow-ships in flight (ufo.py moves their index places with the ship; the Pilot is no
+    mission's unit)."""
+    out = set()
+    ships = getattr(getattr(H, "ships", None), "ships", None)
+    if isinstance(ships, dict):
+        for u in ships.values():
+            if isinstance(u, dict) and u.get("hive") == hive.get("id") and u.get("mission"):
+                out.update(u.get("crew") or ())
+    return out
 
 
 def _home_of(H, nid, sm):
@@ -1006,10 +1059,14 @@ def _bg_orders(H, hive):
         if nid in mgr.active:
             continue
         to = str(o.get("to") or "")
+        if to.startswith("stand:"):
+            orders.remove(o)                        # (a gallery stand needs her in the world: dropped, as the Cantor does)
+            continue
         stage = (sm.get("taken") or {}).get("stage")
         rec = mgr.load_record(nid)
         if rec is not None and rec.pop("tether", None) is not None:
             mgr._write(rec)
+        sm.pop("tow", None)                         # (off whoever's cord it was: cantor's background no longer carries her)
         if to == "maw":
             if stage != "held":
                 H.intake_record(hive, nid)
@@ -1023,9 +1080,6 @@ def _bg_orders(H, hive):
                 H.pen_put_record(hive, pen, nid)
         else:
             dev_id = to
-            if to.startswith("stand:"):
-                dev = H.first_station(hive, rec or {})
-                dev_id = dev["id"] if dev is not None else None
             if dev_id and H.devices.put_record(nid, dev_id, None, by=hive.get("cantor"), how="keeper") is not None:
                 dev = H.first_station(hive, rec or {})
                 if dev is not None:
@@ -1051,6 +1105,7 @@ def _bg_carried(H, hive):
             # whoever had her is gone: she is loose where she lies
             if rec is not None and rec.pop("tether", None) is not None:
                 mgr._write(rec)
+            sm.pop("tow", None)
             tk = dict(tk)
             tk.pop("by", None)
             tk["stage"] = "loose"
@@ -1065,6 +1120,7 @@ def _bg_carried(H, hive):
                 rec.pop("tether", None)
                 rec["pos"] = list(hp)
                 mgr._write(rec)
+            sm.pop("tow", None)
             for o in list(hive.get("orders") or ()):
                 if o.get("id") == nid:
                     hive["orders"].remove(o)
@@ -1162,7 +1218,8 @@ def reply(rng, n, text, ctx, player):
     caste = h.get("caste") or "drone"
     H = AA.H_of(ctx)
     hive = AA.hive_of(H, n) if H is not None else None
-    intruder = hive is not None and player is not None and H.inside(hive, getattr(ctx.s.player, "pos", n.pos))
+    intruder = hive is not None and player is not None and H.inside(hive, getattr(ctx.s.player, "pos", n.pos)) \
+        and not player_hidden(ctx.s)
     if caste == "cantor" and rng.random() < 0.7:
         key = "choir_cantor"
     elif intruder and rng.random() < 0.6:

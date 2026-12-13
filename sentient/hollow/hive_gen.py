@@ -250,11 +250,13 @@ class _Hive:
             inner = x in (1, W - 2) or z in (1, D - 2)
             if inner and not corner and not pillar and along % 6 == 3 and not (z < 2 and 28 <= x <= 31):
                 self.put(x, 4, z, LAMP)
-        # the gate: the inner layer holds the seal-doors, the outer layer is opened round them; a bone lintel over both
+        # the gate: the inner layer holds the seal-doors, the outer layer is opened round them; a bone lintel over both,
+        # three blocks up (the snow lies deep in the open courtyard behind it: a lintel right over the doors' tops would
+        # leave too little headroom over the step up onto it - nav's 1.75 + the rise)
         for x in GATE_X:
             self.fill(x, 1, 0, x, 3, 0, AIR)
             self.door(x, 1, 1, NORTH)
-            self.put(x, 3, 1, CARAPACE)
+            self.put(x, 3, 1, AIR)
             self.fill(x, 4, 0, x, 6, 1, BONE)
             self.put(x, 7, 1, SPINES)
         # a path out over the terraces (the stamp blends the land beyond)
@@ -279,7 +281,9 @@ class _Hive:
 
     def pen(self, x0, z0, x1, z1, y, door, f, surface, room):
         """A cell of ribbed bars three high round x0..x1, z0..z1 (feet at y) with a locked seal-door in its bars, a resin
-        floor; open to the sky above ground."""
+        floor; open to the sky above ground - and over the door itself, where no bar spans it: snow lies on both sides
+        of it there, and a lintel right over the door's top would leave too little headroom over the step up onto it (nav's
+        1.75 + the rise).  Nobody climbs out over it: the door's top is two blocks over the floor."""
         for x in range(x0 - 1, x1 + 2):
             for z in range(z0 - 1, z1 + 2):
                 if x0 <= x <= x1 and z0 <= z <= z1:
@@ -291,6 +295,8 @@ class _Hive:
                     self.put(x, yy, z, BARS)
         dx, dz = B.DIRS[f]
         self.door(door[0], y, door[2], f)
+        if surface:
+            self.put(door[0], y + 2, door[2], AIR)
         outside = [door[0] + dx, y, door[2] + dz]
         inside = [door[0] - dx, y, door[2] - dz]
         cells = [[x, y, z] for x in range(x0, x1 + 1) for z in range(z0, z1 + 1)]

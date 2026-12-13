@@ -33,6 +33,7 @@ from ..items import crafting as K
 from ..items.inventory import same_kind
 from ..persist import writer
 from ..life.genome import Genome, random_flower, flower_phenotype
+from ..hollow import player_hidden          # creative mode (F4): the player is not there for the Hollow (hollow/__init__.py)
 
 WATER = B.bid("water")
 FARMLAND = B.bid("farmland")
@@ -397,7 +398,7 @@ class Interact:
                         w.set(ox, base_y + 1, oz, ob, (w.get_meta(ox, base_y + 1, oz) ^ 4) | 16, ("player", p.id))
         self.s.npcs.hear_noise((x + 0.5, base_y + 1, z + 0.5), 0.3, "door", p.id)
         try:
-            self.s.npcs.on_door(x, base_y, z, opened)
+            self.s.npcs.on_door(x, base_y, z, opened, by=p.id)       # (by: one of the Hollow passes it over in creative mode)
         except Exception:
             pass
 
@@ -1088,7 +1089,7 @@ class Interact:
             p.skills["music"] = min(1.0, skill + 0.003)
             p.add_rep([], 0, "musician", 0.02)
             for n in list(self.s.npcs.active.values()):
-                if math.dist(n.pos, p.pos) < 16 and n.alive:
+                if math.dist(n.pos, p.pos) < 16 and n.alive and not player_hidden(self.s, n):
                     likes = 0.2 + skill * 0.6 + (n.d.get("interests") or {}).get("music", 0) * 0.4 if isinstance(n.d.get("interests"), dict) else 0.3 + skill * 0.5
                     n.mind.feel("joy" if skill > 0.3 else "amusement", 0.06 * likes, p.id, "%s is playing music" % p.name, None,
                                 self.s.clock.t)
@@ -1631,7 +1632,10 @@ class Interact:
         cmd = msg.get("cmd")
         eid = msg.get("id")
         n = self.s.npcs.active.get(eid)
-        if n and eid in p.party:
+        if n and eid in p.party and cmd in ("wait", "follow") and player_hidden(self.s, n):
+            # creative mode (F4): one of the Hollow in the party does not hear the player - no answer, nothing changes
+            self._notify(conn, "info", "%s doesn't notice you." % self.s.npcs.name_of(n.id))
+        elif n and eid in p.party:
             if cmd == "wait":
                 n.d["party_wait"] = True
                 self.s.npcs.say(n, "I'll wait here.")

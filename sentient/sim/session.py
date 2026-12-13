@@ -572,6 +572,13 @@ class Session:
             p.god_before = p.body.god
             p.gamemode = "creative"
             p.hold_full()
+            try:
+                from ..hollow import hooks as HOLLOW
+                for n in list(self.npcs.active.values()):
+                    if HOLLOW.player_hidden(self, n):
+                        HOLLOW.forget_player(self.npcs, n)     # the Hollow lose the player this moment (hollow/hooks.py)
+            except Exception:
+                errors.report("creative mode: the Hollow losing the player")
             self.send(conn, {"t": "notify", "kind": "system", "text": "Creative mode: your needs and health stay full. "
                                                                          "Look at someone and press J to catch them in a capsule; J again sets them down."})
         elif not on and p.gamemode == "creative":

@@ -60,6 +60,7 @@ HELD_EVERY = 45.0
 AVOID_S, WARN_S, REPORT_S = 0.35, 0.5, 0.65     # suspicion of a Mask: keep clear, warn others, tell a guard
 TEAR_K = 0.03                      # a guard grappling a Mask tears this much of its face each look
 LURE_TASKS = ("lure", "lure_lead", "stalk", "follow", "watch_woman", "court")
+LURE_CUE_MAX = 0.01                # a Mask seen leading a woman off (pc["luring"]): the most that adds to suspicion's rate
 MISSING_KEEP = 6 * GAME_DAY        # a missing entry who came home is forgotten after this
 FALLBACK = {
     "w_alien_terror": "What - what is that thing?!", "guard_alien": "Hollow! To arms!", "w_ufo": "Lights in the sky - look!",
@@ -809,6 +810,13 @@ class TownWatch:
             cur = br_o.current.name if br_o is not None and br_o.current is not None else ""
             if task in LURE_TASKS or "lure" in cur or "stalk" in cur:
                 cue = 0.004                              # (always there when a woman walks home alone)
+        lured = pc.get("luring")                         # (alien_mind.percept: whom it is walking off with)
+        if lured and lured != n.id:
+            # leading a woman off out of the lights: plainer than anything it says - plainer still when she is one of
+            # their own; a cue among the others, bounded, never proof by itself
+            r = n.mind.rel.get(lured) or {}
+            close = bool(r.get("kin")) or float(r.get("like", 0.0) or 0.0) > 0.4
+            cue = min(LURE_CUE_MAX, cue + (0.006 if close else 0.003))
         per = float(n.stats.get("perception", 0.5))
         tg = n.tags
         wary = clamp(tg.get("cautious", 0.0) * 0.5 + tg.get("anxious", 0.0) * 0.4 + tg.get("intellectual", 0.0) * 0.3 +

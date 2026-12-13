@@ -24,6 +24,7 @@ import re
 from ..items import items as I
 from ..items import clothing as C
 from ..life.memory import GAME_HOUR, GAME_DAY
+from ..hollow import is_hollow, masked, player_hidden   # (player_hidden: creative mode (F4), the player not there for the Hollow)
 
 PERSONAL = 0.78      # metres between two standing people's centres (bodies are 0.6 wide)
 TALKING = 1.0        # people in conversation keep about this far apart
@@ -149,8 +150,8 @@ def separate(mgr, dt):
                     w = 1.0 if (o.sitting or o.sleeping) else 0.6 * yield_
                     px += ddx / d * f * w
                     pz += ddz / d * f * w
-        # and the player's body
-        if p.body.alive and abs(p.pos[1] - n.pos[1]) < 1.6:
+        # and the player's body (never for one of the Hollow in creative mode: nobody is there for it to step aside from)
+        if p.body.alive and abs(p.pos[1] - n.pos[1]) < 1.6 and not player_hidden(mgr.s, n):
             ddx, ddz = n.pos[0] - p.pos[0], n.pos[2] - p.pos[2]
             d = math.hypot(ddx, ddz)
             want = TALKING if mgr.engaged.get(n.id, 0) > mgr.now() else PERSONAL
@@ -232,6 +233,7 @@ def landmarks(mgr, tid):
 def observe(mgr, n, now):
     """Every few seconds: note the landmarks in view, where known people are, and any danger."""
     m = n.mind
+    alien = is_hollow(n) and not masked(n)    # one of the Hollow in its true form: no beast is a danger to cry out about
     for pc in n.percepts:
         k = pc["kind"]
         if k == "person":
@@ -243,9 +245,9 @@ def observe(mgr, n, now):
                 r["seen"] = [round(pc["pos"][0], 1), round(pc["pos"][1], 1), round(pc["pos"][2], 1), round(now, 1)]
             if pc.get("player") and r is not None and not r.get("outfit_seen"):
                 impression_of_player(mgr, n, r, now)
-        elif k == "creature" and pc.get("hostile") and pc["dist"] < 30 and hasattr(mgr, "raise_alarm"):
+        elif k == "creature" and pc.get("hostile") and pc["dist"] < 30 and hasattr(mgr, "raise_alarm") and not alien:
             mgr.raise_alarm(n, pc, now)                   # "Rad hounds! Get inside!" (heard by everyone about)
-        if k == "creature" and pc.get("hostile") and pc["dist"] < 20:
+        if k == "creature" and pc.get("hostile") and pc["dist"] < 20 and not alien:
             e = mgr.s.townreg.building_at(pc["pos"][0], pc["pos"][2])
             place = e["key"] if e else n.town
             m.places.learn("danger", pc["pos"], now, town=n.town)

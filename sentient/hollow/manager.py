@@ -28,7 +28,7 @@ from ..items import items as I
 from ..persist import writer
 from ..life.memory import GAME_HOUR, GAME_DAY
 from ..life.npc import NPC
-from . import CASTES, CREW, DOCTRINES, TARGET_SEX, ADULT, target_ok, is_hollow, held_kind
+from . import CASTES, CREW, DOCTRINES, TARGET_SEX, ADULT, target_ok, is_hollow, held_kind, player_hidden
 from . import lore as LORE
 from . import units as U
 from . import site as SITE
@@ -70,6 +70,7 @@ class HollowManager:
         self.logi = None            # logistics.Logistics
         self.events = []            # recent happenings (F10, the director)
         self.next_id = {"hive": 1, "ufo": 1}
+        self.refused = None         # why the last found_hive at an admin's spot was refused ("changed": edited ground)
         self.rolled = False
         self.plans = {}             # hid -> blueprint (rebuilt from the seed; never saved)
         self.rng = random.Random(hash64(session.seed, "hollow"))
@@ -332,7 +333,7 @@ class HollowManager:
 
     def found_hive(self, town, rng=None, doctrine=None, size=None, at=None, why="roll"):
         """A new hive beside `town` (or at `at` = (x, z), an admin's choice): sited, planned, stamped, peopled and stocked.
-        Returns the hive record or None (no site)."""
+        Returns the hive record or None (no site; for `at`, ground somebody has changed - self.refused says so)."""
         try:
             return self._found(town, rng or random.Random(self.rng.random()), doctrine, size, at, why)
         except Exception:
@@ -342,6 +343,7 @@ class HollowManager:
     def _found(self, town, rng, doctrine, size, at, why):
         from .hive_gen import build_hive
         s = self.s
+        self.refused = None
         if at is not None:
             x, z = int(at[0]), int(at[1])
             try:
@@ -419,9 +421,20 @@ class HollowManager:
             hive["pens"].append({"id": "%s:%s" % (hid, pen.get("id")), "cells": [wv(c) for c in pen.get("cells") or ()],
                                  "door": wv(pen.get("door")), "outside": wv(pen.get("outside")), "inside": wv(pen.get("inside")),
                                  "surface": bool(pen.get("surface")), "occ": []})
+        writes = compile_hive(hive, plan)
+        if at is not None and not all(SITE._chunks_free(s, k[0] << 4, k[1] << 4, (k[0] << 4) + 15, (k[1] << 4) + 15)
+                                      for k, e in writes.items() if e.cols or e.cells or e.tiles):
+            # an admin's own spot (F6 "Hive here"): only on ground nobody has changed.  A chunk edited (touched in memory:
+            # built on, dug, a door opened) or saved is never stamped (stamp.py), so the hive would grow there with holes
+            # in it - devices without their blocks, halls never dug (choose_site never picks such ground for a rolled
+            # hive).  Refused, and nothing of it is kept: no record, plan, stamp or people, its id not used up
+            self.plans.pop(hid, None)
+            self.next_id["hive"] -= 1
+            self.refused = "changed"
+            self.log("No hive could grow at %d, %d: the ground there has been changed." % (x, z))
+            return None
         self.hives[hid] = hive
         self.devices.index_hive(hive)
-        writes = compile_hive(hive, plan)
         self.stamper.publish(hid, writes)
         hive["chunks"] = [list(k) for k in sorted(writes.keys())]
         self.stamper.stamp_loaded(list(writes.keys()))
@@ -1331,10 +1344,15 @@ class HollowManager:
                 return
             towns = [t for t in self.s.towns if not t.get("destroyed")]
             town = min(towns, key=lambda t: math.hypot(t["x"] - x, t["z"] - z)) if towns else None
+            self.refused = None
             h = self.found_hive(town, at=(x, z) if msg.get("here") else None, why="admin") if town else None
-            self.s.send(conn, {"t": "notify", "kind": "world" if h else "info",
-                               "text": ("%s grew near %s." % (_cap(h["name"]), town.get("name"))) if h else
-                               "No hive could grow there."})
+            if h:
+                text = "%s grew near %s." % (_cap(h["name"]), town.get("name"))
+            elif self.refused == "changed":
+                text = "No hive can grow there: that ground has been changed (built on, dug or lived in). Look at untouched land."
+            else:
+                text = "No hive could grow there."
+            self.s.send(conn, {"t": "notify", "kind": "world" if h else "info", "text": text})
             return
         if op == "ufo_fly":
             pos = msg.get("pos") or [p.pos[0], p.pos[2]]
@@ -1424,7 +1442,7 @@ class HollowManager:
         if bid in B.DEVICE_KIND:
             self.devices.on_block_broken(x, y, z, bid, meta, tile, cause)
         hive = self.hive_at((x, y, z), r=HIVE_R + 8)
-        if hive is not None and cause and cause[0] == "player":
+        if hive is not None and cause and cause[0] == "player" and not player_hidden(self.s):     # (creative: unheard)
             hive["alarm"] = clamp(hive.get("alarm", 0.0) + (0.25 if B.BLOCKS[bid]["name"] in ("hollow_door", "hollow_bars") else 0.03))
             try:
                 from . import alien_mind as AM
