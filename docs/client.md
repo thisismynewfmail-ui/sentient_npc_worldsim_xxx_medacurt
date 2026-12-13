@@ -129,13 +129,14 @@ round from wherever the camera is. The HUD goes with it: the first-person parts 
 themselves away, the tool palette, the time bar (with the Sims-like speed buttons: pause, x1, x5, x20, x60) and the
 banner slide in, the iris of the view turns once (`#viewshift`, a brass aperture) and a card names the view
 (`UI.setOverseer`). The bar's **Aliens** group (the Hollow, docs/hollow.md): *Hive here* founds a hive at the middle of the
-view after a question (`{t: 'hollow_admin', op: 'hive_found', pos: [x, y, z]}`, y the ground there as far as the browser
-knows - the server finds its own) and *Send a UFO* sends a harrow-ship over it (`{op: 'ufo_fly', pos: [x, z]}`). The
-selected person's panel (built once per person, its lower part rebuilt on every `npc_inspect`, 1.5 s) has an **Alien
-abduction (UFO)** button built once and brought up to date from the reply's `ufo: {ok, why, hive}` (`_refreshUfo`):
-enabled, it asks first (`uiConfirm`) and sends `{t: 'npc_admin', id, op: 'ufo_abduct'}`; disabled, the reason is written
-under it (a disabled button's tooltip is easily missed). No reply field (a server without the Hollow) or someone under 18:
-no button at all.
+view after a question (`{t: 'hollow_admin', op: 'hive_found', pos: [x, y, z], here: true}`, y the ground there as far
+as the browser knows - the server finds its own; without `here` the server would found it beside the town nearest pos;
+the chunks it grows into come back in `chunks_refresh`, and are fetched again) and *Send a UFO* sends a harrow-ship
+over it (`{op: 'ufo_fly', pos: [x, z]}`). The selected person's panel (built once per person, its lower part rebuilt
+on every `npc_inspect`, 1.5 s) has an **Alien abduction (UFO)** button built once and brought up to date from the
+reply's `ufo: {ok, why, hive}` (`_refreshUfo`): enabled, it asks first (`uiConfirm`) and sends
+`{t: 'npc_admin', id, op: 'ufo_abduct'}`; disabled, the reason is written under it (a disabled button's tooltip is
+easily missed). No reply field (a server without the Hollow) or someone under 18: no button at all.
 
 **Windows.** Every window opens with a small spring (`.win`), its title icon and its tabs' icons; buttons carry the icon
 of what they do. The 18+ notice, the menu (the Rust & Bloom emblem and buttons), the New World screen, the pause menu,

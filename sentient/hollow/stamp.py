@@ -197,7 +197,7 @@ def apply(c, e):
 def clone(c):
     """A private copy of a loaded chunk (stamped, then swapped in whole)."""
     n = Chunk(c.cx, c.cz)
-    n.ids = type(c.ids)(c.ids)
+    n.ids = c.ids[:]                                # (a copy of whatever it is: array("H") - chunk.py - bytearray or list)
     n.meta = bytearray(c.meta)
     n.tiles = copy.deepcopy(c.tiles)
     n.heightmap = bytearray(c.heightmap)

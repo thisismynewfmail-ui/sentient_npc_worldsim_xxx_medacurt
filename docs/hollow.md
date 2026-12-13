@@ -217,7 +217,10 @@ punishes), `hollow_land {ufo, pos}`; also `hollow_hold {id, pos, k}` (someone pu
   "pos": [x,z], "state", "alt" 0..1, "beam", "dir": [dx,dz]|null}]}` (always 200).
 * F6 selected person: `npc_inspect` detail carries `"ufo": {"ok", "why", "hive"}`; `{"t": "npc_admin", "id", "op": "ufo_abduct"}`
   sends a ship (founding a hive near her town first if the world has none). World buttons: `{"t": "hollow_admin", "op":
-  "hive_found", "pos": [x,y,z]}`, `{"t": "hollow_admin", "op": "ufo_fly", "pos": [x,z]}`.
+  "hive_found", "pos": [x,y,z], "here": true}` (*Hive here*: the hive grows with its middle at x, z - the ground the
+  server's own - stamped at once into the chunks already loaded there, which every browser is told to fetch again,
+  `chunks_refresh`; without `here` it grows beside the town nearest pos, out of its sight, as a rolled hive does),
+  `{"t": "hollow_admin", "op": "ufo_fly", "pos": [x,z]}`.
 
 ## Persistence
 
