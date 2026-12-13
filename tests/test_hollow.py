@@ -92,9 +92,15 @@ def strings_of(path):
     """Every string literal in a Python file (docstrings and comments are not lines anyone says, but strings are)."""
     with open(path, "r", encoding="utf-8") as f:
         tree = ast.parse(f.read())
+    docs = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.ClassDef)) and node.body:
+            first = node.body[0]
+            if isinstance(first, ast.Expr) and isinstance(getattr(first, "value", None), ast.Constant):
+                docs.add(id(first.value))          # (docstrings state the rules; they are not said by anyone)
     out = []
     for node in ast.walk(tree):
-        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docs:
             out.append(node.value)
     return out
 

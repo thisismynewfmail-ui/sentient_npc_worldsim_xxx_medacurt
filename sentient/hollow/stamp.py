@@ -128,6 +128,12 @@ def compile_hive(hive, plan):
                 t["dev"] = "%s:%s" % (hid, dv)          # (the blueprint's local id; the device record's id carries the hive's)
         if t.get("type") == "chest":
             t["plot"] = "hive:" + hid
+        if t.get("type") == "display" and isinstance(t.get("cfg"), dict) and rot:
+            # a stand's facing turns with the hive (face: degrees from north, clockwise - as rotate_xz turns the land)
+            try:
+                t["cfg"]["face"] = round((float(t["cfg"].get("face", 180.0)) + 90.0 * rot) % 360.0, 1)
+            except (TypeError, ValueError):
+                pass
         cw(X, Z).tiles.append(((((X & 15) << 4) | (Z & 15)) * H + Y, t))
     return out
 

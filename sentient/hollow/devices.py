@@ -338,8 +338,15 @@ class Devices:
         if k is not None:
             dev["st"] = k.st0(dev)
             dev["body"] = []
+            walk = spec.get("walk")
+            if walk:
+                dev["walk"] = [list(to_world(*c)) for c in walk]      # (the blueprint's own cells for the walkers)
             for i in range(slots):
-                p, yaw = k.body_at(dev, i)
+                if walk and i < len(dev["walk"]):
+                    c = dev["walk"][i]
+                    p, yaw = [c[0] + 0.5, c[1] + 0.0, c[2] + 0.5], yaw_of(f)
+                else:
+                    p, yaw = k.body_at(dev, i)
                 dev["body"].append([round(p[0], 3), round(p[1], 3), round(p[2], 3), round(yaw, 4)])
         return dev
 

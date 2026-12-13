@@ -543,10 +543,15 @@ class _Hive:
 
     def cradles(self):
         y = -14
+        # each chrysalis hangs from a stalk of ribbed bone grown down from the flesh ceiling: its anchor (the knot the cords
+        # hang from) five blocks over the floor, the body curled in its membrane about a man's height lower (devices:
+        # body_at = anchor - 3.6) - within a rescuer's reach from the floor
         for x in CRADLE_X[:_count("cradle", self.size, self.doctrine)]:
-            self.device("cradle", (x, -4, 6), SOUTH, (x, y, 6), "cradles")
+            for yy in range(-8, -3):
+                self.put(x, yy, 6, BONE)
+            self.device("cradle", (x, -9, 6), SOUTH, (x, y, 6), "cradles")
         for x in CRADLE_X:
-            for yy in range(y, -3):
+            for yy in range(y, -9):
                 self.reserve((x, yy, 6))
         for (x, z) in COCOON_XZ[:_count("cocoon", self.size, self.doctrine)]:
             self.put(x, DEEP, z, RESIN)                       # amber roots under the shell

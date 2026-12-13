@@ -140,8 +140,12 @@ class Dynamo(Kind):
     exertion = 0.55
 
     def body_at(self, dev, slot, n=None):
-        cx, ay, cz = _c(dev)
         f = int(dev.get("f", 0)) & 3
+        walk = dev.get("walk")
+        if walk and 0 <= slot < len(walk):
+            c = walk[slot]                    # (the blueprint's walker cells under the axle)
+            return [c[0] + 0.5, c[1] + 0.0, c[2] + 0.5], yaw_of(f)
+        cx, ay, cz = _c(dev)
         ax, az = DIRS[(f + 1) & 3]            # the axle runs across the way the walkers face
         off = (-0.9, 0.0, 0.9)[slot % 3]
         return [cx + ax * off, ay - 3.0, cz + az * off], yaw_of(f)
