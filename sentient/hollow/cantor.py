@@ -130,8 +130,37 @@ DOCTRINE_WANTS = {
 }
 
 
+def _orders(H, hive, now):
+    """Orders left for Keepers: stale ones (a day old) dropped; for someone who has left the world meanwhile, carried out
+    at once (nobody is there to see it)."""
+    mgr = H.s.npcs
+    keep = []
+    for o in hive.get("orders") or ():
+        nid = o.get("id")
+        sm = mgr.index.get(nid)
+        if sm is None or not sm.get("alive") or now - float(o.get("t", now)) > GAME_DAY:
+            continue
+        if nid in mgr.active:
+            keep.append(o)
+            continue
+        to = str(o.get("to") or "")
+        hv, dev = H.devices.get(to)
+        if dev is not None and H.devices.free_slot(dev) is not None:
+            H.devices.put_record(nid, dev["id"], None, by=hive.get("cantor"), how="keeper")
+        elif to == "pen" or to == "maw" or dev is not None:
+            if to == "maw":
+                H.intake_record(hive, nid)
+            else:
+                pens = hive.get("pens") or []
+                if pens:
+                    H.pen_put_record(hive, min(pens, key=lambda p: len(p.get("occ") or ())), nid)
+        # (a gallery order "stand:x,y,z" needs her in the world: dropped)
+    hive["orders"] = keep
+
+
 def _stock(H, hive, now, rng):
     mgr = H.s.npcs
+    _orders(H, hive, now)
     # who is where
     for dev in list((hive.get("devices") or {}).values()):
         kind = dev["kind"]

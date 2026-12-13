@@ -138,6 +138,23 @@ class HollowManager:
             return math.hypot(pos[0] - hive["x"], pos[2] - hive["z"]) <= HIVE_R
         return b[0] - pad <= pos[0] <= b[2] + 1 + pad and b[1] - pad <= pos[2] <= b[3] + 1 + pad
 
+    def level(self, hive, pos):
+        """'surface' or 'under' (the factory below the compound) for a position in or near a hive."""
+        return "under" if pos[1] < hive["y"] - 5 else "surface"
+
+    def waypoints(self, hive, frm, to):
+        """The legs of a walk inside a hive: between the surface and the underground halls the way runs down (or up) the
+        ramp - a straight search from the gate to the cradles would cost more nodes than one search may spend (a path in
+        legs through the ramp's top and bottom stays small).  A list of cells to go through before `to` (often empty)."""
+        a = hive.get("a") or {}
+        top, bot = a.get("ramp_top"), a.get("ramp_bottom")
+        if not top or not bot:
+            return []
+        lf, lt = self.level(hive, frm), self.level(hive, to)
+        if lf == lt:
+            return []
+        return [list(top), list(bot)] if lf == "surface" else [list(bot), list(top)]
+
     def units_of(self, hive, caste=None):
         out = []
         idx = self.s.npcs.index
