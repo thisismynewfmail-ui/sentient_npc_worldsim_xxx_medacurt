@@ -1016,8 +1016,9 @@ class NPCManager:
             for nid in list(self.active):
                 n = self.active[nid]
                 if n.d.get("party") and nid in p.party:
-                    # followers who fell far behind (fast travel, teleport, falling) catch up out of sight
-                    if not n.d.get("party_wait") and n.alive and math.dist(n.pos, p.pos) > 48:
+                    # followers who fell far behind (fast travel, teleport, falling) catch up out of sight - not one of the
+                    # Hollow while the player is hidden from it (creative mode: it stays where it is, as one told to wait)
+                    if not n.d.get("party_wait") and n.alive and math.dist(n.pos, p.pos) > 48 and not HOLLOW.player_hidden(s, n):
                         ang = self.rng.uniform(0, math.tau)
                         self.teleport_near(n, (p.pos[0] - math.sin(p.yaw) * -4 + math.cos(ang) * 2, p.pos[1],
                                                p.pos[2] - math.cos(p.yaw) * -4 + math.sin(ang) * 2))
@@ -1460,8 +1461,9 @@ class NPCManager:
         sens = 1.0 + n.tags.get("anxious", 0) * 0.4 + n.mind.stress * 0.5 + (0.35 if self.s.clock.is_night() else 0.0) + keen
         heard = []
         for nz in self.noises:
-            if nz.src == n.id or now - nz.t > 3.0 or (hide_p and nz.src == p.id):
-                continue                            # (its own, stale - or, creative mode, the player's: not for the Hollow)
+            if nz.src == n.id or now - nz.t > 3.0 or (hide_p and (nz.src == p.id or (nz.data or {}).get("by") == p.id)):
+                continue                            # (its own, stale - or, creative mode, the player's, a door they moved
+                                                    # among them (on_door): not for the Hollow)
             lvl, yaw, d = P.hear(w, eye, nz, sens)
             if lvl > 0.08:
                 heard.append((nz.pos, lvl, nz.kind, nz.src, yaw))
@@ -1734,8 +1736,8 @@ class NPCManager:
             n.expression = ("smitten", 0.6)
 
     # ================================================================== noises & witnesses
-    def hear_noise(self, pos, loud, kind, src):
-        self.noises.append(P.Noise(pos, loud, kind, src, self.s.clock.t))
+    def hear_noise(self, pos, loud, kind, src, data=None):
+        self.noises.append(P.Noise(pos, loud, kind, src, self.s.clock.t, data))
         if len(self.noises) > 120:
             self.noises = self.noises[-120:]
 
@@ -3503,8 +3505,8 @@ class NPCManager:
         p = self.s.player
         p.leash = n.id
         br = self.brains.get(n.id)
-        if br:
-            br.switch(A.Leashed(holder=p.id), self)
+        if br and not HOLLOW.player_hidden(self.s, n):
+            br.switch(A.Leashed(holder=p.id), self)     # (creative mode: one of the Hollow knows no holder - _leash_step)
         self.s.send(conn, {"t": "leash", "id": n.id, "len": COLLAR_LEN})
         self.s.send(conn, {"t": "notify", "kind": "info", "text": "You take hold of the chain again."})
 
@@ -3578,8 +3580,11 @@ class NPCManager:
         courage = n.stats.get("courage", 0.5)
         fear = m.emotions.get("fear", 0.0)
         anger = m.emotions.get("anger", 0.0)
-        m.remember(now, "captive", "%s kept me on a chain%s, then took the collar off" % (
-            p.name, " for a long while" if dur > 600 else ""), p.id, [round(v) for v in n.pos], -0.7, 0.85, tags=["captive", "collar"])
+        hidden = HOLLOW.player_hidden(self.s, n)        # creative mode: one of the Hollow never knows who holds the chain
+        if not hidden:
+            m.remember(now, "captive", "%s kept me on a chain%s, then took the collar off" % (
+                p.name, " for a long while" if dur > 600 else ""), p.id, [round(v) for v in n.pos], -0.7, 0.85,
+                tags=["captive", "collar"])
         m.feel("joy", 0.35, None, "the collar is off", None, now)
         for e in ("fear", "anxiety"):
             if e in m.emotions:
@@ -3588,6 +3593,8 @@ class NPCManager:
         if cap:
             cap["b"] = min(cap.get("b", 0.0), 0.4)
             cap["frantic"] = 0.0
+        if hidden:
+            return              # (nobody took it off, as far as it knows: no word, report, flight or fight - it goes on as it was)
         # how they take it
         sc = {"flee": fear * 1.2 + t.get("anxious", 0) * 0.5 + t.get("shy", 0) * 0.3 + (1.0 - courage) * 0.4,
               "rage": anger * 1.1 + t.get("aggressive", 0) * 0.7 + t.get("proud", 0) * 0.4 + courage * 0.3 - 0.35,
@@ -3646,6 +3653,8 @@ class NPCManager:
         n.tug = {"t": now, "dir": [(p.pos[0] - n.pos[0]) / d, (p.pos[2] - n.pos[2]) / d], "pull": min(2.2, 0.6 + max(0.0, d - 1.5) * 0.6)}
         self.hear_noise(n.pos, 0.3, "chain", p.id)
         self.s.app.broadcast({"t": "fx", "kind": "collar_tug", "id": n.id})
+        if HOLLOW.player_hidden(self.s, n):
+            return              # (creative mode: one of the Hollow knows no holder - nobody yanked it: no feeling, grudge or word)
         m = n.mind
         t = n.tags
         hot = t.get("proud", 0) + t.get("aggressive", 0) + t.get("rebellious", 0) > 0.7
@@ -3695,8 +3704,10 @@ class NPCManager:
         br = self.brains.get(n.id)
         if br and isinstance(br.current, A.Leashed):
             br.finish(self, interrupted=True)
-        n.mind.feel("fear", 0.15, p.id, "chained to the wall", None, self.now())
-        self.say(n, self.rng.choice(["You can't leave me here like this!", "No - don't chain me up!", "Come back!", "Please, not like this..."]))
+        if not HOLLOW.player_hidden(self.s, n):          # (creative mode: one of the Hollow never knew who held the chain)
+            n.mind.feel("fear", 0.15, p.id, "chained to the wall", None, self.now())
+            self.say(n, self.rng.choice(["You can't leave me here like this!", "No - don't chain me up!", "Come back!",
+                                         "Please, not like this..."]))
         self.s.app.broadcast({"t": "fx", "kind": "collar_hook", "id": n.id, "pos": at})
         self.s.send(conn, {"t": "leash", "id": None})
         self.s.send(conn, {"t": "notify", "kind": "info", "text": "You fix the chain to the hook."})
@@ -3828,8 +3839,8 @@ class NPCManager:
                 SIT.mark(n)
             return
         br = self.brains.get(nid)
-        if br is not None and not isinstance(br.current, A.Leashed) and not n.body.unconscious:
-            br.switch(A.Leashed(holder=p.id), self)
+        if br is not None and not isinstance(br.current, A.Leashed) and not n.body.unconscious and not HOLLOW.player_hidden(self.s, n):
+            br.switch(A.Leashed(holder=p.id), self)     # (creative mode: one of the Hollow knows no holder - the chain still pulls)
         if br is not None and isinstance(br.current, A.Leashed):
             return                                   # the chain's pull is theirs to feel (and to be dragged round corners by)
         d = math.hypot(p.pos[0] - n.pos[0], p.pos[2] - n.pos[2])
@@ -4122,8 +4133,14 @@ class NPCManager:
                 return True
         return False
 
-    def on_door(self, x, y, z, opened):
-        self.hear_noise((x + 0.5, y, z + 0.5), 0.6, "door", None)
+    def on_door(self, x, y, z, opened, by=None):
+        if by is None:
+            self.hear_noise((x + 0.5, y, z + 0.5), 0.6, "door", None)
+        else:
+            # the player's own door (interact._toggle_door): a door's noise like any other - nobody's, so people hear and
+            # turn to it as ever - with who moved it in its data, for one of the Hollow to pass over while the player is
+            # hidden from it (creative mode, F4: _perceive)
+            self.hear_noise((x + 0.5, y, z + 0.5), 0.6, "door", None, {"by": by})
 
     def stand_near(self, p):
         c = nav.nearest_standable(self.s.world, p[0], p[1], p[2], 2)
@@ -5176,8 +5193,8 @@ class NPCManager:
     # -- party, travel, misc ------------------------------------------------------------
     def follow_target(self, n):
         p = self.s.player
-        if n.d.get("party") and n.id in p.party and not n.d.get("party_wait"):
-            return p.id
+        if n.d.get("party") and n.id in p.party and not n.d.get("party_wait") and not HOLLOW.player_hidden(self.s, n):
+            return p.id                             # (creative mode: one of the Hollow in the party follows nobody meanwhile)
         return None
 
     def travel_wish(self, n):

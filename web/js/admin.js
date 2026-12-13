@@ -193,7 +193,7 @@ export class Admin {
         btn('hive', 'Hive here', async () => {
           const f = this.focus, pos = [Math.round(f.x), this._groundAt(f.x, f.z), Math.round(f.z)];
           if (await uiConfirm('Found a hive of the Hollow at the middle of the view? It grows out of the ground there, and its aliens begin their work.',
-            { title: 'Alien hive', ok: 'Found the hive', okIcon: 'hive', icon: 'hive' })) g.link.send({ t: 'hollow_admin', op: 'hive_found', pos });
+            { title: 'Alien hive', ok: 'Found the hive', okIcon: 'hive', icon: 'hive' })) g.link.send({ t: 'hollow_admin', op: 'hive_found', pos, here: true });
         }, 'Found an alien hive at the middle of the view'),
         btn('ufo', 'Send a UFO', () => { const f = this.focus; g.link.send({ t: 'hollow_admin', op: 'ufo_fly', pos: [Math.round(f.x * 10) / 10, Math.round(f.z * 10) / 10] }); },
           'A harrow-ship flies over the middle of the view')));

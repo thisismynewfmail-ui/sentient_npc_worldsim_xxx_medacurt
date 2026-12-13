@@ -217,7 +217,13 @@ punishes), `hollow_land {ufo, pos}`; also `hollow_hold {id, pos, k}` (someone pu
   "pos": [x,z], "state", "alt" 0..1, "beam", "dir": [dx,dz]|null}]}` (always 200).
 * F6 selected person: `npc_inspect` detail carries `"ufo": {"ok", "why", "hive"}`; `{"t": "npc_admin", "id", "op": "ufo_abduct"}`
   sends a ship (founding a hive near her town first if the world has none). World buttons: `{"t": "hollow_admin", "op":
-  "hive_found", "pos": [x,y,z]}`, `{"t": "hollow_admin", "op": "ufo_fly", "pos": [x,z]}`.
+  "hive_found", "pos": [x,y,z], "here": true}` (*Hive here*: the hive grows with its middle at x, z - the ground the
+  server's own - stamped at once into the chunks already loaded there, which every browser is told to fetch again,
+  `chunks_refresh`; only on ground nobody has changed: if a chunk it would grow into has been edited (touched in
+  memory - built on, dug, a door opened, as a town's soon are) or saved, no stamp could ever reach it, so the hive is
+  refused - nothing of it kept - and the admin told "No hive can grow there: that ground has been changed ..."; without
+  `here` it grows beside the town nearest pos, out of its sight, as a rolled hive does),
+  `{"t": "hollow_admin", "op": "ufo_fly", "pos": [x,z]}`.
 
 ## Persistence
 
@@ -240,7 +246,9 @@ founded per beat after it.
 1. `site.choose_site`: 110-260 blocks beyond the town's edge (a second, wider and steeper pass on crowded land), dry,
    nearly level, off the roads, away from other towns, lost-age sites and hives, on chunks nobody has edited, out of the
    line of sight of every town near enough to see it (its roofs and eyes all round its edge); the gate faces away from
-   the town.
+   the town.  An admin's `at` (F6 *Hive here*) is taken as it is - but refused (`None`, `refused = "changed"`, before
+   anything is recorded or stamped) if a chunk its blocks or levelled ground would go into has been edited or saved
+   (`site._chunks_free`, as `choose_site` checks).
 2. `hive_gen.build_hive(seed, doctrine, size)`: the blueprint in local coordinates (60x60 core plus a 6-wide skirt;
    surface compound at y 0, the underground factory at y -15; every hall lined; every device, pen, niche and the pad
    reachable from the gate with the hive's key, nothing inside without it - with the courtyard deep in snow too: the
@@ -334,43 +342,58 @@ creative save loaded all count, nothing is set up on the toggle, and back in sur
 stand-in player without a `gamemode` reads as survival). `hooks.forget_player(mgr, n)` makes one alien let go of
 everything it holds about the player: `lkp`, `aware`, `seen_last`, a look at them, `p_seen` and `watched_by`, their
 percepts and noises, the engagement, a language-model answer still on its way, `combat` (the player's id becomes `True`:
-in a fight, with nobody it knows), `hv_rt` `foe`/`hit_t` and an `alarm` they set off, a place in their party
-(`_unparty`), and an action aimed at them (finished) - a run to an alarm they raised or to their footsteps among them
-(`alien_mind` gives each `HollowConverge` the alarm's `by`, or the noise's source, for this). `Session._m_creative`
-calls it for every alien in the world the moment F4 goes on, `npcs._perceive` with each look while the player is hidden
-(a direct assignment, a load, an alien that comes into the world later). Its memories, feelings and relationship stay;
-back in survival its next look sees the player again.
+in a fight, with nobody it knows), `hv_rt` `foe`/`hit_t` and an `alarm` they set off, and an action aimed at them
+(finished: following them, a chase, a fight, a flight, a chain's `Leashed`) - a run to an alarm they raised or to their
+footsteps among them (`alien_mind` gives each `HollowConverge` the alarm's `by`, or the noise's source, for this).
+`Session._m_creative` calls it for every alien in the world the moment F4 goes on, `npcs._perceive` with each look while
+the player is hidden (a direct assignment, a load, an alien that comes into the world later). Its memories, feelings and
+relationship stay, and so do its place in the player's party and a collar on it (both only suspended, see below); back
+in survival its next look sees the player again.
 
 Where they are read. npcs.py: `_perceive` (the player is no target - no sight, glimpse, percept, `aware`, `lkp`, gaze,
-company or impression - and no noise of theirs is heard), `_watched` (no eyes of theirs felt), `known_pos` (None for the
-player: fights, head turns, fear sources, the snapshot's `look` follow), `_feel` (no touch of theirs), `hear_speech` (the
-nearest person answers instead), `witness` (no crime of theirs seen), `attack` (the blow lands - damage is physical, and
-people still witness it - but is nobody's: no fear, no grudge, `combat = True`), `player_talk` and its language-model
-`apply` (no word back, only the notice "X doesn't notice you."; F6 "command" too), `npc_interact` (the menu opens with
-`"unaware": true` - no greeting, no stopping - offering only the player's own tools, `UNAWARE_ACTS`: read thoughts,
-inspect, favourite, attack, and a Display Stand's own Release and Field settings; `web/js/panels.js` shows "X doesn't
-notice you." in place of the talk row), `_player_action` (nothing else gets through, and no engagement), the engagement
-in `_update_npc_inner`, `release_capsule` and the admin teleport (`placed.by` and the capsule memory name nobody).
-society.py `separate` (it does not step aside from the player's body), interact.py (music leaves it cold), situation.py
-(the player is never its captor: a locked room outside a hive, a field or a set-down is blamed on nobody),
+company or impression - and no noise of theirs is heard: neither their own nor the louder door noise a door they move
+makes for everyone, which is nobody's but carries `{"by": the player}` in its `data` - `on_door(..., by)` from
+`interact._toggle_door`; people hear it and turn to it as before), `_watched` (no eyes of theirs felt), `known_pos`
+(None for the player: fights, head turns, fear sources, the snapshot's `look` follow), `_feel` (no touch of theirs),
+`hear_speech` (the nearest person answers instead), `witness` (no crime of theirs seen), `attack` (the blow lands -
+damage is physical, and people still witness it - but is nobody's: no fear, no grudge, `combat = True`), `player_talk`
+and its language-model `apply` (no word back, only the notice "X doesn't notice you."; F6 "command" too), `npc_interact`
+(the menu opens with `"unaware": true` - no greeting, no stopping - offering only the player's own tools,
+`UNAWARE_ACTS`: read thoughts, inspect, favourite, attack, and a Display Stand's own Release and Field settings;
+`web/js/panels.js` shows "X doesn't notice you." in place of the talk row), `_player_action` (nothing else gets through,
+and no engagement), the engagement in `_update_npc_inner`, `release_capsule` and the admin teleport (`placed.by` and the
+capsule memory name nobody), `follow_target` and the 1 Hz catch-up (in the party, it follows nobody: no `Follow`, and
+never teleported after the player - it stays where it is, as a member told to wait), `_leash_step` and `_take_chain`
+(on a chain, no `Leashed` - it knows no holder; the chain still pulls it along), `collar_tug`, `collar_hook` and
+`collar_off` (the player's own doings with the chain move it - a yank, a hook, the collar coming off - but no feeling,
+grudge, word, memory, report, flight or fight of them names the player: off, it goes on as it was). society.py
+`separate` (it does not step aside from the player's body), interact.py (music leaves it cold; the party window's Wait
+and Follow get "X doesn't notice you." and change nothing), travel.py `companions` (it does not come along on fast
+travel: it stays, as one told to wait - unless on the chain in the player's hand, which drags it along) and
+`_settle_companions` (dragged along on the chain, it puts the road down to nobody),
+situation.py (the player is never its captor: a locked room outside a hive, a field or a set-down is blamed on nobody),
 display_mind.py `_known` (held in a Display Stand's field, it never learns who set it there: no feeling, memory or harm
 of the field names the player, and let down it says nothing to them, neither flees from nor fights them, reports nobody
-and leaves `placed.by` naming nobody), manager.py `on_block_broken`, dev_maw.py `_twitch`. In the alien
-files: `_look` (neither a `person` nor a `weapon_aimed` percept of the player is recorded), `_wounds` and `candidates`
-(never the player as its foe), the Sentinel's hearing, `on_alarm`, `reply` (no intruder's threat), `watchers` and
-`looked_at` (the player is no witness: the Mask's strip reflex, a lure, a Stalker's freeze and cloak), `HollowPost._dais`
-(the Cantor does not speak for the hive before them), `HollowScreech.begin` and `HollowFight.start`/`step` (nothing starts
-or goes on against them).
+and leaves `placed.by` naming nobody), display.py `release_record` (let go while out of the world: `placed.by`, the
+memory and the harm name nobody) and `_set_down_plain` (the field never took it: set down by nobody), manager.py
+`on_block_broken`, dev_maw.py `_twitch`. In the alien files: `_look` (neither a `person` nor a `weapon_aimed` percept of
+the player is recorded), `_wounds` and `candidates` (never the player as its foe), the Sentinel's hearing, `on_alarm`,
+`reply` (no intruder's threat), `watchers` and `looked_at` (the player is no witness: the Mask's strip reflex, a lure, a
+Stalker's freeze and cloak), `HollowPost._dais` (the Cantor does not speak for the hive before them),
+`HollowScreech.begin` and `HollowFight.start`/`step` (nothing starts or goes on against them).
 
 The alarm. An alarm the player sets off never reaches the hive's minds (`alien_mind.on_alarm` returns at once for `by` =
 the player: a captive freed, a jammed dynamo, a voice torn from the organ, a block broken), and a hive block the player
 breaks raises no level. The level still moves with the hive's machines (a freed captive, a jammed dynamo, a halted frame
 raise it as in survival); it points at nobody and decays.
 
-What changes for the player. An alien in their party leaves it when F4 goes on (and stays out). F6 "command" gets no
-answer from an alien. An alien the player sets into a Display Stand is held like anyone (the field's record names the
-player, so people who see it held still blame them); it perceives nothing of the player and never learns who held it.
-J catches and sets down aliens as before.
+What changes for the player. An alien in their party stays in it, but follows nobody while F4 is on (it stays where it
+was, is not teleported after them and does not come along on fast travel); back in survival it follows them again, and
+the 1 Hz catch-up brings it to them if it is far behind. A collar on it stays on and the chain in the player's hand (F4
+neither takes it off nor lets go of it); yanked, hooked to a wall, dragged along on fast travel or freed of the collar
+while F4 is on, it never learns by whom. F6 "command" gets no answer from an alien. An alien the player sets into a
+Display Stand is held like anyone (the field's record names the player, so people who see it held still blame them); it
+perceives nothing of the player and never learns who held it. J catches and sets down aliens as before.
 
 ### Persistence
 

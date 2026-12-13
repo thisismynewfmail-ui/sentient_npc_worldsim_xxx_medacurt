@@ -398,7 +398,7 @@ class Interact:
                         w.set(ox, base_y + 1, oz, ob, (w.get_meta(ox, base_y + 1, oz) ^ 4) | 16, ("player", p.id))
         self.s.npcs.hear_noise((x + 0.5, base_y + 1, z + 0.5), 0.3, "door", p.id)
         try:
-            self.s.npcs.on_door(x, base_y, z, opened)
+            self.s.npcs.on_door(x, base_y, z, opened, by=p.id)       # (by: one of the Hollow passes it over in creative mode)
         except Exception:
             pass
 
@@ -1632,7 +1632,10 @@ class Interact:
         cmd = msg.get("cmd")
         eid = msg.get("id")
         n = self.s.npcs.active.get(eid)
-        if n and eid in p.party:
+        if n and eid in p.party and cmd in ("wait", "follow") and player_hidden(self.s, n):
+            # creative mode (F4): one of the Hollow in the party does not hear the player - no answer, nothing changes
+            self._notify(conn, "info", "%s doesn't notice you." % self.s.npcs.name_of(n.id))
+        elif n and eid in p.party:
             if cmd == "wait":
                 n.d["party_wait"] = True
                 self.s.npcs.say(n, "I'll wait here.")

@@ -16,6 +16,12 @@
   * walking inside marks the hive visited; travel lists every hive and refuses one never walked into;
   * everything survives a save and reload: the hives, their devices, who is held where;
   * the Tow Tether in the player's hand works as the NPC Collar does;
+  * F6 "Hive here" (the message web/js/admin.js sends, with "here"): a hive founded beside the player grows exactly at
+    the middle of the view, and at once its blocks - every device's anchor, the gate's seal-doors - stand in the chunks
+    that were loaded (cloned, stamped and swapped in), their versions moved on, their cached payloads dropped and the
+    browsers told (chunks_refresh); its people come into the world, and nothing goes wrong; over ground somebody has
+    changed (a block set down there: a chunk edited is never stamped) it is refused with a word why, and nothing of it
+    is kept;
   * nothing in the faction's own words is sexual (a scan of every string in sentient/hollow/).
 
     python tests/test_hollow.py [seed]
@@ -127,6 +133,8 @@ def main():
     seed = int(sys.argv[1]) if len(sys.argv) > 1 else 4242
     from sentient.app import App
     from sentient.ai import nav
+    from sentient.ai import routes as R
+    from sentient.core import errors
     from sentient.world import blocks as B
     from sentient.items import items as I
     from sentient.life.npc import NPC, make_npc
@@ -380,6 +388,99 @@ def main():
                      for dev in [H.devices.get(before[nid])[1]] if dev is not None)
         check(occ_ok, "and every device names who is in it")
         ticks(s, 200)
+
+        # -- F6 "Hive here" (web/js/admin.js): a hive founded at the middle of the view beside the player - the same
+        # message the button sends - is stamped at once into the chunks already loaded there (stamp.stamp_loaded) ------
+        p = s.player
+        p.body.immortal = True
+        w = s.world
+        lm = R.landmap(s.wm)
+        spot = None
+        for far_t, far_h in ((160, 300), (100, 200), (60, 140)):       # quiet land, away from the towns and the hives
+            for gx in range(160, s.wm.size - 160, 64):
+                for gz in range(160, s.wm.size - 160, 64):
+                    if any(lm.column(gx + dx, gz + dz)[1] is not None for dx in (-40, 0, 40) for dz in (-40, 0, 40)):
+                        continue
+                    if min([math.hypot(t["x"] - gx, t["z"] - gz) - t.get("r", 40) for t in s.towns] or [1e9]) < far_t or \
+                            min([math.hypot(h_["x"] - gx, h_["z"] - gz) for h_ in H.hives.values()] or [1e9]) < far_h:
+                        continue
+                    d_ = math.hypot(gx - p.pos[0], gz - p.pos[2])
+                    if spot is None or d_ < spot[0]:
+                        spot = (d_, gx, gz)
+            if spot is not None:
+                break
+        check(spot is not None, "F6: a quiet stretch of land for a hive (%s)" % (spot,))
+        if spot is not None:
+            hx, hz = spot[1], spot[2]
+            p.pos = [hx - 44.5, float(lm.height(hx - 44, hz)) + 1.0, hz + 0.5]           # the player, beside it
+            for dx in range(-4, 5):
+                for dz in range(-4, 5):
+                    w.request((hx >> 4) + dx, (hz >> 4) + dz)
+            for dx in range(-4, 5):
+                for dz in range(-4, 5):
+                    w.wait_chunk((hx >> 4) + dx, (hz >> 4) + dz, 60)
+            ticks(s, 20)
+            loaded = {k: c for k, c in w.chunks.items() if not c.touched and abs(k[0] - (hx >> 4)) <= 4 and abs(k[1] - (hz >> 4)) <= 4}
+            vers = {k: c.version for k, c in loaded.items()}
+            for k in loaded:
+                w.client_payload(k[0], k[1], wait=0)           # (a browser has fetched them: their payloads are cached)
+            nerr = len(errors._seen)
+            known = set(H.hives)
+            i0 = len(ws.sent)
+            s._handle(conn, {"t": "hollow_admin", "op": "hive_found", "pos": [hx, 64, hz], "here": True})
+            notes = [m.get("text") for m in ws.sent[i0:] if m.get("t") == "notify"]
+            hv = next((H.hives[k] for k in H.hives if k not in known), None)
+            check(hv is not None and any("grew near" in str(t) for t in notes) and math.hypot(hv["x"] - hx, hv["z"] - hz) < 1.0,
+                  "F6 'Hive here': a hive grows at the middle of the view, beside the player (%s; at %s)"
+                  % (notes, hv and (hv["x"], hv["z"])))
+            if hv is not None:
+                keys = {tuple(k) for k in hv.get("chunks") or ()}
+                old = keys & set(loaded)
+                anchors = [d_ for d_ in hv["devices"].values() if (d_["a"][0] >> 4, d_["a"][2] >> 4) in old]
+                ok_a = [d_ for d_ in anchors if w.get(*d_["a"]) == B.HOLLOW_DEVICE.get(d_["kind"])]
+                doors = [c for c in hv["a"].get("gate_doors") or () if c and (c[0] >> 4, c[2] >> 4) in old]
+                ok_d = [c for c in doors if w.get(*c) == B.bid("hollow_door")]
+                check(len(old) >= 0.8 * len(keys) and bool(anchors) and len(ok_a) == len(anchors) and bool(doors) and len(ok_d) == len(doors),
+                      "at once its blocks stand in the chunks that were loaded: every device's anchor and the gate's seal-doors "
+                      "(%d of %d anchors, %d of %d doors, in %d of its %d chunks)" % (len(ok_a), len(anchors), len(ok_d), len(doors),
+                                                                                       len(old), len(keys)))
+                moved = [k for k in old if w.chunks.get(k) is not None and w.chunks[k].version > vers[k]]
+                stale = [k for k in old if (w.payload_cache.get(k) or (None,))[0] == vers[k]]
+                told = {tuple(c) for m in ws.sent[i0:] if m.get("t") == "chunks_refresh" for c in m.get("list") or ()}
+                check(bool(old) and len(moved) == len(old) and not stale and old <= told,
+                      "their versions moved on, their cached payloads were dropped and the browsers told to fetch them again "
+                      "(%d of %d moved, %d stale, %d told)" % (len(moved), len(old), len(stale), len(told & old)))
+                ticks(s, 200)
+                act = [x for x in hv["units"] if x in mgr.active]
+                check(bool(hv["units"]) and len(act) >= 0.7 * len(hv["units"]),
+                      "its people come into the world (%d of %d aliens)" % (len(act), len(hv["units"])))
+            check(len(errors._seen) == nerr, "and nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
+            # -- ... and over ground somebody has changed (a town's, or here a block the player set down at the middle of
+            # the view): a chunk edited - or saved - is never stamped, so a hive there would grow with holes in it.  It is
+            # refused with a word why, and nothing of it is kept: no record, plan, stamp, id or people ----------------------
+            tx, tz = (hx + 170 if hx < s.wm.size // 2 else hx - 170), hz
+            for dx in range(-1, 2):
+                for dz in range(-1, 2):
+                    w.request((tx >> 4) + dx, (tz >> 4) + dz)
+            for dx in range(-1, 2):
+                for dz in range(-1, 2):
+                    w.wait_chunk((tx >> 4) + dx, (tz >> 4) + dz, 60)
+            ty = w.surface_y(tx, tz)
+            cob = B.bid("cobblestone")
+            placed = ty is not None and w.set(tx, ty + 1, tz, cob, 0, ("player", p.id))
+            ch = w.chunks.get((tx >> 4, tz >> 4))
+            kept0 = (set(H.hives), set(H.plans), set(H.stamper.hives), dict(H.next_id), len(mgr.index))
+            nerr = len(errors._seen)
+            i0 = len(ws.sent)
+            s._handle(conn, {"t": "hollow_admin", "op": "hive_found", "pos": [tx, ty or 64, tz], "here": True})
+            notes = [m.get("text") for m in ws.sent[i0:] if m.get("t") == "notify"]
+            kept1 = (set(H.hives), set(H.plans), set(H.stamper.hives), dict(H.next_id), len(mgr.index))
+            check(placed and ch is not None and ch.touched and kept1 == kept0 and w.get(tx, ty + 1, tz) == cob
+                  and any("ground has been changed" in str(t) for t in notes),
+                  "F6 'Hive here' over ground somebody has changed (a block set down at the middle of the view): refused, "
+                  "with a word why - no hive, plan, stamp, id or people kept, the block as it was (%s; hives %d -> %d)"
+                  % (notes, len(kept0[0]), len(kept1[0])))
+            check(len(errors._seen) == nerr, "and nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
     except Exception as e:
         import traceback
         traceback.print_exc()
