@@ -363,10 +363,14 @@ and its language-model `apply` (no word back, only the notice "X doesn't notice 
 `web/js/panels.js` shows "X doesn't notice you." in place of the talk row), `_player_action` (nothing else gets through,
 and no engagement), the engagement in `_update_npc_inner`, `release_capsule` and the admin teleport (`placed.by` and the
 capsule memory name nobody), `follow_target` and the 1 Hz catch-up (in the party, it follows nobody: no `Follow`, and
-never teleported after the player - it stays where it is, as a member told to wait), `_leash_step` (on a chain, no
-`Leashed` - it knows no holder; the chain still pulls it along). society.py `separate` (it does not step aside from the
-player's body), interact.py (music leaves it cold; the party window's Wait and Follow get "X doesn't notice you." and
-change nothing), travel.py `companions` (it does not come along on fast travel: it stays, as one told to wait),
+never teleported after the player - it stays where it is, as a member told to wait), `_leash_step` and `_take_chain`
+(on a chain, no `Leashed` - it knows no holder; the chain still pulls it along), `collar_tug`, `collar_hook` and
+`collar_off` (the player's own doings with the chain move it - a yank, a hook, the collar coming off - but no feeling,
+grudge, word, memory, report, flight or fight of them names the player: off, it goes on as it was). society.py
+`separate` (it does not step aside from the player's body), interact.py (music leaves it cold; the party window's Wait
+and Follow get "X doesn't notice you." and change nothing), travel.py `companions` (it does not come along on fast
+travel: it stays, as one told to wait - unless on the chain in the player's hand, which drags it along) and
+`_settle_companions` (dragged along on the chain, it puts the road down to nobody),
 situation.py (the player is never its captor: a locked room outside a hive, a field or a set-down is blamed on nobody),
 display_mind.py `_known` (held in a Display Stand's field, it never learns who set it there: no feeling, memory or harm
 of the field names the player, and let down it says nothing to them, neither flees from nor fights them, reports nobody
@@ -385,8 +389,9 @@ raise it as in survival); it points at nobody and decays.
 
 What changes for the player. An alien in their party stays in it, but follows nobody while F4 is on (it stays where it
 was, is not teleported after them and does not come along on fast travel); back in survival it follows them again, and
-the 1 Hz catch-up brings it to them if it is far behind. A collar on it stays on and the chain in the player's hand
-(F4 neither takes it off nor lets go of it). F6 "command" gets no answer from an alien. An alien the player sets into a
+the 1 Hz catch-up brings it to them if it is far behind. A collar on it stays on and the chain in the player's hand (F4
+neither takes it off nor lets go of it); yanked, hooked to a wall, dragged along on fast travel or freed of the collar
+while F4 is on, it never learns by whom. F6 "command" gets no answer from an alien. An alien the player sets into a
 Display Stand is held like anyone (the field's record names the player, so people who see it held still blame them); it
 perceives nothing of the player and never learns who held it. J catches and sets down aliens as before.
 

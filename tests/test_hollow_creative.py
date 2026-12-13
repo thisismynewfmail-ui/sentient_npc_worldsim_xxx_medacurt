@@ -32,7 +32,10 @@ for, avoids or fights the player; people still do.  Back in survival the Hollow 
      catches up when left far behind; at F4 it stays in the party but follows nobody - no Follow, no catch-up, no
      answer to the party window's Wait or Follow, and fast travel leaves it where it is - and back in survival it
      follows the player again and catches up; a collar on it (in the party) stays on through F4, the chain in the
-     player's hand, and it knows no holder until survival;
+     player's hand, and it knows no holder until survival; the player's own doings with that chain while unseen - a
+     yank, a hook in the ground and off it again, the chain let go of and taken up, a fast-travel arrival on it, the
+     collar taken off - are nobody's to it: no word, feeling, grudge, memory, report, flight or fight names the player
+     (survival controls: they do);
  15. back in survival the Hollow go for the player again; creative set directly and creative after a reload hide the
      player as well;
  16. no errors anywhere.
@@ -1060,11 +1063,92 @@ def main():
                   and not [k for k in noticed(pm) if k != "party"],
                   "F4: the collar stays on, the chain in the player's hand and it in the party - and it knows no holder "
                   "(doing %s; %s)" % (cur and cur.name, noticed(pm)))
+
+            def marks(o):
+                """What in its mind names the player: its memories of them (with their repeats) and the feelings it put down
+                to them - a snapshot, for what a few calls add (the clock hardly moves between them)."""
+                return ([(m.get("text"), m.get("t"), m.get("rt"), m.get("n")) for m in o.mind.memories if m.get("who") == p.id],
+                        [(k, x.get("why"), x.get("t"), x.get("w")) for k, lst in o.mind.sources.items() for x in lst
+                         if x.get("src") == p.id])
+
+            def marks_since(o, m0):
+                """(memories, feelings) naming the player that are new - or renewed - since the snapshot m0."""
+                m1 = marks(o)
+                return [m[0] for m in m1[0] if m not in m0[0]], ["%s: %s" % (f[0], f[1]) for f in m1[1] if f not in m0[1]]
+
+            def chain_doings():
+                """The player's own doings with the chain on it (it a few paces off, the chain in hand): a yank, the chain
+                fixed to a hook in the ground at its feet and taken back off it, let go of and taken up again, and a fast
+                travel's arrival with it on the chain (travel._settle_companions; a minute on the road).  What reached
+                it as the player's: its words, feelings put down to them, the relationship, memories naming them - and
+                whether it is on Leashed once the chain is taken up again."""
+                put_npc(pm, stand_at([outside[0] + 2.0, outside[1], outside[2]]))
+                p.pos = [pm.pos[0] - 2.5, pm.pos[1], pm.pos[2]]
+                m0, i0, r0, done = marks(pm), len(ws.sent), rel_with(pm), []
+                pm.tug_t = -1e9
+                mgr.collar_tug()
+                done.append(bool(getattr(pm, "tug", None)))
+                bx, bz = int(math.floor(pm.pos[0])), int(math.floor(pm.pos[2]))
+                by = next((y for y in range(int(math.floor(pm.pos[1] + 0.05)) - 1, int(math.floor(pm.pos[1])) - 5, -1)
+                           if B.SOLID[s.world.get(bx, y, bz) or 0]), None)
+                if by is not None:
+                    mgr.collar_hook(conn, bx, by, bz, 1)
+                done.append(bool((pm.d.get("collar") or {}).get("hook")) and p.leash is None)
+                mgr.collar_unhook(conn, pm.id)
+                done.append(p.leash == pm.id and not (pm.d.get("collar") or {}).get("hook"))
+                p.leash = None                                  # (let go of)
+                mgr._take_chain(pm, conn)
+                cur_ = doing(pm)
+                comp = s.travel.companions()
+                done.append(p.leash == pm.id and comp["chain"] is pm)
+                now_ = mgr.now()
+                s.travel._settle_companions({"t0": now_ - 60.0, "t1": now_, "comp": comp, "travellers": s.travel._travellers(comp),
+                                             "dest": {"kind": "town", "name": "Nowhere"}})
+                p.pos = list(outside)
+                mem_, felt_ = marks_since(pm, m0)
+                return {"done": done, "said": alien_words(i0, pm.id), "felt": felt_, "rel": (r0, rel_with(pm)), "blamed": mem_,
+                        "leashed": cur_ is not None and cur_.name == "leashed"}
+            cd = chain_doings()
+            check(all(cd["done"]) and not cd["said"] and not cd["felt"] and cd["rel"][0] == cd["rel"][1] and not cd["blamed"]
+                  and not cd["leashed"],
+                  "creative: the player's own doings with the chain on it - a yank, a hook in the ground and off it again, the "
+                  "chain let go of and taken up, a fast-travel arrival on it - are nobody's to it: no word, feeling, grudge or "
+                  "memory names the player, and taken up again it is not on Leashed (%s)" % cd)
             creative(False)
             ticks(10)
             check(bool(pm.d.get("collar")) and p.leash == pm.id and (doing(pm) is not None and doing(pm).name == "leashed"),
                   "back in survival it is on the chain again (doing %s)" % (doing(pm) and doing(pm).name))
-            mgr.collar_off(pm, conn)
+            cs = chain_doings()
+            felt_s = " | ".join(cs["felt"])
+            check(all(cs["done"]) and bool(cs["said"]) and "they yanked the chain" in felt_s and "chained to the wall" in felt_s
+                  and "dragged on a chain all the way to Nowhere" in felt_s and any("dragged me on the chain" in m for m in cs["blamed"])
+                  and cs["leashed"],
+                  "survival control: the same are the player's (%s)" % cs)
+            # the collar taken off (collar_toggle's last step, the chain in hand): survival control first - then, put on
+            # again, in creative: off it comes, and nothing names the player
+            off = {}
+            for mode in ("survival", "creative"):
+                creative(False)
+                if not pm.d.get("collar"):
+                    mgr.collar_on(pm, conn)
+                    ticks(2)
+                creative(mode == "creative")
+                put_npc(pm, stand_at([outside[0] + 1.5, outside[1], outside[2]]))
+                p.pos = list(outside)
+                m0, i0 = marks(pm), len(ws.sent)
+                rep0 = [(it.get("w"), it.get("exp")) for it in reports(pm)]
+                mgr.collar_off(pm, conn)
+                mem_, felt_ = marks_since(pm, m0)
+                off[mode] = {"off": not pm.d.get("collar") and p.leash is None, "said": alien_words(i0, pm.id), "blamed": mem_,
+                             "felt": felt_, "report": [(it.get("w"), it.get("exp")) for it in reports(pm)] != rep0,
+                             "aimed": aimed(doing(pm))}
+            oc, os_ = off["creative"], off["survival"]
+            check(oc["off"] and not oc["said"] and not oc["blamed"] and not oc["felt"] and not oc["report"] and not oc["aimed"],
+                  "creative: the collar taken off - off it comes, the chain out of the hand, and it says nothing, remembers "
+                  "nobody, reports nobody, neither flees from nor goes for the player (%s)" % oc)
+            check(os_["off"] and bool(os_["said"]) and any("took the collar off" in m for m in os_["blamed"]) and os_["report"],
+                  "survival control: it answers, remembers the player and means to report them (%s)" % os_)
+            creative(False)
             mgr._chat_act(pm, "stop_following", conn)
             creative(True)
             ticks(2)

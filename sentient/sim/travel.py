@@ -2051,10 +2051,12 @@ class Travel:
             dest = job["dest"]
             town = dest["name"] if dest["kind"] in ("town", "site") else "the wilds"
             if n is comp["chain"]:
-                n.mind.feel("fear", 0.3, s.player.id, "dragged on a chain all the way to %s" % town, None, now)
-                n.mind.feel("anger", 0.25, s.player.id, "taken so far from home", None, now)
-                n.mind.remember(now, "captive", "%s dragged me on the chain all the way to %s (%s)" % (s.player.name, town, fmt_duration(gdt)),
-                                s.player.id, [round(v) for v in n.pos], -0.7, 0.8, tags=["captive", "collar", "journey"])
+                if not player_hidden(s, n):         # (creative mode: one of the Hollow never knew who dragged it along)
+                    n.mind.feel("fear", 0.3, s.player.id, "dragged on a chain all the way to %s" % town, None, now)
+                    n.mind.feel("anger", 0.25, s.player.id, "taken so far from home", None, now)
+                    n.mind.remember(now, "captive", "%s dragged me on the chain all the way to %s (%s)" % (
+                        s.player.name, town, fmt_duration(gdt)), s.player.id, [round(v) for v in n.pos], -0.7, 0.8,
+                        tags=["captive", "collar", "journey"])
             else:
                 n.mind.remember(now, "journey", "We travelled with %s to %s (%s on the road)" % (s.player.name, town, fmt_duration(gdt)),
                                 s.player.id, [round(v) for v in n.pos], 0.2, 0.4, tags=["journey"])
