@@ -1,0 +1,630 @@
+"""The Hollow's people in the browser (docs/hollow.md: Appearance, NPC snapshot fields, hold kinds), run in Node.js on the
+browser's own modules (person.js, skin.js, face.js, hollow/alien.js, hollow/poses.js, entities.js) with a stand-in for
+the page's canvas - and, where Playwright is installed, in headless Chromium to compile the shaders for real:
+
+  * a true form builds for every caste (and the Stalker, an unknown caste, junk fields): taller and thinner than the man
+    its look was grown from (the Cantor tallest, the Drone shortest), the same joints, the caste's own pieces, a glow
+    material with a program cache key of its own whose shader code finds every anchor it patches;
+  * every hold kind poses the body as the contract has it - the berth lies, the frame stands with the wrists a little
+    out (a struggle moves them), the cocoon crosses the arms, the loom and the memory loom sit (the hands at the loom
+    work in turn; the memory loom reclines, holds the head back and the eyes open), the cradle curls and turns the
+    figure on its side (and puts it back when the hold ends), the organ tips the head back on a hum, the wheel walks
+    in place, the maw trembles with the arms out, the echo kneels and speaks, the beam turns, the sling reclines;
+    unknown kinds and modes are harmless (no NaN, no throw);
+  * the gear: the Thrall Crown (crownPoint at the nape), the hive mark, the throat clamp (collarPoint at the throat,
+    gripPoint at the right hand); a steel collar taken off leaves no ring behind;
+  * a Mask's tells: the green glint only in the dark, fading slowly (never a jump), long stares between blinks; the
+    glow and the crown's pulse within 2 Hz and +-22 %; the cloak turns the materials transparent and back;
+  * dispose frees every geometry, material and texture a model made, and none of the shared ones;
+  * entities.js: the wheel's walk in place (the speed from hold.sp), the hold hook (holdPlace every frame, null once the
+    hold ends), a harrow-ship whose model the hub makes later (asked again a second later, not every frame; then updated
+    every frame), never picked; a berth captive picked lying, a frame captive standing; true-form name tags in green
+    with the caste.
+
+    python tests/test_hollow_people.py [--no-browser]
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FAILS = []
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what)
+    if not ok:
+        FAILS.append(what)
+
+
+THREE = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
+
+
+def copy_modules(tmp, stub_models=None):
+    """The browser's modules as .mjs in tmp (web/js/hollow in tmp/hollow), their imports pointed at each other and three."""
+    for sub in ("", "hollow"):
+        src = os.path.join(ROOT, "web", "js", sub)
+        os.makedirs(os.path.join(tmp, sub), exist_ok=True)
+        for fn in sorted(os.listdir(src)):
+            if not fn.endswith(".js"):
+                continue
+            with open(os.path.join(src, fn), "r", encoding="utf-8") as f:
+                txt = f.read()
+            txt = re.sub(r"from '\./hollow/([a-z_]+)\.js'", r"from './hollow/\1.mjs'", txt)
+            txt = re.sub(r"from '(\.\.?)/([a-z_]+)\.js'", r"from '\1/\2.mjs'", txt)
+            with open(os.path.join(tmp, sub, fn[:-3] + ".mjs"), "w", encoding="utf-8") as f:
+                f.write(txt.replace("from 'three'", "from 'file://%s'" % THREE))
+    if stub_models:
+        with open(os.path.join(tmp, "models.mjs"), "w", encoding="utf-8") as f:
+            f.write(stub_models.replace("from 'three'", "from 'file://%s'" % THREE))
+
+
+# a page with canvases that hold pixels (the skin and face painters write and read them back)
+PAGE_STUB = r"""
+class Ctx2D { constructor(c) { this.c = c; }
+  getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+  createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+  putImageData() {} fillRect() {} drawImage() {} }
+class Canvas { constructor() { this.width = 1; this.height = 1; } getContext() { return this._g || (this._g = new Ctx2D(this)); } }
+globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
+globalThis.document = { createElement: () => new Canvas() };
+"""
+
+PEOPLE_JS = PAGE_STUB + r"""
+const THREE = await import('three');
+const P = await import('./person.mjs');
+const A = await import('./hollow/alien.mjs');
+const PO = await import('./hollow/poses.mjs');
+const out = {};
+const man = { sex: 'm', age: 36, h: 1.82, w: 80, fat: 0.18, build: 0.3, skin: '#c99a76', eye: '#4a3020', hair: '#2a2018', hairstyle: { style: 'crew' },
+  face: { shoulders: 0.3 }, outfit: {}, seed: 4711, form: 'classic' };
+const woman = { sex: 'f', age: 28, h: 1.67, w: 60, fat: 0.24, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' }, face: { hips: 0.4, bust: 0.2 },
+  outfit: {}, seed: 909, form: 'slim' };
+const alienApp = (caste, extra = {}) => Object.assign({}, man, { hairstyle: { style: 'bald' }, outfit: {}, form: 'skinny', glow: '#5dff8a',
+  alien: Object.assign({ form: 'true', caste, rank: 2, hue: '#5dff8a', seed: 1234, variant: null }, extra) });
+const finite = (m) => Object.values(m.cur).every((v) => typeof v !== 'number' || Number.isFinite(v)) && Number.isFinite(m.headPitch) && Number.isFinite(m.headYaw);
+const run = (m, s, secs, each) => { const n = Math.round(secs * 30); for (let i = 0; i < n; i++) { m.update(1 / 30, s, { worldPos: new THREE.Vector3(), dist: 4 }); if (s.hold) m.holdPlace(s.hold, 1 / 30); if (each) each(m, i); } };
+
+// ---------------------------------------------------------------------------------------------- true forms
+try {
+  const human = new P.HumanModel(man);
+  run(human, { anim: 'idle' }, 1);
+  out.man = { H: human.dims.H, upperArm: human.B.upperArm, chestW: human.B.chestW, key: human.mat.customProgramCacheKey(), joints: Object.keys(human.j).sort() };
+  out.castes = {};
+  const list = A.CASTE_NAMES.map((c) => [c, alienApp(c)]).concat([['stalker', alienApp('reaper', { variant: 'stalker' })], ['unknown', alienApp('zzz')],
+    ['junk', alienApp('wright', { seed: NaN, hue: 'red', rank: 'x' })]]);
+  for (const [name, app] of list) {
+    const m = new P.HumanModel(app);
+    run(m, { anim: 'walk', speed: 1.5, cloak: name === 'stalker' ? 1 : 0 }, 1.5);
+    m.group.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(m.group);
+    out.castes[name] = { H: m.dims.H, top: box.max.y, upperArm: m.B.upperArm, chestW: m.B.chestW, headK: m.j.head.scale.x, joints: Object.keys(m.j).sort(),
+      pieces: m.skin.pieces.map((p) => p.name), glow: !!(m.skin.glow && m.skin.glow.texture), face: m.face.constructor.name, faceGlow: !!m.face.glowTex,
+      key: m.mat.customProgramCacheKey(), faceKey: m.faceMat.customProgramCacheKey(), transparent: m.mat.transparent, cloak: m.mat.userData.uCloak.value,
+      finite: finite(m), hinges: m.hinges.length };
+  }
+  // the shader: the glow program patches the real three.js basic shader at anchors that exist
+  const glow = P.glowShadedMaterial({ map: new THREE.Texture() }, new THREE.Texture(), A.alienLook(alienApp('reaper')));
+  const sh = { uniforms: {}, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader };
+  glow.onBeforeCompile(sh);
+  out.shader = { glowMap: sh.fragmentShader.includes('texture2D( uGlowMap, vMapUv )'), light: sh.fragmentShader.includes('uniform vec3 uSunDir;'),
+    decl: sh.fragmentShader.includes('uniform sampler2D uGlowMap;'), lit: sh.fragmentShader.includes('min( lit, vec3( 1.25 ) )'),
+    vert: sh.vertexShader.includes('vWN = normalize'), uniforms: ['uGlowMap', 'uGlow', 'uCloak', 'uShim', 'uHue', 'uLight', 'uSunDir'].every((k) => k in sh.uniforms),
+    key: glow.customProgramCacheKey() };
+} catch (e) { out.castesError = String(e.stack || e); }
+
+// ---------------------------------------------------------------------------------------------- the holds
+try {
+  const H = {};
+  const pose = (k, hold, extra = {}, secs = 2.5) => {
+    const m = new P.HumanModel(woman);
+    const s = Object.assign({ anim: 'idle', pose: 'hold', expr: ['scared', 0.4], hold: Object.assign({ k }, hold) }, extra);
+    const tr = { elL: [], elR: [], hipLX: [], phase0: m.phase, spin: [], open: [], keys: new Set() };
+    run(m, s, secs, (mm) => { tr.elL.push(mm.cur.elL); tr.elR.push(mm.cur.elR); tr.hipLX.push(mm.cur.hipLX); tr.spin.push(mm.spinA || 0); tr.keys.add(mm.face.key); });
+    const c = m.cur;
+    const range = (a) => Math.max(...a.slice(30)) - Math.min(...a.slice(30));
+    let corr = 0; { const a = tr.elL.slice(30), b = tr.elR.slice(30), ma = a.reduce((x, y) => x + y) / a.length, mb = b.reduce((x, y) => x + y) / b.length;
+      let sab = 0, saa = 0, sbb = 0; for (let i = 0; i < a.length; i++) { sab += (a[i] - ma) * (b[i] - mb); saa += (a[i] - ma) ** 2; sbb += (b[i] - mb) ** 2; } corr = sab / Math.sqrt(saa * sbb || 1); }
+    const r = { lie: c.lie, rootX: m.root.rotation.x, hipLX: c.hipLX, hipRX: c.hipRX, knL: c.knL, shLX: c.shLX, shLY: c.shLY, shRY: c.shRY, shLZ: c.shLZ, shRZ: c.shRZ,
+      elL: c.elL, spineX: c.spineX || 0, hipsY: m.j.hips.position.y, legLen: m.B.legLen, headPitch: m.headPitch, gx: m.group.rotation.x, gz: m.group.rotation.z,
+      phase: m.phase - tr.phase0, elRange: range(tr.elL), hipRange: range(tr.hipLX), corr, spun: Math.abs(tr.spin[tr.spin.length - 1] - tr.spin[0]), finite: finite(m),
+      keys: [...tr.keys], mouths: [...tr.keys].map((k) => k.split('|')[5]), lids: [...tr.keys].map((k) => +k.split('|')[1]) };
+    if (extra.end) { m.holdPlace(null, 0); r.after = [m.group.rotation.x, m.group.rotation.y, m.group.rotation.z, m.group.position.x, m.group.position.y, m.group.position.z]; }
+    return r;
+  };
+  H.berth = pose('berth', { m: 'doze', ey: 0 });
+  H.berthPanic = pose('berth', { m: 'panic', sg: 0.9, ey: 1 }, {}, 8);
+  H.frame = pose('frame', { m: 'endure', sg: 0, sa: 0 });
+  H.frameStruggle = pose('frame', { m: 'struggle', sg: 1, sa: 0 });
+  H.frameSag = pose('frame', { m: 'sag', sg: 0, sa: 1 });
+  H.cocoon = pose('cocoon', { m: 'claustro', sg: 0.5 });
+  H.loom = pose('loom', { m: 'work' }, { crown: [0.9, 0.2] });
+  H.loomResist = pose('loom', { m: 'resist' }, { crown: [1, 0.9] });
+  H.memory = pose('memory', { m: 'relive', ey: 1 }, {}, 12);
+  H.cradle = pose('cradle', { m: 'drift' }, { end: true });
+  H.organ = pose('organ', { m: 'hum', ey: 0.6 });
+  H.wheel = pose('wheel', { m: 'walk', sp: 1.3 }, { anim: 'walk', crown: [0.9, 0.3] });
+  H.maw = pose('maw', { m: 'terror' });
+  H.echo = pose('echo', { m: 'speak' });
+  H.beam = pose('beam', { m: 'limp', ey: 0 });
+  H.sling = pose('sling', { m: 'limp', ey: 0 }, { lead: ['u1', 3, 1], end: true });
+  H.standing = (() => { const m = new P.HumanModel(woman); run(m, { anim: 'idle' }, 2); return { hipsY: m.j.hips.position.y, legLen: m.B.legLen }; })();
+  // the harmless: kinds and modes nobody knows, junk numbers, a hold that is not an object
+  H.odd = [];
+  for (const [k, mode] of [['zzz', 'watch'], ['frame', '__proto__'], ['frame', 'constructor'], ['loom', 7], ['beam', null], ['organ', 'toString'], [7, 'struggle'], ['wheel', 'walk']]) {
+    try { const r = pose(k, { m: mode, sg: 'x', sa: NaN, ey: Infinity, sp: -5 }); H.odd.push({ k: String(k), mode: String(mode), ok: r.finite, lie: r.lie }); }
+    catch (e) { H.odd.push({ k: String(k), mode: String(mode), err: String(e) }); }
+  }
+  try { const m = new P.HumanModel(woman); run(m, { anim: 'idle', pose: 'hold', hold: 'berth' }, 1); run(m, { anim: 'idle', pose: 'hold', hold: null }, 1); H.notObject = finite(m); }
+  catch (e) { H.notObject = String(e); }
+  H.lying = { berth: PO.holdLying({ k: 'berth' }), cradle: PO.holdLying({ k: 'cradle' }), frame: PO.holdLying({ k: 'frame' }), proto: PO.holdLying({ k: '__proto__' }) };
+  // a Display Stand's field still poses its person (display_pose.js: the arms out by the field's cur); a hold beside it is
+  // ignored (the stand wins), and nothing of the Hollow's turns the figure
+  { const m = new P.HumanModel(woman);
+    run(m, { anim: 'idle', pose: 'display', held: 'stick', disp: { m: 'watch', sg: 0, sa: 0, ey: 1, cur: [0.5, 0.2, 10, 0] }, hold: { k: 'berth', m: 'doze' } }, 3);
+    H.display = { shLZ: m.cur.shLZ, lie: m.cur.lie, hipsY: m.j.hips.position.y, legLen: m.B.legLen, held: m.heldKey, finite: finite(m) }; }
+  out.holds = H;
+} catch (e) { out.holdsError = String(e.stack || e); }
+
+// ---------------------------------------------------------------------------------------------- the gear
+try {
+  const G = {};
+  const m = new P.HumanModel(woman);
+  run(m, { anim: 'idle', crown: [0.9, 0.2], mark: 1, lead: ['u3', 3, 0] }, 1);
+  m.group.updateMatrixWorld(true);
+  const head = m.j.head.getWorldPosition(new THREE.Vector3());
+  const cp = m.crownPoint(new THREE.Vector3()), kp = m.collarPoint(new THREE.Vector3()), gp = m.gripPoint(new THREE.Vector3());
+  const hand = m.j.elbowR.localToWorld(new THREE.Vector3(0, -m.B.lowerArm, 0));
+  G.on = { crown: !!m.crown, mark: m.markKind, clamp: !!m.clamp, crownBehind: cp.z - head.z, crownBelow: cp.y - head.y - 0.2, collarFront: kp.z - head.z, collarY: kp.y - head.y,
+    grip: gp.distanceTo(hand), gripSide: gp.x };
+  run(m, { anim: 'idle', mark: 2 }, 0.2);
+  G.off = { crown: !!m.crown, crownPoint: m.crownPoint(new THREE.Vector3()), mark: m.markKind, clamp: !!m.clamp, collarPoint: m.collarPoint(new THREE.Vector3()) };
+  m.setCollar(true); const steel = !!m.collarPoint(new THREE.Vector3()); m.setCollar(false);
+  G.collar = { steel, after: m.collarPoint(new THREE.Vector3()) };
+  // the crown's light: a punishment brightens it over a moment (no jump); its throb within 2 Hz and +-22 %
+  const c = new P.HumanModel(woman);
+  run(c, { anim: 'idle', crown: [0.9, 0] }, 1);
+  const op = [];
+  run(c, { anim: 'idle', crown: [0.9, 1] }, 6, (mm) => op.push(mm.crown.userData.glow.opacity));
+  const late = op.slice(90);
+  let jumps = 0; for (let i = 1; i < op.length; i++) jumps = Math.max(jumps, Math.abs(op[i] - op[i - 1]));
+  let cross = 0; const mean = late.reduce((a, b) => a + b) / late.length; for (let i = 1; i < late.length; i++) if ((late[i] - mean) * (late[i - 1] - mean) < 0) cross++;
+  G.pulse = { maxStep: jumps, hz: cross / 2 / (late.length / 30), amp: (Math.max(...late) - Math.min(...late)) / 2 / mean, first: op[0], last: op[op.length - 1] };
+  out.gear = G;
+} catch (e) { out.gearError = String(e.stack || e); }
+
+// ---------------------------------------------------------------------------------------------- tells, glow, cloak
+try {
+  const T = {};
+  const maskApp = Object.assign({}, man, { mask: { tell: 0.8 } });
+  const glint = (light) => {
+    const m = new P.HumanModel(maskApp);
+    m.setLight(light);
+    let mx = 0, step = 0, last = 0;
+    for (let i = 0; i < 60 * 90; i++) {
+      m.update(1 / 60, { anim: 'idle' }, { worldPos: new THREE.Vector3(), dist: 4 });
+      const o = m.glint && m.glint.visible ? m.glint.userData.dot.opacity : 0;
+      mx = Math.max(mx, o); step = Math.max(step, Math.abs(o - last)); last = o;
+    }
+    return { max: mx, step };
+  };
+  T.night = glint(0.15); T.dark = glint(0.06); T.day = glint(1.0); T.room = glint(0.6);
+  // blinks: long stares, then a slow blink or a flutter
+  const tl = new A.MaskTells(77, 0.8);
+  let closedAt = [], wasOpen = true;
+  for (let i = 0; i < 60 * 240; i++) { const r = tl.step(1 / 60); const shut = r.open < 0.5; if (shut && wasOpen) closedAt.push(i / 60); wasOpen = !shut; }
+  const gaps = []; for (let i = 1; i < closedAt.length; i++) gaps.push(closedAt[i] - closedAt[i - 1]);
+  T.blinks = { n: closedAt.length, longGaps: gaps.filter((g) => g > 4).length, quick: gaps.filter((g) => g < 0.4).length };
+  // a true form's glowing eyes: the same long stares, but never a flutter (a flicker of light)
+  const tt = new A.MaskTells(77, 0.2, { flutter: false });
+  closedAt = []; wasOpen = true;
+  for (let i = 0; i < 60 * 240; i++) { const r = tt.step(1 / 60); const shut = r.open < 0.5; if (shut && wasOpen) closedAt.push(i / 60); wasOpen = !shut; }
+  const tg = []; for (let i = 1; i < closedAt.length; i++) tg.push(closedAt[i] - closedAt[i - 1]);
+  T.trueBlinks = { n: closedAt.length, quick: tg.filter((g) => g < 2).length };
+  // a person's blinks stay as they were (every few seconds)
+  const hm = new P.HumanModel(man); let hb = 0, hw = true;
+  for (let i = 0; i < 60 * 60; i++) { hm.update(1 / 60, { anim: 'idle' }, {}); const k = hm.face.key.split('|'); const shut = +k[1] >= 2 || k[0] === 'closed'; if (shut && hw) hb++; hw = !shut; }
+  T.humanBlinks = hb;
+  // the true form's glow: a slow breath within +-22 % and 2 Hz
+  const al = new P.HumanModel(alienApp('reaper'));
+  const g = [];
+  for (let i = 0; i < 60 * 20; i++) { al.update(1 / 60, { anim: 'idle' }, {}); g.push(al.mat.userData.uGlow.value); }
+  const gm = g.reduce((a, b) => a + b) / g.length; let gc = 0; for (let i = 1; i < g.length; i++) if ((g[i] - gm) * (g[i - 1] - gm) < 0) gc++;
+  T.glow = { amp: (Math.max(...g) - Math.min(...g)) / 2 / gm, hz: gc / 2 / 20 };
+  // the cloak: transparent while cloaked (a program switch: needsUpdate), opaque again after
+  const st = new P.HumanModel(alienApp('reaper', { variant: 'stalker' }));
+  const v0 = st.mat.version;
+  run(st, { anim: 'idle', cloak: 1 }, 3);
+  T.cloak = { on: st.mat.transparent && st.faceMat.transparent, value: st.mat.userData.uCloak.value, depthWrite: st.mat.depthWrite, bumped: st.mat.version > v0, shim: st.mat.userData.uShim.value };
+  run(st, { anim: 'idle', cloak: 0 }, 4);
+  T.cloak.offAgain = !st.mat.transparent && st.mat.userData.uCloak.value === 0 && st.mat.depthWrite;
+  const hu = new P.HumanModel(woman); run(hu, { anim: 'idle', cloak: 1 }, 1); T.humanCloak = hu.mat.transparent;
+  out.tells = T;
+} catch (e) { out.tellsError = String(e.stack || e); }
+
+// ---------------------------------------------------------------------------------------------- dispose
+try {
+  const freed = new Set();
+  for (const C of [THREE.BufferGeometry, THREE.Material, THREE.Texture]) {
+    const f = C.prototype.dispose;
+    C.prototype.dispose = function () { freed.add(this); return f.call(this); };
+  }
+  const D = {};
+  for (const [name, app, s] of [['alien', alienApp('cantor'), { anim: 'idle', cloak: 0.5 }], ['captive', woman, { anim: 'idle', pose: 'hold', hold: { k: 'frame', m: 'endure' }, crown: [1, 1], mark: 1, lead: ['u', 3, 0] }],
+    ['mask', Object.assign({}, man, { mask: { tell: 1 } }), { anim: 'idle' }]]) {
+    const m = new P.HumanModel(app);
+    m.setLight(0.1);
+    if (m.tells) { m.tells.nextGlint = 0; m.tells.nextBlink = 1e9; }
+    run(m, s, 2);
+    const own = new Set(), shared = new Set();
+    const tex = (t) => { if (t && t.isTexture) (t.isShared ? shared : own).add(t); };
+    m.group.traverse((o) => {
+      if (o.geometry) (o.geometry.userData.shared ? shared : own).add(o.geometry);
+      for (const mt of o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []) {
+        own.add(mt); tex(mt.map);
+        for (const u of Object.values(mt.userData || {})) if (u && u.value && u.value.isTexture) tex(u.value);
+      }
+    });
+    tex(m.face.tex); tex(m.face.glowTex); tex(m.skin.texture); if (m.skin.glow) tex(m.skin.glow.texture);
+    m.dispose();
+    D[name] = { own: own.size, leaked: [...own].filter((o) => !freed.has(o)).map((o) => o.type || o.constructor.name), shared: shared.size,
+      sharedFreed: [...shared].filter((o) => freed.has(o)).length, glint: !!m.glint };
+  }
+  out.dispose = D;
+} catch (e) { out.disposeError = String(e.stack || e); }
+console.log(JSON.stringify(out));
+"""
+
+# a stand-in for the 3D models (entities.js only): it keeps the speeds it was driven with and the holds it was placed in
+MODELS_STUB = r"""
+import * as THREE from 'three';
+export function makeItemMesh() { return new THREE.Group(); }
+class Stub { constructor(s) { this.group = new THREE.Group(); this.speeds = []; this.holds = []; this.dims = { H: 1.7 }; }
+  update(dt, s) { this.speeds.push(s.speed); } setLight() {} dispose() { if (this.group.parent) this.group.parent.remove(this.group); }
+  holdPlace(h) { this.holds.push(h ? h.k : null); } }
+export class HumanModel extends Stub { constructor(app) { super(); this.app = app; } }
+export class CreatureModel extends Stub {}
+export function setPersonOptions() {}
+export function shadedMaterial() { return new THREE.MeshBasicMaterial(); }
+"""
+
+ENTITIES_JS = r"""
+let NOW = 0;
+Object.defineProperty(globalThis, 'performance', { value: { now: () => NOW * 1000 }, configurable: true, writable: true });
+class Node_ {}
+globalThis.Node = Node_;
+class Txt extends Node_ { constructor(t) { super(); this.t = t; this.parentNode = null; } get textContent() { return this.t; } remove() {} }
+class El extends Node_ {
+  constructor(tag) { super(); this.tagName = tag; this.childNodes = []; this.parentNode = null; this.style = {}; this.className = ''; }
+  appendChild(c) { this.childNodes.push(c); c.parentNode = this; return c; } removeChild(c) { this.childNodes = this.childNodes.filter((x) => x !== c); return c; }
+  replaceChildren() { this.childNodes = []; } remove() {} set innerHTML(v) { this.childNodes = []; }
+  get textContent() { return this.childNodes.map((c) => c.textContent).join(' '); } set textContent(v) { this.childNodes = [new Txt(String(v))]; }
+  setAttribute() {} addEventListener() {} }
+globalThis.document = { createElement: (t) => new El(t), createTextNode: (t) => new Txt(t), getElementById: () => new El('div'), querySelectorAll: () => [] };
+globalThis.window = { innerWidth: 800, innerHeight: 600 };
+const THREE = await import('three');
+const { Entities } = await import('./entities.mjs');
+const out = {};
+try {
+  let ufoAsks = 0, ufoUpdates = [];
+  const ufoModel = { group: new THREE.Group(), update: (dt, s, ctx) => ufoUpdates.push(ctx && ['dist', 'cam', 'now', 'rt'].every((k) => k in ctx) && dt > 0), dispose() {} };
+  const game = { link: { send() {} }, world: { lightAt: () => [15, 0], get: () => 0, getMeta: () => 0 }, env: { daylight: 1 }, settings: { gameplay: { show_names: true } },
+    admin: { active: false }, hollow: { ufoModel: () => { ufoAsks++; return NOW >= 11.5 ? ufoModel : null; } } };
+  const E = new Entities(game);
+  E.labels = new El('div');
+  E.onApps({ w1: { h: 1.7 }, w2: { h: 1.7 }, w3: { h: 1.7 }, a1: { h: 1.8 }, h1: { h: 1.7 } });
+  const cam = new THREE.PerspectiveCamera(70, 800 / 600, 0.05, 1200);
+  cam.position.set(0, 1.6, 6); cam.lookAt(0, 1.2, 0); cam.updateMatrixWorld();
+  let tick = 100, held = true;
+  const snap = () => {
+    const list = [
+      { id: 'w1', type: 'npc', p: [0, 0, 0], yaw: 0, anim: 'walk', pose: 'hold', hold: { k: 'wheel', m: 'walk', sp: 1.3 }, name: 'Ada' },
+      { id: 'w2', type: 'npc', p: [3, 0, 0], yaw: 0, anim: 'idle', pose: held ? 'hold' : null, hold: held ? { k: 'cradle', m: 'drift' } : undefined, name: 'Bea' },
+      { id: 'w3', type: 'npc', p: [-3, 0, 0], yaw: 0, anim: 'idle', pose: 'hold', uncon: true, hold: { k: 'frame', m: 'limp' }, name: 'Cid' },
+      { id: 'h1', type: 'npc', p: [0, 0, -3], yaw: 0, anim: 'idle', pose: 'hold', hold: { k: 'berth', m: 'doze' }, name: 'Dot' },
+      { id: 'a1', type: 'npc', p: [2.5, 0, 2], yaw: 0, anim: 'idle', name: 'Vex-7 of the Choir', al: 1, cst: 'reaper' },
+      { id: 'u1', type: 'ufo', p: [0, 1.5, 3], yaw: 0, st: 'hover', beam: 0, lights: 1 },
+    ];
+    tick += 2; E.onSnapshot({ t: 'ents', tick, list });
+  };
+  NOW = 10;
+  let frames = 0, ufoFramesAfter = 0;
+  for (let i = 0; i < 180; i++) {
+    if (i % 6 === 0) snap();
+    if (i === 120) held = false;
+    NOW += 1 / 60; E.update(1 / 60, cam); frames++;
+    if (E.map.get('u1') && E.map.get('u1').model) ufoFramesAfter++;
+  }
+  const m = (id) => E.map.get(id).model;
+  out.wheel = { speeds: m('w1').speeds.slice(-20), holds: m('w1').holds.slice(-3) };
+  const w2 = m('w2').holds;
+  out.cradle = { first: w2.slice(0, 3), last: w2.slice(-3), nulls: w2.filter((h) => h === null).length, held: w2.filter((h) => h === 'cradle').length };
+  out.ufo = { asks: ufoAsks, updates: ufoUpdates.length, framesAfter: ufoFramesAfter, allCtx: ufoUpdates.every(Boolean), label: !!E.map.get('u1').label };
+  // picking: a ray straight through the ship never picks it; the berth captive is picked as lying (low and wide), the
+  // frame captive out cold as standing
+  const o = (x, y, z) => new THREE.Vector3(x, y, z);
+  const d = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
+  const pu = E.pick(o(0, 1.5, 6), d(0, 0, -1), 10);
+  out.pick = { ufo: pu ? pu.e.id : null,
+    berthLow: (E.pick(o(0.9, 0.3, -1), d(0, 0, -1), 10) || { e: {} }).e.id,
+    frameChest: (E.pick(o(-3, 1.4, 4), d(0, 0, -1), 10) || { e: {} }).e.id };
+  const a1 = E.map.get('a1');
+  out.label = { text: a1.label ? a1.label.textContent : null, color: a1.label ? a1.label.style.color : null,
+    plain: E.map.get('w1').label ? E.map.get('w1').label.style.color : null };
+} catch (e) { out.error = String(e.stack || e); }
+console.log(JSON.stringify(out));
+"""
+
+# the shaders compiled for real (headless Chromium): a person and a true form, two programs, no errors
+BROWSER_JS = r"""
+const { chromium } = (await import('node:module')).createRequire(process.cwd() + '/')('playwright');
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage();
+const errors = [];
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+page.on('pageerror', (e) => errors.push(String(e)));
+await page.goto(process.argv[2]);
+const res = await page.evaluate(async () => {
+  const THREE = await import('three');
+  const P = await import('/js/person.js');
+  const canvas = document.createElement('canvas'); canvas.width = 64; canvas.height = 64;
+  const r = new THREE.WebGLRenderer({ canvas });
+  const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.1, 20);
+  cam.position.set(0, 1, 5); cam.lookAt(0, 1, 0);
+  const man = { sex: 'm', age: 30, h: 1.8, hairstyle: { style: 'bald' }, outfit: {}, seed: 5 };
+  const human = new P.HumanModel(man);
+  const alien = new P.HumanModel(Object.assign({}, man, { form: 'skinny', glow: '#5dff8a', alien: { form: 'true', caste: 'reaper', rank: 2, hue: '#5dff8a', seed: 9, variant: 'stalker' } }));
+  alien.group.position.x = 1;
+  scene.add(human.group, alien.group);
+  for (const m of [human, alien]) m.update(0.03, { anim: 'idle', cloak: m === alien ? 1 : 0 }, {});
+  for (let i = 0; i < 30; i++) alien.update(0.1, { anim: 'idle', cloak: 1 }, {});
+  r.render(scene, cam);
+  const gl = r.getContext();
+  const keys = r.info.programs.map((p) => p.cacheKey);
+  const out = { programs: keys.length, person: keys.filter((k) => k.includes('person-shaded-v3') && !k.includes('person-shaded-v3-glow')).length,
+    glow: keys.filter((k) => k.includes('person-shaded-v3-glow')).length, glError: gl.getError(), transparent: alien.mat.transparent };
+  human.dispose(); alien.dispose(); r.dispose();
+  return out;
+});
+console.log(JSON.stringify({ res, errors }));
+await browser.close();
+"""
+
+
+def node_run(node, tmp, name, js):
+    with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
+        f.write(js.replace("import('three')", "import('file://%s')" % THREE))
+    r = subprocess.run([node, os.path.join(tmp, name)], capture_output=True, text=True, timeout=300, cwd=tmp)
+    try:
+        return json.loads(r.stdout.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        check(False, "%s ran in Node (%s)" % (name, r.stderr.strip()[-1200:] or r.stdout.strip()[-1200:]))
+        return None
+
+
+def people_checks(res):
+    if res.get("castesError"):
+        check(False, "true forms built (%s)" % res["castesError"][:900])
+    else:
+        man, C = res["man"], res["castes"]
+        ok = all(c["finite"] for c in C.values())
+        check(ok and len(C) == 12, "a true form builds and walks for every caste, the Stalker, an unknown caste and junk fields (%s)" % ", ".join(sorted(C)))
+        check(all(c["joints"] == man["joints"] for c in C.values()), "the same skeleton as a person's (every animation and pose still works)")
+        tall = {k: round(c["H"], 2) for k, c in C.items()}
+        check(max(tall, key=tall.get) == "cantor" and min(tall, key=tall.get) == "drone" and all(1.5 < h < 2.7 for h in tall.values()),
+              "taller than the man its look was grown from (%.2f m), the Cantor tallest, the Drone shortest: %s" % (man["H"], tall))
+        check(all(c["upperArm"] > man["upperArm"] and c["chestW"] < man["chestW"] + 0.5 for c in C.values()) and all(c["headK"] < 0.9 for c in C.values()),
+              "longer limbs, a narrower build and a smaller head than the man's")
+        check(all(abs(c["top"] - c["H"]) / c["H"] < 0.12 for c in C.values()), "the whole figure (cranium included) stands about as tall as its height says: %s"
+              % {k: round(c["top"], 2) for k, c in C.items()})
+        own = {"cantor": "crest", "sentinel": "plateL", "keeper": "apron", "wright": "tendrilL0", "pilot": "hood", "drone": "hump", "seeker": "clawL0", "reaper": "clawL0"}
+        check(all(p in C[k]["pieces"] for k, p in own.items()) and all("cranium" in c["pieces"] and "tube0" in c["pieces"] for c in C.values())
+              and "crest" not in C["reaper"]["pieces"] and "apron" not in C["cantor"]["pieces"],
+              "every true form has its cranium and dorsal tubes, every caste its own pieces (crest, plates, apron, tendrils, hood, hump)")
+        check(all(c["glow"] and c["face"] == "AlienFace" and c["faceGlow"] for c in C.values()), "a glow map for the carapace and an AlienFace with glowing eyes")
+        keys = {c["key"] for c in C.values()} | {c["faceKey"] for c in C.values()}
+        check(keys == {"person-shaded-v3-glow"} and man["key"] == "person-shaded-v3", "the glow material has a program cache key of its own (%s vs %s)" % (keys, man["key"]))
+        st = C["stalker"]
+        check(st["transparent"] and st["cloak"] > 0.9 and not C["reaper"]["transparent"], "a cloaking Stalker is drawn translucent (cloak %.2f), an uncloaked one is not" % st["cloak"])
+        sh = res["shader"]
+        check(all(sh[k] for k in ("glowMap", "light", "decl", "lit", "vert", "uniforms")),
+              "the glow material patches three.js's own shader at anchors that exist (the person's lighting, then the glow map): %s" % sh)
+    if res.get("holdsError"):
+        check(False, "the hold poses ran (%s)" % res["holdsError"][:900])
+        return
+    H = res["holds"]
+    check(all(v["finite"] for k, v in H.items() if isinstance(v, dict) and "finite" in v), "every hold kind poses without a NaN")
+    check(H["berth"]["lie"] > 0.95 and abs(H["berth"]["rootX"] + 1.5708) < 0.08 and abs(H["berth"]["shLZ"]) < 0.2 and abs(H["berth"]["hipLX"]) < 0.1,
+          "berth: lying supine, arms at the sides, legs straight (lie %.2f)" % H["berth"]["lie"])
+    check(H["berthPanic"]["lie"] > 0.95 and H["berthPanic"]["elRange"] > 0.02, "berth: a struggle in slow motion while lying (elbow range %.3f)" % H["berthPanic"]["elRange"])
+    f, fs, fa = H["frame"], H["frameStruggle"], H["frameSag"]
+    check(f["lie"] < 0.05 and -0.35 < f["shLZ"] < -0.15 and 0.15 < f["shRZ"] < 0.35 and abs(f["hipLX"]) < 0.1,
+          "frame: upright, the wrists clamped a little out from the sides (shLZ %.2f, shRZ %.2f)" % (f["shLZ"], f["shRZ"]))
+    check(fs["elRange"] > 0.25 and f["elRange"] < 0.05, "frame: a struggle pulls at the cuffs (elbow range %.2f, still %.3f)" % (fs["elRange"], f["elRange"]))
+    check(fa["headPitch"] > f["headPitch"] + 0.15 and fa["hipsY"] < f["hipsY"] - 0.3, "frame: sagging, the head lolls and the knees give (pitch %.2f / %.2f)" % (fa["headPitch"], f["headPitch"]))
+    co = H["cocoon"]
+    check(co["shLY"] < -1 and co["shRY"] > 1 and co["elL"] > 1.6 and co["lie"] < 0.05, "cocoon: upright with the arms crossed over the chest")
+    lo, lr = H["loom"], H["loomResist"]
+    check(abs(lo["hipLX"] - 1.5) < 0.1 and lo["knL"] < -1.3 and lo["hipsY"] < lo["legLen"] * 0.6 and lo["shLX"] > 0.6,
+          "loom: seated, forearms forward into the sleeves (hips %.2f, shLX %.2f)" % (lo["hipLX"], lo["shLX"]))
+    check(lo["corr"] < -0.5 and lo["elRange"] > 0.15, "loom: the hands worked in turn (correlation %.2f)" % lo["corr"])
+    me = H["memory"]
+    check(abs(me["hipLX"] - 1.5) < 0.1 and me["spineX"] > 0.1 and me["headPitch"] < -0.2 and me["lids"] and max(me["lids"]) == 0,
+          "memory: seated, reclined, the head held back, the eyes held open (never a blink in 12 s: lids %s)" % sorted(set(me["lids"])))
+    cr = H["cradle"]
+    check(cr["hipLX"] > 1.7 and cr["knL"] < -2 and cr["shLX"] > 1 and abs(cr["gz"]) > 1.2,
+          "cradle: curled (hips %.2f, knees %.2f, arms round the knees) and turned on her side (%.2f rad)" % (cr["hipLX"], cr["knL"], cr["gz"]))
+    check(cr["after"] and all(abs(v) < 1e-9 for v in cr["after"]), "cradle: the figure is put back upright when the hold ends")
+    og = H["organ"]
+    check(og["headPitch"] < -0.25 and "o" in og["mouths"], "organ: the head tilted back, the mouth open on the hum (pitch %.2f, mouths %s)" % (og["headPitch"], sorted(set(og["mouths"]))))
+    wh = H["wheel"]
+    check(wh["phase"] > 6 and wh["hipRange"] > 0.5 and wh["lie"] < 0.05, "wheel: walking in place at the step speed (phase %.1f, thigh range %.2f)" % (wh["phase"], wh["hipRange"]))
+    mw = H["maw"]
+    check(mw["shLZ"] < -0.3 and mw["shRZ"] > 0.3 and mw["elRange"] > 0.01, "maw: rigid, arms a little out, trembling (shLZ %.2f, tremble %.3f)" % (mw["shLZ"], mw["elRange"]))
+    ec = H["echo"]
+    check(ec["knL"] < -1.4 and ec["hipsY"] < H["standing"]["hipsY"] * 0.75 and ec["headPitch"] < 0 and {"talk1", "talk2"} & set(ec["mouths"]),
+          "echo: kneeling, the head raised, the mouth working when made to speak (hips %.1f / %.1f px)" % (ec["hipsY"], H["standing"]["hipsY"]))
+    bm = H["beam"]
+    check(bm["spun"] > 0.5 and bm["headPitch"] > 0.3, "beam: floating limp, turning slowly (turned %.2f rad, head %.2f)" % (bm["spun"], bm["headPitch"]))
+    sl = H["sling"]
+    check(sl["gx"] > 0.3 and all(abs(v) < 1e-9 for v in sl["after"]), "sling: floating limp and reclined (%.2f rad), upright again after" % sl["gx"])
+    odd = H["odd"]
+    check(all(o.get("ok") and o.get("lie", 1) < 0.05 for o in odd) and H["notObject"] is True,
+          "unknown kinds and modes, junk numbers and a hold that is not an object are harmless: %s" % [o.get("err") or "%s/%s" % (o["k"], o["mode"]) for o in odd])
+    check(H["lying"] == {"berth": True, "cradle": True, "frame": False, "proto": False}, "berth and cradle are lying holds, others (and '__proto__') are not")
+    d = H["display"]
+    check(d["finite"] and abs(d["shLZ"] + 1.4) < 0.1 and d["lie"] < 0.05 and abs(d["hipsY"] - d["legLen"]) < 0.01 and d["held"] is None,
+          "a Display Stand's field still poses its person as before (arms out %.2f, never lying, holding nothing); a hold beside it is ignored" % d["shLZ"])
+
+
+def gear_checks(res):
+    if res.get("gearError"):
+        check(False, "the gear ran (%s)" % res["gearError"][:900])
+        return
+    G = res["gear"]
+    on, off = G["on"], G["off"]
+    check(on["crown"] and on["crownBehind"] > 0.1 and on["crownBelow"] < 0, "the Thrall Crown, its cable plug at the nape (%.2f m behind the head's middle)" % on["crownBehind"])
+    check(on["mark"] == 1 and off["mark"] == 2, "the hive mark: the glowing sigil, then the scar")
+    check(on["clamp"] and on["collarFront"] < -0.15 and on["collarY"] < 0.15, "the throat clamp, the tether fixed at its front (collarPoint %.2f m in front)" % on["collarFront"])
+    check(on["grip"] < 0.12 and on["gripSide"] > 0, "gripPoint: at the right hand (%.3f m from it)" % on["grip"])
+    check(not off["crown"] and off["crownPoint"] is None and not off["clamp"] and off["collarPoint"] is None, "crown and clamp come off with the snapshot (no points left)")
+    check(G["collar"]["steel"] and G["collar"]["after"] is None, "a steel collar taken off leaves no ring for collarPoint")
+    p = G["pulse"]
+    check(p["maxStep"] < 0.08 and p["last"] > p["first"] + 0.3, "a punishing crown brightens over a moment, never in a jump (largest step %.3f)" % p["maxStep"])
+    check(p["hz"] <= 2.0 and p["amp"] <= 0.23, "the crown's throb: %.2f Hz, +-%.0f %% (at most 2 Hz, +-22 %%)" % (p["hz"], p["amp"] * 100))
+
+
+def tells_checks(res):
+    if res.get("tellsError"):
+        check(False, "the tells ran (%s)" % res["tellsError"][:900])
+        return
+    T = res["tells"]
+    check(T["night"]["max"] > 0.3 and T["dark"]["max"] > 0.3 and T["day"]["max"] == 0 and T["room"]["max"] == 0,
+          "a Mask's glint shows in the dark (night %.2f, pitch dark %.2f), never in daylight or a lit room" % (T["night"]["max"], T["dark"]["max"]))
+    check(max(T["night"]["step"], T["dark"]["step"]) < 0.06, "the glint fades in and out slowly, never a jump (largest step a frame %.3f)" % max(T["night"]["step"], T["dark"]["step"]))
+    b = T["blinks"]
+    check(b["n"] >= 8 and b["longGaps"] >= b["n"] * 0.5 and b["quick"] >= 1, "a Mask blinks after long stares, slowly or in a flutter (%s)" % b)
+    check(T["humanBlinks"] >= 8, "a person still blinks every few seconds (%d a minute)" % T["humanBlinks"])
+    check(T["trueBlinks"]["n"] >= 8 and T["trueBlinks"]["quick"] == 0, "a true form's glowing eyes blink slowly after long stares, never in a flutter (%s)" % T["trueBlinks"])
+    g = T["glow"]
+    check(g["amp"] <= 0.22 and g["hz"] <= 2, "the true form's glow breathes slowly: %.2f Hz, +-%.0f %%" % (g["hz"], g["amp"] * 100))
+    c = T["cloak"]
+    check(c["on"] and c["value"] > 0.9 and not c["depthWrite"] and c["bumped"] and c["offAgain"] and c["shim"] > 0,
+          "the cloak: transparent while cloaked (the program switched), opaque again after; a Stalker's faint shimmer (%s)" % c)
+    check(not T["humanCloak"], "a person never cloaks")
+
+
+def dispose_checks(res):
+    if res.get("disposeError"):
+        check(False, "dispose ran (%s)" % res["disposeError"][:900])
+        return
+    for name, d in res["dispose"].items():
+        check(not d["leaked"] and d["sharedFreed"] == 0 and d["own"] > 10,
+              "dispose (%s): frees all %d of its own geometries, materials and textures (left: %s) and none of the %d shared" % (name, d["own"], d["leaked"][:6], d["shared"]))
+    check(res["dispose"]["mask"]["glint"], "(the Mask's glint was built before it was freed)")
+
+
+def entity_checks(res):
+    if not res:
+        return
+    if res.get("error"):
+        check(False, "entities.js ran (%s)" % res["error"][:900])
+        return
+    check(res["wheel"]["speeds"] and all(abs(s - 1.3) < 1e-9 for s in res["wheel"]["speeds"]), "the wheel: the gait driven at hold.sp while the body stays put (%s)" % res["wheel"]["speeds"][-3:])
+    c = res["cradle"]
+    check(c["held"] > 30 and c["nulls"] == 1 and c["last"][-1] is None, "the hold hook: holdPlace every frame of the hold, and once with null when it ends (%s)" % c)
+    u = res["ufo"]
+    check(1 <= u["asks"] <= 4, "a harrow-ship with no model yet is asked for again about once a second, not every frame (%d asks)" % u["asks"])
+    check(u["updates"] == u["framesAfter"] and u["updates"] > 10 and u["allCtx"] and not u["label"], "the harrow-ship updated every frame with {dist, cam, now, rt}, no label")
+    p = res["pick"]
+    check(p["ufo"] != "u1" and p["berthLow"] == "h1" and p["frameChest"] == "w3",
+          "picking: never the ship; a berth captive as lying, a frame captive out cold as standing (%s)" % p)
+    lb = res["label"]
+    check(lb["text"] and "Vex-7" in lb["text"] and "Reaper" in lb["text"] and lb["color"] == "#9dffbe" and not lb["plain"],
+          "a true form's name tag: its designation and caste, in green (%s, %s)" % (lb["text"], lb["color"]))
+
+
+class PageHandler(SimpleHTTPRequestHandler):
+    """web/ as it is, but '/' is a bare page: the import map and nothing else (no game boots)"""
+    def __init__(self, *a, **k):
+        super().__init__(*a, directory=os.path.join(ROOT, "web"), **k)
+
+    def do_GET(self):
+        if self.path == "/":
+            body = b'<!DOCTYPE html><html><head><script type="importmap">{"imports": {"three": "/lib/three.module.min.js"}}</script></head><body></body></html>'
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        super().do_GET()
+
+    def log_message(self, *a):
+        pass
+
+
+def browser_part(node):
+    probe = subprocess.run([node, "-e", "require('playwright')"], capture_output=True, text=True, cwd=ROOT)
+    if probe.returncode != 0:
+        print("     (the browser part skipped: Playwright is not installed for Node)")
+        return
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), PageHandler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    tmp = tempfile.mkdtemp(prefix="hollow_people_br_")
+    try:
+        with open(os.path.join(tmp, "br.mjs"), "w", encoding="utf-8") as f:
+            f.write(BROWSER_JS)
+        r = subprocess.run([node, os.path.join(tmp, "br.mjs"), "http://127.0.0.1:%d/" % srv.server_address[1]], capture_output=True, text=True,
+                           timeout=180, cwd=ROOT)
+        try:
+            out = json.loads(r.stdout.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            check(False, "the browser part ran (%s)" % (r.stderr.strip()[-900:] or r.stdout.strip()[-900:]))
+            return
+    finally:
+        srv.shutdown()
+        shutil.rmtree(tmp, ignore_errors=True)
+    res, errs = out["res"], out["errors"]
+    check(res["person"] >= 1 and res["glow"] >= 1 and res["glError"] == 0 and not errs,
+          "in a browser: a person's program and the glow program compile, separately (%d programs, %s)" % (res["programs"], errs[:2] or "no errors"))
+    check(res["transparent"], "in a browser: the cloaked program compiles too")
+
+
+def main():
+    t0 = time.time()
+    node = shutil.which("node")
+    if not node:
+        print("skipped: Node.js is not installed")
+        return 0
+    tmp = tempfile.mkdtemp(prefix="hollow_people_")
+    tmp2 = tempfile.mkdtemp(prefix="hollow_people_ent_")
+    try:
+        copy_modules(tmp)
+        res = node_run(node, tmp, "people.mjs", PEOPLE_JS)
+        copy_modules(tmp2, MODELS_STUB)
+        ent = node_run(node, tmp2, "entities_run.mjs", ENTITIES_JS)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+        shutil.rmtree(tmp2, ignore_errors=True)
+    if res:
+        people_checks(res)
+        gear_checks(res)
+        tells_checks(res)
+        dispose_checks(res)
+    entity_checks(ent)
+    if "--no-browser" not in sys.argv:
+        browser_part(node)
+    print("\n%d failure(s)  (%.0f s)" % (len(FAILS), time.time() - t0))
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

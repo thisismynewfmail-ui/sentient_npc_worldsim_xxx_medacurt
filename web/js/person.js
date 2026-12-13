@@ -14,12 +14,22 @@
 // Animation: gaits (a softer, swaying walk for women), work, poses, idle variety, dances, crouching,
 // ducking under low openings, sitting, sleeping, falling; look-at with neck limits and eyes that follow
 // the target; blinking, expressions and talking on the face; feet planted on steps; hair that sways.
+//
+// The Hollow (docs/hollow.md): one of them in its true form (app.alien: hollow/alien.js) keeps this skeleton with its
+// caste's proportions, a carapace painted by skin.js with a glow map (glowShadedMaterial), the face of face.js
+// AlienFace, its stance, and a cloak (snapshot cloak); a Mask wearing its face (app.mask) stares and blinks oddly and its
+// eyes catch a green glint in the dark (MaskTells, the glint quads). A captive held in one of their devices (snapshot
+// pose 'hold' and hold: hollow/poses.js) is posed by the device; the Thrall Crown (snapshot crown), the hive mark (mark)
+// and the tow tether's throat clamp (lead) are drawn on her (setCrown, setMark, setClamp; crownPoint, collarPoint and
+// gripPoint give tether.js its ends).
 import * as THREE from 'three';
 import { paintSkin, partLayout, boxFaces, AU } from './skin.js';
-import { FaceRig } from './face.js';
+import { FaceRig, AlienFace } from './face.js';
 import { makeItemMesh } from './itemmesh.js';
-import { clamp, lerp, angleDiff } from './util.js';
+import { clamp, lerp, angleDiff, hexToRgb } from './util.js';
 import { displayPose } from './display_pose.js';
+import { alienLook, alienBody, alienPosture, isMaskApp, MaskTells, darkness, HOLLOW_GREEN } from './hollow/alien.js';
+import { holdPose, holdGroup, holdOf, holdSpeed } from './hollow/poses.js';
 
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
@@ -82,7 +92,154 @@ export function shadedMaterial(params) {
   m.customProgramCacheKey = () => 'person-shaded-v3';
   return m;
 }
+
+// The true form's material (hollow/alien.js): the person's, plus - after the lighting, so night never dims them - the
+// glow map (its veins and eyes; uGlow its strength), a glossy highlight of the sun on the black chitin, and the cloak:
+// uCloak fades the body to almost nothing but a rim of bent light, an additive fresnel edge with slow waves running
+// along it (a smooth wave in space and time, never a flicker); uShim is that rim alone, faint, on a Stalker. One program
+// for every alien (its own cache key: the plain person program must never be reused for it, nor it for them).
+export function glowShadedMaterial(params, glowTex, look) {
+  const m = shadedMaterial(params);
+  const rgb = hexToRgb((look && look.hue) || HOLLOW_GREEN);
+  const u = { uGlowMap: { value: glowTex }, uGlow: { value: 1 }, uCloak: { value: 0 }, uShim: { value: (look && look.shimmer) || 0 },
+    uHue: { value: new THREE.Color(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255) }, uTime: { value: 0 }, uGloss: { value: 0.55 } };
+  Object.assign(m.userData, u);
+  const base = m.onBeforeCompile;
+  m.onBeforeCompile = (sh) => {
+    base(sh);
+    Object.assign(sh.uniforms, u);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('uniform float uRot;', 'uniform float uRot;\nuniform sampler2D uGlowMap;\nuniform float uGlow;\nuniform float uCloak;\nuniform float uShim;\nuniform vec3 uHue;\nuniform float uTime;\nuniform float uGloss;')
+      .replace('#include <alphatest_fragment>', `#include <alphatest_fragment>
+      {
+        vec3 n = normalize( vWN );
+        vec3 v = normalize( cameraPosition - vWP );
+        // glossy chitin: most of a person's soft rim taken back (on black it reads as dust), the sun caught sharply instead
+        float rim0 = pow( 1.0 - max( dot( n, v ), 0.0 ), 3.0 ) * 0.22 * ( 0.4 + 0.6 * uDirect );
+        diffuseColor.rgb = max( diffuseColor.rgb - rim0 * uSunColor * uLight * 0.42, 0.0 );
+        float sp = pow( max( dot( reflect( -uSunDir, n ), v ), 0.0 ), 18.0 ) * uDirect * uGloss * ( 1.0 - uRot );
+        diffuseColor.rgb += uSunColor * sp * uLight;
+        // the veins and the eyes, unlit (a little calmer in broad light, where the eye expects less of them)
+        diffuseColor.rgb += texture2D( uGlowMap, vMapUv ).rgb * uGlow * ( 1.12 - 0.4 * min( uLight, 1.0 ) ) * ( 1.0 - 0.85 * uCloak );
+        // the cloak: the body gone but for a rim of bent light, slow waves running along it (+-22 %, a quarter hertz)
+        float fr = pow( 1.0 - abs( dot( n, v ) ), 2.2 );
+        float wave = 0.82 + 0.18 * sin( vWP.y * 7.0 + vWP.x * 3.0 + vWP.z * 2.0 - uTime * 1.6 );
+        float rim = fr * wave * max( uCloak, uShim );
+        diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 0.2, uCloak ) + uHue * rim * 0.5;
+        diffuseColor.a *= mix( 1.0, 0.05 + 0.75 * fr * wave, uCloak );
+      }`);
+  };
+  m.customProgramCacheKey = () => 'person-shaded-v3-glow';
+  return m;
+}
 export function setPersonOptions(o) { Object.assign(PERSON_OPTS, o || {}); }
+
+// shared pieces of the Hollow's gear (never freed with a model: userData.shared)
+const GEAR = {};
+function gearPlane(w, h) {
+  const k = 'p' + w + ',' + h;
+  if (!GEAR[k]) { GEAR[k] = new THREE.PlaneGeometry(w, h); GEAR[k].userData.shared = true; }
+  return GEAR[k];
+}
+// the hive's sigil (the mark burnt into the back of a captive's left hand): 8 x 8, white on clear, tinted by its material
+const SIGIL = ['..XXXX..', '.X.XX.X.', 'X..XX..X', 'XXX..XXX', 'X..XX..X', 'X.X..X.X', '.X....X.', '..XXXX..'];
+function sigilTexture() {
+  if (GEAR.sigil) return GEAR.sigil;
+  const c = document.createElement('canvas');
+  c.width = c.height = 8;
+  const g = c.getContext('2d'), img = g.createImageData(8, 8);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+    const i = (y * 8 + x) * 4, on = SIGIL[y][x] === 'X';
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = 255; img.data[i + 3] = on ? 255 : 0;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.isShared = true;
+  return (GEAR.sigil = t);
+}
+// boxes merged into one geometry (a mesh, a draw call): [{s: [w, h, d], m: Matrix4}], position and normal only
+function mergeBoxes(list) {
+  const pos = [], nor = [], idx = [];
+  for (const b of list) {
+    const g = new THREE.BoxGeometry(b.s[0], b.s[1], b.s[2]).applyMatrix4(b.m);
+    const base = pos.length / 3;
+    for (const v of g.attributes.position.array) pos.push(v);
+    for (const v of g.attributes.normal.array) nor.push(v);
+    for (const i of g.index.array) idx.push(base + i);
+    g.dispose();
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+  out.setIndex(idx);
+  out.computeBoundingSphere();
+  out.userData.shared = true;
+  return out;
+}
+const at = (x, y, z) => new THREE.Matrix4().makeTranslation(x, y, z);
+// The Thrall Crown's two geometries (head pixels) for a grip (0..1 in tenths): a band of chitin round the skull with a
+// glowing seam; nine spines round the back and sides (none over the face), leaning out at the tips - the harder the
+// grip, the closer they lie - each with a glowing edge and tip; a ribbed plate down the nape with a seam, and the plug.
+function crownGeometry(grip) {
+  const k = 'crown' + grip;
+  if (GEAR[k]) return GEAR[k];
+  const body = [], light = [];
+  const W = 9.2, T = 0.7, Y = 5.6;
+  for (const [sx, sz, w, d] of [[0, -1, W, T], [0, 1, W, T], [-1, 0, T, W], [1, 0, T, W]]) {
+    body.push({ s: [w, 1.1, d], m: at(sx * (W / 2 - T / 2), Y, sz * (W / 2 - T / 2)) });
+    light.push({ s: [w + 0.1, 0.22, d + 0.1], m: at(sx * (W / 2 - T / 2), Y, sz * (W / 2 - T / 2)) });
+  }
+  const lean = 0.55 - 0.4 * grip;
+  for (let i = 0; i < 9; i++) {
+    const a = -Math.PI * 0.7 + (i / 8) * Math.PI * 1.4;                     // from one temple round the back to the other
+    // its root on the band, turned to face outward, tilted about its own x (its local +z is away from the skull)
+    const root = at(Math.sin(a) * (W / 2 - 0.1), Y + 0.4, Math.cos(a) * (W / 2 - 0.1))
+      .multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(lean, a, 0, 'YXZ')));
+    const len = i % 2 ? 3.0 : 3.9;
+    body.push({ s: [0.7, len, 0.7], m: root.clone().multiply(at(0, len / 2, 0)) });
+    light.push({ s: [0.26, len * 0.82, 0.26], m: root.clone().multiply(at(0, len * 0.45, 0.42)) });
+    light.push({ s: [0.4, 0.4, 0.4], m: root.clone().multiply(at(0, len + 0.1, 0)) });
+  }
+  body.push({ s: [3.0, 5.4, 0.8], m: at(0, 1.5, 4.55) });
+  for (let r = 0; r < 5; r++) body.push({ s: [3.6, 0.45, 1.15], m: at(0, 3.8 - r * 1.15, 4.6) });
+  body.push({ s: [1.8, 1.3, 1.5], m: at(0, -1.4, 4.7) });
+  light.push({ s: [0.3, 5.0, 0.25], m: at(0, 1.5, 5.0) }, { s: [1.0, 0.3, 1.6], m: at(0, -1.0, 4.7) });
+  return (GEAR[k] = [mergeBoxes(body), mergeBoxes(light)]);
+}
+// the throat clamp's two geometries: a collar of chitin low on the throat with a green seam, a socket at the front
+const CLAMP_W = 9.4, CLAMP_Y = 0.3;
+function clampGeometry() {
+  if (GEAR.clamp) return GEAR.clamp;
+  const body = [], light = [];
+  const W = CLAMP_W, T = 0.65, y = CLAMP_Y;
+  for (const [sx, sz, w, d] of [[0, -1, W, T], [0, 1, W, T], [-1, 0, T, W], [1, 0, T, W]]) {
+    body.push({ s: [w, 1.3, d], m: at(sx * (W / 2 - T / 2), y, sz * (W / 2 - T / 2)) });
+    light.push({ s: [w + 0.12, 0.24, d + 0.12], m: at(sx * (W / 2 - T / 2), y, sz * (W / 2 - T / 2)) });
+  }
+  body.push({ s: [1.6, 1.5, 0.9], m: at(0, y - 0.3, -W / 2 - 0.5) });
+  light.push({ s: [1.0, 0.3, 1.0], m: at(0, y - 1.1, -W / 2 - 0.5) });
+  return (GEAR.clamp = [mergeBoxes(body), mergeBoxes(light)]);
+}
+const glowMaterial = (hex, opacity = 1, map = null) => new THREE.MeshBasicMaterial({ color: hex, map, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+// a soft round spot (a glint's halo): 16 x 16, white, its alpha falling off from the middle
+function haloTexture() {
+  if (GEAR.halo) return GEAR.halo;
+  const c = document.createElement('canvas');
+  c.width = c.height = 16;
+  const g = c.getContext('2d'), img = g.createImageData(16, 16);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const r = Math.hypot(x - 7.5, y - 7.5) / 7.5, i = (y * 16 + x) * 4;
+    img.data[i] = img.data[i + 1] = img.data[i + 2] = 255;
+    img.data[i + 3] = Math.round(255 * Math.max(0, 1 - r) ** 2);
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.isShared = true;
+  return (GEAR.halo = t);
+}
 
 // ----------------------------------------------------------------------------- geometry
 const EPS = 0.004;     // keep UVs a hair inside their texels so nearest sampling never bleeds
@@ -198,7 +355,8 @@ class Skirt {
     this.mesh.frustumCulled = false;
     this.update({});
   }
-  // a: { fwd, back, spread } leg angles (radians), sit 0..1
+  // a: { fwd, back, spread } leg angles (radians), sit 0..1, lie 0..1 (lying on the back: the skirt lies flat behind the
+  // legs rather than flaring down through the bed)
   update(a) {
     const p = this.p, B = this.B;
     const fwd = clamp(a.fwd || 0, 0, 1.6), back = clamp(a.back || 0, 0, 1.2), spread = clamp(a.spread || 0, 0, 0.8);
@@ -215,7 +373,8 @@ class Skirt {
     const legHalf = B.legD / 2 + 0.45;
     const fz = -Math.max(d1 - p.z, thigh * Math.sin(fwd) + legHalf * Math.cos(fwd) + 0.2) + p.z;
     const fy = -thigh * Math.cos(fwd) + (p.tight ? 0 : 0);
-    const bz = Math.max(d1 + p.z, thigh * Math.sin(back) + legHalf + 0.2 + p.z);
+    const flat = clamp(a.lie || 0);
+    const bz = lerp(Math.max(d1 + p.z, thigh * Math.sin(back) + legHalf + 0.2 + p.z), Math.max(d0, legHalf + 0.2) + p.z, flat);
     let by = -thigh * Math.cos(back);
     if (fwd > 1.0) by = lerp(by, -legHalf * 0.6, clamp((fwd - 1.0) / 0.4));      // seated: the back rests on the seat
     rings.push({ y: [fy - (fwd > 0.9 ? legHalf * 0.8 : 0), by], zf: fz, zb: bz, w: w1 + spread * thigh * 0.6 });
@@ -223,7 +382,7 @@ class Skirt {
       const rest = below - thigh;
       const [w2, d2] = flare(1);
       const shinF = clamp(a.shin || 0, -1.6, 1.6);
-      rings.push({ y: [rings[1].y[0] - rest * Math.cos(shinF * 0.5), by - rest], zf: Math.min(fz - (d2 - d1), fz - rest * Math.sin(Math.max(0, shinF)) * 0.6), zb: bz + (d2 - d1), w: w2 + spread * below * 0.5 });
+      rings.push({ y: [rings[1].y[0] - rest * Math.cos(shinF * 0.5), by - rest], zf: Math.min(fz - (d2 - d1), fz - rest * Math.sin(Math.max(0, shinF)) * 0.6), zb: bz + (d2 - d1) * (1 - flat), w: w2 + spread * below * 0.5 });
     }
     // write the quads: faces right (+x), front (-z), left (-x), back (+z)
     const P = this.pos, N = this.nor;
@@ -327,32 +486,42 @@ export class HumanModel {
     B.legLen = B.thighLen + B.shinLen;
     B.torsoH = B.chestH + B.waistH + B.hipsH;
     B.total = B.legLen + B.torsoH + B.head;
+    const look = alienLook(app);
+    if (look) alienBody(B, look);                  // the Hollow's true form: its caste's proportions, the same joints
     return B;
   }
 
   dispose() {
     this.group.traverse((o) => {
-      if (o.geometry) o.geometry.dispose();
+      if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();
       if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { if (m.map && !m.map.isShared) m.map.dispose(); m.dispose(); } }
     });
     if (this.face) this.face.dispose();
+    if (this.skin && this.skin.glow) this.skin.glow.texture.dispose();      // (a uniform's texture: no material frees it)
     if (this.group.parent) this.group.parent.remove(this.group);
   }
 
   build(app) {
     for (const ch of [...this.group.children]) this.group.remove(ch);
     this.app = app;
-    const H = clamp(app.h || 1.7, 0.45, 2.3);
     const B = this.B = this._measure(app);
+    const alien = this.alien = B.alien || null;
+    const H = clamp((app.h || 1.7) * (alien ? alien.h : 1), 0.45, alien ? 2.7 : 2.3);
     const s = H / B.total;                        // metres per skin pixel
     this.s = s;
     this.dims = { H, s, B, child: B.grow, legLen: B.legLen * s };
     const skin = this.skin = paintSkin(app, B);
     const L = partLayout(B.slimTex);
-    this.face = new FaceRig(app, skin.canvas, B);
-    const mat = this.mat = shadedMaterial({ map: skin.texture });
-    const faceMat = this.faceMat = shadedMaterial({ map: this.face.tex, alphaTest: 0 });
+    this.face = alien ? new AlienFace(app, skin.canvas, B, alien) : new FaceRig(app, skin.canvas, B);
+    const mat = this.mat = alien && skin.glow ? glowShadedMaterial({ map: skin.texture }, skin.glow.texture, alien) : shadedMaterial({ map: skin.texture });
+    const faceMat = this.faceMat = alien && this.face.glowTex ? glowShadedMaterial({ map: this.face.tex, alphaTest: 0 }, this.face.glowTex, alien)
+      : shadedMaterial({ map: this.face.tex, alphaTest: 0 });
     this.materials = [mat, faceMat];
+    // a Mask wearing its face, or a true form: the eyes' own way of staring and blinking (and a Mask's glint)
+    this.mask = isMaskApp(app) ? app.mask : null;
+    // (a true form's glowing eyes only ever blink slowly: a flutter of light is too near a flicker)
+    this.tells = alien || this.mask ? new MaskTells(app.seed || 7, this.mask ? this.mask.tell : 0.2, { flutter: !alien }) : null;
+    this.cloakF = 0; this.cloakOn = false;
     const J = (name, parent, x = 0, y = 0, z = 0) => { const o = new THREE.Object3D(); o.name = name; o.position.set(x, y, z); parent.add(o); return o; };
     const root = this.root = J('root', this.group);
     root.scale.setScalar(s);
@@ -361,7 +530,8 @@ export class HumanModel {
     j.spine = J('spine', j.hips, 0, B.hipsH, 0);
     j.chest = J('chest', j.spine, 0, B.waistH, 0);
     j.neck = J('neck', j.chest, 0, B.chestH, 0);
-    j.head = J('head', j.neck, 0, 0, 0);
+    j.head = J('head', j.neck, 0, B.neckH || 0, 0);
+    if (B.headK) j.head.scale.setScalar(B.headK);         // (a true form's smaller head: hollow/alien.js alienBody)
     for (const side of ['L', 'R']) {
       const sx = side === 'L' ? -1 : 1;
       const sh = J('shoulder' + side, j.chest, sx * (B.chestW / 2 + B.armW / 2), B.chestH - 1.5, 0);
@@ -431,6 +601,7 @@ export class HumanModel {
     this.hinges = [];
     this.skirts = [];
     const jointName = { shoulderL: 'shoulderL', shoulderR: 'shoulderR', ankleL: 'ankleL', ankleR: 'ankleR' };
+    const pivots = {};
     for (const p of skin.pieces) {
       if (p.kind === 'skirt') {
         const sk = new Skirt(p, mat, B);
@@ -446,7 +617,16 @@ export class HumanModel {
         g.box([p.pos[0] - p.hinge[0], p.pos[1] - p.hinge[1], p.pos[2] - p.hinge[2]], p.size, p.reg.faces, { rot: p.rot });
         const m = new THREE.Mesh(g.build(), mat);
         piv.add(m);
-        this.hinges.push({ piv, sway: p.sway || 0.5, swing: !!p.swing, cape: !!p.cape, side: Math.sign(p.hinge[0]), k: Math.random() * 6 });
+        this.hinges.push({ piv, sway: p.sway || 0.5, swing: !!p.swing, cape: !!p.cape, side: Math.sign(p.hinge[0]), k: Math.random() * 6, drift: p.drift || 0 });
+        pivots[p.name] = { piv, at: p.hinge, joint };
+        continue;
+      }
+      // a piece bound to a hinged one (a braid's tie): on its pivot, so it swings with it
+      const f = p.follow && pivots[p.follow];
+      if (f && f.joint === joint) {
+        const g = new Geo();
+        g.box([p.pos[0] - f.at[0], p.pos[1] - f.at[1], p.pos[2] - f.at[2]], p.size, p.reg.faces, { rot: p.rot });
+        f.piv.add(new THREE.Mesh(g.build(), mat));
         continue;
       }
       G(joint).box(p.pos, p.size, p.reg.faces, { rot: p.rot });
@@ -482,11 +662,16 @@ export class HumanModel {
     if (this.collar) this.collar.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
     this.collar = null;
     if (this.collarOn) { this.collarOn = false; this.setCollar(true); }
-    // glowing eyes for creatures of the night
-    if (app.glow) {
+    // glowing eyes for creatures of the night (a true form's glow from its own face: AlienFace)
+    if (app.glow && !alien) {
       const gm = new THREE.MeshBasicMaterial({ color: app.glow });
       for (const sx of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.8, 0.1), gm); e.position.set(sx * 1.9, 3.1, -4.06); j.head.add(e); }
     }
+    // where the right hand grips (the claws' hook on a true form): a tow tether's holder end (gripPoint)
+    j.gripTip = J('gripTip', j.elbowR, 0, -B.lowerArm - (alien ? alien.claw * 0.5 : 0.4), -0.3);
+    // the Hollow's gear is put on again by the next update (crown, mark, clamp)
+    this.gearMats = [];
+    this.crown = null; this.crownAnchor = null; this.markMesh = null; this.markKind = 0; this.clamp = null; this.clampAnchor = null; this.glint = null;
     this.group.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
     this._applyLight();
     this.heldKey = null;
@@ -512,7 +697,7 @@ export class HumanModel {
     this._applyLight();
   }
   _applyLight() {
-    for (const m of this.materials) {
+    for (const m of this.gearMats ? this.materials.concat(this.gearMats) : this.materials) {
       m.userData.uLight.value = this.lightF;
       if (m.userData.uTorch) m.userData.uTorch.value = this.torchF || 0;
     }
@@ -530,6 +715,7 @@ export class HumanModel {
         this.collar.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
       }
       this.collar = null;
+      this.collarAnchor = null;              // (or collarPoint would go on reporting a ring nobody wears)
       return;
     }
     if (!this.j || !this.j.head) return;
@@ -557,11 +743,190 @@ export class HumanModel {
     this.collar = g;
   }
 
-  // where the chain is fixed: the bottom of the collar's ring, in world space
+  // where the chain is fixed: the bottom of the collar's ring, in world space - or, on someone led on a tow tether, the
+  // socket at the front of its throat clamp (tether.js)
   collarPoint(out) {
-    if (!this.collarAnchor) return null;
+    const a = this.collarAnchor || this.clampAnchor;
+    if (!a) return null;
     this.group.updateMatrixWorld(true);
-    return this.collarAnchor.getWorldPosition(out);
+    return a.getWorldPosition(out);
+  }
+
+  // the cable plug at the foot of a Thrall Crown's nape plate, in world space (tether.js runs the crown's cables from it)
+  crownPoint(out) {
+    if (!this.crownAnchor || !this.crown) return null;
+    this.group.updateMatrixWorld(true);
+    return this.crownAnchor.getWorldPosition(out);
+  }
+
+  // the right hand's grip (a true form's claws), in world space: the holder's end of a tow tether
+  gripPoint(out) {
+    if (!this.j || !this.j.gripTip) return null;
+    this.group.updateMatrixWorld(true);
+    return this.j.gripTip.getWorldPosition(out);
+  }
+
+  // ------------------------------------------------------------------ the Hollow's gear
+  // The Thrall Crown (snapshot crown [grip 0..1, pulse 0..1], or null): a band of black chitin round the skull with a
+  // ring of spines gripping it - the tighter its grip, the closer they lie - green light along their edges, and a ribbed
+  // plate down the nape to the plug its cables run from (crownPoint). Two meshes (crownGeometry, shared by every crown
+  // gripping as hard); the grip lays the spines closer, the pulse (eased: a punishment never jumps the light) brightens
+  // them and quickens their slow throb (at most 1.6 Hz, +-22%).
+  setCrown(cr) {
+    const on = Array.isArray(cr);
+    if (!on) {
+      if (this.crown) { this._dropGear(this.crown); this.crown = null; this.crownAnchor = null; }
+      return;
+    }
+    if (!this.crown && this.j && this.j.head) this._buildCrown();
+    if (!this.crown) return;
+    const grip = clamp(Number.isFinite(cr[0]) ? cr[0] : 1), pulse = clamp(Number.isFinite(cr[1]) ? cr[1] : 0);
+    this.crown.userData.grip = grip; this.crown.userData.pulse = pulse;
+  }
+
+  _buildCrown() {
+    const g = new THREE.Group(); g.name = 'crown';
+    const chitin = shadedMaterial({ color: 0x1a1c20 });
+    const glow = glowMaterial(HOLLOW_GREEN, 0.6);
+    this.gearMats.push(chitin);
+    // (two meshes for the whole crown - its chitin and its light - shared by every crown with the same grip)
+    const q = 0.9, parts = crownGeometry(q);
+    const body = new THREE.Mesh(parts[0], chitin), light = new THREE.Mesh(parts[1], glow);
+    g.add(body, light);
+    const anchor = new THREE.Object3D(); anchor.position.set(0, -2.0, 4.9); g.add(anchor);
+    g.userData = { body, light, glow, q, grip: 1, pulse: 0, pulseS: 0, ph: Math.random() * 6 };
+    this.crownAnchor = anchor;
+    this.j.head.add(g);
+    this.crown = g;
+    this._applyLight();
+  }
+
+  // The hive mark (snapshot mark: 1 the glowing sigil while held, 2 the scar it leaves): on the back of the left hand.
+  setMark(k) {
+    k = k === 1 || k === 2 ? k : 0;
+    if (k === this.markKind) return;
+    if (this.markMesh) { this._dropGear(this.markMesh); this.markMesh = null; }
+    this.markKind = k;
+    if (!k || !this.j || !this.j.elbowL) return;
+    const tex = sigilTexture();
+    // the sigil glows (unlit: as green at night as by day); the scar is a faint pale mark in the skin, lit like it
+    const m = k === 1 ? new THREE.MeshBasicMaterial({ map: tex, color: '#6bffa0', transparent: true, alphaTest: 0.3, depthWrite: false })
+      : shadedMaterial({ map: tex, color: 0xd09088, transparent: true, opacity: 0.68, alphaTest: 0.3, depthWrite: false });
+    if (k === 2) this.gearMats.push(m);
+    const mesh = new THREE.Mesh(gearPlane(1.3, 1.3), m);
+    const B = this.B;
+    mesh.position.set(-B.armW / 2 - 0.27, -B.lowerArm + 1.0, 0);           // the outer side of the left hand
+    mesh.rotation.y = -Math.PI / 2;
+    mesh.name = 'hive_mark';
+    this.j.elbowL.add(mesh);
+    this.markMesh = mesh;
+    this._applyLight();
+  }
+
+  // The tow tether's throat clamp (snapshot lead set): a collar of black chitin with a green seam and a socket at the
+  // front where the tether is fixed (collarPoint).
+  setClamp(on) {
+    on = !!on;
+    if (on === !!this.clamp) return;
+    if (!on) { this._dropGear(this.clamp); this.clamp = null; this.clampAnchor = null; return; }
+    if (!this.j || !this.j.head) return;
+    const g = new THREE.Group(); g.name = 'throat_clamp';
+    const chitin = shadedMaterial({ color: 0x15171a });
+    const glow = glowMaterial(HOLLOW_GREEN, 0.75);
+    this.gearMats.push(chitin);
+    const parts = clampGeometry();
+    g.add(new THREE.Mesh(parts[0], chitin), new THREE.Mesh(parts[1], glow));
+    const anchor = new THREE.Object3D(); anchor.position.set(0, CLAMP_Y - 1.3, -CLAMP_W / 2 - 0.5); g.add(anchor);
+    g.userData = { glow };
+    this.clampAnchor = anchor;
+    this.j.head.add(g);
+    this.clamp = g;
+    this._applyLight();
+  }
+
+  // A cloaking Stalker (snapshot cloak 0..1): the body fades to a faint rim of bent light (glowShadedMaterial). Eased in
+  // and out; the materials go transparent only while it is cloaked (a program of its own: three.js switches it).
+  setCloak(k, dt) {
+    if (!this.alien) return;
+    const want = clamp(Number.isFinite(k) ? k : 0);
+    this.cloakF += (want - this.cloakF) * (1 - Math.exp(-Math.max(0, dt || 0) * 3));
+    if (Math.abs(this.cloakF - want) < 0.002) this.cloakF = want;
+    const on = this.cloakF > 0.004;
+    if (on !== this.cloakOn) {
+      this.cloakOn = on;
+      for (const m of this.materials) { m.transparent = on; m.depthWrite = !on; m.needsUpdate = true; }
+    }
+    for (const m of this.materials) if (m.userData.uCloak) m.userData.uCloak.value = this.cloakF;
+  }
+
+  _dropGear(o) {
+    if (!o) return;
+    if (o.parent) o.parent.remove(o);
+    o.traverse((x) => {
+      if (x.geometry && !x.geometry.userData.shared) x.geometry.dispose();
+      if (x.material) { const i = this.gearMats.indexOf(x.material); if (i >= 0) this.gearMats.splice(i, 1); x.material.dispose(); }
+    });
+  }
+
+  // the whole figure turned for a device's pose (entities.js, each frame while held; null when the hold ends)
+  holdPlace(hold, dt) { holdGroup(this, hold, dt); }
+
+  // per update: the gear on or off as the snapshot says, its light animated; the cloak; the true form's glow; a Mask's glint
+  _gear(s, dt, ctx, open) {
+    this.setCrown(Array.isArray(s.crown) ? s.crown : null);
+    this.setMark(s.mark);
+    this.setClamp(!!s.lead);
+    const cr = this.crown;
+    if (cr) {
+      const u = cr.userData;
+      u.pulseS += (u.pulse - u.pulseS) * (1 - Math.exp(-dt * 3));          // eased: a punishment brightens it over ~0.3 s
+      u.ph = (u.ph + dt * Math.PI * 2 * (0.35 + 1.25 * u.pulseS)) % (Math.PI * 200);
+      u.glow.opacity = clamp((0.45 + 0.55 * u.pulseS) * (1 + 0.22 * Math.sin(u.ph)));
+      const q = Math.round(u.grip * 10) / 10;                              // the spines lie closer the harder it grips
+      if (q !== u.q) { const parts = crownGeometry(q); u.body.geometry = parts[0]; u.light.geometry = parts[1]; u.q = q; }
+    }
+    if (this.markMesh && this.markKind === 1) this.markMesh.material.opacity = 0.82 + 0.12 * Math.sin(this.t * 1.3);
+    if (this.clamp) this.clamp.userData.glow.opacity = 0.6 + 0.12 * Math.sin(this.t * 1.1);
+    if (this.alien) {
+      this.setCloak(s.cloak, dt);
+      const lit = s.dead ? 0.12 : this.alien.glow;
+      for (const m of this.materials) {
+        if (m.userData.uGlow) m.userData.uGlow.value = lit * (0.88 + 0.12 * Math.sin(this.t * 1.2));
+        if (m.userData.uTime) m.userData.uTime.value = this.t;
+      }
+    }
+    if (this.mask) this._glint(ctx, open, dt);
+  }
+
+  // A Mask's glint: a green point of light on each eye's highlight - unlit and additive, so only the dark shows it - when
+  // the light where it stands is low and its eyes are open, now and then, fading in and out slowly (MaskTells)
+  _glint(ctx, open, dt) {
+    const d = Number.isFinite(ctx.dist) ? ctx.dist : 0;
+    // (the eyes' opening followed gently: a flutter of the lids dims the glint a little, never flickers it)
+    this.glintOpen = (this.glintOpen ?? 1) + (clamp(open) - (this.glintOpen ?? 1)) * (1 - Math.exp(-Math.max(0, dt || 0) * 5));
+    const want = clamp(this.mask.tell ?? 0.5) * darkness(this.lightF) * (this.tellEnv || 0) * this.glintOpen * clamp(1 - (d - 10) / 14);
+    if (want < 0.004 && !this.glint) return;
+    if (!this.glint) {
+      const g = new THREE.Group(); g.name = 'mask_glint';
+      const dot = glowMaterial('#8affb4', 0), halo = glowMaterial(HOLLOW_GREEN, 0, haloTexture());
+      for (let i = 0; i < 2; i++) {
+        const q = new THREE.Mesh(gearPlane(0.5, 0.5), dot); q.position.z = -4.15; q.rotation.y = Math.PI; g.add(q);
+        const hq = new THREE.Mesh(gearPlane(1.6, 1.6), halo); hq.position.z = -4.16; hq.rotation.y = Math.PI; g.add(hq);
+      }
+      g.userData = { dot, halo };
+      this.j.head.add(g);
+      this.glint = g;
+    }
+    const hl = (this.face && this.face.hl) || [];
+    const g = this.glint, u = g.userData;
+    u.dot.opacity = want * 0.85; u.halo.opacity = want * 0.3;
+    g.visible = want > 0.004 && hl.length > 0;
+    for (let i = 0; i < 2; i++) {
+      const p = hl[i] || hl[0];
+      if (!p) continue;
+      const x = 4 - (p[0] + 0.5) / 2, y = 8 - (p[1] + 0.5) / 2;               // the face canvas's (0,0) is at (+4, 8)
+      g.children[i * 2].position.set(x, y, -4.15); g.children[i * 2 + 1].position.set(x, y, -4.16);
+    }
   }
 
   setPregnancy(f) {
@@ -587,12 +952,16 @@ export class HumanModel {
   // s: {anim, pose, expr:[name,i], look:[x,y,z]|['yaw',v]|null, held, crouch, duck, sit, sleep, dead, uncon, speech, speed, yaw}
   // and, for a portrait (selfview.js), optionally: lids (0..1, the eyelids - closed below 0.3 without lying down),
   // flinch (0..1: the head jerks back, the shoulders come up), breath ([rate, depth]: panting, the slow breath of sleep)
+  // and, held by the Hollow: hold {k, m, sg, sa, ey, sp...} (hollow/poses.js); their gear: crown, mark, lead; cloak
   update(dt, s, ctx = {}) {
     this.t += dt;
     const B = this.B, S = this.s;
     const px = (m) => m / S;                         // metres to skin pixels
     const anim = s.dead || s.uncon ? 'down' : (s.anim || 'idle');
-    const speed = s.speed || 0;
+    // held in one of the Hollow's devices: only the wheel walks (in place, at its step speed); a body carried along by a
+    // beam, a sling or a belt never walks on air
+    const hold = s.disp ? null : holdOf(s);
+    const speed = hold ? (holdSpeed(hold) ?? 0) : (s.speed || 0);
     const moving = speed > 0.25;
     const fem = B.fem, kid = 1 - B.grow;
     const stride = this.dims.legLen * 1.15;
@@ -610,7 +979,7 @@ export class HumanModel {
     p.shLY = 0; p.shRY = 0;
     p.hipLX = 0; p.hipRX = 0; p.knL = 0; p.knR = 0; p.anL = 0; p.anR = 0; p.hipLZ = 0; p.hipRZ = 0;
     p.headZ = 0; p.pelvisY = 0; p.pelvisZ = 0;
-    const still = !moving && !s.sit && !s.sleep && !s.dead && !s.uncon && (anim === 'idle' || anim === 'talk' || anim === 'stand_guard');
+    const still = !hold && !moving && !s.sit && !s.sleep && !s.dead && !s.uncon && (anim === 'idle' || anim === 'talk' || anim === 'stand_guard');
     // ---- standing at rest: weight shifts (more hip for women), breathing, idle variety and small fidgets
     if (still) {
       const w8 = Math.sin(this.t * 0.35 + B.legLen * 3);
@@ -761,9 +1130,14 @@ export class HumanModel {
       case 'crouch': case 'sneak': p.hipLX += 0.9; p.hipRX += 0.9; p.knL -= 1.5; p.knR -= 1.5; p.anL += 0.6; p.anR += 0.6; lean += 0.35; break;
       default: break;
     }
+    // ---- held in one of the Hollow's devices: the device decides (out cold in a frame, she hangs in it - never lies down
+    // but in a berth)
+    if (hold) lieDown = 0;
     // ---- poses (server-chosen or idle) - never on the dead, who lie straight and still
     if (!s.dead) this._pose(p, s.pose, B);
     else { p.shLZ = -0.25; p.shRZ = 0.25; p.elL = 0.2; p.elR = 0.25; p.headZ = 0.25; p.knL = -0.1; p.knR = -0.05; }
+    // ---- the true form's stance (hollow/alien.js): bent forward by its caste's hunch, the head raised, arms held off
+    if (this.alien && !s.dead && !s.disp && !hold && !lieDown && !s.sit) alienPosture(p, this.alien, this.t);
     // ---- the body shows the feeling: posture, tension and tremble layered over whatever they are doing
     const busyAnim = ['cheer', 'giddy', 'cry', 'despair', 'rage', 'sulk', 'dance', 'sleep', 'down', 'dead', 'faint', 'unconscious', 'fight_stance'].includes(anim);
     if (!lieDown && !busyAnim) this._emotionLayer(p, s, B, moving, (o) => { if (o.lean) lean += o.lean; if (o.dy) hipsY += o.dy; });
@@ -775,18 +1149,23 @@ export class HumanModel {
     }
     // ---- held in a Display Stand's field (display_pose.js): the cuffs pose the floating body, the person's own state
     // (struggle, sag, a flinch, dizziness, the mode's head) moves it; out cold or dozing they hang limp, never lie down
+    // ---- held in a device of the Hollow (hollow/poses.js): its fixed pose - lying, standing, seated, curled, kneeling,
+    // floating - moved by her own struggle, sag and mode
+    let ho = null;
     if (s.disp) { const o = displayPose(this, p, s, dt); lieDown = 0; hipsY = o.hipsY; lean = o.lean; }
-    if ((s.crouch || s.duck) && !s.disp) { p.hipLX += 0.7; p.hipRX += 0.7; p.knL -= 1.2; p.knR -= 1.2; p.anL += 0.45; p.anR += 0.45; lean += s.duck ? 0.45 : 0.3; }
-    if (s.sit && !lieDown && !s.disp) {
+    else if (hold) { ho = holdPose(this, p, s, hold, dt); lieDown = ho.lie ? 1 : 0; hipsY = ho.hipsY; lean = ho.lean; if (ho.spin) spin = ho.spin; }
+    const fixed = !!(s.disp || hold);      // (held: never crouching, sitting, holding something or planting the feet)
+    if ((s.crouch || s.duck) && !fixed) { p.hipLX += 0.7; p.hipRX += 0.7; p.knL -= 1.2; p.knR -= 1.2; p.anL += 0.45; p.anR += 0.45; lean += s.duck ? 0.45 : 0.3; }
+    if (s.sit && !lieDown && !fixed) {
       hipsY = px(0.04) + B.legD * 0.3; p.hipLX = 1.5; p.hipRX = 1.5; p.knL = -1.45; p.knR = -1.45; p.anL = 0; p.anR = 0;
       if (fem > 0.5) { p.hipLZ = 0.06; p.hipRZ = -0.06; p.knL = -1.35; p.knR = -1.55; }
       if (anim === 'idle' || anim === 'sit') { p.shLX = 0.35; p.shRX = 0.35; p.elL = 0.75; p.elR = 0.75; if (fem > 0.5) { p.shLY = -0.35; p.shRY = 0.35; } }
     }
-    if (s.held && !s.dead && !s.disp && !['hammer', 'chop', 'mine', 'saw', 'build', 'eat', 'drink', 'play_music', 'dance'].includes(anim) && !s.pose) {
+    if (s.held && !s.dead && !fixed && !['hammer', 'chop', 'mine', 'saw', 'build', 'eat', 'drink', 'play_music', 'dance'].includes(anim) && !s.pose) {
       p.elR = Math.max(p.elR, 0.7); p.shRX = Math.max(p.shRX, 0.25);
     }
     // ---- foot planting on steps and slabs (two-bone IK on each leg)
-    if (!moving && !lieDown && !s.sit && !s.disp && ctx.ground && anim !== 'farm' && anim !== 'pickup' && anim !== 'squat' && anim !== 'kneel') {
+    if (!moving && !lieDown && !s.sit && !fixed && ctx.ground && anim !== 'farm' && anim !== 'pickup' && anim !== 'squat' && anim !== 'kneel') {
       const gl = px(ctx.ground(-1)), gr = px(ctx.ground(1));
       for (const [side, gh] of [['L', gl], ['R', gr]]) {
         if (gh > px(0.02) && gh < px(0.6)) {
@@ -799,7 +1178,8 @@ export class HumanModel {
       }
     }
     // ---- keep the feet (or a kneeling knee) on the ground: the pelvis height follows the lowest point of the legs
-    if (!s.sit && !lieDown && !s.disp && anim !== 'jump') {
+    // (a device's standing and kneeling poses too: a frame's sag, the wheel's step, the echo's knees)
+    if (!s.sit && !lieDown && (!fixed || (ho && ho.follow)) && anim !== 'jump') {
       const low = (h, kn) => { const ky = -B.thighLen * Math.cos(h); return Math.min(ky, ky - B.shinLen * Math.cos(h + kn)); };
       const lowest = Math.min(low(p.hipLX, p.knL), low(p.hipRX, p.knR));
       hipsY = -lowest + (hipsY - B.legLen);           // keep extra offsets (dance bounce, stance) on top
@@ -832,44 +1212,56 @@ export class HumanModel {
       const fwd = Math.max(0, c.hipLX, c.hipRX), back = Math.max(0, -Math.min(c.hipLX, c.hipRX));
       const spread = Math.max(0, -(c.hipLZ || 0), c.hipRZ || 0);
       const shin = Math.max(c.hipLX + c.knL, c.hipRX + c.knR);
-      for (const sk of this.skirts) sk.update({ fwd, back, spread, shin });
+      for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: c.lie });
     }
     // ---- look-at with neck and head limits; the server turns the body when the target leaves the cone
-    // pitch: positive bows the head (looks down)
+    // pitch: positive bows the head (looks down). A device that holds the head (the memory loom's halo, the organ's
+    // plate, the chrysalis) ignores a look target; lying in a berth the head may still turn from side to side.
     let tyaw = 0, tpitch = c.headX || 0;
-    if (s.look && s.look[0] !== 'yaw' && ctx.worldPos) {
+    if (s.look && s.look[0] !== 'yaw' && ctx.worldPos && !(ho && !ho.look)) {
       const eye = ctx.worldPos.clone(); eye.y += this.dims.H * 0.9;
       const dx = s.look[0] - eye.x, dy = s.look[1] - eye.y, dz = s.look[2] - eye.z;
       const yawTo = Math.atan2(-dx, -dz);
       tyaw = angleDiff((s.yaw || 0) + (this.spinA || 0), yawTo);
       tpitch = -Math.atan2(dy, Math.hypot(dx, dz)) + (c.headX || 0) * 0.5;
     } else if (c.headY) tyaw = c.headY;
-    if (c.lie > 0.3) { tyaw = 0; tpitch = 0; }        // lying down: the head rests
+    if (c.lie > 0.3) { tpitch = 0; if (!(ho && ho.headLying)) tyaw = 0; }     // lying down: the head rests
     const lim = 1.22;  // ~70 degrees
     const hy = clamp(tyaw, -lim, lim), hp = clamp(tpitch, -0.5, 0.6);
     this.headYaw = lerp(this.headYaw, hy, 1 - Math.exp(-dt * 6));
     this.headPitch = lerp(this.headPitch, hp, 1 - Math.exp(-dt * 6));
-    j.neck.rotation.set(-this.headPitch * 0.35, this.headYaw * 0.4, 0);
+    j.neck.rotation.set(-this.headPitch * 0.35 + (c.neckX || 0), this.headYaw * 0.4, 0);     // (neckX: tipped back further)
     j.head.rotation.set(-this.headPitch * 0.65, this.headYaw * 0.6, (c.headZ || 0) + Math.sin(this.t * 0.7) * 0.015);
-    // eyes: what the head can't turn to, the eyes follow (iris moves a texel left/right, up/down)
+    // eyes: what the head can't turn to, the eyes follow (iris moves a texel left/right, up/down); a device may move them
     const ey = clamp(tyaw - hy, -0.5, 0.5), ep = clamp(tpitch - hp, -0.4, 0.4);
-    this.eyeYaw = lerp(this.eyeYaw, ey + Math.sin(this.t * 0.37) * 0.05, 1 - Math.exp(-dt * 18));
-    this.eyePitch = lerp(this.eyePitch, ep, 1 - Math.exp(-dt * 18));
+    const gz = ho && ho.gaze;
+    this.eyeYaw = lerp(this.eyeYaw, (gz ? gz[0] * 0.22 : ey) + Math.sin(this.t * 0.37) * 0.05, 1 - Math.exp(-dt * 18));
+    this.eyePitch = lerp(this.eyePitch, gz ? gz[1] * 0.22 : ep, 1 - Math.exp(-dt * 18));
     // ---- face: blinking, expression, talking
-    const [en, ei] = s.expr || ['neutral', 0];
+    const [en, ei] = (ho && ho.expr) || s.expr || ['neutral', 0];
     // (held in a field, the eyes follow the person's state too: squeezed shut enduring it, half-lidded hanging limp)
     // (a portrait sets the lids itself: half-lidded and tired, shut asleep - upright, not lying down)
-    const lids = Number.isFinite(s.lids) ? clamp(s.lids) : s.disp && Number.isFinite(s.disp.ey) ? clamp(s.disp.ey) : 1;
+    // (held in a device: the lids the server sends, or the mode's)
+    const lids = Number.isFinite(s.lids) ? clamp(s.lids) : s.disp && Number.isFinite(s.disp.ey) ? clamp(s.disp.ey) : ho ? clamp(ho.lids) : 1;
     const shut = lids < 0.3 && !(s.sleep || s.dead || s.uncon);
     const closed = !!(s.sleep || s.dead || s.uncon || lids < 0.3);
-    this.blinkT -= dt;
-    if (this.blinkT <= 0) { this.blink = 0.16; this.blinkT = 1.8 + Math.random() * 4.5; if (Math.random() < 0.12) this.blinkT = 0.35; }
-    this.blink = Math.max(0, this.blink - dt);
-    const open = closed ? 0 : Math.min(lids, this.blink > 0 ? (this.blink > 0.11 || this.blink < 0.04 ? 0.5 : 0.1) : 1);
+    // blinking: a person's every few seconds; a Mask's (and a true form's) its own way - long stares, then a slow blink or
+    // a flutter of three (hollow/alien.js MaskTells); none while a device holds the eyes open
+    let lid = 1;
+    if (this.tells) { const tl = this.tells.step(dt); lid = tl.open; this.tellEnv = tl.glint; }
+    else {
+      this.blinkT -= dt;
+      if (this.blinkT <= 0) { this.blink = 0.16; this.blinkT = 1.8 + Math.random() * 4.5; if (Math.random() < 0.12) this.blinkT = 0.35; }
+      this.blink = Math.max(0, this.blink - dt);
+      lid = this.blink > 0 ? (this.blink > 0.11 || this.blink < 0.04 ? 0.5 : 0.1) : 1;
+    }
+    if (ho && ho.noBlink) lid = 1;
+    const open = closed ? 0 : Math.min(lids, lid);
     let talk = 0;
-    if (s.speech && (!closed || shut)) {
+    const talking = s.speech ? 1 : ho ? ho.talk || 0 : 0;
+    if (talking && (!closed || shut)) {
       this.talkT += dt;
-      talk = (Math.sin(this.talkT * 15) * 0.5 + 0.5) * (Math.sin(this.talkT * 2.7) > -0.55 ? 1 : 0.05);
+      talk = (Math.sin(this.talkT * 15) * 0.5 + 0.5) * (Math.sin(this.talkT * 2.7) > -0.55 ? 1 : 0.05) * talking;
     } else this.talkT = 0;
     const blush = en === 'blushing' || en === 'smitten' || en === 'ashamed' ? clamp(ei * 1.5) : 0;
     if (!ctx.far) {
@@ -877,14 +1269,18 @@ export class HumanModel {
       // (eyes shut in the field keep the face's feeling - a pained squeeze reads as shut - rather than a sleepy face)
       this.face.update({ expr: [closed && !s.dead && !shut ? 'sleepy' : en, ei], open, gaze: g, talk, blush, closed: closed && !(shut && en === 'pain'), dead: s.dead });
     }
-    // ---- hair, tails and capes sway with movement
+    // ---- hair, tails and capes sway with movement (a true form's dorsal tubes drift on their own, slowly)
     for (const h of this.hinges) {
       const tgt = h.cape ? 0.2 + clamp(speed * 0.12, 0, 0.7) : clamp(speed * 0.07, 0, 0.35) * h.sway;
-      const wob = Math.sin(this.t * (moving ? 6 : 1.6) + h.k) * (moving ? 0.07 : 0.025) * h.sway;
+      const wob = Math.sin(this.t * (moving ? 6 : 1.6) + h.k) * (moving ? 0.07 : 0.025) * h.sway + (h.drift ? Math.sin(this.t * 0.8 + h.k) * h.drift : 0);
       h.piv.rotation.x = lerp(h.piv.rotation.x, tgt + wob - (c.lean || 0) * 0.5, 1 - Math.exp(-dt * 6));
       if (h.swing) h.piv.rotation.z = lerp(h.piv.rotation.z, Math.sin(this.t * 1.3 + h.k) * 0.06 + (c.pelvisY || 0) * 0.3 * h.side, 1 - Math.exp(-dt * 5));
+      // (the figure turned on its side - curled in a cradle: hanging hair falls the way the ground is)
+      if (this.holdTurn && !h.drift) h.piv.rotation.z = lerp(h.piv.rotation.z, -this.holdTurn.rz * 0.9, 1 - Math.exp(-dt * 5));
     }
-    this.setHeld(s.held || null);
+    this.setHeld(fixed ? null : s.held || null);
+    // ---- the Hollow's gear and looks: the crown, the hive mark, the throat clamp; the cloak and the glow; a Mask's glint
+    this._gear(s, dt, ctx, ctx.far ? 0 : open);
   }
 
   // emotional body language. s.em = [strongest feeling, intensity], s.cold = cold stress, s.pain = pain

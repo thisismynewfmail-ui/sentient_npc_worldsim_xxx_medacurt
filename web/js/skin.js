@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { REG } from './reg.js';
 import { hexToRgb, clamp, lerp, mix, shade, rng, hash3 } from './util.js';
+import { isAlienApp, alienLook, alienPieces } from './hollow/alien.js';
 
 export const U = 2;                 // texels per skin pixel
 export const AU = 128;              // atlas size in skin pixels
@@ -192,6 +193,7 @@ function clothPainter(inst, opts = {}) {
 // ----------------------------------------------------------------------------- the person
 // B: body measures from person.js (skin pixels): sex, fem, child, form, slimTex, chestW, hipsW, hipsD, armW ...
 export function paintSkin(app, B) {
+  if (isAlienApp(app)) return paintAlien(app, B);          // one of the Hollow in its true form (below)
   const P = new Pix(AT, AT);
   const L = partLayout(B.slimTex);
   const sk = hexToRgb(app.skin || '#e6c4a0');
@@ -1169,7 +1171,7 @@ function hairPieces(ctx) {
         for (const sx of [-1, 1]) tie(ctx, 'head', [sx * 4.45, 6.3, 1.6], 3 + sx);
         break;
       }
-      case 'braid_back': hairBox('braid', 'head', [2, 9, 2], [0, 0.5 - 4.5, 3.4], { braid: true, extra: { hinge: [0, 0.5, 3.4], sway: 0.6, swing: true } }); tie(ctx, 'head', [0, -8.2, 3.4], 4); break;
+      case 'braid_back': hairBox('braid', 'head', [2, 9, 2], [0, 0.5 - 4.5, 3.4], { braid: true, extra: { hinge: [0, 0.5, 3.4], sway: 0.6, swing: true } }); tie(ctx, 'head', [0, -8.2, 3.4], 4, 'braid'); break;
       case 'braids_twin': for (const sx of [-1, 1]) hairBox('braid' + sx, 'head', [1.8, 9, 1.8], [sx * 4.6, 1 - 4.5, -0.8], { braid: true, extra: { hinge: [sx * 4.6, 1, -0.8], sway: 0.4, swing: true } }); break;
       case 'bun_back': if (!covered) { hairBox('bun', 'head', [3.2, 3.2, 2.6], [0, 4.8, 5.0], {}); } break;
       case 'bun_top': if (!topHidden) { hairBox('bun', 'head', [3.6, 3, 3.6], [0, 9.8, 0.6], { ring: 0 }); } break;
@@ -1188,12 +1190,13 @@ function hairPieces(ctx) {
   }
 }
 
-function tie(ctx, joint, pos, k) {
+// a hair tie; follow: the hinged piece it binds the end of (it swings with it)
+function tie(ctx, joint, pos, k, follow) {
   const col = [[200, 60, 80], [60, 60, 70], [230, 200, 80], [90, 140, 220], [200, 60, 80]][((ctx.seed + k) % 5 + 5) % 5];
   const reg = boxRegion(ctx, 1.2, 1.2, 1.2);
   if (!reg) return;
   paintRegion(ctx, reg, (f, x, y) => shade(col, 0.9 + ((x + y) % 2) * 0.1));
-  addPiece(ctx, { name: 'tie', joint, kind: 'box', size: [1.4, 1.2, 1.4], pos, reg });
+  addPiece(ctx, { name: 'tie', joint, kind: 'box', size: [1.4, 1.2, 1.4], pos, reg, follow });
 }
 function stick(ctx, pos, rz) {
   const reg = boxRegion(ctx, 0.5, 0.5, 6);
@@ -1499,4 +1502,245 @@ function hatPiece(ctx, inst) {
     default: box('crown', [9, 3.4, 9], [0, 7.0, 0]); break;
   }
   ctx.info.hat = st;
+}
+
+// ----------------------------------------------------------------------------- the Hollow's true form
+// A biomechanical carapace in the person's own layout (docs/hollow.md "Appearance"; the look from hollow/alien.js):
+// black glossy chitin - the ribcage curving round the chest, plates down the belly, a column of vertebrae on the back,
+// ringed segments on the limbs - with a sheen column on every face, darker edges, and green veins painted dim into the
+// skin and bright into a second canvas in the same layout, the glow map (person.js adds it after the lighting, so the
+// night never dims it). The over layer is clear but for the raised ribs. The head front is smooth and dark: face.js
+// AlienFace draws the slit eyes on it. The pieces (cranium, tubes, claws, the castes' own) are painted here, glow and all.
+function paintAlien(app, B) {
+  const look = B.alien || alienLook(app);
+  const P = new Pix(AT, AT), G = new Pix(AT, AT);
+  const L = partLayout(B.slimTex);
+  const seed = (look.seed || app.seed || 7) | 0;
+  const hue = look.rgb;
+  const base = look.base;
+  const col = {
+    base, hue,
+    ridge: look.pale ? [176, 168, 148] : mix(base, [118, 128, 140], 0.32),
+    groove: shade(base, 0.42),
+    sheen: mix(base, [160, 172, 188], 0.34),
+    vein: mix(base, hue, 0.3 * look.glow),
+    glow: shade(hue, look.glow),
+    bone: [186, 178, 156],
+  };
+  const ctx = { P, G, L, app, B, look, seed, col, pieces: [], shelf: new Shelf([[64, 0, 64, 128], [0, 64, 64, 64]]), info: { alien: look.caste } };
+  carapace(ctx);
+  alienFaceBase(ctx);
+  alienPieceSet(ctx);
+  const tex = (pix) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = AT;
+    canvas.getContext('2d').putImageData(new ImageData(pix.d, AT, AT), 0, 0);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.magFilter = THREE.NearestFilter;
+    texture.minFilter = THREE.NearestFilter;
+    texture.generateMipmaps = false;
+    return { canvas, texture };
+  };
+  const skin = tex(P), glow = tex(G);
+  return { canvas: skin.canvas, texture: skin.texture, pieces: ctx.pieces, info: ctx.info, layout: L, glow };
+}
+
+// a vein's texel: dim in the skin, bright in the glow map (k: how bright)
+function vein(ctx, x, y, k = 1) {
+  ctx.P.set(x, y, mix(ctx.col.vein, ctx.col.glow, 0.25 * k));
+  ctx.G.set(x, y, shade(ctx.col.glow, 0.55 + 0.45 * k));
+}
+
+function carapace(ctx) {
+  const { P, L, col, seed } = ctx;
+  const n = (x, y) => noise(x, y, seed + 17);
+  const FACE = { front: 1.0, back: 0.9, right: 0.8, left: 0.8, top: 1.12, bottom: 0.55 };
+  for (const key of Object.keys(L)) {
+    const part = L[key];
+    const F = boxFaces(part.base, part.w, part.h, part.d);
+    for (const [face, r] of Object.entries(F)) {
+      const fw = r[2] * U, fh = r[3] * U, X = r[0] * U, Y = r[1] * U;
+      for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
+        let c = shade(col.base, FACE[face] * (0.88 + n(X + x, Y + y) * 0.24));
+        if (face !== 'top' && face !== 'bottom') {
+          if (x === 0 || x === fw - 1) c = shade(c, 0.72);                   // darker edges: the boxes read rounded
+          const sx = Math.floor(fw * 0.3);
+          if (x === sx) c = mix(c, col.sheen, 0.55); else if (x === sx + 1) c = mix(c, col.sheen, 0.22);   // the gloss
+        }
+        P.set(X + x, Y + y, c);
+      }
+    }
+  }
+  const ridge = (c, k = 1) => P.set(c.x, c.y, mix(P.get(c.x, c.y), col.ridge, 0.55 * k));
+  const groove = (c) => P.set(c.x, c.y, col.groove);
+  const overL = (part, c, colour) => {
+    // the same texel on the over layer: a raised rib (0.25 px proud of the shell)
+    const ox = c.x + (part.over[0] - part.base[0]) * U, oy = c.y + (part.over[1] - part.base[1]) * U;
+    P.set(ox, oy, colour);
+  };
+  // the torso: the ribcage curving down from the breastbone, the belly's plates, the pelvis; the spine behind
+  band(L.body, 'base', 0, 12, (c) => {
+    const mid = Math.abs(c.fx - c.fw / 2 + 0.5);
+    if (c.face === 'front') {
+      if (c.sy < 12) {
+        if (mid < 1) { if (c.sy % 2 === 0) ridge(c, 0.8); else groove(c); return; }      // the breastbone
+        const r = Math.floor(c.sy + mid * 0.6) % 3;
+        if (r === 0) groove(c); else if (r === 1) ridge(c);
+      } else if (c.sy < 16) {
+        if (c.sy % 2 === 0) groove(c); else if (mid < c.fw * 0.3) ridge(c, 0.6);
+      } else if (Math.abs(mid - (c.sy - 15) * 0.6) < 0.6) groove(c);               // the pelvis: a V
+    } else if (c.face === 'back') {
+      if (mid < 1.5) { if (c.sy % 3 === 0) groove(c); else ridge(c, 0.9); return; }   // vertebrae
+      const r = Math.floor(c.sy - mid * 0.5 + 8) % 3;
+      if (c.sy < 16) { if (r === 0) groove(c); else if (r === 1) ridge(c, 0.7); }
+    } else if (c.face === 'right' || c.face === 'left') {
+      if (c.sy < 16) {
+        const r = c.sy % 3;
+        if (r === 0) groove(c); else if (r === 1) { ridge(c); overL(L.body, c, mix(col.base, col.ridge, 0.45)); }
+      }
+    }
+  });
+  // veins: down the flanks from the armpits to the waist, a pair under the ribs, glowing nodes down the spine
+  band(L.body, 'base', 0, 12, (c) => {
+    const mid = c.fx - c.fw / 2 + 0.5;
+    if ((c.face === 'right' || c.face === 'left') && c.sy < 15 && Math.round(c.fw / 2 + Math.sin(c.sy * 0.45 + (c.face === 'left' ? 2 : 0)) * 0.8) === c.fx) vein(ctx, c.x, c.y, 0.6);
+    if (c.face === 'front' && c.sy >= 8 && c.sy < 17 && Math.abs(Math.abs(mid) - (2.6 + Math.sin(c.sy * 0.5) * 0.6)) < 0.5) vein(ctx, c.x, c.y, 0.4);
+    if (c.face === 'back' && Math.abs(mid) < 0.6 && c.sy % 4 === 1 && c.sy < 20) vein(ctx, c.x, c.y, 1);
+  });
+  // limbs: ringed segments (raised every other ring), the joints darker, a vein down the outer side, the hands and feet
+  for (const [key, outer, arm] of [['rarm', 'right', 1], ['larm', 'left', 1], ['rleg', 'right', 0], ['lleg', 'left', 0]]) {
+    const part = L[key];
+    band(part, 'base', 0, 12, (c) => {
+      const seg = arm ? (c.sy < 12 ? c.sy % 4 : (c.sy - 12) % 3) : (c.sy < 12 ? c.sy % 4 : (c.sy - 12) % 3);
+      if (c.sy >= 11 && c.sy <= 12) { P.set(c.x, c.y, shade(col.groove, 0.8)); return; }        // elbow / knee
+      if (arm && c.sy >= 19) {                                                                   // the hand: knuckle plates
+        if (c.sy === 19) groove(c);
+        else if ((c.face === 'front' || c.face === 'back') && c.fx % 2 === 1) groove(c);
+        return;
+      }
+      if (!arm && c.sy >= 21) { P.set(c.x, c.y, shade(col.base, 0.7)); if (c.face === 'front' && c.fx % 2 === 0) groove(c); return; }   // talons
+      if (seg === 0) groove(c);
+      else if (seg === 1) { ridge(c, 0.8); if (c.sy < 11 && (c.sy >> 2) % 2 === 0) overL(part, c, mix(col.base, col.ridge, 0.22)); }
+      if (!arm && c.face === 'front' && c.sy > 12 && Math.abs(c.fx - c.fw / 2 + 0.5) < 0.6) ridge(c, 0.9);   // the shin's keel
+      // a vein down the outer side of the upper arm or thigh, a node or two below the joint
+      if (c.face === outer && Math.round(c.fw / 2 + Math.sin(c.sy * 0.5 + key.length) * 0.7) === c.fx && ((c.sy > 1 && c.sy < 10) || c.sy === 15 || c.sy === 16)) vein(ctx, c.x, c.y, 0.55);
+    });
+    faceIter(part, 'base', 'bottom', (c) => P.set(c.x, c.y, shade(col.base, 0.5)));
+  }
+  // the head: ribbed sides and back, a ridge down the back of the skull, a glowing seam round the neck
+  for (const face of ['right', 'left', 'back', 'top']) {
+    faceIter(L.head, 'base', face, (c) => {
+      if (face === 'top') { if (c.fy % 3 === 0) groove(c); else if (c.fy % 3 === 1) ridge(c, 0.6); return; }
+      if (c.fy === c.fh - 1) { vein(ctx, c.x, c.y, 0.7); return; }
+      if (face === 'back' && Math.abs(c.fx - c.fw / 2 + 0.5) < 1) { if (c.fy % 2) ridge(c); else groove(c); return; }
+      if (c.fy % 3 === 0) groove(c); else if (c.fy % 3 === 1) ridge(c, 0.5);
+      if (face !== 'back' && c.fy > 4 && c.fy < 12 && (face === 'right' ? c.fx === c.fw - 3 : c.fx === 2)) vein(ctx, c.x, c.y, 0.45);   // at the temples
+    });
+  }
+}
+
+// the head's front: a smooth dark face - deep sockets under the brow, cheekbones catching the light, a seam down the
+// jaw (face.js copies it and draws the slit eyes on top)
+function alienFaceBase(ctx) {
+  const { P, L, col, look } = ctx;
+  const f = boxFaces(L.head.base, 8, 8, 8).front;
+  const X = f[0] * U, Y = f[1] * U;
+  const face = look.pale ? mix(col.base, [120, 116, 108], 0.35) : mix(col.base, [64, 70, 78], 0.22);
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    let c = shade(face, 0.95 + noise(x, y, ctx.seed + 3) * 0.08 - y * 0.008);
+    const eyeL = x >= 1 && x <= 6, eyeR = x >= 9 && x <= 14;
+    if (y >= 5 && y <= 9 && (eyeL || eyeR)) c = shade(c, 0.5);                       // the sockets
+    if (y === 10 && (eyeL || eyeR)) c = mix(c, col.sheen, 0.45);                      // cheekbones
+    if (x === 0 || x === 15) c = shade(c, 0.75);
+    if (y >= 11 && (x === 7 || x === 8)) c = shade(c, 0.62);                          // the seam of the jaw
+    if (y >= 12 && y <= 13 && x >= 5 && x <= 10 && x % 2 === 0) c = shade(c, 0.78);    // a ribbed mouth, shut
+    P.set(X + x, Y + y, c);
+  }
+}
+
+// the pieces of hollow/alien.js, painted (once per shared look) and added
+function alienPieceSet(ctx) {
+  const { col, look } = ctx;
+  const regs = new Map();
+  const pale = (c) => (look.pale ? mix(c, col.bone, 0.55) : c);
+  const PAINT = {
+    chitin: (sp) => (f, x, y, fw, fh) => {
+      let c = shade(col.base, f === 'top' ? 1.1 : f === 'bottom' ? 0.6 : 0.9);
+      const along = f === 'right' || f === 'left' ? x : y;
+      if (along % 3 === 0) c = col.groove; else if (along % 3 === 1) c = mix(c, sp.pale ? col.bone : col.ridge, 0.5);
+      if (f !== 'top' && f !== 'bottom' && x === Math.floor(fw * 0.3)) c = mix(c, col.sheen, 0.4);
+      if (sp.glow === 'seam' && (f === 'top' || f === 'back') && Math.abs(x - fw / 2 + 0.5) < 0.6) return [c, 1];
+      if (sp.glow === 'edge' && f !== 'top' && f !== 'bottom' && y === fh - 1) return [c, 0.7];
+      return [c];
+    },
+    smooth: (sp) => (f, x, y, fw, fh) => {
+      let c = shade(col.base, f === 'top' ? 1.15 : f === 'bottom' ? 0.6 : 0.92);
+      if (x === Math.floor(fw * 0.3) || (f === 'top' && y === Math.floor(fh * 0.3))) c = mix(c, col.sheen, 0.55);
+      if (sp.glow === 'seam' && (f === 'top' || f === 'back') && Math.abs(x - fw / 2 + 0.5) < 0.6) return [c, 0.9];
+      return [c];
+    },
+    hood: () => (f, x, y, fw, fh) => {
+      if (f === 'front' || f === 'bottom') return null;                    // open in front, round the face
+      let c = shade(mix(col.base, [20, 26, 36], 0.4), f === 'top' ? 1.2 : 0.95);
+      if (x === Math.floor(fw * 0.3)) c = mix(c, col.sheen, 0.6); else if (x === Math.floor(fw * 0.3) + 1) c = mix(c, col.sheen, 0.25);
+      if ((f === 'right' || f === 'left') && y === fh - 1) c = col.groove;
+      if ((f === 'top' || f === 'back') && Math.abs(x - fw / 2 + 0.5) < 0.6) return [c, 0.85];
+      return [c];
+    },
+    tube: () => (f, x, y, fw, fh) => {
+      if (f === 'top') return [col.groove, 1];                               // the open, glowing tip
+      let c = y % 2 === 0 ? col.groove : shade(col.base, 1.05);
+      if (y % 2 === 1 && x === 0) c = mix(c, col.sheen, 0.5);
+      if (f !== 'bottom' && y < 2) return [mix(c, col.vein, 0.5), 0.75];
+      return [c];
+    },
+    claw: () => (f, x, y, fw, fh) => {
+      const tip = f === 'bottom' || y >= fh - 2;
+      let c = tip ? pale(mix(col.bone, col.base, 0.35)) : shade(col.base, 0.95);
+      if (!tip && x === 0) c = mix(c, col.sheen, 0.6);
+      return [c];
+    },
+    bone: (sp) => (f, x, y, fw, fh) => {
+      let c = shade(col.bone, f === 'bottom' ? 0.6 : (0.82 + noise(x, y, 31) * 0.18));
+      if ((f === 'right' || f === 'left') && x % 3 === 0) c = shade(c, 0.7);
+      if (sp.glow === 'edge' && (f === 'top' || ((f === 'front' || f === 'back') && y < 1))) return [c, 0.8];
+      if (sp.glow === 'tip' && (f === 'top' || y < 1)) return [c, 0.9];
+      return [c];
+    },
+    tendril: () => (f, x, y, fw, fh) => {
+      const c = shade(mix(col.base, [40, 52, 50], 0.5), 0.9 + (y % 3 === 0 ? 0.25 : 0));
+      if (f === 'bottom' || y >= fh - 1) return [mix(c, col.vein, 0.6), 1];
+      return [c];
+    },
+    apron: (sp) => (f, x, y, fw, fh) => {
+      let c = shade(col.base, f === 'front' ? 1.0 : 0.8);
+      if (y % 3 === 0) c = pale(mix(col.ridge, col.bone, 0.25));
+      else if (y % 3 === 2) c = col.groove;
+      if (x === 0 || x === fw - 1) c = shade(c, 0.7);
+      if (f === 'front' && x === Math.floor(fw * 0.3)) c = mix(c, col.sheen, 0.35);
+      if (f === 'front' && Math.abs(x - fw / 2 + 0.5) < 0.6 && y % 3 !== 0) return [c, 0.5];
+      return [c];
+    },
+  };
+  for (const sp of alienPieces(ctx.B, look)) {
+    let reg = sp.share ? regs.get(sp.share) : null;
+    if (!reg) {
+      reg = boxRegion(ctx, sp.size[0], sp.size[1], sp.size[2]);
+      if (!reg) continue;
+      const fn = (PAINT[sp.mat] || PAINT.chitin)(sp);
+      for (const [face, r] of Object.entries(reg.faces)) {
+        const fw = Math.round(r[2] * U), fh = Math.round(r[3] * U), X = Math.round(r[0] * U), Y = Math.round(r[1] * U);
+        for (let y = 0; y < fh; y++) for (let x = 0; x < fw; x++) {
+          const o = fn(face, x, y, fw, fh);
+          if (!o) continue;
+          ctx.P.set(X + x, Y + y, o[1] ? mix(o[0], col.vein, 0.4) : o[0]);
+          if (o[1]) ctx.G.set(X + x, Y + y, shade(col.glow, o[1]));
+        }
+      }
+      if (sp.share) regs.set(sp.share, reg);
+    }
+    addPiece(ctx, { name: sp.name, joint: sp.joint, kind: 'box', size: sp.size, pos: sp.pos, rot: sp.rot, reg,
+      hinge: sp.hinge, sway: sp.sway, drift: sp.drift, alien: true });
+  }
 }

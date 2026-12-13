@@ -34,6 +34,7 @@ const EXPR = {
   sleepy: ['lidded', [0, 0], 'small'],
   playful: ['wink', [1, 0], 'grin'],
   dreamy: ['lidded', [1, 1], 'smile'],
+  humming: ['lidded', [0, 1], 'o'],          // the Choir Organ's captive: the mouth held open on the hum (hollow/poses.js)
 };
 
 export class FaceRig {
@@ -113,6 +114,7 @@ export class FaceRig {
     const W = this.eyeW, H = this.eyeH, T = this.top;
     const xL = 8 - this.gapH - W, xR = 8 + this.gapH;
     const skinLid = shade(this.skin, 0.94);
+    this.hl = [];                 // where each open eye's highlight is (texels): a Mask's glint sits there (person.js)
     for (const [x0, side] of [[xL, -1], [xR, 1]]) {
       // side: -1 image-left eye (outer corner on the left), +1 image-right eye
       const outer = side < 0 ? x0 : x0 + W - 1;
@@ -162,6 +164,7 @@ export class FaceRig {
         }
       }
       if (!this.glow) this._set(ix, iy0, [255, 255, 255]);                       // highlight, light from the upper left
+      if (iy0 > T + (wide ? -1 : 0) + lidRows) this.hl.push([ix, iy0]);          // (not under the lid)
       if (wide && !this.glow) this._set(ix + 1, iy1, mix(irisC, [255, 255, 255], 0.35));
       // eyelids: skin over the top rows, the lash line moving down
       const lashY = T + (wide ? -1 : 0) + lidRows;
@@ -225,4 +228,78 @@ export class FaceRig {
   }
 
   dispose() { this.tex.dispose(); }
+}
+
+// The face of one of the Hollow in its true form (hollow/alien.js): smooth and dark (the head front skin.js painted), two
+// slanted slit eyes glowing in its hue - dim in the face, bright in a second 16 x 16 canvas, the glow map that person.js
+// adds after the lighting (so the eyes burn at night) - narrowing as it blinks, their bright core sliding a texel with
+// the gaze; no mouth but a seam, until it speaks (a faint light deep in the throat).
+const SLIT = [[1, 6], [2, 6], [3, 7], [4, 7], [5, 7], [6, 8]];          // the image-left eye, outer tip first
+export class AlienFace extends FaceRig {
+  constructor(app, skinCanvas, B, look) {
+    super(app, skinCanvas, B);                 // (FaceRig draws once before `look` is set: draw() falls back to app.glow)
+    this.look = look || null;
+    this.hue = hexToRgb((look && look.hue) || app.glow || '#5dff8a');
+    this.key = '';
+    this.draw({ shape: 'open', gx: 0, gy: 0, lid: 0, brow: [0, 0], mouth: 'neutral', blush: 0, tears: false });
+  }
+
+  draw(s) {
+    if (!this.gimg) {
+      this.gcanvas = document.createElement('canvas');
+      this.gcanvas.width = this.gcanvas.height = 16;
+      this.gg = this.gcanvas.getContext('2d');
+      this.gimg = this.gg.createImageData(16, 16);
+      this.glowTex = new THREE.CanvasTexture(this.gcanvas);
+      this.glowTex.colorSpace = THREE.SRGBColorSpace;
+      this.glowTex.magFilter = THREE.NearestFilter;
+      this.glowTex.minFilter = THREE.NearestFilter;
+      this.glowTex.generateMipmaps = false;
+    }
+    const hue = this.hue || this.glow || [93, 255, 138];
+    const d = this.img.data, gd = this.gimg.data;
+    d.set(this.base);
+    gd.fill(0);
+    for (let i = 3; i < gd.length; i += 4) gd[i] = 255;
+    const glow = (x, y, k) => {
+      if (x < 0 || y < 0 || x > 15 || y > 15) return;
+      const i = (y * 16 + x) * 4;
+      gd[i] = Math.max(gd[i], hue[0] * k); gd[i + 1] = Math.max(gd[i + 1], hue[1] * k); gd[i + 2] = Math.max(gd[i + 2], hue[2] * k);
+    };
+    this.hl = [];
+    const shut = s.shape === 'closed';
+    const lid = s.lid || 0;
+    for (const side of [-1, 1]) {
+      const pts = SLIT.map(([x, y]) => [side < 0 ? x : 15 - x, y]);
+      if (shut || lid >= 3) {
+        // closed: a dark line where the slit was (shut tight, or the lid all but down)
+        for (const [x, y] of pts.slice(1, 5)) this._set(x, y, [8, 10, 10]);
+        if (lid >= 3 && !shut) { glow(pts[2][0], pts[2][1], 0.35); glow(pts[3][0], pts[3][1], 0.35); }
+        continue;
+      }
+      // the slit: lid 1 keeps it whole, lid 2 loses the tips; the core (two texels) follows the gaze
+      const from = lid >= 2 ? 1 : 0, to = lid >= 2 ? 5 : 6;
+      const gx = side < 0 ? (s.gx || 0) : -(s.gx || 0);              // (the right eye's slit runs the other way)
+      const c0 = Math.max(from, Math.min(to - 2, 2 + gx));
+      for (let i = from; i < to; i++) {
+        const [x, y] = pts[i];
+        const core = i === c0 || i === c0 + 1;
+        this._set(x, y, core ? mix(hue, [255, 255, 255], 0.35) : mix([20, 24, 24], hue, 0.6));
+        glow(x, y, core ? 1 : 0.72);
+        glow(x, y - 1, 0.1); glow(x, y + 1, 0.1);                       // a little light spilling into the socket
+      }
+    }
+    // the mouth: a seam, opening when it speaks
+    const m = s.mouth;
+    if (m === 'talk1' || m === 'talk2' || m === 'o') {
+      const rows = m === 'talk1' ? [13] : [12, 13, 14];
+      for (const y of rows) for (let x = 6; x <= 9; x++) { this._set(x, y, [10, 8, 10]); if (y === 13 && (x === 7 || x === 8)) glow(x, y, 0.3); }
+    }
+    this.g.putImageData(this.img, 0, 0);
+    this.gg.putImageData(this.gimg, 0, 0);
+    this.tex.needsUpdate = true;
+    this.glowTex.needsUpdate = true;
+  }
+
+  dispose() { super.dispose(); if (this.glowTex) this.glowTex.dispose(); }
 }
