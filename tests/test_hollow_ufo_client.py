@@ -20,7 +20,7 @@ hang on (web/js/chain.js), run in Node.js on the browser's own code with a stand
   * every effect runs without an error with and without a sound card (the fake card refuses what a browser refuses),
     and ends; a flash and the lash's arc never change by more than 0.25 a frame.
 
-    python tests/test_hollow_ufo.py
+    python tests/test_hollow_ufo_client.py
 """
 import json
 import os
