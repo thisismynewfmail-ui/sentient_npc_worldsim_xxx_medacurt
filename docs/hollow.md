@@ -357,3 +357,36 @@ sway, violet, green or cold-white fields, a veil, scan lines) varied stand by st
 `stock` leaves orders for Keepers to bring rested women to empty stands, `place` puts one in (`displays.enter_active`),
 `study` lets a Wright adjust a stand through the same settings the player's panel uses; a woman on a stand has `taken`
 stage `gallery` (not counted against the hive's device capacity).
+
+### The captive's mind (captive_mind.py)
+
+Once a second (`tick`) the mind scores every mode of her device's kind (`KIND_MODES`) from her feelings, her body (pain,
+energy, sedation, blood loss, `med`), her temperament (tags, courage, willpower, self-control), how long she has been
+held and who is about (aliens by caste and by whether what they are doing names her; kin and women of her town among the
+captives; a human from outside: hope, a plea, a call for help); a mode holds 6-20 s and wears out unless it still clearly
+leads; the device's events (`gem`, `faint`, `wake`, `taken_home`, `mark`, `pulse`...) force their modes. `rt["mode"]` is the
+snapshot's `hold.m` (docs names only), `sg`/`sa`/`ey` follow the body. Her will is written into the hold for the device to
+read: `ah["resist"]` (the loom and the wheel: the crown punishes), `ah["shield"]` (the Memory Loom reads slower),
+`ah["break"]` (the Choir Organ's chord breaks), `ah["silence"]` (the Echo Cistern keeps her voice slower). Lines come from
+captive_lines.py, spaced (a full hall murmurs, it does not shout), muffled in the stasis fog; memories are tagged
+`hollow`. Released, she reacts by why she was let out (relief and thanks to a rescuer, flight for the gate, rage at an
+alien near, dazed after the Memory Loom). Loose in a hive or shut in a pen she has candidates of her own (`hollow_eat_gel` -
+refused at first, eaten when hunger wins -, `hollow_comfort`, `hollow_pace`, `hollow_lie_down`, `hollow_grieve`,
+`hollow_escape` for the gate, `hollow_flee`, `hollow_hail`). The lasting harm is `n.d["hollow_scar"]` (`sev` halving every
+5 game days, `kinds`, `pk`): `flashback(H, n, trigger)` (alien, mask, green, chord, ship, hive) - the town watch fires it
+when she sees one of them again; `ai/trauma.py` is not used (its test keeps it the Display Stand's).
+
+### The tow tether and the thrall crown (holds.py)
+
+`tether_on(H, n, holder, sling=None)` (adult women only; she is taken and stripped as it clamps, unless the player holds
+it): awake she runs `Tethered` (moods comply, plead, resist, panic, fight; `n.leash_res` 0.12-0.9 slows the holder through
+`drag_of`; she follows its trail round corners and through the doors it opened, which shut and relock behind), limp she is
+slung (1.0 m behind its back, 1.1 m up) and set down and led once she has been awake a while; the cord is hard-clamped to
+its length + 1.2 m along the holder's trail. The holder dead, knocked out or gone from the world: the cord falls slack
+(unless both leave the world together far from the player: then she travels with it - `sm["tow"]` - and goes through the
+intake when it gets home). `crown_on` / `crown_off` (prised: a scream, a headache, dazed, the inert crown to the player;
+slack at a power failure or the Cantor's death); `Crowned` walks her puppet-smooth to her task (a loom seat, the wheel,
+the vine - eating portion after portion until she is fed -, an idle spot; `crown_task` for orders); her will grows
+against the crown's grip (willpower, anger, grief, time) until a breakthrough (freeze, stagger, plea, claw, bolt for the
+gate) and a pulse (`crown[1]` in the snapshot). `update_carried` is the update of a body in a beam or a sling. `free(H, n,
+by, conn)` frees her from either (the NPC menu's "free").
