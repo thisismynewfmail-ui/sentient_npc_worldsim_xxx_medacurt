@@ -394,6 +394,29 @@ item("glyph_tablet", "Glyph Tablet", "book", stack=4, value=60, sprite=spr("shee
 item("field_journal", "Field Journal", "book", stack=1, value=4, sprite=spr("book", "#6a4a2a", "#d8c8a0"), tags=["explorer"])
 item("expedition_pack", "Expedition Pack", "goods", stack=1, value=18, sprite=spr("sack", "#6a5a3a", "#3a4a2a"), tags=["explorer", "camp"])
 
+# ---------------------------------------------------------------------------
+# the Hollow (sentient/hollow): what an alien hive carries, makes and leaves behind
+# the tow tether: the Hollow's collar - a chitin clamp on a cord of sinew - led like the NPC Collar (NPCManager.collar_toggle, COLLAR_KEYS)
+item("hollow_tether", "Tow Tether", "tool", stack=1, value=40.0, weight=1.1, sprite=spr("collar", "#1c2a22", "#5dff8a"),
+     tags=["tool", "restraint", "hollow", "alien"])
+# a crown taken off a thrall: keyed to its hive's choir, it does nothing in anyone else's hands
+item("thrall_crown", "Thrall Crown (inert)", "valuable", stack=1, value=120.0, weight=1.3, sprite=spr("crown", "#141a17", "#5dff8a"),
+     tags=["hollow", "alien", "relic"])
+# opens the seal-doors of the hive it was grown in (sentient/hollow/manager.py has_key)
+item("hive_sigil", "Hive Sigil", "key", stack=1, value=60.0, weight=0.2, sprite=spr("key", "#5dff8a", "#0b6a33"),
+     tags=["hollow", "alien", "key"])
+item("lumen_cell", "Lumen Cell", "material", stack=32, value=18.0, weight=0.3, sprite=spr("coil", "#5dff8a", "#1d2b24"),
+     tags=["hollow", "alien", "energy"])
+item("chitin_plate", "Chitin Plate", "material", stack=32, value=9.0, weight=0.8, sprite=spr("sheet", "#1a201d", "#4f6b5b"),
+     tags=["hollow", "alien", "build"])
+item("neural_silk", "Neural Silk", "material", stack=64, value=6.0, weight=0.05, sprite=spr("spool", "#d9e8dd", "#5dff8a"),
+     tags=["hollow", "alien", "cloth"])
+# the gel the Nutrient Vine weeps: it keeps a body going and tastes of nothing and copper
+food("hollow_gel", "Nutrient Gel", 5, 7, value=0.5, sprite=spr("bowl", "#7aa676", "#2e4430"), tags=["hollow", "alien", "gross"])
+# the Reapers' neural lash: a blow that drops a person senseless for a while (sentient/hollow/combat hook in NPCManager.attack)
+weapon("hollow_lash", "Neural Lash", 3, "blunt", "melee", 55, spr("rope", "#1c2a22", "#5dff8a"), reach=3.0, speed=0.9,
+       tags=["hollow", "alien", "stun"], wextra={"stun": 1.0})
+
 
 def get(key):
     return ITEMS.get(key)

@@ -16,7 +16,9 @@ _SNOW = B.bid("snow_layer")
 # its saved fields (weather.json) and are laid again on a chunk as it is generated or loaded (World.prepare).  They do
 # not make a chunk 'touched' - only player, NPC, builder, fluid and growth edits do - so a chunk is not saved for them
 # and keeps being generated afresh (with the towns' newest buildings) instead of being frozen on disk
-UNTRACKED = ("weather",)
+UNTRACKED = ("weather", "hollow")
+# ("hollow": an alien hive's structure, stamped onto its chunks as they are generated - sentient/hollow/stamp.py - and laid again
+# the same way whenever an untouched chunk is generated afresh; edits inside a hive by anyone are ordinary edits and touch it)
 
 
 def untracked(cause):

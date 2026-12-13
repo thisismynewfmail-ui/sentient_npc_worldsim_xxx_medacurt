@@ -759,6 +759,94 @@ for _c, _col in [("blue", (46, 70, 150)), ("green", (52, 112, 64)), ("gold", (20
                           tex="banner:" + "#%02x%02x%02x" % _col, hardness=0.5, mat="cloth", color=_col, flammable=True,
                           tags=["decor", "civic"]))
 
+# --------------------------------------------------------------------------
+# The Hollow (sentient/hollow, docs/hollow.md): an alien hive's materials, machines and the devices it keeps its captives
+# in.  Appended: ids above never move.  Only existing shapes, so the server and the browser collide alike; the living
+# parts of the devices (glands, lids, cocoons, crowns, the wheel, the organ's pipes) are drawn from their tiles by
+# web/js/hollow/devices.js.  A furniture value outside towns.FURN_ANCHOR changes nothing in a town; it only makes the
+# block face whoever places it (Session.place_block).
+HOLLOW_BLOCKS = []
+
+
+def _hv(bid_):
+    HOLLOW_BLOCKS.append(bid_)
+    return bid_
+
+
+HOLLOW_CARAPACE = _hv(cube("hollow_carapace", "Hollow Carapace", tex={"top": "hollow_carapace_top", "bottom": "hollow_carapace_top",
+                                                                    "side": "hollow_carapace"},
+                           hardness=6, tool="pickaxe", mat="metal", color=(24, 30, 27), tags=["hollow", "alien", "build"]))
+HOLLOW_BONE = _hv(cube("hollow_bone", "Hollow Bone", tex={"top": "hollow_bone_top", "bottom": "hollow_bone_top", "side": "hollow_bone"},
+                       hardness=4, tool="pickaxe", color=(200, 192, 170), tags=["hollow", "alien", "build"]))
+HOLLOW_FLESH = _hv(cube("hollow_flesh", "Hollow Flesh-Wall", hardness=2.5, tool="axe", mat="plant", color=(84, 34, 46),
+                        tags=["hollow", "alien", "build", "organic"]))
+HOLLOW_RESIN = _hv(cube("hollow_resin", "Hollow Resin", hardness=1.5, tool="pickaxe", mat="glass", opaque=False, **{"pass": "blend"},
+                        light=3, color=(196, 132, 44), tags=["hollow", "alien", "glass", "organic"]))
+HOLLOW_DECK = _hv(cube("hollow_deck", "Hollow Deck", hardness=5, tool="pickaxe", mat="metal", color=(32, 38, 35),
+                       tags=["hollow", "alien", "floor"]))
+HOLLOW_GRATE = _hv(cube("hollow_grate", "Hollow Grate", hardness=4, tool="pickaxe", mat="metal", opaque=False, **{"pass": "cutout"},
+                        color=(44, 52, 47), tags=["hollow", "alien", "floor"]))
+HOLLOW_GLASS = _hv(cube("hollow_glass", "Hollow Glass", hardness=0.8, tool="pickaxe", mat="glass", opaque=False, **{"pass": "blend"},
+                        color=(46, 96, 66), tags=["hollow", "alien", "glass"]))
+HOLLOW_LAMP = _hv(cube("hollow_lamp", "Lumen Node", hardness=2, tool="pickaxe", mat="glass", light=12, color=(93, 255, 138),
+                       tags=["hollow", "alien", "light"]))
+HOLLOW_VEIN = _hv(_add("hollow_vein", "Lumen Vein", shape="vine", solid=False, **{"pass": "cutout"}, hardness=0.5, mat="plant", light=10,
+                       color=(93, 255, 138), tags=["hollow", "alien", "light", "decor"]))
+HOLLOW_CONDUIT = _hv(_add("hollow_conduit", "Lumen Conduit", shape="pipe", **{"pass": "cutout"}, hardness=4, tool="pickaxe", mat="metal",
+                          light=6, color=(60, 200, 110), tags=["hollow", "alien", "industrial"]))
+HOLLOW_BARS = _hv(_add("hollow_bars", "Hollow Bars", shape="pane", **{"pass": "cutout"}, hardness=9, tool="pickaxe", mat="metal",
+                       color=(26, 30, 28), tags=["hollow", "alien", "fence", "cage"]))
+HOLLOW_DOOR = _hv(_add("hollow_door", "Hollow Seal-Door", shape="door", **{"pass": "cutout"},
+                       tex={"all": "hollow_door_lo", "top": "hollow_door_up"}, hardness=9, tool="pickaxe", mat="metal",
+                       color=(30, 38, 34), tags=["hollow", "alien", "door"]))
+HOLLOW_SPINES = _hv(_add("hollow_spines", "Hollow Spines", shape="cross", solid=False, **{"pass": "cutout"}, hardness=1, mat="plant",
+                         color=(30, 34, 30), tags=["hollow", "alien", "decor"]))
+HOLLOW_STAIRS = _hv(_add("hollow_stairs", "Hollow Stairs", shape="stairs", **{"pass": "opaque"}, tex="hollow_deck", hardness=5,
+                         tool="pickaxe", mat="metal", color=(32, 38, 35), tags=["hollow", "alien", "stairs"]))
+HOLLOW_SLAB = _hv(_add("hollow_slab", "Hollow Deck Slab", shape="slab", **{"pass": "opaque"}, tex="hollow_deck", hardness=5,
+                       tool="pickaxe", mat="metal", color=(32, 38, 35), tags=["hollow", "alien", "slab"]))
+HOLLOW_PAD = _hv(_add("hollow_pad", "Harrow Pad", shape="carpet", **{"pass": "opaque"}, hardness=3, tool="pickaxe", mat="metal",
+                      light=10, color=(70, 220, 120), tags=["hollow", "alien", "floor", "light"]))
+# a conveyor: a full block (items ride on its top; slab-high cells hold items fast - entities._solid), facing (meta & 3) the way
+# it carries (sentient/hollow/logistics.py)
+HOLLOW_BELT = _hv(cube("hollow_belt", "Hollow Conveyor", tex={"top": "hollow_belt_top", "bottom": "hollow_deck", "side": "hollow_belt_side",
+                                                             "front": "hollow_belt_front"},
+                       hardness=4, tool="pickaxe", mat="metal", furniture="conveyor", color=(36, 44, 40),
+                       tags=["hollow", "alien", "machine"]))
+# the gullet swallows what a belt brings it and passes it into a vault beside it
+HOLLOW_GULLET = _hv(cube("hollow_gullet", "Hollow Gullet", tex={"top": "hollow_gullet_top", "bottom": "hollow_deck", "side": "hollow_gullet"},
+                         hardness=4, tool="pickaxe", mat="metal", container=9, color=(60, 40, 44), tags=["hollow", "alien", "machine"]))
+HOLLOW_VAULT = _hv(_add("hollow_vault", "Hollow Ossuary", shape="chest", **{"pass": "opaque"},
+                        tex={"all": "hollow_vault", "top": "hollow_vault_top", "front": "hollow_vault_front"}, hardness=5, tool="pickaxe",
+                        mat="metal", container=27, furniture="hollow_vault", color=(48, 40, 36), tags=["hollow", "alien", "storage"]))
+# the devices: the anchor block of each (sentient/hollow/devices.py), its tile {"type": "hdev", ...} carrying what the browser draws
+HOLLOW_DEVICE_DEFS = [
+    # kind,     label,                     shape,    colour,          light
+    ("berth",   "Transport Rack Berth",    "carpet", (40, 70, 56),    4),
+    ("frame",   "Harvest Frame",           "carpet", (34, 40, 36),    5),
+    ("cocoon",  "Lithic Cocoon Root",      "carpet", (150, 100, 40),  4),
+    ("loom",    "Labor Loom Seat",         "stool",  (40, 36, 40),    3),
+    ("memory",  "Memory Loom",             "chair",  (190, 184, 164), 5),
+    ("cradle",  "Hush Cradle Cord",        "chain",  (110, 80, 120),  6),
+    ("organ",   "Choir Organ Alcove",      "carpet", (190, 180, 160), 6),
+    ("dynamo",  "Lumen Dynamo Axle",       "cube",   (30, 40, 34),    8),
+    ("maw",     "Sorting Maw",             "carpet", (200, 190, 170), 5),
+    ("vine",    "Nutrient Vine",           "chain",  (80, 120, 70),   5),
+    ("echo",    "Echo Cistern",            "carpet", (40, 60, 70),    5),
+    ("skinvat", "Skin Vat",                "cube",   (120, 90, 80),   7),
+    ("rest",    "Rest Niche",              "carpet", (30, 36, 32),    3),
+    ("nexus",   "Cantor's Dais",           "carpet", (93, 255, 138),  9),
+]
+HOLLOW_DEVICE = {}       # kind -> block id
+DEVICE_KIND = {}         # block id -> kind
+for _k, _label, _shape, _col, _light in HOLLOW_DEVICE_DEFS:
+    _kw = {"solid": False} if _shape == "chain" else {}
+    HOLLOW_DEVICE[_k] = _hv(_add("hdev_" + _k, _label, shape=_shape, **{"pass": "cutout"},
+                                 tex={"top": "hdev_top:" + _k, "side": "hdev_side:" + _k, "bottom": "hollow_deck"},
+                                 hardness=6, tool="pickaxe", mat="metal", light=_light, color=_col, furniture="hdev",
+                                 tags=["hollow", "alien", "device", "hollow_device", _k], value=25, **_kw))
+    DEVICE_KIND[HOLLOW_DEVICE[_k]] = _k
+
 NUM_BLOCKS = len(BLOCKS)
 assert NUM_BLOCKS < 65535
 
