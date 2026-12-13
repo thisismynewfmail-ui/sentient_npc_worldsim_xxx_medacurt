@@ -39,6 +39,7 @@ from ..ai import display_mind as DM          # the NPC Display Stand: the held p
 from ..ai import display_lines as DL
 from ..ai import trauma as TR                # lasting harm from a Display Stand's field: kindness eases it
 from ..hollow import hooks as HOLLOW         # the Hollow (sentient/hollow/): its people and its captives
+COLLAR_KEYS = ("npc_collar", "hollow_tether")   # the NPC Collar, and the Hollow's Tow Tether in the player's hand (works alike)
 from . import background as BG
 from ..persist import writer
 from ..core import pools
@@ -3447,13 +3448,17 @@ class NPCManager:
         it, take it off again - or, if the chain was let go of, pick it up."""
         p = self.s.player
         held = p.held()
-        if not held or held.get("k") != "npc_collar":
+        if not held or held.get("k") not in COLLAR_KEYS:
             return
         n = self.active.get(nid)
         if n is None:
             return self.s.send(conn, {"t": "notify", "kind": "info", "text": "There's nobody there."})
         if n.d.get("display"):
             return self.s.send(conn, {"t": "notify", "kind": "info", "text": "The field won't let the collar through."})
+        if n.d.get("ahold") or n.d.get("tether") or n.d.get("crown"):
+            return self.s.send(conn, {"t": "notify", "kind": "info", "text": "The Hollow's hold is on her - free her from it first."})
+        if HOLLOW.is_hollow(n) and not n.d.get("collar"):
+            return self.s.send(conn, {"t": "notify", "kind": "info", "text": "It twists out of your grip: the collar won't close on that neck."})
         if math.dist(n.pos, p.pos) > 3.6:
             return self.s.send(conn, {"t": "notify", "kind": "info", "text": "Get closer."})
         col = n.d.get("collar")
@@ -3489,9 +3494,10 @@ class NPCManager:
     def collar_on(self, n, conn=None):
         p = self.s.player
         now = self.now()
-        n.d["collar"] = {"by": p.id, "t": now, "prev": self._context(n)}
         held = p.held()
-        if held and held.get("k") == "npc_collar":
+        n.d["collar"] = {"by": p.id, "t": now, "prev": self._context(n),
+                         "k": held.get("k") if held and held.get("k") in COLLAR_KEYS else "npc_collar"}
+        if held and held.get("k") in COLLAR_KEYS:
             held["on"] = n.id
         p.leash = n.id
         if n.sleeping or n.sitting:
@@ -3537,7 +3543,7 @@ class NPCManager:
         if p.leash == n.id:
             p.leash = None
         for it in p.inv.slots:
-            if it and it.get("k") == "npc_collar" and it.get("on") == n.id:
+            if it and it.get("k") in COLLAR_KEYS and it.get("on") == n.id:
                 it.pop("on", None)
         br = self.brains.get(n.id)
         if br and isinstance(br.current, A.Leashed):
@@ -3662,11 +3668,12 @@ class NPCManager:
         # the collar item goes with the chain onto the hook
         item = None
         for i, it in enumerate(p.inv.slots):
-            if it and it.get("k") == "npc_collar" and it.get("on") == n.id:
+            if it and it.get("k") in COLLAR_KEYS and it.get("on") == n.id:
                 item = it
                 p.inv.slots[i] = None
                 break
-        n.d["collar"]["hook"] = {"block": [x, y, z], "face": face, "at": at, "item": item or I.make("npc_collar", on=n.id)}
+        n.d["collar"]["hook"] = {"block": [x, y, z], "face": face, "at": at,
+                                 "item": item or I.make(n.d["collar"].get("k") or "npc_collar", on=n.id)}
         p.leash = None
         br = self.brains.get(n.id)
         if br and isinstance(br.current, A.Leashed):
@@ -3688,7 +3695,7 @@ class NPCManager:
         hk = col.pop("hook", None)
         if not hk:
             return
-        item = hk.get("item") or I.make("npc_collar", on=nid)
+        item = hk.get("item") or I.make(col.get("k") or "npc_collar", on=nid)
         item["on"] = nid
         if drop:
             self.s.entities.drop(item, (hk["at"][0], hk["at"][1], hk["at"][2]))
@@ -5873,17 +5880,26 @@ class NPCManager:
                 if not n.body.unconscious:
                     self.say(n, DL.pick(self, "greet", n))
                 menu = ["talk", "compliment", "insult", "thoughts", "inventory", "favorite", "release", "field", "attack"]
+            elif HOLLOW.menu(self, n) is not None:
+                menu, labels = HOLLOW.menu(self, n)     # held by the Hollow, or one of them (hollow/hooks.py)
+                if n.d.get("ahold") or n.d.get("tether") or n.d.get("crown"):
+                    if not n.body.unconscious:
+                        self.say(n, HOLLOW.greet(self, n))
             else:
                 self.say(n, self.rng.choice(["Yes?", "Hello there.", "Can I help you?", "Hm?"]) if first else
                          self.rng.choice(["Oh, hello again!", "What can I do for you?", "Good to see you."]))
                 menu = ["talk", "trade" if (n.d.get("job") or {}).get("store") else None, "give", "compliment", "insult",
                         "flirt" if n.adult() else None, "ask_follow" if n.id not in p.party else "dismiss", "hug", "touch_arm",
                         "push", "attack", "thoughts", "inventory", "favorite"]
-            self.s.send(conn, {"t": "npc_menu", "id": n.id, "name": n.name, "menu": [m for m in menu if m], "rel": self.rel_view(n),
-                               "emotions": n.mind.dominant(4), "mood": n.mind.mood(), "activity": n.d.get("activity"),
-                               "store": (n.d.get("job") or {}).get("key") if (n.d.get("job") or {}).get("store") else None,
-                               "thought": n.mind.thoughts[-1][1] if n.mind.thoughts else None,
-                               "log": n.d.get("chat_log", [])[-40:]})
+            mm = {"t": "npc_menu", "id": n.id, "name": n.name, "menu": [m for m in menu if m], "rel": self.rel_view(n),
+                  "emotions": n.mind.dominant(4), "mood": n.mind.mood(), "activity": n.d.get("activity"),
+                  "store": (n.d.get("job") or {}).get("key") if (n.d.get("job") or {}).get("store") else None,
+                  "thought": n.mind.thoughts[-1][1] if n.mind.thoughts else None,
+                  "log": n.d.get("chat_log", [])[-40:]}
+            hl = HOLLOW.menu(self, n)
+            if hl is not None and hl[1]:
+                mm["labels"] = hl[1]                    # the menu's own words for "free" and "device" (hollow/hooks.py)
+            self.s.send(conn, mm)
             return True
         if t == "npc_action":
             self._player_action(conn, msg)
@@ -5956,6 +5972,25 @@ class NPCManager:
                                    else "The field holds them - that can't reach them."})
                 return
         elif a in ("release", "field"):
+            return
+        if (n.d.get("ahold") or n.d.get("tether") or n.d.get("crown")) and getattr(self.s, "hollow", None) is not None:
+            # held by the Hollow (hollow/): freed, the device's panel, or words and blows - nothing else reaches her
+            if a in ("free", "device") and not p.body.alive:
+                return
+            if a == "free":
+                return self.s.hollow.free_person(n, p.id, conn)
+            if a == "device":
+                ah = n.d.get("ahold")
+                if ah:
+                    hv, dev = self.s.hollow.devices.get(ah.get("dev"))
+                    if dev is not None:
+                        return self.s.hollow.devices.open_panel(conn, tuple(dev["a"]))
+                return
+            if a in ("give", "hug", "touch_arm", "touch", "flirt", "ask_follow", "dismiss", "trade"):
+                self.s.send(conn, {"t": "notify", "kind": "info", "text": "The machine holds her fast - that can't reach her."
+                                   if n.d.get("ahold") else "Not while they hold her."})
+                return
+        elif a in ("free", "device"):
             return
         if not self.wont_stop_for_player(n):
             self.engaged[n.id] = now + 12

@@ -848,7 +848,7 @@ class DisplayStands:
         p = self.s.player
         hk = col.get("hook")
         if hk:
-            item = hk.get("item") or I.make("npc_collar")
+            item = hk.get("item") or I.make(col.get("k") or "npc_collar")
             item.pop("on", None)
             left = p.inv.add(item)
             if left:
@@ -858,7 +858,7 @@ class DisplayStands:
             p.leash = None
             self.s.app.broadcast({"t": "leash", "id": None})
         for it in p.inv.slots:
-            if it and it.get("k") == "npc_collar" and it.get("on") == n.id:
+            if it and it.get("k") in ("npc_collar", "hollow_tether") and it.get("on") == n.id:
                 it.pop("on", None)
         self.s.app.broadcast({"t": "fx", "kind": "collar", "id": n.id, "on": False, "pos": [round(v, 2) for v in n.pos]})
         self.s.push_inventory()

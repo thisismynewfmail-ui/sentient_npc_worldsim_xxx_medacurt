@@ -387,3 +387,31 @@ def reply(rng, npc, text, ctx, player):
     except Exception:
         errors.report("the Hollow: a reply", who=npc.id)
         return None
+
+
+# ====================================================================== the NPC menu (npcs.py npc_interact / _player_action)
+def menu(mgr, n):
+    """(menu entries, labels) for someone the Hollow holds or one of them; None for anyone else."""
+    d = n.d
+    if d.get("ahold"):
+        from .devices import KINDS
+        k = KINDS.get(d["ahold"].get("kind"))
+        return (["talk", "free", "device", "thoughts", "inventory", "favorite", "insult", "attack"],
+                {"free": getattr(k, "free_label", "Free her"), "device": "Device"})
+    if d.get("tether"):
+        return (["talk", "free", "thoughts", "inventory", "favorite", "attack"], {"free": "Break the tether"})
+    if d.get("crown"):
+        return (["talk", "free", "thoughts", "inventory", "favorite", "attack"], {"free": "Prise the crown off"})
+    if d.get("species") == SPECIES:
+        if masked(n):
+            return (["talk", "give", "compliment", "insult", "push", "attack", "thoughts", "inventory", "favorite"], {})
+        return (["talk", "thoughts", "inventory", "attack"], {})
+    return None
+
+
+def greet(mgr, n):
+    try:
+        from . import captive_lines as CL
+        return CL.pick(mgr, "greet", n)
+    except Exception:
+        return "Please... please help me."

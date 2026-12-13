@@ -612,6 +612,9 @@ class Devices:
                 tk["stage"] = "loose"
                 sm["taken"] = tk
             sm.pop("pinned", None)
+        rtk = n.d.get("taken")
+        if isinstance(rtk, dict) and why != "transfer":
+            rtk["stage"] = "loose"                  # (out of the machine, still inside the hive: loose until she gets away)
         bp = n.body.pregnant
         if bp and bp.get("paused") is not None:
             # (time stood still for it while held in a stasis device: due moves on by the time held)
@@ -692,6 +695,8 @@ class Devices:
             if spot:
                 rec["pos"] = [spot[0] + 0.5, spot[1] + 0.01, spot[2] + 0.5] if isinstance(spot[0], int) else list(spot)
             rec["placed"] = {"t": round(self._now(), 1), "by": ah.get("by"), "how": "hollow", "from": ah.get("at")}
+            if isinstance(rec.get("taken"), dict):
+                rec["taken"]["stage"] = "loose"
             bp = (rec.get("body") or {}).get("pregnant")
             if isinstance(bp, dict) and bp.get("paused") is not None:
                 if (KINDS.get(ah.get("kind")) or Kind).stasis:

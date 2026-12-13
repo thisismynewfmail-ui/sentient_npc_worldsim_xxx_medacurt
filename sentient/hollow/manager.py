@@ -840,6 +840,32 @@ class HollowManager:
         except Exception:
             errors.report("the Hollow: someone back home")
 
+    def free_person(self, n, by, conn=None):
+        """The NPC menu's "free": out of her device, off her tether, the crown prised off - whatever holds her."""
+        if n.d.get("ahold"):
+            hive, dev = self.devices.get(n.d["ahold"].get("dev"))
+            slot = n.d["ahold"].get("slot", 0)
+            if dev is not None:
+                self.devices.free_slot_by(hive, dev, slot, by, conn)
+            else:
+                self.devices.release(n, "freed", by, conn)
+            return
+        try:
+            from . import holds as HOLDS
+            fn = getattr(HOLDS, "free", None)
+            if fn is not None:
+                text = fn(self, n, by, conn)
+            else:
+                if n.d.get("tether"):
+                    HOLDS.tether_off(self, n, why="freed")
+                if n.d.get("crown"):
+                    HOLDS.crown_off(self, n, why="prised")
+                text = "%s is free." % n.d.get("first", "She")
+            if conn is not None and text:
+                self.s.send(conn, {"t": "notify", "kind": "info", "text": text})
+        except Exception:
+            errors.report("the Hollow: freeing someone", who=n.id)
+
     def carried(self, n, dt, gh, now):
         """The update of someone carried (in a ship's beam, slung behind a Reaper): her carrier places her body every tick
         (ufo.py, holds.py); here the mind goes on (holds.update_carried) - or, if that fails, she simply stays put."""
