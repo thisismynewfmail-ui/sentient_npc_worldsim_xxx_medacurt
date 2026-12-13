@@ -265,7 +265,9 @@ def _rested(H, hive):
 
 
 def _capacity_left(H, hive):
-    return H.devices.capacity(hive) + sum(len(p.get("cells") or ()) for p in hive.get("pens") or ()) - len(H.captives_of(hive))
+    mgr = H.s.npcs
+    held = [nid for nid in H.captives_of(hive) if ((mgr.index.get(nid) or {}).get("taken") or {}).get("stage") != "gallery"]
+    return H.devices.capacity(hive) + sum(len(p.get("cells") or ()) for p in hive.get("pens") or ()) - len(held)
 
 
 def _missions(H, hive, now, rng):

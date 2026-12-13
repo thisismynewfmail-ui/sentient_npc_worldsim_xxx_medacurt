@@ -78,6 +78,7 @@ class HollowManager:
         self._t1 = -1e9
         self._beat = {}             # hid -> clock time of its last beat
         self._cantor = {}           # hid -> clock time of its Cantor's last decision
+        self._gal = {}              # hid -> clock time the gallery was last looked over
         self._roll_wait = 0.0
         self._visit_t = -1e9
         self.met = False            # the player has seen one of them (or a hive) and been told what people say of them
@@ -264,7 +265,7 @@ class HollowManager:
                     tk["stage"] = "loose"
                     tk.pop("dev", None)
                     tk.pop("slot", None)
-                    sm["taken"] = tk
+                    sm["taken"] = tk                     # (read, voice... kept)
             if sm.get("ax") and not sm.get("alive"):
                 sm.pop("ax", None)
         for nid, (hid, did, slot) in held.items():
@@ -276,7 +277,9 @@ class HollowManager:
                 continue
             sm["ax"] = "captive"
             sm["pinned"] = True
-            sm["taken"] = {"hive": hid, "stage": "held", "dev": did, "slot": slot}
+            tk = dict(sm.get("taken") or {})
+            tk.update({"hive": hid, "stage": "held", "dev": did, "slot": slot})
+            sm["taken"] = tk
 
     def _plan(self, hive):
         p = self.plans.get(hive["id"])
@@ -1012,7 +1015,9 @@ class HollowManager:
             if k is None:
                 continue
             if dev["kind"] == "dynamo" and not (dev.get("st") or {}).get("jam") and not dev.get("broken"):
-                made += 0.35 * sum(1 for o in dev.get("occ") or () if o)     # (a jammed axle makes nothing)
+                occ = sum(1 for o in dev.get("occ") or () if o)
+                walking = int(round(float((dev.get("st") or {}).get("spin", 0.25 * occ)) / 0.25))
+                made += 0.35 * max(0, min(occ, walking))   # (the walkers on their feet: a jammed axle, a collapsed one, nothing)
             if any(dev.get("occ") or ()) and k.draw:
                 need += k.draw * sum(1 for o in dev.get("occ") or () if o)
         if made < need and hive.get("lumen", 0) > 0:
@@ -1053,13 +1058,45 @@ class HollowManager:
                 CANTOR.decide(self, hive, now, near)
             except Exception:
                 errors.report("the Hollow: the Cantor", who=hive.get("id"))
-        # 7. escaped people: a captive loose far enough from her hive is free
+        # 7. the gallery stocked and tidied while the player is near (gallery.py; Keepers carry the orders out)
+        if near and now - self._gal.get(hive["id"], -1e9) > 30.0:
+            self._gal[hive["id"]] = now
+            try:
+                from . import gallery as GAL
+                GAL.stock(self, hive)
+            except Exception:
+                errors.report("the Hollow: the gallery", who=hive.get("id"))
+        # 8. a body outside the devices that move it themselves mends and forgets: the drain, the strain, the hoarseness
+        #    and the hush fade as they do anywhere (dev_cradle.drift); escaped people: a captive loose far enough from
+        #    her hive is free
         mgr = self.s.npcs
+        hours = dtc / GAME_HOUR
+        try:
+            from . import dev_cradle as DCR
+        except Exception:
+            DCR = None
         for nid in list(hive.get("captives") or ()):
             sm = mgr.index.get(nid)
             if sm is None or not sm.get("alive"):
                 hive["captives"].remove(nid)
                 continue
+            if DCR is not None and hours > 0:
+                try:
+                    n = mgr.active.get(nid)
+                    ah = (n.d.get("ahold") if n is not None else (sm.get("taken") or {}).get("dev") and {"dev": (sm.get("taken") or {})["dev"]})
+                    k = KINDS.get(((self.devices.get(ah.get("dev"))[1] or {}).get("kind")) if ah else None)
+                    if not (k is not None and getattr(k, "med_drift", False)):
+                        if n is not None and isinstance(n.d.get("med"), dict):
+                            DCR.drift(n.d["med"], hours, DCR.OUT_BODY)
+                            try:
+                                n.d["med"]["bone"] = round(n.body.bone_density(), 4)
+                            except Exception:
+                                pass
+                            sm["med"] = dict(n.d["med"])
+                        elif n is None and isinstance(sm.get("med"), dict):
+                            DCR.drift(sm["med"], hours)
+                except Exception:
+                    errors.report("the Hollow: a captive mending", who=nid)
             tk = sm.get("taken") or {}
             if tk.get("stage") == "loose":
                 pos = sm.get("pos")

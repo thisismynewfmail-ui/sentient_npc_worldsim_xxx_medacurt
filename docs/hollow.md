@@ -140,9 +140,11 @@ silence, work, resist, walk, slump, terror. Unknown modes are neutral (use a has
 ```
 `client_tile` passes it on; a change is broadcast as `{"t": "hdev_state", "pos": [x,y,z], "tile": {...}}` (newer `v` wins).
 `st` per kind: `berth {"fog","on"}`, `frame {"gem" 0..1 growth, "gk" gem item key, "flow" 0..1, "on"}`, `cocoon {"grow" 0..1,
-"cr" crystals 0..9}`, `cradle {"on"}`, `organ {"hum" 0..1, "n" voices, "brk" 0..1}`, `dynamo {"spin" rad/s, "n" walkers}`,
-`maw {"busy"}`, `echo {"on"}`, `memory {"on", "img": ["town"|"face"|"road"|"map"|"home"...]}`, `vine {"pods" 0..1}`,
-`skinvat {"grow" 0..1}`, `nexus {}`, `rest {}`. `cfg`: `{"glow": "#hex", "fog": 0..1, ...}` (cosmetic only).
+"cr" crystals 0..9}`, `cradle {"on", "pulse" 0..1}`, `organ {"hum" 0..1, "n" voices, "brk" 0..1}`, `dynamo {"spin" rad/s,
+"n" walkers, "jam"}`, `loom {"tray" 0..4, "on"}`, `maw {"busy"}`, `echo {"on"}`, `memory {"on", "img": ["town"|"face"|"road"|
+"map"|"home"...]}`, `vine {"pods" 0..1}`, `skinvat {"grow" 0..1}`, `nexus {"glyphs" 0|1}`, `rest {}`. `cfg`: `{"glow": "#hex",
+"fog": 0..1, ...}` (cosmetic only). The snapshot's `hold` adds per kind: berth `fog`, frame `flow`/`gem`, cocoon `grow`/`cr`,
+cradle `pulse`, dynamo `sp` (step speed).
 
 What the browser draws (devices.js; every device a blocky, organic, Giger-like mesh in metres, lit dimly, glowing parts
 unlit, pulses slow - at most 2 Hz and +-22%):
@@ -322,3 +324,34 @@ appearance hook. session.py: the subsystem, ship entities.
 
 `GET /api/hollow/debug`: every hive (doctrine, size, power, reach, alarm, lumen, parts, people, devices and who is in
 them, known towns, missions), the ships, recent events. `GET /api/hollow/hives`, `GET /api/hollow/ufos`.
+
+### The device kinds (dev_*.py)
+
+Rates are per game hour and applied in closed form (or sub-steps), so a day-long background step equals a day of
+one-second steps. `med_drift` kinds (berth, frame, cocoon, cradle) move `med` themselves; for everyone else the hive's
+beat lets the drain, the strain, the hoarseness and the hush fade (`dev_cradle.drift`: plasma -0.25, strain -0.2, hoarse
+-0.2, hush -0.15, bone +0.05 a game day). Blood out of the world runs on a clock in `med` (`bl` the loss at `bl_t`, `bmax`,
+`mt` the last write, `draw` ml drawn while away), settled when she comes back (`dev_cradle.settle`). `Body.bone`
+(0.6..1, life/body.py) makes a fracture likelier (`dmg > 0.35*max*bone`, chance `min(0.95, 0.55/bone)`) and recovers
+0.05 a game day.
+
+| kind | what it does (events for her mind) |
+|---|---|
+| berth | stasis (no body tick); consciousness drifts to 0.55; below power 0.15 the mist thins and she wakes inside (`wake`); out of the world nothing changes |
+| frame | plasmapheresis at 5 ml/s (x1.2 harvest), slowing past 0.2 blood loss and stopping at 0.32 (it never kills), half rate below consciousness 0.8, none below 0.3 or below power 0.1; a session draws up to 800 ml, `med.plasma` += 1.7 ml/(0.55 blood_max) (a session ends near 0.6, the Cantor rotates at 0.55); the gland holds 350 ml of her blood while it runs (rinsed back at a session's end, on halt, at a power failure, on a transfer); a gem per 250 ml (quartz commonly, diamond 1-3%) down the chute onto the belt (`logistics.drop_on_line`), lumen +1; `tingle`, `dizzy` (>0.18 loss), `cold` (>0.25), `faint`, `gem`. Panel: `halt` only; the hive's Wright restarts (`Frame.restart`) |
+| cocoon | `med.bone` -0.03/h to 0.6; hypercalcaemia (nausea, thirst, energy); geodes grow over 48 held hours (`st.grow`, `st.cr`); `Cocoon.crack(H, hive, dev, by)` (a Wright: 1-4 large gems by growth, to the vaults; `crack`); cut out, ripe geodes drop; holds without power |
+| cradle | sedation 0.7 (0.95 for 40 s if she is frantic: `wake` after); hush +0.04/h; plasma, strain, hoarse fall three times faster; energy back; wounds mend faster; bone +0.01/h; on leaving, groggy (sedation 0.5 for 1-2 min); back to work in about 14 game hours |
+| loom | a crowned worker; a part an hour (neural silk, chitin plate, lumen cell) into a tray of 4, to the vaults when full or every 3 h (`dev_loom.collect` for a Drone); strain +0.05/h, forearm pain, energy -0.04/h; `work`, `slump`, `pulse` (when her mind sets `ah["resist"]` the crown punishes) |
+| memory | a session of a game hour (slower while her mind sets `ah["shield"]`): her home town at 0.15 (`H.learn_town`), the places she knows (and an explorer's guild map) at 0.40, lure profiles of her women kin and friends at 0.65 (`hive["lures"]`), a face at 0.85 (`hive["faces"]`); `taken["read"]`; afterwards memory gaps, a headache, a nosebleed, dazed (`ah["dazed"]`); `taken_home`, `taken_map`, `taken_kin`, `taken_face`, `shield`, `read` |
+| organ | hoarse +0.06/h, thirst, neck pain; the chord every 20 s near the player (noise `chorus`, fx `hollow_chord`); her mind's `ah["break"]` breaks it (`brk`, alarm); freeing an alcove: the Cantor screeches (`alien_mind.on_alarm("chord")`); `hum`, `breathless`, `break` |
+| dynamo | spin 0.25 rad/s per walker on her feet (power 0.35 each, counted by spin); strain +0.07/h, energy -0.06/h, foot pain; collapse below energy 0.08 (`ah["spent"]`), walks again at 0.35; panel `jam` (alarm, a bang); `dev_dynamo.unjam` is the hive's; `walk`, `stumble`, `collapse` |
+| maw | `dev_maw.intake(H, hive, dev, n, by)`: strip and scan at 2 s, the mark at 4 s (left hand), through at 6 s to her first station (or out with an order for a pen); the player under the arch: the feelers twitch; `feelers`, `mark`, `through` |
+| echo | a forced line every 30 s (her kin's names); her voice kept after a game hour (slower while `ah["silence"]`): `med.voice`, `taken["voice"]`, every lure profile of her kin `voice: true`; `speak`, `silence`, `voice` |
+| vine | pods refill over 2 h; `dev_vine.serve(H, hive, dev, n)` (a meal at the basin), `dev_vine.bowl(H, hive, dev)` (a bowl of gel for a pen) |
+| skinvat, rest, nexus | `dev_fixtures.start(H, hive, dev, mask)` grows a Mask a new face over a game day (uses `hive["faces"]`); `rest(H, n, dtc)` mends an alien at a niche; `speak(H, hive, dev, on)` lights the Cantor's dais |
+
+The gallery (gallery.py): the hive's NPC Display Stands with its own taste (still and neutral postures, a slow turn or a
+sway, violet, green or cold-white fields, a veil, scan lines) varied stand by stand, cleaned by the stand's own rules;
+`stock` leaves orders for Keepers to bring rested women to empty stands, `place` puts one in (`displays.enter_active`),
+`study` lets a Wright adjust a stand through the same settings the player's panel uses; a woman on a stand has `taken`
+stage `gallery` (not counted against the hive's device capacity).

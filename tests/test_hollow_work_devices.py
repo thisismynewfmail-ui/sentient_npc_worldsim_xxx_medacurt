@@ -852,8 +852,10 @@ def smoke(seed):
         g = berth[0] if berth else mgr.active[act[0]]
         g.d["med"].update({"plasma": 0.0, "strain": 0.0, "hoarse": 0.0, "bone": 1.0})
         orders = G.stock(H, hive)
-        check(all(o["to"].startswith("stand:") and o["why"] == "gallery" for o in orders) and (orders or not berth),
-              "gallery: stock() leaves orders for the empty stands (%d)" % len(orders))
+        # (the hive's own beat stocks the gallery while the player is near: the orders may be there already)
+        gal = [o for o in hive.get("orders") or () if o.get("why") == "gallery"]
+        check(all(o["to"].startswith("stand:") and o["why"] == "gallery" for o in orders + gal) and (gal or not berth),
+              "gallery: stock() leaves orders for the empty stands (%d)" % len(gal))
         wrights = H.units_of(hive, "wright") or [by]
         old_dev = (g.d.get("ahold") or {}).get("dev")
         got, why = G.place(H, hive, g, cell, wrights[0])
