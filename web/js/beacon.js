@@ -5,6 +5,10 @@
 // spot - plus a brass diamond on the compass strip at the top of the HUD. It sits on the ground once the land there is
 // loaded (before that, at the height the world map gives). Not the waypoint block's blue marker (O): brass and ember,
 // the colours of the game's own panels.
+//
+// The compass strip also shows the alien hives you know (the Hollow, docs/hollow.md): each hive you have been inside, and
+// any within HIVE_NEAR of you, as its green eye where it lies (an arrow at the strip's end when it is behind you), from
+// game.hives - the hub's list, kept from the server's {t: 'hollow', kind: 'hives'}. None in the overseer's view.
 import * as THREE from 'three';
 import { h, clamp, lerp } from './util.js';
 import { T } from './shapes.js';
@@ -12,6 +16,7 @@ import { T } from './shapes.js';
 const FAR = 900;                 // farther than this, it is drawn this far along the line of sight (inside the far plane)
 const RING_FADE = [90, 150];     // the ground ring fades out between these distances
 const AT = [1.5, 9];             // ... and the whole beacon fades as you come within these distances of the spot
+const HIVE_NEAR = 220;           // a hive this near is on your compass before you have ever been inside it
 
 function tex(w, hh, draw, repeat) {
   const c = document.createElement('canvas');
@@ -156,6 +161,8 @@ export class MarkerBeacon {
   }
 
   update(dt) {
+    this._cw = 0;                                    // (the strip's width: measured at most once a frame, before any mark moves)
+    try { this._hiveMarks(); } catch (e) { /* (never the frame's end) */ }
     const g = this.game, mk = g.marker;
     const on = !!(mk && g.player && g.player.ready && !g.admin.camOn);
     if (!this.grp) {
@@ -241,20 +248,56 @@ export class MarkerBeacon {
       this.cEl = h('i', { class: 'ri ri-marker mk-compass' });
       ui.compass.appendChild(this.cEl);
     }
-    const p = this.game.player;
-    const bearing = Math.atan2(mk.x - p.pos[0], -(mk.z - p.pos[2])) * 180 / Math.PI;     // clockwise from north
-    let hd = (-p.yaw * 180 / Math.PI) % 360;
-    if (hd < 0) hd += 360;
-    const off = ((bearing - hd) % 360 + 540) % 360 - 180;
-    const w = ui.compass.clientWidth || 260;
-    let x = w / 2 + off * 2, glyph = '◆';
-    if (x < 24) { x = 24; glyph = '◂'; } else if (x > w - 24) { x = w - 24; glyph = '▸'; }
+    const { x, glyph, off } = this._bearingX(mk.x, mk.z);
     this.cEl.style.display = '';
     this.cEl.style.left = x + 'px';
     this.cEl.style.opacity = String(0.35 + 0.65 * at);
     const cls = 'ri mk-compass ' + (glyph === '◆' ? 'ri-marker' : glyph === '◂' ? 'ri-chev_left edge-l' : 'ri-chev_right edge-r');
     if (this.cEl.className !== cls) this.cEl.className = cls;
     this.compassAt = { x, glyph, off: Math.round(off) };
+  }
+
+  // where on the compass strip a spot lies: x (2 px a degree from the middle, ui.js DEG_PX), clamped to the ends with an
+  // arrow there when it is behind you (glyph: ◆ in view, ◂ / ▸ at an end)
+  _bearingX(tx, tz) {
+    const p = this.game.player, ui = this.game.ui;
+    const bearing = Math.atan2(tx - p.pos[0], -(tz - p.pos[2])) * 180 / Math.PI;      // clockwise from north
+    let hd = (-p.yaw * 180 / Math.PI) % 360;
+    if (hd < 0) hd += 360;
+    const off = ((bearing - hd) % 360 + 540) % 360 - 180;
+    const w = this._cw || (this._cw = ui.compass.clientWidth || 260);
+    let x = w / 2 + off * 2, glyph = '◆';
+    if (x < 24) { x = 24; glyph = '◂'; } else if (x > w - 24) { x = w - 24; glyph = '▸'; }
+    return { x, glyph, off };
+  }
+
+  // the hives you know on the compass strip: their green eyes (beside the marker's star, never in the overseer's view)
+  _hiveMarks() {
+    const g = this.game, ui = g.ui;
+    if (!ui || !ui.compass) return;
+    const els = this.hiveEls || (this.hiveEls = new Map());
+    const on = Array.isArray(g.hives) && g.hives.length && g.player && g.player.ready && !(g.admin && g.admin.camOn);
+    const seen = new Set();
+    this.hivesAt = [];
+    if (on) {
+      const p = g.player.pos;
+      for (const hv of g.hives) {
+        if (!hv || hv.alive === false || !isFinite(hv.x) || !isFinite(hv.z)) continue;
+        const d = Math.hypot(hv.x - p[0], hv.z - p[2]);
+        if (!hv.visited && d > HIVE_NEAR) continue;
+        const id = String(hv.id);
+        seen.add(id);
+        let el = els.get(id);
+        if (!el) { el = h('i', { class: 'ri ri-hive mk-compass hive' }); ui.compass.appendChild(el); els.set(id, el); }
+        const at = this._bearingX(hv.x, hv.z);
+        el.style.left = at.x + 'px';
+        el.style.opacity = String(clamp(1.05 - d / 1600, 0.6, 1));
+        const cls = 'ri mk-compass hive ' + (at.glyph === '◆' ? 'ri-hive' : at.glyph === '◂' ? 'ri-chev_left edge-l' : 'ri-chev_right edge-r');
+        if (el.className !== cls) el.className = cls;
+        this.hivesAt.push({ id, x: at.x, glyph: at.glyph, d: Math.round(d) });
+      }
+    }
+    for (const [id, el] of els) if (!seen.has(id)) { el.remove(); els.delete(id); }
   }
 
   dispose() {
@@ -267,5 +310,7 @@ export class MarkerBeacon {
     }
     if (this.label) { this.label.remove(); this.label = null; }
     if (this.cEl) { this.cEl.remove(); this.cEl = null; }
+    for (const el of (this.hiveEls || new Map()).values()) el.remove();
+    this.hiveEls = null;
   }
 }

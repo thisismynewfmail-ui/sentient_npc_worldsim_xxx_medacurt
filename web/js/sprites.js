@@ -73,8 +73,13 @@ function handle(p, col = WOOD, len = 9) {
   p.line(2, 15, 3, 14, shade(col, 0.7));
 }
 
+// a second colour far brighter than the first is a glow along the thing (the Hollow's dark chitin and its lumen green):
+// drawn where a plain second colour would be a shade
+const lumOf = (c) => c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114;
+const glows = (a, b) => !!b && lumOf(b) > lumOf(a) * 2 + 40;
+
 const D = {};
-D.stick = (p, a) => { p.line(4, 13, 12, 3, a, 1); p.line(5, 13, 13, 3, shade(a, 0.8)); };
+D.stick =(p, a) => { p.line(4, 13, 12, 3, a, 1); p.line(5, 13, 13, 3, shade(a, 0.8)); };
 D.rock = (p, a) => { p.ellipse(8, 9, 5.5, 4.5, a); p.px(6, 7, shade(a, 1.3)); p.px(10, 11, shade(a, 0.7)); };
 D.pebble = (p, a) => { p.ellipse(8, 10, 3.5, 2.5, a); };
 D.shard = (p, a, b) => { p.line(5, 13, 11, 3, a, 2); p.line(7, 13, 12, 5, b || shade(a, 1.3)); p.px(9, 6, [255, 255, 255]); };
@@ -86,14 +91,36 @@ D.gem = (p, a) => { for (let y = 4; y < 13; y++) { const w = y < 8 ? (y - 3) : (
 D.dust = (p, a) => { p.ellipse(8, 11, 5, 2.5, a); for (let k = 0; k < 6; k++) p.px(5 + k, 8 + (k % 2), shade(a, 1.2)); };
 D.sheet = (p, a, b) => { p.rect(4, 2, 12, 14, a); for (let y = 4; y < 13; y += 2) p.line(5, y, 11, y, b || [70, 70, 70]); };
 D.bolt = (p, a, b) => { p.rect(3, 5, 13, 11, a); p.rect(3, 5, 4, 11, shade(a, 0.7)); for (let x = 5; x < 13; x += 2) p.line(x, 5, x, 11, shade(a, 0.9)); if (b) p.rect(8, 5, 9, 11, b); };
-// a steel collar with its ring, and a few links of chain trailing away
+// a steel collar with its ring, and a few links of chain trailing away (with a glowing second colour: the Hollow's tow
+// tether - a chitin clamp lit along its seam, a cord of sinew segments)
 D.collar = (p, a, b) => {
-  p.circle(6.5, 6.5, 4.6, a, false); p.circle(6.5, 6.5, 3.6, shade(a, 0.75), false);
+  const lit = glows(a, b), link = lit ? mix(a, [150, 175, 160], 0.35) : a;
+  p.circle(6.5, 6.5, 4.6, a, false); p.circle(6.5, 6.5, 3.6, lit ? mix(b, a, 0.45) : shade(a, 0.75), false);
   p.px(6, 2, [235, 238, 245]); p.px(4, 3, [235, 238, 245]);
   p.rect(6, 10, 7, 12, b || shade(a, 0.6));
-  for (let k = 0; k < 3; k++) { const x = 8 + k * 2, y = 12 + (k % 2); p.px(x, y, a); p.px(x + 1, y, shade(a, 0.7)); p.px(x, y + 1, shade(a, 0.8)); }
+  for (let k = 0; k < 3; k++) { const x = 8 + k * 2, y = 12 + (k % 2); p.px(x, y, link); p.px(x + 1, y, shade(link, 0.7)); p.px(x, y + 1, shade(link, 0.8)); }
 };
-D.rope = (p, a) => { p.circle(8, 8, 5, a, false); p.circle(8, 8, 3.5, shade(a, 0.8), false); p.line(11, 11, 14, 14, a); };
+// a coil of rope, its end in the second colour (a tourniquet's tag; glowing: the live tip of a neural lash, lit along it)
+D.rope = (p, a, b) => {
+  p.circle(8, 8, 5, a, false); p.circle(8, 8, 3.5, glows(a, b) ? mix(b, a, 0.5) : shade(a, 0.8), false); p.line(11, 11, 14, 14, a);
+  if (b) { p.px(14, 14, b); p.px(13, 13, mix(a, b, 0.5)); }
+};
+// a crown of black chitin spines on a band, a green seam along the band, green light at the tips and an eye at the front
+// (the Thrall Crown)
+D.crown = (p, a, b) => {
+  const g = b || [93, 255, 138], hi = mix(a, [205, 235, 218], 0.45), mid = mix(a, [160, 190, 175], 0.18), lo = shade(a, 0.7);
+  const sag = (x) => Math.round(Math.sin(((x - 1) / 13) * Math.PI));
+  for (let x = 1; x <= 14; x++) for (let y = 9 + sag(x); y <= 13 + sag(x); y++) p.px(x, y, y === 9 + sag(x) ? hi : y === 13 + sag(x) ? lo : mid);
+  for (const [cx, top] of [[2, 5], [5, 2], [8, 0], [11, 2], [14, 5]]) {
+    for (let y = top; y <= 9; y++) {
+      const hw = Math.floor(((y - top) / Math.max(1, 9 - top)) * 1.9);
+      for (let x = cx - hw; x <= cx + hw; x++) p.px(x, y, x < cx ? hi : x > cx ? lo : mid);
+    }
+    p.px(cx, top, g); p.px(cx, top + 1, mix(g, a, 0.35));
+  }
+  for (let x = 2; x <= 13; x++) p.px(x, 11 + sag(x), mix(g, a, 0.3));
+  p.px(8, 12, [235, 255, 240]); p.px(7, 12, g); p.px(9, 12, g); p.px(8, 11, g); p.px(8, 13, g);
+};
 D.spool = (p, a, b) => { p.rect(5, 3, 11, 4, WOOD); p.rect(5, 12, 11, 13, WOOD); p.rect(6, 5, 10, 11, a); };
 D.fiber = (p, a) => { for (let k = 0; k < 4; k++) p.line(4 + k * 2, 13, 6 + k * 2, 3, shade(a, 0.85 + k * 0.08)); };
 D.hide = (p, a) => { p.ellipse(8, 8, 6, 5, a); p.px(2, 3, a); p.px(13, 3, a); p.px(2, 13, a); p.px(13, 13, a); p.ellipse(8, 8, 3, 2, shade(a, 1.1)); };

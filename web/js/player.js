@@ -15,6 +15,10 @@ const PLACE_WAIT = 0.5;      // s a block waits for you to get out of its cell (
 const NO_BODY_CHECK = new Set(['carpet', 'layer', 'torch', 'sign', 'painting', 'banner', 'door']);
 const INTERACTIVE_SHAPES = new Set(['door', 'gate', 'floodgate', 'bed', 'chest', 'chair', 'pew', 'sofa', 'stool', 'bench', 'toilet', 'bathtub', 'sign', 'gravestone', 'painting']);
 const INTERACTIVE_FURN = new Set(['seat', 'storage', 'wardrobe', 'bed', 'bookshelf', 'lectern', 'water_source', 'sink', 'toilet', 'bath', 'keg', 'terminal', 'vendor', 'register', 'training', 'grave', 'art', 'altar']);
+// what in the hand leads someone on a chain: the NPC Collar, and the Hollow's tow tether - which works exactly like it
+// (the server's COLLAR_KEYS)
+const COLLAR_KEYS = new Set(['npc_collar', 'hollow_tether']);
+const isCollar = (it) => !!it && COLLAR_KEYS.has(it.k);
 
 export class Player {
   constructor(game) {
@@ -360,7 +364,7 @@ export class Player {
     const weapon = hd && hd.weapon;
     const ranged = weapon && (weapon.skill === 'firearm' || weapon.skill === 'bow');
     // ---- the collar chain in hand: the attack button yanks it (instead of a punch or breaking a block)
-    if (held && held.k === 'npc_collar' && g.leash && input.wasPressed('attack')) {
+    if (isCollar(held) && g.leash && input.wasPressed('attack')) {
       if (this.cooldown <= 0) {
         this.cooldown = 0.9;
         this.swing = 0.8;
@@ -372,7 +376,7 @@ export class Player {
       this._stopBreak();
       return;
     }
-    if (held && held.k === 'npc_collar' && g.leash && input.isDown('attack')) { this._stopBreak(); return; }
+    if (isCollar(held) && g.leash && input.isDown('attack')) { this._stopBreak(); return; }
     // ---- attack / break
     if (input.isDown('attack')) {
       if (this.targetEnt && this.targetEnt.last.type !== 'item') {
@@ -405,8 +409,8 @@ export class Player {
       const onlyInteract = pressedInteract && !pressedUse;
       if (this.targetEnt) {
         const e = this.targetEnt;
-        if (e.last.type === 'npc' && pressedUse && !onlyInteract && held && held.k === 'npc_collar') {
-          // the NPC Collar: on them (and the chain in your hand), or off again
+        if (e.last.type === 'npc' && pressedUse && !onlyInteract && isCollar(held)) {
+          // the NPC Collar (or a tow tether): on them (and the chain in your hand), or off again
           if (Math.hypot(e.pos[0] - this.pos[0], e.pos[2] - this.pos[2]) < 3.6) g.link.send({ t: 'collar', id: e.id });
           else g.ui.notify('info', 'Get closer.');
           this.swing = 0.5;
@@ -428,7 +432,7 @@ export class Player {
         // right-click a block to fix it to a hook there
         const hooked = g.hookOn && g.hookOn(t.x, t.y, t.z);
         if (hooked) { g.link.send({ t: 'collar_unhook', id: hooked }); this.swing = 0.4; return; }
-        if (pressedUse && !onlyInteract && held && held.k === 'npc_collar' && g.leash) {
+        if (pressedUse && !onlyInteract && isCollar(held) && g.leash) {
           g.link.send({ t: 'collar_hook', x: t.x, y: t.y, z: t.z, face: t.face });
           this.swing = 0.5;
           return;
@@ -543,6 +547,7 @@ export class Player {
     if (b.shape === 'crop' && (t.meta & 7) >= 7) return true;
     if (b.name === 'statue' || b.name === 'well' || b.name === 'fountain') return true;
     if (b.name === 'display_stand') return true;        // the NPC Display Stand: its settings panel (displaymenu.js)
+    if (b.tags && b.tags.includes('hollow_device')) return true;   // a device of the Hollow: its panel (hollow/devpanel.js)
     return false;
   }
 

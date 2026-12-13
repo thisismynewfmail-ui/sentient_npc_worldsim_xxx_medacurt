@@ -7,6 +7,10 @@
 // F6 again (or the Live button) flies it back into your eyes the same way, and you are already free to look about as
 // it lands. Pressing F6 in mid-flight turns the flight round from wherever the camera is. The tools slide in and out
 // with it, the first-person HUD tucks itself away, and the iris of the view turns once (ui.js setOverseer).
+//
+// The Hollow (docs/hollow.md): the world bar's Aliens group founds a hive at the middle of the view or sends a harrow-ship
+// across it ({t: 'hollow_admin'}); the selected person's panel has an "Alien abduction (UFO)" button the server's
+// npc_inspect answer keeps up to date (d.ufo = {ok, why, hive}: disabled, with the reason in words, when it can't be done).
 import * as THREE from 'three';
 import { h, clear, panel, clamp, titleCase } from './util.js';
 import { slotContent } from './ui.js';
@@ -182,7 +186,17 @@ export class Admin {
       grp('crate', 'Give', give, dl),
       grp('paw', 'Spawn', sel([['', 'Spawn...'], ...Object.keys(g.reg.species).map((k) => [k, titleCase(k)])], (v) => { if (v) send({ op: 'spawn', sp: v }); }, '')),
       grp('spark', 'Event', sel([['', 'Event...'], ...['festival', 'raid', 'plague', 'boom', 'crash', 'storm', 'demand', 'plot', 'settlers', 'scandal', 'caravan', 'ceo'].map((k) => [k, titleCase(k)])], (v) => { if (v) send({ op: 'event', kind: v }); }, '')),
-      btn('portal', 'Teleport here', () => { const f = this.focus; g.link.send({ t: 'admin', op: 'tp', pos: [f.x, this._groundAt(f.x, f.z) + 0.05, f.z] }); }, 'Move yourself to the middle of the view'));
+      btn('portal', 'Teleport here', () => { const f = this.focus; g.link.send({ t: 'admin', op: 'tp', pos: [f.x, this._groundAt(f.x, f.z) + 0.05, f.z] }); }, 'Move yourself to the middle of the view'),
+      // the Hollow: a hive founded where the view is looking (the server finds the ground and the room for it), a harrow-ship
+      // sent across the sky there
+      grp('hive', 'Aliens',
+        btn('hive', 'Hive here', async () => {
+          const f = this.focus, pos = [Math.round(f.x), this._groundAt(f.x, f.z), Math.round(f.z)];
+          if (await uiConfirm('Found a hive of the Hollow at the middle of the view? It grows out of the ground there, and its aliens begin their work.',
+            { title: 'Alien hive', ok: 'Found the hive', okIcon: 'hive', icon: 'hive' })) g.link.send({ t: 'hollow_admin', op: 'hive_found', pos });
+        }, 'Found an alien hive at the middle of the view'),
+        btn('ufo', 'Send a UFO', () => { const f = this.focus; g.link.send({ t: 'hollow_admin', op: 'ufo_fly', pos: [Math.round(f.x * 10) / 10, Math.round(f.z * 10) / 10] }); },
+          'A harrow-ship flies over the middle of the view')));
     const banner = h('div', { class: 'adm-banner' }, icon('overseer'), 'Overseer view', h('span', { class: 'k' }, this._key()));
     root.appendChild(tools); root.appendChild(bar); root.appendChild(banner);
     this.els = { tools, bar, banner, panel: null };
@@ -342,10 +356,23 @@ export class Admin {
       }
       b.appendChild(h('div', { class: 'row muted', style: { flexWrap: 'wrap', marginTop: '6px', color: '#ffb48a' } }, icon('lock'), bits.join(' · ')));
     }
+    // the Hollow's abduction: one button, built once, kept up to date by every npc_inspect (_refreshPanel) - disabled with the
+    // reason in words (a disabled button's tooltip is easily missed), and a question before the ship is sent
+    this.ufoBtn = h('button', { class: 'btn small danger', onclick: async () => {
+      const cur = this.inspectData && this.inspectData.id === d.id ? this.inspectData : d;
+      const u = cur.ufo || {};
+      if (!u.ok) return;
+      const to = u.hive ? ' and flies her to ' + u.hive : ' and flies her to its hive';
+      if (await uiConfirm('Send a harrow-ship for ' + cur.name + '? It lifts her from wherever she is in its beam' + to + '.',
+        { title: 'Alien abduction', ok: 'Send the ship', okIcon: 'ufo', danger: true, icon: 'ufo' })) send('ufo_abduct');
+    } }, icon('ufo'), 'Alien abduction (UFO)');
+    this.ufoWhy = h('div', { class: 'adm-ufo-why' });
+    this.ufoRow = h('div', { class: 'adm-ufo' }, h('div', { class: 'row', style: { flexWrap: 'wrap' } }, this.ufoBtn), this.ufoWhy);
     b.appendChild(h('div', { class: 'row', style: { flexWrap: 'wrap', marginTop: '8px' } },
       h('button', { class: 'btn small', onclick: () => send('heal') }, icon('heal'), 'Heal'), h('button', { class: 'btn small', onclick: () => send('teleport_player') }, icon('portal'), 'Bring to me'),
       h('button', { class: 'btn small', onclick: () => { const e = g.entities.map.get(d.id); if (e && e.pos) this.focus.set(e.pos[0], e.pos[1] + 1, e.pos[2]); } }, icon('target'), 'Focus'),
       h('button', { class: 'btn small danger', onclick: async () => { if (await uiConfirm('Kill ' + d.name + '? They die, and the world goes on without them.', { title: 'Kill', ok: 'Kill', okIcon: 'skull', danger: true, icon: 'skull' })) send('kill'); } }, icon('skull'), 'Kill')));
+    b.appendChild(this.ufoRow);
     const cmd = stop(h('input', { type: 'text', placeholder: 'Command / inner voice (e.g. "go home and sleep")', style: { flex: 1 } }));
     cmd.addEventListener('keydown', (e) => { if (e.key === 'Enter' && cmd.value.trim()) { send('command', { text: cmd.value.trim() }); cmd.value = ''; } });
     b.appendChild(h('h3', {}, 'Full control'));
@@ -358,6 +385,7 @@ export class Admin {
   _refreshPanel(d) {
     const g = this.game;
     const send = (op, extra) => g.link.send(Object.assign({ t: 'npc_admin', id: d.id, op }, extra || {}));
+    this._refreshUfo(d);
     const b = clear(this.live);
     b.appendChild(h('div', { class: 'muted' }, `${titleCase(d.profession || '')} • ${d.town || ''} • ${d.activity || ''}`));
     const minor = (d.age ?? 30) < 18;
@@ -403,6 +431,25 @@ export class Admin {
     b.appendChild(h('h3', {}, 'Vitals'));
     const v = d.vitals || {};
     b.appendChild(h('div', { class: 'kv mono' }, 'HR', v.hr, 'BP', v.bp, 'SpO₂', v.spo2, 'Temp', v.temp, 'Blood', `${v.blood}/${v.blood_max}`, 'Pain', v.pain, 'Conscious', v.conscious));
+  }
+
+  // the abduction button from the server's word (d.ufo): shown for adults the server says something about (a server without
+  // the Hollow sends nothing: no button), enabled when it can be done, else disabled with the reason under it
+  _refreshUfo(d) {
+    if (!this.ufoRow || !this.ufoRow.isConnected) return;
+    const u = d.ufo;
+    const shown = !!u && typeof u === 'object' && (d.age ?? 0) >= 18 && d.alive !== false;
+    this.ufoRow.style.display = shown ? '' : 'none';
+    if (!shown) return;
+    this.ufoBtn.disabled = !u.ok;
+    this.ufoBtn.title = u.ok ? 'A harrow-ship lifts ' + d.name + ' away to ' + (u.hive || 'its hive') : (u.why || 'Not possible just now');
+    const why = u.ok ? (u.hive ? 'The ship comes from ' + u.hive + '.' : '') : (u.why || 'Not possible just now.');
+    if (this.ufoWhy.dataset.txt !== why + '|' + !!u.ok) {
+      this.ufoWhy.dataset.txt = why + '|' + !!u.ok;
+      clear(this.ufoWhy);
+      this.ufoWhy.classList.toggle('no', !u.ok);
+      if (why) this.ufoWhy.append(icon(u.ok ? 'hive' : 'warn'), h('span', {}, why));
+    }
   }
 
   // ------------------------------------------------------------------ per frame (while the admin camera is drawn)

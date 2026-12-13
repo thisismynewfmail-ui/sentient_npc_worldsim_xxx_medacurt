@@ -491,6 +491,12 @@ h3::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 50
 #notify .note.body, #notify .note.birth { border-color: rgba(240, 138, 176, .7); }
 #notify .note.town { border-color: rgba(79, 184, 148, .75); }
 #notify .note.warn { border-color: rgba(255, 179, 71, .85); }
+/* the Hollow ({t: 'notify', kind: 'hollow'}): an eerie green pill, its glow breathing slowly (never a flash) */
+#notify .note.hollow { color: #dcffe8; border-color: rgba(93, 255, 138, .8); background: linear-gradient(180deg, rgba(10, 30, 18, .93), rgba(3, 10, 6, .93));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, .5), 0 0 10px rgba(93, 255, 138, .22); animation: notein .42s cubic-bezier(.25, 1.5, .5, 1), hollow-note 3.4s ease-in-out .42s infinite; }
+#notify .note.hollow .note-ic { background-color: rgba(4, 14, 8, .7); box-shadow: inset 0 0 0 1.5px rgba(93, 255, 138, .6), 0 0 8px rgba(93, 255, 138, .35); }
+@keyframes hollow-note { 0%, 100% { box-shadow: 0 4px 14px rgba(0, 0, 0, .5), 0 0 10px rgba(93, 255, 138, .22); }
+  50% { box-shadow: 0 4px 14px rgba(0, 0, 0, .5), 0 0 14px rgba(93, 255, 138, .28); } }
 #notify .note .count { margin-left: 4px; padding: 0 7px; border-radius: 999px; background: var(--brass2); color: #1b130c; font: 700 11px var(--mono); }
 @keyframes notein { from { transform: translateX(40px) scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
 
@@ -760,6 +766,9 @@ h3::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 50
 .mk-label .mk-dist { font: 600 14px/1.2 var(--head); color: #ffe2a8; }
 .mk-compass { position: absolute; top: 4px; width: 20px; height: 20px; transform: translateX(-50%); z-index: 2; pointer-events: none; filter: drop-shadow(0 0 4px rgba(255, 140, 58, .85)); }
 .mk-compass.edge-l, .mk-compass.edge-r { width: 16px; height: 16px; top: 6px; }
+/* a hive of the Hollow on the compass strip (beacon.js): its own green glow, a little smaller than the marker's star */
+.mk-compass.hive { width: 18px; height: 18px; top: 5px; filter: drop-shadow(0 0 4px rgba(93, 255, 138, .9)); }
+.mk-compass.hive.edge-l, .mk-compass.hive.edge-r { width: 14px; height: 14px; top: 7px; }
 
 /* ================================================================== windows (inventory, shops ...) */
 .win { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); max-height: 92vh; display: flex; flex-direction: column; animation: win-in .32s cubic-bezier(.25, 1.35, .5, 1); }
@@ -828,6 +837,9 @@ table.grid tr:hover td { background: rgba(201, 161, 96, .07); }
   background: radial-gradient(ellipse at 50% 35%, #2c3a2a 0%, #0c0f0b 75%) padding-box, var(--frame) border-box; box-shadow: 0 0 0 1px var(--ink), inset 0 0 18px #000; }
 .npc-name { font: 600 22px var(--head); color: var(--brass2); text-shadow: 0 1px 0 #000; }
 .npc-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+/* a held captive's own entries (the server names them: "Open the pod", "Device"): the Hollow's green */
+.btn.hollow { color: #e4ffec; background: linear-gradient(180deg, #2f6243, #163a26 55%, #0b1e13) padding-box, linear-gradient(180deg, #b4ffcc, #12452a) border-box; }
+.btn.hollow:hover { box-shadow: 0 0 0 1px var(--ink), inset 0 1px 0 rgba(255, 255, 255, .25), 0 2px 5px rgba(0, 0, 0, .5), 0 0 14px rgba(93, 255, 138, .4); }
 .meter { display: flex; align-items: center; gap: 7px; font: 11px var(--mono); margin: 2px 0; }
 .meter .ml { width: 80px; color: var(--muted); font: 700 10px var(--font); text-transform: uppercase; letter-spacing: .6px; }
 .meter .mb { flex: 1; height: 11px; position: relative; overflow: hidden; border-radius: 999px; border: 1.5px solid transparent;
@@ -882,6 +894,13 @@ body.admin #subtitle { bottom: 64px; }
 body.admin #chat { opacity: .85; }
 #adminpanel { position: fixed; right: 12px; top: 12px; bottom: 12px; width: 404px; display: flex; flex-direction: column; animation: adm-right .5s cubic-bezier(.25, 1.35, .5, 1); }
 #adminpanel .pbody { overflow-y: auto; flex: 1; }
+/* the Alien abduction (UFO) button and its reason (admin.js _refreshUfo) */
+#adminpanel .adm-ufo { margin-top: 8px; padding: 6px 8px 7px; border-radius: 14px; border: 1px solid rgba(93, 255, 138, .32);
+  background: linear-gradient(180deg, rgba(10, 30, 18, .6), rgba(4, 12, 8, .6)); }
+#adminpanel .adm-ufo-why { display: flex; align-items: flex-start; gap: 6px; margin-top: 5px; font-size: 11.5px; line-height: 1.35; color: #9dffb8; }
+#adminpanel .adm-ufo-why:empty { display: none; }
+#adminpanel .adm-ufo-why.no { color: #ffcfb0; }
+#adminpanel .adm-ufo-why .ri { width: 16px; height: 16px; flex: none; margin-top: -1px; }
 .adm-banner { position: fixed; left: 50%; bottom: 14px; translate: -50% 0; display: flex; align-items: center; gap: 8px; padding: 5px 16px 5px 6px; border-radius: 999px;
   font: 800 11px var(--font); letter-spacing: 2px; color: var(--brass2); text-transform: uppercase; border: 2px solid transparent;
   background: var(--panel-bg) padding-box, var(--frame) border-box; box-shadow: 0 0 0 1px var(--ink), 0 6px 16px rgba(0, 0, 0, .55); animation: adm-bottom .55s cubic-bezier(.25, 1.35, .5, 1); }

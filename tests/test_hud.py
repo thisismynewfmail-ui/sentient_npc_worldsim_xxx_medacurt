@@ -23,7 +23,12 @@ HUD (ui.js), the overseer's view (admin.js) and every window.
     rest hidden), hovering an entry, "Show all", the roads' lengths and a road kind alone, a double-click for one kind; every window and every tab opened (inventory, journal, settings, pause, death, a conversation, F2
     inspection, shop, exchange, realtor, party, container, station, creature, reading, writing, the sign editor, the
     Display Stand's panel, the travel screen) - and every icon in the page a known one; the sign editor called Sign; a question asked in the game's
-    own style (dialog.js), which Escape answers without closing the window behind it; no console errors.
+    own style (dialog.js), which Escape answers without closing the window behind it; no console errors;
+  * the Hollow (docs/hollow.md): its icons and its notices' icon; the hive and the harrow-ship on the map drawn in every state
+    (and in the key: a hive row among the places, a ship row among life); every texture of its blocks painted by a painter
+    of its own, the same every time, the Seal-Door never taken for a wooden door; in the browser a green eye on the compass
+    toward a hive you have been inside, and in the overseer's view the Aliens group and the selected person's Alien
+    abduction (UFO) button - enabled, disabled with the reason in words, not there at all for someone under 18.
 
     python tests/test_hud.py [--no-browser] [--keep] [--shots=DIR]
 """
@@ -100,6 +105,23 @@ run('halo', () => M.drawHalo(g, 10, 10, 9, 0.5));
 run('bookmark', () => M.drawBookmarkTab(g, 10, 10, 0.9));
 run('spot', () => M.drawSpot(g, 10, 10));
 run('line glow', () => M.drawLineGlow(g, [seg, [[0, 0]], []], id, id, 4, 0.5));
+for (const o of [{}, { visited: true, sel: true, pulse: 0.2, k: 0.8 }, { dead: true, visited: true, k: 1.1 }]) run('hive ' + JSON.stringify(o), () => M.drawHive(g, 10, 10, o));
+for (const o of [{}, { beam: true, alt: 0.2, hot: true, t: 3.5, pulse: 0.9, dir: [0.8, -0.6] }, { k: 0.9, alt: 1, dir: [0, 0] }]) run('ufo ' + JSON.stringify(o), () => M.drawUfo(g, 10, 10, o));
+run('hive halo', () => M.drawHiveHalo(g, 10, 10, 9, 0.5));
+out.map.hiveR = M.HIVE_R;
+// the Hollow's block textures: each its own painter (no fallback), painted the same every time, never a fault
+const TX = await import('./textures.mjs');
+out.tex = {};
+for (const n of HOLLOW_TEX) {
+  const warned = [], warn = console.warn;
+  console.warn = (...a) => warned.push(a.map(String).join(' '));
+  let a = null, b = null, err = null;
+  try { a = TX.paint(n); b = TX.paint(n); } catch (e) { err = String(e && e.message); }
+  console.warn = warn;
+  let seen = 0;
+  if (a) for (let i = 3; i < a.d.length; i += 4) if (a.d[i] > 0) seen++;
+  out.tex[n] = { painter: TX.hasPainter(n), err: err || warned[0] || null, same: !!(a && b && a.d.every((v, i) => v === b.d[i])), seen };
+}
 out.lineLength = M.lineLength([[0, 0], [3, 4], [3, 10]]);
 out.draw = { errors, calls };
 // how you are, as your live portrait shows it (selfstate.js): one state at a time over an otherwise healthy body
@@ -153,6 +175,12 @@ def road_materials():
     return mats
 
 
+def hollow_textures():
+    """Every texture name the Hollow's blocks use (world/blocks.py HOLLOW_BLOCKS)."""
+    from sentient.world import blocks as B
+    return sorted({v for i in B.HOLLOW_BLOCKS for v in B.BLOCKS[i]["tex"].values()})
+
+
 def icons_named_in_code():
     """Icon names written into the code: icon('...'), 'ri ri-...', and the icon of every window (panel(..., {icon: '...'}))."""
     names = {}
@@ -177,7 +205,7 @@ def node_part(node):
         node_modules(tmp)
         labels = weather_labels()
         with open(os.path.join(tmp, "run.mjs"), "w", encoding="utf-8") as f:
-            f.write("const LABELS = %s;\n" % json.dumps(labels) + NODE_JS)
+            f.write("const LABELS = %s;\nconst HOLLOW_TEX = %s;\n" % (json.dumps(labels), json.dumps(hollow_textures())) + NODE_JS)
         r = subprocess.run([node, os.path.join(tmp, "run.mjs")], capture_output=True, text=True, timeout=120, cwd=tmp)
         try:
             res = json.loads(r.stdout.strip().splitlines()[-1])
@@ -212,6 +240,9 @@ def node_part(node):
     check(len(set(wx[l + "|false"] for l in labels)) >= 8, "... and they differ (%s)" % sorted(set(wx.values())))
     check(all(wx[l + "|false"] != wx[l + "|true"] for l in ("Clear", "Cloudy")), "a clear or cloudy night shows the moon, not the sun")
     check(all(s in names for s in res["season"]) and len(res["season"]) == 4, "the four seasons have theirs (%s)" % res["season"])
+    hollow = {"hive", "ufo", "crown", "tether", "pod", "gland", "cocoon", "organ", "wheel", "maw", "bell", "cradle", "memory", "vine", "sigil", "gem", "unlock"}
+    check(hollow <= names and res["kind"].get("hollow") == "hive",
+          "the Hollow's icons are all there, and its notices ({kind: 'hollow'}) wear the hive (missing %s)" % sorted(hollow - names))
     # -- the map's pictures: every kind there is, in the key
     mp = res["map"]
     kinds = {k for k, _ in SETTLEMENT_KINDS} | set(TOWN_RADIUS)
@@ -229,6 +260,12 @@ def node_part(node):
     dr = res["draw"]
     check(not dr["errors"] and dr["calls"] > 500, "every map picture draws for every kind and state (%d strokes; %s)" % (dr["calls"], dr["errors"][:4]))
     check(abs(res.get("lineLength", 0) - 11) < 1e-6, "the key measures a road's length (%s)" % res.get("lineLength"))
+    check(isinstance(mp.get("hiveR"), (int, float)) and mp["hiveR"] > 6, "the map draws an alien hive and a harrow-ship in every state (HIVE_R %s)" % mp.get("hiveR"))
+    tx = res.get("tex") or {}
+    badtx = {n: v for n, v in tx.items() if not v.get("painter") or v.get("err") or not v.get("same") or v.get("seen", 0) < 4}
+    check(len(tx) >= 50 and not badtx, "every texture of the Hollow's blocks has a painter of its own and paints the same every time (%d; %s)" % (len(tx), badtx))
+    check(tx and not any(re.match(r"^door_([a-z]+)_(lower|upper)$", n) for n in tx),
+          "the Seal-Door's halves are not named like a door's (door_*_lower would be painted as a wooden door)")
     se = res.get("self") or {}
     g = lambda k, f: (se.get(k) or {}).get(f)
     check(g("well", "expr") == "happy" and g("well", "mood") == "Thriving" and not g("well", "why") and g("content", "expr") == "content"
@@ -424,6 +461,26 @@ try {
     drop: a.armDrop(), vm: window.__boot.game.player.vmRoot.visible, speeds: document.querySelectorAll('#adminbar .speed button').length,
     speedOn: document.querySelectorAll('#adminbar .speed button.on').length, cut: a.cutAt() }; });
   await shot('overseer');
+  // the Hollow in the overseer's view: the Aliens group in the world bar; the selected person's Alien abduction (UFO) button
+  // from the server's word (npc_inspect's ufo) - enabled; disabled with the reason in words; not there for someone under 18
+  out.hollowF6 = await G(async () => {
+    const g = window.__boot.game, a = g.admin, wait = (ms) => new Promise((r) => setTimeout(r, ms)), bar = document.getElementById('adminbar');
+    const r = { group: !!bar && [...bar.querySelectorAll('.grp .gl')].some((x) => /Aliens/.test(x.textContent)),
+      buttons: bar ? [...bar.querySelectorAll('.btn')].map((b) => b.textContent).filter((t) => /Hive here|Send a UFO/.test(t)) : [] };
+    const d = { id: 'hud_ufo', name: 'Mira Test', age: 31, sex: 'f', alive: true, inv: { slots: [] }, outfit: {}, needs: {}, vitals: {}, emotions: {}, thoughts: [],
+      ufo: { ok: true, why: '', hive: 'the Hollow of Greyfen' } };
+    const btn = () => document.querySelector('#adminpanel .adm-ufo .btn');
+    a.onInspect(d); await wait(150);
+    r.on = { shown: !!btn() && btn().offsetParent !== null, disabled: btn() ? btn().disabled : null, text: btn() ? btn().textContent : '' };
+    a.onInspect(Object.assign({}, d, { ufo: { ok: false, why: 'She is held in a Display Stand.' } })); await wait(150);
+    r.off = { shown: !!btn() && btn().offsetParent !== null, disabled: btn() ? btn().disabled : null, why: (document.querySelector('#adminpanel .adm-ufo-why') || {}).textContent || '' };
+    a.onInspect(Object.assign({}, d, { age: 12, ufo: { ok: false, why: 'Too young.' } })); await wait(150);
+    r.minor = !!btn() && btn().offsetParent !== null;
+    const pn = document.getElementById('adminpanel');
+    if (pn) pn.remove();
+    if (a.els) a.els.panel = null;
+    return r;
+  });
   await G(() => window.__boot.game.input.emit('action', 'admin', null));
   out.f6out = await G(() => { const a = window.__boot.game.admin; return { active: a.active, camOn: a.camOn, dir: a.fly && a.fly.dir, body: document.body.classList.contains('admin'),
     live: document.querySelector('.mode-btn[data-kind=live]').classList.contains('on') }; });
@@ -457,6 +514,18 @@ try {
     return { chips, urgent, wx, notes: document.querySelectorAll('#notify .note .note-ic').length };
   });
   await shot('conditions');
+  // the hives you know on the compass strip (the Hollow): a green eye toward one you have been inside, none for a far one you
+  // have not (game.hives is put back before the map opens: this server has no Hollow, so the map must ask it for no ships)
+  out.hiveCompass = await G(async () => {
+    const g = window.__boot.game, p = g.player.pos, wait = (ms) => new Promise((r) => setTimeout(r, ms)), keep = g.hives;
+    g.hives = [{ id: 'hud1', name: 'Test Hive', x: p[0] + 40, z: p[2], visited: true, alive: true }, { id: 'hud2', name: 'Far Hive', x: p[0] + 5000, z: p[2], visited: false, alive: true }];
+    await wait(500);
+    const r = { marks: document.querySelectorAll('#compass .mk-compass.hive').length, at: ((g.beacon && g.beacon.hivesAt) || []).map((x) => x.id) };
+    g.hives = keep;
+    await wait(400);
+    r.after = document.querySelectorAll('#compass .mk-compass.hive').length;
+    return r;
+  });
   // ---- the map and its key
   await G(() => window.__boot.game.openMap());
   await page.waitForFunction(() => document.querySelector('#mapwin .mapkey'), null, { timeout: 20000 });
@@ -785,12 +854,21 @@ def browser_part(node, keep, shots):
         check(len(cd.get("chips", [])) == 14 and cd.get("urgent", 0) == 4,
               "fourteen conditions at once over the tray (freezing and overheating are never both), the dangerous four urgent (%d, %d urgent: %s)" % (len(cd.get("chips", [])), cd.get("urgent", 0), cd.get("chips")))
         check(cd.get("notes", 0) >= 7, "a notice of every kind, each with its icon (%s shown at once)" % cd.get("notes"))
+        hc = res.get("hiveCompass") or {}
+        check(hc.get("marks") == 1 and hc.get("at") == ["hud1"] and hc.get("after") == 0,
+              "the compass shows a green eye toward a hive you have been inside, none for a far one you have not, and none once the list is gone (%s)" % hc)
+        hf = res.get("hollowF6") or {}
+        hon, hoff = hf.get("on") or {}, hf.get("off") or {}
+        check(hf.get("group") and len(hf.get("buttons") or []) == 2, "F6: the world bar's Aliens group - Hive here, Send a UFO (%s)" % hf.get("buttons"))
+        check(hon.get("shown") and hon.get("disabled") is False and "Alien abduction" in (hon.get("text") or "")
+              and hoff.get("shown") and hoff.get("disabled") is True and "Display Stand" in (hoff.get("why") or "") and hf.get("minor") is False,
+              "F6: the selected person's Alien abduction (UFO) button follows the server - enabled, disabled with the reason in words, not there for someone under 18 (%s)" % hf)
         wx = cd.get("wx") or []
         check(len(wx) == 22 and len(set(wx)) >= 10, "the weather pod has an icon for every weather by day and night (%d different)" % len(set(wx)))
         mp = res.get("map") or {}
         tabs = mp.get("tabs") or {}
-        check(tabs.get("towns") == 17 and tabs.get("places") == 10 and tabs.get("routes") == 7 and tabs.get("life") == 13 and tabs.get("realms") == mp.get("civs"),
-              "the map's key: 13 settlements and 4 marks, 6 sites and 4 marks, 4 roads, a river and 2 journeys, 13 for life, every realm known (%s, %s realms)" % (tabs, mp.get("civs")))
+        check(tabs.get("towns") == 17 and tabs.get("places") == 11 and tabs.get("routes") == 7 and tabs.get("life") == 14 and tabs.get("realms") == mp.get("civs"),
+              "the map's key: 13 settlements and 4 marks, 6 sites, the alien hives and 4 marks, 4 roads, a river and 2 journeys, 14 for life (the harrow-ships too), every realm known (%s, %s realms)" % (tabs, mp.get("civs")))
         sizes = set(mp.get("sizes") or [])
         check(sizes and sizes <= {"30x24", "64x20"}, "every picture in the key its own size, none stretched (%s)" % sorted(sizes))
         yr = mp.get("your") or {}

@@ -23,6 +23,12 @@
 // you on the server (map_bookmark, bookmarks); bookmarked places wear a pink ribbon on the map, and a kept spot a brass
 // stud. Round buttons at the bottom right zoom, centre on you and on your marker; a compass rose and a scale frame the
 // view.
+//
+// The Hollow (docs/hollow.md): every alien hive is on your map, in survival and creative alike (places of kind 'hive' -
+// and game.hives, which the hub keeps from the server's {t: 'hollow', kind: 'hives'}), never hidden by the key's filter,
+// always named, breathing slowly on the live layer; its panel (green) always asks the server for the journey, so a hive
+// you have never set foot in shows the server's reason and one you have been inside can be travelled to. The harrow-ships
+// in the sky (GET /api/hollow/ufos, polled with the explorers once the server has the Hollow) glide across it like them.
 import { h, panel, clear, titleCase, clamp } from './util.js';
 import { apiGet } from './net.js';
 import { icon } from './icons.js';
@@ -30,17 +36,23 @@ import {
   TOWN_KINDS, SITE_KINDS, ROAD_KINDS, LIFE_KINDS, EXP_KINDS, EXP_STATES, EXP_COL, townRadius, drawTown, drawWaystone, drawSelection,
   drawSite, drawRoads, drawRivers, strokeRoads, drawRoute, drawPlayer, drawPin, drawMarkerPin, drawDot, drawExplorer, drawLabel,
   drawCompassRose, drawGrid, drawScaleBar, keyCanvas, keySegment, drawHalo, drawLineGlow, lineLength, drawBookmarkTab, drawSpot,
+  drawHive, drawUfo, drawHiveHalo, HIVE_R,
 } from './mapicons.js';
 
 const POLL_MS = 1500;
 const STATE_WORD = { travelling: 'Travelling to', returning: 'Returning to', camping: 'Camping on the way to', resting: 'Resting on the way to',
   exploring: 'Exploring', working: 'Working at' };
 const KIND_WORD = { expedition: 'expedition', outing: 'outing', work: 'work party' };
+// what a harrow-ship is doing (the server's ship states)
+const UFO_WORD = { docked: 'resting on its pad', lift: 'rising from its pad', cruise: 'crossing the sky', seek: 'searching the land below',
+  hover: 'hovering, waiting', beam: 'its beam is down', descend: 'coming down', landed: 'landed', unload: 'unloading at its hive' };
+const POINTS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+const heading = (d) => POINTS[Math.round(((Math.atan2(d[0], -d[1]) * 180 / Math.PI + 360) % 360) / 45) % 8];
 const KEY_TABS = [['towns', 'settlements', 'Towns'], ['places', 'ruin', 'Places'], ['routes', 'road', 'Routes'], ['life', 'people', 'Life'], ['realms', 'realm', 'Realms']];
 const KEY_STORE = 'rb_mapkey';
 const BOOK_STORE = 'rb_mapbook';
 // the key's switches - each kind of thing it can show alone - and the tab each lives on
-const FILTERS = { town: 'towns', mark: 'towns', site: 'places', line: 'routes', life: 'life', exp: 'life', state: 'life', realm: 'realms' };
+const FILTERS = { town: 'towns', mark: 'towns', site: 'places', hive: 'places', line: 'routes', life: 'life', exp: 'life', state: 'life', ufo: 'life', realm: 'realms' };
 const MARKS = [['visited', 'Visited'], ['hidden', "Hidden people's town"], ['ruined', 'Ruined']];
 const newFilter = () => Object.fromEntries(Object.keys(FILTERS).map((k) => [k, new Set()]));
 // a person or a creature near you, as the map draws them (null: nothing it draws)
@@ -80,6 +92,19 @@ const STYLE = `
 #mapwin .etip .en .ri { width: 18px; height: 18px; }
 #mapwin .etip .em { color: var(--muted); font-size: 11px; }
 #mapwin .legend .crt { color: var(--bloom2); }
+/* an alien hive's panel and a harrow-ship's tooltip: the Hollow's green, the glow breathing slowly */
+#mapwin .tpanel.hive { background: linear-gradient(180deg, rgba(10,26,17,.97), rgba(3,9,6,.97)) padding-box,
+  linear-gradient(160deg, #e4ffec 0%, #5dff8a 22%, #12452a 55%, #3fd17a 78%, #05170d 100%) border-box;
+  animation: tpanel-in .35s cubic-bezier(.25,1.35,.5,1), hive-breathe 3.2s ease-in-out .35s infinite; }
+@keyframes hive-breathe { 0%, 100% { box-shadow: 0 0 0 1px var(--ink), 0 0 16px rgba(93,255,138,.26), 0 12px 34px rgba(0,0,0,.7); }
+  50% { box-shadow: 0 0 0 1px var(--ink), 0 0 22px rgba(93,255,138,.33), 0 12px 34px rgba(0,0,0,.7); } }
+#mapwin .tpanel.hive .tname { color: #c4ffd6; text-shadow: 0 0 10px rgba(93,255,138,.55), 0 1px 0 #000; }
+#mapwin .tpanel.hive .tkind { color: #7dffa6; }
+#mapwin .tpanel.hive .lore { color: #b9d9c5; }
+#mapwin .tpanel.hive td { border-top-color: rgba(60,120,80,.45); }
+#mapwin .tpanel.hive .tx { background: linear-gradient(180deg, #1e3a2a, #0a1610) padding-box, linear-gradient(160deg, #e4ffec, #5dff8a 40%, #12452a) border-box; }
+#mapwin .etip.ufo { background: linear-gradient(180deg, rgba(12,30,20,.97), rgba(4,12,8,.97)) padding-box, linear-gradient(160deg, #e4ffec, #5dff8a 30%, #12452a 70%, #3fd17a) border-box; }
+#mapwin .etip.ufo .en { color: #c4ffd6; }
 `;
 
 function ensureStyle() {
@@ -109,10 +134,14 @@ export class MapWindow {
     this.plan = null;      // its journey, as the server plans it
     this.exps = new Map(); // explorers away from home: id -> {a, b, t, d} (positions interpolated between polls)
     this.hoverExp = null;
+    this.ufos = new Map(); // the Hollow's harrow-ships in the sky, likewise
+    this.hoverUfo = null;
+    this.hoverHive = null; // the id of the hive under the mouse
     this.keyHover = null;  // the key's entry under the mouse, {cat, val}: every such place glows on the map
     this.bookHover = null; // the address book's entry under the mouse: that place glows
     this.filter = game.mapFilter || (game.mapFilter = newFilter());   // what the key shows alone (kept while you play)
-    this.shown = null;     // what was drawn last: {towns, sites, exps, of} (the info line)
+    for (const k of Object.keys(FILTERS)) if (!this.filter[k]) this.filter[k] = new Set();
+    this.shown = null;     // what was drawn last: {towns, sites, exps, hives, ufos, of} (the info line)
     this.disposed = false;
     this.legend = h('span', { class: 'legend' });
     this.el = panel('World Map', { id: 'mapwin', icon: 'map', extra: this.legend });
@@ -276,6 +305,8 @@ export class MapWindow {
     } else if (tab === 'places') {
       sub('Sites of the lost age');
       for (const [k, label] of SITE_KINDS) row((g) => drawSite(g, k, 15, 12), label, { cat: 'site', val: k });
+      sub('The Hollow');
+      row((g) => drawHive(g, 15, 12, { k: 0.78, pulse: 0.6 }), 'Alien hive (always on your map)', { cat: 'hive', val: 'hive', wide: true });
       sub('You and your marks');
       row((g) => { g.translate(15, 14); g.scale(0.72, 0.72); drawPlayer(g, 0, 0, 0); }, 'You (the way you face)', { go: () => [pp()[0], pp()[2]], wide: true });
       row((g) => { g.translate(15, 22); g.scale(0.62, 0.62); drawMarkerPin(g, 0, 0, 0.5); }, 'Your marker (right-click)', { go: () => this.game.marker && [this.game.marker.x, this.game.marker.z], wide: true });
@@ -296,7 +327,9 @@ export class MapWindow {
       for (const [k, label] of EXP_KINDS) row((g) => drawExplorer(g, k, 'exploring', 15, 12, { pulse: 0.5 }), label, { cat: 'exp', val: k });
       sub('What a party is doing');
       for (const [st, , label] of EXP_STATES) row((g) => drawExplorer(g, 'expedition', st, 15, 12, { pulse: 0.5 }), label, { cat: 'state', val: st });
-      note('Explorers are always on the map. Hover a party to see who they are and where they are going.');
+      sub('The Hollow');
+      row((g) => drawUfo(g, 15, 10, { k: 0.95, pulse: 0.5, t: 0.4, beam: true, alt: 0.7 }), 'Harrow-ship (the Hollow\'s UFO)', { cat: 'ufo', val: 'ufo', wide: true });
+      note('Explorers and harrow-ships are always on the map. Hover one to see who or what it is and where it is going.');
     } else {
       const civs = ((this.game.mapInfo && this.game.mapInfo.civs) || []).slice().sort((a, c) => String(a.name).localeCompare(String(c.name)));
       if (!civs.length) note('No realm is known to you yet.');
@@ -368,6 +401,8 @@ export class MapWindow {
     if (cat === 'life') return find(LIFE_KINDS);
     if (cat === 'exp') return find(EXP_KINDS);
     if (cat === 'state') return find(EXP_STATES, 2);
+    if (cat === 'hive') return 'Alien hive';
+    if (cat === 'ufo') return 'Harrow-ship';
     const c = ((this.game.mapInfo && this.game.mapInfo.civs) || []).find((x) => x.id === v);
     return c ? c.name : 'A realm';
   }
@@ -387,8 +422,9 @@ export class MapWindow {
   // roads and rivers are filtered on their own - choosing a kind of town leaves the land's roads drawn)
   _eng() {
     const f = this.filter;
-    const e = { towns: f.town.size + f.mark.size + f.realm.size > 0, sites: f.site.size > 0, life: f.life.size > 0, exps: f.exp.size + f.state.size > 0, lines: f.line.size > 0 };
-    e.markers = e.towns || e.sites || e.life || e.exps;
+    const e = { towns: f.town.size + f.mark.size + f.realm.size > 0, sites: f.site.size > 0, life: f.life.size > 0, exps: f.exp.size + f.state.size > 0, lines: f.line.size > 0,
+      hives: f.hive.size > 0, ufos: f.ufo.size > 0 };
+    e.markers = e.towns || e.sites || e.life || e.exps || e.hives || e.ufos;
     return e;
   }
 
@@ -410,6 +446,9 @@ export class MapWindow {
   }
 
   _passSite(q, e = this._eng()) { return !e.markers || (e.sites && this.filter.site.has(q.site)); }
+  // (a hive is never hidden by the filter: choosing the hive switch shows the hives alone, but no choice hides them)
+  _passHive() { return true; }
+  _passUfo(d, e = this._eng()) { return !e.markers || e.ufos; }
   _passLife(kind, e = this._eng()) { return !e.markers || (e.life && this.filter.life.has(kind)); }
   _passLine(kind, e = this._eng()) { return !e.lines || this.filter.line.has(kind); }
   _passExp(d, e = this._eng()) {
@@ -444,7 +483,9 @@ export class MapWindow {
       if (t.civ !== undefined && t.civ !== null) add('realm', t.civ, pass);
     }
     for (const q of this._sites()) add('site', q.site, this._passSite(q, e));
+    for (const q of this._hives()) add('hive', 'hive', this._passHive(q, e));
     for (const x of this.exps.values()) { const pass = this._passExp(x.d, e); add('exp', x.d.kind, pass); add('state', x.d.state, pass); }
+    for (const u of this.ufos.values()) add('ufo', 'ufo', this._passUfo(u.d, e));
     for (const ent of this.game.entities.map.values()) { const k = lifeKind(ent); if (k) add('life', k, this._passLife(k, e)); }
     const ll = this._lineLens();
     if (ll) {
@@ -597,7 +638,7 @@ export class MapWindow {
   // on - nothing to keep). Your marker is kept as a spot named after the nearest town on your map.
   _bmToggle(t) {
     const kind = t.kind || 'town';
-    if (kind === 'exp') return null;
+    if (kind === 'exp' || kind === 'hive') return null;            // (a hive is always on your map: nothing to keep)
     const bm = this._bmOf(t);
     const btn = h('button', { class: 'btn small bm-toggle' + (bm ? ' on' : ''),
       title: bm ? 'In your address book - click to take it out' : 'Keep this place in your address book (left, above the map key)' },
@@ -652,6 +693,11 @@ export class MapWindow {
       this.discovered = new Set(r.discovered || r.visited || []);
       this.here = r.here || null;
       this.places = r.places || [];
+      // a hive chosen in the panel is a new object now (visited since?): choose the new one and ask for its journey again
+      if (this.sel && this.sel.kind === 'hive') {
+        const q = this._hives().find((x) => x.id === this.sel.id);
+        if (q && q !== this.sel) { this.sel = q; this.plan = null; this._replan(q); }
+      }
       if (r.creative !== undefined) this.creative = !!r.creative;
       if (r.marker !== undefined && !this._markerTouched) this.game.marker = r.marker || null;
       if (Array.isArray(r.bookmarks)) this.game.bookmarks = r.bookmarks;
@@ -673,24 +719,51 @@ export class MapWindow {
     if (this.disposed || this._polling) return;
     this._polling = true;
     try {
-      const r = await apiGet('explorers/away');
-      if (this.disposed) return;
-      const now = performance.now();
-      const seen = new Set();
-      for (const d of r.list || []) {
-        seen.add(d.id);
-        const cur = this.exps.get(d.id);
-        const at = cur ? this._expPos(cur, now) : d.pos;
-        this.exps.set(d.id, { a: at, b: d.pos, t: now, d });
-      }
-      for (const id of [...this.exps.keys()]) if (!seen.has(id)) this.exps.delete(id);
+      let ok = false;
+      try {
+        const r = await apiGet('explorers/away');
+        if (this.disposed) return;
+        const now = performance.now();
+        const seen = new Set();
+        for (const d of r.list || []) {
+          seen.add(d.id);
+          const cur = this.exps.get(d.id);
+          const at = cur ? this._expPos(cur, now) : d.pos;
+          this.exps.set(d.id, { a: at, b: d.pos, t: now, d });
+        }
+        for (const id of [...this.exps.keys()]) if (!seen.has(id)) this.exps.delete(id);
+        ok = true;
+      } catch (e) { /* not now */ }
+      const ships = await this._pollUfos();     // (each in a try of its own: one failing never costs the other its update)
+      if (this.disposed || !(ok || ships)) return;
       this._infoLine();
-      this._keyState();                        // (the explorers' counts, and the people about you)
+      this._keyState();                        // (the explorers' and ships' counts, and the people about you)
       this._bookState();                       // (how far each address is now)
       // the journey shown in the panel follows the clock (setting off later can mean a night on the road)
       this._polls = (this._polls || 0) + 1;
       if (this._polls % 6 === 0 && this.sel && this.plan && this.plan.dur !== undefined) this._replan(this.sel);
-    } catch (e) { /* not now */ } finally { this._polling = false; }
+    } finally { this._polling = false; }
+  }
+
+  // the harrow-ships in the sky (true when the list came). Asked only once
+  // the server has the Hollow - game.hives (sent on joining) or a hive among the places - so an older server never sees
+  // a request it would answer with a 404 (the endpoint itself always answers, with an empty list when no ship is out)
+  async _pollUfos() {
+    if (!Array.isArray(this.game.hives) && !this.places.some((q) => q.kind === 'hive')) { this.ufos.clear(); return false; }
+    try {
+      const r = await apiGet('hollow/ufos');
+      if (this.disposed) return;
+      const now = performance.now(), seen = new Set();
+      for (const d of (r && r.list) || []) {
+        if (!d || !d.id || !Array.isArray(d.pos)) continue;
+        seen.add(d.id);
+        const cur = this.ufos.get(d.id);
+        this.ufos.set(d.id, { a: cur ? this._expPos(cur, now) : d.pos, b: d.pos, t: now, d });
+      }
+      for (const id of [...this.ufos.keys()]) if (!seen.has(id)) this.ufos.delete(id);
+      if (this.hoverUfo && !this.ufos.has(this.hoverUfo.d.id)) { this.hoverUfo = null; this._tip(); }
+      return true;
+    } catch (e) { return false; }                   // (none just now)
   }
 
   async _replan(t) {
@@ -719,7 +792,30 @@ export class MapWindow {
 
   _hiddenTowns() { return this.creative ? this.places.filter((q) => q.kind === 'town') : []; }
   _sites() { return this.places.filter((q) => q.kind === 'site'); }
-  _canTravel(t) { return this.creative || ((t.kind || 'town') === 'town' && this.visited.has(t.id)); }
+  // every hive: the server's places (kind 'hive', id 'hive:<id>') and the hub's list (game.hives) together - the same hive
+  // once, visited if either says so (kept until either changes)
+  _hives() {
+    const gh = this.game.hives;
+    if (this._hvFor && this._hvFor[0] === this.places && this._hvFor[1] === gh) return this._hv;
+    const by = new Map();
+    for (const h0 of Array.isArray(gh) ? gh : []) {
+      if (!h0 || h0.id === undefined || !isFinite(h0.x) || !isFinite(h0.z)) continue;
+      const id = String(h0.id).startsWith('hive:') ? String(h0.id) : 'hive:' + h0.id;
+      by.set(id, Object.assign({ name: 'Alien hive', r: 24 }, h0, { id, kind: 'hive', visited: !!h0.visited }));
+    }
+    for (const q of this.places) {
+      if (q.kind !== 'hive') continue;
+      const o = by.get(q.id);
+      by.set(q.id, Object.assign({}, o || {}, q, { visited: !!(q.visited || (o && o.visited)) }));
+    }
+    this._hvFor = [this.places, gh];
+    this._hv = [...by.values()];
+    return this._hv;
+  }
+  _canTravel(t) {
+    const kind = t.kind || 'town';
+    return this.creative || (kind === 'town' && this.visited.has(t.id)) || (kind === 'hive' && !!t.visited);
+  }
 
   _expPos(e, now) {
     const k = clamp((now - e.t) / POLL_MS);
@@ -750,8 +846,10 @@ export class MapWindow {
         this.mouse = [sx, sy];
         this.hover = [this.cx + (sx - r.width / 2) / this.scale, this.cz + (sy - r.height / 2) / this.scale];
         this._hoverExp(sx, sy);
+        this.hoverHive = this._hiveAt(sx, sy);
+        if (!drag) this.canvas.style.cursor = this.hoverHive ? 'pointer' : 'grab';
         this._infoLine();
-      } else { this.mouse = null; this._hoverExp(-1e9, -1e9); }
+      } else { this.mouse = null; this.hoverHive = null; this._hoverExp(-1e9, -1e9); }
     };
     window.addEventListener('mouseup', this._onUp);
     window.addEventListener('mousemove', this._onMove);
@@ -772,7 +870,19 @@ export class MapWindow {
     return best ? best[1] : null;
   }
 
-  // what is under the mouse: a party of explorers, the marker, a site of the lost age, else a town
+  // the hive under the mouse (14 px), nearest first
+  _hiveAt(sx, sy) {
+    const w = this.canvas.clientWidth, hh = this.canvas.clientHeight;
+    let best = null;
+    for (const q of this._hives()) {
+      const d = Math.hypot(w / 2 + (q.x - this.cx) * this.scale - sx, hh / 2 + (q.z - this.cz) * this.scale - sy);
+      if (d < 14 && (!best || d < best[0])) best = [d, q];
+    }
+    return best ? best[1].id : null;
+  }
+
+  // what is under the mouse: a party of explorers, the marker, an alien hive, a site of the lost age, else a town (a
+  // harrow-ship is no destination: hovering it shows what it is, a click goes through it)
   _placeAt(sx, sy) {
     const w = this.canvas.clientWidth, hh = this.canvas.clientHeight;
     const px = (x) => w / 2 + (x - this.cx) * this.scale, py = (z) => hh / 2 + (z - this.cz) * this.scale;
@@ -788,6 +898,8 @@ export class MapWindow {
     if (best) return this._expPlace(best[1]);
     const mk = this._markerPlace();
     if (mk && Math.hypot(px(mk.x) - sx, py(mk.z) - 11 - sy) < 13) return mk;          // (the star on its pin)
+    const hv = this._hiveAt(sx, sy);
+    if (hv) return this._hives().find((q) => q.id === hv) || null;
     for (const q of this._sites()) {
       if (!this._passSite(q, eng)) continue;
       const d = Math.hypot(px(q.x) - sx, py(q.z) - sy);
@@ -834,12 +946,24 @@ export class MapWindow {
       const d = Math.hypot(px - sx, py - sy);
       if (d < 11 && (!best || d < best[0])) best = [d, e];
     }
-    const id = best ? best[1].d.id : null;
-    if (id !== (this.hoverExp && this.hoverExp.d.id)) {
+    // (the harrow-ships share the one tooltip: whichever is nearer the mouse)
+    let ship = null;
+    for (const u of this.ufos.values()) {
+      if (!this._passUfo(u.d, eng)) continue;
+      const [x, z] = this._expPos(u, now);
+      const d = Math.hypot(w / 2 + (x - this.cx) * this.scale - sx, hh / 2 + (z - this.cz) * this.scale - sy);
+      if (d < 15 && (!ship || d < ship[0])) ship = [d, u];
+    }
+    if (ship && best && best[0] <= ship[0]) ship = null;
+    if (ship) best = null;
+    const id = best ? best[1].d.id : ship ? 'ufo:' + ship[1].d.id : null;
+    const was = this.hoverExp ? this.hoverExp.d.id : this.hoverUfo ? 'ufo:' + this.hoverUfo.d.id : null;
+    if (id !== was) {
       this.hoverExp = best ? best[1] : null;
+      this.hoverUfo = ship ? ship[1] : null;
       this._tip();
     }
-    if (this.hoverExp && this.mouse) {
+    if ((this.hoverExp || this.hoverUfo) && this.mouse) {
       const tw = this.tip.offsetWidth || 240;
       this.tip.style.left = Math.min(w - tw - 6, this.mouse[0] + 16) + 'px';
       this.tip.style.top = Math.min(hh - (this.tip.offsetHeight || 80) - 6, this.mouse[1] + 14) + 'px';
@@ -848,6 +972,8 @@ export class MapWindow {
 
   _tip() {
     const e = this.hoverExp;
+    this.tip.classList.toggle('ufo', !e && !!this.hoverUfo);
+    if (!e && this.hoverUfo) { this._ufoTip(this.hoverUfo.d); return; }
     if (!e) { this.tip.classList.add('hidden'); return; }
     const d = e.d;
     const who = d.leader ? d.leader + "'s " + (KIND_WORD[d.kind] || 'expedition') : titleCase(KIND_WORD[d.kind] || 'expedition');
@@ -864,6 +990,18 @@ export class MapWindow {
     this.tip.classList.remove('hidden');
   }
 
+  // a harrow-ship's tooltip: what it is doing, how high, which way it is going
+  _ufoTip(d) {
+    const doing = UFO_WORD[d.state] || (d.state ? String(d.state).replace(/_/g, ' ') : 'in the sky');
+    const alt = d.alt === undefined || d.alt === null ? null : d.alt > 0.66 ? 'high over the land' : d.alt > 0.25 ? 'low over the land' : 'almost on the ground';
+    clear(this.tip).appendChild(h('div', {},
+      h('div', { class: 'en' }, icon('ufo'), 'Harrow-ship'),
+      h('div', { class: 'em' }, ['a ship of the Hollow', alt, d.dir && (d.dir[0] || d.dir[1]) ? 'heading ' + heading(d.dir) : null].filter(Boolean).join(' · ')),
+      h('div', { style: { marginTop: '4px', color: '#9dffb8' } }, doing.charAt(0).toUpperCase() + doing.slice(1)),
+      +d.beam > 0.05 ? h('div', { class: 'em', style: { marginTop: '3px', color: '#c4ffd6' } }, 'A cone of green light reaches down from it: it is lifting someone.') : null));
+    this.tip.classList.remove('hidden');
+  }
+
   _infoLine() {
     const bits = [];
     const towns = this._mapTowns(), e = this._eng();
@@ -875,15 +1013,20 @@ export class MapWindow {
         const d = Math.hypot(t.x - x, t.z - z);
         if (d < Math.max(t.r, 12 / this.scale) && (!best || d < best[0])) best = [d, t];
       }
-      bits.push(['target', `x ${Math.round(x)}  z ${Math.round(z)}` + (best ? `  —  ${best[1].name}: ${titleCase(best[1].type)}, ${titleCase(best[1].culture)}${best[1].destroyed ? ' (ruined)' : ''}, ${best[1].asleep != null ? `about ${best[1].asleep} people` : `population ${best[1].pop}`}${this.visited.has(best[1].id) ? ', visited' : ''}` : '')]);
+      const hv = this.hoverHive ? this._hives().find((q) => q.id === this.hoverHive) : null;
+      bits.push(['target', `x ${Math.round(x)}  z ${Math.round(z)}` + (hv ? `  —  ${hv.name}: an alien hive${hv.visited ? ', you have been inside' : ''}${hv.alive === false ? ', silent' : ''}`
+        : best ? `  —  ${best[1].name}: ${titleCase(best[1].type)}, ${titleCase(best[1].culture)}${best[1].destroyed ? ' (ruined)' : ''}, ${best[1].asleep != null ? `about ${best[1].asleep} people` : `population ${best[1].pop}`}${this.visited.has(best[1].id) ? ', visited' : ''}` : '')]);
     }
     const n = this.exps.size;
     bits.push(['compass', n ? `${n} part${n === 1 ? 'y' : 'ies'} of explorers away from home` : 'no explorers out just now']);
     const nv = towns.filter((t) => this.visited.has(t.id)).length;
     bits.push(['crest', this.creative ? `${towns.length} towns, ${nv} visited` : `${towns.length} town${towns.length === 1 ? '' : 's'} on your map, ${nv} visited`]);
+    const nh = this._hives().length, nu = this.ufos.size;
+    if (nh) bits.push(['hive', `${nh} alien hive${nh === 1 ? '' : 's'} on your map`]);
+    if (nu) bits.push(['ufo', `${nu} harrow-ship${nu === 1 ? '' : 's'} in the sky`]);
     if (e.markers || e.lines) {
       const sh = this.shown;
-      bits.push(['eye', sh ? `the key shows ${sh.towns + sh.sites + sh.exps} of ${sh.of} places` : 'the key is showing only some kinds']);
+      bits.push(['eye', sh ? `the key shows ${sh.towns + sh.sites + sh.exps + (sh.hives || 0) + (sh.ufos || 0)} of ${sh.of} places` : 'the key is showing only some kinds']);
     }
     const mk = this.game.marker, pp = this.game.player.pos;
     if (mk) bits.push(['marker', `your marker ${Math.round(Math.hypot(mk.x - pp[0], mk.z - pp[2])).toLocaleString()} m away`]);
@@ -908,7 +1051,8 @@ export class MapWindow {
     await this._travelReady;                 // (the towns you have visited, asked for when the map opened)
     if (this.disposed || this.sel !== t) return;
     this._panel();
-    if (this._canTravel(t) && t.id !== this.here) {
+    // (a hive always asks: the server's reason shows for one you have never set foot in, the journey for one you have)
+    if ((this._canTravel(t) || t.kind === 'hive') && t.id !== this.here) {
       try {
         const plan = await apiGet(this._planUrl(t));
         if (this.disposed || this.sel !== t) return;
@@ -936,6 +1080,7 @@ export class MapWindow {
         (STATE_WORD[d.state] || titleCase(d.state || '')) + ' ' + (d.to || 'the unknown')];
     }
     if (kind === 'marker') return ['Your marker', `x ${Math.round(t.x)}  z ${Math.round(t.z)}`];
+    if (kind === 'hive') return ['Alien hive', 'the Hollow', t.visited ? 'you have been inside' : 'never entered', t.alive === false ? 'silent' : null];
     const civ = ((this.game.mapInfo && this.game.mapInfo.civs) || []).find((c) => c.id === t.civ);
     return [titleCase(t.type), titleCase(t.culture), civ ? civ.name : null, t.destroyed ? 'ruined' : null, t.hidden ? 'hidden from every map' : null];
   }
@@ -949,6 +1094,7 @@ export class MapWindow {
       else if (kind === 'exp') drawExplorer(g, (t.d || {}).kind, (t.d || {}).state, 15, 15, { pulse: 0.5 });
       else if (kind === 'marker') { g.translate(15, 27); g.scale(0.7, 0.7); drawMarkerPin(g, 0, 0, 0.5); }
       else if (kind === 'spot') drawSpot(g, 13, 18);
+      else if (kind === 'hive') drawHive(g, 15, 15, { k: 1, pulse: 0.6, visited: !!t.visited, dead: t.alive === false });
       else drawTown(g, t.type, 15, 15, { k: 1, ring: civ && civ.color, state: t.destroyed ? 'ruined' : t.hidden ? 'hidden' : null });
     });
   }
@@ -959,6 +1105,7 @@ export class MapWindow {
     if (!t) { s.classList.add('hidden'); return; }
     s.classList.remove('hidden');
     const kind = t.kind || 'town';
+    s.classList.toggle('hive', kind === 'hive');
     s.appendChild(h('span', { class: 'tx', title: 'Close', onclick: () => this.select(null) }, icon('close')));
     s.appendChild(h('div', { class: 'tname' }, this._placeIcon(t), h('span', {}, t.name)));
     s.appendChild(h('div', { class: 'tkind' }, this._heading(t).filter(Boolean).join(' · ')));
@@ -968,12 +1115,16 @@ export class MapWindow {
     // (a town of the new worlds: its landmarks and its quarters by name)
     if (kind === 'town' && t.landmarks && t.landmarks.length) s.appendChild(h('div', { class: 'lore' }, 'Landmarks: ' + t.landmarks.join(', ')));
     if (kind === 'town' && t.quarters && t.quarters.length) s.appendChild(h('div', { class: 'lore' }, 'Quarters: ' + t.quarters.join(', ')));
+    if (kind === 'hive') {
+      s.appendChild(h('div', { class: 'lore' }, t.alive === false ? 'Black chitin and pale bone, its green light gone out: the hive is silent now.'
+        : 'Black chitin and pale bone above the ground, pipes and green light below it: a hive of the Hollow, where the people they take are kept.'));
+    }
     if (this.creative) s.appendChild(h('div', { class: 'crt' }, icon('creative'), 'CREATIVE — every place on the map is open to you'));
     const p = this.game.player.pos;
     const crow = Math.round(Math.hypot(t.x - p[0], t.z - p[2]));
     if (kind === 'town' && t.id === this.here) { s.appendChild(h('div', { class: 'note' }, 'You are here.')); return; }
     if (!this._travelKnown) { s.appendChild(h('div', { class: 'note' }, 'Looking at your map...')); return; }
-    if (!this._canTravel(t)) {
+    if (!this._canTravel(t) && kind !== 'hive') {
       const why = kind === 'town' ? `You haven't been to ${t.name} yet. You can travel only to towns you have visited — walk there once and it is marked on your map.`
         : kind === 'marker' ? 'Fast travel goes only to towns you have visited (in creative mode, F4, anywhere). A right-click on the map takes the marker away.'
           : 'Fast travel goes only to towns you have visited (in creative mode, F4, anywhere on the map).';
@@ -990,6 +1141,7 @@ export class MapWindow {
     if (!pl) { s.appendChild(h('div', { class: 'note' }, 'Working out the way...')); return; }
     const rows = [];
     const row = (k, v) => { if (v) rows.push(h('tr', {}, h('td', { class: 'k' }, k), h('td', {}, v))); };
+    if (pl.dist === undefined && kind === 'hive') row('Distance', `${crow.toLocaleString()} blocks as the crow flies`);
     if (pl.dist !== undefined) {
       row('Distance', `${(pl.dist || 0).toLocaleString()} blocks ${pl.boat ? `(${pl.boat.toLocaleString()} of them by boat)` : 'by road and track'} — ${(pl.straight || crow).toLocaleString()} as the crow flies`);
       row('Journey', pl.instant ? 'at once — no time passes on the way' : `${pl.label}, ${pl.pace === 'riding' ? 'riding' + (pl.mount ? ' ' + pl.mount : '') : 'on foot'}` +
@@ -1081,7 +1233,7 @@ export class MapWindow {
     g.imageSmoothingEnabled = true;
     drawGrid(g, w, hh, this.cx, this.cz, this.scale, size);
     const eng = this._eng(), f = this.filter;
-    const shown = { towns: 0, sites: 0, exps: 0, of: 0 };
+    const shown = { towns: 0, sites: 0, exps: 0, hives: 0, ufos: 0, of: 0 };
     if (mi) {
       drawRivers(g, eng.lines && !f.line.has('river') ? [] : mi.rivers, this.scale, toX, toY);
       drawRoads(g, eng.lines ? mi.roads.filter((r) => f.line.has(r.mat)) : mi.roads, this.scale, toX, toY);
@@ -1150,6 +1302,9 @@ export class MapWindow {
       if (this.scale > 0.3) drawLabel(g, b.name, x, y + 16, { font: 'italic 11px Georgia, serif', color: '#ffd0e0' });
     }
     for (const x of this.exps.values()) { shown.of++; if (this._passExp(x.d, eng)) shown.exps++; }
+    const hives = this._hives();                                    // (drawn on the live layer, where they breathe)
+    shown.of += hives.length; shown.hives = hives.length;
+    for (const u of this.ufos.values()) { shown.of++; if (this._passUfo(u.d, eng)) shown.ufos++; }
     this.shown = shown;
     // a house or a lot shown from its window ("Map"), and the people and animals near you, and you
     const pin = this.game.mapPin;
@@ -1205,6 +1360,39 @@ export class MapWindow {
       }
     } else if (cat === 'life') {
       for (const e of this.game.entities.map.values()) if (lifeKind(e) === val) at(e.pos[0], e.pos[2], 4);
+    } else if (cat === 'hive' || cat === 'ufo') {      // (the Hollow's own green)
+      const k = Math.max(0.85, zoomK(this.scale));
+      const glow = (x, z, r) => { const px = toX(x), py = toY(z); if (px > -40 && py > -40 && px < w + 40 && py < hh + 40) drawHiveHalo(g, px, py, r, pulse); };
+      if (cat === 'hive') for (const q of this._hives()) glow(q.x, q.z, HIVE_R * k + 2);
+      else for (const u of this.ufos.values()) { const [x, z] = this._expPos(u, now); glow(x, z, 11); }
+    }
+  }
+
+  // the hives on the live layer: each breathing slowly (a period of seconds), always named, lit when chosen or hovered
+  _drawHives(g, toX, toY, now, w, hh) {
+    const hp = 0.5 + 0.5 * Math.sin(now / 520), k = Math.max(0.85, zoomK(this.scale)), s = this.sel;
+    for (const q of this._hives()) {
+      const x = toX(q.x), y = toY(q.z);
+      if (x < -60 || y < -60 || x > w + 60 || y > hh + 60) continue;
+      const hot = this.hoverHive === q.id || !!(s && s.id === q.id);
+      drawHive(g, x, y, { k, pulse: hp, visited: !!q.visited, sel: hot, dead: q.alive === false });
+      drawLabel(g, q.name, x, y - HIVE_R * k - 9, { font: 'bold 12px Georgia, serif', color: q.alive === false ? '#b9c2bc' : hot ? '#eafff0' : '#9dffb8' });
+    }
+  }
+
+  // the harrow-ships, gliding between the server's positions as the explorers do; the hovered one named
+  _drawUfos(g, toX, toY, now, w, hh, pulse) {
+    if (!this.ufos.size) return;
+    const eng = this._eng(), t = now / 1000;
+    for (const u of this.ufos.values()) {
+      const d = u.d;
+      if (!this._passUfo(d, eng)) continue;
+      const [x, z] = this._expPos(u, now);
+      const px = toX(x), py = toY(z);
+      if (px < -40 || py < -40 || px > w + 40 || py > hh + 40) continue;
+      const hot = !!(this.hoverUfo && this.hoverUfo.d.id === d.id);
+      drawUfo(g, px, py, { k: 1.25, pulse, t, beam: +d.beam > 0.05, alt: d.alt ?? 1, hot, dir: d.dir });
+      if (hot) drawLabel(g, 'Harrow-ship', px, py - 15, { font: '11px Consolas, monospace', color: '#c4ffd6', halo: 3 });
     }
   }
 
@@ -1233,16 +1421,20 @@ export class MapWindow {
       const r = q.kind === 'spot' ? 6 : q.kind === 'site' ? 11 : townRadius(q.type) * zoomK(this.scale);
       drawHalo(g, toX(q.x), toY(q.z), r, 0.5 + 0.5 * Math.sin(now / 260));
     }
+    // the alien hives: always there, breathing (under the ring round what is chosen) - each part of the live layer in a try
+    // of its own, as a fault here would stop it for good (the next frame is asked for after this one is drawn)
+    try { this._drawHives(g, toX, toY, now, w, hh); } catch (e) { /* the rest still drawn */ }
     // the place chosen for the travel panel: a turning ring
     const s = this.sel;
     if (s && s.kind !== 'exp') {
       const k = zoomK(this.scale);
-      const r = s.kind === 'marker' ? 16 : s.kind === 'site' ? 15 : townRadius(s.type) * k + 8;
+      const r = s.kind === 'marker' ? 16 : s.kind === 'site' ? 15 : s.kind === 'hive' ? HIVE_R * Math.max(0.85, k) + 7 : townRadius(s.type) * k + 8;
       drawSelection(g, toX(s.x), toY(s.z) - (s.kind === 'marker' ? 9 : 0), r, now / 1000);
     }
     this._drawMarker(g, toX, toY, now);
-    if (!this.exps.size) return;
     const pulse = 0.5 + 0.5 * Math.sin(now / 300);
+    try { this._drawUfos(g, toX, toY, now, w, hh, pulse); } catch (e) { /* likewise */ }
+    if (!this.exps.size) return;
     const eng = this._eng();
     // the party chosen for the travel panel
     const se = s && s.kind === 'exp' ? this.exps.get(s.d.id) : null;
