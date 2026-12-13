@@ -128,6 +128,7 @@ def _field_rows(seed, size, opts, gz0, gz1):
 
 class WorldMap2(WorldMap):
     version = 2
+    worldgen = 2              # the generation the world was created in (3: the world revamp; kept in the features from 3 on)
 
     def __init__(self, seed, size_blocks=4096, opts=None):
         super().__init__(seed, size_blocks)
@@ -1168,11 +1169,17 @@ class WorldMap2(WorldMap):
         f["G"] = self.G
         if self.opts:
             f["opts"] = dict(self.opts)            # (absent: a world made with the default options, or before options)
+        if int(self.worldgen or 2) >= 3:
+            f["worldgen"] = int(self.worldgen)     # (absent: a generation-2 world, made exactly as before)
         return f
 
     @classmethod
     def from_features(cls, f):
         wm = cls(f["seed"], f["size"], opts=f.get("opts"))
+        try:
+            wm.worldgen = max(2, int(f.get("worldgen", 2) or 2))
+        except (TypeError, ValueError):
+            wm.worldgen = 2
         wm.rivers = [{"pts": [tuple(p) for p in r["pts"]], "w": list(r["w"]), "lv": list(r["lv"])} for r in f["rivers"]]
         wm.lakes = [dict(l) for l in f.get("lakes", [])]
         wm.roads = [dict(r, pts=[tuple(p) for p in r["pts"]]) for r in f["roads"]]

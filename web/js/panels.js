@@ -6,6 +6,7 @@ import { icon } from './icons.js';
 import { itemName, slotContent, keyHint } from './ui.js';
 import { Portrait } from './portrait.js';
 import { apiGet, apiPost } from './net.js';
+import { renderLoreBook, townLegend } from './lorebook.js';
 
 // key / value pairs on a two-column grid: every key and value must be its own element (bare text nodes would merge into one cell)
 const kv = (...xs) => h('div', { class: 'kv' }, xs.flat().map((x) => (x instanceof Node ? x : h('span', {}, String(x ?? '')))));
@@ -529,7 +530,7 @@ export class JournalWindow {
   async render() {
     const g = this.game;
     const b = clear(this.el.body);
-    b.appendChild(h('div', { class: 'tabs' }, [['news', 'News & events', 'news'], ['town', 'This town', 'crest'], ['lore', 'Chronicle', 'scroll'], ['log', 'Your log', 'quill'], ['help', 'How to play', 'help']].map(([k, l, ic]) =>
+    b.appendChild(h('div', { class: 'tabs' }, [['news', 'News & events', 'news'], ['town', 'This town', 'crest'], ['lore', 'Chronicle', 'scroll'], ['legends', 'Lore', 'book'], ['log', 'Your log', 'quill'], ['help', 'How to play', 'help']].map(([k, l, ic]) =>
       h('div', { class: 'tab' + (this.tab === k ? ' active' : ''), onclick: () => { this.tab = k; this.render(); } }, icon(ic), l))));
     const body = h('div', { class: 'scroll', style: { maxHeight: '60vh', paddingTop: '8px' } });
     b.appendChild(body);
@@ -556,9 +557,13 @@ export class JournalWindow {
           h('button', { class: 'btn small primary', onclick: () => g.link.send({ t: 'donate', town: t.id, slot: g.inv.hotbar }) }, icon('gift'), 'Donate held item')));
         if (st.history && st.history.length) { body.appendChild(h('h3', {}, 'Recent')); for (const ev of st.history.slice(-12).reverse()) body.appendChild(h('div', { class: 'muted' }, ev.text || '')); }
         if (r.lore && r.lore.length) { body.appendChild(h('h3', {}, 'Chronicle')); for (const ev of r.lore.slice().reverse()) body.appendChild(h('div', { class: 'muted' }, (ev.y ? ev.y + ': ' : '') + (ev.text || ''))); }
+        const leg = await townLegend(t.id);                    // its founding and its legend (the world's lore: lorebook.js)
+        if (leg && body.isConnected) { body.appendChild(h('h3', {}, 'Legends')); body.appendChild(leg); }
       } catch (e) { body.appendChild(h('div', { class: 'muted' }, String(e.message))); }
     } else if (this.tab === 'lore') {
       try { renderLore(body, await apiGet('lore')); } catch (e) { body.appendChild(h('div', { class: 'muted' }, String(e.message))); }
+    } else if (this.tab === 'legends') {
+      await renderLoreBook(body, this);       // the myths and legends of the peoples, their dealings, towns and the lost age
     } else if (this.tab === 'log') {
       for (const n of (g.journal || []).slice(-120).reverse()) body.appendChild(h('div', { class: 'li' }, h('span', { class: 'tag' }, n.kind || ''), h('span', { class: 'grow' }, n.text)));
     } else {

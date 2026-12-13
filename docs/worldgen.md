@@ -15,8 +15,8 @@ is frozen so old saves regenerate byte for byte; new worlds are generation 2.
 | `sentient/world/landforms.py` | terrain types and shaping sliders: `profile(opts, size)`, `fields`, `base_height`, `post_column` (lava, ice sheets, sea ice and the biomes that follow), volcanoes (`cone`), canyons, fjords, `climate` |
 | `sentient/world/preview.py` | `preview_png(seed, size, opts)`: a quick low-resolution sketch of the land for the New World screen (`/api/preview.png`) |
 | `sentient/world/worldmap2.py` | `WorldMap2`: height and moisture fields, draining (lakes fill, rivers find the sea), rivers with waterfalls, town sites, 28 biomes, `place_pois` (the sites of the lost age) |
-| `sentient/world/terrain2.py` | the generation-2 chunk generator: ground, strata, caves and ores, water, flora, towns (stamped from blueprints with construction progress and substitutes), street features, the lost-age sites, spawn records (`FAUNA`) |
-| `sentient/world/flora.py` | trees of every wood, bushes, ground cover, saplings |
+| `sentient/world/terrain2.py` | the generation-2 chunk generator: ground, strata, caves and ores, water, flora, towns (stamped from blueprints with construction progress and substitutes), street features, the lost-age sites, spawn records (`FAUNA`); the generation-3 living world (`_vegetation3`, `_cover3`, `_cave_life3`, `_spawns3`, `FAUNA3`: only where `ctx.g3`) |
+| `sentient/world/flora.py` | trees of every wood, bushes, ground cover, saplings; the generation-3 builders (`tree3`, `REACH3`: giants, willows, palms, baobabs ..., boulders, fallen logs, bamboo groves, rock columns) |
 | `sentient/world/history2.py` | `History2`: the lost age (precursors), the hidden Elder Remnant, peoples and towns year by year, rebuilding of ruins, contacts and stances, trade routes, `settle_pois` (names, builders, legends, relics, the tales towns tell), the chronicle told while it is written |
 | `sentient/world/names.py` | cultures and their lexicons; names from founders (`founder_place`) and mother towns (`sister_place`) |
 | `sentient/build/city_engine.py` | `TownPlanner`: districts, streets, plots, demand for stores, wells and public fountains (`_water`), lamps, the streetscape (sidewalks, zebra crossings, traffic lights, benches, planters, vending machines, torii); `plot_blueprint` |
@@ -64,6 +64,48 @@ A chunk is ground and strata, caves and ores, water, flora, then any town that r
 `plan_town`, each plot's blueprint stamped - a building under construction only as far as its progress, with the
 materials its builders substituted), the street features, the lost-age sites, and the spawn records for the
 wildlife. Everything is deterministic from the seed and the inputs: workers can generate any chunk in any order.
+
+### The living world of generation 3 (`terrain2`, `flora`)
+
+Generation-3 worlds (`ctx.g3`) grow their own plants, ground features, cave life and wildlife; generation-2 worlds never take
+a step of it (`tests/golden_v2.py`), and the generation-2 builders in `flora.py` are untouched. Everything is decided from
+the seed and the world map alone - fast column hashes (`_fh`, with keys made once per world in `ctx.k3`), noise fields and
+`WorldMap.column`, never what another chunk holds - so a tree or a boulder that straddles chunks is whole once its chunks
+exist, and chunks regenerate byte for byte.
+
+* **Trees** (`TREES3`, the kinds of `flora.tree3`): oaks and broad field oaks, birches (some twin-stemmed) and golden
+  aspens, layered spruces (narrow, dense and drooping in the cold lands, where `_snow` lays snow on every tier), tall
+  pines, krummholz at the tree line, redwoods, dark oaks, autumn maples whose crowns mix red, orange and gold clusters,
+  cherry blossom, weeping willows, palms, acacias, jungle trees with buttresses and vines, swamp oaks, dead snags. Their
+  size follows the land (`_vigor3`: bigger where it is wet, smaller where it is dry and above 72). A slow noise makes
+  **groves** (`GROVES3`: birch groves in the forests and taiga, cherry groves in the meadows, copses on the plains, golden
+  aspen stands, acacia clusters) and **glades** (`GLADES3`, open sky in the dense forests); willows grow beside rivers and
+  lakes, palms stand in clusters leaning outward on the tropical beaches (`_palm_lean3`) and ring the desert's oases.
+* **Landmark giants** (`_giant3`, `GIANTS3`): at most one in each 40-block cell, on flat, dry ground clear of everything,
+  with no other tree rooted within `GIANT_CLEAR`: old-growth oaks and dark oaks on 2x2 trunks with buttresses, roots and
+  broad layered crowns, giant spruces and redwoods in the taiga, jungle emergents hung with vines, baobabs in the savanna.
+* **Ground features** (`FEATS3`, `_feature3`): bushes; fallen logs (a stump, a gap, the trunk along level ground, moss on
+  it, mushrooms beside it) and old stumps; boulders - mossy, with moss lying on top, in wet land - and boulder fields;
+  outcrops of rock breaking out of hillsides; bamboo groves; termite mounds; basalt columns; driftwood on the beaches.
+* **Ground cover** (`_cover3`, `COVER3`): different plants in the open and in the shade of a canopy (ferns, leaf litter,
+  moss, mushrooms; fallen petals under the cherries); flower meadows in patches (`FLOWERS3`), each patch mostly one colour of
+  its biome's palette (`FLOWER_HUES3`), drifting across the land - a wild flower's colour is its block meta, its hue on the
+  64-step wheel, as for every wild flower; berry patches; reed beds of cattails and reeds, sugar cane in the warm lands and
+  pebble beaches along the water; lily pads in patches on still, shallow water.
+* **Caves** (`_cave_life3`): mushrooms on the floors (glowing ones deeper down), moss, and glow lichen on the walls (its
+  face against the wall: vine meta), only seven or more blocks under the surface and never near a cave mouth.
+* **Wildlife** (`FAUNA3`, `_spawns3`): every biome has more kinds of animal (only species of `fauna.SPECIES`); a group on
+  open ground (never in a trunk or a boulder, never on a town's ground or a road; amphibians by the water) in 30% of
+  chunks, a second group of another kind in a third of those, a shoal in deep water in 30% - the spawn records are
+  generation 2's.
+
+Nothing grows on a town's streets and plots (no root on a town's levelled ground, nothing reaching within 1.12 r of a town's
+middle, no ground cover within 1.1 r), on a road (a tree's low parts, any feature, keep clear of it), in the water (lily pads
+on it), at a site of the lost age, a wild structure or a rock formation (`_works3`: they level the ground and stamp over
+it - a trunk cut there would leave its crown in the air), over a cave mouth or a ravine (`_open_points3`), on a lava pool or
+a cliff. Every block of a tree or feature is joined face to face to the ground (`flora.py`: limbs are paths of face steps,
+leaf clusters grow outward from their middle, wide trunks and roots have feet). The flora costs about 13 ms of a chunk's
+35 ms (seed 1234, 2048 blocks; `tests/test_world_g3.py` reports it).
 
 ### Buildings
 
@@ -221,6 +263,10 @@ What makes the largest worlds possible:
 
 - **A biome**: add it to `worldmap.BIOMES` (append only), give it a rule in `WorldMap2`'s biome pass, ground and
   flora in `terrain2`, a look in `web/js/biomes.js`, and animals in `terrain2.FAUNA`.
+- **A generation-3 tree or feature**: a builder in `flora.py` whose blocks are joined face to face (`_path`, `_ball`,
+  `_tier`, `_hang`; feet under a base wider than a block), its reach in `flora.REACH3` (`tests/test_world_g3.py` measures
+  it), then its biomes in `TREES3` / `GROVES3` / `GIANTS3` / `FEATS3` (never in the generation-2 tables), and look at it
+  (`node tools/shots.mjs`); run `tests/test_world_g3.py` and `tests/golden_v2.py`.
 - **A culture**: lexicon in `names.CULTURES`, palettes in `palettes.py`, clothing in `items/clothing.py`, values in
   `life/persona.py`; check `tests/test_world_v2.py` and `tests/test_structures_v2.py`.
 - **A building kind**: a program in `house_engine.PROGRAMS` (or a builder in `mega.py`), a store in
@@ -236,6 +282,9 @@ What makes the largest worlds possible:
   options - map, history and chunks.
 - Options must reach the chunk workers: anything the chunks depend on belongs in `map_opts` (saved with the map features).
 
+- Generation 3's flora must decide nothing from what another chunk holds (only the seed, hashes, noise and
+  `WorldMap.column`), or a tree straddling two chunks is cut in half; and nothing may grow where a later stage levels or
+  stamps (towns, sites, wild structures, formations) or carves (cave mouths, ravines): its crown would be left floating.
 - Block ids are append-only: saved chunks store ids.
 - Chunk generation runs in worker processes: no session state, no randomness outside seeded generators.
 - Never let a town plan depend on runtime state: dynamic changes go through `town_overrides` (progress, new

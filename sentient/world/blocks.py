@@ -659,6 +659,106 @@ DISPLAY_STAND = _add("display_stand", "NPC Display Stand", shape="plate", **{"pa
                      hardness=3.0, tool="pickaxe", mat="metal", light=6, color=(60, 200, 230),
                      tags=["alien", "device", "display", "metal"], value=20)
 
+# --------------------------------------------------------------------------
+# Generation 3 (the world revamp): the materials and furnishings of the new cultural architecture
+# (sentient/build/structures).  Only existing shapes, so the browser and the server collide alike without new code.
+# Appended: ids above never move.
+G3_BLOCKS = []
+
+
+def _g3(bid):
+    G3_BLOCKS.append(bid)
+    return bid
+
+
+# -- walls, floors and cladding
+WHITE_COMPOSITE = _g3(cube("white_composite", "White Composite", hardness=2.2, tool="pickaxe", color=(234, 236, 238),
+                           tags=["build", "modern", "future"]))
+HEX_GLASS = _g3(cube("hex_glass", "Honeycomb Glass", hardness=0.4, mat="glass", opaque=False, **{"pass": "blend"},
+                     color=(110, 180, 205), drops=None, tags=["build", "glass", "modern", "future"]))
+BRICKS_WHITE = _g3(cube("bricks_white", "White Bricks", hardness=2.0, tool="pickaxe", color=(222, 216, 204), tags=["build", "mid"]))
+BRICKS_BROWN = _g3(cube("bricks_brown", "Brown Bricks", hardness=2.0, tool="pickaxe", color=(118, 78, 58), tags=["build", "mid"]))
+LIMESTONE_BRICKS = _g3(cube("limestone_bricks", "Limestone Ashlar", hardness=1.6, tool="pickaxe", color=(212, 202, 172),
+                            tags=["stone", "build", "mid"]))
+BASALT_BRICKS = _g3(cube("basalt_bricks", "Basalt Bricks", hardness=2.4, tool="pickaxe", color=(66, 66, 72), tags=["stone", "build"]))
+LATTICE_WINDOW = _g3(cube("lattice_window", "Lattice Window", hardness=0.6, tool="axe", mat="wood", opaque=False, **{"pass": "cutout"},
+                          color=(160, 52, 40), flammable=True, tags=["build", "neo", "screen"]))
+WOOD_PANEL = _g3(cube("wood_panel", "Carved Wood Panelling", hardness=2.0, tool="axe", mat="wood", color=(110, 72, 44), flammable=True,
+                      tags=["wood", "build"]))
+MOSAIC_TILES = _g3(cube("mosaic_tiles", "Mosaic Tiles", hardness=1.5, tool="pickaxe", color=(196, 150, 104), tags=["floor", "luxury"]))
+GREEN_TILES = _g3(cube("green_tiles", "Green Glazed Tiles", hardness=1.5, tool="pickaxe", color=(128, 174, 148), tags=["floor", "mid"]))
+METAL_CLADDING = _g3(cube("metal_cladding", "Metal Cladding", hardness=3.5, tool="pickaxe", mat="metal", color=(148, 154, 160),
+                          tags=["metal", "build", "modern", "industrial"]))
+STEEL_FRAME = _g3(cube("steel_frame", "Steel Truss", hardness=4, tool="pickaxe", mat="metal", opaque=False, **{"pass": "cutout"},
+                       color=(84, 90, 98), tags=["metal", "build", "modern", "industrial"]))
+BRICK_PAVERS = _g3(cube("brick_pavers", "Brick Pavers", hardness=1.8, tool="pickaxe", color=(156, 92, 70), tags=["road", "build"]))
+ROOF["copper"] = _g3(cube("roof_copper", "Verdigris Roofing", tex="roof:copper", hardness=1.5, tool="pickaxe", mat="metal",
+                          color=(86, 160, 132), tags=["roof", "build"]))
+# -- shaped pieces
+SOLAR_PANEL = _g3(_add("solar_panel", "Solar Panel", shape="slab", **{"pass": "opaque"},
+                       tex={"top": "solar_panel", "bottom": "metal_plate", "side": "solar_side"}, hardness=1.5, tool="pickaxe",
+                       mat="metal", color=(38, 58, 104), tags=["build", "modern", "future", "energy"]))
+GLASS_RAILING = _g3(_add("glass_railing", "Glass Railing", shape="pane", **{"pass": "cutout"}, tex="glass_railing", hardness=0.8,
+                         tool="pickaxe", mat="glass", color=(190, 220, 230), tags=["fence", "glass", "modern"]))
+STAIRS["composite"] = _g3(_add("stairs_composite", "Composite Stairs", shape="stairs", **{"pass": "opaque"}, tex="white_composite",
+                               hardness=2.0, tool="pickaxe", mat="stone", color=(234, 236, 238), tags=["build", "stairs"]))
+SLAB["composite"] = _g3(_add("slab_composite", "Composite Slab", shape="slab", **{"pass": "opaque"}, tex="white_composite",
+                             hardness=2.0, tool="pickaxe", mat="stone", color=(234, 236, 238), tags=["build", "slab"]))
+STAIRS["limestone"] = _g3(_add("stairs_limestone", "Limestone Stairs", shape="stairs", **{"pass": "opaque"}, tex="limestone_bricks",
+                               hardness=1.6, tool="pickaxe", mat="stone", color=(212, 202, 172), tags=["build", "stairs"]))
+SLAB["limestone"] = _g3(_add("slab_limestone", "Limestone Slab", shape="slab", **{"pass": "opaque"}, tex="limestone_bricks",
+                             hardness=1.6, tool="pickaxe", mat="stone", color=(212, 202, 172), tags=["build", "slab"]))
+STAIRS["basalt"] = _g3(_add("stairs_basalt", "Basalt Stairs", shape="stairs", **{"pass": "opaque"}, tex="basalt_bricks",
+                            hardness=2.4, tool="pickaxe", mat="stone", color=(66, 66, 72), tags=["build", "stairs"]))
+STAIRS["copper"] = _g3(_add("stairs_copper", "Verdigris Roof Stairs", shape="stairs", **{"pass": "opaque"}, tex="roof:copper",
+                            hardness=1.5, tool="pickaxe", mat="metal", color=(86, 160, 132), tags=["build", "stairs"]))
+# -- furnishings and decor
+# (rugs are kept out of CARPET: generation 2's palettes choose among CARPET's values, and must keep choosing as before)
+RUG = {}
+for _c, _col in [("persian", (150, 48, 40)), ("azure", (50, 80, 140)), ("jade", (60, 120, 90))]:
+    RUG[_c] = _g3(_add("rug_" + _c, _c.capitalize() + " Rug", shape="carpet", tex="rug:" + _c, hardness=0.1, mat="cloth",
+                                   color=_col, flammable=True, tags=["decor", "cloth", "furniture", "rug"]))
+CHANDELIER = _g3(_add("chandelier", "Chandelier", shape="hanging", solid=False, **{"pass": "cutout"},
+                      tex={"all": "chandelier", "top": "chain"}, hardness=0.5, mat="metal", light=15, color=(240, 206, 120),
+                      tags=["light", "decor", "luxury"]))
+DISPLAY_CASE = _g3(cube("display_case", "Display Case", tex={"top": "display_case_top", "bottom": "planks:dark", "side": "display_case_side"},
+                        hardness=1.0, mat="glass", color=(180, 200, 206), tags=["furniture", "shop", "decor"]))
+GOODS_SHELF = _g3(cube("goods_shelf", "Goods Shelf", tex={"top": "planks:dark", "bottom": "planks:dark", "side": "goods_shelf"},
+                       hardness=1.5, tool="axe", mat="wood", color=(130, 96, 60), flammable=True, tags=["furniture", "shop", "decor"]))
+BREAD_CRATE = _g3(cube("bread_crate", "Bread Crate", tex={"top": "bread_crate_top", "bottom": "crate", "side": "crate"}, hardness=1.0,
+                       tool="axe", mat="wood", color=(190, 140, 80), flammable=True, tags=["furniture", "shop", "food", "decor"]))
+PRODUCE_CRATE = _g3(cube("produce_crate", "Produce Crate", tex={"top": "produce_crate_top", "bottom": "crate", "side": "crate"},
+                         hardness=1.0, tool="axe", mat="wood", color=(150, 150, 70), flammable=True, tags=["furniture", "shop", "food", "decor"]))
+FRIDGE = _g3(cube("fridge", "Refrigerator", tex={"top": "fridge_side", "bottom": "fridge_side", "side": "fridge_side", "front": "fridge_front"},
+                  hardness=2.5, tool="pickaxe", mat="metal", color=(226, 228, 230), container=18, furniture="storage",
+                  tags=["furniture", "storage", "modern", "cook"]))
+BIG_SCREEN = _g3(cube("big_screen", "Screen Wall", tex={"top": "screen_back", "bottom": "screen_back", "side": "screen_back", "front": "big_screen"},
+                      hardness=1.0, mat="glass", light=7, color=(50, 90, 150), furniture="decor", tags=["decor", "modern", "screen"]))
+SERVER_RACK = _g3(cube("server_rack", "Server Rack", tex={"top": "metal_plate", "bottom": "metal_plate", "side": "server_rack"},
+                       hardness=3.0, tool="pickaxe", mat="metal", light=4, color=(40, 44, 50), tags=["modern", "tech", "decor"]))
+LAB_BENCH = _g3(cube("lab_bench", "Lab Bench", tex={"top": "lab_top", "bottom": "counter_side", "side": "lab_side"}, hardness=2.0,
+                     tool="pickaxe", mat="metal", color=(210, 214, 216), tags=["furniture", "modern", "work"]))
+WATER_TANK = _g3(cube("water_tank", "Water Tank", tex={"top": "tank_top", "bottom": "tank_top", "side": "tank_side"}, hardness=2.0,
+                      tool="axe", mat="wood", color=(120, 84, 56), flammable=True, tags=["industrial", "decor"]))
+MONORAIL_TRACK = _g3(cube("monorail_track", "Monorail Track", tex={"top": "rail_top", "bottom": "concrete:gray", "side": "rail_side"},
+                          hardness=3.0, tool="pickaxe", color=(150, 152, 156), tags=["road", "modern", "future"]))
+CLOCK_FACE = _g3(cube("clock_face", "Clock Face", tex={"top": "limestone_bricks", "bottom": "limestone_bricks", "side": "clock_face"},
+                      hardness=2.0, tool="pickaxe", color=(230, 224, 200), tags=["decor", "civic"]))
+BELL = _g3(_add("bell", "Bell", shape="hanging", solid=False, **{"pass": "cutout"}, tex={"all": "bell", "top": "chain"}, hardness=1.0,
+                tool="pickaxe", mat="metal", color=(200, 160, 70), tags=["decor", "civic", "holy"]))
+FLOWER_BOX = _g3(cube("flower_box", "Flower Box", tex={"top": "flower_box_top", "bottom": "planks:dark", "side": "flower_box_side"},
+                      hardness=0.8, tool="axe", mat="wood", color=(150, 110, 70), furniture="decor", flammable=True,
+                      tags=["decor", "beauty"]))
+AWNING = {}
+for _c, _col in [("red", (176, 44, 40)), ("green", (52, 120, 70)), ("blue", (46, 74, 150)), ("yellow", (220, 176, 52))]:
+    AWNING[_c] = _g3(cube("awning_" + _c, _c.capitalize() + " Striped Awning", tex="awning:" + "#%02x%02x%02x" % _col, hardness=0.6,
+                          mat="cloth", color=_col, flammable=True, tags=["cloth", "decor", "awning"]))
+BANNERS = {}
+for _c, _col in [("blue", (46, 70, 150)), ("green", (52, 112, 64)), ("gold", (200, 160, 52)), ("black", (34, 34, 40))]:
+    BANNERS[_c] = _g3(_add("banner_" + _c, _c.capitalize() + " Banner", shape="banner", solid=False, **{"pass": "cutout"},
+                          tex="banner:" + "#%02x%02x%02x" % _col, hardness=0.5, mat="cloth", color=_col, flammable=True,
+                          tags=["decor", "civic"]))
+
 NUM_BLOCKS = len(BLOCKS)
 assert NUM_BLOCKS < 65535
 

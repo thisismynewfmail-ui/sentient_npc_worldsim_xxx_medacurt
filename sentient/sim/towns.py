@@ -29,6 +29,7 @@ from ..build.aesthetics import Aesthetics
 from ..world.chunk import CS
 from ..ai import nav
 from ..ai import buildmind as BM
+from ..ai import buildmind3 as BM3
 from ..persist import writer
 
 RES = ["food", "wood", "stone", "ore", "cloth", "goods", "luxury", "fuel"]
@@ -83,6 +84,10 @@ def town_directory(town, seed, aest_json=None):
                  "district": pl.get("district"), "tier": pl.get("tier", 1), "rot": pl.get("rot", 0), "x0": pl["x0"], "z0": pl["z0"],
                  "x1": pl["x1"], "z1": pl["z1"], "y": y, "owner_family": pl.get("owner_family"), "status": "built",
                  "owner": None, "residents": [], "anchors": [], "rooms": [], "beauty": 0.0, "value": 0.0}
+        if pl.get("quarter"):
+            entry["quarter"] = pl["quarter"]          # (generation 3: the quarter's character, and its archetype below)
+        if (pl.get("spec") or {}).get("arch"):
+            entry["arch"] = pl["spec"]["arch"]
         if not pl.get("spec"):
             entry["status"] = "lot"
             entry["value"] = 30.0 + 40.0 * pl.get("tier", 1)
@@ -137,6 +142,9 @@ class TownRegistry:
         # the builders' guild mind (ai/buildmind.py): what to build next, and how each street looks
         self.planner = BM.PlannerNet(seed=session.seed)
         self.styles = {}         # tid -> StyleNet (trained from the town's standing buildings, on first need)
+        # generation 3 (ai/buildmind3.py): each town's ArchitectNet, and every builder's mental blueprints (repertoire)
+        self.architects = {}     # tid -> ArchitectNet
+        self.repertoire = {}     # npc id -> [motif]
         self.build_log = []      # recent decisions, for the debug panel
         self.dormant = set()     # the largest worlds: towns not surveyed yet (no buildings known, nobody living there yet)
         self.waking = {}         # tid -> future of the town's survey (a worker process)
@@ -216,6 +224,8 @@ class TownRegistry:
             writer.write_json(os.path.join(self.dir, "aesthetics.json"), self.aest.to_json())
         writer.write_json(os.path.join(self.dir, "buildmind.json"), {"planner": self.planner.to_json(),
                                                                     "styles": {tid: st.to_json() for tid, st in self.styles.items()},
+                                                                    "architects": {tid: a.to_json() for tid, a in self.architects.items()},
+                                                                    "repertoire": self.repertoire,
                                                                     "log": self.build_log[-40:]})
         for tid, lst in self.buildings.items():
             if tid in self.dormant:
@@ -239,6 +249,13 @@ class TownRegistry:
             self.planner = BM.PlannerNet.from_json(bm["planner"])
             self.styles = {tid: BM.StyleNet.from_json(d) for tid, d in (bm.get("styles") or {}).items()}
             self.build_log = bm.get("log") or []
+            try:
+                self.architects = {tid: BM3.ArchitectNet.from_json(d) for tid, d in (bm.get("architects") or {}).items()}
+            except (KeyError, TypeError, ValueError):
+                self.architects = {}
+            rep = bm.get("repertoire") or {}
+            self.repertoire = {str(k): [m for m in v if isinstance(m, dict)][:BM3.REPERTOIRE] for k, v in rep.items()
+                               if isinstance(v, list)}
         except (OSError, ValueError, KeyError):
             pass                                  # an older save: the guild starts with fresh minds
         try:
@@ -655,6 +672,8 @@ class TownRegistry:
             pop = max(1, len(self.s.npcs.by_town.get(t["id"], [])) if hasattr(self.s, "npcs") else t.get("sim_npcs", 5))
             # development from everyday work (scaled by population and happiness)
             st["dev"] += pop * 0.002 * gdt * (0.5 + st["happiness"])
+            if self._gen3(t):
+                self._tech_step(t, st, gdt, pop)
             self._maybe_start_project(t, st)
             for proj in st.get("projects", []):
                 self._unstick_front(proj)
@@ -788,9 +807,157 @@ class TownRegistry:
         self.styles[t["id"]] = sn
         return sn
 
+    def architect(self, t):
+        """The town's ArchitectNet (generation 3), trained on its standing buildings the first time it is needed."""
+        a = self.architects.get(t["id"])
+        if a is not None:
+            return a
+        a = BM3.ArchitectNet(seed=hash64(self.s.seed, "architect", t["id"]) & 0xffff)
+        try:
+            BM3.train_architect(a, t, plan_town(t, self.s.seed), hash64(self.s.seed, "archtrain", t["id"]) & 0xffff)
+        except Exception as ex:                                     # an untrained eye still designs, only less sure
+            print("architect net for %s: %s" % (t["id"], ex))
+        self.architects[t["id"]] = a
+        return a
+
+    def town_repertoires(self, tid, crew=None):
+        """The mental blueprints of a town's builders (those named in `crew`, or every builder of the town)."""
+        if crew:
+            ids = [str(n) for n in crew]
+        else:
+            idx = self.s.npcs.index if hasattr(self.s, "npcs") else {}
+            ids = [str(nid) for nid in (self.s.npcs.by_town.get(tid, []) if hasattr(self.s, "npcs") else [])
+                   if str(nid) in self.repertoire and idx.get(nid, {}).get("alive", True)]
+        return [self.repertoire[i] for i in ids if self.repertoire.get(i)]
+
+    # what a building teaches its town (generation 3: technology grows organically, never by ages)
+    KNOWLEDGE = {"library": 1.0, "academy": 2.5, "research_lab": 2.0, "observatory": 1.2, "school": 0.8, "museum": 0.6,
+                 "print_shop": 0.7, "machine_shop": 0.6, "glassworks": 0.4, "data_center": 1.6, "explorers_lodge": 0.3,
+                 "smithy": 0.2, "foundry": 0.6, "factory": 0.8, "power_station": 1.0, "media_tower": 0.8, "scriptorium": 0.5,
+                 "exchange": 0.5, "bank": 0.3, "clinic": 0.3, "hospital": 0.7, "rail_station": 0.6, "post_office": 0.3}
+    TECH_STEPS = [(0.3, "learned to glaze windows and print their first pages"), (0.45, "began to work iron in great foundries"),
+                  (0.6, "lit their streets and strung the first wires"), (0.72, "raised buildings of steel and glass"),
+                  (0.85, "began to build in composite and light"), (0.95, "mastered the old science anew")]
+
+    def tech_of(self, t):
+        """What a town knows now: its technology at founding, grown by its own learning (generation 3)."""
+        st = self.state.get(t["id"]) or {}
+        v = st.get("tech")
+        return float(t.get("tech", 0.4)) if v is None else float(v)
+
+    def _tech_step(self, t, st, gdt, pop):
+        """Technology moves on by itself: the town's schools, libraries, workshops and laboratories, its people and its
+        contact with its neighbours make it learn - slowly, faster where there is much to learn from, slower near the top.
+        New buildings are designed with what the town knows now (their stores, materials and shapes follow it); what
+        stands keeps what it was built with.  The town record (and so its plan) never changes."""
+        cur = st.get("tech")
+        if cur is None:
+            cur = st["tech"] = float(t.get("tech", 0.4))
+        k = 0.0
+        for e in self.buildings.get(t["id"], []):
+            if e.get("status") == "built":
+                k += self.KNOWLEDGE.get(e.get("arch") or "", 0.0) or self.KNOWLEDGE.get(e.get("store") or "", 0.0)
+        rate = (0.4 + min(k, 12.0) * 0.6) * (0.5 + min(1.5, pop / 40.0)) * max(0.0, 1.0 - cur) * 1.5e-9
+        # what the neighbours know seeps in (traders, travellers, books)
+        nb = st.get("_nb")
+        if nb is None:
+            nb = st["_nb"] = [o["id"] for o in self.s.towns if o is not t and not o.get("destroyed") and not o.get("hidden")
+                              and math.hypot(o["x"] - t["x"], o["z"] - t["z"]) < 700][:8]
+        pull = 0.0
+        for oid in nb:
+            o = self.s.town_by_id.get(oid)
+            if o is not None:
+                pull += max(0.0, self.tech_of(o) - cur)
+        rate += min(0.5, pull) * 0.6e-9
+        new = min(1.0, cur + rate * gdt)
+        for thr, text in self.TECH_STEPS:
+            if cur < thr <= new:
+                st["history"].append({"t": self.s.clock.t, "text": "The people of %s %s" % (t["name"], text)})
+                self._log(t, "%s: technology %.2f - %s" % (t["name"], new, text))
+        st["tech"] = round(new, 6)
+
+    def _gen3(self, t):
+        try:
+            return int(t.get("gen", 1) or 1) >= 3
+        except (TypeError, ValueError):
+            return False
+
+    def _civic_missing3(self, t):
+        """Services a generation-3 town should have and lacks (archetypes of the library, beyond its stores)."""
+        from ..build.city3 import TownPlanner3, CIVIC
+        have = {}
+        for e in self.buildings.get(t["id"], []):
+            if e.get("arch") and e.get("status") in ("built", "construction"):
+                have[e["arch"]] = have.get(e["arch"], 0) + 1
+        p = TownPlanner3(dict(t, tech=self.tech_of(t)), self.s.seed)
+        out = []
+        for (aid, pref, count) in CIVIC:
+            n = count(p)
+            if n > have.get(aid, 0) and p._ok(aid):
+                out.append(aid)
+        return out
+
+    def _start_project3(self, t, st, choice, store, kind, lot, info, reason, kidx, f, homeless):
+        """Generation 3: the archetype the town needs on this lot, designed by its architects (ai/buildmind3.design3)."""
+        from ..build.city3 import TownPlanner3, HOMES
+        from ..build.structures import catalogue as CAT
+        planner = TownPlanner3(dict(t, tech=self.tech_of(t)), self.s.seed)     # (what the town knows now)
+        quarter = lot.get("quarter") or {"poor": "workers_quarter", "slum": "slum", "noble": "noble_hill", "farm": "farmland",
+                                         "industrial": "factory_district", "commercial": "high_street", "civic": "civic_center"
+                                         }.get(lot.get("district"), "residential")
+        lw = (lot["x1"] - lot["x0"] + 1) if lot["rot"] in (0, 2) else (lot["z1"] - lot["z0"] + 1)
+        ld = (lot["z1"] - lot["z0"] + 1) if lot["rot"] in (0, 2) else (lot["x1"] - lot["x0"] + 1)
+        fits = lambda a: a.min_size[0] <= lw - 2 and a.min_size[1] <= ld - 3 if not lot.get("edge") else \
+            (a.min_size[0] <= lw and a.min_size[1] <= ld)
+        arch = None
+        alts = []
+        if choice == "civic" and not store:
+            miss = [aid for aid in self._civic_missing3(t) if fits(CAT.ARCHETYPES[aid])]
+            if miss:
+                arch = CAT.ARCHETYPES[miss[0]]
+                alts = miss[1:4]
+        if arch is None and store:
+            arch = planner._store_arch(store, fits) or CAT.default_for(kind, store)
+            alts = [v[0] for v in __import__("sentient.build.city3", fromlist=["STORE_VARIANTS"]).STORE_VARIANTS.get(store, [])
+                    if v[0] in planner.cat and v[0] != arch.id and fits(planner.cat[v[0]])][:3]
+        if arch is None:
+            choices = HOMES.get(quarter) or HOMES["residential"]
+            arch = planner._pick(choices, fits) or planner._pick([("cottage", 1), ("shack", 1), ("family_house", 1)], fits)
+            alts = [c[0] for c in choices if c[0] in planner.cat and fits(planner.cat[c[0]])][:4]
+        if arch is None:
+            return None
+        (wl, wh), (dl, dh) = arch.size
+        edge = bool(lot.get("edge"))
+        w = max(arch.min_size[0], min(wh, lw - (0 if edge else 2)))
+        dd = max(arch.min_size[1], min(dh, ld - (1 if edge else 3)))
+        tier = int(lot.get("tier", 1))
+        if t.get("wealth", 0.4) < 0.3 or st.get("treasury", 0) < 300:
+            tier = max(0, tier - 1)
+        if arch.role in ("civic", "temple"):
+            tier = max(tier, 2)
+        stations = list(info["stations"]) if info else (list(arch.stations) or
+                                                        (list(STORES[arch.store]["stations"]) if arch.store in STORES else None))
+        r = arch.residents if arch.residents is not None else 2
+        spec = {"kind": arch.kind, "arch": arch.id, "culture": t["culture"], "tier": tier, "tech": round(self.tech_of(t), 4), "w": w, "d": dd,
+                "seed": self.rng.randint(0, 10 ** 8), "variant": self.rng.randint(0, 99),
+                "residents": self.rng.randint(r[0], r[1]) if isinstance(r, (tuple, list)) else int(r),
+                "stations": stations, "name": (info["label"] if info else arch.label_for(t["culture"], t.get("tech", 0.4))), "gen": 3,
+                "district": lot.get("district"), "quarter": quarter}
+        if t.get("era") not in (None, "mixed"):
+            spec["era"] = t["era"]
+        if store or (stations and arch.store):
+            spec["store_id"] = store or arch.store
+        afford = sum(st["stock"].get(r_, 0) for r_ in ("wood", "stone", "goods", "ore", "cloth")) + st.get("treasury", 0) / 20.0
+        reps = self.town_repertoires(t["id"])
+        spec, rep = BM3.design3(spec, self.rng, critic=self.aest, style=self.style_net(t), architect=self.architect(t),
+                                district=lot.get("district") or "residential", quarter=quarter, afford=afford, tries=6, alts=alts,
+                                repertoires=reps, tier_max=min(4, tier + 1), max_floors=2)
+        return spec, rep, arch
+
     def _town_needs(self, t, st):
         have = {e.get("store") for e in self.buildings.get(t["id"], []) if e.get("store")}
-        planner = TownPlanner(t, self.s.seed)
+        # (generation 3: the stores the town would support with what it knows now - new trades open as it learns)
+        planner = TownPlanner(dict(t, tech=self.tech_of(t)) if self._gen3(t) else t, self.s.seed)
         missing = [store for store in planner.demand() if store not in have and not STORES[store].get("mega")]
         people = self.s.npcs.by_town.get(t["id"], []) if hasattr(self.s, "npcs") else []
         idx = self.s.npcs.index if hasattr(self.s, "npcs") else {}
@@ -805,6 +972,7 @@ class TownRegistry:
         missing, have, people, homeless = self._town_needs(t, st)
         built = [e for e in self.buildings.get(t["id"], []) if e["status"] == "built" and e.get("door")]
         allowed = set()
+        civic3 = self._civic_missing3(t) if (lots and self._gen3(t)) else []
         if lots:
             allowed.add("house")
             if missing:
@@ -813,6 +981,8 @@ class TownRegistry:
                     allowed.add("workshop")
                 if any(m in BM.CIVIC for m in missing):
                     allowed.add("civic")
+            if civic3:
+                allowed.add("civic")
         if built and self._near_player(t, 160):
             allowed.add("addition")                       # improving what stands is done where someone can see it
         if not allowed:
@@ -829,8 +999,12 @@ class TownRegistry:
         if choice in ("store", "workshop", "civic"):
             pool = [m for m in missing if (choice == "workshop" and STORES[m]["kind"] == "workshop") or
                     (choice == "civic" and m in BM.CIVIC) or (choice == "store" and STORES[m]["kind"] != "workshop" and m not in BM.CIVIC)]
-            store = (pool or missing)[0]
-            kind = STORES[store]["kind"]
+            if choice == "civic" and not pool and civic3:
+                store = None                              # (a generation-3 service the town lacks: _start_project3 picks it)
+                kind = "civic"
+            else:
+                store = (pool or missing)[0]
+                kind = STORES[store]["kind"]
         info = STORES.get(store) if store else None
         # the lot: commercial streets for stores, residential ones for homes, nearest the centre first
         pref = ("commercial", "civic") if store else ("residential", "poor", "rich")
@@ -842,25 +1016,41 @@ class TownRegistry:
         tier = int(lot.get("tier", 1))
         if t.get("wealth", 0.4) < 0.3 or st.get("treasury", 0) < 300:
             tier = max(0, tier - 1)
-        spec = {"kind": kind, "culture": t["culture"], "tier": tier, "tech": t.get("tech", 0.4), "w": w, "d": dd,
-                "seed": self.rng.randint(0, 10 ** 8), "variant": self.rng.randint(0, 99), "residents": 2,
-                "stations": list(info["stations"]) if info else None, "name": info["label"] if info else None, "gen": 2}
-        if t.get("era") not in (None, "mixed"):
-            spec["era"] = t["era"]                        # (a world set in one age builds in its style)
-        if store:
-            spec["store_id"] = store
-        afford = sum(st["stock"].get(r, 0) for r in ("wood", "stone", "goods", "ore", "cloth")) + st.get("treasury", 0) / 20.0
-        dist = lot.get("district") or "residential"
-        spec, rep = BM.design(spec, self.rng, critic=self.aest, style=self.style_net(t), district=dist, afford=afford, tries=6)
+        arch3 = None
+        if self._gen3(t):
+            res3 = self._start_project3(t, st, choice, store, kind, lot, info, reason, kidx, f, homeless)
+            if res3 is None:
+                return
+            spec, rep, arch3 = res3
+            kind = spec["kind"]
+            store = spec.get("store_id") or store
+        else:
+            spec = {"kind": kind, "culture": t["culture"], "tier": tier, "tech": t.get("tech", 0.4), "w": w, "d": dd,
+                    "seed": self.rng.randint(0, 10 ** 8), "variant": self.rng.randint(0, 99), "residents": 2,
+                    "stations": list(info["stations"]) if info else None, "name": info["label"] if info else None, "gen": 2}
+            if t.get("era") not in (None, "mixed"):
+                spec["era"] = t["era"]                    # (a world set in one age builds in its style)
+            if store:
+                spec["store_id"] = store
+            afford = sum(st["stock"].get(r, 0) for r in ("wood", "stone", "goods", "ore", "cloth")) + st.get("treasury", 0) / 20.0
+            dist = lot.get("district") or "residential"
+            spec, rep = BM.design(spec, self.rng, critic=self.aest, style=self.style_net(t), district=dist, afford=afford, tries=6)
         st["dev"] -= 60 + 25 * st["level"]
         st["level"] += 1
         proj = {"key": lot["key"], "spec": spec, "progress": 0, "started": self.s.clock.t, "builders": [], "store": store,
                 "kind": kind, "plan": choice, "kidx": kidx, "f": [round(v, 4) for v in f], "reason": reason, "design": rep[:3],
                 "homeless0": homeless, "subst": {}, "wait": None, "ahead": [], "claims": {}, "order": "storey"}
+        if arch3 is not None:
+            proj["arch"] = spec.get("arch")
+            proj["crew_ever"] = []
+            if not info:
+                info = {"label": arch3.label_for(t["culture"], t.get("tech", 0.4))}
         st["projects"].append(proj)
         lot["status"] = "construction"
         lot["kind"] = kind
         lot["store"] = store
+        if arch3 is not None:
+            lot["arch"] = spec.get("arch")
         self._sync_override(t["id"], proj, lot)
         self._log(t, "%s: start %s - %s; design %s" % (t["name"], (info["label"] if info else kind), reason,
                                                        rep[0] if rep else "-"))
@@ -976,11 +1166,24 @@ class TownRegistry:
         spec = {"kind": bkind, "culture": t["culture"], "tier": max(1, min(4, int(tier) + 1)), "tech": t.get("tech", 0.4), "w": w,
                 "d": dd, "seed": self.rng.randint(0, 10 ** 8), "variant": self.rng.randint(0, 99), "residents": 2, "stations": None,
                 "name": None, "gen": 2}
+        if self._gen3(t):
+            # generation 3: a home of the library, as grand as was paid for
+            from ..build.structures import catalogue as CAT
+            want = ["villa", "family_house", "cottage"] if tier >= 3 else (["family_house", "townhouse", "cottage"] if tier >= 1 else
+                                                                           ["cottage", "shack"])
+            arch = next((CAT.ARCHETYPES[a] for a in want if CAT.ARCHETYPES[a].allowed(t["culture"])
+                         and CAT.ARCHETYPES[a].min_size[0] <= w and CAT.ARCHETYPES[a].min_size[1] <= dd), CAT.ARCHETYPES["cottage"])
+            bkind = arch.kind
+            spec.update({"kind": bkind, "arch": arch.id, "gen": 3, "quarter": lot.get("quarter") or "residential"})
         if t.get("era") not in (None, "mixed"):
             spec["era"] = t["era"]
         if style:
             spec["style"] = style
-        if self.aest:
+        if spec.get("gen", 2) >= 3:
+            spec, _rep = BM3.design3(spec, self.rng, critic=self.aest, style=self.style_net(t), architect=self.architect(t),
+                                     district=lot.get("district") or "residential", quarter=spec.get("quarter") or "residential",
+                                     afford=10 ** 6, tries=6, repertoires=self.town_repertoires(tid), max_floors=3)
+        elif self.aest:
             spec, sc = self.aest.design(spec, self.rng, tries=8)
         proj = {"key": lot["key"], "spec": spec, "progress": 0, "started": self.s.clock.t, "builders": [], "store": None,
                 "kind": bkind, "owner": owner, "order": "storey"}
@@ -1321,6 +1524,8 @@ class TownRegistry:
             bnd += 1
         c = {"a": a, "b": bnd, "t": now}
         claims[npc_id] = c
+        if "crew_ever" in proj and npc_id not in proj["crew_ever"] and len(proj["crew_ever"]) < 24:
+            proj["crew_ever"].append(npc_id)              # (generation 3: they will remember this design)
         return c
 
     def release_slice(self, proj, npc_id):
@@ -1377,17 +1582,51 @@ class TownRegistry:
         key = (tid, proj.get("key"), proj.get("kind"), proj.get("started"))
         c = cache.get(key)
         if c is None:
-            order, _ = self.project_order(proj)
+            order, bp = self.project_order(proj)
             cells, foot = set(), set()
+            # (generation 3: a building of the library leaves part of its lot open - an L's garden, a court, the corners of a
+            #  chamfered block - and paves it; the scaffolding may stand there, so only what rises above the ground and is
+            #  not the yard's own furnishing counts as the footprint)
+            g3 = int((proj.get("spec") or {}).get("gen", 2) or 2) >= 3
             for i, (x, yy, z, bid, meta) in enumerate(order):
                 if bid and B.SOLID[bid]:
                     wc = self.world_cell(tid, proj, i)
                     cells.add(wc)
+                    if g3 and (yy <= 0 or bp.blocks.get((x, yy, z), (0, 0, 0))[2] == PH_FURNISH):
+                        continue
                     foot.add((wc[0], wc[2]))
             c = cache[key] = (cells, foot)
             if len(cache) > 32:
                 cache.pop(next(iter(cache)))
         return c
+
+    def project_cells_now(self, tid, proj):
+        """The cells of project_cells a builder must keep their feet and head out of now: while the structure and the roof
+        go up, the partitions and furniture of the rooms (laid last, PH_INTERIOR/PH_FURNISH) are not in anyone's way yet -
+        a crew raising the walls of a house full of rooms stands where the beds and counters will go; once the rooms'
+        turn comes they keep clear of them like the rest (and whoever stands there steps aside)."""
+        cells, _ = self.project_cells(tid, proj)
+        cache = self.__dict__.setdefault("_late_cache", {})
+        key = (tid, proj.get("key"), proj.get("kind"), proj.get("started"))
+        late = cache.get(key)
+        if late is None:
+            order, bp = self.project_order(proj)
+            i0 = len(order)
+            lc = set()
+            if proj.get("kind") != "addition" and bp is not None:
+                for i, (x, yy, z, bid, meta) in enumerate(order):
+                    ph = bp.blocks.get((x, yy, z), (0, 0, 0))[2]
+                    if ph in (PH_INTERIOR, PH_FURNISH):
+                        i0 = min(i0, i)
+                        if bid and B.SOLID[bid]:
+                            lc.add(self.world_cell(tid, proj, i))
+            late = cache[key] = (i0, frozenset(lc))
+            if len(cache) > 32:
+                cache.pop(next(iter(cache)))
+        i0, lc = late
+        if not lc or int(proj.get("progress", 0)) >= i0:
+            return cells
+        return cells - lc
 
     def project_tops(self, tid, proj):
         """(x, z) -> the height of the highest solid block of the design in that column: whoever stands below it on the
@@ -1886,6 +2125,8 @@ class TownRegistry:
         else:
             reward = 0.4
         self._planner_learn(proj, reward)
+        if proj.get("arch") and t is not None:
+            self._learn_design3(t, proj, bp, (lot or {}).get("beauty", 0.5))
         self._log(t, "%s: finished %s (reward %.2f)" % (t["name"], (lot or {}).get("label") or proj["kind"], reward))
         if proj.get("owner") and lot is not None:
             lot["owner"] = proj["owner"]
@@ -1904,6 +2145,22 @@ class TownRegistry:
             self.s.npcs.on_building_complete(tid, lot)
         self._word_signs(tid, proj, lot, bp, plot, y)
         self.s.notify("town", "%s: a new %s stands complete." % (t["name"], (lot.get("label") or proj["kind"]).lower()))
+
+    def _learn_design3(self, t, proj, bp, beauty):
+        """Generation 3: every builder who worked on it remembers the design (their mental blueprints), and the town's
+        ArchitectNet learns from how fine it turned out."""
+        sp = proj.get("spec") or {}
+        motif = BM3.motif_of(sp, bp, beauty)
+        for nid in proj.get("crew_ever") or []:
+            self.repertoire[str(nid)] = BM3.remember(self.repertoire.get(str(nid), []), motif)
+        try:
+            from ..build.structures import catalogue as CAT
+            a = CAT.get(sp.get("arch"))
+            x = BM3.architect_input(sp.get("culture", "hearth"), sp.get("quarter") or "residential", a.role if a else "home",
+                                    sp.get("tier", 1), sp.get("tech", 0.5), sp.get("w", 9), sp.get("d", 9))
+            self.architect(t).learn(x, bp.meta.get("massing"), bp.meta.get("roof"), bp.meta.get("floors", 1), beauty)
+        except Exception as ex:
+            print("architect learning for %s: %s" % (t["id"], ex))
 
     def _word_signs(self, tid, proj, lot, bp, plot, y):
         """The sign over the door of a building the town has just finished is worded by whoever keeps it: the name

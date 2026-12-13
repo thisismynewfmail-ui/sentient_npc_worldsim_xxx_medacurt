@@ -26,7 +26,10 @@ def fit_radii(towns):
             break
 
 
-GEN_VERSION = 2       # generation version of newly created worlds (old saves keep the version they were made with)
+GEN_VERSION = 3       # generation version of newly created worlds (old saves keep the version they were made with)
+# 1: the first worlds (frozen: sentient/legacy, terrain.py).  2: worldmap2/history2/terrain2, the gen-2 city and house engines
+# (frozen too: tests/golden_v2.py).  3: the world revamp - the same map and history, towns planned by sentient/build/city3.py and
+# built from the cultural structure library (sentient/build/structures), and the generation-3 branches of terrain2 (ctx.g3).
 
 
 def _stage(progress, lo, hi):
@@ -56,6 +59,8 @@ def create_world(seed, size=4096, progress=None, years=520, version=GEN_VERSION,
     if version >= 2:
         for t in hist.towns:
             t["gen"] = version                # towns are planned and built by that generation's engines
+    if version >= 3:
+        wm.worldgen = version                 # (map features: the chunk generator's generation-3 branches, terrain2 ctx.g3)
     for t in hist.towns:
         wm.set_site_radius(t["site"], t["r"], keep_water=bool(t.get("keep_water")))
     if progress:

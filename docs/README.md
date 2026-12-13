@@ -12,6 +12,7 @@ the architecture page, then read the page for the system you want to change.
 | [body.md](body.md) | The body model: heat balance, hunger and thirst, wounds and bleeding, consciousness, death |
 | [navigation.md](navigation.md) | Walkable cells, the incremental path search and its budget, the mover (doors, hops, drops), rules for new block shapes |
 | [worldgen.md](worldgen.md) | World generation: generation versions, the world map (rivers, biomes, sites), the history (lost age, hidden people, peoples, trade, stances, naming), chunks, buildings; the world options of the New World screen (terrain types and sliders, eras, settlements and sites, sizes up to 32768 and their dormant towns) |
+| [lore.md](lore.md) | The world's lore: the myths, epics, values, gods, customs, heroes and sayings of every people, the stories between them, the legends of towns and of the lost age (built-in, and written by the language model with the New World option); lore.json; the Journal's Lore tab; what people know of it |
 | [wildlife.md](wildlife.md) | The species catalogue, herds, packs and flocks, senses, hunts, rest, water, safe ground, seasons, regional populations, folding far animals away, saving |
 | [explorers.md](explorers.md) | Routes over the world map, seeing the land (landmarks, ore, caves, water), the explorers' guilds and their expeditions, follow-ups |
 | [travel.md](travel.md) | Fast travel between visited towns: the journey's plan and time, refusals, the world living through the hours on the road, arrival, explorers on the map |

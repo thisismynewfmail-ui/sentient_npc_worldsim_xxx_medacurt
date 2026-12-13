@@ -5,7 +5,8 @@
 //
 // registry.json: {"blocks": [...], "stations": [...]} as served by /api/registry (tools/dump_registry.py writes it).
 // Writes out_dir/atlas_<n>.png pages (8 x 8 textures at 4x) and prints which texture is where.  An optional
-// filter keeps only texture names containing that text.
+// filter keeps only texture names containing that text.  TILE=2 (or 3, 4) in the environment draws every texture
+// tiled n x n in its cell (at 4/n x), to check that it wraps without a seam and does not repeat too visibly.
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
@@ -34,7 +35,8 @@ function png(w, h, rgba) {
 }
 
 const idx = tex.names.map((n, i) => [n, i]).filter(([n]) => !filter || n.includes(filter));
-const COLS = 8, ROWS = 8, SC = 4, PAD = 6, CELL = S * SC + PAD;
+const TILE = Math.max(1, Math.min(4, +process.env.TILE || 1));
+const COLS = 8, ROWS = 8, SC = Math.max(1, Math.round(4 / TILE)), PAD = 6, CELL = S * SC * TILE + PAD;
 for (let page = 0; page * COLS * ROWS < idx.length; page++) {
   const items = idx.slice(page * COLS * ROWS, (page + 1) * COLS * ROWS);
   const W = COLS * CELL + PAD, Hh = Math.ceil(items.length / COLS) * CELL + PAD;
@@ -43,8 +45,8 @@ for (let page = 0; page * COLS * ROWS < idx.length; page++) {
   const lines = [];
   items.forEach(([name, layer], j) => {
     const gx = PAD + (j % COLS) * CELL, gy = PAD + Math.floor(j / COLS) * CELL;
-    for (let y = 0; y < S * SC; y++) for (let x = 0; x < S * SC; x++) {
-      const si = (layer * S * S + Math.floor(y / SC) * S + Math.floor(x / SC)) * 4;
+    for (let y = 0; y < S * SC * TILE; y++) for (let x = 0; x < S * SC * TILE; x++) {
+      const si = (layer * S * S + (Math.floor(y / SC) % S) * S + (Math.floor(x / SC) % S)) * 4;
       const a = tex.data[si + 3] / 255;
       const di = ((gy + y) * W + gx + x) * 4;
       for (let c = 0; c < 3; c++) img[di + c] = Math.round(tex.data[si + c] * a + img[di + c] * (1 - a));

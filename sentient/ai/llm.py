@@ -153,8 +153,9 @@ class LLMClient:
             body["response_format"] = {"type": "json_object"}
         return body
 
-    def chat_sync(self, messages, max_tokens=None, tools=None, json_mode=False, temperature=None):
-        """Blocking call (worker threads only).  Returns dict(text, tool_calls) or None."""
+    def chat_sync(self, messages, max_tokens=None, tools=None, json_mode=False, temperature=None, timeout=None):
+        """Blocking call (worker threads only).  Returns dict(text, tool_calls) or None.  timeout: seconds for this request
+        (default: the Settings timeout) - long answers such as the world's lore (world/lore.py) need more."""
         if not self.cfg.get("enabled", True):
             return None
         if self.available is False and time.time() - self.last_probe < 60:
@@ -174,7 +175,8 @@ class LLMClient:
         with self.lock:
             self.stats["requests"] += 1
         try:
-            r = self._http("POST", self.base() + "/chat/completions", self._payload(messages, max_tokens, tools, json_mode, temperature))
+            r = self._http("POST", self.base() + "/chat/completions", self._payload(messages, max_tokens, tools, json_mode, temperature),
+                           timeout=timeout)
         except Exception as e:
             with self.lock:
                 self.stats["fail"] += 1
@@ -192,9 +194,10 @@ class LLMClient:
         calls = []
         for tc in ch.get("tool_calls") or []:
             fn = tc.get("function", {})
+            a = fn.get("arguments")
             try:
-                args = json.loads(fn.get("arguments") or "{}")
-            except ValueError:
+                args = a if isinstance(a, dict) else json.loads(a or "{}")     # (some servers send the arguments as an object)
+            except (ValueError, TypeError):
                 args = {}
             calls.append({"name": fn.get("name"), "args": args})
         ms = (time.time() - t0) * 1000

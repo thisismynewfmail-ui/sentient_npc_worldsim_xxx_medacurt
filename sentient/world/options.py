@@ -9,6 +9,8 @@ history ("opts") - so a reload regenerates it identically.
 normalize(d) gives the full, valid set (unknown keys dropped, values clamped); map_opts / hist_opts the parts the world
 map and the history need, without the defaults (an empty dict means "made as before").  SCHEMA describes every option
 for the New World screen (sentient/app.py serves it at /api/world_options; web/js/menu.js builds the form from it).
+One option changes neither land nor history: "llm_lore" (the language model writes the world's lore on top of the
+built-in one while the world is made - sentient/world/lore.py, docs/lore.md); it is kept only in world.json.
 """
 import math
 
@@ -96,9 +98,11 @@ SLIDERS = ("sea", "mountains", "rugged", "rivers", "climate", "biome_scale", "de
 DEFAULTS = {
     "terrain": "continents", "sea": 0.0, "mountains": 0.0, "rugged": 0.0, "rivers": 0.0, "climate": 0.0, "biome_scale": 0.0,
     "era": "mixed", "density": 0.0, "kinds": list(KIND_KEYS), "lost": 1.0, "lost_kinds": list(LOST_KEYS), "ruins": 1.0,
-    "hidden": True,
+    "hidden": True, "llm_lore": False,
 }
-# the options the world map (and so the chunk generator) depends on, and those the history depends on
+# the options the world map (and so the chunk generator) depends on, and those the history depends on.  "llm_lore" (the
+# language model writes the world's lore on top of the built-in one, sentient/world/lore.py) is in neither: it changes
+# no land and no history, only the stories told about them.
 MAP_KEYS = ("terrain", "sea", "mountains", "rugged", "rivers", "climate", "biome_scale", "density", "lost", "lost_kinds", "ruins")
 HIST_KEYS = ("era", "density", "kinds", "ruins", "hidden")
 
@@ -125,6 +129,12 @@ def _subset(v, keys, default):
     return s
 
 
+def _flag(v, default):
+    if v is None:
+        return default
+    return v if isinstance(v, bool) else str(v).strip().lower() not in ("0", "false", "no", "off", "", "none")
+
+
 def normalize(d):
     """A full, valid set of world options from whatever was sent or saved (missing or unknown -> default)."""
     d = d if isinstance(d, dict) else {}
@@ -143,6 +153,7 @@ def normalize(d):
     o["lost_kinds"] = _subset(d.get("lost_kinds"), LOST_KEYS, DEFAULTS["lost_kinds"])
     h = d.get("hidden", DEFAULTS["hidden"])
     o["hidden"] = h if isinstance(h, bool) else str(h).lower() not in ("0", "false", "no", "off", "")
+    o["llm_lore"] = _flag(d.get("llm_lore"), DEFAULTS["llm_lore"])
     return o
 
 
@@ -236,6 +247,14 @@ def schema():
                        ["Very few", "Fewer", "Normal", "More", "Many"], lo=0.0, hi=2.0, step=0.25),
                 {"key": "hidden", "type": "bool", "label": "The hidden people", "default": True, "advanced": True,
                  "desc": "Heirs of the lost age living in remote valleys, off every map until someone finds them."},
+            ]},
+            {"id": "lore", "title": "Lore", "options": [
+                # (sentient/world/lore.py: the built-in lore is always written; this adds the language model's on top)
+                {"key": "llm_lore", "type": "bool", "label": "Write the lore with the language model",
+                 "default": DEFAULTS["llm_lore"], "advanced": False, "probe": "llm",
+                 "desc": "While the world is made, the language model set up in Settings (the LLM endpoint) writes new myths, "
+                         "legends and histories of its peoples on top of the built-in chronicle - a minute or two more. If the "
+                         "endpoint does not answer, the built-in lore is used."},
             ]},
         ],
         "starts": [{"value": k, "label": lab} for k, lab in STARTS],

@@ -823,7 +823,7 @@ def browser_part(node, keep, shots):
         check(mp.get("markerSet") and mp.get("markerGone"), "a right-click over the key sets the marker there, another takes it away")
         check(abs((mp.get("zoom") or 0) - 1.25) < 0.01 and mp.get("closed") and mp.get("opened"), "the zoom button zooms in; the key folds and opens (%s)" % mp)
         wins = res.get("windows") or {}
-        want_tabs = {"inventory": 3, "journal": 5, "settings": 7, "inspect": 6}
+        want_tabs = {"inventory": 3, "journal": 6, "settings": 7, "inspect": 6}
         badw = {k: v for k, v in wins.items() if v.get("error") or not v.get("open") or not v.get("titleIcon") or (k in want_tabs and v.get("tabs") != want_tabs[k])}
         check(len(wins) == 19 and not badw, "every window opens with its icon, every tab of them opened too (%d windows; %s)" % (len(wins), badw))
         check((wins.get("sign") or {}).get("title") == "Sign", "the sign editor is called Sign (%r)" % (wins.get("sign") or {}).get("title"))
