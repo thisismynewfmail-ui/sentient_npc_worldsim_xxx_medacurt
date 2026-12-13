@@ -24,8 +24,7 @@ import math
 from collections import deque
 
 from ...world import blocks as B
-from ..blueprint import (PH_FOUND, PH_FLOOR, PH_WALL, PH_ROOF, PH_OPEN, PH_INTERIOR, PH_FURNISH, rotate_xz, rotate_meta,
-                         rotate_dir)
+from ..blueprint import PH_FOUND, PH_FLOOR, PH_WALL, PH_ROOF, PH_OPEN, PH_FURNISH, rotate_xz, rotate_meta, rotate_dir
 from ..house_engine import Plan, N_, E_, S_, W_, DOOR_UPPER
 from ..mega import stair_flight
 from .engine import StructureEngine, BuildFailed
@@ -269,7 +268,7 @@ class MegaEngine(StructureEngine):
 
     # ================================================================================================ stadium
     def _b_stadium(self):
-        bp, p = self.bp, self.p
+        bp = self.bp
         w, d = self.w, self.d
         cult, tech = self.cult, self.tech
         ring = _ring_cells(w, d)
@@ -552,7 +551,7 @@ class MegaEngine(StructureEngine):
 
     # ================================================================================================ castle
     def _b_castle(self):
-        bp, p = self.bp, self.p
+        bp = self.bp
         w, d = self.w, self.d
         cult = self.cult
         great = w >= 35 and d >= 33 and self.tier >= 2 and cult not in ("ashen", "sun", "neo")
@@ -638,10 +637,7 @@ class MegaEngine(StructureEngine):
                     bp.set(x, 13, z, B.FENCE["dark"])
             # the door from the court (on the side facing it), and doorways onto the two wall walks
             bp.phase = PH_OPEN
-            if sz == 0:
-                dzc, dzi = tz0 + 6, iz0 + 4
-            else:
-                dzc, dzi = tz0, iz0
+            dzc = (tz0 + 6) if sz == 0 else tz0
             dxc = ix0 + 2
             self._door(dxc, 1, dzc, S_ if sz == 0 else N_, main=False)
             # wall walks: the side wall (x fixed) and the front/back wall (z fixed)
@@ -797,7 +793,7 @@ class MegaEngine(StructureEngine):
 
     # ================================================================================================ biodome
     def _b_biodome(self):
-        bp, p = self.bp, self.p
+        bp = self.bp
         w, d = self.w, self.d
         cult, tech = self.cult, self.tech
         vest = 4
@@ -1025,7 +1021,7 @@ class MegaEngine(StructureEngine):
                 bp.set(x, 0, z, edge if (edge and (x in (0, self.w - 1) or z in (0, self.d - 1))) else mat)
 
     def _triumphal_arch(self):
-        bp, p = self.bp, self.p
+        bp = self.bp
         w, d = self.w, self.d
         cult = self.cult
         stone = {"sun": b("sandstone_bricks"), "aurelian": b("limestone_bricks"), "elder": b("marble"), "stone": b("basalt_bricks"),
@@ -1124,7 +1120,7 @@ class MegaEngine(StructureEngine):
         self.bp.anchor("door", x, 1, z, face=N_, outside=(x, 1, z - 1), inside=(x, 1, z + 1), main=True, open_air=True)
 
     def _twin_arches(self):
-        bp, p = self.bp, self.p
+        bp = self.bp
         w, d = self.w, self.d
         tech = self.tech
         white = b("white_composite")
@@ -1190,7 +1186,7 @@ class MegaEngine(StructureEngine):
 
     # ================================================================================================ sky needle
     def _b_sky_needle(self):
-        bp, p = self.bp, self.p
+        bp = self.bp
         w, d = self.w, self.d
         tech, cult = self.tech, self.cult
         cxi, czi = w // 2, d // 2

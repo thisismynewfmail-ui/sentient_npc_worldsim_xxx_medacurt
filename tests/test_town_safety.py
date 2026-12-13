@@ -176,12 +176,20 @@ def main():
             x, z = tx + math.cos(ang) * d, tz + math.sin(ang) * d
             return [x, ground(x, z), z]
 
-        # a clear stretch of the town's edge: the direction with the fewest buildings
+        # a clear stretch of the town's edge: the direction with the fewest buildings - and, past the edge, the fewest trees,
+        # boulders and logs standing between the people and the animals out there (the wild land of the newest worlds is
+        # full of them; the scenes are about the town's edge, not about who can see whom through a wood)
         best = None
         for k in range(16):
             a = k * math.tau / 16
             blocked = sum(1 for d in range(int(edge) - 12, int(edge) + 30, 3)
                           if s.townreg.building_at(tx + math.cos(a) * d, tz + math.sin(a) * d) is not None)
+            for d in range(int(edge), int(edge) + 40, 2):
+                x_, z_ = int(tx + math.cos(a) * d), int(tz + math.sin(a) * d)
+                if w.get_chunk(x_ >> 4, z_ >> 4) is None:
+                    continue
+                g_ = int(ground(x_, z_))
+                blocked += sum(0.25 for y_ in (g_, g_ + 1, g_ + 2) if B.SOLID[w.get(x_, y_, z_) or 0])
             if best is None or blocked < best[0]:
                 best = (blocked, a)
         ang = best[1]
@@ -265,6 +273,8 @@ def main():
         p.pos = [hx + 1.5, hy + 0.05, hz + 0.5]                     # inside, just behind the door (in the north wall)
         door = (hx + 1, hy, hz - 1)
         st_ = nav.nearest_standable(w, door[0], hy, door[2] - 2, 3) or (door[0], hy, door[2] - 2)
+        if st_[2] >= door[2]:
+            st_ = (door[0], hy, door[2] - 1)                       # (outside, on the step: never in the hut with them)
         stray = cr.add("rad_hound", (st_[0] + 0.5, st_[1], st_[2] + 0.5))   # a stray hound, right outside the door
         pack = pack_at("rad_hound", [door[0] + 0.5, float(hy), door[2] - 4.5], 2)
         pack.hunt_cd = 0.0

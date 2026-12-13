@@ -2148,7 +2148,8 @@ def _spawns3(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n):
         for _ in range(10):
             lx, lz = rng.randint(2, 13), rng.randint(2, 13)
             info = cols[(lx, lz)][2]
-            if water_lv[lx][lz] is not None or (info and (info.get("site") is not None or info.get("road") is not None)):
+            if water_lv[lx][lz] is not None or (info and (info.get("road") is not None or
+                                                          (info.get("site") is not None and info.get("site_k", 1.0) < 0.6))):
                 continue
             y = surf_y[lx][lz] + 1
             if ch.get(lx, y, lz) not in OPEN3 or ch.get(lx, y + 1, lz) not in OPEN3:
@@ -2168,22 +2169,32 @@ def _spawns3(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n):
             return lx, wl - 1, lz
         return None
 
-    def clear_of_towns(x, z):
-        """(the group spreads round its spot: every one of them off a town's ground and the roads, like the spot itself)"""
+    def clear_of_towns(x, z, strict):
+        """(the group spreads round its spot: every one of them off the roads and a town's levelled ground - and the
+        dangerous ones off its outskirts too, where the townspeople walk)"""
         lx_, lz_ = int(math.floor(x)) - x0, int(math.floor(z)) - z0
         c = cols.get((lx_, lz_)) if (0 <= lx_ < CS and 0 <= lz_ < CS) else None
         info = c[2] if c is not None else ctx.wm.column(int(math.floor(x)), int(math.floor(z)))[2]
-        return not (info and (info.get("site") is not None or info.get("road") is not None))
+        if not info:
+            return True
+        if info.get("road") is not None:
+            return False
+        if info.get("site") is not None and (strict or info.get("site_k", 1.0) < 0.6):
+            return False
+        return True
 
     def put(sp, at):
         lx, y, lz = at
+        strict = FA.get(sp)["fight"] in ("hostile", "territorial")
+        if not clear_of_towns(x0 + lx + 0.5, z0 + lz + 0.5, strict):
+            return
         lo, hi = FA.group_range(sp)
         n = rng.randint(lo, hi)
         spread = 1.5 + n * 0.3
         for i in range(n):
             px = x0 + lx + rng.uniform(-spread, spread) + 0.5
             pz = z0 + lz + rng.uniform(-spread, spread) + 0.5
-            if not clear_of_towns(px, pz):
+            if not clear_of_towns(px, pz, strict):
                 px, pz = x0 + lx + 0.5, z0 + lz + 0.5
             ch.spawns.append({"type": "creature", "species": sp, "x": px, "y": y, "z": pz, "group": gkey})
 

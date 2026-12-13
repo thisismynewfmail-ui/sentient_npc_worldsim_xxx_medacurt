@@ -962,12 +962,12 @@ export class MapWindow {
     s.appendChild(h('span', { class: 'tx', title: 'Close', onclick: () => this.select(null) }, icon('close')));
     s.appendChild(h('div', { class: 'tname' }, this._placeIcon(t), h('span', {}, t.name)));
     s.appendChild(h('div', { class: 'tkind' }, this._heading(t).filter(Boolean).join(' · ')));
-    // (a town of the new worlds: its landmarks and its quarters by name)
-    if (kind === 'town' && t.landmarks && t.landmarks.length) s.appendChild(h('div', { class: 'lore' }, 'Landmarks: ' + t.landmarks.join(', ')));
-    if (kind === 'town' && t.quarters && t.quarters.length) s.appendChild(h('div', { class: 'lore' }, 'Quarters: ' + t.quarters.join(', ')));
     if (kind === 'exp' && t.d && t.d.members && t.d.members.length > 1) s.appendChild(h('div', { class: 'lore' }, t.d.members.join(', ')));
     const bmt = this._bmToggle(t);
     if (bmt) s.appendChild(bmt);
+    // (a town of the new worlds: its landmarks and its quarters by name)
+    if (kind === 'town' && t.landmarks && t.landmarks.length) s.appendChild(h('div', { class: 'lore' }, 'Landmarks: ' + t.landmarks.join(', ')));
+    if (kind === 'town' && t.quarters && t.quarters.length) s.appendChild(h('div', { class: 'lore' }, 'Quarters: ' + t.quarters.join(', ')));
     if (this.creative) s.appendChild(h('div', { class: 'crt' }, icon('creative'), 'CREATIVE — every place on the map is open to you'));
     const p = this.game.player.pos;
     const crow = Math.round(Math.hypot(t.x - p[0], t.z - p[2]));

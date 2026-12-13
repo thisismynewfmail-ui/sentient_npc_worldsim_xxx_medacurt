@@ -712,7 +712,15 @@ def world_checks(seed, size):
             continue
         x, z = sum(r["x"] for r in rs) / len(rs), sum(r["z"] for r in rs) / len(rs)
         # set down on dry ground: some dry column near the middle of the group is the ground they stand on
-        if not any(not T2._bad3(ctx.wm.column(int(x) + dx, int(z) + dz)[2]) and ctx.wm.column(int(x) + dx, int(z) + dz)[0] + 1 == rs[0]["y"]
+        # (dry ground: no water, road, lava or ice - and no town's levelled ground; its outskirts may be grazed by the
+        #  peaceful kinds, terrain2._spawns3)
+        def dry(info):
+            if not info:
+                return True
+            if info.get("road") is not None or info.get("water") is not None or info.get("lava") is not None or info.get("ice"):
+                return False
+            return info.get("site") is None or info.get("site_k", 1.0) >= 0.6
+        if not any(dry(ctx.wm.column(int(x) + dx, int(z) + dz)[2]) and ctx.wm.column(int(x) + dx, int(z) + dz)[0] + 1 == rs[0]["y"]
                    for dx in range(-4, 5) for dz in range(-4, 5)):
             land_wet.append((g, sp))
     check(not fish_dry and not land_wet, "fish are set in the water, the land's animals on dry ground (%d groups; %s)"
