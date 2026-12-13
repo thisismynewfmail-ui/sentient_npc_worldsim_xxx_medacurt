@@ -25,13 +25,15 @@ from ..life.memory import GAME_HOUR, GAME_DAY
 from . import target_ok, is_hollow
 from .devices import KINDS
 
-SEEK_SPEED = 2.4           # blocks per clock second over the land (a Seeker's lope)
+SEEK_SPEED = 1.1           # blocks per clock second over the land (a Seeker's lope, stopping often to look and listen)
+SEEK_FAR = 520.0           # ... and never farther out than this from its hive on one trip
 WALK_SPEED = 1.8           # a Reaper or a Mask on the road
-SEE_TOWN = 300.0           # a Seeker sees a town this far (its edge), with a clear line of sight
-SEEK_TRIP = (0.4, 1.2)     # game days out
+SEE_TOWN = 190.0           # a Seeker sees a town this far (its edge), with a clear line of sight
+SEEK_TRIP = (0.4, 1.0)     # game days out
 MISSIONS_MAX = {"small": 2, "medium": 3, "large": 4}
-RAID_P = 0.22              # chance per night hour that a raid finds a lone woman (scaled by alert, reach)
-LURE_P = 0.12              # chance per evening hour that a lure works
+RAID_P = 0.10              # chance per night hour that a raid finds a lone woman (scaled by alert, reach)
+LURE_P = 0.05              # chance per evening hour that a lure works
+TAKE_GAP = (0.8, 2.2)      # game days between two missions sent to take someone (a hive is patient: it must not be found)
 
 
 def _units(H, hive, caste, free=True):
@@ -220,7 +222,7 @@ def _missions(H, hive, now, rng):
     known = hive.get("known") or {}
     # no town known: the Seekers go out (two at most at once)
     if len([m for m in ms if m["kind"] == "seek"]) < (2 if not known else 1):
-        if not known or rng.random() < 0.08:
+        if not known or rng.random() < 0.015:          # (known towns: a new trip now and then - every game day or two)
             s = _units(H, hive, "seeker")
             if s:
                 _launch(H, hive, "seek", s[0], None, rng)
@@ -228,7 +230,7 @@ def _missions(H, hive, now, rng):
     if not known:
         return
     left = _capacity_left(H, hive)
-    if left <= 0:
+    if left <= 0 or now < float(hive.get("next_take", 0.0)):
         return
     night, h = _night(H, now)
     # the nearest known towns first, a quiet one rather than an alert one
@@ -245,13 +247,16 @@ def _missions(H, hive, now, rng):
             ms.append({"id": "m%d" % int(now), "kind": "ufo", "unit": None, "ship": u.get("id"), "tid": tid, "state": "out",
                        "t0": round(now, 1)})
             hive["stats"]["missions"] = hive["stats"].get("missions", 0) + 1
+            hive["next_take"] = round(now + rng.uniform(*TAKE_GAP) * GAME_DAY, 1)
             return
     reapers = _units(H, hive, "reaper")
     masks = _units(H, hive, "mask")
     if night and reapers and rng.random() < 0.6:
         _launch(H, hive, "raid", reapers[0], tid, rng)
+        hive["next_take"] = round(now + rng.uniform(*TAKE_GAP) * GAME_DAY, 1)
     elif masks and rng.random() < 0.4:
         _launch(H, hive, "lure", masks[0], tid, rng)
+        hive["next_take"] = round(now + rng.uniform(*TAKE_GAP) * GAME_DAY, 1)
 
 
 def _launch(H, hive, kind, unit, tid, rng):
@@ -350,7 +355,7 @@ def _advance_one(H, hive, m, dtc, now):
     if m["kind"] == "seek":
         if m["state"] == "out" and now < m.get("out_until", now):
             ang = m.get("dir", 0.0)
-            far = SEEK_SPEED * GAME_DAY * 0.5
+            far = min(SEEK_FAR, SEEK_SPEED * (m.get("out_until", now) - m.get("t0", now)))
             tgt = [hive["x"] + math.cos(ang) * far, 0, hive["z"] + math.sin(ang) * far]
             tgt[1] = _ground(H, tgt[0], tgt[2])
             _move(H, sm, tgt, SEEK_SPEED, dtc)
