@@ -198,7 +198,10 @@ with rising motes, and a low warbling hum (louder near).
 off), `hollow_mask {id}` (a new face grown), `hollow_gem {pos, k}` (a gem drops from a gland), `hollow_beam {ufo, id, on}`,
 `hollow_stun {id, by}` (a neural lash), `hollow_mark {id}` (the hive mark burned in at the Maw), `hollow_chord {pos, n, broken}`,
 `hollow_screech {id, pos}` (an alien's alarm), `hollow_crack {pos}` (a geode cracked off), `hollow_pulse {id}` (a crown
-punishes), `hollow_land {ufo, pos}`.
+punishes), `hollow_land {ufo, pos}`; also `hollow_hold {id, pos, k}` (someone put into a device), `hollow_free {id, why, pos}`
+(let out), `hollow_gulp {pos}` (the gullet swallows an item), `hollow_maw {pos}` (the Maw's feelers sweep),
+`hollow_bleed {id}` (a nosebleed after the Memory Loom), `hollow_tether {id, by}` (a tow tether clamps on),
+`hollow_crown {id}` (a Thrall Crown clamps on). The browser plays what it knows and ignores the rest.
 
 ## Map, travel and F6
 
@@ -215,3 +218,107 @@ punishes), `hollow_land {ufo, pos}`.
 `hollow.json` (hives with their devices and stock, ships, town watch, events), record fields `species`/`hollow` (aliens),
 `taken`/`ahold`/`crown`/`tether`/`med` (captives), index mirrors `ax` ("unit"|"captive", hollow-managed: no generic
 activation, no town background) and `taken`. Hive blocks are untracked edits re-stamped onto freshly generated chunks.
+
+## Server internals
+
+### The world option and the roll
+
+`world_options.hollow` (world/options.py, the New World screen's "The Hollow", 18+): `off`, `rare`, `sometimes`
+(default), `often`, `always`. It is in neither MAP_KEYS nor HIST_KEYS: hives are stamped at runtime and change no land or
+history, so every world made before the Hollow loads unchanged and rolls once (`hollow.json` "rolled"). The roll
+(`manager._maybe_roll`) decides how many hives grow and near which towns (bigger towns a little likelier); one hive is
+founded per beat after it.
+
+### Founding (`HollowManager.found_hive(town, rng, doctrine, size, at, why)`)
+
+1. `site.choose_site`: 110-260 blocks beyond the town's edge (a second, wider and steeper pass on crowded land), dry,
+   nearly level, off the roads, away from other towns, lost-age sites and hives, on chunks nobody has edited, out of the
+   line of sight of every town near enough to see it (its roofs and eyes all round its edge); the gate faces away from
+   the town.
+2. `hive_gen.build_hive(seed, doctrine, size)`: the blueprint in local coordinates (60x60 core plus a 6-wide skirt;
+   surface compound at y 0, the underground factory at y -15; every hall lined; every device, pen, niche and the pad
+   reachable from the gate with the hive's key, nothing inside without it).
+3. `stamp.compile_hive` -> per-chunk raw writes, `Stamper.publish` (an atomic swap), `Stamper.stamp_loaded` for chunks
+   already loaded (cloned, stamped, swapped in under the world lock; browsers told `{"t": "chunks_refresh"}`).
+4. Device records from the blueprint (`Devices.make`: world coordinates, slots, where each slot holds a body).
+5. The crew (`units.make_alien` per caste of `CREW[size]`), registered with the index flag `ax: "unit"` at their niches.
+6. 20-40% of the capacity already held (`_prefill`): women of the towns round about, taken on the roads (new people;
+   no town is emptied), stripped, in every kind of device (the doctrine's twice as often) and in the pens.
+
+### The hive's people (index flag `ax`)
+
+`ax` ("unit" or "captive") takes a person out of the generic activation pass and the town background (`hooks.kept`,
+npcs.py `_activation_pass`, `_bg_job`, `_merge_bg`): the manager brings them into the world itself (`_activation`,
+within 72 blocks of the player, nearest first, up to `MAX_ACTIVE + HIVE_EXTRA`) exactly where the hive has them.
+`hooks.pinned` keeps their index position (`sync_record`). An escaped captive (loose and more than `ESCAPED_R` from her
+hive, or freed into a capsule) loses `ax` and `taken` and becomes an ordinary person again (`was_taken`, the scar).
+
+### The device framework (devices.py)
+
+A device kind is a `Kind` subclass registered with `@register`: `dev_basic.py` gives every kind's bones (label, noun,
+slots, pose, where it holds a body, the flags `stasis`, `fed`, `holds`, `capacity`, `draw`, `warmth`, `exertion`);
+the `dev_<kind>.py` modules register the full kinds over them (`load_kinds` imports them all; a broken module is
+reported and its basic kind stays). Hooks, all guarded:
+
+| hook | when |
+|---|---|
+| `body_at(dev, slot, n)` | where the body is held: `([x, y, z], yaw)` |
+| `st0(dev)` | a new device's shown state |
+| `on_enter(H, hive, dev, slot, n, ah, now)` | she has just been put in |
+| `tick(H, hive, dev, slot, n, ah, dtc, now)` | once a real second, for an occupant in the world: the procedure on her body; returns event words for her mind |
+| `catch_up(H, hive, dev, slot, n, ah, dtc, now)` | back in the world after `dtc` clock seconds away |
+| `bg(H, hive, dev, slot, nid, sm, dtc, now)` | an occupant out of the world, on the index mirror `sm["med"]` |
+| `work(H, hive, dev, dtc, now)` | the device's own process (outputs); True when its shown state changed |
+| `on_free(...)`, `actions(...)`, `act(...)`, `fields(...)`, `clean_cfg(...)`, `vitals(...)`, `snap(...)` | leftovers, the panel, the snapshot |
+
+`Devices.put(n, dev_id, slot, by, how)` (in the world) and `put_record(nid, ...)` (out of it) check the hard rules,
+strip her (an Eat's food goes back in her pocket first), set `n.d["ahold"]` and `dev["occ"]`, mirror the index,
+start the `Held` action (`ahold_ok`; `hooks.switch_ok` refuses every other action while held) and tell the browsers.
+`transfer` moves her between devices without a release reaction; `release(n, why, by)` / `release_record` let her go
+(set down at the device's stand) and hand her mind its reaction (`captive_mind.on_release`). `update_held` (npcs.py
+hands every held person to it) pins her, runs the body (frozen in stasis; otherwise the body ticks in the hive's still
+air with the warm dead-band clamped away and feeding devices holding hunger and thirst down), the senses (slower: she is
+held still), the mind (`captive_mind.tick` once a second with the kind's events) and the brain; ten times a second, half
+the held on each tick. `power_fail` opens every device that needs power. The panel protocol is above.
+
+`med` (a captive's lasting body state, `n.d["med"]` mirrored to `sm["med"]`): `plasma` (deficit), `bone` (density;
+`Body.bone` makes fractures likelier), `hush` (conditioning), `strain`, `hoarse`, `memgap`, `mark`, `voice`.
+
+### The Cantor and missions (cantor.py)
+
+Every 30 clock seconds: stock rotation by `med` thresholds (drained frame -> cradle, leached cocoon -> cradle, rested ->
+the doctrine's devices, the pens emptied into free stations, the unread to the Memory Loom) - an order for a Keeper
+(`hive["orders"]`) when she is in the world, at once when she is not; missions (`hive["missions"]`): Seekers out while no
+town is known (they learn whichever town comes into their sight - usually the nearest, not always), then raids (night),
+lures (evenings, quiet towns) and ships (night, enough reach, a Pilot). `cantor.advance` moves the units of missions over
+the land while they are out of the world; in the world the live mind (alien_mind.py) carries the mission on.
+
+### Hooks into the rest of the game (hooks.py)
+
+npcs.py: the activation pass and the background skip `ax`; `_update_npc_inner` hands the held to `Devices.update_held`
+and the carried (a ship's beam, a Reaper's sling) to `HollowManager.carried`; `sync_record`'s pin; percepts
+(`hollow`, `mask`, `cloak`, `held`, `held_by`, `taken`) and `seen_by` -> `town_watch.perceived`; snapshots (`al`, `cst`,
+`cloak`, `hold`, `lead`, `crown`, `mark`); names (a true form's designation); `wont_stop_for_player`; `has_key` (a
+hive's seal-doors open to its own people and the sigil's bearer); the hive's goods are nobody's to pick up; deaths;
+`capture` (a capsule frees her); the NPC menu (`free`, `device`, with `labels`) and `_player_action`; F6 `ufo_abduct`;
+`detail` (`ufo`, `hollow`); the collar code accepts the Tow Tether (`COLLAR_KEYS`). brain.py: `hooks.brain` (the held,
+the tethered, the crowned and every alien get only their own candidates) and `hooks.human` (the town watch's candidates,
+a captive's in a pen); `switch` gated by `hooks.switch_ok`. situation.py: a locked cage in a hive is blamed on the hive,
+never the player; a woman out of a hive's cage reports it. social.py: persona clauses and template replies for the
+Hollow and the people they hold (no rating rule). display.py: `enter_active(n, cell, by, cfg, how)` for an NPC captor
+(the hive's gallery), and a captor no longer witnesses its own crime. interact.py: a device's panel on use; a seal-door
+does not move without the sigil. travel.py: hive places and `hive:<id>` destinations. explorers.py: the Hollow's
+people are never recruited. perception.py: the noise kinds `ufo`, `beam`, `chorus`, `screech`. life/npc.py: the
+appearance hook. session.py: the subsystem, ship entities.
+
+### Persistence
+
+`hollow.json`: `rolled`, `next_id`, `hives` (everything above, devices included), `ufos`, `towns` (the town watch),
+`logi`, recent `events`. Blueprints are never saved (rebuilt from each hive's seed). Records keep `species`/`hollow`
+(aliens) and `taken`/`ahold`/`crown`/`tether`/`med`/`was_taken` (captives); the index keeps `ax`, `taken`, `hcaste`,
+`med`. `_heal` puts device records and index flags back in step after a load.
+
+### Debugging
+
+`GET /api/hollow/debug`: every hive (doctrine, size, power, reach, alarm, lumen, parts, people, devices and who is in
+them, known towns, missions), the ships, recent events. `GET /api/hollow/hives`, `GET /api/hollow/ufos`.

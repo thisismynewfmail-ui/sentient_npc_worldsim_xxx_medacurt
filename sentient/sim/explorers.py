@@ -458,6 +458,8 @@ class Explorers:
         sm = self._sm(nid)
         if not sm or not sm.get("alive") or sm.get("party") or sm.get("pinned") or sm.get("state") == "capsule" or sm.get("corpse"):
             return False
+        if sm.get("ax") or sm.get("taken"):
+            return False                  # the Hollow has them (sentient/hollow/): one of theirs, or taken
         if nid in self.by_member or sm.get("exp"):
             return False
         if not 16 <= sm.get("age", 0) <= 68:

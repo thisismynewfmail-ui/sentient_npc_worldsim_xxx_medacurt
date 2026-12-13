@@ -454,6 +454,13 @@ def _appraise(mgr, n, st, now, dt):
             cues["time"] = 0.22 * min(1.0, (now - cap["in_since"]) / 420.0)
         if reg.locked:
             by = mgr.s.player.id                  # only the stranger with the keys locks people in
+            try:
+                from ..hollow import hooks as HOLLOW
+                hb = HOLLOW.cage_blame(mgr, n)    # (a hive's pens and seal-doors: the Hollow shut them in, not the stranger)
+                if hb:
+                    by = hb
+            except Exception:
+                pass
         light = n.debug.get("light", 0.5)
         if light < 0.12:
             cues["dark"] = 0.06
@@ -657,7 +664,11 @@ def _freed(mgr, n, st, cap, now):
     cap["frantic"] = 0.0
     m.remember(now, "escape", "I got out%s" % (" - away from %s" % mgr.name_of(by) if by else ""), by, [round(v) for v in n.pos],
                0.5, 0.8, tags=["captive", "escape"])
-    if by and by == mgr.s.player.id and n.age >= 10:
+    if by and (n.d.get("taken") or str(by).startswith("hive:")) and n.age >= 10:
+        # out of the Hollow's cage: tell everyone, warn the guards (the town watch takes it from here)
+        m.intents.add("report", 0.9 + n.stats.get("courage", 0.5) * 0.3, now, target=by,
+                      data={"crime": "kidnapping", "pos": [round(v) for v in n.pos], "victim": n.id, "hollow": True}, ttl=1200.0 * 3)
+    elif by and by == mgr.s.player.id and n.age >= 10:
         # it's a crime, and it gets reported (the brave and the lawful more surely; the frightened too, to be safe)
         w = 0.7 + n.tags.get("lawful", 0) * 0.3 + n.stats.get("courage", 0.5) * 0.2
         m.intents.add("report", min(1.3, w), now, target=by, data={"crime": "kidnapping", "pos": [round(v) for v in n.pos], "victim": n.id},

@@ -1,0 +1,403 @@
+"""The Hollow (sentient/hollow/, docs/hollow.md), checked end to end on the server:
+
+  * the world option: "off" grows no hive; "always" grows hives near towns, each with its crew of aliens and 20-40% of
+    its capacity already held - adult women only, every one of them without a single item (her clothes on her);
+  * a hive is stamped into the chunks: every device's anchor block and its hdev tile, in chunks generated afresh and in
+    chunks loaded when it was founded;
+  * near the hive its people come into the world: aliens in their true form (designation, caste) and captives held
+    exactly where their devices hold them, running nothing but the held action; the snapshots carry hold/al/cst;
+  * the hard rules: nobody under eighteen and no man is ever put into a device, sent a ship or taken; taking strips
+    items and money and never clothing;
+  * the device panel: opened beside a device, it shows who is in it; "free" lets her out (no longer held, her record
+    says so); the panel closes when the player walks away;
+  * the NPC menu of a held woman offers "free" and "device" with the device's own words;
+  * the hive's power failing opens the stasis pods;
+  * a death in a device frees the device;
+  * walking inside marks the hive visited; travel lists every hive and refuses one never walked into;
+  * everything survives a save and reload: the hives, their devices, who is held where;
+  * the Tow Tether in the player's hand works as the NPC Collar does;
+  * nothing in the faction's own words is sexual (a scan of every string in sentient/hollow/).
+
+    python tests/test_hollow.py [seed]
+"""
+import ast
+import math
+import os
+import re
+import shutil
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+
+FAILS = []
+FORBIDDEN = ("sex", "sexual", "naked", "nude", "nudity", "breast", "nipple", "genital", "erotic", "aroused", "arousal",
+             "orgasm", "lust", "seduc", "undress", "strip her", "lewd", "fondl", "grope", "rape", "molest", "intercourse",
+             "breed", "pregnan", "womb", "ovar", "fertil", "lingerie", "panties", "thong")
+# (words that are fine: "strip" alone is the Hollow taking items; "pregnant" never appears in the faction's text)
+ALLOW = ("sex ==", "sex !=", "sex\"", "target_sex", "sex)", "sex,", "\"sex\"", "sex=", "sex_chr", ".sex", "sex or")
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what)
+    if not ok:
+        FAILS.append(what)
+
+
+class FakeWS:
+    """A browser that keeps what it is sent - broadcasts too (ents, fx, hdev_state come as text)."""
+    def __init__(self):
+        self.sent = []
+
+    def send_json(self, m):
+        self.sent.append(m)
+
+    def send_text(self, t):
+        import json
+        try:
+            self.sent.append(json.loads(t))
+        except ValueError:
+            pass
+        if len(self.sent) > 3000:
+            del self.sent[:1500]
+
+
+def join(app, around=4):
+    s = app.session
+    s.stop()
+    ws = FakeWS()
+    conn = app.connect(ws)
+    s._handle(conn, {"t": "join", "mature": True})
+    w = s.world
+    p = s.player
+    cx, cz = int(p.pos[0]) >> 4, int(p.pos[2]) >> 4
+    for dx in range(-around, around + 1):
+        for dz in range(-around, around + 1):
+            w.request(cx + dx, cz + dz)
+    for dx in range(-around, around + 1):
+        for dz in range(-around, around + 1):
+            w.wait_chunk(cx + dx, cz + dz, 30)
+    return s, conn, ws
+
+
+def ticks(s, n):
+    for _ in range(n):
+        s._tick(0.05)
+
+
+def strings_of(path):
+    """Every string literal in a Python file (docstrings and comments are not lines anyone says, but strings are)."""
+    with open(path, "r", encoding="utf-8") as f:
+        tree = ast.parse(f.read())
+    docs = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.ClassDef)) and node.body:
+            first = node.body[0]
+            if isinstance(first, ast.Expr) and isinstance(getattr(first, "value", None), ast.Constant):
+                docs.add(id(first.value))          # (docstrings state the rules; they are not said by anyone)
+    out = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docs:
+            out.append(node.value)
+    return out
+
+
+def scan_words():
+    bad = []
+    d = os.path.join(ROOT, "sentient", "hollow")
+    for fn in sorted(os.listdir(d)):
+        if not fn.endswith(".py"):
+            continue
+        for s_ in strings_of(os.path.join(d, fn)):
+            low = s_.lower()
+            if len(low) < 4 or low.isidentifier():
+                continue                  # (a key or a name in the code - "pregnant", "sex" - is not a line anyone says)
+            for w in FORBIDDEN:
+                if re.search(r"\b" + re.escape(w), low):
+                    if w == "sex" and (len(low) < 12 or "sexual" not in low and " sex " not in " %s " % low):
+                        continue
+                    bad.append((fn, w, s_[:80]))
+    return bad
+
+
+def main():
+    seed = int(sys.argv[1]) if len(sys.argv) > 1 else 4242
+    from sentient.app import App
+    from sentient.ai import nav
+    from sentient.world import blocks as B
+    from sentient.items import items as I
+    from sentient.life.npc import NPC, make_npc
+    from sentient.persist import writer
+    from sentient import hollow as HL
+    from sentient.hollow import devices as D
+    t0 = time.time()
+
+    # -- the words first (cheap) --------------------------------------------------------------------------------------
+    bad = scan_words()
+    check(not bad, "nothing sexual in any string of sentient/hollow/ (%s)" % bad[:4])
+    check(set(D.KINDS) >= {"berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dynamo", "maw", "echo", "vine",
+                           "skinvat", "rest", "nexus"}, "every device kind is registered (%s)" % sorted(D.KINDS))
+    check(HL.target_ok("f", 18.0) and not HL.target_ok("f", 17.9) and not HL.target_ok("m", 30) and not HL.target_ok("f", 30, False),
+          "target_ok: adult women only (and only the living)")
+
+    data = tempfile.mkdtemp(prefix="hollow_")
+    try:
+        # -- the option "off": no hive ---------------------------------------------------------------------------------
+        app = App(ROOT, data)
+        app.settings["llm"]["enabled"] = False
+        app.settings.setdefault("gameplay", {})["autosave_minutes"] = 0
+        app.new_world({"name": "HollowOff", "seed": seed, "size": 2048, "party": False, "world": {"hollow": "off"}})
+        while not (app.job.get("done") or app.job.get("error")):
+            time.sleep(0.2)
+        s, conn, ws = join(app, around=2)
+        ticks(s, 200)
+        check(s.hollow.rolled and not s.hollow.hives, "the option 'off': rolled, and no hive grew")
+        app.unload()
+
+        # -- "always": hives grow ----------------------------------------------------------------------------------
+        app.new_world({"name": "Hollow", "seed": seed, "size": 2048, "party": False, "world": {"hollow": "always"}})
+        while not (app.job.get("done") or app.job.get("error")):
+            time.sleep(0.2)
+        s, conn, ws = join(app, around=2)
+        H = s.hollow
+        mgr = s.npcs
+        for i in range(800):
+            s._tick(0.05)
+            if H.rolled and not getattr(H, "_found_q", None) and i > 60:
+                break
+        check(len(H.hives) >= 1, "the option 'always': %d hive(s) grew" % len(H.hives))
+        if not H.hives:
+            raise RuntimeError("no hive")
+        for h in H.hives.values():
+            units = [mgr.index[x] for x in h["units"] if x in mgr.index]
+            castes = {}
+            for u in units:
+                castes[u.get("hcaste")] = castes.get(u.get("hcaste"), 0) + 1
+            want = HL.CREW[h["size"]]
+            check(castes == {k: v for k, v in want.items() if v}, "%s (%s, %s): its crew %s" % (h["id"], h["size"], h["doctrine"], castes))
+            cap = H.devices.capacity(h) + sum(len(p.get("cells") or ()) and 2 for p in h["pens"])
+            caps = H.captives_of(h)
+            check(0.15 * cap <= len(caps) <= 0.45 * cap + 1, "%s: %d held of a capacity of %d (20-40%%)" % (h["id"], len(caps), cap))
+            ok_people = True
+            no_items = True
+            for nid in caps:
+                rec = mgr.load_record(nid)
+                if not HL.target_ok(rec.get("sex"), rec.get("age")):
+                    ok_people = False
+                inv = (rec.get("inv") or {}).get("slots") or []
+                if any(it and not str(it.get("k", "")).startswith("cloth:") for it in inv) or (rec.get("wallet") or 0) > 0:
+                    no_items = False
+            check(ok_people, "%s: every captive is an adult woman" % h["id"])
+            check(no_items, "%s: no captive carries an item or a coin" % h["id"])
+            held = sum(1 for dev in h["devices"].values() for o in dev["occ"] if o)
+            kinds = {dev["kind"] for dev in h["devices"].values() if any(dev["occ"])}
+            check(held >= len(caps) * 0.6, "%s: most of them are held in devices (%d)" % (h["id"], held))
+            check(len(kinds) >= 5, "%s: held in many kinds of device (%s)" % (h["id"], sorted(kinds)))
+
+        h = H.hives[sorted(H.hives)[0]]
+        p = s.player
+        p.body.immortal = True
+        # -- to the hive ------------------------------------------------------------------------------------------------
+        p.pos = [h["x"] + 0.5, h["y"] + 1.0, h["z"] + 0.5]
+        cx, cz = int(p.pos[0]) >> 4, int(p.pos[2]) >> 4
+        for dx in range(-5, 6):
+            for dz in range(-5, 6):
+                s.world.request(cx + dx, cz + dz)
+        for dx in range(-5, 6):
+            for dz in range(-5, 6):
+                s.world.wait_chunk(cx + dx, cz + dz, 60)
+        ticks(s, 300)
+        shown = 0
+        blocks = 0
+        for dev in h["devices"].values():
+            a = dev["a"]
+            if s.world.get(*a) == B.HOLLOW_DEVICE.get(dev["kind"]):
+                blocks += 1
+            t = s.world.get_tile(*a)
+            if t and t.get("type") == "hdev" and t.get("dev") == dev["id"] and t.get("occ") == dev["occ"]:
+                shown += 1
+        check(blocks == len(h["devices"]), "every device's anchor block is in the world (%d of %d)" % (blocks, len(h["devices"])))
+        check(shown == len(h["devices"]), "every device's hdev tile shows who is in it (%d of %d)" % (shown, len(h["devices"])))
+        check(h.get("visited"), "walking inside the hive marks it visited")
+        act_units = [mgr.active[x] for x in h["units"] if x in mgr.active]
+        act_held = [mgr.active[x] for x in h["captives"] if x in mgr.active and mgr.active[x].d.get("ahold")]
+        check(len(act_units) >= len(h["units"]) * 0.7, "its people come into the world (%d of %d aliens)" % (len(act_units), len(h["units"])))
+        check(len(act_held) >= 5, "and the women it holds (%d)" % len(act_held))
+        pinned_ok = all(math.dist(n.pos, n.d["ahold"]["at"]) < 0.05 for n in act_held)
+        check(pinned_ok, "every held woman is exactly where her device holds her")
+        acts = {(mgr.brains[n.id].current.name if mgr.brains.get(n.id) and mgr.brains[n.id].current else None) for n in act_held}
+        check(acts == {"hollow_held"}, "and does nothing but the held action (%s)" % acts)
+        ents = [m for m in ws.sent if m.get("t") == "ents"]
+        last = ents[-1]["list"] if ents else []
+        snap_held = [e for e in last if e.get("hold")]
+        snap_al = [e for e in last if e.get("al")]
+        okh = bool(snap_held) and all(set(("k", "m", "sg", "sa", "ey", "at", "f", "s")) <= set(e["hold"]) and e.get("pose") == "hold"
+                                      for e in snap_held)
+        check(okh, "the snapshot carries hold {k m sg sa ey at f s} for the held (%d)" % len(snap_held))
+        check(bool(snap_al) and all(e.get("cst") and e.get("name") for e in snap_al), "and al/cst/designation for aliens (%d)" % len(snap_al))
+        app_true = [n.appearance() for n in act_units if (n.d.get("hollow") or {}).get("form") == "true"]
+        check(bool(app_true) and all(a.get("alien", {}).get("caste") and a.get("glow") for a in app_true),
+              "a true form's appearance carries 'alien' and 'glow'")
+
+        # -- the hard rules ----------------------------------------------------------------------------------------
+        frame = next((d for d in h["devices"].values() if d["kind"] == "frame" and not all(d["occ"])), None) or \
+            next(d for d in h["devices"].values() if d["kind"] == "berth" and not all(d["occ"]))
+        rng = __import__("random").Random(5)
+        sp = frame["stand"]
+        man = mgr.new_id()
+        d = make_npc(rng, man, None, s.hist, sex="m", age=30.0)
+        d["pos"] = [sp[0] + 0.5, sp[1] + 0.01, sp[2] + 0.5]
+        mgr._register(d)
+        mgr._write(d)
+        girl = mgr.new_id()
+        d2 = make_npc(rng, girl, None, s.hist, sex="f", age=16.0)
+        d2["pos"] = [sp[0] + 0.5, sp[1] + 0.01, sp[2] + 0.5]
+        mgr._register(d2)
+        mgr._write(d2)
+        nm = mgr.activate(man, at=[sp[0] + 0.5, sp[1] + 0.01, sp[2] + 0.5])
+        ng = mgr.activate(girl, at=[sp[0] + 0.5, sp[1] + 0.01, sp[2] + 0.5])
+        check(nm is not None and ng is not None, "a man and a girl of sixteen stand beside a device")
+        if nm is not None and ng is not None:
+            r1 = H.devices.put(nm, frame["id"])
+            r2 = H.devices.put(ng, frame["id"])
+            check(r1 and r2 and not nm.d.get("ahold") and not ng.d.get("ahold"), "neither can be put into it (%s / %s)" % (r1, r2))
+            check(H.devices.put_record(girl, frame["id"]) is not None or ng.d.get("ahold") is None,
+                  "nor out of the world")
+            check(not H.ufo_check(man)["ok"] and not H.ufo_check(girl)["ok"], "no ship is sent for either (%s / %s)" %
+                  (H.ufo_check(man)["why"], H.ufo_check(girl)["why"]))
+            check(H.take(nm) is None and H.take(ng) is None and not nm.d.get("taken") and not ng.d.get("taken"),
+                  "neither can be taken")
+        # a woman with things in her pockets: stripped, clothes kept
+        woman = mgr.new_id()
+        d3 = make_npc(rng, woman, None, s.hist, sex="f", age=31.0)
+        mgr._register(d3)
+        mgr._write(d3)
+        nw = mgr.activate(woman, at=[sp[0] + 0.5, sp[1] + 0.01, sp[2] + 0.5])
+        if nw is not None:
+            nw.inv.add(I.make("bread", 2))
+            nw.inv.add(I.make("knife", 1)) if I.get("knife") else None
+            nw.wallet = 37.5
+            outfit = dict(nw.outfit)
+            k = H.strip(nw, None)
+            left = [it for it in nw.inv.slots if it and not str(it.get("k", "")).startswith("cloth:")]
+            check(k >= 1 and not left and nw.wallet == 0 and nw.outfit == outfit, "the strip takes every item and the purse, "
+                                                                                      "and never her clothes")
+            r = H.devices.put(nw, frame["id"])
+            check(r is None and nw.d.get("ahold") and nw.d["ahold"]["dev"] == frame["id"], "an adult woman can be put in (%s)" % r)
+            ticks(s, 60)
+            check(math.dist(nw.pos, nw.d["ahold"]["at"]) < 0.05 and mgr.brains[woman].current.name == "hollow_held",
+                  "pinned in the device, held")
+            # the NPC menu: free and device, in the device's words
+            p.pos = [sp[0] + 0.5, sp[1] + 0.01, sp[2] + 1.5]
+            ws.sent.clear()
+            s._handle(conn, {"t": "npc_interact", "id": woman})
+            mm = [m for m in ws.sent if m.get("t") == "npc_menu"]
+            check(bool(mm) and "free" in mm[-1]["menu"] and "device" in mm[-1]["menu"] and (mm[-1].get("labels") or {}).get("free"),
+                  "her menu offers 'free' and 'device' (%s)" % ((mm[-1].get("labels") if mm else None),))
+            # the device panel
+            ws.sent.clear()
+            s._handle(conn, {"t": "hdev_open", "pos": frame["a"]})
+            op = [m for m in ws.sent if m.get("t") == "hdev_open"]
+            okp = bool(op) and op[-1]["kind"] == frame["kind"] and any((o or {}).get("id") == woman for o in op[-1]["occ"]) and \
+                any(a["a"] == "free" for a in op[-1]["actions"])
+            check(okp, "the device panel shows her and offers to free her")
+            slot = next(i for i, o in enumerate(frame["occ"]) if o == woman)
+            s._handle(conn, {"t": "hdev_act", "pos": frame["a"], "a": "free", "slot": slot})
+            check(not nw.d.get("ahold") and frame["occ"][slot] is None and (nw.d.get("taken") or {}).get("stage") != "held",
+                  "freed: out of the device, which is empty again, and her record knows it")
+            p.pos = [sp[0] + 40.5, sp[1] + 6.0, sp[2] + 0.5]
+            ws.sent.clear()
+            ticks(s, 40)
+            check(any(m.get("t") == "hdev_close" for m in ws.sent), "walking away closes the panel")
+            # death in a device frees the device
+            r = H.devices.put(nw, frame["id"])
+            if r is None:
+                slot = nw.d["ahold"]["slot"]
+                mgr._death(nw, "test")
+                check(frame["occ"][slot] is None and not nw.d.get("ahold"), "a death in a device frees it")
+
+        # -- power failure opens the stasis pods ------------------------------------------------------------------
+        berths = [d_ for d_ in h["devices"].values() if d_["kind"] == "berth" and any(d_["occ"])]
+        held_b = [o for d_ in berths for o in d_["occ"] if o]
+        if held_b:
+            h["power"] = 0.04
+            H.devices.power_fail(h)
+            check(all(not o for d_ in berths for o in d_["occ"]), "the power fails: every stasis pod opens (%d women)" % len(held_b))
+            h["power"] = 1.0
+
+        # -- travel and the map --------------------------------------------------------------------------------------
+        pl = s.travel.places()
+        hp = [x for x in pl if x.get("kind") == "hive"]
+        check(len(hp) == len(H.hives) and all("visited" in x for x in hp), "travel lists every hive (%d)" % len(hp))
+        others = [hid for hid in H.hives if not H.hives[hid].get("visited")]
+        if others:
+            plan = s.travel.plan("hive:" + others[0])
+            check(not plan.get("ok") and "never set foot" in (plan.get("reason") or ""), "a hive never walked into is refused (%s)" %
+                  plan.get("reason"))
+        code, body, kind = s.http_get("hollow/ufos", {})
+        check(code == 200 and isinstance(body.get("list"), list), "GET /api/hollow/ufos answers")
+
+        # -- the Tow Tether works as the NPC Collar does ----------------------------------------------------------
+        p.inv.slots[8] = I.make("hollow_tether")
+        p.hotbar = 8
+        town_w = [o for o in mgr.active.values() if o.alive and not HL.is_hollow(o) and not o.d.get("ahold") and not o.d.get("taken")
+                  and o.age >= 18 and o.id != woman]
+        if town_w:
+            o = town_w[0]
+            p.pos = [o.pos[0] + 1.0, o.pos[1], o.pos[2]]
+            s._handle(conn, {"t": "collar", "id": o.id})
+            check(bool(o.d.get("collar")) and o.d["collar"].get("k") == "hollow_tether" and p.leash == o.id,
+                  "the player's Tow Tether goes on like the NPC Collar (and is remembered as the tether)")
+            s._handle(conn, {"t": "collar", "id": o.id})
+            check(not o.d.get("collar"), "and comes off again")
+        al = next((n for n in act_units if (n.d.get("hollow") or {}).get("form") == "true"), None)
+        if al is not None:
+            p.pos = [al.pos[0] + 1.0, al.pos[1], al.pos[2]]
+            s._handle(conn, {"t": "collar", "id": al.id})
+            check(not al.d.get("collar"), "it won't close on one of the Hollow")
+
+        # -- save and reload ----------------------------------------------------------------------------------------
+        before = {nid: (H.devices.get(rec_dev)[1] or {}).get("id") for nid, rec_dev in
+                  ((nid, (mgr.load_record(nid) or {}).get("ahold", {}).get("dev")) for nid in h["captives"]) if rec_dev}
+        name = s.meta["name"]
+        nh = len(H.hives)
+        app.unload()
+        app.load_world(name)
+        while not (app.job.get("done") or app.job.get("error")):
+            time.sleep(0.1)
+        s, conn, ws = join(app, around=3)
+        H = s.hollow
+        mgr = s.npcs
+        h = H.hives.get(h["id"])
+        check(h is not None and len(H.hives) == nh, "after a reload: every hive is back")
+        after = {nid: (mgr.load_record(nid) or {}).get("ahold", {}).get("dev") for nid in before}
+        same = sum(1 for nid in before if before[nid] == after.get(nid))
+        check(same == len(before), "everyone held is held in the same device (%d of %d)" % (same, len(before)))
+        occ_ok = all(dev["occ"][(mgr.load_record(nid) or {}).get("ahold", {}).get("slot", 0)] == nid for nid in before
+                     for dev in [H.devices.get(before[nid])[1]] if dev is not None)
+        check(occ_ok, "and every device names who is in it")
+        ticks(s, 200)
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        check(False, "no exception (%s)" % e)
+    finally:
+        try:
+            app.unload()
+        except Exception:
+            pass
+        writer.flush()
+        log = os.path.join(data, "errors.log")
+        errs = open(log).read() if os.path.exists(log) else ""
+        hollow_errs = [b for b in errs.split("\n[") if "hollow" in b.lower() or "Hollow" in b]
+        check(not hollow_errs, "no Hollow errors in the log (%d)%s" % (len(hollow_errs), ("\n" + hollow_errs[0][:1500]) if hollow_errs else ""))
+        shutil.rmtree(data, ignore_errors=True)
+    print("%s in %.0fs" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

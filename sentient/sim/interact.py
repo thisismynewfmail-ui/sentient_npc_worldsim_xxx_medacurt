@@ -152,8 +152,8 @@ class Interact:
         # queue this cell and its neighbours if water may need to move - never for the weather: still water freezing
         # over and thawing, snow lying and melting move no water (and woken, the generated falls and river steps, which
         # are not at rest under these rules, would pour out over the land and the ice)
-        if cause and cause[0] == "weather":
-            return
+        if cause and cause[0] in ("weather", "hollow"):
+            return                                # (and the Hollow's untracked stamps: sentient/hollow/stamp.py)
         world = self.s.world
         cells = [(x, y, z), (x + 1, y, z), (x - 1, y, z), (x, y, z + 1), (x, y, z - 1), (x, y + 1, z), (x, y - 1, z)]
         if bid == WATER or SHAPE[bid] == "floodgate" or any(world.get(*c) == WATER for c in cells[1:]):
@@ -287,6 +287,11 @@ class Interact:
             return
         # a block-placing item in hand with sneak held places instead of using (handled by the client); here: use
         if sh == "door":
+            if name == "hollow_door" and not p.inv.has("hive_sigil") and p.gamemode != "creative":
+                self._notify(conn, "info", "The seal-door does not move. A ring of glyphs pulses under your hand - it answers "
+                                           "only to the hive's sigil.")
+                self.s.npcs.hear_noise((x + 0.5, y + 0.5, z + 0.5), 0.25, "rattle", p.id)
+                return                                                  # (sentient/hollow/: a hive's seal-doors)
             if msg.get("lock"):
                 return self._lock_door(conn, x, y, z, bid, meta)        # crouch + use: lock or unlock it
             if meta & B.DOOR_LOCKED:
@@ -302,6 +307,8 @@ class Interact:
             return
         if name == "display_stand":
             return self.s.displays.open_menu(conn, x, y, z)        # the NPC Display Stand's settings panel (sim/display.py)
+        if "hollow_device" in B.BLOCKS[bid]["tags"] and getattr(self.s, "hollow", None) is not None:
+            return self.s.hollow.devices.open_panel(conn, (x, y, z))   # a Hollow device's panel (sentient/hollow/devices.py)
         if B.IS_STATION[bid]:
             return self.open_station(conn, x, y, z, bid)
         if B.CONTAINER[bid]:

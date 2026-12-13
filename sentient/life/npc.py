@@ -240,10 +240,14 @@ class NPC:
     def appearance(self):
         """Everything the client needs to build and dress the model."""
         p = self.phen
-        return {"sex": p["sex"], "age": round(self.age, 1), "h": p["height"], "w": p["weight"], "fat": p["body_fat"],
-                "build": p["build"], "skin": p["skin"], "eye": p["eye"], "hair": p["hair"], "hairtex": p["hair_texture"],
-                "hairstyle": self.d.get("hair", {}), "face": p["face"], "traits": p["traits"], "outfit": self.outfit,
-                "makeup": self.d.get("makeup"), "seed": hash64(self.id) % 100000, "form": p.get("form")}
+        app = {"sex": p["sex"], "age": round(self.age, 1), "h": p["height"], "w": p["weight"], "fat": p["body_fat"],
+               "build": p["build"], "skin": p["skin"], "eye": p["eye"], "hair": p["hair"], "hairtex": p["hair_texture"],
+               "hairstyle": self.d.get("hair", {}), "face": p["face"], "traits": p["traits"], "outfit": self.outfit,
+               "makeup": self.d.get("makeup"), "seed": hash64(self.id) % 100000, "form": p.get("form")}
+        if self.d.get("species") == "hollow":
+            from ..hollow import hooks as HOLLOW
+            app = HOLLOW.appearance(self, app)       # the true form (web/js/hollow/alien.js), or a Mask's tell
+        return app
 
 
 # ---------------------------------------------------------------------------

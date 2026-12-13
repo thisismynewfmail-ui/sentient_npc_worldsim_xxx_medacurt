@@ -125,7 +125,7 @@ OFF_STREET = 10.0              # (arrival) standing on the land over a buried st
 COVERED = 5.0                  # (arrival) something built overhead (eaves, an arch, a balcony): this much worse than open sky
 WALK_CHECKS = 8                # (arrival) best candidates checked for a way out on foot
 TRANSIT_OK = ("join", "close", "party_view", "travel", "ping", "map_view", "map_marker", "map_bookmark")
-NEAR = {"site": 32.0, "exp": 40.0, "marker": 10.0}   # (creative) this close to a place already: you are there
+NEAR = {"site": 32.0, "exp": 40.0, "marker": 10.0, "hive": 30.0}   # (creative) this close to a place already: you are there
 SIGHT_TOWN = 80.0              # blocks beyond a town's edge from which you see it: it goes on your map (visited or not)
 SIGHT_SITE = 48.0              # blocks from a site of the lost age at which you have come upon it: on your map too
 WILD_R = 30                    # (arrival out in the open) the farthest from the spot a place to stand is looked for
@@ -489,6 +489,13 @@ class Travel:
             if not mk:
                 return None
             return {"kind": "marker", "id": "marker", "name": "your marker", "x": mk["x"], "z": mk["z"], "y": mk.get("y")}
+        if to.startswith("hive:"):
+            H = getattr(s, "hollow", None)                # a hive of the Hollow (sentient/hollow/): always on the map
+            hv = H.hives.get(to[5:]) if H is not None else None
+            if hv is None:
+                return None
+            at = H.travel_spot(hv["id"])
+            return {"kind": "hive", "id": to, "name": hv["name"], "x": at[0], "z": at[2], "y": int(at[1]), "hive": hv}
         t = s.town_by_id.get(to)
         if t is None or not (s.town_known(t) or self.creative()):
             return None
@@ -545,6 +552,8 @@ class Travel:
         tg = {"kind": kind, "x": x, "y": y if y is not None else self._map_ground(x, z), "z": z, "face": [x, z]}
         if kind == "site":
             tg["label"] = "at %s" % dest["name"]
+        elif kind == "hive":
+            tg["label"] = "before the gate of %s" % dest["name"]
         elif kind == "exp":
             tg["label"] = "with %s" % dest["name"]
             tg["exp"] = dest["ex"]["id"]
@@ -581,6 +590,12 @@ class Travel:
             if cr or found:
                 out.append({"id": k, "kind": "site", "site": q.get("kind"), "name": site_name(q), "x": q["x"], "z": q["z"],
                             "found": found, "builder": q.get("builder")})
+        H = getattr(s, "hollow", None)
+        if H is not None:
+            try:
+                out += H.places()                    # the Hollow's hives: always shown (travel once walked into)
+            except Exception:
+                pass
         if cr:
             for t in s.towns:
                 if not s.town_known(t):
@@ -1044,11 +1059,13 @@ class Travel:
                 return "You are already in %s." % name
         else:
             kind = dest["kind"]
-            if not cr:
+            if kind == "hive" and not cr and not (dest.get("hive") or {}).get("visited"):
+                return ("You have never set foot inside %s: you can travel only to a hive you have walked into." % name)
+            if not cr and kind != "hive":
                 return "You can only travel to towns you have visited (in creative mode, F4, anywhere on the map)."
             if math.hypot(dest["x"] - p.pos[0], dest["z"] - p.pos[2]) < NEAR.get(kind, 16.0):
                 return {"site": "You are already at %s." % name, "exp": "You are already with them.",
-                        "marker": "You are already at your marker."}.get(kind, "You are already there.")
+                        "marker": "You are already at your marker.", "hive": "You are already at %s." % name}.get(kind, "You are already there.")
             if tg is not None and tg.get("water"):
                 return "There's nowhere to stand there: nothing but water all round."
         if p.sleeping or p.sitting:
@@ -1670,7 +1687,7 @@ class Travel:
         open country is searched a few rings at a time, within the tick's budget)."""
         s = self.s
         tg = job["target"]
-        if tg["kind"] in ("site", "exp", "marker"):
+        if tg["kind"] in ("site", "exp", "marker", "hive"):
             town = s.townreg.town_at(tg["x"], tg["z"]) if tg["kind"] == "marker" else None
             if town is not None:
                 at = self._open_cell(tg, town)            # (a marker in a town: its streets, as for any town)

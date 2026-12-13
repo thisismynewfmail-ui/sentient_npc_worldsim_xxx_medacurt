@@ -98,8 +98,18 @@ SLIDERS = ("sea", "mountains", "rugged", "rivers", "climate", "biome_scale", "de
 DEFAULTS = {
     "terrain": "continents", "sea": 0.0, "mountains": 0.0, "rugged": 0.0, "rivers": 0.0, "climate": 0.0, "biome_scale": 0.0,
     "era": "mixed", "density": 0.0, "kinds": list(KIND_KEYS), "lost": 1.0, "lost_kinds": list(LOST_KEYS), "ruins": 1.0,
-    "hidden": True, "llm_lore": False,
+    "hidden": True, "llm_lore": False, "hollow": "sometimes",
 }
+# the Hollow (sentient/hollow/, docs/hollow.md): how likely a world is to hold alien hives, and how many.  Like "llm_lore" it
+# is in neither MAP_KEYS nor HIST_KEYS: the hives are stamped into the chunks at runtime and change no land or history
+HOLLOW = [
+    ("off", "Never", "No alien hives in this world."),
+    ("rare", "Rarely", "Now and then a world holds a single hive (about one world in four)."),
+    ("sometimes", "Sometimes", "About half of all worlds hold a hive or two, near a town and just out of its sight."),
+    ("often", "Often", "Most worlds hold a few hives."),
+    ("always", "Always", "Every world holds hives, near several towns."),
+]
+HOLLOW_KEYS = [h[0] for h in HOLLOW]
 # the options the world map (and so the chunk generator) depends on, and those the history depends on.  "llm_lore" (the
 # language model writes the world's lore on top of the built-in one, sentient/world/lore.py) is in neither: it changes
 # no land and no history, only the stories told about them.
@@ -154,6 +164,8 @@ def normalize(d):
     h = d.get("hidden", DEFAULTS["hidden"])
     o["hidden"] = h if isinstance(h, bool) else str(h).lower() not in ("0", "false", "no", "off", "")
     o["llm_lore"] = _flag(d.get("llm_lore"), DEFAULTS["llm_lore"])
+    hv = d.get("hollow")
+    o["hollow"] = hv if hv in HOLLOW_KEYS else DEFAULTS["hollow"]
     return o
 
 
@@ -247,6 +259,9 @@ def schema():
                        ["Very few", "Fewer", "Normal", "More", "Many"], lo=0.0, hi=2.0, step=0.25),
                 {"key": "hidden", "type": "bool", "label": "The hidden people", "default": True, "advanced": True,
                  "desc": "Heirs of the lost age living in remote valleys, off every map until someone finds them."},
+                {"key": "hollow", "type": "choice", "label": "The Hollow", "default": DEFAULTS["hollow"], "advanced": True,
+                 "desc": "Alien hives that grow near towns, just out of sight, and take people in the night (18+).",
+                 "choices": [{"value": k, "label": lab, "desc": desc} for k, lab, desc in HOLLOW]},
             ]},
             {"id": "lore", "title": "Lore", "options": [
                 # (sentient/world/lore.py: the built-in lore is always written; this adds the language model's on top)

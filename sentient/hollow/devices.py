@@ -1,0 +1,1203 @@
+"""The Hollow's devices: the framework every device kind plugs into (docs/hollow.md, "Devices" and "Device tiles").
+
+A device is one anchor block (B.HOLLOW_DEVICE[kind]) in a hive, a record in its hive (hive["devices"][dev_id], below) that
+holds who is in it and what it is doing, and a tile {"type": "hdev", ...} on the anchor that tells the browser what to draw.
+
+A person held in a device is "in" it by her record (n.d["ahold"]) and by the device's record (dev["occ"][slot]); the two
+are kept in step by this module and nothing else.  While she is held:
+
+* her body is pinned exactly where the device holds it (Kind.body_at), every tick, whatever else happens;
+* her body runs the device's physiology instead of the ordinary body tick: a stasis kind (the Transport Rack) freezes it
+  as the Display Stand's field does; every other kind runs the body in the hive's air (a constant environment, the
+  pre-existing heat dead-band clamped away) plus its own procedure (Kind.tick: a plasma draw, a mineral leach, labour...);
+* her mind runs captive_mind (modes, feelings, lines, the face), her senses run as anyone's, and her brain runs one action,
+  Held (gated by `ahold_ok` in Brain.switch, so nothing else - a touch, a guard's order, a chat act - can pull her out);
+* far from the player (out of the world) the device runs on in the background: Kind.bg works on the index mirror
+  (sm["med"]), Kind.work grows the device's outputs; on her return a catch-up (Kind.catch_up) settles the body.
+
+Device record (hive["devices"][dev_id], world coordinates, saved in hollow.json):
+
+    {"id": "h1:frame:3", "kind": "frame", "a": [x, y, z] anchor cell, "f": 0..3 facing, "stand": [x, y, z] where a Keeper
+     stands to work it, "room": "hall", "slots": n, "occ": [nid | None] * n, "body": [[x, y, z, yaw] per slot],
+     "cfg": {...cosmetic...}, "st": {...the kind's state, shown...}, "on": True, "v": 1, "out": 0, "t": founded}
+
+Kinds are registered with @register (one instance each, KINDS[kind]); a kind is a set of hooks with safe defaults (Kind).
+The thirteen kinds live in dev_*.py; captive_mind.py is the mind of anyone held in any of them.
+"""
+import math
+import random
+
+from ..core import errors
+from ..core.rng import clamp
+from ..world import blocks as B
+from ..items import clothing as C
+from ..ai import nav
+from ..ai import actions as A
+from ..ai import situation as SIT
+from ..ai import society as SOCIETY
+from ..life.memory import GAME_HOUR, GAME_DAY
+from . import target_ok, ADULT
+
+DIRS = B.DIRS
+PANEL_R = 9.0                 # an open device panel closes beyond this (metres from the anchor)
+USE_R = 6.0                   # the player opens a device's panel from this close
+PUSH_MIN = 1.2                # real seconds between two state pushes of one device (a change in between waits)
+HIVE_ENV = {"temp_c": 19.0, "sheltered": True, "wet": 0.0, "raining": False}    # the air of the halls (warm, still)
+FED_MAX = 0.45                # a feeding device keeps hunger and thirst below this
+try:
+    from ..life.body import PARTS as _BODY_PARTS
+    _INTIMATE = {k: bool(v[5]) for k, v in _BODY_PARTS.items()}
+except Exception:                                       # (unknown parts count as intimate: never touched)
+    _INTIMATE = {}
+CROWNED = ("loom", "dynamo")  # forced labour: only a crowned woman works these
+KINDS = {}
+
+
+def register(cls):
+    """Class decorator: one instance of a device kind, under its `kind`."""
+    KINDS[cls.kind] = cls()
+    return cls
+
+
+def kind_of(k):
+    return KINDS.get(k)
+
+
+def yaw_of(f):
+    """The yaw that faces direction f (B.DIRS; a model faces -z at yaw 0: npcs.py turns people with atan2(-dx, -dz))."""
+    dx, dz = DIRS[int(f) & 3]
+    return math.atan2(-dx, -dz)
+
+
+def cell_of(p):
+    return (int(math.floor(p[0])), int(math.floor(p[1] + 0.05)), int(math.floor(p[2])))
+
+
+def body_height(n):
+    try:
+        return float(n.phen.get("height", 1.7))
+    except Exception:
+        return 1.7
+
+
+# ====================================================================== the kind interface
+class Kind:
+    """A device kind: what it is, where it holds a body, what it does to her and what it makes.  Every hook has a safe
+    default; a kind overrides what it needs.  `H` is the HollowManager (session.hollow), `hive` and `dev` the records."""
+    kind = "base"
+    label = "Hollow device"          # the panel's title
+    noun = "the device"              # how people name it in words
+    describe = ""                    # one line for the panel: what it is for
+    slots = 1
+    pose = "frame"                   # the snapshot's hold.k (docs/hollow.md "hold.k kinds and poses")
+    free_label = "Unfasten her"      # the panel's and the NPC menu's label for letting her out
+    free_s = 2.0                     # seconds a rescuer works at it to free her by hand
+    stasis = False                   # the body frozen (no body tick at all: Transport Rack)
+    fed = True                       # hunger and thirst held below FED_MAX by the device
+    holds = True                     # a device that holds people (False: rest, nexus, skinvat, vine, maw)
+    capacity = True                  # its slots count as the hive's stock capacity
+    draw = 0.0                       # power drawn per clock second while occupied (0..1 of the hive's power budget)
+    warmth = 0.9                     # the body's warmth in it (clothes + the device)
+    exertion = 0.08                  # the body's exertion in it (env exertion)
+    conscious_floor = 0.0            # consciousness never below this while held (a device that keeps her awake)
+    # where the device grips the body, felt through the body's own sense of touch every few seconds while she is held
+    # ((part, kind, intensity)): the barbs in her forearms, the halo's needles at her scalp, the resin at her back.  Never
+    # an intimate part (body.PARTS): the framework drops any that is.
+    touches = ()
+
+    # -- where --------------------------------------------------------------------------------------------------------
+    def body_at(self, dev, slot, n=None):
+        """Where the body is held: ([x, y, z], yaw) for slot (n: the person, when known - her height may matter).
+        Default: upright on the anchor's centre, facing f."""
+        a = dev["a"]
+        return [a[0] + 0.5, a[1] + 0.0625, a[2] + 0.5], yaw_of(dev.get("f", 0))
+
+    def st0(self, dev):
+        """The state a new device starts with (the tile's st)."""
+        return {}
+
+    # -- an active occupant (in the world) --------------------------------------------------------------------------
+    def on_enter(self, H, hive, dev, slot, n, ah, now):
+        """She has just been put in: set up the kind's fields in ah (n.d["ahold"]) and her body."""
+
+    def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+        """About once a real second for an occupant in the world (dtc clock seconds): the procedure on her body.
+        Returns a list of event words for her mind (captive_mind.on_event): e.g. ["gem"], ["faint"], ["dizzy"]."""
+        return []
+
+    def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
+        """Back in the world after dtc clock seconds in the background: settle her body to what the device did meanwhile
+        (the background ran on sm["med"]; the default copies it to the record's med)."""
+
+    # -- a background occupant (out of the world) --------------------------------------------------------------------
+    def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
+        """For an occupant out of the world: what the device does to her over dtc clock seconds, on the index mirror
+        (sm["med"]: plasma, bone, hush, strain, hoarse...).  Cheap: no record is read."""
+
+    # -- the device itself --------------------------------------------------------------------------------------------
+    def work(self, H, hive, dev, dtc, now):
+        """The device's own process over dtc clock seconds (every slot, occupants in the world or not): outputs grow,
+        state moves (dev["st"]).  Return True when its shown state changed enough to tell the browsers."""
+        return False
+
+    def on_free(self, H, hive, dev, slot, nid, n, by, how):
+        """She is out (freed, moved, gone): the kind's own leftovers (grown geodes drop, a gland half full spills...)."""
+
+    # -- the panel ----------------------------------------------------------------------------------------------------
+    def actions(self, H, hive, dev, viewer):
+        """Extra panel actions [{"a", "label", "slot", "enabled", "why"}] beyond 'free' (which every holding kind has)."""
+        return []
+
+    def act(self, H, hive, dev, a, slot, by, conn):
+        """A panel action other than 'free': True when handled."""
+        return False
+
+    def fields(self, H, hive, dev):
+        """Cosmetic settings [{"k", "type", "label", "value", "min", "max", "step"}] (validated by clean_cfg)."""
+        return []
+
+    def clean_cfg(self, raw, cur):
+        """The kind's cosmetic settings cleaned (unknown keys dropped, values clamped)."""
+        out = dict(cur or {})
+        for f in self.fields(None, None, {"cfg": cur or {}}):
+            k = f["k"]
+            if k not in (raw or {}):
+                continue
+            v = raw[k]
+            if f["type"] == "range":
+                try:
+                    v = float(v)
+                except (TypeError, ValueError):
+                    continue
+                if v != v:
+                    continue
+                out[k] = round(clamp(v, f.get("min", 0.0), f.get("max", 1.0)), 3)
+            elif f["type"] == "check":
+                out[k] = bool(v)
+            elif f["type"] == "color":
+                if isinstance(v, str) and len(v) == 7 and v[0] == "#" and all(c in "0123456789abcdefABCDEF" for c in v[1:]):
+                    out[k] = v.lower()
+        return out
+
+    def vitals(self, H, dev, slot, n, sm):
+        """Extra panel vitals for an occupant ({} default; n is the NPC in the world, else None and sm the mirror)."""
+        return {}
+
+    def snap(self, H, dev, slot, n, ah):
+        """Extra fields of the snapshot's `hold` for this kind (merged over the defaults)."""
+        return {}
+
+
+# ====================================================================== the one action a held person runs
+@A.register
+class Held(A.Action):
+    """Held in a Hollow device: the body is the device's - this is what she does inside it, mode by mode
+    (captive_mind.step).  It never moves the body; it ends only when she is let go."""
+    name = "hollow_held"
+    label = "held in a machine"
+    group = "safety"
+    interruptible = False
+    ahold_ok = True
+
+    def start(self, npc, ctx):
+        if not npc.d.get("ahold"):
+            return False
+        npc.vel = [0.0, 0.0, 0.0]
+        npc.sitting = None
+        npc.sleeping = False
+        npc.pose = "hold"
+        npc.anim = "idle"
+        self.first = bool(self.kw.get("first"))
+        return True
+
+    def step(self, npc, ctx, dt):
+        if not npc.d.get("ahold"):
+            return "done"
+        self.t += dt
+        H = getattr(getattr(ctx, "s", None), "hollow", None)
+        if H is not None:
+            try:
+                H.devices.step_action(npc, self, dt)
+            except Exception:
+                errors.report("a Hollow device: the held action", who=npc.id)
+        return "run"
+
+    def stop(self, npc, ctx):
+        super().stop(npc, ctx)
+        if npc.d.get("ahold"):
+            npc.pose = "hold"
+
+
+# ====================================================================== the devices of all hives
+class Devices:
+    """Every device of every hive: lookups, occupancy, the held update, tiles, panels and the background."""
+
+    def __init__(self, H):
+        self.H = H
+        self.s = H.s
+        self.where = {}             # dev id -> hive id
+        self.by_cell = {}           # (x, y, z) anchor -> dev id
+        self.by_chunk = {}          # (cx, cz) -> [dev ids]
+        self.panels = {}            # id(conn) -> [conn, (x, y, z)]
+        self.dirty = set()          # dev ids whose state waits to be pushed
+        self.pushed = {}            # dev id -> real time of the last push
+        self.held = set()           # ids of the people in the world held in a device
+        self._t1 = -1e9
+        self._cm = None
+        session = H.s
+        session.chunk_hooks.append(self._on_chunk)
+
+    # ------------------------------------------------------------------ small helpers
+    def _tt(self):
+        return self.s.tick_n * 0.05
+
+    def _now(self):
+        return self.s.clock.t
+
+    @property
+    def CM(self):
+        """captive_mind, imported late (it imports this module)."""
+        if self._cm is None:
+            from . import captive_mind
+            self._cm = captive_mind
+        return self._cm
+
+    def index_hive(self, hive):
+        """(Re)build the lookups for one hive's devices."""
+        hid = hive["id"]
+        for did in [d for d, h in self.where.items() if h == hid]:
+            self.where.pop(did, None)
+        self.by_cell = {c: d for c, d in self.by_cell.items() if self.where.get(d) is not None}
+        for dev in (hive.get("devices") or {}).values():
+            self.where[dev["id"]] = hid
+            self.by_cell[tuple(dev["a"])] = dev["id"]
+        by = {}
+        for c, did in self.by_cell.items():
+            by.setdefault((c[0] >> 4, c[2] >> 4), []).append(did)
+        self.by_chunk = by
+
+    def forget_hive(self, hid):
+        for did in [d for d, h in self.where.items() if h == hid]:
+            self.where.pop(did, None)
+        self.by_cell = {c: d for c, d in self.by_cell.items() if d in self.where}
+        by = {}
+        for c, did in self.by_cell.items():
+            by.setdefault((c[0] >> 4, c[2] >> 4), []).append(did)
+        self.by_chunk = by
+
+    def get(self, dev_id):
+        """(hive, dev) for a device id, or (None, None)."""
+        hid = self.where.get(dev_id)
+        hive = self.H.hives.get(hid) if hid else None
+        if hive is None:
+            return None, None
+        dev = (hive.get("devices") or {}).get(dev_id)
+        return (hive, dev) if dev is not None else (None, None)
+
+    def at(self, cell):
+        """(hive, dev) of the device anchored at cell (or the anchor just below it: a click on its top)."""
+        c = tuple(int(v) for v in cell)
+        did = self.by_cell.get(c) or self.by_cell.get((c[0], c[1] - 1, c[2]))
+        return self.get(did) if did else (None, None)
+
+    def devices_of(self, hive, kind=None, room=None):
+        out = []
+        for dev in (hive.get("devices") or {}).values():
+            if kind is not None and dev["kind"] != kind:
+                continue
+            if room is not None and dev.get("room") != room:
+                continue
+            out.append(dev)
+        return out
+
+    def free_slot(self, dev):
+        for i, o in enumerate(dev.get("occ") or ()):
+            if not o:
+                return i
+        return None
+
+    def occupants(self, dev):
+        return [(i, o) for i, o in enumerate(dev.get("occ") or ()) if o]
+
+    def capacity(self, hive):
+        n = 0
+        for dev in (hive.get("devices") or {}).values():
+            k = KINDS.get(dev["kind"])
+            if k is not None and k.holds and k.capacity:
+                n += int(dev.get("slots", 1))
+        return n
+
+    def held_count(self, hive):
+        return sum(1 for dev in (hive.get("devices") or {}).values() for o in dev.get("occ") or () if o)
+
+    # ------------------------------------------------------------------ new devices
+    def make(self, hive, spec, to_world, rot):
+        """A device record from a blueprint entry (hive_gen "devices"; local coordinates) - world coordinates, slots and
+        where each slot holds a body."""
+        k = KINDS.get(spec["kind"])
+        x, y, z = to_world(*spec["a"])
+        f = (int(spec.get("f", 0)) + rot) & 3
+        st = spec.get("stand")
+        stand = list(to_world(*st)) if st else [x, y, z]
+        did = "%s:%s" % (hive["id"], spec.get("id") or "%s:%d,%d,%d" % (spec["kind"], x, y, z))
+        slots = int(spec.get("slots", k.slots if k else 1))
+        dev = {"id": did, "kind": spec["kind"], "a": [x, y, z], "f": f, "stand": stand, "room": spec.get("room"),
+               "slots": slots, "occ": [None] * slots, "cfg": {}, "st": {}, "on": True, "v": 1, "out": 0,
+               "t": round(self._now(), 1)}
+        if k is not None:
+            dev["st"] = k.st0(dev)
+            dev["body"] = []
+            walk = spec.get("walk")
+            if walk:
+                dev["walk"] = [list(to_world(*c)) for c in walk]      # (the blueprint's own cells for the walkers)
+            for i in range(slots):
+                if walk and i < len(dev["walk"]):
+                    c = dev["walk"][i]
+                    p, yaw = [c[0] + 0.5, c[1] + 0.0, c[2] + 0.5], yaw_of(f)
+                else:
+                    p, yaw = k.body_at(dev, i)
+                dev["body"].append([round(p[0], 3), round(p[1], 3), round(p[2], 3), round(yaw, 4)])
+        return dev
+
+    # ------------------------------------------------------------------ the tile and the browsers
+    def tile(self, hive, dev):
+        pw = round(clamp(hive.get("power", 1.0)), 2) if dev.get("on", True) else 0.0
+        return {"type": "hdev", "kind": dev["kind"], "dev": dev["id"], "v": int(dev.get("v", 1)), "f": int(dev.get("f", 0)),
+                "occ": list(dev.get("occ") or []), "pw": pw, "st": dict(dev.get("st") or {}), "cfg": dict(dev.get("cfg") or {})}
+
+    def touch(self, dev, now=False):
+        """The device's shown state changed: tell the browsers (now, or within PUSH_MIN)."""
+        dev["v"] = int(dev.get("v", 1)) + 1
+        if now:
+            self.push(dev["id"])
+        else:
+            self.dirty.add(dev["id"])
+
+    def push(self, dev_id):
+        hive, dev = self.get(dev_id)
+        if dev is None:
+            return
+        self.dirty.discard(dev_id)
+        self.pushed[dev_id] = self._tt()
+        a = dev["a"]
+        w = self.s.world
+        bid = B.HOLLOW_DEVICE.get(dev["kind"])
+        t = self.tile(hive, dev)
+        if bid is not None and w.get(a[0], a[1], a[2]) == bid:
+            w.update_tile(a[0], a[1], a[2], t, notify=False)
+        else:
+            return                                  # its chunk is not loaded (the tile is set when it arrives) or it is gone
+        self.s.app.broadcast({"t": "hdev_state", "pos": list(a), "tile": t})
+        for key, (conn, cell) in list(self.panels.items()):
+            if tuple(cell) == tuple(a):
+                self.send_panel(conn, cell)
+
+    def _on_chunk(self, ch):
+        """A chunk arrived (game thread): the device tiles in it shown as their records say."""
+        for did in self.by_chunk.get((ch.cx, ch.cz), ()):
+            hive, dev = self.get(did)
+            if dev is None:
+                continue
+            a = dev["a"]
+            try:
+                t = ch.get_tile(a[0] & 15, a[1], a[2] & 15) if hasattr(ch, "get_tile") else ch.tiles.get(((((a[0] & 15) << 4) | (a[2] & 15)) * 128) + a[1])
+            except Exception:
+                t = None
+            if not t or t.get("type") != "hdev" or int(t.get("v", 0)) != int(dev.get("v", 1)) or list(t.get("occ") or []) != list(dev["occ"]):
+                self.push(did)
+
+    # ------------------------------------------------------------------ putting someone in
+    def put(self, n, dev_id, slot=None, by=None, how="keeper", quiet=False):
+        """Put a person who is in the world into a device (slot, or the first free one).  Returns None on success or a
+        refusal (a short reason).  Moving someone from another device goes through transfer()."""
+        try:
+            return self._put(n, dev_id, slot, by, how, quiet)
+        except Exception:
+            errors.report("a Hollow device: putting someone in", who=getattr(n, "id", None))
+            return "error"
+
+    def _refuse(self, n, hive, dev, slot):
+        if hive is None or dev is None:
+            return "no such device"
+        k = KINDS.get(dev["kind"])
+        if k is None or not k.holds:
+            return "it holds nobody"
+        if not n.alive:
+            return "dead"
+        if not target_ok(n.sex, n.age):
+            return "not an adult woman"            # docs/hollow.md, hard rules
+        if n.d.get("display") or n.d.get("capsule") or n.state == "capsule":
+            return "held elsewhere"
+        if slot is None or not (0 <= slot < len(dev["occ"])):
+            return "full"
+        if dev["occ"][slot] and dev["occ"][slot] != n.id:
+            return "taken"
+        return None
+
+    def _put(self, n, dev_id, slot, by, how, quiet):
+        mgr = self.s.npcs
+        hive, dev = self.get(dev_id)
+        if dev is not None and slot is None:
+            slot = self.free_slot(dev)
+        why = self._refuse(n, hive, dev, slot)
+        if why:
+            return why
+        if n.d.get("ahold"):
+            return self.transfer(n, dev_id, slot, by)
+        k = KINDS[dev["kind"]]
+        now = self._now()
+        self.H.unhook(n, keep_crown=dev["kind"] in CROWNED)      # off a tether, out of a ship's beam
+        br = mgr.brains.get(n.id)
+        if br is not None and br.current is not None:
+            br.finish(mgr, interrupted=True)        # first: an Eat puts its food back in her pocket before the strip
+        self.H.strip(n, by, why="device")           # every item she still carries (the reflex: never her clothes)
+        p, yaw = self._slot_pos(k, dev, slot, n)
+        ah = {"dev": dev_id, "kind": dev["kind"], "slot": int(slot), "by": by, "hive": hive["id"], "t": round(now, 1),
+              "last": round(now, 1), "how": how, "at": [round(v, 3) for v in p], "yaw": round(yaw, 4), "m": "enter"}
+        n.d["ahold"] = ah
+        self.H.mark_taken(n.d, hive, by, how=how, stage="held")
+        dev["occ"][slot] = n.id
+        self._mirror(n, hive, dev, slot)
+        n.ahold_rt = None
+        self._pin(n, ah)
+        if dev["kind"] in CROWNED and not n.d.get("crown"):
+            try:
+                from . import holds as HOLDS
+                HOLDS.crown_on(self.H, n, hive, by)       # forced labour: the crown first, then the seat or the wheel
+            except Exception:
+                errors.report("a Hollow device: the crown", who=n.id)
+        try:
+            k.on_enter(self.H, hive, dev, slot, n, ah, now)
+        except Exception:
+            errors.report("a Hollow device: setting up", who=n.id)
+        self.held.add(n.id)
+        mgr.engaged.pop(n.id, None)
+        try:
+            self.CM.on_enter(self.H, n, hive, dev, k, by, how)
+        except Exception:
+            errors.report("a Hollow device: the mind at entry", who=n.id)
+        if br is not None:
+            br.switch(Held(first=True), mgr)
+        self.touch(dev, now=True)
+        if not quiet:
+            self.s.app.broadcast({"t": "fx", "kind": "hollow_hold", "id": n.id, "pos": [round(v, 2) for v in p], "k": k.pose})
+        return None
+
+    def put_record(self, nid, dev_id, slot=None, by=None, how="keeper"):
+        """Put someone who is out of the world into a device (her record and the index only).  None or a refusal."""
+        mgr = self.s.npcs
+        if nid in mgr.active:
+            return self.put(mgr.active[nid], dev_id, slot, by, how)
+        try:
+            hive, dev = self.get(dev_id)
+            if dev is not None and slot is None:
+                slot = self.free_slot(dev)
+            sm = mgr.index.get(nid)
+            if sm is None or not sm.get("alive"):
+                return "dead"
+            if not target_ok(sm.get("sex"), sm.get("age")):
+                return "not an adult woman"
+            if hive is None or dev is None or slot is None or not (0 <= slot < len(dev["occ"])):
+                return "full"
+            if dev["occ"][slot] and dev["occ"][slot] != nid:
+                return "taken"
+            rec = mgr.load_record(nid)
+            if rec is None:
+                return "no record"
+            if rec.get("display") or sm.get("state") == "capsule":
+                return "held elsewhere"
+            k = KINDS[dev["kind"]]
+            old = rec.get("ahold")
+            if old:
+                h2, d2 = self.get(old.get("dev"))
+                if d2 is not None and 0 <= old.get("slot", -1) < len(d2["occ"]) and d2["occ"][old["slot"]] == nid:
+                    d2["occ"][old["slot"]] = None
+                    self.touch(d2)
+            items, money = self.H.strip_record(rec)
+            self.H.deposit(hive, items, money, why="intake")
+            now = self._now()
+            p, yaw = self._slot_pos(k, dev, slot)
+            rec["ahold"] = {"dev": dev_id, "kind": dev["kind"], "slot": int(slot), "by": by, "hive": hive["id"], "t": round(now, 1),
+                            "last": round(now, 1), "how": how, "at": [round(v, 3) for v in p], "yaw": round(yaw, 4), "m": "enter"}
+            rec.pop("tether", None)
+            if dev["kind"] not in CROWNED:
+                rec.pop("crown", None)
+            elif not rec.get("crown"):
+                rec["crown"] = {"hive": hive["id"], "by": by, "t": round(now, 1), "grip": 0.85, "task": {"k": "device", "dev": dev_id},
+                                "will": 0.0}
+            self.H.mark_taken(rec, hive, by, how=how, stage="held")
+            rec["pos"] = [round(v, 3) for v in p]
+            rec["yaw"] = round(yaw, 4)
+            bp = (rec.get("body") or {}).get("pregnant")
+            if isinstance(bp, dict) and bp.get("t0") is not None and "paused" not in bp:
+                bp["paused"] = round(now, 1)
+            mgr._write(rec)
+            dev["occ"][slot] = nid
+            sm.update({"ax": "captive", "pinned": True, "pos": [round(v, 3) for v in p], "pos_valid": True, "wallet": 0.0})
+            sm["taken"] = {"hive": hive["id"], "stage": "held", "dev": dev_id, "slot": int(slot)}
+            sm.pop("travel", None)
+            sm.pop("resume", None)
+            sm.pop("exp", None)
+            mgr._note_loose(nid, sm["pos"])
+            self.touch(dev)
+            return None
+        except Exception:
+            errors.report("a Hollow device: putting someone in (background)", who=nid)
+            return "error"
+
+    def _slot_pos(self, k, dev, slot, n=None):
+        if n is not None:
+            try:
+                return k.body_at(dev, slot, n)
+            except Exception:
+                errors.report("a Hollow device: where to hold her", who=dev.get("id"))
+        b = dev.get("body")
+        if b and 0 <= slot < len(b):
+            x, y, z, yaw = b[slot]
+            return [x, y, z], yaw
+        return k.body_at(dev, slot)
+
+    def _mirror(self, n, hive, dev, slot):
+        mgr = self.s.npcs
+        sm = mgr.index.get(n.id)
+        if sm is None:
+            return
+        ah = n.d.get("ahold") or {}
+        sm["ax"] = "captive"
+        sm["pinned"] = True
+        sm["taken"] = {"hive": hive["id"], "stage": "held", "dev": dev["id"], "slot": int(slot)}
+        sm["pos"] = list(ah.get("at") or n.pos)
+        sm["pos_valid"] = True
+        sm["wallet"] = 0.0
+        sm["med"] = dict(n.d.get("med") or {})
+        sm.pop("travel", None)
+        sm.pop("exp", None)
+        n.d.pop("exp", None)
+
+    def transfer(self, n, dev_id, slot=None, by=None):
+        """From one device to another (a Keeper's rotation): no release reaction, a transfer line, the new device's entry.
+        None or a refusal."""
+        hive, dev = self.get(dev_id)
+        if dev is not None and slot is None:
+            slot = self.free_slot(dev)
+        old = n.d.get("ahold")
+        if old and old.get("dev") == dev_id and old.get("slot") == slot:
+            return None
+        why = None
+        if old:
+            n.d.pop("ahold", None)
+            why = self._refuse(n, hive, dev, slot)
+            n.d["ahold"] = old
+        if why:
+            return why
+        if old:
+            self._let_go(n, "transfer", by)
+            try:
+                self.CM.on_transfer(self.H, n, old, dev, by)
+            except Exception:
+                errors.report("a Hollow device: the mind at a transfer", who=n.id)
+        return self._put(n, dev_id, slot, by, how=(old or {}).get("how", "keeper"), quiet=True)
+
+    # ------------------------------------------------------------------ letting someone go
+    def _let_go(self, n, why, by=None):
+        """The record and the device forget her (no set-down, no reaction).  Returns the old hold."""
+        ah = n.d.pop("ahold", None)
+        self.held.discard(n.id)
+        n.ahold_rt = None
+        if not ah:
+            return None
+        hive, dev = self.get(ah.get("dev"))
+        if dev is not None:
+            s = ah.get("slot", -1)
+            if 0 <= s < len(dev["occ"]) and dev["occ"][s] == n.id:
+                dev["occ"][s] = None
+            k = KINDS.get(dev["kind"])
+            if k is not None:
+                try:
+                    k.on_free(self.H, hive, dev, s, n.id, n, by, why)
+                except Exception:
+                    errors.report("a Hollow device: leftovers", who=n.id)
+            self.touch(dev, now=True)
+        sm = self.s.npcs.index.get(n.id)
+        if sm is not None:
+            tk = sm.get("taken")
+            if isinstance(tk, dict):
+                tk = dict(tk)
+                tk.pop("dev", None)
+                tk.pop("slot", None)
+                tk["stage"] = "loose"
+                sm["taken"] = tk
+            sm.pop("pinned", None)
+        rtk = n.d.get("taken")
+        if isinstance(rtk, dict) and why != "transfer":
+            rtk["stage"] = "loose"                  # (out of the machine, still inside the hive: loose until she gets away)
+        bp = n.body.pregnant
+        if bp and bp.get("paused") is not None:
+            # (time stood still for it while held in a stasis device: due moves on by the time held)
+            if (KINDS.get(ah.get("kind")) or Kind).stasis:
+                held_for = max(0.0, self._now() - float(bp["paused"]))
+                if bp.get("t0") is not None:
+                    bp["t0"] = bp["t0"] + held_for
+                if bp.get("due") is not None:
+                    bp["due"] = bp["due"] + held_for
+            bp.pop("paused", None)
+        return ah
+
+    def release(self, n, why, by=None, conn=None, spot=None):
+        """Let a person in the world out of her device: set down beside it, awake (or not), her mind's reaction.
+        why: freed (the player's panel or menu), rescued (by someone else), power (the hive's power failed), gone (the
+        device is gone), death, escape, transfer, admin."""
+        try:
+            return self._release(n, why, by, conn, spot)
+        except Exception:
+            errors.report("a Hollow device: letting someone go", who=getattr(n, "id", None))
+            n.d.pop("ahold", None)
+            self.held.discard(getattr(n, "id", None))
+
+    def _release(self, n, why, by, conn, spot):
+        mgr = self.s.npcs
+        ah = self._let_go(n, why, by)
+        if ah is None:
+            return
+        hive, dev = self.get(ah.get("dev"))
+        br = mgr.brains.get(n.id)
+        if br is not None:
+            br.finish(mgr, interrupted=True)
+        n.pose = None
+        if why != "death":
+            self._set_down(n, dev, ah, spot)
+            n.body.collapsed = False
+            n.sitting = None
+            n.sleeping = False
+            n.vel = [0.0, 0.0, 0.0]
+        try:
+            SIT.mark(n)
+        except Exception:
+            pass
+        n.d["placed"] = {"t": round(self._now(), 1), "by": ah.get("by"), "how": "hollow", "from": ah.get("at")}
+        if why != "death":
+            try:
+                self.CM.on_release(self.H, n, ah, why, by)
+            except Exception:
+                errors.report("a Hollow device: the mind at release", who=n.id)
+        mgr.sync_record(n)
+        self.s.app.broadcast({"t": "fx", "kind": "hollow_free", "id": n.id, "why": why,
+                              "pos": [round(v, 2) for v in (ah.get("at") or n.pos)]})
+        if why in ("freed", "rescued") and conn is not None:
+            self.s.send(conn, {"t": "notify", "kind": "info", "text": "%s is free of %s." % (n.d.get("first", "She"),
+                                                                                              (KINDS.get(ah.get("kind")) or Kind).noun)})
+
+    def release_record(self, nid, why, by=None):
+        """Let someone out of the world out of her device (the device is gone, the power failed far away...): her record
+        and the index; she is set down beside it, comes to the world when the player does."""
+        mgr = self.s.npcs
+        if nid in mgr.active:
+            return self.release(mgr.active[nid], why, by)
+        try:
+            rec = mgr.load_record(nid)
+            sm = mgr.index.get(nid)
+            if rec is None or sm is None:
+                return
+            ah = rec.pop("ahold", None)
+            if not ah:
+                return
+            hive, dev = self.get(ah.get("dev"))
+            if dev is not None:
+                s = ah.get("slot", -1)
+                if 0 <= s < len(dev["occ"]) and dev["occ"][s] == nid:
+                    dev["occ"][s] = None
+                self.touch(dev)
+            spot = (dev or {}).get("stand") or ah.get("at")
+            if spot:
+                rec["pos"] = [spot[0] + 0.5, spot[1] + 0.01, spot[2] + 0.5] if isinstance(spot[0], int) else list(spot)
+            rec["placed"] = {"t": round(self._now(), 1), "by": ah.get("by"), "how": "hollow", "from": ah.get("at")}
+            if isinstance(rec.get("taken"), dict):
+                rec["taken"]["stage"] = "loose"
+            bp = (rec.get("body") or {}).get("pregnant")
+            if isinstance(bp, dict) and bp.get("paused") is not None:
+                if (KINDS.get(ah.get("kind")) or Kind).stasis:
+                    held_for = max(0.0, self._now() - float(bp["paused"]))
+                    for kk in ("t0", "due"):
+                        if bp.get(kk) is not None:
+                            bp[kk] = bp[kk] + held_for
+                bp.pop("paused", None)
+            try:
+                self.CM.on_release_record(self.H, rec, ah, why, by)
+            except Exception:
+                errors.report("a Hollow device: a memory of release", who=nid)
+            mgr._write(rec)
+            tk = sm.get("taken")
+            if isinstance(tk, dict):
+                tk = dict(tk)
+                tk.pop("dev", None)
+                tk.pop("slot", None)
+                tk["stage"] = "loose"
+                sm["taken"] = tk
+            sm.pop("pinned", None)
+            sm["pos"] = list(rec["pos"])
+            sm["pos_valid"] = True
+            mgr._note_loose(nid, sm["pos"])
+        except Exception:
+            errors.report("a Hollow device: letting someone go (background)", who=nid)
+
+    def _set_down(self, n, dev, ah, spot=None):
+        w = self.s.world
+        cand = []
+        if spot is not None:
+            cand.append(spot)
+        if dev is not None and dev.get("stand"):
+            cand.append(dev["stand"])
+        at = ah.get("at") or n.pos
+        cand.append([int(math.floor(at[0])), int(math.floor(at[1] + 0.05)), int(math.floor(at[2]))])
+        for c in cand:
+            c = [int(math.floor(v)) for v in c]
+            cell = nav.nearest_standable(w, c[0], c[1], c[2], 3)
+            if cell:
+                sy = nav.surface(w, *cell)
+                n.pos = [cell[0] + 0.5, (sy if sy is not None else cell[1]) + 0.01, cell[2] + 0.5]
+                n.fall_start = None
+                return True
+        return False
+
+    # ------------------------------------------------------------------ the held update (NPCManager hands them here)
+    def update_held(self, n, dt, gh, now):
+        """The whole update of someone held in a device (NPCManager._update_npc_inner hands them here): the body first,
+        then the mind - each part may fail on its own without the body moving.  Ten times a second (every other tick,
+        half the held on each): the body is pinned, and the browser hears of them only every other tick anyway."""
+        rt = getattr(n, "ahold_rt", None)
+        if rt is not None:
+            rt["dt"] = rt.get("dt", 0.0) + dt
+            if (self.s.tick_n + rt.setdefault("par", hash(n.id) & 1)) & 1:
+                ah = n.d.get("ahold")
+                if ah:
+                    self._pin(n, ah)
+                return
+            dt, rt["dt"] = rt["dt"], 0.0
+        try:
+            self._update_held(n, dt, now)
+        except Exception:
+            errors.report("someone held in a Hollow device", who=n.id)
+        finally:
+            ah = n.d.get("ahold")
+            if ah:
+                self._pin(n, ah)
+
+    def _rt(self, n, now):
+        rt = getattr(n, "ahold_rt", None)
+        if rt is None:
+            rt = {"acc": 0.0, "t0": now, "first": False, "mode": "enter", "mode_t": now, "next_line": now + random.uniform(2, 6),
+                  "sg": 0.0, "sa": 0.0, "ey": 1.0, "look_t": 0.0, "ev": []}
+            n.ahold_rt = rt
+        return rt
+
+    def _update_held(self, n, dt, now):
+        mgr = self.s.npcs
+        ah = n.d["ahold"]
+        hive, dev = self.get(ah.get("dev"))
+        if dev is None or not (0 <= ah.get("slot", -1) < len(dev["occ"])):
+            return self.release(n, "gone")
+        if dev["occ"][ah["slot"]] != n.id:
+            if dev["occ"][ah["slot"]]:
+                return self.release(n, "gone")      # someone else's place: the record lost the race
+            dev["occ"][ah["slot"]] = n.id
+            self.touch(dev)
+        a = dev["a"]
+        bid = self.s.world.get(a[0], a[1], a[2])
+        if bid is not None and bid != B.HOLLOW_DEVICE.get(dev["kind"]):
+            return self.release(n, "gone")          # the device was broken
+        if not target_ok(n.sex, n.age):
+            return self.release(n, "admin")         # (made younger than 18 by an admin edit: let go at once)
+        k = KINDS[dev["kind"]]
+        rt = self._rt(n, now)
+        self.held.add(n.id)
+        if not rt["first"]:
+            rt["first"] = True
+            away = now - float(ah.get("last", now))
+            if away > GAME_HOUR * 0.5:
+                try:
+                    k.catch_up(self.H, hive, dev, ah["slot"], n, ah, away, now)
+                except Exception:
+                    errors.report("a Hollow device: catching up", who=n.id)
+                try:
+                    self.CM.on_return(self.H, n, hive, dev, k, ah, away)
+                except Exception:
+                    errors.report("a Hollow device: the mind coming back", who=n.id)
+        # 1. the body, as the device holds it
+        self._body(n, k, hive, dev, ah, rt, dt, now)
+        self._pin(n, ah)
+        # 2. the mind goes on
+        n.mind.decay(dt)
+        if int(now) % 5 == 0 and int(now - dt) % 5 != 0:
+            flags = mgr._need_ctx(n)
+            flags.update(threat=True, ordered=True, sitting=k.pose in ("loom", "memory"), sleeping=False, private=False,
+                         leisure=False, working=k.pose in ("loom", "wheel"), cold=False, wet=False)
+            n.mind.tick_needs(5 * self.s.clock.scale / 50.0, flags)
+            n.mind.intents.tick(now, 5 * self.s.clock.scale / 50.0)
+        if not n.body.unconscious and now >= n.next_perceive:
+            # (held still, a look every second or two is enough - and a stasis pod's fog lets little through)
+            n.next_perceive = now + max(3.0 if k.stasis else 1.2, SIT.perceive_mod(n)[2])
+            mgr._perceive(n, now)
+            last = getattr(n, "soc_last", now)
+            n.soc_last = now
+            SOCIETY.update_company(mgr, n, max(0.0, min(5.0, now - last)))
+            if now >= getattr(n, "next_observe", 0.0):
+                n.next_observe = now + 2.5
+                SOCIETY.observe(mgr, n, now)
+        if k.touches and not n.body.unconscious and now >= rt.get("touch_t", 0.0):
+            rt["touch_t"] = now + random.uniform(3.0, 7.0)
+            part, kind, inten = random.choice(k.touches)
+            if not _INTIMATE.get(part, True):
+                n.body.sense(part, kind, inten * random.uniform(0.7, 1.15), None, {"hollow": dev["kind"]})
+        if n.body.sensations and not n.body.unconscious:
+            sens, n.body.sensations = n.body.sensations, []
+            for ev in sens:
+                mgr._feel(n, ev, now)
+                try:
+                    self.CM.on_touch(self.H, n, ev, ah, rt)
+                except Exception:
+                    errors.report("a Hollow device: a touch", who=n.id)
+        rt["acc"] += dt
+        if rt["acc"] >= 1.0:
+            dtc = rt["acc"] * self.s.clock.scale
+            rt["acc"] = 0.0
+            evs = []
+            try:
+                evs = k.tick(self.H, hive, dev, ah["slot"], n, ah, dtc, now) or []
+            except Exception:
+                errors.report("a Hollow device: the procedure", who=n.id)
+            n.d["med"] = n.d.get("med") or {}
+            sm = mgr.index.get(n.id)
+            if sm is not None:
+                sm["med"] = dict(n.d["med"])
+            try:
+                self.CM.tick(self.H, n, hive, dev, k, ah, rt, dtc, now, evs)
+            except Exception:
+                errors.report("a Hollow device: the feelings", who=n.id)
+            ah["last"] = round(now, 1)
+        br = mgr.brains.get(n.id)
+        if br is not None and not n.body.unconscious:
+            if mgr.engaged.get(n.id, 0) > now:
+                n.look = ("ent", self.s.player.id)
+            if now >= n.next_think or br.interrupt:
+                n.next_think = now + mgr.rng.uniform(1.2, 2.5)
+                br.decide(mgr, force=bool(br.interrupt))
+                br.interrupt = None
+            if not isinstance(br.current, Held) and n.d.get("ahold"):
+                br.switch(Held(), mgr)
+            br.step(mgr, dt)
+        elif n.body.unconscious:
+            rt["mode"] = "limp"
+            rt["sg"] = 0.0
+            rt["ey"] = 0.0
+            rt["sa"] = min(1.0, rt["sa"] + 0.5 * dt)
+            n.anim = "unconscious" if k.pose not in ("berth", "cradle", "beam") else "idle"
+            n.look = None
+        n.expression = n.mind.expression()
+        try:
+            self.CM.face(self.H, n, ah, rt)
+        except Exception:
+            errors.report("a Hollow device: the face", who=n.id)
+        if n.speech and now - n.speech_t > 6:
+            n.speech = None
+
+    def _body(self, n, k, hive, dev, ah, rt, dt, now):
+        """The body in the device: frozen (stasis) or living in the hive's still air, fed if the device feeds."""
+        b = n.body
+        if k.stasis and hive.get("power", 1.0) > 0.05 and dev.get("on", True):
+            raw = sum(p["pain"] for p in b.parts.values()) / 3.0 + sum(0.15 for p in b.parts.values() if p.get("frac"))
+            b.pain = clamp(raw)
+            b.collapsed = False
+            b.unconscious = b.consciousness < 0.25
+            return
+        env = dict(HIVE_ENV)
+        env["warmth"] = max(C.outfit_warmth(n.outfit), k.warmth)
+        env["exertion"] = k.exertion
+        evs = b.tick(dt * self.s.clock.scale, env, dt * self.s.clock.scale / 50.0)
+        b.temp = clamp(b.temp, 35.9, 37.7)           # (the body model's warm dead-band is clamped away in the halls)
+        if k.fed:
+            b.hunger = min(b.hunger, FED_MAX)
+            b.thirst = min(b.thirst, FED_MAX)
+            b.starve = min(b.starve, 0.2)
+            b.dehyd = min(b.dehyd, 0.2)
+        if k.conscious_floor > 0 and b.consciousness < k.conscious_floor and not rt.get("faint"):
+            b.consciousness = k.conscious_floor
+        for e in evs:
+            if e == "death":
+                self.s.npcs._death(n, b.cause_of_death or "the Hollow's machine")
+                return
+            if e == "faint":
+                rt.setdefault("ev", []).append("faint")
+            if e == "vomit":
+                self.s.app.broadcast({"t": "fx", "kind": "vomit", "id": n.id})
+
+    def _pin(self, n, ah):
+        at = ah.get("at")
+        if not at:
+            return
+        n.pos = [float(at[0]), float(at[1]), float(at[2])]
+        n.vel = [0.0, 0.0, 0.0]
+        n.on_ground = True
+        n.fall_start = None
+        n.crouch = False
+        n.duck = False
+        n.sitting = None
+        n.sleeping = False
+        if ah.get("yaw") is not None:
+            n.yaw = float(ah["yaw"])
+        n.pose = "hold"
+
+    def step_action(self, n, act, dt):
+        """The Held action's step: what she does in it (captive_mind.step) - the look, the struggle, the words."""
+        ah = n.d.get("ahold")
+        if not ah:
+            return
+        rt = self._rt(n, self._now())
+        self.CM.step(self.H, n, ah, rt, dt)
+
+    def snap(self, n):
+        """The snapshot's `hold` for someone held in a device."""
+        ah = n.d.get("ahold") or {}
+        hive, dev = self.get(ah.get("dev"))
+        k = KINDS.get(ah.get("kind")) or Kind
+        rt = getattr(n, "ahold_rt", None) or {}
+        out = {"k": k.pose, "m": rt.get("mode", "enter"), "sg": round(clamp(rt.get("sg", 0.0)), 2),
+               "sa": round(clamp(rt.get("sa", 0.0)), 2), "ey": round(clamp(rt.get("ey", 1.0)), 2),
+               "at": list(dev["a"]) if dev else None, "f": int(dev.get("f", 0)) if dev else 0, "s": int(ah.get("slot", 0))}
+        if dev is not None and isinstance(k, Kind):
+            try:
+                out.update(k.snap(self.H, dev, ah.get("slot", 0), n, ah) or {})
+            except Exception:
+                errors.report("a Hollow device: the snapshot", who=n.id)
+        return out
+
+    # ------------------------------------------------------------------ the devices' own work
+    def step(self, dt):
+        """Every tick: state pushes that waited; once a real second the open panels (distance, refresh)."""
+        tt = self._tt()
+        if self.dirty:
+            for did in list(self.dirty):
+                if tt - self.pushed.get(did, -1e9) >= PUSH_MIN:
+                    self.push(did)
+        if tt - self._t1 >= 1.0:
+            self._t1 = tt
+            p = self.s.player
+            for key, (conn, cell) in list(self.panels.items()):
+                hive, dev = self.at(cell)
+                if dev is None or math.dist((cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5), p.pos) > PANEL_R:
+                    self.panels.pop(key, None)
+                    self.s.send(conn, {"t": "hdev_close", "pos": list(cell)})
+            # held people who left the world without being let go (released past the radius): forget them here
+            for nid in list(self.held):
+                if nid not in self.s.npcs.active:
+                    self.held.discard(nid)
+
+    def work(self, hive, dtc, now):
+        """The devices of one hive at work over dtc clock seconds (the manager calls this: often near the player, seldom
+        far away); background occupants (out of the world) are run here too."""
+        mgr = self.s.npcs
+        for dev in (hive.get("devices") or {}).values():
+            k = KINDS.get(dev["kind"])
+            if k is None:
+                continue
+            try:
+                if k.work(self.H, hive, dev, dtc, now):
+                    self.touch(dev)
+            except Exception:
+                errors.report("a Hollow device at work", who=dev.get("id"))
+            for slot, nid in self.occupants(dev):
+                if nid in mgr.active:
+                    continue
+                sm = mgr.index.get(nid)
+                if sm is None or not sm.get("alive"):
+                    dev["occ"][slot] = None              # (died, or the record is gone: the place is free)
+                    self.touch(dev)
+                    continue
+                try:
+                    k.bg(self.H, hive, dev, slot, nid, sm, dtc, now)
+                except Exception:
+                    errors.report("a Hollow device: a background occupant", who=nid)
+
+    # ------------------------------------------------------------------ panels
+    def open_panel(self, conn, cell):
+        hive, dev = self.at(cell)
+        if dev is None:
+            return
+        p = self.s.player
+        a = dev["a"]
+        if math.dist((a[0] + 0.5, a[1] + 0.5, a[2] + 0.5), p.pos) > USE_R + 1.0:
+            self.s.send(conn, {"t": "notify", "kind": "info", "text": "Step closer to it."})
+            return
+        self.panels[id(conn)] = [conn, tuple(a)]
+        self.send_panel(conn, a, first=True)
+
+    def panel_spec(self, hive, dev, viewer=None):
+        mgr = self.s.npcs
+        k = KINDS.get(dev["kind"]) or Kind()
+        occ = []
+        for slot, nid in enumerate(dev.get("occ") or ()):
+            if not nid:
+                occ.append(None)
+                continue
+            n = mgr.active.get(nid)
+            sm = mgr.index.get(nid) or {}
+            if n is not None:
+                b = n.body
+                rt = getattr(n, "ahold_rt", None) or {}
+                med = n.d.get("med") or {}
+                em = n.mind.emotions if hasattr(n.mind, "emotions") else {}
+                vit = {"hp": round(b.health(), 2), "blood": round(clamp(b.blood / max(1.0, b.blood_max)), 2),
+                       "fear": round(clamp((em.get("fear", 0.0) if isinstance(em, dict) else 0.0)), 2),
+                       "conscious": round(clamp(b.consciousness), 2), "plasma": round(clamp(1.0 - med.get("plasma", 0.0)), 2),
+                       "bone": round(clamp(med.get("bone", 1.0)), 2), "hush": round(clamp(med.get("hush", 0.0)), 2),
+                       "energy": round(clamp(b.energy), 2)}
+                name, mode = n.name, rt.get("mode", "enter")
+                words = self.CM.mode_words(n, mode) if hasattr(self.CM, "mode_words") else mode
+            else:
+                med = sm.get("med") or {}
+                vit = {"hp": None, "blood": None, "fear": None, "conscious": None,
+                       "plasma": round(clamp(1.0 - med.get("plasma", 0.0)), 2), "bone": round(clamp(med.get("bone", 1.0)), 2),
+                       "hush": round(clamp(med.get("hush", 0.0)), 2), "energy": None}
+                name, mode, words = sm.get("name") or nid, "far", "beyond your sight"
+            try:
+                vit.update(k.vitals(self.H, dev, slot, n, sm) or {})
+            except Exception:
+                pass
+            occ.append({"slot": slot, "id": nid, "name": name, "mode": mode, "words": words, "vit": vit})
+        actions = []
+        if k.holds:
+            for slot, nid in enumerate(dev.get("occ") or ()):
+                if nid:
+                    actions.append({"a": "free", "label": k.free_label, "slot": slot, "enabled": True, "why": None})
+        try:
+            actions += k.actions(self.H, hive, dev, viewer) or []
+        except Exception:
+            errors.report("a Hollow device: panel actions", who=dev.get("id"))
+        try:
+            fields = k.fields(self.H, hive, dev) or []
+        except Exception:
+            fields = []
+        pw = round(clamp(hive.get("power", 1.0)), 2) if dev.get("on", True) else 0.0
+        return {"t": "hdev_open", "pos": list(dev["a"]), "kind": dev["kind"], "label": k.label, "describe": k.describe,
+                "dev": dev["id"], "hive": hive.get("name"), "occ": occ, "st": dict(dev.get("st") or {}),
+                "cfg": dict(dev.get("cfg") or {}), "pw": pw, "actions": actions, "fields": fields, "v": int(dev.get("v", 1))}
+
+    def send_panel(self, conn, cell, first=False):
+        hive, dev = self.at(cell)
+        if dev is None:
+            return
+        m = self.panel_spec(hive, dev, self.s.player.id)
+        if not first:
+            m["refresh"] = True
+        self.s.send(conn, m)
+
+    def on_message(self, conn, msg):
+        t = msg.get("t")
+        if t not in ("hdev_open", "hdev_act", "hdev_cfg", "hdev_close"):
+            return False
+        try:
+            pos = msg.get("pos")
+            cell = (int(pos[0]), int(pos[1]), int(pos[2]))
+        except (TypeError, ValueError, IndexError, KeyError):
+            return True
+        if t == "hdev_open":
+            self.open_panel(conn, cell)
+            return True
+        if t == "hdev_close":
+            self.panels.pop(id(conn), None)
+            return True
+        hive, dev = self.at(cell)
+        if dev is None:
+            return True
+        p = self.s.player
+        a = dev["a"]
+        if math.dist((a[0] + 0.5, a[1] + 0.5, a[2] + 0.5), p.pos) > PANEL_R or not p.body.alive:
+            return True
+        k = KINDS.get(dev["kind"]) or Kind()
+        if t == "hdev_cfg":
+            raw = msg.get("cfg") if isinstance(msg.get("cfg"), dict) else {}
+            cfg = k.clean_cfg(raw, dev.get("cfg"))
+            if cfg != dev.get("cfg"):
+                dev["cfg"] = cfg
+                self.touch(dev, now=bool(msg.get("final")))
+            return True
+        a_ = str(msg.get("a") or "")
+        try:
+            slot = int(msg.get("slot") or 0)
+        except (TypeError, ValueError):
+            slot = 0
+        if a_ == "free":
+            self.free_slot_by(hive, dev, slot, p.id, conn)
+        else:
+            try:
+                k.act(self.H, hive, dev, a_, slot, p.id, conn)
+            except Exception:
+                errors.report("a Hollow device: a panel action", who=dev.get("id"))
+        self.send_panel(conn, a)
+        return True
+
+    def free_slot_by(self, hive, dev, slot, by, conn=None):
+        """Someone (the player's panel, a rescuer) lets the occupant of slot out."""
+        occ = dev.get("occ") or ()
+        if not (0 <= slot < len(occ)) or not occ[slot]:
+            return False
+        nid = occ[slot]
+        mgr = self.s.npcs
+        why = "freed" if by == self.s.player.id else "rescued"
+        n = mgr.active.get(nid)
+        if n is not None:
+            self.release(n, why, by, conn)
+        else:
+            self.release_record(nid, why, by)
+        try:
+            self.H.on_freed(hive, nid, by, dev)
+        except Exception:
+            errors.report("the Hollow: someone freed", who=nid)
+        return True
+
+    # ------------------------------------------------------------------ breaking and power
+    def on_block_broken(self, x, y, z, bid, meta, tile, cause):
+        hive, dev = self.at((x, y, z))
+        if dev is None or tuple(dev["a"]) != (x, y, z):
+            return
+        for slot, nid in self.occupants(dev):
+            n = self.s.npcs.active.get(nid)
+            if n is not None:
+                self.release(n, "gone")
+            else:
+                self.release_record(nid, "gone")
+        dev["on"] = False
+        dev["broken"] = True
+        self.touch(dev, now=True)
+
+    def power_fail(self, hive, devs=None):
+        """The hive's power gave out: every device that needs it lets go of whom it holds (stasis pods open, frames
+        unclamp...).  The kinds that hold without power (cocoons, crowns) keep them."""
+        for dev in devs or (hive.get("devices") or {}).values():
+            k = KINDS.get(dev["kind"])
+            if k is None or not k.holds or not getattr(k, "needs_power", True):
+                continue
+            for slot, nid in self.occupants(dev):
+                n = self.s.npcs.active.get(nid)
+                if n is not None:
+                    self.release(n, "power")
+                else:
+                    self.release_record(nid, "power")
+
+
+# ====================================================================== the kinds
+def load_kinds():
+    """Import the device kinds: dev_basic (every kind's bones) first, then every dev_<kind>.py module, which registers its
+    full kind over the basic one.  A module that fails to import is reported and its basic kind stays."""
+    import importlib
+    import os
+    importlib.import_module(__package__ + ".dev_basic")
+    here = os.path.dirname(os.path.abspath(__file__))
+    for fn in sorted(os.listdir(here)):
+        if fn.startswith("dev_") and fn.endswith(".py") and fn != "dev_basic.py":
+            try:
+                importlib.import_module("%s.%s" % (__package__, fn[:-3]))
+            except Exception:
+                errors.report("a Hollow device kind failed to load: %s" % fn)
+
+
+load_kinds()

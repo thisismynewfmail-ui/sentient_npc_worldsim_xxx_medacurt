@@ -65,10 +65,18 @@ def _chunks_free(sess, x0, z0, x1, z1):
     return True
 
 
-def choose_site(sess, town, rng, half, hives=(), tries=220):
+def choose_site(sess, town, rng, half, hives=(), tries=220, avoid=None):
     """A site for a hive reaching `half` blocks from its centre in every direction (footprint and skirt), grown beside
     `town`.  Returns {"x", "z", "y", "rot", "hidden", "d"} or None.  `y` is the height of the ground the compound is
-    levelled to (its floor blocks); `rot` turns the hive so its gate faces away from the town."""
+    levelled to (its floor blocks); `rot` turns the hive so its gate faces away from the town.  Crowded land gets a
+    second, wider look (farther out, steeper ground) before the town is given up on."""
+    best = _choose(sess, town, rng, half, hives, tries, NEAR_MIN, NEAR_MAX, 9, avoid=avoid)
+    if best is None:
+        best = _choose(sess, town, rng, half, hives, tries, NEAR_MIN * 0.8, NEAR_MAX * 1.6, 13, town_pad=0.7, avoid=avoid)
+    return best
+
+
+def _choose(sess, town, rng, half, hives, tries, near_min, near_max, slope, town_pad=1.0, avoid=None):
     wm = sess.wm
     lm = R.landmap(wm)
     size = wm.size
@@ -77,15 +85,18 @@ def choose_site(sess, town, rng, half, hives=(), tries=220):
     tr = float(town.get("r", 40))
     for k in range(tries):
         a = rng.random() * math.tau
-        dist = tr + rng.uniform(NEAR_MIN, NEAR_MAX) + half
+        dist = tr + rng.uniform(near_min, near_max) + half
         x = int(town["x"] + math.cos(a) * dist)
         z = int(town["z"] + math.sin(a) * dist)
         if not (margin < x < size - margin and margin < z < size - margin):
             continue
-        if any(math.hypot(x - t["x"], z - t["z"]) < float(t.get("r", 40)) * 1.6 + half + 30 for t in sess.towns if not t.get("destroyed")):
+        if any(math.hypot(x - t["x"], z - t["z"]) < (float(t.get("r", 40)) * 1.6 + half + 30) * town_pad for t in sess.towns
+               if not t.get("destroyed")):
             continue
         if any(math.hypot(x - h["x"], z - h["z"]) < 320 for h in hives):
             continue
+        if avoid is not None and math.hypot(x - avoid[0], z - avoid[1]) < avoid[2] + half:
+            continue                    # (never where the player could watch it grow out of the ground)
         hs = []
         bad = False
         step = max(6, half // 3)
@@ -101,7 +112,7 @@ def choose_site(sess, town, rng, half, hives=(), tries=220):
         if bad or not hs:
             continue
         lo, hi = min(hs), max(hs)
-        if hi - lo > 9 or lo <= 50:
+        if hi - lo > slope or lo <= 50:
             continue
         flags_bad = False
         for dx, dz in ((0, 0), (-half, -half), (half, half), (-half, half), (half, -half)):

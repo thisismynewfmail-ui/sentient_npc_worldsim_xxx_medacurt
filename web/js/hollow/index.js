@@ -65,6 +65,12 @@ export class Hollow {
   }
 
   onMsg(m) {
+    // {t: 'hollow', kind: 'hives', list: [{id, name, x, z, visited, alive}]}: every hive on the map (sent on join and on any
+    // change) - the map, the compass and the parts read game.hives
+    if (m && m.kind === 'hives') {
+      this.game.hives = Array.isArray(m.list) ? m.list : [];
+      try { const w = this.game.ui.find('map'); if (w && w.obj && w.obj.refresh) w.obj.refresh(); } catch (e) { this._fail('hives', e); }
+    }
     for (const p of this.parts) {
       if (!p.onMsg) continue;
       try { p.onMsg(m); } catch (e) { this._fail('msg', e); }

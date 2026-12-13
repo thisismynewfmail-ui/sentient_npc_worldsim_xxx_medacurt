@@ -258,6 +258,17 @@ export class Game extends Emitter {
     on('hdev_state', (m) => { if (this.hollow) this.hollow.onDeviceState(m); });
     on('hdev_open', (m) => { if (this.hollow) this.hollow.openPanel(m); });
     on('hollow', (m) => { if (this.hollow) this.hollow.onMsg(m); });
+    // chunks the server changed wholesale (a hive grown into land already loaded): drop them, the next update fetches them anew
+    on('chunks_refresh', (m) => {
+      // a Hollow hive was stamped into chunks already sent (sentient/hollow/stamp.py): drop them (and any fetch of the
+      // old copy still in flight) - the loader fetches them again on its next pass
+      for (const c of (m.list || [])) {
+        const k = this.world.key(c[0], c[1]), ch = this.world.chunks.get(k);
+        const ctl = this.world.loading.get(k);
+        if (ctl) ctl.abort();
+        if (ch) this.world._unload(k, ch);
+      }
+    });
     on('realty', (m) => { const w = this.ui.find('realty'); if (w) w.obj.refresh(m); else this.openWin(new P.RealtyWindow(this, m)); });
     on('party', (m) => {
       this.tags = m.tags || this.tags;
