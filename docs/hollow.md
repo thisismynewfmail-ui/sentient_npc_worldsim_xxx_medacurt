@@ -167,7 +167,7 @@ unlit, pulses slow - at most 2 Hz and +-22%):
   by a slow lavender pulse, the curled captive a shadow inside.
 * **organ** (Choir Organ alcove): a ribbed back plate fused to bone pipes rising high behind the captive, a translucent
   resonator sac at her throat swelling with the hum; pipes glowing with `hum`, flickering with `brk` (a broken chord).
-* **dynamo** (Lumen Dynamo): a great upright wheel (radius ~2.4) of black ribs and taut membrane turning about the axle
+* **dynamo** (Lumen Dynamo): a great upright wheel (radius 3.5) of black ribs and taut membrane turning about the axle
   anchor (`spin`), its rim under the walkers' feet, a coil throwing green arcs.
 * **maw** (Sorting Maw): an arch of fused ribs like a jaw over the anchor (3 wide, 4 high), feelers inside that sweep when
   `busy`, a throat of pale light.
@@ -192,7 +192,9 @@ down, Prise the crown off, Lift the bell, Unfasten her), `halt` (stop the draw),
 `{"id": "u1", "type": "ufo", "p": [x,y,z], "yaw", "st": "docked"|"lift"|"cruise"|"seek"|"hover"|"beam"|"descend"|"landed"|"unload",
 "beam": 0..1, "bt": npc id|null, "lights": 0..1}`. Cruise 14 blocks/s at a safe height; hovers 12-16 above its target. The
 browser draws a dark ribbed saucer (~9 blocks across) with a ring of green lights, an underside glow, a cone beam (`beam`)
-with rising motes, and a low warbling hum (louder near).
+with rising motes, and a low warbling hum (louder near). `p` is the ship's centre at the plane of its rim: landed or docked it
+stands on four insect legs reaching 2.45 m below `p` (so the server sets it down at the pad's top + 2.45); the legs unfold for
+`descend`, `landed`, `unload` and `docked`, the ramp lowers for `unload`.
 
 ## Effects (`{"t": "fx", "kind": ...}`)
 
