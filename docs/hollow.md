@@ -219,7 +219,10 @@ punishes), `hollow_land {ufo, pos}`; also `hollow_hold {id, pos, k}` (someone pu
   sends a ship (founding a hive near her town first if the world has none). World buttons: `{"t": "hollow_admin", "op":
   "hive_found", "pos": [x,y,z], "here": true}` (*Hive here*: the hive grows with its middle at x, z - the ground the
   server's own - stamped at once into the chunks already loaded there, which every browser is told to fetch again,
-  `chunks_refresh`; without `here` it grows beside the town nearest pos, out of its sight, as a rolled hive does),
+  `chunks_refresh`; only on ground nobody has changed: if a chunk it would grow into has been edited (touched in
+  memory - built on, dug, a door opened, as a town's soon are) or saved, no stamp could ever reach it, so the hive is
+  refused - nothing of it kept - and the admin told "No hive can grow there: that ground has been changed ..."; without
+  `here` it grows beside the town nearest pos, out of its sight, as a rolled hive does),
   `{"t": "hollow_admin", "op": "ufo_fly", "pos": [x,z]}`.
 
 ## Persistence
@@ -243,7 +246,9 @@ founded per beat after it.
 1. `site.choose_site`: 110-260 blocks beyond the town's edge (a second, wider and steeper pass on crowded land), dry,
    nearly level, off the roads, away from other towns, lost-age sites and hives, on chunks nobody has edited, out of the
    line of sight of every town near enough to see it (its roofs and eyes all round its edge); the gate faces away from
-   the town.
+   the town.  An admin's `at` (F6 *Hive here*) is taken as it is - but refused (`None`, `refused = "changed"`, before
+   anything is recorded or stamped) if a chunk its blocks or levelled ground would go into has been edited or saved
+   (`site._chunks_free`, as `choose_site` checks).
 2. `hive_gen.build_hive(seed, doctrine, size)`: the blueprint in local coordinates (60x60 core plus a 6-wide skirt;
    surface compound at y 0, the underground factory at y -15; every hall lined; every device, pen, niche and the pad
    reachable from the gate with the hive's key, nothing inside without it - with the courtyard deep in snow too: the

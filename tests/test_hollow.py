@@ -19,7 +19,9 @@
   * F6 "Hive here" (the message web/js/admin.js sends, with "here"): a hive founded beside the player grows exactly at
     the middle of the view, and at once its blocks - every device's anchor, the gate's seal-doors - stand in the chunks
     that were loaded (cloned, stamped and swapped in), their versions moved on, their cached payloads dropped and the
-    browsers told (chunks_refresh); its people come into the world, and nothing goes wrong;
+    browsers told (chunks_refresh); its people come into the world, and nothing goes wrong; over ground somebody has
+    changed (a block set down there: a chunk edited is never stamped) it is refused with a word why, and nothing of it
+    is kept;
   * nothing in the faction's own words is sexual (a scan of every string in sentient/hollow/).
 
     python tests/test_hollow.py [seed]
@@ -452,6 +454,32 @@ def main():
                 act = [x for x in hv["units"] if x in mgr.active]
                 check(bool(hv["units"]) and len(act) >= 0.7 * len(hv["units"]),
                       "its people come into the world (%d of %d aliens)" % (len(act), len(hv["units"])))
+            check(len(errors._seen) == nerr, "and nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
+            # -- ... and over ground somebody has changed (a town's, or here a block the player set down at the middle of
+            # the view): a chunk edited - or saved - is never stamped, so a hive there would grow with holes in it.  It is
+            # refused with a word why, and nothing of it is kept: no record, plan, stamp, id or people ----------------------
+            tx, tz = (hx + 170 if hx < s.wm.size // 2 else hx - 170), hz
+            for dx in range(-1, 2):
+                for dz in range(-1, 2):
+                    w.request((tx >> 4) + dx, (tz >> 4) + dz)
+            for dx in range(-1, 2):
+                for dz in range(-1, 2):
+                    w.wait_chunk((tx >> 4) + dx, (tz >> 4) + dz, 60)
+            ty = w.surface_y(tx, tz)
+            cob = B.bid("cobblestone")
+            placed = ty is not None and w.set(tx, ty + 1, tz, cob, 0, ("player", p.id))
+            ch = w.chunks.get((tx >> 4, tz >> 4))
+            kept0 = (set(H.hives), set(H.plans), set(H.stamper.hives), dict(H.next_id), len(mgr.index))
+            nerr = len(errors._seen)
+            i0 = len(ws.sent)
+            s._handle(conn, {"t": "hollow_admin", "op": "hive_found", "pos": [tx, ty or 64, tz], "here": True})
+            notes = [m.get("text") for m in ws.sent[i0:] if m.get("t") == "notify"]
+            kept1 = (set(H.hives), set(H.plans), set(H.stamper.hives), dict(H.next_id), len(mgr.index))
+            check(placed and ch is not None and ch.touched and kept1 == kept0 and w.get(tx, ty + 1, tz) == cob
+                  and any("ground has been changed" in str(t) for t in notes),
+                  "F6 'Hive here' over ground somebody has changed (a block set down at the middle of the view): refused, "
+                  "with a word why - no hive, plan, stamp, id or people kept, the block as it was (%s; hives %d -> %d)"
+                  % (notes, len(kept0[0]), len(kept1[0])))
             check(len(errors._seen) == nerr, "and nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
     except Exception as e:
         import traceback

@@ -131,7 +131,8 @@ banner slide in, the iris of the view turns once (`#viewshift`, a brass aperture
 (`UI.setOverseer`). The bar's **Aliens** group (the Hollow, docs/hollow.md): *Hive here* founds a hive at the middle of the
 view after a question (`{t: 'hollow_admin', op: 'hive_found', pos: [x, y, z], here: true}`, y the ground there as far
 as the browser knows - the server finds its own; without `here` the server would found it beside the town nearest pos;
-the chunks it grows into come back in `chunks_refresh`, and are fetched again) and *Send a UFO* sends a harrow-ship
+the chunks it grows into come back in `chunks_refresh`, and are fetched again; over ground somebody has changed - a
+chunk edited or saved, a town's - the server refuses it and says why in a `notify`) and *Send a UFO* sends a harrow-ship
 over it (`{op: 'ufo_fly', pos: [x, z]}`). The selected person's panel (built once per person, its lower part rebuilt
 on every `npc_inspect`, 1.5 s) has an **Alien abduction (UFO)** button built once and brought up to date from the
 reply's `ufo: {ok, why, hive}` (`_refreshUfo`): enabled, it asks first (`uiConfirm`) and sends
