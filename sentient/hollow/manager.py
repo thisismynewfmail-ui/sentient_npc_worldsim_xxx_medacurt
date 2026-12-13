@@ -81,6 +81,7 @@ class HollowManager:
         self._roll_wait = 0.0
         self._visit_t = -1e9
         self.met = False            # the player has seen one of them (or a hive) and been told what people say of them
+        self.news = []              # [{"id", "t", "text"}]: word that reaches the player later (a favourite taken)
         self._parts()
 
     # ================================================================== parts made late (they import this module)
@@ -185,7 +186,7 @@ class HollowManager:
     # ================================================================== persistence
     def save(self):
         d = {"v": 1, "rolled": self.rolled, "next_id": self.next_id, "hives": self.hives, "events": self.events[-EVENTS_MAX:],
-             "met": self.met}
+             "met": self.met, "news": self.news[-20:]}
         if self.ships is not None:
             try:
                 d["ufos"] = self.ships.to_json()
@@ -214,6 +215,7 @@ class HollowManager:
             d = {}
         self.rolled = bool(d.get("rolled"))
         self.met = bool(d.get("met"))
+        self.news = [x for x in (d.get("news") or []) if isinstance(x, dict)][-20:]
         nid = d.get("next_id") if isinstance(d.get("next_id"), dict) else {}
         self.next_id = {"hive": int(nid.get("hive", 1) or 1), "ufo": int(nid.get("ufo", 1) or 1)}
         self.hives = {}
@@ -693,6 +695,7 @@ class HollowManager:
         except Exception:
             errors.report("the Hollow: the town hears of a disappearance")
         self.log("%s was taken (%s)." % (n.name, how), hive["id"])
+        self._favourite(n.id, n.name, how, hive)
         return tk
 
     def abduct_record(self, hive, nid, how="raid", by=None):
@@ -734,8 +737,18 @@ class HollowManager:
         except Exception:
             errors.report("the Hollow: the town hears of a disappearance (background)")
         self.log("%s vanished (%s)." % (rec.get("name", nid), how), hive["id"])
+        self._favourite(nid, rec.get("name", nid), how, hive)
         self.intake_record(hive, nid)
         return True
+
+    def _favourite(self, nid, name, how, hive):
+        """The player's favourite taken: word of it reaches the player some hours later (her town talks, someone saw)."""
+        if getattr(self.s.player, "favorite_npc", None) != nid:
+            return
+        when = self.now() + (GAME_HOUR * 0.2 if how == "ufo" else GAME_HOUR * random.uniform(3.0, 8.0))
+        text = ("Word reaches you: %s has vanished. Some say lights were seen in the sky; some only shake their heads. "
+                "Whatever took her came from %s." % (name, "the sky" if how == "ufo" else "the dark beyond the town"))
+        self.news.append({"id": nid, "t": round(when, 1), "text": text, "hive": hive["id"]})
 
     def _unparty(self, nid):
         p = self.s.player
@@ -961,6 +974,15 @@ class HollowManager:
         self._visits(p)
         if not self.met:
             self._first_sight(p)
+        if self.news:
+            now = self.now()
+            due = [x for x in self.news if x.get("t", 0) <= now]
+            if due:
+                self.news = [x for x in self.news if x.get("t", 0) > now]
+                for x in due:
+                    sm = self.s.npcs.index.get(x.get("id")) or {}
+                    if sm.get("ax") == "captive":          # (still theirs: free already, nobody needs telling)
+                        self.s.notify("world", x["text"])
         for hive in list(self.hives.values()):
             if hive.get("dead"):
                 continue
