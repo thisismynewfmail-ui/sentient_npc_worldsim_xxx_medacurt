@@ -1,0 +1,982 @@
+"""The Hollow's devices of the mind and of labour, its fixtures and its gallery (sentient/hollow/dev_loom.py,
+dev_memory.py, dev_organ.py, dev_dynamo.py, dev_maw.py, dev_echo.py, dev_vine.py, dev_fixtures.py, gallery.py):
+
+  1. unit checks on fake hives and crafted records, driving each kind's hooks with real NPCs (a few seconds):
+     the Labor Loom's parts, tray and strain (and a game day in one beat); the Memory Loom reading a home town, the towns
+     and places she knows, a guild's map, the women she loves (lure profiles: never a man, a child or someone the hive
+     already has), a face, marking her read and leaving gaps, a headache and a nosebleed - in the world and out of it;
+     the Choir Organ's hoarseness, its chord and a broken chord; the Lumen Dynamo's spin, walkers, collapse and the jam
+     (the player jams, only the hive restarts); the Echo Cistern's forced lines and the voice it keeps for the lures; the
+     Nutrient Vine's meals and bowls; the Skin Vat remasking a Mask; the rest niche and the dais; the gallery's taste
+     within the stand's own ranges and a still, neutral pose;
+  2. a smoke world (a 2048 world with hives): a captive walked through the Sorting Maw - stripped, marked, sent on to her
+     first station; a rested captive set on a gallery stand through the stand's own enter_active; the devices at work
+     near the player without an error from these modules.
+
+    python tests/test_hollow_work_devices.py [seed] [--unit]       (about a minute; --unit: the unit checks only)
+"""
+import json
+import os
+import random
+import shutil
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.dont_write_bytecode = True
+
+FAILS = []
+MINE = {"dev_loom.py", "dev_memory.py", "dev_organ.py", "dev_dynamo.py", "dev_maw.py", "dev_echo.py", "dev_vine.py",
+        "dev_fixtures.py", "gallery.py"}
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what)
+    if not ok:
+        FAILS.append(what)
+
+
+def section(name, t0):
+    print("     [%s: %.2f s]" % (name, time.time() - t0))
+
+
+# ====================================================================== fakes for the unit checks
+class FakeApp:
+    def __init__(self):
+        self.sent = []
+        self.settings = {}
+
+    def broadcast(self, m):
+        self.sent.append(m)
+
+    def fx(self, kind):
+        return [m for m in self.sent if m.get("t") == "fx" and m.get("kind") == kind]
+
+
+class FakeClock:
+    def __init__(self):
+        self.t = 5000.0
+        self.scale = 1.0
+
+
+class FakeNPCs:
+    def __init__(self):
+        self.active, self.index, self.records = {}, {}, {}
+        self.loads = 0
+        self.said, self.noises = [], []
+
+    def load_record(self, nid):
+        if nid in self.active:
+            return self.active[nid].to_json()
+        self.loads += 1
+        r = self.records.get(nid)
+        return json.loads(json.dumps(r)) if r is not None else None
+
+    def _write(self, d):
+        self.records[d["id"]] = json.loads(json.dumps(d))
+
+    def say(self, n, text):
+        self.said.append((n.id, text))
+
+    def hear_noise(self, pos, loud, kind, src):
+        self.noises.append((kind, src, loud))
+
+    def name_of(self, nid):
+        return (self.index.get(nid) or {}).get("name", nid)
+
+
+class FakeLogi:
+    def __init__(self):
+        self.stored = []
+
+    def store(self, hive, items):
+        self.stored.extend(items)
+
+
+class FakeDevices:
+    def __init__(self):
+        self.touched = []
+
+    def touch(self, dev, now=False):
+        dev["v"] = int(dev.get("v", 1)) + 1
+        self.touched.append(dev["id"])
+
+    def devices_of(self, hive, kind=None, room=None):
+        return [d for d in hive["devices"].values() if kind is None or d["kind"] == kind]
+
+
+class FakePlayer:
+    def __init__(self):
+        self.id = "p1"
+        self.pos = [0.0, 61.0, 0.0]
+
+
+class FakeSession:
+    def __init__(self):
+        self.app = FakeApp()
+        self.clock = FakeClock()
+        self.npcs = FakeNPCs()
+        self.town_by_id = {}
+        self.towns = []
+        self.explorers = None
+        self.player = FakePlayer()
+        self.seed = 4242
+        self.tick_n = 0
+        self.sent = []
+
+    def send(self, conn, m):
+        self.sent.append(m)
+
+
+def fake_h():
+    from sentient.hollow.manager import HollowManager
+
+    class FakeH:
+        learn_town = HollowManager.learn_town
+        log = HollowManager.log
+        town = HollowManager.town
+        hive_of = HollowManager.hive_of
+
+        def __init__(self):
+            self.s = FakeSession()
+            self.events = []
+            self.hives = {}
+            self.logi = FakeLogi()
+            self.devices = FakeDevices()
+
+        def now(self):
+            return self.s.clock.t
+
+        def deposit(self, hive, items, money=0.0, why="haul"):
+            self.logi.store(hive, items)
+    return FakeH()
+
+
+def town(tid, name, x, z, culture="hearth"):
+    return {"id": tid, "name": name, "x": x, "z": z, "r": 40, "culture": culture}
+
+
+def hive_rec(H, hid="h1", **kw):
+    h = {"id": hid, "name": "the hive under Ashford", "seed": 77, "x": 0, "z": 0, "y": 60, "rot": 0, "near": "t1",
+         "devices": {}, "units": [], "captives": [], "known": {}, "known_places": {}, "lures": {}, "faces": 0,
+         "power": 1.0, "reach": 0.6, "alarm": 0.0, "parts": 0, "stats": {"parts": 0}, "orders": [], "stands": [], "pens": []}
+    h.update(kw)
+    H.hives[hid] = h
+    return h
+
+
+def dev_rec(hive, kind, i=1, slots=1, a=(0, 60, 0)):
+    from sentient.hollow import devices as D
+    dev = {"id": "%s:%s:%d" % (hive["id"], kind, i), "kind": kind, "a": list(a), "f": 0, "stand": [a[0], a[1], a[2] + 1],
+           "slots": slots, "occ": [None] * slots, "cfg": {}, "st": D.KINDS[kind].st0({"slots": slots}), "on": True, "v": 1}
+    hive["devices"][dev["id"]] = dev
+    return dev
+
+
+def person(nid, sex="f", age=30.0, town_id=None, seed=1, first=None):
+    from sentient.life.npc import make_npc
+    d = make_npc(random.Random(seed), nid, None, None, sex=sex, age=age)
+    d["town"] = town_id
+    if first:
+        d["first"] = first
+        d["name"] = "%s %s" % (first, d["last"])
+    return d
+
+
+def index_of(d, **kw):
+    sm = {"id": d["id"], "name": d["name"], "first": d["first"], "sex": d["sex"], "age": d["age"], "alive": True,
+          "town": d.get("town"), "med": dict(d.get("med") or {})}
+    sm.update(kw)
+    return sm
+
+
+def hold(H, hive, dev, d, slot=0, by="a1"):
+    """Someone in the world held in a device, as the framework leaves her (the record, the device, the index)."""
+    from sentient.life.npc import NPC
+    n = NPC(d)
+    ah = {"dev": dev["id"], "kind": dev["kind"], "slot": slot, "by": by, "hive": hive["id"], "t": H.now(), "last": H.now()}
+    n.d["ahold"] = ah
+    n.d.setdefault("taken", {"hive": hive["id"], "stage": "held", "mark": True})
+    n.d.setdefault("med", {"plasma": 0.0, "bone": 1.0, "hush": 0.0, "strain": 0.0, "hoarse": 0.0, "memgap": [], "mark": True})
+    dev["occ"][slot] = n.id
+    H.s.npcs.active[n.id] = n
+    H.s.npcs.index[n.id] = index_of(n.d, ax="captive", taken={"hive": hive["id"], "stage": "held", "dev": dev["id"], "slot": slot})
+    if n.id not in hive["captives"]:
+        hive["captives"].append(n.id)
+    return n, ah
+
+
+def run_ticks(H, K, hive, dev, n, ah, secs, dtc=5.0, slot=0, before=None, real=None):
+    """The kind's tick every `dtc` clock seconds for `secs` clock seconds (each tick `real` real seconds: dtc at 1x)."""
+    evs = []
+    t = 0.0
+    while t < secs - 1e-9:
+        H.s.clock.t += dtc
+        H.s.tick_n += int(round((dtc if real is None else real) * 20))
+        t += dtc
+        if before:
+            before()
+        evs += K.tick(H, hive, dev, slot, n, ah, dtc, H.now()) or []
+    return evs
+
+
+# ====================================================================== 1. unit checks
+def test_loom():
+    from sentient.hollow import devices as D
+    from sentient.hollow import dev_loom as L
+    from sentient.life.memory import GAME_HOUR, GAME_DAY
+    H = fake_h()
+    hive = hive_rec(H)
+    K = D.KINDS["loom"]
+    check(isinstance(K, L.Loom), "loom: the full kind is registered over the basic one")
+    check("crowned, until the crown is prised off" in K.describe, "loom: the panel says she stays crowned when drawn free")
+    # a worker out of the world: parts from the beat, strain from bg
+    dev = dev_rec(hive, "loom")
+    w = person("w1", town_id="t1", first="Brenna")
+    w["med"] = {"strain": 0.0}
+    H.s.npcs.records["w1"] = w
+    H.s.npcs.index["w1"] = index_of(w, ax="captive")
+    dev["occ"][0] = "w1"
+    sm = H.s.npcs.index["w1"]
+    for _ in range(10):
+        H.s.clock.t += GAME_HOUR
+        K.work(H, hive, dev, GAME_HOUR, H.now())
+        K.bg(H, hive, dev, 0, "w1", sm, GAME_HOUR, H.now())
+    strain = sm["med"]["strain"]
+    check(abs(strain - 0.5) < 1e-6, "loom: med.strain rises 0.05 a game hour at the bench (10 h -> %.3f)" % strain)
+    made = int(dev.get("made", 0))
+    check(7 <= made <= 10, "loom: about a part a game hour, slower as she strains (%d in 10 h)" % made)
+    stored = sum(int(it.get("n", 1)) for it in H.logi.stored)
+    check(stored == hive["parts"] == hive["stats"]["parts"] and stored + dev["st"]["tray"] == made,
+          "loom: full trays go to the stores and are counted (stored %d, tray %d, parts %d)" % (stored, dev["st"]["tray"], hive["parts"]))
+    keys = {it["k"] for it in H.logi.stored}
+    check(keys and keys <= {"lumen_cell", "chitin_plate", "neural_silk"}, "loom: the parts are lumen cells, chitin plates, neural silk %s" % sorted(keys))
+    check(0 <= dev["st"]["tray"] < L.TRAY_MAX and dev["st"]["on"] is True, "loom: st {tray, on} %s" % dev["st"])
+    # a game day in one far beat: stable, everything delivered
+    before = hive["parts"]
+    H.s.clock.t += GAME_DAY
+    K.work(H, hive, dev, GAME_DAY, H.now())
+    check(hive["parts"] - before >= 10 and dev["st"]["tray"] == 0, "loom: a game day in one beat makes and delivers its parts (%d)" % (hive["parts"] - before))
+    # the tray left three game hours goes to the stores
+    dev["st"]["tray"] = 1
+    dev["tray_t"] = H.now()
+    dev["occ"][0] = None
+    H.s.clock.t += 3.1 * GAME_HOUR
+    K.work(H, hive, dev, 1.0, H.now())
+    check(dev["st"]["tray"] == 0, "loom: a tray left three game hours is emptied into the stores")
+    # collect: a Drone carries the tray
+    dev["st"]["tray"] = 3
+    p0 = hive["parts"]
+    items = L.collect(H, hive, dev)
+    check(sum(int(i["n"]) for i in items) == 3 and dev["st"]["tray"] == 0 and hive["parts"] == p0 + 3,
+          "loom: collect() hands over the tray's 3 parts as items and counts them")
+    check(L.collect(H, hive, dev) == [], "loom: collect() on an empty tray gives nothing")
+    # a crowned worker in the world
+    dev2 = dev_rec(hive, "loom", 2)
+    d = person("w2", town_id="t1", seed=2)
+    n, ah = hold(H, hive, dev2, d)
+    n.d["crown"] = {"hive": "h1", "by": "a1", "grip": 0.85, "pulse": 0.0}
+    n.body.energy = 0.8
+    K.on_enter(H, hive, dev2, 0, n, ah, H.now())
+    e0 = n.body.energy
+    evs = run_ticks(H, K, hive, dev2, n, ah, GAME_HOUR)
+    med = n.d["med"]
+    check(abs(med["strain"] - 0.05) < 0.002, "loom: an hour's work strains her 0.05 (%.3f)" % med["strain"])
+    check(e0 - n.body.energy >= 0.039, "loom: the bench drains her energy (%.3f -> %.3f)" % (e0, n.body.energy))
+    fa = n.body.parts["l_forearm"]["pain"]
+    check(fa >= 0.08 + 0.45 * med["strain"] - 1e-6, "loom: her forearms ache with the strain (%.3f)" % fa)
+    check("work" in evs and "pulse" not in evs, "loom: her mind hears 'work'")
+    ah["resist"] = True
+    evs = run_ticks(H, K, hive, dev2, n, ah, 5.0)
+    check("pulse" in evs and n.d["crown"]["pulse"] == 1.0 and n.body.parts["head"]["pain"] >= 0.5,
+          "loom: resisting, the crown punishes her (a pulse, pain in her head)")
+    check(any(m.get("id") == n.id for m in H.s.app.fx("hollow_pulse")), "loom: fx hollow_pulse")
+    ah["resist"] = True
+    evs = run_ticks(H, K, hive, dev2, n, ah, 5.0)
+    check("pulse" not in evs, "loom: not twice within %d clock seconds" % L.PULSE_GAP)
+    n.body.energy = 0.1
+    evs = run_ticks(H, K, hive, dev2, n, ah, 5.0)
+    check("slump" in evs and ah["eff"] <= 0.5, "loom: spent, she slumps and her hands slow (eff %.2f)" % ah["eff"])
+    v = K.vitals(H, dev2, 0, n, None)
+    check(set(v) == {"strain", "made"}, "loom: panel vitals {strain, made} %s" % v)
+
+
+def test_memory():
+    from sentient.hollow import devices as D
+    from sentient.hollow import dev_memory as M
+    from sentient.life.memory import GAME_HOUR, GAME_DAY
+    from sentient.life.npc import NPC
+    H = fake_h()
+    s = H.s
+    for t in (town("t1", "Ashford", 300, 300), town("t2", "Brightwater", -400, 200), town("t3", "Coldharbour", 900, -100),
+              town("t4", "Veil", 1500, 1500)):
+        s.town_by_id[t["id"]] = t
+        s.towns.append(t)
+    hive = hive_rec(H)
+    K = D.KINDS["memory"]
+    check(isinstance(K, M.Memory), "memory: the full kind is registered")
+
+    class FakeX:
+        guilds = {"t1": {"members": ["cap1", "cap2"], "known": {
+            "ht:t4": {"kind": "hidden_town", "id": "t4", "name": "Veil", "x": 1500, "z": 1500},
+            "site:k1": {"kind": "site", "name": "the Old Spire", "x": 640, "y": 80, "z": 410},
+            "res:iron:3,4": {"kind": "resource", "name": "iron in the hills", "x": 200, "y": 70, "z": 260}}}}
+
+        def is_explorer(self, nid):
+            return nid in self.guilds["t1"]["members"]
+    s.explorers = FakeX()
+
+    def craft(nid, seed, first):
+        d = person(nid, town_id="t1", seed=seed, first=first)
+        d["family"] = {"mother": "m1", "father": "f1", "children": ["c1"], "siblings": ["s1", "s2", "s3"], "spouse": None}
+        d["knows_towns"] = ["t1", "t3"]
+        d["mind"] = {"rel": {"fr1": {"like": 0.6}, "fr2": {"like": 0.6}, "fr3": {"like": 0.8}, "fr4": {"like": 0.2},
+                             "ax1": {"like": 0.7}, "m1": {"like": 0.7, "kin": "mother"}},
+                     "memories": [
+                         {"t": 1.0, "kind": "landmark", "text": "I could see the roofs of Brightwater", "where": [-400, 70, 200],
+                          "tags": ["landmark", "town", "t2"], "place": "town:t2"},
+                         {"t": 2.0, "kind": "landmark", "text": "I saw the Broken Tower on the skyline", "where": [520, 90, 60],
+                          "tags": ["landmark", "site", "s9"], "place": "site:s9"},
+                         {"t": 3.0, "kind": "discovered", "text": "there's a new bakery in town", "where": [301, 65, 296],
+                          "tags": ["shop", "bakery"], "place": "b:12"},
+                         {"t": 4.0, "kind": "talk", "text": "we talked about the harvest", "where": [300, 65, 300], "tags": []},
+                         {"t": 5.0, "kind": "landmark", "text": "a peak somewhere", "where": None, "tags": ["landmark", "peak"]}]}
+        return d
+    others = [("m1", "f", 55, "t1", "Marta"), ("f1", "m", 57, "t1", "Oswin"), ("c1", "f", 12, "t1", "Pip"),
+              ("s1", "f", 26, "t1", "Lina"), ("s2", "m", 22, "t1", "Tam"), ("s3", "f", 24, "t3", "Juno"), ("fr1", "f", 31, "t1", "Odile"),
+              ("fr2", "f", 29, "t2", "Wren"), ("fr3", "m", 30, "t1", "Gareth"), ("fr4", "f", 33, "t1", "Ilse"),
+              ("ax1", "f", 30, "t1", "Nell")]
+    for oid, sex, age, tid, first in others:
+        s.npcs.index[oid] = {"id": oid, "name": first + " Doe", "first": first, "sex": sex, "age": age, "alive": True, "town": tid}
+    s.npcs.index["ax1"]["ax"] = "captive"
+    want = {"m1": "mother", "s1": "sister", "fr1": "friend"}
+    # ---- in the world
+    dev = dev_rec(hive, "memory")
+    n, ah = hold(H, hive, dev, craft("cap1", 11, "Agnes"))
+    K.on_enter(H, hive, dev, 0, n, ah, H.now())
+    blood0 = n.body.blood
+    evs = run_ticks(H, K, hive, dev, n, ah, 0.5 * GAME_HOUR)
+    K.work(H, hive, dev, 5.0, H.now())
+    check(dev["st"]["on"] is True and dev["st"]["img"], "memory: while it reads, the light cloud shows %s" % dev["st"]["img"])
+    evs += run_ticks(H, K, hive, dev, n, ah, 0.6 * GAME_HOUR)
+    order = [e for e in evs if e.startswith("taken_")]
+    check(order == ["taken_home", "taken_map", "taken_kin", "taken_face"], "memory: home, the map, kin, a face - in that order %s" % order)
+    check("read" in evs and ah["read"] == 1.0, "memory: a session of about a game hour reads her out")
+    known = hive["known"]
+    check(set(known) >= {"t1", "t2", "t3", "t4"} and known["t1"]["how"] == "memory" and known["t1"]["by"] == "cap1",
+          "memory: her home, the towns she saw and knows, the guild's hidden town are learned %s" % sorted(known))
+    kp = hive["known_places"]
+    check({"site:s9", "b:12", "site:k1", "res:iron:3,4"} <= set(kp) and kp["site:k1"].get("guild") == "t1",
+          "memory: her places and the guild's whole map go to known_places %s" % sorted(kp))
+    lures = hive["lures"]
+    check({k: v["rel"] for k, v in lures.items()} == want and all(v["kin_of"] == "cap1" and v["voice"] is False for v in lures.values()),
+          "memory: lure profiles for her mother, sister and close woman friend in her town only %s" % sorted(lures))
+    check(lures["m1"]["name"] == "Marta", "memory: a profile carries the name she calls her by")
+    check(hive["faces"] == 1, "memory: a face for a Mask")
+    check(n.d["taken"].get("read") is True and s.npcs.index["cap1"]["taken"].get("read") is True, "memory: her record and the index are marked read")
+    gaps = n.d["med"].get("memgap") or []
+    now = H.now()
+    check(sorted(g["who"] for g in gaps) == sorted(want) and all(now + GAME_DAY * 0.99 <= g["until"] <= now + 3.01 * GAME_DAY for g in gaps),
+          "memory: she cannot recall their names for one to three game days")
+    check(n.body.parts["head"]["pain"] >= 0.45 and abs((blood0 - n.body.blood) - 30.0) < 1e-6, "memory: a headache and a 30 ml nosebleed")
+    check(any(m.get("id") == "cap1" for m in s.app.fx("hollow_bleed")) and ah.get("dazed") is True, "memory: fx hollow_bleed; she is dazed (ah)")
+    K.work(H, hive, dev, 5.0, H.now())
+    check(dev["st"]["on"] is False and dev["st"]["img"] == [], "memory: done, the halo goes dark")
+    check(K.tick(H, hive, dev, 0, n, ah, 5.0, H.now()) == [], "memory: nothing more once read")
+    # her shield slows the needles (and her mind hears them press on it)
+    dev3 = dev_rec(hive, "memory", 3)
+    n3, ah3 = hold(H, hive, dev3, craft("cap3", 13, "Hedda"))
+    ah3["shield"] = 1.0
+    evs = run_ticks(H, K, hive, dev3, n3, ah3, GAME_HOUR)
+    check(0.25 <= ah3["read"] <= 0.35 and "shield" in evs, "memory: a full shield slows the reading to %.2f an hour" % ah3["read"])
+    # lifted early: the after-effects, and the session is gone
+    b3 = n3.body.blood
+    K.on_free(H, hive, dev3, 0, "cap3", n3, "p1", "freed")
+    check(abs((b3 - n3.body.blood) - 30.0) < 1e-6 and dev3["sess"][0] is None, "memory: lifted early, she still bleeds; the session ends")
+    # ---- out of the world: the same on her record, loaded once
+    dev2 = dev_rec(hive, "memory", 2)
+    d2 = craft("cap2", 12, "Bea")
+    d2["taken"] = {"hive": "h1", "stage": "held"}
+    d2["med"] = {"strain": 0.1, "memgap": []}
+    blood2 = d2["body"]["blood"] if isinstance(d2.get("body"), dict) else None
+    if blood2 is None:
+        d2["body"] = NPC(dict(d2)).body.to_json()
+        blood2 = d2["body"]["blood"]
+    s.npcs.records["cap2"] = json.loads(json.dumps(d2))
+    sm2 = index_of(d2, ax="captive", taken={"hive": "h1", "stage": "held", "dev": dev2["id"], "slot": 0})
+    s.npcs.index["cap2"] = sm2
+    dev2["occ"][0] = "cap2"
+    for oid in want:
+        hive["lures"].pop(oid, None)
+    hive["known"].pop("t1", None)
+    s.npcs.loads = 0
+    K.bg(H, hive, dev2, 0, "cap2", sm2, 0.3 * GAME_HOUR, H.now())
+    check("t1" in hive["known"] and s.npcs.loads == 0, "memory (background): her home town from the index, no record read yet")
+    H.s.clock.t += GAME_DAY
+    K.bg(H, hive, dev2, 0, "cap2", sm2, GAME_DAY, H.now())
+    rec = s.npcs.records["cap2"]
+    check(s.npcs.loads == 1, "memory (background): the record is loaded once, at the end")
+    check(rec["taken"].get("read") is True and sm2["taken"].get("read") is True, "memory (background): marked read in the record and the index")
+    check({k for k, v in hive["lures"].items() if v["kin_of"] == "cap2"} == set(want), "memory (background): her lure profiles")
+    check(sorted(g["who"] for g in rec["med"]["memgap"]) == sorted(want) and sm2["med"]["memgap"], "memory (background): her gaps")
+    check(abs(blood2 - rec["body"]["blood"] - 30.0) < 1e-6 and rec["body"]["parts"]["head"]["pain"] >= 0.45,
+          "memory (background): the nosebleed and the headache are in her record")
+    check(rec["med"].get("strain") == 0.1, "memory (background): her record keeps the index's med")
+
+
+def test_organ():
+    from sentient.hollow import devices as D
+    from sentient.hollow import dev_organ as O
+    from sentient.life.memory import GAME_HOUR
+    H = fake_h()
+    hive = hive_rec(H)
+    K = D.KINDS["organ"]
+    a1 = dev_rec(hive, "organ", 1, a=(10, 60, 0))
+    a2 = dev_rec(hive, "organ", 2, a=(12, 60, 0))
+    n, ah = hold(H, hive, a1, person("v1", seed=3))
+    K.on_enter(H, hive, a1, 0, n, ah, H.now())
+    evs = run_ticks(H, K, hive, a1, n, ah, GAME_HOUR)
+    hz = n.d["med"]["hoarse"]
+    check(abs(hz - 0.06) < 0.002, "organ: her voice wears 0.06 a game hour (%.3f)" % hz)
+    check("hum" in evs and n.body.parts["neck"]["pain"] >= 0.06, "organ: she hums; her throat aches")
+    t0 = n.body.thirst
+    run_ticks(H, K, hive, a1, n, ah, GAME_HOUR)
+    check(n.body.thirst > t0, "organ: humming makes her thirsty")
+    for _ in range(40):
+        H.s.clock.t += 1.0
+        K.work(H, hive, a1, 1.0, H.now())
+        K.work(H, hive, a2, 1.0, H.now())
+    st = a1["st"]
+    check(st["n"] == 1 and abs(st["hum"] - 0.5) < 0.051 and a2["st"]["hum"] == st["hum"],
+          "organ: one voice in two alcoves - the chord hums at %.2f on every alcove" % st["hum"])
+    chords = [m for m in H.s.app.fx("hollow_chord") if not m.get("broken")]
+    check(len(chords) >= 1 and any(k == "chorus" and src is None for k, src, _ in H.s.npcs.noises),
+          "organ: near the player the lead alcove sounds the chord (fx and a noise people hear)")
+    check(len(chords) <= 3, "organ: ... about every %d clock seconds (%d in 40 s)" % (O.CHORD_EVERY, len(chords)))
+    al0 = hive["alarm"]
+    ah["break"] = True
+    evs = run_ticks(H, K, hive, a1, n, ah, 5.0)
+    check("break" in evs and a1["st"]["brk"] >= 0.5 and abs(hive["alarm"] - al0 - O.BREAK_ALARM) < 1e-6,
+          "organ: she breaks the chord - st.brk %.2f, the hive's alarm +%.2f" % (a1["st"]["brk"], hive["alarm"] - al0))
+    check(any(m.get("broken") for m in H.s.app.fx("hollow_chord")), "organ: a dissonance (fx hollow_chord broken)")
+    for _ in range(40):
+        H.s.clock.t += 1.0
+        K.work(H, hive, a1, 1.0, H.now())
+    check(a1["st"]["brk"] == 0.0, "organ: the broken chord heals")
+    sm = {"med": {"hoarse": 0.2}}
+    K.bg(H, hive, a1, 0, "x", sm, 2 * GAME_HOUR, H.now())
+    check(abs(sm["med"]["hoarse"] - 0.32) < 1e-6, "organ (background): hoarse 0.2 -> %.2f in two game hours" % sm["med"]["hoarse"])
+    from sentient.hollow import alien_mind as AM
+    calls = []
+    orig = AM.on_alarm
+    AM.on_alarm = lambda H_, hive_, why, nid, by, pos=None: calls.append((why, nid, by))
+    try:
+        K.on_free(H, hive, a1, 0, "v1", n, "p1", "freed")
+        K.on_free(H, hive, a1, 0, "v1", n, None, "transfer")
+    finally:
+        AM.on_alarm = orig
+    check(calls == [("chord", "v1", "p1")], "organ: freeing an alcove - the Cantor screeches (alien_mind.on_alarm 'chord'), a transfer not")
+
+
+def test_dynamo():
+    from sentient.hollow import devices as D
+    from sentient.hollow import dev_dynamo as Y
+    from sentient.life.memory import GAME_HOUR
+    H = fake_h()
+    hive = hive_rec(H, units=["a7"])
+    K = D.KINDS["dynamo"]
+    dev = dev_rec(hive, "dynamo", slots=3)
+    for i in range(3):
+        nid = "wk%d" % i
+        H.s.npcs.index[nid] = {"id": nid, "alive": True, "med": {"strain": 0.1}}
+        dev["occ"][i] = nid
+    for _ in range(60):
+        H.s.clock.t += 1.0
+        K.work(H, hive, dev, 1.0, H.now())
+    st = dev["st"]
+    check(abs(st["spin"] - 0.75) < 0.01 and st["n"] == 3 and st["jam"] is False, "dynamo: three walkers turn the wheel at %.2f rad/s" % st["spin"])
+    K.work(H, hive, dev, 1200.0, H.now())
+    check(st["spin"] == 0.75, "dynamo: a long beat settles on the walkers' pace")
+    sm = H.s.npcs.index["wk0"]
+    K.bg(H, hive, dev, 0, "wk0", sm, GAME_HOUR, H.now())
+    check(abs(sm["med"]["strain"] - 0.17) < 1e-6, "dynamo (background): strain +0.07 a game hour")
+    acts = K.actions(H, hive, dev, "p1")
+    check(acts and acts[0]["a"] == "jam" and acts[0]["enabled"], "dynamo: the panel offers 'Jam the axle'")
+    al0 = hive["alarm"]
+    check(K.act(H, hive, dev, "jam", 0, "p1", {"ws": None}) is True and st["jam"] is True and st["spin"] == 0.0,
+          "dynamo: jammed - the wheel stops dead")
+    check(H.s.app.fx("hollow_crack") and hive["alarm"] > al0, "dynamo: the jam cracks (fx) and the hive is alarmed")
+    check(not K.actions(H, hive, dev, "p1")[0]["enabled"], "dynamo: ... and cannot be jammed twice")
+    K.work(H, hive, dev, 5.0, H.now())
+    check(st["spin"] == 0.0, "dynamo: a jammed wheel stays still")
+    s1 = sm["med"]["strain"]
+    K.bg(H, hive, dev, 0, "wk0", sm, GAME_HOUR, H.now())
+    check(sm["med"]["strain"] == s1, "dynamo: nobody walks a jammed wheel")
+    check(K.act(H, hive, dev, "unjam", 0, "p1", None) is False and st["jam"] is True, "dynamo: the player cannot restart it")
+    check(Y.unjam(H, hive, dev, "a7") is True and st["jam"] is False, "dynamo: the hive's own Wright frees the axle")
+    # a walker in the world
+    for i in range(3):
+        dev["occ"][i] = None
+    n, ah = hold(H, hive, dev, person("wk9", seed=4), slot=1)
+    n.d["crown"] = {"hive": "h1", "by": "a1", "grip": 0.85}
+    n.body.energy = 0.9
+    K.on_enter(H, hive, dev, 1, n, ah, H.now())
+    evs = run_ticks(H, K, hive, dev, n, ah, GAME_HOUR, slot=1)
+    check("walk" in evs and abs(n.d["med"]["strain"] - 0.07) < 0.003, "dynamo: she walks; strain +0.07 a game hour (%.3f)" % n.d["med"]["strain"])
+    check(n.body.parts["l_foot"]["pain"] >= 0.1 and n.body.energy <= 0.9 - 0.059, "dynamo: aching feet, energy drained")
+    for _ in range(30):
+        H.s.clock.t += 1.0
+        K.work(H, hive, dev, 1.0, H.now())
+    check(abs(st["spin"] - 0.25) < 0.02 and st["n"] == 1, "dynamo: one walker, 0.25 rad/s (%.2f)" % st["spin"])
+    sp = K.snap(H, dev, 1, n, ah)["sp"]
+    check(abs(sp - 0.5) < 0.05, "dynamo: snap sp, her step speed on the turning rim (%.2f)" % sp)
+    n.body.energy = 0.07
+    evs = run_ticks(H, K, hive, dev, n, ah, 5.0, slot=1)
+    check("collapse" in evs and ah.get("spent") is True and ah["walking"] is False, "dynamo: spent, she collapses (ah spent)")
+    s0 = n.d["med"]["strain"]
+    run_ticks(H, K, hive, dev, n, ah, GAME_HOUR, slot=1)
+    check(n.d["med"]["strain"] - s0 >= 0.2, "dynamo: hanging spent in the wheel, her strain climbs fast toward the Cantor's limit")
+    check(K.snap(H, dev, 1, n, ah)["sp"] == 0.0, "dynamo: no steps while she hangs")
+    n.body.energy = 0.5
+    evs = run_ticks(H, K, hive, dev, n, ah, 5.0, slot=1)
+    check(ah.get("spent") is None and "walk" in evs, "dynamo: with strength back the crown drives her on")
+
+
+def test_echo():
+    from sentient.hollow import devices as D
+    from sentient.hollow import dev_echo as E
+    from sentient.life.memory import GAME_HOUR, GAME_DAY
+    H = fake_h()
+    hive = hive_rec(H)
+    hive["lures"] = {"m1": {"kin_of": "e1", "name": "Marta", "rel": "mother", "voice": False},
+                     "s1": {"kin_of": "e1", "name": "Lina", "rel": "sister", "voice": False},
+                     "x9": {"kin_of": "zz", "name": "Kit", "rel": "sister", "voice": False}}
+    K = D.KINDS["echo"]
+    dev = dev_rec(hive, "echo")
+    n, ah = hold(H, hive, dev, person("e1", seed=5))
+    K.on_enter(H, hive, dev, 0, n, ah, H.now())
+    evs = run_ticks(H, K, hive, dev, n, ah, 0.7 * GAME_HOUR)
+    K.work(H, hive, dev, 1.0, H.now())
+    check(dev["st"]["on"] is True, "echo: st.on while the probe works")
+    said = [t for nid, t in H.s.npcs.said if nid == "e1"]
+    check(len(said) == evs.count("speak") == 1 and all(isinstance(t, str) and t for t in said),
+          "echo: a line is forced out of her aloud every %d clock seconds (%d in 35 s)" % (E.SPEAK_EVERY, len(said)))
+    check(E.kin_name(H, hive, n) in ("Marta", "Lina"), "echo: the lines name a woman read from her (%s): %r" % (E.kin_name(H, hive, n), said[:1]))
+    evs += run_ticks(H, K, hive, dev, n, ah, 0.4 * GAME_HOUR)
+    check("voice" in evs and n.d["med"].get("voice") is True and n.d["taken"].get("voice") is True,
+          "echo: after about a game hour her voice is kept (med.voice, taken.voice)")
+    check(hive["lures"]["m1"]["voice"] and hive["lures"]["s1"]["voice"] and not hive["lures"]["x9"]["voice"],
+          "echo: every lure read from her can be called in her voice, nobody else's")
+    K.work(H, hive, dev, 1.0, H.now())
+    check(dev["st"]["on"] is False, "echo: the voice kept, the bell's work is done (st.on off)")
+    k0 = len(H.s.npcs.said)
+    evs = run_ticks(H, K, hive, dev, n, ah, 2 * E.SPEAK_EVERY)
+    check(len(H.s.npcs.said) > k0 and "voice" not in evs, "echo: under the bell she is still made to speak")
+    # a fast clock (60x: a minute of clock time each real second) does not make her speak every second
+    n.ahold_rt = {}
+    k0 = len(H.s.npcs.said)
+    run_ticks(H, K, hive, dev, n, ah, 600.0, dtc=60.0, real=1.0)
+    k1 = len(H.s.npcs.said) - k0
+    check(1 <= k1 <= 2, "echo: at a 60x clock the forced lines keep a real-time floor (%d in 10 real s)" % k1)
+    # holding her voice back
+    dev2 = dev_rec(hive, "echo", 2)
+    n2, ah2 = hold(H, hive, dev2, person("e2", seed=6))
+    ah2["silence"] = 1.0
+    run_ticks(H, K, hive, dev2, n2, ah2, GAME_HOUR)
+    check(0.25 <= ah2["voice_p"] <= 0.35 and not n2.d["med"].get("voice"), "echo: silence held slows it (%.2f an hour)" % ah2["voice_p"])
+    # out of the world
+    dev3 = dev_rec(hive, "echo", 3)
+    d3 = person("e3", seed=7)
+    d3["taken"] = {"hive": "h1", "stage": "held"}
+    d3["med"] = {}
+    H.s.npcs.records["e3"] = d3
+    sm3 = index_of(d3, ax="captive", taken={"hive": "h1", "stage": "held"})
+    H.s.npcs.index["e3"] = sm3
+    hive["lures"]["s3"] = {"kin_of": "e3", "name": "Ros", "rel": "sister", "voice": False}
+    dev3["occ"][0] = "e3"
+    K.bg(H, hive, dev3, 0, "e3", sm3, GAME_DAY, H.now())
+    rec = H.s.npcs.records["e3"]
+    check(sm3["med"].get("voice") is True and rec["med"].get("voice") is True and rec["taken"].get("voice") is True
+          and hive["lures"]["s3"]["voice"], "echo (background): her voice kept in the index, her record and the lures")
+
+
+def test_vine():
+    from sentient.hollow import devices as D
+    from sentient.hollow import dev_vine as V
+    from sentient.life.npc import NPC
+    from sentient.life.memory import GAME_HOUR
+    from sentient.items import items as I
+    H = fake_h()
+    hive = hive_rec(H)
+    K = D.KINDS["vine"]
+    check(K.holds is False and K.capacity is False, "vine: holds nobody, no capacity")
+    dev = dev_rec(hive, "vine")
+    n = NPC(person("f1", seed=8))
+    n.body.hunger, n.body.thirst = 0.6, 0.6
+    food = I.get("hollow_gel")["food"]
+    check(V.serve(H, hive, dev, n) is True, "vine: she eats at the basin")
+    check(abs(n.body.hunger - (0.6 - food["nutrition"] * 0.035)) < 1e-9 and abs(n.body.thirst - (0.6 - food["hydration"] * 0.025)) < 1e-9,
+          "vine: hunger and thirst fall as a bowl of gel would (%.3f, %.3f)" % (n.body.hunger, n.body.thirst))
+    check(abs(dev["st"]["pods"] - 0.8) < 1e-9, "vine: a meal takes a fifth of the pods")
+    b = V.bowl(H, hive, dev)
+    check(isinstance(b, dict) and b.get("k") == "hollow_gel" and b.get("n") == 1, "vine: a bowl of gel to carry into a pen")
+    while V.serve(H, hive, dev, n):
+        pass
+    check(dev["st"]["pods"] < 0.2 and V.bowl(H, hive, dev) is None and V.serve(H, hive, dev, n) is False, "vine: dry pods give nothing")
+    for _ in range(20):
+        H.s.clock.t += GAME_HOUR / 10.0
+        K.work(H, hive, dev, GAME_HOUR / 10.0, H.now())
+    check(dev["st"]["pods"] == 1.0, "vine: the pods fill again in two game hours")
+
+
+def test_fixtures():
+    from sentient.hollow import devices as D
+    from sentient.hollow import dev_fixtures as F
+    from sentient.hollow import units as U
+    from sentient.life.npc import NPC
+    from sentient.life.memory import GAME_HOUR, GAME_DAY
+    H = fake_h()
+    for t in (town("t1", "Ashford", 300, 300, "frost"), town("t2", "Brightwater", 5000, 5000, "sun")):
+        H.s.town_by_id[t["id"]] = t
+        H.s.towns.append(t)
+    hive = hive_rec(H, units=["mk1", "mk2", "kp1"])
+    rng = random.Random(9)
+    for nid, caste in (("mk1", "mask"), ("mk2", "mask"), ("kp1", "keeper")):
+        d = U.make_alien(rng, nid, hive, caste, "hearth", None, 4242)
+        d["pos"] = [0.5, 61.0, 0.5]
+        H.s.npcs.records[nid] = d
+        H.s.npcs.index[nid] = index_of(d, ax="unit", hcaste=caste)
+    vat = dev_rec(hive, "skinvat")
+    K = D.KINDS["skinvat"]
+    check(F.start(H, hive, vat, "mk1") is False, "skinvat: no face read out, nothing to grow")
+    hive["faces"] = 1
+    check(F.start(H, hive, vat, "kp1") is False, "skinvat: only a Mask wears a face")
+    check(F.start(H, hive, vat, "mk1") is True and hive["faces"] == 0 and vat["st"]["grow"] == 0.0, "skinvat: a face begins to grow (one used up)")
+    hive["faces"] = 1
+    check(F.start(H, hive, vat, "mk2") is False and hive["faces"] == 1, "skinvat: one face at a time")
+    old = H.s.npcs.records["mk1"]["name"]
+    H.s.npcs.records["mk1"]["hollow"]["form"] = "true"
+    H.s.npcs.records["mk1"]["hollow"]["mask"]["integrity"] = 0.1
+    for _ in range(12):
+        H.s.clock.t += GAME_DAY / 24.0
+        K.work(H, hive, vat, GAME_DAY / 24.0, H.now())
+    check(0.45 <= vat["st"]["grow"] <= 0.55, "skinvat: half grown in half a game day (%.2f)" % vat["st"]["grow"])
+    for _ in range(13):
+        H.s.clock.t += GAME_DAY / 24.0
+        K.work(H, hive, vat, GAME_DAY / 24.0, H.now())
+    rec = H.s.npcs.records["mk1"]
+    check(rec["name"] != old and rec["hollow"]["form"] == "mask" and rec["hollow"]["mask"]["integrity"] == 1.0,
+          "skinvat: grown, the Mask wears a new face (%s -> %s)" % (old, rec["name"]))
+    check(H.s.npcs.index["mk1"]["name"] == rec["name"] and H.s.app.fx("hollow_mask") and vat["st"]["grow"] == 0.0 and not vat.get("mask"),
+          "skinvat: the index knows the new name; fx hollow_mask; the vat is empty again")
+    # a Mask in the world
+    H.s.npcs.active["mk2"] = NPC(H.s.npcs.records["mk2"])
+    old2 = H.s.npcs.active["mk2"].name
+    check(F.start(H, hive, vat, "mk2") is True, "skinvat: a second face for a Mask in the world")
+    H.s.clock.t += GAME_DAY
+    K.work(H, hive, vat, GAME_DAY, H.now())
+    m2 = H.s.npcs.active["mk2"]
+    check(m2.name != old2 and any(m.get("t") == "npc_look" and m.get("id") == "mk2" for m in H.s.app.sent),
+          "skinvat: the Mask in the world changes face before everyone's eyes (npc_look)")
+    # rest niches
+    rest = dev_rec(hive, "rest", a=(0, 60, 0))
+    kp = NPC(H.s.npcs.records["kp1"])
+    kp.pos = [0.5, 61.0, 0.5]
+    H.s.npcs.active["kp1"] = kp
+    arm = kp.body.parts["l_forearm"]
+    arm["hp"] = arm["max"] * 0.4
+    healed = F.rest(H, kp, GAME_HOUR)
+    check(healed > 0 and abs(arm["hp"] - arm["max"] * 0.65) < 1e-6, "rest: an alien at a niche mends (%.0f%% of a part in a game hour)" % (F.MEND_H * 100))
+    kp.pos = [30.5, 61.0, 30.5]
+    check(F.rest(H, kp, GAME_HOUR) == 0.0, "rest: not away from a niche")
+    hum = NPC(person("hu1", seed=10))
+    hum.pos = [0.5, 61.0, 0.5]
+    check(F.rest(H, hum, GAME_HOUR) == 0.0, "rest: a niche mends none but the Hollow")
+    nx = dev_rec(hive, "nexus")
+    check(F.speak(H, hive, nx, True) is True and nx["st"]["glyphs"] == 1.0, "nexus: the glyphs light while the Cantor speaks")
+    check(F.speak(H, hive, nx, False) is True and nx["st"]["glyphs"] == 0.0, "nexus: and go dark")
+
+
+def test_gallery_cfg():
+    from sentient.hollow import gallery as G
+    from sentient.sim import display_cfg as DC
+    hives = [{"id": "h%d" % i, "seed": 1000 + i * 7919, "rot": i % 4} for i in range(40)]
+    ok_range = True
+    ok_pose = True
+    tastes = set()
+    for h in hives:
+        tastes.add(G.taste(h))
+        for cfg in [G.aesthetic(h)] + [G.variation(h, (40 + j * 4, 30, 7)) for j in range(4)]:
+            if DC.clean_cfg(cfg)[0] != cfg or set(cfg) != set(DC.SPEC):
+                ok_range = False
+            for k, sp in DC.SPEC.items():
+                if sp[0] == "f" and not (sp[1] <= cfg[k] <= sp[2]):
+                    ok_range = False
+            raw, felt = DC.strain(cfg)
+            if not (cfg["arm"] <= 0.2 and cfg["leg"] <= 0.08 and 0.0 <= cfg["hip"] <= 8.0 and cfg["tilt"] == 0.0
+                    and cfg["waist"] is False and raw < 0.15 and abs(cfg["rot"]) <= 15.0):
+                ok_pose = False
+            if not (cfg["scan"] is True and 0.2 <= cfg["veil"] <= 0.75 and cfg["hum"] <= 0.3):
+                ok_pose = False
+    check(ok_range, "gallery: every hive's taste and every stand's settings are clean display_cfg within its ranges")
+    check(ok_pose, "gallery: still, neutral poses (arms in, legs together, no tilt, no strain), the scan on, a veil, a low hum")
+    check(tastes == {"violet", "green", "cold"}, "gallery: violet, green and cold-white tastes %s" % sorted(tastes))
+    h = hives[3]
+    check(G.aesthetic(h) == G.aesthetic(dict(h)), "gallery: a hive's taste is its own, from its seed")
+    v1, v2 = G.variation(h, (1, 2, 3)), G.variation(h, (5, 2, 3))
+    check(v1 != v2 and all(v1[k] == v2[k] for k in ("arm", "leg", "hip", "tilt", "color", "field", "scan", "face")),
+          "gallery: each stand a little different, the pose and colours the hive's")
+    check(G.aesthetic({"seed": 5, "rot": 1})["face"] == 270.0 and G.aesthetic({"seed": 5, "rot": 0})["face"] == 180.0,
+          "gallery: the stands face the gallery's walk however the hive is turned")
+
+
+# ====================================================================== 2. the smoke world
+class FakeWS:
+    def __init__(self):
+        self.out = []
+
+    def send_json(self, m):
+        self.out.append(m)
+        if len(self.out) > 6000:
+            del self.out[:3000]
+
+    def send_text(self, t):
+        try:
+            self.send_json(json.loads(t))
+        except Exception:
+            pass
+
+
+def smoke(seed):
+    from sentient.app import App
+    from sentient.core import errors
+    from sentient.items import items as I
+    from sentient.hollow import gallery as G
+    from sentient.hollow import dev_maw as MW
+    from sentient.hollow import devices as D
+    t0 = time.time()
+    data = tempfile.mkdtemp(prefix="hollow_work_")
+    app = App(ROOT, data)
+    try:
+        app.settings["llm"]["enabled"] = False
+        ok, d = app.new_world({"name": "Hollow work", "seed": seed, "size": 2048, "party": False, "world": {"hollow": "always"}})
+        while not (app.job.get("done") or app.job.get("error")):
+            time.sleep(0.2)
+        check(ok and not app.job.get("error"), "smoke: a 2048 world with hives (%.1f s)" % (time.time() - t0))
+        s = app.session
+        s.stop()
+        ws = FakeWS()
+        conn = app.connect(ws)
+        s._handle(conn, {"t": "join", "mature": True})
+        H = s.hollow
+        for i in range(800):
+            s._tick(0.05)
+            if H.rolled and not getattr(H, "_found_q", None) and H.hives and i > 40:
+                break
+        check(bool(H.hives), "smoke: hives founded (%d)" % len(H.hives))
+        if not H.hives:
+            return
+        hive = next(iter(H.hives.values()))
+        maw = next(dv for dv in hive["devices"].values() if dv["kind"] == "maw")
+        p = s.player
+        a = maw["stand"]
+        p.pos = [a[0] + 0.5, a[1] + 0.01, a[2] - 2.5]
+        w = s.world
+        cx, cz = int(hive["x"]) >> 4, int(hive["z"]) >> 4
+        for dx in range(-5, 6):
+            for dz in range(-5, 6):
+                w.request(cx + dx, cz + dz)
+        for dx in range(-5, 6):
+            for dz in range(-5, 6):
+                w.wait_chunk(cx + dx, cz + dz, 60)
+        t1 = time.time()
+        for i in range(120):
+            s._tick(0.05)
+        mgr = s.npcs
+        act = [nid for nid in hive["captives"] if nid in mgr.active]
+        check(len(act) >= 2, "smoke: the hive's captives come into the world near the player (%d)" % len(act))
+        section("world and hive", t0)
+        # ---------------------------------------------------------------- the Maw, end to end
+        keepers = H.units_of(hive, "keeper")
+        by = keepers[0] if keepers else (hive.get("cantor") or hive["units"][0])
+        cands = [mgr.active[nid] for nid in act if (mgr.active[nid].d.get("ahold") or {}).get("kind") in ("berth", "frame", "cocoon", "cradle")]
+        n = cands[0] if cands else mgr.active[act[0]]
+        if n.d.get("ahold"):
+            H.devices.release(n, "transfer", by)
+        n.inv.add(I.make("bread", 2))
+        n.d["med"]["mark"] = False
+        (n.d.get("taken") or {})["mark"] = False
+        sent0 = len(ws.out)
+        tm = time.time()
+        why = MW.intake(H, hive, maw, n, by)
+        check(why is None and (n.d.get("ahold") or {}).get("kind") == "maw", "maw: a Keeper walks her into the Maw (%s)" % why)
+        check(maw["st"].get("busy") is True, "maw: st.busy while it works")
+        moved_at = None
+        for i in range(260):
+            s._tick(0.05)
+            if moved_at is None and (n.d.get("ahold") or {}).get("kind") != "maw":
+                moved_at = (i + 1) * 0.05
+        fx = [m for m in ws.out[sent0:] if m.get("t") == "fx"]
+        check(any(m.get("kind") == "hollow_maw" and m.get("id") == n.id for m in fx), "maw: the feelers sweep her (fx hollow_maw)")
+        check(not n.inv.count("bread") and float(n.wallet or 0.0) == 0.0, "maw: nothing is left on her (items and purse)")
+        check(n.d["med"].get("mark") is True and n.d["taken"].get("mark") is True and n.body.parts["l_hand"]["pain"] >= 0.5,
+              "maw: the mark is burned into the back of her left hand (med.mark, taken.mark, pain)")
+        check(any(m.get("kind") == "hollow_mark" and m.get("id") == n.id for m in fx), "maw: fx hollow_mark")
+        check(moved_at is not None and 6.0 <= moved_at <= 9.5, "maw: through in six to eight real seconds or so (%s s)" % moved_at)
+        ah = n.d.get("ahold") or {}
+        orders = [o for o in hive.get("orders") or () if o.get("id") == n.id and o.get("to") == "pen"]
+        check((ah.get("kind") not in (None, "maw") and ah.get("how")) or (not ah and orders),
+              "maw: on to her first station (%s) or out with an order for a pen" % (ah.get("kind") or "none"))
+        check(not any(maw["occ"]) and maw["st"].get("busy") is False, "maw: empty and at rest again")
+        section("maw (%.1f s)" % (time.time() - tm), t0)
+        # the player under the arch: only a twitch
+        p.pos = [maw["a"][0] + 0.5, maw["a"][1] + 0.01, maw["a"][2] + 0.5]
+        sent0 = len(ws.out)
+        for i in range(80):                       # (the hive's beat: about every second or two near the player)
+            s._tick(0.05)
+        tw = [m for m in ws.out[sent0:] if m.get("t") == "fx" and m.get("kind") == "hollow_maw" and m.get("twitch")]
+        check(bool(tw) and not any(maw["occ"]), "maw: under the arch the feelers twitch after the player, nothing more")
+        # ---------------------------------------------------------------- the gallery
+        tg = time.time()
+        ds = s.displays
+        cell = tuple(hive["stands"][0])
+        p.pos = [cell[0] + 0.5, cell[1] + 0.01, cell[2] + 3.5]
+        for i in range(60):
+            s._tick(0.05)
+        tile = ds.tile(cell)
+        check(tile is not None and not tile.get("occ"), "gallery: the hive's stand is loaded and empty")
+        act = [nid for nid in hive["captives"] if nid in mgr.active and nid != n.id]
+        berth = [mgr.active[nid] for nid in act if (mgr.active[nid].d.get("ahold") or {}).get("kind") == "berth"]
+        g = berth[0] if berth else mgr.active[act[0]]
+        g.d["med"].update({"plasma": 0.0, "strain": 0.0, "hoarse": 0.0, "bone": 1.0})
+        orders = G.stock(H, hive)
+        check(all(o["to"].startswith("stand:") and o["why"] == "gallery" for o in orders) and (orders or not berth),
+              "gallery: stock() leaves orders for the empty stands (%d)" % len(orders))
+        wrights = H.units_of(hive, "wright") or [by]
+        old_dev = (g.d.get("ahold") or {}).get("dev")
+        got, why = G.place(H, hive, g, cell, wrights[0])
+        check(got is g and why is None and (g.d.get("display") or {}).get("at") == list(cell), "gallery: placed on the stand through enter_active (%s)" % why)
+        tile = ds.tile(cell)
+        want = G.variation(hive, cell)
+        from sentient.sim import display_cfg as DC
+        check(tile.get("occ") == g.id and DC.clean_cfg(tile.get("cfg"))[0] == want, "gallery: the stand holds her with its own variation of the hive's taste")
+        od = H.devices.get(old_dev)[1] if old_dev else None
+        check(not g.d.get("ahold") and (od is None or g.id not in od["occ"]), "gallery: out of her device first")
+        check((mgr.index[g.id].get("taken") or {}).get("stage") == "gallery" and g.d["taken"]["stage"] == "gallery",
+              "gallery: she is the gallery's now (taken.stage), no device's")
+        check(H.devices.held_count(hive) == sum(1 for dv in hive["devices"].values() for o in dv["occ"] if o)
+              and g.id not in [o for dv in hive["devices"].values() for o in dv["occ"]], "gallery: no device slot is hers (the stand's hold)")
+        check(G.study(H, hive, wrights[0], cell) is True and G.study(H, hive, wrights[0], cell) is False,
+              "gallery: a Wright adjusts the stand through its own settings, now and then")
+        cfg = DC.clean_cfg(ds.tile(cell).get("cfg"))[0]
+        check(cfg["scan"] is True and cfg["arm"] == want["arm"] and cfg["leg"] == want["leg"] and cfg["hip"] == want["hip"],
+              "gallery: ... the scan, the turn, the veil - never the pose")
+        got2, why2 = G.place(H, hive, mgr.active[act[-1]], cell, wrights[0])
+        check(got2 is None and why2, "gallery: an occupied stand refuses another (%s)" % why2)
+        # a stand that refuses once she is out of her device: back into it she goes
+        cell2 = tuple(hive["stands"][1]) if len(hive["stands"]) > 1 else None
+        other = [mgr.active[nid] for nid in act if nid != g.id and (mgr.active[nid].d.get("ahold") or {}).get("kind") == "berth"]
+        blocker = next((mgr.active[u] for u in hive["units"] if u in mgr.active and u != wrights[0]), None)
+        if cell2 is not None and other and blocker is not None and ds.tile(cell2) is not None and not ds.tile(cell2).get("occ"):
+            o = other[0]
+            was = dict(o.d["ahold"])
+            bpos = list(blocker.pos)
+            blocker.pos = [cell2[0] + 0.5, cell2[1] + 0.3, cell2[2] + 0.5]
+            got3, why3 = G.place(H, hive, o, cell2, wrights[0])
+            blocker.pos = bpos
+            back = o.d.get("ahold") or {}
+            check(got3 is None and why3 and back.get("dev") == was["dev"] and back.get("slot") == was["slot"] and not o.d.get("display"),
+                  "gallery: a stand that refuses her (%s) - she is put back in her berth" % why3)
+        ds.release(g, "menu", by=p.id)
+        G.tidy(H, hive)
+        check(not g.d.get("display") and (mgr.index[g.id].get("taken") or {}).get("stage") == "loose",
+              "gallery: let down from the stand she is loose in the hive again")
+        section("gallery (%.1f s)" % (time.time() - tg), t0)
+        # ---------------------------------------------------------------- the panels: the player jams the wheel, reads a loom
+        from sentient.hollow import dev_dynamo as DY
+        dyn = next((dv for dv in hive["devices"].values() if dv["kind"] == "dynamo"), None)
+        if dyn is not None:
+            sd = dyn["stand"]
+            p.pos = [sd[0] + 0.5, sd[1] + 0.01, sd[2] + 0.5]
+            sent0 = len(ws.out)
+            s._handle(conn, {"t": "hdev_open", "pos": dyn["a"]})
+            panel = [m for m in ws.out[sent0:] if m.get("t") == "hdev_open"]
+            check(panel and any(x["a"] == "jam" and x["enabled"] for x in panel[-1]["actions"]),
+                  "dynamo: the player's panel offers 'Jam the axle'")
+            s._handle(conn, {"t": "hdev_act", "pos": dyn["a"], "a": "jam", "slot": 0})
+            check(dyn["st"].get("jam") is True and dyn["st"].get("spin") == 0.0, "dynamo: jammed from the panel - the wheel stops dead")
+            s._handle(conn, {"t": "hdev_act", "pos": dyn["a"], "a": "unjam", "slot": 0})
+            check(dyn["st"].get("jam") is True, "dynamo: the panel cannot restart it")
+            for i in range(40):
+                s._tick(0.05)
+            check(dyn["st"].get("spin") == 0.0, "dynamo: the jammed wheel stays still in the hive's beat")
+            check(DY.unjam(H, hive, dyn, hive["units"][0]) is True and not dyn["st"].get("jam"), "dynamo: the hive's own unjam it")
+            s._handle(conn, {"t": "hdev_close", "pos": dyn["a"]})
+        loom = next((dv for dv in hive["devices"].values() if dv["kind"] == "loom" and any(dv["occ"])), None)
+        if loom is not None:
+            sd = loom["stand"]
+            p.pos = [sd[0] + 0.5, sd[1] + 0.01, sd[2] + 0.5]
+            sent0 = len(ws.out)
+            s._handle(conn, {"t": "hdev_open", "pos": loom["a"]})
+            panel = [m for m in ws.out[sent0:] if m.get("t") == "hdev_open"]
+            vit = ((panel[-1]["occ"][0] or {}).get("vit") or {}) if panel else {}
+            check("strain" in vit and "made" in vit and "crowned" in panel[-1].get("describe", ""),
+                  "loom: its panel shows her strain and the parts made, and says she stays crowned %s" % vit)
+            s._handle(conn, {"t": "hdev_close", "pos": loom["a"]})
+        # ---------------------------------------------------------------- the devices at work near the player
+        tw0 = time.time()
+        p.pos = [hive["x"] + 0.5, hive["y"] + 1.01, hive["z"] + 0.5]
+        for i in range(400):
+            s._tick(0.05)
+        kinds = {}
+        for dv in hive["devices"].values():
+            kinds.setdefault(dv["kind"], []).append(dv)
+        dyn = [dv for dv in kinds.get("dynamo", []) if any(dv["occ"])]
+        if dyn:
+            check(any(dv["st"].get("spin", 0) > 0 or dv["st"].get("jam") for dv in dyn), "work: the dynamo turns with walkers on it %s" % [dv["st"] for dv in dyn])
+        orgs = kinds.get("organ", [])
+        if any(o for dv in orgs for o in dv["occ"]):
+            check(all(dv["st"].get("n", 0) >= 1 for dv in orgs), "work: the organ's alcoves know the chord's voices")
+        looms = [dv for dv in kinds.get("loom", []) if any(dv["occ"])]
+        if looms:
+            check(all("tray" in dv["st"] for dv in looms), "work: the looms keep their trays %s" % [dv["st"] for dv in looms][:3])
+        mine = []
+        for sig, rec in errors._seen.items():
+            if any(isinstance(f, tuple) and f and f[0] in MINE for f in sig[1:]):
+                mine.append((sig, rec.get("total")))
+        check(not mine, "smoke: no error from these modules %s" % mine[:3])
+        section("devices at work (%.1f s)" % (time.time() - tw0), t0)
+    finally:
+        try:
+            app.unload()
+        except Exception:
+            pass
+        shutil.rmtree(data, ignore_errors=True)
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    seed = int(args[0]) if args else 777
+    t0 = time.time()
+    for name, fn in (("loom", test_loom), ("memory", test_memory), ("organ", test_organ), ("dynamo", test_dynamo),
+                     ("echo", test_echo), ("vine", test_vine), ("fixtures", test_fixtures), ("gallery cfg", test_gallery_cfg)):
+        t = time.time()
+        try:
+            fn()
+        except Exception:
+            import traceback
+            traceback.print_exc()
+            check(False, "%s: ran without an exception" % name)
+        section(name, t)
+    section("unit checks", t0)
+    if "--unit" not in sys.argv:
+        smoke(seed)
+    section("all", t0)
+    print("ALL OK" if not FAILS else "%d FAILED" % len(FAILS))
+    sys.exit(1 if FAILS else 0)
+
+
+if __name__ == "__main__":
+    main()
