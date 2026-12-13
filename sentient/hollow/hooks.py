@@ -224,19 +224,29 @@ def percept(mgr, n, o, pc):
 
 
 def seen_by(mgr, n, now):
-    """After a person's perception pass: hand what they saw of the Hollow to the town watch (terror, suspicion, hope)."""
+    """After a person's perception pass: hand what they saw of the Hollow to the town watch (terror, suspicion, hope), and
+    to someone they once held, the flashback it brings (captive_mind.flashback)."""
     H = H_of(mgr)
-    if H is None or H.watch is None:
+    if H is None:
         return
-    fn = getattr(H.watch, "perceived", None)
-    if fn is None:
-        return
+    fn = getattr(H.watch, "perceived", None) if H.watch is not None else None
+    scar = n.d.get("hollow_scar") if not n.d.get("taken") else None
     for pc in getattr(n, "percepts", ()) or ():
-        if pc.get("kind") == "person" and (pc.get("hollow") or pc.get("mask") is not None or pc.get("held") or pc.get("taken")):
+        if pc.get("kind") != "person":
+            continue
+        if not (pc.get("hollow") or pc.get("mask") is not None or pc.get("held") or pc.get("taken")):
+            continue
+        if fn is not None:
             try:
                 fn(n, pc, now)
             except Exception:
                 errors.report("the Hollow: what someone saw", who=n.id)
+        if scar and (pc.get("hollow") or (pc.get("mask") or 0.0) > 0.5):
+            try:
+                from . import captive_mind as CM
+                CM.flashback(H, n, "alien" if pc.get("hollow") else "mask", pc.get("id"))
+            except Exception:
+                errors.report("the Hollow: a flashback", who=n.id)
 
 
 # ====================================================================== doors, cages, goods
