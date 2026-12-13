@@ -86,13 +86,17 @@ async function main() {
   const c = [hv.x, hv.y, hv.z];
   add({ name: 'air_day', pos: [c[0] + 0.5, c[1] + 48, c[2] + 70], yaw: 0, pitch: -0.62, hour: 12, tag: 'air' });
   add({ name: 'air_night', pos: [c[0] + 0.5, c[1] + 48, c[2] + 70], yaw: 0, pitch: -0.62, hour: 23, tag: 'air' });
-  if (a.gate_out) add({ name: 'gate', ...facing(a.gate_out, 0, 0, 0, 0), tag: 'gate', pos: [a.gate_out[0] + 0.5, a.gate_out[1] + 2.4, a.gate_out[2] + 0.5], hour: 17 });
+  if (a.gate_out) {
+    // outside the gate, a little back from it, looking at the hive's middle (whatever way the hive is turned)
+    const gx = a.gate_out[0] + 0.5, gz = a.gate_out[2] + 0.5, ox = gx - (c[0] + 0.5), oz = gz - (c[2] + 0.5), ol = Math.hypot(ox, oz) || 1;
+    add({ name: 'gate', pos: [gx + ox / ol * 9, a.gate_out[1] + 3.2, gz + oz / ol * 9], yaw: Math.atan2(ox, oz), pitch: -0.08, hour: 17, tag: 'gate' });
+  }
   if (a.pad) add({ name: 'pad', pos: [a.pad[0] + 0.5, a.pad[1] + 9, a.pad[2] + 16], yaw: 0, pitch: -0.45, hour: 21, tag: 'pad' });
   // the devices: one shot per kind, the occupied one first
   const byKind = {};
   for (const d of hv.devices) (byKind[d.kind] = byKind[d.kind] || []).push(d);
   const CAM = { berth: [2.6, 1.0, -0.3], frame: [3.0, 1.7, -0.1], cocoon: [2.8, 1.7, -0.05], loom: [2.4, 1.8, -0.25], memory: [2.6, 1.9, -0.3],
-    cradle: [4.0, -1.4, 0.25], organ: [3.4, 2.0, 0.0], dynamo: [7.0, -0.4, 0.05], maw: [6.0, 2.2, -0.05], echo: [2.8, 1.7, -0.1], vine: [3.0, -0.5, 0.15],
+    cradle: [4.0, -1.4, 0.25], organ: [3.4, 2.0, 0.0], dynamo: [7.0, -0.4, 0.05], maw: [6.0, 2.2, -0.05], echo: [2.8, 1.7, -0.1], vine: [5.5, 1.2, -0.05],
     skinvat: [2.6, 1.6, -0.15], rest: [2.6, 1.6, -0.1], nexus: [4.0, 2.4, -0.25] };
   for (const [kind, list] of Object.entries(byKind)) {
     const d = list.find((x) => x.occ && x.occ.length) || list[0];
