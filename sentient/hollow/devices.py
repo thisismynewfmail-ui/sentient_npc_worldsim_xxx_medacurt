@@ -44,6 +44,11 @@ USE_R = 6.0                   # the player opens a device's panel from this clos
 PUSH_MIN = 1.2                # real seconds between two state pushes of one device (a change in between waits)
 HIVE_ENV = {"temp_c": 19.0, "sheltered": True, "wet": 0.0, "raining": False}    # the air of the halls (warm, still)
 FED_MAX = 0.45                # a feeding device keeps hunger and thirst below this
+try:
+    from ..life.body import PARTS as _BODY_PARTS
+    _INTIMATE = {k: bool(v[5]) for k, v in _BODY_PARTS.items()}
+except Exception:                                       # (unknown parts count as intimate: never touched)
+    _INTIMATE = {}
 CROWNED = ("loom", "dynamo")  # forced labour: only a crowned woman works these
 KINDS = {}
 
@@ -95,6 +100,10 @@ class Kind:
     warmth = 0.9                     # the body's warmth in it (clothes + the device)
     exertion = 0.08                  # the body's exertion in it (env exertion)
     conscious_floor = 0.0            # consciousness never below this while held (a device that keeps her awake)
+    # where the device grips the body, felt through the body's own sense of touch every few seconds while she is held
+    # ((part, kind, intensity)): the barbs in her forearms, the halo's needles at her scalp, the resin at her back.  Never
+    # an intimate part (body.PARTS): the framework drops any that is.
+    touches = ()
 
     # -- where --------------------------------------------------------------------------------------------------------
     def body_at(self, dev, slot, n=None):
@@ -834,6 +843,11 @@ class Devices:
             if now >= getattr(n, "next_observe", 0.0):
                 n.next_observe = now + 2.5
                 SOCIETY.observe(mgr, n, now)
+        if k.touches and not n.body.unconscious and now >= rt.get("touch_t", 0.0):
+            rt["touch_t"] = now + random.uniform(3.0, 7.0)
+            part, kind, inten = random.choice(k.touches)
+            if not _INTIMATE.get(part, True):
+                n.body.sense(part, kind, inten * random.uniform(0.7, 1.15), None, {"hollow": dev["kind"]})
         if n.body.sensations and not n.body.unconscious:
             sens, n.body.sensations = n.body.sensations, []
             for ev in sens:

@@ -26,6 +26,8 @@ class Berth(Kind):
     noun = "the stasis pod"
     describe = "A coffin pod of ribbed resin under a fogged green lid: the hive's store. Nothing in it ages, heals or wears."
     pose = "berth"
+    touches = (("l_forearm", "pressure", 0.3), ("r_forearm", "pressure", 0.3), ("l_shin", "pressure", 0.25),
+               ("r_shin", "pressure", 0.25), ("head", "pressure", 0.2))     # resin bands, the breathing mask
     free_label = "Open the pod"
     free_s = 3.0
     stasis = True
@@ -46,6 +48,8 @@ class Frame(Kind):
     noun = "the harvest frame"
     describe = "An upright ribcage of black chitin; two barbed lines draw plasma up into the Lumen Gland, where it sets into gems."
     pose = "frame"
+    touches = (("l_forearm", "pain", 0.35), ("r_forearm", "pain", 0.35), ("l_hand", "pressure", 0.4), ("r_hand", "pressure", 0.4),
+               ("back", "pressure", 0.3), ("l_foot", "pressure", 0.3), ("r_foot", "pressure", 0.3))   # barbs, cuffs, the rest
     free_label = "Unclamp her"
     free_s = 2.5
     draw = 0.02
@@ -58,6 +62,8 @@ class Cocoon(Kind):
     noun = "the cocoon"
     describe = "A shell of amber resin rooted by tendrils; it leaches minerals from her bones and grows geodes on its skin."
     pose = "cocoon"
+    touches = (("back", "pressure", 0.5), ("l_upper_arm", "pressure", 0.4), ("r_upper_arm", "pressure", 0.4),
+               ("l_thigh", "pressure", 0.4), ("r_thigh", "pressure", 0.4), ("neck", "pressure", 0.35), ("abdomen", "cold", 0.3))
     free_label = "Cut her out"
     free_s = 8.0
     draw = 0.005
@@ -72,6 +78,8 @@ class Loom(Kind):
     noun = "the labour loom"
     describe = "A bench of fused bone; graft sleeves of tendrils move a crowned worker's hands to make the hive's parts."
     pose = "loom"
+    touches = (("l_forearm", "grab", 0.45), ("r_forearm", "grab", 0.45), ("l_hand", "grab", 0.5), ("r_hand", "grab", 0.5),
+               ("neck", "pain", 0.25))                                    # the graft sleeves; the crown's cables at the nape
     free_label = "Draw her arms free"
     free_s = 3.0
     fed = False
@@ -90,6 +98,7 @@ class Memory(Kind):
     noun = "the memory loom"
     describe = "A reclined chair of bone under a halo of glass needles: it reads out what she knows - her town, her roads, her people."
     pose = "memory"
+    touches = (("head", "pain", 0.45), ("head", "pressure", 0.4), ("neck", "pressure", 0.3))   # the needle halo, the lens ring
     free_label = "Lift the halo"
     free_s = 2.0
     draw = 0.03
@@ -106,6 +115,7 @@ class Cradle(Kind):
     noun = "the hush cradle"
     describe = "A membrane chrysalis hanging on fleshy cords; its sweet vapour sedates, and the drained and the hurt recover in it."
     pose = "cradle"
+    touches = (("back", "pressure", 0.2), ("l_upper_arm", "cold", 0.2), ("l_thigh", "pressure", 0.2))   # the wet membrane
     free_label = "Cut her down"
     free_s = 3.0
     draw = 0.005
@@ -122,6 +132,7 @@ class Organ(Kind):
     noun = "the choir organ"
     describe = "An alcove fused to pipes of bone; a resonator at her throat makes her hum, and her voice carries the hive's will."
     pose = "organ"
+    touches = (("back", "pressure", 0.5), ("neck", "pressure", 0.45), ("neck", "pain", 0.3))   # the plate, the resonator sac
     free_label = "Unfasten her"
     free_s = 4.0
 
@@ -133,6 +144,7 @@ class Dynamo(Kind):
     noun = "the dynamo wheel"
     describe = "A great wheel of ribs and membrane; crowned walkers turn it step after step, and its coil powers the hive."
     pose = "wheel"
+    touches = (("l_foot", "pain", 0.35), ("r_foot", "pain", 0.35), ("l_shin", "pressure", 0.3), ("r_shin", "pressure", 0.3))
     slots = 3
     free_label = "Step her off the wheel"
     free_s = 2.0
@@ -158,6 +170,8 @@ class Maw(Kind):
     noun = "the sorting maw"
     describe = "An arch of fused ribs like a jaw: its feelers strip whatever is left, scan her, and burn the hive's mark into her hand."
     pose = "maw"
+    touches = (("l_hand", "grab", 0.5), ("r_hand", "grab", 0.4), ("l_upper_arm", "grab", 0.4), ("back", "tickle", 0.4),
+               ("neck", "grab", 0.35), ("head", "touch", 0.3))           # the feelers sweeping her
     capacity = False
     free_label = "Pull her out"
     free_s = 1.5
@@ -171,6 +185,7 @@ class Echo(Kind):
     noun = "the echo cistern"
     describe = "A bell of dark glass over a kneeling woman, a probe at her throat: it makes her speak, and keeps her voice."
     pose = "echo"
+    touches = (("neck", "pain", 0.45), ("neck", "pressure", 0.4), ("l_shin", "pressure", 0.3), ("r_shin", "pressure", 0.3))
     free_label = "Lift the bell"
     free_s = 2.5
     draw = 0.01
