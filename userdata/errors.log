@@ -1,0 +1,86 @@
+[error in writing history.json] 2026-12-10 10:02:49
+Traceback (most recent call last):
+  File "C:\Users\Drew\Desktop\sentient_npc_testing_worldsim\sentient\persist\writer.py", line 116, in _run
+    _write_now(path, data)
+    ~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\Drew\Desktop\sentient_npc_testing_worldsim\sentient\persist\writer.py", line 100, in _write_now
+    f.write(data)
+    ~~~~~~~^^^^^^
+OSError: [Errno 28] No space left on device
+2026-12-10 10:08:10 [error] the OSError at writer.py:100 in _write_now happened 47 more times in the last 321 s (48 in all)
+2026-12-10 10:08:11 [error] the OSError at writer.py:99 in _write_now happened 23 more times in the last 319 s (24 in all)
+2026-12-10 10:13:58 [error] the OSError at writer.py:100 in _write_now happened 1 more time in the last 348 s (49 in all)
+2026-12-10 10:14:00 [error] the OSError at writer.py:99 in _write_now happened 1 more time in the last 349 s (25 in all)
+[error in serving /api/menu_npc/greet] 2026-12-10 10:14:00
+OSError: [Errno 28] No space left on device
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "C:\Users\Drew\Desktop\sentient_npc_testing_worldsim\sentient\net\server.py", line 104, in do_POST
+    code, obj, ctype = app.http_post(url.path[5:], body)
+                       ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Drew\Desktop\sentient_npc_testing_worldsim\sentient\app.py", line 315, in http_post
+    return 200, greeting(self) or {"say": ""}, "json"
+                ~~~~~~~~^^^^^^
+  File "C:\Users\Drew\Desktop\sentient_npc_testing_worldsim\sentient\ai\menu_npc.py", line 47, in greeting
+    app.save_profile()
+    ~~~~~~~~~~~~~~~~^^
+  File "C:\Users\Drew\Desktop\sentient_npc_testing_worldsim\sentient\app.py", line 102, in save_profile
+    self._write_json(self.profile_path, self.profile)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Drew\Desktop\sentient_npc_testing_worldsim\sentient\app.py", line 94, in _write_json
+    with open(tmp, "w", encoding="utf-8") as f:
+         ~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+OSError: [Errno 28] No space left on device
+2026-12-10 10:19:53 [error] the OSError at writer.py:100 in _write_now happened 24 more times in the last 355 s (73 in all)
+2026-12-10 10:19:53 [error] the OSError at writer.py:99 in _write_now happened 23 more times in the last 354 s (48 in all)
+2026-12-10 10:25:41 [error] the OSError at writer.py:100 in _write_now happened 142 more times in the last 348 s (215 in all)
+2026-12-10 10:25:41 [error] the OSError at writer.py:99 in _write_now happened 103 more times in the last 347 s (151 in all)
+[error in writing weather.json] 2026-12-11 14:36:41
+Traceback (most recent call last):
+  File "C:\Users\Drew\Desktop\sentient_npc_testing_worldsim\sentient\persist\writer.py", line 116, in _run
+    _write_now(path, data)
+    ~~~~~~~~~~^^^^^^^^^^^^
+  File "C:\Users\Drew\Desktop\sentient_npc_testing_worldsim\sentient\persist\writer.py", line 100, in _write_now
+    f.write(data)
+    ~~~~~~~^^^^^^
+OSError: [Errno 28] No space left on device
+2026-12-11 14:40:58 [error] the OSError at writer.py:100 in _write_now happened 2 more times in the last 257 s (3 in all)
+[error in npc update (n744)] 2026-12-11 14:45:05
+Traceback (most recent call last):
+  File "C:\Users\Drew\Desktop\sentient_npc_testing_worldsim\sentient\sim\npcs.py", line 1032, in step
+    self._update_npc(n, dt, gh, now)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users\Drew\Desktop\sentient_npc_testing_worldsim\sentient\sim\npcs.py", line 1121, in _update_npc
+    self._update_npc_inner(n, dt, gh, now)
+    ~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^
+  File "C:\Users\Drew\Desktop\sentient_npc_testing_worldsim\sentient\sim\npcs.py", line 1190, in _update_npc_inner
+    self._perceive(n, now)
+    ~~~~~~~~~~~~~~^^^^^^^^
+  File "C:\Users\Drew\Desktop\sentient_npc_testing_worldsim\sentient\sim\npcs.py", line 1430, in _perceive
+    lvl, yaw, d = P.hear(w, eye, nz, sens)
+                  ~~~~~~^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Drew\Desktop\sentient_npc_testing_worldsim\sentient\ai\perception.py", line 167, in hear
+    occl = raycast_visibility(world, ear, noise.pos, max_steps=48) if d < 48 else 0.5
+           ~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\Drew\Desktop\sentient_npc_testing_worldsim\sentient\ai\perception.py", line 72, in raycast_visibility
+    bid = world.get(ix, iy, iz)
+          ^^^^^^^^^
+AttributeError: 'float' object has no attribute 'get'
+2026-12-11 14:45:41 [error] the AttributeError at perception.py:72 in raycast_visibility happened 755 more times in the last 36 s (756 in all, 27 people)
+2026-12-11 14:47:15 [error] the AttributeError at perception.py:72 in raycast_visibility happened 253 more times in the last 94 s (1009 in all, 29 people)
+2026-12-11 14:47:45 [error] the AttributeError at perception.py:72 in raycast_visibility happened 437 more times in the last 30 s (1446 in all, 31 people)
+2026-12-11 14:49:01 [error] the AttributeError at perception.py:72 in raycast_visibility happened 278 more times in the last 76 s (1724 in all, 33 people)
+2026-12-11 14:49:31 [error] the AttributeError at perception.py:72 in raycast_visibility happened 628 more times in the last 30 s (2352 in all, 38 people)
+2026-12-11 14:50:41 [error] the AttributeError at perception.py:72 in raycast_visibility happened 658 more times in the last 70 s (3010 in all, 38 people)
+2026-12-11 14:51:25 [error] the AttributeError at perception.py:72 in raycast_visibility happened 754 more times in the last 44 s (3764 in all, 39 people)
+2026-12-11 14:51:55 [error] the AttributeError at perception.py:72 in raycast_visibility happened 435 more times in the last 30 s (4199 in all, 39 people)
+2026-12-11 14:56:01 [error] the AttributeError at perception.py:72 in raycast_visibility happened 196 more times in the last 245 s (4395 in all, 39 people)
+2026-12-11 14:56:34 [error] the AttributeError at perception.py:72 in raycast_visibility happened 695 more times in the last 34 s (5090 in all, 40 people)
+2026-12-11 14:57:10 [error] the AttributeError at perception.py:72 in raycast_visibility happened 373 more times in the last 36 s (5463 in all, 40 people)
+2026-12-11 14:57:41 [error] the AttributeError at perception.py:72 in raycast_visibility happened 467 more times in the last 31 s (5930 in all, 40 people)
+2026-12-11 14:58:17 [error] the AttributeError at perception.py:72 in raycast_visibility happened 611 more times in the last 36 s (6541 in all, 40 people)
+2026-12-11 14:58:50 [error] the AttributeError at perception.py:72 in raycast_visibility happened 683 more times in the last 32 s (7224 in all, 40 people)
+2026-12-11 14:59:20 [error] the AttributeError at perception.py:72 in raycast_visibility happened 639 more times in the last 31 s (7863 in all, 40 people)
+2026-12-11 15:05:23 [error] the AttributeError at perception.py:72 in raycast_visibility happened 617 more times in the last 362 s (8480 in all, 40 people)
