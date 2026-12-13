@@ -653,6 +653,8 @@ class Devices:
         rtk = n.d.get("taken")
         if isinstance(rtk, dict) and why != "transfer":
             rtk["stage"] = "loose"                  # (out of the machine, still inside the hive: loose until she gets away)
+            rtk.pop("dev", None)
+            rtk.pop("slot", None)
         bp = n.body.pregnant
         if bp and bp.get("paused") is not None:
             # (time stood still for it while held in a stasis device: due moves on by the time held)
@@ -697,6 +699,13 @@ class Devices:
         except Exception:
             pass
         n.d["placed"] = {"t": round(self._now(), 1), "by": ah.get("by"), "how": "hollow", "from": ah.get("at")}
+        if ah.get("kind") in CROWNED and why in ("freed", "rescued") and n.d.get("crown"):
+            # freed from the loom or the wheel: the crown is prised off too, or it would only walk her back to work
+            try:
+                from . import holds as HOLDS
+                HOLDS.crown_off(self.H, n, why="prised", by=by, conn=conn)
+            except Exception:
+                errors.report("a Hollow device: the crown prised off with her release", who=n.id)
         if why != "death":
             try:
                 self.CM.on_release(self.H, n, ah, why, by)
@@ -875,7 +884,8 @@ class Devices:
         if n.body.sensations and not n.body.unconscious:
             sens, n.body.sensations = n.body.sensations, []
             for ev in sens:
-                mgr._feel(n, ev, now)
+                if ev.get("kind") in ("pain", "impact", "hit"):
+                    mgr._feel(n, ev, now)            # (a blow is felt as a blow; any other touch is the captive mind's to read)
                 try:
                     self.CM.on_touch(self.H, n, ev, ah, rt)
                 except Exception:

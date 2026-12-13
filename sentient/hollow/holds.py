@@ -1575,6 +1575,7 @@ class Crowned(A.Action):
             hive, dev = H.devices.get(task.get("dev"))
             if dev is not None:
                 _serve(H, npc, hive, dev)
+            self.servings = 1
             self.eat_t = random.uniform(5.0, 8.0)
             npc.mind.feel("disgust", 0.3, None, "the gel tastes of nothing and copper", None, now)
             self._label(npc, "eating at the Nutrient Vine")
@@ -1637,8 +1638,18 @@ class Crowned(A.Action):
         npc.anim = "eat"
         npc.vel[0] = npc.vel[2] = 0.0
         if self.eat_t <= 0:
-            self.eat_t = None
             task = cr.get("task") or {}
+            b = npc.body
+            # (one portion of gel is a bowl's worth: the crown keeps her at the basin, a portion every few seconds, until
+            # she is fed or the pods are dry - never more than five)
+            if task.get("k") == "vine" and (b.hunger > 0.35 or b.thirst > 0.35) and getattr(self, "servings", 1) < 5:
+                hive, dev = self.H.devices.get(task.get("dev"))
+                if dev is not None and _serve(self.H, npc, hive, dev):
+                    self.servings = getattr(self, "servings", 1) + 1
+                    self.eat_t = random.uniform(2.5, 4.0)
+                    return "run"
+            self.eat_t = None
+            self.servings = 1
             prev = task.get("prev")
             cr["task"] = prev if (prev and _task_ok(self.H, npc, cr, prev)) else {"k": "idle"}
             self.key = None

@@ -656,6 +656,12 @@ class HollowManager:
 
     def unhook(self, n, keep_crown=False):
         """Off a tow tether, out of a ship's beam; the crown off too unless kept (a crowned worker going to her seat)."""
+        if n.d.get("tether"):
+            try:
+                from . import holds as HOLDS
+                HOLDS.tether_off(self, n, why="device")     # (doors the cord opened shut again; the browser told)
+            except Exception:
+                errors.report("the Hollow: off the tether", who=n.id)
         n.d.pop("tether", None)
         n.d.pop("beam", None)
         if not keep_crown and n.d.get("crown"):
