@@ -617,6 +617,28 @@ drag; `UI.tick` (every frame) hides a tooltip whose element has gone and drops a
 conversation window closes itself when its person dies, vanishes or walks off; and leaving a world shuts the
 debug views down completely (`Debug.shutdown`: the F10 overlay, its labels and scan lines).
 
+## The start menu's pages (`menu.js` `go`)
+
+The home screen is the buttons on the left (Continue, New world, Load world, Settings, Quit), a welcome in the middle and
+your favourite person on the right. A button opens its page **alone, centred** in the menu's stage (`#menu .menu-stage`,
+a one-cell grid over the whole screen): Create a new world, Saved worlds, Settings, and the progress of a world being made
+or loaded (Continue, Play, Create world). Each page is sized to the screen it is on (at most the stage, less a margin; the
+New World form and the save list scroll inside it, the sketch of the land shrinks on a short screen, and below 980 px the
+New World side column folds under the form), so no page runs off the edge whatever the window.
+
+`Menu.go(mode)` plays the change in the game's own style: the buttons are swept off to the left one after another (the
+one pressed flares green and follows the page in), a ring of brass light, a bloom of green and a puff of pollen and petals
+burst from it (`_burst`), the room darkens round the middle, the great emblem rolls out of its corner, turning as it goes,
+to stand larger behind the page, and the page swings up into place, its rivets driven home one by one and a gleam running
+round its brass frame (`.menu-page.entering`). **Back** - beside Defaults above Create world on the New World page, in the
+footer of Saved worlds and of Settings (its close button too), and on the progress page once its job has failed - or
+**Esc** sends the page away (`.leaving`) and the buttons come home in turn (`#menu.returning`); they arrive the same way
+when the menu opens. Esc is left alone while a question (`dialog.js`) or the 18+ notice is up, while a key is being
+bound in Settings, and while a world is being made. A second click while a page opens does nothing; every transition
+carries a token, so the timers of an earlier one never touch a later page. What was swept away is `inert` (nothing
+hidden can be clicked or tabbed to). With "reduce motion" asked of the system the pages simply fade. Choosing a world
+in Saved worlds marks it without drawing the list again (it keeps its place); deleting one redraws it where it was.
+
 ## The New World screen (`menu.js` `newForm`)
 
 Built from the server's description of the world options (`GET /api/world_options`, `sentient/world/options.py schema()`):
@@ -625,8 +647,9 @@ terrain or era), sliders that name their setting ("Mostly sea · 50%"), checkbox
 lost-age site, and an Advanced fold (`Show advanced options`) for the less common ones. On the right: a sketch of the land
 for the seed and options (`GET /api/preview.png?seed=&size=&opts=`, redrawn half a second after a change; the seed field
 starts with a random number so the sketch and the world agree), and what creating it will take (`SIZES`: time, memory, disk,
-towns). The favourite person steps aside while it is open. `POST /api/new` sends `world: {...}` with the options. The Load
-list shows each world's type and size. If the server cannot describe the options, the old short form is shown.
+towns), then the page's buttons: Back and Defaults side by side, Create world under them. `POST /api/new` sends
+`world: {...}` with the options. The Load list shows each world's type and size. If the server cannot describe the
+options, the old short form is shown (with Back beside its Create world).
 
 Name tags, speech bubbles and the entities themselves (`entities.js`):
 

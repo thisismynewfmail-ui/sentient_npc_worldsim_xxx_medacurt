@@ -410,6 +410,8 @@ I.chev_down = LO('M6 9.4l6 6 6-6', '#f1d38e', 2);
 I.chev_up = LO('M6 14.6l6-6 6 6', '#f1d38e', 2);
 I.chev_left = LO('M14.6 6l-6 6 6 6', '#f1d38e', 2);
 I.chev_right = LO('M9.4 6l6 6-6 6', '#f1d38e', 2);
+// a brass arrow come back the way it went: from a copper stud low on the right, up, round and home to the left - back
+I.back = LO('M18.4 18.2v-3.4c0-2.7-2.2-4.9-4.9-4.9H7.4', '#f1d38e', 2.3) + P('M8.9 5.2 3.4 9.9l5.5 4.7z', 'br', 1.15) + C(18.4, 18.6, 1.7, 'cu', 1);
 I.plus = C(12, 12, 9.6, 'bl') + LO('M12 7v10M7 12h10', '#fffaf0', 2);
 // a tick on a bloom-green disc: apply, done
 I.check = C(12, 12, 9.6, 'bl') + LO('M7.2 12.4l3.3 3.3 6.3-6.6', '#fffaf0', 2.1);

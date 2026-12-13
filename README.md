@@ -156,7 +156,8 @@ water, on a roof, up a tree or in a pit - with the land loaded and the people th
 
 Field of view defaults to 90°. *Bright Night*, *Skinnier bodies* (everyone one body form slimmer), seasons
 (set / pause on a season), ageing (off = adults stop at 25), time speed, NPC thoughts, subtitles, your own
-look (body, body form, skin, hair, eyes), Strong language and the LLM endpoint are in Settings.
+look (body, body form, skin, hair, eyes), Strong language and the LLM endpoint (with its reply length, thinking level and
+thinking budget - Max thinking tokens, sent as `reasoning_budget_tokens`) are in Settings.
 
 ## What is simulated
 

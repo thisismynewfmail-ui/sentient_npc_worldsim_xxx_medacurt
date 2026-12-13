@@ -36,7 +36,7 @@ DEFAULT_SETTINGS = {
                  "appearance": {"sex": "m", "skin": "#e6bc98", "hair": "#3a2a1a", "style": "crew", "eye": "#4a6a8a", "facial": "none", "form": None}},
     "audio": {"master": 0.8, "music": 0.5, "effects": 0.8, "voices": 0.8},
     "llm": {"enabled": True, "endpoint": "http://10.0.0.125:5080/v1", "api_key": "", "model": "", "context": 8192,
-            "max_tokens": 320, "temperature": None, "top_p": None, "top_k": None, "min_p": None, "repeat_penalty": None,
+            "max_tokens": 320, "max_thinking_tokens": None, "temperature": None, "top_p": None, "top_k": None, "min_p": None, "repeat_penalty": None,
             "use_endpoint_sampling": True, "think": "off", "timeout": 25, "concurrency": 2},
 }
 # the look of the world (web/js/env.js, world.js, clouds.js, particles.js, glow.js): each effect can be switched off

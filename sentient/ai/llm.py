@@ -5,6 +5,11 @@
 * sampling: either the endpoint's defaults ("use_endpoint_sampling") or the values from Settings
 * think level: off / low / medium / high (reasoning_effort + chat_template_kwargs.enable_thinking, and
   <think> blocks are stripped from replies)
+* thinking budget ("max_thinking_tokens", Settings > AI / LLM > Max thinking tokens): while thinking is on, how many
+  tokens the model may reason for, sent as reasoning_budget_tokens (llama.cpp server b9982 and later) and
+  thinking_budget_tokens (older llama.cpp builds); blank sends nothing (the endpoint's own default, e.g. llama-server
+  --reasoning-budget), -1 is unlimited, 0 ends the thinking at once. A reply's max_tokens is raised by the budget,
+  so the thinking never eats the reply (the server counts both against max_tokens)
 * tool calling: OpenAI 'tools'; replies with tool_calls are parsed, otherwise JSON is extracted from text
 * requests run on a small worker pool so the simulation never blocks; when the endpoint is unreachable
   callers receive None and use the built-in generators (the game always works offline)
@@ -18,6 +23,22 @@ import urllib.error
 import urllib.request
 
 _THINK = re.compile(r"<think>.*?</think>", re.S | re.I)
+
+
+def thinking_budget(cfg):
+    """The thinking budget of the settings (llm.max_thinking_tokens) as the endpoint takes it: None (not set - blank, or
+    anything that is not a whole number: the endpoint's own default), -1 (unlimited: any negative number), or the tokens."""
+    v = (cfg or {}).get("max_thinking_tokens")
+    if v is None or isinstance(v, bool) or v == "":
+        return None
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    if f != f or f in (float("inf"), float("-inf")):
+        return None
+    n = int(f)
+    return -1 if n < 0 else n
 
 
 class LLMClient:
@@ -122,14 +143,15 @@ class LLMClient:
         self.probe_cache = out
         out["stats"] = dict(self.stats)
         out["settings"] = {k: self.cfg.get(k) for k in ("temperature", "top_p", "top_k", "min_p", "repeat_penalty",
-                                                         "use_endpoint_sampling", "think", "context", "max_tokens", "model")}
+                                                         "use_endpoint_sampling", "think", "context", "max_tokens",
+                                                         "max_thinking_tokens", "model")}
         return out
 
     # ------------------------------------------------------------------ requests
     def _payload(self, messages, max_tokens=None, tools=None, json_mode=False, temperature=None):
         c = self.cfg
         model = c.get("model") or (self.probe_cache or {}).get("models", [None])[0] if self.probe_cache else c.get("model")
-        body = {"messages": messages, "max_tokens": int(max_tokens or c.get("max_tokens", 320)), "stream": False}
+        body = {"messages": messages, "max_tokens": int(max_tokens or c.get("max_tokens") or 320), "stream": False}
         if model:
             body["model"] = model
         if not c.get("use_endpoint_sampling", True):
@@ -146,6 +168,12 @@ class LLMClient:
         else:
             body["chat_template_kwargs"] = {"enable_thinking": True}
             body["reasoning_effort"] = think
+            budget = thinking_budget(c)
+            if budget is not None:
+                body["reasoning_budget_tokens"] = budget
+                body["thinking_budget_tokens"] = budget
+                if budget > 0:
+                    body["max_tokens"] += budget        # (room for the thinking and then the reply itself)
         if tools:
             body["tools"] = tools
             body["tool_choice"] = "auto"
