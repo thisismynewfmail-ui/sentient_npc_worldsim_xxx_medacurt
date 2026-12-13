@@ -17,11 +17,16 @@ for, avoids or fights the player; people still do.  Back in survival the Hollow 
   8. the Maw's feelers do not twitch; music leaves an alien cold; it witnesses no crime (survival controls for each);
   9. the hive's alarm: a captive freed and a hive block broken by the creative player alarm no unit;
  10. a capsule: an alien set down never knows who set it down; the Display Stand still takes one of the Hollow (held,
-     its menu unaware keeps the stand's own controls, and Release from the field lets it down);
+     its menu unaware keeps the stand's own controls, and Release from the field lets it down); held until it dawns on it,
+     it blames nobody, and let down in a rage it neither answers nor turns on the player - no word, no fight or flight,
+     no report; no captor, and no memory, feeling, harm or grudge from the field names them (survival control: another,
+     held and let down the same way, does);
  11. people still see, hear and answer the creative player;
- 12. back in survival the Hollow go for the player again; creative set directly and creative after a reload hide the
+ 12. F4 while a Sentinel runs to an alarm the player raised, or to their footsteps: it stops there, and nobody comes on
+     to where the player was (survival control: it runs there);
+ 13. back in survival the Hollow go for the player again; creative set directly and creative after a reload hide the
      player as well;
- 13. no errors anywhere.
+ 14. no errors anywhere.
 
     python tests/test_hollow_creative.py [seed]
 """
@@ -87,6 +92,7 @@ def main():
     from sentient.ai import nav
     from sentient.ai import actions as A
     from sentient.ai import perception as P
+    from sentient.ai import situation as SIT
     from sentient.items import items as I
     from sentient.world import blocks as B
     data = tempfile.mkdtemp(prefix="hollow_creative_")
@@ -116,6 +122,7 @@ def main():
                 break
         check(bool(H.hives), "the world has hives (%d)" % len(H.hives))
         from sentient.hollow import alien_actions as AA
+        from sentient.hollow import alien_mind as AM
         from sentient.hollow import dev_maw as DMW
         hive = max(H.hives.values(), key=lambda h: len(h.get("units") or ()))
         a = hive["a"]
@@ -508,6 +515,43 @@ def main():
                   "creative: a hive block broken by the player raises no alarm (%s; %.3f -> %.3f)" % (got[:3], al0, hive.get("alarm", 0.0)))
 
         # ================================================================ 10. capsules, and the Display Stand (it still takes one)
+        def doing(o):
+            br = mgr.brains.get(o.id)
+            return br.current if br else None
+
+        def aimed(cur):
+            """An action at the player (a fight, a flight from them, anything with their id in it)."""
+            return cur is not None and (getattr(cur, "target", None) == p.id or getattr(cur, "threat", None) == p.id
+                                        or p.id in (cur.kw or {}).values())
+
+        def reports(o):
+            """Its intentions to report the player for a kidnapping (not the theft it saw in survival, section 8)."""
+            return [it for it in o.mind.intents.items if it.get("kind") == "report" and it.get("target") == p.id
+                    and (it.get("data") or {}).get("crime") == "kidnapping"]
+
+        def blamed(o, t0=-1e9, kind="captive"):
+            """Its memories naming the player (made since t0; of a kind, or any)."""
+            return [m.get("text") for m in o.mind.memories if (kind is None or m.get("kind") == kind) and m.get("who") == p.id
+                    and float(m.get("t", 0)) >= t0 - 1e-6]
+
+        def felt_from(o, t0):
+            """Feelings it put down to the player since t0."""
+            return ["%s: %s" % (k, x.get("why")) for k, lst in o.mind.sources.items() for x in lst
+                    if x.get("src") == p.id and float(x.get("t", 0) or 0) >= t0 - 1e-6]
+
+        def harmed(o):
+            """Harm it puts down to the player (ai/trauma.py)."""
+            return [e for e in ((o.d.get("trauma") or {}).get("ev") or ()) if e.get("by") == p.id]
+
+        def rel_with(o):
+            r = o.mind.rel.get(p.id) or {}
+            return tuple(r.get(k) for k in ("like", "trust", "fear"))
+
+        def temper(o):
+            """A temper that, let down from the field, turns on whoever held it (display_mind.on_release: a rage)."""
+            o.mind.emotions["anger"], o.mind.emotions["fear"] = 1.0, 0.0
+            o.tags["aggressive"], o.tags["anxious"] = 1.0, 0.0
+            o.stats["courage"] = 0.95
         cap_t = next((o for o in aliens() if o is not sent and o is not tf and o is not mask and o is not can), None)
         if cap_t is not None:
             p.pos = [cap_t.pos[0] + 2.0, cap_t.pos[1], cap_t.pos[2]]
@@ -536,6 +580,7 @@ def main():
                 s._handle(conn, {"t": "capsule", "op": "capture", "id": tf.id})
                 p.pos = [cell[0] + 2.5, cell[1], cell[2] + 0.5]
                 i8 = len(ws.sent)
+                t_in = mgr.now()
                 s._handle(conn, {"t": "capsule", "op": "display", "x": cell[0], "y": cell[1], "z": cell[2], "id": tf.id})
                 held = mgr.active.get(tf.id)
                 check(held is not None and bool(held.d.get("display")) and not any(c["id"] == tf.id for c in p.capsules),
@@ -550,9 +595,62 @@ def main():
                     check(len(mn) == 1 and mn[0].get("unaware") is True and {"release", "field", "thoughts"} <= set(mm)
                           and set(mm) <= UNAWARE | {"release", "field"} and not alien_words(i8m, held.id),
                           "held, its menu opens unaware and keeps the stand's own controls (%s)" % (mm,))
+                    # held until it dawns on it (the belief past where a captor is named, ai/situation.py): it blames nobody
+                    rel0 = rel_with(held)
+                    SIT.record(held)["b"] = 0.4
+                    ticks(40)
+                    bl = blamed(held, t_in, None)
+                    check((held.d.get("captive") or {}).get("by") != p.id and not bl and rel_with(held) == rel0,
+                          "held until it dawns on it, it blames nobody: no captor, no memory naming the player, no grudge "
+                          "(captor %s; %s)" % ((held.d.get("captive") or {}).get("by"), bl[:1]))
+                    temper(held)
+                    i8r = len(ws.sent)
                     s._handle(conn, {"t": "npc_action", "id": held.id, "a": "release"})
+                    cur8 = doing(held)
                     ticks(2)
                     check(not held.d.get("display") and held.id in mgr.active, "Release from the field lets it down")
+                    check(not alien_words(i8r, held.id) and not aimed(cur8) and not reports(held)
+                          and (held.d.get("display_off") or {}).get("by") is None and (held.d.get("placed") or {}).get("by") is None,
+                          "let down in a rage, it neither answers nor turns on the player: no word, no fight or flight, no report, "
+                          "let down by nobody (%s; %s; reports %d; %s/%s)" % (alien_words(i8r, held.id)[:2], cur8 and cur8.name,
+                                                                          len(reports(held)), (held.d.get("display_off") or {}).get("by"),
+                                                                          (held.d.get("placed") or {}).get("by")))
+                    ticks(100)
+                    bl, ff, hm = blamed(held, t_in, None), felt_from(held, t_in), harmed(held)
+                    check(not noticed(held) and (held.d.get("captive") or {}).get("by") != p.id and not bl and not ff and not hm
+                          and rel_with(held) == rel0,
+                          "and 100 ticks on it holds nothing about the player: no captor, and no memory, feeling, harm or grudge "
+                          "from the field names them (%s; captor %s; %s; %s; harm %d)"
+                          % (noticed(held), (held.d.get("captive") or {}).get("by"), bl[:1], ff[:2], len(hm)))
+                    # survival control: another of them, held and let down the same way in survival, blames and turns on them
+                    sv = next((o for o in aliens() if o not in (sent, tf, mask, can, cap_t) and not o.d.get("display")
+                               and (o.d.get("hollow") or {}).get("form") != "mask" and AA.caste_of(o) != "cantor"), None)
+                    if sv is not None:
+                        p.pos = [sv.pos[0] + 2.0, sv.pos[1], sv.pos[2]]
+                        s._handle(conn, {"t": "capsule", "op": "capture", "id": sv.id})
+                        p.pos = [cell[0] + 2.5, cell[1], cell[2] + 0.5]
+                        s._handle(conn, {"t": "capsule", "op": "display", "x": cell[0], "y": cell[1], "z": cell[2], "id": sv.id})
+                        hs = mgr.active.get(sv.id)
+                        if hs is not None and hs.d.get("display"):
+                            creative(False)
+                            ticks(10)
+                            SIT.record(hs)["b"] = 0.4
+                            ticks(40)
+                            cb, bl = (hs.d.get("captive") or {}).get("by"), blamed(hs)
+                            temper(hs)
+                            i8s = len(ws.sent)
+                            s._handle(conn, {"t": "npc_action", "id": hs.id, "a": "release"})
+                            cur8s = doing(hs)
+                            ticks(2)
+                            check(cb == p.id and bool(bl) and bool(alien_words(i8s, hs.id)) and aimed(cur8s) and bool(reports(hs))
+                                  and (hs.d.get("display_off") or {}).get("by") == p.id and bool(harmed(hs)),
+                                  "survival control: held, it knows its captor; let down in a rage, it turns on the player "
+                                  "(captor %s; %s; %s; %s; reports %d; harm %d)" % (cb, bl[:1], alien_words(i8s, hs.id)[:2],
+                                                                                    cur8s and cur8s.name, len(reports(hs)), len(harmed(hs))))
+                            creative(True)
+                            ticks(2)
+                        else:
+                            print("     (the stand did not take a second one: no survival control)")
             else:
                 print("     (no room for a stand here: not tried)")
 
@@ -584,7 +682,47 @@ def main():
                   "a person still sees the creative player (aware %.2f) and answers them (%s)" % (aw, said[:1]))
             mgr.engaged.pop(human.id, None)
 
-        # ================================================================ 12. back to survival; creative set directly; a reload
+        # ================================================================ 12. F4 while an alarm of theirs is being answered
+        dx2, dz2 = hive["x"] - gi[0], hive["z"] - gi[2]
+        dl2 = math.hypot(dx2, dz2) or 1.0
+        spot = stand_at([gi[0] + dx2 / dl2 * 8.0, gi[1], gi[2] + dz2 / dl2 * 8.0])    # inside the walls, out of the player's way
+
+        def converging(o):
+            """Running to the spot (or looking about there): the player's alarm or footsteps answered (not someone else's
+            noise there, which names them)."""
+            cur = doing(o)
+            return cur is not None and cur.name == "hollow_converge" and (cur.kw or {}).get("by") in (None, p.id) \
+                and AA.hd((cur.kw or {}).get("pos") or (1e9, 0.0, 1e9), spot) < 3.0
+        for why in ("an alarm the player raised", "the player's footsteps"):
+            creative(False)
+            got = None
+            for attempt in range(3):
+                put_npc(sent, stand_at(gi))
+                mgr.brains[sent.id].switch(A.Idle(dur=1.0), mgr)
+                p.pos = list(outside)
+                for i in range(200):
+                    if why.startswith("an alarm") and i == 0:
+                        AM.on_alarm(H, hive, "noise", None, p.id, pos=list(spot))
+                    elif why.startswith("the player's"):
+                        mgr.noises[:] = [nz for nz in mgr.noises if nz.src == p.id]     # (the halls otherwise quiet: a fight or
+                        if i % 10 == 0:                                                  # a cry elsewhere would be answered first)
+                            mgr.hear_noise(spot, 0.9, "door", p.id)
+                    s._tick(0.05)
+                    if converging(sent):
+                        got = i
+                        break
+                if got is not None:
+                    break
+            check(got is not None, "survival control: a Sentinel runs to %s (tick %s)" % (why, got))
+            if got is None:
+                continue
+            creative(True)
+            now_ = [o.id for o in aliens() if converging(o)]
+            later = ticks(100, lambda i: any(converging(o) for o in aliens()))
+            check(not now_ and later is None and not noticed(sent),
+                  "creative: F4 stops it there - nobody comes on to where the player was (%s; tick %s; %s)" % (now_, later, noticed(sent)))
+
+        # ================================================================ 13. back to survival; creative set directly; a reload
         creative(False)
         check(p.gamemode == "survival", "F4 again: survival")
         put_npc(sent, sent_home)
@@ -612,7 +750,7 @@ def main():
         check(not blows_at_player(i10) and not held, "after the reload: no blow (%d), nobody holds the player (%s)"
               % (len(blows_at_player(i10)), held))
 
-        # ================================================================ 13. errors
+        # ================================================================ 14. errors
         act_err = [(o.id, o.debug.get("action_error")) for o in mgr.active.values() if o.d.get("species") and o.debug.get("action_error")]
         check(not act_err, "no action of theirs broke (%s)" % act_err[:3])
         for sig in errors._seen:

@@ -376,7 +376,7 @@ def _sentinel(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
         elif o is None or not AA.minor(o):
             add(1.7 + 0.8 * ag, AA.HollowFight, "Intruder. Remove it.", target=pc["id"])     # (never a child: the alarm only)
     if al is not None and al.get("pos"):
-        add(1.55 + 0.2 * float(dr.get("obey", 0.5)), AA.HollowConverge, "The alarm. There.", pos=al["pos"])
+        add(1.55 + 0.2 * float(dr.get("obey", 0.5)), AA.HollowConverge, "The alarm. There.", pos=al["pos"], by=al.get("by"))
     # heard inside the walls: someone who is not of the hive (nor its stock) making a noise
     for hp in getattr(n, "heard", None) or ():
         try:
@@ -391,7 +391,7 @@ def _sentinel(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
         if src != ctx.s.player.id and (o is None or is_hollow(o) or o.d.get("taken")):
             continue
         if H.inside(hive, pos) and AA.hd(pos, n.pos) > 3.0:
-            add(1.35, AA.HollowConverge, "Footsteps. Heavy. Watch.", pos=list(pos))
+            add(1.35, AA.HollowConverge, "Footsteps. Heavy. Watch.", pos=list(pos), by=src)
             break
     for pc2, o2 in see["loose"]:
         if inside and pc2.get("dist", 99.0) < 18.0:
@@ -432,9 +432,9 @@ def _keeper(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
         if o is not None and o.alive and AA.stage_of(H, o) == "loose":
             add(2.0, AA.HollowSubdue, "Freed. Take her back.", target=o.id, how="recapture", lash=False, to=_dest_for(H, hive, o))
         elif al.get("pos"):
-            add(1.4, AA.HollowConverge, "Something is wrong with the stock.", pos=al["pos"])
+            add(1.4, AA.HollowConverge, "Something is wrong with the stock.", pos=al["pos"], by=al.get("by"))
     elif al is not None and al.get("pos") and AA.hd(al["pos"], n.pos) < 40.0:
-        add(1.2, AA.HollowConverge, "The alarm.", pos=al["pos"])
+        add(1.2, AA.HollowConverge, "The alarm.", pos=al["pos"], by=al.get("by"))
     # loose stock in sight
     for pc, o in see["loose"]:
         if (inside or H.inside(hive, o.pos, pad=20.0)) and not AA.claimed(H, o.id, n.id, now):
@@ -686,7 +686,7 @@ def _reaper(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
         elif pc.get("dist", 99.0) < 10.0 and (o is None or not AA.minor(o)):
             add(1.3 + 0.6 * float(dr.get("aggress", 0.5)), AA.HollowFight, "Intruder.", target=pc["id"])
     if al is not None and al.get("pos") and AA.hd(al["pos"], n.pos) < 30.0:
-        add(1.2, AA.HollowConverge, "The alarm.", pos=al["pos"])
+        add(1.2, AA.HollowConverge, "The alarm.", pos=al["pos"], by=al.get("by"))
     if inside:
         add(0.3, AA.HollowPatrol, AA.thought_text(n, ctx) or "Walk. Wait for dark.")
 

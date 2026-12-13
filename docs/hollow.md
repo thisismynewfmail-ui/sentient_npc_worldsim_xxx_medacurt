@@ -335,10 +335,11 @@ stand-in player without a `gamemode` reads as survival). `hooks.forget_player(mg
 everything it holds about the player: `lkp`, `aware`, `seen_last`, a look at them, `p_seen` and `watched_by`, their
 percepts and noises, the engagement, a language-model answer still on its way, `combat` (the player's id becomes `True`:
 in a fight, with nobody it knows), `hv_rt` `foe`/`hit_t` and an `alarm` they set off, a place in their party
-(`_unparty`), and an action aimed at them (finished). `Session._m_creative` calls it for every alien in the world the
-moment F4 goes on, `npcs._perceive` with each look while the player is hidden (a direct assignment, a load, an alien that
-comes into the world later). Its memories, feelings and relationship stay; back in survival its next look sees the player
-again.
+(`_unparty`), and an action aimed at them (finished) - a run to an alarm they raised or to their footsteps among them
+(`alien_mind` gives each `HollowConverge` the alarm's `by`, or the noise's source, for this). `Session._m_creative`
+calls it for every alien in the world the moment F4 goes on, `npcs._perceive` with each look while the player is hidden
+(a direct assignment, a load, an alien that comes into the world later). Its memories, feelings and relationship stay;
+back in survival its next look sees the player again.
 
 Where they are read. npcs.py: `_perceive` (the player is no target - no sight, glimpse, percept, `aware`, `lkp`, gaze,
 company or impression - and no noise of theirs is heard), `_watched` (no eyes of theirs felt), `known_pos` (None for the
@@ -351,7 +352,10 @@ inspect, favourite, attack, and a Display Stand's own Release and Field settings
 notice you." in place of the talk row), `_player_action` (nothing else gets through, and no engagement), the engagement
 in `_update_npc_inner`, `release_capsule` and the admin teleport (`placed.by` and the capsule memory name nobody).
 society.py `separate` (it does not step aside from the player's body), interact.py (music leaves it cold), situation.py
-(a locked room outside a hive is blamed on nobody), manager.py `on_block_broken`, dev_maw.py `_twitch`. In the alien
+(the player is never its captor: a locked room outside a hive, a field or a set-down is blamed on nobody),
+display_mind.py `_known` (held in a Display Stand's field, it never learns who set it there: no feeling, memory or harm
+of the field names the player, and let down it says nothing to them, neither flees from nor fights them, reports nobody
+and leaves `placed.by` naming nobody), manager.py `on_block_broken`, dev_maw.py `_twitch`. In the alien
 files: `_look` (neither a `person` nor a `weapon_aimed` percept of the player is recorded), `_wounds` and `candidates`
 (never the player as its foe), the Sentinel's hearing, `on_alarm`, `reply` (no intruder's threat), `watchers` and
 `looked_at` (the player is no witness: the Mask's strip reflex, a lure, a Stalker's freeze and cloak), `HollowPost._dais`
@@ -364,8 +368,9 @@ breaks raises no level. The level still moves with the hive's machines (a freed 
 raise it as in survival); it points at nobody and decays.
 
 What changes for the player. An alien in their party leaves it when F4 goes on (and stays out). F6 "command" gets no
-answer from an alien. An alien the player sets into a Display Stand is held like anyone (the field is the player's own
-doing); it still perceives nothing of the player. J catches and sets down aliens as before.
+answer from an alien. An alien the player sets into a Display Stand is held like anyone (the field's record names the
+player, so people who see it held still blame them); it perceives nothing of the player and never learns who held it.
+J catches and sets down aliens as before.
 
 ### Persistence
 

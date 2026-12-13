@@ -36,6 +36,7 @@ import math
 import random
 
 from ..core.rng import clamp
+from ..hollow import player_hidden          # creative mode (F4): the player is not there for the Hollow (hollow/__init__.py)
 from ..world import blocks as B
 from . import nav
 from . import display_lines as DL         # the realisation of someone held in a Display Stand's field (sim/display.py)
@@ -481,6 +482,8 @@ def _appraise(mgr, n, st, now, dt):
     if hold:
         cues["hollow"] = 0.6                      # their cord at her throat, their crown on her head
         by = hold.get("by") or by
+    if by is not None and player_hidden(getattr(mgr, "s", None), n) and by == mgr.s.player.id:
+        by = None                                 # (creative mode: one of the Hollow knows nothing of the stranger)
     nf = sum(w for _, w, _ in fel)
     if nf >= 1.2:
         # more than one stranger right here, dressed exactly as they are (or as bare): a sign, not a coincidence -

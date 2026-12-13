@@ -46,6 +46,7 @@ import random
 
 from ..core import errors
 from ..core.rng import clamp
+from ..hollow import player_hidden          # creative mode (F4): the player is not there for the Hollow (hollow/__init__.py)
 from ..life.memory import GAME_HOUR, GAME_DAY
 from ..sim import display_cfg as DC              # pure: no game imports
 from . import actions as A
@@ -136,6 +137,16 @@ def _adj(m, who, **kw):
         m.adjust(who, **kw)
 
 
+def _known(mgr, n, by):
+    """Who holds them in the field, as far as they know: by (the field's record, d["by"]) - but nobody for one of the
+    Hollow while the player (by) is hidden from it (creative mode, F4: it never perceives the player, so it never learns
+    who set it into the field - no feeling, memory, harm or reaction of it names them: docs/hollow.md "Creative mode").
+    Anyone else, and survival: by, always."""
+    if by is not None and player_hidden(mgr.s, n) and by == mgr.s.player.id:
+        return None
+    return by
+
+
 def _can_say(rt, now, gap=LINE_GAP):
     return now - rt.get("line_t", -1e9) >= gap
 
@@ -203,6 +214,7 @@ def on_enter(mgr, n, by, cfg, caught):
     d = n.d.get("display") or {}
     t, s, m = n.tags, n.stats, n.mind
     courage = s.get("courage", 0.5)
+    by = _known(mgr, n, by)                               # (creative mode: one of the Hollow never learns who it was)
     rt["ph"] = random.uniform(0.0, math.tau)
     rt["re"] = 0.0
     m.feel("surprise", 0.95, None, "everything went dark, and now I'm hanging in a column of light", None, now)
@@ -436,7 +448,7 @@ def step(mgr, n, act, dt):
         cap["tries"] = round(cap.get("tries", 0) + 0.5, 2)
         t = n.tags
         hot = t.get("aggressive", 0) + t.get("proud", 0) + t.get("rebellious", 0) > 0.6
-        n.mind.feel("anger" if hot else "fear", 0.12, d.get("by"), "the cuffs won't give", None, now)
+        n.mind.feel("anger" if hot else "fear", 0.12, _known(mgr, n, d.get("by")), "the cuffs won't give", None, now)
     # the gaze, twice a second
     if now - rt.get("look_t", -1e9) >= 0.5:
         rt["look_t"] = now
@@ -567,7 +579,7 @@ def tick(mgr, n, dt, cfg, rt, now):
     if d is None:
         return
     dtc = dt * mgr.s.clock.scale
-    by = d.get("by")
+    by = _known(mgr, n, d.get("by"))
     t, v, s = n.tags, n.values, n.stats
     m = n.mind
     e = m.emotions
@@ -983,7 +995,7 @@ def on_touch(mgr, n, ev, rt):
     kind = ev.get("kind")
     if n.body.unconscious:
         if kind in ("pain", "impact", "hit"):
-            TR.bump(n, "display", d.get("by"), 0.05, now)
+            TR.bump(n, "display", _known(mgr, n, d.get("by")), 0.05, now)
         return
     if kind in ("pain", "impact", "hit"):
         rt["flinch_t"] = now
@@ -992,7 +1004,7 @@ def on_touch(mgr, n, ev, rt):
         force_mode(n, "panic" if F > n.stats.get("courage", 0.5) else "struggle", 5.0, now)
         if random.random() < 0.6 and _can_say(rt, now, 1.5):
             _say(mgr, n, rt, DL.pick(mgr, "flinch", n), now)
-        TR.bump(n, "display", d.get("by"), 0.05, now)
+        TR.bump(n, "display", _known(mgr, n, d.get("by")), 0.05, now)
     else:
         rt["flinch_t"] = max(rt.get("flinch_t", -1e9), now - 0.2)      # half a flinch
         rt["fl"] = max(rt.get("fl", 0.0), 0.5)
@@ -1130,6 +1142,14 @@ def on_release(mgr, n, why, by, held, d):
     d = d or {}
     captor = d.get("by")
     rescuer = by if why == "rescued" and by and by != captor else None
+    hid = captor is not None and _known(mgr, n, captor) is None
+    if hid:
+        # creative mode (F4): one of the Hollow never knew who held it - nobody to answer, flee from, fight, report or
+        # remember; nor who set it down (sim/display.py wrote the field's record into placed: as npcs.release_capsule)
+        captor = None
+        pl = n.d.get("placed")
+        if pl and pl.get("by") == d.get("by"):
+            pl["by"] = None
     courage = s.get("courage", 0.5)
     # 1. relief - and the fear easing
     m.feel("joy", 0.55 if rescuer else 0.4, rescuer, "I'm out of the light", None, now)
@@ -1165,7 +1185,8 @@ def on_release(mgr, n, why, by, held, d):
         line = DL.pick(mgr, "rescued_thanks", n, name=mgr.name_of(rescuer))
     else:
         line = DL.pick(mgr, "release_" + how, n)
-    mgr.say(n, line)
+    if rescuer or not hid:
+        mgr.say(n, line)                                  # (creative mode: no word to someone it never knew was there)
     # 4. memories (and the rescuer's)
     m.remember(now, "captive", "%s held me in a column of light on a metal stand %s, on show where anyone could see%s%s" % (
         mgr.name_of(captor), _held_words(held), " - the cuffs hurt" if peak > 0.35 else "",
@@ -1227,8 +1248,8 @@ def on_return(mgr, n, gap):
     m.approach("loneliness", min(0.5, gap / 1200.0 * 0.3), 0.5, None, "nobody came for so long", None, now)
     m.needs["social"] = clamp(m.needs.get("social", 0.5) - min(0.5, gap / 50.0 * 0.035))
     if gap > GAME_DAY and _flag(d, "alone_day"):
-        m.remember(now, "captive", "I was left hanging in the light for a long time, alone", d.get("by"), [round(x) for x in n.pos], -0.6, 0.7,
-                   tags=["captive", "display"])
+        m.remember(now, "captive", "I was left hanging in the light for a long time, alone", _known(mgr, n, d.get("by")),
+                   [round(x) for x in n.pos], -0.6, 0.7, tags=["captive", "display"])
     rt["ret"] = round(gap, 1)
     rt["ret_t"] = now
     rt["re"] = 0.0

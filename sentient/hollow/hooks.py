@@ -109,9 +109,10 @@ def forget_player(mgr, n):
     heard them and how aware of them it was, its eyes on them (and the feel of theirs on it), who struck it (the blow is
     nobody's now), an alarm the player set off, a talk with them (the engagement, a language-model answer still on its
     way), a place in their party, and whatever it was doing to or about them (a fight, a chase, a screech, a flight,
-    following them).  Idempotent and cheap: npcs._perceive calls it with each look while player_hidden(s, n),
-    session._m_creative for every alien in the world the moment F4 goes on.  Its memories and feelings stay; back in
-    survival its next look sees the player again."""
+    following them, running to an alarm they raised or to their footsteps: alien_mind tags those with by).  Idempotent
+    and cheap: npcs._perceive calls it with each look while player_hidden(s, n), session._m_creative for every alien in
+    the world the moment F4 goes on.  Its memories and feelings stay; back in survival its next look sees the player
+    again."""
     s = getattr(mgr, "s", None)
     p = getattr(s, "player", None)
     pid = getattr(p, "id", None)
@@ -162,7 +163,7 @@ def forget_player(mgr, n):
     if cur is not None:
         kw = getattr(cur, "kw", None) or {}
         if getattr(cur, "target", None) == pid or getattr(cur, "threat", None) == pid or pid in kw.values():
-            br.finish(mgr, interrupted=True)        # a fight, a chase, a screech, a flight at the player: over
+            br.finish(mgr, interrupted=True)        # a fight, a chase, a screech, a flight, a run to their alarm: over
             n.next_think = min(getattr(n, "next_think", 0.0), mgr.now() + 0.3)
 
 

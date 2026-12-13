@@ -3135,7 +3135,9 @@ def next_evening(ctx):
 # ---------------------------------------------------------------------- answering an alarm
 @A.register
 class HollowConverge(HollowAction):
-    """Answer an alarm: to the place (a cage broken, a captive freed, a screech), and look about."""
+    """Answer an alarm: to the place (a cage broken, a captive freed, a screech), and look about.  kw: pos; by, who
+    raised it or made the noise, when known (unused here: hooks.forget_player ends an answer to the player's in creative
+    mode)."""
     name = "hollow_converge"
     label = "answering the alarm"
     mask_label = "hurrying"
