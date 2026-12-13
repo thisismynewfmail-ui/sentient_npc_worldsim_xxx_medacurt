@@ -349,7 +349,9 @@ class HollowManager:
                 y = 64
             site = {"x": x, "z": z, "y": y, "rot": rng.randrange(4), "hidden": False, "d": 0.0}
         else:
-            site = SITE.choose_site(s, town, rng, HALF, hives=list(self.hives.values()))
+            p = s.player
+            avoid = (p.pos[0], p.pos[2], 160.0) if why != "admin" else None
+            site = SITE.choose_site(s, town, rng, HALF, hives=list(self.hives.values()), avoid=avoid)
         if site is None:
             self.log("No place for a hive near %s." % town.get("name"))
             return None
