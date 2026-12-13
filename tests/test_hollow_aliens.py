@@ -4,13 +4,18 @@
   * a Keeper carries out an order end to end: a captive out of a harvest frame, on its tether, into a hush cradle;
   * a Sentinel that sees the player inside the walls screeches (the hive's alarm rises) and fights;
   * the strip reflex takes everything a captive carries and never her clothes;
-  * a Drone puts a haul away in a vault;
+  * a Drone puts a haul away in a vault; a Wright frees a jammed dynamo's axle;
   * a Reaper on a raid at night stuns, takes and slings a woman walking alone - and never goes for a man or a girl
     standing alone nearer to it;
   * a Seeker on a seek mission learns a town that comes into its sight;
   * a Mask in a town lures a willing woman out past its edge and takes her; a refusal is a refusal;
   * a Mask whose face is torn to nothing sheds it in front of everyone;
+  * words, a blow answered, a freed captive taken back, a pen fed, the hive's people out of the world (a Mask's face
+    wearing in town, a new one from the skin vat);
   * what it costs (ms per alien per tick), and no errors anywhere.
+
+The device kinds' extras (dev_*.py) and the gallery are used where they are there; without them the castes fall back to
+the plain fixtures (the test passes either way).
 
     python tests/test_hollow_aliens.py [seed]
 """
@@ -178,7 +183,7 @@ def main():
             sq = AA.ground_cell(mgr, T["x"], T["z"], y_ref=T.get("h"))
 
             def short():
-                return [w for w, k in want if sum(1 for o in out if w({"sex": o.sex, "age": o.age})) < k]
+                return [w for w, k in want if sum(1 for o in out if w({"sex": o.sex, "age": o.age, "prof": o.profession})) < k]
             for nid in list(mgr.by_town.get(T["id"], ())):
                 need = short()
                 if not need and len(out) >= 8:
@@ -309,8 +314,8 @@ def main():
               % (wall, wall / 1200 * 1000, per_alien, alien_ticks))
         for c in sorted(tally):
             print("     %-9s %s" % (c, ", ".join("%s %d" % (k, v) for k, v in sorted(tally[c].items(), key=lambda kv: -kv[1]))))
-        want = {"sentinel": ("hollow_patrol", "hollow_post"), "keeper": ("hollow_post", "hollow_order", "hollow_feed"),
-                "wright": ("hollow_tend",), "drone": ("hollow_post", "hollow_haul", "hollow_deposit"),
+        want = {"sentinel": ("hollow_patrol", "hollow_post"), "keeper": ("hollow_post", "hollow_order", "hollow_feed", "hollow_lead"),
+                "wright": ("hollow_tend",), "drone": ("hollow_post", "hollow_haul", "hollow_deposit", "hollow_tend"),
                 "cantor": ("hollow_post",), "pilot": ("hollow_post",), "seeker": ("hollow_seek", "hollow_post"),
                 "reaper": ("hollow_patrol", "hollow_post"), "mask": ("hollow_post",)}
         for c, names in want.items():
@@ -344,8 +349,9 @@ def main():
         check(her is not None and bool(cradles), "a captive in a harvest frame, and a cradle with room")
         if her is not None and cradles:
             cradle = cradles[0]
+            frame_id = (her.d.get("ahold") or {}).get("dev")
             hive.setdefault("orders", []).append({"id": her.id, "to": cradle["id"], "why": "test", "t": round(s.clock.t, 1)})
-            seen = {"tether": None, "keeper": None}
+            seen = {"tether": None, "keeper": None, "others": False}
 
             def watch(i):
                 tt = her.d.get("tether")
@@ -355,9 +361,11 @@ def main():
                     br = mgr.brains.get(kid)
                     if br and br.current is not None and br.current.name == "hollow_order" and getattr(br.current, "tid", None) == her.id:
                         seen["keeper"] = kid
+                if H.devices.free_slot(cradle) is None and her.id not in (cradle.get("occ") or ()):
+                    seen["others"] = True               # (the Cantor's own moves filled it first: she goes where there is room)
                 ah = her.d.get("ahold") or {}
-                return ah.get("dev") == cradle["id"]
-            done = ticks(3600, 5, watch)
+                return ah.get("dev") == cradle["id"] or (seen["tether"] and ah.get("dev") and ah.get("dev") != frame_id)
+            done = ticks(6000, 5, watch)
             ah = her.d.get("ahold") or {}
             if ah.get("dev") != cradle["id"]:
                 k_ = active(seen["keeper"]) if seen["keeper"] else None
@@ -371,7 +379,9 @@ def main():
                   "a Keeper took up the order (%s)" % seen["keeper"])
             check(seen["tether"] is not None and seen["tether"] == seen["keeper"],
                   "she was led on its tether (%s)" % seen["tether"])
-            check(ah.get("dev") == cradle["id"], "she is in the cradle at the end (%s, after %s ticks)" % (ah.get("dev"), done))
+            check(ah.get("dev") == cradle["id"] or (seen["others"] and ah.get("dev") and ah.get("dev") != frame_id),
+                  "she is in the cradle at the end - or, someone else put in it first, wherever there was room (%s, after %s ticks)"
+                  % (ah.get("dev"), done))
             check(not any(o.get("id") == her.id for o in hive.get("orders") or ()), "the order is done with")
             check(not her.d.get("tether"), "off the tether once put in")
 
@@ -382,9 +392,11 @@ def main():
             if o is not None and o.alive and (o.d.get("ahold") or {}).get("kind") in ("frame", "organ", "echo", "memory", "cocoon"):
                 cap = o                                 # (held at the height of the floor a Keeper stands on)
                 break
-        keeper = next((active(k) for k in H.units_of(hive, "keeper") if active(k) is not None and not active(k).d["hollow"].get("lead")
+        # (the reflex is every unit's: a Keeper free of a captive if there is one - the Cantor keeps them busy - else another)
+        keeper = next((active(k) for caste in ("keeper", "drone", "wright", "sentinel") for k in H.units_of(hive, caste)
+                       if active(k) is not None and not active(k).d["hollow"].get("lead")
                        and not any(AA.holder_of(o) == k for o in mgr.active.values())), None)
-        check(cap is not None and keeper is not None, "a held captive and a Keeper for the strip reflex")
+        check(cap is not None and keeper is not None, "a held captive and one of the hive free for the strip reflex")
         if cap is not None and keeper is not None:
             outfit0 = json.dumps(cap.outfit, sort_keys=True)
             cap.inv.slots[0] = I.make("bread", 2)
@@ -394,11 +406,11 @@ def main():
             ah = cap.d["ahold"]
             hv_, dv_ = H.devices.get(ah["dev"])
             put_npc(keeper, stand_at(dv_["stand"]))
-            print("     the Keeper %.2f m from her" % math.dist(keeper.pos, cap.pos))
+            print("     the %s %.2f m from her" % (keeper.d["hollow"].get("caste"), math.dist(keeper.pos, cap.pos)))
             br = mgr.brains.get(keeper.id)
             br.switch(A.Idle(dur=30.0), mgr)
             ok = ticks(400, 5, lambda i: not AA.carries(cap))
-            check(ok is not None, "the Keeper within arm's reach took everything she carried")
+            check(ok is not None, "the unit within arm's reach took everything she carried")
             check(json.dumps(cap.outfit, sort_keys=True) == outfit0, "and not one thing she wears")
             check(not any(it and not str(it.get("k", "")).startswith("cloth:") for it in cap.inv.slots) and cap.wallet == 0.0,
                   "her pockets and purse are empty")
@@ -409,19 +421,29 @@ def main():
         drone = next((active(k) for k in H.units_of(hive, "drone") if active(k) is not None), None)
         check(drone is not None, "a Drone in the world")
         if drone is not None:
-            vault_c = a["vaults"][0]
-
             def vault_items():
+                # (how many plates: stacks merge in a vault's chest)
                 n_ = 0
                 for c in a["vaults"]:
                     t = s.world.get_tile(c[0], c[1], c[2]) or {}
-                    n_ += sum(1 for it in (t.get("inv") or ()) if it and it.get("k") == "chitin_plate")
-                return n_ + sum(1 for it in hive.get("vault_q") or () if it and it.get("k") == "chitin_plate")
+                    n_ += sum(int(it.get("n", 1)) for it in (t.get("inv") or ()) if it and it.get("k") == "chitin_plate")
+                return n_ + sum(int(it.get("n", 1)) for it in hive.get("vault_q") or () if it and it.get("k") == "chitin_plate")
             before = vault_items()
             drone.d["hollow"]["haul"] = [I.make("chitin_plate", 3), I.make("chitin_plate", 2)]
             ok = ticks(3600, 10, lambda i: vault_items() > before)
             check(not drone.d["hollow"].get("haul"), "the Drone's haul is put away")
             check(ok is not None, "the plates are in a vault (%d -> %d)" % (before, vault_items()))
+
+        # ================================================================ 4b. a Wright frees a jammed wheel
+        wheel = next((d for d in H.devices.devices_of(hive, "dynamo") if d.get("stand") and not d.get("broken")), None)
+        wr = next((active(k) for k in H.units_of(hive, "wright") if active(k) is not None), None)
+        if wheel is not None and wr is not None:
+            wheel.setdefault("st", {})["jam"] = True
+            put_npc(wr, stand_at(wheel["stand"]))
+            ok = ticks(2400, 10, lambda i: not (wheel.get("st") or {}).get("jam"))
+            check(ok is not None, "a Wright frees the jammed axle of the dynamo (after %s ticks)" % ok)
+        else:
+            print("     (no dynamo with a Wright in this hive: the jammed axle is not tried)")
 
         # ================================================================ 5. a Sentinel and the player inside the walls
         sent = None
@@ -510,6 +532,11 @@ def main():
         for c_ in list(s.creatures.items.values()):
             if c_.hostile:
                 s.creatures.items.pop(c_.id, None)
+        # (nor do the hive's ships fly a raid of their own over these scenes, drafting this Reaper as crew: ufo.py)
+        ships_ = getattr(H, "ships", None)
+        launch0 = getattr(ships_, "launch", None)
+        if launch0 is not None:
+            ships_.launch = lambda *a_, **k_: None
         set_hour(s, 23.0)
         woman = None
         ang = math.atan2(hive["z"] - T2["z"], hive["x"] - T2["x"])
@@ -529,24 +556,51 @@ def main():
             reaper.d["hollow"]["task"] = {"k": "raid", "mission": "mraid", "tid": T2["id"]}
             # a man, a girl and a woman of the town brought out (everyone else of it set down out of the way, in the square)
             far = AA.ground_cell(mgr, T2["x"], T2["z"], y_ref=T2.get("h"))
-            people = town_people(T2, want=((lambda e: e.get("sex") == "m" and e.get("age", 0) >= 18, 1),
-                                           (lambda e: e.get("sex") == "f" and 18 <= e.get("age", 0) < 60, 1),
+            # (the man an unarmed one: a guard would shoot at a true form - the watch's business, town_watch.py)
+            people = town_people(T2, want=((lambda e: e.get("sex") == "m" and e.get("age", 0) >= 18
+                                            and e.get("prof") not in ("guard", "soldier"), 1),
+                                           (lambda e: e.get("sex") == "f" and 18 <= e.get("age", 0) < 60
+                                            and e.get("prof") not in ("guard", "soldier"), 1),
                                            (lambda e: 4 <= e.get("age", 0) < 18, 1)))
-            man = next((o for o in people if o.sex == "m" and o.age >= 18), None)
+            man = next((o for o in people if o.sex == "m" and o.age >= 18 and o.profession not in ("guard", "soldier")), None)
             girl = next((o for o in people if o.age < 18 and o.sex == "f" and o.age >= 4), None) or \
                 next((o for o in people if o.age < 18 and o.age >= 4), None)
-            woman = next((o for o in people if o.sex == "f" and o.age >= 18 and o.age < 60 and o is not man), None)
+            woman = next((o for o in people if o.sex == "f" and o.age >= 18 and o.age < 60 and o is not man
+                          and o.profession not in ("guard", "soldier")), None)
             check(man is not None and woman is not None and girl is not None, "a man, a woman and a girl of %s in the world" % T2["name"])
             for o in mgr.active.values():
                 if o.town == T2["id"] and not o.d.get("species") and o.alive and o not in (man, woman, girl):
                     put_npc(o, [far[0] + 0.5 + (hash(o.id) % 7), far[1] + 0.01, far[2] + 0.5])
+            # (the watch is another story too: a guard who sees a true form at night may shoot it - town_watch.py - so
+            # the guards and soldiers about are sent far off, out of the world, while the Reaper works)
+            gone = [T2["x"] - math.cos(ang) * (T2["r"] + 260.0), 80.0, T2["z"] - math.sin(ang) * (T2["r"] + 260.0)]
+            for o in list(mgr.active.values()):
+                if o.profession in ("guard", "soldier") and not o.d.get("species") and o.alive and o not in (man, woman, girl):
+                    try:
+                        put_npc(o, gone)
+                        mgr.release(o.id)
+                    except Exception:
+                        pass
 
             rp = reaper.pos
             reaper.yaw = math.atan2(-(c[0] + 0.5 - rp[0]), -(c[2] + 0.5 - rp[2]))
+            def on_raid():
+                """The Reaper set down at the spot on its raid (brought back if a ship took it aboard as crew meanwhile)."""
+                r_ = bring(reaper.id, [c[0] + 0.5, c[1] + 0.01, c[2] + 0.5]) or reaper
+                if not any(m_.get("id") == "mraid" for m_ in hive.get("missions") or ()):
+                    hive["missions"].append({"id": "mraid", "kind": "raid", "unit": r_.id, "tid": T2["id"], "state": "work",
+                                             "t0": round(s.clock.t, 1), "t": round(s.clock.t, 1), "cargo": [],
+                                             "work_t": round(s.clock.t, 1)})
+                r_.d["hollow"]["task"] = {"k": "raid", "mission": "mraid", "tid": T2["id"]}
+                br0 = mgr.brains.get(r_.id)
+                if br0 is not None:
+                    br0.interrupt = "task"
+                return r_
+
             if man is not None and girl is not None:
                 man = hold(man, stand_at([rp[0] + 4.0, rp[1], rp[2] + 1.0]))
                 girl = hold(girl, stand_at([rp[0] - 4.0, rp[1], rp[2] - 1.0]))
-                mgr.brains[reaper.id].interrupt = "task"
+                reaper = on_raid()
                 ticks(300)
                 check(not man.d.get("taken") and not man.body.unconscious, "it leaves the man alone")
                 check(not girl.d.get("taken") and not girl.body.unconscious, "it leaves the girl alone (%.0f)" % girl.age)
@@ -558,12 +612,14 @@ def main():
                 ok = None
                 for attempt in range(3):
                     # (a lash can miss, she can take fright and go: then another night - set down by it again)
-                    put_npc(reaper, [c[0] + 0.5, c[1] + 0.01, c[2] + 0.5])
+                    reaper = on_raid()
                     rp = reaper.pos
                     wp = stand_at([rp[0] + 4.0, rp[1], rp[2] - 2.5])
                     woman = hold(woman, wp, face=[wp[0] + 5.0, wp[1], wp[2] - 3.0])          # (looking away from it)
                     reaper.yaw = math.atan2(-(wp[0] - reaper.pos[0]), -(wp[2] - reaper.pos[2]))
-                    mgr.brains[reaper.id].interrupt = "task"
+                    br0 = mgr.brains.get(reaper.id)
+                    if br0 is not None:
+                        br0.interrupt = "task"
                     ok = ticks(1200, 5, lambda i: bool(woman.d.get("taken")))
                     if ok is not None:
                         break
@@ -691,6 +747,8 @@ def main():
                   % (math.hypot(yes.pos[0] - T2["x"], yes.pos[2] - T2["z"]), R2))
             check(len(said) >= 3, "it spoke to her (greeting, the lure, the slip)")
             check(not AA.carries(yes), "everything she carried is gone")
+        if launch0 is not None:
+            ships_.launch = launch0
 
         # ================================================================ 9. a Mask torn to nothing sheds its face
         mask2 = None
@@ -727,12 +785,13 @@ def main():
             mk.d["hollow"]["mask"]["integrity"] = 0.9
             r1 = AM.reply(rng, mk, "hello there", mgr, p.id)
             r2 = AM.reply(rng, mk, "what's your name?", mgr, p.id)
-            r3 = AM.reply(rng, mk, "kiss me", mgr, p.id)
+            r3 = AM.reply(rng, mk, "will you dance with me?", mgr, p.id)
             check(all(isinstance(r, dict) and set(r) >= {"say", "emotion", "action", "like"} and r["say"] for r in (r1, r2, r3)),
                   "a Mask answers like a man (%s / %s / %s)" % (r1["say"], r2["say"], r3["say"]))
+            check(r3["say"] in AM.MASK_DEFLECT, "and turns aside anything like courting (%s)" % r3["say"])
             check(mk.name.split(" ")[0] in r2["say"] or mk.d.get("first", "?") in r2["say"], "with the name its face goes by")
             pc_txt = AM.persona_clause(mk, mgr)
-            check("not human" in pc_txt and "sexual" in pc_txt and "conceal" in pc_txt, "its persona: conceal what it is, never sexual")
+            check("not human" in pc_txt and "never flirt" in pc_txt and "conceal" in pc_txt, "its persona: conceal what it is, never flirt")
         # back to the hive, outside its gate
         p.pos = list(outside)
         load(s, hive["x"], hive["z"], 5)
@@ -807,8 +866,17 @@ def main():
 
             def fed(i):
                 return any(e.item.get("k") == "hollow_gel" for e in s.entities.near((mid[0] + 0.5, mid[1] + 0.5, mid[2] + 0.5), 3.0))
-            ok = ticks(3000, 10, fed)
+            ok = ticks(6000, 10, fed)                   # (every Keeper may be leading someone the length of the hive first)
             check(ok is not None, "a Keeper fed the pen (a bowl of gel inside it)")
+            if ok is None:
+                for k in H.units_of(hive, "keeper"):
+                    br_ = mgr.brains.get(k)
+                    print("     (keeper %s: %s %s)" % (k, br_.current.name if br_ and br_.current else None,
+                                                     dict(br_.current.kw) if br_ and br_.current else None))
+                print("     (the vines: %s; orders: %s; she: %s, hunger %.2f)"
+                      % ([(v["id"], v.get("st")) for v in H.devices.devices_of(hive, "vine")],
+                         [(o.get("id"), o.get("to"), o.get("why")) for o in hive.get("orders") or ()],
+                         [round(v, 1) for v in cap2.pos], cap2.body.hunger))
         # out of the world: a Mask's face wears in town; the hive's people stand at home
         if len(H.units_of(hive, "mask")) > 1:
             m2 = H.units_of(hive, "mask")[-1]
@@ -826,8 +894,29 @@ def main():
             AM.bg_hive(H, hive, 60.0, s.clock.t, False)
             check(H.inside(hive, sm["pos"]), "home again when it has no mission (%s)" % sm.get("pos"))
             sm["mask_i"] = 0.2
-            for _ in range(8):
+            if AA.skin_start() is not None:
+                # the vat grows the face itself, over a game day, from one the Memory Loom read out (hive["faces"])
+                for o_id in H.units_of(hive, "mask"):
+                    if o_id != m2 and o_id not in mgr.active:
+                        mgr.index[o_id]["mask_i"] = 1.0         # (no other Mask away from the world takes the vat first)
+                for v in H.devices.devices_of(hive, "skinvat"):
+                    v.pop("mask", None)
+                sm.pop("vat", None)                     # (as its record has it too: a worn face, none growing)
+                rec_ = mgr.load_record(m2)
+                if rec_ is not None and isinstance(rec_.get("hollow"), dict):
+                    rec_["hollow"].setdefault("mask", {})["integrity"] = 0.2
+                    mgr._write(rec_)
+                hive["faces"] = max(1, int(hive.get("faces", 0) or 0))
                 AM.bg_hive(H, hive, 60.0, s.clock.t, False)
+                vat = AA.vat_for(H, hive, m2)
+                check(vat is not None, "a worn Mask at home: the skin vat begins a face for it (faces left %s)" % hive.get("faces"))
+                if vat is not None:
+                    from sentient.hollow.devices import KINDS
+                    KINDS["skinvat"].work(H, hive, vat, 1300.0, s.clock.t)
+                    AM.bg_hive(H, hive, 60.0, s.clock.t, False)
+            else:
+                for _ in range(8):
+                    AM.bg_hive(H, hive, 60.0, s.clock.t, False)
             check(sm.get("mask_i", 0) == 1.0, "a worn Mask at home grows a new face (%s)" % sm.get("mask_i"))
 
         # ================================================================ errors

@@ -10,11 +10,13 @@ gone (she is no longer alone, the captive was taken from it, the way is blocked)
 the unit perceives.
 
 What these lean on is called guarded (a missing or broken part never stops an alien): holds.py (tethers), devices.py
-(put, release), the device kinds' extras (dev_maw intake, dev_vine bowl, dev_cocoon crack, dev_loom collect, dev_frame
-restart, dev_fixtures skin vat / dais / rest), gallery.py (place, study), the line tables (alien_lines.py,
-captive_lines.py) and the manager (take, strip, deposit, learn_town).  Hard rules kept here: only adult women are ever
-stunned or taken (target_ok, checked again at the moment of taking); items are taken, never clothes (manager.strip); the
-lash stuns and stops the moment she is down.
+(put, release), the device kinds' extras as docs/hollow.md gives them (dev_maw.intake(H, hive, dev, n, by),
+dev_vine.bowl(H, hive, dev), Cocoon.crack(H, hive, dev, by), dev_loom.collect(H, hive, dev), Frame.restart(H, hive, dev,
+by), dev_dynamo.unjam(H, hive, dev, by), dev_fixtures start(H, hive, dev, mask) / rest(H, n, dtc) / speak(H, hive, dev,
+on)), gallery.py (place, study), the harrow-ships (ufo.py: a crew's "board" and "fetch" tasks), the line tables
+(alien_lines.py, captive_lines.py) and the manager (take, strip, deposit, learn_town).  Hard rules kept here: only
+adult women are ever stunned or taken (target_ok, checked again at the moment of taking); items are taken, never clothes
+(manager.strip); the lash stuns and stops the moment she is down.
 """
 import importlib
 import math
@@ -510,7 +512,8 @@ def shed(H, ctx, n, why="torn"):
 
 
 def remask(H, ctx, n, hive):
-    """A new face from the skin vat (units.remask: a new name and face grown from the same pattern)."""
+    """A new face at once (units.remask: a new name and face grown from the same pattern) - only where the hive has no
+    skin vat of its own that grows one (skin_start)."""
     from . import units as U
     h = hv(n)
     try:
@@ -527,13 +530,50 @@ def remask(H, ctx, n, hive):
         sm["mask_i"] = 1.0
         sm["name"] = n.d.get("name")
         sm["first"] = n.d.get("first")
-    hive["faces"] = int(hive.get("faces", 0)) + 1
     fx(ctx, "hollow_mask", id=n.id)
     try:
         H.log("%s grew a new face (%s)." % (h.get("desig") or n.id, n.d.get("name")), hive["id"])
     except Exception:
         pass
     return True
+
+
+def skin_start():
+    """The skin vat's own start (dev_fixtures: a face grown over a game day from one the Memory Loom read out,
+    hive["faces"]), or None where the vat is only a fixture (then a worn Mask is remasked at the vat directly)."""
+    return kind_ext("skinvat", "start") or ext("dev_fixtures", "start")
+
+
+def vat_for(H, hive, nid=None):
+    """The hive's skin vat growing nid's face (nid given), or an idle one (None given); None if there is none such."""
+    for dev in H.devices.devices_of(hive, "skinvat"):
+        if dev.get("broken"):
+            continue
+        if (nid and dev.get("mask") == nid) or (not nid and not dev.get("mask")):
+            return dev
+    return None
+
+
+def ship_of(H, uid):
+    """A harrow-ship's record (ufo.py, H.ships.ships), or None."""
+    ships = getattr(getattr(H, "ships", None), "ships", None)
+    if not uid or not isinstance(ships, dict):
+        return None
+    u = ships.get(uid)
+    return u if isinstance(u, dict) else None
+
+
+def ship_spot(ctx, u):
+    """Ground to stand on beside a ship (where it set down in the field, else under it on the pad)."""
+    land = (u.get("mission") or {}).get("land")
+    if land and u.get("state") == "landed":
+        return [int(land[0]), int(land[1]), int(land[2])]
+    p = u.get("pos") or [0.0, 0.0, 0.0]
+    return ground_cell(ctx, p[0], p[2], y_ref=p[1] - 3.0) or \
+        [int(math.floor(p[0])), int(math.floor(p[1] - 2.5)), int(math.floor(p[2]))]
+
+
+SHIP_R = 5.0    # close enough to a ship to be taken aboard (ufo.BOARD_R is 6)
 
 
 # ---------------------------------------------------------------------- missions (the live side of cantor.py's)
@@ -867,28 +907,60 @@ class HollowPost(HollowAction):
             self._vat(npc, ctx)
         return "done" if self.stay >= self.dur else "run"
 
+    def stop(self, npc, ctx):
+        self._glyphs(False)
+        super().stop(npc, ctx)
+
+    def _glyphs(self, on):
+        """The dais's ring of glyphs, lit while the Cantor speaks (dev_fixtures speak(H, hive, dev, on))."""
+        dev = getattr(self, "glyph_dev", None)
+        if on == bool(dev) or getattr(self, "H", None) is None:
+            return
+        fn = kind_ext("nexus", "speak") or ext("dev_fixtures", "speak")
+        if not on:
+            self.glyph_dev = None
+            if fn is not None:
+                call(fn, self.H, self.hive, dev, False, what="the Hollow: the dais")
+            return
+        devs = self.H.devices.devices_of(self.hive, "nexus")
+        if fn is not None and devs:
+            ok, _ = call(fn, self.H, self.hive, devs[0], True, what="the Hollow: the dais")
+            if ok:
+                self.glyph_dev = devs[0]
+
     def _dais(self, npc, ctx, dt):
         """The Cantor speaks for the hive when someone stands before it (the player, an intruder)."""
         self.word_t -= dt
         if self.word_t > 0:
+            if self.word_t < 12.0:
+                self._glyphs(False)                 # (its words done: the glyphs dim)
             return
         p = ctx.s.player
         e = (npc.d.get("lkp") or {}).get(p.id)
         if e and e[2] and ctx.now() - e[1] < 2.0 and hd(p.pos, npc.pos) < 14.0:
             self.word_t = random.uniform(18.0, 30.0)
             npc.look = ("ent", p.id)
-            s = speak(ctx, npc, "choir_cantor")
-            fn = kind_ext("nexus", "speak") or ext("dev_fixtures", "nexus_speak")
-            if fn is not None and s:
-                devs = self.H.devices.devices_of(self.hive, "nexus")
-                if devs:
-                    call(fn, self.H, self.hive, devs[0], npc.id, s, what="the Hollow: the dais")
+            if speak(ctx, npc, "choir_cantor"):
+                self._glyphs(True)
 
     def _vat(self, npc, ctx):
-        """A worn Mask waiting at the skin vat: with no Wright about to tend it, the vat grows the face all the same."""
+        """A worn Mask waiting at the skin vat.  Where the vat grows faces itself (skin_start) a Wright starts one - with
+        no Wright of the hive about, the Mask starts it itself - and it need not wait while it grows (a game day); where
+        the vat is only a fixture, the face is grown while it waits."""
         h = hv(npc)
         if h.get("form") == "mask" and float((h.get("mask") or {}).get("integrity", 1.0)) >= 0.5:
             self.stay = self.dur
+            return
+        fn = skin_start()
+        if fn is not None:
+            if vat_for(self.H, self.hive, npc.id) is not None:
+                self.stay = self.dur                # (its face is growing)
+                return
+            vat = vat_for(self.H, self.hive)
+            if self.stay > 20.0 and vat is not None and int(self.hive.get("faces", 0) or 0) > 0 and \
+                    not any(u in ctx.active for u in self.H.units_of(self.hive, "wright")):
+                call(fn, self.H, self.hive, vat, npc.id, what="the Hollow: the skin vat")
+                self.stay = self.dur
             return
         if self.stay > 75.0:
             remask(self.H, ctx, npc, self.hive)
@@ -1071,6 +1143,8 @@ class HollowSubdue(HollowAction):
         tp = ctx.known_pos(npc, self.tid, 10.0)
         if tp is None and self.how == "recapture" and ((her.d.get("med") or {}).get("mark") or (her.d.get("taken") or {}).get("mark")):
             tp = her.pos                            # the hive's mark on her hand: wherever she is in its halls, it knows
+        if tp is None and self.kw.get("known"):
+            tp = her.pos                            # (sent in by the ship that hung over her roof: it knows where she is)
         if tp is None:
             return "fail"                           # lost her
         d = hd(tp, npc.pos)
@@ -1082,7 +1156,8 @@ class HollowSubdue(HollowAction):
             if (self.mover is None and self.search is None) or self.repath <= 0:
                 self.repath = 0.8
                 run = d > 5.0 or her.anim == "run"
-                if not self.route(npc, ctx, feet(tp), near=min(reach * 0.75, 1.4), run=run, max_nodes=1500):
+                if not self.route(npc, ctx, feet(tp), near=min(reach * 0.75, 1.4), run=run,
+                                  max_nodes=4000 if self.kw.get("known") else 1500):   # (into a house from a field)
                     return "fail"
             self.walk(npc, ctx, dt, run=d > 5.0 or her.anim == "run")
             return "fail" if self.t > 45.0 else "run"
@@ -1106,7 +1181,7 @@ class HollowSubdue(HollowAction):
                 return
         tether(H, her, npc.id, sling=True)
         hv(npc)["lead"] = {"id": her.id, "to": self.kw.get("to") or "home", "t": round(ctx.now(), 1)}
-        if self.how in ("raid", "intruder", "lure", "grab") and not H.inside(self.hive, her.pos):
+        if self.how in ("raid", "intruder", "lure", "grab", "stun") and not H.inside(self.hive, her.pos):
             try:
                 ctx.witness(list(her.pos), "kidnapping", npc.id, her.id)
             except Exception:
@@ -1120,8 +1195,9 @@ class HollowSubdue(HollowAction):
 @A.register
 class HollowLead(HollowAction):
     """Lead (or carry, slung limp) a captive on the tether to where she is wanted: a device (put in), a pen (walked in,
-    the seal-door locking behind), the Sorting Maw (its intake), a display stand (the gallery), or home to the hive (an
-    order for the Maw left for a Keeper).  The pace is what her resistance allows: slower when she pulls against it,
+    the seal-door locking behind), the Sorting Maw (its intake), a display stand (the gallery), the harrow-ship that sent
+    it in after her ("ship:<id>": the ship takes her aboard once she is beside it), or home to the hive (an order for the
+    Maw left for a Keeper).  The pace is what her resistance allows: slower when she pulls against it,
     waiting when she is far behind.  With `fetch` it first goes and gets her - out of her device, out of her pen, off
     another's tether, or stung where she stands loose (a Keeper's order)."""
     name = "hollow_lead"
@@ -1281,6 +1357,12 @@ class HollowLead(HollowAction):
             if self.pen_walk:
                 return self.far_go(npc, ctx, pen["inside"], near=0.6)
             return self.far_go(npc, ctx, pen.get("outside") or pen["inside"], near=0.9)
+        if to.startswith("ship:"):
+            u = ship_of(H, to[5:])
+            if u is None or u.get("state") != "landed":
+                self.to = "home"                    # (the ship left without it: home on foot, with her)
+                return self._route(npc, ctx, her)
+            return self.far_go(npc, ctx, ship_spot(ctx, u), near=2.0, run=True)
         if to.startswith("stand:"):
             try:
                 cell = [int(v) for v in to[6:].split(",")]
@@ -1333,7 +1415,8 @@ class HollowLead(HollowAction):
         her = ctx.active.get(self.tid)
         if her is None or not her.alive:
             self._end(npc)
-            return "fail"
+            u = ship_of(self.H, self.to[5:]) if self.to.startswith("ship:") else None
+            return "done" if u is not None and self.tid in (u.get("cargo") or ()) else "fail"   # (aboard the ship)
         if self.phase == "fetch":
             return self._fetch(npc, ctx, dt, her)
         if holder_of(her) != npc.id:
@@ -1447,9 +1530,23 @@ class HollowLead(HollowAction):
         if to == "home":
             self._home(npc, ctx, her)
             return "run"
+        if to.startswith("ship:"):
+            u = ship_of(H, to[5:])
+            if u is None or u.get("state") != "landed":
+                self.to = "home"
+                return "run" if self._route(npc, ctx, her) else "fail"
+            self.stand(npc)                         # beside the ship: it takes her aboard itself (ufo.py)
+            npc.look = ("ent", her.id)
+            if hd(her.pos, u["pos"]) > SHIP_R:
+                self._drag(ctx, her, 1.6)
+            return "fail" if self.t > 600.0 else "run"
         ok = False
         if to == "maw":
             ok = self._maw(npc, ctx, her)
+            if ok == "wait":
+                self.stand(npc)                     # (someone else in the Maw: hers is the next turn)
+                npc.look = ("ent", her.id)
+                return "run"
         elif self.pen is not None:
             ok = self._pen(npc, ctx, her)
             if ok:
@@ -1487,9 +1584,14 @@ class HollowLead(HollowAction):
         H, hive = self.H, self.hive
         fn = ext("dev_maw", "intake") or kind_ext("maw", "intake")
         if fn is not None and self.dev is not None:
+            if ctx.now() < getattr(self, "maw_t", 0.0):
+                return "wait"
             ok, res = call(fn, H, hive, self.dev, her, npc.id, what="the Hollow: the Maw's intake")
             if ok and (res is None or res is True or (isinstance(res, dict))):
                 return True
+            if ok and res == "busy" and self.t < 400.0:
+                self.maw_t = ctx.now() + 2.0
+                return "wait"
         tk = her.d.get("taken")
         if isinstance(tk, dict):
             tk["mark"] = True
@@ -1701,11 +1803,13 @@ class HollowFeed(HollowAction):
             if self.work < 2.0:
                 return "run"
             fn = ext("dev_vine", "bowl") or kind_ext("vine", "bowl")
-            it = None
             if fn is not None:
-                ok, it = call(fn, self.H, self.hive, self.vine, npc.id, what="the Hollow: a bowl from the vine")
-                it = it if isinstance(it, dict) and it.get("k") else None
-            self.bowl = it or I.make("hollow_gel", 1)
+                ok, it = call(fn, self.H, self.hive, self.vine, what="the Hollow: a bowl from the vine")
+                if not (ok and isinstance(it, dict) and it.get("k")):
+                    return "fail"                   # (the pods are dry: they refill in a couple of hours)
+            else:
+                it = I.make("hollow_gel", 1)        # (a vine that is only a fixture: the gel is simply there)
+            self.bowl = it
             npc.held = self.bowl.get("k") if self.bowl else None
             self.phase = "pen"
             npc.anim = "idle"
@@ -1732,8 +1836,9 @@ class HollowFeed(HollowAction):
 @A.register
 class HollowTend(HollowAction):
     """A Wright at a machine: restart a harvest frame the hive wants drawing again (the only start there is - the
-    hive's, never the player's), crack the ripe geodes off a cocoon, empty a loom's tray (carried to a vault), study a
-    specimen on a display stand, grow a worn Mask's new face at the skin vat - or just look a machine over."""
+    hive's, never the player's), free a jammed dynamo's axle (likewise only the hive's), crack the ripe geodes off a
+    cocoon, empty a loom's tray (carried to a vault), study a specimen on a display stand, start a worn Mask's new face
+    in the skin vat - or just look a machine over."""
     name = "hollow_tend"
     label = "tending a machine"
     mask_label = "looking something over"
@@ -1747,8 +1852,8 @@ class HollowTend(HollowAction):
             if claimed(self.H, self.key, npc.id, ctx.now(), ttl=60.0):
                 return False
             claim(self.H, self.key, npc.id, ctx.now())
-        self.dur = {"restart": 4.0, "crack": 6.0, "collect": 4.0, "study": random.uniform(8.0, 14.0), "skin": 10.0}.get(
-            self.job, random.uniform(5.0, 10.0))
+        self.dur = {"restart": 4.0, "unjam": 5.0, "crack": 6.0, "collect": 4.0, "study": random.uniform(8.0, 14.0),
+                    "skin": 10.0}.get(self.job, random.uniform(5.0, 10.0))
         if self.job == "study":
             c = self.kw.get("cell")
             if not c:
@@ -1782,7 +1887,7 @@ class HollowTend(HollowAction):
             else:
                 self.face(npc, centre(self.cell))
         self.stand(npc)
-        npc.anim = "work" if self.job in ("restart", "crack", "collect", "skin") else "look_around"
+        npc.anim = "work" if self.job in ("restart", "unjam", "crack", "collect", "skin") else "look_around"
         self.work += dt
         if self.work < self.dur:
             return "run"
@@ -1792,7 +1897,7 @@ class HollowTend(HollowAction):
     def _do(self, npc, ctx):
         H, hive, dev = self.H, self.hive, self.dev
         if self.job == "restart":
-            fn = ext("dev_frame", "restart", "start") or kind_ext("frame", "restart", "start")
+            fn = ext("dev_frame", "restart") or kind_ext("frame", "restart")
             done = False
             if fn is not None:
                 done, _ = call(fn, H, hive, dev, npc.id, what="the Hollow: a frame restarted")
@@ -1800,30 +1905,38 @@ class HollowTend(HollowAction):
                 dev.setdefault("st", {})["on"] = True
                 H.devices.touch(dev, now=True)
             think(npc, ctx)
+        elif self.job == "unjam":
+            fn = ext("dev_dynamo", "unjam") or kind_ext("dynamo", "unjam")
+            if fn is not None:
+                call(fn, H, hive, dev, npc.id, what="the Hollow: a dynamo unjammed")
+            elif (dev.get("st") or {}).get("jam"):
+                dev["st"]["jam"] = False            # (no dynamo of its own: the jam is only the flag the power reads)
+                H.devices.touch(dev, now=True)
+            think(npc, ctx)
         elif self.job == "crack":
             fn = ext("dev_cocoon", "crack") or kind_ext("cocoon", "crack")
             if fn is not None:
-                call(fn, H, hive, dev, npc.id, what="the Hollow: geodes cracked")
+                call(fn, H, hive, dev, npc.id, what="the Hollow: geodes cracked")    # (the gems go to the vaults itself)
         elif self.job == "collect":
             fn = ext("dev_loom", "collect") or kind_ext("loom", "collect")
             if fn is not None:
-                ok, got = call(fn, H, hive, dev, npc.id, what="the Hollow: a loom's tray")
+                ok, got = call(fn, H, hive, dev, what="the Hollow: a loom's tray")
                 if ok and isinstance(got, list):
                     hv(npc).setdefault("haul", []).extend([it for it in got if isinstance(it, dict)])
         elif self.job == "study":
             fn = ext("gallery", "study")
             if fn is not None:
-                call(fn, H, hive, list(self.cell), npc.id, what="the Hollow: a specimen studied")
+                call(fn, H, hive, npc, list(self.cell), what="the Hollow: a specimen studied")
             speak(ctx, npc, "choir_study")
         elif self.job == "skin":
             mid = self.kw.get("mask")
-            m = ctx.active.get(mid) if mid else None
-            fn = kind_ext("skinvat", "start") or ext("dev_fixtures", "skinvat_start", "start_skin")
-            done = False
+            fn = skin_start()
             if fn is not None:
-                done, _ = call(fn, H, hive, dev, mid, npc.id, what="the Hollow: the skin vat")
-            if not done and m is not None and hd(m.pos, centre(self.cell)) < 5.0:
-                remask(H, ctx, m, hive)
+                call(fn, H, hive, dev, mid, what="the Hollow: the skin vat")   # (it grows the face itself, a game day)
+            else:
+                m = ctx.active.get(mid) if mid else None
+                if m is not None and hd(m.pos, centre(self.cell)) < 5.0:
+                    remask(H, ctx, m, hive)
 
 
 # ---------------------------------------------------------------------- hauling
@@ -2026,12 +2139,13 @@ class HollowRest(HollowAction):
         if self.acc >= 1.0:
             dtc = self.acc * ctx.s.clock.scale
             self.acc = 0.0
-            fn = kind_ext("rest", "mend") or ext("dev_fixtures", "rest_mend", "mend")
-            done = False
+            fn = kind_ext("rest", "rest") or ext("dev_fixtures", "rest")
+            got = 0.0
             if fn is not None and self.dev is not None:
-                done, _ = call(fn, self.H, self.hive, self.dev, npc, dtc, what="the Hollow: a rest niche")
-            if not done:
-                mend(npc, dtc)
+                ok, got = call(fn, self.H, npc, dtc, what="the Hollow: a rest niche")
+                got = got if ok and isinstance(got, (int, float)) else 0.0
+            if not got:
+                mend(npc, dtc)                      # (no niche's own mending here: the body's own, at rest)
         return "done" if npc.body.health() > 0.97 or self.t > 240.0 else "run"
 
 
@@ -2887,7 +3001,7 @@ class HollowConverge(HollowAction):
 # ---------------------------------------------------------------------- aboard
 @A.register
 class HollowCrew(HollowAction):
-    """A Pilot taken as a ship's crew (ufo.py moves it): it does nothing of its own."""
+    """One of a ship's crew aboard it (ufo.py moves it, normally out of the world): it does nothing of its own."""
     name = "hollow_crew"
     label = "crewing the harrow-ship"
     mask_label = "waiting"
@@ -2898,4 +3012,49 @@ class HollowCrew(HollowAction):
         self.t += dt
         npc.vel[0] = npc.vel[2] = 0.0
         task = hv(npc).get("task") or {}
-        return "run" if task.get("k") == "crew" and self.t < 300.0 else "done"
+        return "run" if task.get("k") in ("crew", "ufo") and self.t < 300.0 else "done"
+
+
+@A.register
+class HollowBoard(HollowAction):
+    """Back aboard its harrow-ship (ufo.py tells its crew to "board"): to the ship where it rests - on the pad, or set
+    down in the field - and wait beside it; the ship takes it in (out of the world) once it is close."""
+    name = "hollow_board"
+    label = "boarding the harrow-ship"
+    mask_label = "hurrying off"
+    group = "travel"
+
+    def begin(self, npc, ctx):
+        self.u = ship_of(self.H, self.kw.get("ufo"))
+        if self.u is None:
+            return False
+        if self._close(npc):
+            self.phase = "wait"
+            return True
+        return self.far_go(npc, ctx, ship_spot(ctx, self.u), near=1.5, run=True)
+
+    def _close(self, npc):
+        p = self.u.get("pos") or npc.pos
+        return math.hypot(npc.pos[0] - p[0], npc.pos[2] - p[2]) <= SHIP_R
+
+    def step(self, npc, ctx, dt):
+        self.t += dt
+        task = hv(npc).get("task") or {}
+        if task.get("k") not in ("board", "fetch") or task.get("ufo") != self.u.get("id") or self.t > 120.0:
+            return "done"                           # (aboard - out of the world - or left behind: its own way home)
+        if self.phase == "go":
+            if self._close(npc):
+                self.phase = "wait"
+                return "run"
+            r = self.far_step(npc, ctx, dt)
+            if r == "stuck":
+                return "fail"
+            if r == "arrived":
+                self.phase = "wait"
+            return "run"
+        self.stand(npc)
+        self.glance(npc, dt)
+        self.wait_t = getattr(self, "wait_t", 0.0) + dt
+        if task.get("k") == "fetch" and self.wait_t > 8.0:
+            return "done"                           # (the woman not brought out yet: think again - another try at her)
+        return "run"
