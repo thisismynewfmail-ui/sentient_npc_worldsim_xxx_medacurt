@@ -241,7 +241,9 @@ founded per beat after it.
    the town.
 2. `hive_gen.build_hive(seed, doctrine, size)`: the blueprint in local coordinates (60x60 core plus a 6-wide skirt;
    surface compound at y 0, the underground factory at y -15; every hall lined; every device, pen, niche and the pad
-   reachable from the gate with the hive's key, nothing inside without it).
+   reachable from the gate with the hive's key, nothing inside without it - with the courtyard deep in snow too: the
+   gate's lintel is three blocks up and the surface pens are open over their doors, so nobody steps up onto drifted snow
+   under a two-block lintel).
 3. `stamp.compile_hive` -> per-chunk raw writes, `Stamper.publish` (an atomic swap), `Stamper.stamp_loaded` for chunks
    already loaded (cloned, stamped, swapped in under the world lock; browsers told `{"t": "chunks_refresh"}`).
 4. Device records from the blueprint (`Devices.make`: world coordinates, slots, where each slot holds a body).
