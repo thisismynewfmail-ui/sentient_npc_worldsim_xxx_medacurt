@@ -50,6 +50,16 @@ def _units(H, hive, caste, free=True):
     return out
 
 
+def _face_ok(H, nid):
+    """A Mask with a face worth wearing on a lure: the index's mask_i (alien_mind keeps it; 0 for a true form) - not
+    known yet: the face it was grown with."""
+    mi = (H.s.npcs.index.get(nid) or {}).get("mask_i")
+    try:
+        return mi is None or float(mi) >= 0.5
+    except (TypeError, ValueError):
+        return True
+
+
 def _night(H, now=None):
     try:
         h = H.s.clock.hour if not callable(getattr(H.s.clock, "hour", None)) else H.s.clock.hour()
@@ -313,7 +323,7 @@ def _missions(H, hive, now, rng):
             hive["next_take"] = round(now + rng.uniform(*TAKE_GAP) * GAME_DAY, 1)
             return
     reapers = _units(H, hive, "reaper")
-    masks = _units(H, hive, "mask")
+    masks = [m for m in _units(H, hive, "mask") if _face_ok(H, m)]
     if night and reapers and rng.random() < 0.6:
         _launch(H, hive, "raid", reapers[0], tid, rng)
         hive["next_take"] = round(now + rng.uniform(*TAKE_GAP) * GAME_DAY, 1)

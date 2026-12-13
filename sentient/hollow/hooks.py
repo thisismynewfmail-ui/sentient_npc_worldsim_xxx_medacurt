@@ -224,6 +224,15 @@ def percept(mgr, n, o, pc):
         pc["taken"] = (d.get("taken") or {}).get("hive")
 
 
+def cloak_of(o):
+    """How thick a Stalker's cloak is right now (0..1; 0 for anyone else): npcs perception and its witnesses see it
+    that much less (sight * (1 - cloak))."""
+    try:
+        return clamp(float(((o.d.get("hollow") or {}).get("cloak")) or 0.0))
+    except (TypeError, ValueError, AttributeError):
+        return 0.0
+
+
 def seen_by(mgr, n, now):
     """After a person's perception pass: hand what they saw of the Hollow to the town watch (terror, suspicion, hope), and
     to someone they once held, the flashback it brings (captive_mind.flashback)."""

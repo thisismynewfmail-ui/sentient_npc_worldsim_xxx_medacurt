@@ -266,7 +266,9 @@ def persona_prompt(npc, ctx, other_name="the traveller", other_id=None):
                                       other_name, reltxt + seen, ("You remember: " + mem) if mem else ""))
     # the NPC Display Stand (ai/display_mind.py, ai/trauma.py, ai/rating.py): held in a field - what that is like, and
     # (18+, with Strong language on) the mature rule; once held in one - what still haunts them.  Empty for everyone else.
-    if npc.d.get("display"):
+    # (One of the Hollow's captives on a stand of its gallery gets neither: the Hollow's own captive clause below says
+    # what holds her, and no rating rule - docs/hollow.md "Hard rules".)
+    if npc.d.get("display") and not npc.d.get("taken"):
         out += DM.persona_clause(npc, ctx) + RATING.persona_rule(ctx)
     if npc.d.get("trauma"):
         out += TR.persona(npc, ctx)

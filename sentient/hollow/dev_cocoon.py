@@ -22,6 +22,8 @@ background step of a game day lands where a day of seconds does.
   the hive's vaults (logistics.store), with fx hollow_crack {pos}; st.grow and st.cr go back to 0, hive stats geodes
   rise by the number of gems, and the woman inside hears it: the "crack" event at her next tick.  Far from the
   player's sight a hive with a Wright cracks a fully grown cocoon by itself.
+* ripe(dev) (a method, and a module-level shorthand for alien_mind): the shell's geodes are fully grown (grow >= 0.95) -
+  what a Wright of the hive waits for before it cracks them (the background cracks a full shell, grow 1.0, by itself).
 * Cut out (on_free, any way but the hive's own transfer): ripe geodes (grow >= 0.5) fall as item entities at the
   device's stand, free for whoever cut her out.
 * needs_power False: the resin holds without power, and a power failure frees nobody from it.  The free action is
@@ -34,7 +36,7 @@ from ..core import errors
 from ..core.rng import clamp, hash64
 from ..items import items as I
 from ..life.memory import GAME_HOUR
-from .devices import register
+from .devices import register, KINDS
 from . import dev_basic
 from .dev_cradle import (OUT_BODY, BONE_FLOOR, f_, med_of, sm_med, drift, mirror, settle, fresher, since, stamp, unseen,
                          has_caste, fx, shown, occupied)
@@ -48,6 +50,7 @@ TIRE = 0.012               # energy an hour at the worst
 GROW_H = 48.0              # game hours of a held woman: the geodes from nothing to full
 STARVED = 1.0 / 3.0        # the pace once her bone is at the floor
 RIPE = 0.5                 # a Wright cracks them from here
+FULL = 0.95                # ... and waits for them to be grown this far (ripe)
 CRACK_GEMS = (("gem_emerald", 4.0, 0.0), ("gem_sapphire", 4.0, 0.0), ("gem_ruby", 4.0, 0.0), ("gem_diamond", 0.5, 2.0))
 
 
@@ -154,6 +157,13 @@ class Cocoon(dev_basic.Cocoon):
             self.crack(H, hive, dev, None, push=False)        # nobody watching: a Wright comes round with its tools
         return shown(dev, {"grow": 0.02, "cr": 0})
 
+    def ripe(self, dev):
+        """Are the shell's geodes fully grown - what a Wright of the hive waits for before it cracks them?"""
+        try:
+            return clamp(f_(((dev or {}).get("st") or {}).get("grow"))) >= FULL
+        except Exception:
+            return False
+
     def crack(self, H, hive, dev, by=None, push=True):
         """A Wright cracks the ripe geodes off the shell (grow >= 0.5): the gems to the hive's vaults.  Returns them
         (a list of item dicts; [] when nothing is ripe)."""
@@ -233,3 +243,9 @@ class Cocoon(dev_basic.Cocoon):
     def snap(self, H, dev, slot, n, ah):
         st = dev.get("st") or {}
         return {"grow": round(clamp(f_(st.get("grow"))), 2), "cr": int(f_(st.get("cr")))}
+
+
+def ripe(dev):
+    """Module-level shorthand for alien_mind: a Wright's look at a shell (Cocoon.ripe)."""
+    k = KINDS.get("cocoon")
+    return k.ripe(dev) if isinstance(k, Cocoon) else False

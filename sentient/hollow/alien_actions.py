@@ -30,7 +30,7 @@ from ..world import blocks as B
 from ..ai import perception as P
 from ..items import items as I
 from ..life.memory import GAME_HOUR
-from . import is_hollow, masked, target_ok
+from . import ADULT, is_hollow, masked, target_ok
 
 L_TETHER = 4.2              # the tow tether's length (holds.TETHER_LEN)
 REACH = 1.6                 # arm's reach: the strip reflex, a Keeper's sting
@@ -38,7 +38,8 @@ LASH_REACH = 2.2            # the neural lash strikes from this close
 STUN_S = (90.0, 150.0)      # clock seconds a lash (or a sting) keeps her senseless
 ALONE_R = 15.0              # "alone": nobody else within this who could see her
 PEN_ROOM = 3                # people a pen takes (hive_gen SLOTS["pen"])
-SEE_TOWN = 300.0            # a Seeker makes out a town this far past its edge in daylight (cantor.SEE_TOWN)
+SEE_TOWN = 300.0            # a Seeker in the world makes out a town this far past its edge in daylight (cantor.SEE_TOWN,
+                            # the background's reckoning of the same look, is the shorter 190)
 MASK_DAY = 0.12             # a Mask's face wears this much per game day in town
 
 
@@ -290,8 +291,20 @@ def holder_of(o):
     return (o.d.get("tether") or {}).get("by")
 
 
+def minor(o):
+    """Someone under eighteen (never one of the Hollow, never the player): no blow of theirs is ever aimed at one."""
+    d = getattr(o, "d", None)
+    if d is None or is_hollow(o):
+        return False
+    try:
+        return float(getattr(o, "age", 99.0)) < ADULT
+    except (TypeError, ValueError):
+        return False
+
+
 def stage_of(H, o):
-    """Where a captive of the hive is: held (a device), led (a tether), crown, pen, beam, or loose."""
+    """Where a captive of the hive is: held (a device), led (a tether), crown, pen, beam, gallery (on a stand), taken (set
+    down for a Keeper with an order for her - a ship's catch on the pad), or loose."""
     if o.d.get("ahold"):
         return "held"
     if o.d.get("tether"):
@@ -301,9 +314,16 @@ def stage_of(H, o):
     if o.d.get("crown"):
         return "crown"
     sm = H.s.npcs.index.get(o.id) or {}
-    st = (sm.get("taken") or {}).get("stage") or (o.d.get("taken") or {}).get("stage")
+    tk = o.d.get("taken") or {}
+    st = (sm.get("taken") or {}).get("stage") or tk.get("stage")
     if st == "pen":
         return "pen"
+    if o.d.get("display"):
+        return "gallery"                            # (on a stand of the gallery; off it - freed, let down - she is loose)
+    if st == "taken":
+        hive = H.hives.get(tk.get("hive") or (sm.get("taken") or {}).get("hive"))
+        if hive is not None and any(x.get("id") == o.id for x in hive.get("orders") or ()):
+            return "taken"                          # (the order says where she goes: a Keeper's, not a recapture)
     return "loose"
 
 
@@ -373,8 +393,8 @@ def stun(ctx, alien, her, lash=True):
     senseless for a minute or two.  Never a killing blow - it is a stun, and whoever deals it stops once she is down.
     Returns (down, cooldown)."""
     b = her.body
-    if not her.alive:
-        return False, 1.0
+    if not her.alive or is_hollow(her) or not target_ok(her.sex, her.age, her.alive):
+        return False, 1.0                       # (only ever an adult woman: hollow.target_ok, checked here too)
     if b.unconscious:
         return True, 1.0
     cool = 1.0
@@ -439,7 +459,9 @@ def tether(H, her, holder, sling=None):
         tk.pop("pen", None)
 
 
-def untether(H, her, why="handover"):
+def untether(H, her, why="transfer"):
+    """The cord off her.  "transfer" (and holds' other quiet reasons: pen, stand, ufo...) when the hive has her another
+    way at once - no release reaction; any other reason is a real release (holder_hurt: the cord let go of)."""
     try:
         from . import holds as HOLDS
         HOLDS.tether_off(H, her, why)
@@ -658,19 +680,74 @@ class _Still:
         pass
 
 
-def _reported(fn, failed):
+def _reported(fn, failed, doors=False):
     """An action's begin/step whose errors are reported (errors.log), not only swallowed by the brain: a broken step
-    fails the action, as the brain would make it, and the unit decides again."""
+    fails the action, as the brain would make it, and the unit decides again.  doors: after each step, the doors its
+    ways opened are seen to (HollowAction._doors)."""
     def run(self, npc, ctx, *a):
         try:
-            return fn(self, npc, ctx, *a)
+            r = fn(self, npc, ctx, *a)
         except Exception:
             errors.report("the Hollow: an action (%s)" % self.name, who=getattr(npc, "id", None))
             return failed
+        if doors:
+            try:
+                self._doors(npc, ctx)
+            except Exception:
+                errors.report("the Hollow: doors shut behind it (%s)" % self.name, who=getattr(npc, "id", None))
+        return r
     run._reported = True
     run.__doc__ = fn.__doc__
     run.__name__ = fn.__name__
     return run
+
+
+def shut_door(ctx, d, locked, by=None):
+    """Shut (and lock again, if it was locked) one half of a door its own people opened: "done", "was" (shut as it should
+    be already, or no door there now) or "occupied" (someone stands in or right by the doorway: never shut on anyone)."""
+    w = ctx.world
+    bid = w.get(d[0], d[1], d[2])
+    if not bid or B.SHAPE[bid] != "door":
+        return "was"
+    m = w.get_meta(d[0], d[1], d[2])
+    want = (m & ~4) | (B.DOOR_LOCKED if locked else 0)
+    if want == m:
+        return "was"
+    occ = getattr(ctx, "door_occupied", None)
+    try:
+        if occ is not None and occ(d[0], d[1], d[2], by):
+            return "occupied"
+    except Exception:
+        pass
+    w.set(d[0], d[1], d[2], bid, want, ("npc", getattr(by, "id", None)))
+    try:
+        if m & 4:
+            ctx.on_door(d[0], d[1], d[2], False)
+        if locked and not m & B.DOOR_LOCKED:
+            ctx.on_lock(d[0], d[1], d[2], True, None)
+    except Exception:
+        pass
+    return "done"
+
+
+def ajar_left(H):
+    """Doors a unit's action ended beside with someone in the doorway (runtime only: door cell -> locked): shut by the
+    next look of any of the hive's people in the world (shut_left, from alien_mind.candidates)."""
+    if H is None:
+        return None
+    a = getattr(H, "_am_ajar", None)
+    if a is None:
+        a = H._am_ajar = {}
+    return a
+
+
+def shut_left(H, ctx):
+    a = getattr(H, "_am_ajar", None)
+    if not a:
+        return
+    for d, locked in list(a.items()):
+        if shut_door(ctx, d, locked) != "occupied":
+            a.pop(d, None)
 
 
 class HollowAction(A.Action):
@@ -686,7 +763,7 @@ class HollowAction(A.Action):
         for nm, failed in (("begin", False), ("step", "fail")):
             fn = cls.__dict__.get(nm)
             if fn is not None and not getattr(fn, "_reported", False):
-                setattr(cls, nm, _reported(fn, failed))
+                setattr(cls, nm, _reported(fn, failed, doors=(nm == "step")))
 
     def start(self, npc, ctx):
         self.label = self.mask_label if masked(npc) else type(self).label
@@ -702,10 +779,60 @@ class HollowAction(A.Action):
         return True
 
     def stop(self, npc, ctx):
+        try:
+            self._doors(npc, ctx)                   # (what its way now has opened, noted before its mover lets them go)
+        except Exception:
+            errors.report("the Hollow: doors shut behind it (%s)" % self.name, who=getattr(npc, "id", None))
         if isinstance(self.mover, _Still):
             self.mover = None
         super().stop(npc, ctx)
+        try:
+            if getattr(self, "_ajar", None):
+                self._shut(npc, ctx, final=True)
+        except Exception:
+            errors.report("the Hollow: doors shut behind it (%s)" % self.name, who=getattr(npc, "id", None))
         npc.crouch = False                          # (a stalk's crouch, a sneak: up again)
+
+    # -- doors: shut, and locked again, behind it ------------------------------------------------------------------
+    def _doors(self, npc, ctx):
+        """The doors its ways opened are shut again behind it - and locked again where they were locked: the hive's
+        seal-doors, its gate above all, never left standing open.  A Mover shuts its own as it walks on, but one
+        replaced mid-walk (a new way planned, a stretch steered, the walk cut short at the goal) forgets them, and a way
+        planned anew keeps them but not which were locked: so the action keeps them here (_ajar, door cell -> locked)
+        until they are shut - once it is clear of a door and nobody stands in it, as a Mover does."""
+        aj = getattr(self, "_ajar", None)
+        if aj is None:
+            aj = self._ajar = {}
+        mv = self.mover
+        cur = ()
+        if mv is not None and not isinstance(mv, _Still):
+            cur = getattr(mv, "opened", None) or ()
+            rl = getattr(mv, "relock", None) or ()
+            for d in cur:
+                d = tuple(d)
+                aj[d] = bool(aj.get(d)) or d in rl
+        if aj:
+            self._shut(npc, ctx, skip=cur)
+
+    def _shut(self, npc, ctx, skip=(), final=False):
+        aj = self._ajar
+        for d, locked in list(aj.items()):
+            if d in skip:
+                continue                            # (its way still goes through it: its mover shuts that one)
+            mine = math.hypot(d[0] + 0.5 - npc.pos[0], d[2] + 0.5 - npc.pos[2])
+            if not final and mine <= 1.6:
+                continue
+            if mine <= 1.1 and abs(d[1] - npc.pos[1]) < 2.0:
+                r = "occupied"                      # (it stands in the doorway itself)
+            else:
+                r = shut_door(ctx, d, locked, npc)
+            if r != "occupied":
+                aj.pop(d, None)
+            elif final:
+                aj.pop(d, None)                     # (someone in the doorway as it is done: the hive shuts it later)
+                left = ajar_left(getattr(self, "H", None))
+                if left is not None:
+                    left[d] = bool(left.get(d)) or locked
 
     # -- standing, facing ------------------------------------------------------------------------------------------
     def stand(self, npc):
@@ -1070,6 +1197,9 @@ class HollowFight(A.Fight):
 
     def start(self, npc, ctx):
         self.label = self.mask_label if masked(npc) else type(self).label
+        o = ctx.active.get(self.kw.get("target"))
+        if o is not None and minor(o):
+            return False                            # never a child
         if masked(npc):
             return super().start(npc, ctx)          # (a man's fight, a man's shouts)
         self.target = self.kw.get("target")
@@ -1221,7 +1351,8 @@ class HollowLead(HollowAction):
         self.dev = None
         self.ctx_, self.npc_ = ctx, npc
         self.shut = None                            # a pen door to lock behind us once we are both through
-        npc.closes_doors = False                    # (doors stay open behind it while she comes through after it)
+        # (doors it opens it shuts and locks again behind it as anyone of the hive does - never on her in the doorway:
+        # npcs.door_occupied; the cord opens them again for her as she is pulled through: holds._open_door)
         if holder_of(her) == npc.id:
             self.phase = "lead"
             return self._route(npc, ctx, her)
@@ -1256,7 +1387,7 @@ class HollowLead(HollowAction):
         H = self.H
         if holder_of(her) == npc.id:
             self.phase = "lead"
-            return self._route(npc, ctx, her) or "fail"
+            return "run" if self._route(npc, ctx, her) else "fail"
         self.repath -= dt
         self.ctx_, self.npc_ = ctx, npc
         cell, near = self._where(her)
@@ -1297,7 +1428,7 @@ class HollowLead(HollowAction):
         else:
             other = holder_of(her)
             if other and other != npc.id:
-                untether(H, her, "handover")      # (from the Reaper that brought her, at the gate)
+                untether(H, her, "transfer")      # (from the Reaper that brought her, at the gate: hand to hand, quietly)
             elif not her.body.unconscious and her.anim in ("run",) and her.d.get("taken"):
                 stun(ctx, npc, her, lash=False)   # loose and running: a sting, nothing more
         tether(H, her, npc.id, sling=None)
@@ -1396,7 +1527,6 @@ class HollowLead(HollowAction):
 
     # -- the walk ----------------------------------------------------------------------------------------------------
     def stop(self, npc, ctx):
-        npc.closes_doors = True
         pen = getattr(self, "shut", None)
         super().stop(npc, ctx)
         if pen is not None:
@@ -1407,7 +1537,6 @@ class HollowLead(HollowAction):
         if self.phase == "exit":
             r = self.walk(npc, ctx, dt)
             if r in ("arrived", "stuck") or self.t > 60.0:
-                npc.closes_doors = True
                 if self.shut is not None and lock_pen(ctx, self.shut):
                     self.shut = None
                 return "done"
@@ -1444,9 +1573,7 @@ class HollowLead(HollowAction):
         if sling:
             k = 1.7 if caste_of(npc) in ("reaper", "sentinel") or not H_inside(self, npc) else 1.1
         else:
-            k = 1.0 - 0.55 * clamp(float(getattr(her, "leash_res", 0.3) or 0.0))
-            if d > L - 0.4:
-                k *= 0.6
+            k = drag(self.H, npc, her, d, L)
         r = self.far_step(npc, ctx, dt, speed=base * max(0.35, k))
         if r == "arrived":
             if not sling and d > 2.6:
@@ -1613,10 +1740,12 @@ class HollowLead(HollowAction):
         return True
 
     def _stand(self, npc, ctx, her):
+        """Set on the stand (gallery.place -> (her, None), or (None, why) when the stand refuses - she is back on the cord
+        then): else on to her first station, or a pen."""
         fn = ext("gallery", "place")
         if fn is not None:
             ok, res = call(fn, self.H, self.hive, her, list(self.cell), npc.id, what="the Hollow: the gallery")
-            if ok and res is not False and not isinstance(res, str):
+            if ok and isinstance(res, (tuple, list)) and res and res[0] is not None:
                 return True
         dev = self.H.first_station(self.hive, her)
         if dev is not None:
@@ -1638,6 +1767,22 @@ class HollowLead(HollowAction):
         lead = hv(npc).get("lead")
         if isinstance(lead, dict) and lead.get("id") == self.tid:
             hv(npc).pop("lead", None)
+
+
+def drag(H, npc, her, d, L):
+    """The holder's pace with her walking on the cord: holds.drag_of (how hard she holds it back, from the cord's own
+    tension: 1.0 slack .. 0.45 fighting it at the end); without the holds, her resistance and how far behind she is."""
+    try:
+        from . import holds as HOLDS
+        fn = getattr(HOLDS, "drag_of", None)
+    except ImportError:
+        fn = None
+    if fn is not None:
+        ok, k = call(fn, H, npc.id, what="the Hollow: the cord's drag")
+        if ok and isinstance(k, (int, float)):
+            return float(k)
+    k = 1.0 - 0.55 * clamp(float(getattr(her, "leash_res", 0.3) or 0.0))
+    return k * 0.6 if d > L - 0.4 else k
 
 
 def H_inside(act, npc):
@@ -1680,8 +1825,9 @@ class HollowOrder(HollowLead):
 
 
 def pen_walkable(ctx, npc, pen):
-    """Can a body walk through this pen's door (a short search from outside to inside: a drift of snow on the step under
-    a low lintel is enough to stop one)?"""
+    """Can a body walk through this pen's door (a short search from outside to inside)?  A hive grown now leaves its
+    surface pens open over their doors (hive_gen.pen); one stamped earlier into a chunk saved since may still have a bar
+    over the door, and a drift of snow on the step under that low lintel is enough to stop one."""
     out, ins = pen.get("outside"), pen.get("inside")
     if not out or not ins:
         return False
@@ -2011,7 +2157,7 @@ class HollowHaul(HollowAction):
 
 def loose_items(H, ctx, hive, pos=None, r=60.0):
     """Item entities lying loose inside the hive: not riding a belt (the line takes those), not in a pen (a bowl set
-    down for the caged), at rest - nearest to pos first."""
+    down for the caged), never a garment, at rest - nearest to pos first."""
     from .logistics import BELT
     w = ctx.world
     out = []
@@ -2027,6 +2173,8 @@ def loose_items(H, ctx, hive, pos=None, r=60.0):
         x, y, z = int(math.floor(e.pos[0])), int(math.floor(e.pos[1] - 0.05)), int(math.floor(e.pos[2]))
         if w.get(x, y, z) == BELT or (x, z) in pen_cells:
             continue
+        if str((e.item or {}).get("k", "")).startswith("cloth:"):
+            continue                                # (clothes are never theirs to take, lying loose or worn)
         out.append(e)
     return out
 
@@ -2158,7 +2306,7 @@ def mend(n, secs):
         p["bleed"] = max(0.0, p["bleed"] * (1.0 - k * 6.0) - k * 2.0)
         p["pain"] = max(0.0, p.get("pain", 0.0) - k * 2.0)
     try:
-        b.blood_loss = max(0.0, b.blood_loss - k * 0.5)
+        b.blood = min(b.blood_max, b.blood + b.blood_max * k * 0.5)     # (blood_loss is Body's read-only view of it)
     except Exception:
         pass
 
@@ -2631,13 +2779,18 @@ def willingness(H, ctx, mask, her, kind, voice=False):
     elif kind == "trade":
         w += tags.get("greedy", 0.0) * 0.35
     w -= fear * 0.5 + alert * 0.6 + tell * 0.6 + tags.get("cautious", 0.0) * 0.3 + tags.get("anxious", 0.0) * 0.15
-    sus = her.d.get("suspect") or {}
-    if isinstance(sus, dict):
-        try:
-            w -= float(sus.get(mask.id, 0.0)) * 0.8
-        except (TypeError, ValueError):
-            pass
+    w -= suspicion(her, mask.id) * 0.8
     return clamp(w)
+
+
+def suspicion(o, aid):
+    """How far o already distrusts this Mask, 0..1 - the town watch keeps it look by look: o.d["hw"]["susp"][aid] =
+    [s, t, seen, flags]."""
+    try:
+        e = ((o.d.get("hw") or {}).get("susp") or {}).get(aid)
+        return clamp(float(e[0])) if isinstance(e, (list, tuple)) and e else 0.0
+    except (TypeError, ValueError, AttributeError):
+        return 0.0
 
 
 @A.register
@@ -2700,6 +2853,11 @@ class HollowLure(HollowAction):
             return "fail"
         if self.phase == "turn":
             return self._turn(npc, ctx, dt, her)
+        if not masked(npc):
+            br = ctx.brains.get(her.id)             # its face came away (torn, spent): no stranger's story now -
+            if br is not None and following(ctx, her, npc):
+                br.finish(ctx, interrupted=True)    # and she follows what it is no further
+            return "fail"
         if not self._ok(her):
             return "fail"
         if self.phase == "approach":
@@ -2750,7 +2908,11 @@ class HollowLure(HollowAction):
             r = her.mind.rel.get(kin_of) or {}
             if not (r.get("kin") or r.get("like", 0.0) > 0.4 or "love" in (r.get("tags") or ())):
                 continue
-            name = (lr.get("name") or self.H.name_of(kin_of) or "").split(" ")[0]
+            # (hive["lures"] is keyed by the woman a lure is for, and its "name" is hers - dev_memory.read_kin: the one she
+            # loves, whom the hive has, is kin_of)
+            if kin_of not in self.H.s.npcs.index:
+                continue
+            name = str(self.H.name_of(kin_of) or "").split(" ")[0]
             if not name:
                 continue
             kin = r.get("kin")
@@ -2905,6 +3067,8 @@ class HollowLure(HollowAction):
 
     def _turn(self, npc, ctx, dt, her):
         """Out of sight: the mask slips; she understands; the sting."""
+        if is_hollow(her) or not target_ok(her.sex, her.age, her.alive):
+            return "fail"                           # (the hard rule, checked again before the sting)
         self.stand(npc)
         self.face(npc, her.pos)
         self.turn_t += dt

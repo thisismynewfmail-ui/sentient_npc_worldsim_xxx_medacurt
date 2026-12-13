@@ -2,7 +2,8 @@
 
   * one of them in its true form in a town's street: the people who see it are terrified (they cry out, and those who
     hear the cry are afraid too), a guard goes for it, the town's alert rises and it knows (a rumour, or for certain);
-  * a Mask among them by night: the people watching it grow suspicious of it, look by look;
+  * a Mask among them by night: the people watching it grow suspicious of it, look by look; a guard's grapple tears the
+    worn face through and it comes away (alien_mind.shed: once, its words, the index and its mind told);
   * a woman taken far from anyone's eyes: her town notices that night (the news), her family learns it when they are next
     about (a memory, grief, the wish to search) - by day they go out looking, calling her name, and they weep;
   * she comes home: a reunion, and the town knows for certain - and where the hive is (its explorers' guild too);
@@ -210,6 +211,26 @@ def sec_mask():
     wary = [o for o, v in zip(obs, su) if v >= 0.5]
     check(not wary or all(any(mm.get("kind") == "suspicion" for mm in o.mind.mem.items) for o in wary),
           "past a doubt they remember it (%d of them)" % len(wary))
+    # a guard's grapple tears the worn face through (town_watch._tear): it comes away by the alien's own shedding
+    # (alien_mind.shed) - once, in front of them, its words, the index told, its mind told
+    m = mgr.active.get(mid)
+    if check(m is not None and (m.d.get("hollow") or {}).get("form") == "mask", "the Mask still wears its face"):
+        from sentient.hollow import alien_lines as AL
+        reveal = {v for pair in AL.LINES.get("mask_reveal", ()) for v in pair}
+        X.ws.out.clear()
+        W._tear(m, obs[0].id if obs else p.id, 1.0, s.clock.t)
+        sheds = [x for x in X.ws.out if x.get("t") == "fx" and x.get("kind") == "hollow_shed" and x.get("id") == mid]
+        said = [x.get("text") for x in X.ws.out if x.get("t") == "say" and x.get("id") == mid]
+        br = mgr.brains.get(mid)
+        check((m.d.get("hollow") or {}).get("form") == "true" and len(sheds) == 1,
+              "a guard's grapple tears its face through: it comes away, once (fx hollow_shed x%d)" % len(sheds))
+        check(any(t in reveal for t in said), "and it speaks as what it is (%s)" % said[:2])
+        check((mgr.index.get(mid) or {}).get("mask_i") == 0.0 and br is not None and br.interrupt == "shed",
+              "the index knows the face is gone, and its mind is told (mask_i %s, %s)"
+              % ((mgr.index.get(mid) or {}).get("mask_i"), br.interrupt if br is not None else None))
+        W._tear(m, obs[0].id if obs else p.id, 1.0, s.clock.t)
+        check(len([x for x in X.ws.out if x.get("t") == "fx" and x.get("kind") == "hollow_shed" and x.get("id") == mid]) == 1,
+              "torn at again, nothing comes away twice")
     for o in obs:
         mgr.engaged.pop(o.id, None)
     put_away(mid, hive)

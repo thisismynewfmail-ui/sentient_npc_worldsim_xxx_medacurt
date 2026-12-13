@@ -1404,6 +1404,10 @@ class NPCManager:
             if kind == "player":
                 stealth = (0.55 if p.crouch else 1.0) * (1.0 - p.skills.get("stealth", 0.15) * 0.4)
                 v *= stealth
+            elif kind == "npc" and v > 0:
+                to = self.active.get(tid)
+                if to is not None and to.d.get("species") == "hollow":
+                    v *= 1.0 - HOLLOW.cloak_of(to)          # a Stalker's cloak: seen that much less (0 changes nothing)
             prev = old_aware.get(tid, 0.0)
             cur = clamp(prev + v * 1.4 - 0.15) if v > 0 else max(0.0, prev - 0.08)
             if cur > 0.0:
@@ -1745,6 +1749,8 @@ class NPCManager:
         sees it acts.  Nobody else learns of it except by being told."""
         now = self.s.clock.t
         seen_by = []
+        co = self.active.get(culprit) if culprit else None
+        cloak = HOLLOW.cloak_of(co) if co is not None and co.d.get("species") == "hollow" else 0.0   # (a Stalker's cloak)
         for n in self.active.values():
             if n.id in (culprit, victim) or not n.alive or n.sleeping or n.body.unconscious:
                 continue
@@ -1755,6 +1761,7 @@ class NPCManager:
             tl = P.light_at(self.s.world, pos, daylight, self.light_cache)
             v, _, _ = P.view_check(self.s.world, eye, self._view_yaw(n),
                                    (pos[0], pos[1] + 1.6, pos[2]), (pos[0], pos[1] + 1.1, pos[2]), 150.0, 40.0, max(tl, 0.2))
+            v *= 1.0 - cloak
             if v < 0.2 and not (math.dist(n.pos, pos) < 3.5 and P.raycast_visibility(self.s.world, eye, (pos[0], pos[1] + 1.2, pos[2])) > 0.2):
                 continue                           # behind them, round a corner or in the dark - unless it was right beside them                           # behind them, round a corner or in the dark: they didn't see it
             n.mind.feel("fear" if n.stats.get("courage", 0.5) < 0.5 else "anger", 0.3, culprit, "I saw a %s" % crime, None, now)
@@ -3407,10 +3414,10 @@ class NPCManager:
 
     # -- keys and locks -------------------------------------------------------------------------------------
     def has_key(self, n, x, y, z):
+        """Does this person hold the key to the door at (x, y, z)?  Their own home's and workplace's doors."""
         hk = HOLLOW.door_key(self, n, x, y, z)
         if hk is not None:
             return hk                             # a hive's seal-door: its own people, and the sigil's bearer
-        """Does this person hold the key to the door at (x, y, z)?  Their own home's and workplace's doors."""
         reg = self.s.townreg
         e = reg.building_at(x, z)
         if e is None:

@@ -101,7 +101,7 @@ then a slow blink).
 |---|---|
 | `al` | 1 for an alien in its true form (labels show `name` = its designation and its caste: `cst`) |
 | `cst` | caste of a true-form alien |
-| `cloak` | 0..1, a cloaking Stalker (draw translucent with a heat-shimmer edge) |
+| `cloak` | 0..1, a cloaking Stalker (draw translucent with a heat-shimmer edge; people's sight of it, and witnesses', is scaled by 1 - cloak) |
 | `hold` | a captive held in a device or lifted: `{"k": kind, "m": mode, "sg": 0..1, "sa": 0..1, "ey": 0..1, "at": [x,y,z], "f": 0..3, "s": slot, ...}` (below) |
 | `lead` | a captive on a tow tether: `[holder id, length m, sling 0/1]` - the tether runs from the holder's right hand to her throat clamp |
 | `crown` | wearing a Thrall Crown: `[grip 0..1, pulse 0..1]` (pulse rises when it commands or punishes) |
@@ -303,7 +303,8 @@ the land while they are out of the world; in the world the live mind (alien_mind
 
 npcs.py: the activation pass and the background skip `ax`; `_update_npc_inner` hands the held to `Devices.update_held`
 and the carried (a ship's beam, a Reaper's sling) to `HollowManager.carried`; `sync_record`'s pin; percepts
-(`hollow`, `mask`, `cloak`, `held`, `held_by`, `taken`) and `seen_by` -> `town_watch.perceived`; snapshots (`al`, `cst`,
+(`hollow`, `mask`, `cloak`, `held`, `held_by`, `taken`; a Stalker's cloak thins the sight itself and a witness's:
+`cloak_of`) and `seen_by` -> `town_watch.perceived`; snapshots (`al`, `cst`,
 `cloak`, `hold`, `lead`, `crown`, `mark`); names (a true form's designation); `wont_stop_for_player`; `has_key` (a
 hive's seal-doors open to its own people and the sigil's bearer); the hive's goods are nobody's to pick up; deaths;
 `capture` (a capsule frees her); the NPC menu (`free`, `device`, with `labels`) and `_player_action`; F6 `ufo_abduct`;
@@ -311,7 +312,9 @@ hive's seal-doors open to its own people and the sigil's bearer); the hive's goo
 the tethered, the crowned and every alien get only their own candidates) and `hooks.human` (the town watch's candidates,
 a captive's in a pen); `switch` gated by `hooks.switch_ok`. situation.py: a locked cage in a hive is blamed on the hive,
 never the player; a woman out of a hive's cage reports it. social.py: persona clauses and template replies for the
-Hollow and the people they hold (no rating rule). display.py: `enter_active(n, cell, by, cfg, how)` for an NPC captor
+Hollow and the people they hold (no rating rule - a captive on a stand of the gallery gets the Hollow's clause, never the
+stand's own). society.py: a true form cries no alarm at a beast and keeps no danger memory of one (a Mask does, as a
+man would). display.py: `enter_active(n, cell, by, cfg, how)` for an NPC captor
 (the hive's gallery), and a captor no longer witnesses its own crime. interact.py: a device's panel on use; a seal-door
 does not move without the sigil. travel.py: hive places and `hive:<id>` destinations. explorers.py: the Hollow's
 people are never recruited. perception.py: the noise kinds `ufo`, `beam`, `chorus`, `screech`. life/npc.py: the
@@ -343,7 +346,7 @@ beat lets the drain, the strain, the hoarseness and the hush fade (`dev_cradle.d
 |---|---|
 | berth | stasis (no body tick); consciousness drifts to 0.55; below power 0.15 the mist thins and she wakes inside (`wake`); out of the world nothing changes |
 | frame | plasmapheresis at 5 ml/s (x1.2 harvest), slowing past 0.2 blood loss and stopping at 0.32 (it never kills), half rate below consciousness 0.8, none below 0.3 or below power 0.1; a session draws up to 800 ml, `med.plasma` += 1.7 ml/(0.55 blood_max) (a session ends near 0.6, the Cantor rotates at 0.55); the gland holds 350 ml of her blood while it runs (rinsed back at a session's end, on halt, at a power failure, on a transfer); a gem per 250 ml (quartz commonly, diamond 1-3%) down the chute onto the belt (`logistics.drop_on_line`), lumen +1; `tingle`, `dizzy` (>0.18 loss), `cold` (>0.25), `faint`, `gem`. Panel: `halt` only; the hive's Wright restarts (`Frame.restart`) |
-| cocoon | `med.bone` -0.03/h to 0.6; hypercalcaemia (nausea, thirst, energy); geodes grow over 48 held hours (`st.grow`, `st.cr`); `Cocoon.crack(H, hive, dev, by)` (a Wright: 1-4 large gems by growth, to the vaults; `crack`); cut out, ripe geodes drop; holds without power |
+| cocoon | `med.bone` -0.03/h to 0.6; hypercalcaemia (nausea, thirst, energy); geodes grow over 48 held hours (`st.grow`, `st.cr`); `dev_cocoon.ripe(dev)` / `Cocoon.ripe` (fully grown, `grow` >= 0.95: a Wright waits for it); `Cocoon.crack(H, hive, dev, by)` (a Wright: 1-4 large gems by growth, from 0.5, to the vaults; `crack`); cut out, ripe geodes drop; holds without power |
 | cradle | sedation 0.7 (0.95 for 40 s if she is frantic: `wake` after); hush +0.04/h; plasma, strain, hoarse fall three times faster; energy back; wounds mend faster; bone +0.01/h; on leaving, groggy (sedation 0.5 for 1-2 min); back to work in about 14 game hours |
 | loom | a crowned worker; a part an hour (neural silk, chitin plate, lumen cell) into a tray of 4, to the vaults when full or every 3 h (`dev_loom.collect` for a Drone); strain +0.05/h, forearm pain, energy -0.04/h; `work`, `slump`, `pulse` (when her mind sets `ah["resist"]` the crown punishes) |
 | memory | a session of a game hour (slower while her mind sets `ah["shield"]`): her home town at 0.15 (`H.learn_town`), the places she knows (and an explorer's guild map) at 0.40, lure profiles of her women kin and friends at 0.65 (`hive["lures"]`), a face at 0.85 (`hive["faces"]`); `taken["read"]`; afterwards memory gaps, a headache, a nosebleed, dazed (`ah["dazed"]`); `taken_home`, `taken_map`, `taken_kin`, `taken_face`, `shield`, `read` |
@@ -413,7 +416,8 @@ its beam is a roll on her situation (indoors, the town's alert, night, reach; an
 Per town: `alert` 0..1 (decaying 0.25 a day), `level` (unknown, rumour, known), evidence, the missing, sightings, the
 curfew. What people perceive drives it: a true form seen - terror, a cry heard by others (`w_alien_terror`,
 `guard_alien`), guards, soldiers and armed hunters go for it, the alert and the level rise, news; a Mask - suspicion built
-look by look from its tell, the dark, what it does (lingering by lone women), the observer's perception and wariness: past
+look by look from its tell, the dark, what it does (lingering by lone women; leading one off out of the lights -
+`pc["luring"]` - plainer still, more so when she is the observer's own), the observer's perception and wariness: past
 0.35 people keep clear (`hollow_avoid`), past 0.5 they warn others, past 0.65 they report it ("he's one of the Hollow");
 a guard's grapple can tear its face; a held woman - horror, a report, a witnessed kidnapping if she is led on a tether
 (guards and brave kin go for the holder), and people may free her from a device when none of them is near
