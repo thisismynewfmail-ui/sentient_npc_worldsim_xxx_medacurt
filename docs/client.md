@@ -545,6 +545,43 @@ The alien faction's own parts of the browser are in `web/js/hollow/` (docs/hollo
   (220 m), is a green eye on the strip where it lies (an arrow at the end when it is behind you), from `game.hives`;
   silent hives are left off, and none show in the overseer's view.
 
+## The Hollow's people and machines (`web/js/hollow/`)
+
+* **The hub** (`hollow/index.js`, `game.hollow`): made by game.js after the displays; it owns the device visuals, the
+  ships, the tethers and the effects (each built and updated in its own try/catch), keeps `game.hives` from
+  `{t: 'hollow', kind: 'hives'}`, opens the device panel (`hdev_open`), routes `hdev_state` and the `hollow_*` effects, and
+  makes ship models for entities.js (`ufoModel(snap)`). `chunks_refresh` (a hive stamped into chunks already sent) drops
+  those chunks - and any fetch of the old copy still in flight - for the loader to fetch again.
+* **The true form** (`hollow/alien.js`, `skin.js paintAlien`, `person.js`): an alien in its true form (`app.alien`) is
+  the person model with a black glossy ribbed carapace and dim green veins (a second, unlit glow canvas through
+  `glowShadedMaterial`), a swept-back cranium, swaying dorsal tubes and claws, longer limbs and a wasp waist (`alienBody`),
+  and each caste's own pieces (the Cantor's crest and mantle, a Sentinel's plates, a Keeper's ribbed apron, a Wright's
+  tendrils, a Seeker's long fingers, a Pilot's hood, a Drone's hump); a Stalker is darker with a faint rim shimmer and
+  `cloak` makes it translucent with a slow fresnel rim. `AlienFace` (face.js) gives it glowing slit eyes that blink only
+  slowly. Name tags of a true form (`al: 1`) show its designation and caste in green. A Mask is an ordinary person with
+  `MaskTells`: long stares, then a slow blink or a triple flutter, and in the dark now and then a faint green glint in
+  the eyes.
+* **Device poses** (`hollow/poses.js`: `holdPose`, `holdGroup`, `holdLying`, `holdOf`, `holdSpeed`, `MODES`): the
+  snapshot's `hold` (docs/hollow.md, "hold.k kinds and poses") poses the body - lying in a berth, upright in a frame, a
+  cocoon, an organ alcove or the Maw, seated at a loom or reclined in the memory chair, curled in a cradle, kneeling
+  under the echo bell, walking the wheel (`sp`), floating in a beam or slung behind a Reaper - and the mode (`hold.m`)
+  drives the head, the eyes and the struggle; every `!s.disp` guard in person.js respects a hold, and a held body is
+  picked (and looked at, game.js `_nearestLooked`) lying only in a berth or a cradle. Gear: `setCrown`, `setMark`,
+  `setClamp`, `setCloak`, and the points tether.js hangs its ropes from (`crownPoint`, `collarPoint`, `gripPoint`).
+* **Devices** (`hollow/devices.js` `DeviceVisuals`, `hollow/devpanel.js`): every device kind from its anchor's `hdev`
+  tile (a newer `v` wins; `hdev_state` is written back into the chunk's tile), the belts' treads and the gullets, shared
+  shader materials, LOD like the display stand, the F6 cutaway, power dimming and faltering, quiet sounds near; the
+  panel docked on the right (`#hdev-panel`) from the server's spec, `free` asking for a second click.
+* **Ships, ropes, effects** (`hollow/ufo.js`, `hollow/tether.js`, `hollow/fx.js`; `chain.js` generalised with options -
+  `look: 'links'|'segments'|'tube'`, solids, a waypoint, a pull - and bit-for-bit the old collar chain without them):
+  the harrow-ship (legs, ramp, beam cone and motes, haze far off, three hums at most) - kept in view in the F6 cutaway;
+  tow tethers (ribbed sinew, a sling's pale field), feed tubes with blood pulsing at the frame's flow, crown cables, the
+  memory loom's needles; every `hollow_*` effect, with sounds in audio.js.
+* **Checks**: `tests/test_hollow_people.py`, `tests/test_hollow_devices.py`, `tests/test_hollow_ufo_client.py` (Node, with
+  shader compiles in headless Chromium where it is there); galleries `tools/hollow_people_gallery.mjs`,
+  `tools/hollow_devices_gallery.mjs`, `tools/hollow_ufo_gallery.mjs`, `tools/hollow_ui_shots.mjs` (mock data) and
+  `tools/hollow_tour.mjs` (a live hive in the real game).
+
 ## Placing and breaking blocks (`player.js`, `physics.js`)
 
 * **Jumping** is integrated exactly under gravity (`moveEntity` moves by the mean of the velocities over each step), so

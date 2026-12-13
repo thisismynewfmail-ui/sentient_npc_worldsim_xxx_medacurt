@@ -509,6 +509,7 @@ export class Admin {
     g.world.materials.shared.uCut.value = this.cut ? cut : 9999;
     // hide entity models above the cutaway
     const cy = this.cutAt();
-    for (const e of g.entities.map.values()) if (e.obj) e.obj.visible = cy === Infinity || !e.pos || e.pos[1] < cy + 0.5;
+    // (a harrow-ship is in the sky, not in the building being cut open: it stays in view)
+    for (const e of g.entities.map.values()) if (e.obj) e.obj.visible = cy === Infinity || !e.pos || e.pos[1] < cy + 0.5 || e.type === 'ufo';
   }
 }

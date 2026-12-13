@@ -570,7 +570,11 @@ export class Game extends Emitter {
     for (const e of this.entities.map.values()) {
       if (!e.pos || e.last.type !== 'npc') continue;
       const s = e.last;
-      const lying = !!(s.dead || s.uncon || s.sleep || s.anim === 'faint' || s.anim === 'unconscious');
+      // (held in a device of the Hollow: lying only in a berth or curled in a cradle - out cold in a frame, she still
+      // stands, as entities.pick() reckons it)
+      const hk = s.hold && s.hold.k;
+      const lying = !s.disp && (hk ? hk === 'berth' || hk === 'cradle'
+        : !!(s.dead || s.uncon || s.sleep || s.anim === 'faint' || s.anim === 'unconscious'));
       // aim at the chest - or, for someone lying down, at the body on the ground (a wider cone: it is longer)
       const v = new THREE.Vector3(e.pos[0] - cam.position.x, e.pos[1] + (lying ? 0.3 : 1.4) - cam.position.y, e.pos[2] - cam.position.z);
       const d = v.length();
