@@ -545,6 +545,12 @@ def main():
         anchor = X.supply_anchor(ex3)
         if act_lead and anchor is not None and w.get_chunk(int(anchor["p"][0]) >> 4, int(anchor["p"][2]) >> 4) is not None:
             # preparing in the world: the leader packs from the lodge's supply chest, then they meet at the lodge door
+            # (fed, watered and rested for it, as a leader would see to before an expedition: hunger is not what is tested)
+            ldr_ = s.npcs.active.get(ex3["leader"])
+            if ldr_ is not None:
+                ldr_.body.hunger = min(ldr_.body.hunger, 0.15)
+                ldr_.body.thirst = min(ldr_.body.thirst, 0.15)
+                ldr_.body.energy = max(ldr_.body.energy, 0.9)
             acts = set()
             for _ in range(320):                          # (up to three game hours: then they buy at the lodge instead)
                 ticks(s, 10, 0.003)

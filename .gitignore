@@ -1,0 +1,3 @@
+# Python bytecode caches: regenerated on import (the ones the first upload committed stay tracked)
+__pycache__/
+*.pyc

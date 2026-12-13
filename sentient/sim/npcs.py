@@ -223,11 +223,19 @@ class NPCManager:
         fams = list(t.get("families") or ["Smith"])
         # --- homes: every bed anchor intended for residents
         homes = []
+        g3 = int(t.get("gen", 1) or 1) >= 3
         for e in blds:
             if e["status"] != "built":
                 continue
             beds = [a for a in e["anchors"] if a["k"] == "bed" and a.get("slot", 0) < 10]
-            if beds:
+            if beds and g3 and any(a.get("unit") is not None for a in beds):
+                # (generation 3: every flat of a block of flats is a home of its own, for a household of its own)
+                by_unit = {}
+                for a in beds:
+                    by_unit.setdefault(a.get("unit"), []).append(a)
+                for u in sorted(by_unit, key=str):
+                    homes.append((e, by_unit[u]))
+            elif beds:
                 homes.append((e, beds))
         rng.shuffle(homes)
         # --- jobs: stations and generic workplaces
@@ -295,6 +303,8 @@ class NPCManager:
                 if e is not None:
                     bed = beds[len(ids) % len(beds)] if beds else None
                     d["home"] = {"key": e["key"], "bed": bed["p"] if bed else None, "stand": bed.get("s") if bed else None}
+                    if bed is not None and bed.get("unit") is not None and g3:
+                        d["home"]["unit"] = bed["unit"]
                 if job:
                     d["job"] = {"key": job["key"], "station": job["station"], "anchor": job["anchor"], "store": job["store"]}
                     if job["key"] and job["station"]:
@@ -2525,24 +2535,44 @@ class NPCManager:
         return None
 
     def warm_spot(self, n):
-        """Somewhere warm and dry: the hearth or stove at home, else the nearest built tavern, temple or
-        home-like room with a fire or seats (any roof beats standing in the rain)."""
+        """Somewhere warm and dry: the hearth or stove at home, else the nearest built tavern, temple, inn, guard house,
+        market hall or explorers' lodge with a fire or seats (any roof beats standing in the rain) - and that public fire
+        rather than home when home is much farther away (out on an errand in the cold, nobody walks home to warm up)."""
+        X = getattr(self.s, "explorers", None)
+        lodge = X.preparing_lodge(n.id) if X is not None and hasattr(X, "preparing_lodge") else None
+        if lodge is not None:
+            for kinds in (("hearth", "stove"), ("seat",)):
+                for a in lodge.get("anchors", []):
+                    if a["k"] in kinds:
+                        a = self._with_stand(a)
+                        if a:
+                            return a                     # (getting an expedition ready: by the lodge's fire, beside the packs)
         home = self._home(n)
+        home_a = None
         for kinds in (("hearth", "stove"), ("bed", "seat", "table")):
             for a in self._anchors(home, kinds):
                 a = self._with_stand(a)
                 if a:
-                    return a
+                    home_a = a
+                    break
+            if home_a is not None:
+                break
         best = None
         for e in self.s.townreg.buildings.get(n.town, []):
-            if e.get("status") != "built" or not (e.get("store") in ("tavern", "eatery", "inn") or e.get("kind") in ("tavern", "temple", "inn", "guardhouse", "market_hall")):
+            if e.get("status") != "built" or not (e.get("store") in ("tavern", "eatery", "inn", "explorers_lodge") or
+                                                  e.get("kind") in ("tavern", "temple", "inn", "guardhouse", "market_hall", "lodge")):
                 continue
             for a in e.get("anchors", []):
                 if a["k"] in ("hearth", "stove", "seat"):
                     d = math.dist(a["p"], n.pos) - (6 if a["k"] in ("hearth", "stove") else 0)
                     if best is None or d < best[0]:
                         best = (d, a)
-        return self._with_stand(best[1]) if best else None
+        pub = self._with_stand(best[1]) if best else None
+        if home_a is not None:
+            if pub is not None and math.dist(pub["p"], n.pos) + 12.0 < math.dist(home_a["p"], n.pos):
+                return pub
+            return home_a
+        return pub
 
     def _with_stand(self, a):
         """An anchor with a place to stand beside it (fires and beds are not stood in)."""
@@ -4328,6 +4358,7 @@ class NPCManager:
         the block is reached."""
         from ..ai import buildmind as BM
         cells, _ = self.s.townreg.project_cells(tid, proj)
+        now = self.s.townreg.project_cells_now(tid, proj)
         taken = {(int(math.floor(o.pos[0])), int(math.floor(o.pos[1] + 0.05)), int(math.floor(o.pos[2])))
                  for o in self.active.values() if o is not n}
         p = self.s.player.pos
@@ -4352,7 +4383,7 @@ class NPCManager:
             below = (c[0], c[1] - 1, c[2])
             perch = (60.0 if no_perch else 6.0) if (below in cells and below not in floors) else 0.0
             return math.dist(c, n.pos) * 0.6 + BM.eye_dist(c, cell) + perch - 1.2 * sum(1 for oc in also if BM.eye_dist(c, oc) <= BM.REACH - 0.3)
-        spots = BM.work_spots(self.s.world, cell, node, avoid=cells | taken, radius=4 if far == 0 else 6, solid=solid,
+        spots = BM.work_spots(self.s.world, cell, node, avoid=now | taken, radius=4 if far == 0 else 6, solid=solid,
                               key=key, want=1, reach=BM.REACH if far == 0 else BM.REACH_POLE, passable=self.s.townreg.dig_through(tid, proj))
         return spots[0] if spots else None
 
@@ -4377,7 +4408,7 @@ class NPCManager:
     def build_in_the_way(self, n, tid, proj):
         """Is this builder standing where a block of the building is still to go (their feet or head) - or up inside it
         where the rest of it will close over them (pushed there, set down there): either way they step aside?"""
-        cells, _ = self.s.townreg.project_cells(tid, proj)
+        cells = self.s.townreg.project_cells_now(tid, proj)
         x, y, z = int(math.floor(n.pos[0])), int(math.floor(n.pos[1] + 0.05)), int(math.floor(n.pos[2]))
         w = self.s.world
         for c in ((x, y, z), (x, y + 1, z)):
@@ -4397,7 +4428,7 @@ class NPCManager:
         building will close over - where, standing in its middle, their body is clear of the blocks still to go that it
         is in the way of now (`blocked`: the one they were asked to make room for).  Never the cell they stand in while
         their body is in the way from there: stepping aside to where they are is not stepping aside."""
-        cells, _ = self.s.townreg.project_cells(tid, proj)
+        cells = self.s.townreg.project_cells_now(tid, proj)
         shut = self.s.townreg.closed_over(tid, proj)
         x, y, z = int(math.floor(n.pos[0])), int(math.floor(n.pos[1] + 0.05)), int(math.floor(n.pos[2]))
         w = self.s.world
@@ -5597,6 +5628,10 @@ class NPCManager:
                 "pc": [[pc.get("id"), pc.get("kind")] for pc in n.percepts if pc.get("kind") in ("person", "creature", "weapon_aimed", "corpse")][:8],
                 "stress": round(n.mind.stress, 2), "drive": n.d.get("moral_last"), "paused": bool(n.d.get("paused")),
                 "held": self._held_view(n), "bld": self._build_view(n, br)}
+        if out["bld"] is None:
+            pv = self._plan_view(n, br)
+            if pv:
+                out["bplan"] = pv
         # explorers v2: an explorer's route, goal, camp, discoveries and nearby trail cells (sim/explorers.py debug_view)
         X = getattr(self.s, "explorers", None)
         xv = X.debug_view(n) if X is not None else None
@@ -5629,12 +5664,69 @@ class NPCManager:
             if o is not None:
                 crew.append([nid, o.name.split(" ")[0], round(o.pos[0], 1), round(o.pos[1], 1), round(o.pos[2], 1)])
         order_len = len(reg.project_order(proj)[0])
-        return {"proj": proj.get("key"), "kind": (proj.get("spec") or {}).get("kind") or proj.get("kind"), "state": d.get("state"),
-                "next": nxt, "spot": d.get("spot"), "depot": proj.get("depot"), "crew": crew[:6], "why": d.get("why"),
-                "wait": (proj.get("wait") or {}).get("res"), "subst": {B.BLOCKS[int(k)]["name"]: B.BLOCKS[v]["name"] if v else "nothing"
-                                                                       for k, v in (proj.get("subst") or {}).items()},
-                "done": [proj.get("progress", 0), order_len], "plan": proj.get("reason"), "carry": getattr(act, "carry", 0),
-                "scaffold": len(proj.get("scaffold") or [])}
+        out = {"proj": proj.get("key"), "kind": (proj.get("spec") or {}).get("kind") or proj.get("kind"), "state": d.get("state"),
+               "next": nxt, "spot": d.get("spot"), "depot": proj.get("depot"), "crew": crew[:6], "why": d.get("why"),
+               "wait": (proj.get("wait") or {}).get("res"), "subst": {B.BLOCKS[int(k)]["name"]: B.BLOCKS[v]["name"] if v else "nothing"
+                                                                      for k, v in (proj.get("subst") or {}).items()},
+               "done": [proj.get("progress", 0), order_len], "plan": proj.get("reason"), "carry": getattr(act, "carry", 0),
+               "scaffold": len(proj.get("scaffold") or [])}
+        self._design_view(n, proj, out)
+        return out
+
+    def _design_view(self, n, proj, out):
+        """Generation 3 (ai/buildmind3.py): the design the town's architects chose for the project - its archetype, shape
+        and roof and every score that chose it, how many of the builders' mental blueprints voted for it - and what this
+        builder carries in their head."""
+        sp = proj.get("spec") or {}
+        if not sp.get("arch"):
+            return
+        try:
+            from ..build.structures import catalogue as CAT
+            a = CAT.get(sp["arch"])
+            out["arch"] = a.label_for(sp.get("culture", "hearth"), sp.get("tech", 0.5)) if a else sp["arch"]
+        except Exception:
+            out["arch"] = sp["arch"]
+        top = (proj.get("design") or [None])[0] or {}
+        out["design"] = {"m": top.get("massing") or sp.get("massing"), "r": top.get("roof"), "b": top.get("beauty"), "f": top.get("fit"),
+                         "p": top.get("pref"), "v": top.get("votes"), "s": top.get("support"), "$": top.get("budget"),
+                         "sc": top.get("score"), "n": len(proj.get("design") or [])}
+        mem = self.s.townreg.repertoire.get(str(n.id)) or []
+        out["knows"] = len(mem)
+        if mem:
+            m = mem[0]
+            out["best"] = "%s %s/%s %.2f" % ((m.get("arch") or "?").replace("_", " "), m.get("massing") or "?", m.get("roof") or "?",
+                                            m.get("beauty", 0.0))
+        out["crew_ever"] = len(proj.get("crew_ever") or [])
+        out["signal"] = n.d.get("build_signal")
+
+    def _plan_view(self, n, br):
+        """F10 for someone not building: is there work they would answer, and why (not)? - the build signal they sense
+        on the swarm field, their willingness, their trade, what they are doing instead."""
+        if not n.town or n.age < 16:
+            return None
+        projs = self.projects(n.town)
+        if not projs:
+            return None
+        trade = n.profession in ("builder", "mason", "carpenter", "laborer")
+        sig = n.d.get("build_signal", 0.0) or 0.0
+        if not trade and sig < 0.05:
+            return None
+        proj = min(projs, key=lambda p_: len(p_.get("claims") or {}))
+        sp = proj.get("spec") or {}
+        willing = round(self.swarm.willing(n, "build"), 2)
+        why_not = None
+        if n.age > 72 or n.body.health() < 0.5:
+            why_not = "unfit"
+        elif willing < 0.15:
+            why_not = "unwilling"
+        elif br and br.current is not None:
+            why_not = "busy: %s" % (getattr(br.current, "name", None) or "?")
+        out = {"kind": sp.get("arch") or sp.get("kind") or proj.get("kind"), "signal": round(sig, 2), "willing": willing,
+               "trade": trade, "hands": len(proj.get("claims") or {}), "why_not": why_not}
+        mem = self.s.townreg.repertoire.get(str(n.id)) or []
+        if mem:
+            out["knows"] = len(mem)
+        return out
 
     def _held_view(self, n):
         """F10: what they make of their situation - held? how frantic? shut in how small a space?"""

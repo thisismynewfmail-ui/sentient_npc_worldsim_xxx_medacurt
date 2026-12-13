@@ -1412,10 +1412,15 @@ def town_gen(town):
 
 
 def plan_town(town, seed):
-    if town_gen(town) < 2:
+    g = town_gen(town)
+    if g < 2:
         # an old world: its towns must be planned exactly as they were when it was made (see sentient/legacy)
         from ..legacy.city_engine_v1 import plan_town as plan_v1
         return plan_v1(town, seed)
+    if g >= 3:
+        # the world revamp: districts and neighbourhoods of the cultural structure library (sentient/build/city3.py)
+        from .city3 import TownPlanner3
+        return TownPlanner3(town, seed).plan()
     return TownPlanner(town, seed).plan()
 
 
@@ -1427,6 +1432,9 @@ def plot_blueprint(plot):
     if int(spec.get("gen", 1) or 1) < 2:
         from ..legacy.city_engine_v1 import plot_blueprint as bp_v1
         return bp_v1(plot)
+    if int(spec.get("gen", 1) or 1) >= 3:
+        from .structures import build_structure
+        return build_structure(spec)
     from .house_engine import build_house
     from .mega import build_mega, MEGA_KINDS
     kind = spec["kind"]

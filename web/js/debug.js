@@ -301,7 +301,8 @@ export class Debug {
         const hv = d.held;
         const held = hv ? `HELD ${Math.round(hv.b * 100)}%  FRANTIC ${Math.round(hv.fr * 100)}%  HOPE ${Math.round(hv.hope * 100)}%` +
           (hv.encl ? `  SHUT IN ${hv.encl}${hv.locked ? ' LOCKED' : ''}` : '') + (hv.fel ? `  ALIKE ${hv.fel}` : '') + (hv.cor ? '  CORNERED' : '') : '';
-        const bdKey = bd ? [bd.state, (bd.done || []).join('/'), (bd.next || []).length, bd.wait, Object.keys(bd.subst || {}).length, (bd.crew || []).length].join(':') : '';
+        const bdKey = bd ? [bd.state, (bd.done || []).join('/'), (bd.next || []).length, bd.wait, Object.keys(bd.subst || {}).length, (bd.crew || []).length, bd.knows || 0, bd.crew_ever || 0].join(':')
+          : (d.bplan ? ['p', d.bplan.signal, d.bplan.willing, d.bplan.why_not, d.bplan.hands].join(':') : '');
         const xl = explorerLabel(d);       // explorers v2
         const key = [s.name, s.act, Math.round(aw * 20), wb, Math.round((d.sp || 0) * 10), top && top[1], em, lowNeed, d.light, (d.mood || [])[0], d.paused ? 1 : 0, held, bdKey, xl].join('|');
         if (it.key !== key) {
@@ -332,6 +333,22 @@ export class Debug {
             const sub = Object.entries(bd.subst || {});
             if (sub.length) it.label.appendChild(h('div', {}, 'SUBST ' + sub.slice(0, 2).map(([a, b]) => `${a}>${b}`).join(' ')));
             if (bd.scaffold) it.label.appendChild(h('div', {}, `SCAFFOLD ${bd.scaffold}`));
+            // generation 3: the design the town's architects chose (shape, roof and every score), the crew's consensus
+            // (how many builders' mental blueprints voted for it) and what this builder carries in their head
+            if (bd.arch) {
+              const dg = bd.design || {};
+              const f2 = (x) => (x === undefined || x === null ? '-' : Number(x).toFixed(2));
+              it.label.appendChild(h('div', { class: 'bld' }, `DESIGN ${bd.arch} [${dg.m || '?'} / ${dg.r || '?'}]  of ${dg.n || 1}`));
+              it.label.appendChild(h('div', {}, `BEAUTY ${f2(dg.b)} FIT ${f2(dg.f)} ARCH ${f2(dg.p)} BUDGET ${f2(dg.$)} = ${f2(dg.sc)}`));
+              it.label.appendChild(h('div', {}, `CONSENSUS ${f2(dg.s)} (${dg.v || 0} voted)  CREW SO FAR ${bd.crew_ever || 0}  SIGNAL ${f2(bd.signal)}`));
+              if (bd.knows) it.label.appendChild(h('div', { class: 'muted' }, `KNOWS ${bd.knows} designs, best: ${bd.best || '-'}`));
+            }
+          }
+          const pv = d.bplan;
+          if (!bd && pv) {
+            // someone weighing whether to answer the call: the signal they sense, how willing they are, why not
+            it.label.appendChild(h('div', { class: 'bld' }, `BUILD? ${(pv.kind || '').replace(/_/g, ' ').toUpperCase()}  hands ${pv.hands}`));
+            it.label.appendChild(h('div', { class: pv.why_not ? 'muted' : '' }, `SIGNAL ${pv.signal}  WILLING ${pv.willing}${pv.trade ? '  (their trade)' : ''}${pv.knows ? '  knows ' + pv.knows : ''}${pv.why_not ? '  - ' + pv.why_not : ''}`));
           }
         }
         it.label.style.left = (v.x * w2 + w2) + 'px';

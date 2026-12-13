@@ -57,14 +57,34 @@ def create_session(app, save_dir, name, seed, size, options, progress):
     # world options (terrain, era, settlements... sentient/world/options.py) travel in options["world"]
     from ..world import options as WO
     wopts = WO.normalize(options.get("world"))
-    wm, hist, dt = create_world(seed, size, progress=lambda l, f: progress(l, 0.02 + 0.45 * f), options=wopts)
+    # (with the language model writing the lore, the land and history take a smaller share of the bar, the lore the rest
+    # up to genesis at 0.5: the fractions only ever grow)
+    span = 0.33 if wopts.get("llm_lore") else 0.45
+    wm, hist, dt = create_world(seed, size, progress=lambda l, f: progress(l, 0.02 + span * f), options=wopts)
+    lore = make_lore(app, seed, hist, wm, wopts, progress, 0.02 + span, 0.49)
     options = {k: v for k, v in options.items() if k != "world"}
     meta = {"name": name, "seed": seed, "size": size, "created": time.time(), "last_played": time.time(), "version": VERSION,
             "towns": len(hist.towns), "options": options, "world_options": wopts, "world_type": WO.summary(wopts)}
     sess = Session(app, save_dir, meta, wm, hist, fresh=True)
+    sess.lore = lore
     sess.genesis(options, progress)
     sess.save()
     return sess
+
+
+def make_lore(app, seed, hist, wm, wopts, progress, lo, hi):
+    """The world's lore (sentient/world/lore.py) while it is created, on the job thread: the built-in lore, and - world
+    option "llm_lore" - the language model's on top of it.  Progress runs from lo to hi."""
+    from ..world import lore as LORE
+    llm_on = bool((wopts or {}).get("llm_lore"))
+    mid = lo + (0.01 if llm_on else (hi - lo))
+    lore = LORE.build_lore(seed, hist, wm, progress=lambda l, f: progress(l, lo + (mid - lo) * f))
+    if llm_on:
+        try:
+            lore = LORE.llm_lore(getattr(app, "llm", None), seed, hist, lore, progress=lambda l, f: progress(l, mid + (hi - mid) * f), wm=wm)
+        except Exception:
+            errors.report("the language model's lore")       # (the built-in lore stands)
+    return lore
 
 
 def load_session(app, save_dir, progress):
@@ -84,6 +104,20 @@ def load_session(app, save_dir, progress):
     else:
         hist = History.from_json(hd, wm)
     sess = Session(app, save_dir, meta, wm, hist, fresh=False)
+    # the world's lore (world/lore.py): lore.json; a world saved before there was lore gets the built-in lore now
+    from ..world import lore as LORE
+    lore = _load(os.path.join(save_dir, "lore.json"))
+    built = False
+    if not LORE.valid(lore):
+        progress("Recalling the old stories", 0.5)
+        try:
+            lore, built = LORE.build_lore(meta["seed"], hist, wm), True
+        except Exception:
+            errors.report("building the lore of an older world")
+            lore = None
+    sess.lore = lore
+    if built:
+        sess.save_lore()                      # (from now on it is this world's lore)
     progress("Waking the world", 0.6)
     sess.restore(progress)
     progress("Ready", 1.0)
@@ -123,6 +157,7 @@ class Session:
         self.chunk_hooks = []         # callables(chunk) run in the game thread when chunks arrive
         self._chunk_q = queue.Queue()
         self.chat_log = []
+        self.lore = None              # the world's lore (world/lore.py; lore.json): set by create_session / load_session
         self.mature_ack = False       # the joining browser acknowledged the 18+ notice (join message; never saved: ai/rating.py)
         self.apply_settings(app.settings)
         self._init_subsystems(fresh)
@@ -208,7 +243,14 @@ class Session:
         self.director.genesis()
         _dump(os.path.join(self.dir, "map.json"), self.wm.to_features())
         _dump(os.path.join(self.dir, "history.json"), self.hist.to_json())
+        self.save_lore()
         progress("World ready", 1.0)
+
+    def save_lore(self):
+        """lore.json: written when the world is made (and when an older world first gets its lore); it never changes in
+        play, so Session.save leaves it alone."""
+        if self.lore:
+            _dump(os.path.join(self.dir, "lore.json"), self.lore)
 
     def _wild_spawn(self, town, rng):
         """A spot in the open country 120-260 blocks from a town, on dry, level ground away from every town - by a road
@@ -1165,7 +1207,52 @@ class Session:
             return 200, self.nn_info(q.get("id")), "json"
         if path == "lore":
             return 200, self.lore_info(), "json"
+        if path == "lore/book":
+            return 200, self.lore_book(q), "json"
         return None
+
+    def visible_civs(self):
+        """The peoples the player may know of: every people but a hidden one, and a hidden one once any of its towns has
+        been found (the flag on the civilization itself is not saved; the town's discovery is)."""
+        out = set()
+        for c in self.hist.civs:
+            if not c.get("hidden") or c.get("discovered") or any(self.town_known(self.town_by_id[tid]) for tid in c.get("towns") or []
+                                                                  if tid in self.town_by_id):
+                out.add(c["id"])
+        return out
+
+    def lore_book(self, q=None):
+        """The Journal's Lore tab (GET /api/lore/book, sentient/world/lore.py book_view): the myths and legends of the peoples,
+        their dealings with one another, the towns and the sites of the lost age - only those the player knows of.
+        ?q= finds towns by name, ?town=<id> one town."""
+        from ..world import lore as LORE
+        q = q or {}
+        known = {t["id"] for t in self.known_towns()}
+        tr = getattr(self, "travel", None)
+        cr = self.player.gamemode == "creative"
+        found = set()
+        for poi in getattr(self.wm, "pois", None) or []:
+            if cr or poi.get("found") or poi.get("discovered"):
+                found.add(poi.get("id"))
+        if tr is not None:
+            try:
+                found |= {k.split(":", 1)[1] for k in tr.found_sites() if str(k).startswith("site:")}
+            except Exception:
+                errors.report("lore book: found sites")
+        reg = getattr(self, "townreg", None)
+        here = reg.town_at(self.player.pos[0], self.player.pos[2]) if reg is not None else None
+        try:
+            limit = max(1, min(200, int(q.get("limit") or 60)))
+        except (TypeError, ValueError):
+            limit = 60
+        out = LORE.book_view(self.lore, self.hist, known, self.visible_civs(), found, pos=(self.player.pos[0], self.player.pos[2]),
+                             here=here["id"] if here else None, visited=self.player.visited or (), query=q.get("q"),
+                             town=q.get("town"), limit=limit, wm=self.wm,
+                             parts=[x for x in str(q.get("part") or "").split(",") if x in LORE.BOOK_PARTS] or None)
+        out["world"] = self.meta.get("name")
+        out["year"] = self.clock.year
+        out["llm_asked"] = bool((self.meta.get("world_options") or {}).get("llm_lore"))
+        return out
 
     STANCE_ORDER = {"war": 0, "hostile": 1, "wary": 2, "neutral": 3, "friendly": 4, "allied": 5}
 
@@ -1311,6 +1398,18 @@ class Session:
              "pop": len(self.npcs.by_town.get(t["id"], [])) if hasattr(self, "npcs") else 0}
         if t["id"] in self.townreg.dormant:
             d["asleep"] = int(t.get("sim_npcs", 0))    # (a dormant town of the largest worlds: the people it will have)
+        # (generation 3: the town's quarters by name, and its landmarks - the megastructures and great buildings)
+        ents = self.townreg.buildings.get(t["id"]) or []
+        qs = []
+        for e in ents:
+            q = e.get("qname")
+            if q and q not in qs:
+                qs.append(q)
+        if qs:
+            d["quarters"] = qs[:10]
+        marks = [e.get("name") or e.get("label") for e in ents if e.get("arch") in LANDMARKS and e.get("status") in ("built", "ruin")]
+        if marks:
+            d["landmarks"] = [m for m in marks if m][:8]
         return d
 
     def map_info(self):
@@ -1323,6 +1422,11 @@ class Session:
 
     def npc_detail(self, nid):
         return self.npcs.detail(nid) if hasattr(self, "npcs") else {"error": "no npcs"}
+
+
+# the great works a town's map entry names (generation 3)
+LANDMARKS = ("castle", "stadium", "biodome", "sky_needle", "grand_arch", "capitol", "great_temple", "noble_palace", "arcology",
+             "skyscraper", "sun_bazaar", "media_tower", "monastery", "ziggurat_temple", "pagoda_temple")
 
 
 # ---------------------------------------------------------------------------

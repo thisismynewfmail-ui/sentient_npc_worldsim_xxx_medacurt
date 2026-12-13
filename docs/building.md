@@ -39,6 +39,25 @@ aesthetics critic, fit from the town's **StyleNet** (trained on the town's stand
 district, so a poor quarter gets the plain designs its neighbours have), budget from the bill of materials against
 what the town can afford.
 
+### Generation 3: archetypes, architects and crews
+
+In a generation-3 world (`t["gen"] >= 3`) the project is an archetype of the structure library (docs/structures.md):
+`_start_project3` picks the service the town lacks (`_civic_missing3`), the store's archetype (`city3.STORE_VARIANTS`)
+or a home from the quarter's list (`city3.HOMES`), sized to the lot, designed with what the town knows **now**
+(`tech_of`: technology grows by itself, `_tech_step` - schools, libraries, academies and laboratories, the people, and
+what learned neighbours know; milestones go to the town's history; the town record and its plan never change).
+`buildmind3.design3` scores each variation by beauty, fit, the town architect's preference (an MLP that learns from
+every finished building), the support of the crew's repertoires (each builder remembers the designs they raised and
+votes for what resembles them) and budget; the F10 view shows the design, its scores, who knew it and the crew who ever
+worked on it (`_design_view`), and for someone not building yet whether they would answer the call and why not
+(`_plan_view`).
+
+A town's own crews raise buildings of **two storeys at most** (`design3(max_floors=2)`; only archetypes that can be that
+low are chosen) and a hall they raise keeps an ordinary storey (`spec["crew"]`): nobody reaches a ceiling eight blocks
+up. Towers, flats and megastructures belong to the town's plan. Builders keep their feet and heads out of the cells the
+work needs **now** (`project_cells_now`): the rooms' partitions and furniture, laid last, are no obstacle while the
+walls go up. Lamps set into a ceiling are laid with the slab, so a ceiling has no hole while the storey above goes up.
+
 ### The construction order
 
 Generation-2 blueprints carry `meta["order"] = "storey"`. `Blueprint.ordered()` then gives:

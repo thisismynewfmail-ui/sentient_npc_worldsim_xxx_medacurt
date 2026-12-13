@@ -12,11 +12,12 @@ borders seamlessly), scatters boulders and fallen logs, lays snow on everything 
 too), stamps whole towns, the sites of the lost age and wilderness structures, and spawns wildlife.
 Each chunk also records the biome of every column, which the client uses for climate tints and snow.
 """
+import bisect
 import math
 import random
 from collections import OrderedDict
 
-from ..core.rng import hash64, hash01, clamp
+from ..core.rng import hash64, hash01, clamp, seg_dist
 from ..core.noise import Perlin
 from . import blocks as B
 from . import fauna as FA
@@ -194,6 +195,18 @@ class GenContext(T1.GenContext):
         self._town_idx = None
         self.forms = OrderedDict()
         self.ruins = float((getattr(self.wm, "opts", None) or {}).get("ruins", 1.0))
+        # generation 3 (the world revamp): new flora, ground features and wild places.  False for every world made before
+        # it, which must regenerate exactly as before (tests/golden_v2.py): guard every generation-3 branch with ctx.g3
+        self.g3 = int(getattr(self.wm, "worldgen", 2) or 2) >= 3
+        if self.g3:
+            # the living world of generation 3 (_vegetation3 and the rest at the end of this file): its own noise fields and
+            # column-hash keys, and the landmark giants found so far (by 40-block cell)
+            self.n_grove = Perlin(hash64(seed, "v3grove"))
+            self.n_flower = Perlin(hash64(seed, "v3flower"))
+            self.n_hue = Perlin(hash64(seed, "v3hue"))
+            self.n_berry = Perlin(hash64(seed, "v3berry"))
+            self.k3 = {tag: hash64(seed, "v3key", tag) for tag in K3_TAGS}
+            self.giants3 = OrderedDict()
 
 
 def _town_near(ctx, x, z):
@@ -614,14 +627,23 @@ def generate(ctx, cx, cz):
     ch.biomes = bytes(biomes)
     _caves(ctx, ch, x0, z0, surf_y, water_lv, town_col)
     _ores(ctx, ch, cx, cz, biome_n)
-    _vegetation(ctx, ch, x0, z0, col, cols, surf_y, water_lv, biome_n, town_col)
+    if ctx.g3:
+        # generation 3: its own forests, ground features and cave life (worlds made before it never come here)
+        opens = _open_points3(ctx, x0 - OPEN3_PAD, z0 - OPEN3_PAD, x0 + CS - 1 + OPEN3_PAD, z0 + CS - 1 + OPEN3_PAD)
+        _vegetation3(ctx, ch, x0, z0, col, cols, surf_y, water_lv, biome_n, opens)
+        _cave_life3(ctx, ch, x0, z0, cols, surf_y, opens)
+    else:
+        _vegetation(ctx, ch, x0, z0, col, cols, surf_y, water_lv, biome_n, town_col)
     _towns(ctx, ch, x0, z0)
     _pois(ctx, ch, x0, z0)
     _wild(ctx, ch, x0, z0)
     if ctx.P is not None and (ctx.P["arches"] or ctx.P["hoodoos"] or ctx.P["stacks"]):
         _formations(ctx, ch, x0, z0)
     _snow(ctx, ch, x0, z0, biome_n, water_lv)
-    _spawns(ctx, ch, x0, z0, surf_y, water_lv, biome_n, town_col)
+    if ctx.g3:
+        _spawns3(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n)
+    else:
+        _spawns(ctx, ch, x0, z0, surf_y, water_lv, biome_n, town_col)
     ch.recompute_heightmap()
     ch.generated = True
     ch.dirty = False
@@ -1287,3 +1309,917 @@ def _spawns(ctx, ch, x0, z0, surf_y, water_lv, biome_n, town_col):
     for i in range(n):
         ch.spawns.append({"type": "creature", "species": sp, "x": x0 + lx + rng.uniform(-spread, spread) + 0.5, "y": y,
                           "z": z0 + lz + rng.uniform(-spread, spread) + 0.5, "group": "%d,%d" % (ch.cx, ch.cz)})
+
+
+# ================================================================================================ generation 3: the living world
+# Worlds of generation 3 (ctx.g3) grow their own forests, ground features, cave life and wildlife; worlds made before it
+# never take a step of what follows (tests/golden_v2.py).  Everything is decided from the seed and the world map alone -
+# fast column hashes, noise fields and WorldMap.column, never what another chunk holds - so a tree or a boulder that
+# straddles chunks is whole once its chunks exist, and every chunk regenerates byte for byte.  Nothing grows on a town's
+# ground or its approaches, on a road, in the water (but water plants), at a site of the lost age, a wild structure or a
+# rock formation (they level the ground and stamp over it: a trunk cut there would leave its crown in the air), over a
+# cave mouth or a ravine (_open_points3), on a lava pool or a cliff; every block of a tree or a feature is joined to the
+# ground through it (sentient/world/flora.py builds them so).  tests/test_world_g3.py checks all of this.
+K3_TAGS = ("tree", "feat", "kind", "gx", "gz", "giant", "gkind", "cover", "fl", "flhue", "shore", "lily", "cave", "lichen",
+           "pcell", "px", "pz", "pebble")
+M64 = (1 << 64) - 1
+GIANT_CELL = 40                       # one landmark giant at most in each 40 x 40 cell
+GIANT_CLEAR = 8                       # no ordinary tree roots this close to a giant
+REACH3_TREES = max(r for k, (r, _l) in flora.REACH3.items() if k not in ("giant_oak", "giant_dark", "giant_spruce", "jungle_giant"))
+TREE3_GATE = 0.12                     # no biome grows a tree on more than this share of its columns
+FEAT3_GATE = 0.06                     # ... or a ground feature
+
+
+def _fh(k, x, z):
+    """A fast hash of a column (x, z) under a key made once per world: a float in [0, 1)."""
+    h = ((k ^ (((x & 0xFFFFFFFF) << 32) | (z & 0xFFFFFFFF))) + 0x9E3779B97F4A7C15) & M64
+    h = ((h ^ (h >> 30)) * 0xBF58476D1CE4E5B9) & M64
+    h = ((h ^ (h >> 27)) * 0x94D049BB133111EB) & M64
+    return ((h ^ (h >> 31)) >> 11) * 1.1102230246251565e-16
+
+
+def _choose_u(table, u):
+    """_choose with the uniform number given (a column hash)."""
+    tot = sum(w for _, w in table)
+    r = u * tot
+    for k, w in table:
+        r -= w
+        if r <= 0:
+            return k
+    return table[-1][0]
+
+
+# biome -> (trees per column, [(kind, weight)]): the kinds are flora.tree3's
+TREES3 = {
+    "plains": (0.004, [("oak3", 5), ("oak_wide3", 2), ("birch3", 1)]),
+    "meadow": (0.0025, [("oak_wide3", 2), ("oak3", 2), ("cherry3", 1), ("birch3", 1)]),
+    "forest": (0.05, [("oak3", 6), ("oak_wide3", 1), ("birch3", 2), ("maple_red3", 1)]),
+    "birch_forest": (0.05, [("birch3", 9), ("aspen", 1), ("oak3", 1)]),
+    "dark_forest": (0.06, [("dark3", 6), ("oak3", 1), ("birch3", 0.4)]),
+    "taiga": (0.04, [("spruce3", 7), ("pine3", 3), ("birch3", 0.6)]),
+    "snowy_taiga": (0.022, [("spruce_snow3", 9), ("pine3", 1)]),
+    "giant_taiga": (0.05, [("spruce3", 4), ("redwood3", 2), ("pine3", 1)]),
+    "tundra": (0.003, [("krummholz", 2), ("spruce_snow3", 1)]),
+    "mountains": (0.008, [("spruce3", 4), ("krummholz", 3), ("pine3", 1)]),
+    "alpine_meadow": (0.006, [("krummholz", 3), ("spruce3", 2), ("birch3", 0.5)]),
+    "highlands": (0.006, [("oak3", 3), ("pine3", 2), ("birch3", 1), ("oak_wide3", 1)]),
+    "autumn_forest": (0.055, [("maple3", 5), ("maple_red3", 2), ("maple_gold3", 2), ("aspen", 2), ("oak3", 1)]),
+    "cherry_grove": (0.016, [("cherry3", 8), ("birch3", 1)]),
+    "savanna": (0.006, [("acacia3", 6), ("oak3", 0.4)]),
+    "jungle": (0.08, [("jungle3", 7), ("palm3", 0.4)]),
+    "bamboo_forest": (0.012, [("jungle3", 2), ("cherry3", 1)]),
+    "swamp": (0.025, [("swamp3", 4), ("willow3", 3)]),
+    "wasteland": (0.005, [("snag", 3), ("snag_big", 1)]),
+    "badlands": (0.002, [("snag", 1)]),
+    "volcanic": (0.002, [("snag", 1)]),
+    "tropical_beach": (0.003, [("palm3", 1)]),
+}
+# biome -> (share of the land in groves, trees per column there, [(kind, weight)]): birch groves in the forests and the
+# taiga, cherry groves in the meadows, copses on the plains, stands of golden aspen, clusters of acacias
+GROVES3 = {
+    "forest": (0.16, 0.06, [("birch3", 6), ("aspen", 1)]),
+    "meadow": (0.14, 0.022, [("cherry3", 1)]),
+    "plains": (0.08, 0.03, [("oak3", 3), ("birch3", 2), ("oak_wide3", 1)]),
+    "autumn_forest": (0.14, 0.06, [("aspen", 3), ("birch3", 1)]),
+    "taiga": (0.1, 0.05, [("birch3", 3), ("aspen", 1)]),
+    "savanna": (0.1, 0.02, [("acacia3", 1)]),
+    "highlands": (0.1, 0.03, [("pine3", 2), ("birch3", 1)]),
+}
+GROVE3_T = {b: patch_thr(v[0]) for b, v in GROVES3.items()}
+# biome -> share of a dense forest left open to the sky: glades of grass and flowers
+GLADES3 = {"forest": 0.1, "dark_forest": 0.08, "birch_forest": 0.08, "taiga": 0.06, "giant_taiga": 0.06, "autumn_forest": 0.08,
+           "jungle": 0.05}
+GLADE3_T = {b: patch_thr(1.0 - v) for b, v in GLADES3.items()}
+# biome -> (giants per 40-block cell, [(kind, weight)]): the landmark trees, with room around them
+GIANTS3 = {"forest": (0.5, [("giant_oak", 1)]), "dark_forest": (0.65, [("giant_dark", 3), ("giant_oak", 1)]),
+           "giant_taiga": (0.7, [("giant_spruce", 2), ("redwood3", 1)]), "taiga": (0.22, [("giant_spruce", 1)]),
+           "birch_forest": (0.2, [("giant_oak", 1)]), "plains": (0.15, [("giant_oak", 1)]), "meadow": (0.15, [("giant_oak", 1)]),
+           "autumn_forest": (0.35, [("giant_oak", 1)]), "jungle": (0.6, [("jungle_giant", 1)]), "savanna": (0.4, [("baobab", 1)]),
+           "highlands": (0.1, [("giant_oak", 1)]), "bamboo_forest": (0.2, [("jungle_giant", 1)])}
+WILLOW3 = {"forest", "plains", "meadow", "swamp", "birch_forest", "cherry_grove", "autumn_forest", "dark_forest"}
+TWO_BY_TWO3 = {"dark3", "giant_oak", "giant_dark", "giant_spruce", "redwood3", "jungle_giant", "baobab"}
+# biome -> [(feature, chance per column)]: bushes, fallen logs with moss and mushrooms, old stumps, boulders (mossy in wet
+# land), boulder fields, outcrops of rock on the hills, bamboo groves, termite mounds, basalt columns, driftwood
+FEATS3 = {
+    "plains": [("bush", 0.004), ("boulder", 0.0007), ("outcrop", 0.0003), ("log", 0.0002)],
+    "meadow": [("bush", 0.002), ("boulder", 0.0005), ("outcrop", 0.0002)],
+    "forest": [("bush", 0.01), ("log", 0.002), ("mossy", 0.0008), ("stump", 0.001)],
+    "birch_forest": [("bush", 0.005), ("log", 0.0012), ("stump", 0.0008)],
+    "dark_forest": [("bush", 0.008), ("log", 0.0025), ("mossy", 0.001), ("stump", 0.0015)],
+    "taiga": [("bush", 0.005), ("log", 0.0018), ("mossy", 0.0025), ("field", 0.0003)],
+    "snowy_taiga": [("bush", 0.003), ("boulder", 0.002), ("log", 0.0008)],
+    "giant_taiga": [("bush", 0.008), ("log", 0.003), ("mossy", 0.003)],
+    "tundra": [("boulder", 0.002), ("field", 0.0005)],
+    "mountains": [("boulder", 0.004), ("field", 0.0007), ("outcrop", 0.0012)],
+    "alpine_meadow": [("boulder", 0.005), ("field", 0.0005), ("outcrop", 0.0006)],
+    "highlands": [("boulder", 0.005), ("outcrop", 0.0012), ("bush", 0.004)],
+    "autumn_forest": [("bush", 0.008), ("log", 0.002), ("stump", 0.001)],
+    "cherry_grove": [("bush", 0.003), ("boulder", 0.0006)],
+    "savanna": [("bush", 0.002), ("boulder", 0.0005), ("termite", 0.0008)],
+    "jungle": [("bush", 0.03), ("log", 0.001)],
+    "bamboo_forest": [("bamboo", 0.05), ("bush", 0.008)],
+    "swamp": [("log", 0.002), ("bush", 0.004)],
+    "volcanic": [("boulder", 0.003), ("columns", 0.0005)],
+    "wasteland": [("log", 0.0008), ("boulder", 0.001)],
+    "desert": [("boulder", 0.0005)],
+    "badlands": [("boulder", 0.0006)],
+    "beach": [("driftwood", 0.0015), ("boulder", 0.0003)],
+    "tropical_beach": [("driftwood", 0.001)],
+    "snowy_peaks": [("boulder", 0.002)],
+}
+# how far a feature reaches from its root column
+FEAT3_R = {"bush": 2, "boulder": 4, "mossy": 4, "field": 9, "outcrop": 4, "log": 9, "driftwood": 8, "stump": 2, "bamboo": 4,
+           "termite": 2, "columns": 4}
+# how far round a chunk the cave mouths are gathered: everything that may decide whether a tree or a feature rooted in the
+# chunk's reach is grown (its root's distance from the chunk, its own reach, a mouth's radius) - every chunk must see the
+# same mouths for the same tree, or a tree straddling two chunks would be grown in one and not the other
+OPEN3_PAD = max(REACH3_TREES, max(FEAT3_R.values())) + max(FEAT3_R.values()) + 8
+ROCKS3 = dict(ROCKS_OF, plains=[STONE, COBBLE, GRANITE], meadow=[STONE, GRANITE], forest=[STONE, COBBLE],
+              desert=[SANDSTONE, SANDSTONE, RED_SAND], badlands=[TERRACOTTA, B.TERRA["red"], SANDSTONE], beach=[STONE, GRANITE],
+              wasteland=[BASALT, STONE, COBBLE], savanna=[GRANITE, STONE], cherry_grove=[STONE, MOSSY_COBBLE],
+              snowy_peaks=[STONE, GRANITE])
+WOOD3 = dict(WOOD_OF, forest=B.LOG["oak"], plains=B.LOG["oak"], autumn_forest=B.LOG["maple"], highlands=B.LOG["pine"],
+             wasteland=B.LOG["dead"], bamboo_forest=B.LOG["jungle"], savanna=B.LOG["acacia"])
+WET3 = {"forest", "dark_forest", "taiga", "giant_taiga", "swamp", "jungle", "birch_forest", "autumn_forest", "snowy_taiga",
+        "bamboo_forest", "cherry_grove"}
+
+# ground cover: biome -> ([(plant, share)] on open ground, [(plant, share)] in the shade of trees)
+COVER3 = {
+    "plains": ([("grass", 0.24), ("grass2", 0.08), ("flower", 0.012), ("pebbles", 0.002), ("pumpkin", 0.0004)],
+               [("grass", 0.15), ("fern", 0.06), ("litter", 0.15), ("mush_b", 0.006)]),
+    "meadow": ([("grass", 0.26), ("grass2", 0.12), ("flower", 0.03)], [("grass", 0.2), ("fern", 0.05), ("litter", 0.1)]),
+    "forest": ([("grass", 0.28), ("grass2", 0.06), ("fern", 0.04), ("flower", 0.01)],
+               [("fern", 0.14), ("litter", 0.32), ("moss", 0.04), ("grass", 0.05), ("mush_b", 0.008), ("mush_r", 0.003)]),
+    "birch_forest": ([("grass", 0.25), ("grass2", 0.06), ("flower", 0.02), ("fern", 0.02)],
+                     [("grass", 0.12), ("fern", 0.08), ("litter", 0.2), ("mush_b", 0.004)]),
+    "dark_forest": ([("grass", 0.2), ("fern", 0.1), ("mush_r", 0.01)],
+                    [("fern", 0.16), ("moss", 0.2), ("litter", 0.12), ("mush_r", 0.015), ("mush_b", 0.015), ("glow", 0.0015)]),
+    "taiga": ([("grass", 0.12), ("fern", 0.1), ("moss", 0.04), ("pebbles", 0.005)],
+              [("fern", 0.14), ("moss", 0.14), ("litter", 0.1), ("mush_b", 0.008)]),
+    "snowy_taiga": ([("fern", 0.03), ("pebbles", 0.004)], [("fern", 0.06), ("moss", 0.06)]),
+    "giant_taiga": ([("fern", 0.14), ("moss", 0.18), ("grass", 0.05)], [("fern", 0.18), ("moss", 0.3), ("mush_b", 0.012), ("mush_r", 0.004)]),
+    "tundra": ([("moss", 0.04), ("dead_bush", 0.006), ("pebbles", 0.012), ("grass", 0.04)], [("moss", 0.1)]),
+    "mountains": ([("grass", 0.03), ("pebbles", 0.025)], [("fern", 0.05), ("moss", 0.05)]),
+    "alpine_meadow": ([("grass", 0.3), ("grass2", 0.06), ("pebbles", 0.012), ("flower", 0.02)], [("fern", 0.08), ("moss", 0.06)]),
+    "highlands": ([("grass", 0.26), ("grass2", 0.05), ("pebbles", 0.006), ("flower", 0.01)], [("fern", 0.1), ("litter", 0.1)]),
+    "autumn_forest": ([("grass", 0.16), ("litter", 0.2), ("fern", 0.03), ("pumpkin", 0.002)],
+                      [("litter", 0.5), ("fern", 0.04), ("mush_r", 0.008), ("mush_b", 0.01)]),
+    "cherry_grove": ([("grass", 0.22), ("grass2", 0.04), ("flower", 0.02)], [("grass", 0.15)]),
+    "desert": ([("dead_bush", 0.008), ("cactus", 0.005), ("pebbles", 0.004)], []),
+    "badlands": ([("dead_bush", 0.01), ("cactus", 0.002), ("pebbles", 0.004)], []),
+    "savanna": ([("grass", 0.32), ("grass2", 0.08), ("dead_bush", 0.004)], [("grass", 0.2)]),
+    "jungle": ([("grass", 0.2), ("fern", 0.16), ("melon", 0.002), ("flower", 0.01)], [("fern", 0.26), ("grass", 0.1), ("moss", 0.06), ("mush_r", 0.004)]),
+    "bamboo_forest": ([("grass", 0.16), ("fern", 0.12)], [("fern", 0.16), ("litter", 0.1), ("grass", 0.08)]),
+    "swamp": ([("grass", 0.14), ("reeds", 0.03), ("moss", 0.1), ("mush_b", 0.01)], [("moss", 0.22), ("fern", 0.06), ("mush_b", 0.015), ("mush_r", 0.005)]),
+    "wasteland": ([("dead_bush", 0.02), ("scrap", 0.002), ("pebbles", 0.006)], []),
+    "volcanic": ([("pebbles", 0.012)], []),
+    "tropical_beach": ([("pebbles", 0.004)], []),
+    "beach": ([("pebbles", 0.006)], []),
+    "river": ([("grass", 0.15), ("pebbles", 0.02)], [("fern", 0.1)]),
+}
+# biome -> (share of the land in flower meadows, flowers per column there, palette): patches of one colour (with a few
+# others among them) whose colours drift across the land
+FLOWERS3 = {"meadow": (0.4, 0.55, "meadow"), "plains": (0.14, 0.4, "plains"), "alpine_meadow": (0.3, 0.45, "alpine"),
+            "cherry_grove": (0.15, 0.35, "cherry"), "forest": (0.05, 0.3, "forest"), "birch_forest": (0.08, 0.3, "forest"),
+            "highlands": (0.1, 0.3, "alpine"), "savanna": (0.05, 0.25, "savanna"), "jungle": (0.05, 0.25, "jungle"),
+            "taiga": (0.04, 0.2, "forest"), "autumn_forest": (0.04, 0.25, "forest"), "swamp": (0.04, 0.25, "marsh"),
+            "river": (0.06, 0.3, "marsh")}
+FLOWERS3_T = {b: patch_thr(v[0]) for b, v in FLOWERS3.items()}
+# palettes: hue ranges on the flower's 64-step colour wheel (the block's meta, as every wild flower: 0 red, 5 orange,
+# 10 yellow, 42 blue, 48 violet, 54 magenta, 58 pink)
+FLOWER_HUES3 = {
+    "meadow": [(0, 1), (10, 11), (42, 43), (48, 50), (58, 60), (5, 6), (53, 54)],
+    "plains": [(0, 1), (10, 11), (42, 43), (5, 6)],
+    "alpine": [(42, 44), (47, 50), (10, 11), (58, 59)],
+    "forest": [(47, 49), (10, 11), (58, 60), (42, 43)],
+    "cherry": [(57, 61), (48, 50), (42, 43)],
+    "jungle": [(53, 55), (0, 2), (5, 7), (60, 62)],
+    "savanna": [(5, 7), (10, 11), (0, 1)],
+    "marsh": [(10, 11), (47, 49), (42, 43)],
+}
+# biome -> (share in berry patches, bushes per column there)
+BERRIES3 = {"forest": (0.06, 0.25), "taiga": (0.08, 0.25), "birch_forest": (0.06, 0.2), "plains": (0.03, 0.2),
+            "dark_forest": (0.03, 0.15), "giant_taiga": (0.05, 0.2), "snowy_taiga": (0.04, 0.15), "tundra": (0.04, 0.15),
+            "autumn_forest": (0.05, 0.2), "highlands": (0.03, 0.15), "alpine_meadow": (0.03, 0.15)}
+BERRIES3_T = {b: patch_thr(v[0]) for b, v in BERRIES3.items()}
+REEDS3 = {"forest", "plains", "meadow", "swamp", "birch_forest", "dark_forest", "autumn_forest", "cherry_grove", "taiga", "river",
+          "jungle", "bamboo_forest", "highlands", "giant_taiga"}
+CANE3 = {"desert", "savanna", "jungle", "tropical_beach", "bamboo_forest", "badlands"}
+STONY_SHORE3 = {"beach", "tropical_beach", "river", "taiga", "snowy_taiga", "tundra", "mountains", "alpine_meadow", "highlands"}
+# biome -> lily pads per column of shallow still water, in patches
+LILY3 = {"swamp": 0.35, "river": 0.12, "forest": 0.12, "plains": 0.1, "meadow": 0.12, "jungle": 0.15, "dark_forest": 0.12,
+         "birch_forest": 0.1, "cherry_grove": 0.12, "autumn_forest": 0.1, "bamboo_forest": 0.15, "taiga": 0.06}
+SHADE3 = LEAF_IDS | LOG_IDS | {b("bamboo")}
+CAVE_ROCK3 = ROCKISH | {OBSIDIAN, MARBLE} | {v[0] for v in ORES.values()}
+OPEN3 = {AIR, TALL_GRASS, GRASS_TIP, FERN, FLOWER, SNOW_LAYER, LITTER, MOSS_CARPET, PEBBLES, DEAD_BUSH}
+
+
+def _vigor3(ctx, x, z, h):
+    """How big trees grow here: bigger where the land is wet, smaller where it is dry and high up."""
+    _t, hum = ctx.wm.climate_at(x, z)
+    v = 1.0 + (hum - 0.5) * 0.8
+    if h > 72:
+        v *= 1.0 - min(0.35, (h - 72) / 60.0)
+    return max(0.65, min(1.2, v))
+
+
+def _bad3(info):
+    return bool(info) and (info.get("site") is not None or info.get("road") is not None or info.get("water") is not None
+                           or info.get("lava") is not None or info.get("ice"))
+
+
+def _open_points3(ctx, xa, za, xb, zb):
+    """Where caves open the ground in or near the box (xa, za)-(xb, zb): [(x, z, radius)] along the first stretch of every
+    cave mouth and every ravine (nothing is grown there: a tree on the lip would stand on air)."""
+    out = []
+    for rx in range((xa - 150) // 96, (xb + 150) // 96 + 1):
+        for rz in range((za - 150) // 96, (zb + 150) // 96 + 1):
+            for kind, data, open_n in _region_caves(ctx, rx, rz):
+                if kind == "worm" and open_n:
+                    pts = [(p[0], p[2], p[3]) for p in data[:open_n]]
+                elif kind == "ravine":
+                    pts = [(p[0], p[1], p[3]) for p in data if p is not None]
+                else:
+                    continue
+                for (px, pz, rad) in pts:
+                    if xa - rad - 3 <= px <= xb + rad + 3 and za - rad - 3 <= pz <= zb + rad + 3:
+                        out.append((px, pz, rad + 2.0))
+    return out
+
+
+def _open_cols3(opens, x0, z0):
+    """The columns of a chunk round its cave mouths and ravines: (lx, lz)."""
+    out = set()
+    for (px, pz, pr) in opens:
+        for lx in range(max(0, int(math.floor(px - pr)) - x0), min(CS - 1, int(math.ceil(px + pr)) - x0) + 1):
+            for lz in range(max(0, int(math.floor(pz - pr)) - z0), min(CS - 1, int(math.ceil(pz + pr)) - z0) + 1):
+                if (x0 + lx + 0.5 - px) ** 2 + (z0 + lz + 0.5 - pz) ** 2 < pr * pr:
+                    out.add((lx, lz))
+    return out
+
+
+def _is_open3(opens, x, z, r):
+    for (px, pz, pr) in opens:
+        d = pr + r
+        if (px - x - 0.5) ** 2 + (pz - z - 0.5) ** 2 < d * d:
+            return True
+    return False
+
+
+def _works3(ctx, xa, za, xb, zb):
+    """Sites of the lost age, wild structures and rock formations in or near the box: [(x, z, radius)]."""
+    out = []
+    pois = getattr(ctx.wm, "pois", None)
+    if pois:
+        if ctx.poi_by_region is None:
+            idx = {}
+            for p in pois:
+                idx.setdefault((p["x"] // 128, p["z"] // 128), []).append(p)
+            ctx.poi_by_region = idx
+        for rx in range((xa - 60) // 128, (xb + 60) // 128 + 1):
+            for rz in range((za - 60) // 128, (zb + 60) // 128 + 1):
+                for p in ctx.poi_by_region.get((rx, rz), ()):
+                    out.append((p["x"], p["z"], 30))
+    for rx in range((xa - 40) // 256, (xb + 40) // 256 + 1):
+        for rz in range((za - 40) // 256, (zb + 40) // 256 + 1):
+            for st in _wild_structures(ctx, rx, rz):
+                out.append((st["x"], st["z"], 15 if st["kind"] == "camp" else 10))
+    if ctx.P is not None and (ctx.P["arches"] or ctx.P["hoodoos"] or ctx.P["stacks"]):
+        for rx in range((xa - 30) // FORM_REGION, (xb + 30) // FORM_REGION + 1):
+            for rz in range((za - 30) // FORM_REGION, (zb + 30) // FORM_REGION + 1):
+                for f in _region_forms(ctx, rx, rz):
+                    out.append((f["x"], f["z"], 15 if f["kind"] == "arch" else 12))
+    return out
+
+
+def _blocked3(ctx, x, z, reach, low, works):
+    """Would something rooted at (x, z) reaching `reach` blocks (`low` of them lower than two blocks over the ground) touch
+    a town's streets and plots, a site of the lost age, a wild structure, a rock formation - or block a road?"""
+    for t in ctx.town_near(x, z):
+        rr = t["r"] * 1.12 + reach + 2
+        dx, dz = t["x"] - x, t["z"] - z
+        if dx * dx + dz * dz < rr * rr:
+            return True
+    for (wx, wz, wr) in works:
+        rr = wr + reach
+        dx, dz = wx - x, wz - z
+        if dx * dx + dz * dz < rr * rr:
+            return True
+    wm = ctx.wm
+    idx = getattr(wm, "_seg_index", None) or {}
+    r = low + 1.5
+    for kx in range(int(math.floor(x - r)) // 64, int(math.floor(x + r)) // 64 + 1):
+        for kz in range(int(math.floor(z - r)) // 64, int(math.floor(z + r)) // 64 + 1):
+            for kind, ref in idx.get((kx, kz), ()):
+                if kind != "road":
+                    continue
+                rd = wm.roads[ref[0]]
+                a, b_ = rd["pts"][ref[1]], rd["pts"][ref[1] + 1]
+                d, _t = seg_dist(x + 0.5, z + 0.5, a[0], a[1], b_[0], b_[1])
+                if d < rd["w"] + r:
+                    return True
+    return False
+
+
+def _lava_pool3(ctx, x, z, bname):
+    return bname == "volcanic" and ctx.n_lava.noise2(x / 22.0, z / 22.0) > 0.38
+
+
+def _giant3(ctx, gx, gz):
+    """The landmark giant of a 40-block cell: (x, z, ground height, kind, size, seed) or None (cached)."""
+    key = (gx, gz)
+    g = ctx.giants3.get(key, 0)
+    if g != 0:
+        return g
+    g = None
+    K = ctx.k3
+    wm = ctx.wm
+    x = gx * GIANT_CELL + 6 + int(_fh(K["gx"], gx, gz) * (GIANT_CELL - 12))
+    z = gz * GIANT_CELL + 6 + int(_fh(K["gz"], gx, gz) * (GIANT_CELL - 12))
+    if 40 < x < wm.size - 40 and 40 < z < wm.size - 40:
+        h, biome, info = wm.column(x, z)
+        bname = BIOMES[biome]
+        gi = GIANTS3.get(bname)
+        if gi and _fh(K["giant"], gx, gz) < gi[0] and h > WATER + 1 and not _bad3(info) and not _lava_pool3(ctx, x, z, bname):
+            kind = _choose_u(gi[1], _fh(K["gkind"], gx, gz))
+            reach, low = flora.REACH3[kind]
+            hs = [h]
+            ok = True
+            for (dx, dz) in ((1, 0), (0, 1), (1, 1), (-1, 0), (0, -1), (2, 0), (0, 2), (3, 3), (-2, -2), (3, -2), (-2, 3)):
+                c = wm.column(x + dx, z + dz)
+                if _bad3(c[2]):
+                    ok = False
+                    break
+                hs.append(c[0])
+            if ok and max(hs) - min(hs) <= 2 and max(hs[:4]) - min(hs[:4]) <= 1 and \
+                    not _is_open3(_open_points3(ctx, x - 6, z - 6, x + 6, z + 6), x, z, 4) and \
+                    not _blocked3(ctx, x, z, reach, low, _works3(ctx, x - reach, z - reach, x + reach, z + reach)):
+                g = (x, z, h, kind, _vigor3(ctx, x, z, h), hash64(ctx.seed, "giant3", x, z))
+    ctx.giants3[key] = g
+    if len(ctx.giants3) > 4000:
+        ctx.giants3.popitem(last=False)
+    return g
+
+
+def _near_water3(col, lx, lz):
+    for (dx, dz) in ((2, 0), (-2, 0), (0, 2), (0, -2), (3, 0), (-3, 0), (0, 3), (0, -3)):
+        c = col(lx + dx, lz + dz)
+        if c[2] and c[2].get("water") is not None:
+            return True
+    return False
+
+
+def _palm_lean3(ctx, x, z):
+    """Palms stand in clusters on the tropical beaches, leaning out from the middle: the lean of a palm rooted at (x, z) if
+    it is in a cluster, else None."""
+    K = ctx.k3
+    cs = 14
+    for cx in (x // cs - 1, x // cs, x // cs + 1):
+        for cz in (z // cs - 1, z // cs, z // cs + 1):
+            if _fh(K["pcell"], cx, cz) >= 0.6:
+                continue
+            px = cx * cs + 2 + int(_fh(K["px"], cx, cz) * (cs - 4))
+            pz = cz * cs + 2 + int(_fh(K["pz"], cx, cz) * (cs - 4))
+            dx, dz = x - px, z - pz
+            if dx * dx + dz * dz <= 16:
+                if dx == 0 and dz == 0:
+                    return flora.N4[int(_fh(K["px"], x, z) * 4) % 4]
+                return (1 if dx > 0 else -1, 0) if abs(dx) >= abs(dz) else (0, 1 if dz > 0 else -1)
+    return None
+
+
+def _tree3_at(ctx, x, z, lx, lz, h, bname, ht, col):
+    """Which tree grows at this column, if any (and which way a palm leans)."""
+    if ht < (0.06 if bname == "swamp" else 0.035) and bname in WILLOW3 and _near_water3(col, lx, lz):
+        return "willow3", None                                       # willows lean over rivers and lakes
+    if bname == "desert":
+        if ht < 0.05 and _near_water3(col, lx, lz):
+            return "palm3", None                                     # palms ring the desert's oases
+        return None, None
+    if bname == "tropical_beach":
+        lean = _palm_lean3(ctx, x, z)
+        if lean is not None:
+            return ("palm3", lean) if ht < 0.12 else (None, None)
+    chance, table = TREES3.get(bname, (0.0, ()))
+    dens = 0.35 + 1.3 * min(1.0, max(0.0, (ctx.n_dens.noise2(x / 90.0, z / 90.0) + 0.25) / 0.6))
+    if bname in GROVES3 or bname in GLADES3:
+        gv = ctx.n_grove.noise2(x / 40.0, z / 40.0)
+        if bname in GROVES3 and gv > GROVE3_T[bname]:
+            chance, table = GROVES3[bname][1], GROVES3[bname][2]
+            dens = 1.0
+        elif bname in GLADES3 and gv < GLADE3_T[bname]:
+            chance *= 0.12
+    if not table or ht >= min(TREE3_GATE, chance * dens):
+        return None, None
+    return _choose_u(table, _fh(ctx.k3["kind"], x, z)), None
+
+
+def _vegetation3(ctx, ch, x0, z0, col, cols, surf_y, water_lv, biome_n, opens):
+    seed = ctx.seed
+    K = ctx.k3
+    R = max(REACH3_TREES, max(FEAT3_R.values()))
+    x1, z1 = x0 + CS - 1, z0 + CS - 1
+    works = _works3(ctx, x0 - R - 14, z0 - R - 14, x1 + R + 14, z1 + R + 14)
+    # the landmark giants first (every chunk the same way), with room left round them
+    giants = []
+    span = R + GIANT_CLEAR + 1
+    for gx in range((x0 - span) // GIANT_CELL, (x1 + span) // GIANT_CELL + 1):
+        for gz in range((z0 - span) // GIANT_CELL, (z1 + span) // GIANT_CELL + 1):
+            g = _giant3(ctx, gx, gz)
+            if g is not None:
+                giants.append(g)
+    for (gx, gz, gh, kind, s, gseed) in giants:
+        reach = flora.REACH3[kind][0]
+        if gx + reach + 1 < x0 or gx - reach > x1 or gz + reach + 1 < z0 or gz - reach > z1:
+            continue
+        blocks = flora.tree3(kind, random.Random(gseed), s, max_t=min(flora.TALLEST3.get(kind, 30), H - 8 - gh))
+        _put(ch, x0, z0, gx - x0, gh + 1, gz - z0, blocks)
+        _bare3(ch, gx - x0, gz - z0, surf_y, True)
+    for lx in range(-R, CS + R):
+        x = x0 + lx
+        for lz in range(-R, CS + R):
+            z = z0 + lz
+            ht = _fh(K["tree"], x, z)
+            hf = _fh(K["feat"], x, z)
+            if ht >= TREE3_GATE and hf >= FEAT3_GATE:
+                continue
+            h, biome, info = col(lx, lz)
+            if _bad3(info) or h < WATER + 1:
+                continue
+            bname = BIOMES[biome]
+            kind, lean = _tree3_at(ctx, x, z, lx, lz, h, bname, ht, col)
+            if kind is not None:
+                reach, low = flora.REACH3[kind]
+                if x + reach < x0 or x - reach > x1 or z + reach < z0 or z - reach > z1:
+                    continue                                       # (it cannot reach into this chunk)
+                if any((gx - x) ** 2 + (gz - z) ** 2 < GIANT_CLEAR * GIANT_CLEAR for (gx, gz, _h, _k, _s, _r) in giants):
+                    continue
+                if max(abs(col(lx + 1, lz)[0] - h), abs(col(lx - 1, lz)[0] - h), abs(col(lx, lz + 1)[0] - h),
+                       abs(col(lx, lz - 1)[0] - h)) > 2:
+                    continue                                       # no trees on cliffs
+                if kind in TWO_BY_TWO3 and any(_bad3(col(lx + dx, lz + dz)[2]) for dx, dz in ((1, 0), (0, 1), (1, 1))):
+                    continue
+                if _lava_pool3(ctx, x, z, bname) or _is_open3(opens, x, z, 2.0) or _blocked3(ctx, x, z, reach, low, works):
+                    continue
+                s = _vigor3(ctx, x, z, h)
+                blocks = flora.tree3(kind, random.Random(hash64(seed, "tree3", x, z)), s,
+                                     max_t=max(8, min(flora.TALLEST3.get(kind, 20), H - 8 - h)), lean=lean)
+                _put(ch, x0, z0, lx, h + 1, lz, blocks)
+                _bare3(ch, lx, lz, surf_y, kind in TWO_BY_TWO3)
+                continue
+            feats = FEATS3.get(bname)
+            if not feats or hf >= FEAT3_GATE:
+                continue
+            acc = 0.0
+            pick = None
+            for f, p in feats:
+                acc += p
+                if hf < acc:
+                    pick = f
+                    break
+            if pick is None:
+                continue
+            fr = FEAT3_R[pick]
+            if x + fr < x0 or x - fr > x1 or z + fr < z0 or z - fr > z1:
+                continue
+            hs = (col(lx + 1, lz)[0], col(lx - 1, lz)[0], col(lx, lz + 1)[0], col(lx, lz - 1)[0])
+            slope = max(abs(v - h) for v in hs)
+            if pick == "outcrop":
+                if not 2 <= slope <= 5:
+                    continue                                       # outcrops break out of hillsides
+            elif slope > 2:
+                continue
+            if _lava_pool3(ctx, x, z, bname) or _is_open3(opens, x, z, fr) or _blocked3(ctx, x, z, fr, fr, works):
+                continue
+            _feature3(ctx, ch, x0, z0, lx, lz, x, z, h, bname, pick, col)
+    _cover3(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n, _open_cols3(opens, x0, z0) if opens else ())
+
+
+def _bare3(ch, lx, lz, surf_y, wide):
+    """The ground under a trunk is bare earth."""
+    for (dx, dz) in ((0, 0), (1, 0), (0, 1), (1, 1)) if wide else ((0, 0),):
+        tx, tz = lx + dx, lz + dz
+        if 0 <= tx < CS and 0 <= tz < CS and ch.get(tx, surf_y[tx][tz], tz) == GRASS:
+            ch.set(tx, surf_y[tx][tz], tz, DIRT)
+
+
+def _flat3(col, lx, lz, h, cells):
+    """Do all these columns (offsets from (lx, lz)) lie at height h, dry and off roads and towns?"""
+    for (dx, dz) in cells:
+        c = col(lx + dx, lz + dz)
+        if c[0] != h or _bad3(c[2]):
+            return False
+    return True
+
+
+def _feature3(ctx, ch, x0, z0, lx, lz, x, z, h, bname, pick, col):
+    rng = random.Random(hash64(ctx.seed, "feat3", x, z))
+    wet = bname in WET3
+    if pick == "bush":
+        _put(ch, x0, z0, lx, h + 1, lz, flora.bush3(rng, BUSH_OF.get(bname, B.LEAVES["oak"]), WOOD3.get(bname, B.LOG["oak"])))
+    elif pick in ("boulder", "mossy"):
+        mossy = pick == "mossy" or (wet and rng.random() < 0.5)
+        rocks = [STONE, COBBLE, GRANITE] if pick == "mossy" else ROCKS3.get(bname, [STONE, MOSSY_COBBLE, COBBLE])
+        rock, top = flora.boulder3(rng, rocks, MOSSY_COBBLE if mossy else None, MOSS_CARPET if mossy else None,
+                                   size=rng.uniform(0.8, 1.2))
+        _put(ch, x0, z0, lx, h + 1, lz, rock, rocky=True)
+        _put(ch, x0, z0, lx, h + 1, lz, top)
+    elif pick == "field":
+        # a boulder field: a scatter of smaller boulders, each on its own ground
+        rocks = ROCKS3.get(bname, [STONE, MOSSY_COBBLE, COBBLE])
+        for k in range(rng.randint(3, 7)):
+            ox, oz = rng.randint(-6, 6), rng.randint(-6, 6)
+            c = col(lx + ox, lz + oz)
+            if _bad3(c[2]) or c[0] < WATER + 1:
+                continue
+            nb = max(abs(col(lx + ox + dx, lz + oz + dz)[0] - c[0]) for dx, dz in flora.N4)
+            rock, top = flora.boulder3(rng, rocks, MOSSY_COBBLE if wet else None, MOSS_CARPET if wet else None, size=rng.uniform(0.6, 0.9))
+            if nb <= 2:
+                _put(ch, x0, z0, lx + ox, c[0] + 1, lz + oz, rock, rocky=True)
+                _put(ch, x0, z0, lx + ox, c[0] + 1, lz + oz, top)
+    elif pick == "outcrop":
+        g = ctx.geo.noise2(x / 96.0, z / 96.0)
+        base = GRANITE if g > 0.45 else (LIMESTONE if g < -0.5 else STONE)
+        rocks = [base, base, STONE, COBBLE] + ([MOSSY_COBBLE] if wet else [])
+        _put(ch, x0, z0, lx, h + 1, lz, flora.rock_columns(rng, rocks, n=rng.randint(4, 9), lo=1, hi=5, taper=True), rocky=True)
+    elif pick == "columns":
+        _put(ch, x0, z0, lx, h + 1, lz, flora.rock_columns(rng, [BASALT, BASALT, BASALT, OBSIDIAN], lo=2, hi=8), rocky=True)
+    elif pick == "termite":
+        _put(ch, x0, z0, lx, h + 1, lz, flora.termite_mound(rng, COARSE, TERRACOTTA), rocky=True)
+    elif pick == "bamboo":
+        _put(ch, x0, z0, lx, h + 1, lz, flora.bamboo3(rng))
+    elif pick in ("log", "driftwood", "stump"):
+        log = B.LOG["dead"] if pick == "driftwood" else WOOD3.get(bname, B.LOG["oak"])
+        moss = MOSS_CARPET if wet and pick != "driftwood" else None
+        mush = (MUSH_B, MUSH_B, MUSH_R) if pick != "driftwood" and bname not in ("wasteland", "savanna", "desert", "badlands") else ()
+        if pick == "stump":
+            logs, soft, foot = flora.stump3(rng, log, moss, mush)
+        else:
+            along_x = rng.random() < 0.5
+            logs, soft, foot = flora.fallen_log3(rng, log, rng.randint(3, 6), along_x, stump=pick != "driftwood", moss=moss, mush=mush)
+            if not _flat3(col, lx, lz, h, foot):
+                # the other way round, or not at all: a fallen tree lies on level ground
+                flip = lambda q: [(-a, b_, -c) + tuple(rest) for (a, b_, c, *rest) in q]
+                logs, soft, foot = flip(logs), flip(soft), [(-a, -c) for (a, c) in foot]
+                if not _flat3(col, lx, lz, h, foot):
+                    return
+        if pick == "stump" and not _flat3(col, lx, lz, h, foot[:1]):
+            return
+        if pick == "stump":
+            soft = [q for q in soft if q[1] > 0 or _flat3(col, lx, lz, h, [(q[0], q[2])])]
+        _put(ch, x0, z0, lx, h + 1, lz, logs)
+        _put(ch, x0, z0, lx, h + 1, lz, soft)
+
+
+def _rank3(v):
+    """Where a noise value falls among all the values the noise takes (0..1): spreads a palette evenly over the land."""
+    return bisect.bisect_left(_Q, v) / float(len(_Q))
+
+
+def _flower_hue3(ctx, x, z, pal):
+    """A wild flower's colour (the block's meta, as every wild flower's): each patch mostly one colour of its palette,
+    drifting across the land with a slow noise, with a few others among them."""
+    K = ctx.k3
+    hues = FLOWER_HUES3[pal]
+    k = min(len(hues) - 1, int(_rank3(ctx.n_hue.noise2(x / 34.0, z / 34.0)) * len(hues)))
+    if _fh(K["flhue"], x, z) < 0.22:
+        k = int(_fh(K["flhue"], z, x) * len(hues)) % len(hues)
+    lo, hi = hues[k]
+    return lo + int(_fh(K["fl"], z, x) * (hi - lo + 1))
+
+
+def _plant3(ctx, ch, lx, lz, x, z, h, ground, kind, bname):
+    """One plant of the ground cover on (lx, h, lz), if the ground suits it."""
+    if kind == "grass":
+        if ground in (GRASS, DIRT, PODZOL, COARSE, DRY_GRASS, MUD):
+            ch.set(lx, h + 1, lz, TALL_GRASS)
+    elif kind == "grass2":
+        if ground in (GRASS, DRY_GRASS, PODZOL) and ch.get(lx, h + 2, lz) == AIR:
+            ch.set(lx, h + 1, lz, TALL_GRASS)
+            ch.set(lx, h + 2, lz, GRASS_TIP)
+    elif kind == "flower":
+        if ground in (GRASS, DIRT, PODZOL):
+            ch.set(lx, h + 1, lz, FLOWER, _flower_hue3(ctx, x, z, FLOWERS3.get(bname, (0, 0, "meadow"))[2]))
+    elif kind == "fern":
+        if ground in (GRASS, DIRT, PODZOL, MOSS, COARSE):
+            ch.set(lx, h + 1, lz, FERN)
+    elif kind in ("mush_r", "mush_b", "glow"):
+        if ground in (GRASS, DIRT, PODZOL, MOSS, MUD, MYCELIUM):
+            ch.set(lx, h + 1, lz, MUSH_R if kind == "mush_r" else (MUSH_B if kind == "mush_b" else GLOW_MUSH))
+    elif kind == "pumpkin":
+        if ground in (GRASS, PODZOL):
+            ch.set(lx, h + 1, lz, PUMPKIN)
+    elif kind == "melon":
+        if ground == GRASS:
+            ch.set(lx, h + 1, lz, MELON)
+    elif kind == "litter":
+        if ground in (GRASS, PODZOL, DIRT, COARSE):
+            ch.set(lx, h + 1, lz, LITTER)
+    elif kind == "moss":
+        if ground in (GRASS, PODZOL, DIRT, COARSE, MUD, MOSS):
+            ch.set(lx, h + 1, lz, MOSS_CARPET)
+    elif kind == "pebbles":
+        if ground in GROUNDS:
+            ch.set(lx, h + 1, lz, PEBBLES)
+    elif kind == "dead_bush":
+        if ground in (SAND, RED_SAND, COARSE, ASH, CRACKED, DRY_GRASS, GRASS, DIRT):
+            ch.set(lx, h + 1, lz, DEAD_BUSH)
+    elif kind == "cactus":
+        if ground in (SAND, RED_SAND) and all(ch.get(lx + dx, h + 1, lz + dz) == AIR for dx, dz in flora.N4
+                                              if 0 <= lx + dx < CS and 0 <= lz + dz < CS):
+            for k in range(1 + int(_fh(ctx.k3["shore"], z, x) * 3)):
+                ch.set(lx, h + 1 + k, lz, CACTUS)
+    elif kind == "reeds":
+        if ground in (GRASS, MUD, DIRT):
+            ch.set(lx, h + 1, lz, REEDS)
+    elif kind == "scrap":
+        ch.set(lx, h + 1, lz, SCRAP)
+
+
+def _shore3(ctx, ch, lx, lz, x, z, h, ground, bname):
+    """The water's edge: reed beds of cattails and reeds, sugar cane in the warm lands, pebbles and pebble beaches."""
+    K = ctx.k3
+    u = _fh(K["shore"], x, z)
+    if bname in CANE3 and ground in (GRASS, SAND, DIRT, RED_SAND) and u < 0.16:
+        n = 1 + int(_fh(K["shore"], z, x) * 3)
+        if all(ch.get(lx, h + 1 + k, lz) == AIR for k in range(n)):
+            for k in range(n):
+                ch.set(lx, h + 1 + k, lz, SUGARCANE)
+            return True
+    if bname in REEDS3 and ground in (GRASS, DIRT, MUD, PODZOL):
+        bed = ctx.n_berry.noise2(x / 7.0 + 53.0, z / 7.0 - 17.0) > _REED_T
+        p = 0.62 if bed else 0.14
+        if u < p:
+            ch.set(lx, h + 1, lz, CATTAIL if u < p * 0.6 else REEDS)
+            return True
+    if bname in STONY_SHORE3 and ground in (SAND, GRAVEL, GRASS, DIRT, COARSE, PODZOL):
+        if bname in ("beach", "tropical_beach", "river") and ctx.n_berry.noise2(x / 13.0 - 40.0, z / 13.0 + 25.0) > _PEBBLE_T:
+            # a pebble beach
+            if ground in (SAND, GRASS, DIRT) and _fh(K["pebble"], x, z) < 0.6:
+                ch.set(lx, h, lz, GRAVEL)
+            if u < 0.5:
+                ch.set(lx, h + 1, lz, PEBBLES)
+            return True
+        if u < 0.2:
+            ch.set(lx, h + 1, lz, PEBBLES)
+            return True
+    return False
+
+
+_REED_T = patch_thr(0.45)
+_PEBBLE_T = patch_thr(0.4)
+_LILY_T = patch_thr(0.3)
+
+
+def _cover3(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n, opened=()):
+    """Ground cover, a block (or two) a column: what grows in the open and what in the shade of trees (ferns, leaf litter,
+    moss and mushrooms under the canopy; blossom petals under the cherries), flower meadows in patches of colour, berry
+    patches, reed beds, sugar cane and pebbles along the water, lily pads on still water.  Never on roads, on a town's
+    streets and plots, or round a cave mouth (`opened`)."""
+    K = ctx.k3
+    ids = ch.ids
+    hm = ch.heightmap
+    blossom = B.LEAVES["blossom"]
+    for lx in range(CS):
+        x = x0 + lx
+        for lz in range(CS):
+            z = z0 + lz
+            info = cols[(lx, lz)][2]
+            if opened and (lx, lz) in opened:
+                continue
+            if info:
+                if info.get("road") is not None or info.get("lava") is not None or info.get("ice"):
+                    continue
+                # a town's ground (its streets and plots lie within its radius; the levelled ring beyond is a meadow) -
+                # every town near, as the levelled grounds of two towns can overlap
+                if info.get("site") is not None and any((t["x"] - x) ** 2 + (t["z"] - z) ** 2 < (t["r"] * 1.1 + 3) ** 2
+                                                        for t in ctx.town_near(x, z)):
+                    continue
+            h = surf_y[lx][lz]
+            wl = water_lv[lx][lz]
+            bname = biome_n[lx][lz]
+            if wl is not None:
+                # lily pads in patches on still, shallow inland water
+                if info and info.get("water") is not None and 0 < wl - h <= 3 and wl + 1 < H - 2 and \
+                        ch.get(lx, wl, lz) == WATER_B and ch.get(lx, wl + 1, lz) == AIR and \
+                        ctx.n_flower.noise2(x / 9.0 + 31.0, z / 9.0 - 11.0) > _LILY_T:
+                    p = 0.12
+                    for (dx, dz) in ((2, 0), (-2, 0), (0, 2), (0, -2)):
+                        cc = cols.get((lx + dx, lz + dz))
+                        if cc and BIOMES[cc[1]] in LILY3:
+                            p = max(p, LILY3[BIOMES[cc[1]]])
+                    if _fh(K["lily"], x, z) < p:
+                        ch.set(lx, wl + 1, lz, LILY)
+                continue
+            ground = ch.get(lx, h, lz)
+            if ch.get(lx, h + 1, lz) != AIR or ground not in GROUNDS:
+                continue
+            c = (lx << 4) | lz
+            top = hm[c]
+            canopy = ids[c * H + top] if top != 255 and top > h + 2 else AIR
+            shade = canopy in SHADE3
+            near_water = False
+            for (dx, dz) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                cc = cols.get((lx + dx, lz + dz))
+                if cc and ((cc[2] and cc[2].get("water") is not None) or cc[0] < WATER):
+                    near_water = True
+                    break
+            if near_water and bname not in SNOWY and _shore3(ctx, ch, lx, lz, x, z, h, ground, bname):
+                continue
+            u2 = _fh(K["fl"], x, z)
+            fl = FLOWERS3.get(bname)
+            if fl and not shade and ground in (GRASS, DIRT, PODZOL) and \
+                    ctx.n_flower.noise2(x / 15.0, z / 15.0) > FLOWERS3_T[bname] and u2 < fl[1]:
+                ch.set(lx, h + 1, lz, FLOWER, _flower_hue3(ctx, x, z, fl[2]))
+                continue
+            be = BERRIES3.get(bname)
+            if be and ground in (GRASS, PODZOL, DIRT, COARSE) and ctx.n_berry.noise2(x / 9.0, z / 9.0) > BERRIES3_T[bname] \
+                    and u2 < be[1]:
+                ch.set(lx, h + 1, lz, BERRY)
+                continue
+            u = _fh(K["cover"], x, z)
+            if canopy == blossom and ground in (GRASS, DIRT, PODZOL) and u < 0.35:
+                ch.set(lx, h + 1, lz, FLOWER, 57 + int(u2 * 5))        # fallen petals (cherry pinks)
+                continue
+            open_t, shade_t = COVER3.get(bname, ((), ()))
+            acc = 0.0
+            for kind, p in (shade_t if shade else open_t):
+                acc += p
+                if u < acc:
+                    _plant3(ctx, ch, lx, lz, x, z, h, ground, kind, bname)
+                    break
+
+
+GEM_ORE_ID = ORES["gem"][0]
+CAVE_FLOOR3 = CAVE_ROCK3 - {GEM_ORE_ID}
+
+
+def _cave_life3(ctx, ch, x0, z0, cols, surf_y, opens):
+    """Life in the caves, well below the ground and never near a cave mouth or a ravine: mushrooms on the floors (some of
+    them glowing), moss here and there, patches of glow lichen on the walls."""
+    K = ctx.k3
+    ids = ch.ids
+    kc, kl = K["cave"], K["lichen"]
+    for lx in range(CS):
+        x = x0 + lx
+        for lz in range(CS):
+            info = cols[(lx, lz)][2]
+            if info and (info.get("site") is not None or info.get("water") is not None or info.get("road") is not None):
+                continue
+            top = surf_y[lx][lz] - 7
+            if top <= 12:
+                continue
+            base = ((lx << 4) | lz) * H
+            if 0 not in ids[base + 12:base + top]:
+                continue
+            z = z0 + lz
+            if opens and _is_open3(opens, x, z, 3.0):
+                continue
+            for y in range(12, top):
+                i = base + y
+                if ids[i] != 0:
+                    continue
+                zy = z * 256 + y
+                if ids[i - 1] in CAVE_FLOOR3:
+                    u = _fh(kc, x, zy)
+                    if u < 0.05:
+                        v = _fh(kc, zy, x)
+                        ch.set(lx, y, lz, GLOW_MUSH if v < (0.3 if y < 32 else 0.12) else (MUSH_R if v < 0.45 else MUSH_B))
+                        continue
+                    if u < 0.09 and _fh(kl, x >> 3, (z >> 3) * 256 + (y >> 3)) < 0.3:
+                        ch.set(lx, y, lz, MOSS_CARPET)
+                        continue
+                if _fh(kl, x >> 2, (z >> 2) * 256 + (y >> 2)) < 0.25 and _fh(kl, x, zy) < 0.5:
+                    for d, (dx, dz) in enumerate(B.DIRS):
+                        tx, tz = lx + dx, lz + dz
+                        if 0 <= tx < CS and 0 <= tz < CS and ids[((tx << 4) | tz) * H + y] in CAVE_ROCK3:
+                            ch.set(lx, y, lz, GLOW_LICHEN, (d + 2) & 3)     # (its face against the wall)
+                            break
+
+
+# ================================================================================================ generation 3: wildlife
+# biome -> [(species, weight)]: who lives where in a generation-3 world (only species of fauna.SPECIES; spawn records
+# exactly as generation 2 writes them).  Every biome has more kinds of animal than before, and a chunk may hold a second
+# group of another kind (birds over a herd's land, a pair of foxes) and a shoal in its deeper water.
+FAUNA3 = {
+    "plains": [("deer", 3), ("rabbit", 3), ("horse", 2), ("boar", 1), ("fox", 1), ("pheasant", 1)],
+    "meadow": [("rabbit", 3), ("deer", 2), ("bee", 2), ("pheasant", 2), ("fox", 1), ("horse", 1)],
+    "forest": [("deer", 3), ("boar", 2), ("fox", 2), ("wolf", 1), ("rabbit", 1), ("pheasant", 1), ("bear", 0.5)],
+    "birch_forest": [("deer", 3), ("rabbit", 2), ("fox", 1), ("pheasant", 1), ("boar", 1)],
+    "dark_forest": [("wolf", 2), ("bear", 1), ("spider", 1), ("boar", 1), ("deer", 1), ("fox", 1)],
+    "taiga": [("elk", 2), ("deer", 2), ("fox", 2), ("wolf", 1), ("bear", 1), ("snow_hare", 1)],
+    "tundra": [("snow_hare", 3), ("white_fox", 1), ("wolf", 1), ("polar_bear", 1), ("elk", 1), ("yak", 0.5)],
+    "mountains": [("mountain_goat", 2), ("goat", 2), ("marmot", 1), ("wolf", 1), ("yak", 0.5)],
+    "desert": [("camel", 2), ("scorpion", 2), ("vulture", 1), ("rabbit", 0.5)],
+    "savanna": [("horse", 2), ("boar", 1), ("lion", 1), ("vulture", 1), ("deer", 1), ("camel", 0.3)],
+    "jungle": [("parrot", 3), ("frog", 2), ("jaguar", 1), ("boar", 1), ("pheasant", 0.5), ("crocodile", 0.4)],
+    "swamp": [("frog", 3), ("crane", 2), ("crocodile", 1), ("boar", 1)],
+    "wasteland": [("scavenger_rat", 2), ("rad_hound", 1), ("vulture", 1)],
+    "beach": [("crab", 2), ("crane", 0.5)],
+    "river": [("fish", 1)], "ocean": [("fish", 1)], "deep_ocean": [("fish", 1)],
+    "snowy_peaks": [("mountain_goat", 2), ("goat", 1), ("snow_hare", 0.5)],
+    "autumn_forest": [("boar", 3), ("deer", 2), ("pheasant", 2), ("fox", 1), ("rabbit", 1), ("bear", 0.5), ("wolf", 0.4)],
+    "cherry_grove": [("crane", 3), ("rabbit", 2), ("deer", 1), ("bee", 1), ("pheasant", 1), ("fox", 0.5)],
+    "snowy_taiga": [("snow_hare", 3), ("white_fox", 2), ("elk", 1), ("wolf", 1)],
+    "giant_taiga": [("elk", 3), ("deer", 1), ("bear", 1), ("wolf", 1), ("fox", 1)],
+    "alpine_meadow": [("mountain_goat", 3), ("marmot", 3), ("yak", 1), ("bee", 0.5), ("goat", 0.5)],
+    "badlands": [("camel", 2), ("scorpion", 2), ("vulture", 1), ("horse", 0.5)],
+    "highlands": [("yak", 2), ("mountain_goat", 2), ("horse", 1), ("deer", 1), ("marmot", 1), ("rabbit", 1), ("wolf", 0.4)],
+    "tropical_beach": [("crab", 3), ("parrot", 1)],
+    "volcanic": [("ember_lizard", 3), ("scorpion", 1), ("vulture", 0.4)],
+    "bamboo_forest": [("red_panda", 3), ("pheasant", 2), ("frog", 1), ("boar", 1), ("parrot", 0.5)],
+}
+FAUNA3_LAND = 0.3                     # chunks with a group of the land's animals
+FAUNA3_SECOND = 0.35                  # ... of which this share have a second group of another kind
+FAUNA3_WATER = 0.3                    # chunks with deep enough water that hold a shoal
+
+
+def _spawns3(ctx, ch, x0, z0, cols, surf_y, water_lv, biome_n):
+    """Generation 3: a chunk is home to a group of its biome's animals now and then (on open ground: not in a trunk, a bush
+    or a boulder, never on a town's ground or a road - amphibians by the water), sometimes to a second group of another
+    kind, and its deeper water to a shoal.  The records are generation 2's: the creature simulation takes them once."""
+    rng = random.Random(hash64(ctx.seed, "fauna3", ch.cx, ch.cz))
+    gkey = "%d,%d" % (ch.cx, ch.cz)
+
+    def by_water(lx, lz):
+        return any(0 <= lx + dx < CS and 0 <= lz + dz < CS and water_lv[lx + dx][lz + dz] is not None for dx, dz in flora.N4)
+
+    def land_spot(wet=False):
+        for _ in range(10):
+            lx, lz = rng.randint(2, 13), rng.randint(2, 13)
+            info = cols[(lx, lz)][2]
+            if water_lv[lx][lz] is not None or (info and (info.get("road") is not None or
+                                                          (info.get("site") is not None and info.get("site_k", 1.0) < 0.6))):
+                continue
+            y = surf_y[lx][lz] + 1
+            if ch.get(lx, y, lz) not in OPEN3 or ch.get(lx, y + 1, lz) not in OPEN3:
+                continue
+            if wet and not by_water(lx, lz):
+                continue
+            return lx, y, lz
+        return None
+
+    def water_spot():
+        for _ in range(10):
+            lx, lz = rng.randint(2, 13), rng.randint(2, 13)
+            wl = water_lv[lx][lz]
+            info = cols[(lx, lz)][2]
+            if wl is None or wl - surf_y[lx][lz] < 2 or (info and info.get("site") is not None) or ch.get(lx, wl, lz) != WATER_B:
+                continue
+            return lx, wl - 1, lz
+        return None
+
+    def clear_of_towns(x, z, strict):
+        """(the group spreads round its spot: every one of them off the roads and a town's levelled ground - and the
+        dangerous ones off its outskirts too, where the townspeople walk)"""
+        lx_, lz_ = int(math.floor(x)) - x0, int(math.floor(z)) - z0
+        c = cols.get((lx_, lz_)) if (0 <= lx_ < CS and 0 <= lz_ < CS) else None
+        info = c[2] if c is not None else ctx.wm.column(int(math.floor(x)), int(math.floor(z)))[2]
+        if not info:
+            return True
+        if info.get("road") is not None:
+            return False
+        if info.get("site") is not None and (strict or info.get("site_k", 1.0) < 0.6):
+            return False
+        return True
+
+    def put(sp, at):
+        lx, y, lz = at
+        strict = FA.get(sp)["fight"] in ("hostile", "territorial")
+        if not clear_of_towns(x0 + lx + 0.5, z0 + lz + 0.5, strict):
+            return
+        lo, hi = FA.group_range(sp)
+        n = rng.randint(lo, hi)
+        spread = 1.5 + n * 0.3
+        for i in range(n):
+            px = x0 + lx + rng.uniform(-spread, spread) + 0.5
+            pz = z0 + lz + rng.uniform(-spread, spread) + 0.5
+            if not clear_of_towns(px, pz, strict):
+                px, pz = x0 + lx + 0.5, z0 + lz + 0.5
+            ch.spawns.append({"type": "creature", "species": sp, "x": px, "y": y, "z": pz, "group": gkey})
+
+    first = None
+    if rng.random() < FAUNA3_LAND:
+        at = land_spot()
+        if at is not None:
+            land = [(s, w) for (s, w) in FAUNA3.get(biome_n[at[0]][at[2]]) or () if not FA.lives_in_water(s)]
+            if land:
+                first = _choose(rng, land)
+                if FA.get(first)["move"] == "amphibious":
+                    at = land_spot(wet=True) or at
+                put(first, at)
+                if rng.random() < FAUNA3_SECOND:
+                    at2 = land_spot()
+                    if at2 is not None:
+                        other = [(s, w) for (s, w) in FAUNA3.get(biome_n[at2[0]][at2[2]]) or ()
+                                 if s != first and not FA.lives_in_water(s)]
+                        if other:
+                            sp = _choose(rng, other)
+                            if FA.get(sp)["move"] == "amphibious":
+                                at2 = land_spot(wet=True) or at2
+                            put(sp, at2)
+    if rng.random() < FAUNA3_WATER:
+        at = water_spot()
+        if at is not None:
+            fish = [(s, w) for (s, w) in FAUNA3.get(biome_n[at[0]][at[2]]) or () if FA.lives_in_water(s)] or [("fish", 1)]
+            put(_choose(rng, fish), at)

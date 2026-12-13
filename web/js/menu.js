@@ -158,8 +158,12 @@ export class Menu {
         return row(o.label, h('div', { class: 'nw-slider' }, rng, lab), o.desc, o.advanced);
       }
       if (o.type === 'bool') {
-        const cb = h('input', { type: 'checkbox', checked: !!v, onchange: () => { st.world[o.key] = cb.checked; this._nwSummary(); } });
-        return row(o.label, cb, o.desc, o.advanced);
+        // (an option that needs the language model - "Write the lore with the language model" - says, while it is ticked,
+        // whether the LLM endpoint of Settings answers: GET /api/llm/probe)
+        const probe = o.probe === 'llm' ? h('div', { class: 'desc nw-probe' }) : null;
+        const cb = h('input', { type: 'checkbox', checked: !!v, onchange: () => { st.world[o.key] = cb.checked; this._nwSummary(); if (probe) this._nwProbe(probe, cb.checked); } });
+        if (probe && v) this._nwProbe(probe, true);
+        return row(o.label, cb, probe ? h('div', {}, h('div', { class: 'desc' }, o.desc), probe) : o.desc, o.advanced);
       }
       if (o.type === 'multi') {
         const box = h('div', { class: 'nw-multi' });
@@ -232,6 +236,26 @@ export class Menu {
       h('span', {}, 'On disk'), h('span', {}, `about ${z.disk} MB at first`)));
     if (z.lazy) el.appendChild(h('div', { class: 'desc', style: { marginTop: '6px' } },
       'A world this large wakes as you travel: the towns near where you start are peopled at once, the others the first time someone comes near.'));
+  }
+
+  // whether the language model answers (the endpoint set in Settings): the lore option's line on the New World screen
+  async _nwProbe(el, on) {
+    const n = (this._nwProbeN = (this._nwProbeN || 0) + 1);
+    clear(el);
+    if (!on) return;
+    el.appendChild(h('span', { class: 'muted' }, icon('hourglass'), ' Asking the language model...'));
+    let r;
+    try { r = await apiGet('llm/probe?force=1'); } catch (e) { r = { ok: false, error: e.message }; }
+    if (n !== this._nwProbeN || !el.isConnected) return;
+    clear(el);
+    if (r && r.ok) {
+      const model = (r.models || []).filter(Boolean)[0];
+      el.appendChild(h('span', { style: { color: '#79ffa0' } }, icon('check'), ` The language model answered${model ? ' (' + model + ')' : ''}: it will write the lore.`));
+    } else {
+      const why = r && r.error ? String(r.error).replace(/^models:\s*/, '').slice(0, 90) : '';
+      el.appendChild(h('span', { style: { color: '#ffb347' } }, icon('warn'),
+        ` No answer from ${(r && r.endpoint) || 'the LLM endpoint'}${why ? ' (' + why + ')' : ''}: the built-in lore will be used. The endpoint is set in Settings.`));
+    }
   }
 
   _nwPreview(now) {

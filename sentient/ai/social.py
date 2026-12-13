@@ -204,6 +204,35 @@ def conception_chance(a, b):
 
 
 # ---------------------------------------------------------------------------
+def _lore_of(ctx):
+    s = getattr(ctx, "s", None)
+    return getattr(s, "lore", None) if s is not None else None
+
+
+def _town_of(npc, ctx):
+    s = getattr(ctx, "s", None)
+    tb = getattr(s, "town_by_id", None) if s is not None else None
+    return tb.get(getattr(npc, "town", None)) if isinstance(tb, dict) else None
+
+
+def lore_line(npc, ctx):
+    """One line of the person's own people's lore and values (world/lore.py npc_line); '' when the world has none."""
+    lore = _lore_of(ctx)
+    if not lore:
+        return ""
+    from ..world.lore import npc_line
+    return npc_line(lore, _town_of(npc, ctx), npc.d.get("culture"), npc.d.get("civ"))
+
+
+def legend_say(rng, npc, ctx):
+    """A legend of their people or their town, told without the language model (None when the world has no lore)."""
+    lore = _lore_of(ctx)
+    if not lore:
+        return None
+    from ..world.lore import legend_reply
+    return legend_reply(rng, lore, _town_of(npc, ctx), npc.d.get("culture"), npc.d.get("civ"))
+
+
 def persona_prompt(npc, ctx, other_name="the traveller", other_id=None):
     t = sorted(npc.tags.items(), key=lambda kv: -kv[1])
     traits = ", ".join(k.replace("profession:", "works as ") for k, v in t[:10] if not k.startswith("_"))
@@ -224,12 +253,14 @@ def persona_prompt(npc, ctx, other_name="the traveller", other_id=None):
     if other_id and player is not None and other_id == player.id:
         from .society import outfit_words
         seen = " They are wearing %s." % outfit_words(player.outfit)     # people notice what you wear
-    out = ("You are %s, a %d-year-old %s %s living in %s. %s\nPersonality: %s.\nValues: %s.\nCurrently: %s; feeling %s.\n"
+    people = lore_line(npc, ctx)
+    out = ("You are %s, a %d-year-old %s %s living in %s. %s\n%sPersonality: %s.\nValues: %s.\nCurrently: %s; feeling %s.\n"
             "You are wearing: %s. You know what you look like and what you are wearing.\nYou are talking to %s. %s %s\n"
             "Stay in character, speak naturally in 1-3 short sentences, never mention being an AI or a game. "
             "Do not write actions in asterisks or brackets - choose an action in the react tool instead; whatever you agree to do, "
             "you really do. No explicit content." % (npc.name, int(npc.age), "woman" if npc.sex == "f" else "man", npc.profession or "townsperson",
-                                      ctx.town_name(npc), npc.d.get("backstory", ""), traits,
+                                      ctx.town_name(npc), npc.d.get("backstory", ""),
+                                      ("Your people's lore (you may speak of its legends): %s\n" % people) if people else "", traits,
                                       ", ".join("%s %.1f" % kv for kv in sorted(npc.values.items(), key=lambda kv: -kv[1])[:5]),
                                       npc.d.get("activity", "idle") + " at " + place, emos or "calm", outfit or "nothing at all",
                                       other_name, reltxt + seen, ("You remember: " + mem) if mem else ""))
@@ -260,7 +291,7 @@ INTENTS = [
     ("greet", ("hello", "hi ", "hey", "good morning", "good evening", "greetings", "howdy")),
     ("name", ("your name", "who are you", "who're you")),
     ("job", ("what do you do", "your job", "work as", "profession", "what's your trade")),
-    ("town", ("this town", "this place", "about here", "where am i", "history", "lore")),
+    ("town", ("this town", "this place", "about here", "where am i", "history")),
     ("rumor", ("rumor", "rumour", "gossip", "news", "heard anything")),
     ("follow", ("follow me", "join me", "come with me", "join my party", "travel with me")),
     ("stay", ("stay here", "wait here", "stop following", "leave the party")),
@@ -268,6 +299,9 @@ INTENTS = [
     ("compliment", ("beautiful", "pretty", "handsome", "nice", "lovely", "cute", "like you")),
     ("flirt", ("date", "drink with me", "dinner", "kiss", "love you", "marry")),
     ("insult", ("stupid", "idiot", "ugly", "hate you", "shut up", "moron")),
+    # the world's lore (world/lore.py): after every intent that does something, so "follow me to the festival" still follows
+    ("legend", ("legend", "myth", "lore", "your gods", "the gods", "your god", "spirits", "your people", "ancestors", "saga",
+                "folk tale", "folktale", "a story", "festival", "tradition", "proverb")),
     ("feel", ("how are you", "how do you feel", "you ok", "what's wrong", "are you alright")),
     ("wave", ("wave",)),
     ("dance", ("dance",)),
@@ -317,6 +351,10 @@ def template_reply(rng, npc, text, ctx, player):
             if npc.profession else rng.choice(["I'm between things right now.", "Bit of this, bit of that."])
     elif intent == "town":
         out["say"] = ctx.town_blurb(npc)
+    elif intent == "legend":
+        # the world's lore (world/lore.py): a myth of their people, a saying, their town's legend, a festival
+        out["say"] = legend_say(rng, npc, ctx) or ctx.town_blurb(npc)
+        out["emotion"] = "contentment" if npc.tags.get("pious", 0) > 0.4 else None
     elif intent == "rumor":
         third, gossip = ctx.gossip_about(npc, None)
         out["say"] = ("They say %s... %s" % (third, gossip)) if third else rng.choice(["Quiet lately. Too quiet.", "Nothing worth repeating."])

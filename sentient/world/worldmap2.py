@@ -128,6 +128,7 @@ def _field_rows(seed, size, opts, gz0, gz1):
 
 class WorldMap2(WorldMap):
     version = 2
+    worldgen = 2              # the generation the world was created in (3: the world revamp; kept in the features from 3 on)
 
     def __init__(self, seed, size_blocks=4096, opts=None):
         super().__init__(seed, size_blocks)
@@ -332,7 +333,7 @@ class WorldMap2(WorldMap):
             for i in range(len(pts) - 1):
                 self._index_segment("road", (ri, i), pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], rd["w"] + 6)
         for si, st in enumerate(self.sites):
-            pad = st["r"] * 1.65 + 4
+            pad = st["r"] * (1.95 if self.worldgen >= 3 else 1.65) + 4
             self._index_segment("site", si, st["x"], st["z"], st["x"], st["z"], pad)
 
     def _rebuild_lakes(self):
@@ -464,18 +465,26 @@ class WorldMap2(WorldMap):
             elif min_bank is not None and water_level is None:
                 h = max(h, min_bank)                    # banks hold the river in
             # towns level their ground
+            g3 = self.worldgen >= 3
+            near = []
             for kind, ref in feats:
                 if kind != "site":
                     continue
                 st = self.sites[ref]
                 d = math.hypot(x - st["x"], z - st["z"])
                 R = st["r"]
-                if d < R * 1.35 + R * 0.3:
+                # (generation 3: the town's ground is level out to its last blocks - their plots and the streets round
+                #  them reach past 1.2 R - and meets the land beyond along a wider, gentler edge)
+                flat, lo = (R * 1.22, 1.6) if g3 else (R * 0.9, 1.35)
+                if d < R * lo + R * 0.3:
                     # the levelled ground meets the land along an irregular edge, never in neat rings
-                    reach = R * (1.35 + 0.3 * (self.n_misc.noise2(x / 37.0 + 11.0, z / 37.0 - 7.0) * 0.5 + 0.5))
+                    reach = R * (lo + 0.3 * (self.n_misc.noise2(x / 37.0 + 11.0, z / 37.0 - 7.0) * 0.5 + 0.5))
                     if d >= reach:
                         continue
-                    k = smoothstep(R * 0.9, reach, d)
+                    k = smoothstep(flat, reach, d)
+                    if g3:
+                        near.append((k, d, ref))
+                        continue
                     base = st["h"]
                     nh = base + (h - base) * k
                     if water_level is not None and d < R * 0.95:
@@ -490,6 +499,26 @@ class WorldMap2(WorldMap):
                         info = {}
                     info["site"] = ref
                     info["site_k"] = k
+            if near:
+                # (generation 3: where the grounds of two towns meet, the one this column lies deeper inside levels it
+                #  - a neighbour's edge never lifts or sinks a town's own streets)
+                k, d, ref = min(near)
+                st = self.sites[ref]
+                R = st["r"]
+                base = st["h"]
+                nh = base + (h - base) * k
+                if water_level is not None and d < R * 0.95:
+                    if st.get("keep_water"):
+                        nh = h
+                    else:
+                        water_level = None
+                        river = False
+                        fall = None
+                h = nh
+                if info is None:
+                    info = {}
+                info["site"] = ref
+                info["site_k"] = k
             # roads (towns pave their own streets)
             rbest = None
             for kind, ref in feats:
@@ -510,13 +539,16 @@ class WorldMap2(WorldMap):
                 rh = hs[i] + (hs[i + 1] - hs[i]) * t
                 if info is None:
                     info = {}
+                # (generation 3: on a town's levelled ground the road keeps to the town's level - its streets are the
+                #  road there; a road graded a block higher buried the town's streets and boxed in the doors beside it)
+                in_town = self.worldgen >= 3 and info.get("site") is not None and info.get("site_k", 1.0) < 0.5
                 if d < w:
                     info["road"] = ri
                     if water_level is not None:
                         info["bridge"] = int(round(max(water_level + 2, rh)))   # over the water, never a dam
-                    else:
+                    elif not in_town:
                         h = rh
-                elif water_level is None:
+                elif water_level is None and not in_town:
                     k = smoothstep(w, w + 3.5, d)
                     h = rh + (h - rh) * k
         hi = int(math.floor(h))
@@ -1168,11 +1200,17 @@ class WorldMap2(WorldMap):
         f["G"] = self.G
         if self.opts:
             f["opts"] = dict(self.opts)            # (absent: a world made with the default options, or before options)
+        if int(self.worldgen or 2) >= 3:
+            f["worldgen"] = int(self.worldgen)     # (absent: a generation-2 world, made exactly as before)
         return f
 
     @classmethod
     def from_features(cls, f):
         wm = cls(f["seed"], f["size"], opts=f.get("opts"))
+        try:
+            wm.worldgen = max(2, int(f.get("worldgen", 2) or 2))
+        except (TypeError, ValueError):
+            wm.worldgen = 2
         wm.rivers = [{"pts": [tuple(p) for p in r["pts"]], "w": list(r["w"]), "lv": list(r["lv"])} for r in f["rivers"]]
         wm.lakes = [dict(l) for l in f.get("lakes", [])]
         wm.roads = [dict(r, pts=[tuple(p) for p in r["pts"]]) for r in f["roads"]]

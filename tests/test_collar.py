@@ -275,14 +275,15 @@ def main():
         # ---- up a step: generation-2 ground has terraces a block high everywhere, and the chain must get them up one
         houses = [((e["x0"] + e["x1"]) // 2, (e["z0"] + e["z1"]) // 2) for e in s.townreg.by_key.values() if "x0" in e]
         pcx, pcz = int(p.pos[0]) >> 4, int(p.pos[2]) >> 4
-        for dx in range(-3, 4):
-            for dz in range(-3, 4):
+        for dx in range(-5, 6):
+            for dz in range(-5, 6):
                 w.request(pcx + dx, pcz + dz)
-        for dx in range(-3, 4):
-            for dz in range(-3, 4):
+        for dx in range(-5, 6):
+            for dz in range(-5, 6):
                 w.wait_chunk(pcx + dx, pcz + dz, 30)
         spot = None
-        for r in range(12, 44, 4):                        # somewhere loaded, clear of houses (it is levelled anyway)
+        # somewhere loaded, clear of houses (it is levelled anyway) - out to the edge of a town whose middle is built up
+        for r in range(12, 72, 4):
             for ang in range(0, 360, 30):
                 cx = int(p.pos[0] + math.cos(math.radians(ang)) * r)
                 cz = int(p.pos[2] + math.sin(math.radians(ang)) * r)

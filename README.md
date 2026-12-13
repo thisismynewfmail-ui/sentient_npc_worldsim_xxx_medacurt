@@ -180,7 +180,18 @@ look (body, body form, skin, hair, eyes), Strong language and the LLM endpoint a
 * **Towns** — a city engine plans districts (noble, market, residential, poor, farm, industrial…),
   streets and plots by culture, wealth and technology; a house engine builds every home and store
   room by room with navigable stairs and 3-block ceilings; megastructures (towers, halls, mines,
-  docks, mills, lighthouses, cathedrals…). Stores exist where there is demand; a building with a
+  docks, mills, lighthouses, cathedrals…). New worlds (generation 3) are planned in named quarters
+  (market quarters, high streets, financial and neon districts, workers' quarters, garden suburbs,
+  villa quarters, noble hills, factory districts, slums) and built by a cultural structure library:
+  120-130 base structures for every people - shacks and cottages to manors and noble palaces, bakeries,
+  noodle bars, cinemas, department stores, police stations, fire stations, courthouses, prisons, rail
+  stations, data centres, embassies, skyscrapers, arcologies - each a massing of wings with roofs, rooms,
+  furniture and facades in its people's own design language, poorer quarters plainer, older and worn; and
+  true megastructures: stadiums and colosseums, moated castles with a keep, barracks and stables in the
+  bailey, geodesic biodomes over gardens, triumphal arches and twin arches, sky needles with a viewing deck
+  and a restaurant - all walkable inside, all checked with the NPC movement rules. Technology grows by
+  itself (schools, libraries, laboratories and neighbours), with no ages: new buildings follow what a town
+  knows now. The map names a town's quarters and landmarks. Stores exist where there is demand; a building with a
   door and a profession block *is* that kind of store. Towns collect resources, develop and decide what
   to build next with a small planner network that learns from what each finished building did for the town;
   designs are chosen by beauty, fit with the street (a style network trained on the town's own buildings) and

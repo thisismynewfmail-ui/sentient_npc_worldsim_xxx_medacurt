@@ -60,9 +60,12 @@ def chunk_digest(wm, hist, cells):
     return out, ctx
 
 
-def world(opts=None, seed=SEED, size=SIZE):
+def world(opts=None, seed=SEED, size=SIZE, version=None):
     from sentient.world.genesis import create_world
-    wm, hist, _ = create_world(seed, size, options=opts)
+    if version is None:
+        wm, hist, _ = create_world(seed, size, options=opts)
+    else:
+        wm, hist, _ = create_world(seed, size, options=opts, version=version)
     return wm, hist
 
 
@@ -140,7 +143,9 @@ def defaults_checks():
     # ...and that world is the one made before world options existed: digests of the map and history of the default
     # 2048 world of seed 1234, recorded from the generation the options were added to (re-record them only for a deliberate
     # change of default generation-2 worlds - which must not happen: saved worlds regenerate their chunks from these)
-    wm_g, h_g = world(None, seed=1234)
+    # (generation 2: new worlds are generation 3 now, and every generation-2 world must still regenerate as it was;
+    #  tests/golden_v2.py fingerprints its towns, buildings and chunks too)
+    wm_g, h_g = world(None, seed=1234, version=2)
     fg = wm_g.to_features()
     fg.pop("opts", None)
     check(dig(fg)[:16] == GOLD_DEFAULT_2048["map"] and dig(h_g.to_json())[:16] == GOLD_DEFAULT_2048["hist"],

@@ -590,7 +590,9 @@ def live(seed):
                   "the owner upgrades their %s to tier %d with refined materials" % (a_st["station"], a_st.get("tier")))
             store = s.economy.store(e_st["key"])
             if store is not None:
-                check(s.economy._station_tier(store) == tier0 + 1, "the store's shelves follow the better block")
+                # (a store of several profession blocks - a tavern's bar and its music stand - stocks by its best one)
+                best = max([tier0 + 1] + [int(a_.get("tier", 1) or 1) for a_ in e_st.get("anchors", []) if a_.get("k") == "station"])
+                check(s.economy._station_tier(store) == best, "the store's shelves follow its best block (tier %d)" % best)
 
         # ---- the sign over a new shop's door: the owner's own words under its name
         sx, sy, sz = int(math.floor(p.pos[0])), int(math.floor(p.pos[1])) + 3, int(math.floor(p.pos[2]))
