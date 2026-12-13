@@ -4,6 +4,7 @@ import json
 import mimetypes
 import os
 import posixpath
+import sys
 import threading
 import traceback
 
@@ -86,8 +87,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(obj, code)
                 return self._send(code, obj, ctype, gz=ctype.startswith("text") or ctype.startswith("application/json"))
             return self._static(path)
-        except BrokenPipeError:
-            pass
+        except ConnectionError:
+            self.close_connection = True            # the browser went away mid-answer: normal (Server.handle_error)
         except Exception as e:
             errors.report("serving " + self.path.split("?")[0])
             try:
@@ -106,8 +107,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json(obj, code)
                 return self._send(code, obj, ctype)
             self._json({"error": "not found"}, 404)
-        except BrokenPipeError:
-            pass
+        except ConnectionError:
+            self.close_connection = True            # the browser went away mid-request: normal (Server.handle_error)
         except Exception as e:
             errors.report("serving " + self.path.split("?")[0])
             try:
@@ -182,6 +183,15 @@ class Server(ThreadingHTTPServer):
         self.app = app
         self.web_root = web_root
         self.verbose = verbose
+
+    def handle_error(self, request, client_address):
+        # A browser that drops a connection - a reload, a closed tab, a fetch it gave up on (a chunk no longer wanted), or
+        # a keep-alive connection it closes between requests - is normal, not an error: Windows calls it
+        # ConnectionAbortedError (WinError 10053) or ConnectionResetError (10054), Linux BrokenPipeError or
+        # ConnectionResetError (all ConnectionError).  Nothing to print; anything else is printed in full as before.
+        if isinstance(sys.exc_info()[1], ConnectionError):
+            return
+        super().handle_error(request, client_address)
 
 
 def serve(app, web_root, host="127.0.0.1", port=8765, verbose=False):

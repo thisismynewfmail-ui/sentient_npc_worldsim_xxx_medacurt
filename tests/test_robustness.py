@@ -9,7 +9,12 @@
     once and counted;
   * the browser's request for people's looks is always answered: a look for each person in the world, null for anyone
     who is not (gone to the background, never there, not even an id) - so the browser never waits for an answer that
-    never comes (people met after a long walk stayed invisible) - and at most 40 at a time.
+    never comes (people met after a long walk stayed invisible) - and at most 40 at a time;
+  * a browser that drops a connection - mid-answer (a reload, a closed tab, a chunk fetch it gave up on), mid-request,
+    or idle between two requests - is normal: nothing is printed, counted or logged for it, whatever the OS calls it
+    (Windows: ConnectionAbortedError, WinError 10053, or ConnectionResetError, 10054; Linux: BrokenPipeError or
+    ConnectionResetError), the connection is let go and the server answers the next browser in full; any other error
+    in a request is still printed.
 
     python tests/test_robustness.py [seed]
 """
@@ -220,10 +225,121 @@ def t_world(seed):
         shutil.rmtree(data, ignore_errors=True)
 
 
+# ====================================================================================================== 3. a browser that goes away
+def t_http():
+    """The browser drops a connection while the server is still answering it, or between two requests on it: a reload,
+    a closed tab, a chunk fetch it gave up on.  That is normal and never an error - Windows calls it
+    ConnectionAbortedError (WinError 10053) or ConnectionResetError (10054), Linux BrokenPipeError or
+    ConnectionResetError - so nothing is printed, counted or logged for it.  Any other error still is."""
+    import http.client
+    import socket
+    import struct
+    import threading
+    from sentient.core import errors
+    from sentient.net import server as SRV
+    web = os.path.join(ROOT, "web")
+    drops = (ConnectionAbortedError(10053, "An established connection was aborted by the software in your host machine"),
+             ConnectionResetError(10054, "An existing connection was forcibly closed by the remote host"),
+             BrokenPipeError(32, "Broken pipe"))
+    real_err = sys.stderr
+    caught = io.StringIO()
+    errors.reset()
+    sys.stderr = caught                             # (where socketserver and errors.report print)
+    srv = None
+    started = False
+    try:
+        # the handler, answering a browser that has gone: a script it was sending, a request body it was reading
+        class Gone:
+            def __init__(self, exc):
+                self.exc = exc
+
+            def write(self, b):
+                raise self.exc
+
+            def read(self, n=-1):
+                raise self.exc
+
+            def flush(self):
+                raise self.exc
+
+        app = types.SimpleNamespace(http_post=lambda path, body: (200, {}, "json"))
+        fake = types.SimpleNamespace(app=app, web_root=web, verbose=False)
+        quiet = []
+        for exc in drops:
+            for method, path, headers in (("GET", "/js/skin.js", {"Accept-Encoding": "gzip"}),
+                                          ("POST", "/api/settings", {"Content-Length": "40"})):
+                h = SRV.Handler.__new__(SRV.Handler)
+                h.server, h.path, h.command, h.headers = fake, path, method, headers
+                h.request_version, h.requestline = "HTTP/1.1", "%s %s HTTP/1.1" % (method, path)
+                h.client_address, h.close_connection = ("127.0.0.1", 49327), False
+                h.wfile = h.rfile = Gone(exc)
+                n0 = len(caught.getvalue())
+                (h.do_GET if method == "GET" else h.do_POST)()
+                quiet.append((method, type(exc).__name__, caught.getvalue()[n0:] == "" and not errors.counts()
+                              and h.close_connection))
+        check(all(q[2] for q in quiet), "a browser gone in the middle of a script (/js/skin.js) or of a request it sent: "
+              "nothing printed or counted, and the connection is let go (%s)" % [q[:2] for q in quiet if not q[2]])
+
+        # the server: a connection dropped between requests (the keep-alive read) - and any other error, still told
+        srv = SRV.Server(("127.0.0.1", 0), app, web)
+
+        def told(exc):
+            n0 = len(caught.getvalue())
+            try:
+                raise exc
+            except Exception:
+                srv.handle_error(None, ("127.0.0.1", 49328))
+            return caught.getvalue()[n0:]
+        outs = [told(exc) for exc in drops]
+        check(all(o == "" for o in outs), "a connection the browser dropped between requests is not printed (%s)"
+              % [type(e).__name__ for e, o in zip(drops, outs) if o])
+        o = told(ValueError("a real bug"))
+        check("Traceback" in o and "ValueError: a real bug" in o, "... while any other error in a request is still printed in full")
+
+        # the real thing: a server on a free port, and browsers that reset their connections mid-answer, mid-request
+        # and while idle between requests - then one that reads its script to the end
+        th = threading.Thread(target=srv.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+        th.start()
+        started = True
+        port = srv.server_address[1]
+        big = max((os.path.join(dp, f) for dp, _, fs in os.walk(os.path.join(web, "js")) for f in fs if f.endswith(".js")),
+                  key=os.path.getsize)
+        big = "/" + os.path.relpath(big, web).replace(os.sep, "/")
+        n0 = len(caught.getvalue())
+        for k in range(12):
+            c = socket.create_connection(("127.0.0.1", port), timeout=5)
+            c.setsockopt(socket.SOL_SOCKET, socket.SO_LINGER, struct.pack("ii", 1, 0))   # close = a reset, as a browser that gives up
+            if k % 3 != 2:
+                c.sendall(("GET %s HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n" % big).encode())   # (no gzip: the whole file)
+                if k % 3 == 1:
+                    c.recv(64)                      # the answer has begun
+            c.close()
+        time.sleep(1.0)
+        hc = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+        hc.request("GET", "/js/skin.js")
+        r = hc.getresponse()
+        body = r.read()
+        hc.close()
+        time.sleep(0.2)
+        live = caught.getvalue()[n0:]
+        check(live == "" and not errors.counts(), "12 browsers that reset their connection (mid-answer of %s, mid-request, "
+              "idle): nothing printed or counted (%r)" % (big, live[:300]))
+        check(r.status == 200 and len(body) > 1000, "... and the server answers the next one in full (%d, %d bytes)"
+              % (r.status, len(body)))
+    finally:
+        sys.stderr = real_err
+        if srv is not None:
+            if started:
+                srv.shutdown()
+            srv.server_close()
+        errors.reset()
+
+
 def main():
     seed = int(sys.argv[1]) if len(sys.argv) > 1 else 777
     t0 = time.time()
     t_errors()
+    t_http()
     t_world(seed)
     print(("\n%d FAILED" % len(FAILS) if FAILS else "\nALL OK") + " in %.0fs" % (time.time() - t0))
     return 1 if FAILS else 0
