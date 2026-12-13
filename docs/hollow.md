@@ -198,7 +198,10 @@ with rising motes, and a low warbling hum (louder near).
 off), `hollow_mask {id}` (a new face grown), `hollow_gem {pos, k}` (a gem drops from a gland), `hollow_beam {ufo, id, on}`,
 `hollow_stun {id, by}` (a neural lash), `hollow_mark {id}` (the hive mark burned in at the Maw), `hollow_chord {pos, n, broken}`,
 `hollow_screech {id, pos}` (an alien's alarm), `hollow_crack {pos}` (a geode cracked off), `hollow_pulse {id}` (a crown
-punishes), `hollow_land {ufo, pos}`.
+punishes), `hollow_land {ufo, pos}`; also `hollow_hold {id, pos, k}` (someone put into a device), `hollow_free {id, why, pos}`
+(let out), `hollow_gulp {pos}` (the gullet swallows an item), `hollow_maw {pos}` (the Maw's feelers sweep),
+`hollow_bleed {id}` (a nosebleed after the Memory Loom), `hollow_tether {id, by}` (a tow tether clamps on),
+`hollow_crown {id}` (a Thrall Crown clamps on). The browser plays what it knows and ignores the rest.
 
 ## Map, travel and F6
 
