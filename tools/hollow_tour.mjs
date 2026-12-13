@@ -95,12 +95,12 @@ async function main() {
   // the devices: one shot per kind, the occupied one first
   const byKind = {};
   for (const d of hv.devices) (byKind[d.kind] = byKind[d.kind] || []).push(d);
-  const CAM = { berth: [3.4, 2.2, -0.45], frame: [3.0, 1.7, -0.1], cocoon: [2.8, 1.7, -0.05], loom: [2.4, 1.8, -0.25], memory: [2.6, 1.9, -0.3],
+  const CAM = { berth: [3.2, 0.85, -0.12], frame: [3.0, 1.7, -0.1], cocoon: [2.8, 1.7, -0.05], loom: [2.4, 1.8, -0.25], memory: [2.6, 1.9, -0.3],
     cradle: [3.4, -2.6, -0.12], organ: [3.4, 2.0, 0.0], dynamo: [7.0, -0.4, 0.05], maw: [6.0, 2.2, -0.05], echo: [1.7, 1.6, -0.25], vine: [5.5, 1.2, -0.05],
     skinvat: [2.6, 1.6, -0.15], rest: [2.6, 1.6, -0.1], nexus: [4.0, 2.4, -0.25] };
   for (const [kind, list] of Object.entries(byKind)) {
-    // an occupied one (for a rack, the top tier: seen from the aisle, down through the lid)
-    const occ = list.filter((x) => x.occ && x.occ.length).sort((p, q) => q.a[1] - p.a[1]);
+    // an occupied one (for a rack, the bottom tier: seen level from the aisle, through the pod's glass foot end)
+    const occ = list.filter((x) => x.occ && x.occ.length).sort((p, q) => (kind === 'berth' ? p.a[1] - q.a[1] : q.a[1] - p.a[1]));
     const d = occ[0] || list[0];
     const [back, up, pitch] = CAM[kind] || [3, 1.7, -0.1];
     if (kind === 'maw' && d.stand) {
