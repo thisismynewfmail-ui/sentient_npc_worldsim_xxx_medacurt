@@ -26,6 +26,7 @@ from . import situation as SIT
 from . import journey as JOURNEY          # explorers v2: expedition actions and their candidates
 from . import display_mind as DM          # the NPC Display Stand: witnesses of a held person, rescuers (sim/display.py)
 from . import trauma as TR                # lasting harm from being held in a field: keeping away from whoever did it
+from ..hollow import hooks as HOLLOW      # the Hollow (sentient/hollow/): its people, and those it holds
 
 GROUPS = ["sleep", "eat", "drink", "hygiene", "work", "shop", "social", "leisure", "dress", "safety", "curiosity", "chores",
           "travel", "worship"]
@@ -125,6 +126,9 @@ class Brain:
         # --- held in a Display Stand's field: nothing else is possible (sim/display.py, ai/display_mind.py)
         if n.d.get("display"):
             add(6.0, A.Displayed, "I'm held in the field", stand=list(n.d["display"]["at"]))
+            return out
+        # --- the Hollow: held in one of its machines, on its tether, under its crown - or one of them ---------------
+        if HOLLOW.brain(self, ctx, n, out, add, sch):
             return out
         # --- emergencies -------------------------------------------------
         fear = m.emotions.get("fear", 0.0)
@@ -629,6 +633,8 @@ class Brain:
         n = self.npc
         if n.d.get("display") and not getattr(act, "display_ok", False):
             return False                      # held in a field: nothing pulls them out of it (sim/display.py)
+        if not HOLLOW.switch_ok(n, act):
+            return False                      # held by the Hollow: only the hold's own actions (hollow/hooks.py)
         if self.current is not None:
             self.finish(ctx, interrupted=True)
         try:

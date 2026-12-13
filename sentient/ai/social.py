@@ -270,6 +270,14 @@ def persona_prompt(npc, ctx, other_name="the traveller", other_id=None):
         out += DM.persona_clause(npc, ctx) + RATING.persona_rule(ctx)
     if npc.d.get("trauma"):
         out += TR.persona(npc, ctx)
+    # the Hollow (sentient/hollow/): one of them - the truth and how it hides it - or someone they hold or once held.
+    # (No rating rule is appended for any of these: hollow/captive_mind.py, docs/hollow.md "Hard rules".)
+    if npc.d.get("species") or npc.d.get("taken") or npc.d.get("was_taken") or npc.d.get("ahold"):
+        try:
+            from ..hollow import hooks as HOLLOW
+            out += HOLLOW.persona(npc, ctx)
+        except Exception:
+            pass
     return out
 
 
@@ -325,6 +333,14 @@ def classify(text):
 def template_reply(rng, npc, text, ctx, player):
     if npc.d.get("display"):
         return DM.reply(rng, npc, text, ctx, player)      # held in a Display Stand's field (ai/display_mind.py)
+    if npc.d.get("species") or npc.d.get("ahold") or npc.d.get("tether") or npc.d.get("crown") or npc.d.get("taken"):
+        try:
+            from ..hollow import hooks as HOLLOW
+            r = HOLLOW.reply(rng, npc, text, ctx, player)  # one of the Hollow, or held by them (sentient/hollow/)
+            if r is not None:
+                return r
+        except Exception:
+            pass
     intent = classify(text)
     rel = npc.mind.rel_of(player)
     like = rel["like"]

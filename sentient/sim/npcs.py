@@ -38,6 +38,7 @@ from ..ai import situation as SIT
 from ..ai import display_mind as DM          # the NPC Display Stand: the held person's mind (sim/display.py is the stand)
 from ..ai import display_lines as DL
 from ..ai import trauma as TR                # lasting harm from a Display Stand's field: kindness eases it
+from ..hollow import hooks as HOLLOW         # the Hollow (sentient/hollow/): its people and its captives
 from . import background as BG
 from ..persist import writer
 from ..core import pools
@@ -572,7 +573,7 @@ class NPCManager:
         # held (on a chain, or shut in and knowing it): nobody walks them home while the player is away
         st = getattr(n, "situ", None) or {}
         held = bool(n.d.get("collar")) or bool(n.d.get("display")) or \
-            ((n.d.get("captive") or {}).get("b", 0) >= 0.3 and st.get("encl") is not None)
+            ((n.d.get("captive") or {}).get("b", 0) >= 0.3 and st.get("encl") is not None) or HOLLOW.pinned(n)
         if held:
             sm["pinned"] = True
         else:
@@ -621,7 +622,7 @@ class NPCManager:
                 n.yaw = ctx["yaw"]
             return
         if ctx.get("act") in ("follow", "work", "vend", "patrol", "hide", "warm_up", "socialize", "travel", "disoriented", "leashed",
-                              "displayed"):
+                              "displayed") + HOLLOW.resumable():
             br.switch(act, self)
 
 
@@ -717,6 +718,8 @@ class NPCManager:
                     continue
                 if sm.get("exp"):
                     continue                        # explorers v2: out on an expedition (sim/explorers.py brings them in)
+                if HOLLOW.kept(sm):
+                    continue                        # the Hollow's people and captives: where the hive has them (hollow/manager.py)
                 if sm.get("loc", {}).get("kind") == "travel" and sm.get("travel"):
                     continue
                 pos = sm.get("pos") if sm.get("state") == "background" and sm.get("pos_valid") else None
@@ -738,6 +741,8 @@ class NPCManager:
                 continue
             if sm.get("exp") and sm.get("alive"):
                 continue                            # explorers v2: out on an expedition (sim/explorers.py brings them in)
+            if HOLLOW.kept(sm):
+                continue                            # the Hollow brings its own into the world (hollow/manager.py)
             if not sm.get("alive"):
                 cp = (sm.get("corpse") or {}).get("pos")
                 if not cp:
@@ -856,6 +861,9 @@ class NPCManager:
             return "full"
         if n.d.get("display") and getattr(self.s, "displays", None) is not None:
             self.s.displays.release_for_capture(n)      # J on someone held in a Display Stand: out of the field, into the capsule
+        if getattr(self.s, "hollow", None) is not None and (n.d.get("ahold") or n.d.get("taken") or n.d.get("tether")
+                                                            or n.d.get("crown") or HOLLOW.is_hollow(n)):
+            self.s.hollow.on_capture(n)                 # out of a Hollow device or hold (or one of them) into the capsule
         now = self.now()
         br = self.brains.pop(nid, None)
         if br:
@@ -1142,6 +1150,8 @@ class NPCManager:
             return
         if n.d.get("display") and getattr(self.s, "displays", None) is not None:
             return self.s.displays.update_held(n, dt, gh, now)     # held in a Display Stand's field (sim/display.py)
+        if n.d.get("ahold") and getattr(self.s, "hollow", None) is not None:
+            return self.s.hollow.devices.update_held(n, dt, gh, now)    # held in a Hollow device (hollow/devices.py)
         env = self.s.weather.env_at(n.pos)
         env["warmth"] = C.outfit_warmth(n.outfit)
         if getattr(n, "near_fire", False):
@@ -1198,6 +1208,8 @@ class NPCManager:
         if now >= n.next_perceive:
             n.next_perceive = now + SIT.perceive_mod(n)[2]          # quicker looks while frantic
             self._perceive(n, now)
+            if getattr(self.s, "hollow", None) is not None and self.s.hollow.hives:
+                HOLLOW.seen_by(self, n, now)        # what they saw of the Hollow (hollow/town_watch.py)
             try:
                 SIT.update(self, n, now)          # where am I - can I get out - who else is here like me?
             except Exception:
@@ -1422,11 +1434,13 @@ class NPCManager:
         n.percepts = seen
         appraise_sight(n, [x for x in seen if x["kind"] in ("person", "weapon_aimed", "corpse", "fire", "beauty", "creature")], now)
         for pc in seen:
+            if n.d.get("species"):
+                continue                            # one of the Hollow: what it sees is its own business (hollow/alien_mind.py)
             holder = pc.get("collared") if pc.get("kind") == "person" else None
             if holder and holder != n.id and pc["id"] != n.id:
                 self._saw_collared(n, pc, holder, now)
             held = pc.get("displayed") if pc.get("kind") == "person" else None
-            if held and pc["id"] != n.id and not n.d.get("display"):
+            if held and held != n.id and pc["id"] != n.id and not n.d.get("display"):
                 try:
                     DM.saw_displayed(self, n, pc, held, now)     # someone held in a Display Stand's field (ai/display_mind.py)
                 except Exception:
@@ -1661,9 +1675,12 @@ class NPCManager:
             r = n.mind.rel.get(tid, {})
             return {"kind": "corpse", "id": tid, "name": o.name, "pos": tpos, "dist": dist, "kin": bool(r.get("kin")),
                     "loved": r.get("romance", 0) > 0.4 or r.get("like", 0) > 0.6}
-        return {"kind": "person", "id": tid, "name": o.d["first"], "pos": tpos, "dist": dist, "immodest": o.modesty_exposure(),
-                "public": self.privacy_of(o) in ("outdoors", "public"), "armed": bool(o.combat), "hostile_rep": False, "age": o.age,
-                "collared": (o.d.get("collar") or {}).get("by"), "displayed": (o.d.get("display") or {}).get("by")}
+        pc = {"kind": "person", "id": tid, "name": o.d["first"], "pos": tpos, "dist": dist, "immodest": o.modesty_exposure(),
+              "public": self.privacy_of(o) in ("outdoors", "public"), "armed": bool(o.combat), "hostile_rep": False, "age": o.age,
+              "collared": (o.d.get("collar") or {}).get("by"), "displayed": (o.d.get("display") or {}).get("by")}
+        if o.d.get("species") or o.d.get("ahold") or o.d.get("tether") or o.d.get("crown") or o.d.get("taken"):
+            HOLLOW.percept(self, n, o, pc)          # one of the Hollow, or someone they hold (hollow/hooks.py)
+        return pc
 
     def _feel(self, n, ev, now):
         src = ev.get("source")
@@ -1802,10 +1819,10 @@ class NPCManager:
             return self.s.player.name
         n = self.active.get(eid)
         if n:
-            return n.d["first"]
+            return HOLLOW.name_for(n) or n.d["first"]
         sm = self.index.get(eid)
         if sm:
-            return sm["first"]
+            return sm.get("desig") or sm["first"]
         c = self.s.creatures.get(eid)
         return c.label() if c else "someone"
 
@@ -3340,6 +3357,9 @@ class NPCManager:
         fear, pain or shame always come first: the player can be ignored."""
         if n.d.get("display"):
             return None                           # held in a Display Stand's field: they can't go anywhere, they answer
+        hd, why = HOLLOW.wont_stop(self, n)
+        if hd:
+            return why                            # held by the Hollow (they answer), or one of them (it does not)
         br = self.brains.get(n.id)
         cur = br.current if br else None
         if cur is not None and cur.group in ("safety", "combat"):
@@ -3384,6 +3404,9 @@ class NPCManager:
 
     # -- keys and locks -------------------------------------------------------------------------------------
     def has_key(self, n, x, y, z):
+        hk = HOLLOW.door_key(self, n, x, y, z)
+        if hk is not None:
+            return hk                             # a hive's seal-door: its own people, and the sigil's bearer
         """Does this person hold the key to the door at (x, y, z)?  Their own home's and workplace's doors."""
         reg = self.s.townreg
         e = reg.building_at(x, z)
@@ -4180,6 +4203,8 @@ class NPCManager:
                 continue
             k = inst["k"]
             if k in ("stick", "rock", "pebble", "feather", "flower_item") or d["cat"] in ("valuable", "gem", "food", "weapon", "tool") or k.startswith("cloth:"):
+                if not HOLLOW.item_ok(self, n, pc.get("owner")):
+                    continue                      # the hive's goods on its belts: nobody's to take
                 if math.dist(pc["pos"], n.pos) < 12:
                     return pc["id"], inst, pc.get("owner")
         return None
@@ -4737,6 +4762,8 @@ class NPCManager:
             return False
         if bb.d.get("display") or a.d.get("display"):
             return False                          # held in a Display Stand's field: no small talk (sim/display.py)
+        if bb.d.get("ahold") or a.d.get("ahold") or HOLLOW.is_hollow(bb) and not HOLLOW.masked(bb):
+            return False                          # held in a Hollow device, or one of them in its true form
         br = self.brains.get(bid_)
         if br and br.current and br.current.group in ("work", "safety", "combat"):
             return False
@@ -5185,7 +5212,7 @@ class NPCManager:
     def trader_pool(self):
         out = []
         for nid, sm in self.index.items():
-            if not sm["alive"] or sm.get("wallet", 0) < 300 or sm.get("age", 0) < 20:
+            if not sm["alive"] or sm.get("wallet", 0) < 300 or sm.get("age", 0) < 20 or sm.get("ax"):
                 continue
             tg = sm.get("tags", {})
             if sm.get("prof") in ("banker", "stockbroker", "executive"):
@@ -5210,6 +5237,8 @@ class NPCManager:
     def _death(self, n, cause, killer=None):
         if n.state == "dead":
             return
+        if n.d.get("species") or n.d.get("ahold") or n.d.get("tether") or n.d.get("crown") or n.d.get("taken"):
+            HOLLOW.on_death(self, n)                   # out of a Hollow device or hold; an alien's hive told
         if n.d.get("display") and getattr(self.s, "displays", None) is not None:
             self.s.displays.release_dead(n)        # died in a Display Stand's field: the body falls onto the plate
         lying = list(n.pos) if n.sleeping else None
@@ -5454,7 +5483,8 @@ class NPCManager:
         npcs = [dict(self.index[nid]) for nid in self.by_town.get(tid, []) if nid in self.index and self.index[nid]["alive"]
                 and nid not in self.active and self.index[nid].get("state") != "capsule"
                 and not self.index[nid].get("resume") and not self.index[nid].get("pinned")
-                and not self.index[nid].get("exp")]          # explorers v2: away on an expedition, not at home
+                and not self.index[nid].get("exp")           # explorers v2: away on an expedition, not at home
+                and not self.index[nid].get("ax")]           # the Hollow has them (hollow/manager.py)
         st = self.s.townreg.state.get(tid, {})
         stores = [{"key": e["key"], "store": e.get("store"), "owner": e.get("owner"), "kind": e.get("kind")}
                   for e in self.s.townreg.buildings.get(tid, []) if e.get("store")]
@@ -5473,7 +5503,7 @@ class NPCManager:
             if nid in self.active:
                 continue  # the active simulation owns this NPC now
             sm = self.index.get(nid)
-            if sm is None or sm.get("resume") or sm.get("pinned") or sm.get("state") == "capsule" or sm.get("exp"):
+            if sm is None or sm.get("resume") or sm.get("pinned") or sm.get("state") == "capsule" or sm.get("exp") or sm.get("ax"):
                 continue  # waiting to come back exactly as they were (or held where they are, in a capsule, on an expedition)
             old_loc = dict(sm.get("loc") or {})
             sm.update(upd)
@@ -5498,6 +5528,8 @@ class NPCManager:
                 self.birth_q.append({"mother": ev["mother"], "father": ev["father"], "t": ev["t"]})
             elif k == "death":
                 nid = ev["id"]
+                if (self.index.get(nid) or {}).get("ax"):
+                    continue                      # (taken meanwhile: the Hollow has her now)
                 rec = self.load_record(nid)
                 if rec and rec.get("state") != "dead":
                     rec["state"] = "dead"
@@ -5602,6 +5634,11 @@ class NPCManager:
                 out[-1]["pose"] = "display"
                 if dsp["st"] > 0.3:
                     out[-1]["pain"] = max(out[-1].get("pain", 0.0), dsp["st"])
+            if n.d.get("species") or n.d.get("ahold") or n.d.get("tether") or n.d.get("crown") or n.d.get("beam") or n.d.get("med"):
+                try:
+                    HOLLOW.snapshot(self, n, out[-1])      # the Hollow: true forms, holds, tethers, crowns, the hive's mark
+                except Exception:
+                    errors.report("the Hollow: a snapshot", who=n.id)
             if self.debug_all and d < 48:
                 out[-1]["dbg"] = self._debug_view(n, br)
         self._snap_last = seen
@@ -5774,7 +5811,16 @@ class NPCManager:
                 "collar": bool(n.d.get("collar")), "captive": n.d.get("captive"),
                 "display": self.s.displays.debug(n) if n.d.get("display") and getattr(self.s, "displays", None) is not None else None,
                 "watched_by": [self.name_of(oid) for oid, _ in getattr(n, "watched_by", [])[:4]],
-                "role": n.d.get("role"), "favorite": bool(n.d.get("favorite")), "genome_summary": {"sex": n.genome.sex_chr}}
+                "role": n.d.get("role"), "favorite": bool(n.d.get("favorite")), "genome_summary": {"sex": n.genome.sex_chr},
+                **self._hollow_detail(nid, n)}
+
+    def _hollow_detail(self, nid, n):
+        out = {}
+        try:
+            HOLLOW.detail(self, nid, n, out)
+        except Exception:
+            errors.report("the Hollow: inspecting someone", who=nid)
+        return out
 
     def on_message(self, conn, msg):
         t = msg.get("t")
@@ -5857,6 +5903,9 @@ class NPCManager:
             self.s.send(conn, {"t": "npc_app", "apps": out})
             return True
         if t == "npc_admin":
+            if msg.get("op") == "ufo_abduct" and getattr(self.s, "hollow", None) is not None:
+                self.s.hollow.ufo_abduct(msg.get("id"), conn)      # F6: a harrow-ship sent for her (hollow/manager.py)
+                return True
             self._admin(conn, msg)
             return True
         if t == "npc_drag":     # admin inspect tool: click-and-drag NPCs and creatures

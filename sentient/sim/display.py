@@ -696,7 +696,67 @@ class DisplayStands:
                 self._set_down_plain(n, cell)
             return n
 
-    def _take(self, n, cell, tile, cfg, by):
+    def enter_active(self, n, cell, by, cfg=None, how="hollow"):
+        """Someone already in the world put into a stand by an NPC captor (the Hollow's Wrights stocking their gallery:
+        sentient/hollow/).  cfg: settings to apply first (cleaned by the stand's own rules, as the player's panel's are).
+        Returns (n, None) or (None, a short refusal); never leaves anyone half-held."""
+        try:
+            return self._enter_active(n, cell, by, cfg, how)
+        except Exception:
+            errors.report("the display field taking someone (an NPC captor)", who=getattr(n, "id", None))
+            if n is not None and not n.d.get("display"):
+                return None, "error"
+            return n, None
+
+    def _enter_active(self, n, cell, by, cfg, how):
+        mgr = self.s.npcs
+        x, y, z = (int(v) for v in cell)
+        if not self.is_stand((x, y, z)) and self.is_stand((x, y - 1, z)):
+            y -= 1
+        cell = (x, y, z)
+        if not self.is_stand(cell):
+            return None, "no stand"
+        now = mgr.now()
+        if not n.alive or n.id not in mgr.active or n.d.get("display") or n.d.get("capsule") or n.d.get("ahold"):
+            return None, "not free"
+        if n.age < CHILD_AGE:
+            return None, "a child"
+        if not by or by == n.id:
+            return None, "no captor"
+        tile = self.tile(cell)
+        if tile is None:
+            return None, "unloaded"
+        if tile.get("occ") or (tile.get("cool") or 0.0) > now:
+            return None, "occupied"
+        if cfg:
+            self._apply_cfg(cell, cfg, True, by)
+            tile = self.tile(cell)
+        ccfg = clean_cfg(tile.get("cfg"))[0]
+        if not self._room(cell, body_height(n), ccfg)["ok"]:
+            return None, "no room"
+        for o in mgr.active.values():
+            if o is n or o.id == by or not o.alive:
+                continue
+            if abs(o.pos[0] - (x + 0.5)) < 0.8 and abs(o.pos[2] - (z + 0.5)) < 0.8 and y - 0.5 < o.pos[1] < y + 3.5:
+                return None, "someone in the way"
+        mgr.engaged.pop(n.id, None)
+        mgr.convos.pop(n.id, None)
+        for k, c in list(mgr.convos.items()):
+            if c.get("with") == n.id:
+                mgr.convos.pop(k, None)
+        p = self.s.player
+        if n.id in p.party:
+            p.party.remove(n.id)
+        n.d["party"] = False
+        br = mgr.brains.get(n.id)
+        if br is not None and br.current is not None:
+            br.finish(mgr, interrupted=True)
+        n.to_json()                                       # (the body and needs as they are now: _take restores from it)
+        n.d["capsule"] = {"t": round(now, 1), "from": [round(v, 2) for v in n.pos], "town": n.town}
+        self._take(n, cell, tile, ccfg, by, how=how)
+        return n, None
+
+    def _take(self, n, cell, tile, cfg, by, how="capsule"):
         mgr = self.s.npcs
         p = self.s.player
         nid = n.id
@@ -723,7 +783,7 @@ class DisplayStands:
         bp = n.body.pregnant
         if bp and bp.get("t0") is not None and bp.get("due"):
             bp["paused"] = round(now, 1)                  # the pregnancy stops here
-        d = {"at": [x, y, z], "by": by, "t": round(now, 1), "how": "capsule", "from": caught.get("from"), "town": caught.get("town"),
+        d = {"at": [x, y, z], "by": by, "t": round(now, 1), "how": how, "from": caught.get("from"), "town": caught.get("town"),
              "preg0": round(self._preg_at(n, now), 4), "h": round(max(0.05, min(cfg["height"], lim["h"])), 3),
              "arm": min(ENTER_POSE["arm"], lim["arm"]), "leg": min(ENTER_POSE["leg"], lim["leg"]), "hip": ENTER_POSE["hip"],
              "tilt": 0.0, "lim": lim,

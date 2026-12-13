@@ -1,0 +1,1257 @@
+"""The Hollow's session subsystem (session.hollow): hives, their people, their stock, their decisions.
+
+Everything here runs on the game thread (step, messages) except http_get, which only reads.  The manager:
+
+* rolls once per world whether (and how many) hives grow, by the world option "hollow" (world/options.py), and founds
+  them near towns, out of their sight (site.py), from a blueprint (hive_gen.py) stamped into the chunks (stamp.py) - at
+  any time later too (an admin button, a UFO sent at someone with no hive near her town);
+* keeps hollow.json: hives (devices, stock, knowledge, power, reach, alarm), ships, town watch, recent events;
+* activates and releases the hive's people itself: aliens (index flag ax "unit") and captives (ax "captive") are never
+  brought in by the generic activation pass nor lived by the town background - they are where the hive put them;
+* beats the hive's heart: power, reach, the devices at work (devices.py), the Cantor's decisions (stock rotation,
+  missions), drones and the vaults (logistics.py), ships (ufo.py), the human side (town_watch.py);
+* takes people: strip (items, never clothes), the abduction record, the intake; frees them; learns what they knew;
+* answers the browser: hive places for the map and travel, ships, the F6 buttons, the device panels.
+
+The alien and captive minds are in alien_mind.py and captive_mind.py; every call into them is guarded, so a broken mind
+never stops the hive.
+"""
+import json
+import math
+import os
+import random
+
+from ..core import errors
+from ..core.rng import hash64, clamp
+from ..world import blocks as B
+from ..items import items as I
+from ..persist import writer
+from ..life.memory import GAME_HOUR, GAME_DAY
+from ..life.npc import NPC
+from . import CASTES, CREW, DOCTRINES, TARGET_SEX, ADULT, target_ok, is_hollow, held_kind
+from . import lore as LORE
+from . import units as U
+from . import site as SITE
+from .stamp import Stamper, compile_hive, transform
+from .devices import Devices, KINDS
+
+ACTIVE_R = 72.0                 # the hive's people come into the world this close to the player (as everyone: npcs.ACTIVE_RADIUS)
+HIVE_EXTRA = 40                 # a hive's people may fill the world this far past npcs.MAX_ACTIVE (nearest first): a big hive
+                                # holds sixty and more, and no town is ever within reach of the player at the same time
+HALF = 34                       # a hive reaches this far from its centre (footprint 60 + skirt 6, halved, plus a margin)
+HIVE_R = 44.0                   # "inside the hive" for the player's visit and for escapes (from its centre, horizontally)
+ESCAPED_R = 140.0               # a loose captive this far from her hive has got away
+CANTOR_EVERY = 30.0             # clock seconds between the Cantor's decisions
+FAR_EVERY = 20.0                # clock seconds between two background beats of a hive far from the player
+NEAR_EVERY = 1.0
+EVENTS_MAX = 60
+ROLLS = {                       # world option -> (chance of any hive at all, how many at most, hives per 60 towns)
+    "off": (0.0, 0, 0.0), "rare": (0.25, 1, 0.5), "sometimes": (0.55, 2, 1.0), "often": (0.85, 4, 2.0), "always": (1.0, 6, 3.0),
+}
+PREFILL = (0.20, 0.40)          # a new hive already holds this share of its capacity
+SIZES = ("small", "medium", "large")
+
+
+def _cap(s):
+    return s[:1].upper() + s[1:] if s else s
+
+
+def _vec(p):
+    return [round(float(v), 3) for v in p]
+
+
+class HollowManager:
+    def __init__(self, session):
+        self.s = session
+        self.path = os.path.join(session.dir, "hollow.json")
+        self.hives = {}             # hid -> hive record (saved)
+        self.ships = None           # ufo.Ships (made lazily: it imports this module)
+        self.watch = None           # town_watch.TownWatch
+        self.logi = None            # logistics.Logistics
+        self.events = []            # recent happenings (F10, the director)
+        self.next_id = {"hive": 1, "ufo": 1}
+        self.rolled = False
+        self.plans = {}             # hid -> blueprint (rebuilt from the seed; never saved)
+        self.rng = random.Random(hash64(session.seed, "hollow"))
+        self.stamper = Stamper(session)
+        self.devices = Devices(self)
+        self._t1 = -1e9
+        self._beat = {}             # hid -> clock time of its last beat
+        self._cantor = {}           # hid -> clock time of its Cantor's last decision
+        self._roll_wait = 0.0
+        self._visit_t = -1e9
+        self._parts()
+
+    # ================================================================== parts made late (they import this module)
+    def _parts(self):
+        try:
+            from .ufo import Ships
+            self.ships = Ships(self)
+        except Exception:
+            errors.report("the Hollow: the ships")
+            self.ships = None
+        try:
+            from .town_watch import TownWatch
+            self.watch = TownWatch(self)
+        except Exception:
+            errors.report("the Hollow: the town watch")
+            self.watch = None
+        try:
+            from .logistics import Logistics
+            self.logi = Logistics(self)
+        except Exception:
+            errors.report("the Hollow: logistics")
+            self.logi = None
+
+    # ================================================================== small helpers
+    def now(self):
+        return self.s.clock.t
+
+    def option(self):
+        o = (self.s.meta.get("world_options") or {}) if isinstance(getattr(self.s, "meta", None), dict) else {}
+        v = o.get("hollow", "sometimes")
+        return v if v in ROLLS else "sometimes"
+
+    def log(self, text, hive=None, kind="hollow"):
+        self.events.append({"t": round(self.now(), 1), "text": text, "hive": hive})
+        if len(self.events) > EVENTS_MAX:
+            del self.events[:len(self.events) - EVENTS_MAX]
+
+    def town(self, tid):
+        return self.s.town_by_id.get(tid) if tid else None
+
+    def hive_of(self, n):
+        """The hive a person belongs to (an alien's) or is held by (a captive's), or None."""
+        d = n if isinstance(n, dict) else getattr(n, "d", None) or {}
+        hid = (d.get("hollow") or {}).get("hive") or (d.get("taken") or {}).get("hive") or (d.get("ahold") or {}).get("hive")
+        return self.hives.get(hid) if hid else None
+
+    def hive_at(self, pos, r=HIVE_R):
+        for h in self.hives.values():
+            if not h.get("dead") and math.hypot(pos[0] - h["x"], pos[2] - h["z"]) <= r:
+                return h
+        return None
+
+    def inside(self, hive, pos, pad=0.0):
+        b = hive.get("bounds")
+        if not b:
+            return math.hypot(pos[0] - hive["x"], pos[2] - hive["z"]) <= HIVE_R
+        return b[0] - pad <= pos[0] <= b[2] + 1 + pad and b[1] - pad <= pos[2] <= b[3] + 1 + pad
+
+    def units_of(self, hive, caste=None):
+        out = []
+        idx = self.s.npcs.index
+        for nid in hive.get("units") or ():
+            sm = idx.get(nid)
+            if sm is None or not sm.get("alive"):
+                continue
+            if caste is not None:
+                if (sm.get("hcaste") or "") != caste:
+                    continue
+            out.append(nid)
+        return out
+
+    def captives_of(self, hive):
+        idx = self.s.npcs.index
+        return [nid for nid in hive.get("captives") or () if (idx.get(nid) or {}).get("alive")]
+
+    def npc(self, nid):
+        return self.s.npcs.active.get(nid)
+
+    def name_of(self, nid):
+        try:
+            return self.s.npcs.name_of(nid)
+        except Exception:
+            return str(nid)
+
+    # ================================================================== persistence
+    def save(self):
+        d = {"v": 1, "rolled": self.rolled, "next_id": self.next_id, "hives": self.hives, "events": self.events[-EVENTS_MAX:]}
+        if self.ships is not None:
+            try:
+                d["ufos"] = self.ships.to_json()
+            except Exception:
+                errors.report("the Hollow: saving the ships")
+        if self.watch is not None:
+            try:
+                d["towns"] = self.watch.to_json()
+            except Exception:
+                errors.report("the Hollow: saving the town watch")
+        if self.logi is not None:
+            try:
+                d["logi"] = self.logi.to_json()
+            except Exception:
+                errors.report("the Hollow: saving logistics")
+        writer.write_json(self.path, d)
+
+    def restore(self):
+        writer.flush()
+        try:
+            with open(self.path, "r", encoding="utf-8") as f:
+                d = json.load(f)
+        except (OSError, ValueError):
+            d = None
+        if not isinstance(d, dict):
+            d = {}
+        self.rolled = bool(d.get("rolled"))
+        nid = d.get("next_id") if isinstance(d.get("next_id"), dict) else {}
+        self.next_id = {"hive": int(nid.get("hive", 1) or 1), "ufo": int(nid.get("ufo", 1) or 1)}
+        self.hives = {}
+        for hid, h in (d.get("hives") or {}).items():
+            if isinstance(h, dict) and h.get("id") == hid:
+                self.hives[hid] = h
+        self.events = [e for e in (d.get("events") or []) if isinstance(e, dict)][-EVENTS_MAX:]
+        for h in self.hives.values():
+            try:
+                self._republish(h)
+            except Exception:
+                errors.report("the Hollow: rebuilding a hive's stamp", who=h.get("id"))
+            self.devices.index_hive(h)
+        if self.ships is not None:
+            try:
+                self.ships.from_json(d.get("ufos") or {})
+            except Exception:
+                errors.report("the Hollow: restoring the ships")
+        if self.watch is not None:
+            try:
+                self.watch.from_json(d.get("towns") or {})
+            except Exception:
+                errors.report("the Hollow: restoring the town watch")
+        if self.logi is not None:
+            try:
+                self.logi.from_json(d.get("logi") or {})
+            except Exception:
+                errors.report("the Hollow: restoring logistics")
+        self._heal()
+
+    def _heal(self):
+        """Index flags and device records in step after a load (a crash between two saves, an old save)."""
+        mgr = self.s.npcs
+        held = {}
+        for h in self.hives.values():
+            for dev in (h.get("devices") or {}).values():
+                for slot, nid in enumerate(dev.get("occ") or ()):
+                    if nid:
+                        held[nid] = (h["id"], dev["id"], slot)
+        for nid, sm in mgr.index.items():
+            tk = sm.get("taken")
+            if isinstance(tk, dict) and tk.get("stage") == "held" and tk.get("dev"):
+                if held.get(nid, (None, None))[1] != tk["dev"]:
+                    # the device forgot her (or never knew): trust the device - she is loose in her hive
+                    tk = dict(tk)
+                    tk["stage"] = "loose"
+                    tk.pop("dev", None)
+                    tk.pop("slot", None)
+                    sm["taken"] = tk
+            if sm.get("ax") and not sm.get("alive"):
+                sm.pop("ax", None)
+        for nid, (hid, did, slot) in held.items():
+            sm = mgr.index.get(nid)
+            if sm is None or not sm.get("alive"):
+                hive, dev = self.devices.get(did)
+                if dev is not None and 0 <= slot < len(dev["occ"]):
+                    dev["occ"][slot] = None
+                continue
+            sm["ax"] = "captive"
+            sm["pinned"] = True
+            sm["taken"] = {"hive": hid, "stage": "held", "dev": did, "slot": slot}
+
+    def _plan(self, hive):
+        p = self.plans.get(hive["id"])
+        if p is None:
+            from .hive_gen import build_hive
+            p = build_hive(int(hive["seed"]), hive.get("doctrine", "harvest"), hive.get("size", "medium"))
+            self.plans[hive["id"]] = p
+        return p
+
+    def _republish(self, hive):
+        plan = self._plan(hive)
+        writes = compile_hive(hive, plan)
+        self.stamper.publish(hive["id"], writes)
+        return writes
+
+    # ================================================================== the roll and founding
+    def _maybe_roll(self):
+        if self.rolled:
+            return
+        towns = [t for t in self.s.towns if not t.get("destroyed")]
+        if not towns:
+            return
+        self.rolled = True
+        opt = self.option()
+        chance, most, per60 = ROLLS[opt]
+        rng = random.Random(hash64(self.s.seed, "hollow-roll"))
+        if rng.random() >= chance:
+            self.log("No hive grew in this world (%s)." % opt)
+            return
+        n = max(1, min(most, int(round(per60 * len(towns) / 60.0 + rng.uniform(-0.4, 0.6)))))
+        if opt == "always":
+            n = max(2, n)
+        # near which towns: any town may have one (a hive is always near some people), the bigger ones a little likelier
+        pool = sorted(towns, key=lambda t: -(float(t.get("r", 40)) + rng.uniform(0, 60)))
+        self._found_q = [t["id"] for t in pool[:n * 3]]
+        self._found_n = n
+        self.log("The Hollow will grow %d hive%s in this world." % (n, "" if n == 1 else "s"))
+
+    def _found_step(self):
+        q = getattr(self, "_found_q", None)
+        if not q or getattr(self, "_found_n", 0) <= 0:
+            return
+        tid = q.pop(0)
+        t = self.town(tid)
+        if t is None:
+            return
+        rng = random.Random(hash64(self.s.seed, "hollow-found", tid, len(self.hives)))
+        if self.found_hive(t, rng) is not None:
+            self._found_n -= 1
+
+    def found_hive(self, town, rng=None, doctrine=None, size=None, at=None, why="roll"):
+        """A new hive beside `town` (or at `at` = (x, z), an admin's choice): sited, planned, stamped, peopled and stocked.
+        Returns the hive record or None (no site)."""
+        try:
+            return self._found(town, rng or random.Random(self.rng.random()), doctrine, size, at, why)
+        except Exception:
+            errors.report("the Hollow: founding a hive")
+            return None
+
+    def _found(self, town, rng, doctrine, size, at, why):
+        from .hive_gen import build_hive
+        s = self.s
+        if at is not None:
+            x, z = int(at[0]), int(at[1])
+            try:
+                from ..ai import routes as R
+                lm = R.landmap(s.wm)
+                y = int(round(lm.column(x, z)[0]))
+            except Exception:
+                y = 64
+            site = {"x": x, "z": z, "y": y, "rot": rng.randrange(4), "hidden": False, "d": 0.0}
+        else:
+            site = SITE.choose_site(s, town, rng, HALF, hives=list(self.hives.values()))
+        if site is None:
+            self.log("No place for a hive near %s." % town.get("name"))
+            return None
+        hid = "h%d" % self.next_id["hive"]
+        self.next_id["hive"] += 1
+        seed = int(hash64(s.seed, "hive", hid) % 2000000000)
+        doctrine = doctrine if doctrine in DOCTRINES else rng.choice(DOCTRINES)
+        size = size if size in SIZES else rng.choice(("small", "medium", "medium", "large"))
+        hive = {"id": hid, "seed": seed, "doctrine": doctrine, "size": size, "x": int(site["x"]), "z": int(site["z"]),
+                "y": int(site["y"]), "rot": int(site["rot"]), "hidden": bool(site.get("hidden")), "near": town["id"] if town else None,
+                "founded": round(self.now(), 1), "year": getattr(getattr(s, "hist", None), "present_year", None), "why": why,
+                "name": LORE.human_hive_name(s.seed, hid, town.get("name") if town else None),
+                "alien_name": LORE.alien_hive_name(s.seed, hid), "visited": False, "found_by": None, "devices": {}, "pens": [],
+                "stands": [], "units": [], "captives": [], "cantor": None, "known": {}, "known_places": {}, "lures": {},
+                "faces": 0, "power": 1.0, "reach": 0.6, "alarm": 0.0, "lumen": 12, "parts": 0, "vault_q": [], "money": 0.0,
+                "stats": {"taken": 0, "freed": 0, "gems": 0, "geodes": 0, "parts": 0, "lost": 0, "missions": 0},
+                "missions": [], "dead": False, "a": {}}
+        plan = build_hive(seed, doctrine, size)
+        self.plans[hid] = plan
+        to_world, rot = transform(hive, plan)
+        w, d, sk = plan["w"], plan["d"], plan.get("skirt", 6)
+        xs, zs = [], []
+        for (lx, lz) in ((0, 0), (w - 1, d - 1), (0, d - 1), (w - 1, 0)):
+            X, _, Z = to_world(lx, 0, lz)
+            xs.append(X)
+            zs.append(Z)
+        hive["bounds"] = [min(xs), min(zs), max(xs), max(zs)]
+
+        def wv(c):
+            return list(to_world(*c)) if c else None
+        a = hive["a"]
+        a["gate_out"] = wv((plan.get("gate") or {}).get("outside"))
+        a["gate_in"] = wv((plan.get("gate") or {}).get("inside"))
+        a["gate_doors"] = [wv(c) for c in (plan.get("gate") or {}).get("doors") or ()]
+        a["pad"] = wv(plan.get("pad"))
+        a["ramp_top"] = wv((plan.get("ramp") or {}).get("top"))
+        a["ramp_bottom"] = wv((plan.get("ramp") or {}).get("bottom"))
+        a["nexus"] = wv(plan.get("nexus"))
+        a["skinvat"] = wv(plan.get("skinvat"))
+        a["rest"] = [wv(c) for c in plan.get("rest") or ()]
+        a["patrol"] = [wv(c) for c in plan.get("patrol") or ()]
+        a["spawn"] = [wv(c) for c in plan.get("spawn") or ()]
+        a["vaults"] = [wv(c) for c in plan.get("vaults") or ()]
+        a["gullet"] = wv(plan.get("gullet"))
+        a["belts"] = [list(to_world(c[0], c[1], c[2])) + [(int(c[3]) + rot) & 3] for c in plan.get("belts") or ()]
+        a["rooms"] = {}
+        for name, box in (plan.get("rooms") or {}).items():
+            p0 = to_world(box[0], box[1], box[2])
+            p1 = to_world(box[3], box[4], box[5])
+            a["rooms"][name] = [min(p0[0], p1[0]), min(p0[1], p1[1]), min(p0[2], p1[2]), max(p0[0], p1[0]), max(p0[1], p1[1]),
+                                max(p0[2], p1[2])]
+        for spec in plan.get("devices") or ():
+            k = spec.get("kind")
+            if k == "stand":
+                hive["stands"].append(wv(spec["a"]))
+                continue
+            if k == "pen" or k not in KINDS:
+                continue
+            dev = self.devices.make(hive, spec, to_world, rot)
+            hive["devices"][dev["id"]] = dev
+        for pen in plan.get("pens") or ():
+            hive["pens"].append({"id": "%s:%s" % (hid, pen.get("id")), "cells": [wv(c) for c in pen.get("cells") or ()],
+                                 "door": wv(pen.get("door")), "outside": wv(pen.get("outside")), "inside": wv(pen.get("inside")),
+                                 "surface": bool(pen.get("surface")), "occ": []})
+        self.hives[hid] = hive
+        self.devices.index_hive(hive)
+        writes = compile_hive(hive, plan)
+        self.stamper.publish(hid, writes)
+        hive["chunks"] = [list(k) for k in sorted(writes.keys())]
+        self.stamper.stamp_loaded(list(writes.keys()))
+        self._people(hive, rng, town)
+        self._prefill(hive, rng, town)
+        self.log("%s grew beside %s." % (_cap(hive["name"]), town.get("name") if town else "the wilds"), hid)
+        self.broadcast_hives()
+        return hive
+
+    # ------------------------------------------------------------------ the hive's people
+    def _people(self, hive, rng, town):
+        mgr = self.s.npcs
+        crew = dict(CREW.get(hive["size"], CREW["medium"]))
+        culture = (town or {}).get("culture") or "hearth"
+        spawn = [c for c in hive["a"].get("spawn") or () if c] or [[hive["x"], hive["y"] + 1, hive["z"]]]
+        rest = [c for c in hive["a"].get("rest") or () if c]
+        i = 0
+        hist = getattr(self.s, "hist", None)
+        for caste in ("cantor", "mask", "pilot", "seeker", "reaper", "keeper", "wright", "sentinel", "drone"):
+            for _ in range(crew.get(caste, 0)):
+                nid = mgr.new_id()
+                d = U.make_alien(rng, nid, hive, caste, culture, hist, self.s.seed)
+                c = rest[i % len(rest)] if rest and caste not in ("sentinel",) else spawn[i % len(spawn)]
+                i += 1
+                d["pos"] = [c[0] + 0.5, c[1] + 0.01, c[2] + 0.5]
+                d["state"] = "background"
+                d["hollow"]["home"] = list(c)
+                mgr._register(d)
+                sm = mgr.index[nid]
+                sm.update({"ax": "unit", "pos": list(d["pos"]), "pos_valid": True, "hcaste": caste, "loc": {"kind": "street", "key": None}})
+                mgr._write(d)
+                hive["units"].append(nid)
+                if caste == "cantor":
+                    hive["cantor"] = nid
+                mgr._note_loose(nid, sm["pos"])
+
+    def _prefill(self, hive, rng, town):
+        """A hive found already holding people (20-40% of its capacity): women taken on the roads before anyone knew it
+        was there, spread over its devices and pens in every state."""
+        mgr = self.s.npcs
+        cap = self.devices.capacity(hive) + sum(len(p.get("cells") or ()) and 2 for p in hive.get("pens") or ())
+        want = int(round(cap * rng.uniform(*PREFILL)))
+        if want <= 0:
+            return
+        towns = sorted([t for t in self.s.towns if not t.get("destroyed")],
+                       key=lambda t: math.hypot(t["x"] - hive["x"], t["z"] - hive["z"]))[:12]
+        if not towns:
+            return
+        by_kind = {}
+        for dev in hive["devices"].values():
+            k = KINDS.get(dev["kind"])
+            if k is None or not k.holds or not k.capacity:
+                continue
+            for s_ in range(int(dev.get("slots", 1))):
+                by_kind.setdefault(dev["kind"], []).append((dev, s_))
+        for lst in by_kind.values():
+            rng.shuffle(lst)
+        # every kind of device has someone in it, the doctrine's twice as often (a harvest hive's frames, a choir hive's
+        # alcoves...): a round over the kinds, the doctrine's kinds coming up twice in each round
+        fav = {"harvest": ("frame", "cocoon"), "labor": ("loom", "dynamo"), "archive": ("memory", "echo", "berth"),
+               "transport": ("berth",), "choir": ("organ", "cradle")}.get(hive.get("doctrine"), ())
+        kinds = sorted(by_kind.keys(), key=lambda k_: rng.random())
+        slots = []
+        while any(by_kind.values()):
+            for k_ in kinds:
+                for _ in range(2 if k_ in fav else 1):
+                    if by_kind.get(k_):
+                        slots.append(by_kind[k_].pop())
+        hist = getattr(self.s, "hist", None)
+        pens = list(hive.get("pens") or [])
+        made = 0
+        for i in range(want):
+            t = towns[min(len(towns) - 1, int(abs(rng.gauss(0, 3))))]
+            nid = mgr.new_id()
+            d = U.make_traveller(rng, nid, t, hist)
+            if not target_ok(d.get("sex"), d.get("age")):
+                continue
+            d["state"] = "background"
+            d["pos"] = [hive["x"] + 0.5, hive["y"] + 1.01, hive["z"] + 0.5]
+            items, money = U.strip_items(d)
+            self._stow(hive, items, money)
+            held_days = rng.uniform(0.5, 12.0)
+            d["taken"] = {"hive": hive["id"], "by": None, "t": round(self.now() - held_days * GAME_DAY, 1), "how": "road",
+                          "from": None, "town": t["id"], "mark": True, "stage": "loose", "items": len(items), "known": {}}
+            d["med"] = {"plasma": 0.0, "bone": 1.0, "hush": clamp(held_days / 12.0 * 0.6), "strain": 0.0, "hoarse": 0.0,
+                        "memgap": [], "mark": True}
+            mgr._register(d)
+            sm = mgr.index[nid]
+            sm.update({"ax": "captive", "pos": list(d["pos"]), "pos_valid": True, "loc": {"kind": "street", "key": None},
+                       "taken": {"hive": hive["id"], "stage": "loose"}, "wallet": 0.0, "med": dict(d["med"])})
+            mgr._write(d)
+            hive["captives"].append(nid)
+            hive["stats"]["taken"] += 1
+            placed = False
+            # most in devices, some in the pens (rested stock waiting for a station)
+            if slots and (rng.random() < 0.8 or not pens):
+                while slots and not placed:
+                    dev, s_ = slots.pop(0)
+                    if dev["occ"][s_]:
+                        continue
+                    placed = self.devices.put_record(nid, dev["id"], s_, by=hive.get("cantor"), how="road") is None
+            if not placed and pens:
+                pen = min(pens, key=lambda p: len(p.get("occ") or ()))
+                placed = self.pen_put_record(hive, pen, nid)
+            made += 1
+            try:
+                if self.watch is not None:
+                    self.watch.missing_old(t["id"], nid, held_days)
+            except Exception:
+                errors.report("the Hollow: an old disappearance")
+        self.log("%s already holds %d people." % (_cap(hive["name"]), made), hive["id"])
+
+    # ------------------------------------------------------------------ pens
+    def pen_put_record(self, hive, pen, nid):
+        """Someone out of the world shut in a pen (standing on one of its cells; the ordinary captivity takes over when she
+        comes into the world)."""
+        mgr = self.s.npcs
+        cells = pen.get("cells") or []
+        if not cells:
+            return False
+        sm = mgr.index.get(nid)
+        rec = mgr.load_record(nid)
+        if sm is None or rec is None:
+            return False
+        occ = pen.setdefault("occ", [])
+        c = cells[len(occ) % len(cells)]
+        pos = [c[0] + 0.5, c[1] + 0.01, c[2] + 0.5]
+        rec["pos"] = pos
+        tk = rec.setdefault("taken", {"hive": hive["id"]})
+        tk["stage"] = "pen"
+        tk["pen"] = pen["id"]
+        mgr._write(rec)
+        if nid not in occ:
+            occ.append(nid)
+        sm.update({"pos": pos, "pos_valid": True, "ax": "captive", "pinned": True})
+        sm["taken"] = {"hive": hive["id"], "stage": "pen", "pen": pen["id"]}
+        mgr._note_loose(nid, pos)
+        return True
+
+    def pen_of(self, hive, pid):
+        for p in hive.get("pens") or ():
+            if p.get("id") == pid:
+                return p
+        return None
+
+    def pen_at(self, hive, pos):
+        c = (int(math.floor(pos[0])), int(math.floor(pos[1] + 0.05)), int(math.floor(pos[2])))
+        for p in hive.get("pens") or ():
+            for cc in p.get("cells") or ():
+                if cc and cc[0] == c[0] and cc[2] == c[2] and abs(cc[1] - c[1]) <= 1:
+                    return p
+        return None
+
+    # ================================================================== taking people
+    def strip(self, n, by=None, why="contact"):
+        """Every item a person carries (pockets, the item in her hand, her purse) is taken at once; her clothes stay.  The
+        items go to the alien that took them (its haul, deposited in a vault once she is put away) or to the hive.
+        Returns the number of items taken."""
+        mgr = self.s.npcs
+        items = []
+        for i, it in enumerate(n.inv.slots):
+            if it and not str(it.get("k", "")).startswith("cloth:"):
+                items.append(it)
+                n.inv.slots[i] = None
+        money = float(getattr(n, "wallet", 0.0) or n.d.get("wallet", 0.0) or 0.0)
+        n.held = None
+        try:
+            n.wallet = 0.0
+        except Exception:
+            pass
+        n.d["wallet"] = 0.0
+        sm = mgr.index.get(n.id)
+        if sm is not None:
+            sm["wallet"] = 0.0
+        if not items and money <= 0:
+            return 0
+        a = mgr.active.get(by) if by else None
+        hive = self.hive_of(n) or (self.hive_of(a) if a is not None else None)
+        if a is not None and is_hollow(a):
+            h = a.d.setdefault("hollow", {})
+            h.setdefault("haul", []).extend(items)
+            h["haul_money"] = round(float(h.get("haul_money", 0.0)) + money, 2)
+            h.setdefault("stats", {})["stripped"] = h.get("stats", {}).get("stripped", 0) + len(items)
+        elif hive is not None:
+            self._stow(hive, items, money)
+        tk = n.d.get("taken")
+        if isinstance(tk, dict):
+            tk["items"] = int(tk.get("items", 0)) + len(items)
+        self.s.app.broadcast({"t": "fx", "kind": "hollow_strip", "id": n.id, "pos": [round(v, 2) for v in n.pos], "n": len(items)})
+        try:
+            from . import captive_mind as CM
+            CM.on_stripped(self, n, by, len(items), money)
+        except Exception:
+            errors.report("the Hollow: the mind on being stripped", who=n.id)
+        return len(items)
+
+    def strip_record(self, rec):
+        items, money = U.strip_items(rec)
+        return items, money
+
+    def _stow(self, hive, items, money=0.0):
+        """Into the hive's stores: the vaults when they are loaded, else the vault queue (filled in when they are)."""
+        if money:
+            hive["money"] = round(float(hive.get("money", 0.0)) + float(money), 2)
+        if not items:
+            return
+        if self.logi is not None:
+            try:
+                self.logi.store(hive, items)
+                return
+            except Exception:
+                errors.report("the Hollow: storing items")
+        hive.setdefault("vault_q", []).extend(items)
+
+    def deposit(self, hive, items, money=0.0, why="haul"):
+        self._stow(hive, items, money)
+
+    def mark_taken(self, d, hive, by, how="grab", stage="held"):
+        """The abduction record on a person (record dict): created once, its stage moved on after."""
+        tk = d.get("taken")
+        now = round(self.now(), 1)
+        if not isinstance(tk, dict) or tk.get("hive") != hive["id"]:
+            tk = {"hive": hive["id"], "by": by, "t": now, "how": how, "from": _vec(d.get("pos") or [0, 0, 0]), "town": d.get("town"),
+                  "mark": False, "stage": stage, "items": 0, "known": {}}
+            d["taken"] = tk
+            if d["id"] not in hive.setdefault("captives", []):
+                hive["captives"].append(d["id"])
+                hive["stats"]["taken"] = hive["stats"].get("taken", 0) + 1
+        tk["stage"] = stage
+        d.setdefault("med", {"plasma": 0.0, "bone": 1.0, "hush": 0.0, "strain": 0.0, "hoarse": 0.0, "memgap": [], "mark": False})
+        return tk
+
+    def unhook(self, n, keep_crown=False):
+        """Off a tow tether, out of a ship's beam; the crown off too unless kept (a crowned worker going to her seat)."""
+        n.d.pop("tether", None)
+        n.d.pop("beam", None)
+        if not keep_crown and n.d.get("crown"):
+            try:
+                from . import holds as HOLDS
+                HOLDS.crown_off(self, n, why="device")
+            except Exception:
+                n.d.pop("crown", None)
+
+    def take(self, n, by=None, how="grab"):
+        """The moment someone is taken (a Reaper's grab, the beam's lift, a lure sprung): everything she carries is gone,
+        she is the hive's - out of her party, off her expedition, missing from her town.  Live (n in the world)."""
+        mgr = self.s.npcs
+        a = mgr.active.get(by) if by else None
+        hive = self.hive_of(a) if a is not None else None
+        if hive is None:
+            hive = self.hive_at(n.pos, r=600.0) or (next(iter(self.hives.values())) if self.hives else None)
+        if hive is None or not target_ok(n.sex, n.age, n.alive):
+            return None
+        self._unparty(n.id)
+        self.strip(n, by, why="take")
+        tk = self.mark_taken(n.d, hive, by, how=how, stage="taken")
+        X = getattr(self.s, "explorers", None)
+        if X is not None:
+            try:
+                ex = X.expedition_of(n.id)
+                if ex is not None:
+                    X._drop_member(ex, n.id, "taken")
+                    self.learn_explorer(hive, n.id, n.d)
+            except Exception:
+                errors.report("the Hollow: an explorer taken")
+        sm = mgr.index.get(n.id)
+        if sm is not None:
+            sm["ax"] = "captive"
+            sm["taken"] = {"hive": hive["id"], "stage": "taken"}
+            sm.pop("travel", None)
+            sm.pop("exp", None)
+        n.d.pop("exp", None)
+        try:
+            if self.watch is not None:
+                self.watch.on_taken(n, hive, by, how)
+        except Exception:
+            errors.report("the Hollow: the town hears of a disappearance")
+        self.log("%s was taken (%s)." % (n.name, how), hive["id"])
+        return tk
+
+    def abduct_record(self, hive, nid, how="raid", by=None):
+        """Someone out of the world taken (a background mission): stripped, the hive's, put through the intake."""
+        mgr = self.s.npcs
+        if nid in mgr.active:
+            n = mgr.active[nid]
+            if self.take(n, by, how) is None:
+                return False
+            return True
+        sm = mgr.index.get(nid)
+        rec = mgr.load_record(nid)
+        if sm is None or rec is None or not sm.get("alive") or not target_ok(sm.get("sex"), sm.get("age")):
+            return False
+        self._unparty(nid)
+        items, money = U.strip_items(rec)
+        self._stow(hive, items, money)
+        rec["pos"] = list(sm.get("pos") or rec.get("pos") or [hive["x"], hive["y"], hive["z"]])
+        self.mark_taken(rec, hive, by, how=how, stage="taken")
+        rec["taken"]["items"] = len(items)
+        X = getattr(self.s, "explorers", None)
+        if X is not None:
+            try:
+                ex = X.expedition_of(nid)
+                if ex is not None:
+                    X._drop_member(ex, nid, "taken")
+                    self.learn_explorer(hive, nid, rec)
+            except Exception:
+                errors.report("the Hollow: an explorer taken (background)")
+        rec.pop("exp", None)
+        mgr._write(rec)
+        sm.update({"ax": "captive", "wallet": 0.0})
+        sm["taken"] = {"hive": hive["id"], "stage": "taken"}
+        sm.pop("travel", None)
+        sm.pop("exp", None)
+        try:
+            if self.watch is not None:
+                self.watch.on_taken_record(nid, rec, hive, how)
+        except Exception:
+            errors.report("the Hollow: the town hears of a disappearance (background)")
+        self.log("%s vanished (%s)." % (rec.get("name", nid), how), hive["id"])
+        self.intake_record(hive, nid)
+        return True
+
+    def _unparty(self, nid):
+        p = self.s.player
+        mgr = self.s.npcs
+        if nid in getattr(p, "party", ()):
+            try:
+                p.party.remove(nid)
+            except ValueError:
+                pass
+        n = mgr.active.get(nid)
+        if n is not None:
+            n.d["party"] = False
+            n.d.pop("party_wait", None)
+            if getattr(p, "leash", None) == nid:
+                try:
+                    mgr.collar_off(n, None, why="hollow")
+                except Exception:
+                    p.leash = None
+            mgr.engaged.pop(nid, None)
+            for k in [k for k, v in list(mgr.convos.items()) if k == nid or (v or {}).get("with") == nid]:
+                mgr.convos.pop(k, None)
+        sm = mgr.index.get(nid)
+        if sm is not None:
+            sm["party"] = False
+            sm.pop("travel", None)
+
+    def learn_explorer(self, hive, nid, rec):
+        """An explorer taken: where she is from is known at once, however far (her guild's tokens, her maps); her guild's
+        whole map is read out later on the Memory Loom."""
+        tid = rec.get("town")
+        t = self.town(tid)
+        if t is not None:
+            self.learn_town(hive, t, how="explorer", by=nid)
+
+    def learn_town(self, hive, t, how="seen", by=None):
+        k = hive.setdefault("known", {})
+        if t["id"] in k:
+            return False
+        k[t["id"]] = {"x": t["x"], "z": t["z"], "t": round(self.now(), 1), "how": how, "by": by, "name": t.get("name")}
+        self.log("%s learned of %s (%s)." % (_cap(hive["name"]), t.get("name"), how), hive["id"])
+        return True
+
+    # ------------------------------------------------------------------ the intake
+    def intake_record(self, hive, nid):
+        """Someone just brought in (out of the world): through the Maw (marked, scanned) and to her first station."""
+        mgr = self.s.npcs
+        rec = mgr.load_record(nid)
+        if rec is None:
+            return
+        med = rec.setdefault("med", {})
+        med["mark"] = True
+        tk = rec.get("taken") or {}
+        tk["mark"] = True
+        rec["taken"] = tk
+        mgr._write(rec)
+        dev = self.first_station(hive, rec)
+        if dev is not None and self.devices.put_record(nid, dev["id"], None, by=hive.get("cantor"), how=tk.get("how", "raid")) is None:
+            return
+        pens = hive.get("pens") or []
+        if pens:
+            pen = min(pens, key=lambda p: len(p.get("occ") or ()))
+            self.pen_put_record(hive, pen, nid)
+
+    def first_station(self, hive, rec_or_n):
+        """Where the Cantor sends someone first: the frantic and the hurt to a Hush Cradle, the rest where the doctrine
+        wants stock (a free slot), else a stasis berth; None: a pen."""
+        d = rec_or_n if isinstance(rec_or_n, dict) else rec_or_n.d
+        med = d.get("med") or {}
+        order = []
+        if med.get("hush", 0.0) < 0.3:
+            order.append("cradle")
+        order += {"harvest": ["frame", "cocoon", "berth"], "labor": ["berth", "frame"], "archive": ["memory", "echo", "berth"],
+                  "transport": ["berth", "frame"], "choir": ["organ", "berth"]}.get(hive.get("doctrine"), ["berth"])
+        for kind in order:
+            for dev in self.devices.devices_of(hive, kind):
+                if dev.get("on", True) and not dev.get("broken") and self.devices.free_slot(dev) is not None:
+                    return dev
+        return None
+
+    # ------------------------------------------------------------------ freed and escaped
+    def on_freed(self, hive, nid, by, dev=None):
+        hive["alarm"] = clamp(hive.get("alarm", 0.0) + 0.35)
+        hive["stats"]["freed"] = hive["stats"].get("freed", 0) + 1
+        self.log("%s was freed from %s." % (self.name_of(nid), (KINDS.get(dev["kind"]).noun if dev else "a pen")), hive["id"])
+        try:
+            from . import alien_mind as AM
+            AM.on_alarm(self, hive, "freed", nid, by)
+        except Exception:
+            errors.report("the Hollow: the alarm")
+
+    def escaped(self, nid, hive=None, why="escaped"):
+        """She is out of the hive's reach: an ordinary person again (with a scar on her hand and the memory)."""
+        mgr = self.s.npcs
+        sm = mgr.index.get(nid)
+        hive = hive or self.hives.get(((sm or {}).get("taken") or {}).get("hive"))
+        if sm is not None:
+            sm.pop("ax", None)
+            sm.pop("taken", None)
+            sm.pop("pinned", None)
+        n = mgr.active.get(nid)
+        d = n.d if n is not None else None
+        if d is not None:
+            tk = d.pop("taken", None)
+            d["was_taken"] = {"hive": (tk or {}).get("hive"), "t": (tk or {}).get("t"), "back": round(self.now(), 1), "why": why}
+            med = d.setdefault("med", {})
+            if med.get("mark"):
+                med["mark"] = "scar"
+            d.pop("tether", None)
+            d.pop("crown", None)
+        if hive is not None:
+            if nid in hive.get("captives", []):
+                hive["captives"].remove(nid)
+            for p in hive.get("pens") or ():
+                if nid in (p.get("occ") or ()):
+                    p["occ"].remove(nid)
+            hive["stats"]["lost"] = hive["stats"].get("lost", 0) + 1
+            hive["alarm"] = clamp(hive.get("alarm", 0.0) + 0.2)
+            self.log("%s got away from %s." % (self.name_of(nid), hive["name"]), hive["id"])
+        try:
+            if self.watch is not None:
+                self.watch.on_back(nid, hive, why)
+        except Exception:
+            errors.report("the Hollow: someone back home")
+
+    def on_capture(self, n):
+        """Creative mode: someone the Hollow holds (or one of them) drawn into a capsule - out of every hold; a captive
+        set down later is free (the hive lost her)."""
+        if n.d.get("ahold"):
+            self.devices.release(n, "capture")
+        try:
+            from . import holds as HOLDS
+            if n.d.get("tether"):
+                HOLDS.tether_off(self, n, why="capture")
+            if n.d.get("crown"):
+                HOLDS.crown_off(self, n, why="capture")
+        except Exception:
+            n.d.pop("tether", None)
+            n.d.pop("crown", None)
+        n.d.pop("beam", None)
+        if not is_hollow(n) and (n.d.get("taken") or (self.s.npcs.index.get(n.id) or {}).get("ax")):
+            self.escaped(n.id, why="capsule")
+
+    # ================================================================== the beat
+    def step(self, dt):
+        s = self.s
+        now = self.now()
+        if not self.rolled:
+            self._roll_wait += dt
+            if self._roll_wait > 2.0:
+                self._maybe_roll()
+        self._found_step()
+        try:
+            self.devices.step(dt)
+        except Exception:
+            errors.report("the Hollow: the devices")
+        if self.ships is not None:
+            try:
+                self.ships.step(dt)
+            except Exception:
+                errors.report("the Hollow: the ships")
+        if self.logi is not None:
+            try:
+                self.logi.step(dt)
+            except Exception:
+                errors.report("the Hollow: logistics")
+        if self.watch is not None:
+            try:
+                self.watch.step(dt)
+            except Exception:
+                errors.report("the Hollow: the town watch")
+        tt = s.tick_n * 0.05
+        if tt - self._t1 < 1.0:
+            return
+        self._t1 = tt
+        if not self.hives:
+            return
+        p = s.player
+        self._activation(p)
+        self._visits(p)
+        for hive in list(self.hives.values()):
+            if hive.get("dead"):
+                continue
+            near = math.hypot(hive["x"] - p.pos[0], hive["z"] - p.pos[2]) < 220
+            last = self._beat.get(hive["id"])
+            if last is None:
+                self._beat[hive["id"]] = now
+                continue
+            every = NEAR_EVERY if near else FAR_EVERY
+            if now - last < every:
+                continue
+            dtc = min(GAME_DAY, now - last)
+            self._beat[hive["id"]] = now
+            try:
+                self._hive_beat(hive, dtc, now, near)
+            except Exception:
+                errors.report("the Hollow: a hive's beat", who=hive.get("id"))
+
+    def _hive_beat(self, hive, dtc, now, near):
+        # 1. power: the dynamo's walkers and burnt lumen against what the devices draw
+        made = 0.0
+        need = 0.02
+        for dev in hive["devices"].values():
+            k = KINDS.get(dev["kind"])
+            if k is None:
+                continue
+            if dev["kind"] == "dynamo":
+                made += 0.35 * sum(1 for o in dev.get("occ") or () if o)
+            if any(dev.get("occ") or ()) and k.draw:
+                need += k.draw * sum(1 for o in dev.get("occ") or () if o)
+        if made < need and hive.get("lumen", 0) > 0:
+            burn = min(hive["lumen"], max(1, int(math.ceil((need - made) * dtc / 600.0))))
+            if dtc >= 1 and random.random() < min(1.0, dtc / 120.0):
+                hive["lumen"] -= burn
+            made = need
+        bal = made - need
+        was = hive.get("power", 1.0)
+        hive["power"] = round(clamp(was + bal * dtc / 300.0), 4)
+        if was > 0.05 >= hive["power"]:
+            self.log("The power failed in %s." % hive["name"], hive["id"])
+            self.devices.power_fail(hive)
+        # 2. reach: the Choir Organ's voices (and the Cantor alive)
+        voices = sum(1 for dev in self.devices.devices_of(hive, "organ") for o in dev.get("occ") or () if o)
+        want = clamp(0.25 + 0.15 * voices) if hive.get("cantor") else 0.1
+        hive["reach"] = round(hive.get("reach", 0.5) + (want - hive.get("reach", 0.5)) * min(1.0, dtc / 200.0), 4)
+        # 3. alarm fades
+        hive["alarm"] = round(max(0.0, hive.get("alarm", 0.0) - dtc / 600.0), 4)
+        # 4. the devices at work, background occupants
+        self.devices.work(hive, dtc, now)
+        # 5. its people out of the world (missions, rounds)
+        try:
+            from . import cantor as CANTOR
+            CANTOR.advance(self, hive, dtc, now, near)
+        except Exception:
+            errors.report("the Hollow: the missions", who=hive.get("id"))
+        try:
+            from . import alien_mind as AM
+            AM.bg_hive(self, hive, dtc, now, near)
+        except Exception:
+            errors.report("the Hollow: the hive's people (background)", who=hive.get("id"))
+        # 6. the Cantor decides
+        if now - self._cantor.get(hive["id"], -1e9) >= CANTOR_EVERY:
+            self._cantor[hive["id"]] = now
+            try:
+                from . import cantor as CANTOR
+                CANTOR.decide(self, hive, now, near)
+            except Exception:
+                errors.report("the Hollow: the Cantor", who=hive.get("id"))
+        # 7. escaped people: a captive loose far enough from her hive is free
+        mgr = self.s.npcs
+        for nid in list(hive.get("captives") or ()):
+            sm = mgr.index.get(nid)
+            if sm is None or not sm.get("alive"):
+                hive["captives"].remove(nid)
+                continue
+            tk = sm.get("taken") or {}
+            if tk.get("stage") == "loose":
+                pos = sm.get("pos")
+                if pos and math.hypot(pos[0] - hive["x"], pos[2] - hive["z"]) > ESCAPED_R:
+                    self.escaped(nid, hive)
+
+    # ------------------------------------------------------------------ activation of the hive's people
+    def _activation(self, p):
+        mgr = self.s.npcs
+        px, pz = p.pos[0], p.pos[2]
+        from ..sim.npcs import MAX_ACTIVE
+        cand = []
+        for hive in self.hives.values():
+            ids = list(hive.get("units") or ()) + list(hive.get("captives") or ())
+            for nid in ids:
+                if nid in mgr.active:
+                    continue
+                sm = mgr.index.get(nid)
+                if sm is None or not sm.get("alive") or not sm.get("ax") or sm.get("state") == "capsule":
+                    continue
+                pos = sm.get("pos") if sm.get("pos_valid") else None
+                if not pos:
+                    continue
+                d = math.hypot(pos[0] - px, pos[2] - pz)
+                if d < ACTIVE_R:
+                    cand.append((d, nid, pos))
+        cand.sort(key=lambda c: c[0])
+        for d, nid, pos in cand:
+            if len(mgr.active) >= MAX_ACTIVE + HIVE_EXTRA:
+                break
+            self.activate(nid, pos)
+
+    def activate(self, nid, pos=None):
+        """Bring one of the hive's people into the world exactly where the hive has them."""
+        mgr = self.s.npcs
+        sm = mgr.index.get(nid)
+        if sm is None or nid in mgr.active:
+            return mgr.active.get(nid)
+        pos = pos or sm.get("pos")
+        if not pos:
+            return None
+        n = mgr.activate(nid, at=list(pos))
+        if n is None:
+            return None
+        rec_ah = n.d.get("ahold")
+        if rec_ah:
+            hive, dev = self.devices.get(rec_ah.get("dev"))
+            if dev is None or dev["occ"][rec_ah.get("slot", 0)] not in (None, nid):
+                n.d.pop("ahold", None)
+            else:
+                dev["occ"][rec_ah.get("slot", 0)] = nid
+                self.devices._pin(n, rec_ah)
+                self.devices.held.add(nid)
+        else:
+            n.pos = [float(pos[0]), float(pos[1]), float(pos[2])]
+            n.vel = [0.0, 0.0, 0.0]
+        try:
+            from . import alien_mind as AM
+            if is_hollow(n):
+                AM.on_activate(self, n)
+        except Exception:
+            errors.report("the Hollow: an alien comes into the world", who=nid)
+        try:
+            from . import holds as HOLDS
+            HOLDS.on_activate(self, n)
+        except Exception:
+            errors.report("the Hollow: a held person comes into the world", who=nid)
+        return n
+
+    def _visits(self, p):
+        """The player walking inside a hive's walls: visited (fast travel there from now on; the map knows it)."""
+        for hive in self.hives.values():
+            if hive.get("visited") or hive.get("dead"):
+                continue
+            if self.inside(hive, p.pos):
+                hive["visited"] = True
+                hive["found_by"] = p.id
+                hive["visited_t"] = round(self.now(), 1)
+                self.s.notify("world", "You stand inside %s - a hive of the Hollow." % hive["name"])
+                self.log("The player found %s." % hive["name"], hive["id"])
+                self.broadcast_hives()
+
+    # ================================================================== the browser
+    def hive_list(self):
+        out = []
+        for h in self.hives.values():
+            out.append({"id": h["id"], "name": h["name"], "alien": h.get("alien_name"), "x": h["x"], "z": h["z"], "y": h["y"],
+                        "r": HIVE_R, "visited": bool(h.get("visited")), "alive": not h.get("dead"), "near": h.get("near"),
+                        "size": h.get("size"), "doctrine": h.get("doctrine") if h.get("visited") else None})
+        return out
+
+    def broadcast_hives(self):
+        try:
+            self.s.app.broadcast({"t": "hollow", "kind": "hives", "list": self.hive_list()})
+        except Exception:
+            pass
+
+    def on_join(self, conn):
+        self.s.send(conn, {"t": "hollow", "kind": "hives", "list": self.hive_list()})
+
+    def places(self):
+        """Hive places for /api/travel (sim/travel.py): always listed, travel only once visited (survival)."""
+        return [{"id": "hive:" + h["id"], "kind": "hive", "name": h["name"], "x": h["x"], "z": h["z"], "r": HIVE_R,
+                 "visited": bool(h.get("visited")), "alive": not h.get("dead")} for h in self.hives.values()]
+
+    def travel_spot(self, hid):
+        h = self.hives.get(hid)
+        if h is None:
+            return None
+        g = (h.get("a") or {}).get("gate_out")
+        if g:
+            return [g[0] + 0.5, g[1] + 0.01, g[2] + 0.5]
+        return [h["x"] + 0.5, h["y"] + 1.01, h["z"] - HALF - 4.5]
+
+    def snapshots(self, ppos):
+        if self.ships is None:
+            return []
+        try:
+            return self.ships.snapshots(ppos)
+        except Exception:
+            errors.report("the Hollow: ship snapshots")
+            return []
+
+    def http_get(self, path, q):
+        if path == "hollow/ufos":
+            lst = []
+            if self.ships is not None:
+                try:
+                    lst = self.ships.api_list()
+                except Exception:
+                    errors.report("the Hollow: the ships for the map")
+            return 200, {"t": round(self.now(), 1), "list": lst}, "json"
+        if path == "hollow/hives":
+            return 200, {"t": round(self.now(), 1), "list": self.hive_list()}, "json"
+        if path == "hollow/debug":
+            return 200, self.debug(), "json"
+        return None
+
+    def debug(self):
+        mgr = self.s.npcs
+        out = {"rolled": self.rolled, "option": self.option(), "hives": []}
+        for h in self.hives.values():
+            devs = {}
+            for dev in h["devices"].values():
+                e = devs.setdefault(dev["kind"], [0, 0])
+                e[0] += int(dev.get("slots", 1))
+                e[1] += sum(1 for o in dev.get("occ") or () if o)
+            out["hives"].append({"id": h["id"], "name": h["name"], "x": h["x"], "z": h["z"], "y": h["y"], "rot": h["rot"],
+                                 "doctrine": h["doctrine"], "size": h["size"], "power": h.get("power"), "reach": h.get("reach"),
+                                 "alarm": h.get("alarm"), "lumen": h.get("lumen"), "parts": h.get("parts"),
+                                 "units": len(self.units_of(h)), "captives": len(self.captives_of(h)), "devices": devs,
+                                 "known": sorted((h.get("known") or {}).keys()), "missions": h.get("missions"),
+                                 "active": sum(1 for nid in (h.get("units") or []) + (h.get("captives") or []) if nid in mgr.active)})
+        if self.ships is not None:
+            try:
+                out["ships"] = self.ships.api_list()
+            except Exception:
+                pass
+        out["events"] = self.events[-20:]
+        return out
+
+    # ------------------------------------------------------------------ messages
+    def on_message(self, conn, msg):
+        t = msg.get("t")
+        if t in ("hdev_open", "hdev_act", "hdev_cfg", "hdev_close"):
+            return self.devices.on_message(conn, msg)
+        if t == "hollow_admin":
+            self.admin(conn, msg)
+            return True
+        return False
+
+    def admin(self, conn, msg):
+        op = msg.get("op")
+        p = self.s.player
+        if op == "hive_found":
+            pos = msg.get("pos") or p.pos
+            try:
+                x, z = float(pos[0]), float(pos[2] if len(pos) > 2 else pos[1])
+            except (TypeError, ValueError, IndexError):
+                return
+            towns = [t for t in self.s.towns if not t.get("destroyed")]
+            town = min(towns, key=lambda t: math.hypot(t["x"] - x, t["z"] - z)) if towns else None
+            h = self.found_hive(town, at=(x, z) if msg.get("here") else None, why="admin") if town else None
+            self.s.send(conn, {"t": "notify", "kind": "world" if h else "info",
+                               "text": ("%s grew near %s." % (_cap(h["name"]), town.get("name"))) if h else
+                               "No hive could grow there."})
+            return
+        if op == "ufo_fly":
+            pos = msg.get("pos") or [p.pos[0], p.pos[2]]
+            try:
+                x, z = float(pos[0]), float(pos[-1])
+            except (TypeError, ValueError, IndexError):
+                return
+            hive = self.nearest_hive(x, z)
+            if hive is None or self.ships is None:
+                self.s.send(conn, {"t": "notify", "kind": "info", "text": "There is no hive to send a ship from."})
+                return
+            u = self.ships.launch(hive, {"kind": "fly", "tx": x, "tz": z, "by": "admin"})
+            self.s.send(conn, {"t": "notify", "kind": "world", "text": "A harrow-ship rises from %s." % hive["name"] if u else
+                               "The hive has no ship ready."})
+
+    def nearest_hive(self, x, z, alive=True):
+        best = None
+        for h in self.hives.values():
+            if alive and h.get("dead"):
+                continue
+            d = math.hypot(h["x"] - x, h["z"] - z)
+            if best is None or d < best[0]:
+                best = (d, h)
+        return best[1] if best else None
+
+    # ------------------------------------------------------------------ F6: send a ship at someone
+    def ufo_check(self, nid):
+        """May a ship be sent for this person (F6)?  {"ok", "why", "hive"}."""
+        mgr = self.s.npcs
+        sm = mgr.index.get(nid) or {}
+        n = mgr.active.get(nid)
+        sex = n.sex if n is not None else sm.get("sex")
+        age = n.age if n is not None else sm.get("age")
+        alive = n.alive if n is not None else sm.get("alive")
+        if not alive:
+            return {"ok": False, "why": "Not alive.", "hive": None}
+        if is_hollow(n.d if n is not None else (mgr.load_record(nid) or {})):
+            return {"ok": False, "why": "One of the Hollow.", "hive": None}
+        if not target_ok(sex, age, True):
+            return {"ok": False, "why": "The Hollow take only adult women.", "hive": None}
+        if sm.get("ax") or (n is not None and (n.d.get("ahold") or n.d.get("taken"))):
+            return {"ok": False, "why": "Already held by the Hollow.", "hive": None}
+        if (n is not None and n.d.get("display")) or sm.get("state") == "capsule":
+            return {"ok": False, "why": "Held elsewhere.", "hive": None}
+        if self.ships is not None and self.ships.after(nid):
+            return {"ok": False, "why": "A ship is already on its way for her.", "hive": None}
+        pos = (n.pos if n is not None else sm.get("pos")) or [0, 0, 0]
+        h = self.nearest_hive(pos[0], pos[2])
+        return {"ok": True, "why": None if h else "No hive yet: one will grow near her town first.",
+                "hive": h["name"] if h else None}
+
+    def ufo_abduct(self, nid, conn=None):
+        """F6: a ship sent for her (founding a hive near her town first if the world has none near enough)."""
+        chk = self.ufo_check(nid)
+        if not chk["ok"]:
+            if conn is not None:
+                self.s.send(conn, {"t": "notify", "kind": "info", "text": chk["why"]})
+            return False
+        mgr = self.s.npcs
+        sm = mgr.index.get(nid) or {}
+        n = mgr.active.get(nid)
+        pos = (n.pos if n is not None else sm.get("pos")) or None
+        town = self.town(sm.get("town"))
+        if pos is None and town is not None:
+            pos = [town["x"], 64, town["z"]]
+        if pos is None:
+            return False
+        hive = self.nearest_hive(pos[0], pos[2])
+        if hive is None or math.hypot(hive["x"] - pos[0], hive["z"] - pos[2]) > 1600:
+            near = town or min(self.s.towns, key=lambda t: math.hypot(t["x"] - pos[0], t["z"] - pos[2]))
+            hive = self.found_hive(near, why="ufo")
+            if hive is None:
+                if conn is not None:
+                    self.s.send(conn, {"t": "notify", "kind": "info", "text": "No hive could grow near her."})
+                return False
+        if self.ships is None:
+            return False
+        u = self.ships.launch(hive, {"kind": "abduct", "target": nid, "by": "admin"})
+        if conn is not None:
+            self.s.send(conn, {"t": "notify", "kind": "world" if u else "info",
+                               "text": ("A harrow-ship rises from %s, seeking %s." % (hive["name"], sm.get("name") or nid)) if u else
+                               "The hive's ship is not ready."})
+        return bool(u)
+
+    # ------------------------------------------------------------------ world edits
+    def on_block_broken(self, x, y, z, bid, meta, tile, cause):
+        if bid in B.DEVICE_KIND:
+            self.devices.on_block_broken(x, y, z, bid, meta, tile, cause)
+        hive = self.hive_at((x, y, z), r=HIVE_R + 8)
+        if hive is not None and cause and cause[0] == "player":
+            hive["alarm"] = clamp(hive.get("alarm", 0.0) + (0.25 if B.BLOCKS[bid]["name"] in ("hollow_door", "hollow_bars") else 0.03))
+            try:
+                from . import alien_mind as AM
+                AM.on_alarm(self, hive, "noise", None, cause[1] if len(cause) > 1 else None, pos=(x, y, z))
+            except Exception:
+                errors.report("the Hollow: the alarm (a block broken)")
+
+    def shutdown(self):
+        pass

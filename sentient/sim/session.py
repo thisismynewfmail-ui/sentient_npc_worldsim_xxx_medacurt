@@ -191,6 +191,10 @@ class Session:
         from .display import DisplayStands
         self.displays = DisplayStands(self)
         self.subsystems.append(self.displays)
+        # the Hollow: alien hives near the towns, their people, their machines, their ships (see sentient/hollow/)
+        from ..hollow.manager import HollowManager
+        self.hollow = HollowManager(self)
+        self.subsystems.append(self.hollow)
 
     def apply_settings(self, s):
         g = s.get("gameplay", {})
@@ -1167,6 +1171,8 @@ class Session:
         lst = [e.snapshot() for e in self.entities.near(p.pos, 64)][:200]
         lst += self.npcs.snapshots(p.pos)
         lst += self.creatures.snapshots(p.pos)
+        if getattr(self, "hollow", None) is not None:
+            lst += self.hollow.snapshots(p.pos)         # harrow-ships in the sky (hollow/ufo.py)
         self.app.broadcast({"t": "ents", "list": lst, "tick": self.tick_n})
 
     # ------------------------------------------------------------------ http extras
