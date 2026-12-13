@@ -64,6 +64,27 @@ def brain(br, ctx, n, out, add, sch):
     return False
 
 
+def human(br, ctx, n, out, add, sch):
+    """Candidates for an ordinary person while the world has hives: the town watch's (terror, the curfew, the missing
+    searched for, guards going for a revealed alien) and, for one of the hive's captives loose or in a pen, hers."""
+    s = getattr(ctx, "s", None)
+    H = getattr(s, "hollow", None) if s is not None else None
+    if H is None or not H.hives:
+        return
+    try:
+        if n.d.get("taken"):
+            from . import captive_mind as CM
+            fn = getattr(CM, "candidates", None)
+            if fn is not None:
+                fn(br, ctx, n, out, add, sch)
+        if H.watch is not None:
+            fn = getattr(H.watch, "candidates", None)
+            if fn is not None:
+                fn(br, ctx, n, out, add, sch)
+    except Exception:
+        errors.report("the Hollow: a person's candidates", who=n.id)
+
+
 def switch_ok(n, act):
     """Brain.switch's gate: a hold lets only its own actions start."""
     d = n.d

@@ -444,6 +444,8 @@ class Brain:
         add(0.08, A.Idle, "Just a moment")
         # --- explorers v2: out on an expedition (or a miner who saw ore in the rock): see ai/journey.py -------------
         JOURNEY.candidates(self, ctx, n, out, add, sch, exposed)
+        # --- the Hollow near: terror of them, the curfew, the missing searched for, a captive in their pens ---------
+        HOLLOW.human(self, ctx, n, out, add, sch)
         # --- on a chain: nothing else happens while someone holds it ---------------------------------------------
         holder = ctx.leash_holder(n) if hasattr(ctx, "leash_holder") else None
         if holder and not n.body.unconscious:

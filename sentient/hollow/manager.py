@@ -840,6 +840,19 @@ class HollowManager:
         except Exception:
             errors.report("the Hollow: someone back home")
 
+    def carried(self, n, dt, gh, now):
+        """The update of someone carried (in a ship's beam, slung behind a Reaper): her carrier places her body every tick
+        (ufo.py, holds.py); here the mind goes on (holds.update_carried) - or, if that fails, she simply stays put."""
+        try:
+            from . import holds as HOLDS
+            fn = getattr(HOLDS, "update_carried", None)
+            if fn is not None:
+                return fn(self, n, dt, gh, now)
+        except Exception:
+            errors.report("the Hollow: someone carried", who=n.id)
+        n.vel = [0.0, 0.0, 0.0]
+        n.mind.decay(dt)
+
     def on_capture(self, n):
         """Creative mode: someone the Hollow holds (or one of them) drawn into a capsule - out of every hold; a captive
         set down later is free (the hive lost her)."""
@@ -881,6 +894,11 @@ class HollowManager:
                 self.logi.step(dt)
             except Exception:
                 errors.report("the Hollow: logistics")
+        try:
+            from . import holds as HOLDS
+            HOLDS.step(self, dt)
+        except Exception:
+            errors.report("the Hollow: tethers and crowns")
         if self.watch is not None:
             try:
                 self.watch.step(dt)
@@ -921,8 +939,8 @@ class HollowManager:
             k = KINDS.get(dev["kind"])
             if k is None:
                 continue
-            if dev["kind"] == "dynamo":
-                made += 0.35 * sum(1 for o in dev.get("occ") or () if o)
+            if dev["kind"] == "dynamo" and not (dev.get("st") or {}).get("jam") and not dev.get("broken"):
+                made += 0.35 * sum(1 for o in dev.get("occ") or () if o)     # (a jammed axle makes nothing)
             if any(dev.get("occ") or ()) and k.draw:
                 need += k.draw * sum(1 for o in dev.get("occ") or () if o)
         if made < need and hive.get("lumen", 0) > 0:

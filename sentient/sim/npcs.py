@@ -1152,6 +1152,8 @@ class NPCManager:
             return self.s.displays.update_held(n, dt, gh, now)     # held in a Display Stand's field (sim/display.py)
         if n.d.get("ahold") and getattr(self.s, "hollow", None) is not None:
             return self.s.hollow.devices.update_held(n, dt, gh, now)    # held in a Hollow device (hollow/devices.py)
+        if (n.d.get("beam") or (n.d.get("tether") or {}).get("sling")) and getattr(self.s, "hollow", None) is not None:
+            return self.s.hollow.carried(n, dt, gh, now)    # lifted in a ship's beam, or slung limp behind a Reaper
         env = self.s.weather.env_at(n.pos)
         env["warmth"] = C.outfit_warmth(n.outfit)
         if getattr(n, "near_fire", False):
