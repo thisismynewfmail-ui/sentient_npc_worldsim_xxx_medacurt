@@ -692,6 +692,8 @@ export class NPCMenu {
     this.logEl = h('div', { class: 'talklog scroll', style: { marginTop: '10px' } });
     b.appendChild(this.logEl);
     this.renderLog();
+    // one of the Hollow while you are in creative mode (F4): it does not perceive you - nothing to say to it
+    if (m.unaware) { b.appendChild(h('div', { class: 'muted', style: { marginTop: '8px' } }, m.name + " doesn't notice you.")); return; }
     const inp = h('input', { type: 'text', placeholder: 'Say something to ' + m.name + '...', style: { flex: 1 }, autofocus: true });
     const send = () => { const v = inp.value.trim(); if (!v) return; inp.value = ''; this.addLog('p', 'You: ' + v); this.thinking = true; this.renderLog(); g.link.send({ t: 'npc_talk', id: m.id, text: v }); };
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') send(); e.stopPropagation(); });

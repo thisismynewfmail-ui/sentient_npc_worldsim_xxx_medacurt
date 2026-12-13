@@ -9,6 +9,7 @@ the hive's beat (work), outside her own update.  Her mind hears "feelers", "mark
 player walking through the arch only makes the feelers twitch.  It holds nobody for long: no capacity.
 """
 from ..core import errors
+from . import player_hidden
 from .devices import register, KINDS
 from .dev_basic import Maw as _Maw
 
@@ -193,6 +194,8 @@ class Maw(_Maw):
 
     def _twitch(self, H, dev):
         """Someone the hive did not bring walking under the arch: the feelers twitch after them, nothing more."""
+        if player_hidden(H.s):
+            return                                  # (creative mode: nobody is there for the hive)
         p = H.s.player
         a = dev["a"]
         if abs(p.pos[0] - (a[0] + 0.5)) > 1.6 or abs(p.pos[2] - (a[2] + 0.5)) > 1.6 or not (a[1] - 0.5 <= p.pos[1] <= a[1] + 3.5):

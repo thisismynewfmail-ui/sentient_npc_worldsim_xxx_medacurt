@@ -430,7 +430,8 @@ def main():
                 return n_ + sum(int(it.get("n", 1)) for it in hive.get("vault_q") or () if it and it.get("k") == "chitin_plate")
             before = vault_items()
             drone.d["hollow"]["haul"] = [I.make("chitin_plate", 3), I.make("chitin_plate", 2)]
-            ok = ticks(3600, 10, lambda i: vault_items() > before)
+            # (its own haul gone, and plates in a vault: another unit's plate put away meanwhile does not end the wait)
+            ok = ticks(3600, 10, lambda i: not drone.d["hollow"].get("haul") and vault_items() > before)
             check(not drone.d["hollow"].get("haul"), "the Drone's haul is put away")
             check(ok is not None, "the plates are in a vault (%d -> %d)" % (before, vault_items()))
 

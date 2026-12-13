@@ -21,7 +21,8 @@ chord falters.  With the power gone or the Cantor dead the crown goes slack and 
 Interface (manager.py, devices.py and hooks.py call these; nothing here raises out of a public call):
     tether_on(H, n, holder, sling=None)      the clamp on her throat, its cord in holder's claw (or the player's hand)
     tether_off(H, n, why, by=None)           freed, rescued, holder_dead, holder_down, holder_gone, broke_free;
-                                              quietly: device, intake, pen, crown, capture, admin, death
+                                              quietly: device, intake, pen, crown, capture, admin, death, transfer,
+                                              stand (the gallery's), ufo (aboard a harrow-ship)
     crown_on(H, n, hive, by)                 the crown clamped on
     crown_off(H, n, why, by=None, conn=None) prised (a rescuer: she convulses), power / cantor (it goes slack);
                                               quietly: device (the hive takes it off to put her elsewhere), capture,
@@ -70,7 +71,7 @@ CROWN_PACE = 1.35       # the crown walks her at this steady pace (m/s): no hesi
 GRIP0 = 0.85            # a crown's grip when it clamps on
 PULSE_S = 1.5           # a pulse fades over this long (real seconds; the snapshot's crown[1])
 POWER_FAIL = 0.05       # a hive's power at or below this: its crowns go slack (as devices.power_fail)
-QUIET = ("device", "intake", "pen", "crown", "capture", "admin", "death", "transfer")
+QUIET = ("device", "intake", "pen", "crown", "capture", "admin", "death", "transfer", "stand", "ufo")
 
 # ====================================================================== words
 # Lines the captive_lines tables do not have (yet): the crown's whispers - short, because it leaves her only a whisper -
@@ -1006,7 +1007,7 @@ def _sit_mark(n):
 def tether_off(H, n, why="freed", by=None):
     """The tether off her: freed or rescued (a rescuer broke the cord), holder_dead / holder_down / holder_gone (the cord
     fell slack), broke_free (she fought free) - her own mind takes it from there; quietly (device, intake, pen, crown,
-    capture, admin, death): the hive or the world has her another way."""
+    capture, admin, death, transfer, stand, ufo): the hive or the world has her another way."""
     try:
         _tether_off(H, n, why, by)
     except Exception:

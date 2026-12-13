@@ -231,20 +231,43 @@ class Ships:
         return busy
 
     def _pick_unit(self, hive, castes, keep=0):
-        """A free unit of one of these castes - one out of the world first (it boards unseen); keep: leave at least this
-        many of the caste at home."""
+        """A free unit of one of these castes - one out of the world first (it boards unseen), never one in the world with a
+        woman on its tether or in the middle of taking one (taken aboard, her cord would fall slack); keep: leave at least
+        this many of the caste at home."""
         mgr = self.s.npcs
         busy = self._busy_units(hive)
         for caste in castes:
             ids = self.H.units_of(hive, caste)
             if len(ids) <= keep:
                 continue
-            free = [nid for nid in ids if nid not in busy]
+            free = [nid for nid in ids if nid not in busy and not self._has_her(nid)]
             if not free:
                 continue
             free.sort(key=lambda nid: (nid in mgr.active, nid))
             return free[0]
         return None
+
+    TAKING = ("hollow_subdue", "hollow_lead", "hollow_order", "hollow_stalk", "hollow_lure")
+
+    def _has_her(self, nid):
+        """One of the hive's people in the world with a woman on its tether - or about to have one (stunning her, leading
+        her, carrying out an order, stalking, luring)."""
+        mgr = self.s.npcs
+        n = mgr.active.get(nid)
+        if n is None:
+            return False
+        if (n.d.get("hollow") or {}).get("lead"):
+            return True
+        br = mgr.brains.get(nid)
+        cur = br.current if br is not None else None
+        if cur is not None and getattr(cur, "name", None) in self.TAKING:
+            return True
+        try:
+            from . import holds as HOLDS
+            return bool(HOLDS.led_by(self.H, nid))
+        except Exception:
+            errors.report("the Hollow: who a unit leads", who=nid)
+            return False
 
     # ================================================================== launch
     def launch(self, hive, mission):

@@ -28,7 +28,7 @@ from ..items import items as I
 from ..persist import writer
 from ..life.memory import GAME_HOUR, GAME_DAY
 from ..life.npc import NPC
-from . import CASTES, CREW, DOCTRINES, TARGET_SEX, ADULT, target_ok, is_hollow, held_kind
+from . import CASTES, CREW, DOCTRINES, TARGET_SEX, ADULT, target_ok, is_hollow, held_kind, player_hidden
 from . import lore as LORE
 from . import units as U
 from . import site as SITE
@@ -1424,7 +1424,7 @@ class HollowManager:
         if bid in B.DEVICE_KIND:
             self.devices.on_block_broken(x, y, z, bid, meta, tile, cause)
         hive = self.hive_at((x, y, z), r=HIVE_R + 8)
-        if hive is not None and cause and cause[0] == "player":
+        if hive is not None and cause and cause[0] == "player" and not player_hidden(self.s):     # (creative: unheard)
             hive["alarm"] = clamp(hive.get("alarm", 0.0) + (0.25 if B.BLOCKS[bid]["name"] in ("hollow_door", "hollow_bars") else 0.03))
             try:
                 from . import alien_mind as AM
