@@ -80,6 +80,7 @@ class HollowManager:
         self._cantor = {}           # hid -> clock time of its Cantor's last decision
         self._roll_wait = 0.0
         self._visit_t = -1e9
+        self.met = False            # the player has seen one of them (or a hive) and been told what people say of them
         self._parts()
 
     # ================================================================== parts made late (they import this module)
@@ -183,7 +184,8 @@ class HollowManager:
 
     # ================================================================== persistence
     def save(self):
-        d = {"v": 1, "rolled": self.rolled, "next_id": self.next_id, "hives": self.hives, "events": self.events[-EVENTS_MAX:]}
+        d = {"v": 1, "rolled": self.rolled, "next_id": self.next_id, "hives": self.hives, "events": self.events[-EVENTS_MAX:],
+             "met": self.met}
         if self.ships is not None:
             try:
                 d["ufos"] = self.ships.to_json()
@@ -211,6 +213,7 @@ class HollowManager:
         if not isinstance(d, dict):
             d = {}
         self.rolled = bool(d.get("rolled"))
+        self.met = bool(d.get("met"))
         nid = d.get("next_id") if isinstance(d.get("next_id"), dict) else {}
         self.next_id = {"hive": int(nid.get("hive", 1) or 1), "ufo": int(nid.get("ufo", 1) or 1)}
         self.hives = {}
@@ -956,6 +959,8 @@ class HollowManager:
         p = s.player
         self._activation(p)
         self._visits(p)
+        if not self.met:
+            self._first_sight(p)
         for hive in list(self.hives.values()):
             if hive.get("dead"):
                 continue
@@ -1100,6 +1105,31 @@ class HollowManager:
             errors.report("the Hollow: a held person comes into the world", who=nid)
         return n
 
+    def _first_sight(self, p):
+        """The first time the player sees one of the Hollow in its true form (close, by a clear line of sight): what
+        people say of them, once."""
+        from ..ai import perception as P
+        eye = (p.pos[0], p.pos[1] + 1.6, p.pos[2])
+        for n in self.s.npcs.active.values():
+            if not is_hollow(n) or (n.d.get("hollow") or {}).get("form") == "mask" or not n.alive:
+                continue
+            if math.dist(n.pos, p.pos) > 22:
+                continue
+            try:
+                vis = P.raycast_visibility(self.s.world, eye, (n.pos[0], n.pos[1] + 1.2, n.pos[2]), max_steps=40)
+            except Exception:
+                vis = 1.0
+            if vis > 0.4:
+                self._tell_lore("Something stands there that is not a person: a long black skull, a carapace ribbed like "
+                                "a spine, eyes that glow green. ")
+                return
+
+    def _tell_lore(self, first):
+        if self.met:
+            return
+        self.met = True
+        self.s.notify("world", first + LORE.LORE_TEXT)
+
     def _visits(self, p):
         """The player walking inside a hive's walls: visited (fast travel there from now on; the map knows it)."""
         for hive in self.hives.values():
@@ -1110,6 +1140,7 @@ class HollowManager:
                 hive["found_by"] = p.id
                 hive["visited_t"] = round(self.now(), 1)
                 self.s.notify("world", "You stand inside %s - a hive of the Hollow." % hive["name"])
+                self._tell_lore("")
                 self.log("The player found %s." % hive["name"], hive["id"])
                 self.broadcast_hives()
 
