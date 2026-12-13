@@ -115,7 +115,15 @@ export class Input extends Emitter {
       for (const a of this.code2actions.get(c) || []) this.emit('action', a, e);
     });
     window.addEventListener('mousedown', (e) => {
-      if (this.listening && e.target !== this.canvas) { e.preventDefault(); const cb = this.listening; this.listening = null; cb(mcode(e.button)); }
+      if (this.listening && e.target !== this.canvas) {
+        const cb = this.listening; this.listening = null;
+        // (a click on a button, a tab, a close button or a field while a key is being bound - Back, the window's x, another
+        // tab - cancels the binding and does what it does; anywhere else the mouse button pressed is the new binding)
+        const ctl = e.target && e.target.closest && e.target.closest('button, .x, .tab, a, input, select, textarea');
+        if (ctl) { cb(null); return; }
+        e.preventDefault();
+        cb(mcode(e.button));
+      }
     }, true);
     window.addEventListener('mouseup', (e) => { const c = mcode(e.button); this.down.delete(c); this.released.add(c); this.emit('mouseup', e.button, e); });
     window.addEventListener('mousemove', (e) => {

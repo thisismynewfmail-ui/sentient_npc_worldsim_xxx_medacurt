@@ -54,7 +54,12 @@ export class SettingsWindow {
     i.addEventListener('keydown', (e) => e.stopPropagation());
     i.addEventListener('change', () => {
       let v = i.value;
-      if (opts.num) v = v === '' ? null : +v;
+      if (opts.num) {
+        // (blank - spaces too - is "not set"; what is not a number is not set either, and the field says so)
+        v = v.trim() === '' ? null : +v;
+        if (v !== null && !Number.isFinite(v)) v = null;
+        i.value = v ?? '';
+      }
       this.save(this._patch(path, v));
     });
     return i;
@@ -184,7 +189,7 @@ export class SettingsWindow {
     el.appendChild(this.row('Context size', this.text('llm.context', { num: true, width: '120px' }), 'Tokens the conversation may use'));
     el.appendChild(this.row('Max reply tokens', this.text('llm.max_tokens', { num: true, width: '120px' })));
     el.appendChild(this.row('Max thinking tokens', this.text('llm.max_thinking_tokens', { num: true, width: '150px', placeholder: 'endpoint default' }),
-      'The reasoning budget while Thinking is on (sent as reasoning_budget_tokens). Blank: the endpoint’s own; -1: unlimited; 0: no thinking'));
+      'How long a thinking model may reason, while Thinking is on (sent as reasoning_budget_tokens). Blank: the endpoint’s own budget; 0: no thinking'));
     el.appendChild(this.row('Thinking', this.select('llm.think', [['off', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]), 'Reasoning effort for thinking models; off is fastest'));
     el.appendChild(this.row('Use the endpoint’s sampling', this.check('llm.use_endpoint_sampling'), 'When on, the values below are not sent and the server’s own settings apply'));
     for (const k of ['temperature', 'top_p', 'top_k', 'min_p', 'repeat_penalty']) el.appendChild(this.row(titleCase(k), this.text('llm.' + k, { num: true, width: '150px', placeholder: 'endpoint default' })));

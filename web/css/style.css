@@ -295,6 +295,8 @@ h3::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 50
 #menu::after { content: ""; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: 0; transition: opacity .7s ease;
   background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 32%, rgba(0, 0, 0, .55) 100%); }
 #menu.paged::after { opacity: 1; }
+#menu .version { transition: opacity .4s ease; }
+#menu.paged .version { opacity: 0; }
 /* the page swings up into place; its rivets are driven home and a gleam runs round its brass */
 #menu .menu-page.entering { animation: page-in .64s cubic-bezier(.18, 1.22, .4, 1) var(--delay, 0s) both; }
 #menu .menu-page.leaving { animation: page-out .3s cubic-bezier(.5, 0, .9, .4) both; pointer-events: none; }
@@ -350,6 +352,14 @@ h3::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 50
   .nw-act-row { flex: 1 1 260px; }
   .nw-go { flex: 1 1 200px; }
   #menu .menu-stage { padding: 14px; }
+  #menu .newworld > .pbody { overflow-y: auto; }        /* (last resort: whatever cannot fit can still be scrolled to) */
+}
+/* narrow and short (a small window, a phone on its side): the form and the page's buttons first */
+@media (max-width: 980px) and (max-height: 560px) {
+  .nw-prev, .nw-sum { display: none; }
+  .nw-form { min-height: 80px; }
+  #menu .newworld > .pbody { padding: 8px 14px 10px; }
+  #menu .newworld > .ptitle { padding-top: 7px; padding-bottom: 6px; }
 }
 @media (max-width: 640px) {
   .nw-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }

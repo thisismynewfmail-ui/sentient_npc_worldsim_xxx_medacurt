@@ -4,8 +4,9 @@
 
   * Max thinking tokens (llm.max_thinking_tokens): off by default (blank: the endpoint's own budget); while Thinking is
     on it is sent as reasoning_budget_tokens and thinking_budget_tokens, and a reply's max_tokens grows by it (the server
-    counts the thinking against max_tokens); -1 (any negative) is unlimited and adds nothing, 0 ends the thinking at once;
-    with Thinking off nothing of it is sent; junk (text, NaN, true) sends nothing;
+    counts the thinking against max_tokens); 0 ends the thinking at once and adds nothing; a negative number is the
+    endpoint's own budget, as blank (llama-server reads -1 so) and sends nothing; a huge one is held to 2**31 - 1; with
+    Thinking off nothing of it is sent; junk (text, NaN, true) sends nothing;
   * a blank Max reply tokens falls back to 320 instead of breaking every request;
   * the request really reaches an OpenAI-compatible server (a fake one on 127.0.0.1) with those fields, and the reply's
     <think> block is stripped;
@@ -59,10 +60,11 @@ def main():
     c = LLMClient(FakeApp(think="high", max_thinking_tokens=800))
     b = c._payload([{"role": "user", "content": "hi"}], 120)
     check(b["max_tokens"] == 920 and b["reasoning_budget_tokens"] == 800, "a caller's own max_tokens grows by the budget too (%s)" % b["max_tokens"])
-    b = payload(think="low", max_thinking_tokens=-1)
-    check(b.get("reasoning_budget_tokens") == -1 and b["max_tokens"] == 320, "-1: unlimited, max_tokens unchanged")
-    b = payload(think="low", max_thinking_tokens=-50)
-    check(b.get("reasoning_budget_tokens") == -1, "any negative number is unlimited (-1)")
+    for neg in (-1, -50):
+        b = payload(think="low", max_thinking_tokens=neg)
+        check("reasoning_budget_tokens" not in b and "thinking_budget_tokens" not in b and b["max_tokens"] == 320,
+              "%d: the endpoint's own budget, as blank - nothing sent, max_tokens unchanged" % neg)
+    check(thinking_budget({"max_thinking_tokens": 1e10}) == 2 ** 31 - 1, "a huge budget is held to llama-server's limit")
     b = payload(think="low", max_thinking_tokens=0)
     check(b.get("reasoning_budget_tokens") == 0 and b["max_tokens"] == 320, "0: the thinking ends at once")
     b = payload(think="low", max_thinking_tokens=256.7)

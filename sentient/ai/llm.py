@@ -7,9 +7,10 @@
   <think> blocks are stripped from replies)
 * thinking budget ("max_thinking_tokens", Settings > AI / LLM > Max thinking tokens): while thinking is on, how many
   tokens the model may reason for, sent as reasoning_budget_tokens (llama.cpp server b9982 and later) and
-  thinking_budget_tokens (older llama.cpp builds); blank sends nothing (the endpoint's own default, e.g. llama-server
-  --reasoning-budget), -1 is unlimited, 0 ends the thinking at once. A reply's max_tokens is raised by the budget,
-  so the thinking never eats the reply (the server counts both against max_tokens)
+  thinking_budget_tokens (older llama.cpp builds); blank sends nothing - the endpoint's own budget (llama-server
+  --reasoning-budget, unlimited unless set there; a negative number means the same, as it does to llama-server) -
+  and 0 ends the thinking at once. A reply's max_tokens is raised by the budget, so the thinking never eats the reply
+  (the server counts both against max_tokens)
 * tool calling: OpenAI 'tools'; replies with tool_calls are parsed, otherwise JSON is extracted from text
 * requests run on a small worker pool so the simulation never blocks; when the endpoint is unreachable
   callers receive None and use the built-in generators (the game always works offline)
@@ -26,8 +27,9 @@ _THINK = re.compile(r"<think>.*?</think>", re.S | re.I)
 
 
 def thinking_budget(cfg):
-    """The thinking budget of the settings (llm.max_thinking_tokens) as the endpoint takes it: None (not set - blank, or
-    anything that is not a whole number: the endpoint's own default), -1 (unlimited: any negative number), or the tokens."""
+    """The thinking budget of the settings (llm.max_thinking_tokens) as the endpoint takes it: None (not sent - blank, a
+    negative number, which llama-server reads as "its own budget" anyway, or anything that is not a number: the
+    endpoint's own budget), or the tokens (0 = no thinking; at most 2**31 - 1, llama-server's limit)."""
     v = (cfg or {}).get("max_thinking_tokens")
     if v is None or isinstance(v, bool) or v == "":
         return None
@@ -37,8 +39,9 @@ def thinking_budget(cfg):
         return None
     if f != f or f in (float("inf"), float("-inf")):
         return None
-    n = int(f)
-    return -1 if n < 0 else n
+    if f < 0:
+        return None
+    return min(int(f), 2 ** 31 - 1)
 
 
 class LLMClient:

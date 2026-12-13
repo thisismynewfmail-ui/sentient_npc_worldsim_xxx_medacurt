@@ -631,11 +631,16 @@ one pressed flares green and follows the page in), a ring of brass light, a bloo
 burst from it (`_burst`), the room darkens round the middle, the great emblem rolls out of its corner, turning as it goes,
 to stand larger behind the page, and the page swings up into place, its rivets driven home one by one and a gleam running
 round its brass frame (`.menu-page.entering`). **Back** - beside Defaults above Create world on the New World page, in the
-footer of Saved worlds and of Settings (its close button too), and on the progress page once its job has failed - or
+footer of Saved worlds and of Settings (its close button too), and on the progress page once its job has failed or is
+gone (the server restarted), or while the server has not answered for ten seconds (it keeps waiting: a world that
+comes still starts the game) - or
 **Esc** sends the page away (`.leaving`) and the buttons come home in turn (`#menu.returning`); they arrive the same way
 when the menu opens. Esc is left alone while a question (`dialog.js`) or the 18+ notice is up, while a key is being
 bound in Settings, and while a world is being made. A second click while a page opens does nothing; every transition
-carries a token, so the timers of an earlier one never touch a later page. What was swept away is `inert` (nothing
+carries a token, so the timers of an earlier one never touch a later page; a world deleted while Saved worlds is open
+redraws the buttons and the welcome only when the page closes. Continue and Play load one world at a time (a double
+click asks once). While a key is being bound in Settings, a click on a button, tab, close button or field cancels the
+binding instead of becoming it. What was swept away is `inert` (nothing
 hidden can be clicked or tabbed to). With "reduce motion" asked of the system the pages simply fade. Choosing a world
 in Saved worlds marks it without drawing the list again (it keeps its place); deleting one redraws it where it was.
 

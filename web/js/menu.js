@@ -40,6 +40,7 @@ export class Menu {
     this._goTok++;
     this.mode = 'home';
     this.page = null;
+    this._homeDirty = false;
     // (arriving: the buttons come in one by one, as they do coming back from a page)
     const el = this.el = h('div', { id: 'menu', class: 'screen' + (calm() ? '' : ' arrive') }, icon('emblem', 'menu-watermark'));
     root.appendChild(el);
@@ -90,6 +91,8 @@ export class Menu {
     this.page = null;
     el.classList.remove('arrive', 'returning');
     if (mode === 'home') {
+      // (the home screen drawn again if a world was deleted while a page was open - drawn now, while it is still away)
+      if (this._homeDirty) { this._homeDirty = false; this.renderLeft(); this.renderMid(); }
       el.classList.remove('paged');
       el.dataset.page = '';
       for (const b of this.left.querySelectorAll('.chosen')) b.classList.remove('chosen');
@@ -459,7 +462,8 @@ export class Menu {
           await apiPost('delete', { dir: s.dir });
           await this.refreshSaves();
           if (!this.el) return;
-          this.renderLeft(); this.renderMid();
+          // (the buttons and the welcome count the worlds: drawn again when the page closes - not now, behind it)
+          if (this.mode === 'home') { this.renderLeft(); this.renderMid(); } else this._homeDirty = true;
           // (the list drawn again where it was, scrolled where it was)
           if (this.mode === 'load' && this.page === b) {
             const top = list.scrollTop;
@@ -490,13 +494,17 @@ export class Menu {
 
   async load(dir, from) {
     if (!matureAck()) return showMatureNotice(this.el, () => this.load(dir, from));       // Continue, Play: the 18+ notice first
+    // (one at a time: the second click of a double click on Continue asked again, was told "busy" and left that
+    // message standing over the game the first had started)
+    if (this._loading) return;
+    this._loading = true;
     try {
       const st = await apiGet('state');
       if (st.session && st.world && this.saves.find((s) => s.dir === dir && s.name === st.world)) { this.boot.startGame(); return; }
       const r = await apiPost('load', { dir });
       if (!r.ok) throw new Error('Busy, try again in a moment.');
       this.progress('Loading', from);
-    } catch (e) { uiAlert(e.message, { title: 'Not now', icon: 'hourglass' }); }
+    } catch (e) { uiAlert(e.message, { title: 'Not now', icon: 'hourglass' }); } finally { this._loading = false; }
   }
 
   // a world being made or loaded: its page, until the game starts (or it fails: then Back)
@@ -512,6 +520,13 @@ export class Menu {
     const chron = h('div', { class: 'chronicle hidden' });
     const box = panel(label, { cls: 'progress-page', noclose: true, icon: 'hourglass' });
     const foot = h('div', { class: 'row page-foot hidden' }, this._backBtn());
+    // Back is offered once the job has failed - or is gone (the server restarted: no job, no world) - or while the
+    // server has not answered for a while (the page keeps waiting: if the world comes, the game still starts)
+    let lost = 0, down = 0;
+    const fail = (text) => {
+      msg.textContent = text; msg.style.color = '#ff7a6a';
+      this._progFailed = true; foot.classList.remove('hidden'); box.classList.add('failed');
+    };
     box.body.appendChild(h('div', { class: 'bar', style: { width: '100%' } }, bar));
     box.body.appendChild(msg);
     box.body.appendChild(chron);
@@ -541,6 +556,8 @@ export class Menu {
       try {
         const st = await apiGet('state');
         if (!alive()) return;
+        if (down >= 25 && !st.job) { fail('The server came back without this world being made. Go back and try again.'); return; }
+        if (down) { down = 0; if (this._progFailed && st.job && !st.job.error) { this._progFailed = false; foot.classList.add('hidden'); box.classList.remove('failed'); msg.style.color = ''; } }
         const j = st.job || {};
         bar.style.width = Math.round((j.progress || 0) * 100) + '%';
         msg.textContent = (j.label || '').startsWith('Year ') ? 'Writing history' : (j.label || '');
@@ -550,13 +567,16 @@ export class Menu {
           for (const line of lines.slice(Math.max(0, lines.length - (total - told)))) queue.push(line);
           told = total;
         }
-        if (j.error) {
-          msg.textContent = 'Failed: ' + j.error; msg.style.color = '#ff7a6a';
-          this._progFailed = true; foot.classList.remove('hidden'); box.classList.add('failed');
-          return;
-        }
+        if (j.error) { fail('Failed: ' + j.error); return; }
         if (j.done && st.session) { this.boot.startGame(); return; }
-      } catch (e) { msg.textContent = 'Waiting for the server...'; }
+        // (no job, or one done without a world, poll after poll: nothing is coming)
+        lost = (!st.job || (j.done && !st.session)) ? lost + 1 : 0;
+        if (lost >= 10) { fail('The world was not made or loaded (the server may have restarted). Go back and try again.'); return; }
+      } catch (e) {
+        down += 1;
+        if (down >= 25 && !this._progFailed) fail('The server does not answer. Still waiting - or go back.');
+        else if (!this._progFailed) msg.textContent = 'Waiting for the server...';
+      }
       setTimeout(poll, 400);
     };
     poll();
