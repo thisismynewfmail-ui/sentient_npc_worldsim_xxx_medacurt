@@ -14,9 +14,9 @@ What these lean on is called guarded (a missing or broken part never stops an al
 dev_vine.bowl(H, hive, dev), Cocoon.crack(H, hive, dev, by), dev_loom.collect(H, hive, dev), Frame.restart(H, hive, dev,
 by), dev_dynamo.unjam(H, hive, dev, by), dev_fixtures start(H, hive, dev, mask) / rest(H, n, dtc) / speak(H, hive, dev,
 on)), gallery.py (place, study), the harrow-ships (ufo.py: a crew's "board" and "fetch" tasks), the line tables
-(alien_lines.py, captive_lines.py) and the manager (take, strip, deposit, learn_town).  Hard rules kept here: only adult women are ever
-stunned or taken (target_ok, checked again at the moment of taking); items are taken, never clothes (manager.strip); the
-lash stuns and stops the moment she is down.
+(alien_lines.py, captive_lines.py) and the manager (take, strip, deposit, learn_town).  Hard rules kept here: only
+adult women are ever stunned or taken (target_ok, checked again at the moment of taking); items are taken, never clothes
+(manager.strip); the lash stuns and stops the moment she is down.
 """
 import importlib
 import math
@@ -569,7 +569,8 @@ def ship_spot(ctx, u):
     if land and u.get("state") == "landed":
         return [int(land[0]), int(land[1]), int(land[2])]
     p = u.get("pos") or [0.0, 0.0, 0.0]
-    return ground_cell(ctx, p[0], p[2], y_ref=p[1] - 3.0) or [int(math.floor(p[0])), int(math.floor(p[1] - 2.5)), int(math.floor(p[2]))]
+    return ground_cell(ctx, p[0], p[2], y_ref=p[1] - 3.0) or \
+        [int(math.floor(p[0])), int(math.floor(p[1] - 2.5)), int(math.floor(p[2]))]
 
 
 SHIP_R = 5.0    # close enough to a ship to be taken aboard (ufo.BOARD_R is 6)
@@ -1155,7 +1156,8 @@ class HollowSubdue(HollowAction):
             if (self.mover is None and self.search is None) or self.repath <= 0:
                 self.repath = 0.8
                 run = d > 5.0 or her.anim == "run"
-                if not self.route(npc, ctx, feet(tp), near=min(reach * 0.75, 1.4), run=run, max_nodes=1500):
+                if not self.route(npc, ctx, feet(tp), near=min(reach * 0.75, 1.4), run=run,
+                                  max_nodes=4000 if self.kw.get("known") else 1500):   # (into a house from a field)
                     return "fail"
             self.walk(npc, ctx, dt, run=d > 5.0 or her.anim == "run")
             return "fail" if self.t > 45.0 else "run"
@@ -3052,4 +3054,7 @@ class HollowBoard(HollowAction):
             return "run"
         self.stand(npc)
         self.glance(npc, dt)
+        self.wait_t = getattr(self, "wait_t", 0.0) + dt
+        if task.get("k") == "fetch" and self.wait_t > 8.0:
+            return "done"                           # (the woman not brought out yet: think again - another try at her)
         return "run"

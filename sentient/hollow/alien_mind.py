@@ -18,6 +18,9 @@ and knows (orders, missions, alarm, power) and from chance.  The actions are in 
 
 The human reactions an alien's body would otherwise set off (a flinch, running off screaming at a blow, a touch read as
 welcome) are numbed on activation: what hurt it, its own mind sees (_wounds) - and a blow also tears a Mask's face.
+
+A harrow-ship's crew follows the ship's tasks (ufo.py): "board" (to the ship before it lifts, or back to it), "fetch"
+(set down near a woman under a roof: in after her, the lash or the sting, and out to the ship with her), "ufo" (aboard).
 """
 import math
 import random
@@ -164,10 +167,11 @@ def _wounds(H, ctx, n, rt, now):
     return tear
 
 
-def _ship_task(H, ctx, n, h, task, add):
+def _ship_task(H, ctx, n, h, task, add, health=1.0):
     """ufo.py's tasks: "board" (to the ship before it lifts, or back to it), "fetch" (set down near a woman under a roof:
-    go in, stun her, take her and carry her out to the ship, which takes her aboard; then aboard itself).  False when the
-    ship is gone or no longer waiting (the task is dropped: the unit goes its own way home)."""
+    go in, stun her, take her and carry her out to the ship, which takes her aboard; then aboard itself).  Gravely hurt,
+    it lets her go and makes for the ship.  False when the ship is gone or no longer waiting (the task is dropped: the
+    unit goes its own way home)."""
     u = AA.ship_of(H, task.get("ufo"))
     waiting = u is not None and (u.get("state") == "landed" or (u.get("state") == "docked" and u.get("mission")))
     if not waiting:
@@ -177,12 +181,15 @@ def _ship_task(H, ctx, n, h, task, add):
         nid = task.get("target")
         her = ctx.active.get(nid) if nid else None
         if her is not None and AA.holder_of(her) == n.id:
-            add(6.0, AA.HollowLead, "Out. The ship.", target=her.id, to="ship:" + u["id"])
-            return True
-        if her is not None and nid not in (u.get("cargo") or ()) and target_ok(her.sex, her.age, her.alive) and \
-                AA.HollowSubdue._ok(her, n.id):
-            add(6.0, AA.HollowSubdue, "Under their roof. Bring her out.", target=her.id, how="stun", lash=True, known=True,
-                to="ship:" + u["id"])
+            if health >= 0.22:
+                add(6.0, AA.HollowLead, "Out. The ship.", target=her.id, to="ship:" + u["id"])
+                return True
+            AA.untether(H, her, "holder_hurt")      # (too hurt to carry her: preserve itself)
+            h.pop("lead", None)
+        elif her is not None and health >= 0.35 and nid not in (u.get("cargo") or ()) and \
+                target_ok(her.sex, her.age, her.alive) and AA.HollowSubdue._ok(her, n.id):
+            add(6.0, AA.HollowSubdue, "Under their roof. Bring her out.", target=her.id, how="stun",
+                lash=AA.caste_of(n) != "keeper", known=True, to="ship:" + u["id"])   # (a Keeper stings, a Reaper lashes)
             return True
     add(6.0, AA.HollowBoard, "The ship. Aboard.", ufo=u["id"])
     return True
@@ -257,15 +264,17 @@ def candidates(brain, ctx, n, out, add, sch):
             m = AA.mission_of(hive, n)
             if m is not None:
                 m["state"] = "back"
-    # -- never in a town's streets in its true form by day (nor, a face gone, at any hour)
-    if h.get("form") != "mask" and AA.town_at(ctx, n.pos) is not None and (k == "lure" or AA.daylight(ctx) >= 0.35):
+    # -- never in a town's streets in its true form by day (nor, a face gone, at any hour) - unless a ship set it down
+    #    there to fetch someone: then its way out is the ship
+    if h.get("form") != "mask" and AA.town_at(ctx, n.pos) is not None and (k == "lure" or AA.daylight(ctx) >= 0.35) \
+            and k not in ("board", "fetch"):
         add(3.0, AA.HollowRetreat, "Seen. Home. Now.")
 
     # -- a harrow-ship's crew (ufo.py): aboard, back aboard, or sent in under a roof after the woman it came for
     if k in ("crew", "ufo"):
         add(6.0, AA.HollowCrew, "The ship. Hold.")
         return out
-    if k in ("board", "fetch") and _ship_task(H, ctx, n, h, task, add):
+    if k in ("board", "fetch") and _ship_task(H, ctx, n, h, task, add, health):
         return out
 
     # -- gravely hurt: home to mend (preserve), letting go of a captive it cannot keep
@@ -440,10 +449,10 @@ def _keeper(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
         o = best[1]
         add(0.9 + 0.8 * obey - min(0.4, best[0] / 150.0) + (0.4 if o.get("to") == "maw" else 0.0), AA.HollowOrder,
             "%s. The Cantor wills it." % ("To the Maw" if o.get("to") == "maw" else "Move her"), target=o["id"])
-    # the caged fed
-    pen = _hungry_pen(H, ctx, hive)
+    # the caged fed (the hungrier, the sooner: before the Cantor's routine moves)
+    pen, hunger = _hungry_pen(H, ctx, hive)
     if pen is not None and not AA.claimed(H, "feed:" + pen["id"], n.id, now, ttl=120.0):
-        add(0.55 + 0.5 * tend, AA.HollowFeed, "Gel. Hunger thins the yield.", pen=pen["id"])
+        add(0.55 + 0.5 * tend + 2.0 * max(0.0, hunger - 0.45), AA.HollowFeed, "Gel. Hunger thins the yield.", pen=pen["id"])
     # a round among the stock
     stand = _stock_spot(ctx, hive)
     if stand:
@@ -452,11 +461,13 @@ def _keeper(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
 
 
 def _hungry_pen(H, ctx, hive):
-    """A pen whose people (in the world) are hungry and have no bowl lying by them."""
+    """A pen whose people (in the world) are hungry and have no bowl lying by them, and how hungry: (pen, hunger) or
+    (None, 0)."""
     for p in hive.get("pens") or ():
         occ = [ctx.active.get(nid) for nid in p.get("occ") or ()]
         occ = [o for o in occ if o is not None and o.alive and not o.body.unconscious]
-        if not occ or max(o.body.hunger for o in occ) < 0.45:
+        hunger = max((o.body.hunger for o in occ), default=0.0)
+        if hunger < 0.45:
             continue
         cells = p.get("cells") or []
         if not cells or not p.get("inside"):
@@ -464,8 +475,8 @@ def _hungry_pen(H, ctx, hive):
         mid = cells[len(cells) // 2]
         if any(e.item.get("k") == "hollow_gel" for e in ctx.s.entities.near((mid[0] + 0.5, mid[1] + 0.5, mid[2] + 0.5), 3.0)):
             continue
-        return p
-    return None
+        return p, hunger
+    return None, 0.0
 
 
 def _stock_spot(ctx, hive):
