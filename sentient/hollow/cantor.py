@@ -106,6 +106,14 @@ def _succession(H, hive):
 def _order(H, hive, nid, to_dev, why):
     """Move someone to a device: at once if she is out of the world, else an order for a Keeper."""
     mgr = H.s.npcs
+    n = mgr.active.get(nid)
+    if n is not None and n.d.get("crown") and not n.d.get("ahold") and to_dev["kind"] in ("loom", "dynamo", "vine"):
+        try:
+            from . import holds as HOLDS
+            HOLDS.crown_task(H, n, {"k": "vine" if to_dev["kind"] == "vine" else "device", "dev": to_dev["id"]})
+            return                                  # (the crown walks her there itself)
+        except Exception:
+            errors.report("the Cantor: a crowned worker's task", who=nid)
     if nid in mgr.active:
         orders = hive.setdefault("orders", [])
         if not any(o.get("id") == nid for o in orders):
@@ -265,7 +273,9 @@ def _rested(H, hive):
 
 
 def _capacity_left(H, hive):
-    return H.devices.capacity(hive) + sum(len(p.get("cells") or ()) for p in hive.get("pens") or ()) - len(H.captives_of(hive))
+    mgr = H.s.npcs
+    held = [nid for nid in H.captives_of(hive) if ((mgr.index.get(nid) or {}).get("taken") or {}).get("stage") != "gallery"]
+    return H.devices.capacity(hive) + sum(len(p.get("cells") or ()) for p in hive.get("pens") or ()) - len(held)
 
 
 def _missions(H, hive, now, rng):
@@ -374,6 +384,15 @@ def _ground(H, x, z):
         return 65.0
 
 
+def _carry(H, unit, sm):
+    """Whoever the unit carries on its tether goes where it goes."""
+    for nid in _towed(H, unit):
+        s2 = H.s.npcs.index.get(nid)
+        if s2 is not None and sm.get("pos"):
+            s2["pos"] = list(sm["pos"])
+            s2["pos_valid"] = True
+
+
 def _move(H, sm, to, speed, dtc):
     pos = sm.get("pos") or to
     dx, dz = to[0] - pos[0], to[2] - pos[2]
@@ -405,6 +424,10 @@ def _advance_one(H, hive, m, dtc, now):
         return False                           # in the world: the live mind carries it (alien_mind.py)
     home = _home_pos(hive)
     m["t"] = round(now, 1)
+    try:
+        _carry(H, unit, sm)
+    except Exception:
+        errors.report("the Hollow: a woman carried home", who=unit)
     if m["kind"] == "seek":
         if m["state"] == "out" and now < m.get("out_until", now):
             ang = m.get("dir", 0.0)
@@ -464,7 +487,23 @@ def _advance_one(H, hive, m, dtc, now):
     return False
 
 
+def _towed(H, unit):
+    """Who a unit out of the world is carrying on its tether (the index mirror sm["tow"], set by holds.tether_on)."""
+    mgr = H.s.npcs
+    return [nid for nid, s in mgr.index.items() if s.get("tow") == unit and s.get("alive") and nid not in mgr.active]
+
+
 def _home(H, hive, unit, sm):
+    mgr = H.s.npcs
+    for nid in _towed(H, unit):
+        rec = mgr.load_record(nid)
+        if rec is not None:
+            rec.pop("tether", None)
+            rec["pos"] = list(sm.get("pos") or rec.get("pos") or [hive["x"], hive["y"], hive["z"]])
+            mgr._write(rec)
+        s2 = mgr.index.get(nid) or {}
+        s2.pop("tow", None)
+        H.intake_record(hive, nid)                 # (home with her: through the Maw, to her first station)
     rec = H.s.npcs.load_record(unit)
     if rec is not None and rec.get("hollow"):
         rec["hollow"]["task"] = {"k": "idle"}

@@ -1,0 +1,887 @@
+"""The Hollow's four devices that work on the body - the Transport Rack's stasis berth, the Harvest Frame and its Lumen
+Gland, the Lithic Cocoon and the Hush Cradle (sentient/hollow/dev_berth.py, dev_frame.py, dev_cocoon.py,
+dev_cradle.py) - and the body's bone density (sentient/life/body.py):
+
+  (a) with a real person (an adult woman made by make_npc) in fake hive and device records, her body run by the device
+      framework's own held body step (devices.Devices._body):
+      * Body.bone: at 1.0 a hit is exactly what it was before the field existed (the old code, copied here, run side by
+        side on the same random stream); at 0.6 bones break more often; it is saved, and it comes back by itself;
+      * a frame session lowers her blood and raises med.plasma to the Cantor's rotation; the draw slows past 0.2 blood
+        loss and never takes her past 0.32; a gem sets for every 250 ml (existing gem items only), drops onto the
+        line with its effect, and counts in the hive's stats and lumen; halting stops the draw (and the gland's blood
+        runs back); the hive's Wright restarts it;
+      * a cocoon takes her bone down to the floor of 0.6 and no further, grows geodes, and crack() gives gems and starts
+        over; cut out, ripe geodes fall at its foot;
+      * a cradle sedates without knocking anyone out (a frantic woman only for her first 40 s), keeps her alive, and
+        makes her recover three times as fast as anywhere else;
+      * a berth changes nothing in her body over two game days; its mist thins with the power and she wakes once;
+      * one background step of a game day lands where many small ones do (no overshoot), and back in the world her
+        body takes what the background did (the frame's draw on the blood clock, the cocoon's bone);
+  (b) in a real world with hives (world option "always"): the player goes to a hive, a woman in a frame and one in a
+      cocoon are in the world; time runs; her blood falls, gems come down the line (or into a vault), the other's bone
+      falls; the panel's halt works through the framework; the world is saved and loaded and the devices' state is
+      kept.
+
+    python tests/test_hollow_body_devices.py [seed]          (a few seconds, then about a minute for the world)
+"""
+import copy
+import json
+import math
+import os
+import random
+import shutil
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+FAILS = []
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what)
+    if not ok:
+        FAILS.append(what)
+
+
+# ====================================================================================================== fakes
+class _Clock:
+    def __init__(self):
+        self.t = 1000.0
+        self.scale = 1.0
+
+
+class _App:
+    def __init__(self):
+        self.sent = []
+
+    def broadcast(self, m):
+        self.sent.append(m)
+
+
+class _Entities:
+    def __init__(self):
+        self.drops = []
+
+    def drop(self, item, pos, vel=None, owner=None, delay=0.6, thrown_by=None):
+        self.drops.append((dict(item), list(pos), owner))
+
+
+class _NPCs:
+    def __init__(self):
+        self.index = {}
+        self.active = {}
+
+    def _death(self, n, cause):
+        n.state = "dead"
+        n.body.alive = False
+        n.body.cause_of_death = cause
+
+
+class _Player:
+    def __init__(self):
+        self.pos = [10000.0, 60.0, 10000.0]
+        self.id = "p"
+
+
+class _S:
+    def __init__(self):
+        self.clock = _Clock()
+        self.npcs = _NPCs()
+        self.app = _App()
+        self.entities = _Entities()
+        self.player = _Player()
+        self.sent = []
+
+    def send(self, conn, m):
+        self.sent.append(m)
+
+
+class _Logi:
+    def __init__(self):
+        self.stored = []
+        self.line = []
+
+    def store(self, hive, items):
+        self.stored.extend(dict(i) for i in items)
+
+    def drop_on_line(self, hive, item, near):
+        self.line.append(dict(item))
+        return True
+
+
+class _Devs:
+    def __init__(self):
+        self.touched = 0
+
+    def touch(self, dev, now=False):
+        dev["v"] = int(dev.get("v", 1)) + 1
+        self.touched += 1
+
+
+class FakeH:
+    """What the device kinds use of the HollowManager (session.hollow)."""
+    def __init__(self, wright=True):
+        self.s = _S()
+        self.logi = _Logi()
+        self.devices = _Devs()
+        self.logs = []
+        self.wright = wright
+
+    def now(self):
+        return self.s.clock.t
+
+    def log(self, text, hive=None, kind="hollow"):
+        self.logs.append(text)
+
+    def units_of(self, hive, caste=None):
+        return ["w1"] if self.wright and caste == "wright" else []
+
+    def deposit(self, hive, items, money=0.0, why="haul"):
+        self.logi.store(hive, items)
+
+
+def woman(seed=3, nid="c1", age=30.0):
+    from sentient.life.npc import make_npc, NPC
+    d = make_npc(random.Random(seed), nid, None, None, sex="f", age=age)
+    n = NPC(d)
+    n.d["med"] = {"plasma": 0.0, "bone": 1.0, "hush": 0.0, "strain": 0.0, "hoarse": 0.0, "memgap": [], "mark": True}
+    return n
+
+
+def a_hive(doctrine="harvest"):
+    return {"id": "h1", "name": "the test hive", "doctrine": doctrine, "power": 1.0, "lumen": 10, "alarm": 0.0,
+            "stats": {"gems": 0, "geodes": 0}, "x": 0, "z": 0}
+
+
+def a_device(kind, a=(0, 60, 0), did=None):
+    from sentient.hollow import devices as D
+    dev = {"id": did or "h1:%s:1" % kind, "kind": kind, "a": list(a), "f": 0, "stand": [a[0], a[1], a[2] - 1], "room": "hall",
+           "slots": 1, "occ": [None], "cfg": {}, "st": {}, "on": True, "v": 1, "out": 0, "t": 0.0}
+    dev["st"] = D.KINDS[kind].st0(dev)
+    return dev
+
+
+def put(H, hive, dev, n, slot=0):
+    """What Devices._put does that the kinds see: the hold record, the slot, the index mirror, then on_enter."""
+    from sentient.hollow import devices as D
+    k = D.KINDS[dev["kind"]]
+    now = H.now()
+    ah = {"dev": dev["id"], "kind": dev["kind"], "slot": slot, "by": None, "hive": hive["id"], "t": round(now, 1),
+          "last": round(now, 1), "how": "keeper", "at": [0, 0, 0], "yaw": 0.0, "m": "enter"}
+    n.d["ahold"] = ah
+    dev["occ"][slot] = n.id
+    H.s.npcs.active[n.id] = n
+    H.s.npcs.index[n.id] = {"alive": True, "med": dict(n.d["med"]), "sex": "f", "age": n.age}
+    k.on_enter(H, hive, dev, slot, n, ah, now)
+    return k, ah
+
+
+class _Self:
+    def __init__(self, s):
+        self.s = s
+
+
+def held(H, hive, dev, n, ah, secs, slot=0, each=None):
+    """`secs` real seconds of the framework's held update: the body ten times a second (devices.Devices._body, the hive's
+    air, fed), the kind's tick once a second, the index mirror copied, the device at work.  Returns [(t, event)]."""
+    from sentient.hollow import devices as D
+    k = D.KINDS[dev["kind"]]
+    fs = _Self(H.s)
+    rt = {"ev": []}
+    out = []
+    sc = H.s.clock.scale
+    for i in range(int(secs)):
+        for _ in range(10):
+            H.s.clock.t += sc / 10.0
+            D.Devices._body(fs, n, k, hive, dev, ah, rt, 0.1, H.s.clock.t)
+            if not n.alive:
+                return out
+        for e in k.tick(H, hive, dev, slot, n, ah, sc, H.s.clock.t) or []:
+            out.append((H.s.clock.t, e))
+        H.s.npcs.index[n.id]["med"] = dict(n.d.get("med") or {})
+        ah["last"] = round(H.s.clock.t, 1)
+        if k.work(H, hive, dev, sc, H.s.clock.t):
+            H.devices.touch(dev)
+        if each is not None:
+            each(i)
+    return out
+
+
+# ====================================================================================================== the old hit
+_OLD_MULT = {"blunt": 1.0, "cut": 1.0, "pierce": 1.1, "firearm": 1.35, "fall": 1.0, "burn": 0.8, "bite": 1.0}
+
+
+def old_hit(self, part=None, dmg=10.0, dtype="blunt", source=None, rng=None, armor=0.0):
+    """Body.hit as it was before the bone field (copied verbatim but for the module's names)."""
+    from sentient.life.body import PARTS, HIT_WEIGHTS, ORGANS, BONES
+    rng = rng or random
+    if not self.alive:
+        return []
+    if self.god:
+        self.sense(part or "chest", "impact", min(1.0, dmg / 30.0), source)
+        return ["shrug"]
+    if part is None:
+        r = rng.random() * sum(HIT_WEIGHTS.values())
+        for k, w in HIT_WEIGHTS.items():
+            r -= w
+            if r <= 0:
+                part = k
+                break
+        part = part or "chest"
+    p = self.parts[part]
+    mult = _OLD_MULT.get(dtype, 1.0)
+    dmg = max(0.0, dmg * mult * (1 - armor))
+    p["hp"] = max(0.0, p["hp"] - dmg)
+    ev = []
+    frac = PARTS[part]
+    if dtype in ("cut", "pierce", "firearm", "bite"):
+        bleed = dmg * frac[1] * {"cut": 1.3, "pierce": 1.0, "firearm": 1.6, "bite": 0.9}[dtype] * 0.9
+        p["bleed"] += bleed
+        p["dressed"] = False
+        ev.append("bleeding")
+    if dtype in ("blunt", "fall") and BONES.get(part) and dmg > p["max"] * 0.35 and rng.random() < 0.55:
+        if not p["frac"]:
+            p["frac"] = True
+            ev.append("fracture:" + BONES[part])
+    if dtype == "burn":
+        p["burn"] = min(1.0, p["burn"] + dmg / p["max"])
+    organs = ORGANS.get(part, [])
+    if organs and rng.random() < frac[2] * min(1.0, dmg / 15.0) * (1.6 if dtype in ("pierce", "firearm") else 0.7):
+        o = rng.choice(organs)
+        self.organs[o] = max(0.0, self.organs[o] - min(1.0, dmg / 40.0))
+        ev.append("organ:" + o)
+        if o in ("carotid",):
+            p["bleed"] += 25.0
+        if o == "lungs":
+            self.spo2 -= 6
+    p["pain"] = min(1.0, p["pain"] + dmg / p["max"] * 0.9 + (0.3 if p["frac"] else 0))
+    self.adrenaline = min(1.0, self.adrenaline + 0.25)
+    self.sense(part, "pain", min(1.0, dmg / 20.0), source, {"dtype": dtype})
+    if part == "head" and dmg > 12 and rng.random() < 0.45 and not self.immortal:
+        self.consciousness = min(self.consciousness, 0.25)
+        ev.append("knockout")
+    if self.immortal:
+        self._immortal_floor()
+    self._check_death()
+    if not self.alive:
+        ev.append("death")
+    return ev
+
+
+# ====================================================================================================== (a) units
+def t_load():
+    import subprocess
+    print("-- the kinds load, whichever module is imported first")
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    for m in ("dev_cradle", "dev_frame", "dev_cocoon", "dev_berth", "devices"):
+        code = ("import sys; sys.path.insert(0, %r)\nimport sentient.hollow.%s\nfrom sentient.hollow import devices as D\n"
+                "print(sorted((k, type(D.KINDS[k]).__module__.rsplit('.', 1)[-1]) for k in ('berth', 'cocoon', 'cradle', 'frame')))"
+                % (ROOT, m))
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env, timeout=120)
+        want = "[('berth', 'dev_berth'), ('cocoon', 'dev_cocoon'), ('cradle', 'dev_cradle'), ('frame', 'dev_frame')]"
+        check(r.stdout.strip().endswith(want) and "Error" not in r.stderr, "%s imported first: all four kinds registered%s"
+              % (m, "" if r.stdout.strip().endswith(want) else " - " + (r.stdout + r.stderr)[-300:]))
+
+
+def t_bone():
+    from sentient.life.body import Body, PARTS
+    print("-- Body.bone")
+    b = Body(60, 1.65, 0.5, "f", 30)
+    check(b.bone == 1.0 and b.to_json().get("bone") == 1.0, "a new body's bone is sound (1.0) and saved")
+    same = 0
+    total = 0
+    parts = list(PARTS.keys())
+    for seed in range(400):
+        r0 = random.Random(seed)
+        b1 = Body(r0.uniform(45, 90), 1.7, r0.random(), "f", 30)
+        if seed % 7 == 0:
+            b1.immortal = True
+        b2 = copy.deepcopy(b1)
+        ok = True
+        for j in range(12):
+            part = r0.choice(parts + [None, None])
+            dmg = r0.uniform(0, 45)
+            dtype = r0.choice(("blunt", "fall", "cut", "pierce", "firearm", "burn", "bite", "blunt", "fall"))
+            armor = r0.choice((0.0, 0.0, 0.3))
+            ra, rb = random.Random(seed * 100 + j), random.Random(seed * 100 + j)
+            e1 = b1.hit(part, dmg, dtype, None, ra, armor)
+            e2 = old_hit(b2, part, dmg, dtype, None, rb, armor)
+            total += 1
+            if e1 != e2 or ra.getstate() != rb.getstate():
+                ok = False
+        j1, j2 = b1.to_json(), b2.to_json()
+        j1.pop("bone", None)
+        j2.pop("bone", None)
+        if ok and j1 == j2 and b1.sensations == b2.sensations:
+            same += 1
+    check(same == 400, "at bone 1.0 every hit is exactly what the old code did: events, body, random stream (%d/400 bodies, %d hits)"
+          % (same, total))
+
+    def fractures(bone, n=4000):
+        rng = random.Random(42)
+        got = 0
+        for _ in range(n):
+            bb = Body(60, 1.65, 0.5, "f", 30)
+            bb.bone = bone
+            if any(e.startswith("fracture") for e in bb.hit("l_shin", rng.uniform(5, 20), "fall", None, rng)):
+                got += 1
+        return got / float(n)
+    f1, f8, f6 = fractures(1.0), fractures(0.8), fractures(0.6)
+    check(f6 > f8 > f1 * 1.2 and f1 > 0.05, "a lower bone breaks more easily (falls on the shin: %.2f at 1.0, %.2f at 0.8, %.2f at 0.6)"
+          % (f1, f8, f6))
+    bb = Body(60, 1.65, 0.5, "f", 30)
+    bb.bone = 0.6
+    b2 = Body.from_json(bb.to_json())
+    check(abs(b2.bone - 0.6) < 1e-9, "the bone density survives to_json / from_json")
+    for _ in range(240):
+        b2.tick(5.0, {"temp_c": 20.0, "sheltered": True, "warmth": 1.0, "exertion": 0.08})
+    check(abs(b2.bone - (0.6 + 0.05)) < 0.004, "it comes back by itself at about 0.05 a game day (%.4f after a day)" % b2.bone)
+    b3 = Body(60, 1.65, 0.5, "f", 30)
+    for _ in range(100):
+        b3.tick(5.0, {"temp_c": 20.0})
+    check(b3.bone == 1.0, "a sound bone stays exactly 1.0 through the ticks")
+    b4 = Body(60, 1.65, 0.5, "f", 30)
+    b4.bone = "junk"
+    check(b4.bone_density() == 1.0 and b4.hit("l_shin", 5.0, "fall", None, random.Random(1)) is not None,
+          "a nonsense value reads as sound bone (no error)")
+
+
+def t_frame():
+    from sentient.items import items as I
+    from sentient.hollow import devices as D
+    from sentient.hollow import dev_frame as FR
+    print("-- the Harvest Frame")
+    random.seed(11)
+    H = FakeH()
+    H.s.player.pos = [3.0, 60.0, 3.0]                  # near enough to see the gems drop
+    hive = a_hive("harvest")
+    dev = a_device("frame")
+    n = woman(3)
+    b = n.body
+    blood0 = b.blood
+    k, ah = put(H, hive, dev, n)
+    check(type(k).__module__.endswith("dev_frame") and dev["st"].get("on") is True, "the frame kind is registered and set going")
+    peak = [0.0, 1.0]
+    plasma_at_done = []
+
+    def each(i):
+        peak[0] = max(peak[0], b.blood_loss)
+        if dev["proc"].get("done") and not plasma_at_done:
+            plasma_at_done.append(n.d["med"]["plasma"])
+    t0 = time.time()
+    evs = held(H, hive, dev, n, ah, 220, each=each)
+    ms = (time.time() - t0) * 1000.0 / 220
+    ml = dev["proc"]["ml"]
+    gems = list(H.logi.line)
+    check(peak[0] > 0.15 and b.blood < blood0, "the draw lowers her blood (peak loss %.3f)" % peak[0])
+    check(dev["proc"].get("done") and 700 <= ml <= 800.5, "a session draws up to 800 ml and ends (%.0f ml)" % ml)
+    pd = plasma_at_done[0] if plasma_at_done else 0.0
+    check(0.5 <= pd <= 0.6, "it raises med.plasma to the Cantor's rotation (%.3f at the session's end)" % pd)
+    check(len(gems) == int(ml // 250) and abs(dev["st"]["gem"] - (ml / 250.0 - len(gems))) < 0.02,
+          "a gem for every 250 ml: %d gems for %.0f ml, the next %.2f grown" % (len(gems), ml, dev["st"]["gem"]))
+    check(gems and all(g["k"] in I.ITEMS and g["k"].startswith("gem_") for g in gems), "only existing gem items: %s" % [g["k"] for g in gems])
+    check(hive["stats"]["gems"] == len(gems) and hive["lumen"] == 10 + len(gems), "the hive counts them (stats %s, lumen %d)"
+          % (hive["stats"]["gems"], hive["lumen"]))
+    fxs = [m for m in H.s.app.sent if m.get("kind") == "hollow_gem"]
+    check(len(fxs) == len(gems) and all(m.get("k") in I.ITEMS and len(m.get("pos") or ()) == 3 for m in fxs),
+          "each gem drops with its effect (hollow_gem with pos and k)")
+    words = [e for _, e in evs]
+    check(words.count("gem") == len(gems) and "dizzy" in words, "her mind hears of it: %s" % sorted(set(words)))
+    check(dev["proc"]["fill"] == 0 and b.blood_loss < peak[0] - 0.05, "the gland's blood runs back when the session ends")
+    sp = k.snap(H, dev, 0, n, ah)
+    vit = k.vitals(H, dev, 0, n, H.s.npcs.index[n.id])
+    check(set(sp) == {"flow", "gem"} and set(vit) == {"plasma_ml", "deficit", "flow"} and vit["plasma_ml"] == int(round(ml)),
+          "snap %s, vitals %s" % (sp, vit))
+    print("     a session: %.0f ml in %.0f clock s, %.2f ms per held second" % (ml, 220, ms))
+
+    # the stop: put back on the frame long before her blood has come back
+    H2 = FakeH()
+    hive2 = a_hive("harvest")
+    dev2 = a_device("frame")
+    n2 = woman(23, "c2")
+    n2.body.blood = n2.body.blood_max * (1.0 - 0.27)
+    k2, ah2 = put(H2, hive2, dev2, n2)
+    mx = [0.0]
+    flows = []
+
+    def each2(i):
+        mx[0] = max(mx[0], n2.body.blood_loss)
+        flows.append((n2.body.blood_loss, dev2["st"]["flow"]))
+    evs2 = held(H2, hive2, dev2, n2, ah2, 600, each=each2)
+    slow = [f for l, f in flows if l > 0.22 and f > 0]
+    check(mx[0] <= FR.STOP_LOSS + 1e-6 and n2.alive, "the draw never takes her past %.2f blood loss (peak %.4f, alive)" % (FR.STOP_LOSS, mx[0]))
+    check(slow and max(slow) < 0.8, "past 0.2 blood loss the draw slows (flow %.2f at most, 1.0 at full speed)" % max(slow or [9]))
+    w2 = [e for _, e in evs2]
+    check("dizzy" in w2 and "cold" in w2, "dizzy and cold, low on blood: %s" % sorted(set(w2)))
+
+    # halting: the player's only lever stops it; the hive's Wright starts it again
+    H3 = FakeH()
+    hive3 = a_hive("labor")
+    dev3 = a_device("frame")
+    n3 = woman(7, "c3")
+    k3, ah3 = put(H3, hive3, dev3, n3)
+    held(H3, hive3, dev3, n3, ah3, 40)
+    acts = k3.actions(H3, hive3, dev3, "p")
+    check([a["a"] for a in acts] == ["halt"] and acts[0]["enabled"] and acts[0]["label"] == "Halt the draw",
+          "the panel offers only 'Halt the draw'")
+    ml0, fill0, loss0 = dev3["proc"]["ml"], dev3["proc"]["fill"], n3.body.blood_loss
+    check(k3.act(H3, hive3, dev3, "halt", 0, "p", "conn") and dev3["st"]["on"] is False, "halt: the draw stops (st.on False)")
+    held(H3, hive3, dev3, n3, ah3, 120)
+    check(dev3["proc"]["ml"] == ml0 and dev3["st"]["flow"] == 0.0, "no more is drawn while halted (%.0f ml)" % dev3["proc"]["ml"])
+    check(fill0 > 0 and dev3["proc"]["fill"] == 0 and n3.body.blood_loss < loss0 - 0.05, "the gland's blood runs back into her")
+    acts = k3.actions(H3, hive3, dev3, "p")
+    check(not acts[0]["enabled"] and acts[0]["why"], "halted, the action is off (%s)" % acts[0]["why"])
+    check(not k3.act(H3, hive3, dev3, "increase", 0, "p", None) and dev3["st"]["on"] is False,
+          "no other lever: an unknown action does nothing")
+    check(k3.restart(H3, hive3, dev3, "w1") and dev3["st"]["on"] is True, "the hive's Wright restarts it")
+    held(H3, hive3, dev3, n3, ah3, 20)
+    check(dev3["proc"]["ml"] > ml0, "and the draw goes on")
+    # unseen, the hive's Wright comes round by itself
+    k3.act(H3, hive3, dev3, "halt", 0, "p", None)
+    H3.s.clock.t += FR.HALT_WAIT + 1
+    k3.work(H3, hive3, dev3, 1.0, H3.s.clock.t)
+    check(dev3["st"]["on"] is True, "far from the player a halted frame is started again after %d game hours" % (FR.HALT_WAIT / 50))
+    flds = k3.fields(None, None, {"cfg": {}})
+    check([f["k"] for f in flds] == ["glow"] and k3.clean_cfg({"glow": "#AABBCC", "x": 1}, {}) == {"glow": "#aabbcc"},
+          "fields: glow (a colour, cleaned)")
+    q = [FR.pick_gem(random.Random(i), 0.5) for i in range(3000)]
+    share = {g: q.count(g) / 3000.0 for g in set(q)}
+    check(share.get("gem_quartz", 0) > 0.35 and 0.005 < share.get("gem_diamond", 0) < 0.05 and all(g in I.ITEMS for g in share),
+          "quartz commonly (%.2f), diamond rarely (%.3f)" % (share.get("gem_quartz", 0), share.get("gem_diamond", 0)))
+
+
+def t_cocoon():
+    from sentient.items import items as I
+    from sentient.hollow import dev_cocoon as CO
+    print("-- the Lithic Cocoon")
+    random.seed(12)
+    H = FakeH()
+    H.s.player.pos = [2.0, 60.0, 2.0]
+    H.s.clock.scale = 20.0
+    hive = a_hive()
+    dev = a_device("cocoon")
+    n = woman(3)
+    b = n.body
+    k, ah = put(H, hive, dev, n)
+    lows = [1.0]
+
+    def each(i):
+        lows[0] = min(lows[0], b.bone)
+    held(H, hive, dev, n, ah, int(2 * 1200 / 20), each=each)
+    med = n.d["med"]
+    check(abs(b.bone - 0.6) < 1e-9 and lows[0] >= 0.6 - 1e-9 and abs(med["bone"] - b.bone) < 1e-6,
+          "two game days take her bone down to the floor of 0.6 and no further (body %.3f, med %.3f)" % (b.bone, med["bone"]))
+    check(b.nausea >= 0.3 and n.alive, "the leached calcium sickens her (nausea %.2f), but she lives" % b.nausea)
+    g = dev["st"]["grow"]
+    check(0.5 <= g < 1.0 and dev["st"]["cr"] == min(9, int(g * 10)), "the geodes grow (grow %.3f, %d crystals)" % (g, dev["st"]["cr"]))
+    items = k.crack(H, hive, dev, by="w1")
+    check(items and all(it["k"] in I.ITEMS and it["k"] in ("gem_emerald", "gem_sapphire", "gem_ruby", "gem_diamond") for it in items),
+          "crack() gives large gems: %s" % items)
+    check(H.logi.stored == items and dev["st"]["grow"] == 0 and dev["st"]["cr"] == 0, "into the vault; the shell starts over")
+    check(hive["stats"]["geodes"] == sum(it["n"] for it in items), "the hive counts them (%d)" % hive["stats"]["geodes"])
+    check(any(m.get("kind") == "hollow_crack" for m in H.s.app.sent), "with its effect (hollow_crack)")
+    evs = held(H, hive, dev, n, ah, 1)
+    check([e for _, e in evs] == ["crack"], "she hears it at her next tick")
+    check(k.crack(H, hive, dev) == [], "nothing ripe: nothing to crack")
+    full = CO.geodes({"id": "x", "out": 0}, 1.0)
+    half = CO.geodes({"id": "x", "out": 0}, 0.5)
+    check(sum(i["n"] for i in full) == 4 and sum(i["n"] for i in half) == 1, "more the more grown (%d at full, %d at half)"
+          % (sum(i["n"] for i in full), sum(i["n"] for i in half)))
+    # cut out with ripe geodes: they fall at its foot
+    dev["st"]["grow"] = 0.8
+    k.on_free(H, hive, dev, 0, n.id, n, "p", "freed")
+    drops = H.s.entities.drops
+    st = dev["stand"]
+    check(drops and all(abs(p[0] - (st[0] + 0.5)) < 0.01 and abs(p[2] - (st[2] + 0.5)) < 0.01 for _, p, _o in drops)
+          and dev["st"]["grow"] == 0, "cut out, the ripe geodes fall at its stand (%d gems)" % len(drops))
+    sp = k.snap(H, dev, 0, n, ah)
+    vit = k.vitals(H, dev, 0, None, {"med": {"bone": 0.7}})
+    check(set(sp) == {"grow", "cr"} and vit == {"bone": 0.7, "growth": 0.0}, "snap %s, vitals %s" % (sp, vit))
+    check(k.needs_power is False and k.free_label == "Cut her out" and k.free_s == 8.0, "the resin holds without power; 'Cut her out' (8 s)")
+
+
+def t_cradle():
+    from sentient.hollow import dev_cradle as CR
+    print("-- the Hush Cradle")
+    random.seed(13)
+    H = FakeH()
+    hive = a_hive()
+    dev = a_device("cradle")
+    n = woman(5)
+    b = n.body
+    k, ah = put(H, hive, dev, n)
+    cs = []
+    held(H, hive, dev, n, ah, 60, each=lambda i: cs.append(b.consciousness))
+    check(all(c >= 0.25 for c in cs) and abs(cs[-1] - 0.44) < 0.03 and b.sedation == 0.7,
+          "the vapour sedates without knocking her out (consciousness %.2f, never below %.2f)" % (cs[-1], min(cs)))
+    # a frantic one is put out for her first breaths of it
+    H2 = FakeH()
+    dev2 = a_device("cradle")
+    n2 = woman(9, "c2")
+    n2.mind.emotions["fear"] = 0.9
+    k2, ah2 = put(H2, hive, dev2, n2)
+    cs2 = []
+    evs2 = held(H2, hive, dev2, n2, ah2, 70, each=lambda i: cs2.append(n2.body.consciousness))
+    check(cs2[20] < 0.25 and cs2[60] > 0.4 and [e for _, e in evs2] == ["wake"],
+          "a frantic woman is out cold for her first 40 s, then drowsy (%.2f, %.2f; %s)" % (cs2[20], cs2[60], [e for _, e in evs2]))
+    # recovery, a game day at scale 10
+    H3 = FakeH()
+    H3.s.clock.scale = 10.0
+    dev3 = a_device("cradle")
+    n3 = woman(7, "c3")
+    b3 = n3.body
+    n3.d["med"].update({"plasma": 0.55, "bone": 0.72, "strain": 0.6, "hoarse": 0.6, "hush": 0.0})
+    b3.bone = 0.72
+    b3.blood = b3.blood_max * 0.8
+    b3.energy = 0.2
+    b3.parts["l_forearm"]["hp"] = 10.0
+    k3, ah3 = put(H3, hive, dev3, n3)
+    held(H3, hive, dev3, n3, ah3, 60)                        # 12 game hours
+    m = n3.d["med"]
+    check(abs(m["plasma"] - (0.55 - 0.75 / 2)) < 0.02 and abs(m["strain"] - (0.6 - 0.3)) < 0.02 and abs(m["hoarse"] - 0.3) < 0.02,
+          "in half a game day plasma, strain and hoarseness fall at three times the outside rate (%.3f %.3f %.3f)"
+          % (m["plasma"], m["strain"], m["hoarse"]))
+    check(abs(m["hush"] - 0.48) < 0.02, "the hush builds 0.04 an hour (%.3f after 12 h)" % m["hush"])
+    check(b3.energy > 0.75 and b3.blood_loss < 0.01 and b3.parts["l_forearm"]["hp"] > 25 and b3.bone > 0.85,
+          "energy %.2f, blood loss %.3f, the forearm %.1f/30, bone %.3f" % (b3.energy, b3.blood_loss, b3.parts["l_forearm"]["hp"], b3.bone))
+    held(H3, hive, dev3, n3, ah3, 120)                       # a whole game day more
+    check(n3.alive and n3.body.consciousness >= 0.25, "a long stay keeps her alive and drowsy (consciousness %.2f)" % n3.body.consciousness)
+    k3.on_free(H3, hive, dev3, 0, n3.id, n3, "p", "freed")
+    sed = [e for e in n3.body.effects if e[0] == "sedation"]
+    check(len(sed) == 1 and sed[0][1] == 0.5 and 60 <= sed[0][2] <= 120, "cut down, she comes out groggy (%s)" % sed)
+    # the same half day outside a cradle and inside one
+    medc = {"plasma": 0.6, "strain": 0.6, "hoarse": 0.6, "hush": 0.5, "bone": 0.8}
+    medo = dict(medc)
+    CR.drift(medc, 12.0, CR.IN_CRADLE)
+    CR.drift(medo, 12.0)
+    ratios = [(0.6 - medc[kk]) / (0.6 - medo[kk]) for kk in ("plasma", "strain", "hoarse")]
+    check(all(abs(r - 3.0) < 1e-6 for r in ratios) and medo["hush"] < 0.5 < medc["hush"] and medc["bone"] > medo["bone"] > 0.8,
+          "half a day in a cradle against half a day outside: plasma %.3f vs %.3f, hush %.2f vs %.2f, bone %.3f vs %.3f"
+          % (medc["plasma"], medo["plasma"], medc["hush"], medo["hush"], medc["bone"], medo["bone"]))
+
+
+def t_berth():
+    print("-- the Transport Rack's berth")
+    random.seed(14)
+    H = FakeH()
+    H.s.clock.scale = 20.0
+    hive = a_hive()
+    dev = a_device("berth")
+    n = woman(11)
+    b = n.body
+    b.parts["l_thigh"]["hp"] = 20.0
+    b.hunger, b.thirst, b.energy, b.bone = 0.3, 0.3, 0.6, 0.8
+    b.blood = b.blood_max * 0.9
+    before = copy.deepcopy(b.to_json())
+    k, ah = put(H, hive, dev, n)
+    evs = held(H, hive, dev, n, ah, int(2 * 1200 / 20))
+    after = b.to_json()
+    moved = sorted(kk for kk in before if before[kk] != after[kk])
+    check(moved == ["consciousness"] and abs(b.consciousness - 0.55) < 1e-6 and not b.unconscious,
+          "two game days change nothing in her body but a drowsy mind (%s; consciousness %.2f)" % (moved, b.consciousness))
+    check(evs == [] and dev["st"] == {"fog": 0.6, "on": True}, "the mist stays thick (%s)" % dev["st"])
+    hive["power"] = 0.1
+    evs = held(H, hive, dev, n, ah, 3) + held(H, hive, dev, n, ah, 3)
+    check([e for _, e in evs] == ["wake"] and dev["st"]["on"] is False and dev["st"]["fog"] < 0.6 and b.consciousness > 0.9,
+          "low power thins the mist and she wakes, once (%s, fog %.2f, consciousness %.2f)" % ([e for _, e in evs], dev["st"]["fog"],
+                                                                                            b.consciousness))
+    hive["power"] = 0.6
+    held(H, hive, dev, n, ah, 3)
+    check(dev["st"]["on"] is True and abs(b.consciousness - 0.55) < 1e-6, "power back, the mist thickens again")
+    vit = k.vitals(H, dev, 0, n, {})
+    hours = (H.now() - ah["t"]) / 50.0
+    vit2 = k.vitals(H, dev, 0, None, {"med": n.d["med"]})
+    check(vit["stasis"] is True and abs(vit["since"] - hours) < 0.1 and abs(vit2["since"] - hours) < 0.1,
+          "vitals %s (%.1f game hours in the pod; out of the world too: %s)" % (vit, hours, vit2))
+    flds = k.fields(None, None, {"cfg": {"fog": 0.3}})
+    check([f["k"] for f in flds] == ["fog", "glow"] and flds[0]["value"] == 0.3 and flds[1]["value"] == "#5dff8a",
+          "fields: fog %.1f (range), glow %s (colour)" % (flds[0]["value"], flds[1]["value"]))
+    check(k.clean_cfg({"fog": 7, "glow": "red"}, {"glow": "#112233"}) == {"fog": 1.0, "glow": "#112233"}, "settings are cleaned")
+    check(k.stasis and k.needs_power and k.snap(H, dev, 0, n, ah) == {"fog": 0.6}, "stasis, needs power, snap {fog}")
+
+
+def t_background():
+    from sentient.hollow import devices as D
+    print("-- out of the world")
+    random.seed(15)
+
+    def run(kind, steps, dtc, med0):
+        H = FakeH()
+        hive = a_hive()
+        dev = a_device(kind)
+        k = D.KINDS[kind]
+        dev["occ"][0] = "c9"
+        sm = {"alive": True, "med": copy.deepcopy(med0)}
+        H.s.npcs.index["c9"] = sm
+        worst = {"plasma": 0.0, "bone": 1.0, "bl": 0.0}
+        for _ in range(steps):
+            H.s.clock.t += dtc
+            k.work(H, hive, dev, dtc, H.s.clock.t)
+            k.bg(H, hive, dev, 0, "c9", sm, dtc, H.s.clock.t)
+            m = sm["med"]
+            worst["plasma"] = max(worst["plasma"], m.get("plasma", 0.0))
+            worst["bone"] = min(worst["bone"], m.get("bone", 1.0))
+            worst["bl"] = max(worst["bl"], m.get("bl", 0.0))
+        k.work(H, hive, dev, 0.0, H.s.clock.t)
+        return sm["med"], dev["st"], hive["stats"], worst
+    med0 = {"plasma": 0.0, "bone": 1.0, "hush": 0.5, "strain": 0.6, "hoarse": 0.7, "bl": 0.05, "bl_t": 1000.0, "bmax": 4000}
+    for kind, keys in (("frame", ("plasma", "hush", "strain", "draw")), ("cocoon", ("bone", "hush")), ("cradle", ("hush", "strain", "hoarse")),
+                       ("berth", ("plasma", "hush", "strain", "bone"))):
+        a = run(kind, 1, 1200.0, med0)
+        b = run(kind, 1200, 1.0, med0)
+        diffs = {kk: (round(a[0].get(kk, 0), 3), round(b[0].get(kk, 0), 3)) for kk in keys}
+        close = all(abs(x - y) <= (5.0 if kk == "draw" else 0.01) for kk, (x, y) in diffs.items())
+        stc = all(abs(float(a[1][kk]) - float(b[1][kk])) <= 0.01 for kk in a[1] if isinstance(a[1][kk], (int, float)) and kk != "gk")
+        ok_range = a[3]["plasma"] <= 1.0 and a[3]["bone"] >= 0.6 and a[3]["bl"] <= 0.32 + 1e-9
+        check(close and stc and ok_range and a[2] == b[2], "%s: a day in one step lands where 1200 one-second steps do %s, st %s"
+              % (kind, diffs, {kk: (a[1][kk], b[1][kk]) for kk in a[1]}))
+    hard = dict(med0, bl=0.3)
+    a = run("frame", 5, 1200.0, hard)
+    b = run("frame", 600, 10.0, hard)
+    check(max(a[3]["bl"], b[3]["bl"]) <= 0.32 + 1e-9 and b[3]["bl"] > 0.3 and max(a[3]["plasma"], b[3]["plasma"]) <= 0.6 + 1e-6
+          and abs(a[0]["draw"] - b[0]["draw"]) < 10, "background days from a 0.3 loss never pass the stop (worst loss %.3f, deficit "
+          "%.3f; %.0f ml in day steps, %.0f in 10 s steps)" % (b[3]["bl"], b[3]["plasma"], a[0]["draw"], b[0]["draw"]))
+
+    # back in the world: the background's work becomes her body's
+    for kind in ("frame", "cocoon", "cradle", "berth"):
+        H = FakeH()
+        hive = a_hive()
+        dev = a_device(kind)
+        n = woman(3, "c7")
+        k, ah = put(H, hive, dev, n)
+        held(H, hive, dev, n, ah, 30)
+        sm = H.s.npcs.index[n.id]
+        del H.s.npcs.active[n.id]
+        loss_in, blood_in = n.body.blood_loss, n.body.blood
+        for _ in range(15):                                   # five game hours of far beats
+            H.s.clock.t += 20.0
+            k.work(H, hive, dev, 20.0, H.s.clock.t)
+            k.bg(H, hive, dev, 0, n.id, sm, 20.0, H.s.clock.t)
+        bgm = dict(sm["med"])
+        H.s.npcs.active[n.id] = n
+        k.catch_up(H, hive, dev, 0, n, ah, H.s.clock.t - ah["last"], H.s.clock.t)
+        m = n.d["med"]
+        if kind == "frame":
+            check(bgm.get("draw", 0) > 300 and abs(n.body.blood_loss - bgm["bl"]) < 0.002 and abs(m["plasma"] - bgm["plasma"]) < 1e-6
+                  and "draw" not in m, "frame: back in the world her blood takes the background's draw (loss %.3f -> %.3f, %.0f ml drawn away)"
+                  % (loss_in, n.body.blood_loss, bgm.get("draw", 0)))
+        elif kind == "cocoon":
+            check(abs(n.body.bone - bgm["bone"]) < 1e-6 and n.body.bone < 0.86, "cocoon: her bone follows the background's (%.3f)" % n.body.bone)
+        elif kind == "cradle":
+            check(m["hush"] > 0.15 and n.body.sedation >= 0.0 and n.body.consciousness <= 0.45,
+                  "cradle: the hush built while away (%.2f), she comes back drowsy (%.2f)" % (m["hush"], n.body.consciousness))
+        else:
+            check(n.body.blood == blood_in and abs(n.body.consciousness - 0.55) < 1e-6, "berth: nothing moved, drowsy in the mist")
+
+    # halted while she is away: the gland's blood runs back on her blood clock, and her body takes it on return
+    H = FakeH()
+    hive = a_hive()
+    dev = a_device("frame")
+    n = woman(3, "c8")
+    k, ah = put(H, hive, dev, n)
+    held(H, hive, dev, n, ah, 90)
+    sm = H.s.npcs.index[n.id]
+    del H.s.npcs.active[n.id]
+    fill, loss_in = dev["proc"]["fill"], n.body.blood_loss
+    k.act(H, hive, dev, "halt", 0, "p", None)
+    for _ in range(2):
+        H.s.clock.t += 20.0
+        k.work(H, hive, dev, 20.0, H.s.clock.t)
+        k.bg(H, hive, dev, 0, n.id, sm, 20.0, H.s.clock.t)
+    H.s.npcs.active[n.id] = n
+    k.catch_up(H, hive, dev, 0, n, ah, H.s.clock.t - ah["last"], H.s.clock.t)
+    back = fill / n.body.blood_max
+    check(fill > 300 and abs(n.body.blood_loss - (loss_in - back - 0.02 * 40 / 50.0)) < 0.004,
+          "halted out of the world, the gland's %.0f ml come back to her (loss %.3f -> %.3f)" % (fill, loss_in, n.body.blood_loss))
+    # an old blood clock never refills a wound she took since
+    H = FakeH()
+    hive = a_hive()
+    dev = a_device("cradle")
+    n = woman(4, "c10")
+    n.d["med"].update({"bl": 0.0, "bl_t": 0.0, "mt": 0.0})
+    n.body.blood = n.body.blood_max * 0.75
+    H.s.npcs.index[n.id] = {"alive": True, "med": dict(n.d["med"])}
+    ah = {"dev": dev["id"], "kind": "cradle", "slot": 0, "t": H.now(), "last": H.now()}
+    n.d["ahold"] = ah
+    dev["occ"][0] = n.id
+    H.s.clock.t += 50.0
+    D.KINDS["cradle"].catch_up(H, hive, dev, 0, n, ah, 50.0, H.s.clock.t)
+    check(abs(n.body.blood_loss - 0.23) < 0.002, "an old blood clock never refills a wound (loss 0.25, an hour later %.3f)" % n.body.blood_loss)
+
+
+# ====================================================================================================== (b) a world
+class FakeWS:
+    def __init__(self):
+        self.out = []
+
+    def send_json(self, m):
+        self.out.append(m)
+
+    def send_text(self, t):
+        if '"ents"' in t[:40]:                     # (the snapshots of the people: kept, a few at a time)
+            try:
+                self.out.append(json.loads(t))
+            except ValueError:
+                pass
+            if len(self.out) > 400:
+                del self.out[:200]
+
+
+def t_world(seed):
+    from sentient.app import App
+    from sentient.persist import writer
+    print("-- in a world with hives")
+    data = tempfile.mkdtemp(prefix="hollow_body_")
+    t0 = time.time()
+    try:
+        app = App(ROOT, data)
+        app.settings["llm"]["enabled"] = False
+        _, wname = app.new_world({"name": "Hollow Body", "seed": seed, "size": 2048, "party": False, "world": {"hollow": "always"}})
+        while not (app.job.get("done") or app.job.get("error")):
+            time.sleep(0.2)
+        s = app.session
+        s.stop()
+        ws = FakeWS()
+        conn = app.connect(ws)
+        s._handle(conn, {"t": "join"})
+        H = s.hollow
+        for i in range(800):
+            s._tick(0.05)
+            if H.rolled and not getattr(H, "_found_q", None) and i > 60:
+                break
+        print("     world made and hives founded in %.1f s: %s" % (time.time() - t0, [(h["id"], h["size"], h["doctrine"]) for h in H.hives.values()]))
+
+        def occupied(h, kind):
+            return [d for d in H.devices.devices_of(h, kind) if any(d["occ"])]
+        hive = max(H.hives.values(), key=lambda h: (bool(occupied(h, "frame")) and bool(occupied(h, "cocoon")),
+                                                       len(occupied(h, "frame"))))
+        check(occupied(hive, "frame") and occupied(hive, "cocoon"), "the hive %s holds women in frames and cocoons" % hive["id"])
+        p = s.player
+        mgr = s.npcs
+        fdev = occupied(hive, "frame")[0]
+        cdev = occupied(hive, "cocoon")[0]
+        a = fdev["a"]
+        p.pos = [a[0] + 0.5, a[1] + 0.01, a[2] - 1.5]          # in the frames' lane, a step from the frame
+        w = s.world
+        cx, cz = int(a[0]) >> 4, int(a[2]) >> 4
+        for dx in range(-4, 5):
+            for dz in range(-4, 5):
+                w.request(cx + dx, cz + dz)
+        for dx in range(-4, 5):
+            for dz in range(-4, 5):
+                w.wait_chunk(cx + dx, cz + dz, 60)
+        for _ in range(120):
+            s._tick(0.05)
+        fid, cid = fdev["occ"][0] or next(o for o in fdev["occ"] if o), cdev["occ"][0] or next(o for o in cdev["occ"] if o)
+        for nid in (fid, cid):
+            if nid not in mgr.active:
+                H.activate(nid)
+        for _ in range(40):
+            s._tick(0.05)
+        fn, cn = mgr.active.get(fid), mgr.active.get(cid)
+        check(fn is not None and (fn.d.get("ahold") or {}).get("dev") == fdev["id"] and cn is not None
+              and (cn.d.get("ahold") or {}).get("dev") == cdev["id"], "the woman in the frame and the woman in the cocoon are in the world")
+        if fn is None or cn is None:
+            return
+        snap = [e for m in ws.out if m.get("t") == "ents" for e in m.get("list") or () if e.get("id") == fid and e.get("hold")]
+        check(snap and snap[-1]["hold"].get("k") == "frame" and "flow" in snap[-1]["hold"] and "gem" in snap[-1]["hold"],
+              "her snapshot's hold carries the frame's flow and gem (%s)" % ((snap[-1]["hold"] if snap else None),))
+        # a fresh session from here (whatever the background left her with), and time sped up ten times
+        fdev["st"]["on"] = True
+        fp = fdev.get("proc") or {}
+        fp.update({"done": False, "ml": 0.0})
+        fn.d.setdefault("med", {})["plasma"] = 0.0
+        fn.body.blood = fn.body.blood_max
+        bone0 = cn.body.bone
+        gems0 = hive["stats"].get("gems", 0)
+
+        def gem_count():
+            n_ = 0
+            for e in s.entities.items.values():
+                if str(e.item.get("k", "")).startswith("gem_") and math.hypot(e.pos[0] - hive["x"], e.pos[2] - hive["z"]) < 60:
+                    n_ += e.item.get("n", 1)
+            for c in hive["a"].get("vaults") or ():
+                t = w.get_tile(c[0], c[1], c[2]) or {}
+                for it in t.get("inv") or ():
+                    if it and str(it.get("k", "")).startswith("gem_"):
+                        n_ += it.get("n", 1)
+            for it in hive.get("vault_q") or ():
+                if str(it.get("k", "")).startswith("gem_"):
+                    n_ += it.get("n", 1)
+            return n_
+        g_before = gem_count()
+        s.clock.scale = 10.0
+        peak = 0.0
+        tt = time.time()
+        for i in range(600):
+            s._tick(0.05)
+            if fn.alive:
+                peak = max(peak, fn.body.blood_loss)
+        sec = time.time() - tt
+        s.clock.scale = 1.0
+        made = hive["stats"].get("gems", 0) - gems0
+        print("     30 s of the hive at ten times speed (300 clock s) in %.1f s (%.1f ms a tick, %d people in the world)"
+              % (sec, sec / 600 * 1000, len(mgr.active)))
+        check(fn.alive and peak > 0.12 and (fn.d.get("med") or {}).get("plasma", 0) > 0.3,
+              "her blood falls (peak loss %.3f) and her plasma deficit rises (%.2f)" % (peak, fn.d["med"].get("plasma", 0)))
+        check(made >= 2 and gem_count() - g_before >= made, "gems set and come down the line or go to a vault (%d made, %d found)"
+              % (made, gem_count() - g_before))
+        check(cn.body.bone < bone0 - 0.1 and abs(cn.d["med"]["bone"] - cn.body.bone) < 0.002,
+              "the cocoon takes her bone down (%.3f -> %.3f)" % (bone0, cn.body.bone))
+        # the panel, through the framework: the halt
+        spec = H.devices.panel_spec(hive, fdev, p.id)
+        acts = [x["a"] for x in spec["actions"]]
+        vit = (spec["occ"][0] or {}).get("vit") or {}
+        check(acts == ["free", "halt"] and {"plasma_ml", "deficit", "flow"} <= set(vit), "the panel: %s, vitals %s" % (acts, sorted(vit)))
+        p.pos = [a[0] + 0.5, a[1] + 0.01, a[2] - 1.5]
+        fdev["st"]["on"] = True
+        fp = fdev.get("proc") or {}
+        fp.update({"done": False, "ml": 0.0})
+        fn.d["med"]["plasma"] = 0.0
+        for _ in range(60):
+            s._tick(0.05)
+        H.devices.on_message(conn, {"t": "hdev_act", "pos": list(a), "a": "halt", "slot": 0})
+        ml0 = fdev["proc"]["ml"]
+        for _ in range(100):
+            s._tick(0.05)
+        check(fdev["st"]["on"] is False and fdev["proc"]["ml"] == ml0, "'Halt the draw' from the panel stops it (%.0f ml)" % ml0)
+        # saved and loaded: the devices' state is kept
+        keep = {d["id"]: copy.deepcopy(d["st"]) for d in hive["devices"].values() if d["kind"] in ("frame", "cocoon", "cradle", "berth")}
+        hid = hive["id"]
+        app.unload()
+        app.load_world(wname)
+        while not (app.job.get("done") or app.job.get("error")):
+            time.sleep(0.2)
+        s2 = app.session
+        s2.stop()
+        h2 = s2.hollow.hives.get(hid) or {}
+        back = {d["id"]: d["st"] for d in (h2.get("devices") or {}).values() if d["id"] in keep}
+        check(back == keep, "saved and loaded, %d body devices keep their state (frame %s, cocoon %s)"
+              % (len(keep), back.get(fdev["id"]), back.get(cdev["id"])))
+        print("     the world part took %.0f s" % (time.time() - t0))
+    finally:
+        try:
+            app.unload()
+        except Exception:
+            pass
+        writer.flush()
+        shutil.rmtree(data, ignore_errors=True)
+
+
+def main():
+    seed = int(sys.argv[1]) if len(sys.argv) > 1 else 777
+    t0 = time.time()
+    for fn in (t_load, t_bone, t_frame, t_cocoon, t_cradle, t_berth, t_background):
+        tt = time.time()
+        fn()
+        print("     (%.1f s)" % (time.time() - tt))
+    t_world(seed)
+    print("%s in %.0fs" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

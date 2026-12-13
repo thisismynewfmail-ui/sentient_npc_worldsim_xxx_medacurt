@@ -646,7 +646,9 @@ export class NPCMenu {
     const g = this.game, eye = g.camera ? g.camera.position : null;
     this.portrait.setState({ anim: s.anim === 'walk' || s.anim === 'run' ? s.anim : s.anim, pose: s.pose, expr: s.expr, em: s.em, cold: s.cold,
       pain: s.pain, held: s.held, sit: s.sit, sleep: s.sleep, dead: s.dead, uncon: s.uncon, crouch: s.crouch, speech: s.speech, speed: e.speed || 0,
-      disp: s.disp });
+      disp: s.disp,
+      // the Hollow (docs/hollow.md): held in a device, a crown, a tether, the hive's mark; an alien's true form, caste, cloak
+      hold: s.hold, crown: s.crown, lead: s.lead, mark: s.mark, al: s.al, cst: s.cst, cloak: s.cloak });
   }
   addLog(cls, text) { this.log.push([cls, text]); if (this.log.length > 60) this.log.shift(); this.renderLog(); }
   refresh(m) {
@@ -676,10 +678,15 @@ export class NPCMenu {
       hug: 'Hug', touch_arm: 'Touch arm', push: 'Push', attack: 'Attack', thoughts: 'Read thoughts', inventory: 'Inspect', favorite: 'Favourite',
       release: 'Release from the field', field: 'Field settings' };
     const ic = { trade: 'scales', give: 'gift', compliment: 'laurel', insult: 'brand', flirt: 'hearts', ask_follow: 'party', dismiss: 'door', hug: 'hearts',
-      touch_arm: 'hand', push: 'hand', attack: 'weapon', thoughts: 'thoughts', inventory: 'inspect', favorite: 'star', release: 'stand', field: 'settings' };
+      touch_arm: 'hand', push: 'hand', attack: 'weapon', thoughts: 'thoughts', inventory: 'inspect', favorite: 'star', release: 'stand', field: 'settings',
+      free: 'unlock', device: 'hive' };
+    // the server may name an entry itself (m.labels): someone held by the Hollow - "Open the pod", "Unclamp her", "Device"
+    const own = m.labels && typeof m.labels === 'object' ? m.labels : {};
     for (const a of m.menu) {
       if (a === 'talk') continue;
-      acts.appendChild(h('button', { class: 'btn small' + (a === 'attack' || a === 'push' || a === 'insult' ? ' danger' : ''), onclick: () => this.act(a) }, ic[a] ? icon(ic[a]) : null, label[a] || titleCase(a)));
+      const named = typeof own[a] === 'string' && own[a], text = named ? own[a] : label[a] || titleCase(a);
+      acts.appendChild(h('button', { class: 'btn small' + (a === 'attack' || a === 'push' || a === 'insult' ? ' danger' : named || a === 'free' || a === 'device' ? ' hollow' : ''), onclick: () => this.act(a) },
+        ic[a] ? icon(ic[a]) : null, text));
     }
     b.appendChild(acts);
     this.logEl = h('div', { class: 'talklog scroll', style: { marginTop: '10px' } });
@@ -725,7 +732,10 @@ export class NPCMenu {
     if (a === 'inventory') { g.link.send({ t: 'npc_inspect', id: m.id }); return; }
     if (['compliment', 'insult', 'flirt', 'ask_follow', 'dismiss'].includes(a)) this.thinking = true;
     g.link.send({ t: 'npc_action', id: m.id, a, slot: g.inv.hotbar });
-    this.addLog('s', `(you ${({ give: 'offer your ' + itemName(g, g.inv.slots[g.inv.hotbar]), touch_arm: 'touch their arm', ask_follow: 'ask them to join you', favorite: 'mark them as your favourite',
+    // (an entry the server named: "you open the pod", "you unclamp her"; the device's panel opens from the server's answer)
+    const own = m.labels && typeof m.labels[a] === 'string' && m.labels[a] ? m.labels[a] : null;
+    const said = a === 'device' ? 'look over the device that holds her' : own ? own.charAt(0).toLowerCase() + own.slice(1) : null;
+    this.addLog('s', `(you ${said || ({ give: 'offer your ' + itemName(g, g.inv.slots[g.inv.hotbar]), touch_arm: 'touch their arm', ask_follow: 'ask them to join you', favorite: 'mark them as your favourite',
       release: 'let them down from the field', field: 'open the field\'s settings' })[a] || a.replace(/_/g, ' ')})`);
   }
 }

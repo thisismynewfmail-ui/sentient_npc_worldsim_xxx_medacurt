@@ -150,7 +150,9 @@ def snapshot(mgr, n, e):
     if tt:
         e["lead"] = [tt.get("by"), round(float(tt.get("len", 4.2)), 2), 1 if tt.get("sling") else 0]
         if tt.get("sling"):
-            e["hold"] = {"k": "sling", "m": "limp", "sg": 0.0, "sa": 1.0, "ey": 0.0}
+            awake = not n.body.unconscious
+            m = tt.get("m") if awake and tt.get("m") in ("struggle", "panic") else "limp"
+            e["hold"] = {"k": "sling", "m": m, "sg": 0.6 if awake else 0.0, "sa": 0.5 if awake else 1.0, "ey": 1.0 if awake else 0.0}
             e["pose"] = "hold"
     bm = d.get("beam")
     if bm:
@@ -222,19 +224,29 @@ def percept(mgr, n, o, pc):
 
 
 def seen_by(mgr, n, now):
-    """After a person's perception pass: hand what they saw of the Hollow to the town watch (terror, suspicion, hope)."""
+    """After a person's perception pass: hand what they saw of the Hollow to the town watch (terror, suspicion, hope), and
+    to someone they once held, the flashback it brings (captive_mind.flashback)."""
     H = H_of(mgr)
-    if H is None or H.watch is None:
+    if H is None:
         return
-    fn = getattr(H.watch, "perceived", None)
-    if fn is None:
-        return
+    fn = getattr(H.watch, "perceived", None) if H.watch is not None else None
+    scar = n.d.get("hollow_scar") if not n.d.get("taken") else None
     for pc in getattr(n, "percepts", ()) or ():
-        if pc.get("kind") == "person" and (pc.get("hollow") or pc.get("mask") is not None or pc.get("held") or pc.get("taken")):
+        if pc.get("kind") != "person":
+            continue
+        if not (pc.get("hollow") or pc.get("mask") is not None or pc.get("held") or pc.get("taken")):
+            continue
+        if fn is not None:
             try:
                 fn(n, pc, now)
             except Exception:
                 errors.report("the Hollow: what someone saw", who=n.id)
+        if scar and (pc.get("hollow") or (pc.get("mask") or 0.0) > 0.5):
+            try:
+                from . import captive_mind as CM
+                CM.flashback(H, n, "alien" if pc.get("hollow") else "mask", pc.get("id"))
+            except Exception:
+                errors.report("the Hollow: a flashback", who=n.id)
 
 
 # ====================================================================== doors, cages, goods
@@ -248,6 +260,9 @@ def door_key(mgr, n, x, y, z):
         return None
     if n.d.get("species") == SPECIES:
         return True
+    cr = n.d.get("crown")
+    if cr and float(cr.get("will", 0.0) or 0.0) < float(cr.get("grip", 0.8) or 0.8):
+        return True                             # (the hive walks its thralls through its doors - while the crown has her)
     try:
         if n.inv.has("hive_sigil"):
             return True
@@ -354,6 +369,12 @@ def detail(mgr, nid, n, out):
         out["hollow"] = {"hive": tk.get("hive"), "stage": tk.get("stage"), "how": tk.get("how"), "since": tk.get("t"),
                          "device": ah.get("kind"), "mode": ah.get("m"), "med": d.get("med"), "crown": bool(d.get("crown")),
                          "tether": bool(d.get("tether"))}
+        if n is not None and (d.get("tether") or d.get("crown")):
+            try:
+                from . import holds as HOLDS
+                out["hollow"]["hold"] = HOLDS.describe(H, n)
+            except Exception:
+                pass
 
 
 # ====================================================================== words
@@ -398,10 +419,14 @@ def menu(mgr, n):
         k = KINDS.get(d["ahold"].get("kind"))
         return (["talk", "free", "device", "thoughts", "inventory", "favorite", "insult", "attack"],
                 {"free": getattr(k, "free_label", "Free her"), "device": "Device"})
-    if d.get("tether"):
-        return (["talk", "free", "thoughts", "inventory", "favorite", "attack"], {"free": "Break the tether"})
-    if d.get("crown"):
-        return (["talk", "free", "thoughts", "inventory", "favorite", "attack"], {"free": "Prise the crown off"})
+    if d.get("tether") or d.get("crown"):
+        try:
+            from . import holds as HOLDS
+            label = HOLDS.free_label(n)
+        except Exception:
+            label = None
+        label = label or ("Break the tether" if d.get("tether") else "Prise the crown off")
+        return (["talk", "free", "thoughts", "inventory", "favorite", "attack"], {"free": label})
     if d.get("species") == SPECIES:
         if masked(n):
             return (["talk", "give", "compliment", "insult", "push", "attack", "thoughts", "inventory", "favorite"], {})

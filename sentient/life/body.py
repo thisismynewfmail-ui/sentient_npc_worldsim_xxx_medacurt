@@ -105,8 +105,19 @@ class Body:
         self.sensations = []           # pending sensation events for the mind
         self.immune = 0.6 + fitness * 0.3
         self.god = False
+        # bone mineral density, 0.6..1 (1 = sound): leached by the Hollow's Lithic Cocoon (hollow/dev_cocoon.py); bones
+        # break more easily below 1, and it comes back by itself at about 0.05 a game day
+        self.bone = 1.0
 
     # ------------------------------------------------------------------
+    def bone_density(self):
+        """self.bone as a number in 0.6..1 (whatever a save put there)."""
+        try:
+            b = float(self.bone)
+        except (TypeError, ValueError):
+            return 1.0
+        return 1.0 if b != b or b > 1.0 else max(0.6, b)
+
     @property
     def blood_loss(self):
         return 1.0 - self.blood / self.blood_max
@@ -192,7 +203,8 @@ class Body:
             p["bleed"] += bleed
             p["dressed"] = False
             ev.append("bleeding")
-        if dtype in ("blunt", "fall") and BONES.get(part) and dmg > p["max"] * 0.35 and rng.random() < 0.55:
+        bone = self.bone_density()       # (at 1.0 exactly the old threshold and the old 55 % roll)
+        if dtype in ("blunt", "fall") and BONES.get(part) and dmg > p["max"] * 0.35 * bone and rng.random() < min(0.95, 0.55 / bone):
             if not p["frac"]:
                 p["frac"] = True
                 ev.append("fracture:" + BONES[part])
@@ -519,6 +531,8 @@ class Body:
                 self.collapsed = True
         self.bladder = min(1.0, self.bladder + 0.06 * gh)
         self.hygiene = max(0.0, self.hygiene - 0.012 * gh * (1 + exertion))
+        if self.bone != 1.0:
+            self.bone = min(1.0, self.bone_density() + 0.05 * gh / 24.0)     # bone remineralises: ~0.05 a game day
         self.stamina = max(0.0, min(1.0, self.stamina + (-exertion * 0.25 + (1 - exertion) * 0.12 * (0.5 + self.fitness)) * dt))
         self.adrenaline = max(0.0, self.adrenaline - 0.02 * dt)
         # consciousness
@@ -579,7 +593,7 @@ class Body:
                                            "spo2", "temp", "consciousness", "pain", "nausea", "bac", "toxin", "toxin_kind", "sedation",
                                            "stimulant", "adrenaline", "stamina", "energy", "hunger", "thirst", "bladder", "hygiene",
                                            "wet", "alive", "cause_of_death", "pregnant", "effects", "immune", "god", "breath",
-                                           "dehyd", "starve", "collapsed", "immortal")}
+                                           "dehyd", "starve", "collapsed", "immortal", "bone")}
         d["parts"] = self.parts
         d["organs"] = self.organs
         return d

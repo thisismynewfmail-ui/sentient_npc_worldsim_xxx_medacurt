@@ -1,8 +1,10 @@
 // Entities: NPCs, creatures and dropped items from server snapshots (10 Hz), interpolated,
-// with models, per-position lighting, name tags and speech bubbles.
+// with models, per-position lighting, name tags and speech bubbles - and the Hollow's harrow-ships (type 'ufo', their
+// model made by the Hollow hub, game.hollow: docs/hollow.md), the captives their devices hold (hold: the figure turned for
+// the pose, the wheel's walk in place) and the green name tags of the Hollow in their true form.
 import * as THREE from 'three';
 import { HumanModel, CreatureModel, makeItemMesh } from './models.js';
-import { h, clamp, lerp, lerpAngle } from './util.js';
+import { h, clamp, lerp, lerpAngle, titleCase } from './util.js';
 import { topHeight, T } from './shapes.js';
 import { lineClear } from './sight.js';
 
@@ -304,9 +306,12 @@ export class Entities {
   // build (or rebuild) an entity's model if it needs one and this frame still has room for it
   _modelFor(e) {
     const s = e.last;
-    const coat = e.model && e.model.coatKey !== undefined && s && (s.coat !== e.model.coatKey || Math.abs((s.size || 1) - e.model.sizeKey) > 0.06);
+    const coat = e.model && s && s.type === 'creature' && e.model.coatKey !== undefined && (s.coat !== e.model.coatKey || Math.abs((s.size || 1) - e.model.sizeKey) > 0.06);
     if (e.model && !e.stale && !coat) return;      // (an animal's winter coat came in, or it grew up: drawn again)
     if (!s || (s.type === 'npc' && !this.apps.has(e.id))) return;          // (no look yet: nothing to build)
+    // a harrow-ship the Hollow hub had no model for yet: asked again a second later, not every frame (it must not take
+    // the frame's model build from the people)
+    if (s.type === 'ufo' && e.modelWait !== undefined && performance.now() / 1000 < e.modelWait) return;
     const costly = s.type !== 'item';
     if (costly) {
       if (!this._mayBuild()) return;
@@ -346,6 +351,15 @@ export class Entities {
       const m = makeItemMesh({ k: s.k, n: s.n, col: s.col }, 0.38);
       e.model = { group: m, update: () => {}, dispose: () => { m.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }, setLight: (f) => { m.traverse((o) => { if (o.material && o.material.color) o.material.color.setScalar(f); }); } };
       e.obj.add(m);
+    } else if (s.type === 'ufo') {
+      // a harrow-ship: the Hollow hub makes its model (hollow/index.js ufoModel - not imported here, so the Node harnesses
+      // need no stand-in for it); none yet (the hub not up, its part failed): tried again later
+      const hub = this.game.hollow;
+      const m = hub && hub.ufoModel ? hub.ufoModel(s) : null;
+      if (!m) { e.modelWait = performance.now() / 1000 + 1; return; }
+      e.modelWait = undefined;
+      e.model = m;
+      if (m.group) e.obj.add(m.group);
     }
   }
 
@@ -644,6 +658,10 @@ export class Entities {
     this._modelFor(e);
     const st = this._place(e, rdt, now);
     if (st.s && st.s.disp && this.game.displays) this.game.displays.place(e, st, rdt);   // held in a Display Stand's field (display.js)
+    // held in one of the Hollow's devices: the figure turned where its pose needs it (on its side in the cradle, reclined
+    // in the sling: hollow/poses.js through the model) - and put back once the hold ends
+    const hold = holdOf(st.s);
+    if (hold || e.holdM) this._holdPlace(e, hold, rdt);
     // the gait follows the ground speed actually drawn (smoothed): legs move when, and as fast as, the body does
     const prev = e.drawnAt;
     let gv = 0;
@@ -671,6 +689,9 @@ export class Entities {
     if (e.model.setPregnancy) e.model.setPregnancy(e.last && e.last.preg ? e.last.preg : 0);
     if (e.model.setCollar) e.model.setCollar(!!(e.last && e.last.collar));
     const s = st.s;
+    // a harrow-ship: moved every frame, near or far (its lights, its beam, its hum follow the render clock), never
+    // thinned out like the people far off; no labels
+    if (s.type === 'ufo') { e.model.update(rdt, s, { dist, cam, now, rt: this.rt }); return null; }
     if (s.type === 'item') {
       // not shown before the render clock reaches its first snapshot: a thing thrown by someone would otherwise hang
       // where it left their hand for the length of the jitter buffer, then fall (a predicted drop is drawn already)
@@ -689,7 +710,7 @@ export class Entities {
     if (unseen && frame % 4 !== (e.id.length % 4)) return null;
     const adt = Math.min(0.3, e.animDt);
     e.animDt = 0;
-    const ctx = { worldPos: new THREE.Vector3(st.pos[0], st.pos[1], st.pos[2]), far,
+    const ctx = { worldPos: new THREE.Vector3(st.pos[0], st.pos[1], st.pos[2]), far, dist,
       ground: (side) => {
         // height of the ground under one foot relative to the body's feet
         const fx = st.pos[0] + Math.cos(st.yaw) * side * 0.12, fz = st.pos[2] - Math.sin(st.yaw) * side * 0.12;
@@ -701,8 +722,23 @@ export class Entities {
         }
         return hgt === null ? 0 : hgt - st.pos[1];
       } };
-    e.model.update(adt, Object.assign({}, s, { speed: e.speed, yaw: st.yaw, speech: this.speech.has(e.id) ? 1 : 0 }), ctx);
+    // (walking in place on the Hollow's wheel: the gait runs at its step speed while the body stays put)
+    const wheel = hold && hold.k === 'wheel' ? (Number.isFinite(hold.sp) ? hold.sp : 1.1) : null;
+    e.model.update(adt, Object.assign({}, s, { speed: wheel ?? e.speed, yaw: st.yaw, speech: this.speech.has(e.id) ? 1 : 0 }), ctx);
     return st;
+  }
+
+  // a held captive's figure turned for her device's pose, every frame of the hold; when it ends (or another look's model
+  // replaced it), the model that was turned is put back upright - like a Display Stand's tilt (display.js _untrack)
+  _holdPlace(e, hold, dt) {
+    const m = e.model;
+    if (hold && m && m.holdPlace) {
+      if (e.holdM && e.holdM !== m && e.holdM.holdPlace) e.holdM.holdPlace(null, 0);
+      m.holdPlace(hold, dt);
+      e.holdM = m;
+      return;
+    }
+    if (!hold && e.holdM) { if (e.holdM.holdPlace) e.holdM.holdPlace(null, 0); e.holdM = null; }
   }
 
   // a person's name tag and speech bubble: over their head while the camera can see it. Animals and things have none
@@ -714,7 +750,9 @@ export class Entities {
     const wantBubble = !!sp && dist < BUBBLE_DIST;
     if (!wantTag && !wantBubble) return;
     const { v, w2, h2, now } = lc;
-    v.set(st.pos[0], st.pos[1] + (this.apps.get(e.id)?.h || 1.7) + 0.35, st.pos[2]);
+    // (over the head as the model stands: one of the Hollow stands taller than the man its look was grown from)
+    const hgt = e.model && e.model.dims ? e.model.dims.H : this.apps.get(e.id)?.h || 1.7;
+    v.set(st.pos[0], st.pos[1] + hgt + 0.35, st.pos[2]);
     v.project(lc.camera);
     if (!(v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2)) return;
     const seen = this._seen(e, st, lc);
@@ -725,12 +763,19 @@ export class Entities {
         this.labels.appendChild(e.label);
       }
       const name = s.name || '';
-      const key = name + (s.hp ?? '') + (s.party ? 'p' : '') + (s.hostile ? 'h' : '') + (s.act || '') + (dist < 8 ? 'n' : '') + (s.fav ? 'f' : '');
+      // one of the Hollow in its true form (al): its designation (the name) and its caste (cst), in an eerie green
+      const alien = s.al === 1 || s.al === true;
+      const caste = alien && typeof s.cst === 'string' ? titleCase(s.cst) : '';
+      const key = name + (s.hp ?? '') + (s.party ? 'p' : '') + (s.hostile ? 'h' : '') + (s.act || '') + (dist < 8 ? 'n' : '') + (s.fav ? 'f' : '') + (alien ? '|al' + caste : '');
       if (e.labelKey !== key) {
         e.labelKey = key;
         e.label.className = 'nametag' + (s.party ? ' party' : '') + (s.hostile ? ' hostile' : '');
         e.label.innerHTML = '';
+        Object.assign(e.label.style, alien ? { color: '#9dffbe', borderColor: 'rgba(93, 255, 138, .55)', background: 'rgba(4, 14, 9, .74)',
+          textShadow: '0 0 6px rgba(70, 255, 140, .8), 0 1px 1px #000', letterSpacing: '.06em' }
+          : { color: '', borderColor: '', background: '', textShadow: '', letterSpacing: '' });
         e.label.appendChild(document.createTextNode(name));
+        if (caste) e.label.appendChild(h('div', { class: 'act', style: { color: '#5dff8a', letterSpacing: '.18em', textTransform: 'uppercase' } }, caste));
         if (s.fav) e.label.appendChild(h('i', { class: 'ri ri-star tag-fav' }));   // (a favourite: the star from icons.js)
         if (s.act && dist < 8) e.label.appendChild(h('div', { class: 'act' }, s.act));
         if (s.hp !== undefined && s.hp < 0.999) e.label.appendChild(h('div', { class: 'hp' }, h('div', { style: { width: (s.hp * 100) + '%' } })));
@@ -801,17 +846,26 @@ export class Entities {
   pick(origin, dir, maxDist = 6) {
     let best = null;
     for (const e of this.map.values()) {
-      if (!e.pos || !e.last || e.last.type === 'item') continue;
+      if (!e.pos || !e.last || e.last.type === 'item' || e.last.type === 'ufo') continue;     // (a harrow-ship is never picked)
       const s = e.last;
       const hgt = s.type === 'npc' ? (this.apps.get(e.id)?.h || 1.7) : s.type === 'creature' ? (s.h || 1) * (s.size || 1) : 0.4;
       const rad = s.type === 'npc' ? 0.38 : s.type === 'creature' ? Math.max(0.25, (s.w || 0.4) * (s.size || 1)) : 0.3;
-      // anyone lying down (dead, passed out, asleep, sunk to the floor) is picked as a low, wide shape on the ground
-      const lying = !s.disp && !!(s.dead || s.uncon || s.sleep || s.anim === 'faint' || s.anim === 'unconscious' || (s.type === 'creature' && s.anim === 'sleep'));
+      // anyone lying down (dead, passed out, asleep, sunk to the floor) is picked as a low, wide shape on the ground; held
+      // in a device of the Hollow, only lying in a berth or curled in a cradle (out cold in a frame, she still stands)
+      const hold = holdOf(s);
+      const lying = !s.disp && (hold ? hold.k === 'berth' || hold.k === 'cradle'
+        : !!(s.dead || s.uncon || s.sleep || s.anim === 'faint' || s.anim === 'unconscious' || (s.type === 'creature' && s.anim === 'sleep')));
       const t = rayCapsule(origin, dir, e.pos, hgt, rad, lying);
       if (t !== null && t <= maxDist && (!best || t < best.t)) best = { e, t };
     }
     return best;
   }
+}
+
+// a captive held in one of the Hollow's devices (snapshot hold, docs/hollow.md), or null (hollow/poses.js holdOf, kept
+// here: entities.js imports nothing of the Hollow's)
+function holdOf(s) {
+  return s && s.type === 'npc' && !s.dead && !s.disp && s.hold && typeof s.hold === 'object' && typeof s.hold.k === 'string' ? s.hold : null;
 }
 
 function rayCapsule(o, d, p, hgt, r, lying) {

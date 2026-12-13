@@ -69,6 +69,21 @@ def yaw_of(f):
     return math.atan2(-dx, -dz)
 
 
+def _taken_mirror(sm, rec, hid, stage, **kw):
+    """The index's mirror of a captive's taken record, rebuilt for a new stage without losing what the hive learned of her
+    (read by the Memory Loom, her voice kept by the Echo Cistern, her home town)."""
+    tk = dict(sm.get("taken") or {})
+    for k in ("read", "voice", "town", "how", "t"):
+        v = (rec.get("taken") or {}).get(k) if isinstance(rec, dict) else None
+        if v is not None and k not in tk:
+            tk[k] = v
+    for k in ("dev", "slot", "pen", "stand"):
+        tk.pop(k, None)
+    tk.update({"hive": hid, "stage": stage})
+    tk.update(kw)
+    return tk
+
+
 def cell_of(p):
     return (int(math.floor(p[0])), int(math.floor(p[1] + 0.05)), int(math.floor(p[2])))
 
@@ -128,6 +143,9 @@ class Kind:
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
         """Back in the world after dtc clock seconds in the background: settle her body to what the device did meanwhile
         (the background ran on sm["med"]; the default copies it to the record's med)."""
+        sm = H.s.npcs.index.get(n.id) or {}
+        if isinstance(sm.get("med"), dict):
+            n.d.setdefault("med", {}).update(sm["med"])
 
     # -- a background occupant (out of the world) --------------------------------------------------------------------
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
@@ -526,6 +544,8 @@ class Devices:
                 rec["crown"] = {"hive": hive["id"], "by": by, "t": round(now, 1), "grip": 0.85, "task": {"k": "device", "dev": dev_id},
                                 "will": 0.0}
             self.H.mark_taken(rec, hive, by, how=how, stage="held")
+            if isinstance(sm.get("med"), dict):
+                rec["med"] = dict(sm["med"])          # (what the devices did to her out of the world, kept)
             rec["pos"] = [round(v, 3) for v in p]
             rec["yaw"] = round(yaw, 4)
             bp = (rec.get("body") or {}).get("pregnant")
@@ -534,7 +554,9 @@ class Devices:
             mgr._write(rec)
             dev["occ"][slot] = nid
             sm.update({"ax": "captive", "pinned": True, "pos": [round(v, 3) for v in p], "pos_valid": True, "wallet": 0.0})
-            sm["taken"] = {"hive": hive["id"], "stage": "held", "dev": dev_id, "slot": int(slot)}
+            sm["taken"] = _taken_mirror(sm, rec, hive["id"], "held", dev=dev_id, slot=int(slot))
+            if isinstance(sm.get("med"), dict) or isinstance(rec.get("med"), dict):
+                sm["med"] = dict(sm.get("med") or rec.get("med") or {})
             sm.pop("travel", None)
             sm.pop("resume", None)
             sm.pop("exp", None)
@@ -565,7 +587,7 @@ class Devices:
         ah = n.d.get("ahold") or {}
         sm["ax"] = "captive"
         sm["pinned"] = True
-        sm["taken"] = {"hive": hive["id"], "stage": "held", "dev": dev["id"], "slot": int(slot)}
+        sm["taken"] = _taken_mirror(sm, n.d, hive["id"], "held", dev=dev["id"], slot=int(slot))
         sm["pos"] = list(ah.get("at") or n.pos)
         sm["pos_valid"] = True
         sm["wallet"] = 0.0
@@ -631,6 +653,8 @@ class Devices:
         rtk = n.d.get("taken")
         if isinstance(rtk, dict) and why != "transfer":
             rtk["stage"] = "loose"                  # (out of the machine, still inside the hive: loose until she gets away)
+            rtk.pop("dev", None)
+            rtk.pop("slot", None)
         bp = n.body.pregnant
         if bp and bp.get("paused") is not None:
             # (time stood still for it while held in a stasis device: due moves on by the time held)
@@ -675,6 +699,13 @@ class Devices:
         except Exception:
             pass
         n.d["placed"] = {"t": round(self._now(), 1), "by": ah.get("by"), "how": "hollow", "from": ah.get("at")}
+        if ah.get("kind") in CROWNED and why in ("freed", "rescued") and n.d.get("crown"):
+            # freed from the loom or the wheel: the crown is prised off too, or it would only walk her back to work
+            try:
+                from . import holds as HOLDS
+                HOLDS.crown_off(self.H, n, why="prised", by=by, conn=conn)
+            except Exception:
+                errors.report("a Hollow device: the crown prised off with her release", who=n.id)
         if why != "death":
             try:
                 self.CM.on_release(self.H, n, ah, why, by)
@@ -713,6 +744,8 @@ class Devices:
             rec["placed"] = {"t": round(self._now(), 1), "by": ah.get("by"), "how": "hollow", "from": ah.get("at")}
             if isinstance(rec.get("taken"), dict):
                 rec["taken"]["stage"] = "loose"
+            if isinstance(sm.get("med"), dict):
+                rec["med"] = dict(sm["med"])
             bp = (rec.get("body") or {}).get("pregnant")
             if isinstance(bp, dict) and bp.get("paused") is not None:
                 if (KINDS.get(ah.get("kind")) or Kind).stasis:
@@ -851,7 +884,8 @@ class Devices:
         if n.body.sensations and not n.body.unconscious:
             sens, n.body.sensations = n.body.sensations, []
             for ev in sens:
-                mgr._feel(n, ev, now)
+                if ev.get("kind") in ("pain", "impact", "hit"):
+                    mgr._feel(n, ev, now)            # (a blow is felt as a blow; any other touch is the captive mind's to read)
                 try:
                     self.CM.on_touch(self.H, n, ev, ah, rt)
                 except Exception:

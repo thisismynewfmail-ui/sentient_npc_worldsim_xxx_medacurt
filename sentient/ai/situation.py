@@ -333,7 +333,7 @@ def busy(n):
     st = getattr(n, "situ", None)
     cap = n.d.get("captive")
     return bool((st and (st.get("encl") is not None or st.get("fill") is not None)) or n.d.get("placed") or n.d.get("collar")
-                or n.d.get("display") or (cap and (cap.get("b", 0) > 0.01 or cap.get("realised"))))
+                or n.d.get("display") or n.d.get("tether") or n.d.get("crown") or (cap and (cap.get("b", 0) > 0.01 or cap.get("realised"))))
 
 
 def update(mgr, n, now):
@@ -426,12 +426,14 @@ def _appraise(mgr, n, st, now, dt):
         placed = None
     collar = n.d.get("collar")
     disp = n.d.get("display")                     # held in a Display Stand's field (sim/display.py)
+    hold = n.d.get("tether") or n.d.get("crown")  # led on the Hollow's tow tether, or walked under its crown (hollow/holds.py)
     if now - st["fel_t"] > 2.0:
         st["fel_t"] = now
         st["fellows"] = fellows(mgr, n, now)
     fel = st["fellows"]
     cap = n.d.get("captive")
-    if reg is None and not placed and not collar and not disp and not fel and not (cap and (cap.get("b", 0) > 0.005 or cap.get("realised"))):
+    if reg is None and not placed and not collar and not disp and not hold and not fel and \
+            not (cap and (cap.get("b", 0) > 0.005 or cap.get("realised"))):
         mgr.captives.discard(n.id)
         st["b"] = st["frantic"] = 0.0
         st["kind"] = st["by"] = None
@@ -474,6 +476,9 @@ def _appraise(mgr, n, st, now, dt):
         # constant while held (a collar is 0.55; being set down somewhere fades): stronger the more it hurts
         cues["display"] = 0.6 + 0.1 * min(1.0, (getattr(n, "disp_rt", None) or {}).get("felt", 0.0))
         by = disp.get("by") or by
+    if hold:
+        cues["hollow"] = 0.6                      # their cord at her throat, their crown on her head
+        by = hold.get("by") or by
     nf = sum(w for _, w, _ in fel)
     if nf >= 1.2:
         # more than one stranger right here, dressed exactly as they are (or as bare): a sign, not a coincidence -

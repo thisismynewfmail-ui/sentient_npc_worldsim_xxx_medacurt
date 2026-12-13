@@ -13,11 +13,11 @@ Files in `web/js/`. three.js r170 is loaded from `web/lib` through an import map
 | `person.js`, `skin.js`, `face.js` | people: the jointed blocky body, its painted skin and clothes, the animated face |
 | `models.js`, `itemmesh.js` | creatures and held items |
 | `ui.js` | the HUD (the vitals dial and its mode buttons, the needs tray, conditions, compass, day wheel and weather, status, notices, hotbar, canister), the window manager, item slots, tooltips |
-| `icons.js` | every interface icon (about 145 pictures under some 210 names - `trade` is `scales`, `money` is `coin`... - each a 24 x 24 vector picture served as a CSS class `ri ri-<name>`), and which icon goes with a notice kind, a weather, a season |
+| `icons.js` | every interface icon (about 160 pictures under some 230 names - `trade` is `scales`, `money` is `coin`... - each a 24 x 24 vector picture served as a CSS class `ri ri-<name>`), and which icon goes with a notice kind, a weather, a season |
 | `panels.js`, `settings.js`, `admin.js`, `debug.js` | windows, settings, the overseer's view (F6) and its camera flight, diagnostics (F7) and Full NPC Debug (F10) |
-| `map.js`, `mapicons.js`, `travel.js` | the world map (your map: the towns and sites you have found; the travel panel, explorers away from home, live, the marker, the map key and its filter), its pictures (settlement medallions, site plaques, roads by material, rivers...), and the screen while on the road |
+| `map.js`, `mapicons.js`, `travel.js` | the world map (your map: the towns and sites you have found, the Hollow's hives; the travel panel, explorers away from home and harrow-ships, live, the marker, the map key and its filter), its pictures (settlement medallions, site plaques, roads by material, rivers, hives, ships...), and the screen while on the road |
 | `signs.js`, `signtext.js`, `signedit.js` | the lettering on signs (an atlas layer per sign, drawn in its people's style), its layout, the sign editor |
-| `beacon.js` | the map marker in the world: a beacon over the spot, and its compass-star on the compass strip |
+| `beacon.js` | the map marker in the world: a beacon over the spot, and its compass-star on the compass strip - and the hives you know on the strip too |
 | `display.js`, `display_pose.js`, `displaymenu.js` | the NPC Display Stand: the field, its cuffs and light; the pose maths shared with the server; the settings panel |
 | `mature.js` | the 18+ notice on the start menu |
 | `dialog.js` | questions and messages in the game's own style (`uiConfirm`, `uiAlert`), in place of the browser's `confirm()` and `alert()` |
@@ -128,7 +128,14 @@ your eyes wherever they are now - you can already look about - and lands exactly
 round from wherever the camera is. The HUD goes with it: the first-person parts (crosshair, compass, hotbar...) tuck
 themselves away, the tool palette, the time bar (with the Sims-like speed buttons: pause, x1, x5, x20, x60) and the
 banner slide in, the iris of the view turns once (`#viewshift`, a brass aperture) and a card names the view
-(`UI.setOverseer`).
+(`UI.setOverseer`). The bar's **Aliens** group (the Hollow, docs/hollow.md): *Hive here* founds a hive at the middle of the
+view after a question (`{t: 'hollow_admin', op: 'hive_found', pos: [x, y, z]}`, y the ground there as far as the browser
+knows - the server finds its own) and *Send a UFO* sends a harrow-ship over it (`{op: 'ufo_fly', pos: [x, z]}`). The
+selected person's panel (built once per person, its lower part rebuilt on every `npc_inspect`, 1.5 s) has an **Alien
+abduction (UFO)** button built once and brought up to date from the reply's `ufo: {ok, why, hive}` (`_refreshUfo`):
+enabled, it asks first (`uiConfirm`) and sends `{t: 'npc_admin', id, op: 'ufo_abduct'}`; disabled, the reason is written
+under it (a disabled button's tooltip is easily missed). No reply field (a server without the Hollow) or someone under 18:
+no button at all.
 
 **Windows.** Every window opens with a small spring (`.win`), its title icon and its tabs' icons; buttons carry the icon
 of what they do. The 18+ notice, the menu (the Rust & Bloom emblem and buttons), the New World screen, the pause menu,
@@ -428,19 +435,22 @@ one material drawn layer by layer so crossings join); rivers by their width; you
 refused); you as an arrow with the cone of your view; your marker, a pin, people, companions, animals and hostile
 creatures, explorers by kind and state; a compass rose, a faint grid and a scale bar of round lengths. The **map key** at
 the bottom left (`MapWindow._buildKey`, folding, its tab kept in `localStorage`) has five tabs - towns (and the marks
-on a settlement: visited, hidden, ruined), places (sites, you and your marks), routes (roads by material, rivers, your
-journey), life (people and creatures near you, explorers by kind and by what they are doing), realms (the known realms and
-their colours) - and draws every entry with the same functions, so it always shows exactly what the map does; a
+on a settlement: visited, hidden, ruined), places (sites, the Hollow's hives, you and your marks), routes (roads by
+material, rivers, your journey), life (people and creatures near you, explorers by kind and by what they are doing, the
+harrow-ships), realms (the known realms and their colours) - and draws every entry with the same functions, so it
+always shows exactly what the map does; a
 right-click over it is a right-click on the map. Every entry is a switch with a count beside it (`_keyState`, from
 `_counts`: how many are on your map - "2/5" when the filter shows two of five - and for roads and rivers how long they
 are). A click shows only that kind (`_toggle`: the filter `game.mapFilter`, a set of values for each of town, mark,
-realm, site, line, life, exp, state - kept while you play): towns, sites, people and explorers of the kinds chosen, the
+realm, site, hive, line, life, exp, state, ufo - kept while you play; every key row's `cat` must be one of them, or
+`_keyState` and `_toggle` fail): towns, sites, people and explorers of the kinds chosen, the
 rest hidden (`_passTown`, `_passSite`, `_passLife`, `_passExp`: within towns the kinds, marks and realms chosen each
 narrow it); roads and rivers are filtered on their own (`_passLine`), so choosing a kind of town leaves the land's roads
 drawn. More clicks add more kinds, a double-click shows a kind alone; the filter's chips sit under the tabs (each takes
 its kind away again) with "Show all", a dot marks a tab with a choice in it, and the folded key's head says "filtered".
 Hovering an entry makes every such place on your map glow (`_drawKeyHover`: `drawHalo`, `drawLineGlow` for roads and
-rivers - hidden by the filter or not, a preview); an entry the filter hides is dimmed, one with none on your map faded
+rivers - hidden by the filter or not, a preview; `drawHiveHalo` in the Hollow's green for hives and ships); an entry
+the filter hides is dimmed, one with none on your map faded
 and inert. "You", "your marker", "a house or lot", "in your address book" and "chosen to travel to" centre the map on
 them. The info line counts the towns on your map, and while the filter is on how many places it shows.
 
@@ -461,12 +471,116 @@ aside to its left (`_fitZoom`, run by a `ResizeObserver` on the panel, the map a
 at the screen's pixel ratio. To add a kind: its pictogram in
 `TOWN_GLYPH` / `SITE_GLYPH` and its line in the kinds' list (`tests/test_hud.py` checks every kind the world can make).
 
+**The Hollow on the map** (docs/hollow.md). Every alien hive is on your map, in survival and creative alike: the places
+of kind `hive` in `GET /api/travel` (`{id: 'hive:<id>', name, x, z, r, visited, alive}`) merged with `game.hives` (the
+hub's list from `{t: 'hollow', kind: 'hives'}`, sent on joining and on any change; the hub then calls `refresh()`) by id
+in `_hives()`, visited if either says so. A hive is never hidden by the key's filter (`_passHive`: the switch "Alien hive"
+shows the hives alone, nothing hides them), always named, and drawn on the live layer (`_drawHives`, before `drawFx`'s
+early return for no explorers, in a `try` of its own - a fault there would stop the live layer for good): `drawHive` - a
+black ribbed hexagon round a slit-pupilled green eye, its glow breathing over about three seconds (no light swings more
+than about a fifth), a dashed green ring once you have been inside, grey and unlit when the hive is dead (`alive:
+false`). Hovering one points (`_hiveAt`, 14 px) and names it in the info line, which also counts the hives and the
+ships. Clicking one opens its panel in the Hollow's green (`.tpanel.hive`, breathing slowly): "Alien hive · the Hollow ·
+never entered / you have been inside", a line of what it is, no Bookmark toggle (it is always on your map), and - unlike
+any other place - the journey is always asked of the server (`select`), so a hive you have never set foot in shows the
+server's reason in red with Travel disabled ("You have never set foot inside ...") and the distance as the crow flies,
+and one you have been inside (`_canTravel`) shows its journey and can be travelled to. When a refresh brings a new list
+while a hive's panel is open (you have just walked inside it), the panel takes the new hive and asks for its journey
+again (the panel compares the chosen place by identity). **Harrow-ships**: `GET /api/hollow/ufos` (`{list: [{id, pos:
+[x, z], state, alt, beam, dir}]}`) is polled with the explorers (`_pollUfos`, its own `try`), but only once the server
+has the Hollow - `game.hives` is a list or a hive is among the places - so an older server is never asked for a path it
+would answer with a 404 (a console error). Each ship glides between its last two positions like a party (`_drawUfos`,
+`drawUfo`: a dark ribbed saucer under a green dome, a faint glow round it, its ring of lights going round, its shadow
+further off the higher it flies, a wake behind it, its beam and the pool of light it makes when `beam` is up); the
+explorers' tooltip shows a ship too (`_ufoTip`: what it is doing, how high, which way). Ships are no destinations
+(`_placeAt` skips them). Key rows: "Alien hive" on the places tab, "Harrow-ship" on the life tab (`tests/test_hud.py`
+counts the rows: places 11, life 14). `tools/hollow_ui_shots.mjs` draws all of it from mock data.
+
 `TravelOverlay` (`travel.js`) handles `travel` messages: `depart` opens a full-screen modal (a UI window, so you can't
 walk about and the mouse is free; Esc can't close it while on the road) with the route on a small map, the journey's
 length, a progress bar, the clock racing on and what you are doing (on the road, resting, camping, on a boat); `road`
 updates it (`p`, `pos`, `clock`, `doing`); `arrive` moves the player (with the server's `correct`), turns them to face
 the town's centre or their bed, shows the summary and keeps the screen up until the chunks around the new place are
 loaded and meshed (`World.readyAround`), then fades out. Lightning is not shown while on the road.
+
+## The Hollow in the interface (textures, sprites, icons, menus, the compass)
+
+The alien faction's own parts of the browser are in `web/js/hollow/` (docs/hollow.md); these are its marks on the rest:
+
+* **Block textures** (`textures.js`, the section "the Hollow"): a painter for every texture name the Hollow's blocks use
+  (`sentient/world/blocks.py` `HOLLOW_BLOCKS`; `tests/test_hud.py` paints each in Node and checks it has a painter of its
+  own and paints the same every time). Black glossy chitin is shaded smoothly (`gloss`) with a hard highlight along each
+  plate, pale ribbed bone, a red-purple flesh, amber resin, and lumen green - the one colour that glows, always a soft
+  halo round a bright core (`hiveGlow`), never a lone speck. Materials `hollow_carapace(_top)`, `hollow_bone(_top)`,
+  `hollow_flesh`, `hollow_resin` (blend: clear, bubbles, threads), `hollow_deck` (hex plates, `hiveDeck`), `hollow_grate`
+  (cutout hex bars), `hollow_glass` (blend), `hollow_lamp` and `hollow_vein` (self-lit at light 10+: their own colours
+  are their glow), `hollow_conduit` (the pipe's box shows columns 10-21), `hollow_bars` (pane: a bar on the post's columns
+  14-17), `hollow_spines` (cross), `hollow_pad`; the Seal-Door's halves are `hollow_door_lo` / `hollow_door_up` - never
+  `door_<kind>_lower/upper`, which `P.door` would paint as a wooden door; the conveyor's `hollow_belt_top/side/front`
+  (its top reads alike in every direction: the top is not turned by facing, and devices.js moves the treads), the
+  gullet's iris mouth, the ossuary's bone frame (a chest: its box shows columns 2-29, rows 4-31). The device anchors use
+  the parametrised `P.hdev_top(t, kind)` / `P.hdev_side(t, kind)` (texture names `hdev_top:<kind>`, seeded per name): a
+  carpet anchor's top is a socket plate - a ring of bone round black chitin - wearing its kind's sigil (`HDEV_SIGIL`: the
+  pod, the ribcage under its gland, the rooted shell, the eye under needles, the pipes, the wheel, the jaw, the bell, the
+  closed eye, the Cantor's ring of glyphs), its sides (two rows seen) a chitin edge and its seam; the loom's stool, the
+  memory chair, the dynamo's axle and the skin vat are drawn as what they are; the cradle and the vine hang on cords in
+  columns 15-16 (the chain's box), the rest of their side texture a picture of the device for its item icon.
+  `tools/atlas_preview.mjs` (filter `hollow` or `hdev`) and `tools/hollow_ui_shots.mjs` show them.
+* **Item sprites** (`sprites.js`): `crown` (a spiked chitin crown, green at its tips and along its band: the Thrall
+  Crown); a second colour far brighter than the first is drawn as a glow (`glows`), so the tow tether (`collar` in chitin
+  and green) shows a lit seam and the neural lash (`rope`) a live tip; a `rope`'s second colour marks its end (a
+  tourniquet's red tag).
+* **Icons** (`icons.js`; gradients `ch` chitin, `ag` lumen green, `lv` lavender, `am` amber - lowercase letters only):
+  `hive`, `ufo`, `crown`, `tether`, `pod`, `gland`, `cocoon`, `organ`, `wheel`, `maw`, `bell`, `cradle`, `memory`, `vine`,
+  `sigil`, `gem`, `unlock`. `KIND_ICON.hollow` is `hive`: `{t: 'notify', kind: 'hollow'}` is an eerie green pill
+  (`#notify .note.hollow`, its glow breathing over 3.4 s).
+* **A held captive's menu** (`panels.js` `NPCMenu`): the server may name entries itself (`m.labels`, e.g. `{"free": "Open
+  the pod", "device": "Device"}`); they are shown in the Hollow's green with their icons (`unlock`, `hive`), and send
+  `{t: 'npc_action', id, a}` like the rest (the log says what you did in the label's own words). The conversation's live
+  portrait copies the new snapshot fields with the rest (`hold`, `crown`, `lead`, `mark`, `al`, `cst`, `cloak`).
+* **Using things** (`player.js`): blocks tagged `hollow_device` are interactive (right-click or E sends `use_block`, as a
+  station does: the server answers with the device panel), and the tow tether (`hollow_tether`) is the NPC Collar in the
+  hand - every collar test is `isCollar` (`COLLAR_KEYS`): on someone and off, the tug, hooking to a block.
+* **The compass** (`beacon.js` `_hiveMarks`, every frame): each hive you have been inside, and any within `HIVE_NEAR`
+  (220 m), is a green eye on the strip where it lies (an arrow at the end when it is behind you), from `game.hives`;
+  silent hives are left off, and none show in the overseer's view.
+
+## The Hollow's people and machines (`web/js/hollow/`)
+
+* **The hub** (`hollow/index.js`, `game.hollow`): made by game.js after the displays; it owns the device visuals, the
+  ships, the tethers and the effects (each built and updated in its own try/catch), keeps `game.hives` from
+  `{t: 'hollow', kind: 'hives'}`, opens the device panel (`hdev_open`), routes `hdev_state` and the `hollow_*` effects, and
+  makes ship models for entities.js (`ufoModel(snap)`). `chunks_refresh` (a hive stamped into chunks already sent) drops
+  those chunks - and any fetch of the old copy still in flight - for the loader to fetch again.
+* **The true form** (`hollow/alien.js`, `skin.js paintAlien`, `person.js`): an alien in its true form (`app.alien`) is
+  the person model with a black glossy ribbed carapace and dim green veins (a second, unlit glow canvas through
+  `glowShadedMaterial`), a swept-back cranium, swaying dorsal tubes and claws, longer limbs and a wasp waist (`alienBody`),
+  and each caste's own pieces (the Cantor's crest and mantle, a Sentinel's plates, a Keeper's ribbed apron, a Wright's
+  tendrils, a Seeker's long fingers, a Pilot's hood, a Drone's hump); a Stalker is darker with a faint rim shimmer and
+  `cloak` makes it translucent with a slow fresnel rim. `AlienFace` (face.js) gives it glowing slit eyes that blink only
+  slowly. Name tags of a true form (`al: 1`) show its designation and caste in green. A Mask is an ordinary person with
+  `MaskTells`: long stares, then a slow blink or a triple flutter, and in the dark now and then a faint green glint in
+  the eyes.
+* **Device poses** (`hollow/poses.js`: `holdPose`, `holdGroup`, `holdLying`, `holdOf`, `holdSpeed`, `MODES`): the
+  snapshot's `hold` (docs/hollow.md, "hold.k kinds and poses") poses the body - lying in a berth, upright in a frame, a
+  cocoon, an organ alcove or the Maw, seated at a loom or reclined in the memory chair, curled in a cradle, kneeling
+  under the echo bell, walking the wheel (`sp`), floating in a beam or slung behind a Reaper - and the mode (`hold.m`)
+  drives the head, the eyes and the struggle; every `!s.disp` guard in person.js respects a hold, and a held body is
+  picked (and looked at, game.js `_nearestLooked`) lying only in a berth or a cradle. Gear: `setCrown`, `setMark`,
+  `setClamp`, `setCloak`, and the points tether.js hangs its ropes from (`crownPoint`, `collarPoint`, `gripPoint`).
+* **Devices** (`hollow/devices.js` `DeviceVisuals`, `hollow/devpanel.js`): every device kind from its anchor's `hdev`
+  tile (a newer `v` wins; `hdev_state` is written back into the chunk's tile), the belts' treads and the gullets, shared
+  shader materials, LOD like the display stand, the F6 cutaway, power dimming and faltering, quiet sounds near; the
+  panel docked on the right (`#hdev-panel`) from the server's spec, `free` asking for a second click.
+* **Ships, ropes, effects** (`hollow/ufo.js`, `hollow/tether.js`, `hollow/fx.js`; `chain.js` generalised with options -
+  `look: 'links'|'segments'|'tube'`, solids, a waypoint, a pull - and bit-for-bit the old collar chain without them):
+  the harrow-ship (legs, ramp, beam cone and motes, haze far off, three hums at most) - kept in view in the F6 cutaway;
+  tow tethers (ribbed sinew, a sling's pale field), feed tubes with blood pulsing at the frame's flow, crown cables, the
+  memory loom's needles; every `hollow_*` effect, with sounds in audio.js.
+* **Checks**: `tests/test_hollow_people.py`, `tests/test_hollow_devices.py`, `tests/test_hollow_ufo_client.py` (Node, with
+  shader compiles in headless Chromium where it is there); galleries `tools/hollow_people_gallery.mjs`,
+  `tools/hollow_devices_gallery.mjs`, `tools/hollow_ufo_gallery.mjs`, `tools/hollow_ui_shots.mjs` (mock data) and
+  `tools/hollow_tour.mjs` (a live hive in the real game).
 
 ## Placing and breaking blocks (`player.js`, `physics.js`)
 
