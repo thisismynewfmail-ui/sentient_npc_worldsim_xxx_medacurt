@@ -30,7 +30,7 @@ from ..core import errors
 from ..core.rng import clamp
 from ..ai import actions as A
 from ..life.memory import GAME_DAY
-from . import is_hollow, masked, target_ok
+from . import is_hollow, masked, target_ok, player_hidden
 from . import alien_actions as AA
 
 ALARM_FRESH = 60.0          # clock seconds an alarm keeps the hive's people turned toward it
@@ -109,6 +109,8 @@ def _look(ctx, H, hive, n):
         if oid == n.id:
             continue
         if pc.get("player") or oid == pid:
+            if player_hidden(ctx.s):
+                continue                            # (creative mode: the player is not there for it - seen or aiming)
             see["player"] = pc
             see["threat"].append(pc)
             if H.inside(hive, ctx.s.player.pos):
@@ -159,6 +161,8 @@ def _wounds(H, ctx, n, rt, now, struck=False):
     if tear <= 0:
         return 0.0
     foe = n.combat if struck and isinstance(n.combat, str) and n.combat != n.id else None
+    if foe and foe == ctx.s.player.id and player_hidden(ctx.s):
+        foe = None                                  # (creative mode: a blow from nobody it can perceive)
     if foe:
         rt["hit_t"] = now
         rt["foe"] = foe
@@ -293,6 +297,8 @@ def candidates(brain, ctx, n, out, add, sch):
 
     # -- struck: answer it (or, hurt enough, not)
     foe = rt.get("foe")
+    if foe and foe == ctx.s.player.id and player_hidden(ctx.s):
+        foe = None                                  # (creative mode: no grudge against someone it cannot perceive)
     fo = ctx.active.get(foe) if foe else None
     if fo is not None and is_hollow(fo) and AA.hv(fo).get("hive") == h.get("hive"):
         foe = None                                  # (one of its own, in the press: no grudge)
@@ -379,6 +385,8 @@ def _sentinel(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
             continue
         if lvl < 0.15 or not src or kind in ("screech", "voice"):
             continue
+        if src == ctx.s.player.id and player_hidden(ctx.s):
+            continue                                # (creative mode: no noise of the player's reaches it)
         o = ctx.active.get(src)
         if src != ctx.s.player.id and (o is None or is_hollow(o) or o.d.get("taken")):
             continue
@@ -898,6 +906,8 @@ def on_alarm(H, hive, why, nid, by, pos=None):
     """The hive's people in the world turn toward trouble: Sentinels to the place or the intruder, Keepers after a
     freed captive, the Cantor screeches (alien_actions: each by its caste's mind, from rt["alarm"]).  Out of the world
     nothing happens."""
+    if by is not None and by == getattr(getattr(H.s, "player", None), "id", None) and player_hidden(H.s):
+        return                                      # creative mode: nothing the player does reaches the hive's minds
     mgr = H.s.npcs
     now = H.now()
     where = list(pos) if pos else None
@@ -1208,7 +1218,8 @@ def reply(rng, n, text, ctx, player):
     caste = h.get("caste") or "drone"
     H = AA.H_of(ctx)
     hive = AA.hive_of(H, n) if H is not None else None
-    intruder = hive is not None and player is not None and H.inside(hive, getattr(ctx.s.player, "pos", n.pos))
+    intruder = hive is not None and player is not None and H.inside(hive, getattr(ctx.s.player, "pos", n.pos)) \
+        and not player_hidden(ctx.s)
     if caste == "cantor" and rng.random() < 0.7:
         key = "choir_cantor"
     elif intruder and rng.random() < 0.6:

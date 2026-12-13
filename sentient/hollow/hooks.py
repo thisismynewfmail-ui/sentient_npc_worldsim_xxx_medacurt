@@ -16,7 +16,7 @@ import math
 from ..core import errors
 from ..core.rng import clamp, hash64
 from ..world import blocks as B
-from . import is_hollow, masked, SPECIES, HOLLOW_GREEN, CASTES
+from . import is_hollow, masked, player_hidden, SPECIES, HOLLOW_GREEN, CASTES   # (player_hidden: for npcs.py, as is_hollow)
 
 HOLLOW_DOOR = B.bid("hollow_door")
 
@@ -101,6 +101,69 @@ def switch_ok(n, act):
 
 def resumable():
     return ("hollow_held", "tethered", "crowned")
+
+
+# ====================================================================== creative mode (F4): the player unseen
+def forget_player(mgr, n):
+    """Creative mode: one of the Hollow lets go of everything it holds about the player at once - where it last saw or
+    heard them and how aware of them it was, its eyes on them (and the feel of theirs on it), who struck it (the blow is
+    nobody's now), an alarm the player set off, a talk with them (the engagement, a language-model answer still on its
+    way), a place in their party, and whatever it was doing to or about them (a fight, a chase, a screech, a flight,
+    following them).  Idempotent and cheap: npcs._perceive calls it with each look while player_hidden(s, n),
+    session._m_creative for every alien in the world the moment F4 goes on.  Its memories and feelings stay; back in
+    survival its next look sees the player again."""
+    s = getattr(mgr, "s", None)
+    p = getattr(s, "player", None)
+    pid = getattr(p, "id", None)
+    if pid is None:
+        return
+    d = n.d
+    for k in ("lkp", "aware"):
+        m = d.get(k)
+        if m and pid in m:
+            m.pop(pid, None)
+    sl = getattr(n, "seen_last", None)
+    if sl and pid in sl:
+        sl.pop(pid, None)
+    lk = getattr(n, "look", None)
+    if lk and lk[0] == "ent" and lk[1] == pid:
+        n.look = None
+    if getattr(n, "combat", None) == pid:
+        n.combat = True                             # (in a fight, as anyone looking at it can tell - with nobody it knows)
+    n.p_seen = 0.0
+    wb = getattr(n, "watched_by", None)
+    if wb and any(w[0] == pid for w in wb):
+        n.watched_by = [w for w in wb if w[0] != pid]      # (the player's eyes on it: gone - _watched rebuilds the rest)
+    pcs = getattr(n, "percepts", None)
+    if pcs and any(pc.get("id") == pid for pc in pcs):
+        n.percepts = [pc for pc in pcs if pc.get("id") != pid]
+    hd = getattr(n, "heard", None)
+    if hd and any(len(h) > 3 and h[3] == pid for h in hd):
+        n.heard = [h for h in hd if not (len(h) > 3 and h[3] == pid)]
+    eng = getattr(mgr, "engaged", None)
+    if eng:
+        eng.pop(n.id, None)
+    if "_pending_apply" in getattr(n, "__dict__", {}):
+        del n._pending_apply                        # (a language model's answer still on its way: dropped when it comes)
+    rt = getattr(n, "hv_rt", None)
+    if rt:
+        if rt.get("foe") == pid:
+            rt.pop("foe", None)
+            rt.pop("hit_t", None)
+        if (rt.get("alarm") or {}).get("by") == pid:
+            rt.pop("alarm", None)
+    party = getattr(p, "party", None)
+    if party and n.id in party:
+        H = H_of(mgr)
+        if H is not None:
+            H._unparty(n.id)                        # (it cannot follow someone it does not perceive)
+    br = (getattr(mgr, "brains", None) or {}).get(n.id)
+    cur = br.current if br is not None else None
+    if cur is not None:
+        kw = getattr(cur, "kw", None) or {}
+        if getattr(cur, "target", None) == pid or getattr(cur, "threat", None) == pid or pid in kw.values():
+            br.finish(mgr, interrupted=True)        # a fight, a chase, a screech, a flight at the player: over
+            n.next_think = min(getattr(n, "next_think", 0.0), mgr.now() + 0.3)
 
 
 # ====================================================================== talking

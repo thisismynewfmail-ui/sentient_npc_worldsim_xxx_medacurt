@@ -942,7 +942,8 @@ class NPCManager:
         n.sleeping = False
         n.sitting = None
         caught = n.d.pop("capsule", None) or {}
-        n.d["placed"] = {"t": now, "by": p.id, "how": "capsule", "from": caught.get("from")}   # someone put them here
+        hid = HOLLOW.player_hidden(self.s, n)        # (creative mode: one of the Hollow never knows who set it down)
+        n.d["placed"] = {"t": now, "by": None if hid else p.id, "how": "capsule", "from": caught.get("from")}   # someone put them here
         SIT.mark(n)
         n.d["loc"] = {"kind": "street", "key": None}
         n.yaw = self.rng.uniform(-math.pi, math.pi)
@@ -953,7 +954,7 @@ class NPCManager:
         n.mind.feel("fear", 0.25 + 0.35 * (1.0 - courage), None, "I don't know how I got here", None, now)
         n.mind.feel("anxiety", 0.3, None, "my head is spinning", None, now)
         n.mind.remember(now, "uncanny", "I was pulled into the dark and set down %s" % ("somewhere else entirely" if far else "a little way off"),
-                        p.id, [round(v) for v in n.pos], -0.4, 0.9, tags=["uncanny", "capsule"])
+                        None if hid else p.id, [round(v) for v in n.pos], -0.4, 0.9, tags=["uncanny", "capsule"])
         self.say(n, self.rng.choice(["Wh-where am I?", "What... what just happened?", "My head... everything's spinning.",
                                      "How did I get here?"]))
         br = self.brains.get(nid)
@@ -1232,7 +1233,7 @@ class NPCManager:
         br = self.brains.get(n.id)
         if br is None:
             return
-        if self.engaged.get(n.id, 0) > now and self.wont_stop_for_player(n):
+        if self.engaged.get(n.id, 0) > now and (HOLLOW.player_hidden(self.s, n) or self.wont_stop_for_player(n)):
             self.engaged[n.id] = 0                 # something more pressing than the player: back to it
         if self.engaged.get(n.id, 0) > now:
             # stopped to talk to the player: face them
@@ -1369,8 +1370,11 @@ class NPCManager:
         fov = 120.0 + wide
         seen = []
         p = self.s.player
+        hide_p = HOLLOW.player_hidden(self.s, n)       # creative mode (F4): one of the Hollow does not perceive the player
+        if hide_p:
+            HOLLOW.forget_player(self, n)               # (and lets go of whatever it still held about them: hollow/hooks.py)
         # the player
-        targets = [(p.id, p.pos, "player")] + [(o.id, o.pos, "npc") for o in self.active.values() if o is not n]
+        targets = ([] if hide_p else [(p.id, p.pos, "player")]) + [(o.id, o.pos, "npc") for o in self.active.values() if o is not n]
         for c in self.s.creatures.near(n.pos, 64):
             targets.append((c.id, c.pos, "creature"))
         old_aware = n.d.get("aware") or {}
@@ -1456,8 +1460,8 @@ class NPCManager:
         sens = 1.0 + n.tags.get("anxious", 0) * 0.4 + n.mind.stress * 0.5 + (0.35 if self.s.clock.is_night() else 0.0) + keen
         heard = []
         for nz in self.noises:
-            if nz.src == n.id or now - nz.t > 3.0:
-                continue
+            if nz.src == n.id or now - nz.t > 3.0 or (hide_p and nz.src == p.id):
+                continue                            # (its own, stale - or, creative mode, the player's: not for the Hollow)
             lvl, yaw, d = P.hear(w, eye, nz, sens)
             if lvl > 0.08:
                 heard.append((nz.pos, lvl, nz.kind, nz.src, yaw))
@@ -1589,7 +1593,7 @@ class NPCManager:
         prev = getattr(n, "p_seen", 0.0)
         d = math.dist(pl.pos, n.pos)
         v = 0.0
-        if d < 40:
+        if d < 40 and not HOLLOW.player_hidden(self.s, n):     # (creative mode: one of the Hollow feels no eyes of theirs)
             peye = (pl.pos[0], pl.pos[1] + (1.25 if pl.crouch else 1.62), pl.pos[2])
             tl = P.light_at(self.s.world, n.pos, daylight, self.light_cache)
             v, _, _ = P.view_check(self.s.world, peye, pl.yaw, (n.pos[0], n.pos[1] + 1.6, n.pos[2]), (n.pos[0], n.pos[1] + 1.1, n.pos[2]),
@@ -1691,6 +1695,8 @@ class NPCManager:
 
     def _feel(self, n, ev, now):
         src = ev.get("source")
+        if src is not None and src == self.s.player.id and HOLLOW.player_hidden(self.s, n):
+            return                                  # creative mode: a touch from someone one of the Hollow cannot perceive
         toucher = None
         if src == self.s.player.id:
             toucher = {"id": src, "name": self.s.player.name}
@@ -1738,7 +1744,7 @@ class NPCManager:
         best = None
         for n in self.active.values():
             d = math.dist(n.pos, pos)
-            if d < 8 and n.alive and not n.body.unconscious:
+            if d < 8 and n.alive and not n.body.unconscious and not (src == self.s.player.id and HOLLOW.player_hidden(self.s, n)):
                 if best is None or d < best[0]:
                     best = (d, n)
         if best:
@@ -1756,6 +1762,8 @@ class NPCManager:
                 continue
             if math.dist(n.pos, pos) > 24:
                 continue
+            if culprit == self.s.player.id and HOLLOW.player_hidden(self.s, n):
+                continue                           # creative mode: the Hollow see nothing the player does
             eye = (n.pos[0], n.pos[1] + (1.25 if n.crouch else 1.62), n.pos[2])
             daylight = self.s.clock.daylight()
             tl = P.light_at(self.s.world, pos, daylight, self.light_cache)
@@ -1841,6 +1849,8 @@ class NPCManager:
         (if that's recent enough), else nowhere.  Nobody keeps track of anyone through walls."""
         if tid is None:
             return None
+        if tid == self.s.player.id and HOLLOW.player_hidden(self.s, n):
+            return None                                      # creative mode: the Hollow know nothing of where the player is
         now = self.now()
         e = (n.d.get("lkp") or {}).get(tid)
         if e is not None:
@@ -4893,6 +4903,11 @@ class NPCManager:
         p = self.s.player
         if not n.alive:
             return
+        if HOLLOW.player_hidden(self.s, n):
+            # creative mode (F4): one of the Hollow does not hear the player - no word back, no stopping, nothing kept of it
+            if conn is not None:
+                self.s.send(conn, {"t": "notify", "kind": "info", "text": "%s doesn't notice you." % self.name_of(n.id)})
+            return
         why = self.wont_stop_for_player(n)
         if why in ("hide", "flee", "busy"):
             # running or hiding: a word over the shoulder, no conversation, no stopping
@@ -4912,6 +4927,8 @@ class NPCManager:
         n.mind.rel_of(p.id)["last"] = self.now()
 
         def apply(res):
+            if HOLLOW.player_hidden(self.s, n):
+                return                              # (an answer still on its way when F4 went on: never given)
             if not res or not res.get("say"):
                 res = SOC.template_reply(self.rng, n, text, self, p.id)
             # stage directions are acted out, never spoken: '*waves* Hi!' becomes a wave and "Hi!"
@@ -5134,7 +5151,9 @@ class NPCManager:
         if res.get("hit"):
             ev = res.get("events", [])
             tn = self.active.get(target_id)
-            if tn:
+            if tn and a["id"] == self.s.player.id and HOLLOW.player_hidden(self.s, tn):
+                tn.combat = True                    # creative mode: one of the Hollow struck by no one it can perceive
+            elif tn:
                 tn.mind.feel("fear", 0.3, a["id"], "%s attacked me" % a["name"], None, self.now())
                 tn.mind.adjust(a["id"], like=-0.3, trust=-0.4, fear=0.2)
                 tn.combat = a["id"]
@@ -5840,6 +5859,10 @@ class NPCManager:
             errors.report("the Hollow: inspecting someone", who=nid)
         return out
 
+    # creative mode (F4): all the NPC menu offers for one of the Hollow, which does not perceive the player - the player's
+    # own tools, nothing it would notice (npc_interact's "unaware" menu; _player_action lets nothing else through)
+    UNAWARE_ACTS = ("thoughts", "inventory", "favorite", "release", "field", "attack")
+
     def on_message(self, conn, msg):
         t = msg.get("t")
         if t == "_llm_reply":
@@ -5872,6 +5895,19 @@ class NPCManager:
                 return True
             if not n.alive:
                 self.s.send(conn, {"t": "notify", "kind": "info", "text": "%s is dead." % n.name})
+                return True
+            if HOLLOW.player_hidden(self.s, n):
+                # creative mode (F4): one of the Hollow does not perceive the player - no greeting, no stopping, nothing
+                # kept of it.  The window opens all the same with the player's own tools (UNAWARE_ACTS: read its
+                # thoughts, inspect it, a favourite, a blow - and a Display Stand's own controls) and no word to say:
+                # "unaware" (web/js/panels.js NPCMenu: "<name> doesn't notice you." where the talk row would be)
+                hm = None if n.d.get("display") else HOLLOW.menu(self, n)
+                own = self.UNAWARE_ACTS if n.d.get("display") else (hm[0] if hm is not None else ())
+                self.s.send(conn, {"t": "npc_menu", "id": n.id, "name": HOLLOW.name_for(n) or n.name,
+                                   "menu": [m for m in self.UNAWARE_ACTS if m in own], "rel": self.rel_view(n),
+                                   "emotions": n.mind.dominant(4), "mood": n.mind.mood(), "activity": n.d.get("activity"),
+                                   "store": None, "thought": n.mind.thoughts[-1][1] if n.mind.thoughts else None,
+                                   "log": n.d.get("chat_log", [])[-40:], "unaware": True})
                 return True
             why = self.wont_stop_for_player(n)
             if why:
@@ -5966,6 +6002,9 @@ class NPCManager:
             return
         a = msg.get("a")
         now = self.now()
+        hid = HOLLOW.player_hidden(self.s, n)
+        if hid and a not in self.UNAWARE_ACTS:
+            return                                  # creative mode: nothing the player says or does reaches one of the Hollow
         if n.d.get("display") and getattr(self.s, "displays", None) is not None:
             # held in a Display Stand's field (sim/display.py): nothing gets through the field to them but words and
             # blows - and a crafted message can't get round the held menu
@@ -6001,7 +6040,7 @@ class NPCManager:
                 return
         elif a in ("free", "device"):
             return
-        if not self.wont_stop_for_player(n):
+        if not hid and not self.wont_stop_for_player(n):
             self.engaged[n.id] = now + 12
         if a == "compliment":
             self.player_talk(n, "You look wonderful today.", conn)
@@ -6188,7 +6227,7 @@ class NPCManager:
                 self.s.displays.release(n, "admin")       # out of a Display Stand's field first
             n.pos = [p.pos[0] + 1.5, p.pos[1], p.pos[2]]
             n.mind.feel("surprise", 0.8, None, "I was somewhere else a moment ago", None, now)
-            n.d["placed"] = {"t": now, "by": p.id, "how": "hand"}
+            n.d["placed"] = {"t": now, "by": None if HOLLOW.player_hidden(self.s, n) else p.id, "how": "hand"}
             SIT.mark(n)
         elif op == "command":
             text = str(msg.get("text", ""))[:300]

@@ -30,7 +30,7 @@ from ..world import blocks as B
 from ..ai import perception as P
 from ..items import items as I
 from ..life.memory import GAME_HOUR
-from . import ADULT, is_hollow, masked, target_ok
+from . import ADULT, is_hollow, masked, target_ok, player_hidden
 
 L_TETHER = 4.2              # the tow tether's length (holds.TETHER_LEN)
 REACH = 1.6                 # arm's reach: the strip reflex, a Keeper's sting
@@ -334,7 +334,7 @@ def watchers(ctx, pos, exclude=(), r=ALONE_R, hollow=False):
     w = ctx.world
     tgt = (pos[0], pos[1] + 1.0, pos[2])
     p = ctx.s.player
-    for o in list(ctx.active.values()) + [p]:
+    for o in list(ctx.active.values()) + ([] if player_hidden(ctx.s) else [p]):     # (creative mode: the player sees nothing)
         if o.id in exclude:
             continue
         if o is p:
@@ -372,7 +372,7 @@ def looked_at(ctx, n, r=22.0, cloak=0.0, k=0.2):
     head = (n.pos[0], n.pos[1] + 1.6, n.pos[2])
     chest = (n.pos[0], n.pos[1] + 1.1, n.pos[2])
     p = ctx.s.player
-    for o in list(ctx.active.values()) + [p]:
+    for o in list(ctx.active.values()) + ([] if player_hidden(ctx.s) else [p]):     # (creative mode: no eyes of theirs)
         if o is n:
             continue
         if o is not p:
@@ -1062,6 +1062,8 @@ class HollowPost(HollowAction):
             if self.word_t < 12.0:
                 self._glyphs(False)                 # (its words done: the glyphs dim)
             return
+        if player_hidden(ctx.s):
+            return                                  # (creative mode: nobody stands before it)
         p = ctx.s.player
         e = (npc.d.get("lkp") or {}).get(p.id)
         if e and e[2] and ctx.now() - e[1] < 2.0 and hd(p.pos, npc.pos) < 14.0:
@@ -1169,6 +1171,8 @@ class HollowScreech(HollowAction):
 
     def begin(self, npc, ctx):
         by = self.kw.get("by")
+        if by is not None and by == ctx.s.player.id and player_hidden(ctx.s):
+            return False                            # (creative mode: no alarm about someone it cannot perceive)
         at = self.kw.get("at")
         tp = ctx.entity_pos(by) if by else None
         if tp is not None:
@@ -1200,6 +1204,8 @@ class HollowFight(A.Fight):
         o = ctx.active.get(self.kw.get("target"))
         if o is not None and minor(o):
             return False                            # never a child
+        if self.kw.get("target") == ctx.s.player.id and player_hidden(ctx.s):
+            return False                            # (creative mode: nobody there to fight)
         if masked(npc):
             return super().start(npc, ctx)          # (a man's fight, a man's shouts)
         self.target = self.kw.get("target")
@@ -1212,6 +1218,8 @@ class HollowFight(A.Fight):
         return True
 
     def step(self, npc, ctx, dt):
+        if self.target == ctx.s.player.id and player_hidden(ctx.s):
+            return "done"                           # (creative mode: the player is gone from its world)
         o = ctx.active.get(self.target)
         if o is not None and (not o.alive or o.body.unconscious):
             return "done"

@@ -33,6 +33,7 @@ from ..items import crafting as K
 from ..items.inventory import same_kind
 from ..persist import writer
 from ..life.genome import Genome, random_flower, flower_phenotype
+from ..hollow import player_hidden          # creative mode (F4): the player is not there for the Hollow (hollow/__init__.py)
 
 WATER = B.bid("water")
 FARMLAND = B.bid("farmland")
@@ -1088,7 +1089,7 @@ class Interact:
             p.skills["music"] = min(1.0, skill + 0.003)
             p.add_rep([], 0, "musician", 0.02)
             for n in list(self.s.npcs.active.values()):
-                if math.dist(n.pos, p.pos) < 16 and n.alive:
+                if math.dist(n.pos, p.pos) < 16 and n.alive and not player_hidden(self.s, n):
                     likes = 0.2 + skill * 0.6 + (n.d.get("interests") or {}).get("music", 0) * 0.4 if isinstance(n.d.get("interests"), dict) else 0.3 + skill * 0.5
                     n.mind.feel("joy" if skill > 0.3 else "amusement", 0.06 * likes, p.id, "%s is playing music" % p.name, None,
                                 self.s.clock.t)

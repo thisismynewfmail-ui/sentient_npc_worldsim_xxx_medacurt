@@ -49,6 +49,16 @@ def masked(n):
     return d.get("species") == SPECIES and (d.get("hollow") or {}).get("form") == "mask"
 
 
+def player_hidden(s, n=None):
+    """Creative mode (F4): the player is not there for the Hollow (docs/hollow.md "Creative mode").  True while the
+    player is in creative mode - and, with n (an NPC or a record dict), only when n is one of the Hollow: people still
+    see, hear and answer a creative player.  s: the session (anything with .player); no session, no player or a
+    stand-in player without a gamemode reads as survival.  Cheap: in survival two attribute reads and a compare."""
+    if getattr(getattr(s, "player", None), "gamemode", None) != "creative":
+        return False
+    return n is None or is_hollow(n)
+
+
 def target_ok(sex, age, alive=True):
     """May the Hollow take this person at all?  (Adult women; nobody under eighteen, ever.)"""
     try:

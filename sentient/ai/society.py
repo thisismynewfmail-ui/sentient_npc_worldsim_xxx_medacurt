@@ -24,7 +24,7 @@ import re
 from ..items import items as I
 from ..items import clothing as C
 from ..life.memory import GAME_HOUR, GAME_DAY
-from ..hollow import is_hollow, masked
+from ..hollow import is_hollow, masked, player_hidden   # (player_hidden: creative mode (F4), the player not there for the Hollow)
 
 PERSONAL = 0.78      # metres between two standing people's centres (bodies are 0.6 wide)
 TALKING = 1.0        # people in conversation keep about this far apart
@@ -150,8 +150,8 @@ def separate(mgr, dt):
                     w = 1.0 if (o.sitting or o.sleeping) else 0.6 * yield_
                     px += ddx / d * f * w
                     pz += ddz / d * f * w
-        # and the player's body
-        if p.body.alive and abs(p.pos[1] - n.pos[1]) < 1.6:
+        # and the player's body (never for one of the Hollow in creative mode: nobody is there for it to step aside from)
+        if p.body.alive and abs(p.pos[1] - n.pos[1]) < 1.6 and not player_hidden(mgr.s, n):
             ddx, ddz = n.pos[0] - p.pos[0], n.pos[2] - p.pos[2]
             d = math.hypot(ddx, ddz)
             want = TALKING if mgr.engaged.get(n.id, 0) > mgr.now() else PERSONAL

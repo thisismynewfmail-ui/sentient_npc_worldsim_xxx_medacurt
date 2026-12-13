@@ -461,6 +461,8 @@ def _appraise(mgr, n, st, now, dt):
                 hb = HOLLOW.cage_blame(mgr, n)    # (a hive's pens and seal-doors: the Hollow shut them in, not the stranger)
                 if hb:
                     by = hb
+                elif HOLLOW.player_hidden(mgr.s, n):
+                    by = None                     # (creative mode: one of the Hollow knows nothing of the stranger)
             except Exception:
                 pass
         light = n.debug.get("light", 0.5)

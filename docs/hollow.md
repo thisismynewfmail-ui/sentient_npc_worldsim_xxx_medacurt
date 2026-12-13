@@ -24,6 +24,8 @@ This page is both the developer documentation and the contract between the serve
 * Nothing in the faction is sexual: no line, memory, thought, persona clause or pose. Captive persona clauses describe the
   restraint, the procedure, the fear and the helplessness and do not append `rating.persona_rule`.
 * Strong language follows the existing `(plain, strong)` line pairs and `rating.mature(ctx)`.
+* In creative mode (F4) the player is not there for the Hollow: no alien perceives, hears, answers, blames, hides from or
+  fights them (`hollow.player_hidden`; tests/test_hollow_creative.py). People still do.
 
 ## Files
 
@@ -319,6 +321,51 @@ man would). display.py: `enter_active(n, cell, by, cfg, how)` for an NPC captor
 does not move without the sigil. travel.py: hive places and `hive:<id>` destinations. explorers.py: the Hollow's
 people are never recruited. perception.py: the noise kinds `ufo`, `beam`, `chorus`, `screech`. life/npc.py: the
 appearance hook. session.py: the subsystem, ship entities.
+
+### Creative mode (F4): the player unseen
+
+In creative mode the player is not there for the Hollow: no alien - true form or Mask, any caste, any hive - perceives,
+hears, answers, blames, waits for, hides from or fights them. People are unchanged (they still see, hear and answer a
+creative player), and survival is unchanged for everyone.
+
+The two functions. `hollow.player_hidden(s, n=None)` (`__init__.py`) is true while `s.player.gamemode == "creative"` -
+with `n`, only when `n` is one of the Hollow - and is read at the moment it matters: F4, a direct assignment and a
+creative save loaded all count, nothing is set up on the toggle, and back in survival every gate opens at once (a
+stand-in player without a `gamemode` reads as survival). `hooks.forget_player(mgr, n)` makes one alien let go of
+everything it holds about the player: `lkp`, `aware`, `seen_last`, a look at them, `p_seen` and `watched_by`, their
+percepts and noises, the engagement, a language-model answer still on its way, `combat` (the player's id becomes `True`:
+in a fight, with nobody it knows), `hv_rt` `foe`/`hit_t` and an `alarm` they set off, a place in their party
+(`_unparty`), and an action aimed at them (finished). `Session._m_creative` calls it for every alien in the world the
+moment F4 goes on, `npcs._perceive` with each look while the player is hidden (a direct assignment, a load, an alien that
+comes into the world later). Its memories, feelings and relationship stay; back in survival its next look sees the player
+again.
+
+Where they are read. npcs.py: `_perceive` (the player is no target - no sight, glimpse, percept, `aware`, `lkp`, gaze,
+company or impression - and no noise of theirs is heard), `_watched` (no eyes of theirs felt), `known_pos` (None for the
+player: fights, head turns, fear sources, the snapshot's `look` follow), `_feel` (no touch of theirs), `hear_speech` (the
+nearest person answers instead), `witness` (no crime of theirs seen), `attack` (the blow lands - damage is physical, and
+people still witness it - but is nobody's: no fear, no grudge, `combat = True`), `player_talk` and its language-model
+`apply` (no word back, only the notice "X doesn't notice you."; F6 "command" too), `npc_interact` (the menu opens with
+`"unaware": true` - no greeting, no stopping - offering only the player's own tools, `UNAWARE_ACTS`: read thoughts,
+inspect, favourite, attack, and a Display Stand's own Release and Field settings; `web/js/panels.js` shows "X doesn't
+notice you." in place of the talk row), `_player_action` (nothing else gets through, and no engagement), the engagement
+in `_update_npc_inner`, `release_capsule` and the admin teleport (`placed.by` and the capsule memory name nobody).
+society.py `separate` (it does not step aside from the player's body), interact.py (music leaves it cold), situation.py
+(a locked room outside a hive is blamed on nobody), manager.py `on_block_broken`, dev_maw.py `_twitch`. In the alien
+files: `_look` (neither a `person` nor a `weapon_aimed` percept of the player is recorded), `_wounds` and `candidates`
+(never the player as its foe), the Sentinel's hearing, `on_alarm`, `reply` (no intruder's threat), `watchers` and
+`looked_at` (the player is no witness: the Mask's strip reflex, a lure, a Stalker's freeze and cloak), `HollowPost._dais`
+(the Cantor does not speak for the hive before them), `HollowScreech.begin` and `HollowFight.start`/`step` (nothing starts
+or goes on against them).
+
+The alarm. An alarm the player sets off never reaches the hive's minds (`alien_mind.on_alarm` returns at once for `by` =
+the player: a captive freed, a jammed dynamo, a voice torn from the organ, a block broken), and a hive block the player
+breaks raises no level. The level still moves with the hive's machines (a freed captive, a jammed dynamo, a halted frame
+raise it as in survival); it points at nobody and decays.
+
+What changes for the player. An alien in their party leaves it when F4 goes on (and stays out). F6 "command" gets no
+answer from an alien. An alien the player sets into a Display Stand is held like anyone (the field is the player's own
+doing); it still perceives nothing of the player. J catches and sets down aliens as before.
 
 ### Persistence
 
