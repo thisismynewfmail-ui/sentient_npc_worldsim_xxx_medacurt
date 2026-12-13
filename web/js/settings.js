@@ -9,9 +9,11 @@ import { uiConfirm } from './dialog.js';
 const SEASONS = ['spring', 'summer', 'autumn', 'winter'];
 
 export class SettingsWindow {
-  constructor(boot, game) {
+  // opts.back: a Back button in the footer (the start menu's Settings page: back to the main menu)
+  constructor(boot, game, opts = {}) {
     this.boot = boot;
     this.game = game;
+    this.opts = opts || {};
     this.kind = 'settings';
     this.s = JSON.parse(JSON.stringify(boot.settings));
     this.tab = 'controls';
@@ -52,7 +54,12 @@ export class SettingsWindow {
     i.addEventListener('keydown', (e) => e.stopPropagation());
     i.addEventListener('change', () => {
       let v = i.value;
-      if (opts.num) v = v === '' ? null : +v;
+      if (opts.num) {
+        // (blank - spaces too - is "not set"; what is not a number is not set either, and the field says so)
+        v = v.trim() === '' ? null : +v;
+        if (v !== null && !Number.isFinite(v)) v = null;
+        i.value = v ?? '';
+      }
       this.save(this._patch(path, v));
     });
     return i;
@@ -82,7 +89,8 @@ export class SettingsWindow {
     b.appendChild(tabs);
     b.appendChild(body);
     this[this.tab](body);
-    b.appendChild(h('div', { class: 'row', style: { paddingTop: '10px' } }, icon('seal'), h('span', { class: 'muted' }, 'Changes are saved immediately.'),
+    const back = this.opts.back ? h('button', { class: 'btn menu-back', title: 'Back to the main menu (Esc)', onclick: () => this.opts.back() }, icon('back'), 'Back') : null;
+    b.appendChild(h('div', { class: 'row set-foot', style: { paddingTop: '10px' } }, back, icon('seal'), h('span', { class: 'muted' }, 'Changes are saved immediately.'),
       h('button', { class: 'btn danger right', onclick: async () => { if (!(await uiConfirm('Every setting back to its default - your keys, graphics, gameplay, look, sound and the LLM?', { title: 'Reset settings', ok: 'Reset', okIcon: 'reset', danger: true, icon: 'settings' }))) return; const r = await apiPost('settings/reset', {}); this.boot.applySettings(r); this.s = JSON.parse(JSON.stringify(r)); this.render(); } }, icon('reset'), 'Reset to defaults')));
   }
 
@@ -180,9 +188,11 @@ export class SettingsWindow {
     el.appendChild(this.row('Model', this.text('llm.model', { placeholder: '(server default)' })));
     el.appendChild(this.row('Context size', this.text('llm.context', { num: true, width: '120px' }), 'Tokens the conversation may use'));
     el.appendChild(this.row('Max reply tokens', this.text('llm.max_tokens', { num: true, width: '120px' })));
+    el.appendChild(this.row('Max thinking tokens', this.text('llm.max_thinking_tokens', { num: true, width: '150px', placeholder: 'endpoint default' }),
+      'How long a thinking model may reason, while Thinking is on (sent as reasoning_budget_tokens). Blank: the endpoint’s own budget; 0: no thinking'));
     el.appendChild(this.row('Thinking', this.select('llm.think', [['off', 'Off'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']]), 'Reasoning effort for thinking models; off is fastest'));
     el.appendChild(this.row('Use the endpoint’s sampling', this.check('llm.use_endpoint_sampling'), 'When on, the values below are not sent and the server’s own settings apply'));
-    for (const k of ['temperature', 'top_p', 'top_k', 'min_p', 'repeat_penalty']) el.appendChild(this.row(titleCase(k), this.text('llm.' + k, { num: true, width: '120px', placeholder: 'endpoint default' })));
+    for (const k of ['temperature', 'top_p', 'top_k', 'min_p', 'repeat_penalty']) el.appendChild(this.row(titleCase(k), this.text('llm.' + k, { num: true, width: '150px', placeholder: 'endpoint default' })));
     el.appendChild(this.row('Timeout (s)', this.text('llm.timeout', { num: true, width: '120px' })));
     el.appendChild(this.row('Parallel requests', this.text('llm.concurrency', { num: true, width: '120px' })));
     const out = h('div', { style: { marginTop: '10px' } });

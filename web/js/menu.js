@@ -1,15 +1,23 @@
-// Main menu: Continue, New World, a scrollable list of saved worlds, Settings, Quit - and your
-// favourite NPC standing on the right, alive, watching the mouse and talking with you.
+// Main menu: Continue, New World, Load World, Settings, Quit on the left - and your favourite NPC standing on the right,
+// alive, watching the mouse and talking with you.
+// A button opens its page alone in the middle of the screen (go()): Create a new world, Saved worlds, Settings - and a
+// world being made or loaded. The buttons are swept off to the left (the one pressed flares and follows the page in), a
+// ring of brass light and a puff of pollen burst from it, the great emblem rolls out of its corner to stand behind the
+// page, and the page swings up into place, its rivets driven home and a gleam running round its brass. Back - beside
+// the page's own buttons - or Esc sends the page away and brings the buttons home again, one by one.
 import { h, clear, panel, titleCase, timeAgo } from './util.js';
 import { apiGet, apiPost, Link } from './net.js';
 import { Portrait } from './portrait.js';
 import { SettingsWindow } from './settings.js';
 import { matureAck, showMatureNotice } from './mature.js';
 import { icon } from './icons.js';
-import { uiConfirm, uiAlert } from './dialog.js';
+import { uiConfirm, uiAlert, dialogOpen } from './dialog.js';
 
 const ANIM_EXPR = { wave: ['happy', 0.7], laugh: ['happy', 1], shrug: ['curious', 0.4], nod: ['content', 0.5], think: ['curious', 0.6], blush: ['blushing', 0.8], hug: ['smitten', 0.8] };
 const EMO_EXPR = { joy: 'happy', sadness: 'sad', anger: 'angry', surprise: 'surprised', affection: 'smitten', embarrassment: 'blushing', curiosity: 'curious' };
+const PAGES = ['new', 'load', 'settings', 'progress'];
+// (the person asked their system for less motion: pages simply fade, nothing flies)
+const calm = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 
 export class Menu {
   constructor(boot) {
@@ -20,33 +28,155 @@ export class Menu {
     this.sel = null;
     this.portrait = null;
     this.windows = [];
+    this.page = null;          // the open page (its wrapper in the stage), or null at home
+    this._goTok = 0;           // bumped by every go(), show() and hide(): late timers of an older transition do nothing
+    this._onKey = null;
   }
 
   async show() {
     const root = document.getElementById('ui');
     if (this.el) this.el.remove();
-    this.el = h('div', { id: 'menu', class: 'screen' }, icon('emblem', 'menu-watermark'));
-    root.appendChild(this.el);
+    if (this.portrait) { this.portrait.dispose(); this.portrait = null; }
+    this._goTok++;
+    this.mode = 'home';
+    this.page = null;
+    this._homeDirty = false;
+    // (arriving: the buttons come in one by one, as they do coming back from a page)
+    const el = this.el = h('div', { id: 'menu', class: 'screen' + (calm() ? '' : ' arrive') }, icon('emblem', 'menu-watermark'));
+    root.appendChild(el);
     this.boot.input.uiMode = true;
     this.boot.input.unlock();
     this.left = h('div', { class: 'left' });
     this.mid = h('div', { class: 'menu-mid' });
     this.fav = h('div', { class: 'fav' });
-    this.el.appendChild(this.left);
-    this.el.appendChild(this.mid);
-    this.el.appendChild(this.fav);
-    this.el.appendChild(h('div', { class: 'version' }, `${this.boot.title} v${this.boot.version}`));
+    this.stage = h('div', { class: 'menu-stage' });      // the pages, alone in the middle
+    el.appendChild(this.left);
+    el.appendChild(this.mid);
+    el.appendChild(this.fav);
+    el.appendChild(h('div', { class: 'version' }, `${this.boot.title} v${this.boot.version}`));
+    el.appendChild(this.stage);
+    this._keys(true);
+    // (the New World screen's options, fetched now so the page opens at once)
+    if (!this._schema) apiGet('world_options').then((sc) => { if (!this._schema) this._schema = sc; }).catch(() => {});
     await this.refreshSaves();
+    if (this.el !== el) return;          // (hidden meanwhile: a game started)
     this.renderLeft();
     this.renderMid();
     this.renderFav();
+    setTimeout(() => el.classList.remove('arrive'), 1600);
     // the 18+ notice, the first time in this browser (not waited for: show() resolves as before)
-    if (!matureAck()) showMatureNotice(this.el, null);
+    if (!matureAck()) showMatureNotice(el, null);
   }
 
   hide() {
+    this._goTok++;
+    this._keys(false);
     if (this.portrait) { this.portrait.dispose(); this.portrait = null; }
     if (this.el) { this.el.remove(); this.el = null; }
+    this.page = null;
+    this.mode = 'home';
+  }
+
+  // ------------------------------------------------------------------ pages
+  // Open a page - 'new', 'load', 'settings', 'progress' (opts.label: its title) - alone in the middle of the screen, or
+  // go back 'home' to the buttons. opts.from: the button pressed (the burst of light starts there and it follows the page).
+  go(mode, opts = {}) {
+    const el = this.el;
+    if (!el || (mode !== 'home' && !PAGES.includes(mode))) return;
+    if (mode === this.mode && mode !== 'progress') return;            // (a second click while it opens)
+    const tok = ++this._goTok;
+    const from = this.mode;
+    this.mode = mode;
+    if (this.page) this._leave(this.page);
+    this.page = null;
+    el.classList.remove('arrive', 'returning');
+    if (mode === 'home') {
+      // (the home screen drawn again if a world was deleted while a page was open - drawn now, while it is still away)
+      if (this._homeDirty) { this._homeDirty = false; this.renderLeft(); this.renderMid(); }
+      el.classList.remove('paged');
+      el.dataset.page = '';
+      for (const b of this.left.querySelectorAll('.chosen')) b.classList.remove('chosen');
+      this.left.inert = this.mid.inert = this.fav.inert = false;
+      if (!calm()) {
+        void el.offsetWidth;                           // (so the buttons' homecoming plays from where they were swept to)
+        el.classList.add('returning');
+        setTimeout(() => { if (this._goTok === tok && this.el === el) el.classList.remove('returning'); }, 1300);
+      }
+      return;
+    }
+    if (from === 'home') {
+      el.classList.add('paged');
+      this.left.inert = this.mid.inert = this.fav.inert = true;      // (nothing swept away can be clicked or tabbed to)
+      if (opts.from && opts.from.classList && this.left.contains(opts.from)) opts.from.classList.add('chosen');
+      this._burst(opts.from);
+    }
+    el.dataset.page = mode;
+    // a page coming after another waits a moment longer, while the other goes
+    const page = h('div', { class: 'menu-page entering page-' + mode, style: `--delay:${from === 'home' ? 230 : 200}ms` });
+    this.page = page;
+    this.stage.appendChild(page);
+    setTimeout(() => page.classList.remove('entering'), calm() ? 400 : 1700);
+    if (mode === 'new') this.newForm(page);
+    else if (mode === 'load') this.loadList(page);
+    else if (mode === 'settings') this.settingsPage(page);
+    else this.progressPage(page, opts.label || '');
+  }
+
+  back() { if (this._canBack()) this.go('home'); }
+
+  // Back is there on every page but a world being made or loaded (until it fails)
+  _canBack() {
+    return !!this.el && (this.mode === 'new' || this.mode === 'load' || this.mode === 'settings' || (this.mode === 'progress' && !!this._progFailed));
+  }
+
+  _backBtn() {
+    return h('button', { class: 'btn menu-back', title: 'Back to the main menu (Esc)', onclick: () => this.back() }, icon('back'), 'Back');
+  }
+
+  // the page that was open goes: whatever was being typed is kept (a field's change is saved as it loses focus), then
+  // it sinks away and is removed
+  _leave(page) {
+    const a = document.activeElement;
+    if (a && page.contains(a) && a.blur) a.blur();
+    page.inert = true;
+    page.classList.remove('entering');
+    page.classList.add('leaving');
+    setTimeout(() => page.remove(), calm() ? 200 : 340);
+  }
+
+  // Esc on a page: back to the buttons - unless something on top has it (a question, the 18+ notice, a key being bound
+  // in Settings), or a world is being made
+  _keys(on) {
+    if (this._onKey) { window.removeEventListener('keydown', this._onKey, true); this._onKey = null; }
+    if (!on) return;
+    this._onKey = (e) => {
+      if (e.key !== 'Escape' || e.repeat || !this._canBack()) return;
+      if (dialogOpen() || (this.boot.input && this.boot.input.listening) || this.el.querySelector('#mature-notice')) return;
+      e.preventDefault();
+      this.go('home');
+    };
+    window.addEventListener('keydown', this._onKey, true);      // (capture: before a text field on the page keeps it)
+  }
+
+  // the flourish of a page opening: a ring of brass light and a puff of pollen from the button pressed
+  _burst(from) {
+    if (!this.el || calm()) return;
+    const r = this.el.getBoundingClientRect();
+    let x = r.width / 2, y = r.height / 2;
+    if (from && from.getBoundingClientRect) {
+      const b = from.getBoundingClientRect();
+      x = b.left + Math.min(46, b.width / 2) - r.left;
+      y = b.top + b.height / 2 - r.top;
+    }
+    const burst = h('div', { class: 'menu-burst', style: `left:${Math.round(x)}px;top:${Math.round(y)}px` });
+    for (let i = 0; i < 16; i++) {
+      const a = (i / 16) * Math.PI * 2 + (i % 3) * 0.17;
+      const d = 70 + ((i * 47) % 110);
+      burst.appendChild(h('i', { class: 'mote' + (i % 3 === 0 ? ' pk' : i % 3 === 1 ? ' bl' : ''),
+        style: `--dx:${Math.round(Math.cos(a) * d)}px;--dy:${Math.round(Math.sin(a) * d)}px;--t:${(0.6 + (i % 5) * 0.09).toFixed(2)}s` }));
+    }
+    this.el.appendChild(burst);
+    setTimeout(() => burst.remove(), 1300);
   }
 
   async refreshSaves() {
@@ -59,25 +189,22 @@ export class Menu {
     b.appendChild(h('div', { class: 'logo' }, icon('emblem', 'logo-emblem'),
       h('div', {}, h('div', { class: 'logo-txt' }, 'RUST', h('span', { class: 'amp' }, ' & '), h('br'), 'BLOOM'), h('small', {}, 'Sentient World'))));
     const last = this.profile && this.profile.last_world && this.saves.find((s) => s.dir === this.profile.last_world);
-    const btn = (label, ic, fn, cls = '') => h('button', { class: 'btn ' + cls, onclick: fn }, icon(ic), label);
+    let n = 0;      // (each button's place in the line: they leave and come home one after another)
+    const btn = (label, ic, fn, cls = '') => h('button', { class: 'btn ' + cls, style: `--i:${n++}`, onclick: fn }, icon(ic), label);
     b.appendChild(h('div', { class: 'menu-btns' },
-      last ? btn('Continue — ' + last.name, 'play', () => this.load(last.dir), 'primary') : null,
-      btn('New world', 'newworld', () => { this.mode = 'new'; this.renderMid(); }, last ? '' : 'primary'),
-      btn('Load world (' + this.saves.length + ')', 'folder', () => { this.mode = 'load'; this.renderMid(); }),
-      btn('Settings', 'settings', () => this.openSettings()),
+      last ? btn('Continue — ' + last.name, 'play', (e) => this.load(last.dir, e.currentTarget), 'primary') : null,
+      btn('New world', 'newworld', (e) => this.go('new', { from: e.currentTarget }), last ? '' : 'primary'),
+      btn('Load world (' + this.saves.length + ')', 'folder', (e) => this.go('load', { from: e.currentTarget })),
+      btn('Settings', 'settings', (e) => this.go('settings', { from: e.currentTarget })),
       btn('Quit', 'power', () => this.quit(), 'danger')));
-    b.appendChild(h('div', { class: 'muted', style: { marginTop: 'auto', fontSize: '12px', lineHeight: '1.6' } },
+    b.appendChild(h('div', { class: 'muted menu-blurb' },
       'A living world that keeps turning while you are away. Every person has a body, a mind, a family and a past. ',
       'Click the game window to capture the mouse; Esc releases it.'));
   }
 
+  // the middle of the home screen: a little welcome (the pages open over it, in the stage)
   renderMid() {
     const b = clear(this.mid);
-    if (this.el) this.el.classList.toggle('nw-open', this.mode === 'new');
-    if (this.mode === 'new') return this.newForm(b);
-    if (this.mode === 'load') return this.loadList(b);
-    if (this.mode === 'progress') return;
-    // home: a little welcome
     b.appendChild(h('div', { class: 'panel welcome' },
       h('h3', {}, 'Welcome'),
       h('p', { class: 'muted' }, 'Generate a world with centuries of history, hundreds of towns and thousands of people, or return to one you know. '
@@ -90,8 +217,16 @@ export class Menu {
   // sections, a short description under every option, an Advanced fold, and on the right a quick preview of the world
   // the seed and options make (GET /api/preview.png) with what creating it will take.
   async newForm(b) {
-    if (!this._schema) { try { this._schema = await apiGet('world_options'); } catch (e) { this._schema = null; } }
-    if (this.mode !== 'new') return;
+    if (!this._schema) {
+      // (not fetched yet: the page shows itself at once, and its options when they come)
+      if (!b.firstChild) {
+        const wait = panel('Create a new world', { cls: 'newworld', noclose: true, icon: 'newworld' });
+        wait.body.appendChild(h('div', { class: 'muted nw-wait' }, icon('hourglass'), ' Unrolling the maps...'));
+        b.appendChild(wait);
+      }
+      try { this._schema = await apiGet('world_options'); } catch (e) { this._schema = null; }
+    }
+    if (this.mode !== 'new' || this.page !== b) return;
     const sc = this._schema;
     if (!sc) return this.newFormBasic(b);
     clear(b);
@@ -197,27 +332,28 @@ export class Menu {
     this._nwImg = h('img', { class: 'nw-map', alt: '' });
     this._nwMsg = h('div', { class: 'nw-prev-msg' }, 'Drawing the land...');
     this._nwSum = h('div', { class: 'nw-sum' });
-    const go = h('button', { class: 'btn primary nw-go' }, icon('sprout'), 'Create world');
-    go.addEventListener('click', async () => {
-      if (!matureAck()) { showMatureNotice(this.el, () => go.click()); return; }      // (the 18+ notice first)
-      go.disabled = true;
+    const create = h('button', { class: 'btn primary nw-go' }, icon('sprout'), 'Create world');
+    create.addEventListener('click', async () => {
+      if (!matureAck()) { showMatureNotice(this.el, () => create.click()); return; }      // (the 18+ notice first)
+      create.disabled = true;
       try {
         const r = await apiPost('new', { name: st.name, seed: st.seed || null, size: st.size, player_name: st.pname, start: st.start,
           party: st.party, world: st.world });
         if (!r.ok) throw new Error('Another world is being created or loaded.');
         this.progress('Creating ' + st.name);
-      } catch (e) { go.disabled = false; uiAlert(e.message, { title: 'Not now', icon: 'hourglass' }); }
+      } catch (e) { create.disabled = false; uiAlert(e.message, { title: 'Not now', icon: 'hourglass' }); }
     });
-    const reset = h('button', { class: 'btn small', onclick: () => { defaults(); this.newForm(b); } }, icon('reset'), 'Defaults');
+    const reset = h('button', { class: 'btn', title: 'Every option back to its default', onclick: () => { defaults(); this.newForm(b); } }, icon('reset'), 'Defaults');
     side.appendChild(h('div', { class: 'nw-prev' }, this._nwImg, this._nwMsg));
     side.appendChild(h('div', { class: 'nw-cap muted' }, 'A quick sketch of the land from the seed and options: the real map, its rivers, towns and roads, is drawn when the world is made.'));
     side.appendChild(this._nwSum);
     side.appendChild(h('label', { class: 'nw-chk nw-advt' }, advToggle, ' Show advanced options'));
-    side.appendChild(h('div', { class: 'row', style: { marginTop: 'auto' } }, reset, h('div', { class: 'grow' }), go));
+    // the page's buttons: Back to the main menu and Defaults side by side, Create world under them
+    side.appendChild(h('div', { class: 'nw-actions' }, h('div', { class: 'nw-act-row' }, this._backBtn(), reset), create));
     b.appendChild(p);
     this._nwSummary();
     this._nwPreview(true);
-    setTimeout(() => name.focus(), 50);
+    setTimeout(() => { if (name.isConnected && !this.el.querySelector('#mature-notice')) name.focus({ preventScroll: true }); }, 60);
   }
 
   _nwSummary() {
@@ -276,7 +412,7 @@ export class Menu {
 
   newFormBasic(b) {
     // (the form as it was, if the server cannot describe the world options)
-    const p = panel('Create a new world', { style: { maxWidth: '620px' }, noclose: true, icon: 'newworld' });
+    const p = panel('Create a new world', { cls: 'newworld-basic', noclose: true, icon: 'newworld' });
     const field = (label, el, desc) => h('div', { class: 'set-row' }, h('div', {}, label, desc ? h('div', { class: 'desc' }, desc) : null), el);
     const stop = (el) => { el.addEventListener('keydown', (e) => e.stopPropagation()); return el; };
     const name = stop(h('input', { type: 'text', value: 'New World', maxlength: 40 }));
@@ -292,25 +428,28 @@ export class Menu {
     p.body.appendChild(field('Your name', pname));
     p.body.appendChild(field('Start in', start));
     p.body.appendChild(field('Adventuring party', party, 'Begin with companions and their animals'));
-    const go = h('button', { class: 'btn primary', style: { marginTop: '12px' } }, icon('sprout'), 'Create world');
-    go.addEventListener('click', async () => {
-      if (!matureAck()) { showMatureNotice(this.el, () => go.click()); return; }      // (the 18+ notice first)
-      go.disabled = true;
+    const create = h('button', { class: 'btn primary' }, icon('sprout'), 'Create world');
+    create.addEventListener('click', async () => {
+      if (!matureAck()) { showMatureNotice(this.el, () => create.click()); return; }      // (the 18+ notice first)
+      create.disabled = true;
       try {
         const r = await apiPost('new', { name: name.value, seed: seed.value || null, size: +size.value, player_name: pname.value, start: start.value, party: party.checked });
         if (!r.ok) throw new Error('Another world is being created or loaded.');
         this.progress('Creating ' + name.value);
-      } catch (e) { go.disabled = false; uiAlert(e.message, { title: 'Not now', icon: 'hourglass' }); }
+      } catch (e) { create.disabled = false; uiAlert(e.message, { title: 'Not now', icon: 'hourglass' }); }
     });
-    p.body.appendChild(go);
-    b.appendChild(p);
-    setTimeout(() => name.focus(), 50);
+    p.body.appendChild(h('div', { class: 'row page-foot' }, this._backBtn(), h('div', { class: 'grow' }), create));
+    clear(b).appendChild(p);
+    setTimeout(() => { if (name.isConnected && !this.el.querySelector('#mature-notice')) name.focus({ preventScroll: true }); }, 60);
   }
 
   loadList(b) {
-    const p = panel('Saved worlds', { style: { maxWidth: '760px' }, noclose: true, icon: 'folder' });
+    const p = panel('Saved worlds', { cls: 'loadworld', noclose: true, icon: 'folder' });
     const list = h('div', { class: 'saves scroll' });
-    if (!this.saves.length) list.appendChild(h('div', { class: 'muted' }, 'No saved worlds yet.'));
+    if (!this.saves.length) {
+      list.appendChild(h('div', { class: 'saves-empty' }, h('div', { class: 'muted' }, 'No saved worlds yet.'),
+        h('button', { class: 'btn primary', onclick: () => this.go('new') }, icon('newworld'), 'New world')));
+    }
     for (const s of this.saves) {
       const row = h('div', { class: 'save' + (this.sel === s.dir ? ' sel' : '') }, icon('globe'),
         h('div', { class: 'grow' }, h('div', { class: 'nm' }, s.name),
@@ -321,39 +460,78 @@ export class Menu {
           e.stopPropagation();
           if (!(await uiConfirm(`Delete "${s.name}" forever? Its people, towns and history go with it.`, { title: 'Delete a world', ok: 'Delete', okIcon: 'trash', danger: true, icon: 'trash' }))) return;
           await apiPost('delete', { dir: s.dir });
-          await this.refreshSaves(); this.renderLeft(); this.renderMid();
+          await this.refreshSaves();
+          if (!this.el) return;
+          // (the buttons and the welcome count the worlds: drawn again when the page closes - not now, behind it)
+          if (this.mode === 'home') { this.renderLeft(); this.renderMid(); } else this._homeDirty = true;
+          // (the list drawn again where it was, scrolled where it was)
+          if (this.mode === 'load' && this.page === b) {
+            const top = list.scrollTop;
+            this.loadList(b);
+            const nl = b.querySelector('.saves');
+            if (nl) nl.scrollTop = top;
+          }
         } }, icon('trash'), 'Delete'));
-      row.addEventListener('click', () => { this.sel = s.dir; this.renderMid(); });
+      // (choosing a world marks it - the list is not drawn again, so it keeps its place)
+      row.addEventListener('click', () => { this.sel = s.dir; for (const r of list.children) r.classList.toggle('sel', r === row); });
       row.addEventListener('dblclick', () => this.load(s.dir));
       list.appendChild(row);
     }
     p.body.appendChild(list);
-    b.appendChild(p);
+    const n = this.saves.length;
+    p.body.appendChild(h('div', { class: 'row page-foot' }, this._backBtn(), h('div', { class: 'grow' }),
+      n ? h('span', { class: 'muted' }, `${n} saved world${n > 1 ? 's' : ''} · double-click one to play`) : null));
+    clear(b).appendChild(p);
   }
 
-  async load(dir) {
-    if (!matureAck()) return showMatureNotice(this.el, () => this.load(dir));       // Continue, Play: the 18+ notice first
+  // the start menu's Settings: the same window as in the game, as a page, with Back (its close button goes back too)
+  settingsPage(b) {
+    const w = new SettingsWindow(this.boot, null, { back: () => this.back() });
+    w.el.closeBtn.title = 'Back to the main menu (Esc)';
+    w.el.closeBtn.addEventListener('click', () => this.back());
+    clear(b).appendChild(w.el);
+  }
+
+  async load(dir, from) {
+    if (!matureAck()) return showMatureNotice(this.el, () => this.load(dir, from));       // Continue, Play: the 18+ notice first
+    // (one at a time: the second click of a double click on Continue asked again, was told "busy" and left that
+    // message standing over the game the first had started)
+    if (this._loading) return;
+    this._loading = true;
     try {
       const st = await apiGet('state');
       if (st.session && st.world && this.saves.find((s) => s.dir === dir && s.name === st.world)) { this.boot.startGame(); return; }
       const r = await apiPost('load', { dir });
       if (!r.ok) throw new Error('Busy, try again in a moment.');
-      this.progress('Loading');
-    } catch (e) { uiAlert(e.message, { title: 'Not now', icon: 'hourglass' }); }
+      this.progress('Loading', from);
+    } catch (e) { uiAlert(e.message, { title: 'Not now', icon: 'hourglass' }); } finally { this._loading = false; }
   }
 
-  progress(label) {
-    this.mode = 'progress';
-    const b = clear(this.mid);
+  // a world being made or loaded: its page, until the game starts (or it fails: then Back)
+  progress(label, from) { this.go('progress', { label, from }); }
+
+  progressPage(b, label) {
+    this._progFailed = false;
+    const page = b;
+    const alive = () => this.page === page && this.mode === 'progress' && !!this.el;
     const bar = h('div');
     const msg = h('div', { class: 'muted', style: { marginTop: '8px' } }, 'Starting...');
     // the chronicle, told as it is written: the lost age, the first peoples, then the centuries year by year
     const chron = h('div', { class: 'chronicle hidden' });
-    const box = panel(label, { noclose: true, style: { marginTop: '12vh', maxWidth: '640px' }, icon: 'hourglass' });
+    const box = panel(label, { cls: 'progress-page', noclose: true, icon: 'hourglass' });
+    const foot = h('div', { class: 'row page-foot hidden' }, this._backBtn());
+    // Back is offered once the job has failed - or is gone (the server restarted: no job, no world) - or while the
+    // server has not answered for a while (the page keeps waiting: if the world comes, the game still starts)
+    let lost = 0, down = 0;
+    const fail = (text) => {
+      msg.textContent = text; msg.style.color = '#ff7a6a';
+      this._progFailed = true; foot.classList.remove('hidden'); box.classList.add('failed');
+    };
     box.body.appendChild(h('div', { class: 'bar', style: { width: '100%' } }, bar));
     box.body.appendChild(msg);
     box.body.appendChild(chron);
-    b.appendChild(box);
+    box.body.appendChild(foot);
+    clear(b).appendChild(box);
     let told = 0;
     const tell = (line) => {
       let el;
@@ -368,14 +546,18 @@ export class Menu {
     // history is written in seconds; it is told at a reading pace while the towns and their people are made
     const queue = [];
     const pump = () => {
-      if (this.mode !== 'progress') return;
+      if (!alive()) return;
       if (queue.length) { tell(queue.shift()); chron.classList.remove('hidden'); }
       setTimeout(pump, queue.length > 40 ? 140 : queue.length > 15 ? 280 : 560);
     };
     pump();
     const poll = async () => {
+      if (!alive()) return;
       try {
         const st = await apiGet('state');
+        if (!alive()) return;
+        if (down >= 25 && !st.job) { fail('The server came back without this world being made. Go back and try again.'); return; }
+        if (down) { down = 0; if (this._progFailed && st.job && !st.job.error) { this._progFailed = false; foot.classList.add('hidden'); box.classList.remove('failed'); msg.style.color = ''; } }
         const j = st.job || {};
         bar.style.width = Math.round((j.progress || 0) * 100) + '%';
         msg.textContent = (j.label || '').startsWith('Year ') ? 'Writing history' : (j.label || '');
@@ -385,22 +567,22 @@ export class Menu {
           for (const line of lines.slice(Math.max(0, lines.length - (total - told)))) queue.push(line);
           told = total;
         }
-        if (j.error) { msg.textContent = 'Failed: ' + j.error; msg.style.color = '#ff7a6a'; this.mode = 'home'; return; }
+        if (j.error) { fail('Failed: ' + j.error); return; }
         if (j.done && st.session) { this.boot.startGame(); return; }
-      } catch (e) { msg.textContent = 'Waiting for the server...'; }
+        // (no job, or one done without a world, poll after poll: nothing is coming)
+        lost = (!st.job || (j.done && !st.session)) ? lost + 1 : 0;
+        if (lost >= 10) { fail('The world was not made or loaded (the server may have restarted). Go back and try again.'); return; }
+      } catch (e) {
+        down += 1;
+        if (down >= 25 && !this._progFailed) fail('The server does not answer. Still waiting - or go back.');
+        else if (!this._progFailed) msg.textContent = 'Waiting for the server...';
+      }
       setTimeout(poll, 400);
     };
     poll();
   }
 
-  openSettings() {
-    const w = new SettingsWindow(this.boot, null);
-    const dim = h('div', { class: 'dimmer', onmousedown: () => { dim.remove(); w.el.remove(); } });
-    w.el.classList.add('win');
-    w.el.closeBtn.addEventListener('click', () => { dim.remove(); w.el.remove(); });
-    document.getElementById('ui').appendChild(dim);
-    document.getElementById('ui').appendChild(w.el);
-  }
+  openSettings() { this.go('settings'); }
 
   async quit() {
     if (!(await uiConfirm('Save the world and quit the game?', { title: 'Quit', ok: 'Save & quit', okIcon: 'power', danger: true, icon: 'power' }))) return;
