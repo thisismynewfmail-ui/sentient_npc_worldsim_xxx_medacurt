@@ -72,6 +72,10 @@ def decide(H, hive, now, near):
     except Exception:
         errors.report("the Cantor: the stock", who=hive.get("id"))
     try:
+        _staff(H, hive, now, rng)
+    except Exception:
+        errors.report("the Cantor: staffing the wheel and the looms", who=hive.get("id"))
+    try:
         _missions(H, hive, now, rng)
     except Exception:
         errors.report("the Cantor: missions", who=hive.get("id"))
@@ -209,6 +213,55 @@ def _stock(H, hive, now, rng):
             dest = _free_dev(H, hive, DOCTRINE_WANTS.get(hive.get("doctrine"), ("berth",)))
             if dest is not None and H.devices.put_record(nid, dest["id"], None, by=hive.get("cantor"), how="keeper") is None:
                 pen["occ"].remove(nid)
+
+
+def _staff(H, hive, now, rng):
+    """The wheel must turn: while the hive needs power, every empty walker slot of a dynamo is filled with a rested woman
+    (from a berth, a cradle she has recovered in, or a pen); a labour hive keeps its looms worked the same way."""
+    mgr = H.s.npcs
+    want = []
+    if hive.get("power", 1.0) < 0.95 or hive.get("lumen", 0) < 8:
+        want.append("dynamo")
+    if hive.get("doctrine") == "labor" or rng.random() < 0.25:
+        want.append("loom")
+    for kind in want:
+        for dev in H.devices.devices_of(hive, kind):
+            if dev.get("broken") or (dev.get("st") or {}).get("jam"):
+                continue
+            slot = H.devices.free_slot(dev)
+            if slot is None:
+                continue
+            nid = _rested(H, hive)
+            if nid is None:
+                return
+            _order(H, hive, nid, dev, "staff")
+
+
+def _rested(H, hive):
+    """A woman fit to work: out of the world (the world's are moved by Keepers), in a berth, a recovered cradle or a pen,
+    not drained, not spent."""
+    mgr = H.s.npcs
+    best = None
+    for dev in (hive.get("devices") or {}).values():
+        if dev["kind"] not in ("berth", "cradle"):
+            continue
+        for slot, nid in H.devices.occupants(dev):
+            if nid in mgr.active:
+                continue
+            sm = mgr.index.get(nid) or {}
+            med = sm.get("med") or {}
+            if med.get("plasma", 0.0) > 0.25 or med.get("strain", 0.0) > 0.3 or med.get("bone", 1.0) < 0.8:
+                continue
+            score = (0 if dev["kind"] == "berth" else 1) + med.get("strain", 0.0)
+            if best is None or score < best[0]:
+                best = (score, nid)
+    if best is None:
+        for pen in hive.get("pens") or ():
+            for nid in pen.get("occ") or ():
+                if nid not in mgr.active and (mgr.index.get(nid) or {}).get("alive"):
+                    return nid
+        return None
+    return best[1]
 
 
 def _capacity_left(H, hive):
