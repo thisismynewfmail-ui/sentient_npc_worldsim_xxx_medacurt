@@ -1,0 +1,85 @@
+// The Hollow in the browser (docs/hollow.md): one hub the game creates, owning every part of the alien faction's look -
+// the devices drawn from their `hdev` tiles (devices.js), the device panel (devpanel.js), the harrow-ship and its beam
+// (ufo.js), tow tethers, feed tubes, crown cables and memory needles on the chain physics (tether.js), and the effects and
+// sounds (fx.js).  The true form of an alien and the device poses are person.js's (alien.js, poses.js).
+//
+// game.js calls: update(dt, camera) every frame after the people are posed, onDeviceState(m) for 'hdev_state',
+// openPanel(m) for 'hdev_open', onFx(m) for every 'hollow_*' fx, onMsg(m) for 'hollow' messages, dispose() on stop.
+// Every part runs in its own try/catch: one failing never stops the frame or the others.
+import { DeviceVisuals } from './devices.js';
+import { devicePanel } from './devpanel.js';
+import { UfoView } from './ufo.js';
+import { Tethers } from './tether.js';
+import { HollowFx } from './fx.js';
+
+export class Hollow {
+  constructor(game) {
+    this.game = game;
+    this._errs = new Set();
+    this.devices = this._make(() => new DeviceVisuals(game, this));
+    this.ufos = this._make(() => new UfoView(game, this));
+    this.tethers = this._make(() => new Tethers(game, this));
+    this.fx = this._make(() => new HollowFx(game, this));
+    this.parts = [this.devices, this.ufos, this.tethers, this.fx].filter(Boolean);
+  }
+
+  _make(fn) {
+    try { return fn(); } catch (e) { this._fail('build', e); return null; }
+  }
+
+  _fail(where, e) {
+    const k = where + ':' + (e && e.message);
+    if (this._errs.has(k) || this._errs.size > 40) return;
+    this._errs.add(k);
+    console.warn('hollow ' + where + ':', e);
+  }
+
+  update(dt, camera) {
+    for (const p of this.parts) {
+      if (!p.update) continue;
+      try { p.update(dt, camera); } catch (e) { this._fail('update ' + (p.constructor && p.constructor.name), e); }
+    }
+  }
+
+  onDeviceState(m) {
+    try { if (this.devices && this.devices.onState) this.devices.onState(m); } catch (e) { this._fail('state', e); }
+    try {
+      const w = this.game.ui.find('hdev');
+      if (w && w.obj && w.obj.onState) w.obj.onState(m);
+    } catch (e) { this._fail('panel state', e); }
+  }
+
+  openPanel(m) {
+    try {
+      const w = this.game.ui.find('hdev');
+      if (w && w.obj && w.obj.samePos && w.obj.samePos(m.pos)) w.obj.refresh(m);
+      else this.game.openWin(devicePanel(this.game, m), { sticky: true, dim: false });
+    } catch (e) { this._fail('panel', e); }
+  }
+
+  onFx(m) {
+    for (const p of this.parts) {
+      if (!p.onFx) continue;
+      try { p.onFx(m); } catch (e) { this._fail('fx', e); }
+    }
+  }
+
+  onMsg(m) {
+    for (const p of this.parts) {
+      if (!p.onMsg) continue;
+      try { p.onMsg(m); } catch (e) { this._fail('msg', e); }
+    }
+  }
+
+  // the harrow-ship's model for entities.js (an entity of type 'ufo'), built here so entities.js needs no import of it
+  ufoModel(snap) {
+    return this.ufos && this.ufos.makeModel ? this.ufos.makeModel(snap) : null;
+  }
+
+  dispose() {
+    for (const p of this.parts) {
+      try { if (p.dispose) p.dispose(); } catch (e) { this._fail('dispose', e); }
+    }
+    this.parts = [];
+  }
+}

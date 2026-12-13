@@ -21,6 +21,7 @@ import { signEditor } from './signedit.js';
 import { DisplayFields } from './display.js';
 import { displayMenu } from './displaymenu.js';
 import { matureAck } from './mature.js';
+import { Hollow } from './hollow/index.js';
 
 export class Game extends Emitter {
   constructor(boot) {
@@ -65,6 +66,7 @@ export class Game extends Emitter {
     this.travel = new TravelOverlay(this);
     this.beacon = new MarkerBeacon(this);         // the map marker in the world and on the compass (beacon.js)
     this.displays = new DisplayFields(this);      // NPC Display Stands: their fields, cuffs, glow and effects (display.js)
+    this.hollow = new Hollow(this);               // the Hollow: devices, harrow-ships, tethers, effects (hollow/index.js)
     this._bindActions();
     this._bindMessages();
     await this.link.connect();
@@ -112,6 +114,7 @@ export class Game extends Emitter {
       () => { for (const c of (this.chains || new Map()).values()) c.dispose(); this.chains = new Map(); this.leash = null; for (const id of [...(this.hooks || new Map()).keys()]) this._hookMesh(id, null); },
       () => { if (this._wpm) { this.scene.remove(this._wpm.grp); this._wpm.label.remove(); this._wpm.tex.dispose(); this._wpm = null; } this.waypoint = null; },
       () => { if (this.displays) this.displays.dispose(); this.displays = null; },
+      () => { if (this.hollow) this.hollow.dispose(); this.hollow = null; },
       () => this.world.dispose(),
       () => this.travel && this.travel.dispose(),
       () => { if (this.beacon) this.beacon.dispose(); this.beacon = null; this.marker = null; this.mapView = null; },
@@ -251,6 +254,10 @@ export class Game extends Emitter {
     });
     on('display_state', (m) => { if (this.displays) this.displays.onState(m); const w = this.ui.find('display'); if (w && w.obj) w.obj.onState(m); });
     on('display_presets', (m) => { const w = this.ui.find('display'); if (w && w.obj) w.obj.onPresets(m.list); });
+    // the Hollow (hollow/index.js): a device's live state, its panel, and the faction's own messages
+    on('hdev_state', (m) => { if (this.hollow) this.hollow.onDeviceState(m); });
+    on('hdev_open', (m) => { if (this.hollow) this.hollow.openPanel(m); });
+    on('hollow', (m) => { if (this.hollow) this.hollow.onMsg(m); });
     on('realty', (m) => { const w = this.ui.find('realty'); if (w) w.obj.refresh(m); else this.openWin(new P.RealtyWindow(this, m)); });
     on('party', (m) => {
       this.tags = m.tags || this.tags;
@@ -348,6 +355,7 @@ export class Game extends Emitter {
 
   _fx(m) {
     if (m.kind === 'capsule_in' || m.kind === 'capsule_out') { if (m.pos) this._capsuleFx(m.pos, m.kind === 'capsule_in'); return; }
+    if (typeof m.kind === 'string' && m.kind.startsWith('hollow_')) { if (this.hollow) this.hollow.onFx(m); return; }
     if (typeof m.kind === 'string' && m.kind.startsWith('display_')) {
       // a Display Stand's field coming up, collapsing, breaking, pried at (display.js) - with the capsule's own burst
       // where someone comes out of one or is set down (not when they are caught out of it, nor for a death)
@@ -590,6 +598,7 @@ export class Game extends Emitter {
     this.entities.update(dt, view);
     this._chains(dt);
     if (this.displays) this.displays.update(dt);     // (after the people are posed: the cuffs follow their joints)
+    if (this.hollow) this.hollow.update(dt, view);   // (after the people: tethers, tubes and sleeves follow their joints)
     this._waypointMarker();
     if (this.beacon) this.beacon.update(dt);
     this.debug.update(dt);
