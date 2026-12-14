@@ -207,7 +207,10 @@ def _stock(H, hive, now, rng):
             elif kind == "cradle" and med.get("plasma", 0.0) < 0.12 and med.get("bone", 1.0) > 0.85 and med.get("strain", 0.0) < 0.2 \
                     and med.get("hoarse", 0.0) < 0.3 and med.get("hush", 0.0) >= 0.35:
                 to, why = DOCTRINE_WANTS.get(hive.get("doctrine"), ("berth",)), "rested"
-            elif kind == "memory" and (sm.get("taken") or {}).get("read") or (n is not None and (n.d.get("taken") or {}).get("read")):
+            elif kind == "memory" and ((sm.get("taken") or {}).get("read")
+                                       or (n is not None and (n.d.get("taken") or {}).get("read"))):
+                # (read - by the index, or by her record while she is in the world: only out of the Memory Loom, never
+                #  out of whatever other device a read woman happens to be in)
                 to, why = DOCTRINE_WANTS.get(hive.get("doctrine"), ("berth",)), "read"
             elif kind == "echo" and med.get("voice"):
                 to, why = DOCTRINE_WANTS.get(hive.get("doctrine"), ("berth",)), "voice kept"
