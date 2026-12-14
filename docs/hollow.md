@@ -288,13 +288,17 @@ reported and its basic kind stays). Hooks, all guarded:
 | `catch_up(H, hive, dev, slot, n, ah, dtc, now)` | back in the world after `dtc` clock seconds away |
 | `bg(H, hive, dev, slot, nid, sm, dtc, now)` | an occupant out of the world, on the index mirror `sm["med"]` |
 | `work(H, hive, dev, dtc, now)` | the device's own process (outputs); True when its shown state changed |
-| `on_free(...)`, `actions(...)`, `act(...)`, `fields(...)`, `clean_cfg(...)`, `vitals(...)`, `snap(...)` | leftovers, the panel, the snapshot |
+| `on_free(H, hive, dev, slot, nid, n, by, how)` | her leftovers, on every way out of a device: `release`/`transfer` in the world, `release_record` and `put_record`'s move from her old device out of it (`n` is None there) - only for her own place, never one another woman holds now |
+| `restart(H, hive, dev, by, push)` | the hive starts a stopped device again (a Wright's `HollowTend` "restart"); the default never restarts anything; the kind's own must refuse any `by` that `hive_hand` refuses |
+| `actions(...)`, `act(...)`, `fields(...)`, `clean_cfg(...)`, `vitals(...)`, `snap(...)` | the panel, the snapshot |
 
 `Devices.put(n, dev_id, slot, by, how)` (in the world) and `put_record(nid, ...)` (out of it) check the hard rules,
 strip her (an Eat's food goes back in her pocket first), set `n.d["ahold"]` and `dev["occ"]`, mirror the index,
 start the `Held` action (`ahold_ok`; `hooks.switch_ok` refuses every other action while held) and tell the browsers.
 `transfer` moves her between devices without a release reaction; `release(n, why, by)` / `release_record` let her go
-(set down at the device's stand) and hand her mind its reaction (`captive_mind.on_release`). `update_held` (npcs.py
+(set down at the device's stand) and hand her mind its reaction (`captive_mind.on_release`); freed or rescued from the
+loom or the wheel the crown is prised off with her, in the world (`holds.crown_off`) and out of it
+(`holds.crown_off_record`: the inert crown into the player's pack, its scar in her record). `update_held` (npcs.py
 hands every held person to it) pins her, runs the body (frozen in stasis; otherwise the body ticks in the hive's still
 air with the warm dead-band clamped away and feeding devices holding hunger and thirst down), the senses (slower: she is
 held still), the mind (`captive_mind.tick` once a second with the kind's events) and the brain; ten times a second, half

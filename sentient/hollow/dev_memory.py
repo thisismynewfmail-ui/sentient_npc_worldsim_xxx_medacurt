@@ -331,10 +331,18 @@ class Memory(_Memory):
         if not isinstance(ss, list) or not (0 <= slot < len(ss)):
             return
         s = ss[slot]
-        if isinstance(s, dict) and s.get("nid") == nid and n is not None and float(s.get("p", 0.0)) > 0.05 \
-                and not s.get("after"):
+        if isinstance(s, dict) and s.get("nid") == nid and float(s.get("p", 0.0)) > 0.05 and not s.get("after"):
             try:
-                self._after_live(H, n, s, H.now())
+                if n is not None:
+                    self._after_live(H, n, s, H.now())
+                else:
+                    # lifted early out of the world: the names it took are gone a while (on the index's med, which her
+                    # record takes when she is let go or comes back); the headache is over by then
+                    s["after"] = True
+                    sm = H.s.npcs.index.get(nid)
+                    if isinstance(sm, dict):
+                        now = H.now()
+                        _gaps(sm.setdefault("med", {}), s.get("kin") or (), now, random.Random(hash64(nid, int(now), "memgap")))
             except Exception:
                 errors.report("the Memory Loom: lifted early", who=nid)
         ss[slot] = None

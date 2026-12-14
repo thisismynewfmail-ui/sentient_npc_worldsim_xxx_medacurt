@@ -397,8 +397,11 @@ class Frame(dev_basic.Frame):
         p = self.proc(dev, None, H.now())
         if p.get("who") == nid:
             fill = f_(p.get("fill"))
-            if n is not None and how == "transfer" and fill > 0:
-                n.body.blood = min(n.body.blood_max, n.body.blood + fill)     # the Keeper lets the gland run back first
+            if how == "transfer" and fill > 0:
+                if n is not None:
+                    n.body.blood = min(n.body.blood_max, n.body.blood + fill)     # the Keeper lets the gland run back first
+                else:
+                    self.rinse_away(H, p, H.now())   # (moved on out of the world: back onto her blood clock)
             # (pulled out of the lines any other way, the blood in the gland stays in the gland)
             p.update({"who": None, "ml": 0.0, "done": False, "fill": 0.0})
         ht = dev.get("held_t")

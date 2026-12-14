@@ -590,6 +590,7 @@ class Devices:
                 h2, d2 = self.get(old.get("dev"))
                 if d2 is not None and 0 <= old.get("slot", -1) < len(d2["occ"]) and d2["occ"][old["slot"]] == nid:
                     d2["occ"][old["slot"]] = None
+                    self._leftovers(h2, d2, old["slot"], nid, None, by, "transfer")    # (moved on: the old one's leftovers)
                     self.touch(d2)
             items, money = self.H.strip_record(rec)
             self.H.deposit(hive, items, money, why="intake")
@@ -691,14 +692,11 @@ class Devices:
         hive, dev = self.get(ah.get("dev"))
         if dev is not None:
             s = ah.get("slot", -1)
-            if 0 <= s < len(dev["occ"]) and dev["occ"][s] == n.id:
+            mine = 0 <= s < len(dev["occ"]) and dev["occ"][s] in (n.id, None)
+            if mine and dev["occ"][s] == n.id:
                 dev["occ"][s] = None
-            k = KINDS.get(dev["kind"])
-            if k is not None:
-                try:
-                    k.on_free(self.H, hive, dev, s, n.id, n, by, why)
-                except Exception:
-                    errors.report("a Hollow device: leftovers", who=n.id)
+            if mine:
+                self._leftovers(hive, dev, s, n.id, n, by, why)     # (never another woman's place: hers only)
             self.touch(dev, now=True)
         sm = self.s.npcs.index.get(n.id)
         if sm is not None:
@@ -726,6 +724,17 @@ class Devices:
                     bp["due"] = bp["due"] + held_for
             bp.pop("paused", None)
         return ah
+
+    def _leftovers(self, hive, dev, slot, nid, n, by, how):
+        """The kind's on_free for her place - on every way out of a device, in the world (n) and out of it (n None: her
+        record is not loaded), a transfer too.  Never raises."""
+        k = KINDS.get((dev or {}).get("kind"))
+        if k is None:
+            return
+        try:
+            k.on_free(self.H, hive, dev, slot, nid, n, by, how)
+        except Exception:
+            errors.report("a Hollow device: leftovers", who=nid)
 
     def release(self, n, why, by=None, conn=None, spot=None):
         """Let a person in the world out of her device: set down beside it, awake (or not), her mind's reaction.
@@ -778,12 +787,14 @@ class Devices:
             self.s.send(conn, {"t": "notify", "kind": "info", "text": "%s is free of %s." % (n.d.get("first", "She"),
                                                                                               (KINDS.get(ah.get("kind")) or Kind).noun)})
 
-    def release_record(self, nid, why, by=None):
-        """Let someone out of the world out of her device (the device is gone, the power failed far away...): her record
-        and the index; she is set down beside it, comes to the world when the player does."""
+    def release_record(self, nid, why, by=None, conn=None):
+        """Let someone out of the world out of her device (the device is gone, the power failed far away, the player's panel
+        freed a woman beyond sight...): her record and the index; the kind's leftovers (on_free, n None) and, freed from
+        the loom or the wheel, the crown prised off as in the world; she is set down beside it, comes to the world when
+        the player does."""
         mgr = self.s.npcs
         if nid in mgr.active:
-            return self.release(mgr.active[nid], why, by)
+            return self.release(mgr.active[nid], why, by, conn)
         try:
             rec = mgr.load_record(nid)
             sm = mgr.index.get(nid)
@@ -795,9 +806,19 @@ class Devices:
             hive, dev = self.get(ah.get("dev"))
             if dev is not None:
                 s = ah.get("slot", -1)
-                if 0 <= s < len(dev["occ"]) and dev["occ"][s] == nid:
+                mine = 0 <= s < len(dev["occ"]) and dev["occ"][s] in (nid, None)
+                if mine and dev["occ"][s] == nid:
                     dev["occ"][s] = None
+                if mine:
+                    self._leftovers(hive, dev, s, nid, None, by, why)
                 self.touch(dev)
+            if ah.get("kind") in CROWNED and why in ("freed", "rescued") and rec.get("crown"):
+                # freed from the loom or the wheel out of sight: the crown is prised off too, as in the world (_release)
+                try:
+                    from . import holds as HOLDS
+                    HOLDS.crown_off_record(self.H, rec, why="prised", by=by, conn=conn)
+                except Exception:
+                    errors.report("a Hollow device: the crown prised off with her release (background)", who=nid)
             spot = (dev or {}).get("stand") or ah.get("at")
             if spot:
                 rec["pos"] = [spot[0] + 0.5, spot[1] + 0.01, spot[2] + 0.5] if isinstance(spot[0], int) else list(spot)
@@ -1241,7 +1262,7 @@ class Devices:
         if n is not None:
             self.release(n, why, by, conn)
         else:
-            self.release_record(nid, why, by)
+            self.release_record(nid, why, by, conn)
         try:
             self.H.on_freed(hive, nid, by, dev)
         except Exception:

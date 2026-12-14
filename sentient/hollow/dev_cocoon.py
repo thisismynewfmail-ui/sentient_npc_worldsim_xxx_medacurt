@@ -222,6 +222,12 @@ class Cocoon(dev_basic.Cocoon):
         dev["out"] = int(dev.get("out", 0) or 0) + 1
         st["grow"] = 0.0
         st["cr"] = 0
+        if n is None and unseen(H, dev) and getattr(H, "logi", None) is not None:
+            try:
+                H.logi.store(hive, items)            # (cut out far from anyone's sight: the hive gathers them up)
+                return
+            except Exception:
+                errors.report("a Hollow device: geodes gathered", who=dev.get("id"))
         s = dev.get("stand") or dev["a"]
         for it in items:
             for _ in range(int(it.get("n", 1))):
