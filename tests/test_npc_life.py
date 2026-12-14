@@ -8,8 +8,12 @@ Runs a fresh world without the LLM (template replies) for a game day (about two 
   * eating and drinking errands mostly succeed (walks to wells, pantries and shops don't fail);
   * standing people almost never overlap (personal space);
   * everyone knows where water and food are (the map of places), and memories accumulate;
-  * a theft seen by a bystander leaves a 'witness' memory and an intention to report it (the bystanders, old
-    enough to go to a guard, are picked by the light at the spot, as the game itself judges who saw it);
+  * a theft seen by bystanders leaves a 'witness' memory, and those who mean to report it do (the bystanders, old
+    enough to go to a guard, are picked by the light at the spot, as the game itself judges who saw it; the scene is the
+    first there is, never the busiest; while every witness rightly keeps quiet - they like the thief, or do not care -
+    another theft a game hour on, three at most);
+  * warming up, someone is shoved off the spot only out of its room indoors (never while beside it), or well away
+    from it outdoors;
   * a stranger asked politely and persistently agrees to follow - and really follows; the chat history
     comes back when the conversation window is reopened (the stranger is someone with time for a chat, not
     someone hiding, fleeing or going to see what a cry for help was);
@@ -51,6 +55,84 @@ def ordinary(n):
     whose world grows a hive by the town they come into the world too - the town's life is what this test is about)."""
     d = n.d
     return not (d.get("species") or d.get("taken") or d.get("ahold") or d.get("tether") or d.get("crown"))
+
+
+def warm_checks(s, people):
+    """WarmUp's own test of being shoved off the spot, on this town's buildings: a fire or a seat in a room - anywhere in
+    that room is in its warmth (a crowd round the hearth jostles people about in it), out of the room is off it; a fire
+    outdoors - more than 2.2 m from it is off it."""
+    from sentient.ai import actions as A
+    reg = s.townreg
+    n = people[0] if people else None
+    found = None
+    for es in reg.buildings.values():
+        for e in es:
+            for a in e.get("anchors", []):
+                if a.get("k") not in ("hearth", "stove", "seat") or found:
+                    continue
+                aa = s.npcs._with_stand(a)
+                st = (aa or {}).get("s") or (aa or {}).get("p")
+                room = reg.room_at(st[0], st[1], st[2])[1] if st else None
+                if room is None:
+                    continue
+                p = aa["p"]
+                far = None
+                for x in range(room["x0"], room["x1"] + 1):
+                    for z in range(room["z0"], room["z1"] + 1):
+                        dx = max(p[0] - (x + 0.5), 0.0, (x + 0.5) - (p[0] + 1))
+                        dz = max(p[2] - (z + 0.5), 0.0, (z + 0.5) - (p[2] + 1))
+                        if math.hypot(dx, dz) > 2.4 and reg.room_at(x, st[1], z)[1] == room:
+                            far = [x + 0.5, float(st[1]), z + 0.5]
+                out = None
+                for k in range(1, 12):
+                    for c in ((room["x1"] + k, room["z0"]), (room["x0"] - k, room["z0"]), (room["x0"], room["z1"] + k), (room["x0"], room["z0"] - k)):
+                        if out is None and reg.room_at(c[0], st[1], c[1])[0] is None:
+                            out = [c[0] + 0.5, float(st[1]), c[1] + 0.5]
+                if far and out:
+                    found = (aa, far, out)
+    if n is None or found is None:
+        print("skip  no fire or seat in a room with space to be shoved in this town")
+        return
+    aa, far, out = found
+    edge = None                     # (a fire or seat at its room's edge - a seat by the door: a step across that edge, beside it)
+    for es in reg.buildings.values():
+        for e in es:
+            for a in e.get("anchors", []):
+                if a.get("k") not in ("hearth", "stove", "seat") or edge:
+                    continue
+                ea = s.npcs._with_stand(a)
+                st = (ea or {}).get("s") or (ea or {}).get("p")
+                room = reg.room_at(st[0], st[1], st[2])[1] if st else None
+                if room is None:
+                    continue
+                q = ea["p"]
+                for x, z in ((q[0] - 0.4, q[2] + 0.5), (q[0] + 1.4, q[2] + 0.5), (q[0] + 0.5, q[2] - 0.4), (q[0] + 0.5, q[2] + 1.4)):
+                    if edge is None and reg.room_at(math.floor(x), st[1], math.floor(z))[1] != room:
+                        edge = (ea, [x, float(st[1]), z])
+    pos0 = list(n.pos)
+    act = A.WarmUp(anchor=aa)
+    act.a = aa
+
+    def shoved(at, a=None):
+        act.a = a or aa
+        n.pos = list(at)
+        return act._shoved(n, s.npcs)
+    try:
+        inside = shoved(far)
+        outside = shoved(out)
+        fire = {"k": "campfire", "p": [int(out[0]), int(out[1]), int(out[2])], "s": [int(out[0]), int(out[1]), int(out[2])]}
+        near_fire = shoved([out[0] + 1.5 * (1 if out[0] > far[0] else -1), out[1], out[2]], fire)
+        away = shoved([out[0] + 3.5 * (1 if out[0] > far[0] else -1), out[1], out[2]], fire)
+        beside = shoved(edge[1], edge[0]) if edge else None
+    finally:
+        n.pos = pos0
+    check(not inside and outside, "warming up indoors: jostled across its room (%.1f m off) is still in the warm; pushed out of "
+          "it is shoved off (%s %s)" % (math.dist(far, aa["p"]), inside, outside))
+    if edge:
+        check(beside is False, "... and beside a seat or fire at its room's edge, a step across that edge, still at it (%s)" % beside)
+    else:
+        print("skip  no fire or seat at the edge of its room in this town")
+    check(not near_fire and away, "warming up outdoors: a step off the fire is still by it, 3 m off is shoved off (%s %s)" % (near_fire, away))
 
 
 def main():
@@ -95,7 +177,8 @@ def main():
         BR.Brain.step = step
         ticks = int(hours * 50 / 0.05)
         overlaps = samples = 0
-        staged = None
+        staged = []                      # [(thief, witnesses, victim, the witnesses who meant to report it at once)]
+        next_stage = ticks // 4
         seen = set()
         for i in range(ticks):
             s._tick(0.05)
@@ -108,12 +191,15 @@ def main():
                             samples += 1
                             if math.hypot(st[a].pos[0] - st[b].pos[0], st[a].pos[2] - st[b].pos[2]) < 0.5:
                                 overlaps += 1
-            # stage a theft in plain view of bystanders, a quarter of the way through
-            if staged is None and i >= ticks // 4 and i % 100 == 0:
+            # stage a theft in plain view of bystanders, a quarter of the way through: the first scene there is at that moment,
+            # as it comes (never the busiest: a crowd of witnesses would hide witnesses who seldom report).  A witness who likes
+            # the thief, or does not care, rightly keeps quiet (society.witnessed): while nobody who saw it means to report
+            # it, another theft a game hour on, by others, three at most
+            if len(staged) < 3 and i >= next_stage and i % 100 == 0 and not any(st_[3] for st_ in staged):
                 people = [n for n in s.npcs.active.values() if n.alive and not n.sleeping and not n.body.unconscious and ordinary(n)]
-                best = None
+                used = {x.id for th_, ws_, v_, m_ in staged for x in [th_, v_] + ws_}
                 for v in people:
-                    if v.profession in ("guard", "soldier"):
+                    if v.profession in ("guard", "soldier") or v.id in used:
                         continue
                     # bystanders who can see it: in their line of sight and in front of them (nobody sees behind their back) -
                     # judged as NPCManager.witness judges it, by the light there is at the spot (and from their eyes, crouched
@@ -121,19 +207,17 @@ def main():
                     # the "witness" could have seen nothing at all, and remembered nothing.  And old enough to tell a guard
                     # (Brain.candidates offers ReportCrime from ten): a three-year-old who saw it is no witness to report it
                     lit = max(P.light_at(w, v.pos, s.clock.daylight(), s.npcs.light_cache), 0.2)
-                    vis = [o for o in people if o is not v and o.profession not in ("guard", "soldier") and o.age >= 10
-                           and math.dist(o.pos, v.pos) < 18
+                    vis = [o for o in people if o is not v and o.id not in used and o.profession not in ("guard", "soldier")
+                           and o.age >= 10 and math.dist(o.pos, v.pos) < 18
                            and P.view_check(w, (o.pos[0], o.pos[1] + (1.25 if o.crouch else 1.62), o.pos[2]), s.npcs._view_yaw(o),
                                             (v.pos[0], v.pos[1] + 1.6, v.pos[2]), (v.pos[0], v.pos[1] + 1.1, v.pos[2]), 150.0, 40.0, lit)[0] > 0.3]
-                    # the most bystanders there are at this moment: each is a chance the theft is told (a witness who likes the
-                    # thief, or does not care, rightly keeps quiet - society.witnessed)
-                    if len(vis) >= 2 and (best is None or len(vis) > len(best[1])):
-                        best = (v, vis)
-                if best is not None:
-                    v, vis = best
-                    thief, witnesses = vis[0], vis[1:]
-                    s.npcs.witness(v.pos, "theft", thief.id, v.id)
-                    staged = (thief, witnesses)
+                    if len(vis) >= 2:
+                        thief, witnesses = vis[0], vis[1:]
+                        s.npcs.witness(v.pos, "theft", thief.id, v.id)
+                        meant = [o for o in witnesses if any(it.get("target") == thief.id for it in o.mind.intents.of("report"))]
+                        staged.append((thief, witnesses, v, meant))
+                        next_stage = i + int(50.0 / 0.05)          # (a game hour on, if another is wanted)
+                        break
         BR.Brain.step = orig_step
         # --- survival
         deaths = []
@@ -160,15 +244,25 @@ def main():
         check(mems > len(alive), "memories accumulate (%d memories for %d people)" % (mems, len(alive)))
         # --- the crime
         if staged:
-            thief, witnesses = staged
-            wm = [n for n in witnesses if any(m["kind"] == "witness" for m in n.mind.memories)]
-            check(bool(wm), "a theft seen by bystanders is remembered (%d of %d witnesses)" % (len(wm), len(witnesses)))
-            told = [n for n in s.npcs.active.values() if n.profession in ("guard", "soldier")
-                    and any(m["kind"] == "report" for m in n.mind.memories)]
-            pending = [n for n in witnesses if n.mind.intents.top("report")]
-            print("     (guards told: %d, witnesses still meaning to report: %d)" % (len(told), len(pending)))
-            check(bool(told) or bool(pending) or any(m.get("told") for n in witnesses for m in n.mind.memories),
-                  "witnesses report it to a guard or mean to")
+            def saw(o, th):
+                return [m for m in o.mind.memories if m["kind"] == "witness" and m.get("who") == th.id]
+            rem = [len([o for o in ws if saw(o, th)]) for th, ws, v, meant in staged]
+            check(all(rem), "every staged theft seen by bystanders is remembered (%s of %s witnesses, %d thefts)"
+                  % (rem, [len(ws) for th, ws, v, meant in staged], len(staged)))
+            # who meant to report it is the game's own judgement of each witness at the moment (duty against liking the
+            # thief); that they then do - tell a guard, or still mean to by evening - is what is checked, for most of them
+            meant = [(th, o) for th, ws, v, mt in staged for o in mt]
+            told = [o for th, o in meant if any(m.get("told") for m in saw(o, th))]
+            pending = [o for th, o in meant if o not in told and any(it.get("target") == th.id for it in o.mind.intents.of("report"))]
+            print("     (thefts staged: %d; witnesses meaning to report: %d; told a guard: %d; still meaning to: %d)"
+                  % (len(staged), len(meant), len(told), len(pending)))
+            if meant:
+                check(2 * (len(told) + len(pending)) >= len(meant),
+                      "witnesses who mean to report it do: they told a guard or still mean to (%d of %d)" % (len(told) + len(pending), len(meant)))
+            elif len(staged) >= 3:
+                check(False, "somebody who saw one of three staged thefts means to report it")
+            else:
+                print("skip  every witness of the staged theft rightly keeps quiet (they like the thief, or do not care)")
         else:
             print("skip  no bystanders in view for the staged theft this run")
         # --- talking someone into following
@@ -203,6 +297,8 @@ def main():
         s.npcs.on_message(conn, {"t": "npc_interact", "id": n.id})
         menus = [m for m in ws.out if m.get("t") == "npc_menu"]
         check(bool(menus) and len(menus[-1].get("log", [])) >= 4, "the chat history comes back when the window reopens")
+        # --- warming up: shoved off the spot only out of its room (indoors) or well away from it (outdoors)
+        warm_checks(s, alive)
         # --- minds survive a save
         m = n.mind
         m2 = Mind.from_json(m.to_json())
