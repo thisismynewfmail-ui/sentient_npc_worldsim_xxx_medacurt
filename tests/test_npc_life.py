@@ -10,6 +10,7 @@ Runs a fresh world without the LLM (template replies) for a game day (about two 
   * everyone knows where water and food are (the map of places), and memories accumulate;
   * a theft seen by a bystander leaves a 'witness' memory and an intention to report it (the bystanders, old
     enough to go to a guard, are picked by the light at the spot, as the game itself judges who saw it);
+  * warming up, someone is shoved off the spot only out of its room indoors, or well away from it outdoors;
   * a stranger asked politely and persistently agrees to follow - and really follows; the chat history
     comes back when the conversation window is reopened (the stranger is someone with time for a chat, not
     someone hiding, fleeing or going to see what a cry for help was);
@@ -51,6 +52,64 @@ def ordinary(n):
     whose world grows a hive by the town they come into the world too - the town's life is what this test is about)."""
     d = n.d
     return not (d.get("species") or d.get("taken") or d.get("ahold") or d.get("tether") or d.get("crown"))
+
+
+def warm_checks(s, people):
+    """WarmUp's own test of being shoved off the spot, on this town's buildings: a fire or a seat in a room - anywhere in
+    that room is in its warmth (a crowd round the hearth jostles people about in it), out of the room is off it; a fire
+    outdoors - more than 2.2 m from it is off it."""
+    from sentient.ai import actions as A
+    reg = s.townreg
+    n = people[0] if people else None
+    found = None
+    for es in reg.buildings.values():
+        for e in es:
+            for a in e.get("anchors", []):
+                if a.get("k") not in ("hearth", "stove", "seat") or found:
+                    continue
+                aa = s.npcs._with_stand(a)
+                st = (aa or {}).get("s") or (aa or {}).get("p")
+                room = reg.room_at(st[0], st[1], st[2])[1] if st else None
+                if room is None:
+                    continue
+                p = aa["p"]
+                far = None
+                for x in range(room["x0"], room["x1"] + 1):
+                    for z in range(room["z0"], room["z1"] + 1):
+                        dx = max(p[0] - (x + 0.5), 0.0, (x + 0.5) - (p[0] + 1))
+                        dz = max(p[2] - (z + 0.5), 0.0, (z + 0.5) - (p[2] + 1))
+                        if math.hypot(dx, dz) > 2.4 and reg.room_at(x, st[1], z)[1] == room:
+                            far = [x + 0.5, float(st[1]), z + 0.5]
+                out = None
+                for k in range(1, 12):
+                    for c in ((room["x1"] + k, room["z0"]), (room["x0"] - k, room["z0"]), (room["x0"], room["z1"] + k), (room["x0"], room["z0"] - k)):
+                        if out is None and reg.room_at(c[0], st[1], c[1])[0] is None:
+                            out = [c[0] + 0.5, float(st[1]), c[1] + 0.5]
+                if far and out:
+                    found = (aa, far, out)
+    if n is None or found is None:
+        print("skip  no fire or seat in a room with space to be shoved in this town")
+        return
+    aa, far, out = found
+    pos0 = list(n.pos)
+    act = A.WarmUp(anchor=aa)
+    act.a = aa
+
+    def shoved(at, a=None):
+        act.a = a or aa
+        n.pos = list(at)
+        return act._shoved(n, s.npcs)
+    try:
+        inside = shoved(far)
+        outside = shoved(out)
+        fire = {"k": "campfire", "p": [int(out[0]), int(out[1]), int(out[2])], "s": [int(out[0]), int(out[1]), int(out[2])]}
+        near_fire = shoved([out[0] + 1.5 * (1 if out[0] > far[0] else -1), out[1], out[2]], fire)
+        away = shoved([out[0] + 3.5 * (1 if out[0] > far[0] else -1), out[1], out[2]], fire)
+    finally:
+        n.pos = pos0
+    check(not inside and outside, "warming up indoors: jostled across its room (%.1f m off) is still in the warm; pushed out of "
+          "it is shoved off (%s %s)" % (math.dist(far, aa["p"]), inside, outside))
+    check(not near_fire and away, "warming up outdoors: a step off the fire is still by it, 3 m off is shoved off (%s %s)" % (near_fire, away))
 
 
 def main():
@@ -203,6 +262,8 @@ def main():
         s.npcs.on_message(conn, {"t": "npc_interact", "id": n.id})
         menus = [m for m in ws.out if m.get("t") == "npc_menu"]
         check(bool(menus) and len(menus[-1].get("log", [])) >= 4, "the chat history comes back when the window reopens")
+        # --- warming up: shoved off the spot only out of its room (indoors) or well away from it (outdoors)
+        warm_checks(s, alive)
         # --- minds survive a save
         m = n.mind
         m2 = Mind.from_json(m.to_json())
