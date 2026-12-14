@@ -328,7 +328,8 @@ did not declare a player's verb; `send_panel` remembers, per browser, the enable
 it last sent (`Devices.offers`); `on_message` passes an `hdev_act` on - to `free_slot_by` or `Kind.act` - only for one
 of those (`Devices.verb_refusal`: else "not a declared player's verb", "no panel of this device open", "not offered").
 Anything else reaches nothing: it is counted (`devices.REFUSED`) and logged once per kind and reason (`errors.note`).
-Hive-only operations check `devices.hive_hand` as well.
+Hive-only operations check `devices.hive_hand` as well. A browser that reconnects asks again for the panel it has open
+(`hollow.rejoin`, `hdev_open`), so its actions are offered anew to the new connection.
 
 **The vital floor.** Every body a device holds is watched in the held-body path (`Devices._body`, before and after the
 body's step, and after the kind's procedure) for each way the body model can die in a step (`life/body.py`

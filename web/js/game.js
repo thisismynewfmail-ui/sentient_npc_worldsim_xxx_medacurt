@@ -74,7 +74,14 @@ export class Game extends Emitter {
     // after a dropped connection the link reconnects by itself: join the world again
     let first = true;
     this._offs = this._offs || [];
-    this._offs.push(this.link.on('open', () => { if (first) { first = false; return; } if (this.running) { this.link.send({ t: 'join', mature: matureAck() }); this.ui.notify('system', 'Reconnected to the world.'); } }));
+    this._offs.push(this.link.on('open', () => {
+      if (first) { first = false; return; }
+      if (this.running) {
+        this.link.send({ t: 'join', mature: matureAck() });
+        if (this.hollow && this.hollow.rejoin) this.hollow.rejoin();      // (an open device panel asks for itself again)
+        this.ui.notify('system', 'Reconnected to the world.');
+      }
+    }));
     this._offs.push(this.link.on('close', () => { if (this.running) this.ui.notify('system', 'Connection to the world server lost - retrying...'); }));
     this.running = true;
     this.last = performance.now();

@@ -57,6 +57,15 @@ export class Hollow {
     } catch (e) { this._fail('panel', e); }
   }
 
+  // the connection came back (game.js joins again): the server takes a device's actions only from the panel it last sent
+  // this connection, so an open panel asks for itself again - its actions are offered anew (docs/hollow.md "The safety layer")
+  rejoin() {
+    try {
+      const w = this.game.ui.find('hdev');
+      if (w && w.obj && !w.obj.closed && Array.isArray(w.obj.pos)) this.game.link.send({ t: 'hdev_open', pos: w.obj.pos.slice() });
+    } catch (e) { this._fail('rejoin', e); }
+  }
+
   onFx(m) {
     for (const p of this.parts) {
       if (!p.onFx) continue;
