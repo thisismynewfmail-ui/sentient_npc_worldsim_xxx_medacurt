@@ -38,8 +38,9 @@ Server, `sentient/hollow/`:
 | `__init__.py` | shared constants (castes, crews, doctrines), `is_hollow`, `masked`, `target_ok`, `held_kind` |
 | `lore.py` | designations, hive names, what people call them, journal text |
 | `site.py` | a hive site near a town, out of its line of sight (`choose_site`, `seen_from`) |
-| `hive_gen.py` | the hive blueprint: blocks, tiles, anchors, devices (`build_hive`) |
-| `stamp.py` | stamping a hive into chunks (a `World.prepare` hook; untracked edits into loaded chunks) |
+| `hive_gen.py` | the hive blueprint v1, frozen (`build_hive`): hives saved without `"gen"` keep it (tests/test_hive_v1_pin.py) |
+| `hive_gen2.py`, `hive2/` | generator v2 (`build_hive2`), the three-deck factory every new hive grows from (`hive["gen"] = 2`): the dense grid, the decks' halls, every kind's placement, the doctrine x size table, lights, people's places, the portal graph, tubes (docs/factory-design/design/layout.md) |
+| `stamp.py` | stamping a hive into chunks (a `World.prepare` hook; untracked edits into loaded chunks; v2: per-column runs, a device's blocks only for the devices in the record, a queue for loaded chunks) |
 | `units.py` | alien NPC records (`make_alien`, `remask`), traveller captives, `strip_items` |
 | `manager.py` | `HollowManager`, the session subsystem (`session.hollow`) |
 | `devices.py` | the device framework and registry; `dev_*.py` the thirteen device kinds |
@@ -265,6 +266,18 @@ founded per beat after it.
    under a two-block lintel).
 3. `stamp.compile_hive` -> per-chunk raw writes, `Stamper.publish` (an atomic swap), `Stamper.stamp_loaded` for chunks
    already loaded (cloned, stamped, swapped in under the world lock; browsers told `{"t": "chunks_refresh"}`).
+
+   Generator v2 (every hive founded now, `hive["gen"] = 2`; `HollowManager._plan` dispatches on `hive.get("gen", 1)`, so
+   an old save's hives stay v1): `hive_gen2.build_hive2` builds the factory - v1's compound on the surface, three decks
+   below (feet -14, -25, -36) round the Vital Column, two stair towers, the Maw's ramp turned and the Masks' Stair - as a
+   dense grid of structure plus each device's own blocks as its spec's `parts`; `stamp.compile_hive2` writes the grid as
+   per-column runs and the parts only of the devices in the hive's record (a kind the game has no device for yet, and an
+   unbuilt slot of a hall, stay empty, walkable bays: `plan["reserved"]`, `plan["alcoves"]`); the plan's grid is dropped
+   once compiled; chunks already loaded go into the Stamper's queue, nearest the player first, a few milliseconds a tick
+   (F6 *Hive here* stamps at once). The record keeps v1's anchors in their meaning (`a`: the gate, pad, ramp ends, nexus,
+   skin vat, rest niches surface first, spawn points, deck 1's vaults and gullet, every belt line) and adds the decks'
+   (`belt_lines`, `gullets`, `decks`, `doors`, `patrols`, `posts`, `spawn_by_deck`, `stations`), its `extent` (the bounds),
+   `zones`, `r` and `escaped_r`.
 4. Device records from the blueprint (`Devices.make`: world coordinates, slots, where each slot holds a body).
 5. The crew (`units.make_alien` per caste of `CREW[size]`), registered with the index flag `ax: "unit"` at their niches.
 6. 20-40% of the capacity already held (`_prefill`): women of the towns round about, taken on the roads (new people;

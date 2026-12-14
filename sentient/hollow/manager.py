@@ -32,7 +32,7 @@ from . import CASTES, CREW, DOCTRINES, TARGET_SEX, ADULT, target_ok, is_hollow, 
 from . import lore as LORE
 from . import units as U
 from . import site as SITE
-from .stamp import Stamper, compile_hive, transform
+from .stamp import Stamper, compile_hive, compile_hive2, transform
 from .devices import Devices, KINDS
 
 ACTIVE_R = 72.0                 # the hive's people come into the world this close to the player (as everyone: npcs.ACTIVE_RADIUS)
@@ -50,6 +50,8 @@ ROLLS = {                       # world option -> (chance of any hive at all, ho
 }
 PREFILL = (0.20, 0.40)          # a new hive already holds this share of its capacity
 SIZES = ("small", "medium", "large")
+NEW_GEN = 2                     # the generator new hives grow from: 2, the three-deck factory (hive_gen2); a hive saved
+                                # without "gen" is a v1 hive (hive_gen, frozen) and keeps it
 
 
 def _cap(s):
@@ -130,9 +132,11 @@ class HollowManager:
         hid = (d.get("hollow") or {}).get("hive") or (d.get("taken") or {}).get("hive") or (d.get("ahold") or {}).get("hive")
         return self.hives.get(hid) if hid else None
 
-    def hive_at(self, pos, r=HIVE_R):
+    def hive_at(self, pos, r=None):
+        """The living hive whose reach holds pos (r: a radius of the caller's; else the hive's own - a v2 hive reaches
+        its farthest hall - or HIVE_R)."""
         for h in self.hives.values():
-            if not h.get("dead") and math.hypot(pos[0] - h["x"], pos[2] - h["z"]) <= r:
+            if not h.get("dead") and math.hypot(pos[0] - h["x"], pos[2] - h["z"]) <= (r if r is not None else h.get("r", HIVE_R)):
                 return h
         return None
 
@@ -283,17 +287,39 @@ class HollowManager:
             tk.update({"hive": hid, "stage": "held", "dev": did, "slot": slot})
             sm["taken"] = tk
 
-    def _plan(self, hive):
+    def _plan(self, hive, grid=True):
+        """The hive's blueprint, rebuilt from its seed (never saved) by the generator it grew from: v1 for a hive without
+        "gen" (an old save), v2 for gen 2.  A v2 plan keeps only its meta once compiled (_compile drops the grid): grid=False
+        asks for the meta alone (rooms, portals, devices' specs...) without building the grid again."""
         p = self.plans.get(hive["id"])
-        if p is None:
-            from .hive_gen import build_hive
-            p = build_hive(int(hive["seed"]), hive.get("doctrine", "harvest"), hive.get("size", "medium"))
+        if p is None or (grid and int(hive.get("gen", 1)) >= 2 and p.get("grid") is None):
+            p = self._build_plan(hive.get("gen", 1), hive["seed"], hive.get("doctrine", "harvest"), hive.get("size", "medium"),
+                                 hive.get("grown") or ())
             self.plans[hive["id"]] = p
         return p
 
+    @staticmethod
+    def _build_plan(gen, seed, doctrine, size, grown=()):
+        if int(gen or 1) >= 2:
+            from .hive_gen2 import build_hive2
+            return build_hive2(int(seed), doctrine, size, grown=grown)
+        from .hive_gen import build_hive
+        return build_hive(int(seed), doctrine, size)
+
+    def _compile(self, hive, plan):
+        """The hive's per-chunk writes (v1: cell by cell; v2: column runs and its record's devices), and for v2 the
+        plan's heavy parts dropped (the grid, tiles and columns: only the meta stays for the session)."""
+        if int(hive.get("gen", 1)) >= 2:
+            writes = compile_hive2(hive, plan)
+            plan["grid"] = None
+            plan["tiles"] = None
+            plan["columns"] = None
+            return writes
+        return compile_hive(hive, plan)
+
     def _republish(self, hive):
         plan = self._plan(hive)
-        writes = compile_hive(hive, plan)
+        writes = self._compile(hive, plan)
         self.stamper.publish(hive["id"], writes)
         return writes
 
@@ -332,17 +358,18 @@ class HollowManager:
         if self.found_hive(t, rng) is not None:
             self._found_n -= 1
 
-    def found_hive(self, town, rng=None, doctrine=None, size=None, at=None, why="roll"):
+    def found_hive(self, town, rng=None, doctrine=None, size=None, at=None, why="roll", gen=None):
         """A new hive beside `town` (or at `at` = (x, z), an admin's choice): sited, planned, stamped, peopled and stocked.
-        Returns the hive record or None (no site; for `at`, ground somebody has changed - self.refused says so)."""
+        gen: the generator (default NEW_GEN; 1 grows a v1 hive, as an old save has).  Returns the hive record or None (no
+        site; for `at`, ground somebody has changed - self.refused says so)."""
         try:
-            return self._found(town, rng or random.Random(self.rng.random()), doctrine, size, at, why)
+            return self._found(town, rng or random.Random(self.rng.random()), doctrine, size, at, why,
+                               NEW_GEN if gen is None else int(gen))
         except Exception:
             errors.report("the Hollow: founding a hive")
             return None
 
-    def _found(self, town, rng, doctrine, size, at, why):
-        from .hive_gen import build_hive
+    def _found(self, town, rng, doctrine, size, at, why, gen=1):
         s = self.s
         self.refused = None
         if at is not None:
@@ -375,12 +402,18 @@ class HollowManager:
                 "faces": 0, "power": 1.0, "reach": 0.6, "alarm": 0.0, "lumen": 12, "parts": 0, "vault_q": [], "money": 0.0,
                 "stats": {"taken": 0, "freed": 0, "gems": 0, "geodes": 0, "parts": 0, "lost": 0, "missions": 0},
                 "missions": [], "dead": False, "a": {}}
-        plan = build_hive(seed, doctrine, size)
+        if gen >= 2:
+            hive["gen"] = gen
+        plan = self._build_plan(gen, seed, doctrine, size)
         self.plans[hid] = plan
         to_world, rot = transform(hive, plan)
         w, d, sk = plan["w"], plan["d"], plan.get("skirt", 6)
         xs, zs = [], []
-        for (lx, lz) in ((0, 0), (w - 1, d - 1), (0, d - 1), (w - 1, 0)):
+        corners = ((0, 0), (w - 1, d - 1), (0, d - 1), (w - 1, 0))
+        if gen >= 2:
+            ex = plan["extent"]
+            corners = ((ex[0], ex[1]), (ex[2], ex[3]), (ex[0], ex[3]), (ex[2], ex[1]))
+        for (lx, lz) in corners:
             X, _, Z = to_world(lx, 0, lz)
             xs.append(X)
             zs.append(Z)
@@ -405,10 +438,14 @@ class HollowManager:
         a["belts"] = [list(to_world(c[0], c[1], c[2])) + [(int(c[3]) + rot) & 3] for c in plan.get("belts") or ()]
         a["rooms"] = {}
         for name, box in (plan.get("rooms") or {}).items():
+            if isinstance(box, dict):
+                box = box["box"]                          # (a v2 room: {"deck", "kind", "box", ...})
             p0 = to_world(box[0], box[1], box[2])
             p1 = to_world(box[3], box[4], box[5])
             a["rooms"][name] = [min(p0[0], p1[0]), min(p0[1], p1[1]), min(p0[2], p1[2]), max(p0[0], p1[0]), max(p0[1], p1[1]),
                                 max(p0[2], p1[2])]
+        if gen >= 2:
+            self._record2(hive, plan, to_world, rot)
         for spec in plan.get("devices") or ():
             k = spec.get("kind")
             if k == "stand":
@@ -422,9 +459,9 @@ class HollowManager:
             hive["pens"].append({"id": "%s:%s" % (hid, pen.get("id")), "cells": [wv(c) for c in pen.get("cells") or ()],
                                  "door": wv(pen.get("door")), "outside": wv(pen.get("outside")), "inside": wv(pen.get("inside")),
                                  "surface": bool(pen.get("surface")), "occ": []})
-        writes = compile_hive(hive, plan)
+        writes = self._compile(hive, plan)
         if at is not None and not all(SITE._chunks_free(s, k[0] << 4, k[1] << 4, (k[0] << 4) + 15, (k[1] << 4) + 15)
-                                      for k, e in writes.items() if e.cols or e.cells or e.tiles):
+                                      for k, e in writes.items() if e.cols or e.cells or e.tiles or e.runs):
             # an admin's own spot (F6 "Hive here"): only on ground nobody has changed.  A chunk edited (touched in memory:
             # built on, dug, a door opened) or saved is never stamped (stamp.py), so the hive would grow there with holes
             # in it - devices without their blocks, halls never dug (choose_site never picks such ground for a rolled
@@ -438,12 +475,55 @@ class HollowManager:
         self.devices.index_hive(hive)
         self.stamper.publish(hid, writes)
         hive["chunks"] = [list(k) for k in sorted(writes.keys())]
-        self.stamper.stamp_loaded(list(writes.keys()))
+        if gen >= 2 and at is None:
+            self.stamper.queue_loaded(list(writes.keys()))    # (off the critical path: a few chunks a tick, nearest first)
+        else:
+            self.stamper.stamp_loaded(list(writes.keys()))    # (v1; F6 "Hive here": at once, beside the player)
         self._people(hive, rng, town)
         self._prefill(hive, rng, town)
         self.log("%s grew beside %s." % (_cap(hive["name"]), town.get("name") if town else "the wilds"), hid)
         self.broadcast_hives()
         return hive
+
+    def _record2(self, hive, plan, to_world, rot):
+        """A v2 hive's record from its plan (layout.md 15): v1's anchors keep their meaning (the gate, the pad, the turned
+        ramp's ends, the nexus, the skin vat, the rest niches surface first, the surface patrol, every spawn point, deck 1's
+        vaults and gullet, every belt line's cells, every room) so the old kinds and minds work as in a v1 hive; the decks'
+        own (belt lines, gullets, decks, doors, patrols, posts, spawn points and rest niches by deck, stations) are added;
+        the reach, extent and zones.  Devices are made only for kinds the game has (devices.KINDS): every other placement
+        is an empty bay."""
+        def wv(c):
+            return list(to_world(*c)) if c else None
+        a = hive["a"]
+        oy = int(hive["y"])
+        a["belt_lines"] = [{"id": ln["id"], "deck": ln["deck"], "gullet": wv(ln["gullet"]),
+                            "cells": [list(to_world(c[0], c[1], c[2])) + [(int(c[3]) + rot) & 3] for c in ln["cells"]]}
+                           for ln in plan.get("belt_lines") or ()]
+        a["gullets"] = [{"id": g_["id"], "deck": g_["deck"], "a": wv(g_["a"]), "s": wv(g_["s"]), "dock": wv(g_["dock"])}
+                        for g_ in plan.get("gullets") or ()]
+        a["decks"] = [{"id": dk["id"], "name": dk["name"], "feet": oy + dk["feet"], "floor": oy + dk["floor"],
+                       "top": oy + dk["top"], "band": [oy + dk["band"][0], oy + dk["band"][1]]} for dk in plan.get("decks") or ()]
+        a["doors"] = [{"id": d_["id"], "deck": d_["deck"], "cells": [wv(c) for c in d_["cells"]], "f": (int(d_["f"]) + rot) & 3,
+                       "sap": bool(d_["sap"]), "role": d_["role"]} for d_ in plan.get("doors") or ()]
+        a["patrols"] = [[wv(c) for c in pts] for pts in plan.get("patrols") or ()]
+        a["spawn_by_deck"] = [[wv(c) for c in pts] for pts in plan.get("spawn_by_deck") or ()]
+        a["rest_by_deck"] = [[wv(c) for c in pts] for pts in plan.get("rest_by_deck") or ()]
+        a["posts"] = [{"k": p_["k"], "deck": p_["deck"], "p": wv(p_["p"]), "f": (int(p_["f"]) + rot) & 3, "room": p_["room"]}
+                      for p_ in plan.get("posts") or ()]
+        a["stations"] = [{"dev": "%s:%s" % (hive["id"], st["dev"]), "deck": st["deck"], "name": st["name"], "dock": wv(st["dock"]),
+                          "stand": wv(st["stand"]), "run": st["run"]} for st in plan.get("stations") or ()]
+        hive["extent"] = list(hive["bounds"])
+        hive["half"] = int(plan["half"])
+        hive["r"] = float(plan["radius"])
+        hive["escaped_r"] = max(ESCAPED_R, hive["r"] + 60.0)
+        hive["zones"] = []
+        for zn in plan.get("zones") or ():
+            b = zn["box"]
+            p0, p1 = to_world(b[0], 0, b[1]), to_world(b[2], 0, b[3])
+            hive["zones"].append({"deck": zn["deck"], "box": [min(p0[0], p1[0]), min(p0[2], p1[2]), max(p0[0], p1[0]),
+                                                              max(p0[2], p1[2])], "y": [oy + zn["y"][0], oy + zn["y"][1]]})
+        hive["doors"] = {}
+        hive["grown"] = []
 
     # ------------------------------------------------------------------ the hive's people
     def _people(self, hive, rng, town):
@@ -988,6 +1068,11 @@ class HollowManager:
             if self._roll_wait > 2.0:
                 self._maybe_roll()
         self._found_step()
+        if self.stamper.queue:
+            try:
+                self.stamper.step_queue()
+            except Exception:
+                errors.report("the Hollow: stamping a new hive's chunks")
         try:
             self.devices.step(dt)
         except Exception:
