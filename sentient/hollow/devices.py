@@ -1420,6 +1420,7 @@ class Devices:
                 sm = mgr.index.get(nid)
                 if sm is None or not sm.get("alive"):
                     dev["occ"][slot] = None              # (died, or the record is gone: the place is free)
+                    self._leftovers(hive, dev, slot, nid, None, None, "death" if sm is not None else "gone")
                     self.touch(dev)
                     continue
                 try:

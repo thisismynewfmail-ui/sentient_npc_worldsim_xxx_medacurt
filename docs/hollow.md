@@ -295,7 +295,7 @@ reported and its basic kind stays). Hooks, all guarded:
 | `bg(H, hive, dev, slot, nid, sm, dtc, now)` | an occupant out of the world, on the index mirror `sm["med"]` |
 | `work(H, hive, dev, dtc, now)` | the device's own process (outputs); True when its shown state changed |
 | `ease(H, hive, dev, slot, n, ah, dtc, now)` | instead of `tick` while the vital floor has eased her device (her body failing): the procedure idle, nothing done to her body - only what the kind must keep (its own `med` drift, giving back what it holds of her); default nothing |
-| `on_free(H, hive, dev, slot, nid, n, by, how)` | her leftovers, on every way out of a device: `release`/`transfer` in the world, `release_record` and `put_record`'s move from her old device out of it (`n` is None there) - only for her own place, never one another woman holds now |
+| `on_free(H, hive, dev, slot, nid, n, by, how)` | her leftovers, on every way out of a device: `release`/`transfer` in the world, `release_record` and `put_record`'s move from her old device out of it, a woman who died out of the world (the hive's beat, or `_heal` at a load) (`n` is None there) - only for her own place, never one another woman holds now |
 | `restart(H, hive, dev, by, push)` | the hive starts a stopped device again (a Wright's `HollowTend` "restart"); the default never restarts anything; the kind's own must refuse any `by` that `hive_hand` refuses |
 | `actions(...)`, `act(...)`, `fields(...)`, `clean_cfg(...)`, `vitals(...)`, `snap(...)` | the panel, the snapshot |
 

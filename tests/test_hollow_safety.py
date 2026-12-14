@@ -507,6 +507,12 @@ def sec_release():
         H.devices.release_record("r5", "gone")
         check(echo["occ"][0] == "r4" and echo["sess"][0]["nid"] == "r4" and not calls,
               "a stale hold on another woman's place frees nothing of hers (%s)" % calls)
+        # dead out of the world: the hive's beat frees her place - and runs the leftovers there too
+        H.s.npcs.index["r4"]["alive"] = False
+        calls.clear()
+        H.devices.work(hive, 1.0, H.now())
+        check(echo["occ"][0] is None and ("echo", "r4", False, "death") in calls and echo["sess"][0] is None,
+              "a woman who died out of the world: her place freed by the hive's beat, its leftovers run (%s)" % calls)
     finally:
         for kd, f in saved.items():
             D.KINDS[kd].on_free = f

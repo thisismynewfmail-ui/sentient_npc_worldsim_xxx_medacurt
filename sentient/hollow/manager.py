@@ -275,6 +275,7 @@ class HollowManager:
                 hive, dev = self.devices.get(did)
                 if dev is not None and 0 <= slot < len(dev["occ"]):
                     dev["occ"][slot] = None
+                    self.devices._leftovers(hive, dev, slot, nid, None, None, "death" if sm is not None else "gone")
                 continue
             sm["ax"] = "captive"
             sm["pinned"] = True
