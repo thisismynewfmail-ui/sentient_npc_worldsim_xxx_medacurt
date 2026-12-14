@@ -365,8 +365,10 @@ def _let_belief_go(n):
 
 
 def _scar(H, n, hive, kind, sev):
-    """The lasting harm a hold leaves (the Hollow keep their own record: never ai/trauma.py's)."""
-    sc = n.d.get("hollow_scar")
+    """The lasting harm a hold leaves (the Hollow keep their own record: never ai/trauma.py's).  n: the person, or her
+    record (out of the world)."""
+    d = n if isinstance(n, dict) else n.d
+    sc = d.get("hollow_scar")
     if not isinstance(sc, dict):
         sc = {"sev": 0.0, "t": 0.0, "hive": None, "kinds": []}
     old = float(sc.get("sev", 0.0) or 0.0)
@@ -376,8 +378,8 @@ def _scar(H, n, hive, kind, sev):
     ks = [k for k in (sc.get("kinds") or []) if k != kind]
     ks.append(kind)
     sc["kinds"] = ks[-8:]
-    n.d["hollow_scar"] = sc
-    _state(H)["after"][n.id] = sc["t"]
+    d["hollow_scar"] = sc
+    _state(H)["after"][d.get("id")] = sc["t"]
 
 
 def _alarm(H, hive, nid, by, what):
@@ -1295,10 +1297,9 @@ def _pulse(H, n, why):
     H.s.app.broadcast({"t": "fx", "kind": "hollow_pulse", "id": n.id})
     b = n.body
     try:
-        hp = b.parts.get("head")
-        if hp is not None:
-            hp["pain"] = min(1.0, float(hp.get("pain", 0.0)) + 0.35)
-        b.sense("head", "pain", 0.6, source=None)
+        from .devices import ache, sense
+        ache(b, "head", 0.35, add=True)
+        sense(b, "head", "pain", 0.6, source=None)
     except Exception:
         pass
     m = n.mind
@@ -1804,6 +1805,42 @@ def crown_off(H, n, why="prised", by=None, conn=None):
             pass
 
 
+def crown_off_record(H, rec, why="prised", by=None, conn=None):
+    """The crown off someone out of the world (her record): freed from the loom or the wheel where the world was not
+    round her (the player's panel freeing a woman beyond sight, a rescuer far off).  As crown_off does it in the world:
+    the inert crown to whoever prised it off (the player's pack), the scar it leaves in her record; what she would feel
+    (the convulsion, the daze) is over by the time she comes into the world.  Quiet reasons only take it off.  True when
+    a crown came off."""
+    try:
+        cr = rec.pop("crown", None) if isinstance(rec, dict) else None
+        if not cr:
+            return False
+        _state(H)["ids"].discard(rec.get("id"))
+        if why in QUIET:
+            return True
+        s = H.s
+        p = s.player
+        rescuer = by if (by and why == "prised") else None
+        if rescuer is not None and rescuer == p.id:
+            item = I.make("thrall_crown")
+            left = p.inv.add(item)
+            if left:
+                s.entities.drop(left, (p.pos[0], p.pos[1] + 1.0, p.pos[2]))
+            if conn is not None:
+                try:
+                    s.push_inventory(conn)
+                except Exception:
+                    pass
+        now = H.now()
+        worn = max(0.0, now - float(cr.get("t", now) or now))
+        _scar(H, rec, H.hives.get(cr.get("hive")), "crown",
+              0.25 + min(0.35, worn / (12.0 * GAME_HOUR) * 0.35) + min(0.25, 0.04 * int(cr.get("n", 0) or 0)))
+        return True
+    except Exception:
+        errors.report("the Hollow: a crown off (background)", who=(rec or {}).get("id") if isinstance(rec, dict) else None)
+        return False
+
+
 def _drop_crown(H, n, to, conn):
     s = H.s
     try:
@@ -1847,19 +1884,17 @@ def _crown_off(H, n, why, by, conn):
     _drop_crown(H, n, rescuer, conn)
     worn = max(0.0, now - float(cr.get("t", now) or now))
     _scar(H, n, hive, "crown", 0.25 + min(0.35, worn / (12.0 * GAME_HOUR) * 0.35) + min(0.25, 0.04 * int(cr.get("n", 0) or 0)))
-    hp = b.parts.get("head")
+    from .devices import ache
     if why == "prised":
         # torn out of her nerves: she convulses, then a crushing headache and a long daze
         b.effects.append(["sedation", 0.4, 60.0])
-        if hp is not None:
-            hp["pain"] = min(1.0, float(hp.get("pain", 0.0)) + 0.55)
+        ache(b, "head", 0.55, add=True)
         _say(H, n, _pick(H, n, "crown.prised"), "scream")
         n.mind.feel("fear", 0.4, None, "it tore out of my head", None, now)
         dur = random.uniform(6.0, 9.0)
     else:
         b.effects.append(["sedation", 0.25, 30.0])
-        if hp is not None:
-            hp["pain"] = min(1.0, float(hp.get("pain", 0.0)) + 0.25)
+        ache(b, "head", 0.25, add=True)
         _say(H, n, _pick(H, n, "crown.slack"))
         dur = random.uniform(7.0, 11.0)
     if not in_dev:

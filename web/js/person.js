@@ -418,6 +418,12 @@ class Skirt {
   }
 }
 
+// a phase 0..2pi from a person's appearance (its seed), for rhythms that must not differ from one browser or run to the next
+function seedPhase(app, salt = 0) {
+  const sd = Math.abs(Number(app && app.seed)) || 7;
+  return (((sd * 0.6180339887 + salt) % 1) + 1) % 1 * Math.PI * 2;
+}
+
 // ----------------------------------------------------------------------------- the person
 export class HumanModel {
   constructor(app, opts = {}) {
@@ -794,7 +800,8 @@ export class HumanModel {
     const body = new THREE.Mesh(parts[0], chitin), light = new THREE.Mesh(parts[1], glow);
     g.add(body, light);
     const anchor = new THREE.Object3D(); anchor.position.set(0, -2.0, 4.9); g.add(anchor);
-    g.userData = { body, light, glow, q, grip: 1, pulse: 0, pulseS: 0, ph: Math.random() * 6 };
+    // (the throb's phase from her own appearance, never Math.random: a brightness is the same in every browser and run)
+    g.userData = { body, light, glow, q, grip: 1, pulse: 0, pulseS: 0, ph: seedPhase(this.app, 0.37) };
     this.crownAnchor = anchor;
     this.j.head.add(g);
     this.crown = g;
@@ -1054,6 +1061,15 @@ export class HumanModel {
         lean = 0.45 * k; p.shRX = 0.9 + 0.4 * k; p.elR = 0.2; p.shLX = 0.5 * k; p.elL = 0.9; p.hipLZ = -0.05; p.hipRZ = 0.05; p.headX = 0.3; break;
       }
       case 'bend': lean = 1.1; p.shLX = 1.2; p.shRX = 1.2; p.elL = 0.3; p.elR = 0.3; p.knL = -0.15; p.knR = -0.15; break;
+      case 'work': {
+        // at work on a machine or at a bench (the Hollow tending a device, a rescuer working a captive free, a job with no
+        // station of its own): standing, legs together, both hands forward at the work and busy in turn - a reach, a turn
+        // of the wrist, never a sweep - the head bent to it
+        const ph = seedPhase(this.app, 0.11), a = Math.sin(this.t * 2.6 + ph), b = Math.sin(this.t * 2.6 + ph + 2.1);
+        p.shLX = 0.85 + a * 0.1; p.shRX = 0.8 - b * 0.1; p.shLY = -0.22; p.shRY = 0.22; p.shLZ = -0.06; p.shRZ = 0.06;
+        p.elL = 1.0 + b * 0.16; p.elR = 1.05 + a * 0.16; p.wrL = a * 0.12; p.wrR = -b * 0.12;
+        p.headX = 0.32; lean = 0.1; break;
+      }
       case 'weave': case 'sew': case 'type': case 'write': case 'examine':
         p.shLX = 0.7; p.shRX = 0.7; p.elL = 1.1 + swing(6, 0.1); p.elR = 1.1 + swing(7, 0.1); lean = 0.18; break;
       case 'serve': case 'reach': p.shRX = 1.2 + swing(2, 0.2); p.elR = 0.3; break;

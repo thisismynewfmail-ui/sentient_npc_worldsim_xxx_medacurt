@@ -14,8 +14,7 @@ import random
 from ..core import errors
 from ..core.rng import clamp
 from ..life.memory import GAME_HOUR
-from . import is_hollow
-from .devices import register, KINDS
+from .devices import register, KINDS, hive_hand, HIVE_VERB, ache
 from .dev_basic import Dynamo as _Dynamo
 
 SPIN_PER = 0.25        # rad/s for every walker on her feet
@@ -63,6 +62,7 @@ def _walking(H, dev, slot, nid):
 class Dynamo(_Dynamo):
     describe = ("A great wheel of ribs and membrane; crowned walkers turn it step after step, and its coil powers the "
                 "hive. Jam the axle and the wheel stops - and the hive's power with it.")
+    verbs = {"free": "release", "jam": "sabotage", "unjam": HIVE_VERB}   # (unjam: the hive's own, never passed on from a panel)
 
     def st0(self, dev):
         return {"spin": 0.0, "n": 0, "jam": False}
@@ -102,16 +102,18 @@ class Dynamo(_Dynamo):
             evs.append("walk")
             p_st = 0.006 + 0.03 * strain + (0.05 if b.energy < 0.3 else 0.0)
             if random.random() < min(1.0, p_st * max(1.0, dtc)) and _ready(H, n, "wheel_stumble", STUMBLE_RT):
-                shin = b.parts.get(random.choice(("l_shin", "r_shin")))
-                if shin is not None:
-                    shin["pain"] = max(shin["pain"], 0.25)
+                ache(b, random.choice(("l_shin", "r_shin")), 0.25)
                 evs.append("stumble")
         target = 0.1 + 0.4 * strain
         for part in ("l_foot", "r_foot"):
-            p = b.parts.get(part)
-            if p is not None and p["pain"] < target:
-                p["pain"] = target
+            ache(b, part, target)
         return evs
+
+    def ease(self, H, hive, dev, slot, n, ah, dtc, now):
+        """Eased (the vital floor: her body is failing): the crown lets her stand still in the wheel - not a walker (the
+        wheel slows without her), no strain."""
+        ah["walking"] = False
+        return []
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
         sm = H.s.npcs.index.get(n.id) or {}
@@ -205,13 +207,8 @@ class Dynamo(_Dynamo):
         st = dev.setdefault("st", {})
         if not st.get("jam"):
             return False
-        mgr = H.s.npcs
-        if by is None or by == H.s.player.id:
-            return False
-        u = mgr.active.get(by)
-        ok = by in (hive.get("units") or ()) or (u is not None and is_hollow(u))
-        if not ok:
-            return False
+        if not hive_hand(H, hive, by):
+            return False                            # (never the player: only the hive's own hand frees its axle)
         st["jam"] = False
         H.devices.touch(dev, now=True)
         return True

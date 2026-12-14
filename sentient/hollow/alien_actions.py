@@ -30,14 +30,14 @@ from ..world import blocks as B
 from ..ai import perception as P
 from ..items import items as I
 from ..life.memory import GAME_HOUR
-from . import ADULT, is_hollow, masked, target_ok, player_hidden
+from . import ADULT, is_hollow, masked, target_ok, player_hidden, PEN_ROOM, pen_room
 
 L_TETHER = 4.2              # the tow tether's length (holds.TETHER_LEN)
 REACH = 1.6                 # arm's reach: the strip reflex, a Keeper's sting
 LASH_REACH = 2.2            # the neural lash strikes from this close
 STUN_S = (90.0, 150.0)      # clock seconds a lash (or a sting) keeps her senseless
 ALONE_R = 15.0              # "alone": nobody else within this who could see her
-PEN_ROOM = 3                # people a pen takes (hive_gen SLOTS["pen"])
+# (PEN_ROOM, pen_room: the people a pen takes - hollow/__init__.py, the one number every reader uses)
 SEE_TOWN = 300.0            # a Seeker in the world makes out a town this far past its edge in daylight (cantor.SEE_TOWN,
                             # the background's reckoning of the same look, is the shorter 190)
 MASK_DAY = 0.12             # a Mask's face wears this much per game day in town
@@ -1486,8 +1486,8 @@ class HollowLead(HollowAction):
             return self.far_go(npc, ctx, self.dev.get("stand") or self.dev["a"], near=1.2)
         if to == "pen" or to.startswith("pen:"):
             pen = H.pen_of(hive, to[4:]) if to.startswith("pen:") else None
-            if pen is None or len(pen.get("occ") or ()) >= PEN_ROOM:
-                pens = [p for p in hive.get("pens") or () if len(p.get("occ") or ()) < PEN_ROOM and p.get("inside")]
+            if pen is None or len(pen.get("occ") or ()) >= pen_room(pen):
+                pens = [p for p in hive.get("pens") or () if len(p.get("occ") or ()) < pen_room(p) and p.get("inside")]
                 if not pens:
                     return False
                 pen = min(pens, key=lambda p: hd(npc.pos, centre(p["inside"])))
@@ -2051,13 +2051,11 @@ class HollowTend(HollowAction):
     def _do(self, npc, ctx):
         H, hive, dev = self.H, self.hive, self.dev
         if self.job == "restart":
-            fn = ext("dev_frame", "restart") or kind_ext("frame", "restart")
-            done = False
+            # the kind's own restart (Kind.restart: a kind without one of its own is never restarted - nothing else is
+            # ever written into a device it was not made for); it refuses any hand but the hive's itself
+            fn = kind_ext(dev.get("kind"), "restart")
             if fn is not None:
-                done, _ = call(fn, H, hive, dev, npc.id, what="the Hollow: a frame restarted")
-            if not done:
-                dev.setdefault("st", {})["on"] = True
-                H.devices.touch(dev, now=True)
+                call(fn, H, hive, dev, npc.id, what="the Hollow: a machine restarted")
             think(npc, ctx)
         elif self.job == "unjam":
             fn = ext("dev_dynamo", "unjam") or kind_ext("dynamo", "unjam")

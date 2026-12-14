@@ -17,7 +17,7 @@ import random
 from ..core import errors
 from ..core.rng import clamp
 from ..life.memory import GAME_HOUR
-from .devices import register
+from .devices import register, ache
 from .dev_basic import Organ as _Organ
 
 HOARSE_H = 0.06        # med.hoarse per game hour of humming
@@ -93,10 +93,7 @@ class Organ(_Organ):
         hoarse = clamp(float(med.get("hoarse", 0.0)) + HOARSE_H * h)
         med["hoarse"] = round(hoarse, 4)
         b.thirst = min(1.0, b.thirst + THIRST_H * h)
-        p = b.parts.get("neck")
-        target = 0.06 + 0.35 * hoarse
-        if p is not None and p["pain"] < target:
-            p["pain"] = target
+        ache(b, "neck", 0.06 + 0.35 * hoarse)
         if ah.get("break") and now - float(ah.get("brk_t", -1e9)) >= BREAK_GAP and _ready(H, n, "organ_break", BREAK_RT):
             ah["brk_t"] = round(now, 1)
             ah.pop("break", None)

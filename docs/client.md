@@ -203,8 +203,10 @@ down gently to hold it.
   the painter for its `shape.kind`.
 * `face.js` `FaceRig` draws the 16x16 face live: eyes with blinking and gaze, brows, mouth shapes, blush,
   tears; `EXPR` maps an expression name to eye, brow and mouth settings.
-* `HumanModel.update(dt, state, ctx)` each frame: gait from speed, then the activity (`anim`: work motions,
-  kneel, squat, dance, cheer, cry, despair, rage, phone...), then a pose (`_pose`: hands on hips, arms crossed,
+* `HumanModel.update(dt, state, ctx)` each frame: gait from speed, then the activity (`anim`: work motions - `work`
+  itself, for any work with no station of its own, the Hollow at a machine and a rescuer at a stand among them: standing,
+  legs together, both hands forward at the work in small motions in turn, the head bent to it -, kneel, squat, dance,
+  cheer, cry, despair, rage, phone...), then a pose (`_pose`: hands on hips, arms crossed,
   hug self, wave...), then the emotional body-language layer (`_emotionLayer`), foot planting and pelvis
   height, smoothing, skirts, look-at with head and eye limits, the face, hair and cape sway. A portrait may also give
   `lids` (0..1: the eyelids - shut below 0.3 without lying down), `flinch` (0..1: the head jerks back, the shoulders
@@ -562,7 +564,8 @@ The alien faction's own parts of the browser are in `web/js/hollow/` (docs/hollo
   `cloak` makes it translucent with a slow fresnel rim. `AlienFace` (face.js) gives it glowing slit eyes that blink only
   slowly. Name tags of a true form (`al: 1`) show its designation and caste in green. A Mask is an ordinary person with
   `MaskTells`: long stares, then a slow blink or a triple flutter, and in the dark now and then a faint green glint in
-  the eyes.
+  the eyes. A Wright, Keeper or Drone at a machine (`anim: 'work'`) works it with both hands, as a person does. The
+  Thrall Crown's throb takes its phase from the wearer's appearance (`seedPhase`): never `Math.random` for a brightness.
 * **Device poses** (`hollow/poses.js`: `holdPose`, `holdGroup`, `holdLying`, `holdOf`, `holdSpeed`, `MODES`): the
   snapshot's `hold` (docs/hollow.md, "hold.k kinds and poses") poses the body - lying in a berth, upright in a frame, a
   cocoon, an organ alcove or the Maw, seated at a loom or reclined in the memory chair, curled in a cradle, kneeling

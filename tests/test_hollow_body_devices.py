@@ -843,6 +843,7 @@ def t_world(seed):
         fn.d["med"]["plasma"] = 0.0
         for _ in range(60):
             s._tick(0.05)
+        H.devices.on_message(conn, {"t": "hdev_open", "pos": list(a)})      # (an act is taken only from a panel that offered it)
         H.devices.on_message(conn, {"t": "hdev_act", "pos": list(a), "a": "halt", "slot": 0})
         ml0 = fdev["proc"]["ml"]
         for _ in range(100):

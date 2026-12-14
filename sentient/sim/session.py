@@ -745,6 +745,8 @@ class Session:
                 rec.append({"type": tile["type"], "text": tile.get("text"), "color": tile.get("color"), "station": tile.get("station")})
             elif tile and tile.get("type") == "display" and bid == B.DISPLAY_STAND:
                 rec.append(self.world.client_tile(tile))      # an NPC Display Stand: its settings and occupant
+            elif tile and tile.get("type") == "hdev" and bid in B.DEVICE_KIND:
+                rec.append(self.world.client_tile(tile))      # a Hollow device: its state, occupants and looks
             out.append(rec)
         if out:
             self.send(conn, {"t": "blocks", "list": out})
@@ -991,6 +993,9 @@ class Session:
                                            "station": tile.get("station")})
         elif tile and tile.get("type") == "display" and bid == B.DISPLAY_STAND:
             # an NPC Display Stand (only on the stand itself: a block set over one keeps its old tile until cleared)
+            self.outbox_blocks[-1].append(self.world.client_tile(tile))
+        elif tile and tile.get("type") == "hdev" and bid in B.DEVICE_KIND:
+            # a Hollow device (only on its own anchor block): drawn as it is, not empty until its next state push
             self.outbox_blocks[-1].append(self.world.client_tile(tile))
 
     def _on_tile(self, x, y, z, tile):

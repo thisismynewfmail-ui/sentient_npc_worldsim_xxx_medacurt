@@ -23,7 +23,7 @@ from ..core import errors
 from ..core.rng import clamp, hash64
 from ..life.memory import GAME_HOUR, GAME_DAY
 from . import target_ok, is_hollow
-from .devices import KINDS
+from .devices import KINDS, RECOVERY
 
 SEEK_SPEED = 1.1           # blocks per clock second over the land (a Seeker's lope, stopping often to look and listen)
 SEEK_FAR = 520.0           # ... and never farther out than this from its hive on one trip
@@ -145,6 +145,20 @@ def _free_dev(H, hive, kinds, avoid=None):
     return None
 
 
+def ask(H, hive, dev, nid, why="failing"):
+    """The vital floor asks (devices.Devices._floor: her body is failing in a device): to recovery - a free Hush Cradle,
+    else a free berth - by an order for a Keeper (she is in the world), in place of any other order for her.  False when
+    no place is free: the Cantor's own decisions keep trying (_stock reads the hold's "ease")."""
+    if dev.get("kind") in RECOVERY:
+        return False
+    dest = _free_dev(H, hive, [k for k in RECOVERY if k != dev.get("kind")], avoid=dev.get("id"))
+    if dest is None:
+        return False
+    hive["orders"] = [o for o in hive.get("orders") or () if not (isinstance(o, dict) and o.get("id") == nid)]
+    _order(H, hive, nid, dest, why)
+    return True
+
+
 DOCTRINE_WANTS = {
     "harvest": ("frame", "cocoon", "frame", "organ", "memory", "loom", "berth"),
     "labor": ("loom", "dynamo", "frame", "organ", "memory", "berth"),
@@ -175,9 +189,9 @@ def _orders(H, hive, now):
             if to == "maw":
                 H.intake_record(hive, nid)
             else:
-                pens = hive.get("pens") or []
-                if pens:
-                    H.pen_put_record(hive, min(pens, key=lambda p: len(p.get("occ") or ())), nid)
+                pen = H.pen_for(hive)
+                if pen is not None:
+                    H.pen_put_record(hive, pen, nid)
         # (a gallery order "stand:x,y,z" needs her in the world: dropped)
     hive["orders"] = keep
 
@@ -196,7 +210,9 @@ def _stock(H, hive, now, rng):
             since = float(ah.get("t", now)) if ah else float((sm.get("taken") or {}).get("t0", now) or now)
             to = None
             why = None
-            if kind == "frame" and med.get("plasma", 0.0) >= 0.55:
+            if ah.get("ease") and kind not in RECOVERY:
+                to, why = RECOVERY, "failing"            # (the vital floor eased her device: her body is failing)
+            elif kind == "frame" and med.get("plasma", 0.0) >= 0.55:
                 to, why = ("cradle", "berth"), "drained"
             elif kind == "cocoon" and med.get("bone", 1.0) <= 0.72:
                 to, why = ("cradle", "berth"), "leached"
@@ -207,7 +223,10 @@ def _stock(H, hive, now, rng):
             elif kind == "cradle" and med.get("plasma", 0.0) < 0.12 and med.get("bone", 1.0) > 0.85 and med.get("strain", 0.0) < 0.2 \
                     and med.get("hoarse", 0.0) < 0.3 and med.get("hush", 0.0) >= 0.35:
                 to, why = DOCTRINE_WANTS.get(hive.get("doctrine"), ("berth",)), "rested"
-            elif kind == "memory" and (sm.get("taken") or {}).get("read") or (n is not None and (n.d.get("taken") or {}).get("read")):
+            elif kind == "memory" and ((sm.get("taken") or {}).get("read")
+                                       or (n is not None and (n.d.get("taken") or {}).get("read"))):
+                # (read - by the index, or by her record while she is in the world: only out of the Memory Loom, never
+                #  out of whatever other device a read woman happens to be in)
                 to, why = DOCTRINE_WANTS.get(hive.get("doctrine"), ("berth",)), "read"
             elif kind == "echo" and med.get("voice"):
                 to, why = DOCTRINE_WANTS.get(hive.get("doctrine"), ("berth",)), "voice kept"
@@ -283,9 +302,11 @@ def _rested(H, hive):
 
 
 def _capacity_left(H, hive):
+    """Room for more: the hive's capacity (its devices' places and its pens' room, PEN_ROOM a pen - manager.capacity_of,
+    the same number the prefill reads) less everyone it holds but the gallery's."""
     mgr = H.s.npcs
     held = [nid for nid in H.captives_of(hive) if ((mgr.index.get(nid) or {}).get("taken") or {}).get("stage") != "gallery"]
-    return H.devices.capacity(hive) + sum(len(p.get("cells") or ()) for p in hive.get("pens") or ()) - len(held)
+    return H.capacity_of(hive) - len(held)
 
 
 def _missions(H, hive, now, rng):

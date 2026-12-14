@@ -5,8 +5,9 @@ Every game hour of work at a seat makes one part - a lumen cell, a chitin plate 
 seat's tray (st.tray, 0..TRAY_MAX).  A full tray, or one left DELIVER_H game hours, goes to the hive's stores
 (H.logi.store; hive["parts"] and its stats count them); a Drone or a Wright may carry a tray off sooner (collect).  The
 work strains her forearms (med.strain, forearm pain) and wears her out (energy): spent, she slumps and the crown drives
-her on; resisting her own hands, she is punished by it (a pulse).  She is not fed here - the crown walks her to the
-Nutrient Vine (holds.py) - and drawn free of the sleeves she is still crowned until the crown is prised off.
+her on; resisting her own hands, she is punished by it (a pulse).  The loom does not feed her (fed False): the framework
+feeds her at her place from the Nutrient Vine (devices.Devices._feed, the safety layer's fed workers) - and drawn free of
+the sleeves she is still crowned until the crown is prised off.
 
 Seat progress lives on the device record (dev["prog"], dev["made"], dev["tray_t"]), so a worker out of the world works on
 in the hive's beat (work) at a pace her strain allows.
@@ -17,7 +18,7 @@ from ..core import errors
 from ..core.rng import clamp, hash64
 from ..items import items as I
 from ..life.memory import GAME_HOUR
-from .devices import register, KINDS
+from .devices import register, KINDS, ache, sense
 from .dev_basic import Loom as _Loom
 
 PART_H = 1.0          # game hours of work for one part at a seat
@@ -93,9 +94,7 @@ class Loom(_Loom):
         # the sleeves: forearms aching with the strain
         target = 0.08 + 0.45 * clamp(float(med.get("strain", 0.0)))
         for part in ("l_forearm", "r_forearm"):
-            p = b.parts.get(part)
-            if p is not None and p["pain"] < target:
-                p["pain"] = target
+            ache(b, part, target)
         cr = n.d.get("crown")
         if resisting and now - float(ah.get("pulse_t", -1e9)) >= PULSE_GAP and _ready(H, n, "loom_pulse", PULSE_RT):
             ah["pulse_t"] = round(now, 1)
@@ -111,22 +110,26 @@ class Loom(_Loom):
         ah["eff"] = round(eff, 2)
         return evs
 
+    def ease(self, H, hive, dev, slot, n, ah, dtc, now):
+        """Eased (the vital floor: her body is failing): the sleeves let her hands rest - nothing made, no strain, no
+        crown's pulse."""
+        ah["eff"] = 0.0
+        return []
+
     def _pulse(self, H, n, cr):
         """The crown punishes: a white-hot pulse through the skull."""
         if isinstance(cr, dict):
             cr["pulse"] = 1.0
         b = n.body
-        p = b.parts.get("head")
-        if p is not None:
-            p["pain"] = max(p["pain"], 0.5)
-        b.sense("head", "pain", 0.5, source=cr.get("by") if isinstance(cr, dict) else None)
+        ache(b, "head", 0.5)
+        sense(b, "head", "pain", 0.5, source=cr.get("by") if isinstance(cr, dict) else None)
         H.s.app.broadcast({"t": "fx", "kind": "hollow_pulse", "id": n.id})
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
         _catch_med(H, n)
         h = max(0.0, float(dtc)) / GAME_HOUR
         b = n.body
-        # hours at the bench out of sight: tired, thirsty and hungry (never past what the crown's walks to the vine allow)
+        # hours at the bench out of sight: tired, thirsty and hungry (never past 0.8; back in the world she is fed at once)
         b.energy = max(min(b.energy, 0.1), b.energy - (DRAIN_H + 0.056) * h)
         b.thirst = max(b.thirst, min(0.8, b.thirst + 0.052 * h))
         b.hunger = max(b.hunger, min(0.8, b.hunger + 0.036 * h))

@@ -117,6 +117,18 @@ class Cocoon(dev_basic.Cocoon):
             evs.append("crack")
         return evs
 
+    def ease(self, H, hive, dev, slot, n, ah, dtc, now):
+        """Eased (the vital floor: her body is failing): the resin draws nothing from her bones (the body mends them at its
+        own pace); her med drifts back as anywhere."""
+        if not n.alive or not n.d.get("ahold"):
+            return []
+        med = med_of(n)
+        if fresher(H, n, med):
+            settle(H, n, now, now - f_(ah.get("last", now), now))
+        drift(med, max(0.0, f_(dtc)) / GAME_HOUR, OUT_BODY)
+        mirror(n, med, now)
+        return []
+
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
         med = settle(H, n, now, dtc, regen=True)
         b = n.body
@@ -222,6 +234,12 @@ class Cocoon(dev_basic.Cocoon):
         dev["out"] = int(dev.get("out", 0) or 0) + 1
         st["grow"] = 0.0
         st["cr"] = 0
+        if n is None and unseen(H, dev) and getattr(H, "logi", None) is not None:
+            try:
+                H.logi.store(hive, items)            # (cut out far from anyone's sight: the hive gathers them up)
+                return
+            except Exception:
+                errors.report("a Hollow device: geodes gathered", who=dev.get("id"))
         s = dev.get("stand") or dev["a"]
         for it in items:
             for _ in range(int(it.get("n", 1))):

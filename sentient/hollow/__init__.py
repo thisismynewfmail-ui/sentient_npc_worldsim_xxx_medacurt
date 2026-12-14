@@ -35,6 +35,20 @@ CREW = {
 }
 DOCTRINES = ("harvest", "labor", "archive", "transport", "choir")
 HOLLOW_GREEN = "#5dff8a"
+# people one pen holds - every pen alike, the open ones in the courtyard and the barred cells below (a pen is 3 x 3 cells:
+# room for three to lie down).  The blueprint's SLOTS["pen"], the hive's capacity (the prefill, the Cantor's takings) and
+# the Keepers all read this one number (pen_room).
+PEN_ROOM = 3
+
+
+def pen_room(pen):
+    """How many people a pen holds (its record's own "slots" if it has one, else PEN_ROOM; 0 for a pen with no cells)."""
+    if not isinstance(pen, dict) or not pen.get("cells"):
+        return 0
+    try:
+        return max(0, int(pen.get("slots") or PEN_ROOM))
+    except (TypeError, ValueError):
+        return PEN_ROOM
 
 
 def is_hollow(n):
