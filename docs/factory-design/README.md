@@ -15,6 +15,7 @@ folded into `docs/hollow.md` and this folder can go.
 | `design/controls.md` / `.json` | panel v2 and every kind's controls (inspect, care, sabotage, release, loot, cosmetic only) |
 | `design/client_arch.md` | the rendering architecture: the part library, models, poses, stand-ins, budgets, tooling |
 | `design/economy_minds.md` | the resource economy, the per-kind contract, the Cantor and castes v2, the captives' minds v2 |
+| `design/layout.md` | the three-deck factory and generator v2: halls, the Vital Column, stair towers, placement tables, siting, stamping, routing, with ASCII plans of every deck |
 
-Still to come: the layout and generator v2 design, the implementation plan, then the build itself (on the
+Still to come: the reconciliation of the four designs and the implementation plan, then the build itself (on the
 `hollow-factory` work branch, merged here wave by wave).
