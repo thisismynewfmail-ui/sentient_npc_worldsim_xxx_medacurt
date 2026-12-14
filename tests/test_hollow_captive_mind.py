@@ -7,6 +7,8 @@ then in a real one:
     and never carry an unfilled {placeholder};
   * the device's events change the mode (a gem, a faint, the stasis failing, the crown's pulse, the wheel...), and
     the will she shows is written into the hold for the device (resist, shield, break, silence);
+  * one voice: a device that speaks for her (the Echo Cistern's probe, run with her mind as the framework runs them)
+    and her own mind never say two lines in the same breath;
   * hope flares when a human from outside appears, and she calls or pleads to them;
   * on_release starts what she does next - an action the hold's gates allow (none while a crown still grips her);
   * persona_clause and reply in every situation (each device, a tether, the sling, a crown, a ship, loose in the halls,
@@ -563,6 +565,40 @@ def sec_events(H, rng):
     check(all(0.0 < v <= 1.0 for v in wills.values()), "her will against the device is in the hold, 0..1 (%s)" % wills)
 
 
+def sec_one_voice(H, rng):
+    """A device that speaks for her (the Echo Cistern's probe) and her own mind, run together as the framework runs them
+    (Kind.tick, then captive_mind.tick with its events): one voice - never two lines in the same breath."""
+    from sentient.hollow import captive_mind as CM
+    print("-- one voice: the Echo Cistern speaks for her, and her mind says nothing over it")
+    if not hasattr(H, "log"):
+        H.log = lambda *a, **kw: None             # (the bell keeps her voice after a game hour: the hive's log)
+    n = person(H, "voice", random.Random(stable("voice")))
+    dev, k = put(H, n, "echo")
+    hive = H.hives["h1"]
+    ah = n.d["ahold"]
+    said0 = len(H.s.npcs.said)
+    evs_all = []
+    for i in range(150):
+        for _ in range(10):
+            H.s.clock.t += 0.1
+            H.s.tick_n += 2
+            CM.step(H, n, ah, n.ahold_rt, 0.1)
+        n.mind.decay(1.0)
+        rt = n.ahold_rt
+        evs = k.tick(H, hive, dev, 0, n, ah, 1.0, H.now()) or []
+        evs_all += evs
+        CM.tick(H, n, hive, dev, k, ah, rt, 1.0, H.now(), evs)
+        n.expression = n.mind.expression()
+        CM.face(H, n, ah, rt)
+    mine = [x for x in H.s.npcs.said[said0:] if x[1] == n.id]
+    times = [x[0] for x in mine]
+    close = [(round(a, 1), round(b, 1)) for a, b in zip(times, times[1:]) if b - a < CM.EVENT_GAP]
+    check(evs_all.count("speak") >= 3 and not close,
+          "the probe forces %d lines out of her in 150 s and nothing else comes out with them: %d lines in all, never two "
+          "within %.1f s (%s)" % (evs_all.count("speak"), len(mine), CM.EVENT_GAP, close[:3]))
+    check(n.ahold_rt.get("cm") in CM.KIND_MODES["echo"], "her mind still runs its modes under the bell (%s)" % n.ahold_rt.get("cm"))
+
+
 def sec_hope(H, rng):
     from sentient.hollow import captive_mind as CM
     print("-- someone from outside: hope, and a call or a plea")
@@ -1005,6 +1041,7 @@ def main():
     sec_modes(H, rng)
     texts += sec_lines(H, rng)
     sec_events(H, rng)
+    sec_one_voice(H, rng)
     sec_hope(H, rng)
     sec_alien(H, rng)
     sec_touch(H, rng)

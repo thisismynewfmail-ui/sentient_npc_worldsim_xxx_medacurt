@@ -822,7 +822,9 @@ snapshot's `hold.m` (docs names only), `sg`/`sa`/`ey` follow the body. Her will 
 read: `ah["resist"]` (the loom and the wheel: the crown punishes), `ah["shield"]` (the Memory Loom reads slower),
 `ah["break"]` (the Choir Organ's chord breaks), `ah["silence"]` (the Echo Cistern keeps her voice slower). Lines come from
 captive_lines.py, spaced (a full hall murmurs, it does not shout), muffled in the stasis fog; memories are tagged
-`hollow`. Released, she reacts by why she was let out (relief and thanks to a rescuer, flight for the gate, rage at an
+`hollow`. One voice: a device that speaks for her (the Echo Cistern's probe) says its line and calls
+`captive_mind.spoke(H, n, now)`, so her mind's spacing starts again from it - the `speak` event is her mode and her
+feelings, never a second line in the same breath. Released, she reacts by why she was let out (relief and thanks to a rescuer, flight for the gate, rage at an
 alien near, dazed after the Memory Loom). Loose in a hive or shut in a pen she has candidates of her own (`hollow_eat_gel` -
 refused at first, eaten when hunger wins -, `hollow_comfort`, `hollow_pace`, `hollow_lie_down`, `hollow_grieve`,
 `hollow_escape` for the gate, `hollow_flee`, `hollow_hail`). The lasting harm is `n.d["hollow_scar"]` (`sev` halving every
