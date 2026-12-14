@@ -175,9 +175,9 @@ def _orders(H, hive, now):
             if to == "maw":
                 H.intake_record(hive, nid)
             else:
-                pens = hive.get("pens") or []
-                if pens:
-                    H.pen_put_record(hive, min(pens, key=lambda p: len(p.get("occ") or ())), nid)
+                pen = H.pen_for(hive)
+                if pen is not None:
+                    H.pen_put_record(hive, pen, nid)
         # (a gallery order "stand:x,y,z" needs her in the world: dropped)
     hive["orders"] = keep
 
@@ -286,9 +286,11 @@ def _rested(H, hive):
 
 
 def _capacity_left(H, hive):
+    """Room for more: the hive's capacity (its devices' places and its pens' room, PEN_ROOM a pen - manager.capacity_of,
+    the same number the prefill reads) less everyone it holds but the gallery's."""
     mgr = H.s.npcs
     held = [nid for nid in H.captives_of(hive) if ((mgr.index.get(nid) or {}).get("taken") or {}).get("stage") != "gallery"]
-    return H.devices.capacity(hive) + sum(len(p.get("cells") or ()) for p in hive.get("pens") or ()) - len(held)
+    return H.capacity_of(hive) - len(held)
 
 
 def _missions(H, hive, now, rng):

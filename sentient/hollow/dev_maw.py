@@ -159,9 +159,8 @@ class Maw(_Maw):
         if dev2 is not None and H.devices.put_record(nid, dev2["id"], None, by=hive.get("cantor"), how="intake") is None:
             return
         H.devices.release_record(nid, "intake")
-        pens = hive.get("pens") or []
-        if pens:
-            pen = min(pens, key=lambda p: len(p.get("occ") or ()))
+        pen = H.pen_for(hive)
+        if pen is not None:
             H.pen_put_record(hive, pen, nid)
 
     # -- the arch at rest ---------------------------------------------------------------------------------------------

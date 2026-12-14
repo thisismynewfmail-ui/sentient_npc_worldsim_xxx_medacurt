@@ -598,7 +598,9 @@ allows (`holds.drag_of`: 1.0 with the cord slack, down to 0.45 with her fighting
 more than the cord and 0.9 m behind, and reels her in at the end. Stopped while still fetching her, it frees the order
 for another Keeper. A unit home with a captive leaves an order for the Maw and waits for a Keeper 25 s (2 s with none in
 the world), then takes her itself. Recapture: an alarm for a freed captive sends it after her (2.0, a sting, then to a
-pen with room - three a pen - else a free station, else the Maw), or to the place (1.4); any other alarm within 40
+pen with room - three a pen, `hollow.PEN_ROOM`, the one number the blueprint's `SLOTS["pen"]`, the hive's capacity (the
+prefill and the Cantor's takings, `HollowManager.capacity_of`) and the Keepers all read - else a free station, else the
+Maw), or to the place (1.4); any other alarm within 40
 blocks (1.2); loose stock in sight in the hive or within 20 of it (1.4 + 0.4 tend) - the hive's mark on her hand tells
 it where she is in its halls. The pens fed: a pen whose people in the world are hungry (0.45 or more) and have no bowl
 by them (`HollowFeed`, 0.55 + 0.5 tend + 2 x the hunger past 0.45): a bowl from the nearest Nutrient Vine (2 s at it,

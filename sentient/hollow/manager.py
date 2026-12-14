@@ -28,7 +28,7 @@ from ..items import items as I
 from ..persist import writer
 from ..life.memory import GAME_HOUR, GAME_DAY
 from ..life.npc import NPC
-from . import CASTES, CREW, DOCTRINES, TARGET_SEX, ADULT, target_ok, is_hollow, held_kind, player_hidden
+from . import CASTES, CREW, DOCTRINES, TARGET_SEX, ADULT, target_ok, is_hollow, held_kind, player_hidden, pen_room
 from . import lore as LORE
 from . import units as U
 from . import site as SITE
@@ -475,7 +475,7 @@ class HollowManager:
         """A hive found already holding people (20-40% of its capacity): women taken on the roads before anyone knew it
         was there, spread over its devices and pens in every state."""
         mgr = self.s.npcs
-        cap = self.devices.capacity(hive) + sum(len(p.get("cells") or ()) and 2 for p in hive.get("pens") or ())
+        cap = self.capacity_of(hive)
         want = int(round(cap * rng.uniform(*PREFILL)))
         if want <= 0:
             return
@@ -537,8 +537,7 @@ class HollowManager:
                         continue
                     placed = self.devices.put_record(nid, dev["id"], s_, by=hive.get("cantor"), how="road") is None
             if not placed and pens:
-                pen = min(pens, key=lambda p: len(p.get("occ") or ()))
-                placed = self.pen_put_record(hive, pen, nid)
+                placed = self.pen_put_record(hive, self.pen_for(hive), nid)
             made += 1
             try:
                 if self.watch is not None:
@@ -548,6 +547,24 @@ class HollowManager:
         self.log("%s already holds %d people." % (_cap(hive["name"]), made), hive["id"])
 
     # ------------------------------------------------------------------ pens
+    def pen_capacity(self, hive):
+        """The people the hive's pens hold: PEN_ROOM each (hollow.pen_room)."""
+        return sum(pen_room(p) for p in hive.get("pens") or ())
+
+    def capacity_of(self, hive):
+        """The people a hive can keep: its devices' places that count (Devices.capacity) and its pens' room.  The prefill and
+        the Cantor's takings (cantor._capacity_left) both read this."""
+        return self.devices.capacity(hive) + self.pen_capacity(hive)
+
+    def pen_for(self, hive):
+        """The pen to shut someone in: the emptiest with room, else (every pen full: nobody is ever left nowhere) the
+        emptiest of all.  None when the hive has no pens."""
+        pens = [p for p in hive.get("pens") or () if p.get("cells")]
+        if not pens:
+            return None
+        room = [p for p in pens if len(p.get("occ") or ()) < pen_room(p)]
+        return min(room or pens, key=lambda p: len(p.get("occ") or ()))
+
     def pen_put_record(self, hive, pen, nid):
         """Someone out of the world shut in a pen (standing on one of its cells; the ordinary captivity takes over when she
         comes into the world)."""
@@ -836,9 +853,8 @@ class HollowManager:
         dev = self.first_station(hive, rec)
         if dev is not None and self.devices.put_record(nid, dev["id"], None, by=hive.get("cantor"), how=tk.get("how", "raid")) is None:
             return
-        pens = hive.get("pens") or []
-        if pens:
-            pen = min(pens, key=lambda p: len(p.get("occ") or ()))
+        pen = self.pen_for(hive)
+        if pen is not None:
             self.pen_put_record(hive, pen, nid)
 
     def first_station(self, hive, rec_or_n):

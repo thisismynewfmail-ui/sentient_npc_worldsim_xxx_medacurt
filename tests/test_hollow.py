@@ -186,9 +186,16 @@ def main():
                 castes[u.get("hcaste")] = castes.get(u.get("hcaste"), 0) + 1
             want = HL.CREW[h["size"]]
             check(castes == {k: v for k, v in want.items() if v}, "%s (%s, %s): its crew %s" % (h["id"], h["size"], h["doctrine"], castes))
-            cap = H.devices.capacity(h) + sum(len(p.get("cells") or ()) and 2 for p in h["pens"])
+            pens = [p_ for p_ in h["pens"] if p_.get("cells")]
+            cap = H.devices.capacity(h) + 3 * len(pens)             # (three a pen: docs/hollow.md, the blueprint's SLOTS)
             caps = H.captives_of(h)
             check(0.15 * cap <= len(caps) <= 0.45 * cap + 1, "%s: %d held of a capacity of %d (20-40%%)" % (h["id"], len(caps), cap))
+            from sentient.hollow import cantor as CANTOR, hive_gen as HG, alien_actions as AA
+            kept = [x for x in caps if ((mgr.index.get(x) or {}).get("taken") or {}).get("stage") != "gallery"]
+            check(HL.PEN_ROOM == HG.SLOTS["pen"] == AA.PEN_ROOM == 3 and all(HL.pen_room(p_) == 3 for p_ in pens)
+                  and H.capacity_of(h) == cap and CANTOR._capacity_left(H, h) == cap - len(kept),
+                  "%s: one pen capacity everywhere - the blueprint, the prefill, the Cantor's takings, the Keepers (%d pens of 3; "
+                  "%d left)" % (h["id"], len(pens), CANTOR._capacity_left(H, h)))
             ok_people = True
             no_items = True
             for nid in caps:

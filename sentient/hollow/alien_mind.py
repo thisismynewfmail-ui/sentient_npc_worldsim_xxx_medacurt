@@ -30,7 +30,7 @@ from ..core import errors
 from ..core.rng import clamp
 from ..ai import actions as A
 from ..life.memory import GAME_DAY
-from . import is_hollow, masked, target_ok, player_hidden
+from . import is_hollow, masked, target_ok, player_hidden, pen_room
 from . import alien_actions as AA
 
 ALARM_FRESH = 60.0          # clock seconds an alarm keeps the hive's people turned toward it
@@ -417,7 +417,7 @@ def _guard_spot(hive, n):
 def _dest_for(H, hive, o):
     """Where a captive taken back goes: a pen with room, else a free station."""
     for p in hive.get("pens") or ():
-        if len(p.get("occ") or ()) < AA.PEN_ROOM and p.get("inside"):
+        if len(p.get("occ") or ()) < pen_room(p) and p.get("inside"):
             return "pen"
     dev = H.first_station(hive, o)
     return dev["id"] if dev is not None else "maw"
@@ -1072,7 +1072,7 @@ def _bg_orders(H, hive):
                 H.intake_record(hive, nid)
         elif to == "pen" or to.startswith("pen:"):
             pen = H.pen_of(hive, to[4:]) if to.startswith("pen:") else None
-            pens = [p for p in hive.get("pens") or () if len(p.get("occ") or ()) < AA.PEN_ROOM]
+            pens = [p for p in hive.get("pens") or () if len(p.get("occ") or ()) < pen_room(p)]
             pen = pen or (min(pens, key=lambda p: len(p.get("occ") or ())) if pens else None)
             if pen is not None:
                 if stage == "held":
