@@ -1055,22 +1055,26 @@ class WarmUp(AtAnchor):
     def _shoved(self, npc, ctx):
         """Pushed away from what they came to warm up by.  Indoors - the anchor stands in a room: only out of that room (a
         seat by the door is a step from the street; anywhere in the room is in its warmth and shelter, however a crowd
-        round the hearth jostles them about in it).  Outdoors (a campfire, a brazier, a building without rooms): well past
-        the reach AtAnchor uses it from (1.6 m across - with room for the jostling of a crowd: 2.2 m).  Either way, more
-        than 2.6 m up or down is off it."""
+        round the hearth jostles them about in it) - but never while still beside it (0.6 m: a seat at the room's edge,
+        whatever cell the jostling leaves them standing in).  Outdoors (a campfire, a brazier, a building without rooms):
+        well past the reach AtAnchor uses it from (1.6 m across - with room for the jostling of a crowd: 2.2 m).  Either
+        way, more than 2.6 m up or down is off it."""
         p = self.a["p"]
         if abs(npc.pos[1] - p[1]) > 2.6:
             return True
+        dx = max(p[0] - npc.pos[0], 0.0, npc.pos[0] - (p[0] + 1))
+        dz = max(p[2] - npc.pos[2], 0.0, npc.pos[2] - (p[2] + 1))
+        d = math.hypot(dx, dz)
         reg = getattr(getattr(ctx, "s", None), "townreg", None)
         if reg is not None:
             st = self.a.get("s") or p                 # (cells, as the rooms are kept: the stand's, and the one they stand in)
             room = reg.room_at(st[0], st[1], st[2])[1]
             if room is not None:
+                if d <= 0.6:
+                    return False
                 here = reg.room_at(math.floor(npc.pos[0]), npc.pos[1], math.floor(npc.pos[2]))[1]
                 return here is None or here != room
-        dx = max(p[0] - npc.pos[0], 0.0, npc.pos[0] - (p[0] + 1))
-        dz = max(p[2] - npc.pos[2], 0.0, npc.pos[2] - (p[2] + 1))
-        return math.hypot(dx, dz) > 2.2
+        return d > 2.2
 
     def stop(self, npc, ctx):
         npc.near_fire = False

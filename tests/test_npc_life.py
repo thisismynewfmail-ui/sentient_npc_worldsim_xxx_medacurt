@@ -12,7 +12,8 @@ Runs a fresh world without the LLM (template replies) for a game day (about two 
     enough to go to a guard, are picked by the light at the spot, as the game itself judges who saw it; the scene is the
     first there is, never the busiest; while every witness rightly keeps quiet - they like the thief, or do not care -
     another theft a game hour on, three at most);
-  * warming up, someone is shoved off the spot only out of its room indoors, or well away from it outdoors;
+  * warming up, someone is shoved off the spot only out of its room indoors (never while beside it), or well away
+    from it outdoors;
   * a stranger asked politely and persistently agrees to follow - and really follows; the chat history
     comes back when the conversation window is reopened (the stranger is someone with time for a chat, not
     someone hiding, fleeing or going to see what a cry for help was);
@@ -93,6 +94,21 @@ def warm_checks(s, people):
         print("skip  no fire or seat in a room with space to be shoved in this town")
         return
     aa, far, out = found
+    edge = None                     # (a fire or seat at its room's edge - a seat by the door: a step across that edge, beside it)
+    for es in reg.buildings.values():
+        for e in es:
+            for a in e.get("anchors", []):
+                if a.get("k") not in ("hearth", "stove", "seat") or edge:
+                    continue
+                ea = s.npcs._with_stand(a)
+                st = (ea or {}).get("s") or (ea or {}).get("p")
+                room = reg.room_at(st[0], st[1], st[2])[1] if st else None
+                if room is None:
+                    continue
+                q = ea["p"]
+                for x, z in ((q[0] - 0.4, q[2] + 0.5), (q[0] + 1.4, q[2] + 0.5), (q[0] + 0.5, q[2] - 0.4), (q[0] + 0.5, q[2] + 1.4)):
+                    if edge is None and reg.room_at(math.floor(x), st[1], math.floor(z))[1] != room:
+                        edge = (ea, [x, float(st[1]), z])
     pos0 = list(n.pos)
     act = A.WarmUp(anchor=aa)
     act.a = aa
@@ -107,10 +123,15 @@ def warm_checks(s, people):
         fire = {"k": "campfire", "p": [int(out[0]), int(out[1]), int(out[2])], "s": [int(out[0]), int(out[1]), int(out[2])]}
         near_fire = shoved([out[0] + 1.5 * (1 if out[0] > far[0] else -1), out[1], out[2]], fire)
         away = shoved([out[0] + 3.5 * (1 if out[0] > far[0] else -1), out[1], out[2]], fire)
+        beside = shoved(edge[1], edge[0]) if edge else None
     finally:
         n.pos = pos0
     check(not inside and outside, "warming up indoors: jostled across its room (%.1f m off) is still in the warm; pushed out of "
           "it is shoved off (%s %s)" % (math.dist(far, aa["p"]), inside, outside))
+    if edge:
+        check(beside is False, "... and beside a seat or fire at its room's edge, a step across that edge, still at it (%s)" % beside)
+    else:
+        print("skip  no fire or seat at the edge of its room in this town")
     check(not near_fire and away, "warming up outdoors: a step off the fire is still by it, 3 m off is shoved off (%s %s)" % (near_fire, away))
 
 
