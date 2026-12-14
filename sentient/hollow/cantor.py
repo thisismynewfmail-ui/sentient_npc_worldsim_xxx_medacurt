@@ -23,7 +23,7 @@ from ..core import errors
 from ..core.rng import clamp, hash64
 from ..life.memory import GAME_HOUR, GAME_DAY
 from . import target_ok, is_hollow
-from .devices import KINDS, RECOVERY
+from .devices import KINDS, RECOVERY, failing
 
 SEEK_SPEED = 1.1           # blocks per clock second over the land (a Seeker's lope, stopping often to look and listen)
 SEEK_FAR = 520.0           # ... and never farther out than this from its hive on one trip
@@ -147,14 +147,27 @@ def _free_dev(H, hive, kinds, avoid=None):
 
 def ask(H, hive, dev, nid, why="failing"):
     """The vital floor asks (devices.Devices._floor: her body is failing in a device): to recovery - a free Hush Cradle,
-    else a free berth - by an order for a Keeper (she is in the world), in place of any other order for her.  False when
-    no place is free: the Cantor's own decisions keep trying (_stock reads the hold's "ease")."""
+    else a free berth - by an order for a Keeper (she is in the world), in place of any other order for her.  Asked again
+    every 30 clock s while it lasts: an order already given for it stands (only its time is renewed) while its place is
+    still there to take her or a Keeper is already bringing her - never dropped from under a Keeper on its way, never
+    sent somewhere else.  False when no place is free: the Cantor's own decisions keep trying (_stock: "failing")."""
     if dev.get("kind") in RECOVERY:
         return False
+    orders = hive.setdefault("orders", [])
+    mine = [o for o in orders if isinstance(o, dict) and o.get("id") == nid]
+    for o in mine:
+        if o.get("why") != why:
+            continue
+        hv, d2 = H.devices.get(str(o.get("to") or ""))
+        usable = d2 is not None and d2["kind"] in RECOVERY and not d2.get("broken") and d2.get("on", True)
+        claimed = bool(o.get("by")) and H.now() - float(o.get("bt", 0.0) or 0.0) < 90.0
+        if usable and (claimed or H.devices.free_slot(d2) is not None):
+            o["t"] = round(H.now(), 1)
+            return True
     dest = _free_dev(H, hive, [k for k in RECOVERY if k != dev.get("kind")], avoid=dev.get("id"))
     if dest is None:
         return False
-    hive["orders"] = [o for o in hive.get("orders") or () if not (isinstance(o, dict) and o.get("id") == nid)]
+    hive["orders"] = [o for o in orders if not (isinstance(o, dict) and o.get("id") == nid)]
     _order(H, hive, nid, dest, why)
     return True
 
@@ -210,8 +223,13 @@ def _stock(H, hive, now, rng):
             since = float(ah.get("t", now)) if ah else float((sm.get("taken") or {}).get("t0", now) or now)
             to = None
             why = None
-            if ah.get("ease") and kind not in RECOVERY:
-                to, why = RECOVERY, "failing"            # (the vital floor eased her device: her body is failing)
+            fail = failing(H, nid)                       # (the vital floor's: in the world her body, out of it its flag)
+            if (ah.get("ease") or fail) and kind not in RECOVERY:
+                to, why = RECOVERY, "failing"            # (her body is failing: to recovery, never to more work)
+            elif fail and kind == "berth":
+                to, why = ("cradle",), "failing"         # (the berth only stops her clock: a Hush Cradle mends her)
+            elif fail:
+                pass                                     # (in a cradle, mending: not rested, not moved, until clear)
             elif kind == "frame" and med.get("plasma", 0.0) >= 0.55:
                 to, why = ("cradle", "berth"), "drained"
             elif kind == "cocoon" and med.get("bone", 1.0) <= 0.72:
@@ -247,7 +265,8 @@ def _stock(H, hive, now, rng):
                 continue
             if nid in mgr.active or rng.random() > 0.3:
                 continue
-            dest = _free_dev(H, hive, DOCTRINE_WANTS.get(hive.get("doctrine"), ("berth",)))
+            # (failing - the floor's flag: only to a Hush Cradle, never to a station)
+            dest = _free_dev(H, hive, ("cradle",) if failing(H, nid) else DOCTRINE_WANTS.get(hive.get("doctrine"), ("berth",)))
             if dest is not None and H.devices.put_record(nid, dest["id"], None, by=hive.get("cantor"), how="keeper") is None:
                 pen["occ"].remove(nid)
 
@@ -276,7 +295,7 @@ def _staff(H, hive, now, rng):
 
 def _rested(H, hive):
     """A woman fit to work: out of the world (the world's are moved by Keepers), in a berth, a recovered cradle or a pen,
-    not drained, not spent."""
+    not drained, not spent, not failing (the vital floor's flag)."""
     mgr = H.s.npcs
     best = None
     for dev in (hive.get("devices") or {}).values():
@@ -289,13 +308,16 @@ def _rested(H, hive):
             med = sm.get("med") or {}
             if med.get("plasma", 0.0) > 0.25 or med.get("strain", 0.0) > 0.3 or med.get("bone", 1.0) < 0.8:
                 continue
+            if sm.get("failing"):
+                continue                            # (the vital floor's flag: not fit for work until she is clear)
             score = (0 if dev["kind"] == "berth" else 1) + med.get("strain", 0.0)
             if best is None or score < best[0]:
                 best = (score, nid)
     if best is None:
         for pen in hive.get("pens") or ():
             for nid in pen.get("occ") or ():
-                if nid not in mgr.active and (mgr.index.get(nid) or {}).get("alive"):
+                sm = mgr.index.get(nid) or {}
+                if nid not in mgr.active and sm.get("alive") and not sm.get("failing"):
                     return nid
         return None
     return best[1]

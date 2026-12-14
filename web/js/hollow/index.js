@@ -4,7 +4,8 @@
 // sounds (fx.js).  The true form of an alien and the device poses are person.js's (alien.js, poses.js).
 //
 // game.js calls: update(dt, camera) every frame after the people are posed, onDeviceState(m) for 'hdev_state',
-// openPanel(m) for 'hdev_open', onFx(m) for every 'hollow_*' fx, onMsg(m) for 'hollow' messages, dispose() on stop.
+// openPanel(m) for 'hdev_open', closePanel(m) for 'hdev_close', rejoin() after a reconnect, onFx(m) for every 'hollow_*'
+// fx, onMsg(m) for 'hollow' messages, dispose() on stop.
 // Every part runs in its own try/catch: one failing never stops the frame or the others.
 import { DeviceVisuals } from './devices.js';
 import { devicePanel } from './devpanel.js';
@@ -58,12 +59,25 @@ export class Hollow {
   }
 
   // the connection came back (game.js joins again): the server takes a device's actions only from the panel it last sent
-  // this connection, so an open panel asks for itself again - its actions are offered anew (docs/hollow.md "The safety layer")
+  // this connection, so an open panel asks for itself again - its actions are offered anew (docs/hollow.md "The safety layer").
+  // `reopen`: the server takes it from as far as a panel stays open (9 m, not the 7 m an opening needs) - or, farther, answers
+  // hdev_close, and the panel closes (closePanel) rather than stay on screen taking clicks the server refuses
   rejoin() {
     try {
       const w = this.game.ui.find('hdev');
-      if (w && w.obj && !w.obj.closed && Array.isArray(w.obj.pos)) this.game.link.send({ t: 'hdev_open', pos: w.obj.pos.slice() });
+      if (w && w.obj && !w.obj.closed && Array.isArray(w.obj.pos)) this.game.link.send({ t: 'hdev_open', pos: w.obj.pos.slice(), reopen: true });
     } catch (e) { this._fail('rejoin', e); }
+  }
+
+  // hdev_close from the server: the panel of that device is no longer open there (too far, the device gone, a reopen
+  // refused) - nothing in it would be taken, so it closes here too
+  closePanel(m) {
+    try {
+      const w = this.game.ui.find('hdev');
+      if (w && w.obj && !w.obj.closed && (!m || !m.pos || (w.obj.samePos && w.obj.samePos(m.pos)))) {
+        if (w.obj._close) w.obj._close(); else this.game.ui.close(w);
+      }
+    } catch (e) { this._fail('panel close', e); }
   }
 
   onFx(m) {

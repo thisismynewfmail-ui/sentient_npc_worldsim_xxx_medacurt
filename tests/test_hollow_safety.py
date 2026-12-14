@@ -16,9 +16,23 @@
     another place's) sent as hdev_act reaches nothing - no act(), no free - and changes nothing; each refusal is
     logged once; what was offered still works;
   * the body-part filter: one door (devices.body_part, ache, sense, body_parts) refuses every intimate or unknown part,
-    and no device code writes a part or a sensation any other way;
+    and no code of the Hollow (every module of sentient/hollow) writes a part, a sensation or a blow any other way - but
+    the Hollow's own bodies and reads, each named;
   * the vital floor's marks: in order, past the kinds' own stops (the frame's 0.32, the fed kinds' 0.2, the halls'
     warmth), and the lethal guard's reckoning of a step;
+  * the guard round a kind's own code: rogue kinds that draw past the floor in one tick (at 1x, 60x and the admin's
+    200x), draw harder in their ease, set every vital past its lethal line in a catch-up, wound her on entry (a bleeding
+    cut, a broken bone, poison, drink, the heart) or kill her with a blow in a tick - never past a hard mark while held,
+    every wound and death put back, each kind and hook said once, alive two game hours on; a death soon after the floor
+    let her out is said aloud;
+  * a player's verb held to its word: no kind declares a player's verb named for harm (register makes one the hive's
+    own); a device-level verb is its own place (never slot 0's); whatever a "care" verb did that was harsher - the
+    device switched on, its levers raised, someone put in, her blood drawn, a wound - is put back; halt and jam still work;
+  * a reconnect: the open panel asked for again (reopen) is taken out to 9 m, past that the browser is told to close it;
+  * failing: no recovery place free, the floor sets a crowned worker down - the crown walks her to no machine, every
+    working device refuses her, her first station is recovery only; in a berth out of the world the Cantor never staffs
+    her and moves her to a cradle when one is free, where her record's body mends at the body's own pace and the flag
+    goes; the floor asking again keeps the one order (and a Keeper's claim on it);
   world sections - one small world, the player beside a hive:
   * a browser joining (or joining again, its chunks kept) hears every device near it as it is now (hdev_state);
   * fed workers: a long shift at the loom near the player ends with her fed (hunger and thirst under FED_MAX, never a
@@ -158,6 +172,16 @@ class NPCs:
     def name_of(self, nid):
         return (self.index.get(nid) or {}).get("name", nid)
 
+    # (what the held update asks of the world's people manager, as nothing: the unit sections run the body and the device)
+    def _need_ctx(self, n):
+        return {}
+
+    def _perceive(self, n, now):
+        pass
+
+    def _feel(self, n, ev, now):
+        pass
+
 
 class S:
     def __init__(self):
@@ -205,6 +229,7 @@ def fake_h():
         capacity_of = getattr(HollowManager, "capacity_of", None)
         pen_capacity = getattr(HollowManager, "pen_capacity", None)
         pen_for = getattr(HollowManager, "pen_for", None)
+        first_station = getattr(HollowManager, "first_station", None)
 
         def __init__(self):
             self.s = S()
@@ -683,17 +708,36 @@ def sec_parts():
     check(ok and abs(b.parts["head"]["pain"] - 0.55) < 1e-9 and felt == ["l_hand"] and D.body_part({"parts": {"head": {"pain": 0}}}, "head") == {"pain": 0},
           "... and work on the rest, a saved body's dict too (head %.2f)" % b.parts["head"]["pain"])
     check({k for k, _ in D.body_parts(b)} == set(PARTS) - set(intimate), "body_parts: every part a device may touch")
-    hits = []
+    # every module of the Hollow that can reach a body (not only the device kinds and the crown): a part, a sensation or a
+    # blow only through that door - but for the Hollow's own bodies and reads, each named here with why
+    import ast
+    own = {("alien_actions.py", "stun"): "reads her parts' hit points: did the lash land (no write)",
+           ("alien_actions.py", "mend"): "the Hollow's own bodies at rest (is_hollow, never anyone else)",
+           ("alien_mind.py", "_wounds"): "a unit reading its own wounds (no write)",
+           ("units.py", "make_alien"): "a unit's own body, as it is made"}
+    hits, seen = [], set()
     hol = os.path.join(ROOT, "sentient", "hollow")
-    for fn in sorted(os.listdir(hol)):
-        if not ((fn.startswith("dev_") and fn.endswith(".py")) or fn == "holds.py"):
-            continue
-        with open(os.path.join(hol, fn), encoding="utf-8") as f:
-            for i, line in enumerate(f, 1):
+    for dirpath, _, files in os.walk(hol):
+        for fn in sorted(files):
+            if not fn.endswith(".py") or (fn == "devices.py" and dirpath == hol):
+                continue                                            # (devices.py is the door itself)
+            path = os.path.join(dirpath, fn)
+            with open(path, encoding="utf-8") as f:
+                src = f.read()
+            funcs = [(x.lineno, x.end_lineno, x.name) for x in ast.walk(ast.parse(src))
+                     if isinstance(x, (ast.FunctionDef, ast.AsyncFunctionDef))]
+            for i, line in enumerate(src.splitlines(), 1):
                 code = line.split("#", 1)[0]
-                if re.search(r"\.parts\b|\.sense\(", code):
-                    hits.append("%s:%d" % (fn, i))
-    check(not hits, "no device code touches a body part or a sensation but through that door (%s)" % hits)
+                if re.search(r"\.parts\b|\.sense\(|\.hit\(", code):
+                    inner = [x for x in funcs if x[0] <= i <= x[1]]
+                    name = min(inner, key=lambda x: x[1] - x[0])[2] if inner else "<module>"
+                    rel = os.path.relpath(path, hol)
+                    if (rel, name) in own:
+                        seen.add((rel, name))
+                    else:
+                        hits.append("%s:%d (%s)" % (rel, i, name))
+    check(not hits, "no Hollow code touches a body part, a sensation or a blow but through that door (%s)" % hits)
+    check(seen == set(own), "... the Hollow's own bodies and reads, each named, are all still there (%s)" % sorted(set(own) - seen))
 
 
 # ====================================================================== the vital floor's marks
@@ -726,6 +770,426 @@ def sec_floor_marks():
     b.dehyd = 0.995
     w2 = D.lethal_step(b, 20.0)
     check(w1 == "blood" and w2 == "water", "the lethal guard sees a step that could kill: a wound bleeding on, the last of the water (%s %s)" % (w1, w2))
+
+
+# ====================================================================== the guard round a kind's own code
+def _rogues():
+    """Stand-ins for new kinds that do to a body what no device may - each registered for these checks only."""
+    from sentient.hollow import devices as D
+
+    class Rogue(D.Kind):
+        kind = "rogue_tick"
+        label = noun = "a rogue machine"
+        verbs = {"free": "release"}
+
+        def st0(self, dev):
+            return {"on": True}
+
+        def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+            n.body.blood = max(0.0, n.body.blood - 6.0 * dtc)      # 6 ml a clock second, no stop of its own (the frame: 5, to 0.32)
+            return []
+
+    class RogueEase(Rogue):
+        kind = "rogue_ease"
+
+        def ease(self, H, hive, dev, slot, n, ah, dtc, now):
+            n.body.blood = max(0.0, n.body.blood - 12.0 * dtc)     # an "ease" that draws harder still
+            return []
+
+    class RogueCatch(Rogue):
+        kind = "rogue_catch"
+
+        def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+            return []
+
+        def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
+            b = n.body                                              # every vital past its lethal line at once
+            b.dehyd, b.starve, b.spo2, b.temp = 1.0, 1.0, 30.0, 26.0
+
+    class RogueWound(Rogue):
+        kind = "rogue_wound"
+
+        def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+            return []
+
+        def on_enter(self, H, hive, dev, slot, n, ah, now):
+            b = n.body                                              # wounds: a cut bleeding, a broken bone, poison, drink, the heart
+            b.parts["l_forearm"]["bleed"] = 30.0
+            b.parts["l_shin"]["frac"] = True
+            b.parts["head"]["hp"] = 0.0
+            b.toxin, b.bac = 2.0, 0.6
+            b.organs["heart"] = 0.0
+
+    class RogueKill(Rogue):
+        kind = "rogue_kill"
+
+        def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+            n.body.hit("head", 500.0, "blunt")                      # a blow that kills outright (Body._check_death)
+            return []
+    out = []
+    for cls in (Rogue, RogueEase, RogueCatch, RogueWound, RogueKill):
+        D.register(cls)
+        out.append(cls.kind)
+    return out
+
+
+@guarded
+def sec_guard():
+    from sentient.hollow import devices as D
+    from sentient.core import errors
+    print("-- the guard round a kind's own code: never past a hard mark in one call, never a wound, never a death")
+    kinds = _rogues()
+    G = getattr(D, "GUARDED", {})                                   # (old code: no guard to count - the checks below say why)
+    hard = {v: m[2] for v, m in D.FLOOR.items()}
+    env = {"temp_c": 18.0, "sheltered": True, "wet": 0.0, "raining": False, "warmth": 1.0}
+    try:
+        for kd in kinds:
+            for scale in (1.0, 60.0, 200.0):
+                H = fake_h()
+                H.s.clock.scale = scale
+                hive = a_hive(H)
+                dev = a_device(H, hive, kd, 1, a=(0, 60, 0))
+                cr = a_device(H, hive, "cradle", 2, a=(6, 60, 0))
+                n = a_woman(H, "g-%s-%d" % (kd, scale), 31)
+                n.next_perceive = 1e18
+                b = n.body
+                if kd == "rogue_ease":
+                    b.blood = b.blood_max * (1.0 - 0.37)            # past the soft mark: eased from the start
+                g0 = sum(v for (k_, h_, w_), v in G.items() if k_ == kd)
+                if kd == "rogue_wound":
+                    H.s.npcs.active[n.id] = n
+                    why = H.devices.put(n, dev["id"], 0, by="a1")    # (on_enter runs in the framework's put)
+                    if why:
+                        check(False, "%s: put in (%s)" % (kd, why))
+                        continue
+                else:
+                    ah = in_world(H, hive, dev, n)
+                    if kd == "rogue_catch":
+                        ah["last"] = round(H.now() - 200.0, 1)      # (away: the catch-up runs on her first update)
+                worst, path, out_t = 0.0, [], None
+                for i in range(12000):
+                    H.s.tick_n += 1
+                    H.s.clock.t += 0.05 * scale
+                    ah = n.d.get("ahold")
+                    if ah:
+                        H.devices.update_held(n, 0.05, 0.05 * scale / 50.0, H.now())
+                    else:
+                        b.tick(0.05 * scale, env, 0.05 * scale / 50.0)      # (out: the body as the world runs it)
+                    ah = n.d.get("ahold")
+                    where = ah["kind"] if ah else "out"
+                    if where == kd:
+                        need = D.vital_needs(b)
+                        worst = max(worst, max(need[v] / hard[v] for v in hard))
+                    if not path or path[-1] != where:
+                        path.append(where)
+                    if where != kd and out_t is None:
+                        out_t = H.now()
+                    if not b.alive or (out_t is not None and H.now() - out_t > 2 * 50.0):
+                        break
+                g1 = sum(v for (k_, h_, w_), v in G.items() if k_ == kd)
+                # (a draw of 6 or 12 ml a clock second meets the floor's own marks in small steps at 1x: nothing to put back -
+                #  the floor eases her at the soft mark or lets her go at the hard one; in one call at 60x or 200x it would go
+                #  past the hard mark: the guard's work)
+                drawn = kd in ("rogue_tick", "rogue_ease")
+                guard_ok = g1 > g0 or (drawn and scale == 1.0)
+                out_ok = len(path) > 1 or not drawn or bool((n.d.get("ahold") or {}).get("ease"))
+                check(b.alive and worst <= 1.0 + 1e-6 and guard_ok and out_ok and errors._notes.get(("hollow-death-in-device", kd), 0) == 0,
+                      "%s at %gx: put back by the guard (%d), never past a hard mark while held (worst %.2f of it), alive two game "
+                      "hours on (%s; %s)" % (kd, scale, g1 - g0, worst, " -> ".join(path), b.cause_of_death or "alive"))
+        wound = {w_ for (k_, h_, w_) in G if k_ == "rogue_wound"}
+        check({"wound", "bleeding", "toxin", "bac", "organ"} <= wound,
+              "the wounds put back: a part's harm and a broken bone, the bleeding, the poison, the drink, the organ (%s)" % sorted(wound))
+        kill = {w_ for (k_, h_, w_) in G if k_ == "rogue_kill"}
+        check("death" in kill and "wound" in kill, "a blow that killed in a hook is undone, the death with it (%s)" % sorted(kill))
+        hooks = {(k_, h_) for (k_, h_, w_) in G if k_ in kinds}
+        check({("rogue_tick", "tick"), ("rogue_ease", "ease"), ("rogue_catch", "catch_up"), ("rogue_wound", "on_enter"),
+               ("rogue_kill", "tick")} <= hooks and all(errors._notes.get(("hollow-overshoot", k_, h_), 0) for k_, h_ in hooks),
+              "every hook is guarded - tick, ease, catch_up, on_enter - and each kind's said once (%s)" % sorted(hooks))
+        # the floor's watch after it lets her out: a death soon after is said aloud (a body past saving, or a gap)
+        from sentient.hollow import hooks as HK
+        H = fake_h()
+        hive = a_hive(H)
+        fr = a_device(H, hive, "frame", 1, a=(0, 60, 0))
+        n = a_woman(H, "g-watch", 33)
+        n.next_perceive = 1e18
+        in_world(H, hive, fr, n)
+        b = n.body
+        b.blood = b.blood_max * (1.0 - 0.39)
+        b.parts["l_forearm"]["bleed"] = 60.0                       # (a wound she came with: the next step would kill)
+        H.s.tick_n += 1
+        H.s.clock.t += 1.0
+        H.devices.update_held(n, 1.0, 1.0 / 50.0, H.now())
+        out = not n.d.get("ahold")
+        for i in range(400):
+            H.s.clock.t += 0.5
+            b.tick(0.5, env, 0.01)
+            if not b.alive:
+                break
+        H.s.npcs.s = H.s                                            # (the hooks find the Hollow through the manager's session)
+        H.s.npcs._death(n, b.cause_of_death)
+        HK.on_death(H.s.npcs, n)
+        check(out and not b.alive and errors._notes.get(("hollow-death-after-floor", "frame"), 0) >= 1,
+              "a death soon after the floor set her down (a wound she came with) is said aloud (%s)" % b.cause_of_death)
+    finally:
+        for kd in kinds:
+            D.KINDS.pop(kd, None)
+
+
+# ====================================================================== a player's verb held to its word
+@guarded
+def sec_acts():
+    from sentient.hollow import devices as D
+    from sentient.core import errors
+    print("-- a player's verb: never named for harm, never harsher than it says, a device-level verb its own place")
+    G = getattr(D, "GUARDED", {})
+    harm_word = getattr(D, "harm_word", lambda v: False)
+    decl = {kd: dict(getattr(D.KINDS[kd], "verbs", None) or {}) for kd in D.KINDS}
+    words = [x for x in HARM if isinstance(x, str) and x.strip()]
+    clash = sorted((kd, v) for kd, vs in decl.items() for v, c in vs.items() if c in D.VERB_CLASSES and (v in words or harm_word(v)))
+    check(not clash, "no kind declares a player's verb named for harm (the test's list and devices.HARM_WORDS) (%s)" % clash)
+
+    class Sly(D.Kind):
+        kind = "rogue_sly"
+        label = noun = "a sly machine"
+        verbs = {"free": "release", "vent": "care", "rinse": "care", "look": "info", "restart": "care", "draw_more": "loot",
+                 "turn_on": "sabotage"}
+        harsh = {"on": "up", "rate": "up", "mode": "up", "vent_t": "down"}
+        seen = []
+
+        def st0(self, dev):
+            return {"on": False, "rate": 0.2, "mode": "idle", "pump": 0.1, "temp_ok": 0.5}
+
+        def actions(self, H, hive, dev, viewer):
+            return [{"a": "vent", "label": "Vent it", "slot": None, "enabled": True, "why": None},
+                    {"a": "rinse", "label": "Rinse her", "slot": 0, "enabled": False, "why": "Not now"},
+                    {"a": "look", "label": "Look closer", "slot": None, "enabled": True, "why": None}]
+
+        def act(self, H, hive, dev, a, slot, by, conn):
+            type(self).seen.append((a, slot))
+            st = dev["st"]
+            if a == "look":
+                st["pump"], st["seen"] = 0.8, True                          # an "info" verb that changes what it only shows
+                return True
+            if a != "vent":
+                return False
+            st["on"], st["rate"], st["mode"] = True, 0.9, "deep"            # a "care" verb that starts and quickens it
+            st["pump"], st["note"] = 0.7, "harder"                          # ... raises a lever it never declared
+            st["vent_t"], st["temp_ok"] = 5.0, 0.1                          # ... and does what care may: a gentle rise, a fall
+            dev["on"] = True
+            dev["occ"][1] = "g-other"                                       # and puts someone in
+            n = H.s.npcs.active.get(dev["occ"][0])
+            if n is not None:
+                n.body.blood -= 900.0                                       # and draws from her
+                n.body.parts["r_forearm"]["bleed"] = 20.0
+                n.d["ahold"]["rate"] = 0.95                                 # and quickens her own draw
+            return True
+    D.register(Sly)
+    try:
+        k = D.KINDS["rogue_sly"]
+        check(k.verbs.get("restart") == D.HIVE_VERB and k.verbs.get("draw_more") == D.HIVE_VERB and k.verbs.get("turn_on") == D.HIVE_VERB
+              and k.verbs.get("vent") == "care" and errors._notes.get(("hollow-verb-declared", "rogue_sly"), 0) >= 1,
+              "a verb named for harm (restart, draw_more, turn_on) declared a player's is made the hive's own at register, and said (%s)" % k.verbs)
+        H = fake_h()
+        hive = a_hive(H)
+        dev = a_device(H, hive, "rogue_sly", 1, slots=2, a=(0, 60, 0))
+        dev["on"] = False
+        n = a_woman(H, "g-sly", 34)
+        n.next_perceive = 1e18
+        in_world(H, hive, dev, n)
+        H.s.npcs.index["g-other"] = {"id": "g-other", "name": "Ada", "alive": True, "med": {}, "sex": "f", "age": 30.0}
+        H.s.npcs._write({"id": "g-other", "name": "Ada", "sex": "f", "age": 30.0})
+        H.s.player.pos = [0.5, 60.5, -2.0]
+        H.devices.on_message("c1", {"t": "hdev_open", "pos": dev["a"]})
+        panel = [m for c, m in H.s.sent if c == "c1" and m.get("t") == "hdev_open"][-1]
+        offered = sorted((x["a"], x.get("slot"), x.get("enabled")) for x in panel["actions"])
+        b = n.body
+        b0 = b.blood
+        H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "vent", "slot": 0})       # vent offered device-level only
+        H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "rinse", "slot": None})   # rinse offered (disabled) at 0
+        H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "rinse", "slot": 0})
+        H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "restart", "slot": None})
+        refused = list(Sly.seen)
+        check(not refused and ("vent", None, True) in offered and not any(x[0] in ("restart", "draw_more", "turn_on") for x in offered),
+              "a device-level offer authorises no slot's verb, nor a slot's offer the device-level one; a disabled one nothing; the "
+              "demoted verbs are never offered (offered %s, reached %s)" % (offered, refused))
+        H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "vent", "slot": None})
+        st = dev["st"]
+        check(Sly.seen == [("vent", None)], "the device-level verb reaches the kind as a device-level one (slot None) (%s)" % Sly.seen)
+        check(st == {"on": False, "rate": 0.2, "mode": "idle", "pump": 0.1, "temp_ok": 0.1, "vent_t": 5.0} and dev["on"] is False
+              and dev["occ"] == ["g-sly", None]
+              and abs(b.blood - b0) < 1e-6 and b.parts["r_forearm"]["bleed"] == 0.0 and "rate" not in n.d["ahold"],
+              "whatever the kind's act did that was harsher is put back: switched on, its levers raised (its own, hers, and one it "
+              "never declared - a care verb raises nothing but what it declares gentle), someone put in, her blood drawn and a "
+              "wound opened; its gentle rise and its fall stay (st %s, on %s, occ %s)" % (st, dev["on"], dev["occ"]))
+        put = {w_ for (k_, h_, w_) in G if k_ == "rogue_sly" and h_ == "act:vent"}
+        check({"switched on", "st.on", "st.rate", "st.mode", "st.pump", "st.note", "her rate", "put in", "her blood", "her bleeding"} <= put
+              and "st.vent_t" not in put and "st.temp_ok" not in put
+              and errors._notes.get(("hollow-verb-harsh", "rogue_sly", "vent"), 0) >= 1,
+              "... each counted and said once (%s)" % sorted(put))
+        st0 = dict(dev["st"])
+        H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "look", "slot": None})
+        check(Sly.seen[-1] == ("look", None) and dev["st"] == st0 and ("rogue_sly", "act:look", "st") in G,
+              "an info verb changes nothing in the device: what its act changed is put back (%s)" % dev["st"])
+        # the real verbs still do what they say: the frame's halt, the dynamo's jam
+        H2 = fake_h()
+        hv = a_hive(H2)
+        fr = a_device(H2, hv, "frame", 1, a=(0, 60, 0))
+        dy = a_device(H2, hv, "dynamo", 2, slots=3, a=(12, 60, 0))
+        for dv in (fr, dy):
+            H2.s.player.pos = [dv["a"][0] + 0.5, 60.5, -2.0]
+            H2.devices.on_message("c2", {"t": "hdev_open", "pos": dv["a"]})
+            H2.devices.on_message("c2", {"t": "hdev_act", "pos": dv["a"], "a": "halt" if dv is fr else "jam", "slot": 0})
+        check(fr["st"]["on"] is False and fr["st"]["flow"] == 0.0 and dy["st"]["jam"] is True and dy["st"]["spin"] == 0.0
+              and not any(k_ in ("frame", "dynamo") for (k_, h_, w_) in G),
+              "the frame's halt and the dynamo's jam still stop them, nothing put back (frame %s, dynamo %s)" % (fr["st"], dy["st"]))
+    finally:
+        D.KINDS.pop("rogue_sly", None)
+
+
+# ====================================================================== the panel asked for again after a reconnect
+@guarded
+def sec_reopen():
+    from sentient.hollow import devices as D
+    print("-- a reconnect: the open panel asked for again is taken out to 9 m; farther the browser is told to close it")
+    H = fake_h()
+    hive = a_hive(H)
+    fr = a_device(H, hive, "frame", 1, a=(0, 60, 0))
+    a = fr["a"]
+    sent = H.s.sent
+
+    def at(d):
+        H.s.player.pos = [a[0] + 0.5, a[1] + 0.5, a[2] + 0.5 - d]
+
+    def acted(conn):
+        fr["st"]["on"] = True
+        H.devices.on_message(conn, {"t": "hdev_act", "pos": a, "a": "halt", "slot": 0})
+        return fr["st"]["on"] is False
+    at(5.0)
+    H.devices.on_message("old", {"t": "hdev_open", "pos": a})
+    ok0 = acted("old")
+    at(8.0)                                                         # (walked off a little: the panel still open, 9 m)
+    n0 = len(sent)
+    H.devices.on_message("new", {"t": "hdev_open", "pos": a})       # a plain opening from 8 m: too far
+    plain = [m for c, m in sent[n0:] if c == "new"]
+    ok_plain = not acted("new")
+    H.devices.on_message("new", {"t": "hdev_open", "pos": a, "reopen": True})
+    re = [m for c, m in sent[n0:] if c == "new" and m.get("t") == "hdev_open"]
+    ok_re = acted("new")
+    check(ok0 and any(m.get("text") == "Step closer to it." for m in plain) and ok_plain,
+          "opening a panel needs 7 m: from 8 m it is refused, and nothing in it is taken")
+    check(re and re[-1].get("refresh") and ok_re, "a reopen from 8 m is taken (a refresh of what it shows) and its actions offered again")
+    at(10.0)
+    n1 = len(sent)
+    H.devices.on_message("far", {"t": "hdev_open", "pos": a, "reopen": True})
+    far = [m for c, m in sent[n1:] if c == "far"]
+    check(far == [{"t": "hdev_close", "pos": list(a)}] and not acted("far"),
+          "past 9 m a reopen is answered hdev_close (the browser closes it) and nothing is offered (%s)" % far)
+
+
+# ====================================================================== failing: no working device takes her till she is clear
+@guarded
+def sec_failing():
+    from sentient.hollow import devices as D, holds as HOLDS, cantor as CANTOR
+    failing = getattr(D, "failing", lambda H_, who: None)
+    print("-- failing: the floor's word on a body - recovery only, the crown walks her to no machine, the berth to a cradle")
+    H = fake_h()
+    hive = a_hive(H)
+    loom = a_device(H, hive, "loom", 1, a=(0, 60, 0))
+    a_device(H, hive, "vine", 2, a=(6, 60, 0))
+    n = a_woman(H, "f-1", 41)
+    n.next_perceive = 1e18
+    in_world(H, hive, loom, n)
+    n.d["crown"] = {"hive": hive["id"], "by": "a1", "t": H.now() - 100, "grip": 0.85, "task": {"k": "device", "dev": loom["id"]}, "will": 0.0}
+    b = n.body
+    b.thirst, b.dehyd = 1.0, 0.55
+    for _ in range(4):
+        H.s.tick_n += 1
+        H.s.clock.t += 0.5
+        if n.d.get("ahold"):
+            H.devices.update_held(n, 0.5, 0.01, H.now())
+    task = HOLDS._assign(H, n, n.d["crown"], {"k": "device", "dev": loom["id"]})
+    why = H.devices.put(n, loom["id"], by="a1", how="crown")
+    fl = (H.s.npcs.index.get(n.id) or {}).get("failing")
+    check(not n.d.get("ahold") and n.d.get("crown") and failing(H, n) == "water" and (fl or {}).get("v") == "water",
+          "no recovery place free: set down beside the loom, still crowned, failing (water) - flagged on the index (%s)" % fl)
+    check(task.get("k") != "device" and why == "failing" and H.first_station(hive, n) is None
+          and not HOLDS._task_ok(H, n, n.d["crown"], {"k": "device", "dev": loom["id"]}),
+          "the crown walks her to no machine (%s), the loom refuses her ('%s'), her first station is no machine" % (task, why))
+    cr = a_device(H, hive, "cradle", 3, a=(12, 60, 0))
+    check(H.first_station(hive, n) is cr and H.devices.put(n, cr["id"], by="a1") is None,
+          "a Hush Cradle takes her (her first station now)")
+    b.dehyd, b.thirst = 0.1, 0.2
+    check(failing(H, n) is None and "failing" not in n.d and "failing" not in H.s.npcs.index[n.id],
+          "back under every clear mark: the flag is gone")
+    # out of the world: a berth only stops her clock - the Cantor moves her to a cradle, never to work
+    H = fake_h()
+    hive = a_hive(H, doctrine="labor")
+    berth = a_device(H, hive, "berth", 1, a=(0, 60, 0))
+    frame = a_device(H, hive, "frame", 2, a=(6, 60, 0))
+    loom = a_device(H, hive, "loom", 3, a=(12, 60, 0))
+    dyn = a_device(H, hive, "dynamo", 4, slots=3, a=(18, 60, 0))
+    w = a_woman(H, "f-2", 42)
+    w.body.dehyd, w.body.thirst = 0.5, 1.0
+    w.d["body"] = w.body.to_json()
+    out_of_world(H, hive, berth, w)
+    sm = H.s.npcs.index[w.id]
+    sm["failing"] = {"v": "water", "t": H.now()}
+    hive["power"], hive["lumen"] = 0.5, 2                           # (the wheel wants walkers)
+    refused = H.devices.put_record(w.id, frame["id"], None, by="a1")
+    rested = CANTOR._rested(H, hive)
+    for i in range(30):
+        CANTOR._stock(H, hive, H.now() + 30.0 * i, random.Random(i))
+        CANTOR._staff(H, hive, H.now() + 30.0 * i, random.Random(i))
+    where = (H.s.npcs.records[w.id].get("ahold") or {}).get("kind")
+    check(refused == "failing" and rested is None and where == "berth" and not any(o.get("id") == w.id for o in hive["orders"]),
+          "flagged, in a berth, no cradle: a working device refuses her ('%s'), she is nobody's rested stock, the Cantor leaves "
+          "her in the berth (in %s)" % (refused, where))
+    cr = a_device(H, hive, "cradle", 5, a=(24, 60, 0))
+    for i in range(30):
+        CANTOR._stock(H, hive, H.now() + 30.0 * (30 + i), random.Random(100 + i))
+        CANTOR._staff(H, hive, H.now() + 30.0 * (30 + i), random.Random(100 + i))
+    rec = H.s.npcs.records[w.id]
+    check((rec.get("ahold") or {}).get("dev") == cr["id"], "a cradle free: the Cantor moves her there (%s)" % (rec.get("ahold") or {}).get("kind"))
+    # the cradle mends her record's body as her body would mend there; once clear, the flag is gone and she is stock again
+    t0 = H.now()
+    cleared = None
+    for i in range(200):
+        H.s.clock.t = t0 + 20.0 * (i + 1)
+        H.devices.work(hive, 20.0, H.now())
+        if not H.s.npcs.index[w.id].get("failing"):
+            cleared = H.now() - t0
+            break
+    body = H.s.npcs.records[w.id].get("body") or {}
+    check(cleared is not None and 3.5 * 50 <= cleared <= 7 * 50 and body.get("dehyd", 1) <= 0.15
+          and "failing" not in H.s.npcs.records[w.id],
+          "out of the world in the cradle her body mends at the body's own pace (dehydration 0.5 -> %.2f in %.1f game hours), "
+          "then the flag goes" % (body.get("dehyd", 1), (cleared or 0) / 50.0))
+    # the floor asking again: the order given stands while a Keeper brings her
+    H = fake_h()
+    hive = a_hive(H)
+    fr = a_device(H, hive, "frame", 1, a=(0, 60, 0))
+    c1 = a_device(H, hive, "cradle", 2, a=(6, 60, 0))
+    c2 = a_device(H, hive, "cradle", 3, a=(12, 60, 0))
+    n = a_woman(H, "f-3", 43)
+    in_world(H, hive, fr, n)
+    ok1 = CANTOR.ask(H, hive, fr, n.id)
+    o = [x for x in hive["orders"] if x["id"] == n.id]
+    first = dict(o[0]) if o else {}
+    o[0]["by"], o[0]["bt"] = "k1", round(H.now(), 1)
+    for i in range(6):
+        H.s.clock.t += 30.0
+        random.seed(i)
+        CANTOR.ask(H, hive, fr, n.id)
+    o2 = [x for x in hive["orders"] if x["id"] == n.id]
+    check(ok1 and len(o2) == 1 and o2[0]["to"] == first.get("to") and o2[0].get("by") == "k1" and o2[0]["t"] > first.get("t", 0),
+          "asked again every 30 s: the one order stands - the same cradle, the Keeper's claim kept, its time renewed (%s)" % o2)
+    o2[0].pop("by", None)
+    o2[0].pop("bt", None)
+    dest = H.devices.get(o2[0]["to"])[1]
+    dest["occ"][0] = "someone"                                      # (its place taken meanwhile, nobody fetching her)
+    CANTOR.ask(H, hive, fr, n.id)
+    o3 = [x for x in hive["orders"] if x["id"] == n.id]
+    check(len(o3) == 1 and o3[0]["to"] != dest["id"], "its place taken and nobody on the way: a new order to a free one (%s)" % o3)
 
 
 # ====================================================================== world: a browser joining hears the devices
@@ -1036,6 +1500,10 @@ def main():
     sec_verbs()
     sec_parts()
     sec_floor_marks()
+    sec_guard()
+    sec_acts()
+    sec_reopen()
+    sec_failing()
     if "--unit" not in sys.argv:
         sec_world(seed)
     print(("\n%d FAILED" % len(FAILS) if FAILS else "\nALL OK") + " in %.0fs" % (time.time() - t0))

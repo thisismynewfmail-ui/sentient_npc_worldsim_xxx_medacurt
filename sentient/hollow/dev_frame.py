@@ -122,6 +122,7 @@ class Frame(dev_basic.Frame):
     med_drift = True
     needs_power = True
     verbs = {"free": "release", "halt": "sabotage"}     # (the panel's verbs: restart is the hive's own, never offered)
+    harsh = {"on": "up", "flow": "up"}                 # (a player's verb may stop the draw, never start or quicken it)
 
     def st0(self, dev):
         return {"gem": 0.0, "gk": None, "flow": 0.0, "on": True}

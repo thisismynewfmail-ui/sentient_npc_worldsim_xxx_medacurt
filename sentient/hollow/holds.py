@@ -1401,13 +1401,26 @@ def _task_ok(H, n, cr, task):
         return dev["kind"] == "vine"
     if not dev.get("on", True) or float(hive.get("power", 1.0) or 0.0) <= POWER_FAIL:
         return False
+    if _failing(H, n):
+        return False                             # (her body failing: no machine takes her - the vine, or rest, till clear)
     occ = dev.get("occ") or ()
     return any((not o) or o == n.id for o in occ)
 
 
+def _failing(H, n):
+    """Her body failing (devices.failing: past a vital floor's soft mark, or let out by it and not yet clear)?"""
+    try:
+        from .devices import failing
+        return bool(failing(H, n))
+    except Exception:
+        errors.report("the Hollow: the crown asks if she is failing", who=getattr(n, "id", None))
+        return False
+
+
 def _assign(H, n, cr, task=None):
     """What the crown wants of her now (when nobody has said): the vine when she is hungry or thirsty, else a free loom
-    seat or a place on the wheel (the wheel first when the hive's power is low), else to stand and wait."""
+    seat or a place on the wheel (the wheel first when the hive's power is low) - never while her body is failing
+    (devices.failing: the vital floor let her out of one; the devices would refuse her) - else to stand and wait."""
     hive = H.hives.get(cr.get("hive"))
     task = task or {}
     if hive is None:
@@ -1425,7 +1438,7 @@ def _assign(H, n, cr, task=None):
         return task                              # (the hive's own order, for as long as it said)
     if task.get("k") in ("vine", "device") and _task_ok(H, n, cr, task):
         return task
-    if b.energy > 0.12:
+    if b.energy > 0.12 and not _failing(H, n):   # (failing - the vital floor let her out: she stands and waits, fed, till clear)
         for devs in _work_devs(H, hive, _crt(n).get("bad"), H.now()):
             dev = _nearest(devs, n.pos)
             if dev is not None:

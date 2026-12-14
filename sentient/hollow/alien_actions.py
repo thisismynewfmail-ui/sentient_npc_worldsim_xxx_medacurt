@@ -2304,7 +2304,10 @@ class HollowRest(HollowAction):
 
 
 def mend(n, secs):
-    """The Hollow heal fast at rest: hit points back, bleeding closing, pain fading."""
+    """The Hollow heal fast at rest: hit points back, bleeding closing, pain fading.  Their own bodies only - a unit of
+    the hive, never anyone else (it is no device's door to a body: devices.body_part)."""
+    if not is_hollow(n):
+        return
     b = n.body
     k = min(1.0, secs * 0.006)
     for p in b.parts.values():

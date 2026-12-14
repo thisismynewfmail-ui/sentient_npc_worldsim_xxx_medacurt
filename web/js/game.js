@@ -264,6 +264,7 @@ export class Game extends Emitter {
     // the Hollow (hollow/index.js): a device's live state, its panel, and the faction's own messages
     on('hdev_state', (m) => { if (this.hollow) this.hollow.onDeviceState(m); });
     on('hdev_open', (m) => { if (this.hollow) this.hollow.openPanel(m); });
+    on('hdev_close', (m) => { if (this.hollow && this.hollow.closePanel) this.hollow.closePanel(m); });
     on('hollow', (m) => { if (this.hollow) this.hollow.onMsg(m); });
     // chunks the server changed wholesale (a hive grown into land already loaded): drop them, the next update fetches them anew
     on('chunks_refresh', (m) => {
