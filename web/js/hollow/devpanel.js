@@ -42,9 +42,10 @@ const MODE_WORDS = {
   silence: 'Holding her silence', work: 'Working, her hands not her own', resist: 'Resisting the crown', walk: 'Walking the wheel',
   slump: 'Slumped, driven on', terror: 'Terrified',
 };
-// the device's own meter for its occupant: [vit key, label, colour, the warning and when it shows]
+// the device's own meter for its occupant: [vit key, label, colour, the warning and when it shows] (the frame's is the
+// deficit itself - vit.deficit, dev_frame.vitals - and it warns from the Cantor's rotation at 0.55; vit.plasma is what is left)
 const OWN = {
-  frame: ['plasma', 'Plasma deficit', '#ffb347', 'dangerous', (v) => v > 0.6], cocoon: ['bone', 'Bone', '#e8dcc0', 'brittle', (v) => v < 0.75],
+  frame: ['deficit', 'Plasma deficit', '#ffb347', 'dangerous', (v) => v >= 0.55], cocoon: ['bone', 'Bone', '#e8dcc0', 'brittle', (v) => v < 0.75],
   cradle: ['hush', 'Hush', '#b388ff', 'deep', (v) => v > 0.75], loom: ['energy', 'Energy', '#79e07a', 'exhausted', (v) => v < 0.25],
   dynamo: ['energy', 'Energy', '#79e07a', 'exhausted', (v) => v < 0.25],
 };

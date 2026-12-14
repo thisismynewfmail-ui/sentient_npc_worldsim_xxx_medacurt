@@ -186,7 +186,9 @@ unlit, pulses slow - at most 2 Hz and +-22%):
 Right-click (or E) a device anchor, or "Device" in a held captive's menu:
 `{"t": "hdev_open", "pos", "kind", "label", "dev", "occ": [{"slot", "id", "name", "mode", "words", "vit": {"hp","blood","fear",
 "conscious","plasma","bone","hush","energy"}}|null], "st", "cfg", "pw", "actions": [{"a", "label", "slot", "enabled", "why"}],
-"fields": [{"k", "type": "color"|"range"|"check", "label", "value", "min", "max", "step"}]}`.
+"fields": [{"k", "type": "color"|"range"|"check", "label", "value", "min", "max", "step"}]}`. `vit` adds the kind's own
+(`Kind.vitals`): the frame's meter is its `deficit` (the plasma deficit itself; `plasma` is what is left of it), warning
+from the Cantor's rotation at 0.55.
 The browser sends `{"t": "hdev_act", "pos", "a", "slot"}`, `{"t": "hdev_cfg", "pos", "cfg": {...}, "final"}`,
 `{"t": "hdev_close", "pos"}`. Actions: `free` (label per kind: Open the pod, Unclamp her, Cut her out, Lift the halo, Cut her
 down, Prise the crown off, Lift the bell, Unfasten her), `halt` (stop the draw), `jam` (the dynamo). The panel closes beyond

@@ -402,7 +402,7 @@ try {
   g.entities.map.set('n7', n7);
   g.player.pos = [10.5, 41, 12];
   const full = { t: 'hdev_open', pos: [10, 40, 10], kind: 'frame', label: 'Harvest Frame', dev: 'h1:frame:3', v: 4,
-    occ: [{ slot: 0, id: 'n7', name: 'Mara Velden', mode: 'endure', words: 'Enduring it', vit: { hp: 0.8, blood: 0.7, fear: 0.6, conscious: 0.9, plasma: 0.4 } }],
+    occ: [{ slot: 0, id: 'n7', name: 'Mara Velden', mode: 'endure', words: 'Enduring it', vit: { hp: 0.8, blood: 0.7, fear: 0.6, conscious: 0.9, plasma: 0.4, deficit: 0.6 } }],
     st: { gem: 0.6, gk: 'gem_ruby', flow: 0.8, on: true }, cfg: { glow: '#5dff8a', pulse: 0.5, veins: true }, pw: 0.85,
     actions: [{ a: 'free', label: 'Unclamp her', slot: 0, enabled: true }, { a: 'halt', label: 'Halt the draw', enabled: true },
       { a: 'jam', label: 'Jam it', enabled: false, why: 'Only the dynamo can be jammed' }],
@@ -416,6 +416,8 @@ try {
   out.panelFull = { kind: P.kind, id: el.id, title: el.querySelector('.ttl').textContent, name: text.includes('Mara Velden'),
     // the server's words at first, then (live) what her snapshot says she is doing
     doing: el.querySelector('.hdp-doing').textContent, meters: el.querySelectorAll('.hdp-meter').map((m) => m.querySelector('.hdp-ml').textContent),
+    own: (el.querySelectorAll('.hdp-meter').find((m) => m.querySelector('.hdp-ml').textContent === 'Plasma deficit') || { querySelector: () => ({ textContent: null }) })
+      .querySelector('.hdp-mv').textContent,
     desc: el.querySelector('.hdp-desc').textContent.length > 20, gem: text.includes('ruby'), samePos: P.samePos([10.2, 40.9, 10.7]) && !P.samePos([11, 40, 10]),
     halt: !!btn('halt') && !btn('halt').disabled, jamDisabled: !!btn('jam') && btn('jam').disabled, why: text.includes('Only the dynamo can be jammed'),
     freeInBlock: !!el.querySelector('.hdp-occ').querySelector('button[data-a="free"]'),
@@ -598,6 +600,8 @@ def main():
         check(p["name"] and p["doing"] == "Enduring it" and p["desc"] and p["gem"], "her name, what she is doing, what the device does and its state (%s)" % p["doing"])
         check(p["live"] == "Struggling against the restraints", "... what she is doing follows her snapshot (%s)" % p["live"])
         check(p["meters"] == ["Hive power", "Health", "Blood", "Fear", "Conscious", "Plasma deficit"], "meters: the hive's power, her condition, the frame's own (%s)" % p["meters"])
+        check(p["own"] == "60% \u00b7 dangerous", "the frame's meter shows the deficit the server sends (vit.deficit 0.6, not the 0.4 of plasma left), "
+              "warning past the Cantor's 0.55 (%s)" % p["own"])
         check(p["halt"] and p["jamDisabled"] and p["why"] and p["freeInBlock"], "actions enabled, or disabled with the reason; freeing her in her block (%s)" % p)
         check(p["fields"] == ["glow:color", "pulse:range", "veins:checkbox"], "the settings from the spec (%s)" % p["fields"])
         check(p["samePos"], "samePos matches the device's cell")
