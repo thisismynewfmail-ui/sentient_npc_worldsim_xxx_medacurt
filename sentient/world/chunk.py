@@ -52,7 +52,27 @@ def client_tile(t, culture=None):
         # never edited, but a copy costs nothing here)
         return {"type": ty, "v": int(t.get("v") or 0), "occ": t.get("occ"), "name": t.get("name"),
                 "since": t.get("since"), "cool": t.get("cool") or 0, "cfg": dict(t.get("cfg") or {})}
+    if ty == "hdev":
+        # a Hollow device (hollow/devices.py Devices.tile): exactly the tile the devices push in hdev_state, so a browser
+        # that loads the chunk draws the device as it is (its state, occupants, power and looks), not empty
+        return hdev_tile(t)
     return None
+
+
+def hdev_tile(t):
+    """A Hollow device's tile as browsers get it (chunk payloads, block edits, hdev_state): its own fields, copied one level
+    down (a state's lists and dicts are the device record's; the HTTP thread must never see them change mid-copy)."""
+    def cp(v):
+        return list(v) if isinstance(v, list) else dict(v) if isinstance(v, dict) else v
+    try:
+        f = int(t.get("f") or 0)
+        v = int(t.get("v") or 0)
+        pw = float(t.get("pw", 1.0))
+    except (TypeError, ValueError):
+        f, v, pw = 0, 0, 1.0
+    return {"type": "hdev", "kind": t.get("kind"), "dev": t.get("dev"), "v": v, "f": f, "occ": list(t.get("occ") or []),
+            "pw": pw, "st": {k: cp(x) for k, x in dict(t.get("st") or {}).items()},
+            "cfg": {k: cp(x) for k, x in dict(t.get("cfg") or {}).items()}}
 
 
 class Chunk:

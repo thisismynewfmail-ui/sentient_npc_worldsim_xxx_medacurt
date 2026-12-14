@@ -140,7 +140,10 @@ silence, work, resist, walk, slump, terror. Unknown modes are neutral (use a has
 {"type": "hdev", "kind": k, "dev": "h1:frame:3", "v": int, "f": 0..3, "occ": [nid|null per slot], "pw": 0..1,
  "st": {...per kind...}, "cfg": {...cosmetic...}}
 ```
-`client_tile` passes it on; a change is broadcast as `{"t": "hdev_state", "pos": [x,y,z], "tile": {...}}` (newer `v` wins).
+Browsers get exactly this tile three ways: in chunk payloads and with a block edit or a resync of the anchor
+(`chunk.client_tile`), and as a change, broadcast as `{"t": "hdev_state", "pos": [x,y,z], "tile": {...}}` (newer `v` wins). A
+browser joining - or joining again after a dropped connection, its chunks kept - is sent `hdev_state` for every device
+near the player whose anchor is loaded (`Devices.send_states`), so nothing it missed is drawn stale.
 `st` per kind: `berth {"fog","on"}`, `frame {"gem" 0..1 growth, "gk" gem item key, "flow" 0..1, "on"}`, `cocoon {"grow" 0..1,
 "cr" crystals 0..9}`, `cradle {"on", "pulse" 0..1}`, `organ {"hum" 0..1, "n" voices, "brk" 0..1}`, `dynamo {"spin" rad/s,
 "n" walkers, "jam"}`, `loom {"tray" 0..4, "on"}`, `maw {"busy"}`, `echo {"on"}`, `memory {"on", "img": ["town"|"face"|"road"|

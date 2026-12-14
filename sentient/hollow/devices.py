@@ -410,6 +410,29 @@ class Devices:
             if tuple(cell) == tuple(a):
                 self.send_panel(conn, cell)
 
+    def send_states(self, conn, r=None):
+        """A browser joining (or joining again after a dropped connection, its chunks kept): every device near the player
+        as its record is now (hdev_state) - the pushes it missed meanwhile, and anything newer than a payload it fetched.
+        Only devices whose anchor is loaded here (the others come with their chunks).  Returns how many were sent."""
+        p = self.s.player
+        if r is None:
+            r = max(80.0, (float(getattr(self.s, "view_distance", 7) or 7) + 1.0) * 16.0)
+        w = self.s.world
+        k = 0
+        for did in list(self.where):
+            hive, dev = self.get(did)
+            if dev is None:
+                continue
+            a = dev["a"]
+            if (a[0] + 0.5 - p.pos[0]) ** 2 + (a[2] + 0.5 - p.pos[2]) ** 2 > r * r:
+                continue
+            bid = B.HOLLOW_DEVICE.get(dev["kind"])
+            if bid is None or w.get(a[0], a[1], a[2]) != bid:
+                continue
+            self.s.send(conn, {"t": "hdev_state", "pos": list(a), "tile": self.tile(hive, dev)})
+            k += 1
+        return k
+
     def _on_chunk(self, ch):
         """A chunk arrived (game thread): the device tiles in it shown as their records say."""
         for did in self.by_chunk.get((ch.cx, ch.cz), ()):

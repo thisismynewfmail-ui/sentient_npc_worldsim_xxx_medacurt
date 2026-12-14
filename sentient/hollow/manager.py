@@ -1265,6 +1265,10 @@ class HollowManager:
 
     def on_join(self, conn):
         self.s.send(conn, {"t": "hollow", "kind": "hives", "list": self.hive_list()})
+        try:
+            self.devices.send_states(conn)          # every device near the player as it is now (hdev_state)
+        except Exception:
+            errors.report("the Hollow: device states for a browser joining")
 
     def places(self):
         """Hive places for /api/travel (sim/travel.py): always listed, travel only once visited (survival)."""
