@@ -95,6 +95,7 @@ FLOOR = {                     # vital: (clear, soft, hard, lethal) - on its own 
 RECOVERY = ("cradle", "berth")             # where a failing woman goes (Kind.recovery: these are never eased or let out)
 FED_BACK = 0.35               # a worker fed at her place eats until hunger and thirst are down to this (as at the basin)
 FLOOR_WATCH = 2 * GAME_HOUR   # clock s after the floor lets her out in which a death is said aloud (hooks.on_death)
+MEND_EVERY = GAME_HOUR        # clock s between two looks at a failing woman's record in a Hush Cradle out of the world
 
 
 def register(cls):
@@ -403,6 +404,128 @@ def run_hook(k, hook, n, fn, *args):
             _guarded_note(getattr(k, "kind", "?"), hook, put, getattr(n, "id", None))
 
 
+# ---------------------------------------------------------------------- failing: what the floor knows of a body
+# A body the vital floor acted on (eased past a soft mark, or let go past a hard one) is "failing" until every vital is
+# back under its clear mark: a working device never takes it (Devices._refuse, put_record: "failing"), the crown walks it
+# to no machine, the Keepers and the Maw send it to recovery or a pen (manager.first_station), and the Cantor neither
+# staffs it nor sends it on from a berth or a cradle but to a cradle (cantor._stock, _rested).  In the world her live body
+# says it; out of the world (her body frozen in her record) the flag the floor left on the index and her record does -
+# a Hush Cradle mends it there as her body would (Devices._mend_record).
+def _npcs(H):
+    """The NPC manager behind H (the HollowManager, the Devices - or a stand-in with only .s)."""
+    return (getattr(H, "s", None) or H).npcs
+
+
+def failing(H, who):
+    """The vital a woman's body is failing on, or None.  who: an NPC (in the world: her live body is the truth - past a
+    soft mark now, or flagged by the floor and not yet back under every clear mark; the flag is set or dropped to match),
+    an id (in the world the same; out of it the index's flag), or a record dict (its flag, else the index's)."""
+    mgr = _npcs(H)
+    if isinstance(who, dict):
+        fl = who.get("failing") or (mgr.index.get(who.get("id")) or {}).get("failing")
+        n = mgr.active.get(who.get("id"))
+        if n is None:
+            return _fail_v(fl)
+        who = n
+    n = mgr.active.get(who) if isinstance(who, str) else who
+    if n is None:
+        return _fail_v((mgr.index.get(who) or {}).get("failing"))
+    b = getattr(n, "body", None)
+    if b is None:
+        return None
+    lvl, vital = vital_level(b)
+    fl = (n.d.get("failing") if isinstance(getattr(n, "d", None), dict) else None) or \
+        (mgr.index.get(getattr(n, "id", None)) or {}).get("failing")
+    if lvl >= 1:
+        if _fail_v(fl) != vital:
+            mark_failing(H, n, vital, (getattr(H, "s", None) or H).clock.t)
+        return vital
+    if fl:
+        if vital_clear(b):
+            clear_failing(H, n)
+            return None
+        return _fail_v(fl)
+    return None
+
+
+def _fail_v(fl):
+    if isinstance(fl, dict):
+        return fl.get("v") or "failing"
+    return fl if isinstance(fl, str) and fl else None
+
+
+def mark_failing(H, n, vital, now):
+    """The floor acted on her body: the flag on her record (n.d) and the index, kept until she is back under clear."""
+    old = n.d.get("failing") if isinstance(n.d.get("failing"), dict) else {}
+    fl = {"v": vital, "t": round(_f(old.get("t"), now), 1)}
+    n.d["failing"] = fl
+    sm = _npcs(H).index.get(n.id)
+    if sm is not None:
+        sm["failing"] = dict(fl)
+
+
+def clear_failing(H, n):
+    """Back under every clear mark: the flag gone from her record (n.d) and the index."""
+    n.d.pop("failing", None)
+    sm = _npcs(H).index.get(n.id)
+    if sm is not None:
+        sm.pop("failing", None)
+
+
+def mend_saved_body(body, secs):
+    """A saved body (a record's dict) lying secs clock seconds in a Hush Cradle, as the body model itself would mend there
+    (life/body.py Body.tick; fed, the halls' warmth, at rest): open wounds clot shut (blood lost meanwhile), blood comes
+    back at 2 % a game hour, dehydration goes at 1/12 a game hour and starvation at 1/60 (fed), the oxygen settles where
+    the lungs and the blood send it, the core in the halls' 35.9-37.7 C.  Nothing else of it is touched."""
+    secs = max(0.0, _f(secs))
+    if not isinstance(body, dict) or secs <= 0:
+        return body
+    bmax = max(1.0, _f(body.get("blood_max"), 5000.0))
+    blood = _f(body.get("blood"), bmax)
+    parts = body.get("parts") if isinstance(body.get("parts"), dict) else {}
+    left = secs
+    t = 0
+    while left > 0 and t < 3600:            # (the bleeding: per clock second while any part bleeds - minutes at most)
+        bleed = 0.0
+        for p in parts.values():
+            if isinstance(p, dict) and _f(p.get("bleed")) > 0:
+                clot = 0.06 if p.get("dressed") else 0.012
+                p["bleed"] = max(0.0, _f(p["bleed"]) * (1 - clot) - 0.05)
+                bleed += p["bleed"]
+        if bleed <= 0:
+            break
+        blood = max(0.0, blood - bleed)
+        left -= 1.0
+        t += 1
+    gh = left / GAME_HOUR
+    blood = min(bmax, blood + bmax * 0.02 * gh)
+    body["blood"] = round(blood, 2)
+    body["dehyd"] = round(max(0.0, _f(body.get("dehyd")) - secs / GAME_HOUR / 12.0), 4)
+    body["starve"] = round(max(0.0, _f(body.get("starve")) - secs / GAME_HOUR / 60.0), 4)
+    body["hunger"] = min(_f(body.get("hunger"), 0.3), FED_MAX)
+    body["thirst"] = min(_f(body.get("thirst"), 0.3), FED_MAX)
+    lungs = _f((body.get("organs") or {}).get("lungs", 1.0), 1.0)
+    body["spo2"] = round(98.0 - (1.0 - lungs) * 30.0 - max(0.0, (1.0 - blood / bmax) - 0.3) * 60.0, 2)
+    body["temp"] = round(clamp(_f(body.get("temp"), 37.0), 35.9, 37.7), 2)
+    return body
+
+
+class _SavedBody:
+    """A saved body's dict seen as a Body for vital_needs (blood, blood_max, dehyd, starve, spo2, temp)."""
+    def __init__(self, d):
+        self.d = d if isinstance(d, dict) else {}
+        self.blood_max = _f(self.d.get("blood_max"), 5000.0)
+        self.blood = _f(self.d.get("blood"), self.blood_max)
+        self.dehyd = _f(self.d.get("dehyd"))
+        self.starve = _f(self.d.get("starve"))
+        self.spo2 = _f(self.d.get("spo2"), 98.0)
+        self.temp = _f(self.d.get("temp"), 37.0)
+
+    @property
+    def blood_loss(self):
+        return 1.0 - self.blood / max(1.0, self.blood_max)
+
+
 def cell_of(p):
     return (int(math.floor(p[0])), int(math.floor(p[1] + 0.05)), int(math.floor(p[2])))
 
@@ -436,6 +559,8 @@ class Kind:
     conscious_floor = 0.0            # consciousness never below this while held (a device that keeps her awake)
     recovery = False                 # a place of recovery (the cradle, the berth): the vital floor sends failing women here,
                                      # and never eases its procedure (that is the care) or lets anyone out of it
+    passage = False                  # a way through, not a place to work (the Maw): it takes a failing body too - to send
+                                     # her on (its ease), as recovery kinds do; every other kind refuses one ("failing")
     verbs = {"free": "release"}      # every panel verb it may offer -> its class (VERB_CLASSES; "hive": the hive's own,
                                      # never a player's): the framework passes on nothing else (fixtures declare none)
     # where the device grips the body, felt through the body's own sense of touch every few seconds while she is held
@@ -807,6 +932,8 @@ class Devices:
             return "not an adult woman"            # docs/hollow.md, hard rules
         if n.d.get("display") or n.d.get("capsule") or n.state == "capsule":
             return "held elsewhere"
+        if not (getattr(k, "recovery", False) or getattr(k, "passage", False)) and failing(self.H, n):
+            return "failing"                        # (her body is failing: recovery or a pen, never a working device)
         if slot is None or not (0 <= slot < len(dev["occ"])):
             return "full"
         if dev["occ"][slot] and dev["occ"][slot] != n.id:
@@ -876,6 +1003,10 @@ class Devices:
                 return "dead"
             if not target_ok(sm.get("sex"), sm.get("age")):
                 return "not an adult woman"
+            k_ = KINDS.get(dev["kind"]) if dev is not None else None
+            if k_ is not None and not (getattr(k_, "recovery", False) or getattr(k_, "passage", False)) \
+                    and _fail_v(sm.get("failing")):
+                return "failing"                    # (the floor's flag: her body frozen failing - recovery only)
             if hive is None or dev is None or slot is None or not (0 <= slot < len(dev["occ"])):
                 return "full"
             if dev["occ"][slot] and dev["occ"][slot] != nid:
@@ -1416,8 +1547,11 @@ class Devices:
         if step > 0:
             why = lethal_step(b, step, getattr(k, "exertion", 0.0))
             if why:
+                mark_failing(self, n, why, now)
                 return Devices._let_out(self, n, k, hive, dev, ah, why, now, lethal=True)
         lvl, vital = vital_level(b)
+        if lvl >= 1 and _fail_v(n.d.get("failing")) != vital:
+            mark_failing(self, n, vital, now)   # (failing: no working device takes her until she is clear - failing())
         if lvl >= 2 and not rec:
             return Devices._let_out(self, n, k, hive, dev, ah, vital, now)
         if lvl >= 1 and not rec:
@@ -1429,6 +1563,8 @@ class Devices:
         elif ah.get("ease") and (rec or vital_clear(b)):
             ah.pop("ease", None)
             ah.pop("ease_t", None)
+        if lvl == 0 and n.d.get("failing") and vital_clear(b):
+            clear_failing(self, n)              # (back under every clear mark: fit for work again)
         return False
 
     def _ask_rotation(self, hive, dev, n, vital):
@@ -1560,6 +1696,43 @@ class Devices:
                     k.bg(self.H, hive, dev, slot, nid, sm, dtc, now)
                 except Exception:
                     errors.report("a Hollow device: a background occupant", who=nid)
+                if sm.get("failing") and getattr(k, "recovery", False) and not k.stasis:
+                    self._mend_record(hive, dev, slot, nid, sm, now)
+
+    def _mend_record(self, hive, dev, slot, nid, sm, now):
+        """A failing woman out of the world in a place of recovery whose body is not frozen (a Hush Cradle): her body, kept
+        in her record, mends as the body itself would there (mend_saved_body) for the time she has lain in it; once every
+        vital is back under clear the floor's flag is gone - she is fit to be moved on.  A record read and written once a
+        game hour at most (MEND_EVERY).  True when the flag went."""
+        fl = sm.get("failing")
+        if not isinstance(fl, dict):
+            fl = sm["failing"] = {"v": _fail_v(fl) or "failing", "t": round(_f(now), 1)}
+        if _f(now) - _f(fl.get("chk"), -1e9) < MEND_EVERY:
+            return False
+        fl["chk"] = round(_f(now), 1)
+        mgr = self.s.npcs
+        try:
+            rec = mgr.load_record(nid)
+            ah = (rec or {}).get("ahold") or {}
+            if rec is None or ah.get("dev") != dev["id"] or not isinstance(rec.get("body"), dict):
+                return False
+            # (from when her record last saw her body: put in out of the world, or out of the world since her last tick)
+            since = max(_f(ah.get("t"), now), _f(ah.get("last"), -1e9), _f(fl.get("m"), -1e9))
+            mend_saved_body(rec["body"], min(GAME_DAY, max(0.0, _f(now) - since)))
+            fl["m"] = round(_f(now), 1)
+            body = _SavedBody(rec["body"])
+            done = vital_clear(body)
+            if done:
+                sm.pop("failing", None)
+                rec.pop("failing", None)
+            else:
+                rec["failing"] = {"v": vital_level(body)[1] or fl.get("v"), "t": fl.get("t"), "m": fl["m"]}
+                fl["v"] = rec["failing"]["v"]
+            mgr._write(rec)
+            return done
+        except Exception:
+            errors.report("a Hollow device: mending a failing woman's record", who=nid)
+            return False
 
     # ------------------------------------------------------------------ panels
     def open_panel(self, conn, cell, reopen=False):

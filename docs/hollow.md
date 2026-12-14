@@ -351,8 +351,9 @@ body's step, and after the kind's procedure) for each way the body model can die
 Past **soft** the procedure eases to idle: `ah["ease"]` names the vital, `Kind.ease` runs instead of `Kind.tick` (the
 frame draws nothing and gives the gland's blood back, the cocoon leaches nothing, the loom rests her hands, the wheel lets
 her stand, the Maw lets her through unmarked; the default does nothing to her), the panel shows her `failing`, and the
-hive is asked to rotate her (`cantor.ask`: an order for a Keeper to a free cradle or berth, in place of any other; again
-every 30 clock s; `cantor._stock` rotates an eased woman first). Back under **clear** on every vital the ease ends. Past
+hive is asked to rotate her (`cantor.ask`: an order for a Keeper to a free cradle or berth, in place of any other order
+for her; asked again every 30 clock s, the order given stands - "Failing" below; `cantor._stock` rotates an eased woman
+first). Back under **clear** on every vital the ease ends. Past
 **hard** she is let go to recovery (`Devices._let_out`): the nearest free Hush Cradle, else a free berth (its stasis
 stops her clock; it needs the hive's power), else set down safely beside the device (`release(n, "floor")`). The
 **lethal** line itself no step in a device may reach: before the body's step `lethal_step` judges the worst a step could
@@ -381,6 +382,22 @@ dehydration at 0.2, the halls' warmth keeps the core far from 35 C and 39.5 C, a
 tests/test_hollow_safety.py drives every holding kind for game days at 40x and 200x from a normal body (the floor never
 triggers) and from extreme ones - dehydrated, starving, anaemic, cold, exhausted, sedated, all at once: no death, and
 no vital past its hard mark while she is held in a working device.
+
+**Failing.** A body the floor acted on (eased past a soft mark, let go past a hard one, set down) is failing until every
+vital is back under its clear mark (`devices.failing`; the flag `n.d["failing"]` = `{"v": vital, "t"}`, mirrored on the
+index, set by the floor and dropped when she is clear). No working device takes her: `Devices._refuse` (`put`,
+`transfer`) and `put_record` answer "failing" for every kind but a recovery kind and a passage (`Kind.passage`: the
+Maw, whose ease lets her through unmarked to recovery). The crown walks her to no machine
+(`holds._task_ok`, `_assign`: the vine when hungry or thirsty, else to stand and wait), the Keepers and the Maw send her
+to recovery or a pen (`manager.first_station`: a free Hush Cradle, else a berth, else None), and the Cantor neither
+staffs her (`_rested`) nor moves her on to work: an eased or failing woman in a working device goes to recovery, one in a
+berth (which only stops her clock) to a free cradle, one in a cradle stays there until clear, one in a pen to a cradle
+only. In the world her live body says when she is clear. Out of the world her body is frozen in her record: in a Hush
+Cradle it mends there as the body itself would (`Devices._mend_record`, `devices.mend_saved_body`: wounds clot, blood
+back at 2 % a game hour, dehydration down at 1/12 and starvation at 1/60 a game hour, the oxygen where the lungs and the
+blood send it), a record read and written once a game hour at most, and the flag goes when every vital is clear. The
+floor's order for her (`cantor.ask`, asked again every 30 clock s) stands while its cradle or berth can take her or a
+Keeper is bringing her - only its time renewed - and a new one is made only when there is none.
 
 **Fed workers.** The loom and the wheel do not feed (`fed = False`) and the crown's step leaves a woman in a device to
 the device: so the framework feeds them at their places (`Devices._feed`) - whenever hunger or thirst passes `FED_MAX`,

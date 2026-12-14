@@ -860,14 +860,22 @@ class HollowManager:
 
     def first_station(self, hive, rec_or_n):
         """Where the Cantor sends someone first: the frantic and the hurt to a Hush Cradle, the rest where the doctrine
-        wants stock (a free slot), else a stasis berth; None: a pen."""
+        wants stock (a free slot), else a stasis berth; None: a pen.  A body failing (devices.failing: the vital floor's)
+        goes to recovery only - a free Hush Cradle, else a berth, else a pen: no working device would take her."""
         d = rec_or_n if isinstance(rec_or_n, dict) else rec_or_n.d
         med = d.get("med") or {}
-        order = []
-        if med.get("hush", 0.0) < 0.3:
-            order.append("cradle")
-        order += {"harvest": ["frame", "cocoon", "berth"], "labor": ["berth", "frame"], "archive": ["memory", "echo", "berth"],
-                  "transport": ["berth", "frame"], "choir": ["organ", "berth"]}.get(hive.get("doctrine"), ["berth"])
+        fail = None
+        try:
+            from . import devices as DEV
+            fail = DEV.failing(self, rec_or_n)
+        except Exception:
+            errors.report("the Hollow: is she failing", who=d.get("id"))
+        if fail:
+            order = list(DEV.RECOVERY)              # (her body failing: a Hush Cradle, a berth - else a pen; never a machine)
+        else:
+            order = ["cradle"] if med.get("hush", 0.0) < 0.3 else []
+            order += {"harvest": ["frame", "cocoon", "berth"], "labor": ["berth", "frame"], "archive": ["memory", "echo", "berth"],
+                      "transport": ["berth", "frame"], "choir": ["organ", "berth"]}.get(hive.get("doctrine"), ["berth"])
         for kind in order:
             for dev in self.devices.devices_of(hive, kind):
                 if dev.get("on", True) and not dev.get("broken") and self.devices.free_slot(dev) is not None:

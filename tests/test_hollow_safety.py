@@ -25,6 +25,10 @@
     every wound and death put back, each kind and hook said once, alive two game hours on; a death soon after the floor
     let her out is said aloud;
   * a reconnect: the open panel asked for again (reopen) is taken out to 9 m, past that the browser is told to close it;
+  * failing: no recovery place free, the floor sets a crowned worker down - the crown walks her to no machine, every
+    working device refuses her, her first station is recovery only; in a berth out of the world the Cantor never staffs
+    her and moves her to a cradle when one is free, where her record's body mends at the body's own pace and the flag
+    goes; the floor asking again keeps the one order (and a Keeper's claim on it);
   world sections - one small world, the player beside a hive:
   * a browser joining (or joining again, its chunks kept) hears every device near it as it is now (hdev_state);
   * fed workers: a long shift at the loom near the player ends with her fed (hunger and thirst under FED_MAX, never a
@@ -221,6 +225,7 @@ def fake_h():
         capacity_of = getattr(HollowManager, "capacity_of", None)
         pen_capacity = getattr(HollowManager, "pen_capacity", None)
         pen_for = getattr(HollowManager, "pen_for", None)
+        first_station = getattr(HollowManager, "first_station", None)
 
         def __init__(self):
             self.s = S()
@@ -947,6 +952,112 @@ def sec_reopen():
           "past 9 m a reopen is answered hdev_close (the browser closes it) and nothing is offered (%s)" % far)
 
 
+# ====================================================================== failing: no working device takes her till she is clear
+@guarded
+def sec_failing():
+    from sentient.hollow import devices as D, holds as HOLDS, cantor as CANTOR
+    failing = getattr(D, "failing", lambda H_, who: None)
+    print("-- failing: the floor's word on a body - recovery only, the crown walks her to no machine, the berth to a cradle")
+    H = fake_h()
+    hive = a_hive(H)
+    loom = a_device(H, hive, "loom", 1, a=(0, 60, 0))
+    a_device(H, hive, "vine", 2, a=(6, 60, 0))
+    n = a_woman(H, "f-1", 41)
+    n.next_perceive = 1e18
+    in_world(H, hive, loom, n)
+    n.d["crown"] = {"hive": hive["id"], "by": "a1", "t": H.now() - 100, "grip": 0.85, "task": {"k": "device", "dev": loom["id"]}, "will": 0.0}
+    b = n.body
+    b.thirst, b.dehyd = 1.0, 0.55
+    for _ in range(4):
+        H.s.tick_n += 1
+        H.s.clock.t += 0.5
+        if n.d.get("ahold"):
+            H.devices.update_held(n, 0.5, 0.01, H.now())
+    task = HOLDS._assign(H, n, n.d["crown"], {"k": "device", "dev": loom["id"]})
+    why = H.devices.put(n, loom["id"], by="a1", how="crown")
+    fl = (H.s.npcs.index.get(n.id) or {}).get("failing")
+    check(not n.d.get("ahold") and n.d.get("crown") and failing(H, n) == "water" and (fl or {}).get("v") == "water",
+          "no recovery place free: set down beside the loom, still crowned, failing (water) - flagged on the index (%s)" % fl)
+    check(task.get("k") != "device" and why == "failing" and H.first_station(hive, n) is None
+          and not HOLDS._task_ok(H, n, n.d["crown"], {"k": "device", "dev": loom["id"]}),
+          "the crown walks her to no machine (%s), the loom refuses her ('%s'), her first station is no machine" % (task, why))
+    cr = a_device(H, hive, "cradle", 3, a=(12, 60, 0))
+    check(H.first_station(hive, n) is cr and H.devices.put(n, cr["id"], by="a1") is None,
+          "a Hush Cradle takes her (her first station now)")
+    b.dehyd, b.thirst = 0.1, 0.2
+    check(failing(H, n) is None and "failing" not in n.d and "failing" not in H.s.npcs.index[n.id],
+          "back under every clear mark: the flag is gone")
+    # out of the world: a berth only stops her clock - the Cantor moves her to a cradle, never to work
+    H = fake_h()
+    hive = a_hive(H, doctrine="labor")
+    berth = a_device(H, hive, "berth", 1, a=(0, 60, 0))
+    frame = a_device(H, hive, "frame", 2, a=(6, 60, 0))
+    loom = a_device(H, hive, "loom", 3, a=(12, 60, 0))
+    dyn = a_device(H, hive, "dynamo", 4, slots=3, a=(18, 60, 0))
+    w = a_woman(H, "f-2", 42)
+    w.body.dehyd, w.body.thirst = 0.5, 1.0
+    w.d["body"] = w.body.to_json()
+    out_of_world(H, hive, berth, w)
+    sm = H.s.npcs.index[w.id]
+    sm["failing"] = {"v": "water", "t": H.now()}
+    hive["power"], hive["lumen"] = 0.5, 2                           # (the wheel wants walkers)
+    refused = H.devices.put_record(w.id, frame["id"], None, by="a1")
+    rested = CANTOR._rested(H, hive)
+    for i in range(30):
+        CANTOR._stock(H, hive, H.now() + 30.0 * i, random.Random(i))
+        CANTOR._staff(H, hive, H.now() + 30.0 * i, random.Random(i))
+    where = (H.s.npcs.records[w.id].get("ahold") or {}).get("kind")
+    check(refused == "failing" and rested is None and where == "berth" and not any(o.get("id") == w.id for o in hive["orders"]),
+          "flagged, in a berth, no cradle: a working device refuses her ('%s'), she is nobody's rested stock, the Cantor leaves "
+          "her in the berth (in %s)" % (refused, where))
+    cr = a_device(H, hive, "cradle", 5, a=(24, 60, 0))
+    for i in range(30):
+        CANTOR._stock(H, hive, H.now() + 30.0 * (30 + i), random.Random(100 + i))
+        CANTOR._staff(H, hive, H.now() + 30.0 * (30 + i), random.Random(100 + i))
+    rec = H.s.npcs.records[w.id]
+    check((rec.get("ahold") or {}).get("dev") == cr["id"], "a cradle free: the Cantor moves her there (%s)" % (rec.get("ahold") or {}).get("kind"))
+    # the cradle mends her record's body as her body would mend there; once clear, the flag is gone and she is stock again
+    t0 = H.now()
+    cleared = None
+    for i in range(200):
+        H.s.clock.t = t0 + 20.0 * (i + 1)
+        H.devices.work(hive, 20.0, H.now())
+        if not H.s.npcs.index[w.id].get("failing"):
+            cleared = H.now() - t0
+            break
+    body = H.s.npcs.records[w.id].get("body") or {}
+    check(cleared is not None and 3.5 * 50 <= cleared <= 7 * 50 and body.get("dehyd", 1) <= 0.15
+          and "failing" not in H.s.npcs.records[w.id],
+          "out of the world in the cradle her body mends at the body's own pace (dehydration 0.5 -> %.2f in %.1f game hours), "
+          "then the flag goes" % (body.get("dehyd", 1), (cleared or 0) / 50.0))
+    # the floor asking again: the order given stands while a Keeper brings her
+    H = fake_h()
+    hive = a_hive(H)
+    fr = a_device(H, hive, "frame", 1, a=(0, 60, 0))
+    c1 = a_device(H, hive, "cradle", 2, a=(6, 60, 0))
+    c2 = a_device(H, hive, "cradle", 3, a=(12, 60, 0))
+    n = a_woman(H, "f-3", 43)
+    in_world(H, hive, fr, n)
+    ok1 = CANTOR.ask(H, hive, fr, n.id)
+    o = [x for x in hive["orders"] if x["id"] == n.id]
+    first = dict(o[0]) if o else {}
+    o[0]["by"], o[0]["bt"] = "k1", round(H.now(), 1)
+    for i in range(6):
+        H.s.clock.t += 30.0
+        random.seed(i)
+        CANTOR.ask(H, hive, fr, n.id)
+    o2 = [x for x in hive["orders"] if x["id"] == n.id]
+    check(ok1 and len(o2) == 1 and o2[0]["to"] == first.get("to") and o2[0].get("by") == "k1" and o2[0]["t"] > first.get("t", 0),
+          "asked again every 30 s: the one order stands - the same cradle, the Keeper's claim kept, its time renewed (%s)" % o2)
+    o2[0].pop("by", None)
+    o2[0].pop("bt", None)
+    dest = H.devices.get(o2[0]["to"])[1]
+    dest["occ"][0] = "someone"                                      # (its place taken meanwhile, nobody fetching her)
+    CANTOR.ask(H, hive, fr, n.id)
+    o3 = [x for x in hive["orders"] if x["id"] == n.id]
+    check(len(o3) == 1 and o3[0]["to"] != dest["id"], "its place taken and nobody on the way: a new order to a free one (%s)" % o3)
+
+
 # ====================================================================== world: a browser joining hears the devices
 @guarded
 def sec_world(seed):
@@ -1257,6 +1368,7 @@ def main():
     sec_floor_marks()
     sec_guard()
     sec_reopen()
+    sec_failing()
     if "--unit" not in sys.argv:
         sec_world(seed)
     print(("\n%d FAILED" % len(FAILS) if FAILS else "\nALL OK") + " in %.0fs" % (time.time() - t0))
