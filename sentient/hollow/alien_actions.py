@@ -2051,13 +2051,11 @@ class HollowTend(HollowAction):
     def _do(self, npc, ctx):
         H, hive, dev = self.H, self.hive, self.dev
         if self.job == "restart":
-            fn = ext("dev_frame", "restart") or kind_ext("frame", "restart")
-            done = False
+            # the kind's own restart (Kind.restart: a kind without one of its own is never restarted - nothing else is
+            # ever written into a device it was not made for); it refuses any hand but the hive's itself
+            fn = kind_ext(dev.get("kind"), "restart")
             if fn is not None:
-                done, _ = call(fn, H, hive, dev, npc.id, what="the Hollow: a frame restarted")
-            if not done:
-                dev.setdefault("st", {})["on"] = True
-                H.devices.touch(dev, now=True)
+                call(fn, H, hive, dev, npc.id, what="the Hollow: a machine restarted")
             think(npc, ctx)
         elif self.job == "unjam":
             fn = ext("dev_dynamo", "unjam") or kind_ext("dynamo", "unjam")

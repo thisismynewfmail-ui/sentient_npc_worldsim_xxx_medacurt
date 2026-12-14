@@ -84,6 +84,35 @@ def _taken_mirror(sm, rec, hid, stage, **kw):
     return tk
 
 
+def hive_hand(H, hive, by):
+    """May `by` work the hive's own levers on its devices (restart, unjam)?  The hive itself (by "hive": a kind's own
+    unseen work) or one of its own - a unit of this hive, or one of the Hollow in the world; never the player, never
+    anyone else, never nobody (None).  Every hive-only operation checks this (defence in depth: the panel's verb guard
+    never lets the player's message reach them)."""
+    if by is None:
+        return False
+    if by == "hive":
+        return True
+    try:
+        if by == H.s.player.id:
+            return False
+    except Exception:
+        pass
+    if by in ((hive or {}).get("units") or ()):
+        return True
+    try:
+        if by in (H.units_of(hive, "wright") or ()) or by in (H.units_of(hive) or ()):
+            return True
+    except Exception:
+        pass
+    try:
+        from . import is_hollow
+        u = H.s.npcs.active.get(by)
+        return u is not None and is_hollow(u)
+    except Exception:
+        return False
+
+
 def cell_of(p):
     return (int(math.floor(p[0])), int(math.floor(p[1] + 0.05)), int(math.floor(p[2])))
 
@@ -159,7 +188,15 @@ class Kind:
         return False
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
-        """She is out (freed, moved, gone): the kind's own leftovers (grown geodes drop, a gland half full spills...)."""
+        """She is out (freed, moved, gone): the kind's own leftovers (grown geodes drop, a gland half full spills...).
+        Called on every way out, in the world and out of it (n is None then: her record is not loaded)."""
+
+    # -- the hive's own levers (never the player's) --------------------------------------------------------------------
+    def restart(self, H, hive, dev, by=None, push=True):
+        """The hive starts a stopped device again (a Wright's HollowTend "restart"; the kind's own unseen work passes
+        by="hive").  A kind without a restart of its own is never restarted: this default does nothing.  A kind's own
+        restart must refuse anyone hive_hand() refuses - the player above all.  True when it was restarted."""
+        return False
 
     # -- the panel ----------------------------------------------------------------------------------------------------
     def actions(self, H, hive, dev, viewer):

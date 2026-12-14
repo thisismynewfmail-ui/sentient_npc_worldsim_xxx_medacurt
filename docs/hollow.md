@@ -613,7 +613,10 @@ by them (`HollowFeed`, 0.55 + 0.5 tend + 2 x the hunger past 0.45): a bowl from 
 The Wright. The machines. Its jobs (each device claimed 60 s; the best two offered, less with the distance), each 0.6 +
 0.6 x tend times its weight: free a jammed dynamo (1.6; `dev_dynamo.unjam`, 5 s - only the hive restarts the wheel),
 restart a halted Harvest Frame while the power is over 0.15 and its occupant's plasma deficit is under 0.5 (1.25;
-`Frame.restart`, 4 s - the only start there is: the panel offers `halt` alone), start a worn Mask's new face in the skin
+`Kind.restart` - the device's own kind's, 4 s; a kind without a restart of its own is never restarted and nothing is
+written into it; every hive-only lever (`restart`, `unjam`) refuses any hand but the hive's own, `devices.hive_hand`: a
+unit of the hive, a Hollow in the world, or `"hive"` for a kind's own unseen work - never the player; the panel offers
+`halt` alone), start a worn Mask's new face in the skin
 vat (1.1, 10 s), crack a ripe cocoon's geodes (1.0; `Cocoon.ripe`, grown 0.95; `Cocoon.crack`, 6 s, the gems to the
 vaults), empty a loom's tray (0.9; `dev_loom.collect`, 4 s, into its haul for a vault). It studies whoever is held on
 one of the gallery's stands (0.4, 8-14 s: `gallery.study` adjusts the stand through the stand's own settings, and a

@@ -14,8 +14,7 @@ import random
 from ..core import errors
 from ..core.rng import clamp
 from ..life.memory import GAME_HOUR
-from . import is_hollow
-from .devices import register, KINDS
+from .devices import register, KINDS, hive_hand
 from .dev_basic import Dynamo as _Dynamo
 
 SPIN_PER = 0.25        # rad/s for every walker on her feet
@@ -205,13 +204,8 @@ class Dynamo(_Dynamo):
         st = dev.setdefault("st", {})
         if not st.get("jam"):
             return False
-        mgr = H.s.npcs
-        if by is None or by == H.s.player.id:
-            return False
-        u = mgr.active.get(by)
-        ok = by in (hive.get("units") or ()) or (u is not None and is_hollow(u))
-        if not ok:
-            return False
+        if not hive_hand(H, hive, by):
+            return False                            # (never the player: only the hive's own hand frees its axle)
         st["jam"] = False
         H.devices.touch(dev, now=True)
         return True

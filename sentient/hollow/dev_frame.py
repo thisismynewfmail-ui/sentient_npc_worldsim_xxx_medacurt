@@ -62,7 +62,7 @@ from ..core.rng import clamp, hash64
 from ..items import items as I
 from ..life.memory import GAME_HOUR
 from . import HOLLOW_GREEN
-from .devices import register
+from .devices import register, hive_hand
 from . import dev_basic
 from .dev_cradle import (OUT, OUT_BODY, STOP_LOSS, BMAX0, REGEN, f_, med_of, sm_med, drift, blood_now, blood_mark, mirror,
                          settle, fresher, since, stamp, unseen, has_caste, fx, shown, tell, every, sedate, dev_on, power_of,
@@ -337,7 +337,7 @@ class Frame(dev_basic.Frame):
         # nobody watching: the hive's Wright comes round to a halted frame and starts it again
         if not st.get("on", True) and dev_on(dev) and now - f_(p.get("halt_t"), now) >= HALT_WAIT and unseen(H, dev) \
                 and has_caste(H, hive, "wright"):
-            self.restart(H, hive, dev, None, push=False)
+            self.restart(H, hive, dev, "hive", push=False)
         return shown(dev, {"gem": 0.05, "gk": 0, "flow": 0.1, "on": 0})
 
     def _choose(self, H, dev, occ):
@@ -376,8 +376,11 @@ class Frame(dev_basic.Frame):
                 n.d["ahold"]["gem_ev"] = True          # (her next tick: she watches it fall)
 
     def restart(self, H, hive, dev, by=None, push=True):
-        """The hive's Wright starts a halted frame again (alien_mind; never the player).  True if it was halted."""
+        """The hive's Wright starts a halted frame again (alien_mind; by "hive": the hive's own unseen Wright, work());
+        never the player, nor anyone who is not the hive's (devices.hive_hand).  True if it was halted."""
         try:
+            if (dev or {}).get("kind") != "frame" or not hive_hand(H, hive, by):
+                return False                        # (only a frame, and only by the hive's own hand)
             st = dev.setdefault("st", {})
             if st.get("on", True) or not dev_on(dev):
                 return False
