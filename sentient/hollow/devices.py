@@ -1429,17 +1429,25 @@ class Devices:
                     errors.report("a Hollow device: a background occupant", who=nid)
 
     # ------------------------------------------------------------------ panels
-    def open_panel(self, conn, cell):
+    def open_panel(self, conn, cell, reopen=False):
+        """Open a device's panel for a browser: from USE_R + 1 m away - or, reopen (a browser asking again for the panel it
+        still shows, after a reconnect: hollow.rejoin), from as far as a panel stays open (PANEL_R); beyond that it is
+        told to close it (hdev_close), so no panel is left on its screen that the server no longer takes acts from."""
         hive, dev = self.at(cell)
         if dev is None:
+            if reopen:
+                self.s.send(conn, {"t": "hdev_close", "pos": [int(v) for v in cell]})
             return
         p = self.s.player
         a = dev["a"]
-        if math.dist((a[0] + 0.5, a[1] + 0.5, a[2] + 0.5), p.pos) > USE_R + 1.0:
-            self.s.send(conn, {"t": "notify", "kind": "info", "text": "Step closer to it."})
+        if math.dist((a[0] + 0.5, a[1] + 0.5, a[2] + 0.5), p.pos) > (PANEL_R if reopen else USE_R + 1.0):
+            if reopen:
+                self.s.send(conn, {"t": "hdev_close", "pos": list(a)})
+            else:
+                self.s.send(conn, {"t": "notify", "kind": "info", "text": "Step closer to it."})
             return
         self.panels[id(conn)] = [conn, tuple(a)]
-        self.send_panel(conn, a, first=True)
+        self.send_panel(conn, a, first=not reopen)
 
     def panel_spec(self, hive, dev, viewer=None):
         mgr = self.s.npcs
@@ -1550,7 +1558,7 @@ class Devices:
         except (TypeError, ValueError, IndexError, KeyError):
             return True
         if t == "hdev_open":
-            self.open_panel(conn, cell)
+            self.open_panel(conn, cell, reopen=msg.get("reopen") is True)
             return True
         if t == "hdev_close":
             self.panels.pop(id(conn), None)

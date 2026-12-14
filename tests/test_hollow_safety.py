@@ -19,6 +19,7 @@
     and no device code writes a part or a sensation any other way;
   * the vital floor's marks: in order, past the kinds' own stops (the frame's 0.32, the fed kinds' 0.2, the halls'
     warmth), and the lethal guard's reckoning of a step;
+  * a reconnect: the open panel asked for again (reopen) is taken out to 9 m, past that the browser is told to close it;
   world sections - one small world, the player beside a hive:
   * a browser joining (or joining again, its chunks kept) hears every device near it as it is now (hdev_state);
   * fed workers: a long shift at the loom near the player ends with her fed (hunger and thirst under FED_MAX, never a
@@ -728,6 +729,46 @@ def sec_floor_marks():
     check(w1 == "blood" and w2 == "water", "the lethal guard sees a step that could kill: a wound bleeding on, the last of the water (%s %s)" % (w1, w2))
 
 
+# ====================================================================== the panel asked for again after a reconnect
+@guarded
+def sec_reopen():
+    from sentient.hollow import devices as D
+    print("-- a reconnect: the open panel asked for again is taken out to 9 m; farther the browser is told to close it")
+    H = fake_h()
+    hive = a_hive(H)
+    fr = a_device(H, hive, "frame", 1, a=(0, 60, 0))
+    a = fr["a"]
+    sent = H.s.sent
+
+    def at(d):
+        H.s.player.pos = [a[0] + 0.5, a[1] + 0.5, a[2] + 0.5 - d]
+
+    def acted(conn):
+        fr["st"]["on"] = True
+        H.devices.on_message(conn, {"t": "hdev_act", "pos": a, "a": "halt", "slot": 0})
+        return fr["st"]["on"] is False
+    at(5.0)
+    H.devices.on_message("old", {"t": "hdev_open", "pos": a})
+    ok0 = acted("old")
+    at(8.0)                                                         # (walked off a little: the panel still open, 9 m)
+    n0 = len(sent)
+    H.devices.on_message("new", {"t": "hdev_open", "pos": a})       # a plain opening from 8 m: too far
+    plain = [m for c, m in sent[n0:] if c == "new"]
+    ok_plain = not acted("new")
+    H.devices.on_message("new", {"t": "hdev_open", "pos": a, "reopen": True})
+    re = [m for c, m in sent[n0:] if c == "new" and m.get("t") == "hdev_open"]
+    ok_re = acted("new")
+    check(ok0 and any(m.get("text") == "Step closer to it." for m in plain) and ok_plain,
+          "opening a panel needs 7 m: from 8 m it is refused, and nothing in it is taken")
+    check(re and re[-1].get("refresh") and ok_re, "a reopen from 8 m is taken (a refresh of what it shows) and its actions offered again")
+    at(10.0)
+    n1 = len(sent)
+    H.devices.on_message("far", {"t": "hdev_open", "pos": a, "reopen": True})
+    far = [m for c, m in sent[n1:] if c == "far"]
+    check(far == [{"t": "hdev_close", "pos": list(a)}] and not acted("far"),
+          "past 9 m a reopen is answered hdev_close (the browser closes it) and nothing is offered (%s)" % far)
+
+
 # ====================================================================== world: a browser joining hears the devices
 @guarded
 def sec_world(seed):
@@ -1036,6 +1077,7 @@ def main():
     sec_verbs()
     sec_parts()
     sec_floor_marks()
+    sec_reopen()
     if "--unit" not in sys.argv:
         sec_world(seed)
     print(("\n%d FAILED" % len(FAILS) if FAILS else "\nALL OK") + " in %.0fs" % (time.time() - t0))

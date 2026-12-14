@@ -13,7 +13,9 @@ page with a fake clock:
     (the photosensitivity rule) - also as the hive's power fails and returns;
   * the panel shows a full and an empty spec (condition, actions enabled or disabled with the reason, settings) and
     sends the right messages: actions, a free action only on a second click within 3 s, settings throttled to one per
-    160 ms with a final one, a dragged value never moved by an echo, hdev_close on closing, closing itself far away.
+    160 ms with a final one, a dragged value never moved by an echo, hdev_close on closing, closing itself far away;
+  * the hub (index.js): after a reconnect an open panel asks for itself again as a reopen (the server takes it out to
+    9 m), and an hdev_close from the server closes the panel of that device (game.js hands it over).
 
     python tests/test_hollow_devices.py
 """
@@ -486,6 +488,31 @@ try {
   const P3 = devicePanel(g, { pos: 'x', occ: 'nope', actions: [null, { a: 3 }], fields: [{ k: 'q', type: 'weird' }], vit: null });
   out.panelBad = { ok: !!P3.el, closedOk: (P3.dispose(), true) };
 } catch (e) { out.err3 = String(e.stack || e); }
+// ---- the hub (index.js) and the server's word on an open panel: after a reconnect the open panel asks for itself again
+// (reopen: the server takes it out to 9 m, where the panel itself stays open); an hdev_close from the server closes it
+try {
+  const { Hollow } = await import(ROOTDIR + '/js/hollow/index.js');
+  const g = makeGame();
+  g.world.put(10, 40, 10, idOf('hdev_frame'));
+  g.player.pos = [10.5, 41, 18.4];                       // (8 m off: past the 7 m an opening needs, inside the 9 m it stays)
+  const P = devicePanel(g, { t: 'hdev_open', pos: [10, 40, 10], kind: 'frame', label: 'Harvest Frame', v: 1, occ: [null], st: {}, cfg: {}, pw: 1,
+    actions: [], fields: [] });
+  g.ui.win = { kind: 'hdev', obj: P, el: P.el };
+  const fails = [];
+  const hub = { game: g, _fail: (w, e) => fails.push(w + ': ' + (e && e.message)) };
+  Hollow.prototype.rejoin.call(hub);
+  const asked = g.sent.slice();
+  g.sent.length = 0;
+  Hollow.prototype.closePanel.call(hub, { t: 'hdev_close', pos: [11, 40, 10] });       // another device's: not this panel
+  const keptForOther = !P.closed && g.ui.win !== null;
+  Hollow.prototype.closePanel.call(hub, { t: 'hdev_close', pos: [10, 40, 10] });
+  out.hub = { asked, keptForOther, closed: P.closed, win: g.ui.win, told: g.sent.slice(), fails };
+  g.sent.length = 0;
+  Hollow.prototype.rejoin.call(hub);                     // nothing open: nothing asked
+  Hollow.prototype.closePanel.call(hub, { t: 'hdev_close', pos: [10, 40, 10] });
+  out.hub.idle = g.sent.slice();
+  out.hub.fails2 = fails.slice();
+} catch (e) { out.err4 = String(e.stack || e); }
 console.log(JSON.stringify(out));
 """
 
@@ -637,6 +664,21 @@ def main():
         check(pe["nobody"] and pe["why"] and pe["disabled"] and pe["settingsHidden"] and pe["meters"] == 1, "an empty spec: nobody held, the action disabled with why (%s)" % pe)
         check(pe["closedWhenGone"] and pe["sent"] == [{"t": "hdev_close", "pos": [10, 40, 10]}], "the panel closes when the device's block goes (%s)" % pe["sent"])
         check(res["panelBad"]["ok"], "a malformed spec never throws")
+
+    # 4. the hub and the server's word on an open panel (a reconnect, an hdev_close)
+    if res.get("err4"):
+        check(False, "the hub ran (%s)" % res["err4"][:1500])
+    else:
+        hb = res["hub"]
+        check(hb["asked"] == [{"t": "hdev_open", "pos": [10, 40, 10], "reopen": True}],
+              "after a reconnect the open panel asks for itself again, as a reopen (the server takes it out to 9 m) (%s)" % hb["asked"])
+        check(hb["keptForOther"] and hb["closed"] and hb["win"] is None and hb["told"] == [{"t": "hdev_close", "pos": [10, 40, 10]}],
+              "the server's hdev_close for this device closes the panel (another device's does not) and the panel says so (%s)" % hb["told"])
+        check(hb["idle"] == [] and not hb["fails2"], "with no panel open nothing is asked and nothing fails (%s %s)" % (hb["idle"], hb["fails2"]))
+        with open(os.path.join(ROOT, "web", "js", "game.js"), encoding="utf-8") as f:
+            gjs = f.read()
+        check("on('hdev_close', (m) => { if (this.hollow && this.hollow.closePanel) this.hollow.closePanel(m); });" in gjs
+              and "this.hollow.rejoin()" in gjs, "game.js hands hdev_close to the hub and asks it to rejoin after a reconnect")
 
     print(("\n%d FAILED" % len(FAILS) if FAILS else "\nALL OK") + " in %.0fs" % (time.time() - t0))
     return 1 if FAILS else 0

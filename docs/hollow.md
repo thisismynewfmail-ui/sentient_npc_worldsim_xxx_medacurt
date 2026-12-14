@@ -192,7 +192,9 @@ Right-click (or E) a device anchor, or "Device" in a held captive's menu:
 (`Kind.vitals`): the frame's meter is its `deficit` (the plasma deficit itself; `plasma` is what is left of it), warning
 from the Cantor's rotation at 0.55.
 The browser sends `{"t": "hdev_act", "pos", "a", "slot"}`, `{"t": "hdev_cfg", "pos", "cfg": {...}, "final"}`,
-`{"t": "hdev_close", "pos"}`. Actions: `free` (label per kind: Open the pod, Unclamp her, Cut her out, Lift the halo, Cut her
+`{"t": "hdev_close", "pos"}`, and after a reconnect `{"t": "hdev_open", "pos", "reopen": true}` for the panel it still
+shows (taken out to 9 m). The server sends `{"t": "hdev_close", "pos"}` when that browser's panel is no longer open
+there (too far, the device gone, a reopen past 9 m): the browser closes it. Actions: `free` (label per kind: Open the pod, Unclamp her, Cut her out, Lift the halo, Cut her
 down, Prise the crown off, Lift the bell, Unfasten her), `halt` (stop the draw), `jam` (the dynamo) - and nothing else: only
 a declared player's verb the panel offered that browser is passed on (the verb guard, "The safety layer"). An occupant
 whose device the vital floor has eased carries `"failing": <vital>`; the panel says so. The panel closes beyond
@@ -329,7 +331,9 @@ it last sent (`Devices.offers`); `on_message` passes an `hdev_act` on - to `free
 of those (`Devices.verb_refusal`: else "not a declared player's verb", "no panel of this device open", "not offered").
 Anything else reaches nothing: it is counted (`devices.REFUSED`) and logged once per kind and reason (`errors.note`).
 Hive-only operations check `devices.hive_hand` as well. A browser that reconnects asks again for the panel it has open
-(`hollow.rejoin`, `hdev_open`), so its actions are offered anew to the new connection.
+(`hollow.rejoin`: `hdev_open` with `reopen`, taken out to `PANEL_R` 9 m - where an open panel stays open - not the 7 m
+an opening needs), so its actions are offered anew to the new connection; past that the server answers `hdev_close`
+and the browser closes the panel (`hollow.closePanel`, as for every `hdev_close` the server sends).
 
 **The vital floor.** Every body a device holds is watched in the held-body path (`Devices._body`, before and after the
 body's step, and after the kind's procedure) for each way the body model can die in a step (`life/body.py`
