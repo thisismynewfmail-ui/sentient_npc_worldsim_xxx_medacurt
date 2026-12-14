@@ -31,6 +31,7 @@ class Berth(Kind):
     free_label = "Open the pod"
     free_s = 3.0
     stasis = True
+    recovery = True                     # (the vital floor's second place for a failing woman: her clock stops here)
     draw = 0.01
 
     def body_at(self, dev, slot, n=None):
@@ -118,6 +119,7 @@ class Cradle(Kind):
     touches = (("back", "pressure", 0.2), ("l_upper_arm", "cold", 0.2), ("l_thigh", "pressure", 0.2))   # the wet membrane
     free_label = "Cut her down"
     free_s = 3.0
+    recovery = True                     # (the hive's recovery station: the vital floor's first place for a failing woman)
     draw = 0.005
 
     def body_at(self, dev, slot, n=None):
@@ -196,6 +198,7 @@ class _Fixture(Kind):
     capacity = False
     slots = 0
     fed = False
+    verbs = {}                          # (it holds nobody: its panel offers nothing)
 
 
 @register

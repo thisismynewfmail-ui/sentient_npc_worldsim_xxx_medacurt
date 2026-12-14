@@ -120,6 +120,8 @@ class Echo(_Echo):
             else:
                 try:
                     H.s.npcs.say(n, self.line(H, hive, n))
+                    from . import captive_mind as CM
+                    CM.spoke(H, n, now)              # (one voice: her mind says nothing over the probe's line)
                 except Exception:
                     errors.report("the Echo Cistern: a forced line", who=n.id)
                 evs.append("speak")

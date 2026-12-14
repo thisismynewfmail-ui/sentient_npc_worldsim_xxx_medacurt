@@ -241,7 +241,9 @@ EVENTS = {
               ("The crown burned through my head when I fought it", -0.85, 0.85)),
     "stumble": ("stumble", 4.0, "wheel.stumble", [("fear", 0.1, "I tripped and it jerked me up")], None),
     "collapse": ("collapse", 10.0, "wheel.collapse", [("fear", 0.2, "my legs gave out")], ("I collapsed on their wheel", -0.7, 0.7)),
-    "speak": ("speak", 8.0, "echo.speak", [("fear", 0.15, "it's making me speak"), ("anger", 0.1, "it stole my voice")], None),
+    # (the probe said the line itself - dev_echo.tick, through spoke() below: the event is the mode and the feelings,
+    #  never a second line in the same breath)
+    "speak": ("speak", 8.0, None, [("fear", 0.15, "it's making me speak"), ("anger", 0.1, "it stole my voice")], None),
 }
 EV_KEY = {("cradle", "wake"): "cradle.wake_panic", ("dynamo", "faint"): "wheel.collapse", ("dynamo", "pulse"): "loom.pulse"}
 EV_MODE = {("dynamo", "faint"): "collapse", ("dynamo", "pulse"): "walk", ("organ", "dizzy"): "breathless", ("cradle", "wake"): "wake_panic",
@@ -444,6 +446,16 @@ def _say(H, n, text, shout=None, now=None, cm=None):
         return False
     (cm if cm is not None else _cm(n))["line_t"] = _now(H) if now is None else now
     return True
+
+
+def spoke(H, n, now=None):
+    """A device made her speak and said the line itself (the Echo Cistern's probe): one voice - the mind's spacing starts
+    again from now, so nothing of her own (a mode's line, an event's, a queued one) comes out over it in the same breath.
+    Every device that speaks for her calls this (docs/hollow.md "The captive's mind")."""
+    try:
+        _cm(n)["line_t"] = _now(H) if now is None else now
+    except Exception:
+        errors.report("the Hollow: a line said for her", who=getattr(n, "id", None))
 
 
 def _queue(cm, key, due, until, fmt=None, shout=None):

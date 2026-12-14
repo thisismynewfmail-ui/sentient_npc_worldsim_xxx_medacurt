@@ -62,7 +62,7 @@ from ..core.rng import clamp, hash64
 from ..items import items as I
 from ..life.memory import GAME_HOUR
 from . import HOLLOW_GREEN
-from .devices import register
+from .devices import register, hive_hand
 from . import dev_basic
 from .dev_cradle import (OUT, OUT_BODY, STOP_LOSS, BMAX0, REGEN, f_, med_of, sm_med, drift, blood_now, blood_mark, mirror,
                          settle, fresher, since, stamp, unseen, has_caste, fx, shown, tell, every, sedate, dev_on, power_of,
@@ -121,6 +121,7 @@ def quality(med, loss):
 class Frame(dev_basic.Frame):
     med_drift = True
     needs_power = True
+    verbs = {"free": "release", "halt": "sabotage"}     # (the panel's verbs: restart is the hive's own, never offered)
 
     def st0(self, dev):
         return {"gem": 0.0, "gk": None, "flow": 0.0, "on": True}
@@ -283,6 +284,25 @@ class Frame(dev_basic.Frame):
         tell(H, dev, {"flow": 0.1, "on": 0})
         return evs
 
+    def ease(self, H, hive, dev, slot, n, ah, dtc, now):
+        """Eased (the vital floor: her body is failing): nothing drawn; the gland's blood runs back into her; her deficit
+        recovers at the outside rate, as anywhere; the lines hang still (flow 0)."""
+        if not n.alive or not n.d.get("ahold"):
+            return []
+        med = med_of(n)
+        if fresher(H, n, med):
+            settle(H, n, now, now - f_(ah.get("last", now), now))
+        p = self.proc(dev, n.id, now, H)
+        back = f_(p.get("fill"))
+        if back > 0:
+            p["fill"] = 0.0
+            n.body.blood = min(n.body.blood_max, n.body.blood + back)
+        drift(med, max(0.0, f_(dtc)) / GAME_HOUR, OUT_BODY)
+        mirror(n, med, now)
+        dev.setdefault("st", {})["flow"] = 0.0
+        tell(H, dev, {"flow": 0.1, "on": 0})
+        return []
+
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
         settle(H, n, now, dtc, regen=True)          # the blood clock: what was drawn and made meanwhile, past no stop
 
@@ -337,7 +357,7 @@ class Frame(dev_basic.Frame):
         # nobody watching: the hive's Wright comes round to a halted frame and starts it again
         if not st.get("on", True) and dev_on(dev) and now - f_(p.get("halt_t"), now) >= HALT_WAIT and unseen(H, dev) \
                 and has_caste(H, hive, "wright"):
-            self.restart(H, hive, dev, None, push=False)
+            self.restart(H, hive, dev, "hive", push=False)
         return shown(dev, {"gem": 0.05, "gk": 0, "flow": 0.1, "on": 0})
 
     def _choose(self, H, dev, occ):
@@ -376,8 +396,11 @@ class Frame(dev_basic.Frame):
                 n.d["ahold"]["gem_ev"] = True          # (her next tick: she watches it fall)
 
     def restart(self, H, hive, dev, by=None, push=True):
-        """The hive's Wright starts a halted frame again (alien_mind; never the player).  True if it was halted."""
+        """The hive's Wright starts a halted frame again (alien_mind; by "hive": the hive's own unseen Wright, work());
+        never the player, nor anyone who is not the hive's (devices.hive_hand).  True if it was halted."""
         try:
+            if (dev or {}).get("kind") != "frame" or not hive_hand(H, hive, by):
+                return False                        # (only a frame, and only by the hive's own hand)
             st = dev.setdefault("st", {})
             if st.get("on", True) or not dev_on(dev):
                 return False
@@ -394,8 +417,12 @@ class Frame(dev_basic.Frame):
         p = self.proc(dev, None, H.now())
         if p.get("who") == nid:
             fill = f_(p.get("fill"))
-            if n is not None and how == "transfer" and fill > 0:
-                n.body.blood = min(n.body.blood_max, n.body.blood + fill)     # the Keeper lets the gland run back first
+            if how in ("transfer", "floor") and fill > 0:
+                # the Keeper - or the vital floor letting a failing woman go - lets the gland run back first
+                if n is not None:
+                    n.body.blood = min(n.body.blood_max, n.body.blood + fill)
+                else:
+                    self.rinse_away(H, p, H.now())   # (moved on out of the world: back onto her blood clock)
             # (pulled out of the lines any other way, the blood in the gland stays in the gland)
             p.update({"who": None, "ml": 0.0, "done": False, "fill": 0.0})
         ht = dev.get("held_t")

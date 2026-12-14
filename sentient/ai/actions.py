@@ -1037,7 +1037,38 @@ class WarmUp(AtAnchor):
             return "done"
         if self.t > self.d * 2:
             return "done"
+        if self.t - getattr(self, "spot_t", -9.0) >= 1.0:
+            self.spot_t = self.t
+            if self._shoved(npc, ctx):
+                # shoved off the spot: a crowd round the fire or the seats pushes the outermost out through the doorway and
+                # into the rain (society.separate moves anyone not sitting, and sitting down to warm up is not taking a
+                # chair).  Left "warming up" out there they only grew colder, the shivering wore them out, and they dropped
+                # where they sat and froze (tests/test_npc_life.py, the stormy day of seed 777).  Back to the spot - or
+                # after a few tries, decide afresh (another fire, home, a bed)
+                npc.near_fire = npc.blanket = False
+                self.shoved = getattr(self, "shoved", 0) + 1
+                if self.shoved > 3 or not self.go(npc, ctx, self.a.get("s") or self.a["p"], near=0.0, max_nodes=9000):
+                    return "fail"
+                self.phase = "go"
         return "run"
+
+    def _shoved(self, npc, ctx):
+        """Pushed away from what they came to warm up by: well past the reach AtAnchor uses it from (1.6 m across, 2.6 up or
+        down - with room for the jostling of a full room), or out of the room it stands in (a seat by the door is a step
+        from the street)."""
+        p = self.a["p"]
+        dx = max(p[0] - npc.pos[0], 0.0, npc.pos[0] - (p[0] + 1))
+        dz = max(p[2] - npc.pos[2], 0.0, npc.pos[2] - (p[2] + 1))
+        d = math.hypot(dx, dz)
+        if d > 2.2 or abs(npc.pos[1] - p[1]) > 2.6:
+            return True
+        reg = getattr(getattr(ctx, "s", None), "townreg", None)
+        if d > 0.6 and reg is not None:
+            st = self.a.get("s") or p                 # (cells, as the rooms are kept: the stand's, and the one they stand in)
+            if reg.room_at(st[0], st[1], st[2])[1] is not None and \
+                    reg.room_at(math.floor(npc.pos[0]), npc.pos[1], math.floor(npc.pos[2]))[1] is None:
+                return True
+        return False
 
     def stop(self, npc, ctx):
         npc.near_fire = False

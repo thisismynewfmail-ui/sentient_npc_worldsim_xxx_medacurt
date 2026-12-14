@@ -8,9 +8,11 @@ Runs a fresh world without the LLM (template replies) for a game day (about two 
   * eating and drinking errands mostly succeed (walks to wells, pantries and shops don't fail);
   * standing people almost never overlap (personal space);
   * everyone knows where water and food are (the map of places), and memories accumulate;
-  * a theft seen by a bystander leaves a 'witness' memory and an intention to report it;
+  * a theft seen by a bystander leaves a 'witness' memory and an intention to report it (the bystanders, old
+    enough to go to a guard, are picked by the light at the spot, as the game itself judges who saw it);
   * a stranger asked politely and persistently agrees to follow - and really follows; the chat history
-    comes back when the conversation window is reopened;
+    comes back when the conversation window is reopened (the stranger is someone with time for a chat, not
+    someone hiding, fleeing or going to see what a cry for help was);
   * minds (memories, places, intentions, company meter) round-trip through save/load.
 """
 import collections
@@ -42,6 +44,13 @@ class FakeWS:
 
     def send_text(self, t):
         pass
+
+
+def ordinary(n):
+    """One of the town's own people: not one of the Hollow, nor someone they have taken or hold (sentient/hollow/; on a seed
+    whose world grows a hive by the town they come into the world too - the town's life is what this test is about)."""
+    d = n.d
+    return not (d.get("species") or d.get("taken") or d.get("ahold") or d.get("tether") or d.get("crown"))
 
 
 def main():
@@ -101,19 +110,30 @@ def main():
                                 overlaps += 1
             # stage a theft in plain view of bystanders, a quarter of the way through
             if staged is None and i >= ticks // 4 and i % 100 == 0:
-                people = [n for n in s.npcs.active.values() if n.alive and not n.sleeping and not n.body.unconscious]
+                people = [n for n in s.npcs.active.values() if n.alive and not n.sleeping and not n.body.unconscious and ordinary(n)]
+                best = None
                 for v in people:
                     if v.profession in ("guard", "soldier"):
                         continue
-                    # bystanders who can see it: in their line of sight and in front of them (nobody sees behind their back)
-                    vis = [o for o in people if o is not v and o.profession not in ("guard", "soldier") and math.dist(o.pos, v.pos) < 18
-                           and P.view_check(w, (o.pos[0], o.pos[1] + 1.6, o.pos[2]), s.npcs._view_yaw(o), (v.pos[0], v.pos[1] + 1.6, v.pos[2]),
-                                            (v.pos[0], v.pos[1] + 1.1, v.pos[2]), 150.0, 40.0, 1.0)[0] > 0.3]
-                    if len(vis) >= 2:
-                        thief, witnesses = vis[0], vis[1:]
-                        s.npcs.witness(v.pos, "theft", thief.id, v.id)
-                        staged = (thief, witnesses)
-                        break
+                    # bystanders who can see it: in their line of sight and in front of them (nobody sees behind their back) -
+                    # judged as NPCManager.witness judges it, by the light there is at the spot (and from their eyes, crouched
+                    # or not): picked in full daylight while the game used the real light (a stormy noon, a room indoors),
+                    # the "witness" could have seen nothing at all, and remembered nothing.  And old enough to tell a guard
+                    # (Brain.candidates offers ReportCrime from ten): a three-year-old who saw it is no witness to report it
+                    lit = max(P.light_at(w, v.pos, s.clock.daylight(), s.npcs.light_cache), 0.2)
+                    vis = [o for o in people if o is not v and o.profession not in ("guard", "soldier") and o.age >= 10
+                           and math.dist(o.pos, v.pos) < 18
+                           and P.view_check(w, (o.pos[0], o.pos[1] + (1.25 if o.crouch else 1.62), o.pos[2]), s.npcs._view_yaw(o),
+                                            (v.pos[0], v.pos[1] + 1.6, v.pos[2]), (v.pos[0], v.pos[1] + 1.1, v.pos[2]), 150.0, 40.0, lit)[0] > 0.3]
+                    # the most bystanders there are at this moment: each is a chance the theft is told (a witness who likes the
+                    # thief, or does not care, rightly keeps quiet - society.witnessed)
+                    if len(vis) >= 2 and (best is None or len(vis) > len(best[1])):
+                        best = (v, vis)
+                if best is not None:
+                    v, vis = best
+                    thief, witnesses = vis[0], vis[1:]
+                    s.npcs.witness(v.pos, "theft", thief.id, v.id)
+                    staged = (thief, witnesses)
         BR.Brain.step = orig_step
         # --- survival
         deaths = []
@@ -152,12 +172,16 @@ def main():
         else:
             print("skip  no bystanders in view for the staged theft this run")
         # --- talking someone into following
-        # someone with no pressing need (a parched or exhausted person rightly sees to that first)
-        calm = [x for x in alive if not x.d.get("party") and not x.sleeping and not x.body.unconscious
+        # someone with no pressing need (a parched or exhausted person rightly sees to that first) - and nothing on hand that
+        # comes before a stranger's chat: running from or hiding from something, going to see what a cry for help in the
+        # night was, fighting, ashamed or hurting (NPCManager.wont_stop_for_player) rightly gets the player a "Not now!" and
+        # no talk at all.  Talking round someone with time for it is what is checked here
+        calm = [x for x in alive if not x.d.get("party") and not x.sleeping and not x.body.unconscious and ordinary(x)
                 and x.body.thirst < 0.55 and x.body.hunger < 0.6 and x.body.energy > 0.45 and x.age >= 16]
+        free = [x for x in calm if not s.npcs.wont_stop_for_player(x)]
         for x in calm or alive:
             x.body.thirst = min(x.body.thirst, 0.3) if not calm else x.body.thirst
-        n = min(calm or alive, key=lambda x: math.dist(x.pos, p.pos))
+        n = min(free or calm or alive, key=lambda x: math.dist(x.pos, p.pos))
         n.pos = [p.pos[0] + 2.0, p.pos[1], p.pos[2]]
         for text in ("Hello there", "Will you follow me?", "Please, come with me", "Please follow me, I need your help",
                      "Please follow me - just for a while"):

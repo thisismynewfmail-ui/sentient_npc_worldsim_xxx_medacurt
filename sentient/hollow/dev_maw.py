@@ -10,7 +10,7 @@ player walking through the arch only makes the feelers twitch.  It holds nobody 
 """
 from ..core import errors
 from . import player_hidden
-from .devices import register, KINDS
+from .devices import register, KINDS, ache, sense
 from .dev_basic import Maw as _Maw
 
 T_STRIP = 2.0          # real seconds after she is in: what is left on her pulled away, the scan
@@ -94,6 +94,12 @@ class Maw(_Maw):
             self.onward(H, hive, dev, n, ah)
         return evs
 
+    def ease(self, H, hive, dev, slot, n, ah, dtc, now):
+        """Eased (the vital floor: her body is failing): the arch lets her through at once to her first station - no
+        mark burned in."""
+        self.onward(H, hive, dev, n, ah)
+        return []
+
     def _scan(self, H, hive, n):
         """The scan: an explorer carries her town in everything about her."""
         X = getattr(H.s, "explorers", None)
@@ -111,10 +117,8 @@ class Maw(_Maw):
         if isinstance(tk, dict):
             tk["mark"] = True
         b = n.body
-        p = b.parts.get("l_hand")
-        if p is not None:
-            p["pain"] = max(p["pain"], 0.6)
-        b.sense("l_hand", "pain", 0.6, source=by)
+        ache(b, "l_hand", 0.6)
+        sense(b, "l_hand", "pain", 0.6, source=by)
         sm = H.s.npcs.index.get(n.id)
         if sm is not None:
             sm.setdefault("med", {})["mark"] = True
@@ -159,9 +163,8 @@ class Maw(_Maw):
         if dev2 is not None and H.devices.put_record(nid, dev2["id"], None, by=hive.get("cantor"), how="intake") is None:
             return
         H.devices.release_record(nid, "intake")
-        pens = hive.get("pens") or []
-        if pens:
-            pen = min(pens, key=lambda p: len(p.get("occ") or ()))
+        pen = H.pen_for(hive)
+        if pen is not None:
             H.pen_put_record(hive, pen, nid)
 
     # -- the arch at rest ---------------------------------------------------------------------------------------------

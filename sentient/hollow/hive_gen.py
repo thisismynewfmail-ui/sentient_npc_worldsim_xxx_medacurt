@@ -25,7 +25,7 @@ import random
 from ..core.rng import hash64
 from ..sim import display_cfg as DC
 from ..world import blocks as B
-from . import CREW, DOCTRINES
+from . import CREW, DOCTRINES, PEN_ROOM
 
 SIZES = ("small", "medium", "large")
 W = D = 60                 # the core
@@ -47,7 +47,7 @@ PIPE_Y, PIPE_X = 0, 1             # pipe meta: its axis
 # the devices that keep a captive (a maw holds her only while it marks her; rest niches, the skin vat, the vines and the
 # Cantor's dais never hold one) - their slots are the hive's capacity
 CAPTIVE_KINDS = ("berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dynamo", "echo", "stand", "pen")
-SLOTS = {"dynamo": 3, "pen": 3}          # every other device holds one
+SLOTS = {"dynamo": 3, "pen": PEN_ROOM}   # every other device holds one (a pen: hollow.PEN_ROOM, read by everyone)
 # how many of each a hive builds (small, medium, large) and what its doctrine adds; never more than the halls have slots for
 COUNTS = {"frame": (4, 6, 8), "cocoon": (2, 3, 4), "loom": (3, 4, 6), "organ": (3, 4, 5), "cradle": (2, 3, 4), "stand": (2, 3, 4),
           "memory": (1, 1, 1), "dynamo": (1, 1, 1), "vault": (6, 8, 10), "pen_up": (3, 5, 5), "pen_down": (2, 3, 3)}

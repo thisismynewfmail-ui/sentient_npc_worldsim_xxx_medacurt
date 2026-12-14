@@ -12,7 +12,10 @@ the page's canvas - and, where Playwright is installed, in headless Chromium to 
     in place, the maw trembles with the arms out, the echo kneels and speaks, the beam turns, the sling reclines;
     unknown kinds and modes are harmless (no NaN, no throw);
   * the gear: the Thrall Crown (crownPoint at the nape), the hive mark, the throat clamp (collarPoint at the throat,
-    gripPoint at the right hand); a steel collar taken off leaves no ring behind;
+    gripPoint at the right hand); a steel collar taken off leaves no ring behind; a punishing crown brightens over a
+    moment (measured over whole throbs, the same in every run: its phase is the wearer's own);
+  * at work (anim 'work': the Hollow at a machine, a rescuer at a stand): standing, legs together, both hands forward at
+    the work in small motions, the head bent to it - for every caste and for people;
   * a Mask's tells: the green glint only in the dark, fading slowly (never a jump), long stares between blinks; the
     glow and the crown's pulse within 2 Hz and +-22 %; the cloak turns the materials transparent and back;
   * dispose frees every geometry, material and texture a model made, and none of the shared ones;
@@ -173,6 +176,24 @@ try {
   out.holds = H;
 } catch (e) { out.holdsError = String(e.stack || e); }
 
+// ---------------------------------------------------------------------------------------------- at work (anim 'work')
+try {
+  const W = {};
+  const workPose = (app, anim = 'work') => {
+    const m = new P.HumanModel(app);
+    const tr = { shLX: [], elL: [], elR: [] };
+    run(m, { anim }, 3, (mm) => { tr.shLX.push(mm.cur.shLX); tr.elL.push(mm.cur.elL); tr.elR.push(mm.cur.elR); });
+    const c = m.cur, rng = (a) => Math.max(...a.slice(30)) - Math.min(...a.slice(30));
+    return { shLX: c.shLX, shRX: c.shRX, shLZ: c.shLZ, shRZ: c.shRZ, elL: c.elL, elR: c.elR, hipLX: c.hipLX, hipRX: c.hipRX, knL: c.knL, knR: c.knR,
+      lie: c.lie || 0, headX: c.headX || 0, elRange: Math.max(rng(tr.elL), rng(tr.elR)), shRange: rng(tr.shLX), finite: finite(m) };
+  };
+  for (const [name, app] of [['wright', alienApp('wright')], ['keeper', alienApp('keeper')], ['drone', alienApp('drone')], ['woman', woman], ['man', man]]) {
+    W[name] = workPose(app);
+    W[name].idle = workPose(app, 'idle');            // (a caste's own stance - a Drone's crouch - is its idle one too)
+  }
+  out.work = W;
+} catch (e) { out.workError = String(e.stack || e); }
+
 // ---------------------------------------------------------------------------------------------- the gear
 try {
   const G = {};
@@ -189,14 +210,23 @@ try {
   m.setCollar(true); const steel = !!m.collarPoint(new THREE.Vector3()); m.setCollar(false);
   G.collar = { steel, after: m.collarPoint(new THREE.Vector3()) };
   // the crown's light: a punishment brightens it over a moment (no jump); its throb within 2 Hz and +-22 %
-  const c = new P.HumanModel(woman);
-  run(c, { anim: 'idle', crown: [0.9, 0] }, 1);
-  const op = [];
-  run(c, { anim: 'idle', crown: [0.9, 1] }, 6, (mm) => op.push(mm.crown.userData.glow.opacity));
+  // (the level before and after is a mean over whole throbs - 3 s, more than a cycle of the slowest throb - so where in its
+  //  cycle a sample falls cannot decide it; the phase is the person's own, so a second run is the same to the last value)
+  const crownRun = () => {
+    const c = new P.HumanModel(woman);
+    const before = [], op = [];
+    run(c, { anim: 'idle', crown: [0.9, 0] }, 3, (mm) => before.push(mm.crown.userData.glow.opacity));
+    run(c, { anim: 'idle', crown: [0.9, 1] }, 6, (mm) => op.push(mm.crown.userData.glow.opacity));
+    return { before, op };
+  };
+  const { before, op } = crownRun(), again = crownRun();
   const late = op.slice(90);
+  const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
   let jumps = 0; for (let i = 1; i < op.length; i++) jumps = Math.max(jumps, Math.abs(op[i] - op[i - 1]));
-  let cross = 0; const mean = late.reduce((a, b) => a + b) / late.length; for (let i = 1; i < late.length; i++) if ((late[i] - mean) * (late[i - 1] - mean) < 0) cross++;
-  G.pulse = { maxStep: jumps, hz: cross / 2 / (late.length / 30), amp: (Math.max(...late) - Math.min(...late)) / 2 / mean, first: op[0], last: op[op.length - 1] };
+  jumps = Math.max(jumps, Math.abs(op[0] - before[before.length - 1]));
+  let cross = 0; const mean = avg(late); for (let i = 1; i < late.length; i++) if ((late[i] - mean) * (late[i - 1] - mean) < 0) cross++;
+  G.pulse = { maxStep: jumps, hz: cross / 2 / (late.length / 30), amp: (Math.max(...late) - Math.min(...late)) / 2 / mean, first: op[0], last: op[op.length - 1],
+    before: avg(before), after: mean, rise1s: avg(op.slice(0, 30)), same: JSON.stringify(op) === JSON.stringify(again.op) && JSON.stringify(before) === JSON.stringify(again.before) };
   out.gear = G;
 } catch (e) { out.gearError = String(e.stack || e); }
 
@@ -497,8 +527,35 @@ def gear_checks(res):
     check(not off["crown"] and off["crownPoint"] is None and not off["clamp"] and off["collarPoint"] is None, "crown and clamp come off with the snapshot (no points left)")
     check(G["collar"]["steel"] and G["collar"]["after"] is None, "a steel collar taken off leaves no ring for collarPoint")
     p = G["pulse"]
-    check(p["maxStep"] < 0.08 and p["last"] > p["first"] + 0.3, "a punishing crown brightens over a moment, never in a jump (largest step %.3f)" % p["maxStep"])
+    check(p["maxStep"] < 0.08 and p["after"] > p["before"] + 0.3 and p["rise1s"] < p["after"] - 0.05,
+          "a punishing crown brightens over a moment, never in a jump (its glow %.2f -> %.2f, the first second %.2f; largest step %.3f)"
+          % (p["before"], p["after"], p["rise1s"], p["maxStep"]))
+    check(p["same"], "the crown's throb is the same in every run (its phase from her appearance, not chance)")
     check(p["hz"] <= 2.0 and p["amp"] <= 0.23, "the crown's throb: %.2f Hz, +-%.0f %% (at most 2 Hz, +-22 %%)" % (p["hz"], p["amp"] * 100))
+
+
+def work_checks(res):
+    if res.get("workError"):
+        check(False, "the work animation ran (%s)" % res["workError"][:900])
+        return
+    W = res.get("work")
+    if not W:
+        check(False, "the work animation was measured")
+        return
+    for name in ("wright", "keeper", "drone", "woman", "man"):
+        w = W[name]
+        i = w["idle"]
+        # (standing: legs together and straight - a true form's caste bends them a little, as it stands everywhere -
+        #  never a kneel or a squat)
+        check(w["finite"] and w["lie"] < 0.05 and abs(w["hipLX"] - w["hipRX"]) < 0.05 and abs(w["knL"] - w["knR"]) < 0.05
+              and abs(w["hipLX"]) < 0.25 and abs(w["knL"]) < 0.35,
+              "at work (anim 'work'), %s: standing, legs together (hips %.2f/%.2f, knees %.2f/%.2f)" % (name, w["hipLX"], w["hipRX"], w["knL"], w["knR"]))
+        check(w["shLX"] > 0.6 and w["shRX"] > 0.6 and 0.6 < w["elL"] < 1.5 and 0.6 < w["elR"] < 1.5 and abs(w["shLZ"]) < 0.3 and abs(w["shRZ"]) < 0.3
+              and w["headX"] - i["headX"] > 0.15 and w["shLX"] - i["shLX"] > 0.4,
+              "... both hands forward at the work, elbows bent, the head bent to it (shoulders %.2f/%.2f, %.2f idle; elbows %.2f/%.2f; "
+              "head %.2f, %.2f idle)" % (w["shLX"], w["shRX"], i["shLX"], w["elL"], w["elR"], w["headX"], i["headX"]))
+        check(0.05 < w["elRange"] < 0.6 and w["shRange"] < 0.4,
+              "... busy in small motions, never a sweep (elbows move %.2f, shoulders %.2f)" % (w["elRange"], w["shRange"]))
 
 
 def tells_checks(res):
@@ -617,6 +674,7 @@ def main():
     if res:
         people_checks(res)
         gear_checks(res)
+        work_checks(res)
         tells_checks(res)
         dispose_checks(res)
     entity_checks(ent)

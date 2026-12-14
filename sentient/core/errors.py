@@ -58,6 +58,25 @@ def _append_log(text):
         pass
 
 
+_notes = {}                  # key -> times noted (note(): a line, not a traceback)
+
+
+def note(key, text, out=None):
+    """Something worth a line in the console and errors.log but not a traceback (a refusal, an oddity): printed the first
+    time `key` is seen, only counted after.  Returns True the first time."""
+    with _lock:
+        n = _notes.get(key, 0)
+        _notes[key] = n + 1
+    if n:
+        return False
+    try:
+        print(text, file=out or sys.stderr)
+    except Exception:
+        pass
+    _append_log(text)
+    return True
+
+
 def report(where="", who=None, out=None):
     """Report the exception being handled. Returns True the first time this error is seen."""
     etype, exc, tb = sys.exc_info()

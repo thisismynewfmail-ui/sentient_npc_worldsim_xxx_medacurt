@@ -42,13 +42,16 @@ const MODE_WORDS = {
   silence: 'Holding her silence', work: 'Working, her hands not her own', resist: 'Resisting the crown', walk: 'Walking the wheel',
   slump: 'Slumped, driven on', terror: 'Terrified',
 };
-// the device's own meter for its occupant: [vit key, label, colour, the warning and when it shows]
+// the device's own meter for its occupant: [vit key, label, colour, the warning and when it shows] (the frame's is the
+// deficit itself - vit.deficit, dev_frame.vitals - and it warns from the Cantor's rotation at 0.55; vit.plasma is what is left)
 const OWN = {
-  frame: ['plasma', 'Plasma deficit', '#ffb347', 'dangerous', (v) => v > 0.6], cocoon: ['bone', 'Bone', '#e8dcc0', 'brittle', (v) => v < 0.75],
+  frame: ['deficit', 'Plasma deficit', '#ffb347', 'dangerous', (v) => v >= 0.55], cocoon: ['bone', 'Bone', '#e8dcc0', 'brittle', (v) => v < 0.75],
   cradle: ['hush', 'Hush', '#b388ff', 'deep', (v) => v > 0.75], loom: ['energy', 'Energy', '#79e07a', 'exhausted', (v) => v < 0.25],
   dynamo: ['energy', 'Energy', '#79e07a', 'exhausted', (v) => v < 0.25],
 };
 const IMG_WORDS = { town: 'her town', face: 'a face', road: 'a road', map: 'a map', home: 'her home', kin: 'her kin', river: 'a river' };
+// an occupant's failing vital (the server's vital floor has eased the device: docs/hollow.md "The safety layer")
+const FAIL_WORDS = { blood: 'blood loss', water: 'thirst', food: 'hunger', air: 'breath', cold: 'cold', heat: 'fever' };
 
 const own = (o, k) => o && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined;
 const pct = (v) => Math.round(v * 100) + '%';
@@ -208,6 +211,8 @@ class DevicePanel {
         meters.push(this._meter(ow[1], v, ow[2], pct(v) + (ow[4](v) ? ' · ' + ow[3] : '')));
       }
       blk.append(...meters);
+      if (typeof o.failing === 'string' && o.failing)
+        blk.appendChild(h('div', { class: 'hdp-fail' }, 'Her body is failing (' + (own(FAIL_WORDS, o.failing) || 'her body') + '): the device has eased and the hive is to move her.'));
       const acts = h('div', { class: 'hdp-acts in' });
       blk.appendChild(acts);
       this.occEl.appendChild(blk);
@@ -414,6 +419,7 @@ function ensureStyle() {
 .hdp-acts.in:empty { display: none; }
 .hdp-act { display: flex; flex-direction: column; gap: 2px; max-width: 100%; }
 .hdp-why { color: var(--muted); font-size: 10px; max-width: 300px; }
+.hdp-fail { color: #ffb347; font-size: 11px; margin-top: 6px; }
 .hdp-section { margin-top: 12px; }
 .hdp-st { display: flex; align-items: center; gap: 6px; font: 600 11.5px var(--head); color: var(--brass2); letter-spacing: 1.6px; text-transform: uppercase;
   border-bottom: 1px solid var(--line2); padding-bottom: 3px; margin-bottom: 5px; }
