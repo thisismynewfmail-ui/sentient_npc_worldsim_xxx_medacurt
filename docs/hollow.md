@@ -291,12 +291,12 @@ reported and its basic kind stays). Hooks, all guarded:
 |---|---|
 | `body_at(dev, slot, n)` | where the body is held: `([x, y, z], yaw)` |
 | `st0(dev)` | a new device's shown state |
-| `on_enter(H, hive, dev, slot, n, ah, now)` | she has just been put in |
-| `tick(H, hive, dev, slot, n, ah, dtc, now)` | once a real second, for an occupant in the world: the procedure on her body; returns event words for her mind |
-| `catch_up(H, hive, dev, slot, n, ah, dtc, now)` | back in the world after `dtc` clock seconds away |
+| `on_enter(H, hive, dev, slot, n, ah, now)` | she has just been put in (held to the marks: `run_hook`, "The safety layer") |
+| `tick(H, hive, dev, slot, n, ah, dtc, now)` | once a real second, for an occupant in the world: the procedure on her body; returns event words for her mind (held to the marks) |
+| `catch_up(H, hive, dev, slot, n, ah, dtc, now)` | back in the world after `dtc` clock seconds away (held to the marks) |
 | `bg(H, hive, dev, slot, nid, sm, dtc, now)` | an occupant out of the world, on the index mirror `sm["med"]` |
 | `work(H, hive, dev, dtc, now)` | the device's own process (outputs); True when its shown state changed |
-| `ease(H, hive, dev, slot, n, ah, dtc, now)` | instead of `tick` while the vital floor has eased her device (her body failing): the procedure idle, nothing done to her body - only what the kind must keep (its own `med` drift, giving back what it holds of her); default nothing |
+| `ease(H, hive, dev, slot, n, ah, dtc, now)` | instead of `tick` while the vital floor has eased her device (her body failing): the procedure idle, nothing done to her body - only what the kind must keep (its own `med` drift, giving back what it holds of her); default nothing (held to the marks) |
 | `on_free(H, hive, dev, slot, nid, n, by, how)` | her leftovers, on every way out of a device: `release`/`transfer` in the world, `release_record` and `put_record`'s move from her old device out of it, a woman who died out of the world (the hive's beat, or `_heal` at a load) (`n` is None there) - only for her own place, never one another woman holds now |
 | `restart(H, hive, dev, by, push)` | the hive starts a stopped device again (a Wright's `HollowTend` "restart"); the default never restarts anything; the kind's own must refuse any `by` that `hive_hand` refuses |
 | `actions(...)`, `act(...)`, `fields(...)`, `clean_cfg(...)`, `vitals(...)`, `snap(...)` | the panel, the snapshot |
@@ -357,10 +357,23 @@ every 30 clock s; `cantor._stock` rotates an eased woman first). Back under **cl
 stops her clock; it needs the hive's power), else set down safely beside the device (`release(n, "floor")`). The
 **lethal** line itself no step in a device may reach: before the body's step `lethal_step` judges the worst a step could
 do (bleeding on at its rate, thirst and hunger at full, the oxygen falling straight to where the loss sends it) and, if
-it could reach a lethal line, the step is not run there - she is set down first, whatever the kind. A death from a
-device's tick is impossible (were one ever to happen it is logged as the framework's fault). Recovery kinds
+it could reach a lethal line, the step is not run there - she is set down first, whatever the kind. Recovery kinds
 (`Kind.recovery`: the cradle, the berth) are never eased or let out - they are the recovery; in stasis the body is frozen
 and nothing can fall. Before the floor looks, the halls hold the core at 35.9-37.7 C and a feeding kind feeds.
+
+The floor watches the body's own step; a kind's hooks run code of its own on her body as well, and one call of them can
+do anything to it. So the framework marks the body before every hook that may touch it in the world - `on_enter`,
+`tick`, `ease`, `catch_up` (`devices.run_hook`) - and holds it to the marks after (`devices.hold_marks`): a hook may take
+a vital toward its hard mark but never past it (nor, past it already, any further), and the floor then lets her go to
+recovery as for anything else; it may never wound - no bleeding opened or worsened, no part's hit points lost, no bone
+broken, no burn or infection, no organ harmed, no poison, no drink - nor kill: whatever it did past that is put back at
+once (a death with what caused it), counted in `devices.GUARDED` and said once per kind and hook (`errors.note`, a kind's
+bug). Out of the world no body runs (her record keeps it as it was): a kind's `bg` works on `sm["med"]` - its contract,
+not watched by the guard; when she is back in the world the floor sees her body before her first procedure. What the
+floor cannot undo is a body past saving when it came (a wound bleeding faster than any recovery): the lethal guard sets
+her down, and a death within `FLOOR_WATCH` (two game hours) of the floor letting her out is said aloud
+(`hooks.on_death`), as is a death in a device (`hollow-death-in-device`: none should happen - a step that could kill is
+not run there, and what a hook did is put back).
 
 The marks lie past everything the kinds do in their normal work, so a working hive never meets them: the frame stops
 drawing at 0.32 blood loss (`STOP_LOSS`), fed kinds hold hunger and thirst under `FED_MAX` 0.45 and starvation and

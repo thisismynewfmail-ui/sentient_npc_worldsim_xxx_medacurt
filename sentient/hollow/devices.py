@@ -68,6 +68,7 @@ KINDS = {}
 VERB_CLASSES = ("info", "care", "sabotage", "release", "loot", "cosmetic")
 HIVE_VERB = "hive"
 REFUSED = {}                  # (kind, verb, why) -> times a player's verb was refused (each logged once: errors.note)
+GUARDED = {}                  # (kind, hook, what) -> times the guard put back what a kind's code did (Devices: run_hook, _act_kept)
 
 # The vital floor: no device kills.  Every body a device holds is watched for each way the body model can die in a step
 # (life/body.py _check_death: blood loss past 0.5, oxygen under 50 %, the core under 28 C or over 43 C, starvation or
@@ -77,7 +78,8 @@ REFUSED = {}                  # (kind, verb, why) -> times a player's verb was r
 #           else set down safely beside the device;
 #   clear - (under soft) the ease ends;
 #   and the lethal line itself, which no body step in a device may reach: a step that could carry a need to it is not
-#   run in the device - she is set down first, whatever the kind.  A death from a device's tick is impossible.
+#   run in the device - she is set down first, whatever the kind.  A kind's own hooks are held to the marks as well
+#   (run_hook, below: never past a hard mark in one call, never a wound, never a death).
 # The marks lie past everything the kinds do in their normal work (their own stops come first: the frame stops at 0.32
 # blood loss; fed kinds hold hunger and thirst under FED_MAX and dehydration and starvation at 0.2; the loom's and the
 # wheel's workers are fed at their places from the Nutrient Vine; the halls hold the core at 35.9-37.7 C), so in a
@@ -92,6 +94,7 @@ FLOOR = {                     # vital: (clear, soft, hard, lethal) - on its own 
 }
 RECOVERY = ("cradle", "berth")             # where a failing woman goes (Kind.recovery: these are never eased or let out)
 FED_BACK = 0.35               # a worker fed at her place eats until hunger and thirst are down to this (as at the basin)
+FLOOR_WATCH = 2 * GAME_HOUR   # clock s after the floor lets her out in which a death is said aloud (hooks.on_death)
 
 
 def register(cls):
@@ -272,6 +275,132 @@ def lethal_step(b, step, exertion=0.0):
     if 98.0 - min(spo2, nxt) >= FLOOR["air"][3] - 0.5:
         return "air"
     return None
+
+
+# ---------------------------------------------------------------------- the guard round a kind's own code
+# The floor above watches the body's own step.  A kind's hooks run code of its own on her body as well (on_enter, tick,
+# ease, catch_up - and a player's verb, act), and one call of them can do anything to it.  So the framework marks the
+# body before each such call and holds it to the marks after (hold_marks): a kind's hook may take a vital toward its hard
+# mark but never past it (nor, past it already, any further) - the floor then lets her go to recovery as for anything
+# else; a player's verb may not make any vital worse at all; and neither may ever wound (open or worsen a bleeding, harm a
+# part or an organ, poison her, make her drunk) or kill: whatever it did past that is put back at once, counted in GUARDED
+# and said once per kind and hook (errors.note: the kind's bug).
+def body_mark(b):
+    """What hold_marks compares a body to: the floor's vitals as the body keeps them, and its wounds."""
+    try:
+        return {"blood": _f(b.blood), "dehyd": _f(b.dehyd), "starve": _f(b.starve), "spo2": _f(b.spo2, 98.0),
+                "temp": _f(b.temp, 37.0), "toxin": _f(getattr(b, "toxin", 0.0)), "bac": _f(getattr(b, "bac", 0.0)),
+                "organs": {k: _f(v, 1.0) for k, v in (getattr(b, "organs", None) or {}).items()},
+                "parts": {k: (_f(p.get("hp")), _f(p.get("bleed")), bool(p.get("frac")), _f(p.get("burn")), _f(p.get("infect")))
+                          for k, p in (getattr(b, "parts", None) or {}).items() if isinstance(p, dict)},
+                "alive": bool(b.alive), "cause": b.cause_of_death, "conscious": _f(b.consciousness, 1.0),
+                "unconscious": bool(b.unconscious)}
+    except Exception:
+        return None
+
+
+def hold_marks(b, m, hard=True):
+    """Hold a body to its mark m (body_mark, taken before a kind's code ran): put back whatever that code did past what it
+    may.  hard=True (a kind's hook): each vital's need (FLOOR's scales) no higher than its hard mark, or than it was if it
+    was past it already; hard=False (a player's verb): no need higher than it was.  Either way never a wound - no bleeding
+    opened or worsened, no part's hit points lost, no bone broken, no burn, no infection, no organ harmed, no poison, no
+    drink - and a body the code killed is alive again (what killed it put back with the rest).  Returns what was put
+    back ([]: nothing)."""
+    if m is None or b is None:
+        return []
+    eps = 1e-9
+    out = []
+
+    def lim(vital, before):
+        return max(before, FLOOR[vital][2]) if hard else before
+    try:
+        bmax = max(1.0, _f(b.blood_max, 1.0))
+        loss0 = clamp(1.0 - m["blood"] / bmax)
+        top = lim("blood", loss0)
+        if 1.0 - _f(b.blood) / bmax > top + eps:
+            b.blood = bmax * (1.0 - top)
+            out.append("blood")
+        for k, vital in (("dehyd", "water"), ("starve", "food")):
+            top = lim(vital, m[k])
+            if _f(getattr(b, k)) > top + eps:
+                setattr(b, k, top)
+                out.append(vital)
+        top = lim("air", max(0.0, 98.0 - m["spo2"]))
+        if 98.0 - _f(b.spo2, 98.0) > top + eps:
+            b.spo2 = 98.0 - top
+            out.append("air")
+        top = lim("cold", max(0.0, 37.0 - m["temp"]))
+        if 37.0 - _f(b.temp, 37.0) > top + eps:
+            b.temp = 37.0 - top
+            out.append("cold")
+        top = lim("heat", max(0.0, m["temp"] - 37.0))
+        if _f(b.temp, 37.0) - 37.0 > top + eps:
+            b.temp = 37.0 + top
+            out.append("heat")
+        for k in ("toxin", "bac"):
+            if _f(getattr(b, k, 0.0)) > m[k] + eps:
+                setattr(b, k, m[k])
+                out.append(k)
+        organs = getattr(b, "organs", None) or {}
+        for k, v in m["organs"].items():
+            if _f(organs.get(k), 1.0) < v - eps:
+                organs[k] = v
+                if "organ" not in out:
+                    out.append("organ")
+        parts = getattr(b, "parts", None) or {}
+        for k, (hp, bleed, frac, burn, infect) in m["parts"].items():
+            p = parts.get(k)
+            if not isinstance(p, dict):
+                continue
+            hurt = False
+            if _f(p.get("hp")) < hp - eps:
+                p["hp"] = hp
+                hurt = True
+            if not frac and p.get("frac"):
+                p["frac"] = False                   # (no bone broken)
+                hurt = True
+            for key, was in (("burn", burn), ("infect", infect)):
+                if _f(p.get(key)) > was + eps:
+                    p[key] = was
+                    hurt = True
+            if hurt and "wound" not in out:
+                out.append("wound")
+            if _f(p.get("bleed")) > bleed + eps:
+                p["bleed"] = bleed
+                if "bleeding" not in out:
+                    out.append("bleeding")
+        if m["alive"] and not b.alive:
+            b.alive = True
+            b.cause_of_death = m["cause"]
+            b.consciousness = m["conscious"]
+            b.unconscious = m["unconscious"]
+            out.append("death")
+    except Exception:
+        errors.report("the Hollow's guard on a body")
+    return out
+
+
+def _guarded_note(kind, hook, put, who=None):
+    for what in put:
+        key = (kind, hook, what)
+        GUARDED[key] = GUARDED.get(key, 0) + 1
+    errors.note(("hollow-overshoot", kind, hook), "[hollow] %s's %s went past what a device may do to a body (%s%s): put "
+                "back - the kind's bug (and any more like it, counted in devices.GUARDED)"
+                % (kind, hook, ", ".join(put), (" - %s" % who) if who else ""))
+
+
+def run_hook(k, hook, n, fn, *args):
+    """Run one of kind k's hooks that may touch the body of n (held in the world: on_enter, tick, ease, catch_up) and hold
+    her body to the marks after it (hold_marks, hard): whatever it did past them is put back and said once per kind and
+    hook.  Returns what the hook returned; an exception goes on to the caller (after the body is held to the marks)."""
+    b = getattr(n, "body", None)
+    m = body_mark(b) if b is not None else None
+    try:
+        return fn(*args)
+    finally:
+        put = hold_marks(b, m, hard=True) if m is not None else []
+        if put:
+            _guarded_note(getattr(k, "kind", "?"), hook, put, getattr(n, "id", None))
 
 
 def cell_of(p):
@@ -717,7 +846,7 @@ class Devices:
             except Exception:
                 errors.report("a Hollow device: the crown", who=n.id)
         try:
-            k.on_enter(self.H, hive, dev, slot, n, ah, now)
+            run_hook(k, "on_enter", n, k.on_enter, self.H, hive, dev, slot, n, ah, now)    # (held to the marks: run_hook)
         except Exception:
             errors.report("a Hollow device: setting up", who=n.id)
         self.held.add(n.id)
@@ -1101,7 +1230,7 @@ class Devices:
             away = now - float(ah.get("last", now))
             if away > GAME_HOUR * 0.5:
                 try:
-                    k.catch_up(self.H, hive, dev, ah["slot"], n, ah, away, now)
+                    run_hook(k, "catch_up", n, k.catch_up, self.H, hive, dev, ah["slot"], n, ah, away, now)
                 except Exception:
                     errors.report("a Hollow device: catching up", who=n.id)
                 try:
@@ -1151,14 +1280,16 @@ class Devices:
             evs = []
             eased = bool(ah.get("ease")) and not getattr(k, "recovery", False)
             try:
-                # (her body failing - the vital floor's soft mark: the kind's ease instead of its procedure)
-                evs = (k.ease if eased else k.tick)(self.H, hive, dev, ah["slot"], n, ah, dtc, now) or []
+                # (her body failing - the vital floor's soft mark: the kind's ease instead of its procedure; either held
+                #  to the marks by run_hook - never past a hard mark in one call, never a wound)
+                evs = run_hook(k, "ease" if eased else "tick", n, k.ease if eased else k.tick,
+                               self.H, hive, dev, ah["slot"], n, ah, dtc, now) or []
             except Exception:
                 errors.report("a Hollow device: the procedure", who=n.id)
             if n.d.get("ahold") is not ah:
                 return                              # (the procedure moved her on: the Maw's intake)
             if self._floor(n, k, hive, dev, ah, rt, 0.0, now):
-                return                              # (what the procedure did to her took her past a hard mark: let go)
+                return                              # (what the procedure did to her took her to a hard mark: let go)
             n.d["med"] = n.d.get("med") or {}
             sm = mgr.index.get(n.id)
             if sm is not None:
@@ -1320,6 +1451,8 @@ class Devices:
         if H is None:
             return False
         name = n.d.get("name") or n.id
+        # (watched a while: a death soon after the floor let her out is said aloud - hooks.on_death, FLOOR_WATCH)
+        n.hollow_floor = (round(_f(now), 1), dev.get("kind"), vital, bool(lethal))
         if not lethal:
             a = dev.get("a") or [0, 0, 0]
             for kind in RECOVERY:

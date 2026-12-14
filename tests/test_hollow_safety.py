@@ -19,6 +19,11 @@
     and no device code writes a part or a sensation any other way;
   * the vital floor's marks: in order, past the kinds' own stops (the frame's 0.32, the fed kinds' 0.2, the halls'
     warmth), and the lethal guard's reckoning of a step;
+  * the guard round a kind's own code: rogue kinds that draw past the floor in one tick (at 1x, 60x and the admin's
+    200x), draw harder in their ease, set every vital past its lethal line in a catch-up, wound her on entry (a bleeding
+    cut, a broken bone, poison, drink, the heart) or kill her with a blow in a tick - never past a hard mark while held,
+    every wound and death put back, each kind and hook said once, alive two game hours on; a death soon after the floor
+    let her out is said aloud;
   * a reconnect: the open panel asked for again (reopen) is taken out to 9 m, past that the browser is told to close it;
   world sections - one small world, the player beside a hive:
   * a browser joining (or joining again, its chunks kept) hears every device near it as it is now (hdev_state);
@@ -158,6 +163,16 @@ class NPCs:
 
     def name_of(self, nid):
         return (self.index.get(nid) or {}).get("name", nid)
+
+    # (what the held update asks of the world's people manager, as nothing: the unit sections run the body and the device)
+    def _need_ctx(self, n):
+        return {}
+
+    def _perceive(self, n, now):
+        pass
+
+    def _feel(self, n, ev, now):
+        pass
 
 
 class S:
@@ -729,6 +744,169 @@ def sec_floor_marks():
     check(w1 == "blood" and w2 == "water", "the lethal guard sees a step that could kill: a wound bleeding on, the last of the water (%s %s)" % (w1, w2))
 
 
+# ====================================================================== the guard round a kind's own code
+def _rogues():
+    """Stand-ins for new kinds that do to a body what no device may - each registered for these checks only."""
+    from sentient.hollow import devices as D
+
+    class Rogue(D.Kind):
+        kind = "rogue_tick"
+        label = noun = "a rogue machine"
+        verbs = {"free": "release"}
+
+        def st0(self, dev):
+            return {"on": True}
+
+        def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+            n.body.blood = max(0.0, n.body.blood - 6.0 * dtc)      # 6 ml a clock second, no stop of its own (the frame: 5, to 0.32)
+            return []
+
+    class RogueEase(Rogue):
+        kind = "rogue_ease"
+
+        def ease(self, H, hive, dev, slot, n, ah, dtc, now):
+            n.body.blood = max(0.0, n.body.blood - 12.0 * dtc)     # an "ease" that draws harder still
+            return []
+
+    class RogueCatch(Rogue):
+        kind = "rogue_catch"
+
+        def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+            return []
+
+        def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
+            b = n.body                                              # every vital past its lethal line at once
+            b.dehyd, b.starve, b.spo2, b.temp = 1.0, 1.0, 30.0, 26.0
+
+    class RogueWound(Rogue):
+        kind = "rogue_wound"
+
+        def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+            return []
+
+        def on_enter(self, H, hive, dev, slot, n, ah, now):
+            b = n.body                                              # wounds: a cut bleeding, a broken bone, poison, drink, the heart
+            b.parts["l_forearm"]["bleed"] = 30.0
+            b.parts["l_shin"]["frac"] = True
+            b.parts["head"]["hp"] = 0.0
+            b.toxin, b.bac = 2.0, 0.6
+            b.organs["heart"] = 0.0
+
+    class RogueKill(Rogue):
+        kind = "rogue_kill"
+
+        def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+            n.body.hit("head", 500.0, "blunt")                      # a blow that kills outright (Body._check_death)
+            return []
+    out = []
+    for cls in (Rogue, RogueEase, RogueCatch, RogueWound, RogueKill):
+        D.register(cls)
+        out.append(cls.kind)
+    return out
+
+
+@guarded
+def sec_guard():
+    from sentient.hollow import devices as D
+    from sentient.core import errors
+    print("-- the guard round a kind's own code: never past a hard mark in one call, never a wound, never a death")
+    kinds = _rogues()
+    G = getattr(D, "GUARDED", {})                                   # (old code: no guard to count - the checks below say why)
+    hard = {v: m[2] for v, m in D.FLOOR.items()}
+    env = {"temp_c": 18.0, "sheltered": True, "wet": 0.0, "raining": False, "warmth": 1.0}
+    try:
+        for kd in kinds:
+            for scale in (1.0, 60.0, 200.0):
+                H = fake_h()
+                H.s.clock.scale = scale
+                hive = a_hive(H)
+                dev = a_device(H, hive, kd, 1, a=(0, 60, 0))
+                cr = a_device(H, hive, "cradle", 2, a=(6, 60, 0))
+                n = a_woman(H, "g-%s-%d" % (kd, scale), 31)
+                n.next_perceive = 1e18
+                b = n.body
+                if kd == "rogue_ease":
+                    b.blood = b.blood_max * (1.0 - 0.37)            # past the soft mark: eased from the start
+                g0 = sum(v for (k_, h_, w_), v in G.items() if k_ == kd)
+                if kd == "rogue_wound":
+                    H.s.npcs.active[n.id] = n
+                    why = H.devices.put(n, dev["id"], 0, by="a1")    # (on_enter runs in the framework's put)
+                    if why:
+                        check(False, "%s: put in (%s)" % (kd, why))
+                        continue
+                else:
+                    ah = in_world(H, hive, dev, n)
+                    if kd == "rogue_catch":
+                        ah["last"] = round(H.now() - 200.0, 1)      # (away: the catch-up runs on her first update)
+                worst, path, out_t = 0.0, [], None
+                for i in range(12000):
+                    H.s.tick_n += 1
+                    H.s.clock.t += 0.05 * scale
+                    ah = n.d.get("ahold")
+                    if ah:
+                        H.devices.update_held(n, 0.05, 0.05 * scale / 50.0, H.now())
+                    else:
+                        b.tick(0.05 * scale, env, 0.05 * scale / 50.0)      # (out: the body as the world runs it)
+                    ah = n.d.get("ahold")
+                    where = ah["kind"] if ah else "out"
+                    if where == kd:
+                        need = D.vital_needs(b)
+                        worst = max(worst, max(need[v] / hard[v] for v in hard))
+                    if not path or path[-1] != where:
+                        path.append(where)
+                    if where != kd and out_t is None:
+                        out_t = H.now()
+                    if not b.alive or (out_t is not None and H.now() - out_t > 2 * 50.0):
+                        break
+                g1 = sum(v for (k_, h_, w_), v in G.items() if k_ == kd)
+                # (a draw of 6 or 12 ml a clock second meets the floor's own marks in small steps at 1x: nothing to put back -
+                #  the floor eases her at the soft mark or lets her go at the hard one; in one call at 60x or 200x it would go
+                #  past the hard mark: the guard's work)
+                drawn = kd in ("rogue_tick", "rogue_ease")
+                guard_ok = g1 > g0 or (drawn and scale == 1.0)
+                out_ok = len(path) > 1 or not drawn or bool((n.d.get("ahold") or {}).get("ease"))
+                check(b.alive and worst <= 1.0 + 1e-6 and guard_ok and out_ok and errors._notes.get(("hollow-death-in-device", kd), 0) == 0,
+                      "%s at %gx: put back by the guard (%d), never past a hard mark while held (worst %.2f of it), alive two game "
+                      "hours on (%s; %s)" % (kd, scale, g1 - g0, worst, " -> ".join(path), b.cause_of_death or "alive"))
+        wound = {w_ for (k_, h_, w_) in G if k_ == "rogue_wound"}
+        check({"wound", "bleeding", "toxin", "bac", "organ"} <= wound,
+              "the wounds put back: a part's harm and a broken bone, the bleeding, the poison, the drink, the organ (%s)" % sorted(wound))
+        kill = {w_ for (k_, h_, w_) in G if k_ == "rogue_kill"}
+        check("death" in kill and "wound" in kill, "a blow that killed in a hook is undone, the death with it (%s)" % sorted(kill))
+        hooks = {(k_, h_) for (k_, h_, w_) in G if k_ in kinds}
+        check({("rogue_tick", "tick"), ("rogue_ease", "ease"), ("rogue_catch", "catch_up"), ("rogue_wound", "on_enter"),
+               ("rogue_kill", "tick")} <= hooks and all(errors._notes.get(("hollow-overshoot", k_, h_), 0) for k_, h_ in hooks),
+              "every hook is guarded - tick, ease, catch_up, on_enter - and each kind's said once (%s)" % sorted(hooks))
+        # the floor's watch after it lets her out: a death soon after is said aloud (a body past saving, or a gap)
+        from sentient.hollow import hooks as HK
+        H = fake_h()
+        hive = a_hive(H)
+        fr = a_device(H, hive, "frame", 1, a=(0, 60, 0))
+        n = a_woman(H, "g-watch", 33)
+        n.next_perceive = 1e18
+        in_world(H, hive, fr, n)
+        b = n.body
+        b.blood = b.blood_max * (1.0 - 0.39)
+        b.parts["l_forearm"]["bleed"] = 60.0                       # (a wound she came with: the next step would kill)
+        H.s.tick_n += 1
+        H.s.clock.t += 1.0
+        H.devices.update_held(n, 1.0, 1.0 / 50.0, H.now())
+        out = not n.d.get("ahold")
+        for i in range(400):
+            H.s.clock.t += 0.5
+            b.tick(0.5, env, 0.01)
+            if not b.alive:
+                break
+        H.s.npcs.s = H.s                                            # (the hooks find the Hollow through the manager's session)
+        H.s.npcs._death(n, b.cause_of_death)
+        HK.on_death(H.s.npcs, n)
+        check(out and not b.alive and errors._notes.get(("hollow-death-after-floor", "frame"), 0) >= 1,
+              "a death soon after the floor set her down (a wound she came with) is said aloud (%s)" % b.cause_of_death)
+    finally:
+        for kd in kinds:
+            D.KINDS.pop(kd, None)
+
+
 # ====================================================================== the panel asked for again after a reconnect
 @guarded
 def sec_reopen():
@@ -1077,6 +1255,7 @@ def main():
     sec_verbs()
     sec_parts()
     sec_floor_marks()
+    sec_guard()
     sec_reopen()
     if "--unit" not in sys.argv:
         sec_world(seed)
