@@ -36,4 +36,18 @@ for size in sys.argv[1:]:
             for z, ln in zip(range(z0, z1 + 1), plan_lines(h, feet, x0, x1, z0, z1, R)):
                 f.write("%4d %s\n" % (z, ln))
             f.write("\n")
+            # the deck's upper walking levels (tiers, balconies, the mezzanine, catwalks), cropped to what is walked there
+            import collections
+            by = collections.Counter(c[1] for c in R if feet < c[1] <= hi)
+            for yl in sorted((y for y, n in by.items() if n >= 40), reverse=True):
+                cs = [c for c in R if c[1] == yl]
+                ux0, ux1 = min(c[0] for c in cs) - 2, max(c[0] for c in cs) + 2
+                uz0, uz1 = min(c[2] for c in cs) - 2, max(c[2] for c in cs) + 2
+                f.write("=== %s %s upper level (feet %d, %d walked cells): x %d..%d, z %d..%d\n" % (
+                    size, dk, yl, len(cs), ux0, ux1, uz0, uz1))
+                ruler = "".join(("|" if x % 10 == 0 else " ") for x in range(ux0, ux1 + 1))
+                f.write("     " + ruler + "\n")
+                for z, ln in zip(range(uz0, uz1 + 1), plan_lines(h, yl, ux0, ux1, uz0, uz1, R)):
+                    f.write("%4d %s\n" % (z, ln))
+                f.write("\n")
     print(size, "written")

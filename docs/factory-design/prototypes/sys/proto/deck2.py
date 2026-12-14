@@ -96,6 +96,9 @@ def sanguine(h, c):
     for i in range(5):
         h.rail(70, -20 - i, z0 + 2 + i, high=1)
         h.rail(70, -20 - i, z1 - 2 - i, high=1)
+    # under the catwalk slab the west side opens only beside the step 2 above the floor: rail it
+    h.rail(66, -23, z0 + 5, high=1)
+    h.rail(66, -23, z1 - 5, high=1)
     oz = list(range(12, z1 - 2, 4))[:c["cap_orrery"]]
     for i, z in enumerate(oz):
         if i < c["orrery"]:

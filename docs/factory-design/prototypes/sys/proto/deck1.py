@@ -34,7 +34,23 @@ def build(h):
     catacomb(h, c)
     west_wing(h)
     stairs_down(h)
+    balcony_rails(h)
     stands(h, c)
+
+
+def balcony_rails(h):
+    """After every deck-1 carve (the west wing's corridor opens under the Bell-Well's rim): wherever a balcony meets
+    open air with no floor under it (the galleries' aisles, the dome's rim, the corridor's and the spoke's mouths) a rail
+    on the air side, 2 high from tier 3."""
+    for cells, fy, lev in getattr(h, "_balconies", ()):
+        for (x, z) in sorted(cells):
+            for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                q = (x + dx, z + dz)
+                if q in cells:
+                    continue
+                if h.g.get(q[0], fy, q[1]) == AIR and h.g.get(q[0], fy + 1, q[1]) == AIR \
+                        and h.g.get(q[0], fy - 1, q[1]) == AIR:
+                    h.rail(q[0], fy, q[1], high=2 if lev == 2 else 1)
 
 
 # --------------------------------------------------------------------------------------------------------- the column
@@ -287,22 +303,30 @@ def catacomb(h, c):
                 if lev == 1 and x in (3, 4, 5):
                     continue                                       # (the aisle run arrives here)
                 h.rail(x, fy, zr, high=2 if lev == 2 else 1)
-        # floor -> tier 2: a run up the aisle onto the bridge
+        # floor -> tier 2: a run up the aisle onto the bridge; its middle step (2 above the aisle) railed on both sides
         h.run([[(x, z) for x in range(3, 6)] for z in runz], F1 + 3, NORTH if end == "n" else SOUTH, carve=False)
+        for x in (2, 6):
+            h.rail(x, F1 + 2, runz[1], high=1)
         if levels == 3:
             # tier 2 -> tier 3: a run up the west strip onto the upper bridge, a rail along its open side
             h.run([[(x, z) for x in (-1, 0)] for z in runz], F1 + 6, NORTH if end == "n" else SOUTH, carve=False)
             for i, z in enumerate(runz):
                 h.rail(1, F1 + 6 - i, z, high=2)
+            # tier 3's edge over the run's foot (3 above tier 2)
+            zf = runz[-1] + (1 if end == "n" else -1)
+            for x in (-1, 0):
+                h.rail(x, F1 + 6, zf, high=1)
     # the well: balconies at tier 2 (and 3) round an open middle (r < 2.6), every strip joined to them
     for lev in range(1, levels):
         fy = F1 + 3 * lev
-        for (x, z) in set(disc_cells(wc[0], wc[1], 6.0)) | {(x, z) for x in range(-1, 10) for z in range(24, 37)}:
+        cells = set(disc_cells(wc[0], wc[1], 6.0)) | {(x, z) for x in range(-1, 10) for z in range(24, 37)}
+        for (x, z) in cells:
             d = math.hypot(x + 0.5 - wc[0], z + 0.5 - wc[1])
             if d > 2.6:
                 h.g.set(x, fy - 1, z, DECK)
             elif d > 1.6:
                 h.rail(x, fy, z, high=2)
+        h._balconies = getattr(h, "_balconies", []) + [(cells, fy, lev)]
     if c["carillon"]:
       _dev(h, "carillon", (4, F1, 30), NORTH, (4, F1, 32), "bell_well", "d1", fp=[3, -10, 29, 5, -7, 31],
          peal=[4.5, -8, 30.0])
