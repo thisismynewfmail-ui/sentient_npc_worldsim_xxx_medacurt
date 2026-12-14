@@ -37,6 +37,13 @@ EXTENT_BOX = {"small": (-20, -18, 79, 74), "medium": (-29, -22, 88, 82), "large"
 GATE = {"doors": [[x, 1, 1] for x in V1.GATE_X], "outside": [29, 1, -1], "inside": [29, 1, 3]}
 
 
+def half_of(size):
+    """The largest offset of a size's extent box from the core's centre (30, 30): what siting spaces hives by before the
+    plan is built (layout.md 18.1; the plan's own "half" is at most this)."""
+    x0, z0, x1, z1 = EXTENT_BOX.get(size, EXTENT_BOX["medium"])
+    return max(30 - x0, x1 + 1 - 30, 30 - z0, z1 + 1 - 30)
+
+
 # ------------------------------------------------------------------------------------------------------- devices' parts
 def part_block(name, standins=False):
     """A part's block id, or None when the registry does not have it (standins: a stand-in of the same shape - walk
@@ -184,6 +191,7 @@ def _assemble(h, R, blocks, t0):
         "extent": extent, "half": max(30 - extent[0], extent[2] + 1 - 30, 30 - extent[1], extent[3] + 1 - 30),
         "radius": round(radius + 4.0, 1),
         "decks": [dict(d) for d in DECKS2], "rooms": h.rooms, "segments": h.segments, "portals": h.portals, "links": h.links,
+        "seg_extra": h.seg_extra,
         "doors": doors, "devices": h.devices, "pens": h.pens, "belts": [c for ln in h.belt_lines for c in ln["cells"]],
         "belt_lines": h.belt_lines, "gullet": h.gullet, "gullets": h.gullets, "vaults": h.vaults, "tanks": h.tanks,
         "tubes": h.tubes, "alcoves": h.alcoves, "reserved": reserved, "stations": h.stations, "counts": dict(counts),

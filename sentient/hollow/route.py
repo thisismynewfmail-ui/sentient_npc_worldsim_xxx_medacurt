@@ -1,0 +1,674 @@
+"""Runtime routing in a v2 hive (layout.md 19): the plan's portal graph, routes planned over it as legs, each leg a small
+path search with its own budget, and the walkers that follow them.
+
+A v2 hive's halls lie too far apart, on too many decks, for one path search: a search straight from the gate to a deck-3
+stand expands thousands of nodes and the world spends 500 a tick on everyone's (npcs.PATH_BUDGET).  The plan cuts its
+walked cells into segments - rooms and their pieces, arcs of the rings and landings, levels, stair flights, doors - joined
+by portals (hive2/graph.py).  plan_route runs Dijkstra over the portals' cells and returns the legs: walk to the next
+portal's cell, a few hundred nodes at most each; the walker chains them (HollowAction.route for the hive's own people,
+LegWalk for captives, crowned workers and rescuers), so thirty legs read as one walk.
+
+v1 hives keep their own routing (alien_actions._ramp_legs, plain go): nothing here is used for a hive without gen 2.
+
+    deck_of(hive, pos) -> 0..3                                (0 the surface)
+    seg_at(H, hive, pos) -> segment id | None
+    plan_route(H, hive, frm, to, who=None, near=1.2, first_nodes=None) -> [Leg] | None
+    legs(H, hive, frm, to, who=None) -> [{"kind", "from", "to", "deck", "est_s"}]      (ECONOMY's adapter)
+    route_time(H, hive, frm, to, who=None) -> seconds | None
+    nearest_door(H, hive, frm, who=None) -> (cell before it, door id) | None           (nowhere further to go)
+    inside(H, hive, pos, pad) -> bool | None                   (None: no plan meta yet - the caller keeps its own rule)
+    LegWalk: go_route(npc, ctx, goal, near, run, who, fallback_nodes) and move() - the walkers' mixin
+
+The graph of a hive is made from its plan meta (H.plans[hid], kept for the session once the hive is compiled) the first
+time it is asked for; with no meta yet (a hive still being founded or restored) every function answers None and the
+walker falls back to its plain search, as before.
+"""
+import collections
+import heapq
+import math
+
+from ..world import blocks as B
+from .hive2.graph import RoomIndex, seg_rule, is_door, is_flight, DOOR_SEG
+
+DOOR_BID = B.bid("hollow_door")
+DOOR_LOCKED = B.DOOR_LOCKED
+
+LEG_MIN, LEG_MAX = 400, 3000     # per-leg node budget: clamp(60 * (|dx| + |dz| + 2|dy|) + 200)
+NEAR_LEG = 1.5                   # intermediate legs end this close to their portal's cell
+CACHE_N = 512                    # routes kept per hive (segment pair and walker's means)
+FAILS_BAD = 3                    # a leg failing this often in a row between two segments ...
+BAD_S = 90.0                     # ... marks the pair impassable this many clock seconds
+WALK_MPS, RUN_MPS = 1.35, 2.3    # route_time's paces (led, running)
+CAPSULE_MPS, CAPSULE_WAIT = 6.0, 4.0
+KEEPER = {"key": True, "slack_ok": False, "capsule": False}         # the hive's own people
+CAPTIVE = {"key": False, "slack_ok": True, "capsule": False}        # a captive making for the way out
+CALLED = {"key": False, "slack_ok": False, "capsule": False}        # a captive walked by a call: never through a door
+SURFACE_ROOMS = ("courtyard", "outside")
+
+
+class Leg(tuple):
+    """(cell, near, max_nodes, kind, pair): walk to `cell` (world) within `near` searching at most `max_nodes`; kind
+    "walk", "door" (the door ahead is shut to this walker but slack: she must force it) or "capsule" (a Throatway trip
+    from the stand reached by the leg before); `pair` (segment, segment) for the failure count."""
+    __slots__ = ()
+
+    def __new__(cls, cell, near, max_nodes, kind="walk", pair=None):
+        return tuple.__new__(cls, (tuple(cell), float(near), int(max_nodes), kind, pair))
+
+    cell = property(lambda s: s[0])
+    near = property(lambda s: s[1])
+    max_nodes = property(lambda s: s[2])
+    kind = property(lambda s: s[3])
+    pair = property(lambda s: s[4])
+
+
+def leg_budget(a, b, k=1.0):
+    """The nodes one leg may expand: 60 a block of its Manhattan length (a rise counted twice) + 200, kept in 400..3000
+    (k: the last leg, inside its goal's segment - round a row of machines to a stand between them - gets twice that)."""
+    n = (60 * (abs(a[0] - b[0]) + abs(a[2] - b[2]) + 2 * abs(a[1] - b[1])) + 200) * k
+    return int(max(LEG_MIN, min(LEG_MAX, n)))
+
+
+def deck_of(hive, pos):
+    """The deck a position is on by its height alone (0 the surface, 1-3 the decks below; layout.md 20.1)."""
+    yl = float(pos[1]) - float(hive["y"])
+    if yl >= -3:
+        return 0
+    if yl >= -15:
+        return 1
+    if yl >= -26:
+        return 2
+    return 3
+
+
+def _who(who):
+    w = dict(KEEPER)
+    if who:
+        w.update(who)
+    return (bool(w["key"]), bool(w["slack_ok"]), bool(w["capsule"]))
+
+
+def _d3(a, b):
+    return math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2)
+
+
+class HiveGraph:
+    """One v2 hive's portal graph in world terms (made from its plan meta, never saved)."""
+
+    def __init__(self, hive, plan):
+        self.plan = plan
+        self.hid = hive["id"]
+        w, d = int(plan.get("w", 60)), int(plan.get("d", 60))
+        self.w, self.d = w, d
+        self.rot = int(hive.get("rot", 0)) & 3
+        self.ox, self.oz, self.oy = int(hive["x"]) - w // 2, int(hive["z"]) - d // 2, int(hive["y"])
+        self.rooms = plan.get("rooms") or {}
+        self.rix = RoomIndex(self.rooms)
+        self.segs = plan.get("segments") or {}
+        self.extra = {}
+        for s, cells in (plan.get("seg_extra") or {}).items():
+            for c in cells:
+                self.extra[(int(c[0]), int(c[1]), int(c[2]))] = s
+        stand = {st["dev"]: tuple(st["stand"]) for st in plan.get("stations") or ()}
+        self.pa, self.pb, self.kind, self.door, self.cell, self.wcell, self.steps, self.fstand, self.trip = \
+            [], [], [], [], [], [], [], [], []
+        self.outs = collections.defaultdict(list)
+        for p in plan.get("portals") or ():
+            i = len(self.pa)
+            self.pa.append(p["a"])
+            self.pb.append(p["b"])
+            self.kind.append(p["kind"])
+            self.door.append(p.get("door"))
+            c = tuple(int(v) for v in p["cell"])
+            self.cell.append(c)
+            self.wcell.append(self.world(c))
+            self.steps.append(int(p.get("steps") or 0))
+            fs = stand.get(p.get("from")) if p["kind"] == "capsule" else None
+            self.fstand.append(fs)
+            self.trip.append(float(p.get("len") or 0.0) / CAPSULE_MPS + CAPSULE_WAIT if p["kind"] == "capsule" else 0.0)
+            self.outs[p["a"]].append(i)
+        self.sap = {d_["id"]: bool(d_.get("sap")) for d_ in plan.get("doors") or ()}
+        self.gate_out = tuple(int(v) for v in ((plan.get("gate") or {}).get("outside") or (29, 1, -1)))
+        ex = plan.get("extent") or [-6, -6, 65, 65]
+        self.ext = (ex[0], ex[1], ex[2], ex[3])
+        self.cache = collections.OrderedDict()
+        self.fails = {}
+        self.bad = {}
+
+    # -- frames --------------------------------------------------------------------------------------------------------
+    def world(self, c):
+        """A local cell's world cell."""
+        x, y, z = c
+        r, w, d = self.rot, self.w, self.d
+        if r == 1:
+            x, z = d - 1 - z, x
+        elif r == 2:
+            x, z = w - 1 - x, d - 1 - z
+        elif r == 3:
+            x, z = z, w - 1 - x
+        return (self.ox + x, self.oy + y, self.oz + z)
+
+    def local(self, pos):
+        """A world position's local cell (feet: as nav's feet cell)."""
+        X = int(math.floor(pos[0]))
+        Y = int(math.floor(float(pos[1]) + 0.05))
+        Z = int(math.floor(pos[2]))
+        rx, rz = X - self.ox, Z - self.oz
+        r, w, d = self.rot, self.w, self.d
+        if r == 1:
+            x, z = rz, d - 1 - rx
+        elif r == 2:
+            x, z = w - 1 - rx, d - 1 - rz
+        elif r == 3:
+            x, z = w - 1 - rz, rx
+        else:
+            x, z = rx, rz
+        return (x, Y - self.oy, z)
+
+    # -- segments ------------------------------------------------------------------------------------------------------
+    def seg_local(self, c):
+        s = self.extra.get(c)
+        if s is not None:
+            return s
+        _r, s = seg_rule(self.rix, self.rooms, c)
+        return s if s in self.segs else None
+
+    def seg_near(self, c, reach=2):
+        """The segment of a local cell, or of the nearest walked-looking cell round it (someone mid-step, in a device's
+        slot beside its stand, on a block's edge): (segment, cell) or (None, None)."""
+        s = self.seg_local(c)
+        if s is not None:
+            return s, c
+        x, y, z = c
+        for dy in (-1, 1, -2, 2):
+            q = (x, y + dy, z)
+            s = self.seg_local(q)
+            if s is not None:
+                return s, q
+        best = None
+        for r in range(1, reach + 1):
+            for dx in range(-r, r + 1):
+                for dz in range(-r, r + 1):
+                    if max(abs(dx), abs(dz)) != r:
+                        continue
+                    for dy in (0, -1, 1):
+                        q = (x + dx, y + dy, z + dz)
+                        s = self.seg_local(q)
+                        if s is not None:
+                            k = (dx * dx + dz * dz + 2 * dy * dy, q)
+                            if best is None or k < best[0]:
+                                best = (k, s, q)
+            if best is not None:
+                return best[1], best[2]
+        return None, None
+
+    def under(self, s):
+        """Is a segment below the surface (a deck's)?"""
+        e = self.segs.get(s)
+        return e is not None and int(e.get("deck", 0)) >= 1
+
+    def outside(self, s):
+        """A segment of the land round the walls (the plan's flat stand-in for whatever the land is): not the hive's."""
+        return s is None or s.startswith("outside#")
+
+    # -- doors ---------------------------------------------------------------------------------------------------------
+    def slack(self, hive, door):
+        """A sap door gone slack (ECONOMY's sap low): a walker without the key may force it."""
+        if not self.sap.get(door):
+            return False
+        st = (hive.get("doors") or {}).get(door)
+        return bool(isinstance(st, dict) and st.get("slack"))
+
+    def _edge(self, hive, j, p, who, now):
+        """The cost from a local point p (in portal j's first segment) through portal j, or None if this walker may not."""
+        key, slack_ok, capsule = who
+        until = self.bad.get((self.pa[j], self.pb[j]))
+        if until is not None and until > now:
+            return None
+        k = self.kind[j]
+        if k == "capsule":
+            if not capsule or self.fstand[j] is None:
+                return None
+            return _d3(p, self.fstand[j]) * 1.1 + self.trip[j]
+        c = _d3(p, self.cell[j]) * 1.1
+        b = self.pb[j]
+        if is_door(b):
+            if not key and not (slack_ok and self.slack(hive, b[len(DOOR_SEG):])):
+                return None
+            c += 1.5
+        elif is_flight(b):
+            c += 1.4 * self.steps[j]
+        return c
+
+    # -- planning ------------------------------------------------------------------------------------------------------
+    def search(self, hive, sa, pa, sb, pb, who, now):
+        """Dijkstra over the portals from point pa in segment sa to point pb in segment sb: the portals' indices in
+        order, or None.  Cached per (sa, sb, means)."""
+        ck = (sa, sb) + who
+        if ck in self.cache:
+            self.cache.move_to_end(ck)
+            return self.cache[ck]
+        GOAL = -1
+        dist = {}
+        prev = {}
+        pq = []
+        for j in self.outs.get(sa, ()):
+            c = self._edge(hive, j, pa, who, now)
+            if c is not None and c < dist.get(j, 1e18):
+                dist[j] = c
+                prev[j] = None
+                heapq.heappush(pq, (c, j))
+        found = None
+        while pq:
+            dd, i = heapq.heappop(pq)
+            if dd > dist.get(i, 1e18) + 1e-9:
+                continue
+            if i == GOAL:
+                found = dd
+                break
+            b = self.pb[i]
+            if b == sb:
+                g = dd + _d3(self.cell[i], pb) * 1.1
+                if g < dist.get(GOAL, 1e18):
+                    dist[GOAL] = g
+                    prev[GOAL] = i
+                    heapq.heappush(pq, (g, GOAL))
+            for j in self.outs.get(b, ()):
+                c = self._edge(hive, j, self.cell[i], who, now)
+                if c is None:
+                    continue
+                nd = dd + c
+                if nd < dist.get(j, 1e18):
+                    dist[j] = nd
+                    prev[j] = i
+                    heapq.heappush(pq, (nd, j))
+        out = None
+        if found is not None:
+            seq = []
+            i = prev[GOAL]
+            while i is not None:
+                seq.append(i)
+                i = prev[i]
+            out = tuple(reversed(seq))
+        self.cache[ck] = out
+        while len(self.cache) > CACHE_N:
+            self.cache.popitem(last=False)
+        return out
+
+    def legs_of(self, seq, pa, near, goal_w, who, sb):
+        key = who[0]
+        out = []
+        prev = pa
+        for j in seq:
+            if self.kind[j] == "capsule":
+                st = self.fstand[j]
+                out.append(Leg(self.world(st), 1.0, leg_budget(prev, st), "walk", (self.pa[j], self.pa[j])))
+                out.append(Leg(self.wcell[j], 1.0, 0, "capsule", (self.pa[j], self.pb[j])))
+                prev = self.cell[j]
+                continue
+            kind = "door" if (is_door(self.pb[j]) and not key) else "walk"
+            out.append(Leg(self.wcell[j], NEAR_LEG, leg_budget(prev, self.cell[j]), kind, (self.pa[j], self.pb[j])))
+            prev = self.cell[j]
+        lg = self.local(goal_w)
+        out.append(Leg(goal_w, near, leg_budget(prev, lg, 2.0), "walk", (sb, sb)))
+        return out
+
+    def clear(self):
+        self.cache.clear()
+
+    # -- inside ----------------------------------------------------------------------------------------------------------
+    def inside(self, pos, pad=0.0):
+        """Within the compound's surface zone (the core's box, the surface band) or inside a room's box (its floor - 1 to
+        its top + 1; horizontally +- pad) - so the land over the deep wings is not inside (layout.md 20.2)."""
+        x, y, z = self.local(pos)
+        p = float(pad or 0.0)
+        ex = self.ext
+        if not (ex[0] - p - 1 <= x <= ex[2] + p + 1 and ex[1] - p - 1 <= z <= ex[3] + p + 1):
+            return False
+        if -3 <= y <= 20 and -p <= x <= 59 + p and -p <= z <= 59 + p:
+            return True
+        rix = self.rix
+        rooms = self.rooms
+        pi = int(math.ceil(p))
+        seen = set()
+        for bx in range((x - pi) >> 3, ((x + pi) >> 3) + 1):
+            for bz in range((z - pi) >> 3, ((z + pi) >> 3) + 1):
+                for k in rix.buckets.get((bx, bz), ()):
+                    if k in seen:
+                        continue
+                    seen.add(k)
+                    b = rooms[k]["box"]
+                    if b[1] - 1 <= y <= b[4] + 1 and b[0] - p <= x <= b[3] + p and b[2] - p <= z <= b[5] + p:
+                        return True
+        return False
+
+    def room_at(self, pos):
+        return self.rix.room_of(self.local(pos))
+
+
+# ====================================================================== the graphs of the session's hives
+def graph(H, hive):
+    """The hive's graph (made once from its plan meta), or None: a v1 hive, or no meta yet."""
+    if hive is None or int(hive.get("gen", 1) or 1) < 2:
+        return None
+    plan = (getattr(H, "plans", None) or {}).get(hive["id"])
+    if not plan or not plan.get("portals"):
+        return None
+    gs = getattr(H, "_graphs", None)
+    if gs is None:
+        gs = H._graphs = {}
+    g = gs.get(hive["id"])
+    if g is None or g.plan is not plan:
+        g = gs[hive["id"]] = HiveGraph(hive, plan)
+    return g
+
+
+def _now(H):
+    try:
+        return float(H.now())
+    except Exception:
+        return 0.0
+
+
+def seg_at(H, hive, pos):
+    g = graph(H, hive)
+    if g is None:
+        return None
+    return g.seg_near(g.local(pos))[0]
+
+
+def inside(H, hive, pos, pad=0.0):
+    g = graph(H, hive)
+    return None if g is None else g.inside(pos, pad)
+
+
+def plan_route(H, hive, frm, to, who=None, near=1.2, first_nodes=None):
+    """The legs of a walk from frm (a position) to `to` (a cell) in a v2 hive, at least one end below the surface, or
+    None: no graph (a v1 hive, no meta yet), both ends on the surface or outside (the caller's own search does), or no way
+    for this walker (a locked door between, the pair of segments marked bad).  An end outside the hive's walls goes by
+    the gate's outside: a first leg there (first_nodes, the caller's budget) or a last leg from it."""
+    g = graph(H, hive)
+    if g is None or to is None:
+        return None
+    w = _who(who)
+    la = g.local(frm)
+    goal_w = (int(math.floor(to[0])), int(math.floor(to[1] + (0.05 if isinstance(to[1], float) else 0))), int(math.floor(to[2])))
+    lb = g.local(goal_w)
+    sa, ca = g.seg_near(la)
+    sb, cb = g.seg_near(lb)
+    if not (g.under(sa) or g.under(sb)):
+        return None
+    pre, post = [], []
+    if g.outside(sa):
+        go_w = g.world(g.gate_out)
+        pre = [Leg(go_w, 1.5, int(first_nodes or LEG_MAX), "walk", None)]
+        ca = g.gate_out
+        sa = g.seg_local(ca)
+    if g.outside(sb):
+        go_w = g.world(g.gate_out)
+        post = [Leg(goal_w, near, int(first_nodes or LEG_MAX), "walk", None)]
+        cb = g.gate_out
+        sb = g.seg_local(cb)
+        goal_in, near_in = go_w, 1.5
+    else:
+        goal_in, near_in = goal_w, near
+    if sa is None or sb is None:
+        return None
+    if sa == sb:
+        return pre + [Leg(goal_in, near_in, leg_budget(ca, cb, 2.0), "walk", (sa, sb))] + post
+    seq = g.search(hive, sa, ca, sb, cb, w, _now(H))
+    if seq is None:
+        return None
+    return pre + g.legs_of(seq, ca, near_in, goal_in, w, sb) + post
+
+
+def note_leg(H, hive, pair, ok):
+    """A leg walked (ok) or failed: three failures in a row between two segments mark the pair bad for 90 s."""
+    g = graph(H, hive)
+    if g is None or not pair or pair[0] == pair[1]:
+        return
+    if ok:
+        g.fails.pop(pair, None)
+        return
+    n = g.fails.get(pair, 0) + 1
+    g.fails[pair] = n
+    if n >= FAILS_BAD:
+        g.fails.pop(pair, None)
+        g.bad[pair] = _now(H) + BAD_S
+        g.clear()
+
+
+def doors_changed(H, hive):
+    """A door's slack state changed (or a portal's cell was broken): the routes are planned afresh."""
+    g = graph(H, hive)
+    if g is not None:
+        g.clear()
+
+
+def _leg_len(a, b):
+    return math.dist(a, b) * 1.1
+
+
+RIDER = {"key": True, "slack_ok": False, "capsule": True}           # ECONOMY's Keeper: walks, and rides the Throatway
+
+
+def route_time(H, hive, frm, to, who=None, run=False):
+    """How long the walk takes (s): the legs' lengths at a led pace (running: 2.3 m/s) and the capsule trips.  who: a
+    Keeper's who rides (RIDER) by default."""
+    lg = plan_route(H, hive, frm, to, who if who is not None else RIDER)
+    if lg is None:
+        return None
+    t = 0.0
+    prev = tuple(frm)
+    for leg in lg:
+        if leg.kind == "capsule":
+            g = graph(H, hive)
+            t += (math.dist(prev, leg.cell) / CAPSULE_MPS + CAPSULE_WAIT) if g is not None else 0.0
+        else:
+            t += _leg_len(prev, leg.cell) / (RUN_MPS if run else WALK_MPS)
+        prev = leg.cell
+    return t
+
+
+def legs(H, hive, frm, to, who=None):
+    """ECONOMY's view of a route (layout.md 1.1): consecutive walk legs on one deck merged into one entry, stair flights
+    as "stair", capsule trips as they are; each with its time.  None: no route."""
+    lg = plan_route(H, hive, frm, to, who if who is not None else RIDER)
+    if lg is None:
+        return None
+    out = []
+    prev = tuple(frm)
+    for leg in lg:
+        pair = leg.pair or (None, None)
+        if leg.kind == "capsule":
+            kind = "capsule"
+            est = math.dist(prev, leg.cell) / CAPSULE_MPS + CAPSULE_WAIT
+        else:
+            kind = "stair" if (is_flight(pair[1]) or is_flight(pair[0])) else "walk"
+            est = _leg_len(prev, leg.cell) / WALK_MPS
+        deck = deck_of(hive, leg.cell)
+        if out and kind == "walk" and out[-1]["kind"] == "walk" and out[-1]["deck"] == deck:
+            out[-1]["to"] = list(leg.cell)
+            out[-1]["est_s"] = round(out[-1]["est_s"] + est, 2)
+        elif out and kind == "stair" and out[-1]["kind"] == "stair":
+            out[-1]["to"] = list(leg.cell)
+            out[-1]["est_s"] = round(out[-1]["est_s"] + est, 2)
+        else:
+            out.append({"kind": kind, "from": [round(v, 2) for v in prev], "to": list(leg.cell), "deck": deck,
+                        "est_s": round(est, 2)})
+        prev = leg.cell
+    return out
+
+
+def nearest_door(H, hive, frm, who=None, to=None):
+    """With no way out for her: the first door on the way out (to the gate's inside, or `to`) that she cannot pass - the
+    cell before it on her side, and the door's id - or None (no graph, or nothing shut between).  A captive with the
+    seal-doors shut pounds on that one: the gate's behaviour, moved inward."""
+    g = graph(H, hive)
+    if g is None:
+        return None
+    w = _who(who or CAPTIVE)
+    sa, ca = g.seg_near(g.local(frm))
+    if sa is None:
+        return None
+    if to is None:
+        gi = (g.plan.get("gate") or {}).get("inside") or (29, 1, 3)
+        cb = tuple(int(v) for v in gi)
+    else:
+        cb = g.local(to)
+    sb, cb = g.seg_near(cb)
+    if sb is None or sb == sa:
+        return None
+    seq = g.search(hive, sa, ca, sb, cb, (True, False, False), _now(H))
+    if not seq:
+        return None
+    for j in seq:
+        b = g.pb[j]
+        if not is_door(b):
+            continue
+        door = b[len(DOOR_SEG):]
+        if w[0] or (w[1] and g.slack(hive, door)):
+            continue
+        back = next((k for k in g.outs.get(b, ()) if g.pb[k] == g.pa[j]), None)
+        return (g.wcell[back] if back is not None else g.wcell[j]), door
+    return None
+
+
+# ====================================================================== the walkers' mixin
+class LegWalk:
+    """For actions outside HollowAction (captives', crowned workers', rescuers'): put before the Action base.
+
+    go_route(npc, ctx, goal, near, run, who, fallback_nodes) plans a route in the hive the walker stands in (or the goal
+    lies in) and goes to its first leg, keeping the rest; with no route (a v1 hive, no meta, both ends on the surface,
+    no way for her) it is go() with the old budget.  move() chains the legs: on arriving at one it goes on to the next
+    in the same tick ("stuck" if that fails at once); a "door" leg's end returns "door" (the caller forces it or pounds
+    on it), a capsule leg returns "capsule" (the caller hands over)."""
+
+    def go(self, npc, ctx, goal, near=0.0, run=False, max_nodes=5000):
+        leg = getattr(self, "leg_cur", None)
+        if leg is not None and (goal is None or tuple(int(math.floor(v)) for v in goal[:3]) != leg.cell):
+            self.leg_cur = None                     # (a walk of its own: the route it was on is given up)
+            self.legs = []
+        return super().go(npc, ctx, goal, near=near, run=run, max_nodes=max_nodes)
+
+    def _leg_hive(self, ctx, npc, goal):
+        H = getattr(ctx.s, "hollow", None)
+        if H is None or not getattr(H, "hives", None):
+            return H, None
+        hive = None
+        try:
+            hive = H.hive_of(npc)
+        except Exception:
+            hive = None
+        if hive is None or int(hive.get("gen", 1) or 1) < 2:
+            hive = None
+            for h in H.hives.values():
+                if int(h.get("gen", 1) or 1) >= 2 and not h.get("dead") and \
+                        (math.hypot(npc.pos[0] - h["x"], npc.pos[2] - h["z"]) <= float(h.get("r", 44.0)) + 8.0 or
+                         math.hypot(goal[0] - h["x"], goal[2] - h["z"]) <= float(h.get("r", 44.0)) + 8.0):
+                    hive = h
+                    break
+        return H, hive
+
+    def go_route(self, npc, ctx, goal, near=1.2, run=False, who=None, fallback_nodes=6000):
+        self.legs = []
+        self.leg_cur = None
+        self.leg_hive = None
+        if goal is None:
+            return False
+        H, hive = self._leg_hive(ctx, npc, goal)
+        lg = None
+        if hive is not None:
+            try:
+                lg = plan_route(H, hive, npc.pos, goal, who=who, near=near, first_nodes=fallback_nodes)
+            except Exception:
+                from ..core import errors
+                errors.report("the Hollow: planning a route", who=getattr(npc, "id", None))
+                lg = None
+        if not lg:
+            return self.go(npc, ctx, goal, near=near, run=run, max_nodes=fallback_nodes)
+        self.leg_hive = (H, hive)
+        self.leg_run = run
+        return self._leg_go(npc, ctx, list(lg))
+
+    def _leg_go(self, npc, ctx, lg):
+        while lg:
+            leg = lg.pop(0)
+            self.leg_cur = leg
+            self.legs = lg
+            if leg.kind == "capsule":
+                return True
+            if self.go(npc, ctx, leg.cell, near=leg.near, run=getattr(self, "leg_run", False), max_nodes=leg.max_nodes):
+                return True
+            self._leg_note(False)
+            return False
+        return True
+
+    def _leg_note(self, ok):
+        lh = getattr(self, "leg_hive", None)
+        leg = getattr(self, "leg_cur", None)
+        if lh and leg is not None and leg.pair:
+            try:
+                note_leg(lh[0], lh[1], leg.pair, ok)
+            except Exception:
+                pass
+
+    def _door_shut(self, ctx, leg):
+        """Does the door this leg ends at still stand shut and locked (any of its cells)?"""
+        lh = getattr(self, "leg_hive", None)
+        pair = leg.pair or (None, None)
+        did = pair[1][len(DOOR_SEG):] if is_door(pair[1]) else None
+        if not lh or did is None:
+            return True
+        hive = lh[1]
+        w = ctx.s.world
+        for d in (hive.get("a") or {}).get("doors") or ():
+            if d.get("id") != did:
+                continue
+            for c in d.get("cells") or ():
+                if not c:
+                    continue
+                b = w.get(c[0], c[1], c[2])
+                if b and b == DOOR_BID:
+                    m = w.get_meta(c[0], c[1], c[2])
+                    if m & DOOR_LOCKED and not m & 4:
+                        return True
+            return False
+        return True
+
+    def next_leg(self, npc, ctx):
+        """On to the leg after the current one (a caller that forced a door, or rode a capsule)."""
+        lg = list(getattr(self, "legs", None) or ())
+        if not lg:
+            self.leg_cur = None
+            return False
+        return self._leg_go(npc, ctx, lg)
+
+    def move(self, npc, ctx, dt):
+        r = super().move(npc, ctx, dt)
+        leg = getattr(self, "leg_cur", None)
+        if leg is None:
+            return r
+        if r == "stuck":
+            self._leg_note(False)
+            self.legs = []
+            self.leg_cur = None
+            return r
+        if r != "arrived":
+            return r
+        self._leg_note(True)
+        if leg.kind == "door" and self._door_shut(ctx, leg):
+            return "door"                           # (shut to her, though slack: hers to force - the caller's)
+        lg = list(getattr(self, "legs", None) or ())
+        if not lg:
+            self.leg_cur = None
+            return "arrived"
+        if lg[0].kind == "capsule":
+            self.leg_cur = lg.pop(0)
+            self.legs = lg
+            return "capsule"
+        if not self._leg_go(npc, ctx, lg):
+            self.legs = []
+            self.leg_cur = None
+            return "stuck"
+        return "moving"

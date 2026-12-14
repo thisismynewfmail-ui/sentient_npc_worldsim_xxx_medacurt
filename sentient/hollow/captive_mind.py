@@ -44,6 +44,7 @@ from ..ai import situation as SIT
 from ..ai import rating as R
 from ..items import items as I
 from . import is_hollow
+from . import route as ROUTE
 
 # ====================================================================== the lines (captive_lines.py is optional)
 _CL = None
@@ -2922,10 +2923,12 @@ def _gate_goal(ctx, npc):
 
 
 @A.register
-class HollowEscape(A.Escape):
+class HollowEscape(ROUTE.LegWalk, A.Escape):
     """Loose in a hive: for the gate.  She cannot know that its seal-doors open only to the hive's own sigil until she
     tries them - then she pounds on them, shouts, and her hope falls (the gate is not a way out today).  Outside the
-    walls, as anyone escaping: home, or anywhere away from them."""
+    walls, as anyone escaping: home, or anywhere away from them.  In a v2 hive's decks the way to the gate goes leg by
+    leg (route.py) through any seal-door gone slack; with them all shut she runs to the first one between her and the
+    gate - the ramp's foot, the Masks' Stair, a tower's door - and pounds on that instead."""
     name = "hollow_escape"
     label = "running for the gate"
     group = "safety"
@@ -2942,6 +2945,18 @@ class HollowEscape(A.Escape):
         self.cur = None
         self.mover = self.search = None
         self.said = False
+        H = _H(ctx)
+        hive = _hive(H, npc) if H is not None else None
+        if hive is not None and int(hive.get("gen", 1) or 1) >= 2:
+            try:
+                way = ROUTE.plan_route(H, hive, npc.pos, goal, who=ROUTE.CAPTIVE, near=1.5, first_nodes=6000)
+                if way is None:
+                    nd = ROUTE.nearest_door(H, hive, npc.pos, ROUTE.CAPTIVE, to=goal)
+                    if nd is not None:
+                        return self.go_route(npc, ctx, list(nd[0]), near=1.2, run=True, who=ROUTE.CAPTIVE, fallback_nodes=6000)
+            except Exception:
+                errors.report("the Hollow: a captive's way out", who=npc.id)
+            return self.go_route(npc, ctx, goal, near=1.5, run=True, who=ROUTE.CAPTIVE, fallback_nodes=6000)
         return self.go(npc, ctx, goal, near=1.5, run=True, max_nodes=6000)
 
     def step(self, npc, ctx, dt):
@@ -2951,7 +2966,7 @@ class HollowEscape(A.Escape):
         if self.phase == "go":
             r = self.move(npc, ctx, dt)
             npc.anim = "run" if self.mover is not None else "idle"
-            if r in ("arrived", "stuck"):
+            if r in ("arrived", "stuck", "door", "capsule"):
                 self.phase = "door"
                 self.ct = 0.0
                 npc.vel[0] = npc.vel[2] = 0.0

@@ -31,6 +31,7 @@ from ..ai import perception as P
 from ..items import items as I
 from ..life.memory import GAME_HOUR
 from . import ADULT, is_hollow, masked, target_ok, player_hidden, PEN_ROOM, pen_room
+from . import route as ROUTE
 
 L_TETHER = 4.2              # the tow tether's length (holds.TETHER_LEN)
 REACH = 1.6                 # arm's reach: the strip reflex, a Keeper's sting
@@ -859,11 +860,26 @@ class HollowAction(A.Action):
             npc.anim = "idle"
         return r
 
-    # -- the hive's levels: by way of its ramp -------------------------------------------------------------------
+    # -- the hive's levels: by way of its ramp (v1), leg by leg over its portal graph (v2) ----------------------------
     def route(self, npc, ctx, goal, near=0.0, run=False, max_nodes=5000):
-        """go() - by way of the hive's ramp when the goal is on another of its levels (a search straight at a goal under
-        the floor would wander all the level above it first)."""
+        """go() - in a v2 hive (gen 2) leg by leg over the plan's portal graph (route.py: each leg a small search with its
+        own budget) whenever either end is below the surface; in a v1 hive by way of its ramp when the goal is on its
+        other level (a search straight at a goal under the floor would wander all the level above it first).  No route
+        (no plan meta yet, no way): go() with the caller's budget, as before."""
         self.via = []
+        self.leg_cur = None
+        hive = getattr(self, "hive", None)
+        if goal is not None and hive is not None and int(hive.get("gen", 1) or 1) >= 2:
+            legs = None
+            try:
+                legs = ROUTE.plan_route(getattr(self, "H", None), hive, npc.pos, goal, who=ROUTE.KEEPER, near=near,
+                                        first_nodes=max_nodes)
+            except Exception:
+                errors.report("the Hollow: planning a route", who=getattr(npc, "id", None))
+            if legs:
+                self.via_run, self.via_nodes = run, max_nodes
+                return self._leg_go(npc, ctx, list(legs))
+            return self.go(npc, ctx, goal, near=near, run=run, max_nodes=max_nodes)
         legs = self._ramp_legs(npc, goal) if goal is not None else None
         if legs:
             self.via = legs[1:] + [(tuple(int(math.floor(v)) for v in goal), near)]
@@ -871,9 +887,32 @@ class HollowAction(A.Action):
             return self.go(npc, ctx, legs[0][0], near=legs[0][1], run=run, max_nodes=max_nodes)
         return self.go(npc, ctx, goal, near=near, run=run, max_nodes=max_nodes)
 
+    def go(self, npc, ctx, goal, near=0.0, run=False, max_nodes=5000):
+        leg = getattr(self, "leg_cur", None)
+        if leg is not None and (goal is None or tuple(int(math.floor(v)) for v in goal[:3]) != leg.cell):
+            self.leg_cur = None                     # (a walk of its own: the v2 route it was on is given up)
+            self.via = []
+        return A.Action.go(self, npc, ctx, goal, near=near, run=run, max_nodes=max_nodes)
+
+    def _leg_go(self, npc, ctx, legs):
+        """On to the next of a v2 route's legs (the rest kept in via); False when its search fails at once."""
+        while legs:
+            leg = legs.pop(0)
+            self.leg_cur = leg
+            self.via = legs
+            if leg.kind == "capsule":
+                continue                            # (a Throatway trip: the hive's people walk instead until ECONOMY rides)
+            if self.go(npc, ctx, leg.cell, near=leg.near, run=getattr(self, "via_run", False), max_nodes=leg.max_nodes):
+                return True
+            ROUTE.note_leg(self.H, self.hive, leg.pair, False)
+            self.via = []
+            self.leg_cur = None
+            return False
+        return True
+
     def _ramp_legs(self, npc, goal):
         """The ramp's ends to pass, when the goal is on the hive's other level (its deck below, its courtyard - or anywhere
-        outside it - above)."""
+        outside it - above).  (v1 hives.)"""
         H, hive = getattr(self, "H", None), getattr(self, "hive", None)
         if hive is None:
             return None
@@ -896,6 +935,23 @@ class HollowAction(A.Action):
 
     def move(self, npc, ctx, dt):
         r = A.Action.move(self, npc, ctx, dt)
+        leg = getattr(self, "leg_cur", None)
+        if leg is not None:
+            # a v2 route: the next leg in the same tick (no stop between them); a failed leg counted against its segments
+            if r == "stuck":
+                ROUTE.note_leg(self.H, self.hive, leg.pair, False)
+                self.via = []
+                self.leg_cur = None
+                return r
+            if r != "arrived":
+                return r
+            ROUTE.note_leg(self.H, self.hive, leg.pair, True)
+            if not self.via:
+                self.leg_cur = None
+                return r
+            if not self._leg_go(npc, ctx, list(self.via)):
+                return "stuck"
+            return "moving"
         if r == "arrived" and getattr(self, "via", None):
             c, near = self.via.pop(0)
             if not self.go(npc, ctx, c, near=near, run=getattr(self, "via_run", False), max_nodes=getattr(self, "via_nodes", 5000)):
@@ -1106,7 +1162,14 @@ class HollowPatrol(HollowAction):
     group = "work"
 
     def begin(self, npc, ctx):
-        self.pts = [p for p in (self.hive.get("a") or {}).get("patrol") or () if p]
+        a = self.hive.get("a") or {}
+        self.pts = [p for p in a.get("patrol") or () if p]
+        if a.get("patrols") and int(self.hive.get("gen", 1) or 1) >= 2:
+            # (v2) the round of the deck it stands on: the surface's, deck 1's halls, the ring of deck 2 or 3
+            dk = ROUTE.deck_of(self.hive, npc.pos)
+            pts = a["patrols"][dk] if 0 <= dk < len(a["patrols"]) else None
+            if pts:
+                self.pts = [p for p in pts if p]
         if not self.pts:
             return False
         self.i = min(range(len(self.pts)), key=lambda k: hd(npc.pos, centre(self.pts[k])))

@@ -3,17 +3,26 @@
 Segments: every room's walked cells, split so no segment is long - a room longer than 24 along its long axis into
 ceil(L / 24) equal pieces, the Long Throat rings into 16 arcs of 22.5 degrees, the landings into 8 arcs, cells standing
 more than one above the room's floor into one segment per level (catwalks, balconies, the mezzanine), each connected run
-of stair cells (a flight) its own segment, the surface into four quadrants; a connector cell outside every room joins the
-segment the walk reaches it from.  Portals: every move of the build's walk (nav's own moves) between two segments; the
-portal's cell is the median of those boundary cells on the second segment's side (never a device's part).
+of stair cells (a flight) its own segment ("flight<n>"), every door its own segment ("door@<door id>": the gate's, the
+pens', the seal-doors' - so a walker without the key meets the door on the graph and not only in the search), the surface
+into four quadrants; a connector cell outside every room joins the segment the walk reaches it from; the parts of a
+piece a door or a wall cuts apart are segments of their own ("<segment>~<n>").  Portals: every move
+of the build's walk (nav's own moves) between two segments; the portal's cell is the median of those boundary cells on
+the second segment's side (never a device's part).
+
+The rule a cell's segment follows (`seg_rule`: the smallest room holding it, then its piece, arc or level) is what the
+router applies at run time (route.py); the cells the walk put elsewhere - flights, doors, connectors - are kept in
+`seg_extra` ({segment: [cells]}) so the lookup is exact on every walked cell without a table of them all.
 """
 import collections
 import math
 
 from ...world import blocks as B
+from .. import hive_gen as V1
 from .build import AX
 
 SEG_MAX = 24
+DOOR_SEG = "door@"                # a door's own segment: "door@gate", "door@pen:1", "door@door:3"
 SEES = (("bell_well", "shelf_n"), ("bell_well", "shelf_s"), ("shelf_n", "shelf_s"), ("sanguine", "sanguine_catwalk"),
         ("paddock", "hub"), ("loom_hall", "atelier_hands"), ("courtyard", "paddock"), ("courtyard", "light_shaft"))
 
@@ -42,6 +51,41 @@ class RoomIndex:
         return None
 
 
+def is_flight(s):
+    """A stair flight's segment ("flight<n>": not a room whose name happens to start so, as the Flight Works)."""
+    return bool(s) and s.startswith("flight") and s[6:].isdigit()
+
+
+def is_door(s):
+    return bool(s) and s.startswith(DOOR_SEG)
+
+
+def seg_rule(rix, rooms, c):
+    """(room, segment) of a cell by the rule alone (the smallest room's piece, arc or level; above the surface outside
+    every room the courtyard's or the outside's quadrant); (None, None) for a cell below it outside every room."""
+    r = rix.room_of(c)
+    if r is None:
+        if c[1] < 1:
+            return None, None
+        r = "courtyard" if (2 <= c[0] <= 57 and 2 <= c[2] <= 57) else "outside"
+    return r, _seg(rooms, r, c)
+
+
+def door_cells(h):
+    """{cell: door id} for every door a walker can meet: the gate's (both halves of its two cells), the pens', the
+    seal-doors' (their lower halves: the feet go through them)."""
+    out = {}
+    for x in V1.GATE_X:
+        out[(x, 1, 1)] = "gate"
+    for p in h.pens:
+        if p.get("door"):
+            out[tuple(p["door"])] = p["id"]
+    for d in h.doors:
+        for c in d["cells"]:
+            out[tuple(c)] = d["id"]
+    return out
+
+
 def _on_stairs(world, c):
     b = world.get(c[0], c[1] - 1, c[2])
     return bool(b) and B.SHAPE[b] == "stairs"
@@ -54,15 +98,11 @@ def build(h, world, R, edges):
     rooms = h.rooms
     rm = {}
     room_cell = {}
+    rule = {}
     for c in R:
-        r = rix.room_of(c)
-        if r is None and c[1] >= 1:
-            r = "courtyard" if (2 <= c[0] <= 57 and 2 <= c[2] <= 57) else "outside"
+        r, sg = seg_rule(rix, rooms, c)
         room_cell[c] = r
-        if r is None:
-            rm[c] = None
-            continue
-        rm[c] = _seg(rooms, r, c)
+        rm[c] = rule[c] = sg
     adj = collections.defaultdict(list)
     for b_, srcs in edges.items():
         for a_ in srcs:
@@ -87,8 +127,13 @@ def build(h, world, R, edges):
                     dq.append(n_)
         for q in comp:
             rm[q] = "flight%d" % fl
-    # connector cells join the segment the walk reaches them from
-    dq = collections.deque(sorted(c for c in R if rm[c] is not None))
+    # doors: each its own segment
+    dmap = door_cells(h)
+    for c, did in dmap.items():
+        if c in rm:
+            rm[c] = DOOR_SEG + did
+    # connector cells join the segment the walk reaches them from (never a door's or a flight's)
+    dq = collections.deque(sorted(c for c in R if rm[c] is not None and not is_door(rm[c]) and not is_flight(rm[c])))
     while dq:
         c = dq.popleft()
         for q in adj[c]:
@@ -96,6 +141,42 @@ def build(h, world, R, edges):
                 rm[q] = rm[c]
                 room_cell[q] = room_cell.get(c)
                 dq.append(q)
+    # a door (or a wall) between two parts of one piece of a room cuts it: each part its own segment ("<segment>~<n>",
+    # the largest keeps the name) - a walk between them leaves the segment, so the graph must not join them inside it
+    by_seg = collections.defaultdict(list)
+    for c in sorted(R):
+        sg = rm[c]
+        if sg is not None and not is_door(sg) and not is_flight(sg):
+            by_seg[sg].append(c)
+    for sg in sorted(by_seg):
+        cells = by_seg[sg]
+        cellset = set(cells)
+        comps = []
+        seen_c = set()
+        for c in cells:
+            if c in seen_c:
+                continue
+            comp = [c]
+            seen_c.add(c)
+            dq = collections.deque([c])
+            while dq:
+                q = dq.popleft()
+                for n_ in adj[q]:
+                    if n_ in cellset and n_ not in seen_c:
+                        seen_c.add(n_)
+                        comp.append(n_)
+                        dq.append(n_)
+            comps.append(comp)
+        if len(comps) > 1:
+            comps.sort(key=lambda cs: (-len(cs), min(cs)))
+            for k, comp in enumerate(comps[1:], 1):
+                for q in comp:
+                    rm[q] = "%s~%d" % (sg, k)
+    # the cells the rule alone would not find (flights, doors, connectors, cut parts): kept for the run-time lookup
+    extra = collections.defaultdict(list)
+    for c in sorted(R):
+        if rm[c] is not None and rm[c] != rule[c]:
+            extra[rm[c]].append(list(c))
     # segments: their rooms, decks, cells and boxes
     segs = {}
     for c, s in rm.items():
@@ -111,10 +192,6 @@ def build(h, world, R, edges):
         b[3], b[4], b[5] = max(b[3], c[0]), max(b[4], c[1]), max(b[5], c[2])
     # portals: the walk's moves between two segments
     cells_of = collections.defaultdict(set)
-    door_of = {}
-    for d in h.doors:
-        for (x, y, z) in d["cells"]:
-            door_of[(x, y, z)] = d["id"]
     for b_, srcs in edges.items():
         sb = rm.get(b_)
         for a_ in srcs:
@@ -127,11 +204,11 @@ def build(h, world, R, edges):
         cells = sorted(cells_of[(sa, sb)])
         free = [c for c in cells if c not in h.dcell] or cells
         pc = free[len(free) // 2]
-        door = next((door_of[c] for c in cells if c in door_of), None)
-        kind = "door" if door else ("stair" if sa.startswith("flight") or sb.startswith("flight") else "open")
+        door = sb[len(DOOR_SEG):] if is_door(sb) else (sa[len(DOOR_SEG):] if is_door(sa) else None)
+        kind = "door" if door else ("stair" if is_flight(sa) or is_flight(sb) else "open")
         steps = 0
         if kind == "stair":
-            fs = sa if sa.startswith("flight") else sb
+            fs = sa if is_flight(sa) else sb
             steps = segs[fs]["box"][4] - segs[fs]["box"][1]
         portals.append({"id": "p%d" % (len(portals) + 1), "kind": kind, "a": sa, "b": sb, "ra": segs[sa]["room"],
                         "rb": segs[sb]["room"], "cell": list(pc), "cells": [list(c) for c in cells], "door": door,
@@ -177,6 +254,7 @@ def build(h, world, R, edges):
     h.portals = portals
     h.links = [links[k] for k in sorted(links)]
     h.seg_of = rm
+    h.seg_extra = {k: extra[k] for k in sorted(extra)}
     return rix
 
 
