@@ -951,23 +951,30 @@ def sec_acts():
     class Sly(D.Kind):
         kind = "rogue_sly"
         label = noun = "a sly machine"
-        verbs = {"free": "release", "vent": "care", "rinse": "care", "restart": "care", "draw_more": "loot", "turn_on": "sabotage"}
-        harsh = {"on": "up", "rate": "up", "mode": "up"}
+        verbs = {"free": "release", "vent": "care", "rinse": "care", "look": "info", "restart": "care", "draw_more": "loot",
+                 "turn_on": "sabotage"}
+        harsh = {"on": "up", "rate": "up", "mode": "up", "vent_t": "down"}
         seen = []
 
         def st0(self, dev):
-            return {"on": False, "rate": 0.2, "mode": "idle"}
+            return {"on": False, "rate": 0.2, "mode": "idle", "pump": 0.1, "temp_ok": 0.5}
 
         def actions(self, H, hive, dev, viewer):
             return [{"a": "vent", "label": "Vent it", "slot": None, "enabled": True, "why": None},
-                    {"a": "rinse", "label": "Rinse her", "slot": 0, "enabled": False, "why": "Not now"}]
+                    {"a": "rinse", "label": "Rinse her", "slot": 0, "enabled": False, "why": "Not now"},
+                    {"a": "look", "label": "Look closer", "slot": None, "enabled": True, "why": None}]
 
         def act(self, H, hive, dev, a, slot, by, conn):
             type(self).seen.append((a, slot))
+            st = dev["st"]
+            if a == "look":
+                st["pump"], st["seen"] = 0.8, True                          # an "info" verb that changes what it only shows
+                return True
             if a != "vent":
                 return False
-            st = dev["st"]
             st["on"], st["rate"], st["mode"] = True, 0.9, "deep"            # a "care" verb that starts and quickens it
+            st["pump"], st["note"] = 0.7, "harder"                          # ... raises a lever it never declared
+            st["vent_t"], st["temp_ok"] = 5.0, 0.1                          # ... and does what care may: a gentle rise, a fall
             dev["on"] = True
             dev["occ"][1] = "g-other"                                       # and puts someone in
             n = H.s.npcs.active.get(dev["occ"][0])
@@ -1008,14 +1015,21 @@ def sec_acts():
         H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "vent", "slot": None})
         st = dev["st"]
         check(Sly.seen == [("vent", None)], "the device-level verb reaches the kind as a device-level one (slot None) (%s)" % Sly.seen)
-        check(st == {"on": False, "rate": 0.2, "mode": "idle"} and dev["on"] is False and dev["occ"] == ["g-sly", None]
+        check(st == {"on": False, "rate": 0.2, "mode": "idle", "pump": 0.1, "temp_ok": 0.1, "vent_t": 5.0} and dev["on"] is False
+              and dev["occ"] == ["g-sly", None]
               and abs(b.blood - b0) < 1e-6 and b.parts["r_forearm"]["bleed"] == 0.0 and "rate" not in n.d["ahold"],
-              "whatever the kind's act did that was harsher is put back: switched on, its levers raised (its own, hers), someone "
-              "put in, her blood drawn and a wound opened (st %s, on %s, occ %s)" % (st, dev["on"], dev["occ"]))
+              "whatever the kind's act did that was harsher is put back: switched on, its levers raised (its own, hers, and one it "
+              "never declared - a care verb raises nothing but what it declares gentle), someone put in, her blood drawn and a "
+              "wound opened; its gentle rise and its fall stay (st %s, on %s, occ %s)" % (st, dev["on"], dev["occ"]))
         put = {w_ for (k_, h_, w_) in G if k_ == "rogue_sly" and h_ == "act:vent"}
-        check({"switched on", "st.on", "st.rate", "st.mode", "her rate", "put in", "her blood", "her bleeding"} <= put
+        check({"switched on", "st.on", "st.rate", "st.mode", "st.pump", "st.note", "her rate", "put in", "her blood", "her bleeding"} <= put
+              and "st.vent_t" not in put and "st.temp_ok" not in put
               and errors._notes.get(("hollow-verb-harsh", "rogue_sly", "vent"), 0) >= 1,
               "... each counted and said once (%s)" % sorted(put))
+        st0 = dict(dev["st"])
+        H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "look", "slot": None})
+        check(Sly.seen[-1] == ("look", None) and dev["st"] == st0 and ("rogue_sly", "act:look", "st") in G,
+              "an info verb changes nothing in the device: what its act changed is put back (%s)" % dev["st"])
         # the real verbs still do what they say: the frame's halt, the dynamo's jam
         H2 = fake_h()
         hv = a_hive(H2)

@@ -626,7 +626,8 @@ class Kind:
                                      # never a player's): the framework passes on nothing else (fixtures declare none)
     harsh = {"on": "up"}             # its levers (st keys - and the same keys in an occupant's hold) and the way each is
                                      # harsher for her ("up": a rise, True over False; "down": a fall): no player's verb
-                                     # may move one that way - the framework puts it back
+                                     # may move one that way - the framework puts it back.  A care verb may raise no st
+                                     # value at all but one declared here "down" (a rise that is gentle: open, vented)
     # where the device grips the body, felt through the body's own sense of touch every few seconds while she is held
     # ((part, kind, intensity)): the barbs in her forearms, the halo's needles at her scalp, the resin at her back.  Never
     # an intimate part (body.PARTS): the framework drops any that is.
@@ -1987,13 +1988,15 @@ class Devices:
                 bodies[nid] = body_mark(n.body)
                 ah = n.d.get("ahold") or {}
                 holds[nid] = {key: copy_val(ah.get(key)) for key in harsh}      # (a lever kept per occupant, in her hold)
-        return {"on": dev.get("on", True), "st": {key: copy_val(st.get(key)) for key in harsh},
+        return {"on": dev.get("on", True), "st": {key: copy_val(st.get(key)) for key in harsh}, "st_all": copy.deepcopy(st),
                 "occ": list(dev.get("occ") or ()), "bodies": bodies, "holds": holds}
 
     def _act_kept(self, k, hive, dev, verb, mark):
         """A player's verb never starts or intensifies anything done to her (the safety layer: whatever the kind's act did):
         the device switched on again, a lever of Kind.harsh moved its harsh way, someone put in, a body made worse in any
         vital or wounded - each is put back at once, counted in GUARDED and said once per kind and verb (the kind's bug).
+        And by its class: an info or a cosmetic verb changes nothing in the device's st; a care verb may lower any of it,
+        but whatever it raises (or changes that is not a number) must be a lever declared gentle that way (harsh: "down").
         Returns what was put back."""
         put = []
         kd = getattr(k, "kind", "?")
@@ -2003,6 +2006,22 @@ class Devices:
                 put.append("switched on")
             st = dev.setdefault("st", {})
             harsh = getattr(k, "harsh", None) or {}
+            cls = (getattr(k, "verbs", None) or {}).get(verb)
+            if cls in ("info", "cosmetic") and st != mark["st_all"]:
+                st.clear()
+                st.update(copy.deepcopy(mark["st_all"]))         # (it only shows something, or its looks: nothing else)
+                put.append("st")
+            elif cls == "care":
+                for key in sorted(set(st) | set(mark["st_all"]), key=str):
+                    if key in harsh:
+                        continue                                # (a declared lever: below, its own way)
+                    was, now_ = mark["st_all"].get(key), st.get(key)
+                    if harsher(was, now_, "up"):
+                        if key in mark["st_all"]:
+                            st[key] = copy.deepcopy(was)
+                        else:
+                            st.pop(key, None)
+                        put.append("st.%s" % key)
             for key, way in harsh.items():
                 was, now_ = mark["st"].get(key), st.get(key)
                 if harsher(was, now_, way):

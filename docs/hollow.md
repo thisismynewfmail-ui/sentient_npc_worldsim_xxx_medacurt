@@ -340,8 +340,11 @@ start, restart, resume, unjam, increase, more, faster, harder, tighten, intensif
 on, go, load, lock, clamp, put...) declared a player's is made the hive's own and said once - never offered. And
 whatever a player's verb does, `Devices._act_kept` puts back at once any part of it that is harsher: the device switched
 on again, a lever of `Kind.harsh` (`{st key: "up"|"down"}`, the way it is harsher for her; default `{"on": "up"}`; the
-frame `on`/`flow`, the dynamo `on`/`jam` (down)/`spin`) moved its harsh way, someone put in, an occupant's body worse in
-any vital or wounded - counted in `devices.GUARDED` and said once per kind and verb. `panel_spec` drops any action a kind
+frame `on`/`flow`, the dynamo `on`/`jam` (down)/`spin`; in st and in an occupant's hold) moved its harsh way, someone put
+in, an occupant's body worse in any vital or wounded - counted in `devices.GUARDED` and said once per kind and verb. By
+its class as well: an `info` or `cosmetic` verb changes nothing in the device's st, and a `care` verb may lower any st
+value but raise (or change, if it is not a number) only a lever declared gentle that way (`harsh` "down": open, vented)
+- so an "ease" lever is bounded by the framework, never above where it was. `panel_spec` drops any action a kind
 offers that it did not declare a player's verb; `send_panel` remembers, per browser, the enabled actions (verb and
 place) of the panel it last sent (`Devices.offers`); `on_message` passes an `hdev_act` on - to `free_slot_by` or
 `Kind.act` - only for one of those (`Devices.verb_refusal`: else "not a declared player's verb", "no panel of this
