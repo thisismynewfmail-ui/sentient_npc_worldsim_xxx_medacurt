@@ -553,8 +553,10 @@ The alien faction's own parts of the browser are in `web/js/hollow/` (docs/hollo
 
 * **The hub** (`hollow/index.js`, `game.hollow`): made by game.js after the displays; it owns the device visuals, the
   ships, the tethers and the effects (each built and updated in its own try/catch), keeps `game.hives` from
-  `{t: 'hollow', kind: 'hives'}`, opens the device panel (`hdev_open`), routes `hdev_state` and the `hollow_*` effects, and
-  makes ship models for entities.js (`ufoModel(snap)`). `chunks_refresh` (a hive stamped into chunks already sent) drops
+  `{t: 'hollow', kind: 'hives'}`, opens the device panel (`hdev_open`) and closes it when the server says it is no longer
+  open there (`hdev_close`: too far, the device gone), asks again for the panel it shows after a reconnect (`rejoin`:
+  `hdev_open` with `reopen`, taken out to 9 m), routes `hdev_state` and the `hollow_*` effects, and makes ship models for
+  entities.js (`ufoModel(snap)`). `chunks_refresh` (a hive stamped into chunks already sent) drops
   those chunks - and any fetch of the old copy still in flight - for the loader to fetch again.
 * **The true form** (`hollow/alien.js`, `skin.js paintAlien`, `person.js`): an alien in its true form (`app.alien`) is
   the person model with a black glossy ribbed carapace and dim green veins (a second, unlit glow canvas through

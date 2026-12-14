@@ -366,6 +366,14 @@ def on_death(mgr, n):
         return
     try:
         d = n.d
+        fl = getattr(n, "hollow_floor", None)
+        from .devices import FLOOR_WATCH
+        if fl and H.now() - float(fl[0]) < FLOOR_WATCH:
+            # (the vital floor let her out of a device a little before: a body past saving when it came - or a gap in
+            #  the floor; either way said aloud, once a kind - docs/hollow.md "The safety layer")
+            errors.note(("hollow-death-after-floor", fl[1]), "[hollow] %s died (%s) %.0f clock s after the vital floor let her "
+                        "out of a %s (%s%s)" % (n.id, getattr(n.body, "cause_of_death", None), H.now() - float(fl[0]), fl[1],
+                                                fl[2], ", a step from death" if fl[3] else ""))
         if d.get("ahold"):
             H.devices.release(n, "death")
         d.pop("tether", None)

@@ -175,6 +175,7 @@ class Maw(Kind):
     touches = (("l_hand", "grab", 0.5), ("r_hand", "grab", 0.4), ("l_upper_arm", "grab", 0.4), ("back", "tickle", 0.4),
                ("neck", "grab", 0.35), ("head", "touch", 0.3))           # the feelers sweeping her
     capacity = False
+    passage = True                      # (a way through, not a place to work: a failing body is let through - its ease)
     free_label = "Pull her out"
     free_s = 1.5
     draw = 0.01
