@@ -104,3 +104,28 @@ Read with this: `architecture_brief.md` and the six `map_*.md` files in the fold
   (info, care, sabotage, release, loot, cosmetic) and a framework guard that refuses anything not offered and declared;
   a vital floor in the held-body path (soft: ease to idle + ask for rotation; hard: release to recovery; never a death
   in a device); fed loom/wheel workers; one intimate-part filter for body-part writes. Designs build on these.
+
+## Coordinator decisions on plan.md section 10 and the audit (binding)
+
+- **Every v2 hive builds every one of the 33 new kinds at least once, in every size and doctrine** (the owner asked for
+  at least 30 new devices; a medium hive showing 29 does not deliver it). Size and doctrine change the counts, never
+  which kinds exist. If the small extent cannot hold them with every walkability proof passing, the small extent grows.
+  (Generator: WP-02/WP-14; the doctrine x size table in hive2/table.py.)
+- **Echo Cistern (v1 kind, every hive):** no kneeling and no open-mouth pose. She sits upright on a bone bench, hands in
+  her lap or on her knees, head level; a resonator plate rests at the jaw line (never the throat, nothing in or at the
+  mouth); her mouth moves only when she speaks. (WP-08 server, WP-09 client.)
+- **Display Stand with a Hollow captive:** when the occupant is held by the Hollow (a hive gallery stand), the player's
+  stand panel cannot set any pose value outside the gallery's neutral envelope (upright, arms low, legs together, no
+  strain) - clamped server-side, with the panel showing the clamp. The owner's own Display Stand feature is unchanged for
+  everyone else. (WP-08.)
+- **Adults only, everywhere a hive touches:** no one under 18 is ever routed into a hive - rescuers, kin searchers,
+  watch parties, curious townsfolk, captives (target_ok). Minors' rules in routing and activation too. (WP-08, WP-02/14.)
+- **The v1 Maw:** a removable band, never a burned mark; every existing mark fades within 3 game days of release.
+  **The v1 Memory Loom:** no needles and no nosebleed - contact filaments resting on the hair, as the new mind kinds.
+- **Defaults accepted:** the combat link (wounded aliens mend slower when ichor is short; the ichor target never rises
+  with wounds); the care reserve of 6 game hours until tuning; frame time measured on SwiftShader as an upper bound.
+- **Ownership amendment (coordinator, approved):** WP-08 may edit `tests/test_hollow_work_devices.py`, limited to its
+  Memory Loom and Maw checks (the burn: med.mark / l_hand pain / fx hollow_mark; the nosebleed: 30 ml / fx hollow_bleed /
+  head pain), rewriting them to assert the new behaviour (a removable band, no mark, old marks fading within 3 game
+  days; filaments on the hair, no needle, no nosebleed, no head-pain spike) - never deleting coverage. Every other check
+  in the file stays WP-21's. Appendix A is amended at the phase close.
