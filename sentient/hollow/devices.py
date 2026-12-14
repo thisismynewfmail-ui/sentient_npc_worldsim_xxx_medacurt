@@ -23,6 +23,11 @@ Device record (hive["devices"][dev_id], world coordinates, saved in hollow.json)
 
 Kinds are registered with @register (one instance each, KINDS[kind]); a kind is a set of hooks with safe defaults (Kind).
 The thirteen kinds live in dev_*.py; captive_mind.py is the mind of anyone held in any of them.
+
+The safety layer (docs/hollow.md "The safety layer") is the framework's, not any kind's: the verb guard (a player's panel
+verb reaches a kind only if the kind declared it in a safe class and offered it in the panel that browser was sent), the
+vital floor (no device kills: eased past a soft mark, let go to recovery past a hard one, never a step that could kill),
+the workers fed at their places, and the one door to a body part (never an intimate one).
 """
 import math
 import random
@@ -51,6 +56,42 @@ except Exception:                                       # (unknown parts count a
     _INTIMATE = {}
 CROWNED = ("loom", "dynamo")  # forced labour: only a crowned woman works these
 KINDS = {}
+
+# ---------------------------------------------------------------------- the safety layer (docs/hollow.md "The safety layer")
+# What a player's panel verb may be.  A kind declares every verb its panel can offer with its class (Kind.verbs); the
+# framework passes an hdev_act on only for a verb the kind offered in the panel it last sent that browser (enabled, for that
+# place) AND declared in one of these classes.  None of them starts, restarts or intensifies anything done to her:
+#   info      it shows something (nothing changes)          care      eases her (rinse, warm, water, a slower rate)
+#   sabotage  stops or breaks the device (halt, jam)        release   lets her out (free)
+#   loot      takes what the device made (a tray, a gem)    cosmetic  its looks only
+# The hive's own levers may be declared too, as "hive" (restart, unjam): named and known, never offered, never passed on.
+VERB_CLASSES = ("info", "care", "sabotage", "release", "loot", "cosmetic")
+HIVE_VERB = "hive"
+REFUSED = {}                  # (kind, verb, why) -> times a player's verb was refused (each logged once: errors.note)
+
+# The vital floor: no device kills.  Every body a device holds is watched for each way the body model can die in a step
+# (life/body.py _check_death: blood loss past 0.5, oxygen under 50 %, the core under 28 C or over 43 C, starvation or
+# dehydration at 1), as a need that rises toward its lethal line, with marks before it:
+#   soft  - the procedure eases to idle (Kind.ease instead of Kind.tick) and the hive is asked to rotate her (cantor.ask);
+#   hard  - she is let go to recovery: a free Hush Cradle, else a free Transport Rack berth (its stasis stops her clock),
+#           else set down safely beside the device;
+#   clear - (under soft) the ease ends;
+#   and the lethal line itself, which no body step in a device may reach: a step that could carry a need to it is not
+#   run in the device - she is set down first, whatever the kind.  A death from a device's tick is impossible.
+# The marks lie past everything the kinds do in their normal work (their own stops come first: the frame stops at 0.32
+# blood loss; fed kinds hold hunger and thirst under FED_MAX and dehydration and starvation at 0.2; the loom's and the
+# wheel's workers are fed at their places from the Nutrient Vine; the halls hold the core at 35.9-37.7 C), so in a
+# working hive they never trigger (tests/test_hollow_safety.py proves both: never in normal work, always before death).
+FLOOR = {                     # vital: (clear, soft, hard, lethal) - on its own scale, more is worse
+    "blood": (0.33, 0.36, 0.40, 0.50),     # blood loss (Body.blood_loss)
+    "water": (0.15, 0.25, 0.50, 1.00),     # dehydration (Body.dehyd: it grows only at full thirst, 1/40 a game hour)
+    "food":  (0.15, 0.25, 0.50, 1.00),     # starvation (Body.starve: at full hunger, 1/200 a game hour)
+    "air":   (10.0, 13.0, 23.0, 48.0),     # oxygen: 98 - SpO2 % (soft under 85 %, hard under 75 %, lethal at 50 %)
+    "cold":  (1.5, 2.0, 3.0, 9.0),         # degrees under 37 C (soft under 35, hard under 34, lethal at 28)
+    "heat":  (2.0, 2.5, 3.5, 6.0),         # degrees over 37 C (soft over 39.5, hard over 40.5, lethal at 43)
+}
+RECOVERY = ("cradle", "berth")             # where a failing woman goes (Kind.recovery: these are never eased or let out)
+FED_BACK = 0.35               # a worker fed at her place eats until hunger and thirst are down to this (as at the basin)
 
 
 def register(cls):
@@ -113,6 +154,126 @@ def hive_hand(H, hive, by):
         return False
 
 
+def safe_verb(k, a):
+    """Is `a` one of kind k's declared player verbs (its class in VERB_CLASSES)?  Anything undeclared, or declared as
+    the hive's own, is not."""
+    try:
+        return isinstance(a, str) and (getattr(k, "verbs", None) or {}).get(a) in VERB_CLASSES
+    except Exception:
+        return False
+
+
+def verb_slot(v):
+    """A panel action's place as the framework compares it: an int, a device-level verb (None) counted as 0."""
+    try:
+        return int(v) if v is not None and not isinstance(v, bool) else 0
+    except (TypeError, ValueError):
+        return 0
+
+
+# ---------------------------------------------------------------------- the body parts a device may touch
+def touchable(part):
+    """May a device touch this body part?  Known to the body and never intimate (body.PARTS: chest, pelvis and buttocks
+    are; an unknown name counts as intimate) - docs/hollow.md, hard rules."""
+    return isinstance(part, str) and not _INTIMATE.get(part, True)
+
+
+def body_part(b, part):
+    """The one door to a body part for device code: the part's record (a live Body's, or a saved body's dict) for a device
+    to write - None for an intimate or unknown part.  Every direct part write in the Hollow's device code goes through
+    this (or ache / sense / body_parts, below)."""
+    if not touchable(part):
+        return None
+    parts = b.get("parts") if isinstance(b, dict) else getattr(b, "parts", None)
+    p = parts.get(part) if isinstance(parts, dict) else None
+    return p if isinstance(p, dict) else None
+
+
+def body_parts(b):
+    """(name, part) for every part a device may touch (a cradle's mending, a niche's)."""
+    parts = b.get("parts") if isinstance(b, dict) else getattr(b, "parts", None)
+    return [(k, p) for k, p in (parts or {}).items() if touchable(k) and isinstance(p, dict)]
+
+
+def ache(b, part, level, add=False):
+    """Pain in a part a device may touch: raised to at least `level` (add=True: by `level`), never past 1.  True if done."""
+    p = body_part(b, part)
+    if p is None:
+        return False
+    try:
+        cur = float(p.get("pain", 0.0) or 0.0)
+    except (TypeError, ValueError):
+        cur = 0.0
+    p["pain"] = round(min(1.0, cur + level if add else max(cur, level)), 4)
+    return True
+
+
+def sense(b, part, kind, intensity, source=None, data=None):
+    """A touch she feels (Body.sense) - only on a part a device may touch.  True if felt."""
+    if not touchable(part) or not hasattr(b, "sense"):
+        return False
+    b.sense(part, kind, intensity, source, data)
+    return True
+
+
+# ---------------------------------------------------------------------- the vital floor
+def _f(v, d=0.0):
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return d
+    return v if v == v else d
+
+
+def vital_needs(b):
+    """Each vital's need (FLOOR's scales) for a body."""
+    t = _f(getattr(b, "temp", 37.0), 37.0)
+    return {"blood": clamp(_f(b.blood_loss)), "water": clamp(_f(getattr(b, "dehyd", 0.0))),
+            "food": clamp(_f(getattr(b, "starve", 0.0))), "air": max(0.0, 98.0 - _f(getattr(b, "spo2", 98.0), 98.0)),
+            "cold": max(0.0, 37.0 - t), "heat": max(0.0, t - 37.0)}
+
+
+def vital_level(b):
+    """(2, vital) past a hard mark, (1, vital) past a soft one, else (0, None) - the worst first."""
+    need = vital_needs(b)
+    worst = (0, None, 0.0)
+    for k, (clear, soft, hard, lethal) in FLOOR.items():
+        v = need[k]
+        lvl = 2 if v >= hard else 1 if v >= soft else 0
+        frac = v / lethal
+        if lvl > worst[0] or (lvl == worst[0] and lvl and frac > worst[2]):
+            worst = (lvl, k, frac)
+    return worst[0], worst[1]
+
+
+def vital_clear(b):
+    """Every vital back under its clear mark."""
+    need = vital_needs(b)
+    return all(need[k] <= FLOOR[k][0] for k in FLOOR)
+
+
+def lethal_step(b, step, exertion=0.0):
+    """The vital one body step of `step` clock seconds could carry to its lethal line, else None - judged on the worst:
+    bleeding on at its rate for the whole step, thirst and hunger at full at once, the oxygen falling straight to where
+    the blood loss sends it.  (The core temperature cannot: the halls clamp it before and after every step.)"""
+    gh = max(0.0, step) / GAME_HOUR
+    bmax = max(1.0, _f(b.blood_max, 1.0))
+    loss = clamp(_f(b.blood_loss) + max(0.0, _f(b.total_bleed())) * max(0.0, step) / bmax)
+    if loss >= FLOOR["blood"][3] - 0.01:
+        return "blood"
+    if _f(b.dehyd) + gh / 40.0 >= FLOOR["water"][3] - 0.005:
+        return "water"
+    if _f(b.starve) + gh / 200.0 >= FLOOR["food"][3] - 0.005:
+        return "food"
+    lungs = _f((getattr(b, "organs", None) or {}).get("lungs", 1.0), 1.0)
+    target = 98.0 - (1.0 - lungs) * 30.0 - max(0.0, loss - 0.3) * 60.0
+    spo2 = _f(getattr(b, "spo2", 98.0), 98.0)
+    nxt = spo2 + (target - spo2) * min(1.0, max(0.0, step) * 0.3) if target < spo2 else spo2
+    if 98.0 - min(spo2, nxt) >= FLOOR["air"][3] - 0.5:
+        return "air"
+    return None
+
+
 def cell_of(p):
     return (int(math.floor(p[0])), int(math.floor(p[1] + 0.05)), int(math.floor(p[2])))
 
@@ -144,6 +305,10 @@ class Kind:
     warmth = 0.9                     # the body's warmth in it (clothes + the device)
     exertion = 0.08                  # the body's exertion in it (env exertion)
     conscious_floor = 0.0            # consciousness never below this while held (a device that keeps her awake)
+    recovery = False                 # a place of recovery (the cradle, the berth): the vital floor sends failing women here,
+                                     # and never eases its procedure (that is the care) or lets anyone out of it
+    verbs = {"free": "release"}      # every panel verb it may offer -> its class (VERB_CLASSES; "hive": the hive's own,
+                                     # never a player's): the framework passes on nothing else (fixtures declare none)
     # where the device grips the body, felt through the body's own sense of touch every few seconds while she is held
     # ((part, kind, intensity)): the barbs in her forearms, the halo's needles at her scalp, the resin at her back.  Never
     # an intimate part (body.PARTS): the framework drops any that is.
@@ -167,6 +332,12 @@ class Kind:
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
         """About once a real second for an occupant in the world (dtc clock seconds): the procedure on her body.
         Returns a list of event words for her mind (captive_mind.on_event): e.g. ["gem"], ["faint"], ["dizzy"]."""
+        return []
+
+    def ease(self, H, hive, dev, slot, n, ah, dtc, now):
+        """Her body is failing (the vital floor's soft mark, ah["ease"] names the vital): called instead of tick while it
+        lasts - the procedure eased to idle, nothing done to her body.  A kind keeps here only what it must (its own med
+        drift, giving back what it holds of her).  Returns event words, as tick does.  Never called for a recovery kind."""
         return []
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
@@ -297,6 +468,7 @@ class Devices:
         self.dirty = set()          # dev ids whose state waits to be pushed
         self.pushed = {}            # dev id -> real time of the last push
         self.held = set()           # ids of the people in the world held in a device
+        self.offers = {}            # id(conn) -> ((x, y, z) of the panel's anchor, {(verb, place)} it offered, enabled)
         self._t1 = -1e9
         self._cm = None
         session = H.s
@@ -936,8 +1108,10 @@ class Devices:
                     self.CM.on_return(self.H, n, hive, dev, k, ah, away)
                 except Exception:
                     errors.report("a Hollow device: the mind coming back", who=n.id)
-        # 1. the body, as the device holds it
+        # 1. the body, as the device holds it (the vital floor may let her go here: then this update is over)
         self._body(n, k, hive, dev, ah, rt, dt, now)
+        if n.d.get("ahold") is not ah:
+            return
         self._pin(n, ah)
         # 2. the mind goes on
         n.mind.decay(dt)
@@ -960,8 +1134,7 @@ class Devices:
         if k.touches and not n.body.unconscious and now >= rt.get("touch_t", 0.0):
             rt["touch_t"] = now + random.uniform(3.0, 7.0)
             part, kind, inten = random.choice(k.touches)
-            if not _INTIMATE.get(part, True):
-                n.body.sense(part, kind, inten * random.uniform(0.7, 1.15), None, {"hollow": dev["kind"]})
+            sense(n.body, part, kind, inten * random.uniform(0.7, 1.15), None, {"hollow": dev["kind"]})   # (never intimate)
         if n.body.sensations and not n.body.unconscious:
             sens, n.body.sensations = n.body.sensations, []
             for ev in sens:
@@ -976,10 +1149,16 @@ class Devices:
             dtc = rt["acc"] * self.s.clock.scale
             rt["acc"] = 0.0
             evs = []
+            eased = bool(ah.get("ease")) and not getattr(k, "recovery", False)
             try:
-                evs = k.tick(self.H, hive, dev, ah["slot"], n, ah, dtc, now) or []
+                # (her body failing - the vital floor's soft mark: the kind's ease instead of its procedure)
+                evs = (k.ease if eased else k.tick)(self.H, hive, dev, ah["slot"], n, ah, dtc, now) or []
             except Exception:
                 errors.report("a Hollow device: the procedure", who=n.id)
+            if n.d.get("ahold") is not ah:
+                return                              # (the procedure moved her on: the Maw's intake)
+            if self._floor(n, k, hive, dev, ah, rt, 0.0, now):
+                return                              # (what the procedure did to her took her past a hard mark: let go)
             n.d["med"] = n.d.get("med") or {}
             sm = mgr.index.get(n.id)
             if sm is not None:
@@ -1016,34 +1195,149 @@ class Devices:
             n.speech = None
 
     def _body(self, n, k, hive, dev, ah, rt, dt, now):
-        """The body in the device: frozen (stasis) or living in the hive's still air, fed if the device feeds."""
+        """The body in the device: frozen (stasis) or living in the hive's still air, fed if the device feeds (else fed
+        at her place from the hive's Nutrient Vine), and watched by the vital floor before and after its step - she may
+        be let go here (the caller checks her hold)."""
         b = n.body
         if k.stasis and hive.get("power", 1.0) > 0.05 and dev.get("on", True):
             raw = sum(p["pain"] for p in b.parts.values()) / 3.0 + sum(0.15 for p in b.parts.values() if p.get("frac"))
             b.pain = clamp(raw)
             b.collapsed = False
             b.unconscious = b.consciousness < 0.25
+            return                                   # (frozen: nothing can fall, the floor has nothing to watch)
+        # (the floor and the feeding are called on the class: _body also runs with a stand-in self that has only .s - the
+        #  body-device tests - and they need nothing more of it until she must be let go)
+        step = dt * self.s.clock.scale
+        b.temp = clamp(b.temp, 35.9, 37.7)           # (the halls' warmth, and the device's feeding, come before the floor)
+        Devices._feed(self, n, k, hive, rt)
+        if Devices._floor(self, n, k, hive, dev, ah, rt, step, now):
             return
         env = dict(HIVE_ENV)
         env["warmth"] = max(C.outfit_warmth(n.outfit), k.warmth)
         env["exertion"] = k.exertion
-        evs = b.tick(dt * self.s.clock.scale, env, dt * self.s.clock.scale / 50.0)
+        evs = b.tick(step, env, step / 50.0)
         b.temp = clamp(b.temp, 35.9, 37.7)           # (the body model's warm dead-band is clamped away in the halls)
-        if k.fed:
-            b.hunger = min(b.hunger, FED_MAX)
-            b.thirst = min(b.thirst, FED_MAX)
-            b.starve = min(b.starve, 0.2)
-            b.dehyd = min(b.dehyd, 0.2)
+        Devices._feed(self, n, k, hive, rt)
         if k.conscious_floor > 0 and b.consciousness < k.conscious_floor and not rt.get("faint"):
             b.consciousness = k.conscious_floor
         for e in evs:
             if e == "death":
+                # (never: the floor's guard runs no step that could reach a lethal line.  Should it ever happen, it is
+                #  the framework's fault - said aloud - and the body is dead whatever the hold says.)
+                errors.note(("hollow-death-in-device", dev.get("kind")), "[hollow] a body died in a %s despite the vital "
+                            "floor (%s) - a framework bug" % (dev.get("kind"), b.cause_of_death))
                 self.s.npcs._death(n, b.cause_of_death or "the Hollow's machine")
                 return
             if e == "faint":
                 rt.setdefault("ev", []).append("faint")
             if e == "vomit":
                 self.s.app.broadcast({"t": "fx", "kind": "vomit", "id": n.id})
+        Devices._floor(self, n, k, hive, dev, ah, rt, 0.0, now)
+
+    def _feed(self, n, k, hive, rt):
+        """A kind that feeds (fed True): hunger and thirst held under FED_MAX, starvation and dehydration at 0.2 at most.
+        A kind that does not (the loom, the wheel): the hive keeps its worker fed at her place - whenever her hunger or
+        thirst passes FED_MAX, the Nutrient Vine's gel is given her there (a portion of its pods each, as at the basin:
+        dev_vine.serve; out cold too, as a feeding device's lines would) until both are down to FED_BACK, five portions
+        at most - so they stay within FED_MAX, at any speed of the clock.  No gel anywhere in the hive (the vines dry,
+        broken or none): she goes unfed (asked again once a real second) - the vital floor eases her and asks the Cantor
+        to rotate her long before it matters.  True when she ate."""
+        b = n.body
+        if k.fed:
+            b.hunger = min(b.hunger, FED_MAX)
+            b.thirst = min(b.thirst, FED_MAX)
+            b.starve = min(b.starve, 0.2)
+            b.dehyd = min(b.dehyd, 0.2)
+            return False
+        if (b.hunger <= FED_MAX and b.thirst <= FED_MAX) or not n.alive or not k.holds:
+            return False
+        H = getattr(self, "H", None)
+        tt = self.s.tick_n * 0.05
+        if H is None or 0.0 <= tt - rt.get("meal_dry", -1e9) < 1.0:
+            return False
+        try:
+            from . import dev_vine as VINE
+        except Exception:
+            return False
+        vines = [d for d in (hive.get("devices") or {}).values() if d.get("kind") == "vine" and not d.get("broken")
+                 and d.get("on", True)]
+        vines.sort(key=lambda d: -_f((d.get("st") or {}).get("pods"), 1.0))
+        k_ = 0
+        for vine in vines:
+            while (b.hunger > FED_BACK or b.thirst > FED_BACK) and k_ < 5:
+                if not VINE.serve(H, hive, vine, n):
+                    break
+                k_ += 1
+        if not k_:
+            rt["meal_dry"] = tt                     # (no gel to be had: not asked again for a real second)
+        return k_ > 0
+
+    def _floor(self, n, k, hive, dev, ah, rt, step, now):
+        """The vital floor on her body (FLOOR, above): a step from a lethal line (step > 0: before the body's step) - set
+        down at once; past a hard mark - let go to recovery; past a soft one - the procedure eased (ah["ease"] = the
+        vital, Kind.ease runs instead of Kind.tick) and the hive asked to rotate her (every CANTOR_EVERY clock seconds
+        while it lasts); all back under clear - the ease ends.  Recovery kinds are never eased or let out (they are the
+        recovery); the lethal guard holds in every kind.  True when she was let go."""
+        b = n.body
+        if not n.alive:
+            return False
+        rec = bool(getattr(k, "recovery", False))
+        if step > 0:
+            why = lethal_step(b, step, getattr(k, "exertion", 0.0))
+            if why:
+                return Devices._let_out(self, n, k, hive, dev, ah, why, now, lethal=True)
+        lvl, vital = vital_level(b)
+        if lvl >= 2 and not rec:
+            return Devices._let_out(self, n, k, hive, dev, ah, vital, now)
+        if lvl >= 1 and not rec:
+            if ah.get("ease") != vital:
+                ah["ease"] = vital
+            if now >= _f(ah.get("ease_t"), -1e9):
+                ah["ease_t"] = round(now + 30.0, 1)
+                Devices._ask_rotation(self, hive, dev, n, vital)
+        elif ah.get("ease") and (rec or vital_clear(b)):
+            ah.pop("ease", None)
+            ah.pop("ease_t", None)
+        return False
+
+    def _ask_rotation(self, hive, dev, n, vital):
+        """The vital floor asks the hive to move someone failing on to recovery (cantor.ask: an order for a Keeper)."""
+        H = getattr(self, "H", None)
+        if H is None:
+            return False
+        try:
+            from . import cantor as CANTOR
+            return CANTOR.ask(H, hive, dev, n.id, "failing")
+        except Exception:
+            errors.report("a Hollow device: asking the hive to rotate someone failing", who=n.id)
+            return False
+
+    def _let_out(self, n, k, hive, dev, ah, vital, now, lethal=False):
+        """She is failing past a hard mark (or a step from a lethal line): let go to recovery - the nearest free Hush
+        Cradle, else a free berth (stasis stops her clock; it needs the hive's power), else (or a step from death,
+        whatever the kind) set down safely beside the device.  Returns True (she is out of this device)."""
+        H = getattr(self, "H", None)
+        if H is None:
+            return False
+        name = n.d.get("name") or n.id
+        if not lethal:
+            a = dev.get("a") or [0, 0, 0]
+            for kind in RECOVERY:
+                if kind == dev.get("kind"):
+                    continue
+                if KINDS.get(kind) is not None and KINDS[kind].stasis and _f(hive.get("power", 1.0), 1.0) <= 0.05:
+                    continue
+                cands = [d for d in self.devices_of(hive, kind) if not d.get("broken") and d.get("on", True)
+                         and self.free_slot(d) is not None]
+                cands.sort(key=lambda d: (d["a"][0] - a[0]) ** 2 + (d["a"][2] - a[2]) ** 2 + ((d["a"][1] - a[1]) * 2) ** 2)
+                for d2 in cands:
+                    if self.transfer(n, d2["id"], None, None) is None:
+                        H.log("%s was failing in %s (%s): moved on to %s." % (name, k.noun, vital, KINDS[kind].noun),
+                              hive.get("id"))
+                        return True
+        self.release(n, "floor")
+        H.log("%s was failing in %s (%s): let out beside it." % (name, k.noun, vital), hive.get("id"))
+        return True
 
     def _pin(self, n, ah):
         at = ah.get("at")
@@ -1100,6 +1394,7 @@ class Devices:
                 hive, dev = self.at(cell)
                 if dev is None or math.dist((cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5), p.pos) > PANEL_R:
                     self.panels.pop(key, None)
+                    self.offers.pop(key, None)          # (closed: nothing it offered can be done any more)
                     self.s.send(conn, {"t": "hdev_close", "pos": list(cell)})
             # held people who left the world without being let go (released past the radius): forget them here
             for nid in list(self.held):
@@ -1177,7 +1472,11 @@ class Devices:
                 vit.update(k.vitals(self.H, dev, slot, n, sm) or {})
             except Exception:
                 pass
-            occ.append({"slot": slot, "id": nid, "name": name, "mode": mode, "words": words, "vit": vit})
+            o = {"slot": slot, "id": nid, "name": name, "mode": mode, "words": words, "vit": vit}
+            ease = ((n.d.get("ahold") or {}).get("ease") if n is not None else None)
+            if ease:
+                o["failing"] = ease                 # (the vital floor has eased the device: her body is failing)
+            occ.append(o)
         actions = []
         if k.holds:
             for slot, nid in enumerate(dev.get("occ") or ()):
@@ -1187,6 +1486,13 @@ class Devices:
             actions += k.actions(self.H, hive, dev, viewer) or []
         except Exception:
             errors.report("a Hollow device: panel actions", who=dev.get("id"))
+        keep = []
+        for x in actions:
+            if isinstance(x, dict) and safe_verb(k, x.get("a")):
+                keep.append(x)
+            else:                                   # (a verb the kind never declared, or the hive's own: never offered)
+                self._refused(k, x.get("a") if isinstance(x, dict) else x, "offered but not declared a player's verb")
+        actions = keep
         try:
             fields = k.fields(self.H, hive, dev) or []
         except Exception:
@@ -1203,7 +1509,35 @@ class Devices:
         m = self.panel_spec(hive, dev, self.s.player.id)
         if not first:
             m["refresh"] = True
+        # what this browser may do now: exactly the enabled actions of the panel it was last sent (the verb guard)
+        self.offers[id(conn)] = (tuple(dev["a"]), frozenset((x["a"], verb_slot(x.get("slot"))) for x in m["actions"]
+                                                           if x.get("enabled", True) is not False))
         self.s.send(conn, m)
+
+    def verb_refusal(self, conn, dev, k, a, slot):
+        """Why a player's panel verb is not passed on (None: it is): not a declared player's verb of the kind (any other
+        word, a verb of another kind, the hive's own), or not offered in the panel last sent to this browser - no panel
+        open on this device, a disabled action, another place's, one taken back since.  The safety layer's verb guard."""
+        if not safe_verb(k, a):
+            return "not a declared player's verb"
+        off = self.offers.get(id(conn))
+        if off is None or off[0] != tuple(dev["a"]):
+            return "no panel of this device open"
+        if (a, verb_slot(slot)) not in off[1]:
+            return "not offered"
+        return None
+
+    def _refused(self, k, a, why):
+        """Count a refused verb (REFUSED, bounded: past 500 distinct words the rest count as one) and log it once per
+        kind and reason (errors.note: a line, not a traceback - a browser sending junk cannot flood the console)."""
+        kd = getattr(k, "kind", "?")
+        word = (a if isinstance(a, str) else repr(a))[:40]
+        key = (kd, word, why)
+        if key not in REFUSED and len(REFUSED) >= 500:
+            key = (kd, "...", why)
+        REFUSED[key] = REFUSED.get(key, 0) + 1
+        errors.note(("hollow-verb", kd, why), "[hollow] a panel verb refused on %s (%s): %r - and any more like it, counted "
+                    "in devices.REFUSED" % (kd, why, word))
 
     def on_message(self, conn, msg):
         t = msg.get("t")
@@ -1219,6 +1553,7 @@ class Devices:
             return True
         if t == "hdev_close":
             self.panels.pop(id(conn), None)
+            self.offers.pop(id(conn), None)
             return True
         hive, dev = self.at(cell)
         if dev is None:
@@ -1235,11 +1570,15 @@ class Devices:
                 dev["cfg"] = cfg
                 self.touch(dev, now=bool(msg.get("final")))
             return True
-        a_ = str(msg.get("a") or "")
-        try:
-            slot = int(msg.get("slot") or 0)
-        except (TypeError, ValueError):
-            slot = 0
+        a_ = msg.get("a") if isinstance(msg.get("a"), str) else ""
+        slot = verb_slot(msg.get("slot"))
+        why = self.verb_refusal(conn, dev, k, a_, slot)
+        if why:
+            self._refused(k, a_, why)               # (nothing reaches the kind; its panel, if open here, is sent again)
+            pan = self.panels.get(id(conn))
+            if pan is not None and tuple(pan[1]) == tuple(a):
+                self.send_panel(conn, a)
+            return True
         if a_ == "free":
             self.free_slot_by(hive, dev, slot, p.id, conn)
         else:

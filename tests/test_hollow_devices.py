@@ -462,6 +462,14 @@ try {
   advance(0.6); P.tick(0.6);
   out.panelClose = { emptied, sent: g.sent.slice(), closed: P.closed, win: g.ui.win };
   g.sent.length = 0;
+  // an occupant whose device the vital floor has eased: the panel says her body is failing (and nothing for junk)
+  const PF = devicePanel(g, { t: 'hdev_open', pos: [10, 40, 10], kind: 'loom', label: 'Labor Loom', v: 1, st: {}, cfg: {}, pw: 1, actions: [], fields: [],
+    occ: [{ slot: 0, id: 'n7', name: 'Mara Velden', mode: 'work', vit: { energy: 0.3 }, failing: 'water' }] });
+  const PJ = devicePanel(g, { t: 'hdev_open', pos: [10, 40, 10], kind: 'loom', label: 'Labor Loom', v: 1, st: {}, cfg: {}, pw: 1, actions: [], fields: [],
+    occ: [{ slot: 0, id: 'n7', name: 'Mara Velden', mode: 'work', vit: {}, failing: { x: 1 } }] });
+  out.panelFail = { text: (PF.el.querySelector('.hdp-fail') || { textContent: '' }).textContent, junk: !PJ.el.querySelector('.hdp-fail') };
+  PF.dispose(); PJ.dispose();
+  g.sent.length = 0;
   // an empty spec
   const P2 = devicePanel(g, { t: 'hdev_open', pos: [10, 40, 10], kind: 'cocoon', label: 'Lithic Cocoon', v: 1, occ: [null], st: {}, cfg: {}, pw: 1,
     actions: [{ a: 'free', label: 'Cut her out', slot: 0, enabled: false, why: 'Nobody is inside' }], fields: [] });
@@ -622,6 +630,9 @@ def main():
         pc = res["panelClose"]
         check(pc["emptied"], "her block goes when she is taken out (the actions stay offered)")
         check(pc["closed"] and pc["win"] is None and pc["sent"] == [{"t": "hdev_close", "pos": [10, 40, 10]}], "walking off closes it and tells the server (%s)" % pc)
+        pf = res.get("panelFail") or {}
+        check("failing (thirst)" in pf.get("text", "") and pf.get("junk"),
+              "an occupant the vital floor eased: the panel says her body is failing, in words (%s)" % pf.get("text"))
         pe = res["panelEmpty"]
         check(pe["nobody"] and pe["why"] and pe["disabled"] and pe["settingsHidden"] and pe["meters"] == 1, "an empty spec: nobody held, the action disabled with why (%s)" % pe)
         check(pe["closedWhenGone"] and pe["sent"] == [{"t": "hdev_close", "pos": [10, 40, 10]}], "the panel closes when the device's block goes (%s)" % pe["sent"])

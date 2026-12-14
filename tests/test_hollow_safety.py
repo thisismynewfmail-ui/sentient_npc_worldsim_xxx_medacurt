@@ -9,8 +9,25 @@
   * every way out of a device runs the kind's leftovers (on_free) - in the world, out of it, put_record's move on - and a
     crowned worker freed out of sight has the crown prised off as in the world (the inert crown in the player's pack);
   * the pens: one capacity, three a pen, for the blueprint, the prefill, the Cantor's takings and the Keepers;
+  the safety layer:
+  * the verb guard: every kind declares its panel verbs with a class (info, care, sabotage, release, loot, cosmetic; the
+    hive's own as "hive"); for every kind, every undeclared verb (harmful words, junk, other kinds' verbs, the hive's
+    own) and every declared verb the panel did not offer (no panel open, closed, another browser's, a disabled one,
+    another place's) sent as hdev_act reaches nothing - no act(), no free - and changes nothing; each refusal is
+    logged once; what was offered still works;
+  * the body-part filter: one door (devices.body_part, ache, sense, body_parts) refuses every intimate or unknown part,
+    and no device code writes a part or a sensation any other way;
+  * the vital floor's marks: in order, past the kinds' own stops (the frame's 0.32, the fed kinds' 0.2, the halls'
+    warmth), and the lethal guard's reckoning of a step;
   world sections - one small world, the player beside a hive:
-  * a browser joining (or joining again, its chunks kept) hears every device near it as it is now (hdev_state).
+  * a browser joining (or joining again, its chunks kept) hears every device near it as it is now (hdev_state);
+  * fed workers: a long shift at the loom near the player ends with her fed (hunger and thirst under FED_MAX, never a
+    soft mark) or rotated; with no gel in the hive she is eased, the hive asked, and rotated - never failing;
+  * the vital floor, fuzzed: every holding kind with a woman in it for game days, at 40x and at 200x (the admin's
+    fastest), from a normal body and from extreme ones (dehydrated, starving, anaemic, cold, exhausted, sedated, all at
+    once): no death, ever; held in a working device no vital past its hard mark (else she was let go to recovery or
+    set down); from a normal body the floor never triggers; past a soft mark only (pale, parched) the procedure eases,
+    the hive is asked and nobody is let go; no intimate part ever touched.
 
     python tests/test_hollow_safety.py [seed] [--unit]
 """
@@ -524,6 +541,187 @@ def sec_pens():
     check(H.pen_for(hive) is not None, "every pen full: nobody is left nowhere (the emptiest still takes her)")
 
 
+# ====================================================================== the verb guard
+HARM = ("start", "restart", "resume", "unjam", "increase", "more", "faster", "harder", "tighten", "intensify", "pulse",
+        "punish", "draw", "drain", "on", "go", "", "FREE", "free ", " halt", "Halt", "jam\n", "__proto__", "constructor",
+        "toString", None, 7, 0.5, True, ["free"], {"a": "free"})
+
+
+@guarded
+def sec_verbs():
+    from sentient.hollow import devices as D
+    from sentient.core import errors
+    print("-- the verb guard: only a declared player's verb the panel offered reaches the kind")
+    classes = set(D.VERB_CLASSES) | {D.HIVE_VERB}
+    decl = {kd: dict(getattr(D.KINDS[kd], "verbs", None) or {}) for kd in D.KINDS}
+    check(all(isinstance(v, dict) and set(v.values()) <= classes for v in decl.values()),
+          "every kind declares its panel verbs with a class (%s)" % decl)
+    check(decl["frame"] == {"free": "release", "halt": "sabotage"} and decl["dynamo"] == {"free": "release", "jam": "sabotage", "unjam": "hive"}
+          and all(decl[kd] == {"free": "release"} for kd in decl if D.KINDS[kd].holds and kd not in ("frame", "dynamo"))
+          and all(decl[kd] == {} for kd in decl if not D.KINDS[kd].holds),
+          "the existing verbs migrated: free (release) on every holding kind, the frame's halt and the dynamo's jam (sabotage), "
+          "the dynamo's unjam the hive's own, nothing on the fixtures")
+    H = fake_h()
+    hive = a_hive(H)
+    kinds = sorted(D.KINDS)
+    devs = {}
+    for i, kd in enumerate(kinds):
+        dev = a_device(H, hive, kd, i + 1, slots=3 if kd == "dynamo" else 1, a=(i * 12, 60, 0))
+        if D.KINDS[kd].holds:
+            for s_ in range(dev["slots"]):
+                nid = "%s-w%d" % (kd, s_)
+                H.s.npcs.index[nid] = {"id": nid, "name": "Wren %s" % nid, "first": "Wren", "alive": True, "med": {}}
+                dev["occ"][s_] = nid                # (beyond sight: the panel shows her from the index)
+        devs[kd] = dev
+    H.devices.index_hive(hive)
+    offered_any = {}
+    for kd in kinds:
+        acts = D.KINDS[kd].actions(H, hive, devs[kd], "p") or []
+        offered_any[kd] = sorted({x["a"] for x in acts})
+    check(all(D.safe_verb(D.KINDS[kd], a) for kd in kinds for a in offered_any[kd]),
+          "every kind's own actions() offer only its declared player's verbs (%s)" % {k: v for k, v in offered_any.items() if v})
+    reached, freed = [], []
+    for kd in kinds:
+        k = D.KINDS[kd]
+
+        def spy(H_, hive_, dev_, a_, slot_, by_, conn_, _kd=kd, _k=k, _f=type(k).act):
+            reached.append((_kd, a_, slot_))
+            return _f(_k, H_, hive_, dev_, a_, slot_, by_, conn_)
+        k.act = spy
+    H.devices.free_slot_by = lambda hive_, dev_, slot_, by_, conn_=None: freed.append((dev_["kind"], slot_)) or True
+    sent = H.s.sent
+    try:
+        declared = {v for kd in kinds for v in decl[kd]}
+        tries = 0
+        for kd in kinds:
+            k, dev = D.KINDS[kd], devs[kd]
+            a = dev["a"]
+            H.s.player.pos = [a[0] + 0.5, a[1] + 0.5, a[2] - 2.0]
+            safe = sorted(v for v, c in decl[kd].items() if c in D.VERB_CLASSES)
+            places = list(range(-1, dev["slots"] + 2)) + [None]
+            st0, occ0, n0 = copy.deepcopy(dev["st"]), list(dev["occ"]), len(reached)
+            # never opened: nothing offered to this browser
+            for verb in safe:
+                for sl in places:
+                    H.devices.on_message("cold-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": sl})
+                    tries += 1
+            H.devices.on_message("c-" + kd, {"t": "hdev_open", "pos": a})
+            panel = [m for c, m in sent if c == "c-" + kd and m.get("t") == "hdev_open"][-1]
+            offered = {(x["a"], D.verb_slot(x.get("slot"))) for x in panel["actions"] if x.get("enabled", True) is not False}
+            # undeclared: harmful words, junk, other kinds' verbs, the hive's own
+            for verb in list(HARM) + sorted(declared - set(safe)):
+                for sl in places:
+                    H.devices.on_message("c-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": sl})
+                    tries += 1
+            # declared, but not offered here: another place's, from another browser
+            for verb in safe:
+                for sl in places:
+                    if (verb, D.verb_slot(sl)) not in offered:
+                        H.devices.on_message("c-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": sl})
+                        tries += 1
+                    H.devices.on_message("other-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": sl})
+                    tries += 1
+            hits = [r for r in reached[n0:] if r[0] == kd]
+            check(not hits and not [f for f in freed if f[0] == kd] and dev["st"] == st0 and dev["occ"] == occ0,
+                  "%s: nothing undeclared or unoffered reaches it - no act, no free, nothing changed (offered %s)"
+                  % (kd, sorted(offered)))
+        print("     %d verbs sent that should reach nothing" % tries)
+        check(not reached and not freed, "... in all: act() reached %d times, free %d times" % (len(reached), len(freed)))
+        # what was offered works: the frame's halt, the dynamo's jam, free - and offered no more once used
+        fr, dy = devs["frame"], devs["dynamo"]
+        H.s.player.pos = [fr["a"][0] + 0.5, fr["a"][1] + 0.5, fr["a"][2] - 2.0]
+        H.devices.on_message("c-frame", {"t": "hdev_open", "pos": fr["a"]})
+        H.devices.on_message("c-frame", {"t": "hdev_act", "pos": fr["a"], "a": "halt", "slot": 0})
+        H.devices.on_message("c-frame", {"t": "hdev_act", "pos": fr["a"], "a": "halt", "slot": 0})
+        H.devices.on_message("c-frame", {"t": "hdev_act", "pos": fr["a"], "a": "free", "slot": 0})
+        check(reached == [("frame", "halt", 0)] and fr["st"]["on"] is False and freed == [("frame", 0)],
+              "the frame's offered halt reaches it once (halted, it is offered no more) and free frees (%s / %s)" % (reached, freed))
+        H.devices.on_message("c-frame", {"t": "hdev_close", "pos": fr["a"]})
+        H.devices.on_message("c-frame", {"t": "hdev_act", "pos": fr["a"], "a": "free", "slot": 0})
+        check(freed == [("frame", 0)], "closed, the panel offers nothing: free refused (%s)" % freed)
+        H.s.player.pos = [dy["a"][0] + 0.5, dy["a"][1] + 0.5, dy["a"][2] - 2.0]
+        H.devices.on_message("c-dyn", {"t": "hdev_open", "pos": dy["a"]})
+        H.devices.on_message("c-dyn", {"t": "hdev_act", "pos": dy["a"], "a": "jam", "slot": 0})
+        H.devices.on_message("c-dyn", {"t": "hdev_act", "pos": dy["a"], "a": "unjam", "slot": 0})
+        check(reached[-1] == ("dynamo", "jam", 0) and dy["st"]["jam"] is True and ("dynamo", "unjam", 0) not in reached,
+              "the dynamo's jam reaches it; its unjam (the hive's own) never does, even from an open panel")
+        key = ("dynamo", "unjam", "not a declared player's verb")
+        nk = ("hollow-verb", "dynamo", "not a declared player's verb")
+        check(D.REFUSED.get(key, 0) >= 2 and errors._notes.get(nk, 0) >= 2 and not errors.note(nk, "again"),
+              "each refusal is counted (%s: %d) and logged once - one line for each kind and reason" % (key, D.REFUSED.get(key, 0)))
+    finally:
+        for kd in kinds:
+            D.KINDS[kd].__dict__.pop("act", None)
+
+
+# ====================================================================== the body-part filter
+@guarded
+def sec_parts():
+    import re
+    from sentient.hollow import devices as D
+    from sentient.life.body import PARTS
+    print("-- the body-part filter: one door, never an intimate part")
+    n = a_woman(fake_h(), "bp1", 21)
+    b = n.body
+    intimate = sorted(p for p, v in PARTS.items() if v[5])
+    check(intimate == ["buttocks", "chest", "pelvis"] and not any(D.touchable(p) for p in intimate + ["bogus", None, ""])
+          and all(D.touchable(p) for p in PARTS if p not in intimate), "touchable: every part but the intimate (%s) and unknown names" % intimate)
+    felt = []
+    b.sense = lambda part, kind, inten, source=None, data=None: felt.append(part)
+    pains0 = {p: b.parts[p]["pain"] for p in intimate}
+    refused = [D.ache(b, p, 0.9) or D.ache(b, p, 0.5, add=True) or D.sense(b, p, "pain", 0.8) or D.body_part(b, p) is not None
+               for p in intimate + ["bogus"]]
+    check(not any(refused) and not felt and {p: b.parts[p]["pain"] for p in intimate} == pains0,
+          "ache, sense and body_part refuse them: no pain, no sensation, no part (%s)" % felt)
+    ok = D.ache(b, "head", 0.45) and D.ache(b, "head", 0.1, add=True) and D.sense(b, "l_hand", "pain", 0.6)
+    check(ok and abs(b.parts["head"]["pain"] - 0.55) < 1e-9 and felt == ["l_hand"] and D.body_part({"parts": {"head": {"pain": 0}}}, "head") == {"pain": 0},
+          "... and work on the rest, a saved body's dict too (head %.2f)" % b.parts["head"]["pain"])
+    check({k for k, _ in D.body_parts(b)} == set(PARTS) - set(intimate), "body_parts: every part a device may touch")
+    hits = []
+    hol = os.path.join(ROOT, "sentient", "hollow")
+    for fn in sorted(os.listdir(hol)):
+        if not ((fn.startswith("dev_") and fn.endswith(".py")) or fn == "holds.py"):
+            continue
+        with open(os.path.join(hol, fn), encoding="utf-8") as f:
+            for i, line in enumerate(f, 1):
+                code = line.split("#", 1)[0]
+                if re.search(r"\.parts\b|\.sense\(", code):
+                    hits.append("%s:%d" % (fn, i))
+    check(not hits, "no device code touches a body part or a sensation but through that door (%s)" % hits)
+
+
+# ====================================================================== the vital floor's marks
+@guarded
+def sec_floor_marks():
+    from sentient.hollow import devices as D
+    from sentient.hollow.dev_cradle import STOP_LOSS
+    print("-- the vital floor's marks")
+    F = D.FLOOR
+    check(all(c < s_ < h < l for c, s_, h, l in F.values()), "every vital's marks in order: clear < soft < hard < lethal")
+    check(STOP_LOSS < F["blood"][0] and 0.2 < F["water"][1] and 0.2 < F["food"][1] and 37.0 - 35.9 < F["cold"][0]
+          and 37.7 - 37.0 < F["heat"][0] and 98.0 - 96.0 < F["air"][0],
+          "past every kind's own stop: the frame's %.2f blood loss, the fed kinds' 0.2, the halls' 35.9-37.7 C" % STOP_LOSS)
+    n = a_woman(fake_h(), "vf1", 22)
+    b = n.body
+    check(D.vital_level(b) == (0, None) and D.lethal_step(b, 20.0) is None and D.vital_clear(b), "a sound body: nothing")
+    b.blood = b.blood_max * (1 - 0.37)
+    lv1 = D.vital_level(b)
+    b.blood = b.blood_max * (1 - 0.45)
+    lv2 = D.vital_level(b)
+    b.blood = b.blood_max
+    b.dehyd = 0.3
+    lv3 = D.vital_level(b)
+    check(lv1 == (1, "blood") and lv2 == (2, "blood") and lv3 == (1, "water"), "soft and hard (%s %s %s)" % (lv1, lv2, lv3))
+    b.dehyd = 0.0
+    b.blood = b.blood_max * (1 - 0.39)
+    b.parts["l_forearm"]["bleed"] = 40.0
+    w1 = D.lethal_step(b, 60.0)
+    b.parts["l_forearm"]["bleed"] = 0.0
+    b.dehyd = 0.995
+    w2 = D.lethal_step(b, 20.0)
+    check(w1 == "blood" and w2 == "water", "the lethal guard sees a step that could kill: a wound bleeding on, the last of the water (%s %s)" % (w1, w2))
+
+
 # ====================================================================== world: a browser joining hears the devices
 @guarded
 def sec_world(seed):
@@ -602,7 +800,221 @@ def sec_world(seed):
 
 
 def world_checks(s, H, hive, ws, conn):
-    """(the safety layer's world sections are added here)"""
+    fed_workers(s, H, hive)                 # (first: the fuzz leaves its women loose in the world, and this runs the world)
+    floor_fuzz(s, H, hive)
+
+
+def _woman_at(s, H, pos, rng, tag):
+    """A new adult woman of the world, brought into it at pos."""
+    from sentient.life.npc import make_npc
+    mgr = s.npcs
+    nid = mgr.new_id()
+    d = make_npc(rng, nid, None, s.hist, sex="f", age=rng.uniform(20, 50))
+    d["pos"] = list(pos)
+    mgr._register(d)
+    mgr._write(d)
+    return mgr.activate(nid, at=list(pos))
+
+
+def _free_device(s, H, hive, kind):
+    """One device of the kind, emptied (its people let go out of the world), intact and on."""
+    devs = [d for d in H.devices.devices_of(hive, kind) if not d.get("broken") and d.get("on", True)]
+    dev = min(devs, key=lambda d: sum(1 for o in d["occ"] if o))
+    for slot, nid in H.devices.occupants(dev):
+        n = s.npcs.active.get(nid)
+        if n is not None:
+            H.devices.release(n, "admin")
+        else:
+            H.devices.release_record(nid, "admin")
+    return dev
+
+
+PROFILES = {
+    "normal": {},
+    "dehydrated": {"thirst": 1.0, "dehyd": 0.6},
+    "starving": {"hunger": 1.0, "starve": 0.6},
+    "anaemic": {"loss": 0.45},
+    "cold": {"temp": 32.0},
+    "exhausted": {"energy": 0.02},
+    "sedated": {"sed": 0.9},
+    "pale": {"loss": 0.37},                         # (past the soft marks only: eased, the hive asked, and she recovers)
+    "parched": {"thirst": 1.0, "dehyd": 0.3},
+    "all at once": {"thirst": 1.0, "dehyd": 0.6, "hunger": 1.0, "starve": 0.6, "loss": 0.45, "temp": 32.0, "energy": 0.02,
+                    "sed": 0.9},
+}
+
+
+def _profile(b, pr):
+    for k in ("thirst", "dehyd", "hunger", "starve", "temp", "energy"):
+        if k in pr:
+            setattr(b, k, pr[k])
+    if "loss" in pr:
+        b.blood = b.blood_max * (1.0 - pr["loss"])
+    if "sed" in pr:
+        b.effects.append(["sedation", pr["sed"], 900.0])
+
+
+def floor_fuzz(s, H, hive):
+    from sentient.hollow import devices as D
+    from sentient.core import errors
+    from sentient.life.body import PARTS
+    print("-- the vital floor: every holding kind, game days, extreme bodies, 40x and 200x")
+    t0 = time.time()
+    rng = random.Random(4242)
+    intimate = [p for p, v in PARTS.items() if v[5]]
+    kinds = [kd for kd in sorted(D.KINDS) if D.KINDS[kd].holds]
+    mgr = s.npcs
+    deaths, breaches, touched, ran, asked = [], [], [], 0, 0
+    eased = {}
+    let_out = {}
+    for scale, hours in ((40.0, 48.0), (200.0, 72.0)):
+        for prof, pr in PROFILES.items():
+            ev0 = len(H.events)
+            women = []
+            for kd in kinds:
+                dev = _free_device(s, H, hive, kd)
+                st = dev.get("stand") or dev["a"]
+                n = _woman_at(s, H, [st[0] + 0.5, st[1] + 0.01, st[2] + 0.5], rng, prof)
+                if n is None:
+                    continue
+                why = H.devices.put(n, dev["id"], 0, by=hive.get("cantor"), how="intake" if kd == "maw" else "keeper")
+                if why is not None:
+                    breaches.append((prof, kd, "not put in: %s" % why))
+                    continue
+                _profile(n.body, pr)
+                felt = []
+                f0 = n.body.sense
+                n.body.sense = lambda part, kind, inten, source=None, data=None, _f=f0, _l=felt: (_l.append(part), _f(part, kind, inten, source, data))
+                women.append((kd, n, felt))
+            s.clock.scale = scale
+            ticks = int(hours * 50.0 / (0.05 * scale))
+            for i in range(ticks):
+                s.tick_n += 1
+                s.clock.t += 0.05 * scale
+                now = s.clock.t
+                for kd, n, felt in women:
+                    ah = n.d.get("ahold")
+                    if not ah:
+                        continue
+                    H.devices.update_held(n, 0.05, 0.05 * scale / 50.0, now)
+                    ran += 1
+                    if not n.alive:
+                        deaths.append((prof, kd, n.body.cause_of_death))
+                        continue
+                    ah2 = n.d.get("ahold")
+                    if ah2 and ah2.get("ease"):
+                        eased.setdefault(prof, set()).add(kd)
+                    if not ah2:
+                        continue
+                    k2 = D.KINDS.get(ah2.get("kind"))
+                    frozen = k2 is not None and k2.stasis and hive.get("power", 1.0) > 0.05
+                    looked = bool((n.ahold_rt or {}).get("first"))      # (her first full update: the framework saw her body)
+                    if k2 is not None and not k2.recovery and not frozen and looked:
+                        lv, vital = D.vital_level(n.body)
+                        if lv >= 2:
+                            breaches.append((prof, kd, ah2.get("kind"), vital, round(now)))
+                if i % int(max(1, 20.0 / (0.05 * scale))) == 0:
+                    H.devices.work(hive, 20.0, now)
+            for kd, n, felt in women:
+                if any(n.body.parts[p]["pain"] > 0 for p in intimate) or any(p in intimate for p in felt):
+                    touched.append((prof, kd))
+                if n.d.get("ahold"):
+                    H.devices.release(n, "admin")
+            let_out[prof] = let_out.get(prof, 0) + len([e for e in H.events[ev0:] if "was failing" in e.get("text", "")])
+            mine = {n.id for _, n, _ in women}
+            asked += len([o for o in hive.get("orders") or () if o.get("id") in mine and o.get("why") == "failing"])
+            hive["orders"] = [o for o in hive.get("orders") or () if o.get("id") not in mine]
+            s.clock.scale = 1.0
+    print("     %d held updates over %d runs in %.1f s; let go to recovery: %s; eased: %s"
+          % (ran, 2 * len(PROFILES), time.time() - t0, let_out, {k: sorted(v) for k, v in eased.items()}))
+    check(not deaths and not any(k[0] == "hollow-death-in-device" for k in errors._notes if isinstance(k, tuple)),
+          "no death in a device, ever - every kind, every body, game days at 40x and 200x (%s)" % deaths[:5])
+    check(not breaches, "held in a working device, no vital ever past its hard mark: she was let go first (%s)" % breaches[:6])
+    check(let_out.get("normal", 0) == 0 and "normal" not in eased,
+          "from a normal body the floor never triggers, in any kind (let go %d, eased in %s)" % (let_out.get("normal", 0), sorted(eased.get("normal", ()))))
+    check(let_out.get("anaemic", 0) >= 2 and let_out.get("dehydrated", 0) >= 2 and let_out.get("all at once", 0) >= 4,
+          "from an extreme body the floor acts: anaemic, dehydrated, all at once let go to recovery (%s)" % let_out)
+    check(len(eased.get("pale", ())) >= 4 and {"loom", "dynamo"} <= eased.get("parched", set())
+          and let_out.get("pale", 0) == 0 and let_out.get("parched", 0) == 0 and asked >= 4,
+          "past a soft mark only: the procedure eased (pale: %s; parched: %s), the hive asked (%d orders), and nobody let go"
+          % (sorted(eased.get("pale", ())), sorted(eased.get("parched", ())), asked))
+    check(not touched, "no intimate part ever touched - pain or a sensation - in any kind (%s)" % touched[:5])
+
+
+def fed_workers(s, H, hive):
+    from sentient.hollow import devices as D
+    print("-- fed workers: a long shift at the loom near the player")
+    rng = random.Random(77)
+    mgr = s.npcs
+    loom = _free_device(s, H, hive, "loom")
+    st = loom.get("stand") or loom["a"]
+    p = s.player
+    p.pos = [st[0] + 0.5, st[1] + 0.01, st[2] - 2.5]
+    n = _woman_at(s, H, [st[0] + 0.5, st[1] + 0.01, st[2] + 0.5], rng, "w")
+    check(n is not None and H.devices.put(n, loom["id"], 0, by=hive.get("cantor")) is None, "a worker at the loom, crowned")
+    if n is None or not n.d.get("ahold"):
+        return
+    n.body.hunger, n.body.thirst = 0.3, 0.44
+    s.clock.scale = 30.0
+    worst = {"hunger": 0.0, "thirst": 0.0, "dehyd": 0.0, "starve": 0.0}
+    eased = False
+    held_ticks = 0
+    for i in range(1000):                                   # 30 game hours
+        s._tick(0.05)
+        ah = n.d.get("ahold")
+        if ah and ah.get("dev") == loom["id"]:
+            held_ticks += 1
+            b = n.body
+            for k_ in worst:
+                worst[k_] = max(worst[k_], getattr(b, k_))
+            eased = eased or bool(ah.get("ease"))
+        if not n.alive:
+            break
+    s.clock.scale = 1.0
+    ah = n.d.get("ahold") or {}
+    rotated = ah.get("dev") != loom["id"]
+    print("     %d of 1000 ticks at the loom; worst %s; then %s" % (held_ticks, {k: round(v, 3) for k, v in worst.items()},
+                                                                   ah.get("kind") or (n.d.get("taken") or {}).get("stage")))
+    check(n.alive and held_ticks > 200 and worst["hunger"] <= D.FED_MAX + 0.05 and worst["thirst"] <= D.FED_MAX + 0.05
+          and worst["dehyd"] == 0.0 and worst["starve"] == 0.0 and not eased,
+          "fed at her place from the Nutrient Vine all shift: hunger and thirst never past FED_MAX (%.2f / %.2f), no harm, never eased"
+          % (worst["hunger"], worst["thirst"]))
+    check(not rotated or ah.get("kind") in D.RECOVERY or (n.d.get("taken") or {}).get("stage") in ("loose", "held"),
+          "the shift ends with her fed at the loom, or rotated (%s)" % (ah.get("kind") or "out of it"))
+    # no gel anywhere in the hive: eased, the hive asked, rotated - never failing
+    vines = H.devices.devices_of(hive, "vine")
+    for v in vines:
+        v["broken"] = True
+    if n.d.get("ahold"):
+        H.devices.release(n, "admin")
+    w = _woman_at(s, H, [st[0] + 0.5, st[1] + 0.01, st[2] + 0.5], rng, "w2")
+    loom = _free_device(s, H, hive, "loom")
+    check(w is not None and H.devices.put(w, loom["id"], 0, by=hive.get("cantor")) is None, "another worker at a loom; every vine broken")
+    if w is None or not w.d.get("ahold"):
+        return
+    w.body.thirst, w.body.dehyd = 1.0, 0.2
+    s.clock.scale = 30.0
+    asked = soft = False
+    worst = 0.0
+    for i in range(1500):
+        s._tick(0.05)
+        ah = w.d.get("ahold")
+        if ah and ah.get("dev") == loom["id"]:
+            worst = max(worst, D.vital_level(w.body)[0])
+            soft = soft or bool(ah.get("ease"))
+            asked = asked or any(o.get("id") == w.id and o.get("why") == "failing" for o in hive.get("orders") or ())
+        elif not ah or ah.get("dev") != loom["id"]:
+            break
+        if not w.alive:
+            break
+    s.clock.scale = 1.0
+    for v in vines:
+        v.pop("broken", None)
+    ah = w.d.get("ahold") or {}
+    print("     unfed: eased %s, the hive asked %s, then %s after %d ticks" % (soft, asked, ah.get("kind") or "let out", i + 1))
+    check(w.alive and worst < 2 and soft and asked and ah.get("dev") != loom["id"],
+          "with no gel she is eased, the hive asked (an order for a Keeper) and she is rotated before any hard mark (%s)"
+          % (ah.get("kind") or "let out"))
 
 
 def main():
@@ -615,6 +1027,9 @@ def main():
     sec_restart()
     sec_release()
     sec_pens()
+    sec_verbs()
+    sec_parts()
+    sec_floor_marks()
     if "--unit" not in sys.argv:
         sec_world(seed)
     print(("\n%d FAILED" % len(FAILS) if FAILS else "\nALL OK") + " in %.0fs" % (time.time() - t0))

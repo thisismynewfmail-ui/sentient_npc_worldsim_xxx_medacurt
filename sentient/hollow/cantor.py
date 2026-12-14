@@ -23,7 +23,7 @@ from ..core import errors
 from ..core.rng import clamp, hash64
 from ..life.memory import GAME_HOUR, GAME_DAY
 from . import target_ok, is_hollow
-from .devices import KINDS
+from .devices import KINDS, RECOVERY
 
 SEEK_SPEED = 1.1           # blocks per clock second over the land (a Seeker's lope, stopping often to look and listen)
 SEEK_FAR = 520.0           # ... and never farther out than this from its hive on one trip
@@ -145,6 +145,20 @@ def _free_dev(H, hive, kinds, avoid=None):
     return None
 
 
+def ask(H, hive, dev, nid, why="failing"):
+    """The vital floor asks (devices.Devices._floor: her body is failing in a device): to recovery - a free Hush Cradle,
+    else a free berth - by an order for a Keeper (she is in the world), in place of any other order for her.  False when
+    no place is free: the Cantor's own decisions keep trying (_stock reads the hold's "ease")."""
+    if dev.get("kind") in RECOVERY:
+        return False
+    dest = _free_dev(H, hive, [k for k in RECOVERY if k != dev.get("kind")], avoid=dev.get("id"))
+    if dest is None:
+        return False
+    hive["orders"] = [o for o in hive.get("orders") or () if not (isinstance(o, dict) and o.get("id") == nid)]
+    _order(H, hive, nid, dest, why)
+    return True
+
+
 DOCTRINE_WANTS = {
     "harvest": ("frame", "cocoon", "frame", "organ", "memory", "loom", "berth"),
     "labor": ("loom", "dynamo", "frame", "organ", "memory", "berth"),
@@ -196,7 +210,9 @@ def _stock(H, hive, now, rng):
             since = float(ah.get("t", now)) if ah else float((sm.get("taken") or {}).get("t0", now) or now)
             to = None
             why = None
-            if kind == "frame" and med.get("plasma", 0.0) >= 0.55:
+            if ah.get("ease") and kind not in RECOVERY:
+                to, why = RECOVERY, "failing"            # (the vital floor eased her device: her body is failing)
+            elif kind == "frame" and med.get("plasma", 0.0) >= 0.55:
                 to, why = ("cradle", "berth"), "drained"
             elif kind == "cocoon" and med.get("bone", 1.0) <= 0.72:
                 to, why = ("cradle", "berth"), "leached"

@@ -14,7 +14,7 @@ from ..core.rng import clamp, hash64
 from ..life.memory import GAME_HOUR, GAME_DAY
 from . import is_hollow
 from . import units as U
-from .devices import register, KINDS
+from .devices import register, KINDS, body_parts
 from .dev_basic import SkinVat as _SkinVat, Rest as _Rest, Nexus as _Nexus
 
 GROW_H = GAME_DAY / GAME_HOUR      # a face takes about a game day
@@ -145,7 +145,7 @@ class Rest(_Rest):
         h = max(0.0, float(dtc)) / GAME_HOUR
         b = n.body
         mended = 0.0
-        for p in b.parts.values():
+        for _, p in body_parts(b):
             if p["hp"] < p["max"]:
                 add = min(p["max"] - p["hp"], p["max"] * MEND_H * h)
                 p["hp"] += add

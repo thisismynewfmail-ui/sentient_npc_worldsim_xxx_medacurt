@@ -161,7 +161,7 @@ def settle(H, n, now, away, regen=True):
     if "bone" in med:
         b.bone = clamp(f_(med["bone"], 1.0), BONE_FLOOR, 1.0)
     own = b.blood_loss
-    if regen and not any(p["bleed"] > 0 for p in b.parts.values()):
+    if regen and not b.total_bleed() > 0:
         own = max(0.0, own - REGEN * max(0.0, f_(away)) / GAME_HOUR)
     clock = blood_now(med, now)
     if clock is None:
@@ -292,7 +292,7 @@ def unsedate(b, *mags):
 # ---------------------------------------------------------------------------------------------------------- the cradle
 # (imported only here: devices.py loads every kind as it is imported, and the other body kinds import the helpers
 #  above from this module - defined before devices.py can come looking for them, whichever module is imported first)
-from .devices import register      # noqa: E402
+from .devices import register, body_parts      # noqa: E402
 from . import dev_basic            # noqa: E402
 
 SED = 0.7                  # the vapour: drowsy, never out cold (consciousness ~0.44)
@@ -384,7 +384,7 @@ class Cradle(dev_basic.Cradle):
     def _mend(self, b, k):
         if k <= 0:
             return
-        for p in b.parts.values():
+        for _, p in body_parts(b):                  # (never an intimate part: they mend at the body's own pace)
             if p["hp"] < p["max"] and p["bleed"] < 0.1:
                 p["hp"] = min(p["max"], p["hp"] + p["max"] * k * (0.5 + b.immune) * (0.3 if p["frac"] else 1.0))
 

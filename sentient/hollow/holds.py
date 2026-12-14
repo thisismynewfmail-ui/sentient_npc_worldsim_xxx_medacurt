@@ -1297,10 +1297,9 @@ def _pulse(H, n, why):
     H.s.app.broadcast({"t": "fx", "kind": "hollow_pulse", "id": n.id})
     b = n.body
     try:
-        hp = b.parts.get("head")
-        if hp is not None:
-            hp["pain"] = min(1.0, float(hp.get("pain", 0.0)) + 0.35)
-        b.sense("head", "pain", 0.6, source=None)
+        from .devices import ache, sense
+        ache(b, "head", 0.35, add=True)
+        sense(b, "head", "pain", 0.6, source=None)
     except Exception:
         pass
     m = n.mind
@@ -1885,19 +1884,17 @@ def _crown_off(H, n, why, by, conn):
     _drop_crown(H, n, rescuer, conn)
     worn = max(0.0, now - float(cr.get("t", now) or now))
     _scar(H, n, hive, "crown", 0.25 + min(0.35, worn / (12.0 * GAME_HOUR) * 0.35) + min(0.25, 0.04 * int(cr.get("n", 0) or 0)))
-    hp = b.parts.get("head")
+    from .devices import ache
     if why == "prised":
         # torn out of her nerves: she convulses, then a crushing headache and a long daze
         b.effects.append(["sedation", 0.4, 60.0])
-        if hp is not None:
-            hp["pain"] = min(1.0, float(hp.get("pain", 0.0)) + 0.55)
+        ache(b, "head", 0.55, add=True)
         _say(H, n, _pick(H, n, "crown.prised"), "scream")
         n.mind.feel("fear", 0.4, None, "it tore out of my head", None, now)
         dur = random.uniform(6.0, 9.0)
     else:
         b.effects.append(["sedation", 0.25, 30.0])
-        if hp is not None:
-            hp["pain"] = min(1.0, float(hp.get("pain", 0.0)) + 0.25)
+        ache(b, "head", 0.25, add=True)
         _say(H, n, _pick(H, n, "crown.slack"))
         dur = random.uniform(7.0, 11.0)
     if not in_dev:

@@ -121,6 +121,7 @@ def quality(med, loss):
 class Frame(dev_basic.Frame):
     med_drift = True
     needs_power = True
+    verbs = {"free": "release", "halt": "sabotage"}     # (the panel's verbs: restart is the hive's own, never offered)
 
     def st0(self, dev):
         return {"gem": 0.0, "gk": None, "flow": 0.0, "on": True}
@@ -283,6 +284,25 @@ class Frame(dev_basic.Frame):
         tell(H, dev, {"flow": 0.1, "on": 0})
         return evs
 
+    def ease(self, H, hive, dev, slot, n, ah, dtc, now):
+        """Eased (the vital floor: her body is failing): nothing drawn; the gland's blood runs back into her; her deficit
+        recovers at the outside rate, as anywhere; the lines hang still (flow 0)."""
+        if not n.alive or not n.d.get("ahold"):
+            return []
+        med = med_of(n)
+        if fresher(H, n, med):
+            settle(H, n, now, now - f_(ah.get("last", now), now))
+        p = self.proc(dev, n.id, now, H)
+        back = f_(p.get("fill"))
+        if back > 0:
+            p["fill"] = 0.0
+            n.body.blood = min(n.body.blood_max, n.body.blood + back)
+        drift(med, max(0.0, f_(dtc)) / GAME_HOUR, OUT_BODY)
+        mirror(n, med, now)
+        dev.setdefault("st", {})["flow"] = 0.0
+        tell(H, dev, {"flow": 0.1, "on": 0})
+        return []
+
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
         settle(H, n, now, dtc, regen=True)          # the blood clock: what was drawn and made meanwhile, past no stop
 
@@ -397,9 +417,10 @@ class Frame(dev_basic.Frame):
         p = self.proc(dev, None, H.now())
         if p.get("who") == nid:
             fill = f_(p.get("fill"))
-            if how == "transfer" and fill > 0:
+            if how in ("transfer", "floor") and fill > 0:
+                # the Keeper - or the vital floor letting a failing woman go - lets the gland run back first
                 if n is not None:
-                    n.body.blood = min(n.body.blood_max, n.body.blood + fill)     # the Keeper lets the gland run back first
+                    n.body.blood = min(n.body.blood_max, n.body.blood + fill)
                 else:
                     self.rinse_away(H, p, H.now())   # (moved on out of the world: back onto her blood clock)
             # (pulled out of the lines any other way, the blood in the gland stays in the gland)

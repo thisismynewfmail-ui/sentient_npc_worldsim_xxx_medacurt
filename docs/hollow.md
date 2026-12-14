@@ -21,6 +21,8 @@ This page is both the developer documentation and the contract between the serve
   (`units.strip_items`).
 * Device poses are fixed and neutral: supine with the arms at the sides, upright with the wrists at the sides, seated,
   curled on the side, kneeling. Alien-placed NPC Display Stands go through the stand's own cleaned settings and envelope.
+* **No device kills, no panel lever harms, no intimate part is touched** - by the framework, whatever a kind does: the
+  safety layer (below, "The safety layer"): the vital floor, the verb guard, the one door to a body part.
 * Nothing in the faction is sexual: no line, memory, thought, persona clause or pose. Captive persona clauses describe the
   restraint, the procedure, the fear and the helplessness and do not append `rating.persona_rule`.
 * Strong language follows the existing `(plain, strong)` line pairs and `rating.mature(ctx)`.
@@ -191,7 +193,9 @@ Right-click (or E) a device anchor, or "Device" in a held captive's menu:
 from the Cantor's rotation at 0.55.
 The browser sends `{"t": "hdev_act", "pos", "a", "slot"}`, `{"t": "hdev_cfg", "pos", "cfg": {...}, "final"}`,
 `{"t": "hdev_close", "pos"}`. Actions: `free` (label per kind: Open the pod, Unclamp her, Cut her out, Lift the halo, Cut her
-down, Prise the crown off, Lift the bell, Unfasten her), `halt` (stop the draw), `jam` (the dynamo). The panel closes beyond
+down, Prise the crown off, Lift the bell, Unfasten her), `halt` (stop the draw), `jam` (the dynamo) - and nothing else: only
+a declared player's verb the panel offered that browser is passed on (the verb guard, "The safety layer"). An occupant
+whose device the vital floor has eased carries `"failing": <vital>`; the panel says so. The panel closes beyond
 9 m. Captive NPC menus carry `"labels": {"free": "...", "device": "Device"}` for their custom entries.
 
 ## The harrow-ship (`ents`, type `ufo`, within 700 blocks)
@@ -290,6 +294,7 @@ reported and its basic kind stays). Hooks, all guarded:
 | `catch_up(H, hive, dev, slot, n, ah, dtc, now)` | back in the world after `dtc` clock seconds away |
 | `bg(H, hive, dev, slot, nid, sm, dtc, now)` | an occupant out of the world, on the index mirror `sm["med"]` |
 | `work(H, hive, dev, dtc, now)` | the device's own process (outputs); True when its shown state changed |
+| `ease(H, hive, dev, slot, n, ah, dtc, now)` | instead of `tick` while the vital floor has eased her device (her body failing): the procedure idle, nothing done to her body - only what the kind must keep (its own `med` drift, giving back what it holds of her); default nothing |
 | `on_free(H, hive, dev, slot, nid, n, by, how)` | her leftovers, on every way out of a device: `release`/`transfer` in the world, `release_record` and `put_record`'s move from her old device out of it (`n` is None there) - only for her own place, never one another woman holds now |
 | `restart(H, hive, dev, by, push)` | the hive starts a stopped device again (a Wright's `HollowTend` "restart"); the default never restarts anything; the kind's own must refuse any `by` that `hive_hand` refuses |
 | `actions(...)`, `act(...)`, `fields(...)`, `clean_cfg(...)`, `vitals(...)`, `snap(...)` | the panel, the snapshot |
@@ -308,6 +313,68 @@ the held on each tick. `power_fail` opens every device that needs power. The pan
 
 `med` (a captive's lasting body state, `n.d["med"]` mirrored to `sm["med"]`): `plasma` (deficit), `bone` (density;
 `Body.bone` makes fractures likelier), `hush` (conditioning), `strain`, `hoarse`, `memgap`, `mark`, `voice`.
+
+### The safety layer (devices.py)
+
+Three rules the framework keeps for every kind, so that no new kind can break them by what it forgets.
+
+**The verb guard.** A kind declares every verb its panel may offer with its class (`Kind.verbs`, `{verb: class}`):
+`info` (shows something), `care` (eases her: rinse, warm, water, a slower rate), `sabotage` (stops or breaks the device:
+`halt`, `jam`), `release` (`free`), `loot` (takes what it made), `cosmetic` (its looks) - `devices.VERB_CLASSES`; none of
+them starts, restarts or intensifies anything done to her. The hive's own levers may be declared as `"hive"` (named,
+never offered, never passed on). Today: `free` (release) on every holding kind, the frame's `halt` and the dynamo's
+`jam` (sabotage), the dynamo's `unjam` (hive); fixtures declare none. `panel_spec` drops any action a kind offers that it
+did not declare a player's verb; `send_panel` remembers, per browser, the enabled actions (verb and place) of the panel
+it last sent (`Devices.offers`); `on_message` passes an `hdev_act` on - to `free_slot_by` or `Kind.act` - only for one
+of those (`Devices.verb_refusal`: else "not a declared player's verb", "no panel of this device open", "not offered").
+Anything else reaches nothing: it is counted (`devices.REFUSED`) and logged once per kind and reason (`errors.note`).
+Hive-only operations check `devices.hive_hand` as well.
+
+**The vital floor.** Every body a device holds is watched in the held-body path (`Devices._body`, before and after the
+body's step, and after the kind's procedure) for each way the body model can die in a step (`life/body.py`
+`_check_death`), as a need on its own scale (`devices.FLOOR`, `vital_needs`):
+
+| vital | measure | clear | soft | hard | lethal |
+|---|---|---|---|---|---|
+| blood | blood loss | 0.33 | 0.36 | 0.40 | 0.5 |
+| water | dehydration (`Body.dehyd`: grows only at full thirst, 1/40 a game hour) | 0.15 | 0.25 | 0.5 | 1 |
+| food | starvation (`Body.starve`: at full hunger, 1/200 a game hour) | 0.15 | 0.25 | 0.5 | 1 |
+| air | 98 - SpO2 % | 10 | 13 (85 %) | 23 (75 %) | 48 (50 %) |
+| cold | degrees under 37 C | 1.5 | 2 (35 C) | 3 (34 C) | 9 (28 C) |
+| heat | degrees over 37 C | 2 | 2.5 (39.5 C) | 3.5 (40.5 C) | 6 (43 C) |
+
+Past **soft** the procedure eases to idle: `ah["ease"]` names the vital, `Kind.ease` runs instead of `Kind.tick` (the
+frame draws nothing and gives the gland's blood back, the cocoon leaches nothing, the loom rests her hands, the wheel lets
+her stand, the Maw lets her through unmarked; the default does nothing to her), the panel shows her `failing`, and the
+hive is asked to rotate her (`cantor.ask`: an order for a Keeper to a free cradle or berth, in place of any other; again
+every 30 clock s; `cantor._stock` rotates an eased woman first). Back under **clear** on every vital the ease ends. Past
+**hard** she is let go to recovery (`Devices._let_out`): the nearest free Hush Cradle, else a free berth (its stasis
+stops her clock; it needs the hive's power), else set down safely beside the device (`release(n, "floor")`). The
+**lethal** line itself no step in a device may reach: before the body's step `lethal_step` judges the worst a step could
+do (bleeding on at its rate, thirst and hunger at full, the oxygen falling straight to where the loss sends it) and, if
+it could reach a lethal line, the step is not run there - she is set down first, whatever the kind. A death from a
+device's tick is impossible (were one ever to happen it is logged as the framework's fault). Recovery kinds
+(`Kind.recovery`: the cradle, the berth) are never eased or let out - they are the recovery; in stasis the body is frozen
+and nothing can fall. Before the floor looks, the halls hold the core at 35.9-37.7 C and a feeding kind feeds.
+
+The marks lie past everything the kinds do in their normal work, so a working hive never meets them: the frame stops
+drawing at 0.32 blood loss (`STOP_LOSS`), fed kinds hold hunger and thirst under `FED_MAX` 0.45 and starvation and
+dehydration at 0.2, the halls' warmth keeps the core far from 35 C and 39.5 C, and the workers are fed (below).
+tests/test_hollow_safety.py drives every holding kind for game days at 40x and 200x from a normal body (the floor never
+triggers) and from extreme ones - dehydrated, starving, anaemic, cold, exhausted, sedated, all at once: no death, and
+no vital past its hard mark while she is held in a working device.
+
+**Fed workers.** The loom and the wheel do not feed (`fed = False`) and the crown's step leaves a woman in a device to
+the device: so the framework feeds them at their places (`Devices._feed`) - whenever hunger or thirst passes `FED_MAX`,
+the Nutrient Vine's gel is given her there (`dev_vine.serve`: a portion of the pods each, as at the basin, out cold too),
+until both are down to `FED_BACK` 0.35, five portions at most. With no gel anywhere in the hive (the vines dry, broken
+or gone) she goes unfed, and the vital floor eases her and has her rotated long before it matters.
+
+**The one door to a body part.** Device code (every `dev_*.py`, the crown in holds.py) writes a body part or a
+sensation only through `devices.body_part(b, part)` (the part's record - of a live `Body` or a saved body's dict - or
+None for an intimate or unknown part), `ache(b, part, level, add)`, `sense(b, part, kind, intensity, source, data)` and
+`body_parts(b)` (every part it may touch: the cradle's and the rest niche's mending). Intimate parts (`body.PARTS`:
+chest, pelvis, buttocks) and unknown names are refused by `touchable`; the kinds' `touches` go through `sense` too.
 
 ### The Cantor and missions (cantor.py)
 
@@ -796,10 +863,10 @@ beat lets the drain, the strain, the hoarseness and the hush fade (`dev_cradle.d
 | frame | plasmapheresis at 5 ml/s (x1.2 harvest), slowing past 0.2 blood loss and stopping at 0.32 (it never kills), half rate below consciousness 0.8, none below 0.3 or below power 0.1; a session draws up to 800 ml, `med.plasma` += 1.7 ml/(0.55 blood_max) (a session ends near 0.6, the Cantor rotates at 0.55); the gland holds 350 ml of her blood while it runs (rinsed back at a session's end, on halt, at a power failure, on a transfer); a gem per 250 ml (quartz commonly, diamond 1-3%) down the chute onto the belt (`logistics.drop_on_line`), lumen +1; `tingle`, `dizzy` (>0.18 loss), `cold` (>0.25), `faint`, `gem`. Panel: `halt` only; the hive's Wright restarts (`Frame.restart`) |
 | cocoon | `med.bone` -0.03/h to 0.6; hypercalcaemia (nausea, thirst, energy); geodes grow over 48 held hours (`st.grow`, `st.cr`); `dev_cocoon.ripe(dev)` / `Cocoon.ripe` (fully grown, `grow` >= 0.95: a Wright waits for it); `Cocoon.crack(H, hive, dev, by)` (a Wright: 1-4 large gems by growth, from 0.5, to the vaults; `crack`); cut out, ripe geodes drop; holds without power |
 | cradle | sedation 0.7 (0.95 for 40 s if she is frantic: `wake` after); hush +0.04/h; plasma, strain, hoarse fall three times faster; energy back; wounds mend faster; bone +0.01/h; on leaving, groggy (sedation 0.5 for 1-2 min); back to work in about 14 game hours |
-| loom | a crowned worker; a part an hour (neural silk, chitin plate, lumen cell) into a tray of 4, to the vaults when full or every 3 h (`dev_loom.collect` for a Drone); strain +0.05/h, forearm pain, energy -0.04/h; `work`, `slump`, `pulse` (when her mind sets `ah["resist"]` the crown punishes) |
+| loom | a crowned worker, fed at her place from the Nutrient Vine (the safety layer's fed workers); a part an hour (neural silk, chitin plate, lumen cell) into a tray of 4, to the vaults when full or every 3 h (`dev_loom.collect` for a Drone); strain +0.05/h, forearm pain, energy -0.04/h; `work`, `slump`, `pulse` (when her mind sets `ah["resist"]` the crown punishes) |
 | memory | a session of a game hour (slower while her mind sets `ah["shield"]`): her home town at 0.15 (`H.learn_town`), the places she knows (and an explorer's guild map) at 0.40, lure profiles of her women kin and friends at 0.65 (`hive["lures"]`), a face at 0.85 (`hive["faces"]`); `taken["read"]`; afterwards memory gaps, a headache, a nosebleed, dazed (`ah["dazed"]`); `taken_home`, `taken_map`, `taken_kin`, `taken_face`, `shield`, `read` |
 | organ | hoarse +0.06/h, thirst, neck pain; the chord every 20 s near the player (noise `chorus`, fx `hollow_chord`); her mind's `ah["break"]` breaks it (`brk`, alarm); freeing an alcove: the Cantor screeches (`alien_mind.on_alarm("chord")`); `hum`, `breathless`, `break` |
-| dynamo | spin 0.25 rad/s per walker on her feet (power 0.35 each, counted by spin); strain +0.07/h, energy -0.06/h, foot pain; collapse below energy 0.08 (`ah["spent"]`), walks again at 0.35; panel `jam` (alarm, a bang); `dev_dynamo.unjam` is the hive's; `walk`, `stumble`, `collapse` |
+| dynamo | crowned walkers, fed at their places from the Nutrient Vine; spin 0.25 rad/s per walker on her feet (power 0.35 each, counted by spin); strain +0.07/h, energy -0.06/h, foot pain; collapse below energy 0.08 (`ah["spent"]`), walks again at 0.35; panel `jam` (alarm, a bang); `dev_dynamo.unjam` is the hive's; `walk`, `stumble`, `collapse` |
 | maw | `dev_maw.intake(H, hive, dev, n, by)`: strip and scan at 2 s, the mark at 4 s (left hand), through at 6 s to her first station (or out with an order for a pen); the player under the arch: the feelers twitch; `feelers`, `mark`, `through` |
 | echo | a forced line every 30 s (her kin's names); her voice kept after a game hour (slower while `ah["silence"]`): `med.voice`, `taken["voice"]`, every lure profile of her kin `voice: true`; `speak`, `silence`, `voice` |
 | vine | pods refill over 2 h; `dev_vine.serve(H, hive, dev, n)` (a meal at the basin), `dev_vine.bowl(H, hive, dev)` (a bowl of gel for a pen) |
