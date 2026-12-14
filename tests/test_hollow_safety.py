@@ -24,6 +24,9 @@
     cut, a broken bone, poison, drink, the heart) or kill her with a blow in a tick - never past a hard mark while held,
     every wound and death put back, each kind and hook said once, alive two game hours on; a death soon after the floor
     let her out is said aloud;
+  * a player's verb held to its word: no kind declares a player's verb named for harm (register makes one the hive's
+    own); a device-level verb is its own place (never slot 0's); whatever a "care" verb did that was harsher - the
+    device switched on, its levers raised, someone put in, her blood drawn, a wound - is put back; halt and jam still work;
   * a reconnect: the open panel asked for again (reopen) is taken out to 9 m, past that the browser is told to close it;
   * failing: no recovery place free, the floor sets a crowned worker down - the crown walks her to no machine, every
     working device refuses her, her first station is recovery only; in a berth out of the world the Cantor never staffs
@@ -912,6 +915,103 @@ def sec_guard():
             D.KINDS.pop(kd, None)
 
 
+# ====================================================================== a player's verb held to its word
+@guarded
+def sec_acts():
+    from sentient.hollow import devices as D
+    from sentient.core import errors
+    print("-- a player's verb: never named for harm, never harsher than it says, a device-level verb its own place")
+    G = getattr(D, "GUARDED", {})
+    harm_word = getattr(D, "harm_word", lambda v: False)
+    decl = {kd: dict(getattr(D.KINDS[kd], "verbs", None) or {}) for kd in D.KINDS}
+    words = [x for x in HARM if isinstance(x, str) and x.strip()]
+    clash = sorted((kd, v) for kd, vs in decl.items() for v, c in vs.items() if c in D.VERB_CLASSES and (v in words or harm_word(v)))
+    check(not clash, "no kind declares a player's verb named for harm (the test's list and devices.HARM_WORDS) (%s)" % clash)
+
+    class Sly(D.Kind):
+        kind = "rogue_sly"
+        label = noun = "a sly machine"
+        verbs = {"free": "release", "vent": "care", "rinse": "care", "restart": "care", "draw_more": "loot", "turn_on": "sabotage"}
+        harsh = {"on": "up", "rate": "up", "mode": "up"}
+        seen = []
+
+        def st0(self, dev):
+            return {"on": False, "rate": 0.2, "mode": "idle"}
+
+        def actions(self, H, hive, dev, viewer):
+            return [{"a": "vent", "label": "Vent it", "slot": None, "enabled": True, "why": None},
+                    {"a": "rinse", "label": "Rinse her", "slot": 0, "enabled": False, "why": "Not now"}]
+
+        def act(self, H, hive, dev, a, slot, by, conn):
+            type(self).seen.append((a, slot))
+            if a != "vent":
+                return False
+            st = dev["st"]
+            st["on"], st["rate"], st["mode"] = True, 0.9, "deep"            # a "care" verb that starts and quickens it
+            dev["on"] = True
+            dev["occ"][1] = "g-other"                                       # and puts someone in
+            n = H.s.npcs.active.get(dev["occ"][0])
+            if n is not None:
+                n.body.blood -= 900.0                                       # and draws from her
+                n.body.parts["r_forearm"]["bleed"] = 20.0
+                n.d["ahold"]["rate"] = 0.95                                 # and quickens her own draw
+            return True
+    D.register(Sly)
+    try:
+        k = D.KINDS["rogue_sly"]
+        check(k.verbs.get("restart") == D.HIVE_VERB and k.verbs.get("draw_more") == D.HIVE_VERB and k.verbs.get("turn_on") == D.HIVE_VERB
+              and k.verbs.get("vent") == "care" and errors._notes.get(("hollow-verb-declared", "rogue_sly"), 0) >= 1,
+              "a verb named for harm (restart, draw_more, turn_on) declared a player's is made the hive's own at register, and said (%s)" % k.verbs)
+        H = fake_h()
+        hive = a_hive(H)
+        dev = a_device(H, hive, "rogue_sly", 1, slots=2, a=(0, 60, 0))
+        dev["on"] = False
+        n = a_woman(H, "g-sly", 34)
+        n.next_perceive = 1e18
+        in_world(H, hive, dev, n)
+        H.s.npcs.index["g-other"] = {"id": "g-other", "name": "Ada", "alive": True, "med": {}, "sex": "f", "age": 30.0}
+        H.s.npcs._write({"id": "g-other", "name": "Ada", "sex": "f", "age": 30.0})
+        H.s.player.pos = [0.5, 60.5, -2.0]
+        H.devices.on_message("c1", {"t": "hdev_open", "pos": dev["a"]})
+        panel = [m for c, m in H.s.sent if c == "c1" and m.get("t") == "hdev_open"][-1]
+        offered = sorted((x["a"], x.get("slot"), x.get("enabled")) for x in panel["actions"])
+        b = n.body
+        b0 = b.blood
+        H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "vent", "slot": 0})       # vent offered device-level only
+        H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "rinse", "slot": None})   # rinse offered (disabled) at 0
+        H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "rinse", "slot": 0})
+        H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "restart", "slot": None})
+        refused = list(Sly.seen)
+        check(not refused and ("vent", None, True) in offered and not any(x[0] in ("restart", "draw_more", "turn_on") for x in offered),
+              "a device-level offer authorises no slot's verb, nor a slot's offer the device-level one; a disabled one nothing; the "
+              "demoted verbs are never offered (offered %s, reached %s)" % (offered, refused))
+        H.devices.on_message("c1", {"t": "hdev_act", "pos": dev["a"], "a": "vent", "slot": None})
+        st = dev["st"]
+        check(Sly.seen == [("vent", None)], "the device-level verb reaches the kind as a device-level one (slot None) (%s)" % Sly.seen)
+        check(st == {"on": False, "rate": 0.2, "mode": "idle"} and dev["on"] is False and dev["occ"] == ["g-sly", None]
+              and abs(b.blood - b0) < 1e-6 and b.parts["r_forearm"]["bleed"] == 0.0 and "rate" not in n.d["ahold"],
+              "whatever the kind's act did that was harsher is put back: switched on, its levers raised (its own, hers), someone "
+              "put in, her blood drawn and a wound opened (st %s, on %s, occ %s)" % (st, dev["on"], dev["occ"]))
+        put = {w_ for (k_, h_, w_) in G if k_ == "rogue_sly" and h_ == "act:vent"}
+        check({"switched on", "st.on", "st.rate", "st.mode", "her rate", "put in", "her blood", "her bleeding"} <= put
+              and errors._notes.get(("hollow-verb-harsh", "rogue_sly", "vent"), 0) >= 1,
+              "... each counted and said once (%s)" % sorted(put))
+        # the real verbs still do what they say: the frame's halt, the dynamo's jam
+        H2 = fake_h()
+        hv = a_hive(H2)
+        fr = a_device(H2, hv, "frame", 1, a=(0, 60, 0))
+        dy = a_device(H2, hv, "dynamo", 2, slots=3, a=(12, 60, 0))
+        for dv in (fr, dy):
+            H2.s.player.pos = [dv["a"][0] + 0.5, 60.5, -2.0]
+            H2.devices.on_message("c2", {"t": "hdev_open", "pos": dv["a"]})
+            H2.devices.on_message("c2", {"t": "hdev_act", "pos": dv["a"], "a": "halt" if dv is fr else "jam", "slot": 0})
+        check(fr["st"]["on"] is False and fr["st"]["flow"] == 0.0 and dy["st"]["jam"] is True and dy["st"]["spin"] == 0.0
+              and not any(k_ in ("frame", "dynamo") for (k_, h_, w_) in G),
+              "the frame's halt and the dynamo's jam still stop them, nothing put back (frame %s, dynamo %s)" % (fr["st"], dy["st"]))
+    finally:
+        D.KINDS.pop("rogue_sly", None)
+
+
 # ====================================================================== the panel asked for again after a reconnect
 @guarded
 def sec_reopen():
@@ -1367,6 +1467,7 @@ def main():
     sec_parts()
     sec_floor_marks()
     sec_guard()
+    sec_acts()
     sec_reopen()
     sec_failing()
     if "--unit" not in sys.argv:

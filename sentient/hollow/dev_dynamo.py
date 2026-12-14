@@ -63,6 +63,7 @@ class Dynamo(_Dynamo):
     describe = ("A great wheel of ribs and membrane; crowned walkers turn it step after step, and its coil powers the "
                 "hive. Jam the axle and the wheel stops - and the hive's power with it.")
     verbs = {"free": "release", "jam": "sabotage", "unjam": HIVE_VERB}   # (unjam: the hive's own, never passed on from a panel)
+    harsh = {"on": "up", "jam": "down", "spin": "up"}   # (a player's verb may jam the wheel, never free it or speed it)
 
     def st0(self, dev):
         return {"spin": 0.0, "n": 0, "jam": False}

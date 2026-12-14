@@ -29,6 +29,7 @@ verb reaches a kind only if the kind declared it in a safe class and offered it 
 vital floor (no device kills: eased past a soft mark, let go to recovery past a hard one, never a step that could kill),
 the workers fed at their places, and the one door to a body part (never an intimate one).
 """
+import copy
 import math
 import random
 
@@ -65,8 +66,16 @@ KINDS = {}
 #   sabotage  stops or breaks the device (halt, jam)        release   lets her out (free)
 #   loot      takes what the device made (a tray, a gem)    cosmetic  its looks only
 # The hive's own levers may be declared too, as "hive" (restart, unjam): named and known, never offered, never passed on.
+# A class is the kind's own word, so the framework holds both ends: a verb named for harm (HARM_WORDS: any word of it, as
+# "draw_more", "turn_on") is never a player's, whatever class it was given - register() makes it the hive's own and says
+# so; and whatever a player's verb does, the framework undoes any part of it that is harsher (Devices._act_kept: nothing
+# switched on, no lever of Kind.harsh moved the harsh way, nobody put in, no body worse in any vital, no wound).
 VERB_CLASSES = ("info", "care", "sabotage", "release", "loot", "cosmetic")
 HIVE_VERB = "hive"
+HARM_WORDS = frozenset(("start", "restart", "resume", "unjam", "unstop", "increase", "raise", "more", "faster", "harder",
+                        "deeper", "deepen", "stronger", "tighten", "intensify", "boost", "pulse", "punish", "shock", "draw",
+                        "drain", "pump", "bleed", "leach", "squeeze", "crush", "on", "go", "load", "lock", "clamp", "seal",
+                        "put", "insert"))
 REFUSED = {}                  # (kind, verb, why) -> times a player's verb was refused (each logged once: errors.note)
 GUARDED = {}                  # (kind, hook, what) -> times the guard put back what a kind's code did (Devices: run_hook, _act_kept)
 
@@ -98,8 +107,30 @@ FLOOR_WATCH = 2 * GAME_HOUR   # clock s after the floor lets her out in which a 
 MEND_EVERY = GAME_HOUR        # clock s between two looks at a failing woman's record in a Hush Cradle out of the world
 
 
+def harm_word(verb):
+    """Is this verb named for harm (HARM_WORDS: the whole name or any word in it)?  Never a player's verb then."""
+    if not isinstance(verb, str):
+        return True
+    v = verb.strip()
+    spaced = "".join((" " + c) if c.isupper() and i and v[i - 1].islower() else c for i, c in enumerate(v)).lower()
+    words = [w for w in "".join(c if c.isalpha() else " " for c in spaced).split() if w]       # (draw_more, turnOn, go-faster)
+    return not v or v.lower() in HARM_WORDS or any(w in HARM_WORDS for w in words)
+
+
 def register(cls):
-    """Class decorator: one instance of a device kind, under its `kind`."""
+    """Class decorator: one instance of a device kind, under its `kind`.  Its declared verbs are checked here: one named
+    for harm (harm_word) and declared a player's (any of VERB_CLASSES) becomes the hive's own - never offered, never
+    passed on - and is said once (a kind's bug: name a player's verb for what it does to the device, as halt, jam)."""
+    verbs = dict(getattr(cls, "verbs", None) or {})
+    bad = sorted(str(v) for v, c in verbs.items() if c in VERB_CLASSES and harm_word(v))
+    if bad:
+        for v in list(verbs):
+            if str(v) in bad:
+                verbs[v] = HIVE_VERB
+        cls.verbs = verbs
+        errors.note(("hollow-verb-declared", getattr(cls, "kind", "?")),
+                    "[hollow] %s declares %s as a player's verb - named for harm: made the hive's own (never offered)"
+                    % (getattr(cls, "kind", "?"), ", ".join(bad)))
     KINDS[cls.kind] = cls()
     return cls
 
@@ -167,12 +198,40 @@ def safe_verb(k, a):
         return False
 
 
+def copy_val(v):
+    return copy.deepcopy(v) if isinstance(v, (dict, list)) else v
+
+
+def _lever(v):
+    """A lever's value as a number (True 1, False and missing 0), or None when it is not one (a word, a list)."""
+    if v is None or isinstance(v, bool):
+        return 1.0 if v else 0.0
+    if isinstance(v, (int, float)):
+        return float(v) if v == v else None
+    return None
+
+
+def harsher(was, now, way):
+    """Did a lever move its harsh way (Kind.harsh: "up" a rise - True over False, a number up; "down" a fall)?  A lever
+    that is not a number (a word, a list) changed at all counts as harsher: nobody can say it is not."""
+    if was == now:
+        return False
+    a, b = _lever(was), _lever(now)
+    if a is None or b is None:
+        return True
+    return b > a if way != "down" else b < a
+
+
 def verb_slot(v):
-    """A panel action's place as the framework compares it: an int, a device-level verb (None) counted as 0."""
+    """A panel action's place as the framework compares it: an occupant's slot (an int), or None - a device-level verb,
+    its own place, never slot 0's (an offer of one never authorises the other).  Junk is None too."""
+    if v is None or isinstance(v, bool):
+        return None
     try:
-        return int(v) if v is not None and not isinstance(v, bool) else 0
-    except (TypeError, ValueError):
-        return 0
+        f = float(v)
+        return int(f) if f == int(f) else None
+    except (TypeError, ValueError, OverflowError):
+        return None
 
 
 # ---------------------------------------------------------------------- the body parts a device may touch
@@ -563,6 +622,9 @@ class Kind:
                                      # her on (its ease), as recovery kinds do; every other kind refuses one ("failing")
     verbs = {"free": "release"}      # every panel verb it may offer -> its class (VERB_CLASSES; "hive": the hive's own,
                                      # never a player's): the framework passes on nothing else (fixtures declare none)
+    harsh = {"on": "up"}             # its levers (st keys - and the same keys in an occupant's hold) and the way each is
+                                     # harsher for her ("up": a rise, True over False; "down": a fall): no player's verb
+                                     # may move one that way - the framework puts it back
     # where the device grips the body, felt through the body's own sense of touch every few seconds while she is held
     # ((part, kind, intensity)): the barbs in her forearms, the halo's needles at her scalp, the resin at her back.  Never
     # an intimate part (body.PARTS): the framework drops any that is.
@@ -629,7 +691,9 @@ class Kind:
         return []
 
     def act(self, H, hive, dev, a, slot, by, conn):
-        """A panel action other than 'free': True when handled."""
+        """A panel action other than 'free' (slot: the occupant's, or None for a device-level verb): True when handled.
+        Only a declared player's verb the panel offered gets here, and whatever it does that is harsher is put back
+        (Devices._act_kept: switched on, a lever of `harsh` moved its harsh way, someone put in, a body made worse)."""
         return False
 
     def fields(self, H, hive, dev):
@@ -1897,12 +1961,93 @@ class Devices:
         if a_ == "free":
             self.free_slot_by(hive, dev, slot, p.id, conn)
         else:
+            mark = self._act_mark(dev)
             try:
-                k.act(self.H, hive, dev, a_, slot, p.id, conn)
+                k.act(self.H, hive, dev, a_, slot, p.id, conn)       # (slot: None for a device-level verb)
             except Exception:
                 errors.report("a Hollow device: a panel action", who=dev.get("id"))
+            finally:
+                self._act_kept(k, hive, dev, a_, mark)
         self.send_panel(conn, a)
         return True
+
+    def _act_mark(self, dev):
+        """What a player's verb is held to (_act_kept): the device's switch, its harsh levers (in its st, and in each
+        occupant's hold in the world), who is in it, their bodies."""
+        mgr = self.s.npcs
+        k = KINDS.get(dev.get("kind")) or Kind
+        harsh = getattr(k, "harsh", None) or {}
+        st = dev.get("st") or {}
+        bodies, holds = {}, {}
+        for slot, nid in self.occupants(dev):
+            n = mgr.active.get(nid)
+            if n is not None:
+                bodies[nid] = body_mark(n.body)
+                ah = n.d.get("ahold") or {}
+                holds[nid] = {key: copy_val(ah.get(key)) for key in harsh}      # (a lever kept per occupant, in her hold)
+        return {"on": dev.get("on", True), "st": {key: copy_val(st.get(key)) for key in harsh},
+                "occ": list(dev.get("occ") or ()), "bodies": bodies, "holds": holds}
+
+    def _act_kept(self, k, hive, dev, verb, mark):
+        """A player's verb never starts or intensifies anything done to her (the safety layer: whatever the kind's act did):
+        the device switched on again, a lever of Kind.harsh moved its harsh way, someone put in, a body made worse in any
+        vital or wounded - each is put back at once, counted in GUARDED and said once per kind and verb (the kind's bug).
+        Returns what was put back."""
+        put = []
+        kd = getattr(k, "kind", "?")
+        try:
+            if not mark["on"] and dev.get("on", True):
+                dev["on"] = False
+                put.append("switched on")
+            st = dev.setdefault("st", {})
+            harsh = getattr(k, "harsh", None) or {}
+            for key, way in harsh.items():
+                was, now_ = mark["st"].get(key), st.get(key)
+                if harsher(was, now_, way):
+                    if was is None:
+                        st.pop(key, None)
+                    else:
+                        st[key] = was
+                    put.append("st.%s" % key)
+            for nid, levers in mark.get("holds", {}).items():
+                n = self.s.npcs.active.get(nid)
+                ah = (n.d.get("ahold") if n is not None else None) or {}
+                if ah.get("dev") != dev.get("id"):
+                    continue
+                for key, way in harsh.items():
+                    was = levers.get(key)
+                    if harsher(was, ah.get(key), way):
+                        if was is None:
+                            ah.pop(key, None)
+                        else:
+                            ah[key] = was
+                        put.append("her %s" % key)
+            occ = dev.get("occ") or []
+            for slot, nid in list(enumerate(occ)):
+                if nid and (slot >= len(mark["occ"]) or mark["occ"][slot] != nid):
+                    n = self.s.npcs.active.get(nid)
+                    if n is not None:
+                        self.release(n, "admin")
+                    else:
+                        self.release_record(nid, "admin")
+                    if 0 <= slot < len(occ) and occ[slot] == nid:
+                        occ[slot] = None
+                    put.append("put in")
+            for nid, m in mark["bodies"].items():
+                n = self.s.npcs.active.get(nid)
+                if n is not None and m is not None:
+                    for what in hold_marks(n.body, m, hard=False):
+                        put.append("her %s" % what)
+        except Exception:
+            errors.report("a Hollow device: holding a panel verb to its word", who=dev.get("id"))
+        if put:
+            for what in put:
+                key = (kd, "act:%s" % verb, what)
+                GUARDED[key] = GUARDED.get(key, 0) + 1
+            errors.note(("hollow-verb-harsh", kd, str(verb)[:40]), "[hollow] the player's %r on %s went past what a panel "
+                        "verb may do (%s): put back - the kind's bug" % (verb, kd, ", ".join(put)))
+            self.touch(dev, now=True)
+        return put
 
     def free_slot_by(self, hive, dev, slot, by, conn=None):
         """Someone (the player's panel, a rescuer) lets the occupant of slot out."""

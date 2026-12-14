@@ -191,10 +191,11 @@ Right-click (or E) a device anchor, or "Device" in a held captive's menu:
 "fields": [{"k", "type": "color"|"range"|"check", "label", "value", "min", "max", "step"}]}`. `vit` adds the kind's own
 (`Kind.vitals`): the frame's meter is its `deficit` (the plasma deficit itself; `plasma` is what is left of it), warning
 from the Cantor's rotation at 0.55.
-The browser sends `{"t": "hdev_act", "pos", "a", "slot"}`, `{"t": "hdev_cfg", "pos", "cfg": {...}, "final"}`,
-`{"t": "hdev_close", "pos"}`, and after a reconnect `{"t": "hdev_open", "pos", "reopen": true}` for the panel it still
-shows (taken out to 9 m). The server sends `{"t": "hdev_close", "pos"}` when that browser's panel is no longer open
-there (too far, the device gone, a reopen past 9 m): the browser closes it. Actions: `free` (label per kind: Open the pod, Unclamp her, Cut her out, Lift the halo, Cut her
+The browser sends `{"t": "hdev_act", "pos", "a", "slot"}` (`slot` null for a device-level action),
+`{"t": "hdev_cfg", "pos", "cfg": {...}, "final"}`, `{"t": "hdev_close", "pos"}`, and after a reconnect
+`{"t": "hdev_open", "pos", "reopen": true}` for the panel it still shows (taken out to 9 m). The server sends
+`{"t": "hdev_close", "pos"}` when that browser's panel is no longer open there (too far, the device gone, a reopen past
+9 m): the browser closes it. Actions: `free` (label per kind: Open the pod, Unclamp her, Cut her out, Lift the halo, Cut her
 down, Prise the crown off, Lift the bell, Unfasten her), `halt` (stop the draw), `jam` (the dynamo) - and nothing else: only
 a declared player's verb the panel offered that browser is passed on (the verb guard, "The safety layer"). An occupant
 whose device the vital floor has eased carries `"failing": <vital>`; the panel says so. The panel closes beyond
@@ -299,7 +300,7 @@ reported and its basic kind stays). Hooks, all guarded:
 | `ease(H, hive, dev, slot, n, ah, dtc, now)` | instead of `tick` while the vital floor has eased her device (her body failing): the procedure idle, nothing done to her body - only what the kind must keep (its own `med` drift, giving back what it holds of her); default nothing (held to the marks) |
 | `on_free(H, hive, dev, slot, nid, n, by, how)` | her leftovers, on every way out of a device: `release`/`transfer` in the world, `release_record` and `put_record`'s move from her old device out of it, a woman who died out of the world (the hive's beat, or `_heal` at a load) (`n` is None there) - only for her own place, never one another woman holds now |
 | `restart(H, hive, dev, by, push)` | the hive starts a stopped device again (a Wright's `HollowTend` "restart"); the default never restarts anything; the kind's own must refuse any `by` that `hive_hand` refuses |
-| `actions(...)`, `act(...)`, `fields(...)`, `clean_cfg(...)`, `vitals(...)`, `snap(...)` | the panel, the snapshot |
+| `actions(...)`, `act(...)`, `fields(...)`, `clean_cfg(...)`, `vitals(...)`, `snap(...)` | the panel, the snapshot (`act` gets `slot` None for a device-level verb; held to its word: `Devices._act_kept`) |
 
 `Devices.put(n, dev_id, slot, by, how)` (in the world) and `put_record(nid, ...)` (out of it) check the hard rules,
 strip her (an Eat's food goes back in her pocket first), set `n.d["ahold"]` and `dev["occ"]`, mirror the index,
@@ -325,10 +326,19 @@ Three rules the framework keeps for every kind, so that no new kind can break th
 `halt`, `jam`), `release` (`free`), `loot` (takes what it made), `cosmetic` (its looks) - `devices.VERB_CLASSES`; none of
 them starts, restarts or intensifies anything done to her. The hive's own levers may be declared as `"hive"` (named,
 never offered, never passed on). Today: `free` (release) on every holding kind, the frame's `halt` and the dynamo's
-`jam` (sabotage), the dynamo's `unjam` (hive); fixtures declare none. `panel_spec` drops any action a kind offers that it
-did not declare a player's verb; `send_panel` remembers, per browser, the enabled actions (verb and place) of the panel
-it last sent (`Devices.offers`); `on_message` passes an `hdev_act` on - to `free_slot_by` or `Kind.act` - only for one
-of those (`Devices.verb_refusal`: else "not a declared player's verb", "no panel of this device open", "not offered").
+`jam` (sabotage), the dynamo's `unjam` (hive); fixtures declare none. A class is the kind's own word, so the framework
+holds both ends of it. At `register` a verb named for harm (`devices.HARM_WORDS`, the whole name or any word in it:
+start, restart, resume, unjam, increase, more, faster, harder, tighten, intensify, pulse, punish, draw, drain, pump,
+on, go, load, lock, clamp, put...) declared a player's is made the hive's own and said once - never offered. And
+whatever a player's verb does, `Devices._act_kept` puts back at once any part of it that is harsher: the device switched
+on again, a lever of `Kind.harsh` (`{st key: "up"|"down"}`, the way it is harsher for her; default `{"on": "up"}`; the
+frame `on`/`flow`, the dynamo `on`/`jam` (down)/`spin`) moved its harsh way, someone put in, an occupant's body worse in
+any vital or wounded - counted in `devices.GUARDED` and said once per kind and verb. `panel_spec` drops any action a kind
+offers that it did not declare a player's verb; `send_panel` remembers, per browser, the enabled actions (verb and
+place) of the panel it last sent (`Devices.offers`); `on_message` passes an `hdev_act` on - to `free_slot_by` or
+`Kind.act` - only for one of those (`Devices.verb_refusal`: else "not a declared player's verb", "no panel of this
+device open", "not offered"). A place is an occupant's slot or None - a device-level verb's own place
+(`devices.verb_slot`): an offer of one never authorises the other, and `act` gets `slot` None for a device-level verb.
 Anything else reaches nothing: it is counted (`devices.REFUSED`) and logged once per kind and reason (`errors.note`).
 Hive-only operations check `devices.hive_hand` as well. A browser that reconnects asks again for the panel it has open
 (`hollow.rejoin`: `hdev_open` with `reopen`, taken out to `PANEL_R` 9 m - where an open panel stays open - not the 7 m
