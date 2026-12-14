@@ -16,7 +16,8 @@
     another place's) sent as hdev_act reaches nothing - no act(), no free - and changes nothing; each refusal is
     logged once; what was offered still works;
   * the body-part filter: one door (devices.body_part, ache, sense, body_parts) refuses every intimate or unknown part,
-    and no device code writes a part or a sensation any other way;
+    and no code of the Hollow (every module of sentient/hollow) writes a part, a sensation or a blow any other way - but
+    the Hollow's own bodies and reads, each named;
   * the vital floor's marks: in order, past the kinds' own stops (the frame's 0.32, the fed kinds' 0.2, the halls'
     warmth), and the lethal guard's reckoning of a step;
   * the guard round a kind's own code: rogue kinds that draw past the floor in one tick (at 1x, 60x and the admin's
@@ -707,17 +708,36 @@ def sec_parts():
     check(ok and abs(b.parts["head"]["pain"] - 0.55) < 1e-9 and felt == ["l_hand"] and D.body_part({"parts": {"head": {"pain": 0}}}, "head") == {"pain": 0},
           "... and work on the rest, a saved body's dict too (head %.2f)" % b.parts["head"]["pain"])
     check({k for k, _ in D.body_parts(b)} == set(PARTS) - set(intimate), "body_parts: every part a device may touch")
-    hits = []
+    # every module of the Hollow that can reach a body (not only the device kinds and the crown): a part, a sensation or a
+    # blow only through that door - but for the Hollow's own bodies and reads, each named here with why
+    import ast
+    own = {("alien_actions.py", "stun"): "reads her parts' hit points: did the lash land (no write)",
+           ("alien_actions.py", "mend"): "the Hollow's own bodies at rest (is_hollow, never anyone else)",
+           ("alien_mind.py", "_wounds"): "a unit reading its own wounds (no write)",
+           ("units.py", "make_alien"): "a unit's own body, as it is made"}
+    hits, seen = [], set()
     hol = os.path.join(ROOT, "sentient", "hollow")
-    for fn in sorted(os.listdir(hol)):
-        if not ((fn.startswith("dev_") and fn.endswith(".py")) or fn == "holds.py"):
-            continue
-        with open(os.path.join(hol, fn), encoding="utf-8") as f:
-            for i, line in enumerate(f, 1):
+    for dirpath, _, files in os.walk(hol):
+        for fn in sorted(files):
+            if not fn.endswith(".py") or (fn == "devices.py" and dirpath == hol):
+                continue                                            # (devices.py is the door itself)
+            path = os.path.join(dirpath, fn)
+            with open(path, encoding="utf-8") as f:
+                src = f.read()
+            funcs = [(x.lineno, x.end_lineno, x.name) for x in ast.walk(ast.parse(src))
+                     if isinstance(x, (ast.FunctionDef, ast.AsyncFunctionDef))]
+            for i, line in enumerate(src.splitlines(), 1):
                 code = line.split("#", 1)[0]
-                if re.search(r"\.parts\b|\.sense\(", code):
-                    hits.append("%s:%d" % (fn, i))
-    check(not hits, "no device code touches a body part or a sensation but through that door (%s)" % hits)
+                if re.search(r"\.parts\b|\.sense\(|\.hit\(", code):
+                    inner = [x for x in funcs if x[0] <= i <= x[1]]
+                    name = min(inner, key=lambda x: x[1] - x[0])[2] if inner else "<module>"
+                    rel = os.path.relpath(path, hol)
+                    if (rel, name) in own:
+                        seen.add((rel, name))
+                    else:
+                        hits.append("%s:%d (%s)" % (rel, i, name))
+    check(not hits, "no Hollow code touches a body part, a sensation or a blow but through that door (%s)" % hits)
+    check(seen == set(own), "... the Hollow's own bodies and reads, each named, are all still there (%s)" % sorted(set(own) - seen))
 
 
 # ====================================================================== the vital floor's marks

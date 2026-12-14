@@ -25,9 +25,11 @@ Kinds are registered with @register (one instance each, KINDS[kind]); a kind is 
 The thirteen kinds live in dev_*.py; captive_mind.py is the mind of anyone held in any of them.
 
 The safety layer (docs/hollow.md "The safety layer") is the framework's, not any kind's: the verb guard (a player's panel
-verb reaches a kind only if the kind declared it in a safe class and offered it in the panel that browser was sent), the
-vital floor (no device kills: eased past a soft mark, let go to recovery past a hard one, never a step that could kill),
-the workers fed at their places, and the one door to a body part (never an intimate one).
+verb reaches a kind only if the kind declared it in a safe class - never one named for harm - and offered it in the panel
+that browser was sent, and whatever it does that is harsher is put back), the vital floor (no device kills: eased past a
+soft mark, let go to recovery past a hard one, never a step that could kill, and every hook that touches her body held to
+the marks - never past a hard one, never a wound or a death), failing bodies kept out of working devices until clear, the
+workers fed at their places, and the one door to a body part (never an intimate one).
 """
 import copy
 import math

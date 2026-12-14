@@ -21,8 +21,14 @@ This page is both the developer documentation and the contract between the serve
   (`units.strip_items`).
 * Device poses are fixed and neutral: supine with the arms at the sides, upright with the wrists at the sides, seated,
   curled on the side, kneeling. Alien-placed NPC Display Stands go through the stand's own cleaned settings and envelope.
-* **No device kills, no panel lever harms, no intimate part is touched** - by the framework, whatever a kind does: the
-  safety layer (below, "The safety layer"): the vital floor, the verb guard, the one door to a body part.
+* **No device kills, no panel lever harms, no intimate part is touched.** The safety layer (below, "The safety layer")
+  keeps the first two at run time for every kind, whatever its code does: the vital floor watches the body's own step,
+  and a guard holds every hook that may touch her body (`on_enter`, `tick`, `ease`, `catch_up`) to the floor's hard marks
+  and to no wound and no death; a player's panel verb reaches a kind only if declared (never one named for harm), offered
+  and enabled, and whatever it does that is harsher is put back. The third is a run-time door (`devices.body_part`,
+  `ache`, `sense`, `body_parts`; `Kind.touches` go through it) and a rule every module of `sentient/hollow` keeps, checked
+  by a scan of all of them (tests/test_hollow_safety.py): code that wrote a body part without the door would not be
+  stopped while the game runs - the scan stops it first.
 * Nothing in the faction is sexual: no line, memory, thought, persona clause or pose. Captive persona clauses describe the
   restraint, the procedure, the fear and the helplessness and do not append `rating.persona_rule`.
 * Strong language follows the existing `(plain, strong)` line pairs and `rating.mature(ctx)`.
@@ -319,7 +325,9 @@ the held on each tick. `power_fail` opens every device that needs power. The pan
 
 ### The safety layer (devices.py)
 
-Three rules the framework keeps for every kind, so that no new kind can break them by what it forgets.
+Three rules the framework keeps for every kind, so that no new kind can break them by what it forgets - and, for the
+first two, by what its code does: they hold at run time whatever a kind's hooks do. The third is a door plus a rule
+checked by a scan (below).
 
 **The verb guard.** A kind declares every verb its panel may offer with its class (`Kind.verbs`, `{verb: class}`):
 `info` (shows something), `care` (eases her: rinse, warm, water, a slower rate), `sabotage` (stops or breaks the device:
@@ -415,11 +423,15 @@ the Nutrient Vine's gel is given her there (`dev_vine.serve`: a portion of the p
 until both are down to `FED_BACK` 0.35, five portions at most. With no gel anywhere in the hive (the vines dry, broken
 or gone) she goes unfed, and the vital floor eases her and has her rotated long before it matters.
 
-**The one door to a body part.** Device code (every `dev_*.py`, the crown in holds.py) writes a body part or a
-sensation only through `devices.body_part(b, part)` (the part's record - of a live `Body` or a saved body's dict - or
-None for an intimate or unknown part), `ache(b, part, level, add)`, `sense(b, part, kind, intensity, source, data)` and
-`body_parts(b)` (every part it may touch: the cradle's and the rest niche's mending). Intimate parts (`body.PARTS`:
-chest, pelvis, buttocks) and unknown names are refused by `touchable`; the kinds' `touches` go through `sense` too.
+**The one door to a body part.** The Hollow's code writes a body part or a sensation only through
+`devices.body_part(b, part)` (the part's record - of a live `Body` or a saved body's dict - or None for an intimate or
+unknown part), `ache(b, part, level, add)`, `sense(b, part, kind, intensity, source, data)` and `body_parts(b)` (every
+part it may touch: the cradle's and the rest niche's mending). Intimate parts (`body.PARTS`: chest, pelvis, buttocks)
+and unknown names are refused by `touchable`; the kinds' `touches` go through `sense` too. The door is what the game
+runs; that nothing goes round it is a rule, checked by a scan of every module of `sentient/hollow` (not only the device
+kinds) for a part, a sensation or a blow (`.parts`, `.sense(`, `.hit(`) outside `devices.py`: the only ones are the
+Hollow's own bodies and reads, each named in the test with why (the lash reading whether it landed, the Hollow mending
+at rest - `alien_actions.mend` returns for anyone not of the Hollow - a unit reading its wounds, a unit's body made).
 
 ### The Cantor and missions (cantor.py)
 
