@@ -363,6 +363,15 @@ def walk_plan(plan, tag, name, world, grid, cells, full_checks=True):
             check(c in Rw, "%s: unreachable from the gate (walkcheck, %s)" % (what, name), "%s %s" % (tag, c))
     rix = RoomIndex(plan["rooms"])
     rc, rl = HB.COLUMN[plan["size"]]
+    # every slot cell (where a body is held) in its device's footprint, on one of its own seats (a part), or a standing cell
+    for d in plan["devices"]:
+        fp = d.get("fp")
+        seats = {tuple(p[:3]) for p in d.get("parts", ())}
+        for c in d.get("sc", ()):
+            q = tuple(int(math.floor(v)) for v in c[:3])
+            inside = fp and fp[0] <= q[0] <= fp[3] and fp[1] <= q[1] <= fp[4] and fp[2] <= q[2] <= fp[5]
+            check(inside or q in seats or nav.node_ok(world, *q),
+                  "a slot cell neither in its footprint, a seat nor a standing cell (%s)" % name, "%s %s %s" % (tag, d["id"], q))
     # the panel opens within 7 m of the anchor's centre (devices.open_panel: USE_R + 1): a reached cell that near
     for what, a in [("%s anchor" % d["kind"], d["a"]) for d in plan["devices"] if d["kind"] not in ("pen", "stand")] + \
             [("console", c["cell"]) for c in plan["consoles"]]:
@@ -591,6 +600,68 @@ def check_compile(plan, tag, rots=(0, 1, 2, 3)):
     return figs
 
 
+class _FakeWorld:
+    def __init__(self):
+        import threading
+        self.chunks = {}
+        self.lock = threading.RLock()
+        self.payload_cache = {}
+        self.prepare = []
+
+    def nav_invalidate_chunk(self, cx, cz):
+        pass
+
+
+class _FakeSession:
+    def __init__(self, pos):
+        import types
+        self.world = _FakeWorld()
+        self.chunk_hooks = []
+        self.sent = []
+        self.app = types.SimpleNamespace(broadcast=self.sent.append)
+        self.player = types.SimpleNamespace(pos=list(pos))
+        self.weather = None
+        self.displays = None
+
+
+def check_queue(plan, tag):
+    """The Stamper's queue (off the critical path): loaded chunks a new hive reaches are stamped nearest the player
+    first - the one she stands in at once - a few each step within the budget, every one in the end, each as apply()
+    leaves it; the browsers told."""
+    from sentient.hollow import stamp as ST
+    from sentient.world.chunk import Chunk
+    present = {d["id"] for d in plan["devices"] if d.get("parts") and B.HOLLOW_DEVICE.get(d["kind"]) is not None}
+    hive = {"id": "h9", "x": 1000, "z": 2000, "y": 60, "rot": 1, "devices": {"h9:" + i: {} for i in present}}
+    writes = ST.compile_hive2(hive, plan)
+    sess = _FakeSession((1010.5, 61.0, 2003.5))
+    st = ST.Stamper(sess)
+    st.publish("h9", writes)
+    for key in writes:
+        sess.world.chunks[key] = Chunk(*key)
+    here = (1010 >> 4, 2003 >> 4)
+    st.queue_loaded(list(writes))
+    c0 = sess.world.chunks[here]
+    check("hive:h9" in (c0.structures or ()), "the chunk the player stands in not stamped at once", tag)
+    steps = 0
+    while st.queue and steps < 1000:
+        t0 = time.perf_counter()
+        done = st.step_queue()
+        steps += 1
+        check(done, "a queue step that stamps nothing", tag)
+        check(time.perf_counter() - t0 < ST.QUEUE_BUDGET + 0.02, "a queue step far over its budget", "%s %.1f ms"
+              % (tag, (time.perf_counter() - t0) * 1000))
+    check(not st.queue and all("hive:h9" in (sess.world.chunks[k].structures or ()) for k in writes),
+          "the queue left chunks unstamped", tag)
+    for key, e in list(writes.items())[:8]:
+        c = Chunk(*key)
+        ST.apply(c, e)
+        w = sess.world.chunks[key]
+        check(w.ids == c.ids and w.meta == c.meta, "a queued chunk differs from apply()", "%s %s" % (tag, key))
+    told = {tuple(k) for m in sess.sent if m.get("t") == "chunks_refresh" for k in m.get("list") or ()}
+    check(told == set(writes), "the browsers not told of every stamped chunk", tag)
+    return steps, len(writes)
+
+
 def same_but_dressing(a, b):
     """Two grids alike but for flesh / carapace / bone (the seed's dressing): the same walks, the same light."""
     if a.box != b.box:
@@ -646,6 +717,8 @@ def run_pair(size, doctrine, quick=False):
             check(tuple(c) in R and tuple(c) in back, "seed 77: a spawn point unreached (%s)" % name, "%s %s" % (tag, c))
     if doctrine == "harvest" or quick:
         figs = check_compile(p, tag, rots=(0, 1, 2, 3) if size == "large" else (0, 1))
+        qsteps, qn = check_queue(p, tag)
+        print("     %-17s the queue stamped %d loaded chunks in %d steps of %.0f ms" % (tag, qn, qsteps, 3.0))
         g = p["grid"]
         print("     %-17s grid %d x %d x %d = %.1f MB; compile %s" % (tag, g.nx, g.nz, g.ny, (len(g.ids) * 2 + len(g.meta)) / 1e6,
               "; ".join("rot %d %.3fs %d chunks %d runs %.1f MB, worst chunk %.2f ms (its runs %.3f ms, %d cells)"

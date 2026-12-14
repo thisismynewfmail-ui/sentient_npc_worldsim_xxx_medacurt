@@ -563,10 +563,11 @@ class Stamper:
                 q.add(k)
         self.queue = list(q)
         self._sort_queue()
-        if self.queue:
-            p = getattr(getattr(self.s, "player", None), "pos", None)
-            if p is not None and self.queue[0] == (int(p[0]) >> 4, int(p[2]) >> 4):
-                self._told([self.queue[0]] if self._stamp_one(self.queue.pop(0)) else [])
+        p = getattr(getattr(self.s, "player", None), "pos", None)
+        if self.queue and p is not None and self.queue[0] == (int(math.floor(p[0])) >> 4, int(math.floor(p[2])) >> 4):
+            key = self.queue.pop(0)
+            if self._stamp_one(key):
+                self._told([key])
 
     def _sort_queue(self):
         p = getattr(getattr(self.s, "player", None), "pos", None)
