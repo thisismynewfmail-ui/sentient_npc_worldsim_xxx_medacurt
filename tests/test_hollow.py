@@ -17,11 +17,19 @@
   * everything survives a save and reload: the hives, their devices, who is held where;
   * the Tow Tether in the player's hand works as the NPC Collar does;
   * F6 "Hive here" (the message web/js/admin.js sends, with "here"): a hive founded beside the player grows exactly at
-    the middle of the view, and at once its blocks - every device's anchor, the gate's seal-doors - stand in the chunks
-    that were loaded (cloned, stamped and swapped in), their versions moved on, their cached payloads dropped and the
-    browsers told (chunks_refresh); its people come into the world, and nothing goes wrong; over ground somebody has
-    changed (a block set down there: a chunk edited is never stamped) it is refused with a word why, and nothing of it
-    is kept;
+    the middle of the view - a founding job of a second or two, the game never waiting on it - and its blocks - every
+    device's anchor, the gate's seal-doors - stand in the chunks that were loaded (cloned, stamped and swapped in, the
+    player's own first), their versions moved on, their cached payloads dropped and the browsers told (chunks_refresh);
+    its people come into the world, and nothing goes wrong; over ground somebody has changed (a block set down there: a
+    chunk edited is never stamped) it is refused with a word why, and nothing of it is kept;
+  * generator v2 in the world (docs/factory-design/design/layout.md 21.5): the rolled hives are v2 hives (gen 2); after a
+    reload the plan's meta is derived from the seed again; every deck's devices (the kinds the game has) and seal-doors
+    stand in the chunks, the bays of kinds it has not yet stay empty; routes leg by leg (the real path search, each leg in
+    its budget) from the gate to a stand on every deck; one of the hive walks from the gate to a deck-3 stand by its own
+    action; a captive loose on deck 3 makes for the gate and ends at the first seal-door shut between (and with the doors
+    slack and open, at the gate); inside() by the rooms' boxes (the land over a deep wing is not inside); activation by
+    deck (the player on deck 3: the surface's people stay out, the cap kept); an edit inside the hive survives the reload
+    (the chunk is never stamped again); a hive recorded as gen 1 (an old save's) restores and stamps exactly as before;
   * nothing in the faction's own words is sexual (a scan of every string in sentient/hollow/).
 
     python tests/test_hollow.py [seed]
@@ -92,6 +100,281 @@ def join(app, around=4):
 def ticks(s, n):
     for _ in range(n):
         s._tick(0.05)
+
+
+def until(s, n, cond, every=5):
+    """Tick up to n times until cond() holds (checked every `every` ticks): the tick it held at, or None."""
+    for i in range(n):
+        s._tick(0.05)
+        if i % every == 0 and cond():
+            return i
+    return None
+
+
+def load_round(s, x, z, r=5, wait=60):
+    w = s.world
+    cx, cz = int(x) >> 4, int(z) >> 4
+    for dx in range(-r, r + 1):
+        for dz in range(-r, r + 1):
+            w.request(cx + dx, cz + dz)
+    for dx in range(-r, r + 1):
+        for dz in range(-r, r + 1):
+            w.wait_chunk(cx + dx, cz + dz, wait)
+
+
+class Keys:
+    """A path cost for PathSearch: nothing extra; through locked doors only with the key."""
+
+    def __init__(self, key):
+        self.key = key
+
+    def __call__(self, x, y, z):
+        return 0.0
+
+    def keys(self, x, y, z):
+        return self.key
+
+
+def writes_digest(writes):
+    """A digest of a hive's compiled writes (what the stamp puts in every chunk)."""
+    import hashlib
+    import json
+    hh = hashlib.sha1()
+    for k in sorted(writes):
+        e = writes[k]
+        hh.update(repr((k, sorted(e.cols), sorted(e.cells), sorted(e.blight), e.box, sorted(e.displays))).encode())
+        hh.update(json.dumps(sorted(((i, t) for i, t in e.tiles), key=lambda it: it[0]), sort_keys=True).encode())
+        hh.update(repr([(i, bytes(a.tobytes() if hasattr(a, "tobytes") else bytes(a)), bytes(m)) for i, a, m in e.runs]).encode())
+    return hh.hexdigest()
+
+
+def v2_world(s, conn, ws, h, B, nav):
+    """Generator v2 in the world (layout.md 21.5): the hive's decks stamped, walked, lived in."""
+    import random as _r
+    from sentient.hollow import route as RT, alien_actions as AA, captive_mind as CM, stamp as ST
+    from sentient.ai import actions as A
+    H, mgr, w, p = s.hollow, s.npcs, s.world, s.player
+    hid = h["id"]
+    check(int(h.get("gen", 1) or 1) == 2 and h.get("zones") and h.get("r") and h.get("extent") and h["a"].get("posts")
+          and h["a"].get("spawn_by_deck") and isinstance(h.get("doors"), dict),
+          "%s is a v2 hive: gen 2, its zones, reach (%.0f), extent, posts, spawn points by deck and doors in the record"
+          % (hid, h.get("r") or 0))
+    plan = H.plans.get(hid)
+    g = RT.graph(H, h)
+    check(plan is not None and plan.get("grid") is None and plan.get("portals") and g is not None and len(g.segs) > 100,
+          "its plan's meta derived from the seed again after the reload (%d segments, %d portals), the grid dropped once "
+          "stamped" % (len(g.segs) if g else 0, len(plan.get("portals") or ()) if plan else 0))
+    go = h["a"]["gate_out"]
+    p.pos = [go[0] + 0.5, go[1] + 0.01, go[2] + 0.5]
+    load_round(s, h["x"], h["z"], r=5)
+    ticks(s, 60)
+    # -- every deck's devices and seal-doors stand in the chunks; the bays of kinds the game has not yet stay empty ---
+    by = {}
+    for dev in h["devices"].values():
+        dk = RT.deck_of(h, dev["a"])
+        e = by.setdefault(dk, [0, 0])
+        e[1] += 1
+        e[0] += int(w.get(*dev["a"]) == B.HOLLOW_DEVICE.get(dev["kind"]))
+    check(set(by) >= {0, 1, 2, 3} and all(a == b for a, b in by.values()),
+          "every deck's devices stand in the chunks (by deck: %s)" % {k: "%d/%d" % tuple(v) for k, v in sorted(by.items())})
+    seal = [d for d in h["a"].get("doors") or () if d.get("role") not in ("gate", "pen")]
+    shut = sum(1 for d in seal for c in d["cells"] if w.get(*c) == B.bid("hollow_door") and w.get_meta(*c) & B.DOOR_LOCKED)
+    n_cells = sum(len(d["cells"]) for d in seal)
+    check(seal and shut == n_cells, "its seal-doors stand shut and locked (%d cells of %d, %d doors)" % (shut, n_cells, len(seal)))
+    to_world, rot = ST.transform(h, plan)
+    res = plan.get("reserved") or ()
+    stood = [r_ for r_ in res if w.get(*to_world(*r_["a"])) in B.DEVICE_KIND]
+    check(res and not stood, "the bays of kinds the game has not yet stay empty (%d reserved, %d with a device block)"
+          % (len(res), len(stood)))
+    # -- routes, leg by leg, from the gate to a stand on every deck -----------------------------------------------------
+    stands = {}
+    for dev in sorted(h["devices"].values(), key=lambda d_: d_["id"]):
+        dk = RT.deck_of(h, dev["a"])
+        if dk >= 1 and dk not in stands and dev.get("stand"):
+            stands[dk] = dev
+    ok_r = {}
+    for dk, dev in sorted(stands.items()):
+        legs = RT.plan_route(H, h, (go[0] + 0.5, go[1] + 0.01, go[2] + 0.5), dev["stand"], near=1.2)
+        if not legs:
+            ok_r[dk] = "no route"
+            continue
+        pos = tuple(go)
+        worst = 0
+        for leg in legs:
+            ps = nav.PathSearch(w, pos, leg.cell, max_nodes=leg.max_nodes, cost_fn=Keys(True), near=leg.near)
+            r_ = ps.run()
+            worst = max(worst, ps.expanded)
+            if not r_:
+                pos = None
+                break
+            pos = tuple(r_[-1][:3])
+        ok_r[dk] = ("%d legs, worst %d" % (len(legs), worst)) if pos and math.dist(pos, dev["stand"]) <= 1.3 else \
+            "failed at %s" % (pos,)
+    check(len(ok_r) == 3 and all("legs" in v for v in ok_r.values()),
+          "from the gate to a stand on every deck leg by leg in the world, each leg in its budget (%s)" % ok_r)
+    # -- one of the hive walks from the gate to a deck-3 stand by its own action ----------------------------------------
+    dev3 = stands.get(3)
+    walker = None
+    for nid in H.units_of(h, "wright") + H.units_of(h, "keeper") + H.units_of(h, "drone"):
+        if nid in mgr.active and not mgr.active[nid].d.get("tether"):
+            walker = mgr.active[nid]
+            break
+    if dev3 is not None and walker is not None:
+        gi = h["a"]["gate_in"]
+        br = mgr.brains.get(walker.id)
+        if br is not None and br.current is not None:
+            br.finish(mgr, interrupted=True)
+        walker.pos = [gi[0] + 0.5, gi[1] + 0.01, gi[2] + 0.5]
+        walker.vel = [0.0, 0.0, 0.0]
+        act = AA.HollowPost(spot=list(dev3["stand"]), dur=600.0, post="post", near=1.2)
+        act.interruptible = False
+        okw = br.switch(act, mgr) if br is not None else False
+        t_w = until(s, 2400, lambda: math.dist(walker.pos, [dev3["stand"][0] + 0.5, dev3["stand"][1], dev3["stand"][2] + 0.5]) < 2.0)
+        check(okw and t_w is not None, "one of the hive walks from the gate to a deck-3 stand by its own action (%s, %.0f m "
+              "below; arrived after %s s of game time)" % (dev3["kind"], h["y"] + 1 - dev3["stand"][1], None if t_w is None else t_w * 0.05))
+        if br is not None and br.current is act:
+            br.finish(mgr, interrupted=True)
+    else:
+        check(False, "a deck-3 stand and one of the hive to walk there (%s, %s)" % (dev3 and dev3["id"], walker))
+    # -- a captive loose on deck 3: the first seal-door between her and the gate; with the doors open, the gate --------
+    her = None
+    for nid in H.captives_of(h):
+        o = mgr.active.get(nid)
+        if o is not None and o.alive and not o.d.get("tether") and not o.body.unconscious:
+            her = o
+            break
+    if her is not None and dev3 is not None:
+        if her.d.get("ahold"):
+            H.devices.release(her, "test")
+        br = mgr.brains.get(her.id)
+        if br is not None and br.current is not None:
+            br.finish(mgr, interrupted=True)
+        st3 = dev3["stand"]
+        her.pos = [st3[0] + 0.5, st3[1] + 0.01, st3[2] + 0.5]
+        her.vel = [0.0, 0.0, 0.0]
+        tk = her.d.setdefault("taken", {"hive": hid})
+        tk["stage"] = "loose"
+        (mgr.index.get(her.id) or {}).setdefault("taken", {})["stage"] = "loose"
+        door_cells = [tuple(c) for d in seal for c in d["cells"]]
+
+        def at_door():
+            return min(math.dist(her.pos, (c[0] + 0.5, c[1], c[2] + 0.5)) for c in door_cells) < 3.2
+        her.d.pop("hollow_gate", None)
+        act = CM.HollowEscape(mode="away")
+        act.interruptible = False
+        oke = br.switch(act, mgr) if br is not None else False
+        t_e = until(s, 2400, lambda: (br.current is not act) or her.d.get("hollow_gate"))
+        check(oke and her.d.get("hollow_gate") and at_door(),
+              "a captive loose on deck 3 makes for the gate and, the seal-doors shut, pounds on the first one between (at %s, "
+              "after %s s)" % ([round(v, 1) for v in her.pos], None if t_e is None else round(t_e * 0.05, 1)))
+        if br is not None and br.current is act:
+            br.finish(mgr, interrupted=True)
+        # the doors slack - and given way (the sap that holds them gone: open, unlocked) - she gets to the gate
+        h["doors"] = {d["id"]: {"slack": True} for d in seal}
+        RT.doors_changed(H, h)
+        for d in seal:
+            for c in d["cells"]:
+                for yy in (c[1], c[1] + 1):
+                    if w.get(c[0], yy, c[2]) == B.bid("hollow_door"):
+                        w.set(c[0], yy, c[2], B.bid("hollow_door"), (w.get_meta(c[0], yy, c[2]) & ~B.DOOR_LOCKED) | 4, ("hollow", "test"))
+        her.pos = [st3[0] + 0.5, st3[1] + 0.01, st3[2] + 0.5]
+        her.d.pop("hollow_gate", None)
+        gi = h["a"]["gate_in"]
+        act = CM.HollowEscape(mode="away")
+        act.interruptible = False
+        oke = br.switch(act, mgr) if br is not None else False
+        t_g = until(s, 3600, lambda: math.dist(her.pos, [gi[0] + 0.5, gi[1], gi[2] + 0.5]) < 3.0 or br.current is not act)
+        check(oke and math.dist(her.pos, [gi[0] + 0.5, gi[1], gi[2] + 0.5]) < 3.0,
+              "with the seal-doors slack and given way she runs leg by leg up the decks to the gate (at %s, after %s s)"
+              % ([round(v, 1) for v in her.pos], None if t_g is None else round(t_g * 0.05, 1)))
+        if br is not None and br.current is act:
+            br.finish(mgr, interrupted=True)
+        h["doors"] = {}
+        RT.doors_changed(H, h)
+        for d in seal:
+            for c in d["cells"]:
+                for yy in (c[1], c[1] + 1):
+                    if w.get(c[0], yy, c[2]) == B.bid("hollow_door"):
+                        w.set(c[0], yy, c[2], B.bid("hollow_door"), (w.get_meta(c[0], yy, c[2]) & ~4) | B.DOOR_LOCKED, ("hollow", "test"))
+    else:
+        check(False, "a captive to try the way out (%s)" % (her,))
+    # -- inside() by deck: a deck-2 hall inside, the land over a deep wing not -----------------------------------------
+    rooms = plan["rooms"]
+    r2 = next((k for k, r_ in rooms.items() if r_["deck"] == 2 and r_["kind"] == "hall"), None)
+    b2 = rooms[r2]["box"]
+    c2 = to_world((b2[0] + b2[3]) // 2, b2[1], (b2[2] + b2[5]) // 2)
+    wing = None
+    for (lx, lz) in ((80, 40), (82, 30), (-20, 40), (-25, 30), (40, 78), (30, -15)):
+        X, _, Z = to_world(lx, 0, lz)
+        yl = w.surface_y(X, Z) if hasattr(w, "surface_y") else None
+        if yl is not None:
+            wing = (X + 0.5, float(yl), Z + 0.5)
+            if not H.inside(h, wing):
+                break
+    check(H.inside(h, (c2[0] + 0.5, c2[1] + 0.01, c2[2] + 0.5)) and wing is not None and not H.inside(h, wing)
+          and RT.deck_of(h, c2) == 2,
+          "inside() by the rooms: deck 2's %s is inside; the land over a deep wing (%s) is not" % (r2, wing))
+    # -- activation by deck: the player on deck 3 -----------------------------------------------------------------------
+    from sentient.sim.npcs import MAX_ACTIVE
+    p.pos = [h["x"] + 400.5, h["y"] + 40.0, h["z"] + 0.5]
+    ticks(s, 60)
+    lb = rooms["landing_d3"]["box"]
+    land = None
+    for lx in range(lb[0], lb[3] + 1):
+        for lz in range(lb[2], lb[5] + 1):
+            sg = g.seg_local((lx, -36, lz))
+            if sg and sg.startswith("landing_d3") and w.get(*g.world((lx, -37, lz))) and not w.get(*g.world((lx, -36, lz))):
+                land = g.world((lx, -36, lz))
+                break
+        if land:
+            break
+    p.pos = [land[0] + 0.5, land[1] + 0.01, land[2] + 0.5]
+    ticks(s, 45)
+    hp = [nid for nid in list(h.get("units") or ()) + list(h.get("captives") or ())]
+    act_d = {}
+    for nid in hp:
+        o = mgr.active.get(nid)
+        if o is not None:
+            dk = RT.deck_of(h, o.pos)
+            act_d[dk] = act_d.get(dk, 0) + 1
+    deep = [nid for nid in hp if (mgr.index.get(nid) or {}).get("pos_valid") and RT.deck_of(h, mgr.index[nid]["pos"]) == 3
+            and math.hypot(mgr.index[nid]["pos"][0] - p.pos[0], mgr.index[nid]["pos"][2] - p.pos[2]) < 60]
+    deep_in = [nid for nid in deep if nid in mgr.active]
+    check(len(mgr.active) <= MAX_ACTIVE + 40 and not act_d.get(0) and len(deep_in) == len(deep),
+          "activation by deck: the player on deck 3 - its people there come into the world (%d of %d), the surface's stay "
+          "out (by deck %s; %d active, the cap %d)" % (len(deep_in), len(deep), act_d, len(mgr.active), MAX_ACTIVE + 40))
+    p.pos = [go[0] + 0.5, go[1] + 0.01, go[2] + 0.5]
+    ticks(s, 45)
+
+
+def f6_spot(s, H, p, lm, G2, SITE):
+    """A spot of quiet land for F6 "Hive here" that a v2 hive of any size can take (some turn of it passes the guard)."""
+    covers = {sz: G2.build_meta_and_cover(4321, "harvest", sz) for sz in ("small", "medium", "large")}
+    best = None
+    hives = list(H.hives.values())
+    for far_t, far_h in ((160, 380), (100, 340), (60, 330)):
+        for gx in range(160, s.wm.size - 160, 48):
+            for gz in range(160, s.wm.size - 160, 48):
+                if any(lm.column(gx + dx, gz + dz)[1] is not None for dx in (-60, 0, 60) for dz in (-60, 0, 60)):
+                    continue
+                if min([math.hypot(t["x"] - gx, t["z"] - gz) - t.get("r", 40) for t in s.towns] or [1e9]) < far_t or \
+                        min([math.hypot(h_["x"] - gx, h_["z"] - gz) for h_ in hives] or [1e9]) < far_h:
+                    continue
+                d_ = math.hypot(gx - p.pos[0], gz - p.pos[2])
+                if best is not None and d_ >= best[0]:
+                    continue
+                y = int(round(lm.column(gx, gz)[0]))
+                ok = True
+                for sz, cv in covers.items():
+                    if not any(SITE.run_iter(SITE.here_reason2(s, gx, gz, y, rot, cv["extent"], cv["cover"], hives)) is None
+                               for rot in range(4)):
+                        ok = False
+                        break
+                if ok:
+                    best = (d_, gx, gz)
+        if best is not None:
+            break
+    return best
 
 
 def strings_of(path):
@@ -172,11 +455,12 @@ def main():
         s, conn, ws = join(app, around=2)
         H = s.hollow
         mgr = s.npcs
-        for i in range(800):
+        for i in range(2400):
             s._tick(0.05)
-            if H.rolled and not getattr(H, "_found_q", None) and i > 60:
+            if H.rolled and not getattr(H, "_found_q", None) and not H.jobs and i > 60:
                 break
         check(len(H.hives) >= 1, "the option 'always': %d hive(s) grew" % len(H.hives))
+        check(all(int(h_.get("gen", 1) or 1) == 2 for h_ in H.hives.values()), "they are generator v2's hives (gen 2)")
         if not H.hives:
             raise RuntimeError("no hive")
         for h in H.hives.values():
@@ -391,6 +675,22 @@ def main():
             s._handle(conn, {"t": "collar", "id": al.id})
             check(not al.d.get("collar"), "it won't close on one of the Hollow")
 
+        # -- an old save's hive: a v1 hive (gen 1) founded the old way, to be restored and stamped exactly so -----------
+        import random as _rnd
+        hv1 = None
+        for t_ in sorted([t_ for t_ in s.towns if not t_.get("destroyed")], key=lambda t_: math.hypot(t_["x"] - h["x"], t_["z"] - h["z"]))[-12:]:
+            hv1 = H.found_hive(t_, _rnd.Random(3), "harvest", "small", why="admin", gen=1)
+            if hv1 is not None:
+                break
+        check(hv1 is not None and "gen" not in hv1 and H.plans[hv1["id"]].get("blocks") is not None,
+              "a v1 hive (gen 1, as an old save holds) can still be founded: no 'gen' in its record, v1's plan")
+        dig1 = writes_digest(H.stamper.hives[hv1["id"]]) if hv1 is not None else None
+        # -- an edit inside the v2 hive (a block of its deck 1 changed by the player): the chunk is never stamped again --
+        sp1 = (h["a"].get("spawn_by_deck") or [[], []])[1][0]
+        load_round(s, sp1[0], sp1[2], r=1)
+        edit = (sp1[0], sp1[1] - 1, sp1[2])
+        cob = B.bid("cobblestone")
+        edited = s.world.set(edit[0], edit[1], edit[2], cob, 0, ("player", p.id))
         # -- save and reload ----------------------------------------------------------------------------------------
         before = {nid: (H.devices.get(rec_dev)[1] or {}).get("id") for nid, rec_dev in
                   ((nid, (mgr.load_record(nid) or {}).get("ahold", {}).get("dev")) for nid in h["captives"]) if rec_dev}
@@ -412,6 +712,15 @@ def main():
                      for dev in [H.devices.get(before[nid])[1]] if dev is not None)
         check(occ_ok, "and every device names who is in it")
         ticks(s, 200)
+        if hv1 is not None:
+            hv1b = H.hives.get(hv1["id"])
+            check(hv1b is not None and "gen" not in hv1b and H.plans[hv1["id"]].get("blocks") is not None and
+                  writes_digest(H.stamper.hives[hv1["id"]]) == dig1,
+                  "the v1 hive restores as v1 (no 'gen', v1's plan) and its stamp is exactly what it was")
+        load_round(s, edit[0], edit[2], r=1)
+        check(edited and s.world.get(*edit) == cob, "an edit inside the v2 hive survives the reload: the chunk it touched is "
+              "never stamped again")
+        v2_world(s, conn, ws, h, B, nav)
 
         # -- F6 "Hive here" (web/js/admin.js): a hive founded at the middle of the view beside the player - the same
         # message the button sends - is stamped at once into the chunks already loaded there (stamp.stamp_loaded) ------
@@ -419,20 +728,8 @@ def main():
         p.body.immortal = True
         w = s.world
         lm = R.landmap(s.wm)
-        spot = None
-        for far_t, far_h in ((160, 300), (100, 200), (60, 140)):       # quiet land, away from the towns and the hives
-            for gx in range(160, s.wm.size - 160, 64):
-                for gz in range(160, s.wm.size - 160, 64):
-                    if any(lm.column(gx + dx, gz + dz)[1] is not None for dx in (-40, 0, 40) for dz in (-40, 0, 40)):
-                        continue
-                    if min([math.hypot(t["x"] - gx, t["z"] - gz) - t.get("r", 40) for t in s.towns] or [1e9]) < far_t or \
-                            min([math.hypot(h_["x"] - gx, h_["z"] - gz) for h_ in H.hives.values()] or [1e9]) < far_h:
-                        continue
-                    d_ = math.hypot(gx - p.pos[0], gz - p.pos[2])
-                    if spot is None or d_ < spot[0]:
-                        spot = (d_, gx, gz)
-            if spot is not None:
-                break
+        from sentient.hollow import hive_gen2 as G2, site as SITE
+        spot = f6_spot(s, H, p, lm, G2, SITE)              # quiet land a v2 hive of any size can take, away from the rest
         check(spot is not None, "F6: a quiet stretch of land for a hive (%s)" % (spot,))
         if spot is not None:
             hx, hz = spot[1], spot[2]
@@ -452,11 +749,14 @@ def main():
             known = set(H.hives)
             i0 = len(ws.sent)
             s._handle(conn, {"t": "hollow_admin", "op": "hive_found", "pos": [hx, 64, hz], "here": True})
+            job_n = len(H.jobs)
+            t_f = until(s, 2400, lambda: not H.jobs and not H.stamper.queue, every=1)
             notes = [m.get("text") for m in ws.sent[i0:] if m.get("t") == "notify"]
             hv = next((H.hives[k] for k in H.hives if k not in known), None)
-            check(hv is not None and any("grew near" in str(t) for t in notes) and math.hypot(hv["x"] - hx, hv["z"] - hz) < 1.0,
-                  "F6 'Hive here': a hive grows at the middle of the view, beside the player (%s; at %s)"
-                  % (notes, hv and (hv["x"], hv["z"])))
+            check(job_n == 1 and hv is not None and any("grew near" in str(t) for t in notes) and math.hypot(hv["x"] - hx, hv["z"] - hz) < 1.0
+                  and int(hv.get("gen", 1)) == 2,
+                  "F6 'Hive here': a founding job, and a v2 hive grows at the middle of the view, beside the player (%s; at %s; "
+                  "after %s ticks)" % (notes, hv and (hv["x"], hv["z"]), t_f))
             if hv is not None:
                 keys = {tuple(k) for k in hv.get("chunks") or ()}
                 old = keys & set(loaded)
@@ -497,6 +797,7 @@ def main():
             nerr = len(errors._seen)
             i0 = len(ws.sent)
             s._handle(conn, {"t": "hollow_admin", "op": "hive_found", "pos": [tx, ty or 64, tz], "here": True})
+            until(s, 2400, lambda: not H.jobs, every=1)
             notes = [m.get("text") for m in ws.sent[i0:] if m.get("t") == "notify"]
             kept1 = (set(H.hives), set(H.plans), set(H.stamper.hives), dict(H.next_id), len(mgr.index))
             check(placed and ch is not None and ch.touched and kept1 == kept0 and w.get(tx, ty + 1, tz) == cob
