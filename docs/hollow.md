@@ -21,8 +21,14 @@ This page is both the developer documentation and the contract between the serve
   (`units.strip_items`).
 * Device poses are fixed and neutral: supine with the arms at the sides, upright with the wrists at the sides, seated,
   curled on the side, kneeling. Alien-placed NPC Display Stands go through the stand's own cleaned settings and envelope.
-* **No device kills, no panel lever harms, no intimate part is touched** - by the framework, whatever a kind does: the
-  safety layer (below, "The safety layer"): the vital floor, the verb guard, the one door to a body part.
+* **No device kills, no panel lever harms, no intimate part is touched.** The safety layer (below, "The safety layer")
+  keeps the first two at run time for every kind, whatever its code does: the vital floor watches the body's own step,
+  and a guard holds every hook that may touch her body (`on_enter`, `tick`, `ease`, `catch_up`) to the floor's hard marks
+  and to no wound and no death; a player's panel verb reaches a kind only if declared (never one named for harm), offered
+  and enabled, and whatever it does that is harsher is put back. The third is a run-time door (`devices.body_part`,
+  `ache`, `sense`, `body_parts`; `Kind.touches` go through it) and a rule every module of `sentient/hollow` keeps, checked
+  by a scan of all of them (tests/test_hollow_safety.py): code that wrote a body part without the door would not be
+  stopped while the game runs - the scan stops it first.
 * Nothing in the faction is sexual: no line, memory, thought, persona clause or pose. Captive persona clauses describe the
   restraint, the procedure, the fear and the helplessness and do not append `rating.persona_rule`.
 * Strong language follows the existing `(plain, strong)` line pairs and `rating.mature(ctx)`.
@@ -192,8 +198,11 @@ Right-click (or E) a device anchor, or "Device" in a held captive's menu:
 "fields": [{"k", "type": "color"|"range"|"check", "label", "value", "min", "max", "step"}]}`. `vit` adds the kind's own
 (`Kind.vitals`): the frame's meter is its `deficit` (the plasma deficit itself; `plasma` is what is left of it), warning
 from the Cantor's rotation at 0.55.
-The browser sends `{"t": "hdev_act", "pos", "a", "slot"}`, `{"t": "hdev_cfg", "pos", "cfg": {...}, "final"}`,
-`{"t": "hdev_close", "pos"}`. Actions: `free` (label per kind: Open the pod, Unclamp her, Cut her out, Lift the halo, Cut her
+The browser sends `{"t": "hdev_act", "pos", "a", "slot"}` (`slot` null for a device-level action),
+`{"t": "hdev_cfg", "pos", "cfg": {...}, "final"}`, `{"t": "hdev_close", "pos"}`, and after a reconnect
+`{"t": "hdev_open", "pos", "reopen": true}` for the panel it still shows (taken out to 9 m). The server sends
+`{"t": "hdev_close", "pos"}` when that browser's panel is no longer open there (too far, the device gone, a reopen past
+9 m): the browser closes it. Actions: `free` (label per kind: Open the pod, Unclamp her, Cut her out, Lift the halo, Cut her
 down, Prise the crown off, Lift the bell, Unfasten her), `halt` (stop the draw), `jam` (the dynamo) - and nothing else: only
 a declared player's verb the panel offered that browser is passed on (the verb guard, "The safety layer"). An occupant
 whose device the vital floor has eased carries `"failing": <vital>`; the panel says so. The panel closes beyond
@@ -302,15 +311,15 @@ reported and its basic kind stays). Hooks, all guarded:
 |---|---|
 | `body_at(dev, slot, n)` | where the body is held: `([x, y, z], yaw)` |
 | `st0(dev)` | a new device's shown state |
-| `on_enter(H, hive, dev, slot, n, ah, now)` | she has just been put in |
-| `tick(H, hive, dev, slot, n, ah, dtc, now)` | once a real second, for an occupant in the world: the procedure on her body; returns event words for her mind |
-| `catch_up(H, hive, dev, slot, n, ah, dtc, now)` | back in the world after `dtc` clock seconds away |
+| `on_enter(H, hive, dev, slot, n, ah, now)` | she has just been put in (held to the marks: `run_hook`, "The safety layer") |
+| `tick(H, hive, dev, slot, n, ah, dtc, now)` | once a real second, for an occupant in the world: the procedure on her body; returns event words for her mind (held to the marks) |
+| `catch_up(H, hive, dev, slot, n, ah, dtc, now)` | back in the world after `dtc` clock seconds away (held to the marks) |
 | `bg(H, hive, dev, slot, nid, sm, dtc, now)` | an occupant out of the world, on the index mirror `sm["med"]` |
 | `work(H, hive, dev, dtc, now)` | the device's own process (outputs); True when its shown state changed |
-| `ease(H, hive, dev, slot, n, ah, dtc, now)` | instead of `tick` while the vital floor has eased her device (her body failing): the procedure idle, nothing done to her body - only what the kind must keep (its own `med` drift, giving back what it holds of her); default nothing |
+| `ease(H, hive, dev, slot, n, ah, dtc, now)` | instead of `tick` while the vital floor has eased her device (her body failing): the procedure idle, nothing done to her body - only what the kind must keep (its own `med` drift, giving back what it holds of her); default nothing (held to the marks) |
 | `on_free(H, hive, dev, slot, nid, n, by, how)` | her leftovers, on every way out of a device: `release`/`transfer` in the world, `release_record` and `put_record`'s move from her old device out of it, a woman who died out of the world (the hive's beat, or `_heal` at a load) (`n` is None there) - only for her own place, never one another woman holds now |
 | `restart(H, hive, dev, by, push)` | the hive starts a stopped device again (a Wright's `HollowTend` "restart"); the default never restarts anything; the kind's own must refuse any `by` that `hive_hand` refuses |
-| `actions(...)`, `act(...)`, `fields(...)`, `clean_cfg(...)`, `vitals(...)`, `snap(...)` | the panel, the snapshot |
+| `actions(...)`, `act(...)`, `fields(...)`, `clean_cfg(...)`, `vitals(...)`, `snap(...)` | the panel, the snapshot (`act` gets `slot` None for a device-level verb; held to its word: `Devices._act_kept`) |
 
 `Devices.put(n, dev_id, slot, by, how)` (in the world) and `put_record(nid, ...)` (out of it) check the hard rules,
 strip her (an Eat's food goes back in her pocket first), set `n.d["ahold"]` and `dev["occ"]`, mirror the index,
@@ -329,20 +338,36 @@ the held on each tick. `power_fail` opens every device that needs power. The pan
 
 ### The safety layer (devices.py)
 
-Three rules the framework keeps for every kind, so that no new kind can break them by what it forgets.
+Three rules the framework keeps for every kind, so that no new kind can break them by what it forgets - and, for the
+first two, by what its code does: they hold at run time whatever a kind's hooks do. The third is a door plus a rule
+checked by a scan (below).
 
 **The verb guard.** A kind declares every verb its panel may offer with its class (`Kind.verbs`, `{verb: class}`):
 `info` (shows something), `care` (eases her: rinse, warm, water, a slower rate), `sabotage` (stops or breaks the device:
 `halt`, `jam`), `release` (`free`), `loot` (takes what it made), `cosmetic` (its looks) - `devices.VERB_CLASSES`; none of
 them starts, restarts or intensifies anything done to her. The hive's own levers may be declared as `"hive"` (named,
 never offered, never passed on). Today: `free` (release) on every holding kind, the frame's `halt` and the dynamo's
-`jam` (sabotage), the dynamo's `unjam` (hive); fixtures declare none. `panel_spec` drops any action a kind offers that it
-did not declare a player's verb; `send_panel` remembers, per browser, the enabled actions (verb and place) of the panel
-it last sent (`Devices.offers`); `on_message` passes an `hdev_act` on - to `free_slot_by` or `Kind.act` - only for one
-of those (`Devices.verb_refusal`: else "not a declared player's verb", "no panel of this device open", "not offered").
+`jam` (sabotage), the dynamo's `unjam` (hive); fixtures declare none. A class is the kind's own word, so the framework
+holds both ends of it. At `register` a verb named for harm (`devices.HARM_WORDS`, the whole name or any word in it:
+start, restart, resume, unjam, increase, more, faster, harder, tighten, intensify, pulse, punish, draw, drain, pump,
+on, go, load, lock, clamp, put...) declared a player's is made the hive's own and said once - never offered. And
+whatever a player's verb does, `Devices._act_kept` puts back at once any part of it that is harsher: the device switched
+on again, a lever of `Kind.harsh` (`{st key: "up"|"down"}`, the way it is harsher for her; default `{"on": "up"}`; the
+frame `on`/`flow`, the dynamo `on`/`jam` (down)/`spin`; in st and in an occupant's hold) moved its harsh way, someone put
+in, an occupant's body worse in any vital or wounded - counted in `devices.GUARDED` and said once per kind and verb. By
+its class as well: an `info` or `cosmetic` verb changes nothing in the device's st, and a `care` verb may lower any st
+value but raise (or change, if it is not a number) only a lever declared gentle that way (`harsh` "down": open, vented)
+- so an "ease" lever is bounded by the framework, never above where it was. `panel_spec` drops any action a kind
+offers that it did not declare a player's verb; `send_panel` remembers, per browser, the enabled actions (verb and
+place) of the panel it last sent (`Devices.offers`); `on_message` passes an `hdev_act` on - to `free_slot_by` or
+`Kind.act` - only for one of those (`Devices.verb_refusal`: else "not a declared player's verb", "no panel of this
+device open", "not offered"). A place is an occupant's slot or None - a device-level verb's own place
+(`devices.verb_slot`): an offer of one never authorises the other, and `act` gets `slot` None for a device-level verb.
 Anything else reaches nothing: it is counted (`devices.REFUSED`) and logged once per kind and reason (`errors.note`).
 Hive-only operations check `devices.hive_hand` as well. A browser that reconnects asks again for the panel it has open
-(`hollow.rejoin`, `hdev_open`), so its actions are offered anew to the new connection.
+(`hollow.rejoin`: `hdev_open` with `reopen`, taken out to `PANEL_R` 9 m - where an open panel stays open - not the 7 m
+an opening needs), so its actions are offered anew to the new connection; past that the server answers `hdev_close`
+and the browser closes the panel (`hollow.closePanel`, as for every `hdev_close` the server sends).
 
 **The vital floor.** Every body a device holds is watched in the held-body path (`Devices._body`, before and after the
 body's step, and after the kind's procedure) for each way the body model can die in a step (`life/body.py`
@@ -360,16 +385,30 @@ body's step, and after the kind's procedure) for each way the body model can die
 Past **soft** the procedure eases to idle: `ah["ease"]` names the vital, `Kind.ease` runs instead of `Kind.tick` (the
 frame draws nothing and gives the gland's blood back, the cocoon leaches nothing, the loom rests her hands, the wheel lets
 her stand, the Maw lets her through unmarked; the default does nothing to her), the panel shows her `failing`, and the
-hive is asked to rotate her (`cantor.ask`: an order for a Keeper to a free cradle or berth, in place of any other; again
-every 30 clock s; `cantor._stock` rotates an eased woman first). Back under **clear** on every vital the ease ends. Past
+hive is asked to rotate her (`cantor.ask`: an order for a Keeper to a free cradle or berth, in place of any other order
+for her; asked again every 30 clock s, the order given stands - "Failing" below; `cantor._stock` rotates an eased woman
+first). Back under **clear** on every vital the ease ends. Past
 **hard** she is let go to recovery (`Devices._let_out`): the nearest free Hush Cradle, else a free berth (its stasis
 stops her clock; it needs the hive's power), else set down safely beside the device (`release(n, "floor")`). The
 **lethal** line itself no step in a device may reach: before the body's step `lethal_step` judges the worst a step could
 do (bleeding on at its rate, thirst and hunger at full, the oxygen falling straight to where the loss sends it) and, if
-it could reach a lethal line, the step is not run there - she is set down first, whatever the kind. A death from a
-device's tick is impossible (were one ever to happen it is logged as the framework's fault). Recovery kinds
+it could reach a lethal line, the step is not run there - she is set down first, whatever the kind. Recovery kinds
 (`Kind.recovery`: the cradle, the berth) are never eased or let out - they are the recovery; in stasis the body is frozen
 and nothing can fall. Before the floor looks, the halls hold the core at 35.9-37.7 C and a feeding kind feeds.
+
+The floor watches the body's own step; a kind's hooks run code of its own on her body as well, and one call of them can
+do anything to it. So the framework marks the body before every hook that may touch it in the world - `on_enter`,
+`tick`, `ease`, `catch_up` (`devices.run_hook`) - and holds it to the marks after (`devices.hold_marks`): a hook may take
+a vital toward its hard mark but never past it (nor, past it already, any further), and the floor then lets her go to
+recovery as for anything else; it may never wound - no bleeding opened or worsened, no part's hit points lost, no bone
+broken, no burn or infection, no organ harmed, no poison, no drink - nor kill: whatever it did past that is put back at
+once (a death with what caused it), counted in `devices.GUARDED` and said once per kind and hook (`errors.note`, a kind's
+bug). Out of the world no body runs (her record keeps it as it was): a kind's `bg` works on `sm["med"]` - its contract,
+not watched by the guard; when she is back in the world the floor sees her body before her first procedure. What the
+floor cannot undo is a body past saving when it came (a wound bleeding faster than any recovery): the lethal guard sets
+her down, and a death within `FLOOR_WATCH` (two game hours) of the floor letting her out is said aloud
+(`hooks.on_death`), as is a death in a device (`hollow-death-in-device`: none should happen - a step that could kill is
+not run there, and what a hook did is put back).
 
 The marks lie past everything the kinds do in their normal work, so a working hive never meets them: the frame stops
 drawing at 0.32 blood loss (`STOP_LOSS`), fed kinds hold hunger and thirst under `FED_MAX` 0.45 and starvation and
@@ -378,17 +417,37 @@ tests/test_hollow_safety.py drives every holding kind for game days at 40x and 2
 triggers) and from extreme ones - dehydrated, starving, anaemic, cold, exhausted, sedated, all at once: no death, and
 no vital past its hard mark while she is held in a working device.
 
+**Failing.** A body the floor acted on (eased past a soft mark, let go past a hard one, set down) is failing until every
+vital is back under its clear mark (`devices.failing`; the flag `n.d["failing"]` = `{"v": vital, "t"}`, mirrored on the
+index, set by the floor and dropped when she is clear). No working device takes her: `Devices._refuse` (`put`,
+`transfer`) and `put_record` answer "failing" for every kind but a recovery kind and a passage (`Kind.passage`: the
+Maw, whose ease lets her through unmarked to recovery). The crown walks her to no machine
+(`holds._task_ok`, `_assign`: the vine when hungry or thirsty, else to stand and wait), the Keepers and the Maw send her
+to recovery or a pen (`manager.first_station`: a free Hush Cradle, else a berth, else None), and the Cantor neither
+staffs her (`_rested`) nor moves her on to work: an eased or failing woman in a working device goes to recovery, one in a
+berth (which only stops her clock) to a free cradle, one in a cradle stays there until clear, one in a pen to a cradle
+only. In the world her live body says when she is clear. Out of the world her body is frozen in her record: in a Hush
+Cradle it mends there as the body itself would (`Devices._mend_record`, `devices.mend_saved_body`: wounds clot, blood
+back at 2 % a game hour, dehydration down at 1/12 and starvation at 1/60 a game hour, the oxygen where the lungs and the
+blood send it), a record read and written once a game hour at most, and the flag goes when every vital is clear. The
+floor's order for her (`cantor.ask`, asked again every 30 clock s) stands while its cradle or berth can take her or a
+Keeper is bringing her - only its time renewed - and a new one is made only when there is none.
+
 **Fed workers.** The loom and the wheel do not feed (`fed = False`) and the crown's step leaves a woman in a device to
 the device: so the framework feeds them at their places (`Devices._feed`) - whenever hunger or thirst passes `FED_MAX`,
 the Nutrient Vine's gel is given her there (`dev_vine.serve`: a portion of the pods each, as at the basin, out cold too),
 until both are down to `FED_BACK` 0.35, five portions at most. With no gel anywhere in the hive (the vines dry, broken
 or gone) she goes unfed, and the vital floor eases her and has her rotated long before it matters.
 
-**The one door to a body part.** Device code (every `dev_*.py`, the crown in holds.py) writes a body part or a
-sensation only through `devices.body_part(b, part)` (the part's record - of a live `Body` or a saved body's dict - or
-None for an intimate or unknown part), `ache(b, part, level, add)`, `sense(b, part, kind, intensity, source, data)` and
-`body_parts(b)` (every part it may touch: the cradle's and the rest niche's mending). Intimate parts (`body.PARTS`:
-chest, pelvis, buttocks) and unknown names are refused by `touchable`; the kinds' `touches` go through `sense` too.
+**The one door to a body part.** The Hollow's code writes a body part or a sensation only through
+`devices.body_part(b, part)` (the part's record - of a live `Body` or a saved body's dict - or None for an intimate or
+unknown part), `ache(b, part, level, add)`, `sense(b, part, kind, intensity, source, data)` and `body_parts(b)` (every
+part it may touch: the cradle's and the rest niche's mending). Intimate parts (`body.PARTS`: chest, pelvis, buttocks)
+and unknown names are refused by `touchable`; the kinds' `touches` go through `sense` too. The door is what the game
+runs; that nothing goes round it is a rule, checked by a scan of every module of `sentient/hollow` (not only the device
+kinds) for a part, a sensation or a blow (`.parts`, `.sense(`, `.hit(`) outside `devices.py`: the only ones are the
+Hollow's own bodies and reads, each named in the test with why (the lash reading whether it landed, the Hollow mending
+at rest - `alien_actions.mend` returns for anyone not of the Hollow - a unit reading its wounds, a unit's body made).
 
 ### The Cantor and missions (cantor.py)
 

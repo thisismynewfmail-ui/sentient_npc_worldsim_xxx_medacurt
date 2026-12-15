@@ -98,10 +98,14 @@ def variation(hive, cell):
 
 
 def _rested(n):
-    """Fit to be shown: not drained, strained, voiceless or leached, awake and whole."""
+    """Fit to be shown: not drained, strained, voiceless or leached, awake and whole - and not failing (the vital floor's
+    flag, or a body past a soft mark: devices.failing; a stand's field would only keep her so)."""
     med = n.d.get("med") or {}
     b = n.body
     try:
+        from .devices import vital_level
+        if n.d.get("failing") or vital_level(b)[0] >= 1:
+            return False
         return (float(med.get("plasma", 0.0) or 0.0) < 0.2 and float(med.get("strain", 0.0) or 0.0) < 0.3
                 and float(med.get("hoarse", 0.0) or 0.0) < 0.5 and float(med.get("bone", 1.0) or 1.0) > 0.8
                 and not b.unconscious and b.health() > 0.6)
