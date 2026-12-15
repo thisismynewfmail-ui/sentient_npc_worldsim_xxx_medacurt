@@ -7,7 +7,7 @@ then in a real one:
     and never carry an unfilled {placeholder};
   * the device's events change the mode (a gem, a faint, the stasis failing, the crown's pulse, the wheel...), and
     the will she shows is written into the hold for the device (resist, shield, break, silence);
-  * one voice: a device that speaks for her (the Echo Cistern's probe, run with her mind as the framework runs them)
+  * one voice: a device that speaks for her (the Echo Cistern's plate, run with her mind as the framework runs them)
     and her own mind never say two lines in the same breath;
   * hope flares when a human from outside appears, and she calls or pleads to them;
   * on_release starts what she does next - an action the hold's gates allow (none while a crown still grips her);
@@ -15,6 +15,12 @@ then in a real one:
     a pen open to the rain, afterwards), without the 18+ rule's text, in the social reply's shape;
   * nothing sexual in anything she says, thinks or remembers, nor in what the language model is told;
   * the lasting harm (hollow_scar): it builds while held, fades over days, and brings flashbacks;
+  * the v1 kinds as the boundaries left them (audit A1, A2, D4, F-13; decisions.md): the Echo Cistern seats her upright
+    with a resonator plate at her jaw (no kneel, no probe, nothing at the throat), the Sorting Maw empties her pockets
+    and bands her wrist (no feelers, nothing burned or marked; its band event and memory), the Memory Loom's filaments
+    rest on her hair (no needles) and the names it takes come back within days (gaps_now, bounded); a hive glyph from an
+    older save glows while she is theirs and fades within three game days of her release, and an old "scar" reads as
+    faded - she is never told of a scar;
   * a captive loose in a hive or in a pen: the gel refused, then eaten; comfort for the woman beside her; the gate;
   * a smoke world near a hive: 600 ticks, every held captive changes modes, no errors, the cost per held person.
 
@@ -520,7 +526,7 @@ def sec_events(H, rng):
              ("berth", "wake", "wake"), ("cradle", "wake", "wake_panic"), ("loom", "pulse", "work"), ("loom", "slump", "slump"),
              ("dynamo", "stumble", "stumble"), ("dynamo", "collapse", "collapse"), ("dynamo", "faint", "collapse"),
              ("echo", "speak", "speak"), ("memory", "taken_home", "relive"), ("memory", "taken_kin", "relive"),
-             ("maw", "mark", "terror"), ("organ", "dizzy", "breathless")]
+             ("maw", "band", "terror"), ("organ", "dizzy", "breathless")]
     bad = []
     for i, (kd, ev, want) in enumerate(cases):
         n = person(H, "e%d" % i, random.Random(200 + i))
@@ -566,7 +572,7 @@ def sec_events(H, rng):
 
 
 def sec_one_voice(H, rng):
-    """A device that speaks for her (the Echo Cistern's probe) and her own mind, run together as the framework runs them
+    """A device that speaks for her (the Echo Cistern's plate) and her own mind, run together as the framework runs them
     (Kind.tick, then captive_mind.tick with its events): one voice - never two lines in the same breath."""
     from sentient.hollow import captive_mind as CM
     print("-- one voice: the Echo Cistern speaks for her, and her mind says nothing over it")
@@ -594,7 +600,7 @@ def sec_one_voice(H, rng):
     times = [x[0] for x in mine]
     close = [(round(a, 1), round(b, 1)) for a, b in zip(times, times[1:]) if b - a < CM.EVENT_GAP]
     check(evs_all.count("speak") >= 3 and not close,
-          "the probe forces %d lines out of her in 150 s and nothing else comes out with them: %d lines in all, never two "
+          "the plate draws %d lines out of her in 150 s and nothing else comes out with them: %d lines in all, never two "
           "within %.1f s (%s)" % (evs_all.count("speak"), len(mine), CM.EVENT_GAP, close[:3]))
     check(n.ahold_rt.get("cm") in CM.KIND_MODES["echo"], "her mind still runs its modes under the bell (%s)" % n.ahold_rt.get("cm"))
 
@@ -828,6 +834,90 @@ def sec_scar(H, rng):
     check(not CM.flashback(H, m, "alien"), "nor for someone they never held")
 
 
+def sec_v1_fixes(H, rng):
+    """The v1 kinds a v2 hive keeps, in what she is told, feels and remembers (audit A1, A2, D4, F-13; decisions.md)."""
+    from sentient.hollow import captive_mind as CM
+    from sentient.hollow import dev_cradle as DCR
+    from sentient.hollow import dev_memory as DMEM
+    from sentient.life.memory import GAME_DAY
+    print("-- the v1 kinds as the boundaries left them: the Echo, the Maw, the Memory Loom, the fading glyph")
+    mgr = H.s.npcs
+    texts = []
+    told = {}
+    for kd in ("echo", "maw", "memory"):
+        n = person(H, "v1-" + kd, random.Random(stable("v1-" + kd)))
+        dev, k = put(H, n, kd)
+        run(H, n, dev, k, 4)
+        told[kd] = CM.persona_clause(n, mgr)
+        texts += [told[kd], CM.PAINS.get(kd, "")] + [CM.WORDS.get((kd, m_), "") for m_ in CM.KIND_MODES.get(kd, ())]
+    echo, maw, mem = told["echo"], told["maw"], told["memory"]
+    check(re.search(r"\bsit upright\b", echo) and "resonator plate" in echo and "jaw" in echo
+          and not re.search(r"kneel|probe|throat|mouth open", echo + CM.PAINS["echo"], re.I),
+          "the Echo Cistern: she sits upright, a resonator plate at her jaw - no kneel, no probe, nothing at the throat: %r" % echo[:160])
+    check("pockets" in maw and re.search(r"band of black chitin closes round your left wrist", maw)
+          and not re.search(r"feeler|finger|tickl|burn|brand|\bmark|strip", maw + CM.PAINS["maw"], re.I),
+          "the Sorting Maw: her pockets emptied into its tray, a band round her wrist - no feelers, nothing burned or marked: %r" % maw[:160])
+    mem_texts = [mem, CM.PAINS["memory"]] + [CM.WORDS.get(("memory", m_), "") for m_ in CM.KIND_MODES["memory"]] + \
+        [ev[4][0] for key_, ev in CM.EVENTS.items() if key_.startswith("taken_") and ev[4]]
+    check("filaments resting on your hair" in mem and not any(re.search(r"needle|bleed|nose", t, re.I) for t in mem_texts),
+          "the Memory Loom: filaments resting on her hair - no needle, no bleeding, in what she is told, feels or remembers (%d texts)"
+          % len(mem_texts))
+    # the Maw's band: the event forces her terror once, and she remembers it as the band it was
+    n = person(H, "v1-band", random.Random(stable("v1-band")))
+    dev, k = put(H, n, "maw")
+    run(H, n, dev, k, 2)
+    run(H, n, dev, k, 1, events={0: ["band"]})
+    mem_band = [m_.get("text", "") for m_ in n.mind.memories if "band" in (m_.get("tags") or ())]
+    check(n.ahold_rt.get("cm") == "terror" and len(mem_band) == 1 and "round my left wrist" in mem_band[0]
+          and not re.search(r"burn|mark|brand", mem_band[0], re.I),
+          "the Maw: its band forces her terror and is remembered once, as a band round her wrist (%s)" % mem_band)
+    check("mark" not in CM.EVENTS and "feelers" not in CM.EVENTS and {"search", "band", "through"} <= set(CM.EVENTS),
+          "the Maw's events are its search, its band and through - no mark, no feelers (%s)" % sorted(e_ for e_ in CM.EVENTS if e_ in
+                                                                                                    ("search", "band", "through", "mark", "feelers")))
+    # a glyph from an older save: it glows while she is theirs, fades within three game days of her release; a "scar" has faded
+    now = H.now()
+    cases = []
+    for tag, med_mark, taken, back, want in (("held", True, True, None, True), ("half a day out", True, False, 0.5, True),
+                                              ("2.9 days out", True, False, 2.9, True), ("3.1 days out", True, False, 3.1, False),
+                                              ("an old scar", "scar", False, 20.0, False), ("a scar, release unknown", "scar", False, None, False),
+                                              ("a fresh scar (released an hour ago)", "scar", False, 0.04, True)):
+        d = {"med": {"mark": med_mark}}
+        if taken:
+            d["taken"] = {"hive": "h1", "stage": "held"}
+        if back is not None:
+            d["was_taken"] = {"hive": "h1", "back": now - back * GAME_DAY}
+        got = DCR.mark_glows(d, now)
+        cases.append((tag, got == want))
+    check(all(ok for _, ok in cases), "a hive glyph glows while she is theirs and is gone three game days after her release; an "
+          "older save's scar is that glyph after her release, never a scar (%s)" % [t for t, ok in cases if not ok])
+    out = {}
+    for tag, back, mark in (("fresh", 0.5, True), ("faded", 4.0, True), ("scar", 30.0, "scar")):
+        n = person(H, "v1-after-" + tag, random.Random(stable("v1-after-" + tag)))
+        n.d.pop("taken", None)
+        n.d["med"] = {"mark": mark}
+        n.d["was_taken"] = {"hive": "h1", "t": now - 6000, "back": now - back * GAME_DAY, "why": "escaped"}
+        n.d["hollow_scar"] = {"sev": 0.5, "t": now - back * GAME_DAY, "hive": "h1", "kinds": ["maw"], "pk": 0.6}
+        out[tag] = CM.persona_clause(n, mgr)
+        texts.append(out[tag])
+    check("glows faintly" in out["fresh"] and "glows" not in out["faded"] and "glows" not in out["scar"]
+          and not any(re.search(r"\bscar\b|burned", t) for t in out.values()),
+          "afterwards: half a day out the glyph still glows faintly; four days out, or an old save's 'scar', nothing - she is never "
+          "told of a scar or a burn")
+    # the Memory Loom's gaps: bounded, and only the ones still missing count
+    n = person(H, "v1-gaps", random.Random(stable("v1-gaps")))
+    dev, k = put(H, n, "memory")
+    med = n.d["med"]
+    med["memgap"] = [{"who": "x1", "until": now - 10.0}, {"who": "x2", "until": now + 400.0 * GAME_DAY}]
+    stale = CM.persona_clause(n, mgr)
+    med["memgap"].append({"who": "x3", "until": now + 1.5 * GAME_DAY})
+    live = CM.persona_clause(n, mgr)
+    check([g["who"] for g in DMEM.gaps_now(med, now)] == ["x3"] and DMEM.MEMGAP_MAX_D <= 5.0 and DMEM.MEMGAP_D[1] <= DMEM.MEMGAP_MAX_D
+          and "gaps in your memory" not in stale and "gaps in your memory" in live,
+          "the Memory Loom's gaps are bounded (a name back within %g game days, never past %g) and only the missing ones count"
+          % (DMEM.MEMGAP_D[1], DMEM.MEMGAP_MAX_D))
+    return texts
+
+
 def sec_loose(H, rng):
     from sentient.hollow import captive_mind as CM
     from sentient.ai import actions as A
@@ -1048,6 +1138,7 @@ def main():
     sec_release(H, rng)
     texts += sec_talk(H, rng)
     sec_scar(H, rng)
+    texts += sec_v1_fixes(H, rng)
     sec_loose(H, rng)
     # everything she said, thought and remembered, and what the language model is told
     mgr = H.s.npcs

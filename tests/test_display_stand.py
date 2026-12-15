@@ -31,7 +31,13 @@
      leaves); every way out (released, broken, removed by a world edit or a block set over it, J on the occupant, the
      canister full, admin drag, teleport, made a child, death); a rescue by the townsfolk; the trauma model, fed by
      the stand alone - the collar, the chain on a hook, being locked in and the capsule feed none and behave as
-     before; the background (pinned, left alone, back in place; a stand broken while they are away).
+     before; the background (pinned, left alone, back in place; a stand broken while they are away); the Hollow's
+     stands (audit E2; decisions.md): one holding a Hollow captive, or inside a hive's extent or its gallery, is the
+     hive's study - the player's settings, presets and reset move the field's look only (the Field keys) and Release
+     still frees her; the Motion and Restraint keys are refused with a word why and the panel sent the clamp; whoever
+     sets them (a Wright, an older tile) the pose stays in the gallery's neutral envelope (arm <= 0.2, leg <= 0.08, hip
+     0-8, tilt 0, the cuffs never tight, no strain) and her body follows; nobody under eighteen is sent to it (no rescue,
+     no curious closer look); the owner's own stand, with anyone else in it, is as it always was.
   3. Save and reload: the stand, its settings and version, the occupant floating in the same place, their frozen
      meters, belief and captor, the action, the snapshot block, the registry with its colour, the room limits and the
      the modesty system, an empty stand's settings, kit 4 with exactly one stand, the presets; nobody held whose stand was broken.
@@ -2525,6 +2531,157 @@ def sec_scope():
     check(not m2.d.get("trauma"), "getting out of being locked in and the capsule feed no trauma either")
 
 
+def sec_hollow_stands():
+    """The Hollow's stands (audit E2; decisions.md "Display Stand with a Hollow captive"): the hive's study - the player's
+    panel moves the field's look only, and Release; the pose stays in the gallery's neutral envelope whoever sets it;
+    nobody under eighteen is sent there; the owner's own stands are untouched."""
+    from sentient.sim import display_cfg as DC
+    from sentient.world import blocks as B
+    from sentient.life.npc import make_npc
+    p, w, ds, s, conn, ws, mgr = X.p, X.w, X.ds, X.s, X.conn, X.ws, X.mgr
+    late_morning()
+    c = (X.M1[0] + 16, X.gy, X.M1[2] + 14)
+    w.set(c[0], c[1], c[2], B.DISPLAY_STAND, 0, X.cause)
+    ds.on_block_placed(c[0], c[1], c[2], B.DISPLAY_STAND, 0, X.cause)
+    ds.tile(c)
+    o = use(next(iter(adults(k=20)), None))
+    n = catch_put(o, c) if o is not None else None
+    if not check(n is not None and n.d.get("display"), "someone held at a stand for the Hollow's checks"):
+        return
+    env = DC.HIVE_ENVELOPE
+
+    def in_env(cf):
+        return all(lo - 1e-9 <= cf[k] <= hi + 1e-9 for k, (lo, hi) in env.items()) and cf["waist"] is False
+
+    def opened():
+        ws.out.clear()
+        s._handle(conn, {"t": "use_block", "x": c[0], "y": c[1], "z": c[2]})
+        op_ = ws.of("display_open")
+        return op_[-1] if op_ else {}
+    # -- the owner's own stand, someone of the player's own in it: the whole panel, as it always was
+    stand_at(c)
+    tk(10)
+    send_cfg(c, {"arm": 0.9, "leg": 0.6, "hip": 30.0, "rot": 30.0})
+    cf = tcfg(c)
+    op_ = opened()
+    check(ds.hive_of(c) is None and cf["arm"] == 0.9 and cf["leg"] == 0.6 and cf["hip"] == 30.0 and cf["rot"] == 30.0
+          and op_ and "hive" not in op_, "the owner's own stand: every setting taken, no word of the hive in its panel")
+    # -- she is one of the Hollow's captives now (a gallery's specimen): the hive's study
+    n.d["taken"] = {"hive": "hx", "stage": "gallery", "stand": list(c)}
+    check(ds.hive_of(c) == "taken", "her stand is the hive's study while she is the Hollow's (%s)" % ds.hive_of(c))
+    tk(10)
+    before = dict(tcfg(c))
+    ws.out.clear()
+    send_cfg(c, {"arm": 1.0, "leg": 1.0, "hip": 45.0, "tilt": -20.0, "slack": 0.0, "waist": True, "cuffs": "band", "rot": 60.0,
+                 "height": 2.0, "sway": 30.0, "color": "#ff2200", "glow": 0.9})
+    cf = tcfg(c)
+    st_ = [m for m in ws.of("display_state") if m.get("hive")]
+    check(cf["color"] == "#ff2200" and cf["glow"] == 0.9 and all(cf[k] == before[k] for k in ("rot", "height", "sway", "cuffs", "face"))
+          and in_env(cf), "a Hollow captive's stand: the field's look taken, Motion refused, the pose clamped into the gallery's "
+          "envelope (arm %.2f, leg %.2f, hip %.1f, tilt %.1f, slack %.2f)" % (cf["arm"], cf["leg"], cf["hip"], cf["tilt"], cf["slack"]))
+    check(any("keeps her pose" in x for x in ws.notes()) and st_ and in_env(st_[-1]["cfg"])
+          and st_[-1]["hive"].get("keys") == list(DC.FIELD_KEYS),
+          "a word why, and the panel sent the settings as they are held, with the keys it may still set")
+    tk(80)
+    d = n.d["display"]
+    check(d["arm"] <= 0.2 + 1e-6 and d["leg"] <= 0.08 + 1e-6 and d["hip"] <= 8.0 + 1e-6 and abs(d["tilt"]) < 1e-6
+          and n.disp_rt.get("raw", 1.0) < 0.02, "her body follows: arms low, legs together, upright, no strain (raw %.3f)" % n.disp_rt.get("raw", 1.0))
+    for name in ("Spin", "Rest"):
+        tk(10)
+        b0 = dict(tcfg(c))
+        s._handle(conn, {"t": "display_preset", "op": "load", "name": name, "x": c[0], "y": c[1], "z": c[2]})
+        cf = tcfg(c)
+        pre = DC.BUILTIN_PRESETS[name]
+        moved = [k for k in DC.KEYS if cf[k] != b0[k]]
+        check(set(moved) <= set(DC.FIELD_KEYS) and all(cf[k] == pre[k] for k in pre if k in DC.FIELD_KEYS) and in_env(cf),
+              "the preset '%s': its field's look only (%s), nothing of the pose or the motion" % (name, moved))
+    tk(10)
+    b0 = dict(tcfg(c))
+    s._handle(conn, {"t": "display_reset", "x": c[0], "y": c[1], "z": c[2]})
+    cf = tcfg(c)
+    check(all(cf[k] == DC.DEFAULTS[k] for k in DC.FIELD_KEYS) and all(cf[k] == b0[k] for k in DC.KEYS if k not in DC.FIELD_KEYS),
+          "reset: the field's look to the defaults, the pose and the motion the hive's")
+    op_ = opened()
+    check(op_.get("hive", {}).get("why") == "taken" and op_["hive"].get("keys") == list(DC.FIELD_KEYS) and op_.get("can_release")
+          and set(op_["hive"].get("env") or {}) == set(env), "the panel opened: the hive's study, the keys it still sets, Release")
+    # the hive's own hand (a Wright studying her): its motion taken, the pose clamped all the same
+    ds._apply_cfg(c, {"rot": 6.0, "arm": 1.0, "leg": 1.0, "hip": 40.0, "tilt": 15.0, "slack": 0.1}, True, by="wright-x")
+    cf = tcfg(c)
+    check(cf["rot"] == 6.0 and cf["arm"] == 0.2 and cf["leg"] == 0.08 and cf["hip"] == 8.0 and cf["tilt"] == 0.0 and cf["slack"] == 0.5,
+          "the hive's own hand: its motion taken (rot %.1f), its pose clamped to the envelope's edge" % cf["rot"])
+    # a tile written before this rule (an older save): her body is held in the envelope all the same
+    t = w.get_tile(*c)
+    nt = dict(t)
+    nt["cfg"] = dict(t["cfg"], arm=1.0, leg=1.0, hip=45.0, tilt=20.0)
+    nt["v"] = int(t.get("v") or 0) + 1
+    w.update_tile(c[0], c[1], c[2], nt, notify=False)
+    tk(80)
+    d = n.d["display"]
+    check(in_env(tcfg(c)) and d["arm"] <= 0.2 + 1e-6 and d["leg"] <= 0.08 + 1e-6 and abs(d["tilt"]) < 1e-6,
+          "an older tile's pose outside the envelope: clamped again, and her body held in it (arm %.2f)" % d["arm"])
+    # -- a stand inside a hive's extent - or one of a hive's gallery - with someone of the player's own: the same rule
+    n.d.pop("taken", None)
+    H = s.hollow
+    fake = {"id": "hx-test", "name": "a test hive", "x": c[0] + 0.5, "z": c[2] + 0.5, "y": c[1], "dead": False, "stands": [],
+            "bounds": [c[0] - 6, c[2] - 6, c[0] + 6, c[2] + 6]}
+    whys = [ds.hive_of(c)]
+    try:
+        H.hives[fake["id"]] = fake                    # (no tick runs while it stands: only the stand's own rules are asked)
+        whys.append(ds.hive_of(c))
+        ws.out.clear()
+        tk_b = ds.bucket.get(c)
+        if tk_b is not None:
+            tk_b[0] = 6.0
+        send_cfg(c, {"arm": 0.9, "rot": 45.0, "color": "#00ff00"})
+        cf = tcfg(c)
+        inside_ok = cf["color"] == "#00ff00" and cf["arm"] <= 0.2 and cf["rot"] == 6.0 and any("keeps her pose" in x for x in ws.notes())
+        fake["stands"] = [list(c)]
+        fake["bounds"] = [c[0] + 500, c[2] + 500, c[0] + 510, c[2] + 510]
+        whys.append(ds.hive_of(c))
+    finally:
+        H.hives.pop(fake["id"], None)
+    whys.append(ds.hive_of(c))
+    check(whys == [None, "hive", "gallery", None] and inside_ok,
+          "a stand inside a hive's extent, or in its gallery, is the hive's study whoever is in it (%s)" % whys)
+    # -- adults only: nobody under eighteen is sent to a Hollow's stand - no rescue, no curious closer look
+    n.d["taken"] = {"hive": "hx", "stage": "gallery", "stand": list(c)}
+    kids = {}
+    for tag, age in (("youth", 17.5), ("grown", 30.0)):
+        nid = mgr.new_id()
+        dd = make_npc(random.Random(501 if tag == "youth" else 502), nid, None, s.hist, sex="m", age=age)
+        dd["pos"] = [c[0] + 0.5 - 4.0, c[1], c[2] + 0.5 + (1.5 if tag == "youth" else -1.5)]
+        mgr._register(dd)
+        mgr._write(dd)
+        k_ = mgr.activate(nid, at=list(dd["pos"]))
+        if k_ is not None:
+            freeze(k_, 60.0, at=list(dd["pos"]))
+            k_.tags["curious"] = 1.0
+            k_.d["seen_device"] = {}
+            k_.d.pop("device_nudge", None)
+            k_.d["help_heard"] = {n.id: [c[0] + 0.5, c[1] + 1.0, c[2] + 0.5, mgr.now()]}
+        kids[tag] = k_
+    if check(all(kids.values()), "a youth of 17.5 and a grown man beside the stand"):
+        ry, rg = ds.rescue_target(kids["youth"]), ds.rescue_target(kids["grown"])
+        check(ry is None and rg is not None and rg[0] == n.id, "no rescue sends the youth to a Hollow's stand; the grown man may go (%s)"
+              % (rg and rg[0],))
+        stands = ds.stands
+        try:
+            ds.stands = {c: stands[c]}                # (this stand alone: the owner's stands nearby are not the question)
+            ds._onlookers(mgr.now())
+        finally:
+            ds.stands = stands
+        check(not kids["youth"].d.get("device_nudge") and (kids["grown"].d.get("device_nudge") or [None])[0] == list(c),
+              "no curious youth is sent for a closer look at it; a grown-up is")
+        for k_ in kids.values():
+            thaw(k_)
+    # -- Release: still the player's
+    ws.out.clear()
+    s._handle(conn, {"t": "display_release", "x": c[0], "y": c[1], "z": c[2]})
+    check(not n.d.get("display"), "Release frees her from a Hollow's stand, as from any")
+    n.d.pop("taken", None)
+    invariants("the Hollow's stands")
+
+
 def sec_nobody_else():
     mgr, w = X.mgr, X.w
     M1 = X.M1
@@ -2546,7 +2703,7 @@ SECTIONS = [("the starter kit", sec_kit), ("placing", sec_placing), ("putting so
             ("the plain and the mature lines", sec_mature_lines), ("time held; back after a long absence", sec_time_held),
             ("release and its aftermath", sec_release), ("a rescue", sec_rescue), ("the trauma the field leaves", sec_trauma),
             ("scope: the collar, the chain, being locked in and the capsule feed no trauma", sec_scope),
-            ("nobody else", sec_nobody_else)]
+            ("nobody else", sec_nobody_else), ("the Hollow's stands: the hive's study, the envelope, adults only", sec_hollow_stands)]
 
 
 def run_section(name, fn):

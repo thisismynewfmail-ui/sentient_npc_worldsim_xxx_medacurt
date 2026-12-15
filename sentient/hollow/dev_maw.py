@@ -1,23 +1,32 @@
 """The Sorting Maw (docs/hollow.md "maw"; design 7.2): the intake arch.  A Keeper walks a captive in (intake); the ribs
-close and for a few real seconds she stands rigid while it works - the feelers sweep her, whatever is still on her is
-pulled away down the chute, she is scanned (an explorer's home town is known at once), and the hive's mark is burned
-into the back of her left hand.  Then she goes on to her first station (H.first_station: a transfer), or - nothing free -
-she is let out beside the arch with an order for a Keeper to take her to a pen.
+close round her and for a few real seconds she stands still while it works, in three phases - the search: what is still
+in her pockets goes into the arch's tray ("what it took from her pockets": a Keeper's hands empty them, her clothes
+stay hers); the scan: a pale light passes over her (an explorer's home town is known at once); the band: a band of
+black chitin closes round her left wrist, the hive's tally of her (med["band"]).  It touches her only at the hands, and
+lightly; nothing marks her skin and nothing hurts.  Then she goes on to her first station (H.first_station: a
+transfer), or - nothing free - she is let out beside the arch with an order for a Keeper to take her to a pen.
 
 The phases run in the kind's tick on ah["mw"] ({"t0": real seconds, "ph": 0..4}); the move on to her station is made in
-the hive's beat (work), outside her own update.  Her mind hears "feelers", "mark" and "through" (the maw_* lines).  The
-player walking through the arch only makes the feelers twitch.  It holds nobody for long: no capacity.
+the hive's beat (work), outside her own update.  Her mind hears "search", "band" and "through" (the maw_* lines).  The
+player walking through the arch only makes its ribs twitch.  It holds nobody for long: no capacity.
+
+The band is removable and hers only while she is the hive's: it comes off with her release (band_on), and the hive's
+spare bands are the trays' (the hive_band item), never taken from a woman.  The Maw marks nobody: a glyph on the back of
+a woman's hand from an older save (or set by a Keeper's hand where no Maw was free) is painless, glows while she is the
+hive's and fades out within three game days of her release (dev_cradle.mark_glows) - it never scars.
 """
 from ..core import errors
 from . import player_hidden
-from .devices import register, KINDS, ache, sense
+from .devices import register, KINDS
 from .dev_basic import Maw as _Maw
 
-T_STRIP = 2.0          # real seconds after she is in: what is left on her pulled away, the scan
-T_MARK = 4.0           # ... the mark burned in
+T_SEARCH = 2.0         # real seconds after she is in: her pockets emptied into the tray, the scan
+T_BAND = 4.0           # ... the band closed round her left wrist
 T_THROUGH = 6.0        # ... done: she is moved on at the hive's next beat (a second or two near the player) ...
 T_LATE = 8.0           # ... or, if it has not come, by the tick
 TWITCH_GAP = 3.0       # real seconds between two twitches at the player
+PHASES = ("search", "scan", "band")      # the arch's work, in order (docs/hollow.md "maw")
+TRAY = "What it took from her pockets"   # the arch's tray, as the panel names it
 _twitch = {}           # dev id -> real time of the last twitch (cosmetic, not saved)
 
 
@@ -30,6 +39,28 @@ def _fx(H, dev, **kw):
     m = {"t": "fx", "kind": "hollow_maw", "pos": [a[0] + 0.5, a[1] + 1.5, a[2] + 0.5]}
     m.update(kw)
     H.s.app.broadcast(m)
+
+
+def band_of(hive, nid):
+    """The id of the band the hive closes round her wrist: one band per woman per hive."""
+    return "%s/%s" % ((hive or {}).get("id") or "hive", nid)
+
+
+def band_on(d):
+    """Is the hive's band on her wrist (d: her record, n.d)?  While she is the hive's (d["taken"]) and its band is on her
+    record; it comes off with her release."""
+    med = d.get("med") if isinstance(d, dict) else None
+    return bool(isinstance(med, dict) and med.get("band") and isinstance(d.get("taken"), dict))
+
+
+def _band_rec(med, tk, band):
+    """The band on a record: med["band"] (any glyph an older Maw left on her hand gives way to it) and the hive's note that
+    it can find her in its halls (taken["mark"] - the hive's book, never anything on her skin)."""
+    med["band"] = band
+    med.pop("mark", None)
+    if isinstance(tk, dict):
+        tk["band"] = band
+        tk["mark"] = True
 
 
 @register
@@ -71,21 +102,21 @@ class Maw(_Maw):
         by = ah.get("by")
         evs = []
         if mw["ph"] == 0:
-            _fx(H, dev, id=n.id)                         # the ribs close, the feelers sweep
+            _fx(H, dev, id=n.id)                         # the ribs close round her: the search
             mw["ph"] = 1
-            evs.append("feelers")
-        if mw["ph"] == 1 and el >= T_STRIP:
+            evs.append("search")
+        if mw["ph"] == 1 and el >= T_SEARCH:
             mw["ph"] = 2
             try:
-                H.strip(n, by, why="maw")                # (the framework took most of it at the arch: whatever is left)
+                H.strip(n, by, why="maw")                # (the framework emptied most of her pockets at the arch: the rest)
             except Exception:
-                errors.report("the Sorting Maw: stripping", who=n.id)
+                errors.report("the Sorting Maw: the search", who=n.id)
             self._scan(H, hive, n)
             _fx(H, dev, id=n.id)
-        if mw["ph"] == 2 and el >= T_MARK:
+        if mw["ph"] == 2 and el >= T_BAND:
             mw["ph"] = 3
-            self._mark(H, n, by)
-            evs.append("mark")
+            self._band(H, hive, dev, n, by)
+            evs.append("band")
         if mw["ph"] == 3 and el >= T_THROUGH:
             mw["ph"] = 4
             mw["done"] = round(_tt(H), 2)
@@ -95,8 +126,8 @@ class Maw(_Maw):
         return evs
 
     def ease(self, H, hive, dev, slot, n, ah, dtc, now):
-        """Eased (the vital floor: her body is failing): the arch lets her through at once to her first station - no
-        mark burned in."""
+        """Eased (the vital floor: her body is failing): the arch lets her through at once to her first station - nothing
+        more is done to her."""
         self.onward(H, hive, dev, n, ah)
         return []
 
@@ -109,20 +140,15 @@ class Maw(_Maw):
         except Exception:
             errors.report("the Sorting Maw: the scan", who=n.id)
 
-    def _mark(self, H, n, by):
-        """The hive's mark, burned into the back of her left hand: it glows while she is theirs, and scars."""
-        med = n.d.setdefault("med", {})
-        med["mark"] = True
-        tk = n.d.get("taken")
-        if isinstance(tk, dict):
-            tk["mark"] = True
-        b = n.body
-        ache(b, "l_hand", 0.6)
-        sense(b, "l_hand", "pain", 0.6, source=by)
+    def _band(self, H, hive, dev, n, by):
+        """The band: black chitin closed round her left wrist, a pale vial in it lit for her - the hive's tally of her.
+        Removable, painless (nothing burns, nothing aches) and hers only while she is the hive's."""
+        band = band_of(hive, n.id)
+        _band_rec(n.d.setdefault("med", {}), n.d.get("taken"), band)
         sm = H.s.npcs.index.get(n.id)
         if sm is not None:
-            sm.setdefault("med", {})["mark"] = True
-        H.s.app.broadcast({"t": "fx", "kind": "hollow_mark", "id": n.id})
+            _band_rec(sm.setdefault("med", {}), sm.get("taken"), band)
+        _fx(H, dev, id=n.id, band=True)
 
     def onward(self, H, hive, dev, n, ah):
         """Through: to her first station, or out beside the arch with an order for a Keeper (a pen)."""
@@ -134,13 +160,13 @@ class Maw(_Maw):
             errors.report("the Sorting Maw: the first station", who=n.id)
         if dev2 is not None and H.devices.transfer(n, dev2["id"], None, by) is None:
             k = KINDS.get(dev2["kind"])
-            H.log("%s was marked and sent to %s." % (n.name, k.noun if k else dev2["kind"]), hive.get("id"))
+            H.log("%s was banded and sent to %s." % (n.name, k.noun if k else dev2["kind"]), hive.get("id"))
             return True
         H.devices.release(n, "intake", by)
         orders = hive.setdefault("orders", [])
         if not any(isinstance(o, dict) and o.get("id") == n.id for o in orders):
             orders.append({"id": n.id, "to": "pen", "why": "intake", "t": round(H.now(), 1)})
-        H.log("%s was marked; no station was free for her." % n.name, hive.get("id"))
+        H.log("%s was banded; no station was free for her." % n.name, hive.get("id"))
         return False
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
@@ -150,14 +176,14 @@ class Maw(_Maw):
     # -- out of the world (nobody to see it): the intake as the manager runs it for a record ----------------------------
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
         mgr = H.s.npcs
+        band = band_of(hive, nid)
         med = sm.setdefault("med", {})
-        med["mark"] = True
+        _band_rec(med, sm.get("taken"), band)
         rec = mgr.load_record(nid)
         if rec is not None:
-            rec.setdefault("med", {}).update(med)
-            tk = rec.get("taken")
-            if isinstance(tk, dict):
-                tk["mark"] = True
+            rmed = rec.setdefault("med", {})
+            rmed.update(med)
+            _band_rec(rmed, rec.get("taken"), band)
             mgr._write(rec)
         dev2 = H.first_station(hive, {"med": dict(med)})
         if dev2 is not None and H.devices.put_record(nid, dev2["id"], None, by=hive.get("cantor"), how="intake") is None:
@@ -196,7 +222,7 @@ class Maw(_Maw):
         return changed
 
     def _twitch(self, H, dev):
-        """Someone the hive did not bring walking under the arch: the feelers twitch after them, nothing more."""
+        """Someone the hive did not bring walking under the arch: its ribs twitch after them, nothing more."""
         if player_hidden(H.s):
             return                                  # (creative mode: nobody is there for the hive)
         p = H.s.player

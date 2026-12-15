@@ -4,7 +4,9 @@ Imported by sim/display.py (the stand) and ai/display_mind.py (what the person h
 for line by web/js/display_pose.js (the panel, the pose, Node tests): the settings table SPEC and its cleaning rule
 clean_cfg (with the one rounding rule both languages compute bit for bit, round_d), the strain a setting puts on a
 body and the comfort word for it, the pose envelope (leg_eff / envelope: the legs are never spread wide while the hips
-bend or the body reclines), the person factor, colour helpers and the field's constants.
+bend or the body reclines), the person factor, colour helpers and the field's constants.  The Hollow's stands
+(FIELD_KEYS, HIVE_ENVELOPE, hive_clamp, field_only) are the server's alone: a browser's panel follows the settings the
+server sends back.
 
 The stand is a sci-fi stasis/restraint field for unwilling people: its pose limits are a safety rule, not a style.
 """
@@ -38,6 +40,14 @@ SPEC = {
 }
 KEYS = tuple(SPEC)            # SPEC order: the only keys ever looked up in a message
 DEFAULTS = {k: v[3] if v[0] == "f" else v[1] if v[0] in ("b", "c") else v[2] for k, v in SPEC.items()}
+
+# The Hollow's stands (audit E2; decisions: "Display Stand with a Hollow captive").  A stand inside a hive's extent, or
+# holding one of the Hollow's captives, is the hive's study: the player's panel (settings, presets, reset) moves only the
+# field's look - FIELD_KEYS - and lets her go (Release); the Motion and Restraint keys are the hive's, and whoever sets
+# them the pose stays inside the gallery's neutral envelope HIVE_ENVELOPE (upright, arms low, legs together, the cuffs
+# never drawn tight, no strain): hive_clamp.  The owner's own stands, with anyone else in them, are untouched by this.
+FIELD_KEYS = ("color", "field", "glow", "veil", "pulse", "sparks", "hum", "scan", "light")
+HIVE_ENVELOPE = {"arm": (0.0, 0.2), "leg": (0.0, 0.08), "hip": (0.0, 8.0), "tilt": (0.0, 0.0), "slack": (0.5, 1.0)}
 
 # built-in presets (code constants, not stored; their names are reserved).  Applied as clean_cfg(preset, base=current)
 # with the stand's facing kept.
@@ -137,6 +147,34 @@ def clean_cfg(raw, base=None):
     start = _apply(dict(DEFAULTS), base) if base is not None else dict(DEFAULTS)
     out = _apply(dict(start), raw)
     return out, [k for k in KEYS if out[k] != start[k]]
+
+
+def hive_clamp(cfg):
+    """(cfg, clamped_keys): a clean cfg with its pose kept inside the gallery's neutral envelope (HIVE_ENVELOPE; no
+    waist band) - what a Hollow's stand holds, whoever set it.  The look and the motion are left as they are."""
+    out = dict(cfg)
+    moved = []
+    for k, (lo, hi) in HIVE_ENVELOPE.items():
+        v = _num(out.get(k))
+        v = DEFAULTS[k] if v is None else v
+        c = round_d(_clamp(v, lo, hi), SPEC[k][4])
+        if c != out.get(k):
+            out[k] = c
+            moved.append(k)
+    if out.get("waist") is not False:
+        out["waist"] = False
+        moved.append("waist")
+    return out, moved
+
+
+def field_only(patch):
+    """(the part of a player's patch a Hollow's stand takes - its FIELD_KEYS -, the keys it refuses): of a settings
+    message or a preset, at a stand of the hive's study.  Anything but a dict is nothing to take."""
+    if not isinstance(patch, dict):
+        return {}, []
+    keep = {k: patch[k] for k in FIELD_KEYS if k in patch}
+    refused = [k for k in KEYS if k in patch and k not in FIELD_KEYS]
+    return keep, refused
 
 
 def preset_name(raw):

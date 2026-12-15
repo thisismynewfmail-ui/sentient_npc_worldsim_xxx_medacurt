@@ -4,14 +4,17 @@ dev_memory.py, dev_organ.py, dev_dynamo.py, dev_maw.py, dev_echo.py, dev_vine.py
   1. unit checks on fake hives and crafted records, driving each kind's hooks with real NPCs (a few seconds):
      the Labor Loom's parts, tray and strain (and a game day in one beat); the Memory Loom reading a home town, the towns
      and places she knows, a guild's map, the women she loves (lure profiles: never a man, a child or someone the hive
-     already has), a face, marking her read and leaving gaps, a headache and a nosebleed - in the world and out of it;
+     already has), a face, marking her read and leaving gaps that come back within days - its filaments resting on her
+     hair, no needle, no nosebleed, no head-pain spike - in the world and out of it; the Sorting Maw's search, scan and
+     band (a removable band round her left wrist, never a mark, no pain; an older save's glyph gives way to it and any
+     glyph fades within three game days of her release, a "scar" read as faded), in the world and out of it;
      the Choir Organ's hoarseness, its chord and a broken chord; the Lumen Dynamo's spin, walkers, collapse and the jam
      (the player jams, only the hive restarts); the Echo Cistern's forced lines and the voice it keeps for the lures; the
      Nutrient Vine's meals and bowls; the Skin Vat remasking a Mask; the rest niche and the dais; the gallery's taste
      within the stand's own ranges and a still, neutral pose;
-  2. a smoke world (a 2048 world with hives): a captive walked through the Sorting Maw - stripped, marked, sent on to her
-     first station; a rested captive set on a gallery stand through the stand's own enter_active; the devices at work
-     near the player without an error from these modules.
+  2. a smoke world (a 2048 world with hives): a captive walked through the Sorting Maw - her pockets emptied, banded,
+     sent on to her first station; a rested captive set on a gallery stand through the stand's own enter_active; the
+     devices at work near the player without an error from these modules.
 
     python tests/test_hollow_work_devices.py [seed] [--unit]       (about a minute; --unit: the unit checks only)
 """
@@ -317,6 +320,10 @@ def test_memory():
     hive = hive_rec(H)
     K = D.KINDS["memory"]
     check(isinstance(K, M.Memory), "memory: the full kind is registered")
+    check("filaments" in K.describe and "needle" not in K.describe and not hasattr(M, "BLEED_ML")
+          and all(kind_ in ("pressure", "touch") and inten <= 0.1 for _, kind_, inten in K.touches)
+          and all(part in ("head", "l_forearm", "r_forearm") for part, _, _ in K.touches),
+          "memory: a halo of filaments resting on her hair - no needle, nothing that hurts (touches %s)" % (K.touches,))
 
     class FakeX:
         guilds = {"t1": {"members": ["cap1", "cap2"], "known": {
@@ -357,6 +364,7 @@ def test_memory():
     n, ah = hold(H, hive, dev, craft("cap1", 11, "Agnes"))
     K.on_enter(H, hive, dev, 0, n, ah, H.now())
     blood0 = n.body.blood
+    head0 = n.body.parts["head"]["pain"]
     evs = run_ticks(H, K, hive, dev, n, ah, 0.5 * GAME_HOUR)
     K.work(H, hive, dev, 5.0, H.now())
     check(dev["st"]["on"] is True and dev["st"]["img"], "memory: while it reads, the light cloud shows %s" % dev["st"]["img"])
@@ -380,21 +388,27 @@ def test_memory():
     now = H.now()
     check(sorted(g["who"] for g in gaps) == sorted(want) and all(now + GAME_DAY * 0.99 <= g["until"] <= now + 3.01 * GAME_DAY for g in gaps),
           "memory: she cannot recall their names for one to three game days")
-    check(n.body.parts["head"]["pain"] >= 0.45 and abs((blood0 - n.body.blood) - 30.0) < 1e-6, "memory: a headache and a 30 ml nosebleed")
-    check(any(m.get("id") == "cap1" for m in s.app.fx("hollow_bleed")) and ah.get("dazed") is True, "memory: fx hollow_bleed; she is dazed (ah)")
+    check(n.body.parts["head"]["pain"] <= head0 + 1e-9 and abs(blood0 - n.body.blood) < 1e-6,
+          "memory: no nosebleed and no head-pain spike (blood %.0f -> %.0f ml, head pain %.2f -> %.2f)"
+          % (blood0, n.body.blood, head0, n.body.parts["head"]["pain"]))
+    check(not s.app.fx("hollow_bleed") and ah.get("dazed") is True, "memory: no fx hollow_bleed; she comes out dazed (ah)")
+    check([g["who"] for g in M.gaps_now(n.d["med"], now)] == [g["who"] for g in gaps] and not M.gaps_now(n.d["med"], now + 3.01 * GAME_DAY)
+          and M.MEMGAP_MAX_D <= 5.0, "memory: the gaps are bounded - every name back within three game days (never past %g)" % M.MEMGAP_MAX_D)
     K.work(H, hive, dev, 5.0, H.now())
     check(dev["st"]["on"] is False and dev["st"]["img"] == [], "memory: done, the halo goes dark")
     check(K.tick(H, hive, dev, 0, n, ah, 5.0, H.now()) == [], "memory: nothing more once read")
-    # her shield slows the needles (and her mind hears them press on it)
+    # her shield slows the filaments (and her mind hears them press on it)
     dev3 = dev_rec(hive, "memory", 3)
     n3, ah3 = hold(H, hive, dev3, craft("cap3", 13, "Hedda"))
     ah3["shield"] = 1.0
     evs = run_ticks(H, K, hive, dev3, n3, ah3, GAME_HOUR)
     check(0.25 <= ah3["read"] <= 0.35 and "shield" in evs, "memory: a full shield slows the reading to %.2f an hour" % ah3["read"])
-    # lifted early: the after-effects, and the session is gone
+    # lifted early: the after-effects (the gaps alone), and the session is gone
     b3 = n3.body.blood
+    h3 = n3.body.parts["head"]["pain"]
     K.on_free(H, hive, dev3, 0, "cap3", n3, "p1", "freed")
-    check(abs((b3 - n3.body.blood) - 30.0) < 1e-6 and dev3["sess"][0] is None, "memory: lifted early, she still bleeds; the session ends")
+    check(abs(b3 - n3.body.blood) < 1e-6 and n3.body.parts["head"]["pain"] <= h3 + 1e-9 and dev3["sess"][0] is None
+          and not s.app.fx("hollow_bleed"), "memory: lifted early, no bleeding and no head pain; the session ends")
     # ---- out of the world: the same on her record, loaded once
     dev2 = dev_rec(hive, "memory", 2)
     d2 = craft("cap2", 12, "Bea")
@@ -421,9 +435,79 @@ def test_memory():
     check(rec["taken"].get("read") is True and sm2["taken"].get("read") is True, "memory (background): marked read in the record and the index")
     check({k for k, v in hive["lures"].items() if v["kin_of"] == "cap2"} == set(want), "memory (background): her lure profiles")
     check(sorted(g["who"] for g in rec["med"]["memgap"]) == sorted(want) and sm2["med"]["memgap"], "memory (background): her gaps")
-    check(abs(blood2 - rec["body"]["blood"] - 30.0) < 1e-6 and rec["body"]["parts"]["head"]["pain"] >= 0.45,
-          "memory (background): the nosebleed and the headache are in her record")
+    head2 = ((d2.get("body") or {}).get("parts") or {}).get("head", {}).get("pain", 0.0)
+    check(abs(blood2 - rec["body"]["blood"]) < 1e-6 and rec["body"]["parts"]["head"]["pain"] <= head2 + 1e-9,
+          "memory (background): no nosebleed and no headache in her record")
     check(rec["med"].get("strain") == 0.1, "memory (background): her record keeps the index's med")
+
+
+def test_maw():
+    """The Sorting Maw (unit): its search, its scan and its band - a removable band round her left wrist, never a mark,
+    nothing that hurts; an older save's glyph gives way to it; the band is hers only while she is the hive's; a glyph
+    fades within three game days of her release and a "scar" reads as faded; the same out of the world."""
+    from sentient.hollow import devices as D
+    from sentient.hollow import dev_maw as MW
+    from sentient.hollow import dev_cradle as DCR
+    from sentient.life.memory import GAME_DAY
+    H = fake_h()
+    s = H.s
+    taken = []
+    H.strip = lambda n, by=None, why="contact", hive=None: taken.append((n.id, by, why)) or 0
+    H.first_station = lambda hive, n: None
+    hive = hive_rec(H)
+    K = D.KINDS["maw"]
+    check(isinstance(K, MW.Maw), "maw: the full kind is registered")
+    words = K.describe + " " + K.label
+    check("band" in words and "pockets" in words and not any(w in words.lower() for w in ("feeler", "strip", "burn", "mark", "brand")),
+          "maw: it empties her pockets into its tray and bands her wrist - no feelers, nothing burned or marked: %r" % K.describe)
+    check(K.touches and all(part in ("l_hand", "r_hand") and kind_ == "pressure" and inten <= 0.2 for part, kind_, inten in K.touches),
+          "maw: it touches her hands only, lightly (<= 0.2; no tickle, no grab, nothing at the neck): %s" % (K.touches,))
+    check(MW.PHASES == ("search", "scan", "band") and MW.TRAY == "What it took from her pockets", "maw: search / scan / band; its tray")
+    dev = dev_rec(hive, "maw")
+    n, ah = hold(H, hive, dev, person("cap9", town_id="t1", seed=19, first="Ilse"))
+    check(n.d["med"].get("mark") is True, "maw: (she comes with an older save's glyph on her hand)")
+    K.on_enter(H, hive, dev, 0, n, ah, H.now())
+    hand0 = n.body.parts["l_hand"]["pain"]
+    evs = run_ticks(H, K, hive, dev, n, ah, 6.5, dtc=0.5)
+    band = MW.band_of(hive, n.id)
+    med, tk, sm = n.d["med"], n.d["taken"], s.npcs.index[n.id]
+    check(evs == ["search", "band", "through"] and taken == [(n.id, "a1", "maw")],
+          "maw: the search (her pockets emptied by the Keeper's hand), the band, through - in that order (%s)" % evs)
+    check(med.get("band") == band and tk.get("band") == band and tk.get("mark") is True and (sm.get("med") or {}).get("band") == band
+          and MW.band_on(n.d), "maw: a band round her left wrist - her record, the hive's book, the index (%s)" % band)
+    check(not med.get("mark") and not (sm.get("med") or {}).get("mark") and not DCR.mark_glows(n.d, H.now()),
+          "maw: no mark - an older save's glyph gives way to the band")
+    check(n.body.parts["l_hand"]["pain"] <= hand0 + 1e-9 and not s.app.fx("hollow_mark")
+          and any(m.get("band") and m.get("id") == n.id for m in s.app.fx("hollow_maw")),
+          "maw: nothing burns or hurts (left hand pain %.2f -> %.2f), no fx hollow_mark - the band's fx" % (hand0, n.body.parts["l_hand"]["pain"]))
+    n.d.pop("taken", None)
+    check(not MW.band_on(n.d), "maw: the band is hers only while she is the hive's - it comes off with her release")
+    # a glyph from an older save fades within three game days of her release; a "scar" reads as faded
+    now = H.now()
+    fade = [DCR.mark_glows({"med": {"mark": True}, "taken": {"hive": "h1"}}, now),
+            DCR.mark_glows({"med": {"mark": True}, "was_taken": {"back": now - 2.9 * GAME_DAY}}, now),
+            not DCR.mark_glows({"med": {"mark": True}, "was_taken": {"back": now - 3.1 * GAME_DAY}}, now),
+            not DCR.mark_glows({"med": {"mark": "scar"}, "was_taken": {"back": now - 10 * GAME_DAY}}, now),
+            not DCR.mark_glows({"med": {"mark": "scar"}}, now)]
+    check(all(fade) and DCR.MARK_FADE_D <= 3.0, "maw: an older save's glyph glows while she is theirs and fades within three game days "
+          "of her release; an old 'scar' reads as faded (%s)" % fade)
+    # out of the world: the same band on her record and the index, never a mark
+    dev2 = dev_rec(hive, "maw", 2)
+    d2 = person("cap8", town_id="t1", seed=18, first="Nora")
+    d2["taken"] = {"hive": "h1", "stage": "held", "mark": True}
+    d2["med"] = {"mark": "scar"}
+    s.npcs.records["cap8"] = json.loads(json.dumps(d2))
+    sm2 = index_of(d2, ax="captive", taken={"hive": "h1", "stage": "held", "dev": dev2["id"], "slot": 0})
+    s.npcs.index["cap8"] = sm2
+    released = []
+    H.devices.release_record = lambda nid, why: released.append((nid, why))
+    H.pen_for = lambda hive: None
+    K.bg(H, hive, dev2, 0, "cap8", sm2, 5.0, H.now())
+    rec = s.npcs.records["cap8"]
+    band2 = MW.band_of(hive, "cap8")
+    check(sm2["med"].get("band") == band2 and rec["med"].get("band") == band2 and rec["taken"].get("band") == band2
+          and not sm2["med"].get("mark") and not rec["med"].get("mark") and released == [("cap8", "intake")],
+          "maw (background): banded in her record and the index - an old 'scar' gone - and on her way")
 
 
 def test_organ():
@@ -806,8 +890,9 @@ def smoke(seed):
         if n.d.get("ahold"):
             H.devices.release(n, "transfer", by)
         n.inv.add(I.make("bread", 2))
-        n.d["med"]["mark"] = False
+        n.d["med"]["mark"] = True                   # (an older save's glyph on her hand: the band takes its place)
         (n.d.get("taken") or {})["mark"] = False
+        hand0 = n.body.parts["l_hand"]["pain"]
         sent0 = len(ws.out)
         tm = time.time()
         why = MW.intake(H, hive, maw, n, by)
@@ -819,11 +904,15 @@ def smoke(seed):
             if moved_at is None and (n.d.get("ahold") or {}).get("kind") != "maw":
                 moved_at = (i + 1) * 0.05
         fx = [m for m in ws.out[sent0:] if m.get("t") == "fx"]
-        check(any(m.get("kind") == "hollow_maw" and m.get("id") == n.id for m in fx), "maw: the feelers sweep her (fx hollow_maw)")
+        check(any(m.get("kind") == "hollow_maw" and m.get("id") == n.id for m in fx), "maw: the ribs close round her (fx hollow_maw)")
         check(not n.inv.count("bread") and float(n.wallet or 0.0) == 0.0, "maw: nothing is left on her (items and purse)")
-        check(n.d["med"].get("mark") is True and n.d["taken"].get("mark") is True and n.body.parts["l_hand"]["pain"] >= 0.5,
-              "maw: the mark is burned into the back of her left hand (med.mark, taken.mark, pain)")
-        check(any(m.get("kind") == "hollow_mark" and m.get("id") == n.id for m in fx), "maw: fx hollow_mark")
+        band = MW.band_of(hive, n.id)
+        check(n.d["med"].get("band") == band and n.d["taken"].get("band") == band and not n.d["med"].get("mark")
+              and n.body.parts["l_hand"]["pain"] <= hand0 + 1e-9,
+              "maw: a band closed round her left wrist (med.band, taken.band) - no mark on her, no pain (%s)" % band)
+        check(not any(m.get("kind") == "hollow_mark" and m.get("id") == n.id for m in fx)
+              and any(m.get("kind") == "hollow_maw" and m.get("band") and m.get("id") == n.id for m in fx),
+              "maw: no fx hollow_mark (nothing is burned) - the band's fx")
         check(moved_at is not None and 6.0 <= moved_at <= 9.5, "maw: through in six to eight real seconds or so (%s s)" % moved_at)
         ah = n.d.get("ahold") or {}
         orders = [o for o in hive.get("orders") or () if o.get("id") == n.id and o.get("to") == "pen"]
@@ -837,7 +926,7 @@ def smoke(seed):
         for i in range(80):                       # (the hive's beat: about every second or two near the player)
             s._tick(0.05)
         tw = [m for m in ws.out[sent0:] if m.get("t") == "fx" and m.get("kind") == "hollow_maw" and m.get("twitch")]
-        check(bool(tw) and not any(maw["occ"]), "maw: under the arch the feelers twitch after the player, nothing more")
+        check(bool(tw) and not any(maw["occ"]), "maw: under the arch its ribs twitch after the player, nothing more")
         # ---------------------------------------------------------------- the gallery
         tg = time.time()
         ds = s.displays
@@ -962,7 +1051,7 @@ def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     seed = int(args[0]) if args else 777
     t0 = time.time()
-    for name, fn in (("loom", test_loom), ("memory", test_memory), ("organ", test_organ), ("dynamo", test_dynamo),
+    for name, fn in (("loom", test_loom), ("memory", test_memory), ("maw", test_maw), ("organ", test_organ), ("dynamo", test_dynamo),
                      ("echo", test_echo), ("vine", test_vine), ("fixtures", test_fixtures), ("gallery cfg", test_gallery_cfg)):
         t = time.time()
         try:

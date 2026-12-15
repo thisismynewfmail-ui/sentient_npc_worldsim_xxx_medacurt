@@ -36,12 +36,16 @@ Shared: every body device of this family keeps these fields in med (n.d["med"] i
 Outside a cradle or a pod, drift(med, hours) moves med at the outside rates (OUT, per game day): plasma -0.25,
 strain -0.2, hoarse -0.2, hush -0.15, bone +0.05.  The frame and the cocoon call it themselves.  A kind with
 `med_drift = True` (the four here) needs nobody else to apply it.
+A hive glyph on the back of her hand (med["mark"]: no Maw sets one now - it bands - but an older save may hold one) is not
+drifted with the rest: mark_glows(d, now) reckons its fade in closed form from her release - it glows while she is the
+hive's and is gone MARK_FADE_D (3) game days after she got away; it never scars, and a "scar" an older save wrote reads
+as that same fading glyph.  Nothing about it ever hurts.
 """
 import random
 
 from ..core import errors
 from ..core.rng import clamp
-from ..life.memory import GAME_HOUR
+from ..life.memory import GAME_HOUR, GAME_DAY
 
 # ---------------------------------------------------------------------------------------------------------- shared
 REGEN = 0.02               # of the full blood volume a game hour: the body makes it back (Body.tick, nothing bleeding)
@@ -111,6 +115,27 @@ def drift(med, hours, rates=None):
         v += per_day * days
         lo = BONE_FLOOR if k == "bone" else 0.0
         med[k] = round(clamp(v, lo, 1.0), 6)
+
+
+MARK_FADE_D = 3.0          # game days: a hive glyph on her hand is gone this long after her release
+
+
+def mark_glows(d, now):
+    """Does a hive glyph still glow on the back of her left hand (d: her record or n.d)?  While she is the hive's
+    (d["taken"]) a glyph she has glows; once she got away (d["was_taken"]["back"], the release) it fades and is gone
+    MARK_FADE_D game days later.  A "scar" an older save wrote is that glyph after her release - fading, then gone; and a
+    glyph whose release nobody knows has faded already.  (No Maw sets one now: it closes a removable band - dev_maw.)"""
+    med = d.get("med") if isinstance(d, dict) else None
+    m = med.get("mark") if isinstance(med, dict) else None
+    if not m:
+        return False
+    if m is True and isinstance(d.get("taken"), dict):
+        return True
+    wt = d.get("was_taken")
+    back = f_(wt.get("back"), None) if isinstance(wt, dict) else None
+    if back is None:
+        return False
+    return f_(now) - back < MARK_FADE_D * GAME_DAY
 
 
 def blood_now(med, now):
