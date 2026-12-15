@@ -1,0 +1,763 @@
+"""The KindSpec registry (sentient/hollow/kindspec.py and kspec/*: the per-kind contract), with no world:
+
+  * R-3: every row validates at import - strictly, as every row here is live (every field a kind needs, and every field
+    a holding kind needs); the validator refuses an unknown field, an unknown DSL path, op, resource or posture, a verb
+    class outside VERB_CLASSES + ("hive",), an unknown effect key, conscious_floor other than 0, a pose tuple that is not
+    one a slot, a stub missing what a stub must give, a v2 override where it may not be;
+  * audit 3.2's pin: the 485 block ids of every world before the factory, by name (tests/data/block_ids_v1.json), and
+    the 14 kinds' anchor blocks where their rows say (ids 471-484 in kspec.KINDS order, label, shape, colour, light);
+  * the DSL: defaults, the world-only body, junk, the lazy roll, the waiver; audit 3.4: compile_rule(rule)(ctx) equals
+    test(rule, ctx) - and draws the same random numbers - on 2,000 seeded rules and contexts;
+  * today's values: the 14 rows against the registered kinds (dev_basic and the dev_*.py modules: label, noun, slots,
+    pose, verbs, touches, draw, the body's numbers ...), the modules' own constants (the rates and stops the rows
+    document) and the minds' v1 tables (modes, will flags, line keys) - but for the Echo Cistern, the Sorting Maw and the
+    Memory Loom, whose describe and touches (and the Echo's seat) the rows already give as decisions.md and the audit
+    decide them (A1, A2, D4, D5; WP-08 changes the modules to match, WP-13 syncs);
+  * R-11's tables, world-free: the registry's exits, gates and lists against tests/fixtures/cantor_v1.py's verbatim
+    v1 decisions (_stock's chain, _staff, _rested, the gallery's, first_station, _prefill's favourites, the crown's
+    order, update_held's flags) on thousands of seeded women and hives - the same choices, the same random draws;
+  * the accessors (recovery_for, rested with F-11's waiver, doctrine_wants, chores_for, will, flags, ...), D8's
+    `distressing`, the shared numbers kindspec copies (GAME_HOUR, the doctrines, the verb classes, the castes, the
+    vitals, the 32 documented modes) and the content words of every row's text;
+  * R-12: tools/dump_kindspec.py --out <scratch> writes valid JSON equal to kindspec.dump(), which round-trips; a path
+    inside the repository is refused;
+  * kindspec imported in a clean interpreter loads nothing of the game but its own rows.
+
+    PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_registry.py [seed]
+"""
+import copy
+import importlib.util
+import json
+import math
+import os
+import random
+import re
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.dont_write_bytecode = True
+
+from sentient.hollow import kindspec as K          # noqa: E402
+
+FAILS = []
+V1_KINDS = ("berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dynamo", "maw", "vine", "echo", "skinvat",
+            "rest", "nexus")
+HOLDING = ("berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dynamo", "maw", "echo")
+# the rows that already carry the decided (boundary-clean) values WP-08 gives the modules: compared once WP-13 syncs
+DECIDED = {("echo", "describe"), ("echo", "touches"), ("maw", "describe"), ("maw", "touches"), ("memory", "describe"),
+           ("memory", "touches")}
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what)
+    if not ok:
+        FAILS.append(what)
+    return ok
+
+
+def guarded(fn):
+    """A section that fails as a whole (an exception) is one FAIL, not a crash."""
+    def run(*a, **kw):
+        try:
+            return fn(*a, **kw)
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            check(False, "%s ran (%s: %s)" % (fn.__name__, type(e).__name__, e))
+    run.__name__ = fn.__name__
+    return run
+
+
+def refused(fields, what, needle=None):
+    """_K(**fields) raises ValueError (naming `needle` when given)."""
+    try:
+        K._K(**fields)
+    except ValueError as e:
+        return check(needle is None or needle in str(e), "refused: %s (%s)" % (what, str(e)[:110]))
+    return check(False, "refused: %s - it was accepted" % what)
+
+
+def fixture():
+    spec = importlib.util.spec_from_file_location("cantor_v1", os.path.join(ROOT, "tests", "fixtures", "cantor_v1.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def raw_row(k):
+    spec = importlib.util.spec_from_file_location("kspec_" + k, os.path.join(ROOT, "sentient", "hollow", "kspec", k + ".py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return copy.deepcopy(m.ROW)
+
+
+def stub(**over):
+    """A minimal stub row (what WP-31 writes for a factory kind: live False)."""
+    r = dict(key="testkind", name="Test Kind", noun="the test kind", describe="", gen=(2,), tier="A", module="dev_testkind",
+             deck=(1,), hall=("hub",), block={"id": 600, "label": "Test Kind", "shape": "cube", "rgb": (1, 2, 3), "light": 4},
+             slots=2, holds=True, capacity=True, pose=("testkind", "testkind"), st={"on": 0})
+    r.update(over)
+    return r
+
+
+# ====================================================================== shared numbers
+@guarded
+def shared_numbers():
+    import sentient.hollow as HL
+    from sentient.hollow import devices as D
+    from sentient.life.memory import GAME_HOUR
+    check(K.GAME_HOUR == GAME_HOUR, "GAME_HOUR is the game's (%s)" % GAME_HOUR)
+    check(K.DOCTRINES == HL.DOCTRINES, "the doctrines are the hive's")
+    check(K.VERB_CLASSES == D.VERB_CLASSES and K.HIVE_VERB == D.HIVE_VERB, "the verb classes are the guard's")
+    check(set(K.CASTES) == set(HL.CASTES), "the castes are the hive's")
+    check(K.VITALS == tuple(D.FLOOR), "the vitals are the vital floor's (%s)" % ", ".join(K.VITALS))
+    text = open(os.path.join(ROOT, "docs", "hollow.md"), encoding="utf-8").read()
+    m = re.search(r"`hold\.m` \(mode\) drives the head, eyes and struggle:(.*?)Unknown modes", text, re.S)
+    doc = tuple(w.strip(" .\n") for w in m.group(1).replace("\n", " ").split(",")) if m else ()
+    check(K.DOC_MODES == doc, "the 32 documented hold.m modes are docs/hollow.md's (%d)" % len(doc))
+    check(len(K.FACTORY_KEYS) == 33 and len(set(K.FACTORY_KEYS)) == 33 and not set(K.FACTORY_KEYS) & set(V1_KINDS),
+          "the 33 factory keys are distinct and new")
+
+
+# ====================================================================== R-3: every row validates
+@guarded
+def rows_validate():
+    check(K.BLOCK_ORDER == V1_KINDS, "kspec.KINDS: the 14 v1 kinds in block order")
+    check(set(K.SPECS) == set(V1_KINDS), "SPECS holds the 14 rows")
+    for k in V1_KINDS:
+        raw = raw_row(k)
+        row = K._K(**raw)
+        check(row == K.SPECS[k], "%s: its row validates strictly (live) and is what SPECS holds" % k)
+        check(raw.get("live") is True and all(f in raw for f in K.STRICT), "%s: live, every strict field declared" % k)
+        if row["holds"]:
+            check(all(f in raw for f in K.STRICT_HOLDING), "%s: every field a holding kind needs declared" % k)
+            check(row["body"]["conscious_floor"] == 0.0 and row["body"]["posture"] in K.POSTURES,
+                  "%s: conscious_floor 0, posture %s" % (k, row["body"]["posture"]))
+            check(row["verbs"].get("free") == "release" and row["session"] and row["mind"], "%s: free, session, mind" % k)
+        else:
+            check(row["slots"] == 0 and not row["capacity"] and row["body"] is None and row["mind"] is None,
+                  "%s: a fixture: no slots, capacity, body or mind" % k)
+        for v, c in list(row["verbs"].items()):
+            check(c in K.CLASSES, "%s: verb %s's class %s is known" % (k, v, c))
+    check(all(K.SPECS[k]["block"]["id"] == 471 + i for i, k in enumerate(K.BLOCK_ORDER)), "block ids 471-484 in KINDS order")
+
+
+# ====================================================================== the id pin (audit 3.2)
+@guarded
+def block_pin():
+    from sentient.world import blocks as B
+    pin = json.load(open(os.path.join(ROOT, "tests", "data", "block_ids_v1.json"), encoding="utf-8"))
+    ids = pin["ids"]
+    check(pin["count"] == 485 and len(ids) == 485 and sorted(ids.values()) == list(range(485)),
+          "the pin holds the 485 ids 0..484, one name each")
+    check(len(B.BLOCKS) >= 485, "the registry keeps at least the 485 (%d)" % len(B.BLOCKS))
+    moved = [n for n, i in ids.items() if i >= len(B.BLOCKS) or B.BLOCKS[i]["name"] != n or B.BY_NAME[n]["id"] != i]
+    check(not moved, "every one of the 485 blocks keeps its id (%s)" % (", ".join(moved[:5]) or "all"))
+    for k in V1_KINDS:
+        b, r = B.BY_NAME.get("hdev_" + k), K.SPECS[k]["block"]
+        check(b is not None and B.HOLLOW_DEVICE[k] == r["id"] == b["id"] and b["label"] == r["label"] and
+              b["shape"] == r["shape"] and tuple(b["color"]) == tuple(r["rgb"]) and b["light"] == r["light"],
+              "%s: the anchor block is the row's (%s, %s, %s)" % (k, r["id"], r["label"], r["shape"]))
+
+
+# ====================================================================== the validator refuses
+@guarded
+def validator_refusals():
+    base = raw_row("frame")
+    ok = K._K(**base)
+    check(ok["key"] == "frame", "the frame's raw row validates")
+    refused(dict(base, colour="red"), "an unknown field", "unknown field")
+    for path in ("med.nonsense", "body.soul", "dev.st", "hive.line.nonsense", "dev.tray.gold", "foo.bar", "hive.stock.parts",
+                 "med.grade", "Med.hb", "dev.st.a.b"):
+        refused(dict(base, entry=[[path, "<", 1.0]]), "an unknown DSL path %r" % path, "path")
+    refused(dict(base, exit=[([["med.plasma", "~", 0.5]], ("cradle",), "drained")]), "an unknown DSL op", "op")
+    refused(dict(base, exit=[([["med.plasma", ">=", "much"]], ("cradle",), "drained")]), "an ordered op on a word")
+    refused(dict(base, entry=[["med.voice", "is", 1]]), "'is' with a number")
+    refused(dict(base, entry=[["hive.doctrine", "in", "labor"]]), "'in' without a list")
+    refused(dict(base, entry={"any": []}), "an empty any")
+    refused(dict(base, entry=[[["med.hb", "<", 1]]]), "a rule nested without 'any'")
+    refused(dict(base, makes={"gold": 1.0}), "an unknown resource (makes)", "resource")
+    refused(dict(base, eats={"plasma": 1.0}), "an unknown resource (eats)", "resource")
+    refused(dict(base, tray={"pearls": 2}), "an unknown resource (tray)", "resource")
+    refused(dict(base, session={"kind": "session", "cap_vol": {"blood": 1.0}}), "an unknown volume cap")
+    refused(dict(base, verbs={"free": "release", "halt": "sabotage", "pump": "harm"}), "a verb class outside the classes",
+            "harm")
+    refused(dict(base, verbs={"free": "release", "halt": "player"}), "the class 'player'")
+    check(K._K(**dict(base, verbs={"free": "release", "halt": "sabotage", "restart": "hive"}))["verbs"]["restart"] == "hive",
+          "the hive's own class is accepted")
+    refused(dict(base, effects={"halt": "explode"}), "an unknown effect key", "effect")
+    refused(dict(base, effects={"halt": "stop", "gem": "take:gem:1"}), "an effect for an undeclared verb", "undeclared")
+    refused(dict(base, effects={"halt": "line_zero:sap@moon:2"}), "a line_zero at no place")
+    refused(dict(base, effects={"halt": "lockout:inf"}), "an effect amount that is not finite")
+    refused(dict(base, entry=[["ah.a.b", ">", 1]]), "a nested path in an open namespace", "path")
+    refused(dict(base, entry=[["hive.doctrine", "==", {"x": 1}]]), "a clause comparing with a dict")
+    refused(dict(base, entry=[["hive.doctrine", "in", ["labor", float("nan")]]]), "a list holding NaN")
+    refused(dict(base, v2={"session": None}), "a v2 override that drops a holding kind's session", "session")
+    body = dict(base["body"])
+    refused(dict(base, body=dict(body, conscious_floor=0.2)), "conscious_floor 0.2", "conscious_floor")
+    refused(dict(base, body=dict(body, conscious_floor=float("nan"))), "conscious_floor NaN", "conscious_floor")
+    refused(dict(base, body=dict(body, posture="kneeling")), "a posture outside the neutral list", "kneeling")
+    refused(dict(base, body={k: v for k, v in body.items() if k != "posture"}), "a live holding body without its posture")
+    refused(dict(base, body=dict(body, touches=(("l_forearm", "pain", 1.5),))), "a touch past 1")
+    refused(dict(base, body=dict(body, temp_band=(38.0, 37.0))), "a temperature band upside down")
+    refused(dict(base, slots=2, pose=("frame",)), "slots != len(pose)", "one pose a slot")
+    refused(dict(base, pose=None), "a holding kind without a pose")
+    refused(dict(base, holds=False, slots=0, capacity=False), "a live fixture with a body, session and mind")
+    refused(dict(base, block=dict(base["block"], shape="sphere")), "an unknown block shape")
+    refused(dict(base, block=dict(base["block"], rgb=(300, 0, 0))), "an rgb past 255")
+    refused(dict(base, deck=(4,)), "a fourth deck")
+    refused(dict(base, tier="D"), "an unknown tier")
+    refused(dict(base, gen=(3,)), "an unknown generator")
+    refused(dict(base, chores=[dict(base["chores"][0], caste=("overseer",))]), "an unknown caste")
+    refused(dict(base, chores=[base["chores"][0], base["chores"][0]]), "a job declared twice", "twice")
+    refused(dict(base, chores=[dict(base["chores"][0], when=[["dev.st.glow", "is", True]])]),
+            "a chore reading a tile key the row does not publish", "glow")
+    refused(dict(base, mind=dict(base["mind"], will={"sulk": "sulk"})), "a will mode that is not a mode")
+    refused(dict(base, mind=dict(base["mind"], hm={"count": "kneel"})), "a hold.m outside the 32 documented")
+    refused(dict(base, mind=dict(base["mind"], reads={"sulk": "nothing"})), "a reads flag that is not a will flag")
+    refused(dict(base, exit=[([["med.plasma", ">=", 0.55]], ("cradle", "@wants"), "drained")]), "'@wants' not leading")
+    refused(dict(base, v2={"key": "other"}), "a v2 override of the key", "cannot be overridden")
+    refused(dict(base, v2={"entry": [["med.nonsense", "<", 1]]}), "a v2 override with an unknown path", "path")
+    refused(dict(base, recovery={"treats": ("sorrow",), "prio": 1}), "a recovery need that is not a need")
+    refused({k: v for k, v in base.items() if k != "session"}, "a live holding row without a session", "session")
+    refused({k: v for k, v in base.items() if k != "distressing"}, "a live row without `distressing` (D8)", "distressing")
+    # the lenient mode: a stub gives identity, placement, block, slots, pose, tier and st - and nothing is assumed
+    s = K._K(**stub())
+    check(s["live"] is False and s["session"] is None and s["verbs"] == {} and s["label"] == "Test Kind",
+          "a stub validates leniently (live False, defaults filled, label = name)")
+    refused({k: v for k, v in stub().items() if k != "st"}, "a stub without st", "st")
+    refused({k: v for k, v in stub().items() if k != "pose"}, "a stub without its pose", "pose")
+    refused(stub(pose=("testkind",)), "a stub's pose tuple one short", "one pose a slot")
+    refused(stub(colour=1), "a stub's unknown field", "unknown field")
+    refused(stub(v2={"draw": 0.1}), "a v2 override on a factory-only kind", "gen")
+    refused(stub(live=True), "a stub row marked live (the strict mode)")
+    refused(stub(live=True, **{f: raw_row("frame")[f] for f in K.STRICT + K.STRICT_HOLDING
+                               if f not in stub() and f not in ("live",)}), "a live factory kind without its alien name",
+            "alien")
+
+
+# ====================================================================== the DSL
+@guarded
+def dsl_semantics():
+    T = K.test
+    c = K.context(med={"plasma": 0.6}, dev={"st": {"on": False}, "occ": ["n1", None]}, hive={"power": 0.5})
+    check(T([["med.plasma", ">=", 0.55]], c) and not T([["med.plasma", "<", 0.55]], c), "a clause compares her med")
+    check(T([["med.bone", ">", 0.85], ["med.tone", "==", 0.8], ["med.hb", "==", 0.0]], c), "missing med reads its default")
+    check(T([["med.plasma", ">=", 0.55], ["dev.st.on", "==", False], ["dev.occ", "==", 1]], c), "clauses AND")
+    check(T({"any": [[["med.plasma", "<", 0.1]], [["hive.power", "<", 0.6]]]}, c), "'any' ORs rules")
+    check(T(None, c) and T([], c), "None and [] always hold")
+    check(not T([["body.blood_loss", "<", 9]], c) and not T([["mind.fear", ">=", 0]], c),
+          "out of the world (no body, no mind) a body or feeling clause is False, whatever its op")
+    cw = dict(c, body={"blood_loss": 0.2, "parts": {"head": {"pain": 0.5, "bleed": 0.0}, "l_hand": {"bleed": 0.3, "frac": True}}},
+              mind={"fear": 0.7})
+    check(T([["body.blood_loss", "<", 0.3], ["body.head_pain", ">=", 0.5], ["body.bleeding", ">", 0.2],
+             ["body.fracture", "is", True], ["mind.fear", ">", 0.6], ["body.energy", "==", 1.0]], cw),
+          "in the world: her body (with the derived bleeding, head pain and fracture) and her feelings")
+    junk = K.context(med={"plasma": float("nan"), "bone": "brittle", "strain": None})
+    check(T([["med.plasma", "<", 0.1], ["med.bone", ">", 0.9], ["med.strain", "<", 0.1]], junk),
+          "junk (NaN, a word, None) reads as the documented default in an ordered comparison")
+    rng_a, rng_b = random.Random(5), random.Random(5)
+    r1 = T([["med.plasma", "<", 0.0], ["roll", "<", 0.5]], K.context(med={}, rng=rng_a))
+    check(r1 is False and rng_a.random() == rng_b.random(), "a clause after a failed one is never evaluated: no roll drawn")
+    T([["roll", "<", 2.0]], K.context(rng=rng_a))
+    rng_b.random()
+    check(rng_a.random() == rng_b.random(), "a roll draws exactly one number")
+    check(not T([["roll", "<", 0.99]], K.context()), "no rng: nothing is rolled under")
+    rest = K.context(med={"plasma": 0.0, "bone": 1.0, "strain": 0.0, "hoarse": 0.0, "hush": 0.1})
+    rule = K.REST_MARKS["recovered"]
+    check(not T(rule, rest) and T(rule, dict(rest, waive=("med.hush",))), "a waived path's clause holds (F-11)")
+    now = 1000.0 * K.GAME_HOUR
+    m = {"draw_t": now - 30 * K.GAME_HOUR, "calls": {"a": 0.2, "b": 0.5}, "memgap": ["t1", "t2"],
+         "mob": {"t": now - 24 * K.GAME_HOUR, "last": now - 3 * K.GAME_DAY}, "dose": {"n": 2, "t": now - 72 * K.GAME_HOUR},
+         "grade": {"nerve": 0.9}}
+    cm = K.context(med=m, now=now)
+    check(T([["med.draw_h", ">=", 24], ["med.draw_h", "<", 31], ["med.calls", "==", 0.5], ["med.memgap", "==", 2],
+             ["med.marrow", ">", 0.49], ["med.marrow", "<", 0.51], ["med.mob.days", ">", 2.99], ["med.dose.n", "==", 2],
+             ["med.dose.h", ">=", 72], ["med.grade.nerve", ">", 0.8], ["med.grade.mind", "==", 0.5]], cm),
+          "the derived med paths (hours since a draw, the strongest call, marrow, days since a cycle, grades)")
+    check(T([["med.draw_h", ">", 1e8]], K.context(med={})), "never drawn: a long time since")
+    hv = {"eco": {"line": {"torque": 0.4, "nerve": [0.1, 0.6, 0.9]}, "stock": {"haem": 3.0},
+                  "power": {"bank": [0.9, 0.3, 0.7], "band": ["full", "shed", "dim"]}, "growth": {"walls": [1, 2]}},
+          "lumen": 7}
+    d2 = {"deck": 2, "occ": [None, "n", "m"], "slots": 3, "sab": {"halt": {}}, "svc_t": now - 50 * K.GAME_HOUR,
+          "tray": {"haem": 2}}
+    ch = K.context(hive=hv, dev=d2, now=now)
+    check(T([["hive.line.torque", "==", 0.4], ["hive.line.nerve", "==", 0.6], ["hive.stock.haem", "==", 3.0],
+             ["hive.stock.lumen", "==", 7], ["hive.pw", "==", 0.3], ["hive.band", "==", 2], ["hive.walls", "==", 2],
+             ["dev.occ", "==", 2], ["dev.free", "==", 1], ["dev.sab", "is", True], ["dev.svc_h", ">=", 48],
+             ["dev.tray.haem", "==", 2], ["dev.tray.ichor", "==", 0]], ch),
+          "the hive's lines (per deck at the device's deck), stocks, banks and bands; the device's derived fields")
+    try:
+        T([["med.nonsense", "<", 1]], c)
+        check(False, "test() refuses an unknown path")
+    except ValueError:
+        check(True, "test() refuses an unknown path")
+
+
+def _rand_value(rng, op):
+    if op in ("<", "<=", ">", ">="):
+        return rng.choice((0, 1, 2, 0.5, 0.12, 0.85, 24, 1e9, -1.0, rng.uniform(-1.0, 2.0)))
+    if op == "is":
+        return rng.random() < 0.5
+    pool = (True, False, None, 0, 1, 0.5, 0.0, "labor", "harvest", "x", 2)
+    if op in ("in", "not in"):
+        return [rng.choice(pool) for _ in range(rng.randint(0, 3))]
+    return rng.choice(pool)
+
+
+_POOL = ("med.plasma", "med.bone", "med.hush", "med.voice", "med.mark", "med.hb", "med.tone", "med.draw_h", "med.calls",
+         "med.marrow", "med.memgap", "med.dose.n", "med.dose.bar", "med.dose.h", "med.mob.days", "med.grade.nerve",
+         "body.blood_loss", "body.consciousness", "body.energy", "body.bleeding", "body.head_pain", "body.fracture",
+         "mind.fear", "ah.drawn", "ah.ease", "dev.on", "dev.jam", "dev.occ", "dev.free", "dev.sab", "dev.svc_h", "dev.mask",
+         "dev.st.on", "dev.st.tray", "dev.proc.stopped", "dev.p.pumps", "dev.tray.haem", "hive.alarm", "hive.power",
+         "hive.lumen", "hive.doctrine", "hive.pw", "hive.band", "hive.walls", "hive.line.torque", "hive.line.nerve",
+         "hive.stock.lumen", "hive.stock.haem", "taken.read", "idx.read", "notes.strike", "ledger.hb", "ledger.g.nerve",
+         "held_h", "now", "roll")
+
+
+def _rand_rule(rng, depth=0):
+    if depth < 2 and rng.random() < 0.15:
+        return {"any": [_rand_rule(rng, depth + 1) for _ in range(rng.randint(1, 3))]}
+    out = []
+    for _ in range(rng.randint(0, 4)):
+        if depth < 2 and rng.random() < 0.12:
+            out.append({"any": [_rand_rule(rng, depth + 1) for _ in range(rng.randint(1, 2))]})
+        else:
+            op = rng.choice(K.OPS)
+            out.append([rng.choice(_POOL), op, _rand_value(rng, op)])
+    return out
+
+
+def _junk(rng):
+    return rng.choice((0.0, 0.3, 0.6, 0.9, 1.0, float("nan"), None, "x", True, False, 2, rng.uniform(0, 1)))
+
+
+def _rand_ctx(rng):
+    def maybe(p, v):
+        return v if rng.random() < p else None
+    med = {k: _junk(rng) for k in ("plasma", "bone", "hush", "voice", "mark", "hb", "tone") if rng.random() < 0.6}
+    if rng.random() < 0.5:
+        med.update(draw_t=rng.uniform(0, 5000), calls={"a": _junk(rng)}, memgap=["t"] * rng.randint(0, 3),
+                   mob={"t": rng.uniform(0, 5000), "last": rng.uniform(0, 5000)}, dose={"n": rng.randint(0, 3), "bar": _junk(rng),
+                                                                                       "t": rng.uniform(0, 5000)},
+                   grade={"nerve": _junk(rng)})
+    body = maybe(0.6, {"blood_loss": _junk(rng), "consciousness": _junk(rng), "energy": _junk(rng),
+                       "parts": {"head": {"pain": _junk(rng), "bleed": rng.random()}, "l_hand": {"frac": rng.random() < 0.3}}})
+    dev = maybe(0.85, {"on": _junk(rng), "jam": _junk(rng), "occ": [rng.choice(("n1", None)) for _ in range(3)], "slots": 3,
+                       "deck": rng.choice((0, 1, 2, 3, None, "x")), "sab": rng.choice(({}, {"halt": 1}, None)),
+                       "svc_t": maybe(0.5, rng.uniform(0, 5000)), "mask": rng.choice((None, "m1")),
+                       "st": {"on": _junk(rng), "tray": _junk(rng)}, "proc": {"stopped": _junk(rng)}, "p": {"pumps": _junk(rng)},
+                       "tray": {"haem": rng.randint(0, 4)}})
+    hive = maybe(0.85, {"alarm": _junk(rng), "power": _junk(rng), "lumen": rng.randint(0, 20),
+                        "doctrine": rng.choice(K.DOCTRINES + (None,)),
+                        "eco": {"line": {"torque": _junk(rng), "nerve": [rng.random(), rng.random(), rng.random()]},
+                                "stock": {"haem": _junk(rng)}, "power": {"bank": [rng.random()] * 3,
+                                                                       "band": [rng.choice(K.BANDS)] * 3},
+                                "growth": {"walls": [1] * rng.randint(0, 2)}}})
+    return {"med": med if rng.random() < 0.9 else None, "body": body, "mind": maybe(0.5, {"fear": _junk(rng)}),
+            "ah": maybe(0.6, {"drawn": _junk(rng), "ease": rng.choice((None, "blood", 0))}), "dev": dev, "hive": hive,
+            "taken": maybe(0.5, {"read": _junk(rng)}), "idx": maybe(0.5, {"read": _junk(rng)}),
+            "notes": maybe(0.5, {"strike": _junk(rng)}), "ledger": maybe(0.5, {"hb": _junk(rng), "g": {"nerve": _junk(rng)}}),
+            "held_h": _junk(rng), "now": rng.uniform(0, 6000), "waive": maybe(0.2, tuple(rng.sample(_POOL, 3)))}
+
+
+@guarded
+def compiled_equals_test(seed):
+    rng = random.Random(seed)
+    n, diff, true = 2000, 0, 0
+    t0 = time.time()
+    for i in range(n):
+        rule = _rand_rule(rng)
+        ctx = _rand_ctx(rng)
+        s = rng.randrange(1 << 30)
+        c1, c2 = dict(ctx, rng=random.Random(s)), dict(ctx, rng=random.Random(s))
+        a = K.compile_rule(rule)(c1)
+        b = K.test(rule, c2)
+        same_draws = c1["rng"].random() == c2["rng"].random()
+        if a != b or not same_draws:
+            diff += 1
+            if diff <= 3:
+                print("     differs: %r -> compiled %r, test %r, draws %s" % (rule, a, b, same_draws))
+        true += bool(b)
+    check(diff == 0, "compile_rule(rule)(ctx) == test(rule, ctx) on %d seeded rules and contexts, the same random draws "
+          "(%d hold; %.2f s)" % (n, true, time.time() - t0))
+    check(0.15 * n < true < 0.85 * n, "the seeded rules hold and fail both (%d of %d hold)" % (true, n))
+    r = [["med.plasma", "<", 0.5], {"any": [[["hive.power", ">", 0.2]], [["roll", "<", 0.3]]]}]
+    check(K.compile_rule(r) is K.compile_rule(json.loads(json.dumps(r))), "compiled once: the same closure for the same rule")
+
+
+# ====================================================================== today's values
+@guarded
+def todays_values():
+    from sentient.hollow import devices as D
+    from sentient.hollow import captive_mind as CM
+    from sentient.hollow import captive_lines as CL
+    attrs = ("label", "noun", "describe", "slots", "pose", "free_label", "free_s", "holds", "capacity", "draw", "passage",
+             "verbs", "harsh", "touches")
+    body = ("fed", "warmth", "exertion", "stasis", "conscious_floor")
+    for k in V1_KINDS:
+        o, r = D.KINDS[k], K.SPECS[k]
+        bad = []
+        for a in attrs:
+            want = getattr(o, a)
+            got = r["body"]["touches"] if a == "touches" and r["body"] else (() if a == "touches" else r[a])
+            if a == "touches":
+                want, got = tuple(tuple(t) for t in want), tuple(tuple(t) for t in got)
+            if (k, a) not in DECIDED and want != got:
+                bad.append("%s %r != %r" % (a, got, want))
+        if r["body"]:
+            for a in body:
+                if getattr(o, a) != r["body"][a]:
+                    bad.append("body.%s %r != %r" % (a, r["body"][a], getattr(o, a)))
+        if bool(getattr(o, "recovery", False)) != bool(r["recovery"]):
+            bad.append("recovery")
+        if getattr(o, "needs_power", True) != r["needs_power"] or getattr(o, "med_drift", False) != r["med_drift"]:
+            bad.append("needs_power / med_drift")
+        if type(o).__module__ != "sentient.hollow." + r["module"]:
+            bad.append("module %s" % type(o).__module__)
+        if (k in D.CROWNED) != r["crowned"]:
+            bad.append("crowned")
+        missing = [h for h in r["hooks"] + ((r["makes"]["_how"],) if "_how" in r["makes"] else ()) if not callable(getattr(o, h, None))]
+        if missing:
+            bad.append("hooks %s" % missing)
+        st0 = set(o.st0({"id": "t", "kind": k, "a": [0, 0, 0], "f": 0, "slots": r["slots"], "occ": [None] * r["slots"],
+                         "cfg": {}}))
+        if st0 != set(r["st"]):
+            bad.append("st %s != st0 %s" % (sorted(r["st"]), sorted(st0)))
+        check(not bad, "%s: the row is today's kind (%s)" % (k, "; ".join(bad) or "label, noun, slots, pose, verbs, harsh, "
+                                                                "touches, body, power, module, hooks, st"))
+    for k, f in sorted(DECIDED):
+        check(K.SPECS[k][f] if f != "touches" else K.SPECS[k]["body"]["touches"],
+              "%s.%s: the decided value (WP-08 gives the module it; WP-13 syncs)" % (k, f))
+    words = " ".join(K.SPECS[k]["describe"] for k in ("echo", "maw", "memory")).lower()
+    check(not any(w in words for w in ("kneel", "probe", "throat", "feeler", "strip", "burn", "needle", "tickle", "grab")),
+          "the decided describes: no kneel, probe, throat, feelers, strip, burn, needles, tickle or grab")
+    check(all(p in ("head", "l_hand", "r_hand") for k in ("echo", "maw", "memory") for p, kd, i in K.SPECS[k]["body"]["touches"])
+          and max(i for k in ("echo", "maw", "memory") for p, kd, i in K.SPECS[k]["body"]["touches"]) <= 0.2,
+          "the decided touches: the head or the hands, never above 0.2 (A1, A2, D4)")
+    check(K.SPECS["echo"]["body"]["posture"] == "seated", "the Echo Cistern seated (decisions.md)")
+    # the modules' own numbers the rows document
+    from sentient.hollow import dev_frame, dev_cocoon, dev_loom, dev_organ, dev_dynamo, dev_cradle, dev_memory, dev_echo
+    S = K.SPECS
+    nums = [
+        ("frame: session ml", S["frame"]["session"]["cap_vol"]["ml"], dev_frame.SESSION_ML),
+        ("frame: the blood-loss stop", S["frame"]["stops"][0][0][2], dev_cradle.STOP_LOSS),
+        ("frame: the faint stop", S["frame"]["stops"][1][0][2], dev_frame.FAINT_C),
+        ("frame: unseen restart (game hours)", S["frame"]["chores"][0]["unseen_h"] * K.GAME_HOUR, dev_frame.HALT_WAIT),
+        ("frame: session deficit cap", S["frame"]["med"]["plasma"]["cap"], dev_frame.SESSION_DEF),
+        ("frame: thirst a ml x 250", S["frame"]["med"]["body.thirst"]["in"], dev_frame.THIRST_ML * 250.0),
+        ("cocoon: leach", -S["cocoon"]["med"]["bone"]["in"], dev_cocoon.LEACH),
+        ("cocoon: bone floor", S["cocoon"]["med"]["bone"]["cap"], dev_cocoon.FLOOR),
+        ("cocoon: growth hours", S["cocoon"]["session"]["cap_h"], dev_cocoon.GROW_H),
+        ("cocoon: ripe", S["cocoon"]["chores"][0]["when"][0][2], dev_cocoon.FULL),
+        ("loom: strain a game hour", S["loom"]["med"]["strain"]["in"], dev_loom.STRAIN_H),
+        ("loom: unseen delivery", S["loom"]["chores"][0]["unseen_h"], dev_loom.DELIVER_H),
+        ("loom: tray", S["loom"]["tray"]["plates"], dev_loom.TRAY_MAX),
+        ("organ: hoarse a game hour", S["organ"]["med"]["hoarse"]["in"], dev_organ.HOARSE_H),
+        ("dynamo: strain a game hour", S["dynamo"]["med"]["strain"]["in"], dev_dynamo.STRAIN_H),
+        ("dynamo: collapse", S["dynamo"]["stops"][0][0][2], dev_dynamo.COLLAPSE),
+        ("cradle: hush a game hour", S["cradle"]["med"]["hush"]["in"], dev_cradle.HUSH_UP),
+        ("memory: session hours", S["memory"]["session"]["cap_h"], dev_memory.READ_H),
+        ("memory: background shield", S["memory"]["mind"]["bg"]["shield"], dev_memory.BG_SHIELD),
+        ("echo: session hours", S["echo"]["session"]["cap_h"], dev_echo.VOICE_H),
+        ("echo: background silence", S["echo"]["mind"]["bg"]["silence"], dev_echo.BG_SILENCE),
+    ]
+    for f, v in dev_cradle.IN_CRADLE.items():
+        nums.append(("cradle: recovery %s a game hour" % f, S["cradle"]["recovery"]["rates"][f], v / 24.0))
+    for what, got, want in nums:
+        check(abs(float(got) - float(want)) < 1e-4, "%s: %s (the module's %s)" % (what, got, want))
+    from sentient.hollow import dev_frame as F
+    check(F.Frame.verbs == S["frame"]["verbs"] and S["frame"]["effects"] == {"halt": "stop"} and
+          S["dynamo"]["effects"] == {"jam": "jam"}, "the frame's halt stops it, the dynamo's jam jams it (3.9's keys)")
+    # the minds' v1 tables
+    for k in HOLDING:
+        m = S[k]["mind"]
+        pre = m["line_kind"] or CM.LINE_KIND.get(k, k)
+        missing = [x for x in m["lines"] if pre + "." + x not in CL.LINES]
+        check(m["branch"] == "v1" and m["modes"] == CM.KIND_MODES[k] and not missing and pre == CM.LINE_KIND.get(k, k)
+              and m["pains"] in CM.PAINS and m["persona"] in CM.P_DEVICE,
+              "%s: its MindSpec names the v1 branch - KIND_MODES, %d line keys of '%s', PAINS, P_DEVICE (%s)"
+              % (k, len(m["lines"]), pre, missing or "all there"))
+    will = {(k, fl) for k in HOLDING for fl in S[k]["mind"]["will"].values()}
+    check(will == {("loom", "resist"), ("memory", "shield"), ("organ", "break"), ("echo", "silence"), ("dynamo", "resist")},
+          "the will flags are captive_mind._will's five")
+    import inspect
+    for k, rd in K.WILL_READS.items():
+        mod = sys.modules["sentient.hollow." + S[k]["module"]]
+        for fl, fn in rd.items():
+            cls, meth = fn.split(".")
+            srcs = inspect.getsource(getattr(getattr(mod, cls), meth))
+            check('ah.get("%s"' % fl in srcs, "%s: %s reads the will flag %s (WILL_READS)" % (k, fn, fl))
+
+
+# ====================================================================== R-11's tables (world-free)
+def _rand_med(rng):
+    if rng.random() < 0.12:                         # (near the cradle's recovered marks: every branch is reached)
+        return {"plasma": rng.choice((0.05, 0.11, 0.12)), "bone": rng.choice((0.86, 0.85, 0.95)),
+                "strain": rng.choice((0.1, 0.19, 0.2)), "hoarse": rng.choice((0.1, 0.29, 0.3)),
+                "hush": rng.choice((0.34, 0.35, 0.6))}
+    m = {}
+    for f, lo, hi, marks in (("plasma", 0.0, 0.8, (0.12, 0.2, 0.25, 0.55)), ("bone", 0.6, 1.0, (0.72, 0.8, 0.85)),
+                             ("strain", 0.0, 1.0, (0.2, 0.3, 0.85)), ("hoarse", 0.0, 1.0, (0.3, 0.5, 0.85)),
+                             ("hush", 0.0, 1.0, (0.3, 0.35))):
+        if rng.random() < 0.85:
+            m[f] = rng.choice(marks) if rng.random() < 0.25 else round(rng.uniform(lo, hi), 3)
+    if rng.random() < 0.3:
+        m["voice"] = rng.choice((True, False, None))
+    return m
+
+
+def _reg_stock(kind, med, fail, ease, read_idx, read_rec, doctrine, rng):
+    """_stock's choice through the registry: the framework's failing first (WP-13 keeps it in cantor: recovery for a
+    failing body, a better recovery kind for one in a worse), then the kind's v1 exit rules in order."""
+    rec = K.recovery_for(None, 1)
+    if (ease or fail) and kind not in rec:
+        return rec, "failing"
+    if fail:
+        better = rec[:rec.index(kind)] if kind in rec else ()
+        return (better, "failing") if better else (None, None)
+    ctx = {"med": med, "idx": {"read": read_idx}, "taken": {"read": read_rec}, "rng": rng}
+    for rule, to, why in K.exit_rules(kind, 1):
+        if K.compile_rule(rule)(ctx):
+            return K.resolve_to(to, doctrine, 1), why
+    return None, None
+
+
+@guarded
+def v1_tables(seed):
+    fx = fixture()
+    from sentient.hollow import devices as D
+    rng = random.Random(seed + 11)
+    doctrines = K.DOCTRINES + (None, "unknown")
+    n, bad = 0, []
+    for i in range(6000):
+        kind = rng.choice(V1_KINDS)
+        med = _rand_med(rng)
+        fail, ease = rng.random() < 0.1, rng.random() < 0.08
+        ri, rr = rng.choice((None, True, False)), rng.choice((None, True, False))
+        doc = rng.choice(doctrines)
+        s = rng.randrange(1 << 30)
+        r1, r2 = random.Random(s), random.Random(s)
+        a = fx.stock_choice(kind, med, fail, ease, ri, rr, doc, r1)
+        b = _reg_stock(kind, med, fail, ease, ri, rr, doc, r2)
+        a = (tuple(a[0]) if a[0] is not None else None, a[1])
+        b = (tuple(b[0]) if b[0] is not None else None, b[1])
+        n += 1
+        if a != b or r1.random() != r2.random():
+            bad.append((kind, med, fail, ease, ri, rr, doc, a, b))
+    check(not bad, "_stock's choices: the registry's exits (+ the failing rule) give the v1 orders on %d seeded women, "
+          "with the same random draws%s" % (n, (" - first: %r" % (bad[0],)) if bad else ""))
+    whys = {}
+    for i in range(3000):
+        kind = rng.choice(V1_KINDS)
+        whys.setdefault(fx.stock_choice(kind, _rand_med(rng), rng.random() < 0.1, False, rng.random() < 0.5, None,
+                                        rng.choice(doctrines), random.Random(i))[1], 0)
+    check({"failing", "drained", "leached", "voiceless", "spent", "rested", "read", "voice kept", "needed", None} <= set(whys),
+          "the seeded women reach every branch (%s)" % ", ".join(sorted(str(w) for w in whys)))
+    bad = []
+    for i in range(3000):
+        hive = {}
+        if rng.random() < 0.8:
+            hive["power"] = rng.choice((0.95, 0.94, 1.0, round(rng.uniform(0, 1), 3)))
+        if rng.random() < 0.8:
+            hive["lumen"] = rng.choice((7, 8, rng.randint(0, 30)))
+        if rng.random() < 0.8:
+            hive["doctrine"] = rng.choice(doctrines)
+        s = rng.randrange(1 << 30)
+        r1, r2 = random.Random(s), random.Random(s)
+        if fx.staff_want(hive, r1) != K.staff_v1(hive, r2) or r1.random() != r2.random():
+            bad.append(hive)
+    check(not bad, "_staff's kinds: V1['staff'] gives the v1 list on 3000 seeded hives, the same random draws")
+    bad = [m for m in (_rand_med(rng) for _ in range(4000))
+           if not (fx.rested_staff(m) == K.rested(m, K.CROWNED) == K.rested(m, ("staff",)))]
+    check(not bad, "cantor._rested's limits == rested(med, CROWNED) == rested(med, ('staff',)) on 4000 women")
+    bad = [m for m in (_rand_med(rng) for _ in range(4000)) if fx.rested_show(m) != K.rested(m, ("show",))]
+    check(not bad, "gallery._rested's limits == rested(med, ('show',)) on 4000 women")
+    bad = []
+    for i in range(3000):
+        m, doc, fail = _rand_med(rng), rng.choice(doctrines), rng.random() < 0.2
+        if tuple(fx.first_order(m, doc, fail)) != K.first_order_v1(m, doc, fail):
+            bad.append((m, doc, fail))
+    check(not bad, "first_station's order == first_order_v1 on 3000 women")
+    check(all(K.first_station_v1(d) == tuple(fx.first_order({"hush": 1.0}, d, False)) for d in doctrines),
+          "first_station_v1(doctrine) is the doctrine's list")
+    check(all(K.prefill_fav(d, 1) == fx.prefill_fav(d) for d in doctrines), "_prefill's favourites == prefill_fav(d, 1)")
+    check(all(K.doctrine_wants(d, 1) == fx.DOCTRINE_WANTS.get(d) for d in doctrines),
+          "DOCTRINE_WANTS == doctrine_wants(d, 1), duplicates kept (None for an unknown doctrine)")
+    pw = [0, 0.0, None, 0.59, 0.6, 0.61, 1.0] + [rng.uniform(0, 1) for _ in range(200)]
+    check(all(K.crown_order(p if p is not None else 0.0) == fx.work_order(p) for p in pw),
+          "holds._work_devs' order == crown_order(power) (the wheel first under 0.6)")
+    check(K.CROWNED == fx.CROWNED == D.CROWNED and K.CROWNED + ("vine",) == fx.CROWN_WALKS,
+          "CROWNED == devices.CROWNED; the crown walks her to CROWNED + the vine (cantor._order)")
+    check(all(K.recovery_for(v, 1) == fx.RECOVERY == D.RECOVERY for v in K.VITALS + (None,)),
+          "recovery_for(vital) == devices.RECOVERY for every vital (the cradle, then the berth)")
+    bad = [k for k in HOLDING if K.flags(k) != fx.held_flags(K.SPECS[k]["pose"]) and k != "echo"]
+    check(not bad, "update_held's flags from the posture == v1's from the pose (%s)" % (bad or "every kind"))
+    check(K.flags("echo") == {"sitting": True, "working": False},
+          "the Echo Cistern seated (decisions.md) sits - the one flag that changes, with WP-08's seat")
+    m = {"plasma": 0.0, "bone": 1.0, "strain": 0.0, "hoarse": 0.0, "hush": 0.2}
+    check(not K.rested(m, ("recovered",)) and K.rested(m, ("recovered",), purged=True),
+          "F-11: a purged cradle waives the hush mark - and nothing else")
+    check(not K.rested(dict(m, plasma=0.2), ("recovered",), purged=True), "F-11: a drained woman stays, purged or not")
+
+
+# ====================================================================== the accessors
+@guarded
+def accessors():
+    try:
+        K.spec("pen")
+        check(False, "spec() of an unknown kind raises KeyError")
+    except KeyError:
+        check(True, "spec() of an unknown kind raises KeyError (never silently empty)")
+    check(K.live("frame") and not K.live("pen") and not K.live("orrery"), "live(): a kind's flag; anything else False")
+    check(K.live_kinds() == V1_KINDS, "live_kinds(): the 14")
+    check(K.exit_rules("frame", 1)[0][1] == ("cradle", "berth") and K.exit_rules("frame", 2)[0][1] == ("orchard", "cradle", "berth"),
+          "exit_rules: the frame's drained exit, to the Orchard first in a v2 hive")
+    check(K.entry_rule("frame", 1) is None and K.entry_rule("frame", 2) == [["med.plasma", "<", 0.12], ["med.hb", "<", 0.15]],
+          "entry_rule: no gate on the v1 frame, ECONOMY R3's in a v2 hive")
+    check(K.session_of("loom", 1) == {"kind": "session"} and K.session_of("loom", 2) == {"kind": "shift"},
+          "session_of: the loom's v1 session, a shift in a v2 hive")
+    check(K.field("maw", "describe", 2) != K.field("maw", "describe", 1) and "band" in K.field("maw", "describe", 2),
+          "field(): a v2 hive's Maw closes a band")
+    check(K.resolve_to(("@wants", "berth"), "labor", 1) == K.V1["wants"]["labor"] and
+          K.resolve_to(("@wants", "berth"), "unknown", 1) == ("berth",) and K.resolve_to(("cradle",), "labor") == ("cradle",),
+          "resolve_to: the doctrine's wants, else the defaults")
+    check(K.recovery_for("air", 2) == ("cradle",) and K.recovery_for("plasma", 2) == ("cradle", "berth")
+          and K.recovery_for("strain", 1) == ("cradle",), "recovery_for: by need and generator (a v2 berth takes no air)")
+    jobs = {k: [c["job"] for c in K.chores_for(k, 2)] for k in V1_KINDS}
+    check(jobs["frame"] == ["restart", "repair", "regrow", "service"] and jobs["dynamo"] == ["unjam", "repair", "regrow", "service"]
+          and jobs["memory"] == ["repair", "regrow"] and jobs["nexus"] == ["wall", "repair", "regrow"],
+          "chores_for(k, 2): the kind's own, then repair and regrow - and service where there is a sabotage verb")
+    rep = {k: next(c for c in K.chores_for(k, 2) if c["job"] == "repair")["needs"] for k in ("dynamo", "memory", "frame")}
+    check(rep["dynamo"].get("gems") == 1 and rep["memory"].get("silk") == 1 and set(rep["frame"]) == {"clotsilk", "plates"},
+          "repair's materials: + a gem for the dynamo, + silk for the memory loom")
+    check([c["job"] for c in K.chores_for("frame", 1)] == ["restart"] and K.chores_for("memory", 1) == [],
+          "chores_for(k, 1): the v1 jobs only")
+    check(K.kinds_making("reach") == ("organ",) and K.kinds_making("power") == ("dynamo",), "kinds_making: reach, power")
+    check(K.draw_kinds() == ("frame",), "draw_kinds(): the frame (audit D6's budget)")
+    check(K.will(None, "shield", 0.25) == 0.25 and K.will({"shield": 0.6}, "shield", 0.25) == 0.6 and
+          K.will({"shield": 7}, "shield") == 1.0 and K.will({}, "shield", 0.25) == 0.0 and K.will({"shield": "x"}, "shield") == 0.0,
+          "will(): her flag in the world (0..1), the background constant out of it")
+    check(K.doctrine_wants("harvest", 2) == ("frame", "cocoon") and K.doctrine_wants("choir", 2) == ("organ",)
+          and K.doctrine_wants("unknown", 2) is None, "doctrine_wants(d, 2): the doctrine's weighted kinds, never recovery")
+    check(K.prefill_fav("labor", 2, {"dynamo": 2, "loom": 6}) == ("loom", "dynamo") and
+          K.prefill_fav("labor", 2, {"dynamo": 9, "loom": 6}) == ("dynamo", "loom"),
+          "prefill_fav(d, 2): the wanted kinds, the most built first")
+    check(K.worst_need({"plasma": 0.5}) == "plasma" and K.worst_need({}) is None and K.worst_need({"bone": 0.7}) == "bone",
+          "worst_need: the med field nearest its mark")
+    fb = K.fallback_for({"plasma": 0.5}, {"fb": None}, "harvest", gen=2)
+    check(fb[:2] == ("cradle", "berth") and "frame" not in fb and "cocoon" in fb,
+          "fallback_for: a drained woman to recovery first, never to a draw in a v2 hive")
+    check(K.fallback_for({}, {"fb": ["cradle"]}, "archive") == ("cradle", "memory", "echo", "berth"),
+          "fallback_for: the order's own fallbacks, then the first stations")
+    g = K.flow_graph(None)
+    check(g["makes"]["gems"] == ["frame"] and g["eats"]["crowns"] == ["loom", "dynamo"] and "_how" not in g["makes"],
+          "flow_graph: the makes and eats graph")
+    check(all(K.SPECS[k]["distressing"] for k in HOLDING) and not any(K.SPECS[k]["distressing"] for k in V1_KINDS
+                                                                       if k not in HOLDING),
+          "D8: every v1 holding kind counts toward the after-effect record (as today), the fixtures not")
+
+
+# ====================================================================== the words of the rows
+@guarded
+def strings():
+    sys.path.insert(0, os.path.join(ROOT, "tests"))
+    spec = importlib.util.spec_from_file_location("lines_words", os.path.join(ROOT, "tests", "test_hollow_lines.py"))
+    sexual = set()
+    try:
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        sexual = set(m.SEXUAL) | set(m.NOT_GIRLS)
+    except Exception:
+        pass
+    forb = ("sex", "naked", "nude", "breast", "genital", "erotic", "arous", "lust", "seduc", "undress", "strip her", "grope",
+            "molest", "rape", "breed", "pregnan", "womb", "ovar", "fertil", "egg", "larva", "lactat", "caul", "implant")
+    texts = []
+    for k, r in K.SPECS.items():
+        rows = [r] + ([dict(r, **r["v2"])] if r["v2"] else [])
+        for x in rows:
+            texts += [x["name"], x["label"], x["noun"], x["describe"], x.get("free_label") or ""]
+            texts += [w for e in x["exit"] for w in (e[2],)]
+            if x["mind"]:
+                texts += list(x["mind"]["reads"].values()) + list(x["mind"]["words"].values())
+    bad = []
+    for t in texts:
+        low = t.lower()
+        words = set(re.findall(r"[a-z]+", low))
+        if words & sexual or any(f in low for f in forb):
+            bad.append(t)
+    check(not bad and len(texts) > 40, "the rows' words pass the content scans (%d strings; %s)" % (len(texts), bad[:3] or "none"))
+
+
+# ====================================================================== R-12: the dump
+@guarded
+def dump_roundtrip():
+    d = K.dump()
+    check(json.loads(json.dumps(d)) == d and set(d) == set(V1_KINDS), "dump(): JSON that round-trips, every kind")
+    check(d["frame"]["exit"][0] == [[["med.plasma", ">=", 0.55]], ["cradle", "berth"], "drained"]
+          and d["loom"]["v2"]["session"] == {"kind": "shift"} and d["frame"]["block"]["rgb"] == [34, 40, 36],
+          "dump(): tuples as lists, the v2 overrides kept")
+    out_dir = tempfile.mkdtemp(prefix="wp03_dump_")
+    out = os.path.join(out_dir, "kindspec.json")
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    p = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "tools", "dump_kindspec.py"), "--out", out],
+                       cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
+    ok = p.returncode == 0 and os.path.isfile(out)
+    got = json.load(open(out, encoding="utf-8")) if ok else None
+    check(ok and got == d, "tools/dump_kindspec.py --out <scratch>/kindspec.json: valid JSON equal to dump() (%s)"
+          % (p.stdout.strip() or p.stderr.strip()[-200:]))
+    inside = os.path.join(ROOT, "tests", "data", "should_not_exist.json")
+    p = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "tools", "dump_kindspec.py"), "--out", inside],
+                       cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
+    check(p.returncode == 2 and not os.path.exists(inside) and "refused" in p.stdout,
+          "a path inside the repository is refused (exit 2, nothing written)")
+    p = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "tools", "dump_kindspec.py"), "--out", ROOT],
+                       cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
+    check(p.returncode == 2 and not os.path.exists(os.path.join(ROOT, "kindspec.json")),
+          "the repository's root as the out directory is refused too")
+
+
+# ====================================================================== a clean import
+@guarded
+def clean_import():
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
+    code = ("import json, sys; import sentient.hollow.kindspec as K; "
+            "print(json.dumps(sorted(m for m in sys.modules if m.startswith('sentient'))))")
+    p = subprocess.run([sys.executable, "-B", "-c", code], cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
+    mods = json.loads(p.stdout.strip().splitlines()[-1]) if p.returncode == 0 else ["<failed: %s>" % p.stderr[-200:]]
+    allowed = {"sentient", "sentient.hollow", "sentient.hollow.kindspec", "sentient.hollow.kspec"} | \
+              {"sentient.hollow.kspec." + k for k in V1_KINDS}
+    extra = [m for m in mods if m not in allowed]
+    check(not extra and "sentient.hollow.kindspec" in mods,
+          "kindspec in a clean interpreter loads nothing of the game but its rows (%d modules%s)"
+          % (len(mods), ("; extra: %s" % extra[:6]) if extra else ""))
+
+
+def main():
+    seed = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].lstrip("-").isdigit() else 20261214
+    print("seed %d" % seed)
+    t0 = time.time()
+    shared_numbers()
+    rows_validate()
+    block_pin()
+    validator_refusals()
+    dsl_semantics()
+    compiled_equals_test(seed)
+    todays_values()
+    v1_tables(seed)
+    accessors()
+    strings()
+    dump_roundtrip()
+    clean_import()
+    dt = time.time() - t0
+    check(dt < 3.0, "the suite runs in under 3 s (%.2f s)" % dt)
+    print("\n%d failure(s)  (%.1f s)" % (len(FAILS), dt))
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
