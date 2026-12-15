@@ -1,0 +1,347 @@
+# tests/data/words_allow.txt - what tests/test_hollow_words.py lets through, one line at a time.
+#
+# One entry a line:  <path> | <word> | <fragment>
+#   path      the repository-relative file (fnmatch patterns allowed)
+#   word      the word as the suite reports it (lower case: "sexual", "thighs", "rinsing", "child she bore"), or * for
+#             every word on the line
+#   fragment  an exact piece of the allowed line, at least 12 characters, found on no other line of that file: the
+#             entry lets that word through on that line only, so the same word anywhere else still fails
+# Lines starting with # are comments; [section] lines group the entries for the reader:
+#   [rules]       statements of the content rules - the word lists themselves, the filters, "nothing sexual", the
+#                 intimate-part rule, the Lavage's dryness stated - in docs, docstrings, comments and persona rules
+#   [code]        names of existing code in the maps and prototypes: pose joints, the base game's body fields and
+#                 reply kinds - not words anyone says
+#   [superseded]  design text that docs/factory-design/design/errata.md (or the README, for the two superseded input
+#                 selections) overrides; the entry's comment names the override
+#   [pending]     v1 residue the named package removes; when it does, the entry matches nothing and the suite reports
+#                 it as stale (a note, not a failure)
+# A new statement of a rule may be added here; a word anyone reads in the game may not.
+
+[rules]
+# sentient/hollow/alien_lines.py
+sentient/hollow/alien_lines.py | sexual | keeps: nothing sexual - the
+sentient/hollow/alien_lines.py | flirts | flirts or praises a woman's
+# sentient/hollow/alien_mind.py
+sentient/hollow/alien_mind.py | flirting | no flirting, no innuendo,
+sentient/hollow/alien_mind.py | flirt | You never flirt, never court"
+sentient/hollow/alien_mind.py | flirt | " flirt and never speak of
+# sentient/hollow/captive_lines.py
+sentient/hollow/captive_lines.py | nudity | at sex, nudity or desire,
+sentient/hollow/captive_lines.py | sexual | dreadful, never sexual: no line
+# sentient/hollow/captive_mind.py
+sentient/hollow/captive_mind.py | sexual | is ever sexual: the horror
+# sentient/hollow/dev_cradle.py
+sentient/hollow/dev_cradle.py | intimate | (never an intimate part: they
+# sentient/hollow/devices.py
+sentient/hollow/devices.py | intimate | (never an intimate one).
+sentient/hollow/devices.py | intimate | count as intimate: never touched)
+sentient/hollow/devices.py | buttocks | chest, pelvis and buttocks
+sentient/hollow/devices.py | intimate | never intimate (body.PARTS:
+sentient/hollow/devices.py | intimate | as intimate) - docs/hollow.md,
+sentient/hollow/devices.py | intimate | for an intimate or unknown
+sentient/hollow/devices.py | intimate | an intimate part (body.PARTS):
+sentient/hollow/devices.py | intimate | dev["kind"]})   # (never intimate)
+# docs/hollow.md
+docs/hollow.md | intimate | harms, no intimate part is
+docs/hollow.md | sexual | faction is sexual: no line,
+docs/hollow.md | intimate | or None for an intimate or
+docs/hollow.md | buttocks | chest, pelvis, buttocks)
+docs/hollow.md | intimate | mending). Intimate parts
+docs/hollow.md | flirting | forbid flirting, courting,
+docs/hollow.md | sexual | stops. Nothing sexual is said
+docs/hollow.md | flirt | (`MASK_DEFLECT`: a flirt, a hug,
+docs/hollow.md | flirts | it never flirts, courts or
+docs/hollow.md | flirt | hive, never flirt nor speak
+docs/hollow.md | sexual | is sexual - tests/test_hollow_lines.py
+# docs/factory-design/architecture_brief.md
+docs/factory-design/architecture_brief.md | * | naked, nude, nudity, breast,
+docs/factory-design/architecture_brief.md | * | aroused, arousal, orgasm,
+docs/factory-design/architecture_brief.md | * | intercourse, breed, pregnan,
+docs/factory-design/architecture_brief.md | * | buttock(s), bosom, groin`,
+docs/factory-design/architecture_brief.md | intimate | clock s; intimate or unknown
+docs/factory-design/architecture_brief.md | intimate | on non-intimate parts (head,
+docs/factory-design/architecture_brief.md | thighs | hands, thighs, shins, feet),
+docs/factory-design/architecture_brief.md | intimate | and non-intimate; G2 every
+docs/factory-design/architecture_brief.md | buttocks | buttocks; `life/body.py:27-42`)
+docs/factory-design/architecture_brief.md | intimate | | intimate parts never touched
+docs/factory-design/architecture_brief.md | * | kiss, bedroom, virgin, caress,
+docs/factory-design/architecture_brief.md | intimate | an intimate part written
+docs/factory-design/architecture_brief.md | intimate | kill, non-intimate parts,
+docs/factory-design/architecture_brief.md | sexual | neutral poses, nothing sexual).
+# docs/factory-design/design/audit.md
+docs/factory-design/design/audit.md | * | Lavage with a "damp sheen";
+docs/factory-design/design/audit.md | caul | growth buds drawn as a "caul";
+docs/factory-design/design/audit.md | sexual | Nothing sexual or reproductive
+docs/factory-design/design/audit.md | thighs | on the thighs, the head raised;
+docs/factory-design/design/audit.md | thighs | the thighs and something
+docs/factory-design/design/audit.md | groping | as groping and undressing.**
+docs/factory-design/design/audit.md | undressing | and undressing.** The Maw
+docs/factory-design/design/audit.md | groping | is a groping and undressing
+docs/factory-design/design/audit.md | undressing | a groping and undressing
+docs/factory-design/design/audit.md | womb | chamber reads as a womb.**
+docs/factory-design/design/audit.md | caul | buds drawn as a "caul".**
+docs/factory-design/design/audit.md | caul | closed caul whose membrane
+docs/factory-design/design/audit.md | caul | *Problem:* a caul is the
+docs/factory-design/design/audit.md | childbirth | SHOULD - A childbirth line in v1.**
+docs/factory-design/design/audit.md | child she bore | for every child she bore
+docs/factory-design/design/audit.md | childbirth | `test_hollow_lines.py` (`childbirth`, `gave
+docs/factory-design/design/audit.md | gave birth | (`childbirth`, `gave birth`,
+docs/factory-design/design/audit.md | birthing | `birthing`, `bore (a|her)
+docs/factory-design/design/audit.md | lustral | `ideas/digest.md:507` "Lustral" (#63,
+docs/factory-design/design/audit.md | thigh | "thigh(s)" in body-ache prose
+docs/factory-design/design/audit.md | wet | 441`), and the wet Lavage of B1.
+docs/factory-design/design/audit.md | rinsing | "the rinsing walk" becomes
+docs/factory-design/design/audit.md | wet | describes a wet Lavage.**
+docs/factory-design/design/audit.md | * | dressed (a damp sheen, never
+docs/factory-design/design/audit.md | dampness | controls "dampness", "warm
+docs/factory-design/design/audit.md | mist | antiseptic mist"; controls
+docs/factory-design/design/audit.md | * | list: mist, damp, wet, soak,
+docs/factory-design/design/audit.md | childbirth | (C1); the childbirth line (A6).
+docs/factory-design/design/audit.md | childbirth | Echo and childbirth lines);
+docs/factory-design/design/audit.md | buttocks | or buttocks. CLIENT 0.2's
+# docs/factory-design/design/client_arch.md
+docs/factory-design/design/client_arch.md | sexual | Nothing sexual or reproductive
+docs/factory-design/design/client_arch.md | buttocks | or buttocks. Poses neutral:
+docs/factory-design/design/client_arch.md | drips | nothing drips, nothing falls
+docs/factory-design/design/client_arch.md | sheen | given a sheen by it. Drying
+docs/factory-design/design/client_arch.md | sheen | look, no sheen, nothing on
+docs/factory-design/design/client_arch.md | wet | dry: no wet look, no sheen,
+docs/factory-design/design/client_arch.md | sexual | nothing sexual, reproductive,
+docs/factory-design/design/client_arch.md | undressed | gory or undressed in any
+docs/factory-design/design/client_arch.md | sheen | skin, a sheen at the Lavage,
+# docs/factory-design/design/decisions.md
+docs/factory-design/design/decisions.md | sexual | Nothing sexual and nothing
+docs/factory-design/design/decisions.md | * | genitals, breasts or reproduction;
+docs/factory-design/design/decisions.md | breeding | implantation, no breeding (the word
+docs/factory-design/design/decisions.md | nudity | No nudity, no undressing:
+docs/factory-design/design/decisions.md | undressing | no undressing: the aliens
+docs/factory-design/design/decisions.md | intimate | gore. Intimate body parts
+docs/factory-design/design/decisions.md | sexualized | or otherwise sexualized.
+docs/factory-design/design/decisions.md | * | wets, nothing damp at any
+docs/factory-design/design/decisions.md | intimate | one intimate-part filter
+# docs/factory-design/design/economy_minds.md
+docs/factory-design/design/economy_minds.md | intimate | name an intimate part (G1);
+docs/factory-design/design/economy_minds.md | damp | wet or damp at any point),
+docs/factory-design/design/economy_minds.md | wet | are never wet or damp at
+docs/factory-design/design/economy_minds.md | intimate | (a non-intimate limb only)
+docs/factory-design/design/economy_minds.md | sexual | nothing sexual (the three
+docs/factory-design/design/economy_minds.md | intimate | (never an intimate part);
+docs/factory-design/design/economy_minds.md | intimate | no intimate part touched;
+docs/factory-design/design/economy_minds.md | intimate | no intimate part; **F-B**
+# docs/factory-design/design/plan.md
+docs/factory-design/design/plan.md | * | mist, damp, sheen, rinse
+docs/factory-design/design/plan.md | caul | no "caul"). Repository (branch
+docs/factory-design/design/plan.md | lustral | `docs/factory-design/ideas/**` (A7: "Lustral"
+docs/factory-design/design/plan.md | thigh | (`ideas/digest.md:507`), "thigh(s)" in
+docs/factory-design/design/plan.md | caul | allowed), `caul` and `womb`
+docs/factory-design/design/plan.md | womb | and `womb` anywhere (A3/A5),
+docs/factory-design/design/plan.md | * | and section, the childbirth
+docs/factory-design/design/plan.md | childbirth | `captive_lines.py:215` (childbirth) replaced;
+docs/factory-design/design/plan.md | caul | and log line (no "caul").
+docs/factory-design/design/plan.md | intimate | known and non-intimate; G4 a
+docs/factory-design/design/plan.md | intimate | - non-intimate, CLIENT 0.2's
+docs/factory-design/design/plan.md | * | wet/damp/clinging/sheen look;
+docs/factory-design/design/plan.md | * | list (mist, damp, wet, soak, sheen, drip, rinse) is
+docs/factory-design/design/plan.md | * | strings, `caul`, `womb`,
+docs/factory-design/design/plan.md | * | no wet, damp, clinging or
+docs/factory-design/design/plan.md | intimate | and non-intimate); CLIENT
+docs/factory-design/design/plan.md | caul | husk; no "caul" anywhere |
+docs/factory-design/design/plan.md | childbirth | the childbirth line replaced;
+docs/factory-design/design/plan.md | wetness | grates; the wetness list in
+docs/factory-design/design/plan.md | caul | not caul), selection 4/5/6
+# docs/factory-design/design/select_factory.md
+docs/factory-design/design/select_factory.md | sexual | nothing sexual or reproductive
+docs/factory-design/design/select_factory.md | lust | 114-129`, and `lust\w*` in
+docs/factory-design/design/select_factory.md | lust | digest's "Lustral Kidneys"
+docs/factory-design/design/select_factory.md | lustral | digest's "Lustral Kidneys"
+# docs/factory-design/ideas/ideas_husbandry.md
+docs/factory-design/ideas/ideas_husbandry.md | buttocks | pelvis or buttocks (the Arbour
+# docs/factory-design/ideas/ideas_mind.md
+docs/factory-design/ideas/ideas_mind.md | sexual | nothing sexual or reproductive,
+# docs/factory-design/ideas/ideas_study.md
+docs/factory-design/ideas/ideas_study.md | buttocks | pelvis or buttocks, and no
+# docs/factory-design/maps/map_client.md
+docs/factory-design/maps/map_client.md | buttocks | or buttocks (server `life/body.py:27-45`,
+docs/factory-design/maps/map_client.md | intimate | `life/body.py:27-45`, intimate flags;
+docs/factory-design/maps/map_client.md | sexual | nothing sexual | poses.js
+docs/factory-design/maps/map_client.md | buttocks | pelvis, buttocks are intimate)
+docs/factory-design/maps/map_client.md | intimate | | intimate parts never touched
+docs/factory-design/maps/map_client.md | intimate | (non-intimate), `body_at`,
+docs/factory-design/maps/map_client.md | intimate | region: not intimate); beads of
+# docs/factory-design/maps/map_economy.md
+docs/factory-design/maps/map_economy.md | breed | vocabulary that includes `breed`,
+docs/factory-design/maps/map_economy.md | sexual | a sexual vocabulary that
+docs/factory-design/maps/map_economy.md | * | `breast` (tests/test_hollow.py:43-46,
+docs/factory-design/maps/map_economy.md | sexual | reproductive or sexual framing in
+docs/factory-design/maps/map_economy.md | intimate | ### 5.3 Intimate parts are
+docs/factory-design/maps/map_economy.md | buttocks | `pelvis`, `buttocks`); unknown
+docs/factory-design/maps/map_economy.md | intimate | * `_INTIMATE = {part: PARTS[part][5]}`
+docs/factory-design/maps/map_economy.md | intimate | as intimate (devices.py:47-51).
+docs/factory-design/maps/map_economy.md | intimate | drops any intimate entry of
+docs/factory-design/maps/map_economy.md | intimate | (head). Today none is intimate.
+docs/factory-design/maps/map_economy.md | intimate | use only non-intimate parts
+docs/factory-design/maps/map_economy.md | thighs | hands, thighs, shins, feet)
+docs/factory-design/maps/map_economy.md | sexual | ### 5.8 Nothing sexual
+docs/factory-design/maps/map_economy.md | sexual | says "EVEN SEXUAL ACTIVITIES OR
+docs/factory-design/maps/map_economy.md | * | virgin, bedroom; `RULE_TEXT`
+docs/factory-design/maps/map_economy.md | intimate | | intimate parts | `touches`
+docs/factory-design/maps/map_economy.md | sexual | | nothing sexual | tests
+docs/factory-design/maps/map_economy.md | intimate | (non-intimate), `free_label`,
+docs/factory-design/maps/map_economy.md | sexual | (modes, nothing sexual),
+# docs/factory-design/maps/map_framework.md
+docs/factory-design/maps/map_framework.md | buttocks | pelvis, buttocks are intimate)
+docs/factory-design/maps/map_framework.md | intimate | | Intimate parts never touched
+docs/factory-design/maps/map_framework.md | * | aroused, arousal, orgasm,
+docs/factory-design/maps/map_framework.md | intimate | conscious (intimate/unknown parts
+docs/factory-design/maps/map_framework.md | intimate | carries `intimate` | `touches`,
+docs/factory-design/maps/map_framework.md | intimate | `touches` (non-intimate parts
+docs/factory-design/maps/map_framework.md | intimate | non-intimate parts, never
+docs/factory-design/maps/map_framework.md | intimate | (never an intimate part)
+docs/factory-design/maps/map_framework.md | intimate | 16. **Intimate parts**: only
+docs/factory-design/maps/map_framework.md | buttocks | pelvis, buttocks are intimate;
+docs/factory-design/maps/map_framework.md | intimate | are intimate; abdomen is
+docs/factory-design/maps/map_framework.md | * | as breed, fertil-, womb,
+# docs/factory-design/maps/map_minds.md
+docs/factory-design/maps/map_minds.md | * | pelvis, buttocks); **direct**
+docs/factory-design/maps/map_minds.md | flirt | `reply` flirt -> `reply_default`
+docs/factory-design/maps/map_minds.md | sexual | | nothing sexual | lines
+docs/factory-design/maps/map_minds.md | sexual | nothing sexual, women not
+# docs/factory-design/maps/map_tests.md
+docs/factory-design/maps/map_tests.md | buttocks | `chest`, `pelvis`, `buttocks` in
+docs/factory-design/maps/map_tests.md | intimate | on intimate parts are dropped
+docs/factory-design/maps/map_tests.md | buttocks | `pelvis`, `buttocks`), `0
+docs/factory-design/maps/map_tests.md | intimate | PARTS[part][5]` (intimate: `chest`,
+docs/factory-design/maps/map_tests.md | * | includes `breed`, `pregnan`,
+docs/factory-design/maps/map_tests.md | intimate | intimate part); the player's
+docs/factory-design/maps/map_tests.md | intimate | 0.2))   # never intimate
+docs/factory-design/maps/map_tests.md | * | includes **`breed`, `pregnan`,
+docs/factory-design/maps/map_tests.md | * | breeding/fertility vocabulary
+docs/factory-design/maps/map_tests.md | * | `buttock(s)`, `bosom`, `groin`**
+docs/factory-design/maps/map_tests.md | intimate | a non-intimate body part
+docs/factory-design/maps/map_tests.md | thigh | mention a thigh even though
+docs/factory-design/maps/map_tests.md | * | `kiss`, `bedroom`, `virgin`,
+# docs/factory-design/prototypes/harness/check_still.py
+docs/factory-design/prototypes/harness/check_still.py | * | "erotic", "aroused", "arousal",
+docs/factory-design/prototypes/harness/check_still.py | * | "lewd", "fondl", "grope",
+docs/factory-design/prototypes/harness/check_still.py | * | "breed", "pregnan", "womb",
+# docs/factory-design/prototypes/sys/ctl_base.py
+docs/factory-design/prototypes/sys/ctl_base.py | * | "aroused", "arousal", "orgasm",
+docs/factory-design/prototypes/sys/ctl_base.py | * | "intercourse", "breed", "pregnan",
+docs/factory-design/prototypes/sys/ctl_base.py | * | "ovar", "fertil", "lingerie",
+docs/factory-design/prototypes/sys/ctl_base.py | * | "breasts", "bosom", "nipples",
+docs/factory-design/prototypes/sys/ctl_base.py | * | "thighs", "arouse", "lustful",
+docs/factory-design/prototypes/sys/ctl_base.py | * | "kissing", "caress", "fondle",
+docs/factory-design/prototypes/sys/ctl_base.py | * | "harlot", "brothel", "girl",
+docs/factory-design/prototypes/sys/ctl_base.py | * | re.compile(r"\b(sex|sexual\w*|naked|nude|nudity|undress\w*|breasts?|nipples?|genital\w*|crotch|groin|erotic\w*|"
+docs/factory-design/prototypes/sys/ctl_base.py | * | r"arous\w*|lust\w*|seduc\w*|orgasm\w*|fondl\w*|grop\w*|caress\w*|kiss\w*|flirt\w*|lovers?|sensual\w*|"
+docs/factory-design/prototypes/sys/ctl_base.py | * | r"intimate\w*|virgin\w*|rape\w*|molest\w*|lingerie|bedroom)\b",
+# docs/factory-design/prototypes/sys/client/a_scope.md
+docs/factory-design/prototypes/sys/client/a_scope.md | sexual | Nothing sexual or reproductive
+docs/factory-design/prototypes/sys/client/a_scope.md | buttocks | or buttocks. Poses neutral:
+# docs/factory-design/prototypes/sys/client/g_kinds1.md
+docs/factory-design/prototypes/sys/client/g_kinds1.md | drips | nothing drips, nothing falls
+docs/factory-design/prototypes/sys/client/g_kinds1.md | sheen | given a sheen by it. Drying
+# docs/factory-design/prototypes/sys/client/j_tools.md
+docs/factory-design/prototypes/sys/client/j_tools.md | sheen | look, no sheen, nothing on
+docs/factory-design/prototypes/sys/client/j_tools.md | wet | dry: no wet look, no sheen,
+docs/factory-design/prototypes/sys/client/j_tools.md | sexual | nothing sexual, reproductive,
+docs/factory-design/prototypes/sys/client/j_tools.md | undressed | gory or undressed in any
+# docs/factory-design/prototypes/sys/client/k_end.md
+docs/factory-design/prototypes/sys/client/k_end.md | sheen | skin, a sheen at the Lavage,
+# docs/factory-design/prototypes/work_study/notes.txt
+docs/factory-design/prototypes/work_study/notes.txt | buttocks | pelvis or buttocks, and no
+
+[code]
+# docs/factory-design/architecture_brief.md - the base game's body field
+docs/factory-design/architecture_brief.md | pregnancy | senses; pregnancy timers
+# docs/factory-design/maps/map_client.md - a pose joint
+docs/factory-design/maps/map_client.md | thighs | `hipLX/hipRX>0` thighs forward;
+# docs/factory-design/maps/map_framework.md - the base game's body field
+docs/factory-design/maps/map_framework.md | pregnancy | `:871`; pregnancy timers
+# docs/factory-design/maps/map_framework.md - the age and sex attributes
+docs/factory-design/maps/map_framework.md | sex | index's sex/age, `full`,
+# docs/factory-design/maps/map_framework.md - the base game's body field
+docs/factory-design/maps/map_framework.md | pregnancy | position/yaw; a pregnancy timer gets
+docs/factory-design/maps/map_framework.md | pregnancy | paused pregnancy timer is
+docs/factory-design/maps/map_framework.md | pregnancy | sm["med"]`; pregnancy shift
+docs/factory-design/maps/map_framework.md | pregnant | | `pregnant` | dict or None
+# docs/factory-design/maps/map_framework.md - v1 touches as the map recorded them
+docs/factory-design/maps/map_framework.md | thighs | arms and thighs 0.4, neck
+docs/factory-design/maps/map_framework.md | thigh | thigh 0.2; `needs_power`,
+# docs/factory-design/maps/map_minds.md - the base game's reply kinds
+docs/factory-design/maps/map_minds.md | flirt | insult, flirt/compliment ->
+# docs/factory-design/prototypes/sys/client/proto/envelope.mjs - a pose envelope check
+docs/factory-design/prototypes/sys/client/proto/envelope.mjs | thighs | with thighs up', [p.hipLX,
+# docs/factory-design/prototypes/sys/client/proto/poses_base.js - a pose joint
+docs/factory-design/prototypes/sys/client/proto/poses_base.js | thighs | hipRX > 0 swing the thighs
+docs/factory-design/prototypes/sys/client/proto/poses_base.js | thighs | marionette step - thighs snapping
+# docs/factory-design/prototypes/sys/client/proto/poses_proto.mjs - a pose joint
+docs/factory-design/prototypes/sys/client/proto/poses_proto.mjs | thighs | hipRX > 0 swing the thighs
+docs/factory-design/prototypes/sys/client/proto/poses_proto.mjs | thighs | hips); the thighs `th` above
+docs/factory-design/prototypes/sys/client/proto/poses_proto.mjs | thighs | marionette step - thighs snapping
+docs/factory-design/prototypes/sys/client/proto/poses_proto.mjs | thighs | plates beside her thighs
+
+[superseded]
+# docs/factory-design/design/client_arch.md - errata.md 6 (audit A5: a husk)
+docs/factory-design/design/client_arch.md | caul | membrane caul (`memb`, BREATHE)
+# docs/factory-design/design/client_arch.md - errata.md 6 (audit A5)
+docs/factory-design/design/client_arch.md | caul | only the caul, closed and
+docs/factory-design/design/client_arch.md | caul | growth: the caul splits and
+# docs/factory-design/design/controls.json - errata.md 5 (audit A8)
+docs/factory-design/design/controls.json | rinsing | "Sseithl-Rau, 'the rinsing walk'",
+# docs/factory-design/design/controls.md - errata.md 5 (audit A8: the cleansing walk)
+docs/factory-design/design/controls.md | rinsing | (Sseithl-Rau, 'the rinsing walk')
+# docs/factory-design/design/integration.md - errata.md 2 (audit A5)
+docs/factory-design/design/integration.md | caul | buds (a closed caul whose
+docs/factory-design/design/integration.md | caul | | the caul splits; the bud
+# docs/factory-design/design/select_factory.md - README (a superseded input); selection.md 4 `lavage`, errata.md 1 (audit B1)
+docs/factory-design/design/select_factory.md | rinsing | 'the rinsing walk'). The
+docs/factory-design/design/select_factory.md | damp | charge best; damp air bleeds
+docs/factory-design/design/select_factory.md | mist | Shroud, Lavage mist | stop
+docs/factory-design/design/select_factory.md | drips | for the Orchard's drips) |
+# docs/factory-design/design/select_spectacle.md - README (a superseded input); selection.md 4 `lavage`, errata.md 1 (audit B1)
+docs/factory-design/design/select_spectacle.md | rinsing | (Sseithl-Rau, 'the rinsing walk')
+docs/factory-design/design/select_spectacle.md | mist | antiseptic mist, two pour
+docs/factory-design/design/select_spectacle.md | mist | continuously; mist billows
+docs/factory-design/design/select_spectacle.md | mist | into the mist, an arm up
+docs/factory-design/design/select_spectacle.md | wet | clothes darken wet and lighten
+docs/factory-design/design/select_spectacle.md | mist | temperature; [c] mist and drying
+docs/factory-design/design/select_spectacle.md | wetness | place, wetness, temperature;
+docs/factory-design/design/select_spectacle.md | mist | wound); [k] mist hue, arch
+docs/factory-design/design/select_spectacle.md | wet | travel, wet/dry pipeline,
+docs/factory-design/design/select_spectacle.md | mist | on her; mist 34-38 C, drying
+docs/factory-design/design/select_spectacle.md | soaked | removed - soaked and dried
+# docs/factory-design/design/select_spectacle.md - selection.md 4 `inmost`, errata.md 1 (audit A3)
+docs/factory-design/design/select_spectacle.md | intimate | most intimate link between
+# docs/factory-design/design/select_spectacle.md - README (a superseded input); selection.md 4 `lavage`, errata.md 1 (audit B1)
+docs/factory-design/design/select_spectacle.md | drip | Bellows drip, Galvanic troughs,
+docs/factory-design/design/select_spectacle.md | drip | bellows drip, galvanic troughs,
+docs/factory-design/design/select_spectacle.md | drips | leaf drips, palate rinse;
+docs/factory-design/design/select_spectacle.md | rinse | palate rinse; a drinking
+# docs/factory-design/prototypes/sys/controls_draft.md - errata.md 5 (audit A8)
+docs/factory-design/prototypes/sys/controls_draft.md | rinsing | (Sseithl-Rau, 'the rinsing walk')
+# docs/factory-design/prototypes/sys/ctl_deck1.py - errata.md 5 (audit A8)
+docs/factory-design/prototypes/sys/ctl_deck1.py | rinsing | 'the rinsing walk'", slots=4,
+# docs/factory-design/prototypes/sys/kinds.md - errata.md 5 (audit A8)
+docs/factory-design/prototypes/sys/kinds.md | rinsing | (Sseithl-Rau, 'the rinsing walk')
+# docs/factory-design/prototypes/sys/client/g_kinds0.md - errata.md 6 (A5)
+docs/factory-design/prototypes/sys/client/g_kinds0.md | caul | membrane caul (`memb`, BREATHE)
+docs/factory-design/prototypes/sys/client/g_kinds0.md | caul | only the caul, closed and
+# docs/factory-design/prototypes/sys/client/h_chores_fx.md - errata.md 6 (A5)
+docs/factory-design/prototypes/sys/client/h_chores_fx.md | caul | growth: the caul splits and
+# docs/factory-design/prototypes/sys/client/proto/poses_base.js - errata.md 0 D-2 (A1)
+docs/factory-design/prototypes/sys/client/proto/poses_base.js | thighs | on the thighs, the head raised;
+# docs/factory-design/prototypes/sys/client/proto/poses_proto.mjs - errata.md 0 D-2
+docs/factory-design/prototypes/sys/client/proto/poses_proto.mjs | thighs | on the thighs, the head raised;
+
+[pending]
+# sentient/hollow/captive_lines.py - WP-08 (audit A6: the childbirth line)
+sentient/hollow/captive_lines.py | child she bore | for every child she bore
+# sentient/hollow/dev_basic.py - WP-08 (audit A2: the Maw's describe)
+sentient/hollow/dev_basic.py | strip | feelers strip whatever is
+# sentient/hollow/dev_berth.py - WP-21, which owns dev_berth.py (beyond the audit's list: a docstring naming the base game's pregnancy timer)
+sentient/hollow/dev_berth.py | pregnancy | a pregnancy waits.  Nothing
+# web/js/hollow/devpanel.js - WP-09 (audit A2: the Maw's DESC)
+web/js/hollow/devpanel.js | strips | intake: it strips what a
+# docs/hollow.md - WP-08's doc delta, applied by its phase closer (audit A2)
+docs/hollow.md | strip her | strip her (an Eat's food
