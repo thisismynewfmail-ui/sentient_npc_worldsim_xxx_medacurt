@@ -130,7 +130,8 @@ and guards come to pry the plate and free them. Let go (the panel's Release, the
 they react as who they are - flee, rage, sink to their knees, thank or scorn - remember it, report it and carry it.
 J on the floating person takes them back into a capsule. Right-click (or E) the plate for its **settings**, live for
 every browser: rotation speed and direction, facing (Face me), sway, float height, bob, tilt; arm and leg spread, the
-ankle cuffs' position (the hip bend they cause), cuff slack, a waist band, ring or band cuffs; energy and field colour,
+ankle cuffs' position (the hip bend they cause), cuff slack, a waist band, ring or band cuffs, a Shock interval (a jolt
+of current through them every 1 to 10 seconds, Off by default); energy and field colour,
 glow, veil, pulse, sparks, hum, scan lines and light; a live Comfort meter (the same strain the person feels), built-in
 and your own presets, Reset and Release. A low ceiling lowers them and close walls draw their limbs in. It is a
 sci-fi restraint for frightened captives: it takes adults only, the body shows as it is and clothes can be changed,
