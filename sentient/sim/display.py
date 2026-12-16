@@ -898,6 +898,7 @@ class DisplayStands:
         if rt is None:
             rt = n.disp_rt = {
                 "mode": None, "mode_t": now, "re": 0.0, "sg": 0.0, "sa": 0.05, "fl": 0.0, "dz": 0.0, "ey": 1.0, "w": 0.0,
+                "sj": 0.0, "shock_t": None,
                 "raw": 0.0, "felt": 0.0, "hf": 0.0, "acc": 0.0, "line_t": -1e9, "next_line": 4.0, "did": {}, "flinch_t": -1e9,
                 "visitor": None, "kin": None, "far": False, "novel": -1e9, "despair_t": -1e9, "ko_until": None, "hmax": 0.0,
                 "room_t": 0.0, "look_t": 0.0, "gesture_t": -1e9, "promised_t": None, "first": False, "cfg": None,
@@ -977,6 +978,17 @@ class DisplayStands:
                 if now >= getattr(n, "next_observe", 0.0):
                     n.next_observe = now + 2.5
                     SOCIETY.observe(mgr, n, now)
+            # the Shock setting: a jolt of current on its interval (real seconds), delivered as a sensation the mind
+            # feels like any other pain (the mind's on_touch does the flinch, the mode and the words)
+            iv = DC.SHOCK_S.get(cfg.get("shock", "0s"), 0.0)
+            if iv > 0.0:
+                if rt.get("shock_t") is None:
+                    rt["shock_t"] = now + iv
+                elif now >= rt["shock_t"]:
+                    rt["shock_t"] = now + iv
+                    n.body.sense("chest", "pain", DC.SHOCK_INTENSITY, source=d.get("by"), data={"shock": True})
+            elif rt.get("shock_t") is not None:
+                rt["shock_t"] = None
             if n.body.sensations:                        # touched, hit: felt (nothing pulls them out of the field)
                 sens, n.body.sensations = n.body.sensations, []
                 for ev in sens:
@@ -1134,7 +1146,7 @@ class DisplayStands:
                 "sa": _r3(rt.get("sa", 0.05)), "fl": _r3(rt.get("fl", 0.0)), "dz": _r3(rt.get("dz", 0.0)), "ey": _r3(rt.get("ey", 1.0)),
                 "w": _r3(rt.get("w", 0.0)), "v": int(rt.get("cfg_v") or d.get("v") or 0),
                 "cur": [_r3(d.get("arm", 0.0)), _r3(d.get("leg", 0.0)), _r3(d.get("hip", 0.0)), _r3(d.get("tilt", 0.0))],
-                "fr": _r3(n.mind.emotions.get("fear", 0.0))}
+                "fr": _r3(n.mind.emotions.get("fear", 0.0)), "sj": _r3(rt.get("sj", 0.0))}
 
     def transmit(self, viewer_id, target_id):
         """(k, light floor) for a sight line from viewer to target through a field: the veil and glare dim a held
@@ -1162,6 +1174,7 @@ class DisplayStands:
                 "cur": [d.get("arm"), d.get("leg"), d.get("hip"), d.get("tilt")], "lim": d.get("lim"),
                 "mode": rt.get("mode"), "raw": _r3(rt.get("raw", 0.0)), "felt": _r3(rt.get("felt", 0.0)), "dz": _r3(rt.get("dz", 0.0)),
                 "w": _r3(rt.get("w", 0.0)), "ko": rt.get("ko_until") is not None, "fat": d.get("fat"), "peak": d.get("peak"),
+                "shock": (rt.get("cfg") or {}).get("shock", "0s"), "sj": _r3(rt.get("sj", 0.0)),
                 "fpk": d.get("fpk"), "shown": d.get("shown"), "spin": d.get("spin"), "preg0": d.get("preg0")}
 
     # ================================================================== letting go - every path

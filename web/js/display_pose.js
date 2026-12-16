@@ -27,6 +27,7 @@ export const SPEC = {
   slack: ['f', 0.0, 1.0, 0.40, 2],          // how far the cuffs let limbs move
   waist: ['b', false],                      // an energy band at the waist
   cuffs: ['e', ['ring', 'band'], 'ring'],   // cuff style
+  shock: ['e', ['0s', '1s', '2s', '3s', '5s', '10s'], '0s'],   // a jolt of current through the occupant on this interval ('0s' off)
   color: ['c', '#63e6ff'],                  // energy colour: cuffs, tethers, rings, plate glow
   field: ['c', '#63e6ff'],                  // field colour: the column
   glow: ['f', 0.0, 1.0, 0.70, 2],
@@ -68,6 +69,7 @@ export const ENTER_POSE = Object.freeze({ arm: 0.15, leg: 0.05, hip: 5.0, tilt: 
 export const LEG_RAD = 0.50;              // hip abduction at leg 1 (the envelope)
 export const HIP_RANGE = Object.freeze([-20.0, 45.0]), TILT_MAX = 20.0;
 export const PULSE_MAX = 2.0;             // Hz; the swell is +/-22 %, never a strobe
+export const SHOCK_S = Object.freeze({'0s': 0, '1s': 1, '2s': 2, '3s': 3, '5s': 5, '10s': 10});   // the Shock interval, real seconds ('0s' off)
 export const KO_S = Object.freeze([12.0, 30.0]);
 export const BODY = Object.freeze({ sh_y: 0.82, arm: 0.44, sh_w: 0.13, leg: 0.53, hip_w: 0.06 });
 export const NO_LIMIT = Object.freeze({ h: 2.5, arm: 1.0, leg: 1.0, ok: true });
@@ -402,5 +404,20 @@ export function displayPose(m, p, s, dt) {
   const stn = c01(d.st);
   const tr = Math.max(fear, stn > 0.5 ? (stn - 0.5) * 1.2 : 0);
   if (tr > 0.05) { const q = Math.sin(t * 57) * 0.035 * tr; p.elL += q; p.elR -= q; p.chestX += q * 0.5; }
+  // the shock jerk (sj): the current goes through them - the head snaps back, the back arches, the limbs clench and
+  // throw, the body jumps. sj is the mind's: 1 at the jolt, gone in half a second; a junk sj reads as 0.
+  const sjv = num(d.sj);
+  const sjk = sjv === null ? 0 : _clamp(sjv);
+  if (sjk > 0.02) {
+    const q2 = Math.sin(t * 75 + ph) * 0.05 * sjk;
+    p.headX -= sjk * 0.5 + q2; p.headZ += sjk * 0.22 * Math.sin(t * 23 + ph);
+    p.spineX += sjk * 0.18; p.chestX -= sjk * 0.06;
+    p.shLZ -= sjk * 0.30; p.shRZ += sjk * 0.30;
+    p.elL = Math.max(0, p.elL - sjk * 0.35 + q2); p.elR = Math.max(0, p.elR - sjk * 0.35 - q2);
+    p.wrL += sjk * 0.3; p.wrR += sjk * 0.3;
+    p.knL -= sjk * 0.15; p.knR -= sjk * 0.15;
+    p.anL += sjk * 0.12; p.anR += sjk * 0.12;
+    p.chestY += sjk * 0.12; p.pelvisY -= sjk * 0.10;
+  }
   return { hipsY: B.legLen, lean: 0 };
 }

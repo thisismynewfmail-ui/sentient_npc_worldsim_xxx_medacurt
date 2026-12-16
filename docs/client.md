@@ -323,7 +323,8 @@ reduced past 48 m (the plate's glow only) and gone past 72 m; each stand updates
   (`bobAt`, at most 6 cm) and the tilt about the hips are applied to the model. `person.js` calls `displayPose` after the
   emotion layer: arms held out by the cuffs (`shLZ = -(0.20 + arm*2.40)`, signs in the file's header), legs by
   `legEff * 0.5`, thighs forward by the hip bend, the torso leaning back against them; the person's own state on top -
-  a struggle pulls against the cuffs (`sg`, swing rates by mode), a flinch when the flare jumps (`fl`), sagging limp
+  a struggle pulls against the cuffs (`sg`, swing rates by mode), a flinch when the flare jumps (`fl`), the shock jerk
+  (`sj`: the head snaps back, the back arches, the limbs clench and throw - the panel's Shock setting), sagging limp
   (`sa`), the head bowed, lifted, lolling or thrashing by mode, eyes shut or half-lidded (`ey`), a tremble with fear or
   strain past half. It poses from what the field really holds (`disp.cur`, the server's ramped and room-limited values),
   not from the settings, so a late joiner or a room limit never shows a pose the person isn't in; this browser's own panel

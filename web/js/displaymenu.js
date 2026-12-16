@@ -134,6 +134,8 @@ class DisplayMenu {
     }
     s.appendChild(h('div', { class: 'dp-row' }, h('span', { class: 'dp-l' }, 'Cuff style'), style, h('span', { class: 'dp-v' })));
     this.ctl.cuffs = { set: (v) => { for (const k in this.styleIn) this.styleIn[k].checked = k === v; } };
+    this._select(s, 'shock', 'Shock', 'A jolt of current through them on this interval (Off leaves it alone). They feel it - '
+      + 'a jump, a cry, and they will remember who set it', (v) => (v === '0s' ? 'Off' : 'Every ' + v.replace('s', ' second') + (v === '1s' ? '' : 's')));
     // the field
     s = sec('Field', 'spark');
     this._colour(s, 'color', 'Energy colour', 'The cuffs, tethers, rings and the plate\'s glow');
@@ -198,11 +200,20 @@ class DisplayMenu {
     this.ctl[k] = { el: r, out, note, set: (v) => { r.value = PCT.has(k) ? Math.round(v * 100) : v; } };
   }
 
-  _check(parent, k, label, tip) {
-    const c = h('input', { type: 'checkbox', 'data-k': k, title: tip || '' });
+  _check(parent, k, label, tip) {    const c = h('input', { type: 'checkbox', 'data-k': k, title: tip || '' });
     c.addEventListener('change', () => this._edit({ [k]: c.checked }, true));
     parent.appendChild(h('div', { class: 'dp-row' }, h('span', { class: 'dp-l', title: tip || '' }, label), h('div', { class: 'dp-ctl' }, c), h('span', { class: 'dp-v' })));
     this.ctl[k] = { el: c, set: (v) => { c.checked = !!v; } };
+  }
+
+  // a dropdown over the spec's enumerated values (fmt: how the panel words an option)
+  _select(parent, k, label, tip, fmt) {
+    const sp = DP.SPEC[k];
+    const c = h('select', { 'data-k': k, title: tip || '' });
+    for (const v of sp[1]) c.appendChild(h('option', { value: v }, fmt ? fmt(v) : v));
+    c.addEventListener('change', () => this._edit({ [k]: c.value }, true));
+    parent.appendChild(h('div', { class: 'dp-row' }, h('span', { class: 'dp-l', title: tip || '' }, label), h('div', { class: 'dp-ctl' }, c), h('span', { class: 'dp-v' })));
+    this.ctl[k] = { el: c, fmt, set: (v) => { c.value = sp[1].includes(v) ? v : sp[4]; } };
   }
 
   _colour(parent, k, label, tip, extra) {
@@ -244,6 +255,8 @@ class DisplayMenu {
     out('leg', pct(c.leg), Number.isFinite(ll) && ll < c.leg - 0.005 ? 'drawn in to ' + pct(ll) + ': walls too close' : '');
     out('hip', sgn(Math.round(c.hip)) + '°', c.hip > 0 ? 'thighs drawn forward' : c.hip < 0 ? 'arched back' : 'straight');
     out('slack', pct(c.slack));
+    const sc = this.ctl.shock;
+    out('shock', sc && sc.fmt ? sc.fmt(c.shock) : c.shock, c.shock !== '0s' ? 'they feel every one' : '');
     out('glow', pct(c.glow), c.glow > 0.85 ? 'glaring: hard on their eyes' : '');
     out('veil', pct(c.veil));
     out('pulse', c.pulse.toFixed(2) + ' Hz', c.pulse > 1.5 ? 'a throb they feel in their head' : '');
