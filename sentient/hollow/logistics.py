@@ -20,8 +20,7 @@ GULLET = B.bid("hollow_gullet")
 VAULT = B.bid("hollow_vault")
 DIRS = B.DIRS
 BELT_SPEED = 1.1               # blocks per second along a belt
-WATCH_R = 96.0                 # a gem comes down the line when the player is this near its hive (else: straight to a vault);
-                               # a v2 hive's reach + 30 when that is farther
+WATCH_R = 96.0                 # a gem comes down the line when the player is this near its hive (else: straight to a vault)
 Q_MAX = 400                    # the vault queue keeps at most this many stacks (the oldest are lost: eaten by the hive)
 
 
@@ -81,28 +80,6 @@ class Logistics:
         if q:
             hive["vault_q"] = self._into_vaults(hive, list(q))
 
-    @staticmethod
-    def watch_r(hive):
-        return max(WATCH_R, float(hive.get("r", 0.0) or 0.0) + 30.0)
-
-    @staticmethod
-    def sweeps(hive):
-        """Where items on the hive's belts are looked for: (centre, radius) - v1 60 round the surface centre; v2 every belt
-        line's box + 4 (its lines lie on decks 2 and 3, far from the surface centre)."""
-        lines = (hive.get("a") or {}).get("belt_lines")
-        if not lines:
-            return [((hive["x"], hive["y"], hive["z"]), 60.0)]
-        out = []
-        for ln in lines:
-            cs = ln.get("cells") or ()
-            if not cs:
-                continue
-            lo = [min(c[k] for c in cs) for k in range(3)]
-            hi = [max(c[k] for c in cs) + 1 for k in range(3)]
-            ctr = tuple((lo[k] + hi[k]) / 2.0 for k in range(3))
-            out.append((ctr, math.dist(lo, hi) / 2.0 + 4.0))
-        return out or [((hive["x"], hive["y"], hive["z"]), 60.0)]
-
     # ------------------------------------------------------------------ the line
     def drop_on_line(self, hive, item, near):
         """A made thing (a gem from a gland) put on the belt nearest `near` (a cell) - watched near the player - or straight
@@ -110,7 +87,7 @@ class Logistics:
         p = self.s.player
         belts = (hive.get("a") or {}).get("belts") or ()
         w = self.s.world
-        if belts and math.hypot(hive["x"] - p.pos[0], hive["z"] - p.pos[2]) < self.watch_r(hive):
+        if belts and math.hypot(hive["x"] - p.pos[0], hive["z"] - p.pos[2]) < WATCH_R:
             best = None
             for b in belts:
                 d = (b[0] - near[0]) ** 2 + (b[2] - near[2]) ** 2 + (b[1] - near[1]) ** 2 * 4
@@ -132,21 +109,11 @@ class Logistics:
         p = self.s.player
         ents = self.s.entities
         for hive in H.hives.values():
-            if hive.get("dead") or math.hypot(hive["x"] - p.pos[0], hive["z"] - p.pos[2]) > self.watch_r(hive) + 40:
+            if hive.get("dead") or math.hypot(hive["x"] - p.pos[0], hive["z"] - p.pos[2]) > WATCH_R + 40:
                 continue
             a = hive.get("a") or {}
             g = a.get("gullet")
-            sw = self.sweeps(hive)
-            found = sw[0] if len(sw) == 1 else None
-            if found is not None:
-                lst = ents.near(found[0], found[1])
-            else:
-                seen = {}
-                for ctr, rad in sw:
-                    for e in ents.near(ctr, rad):
-                        seen[e.id] = e
-                lst = list(seen.values())
-            for e in lst:
+            for e in ents.near((hive["x"], hive["y"], hive["z"]), 60.0):
                 x, y, z = int(math.floor(e.pos[0])), int(math.floor(e.pos[1] - 0.05)), int(math.floor(e.pos[2]))
                 bid = w.get(x, y, z)
                 if bid == BELT:
