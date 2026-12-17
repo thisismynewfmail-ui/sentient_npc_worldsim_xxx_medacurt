@@ -6215,6 +6215,31 @@ class NPCManager:
             n.d["app_v"] = n.d.get("app_v", 0) + 1
             self.s.app.broadcast({"t": "npc_look", "id": n.id, "app": n.appearance()})
             self._perceive(n, now)
+        elif op == "take_everything":
+            # F6: everything they carry and everything they wear comes off and goes into the player's pack (the
+            # player's own inventory window is open below the panel; this is the fast way to empty a person)
+            p = self.s.player
+            moved = 0
+            for i, s in enumerate(n.inv.slots):
+                if s:
+                    left = p.inv.add(s)               # add copies; the leftover (None: all of it fitted) stays with her
+                    n.inv.slots[i] = left
+                    moved += s["n"] - (left["n"] if left else 0)
+            for slot in list(n.outfit.keys()):
+                it = n.outfit[slot]
+                if it:
+                    left = p.inv.add(it)
+                    n.outfit[slot] = left
+                    moved += it["n"] - (left["n"] if left else 0)
+                    if left is None:
+                        del n.outfit[slot]
+            if moved:
+                n.d["app_v"] = n.d.get("app_v", 0) + 1
+                self.s.app.broadcast({"t": "npc_look", "id": n.id, "app": n.appearance()})
+                n.mind.feel("surprise", 0.6, p.id, "everything I had is gone - they took it all", None, now)
+                self.say(n, "Hey! That was all mine!")
+                self._perceive(n, now)
+            self.s.push_inventory(conn)
         elif op == "give_item":
             k = msg.get("item")
             if I.get(k):

@@ -389,24 +389,28 @@ export class Admin {
     const b = clear(this.live);
     b.appendChild(h('div', { class: 'muted' }, `${titleCase(d.profession || '')} • ${d.town || ''} • ${d.activity || ''}`));
     const minor = (d.age ?? 30) < 18;
-    b.appendChild(h('h3', {}, minor ? 'Clothing (children\'s clothing can\'t be changed)' : 'Clothing (click to take off / put on; the hat slot shows or hides the hair under it)'));
+    b.appendChild(h('div', { class: 'row', style: { marginTop: '8px' } },
+      h('button', { class: 'btn small', title: 'Everything they carry and everything they wear, straight into your pack', onclick: () => send('take_everything') }, icon('hand'), 'Take everything')));
+    b.appendChild(h('h3', {}, minor ? 'Clothing (children\'s clothing can\'t be changed)' : 'Clothing (drag to or from your own; double-click to take off / put on; the hat slot shows or hides the hair under it)'));
     const of = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(5, 46px)' } });
     for (const s of SLOTS) {
       const it = (d.outfit || {})[s];
-      const el = h('div', { class: 'slot' + (it ? '' : ' empty-slot') + (minor ? ' locked' : ''), 'data-hint': s.replace('_', ' '), title: minor ? (it ? it.name : '') : it ? 'Remove ' + it.name : 'Put on a ' + s.replace('_', ' ') + ' from their inventory' });
-      if (it) for (const c of slotContent(g, it)) el.appendChild(c);
-      if (!minor) el.addEventListener('click', () => send('toggle_slot', { slot: s }));
-      of.appendChild(el);
+      if (minor) {
+        const el = h('div', { class: 'slot' + (it ? '' : ' empty-slot') + ' locked', 'data-hint': s.replace('_', ' '), title: it ? it.name : '' });
+        if (it) for (const c of slotContent(g, it)) el.appendChild(c);
+        of.appendChild(el);
+        continue;
+      }
+      of.appendChild(g.ui.slot('p:' + d.id + ':' + s, it, { hint: s.replace('_', ' '), ondbl: () => send('toggle_slot', { slot: s }) }));
     }
     b.appendChild(of);
-    b.appendChild(h('h3', {}, 'Inventory'));
+    b.appendChild(h('h3', {}, 'Inventory (drag to or from your own)'));
     const inv = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(7, 46px)' } });
     ((d.inv && d.inv.slots) || []).forEach((it, i) => {
-      const el = h('div', { class: 'slot' + (it ? '' : ' empty-slot'), title: it ? 'Click to remove' : '' });
-      if (it) { for (const c of slotContent(g, it)) el.appendChild(c); el.addEventListener('click', () => send('remove_item', { slot: i })); el.onmouseenter = () => g.ui.showTip(it, undefined, el); el.onmouseleave = () => g.ui.hideTip(); }
-      inv.appendChild(el);
+      inv.appendChild(g.ui.slot('n:' + d.id + ':' + i, it));
     });
     b.appendChild(inv);
+    b.appendChild(this._playerInv());
     const giveIn = h('input', { type: 'text', placeholder: 'give item id', list: 'itemlist', style: { width: '170px' } });
     giveIn.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter') { send('give_item', { item: giveIn.value.trim(), n: 1 }); giveIn.value = ''; } });
     const money = h('input', { type: 'number', value: Math.round(d.wallet || 0), style: { width: '90px' } });
@@ -450,6 +454,42 @@ export class Admin {
       this.ufoWhy.classList.toggle('no', !u.ok);
       if (why) this.ufoWhy.append(icon(u.ok ? 'hive' : 'warn'), h('span', {}, why));
     }
+  }
+
+  // ------------------------------------------------------------------ the player's own inventory, below the NPC's
+  // (the same slots as the Inventory window, so the drag system works between them: ui.slot's addresses, the
+  // mouseup's xfer, shift-click's quick move, and the server's _ref knows 'i:'/'o:' as always)
+  _playerInv() {
+    const sec = h('div', { style: { marginTop: '10px' } });
+    this._piv = sec;
+    this._pivKey = null;
+    this._renderPlayerInv();          // build it now (the section is about to be appended; render direct, no isConnected guard)
+    return sec;
+  }
+
+  refreshPlayerInv(force) {
+    if (!this._piv || !this._piv.isConnected) return;     // live pushes only while the panel is on screen
+    const inv = this.game.inv;
+    const key = JSON.stringify([inv.slots, inv.outfit, inv.wallet]);
+    if (!force && key === this._pivKey) return;
+    this._pivKey = key;
+    this._renderPlayerInv();
+  }
+
+  _renderPlayerInv() {
+    const g = this.game, inv = g.inv;
+    const b = clear(this._piv);
+    b.appendChild(h('h3', {}, 'Your inventory (drag between yours and theirs)'));
+    const of = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(5, 46px)' } });
+    for (const s of SLOTS) of.appendChild(g.ui.slot('o:' + s, (inv.outfit || {})[s], { hint: s.replace('_', ' ') }));
+    b.appendChild(of);
+    const grid = h('div', { class: 'slots', style: { gridTemplateColumns: 'repeat(6, 46px)', marginTop: '6px' } });
+    for (let i = 0; i < 36; i++) grid.appendChild(g.ui.slot('i:' + i, (inv.slots || [])[i], { cls: i < 9 ? 'hot' : '' }));
+    b.appendChild(grid);
+    b.appendChild(h('div', { class: 'row', style: { marginTop: '6px' } }, h('span', { class: 'muted' }, 'Purse: ' + Math.round(inv.wallet || 0)),
+      h('button', { class: 'btn small', style: { marginLeft: 'auto' }, onclick: () => g.link.send({ t: 'inv', op: 'sort' }) }, icon('sort'), 'Sort')));
+    b.appendChild(h('div', { class: 'muted', style: { fontSize: '11px', marginTop: '4px' } },
+      'Drag items and garments between your pack and theirs • Shift-click: quick move • Drop outside: throw'));
   }
 
   // ------------------------------------------------------------------ per frame (while the admin camera is drawn)

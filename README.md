@@ -78,7 +78,9 @@ kept as a spot): click one and the map takes you to it with its travel panel ope
 **Creative mode (F4)** keeps your hunger, thirst, stamina, health and the rest full. In creative mode, look at
 someone and press **J** to draw them into a capsule - it goes into the canister on the right of the screen (up
 to six) - choose one with **Page Up / Page Down** and press J again while looking at a spot to set them down
-there, like placing a block. They come out dazed, with no idea how they got there - and someone who finds
+there, like placing a block. J at an NPC Display Stand puts them in its field, and J at any of the Hollow's devices
+that hold people (docs/hollow.md) puts them in a free place in it - the device takes them exactly as its own
+keepers would, and gives them up the same way. They come out dazed, with no idea how they got there - and someone who finds
 themselves set down somewhere strange (more so among strangers dressed exactly like them, or shut in) starts
 to wonder whether they are being held.
 
