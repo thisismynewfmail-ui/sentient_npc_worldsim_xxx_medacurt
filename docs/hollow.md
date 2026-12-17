@@ -311,6 +311,10 @@ reported and its basic kind stays). Hooks, all guarded:
 `Devices.put(n, dev_id, slot, by, how)` (in the world) and `put_record(nid, ...)` (out of it) check the hard rules,
 strip her (an Eat's food goes back in her pocket first), set `n.d["ahold"]` and `dev["occ"]`, mirror the index,
 start the `Held` action (`ahold_ok`; `hooks.switch_ok` refuses every other action while held) and tell the browsers.
+`Devices.place_from_capsule(conn, cell, nid)` is the player's door: creative mode's J at a device that holds people
+(`Session._m_capsule` op `hdev`, the same gesture as the Display Stand's) activates the chosen capsule's person at the
+anchor and hands her to `put` with `how="capsule"` - the kind's own rules decide (adult women only, no failing
+body outside a recovery kind, a free place, the panel's reach); a refusal says so and the canister keeps her.
 `transfer` moves her between devices without a release reaction; `release(n, why, by)` / `release_record` let her go
 (set down at the device's stand) and hand her mind its reaction (`captive_mind.on_release`); freed or rescued from the
 loom or the wheel the crown is prised off with her, in the world (`holds.crown_off`) and out of it

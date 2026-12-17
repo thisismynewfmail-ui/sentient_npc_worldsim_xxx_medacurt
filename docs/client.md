@@ -137,7 +137,15 @@ over it (`{op: 'ufo_fly', pos: [x, z]}`). The selected person's panel (built onc
 on every `npc_inspect`, 1.5 s) has an **Alien abduction (UFO)** button built once and brought up to date from the
 reply's `ufo: {ok, why, hive}` (`_refreshUfo`): enabled, it asks first (`uiConfirm`) and sends
 `{t: 'npc_admin', id, op: 'ufo_abduct'}`; disabled, the reason is written under it (a disabled button's tooltip is
-easily missed). No reply field (a server without the Hollow) or someone under 18: no button at all.
+easily missed). No reply field (a server without the Hollow) or someone under 18: no button at all. Below it the panel
+shows the person's **clothing and inventory** as the same draggable slots the Inventory window uses (`ui.slot`, addresses
+`p:<id>:<slot>` / `n:<id>:<slot>`), and under them **your own inventory** (`_playerInv`, the player's `i:`/`o:` addresses
+as always) so things drag between the two: the drag system's mouseup sends `{t: 'inv', op: 'xfer', a, b, n}` and the
+server's `_ref` resolves both sides (the `n:`/`p:` kinds carry the person so they notice a thing move, `_npc_notice`).
+Double-click a slot for its old click action (take off / put on / remove); shift-click is the quick move. A **Take
+everything** button above the clothing grid (`{op: 'take_everything'}`) empties every pocket and every garment into your
+pack in one go - what doesn't fit stays with them, and they notice either way. The panel's own part refreshes on every
+`npc_inspect`; your part refreshes whenever the server pushes the inventory (`game.js` calls `admin.refreshPlayerInv`).
 
 **Windows.** Every window opens with a small spring (`.win`), its title icon and its tabs' icons; buttons carry the icon
 of what they do. The 18+ notice, the menu (the Rust & Bloom emblem and buttons), the New World screen, the pause menu,
@@ -287,7 +295,9 @@ capsule canister appears on the right
 renderer; the chosen one is highlighted). Page Up / Page Down (`capsule_prev` / `capsule_next`, rebindable)
 move the choice (`Game.capSel`); J (shared with the journal; in creative mode it is the capsule key) catches the
 person under the crosshair (`{t: 'capsule', op: 'capture', id}`) or, if nobody is targeted, sets the chosen one
-down at the block face you look at (`op: 'release'` with their `id`, like placing a block). `capsule_in` / `capsule_out` effects draw a glowing sphere streaking into you or bursting open.
+down at the block face you look at (`op: 'release'` with their `id`, like placing a block). J at an NPC Display Stand
+(`op: 'display'`) and J at one of the Hollow's devices that hold people (`op: 'hdev'`, the same block face) put the chosen
+one in; an empty canister at either, with someone already held, catches them instead. `capsule_in` / `capsule_out` effects draw a glowing sphere streaking into you or bursting open.
 
 **Flying** (creative only): a double-press of Space - two presses within 320 ms, timed by the keys themselves
 (`Input.doublePressed`, so it works at any frame rate) - takes off; another double-press lands. `Player._flyStep` moves
@@ -735,7 +745,8 @@ really differs from the one already shown (a rebuild restarts their animation).
 ## Nothing stays stuck on screen
 
 `UI.closeAll` closes every window on its own (one failing can't stop the rest), hides the tooltip and cancels a
-drag; `UI.tick` (every frame) hides a tooltip whose element has gone and drops a drag whose window closed; a
+drag; `UI.tick` (every frame) hides a tooltip whose element has gone and drops a drag whose own root closed - a window
+OR a panel, since the F6 panel is a panel and its drags must survive a frame with no windows open; a
 conversation window closes itself when its person dies, vanishes or walks off; and leaving a world shuts the
 debug views down completely (`Debug.shutdown`: the F10 overlay, its labels and scan lines).
 

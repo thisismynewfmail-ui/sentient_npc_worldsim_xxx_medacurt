@@ -630,6 +630,13 @@ class Session:
             except (KeyError, TypeError, ValueError, OverflowError):
                 return
             self.displays.place_from_capsule(conn, cell, msg.get("id"))
+        elif op == "hdev":
+            # J at one of the Hollow's devices: the chosen capsule's person into a free slot (hollow/devices.py)
+            try:
+                cell = (int(msg["x"]), int(msg["y"]), int(msg["z"]))
+            except (KeyError, TypeError, ValueError, OverflowError):
+                return
+            self.hollow.devices.place_from_capsule(conn, cell, msg.get("id"))
         self.send_capsules()
 
     def player_state(self):
