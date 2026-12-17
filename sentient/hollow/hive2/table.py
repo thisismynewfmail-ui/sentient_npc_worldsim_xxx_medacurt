@@ -30,7 +30,7 @@ BASE = {
     "tally": (1, 1, 1), "shelfward": (2, 4, 6), "censer": (1, 2, 2), "ignition": (1, 1, 1), "orrery": (1, 2, 3),
     "spinneret": (1, 2, 2), "thorn": (1, 2, 3), "bellows": (2, 3, 4), "bloom": (1, 1, 2), "orchard": (1, 1, 2),
     "arbour": (1, 1, 2), "galvanic": (1, 1, 2), "stepmill": (1, 1, 1), "galley": (1, 1, 1), "yoke": (1, 2, 2),
-    "palate": (1, 2, 3), "somnarium": (1, 2, 3),
+    "palate": (1, 2, 3), "somnarium": (2, 3, 5),
     # tier B
     "carillon": (1, 1, 1), "drover": (1, 1, 1), "lavage": (1, 1, 2), "ganglion": (3, 3, 5),
     # tier C
@@ -51,7 +51,7 @@ PLUS = {   # medium and large hives only; ("large", n): large hives only
     "choir": {"ganglion": 2, "consoler": 2, "murmur": 1, "organ": 2},
 }
 GROW = {"frame": 2, "orrery": 1, "spinneret": 1, "thorn": 1, "bellows": 2, "bloom": 1, "orchard": 0, "arbour": 1,
-        "galvanic": 1, "yoke": 0, "somnarium": 1, "loom": 2, "cocoon": 1, "organ": 0, "shelfward": 2, "cradle": 1,
+        "galvanic": 1, "yoke": 0, "somnarium": 0, "loom": 2, "cocoon": 1, "organ": 0, "shelfward": 2, "cradle": 1,
         "palate": 0}
 VAULTS = {"small": 8, "medium": 10, "large": 10}       # ossuaries on the Vault Hall's wall
 

@@ -28,6 +28,7 @@ import heapq
 import math
 
 from ..world import blocks as B
+from . import ADULT
 from .hive2.graph import RoomIndex, seg_rule, is_door, is_flight, DOOR_SEG
 
 DOOR_BID = B.bid("hollow_door")
@@ -44,6 +45,8 @@ KEEPER = {"key": True, "slack_ok": False, "capsule": False}         # the hive's
 CAPTIVE = {"key": False, "slack_ok": True, "capsule": False}        # a captive making for the way out
 CALLED = {"key": False, "slack_ok": False, "capsule": False}        # a captive walked by a call: never through a door
 SURFACE_ROOMS = ("courtyard", "outside")
+MINOR_PAD = 8.0                  # (audit C1(b)) a walker under ADULT is never routed within this of a hive: its compound,
+                                 # its rooms on every deck (who["age"])
 
 
 class Leg(tuple):
