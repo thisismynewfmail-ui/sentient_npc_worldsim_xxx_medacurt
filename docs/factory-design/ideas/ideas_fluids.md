@@ -189,81 +189,13 @@ Rates are per game hour (50 clock seconds) unless a line says otherwise.
 
 ## 5. The Brine Sudarium (kind: sudarium)
 
-*Esheirn-Oss - 'the salt kiln'*
-
-**Lens.** Fluids and tissues: sweat - its salts, and the body's scent.
-
-**Purpose.** Lumen runs through the hive's conduits as a bioelectric charge in a fluid that must be salt, and salt is scarce underground. The Sudarium sweats captives in hot fog; their sweat runs down grooved ribs to gutters and pans where it boils down to brine, the conduits' electrolyte (with brine full, every device's power draw is x0.9). The oily fraction skimmed off the pans is musk, human scent: Masks anoint themselves so they smell like the men they pretend to be.
-
-**Inputs.** Heat from the kiln heart (power 0.06 a chamber - a power hog, the first device the Cantor sheds when power falls under 0.3); water (Exhalarium condensate) and salted gel to keep them drinking; 4 captives on the bench - calm ones make clean musk (fear sours it).
-
-**Outputs.** Sweat about 0.45 L per woman per game hour -> brine (1 unit a litre, hive brine cap 100; conductance st.cond 0..1 sets the draw factor 1 - 0.1 x cond); musk 1 vial per 6 woman-hours x (1 - fear) for quality, to the Mask Wing's shelf (a Mask anointed builds suspicion x0.85 as fast); salt crust raked by Drones (Hive Salt item).
-
-**Hold.** Seated on a long ribbed resin bench along the chamber's back wall, wrists banded to armrest ridges, shins banded; beside each head a drip-spout of salted water she may drink from or refuse. 4 slots. Pose: seated.
-
-**Body.** Chamber air 46 C and humid (sweat evaporates half as well; needs a per-kind air and temperature band): heat stress 0.6-0.85, core 38.2-38.6 C, pulse +15; thirst +0.12/h (the spout gives back 0.08 if she drinks); salt deficit (new med.salt) +0.06/h -> calf and shin cramps and a headache past 0.3; clothes soaked (wet 0.9), hygiene falling. Safety: at 38.8 C the chamber vents to 30 C until she is under 38.0; thirst 0.85, any dehydration, salt 0.45 or consciousness under 0.6 end the session; 2-hour sessions with a 1-hour cool-down in cold mist. Recovery: salt -0.4 a game day with gel. Released into cold air in wet clothes she shivers and can chill (body.wet).
-
-**Mind.** The suffocating closeness, sweat stinging her eyes, the hiss of the pans, the smell of hot salt, an orange darkness. Side by side on the bench the women talk; a brave one starts a song or a count and the others' stress falls (a social coping her mind can choose and others can join); refusing the spout is an act of will that ends the session early at a cost. The vent's cold blast is a hope she waits for. Modes: endure, gasp, sing, count, plead, despair. Events: heat, cramp, vent, sting.
-
-**Machine look.** 6 wide, 3 deep, 4 high a chamber: ribbed bone walls glazed with resin, every rib grooved with runnels to a gutter; salt crusting white like frost on the ribs; dripping bone stalactites; behind a glass wall the kiln heart, a swollen orange-glowing organ in a cage breathing heat through vents; outside, evaporating pans of hot chitin where white salt sheets crystallise and musk is skimmed with bone spoons; a seal-door with a fogged window. st {heat, fog 0..1, crust 0..1, brine, musk, vent}.
-
-**Animation.** Fog swirling (particles) lit by the heart's slow orange beat; runnels glistening down the grooves; pans bubbling; salt crystals growing on the ribs; the vent's sudden cold white plume clearing the fog. Them: breathing hard through open mouths, heads lolling, clothes darkening with sweat, faces turned to the spout or to each other, mouths moving in a song, shivering in the cool-down.
-
-**Aliens.** Drones rake salt from the pans; Masks stop at the musk shelf before a lure while musk is stocked (a Mask without it draws suspicion faster); Keepers bring calm, hushed women (the hive learned that fear sours the musk), so a Hush Cradle stint often comes first; Wrights feed the kiln heart lumen; when power runs low the Cantor shuts the Sudarium first.
-
-**Player controls.** Panel: chamber temperature and humidity dials, four small core thermometers, thirst and salt meters, pulses, brine level, musk vials, kiln output. Vent lever (always); kiln damper (down only); Douse the heart - open the inspection hatch, pull its fuel cell (a lumen cell the player keeps), close the damper - no heat until a Wright refuels it (alarm +0.05 when found); the door will not open until the chamber has vented ('scalding steam'). Release each woman (her clothes are soaked: 'she'll need warmth'). Take: Hive Salt, musk vials.
-
-**Events.** The heart overheats (a surge: automatic vent); pans boil dry (salt cakes; a Drone clears them); a cramp; power loss: the heart cools and the bench bands release at 0.05; a song spreading along the bench - and a Keeper coming to see why the yield fell.
-
-**Synergy.** The lumen conduits and the hive's power (cheaper draw with brine); saline for the Haem Orrery and the Concordance; Exhalarium water; the Masks (musk) with the Lachrymatory and the Unction Shroud; the Hush Cradle (calm donors); the Lumen Dynamo hall (brine piped straight into the conduits).
-
-**Sound.** The low roar of the kiln heart; steam hiss; the drip and trickle of runnels; bubbling pans; the vent's whoosh; heavy breathing; a low song.
-
-**Placement.** The Kiln Deck beside the power core (the dynamo hall), brine pipes into the conduit trunk; 1-2 chambers of 6x3 plus pans 4x2.
-
-**Complexity.** Medium-high: per-kind air temperature, humidity and temperature band, a 4-slot social device, wet clothes, the salt field, the brine power factor, musk and a Mask anoint stop; browser fog, kiln glow, wet clothing.
-
-**Why build it.** The green conduits carry salt sweated out of women: the factory's power grid is made of their bodies. And the bench is a social space where emergent solidarity - songs, shared counting, refusing water - plays out under the heat.
+*Not kept* (#5; selection section 9) - dropped at the content boundary: a hall of women sweating in hot fog risks a titillating read; salt comes from the Palate's gut crust instead. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 
 ## 6. The Lachrymatory (kind: lachrymatory)
 
-*Nyrahl-Ithe - 'the grief well'*
-
-**Lens.** Fluids and tissues: tears, reflex and emotional.
-
-**Purpose.** A Mask's grown face has eyes but no working tear glands: the eyes dry, the blinks go wrong (the long stares and slow blinks people notice at night) and the face cracks round the eyes. Human tears fix it: a Mask with tears in its eyes blinks like a man and its face wears slower. Grief tears, the hive learned, let a Mask weep convincingly in a lure. The Lachrymatory draws reflex tears with an irritant mist, and grief tears by showing her the faces of her adult kin and friends that the Memory Loom read out of her.
-
-**Inputs.** Power 0.015. For grief tears, her read profile (hive faces and lures from the Memory Loom: adult kin and friends only). A captive not dazed from the Memory Loom; one grief session a game day.
-
-**Outputs.** Reflex tears about 1.2 ml a game hour, +0.5 ml/h grief tears while images play, collected bead by bead into a glass rosary (0.5 ml a bead; grief beads dusky) -> hive tears. A Mask takes 2 beads before a lure: the suspicion it raises builds x0.8 for 2 game days and its face wears x0.85; a grief bead lets it weep in its story (mask_lure_injured or a kin lure): willingness +0.1. Surplus beads harden into tear pearls (a valuable item, 1 per 20 beads) in the Rime Vault.
-
-**Hold.** Seated upright, the back of her head cupped by a padded bone headrest, a soft resin band across the brow, wrists banded to the armrests; two small glass cups rest on her cheekbones at the outer corners of the eyes, never touching the eye; a curved glass lens a hand's width before her face. 1 slot. Pose: seated.
-
-**Body.** Mild eye irritation from the mist (head pain 0.05-0.1, stinging events), tears, a running nose, thirst +0.01/h. Safety: the mist stops at head pain 0.2 and after 2 game hours; the eyes are rinsed with clean water at the end; the cups never touch the eye; no grief images within a game hour of the Memory Loom. Recovery: minutes. The cost is to her mind: each grief session adds a little to her lasting harm (hollow_scar, which halves in 5 days).
-
-**Mind.** The sting and the blur; then her mother's, her sister's, her friend's face on the glass, rendered from her own memory, speaking without sound. Grief, and rage at the manipulation. She can refuse to cry (ah['dry'], from her willpower: the grief tears stop, the reflex tears still come - an act of will that works). She may talk to the face and say their names. If a face shown is one the hive holds in its own halls, she knows her sister is here: her mind changes - she calls for her, watches for her at every transfer, plans to find her. Modes: sting, weep, sob, dry_defiance, talk_to_face, despair. Events: mist, image, bead, recognise.
-
-**Machine look.** 2x2, 3 high: a tall chair of pale bone with a crown of fine bone filaments arching over the head like a reliquary; the curved lens glowing faint blue-green with the image (the Memory Loom's img vocabulary); a fleshy mist bud above it; the two cheek cups with silver capillary threads running down to the rosary - a long strand of hollow glass beads looped on bone pegs down the chair and across the wall, filling one by one, some clear, some dusky; behind, a glass cabinet of filled rosaries, hundreds of beads catching the light. st {mist, img, beads 0..1, grief}.
-
-**Animation.** The bud puffs a faint plume every few seconds; images fade in and out on the lens; beads fill in sequence and the strand advances a peg with a click; the crown's filaments tremble with her sobs. Her: rapid blinking, a wet glint on her cheeks, lips trembling, the head straining away from the lens within the band, shoulders shaking on sobs, then stillness and a set jaw (dry defiance).
-
-**Aliens.** Masks stop at the Lachrymatory's shelf for beads before going out (from their mission state); Keepers bring women whose kin were read, ranked highest for grief tears; the Cantor raises its use when the towns' suspicion of its Masks climbs (alien_actions.suspicion); a Wright changes the strands; Drones carry full strands to the Mask Wing and the vault.
-
-**Player controls.** Panel: tear flow, eye irritation, bead count, a grief index (from her emotions), a small preview of the lens ('her sister, Anna') and, when that face is a captive here, where she is held ('Hall 2, frame 4') - rescue intelligence. Mist valve (off); Darken the lens (stops the images); Rinse her eyes (ends the sting at once); lift the cups, then release the brow band and wrists - free. Shatter the rosary (sabotage: the hive's beads lost, the Masks blink wrong in the towns; alarm +0.03 when found). Take: tear pearls, bead strands.
-
-**Events.** A sob fit slips the cups (pause); dry defiance (the yield drops - the hive notes her); the kin recognition; a strand breaks and beads scatter with a tinkle (Drones gather them); power loss: lens dark, mist off, bands released at 0.05; lost beads raise the towns' suspicion of the Masks.
-
-**Synergy.** The Memory Loom (faces, kin), the Masks (suspicion, lure willingness, face wear), the Skin Vat (fewer regrown faces), the town watch's suspicion, the Echo Cistern (a stolen voice and real tears in the same lure), the Hush Cradle (deeply hushed women weep less: conditioning and grief pull against each other), the Brine Sudarium's musk and the Unction Shroud (the Mask's toilette).
-
-**Sound.** The soft hiss of the mist bud; a bell-like tink as the strand advances; quiet sobbing; a thin whine as an image forms; a crystalline chime from the rosary cabinet.
-
-**Placement.** The Mask Wing (the Toilette) beside the Skin Vat and the quarters: a quiet, chapel-like room of 3-4 chairs facing a wall of rosaries; 2x2 each.
-
-**Complexity.** Medium: tear rates, images reusing the Memory Loom's, the kin-recognition hook in the captive mind, a Mask anoint stop with suspicion and wear modifiers; browser lens images and a filling bead strand.
-
-**Why build it.** The coldest idea in the set - grief harvested to fake grief - and it ties the Memory Loom, the Masks, the lures and the towns' suspicion into one loop, while the kin recognition turns captives' relationships inside the hive into emergent drama.
+*Not kept* (#6; selection section 9) - dropped at the content boundary: it makes distress on purpose its product (grief drawn by images of kin). Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 
@@ -309,41 +241,7 @@ Rates are per game hour (50 clock seconds) unless a line says otherwise.
 
 ## 8. The Graft Trellis (kind: trellis)
 
-*Kaeivrek-Rau - 'the skin orchard'*
-
-**Lens.** Fluids and tissues: skin cells cultured off-body, nourished by her plasma and warmed by her heat.
-
-**Purpose.** The Skin Vat grows one Mask's face over a game day from almost nothing; a growing hive needs faces in bulk. The Trellis grows sheets of skin started from follicle cells (from the Keratin Comb) on frames of bone. A seated woman's blood nourishes them through a membrane - nutrients cross into the broth, the culture's wastes cross back for her liver and kidneys to clear - and her warmth, carried by the broth through a coil at her back, keeps it at blood heat. The sheets, vellum, go to the Skin Vat.
-
-**Inputs.** Power 0.015. Follicle cells (Keratin Comb), one vial per new frame. Fever heat from the Fever Thorn's root-veins (less of her own heat is needed). A captive with culture load (new med.foul) under 0.1 and hunger under 0.4.
-
-**Outputs.** One vellum sheet per 8 culture-hours per frame, 6 frames a trellis -> hive vellum. With 2 vellum the Skin Vat grows a face in a quarter of the time and two at once; surplus vellum, with silk, regrows broken flesh blocks and walls.
-
-**Hold.** Seated in a deep bone chair at the trellis's root, her back against a warm ribbed coil plate; the left forearm in a translucent exchanger sleeve - a line into a vein and a glass coil round a membrane (120 ml of her blood circulates in it; none leaves her otherwise); wrists and shins banded. 1 slot. Pose: seated.
-
-**Body.** Hunger +0.03/h (glucose and amino acids cross out; the device feeds her gel); heat drawn 40-60 W -> core -0.4 C and shivering at times (the coil never lets her under 36.0; needs the per-kind temperature band); culture wastes med.foul +0.03/h -> nausea 0.1 + foul, head pain 0.05-0.1, a metallic taste; energy -0.015/h. Safety: foul 0.3 closes the exchanger; under 36.0 C the coil warms her; sessions of 8 game hours, then 16 off. Recovery: foul -0.25 a game day - kept as med.foul rather than Body.toxin, which scars the liver permanently in this body model, so nothing lasts.
-
-**Mind.** Pale sheets growing above her, swaying, faintly veined: 'something is growing out of my blood'. Some see faces where there are none. Cold, nausea, the warmth leaving her back. Coping: counting the sheets, looking away, talking to the next chair. Resistance: pulling at the sleeve pauses the exchanger (its safety) - again and again, and a Keeper comes. Modes: watch_sheets, shiver, nausea, endure, plead, despair. Events: chill, nausea, sheet, harvest.
-
-**Machine look.** 3x3 footprint, 6 high, rising into a shaft: a fan of pale bone laths carrying six frames like ribbed kite frames, each holding a translucent, faintly pink, veined sheet swaying in the warm updraft; amber broth tubes climbing the laths like vines from the coil plate; a membrane canopy holding the warmth at the top; the exchanger sleeve a glass coil with her dark blood circling beside amber broth. st {frames [grow 0..1 x6], broth C, cells}.
-
-**Animation.** Sheets sway in convection (a vertex wobble), slowly thickening and gaining a vein pattern; broth pulses up the tubes; the coil circles; a ripe sheet is lifted off by two bone hooks and rolled into a carrier. Her: slight shivering, nauseous swallowing, slow blinks, the head tilting up to the sheets, pale hands.
-
-**Aliens.** Wrights roll ripe sheets (6 s) and start new frames - so the Trellis waits on the Keratin Comb; Masks with worn faces drive the Cantor's demand for vellum; Keepers bring women with clean ledgers (low foul); Drones carry rolls up the shaft to the Skin Vat.
-
-**Player controls.** Panel: broth temperature, her core temperature, culture load, nausea, hunger, six frame growth bars, follicle reserve. Exchanger clamp (she stops feeding it; the cultures stall); coil heater (up only, to 37 C - it warms her); Bleed a frame's broth (sabotage: that sheet dies); cut and take the sheets; release - clamp and return the coil's blood, open the sleeve, the bands - free. Take: Grown Vellum (a burn dressing: laid on a burned part it heals the burn).
-
-**Events.** A sheet tears and falls with a soft slap; a frame spoils grey (the Wright discards it); power loss: the broth cools (the cultures slow), the exchanger clamps and returns its blood, the bands release at 0.05; a faint from nausea (stop).
-
-**Synergy.** The Keratin Comb (follicle cells), the Skin Vat (faces four times faster, two at once) and so the Masks, the Fever Thorn (heat), the Clot Spinneret (silk and vellum mend flesh walls), the Marrow Bloom (bloom speeds new frames), the Lachrymatory and the Unction Shroud (the faces' upkeep), the Assay Pillar.
-
-**Sound.** Soft flapping of sheets in warm air like sails; broth bubbling; the exchanger's quiet tick-pump; a faint wet peel as a sheet comes off its frame.
-
-**Placement.** The Warm Gallery with the Fever Thorns and the Bloom beds (shared heat), under a shaft up to the Mask Wing (vellum rises to the Skin Vat); 3x3, 6 high - the sheets visible through the grated floor of the deck above.
-
-**Complexity.** Medium-high: exchanger physiology (hunger, heat, culture load), frames started and grown, vellum into the Skin Vat (a dev_fixtures change); browser swaying sheets that grow.
-
-**Why build it.** The faces the Masks wear are grown from women - their cells, their blood's nourishment, their warmth - so the hive can field infiltrators only as fast as its women feed the orchard; the hanging sheets are a lasting image of quiet body horror without a drop of gore.
+*Not kept* (#8; selection section 9) - dropped at the content boundary: grown skin sheets stay on a graft line and read as gore; the Skin Vat is not a bottleneck. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 
@@ -389,81 +287,13 @@ Rates are per game hour (50 clock seconds) unless a line says otherwise.
 
 ## 10. The Spinal Lyre (kind: lyre)
 
-*Ithehtesh-Varr - 'the clear-well'*
-
-**Lens.** Fluids and tissues: cerebrospinal fluid (the body renews it about four times a day).
-
-**Purpose.** The Hollow's long crania hold minds bathed in a fluid their bodies cannot make, and theirs clouds with work and age. They drink clear - human cerebrospinal fluid. The Cantor above all: while the hive has clear its chord holds the reach steadier, and a Keeper who takes up the chord after a Cantor's death must drink a measure of it or the hive's reach recovers slowly.
-
-**Inputs.** Power 0.015. A captive lying still (a Hush Cradle stint first - the hive learned that), not dazed, head pain under 0.2.
-
-**Outputs.** CSF 6 ml a game hour (about a third of what she makes), at most 30 ml a session -> hive clear (ml). The Cantor drinks 10 ml a game day (reach +0.05 while it has it); succession takes 60 ml (without it the new Cantor's reach climbs at a third of the pace); optionally an alien mending a head wound at a niche with clear mends it x1.5.
-
-**Hold.** Curled on her left side on a long bone shelf, knees drawn up a little, head on a soft resin pillow, her lower back toward the lyre; bands over the right upper arm and the shins. 1 slot; shelves in a row. Pose: the Hush Cradle's curl, on a shelf.
-
-**Body.** The needle: a hair-fine glass needle on a jointed arm enters between the lower vertebrae through her clothing (back pain 0.25 for a minute, then a dull ache 0.06). The draw: new med.csf (a deficit, 1 = 30 ml) +0.2 a game hour -> a positional headache (head pain 0.1-0.35, worse sitting up), nausea 0.1, a stiff neck. Safety: it stops at head pain 0.35, consciousness under 0.5 or 30 ml; any movement retracts the needle at once (the flinch interlock); after a session she is kept lying 2 game hours. Recovery: the headache fades 0.12/h lying, 0.03/h upright; csf -0.5 a game day. One session in a hundred leaves a headache for a game day (the ledger flags her).
-
-**Mind.** The cold touch at her lower back, the pressure; terror of moving ('if I move it'll cripple me' - it won't: the arm retracts, but she does not know that); counting breaths; a thin cold ache in the skull; a glass ampoule filling with clear water that glows faintly: 'they're drinking from my spine'. Her agonising choice: moving stops the needle, and a Keeper then comes to calm her and it begins again - she can learn this, and choose. Women on the shelves see each other's faces. Modes: still, count, flinch, endure, plead, despair. Events: arm_unfold, needle, flinch, headache, done.
-
-**Machine look.** 4x2, 4 high: behind the shelf a towering lyre - two curved columns of vertebra-like bone segments (30 each) arching together at the top into a ribbed bulb holding a glass ampoule; between them taut strings of fine glass capillary carry the clear fluid upward, glittering; the needle arm long, thin, black chitin with many tiny joints, folded like a mantis's foreleg at rest. st {arm 0..1, amp 0..1, hum}.
-
-**Animation.** The arm unfolds segment by segment (8 s), pauses, slides in (1 s) and holds; droplets climb the strings as rising points of light; the ampoule fills; every few seconds the vertebrae ripple bottom to top and the strings hum; at the end it withdraws and folds; a flinch snaps it back. Her: very still, shallow breaths, fingers clutching the shelf's edge, eyes wide, then her face pressed into the pillow with the headache.
-
-**Aliens.** The Cantor's body walks from its dais to the ampoule to drink when its clear runs low - its walk through the halls is visible; a Keeper taking up the chord walks there first; Keepers bring hushed captives; a Wright resets the arm after a flinch (4 s).
-
-**Player controls.** Panel: CSF pressure (a fine dial), ml drawn, her head pain and nausea, the needle's depth in mm, a stillness meter, the ampoule's level. Withdraw the needle (always: it retracts slowly and seals), fold the arm, lift the bands - free (the panel says she should be carried lying). Lock the arm (a bone pin: the Lyre idles until a Wright pulls it; alarm when found). Spill the ampoule (the hive's clear lost: after the Cantor's death the succession falters without it - a strategic sabotage). Take: the ampoule (useless to people; taking it denies the Cantor).
-
-**Events.** A flinch (retract, re-approach when she is calm); a dry tap (the Wright recalibrates); a headache spiral (stop); power loss: the arm's dead-man spring withdraws it and the ampoule seals; the Cantor's visits to drink; a hive with no clear when its Cantor dies.
-
-**Synergy.** The Hush Cradle (stillness), the Choir Organ, the Cantor and the reach, the succession (alien_mind._succession), the rest niches (head wounds), optionally the Memory Loom (clear wets its needles: reading x1.2), the Assay Pillar.
-
-**Sound.** The arm's tiny vertebral clicks as it unfolds, like a ratchet; a glassy tink as the needle seats; a thin high humming from the glass strings that harmonises with the Choir Organ's chord; a drip into the ampoule.
-
-**Placement.** The Quiet Deck beside the Choir Organ and the Cantor's dais (the Cantor's short walk) and near the Hush Cradles; 3-4 shelves under a low vault; 4x2 each.
-
-**Complexity.** Medium: a curled pose on a shelf, med.csf with a position-dependent headache (lying versus upright after release), the Cantor's drink action and the succession hook; browser jointed needle arm and lyre strings.
-
-**Why build it.** The most Giger image in the set - a lyre of vertebrae drinking from a spine - it ties the hive's leadership, its reach and its succession to the captives' bodies, and gives the captive a real emergent choice: moving stops the needle, and costs her.
+*Not kept* (#10; selection section 9) - dropped at the content boundary: a spinal fluid draw is a lumbar puncture, and reworked to an arm line it is one more plasma draw. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 
 ## 11. The Keratin Comb (kind: comb)
 
-*Azyl-Tesh - 'the patient comb'*
-
-**Lens.** Fluids and tissues: keratin (hair and nails) and follicle cells.
-
-**Purpose.** The hive grows its chitin, but the horn that binds it - pressed into the Labor Loom's chitin plates - is keratin, which the Hollow cannot make. The Comb gathers what grows out of a woman and would be shed anyway: fallen hair, the ends trimmed a finger's width a week, the white edges of her fingernails; and it plucks a few hairs a day with their roots, whose root-sheath cells start the Graft Trellis's cultures.
-
-**Inputs.** Power 0.005. A captive, and time.
-
-**Outputs.** Keratin about 0.3 g per woman per game day -> hive horn (the Labor Loom makes chitin plates x1.25 with horn); horn thread; follicle cells, at most 12 plucked hairs per woman per game day -> the Graft Trellis.
-
-**Hold.** Seated upright on a high-backed bone stool, the head resting against a crescent comb cradle; hands palm-down on two bone rests where small chitin automata tend the nails; wrists and shins banded. Pose: seated. A row of 4-6.
-
-**Body.** Almost nothing: scalp tugs (head pain 0.02-0.04 a pluck, about one every 2 game hours), nails trimmed only to the white edge, stiffness from sitting all day (med.strain +0.01/h; she is fed). The comb's rhythm soothes: a calm effect 0.15 and hush +0.01/h - conditioning by comfort. Safety: never more than 12 plucks a day (fewer than she sheds), never more than 1 cm of hair a week, the tines lift if she struggles. Recovery: nothing to recover; the hair grows anyway.
-
-**Mind.** The uncanny tenderness of being combed for hours, like her mother's hands; memories surface (relive events: home, her mother); she finds comfort in it and hates herself for it; the hush creeps in. Some women cling to the rhythm and turn docile - the comb's women. Resistance: shaking her head lifts the tines (a small victory), humming her own song against its rhythm, refusing the calm (willpower). Modes: lull, relive, resist_calm, hum, endure, despair. Events: comb, pluck, snip, memory.
-
-**Machine look.** 2x2, 3.5 high: a tall stool-throne of pale bone; above and behind the head a crescent of a hundred long fine tines, ivory and black chitin like baleen, on a slowly rotating hoop; a reel at the back spinning the gathered hair into a thread that rises to the ceiling and joins the threads of every comb in the hall in one thickening braid that runs along the vault and into the wall (the loom's horn feed); six-legged chitin automata with snipping mandibles on the hand rests. st {hoop, plucks, braid}.
-
-**Animation.** The hoop turns, tines passing through the hair in slow waves (the browser's hair sways with the comb); the reel turns and the thread creeps up and along the ceiling; the automata walk over the fingertips, pause, snip and retreat; a pluck - one tine stops, tugs, lifts a single glinting hair into a vial. Her: the head swaying a little with the comb, half-closed eyes, sometimes a jerk away, fingers twitching when the automata move.
-
-**Aliens.** Keepers use the Comb as a softening station when no cradle is free - frantic, newly taken women are set here (the Cantor's rotation sends them when hush is wanted); Drones carry follicle vials to the Trellis; the braid feeds the loom by itself; Wrights untangle a stalled hoop.
-
-**Player controls.** Panel: comb rhythm, her calm and hush (with the warning 'The comb is conditioning her'), plucks today (of 12), horn yield, follicle vials. Stop the hoop (the tines lift); Cut the braid (sabotage: the loom's horn feed stops until a Wright splices it; alarm +0.01 when found); Scatter the automata; release (lift the tines and the bands) - free. Take: horn thread (a strong thread for crafting), follicle vials (denies the Trellis).
-
-**Events.** Hair tangles and the hoop stalls; an automaton malfunctions and skitters off its rest; she breaks down in a memory and the comb goes on, gently - indifference; power loss: the tines stop and lift.
-
-**Synergy.** The Labor Loom (horn into chitin plates: parts), the Graft Trellis (follicle cells) and so the Skin Vat, the Hush Cradle (another conditioning), the Memory Loom (a woman softened by the comb shields less), the Lachrymatory and the Unction Shroud in the Mask Wing.
-
-**Sound.** A soft rhythmic hiss of tines through hair, like rain; the reel's creak; the tiny snip of mandibles; a faint hum the hive likes when she joins it; a pluck's tick.
-
-**Placement.** The Mask Wing's Toilette beside the Lachrymatory, or by the intake as the calming room for the newly taken; a row of 4-6, 2x2 each, the braid running the length of the hall's ceiling.
-
-**Complexity.** Low-medium: simple rates, calm and hush, horn into the loom, follicle cells into the Trellis; browser tine hoop, hair sway, automata and a long ceiling braid.
-
-**Why build it.** The hive's most insidious cruelty conditions by comfort, not pain; and the single braid of every woman's hair running along the ceiling into the loom is the factory's quietest, most haunting image.
+*Not kept* (#11; selection section 9) - dropped at the content boundary: plucked follicles remove tissue, and shed hair alone carries no economy. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 
@@ -481,7 +311,7 @@ Rates are per game hour (50 clock seconds) unless a line says otherwise.
 
 **Hold.** The tonic: a thorn prick in the upper arm at the bed (a minute; she then goes back to her station or a pen). The collection, 2 game days later: lying supine in a long trough-bed of bone with a line in each inner elbow, bands at the wrists and shins. 1 slot. Pose: lying.
 
-**Body.** Mobilisation (new med.marrow rising over 48 game hours): bone ache in the back, thighs, shins and upper arms (part pains 0.15-0.3), a headache 0.05, a low fever of 37.5-37.9 C, energy -0.02/h. Collection: apheresis for 4 h, volume-neutral with 200 ml in the circuit (rinsed back), citrate tingle, cold, mild dizziness, then a day's fatigue. Safety: an ache under the left ribs (abdomen pain over 0.2, the spleen's warning) stops it and bars her from further cycles; never two cycles within 20 game days, at most 3 per captive; no tonic with an infection or a fever over 38. Recovery: the marrow back to baseline in 3 game days, the ache gone in one.
+**Body.** Mobilisation (new med.marrow rising over 48 game hours): bone ache in the back, the long bones of the legs and the upper arms (part pains 0.15-0.3), a headache 0.05, a low fever of 37.5-37.9 C, energy -0.02/h. Collection: apheresis for 4 h, volume-neutral with 200 ml in the circuit (rinsed back), citrate tingle, cold, mild dizziness, then a day's fatigue. Safety: an ache under the left ribs (abdomen pain over 0.2, the spleen's warning) stops it and bars her from further cycles; never two cycles within 20 game days, at most 3 per captive; no tonic with an infection or a fever over 38. Recovery: the marrow back to baseline in 3 game days, the ache gone in one.
 
 **Mind.** A deep ache in her bones 'like they're hollowing'; fear of what was put in her; and above her the flasks, white coral branching in them, fed through her lines: the hive's walls grow out of her. Coping: counting the flasks, talking to the woman in the next trough; resistance: pulling at the lines pauses it. Modes: ache, watch_bloom, endure, plead, despair. Events: tonic, ache, draw, bloom.
 
@@ -589,81 +419,13 @@ Rates are per game hour (50 clock seconds) unless a line says otherwise.
 
 ## 15. The Twin Couch (kind: twin)
 
-*Zheiul-Nai - 'the shared cleansing'*
-
-**Lens.** Fluids and tissues: her renewable organ function - her liver and kidneys cleaning an alien's fluid across a membrane.
-
-**Purpose.** The Hollow mend at their niches, but their sterile bodies cannot clear the poisons of their wounds and their work - the blight that clouds their haemolymph after a fight, a long mission or the surface's sicknesses. The Twin Couch lays a hurt alien beside a captive; their fluids pass on either side of a living membrane - no cell crosses, only the alien's small poisons, which her liver and kidneys clear. The alien mends twice as fast and rises clean.
-
-**Inputs.** Power 0.01. An alien under 0.85 of its health, or blighted; a captive with culture load (med.foul) under 0.1, a clean liver in the ledger and no infection.
-
-**Outputs.** Alien mending x2 on top of the niche rate, its blight cleared; units back in service sooner. Nothing to store.
-
-**Hold.** Two couches side by side: the alien on one, lying in its own resting posture; the captive lying supine on the other; their inner forearms on a shared ribbed rest between the couches where the flat glass exchanger lies - two separate circuits, her red blood and its green-black haemolymph, interleaved; her wrists and shins banded. Slots: 1 captive and 1 alien. Pose: lying.
-
-**Body.** Culture load med.foul +0.05/h -> nausea 0.15 + foul, a headache, a metallic taste; cold from its fluid (core -0.5 C; the couch warms her so she stays at 36 or over); energy -0.02/h, thirst +0.03/h (her kidneys work). Safety: foul 0.3 closes the exchanger; a membrane tear clamps both circuits at once (nothing crosses); sessions of at most 6 game hours; never with an infection. Recovery: foul -0.25 a game day; no organ is harmed (med.foul, not Body.toxin).
-
-**Mind.** Lying beside it: its breath, its smell of wet stone and ozone, its eyes opening and turning to her, its cold through the coil. Terror and disgust, then a cold awareness of its weakness - it lies sedated. Some whisper curses to it; it may answer in choir-speech (choir_study, choir_soothe) or ignore her. Resistance: pulling her arm clamps the exchanger and wakes it; a Keeper comes. Modes: dread, disgust, watch_it, curse, nausea, endure, despair. Events: link, its_eyes, its_voice, nausea, clamp.
-
-**Machine look.** 4x3, 2 high a pair: two long couches of black chitin curved like split husks, joined at the middle by the shared rest where the glass coil glows - red and green-black spirals interleaved; a hanging bone lantern of lumen above; the alien's couch with a ribbed headrest shaped for its long cranium. st {coil, alien id, its health}.
-
-**Animation.** The two spirals circulate in opposite directions; the membrane between them pulses; the alien's carapace rises slowly, its eyes dim, then brighter as it mends; its wounds close. Her: shivering, nauseous swallowing, the head turned away from it or held on its face.
-
-**Aliens.** A hurt alien (its preserve drive) chooses the Twin Couch over a plain niche when a captive can be brought, and a Keeper fetches one from the ledger - so violence in the hive becomes a demand on the stock; a Wright sets the coil.
-
-**Player controls.** Panel: her culture load, nausea and temperature; the alien's designation, caste, health and blight; membrane integrity; exchange rate. Close the exchanger (her load stops; its mending falls back to the niche rate); unband her (close the exchanger, lift her arm free, the bands) - free. Reverse the coil (allowed only with her circuit clamped: the blight runs back into the alien, its mending stops and it sickens - it is a combatant, she is untouched). The alien lies sedated and weak: the player may fight it.
-
-**Events.** A membrane tear (both circuits clamp; the alien thrashes awake); she pulls and wakes it early (it rises and goes to a niche); nausea becomes vomiting (clamp, tilt); power loss: both circuits clamp and the bands release at 0.05.
-
-**Synergy.** The rest niches and alien mending (alien_actions.mend), the Lymph Bellows' ichor, the Spinal Lyre's clear (head wounds), the Assay Pillar, combat with the aliens (the player's fights raise the captives' burden and offer sedated targets), the Hush Cradle.
-
-**Sound.** The coil's soft counter-rotating gurgle; the alien's slow rasping breath; a faint electric crackle across the membrane; her retching.
-
-**Placement.** The Mending Hall in the quarters beside the rest niches; 2-3 pairs, 4x3 each.
-
-**Complexity.** Medium: an alien occupant slot (and a lying pose for an alien), med.foul, the mending multiplier, the alien's choice of couch; browser two occupants and the coil.
-
-**Why build it.** The closest horror the set has: a woman lying beside the creature as its living filter. It binds the aliens' own bodies to the captives, so combat in the hive reverberates through the stock.
+*Not kept* (#15; selection section 9) - dropped at the content boundary: an alien lying beside a captive as its living filter is an image to avoid; ichor covers the aliens' mending. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 
 ## 16. The Unction Shroud (kind: shroud)
 
-*Ssovarn-Ithe - 'the oil shroud'*
-
-**Lens.** Fluids and tissues: sebum, the skin's oil.
-
-**Purpose.** The Hollow's carapaces are jointed chitin that clicks and grinds when dry, and the hive's moving machines - the dynamo's axle, the looms' tendons, the spindles, the needle arms - wear without oil. Human skin oil is the oil they take: a fine membrane shroud laid over a woman's face and hair drinks it as she lies still in warm air, and bone rollers wring it into vials of unction. Oiled, a Reaper's joints stop clicking (its stalk is quieter), a Mask's grown face stays supple, the machines last.
-
-**Inputs.** Power 0.008; warm air (the Fever Thorn's or the Sudarium's spill); a captive lying still.
-
-**Outputs.** About 0.08 g of unction per woman per game hour (a 5 g vial is some 60 woman-hours - the scale is the horror) -> hive unction. Reapers and Stalkers anoint before a raid (their footsteps' noise x0.6); a Mask's face wears x0.9; a Wright oils the dynamo (jams less often, unjams twice as fast) and the needle arms.
-
-**Hold.** Lying supine on a slab tilted 15 degrees, head on a bone rest, a fine grey-green membrane shroud over the face and hair, held off the eyes by a delicate bone frame and open at the nostrils and the mouth; wrists and shins banded. Pose: lying. Long rows.
-
-**Body.** Warm air at the head (29 C; core +0.2), a little sweat, skin tightness; hygiene +0.02/h - the only device that leaves her cleaner; boredom, stiffness. Safety: an SpO2 floor of 95 (the shroud lifts), the frame keeps the membrane off the eyes and mouth, fear over 0.75 lifts it for 30 s; sessions of 6 game hours. Recovery: none needed.
-
-**Mind.** The world becomes a green-lit blur through the membrane, sounds muffled; she hears the other shrouded women breathing in the rows; time stretches and folds (drift). Claustrophobia comes and goes; the dread of lying in rows like the dead laid out; an uncanny cleanliness. Muffled whispers to the next slab. Hope: the light when the shroud lifts. Modes: drift, claustro, count, whisper, still, despair. Events: shroud, wring, lift, muffled_voice.
-
-**Machine look.** 3x1.5, 1.5 high a slab: slabs of pale resin with ribbed edges; over each head a delicate hooded frame of fine bone ribs like a bird's ribcage carrying the translucent grey-green shroud with a fine vein network; at the head a pair of bone rollers in a housing that wrings the shroud's edge into a small glass vial; long rows under a low warm light, the shrouds faintly glowing. st {wring, vial 0..1}.
-
-**Animation.** The shroud rises and falls a little with her breath; its veins glisten as it drinks; every half hour the frame lifts its edge and the rollers wring it slowly, a drop falling into the vial. Her: breathing under the membrane, fingers tapping the slab (counting), the head turning a little in claustrophobia or lying utterly still.
-
-**Aliens.** Reapers stop at the unction shelf before a night raid while it is stocked (an anointed Stalker is quieter still); Masks anoint their faces; Wrights oil the dynamo and the arms; Keepers bring quiet captives (the hive learned the shroud panics the frightened); Drones collect the vials.
-
-**Player controls.** Panel per slab: SpO2, breath rate, a fear and claustrophobia meter, warmth, vial level; the hall's total. Lift the shroud (always); warmth damper (down); Pin the rollers (sabotage: a row's wringing jams); Spoil the unction (pour the hall's vials into the drain - the Reapers go out unoiled and the towns' guards hear them); release (lift the shroud, the bands) - free. Take: unction vials - a fine oil: a seal-door or a hinge oiled with it moves without a sound, so the Sentinels do not hear the player's doors.
-
-**Events.** A shroud tears (a Wright replaces it); a claustrophobic panic (it lifts); a sleeper yields more; power loss: the frames lift the shrouds on springs and the warm air stops.
-
-**Synergy.** The Reapers and the Stalker (footstep noise), the Masks (face wear), the Lumen Dynamo (jam and unjam), the Labor Loom (tendons), the Spinal Lyre's arm and the Clot Spinneret's spindles, the Fever Thorn (warm air), the Hush Cradle (calm women first), the hive's seal-doors (the player's quiet way in).
-
-**Sound.** A soft rustle of membranes breathing in rows - a hall-wide susurrus; the rollers' slow wet squeak; a drip into glass; muffled voices.
-
-**Placement.** The Long Hall below the Mask Wing or beside the quarters: rows of 8-16 slabs (the scale is the dread); 3x1.5 each.
-
-**Complexity.** Low-medium: simple rates, anoint stops, noise and jam modifiers; browser a membrane mesh over the head and the rollers.
-
-**Why build it.** The bleakest image of scale - whole halls of shrouded women lying still for a few grams of oil a day - with stealth synergies on both sides: the Reapers' silence, and the player's silent doors.
+*Not kept* (#16; selection section 9) - dropped at the content boundary: a membrane lying over a still woman's face reads as smothering; wear is mended with clot-silk and plates. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 

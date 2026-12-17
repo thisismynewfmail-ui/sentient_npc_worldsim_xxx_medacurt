@@ -7,7 +7,7 @@ Lens: **husbandry and processing** - the farm keeping its herd alive and moving:
 1. The Grading Carousel - *Ithaerek-Varr ('the turning that weighs')*
 2. The Tally Spindle (and its Banding Lectern) - *Nyrouss-Esk ('the count that does not sleep')*
 3. The Replenishment Orchard - *Kaeul-Nai ('the refilling grove')*
-4. The Lavage Colonnade - *Sseithl-Rau ('the rinsing walk')*
+4. The Lavage Colonnade - *Sseithl-Rau ('the cleansing walk')*
 5. The Somnarium - *Morahnn-Ithe ('the shut eye')*
 6. The Drover's Ring (the walking paddock) - *Zhouveth-Kael ('the round')*
 7. The Quarantine Ampoules - *Eshyx-Seth ('the apart')*
@@ -18,7 +18,7 @@ Lens: **husbandry and processing** - the farm keeping its herd alive and moving:
 12. The Gentling Chute (the dosing race) - *Skaenn-Arath ('the narrow')*
 13. The Bone Litter (the walking bier) - *Irerax-Venn ('the carrying legs')*
 14. The Calling Carillon - *Vesirn-Ohm ('the bells that move them')*
-15. The Lustral Kidneys - *Thaetesh-Esk ('the clearing')*
+15. The Clearing Kidneys - *Thaetesh-Esk ('the clearing')*
 16. The Marionette Frame - *Orueveth-Kael ('the moving of the still')*
 17. The Consoler - *Nyrehhl-Nai ('the soft one')*
 
@@ -126,7 +126,7 @@ Lens: **husbandry and processing** - the farm keeping its herd alive and moving:
 
 **Events.** A fruit runs dry when the vine's pods are empty (drip stops, amber beads); a line slips in a struggle (a drop of blood, sealed, flagged); a couch overheats after a power surge (cut at 38 C); power under 0.1 stops the warming, the drip runs on by gravity; a fed, warmed woman has the strength to run - the Orchard becomes an escape hotspot, and a hive that lost one there posts a Sentinel by it; freed by the player: alarm +0.35.
 
-**Synergy.** Fed by the Nutrient Vine (gel; the fluids lens's Exhalarium keeps the pods fuller) and salt from the Brine Sudarium (fluids) or the Lithic Cocoon; takes donors off the Harvest Frame, beside the Concordance (fluids) and instead of the Hush Cradle for calm tempers (the Grading Carousel's temper grade); after the Lustral Kidneys (thirst, cold); fevers from the Quarantine Ampoules; called by the Tally Spindle's amber beads.
+**Synergy.** Fed by the Nutrient Vine (gel; the fluids lens's Exhalarium keeps the pods fuller) and salt from the Brine Sudarium (fluids) or the Lithic Cocoon; takes donors off the Harvest Frame, beside the Concordance (fluids) and instead of the Hush Cradle for calm tempers (the Grading Carousel's temper grade); after the Clearing Kidneys (thirst, cold); fevers from the Quarantine Ampoules; called by the Tally Spindle's amber beads.
 
 **Sound.** A quiet dripping chorus, six chambers out of step; the trunk's slow peristaltic gulps; warm ribs ticking as they expand; low voices and a sigh.
 
@@ -138,41 +138,44 @@ Lens: **husbandry and processing** - the farm keeping its herd alive and moving:
 
 ## 4. The Lavage Colonnade
 
-**Alien name.** Sseithl-Rau ('the rinsing walk')
+**Alien name.** Sseithl-Rau ('the cleansing walk')
 
-**Lens.** Husbandry and processing - cleaning, clothed
+**Lens.** Husbandry and processing - cleaning, clothed and entirely dry
 
-**Purpose.** Herd hygiene. Captives in wards and pens grow foul (hygiene falls 0.012 an hour; the hive never lets them wash), and foul stock sickens with ward fever and infects at the frames' lines. The Colonnade is a dip for people: a slow moving floor walks a line of four through eight ribbed arches that mist them with a warm antiseptic wash, rinse them and dry them with warm air. They stay dressed: their clothes are soaked and dried on them.
+*This concept is the binding one's source, rewritten to the binding amendment (decisions.md: the Lavage is entirely dry;
+audit B1). Its first version, which used water, is withdrawn.*
 
-**Inputs.** Captives on a lavage round (amber bead: hygiene < 0.35, or the whole ward when a third of it is amber) or new intake before the Grading Carousel; water from the hive's cistern and resin spirit distilled by the Wrights (1 unit per 8 passes); power 0.02 per walker.
+**Purpose.** Herd hygiene. Captives in wards and pens grow foul (hygiene falls 0.012 an hour; the hive never lets them wash), and foul stock sickens with ward fever and infects at the frames' lines. The Colonnade cleans people without water: a slow moving floor walks a line of four through eight ribbed arches that breathe a faint, warm, dry antiseptic vapour and then warm air - absorbed and gone before it settles. They stay dressed, and their clothes stay dry.
 
-**Outputs.** Clean stock: hygiene +0.55 a pass (to 0.95), infect -0.1 on every part, wet ending near 0.2; the ward's miasma (its ward fever risk) falls with its mean hygiene; grey run-off down the drains to the cistern; hive.stats.lavaged.
+**Inputs.** Captives on a lavage round (amber bead: hygiene < 0.35, or the whole ward when a third of it is amber) or new intake before the Grading Carousel; resin spirit distilled by the Wrights for the vapour (1 unit per 8 passes); no water; power 0.02 per walker.
+
+**Outputs.** Clean stock: hygiene +0.55 a pass (to 0.95), infect -0.1 on every part; the ward's miasma (its ward fever risk) falls with its mean hygiene; hive.stats.lavaged.
 
 **Hold.** Walking upright on a moving floor of overlapping chitin scales; her right wrist in a loose loop on a cord that slides along an overhead guide rail, keeping her upright and at the floor's pace; four walkers, 3 blocks apart; 4 slots whose positions advance along the track (body_at by st.phase).
 
-**Body.** A pass is 60 clock s at 0.25 m/s. Arches 1-3: warm antiseptic mist (35 C): wet to 0.8, hygiene +0.4, infect -0.1 per part, stinging eyes (she shuts them: discomfort 0.25), a cough (nausea +0.03). Arches 4-5: a clear warm rinse (hygiene +0.15). Arches 6-8: warm dry air (wet -0.6). Temp dips at most 0.3 C in the wet (cold_stress up to 0.3) and is restored in the drying. Safety: mist and rinse always 34-38 C, drying air at most 45 C; the floor stops if a walker falls, stands still for 3 s or drops under consciousness 0.6, and her loop slackens so nobody is dragged; no arch closes on anyone.
+**Body.** A pass is 60 clock s at 0.25 m/s. Arches 1-5: a faint warm antiseptic vapour (35 C, dry): hygiene +0.55, infect -0.1 per part, a sharp dry warmth in the nose (discomfort 0.1). Arches 6-8: warm air. Her clothes stay dry throughout and her temperature stays in the hall's band. Safety: the vapour always 34-38 C, the warm air at most 45 C; the floor stops if a walker falls, stands still for 3 s or drops under consciousness 0.6, and her loop slackens so nobody is dragged; no arch closes on anyone.
 
-**Mind.** Indignity and the uncanny comfort of being clean. Events mist (disgust 0.15, discomfort), rinse, warm (relief - contentment 0.1, shame 0.1 at the relief), balk. Modes: endure (eyes shut, jaw set), balk (ah['balk']: she stops; the floor stops; the woman behind bumps into her; a balk spreads down the line by courage and anger), whisper (the hiss of the mist covers words: the Hollow cannot overhear here - the safest place in the hive to plan), cough, watch (the dripping women ahead). Hope flares at the dry end where the out-arch opens.
+**Mind.** Indignity and the uncanny comfort of being clean. Events vapour (disgust 0.1, discomfort: a dry, sharp warmth), warm (relief - contentment 0.1, shame 0.1 at the relief), balk. Modes: endure (eyes half shut, jaw set), balk (ah['balk']: she stops; the floor stops; the woman behind bumps into her; a balk spreads down the line by courage and anger), whisper (the hiss of the vapour covers words: the Hollow cannot overhear here - the safest place in the hive to plan), watch (the women ahead). Hope flares at the far end where the out-arch opens.
 
-**Machine look.** A colonnade of eight ribbed arches like ribcages standing in a row over a floor of overlapping black scales; each rib a hollow bone pipe with fine pores and nozzles like lamprey mouths; the first three exhale a pale amber haze, the next two pour clear sheets, the last three breathe heat, their ribs glowing dull red-orange within; a bone rail overhead carries tendon cords and loops; drains of fused bone along both sides. 16x3 plus drains (16x5), 4 high; anchor the entry arch.
+**Machine look.** A colonnade of eight ribbed arches like ribcages standing in a row over a floor of overlapping black scales; each rib a hollow bone pipe with fine pores and nozzles like lamprey mouths; the first five exhale a faint pale haze that is gone within a breath, the last three breathe warm air, their ribs glowing dull red-orange within; a bone rail overhead carries tendon cords and loops; bone kerbs along both sides. 16x3, 4 high; anchor the entry arch.
 
-**Animation.** The scale floor slides with a continuous ripple; mist billows, sheets of water fall, heat shimmers; loops glide along the rail; the ribs flex in a slow peristaltic wave from entry to exit every 4 s. Held: a walk cycle matched to 0.25 m/s, head bowed into the mist, an arm raised to shield the eyes, coughing, wiping her face, shivering in the wet arches, shaking water from her hands; her clothes darken with wet (the browser's wet) and lighten as they dry.
+**Animation.** The scale floor slides with a continuous ripple; a faint haze drifts and vanishes, heat shimmers; loops glide along the rail; the ribs flex in a slow peristaltic wave from entry to exit every 4 s. Held: a walk cycle matched to 0.25 m/s, head bowed, an arm raised against the haze; her clothes are drawn exactly as they are - nothing on her surface changes.
 
-**Aliens.** Keepers lead rounds when the Cantor orders them (a ward a third amber, or intake): they walk the line to the entry and clip each loop; a Sentinel stands at the exit arch; Wrights refill the spirit tank ('wash low') and clear clogged pores (they clog 1 % a pass; a clogged arch shows on a Wright's look-over). Out of the world a round is applied to the ward's records at once.
+**Aliens.** Keepers lead rounds when the Cantor orders them (a ward a third amber, or intake): they walk the line to the entry and clip each loop; a Sentinel stands at the exit arch; Wrights refill the spirit tank ('spirit low') and clear clogged pores (they clog 1 % a pass; a clogged arch shows on a Wright's look-over). Out of the world a round is applied to the ward's records at once.
 
-**Player controls.** The Colonnade panel: (1) a strip of the eight arches with each walker's place, wetness and temperature; (2) mist temperature and drying heat dials - only within the safe bands and only toward comfort; (3) floor speed - down or stop; (4) Slip the loops, two steps - stop the floor, open the rail's catch: all four walkers are free in the colonnade (a group rescue point); (5) open one walker's loop; (6) Jam the floor (the round stalls until a Wright comes); (7) Take a flask of resin-spirit wash (cleans a wound: infect -0.3).
+**Player controls.** The Colonnade panel: (1) the row of the eight arches with each walker's place, hygiene and warmth; (2) vapour warmth and warm-air dials - only within the safe bands and only toward comfort; (3) floor speed - down or stop; (4) Slip the loops, two steps - stop the floor, open the rail's catch: all four walkers are free in the colonnade (a group rescue point); (5) open one walker's loop; (6) Jam the floor, only when it is empty (the round stalls until a Wright comes); (7) Take a flask of resin spirit (cleans a wound: infect -0.3).
 
-**Events.** A clogged arch (less mist: a smaller hygiene gain); the spirit tank empty (plain warm water); a walker collapses (floor stops, loop slackens, a Keeper lifts her onto a Litter); a balk cascade down the line (alarm +0.05, a Keeper comes); power under 0.1: the floor stops and the arches drip; a woman slipping a loose loop runs for the exit - its seal-door opens only for the hive; a loop opened by the player: alarm +0.35.
+**Events.** A clogged arch (less vapour: a smaller hygiene gain); the spirit tank empty (warm air only: no hygiene gain); a walker collapses (floor stops, loop slackens, a Keeper lifts her onto a Litter); a balk cascade down the line (alarm +0.05, a Keeper comes); power under 0.1: the floor stops and the arches go cold and still; a woman slipping a loose loop runs for the exit - its seal-door opens only for the hive; a loop opened by the player: alarm +0.35.
 
-**Synergy.** Intake order Maw -> Lavage -> Quarantine Ampoules -> Grading Carousel; lowers the miasma of the Shelf Ward and the pens (fewer fevers, fewer ampoules); fewer infections at the Harvest Frame's and the Orchard's lines; called by the Tally Spindle and the Calling Carillon's 'to the rinse'; water from the cistern, resin spirit from the Wrights; its grey run-off could feed the fluids lens's salt pans.
+**Synergy.** Intake order Maw -> Lavage -> Quarantine Ampoules -> Grading Carousel; lowers the miasma of the Shelf Ward and the pens (fewer fevers, fewer ampoules); fewer infections at the Harvest Frame's and the Orchard's lines; called by the Tally Spindle and the Calling Carillon's 'to the arches'; resin spirit from the Wrights.
 
-**Sound.** A continuous hiss of mist, patter and gurgle into the drains, the dry hush of warm air, the scale floor's soft clatter like a slow escalator of shells, coughing, chattering teeth in the wet arches, loops squeaking along the rail.
+**Sound.** A soft continuous dry hiss, the hush of warm air, the scale floor's soft clatter like a slow escalator of shells, coughing, loops squeaking along the rail.
 
-**Placement.** The intake lane of the Husbandry Deck between the Spine landing and the quarantine airlock, and a second colonnade between the Shelf Wards and the Drover's Ring for daily rounds. 16x5, 4 high.
+**Placement.** The intake lane of the Husbandry Deck between the Spine landing and the quarantine airlock, and a second colonnade between the Shelf Wards and the Drover's Ring for daily rounds. 16x3, 4 high.
 
-**Complexity.** High - holds that travel along a track, a wet and dry pipeline on the body, a round order for a line of captives, new materials and textures.
+**Complexity.** High - holds that travel along a track, a round order for a line of captives, new materials and textures (a vapour that never settles).
 
-**Why build it.** A visually stunning set-piece (a line of women walking through breathing arches of mist), a herd-health economy with real consequences, and an emergent social space where the hiss hides whispers.
+**Why build it.** A visually stunning set-piece (a line of women walking through breathing arches of faint haze and warm light), a herd-health economy with real consequences, and an emergent social space where the hiss hides whispers.
 
 ## 5. The Somnarium
 
@@ -252,41 +255,7 @@ Lens: **husbandry and processing** - the farm keeping its herd alive and moving:
 
 ## 7. The Quarantine Ampoules
 
-**Alien name.** Eshyx-Seth ('the apart')
-
-**Lens.** Husbandry and processing - quarantine, observation and the herd's health
-
-**Purpose.** Keep sickness out of the herd. Crowded, unwashed stock catches ward fever - a new bounded illness: one to two days of fever, aches and nausea, passed between women who share a ward's air - and newcomers bring the towns' sicknesses with them. One fevered woman can take down a ward; fevered blood sets poor gems and a fevered voice breaks the chord. The hive isolates the feverish, and each newcomer for a game day of observation, in sealed glass ampoules with their own filtered air, cooled until the fever breaks.
-
-**Inputs.** Feverish captives (red bead: temp > 38.0) or newcomers from the Lavage; power 0.012 an ampoule (the air lung, the cooling); sponge filters (a Wright's job every 3 game days).
-
-**Outputs.** Contained contagion (her ward's miasma no longer counts her); fever broken in 0.5-1 day instead of 1.5-2; observed newcomers passed to the Grading Carousel; spent fever sponges (Wrights culture them into the Gentling Chute's inoculant where the hive has no Titre Press); hive.stats.quarantined.
-
-**Hold.** Seated on a small bone seat inside a sealed upright capsule of smoky green glass (1x1, 2.5 high); unrestrained within - she can stand, shift, press her palms or her forehead to the glass; 1 slot; a rack of 6 ampoules, each its own device.
-
-**Body.** Per game hour: fever cooled -0.35 C toward 37.2 (never below 36.8); infect -0.08 on every part; toxin -0.05; nausea -0.02; energy +0.02; thirst -0.15 through a sip-tube she uses when she wants; a gel spout. Ward fever runs to its end twice as fast inside. The fever itself (anywhere): onset +1.2 C over 6 hours, a peak of 38.8-39.3, never above 39.5, energy -0.05 an hour, nausea 0.2, aches (pain 0.15), full recovery (needs the held-body temperature clamp widened per kind, as the fluids lens's Fever Thorn also notes). Safety: the air always fresh (spo2 97-98); the seal opens by itself if her consciousness stays under 0.35 for 30 s (a Keeper takes her to the Orchard or the Arbour) and at power failure (fail-open).
-
-**Mind.** Isolation: the muffled silence, her breath fogging the glass, the blurred shapes in the other ampoules. Events sealed (the hiss), fever, break (relief), tap. Modes: claustro (palms flat, pushing the glass), listen, tap (ah['tap']: she taps, a neighbour taps back - an old prison-wall code emerges: two taps for 'are you there?'), write (in the condensation with a fingertip: her name, her town, a kin's name, 'help'), doze (fever sleep), despair, hope.
-
-**Machine look.** A rack of tall capsules blown from smoky green glass like medicine vials, each with a ribbed bone cap and base and a tendon hose from the cap to a grey spongy lung breathing in a ribcage at the rack's end; inside, a sip-tube of translucent tendon and a gel spout; condensation fogging the glass; in each cap a small lumen eye that reads her (amber to red with fever). Rack 8x4 with the lung, ampoules 1x1, 2.5 high; anchor each ampoule's base.
-
-**Animation.** The lung's ribs rise and fall (0.15 Hz), the hoses pulsing with it; the fog on the glass thickens and clears with her breath; the cap eye shifts colour with her temperature; a frost ring and a hiss at the seam when sealed. Held: seated, rocking and shivering with fever, palms to the glass, forehead resting on it, a finger tapping, a finger writing (the browser shows her words as streaks in the fog).
-
-**Aliens.** Keepers move red beads here, and newcomers too while the observation rule is on - the hive turns it on itself after 3 fevers in 2 game days and off after 6 days without one (learned, not scripted); Wrights change the lung's sponges; the Cantor holds the feverish off the frames and the organ until the fever breaks.
-
-**Player controls.** The Ampoule panel: (1) her fever curve over the last day, its stage (onset, peak, breaking), the air purity gauge, the filter's life; (2) Read the glass - whatever she wrote in the fog; (3) Tap back - she hears someone outside who is not one of them (hope +0.2, she answers); three taps she comes to know as 'when it opens, follow me' (kept as an intention for when she is freed); (4) unseal in three steps - close the air hose, equalize (a 4 s hiss), lift the cap; or Force the seal (a 6 s pry); (5) a cooling dial that moves only toward the safe band; (6) Take a fresh fever sponge (laid on a feverish person it cools her: for a rescued woman still burning).
-
-**Events.** A clogged filter (the air grows close: spo2 95, claustro) -> a Wright job; a hairline crack from a thrashing woman (the seal broken: she is moved); a spike to 39.5 (the eye burns red-white: an urgent order to move her to the Orchard for fluid); power under 0.1: the lung stops and the seals open - the feverish loose in the ward; an outbreak (3+ ampoules full) makes the Cantor close the source ward for a day (bowls through the bars only); freed by the player: +0.35.
-
-**Synergy.** Fed by the Lavage Colonnade and the Sorting Maw (observation) and by the Shelf Ward and pens (fevers); feeds the Grading Carousel; fever-free blood for the Harvest Frame, steady voices for the Choir Organ; the Replenishment Orchard for dry fevers; the Tally Spindle's red beads; the Gentling Chute's inoculant comes from the fluids lens's Titre Press (antibodies the Fever Thorn raised) or, lacking it, from these sponges; ward fever ties the Lavage, the Censer and the Chute together.
-
-**Sound.** The lung's slow wet breathing, a hiss at each seal, voices muffled through glass, sharp glassy taps echoing from ampoule to ampoule, a cough inside, the sip-tube's small gurgle.
-
-**Placement.** The infirmary wing behind an airlock (two seal-doors and a vestibule), next to the intake lane. A rack of 4/6/8 by hive size; 8x4, 3 high.
-
-**Complexity.** Medium-high - the ward fever subsystem (exposure from crowding and hygiene, onset, course, contagion within a ward) is new; the ampoule itself is simple; tapping and glass-writing need captive modes and browser text.
-
-**Why build it.** It turns hygiene and crowding into a living herd-health problem that changes the hive's behaviour (observation, closed wards, inoculation rounds), and gives captives a uniquely human way to reach out - tapping, writing in the fog - that the player can answer.
+*Not kept* (#55; selection section 9) - dropped for scope: a contagion subsystem; hygiene is carried by the Lavage and the Shelf Ward's miasma. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ## 8. The Mending Arbour
 
@@ -302,7 +271,7 @@ Lens: **husbandry and processing** - the farm keeping its herd alive and moving:
 
 **Hold.** Reclined on a sloped board of ribbed bone (head raised 20 degrees), the injured limb in a splint cage (forearm, upper arm, shin or whole leg; never the chest or hips), the other limbs in soft membrane bands at her sides; 1 slot.
 
-**Body.** The setting (the hive's first 20 s): the cage's bone fingers align the break - pain spikes to 0.6 for 3 s - then a numbing sap holds a ['sedation', 0.25] while she is held. Per game hour after: the limb mends at three times the body's own rate (+0.06 x max x (0.5 + immune) hp on top of it), bone +0.02, infect -0.08; bleeding parts dressed; pain held at 0.35 or less; fed and watered as in any device. Safety: the sap never above sedation 0.3 (she stays awake); cage pressure capped at 0.4 and eased if the limb swells; one setting per fracture; nothing touches the chest, hips or buttocks (broken ribs get back support and rest). After: an ache (pain 0.15 for 2 hours), the bone sound within a day.
+**Body.** The setting (the hive's first 20 s): the cage's bone fingers align the break - pain spikes to 0.6 for 3 s - then a numbing sap holds a ['sedation', 0.25] while she is held. Per game hour after: the limb mends at three times the body's own rate (+0.06 x max x (0.5 + immune) hp on top of it), bone +0.02, infect -0.08; bleeding parts dressed; pain held at 0.35 or less; fed and watered as in any device. Safety: the sap never above sedation 0.3 (she stays awake); cage pressure capped at 0.4 and eased if the limb swells; one setting per fracture; only the injured limb and the back are touched (broken ribs get back support and rest). After: an ache (pain 0.15 for 2 hours), the bone sound within a day.
 
 **Mind.** The horror of being repaired by what broke you, and a gratitude she hates. Events set (wrenching pain, fear, then relief: a strong memory), itch (knitting bone), numb, whole ('it works again' - hope and dread: 'now they'll use me again'). Modes: endure, plead, drift (the sap), talk (to the next arbour), relive (how it broke), defy (ah['refuse']: she clenches against the sap; it works slower; more pain, her choice), watch (the fingers moving over her).
 
@@ -410,7 +379,7 @@ Lens: **husbandry and processing** - the farm keeping its herd alive and moving:
 
 **Purpose.** Keep the herd quiet. A ward's agitation spoils it: fear sours plasma into cloudy gems, breaks the organ's chord, wakes the Somnarium and feeds the knocking and the escapes. The Censer hangs over a ward, listens, and when the ward's disquiet rises breathes a sweet narcotic haze that dulls fear and slows bodies for a few minutes - no Keeper needed.
 
-**Inputs.** The ward's disquiet (0..1: the occupants' panic, struggle, knocking and calling, weighted and decaying); hush resin (the Hush Cradle's membrane secretion, collected by Wrights) and recovered dross from the Lustral Kidneys (one canister = 8 breaths); power 0.002.
+**Inputs.** The ward's disquiet (0..1: the occupants' panic, struggle, knocking and calling, weighted and decaying); hush resin (the Hush Cradle's membrane secretion, collected by Wrights) and recovered dross from the Clearing Kidneys (one canister = 8 breaths); power 0.002.
 
 **Outputs.** A haze (radius 10 blocks, about 2 clock minutes): each captive breathing it gets ['sedation', 0.35, 120 s], fear x 0.7, stress -0.05, and stops knocking; the ward's disquiet falls; calmer donors and voices for the hive; hive.stats.breaths.
 
@@ -430,7 +399,7 @@ Lens: **husbandry and processing** - the farm keeping its herd alive and moving:
 
 **Events.** Canister empty (no breaths: disquiet climbs, Keepers come); a jammed swing; power under 0.1: the ember dies; a song holding the disquiet below the threshold (the herd learns that singing is not punished); a riot (disquiet > 0.9: a breath, the Cantor's screech, Sentinels); a Wright finding the cap: alarm +0.05.
 
-**Synergy.** Over the Shelf Ward and the pens; fed by the Hush Cradle and the Lustral Kidneys' dross; serves the Harvest Frame (calm donors: finer gems), the Choir Organ (calm voices), the Somnarium's neighbours; with the Calling Carillon's 'stillness', the hive's crowd control; three calming tools in all - vapour (this), voice (the mind lens's Murmur Conduit), touch (the Consoler) - and one tension: the mind lens's Dread Alembic wants fear, so the Cantor must choose who is calmed.
+**Synergy.** Over the Shelf Ward and the pens; fed by the Hush Cradle and the Clearing Kidneys' dross; serves the Harvest Frame (calm donors: finer gems), the Choir Organ (calm voices), the Somnarium's neighbours; with the Calling Carillon's 'stillness', the hive's crowd control; three calming tools in all - vapour (this), voice (the mind lens's Murmur Conduit), touch (the Consoler) - and one tension: the mind lens's Dread Alembic wants fear, so the Cantor must choose who is calmed.
 
 **Sound.** The chain's slow creak, a soft hiss and a long sigh at each breath, the ember's faint crackle, the ward's noise falling away into murmurs and yawns.
 
@@ -442,41 +411,7 @@ Lens: **husbandry and processing** - the farm keeping its herd alive and moving:
 
 ## 12. The Gentling Chute (the dosing race)
 
-**Alien name.** Skaenn-Arath ('the narrow')
-
-**Lens.** Husbandry and processing - routine dosing and handling
-
-**Purpose.** Dose the herd routinely: inoculant against ward fever, hush to keep workers pliant, calm, appetite. Once a game day each captive walks a squeeze chute whose padded ribs close on her shoulders and arms and hold her still (deep pressure calms - the hive measured it) while a thorn on a jointed arm doses her upper arm through her sleeve and a lens reads her eyes; then the ribs open and she walks on. A whole ward goes through in a round.
-
-**Inputs.** A dosing round (the Cantor: ward fever risk -> inoculant; workers' hush low -> hush; disquiet -> calm; gel refused -> appetite); cartridges - inoculant (antibodies from the fluids lens's Titre Press, else cultured from the Ampoules' sponges), hush (the cradles), calm (the Censer's resin), appetite (vine gel essence); power 0.01.
-
-**Outputs.** Dosed stock - inoculant: immune +0.1 and ward fever chance x 0.3 for 3 days; hush: med.hush +0.03; calm: ['sedation', 0.2] for 20 minutes; appetite: she eats at the next chance; med.dose (a log read off her band: no double doses); feverish captives found and sent to the Ampoules; hive.stats.dosed.
-
-**Hold.** Standing upright in a chute 1 wide x 3 long; padded ribs close on her shoulders and upper arms and on her shins in an even, firm hold; the thorn-arm at her left upper arm; 1 slot, a pass-through (no capacity) like the Maw.
-
-**Body.** A pass is 12 clock s: the squeeze (shoulder and upper-arm pressure 0.5, shins 0.3; fear -0.1, hr -5 - the measured calming); the thorn through the sleeve (left upper-arm pain 0.2 for 20 s); the dose; a light in her eyes. Safety: one dose of a kind a game day; the squeeze capped at 0.5 and opened at once if she struggles hard for 2 s; nothing closes on her head or torso; temp > 38 skips the thorn and routes her to the Ampoules; no calm for anyone already sedated past 0.5.
-
-**Mind.** A routine dread. Events squeeze (the ribs' hold: fear, then a calm she hates - shame), thorn, lens, through. Modes: brace, struggle, endure, rage; afterwards dazed. In the queue she whispers to the woman ahead or behind - the round is a rare social moment. Bolt (ah['bolt']): when the exit iris opens she may run instead of walking back to her ward - the round is the hive's daily escape window.
-
-**Machine look.** A narrow race of ribbed bone, its walls lined with padded ribs like the inside of a ribcage cushioned in grey membrane, hinged on a spine-like floor rail; at its middle a jointed thorn-arm of black chitin under a revolving crown of glass vials (amber, violet, grey, green) like a cylinder of ampoules; a lens on a stalk; sphincter irises at both ends; a queue rail outside. 1x3 plus gates (1x5), 3 high; anchor the thorn-arm.
-
-**Animation.** Ribs close in a wave from back to front (1 s), hold, open in reverse; the vial crown turns with a clack, the thorn-arm extends with an insect's precision, presses, withdraws; the lens swings to her face and its glow narrows like a pupil; the irises open and close. Held: walking in, stopping, shoulders drawn in rigid in the squeeze, a flinch at the thorn, squinting at the lens, walking out holding her arm.
-
-**Aliens.** Keepers run the round from the Cantor's dose-due list: they open grilles one by one, walk each woman to the queue (wrist loops on the rail, up to four) and on through; a Sentinel stands at the exit; a Wright restocks cartridges. A hive in a fever outbreak runs inoculation rounds twice a day - from the census, not a script.
-
-**Player controls.** The Chute panel: (1) the vial crown with each cartridge's level; the queue - who waits and what she is due; each captive's dose log; (2) Swap the hush, calm or appetite cartridge for saline (the round goes on and nothing is given) - the inoculant cannot be swapped, it protects her; (3) Empty a cartridge into the drain; (4) Mark as dosed (she skips today); (5) Jam the thorn-arm (the round stalls until a Wright comes); (6) Open the squeeze (she stands free in the chute); (7) Take spare vials (inoculant: protects a rescued woman from ward fever; hush resin) and read her eye-lens readout (consciousness, sedation, hush).
-
-**Events.** A bolt at the exit (escape alarm +0.2); a jammed crown; a dry cartridge (that dose skipped); a faint in the squeeze (ribs open, a Litter); power under 0.1: the ribs open; a panic in the queue (disquiet: the ward's Censer breathes); a Wright finding saline in a cartridge: alarm +0.05.
-
-**Synergy.** At the head of the Shelf Ward; fed by the Quarantine Ampoules or the fluids lens's Titre Press (inoculant), the Hush Cradle (hush), the Lull Censer (calm), the Nutrient Vine (appetite); feeds ward health and the Calling Carillon's reach (hush); its log lives on the Tally Spindle's bands; the Carillon calls 'to the chute'.
-
-**Sound.** The queue rail's rattle, the ribs' padded whump, the crown's clack-turn, a thin hiss of the thorn, the lens's soft hum, a gasp, the exit iris's dry rasp.
-
-**Placement.** The dosing hall at the head of the Shelf Ward galleries. 1x5 plus a 1x6 queue rail, 3 high.
-
-**Complexity.** Medium - a pass-through kind with phases like the Maw, a dose log, timed effects and med values, a queued round order for Keepers.
-
-**Why build it.** Daily rounds set the herd visibly in motion - lines of captives walking to the chute - make the hive's chemistry tangible, and open a reliable, emergent escape window.
+*Not kept* (#60; selection section 9) - dropped as a duplicate: its parts live on in the Fever Thorn, the Root Bloom's bed, the Hush Cradle, the Consoler and the Palate's home gel. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ## 13. The Bone Litter (the walking bier)
 
@@ -544,7 +479,7 @@ Lens: **husbandry and processing** - the farm keeping its herd alive and moving:
 
 **Events.** A cracked chime (the pattern sounds wrong, nobody moves; a Wright retunes it); a jammed spindle; power under 0.1: the striker stops; a ward humming over a call (the call fails; Keepers sent; the hummers marked for the cradle); an unscheduled call (the player's): alarm +0.1 and Sentinels to the well; a wedge found: +0.05.
 
-**Synergy.** Turns the Hush Cradle's hush into behaviour (its hush also rises through the Gentling Chute and the Consoler); moves the herd to the Shelf Ward, the Gentling Chute, the Drover's Ring, the Lavage Colonnade, the Somnarium and the vine troughs; with the Lull Censer the hive's crowd control; tuned to the Choir Organ's key - while the organ sings, calls carry farther; the Lustral Kidneys strip hush and so weaken it (a trade-off the Cantor weighs).
+**Synergy.** Turns the Hush Cradle's hush into behaviour (its hush also rises through the Gentling Chute and the Consoler); moves the herd to the Shelf Ward, the Gentling Chute, the Drover's Ring, the Lavage Colonnade, the Somnarium and the vine troughs; with the Lull Censer the hive's crowd control; tuned to the Choir Organ's key - while the organ sings, calls carry farther; the Clearing Kidneys strip hush and so weaken it (a trade-off the Cantor weighs).
 
 **Sound.** Deep hollow bone chimes, woody, with a long shimmering tail; the striker's knock; the drum's ticking pins; the well's resonance as a rising choral hum under the peal; the shuffle of many feet answering; someone humming against it.
 
@@ -554,43 +489,9 @@ Lens: **husbandry and processing** - the farm keeping its herd alive and moving:
 
 **Why build it.** The most chilling husbandry idea - the herd moving at bells - with emergent unconditioning through resistance, emergent coping (humming), a serious complication for rescues and, turned around, a tool for them.
 
-## 15. The Lustral Kidneys
+## 15. The Clearing Kidneys
 
-**Alien name.** Thaetesh-Esk ('the clearing')
-
-**Lens.** Husbandry and processing - cleansing the stock's blood before use
-
-**Purpose.** Clean the blood before it is used. Drugs and toxins spoil the hive's products: a sedated woman's plasma sets into cloudy gems, a drugged mind reads slowly under the Memory Loom's needles. The Kidneys run her blood through two great glass organs packed with feathery grey gill-fronds that drink sedatives, alcohol, toxins and the chemical part of the hush, and return every drop. What they pull out is not wasted: the dross is the hive's narcotic, recovered for the Lull Censer.
-
-**Inputs.** A captive due for the Harvest Frame or the Memory Loom whose bead reads fogged (sedation effects > 0.3, toxin > 0.1, alcohol, or hush > 0.6); fresh fronds (one set per 4 sessions, grown by Wrights); power 0.02.
-
-**Outputs.** A clear captive (for the frame: no sedation or toxin penalty on gem quality; for the Memory Loom: reading at full speed - a drugged mind reads at x (1 - 0.6 x sedation)); dross (dark crystals: 1 a session; 8 make a Censer canister); hive.stats.cleared.
-
-**Hold.** Lying supine on a ribbed slab, arms a little out from the sides on armboards with soft cuffs at the wrists, two tendon lines in the inner forearms (one out, one back), a padded band across the shins; 1 slot.
-
-**Body.** Priming (2 clock minutes: the lines; forearm pain 0.3 then 0.1). Circulation (about 2 game hours at 4 ml/s through the kidneys; 300 ml outside her at any moment, counted as blood loss while it runs - about 0.07). Per game hour: toxin -0.4, alcohol -0.08, the remaining time of sedation effects halved, hallucination cleared, med.hush -0.05, nausea +0.05, temp -0.3 C less 0.2 from the warm slab, thirst +0.03, calf cramps (shin pain 0.1). Return (1 minute: all 300 ml back). Safety: never more than 350 ml outside her; stops and returns at once at blood loss with the circuit over 0.15, consciousness under 0.4, hr over 140, systolic under 90, or a power failure (a gravity return reservoir); never within 2 game hours of a frame session; the lines seal as they come out. After: a clear head, a dry mouth, cold hands for an hour.
-
-**Mind.** The paradox: the fog lifts inside the machine. Events lines (fear), clear (her thoughts sharpen - surprise, then dread as she understands where she is: 'I was dreaming, and now I'm not'), cold, return. Modes: wake_panic (sudden full awareness), endure, plead, count, defy; clarity brings plans - her will and her escape intention come back fresh, so a cleared woman is a likely runner and a lucid witness; the hive accepts the risk because it needs her clear.
-
-**Machine look.** Two great glass kidneys, each the size of a crouching person, standing in a cradle of ribs behind the slab, filled with feathery grey gill-fronds that sway in the flow; dark blood running through coiled glass tubes into them and out brighter; beneath, a glass bulb where black crystals of dross settle like sand in an hourglass; the slab a long ribbed bone bed with heat-veins; tendon lines arching from the kidneys to her forearms. 3x3, 3 high; anchor the head of the slab.
-
-**Animation.** Blood visibly circulating in the coils (dark in, brighter out); the fronds swaying and closing slowly as they drink (0.3 Hz); dross crystals growing in the bulb through the session; the kidneys' glass fogging and clearing. Held: lying, arms out on the boards, shivering in the cold of the circulation, head turning toward the kidneys, a sudden lift of the head as the fog clears, hands clenching at the cramps.
-
-**Aliens.** Keepers route a fogged captive here before a frame session or a reading (the Cantor's rotation inserts the Kidneys when the bead says fogged and the destination is the frame or the Memory Loom); a Wright changes the fronds and carries the dross to the censers; a cleared woman is moved straight on the Keeper's tether and watched closely - the hive learns from its escapes.
-
-**Player controls.** The Kidneys panel: (1) a circuit diagram - flow in ml/s, the volume outside her against the 350 ml cap, the fronds' saturation, the dross level, her drug panel (sedation, toxin, alcohol, hush) with clearing curves; (2) Return now - end the session, all her blood back over 60 s; (3) Warm the return coil (she is less cold); (4) Bypass the fronds - the blood circulates unfiltered: no clearing, so the Memory Loom will read her slowly (her town protected) and her gems stay cloudy; (5) release in three steps - Return now, Seal the lines, Open the cuffs; or Cut her free (the 300 ml in the circuit is left behind - the panel warns, as the frame's gland does); (6) Take the dross (dark crystals: a valuable alchemical ingredient); (7) Read what was in her blood (the hive's dosing of her: evidence).
-
-**Events.** Saturated fronds (clearing stops: a Wright); a kinked line in a struggle (flow stops; the safety returns her blood); a pressure drop (the safety return); power under 0.1: the gravity return; a cleared woman bolts at the end; freed by the player: +0.35; a bypass found by a Wright: +0.05.
-
-**Synergy.** Before the Harvest Frame (the gem quality formula gains toxin and sedation penalties only the Kidneys clear) and the Memory Loom (drugged minds read slowly); its dross refills the Lull Censer and the Gentling Chute's calm; it strips part of the Hush Cradle's hush - clear for the needles or pliant for the bells, a trade-off the Cantor weighs; the Replenishment Orchard after it for thirst and cold. (Not the fluids lens's Twin Couch, which cleans the Hollow's own blood.)
-
-**Sound.** A soft steady two-beat pumping like a slow heart, blood gurgling through glass coils, the fronds' faint rustle under fluid, crystals ticking into the bulb, chattering teeth, a sharp breath as the fog clears.
-
-**Placement.** The infirmary wing between the Throatway stations to the harvest deck and to the archive (the Memory Loom). 1-2 sets, 3x3 each.
-
-**Complexity.** Medium - the frame's blood bookkeeping reused (the circuit like the gland), effects cleared, the dross resource, two downstream hooks.
-
-**Why build it.** An elegant closed loop (sedate, clear, recover the sedative), a real emergent trade-off for the Cantor between pliant and clear stock, and lucid captives who become emergent runners and witnesses.
+*Not kept* (#63; selection section 9) - dropped as a duplicate: one more blood circuit; the sedative loop runs on the Hush Cradles' condensate (its first name failed the tests' prefix word scan and is replaced here). Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ## 16. The Marionette Frame
 
@@ -670,14 +571,14 @@ Lens: **husbandry and processing** - the farm keeping its herd alive and moving:
 
 ## Notes: cross-lens synergies, shared state, the layout these imply
 
-CROSS-LENS SYNERGIES (read against the fluids and mind files already in this folder). (1) Harvest and fluids: the Grading Carousel reads the Assay Pillar's blood ledger and adds body, voice, nerve, mind and temper grades, then physically sorts; the Lustral Kidneys clear drugs before a draw (proposal: the frame's gem quality q gains -0.5 x toxin, -0.3 x sedation and -0.2 x fear terms, which makes calm, clean stock worth the hive's husbandry); the Replenishment Orchard feeds and warms donors beside the Concordance's transfusions; the Mending Arbour mends the Lithic Cocoon's fractures with the cocoon's own geode dust; the Orchard uses the Brine Sudarium's Hive Salt (or a cocoon by-product); the Gentling Chute's inoculant is the Titre Press's antibodies; ward fever and the Fever Thorn share the per-kind held-temperature band the hive needs. (2) Labour and power: the Somnarium's shift clock rests workers and feeds the Cantor's staffing; tone (Drover's Ring, Marionette Frame) scales the dynamo's spin, the loom's part rate and stumbles; Throatway pressure is bought with power. (3) Mind and voice: the Consoler uses the Echo Cistern's kept voices; the Kidneys speed the Memory Loom and strip part of the hush; the Carillon gives the cradle's hush a behavioural use; the Somnarium's sleepers are the natural feed for the Oneiric Weir and the Night-Tide Siphon; the Censer, the Murmur Conduit and the Consoler are three calming tools (vapour, voice, touch) in tension with the Dread Alembic, which wants fear - the Cantor must choose who is calmed. (4) Security and logistics: the Tally Spindle is the hive's live census (the missing alarm, Sentinel searches) beside the Witness Pillars and the Sieve of Intent; the Throatways and Bone Litters carry stock and goods to the vaults; the Litter's visor serves the same end as the Lethe Sluice; the Shelf Ward fails open at power loss (a reason for the hive to guard its power); the Censer and the Carillon's 'stillness' are crowd control in an alarm. Names changed to avoid collisions: Mending Arbour (not Trellis - fluids has the Graft Trellis), Drover's Ring (not Gyre - mind has the Vestibule Gyre), Lustral Kidneys (not Siphon/Sluice), Spine Lung (not Bellows), Grading Carousel (the Assay Pillar keeps 'assay'), census (not ledger).
+CROSS-LENS SYNERGIES (read against the fluids and mind files already in this folder). (1) Harvest and fluids: the Grading Carousel reads the Assay Pillar's blood ledger and adds body, voice, nerve, mind and temper grades, then physically sorts; the Clearing Kidneys clear drugs before a draw (proposal: the frame's gem quality q gains -0.5 x toxin, -0.3 x sedation and -0.2 x fear terms, which makes calm, clean stock worth the hive's husbandry); the Replenishment Orchard feeds and warms donors beside the Concordance's transfusions; the Mending Arbour mends the Lithic Cocoon's fractures with the cocoon's own geode dust; the Orchard uses the Brine Sudarium's Hive Salt (or a cocoon by-product); the Gentling Chute's inoculant is the Titre Press's antibodies; ward fever and the Fever Thorn share the per-kind held-temperature band the hive needs. (2) Labour and power: the Somnarium's shift clock rests workers and feeds the Cantor's staffing; tone (Drover's Ring, Marionette Frame) scales the dynamo's spin, the loom's part rate and stumbles; Throatway pressure is bought with power. (3) Mind and voice: the Consoler uses the Echo Cistern's kept voices; the Kidneys speed the Memory Loom and strip part of the hush; the Carillon gives the cradle's hush a behavioural use; the Somnarium's sleepers are the natural feed for the Oneiric Weir and the Night-Tide Siphon; the Censer, the Murmur Conduit and the Consoler are three calming tools (vapour, voice, touch) in tension with the Dread Alembic, which wants fear - the Cantor must choose who is calmed. (4) Security and logistics: the Tally Spindle is the hive's live census (the missing alarm, Sentinel searches) beside the Witness Pillars and the Sieve of Intent; the Throatways and Bone Litters carry stock and goods to the vaults; the Litter's visor serves the same end as the Lethe Sluice; the Shelf Ward fails open at power loss (a reason for the hive to guard its power); the Censer and the Carillon's 'stillness' are crowd control in an alarm. Names changed to avoid collisions: Mending Arbour (not Trellis - fluids has the Graft Trellis), Drover's Ring (not Gyre - mind has the Vestibule Gyre), Clearing Kidneys (not Siphon/Sluice), Spine Lung (not Bellows), Grading Carousel (the Assay Pillar keeps 'assay'), census (not ledger).
 
 SHARED STATE these concepts assume (small, reusable by other lenses): med.grade; med.tally + hive.census + hive.herd; med.tone (falls 0.1 a day in still devices and wards); med.fever + per-ward miasma (ward fever); per-ward disquiet; med.dose; med.calls (patterns learned in cradles); hive.shift (the shift clock read by the Cantor's staffing); hive.pressure. Resources: salt, vine broth, resin spirit, dross (Kidneys -> Censer and Chute), hush resin (cradle -> Censer and Chute), callus-resin (geode dust), fever sponges or antibodies (inoculant), kept voices. Fixtures (Censer, Carillon, Spindle) need a small constant idle draw - today a kind's draw only counts per occupant. Power: a medium Fold adds roughly 0.3-0.5 of draw, so the dynamo must turn more or lumen burns - low power then shortens shifts, skips rounds and threatens fail-open grilles: emergent pressure on the hive.
 
 THE HIVE LEARNS BY CONSEQUENCE - one small helper worth building: a per-hive incident memory that moves bounded parameters (observation turns on after 3 fevers in 2 days; cocoons eased after 2 fractures in a day; a Sentinel posted where an escape happened; shorter shifts on low power; hummers and sit-downs sent to the cradle). The herd learns too, through whisper networks: balking at the Carousel, humming over the bells, sleeves over mouths, tap codes. Both sides adapting is what will make it read as sentient.
 
-LAYOUT these concepts imply - a Husbandry Deck ('the Fold') below the works (for example floor at y -30 with 5-10 high halls; hive_gen's Y_MIN must go deeper), hub-and-spoke so it navigates organically: (a) the Spine - a 3x3 shaft carrying the Throatway tubes, with a walkable spiral ramp beside it for Keepers and the player, from the surface (by the Maw and the pad) through the works deck to the Fold and any deeper decks; (b) the intake lane from the Spine landing: Lavage Colonnade (16x5) -> quarantine airlock and Ampoules -> the Grading Carousel hub (round, radius 7) with the Tally count-room on its north side and a Consoler alcove beside it; (c) six 3-wide out-corridors (litter-wide) from the hub: north to the Spine; east to the infirmary wing (Mending Row, Lustral Kidneys, Orchards, Marionette bay, Consoler alcoves, a litter bay); south to the Shelf Wards (two vaulted galleries, the dosing hall and Gentling Chute at their heads, a Censer over each, the Carillon's light-well between them); west to the Drover's Ring under its 2x2 light-shaft (rising through every deck to a grated mouth in the courtyard - a landmark seen from the surface and through windows on the works deck) with the Somnarium beside it; (d) a Throatway station at the hub and at each wing's head, litter bays by the infirmary and the hub; (e) a perimeter Keepers' lane and catwalks over the wards and the paddock for Sentinels and the player. Daily flows - Carillon calls, dosing rounds, Ring rounds, shift changes, lavage lines, litters and capsules - keep the halls visibly busy. Every hall reachable from the hub through the hive's seal-doors, two clear blocks over floors and three over steps as hive_gen already enforces. Sizes: small - one 16-long Shelf gallery, one Orchard, 2 arbours, 4 ampoules, 1 Kidneys, 1 Ring, 1 Somnarium row, 1 Marionette row, the Carousel, Spindle, Chute, Censer, a small Carillon, 2 litters, 4 stations; large - two 30-long galleries, 2 Orchards, 4 arbours, 8 ampoules, 2 Kidneys, 3 Somnarium rows, 6 litters, 8-10 stations.
+LAYOUT these concepts imply - a Husbandry Deck ('the Fold') below the works (for example floor at y -30 with 5-10 high halls; hive_gen's Y_MIN must go deeper), hub-and-spoke so it navigates organically: (a) the Spine - a 3x3 shaft carrying the Throatway tubes, with a walkable spiral ramp beside it for Keepers and the player, from the surface (by the Maw and the pad) through the works deck to the Fold and any deeper decks; (b) the intake lane from the Spine landing: Lavage Colonnade (16x5) -> quarantine airlock and Ampoules -> the Grading Carousel hub (round, radius 7) with the Tally count-room on its north side and a Consoler alcove beside it; (c) six 3-wide out-corridors (litter-wide) from the hub: north to the Spine; east to the infirmary wing (Mending Row, Clearing Kidneys, Orchards, Marionette bay, Consoler alcoves, a litter bay); south to the Shelf Wards (two vaulted galleries, the dosing hall and Gentling Chute at their heads, a Censer over each, the Carillon's light-well between them); west to the Drover's Ring under its 2x2 light-shaft (rising through every deck to a grated mouth in the courtyard - a landmark seen from the surface and through windows on the works deck) with the Somnarium beside it; (d) a Throatway station at the hub and at each wing's head, litter bays by the infirmary and the hub; (e) a perimeter Keepers' lane and catwalks over the wards and the paddock for Sentinels and the player. Daily flows - Carillon calls, dosing rounds, Ring rounds, shift changes, lavage lines, litters and capsules - keep the halls visibly busy. Every hall reachable from the hub through the hive's seal-doors, two clear blocks over floors and three over steps as hive_gen already enforces. Sizes: small - one 16-long Shelf gallery, one Orchard, 2 arbours, 4 ampoules, 1 Kidneys, 1 Ring, 1 Somnarium row, 1 Marionette row, the Carousel, Spindle, Chute, Censer, a small Carillon, 2 litters, 4 stations; large - two 30-long galleries, 2 Orchards, 4 arbours, 8 ampoules, 2 Kidneys, 3 Somnarium rows, 6 litters, 8-10 stations.
 
-BUILD ORDER (value against cost): first the one-slot kinds that plug into the existing rotation - Mending Arbour, Consoler, Marionette Frame, Lustral Kidneys, Replenishment Orchard; then the herd values and fixtures - Tally Spindle (census), tone (Drover's Ring), Shelf Ward with disquiet and the Censer, the Gentling Chute; then ward fever (Ampoules, Lavage) and the shift clock (Somnarium); last the movers - Grading Carousel, Calling Carillon (the Called walk), Bone Litter, Throatways - which need moving holds and route choice.
+BUILD ORDER (value against cost): first the one-slot kinds that plug into the existing rotation - Mending Arbour, Consoler, Marionette Frame, Clearing Kidneys, Replenishment Orchard; then the herd values and fixtures - Tally Spindle (census), tone (Drover's Ring), Shelf Ward with disquiet and the Censer, the Gentling Chute; then ward fever (Ampoules, Lavage) and the shift clock (Somnarium); last the movers - Grading Carousel, Calling Carillon (the Called walk), Bone Litter, Throatways - which need moving holds and route choice.
 
-BOUNDARIES kept: nobody undresses (the Lavage soaks and dries clothing on them; the Somnarium never uses the Sleep action's nightwear); no device touches the chest, pelvis or buttocks (the Arbour supports the back for rib breaks; the Chute's ribs hold shoulders, upper arms and shins); poses are standing, seated, reclined, lying, upright-suspended, curled or walking, and the Marionette's ranges keep limbs within shoulder and hip width; adults only (the Litter checks target_ok; every device inherits the framework's checks); every effect has a stop and recovers; every player control inspects, reduces harm, sabotages, releases, rescues or takes outputs - valves turn only toward less harm, the inoculant cannot be swapped out, and the player never starts a setting, a session, a dose or a trip; lights swell at 2 Hz or slower; no egg, brood or comb imagery (capsules are ribbed resin lozenges, wards are catacomb shelves).
+BOUNDARIES kept: everyone stays dressed (the Lavage is entirely dry - a warm, dry vapour and warm air; the Somnarium never uses the Sleep action's nightwear); no device touches the chest, pelvis or buttocks (the Arbour supports the back for rib breaks; the Chute's ribs hold shoulders, upper arms and shins); poses are standing, seated, reclined, lying, upright-suspended, curled or walking, and the Marionette's ranges keep limbs within shoulder and hip width; adults only (the Litter checks target_ok; every device inherits the framework's checks); every effect has a stop and recovers; every player control inspects, reduces harm, sabotages, releases, rescues or takes outputs - valves turn only toward less harm, the inoculant cannot be swapped out, and the player never starts a setting, a session, a dose or a trip; lights swell at 2 Hz or slower; no egg, brood or comb imagery (capsules are ribbed resin lozenges, wards are catacomb shelves).
