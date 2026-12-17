@@ -28,6 +28,8 @@ factory as it will be once every kind has its block).  For each:
   k  logistics geometry: belts in flow order into their gullets with air over them, a vault beside deck 1's gullet,
      tanks clear of walkers, tube vertices out of every walked cell's headroom, growth alcoves carved and empty
   l  the walk per deck, printed
+  m  integration K-1: the Somnarium's rows 2 / 3 / 5 (labour +1), caps 2 / 4 / 6 and no growth slot of its own; a large
+     labour hive's sixth row stand reached, with a way back
 
 Seed 77 differs from seed 1234 only in dressing (the lining's flesh, the gallery's taste, the spawn shuffle): its grid is
 checked to be seed 1234's but for flesh/carapace/bone (so every walk proof holds for it) and its own points walked.
@@ -662,6 +664,27 @@ def check_queue(plan, tag):
     return steps, len(writes)
 
 
+def check_k1(plan, tag, info):
+    """Integration K-1: the Somnarium's rows are 2 / 3 / 5 (labour +1 in medium and large), caps 2 / 4 / 6 with no growth
+    slot of its own (GROW 0) - a bed for every worker of the sleeping shift; the Night Ward's vault unchanged; a large
+    labour hive fills its sixth row, whose stand is walked to and from like any other."""
+    size, doc = plan["size"], plan["doctrine"]
+    want = {"small": 2, "medium": 3, "large": 5}[size] + (1 if doc == "labor" and size != "small" else 0)
+    som = sorted((d for d in plan["devices"] if d["kind"] == "somnarium"), key=lambda d: (d["a"][2], d["a"][0]))
+    check(len(som) == want and T.count("somnarium", size, doc) == want, "K-1: the Somnarium's rows",
+          "%s %d (table %d) != %d" % (tag, len(som), T.count("somnarium", size, doc), want))
+    check(T.cap("somnarium", size) == {"small": 2, "medium": 4, "large": 6}[size] and T.GROW["somnarium"] == 0,
+          "K-1: the Somnarium's cap", "%s %d" % (tag, T.cap("somnarium", size)))
+    empty = sum(1 for al in plan["alcoves"] if al["spec"] and al["spec"]["kind"] == "somnarium")
+    check(empty == T.cap("somnarium", size) - want, "K-1: the Night Ward's unbuilt rows (growth slots)", "%s %d" % (tag, empty))
+    if len(som) == 6:
+        st = tuple(som[-1]["stand"])
+        for name in ("today", "full"):
+            R, back = info[name].get("R", {}), info[name].get("back", set())
+            check(st in R and st in back, "K-1: the Somnarium's sixth row: its stand unreached (%s)" % name,
+                  "%s %s" % (tag, st))
+
+
 def same_but_dressing(a, b):
     """Two grids alike but for flesh / carapace / bone (the seed's dressing): the same walks, the same light."""
     if a.box != b.box:
@@ -703,6 +726,7 @@ def run_pair(size, doctrine, quick=False):
         check_lining(grid, world, p, tag, name)
         info[name] = walk_plan(p, tag, name, world, grid, cells)
         check_pens(p, world, grid, tag)
+    check_k1(p, tag, info)
     nf, wf, gf, cf_ = cf[1]
     if doctrine in ("harvest", "transport") or quick:
         check_escape(p, wf, gf, tag)
