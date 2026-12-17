@@ -91,6 +91,15 @@ def _who(who):
     return (bool(w["key"]), bool(w["slack_ok"]), bool(w["capsule"]))
 
 
+def minor(who):
+    """Is the walker under ADULT (who["age"]; a walker without an age is one of the hive's own, or grown)?"""
+    try:
+        a = (who or {}).get("age")
+        return a is not None and float(a) < ADULT
+    except (TypeError, ValueError, AttributeError):
+        return False
+
+
 def _d3(a, b):
     return math.sqrt((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2)
 
@@ -389,10 +398,39 @@ def plan_route(H, hive, frm, to, who=None, near=1.2, first_nodes=None):
     """The legs of a walk from frm (a position) to `to` (a cell) in a v2 hive, at least one end below the surface, or
     None: no graph (a v1 hive, no meta yet), both ends on the surface or outside (the caller's own search does), or no way
     for this walker (a locked door between, the pair of segments marked bad).  An end outside the hive's walls goes by
-    the gate's outside: a first leg there (first_nodes, the caller's budget) or a last leg from it."""
+    the gate's outside: a first leg there (first_nodes, the caller's budget) or a last leg from it.
+
+    A walker under ADULT (who["age"]; audit C1(b)) is never routed into a hive: None for a goal inside it (its compound,
+    a hall on any deck, MINOR_PAD round them) and for any leg inside it - unless the walker already stands inside, when
+    the one route it gets is the way out (a goal outside)."""
     g = graph(H, hive)
     if g is None or to is None:
         return None
+    lg = _plan(g, H, hive, frm, to, who, near, first_nodes)
+    if lg and minor(who):
+        goal_w = (float(to[0]), float(to[1]), float(to[2]))
+        if g.inside(goal_w, MINOR_PAD) or (not g.inside(frm, MINOR_PAD) and
+                                           any(g.inside(leg.cell, MINOR_PAD) for leg in lg)):
+            return None
+    return lg
+
+
+def minor_refused(H, goal, who):
+    """C1(b) for a walk that would fall back to a plain search: is this walker under ADULT and its goal inside a living
+    hive (v1 or v2; MINOR_PAD round it)?  Then there is no walk at all."""
+    if not minor(who) or H is None or goal is None:
+        return False
+    try:
+        gw = (float(goal[0]), float(goal[1]), float(goal[2]))
+        for h in (getattr(H, "hives", None) or {}).values():
+            if not h.get("dead") and H.inside(h, gw, MINOR_PAD):
+                return True
+    except Exception:
+        return True                                 # (in doubt, never)
+    return False
+
+
+def _plan(g, H, hive, frm, to, who, near, first_nodes):
     w = _who(who)
     la = g.local(frm)
     goal_w = (int(math.floor(to[0])), int(math.floor(to[1] + (0.05 if isinstance(to[1], float) else 0))), int(math.floor(to[2])))
@@ -579,7 +617,12 @@ class LegWalk:
         self.leg_hive = None
         if goal is None:
             return False
+        who = dict(who or {})
+        if who.get("age") is None and getattr(npc, "age", None) is not None:
+            who["age"] = npc.age                    # (audit C1(b): a walker under ADULT is never routed into a hive)
         H, hive = self._leg_hive(ctx, npc, goal)
+        if minor_refused(H if H is not None else getattr(ctx.s, "hollow", None), goal, who):
+            return False                            # (no route, and no plain search in its place either)
         lg = None
         if hive is not None:
             try:

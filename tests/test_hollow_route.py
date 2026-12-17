@@ -11,6 +11,8 @@
     legs that cross a door are "door" legs, hers to force); with them shut and not slack no route - and the first door
     on the way out is found, the cell before it reached by her own route;
   * capsule legs only for a walker that rides them; a called walk (no key, never forcing a door) never crosses a door;
+  * audit C1(b): a 17.9-year-old walker gets no route to any stand below the surface (an 18-year-old gets every one), no
+    plain search in its place (minor_refused: the gate's inside too), and one already inside only the way out;
   * the cache: the same question answered from it; a door's state changing clears it; a leg failing three times marks
     its pair of segments bad for a while (then routes go round it, or there is none);
   * ECONOMY's adapter (legs): walks merged per deck, flights as stairs, times from the paces; route_time.
@@ -52,10 +54,15 @@ class Keys:
 class FakeH:
     def __init__(self, plan, hid="h1"):
         self.plans = {hid: plan}
+        self.hives = {}
         self.t = 0.0
 
     def now(self):
         return self.t
+
+    def inside(self, hive, pos, pad=0.0):
+        from sentient.hollow import route as RT
+        return bool(RT.inside(self, hive, pos, pad))
 
 
 def walk_legs(world, nav, start, legs, key):
@@ -173,6 +180,26 @@ def run_plan(size, doctrine, quick=False):
           "(%d routes: %s by deck; %d-%d legs; worst leg %d nodes)%s" % (tag, n_ok, per_deck, min(legs_n or [0]), max(legs_n or [0]),
                                                                        worst, ("; " + "; ".join(fails[:3])) if fails else ""))
     check(set(per_deck) >= {1, 2, 3}, "%s: stands reached on every deck (%s)" % (tag, sorted(per_deck)))
+    # -- audit C1(b): a walker under ADULT is never routed into the hive -------------------------------------------------
+    H.hives = {"h1": hive}
+    kid, grown = dict(RT.KEEPER, age=17.9), dict(RT.KEEPER, age=18.0)
+    gpos = (gate_out[0] + 0.5, gate_out[1], gate_out[2] + 0.5)
+    below = [(k_, st, did) for (k_, st, did) in stands if RT.deck_of(hive, st) >= 1]
+    given = [st for (k_, st, did) in below if RT.plan_route(H, hive, gpos, st, who=kid) is not None]
+    adult = sum(1 for (k_, st, did) in below if RT.plan_route(H, hive, gpos, st, who=grown) is not None)
+    fall = [st for (k_, st, did) in below if not RT.minor_refused(H, st, kid)]
+    gate_kid = RT.minor_refused(H, gate_in, kid) and not RT.minor_refused(H, gate_in, grown)
+    gfar = (gate_out[0] + 0.5, gate_out[1], gate_out[2] - 40.5)            # (40 m out from the gate: world = local)
+    far_ok = not RT.minor_refused(H, gfar, kid)
+    deep3 = [st for (k_, st, did) in below if RT.deck_of(hive, st) == 3][:6]
+    out_ = [RT.plan_route(H, hive, (st[0] + 0.5, st[1], st[2] + 0.5), gfar, who=kid) for st in deep3]
+    check(not given and adult == len(below) and not fall and gate_kid and far_ok and deep3 and all(out_),
+          "%s: a 17.9-year-old walker gets no route into the hive (0 of %d stands below; 18.0: %d), no plain search in its "
+          "place either (the gate's inside refused too, the land 40 m off not), and one already inside only the way out (%d of "
+          "%d deck-3 stands)" % (tag, len(below), adult, sum(1 for o in out_ if o), len(deep3)))
+    inside_legs = [lg.cell for o in out_ if o for lg in o if RT.inside(H, hive, lg.cell, 0.0)]
+    check(all(o and not RT.inside(H, hive, o[-1].cell, RT.MINOR_PAD) for o in out_) and inside_legs,
+          "%s: ... a way out that ends outside the hive's reach (+%.0f)" % (tag, RT.MINOR_PAD))
     # -- escapes: the doors slack, then shut ------------------------------------------------------------------------------
     deep = [(k_, st, did) for (k_, st, did) in stands if RT.deck_of(hive, st) == 3]
     hive["doors"] = {d["id"]: {"slack": True} for d in plan["doors"] if d.get("sap")}

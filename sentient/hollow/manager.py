@@ -1397,6 +1397,8 @@ class HollowManager:
                 d = math.hypot(pos[0] - px, pos[2] - pz)
                 if d >= ACTIVE_R:
                     continue
+                if self._minor_inside(sm, pos):
+                    continue                        # (audit C1(b): never a minor brought into the world inside a hive)
                 if pdeck is not None:
                     dk = ROUTE.deck_of(hive, pos)
                     if dk != pdeck and not (sees and g.room_at(pos) in sees):
@@ -1409,14 +1411,27 @@ class HollowManager:
                 break
             self.activate(nid, pos)
 
+    def _minor_inside(self, sm, pos):
+        """Someone under ADULT (an index record) at a position inside a living hive (MINOR_PAD round it)?"""
+        a = sm.get("age")
+        try:
+            if a is None or float(a) >= ADULT:
+                return False
+        except (TypeError, ValueError):
+            return False
+        return any(not h.get("dead") and self.inside(h, pos, ROUTE.MINOR_PAD) for h in self.hives.values())
+
     def activate(self, nid, pos=None):
-        """Bring one of the hive's people into the world exactly where the hive has them."""
+        """Bring one of the hive's people into the world exactly where the hive has them (never someone under ADULT
+        inside a hive: audit C1(b))."""
         mgr = self.s.npcs
         sm = mgr.index.get(nid)
         if sm is None or nid in mgr.active:
             return mgr.active.get(nid)
         pos = pos or sm.get("pos")
         if not pos:
+            return None
+        if self._minor_inside(sm, pos):
             return None
         n = mgr.activate(nid, at=list(pos))
         if n is None:
