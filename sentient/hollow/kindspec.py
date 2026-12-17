@@ -1247,7 +1247,7 @@ V1 = {
     "first": {"harvest": ("frame", "cocoon", "berth"), "labor": ("berth", "frame"), "archive": ("memory", "echo", "berth"),
               "transport": ("berth", "frame"), "choir": ("organ", "berth")},
     "first_default": ("berth",),
-    "first_hush": 0.3,              # ... after a Hush Cradle for a woman with hush under this
+    "first_hush": (("cradle",), 0.3),   # ... after these (a Hush Cradle) for a woman whose hush is under the mark
     # cantor._staff: in order, the kinds whose empty places are filled with a rested woman (the roll only past the
     # doctrine, as v1's `or`)
     "staff": (("dynamo", {"any": [[["hive.power", "<", 0.95]], [["hive.lumen", "<", 8]]]}),
@@ -1325,12 +1325,13 @@ def first_station_v1(doctrine):
 
 
 def first_order_v1(med, doctrine, failing=False):
-    """v1's whole first-station order: recovery only for a failing body; else a Hush Cradle first under the hush mark,
-    then the doctrine's list."""
+    """v1's whole first-station order (manager.first_station before its free-slot search): recovery only for a failing
+    body; else a Hush Cradle first under the hush mark, then the doctrine's list."""
     if failing:
         return recovery_for(None, 1)
-    h = _fin((med or {}).get("hush", 0.0))
-    return (("cradle",) if (h if h is not None else 0.0) < V1["first_hush"] else ()) + first_station_v1(doctrine)
+    calm, mark = V1["first_hush"]
+    h = _fin((med if isinstance(med, dict) else {}).get("hush", 0.0))
+    return (tuple(calm) if (h if h is not None else 0.0) < mark else ()) + first_station_v1(doctrine)
 
 
 def doctrine_wants(doctrine, gen=1):
@@ -1393,7 +1394,7 @@ _NEED_MARKS = (("plasma", 0.55, "plasma"), ("hb", 0.25, "hb"), ("plt", 0.35, "pl
 
 def worst_need(med):
     """Her worst med need (a NEEDS key) by its share of the exit mark that moves her, or None when nothing is past half."""
-    med = med or {}
+    med = med if isinstance(med, dict) else {}
     best = None
     for f, mark, need in _NEED_MARKS:
         v = _fin(med.get(f, MED_DEFAULTS[f]))
@@ -1405,17 +1406,26 @@ def worst_need(med):
     return best[1] if best else None
 
 
-def fallback_for(med, order=None, doctrine=None, gen=1, body=None):
-    """Where a Keeper leading her goes when the order's device is gone (alien_actions.HollowLead): the order's own `fb`
-    (her exit's destinations), else the recovery kinds treating her worst need - then the first stations whose entry
-    gate she passes (economy_minds.md 4.5: condition-aware, never a draw for a drained woman)."""
-    fb = list(order.get("fb") or ()) if isinstance(order, dict) else []
+def fallback_for(med, order=None, doctrine=None, gen=1, body=None, failing=False):
+    """Where a Keeper leading her goes when the order's device is gone or full (alien_actions.HollowLead's fallbacks,
+    alien_mind._bg_orders' and _dest_for's station): the kinds in order - the caller takes the first with a free place.
+    failing: her body is failing (devices.failing: True, or the vital's name).
+
+    gen 1: exactly the v1 order (manager.first_station's: first_order_v1) - the hives of generator 1 behave as before.
+    gen 2 (economy_minds.md 4.5, condition-aware): a failing body to the recovery kinds for that vital only; else the
+    order's own fallbacks (its `fb`: her exit's destinations), else the recovery kinds treating her worst need - then
+    the doctrine's first stations whose entry gate she passes (never a draw for a drained woman)."""
+    if gen != 2:
+        return tuple(first_order_v1(med, doctrine, bool(failing)))
+    if failing:
+        return recovery_for(failing if failing in VITALS else None, 2)
+    fb = [k for k in (order.get("fb") or ()) if isinstance(k, str)] if isinstance(order, dict) else []
     if not fb:
         need = worst_need(med)
         if need is not None:
-            fb = list(recovery_for(need, gen))
+            fb = list(recovery_for(need, 2))
     for k in first_station_v1(doctrine):
-        if k not in fb and (k not in SPECS or rested(med, (k,), gen=gen, body=body)):
+        if k not in fb and (k not in SPECS or rested(med, (k,), gen=2, body=body)):
             fb.append(k)
     return tuple(fb)
 

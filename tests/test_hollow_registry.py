@@ -583,6 +583,18 @@ def v1_tables(seed):
         if tuple(fx.first_order(m, doc, fail)) != K.first_order_v1(m, doc, fail):
             bad.append((m, doc, fail))
     check(not bad, "first_station's order == first_order_v1 on 3000 women")
+    bad = []
+    for i in range(3000):
+        m, doc, fail = _rand_med(rng), rng.choice(doctrines), rng.random() < 0.2
+        order = rng.choice((None, {}, {"fb": ["cradle", "berth"]}, {"fb": ["orchard"]}, {"id": "n1", "to": "d1"}))
+        if K.fallback_for(m, order, doc, gen=1, failing=fail) != tuple(fx.first_order(m, doc, fail)):
+            bad.append((m, order, doc, fail))
+    check(not bad, "fallback_for(gen 1) == first_station's order on 3000 women and orders (HollowLead, _bg_orders: "
+          "the v1 fallback, whatever the order carries)%s" % ((" - first: %r" % (bad[0],)) if bad else ""))
+    reach = {"cradle"} | {k for d in doctrines for k in K.first_station_v1(d)} | set(K.recovery_for(None, 1))
+    check(all(K.entry_rule(k, 1) is None for k in reach),
+          "first_station's kinds have no entry gate in a v1 hive: ECONOMY 4.5's gate filter changes no v1 choice (%s)"
+          % ", ".join(sorted(reach)))
     check(all(K.first_station_v1(d) == tuple(fx.first_order({"hush": 1.0}, d, False)) for d in doctrines),
           "first_station_v1(doctrine) is the doctrine's list")
     check(all(K.prefill_fav(d, 1) == fx.prefill_fav(d) for d in doctrines), "_prefill's favourites == prefill_fav(d, 1)")
@@ -651,9 +663,14 @@ def accessors():
           "worst_need: the med field nearest its mark")
     fb = K.fallback_for({"plasma": 0.5}, {"fb": None}, "harvest", gen=2)
     check(fb[:2] == ("cradle", "berth") and "frame" not in fb and "cocoon" in fb,
-          "fallback_for: a drained woman to recovery first, never to a draw in a v2 hive")
-    check(K.fallback_for({}, {"fb": ["cradle"]}, "archive") == ("cradle", "memory", "echo", "berth"),
-          "fallback_for: the order's own fallbacks, then the first stations")
+          "fallback_for(gen 2): a drained woman to recovery first, never to a draw")
+    check(K.fallback_for({}, {"fb": ["cradle"]}, "labor", gen=2) == ("cradle", "berth", "frame"),
+          "fallback_for(gen 2): the order's own fallbacks, then the first stations")
+    check(K.fallback_for({}, None, "harvest", gen=2, failing="air") == ("cradle",) and
+          K.fallback_for({}, None, "harvest", gen=2, failing=True) == ("cradle", "berth"),
+          "fallback_for(gen 2): a failing body to the recovery kinds for her vital only (no berth for air)")
+    check(K.fallback_for({"plasma": 0.5}, {"fb": ["orchard"]}, "harvest", gen=1) == ("cradle", "frame", "cocoon", "berth"),
+          "fallback_for(gen 1): v1's order - condition-blind as today, the order's fb unread")
     g = K.flow_graph(None)
     check(g["makes"]["gems"] == ["frame"] and g["eats"]["crowns"] == ["loom", "dynamo"] and "_how" not in g["makes"],
           "flow_graph: the makes and eats graph")
