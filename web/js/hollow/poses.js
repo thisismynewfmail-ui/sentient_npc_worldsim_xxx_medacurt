@@ -2,12 +2,13 @@
 // is 'hold' and hold = {k: kind, m: mode, sg: struggle 0..1, sa: sag 0..1, ey: lids 0..1, at, f, s, sp}.
 //
 // Every pose is fixed and neutral - supine with the arms at the sides (berth), upright with the wrists a little out from
-// the sides (frame, organ, maw), arms crossed (cocoon), seated (loom, memory), curled on the side (cradle), kneeling
-// (echo), walking in place (wheel), floating (beam, sling) - and the person's own state moves it: a struggle against the
-// restraint (sg), sagging as strength goes (sa), the mode's head, eyes and mouth (m: an unknown mode is neutral, an
-// unknown kind stands still). holdPose writes absolute joint targets into p, as display_pose.js does (person.js smooths
-// them), and says how the body is carried; holdGroup turns the whole figure where a pose needs it (on its side in the
-// cradle, reclined in the sling) from entities.js, like the Display Stand's tilt, and puts it back when the hold ends.
+// the sides (frame, organ, maw), arms crossed (cocoon), seated (loom, memory; echo: upright on a low bone stool), curled
+// on the side (cradle), walking in place (wheel), floating (beam, sling); never kneeling - and the person's own state
+// moves it: a struggle against the restraint (sg), sagging as strength goes (sa), the mode's head, eyes and mouth (m: an
+// unknown mode is neutral, an unknown kind stands still). holdPose writes absolute joint targets into p, as
+// display_pose.js does (person.js smooths them), and says how the body is carried; holdGroup turns the whole figure where
+// a pose needs it (on its side in the cradle, reclined in the sling) from entities.js, like the Display Stand's tilt, and
+// puts it back when the hold ends.
 //
 // Sign conventions (person.js; the model faces -z): shLZ < 0 / shRZ > 0 spread the arms out, shLX / shRX > 0 swing them
 // forward, shLY < 0 / shRY > 0 turn them in across the body, el > 0 bends the elbows, hipLX / hipRX > 0 swing the thighs
@@ -65,8 +66,17 @@ export const MODES = {
 };
 const NEUTRAL = { lids: 1 };
 
-// how much of the mode's head a pose allows (the halo holds the head back on the memory loom, the plate on the organ)
-const HEAD = { memory: 0.25, organ: 0.35, berth: 0.6, cradle: 0.4, sling: 0.6 };
+// how much of the mode's head a pose allows (the halo holds the head back on the memory loom, the plate on the organ; the
+// resonator plate resting at her jaw keeps the echo's head about level)
+const HEAD = { memory: 0.25, organ: 0.35, berth: 0.6, cradle: 0.4, sling: 0.6, echo: 0.5 };
+
+// The Echo Cistern's low bone stool (audit A1): its seat this far above her soles, in metres. Her place is the server's
+// (Kind.body_at: upright on the anchor's carpet), so devices.js draws the stool's top this high over that place, and the
+// echo case below seats her on it - her own legs solved so that her soles rest on the floor whatever her height.
+export const ECHO_SEAT = 0.2;
+// a face the device never holds open: what her own feelings show, with the mouth closed while she does not speak (an
+// expression whose mouth stands open has a closed-mouthed one in its stead)
+const SHUT = { surprised: 'curious', scared: 'worried', humming: 'uneasy' };
 
 // standing, legs straight and together
 function stand(p) {
