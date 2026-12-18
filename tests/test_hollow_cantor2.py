@@ -20,7 +20,8 @@ snapshots by hand (tests/data/registry47_model.json gives the 47 kinds) and call
         registry test over the model and the live registry, and the deleted "to crowned labour" refused);
   * audit 3.4: the compiled gates equal kindspec.test on seeded rules and women;
   * determinism (the same seed and snapshot, any order, the same moves; the global random untouched; no wall clock);
-  * A12 a decision at 60 women x 47 kinds within 3 ms (the median of repeated decisions, CPU time; wall time shown).
+  * A12 a decision at 60 women x 47 kinds within 3 ms on the worst case - every weighed woman through her gates, 24
+        moves, without and with a Somnarium (the median of 5 rounds' medians, CPU time; wall time shown).
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_cantor2.py [--pure] [seed]
 """
@@ -226,7 +227,8 @@ def a2_wants():
     every = {r: 1.0 for r in ("power", "torque", "sap", "water", "flow", "haem", "gel", "ledger", "calm:1", "calm:2")}
     w = A.wants(every, s)
     never = ("galvanic", "stepmill", "galley", "yoke", "loom", "dynamo", "orchard", "arbour", "somnarium", "cradle",
-             "berth", "shelfward", "tally", "censer", "carillon", "vine", "skinvat", "rest", "nexus", "throatway", "maw")
+             "berth", "shelfward", "tally", "censer", "carillon", "vine", "skinvat", "rest", "nexus", "throatway",
+             "maw")
     check(not [k for k in never if k in w],
           "A2 never wanted: shift kinds while the rosters run, recovery, holding, fixtures, transit, the Maw (%r)"
           % [k for k in never if k in w])
@@ -377,11 +379,11 @@ def a4_allocate():
     check([(m.nid, m.kind, m.why, m.prio) for m in mv] == [("r", "orchard", "failing:blood", 3),
                                                             ("q", "orchard", "drained", 2)],
           "A4 the floor first, then the exit rules to their first free destination (%r)" % mv)
-    # a finished session no need takes goes to her kind's exit destinations
+    # a finished session no need takes goes to rest
     fin = woman("s", st="done", kind="lattice", dev="lat1", moved_t=NOW - 4 * GH)
     mv = run(snap([fin], devs, wants={}))
     check([(m.nid, m.kind, m.why) for m in mv] == [("s", "shelfward", "done")],
-          "A4 a finished session no want takes: to her kind's exit destination (%r)" % mv)
+          "A4 a finished session no want takes: to rest (%r)" % mv)
     over = woman("s2", st="sess", kind="lattice", dev="lat1", end_t=NOW - 1.0, moved_t=NOW - 4 * GH)
     asked = woman("s3", st="sess", kind="lattice", dev="lat1", end_t=NOW + 9 * GH, ask="done", moved_t=NOW - 4 * GH)
     mv = run(snap([over, asked], devs, wants={}))
@@ -403,11 +405,279 @@ def a4_allocate():
     w = woman("u", st="done", kind="lung", dev="lung1", mind={"fear": 0.7}, moved_t=NOW - 9 * GH)
     devs = [dev("lung1", "lung", free=5), dev("con1", "consoler"), dev("shelf1", "shelfward")]
     mv = run(snap([w], devs))
-    check([m.kind for m in mv] == ["consoler"], "A4 the Lung's unsteady exit: to a Consoler she qualifies for (%r)" % mv)
+    check([m.kind for m in mv] == ["consoler"],
+          "A4 the Lung's unsteady exit: to a Consoler she qualifies for (%r)" % mv)
     w2 = dict(w, mind={"fear": 0.7}, nid="v")
     devs2 = [dev("lung1", "lung", free=5), dev("con1", "consoler", free=0), dev("shelf1", "shelfward")]
     mv = run(snap([w2], devs2))
     check([m.kind for m in mv] == ["shelfward"], "A4 ... the Consoler full: her next destination (%r)" % mv)
+
+
+# ====================================================================== A4 a finished session goes to rest
+@guarded
+def a4_done_rest():
+    """A finished session no need took goes to rest - an exit's destinations only when its rule holds (then it is an
+    exit); every exit has rest last, so nobody stays in a device past her exit for want of a working destination."""
+    tag = {"line:torque": {"until": NOW + 6 * GH, "by": "player"}}
+    shelf = dev("shelf1", "shelfward")
+    # R1: a Memory Loom reading past its end, not complete (its 'read' exit does not hold), nothing wanted
+    mem = woman("m", st="sess", kind="memory", dev="mem1", end_t=NOW - 1.0, moved_t=NOW - 4 * GH)
+    devs = [dev("mem1", "memory", free=0), dev("ory1", "orrery"), shelf]
+    mv = run(snap([mem], devs, wants={}))
+    check([(m.kind, m.why) for m in mv] == [("shelfward", "done")],
+          "R1 a finished Memory Loom session no need took: to rest, never a draw (the orrery) (%r)" % mv)
+    mv = run(snap([mem], devs, wants={}, tags=tag))
+    check([(m.kind, m.why) for m in mv] == [("shelfward", "done")],
+          "R1 ... and while a tag lasts to rest too: never left held past her end (%r)" % mv)
+    # R2: a Hush Cradle stay asked done while the cradle's own 'rested' exit does not hold (strain 0.3, hush 0.1)
+    crd = woman("c", st="sess", kind="cradle", dev="crd1", ask="done", med={"strain": 0.3, "hush": 0.1},
+                moved_t=NOW - 9 * GH)
+    devs = [dev("crd1", "cradle", free=0), dev("ory1", "orrery"), dev("spn1", "spinneret"), shelf]
+    mv = run(snap([crd], devs, wants={}))
+    ex = A.exits(snap([crd], devs), random.Random(1))
+    check([m.kind for m in mv] == ["shelfward"] and ex and not set(ex[0][2]) & set(A.plan_of(MODEL).draw_kinds),
+          "R2 a cradle stay done, not rested: to rest - never straight onto a draw (%r; exits %r)" % (mv, ex))
+    # R3: a finished Echo session (its voice not kept), a labor hive with the rosters running, nothing wanted
+    ech = woman("e", st="done", kind="echo", dev="ech1", moved_t=NOW - 4 * GH, deck=3, hall="works")
+    lab = [dev("ech1", "echo", free=0), dev("gv1", "galvanic"), dev("st1", "stepmill"), dev("som1", "somnarium"),
+           shelf]
+    mv = run(snap([ech], lab, wants={}, doctrine="labor"))
+    check([m.kind for m in mv] == ["shelfward"],
+          "R3 a finished Echo session in a labor hive: to rest, not onto the String or the crowned Stair (%r)" % mv)
+    mv = run(snap([ech], [d for d in lab if d["kind"] not in ("galvanic", "somnarium")], wants={}, doctrine="labor"))
+    check([m.kind for m in mv] == ["shelfward"], "R3 ... with no String and no Somnarium either (%r)" % mv)
+    # an exit that holds: its destinations - but never a shift kind while the rosters run (5.3), rest instead
+    kept = dict(ech, med=dict(ech["med"], voice=True))
+    mv = run(snap([kept], lab, wants={}, doctrine="labor"))
+    check([(m.kind, m.why) for m in mv] == [("shelfward", "voice kept")],
+          "an exit to the doctrine's labour while the rosters run: rest - the rosters staff labour, never an exit "
+          "(%r)" % mv)
+    mv = run(snap([kept], [d for d in lab if d["kind"] != "somnarium"], wants={}, doctrine="labor"))
+    check([(m.kind, m.why) for m in mv] == [("galvanic", "voice kept")],
+          "... with no rosters (no Somnarium) the exit's own destination, through its full gate (%r)" % mv)
+    # rest last on every exit: its destinations full, she still leaves the device
+    drn = woman("q", st="sess", kind="orrery", dev="ory1", med={"hb": 0.3}, moved_t=NOW - 4 * GH)
+    full = [dev("ory1", "orrery", free=0), dev("orc1", "orchard", free=0), shelf]
+    mv = run(snap([drn], full))
+    check([(m.kind, m.why) for m in mv] == [("shelfward", "drained")],
+          "every exit has rest last: the recovery wing full, a drained woman leaves the Orrery for a niche (%r)" % mv)
+
+
+# ====================================================================== A4 the details the needs rest on
+@guarded
+def a4_details():
+    """Appointments keep min_h and the rosters; re-assignment never continues a woman past a stop; the allocate path's
+    apt floor, the stay factor, every move term, the reserve's first check and renewal only at a working device; a held
+    minor or man let go wherever her record is."""
+    # appointments: never out of an active session before its min_h (5.5), never a roster's woman but for a light pass
+    th = [dev("th1", "thorn"), dev("car1", "carousel"), dev("lat1", "lattice", free=5)]
+    ap = [{"nid": "a", "kind": "thorn", "why": "press"}]
+    young = woman("a", st="sess", kind="lattice", dev="lat1", since=NOW - 0.2 * GH, end_t=NOW + 3 * GH)
+    older = dict(young, since=NOW - 0.6 * GH)
+    check(run(snap([young], th, appointments=ap)) == [] and [m.dest for m in run(snap([older], th, appointments=ap))]
+          == ["th1"], "A4 an appointment never takes her out of a session before its min_h (0.2 gh of the Lattice's "
+                      "0.5: no; 0.6: the press)")
+    res = {}
+    for grp in ("work", "sleep", "off"):
+        for k, d in (("thorn", "th1"), ("carousel", "car1")):
+            w = woman("b", roster="galley", group=grp, st="hold", kind="shelfward", dev="shelf1")
+            res[(grp, k)] = [m.dest for m in run(snap([w], th, appointments=[{"nid": "b", "kind": k, "why": "x"}]))]
+    check(res == {("work", "thorn"): [], ("work", "carousel"): [], ("sleep", "thorn"): [], ("sleep", "carousel"): [],
+                  ("off", "thorn"): [], ("off", "carousel"): ["car1"]},
+          "A4 a roster's woman: no appointment in her working or sleeping shift; off shift a light pass only, never a "
+          "draw (%r)" % res)
+    # re-assignment: a woman past one of the kind's own stops, or barred from it, is not set to continue elsewhere
+    lu = [dev("lu1", "lung", free=5, jam=True), dev("lu2", "lung"), dev("shelf1", "shelfward")]
+    sick = woman("s", st="sess", kind="lung", dev="lu1", end_t=NOW + 4 * GH, since=NOW - 3 * GH, body={"nausea": 0.5})
+    well = dict(sick, body=dict(sick["body"], nausea=0.1))
+    mv1, mv2 = run(snap([sick], lu)), run(snap([well], lu))
+    check([(m.kind, m.why) for m in mv1] == [("shelfward", "eased")] and [m.why for m in mv2] == ["reassign:lung"],
+          "A4 out of a jammed Lung: past its nausea stop (0.5 >= 0.4) to rest, never into the other Lung; below it "
+          "re-assigned (%r, %r)" % (mv1, mv2))
+    lat = [dev("lat1", "lattice", free=5, jam=True), dev("lat2", "lattice"), dev("shelf1", "shelfward")]
+    bar = woman("c", st="sess", kind="lattice", dev="lat1", end_t=NOW + 2 * GH, since=NOW - 2 * GH,
+                notes={"collude": 1, "sus_t": NOW + 20 * GH})
+    check([(m.kind, m.why) for m in run(snap([bar], lat))] == [("shelfward", "eased")],
+          "A4 ... and one barred from the kind (a collusion bar) is not re-assigned either: rest")
+    # the allocate path floors a relaxed apt at 0.3 (base_fits; fit() checks the single pair)
+    pal = [dev("pal1", "palate"), dev("shelf1", "shelfward")]
+    tired = woman("t", med={"strain": 0.3}, skills={"cooking": 0.0}, deck=3, hall="landing_d3")
+    crit = snap([tired], pal, study={"home": {"t1": 1.0}}, care_critical={"debt:gel": True}, wants={"palate": 0.3})
+    mv = run(crit)
+    check([m.kind for m in mv] == ["palate"], "A4 the allocate path floors a care-critical apt at 0.3: 0.3 x 0.3 >= "
+                                              "0.08 picks her (unfloored 0.3 x 0.25 would not) (%r)" % mv)
+    # the stay factor alone decides: her own kind x1.15 against a slightly better want elsewhere
+    done = woman("d", st="done", kind="lattice", dev="lat1", moved_t=NOW - 4 * GH, skills={"crafting": 1.0})
+    sd = [dev("lat1", "lattice", free=0), dev("mind1", "mindseye", deck=2, hall="sanguine")]
+    mv = run(snap([done], sd, wants={"lattice": 0.5, "mindseye": 0.55}))
+    mv2 = run(snap([done], sd, wants={"lattice": 0.5, "mindseye": 0.6}))
+    check([(m.kind, m.dest, m.via) for m in mv] == [("lattice", "lat1", None)] and [m.kind for m in mv2] == ["mindseye"],
+          "A4 the stay factor decides: the same apt (0.6) and place (her hall) in both, 0.5 x 1.15 at her own kind beats "
+          "0.55 elsewhere, not 0.6 (%r, %r)" % (mv, mv2))
+    # the move term: same hall 1, same deck 0.95, another deck 0.88, another deck while pneuma < 0.3 0.75
+    w = woman("m", deck=2, hall="sanguine")
+    base = A.fit(w, "lattice", snap([], [dev("l", "lattice", deck=2, hall="sanguine")]))
+    terms = [A.fit(w, "lattice", snap([], [dev("l", "lattice", deck=2, hall="other")])) / base,
+             A.fit(w, "lattice", snap([], [dev("l", "lattice", deck=3, hall="x")])) / base,
+             A.fit(w, "lattice", snap([], [dev("l", "lattice", deck=3, hall="x")], levels={"line": {"pneuma": 0.2}}))
+             / base]
+    check(base > 0 and all(close(a, b) for a, b in zip(terms, (0.95, 0.88, 0.75))),
+          "A4 the move term (5.4): same hall 1, same deck 0.95, another deck 0.88, 0.75 while pneuma < 0.3 (%r)" % terms)
+    # the recovery reserve's first check: releases already over the free places -> every draw x0.3, a long one too
+    mean = {"ledger.hb": 0.5}
+    ends = [woman("e%d" % i, st="sess", kind="bellows", dev="bel%d" % i, end_t=NOW + 2 * GH) for i in range(3)]
+    ow = woman("o", ledger=None, hall=MODEL["orrery"]["hall"][0], deck=MODEL["orrery"]["deck"][0])
+    rd = [dev("ory1", "orrery"), dev("orc1", "orchard", free=2)] + [dev("bel%d" % i, "bellows", free=0)
+                                                                   for i in range(3)]
+    short = run(snap([ow] + ends, rd, wants={"orrery": 0.5}, ledger_mean=mean))
+    ok = run(snap([ow], rd, wants={"orrery": 0.5}, ledger_mean=mean))
+    check([m.kind for m in short] == [] and [m.kind for m in ok] == ["orrery"],
+          "A5 three releases within 4 gh against two free places: x0.3 at once, even on the Orrery (a 5-gh draw the "
+          "loop does not count): 0.5 x 0.3 x 0.48 < 0.08 (%r, %r)" % (short, ok))
+    # renewal in place only at a device still working (a jammed or broken one: moved by a Keeper, or not at all)
+    fin = woman("f", st="done", kind="lattice", dev="lat1", moved_t=NOW - 4 * GH)
+    for flag in ("jam", "broken", "fault"):
+        mv = run(snap([fin], [dev("lat1", "lattice", free=0, **{flag: True}), dev("lat2", "lattice")],
+                      wants={"lattice": 1.0}))
+        check([(m.dest, m.via) for m in mv] == [("lat2", "world")],
+              "A4 no renewal at a %s device: a Keeper takes her to another (%r)" % (flag, mv))
+    # a held minor or man is let go wherever her record is - with a device or without one
+    held = [woman("m1", age=17.0, st="hold", kind="shelfward", dev=None), woman("m2", sex="m", st="new", kind=None,
+                                                                            dev=None),
+            woman("m3", age=17.5, st="sess", kind="lattice", dev="lat1")]
+    mv = run(snap(held, [dev("shelf1", "shelfward"), dev("lat1", "lattice", free=5)]))
+    check(sorted((m.nid, m.dest, m.why) for m in mv) == [("m1", None, "not ours"), ("m2", None, "not ours"),
+                                                          ("m3", None, "not ours")],
+          "A3 a held minor or man is let go whatever her record (no dev, a newcomer, in a session) (%r)" % mv)
+
+
+# ====================================================================== junk never stops a decision
+@guarded
+def junk(seed):
+    """A saved record may hold junk where a number, an id or a list belongs: every entry point reads it as a default
+    and returns (the verifier's five crashes, then a seeded fuzz of junk values over a full snapshot)."""
+    errs = []
+
+    def tryit(label, fn):
+        try:
+            fn()
+        except Exception as e:
+            if not errs:
+                import traceback
+                traceback.print_exc()                  # (the first one in full, for the fix)
+            errs.append((label, type(e).__name__, str(e)[:60]))
+    ok = woman("y")
+    tryit("allocate(None)", lambda: A.allocate(None, NOW, random.Random(1)))
+    tryit("an ask of 3", lambda: run(snap([dict(ok, ask=3, st="sess", kind="lattice", dev="lat1")],
+                                          [dev("lat1", "lattice")])))
+    tryit("exits with an ask of 3", lambda: A.exits(snap([dict(ok, ask=3, st="sess", kind="lattice", dev="lat1")], [])))
+    tryit("a roster group None", lambda: A.rosters(snap([ok], [dev("som1", "somnarium"), dev("gal1", "galley")],
+                                                        shift={"roster": {"galley": [None, None, ["y"]]}}),
+                                                   random.Random(1)))
+    tryit("an unhashable nid", lambda: run(snap([dict(ok, nid=["x"])], [dev("lat1", "lattice")])))
+    tryit("an appointment's kind a list", lambda: run(snap([ok], [dev("lat1", "lattice")],
+                                                           appointments=[{"nid": "y", "kind": ["x"], "dev": ["y"]}])))
+    r = random.Random(seed)
+    junks = (None, float("nan"), float("inf"), -1.0, 1e9, "x", True, [], {}, [1, "a"], {"a": [1]}, 3)
+    base = snap([woman("w%d" % i, st=("hold", "done", "sess", "new")[i % 4], kind=("lattice", "orrery", "shelfward",
+                                                                                     None)[i % 4],
+                       dev=("lat1", "ory1", "shelf1", None)[i % 4], roster="galley" if i == 5 else None,
+                       group="work" if i == 5 else None, end_t=NOW + 1.0)
+                 for i in range(8)],
+                base_devices() + [dev("som1", "somnarium")], wants={k: 0.5 for k in MODEL},
+                appointments=[{"nid": "w1", "kind": "thorn", "why": "press", "swap": "w2"}],
+                shift={"n": A.shift_n(NOW), "roster": {"galley": [["w5"], [], []]}},
+                tags={}, care_critical={"water": True}, levels={"line": {"sap": 0.3}})
+    base.pop("kinds")
+    calls = 0
+    for trial in range(120):
+        s = json.loads(json.dumps(base))
+        for _ in range(r.randint(1, 4)):
+            target = r.choice(("snap", "cand", "dev", "appt", "med", "ledger", "notes"))
+            j = r.choice(junks)
+            if target == "snap":
+                s[r.choice(list(s))] = j
+            elif target == "cand" and isinstance(s.get("cands"), list) and s["cands"]:
+                c = r.choice(s["cands"])
+                if isinstance(c, dict):
+                    c[r.choice(("nid", "st", "kind", "dev", "ask", "age", "sex", "deck", "hall", "roster", "group",
+                                "since", "end_t", "moved_t", "world", "call", "town", "skills", "waive"))] = j
+            elif target == "dev" and isinstance(s.get("devices"), list) and s["devices"]:
+                d = r.choice(s["devices"])
+                if isinstance(d, dict):
+                    d[r.choice(("id", "kind", "deck", "hall", "slots", "free", "on", "jam"))] = j
+            elif target == "appt" and isinstance(s.get("appointments"), list):
+                s["appointments"].append({r.choice(("nid", "kind", "dev", "swap", "prio", "why")): j, "nid": "w0"})
+            elif isinstance(s.get("cands"), list) and s["cands"] and isinstance(s["cands"][0], dict):
+                c = s["cands"][0]
+                if isinstance(c.get(target), dict):
+                    c[target][r.choice(list(c[target]) or ["x"])] = j
+                else:
+                    c[target] = j
+        s["kinds"] = MODEL
+        for label, fn in (("allocate", lambda: A.allocate(s, NOW, random.Random(trial))),
+                          ("rosters", lambda: A.rosters(s, random.Random(trial))),
+                          ("exits", lambda: A.exits(s)),
+                          ("view", lambda: A.view(s)),
+                          ("shift_targets", lambda: A.shift_targets(s)),
+                          ("wants", lambda: A.wants({"haem": 0.5}, s)),
+                          ("fit", lambda: A.fit(r.choice([c for c in s["cands"] if isinstance(c, dict)] or [ok])
+                                                if isinstance(s.get("cands"), list) else ok, "lattice", s)),
+                          ("place_one", lambda: A.place_one(s, ok, r.choice(("intake", "returned", "failing:blood"))))):
+            calls += 1
+            tryit("%s trial %d" % (label, trial), fn)
+    check(not errs, "junk: no entry point raises on a junk snapshot - the verifier's five and %d fuzzed calls (%r)"
+          % (calls, errs[:3]))
+
+
+# ====================================================================== the safety guards, each shown working
+@guarded
+def guards():
+    """The four guards plan 4.2 asks to see fail without them (the verifier's v13, v14, v15, v07)."""
+    # an exit's working destination passes its full gate: a woman the Orrery's entry refuses is never led onto it
+    def rested(nid, hb):
+        return woman(nid, st="sess", kind="cradle", dev="crd1", med={"hb": hb, "hush": 0.4, "strain": 0.1},
+                     moved_t=NOW - 9 * GH)
+    devs = [dev("crd1", "cradle", free=0), dev("ory1", "orrery"), dev("shelf1", "shelfward")]
+    no = run(snap([rested("a", 0.1)], devs, wants={}))
+    yes = run(snap([rested("b", 0.02)], devs, wants={}))
+    check([(m.kind, m.why) for m in no] == [("shelfward", "rested")] and [m.kind for m in yes] == ["orrery"],
+          "guard: the cradle's 'rested' exit to the doctrine's draw only through its full gate (hb 0.1: the next "
+          "destination, a niche; hb 0.02: the Orrery) (%r, %r)" % (no, yes))
+    # an appointment through the full gate: the Heart refuses a woman held 10 h (F1(3)'s gate)
+    ap = [{"nid": "h", "dev": "inm1", "why": "handover"}]
+    hd = [dev("inm1", "inmost")]
+    no = run(snap([woman("h", held_h=10.0)], hd, appointments=ap))
+    yes = run(snap([woman("h", held_h=100.0)], hd, appointments=ap))
+    check(no == [] and [m.dest for m in yes] == ["inm1"],
+          "guard: an appointment for the Heart through its full gate (held 10 h: no move; 100 h: inm1) (%r, %r)"
+          % (no, yes))
+    # the rosters' working group goes to work only rested - in the hive's own drought no lower than rested-lite
+    n = A.shift_n(NOW)
+    groups = [[], [], []]
+    groups[n % 3] = ["w"]
+    labour = [dev("gal1", "galley"), dev("som1", "somnarium"), dev("shelf1", "shelfward")]
+
+    def sent(strain, **kw):
+        w = woman("w", roster="galley", group="work", st="hold", kind="shelfward", dev="shelf1",
+                  med={"strain": strain}, deck=3, hall="works")
+        s = snap([w], labour, levels={"line": {"sap": 0.2}}, shift={"n": n, "roster": {"galley": groups}},
+                 doctrine="labor", **kw)
+        return [m.nid for m in A.rosters(s, random.Random(1))["moves"] if m.why == "to work"]
+    dry = {"debt:sap": True}
+    check(sent(0.1) == ["w"] and sent(0.3) == [] and sent(0.5) == [],
+          "guard: the working group sent only through the galley's gate (strain 0.1 yes; 0.3, 0.5 no)")
+    check(sent(0.3, care_critical=dry) == ["w"] and sent(0.5, care_critical=dry) == []
+          and sent(0.3, care_critical=dry, tags={"line:sap": {"until": NOW + 4 * GH}}) == [],
+          "guard: in the hive's own sap drought relaxed to rested-lite (strain 0.3 yes), never below it (0.5 no), "
+          "never while a tag lasts")
+    # the needs never staff a shift kind while the rosters run, even with explicit wants for it (5.3)
+    ws = [woman("p%d" % i, deck=3, hall="works") for i in range(3)]
+    with_som = run(snap(ws, labour, wants={"galley": 1.0}, doctrine="labor"))
+    no_som = run(snap(ws, [d for d in labour if d["kind"] != "somnarium"], wants={"galley": 1.0}, doctrine="labor"))
+    check(not [m for m in with_som if m.kind == "galley"] and [m for m in no_som if m.why == "need:galley"],
+          "guard: a want for the galley gives no need move while the rosters run (%r); with no Somnarium it does (%r)"
+          % (with_som, no_som))
 
 
 # ====================================================================== A5 the recovery reserve
@@ -463,9 +733,13 @@ def a6_relax():
     sleeper = woman("g", med={"strain": 0.3}, roster="galley", group="sleep")
     check(A.fit(sleeper, "palate", crit) == 0.0, "A6 never a woman of a roster's sleeping group")
     check(A.fit(tired, "lattice", crit) == 0.0, "A6 only the kinds making the drought's resource (not the Lattice)")
-    unfit = woman("h", held_h=10.0)
-    hcrit = snap([unfit], [dev("inm1", "inmost")], care_critical={"heart": True})
-    check(A.fit(unfit, "inmost", hcrit) == 0.0, "A6 never the Heart: a replacement passes the full gate (F1(3))")
+    unfit = woman("h", held_h=10.0, med={"strain": 0.3})           # (held 10 h < 48: the Heart's entry refuses her)
+    hcrit = snap([unfit], [dev("inm1", "inmost"), dev("vg1", "vigil")],
+                 care_critical={"heart": True, "debt:lumen": True})
+    check(A.fit(unfit, "vigil", hcrit) > 0 and A.fit(unfit, "vigil", dict(hcrit, care_critical={})) == 0.0,
+          "A6 a lumen care debt relaxes a lumen maker (the Vigil) ...")
+    check(A.fit(unfit, "inmost", hcrit) == 0.0,
+          "A6 ... but never the Heart, though it makes lumen: a replacement passes the full gate (F1(3))")
     walkers = snap([tired], [dev("gal1", "galvanic")], care_critical={"deck:3": True}, doctrine="labor")
     check(A.fit(tired, "galvanic", walkers) > 0 and A.fit(tired, "galvanic", dict(walkers, care_critical={})) == 0.0,
           "A6 a deck in RELEASE (the hive's own): the power makers relaxed to their stops")
@@ -474,8 +748,21 @@ def a6_relax():
 # ====================================================================== A7 the shift change
 @guarded
 def a7_shift():
+    from sentient.sim.clock import Clock
+    clk = Clock()
+    hours = []
+    for t in (0.0, 1.0, 99.0, 150.0, 399.0, 400.0, 401.0, 1199.0, NOW, NOW + 7777.7):
+        clk.t = t
+        hours.append((clk.hour, A.hive_hour(t)))
+    check(all(close(a, b, 1e-9) for a, b in hours), "A7 the hive's hour is the game clock's (day 0 begins at 06:00)")
     n = A.shift_n(NOW)
-    check(n == int(NOW // (8 * GH)), "A7 the shift number: one every 8 gh (%d)" % n)
+    edges = [(A.shift_n(A.shift_start(k)), A.shift_n(A.shift_start(k) - 0.01), A.hive_hour(A.shift_start(k)))
+             for k in (n, n + 1, n + 2)]
+    check(n == int((NOW / GH + 6.0) // 8) and all(e[0] == k and e[1] == k - 1 for e, k in zip(edges, (n, n + 1, n + 2)))
+          and sorted(round(e[2]) % 24 for e in edges) == [0, 8, 16],
+          "A7 the shift number: one every 8 gh, changing at 00:00, 08:00 and 16:00 hive time (%d; %r)" % (n, edges))
+    clk.t = A.shift_start(3 * 100)
+    check(A.shift_n(clk.t) % 3 == 0 and close(clk.hour, 0.0, 1e-6), "A7 shift A (n % 3 == 0) begins at midnight")
     labour = [dev("gal1", "galley"), dev("som1", "somnarium", free=2), dev("shelf1", "shelfward")]
     grp = [["a1", "a2"], ["b1", "b2", "b3"], ["c1"]]
     groups = [grp[(i - n) % 3] for i in range(3)]               # (so that group n % 3 is ["a1", "a2"] ...)
@@ -502,7 +789,8 @@ def a7_shift():
           and all(m.kind in ("somnarium", "shelfward") for m in sleep),
           "A7 a Somnarium bed a sleeper while beds last, then holding (%r)" % [m.kind for m in sleep])
     check(len(work) == want and set(working) <= {m.nid for m in work},
-          "A7 this shift's group goes to work, filled from the pool by fit up to the target (%r)" % [m.nid for m in work])
+          "A7 this shift's group goes to work, filled from the pool by fit up to the target (%r)"
+          % [m.nid for m in work])
     new = ro["roster"]["galley"]
     check(set(new[n % 3]) == {m.nid for m in work} and new[(n - 1) % 3] == sleeping,
           "A7 the roster keeps the filled group (%r)" % new)
@@ -532,17 +820,78 @@ def a7_shift():
     lv3 = dict(lv, bank=[0.9, 0.9, 0.9], lumen=40)
     t3 = A.shift_targets(snap([], built, levels=lv3))
     check(t3.get("dynamo") == min(3, math.ceil(1.05 * 0.75 / 0.3)), "A7 lumen over 30 and every deck over 0.8: x0.75")
+    # the pool's fill under the hive's own water drought (F1(4)): relaxed to the Yoke's stops and rested-lite
+    yk = [dev("yk1", "yoke"), dev("som1", "somnarium"), dev("shelf1", "shelfward")]
+    tired = woman("ty", med={"strain": 0.3}, deck=3, hall="well_hall")        # (fails rested: strain 0.25)
+    spent = woman("tz", med={"strain": 0.45}, deck=3, hall="well_hall")       # (below rested-lite: strain 0.4)
+    ys = snap([tired, spent], yk, levels={"line": {"water": 0.2}}, shift={"n": n, "roster": {}}, doctrine="labor")
+    dry = A.rosters(dict(ys, care_critical={"water": True}), random.Random(1))
+    wet = A.rosters(ys, random.Random(1))
+    check([m.nid for m in dry["moves"]] == ["ty"] and wet["moves"] == [],
+          "A7 the hive's own water drought: the Yoke filled from the pool relaxed to rested-lite (not below it) (%r)"
+          % [m.nid for m in dry["moves"]])
     # under a tag (F1(2)): last shift's count at most, nobody from the pool
     tagged = dict(s, tags={"deck:3": {"until": NOW + 4 * GH, "by": "player"}})
     stored = dict(tagged, shift={"n": n - 1, "roster": {"galley": groups}})
     check(A.shift_targets(stored).get("galley") == len(sleeping),
           "A7 under a tag the cap is the clock's last shift (%d), whatever n the record still holds (%r)"
           % (len(sleeping), A.shift_targets(stored).get("galley")))
+    few_groups = [None, None, None]
+    few_groups[n % 3], few_groups[(n - 1) % 3], few_groups[(n + 1) % 3] = ["a1"], ["c1", "c2", "c3"], []
+    fw = [woman("a1", roster="galley", group="work", st="hold", kind="shelfward", dev="shelf1")] + \
+         [woman(x, roster="galley", group="sleep", st="sess", kind="galley", dev="gal1", med={"strain": 0.5})
+          for x in ("c1", "c2", "c3")] + pool
+    fs = snap(fw, labour + [dev("som2", "somnarium")], levels={"line": {"sap": 0.4}, "alarm": 0.0},
+              shift={"n": n, "roster": {"galley": few_groups}}, doctrine="labor")
+    f_free = A.rosters(fs, random.Random(3))
+    f_tag = A.rosters(dict(fs, tags={"deck:3": {"until": NOW + 4 * GH, "by": "player"}}), random.Random(3))
+    pool_free = [m.nid for m in f_free["moves"] if m.why == "to work" and m.nid.startswith("p")]
+    pool_tag = [m.nid for m in f_tag["moves"] if m.why == "to work" and m.nid.startswith("p")]
+    check(len(pool_free) == 1 and pool_tag == [],
+          "A7 a short group is filled from the pool - never while a tag lasts (%r, %r)" % (pool_free, pool_tag))
     rt = A.rosters(tagged, random.Random(3))
     work_t = [m for m in rt["moves"] if m.why == "to work"]
     check(len(work_t) <= len(sleeping) and not [m for m in work_t if m.nid.startswith("p")],
           "A7 under a tag: no more workers than last shift's (%d <= %d), none from the pool (%r)"
           % (len(work_t), len(sleeping), [m.nid for m in work_t]))
+    # the now argument rules the targets too (the hour, the tags, the cap's shift): finding 6
+    T2 = NOW + 8 * GH * (2 if (n + 1) % 3 == 0 else 1)
+    n2 = A.shift_n(T2)
+    g2 = [[], [], []]
+    g2[n2 % 3], g2[(n2 - 1) % 3] = ["a1", "a2", "a3"], ["b1"]
+    rest_i = [i for i in range(3) if i not in (n2 % 3, (n2 - 1) % 3)][0]
+    g2[rest_i] = ["c1", "c2"]
+    ws2 = [woman(x, roster="galley", group="work", st="hold", kind="shelfward", dev="shelf1") for x in g2[n2 % 3]]
+    ws2 += [woman("b1", roster="galley", group="sleep", st="sess", kind="galley", dev="gal1", med={"strain": 0.5})]
+    ws2 += [woman(x, roster="galley", group="off", st="hold", kind="shelfward", dev="shelf1") for x in g2[rest_i]]
+    d2 = [dev("gal1", "galley", free=7), dev("som1", "somnarium", free=4), dev("shelf1", "shelfward", free=9)]
+    s2 = snap(ws2, d2, levels={"line": {"sap": 0.2}}, shift={"n": n2, "roster": {"galley": g2}}, doctrine="labor",
+              tags={"line:sap": {"until": T2 + 4 * GH, "by": "player"}})
+    with_now = A.rosters(dict(s2, now=T2), random.Random(1))
+    arg_only = A.rosters({k: v for k, v in s2.items() if k != "now"}, random.Random(1), now=T2)
+    behind = A.rosters(dict(s2, now=T2 - 8 * GH), random.Random(1), now=T2)
+    counts = [len([m for m in r["moves"] if m.why == "to work"]) for r in (with_now, arg_only, behind)]
+    check(counts == [1, 1, 1] and arg_only["targets"] == with_now["targets"] == {"galley": 1},
+          "A7 rosters(snap, rng, now): the tagged cap read at the argument's now (last shift worked 1: %r to work; "
+          "targets %r)" % (counts, arg_only["targets"]))
+    check(A.shift_targets(s2, T2) == A.shift_targets(dict(s2, now=T2)) and A.shift_targets(s2, T2) == {"galley": 1},
+          "A7 shift_targets(snap, now) == shift_targets with now in the snapshot (%r)" % A.shift_targets(s2, T2))
+    # the shift's orders name their mover even with the budget spent (finding 9: via None means 'no mover')
+    g4 = [[], [], []]
+    g4[n % 3], g4[(n - 1) % 3] = ["a1"], ["b1"]
+    w4 = [woman("a1", roster="galley", group="work", st="hold", kind="shelfward", dev="shelf1"),
+          woman("b1", roster="galley", group="sleep", st="sess", kind="galley", dev="gal1", med={"strain": 0.5}),
+          woman("o1", roster="galley", group="sleep", st="sess", kind="galley", dev="gal1", world=False, body=None,
+                mind=None, med={"strain": 0.5})]
+    g4[(n - 1) % 3].append("o1")
+    d4 = [dev("gal1", "galley", free=6), dev("som1", "somnarium"), dev("shelf1", "shelfward")]
+    for mv_ in ({"world": 0, "calls": 0, "bg": 0}, {"world": 1, "calls": 0, "bg": 1}):
+        r4 = A.rosters(snap(w4, d4, levels={"line": {"sap": 0.2}}, shift={"n": n, "roster": {"galley": g4}},
+                            doctrine="labor", movers=mv_), random.Random(1))
+        vias = sorted((m.nid, m.why, m.via) for m in r4["moves"])
+        check(vias == [("a1", "to work", "world"), ("b1", "to sleep", "world"), ("o1", "to sleep", "bg")],
+              "A7 the shift's orders go with their mover named, budget %r (a Keeper, the background) (%r)"
+              % (mv_, vias))
 
 
 # ====================================================================== A11 notes and answers; F-10 the ledger
@@ -562,7 +911,8 @@ def a11_notes():
           "A11 ... two strikes: the Lung's own gate refuses her (strike history < 2)")
     check(close(ratio("galvanic", {"open": 1}), 0.65) and close(ratio("galvanic", {"open": 3}), 0.3),
           "A11 open: the String's fit x0.65 a count, x0.3 from two")
-    check(close(ratio("lattice", {"collude": 1, "sus_t": NOW - 1.0}), 0.65), "A11 collude: the Lattice x0.65 after the bar")
+    check(close(ratio("lattice", {"collude": 1, "sus_t": NOW - 1.0}), 0.65),
+          "A11 collude: the Lattice x0.65 after the bar")
     check(close(ratio("lexicon", {"lie": 2}), 0.65), "A11 lie: the Lexicon x0.65")
     check(close(ratio("mindseye", {"flaw": 1}), 0.5), "A11 flaw: the Lathe x0.5")
     check(close(ratio("ganglion", {"scream": 1}), 0.5), "A11 scream: relays x0.5")
@@ -613,6 +963,33 @@ def a11_notes():
     ref = A.fit(woman("ref", ledger={"g": {"mind": 0.3, "c": 1.0}}), "lattice", pop)
     check(close(lo1, lo2) and close(lo1, ref),
           "F-10 the mean is the fresh confident readings' (0.2, 0.4 -> 0.3; the 0.3-confidence one left out); no noise")
+    # F-10 on the ledger's readings too (CONTROLS 4.1.1: fewer lancets -> the blood readings carry less confidence;
+    # a calibration dial never routes anyone to harder work): the draws' aptitudes read the entry's confidence
+    ory = snap([], [dev("ory1", "orrery")], ledger_mean={"ledger.hb": 0.5, "ledger.titre": 0.5})
+    sure = woman("sure", ledger={"hb": 0.0, "g": {"c": 1.0}})
+    unsure = woman("unsure", ledger={"hb": 0.0, "g": {"c": 0.2}})
+    unknown = woman("unknown", ledger=None)
+    fs, fu, fk = (A.fit(x, "orrery", ory) for x in (sure, unsure, unknown))
+    check(close(fu, fk) and fs > fk + 0.3, "F-10 the Orrery's hb reading at confidence 0.2: the population mean, as "
+                                           "unknown (%.4f = %.4f; a confident 0.0 reads %.4f)" % (fu, fk, fs))
+    th = snap([], [dev("th1", "thorn")], ledger_mean={"ledger.titre": 0.5})
+    ft, fm = A.fit(woman("t1", ledger={"titre": 1.0, "g": {"c": 0.1}}), "thorn", th), A.fit(woman("t2", ledger=None),
+                                                                                             "thorn", th)
+    check(close(ft, fm), "F-10 the Thorn's titre at confidence 0.1: the mean (%.4f = %.4f)" % (ft, fm))
+    fal = woman("fal", ledger={"hb": 0.0, "g": {"c": 0.7}}, notes={"falter": 2})
+    check(close(A.fit(fal, "orrery", ory), fk), "F-10 falter lowers the readings' trust too (0.7 x 0.64 < 0.5: the "
+                                                "mean)")
+    ws = [woman("u", ledger={"hb": 0.0, "g": {"c": 0.2}}, hall="sanguine"),
+          woman("v", ledger={"hb": 0.03, "g": {"c": 1.0}}, hall="sanguine")]
+    mv = run(snap(ws, [dev("ory1", "orrery", free=1)], wants={"orrery": 1.0}, ledger_mean={"ledger.hb": 0.5}))
+    check([m.nid for m in mv] == ["v"], "F-10 the one Orrery place goes to the confident donor, not the uncertain "
+                                        "'best' reading (%r)" % [(m.nid, m.kind) for m in mv])
+    pop2 = snap([woman("m1", ledger={"hb": 0.2, "g": {"c": 1.0}}), woman("m2", ledger={"hb": 0.4, "g": {"c": 1.0}}),
+                 woman("m3", ledger={"hb": 0.0, "g": {"c": 0.3}})], [dev("ory1", "orrery")])
+    a, b = A.fit(woman("u3", ledger=None), "orrery", pop2), A.fit(woman("r3", ledger={"hb": 0.3, "g": {"c": 1.0}}),
+                                                                 "orrery", pop2)
+    check(close(a, b), "F-10 the readings' mean leaves out an unconfident entry too (donor grades 0.8, 0.6 -> 0.7; "
+                       "%.4f = %.4f)" % (a, b))
 
 
 # ====================================================================== F1(2) conservation while a tag lasts
@@ -660,7 +1037,14 @@ def f1_conservation(seed):
           % added_untagged)
     check(not bad, "F1(2) while a tag lasts: no need session, no working destination, re-assignments keep kind and "
                    "end_t (40 seeded hives; %r)" % bad[:4])
-    heart = [dev("inm1", "inmost", free=0)]
+    frantic = woman("fr", st="sess", kind="lung", dev="lung1", mind={"fear": 0.7}, moved_t=NOW - 9 * GH)
+    ld = [dev("lung1", "lung", free=5), dev("con1", "consoler"), dev("shelf1", "shelfward")]
+    free_ex = run(snap([frantic], ld))
+    tag_ex = run(snap([frantic], ld, tags=tag))
+    check([m.kind for m in free_ex] == ["consoler"] and [m.kind for m in tag_ex] == ["shelfward"],
+          "F1(2) an exit's working destination (the Lung's unsteady -> a Consoler) only without a tag; with one, rest "
+          "(%r, %r)" % ([m.kind for m in free_ex], [m.kind for m in tag_ex]))
+    heart = [dev("inm1", "inmost", free=0), dev("shelf1", "shelfward")]
     out = woman("old", st="sess", kind="inmost", dev="inm1", end_t=NOW + 0.5 * GH)
     new = woman("new", held_h=100.0)
     real = [{"nid": "new", "dev": "inm1", "why": "handover", "swap": "old"}]
@@ -669,9 +1053,45 @@ def f1_conservation(seed):
     ok_ = run(snap([out, new], heart, appointments=real, tags=tag))
     no1 = run(snap([out, new], heart, appointments=fake, tags=tag))
     no2 = run(snap([out, new], heart + [dev("inm2", "inmost")], appointments=plain, tags=tag))
-    check([(m.nid, m.dest) for m in ok_] == [("new", "inm1")] and no1 == [] and no2 == [],
-          "F1(2) while a tag lasts an appointment goes only as a real swap at the outgoing woman's device (%r, %r, %r)"
-          % (ok_, no1, no2))
+    check([(m.nid, m.dest, m.why) for m in ok_] == [("old", "shelf1", "replaced"), ("new", "inm1", "handover")]
+          and no1 == [] and no2 == [],
+          "F1(2) while a tag lasts an appointment goes only as a real swap: the outgoing woman out to rest, the incoming "
+          "into her own place (%r, %r, %r)" % (ok_, no1, no2))
+    # a swap named by kind, or naming herself: never one more woman held (finding 2)
+
+    def held(cands, moves, devs):
+        """Women at a working kind after the moves (a move to a working kind adds one; out of it takes one)."""
+        kind_of = {d["id"]: d["kind"] for d in devs}
+        at = {c["nid"]: (c["kind"] if c.get("st") in ("sess", "done") else None) for c in cands}
+        for m in moves:
+            at[m.nid] = m.kind if m.dest is not None and kind_of.get(m.dest) == m.kind else None
+        return sum(1 for k in at.values() if k is not None and _working(k))
+    two = [dev("inm1", "inmost", free=0), dev("inm2", "inmost", free=1), dev("shelf1", "shelfward")]
+    by_kind = [{"nid": "new", "kind": "inmost", "why": "handover", "swap": "old"}]
+    mv = run(snap([out, new], two, appointments=by_kind, tags=tag))
+    check(held([out, new], mv, two) == 1 and [(m.nid, m.dest) for m in mv] == [("old", "shelf1"), ("new", "inm1")],
+          "F1(2) a swap named by kind under a tag: into the outgoing woman's own place (inm1, not the free inm2), she "
+          "to rest - one held before, one after (%r)" % (mv,))
+    ory = [dev("ory1", "orrery", free=0), dev("ory2", "orrery"), dev("shelf1", "shelfward")]
+    o_out = woman("out", st="sess", kind="orrery", dev="ory1", end_t=NOW + 3 * GH, med={"hb": 0.1})
+    o_in = woman("inc")
+    mv = run(snap([o_out, o_in], ory, appointments=[{"nid": "inc", "kind": "orrery", "why": "press", "swap": "out"}],
+                  tags=tag))
+    check(held([o_out, o_in], mv, ory) == 1 and ("inc", "ory1") in [(m.nid, m.dest) for m in mv],
+          "F1(2) ... the same at the Orrery (%r)" % (mv,))
+    selfs = [{"nid": "old", "kind": "inmost", "why": "handover", "swap": "old"}]
+    for t in (tag, {}):
+        mv = run(snap([out], two, appointments=selfs, tags=t))
+        check(mv == [], "F1(2) a swap naming herself is refused%s: no fresh session for a woman in one (%r)"
+              % (" under a tag" if t else " (no tag)", mv))
+    nobed = [dev("inm1", "inmost", free=0), dev("inm2", "inmost", free=1)]
+    mv = run(snap([out, new], nobed, appointments=by_kind, tags=tag))
+    check(mv == [], "F1(2) ... the outgoing woman with nowhere to rest: the swap waits, nobody added (%r)" % (mv,))
+    spent = run(snap([out, new], two, appointments=by_kind, tags=tag, movers={"world": 1, "calls": 0, "bg": 0}))
+    check(spent == [], "F1(2) ... one Keeper for two moves: both or neither (%r)" % (spent,))
+    free_ = run(snap([out, new], two, appointments=by_kind))
+    check([(m.nid, m.dest) for m in free_] == [("old", "shelf1"), ("new", "inm1")],
+          "a swap is one in for one out with no tag too (%r)" % (free_,))
     w = woman("n", st="new", kind=None, dev=None, ledger=None)
     pd = [dev("lav1", "lavage"), dev("car1", "carousel"), dev("shelf1", "shelfward")]
     p_free = A.place_one(snap([w], pd), w, "intake")
@@ -694,7 +1114,16 @@ def f1_conservation(seed):
 def f2_answers():
     check(A.check_answers(MODEL) == [], "F2 every answer gentler than the kind it answers, on the 47-kind model (%r)"
           % A.check_answers(MODEL))
-    check(A.check_answers(None) == [], "F2 ... and on the live registry (%r)" % A.check_answers(None))
+    live = A.plan_of(None)
+    sources = sorted({src for a in A.ANSWERS.values() for src in a.get("kinds", ())})
+    covered = [src for src in sources if src in live.kinds]
+    if covered:
+        check(A.check_answers(None) == [], "F2 ... and on the live registry: %d of the %d answer kinds live (%s) (%r)"
+              % (len(covered), len(sources), ", ".join(covered), A.check_answers(None)))
+    else:
+        print("skip F2 on the live registry: none of the %d answer kinds (%s) is live yet - the check is vacuous until "
+              "they go live (the model above is the proof); it runs by itself once one does"
+              % (len(sources), ", ".join(sources)))
     plan = A.plan_of(MODEL)
     pairs = []
     for key, a in A.ANSWERS.items():
@@ -705,6 +1134,11 @@ def f2_answers():
     check(pairs and all(p[3] for p in pairs) and not any(MODEL[p[2]]["crowned"] for p in pairs),
           "F2 every rest an answer sends her to has an exposure profile <= the source's, and no crown (%d pairs: %s)"
           % (len(pairs), sorted({(p[1], p[2]) for p in pairs})[:6]))
+    a = A.answer("collude")
+    check(a == {"kinds": ("lattice",), "fit": 0.35, "max": 1, "bar": "sus_t", "bar_h": 72.0, "rest": False,
+                "part": False, "trust": 1.0}
+          and A.answer("strike")["kinds"] == ("lung",) and A.answer("nothing") is None,
+          "F2 answer(key): the normalised answer, None for a note that answers nothing (%r)" % (a,))
     check(all(set(a) <= set(A.ANSWER_KEYS) for a in A.ANSWERS.values()) and "to" not in str(A.ANSWERS.values()),
           "F2 no answer names a destination, a session or a crown (only fit, bar, part, trust, rest)")
     crowned = dict(A.ANSWERS, strike=dict(A.ANSWERS["strike"], to=("stepmill",)))
@@ -725,12 +1159,38 @@ def f2_answers():
     p = A.place_one(snap([w], [dev("brt1", "berth"), dev("shelf1", "shelfward")]), w, "returned")
     check(p is not None and p.kind == "shelfward", "F2 a returned escapee goes back to a niche like anyone (%s)"
           % (p and p.kind))
+    # ... never to the doctrine's own working kinds, a draw or a crown (an escape is resistance: its answer is rest)
+    lab = [dev("st1", "stepmill", free=4), dev("gal1", "galley"), dev("shelf1", "shelfward")]
+    hv = [dev("ory1", "orrery"), dev("spn1", "spinneret"), dev("shelf1", "shelfward")]
+    got = []
+    for why in ("returned", "freed", "rescued", "loose"):
+        for doc, devs in (("labor", lab), ("harvest", hv), ("archive", base_devices())):
+            p = A.place_one(snap([w], devs, doctrine=doc), w, why)
+            got.append((why, doc, p and p.kind, p and p.prio))
+    check(all(g[2] == "shelfward" and g[3] == 2 for g in got),
+          "F2 place_one: a returned (or freed, or any other) woman goes to a niche (prio 2) - never the stepmill, the "
+          "galley, the orrery or any kind of the doctrine's, with every kind built (%r)"
+          % [g for g in got if g[2] != "shelfward"][:4])
+    full = [dev("st1", "stepmill", free=4), dev("ory1", "orrery"), dev("brt1", "berth"),
+            dev("shelf1", "shelfward", free=0)]
+    p = A.place_one(snap([w], full, doctrine="labor"), w, "returned")
+    check(p is None, "F2 ... the niche full: she waits (None) - no working kind, no draw and no restraint (berth) "
+                     "instead (%r)" % (p,))
+    ran = woman("r", st="new", kind="orrery", dev=None)
+    beds = [dev("som1", "somnarium"), dev("shelf1", "shelfward", free=0), dev("ory2", "orrery")]
+    p1 = A.place_one(snap([ran], beds), ran, "returned")
+    p2 = A.place_one(snap([w], beds), w, "returned")
+    check(p1 is not None and p1.kind == "somnarium" and p2 is None,
+          "F2 ... rest no harsher than her last place: from an Orrery a Somnarium bed may do; with no known place only "
+          "a niche (%s, %r)" % (p1 and p1.kind, p2))
 
 
 # ====================================================================== audit 3.4: compiled gates == kindspec.test
 _PATHS = ("med.plasma", "med.hb", "med.strain", "med.tone", "med.hush", "med.draw_h", "med.marrow", "med.dose.n",
-          "med.dose.bar", "med.grade.nerve", "body.energy", "body.temp", "body.hunger", "body.spo2", "body.blood_loss",
-          "mind.fear", "notes.strike", "ledger.t", "held_h", "ah.drawn", "hive.alarm")
+          "med.dose.bar", "med.dose.h", "med.mob.n", "med.mob.days", "med.mob.bar", "med.grade.nerve", "med.calls",
+          "body.energy", "body.temp", "body.hunger", "body.spo2", "body.blood_loss", "body.head_pain", "body.bleeding",
+          "body.fracture", "mind.fear", "notes.strike", "notes.sus_t", "ledger.t", "ledger.g.mind", "held_h", "now",
+          "ah.drawn", "ah.eye", "hive.alarm", "hive.band", "hive.pw", "dev.free", "dev.st.on")
 
 
 def _rand_clause(r):
@@ -766,8 +1226,12 @@ def _rand_ctx(r, plan, D):
     for f in ("plasma", "hb", "strain", "tone", "hush"):
         c["med"][f] = r.random() if r.random() < 0.8 else _junk(r)
     c["med"]["draw_t"] = NOW - r.uniform(0, 80) * GH if r.random() < 0.7 else _junk(r)
-    c["med"]["mob"] = {"t": NOW - r.uniform(0, 60) * GH} if r.random() < 0.5 else {}
-    c["med"]["dose"] = {"n": r.randint(0, 3), "bar": r.random() < 0.3} if r.random() < 0.7 else _junk(r)
+    c["med"]["mob"] = {"t": NOW - r.uniform(0, 60) * GH, "n": r.choice((0, 2, _junk(r))), "last": r.choice(
+        (NOW - 30 * GD, None, _junk(r))), "bar": r.random() < 0.3} if r.random() < 0.5 else _junk(r)
+    c["med"]["dose"] = {"n": r.randint(0, 3), "bar": r.random() < 0.3, "t": NOW - r.uniform(0, 90) * GH} \
+        if r.random() < 0.7 else _junk(r)
+    c["med"]["grade"] = {"nerve": r.choice((0.2, 0.7, _junk(r)))} if r.random() < 0.8 else _junk(r)
+    c["med"]["calls"] = {"p1": r.random()} if r.random() < 0.5 else _junk(r)
     for f in ("energy", "hunger"):
         c["body"][f] = r.random() if r.random() < 0.8 else _junk(r)
     c["body"]["temp"] = r.uniform(36, 39)
@@ -776,9 +1240,15 @@ def _rand_ctx(r, plan, D):
         c["body"], c["mind"] = None, None
     elif r.random() < 0.3:
         c["mind"] = {"fear": _junk(r)}
-    c["notes"] = {"strike": r.choice((0, 1, 2, _junk(r)))}
-    c["ledger"] = {"t": r.choice((NOW - GD, 0, None, _junk(r)))} if r.random() < 0.8 else None
-    c["ah"] = {"drawn": r.random() * 3} if r.random() < 0.6 else None
+    if isinstance(c["body"], dict) and r.random() < 0.4:
+        c["body"] = dict(c["body"], parts={"head": {"pain": r.random()}, "l_arm": {"bleed": r.random(), "frac": True}})
+    c["notes"] = {"strike": r.choice((0, 1, 2, _junk(r))), "sus_t": r.choice((NOW + 5, NOW - 5, _junk(r)))} \
+        if r.random() < 0.9 else _junk(r)
+    c["ledger"] = {"t": r.choice((NOW - GD, 0, None, _junk(r))), "g": r.choice(({"mind": r.random()}, None, 3))} \
+        if r.random() < 0.8 else r.choice((None, "x"))
+    c["ah"] = {"drawn": r.random() * 3, "eye": _junk(r)} if r.random() < 0.6 else None
+    if r.random() < 0.05:
+        c["med"] = r.choice((None, "x", []))
     c["held_h"] = r.choice((r.uniform(0, 100), _junk(r)))
     if r.random() < 0.1:
         c["waive"] = ("med.hush", "med.strain")
@@ -871,12 +1341,13 @@ def view_movers():
     check(v["decks"][2]["staffed"].get("orrery") == [1, 2] and "orrery" in v["decks"][2]["short"]
           and v["decks"][2]["band"] == "dim" and v["decks"][2]["keepers"] == 2,
           "5.12 the view's decks: staffed [held, places], short kinds, band, Keepers (%r)" % v["decks"][2])
-    check(v["shift"]["n"] == A.shift_n(NOW) and v["queue"] == {"moves": 2, "orders": 2},
+    check(v["shift"]["n"] == A.shift_n(NOW) and v["queue"] == {"moves": 2, "orders": 2}
+          and A.shift_n(v["shift"]["next_t"]) == A.shift_n(NOW) + 1 and v["shift"]["next_t"] > NOW,
           "5.12 the view's shift and queue (%r, %r)" % (v["shift"], v["queue"]))
     ex = A.exits(snap([woman("a", st="sess", kind="frame", dev="fr1", med={"plasma": 0.6})],
                       [dev("fr1", "frame", free=0)]), random.Random(1))
-    check(ex == [(2, "a", ("orchard", "cradle", "berth"), "drained")],
-          "5.5 step 0: an exit rule's destinations, the doctrine's own resolved (%r)" % ex)
+    check(ex == [(2, "a", ("orchard", "cradle", "berth", "shelfward", "somnarium"), "drained")],
+          "5.5 step 0: an exit rule's destinations, then rest no harsher than the kind (the niche, the beds) (%r)" % ex)
     nw = woman("nw", st="new", kind=None, dev=None, ledger=None, body={"hygiene": 0.2})
     pd = [dev("car1", "carousel"), dev("shelf1", "shelfward")]
     p = A.place_one(snap([nw], pd), nw, "intake")
@@ -888,64 +1359,87 @@ def view_movers():
 
 
 # ====================================================================== A12 the cost
-def _cost_snap(seed, n=60, occ=40):
+def _worst_snap(seed, somnarium=False):
+    """A12's worst case: every one of the 60 weighed women passes the wanted kinds' gates - 44 in the world (10 hushed,
+    for the Carillon's call), rested, fed, warm, a fresh confident ledger, low deficits, no draw for days; 6 out of
+    the world whose med passes the draws' gates (the background's moves); 10 newcomers - 40 more in sessions (their
+    exits weighed); the 47 kinds with three devices each and every place free; every staffable kind wanted 0.6-1.0;
+    the hive's own droughts on every line (relaxation everywhere); the largest budget 5.10 allows (12 free Keepers,
+    a call of 6, 6 background moves: 24 moves).  With a Somnarium the rosters run (labour leaves the wants)."""
     r = random.Random(seed)
     devs = []
     for i, (k, row) in enumerate(MODEL.items()):
-        for j in range(2):
+        if k == "somnarium" and not somnarium:
+            continue
+        for j in range(3):
             slots = max(1, row["slots"])
             devs.append({"id": "d%03d_%d" % (i, j), "kind": k, "deck": row["deck"][j % len(row["deck"])],
-                         "hall": row["hall"][0], "slots": slots, "free": slots if j == 0 else max(0, slots - 1),
-                         "on": True})
+                         "hall": row["hall"][0], "slots": slots, "free": slots, "on": True})
     cands = []
-    for j in range(n + occ):
-        st = "sess" if j >= n else r.choice(("done", "new", "hold", "hold"))
-        world = r.random() < 0.6
+    for j in range(100):
+        st = "sess" if j >= 60 else "new" if j >= 50 else r.choice(("done", "hold"))
         k = r.choice(list(MODEL)) if st in ("sess", "done") else ("shelfward" if st == "hold" else None)
+        world = not 44 <= j < 50
         cands.append(woman(
-            "n%03d" % j, age=18 + r.random() * 30, st=st, kind=k, dev=None, world=world, call=r.random() < 0.2,
-            deck=r.randint(1, 3), hall="hub", end_t=NOW + r.uniform(-2, 6) * GH, moved_t=NOW - r.uniform(0, 20) * GH,
-            held_h=r.uniform(0, 200),
-            med={"plasma": r.random() * 0.3, "hb": r.random() * 0.2, "plt": r.random() * 0.12,
-                 "strain": r.random() * 0.5, "hoarse": r.random() * 0.4, "tone": 0.5 + r.random() * 0.4,
-                 "dose": {"n": r.randint(0, 2)}, "draw_t": NOW - r.random() * 80 * GH},
-            body={"energy": 0.4 + r.random() * 0.6, "hunger": r.random() * 0.5, "temp": 36.5 + r.random(),
-                  "nausea": r.random() * 0.3, "hygiene": r.random()} if world else None,
-            mind={"fear": r.random() * 0.8} if world else None,
-            ledger={"t": NOW - r.random() * 4 * GD, "hb": r.random() * 0.1, "plt": r.random() * 0.1,
-                    "plasma": r.random() * 0.2, "titre": r.random(), "marrow": r.random(),
-                    "g": dict({g: r.random() for g in K.GRADES}, c=r.choice((1.0, 1.0, 0.4, 0.7)))}
-            if r.random() < 0.85 else None,
-            notes={"strike": r.randint(0, 2)} if r.random() < 0.2 else {}))
-    return snap(cands, devs, wants={k: 0.4 + 0.6 * r.random() for k in MODEL},
-                movers={"world": 12, "calls": 6, "bg": 6}, care_critical={"debt:gel": True})
+            "n%03d" % j, st=st, kind=k, dev=None, world=world, call=world and j % 6 == 0, deck=r.randint(1, 3),
+            hall="hub", end_t=NOW + r.uniform(-2, 6) * GH, moved_t=NOW - 20 * GH, held_h=100.0 + r.random() * 100,
+            med={"plasma": r.random() * 0.05, "hb": r.random() * 0.05, "plt": r.random() * 0.05,
+                 "strain": r.random() * 0.2, "hoarse": r.random() * 0.2, "tone": 0.5, "dose": {"n": 0},
+                 "draw_t": NOW - 60 * GH},
+            body={"energy": 0.8 + r.random() * 0.2, "hunger": r.random() * 0.3, "temp": 36.8, "nausea": 0.0,
+                  "hygiene": r.random(), "spo2": 98.0, "hr": 72.0, "consciousness": 1.0, "sys_bp": 118.0}
+            if world else None,
+            mind={"fear": r.random() * 0.5} if world else None,
+            ledger={"t": NOW - 0.5 * GD, "hb": r.random() * 0.1, "plt": r.random() * 0.1, "plasma": r.random() * 0.2,
+                    "titre": r.random(), "marrow": r.random(),
+                    "g": dict({g: r.random() for g in K.GRADES}, c=1.0)},
+            skills={"crafting": r.random(), "cooking": r.random(), "medicine": r.random()},
+            notes={"strike": r.randint(0, 1), "best": r.choice(list(MODEL))} if r.random() < 0.5 else {}))
+    crit = {"water": True, "deck:1": True, "deck:2": True, "deck:3": True}
+    for res in ("gel", "haem", "serum", "sap", "torque", "pneuma", "rhythm", "lumen", "heat", "ichor", "plates"):
+        crit["debt:" + res] = True
+    return snap(cands, devs, wants={k: 0.6 + 0.4 * r.random() for k in MODEL},
+                movers={"world": 12, "calls": 6, "bg": 6}, care_critical=crit)
 
 
 @guarded
-def a12_cost(reps):
-    snaps = [_cost_snap(s) for s in range(5)]
-    for s in snaps:
-        run(s)                                         # (the plan compiled once, as the Cantor's first decision)
-    cpu, wall, moves = [], [], []
-    for rep in range(reps):
+def a12_cost(reps=12, rounds=5):
+    """A12 on the model: a decision at 60 candidates x 47 kinds within 3 ms on the worst case (_worst_snap: every
+    weighed woman passes, 24 moves), without and with a Somnarium.  A round is 5 snapshots x reps decisions, each timed
+    on its own (CPU time: the decision's own cost; wall time beside it); the box is shared, so a case is judged on the
+    median of its rounds' medians - a burst of other work slows a round, never the decision.  Every round is printed."""
+    for label, som in (("no Somnarium", False), ("a Somnarium", True)):
+        snaps = [_worst_snap(s, som) for s in range(5)]
         for s in snaps:
-            rng = random.Random(rep)
-            w0, c0 = time.perf_counter(), time.process_time()
-            mv = A.allocate(s, NOW, rng)
-            cpu.append((time.process_time() - c0) * 1000.0)
-            wall.append((time.perf_counter() - w0) * 1000.0)
-            moves.append(len(mv))
-    kinds = len(A.plan_of(MODEL).order)
-    cmed, wmed = statistics.median(cpu), statistics.median(wall)
-    wall.sort()
-    print("     A12: %d decisions, %d kinds, 60 candidates + 40 in sessions, %d moves a decision (median); "
-          "CPU ms median %.3f p90 %.3f; wall ms median %.3f p90 %.3f max %.3f"
-          % (len(cpu), kinds, statistics.median(moves), cmed, sorted(cpu)[int(len(cpu) * 0.9)], wmed,
-             wall[int(len(wall) * 0.9)], wall[-1]))
-    check(kinds == 47 and statistics.median(moves) >= 20, "A12 the worst case: all 47 kinds, wants everywhere, places "
-                                                           "free, >= 20 moves a decision (%d)" % statistics.median(moves))
-    check(cmed <= A12_MS, "A12 a decision at 60 candidates x 47 kinds: %.3f ms <= %.1f ms (the median CPU time of %d "
-                          "decisions; wall %.3f ms)" % (cmed, A12_MS, len(cpu), wmed))
+            run(s)                                     # (the plan compiled once, as the Cantor's first decision)
+        kinds = len(A.plan_of(MODEL).order)
+        meds, walls, moves, weighed = [], [], [], []
+        for rnd in range(rounds):
+            cpu, wall = [], []
+            for rep in range(reps):
+                for s in snaps:
+                    rng = random.Random(rep)
+                    w0, c0 = time.perf_counter(), time.process_time()
+                    mv = A.allocate(s, NOW, rng)
+                    cpu.append((time.process_time() - c0) * 1000.0)
+                    wall.append((time.perf_counter() - w0) * 1000.0)
+                    moves.append(len(mv))
+            meds.append(statistics.median(cpu))
+            walls.append(statistics.median(wall))
+            cpu.sort()
+            print("     A12 %s round %d: %d decisions; CPU ms median %.3f p90 %.3f; wall ms median %.3f"
+                  % (label, rnd + 1, len(cpu), meds[-1], cpu[int(len(cpu) * 0.9)], walls[-1]))
+        D = A._Decision(snaps[0], NOW, random.Random(0))
+        N = A._Need(D, A.top_candidates(D))
+        passing = [k for k in A.plan_of(MODEL).order if A.plan_of(MODEL).kinds[k].wantable and N.gate_mask(
+            A.plan_of(MODEL).kinds[k])[0]]
+        cmed = statistics.median(meds)
+        check(kinds == 47 and N.n == 60 and statistics.median(moves) >= 20 and len(passing) >= 20,
+              "A12 the worst case (%s): 47 kinds, 60 women weighed, %d kinds with women through their gates, %d moves "
+              "a decision" % (label, len(passing), statistics.median(moves)))
+        check(cmed <= A12_MS, "A12 a decision at 60 candidates x 47 kinds (%s): %.3f ms <= %.1f ms (the median of %d "
+                              "rounds' medians: %s; wall %.3f ms)"
+              % (label, cmed, A12_MS, rounds, ", ".join("%.3f" % m for m in meds), statistics.median(walls)))
 
 
 def main():
@@ -959,6 +1453,9 @@ def main():
     a2_wants()
     a3_gates(seed)
     a4_allocate()
+    a4_done_rest()
+    a4_details()
+    guards()
     a5_reserve()
     a6_relax()
     a7_shift()
@@ -968,7 +1465,11 @@ def main():
     compiled_gates(seed)
     determinism()
     view_movers()
-    a12_cost(24)
+    junk(seed)
+    if os.environ.get("A12_SKIP"):
+        print("skip A12 (A12_SKIP is set: the mutation runner's scratch runs only, never an acceptance run)")
+    else:
+        a12_cost()
     dt = time.time() - t0
     check(dt < 3.0, "the suite runs in under 3 s (%.2f s)" % dt)
     print("\n%d failure(s)  (%.1f s)" % (len(FAILS), dt))

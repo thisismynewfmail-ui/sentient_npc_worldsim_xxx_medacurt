@@ -20,8 +20,9 @@ build them, WP-05), so this module and the ledger merge in either order.
     exits(snap, rng)           the moves already decided before the needs (5.5 step 0) - allocate calls it
     shift_targets(snap)        the workers wanted this shift on each labour line (5.6)
     rosters(snap, rng)         the shift change (5.6): the A/B/C groups, the sleepers to the Somnarium, the pool's fill
-    place_one(snap, c, why)    where a woman goes first: the intake (the Lavage, the Carousel, then holding), a return,
-                               a failing body (the recovery kinds treating it) - the v2 first_station (ECONOMY 4.5)
+    place_one(snap, c, why)    where a woman goes first: the intake (the Lavage, the Carousel, then holding), a failing
+                               body (the recovery kinds treating it), a return or anything else (rest: a niche) - the
+                               v2 first_station (ECONOMY 4.5)
     movers(ms)                 the movers' budget a decision spends (5.10)
     view(snap, moves)          the Cantor's view for panels (5.12)
     exposure(row), exposure_le(a, b), ANSWERS, answer(key), check_answers(kinds)
@@ -36,22 +37,24 @@ The rules this module applies (each also where it is applied):
     ANDs - the same answer as kindspec.test (tests/test_hollow_cantor2.py proves it on seeded rules and women);
   * a gate is the kind's entry rule, her body past none of the kind's own stops, no bar, no roster (the off group may
     take a light pass: a grading, a wash, a walk - never a draw), no appointment, not moved for a need within 2 gh;
-  * F-10: a graded aptitude whose confidence is under 0.5, or whose reading is stale (3 game days; 2 in an archive
-    hive), or any reading after a stale:alloc effect, reads as the population mean - the gentlest default, no noise
-    (integration F-10 over ECONOMY 5.4's "mean +- noise");
+  * F-10: a graded aptitude or a ledger reading (a blood deficit, a titre, a marrow) whose entry's confidence is under
+    0.5, or whose entry is stale (3 game days; 2 in an archive hive), or any after a stale:alloc effect, reads as the
+    population mean - the gentlest default, no noise (integration F-10 over ECONOMY 5.4's "mean +- noise"; CONTROLS
+    4.1.1: a calibration dial never routes anyone to harder work);
   * audit F1(1)/(4): a care-critical drought relaxes a kind's entry gate to its own stops and apt floors at 0.3 - only
     for the hive's own droughts (economy.care_critical: never a tagged one), never while any attribution tag lasts,
     never below rested-lite (energy >= 0.5, strain <= 0.4, no draw within a game day), never for a woman of a roster's
     sleeping group, and never for the Heart (F1(3): a replacement heart always passes the full gate);
   * audit F1(2): while any attribution tag lasts the hive adds no woman and no held hour - the need phase only moves
     women out of a stopped device into another device of the same kind with her session's end kept (re-assignment
-    within the roster), an appointment goes only as a swap (one in for one out, the full gate), an exit goes only to a
-    rest, recovery or holding kind, the rosters rotate their own groups capped at the last shift's count and take
-    nobody from the pool;
+    within the roster), an appointment goes only as a swap (one in for one out: into the outgoing woman's own place,
+    she leaving in the same decision; the full gate), an exit goes only to a rest, recovery or holding kind, the
+    rosters rotate their own groups capped at the last shift's count and take nobody from the pool;
   * audit F2: an answer to resistance lowers her fit for that kind, parts a pair, bars a kind for days or sends her to
     rest - a rest kind whose exposure profile is at most the kind she leaves; never a harsher kind, a longer session or
     a crown ("to crowned labour" is gone; so are 5.11's "re-graded sooner" and "berths before niches", which sent her
-    back sooner or into a restraint as an answer);
+    back sooner or into a restraint as an answer); a woman returned from an escape goes to rest (place_one), never to
+    a working, draw or crowned kind;
   * the recovery reserve (5.5, 8.4): before a new draw the free recovery slots must cover the draws ending within
     4 gh (each counted once, the draws this decision starts included) - else the draws' wants are x0.3;
   * the movers' budget (5.10) bounds every move but the floor's (prio 3 always goes); a move the budget cannot pay
@@ -74,7 +77,9 @@ The snapshot (a dict; every key optional unless said; a value a woman or device 
                         "roster" (kind) and "group" ("work", "sleep", "off"), "appt" (in an appointment), "ask"
                         ("done", "failing:<vital>", "replaced", "parted": an ask waiting for her), "waive" (DSL paths
                         waived, F-11), "injured"}
-    appointments        [{"nid", "kind" or "dev", "why", "prio", "swap" (the nid she replaces)}] (WP-22's)
+    appointments        [{"nid", "kind" or "dev", "why", "prio", "swap" (the nid she replaces)}] (WP-22's; a swap
+                        is one in for one out: into the outgoing woman's own place, she moved out to rest - why
+                        "replaced" - in the same decision)
     movers              {"world", "calls", "bg"} - or the inputs of movers(): "keepers", "carillon", "sap", "io"
     tags                {what: {"until", "by", ...}} - the live attribution tags (economy's eco["sab"])
     care_critical       {"water"|"heart"|"deck:<d>"|"debt:<res>": True} - the hive's own droughts (economy)
@@ -94,6 +99,8 @@ from . import kindspec as K
 GAME_HOUR = K.GAME_HOUR
 GAME_DAY = K.GAME_DAY
 _NEVER = -1.0e18                    # a clock time long before anything
+_NAN = float("nan")                 # no value (a body out of the world): every ordered comparison with it is False
+_UNKNOWN = (None, None)             # a ledger the hive cannot trust (F-10): no grade, no reading
 
 # ====================================================================== constants (economy_minds.md Appendix A, 5.x)
 CANTOR_EVERY = 30.0                 # clock s between two decisions (v1 cadence; far hives 40, remote 120)
@@ -115,6 +122,7 @@ STALE_DAYS_ARCHIVE = 2.0            # ... in an archive hive after this
 CONF_MIN = 0.5                      # F-10: a graded aptitude under this confidence is unknown
 CALM_UNKNOWN = 0.5                  # her calm (1 - fear) out of the world, where nobody sees her face
 SHIFT_H = 8.0                       # three shifts a game day: A 00-08, B 08-16, C 16-24 (5.6)
+DAY0_H = 6.0                        # the game clock's day 0 begins at 06:00 (sim/clock.py: day_float = t/1200 + 0.25)
 CALL_MAX = 6                        # hushed women one Carillon call moves; one call a decision (5.10)
 CALL_SAP = 0.25                     # the Carillon calls only with sap at least this
 IO_MOVES = 6                        # out-of-world moves a decision (the background's I/O queue, 9.3)
@@ -193,6 +201,36 @@ def _fin(v):
     return float(v) if math.isfinite(v) else None
 
 
+def _units(xs, d=None):
+    """Values read as 0..1: a number clamped into it, anything that is no finite number d (None: unknown)."""
+    return [x if type(x) is float and 0.0 <= x <= 1.0 else _unit(x, d) for x in xs]
+
+
+def _unit(x, d=None):
+    v = _fin(x)
+    return d if v is None else 0.0 if v < 0.0 else 1.0 if v > 1.0 else float(v)
+
+
+def _since_all(ts, now, per):
+    """kindspec._hours_since(t, now, per) for every t of a list, now the same for all."""
+    n = K._fin(now)
+    if n is None:
+        return [K.NEVER_H] * len(ts)
+    return [(0.0 if t >= n else (n - t) / per) if type(t) is float and t - t == 0.0 else K._hours_since(t, n, per)
+            for t in ts]
+
+
+def _fnum(x, d):
+    """An ordered comparison's reading of a value that is no finite float: an int as it is, a body or feeling out of
+    the world (kindspec's _MISSING) NaN, anything else that is no finite number - the path's default d."""
+    if type(x) is int:
+        return x
+    if x is K._MISSING:
+        return _NAN
+    v = _fin(x)
+    return d if v is None else v
+
+
 def _num(v, d=0.0):
     t = type(v)
     if t is float:
@@ -235,18 +273,56 @@ def _deck(v):
     return d if 0 <= d <= 3 else 1
 
 
-def _deck_i(d):
-    """F-7: the index 0..2 a per-deck line uses (the surface reads deck 1)."""
-    return max(1, _deck(d)) - 1
-
-
 def _idkey(v):
     return (0, v, "") if isinstance(v, (int, float)) and not isinstance(v, bool) else (1, 0, str(v))
 
 
+def _hashable(v):
+    """Can v be a key (an id, a nid, a kind)?  A saved record may hold a list where an id belongs."""
+    t = type(v)
+    if t is str or t is int or v is None:
+        return True
+    try:
+        hash(v)
+    except TypeError:
+        return False
+    return True
+
+
+def _by_nid(c):
+    return c["nid"]
+
+
+def _by_id(d):
+    return d["id"]
+
+
+def _hall(v):
+    """A hall key (a junk one reads as no hall)."""
+    return v if v is not None and _hashable(v) else None
+
+
+def _devices(snap):
+    """The snapshot's device records (dicts; a junk list or entry is skipped)."""
+    devs = snap.get("devices") if isinstance(snap, dict) else None
+    return [d for d in devs if isinstance(d, dict)] if isinstance(devs, (list, tuple)) else []
+
+
+def hive_hour(now):
+    """The hour of the hive's day at clock time now, 0..24: the game clock's (sim/clock.py), whose day 0 begins at
+    06:00 - economy.py reads the same."""
+    return (_num(now, 0.0) / GAME_HOUR + DAY0_H) % 24.0
+
+
 def shift_n(now):
-    """The shift number at clock time now (5.6): one every 8 game hours; n % 3 is the group that works it."""
-    return int(math.floor(_num(now, 0.0) / (SHIFT_H * GAME_HOUR)))
+    """The shift number at clock time now (5.6): one every 8 game hours, changing at 00:00, 08:00 and 16:00 hive time
+    (A 00-08, B 08-16, C 16-24: n % 3 is the shift's letter and the roster group that works it)."""
+    return int(math.floor((_num(now, 0.0) / GAME_HOUR + DAY0_H) / SHIFT_H))
+
+
+def shift_start(n):
+    """The clock time shift n begins."""
+    return (n * SHIFT_H - DAY0_H) * GAME_HOUR
 
 
 def live_tags(snap, now=None):
@@ -296,7 +372,7 @@ def need_vector(lv):
         bank [3], need_pu, gen_pu, lumen     power: the worst deck's clamp((0.75 - P) / 0.75), and the anticipation
                                              clamp((need - gen) / need) x (0.35 + 0.65 x clamp((24 - lumen) / 24))
         line {torque, sap, water, pneuma, rhythm, flow, charge, reach, heat [3], nerve [3], calm [3]} (or top level)
-        hour, alarm, heart (None: none built; False: built and empty), launch_h (game hours to a planned launch)
+        hour (else the hive's hour at `now`), alarm, heart (None: none built; False: built and empty), launch_h
         disquiet [3], dark [3] (a deck's share of dark junctions), crowned [3] (crowned work runs on the deck)
         know {missions_2d, masks_2d, target_towns, gel_refused, looms_no_pattern, arbour_mends, newcomer, stale_d}
         modelled [res, ...]                  the lines and stocks the hive makes (absent: every one given)
@@ -328,7 +404,7 @@ def need_vector(lv):
     for res, amt in debt.items():
         if _num(amt, 0.0) > 0:
             out[res] = 1.0                       # (a debt: 1.0 while it stands, made here or not - 2.10)
-    hour = _num(_lv(lv, "hour"), (_num(_lv(lv, "now"), 0.0) / GAME_HOUR) % 24.0)
+    hour = _num(_lv(lv, "hour"), hive_hour(_lv(lv, "now")))
     day = 6.0 <= hour < 22.0
     alarm = _num(_lv(lv, "alarm"), 0.0)
     bank = _lv(lv, "bank")
@@ -455,7 +531,7 @@ class _Kind(object):
     __slots__ = ("key", "decks", "slots", "holds", "capacity", "crowned", "care", "recovery", "treats", "rprio",
                  "skind", "cap_h", "min_h", "entry", "stops", "exits", "exit_rules", "apt", "hist", "makes", "main",
                  "dw", "draw", "distressing", "profile", "wantable", "shift", "light", "work", "answers", "bars",
-                 "idx", "entry_fn", "stops_fn")
+                 "idx", "entry_fn", "stops_fn", "note_keys", "makes_set", "flow")
 
 
 class _Plan(object):
@@ -472,8 +548,11 @@ class _Plan(object):
             self.kinds[key] = kd
             self.order.append(key)
         self.rested_lite = self.ast(RESTED_LITE, "rested-lite")
+        self.note_keys = frozenset(nk for k in self.order for nk in self.kinds[k].note_keys)
         self.draw_kinds = tuple(k for k in self.order if self.kinds[k].draw)
         self.recovery = tuple(k for k in self.order if self.kinds[k].treats)
+        # the labour beds (5.6: the Somnarium - recovery for strain at prio 1): built, they run the rosters
+        self.beds = tuple(k for k in self.recovery if "strain" in self.kinds[k].treats and self.kinds[k].rprio <= 1)
         self.holding = tuple(k for k in self.order if self.kinds[k].skind == "hold" and self.kinds[k].slots > 0
                              and self.kinds[k].holds)
         rest = [k for k in self.holding if not self.kinds[k].distressing]
@@ -548,6 +627,8 @@ class _Plan(object):
         kd.hist = tuple(h for h in (fit.get("hist") or ()) if isinstance(h, str))
         makes = g("makes") or {}
         kd.makes = tuple(r for r in makes if r != "_how")
+        kd.makes_set = frozenset(kd.makes)
+        kd.flow = "flow" in kd.makes_set              # (the Heart: never relaxed, F1(3))
         kd.main = kd.makes[0] if kd.makes else None
         doc = g("doctrine") or {}
         kd.dw = dict(doc.get("wants") or {}) if isinstance(doc, dict) else {}
@@ -562,6 +643,9 @@ class _Plan(object):
                        and "intake" not in (g("hooks") or ()))     # (never the Maw; capacity is the holding count)
         kd.answers = tuple((nk, a) for nk, a in ANSWERS.items() if key in a.get("kinds", ()))
         kd.bars = tuple(a["bar"] for nk, a in kd.answers if a.get("bar"))
+        # the notes that move her fit for this kind (hist reads them; "best" apart)
+        kd.note_keys = tuple(nk for nk, a in kd.answers if a.get("fit")) + tuple(
+            h for h in kd.hist if h not in {nk for nk, a in kd.answers})
         return kd
 
     def rest_for(self, key):
@@ -736,13 +820,15 @@ class _Masks(object):
     i: woman i), each clause evaluated once - kindspec's semantics exactly (a missing value reads its path's default, a
     number that is no finite number too, a world-only path out of the world is False whatever the op, a waived path
     holds; a rule that rolls is evaluated woman by woman in order, as the interpreter draws)."""
-    __slots__ = ("plan", "ctxs", "n", "full", "_raw", "_fv", "_m", "_waive")
+    __slots__ = ("plan", "ctxs", "n", "full", "bits", "_raw", "_fv", "_m", "_waive", "_objs")
 
     def __init__(self, plan, ctxs):
         self.plan = plan
         self.ctxs = ctxs
         self.n = len(ctxs)
         self.full = (1 << self.n) - 1
+        self.bits = [1 << i for i in range(self.n)]
+        self._objs = {}
         self._raw = {}
         self._fv = {}
         self._m = {}
@@ -751,37 +837,116 @@ class _Masks(object):
             for p in ctx.get("waive") or ():
                 self._waive[p] = self._waive.get(p, 0) | (1 << i)
 
+    def same_now(self):
+        """Do the women share one clock (the decision's)?  Then hours-since paths are read for all at once."""
+        s = self._objs.get(" now")
+        if s is None:
+            now = self.ctxs[0].get("now") if self.ctxs else None
+            s = self._objs[" now"] = all(c.get("now") == now for c in self.ctxs)
+        return s
+
+    def objs(self, root):
+        """Every woman's object at a context root (her med, body, mind ...), listed once."""
+        o = self._objs.get(root)
+        if o is None:
+            o = self._objs[root] = [ctx.get(root) for ctx in self.ctxs]
+        return o
+
     def raw(self, path):
-        """Every woman's value of a path (kindspec's getter; a plain med, body or feeling read straight from her
-        dicts, the same answer - _MISSING for a body or feeling out of the world)."""
+        """Every woman's value of a path: kindspec's getter's answer (_MISSING for a body or feeling out of the world),
+        read straight from her dicts for the common shapes (tests/test_hollow_cantor2.py proves them equal)."""
         r = self._raw.get(path)
         if r is None:
-            parts = path.split(".")
-            root = parts[0]
-            if len(parts) == 2 and (root == "med" and parts[1] not in _MED_DERIVED
-                                    or root in ("body", "mind") and parts[1] not in _BODY_DERIVED):
-                k, d = parts[1], K.path_default(path)
-                miss = K._MISSING
-                get = K._get
-                r = []
-                app = r.append
-                for ctx in self.ctxs:
-                    o = ctx[root]
-                    if o is None:
-                        app(d if root == "med" else miss)
-                    elif type(o) is dict:
-                        app(o.get(k, d))
-                    else:
-                        app(get(o, k, d))
-            else:
-                get = K._getter(path)
-                r = [get(ctx) for ctx in self.ctxs]
-            self._raw[path] = r
+            r = self._raw[path] = self._read(path)
         return r
+
+    def _read(self, path):
+        parts = path.split(".")
+        root, n = parts[0], len(parts)
+        ctxs = self.ctxs
+        d = K.path_default(path)
+        get = K._get
+        if n == 2 and (root == "med" and parts[1] not in _MED_DERIVED
+                       or root in ("body", "mind") and parts[1] not in _BODY_DERIVED):
+            k = parts[1]
+            miss = K._MISSING
+            r = []
+            app = r.append
+            for ctx in ctxs:
+                o = ctx[root]
+                if o is None:
+                    app(d if root == "med" else miss)
+                elif type(o) is dict:
+                    app(o.get(k, d))
+                else:
+                    app(get(o, k, d))
+            return r
+        if n == 2 and root in ("notes", "ah", "taken", "idx"):
+            k = parts[1]
+            return [o.get(k, d) if type(o) is dict else get(o, k, d) for o in self.objs(root)]
+        if n == 1 and root in ("held_h", "now"):
+            return [ctx.get(root, d) for ctx in ctxs]
+        now = ctxs[0].get("now") if ctxs else None
+        if path in ("med.draw_h", "med.dose.h", "med.mob.days", "med.marrow") and self.same_now():
+            meds = self.objs("med")                 # (the decision's now is every woman's: hours since, at once)
+            if path == "med.draw_h":
+                return _since_all([m.get("draw_t") if type(m) is dict else get(m, "draw_t") for m in meds], now,
+                                  GAME_HOUR)
+            inner = [m.get(parts[1]) if type(m) is dict else get(m, parts[1]) for m in meds]
+            if path == "med.dose.h":
+                return _since_all([x.get("t") if type(x) is dict else get(x, "t") for x in inner], now, GAME_HOUR)
+            if path == "med.mob.days":
+                return _since_all([x.get("last") if type(x) is dict else get(x, "last") for x in inner], now,
+                                  GAME_DAY)
+            nw = K._fin(now)                        # (marrow: mobilised since mob.t, a share of 48 gh)
+            out = []
+            for x in [m.get("mob") if type(m) is dict else get(m, "mob") for m in meds]:
+                t = K._fin(get(x, "t")) if isinstance(x, dict) else None
+                out.append(0.0 if t is None or nw is None else K.clamp((nw - t) / (48.0 * GAME_HOUR)))
+            return out
+        if n == 3 and root == "med" and (parts[1], parts[2]) not in (("dose", "h"), ("mob", "days")):
+            a, b = parts[1], parts[2]
+            return [x.get(b, d) if type(x) is dict else get(x, b, d) if isinstance(x, dict) else d
+                    for x in [m.get(a) if type(m) is dict else get(m, a) for m in self.objs("med")]]
+        if n == 2 and root == "ledger":
+            k = parts[1]
+            return [d if v is None else v
+                    for v in [o.get(k) if isinstance(o, dict) else None for o in self.objs("ledger")]]
+        if n == 2 and root == "body":                # (a derived body path: plain bodies read straight)
+            k = parts[1]
+            g = K._getter(path)
+            miss = K._MISSING
+            if k == "blood_loss":
+                return [miss if b is None else b["blood_loss"] if type(b) is dict and "blood_loss" in b else g(ctx)
+                        for b, ctx in zip(self.objs("body"), ctxs)]
+            return [miss if b is None else d if type(b) is dict and "parts" not in b else g(ctx)
+                    for b, ctx in zip(self.objs("body"), ctxs)]
+        if path == "med.draw_h":
+            since = K._hours_since
+            return [since(m.get("draw_t") if type(m) is dict else get(m, "draw_t"), ctx.get("now"))
+                    for ctx, m in [(c, c.get("med")) for c in ctxs]]
+        if root == "ledger":
+            rest = parts[1:]
+            r = []
+            for ctx in ctxs:
+                v = ctx.get("ledger")
+                for k in rest:
+                    if not isinstance(v, dict):
+                        v = None
+                        break
+                    v = v.get(k)
+                r.append(d if v is None else v)
+            return r
+        g = K._getter(path)
+        if root in ("hive", "dev") and ctxs and all(c.get("hive") is ctxs[0].get("hive")
+                                                     and c.get("dev") is ctxs[0].get("dev") for c in ctxs):
+            return [g(ctxs[0])] * len(ctxs)             # (the same hive and device for every woman of a gate)
+        return [g(ctx) for ctx in ctxs]
 
     def fvals(self, path):
         """Every woman's value of a path as an ordered comparison reads it: a finite number (junk reads the path's
-        default), None for a body or feeling out of the world."""
+        default), NaN for a body or feeling out of the world (every ordered comparison with NaN is False - the DSL's
+        world-only rule)."""
         fv = self._fv.get(path)
         if fv is None and path not in self._raw:
             parts = path.split(".")
@@ -790,40 +955,18 @@ class _Masks(object):
                                     or root in ("body", "mind") and parts[1] not in _BODY_DERIVED):
                 k, dr = parts[1], K.path_default(path)
                 d = K._fin(dr)
+                d = _NAN if d is None else d
+                out = d if root == "med" else K._MISSING
                 get = K._get
-                fin = K._fin
-                fv = []
-                app = fv.append
-                for ctx in self.ctxs:
-                    o = ctx[root]
-                    if o is None:
-                        app(d if root == "med" else None)
-                        continue
-                    x = o.get(k, dr) if type(o) is dict else get(o, k, dr)
-                    t = type(x)
-                    if t is float and x - x == 0.0 or t is int:
-                        app(x)
-                    else:
-                        v = fin(x)
-                        app(d if v is None else v)
+                raw = [o.get(k, dr) if type(o) is dict else out if o is None else get(o, k, dr)
+                       for o in self.objs(root)]
+                fv = [x if type(x) is float and x - x == 0.0 else _fnum(x, d) for x in raw]
                 self._fv[path] = fv
                 return fv
         if fv is None:
             d = K._fin(K.path_default(path))
-            miss = K._MISSING
-            fv = []
-            app = fv.append
-            for x in self.raw(path):
-                t = type(x)
-                if t is float and x - x == 0.0:
-                    app(x)
-                elif t is int:
-                    app(x)
-                elif x is miss:
-                    app(None)
-                else:
-                    v = K._fin(x)
-                    app(d if v is None else v)
+            d = _NAN if d is None else d
+            fv = [x if type(x) is float and x - x == 0.0 else _fnum(x, d) for x in self.raw(path)]
             self._fv[path] = fv
         return fv
 
@@ -835,27 +978,16 @@ class _Masks(object):
         m = 0
         bit = 1
         if op in ("<", "<=", ">", ">="):
-            fv = self.fvals(path)
+            fv = self.fvals(path)                   # (NaN out of the world: False whatever the op)
+            bits = self.bits
             if op == "<":
-                for v in fv:
-                    if v is not None and v < value:
-                        m |= bit
-                    bit <<= 1
+                m = sum([b for b, v in zip(bits, fv) if v < value])
             elif op == "<=":
-                for v in fv:
-                    if v is not None and v <= value:
-                        m |= bit
-                    bit <<= 1
+                m = sum([b for b, v in zip(bits, fv) if v <= value])
             elif op == ">":
-                for v in fv:
-                    if v is not None and v > value:
-                        m |= bit
-                    bit <<= 1
+                m = sum([b for b, v in zip(bits, fv) if v > value])
             else:
-                for v in fv:
-                    if v is not None and v >= value:
-                        m |= bit
-                    bit <<= 1
+                m = sum([b for b, v in zip(bits, fv) if v >= value])
         else:
             opf = K._OPF[op]
             d = K.path_default(path)
@@ -874,8 +1006,13 @@ class _Masks(object):
         tag, items = ast
         if tag == "all":
             m = self.full
+            cm = self._m
             for it in items:
-                m &= self.clause(it) if type(it) is int else self.mask(it)
+                if type(it) is int:
+                    v = cm.get(it)
+                    m &= self.clause(it) if v is None else v
+                else:
+                    m &= self.mask(it)
                 if not m:
                     return 0
             return m
@@ -900,14 +1037,9 @@ class _Masks(object):
 
 def _bits(m):
     """The indices of the set bits of m, ascending."""
-    out = []
-    i = 0
-    while m:
-        if m & 1:
-            out.append(i)
-        m >>= 1
-        i += 1
-    return out
+    if m <= 0:
+        return []
+    return [i for i, c in enumerate(reversed(bin(m))) if c == "1"]
 
 
 # ====================================================================== a decision's state
@@ -921,7 +1053,7 @@ class _Decision(object):
         self.now = _num(snap.get("now") if now is None else now, 0.0)
         self.rng = rng
         self.plan = plan_of(snap.get("kinds"))
-        self.doctrine = snap.get("doctrine")
+        self.doctrine = snap.get("doctrine") if isinstance(snap.get("doctrine"), str) else None
         self.stale_days = STALE_DAYS_ARCHIVE if self.doctrine == "archive" else STALE_DAYS
         self.hive = snap.get("hive") if isinstance(snap.get("hive"), dict) else {"doctrine": self.doctrine}
         self.tags = live_tags(snap, self.now)
@@ -933,9 +1065,10 @@ class _Decision(object):
         self.study = snap.get("study") if isinstance(snap.get("study"), dict) else {}
         # the hive's own droughts the gates may relax for (F1(1), F1(4)): none while any tag lasts; never the Heart
         self.crit = set()
-        if not self.tagged:
-            for flag, on in (snap.get("care_critical") or {}).items():
-                if not on:
+        cc = snap.get("care_critical")
+        if not self.tagged and isinstance(cc, dict):
+            for flag, on in cc.items():
+                if not on or not isinstance(flag, str):
                     continue
                 if flag == "water":
                     self.crit.add("water")
@@ -945,13 +1078,20 @@ class _Decision(object):
                     self.crit.add(flag[5:])
         # the women: sorted by id, then the seeded shuffle (every tie broken by it)
         women = []
-        for c in snap.get("cands") or ():
-            if not isinstance(c, dict):
+        cands = snap.get("cands")
+        strs = True
+        for c in cands if isinstance(cands, (list, tuple)) else ():
+            if type(c) is not dict and not isinstance(c, dict):
                 continue
+            nid = c.get("nid")
+            if type(nid) is not str:
+                if nid is None or not _hashable(nid):
+                    continue                        # (junk: no woman a move could name)
+                strs = False
             if c.get("st") == "sess" and (c.get("ask") == "done" or _num(c.get("end_t"), self.now + 1.0) <= self.now):
                 c = dict(c, st="done")              # (F-1: at end_t her session is over - she is a finished one)
             women.append(c)
-        women.sort(key=lambda c: _idkey(c.get("nid")))
+        women.sort(key=_by_nid if strs else lambda c: _idkey(c.get("nid")))
         self.women = women
         self.by_nid = {c.get("nid"): c for c in women}
         order = list(range(len(women)))
@@ -959,29 +1099,43 @@ class _Decision(object):
             rng.shuffle(order)
         self.shuffled = [women[i] for i in order]
         self.shuf_rank = {id(women[i]): r for r, i in enumerate(order)}
-        # the devices: usable places per kind
-        devs = [d for d in (snap.get("devices") or ()) if isinstance(d, dict)]
-        devs.sort(key=lambda d: _idkey(d.get("id")))
+        # the devices: usable places per kind; a labour bed built (unbroken, its clock not cut) runs the rosters
+        devs = [d for d in _devices(snap) if _hashable(d.get("id"))]
+        devs.sort(key=_by_id if all(type(d.get("id")) is str for d in devs) else lambda d: _idkey(d.get("id")))
         self.devs = devs
         self.dev_by_id = {d.get("id"): d for d in devs}
         self.free = {}
+        kinds, beds = self.plan.kinds, self.plan.beds
+        sh = snap.get("shift")
+        rosters = False
         for d in devs:
             k = d.get("kind")
-            if k not in self.plan.kinds or not _usable(d):
+            if type(k) is not str and not _hashable(k) or k not in kinds:
+                continue
+            if beds and k in beds and not d.get("broken"):
+                rosters = True
+            if not _usable(d):
                 continue
             n = int(_num(d.get("free"), 0.0))
             if n > 0:
-                self.free.setdefault(k, []).append([d.get("id"), _deck(d.get("deck")), d.get("hall"), n])
-        self._mean = None
+                self.free.setdefault(k, []).append([d.get("id"), _deck(d.get("deck")), _hall(d.get("hall")), n])
+        self.rosters = rosters and not (isinstance(sh, dict) and sh.get("cut"))
+        self._means = {}
+        self._known = None
+        self._known_c = {}
         self._psum = {}
+        self._readers = {}
         self.given = snap.get("ledger_mean") if isinstance(snap.get("ledger_mean"), dict) else None
 
     # ---------------------------------------------------------------- contexts and readings
     def ctx(self, c, dev=None):
+        w = c.get("waive")
+        if w is not None and not (isinstance(w, (list, tuple)) and all(isinstance(p, str) for p in w)):
+            w = None                                # (a junk waiver waives nothing: the gate stays whole)
         return {"med": c.get("med"), "body": c.get("body"), "mind": c.get("mind"), "ah": c.get("ah"), "dev": dev,
                 "hive": self.hive, "taken": c.get("taken"), "idx": c.get("idx"), "notes": c.get("notes"),
                 "ledger": c.get("ledger"), "held_h": _num(c.get("held_h"), 0.0), "now": self.now, "rng": self.rng,
-                "waive": c.get("waive")}
+                "waive": w}
 
     def fresh(self, led):
         """Is her ledger entry fresh: read (t > 0: a stale:ledger effect writes 0) within 3 game days (2 archive)."""
@@ -994,119 +1148,171 @@ class _Decision(object):
         given = self.given
         if given is not None and _fin(given.get(name)) is not None:
             return clamp(given[name])
-        if self._mean is None:
-            sums = {}
-            lim = self.now - self.stale_days * GAME_DAY
-            for c in self.women:
-                led = c.get("ledger")
-                if type(led) is not dict:
-                    continue
-                t = _ff(led.get("t"))
-                if t is None or t <= 0 or t < lim:
-                    continue
-                g = led.get("g")
-                if type(g) is dict:
-                    conf = _ff(g.get("c"))
-                    if conf is None or conf >= CONF_MIN:
-                        for gk in K.GRADES:
-                            v = _ff(g.get(gk))
-                            if v is not None:
-                                s = sums.get(gk)
-                                if s is None:
-                                    s = sums[gk] = [0.0, 0]
-                                s[0] += 0.0 if v < 0.0 else 1.0 if v > 1.0 else v
-                                s[1] += 1
-                for rk in _READINGS:
-                    v = _ff(led.get(rk))
+        m = self._means.get(name)
+        if m is None:
+            tot, n = 0.0, 0
+            if name.startswith("ledger.") and name[7:] in _READINGS:
+                f = name[7:]
+                deficit = f in DEFICITS
+                for v in _units([led.get(f) for gd, led in self.known() if led is not None]):
                     if v is not None:
-                        v = 0.0 if v < 0.0 else 1.0 if v > 1.0 else v
-                        key = "ledger." + rk
-                        s = sums.get(key)
-                        if s is None:
-                            s = sums[key] = [0.0, 0]
-                        s[0] += 1.0 - v if rk in DEFICITS else v
-                        s[1] += 1
-            self._mean = {k: s[0] / s[1] for k, s in sums.items() if s[1]}
-        return self._mean.get(name, 0.5)
+                        tot += 1.0 - v if deficit else v
+                        n += 1
+            elif name in K.GRADES:
+                for v in _units([gd.get(name) for gd, led in self.known() if gd is not None]):
+                    if v is not None:
+                        tot += v
+                        n += 1
+            m = self._means[name] = tot / n if n else 0.5
+        return m
+
+    def known(self):
+        """What the hive knows of every woman's ledger (F-10), once a decision: [(her g or None, her entry or None)]
+        - (None, None) for an entry that is stale (3 game days; 2 archive; t 0 after a stale:ledger effect),
+        unconfident (under 0.5, x0.8 a falter) or junk.  A stale:alloc effect is the readers' (they read the mean)."""
+        if self._known is None:
+            self._known = [self.known_of(c) for c in self.women]
+        return self._known
+
+    def known_of(self, c):
+        k = self._known_c.get(id(c))
+        if k is None:
+            k = self._known_c[id(c)] = self._know(c)
+        return k
+
+    def _know(self, c):
+        led = c.get("ledger")
+        if type(led) is not dict:
+            return _UNKNOWN
+        t = led.get("t")
+        if type(t) is not float or t - t != 0.0:
+            t = _ff(t)
+            if t is None:
+                return _UNKNOWN
+        if not (t > 0 and t >= self.now - self.stale_days * GAME_DAY):
+            return _UNKNOWN                         # (stale: 3 game days, 2 in an archive hive; t 0 a stale:ledger)
+        gd = led.get("g")
+        if type(gd) is dict:
+            conf = gd.get("c", 1.0)
+            if type(conf) is not float or conf - conf != 0.0:
+                conf = _num(conf, 1.0)
+        else:
+            gd, conf = None, 1.0
+        notes = c.get("notes")
+        if notes and type(notes) is dict and "falter" in notes:
+            conf *= _FALTER[0] ** min(_FALTER[1], _count(notes.get("falter")))
+        return _UNKNOWN if conf < CONF_MIN else (gd, led)
+
+    def conf(self, c, led):
+        """Her ledger entry's confidence (F-10): the one `c` the Carousel writes in its `g` (1 at a full test, scaled
+        by the calibration dials' fractions - the lancets' for the blood readings, the horn's, the grip's and the
+        bell's for the grades; an entry with no c is a full test), x0.8 a falter count (the answer: her ledger trusted
+        less)."""
+        gd = led.get("g")
+        conf = _num(gd.get("c"), 1.0) if type(gd) is dict else 1.0
+        notes = c.get("notes")
+        if notes and type(notes) is dict:
+            conf *= _FALTER[0] ** min(_FALTER[1], _count(notes.get("falter")))
+        return conf
 
     def grade(self, c, g):
         """Her graded aptitude g as the hive knows it (F-10): the ledger's copy, unless its confidence (x0.8 a
         falter, the answer) is under 0.5 or the reading is stale - then the population mean."""
         led = c.get("ledger")
-        if self.stale_alloc or not isinstance(led, dict) or not self.fresh(led):
+        if self.stale_alloc or type(led) is not dict or not self.fresh(led):
             return self.mean(g)
-        gd = led.get("g") if isinstance(led.get("g"), dict) else {}
-        v = _ff(gd.get(g))
-        conf = _num(gd.get("c"), 1.0)
-        notes = c.get("notes")
-        if notes:
-            conf *= _FALTER[0] ** min(_FALTER[1], _count(notes.get("falter")))
-        if v is None or conf < CONF_MIN:
+        gd = led.get("g")
+        v = _ff(gd.get(g)) if type(gd) is dict else None
+        if v is None or self.conf(c, led) < CONF_MIN:
             return self.mean(g)
         return clamp(v)
 
     def reading(self, c, f):
+        """Her ledger reading f (a blood deficit read as her grade as a donor, 1 - the deficit; a titre, a marrow) as
+        the hive knows it (F-10, CONTROLS 4.1.1: an uncertain reading never routes her anywhere): the ledger's copy,
+        unless the entry's confidence is under 0.5 or it is stale - then the population mean."""
         led = c.get("ledger")
-        if self.stale_alloc or not isinstance(led, dict) or not self.fresh(led):
+        if self.stale_alloc or type(led) is not dict or not self.fresh(led):
             return self.mean("ledger." + f)
-        v = _fin(led.get(f))
-        if v is None:
+        v = _ff(led.get(f))
+        if v is None or self.conf(c, led) < CONF_MIN:
             return self.mean("ledger." + f)
         return clamp(1.0 - v if f in DEFICITS else v)
 
     def apt_value(self, c, name):
-        if name.startswith("low."):
-            return 1.0 - self.apt_value(c, name[4:])
-        if name.startswith("med.grade."):
-            return self.grade(c, name[10:])
-        if name.startswith("ledger."):
-            return self.reading(c, name[7:])
-        if name == "calm":
-            mind = c.get("mind")
-            if mind is None:
-                return CALM_UNKNOWN
-            return 1.0 - clamp(_num(K._get(mind, "fear", 0.0), 0.0))
-        if name == "rested":
-            med = c.get("med") or {}
-            body = c.get("body")
-            e = _num(K._get(body, "energy", 1.0), 1.0) if body is not None else 1.0
-            return clamp(clamp(e) * (1.0 - clamp(_num(med.get("strain"), 0.0))))
-        if name == "stale.ledger":
-            return 0.0 if self.fresh(c.get("ledger")) else 1.0
-        if name.startswith("skill.") or name.startswith("hands."):
-            sk = c.get("skills") if isinstance(c.get("skills"), dict) else {}
-            s = name.split(".", 1)[1]
-            if s == "trade":
-                vals = [_num(v, 0.0) for v in sk.values()]
-                return clamp(max(vals)) if vals else 0.0
-            return clamp(_num(sk.get(s), 0.0))
-        if name.startswith("study."):
-            v = self.study.get(name[6:])
-            if isinstance(v, dict):
-                v = v.get(c.get("town"))
-            return clamp(_num(v, 0.0))
-        if name.startswith("mind."):
-            mind = c.get("mind")
-            return 0.0 if mind is None else clamp(_num(K._get(mind, name[5:], 0.0), 0.0))
-        if name.startswith("body."):
-            body = c.get("body")
-            return 0.0 if body is None else clamp(_num(K._get(body, name[5:], 0.0), 0.0))
-        if name.startswith("med."):
-            med = c.get("med") or {}
-            return clamp(_num(med.get(name[4:]), _num(K.MED_DEFAULTS.get(name[4:]), 0.0)))
-        raise ValueError("alloc: unknown aptitude term %r" % (name,))
+        """Her value of an aptitude term, 0..1 (one pair; the needs read whole columns, _Need.vals)."""
+        return self.apt_reader(name)(c)
 
-    def apt(self, c, kd, cache):
-        if not kd.apt:
-            return 1.0
-        a = 1.0
-        for name, w in kd.apt:
-            v = cache.get(name)
-            if v is None:
-                v = cache[name] = self.apt_value(c, name)
-            f = 1.0 - w + w * v
-            a *= f if f > 0.0 else 0.0
-        return a
+    def apt_reader(self, name):
+        """A function c -> her value of an aptitude term (0..1), the term's dispatch done once a decision."""
+        fn = self._readers.get(name)
+        if fn is None:
+            fn = self._readers[name] = self._make_reader(name)
+        return fn
+
+    def _make_reader(self, name):
+        if name.startswith("low."):
+            inner = self.apt_reader(name[4:])
+            return lambda c: 1.0 - inner(c)
+        if name.startswith("med.grade."):
+            g = name[10:]
+            return lambda c: self.grade(c, g)
+        if name.startswith("ledger."):
+            f = name[7:]
+            return lambda c: self.reading(c, f)
+        if name == "calm":
+            def calm(c):
+                mind = c.get("mind")
+                return CALM_UNKNOWN if mind is None else 1.0 - clamp(_num(K._get(mind, "fear", 0.0), 0.0))
+            return calm
+        if name == "rested":
+            def rested(c):
+                med, body = c.get("med"), c.get("body")
+                e = _num(K._get(body, "energy", 1.0), 1.0) if body is not None else 1.0
+                strain = _num(med.get("strain"), 0.0) if isinstance(med, dict) else 0.0
+                return clamp(clamp(e) * (1.0 - clamp(strain)))
+            return rested
+        if name == "stale.ledger":
+            return lambda c: 0.0 if self.fresh(c.get("ledger")) else 1.0
+        if name.startswith("skill.") or name.startswith("hands."):
+            sk_name = name.split(".", 1)[1]
+            if sk_name == "trade":
+                def trade(c):
+                    sk = c.get("skills")
+                    vals = [_num(v, 0.0) for v in sk.values()] if isinstance(sk, dict) else []
+                    return clamp(max(vals)) if vals else 0.0
+                return trade
+
+            def skill(c):
+                sk = c.get("skills")
+                return clamp(_num(sk.get(sk_name), 0.0)) if isinstance(sk, dict) else 0.0
+            return skill
+        if name.startswith("study."):
+            topic = name[6:]
+
+            def study(c):
+                v = self.study.get(topic)
+                if isinstance(v, dict):
+                    town = c.get("town")
+                    v = v.get(town) if _hashable(town) else None
+                return clamp(_num(v, 0.0))
+            return study
+        if name.startswith("mind.") or name.startswith("body."):
+            root, field = name.split(".", 1)
+
+            def live(c):
+                o = c.get(root)
+                return 0.0 if o is None else clamp(_num(K._get(o, field, 0.0), 0.0))
+            return live
+        if name.startswith("med."):
+            field = name[4:]
+            dflt = _num(K.MED_DEFAULTS.get(field), 0.0)
+
+            def med(c):
+                m = c.get("med")
+                return clamp(_num(m.get(field), dflt)) if isinstance(m, dict) else clamp(dflt)
+            return med
+        raise ValueError("alloc: unknown aptitude term %r" % (name,))
 
     def hist(self, c, kd):
         notes = c.get("notes")
@@ -1152,7 +1358,7 @@ class _Decision(object):
         places = self.free.get(k)
         if not places:
             return None
-        deck, hall = _deck(c.get("deck")), c.get("hall")
+        deck, hall = _deck(c.get("deck")), _hall(c.get("hall"))
         best = None
         for p in places:
             if p[3] <= 0:
@@ -1170,6 +1376,24 @@ class _Decision(object):
                 places.remove(p)
             self._psum.pop(k, None)
         return p[0]
+
+    def take_at(self, k, dev_id, take=True):
+        """A free place of k at that device: True (taken from the free places when take) or False (none there)."""
+        places = self.free.get(k)
+        for p in places or ():
+            if p[0] == dev_id and p[3] > 0:
+                if take:
+                    p[3] -= 1
+                    if p[3] <= 0:
+                        places.remove(p)
+                    self._psum.pop(k, None)
+                return True
+        return False
+
+    def dev_of(self, c):
+        """Her device's record (None: none, or not in the snapshot)."""
+        d = c.get("dev")
+        return self.dev_by_id.get(d) if d is not None and _hashable(d) else None
 
     # ---------------------------------------------------------------- women
     def eligible(self, c, need=True):
@@ -1208,6 +1432,24 @@ def _spend(budget, via, prio):
     return prio >= 3
 
 
+def _pay(D, budget, women, prio):
+    """The movers for women moved together (a swap: both or neither) -> [via] (spent), or None when the budget cannot
+    carry them all; a prio-3 move goes whatever the budget, its mover named."""
+    trial = dict(budget)
+    vias = []
+    for c in women:
+        v = D.via(c, trial)
+        if v is None:
+            if prio < 3:
+                return None
+            v = D.mover(c)
+        else:
+            trial[v] -= 1
+        vias.append(v)
+    budget.update(trial)
+    return vias
+
+
 # ====================================================================== wants (5.3)
 def _need_of(needs, res, decks):
     if res in ("heat", "nerve", "calm"):
@@ -1232,15 +1474,14 @@ def _fill(snap, res):
 def rosters_run(snap):
     """Do the shift rosters staff labour (5.6)?  Only with a Somnarium built and its clock not cut; else labour is
     staffed by orders, like any want."""
+    snap = snap if isinstance(snap, dict) else {}
     sh = snap.get("shift") if isinstance(snap.get("shift"), dict) else {}
     if sh.get("cut"):
         return False
-    plan = plan_of(snap.get("kinds"))
-    som = [k for k in plan.order if plan.kinds[k].treats and "strain" in plan.kinds[k].treats
-           and plan.kinds[k].rprio <= 1]
+    som = plan_of(snap.get("kinds")).beds
     if not som:
         return False
-    return any(d.get("kind") in som for d in (snap.get("devices") or ()) if isinstance(d, dict) and not d.get("broken"))
+    return any(d.get("kind") in som for d in _devices(snap) if not d.get("broken") and _hashable(d.get("id")))
 
 
 def wants(needs, snap=None):
@@ -1252,7 +1493,7 @@ def wants(needs, snap=None):
     snap = snap if isinstance(snap, dict) else {}
     needs = needs if isinstance(needs, dict) else {}
     plan = plan_of(snap.get("kinds"))
-    doctrine = snap.get("doctrine")
+    doctrine = snap.get("doctrine") if isinstance(snap.get("doctrine"), str) else None
     shifts = not rosters_run(snap)
     out = {}
     for k in plan.order:
@@ -1276,21 +1517,45 @@ def wants(needs, snap=None):
 
 # ====================================================================== fit (5.4)
 class _Need(object):
-    """The needs phase of one decision over its candidates: their gates as bitmasks a kind, then fit = gate x apt x
-    hist x stay x move for the women a gate passes (each term cached once a pair)."""
+    """The needs phase of one decision over its candidates, indexed in the seeded shuffle's order (an index is a rank:
+    every tie goes to the lower one): their gates as bitmasks a kind (audit 3.4), then fit = gate x apt x hist x stay
+    x move for the women a gate passes - a kind at a time in list arithmetic over columns: each aptitude term is read
+    once a decision for every candidate (the ledger's F-10 view of each woman once), hist touches only the women whose
+    notes name the kind, the stay factor only the women finished in it.  fit(), the needs and the rosters' pool all
+    read their fits from here (one arithmetic)."""
 
     def __init__(self, D, cands):
         self.D = D
+        rk = D.shuf_rank
+        cands = sorted(cands, key=lambda c: rk.get(id(c), 0))
         self.cands = cands
+        n = self.n = len(cands)
         self.ev = _Masks(D.plan, [D.ctx(c) for c in cands])
+        self.all = list(range(n))
         self.deck = [_deck(c.get("deck")) for c in cands]
-        self.hall = [c.get("hall") for c in cands]
-        self.done_k = [c.get("kind") if c.get("st") == "done" else None for c in cands]
+        self.hall = [_hall(c.get("hall")) for c in cands]
+        kinds = [c.get("kind") if _hashable(c.get("kind")) else None for c in cands]
+        self.done_k = [k if c.get("st") == "done" else None for k, c in zip(kinds, cands)]
         # a finished session at a device still working may be renewed where she is (no mover): her own kind
-        self.renew_k = [c.get("kind") if c.get("st") == "done" and _usable(D.dev_by_id.get(c.get("dev")) or
-                                                                         {"broken": True}) else None for c in cands]
-        self.noted = [bool(c.get("notes")) for c in cands]
-        self.rank = [D.shuf_rank.get(id(c), i) for i, c in enumerate(cands)]
+        self.renew_k = [k if k is not None and _usable(D.dev_of(c) or {"broken": True}) else None
+                        for k, c in zip(self.done_k, cands)]
+        self.done_at = {}                           # kind -> the women finished in it (the stay factor)
+        for i, k in enumerate(self.done_k):
+            if k is not None:
+                self.done_at.setdefault(k, []).append(i)
+        self.noted_by = {}                          # note key -> the women it counts for; "best" kind -> women
+        self.best_at = {}
+        keys = D.plan.note_keys
+        for i, c in enumerate(cands):
+            notes = c.get("notes")
+            if type(notes) is not dict or not notes:
+                continue
+            for key, v in notes.items():
+                if key == "best":
+                    if v is not None and _hashable(v):
+                        self.best_at.setdefault(v, []).append(i)
+                elif key in keys and _count(v) > 0:
+                    self.noted_by.setdefault(key, []).append(i)
         self.elig = 0
         self.off = 0
         self.sleep = 0
@@ -1306,7 +1571,10 @@ class _Need(object):
                     self.sleep |= b
                 continue
             self.elig |= b
-        self.apt_cache = [dict() for _ in cands]
+        self._vals = {}
+        self._cols = {}
+        self._root = {}
+        self._led = None
         self._rl = None
 
     def gate_mask(self, kd):
@@ -1318,7 +1586,7 @@ class _Need(object):
             return 0, False
         stops = ev.mask(kd.stops) if kd.stops else 0
         m = base & ev.mask(kd.entry) & ~stops
-        relax = bool(D.crit) and bool(set(kd.makes) & D.crit) and "flow" not in kd.makes
+        relax = bool(D.crit) and not kd.flow and not kd.makes_set.isdisjoint(D.crit)
         if relax:
             if self._rl is None:
                 self._rl = ev.mask(D.plan.rested_lite)
@@ -1329,49 +1597,174 @@ class _Need(object):
                     m &= ~(1 << i)
         return m, relax
 
-    def base_fits(self, kd, m, relax):
-        """{i: apt x hist x stay} for every woman i of mask m (her gate passed): base_fit's arithmetic in one loop."""
-        D = self.D
-        out = {}
-        terms = kd.apt
-        key = kd.key
-        cands = self.cands
-        caches = self.apt_cache
-        noted = self.noted
-        done_k = self.done_k
-        i = 0
-        while m:
-            if m & 1:
-                a = 1.0
-                if terms:
-                    cache = caches[i]
-                    for name, w in terms:
-                        v = cache.get(name)
-                        if v is None:
-                            v = cache[name] = D.apt_value(cands[i], name)
-                        f = 1.0 - w + w * v
-                        a *= f if f > 0.0 else 0.0
-                if relax and a < APT_FLOOR:
-                    a = APT_FLOOR
-                if noted[i]:
-                    a *= D.hist(cands[i], kd)
-                if done_k[i] == key:
-                    a *= STAY
-                out[i] = a
-            m >>= 1
-            i += 1
-        return out
+    # ---------------------------------------------------------------- the aptitude columns
+    def _ledgers(self):
+        """Every candidate's ledger as the hive knows it (F-10): ([g dict or None], [entry or None]) - None where the
+        entry is stale, unconfident or junk, or after a stale:alloc effect (her aptitudes then read the mean)."""
+        if self._led is None:
+            D = self.D
+            if D.stale_alloc:
+                G = R = [None] * self.n
+            else:
+                kn = [D.known_of(c) for c in self.cands]
+                G, R = [k[0] for k in kn], [k[1] for k in kn]
+            self._led = (G, R)
+        return self._led
 
-    def base_fit(self, i, kd, relax):
-        """gate (passed) x apt x hist x stay - the part that does not change as places fill."""
-        c = self.cands[i]
-        a = self.D.apt(c, kd, self.apt_cache[i])
-        if relax and a < APT_FLOOR:
-            a = APT_FLOOR
-        f = a * self.D.hist(c, kd)
-        if self.done_k[i] == kd.key:
-            f *= STAY
-        return f
+    def vals(self, name):
+        """Every candidate's value of an aptitude term (0..1), read once a decision."""
+        v = self._vals.get(name)
+        if v is None:
+            v = self._vals[name] = self._read_vals(name)
+        return v
+
+    def root(self, key):
+        """Every candidate's record at a key (her med, body, mind, skills, ledger, town), listed once."""
+        r = self._root.get(key)
+        if r is None:
+            r = self._root[key] = [c.get(key) for c in self.cands]
+        return r
+
+    def _read_vals(self, name):
+        D = self.D
+        if name.startswith("low."):
+            return [1.0 - x for x in self.vals(name[4:])]
+        if name.startswith("med.grade."):
+            g = name[10:]
+            out = _units([gd.get(g) if gd is not None else None for gd in self._ledgers()[0]])
+            if None in out:
+                m = D.mean(g)                       # (F-10: an unknown aptitude reads the population mean)
+                out = [m if x is None else x for x in out]
+            return out
+        if name.startswith("ledger."):
+            f = name[7:]
+            out = _units([led.get(f) if led is not None else None for led in self._ledgers()[1]])
+            if f in DEFICITS:
+                out = [None if x is None else 1.0 - x for x in out]
+            if None in out:
+                m = D.mean(name)
+                out = [m if x is None else x for x in out]
+            return out
+        if (name.startswith("skill.") or name.startswith("hands.")) and name.split(".", 1)[1] != "trade":
+            sk = name.split(".", 1)[1]
+            return _units([o.get(sk) if type(o) is dict else None for o in self.root("skills")], 0.0)
+        if name == "calm":                          # (1 - fear; out of the world, where nobody sees her: 0.5)
+            ms = self.root("mind")
+            fear = _units([o.get("fear", 0.0) if type(o) is dict else None if o is None else K._get(o, "fear", 0.0)
+                           for o in ms], 0.0)
+            return [CALM_UNKNOWN if o is None else 1.0 - f for o, f in zip(ms, fear)]
+        if name.startswith("med.") and name.count(".") == 1:
+            f = name[4:]
+            return _units([o.get(f) if type(o) is dict else None for o in self.root("med")],
+                          clamp(_num(K.MED_DEFAULTS.get(f), 0.0)))
+        if (name.startswith("mind.") or name.startswith("body.")) and name.count(".") == 1:
+            root, f = name.split(".")
+            return _units([o.get(f, 0.0) if type(o) is dict else None if o is None else K._get(o, f, 0.0)
+                           for o in self.root(root)], 0.0)
+        if name == "rested":                        # (her energy x (1 - strain); out of the world energy reads 1)
+            es = _units([o.get("energy", 1.0) if type(o) is dict else 1.0 if o is None else K._get(o, "energy", 1.0)
+                         for o in self.root("body")], 1.0)
+            ss = _units([o.get("strain", 0.0) if type(o) is dict else 0.0 for o in self.root("med")], 0.0)
+            return [e * (1.0 - x) for e, x in zip(es, ss)]
+        if name.startswith("study."):
+            v = D.study.get(name[6:])
+            if not isinstance(v, dict):
+                return [clamp(_num(v, 0.0))] * self.n
+            return _units([v.get(t) if _hashable(t) else None for t in self.root("town")], 0.0)
+        if name == "stale.ledger":
+            lim = D.now - D.stale_days * GAME_DAY
+            out = []
+            for led in self.root("ledger"):
+                t = _ff(led.get("t")) if type(led) is dict else None
+                out.append(0.0 if t is not None and t > 0 and t >= lim else 1.0)
+            return out
+        fn = D.apt_reader(name)
+        return [fn(c) for c in self.cands]
+
+    def col(self, name, w):
+        """Every candidate's factor for a term of weight w: 1 - w + w x value, never under 0 (w 1: the value)."""
+        key = (name, w)
+        c = self._cols.get(key)
+        if c is None:
+            v = self.vals(name)
+            if w == 1.0:
+                c = v
+            else:
+                c = []
+                for x in v:
+                    f = 1.0 - w + w * x
+                    c.append(f if f > 0.0 else 0.0)
+            self._cols[key] = c
+        return c
+
+    # ---------------------------------------------------------------- fits
+    def fits(self, kd, m, relax):
+        """Kind kd's base fits (gate passed x apt x hist x stay: the part that does not change as places fill) for the
+        women of mask m -> (order, fits): fits[i] her base fit (0 where her gate refused her) and order the women
+        with a fit above 0, best first (ties: the lower index, the seeded rank)."""
+        full = m == self.ev.full
+        dense = full or 2 * bin(m).count("1") >= self.n
+        cols = [self.col(name, w) for name, w in kd.apt]
+        if dense:                                   # (most women pass: the columns' products straight)
+            n = len(cols)
+            if not n:
+                a = [1.0] * self.n
+            elif n == 1:
+                a = list(cols[0])
+            elif n == 2:
+                a = [x * y for x, y in zip(cols[0], cols[1])]
+            elif n == 3:
+                a = [x * y * z for x, y, z in zip(cols[0], cols[1], cols[2])]
+            else:
+                a = [1.0] * self.n
+                for col in cols:
+                    a = [x * y for x, y in zip(a, col)]
+            if relax:
+                a = [APT_FLOOR if x < APT_FLOOR else x for x in a]
+            idx = self.all
+            if not full:
+                for i in _bits(self.ev.full & ~m):
+                    a[i] = 0.0                      # (her gate refused her)
+        else:
+            idx = _bits(m)
+            n = len(cols)
+            if not n:
+                v = [1.0] * len(idx)
+            elif n == 1:
+                c0 = cols[0]
+                v = [c0[i] for i in idx]
+            elif n == 2:
+                c0, c1 = cols
+                v = [c0[i] * c1[i] for i in idx]
+            elif n == 3:
+                c0, c1, c2 = cols
+                v = [c0[i] * c1[i] * c2[i] for i in idx]
+            else:
+                v = [1.0] * len(idx)
+                for col in cols:
+                    v = [x * col[i] for x, i in zip(v, idx)]
+            if relax:
+                v = [APT_FLOOR if x < APT_FLOOR else x for x in v]
+            a = [0.0] * self.n
+            for i, x in zip(idx, v):
+                a[i] = x
+        touched = set()
+        for key in kd.note_keys:
+            touched.update(self.noted_by.get(key, ()))
+        touched.update(self.best_at.get(kd.key, ()))
+        if touched:
+            D, cands = self.D, self.cands
+            for i in touched:
+                if m >> i & 1:
+                    a[i] *= D.hist(cands[i], kd)
+        for i in self.done_at.get(kd.key, ()):
+            if m >> i & 1:
+                a[i] *= STAY
+        if full and min(a) > 0.0:
+            order = sorted(idx, key=a.__getitem__, reverse=True)
+        else:
+            order = sorted([i for i in idx if a[i] > 0.0], key=a.__getitem__, reverse=True)
+        return order, a
 
     def move(self, i, halls, decks, far):
         """1 - the cost of reaching k's nearest free place (5.4) from her hall and deck: same hall 0, same deck 0.05,
@@ -1390,7 +1783,7 @@ def fit(c, k, snap, now=None):
     refuses her or k has no free place.  One pair (tests, the harness, a panel's "Read her"); allocate weighs every
     pair at once."""
     D = _Decision(_with(snap, c), now)
-    if k not in D.plan.kinds or not isinstance(c, dict):
+    if not isinstance(c, dict) or not _hashable(k) or k not in D.plan.kinds or not _hashable(c.get("nid")):
         return 0.0
     kd = D.plan.kinds[k]
     me = D.by_nid.get(c.get("nid"), c)
@@ -1402,7 +1795,7 @@ def fit(c, k, snap, now=None):
     mv = 1.0 if N.renew_k[0] == k else N.move(0, halls, decks, _far(D))
     if mv is None:
         return 0.0
-    return N.base_fit(0, kd, relax) * mv
+    return N.fits(kd, 1, relax)[1][0] * mv
 
 
 def _far(D):
@@ -1412,8 +1805,10 @@ def _far(D):
 def _with(snap, c):
     """The snapshot with c among its women (her own record when the snapshot lists her already)."""
     snap = snap if isinstance(snap, dict) else {}
-    cands = [x for x in (snap.get("cands") or ()) if isinstance(x, dict)]
-    if isinstance(c, dict) and c.get("nid") not in {x.get("nid") for x in cands}:
+    cands = snap.get("cands")
+    cands = [x for x in cands if isinstance(x, dict) and _hashable(x.get("nid"))] \
+        if isinstance(cands, (list, tuple)) else []
+    if isinstance(c, dict) and _hashable(c.get("nid")) and c.get("nid") not in {x.get("nid") for x in cands}:
         cands.append(c)
     return dict(snap, cands=cands)
 
@@ -1436,16 +1831,16 @@ def _exit_list(D):
     for c in D.women:
         nid = c.get("nid")
         st = c.get("st")
-        held = st in ("sess", "done") or (st in ("hold", "pen") and c.get("kind") in plan.kinds)
-        if not held and not c.get("ask"):
-            continue
-        if not target_ok(c.get("sex"), c.get("age"), c.get("alive", True)):
-            if c.get("alive", True) and c.get("dev") is not None:
-                out.append((3, nid, (), "not ours", c))           # (never kept: let go)
-            continue
-        ask = c.get("ask") or ""
-        k = c.get("kind")
+        k = c.get("kind") if _hashable(c.get("kind")) else None
         kd = plan.kinds.get(k)
+        ask = c.get("ask") if isinstance(c.get("ask"), str) else ""
+        held = st in ("sess", "done") or (st in ("hold", "pen") and kd is not None)
+        if not target_ok(c.get("sex"), c.get("age"), c.get("alive", True)):
+            if c.get("alive", True) and (held or st in STATES or c.get("dev") is not None or kd is not None):
+                out.append((3, nid, (), "not ours", c))           # (never kept, wherever she is: let go)
+            continue
+        if not held and not ask:
+            continue
         if ask.startswith("failing"):
             vital = ask.split(":", 1)[1] if ":" in ask else None
             to = plan.recovery_for(vital if vital in K.NEEDS else None) or plan.recovery_for(None)
@@ -1457,32 +1852,39 @@ def _exit_list(D):
         if kd is None:
             continue
         if kd.exit_rules and st in ("sess", "done", "hold", "pen"):
-            dev = D.dev_by_id.get(c.get("dev"))
+            dev = D.dev_by_id.get(c.get("dev")) if _hashable(c.get("dev")) else None
             ctx = D.ctx(c, dev)
             hit = None
             for fn, to, why in kd.exit_rules:
                 if fn(ctx):
-                    hit = (plan.resolve_to(to, D.doctrine), why)
+                    hit = (_with_rest(plan, k, plan.resolve_to(to, D.doctrine)), why)
                     break
             if hit is not None:
                 out.append((2, nid, hit[0], hit[1], c))
                 continue
         if ask == "done" or st == "done":
-            out.append((2, nid, _done_to(plan, kd, D.doctrine), "done", c))
+            out.append((2, nid, _done_to(plan, kd), "done", c))
     out.sort(key=lambda e: (-e[0], _idkey(e[1])))
     return out
 
 
-def _done_to(plan, kd, doctrine):
-    """Where a finished session goes when no need takes her: the kind's first exit's destinations, else rest."""
-    if kd.exit_rules:
-        return plan.resolve_to(kd.exit_rules[0][1], doctrine)
+def _with_rest(plan, k, to):
+    """An exit's destinations with rest last (the rest kinds no harsher than k): an exit that holds always has
+    somewhere to go - nobody is left in a device past her exit for want of a working destination."""
+    return tuple(to) + tuple(r for r in plan.rest_for(k) if r not in to)
+
+
+def _done_to(plan, kd):
+    """Where a finished session goes when no need takes her (and no exit rule of her kind holds - that is an exit):
+    rest - the rest kinds no harsher than her kind, else holding; never a working kind (an exit's destinations are
+    taken only when its rule holds)."""
     return plan.rest_for(kd.key) or plan.holding
 
 
 def _dest_ok(D, kd):
-    """F1(2): while a tag lasts an exit goes only to rest, recovery or holding (no new working session)."""
-    return not (D.tagged and kd.work)
+    """An exit's destination: while a tag lasts only rest, recovery or holding (F1(2): no new working session); a
+    shift kind never while the rosters run (5.3: the rosters staff it, never allocate)."""
+    return not ((D.tagged and kd.work) or (kd.shift and D.rosters))
 
 
 def _best_dest(D, c, to, prio):
@@ -1519,14 +1921,19 @@ def allocate(snap, now=None, rng=None):
 
       0. the floor's asks (prio 3, never refused for the budget) and the exit rules (prio 2): to the first destination
          with a free place, her deck first; a working destination only through its full gate;
-      1. the appointments (prio 2): a press at the peak, a collection, a handover, a re-grade - through the full gate;
-      2. the needs (prio 1): a bounded greedy over (woman, free place) pairs of the wanted kinds - at most 60 women,
-         score = want x fit, the best pair first, a kind's want x0.85 after each woman, nothing under 0.08, the
-         recovery reserve before every draw; re-assignments of women out of a stopped device (same kind, her end_t);
-      3. the finished sessions no need took: to their kind's exit destinations or to rest (prio 2).
+      1. the appointments (prio 2): a press at the peak, a collection, a handover, a re-grade - through the full gate,
+         never out of a session before its min_h, a roster's woman only for an off-shift light pass; a swap one in for
+         one out (she takes the outgoing woman's place, the outgoing one leaves to rest: both or neither);
+      2. re-assignments of women out of a stopped device (same kind, her end_t kept; never before min_h; a woman past
+         one of the kind's own stops or barred from it goes to rest instead, why "eased"); then the needs (prio 1): a
+         bounded greedy over (woman, free place) pairs of the wanted kinds - at most 60 women, score = want x fit, the
+         best pair first, a kind's want x0.85 after each woman, nothing under 0.08, the recovery reserve before every
+         draw;
+      3. the finished sessions no need took: to rest (prio 2).
 
     While any attribution tag lasts (F1(2)) steps 1-3 add no woman and no held hour (only swaps, re-assignments,
     rests).  rng: the Cantor's seeded random.Random (ties follow its shuffle); now: clock s (default snap["now"])."""
+    snap = snap if isinstance(snap, dict) else {}
     D = _Decision(snap, now, rng)
     plan = D.plan
     budget = movers(snap.get("movers") if isinstance(snap.get("movers"), dict) else snap)
@@ -1558,51 +1965,29 @@ def allocate(snap, now=None, rng=None):
         moved.add(nid)
 
     # 1. appointments
-    for ap in sorted([a for a in (snap.get("appointments") or ()) if isinstance(a, dict)],
-                     key=lambda a: (-_num(a.get("prio"), 2.0), _idkey(a.get("nid")))):
-        nid = ap.get("nid")
-        c = D.by_nid.get(nid)
-        if c is None or nid in moved or not target_ok(c.get("sex"), c.get("age"), c.get("alive", True)):
-            continue
-        k = ap.get("kind")
-        dev = D.dev_by_id.get(ap.get("dev")) if ap.get("dev") is not None else None
-        if dev is not None:
-            k = dev.get("kind")
-        kd = plan.kinds.get(k)
-        if kd is None or not _work_ok(D, kd, c, D.ctx(c)):
-            continue
-        if D.tagged:                                      # (F1(2): only one in for one out while a tag lasts -
-            out = D.by_nid.get(ap.get("swap"))           #  the woman she replaces is there, at that kind)
-            if out is None or out.get("kind") != k or out.get("st") not in ("sess", "done") \
-                    or (dev is not None and out.get("dev") != dev.get("id")):
-                continue
-        via = D.via(c, budget)
-        if dev is not None:
-            if not ap.get("swap") and (not _usable(dev) or _num(dev.get("free"), 0.0) < 1):
-                continue
-            dest = dev.get("id")
-        else:
-            dest = D.place(c, k)
-            if dest is None:
-                continue
-        if not _spend(budget, via, int(_num(ap.get("prio"), 2.0))):
-            continue
-        moves.append(Move(nid, dest, k, ap.get("why") or "appointment", int(_num(ap.get("prio"), 2.0)), (k,), via,
-                          None))
-        moved.add(nid)
+    _appointments(D, snap, budget, moves, moved)
 
-    # 2a. re-assignments: women in a session whose device stopped -> another of the same kind, her end_t kept
+    # 2a. re-assignments: women in a session whose device stopped -> another of the same kind, her end_t kept; a
+    #     woman past one of the kind's own stops, or barred from it, is not set to continue elsewhere: rest
     for c in D.women:
         nid = c.get("nid")
         if nid in moved or c.get("st") != "sess":
             continue
-        dev = D.dev_by_id.get(c.get("dev"))
-        if dev is None or _usable(dev) or c.get("kind") not in plan.kinds:
+        dev = D.dev_by_id.get(c.get("dev")) if _hashable(c.get("dev")) else None
+        k = c.get("kind") if _hashable(c.get("kind")) else None
+        kd = plan.kinds.get(k)
+        if dev is None or _usable(dev) or kd is None or not D.eligible(c, need=False):
             continue
-        if not D.eligible(c, need=False):
+        if (kd.stops_fn is not None and kd.stops_fn(D.ctx(c, dev))) or D.barred(c, kd):
+            via = D.via(c, budget)
+            to = plan.rest_for(k) or plan.holding
+            hit = _best_dest(D, c, to, 2) if via is not None else None
+            if hit is not None:
+                _spend(budget, via, 2)
+                moves.append(Move(nid, hit[0], hit[1], "eased", 2, tuple(x for x in to if x != hit[1]), via, None))
+                moved.add(nid)
             continue
-        k = c.get("kind")
-        if not D.free.get(k) or D.now - _num(c.get("since"), _NEVER) < plan.kinds[k].min_h * GAME_HOUR:
+        if not D.free.get(k) or D.now - _num(c.get("since"), _NEVER) < kd.min_h * GAME_HOUR:
             continue                                      # (never out of a session before its min_h)
         via = D.via(c, budget)
         if via is None:
@@ -1643,8 +2028,90 @@ def _give_back(D, hit):
             p[3] += 1
             return
     d = D.dev_by_id.get(dev_id)
-    D.free[k].append([dev_id, _deck(d.get("deck")) if d else 1, d.get("hall") if d else None, 1])
+    D.free[k].append([dev_id, _deck(d.get("deck")) if d else 1, _hall(d.get("hall")) if d else None, 1])
     D.free[k].sort(key=lambda p: _idkey(p[0]))
+
+
+def _appt_ok(D, c, kd):
+    """5.4 and 5.5 for an appointment: never out of an active session whose min_h has not passed (only an exit or the
+    floor takes her sooner), and a roster's woman only for a light pass of the off group (a grading, a wash, a walk -
+    never in her working or sleeping shift, never a draw)."""
+    if c.get("st") == "sess":
+        cur = D.plan.kinds.get(c.get("kind")) if _hashable(c.get("kind")) else None
+        if cur is not None and D.now - _num(c.get("since"), _NEVER) < cur.min_h * GAME_HOUR:
+            return False
+    if c.get("roster") and (c.get("group") != "off" or not kd.light or kd.draw):
+        return False
+    return True
+
+
+def _appointments(D, snap, budget, moves, moved):
+    """Step 1 of 5.5: the appointments (a press at the peak, a collection, a handover, a re-grade), each through the
+    full gate.  A swap (`swap`: the nid she replaces) is one in for one out: when the outgoing woman is at that kind
+    (and at that device, when one is named) the incoming one takes the outgoing one's own place, and the outgoing one
+    leaves in the same decision - already moved by an exit or the floor, else to rest (why "replaced"); both move or
+    neither does.  While an attribution tag lasts (F1(2)) only such a swap goes: no appointment adds a woman."""
+    plan = D.plan
+    aps = snap.get("appointments")
+    aps = [a for a in aps if isinstance(a, dict) and _hashable(a.get("nid"))] if isinstance(aps, (list, tuple)) else []
+    for ap in sorted(aps, key=lambda a: (-_num(a.get("prio"), 2.0), _idkey(a.get("nid")))):
+        nid = ap.get("nid")
+        c = D.by_nid.get(nid)
+        if c is None or nid in moved or not target_ok(c.get("sex"), c.get("age"), c.get("alive", True)):
+            continue
+        prio = int(clamp(_num(ap.get("prio"), 2.0), 0.0, 3.0))
+        swap = ap.get("swap")
+        if not _hashable(swap) or (swap is not None and swap == nid):
+            continue                                      # (junk, or a woman named to replace herself)
+        did = ap.get("dev")
+        dev = None
+        if did is not None:
+            dev = D.dev_by_id.get(did) if _hashable(did) else None
+            if dev is None:
+                continue                                  # (a device that is not there: no move)
+        k = dev.get("kind") if dev is not None else ap.get("kind")
+        kd = plan.kinds.get(k) if _hashable(k) else None
+        if kd is None or not kd.holds or kd.slots <= 0 or (dev is not None and not _usable(dev)):
+            continue
+        if not _appt_ok(D, c, kd) or not _work_ok(D, kd, c, D.ctx(c)):
+            continue
+        out = D.by_nid.get(swap) if swap is not None else None
+        odev = D.dev_by_id.get(out.get("dev")) if out is not None and _hashable(out.get("dev")) else None
+        if out is not None and not (out.get("kind") == k and out.get("st") in ("sess", "done") and odev is not None
+                                    and odev.get("kind") == k and _usable(odev) and (dev is None or odev is dev)):
+            out = None                                    # (she is not at that kind: there is no place to swap)
+        if out is not None:
+            dest = odev.get("id")                         # (the outgoing woman's own place)
+        elif D.tagged:
+            continue                                      # (F1(2): no woman added while a tag lasts)
+        elif dev is not None:
+            if not D.take_at(k, dev.get("id"), take=False):
+                continue
+            dest = dev.get("id")
+        else:
+            dest = D.place(c, k, take=False)
+            if dest is None:
+                continue
+        leave = None
+        if out is not None and swap not in moved:
+            to = plan.rest_for(k) or plan.holding
+            leave = _best_dest(D, out, to, prio)
+            if leave is None:
+                continue                                  # (she cannot leave now: the swap waits for a place)
+        vias = _pay(D, budget, [c, out] if leave is not None else [c], prio)
+        if vias is None:
+            if leave is not None:
+                _give_back(D, leave)
+            continue
+        if out is None:
+            D.take_at(k, dest)                            # (the free place, taken now the move is paid)
+        if leave is not None:
+            moves.append(Move(swap, leave[0], leave[1], "replaced", prio, tuple(x for x in to if x != leave[1]),
+                              vias[1], None))
+            moved.add(swap)
+        why = ap.get("why") if isinstance(ap.get("why"), str) and ap.get("why") else "appointment"
+        moves.append(Move(nid, dest, k, why, prio, (k,), vias[0], None))
+        moved.add(nid)
 
 
 def top_candidates(D, n=CANDIDATES):
@@ -1669,12 +2136,14 @@ def _needs(D, snap, budget, moves, moved):
     else:
         needs = snap.get("needs") if isinstance(snap.get("needs"), dict) else need_vector(D.levels)
         want = wants(needs, snap)
-    shifts = not rosters_run(snap)
+    shifts = not D.rosters
     cands = [c for c in top_candidates(D) if c.get("nid") not in moved]
     if not cands:
         return
     N = _Need(D, cands)
-    renewable = set(k for k in N.renew_k if k is not None)
+    cands = N.cands                                 # (in the seeded rank's order: an index is a rank)
+    renew = N.renew_k
+    renewable = set(k for k in renew if k is not None)
     live = {}
     for k in plan.order:
         kd = plan.kinds[k]
@@ -1692,7 +2161,7 @@ def _needs(D, snap, budget, moves, moved):
     horizon = D.now + RESERVE_H * GAME_HOUR
     releases = 0
     for c in D.women:
-        kd = plan.kinds.get(c.get("kind"))
+        kd = plan.kinds.get(c.get("kind")) if _hashable(c.get("kind")) else None
         if kd is not None and kd.draw and c.get("st") in ("sess", "done") and c.get("nid") not in moved \
                 and _num(c.get("end_t"), D.now) <= horizon:
             releases += 1
@@ -1709,41 +2178,55 @@ def _needs(D, snap, budget, moves, moved):
     if free_rec < releases:
         short = True
         make_short()
-    # gates and base fits, a kind at a time
+    # gates and base fits, a kind at a time: (order best first, {i: base fit})
     base = {}
-    rank = N.rank
     for k in list(live):
         kd = plan.kinds[k]
         m, relax = N.gate_mask(kd)
         if not m:
             continue
-        bf = N.base_fits(kd, m, relax)
-        base[k] = sorted(((f, rank[i], i) for i, f in bf.items() if f > 0.0), key=lambda e: (-e[0], e[1]))
-    used = set()
+        order, fits = N.fits(kd, m, relax)
+        if order:
+            base[k] = (order, fits)
+    used = [False] * N.n
+    stuck = [False] * N.n                           # (her mover spent: she may only be renewed where she is)
+    start = dict.fromkeys(base, 0)                  # (a kind's order: every woman before it is gone for good)
     best = {}
     far = _far(D)
+    near = 1.0 - MOVE_COST[1]
+    deck_i, hall_i = N.deck, N.hall
 
     def best_of(k):
         """The best remaining woman for k: (fit, i) with the move term at the current places, or None (ties: the
-        seeded shuffle's order).  Her base fits are sorted best first: no later woman beats a fit already above
-        her base (the move term is at most 1)."""
+        lower index, the seeded rank).  Her base fits are sorted best first: no later woman beats a fit already
+        above her base (the move term is at most 1)."""
+        order, fits = base[k]
+        j, end = start[k], len(order)
+        while j < end and (used[order[j]] or (stuck[order[j]] and renew[order[j]] != k)):
+            j += 1
+        start[k] = j
         halls, decks = D.psum(k)
         top = None
         tf = 0.0
-        renew = N.renew_k
-        for bf, rk, i in base[k]:
-            if i in used:
+        for i in order[j:] if j else order:
+            if used[i] or (stuck[i] and renew[i] != k):
                 continue
+            bf = fits[i]
             if top is not None and bf < tf:
                 break
             if renew[i] == k:
-                mv = 1.0                        # (renewed where she is)
+                mv = 1.0                            # (renewed where she is)
             elif not decks:
                 continue
             else:
-                mv = N.move(i, halls, decks, far)
+                dk = deck_i[i]
+                if dk in decks:
+                    h = hall_i[i]
+                    mv = 1.0 if h is not None and (dk, h) in halls else near
+                else:
+                    mv = far
             f = bf * mv
-            if top is None or f > tf or (f == tf and rk < rank[top]):
+            if top is None or f > tf or (f == tf and i < top):
                 top, tf = i, f
         return None if top is None else (tf, top)
     for k in base:
@@ -1755,7 +2238,7 @@ def _needs(D, snap, budget, moves, moved):
         pick = None
         ps = 0.0
         for k in korder:
-            b = best.get(k)
+            b = best[k]
             if b is None:
                 continue
             sc = live[k] * b[0]
@@ -1765,20 +2248,25 @@ def _needs(D, snap, budget, moves, moved):
             break
         sc, k, i = pick
         c = cands[i]
+        if renew[i] != k and D.via(c, budget) is None:
+            # her mover is spent - and so is every other woman's who needs that mover: all of them leave the
+            # greedy at once (a renewal in place needs none), the kinds they led re-weighed once
+            for j in range(N.n):
+                if not used[j] and not stuck[j] and D.via(cands[j], budget) is None:
+                    stuck[j] = True
+            for kk in korder:
+                b = best[kk]
+                if b is not None and stuck[b[1]] and renew[b[1]] != kk:
+                    best[kk] = best_of(kk)
+            continue
         if not short and counted(plan.kinds[k]) and releases + 1 > free_rec:
             short = True                            # (this draw would leave a release with no recovery place)
             make_short()
             continue
-        if N.renew_k[i] == k:
+        if renew[i] == k:
             dest, via = c.get("dev"), None          # (her session renewed at her own device: no mover)
         else:
             via = D.via(c, budget)
-            if via is None:
-                used.add(i)
-                for kk in base:
-                    if best.get(kk) is not None and best[kk][1] == i:
-                        best[kk] = best_of(kk)
-                continue
             dest = D.place(c, k)
             if dest is None:
                 best[k] = best_of(k)
@@ -1786,12 +2274,12 @@ def _needs(D, snap, budget, moves, moved):
             _spend(budget, via, 1)
         moves.append(Move(c.get("nid"), dest, k, "need:" + k, 1, (k,) + plan.rest_for(k), via, None))
         moved.add(c.get("nid"))
-        used.add(i)
+        used[i] = True
         live[k] *= DIMINISH
         if counted(plan.kinds[k]):
             releases += 1
-        for kk in base:
-            if kk == k or (best.get(kk) is not None and best[kk][1] == i):
+        for kk in korder:
+            if kk == k or (best[kk] is not None and best[kk][1] == i):
                 best[kk] = best_of(kk)
 
 
@@ -1815,20 +2303,20 @@ def movers(ms=None):
 def _built(snap, plan):
     """{kind: [devices, seats]} of the built, unbroken devices."""
     out = {}
-    for d in snap.get("devices") or ():
-        if not isinstance(d, dict) or d.get("broken"):
+    for d in _devices(snap):
+        if d.get("broken"):
             continue
         k = d.get("kind")
-        if k in plan.kinds:
+        if _hashable(k) and k in plan.kinds:
             e = out.setdefault(k, [0, 0])
             e[0] += 1
             e[1] += int(_num(d.get("slots"), plan.kinds[k].slots))
     return out
 
 
-def shift_targets(snap):
+def shift_targets(snap, now=None):
     """The workers wanted this shift on each labour line (economy_minds.md 5.6), {kind: n}, never more than its
-    seats:
+    seats (now: clock s - the hour, the tags and the shift; default snap["now"]):
         power   lump = need_pu x 1.05 (x1.4 when a deck is under 0.6; x0.75 with lumen over 30 and every deck over
                 0.8); walkers = min(3 x dynamos, ceil(lump / 0.3)); cells = min(8 x strings,
                 ceil(max(0, lump - 0.3 x walkers) / 0.065))
@@ -1838,10 +2326,11 @@ def shift_targets(snap):
         loom    1 + 2 (a labour hive) + 2 (plates or silk under 10) + 1 (a growth queued)
     While an attribution tag lasts (F1(2)) no line is wanted above its last shift's working count."""
     snap = snap if isinstance(snap, dict) else {}
+    now = _num(snap.get("now") if now is None else now, 0.0)
     plan = plan_of(snap.get("kinds"))
     lv = snap.get("levels") if isinstance(snap.get("levels"), dict) else {}
     built = _built(snap, plan)
-    hour = _num(_lv(lv, "hour"), (_num(snap.get("now"), 0.0) / GAME_HOUR) % 24.0)
+    hour = _num(_lv(lv, "hour"), hive_hour(now))
     day = 6.0 <= hour < 22.0
     alarm = _num(_lv(lv, "alarm"), 0.0)
     out = {}
@@ -1881,14 +2370,14 @@ def shift_targets(snap):
             + (1 if _lv(lv, "growth_queued") else 0)
         out["loom"] = min(n, built["loom"][1])
     out = {k: v for k, v in out.items() if k in plan.kinds and plan.kinds[k].shift}
-    if live_tags(snap):
+    if live_tags(snap, now):
         sh = snap.get("shift") if isinstance(snap.get("shift"), dict) else {}
-        n = shift_n(snap.get("now"))                         # (the shift starting now; its last is n - 1)
-        ro = sh.get("roster") or {}
+        n = shift_n(now)                                     # (the shift starting now; its last is n - 1)
+        ro = sh.get("roster") if isinstance(sh.get("roster"), dict) else {}
         for k in out:
-            groups = ro.get(k) or [[], [], []]
-            last = groups[(n - 1) % 3] if len(groups) == 3 else []
-            out[k] = min(out[k], len(last))
+            groups = ro.get(k)
+            last = groups[(n - 1) % 3] if isinstance(groups, (list, tuple)) and len(groups) == 3 else []
+            out[k] = min(out[k], len(last) if isinstance(last, (list, tuple)) else 0)
     return out
 
 
@@ -1899,35 +2388,37 @@ def rosters(snap, rng=None, now=None):
     shift's group cut to the line's target and filled from the pool by fit (rested, adults, on no roster, not in a
     session) - then sent to work (prio 2 "to work").  The third group is off (light passes only).  While an attribution
     tag lasts (F1(2)) the targets stay at last shift's count and nobody is taken from the pool.  With no Somnarium or
-    its clock cut: no rosters (labour is staffed as wants) - "moves" is empty and "cut" True."""
+    its clock cut: no rosters (labour is staffed as wants) - "moves" is empty and "cut" True.  The shift's moves are
+    orders posted for the shift: each names the mover it needs (a Keeper, a call, the background) and goes even when
+    this decision's budget is spent - a Keeper takes it as one frees (the budget is spent while it lasts); dropping
+    them would keep last shift's workers on the line a whole shift more."""
     snap = snap if isinstance(snap, dict) else {}
     D = _Decision(snap, now, rng)
     plan = D.plan
     sh = snap.get("shift") if isinstance(snap.get("shift"), dict) else {}
     n = shift_n(D.now)
     old = sh.get("roster") if isinstance(sh.get("roster"), dict) else {}
+    old = {k: _groups(v) for k, v in old.items()}
     out = {"n": n, "group": "ABC"[n % 3], "roster": {k: [list(g) for g in v] for k, v in old.items()}, "moves": [],
            "targets": {}, "cut": False}
     if not rosters_run(snap):
         out["cut"] = True
         return out
-    targets = shift_targets(snap)
+    targets = shift_targets(snap, D.now)
     out["targets"] = targets
     tagged = D.tagged
     budget = movers(snap.get("movers") if isinstance(snap.get("movers"), dict) else snap)
     on_roster = set()
     for k, groups in old.items():
-        for g in groups or ():
+        for g in groups:
             on_roster.update(g)
-    beds = [k for k in plan.recovery if "strain" in plan.kinds[k].treats and plan.kinds[k].rprio <= 1]
+    beds = plan.beds
     taken = set()
     for k in plan.order:
         kd = plan.kinds[k]
         if not kd.shift or k not in targets:
             continue
-        groups = [list(g) for g in (old.get(k) or [[], [], []])]
-        while len(groups) < 3:
-            groups.append([])
+        groups = [list(g) for g in old.get(k) or _groups(None)]
         for g in groups:
             g[:] = [nid for nid in g if _keep(D, nid, kd)]
         working = groups[n % 3]
@@ -1951,9 +2442,8 @@ def rosters(snap, rng=None, now=None):
                         break
             if hit is None:
                 continue
-            via = D.via(c, budget)
-            _spend(budget, via, 2)
-            out["moves"].append(Move(nid, hit[0], hit[1], "to sleep", 2, beds or plan.holding, via, None))
+            out["moves"].append(Move(nid, hit[0], hit[1], "to sleep", 2, beds or plan.holding, _post(D, c, budget),
+                                     None))
             taken.add(nid)
         tgt = targets[k]
         ready = []
@@ -1972,10 +2462,11 @@ def rosters(snap, rng=None, now=None):
             if N is not None:
                 m, relax = N.gate_mask(kd)
                 halls, decks = D.psum(k)
-                for i in _bits(m):
-                    f = N.base_fit(i, kd, relax) * (N.move(i, halls, decks, _far(D)) or 0.0)
+                order, fits = N.fits(kd, m, relax) if m else ((), {})
+                for i in order:
+                    f = fits[i] * (N.move(i, halls, decks, _far(D)) or 0.0)
                     if f > 0:
-                        scored.append((-f, D.shuf_rank[id(pool[i])], pool[i].get("nid")))
+                        scored.append((-f, i, N.cands[i].get("nid")))
             scored.sort()
             for _, _, nid in scored[:tgt - len(working)]:
                 working.append(nid)
@@ -1990,12 +2481,28 @@ def rosters(snap, rng=None, now=None):
             dest = D.place(c, k)
             if dest is None:
                 continue
-            via = D.via(c, budget)
-            _spend(budget, via, 2)
-            out["moves"].append(Move(nid, dest, k, "to work", 2, (k,), via, None))
+            out["moves"].append(Move(nid, dest, k, "to work", 2, (k,), _post(D, c, budget), None))
             taken.add(nid)
         out["roster"][k] = groups
     return out
+
+
+def _groups(v):
+    """A roster's three groups as lists of nids (a saved record's junk group or id is skipped)."""
+    gs = list(v)[:3] if isinstance(v, (list, tuple)) else []
+    out = [[x for x in g if x is not None and _hashable(x)] if isinstance(g, (list, tuple)) else [] for g in gs]
+    while len(out) < 3:
+        out.append([])
+    return out
+
+
+def _post(D, c, budget):
+    """The mover of a shift's order: the one the budget pays while it lasts, else the one she needs (it waits)."""
+    via = D.via(c, budget)
+    if via is None:
+        return D.mover(c)
+    budget[via] -= 1
+    return via
 
 
 def _keep(D, nid, kd):
@@ -2024,34 +2531,41 @@ def _rested_for(D, c, kd):
 def place_one(snap, c, why="intake", rng=None, now=None):
     """Where a woman goes first -> Move or None (no free place; she waits): the v2 first_station (ECONOMY 4.5),
     condition-aware.  why "intake" (a newcomer): the Lavage when it can take her, then the Carousel, then holding;
-    "failing:<vital>": the recovery kinds treating it; "returned" (an escape caught) and anything else: the doctrine's
-    own kinds whose full gate she passes, then holding - a returned woman goes back to a niche like anyone (F2: no
-    restraint as an answer).  Never a place for a woman the hive may not take (target_ok)."""
+    "failing:<vital>": the recovery kinds treating it; "returned" (an escape caught), "freed" and anything else: rest -
+    the rest kinds no harsher than her last place (`kind`; a niche when she has none), never a working, draw or
+    crowned kind and never a restraint (F2: an escape is resistance, and its answer is a niche like anyone's; the
+    needs may place her later, through the normal gates).  Never a place for a woman the hive may not take
+    (target_ok)."""
     snap = snap if isinstance(snap, dict) else {}
     if not isinstance(c, dict) or not target_ok(c.get("sex"), c.get("age"), c.get("alive", True)):
         return None
     D = _Decision(_with(snap, c), now, rng)
     plan = D.plan
-    why = why or "intake"
-    if why.startswith("failing"):
+    why = why if isinstance(why, str) and why else "intake"
+    failing = why.startswith("failing")
+    rest = not failing and why != "intake"
+    if failing:
         vital = why.split(":", 1)[1] if ":" in why else None
         order = plan.recovery_for(vital if vital in K.NEEDS else None) or plan.recovery_for(None)
     elif why == "intake":
         order = tuple(k for k in ("lavage", "carousel") if k in plan.kinds) + plan.holding
     else:
-        order = plan.resolve_to(("@wants",), D.doctrine) + plan.holding
+        last = c.get("kind") if _hashable(c.get("kind")) else None
+        order = plan.rest_for(last if last in plan.kinds else None)
     ctx = D.ctx(c)
     for k in order:
         kd = plan.kinds.get(k)
         if kd is None or not D.free.get(k):
             continue
+        if rest and (kd.work or kd.draw or kd.crowned or kd.distressing):
+            continue                                          # (F2: rest only - never work, a draw, a crown)
         if D.tagged and kd.work:
             continue                                          # (F1(2): no new working session while a tag lasts)
-        if kd.work and not why.startswith("failing") and not _work_ok(D, kd, c, ctx):
+        if kd.work and not failing and not _work_ok(D, kd, c, ctx):
             continue
         dest = D.place(c, k)
         if dest is not None:
-            prio = 3 if why.startswith("failing") else 2 if why == "intake" else 1
+            prio = 3 if failing else 2
             return Move(c.get("nid"), dest, k, why, prio, tuple(x for x in order if x != k), None, None)
     return None
 
@@ -2059,8 +2573,9 @@ def place_one(snap, c, why="intake", rng=None, now=None):
 # ====================================================================== the Cantor's view (5.12)
 def view(snap, moves=None):
     """The Cantor's view for panels (economy_minds.md 5.12): {"needs": the top 6 (res, need), "decks": {d: {"P", "band",
-    "staffed": {kind: [held, slots]}, "short": [kinds wanted with no place filled], "keepers"}}, "shift": {"n",
-    "group", "next_t"}, "queue": {"moves", "orders"}, "plan": the growth plan} - pure, from the snapshot."""
+    "staffed": {kind: [held, slots]}, "short": [kinds wanted (want >= 0.3) with a place still free on the deck],
+    "keepers"}}, "shift": {"n", "group", "next_t"}, "queue": {"moves", "orders"}, "plan": the growth plan} - pure, from
+    the snapshot."""
     snap = snap if isinstance(snap, dict) else {}
     plan = plan_of(snap.get("kinds"))
     lv = snap.get("levels") if isinstance(snap.get("levels"), dict) else {}
@@ -2069,15 +2584,16 @@ def view(snap, moves=None):
                  key=lambda e: (-e[1], e[0]))[:TOP_NEEDS]
     want = snap.get("wants") if isinstance(snap.get("wants"), dict) else wants(needs, snap)
     banks = _per_deck(_lv(lv, "bank", 1.0), 1.0)
-    bands = _lv(lv, "band") or [None, None, None]
+    bands = _lv(lv, "band")
+    bands = list(bands) if isinstance(bands, (list, tuple)) else [None, None, None]
     kp = (snap.get("movers") or {}).get("keepers") if isinstance(snap.get("movers"), dict) else snap.get("keepers")
     decks = {}
     for d in (1, 2, 3):
         decks[d] = {"P": round(banks[d - 1], 3), "band": bands[d - 1] if len(bands) >= d else None, "staffed": {},
                     "short": [], "keepers": int(_num(kp[d - 1], 0.0)) if isinstance(kp, (list, tuple))
                     and len(kp) >= d else None}
-    for dv in snap.get("devices") or ():
-        if not isinstance(dv, dict) or dv.get("kind") not in plan.kinds:
+    for dv in _devices(snap):
+        if not _hashable(dv.get("kind")) or dv.get("kind") not in plan.kinds:
             continue
         k = dv["kind"]
         d = max(1, _deck(dv.get("deck")))
@@ -2096,13 +2612,16 @@ def view(snap, moves=None):
     n = shift_n(now)
     orders = snap.get("orders")
     return {"needs": top, "decks": decks,
-            "shift": {"n": n, "group": "ABC"[n % 3], "next_t": round((n + 1) * SHIFT_H * GAME_HOUR, 1)},
+            "shift": {"n": n, "group": "ABC"[n % 3], "next_t": round(shift_start(n + 1), 1)},
             "queue": {"moves": len(moves or ()), "orders": len(orders) if isinstance(orders, (list, dict)) else 0},
             "plan": snap.get("plan")}
 
 
 def paired_ok(a, b):
     """May two women share a Twin Yoke (5.7, the defy_with answer): neither names the other in her notes' defy_with."""
-    na = (a.get("notes") or {}).get("defy_with") or ()
-    nb = (b.get("notes") or {}).get("defy_with") or ()
-    return b.get("nid") not in na and a.get("nid") not in nb
+    na = a.get("notes") if isinstance(a, dict) and isinstance(a.get("notes"), dict) else {}
+    nb = b.get("notes") if isinstance(b, dict) and isinstance(b.get("notes"), dict) else {}
+    na = na.get("defy_with") if isinstance(na.get("defy_with"), (list, tuple)) else ()
+    nb = nb.get("defy_with") if isinstance(nb.get("defy_with"), (list, tuple)) else ()
+    return (b.get("nid") if isinstance(b, dict) else None) not in na and \
+        (a.get("nid") if isinstance(a, dict) else None) not in nb
