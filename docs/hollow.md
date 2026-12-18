@@ -47,6 +47,8 @@ Server, `sentient/hollow/`:
 | `hive_gen.py` | the hive blueprint v1, frozen (`build_hive`): hives saved without `"gen"` keep it (tests/test_hive_v1_pin.py) |
 | `hive_gen2.py`, `hive2/` | generator v2 (`build_hive2`), the three-deck factory every new hive grows from (`hive["gen"] = 2`): the dense grid, the decks' halls, every kind's placement, the doctrine x size table, lights, people's places, the portal graph, tubes (docs/factory-design/design/layout.md) |
 | `stamp.py` | stamping a hive into chunks (a `World.prepare` hook; untracked edits into loaded chunks; v2: per-column runs, a device's blocks only for the devices in the record, a queue for loaded chunks) |
+| `found.py` | founding a v2 hive as a job a few milliseconds a tick (`FoundJob`); its plan and stamp built in the Hollow's own worker process (pickled both ways) |
+| `route.py` | runtime routing in a v2 hive: the plan's portal graph, routes as legs each with its own budget (`plan_route`), `LegWalk` for walkers outside the castes' actions, the minors' rule, `inside()` by the rooms' boxes |
 | `units.py` | alien NPC records (`make_alien`, `remask`), traveller captives, `strip_items` |
 | `manager.py` | `HollowManager`, the session subsystem (`session.hollow`) |
 | `devices.py` | the device framework and registry; `dev_*.py` the thirteen device kinds |
