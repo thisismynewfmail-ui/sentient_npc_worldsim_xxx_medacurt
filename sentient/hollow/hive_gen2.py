@@ -32,8 +32,9 @@ SIZES = T.SIZES
 KIND_SHAPE = T.KIND_SHAPE
 DECKS2 = HB.DECKS2
 Y_MIN2, Y_MAX2 = HB.Y_MIN2, HB.Y_MAX2
-# every defined cell of a plan lies in this box (x0, z0, x1, z1) - its extent (measured) with a margin of one
-EXTENT_BOX = {"small": (-20, -18, 79, 74), "medium": (-29, -22, 88, 82), "large": (-34, -22, 88, 82)}
+# every defined cell of a plan lies in this box (x0, z0, x1, z1) - its extent (measured) with a margin of one.  (A small
+# hive's reaches z -19 since it builds all 33 new kinds - the Wrights' Studio and its Mind's-Eye Lathe on deck 3: PD-1.)
+EXTENT_BOX = {"small": (-20, -20, 79, 74), "medium": (-29, -22, 88, 82), "large": (-34, -22, 88, 82)}
 GATE = {"doors": [[x, 1, 1] for x in V1.GATE_X], "outside": [29, 1, -1], "inside": [29, 1, 3]}
 
 
