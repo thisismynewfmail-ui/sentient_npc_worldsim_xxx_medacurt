@@ -18,6 +18,8 @@ the page's canvas - and, where Playwright is installed, in headless Chromium to 
     and the resonator plate rests at the side of her jaw, clear of her throat and her mouth;
   * the Sorting Maw keeps every solid part of it clear of her body (no feeler on her: audit A2), and nothing of the
     Memory Loom is inside her head (no needle: audit D4);
+  * the device panel (devpanel.js) says what she is doing in the echo, the Maw and the Memory Loom in the server's words
+    (captive_mind.WORDS) for every mode of hers, looked up by the mode her snapshot carries (the echo's rage as 'struggle');
   * the gear: the Thrall Crown (crownPoint at the nape), the hive mark, the throat clamp (collarPoint at the throat,
     gripPoint at the right hand); a steel collar taken off leaves no ring behind; a punishing crown brightens over a
     moment (measured over whole throbs, the same in every run: its phase is the wearer's own);
@@ -512,6 +514,16 @@ try {
 console.log(JSON.stringify(out));
 """
 
+# What the device panel says she is doing in the echo, the Maw and the Memory Loom (devpanel.js's doingWords, which it shows
+# when her mode changes while it is open): asked for each kind with every mode name the server has, against the server's
+# own tables (panel_words_checks)
+PANEL_JS = r"""
+const { doingWords } = await import('./hollow/devpanel.mjs');
+const Q = /*Q*/[];
+console.log(JSON.stringify(Q.map(([k, m]) => [k, m, doingWords(k, m) || null, doingWords('', m) || null])));
+"""
+PANEL_KINDS = ("echo", "maw", "memory")
+
 # a stand-in for the 3D models (entities.js only): it keeps the speeds it was driven with and the holds it was placed in
 MODELS_STUB = r"""
 import * as THREE from 'three';
@@ -793,6 +805,38 @@ def device_checks(res, seat):
     check(not res["errors"], "... drawn without an error (%s)" % res["errors"][:3])
 
 
+def panel_queries():
+    """The server's tables the panel's words answer to (captive_mind), and what to ask devpanel.js: each kind with every
+    mode name the server has - a mind's mode, the mode a snapshot shows for it, a plain word's."""
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    import sentient.hollow.captive_mind as cm
+    names = set(cm.SPEC) | {v[0] for v in cm.SPEC.values()} | set(cm.PLAIN_WORDS) | set(cm.HM_OVER.values())
+    return cm, [[k, m] for k in PANEL_KINDS for m in sorted(names | set(cm.KIND_MODES[k]))]
+
+
+def panel_words_checks(res, cm):
+    """While the panel is open it follows her mode by her snapshot's hold.m, which shows the mind's mode by
+    captive_mind.SPEC's first field (_hm: the echo's rage as 'struggle'). For every mode the mind has in each kind, the
+    panel's words for the mode her snapshot then carries are the server's (captive_mind.WORDS; WP-08 names the Memory Loom's
+    needles filaments), and the kind keeps no words under a mode its snapshot never carries (they could never be shown)."""
+    if not res:
+        return
+    got = {(k, m): (w, base) for k, m, w, base in res}
+    for k in PANEL_KINDS:
+        shown = {}
+        for m in cm.KIND_MODES[k]:
+            hm = cm._hm(k, m)
+            want = cm.WORDS[(k, m)].replace("needles", "filaments")
+            shown[m] = (hm, got.get((k, hm), (None, None))[0], want[:1].upper() + want[1:])
+        bad = {m: "%r, not %r" % (v[1], v[2]) for m, v in shown.items() if v[1] != v[2]}
+        check(not bad, "the device panel, %s: as her mode changes it says what the server says, for every mode of hers (%s)%s"
+              % (k, ", ".join(m if v[0] == m else "%s shown as %s" % (m, v[0]) for m, v in shown.items()), "; wrong: %s" % bad if bad else ""))
+        carried = {cm._hm(k, m) for m in cm.KIND_MODES[k] + ("talk", "limp")} | {"enter"}
+        stray = sorted(m for (k2, m), (w, base) in got.items() if k2 == k and w != base and m not in carried)
+        check(not stray, "the device panel, %s: no words of its own under a mode her snapshot never carries there (%s)" % (k, stray or "none"))
+
+
 def gear_checks(res):
     if res.get("gearError"):
         check(False, "the gear ran (%s)" % res["gearError"][:900])
@@ -946,6 +990,8 @@ def main():
         copy_modules(tmp)
         res = node_run(node, tmp, "people.mjs", people_js())
         dev = node_run(node, tmp, "devices_run.mjs", DEVICES_JS)
+        cm, queries = panel_queries()
+        words = node_run(node, tmp, "panel_words.mjs", PANEL_JS.replace("/*Q*/[]", json.dumps(queries)))
         copy_modules(tmp2, MODELS_STUB)
         ent = node_run(node, tmp2, "entities_run.mjs", ENTITIES_JS)
     finally:
@@ -959,6 +1005,7 @@ def main():
         work_checks(res)
         tells_checks(res)
         dispose_checks(res)
+    panel_words_checks(words, cm)
     entity_checks(ent)
     if "--no-browser" not in sys.argv:
         browser_part(node)

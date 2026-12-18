@@ -40,12 +40,14 @@ const MODE_WORDS = {
   shield: 'Holding a memory back', drift: 'Drifting, murmuring', relive: 'Reliving something', haze: 'Fighting the haze',
   calm: 'Flat and calm, drugged', hum: 'Humming as she is made to', break: 'Breaking the chord', speak: 'Speaking as she is made to',
   silence: 'Holding her silence', work: 'Working, her hands not her own', resist: 'Resisting the crown', walk: 'Walking the wheel',
-  slump: 'Slumped, driven on', terror: 'Terrified', rage: 'Raging',
+  slump: 'Slumped, driven on', terror: 'Terrified',
 };
 // ... and as a kind of its own has it (the server's words, captive_mind.WORDS): the echo seated under its bell, the Maw's
-// search, the Memory Loom's filaments
+// search, the Memory Loom's filaments. Keyed by the mode her snapshot carries (hold.m), which is not always the mind's own:
+// captive_mind.SPEC shows a mode by its first field, so the echo's rage arrives as 'struggle' (the people suite checks every
+// mode of these kinds against the server's tables)
 const KIND_WORDS = {
-  'echo.speak': 'Made to speak', 'echo.silence': 'Holding her voice back', 'echo.rage': 'Raging at the bell',
+  'echo.speak': 'Made to speak', 'echo.silence': 'Holding her voice back', 'echo.struggle': 'Raging at the bell',
   'echo.despair': 'Weeping under the bell',
   'maw.terror': 'Rigid with terror', 'maw.struggle': 'Struggling in the arch',
   'memory.shield': 'Shielding her home from the filaments', 'memory.panic': 'Panicking under the filaments',
@@ -64,6 +66,8 @@ const IMG_WORDS = { town: 'her town', face: 'a face', road: 'a road', map: 'a ma
 const FAIL_WORDS = { blood: 'blood loss', water: 'thirst', food: 'hunger', air: 'breath', cold: 'cold', heat: 'fever' };
 
 const own = (o, k) => o && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined;
+// what she is doing in words, from the device's kind and her snapshot's mode (hold.m): the kind's own words, else the mode's
+export function doingWords(dev, mode) { return own(KIND_WORDS, dev + '.' + mode) || own(MODE_WORDS, mode); }
 const pct = (v) => Math.round(v * 100) + '%';
 const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const c01 = (v) => Math.max(0, Math.min(1, v));
@@ -236,7 +240,7 @@ class DevicePanel {
     const e = this.game.entities && this.game.entities.map && b.id ? this.game.entities.map.get(b.id) : null;
     const hold = e && e.last && e.last.hold;
     const mode = hold && typeof hold.m === 'string' ? hold.m : b.mode;
-    let words = mode !== b.mode || !b.words ? own(KIND_WORDS, this.dev + '.' + mode) || own(MODE_WORDS, mode) : b.words;
+    let words = mode !== b.mode || !b.words ? doingWords(this.dev, mode) : b.words;
     if (!words) words = typeof mode === 'string' && mode ? mode[0].toUpperCase() + mode.slice(1) : '';
     if (e && e.last && !hold) words = 'No longer held here';
     if (b.doing.textContent !== words) b.doing.textContent = words;
