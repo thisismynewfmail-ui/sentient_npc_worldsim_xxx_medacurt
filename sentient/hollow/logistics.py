@@ -906,13 +906,14 @@ class Logistics:
 
     # ------------------------------------------------------------------ storing
     def store(self, hive, items):
-        """Put items in the hive's vaults (the loaded ones), the rest in the queue.  A v2 hive: its products into
-        their stocks, everything else into the hoard (hoard_add: strips and hauls) - the vault chests show both."""
+        """Put items in the hive's vaults (the loaded ones), the rest in the queue.  A v2 hive: into the hoard
+        (economy_minds.md 2.8: "v1 store() becomes" hoard_add - strips, hauls, a v1 kind's delivery); the chests show
+        them, and the router banks the hive's own products among them in their stocks as it sorts."""
         left = [dict(it) for it in items if it]
         if not left:
             return
         if is_v2(hive):
-            _receive(hive, left, "store")
+            hoard_add(hive, left, "store")
             return
         left = self._into_vaults(hive, left)
         if left:

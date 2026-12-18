@@ -849,14 +849,21 @@ def sec_v2_paths():
     eco = hive["eco"]
     lg = lg_of(hive)
     hive["vault_q"] = []
-    p0, g0 = ECO.stock_of(hive, "plates"), ECO.stock_of(hive, "gems")
-    H.logi.store(hive, [I.make("chitin_plate", 2), I.make("gem_topaz", 1), dict(I.make("bread", 2), owner="x")])
-    check(near(ECO.stock_of(hive, "plates"), p0 + 2) and near(ECO.stock_of(hive, "gems"), g0 + 1)
-          and hive["vault_q"] == [dict(I.make("bread", 2), owner="x")] and L._mix(hive, "gems").get("gem_topaz") == 1,
-          "a v2 hive's store: its products into their stocks (the topaz into the mix), the bread into the hoard")
+    p0, g0, l0 = ECO.stock_of(hive, "plates"), ECO.stock_of(hive, "gems"), ECO.lumen_total(hive)
+    got = [I.make("chitin_plate", 2), I.make("gem_topaz", 1), I.make("lumen_cell", 1), dict(I.make("bread", 2), owner="x")]
+    H.logi.store(hive, got)
+    check(near(ECO.stock_of(hive, "plates"), p0) and near(ECO.stock_of(hive, "gems"), g0)
+          and near(ECO.lumen_total(hive), l0) and hive["vault_q"] == got,
+          "a v2 hive's store (strips, hauls, a v1 kind's delivery): everything into the hoard, nothing banked "
+          "(2.8: v1 store() becomes hoard_add)")
     H.logi.flush(hive)
-    check(hive["vault_q"] == [dict(I.make("bread", 2), owner="x")],
-          "flush leaves a v2 hive's hoard where it is (the chests mirror it)")
+    check(hive["vault_q"] == got, "flush leaves a v2 hive's hoard where it is (the chests mirror it)")
+    rt = L.hoard_route(hive, 10)
+    check(near(ECO.stock_of(hive, "plates"), p0 + 2) and near(ECO.stock_of(hive, "gems"), g0 + 1)
+          and near(ECO.lumen_total(hive), l0 + 1) and L._mix(hive, "gems").get("gem_topaz") == 1
+          and hive["vault_q"] == [] and [r["to"] for r in rt] == ["plates", "gems", "lumen", "food"],
+          "as the router sorts, the hive's own products go to their stocks (the plates, the topaz into the mix, the "
+          "cell into the battery) and the bread to the gut")
     frame_at = wv([75, -25, 14])
     watch(H)
     ok = H.logi.drop_on_line(hive, I.make("gem_amethyst", 1), near=frame_at)
