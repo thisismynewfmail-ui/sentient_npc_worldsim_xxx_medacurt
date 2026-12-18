@@ -1,0 +1,67 @@
+{
+ "commits": [
+  "eecda3b WIP: the interrupted builder's partial work, saved as it stood (finished in the next commits)",
+  "14a51c0 WP-08: the Maw and minors checks of test_hollow run for real; a \"scar\" reads as faded",
+  "48b9cd1 WP-08: a stand that becomes the hive's is brought into the gallery's envelope without a new setting",
+  "ac76283 WP-08: dev_maw's docstring says what the code does (no item it does not have)",
+  "6e198b6 WP-08: the once-a-second look is what the display test proves"
+ ],
+ "summary": "WP-08 is done on fp/wp08 (HEAD 6e198b6). All five commits are signed and carry both attribution lines. The worktree is clean: no .pyc anywhere. owncheck against 2ace123 is CLEAN for all 15 files.\n\nI reviewed the WIP (eecda3b) line by line against plan WP-08, decisions.md, the audit (A1, A2, A6, D4, D5, E2, F-13, 3.2) and integration F-13/P-5/3.7/3.8. I kept the bulk of it and fixed six problems:\n\n1. **Two test sections never ran.** In tests/test_hollow.py, check() returns None. So `if not check(...): return` always returned, and the Maw end-to-end section and the minors section were dead code; the earlier \"ALL OK\" proved nothing about them. They now run, 12 checks in all, and pass. The Maw section puts the player back afterwards and takes a non-berth captive first.\n2. **An old \"scar\" glowed again.** The WIP read a \"scar\" as a glyph glowing for 3 days after release. Audit 3.2, F-13 and the plan say it reads as faded, so `dev_cradle.mark_glows` now treats any string as faded. A glyph (True) still glows while she is the hive's and at most 3 game days after her release.\n3. **Three lines rewritten:** maw_band \"get it off (me)\", memory.plead \"my head is splitting\", and freed_shaken \"their band's gone\" (wrong while she is still the hive's).\n4. **The Display Stand clamp only fired on a settings version change.** A stand that became the hive's with no new setting kept the owner's spread. The held update now also checks once a real second (HIVE_CHECK_S). The test was first passing even with this check removed; it now goes red without it (6e198b6).\n5. **A youth's curfew walk home** would have been refused inside the 24 m margin past a hive's reach. ALWAYS_MINOR now lets shelter, flee, avoid, curfew and emote through anywhere.\n6. **dev_maw.band_record** is now the one place that bands a record, and a docstring reference to a non-existent item is removed.\n\nWhat the package delivers:\n- **Echo:** seated upright on a low bone seat, a resonator plate at the jaw, touches only head pressure 0.1. Describe, persona, lines and PAINS are rewritten.\n- **Maw:** search/scan/band phases and a tray (\"What it took from her pockets\"). It touches the hands only, at 0.2 or less, and closes a removable band (med.band and taken.band) in every hive. No ache, no pain, no hollow_mark fx. Its events are search, band and through.\n- **Memory Loom:** filaments resting on her hair. BLEED_ML, the nosebleed and the headache are gone. Memory gaps come back within 1-3 game days and never last past 5 (gaps_now).\n- **Snapshot:** sends band 1 while the band is on, and mark 1 only while a glyph glows; it never sends 2. The F6 inspector shows the same.\n- **E2:** at a stand the hive holds (gallery, inside its extent, or holding one of its captives), the player's settings, presets and reset can change only the Field keys, and Release still works. Refused keys get a notice, and the browser is sent the held settings plus `hive {why, keys, env}`. Whoever sets them, the pose is clamped to the gallery's envelope (hive_clamp). No youth is sent there as a rescuer or a curious onlooker.\n- **A6:** the childbirth line is replaced, and phrase patterns are added to tests/test_hollow_lines.py, proved on samples both ways.\n- **Adults only:** the town watch's candidates for anyone under 18 go through hooks.minor_add (no rescue at a device, nothing within a hive's reach plus 24 m).\n\ndoc_delta.md has 22 items for docs/hollow.md, testing.md, npc-mind.md and client.md. Every old text occurs exactly once in the docs at factory. Its last section lists the strings and fields for WP-09, and WP-09's devpanel.js already matches them. report.md has the commands, numbers, mutation checks, deviations and the residue list.",
+ "acceptance": [
+  {
+   "name": "test_hollow_lines.py (light)",
+   "result": "rc 0, 0 fails (final). Includes the childbirth patterns, the strip check, the v1 word lists and NO_MARK."
+  },
+  {
+   "name": "test_hollow_captive_mind.py (heavy, full world)",
+   "result": "rc 0, 0 fails, 33 s (final). --no-world: rc 0, 2 s."
+  },
+  {
+   "name": "test_hollow.py (heavy)",
+   "result": "rc 0, 0 fails, 62 s (final). 81 checks, including the 12 Maw and minors checks that now actually run."
+  },
+  {
+   "name": "test_hollow_body_devices.py (heavy)",
+   "result": "rc 0, 0 fails, 46 s (final)"
+  },
+  {
+   "name": "test_hollow_work_devices.py (heavy; --unit light)",
+   "result": "rc 0, 0 fails, 29 s. --unit: rc 0."
+  },
+  {
+   "name": "test_hollow_safety.py (heavy; --unit light)",
+   "result": "rc 0, 0 fails, 100 s. --unit: rc 0, 4 s."
+  },
+  {
+   "name": "test_display_stand.py --no-browser (heavy, final 6e198b6)",
+   "result": "Run 2: ALL OK, 346 checks, 233 s; the Hollow's stands section has 19 checks. Run 1 had 1 FAIL in the unrelated witnesses section (\"a guard who sees them goes for the captor\"), which also fails on 2ace123: flaky."
+  },
+  {
+   "name": "test_display_stand.py with the browser part (browser lane, at 48b9cd1)",
+   "result": "Parts 1-3 green. Part 4 (browser) has 12 FAILs: the same checks that failed on 2ace123 (Dec 14 baseline). Today's 2ace123 rerun crashed at the first browser check (OOM). Part 4 uses the player's own stands, where WP-08 changes nothing."
+  },
+  {
+   "name": "test_hollow_words.py (factory e814499 + WP-08's 15 files + doc delta applied, scratch tree)",
+   "result": "rc 0, 0 fails. The 3 WP-08 [pending] allow-list entries are now stale (lines 339, 341, 347)."
+  },
+  {
+   "name": "acceptance greps",
+   "result": "No BLEED_ML in sentient/. No neck grab anywhere. No tickle in sentient/hollow (the base game's body.py lists tickle as a stimulus kind). No kneel, probe or throat in any echo text."
+  },
+  {
+   "name": "mutation checks (scratch copies)",
+   "result": "Every guard taken out turns its test red: m3 lines 2 FAILs, m4 scar 1, m5 burn 2, m2 minors (test_hollow) 1, m1 E2 guard 7, m6 once-a-second check 1, m7 stand minors 2. The clean harness run m0 is green."
+  },
+  {
+   "name": "owncheck",
+   "result": "CLEAN, 15 files, all in runs/wp08/allow.txt"
+  },
+  {
+   "name": "merge probes",
+   "result": "fp/wp08 merges into factory e814499 and into factory-gen a6b9a74 without conflict (captive_mind.py and test_hollow.py merge automatically)."
+  }
+ ],
+ "deviations": "1. **The glyph's fade is computed directly from her release time, not in drift().** The plan puts it \"in the drift\", but drift() only runs while the hive holds her, and the glyph fades after release. `dev_cradle.mark_glows(d, now)` computes it from `was_taken.back`, and the snapshot, the F6 inspector and the persona all ask it.\n2. **The v1 Maw bands too.** The plan says \"a band in v2, a fading glyph in v1\", but the coordinator's binding decision is a removable band in the v1 Maw. test_hollow checks the band in this branch's v1 hive; the fading glyph is checked for an older save's glyph.\n3. **\"scar\" is still written by manager.escaped** (manager.py:911-912), which is not a WP-08 file. Every reader treats it as faded.\n4. **The envelope is a little tighter than the audit's list.** Besides arm <= 0.2, leg <= 0.08, hip <= 8 and tilt 0, it also keeps hip >= 0, slack >= 0.5 and no waist band: the decision's \"no strain, the cuffs never tight\". The gallery's own taste already lies inside it.\n5. **\"The panel shows the clamp\" is server-side only.** The server sends the clamped settings back, a notice, and a `hive {why, keys, env}` field in display_open/display_state. Greying out the sliders would need web/js/displaymenu.js, which is in no package's file list.\n6. **\"A low bone seat\" is used everywhere.** The plan says \"stool\" and the decisions say \"bench\"; I kept one word, shared with WP-09.\n7. **The approved ownership amendment was used.** tests/test_hollow_work_devices.py changed only in its Memory Loom and Maw checks, rewritten to assert the new behaviour; a unit test_maw was added; no coverage was dropped.\n8. **WP-08's share of the minors rule is narrow:** the town watch's candidates and the Display Stand's rescue and curious-look rules. Routes and activation are WP-02's (C1(b)); intents and followers are WP-14's.",
+ "blocked": "Nothing blocked this package. These need changes in files other packages own (proposed changes are in report.md under \"Residue\"):\n- manager.py: escaped still writes \"scar\" and should also pop med.band; intake_record and the founding's seeded captives set a glyph instead of a band.\n- alien_actions.py `_maw`: when no Maw is free it sets a glyph and sends fx hollow_mark.\n- alien_lines.py:257/274/307: three lines still mention a mark on her hand.\n- devices.py:632: a comment still says \"needles\".\n- tests/data/words_allow.txt: three [pending] entries are now stale.\n- person.js: draws mark 2 as a scar and draws no band.\n- Not in any audit item: captive_mind's pen actions use kneel animations (eating gel from a bowl, grieving); WP-24 or the owner should judge them against boundary 5.",
+ "notes": "For the verifier:\n- test_hollow's Maw and minors sections are live now. Look for the lines quoted in report.md, and note that the m2 mutation turns them red.\n- The words suite lives on factory, not on this branch. Run it on factory plus this branch's 15 files, using these tools in /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp08/tools/:\n  - apply_delta.py applies doc_delta.md to a scratch tree;\n  - check_delta.py proves each old text occurs exactly once.\n- hollow_stands_only.py (same folder) runs the Hollow's-stands section alone in about a minute, which is handy for the E2 mutations.\n- After MG1 (the WP-02 merge), rerun test_hollow on the merged tip. Its Maw section takes the first hive whatever its generation, and hooks._reach uses H.reach_of when it exists.\n\nFor the coordinator:\n- WP-03's KindSpec rows for echo, maw and memory differ slightly from the modules' describe strings and touches. WP-13's row sync, or WP-03's repair of finding 1, should take the module values; the exact strings are in the last section of doc_delta.md.\n- The test_hollow.py docstring is the likeliest place for a textual merge conflict with WP-02; the probe merged automatically.\n- The browser part of test_display_stand needs one run on a quiet machine before the I-C push; under the current load it fails on 2ace123 too.\n\nFiles:\n- /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08/report.md\n- /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08/doc_delta.md\n- /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08/allow.txt\n- logs in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08/logs/"
+}

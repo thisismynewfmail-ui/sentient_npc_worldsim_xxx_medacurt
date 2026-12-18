@@ -1,0 +1,5 @@
+# WP-07 Client split (plan.md section 1, WP-07 "Files"): devices.js and the three new modules beside it
+web/js/hollow/devices.js
+web/js/hollow/biomech.js
+web/js/hollow/bmat.js
+web/js/hollow/anchors.js
