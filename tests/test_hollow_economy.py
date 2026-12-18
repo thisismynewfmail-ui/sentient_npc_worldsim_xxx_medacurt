@@ -402,6 +402,30 @@ def sec_e3():
         round(e, 6) for e in ends])
     KS.SPECS["sx_gen"]["makes"]["power"] = 0.4
     ECO._ROWS.clear()
+    # care's draw on the cells is not held to the pile's rate (D3): 30 stasis pods and nothing generating
+    H, hive, d = hive_with([("sx_gen", 3, 0), ("berth", 1, 30)], lumen=40)
+    KS.SPECS["sx_gen"]["makes"]["power"] = 0.0
+    ECO._ROWS.clear()
+    pw = hive["eco"]["power"]
+    H.s.clock.t += 50.0
+    ECO.settle(H, hive, 50.0, H.now())
+    KS.SPECS["sx_gen"]["makes"]["power"] = 0.4
+    ECO._ROWS.clear()
+    check(pw["dis_c"] > ECO.DIS_BASE + ECO.DIS_STRING and pw["care_f"][0] >= 0.999,
+          "E3: care past the pile's cap still draws in full from the cells (%.3f pu of care, fed %.3f)" % (pw["dis_c"],
+                                                                                                 pw["care_f"][0]))
+    # a non-care consumer of lumen (the skin vat growing a face) never eats into the care reserve
+    H, hive, d = hive_with([("sx_gen", 3, 0), ("skinvat", 1, 0), ("berth", 1, 2)], lumen=0)
+    vat = d[1]
+    vat["mask"] = "a_mask"
+    res = ECO.care_reserve(hive)
+    hive["lumen"], hive["eco"]["power"]["lumen_f"] = int(res), res - int(res)
+    H.s.clock.t += 50.0
+    ECO.settle(H, hive, 50.0, H.now())
+    check(hive["eco"]["share"].get("lumen") == 0.0 and vat["sat"]["lumen"] == 0.0
+          and ECO.lumen_total(hive) >= res - 1e-6,
+          "E3/D3: a non-care consumer of lumen (the skin vat) gets nothing at the reserve, the reserve kept (%.3f)" %
+          ECO.lumen_total(hive))
 
 
 # ====================================================================== E4
