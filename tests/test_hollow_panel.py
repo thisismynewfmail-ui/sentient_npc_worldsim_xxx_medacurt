@@ -1155,6 +1155,19 @@ def sec_budget():
     w = max(times.items(), key=lambda kv: kv[1])
     check(w[1] <= 0.3, "values: a pass <= 0.3 ms - the slowest %s at %.3f ms (%s)" % (
         w[0], w[1], ", ".join("%s %.3f" % kv for kv in sorted(times.items()))))
+    # an act, end to end (guard, effect, monitor, result, live): <= 1 ms + the monitor's 0.1 ms (CONTROLS 6.5)
+    dev = r.dev["orrery"]
+    r.near(dev)
+    open_panel(r.H, conn, dev, focus=0, tab="held")
+    ts = []
+    for i in range(40):
+        dev["p"] = {}
+        t0 = time.perf_counter()
+        P.on_message(r.D, conn, {"t": "hdev_act", "pos": list(dev["a"]), "a": "dial", "arg": ["gov", 0.95], "rid": i})
+        ts.append((time.perf_counter() - t0) * 1000.0)
+    ts.sort()
+    check(last(r.H, conn, "hdev_result")["code"] == "ok" and ts[len(ts) // 2] <= 1.1,
+          "act: a dial act end to end, monitor and live update included, median %.3f ms <= 1.1 ms" % ts[len(ts) // 2])
     # a live message after an act: <= 1.5 KB
     dev = r.dev["tk_ward"]
     r.near(dev)
