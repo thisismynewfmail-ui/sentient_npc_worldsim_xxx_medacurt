@@ -2634,7 +2634,7 @@ const CSS = `
 .hv-ptone { margin-left: auto; font: 700 7.5px var(--font); letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; }
 .hv-ptone:empty { display: none; }
 .hv-pname { font: 600 11.5px var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.hv-pfs { display: flex; align-items: baseline; gap: 6px; width: 100%; font: 9.5px var(--mono); color: #a39a82; }
+.hv-pfs { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; width: 100%; font: 9.5px var(--mono); color: #a39a82; }
 .hv-pfail { font: 9px var(--font); color: #ffb347; white-space: nowrap; }
 /* tray, find */
 .hv-trow { display: grid; grid-template-columns: 26px 1fr auto auto; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid rgba(217,207,182,.06); }
