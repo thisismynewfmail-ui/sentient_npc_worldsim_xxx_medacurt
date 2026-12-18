@@ -416,6 +416,27 @@ def sec_minors():
         check(f17 != "fight" and f18 == "fight", "a fight with one of them can lead into its hive: never for 17.9 (%s), the "
               "grown guard goes for it (%s)" % (f17, f18))
         put_away(aid, hive)
+    # a pursuit (society.py's, after a report) never takes a minor after anyone into a hive: the chase ends at its pad
+    from sentient.ai import actions as A
+    gin = hive["a"].get("gate_in") or [hive["x"], hive["y"] + 1, hive["z"]]
+    inside_pos = [gin[0] + 0.5, gin[1] + 0.01, gin[2] + 0.5]
+
+    class _Ctx:
+        def known_pos(self, n, tid, age):
+            return inside_pos
+
+        def entity_alive(self, tid):
+            return True
+
+        def follow_hold(self, n, pos):
+            return mgr.follow_hold(n, pos)
+    pit = g17.mind.intents.add("pursue", 0.9, now, target=aid, data={"crime": "hollow", "pos": inside_pos})
+    act = A.Pursue(intent=pit)
+    act.it, act.repath = pit, 0.0
+    r_ = act.step(g17, _Ctx(), 0.05)
+    check(r_ == "done" and pit not in g17.mind.intents.items and mgr.follow_hold(g18, inside_pos) is None,
+          "a pursuit never takes one of 17.9 after anyone into a hive: it ends at the hive's pad, the intent dropped (%s); "
+          "18.0 is not held back" % r_)
     if v is not None and vid in mgr.active:
         mgr.release(vid)
     ticks(10)

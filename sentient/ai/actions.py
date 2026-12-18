@@ -489,6 +489,9 @@ class Pursue(Action):
         if tp is None or not ctx.entity_alive(tid) or self.t > 150:
             npc.mind.intents.drop(self.it)        # lost them (they never tracked anyone through walls)
             return "done"
+        if hasattr(ctx, "follow_hold") and ctx.follow_hold(npc, tp) is not None:
+            npc.mind.intents.drop(self.it)        # (under 18: never after anyone into a hive - sentient/hollow, audit C1(a))
+            return "done"
         d = math.hypot(tp[0] - npc.pos[0], tp[2] - npc.pos[2])
         npc.look = ("ent", tid)
         if d > 2.2:
