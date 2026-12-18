@@ -2324,7 +2324,60 @@ def sec_text():
         check(True, "text: a template's field must be a plain name")
 
 
-SECTIONS = [sec_decl, sec_words, sec_sig, sec_budget, sec_offers, sec_refusals, sec_holds, sec_sequences, sec_locks,
+# ====================================================================== value sources (CONTROLS 2.5, integration 3.4)
+@guarded
+def sec_sources():
+    r = Rig(kinds=("orrery",))
+    H = r.H
+    dev = r.dev["orrery"]
+    nid = dev["occ"][0]
+    n = H.s.npcs.active[nid]
+    r.hive["eco"] = {"line": {"sap": 0.62, "heat": [0.1, 0.5, 0.9]}, "stock": {"haem": 4.5}, "study": {"reflex": 0.3},
+                     "power": {"bank": [0.25, 0.8, 0.8], "lumen_f": 0.5}, "shift": "day"}
+    r.hive["ledger"] = {nid: {"hb": 0.7}}
+    r.hive["census"] = {"b1": {"nid": nid}, "b2": {"nid": "x"}}
+    r.hive["lumen"] = 3
+    dev["tray"] = {"haem": 2}
+    dev["proc"]["state"] = "turning"
+    dev["deck"] = 2
+    n.mind.stress = 0.42
+    C = P.compiled("orrery")
+    c = P.Ctx(H, r.hive, dev, DV.KINDS["orrery"], C, 0, r.D)
+    want = {"st.fl": 2, "pr.state": "turning", "s.bowl_ml": 40.0, "p.gov": 1.0, "tray.haem": 2, "med.hb": 0.02,
+            "med.tone": 0.8, "vit.stress": 0.42, "vit.blood": 1.0, "ah.end_t": n.d["ahold"]["end_t"],
+            "line.sap": 0.62, "line.heat@deck": 0.5, "stock.haem": 4.5, "stock.lumen": 3.5, "study.reflex": 0.3,
+            "ledger.hb": 0.7, "census": 2, "hive.alarm": 0.0, "hive.power": 0.8, "hive.band": "full",
+            "hive.shift": "day", "dev.held": 1, "now": H.now(), "'word'": "word", "1.5": 1.5,
+            "pm:hb_gdl(med.hb)": PM.hb_gdl(0.02), "pm:orrery_proj(p.gov, med.hb, s.ml, s.cap, ah.end_t, now).left_s":
+            PM.orrery_proj(1.0, 0.02, 60.0, 290.0, n.d["ahold"]["end_t"], H.now())["left_s"]}
+    bad = {}
+    for src, v in want.items():
+        got = P.compile_src(src, C, "orrery", "test")(c)
+        if got != v and not (isinstance(v, float) and isinstance(got, float) and abs(got - v) < 1e-9):
+            bad[src] = got
+    check(not bad, "sources: every kind of value source reads its record (%d sources) %s" % (len(want), bad))
+    dev["deck"] = 1
+    check(P.compile_src("hive.band", C, "orrery", "t")(c) == "shed" and P.power_at(r.hive, dev) == 0.25,
+          "sources: the deck's own bank and band (deck 1: 0.25, shed)")
+    out = P.Ctx(H, r.hive, dev, DV.KINDS["orrery"], C, 0, r.D)
+    del H.s.npcs.active[nid]
+    out = P.Ctx(H, r.hive, dev, DV.KINDS["orrery"], C, 0, r.D)
+    check(P.compile_src("vit.hr", C, "orrery", "t")(out) is None and
+          P.compile_src("med.hb", C, "orrery", "t")(out) == 0.02, "sources: out of the world her vitals are unknown "
+          "(a dash), her med read from the index")
+    for junk in ("st", "vit.nope", "p.nope", "hive.nope", "line.sap@moon", "fn:Bad", "pm:open()", "x.y"):
+        try:
+            P.compile_src(junk, C, "orrery", "test")
+            check(False, "sources: %r is refused" % junk)
+        except P.TableError:
+            pass
+    check(True, "sources: unknown sources are refused at compile time")
+    check(P.q(float("nan")) is None and P.q([1.234, float("inf")], 1) == [1.2, None] and P.q({"a": 2.0 ** 60}) ==
+          {"a": 2.0 ** 60} and P.q(2 ** 60) is None and P.q(object()) is None,
+          "sources: values are JSON-safe (NaN and Infinity a dash, quantised)")
+
+
+SECTIONS = [sec_decl, sec_sources, sec_words, sec_sig, sec_budget, sec_offers, sec_refusals, sec_holds, sec_sequences, sec_locks,
             sec_dials, sec_monitor, sec_alarm, sec_overload, sec_items, sec_find, sec_presets, sec_looks, sec_legacy,
             sec_phrases, sec_klines, sec_live, sec_text]
 

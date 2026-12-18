@@ -839,6 +839,11 @@ def compile_src(s, C=None, kind="?", where="?"):
         key = m.group(3)
         return lambda c: _call_pm(fn, [a(c) for a in args], key)
     head, dot, rest = s.partition(".")
+    if head == "line" and dot:
+        line, _, at = rest.partition("@")
+        if not _NAME.match(line) or at not in ("", "deck"):
+            _fail(kind, where, "line.%s: a line, then only @deck" % rest)
+        return lambda c: _line(c, line, bool(at))
     if not dot or not rest or not all(_NAME.match(p) or p.isdigit() for p in rest.split(".")):
         _fail(kind, where, "unknown value source %r" % s)
     keys = tuple(rest.split("."))
@@ -871,11 +876,6 @@ def compile_src(s, C=None, kind="?", where="?"):
         if d is None:
             _fail(kind, where, "p.%s names no declared dial" % k0)
         return lambda c: dial_value(c.dev, d, c.slot)
-    if head == "line":
-        line, _, at = rest.partition("@")
-        if at not in ("", "deck"):
-            _fail(kind, where, "line.%s: only @deck may follow a line" % rest)
-        return lambda c: _line(c, line, bool(at))
     if head == "stock":
         return lambda c: _stock(c.hive, k0)
     if head == "study":
