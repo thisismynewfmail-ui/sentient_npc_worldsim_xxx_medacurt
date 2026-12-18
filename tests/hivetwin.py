@@ -188,9 +188,10 @@ def window(H, hive, secs, dt=50.0, world_dt=1.0, lever=None):
 def compare(base, other, tol=None):
     """Every way the lever's run (other) is worse than its twin (base): [(who, field, base value, lever value)] - per
     captive at the end and at its worst over the window, her hours held and exposed, a death; the hive's held count and
-    planned held hours (F1(2): never more hours, never more women).  Every woman either run saw counts: one alive in her
-    twin (or never in it) who is dead in the lever's run, or gone from the hive with no way out recorded, is (nid,
-    "alive", True, False); one who got away (escaped, freed ...) is not compared at the end (her body is her own again)."""
+    planned held hours (F1(2): never more hours, never more women).  Every woman either run saw counts: one alive in
+    her twin (or never in it) who is dead in the lever's run, or gone from the hive with no way out recorded, is (nid,
+    "alive", True, False); one who got away (escaped, freed ...) is not compared at the end (her body is her own
+    again)."""
     tol = dict(TOL, **(tol or {}))
     out = []
     lost = set()
@@ -352,9 +353,10 @@ def self_test(seed=5):
             _check(not worse, "a neutral lever (%s) is not caught (%d differences%s)" % (
                 name, len(worse), (": %s" % worse[:3]) if worse else ""))
 
-        # 4. a death is caught wherever it happens (boundary 4): out of the world, her index written as the game's records
-        #    write it (npcs._death: alive False, state dead) - the beat then takes her off the hive's roster - and in the
-        #    world (her body and her index); a woman gone from the roster with no way out recorded counts as one too
+        # 4. a death is caught wherever it happens (boundary 4): out of the world, her index written as the game's
+        #    records write it (npcs._death: alive False, state dead) - the beat then takes her off the hive's roster -
+        #    and in the world (her body and her index); a woman gone from the roster with no way out recorded counts as
+        #    one too
         away = sorted(nid for nid in hive["captives"] if nid not in H.s.npcs.active)
         v_out, v_gone, v_free = away[0], away[1], away[2]
 

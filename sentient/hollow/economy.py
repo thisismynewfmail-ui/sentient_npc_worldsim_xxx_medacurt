@@ -27,12 +27,18 @@ here touches a body.  A v1 hive has no "eco" block: every reader answers as the 
     care_reserve(hive)                     the lumen cells kept for care: N game hours of every deck's care load (D3)
     black_start(hive, deck, now, by)       a Wright's spark at a dark deck's trunk: charge 1.0 spent, the bank at 0.2
     dark_moves(H, hive, now)               a dark deck's women moved to the other decks' wards within 1 gh (D3)
-    sabotage(H, hive, dev, key, by, now)   a verb's lasting effect (3.9's grammar) and its attribution tags (F1(1))
-    take_loot(H, hive, dev, key, by, ...)  a loot verb: the items, the stock debited (3.6); lumen only above the reserve
-    tagged(hive, what, now=None)           the live tag for "line:<k>", "deck:<d>" or "stock:<r>", or None
+    sabotage(H, hive, dev, key, by, now, arg=None)
+                                           a verb's lasting effect (3.9's grammar) and its attribution tags (F1(1));
+                                           arg: an @deck effect's deck (1..3: the Murmur's vein)
+    take_loot(H, hive, dev, key, by, ...)  a loot verb: the items, the stock debited (3.6); lumen only above the
+                                           reserve; tagged like a sabotage (the stock it took; for lumen every deck)
+    tagged(hive, what, now=None)           the live tag for "line:<k>", "deck:<d>" or "stock:<r>" - {until, by, dev,
+                                           eff, t, of: every effect standing behind it} - or None
     fallbacks(hive) / care_critical(hive)  the published fallback flags; the hive's own droughts (never a tagged one)
-    mend(hive, dev, now)                   a Wright's service: the holds a cut vein or a bled pawl left on dev cleared
-    resume(dev)                            a stop or a jam undone (a restart, an unjam): every mark the effect left
+    mend(hive, dev, now)                   a Wright's service: every line hold dev left lifted (a cut vein, a bled pawl,
+                                           a line held at its floor)
+    resume(dev, by=None, hive=None)        a stop or a jam undone (a restart, an unjam): every mark the effect left;
+                                           with the hive, a Ganglion's grounding and a Somnarium's cut shift clock too
 
 Rules that are this module's own (each written down where it is applied):
   * a line no built device makes is held where the hive was founded (LINE0): a factory whose producer kind is not live
@@ -46,7 +52,15 @@ Rules that are this module's own (each written down where it is applied):
   * the trunk runs through the engine deck: while deck 3 is dark the lit decks run on the battery alone; a dark
     deck's powered holders let go on every dark beat (not only the first), a kind that makes power never does;
   * the makes no v1 code makes yet (the vine's gel, the cradle's resin) are put by the settle until the kind's module
-    declares eco_puts; v1 fixtures work by V1_ACTIVE (the skin vat while a face grows, a rest niche while one mends).
+    declares eco_puts; v1 fixtures work by V1_ACTIVE (the skin vat while a face grows, a rest niche while one mends);
+  * an attribution tag (F1(1)) keeps every effect standing behind it and lives while any of them stands: its device
+    still stopped, jammed or broken; a hold it left still on; a stock or a refilled line (sap, pneuma, water, charge,
+    brine, a mainspring) not back where the effect found it; the shift clock still cut; the falsified sum not flown;
+    a deck still below the band it had when an effect on the trunk's power began - then TAG_MARGIN_H more.  An
+    effect on power (a power maker stopped, jammed or broken; a trunk line zeroed; a grounded nerve under a crowned
+    power maker; lumen looted) tags every deck and line:power, since the trunk feeds them all;
+  * a water hold never takes the cisterns under their drinking reserve (CONTROLS 3.5); line_zero@deck holds off the
+    device's share to one deck (a cut vein), line_zero@dev its whole share, both until a Wright's service.
 """
 import math
 
@@ -215,8 +229,9 @@ def ensure(hive):
     stats = eco.setdefault("stats", {})
     for k in ("made", "used", "spill", "looted", "debt"):
         stats.setdefault(k, {})
-    eco.setdefault("sab", {})       # attribution tags (F1(1)): what -> {until, by, dev, eff, t}
-    eco.setdefault("hold", [])      # lines held at their floor by a sabotage: [{line, deck, dev, floor, until}]
+    eco.setdefault("sab", {})       # attribution tags (F1(1)): what -> {until, by, dev, eff, t, of: [every effect]}
+    eco.setdefault("hold", [])      # lines held by a sabotage: [{line, deck, dev (a share held off), src, eff, floor,
+    #                                 until (None: until a Wright's service)}]
     eco.setdefault("fb", {})        # the fallback flags (F1(1)), published every settle
     eco.setdefault("share", {})
     eco.setdefault("lock", {})      # device id -> clock time its lockout ends (lockout:<h>)
@@ -1165,7 +1180,7 @@ def lines_settle(H, hive, occ, h, now, devs=None):
     devs = devs if devs is not None else _devs(hive)
     dtc = h * GAME_HOUR
     alarm = clamp(_fin(hive.get("alarm"), 0.0))
-    held_off = {(x.get("dev"), x.get("line")) for x in eco["hold"] if x.get("dev")}
+    held_off = _shares_held(eco, now)
     makers = {}
     for dev, sp in devs:
         if dev.get("broken"):
@@ -1177,7 +1192,7 @@ def lines_settle(H, hive, occ, h, now, devs=None):
     def out(res):
         tot = 0.0
         for dev, sp in makers.get(res, ()):
-            if (dev["id"], res) in held_off:
+            if _off(held_off, dev["id"], res):
                 continue
             r = sp["makes"].get(res)
             if isinstance(r, (int, float)):
@@ -1228,6 +1243,8 @@ def lines_settle(H, hive, occ, h, now, devs=None):
             else:
                 vals = []
                 for dev in built:
+                    if _off(held_off, dev["id"], "nerve", d):
+                        continue
                     for o in (occ.get(dev["id"]) or ()):
                         if o["failing"] or not running(dev):
                             continue
@@ -1239,7 +1256,7 @@ def lines_settle(H, hive, occ, h, now, devs=None):
     if "calm" in makers:
         want = [0.0, 0.0, 0.0]
         for dev, sp in makers["calm"]:
-            if (dev["id"], "calm") in held_off:
+            if _off(held_off, dev["id"], "calm"):
                 continue
             r = sp["makes"].get("calm")
             if not isinstance(r, (int, float)):
@@ -1254,7 +1271,7 @@ def lines_settle(H, hive, occ, h, now, devs=None):
                 except Exception:
                     decks = None
             for d in (decks if decks else [deck_index(dev)]):
-                if 0 <= d < 3:
+                if 0 <= d < 3 and not _off(held_off, dev["id"], "calm", d):      # (a cut vein: that deck's share)
                     want[d] += v
         for d in range(3):
             L["calm"][d] = round(_smooth(_fin(L["calm"][d], 0.3), clamp(want[d]), dtc, TAU["calm"]), 6)
@@ -1337,27 +1354,64 @@ def _water(H, hive, occ, h, now, makers, devs):
     eco["line"]["water"] = round(clamp(u2 / cap) if cap > 0 else 0.0, 6)
 
 
+def _live_holds(eco, now):
+    return [x for x in eco["hold"] if isinstance(x, dict) and (x.get("until") is None or _fin(now) < _fin(x["until"]))]
+
+
+def _shares_held(eco, now):
+    """{(device id, line): {deck or None}} - the devices' own shares a sabotage holds off (line_zero @dev: the whole
+    share; @deck: the share it gives one deck, a cut vein), until a Wright's service (mend) or their hours."""
+    out = {}
+    for x in _live_holds(eco, now):
+        if x.get("dev"):
+            d = x.get("deck")
+            out.setdefault((x["dev"], x.get("line")), set()).add(d if isinstance(d, int) and 0 <= d < 3 else None)
+    return out
+
+
+def _off(held, dev_id, line, d=None):
+    """Is dev's share of line held off (on deck d for a per-reach line: calm, nerve)?"""
+    s = held.get((dev_id, line))
+    if not s:
+        return False
+    if None in s or line not in ("calm", "nerve"):       # (the whole share; a line that reaches no deck by itself)
+        return True
+    return d is not None and d in s
+
+
+def _water_floor(hive, floor):
+    """A water hold's floor in cistern units: never under the drinking reserve (CONTROLS 3.5: nothing sabotages the
+    cisterns' reserve; 2.10: drinking never stops)."""
+    return max(_fin(floor, 0.0), WATER_RESERVE) * cap_of(hive, "water")
+
+
 def _apply_holds(hive, now):
-    """A sabotage's line holds (line_zero, nerve_zero): the line no higher than its floor while the hold lasts."""
+    """A sabotage's line holds (line_zero, nerve_zero): the line no higher than its floor while the hold lasts - the
+    cisterns never under their drinking reserve; a bled pawl keeps its tier's mainspring (the device's st.w) down.  A
+    device's own share (@dev, @deck) is left out of the sums in lines_settle instead."""
     eco = hive["eco"]
     L = eco["line"]
-    keep = []
-    for x in eco["hold"]:
-        until = x.get("until")
-        if until is not None and _fin(now) >= _fin(until):
+    keep = _live_holds(eco, now)
+    devices = hive.get("devices") or {}
+    for x in keep:
+        line, floor = x.get("line"), _fin(x.get("floor"), 0.0)
+        if line == "mainspring":
+            dv = devices.get(x.get("dev") or x.get("src"))
+            if isinstance(dv, dict):
+                st = dv.setdefault("st", {})
+                st["w"] = round(min(_fin(st.get("w"), 0.0), floor), 6)
             continue
-        keep.append(x)
         if x.get("dev"):
             continue                                # (a device's own share: left out of the sum in lines_settle)
-        line, floor = x.get("line"), _fin(x.get("floor"), 0.0)
         if line in DECKED:
-            ds = [x["deck"]] if x.get("deck") is not None else [0, 1, 2]
+            ds = [x["deck"]] if isinstance(x.get("deck"), int) and 0 <= x["deck"] < 3 else [0, 1, 2]
             for d in ds:
                 L[line][d] = round(min(_fin(L[line][d]), floor), 6)
         elif line == "water":
             cap = cap_of(hive, "water")
-            eco["water_u"] = round(min(_fin(eco.get("water_u")), floor * cap), 6)
-            L["water"] = round(min(_fin(L["water"]), floor), 6)
+            low = _water_floor(hive, floor)
+            eco["water_u"] = round(min(_fin(eco.get("water_u")), low), 6)
+            L["water"] = round(min(_fin(L["water"]), low / cap if cap > 0 else 0.0), 6)
         elif line in L:
             L[line] = round(min(_fin(L[line]), floor), 6)
     eco["hold"] = keep
@@ -1477,7 +1531,7 @@ def settle(H, hive, dtc, now):
 
 
 def _settle(H, hive, eco, occ, devs, sc, h, now):
-    _refresh_tags(hive, now)
+    _refresh_tags(hive, now, h)
     power_settle(H, hive, occ, h, now, devs)
     lines_settle(H, hive, occ, h, now, devs)
     stocks_settle(H, hive, occ, h, now, devs)
@@ -1632,7 +1686,8 @@ def view(hive):
                  for k, v in L.items()},
         "water_u": round(_fin(eco["water_u"]), 3), "water_cap": cp.get("water"),
         "stock": stock, "cap": {k: round(v, 3) for k, v in cp.items()}, "debt": dict(eco["debt"]),
-        "reserve": res, "above": above, "tags": {k: dict(v) for k, v in eco["sab"].items()}, "fb": dict(eco["fb"]),
+        "reserve": res, "above": above, "fb": dict(eco["fb"]),
+        "tags": {k: dict(v, of=[dict(e) for e in _entries(v)]) for k, v in eco["sab"].items() if isinstance(v, dict)},
         "share": dict(eco.get("share") or {}),
     }
 
@@ -1808,58 +1863,158 @@ def _out_of_pen(hive, nid):
 
 
 # ====================================================================== attribution tags and fallbacks (audit F1(1))
-def tag(hive, what, h, by, dev_id=None, eff=None, now=None):
-    """An attribution tag for an effect's window: hive["eco"]["sab"][what] = {until, by, dev, eff, t}; the longest
-    window wins when two effects name the same thing."""
+BAND_RANK = {b: i for i, b in enumerate(K.BANDS)}     # full 0 .. failed 4: a higher rank is a worse band
+TRUNK_LINES = ("power", "brine", "charge")             # the trunk's own lines: an effect on one reaches every deck
+LVL_LINES = STORED + ("mainspring",)                    # lines a level can be "back where it was" on (refilled ones)
+
+
+def _entries(t):
+    """The effects standing behind one tag (its "of" list; a tag saved before the list: itself, its one effect)."""
+    if not isinstance(t, dict):
+        return []
+    of = t.get("of")
+    if isinstance(of, list):
+        return [e for e in of if isinstance(e, dict)]
+    if t.get("until") is None:
+        return []
+    return [{k: t[k] for k in ("dev", "eff", "by", "t", "until", "lvl") if k in t}]
+
+
+def _merged(of):
+    """A tag's record (F1(1)): {until, by, dev, eff, t} - the latest end of any effect's window, the latest effect's
+    who and what, the first one's time - plus "of", every effect standing behind it, and "lvl", where the first of them
+    found what it tags (a stock or a refilled line must come back there)."""
+    last = max(of, key=lambda e: (_fin(e.get("t")), _fin(e.get("until"))))
+    m = {"until": round(max(_fin(e.get("until")) for e in of), 1), "by": last.get("by"), "dev": last.get("dev"),
+         "eff": last.get("eff"), "t": round(min(_fin(e.get("t")) for e in of), 1), "of": of}
+    lv = [e for e in of if e.get("lvl") is not None]
+    if lv:
+        m["lvl"] = min(lv, key=lambda e: _fin(e.get("t")))["lvl"]
+    return m
+
+
+def tag(hive, what, h, by, dev_id=None, eff=None, now=None, lvl=None, band=None):
+    """An attribution tag for an effect's window (audit F1(1)): eco["sab"][what] keeps every effect that stands behind
+    it - one entry {dev, eff, by, t, until[, lvl][, band]} an effect (a second sabotage on the same deck, line or stock
+    adds its own and never shortens or replaces the first's window: the tag lives while any of them does).  lvl: where
+    what it tags was before the effect (a stock, a refilled line: the effect stands until it is back there); band: the
+    deck's band when the effect began (an effect on the trunk's power stands while that deck is below it - dark until
+    its black start).  Returns the tag's merged record."""
     if not is_v2(hive):
         return None
     eco = hive["eco"]
     now = _fin(now, _fin(eco.get("t"), 0.0))
     until = round(now + max(0.0, _fin(h)) * GAME_HOUR, 1)
-    old = eco["sab"].get(what)
-    t = {"until": max(until, _fin((old or {}).get("until"), 0.0)), "by": by, "dev": dev_id, "eff": eff,
-         "t": round(now, 1)}
-    if old and old.get("lvl") is not None:
-        t["lvl"] = old["lvl"]
-    eco["sab"][what] = t
-    return t
+    of = _entries(eco["sab"].get(what))
+    e = None
+    for x in of:
+        if x.get("dev") == dev_id and x.get("eff") == eff:
+            e = x
+            break
+    if e is None:
+        e = {"dev": dev_id, "eff": eff, "by": by, "t": round(now, 1), "until": until}
+        of.append(e)
+    else:
+        e["until"] = round(max(_fin(e.get("until")), until), 1)
+        e["by"] = by
+    if lvl is not None and e.get("lvl") is None:
+        e["lvl"] = round(_fin(lvl), 6)                  # (the first effect's: where it was)
+    if band in BAND_RANK and e.get("band") is None:
+        e["band"] = band
+    eco["sab"][what] = _merged(of)
+    return eco["sab"][what]
 
 
 def tagged(hive, what, now=None):
-    """The live tag on `what` ("line:<k>", "deck:<1..3>", "stock:<r>"), or None."""
+    """The live tag on `what` ("line:<k>", "deck:<1..3>", "stock:<r>") - its merged record, "of" listing every effect
+    behind it - or None."""
     if not is_v2(hive):
         return None
     eco = hive["eco"]
     t = eco["sab"].get(what)
-    if not t:
+    if not isinstance(t, dict):
         return None
     now = _fin(now, _fin(eco.get("t"), 0.0))
     return t if now < _fin(t.get("until"), 0.0) else None
 
 
-def _refresh_tags(hive, now):
-    """Tags past their window go; a tag whose device is still stopped, jammed or broken - or whose line is still held,
-    or whose spoiled stock is not back - lasts on (TAG_MARGIN_H beyond)."""
+def _hold_line(eff):
+    """The line a line_zero or nerve_zero effect key holds (None for any other key)."""
+    p = str(eff or "").split(":")
+    if p[0] == "nerve_zero":
+        return "nerve"
+    if p[0] == "line_zero" and len(p) > 1:
+        return p[1].partition("@")[0]
+    return None
+
+
+def _level(hive, line, dev_id=None):
+    """A refilled line's level now: a hive line, the cisterns' fraction, a tier's mainspring (its device's st.w)."""
+    if line == "mainspring":
+        dv = (hive.get("devices") or {}).get(dev_id)
+        return _fin(((dv or {}).get("st") or {}).get("w"), 0.0)
+    v = hive["eco"]["line"].get(line)
+    return _fin(v, 0.0) if not isinstance(v, list) else 0.0
+
+
+def _stands(hive, what, e, live, devices):
+    """Does the effect behind this tag entry still stand?  The effect itself: its device still stopped, jammed or
+    broken; a hold it left still on (time, or until a Wright's service); the shift clock it cut still cut; the next
+    mission it falsified not flown.  Or its consequence on what it tags: a stock or a refilled line not back where the
+    effect found it; a deck still below the band it had when an effect on the trunk's power began (dark: until it is
+    lit again - a black start, the wheel's own climb, the trunk)."""
+    eco = hive["eco"]
+    eff = str(e.get("eff") or "")
+    e0 = eff.split(":")[0]
+    did = e.get("dev")
+    dev = devices.get(did) if did else None
+    if dev is not None and e0 in ("stop", "jam", "break") and not running(dev):
+        return True
+    hl = _hold_line(eff)
+    if hl is not None and did and any(x.get("src", x.get("dev")) == did and x.get("line") == hl for x in live):
+        return True
+    if eff == "shift_cut" and eco["shift"].get("cut") and eco["shift"].get("cut_dev") in (None, did):
+        return True
+    if eff == "false_sum" and (eco.get("missions_v2") or {}).get("false_sum"):
+        return True
+    kind, _, key = what.partition(":")
+    lvl = e.get("lvl")
+    if lvl is not None:
+        if kind == "stock" and stock_of(hive, key) < _fin(lvl) - 1e-6:
+            return True
+        if kind == "line" and key in LVL_LINES and _level(hive, key, did) < _fin(lvl) - 1e-6:
+            return True
+    b0 = e.get("band")
+    if kind == "deck" and b0 in BAND_RANK:
+        try:
+            d = int(key) - 1
+        except ValueError:
+            return False
+        if 0 <= d < 3 and BAND_RANK.get(eco["power"]["band"][d], 0) > BAND_RANK[b0]:
+            return True
+    return False
+
+
+def _refresh_tags(hive, now, h=0.0):
+    """Every tag's effects re-read (F1(1)): one whose effect still stands lasts on, TAG_MARGIN_H past this beat (and
+    past the next, h game hours on); one past its window goes; a tag goes with its last effect."""
     eco = hive["eco"]
     devices = hive.get("devices") or {}
-    live = [x for x in eco["hold"] if x.get("until") is None or _fin(now) < _fin(x.get("until"))]
-    held = {(x.get("line"), x.get("deck")) for x in live} | {(x.get("line"), None) for x in live}
+    now = _fin(now)
+    live = _live_holds(eco, now)
+    ext = now + (TAG_MARGIN_H + max(0.0, _fin(h))) * GAME_HOUR
     keep = {}
     for what, t in eco["sab"].items():
-        until = _fin(t.get("until"), 0.0)
-        dev = devices.get(t.get("dev")) if t.get("dev") else None
-        still = False
-        if dev is not None and not running(dev) and str(t.get("eff", "")).split(":")[0] in ("stop", "jam", "break"):
-            still = True
-        if what.startswith("line:") and (what[5:], None) in held:
-            still = True
-        if what.startswith("stock:") and t.get("lvl") is not None and stock_of(hive, what[6:]) < _fin(t["lvl"]) - 1e-6:
-            still = True
-        if still:
-            until = max(until, _fin(now) + TAG_MARGIN_H * GAME_HOUR)
-            t["until"] = round(until, 1)
-        if _fin(now) < until:
-            keep[what] = t
+        of = []
+        for e in _entries(t):
+            until = _fin(e.get("until"), 0.0)
+            if _stands(hive, what, e, live, devices):
+                until = max(until, ext)
+                e["until"] = round(until, 1)
+            if now < until:
+                of.append(e)
+        if of:
+            keep[what] = _merged(of)
     eco["sab"] = keep
 
 
@@ -1933,25 +2088,60 @@ def care_critical(hive, now=None):
 
 
 # ====================================================================== sabotage and loot (2.11, integration 3.9)
-def _what_for(dev, sp):
-    """The tags an effect on this device writes: its deck, and every line and stock its kind makes."""
+def _power_touch(hive, dev, sp, key):
+    """Does this effect reach the trunk's power - every deck's supply (the trunk feeds them all, 2.5)?  A stop, jam or
+    break of a kind that makes power; a trunk line (power, brine, charge) zeroed - the black start's charge among them;
+    a grounded nerve on a deck where a crowned power maker works (its walkers' grip)."""
+    p = str(key or "").split(":")
+    makes = (sp or {}).get("makes") or {}
+    if p[0] in ("stop", "jam", "break"):
+        return isinstance(makes.get("power"), (int, float))
+    if p[0] == "line_zero" and len(p) > 1:
+        return p[1].partition("@")[0] in TRUNK_LINES
+    if p[0] == "nerve_zero" and len(p) > 1 and is_v2(hive):
+        try:
+            d = deck_index(dev) if p[1] == "@deck" else int(p[1]) - 1
+        except (TypeError, ValueError):
+            return False
+        return any(isinstance(s["makes"].get("power"), (int, float)) and ("grip" in s["mult"] or s["crowned"])
+                   and deck_index(dv) == d and not dv.get("broken") for dv, s in _devs(hive))
+    return False
+
+
+def _what_for(dev, sp, hive=None, key=None):
+    """The tags an effect on this device writes: its deck, and every line and stock its kind makes - and, when the
+    effect reaches the trunk's power (_power_touch), every deck and line:power: a deck the effect starves is the
+    effect's while it stays below the band it had (the tag's `band`), dark until it is lit again."""
     out = ["deck:%d" % (deck_index(dev) + 1)]
-    for res in sp["makes"]:
-        if res == "_how":
-            continue
-        if res == "power":
+    for res in (sp or {}).get("makes") or {}:
+        if res in ("_how", "power"):
             continue
         if res in K.LINES:
             out.append("line:%s" % res)
         elif res in K.STOCKS or res in K.KNOWLEDGE:
             out.append("stock:%s" % res)
+    if hive is not None and _power_touch(hive, dev, sp, key):
+        for w in ("deck:1", "deck:2", "deck:3", "line:power"):
+            if w not in out:
+                out.append(w)
     return out
 
 
-def sabotage(H, hive, dev, key, by, now=None):
+def _deck_arg(dev, arg):
+    """The deck (0..2) an @deck effect names: the verb's argument (a vein's deck, 1..3), else the device's own."""
+    try:
+        d = int(arg) - 1
+    except (TypeError, ValueError):
+        return deck_index(dev)
+    return d if 0 <= d < 3 else deck_index(dev)
+
+
+def sabotage(H, hive, dev, key, by, now=None, arg=None):
     """A sabotage verb's lasting effect (integration 3.9's grammar; CONTROLS' panel calls it from the verb's do): the
     effect only - no alarm (F-5: the panel raises it through raise_alarm), never a body touched - and its attribution
-    tags for the effect's window (F1(1)).  Returns {"ok", "why", "eff", "tags"}."""
+    tags for the effect's window (F1(1)): every line, stock and deck it touches, every deck when it reaches the trunk's
+    power.  arg: the verb's argument where the key needs one (an @deck effect's deck, 1..3: the Murmur's vein).
+    Returns {"ok", "why", "eff", "tags"}."""
     if not isinstance(hive, dict) or not isinstance(dev, dict):
         return {"ok": False, "why": "no device", "eff": key, "tags": []}
     sp = row(dev.get("kind"))
@@ -1972,12 +2162,23 @@ def sabotage(H, hive, dev, key, by, now=None):
     st = dev.setdefault("st", {})
     proc = dev.setdefault("proc", {})
     tags = []
+    pwr = v2 and _power_touch(hive, dev, sp, key)
+    bands = list(hive["eco"]["power"]["band"]) if v2 else None
 
-    def t(what, h):
+    def t(what, h, lvl=None):
         if v2:
-            tag(hive, what, h, by, dev.get("id"), key, now)
-            tags.append(what)
-    whats = _what_for(dev, sp) if sp is not None else ["deck:%d" % (deck_index(dev) + 1)]
+            band = None
+            if pwr and what.startswith("deck:"):
+                band = bands[int(what[5:]) - 1]
+            tag(hive, what, h, by, dev.get("id"), key, now, lvl=lvl, band=band)
+            if what not in tags:
+                tags.append(what)
+
+    def t_power(h):
+        if pwr:
+            for w in ("deck:1", "deck:2", "deck:3", "line:power"):
+                t(w, h)
+    whats = _what_for(dev, sp, hive if v2 else None, key) if sp is not None else ["deck:%d" % (deck_index(dev) + 1)]
     p = key.split(":")
     if key == "stop":
         st["on"] = False
@@ -2001,38 +2202,49 @@ def sabotage(H, hive, dev, key, by, now=None):
         for w in whats:
             t(w, TAG_MARGIN_H)
     elif p[0] == "line_zero" and v2:
+        eco = hive["eco"]
+        L = eco["line"]
         line, _, at = p[1].partition("@")
         hrs = max(0.0, _fin(p[2]))
         floor = SAB_FLOOR.get(line, 0.0)
-        L = hive["eco"]["line"]
-        d = deck_index(dev)
-        if at == "dev":
-            hive["eco"]["hold"].append({"line": line, "dev": dev.get("id"), "floor": floor,
-                                        "until": None if hrs <= 0 else round(now + hrs * GAME_HOUR, 1), "by": by})
-        elif hrs <= 0:
-            if line == "mainspring":
-                st["w"] = 0.0
-            elif line == "water":
-                hive["eco"]["water_u"] = 0.0
-                L["water"] = 0.0
-            elif line in DECKED:
-                L[line][d] = floor
-            elif line in L:
-                L[line] = floor
-        else:
-            hive["eco"]["hold"].append({"line": line, "deck": d if (at == "deck" or line in DECKED) else None,
-                                        "floor": floor, "until": round(now + hrs * GAME_HOUR, 1), "by": by})
+        d = _deck_arg(dev, arg) if at == "deck" else deck_index(dev)
+        lvl = _level(hive, line, dev.get("id")) if line in LVL_LINES else None
+        until = round(now + hrs * GAME_HOUR, 1) if hrs > 0 else None
+        if line == "mainspring":
+            st["w"] = 0.0                               # (a tier's mainspring emptied now: the bled pawl)
+        if at in ("dev", "deck"):
+            # the device's own share held off - all of it (@dev), or what it gives one deck (@deck: a cut vein) - for
+            # h gh, or with h 0 until a Wright's service mends it (mend)
+            eco["hold"].append({"line": line, "dev": dev.get("id"), "src": dev.get("id"), "eff": key,
+                                "deck": d if at == "deck" else None, "floor": floor, "until": until, "by": by})
             _apply_holds(hive, now)
-        t("line:%s" % line, max(hrs, 1.0) + TAG_MARGIN_H)
-        t("deck:%d" % (d + 1), max(hrs, 1.0) + TAG_MARGIN_H)
+        elif hrs <= 0:
+            # emptied now and refilled by production: the cisterns never under their drinking reserve
+            if line == "water":
+                low = _water_floor(hive, floor)
+                eco["water_u"] = round(min(_fin(eco.get("water_u")), low), 6)
+                cap = cap_of(hive, "water")
+                L["water"] = round(min(_fin(L["water"]), low / cap if cap > 0 else 0.0), 6)
+            elif line in DECKED:
+                L[line][d] = round(min(_fin(L[line][d]), floor), 6)
+            elif line in L:
+                L[line] = round(min(_fin(L[line]), floor), 6)
+        else:
+            eco["hold"].append({"line": line, "deck": d if line in DECKED else None, "src": dev.get("id"), "eff": key,
+                                "floor": floor, "until": until, "by": by})
+            _apply_holds(hive, now)
+        t("line:%s" % line, hrs + TAG_MARGIN_H, lvl=lvl)
+        t("deck:%d" % (d + 1), hrs + TAG_MARGIN_H)
+        t_power(hrs + TAG_MARGIN_H)
     elif p[0] == "nerve_zero" and v2:
         d = deck_index(dev) if p[1] == "@deck" else int(p[1]) - 1
         hrs = max(0.0, _fin(p[2]))
-        hive["eco"]["hold"].append({"line": "nerve", "deck": d, "floor": 0.0,
+        hive["eco"]["hold"].append({"line": "nerve", "deck": d, "src": dev.get("id"), "eff": key, "floor": 0.0,
                                     "until": round(now + hrs * GAME_HOUR, 1), "by": by})
         _apply_holds(hive, now)
         t("line:nerve", hrs + TAG_MARGIN_H)
         t("deck:%d" % (d + 1), hrs + TAG_MARGIN_H)
+        t_power(hrs + TAG_MARGIN_H)
     elif p[0] == "stock_spoil" and v2:
         res, amt = p[1], p[2]
         lvl = stock_of(hive, res)
@@ -2052,9 +2264,7 @@ def sabotage(H, hive, dev, key, by, now=None):
                 n = min(lvl, _fin(amt))
             _take(hive, res, n)
             _stat(hive["eco"], "spoiled", res, n)
-        tg = tag(hive, "stock:%s" % res, SPOIL_H, by, dev.get("id"), key, now)
-        tg["lvl"] = round(lvl, 4)
-        tags.append("stock:%s" % res)
+        t("stock:%s" % res, SPOIL_H, lvl=round(lvl, 4))
         t("deck:%d" % (deck_index(dev) + 1), TAG_MARGIN_H)
     elif p[0] == "stale" and v2:
         _stale(H, hive, dev, p[1], now)
@@ -2064,13 +2274,15 @@ def sabotage(H, hive, dev, key, by, now=None):
         t("deck:%d" % (deck_index(dev) + 1), _fin(p[1]) + TAG_MARGIN_H)
     elif key == "false_sum" and v2:
         hive["eco"]["missions_v2"]["false_sum"] = True
-        t("stock:reckon", SPOIL_H)
+        t("stock:reckon", SPOIL_H)                      # (and while the next mission has not flown: _stands)
     elif p[0] == "freeze" and v2:
         hive["eco"]["freeze"]["census"] = round(now + _fin(p[2]) * GAME_HOUR, 1)
         t("stock:census", _fin(p[2]) + TAG_MARGIN_H)
     elif key == "shift_cut" and v2:
-        hive["eco"]["shift"]["cut"] = True
-        t("deck:%d" % (deck_index(dev) + 1), SPOIL_H)
+        sh = hive["eco"]["shift"]
+        sh["cut"] = True
+        sh["cut_dev"] = dev.get("id")                   # (undone by a restart at this Somnarium: resume(dev, hive=))
+        t("deck:%d" % (deck_index(dev) + 1), TAG_MARGIN_H)      # (and while the cut stands: _stands)
     elif not v2:
         return {"ok": False, "why": "a v1 hive keeps no ledger", "eff": key, "tags": []}
     return {"ok": True, "why": None, "eff": key, "tags": tags}
@@ -2110,10 +2322,12 @@ def _stale(H, hive, dev, what, now):
         dev.setdefault("proc", {})["stale"] = {"what": what, "t": round(_fin(now), 1)}
 
 
-def resume(dev, by=None):
+def resume(dev, by=None, hive=None):
     """A stop or a jam undone (integration 3.9: a Wright's restart, unjam): the marks the effect left cleared - st.on,
     pr.stopped, dev["jam"] and the kind's own st.jam.  Every restart and unjam path calls it (the v1 kinds' hooks keep
-    only their own flags: WP-21 calls this from them).  A broken device stays broken (regrowth).  True when it runs."""
+    only their own flags: WP-21 calls this from them).  With the hive, the ledger's part of 3.9's restarts too: a
+    restart at the Ganglion lifts the grounding it left (nerve_zero), one at the Somnarium the cut shift clock
+    (shift_cut).  A broken device stays broken (regrowth).  True when it runs."""
     if not isinstance(dev, dict) or dev.get("broken"):
         return False
     st = dev.setdefault("st", {})
@@ -2125,16 +2339,30 @@ def resume(dev, by=None):
     if isinstance(proc, dict):
         proc.pop("stopped", None)
     dev["on"] = True
+    if is_v2(hive):
+        eco = hive["eco"]
+        did = dev.get("id")
+        eco["hold"] = [x for x in eco["hold"] if not (isinstance(x, dict) and x.get("src") == did
+                                                      and str(x.get("eff", "")).startswith("nerve_zero"))]
+        sh = eco["shift"]
+        mine = sh.get("cut_dev") == did or (sh.get("cut_dev") is None and dev.get("kind") == "somnarium")
+        if sh.get("cut") and mine:
+            sh["cut"] = False
+            sh.pop("cut_dev", None)
     return running(dev)
 
 
 def mend(hive, dev, now=None):
-    """A Wright's service at dev: the holds it left on a line (a cut vein, a bled pawl) are lifted.  How many."""
+    """A Wright's service at dev (3.9's `service`; ECONOMY 2.11: a line held "h, or a Wright's chore"): every line hold
+    it left is lifted - its own share held off (a cut vein, a bled pawl) and a line it held at its floor.  A grounded
+    nerve is the Ganglion's restart's (resume).  How many."""
     if not is_v2(hive):
         return 0
     eco = hive["eco"]
+    did = dev.get("id")
     before = len(eco["hold"])
-    eco["hold"] = [x for x in eco["hold"] if x.get("dev") != dev.get("id")]
+    eco["hold"] = [x for x in eco["hold"] if isinstance(x, dict) and x.get("dev") != did
+                   and not (x.get("src") == did and str(x.get("eff", "")).startswith("line_zero"))]
     return before - len(eco["hold"])
 
 
@@ -2148,9 +2376,12 @@ def locked_out(hive, dev, now):
 def take_loot(H, hive, dev, key, by, n=None, now=None, dry=False):
     """A loot verb (integration 3.6): the items it gives and the stock it takes - from the device's tray or flask, the
     bank, the battery or the hoard.  Lumen only above the care reserve and gel, salt and haem only above theirs and
-    with no care debt (audit D3, CONTROLS 3.8).  No alarm (F-5).  n: how many (the key's own count, or every unit ready
-    for take:<item>:n, at most n); dry: what it would give, nothing taken.  Returns {"ok", "why", "items": [{"k", "n"}]
-    or the hoard's item dicts, "n"}."""
+    with no care debt (audit D3, CONTROLS 3.8).  No alarm (F-5).  Its attribution tags (F1(1): every effect a
+    player's verb causes): the stock it took (until the bank is back where it was; a tray's for a game day) - and, for
+    lumen, every deck and line:power (the battery carries every deck's shortfall: a deck starved below its band is the
+    loot's).  n: how many (the key's own count, or every unit ready for take:<item>:n, at most n); dry: what it would
+    give, nothing taken (and nothing tagged).  Returns {"ok", "why", "items": [{"k", "n"}] or the hoard's item dicts,
+    "n"}."""
     if not isinstance(dev, dict) or not isinstance(key, str):
         return {"ok": False, "why": "no device", "items": [], "n": 0}
     try:
@@ -2162,6 +2393,18 @@ def take_loot(H, hive, dev, key, by, n=None, now=None, dry=False):
     v2 = is_v2(hive)
     if v2:
         now = _fin(now, _fin(hive["eco"].get("t"), 0.0))
+        bands = list(hive["eco"]["power"]["band"])
+    did = dev.get("id")
+
+    def mark(res, lvl=None):
+        if not v2 or dry or not res:
+            return
+        what = ("line:%s" % res) if res in K.LINES else ("stock:%s" % res)
+        tag(hive, what, SPOIL_H, by, did, key, now, lvl=lvl)
+        if res == "lumen":
+            for d in range(3):
+                tag(hive, "deck:%d" % (d + 1), TAG_MARGIN_H, by, did, key, now, band=bands[d])
+            tag(hive, "line:power", TAG_MARGIN_H, by, did, key, now)
     p = key.split(":")
     if key == "take:hoard":
         proc = dev.get("proc") or {}
@@ -2171,6 +2414,7 @@ def take_loot(H, hive, dev, key, by, n=None, now=None, dry=False):
         if not dry:
             proc.pop("item", None)
             proc.pop("items", None)
+        mark("hoard")
         return {"ok": True, "why": None, "items": items, "n": len(items)}
     if key == "take:tray":
         tray = dev.get("tray") or {}
@@ -2184,6 +2428,8 @@ def take_loot(H, hive, dev, key, by, n=None, now=None, dry=False):
                     tray[r] = round(_fin(tray[r]) - whole, 4)
                     if v2:
                         _stat(hive["eco"], "looted", r, whole)
+                    if r in K.RESOURCES:
+                        mark(r)
         return {"ok": True, "why": None, "items": items, "n": sum(i["n"] for i in items)}
     item = p[1]
     limit = None if p[2] == "n" else int(p[2])          # (the verb's own count; "n": every unit ready)
@@ -2205,6 +2451,8 @@ def take_loot(H, hive, dev, key, by, n=None, now=None, dry=False):
             got = have if want is None else min(have, int(want))
             if not dry:
                 tray[res] = round(_fin(tray.get(res)) - got, 4)
+            if res in K.RESOURCES:
+                mark(res)
     if got == 0 and ("stock" in src or src in ("cells", "drip")):
         if not v2:
             return {"ok": False, "why": "a v1 hive keeps no ledger", "items": [], "n": 0}
@@ -2230,9 +2478,12 @@ def take_loot(H, hive, dev, key, by, n=None, now=None, dry=False):
             got = can if want is None else min(can, int(want))
             if not dry:
                 if src == "drip":
+                    mark("gel", stock_of(hive, "gel"))
+                    mark("water", _level(hive, "water"))
                     _take(hive, "gel", 0.2 * got)
                     _take(hive, "water", 0.3 * got)
                 else:
+                    mark(res, stock_of(hive, res))
                     _take(hive, res, unit * got)
     if got <= 0:
         return {"ok": False, "why": why or "empty", "items": [], "n": 0}

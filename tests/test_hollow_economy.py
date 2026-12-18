@@ -95,6 +95,7 @@ STANDINS = {
                       stores={"resin": 6.0}),
     "galvanic": dict(slots=4, deck=(3,), shed=None, draw=0.0, makes={"power": 0.075, "heat": 0.05},
                      eats={"salt": 0.02, "water": 0.1}, stores={"lumen": 20.0}, mult=("rhythm", "grip")),
+    "sx_heavy": dict(slots=2, deck=(1,), shed=4, draw=0.15),            # (a heavy powered holder: a deck soon starved)
 }
 
 
@@ -751,14 +752,39 @@ def sec_e9():
               "one door) - %d calls" % len(calls))
         nows = H.now()
         live = {w: t for w, t in eco["sab"].items()}
-        check(all(set(("until", "by", "dev", "eff", "t")) <= set(t) for t in live.values()) and len(live) >= 10,
-              "E9: every tag carries until, by, dev, eff and t (%d tags)" % len(live))
+        check(all(set(("until", "by", "dev", "eff", "t", "of")) <= set(t) for t in live.values()) and len(live) >= 10
+              and all(set(("until", "by", "dev", "eff", "t")) <= set(e) for t in live.values() for e in t["of"]),
+              "E9: every tag carries until, by, dev, eff and t, and every effect behind it the same (%d tags)"
+              % len(live))
+        p1 = [e["eff"] for e in ECO.tagged(hive, "line:pneuma")["of"]]
+        check(p1 == ["stop", "line_zero:pneuma:2"],
+              "F1(1): a second effect on the same line keeps the first's - line:pneuma stands behind %s" % p1)
         H.s.clock.t = nows + 30 * GH
         ECO.settle(H, hive, 1.0, H.now())
         left = sorted(eco["sab"])
-        check(all(w in ("stock:haem",) or ECO.tagged(hive, w) for w in left) and "line:pneuma" not in left,
-              "E9: tags past their window go - those whose device is still stopped or jammed, or whose stock is not "
-              "back, last (left: %s)" % left)
+        want = ["deck:1", "deck:2", "line:pneuma", "line:rhythm", "line:sap", "stock:haem", "stock:ichor",
+                "stock:reckon", "stock:resin"]
+        check(left == want and all(ECO.tagged(hive, w) for w in left),
+              "E9: 30 gh on, the tags whose effect is over are gone (the lockout's, the freeze's, the stale "
+              "knowledge's, the mended Censer's, the hour's grounding, the looted trays') and those whose effect "
+              "stands last: the Lung still stopped (deck 1, pneuma, rhythm), the Orrery jammed and the salter broken "
+              "(deck 2), sap and pneuma not refilled, haem, ichor and resin not back, the false sum not flown, the "
+              "shift still cut (%s)" % left)
+        for dv in (lung, orr, be):
+            ECO.resume(dv, hive=hive)
+        eco["line"]["sap"], eco["line"]["pneuma"] = 0.7, 0.7
+        eco["stock"].update({"haem": 7.0, "ichor": 130.0, "resin": 6.0})
+        eco["missions_v2"]["false_sum"] = False
+        H.s.clock.t += 1.0
+        ECO.settle(H, hive, 1.0, H.now())
+        mid = sorted(eco["sab"])
+        H.s.clock.t += GH
+        ECO.settle(H, hive, 1.0, H.now())
+        left = sorted(eco["sab"])
+        check(not eco["shift"]["cut"] and mid == want and left == ["deck:2"] and sal["broken"],
+              "E9: once undone (the Lung and the Orrery restarted, the shift clock restarted - resume(dev, hive=) - "
+              "the lines and stocks back, the mission flown) every tag lapses its margin later; the broken salter's "
+              "deck stays the player's until it regrows (%s -> %s)" % (mid, left))
     finally:
         AM.on_alarm = saved
 
@@ -1231,6 +1257,69 @@ def sec_f1():
 
 
 @guarded
+def sec_f1_power():
+    print("-- F1(1) an effect on the trunk's power tags every deck it starves, for as long as it starves it")
+    H, hive, d = hive_with([("sx_gen", 3, 0), ("berth", 1, 2), ("sx_heavy", 1, 2), ("sx_heavy", 2, 2),
+                            ("cradle", 2, 1)], lumen=0)
+    gen = d[0]
+    pw = hive["eco"]["power"]
+    for _ in range(3):
+        H.s.clock.t += 10.0
+        ECO.settle(H, hive, 10.0, H.now())
+    r = ECO.sabotage(H, hive, gen, "stop", "p", H.now())
+    bands0 = [ECO.tagged(hive, "deck:%d" % (i + 1))["of"][0].get("band") for i in range(3)]
+    check(sorted(r["tags"]) == ["deck:1", "deck:2", "deck:3", "line:power"] and bands0 == ["full"] * 3,
+          "F1(1): the generator (deck 3) stopped by the player tags every deck the trunk feeds and line:power, each "
+          "with the band it had (%s, %s)" % (r["tags"], bands0))
+    crit, worst = [], set()
+    for i in range(30):
+        H.s.clock.t += GH
+        ECO.settle(H, hive, GH, H.now())
+        crit += [k for k in ECO.care_critical(hive) if k.startswith("deck:")]
+        worst |= {pw["band"][x] for x in (0, 1)}
+    check(not crit and worst & {"release", "failed"} and ECO.tagged(hive, "deck:1") and ECO.tagged(hive, "deck:2"),
+          "F1(1): 30 gh with the stop standing - decks 1 and 2 starved (%s) and never once the hive's own drought "
+          "(care-critical: %s)" % (sorted(worst), crit[:2]))
+    ECO.resume(gen, hive=hive)
+    crit, low_tagged, lapsed = [], 0, None
+    for i in range(60):
+        H.s.clock.t += GH
+        ECO.settle(H, hive, GH, H.now())
+        crit += [k for k in ECO.care_critical(hive) if k.startswith("deck:")]
+        below = [x for x in range(3) if pw["band"][x] != "full"]
+        low_tagged += sum(1 for x in below if ECO.tagged(hive, "deck:%d" % (x + 1)))
+        if not below and lapsed is None and not any(ECO.tagged(hive, "deck:%d" % (x + 1)) for x in range(3)):
+            lapsed = i + 1
+        if lapsed is None and below and not all(ECO.tagged(hive, "deck:%d" % (x + 1)) for x in below):
+            break
+    check(not crit and low_tagged > 0 and lapsed is not None and pw["band"] == ["full"] * 3,
+          "F1(1): after the restart every deck the stop left below its band stays tagged (%d deck-hours) until it is "
+          "back, then the tag lapses (%s gh on); no deck was care-critical meanwhile (%s)" % (low_tagged, lapsed,
+                                                                                         crit[:2]))
+    # a second effect on the same deck never ends the first's window: the Dynamo jammed (until a Wright's unjam), then
+    # a short lockout of the loom on the same deck
+    H, hive, d = hive_with([("sx_gen", 3, 0), ("dynamo", 3, 3), ("loom", 3, 1)])
+    dyn, loom = d[1], d[2]
+    now = H.now()
+    ECO.sabotage(H, hive, dyn, "jam", "p", now)
+    ECO.sabotage(H, hive, loom, "lockout:0.2", "p", now)
+    both = sorted(e["eff"] for e in ECO.tagged(hive, "deck:3")["of"])
+    for i in range(6):
+        H.s.clock.t += GH / 2
+        ECO.settle(H, hive, GH / 2, H.now())
+    t3 = ECO.tagged(hive, "deck:3")
+    still = [e["eff"] for e in (t3 or {}).get("of") or ()]
+    ECO.resume(dyn, hive=hive)
+    for i in range(3):
+        H.s.clock.t += GH / 2
+        ECO.settle(H, hive, GH / 2, H.now())
+    check(both == ["jam", "lockout:0.2"] and still == ["jam"]
+          and ECO.tagged(hive, "deck:3") is None,
+          "F1(1): a jam and a lockout on one deck both stand behind its tag (%s); 3 gh on, the lockout over and the "
+          "Dynamo still jammed, deck 3 is still the player's (%s); unjammed, the tag lapses" % (both, still))
+
+
+@guarded
 def sec_record():
     print("-- the v2 record (ECONOMY 1.3), the levels message (P-2), deck 0 (F-7)")
     H = HS.stand_h()
@@ -1305,7 +1394,7 @@ def main():
     register_standins()
     try:
         for sec in (sec_e1, sec_e2, sec_e3, sec_e4, sec_e5, sec_e6, sec_e7, sec_e9, sec_e10, sec_e11, sec_beat2, sec_d3,
-                    sec_f1, sec_record):
+                    sec_f1, sec_f1_power, sec_record):
             sec()
     finally:
         forget_standins()
