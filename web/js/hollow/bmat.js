@@ -609,8 +609,8 @@ float pick4(vec4 v, int i) { return dot(v, vec4(equal(ivec4(i), ivec4(0, 1, 2, 3
 float zoneField(int slot, float z0, vec2 g, vec2 dgx, vec2 dgy) {
   float yl = GMY + (g.y - z0) * GU, xl = GMX + g.x * GU;
   if (yl < 0.0 || yl > GHALF || xl < 0.0 || xl > 32.0) return 0.0;
-  int layer = GL0 + slot / 8, half = (slot / 4) % 2;
-  vec2 uv = vec2(xl / 32.0, (float(half) * GHALF + clamp(yl, 0.5, GHALF - 0.5)) / 32.0);
+  int layer = GL0 + slot / 8, hb = (slot / 4) % 2;                   // (the layer's top or bottom half)
+  vec2 uv = vec2(xl / 32.0, (float(hb) * GHALF + clamp(yl, 0.5, GHALF - 0.5)) / 32.0);
   return pick4(textureGrad(uBio, vec3(uv, float(layer)), dgx * GU / 32.0, dgy * GU / 32.0), slot % 4);
 }
 float sdSeg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
@@ -884,10 +884,10 @@ export function setWord(dv, tokens) {
 // Every program the device materials make, as each is drawn: [material (a variant as 'name+DEFINE'), how: 'mesh',
 // 'inst' (instanced), 'instc' (instanced with a colour each), 'batch' (instanced with the batch columns), 'points',
 // 'crowd']. The materials of one family share a program (all lit materials one, glow, soft glow, corona, filaments and
-// haze one, both passes of glass, membrane and resin one each), so this is the whole budget: at most 32.
+// haze one, both passes of glass, membrane and resin one each), so this is the whole budget: 31 programs, at most 32.
 export const PROGRAM_FORMS = Object.freeze([
   ['chitin', 'mesh'], ['chitin', 'inst'], ['chitin+BATCH', 'batch'], ['flesh+BREATHE', 'mesh'], ['flesh+PERI', 'mesh'], ['bone+SKIN', 'mesh'], ['bone+GROW', 'mesh'],
-  ['glow', 'mesh'], ['glow', 'inst'], ['glow', 'instc'], ['glow+BATCH', 'batch'],
+  ['sinew+SWAY', 'mesh'], ['glow', 'mesh'], ['glow', 'inst'], ['glow', 'instc'], ['glow+BATCH', 'batch'], ['filament+SWAY', 'mesh'],
   ['glassF', 'mesh'], ['membF', 'mesh'], ['membF', 'instc'], ['membF+BREATHE', 'mesh'],
   ['fluid', 'mesh'], ['fluid', 'inst'], ['fluid+PERI', 'mesh'], ['vein', 'mesh'], ['glyph', 'mesh'], ['glyph', 'instc'],
   ['cryst', 'mesh'], ['cryst', 'instc'], ['tread', 'mesh'], ['tex', 'mesh'], ['pts', 'points'], ['crowd', 'crowd'], ['resinF', 'mesh'], ['gland', 'mesh'],
