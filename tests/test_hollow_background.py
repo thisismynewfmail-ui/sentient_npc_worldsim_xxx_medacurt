@@ -1299,6 +1299,21 @@ def sec_guards():
     check(px["occ"] == [None, None] and sorted(Bx.FREED) == sorted([(dead, "death"), (gone, "gone")]),
           "B4g: one who died in her place and one whose record is gone: the cursor freed both places, the kind's "
           "on_free called for each (%s)" % Bx.FREED)
+    # a woman who began to fail after her move was planned: of her fallbacks only the places of recovery - never the
+    # Maw, though the framework lets a failing woman pass through it (a passage)
+    maw = sorted(H.devices.devices_of(hive, "maw"), key=lambda d: d["id"])[0]
+    w9 = [o for o in sorted(H.devices.devices_of(hive, "cocoon"), key=lambda d: d["id"])[0]["occ"] if o][0]
+    free_px = [d for d in spare_px if None in devs[d]["occ"]][0]
+    k9 = BG.move(H, hive, w9, free_px, why="g", prio=1, fb=["maw", "cradle", "berth"], now=H.now() - 1000.0)
+    H.s.npcs.index[w9]["failing"] = {"v": "blood", "t": H.now()}
+    H.s.clock.t += 1.0
+    BG.cursor(H, hive, 1.0, H.now())
+    w9_at = where(H, w9)
+    H.s.npcs.index[w9].pop("failing", None)
+    check(isinstance(k9, dict) and None in maw["occ"] and w9_at and w9_at != maw["id"]
+          and (":cradle:" in w9_at or ":berth:" in w9_at),
+          "B4g: a woman who began to fail after her move was planned, the Maw first among her fallbacks: she lands in a "
+          "place of recovery (%s), not the Maw (a passage the framework lets her pass, never a fallback)" % w9_at)
 
 
 # ====================================================================== MSG the moves message (audit 2 #5)
