@@ -64,6 +64,7 @@ real large v2 hive.
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_background.py
 """
 import copy
+import gc
 import json
 import math
 import os
@@ -1604,6 +1605,18 @@ CPU = time.thread_time      # (the beat's own cost: the thread's CPU time - the 
                             # time is not the beat's; the wall clock is reported beside it)
 
 
+class QuietHeap:
+    """The heap the earlier sections left, collected and frozen (gc.freeze) while beats are timed: a collection of
+    their garbage is not the beat's cost.  The beats' own garbage is collected as in the game."""
+    def __enter__(self):
+        gc.collect()
+        gc.freeze()
+        return self
+
+    def __exit__(self, *a):
+        gc.unfreeze()
+
+
 def timed(H, hive, beats, dt, player):
     """`beats` beats of dt on the hive, the player at `player`: (mean, max) ms of a beat's CPU time, the cursor's
     mean, and the wall clock's (mean, max)."""
@@ -1640,6 +1653,11 @@ def sec_b6():
     t0 = time.perf_counter()
     H, hive, ids = large_hive(n=110)
     built = time.perf_counter() - t0
+    with QuietHeap():
+        _b6(H, hive, ids, built)
+
+
+def _b6(H, hive, ids, built):
     n = len(hive["devices"])
     held = sum(1 for d in hive["devices"].values() for o in d["occ"] if o)
     x0, z0, x1, z1 = hive["bounds"]
@@ -1681,6 +1699,11 @@ def sec_b6_three():
     H, a, ia = large_hive(n=110, seed=9)
     H, b, ib = large_hive(n=110, seed=10, H=H, hid="h2", at=(420, 60, 0))
     H, c, ic = large_hive(n=110, seed=11, H=H, hid="h3", at=(0, 60, 380))
+    with QuietHeap():
+        _b6_three(H, a, b, c)
+
+
+def _b6_three(H, a, b, c):
     x0, z0, x1, z1 = a["bounds"]
     H.s.player.pos = [(x0 + x1) / 2.0, a["y"] - 13.0, (z0 + z1) / 2.0]
     tiers = [BG.tier(H, hv) for hv in (a, b, c)]
