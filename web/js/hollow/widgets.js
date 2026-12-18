@@ -29,7 +29,7 @@ export const VEIN = { haem: '#c0303a', plasma: '#e8c070', silk: '#f0b8a0', ichor
   water: '#7fc8ff', pneuma: '#d8f0ff', optic: '#1e4a32', nerve: '#e8f0ff', power: '#80ffb0', torque: '#d9cfb6', calm: '#c8b8ff' };
 const BONE = '#d9cfb6', DIMBONE = '#8f8670', GREEN = HIVE_GLOW;
 const VIT = {
-  hr: ['Pulse', 'bpm', 0], bp: ['Blood pressure', 'mmHg', 0], spo2: ['Oxygen', '%', 0], temp: ['Temperature', '\u00b0C', 1],
+  hr: ['Pulse', 'bpm', 0], bp: ['Pressure', 'mmHg', 0], spo2: ['Oxygen', '%', 0], temp: ['Temperature', '\u00b0C', 1],
   pain: ['Pain', '%', -1], stress: ['Stress', '%', -1], con: ['Awareness', '%', -1], fear: ['Fear', '%', -1],
   energy: ['Energy', '%', -1], thirst: ['Thirst', '%', -1], hunger: ['Hunger', '%', -1], blood: ['Blood kept', '%', -1],
 };
@@ -503,7 +503,7 @@ function mkVitals(spec, ctx) {
   el.append(banner, monRow, beyond, grid);
   show(beyond, false);
   let hz = 0, failing = false, acc = 1;
-  const N = 100, pts = new Array(N + 1);
+  const N = 100;
   const beat = (p) => {           // one beat's shape over a phase 0..1: a small P, the QRS spike, a rounded T
     if (p < 0.1) return 0.12 * Math.sin(p / 0.1 * Math.PI);
     if (p < 0.16) return 0;
@@ -555,14 +555,15 @@ function mkVitals(spec, ctx) {
       acc = 0;
       const span = 4;                       // seconds across the strip
       const sx = ((now % span) / span) * 200;
+      let ptsS = '';
       for (let i = 0; i <= N; i++) {
         const x = (i / N) * 200;
+        if (Math.abs(x - sx) < 6) continue;  // (the gap erasing round the sweep)
         const back = x <= sx ? (sx - x) / 200 * span : (sx - x + 200) / 200 * span;
-        const t = now - back;
-        const y = 22 - 18 * beat(((t * hz) % 1 + 1) % 1);
-        pts[i] = x.toFixed(1) + ',' + (Math.abs(x - sx) < 6 ? 'NaN' : y.toFixed(1));
+        const y = 22 - 18 * beat((((now - back) * hz) % 1 + 1) % 1);
+        ptsS += (ptsS ? ' ' : '') + x.toFixed(1) + ',' + y.toFixed(1);
       }
-      trace.setAttribute('points', pts.filter((p) => !p.endsWith('NaN')).join(' '));
+      trace.setAttribute('points', ptsS);
       sweep.setAttribute('x1', sx.toFixed(1));
       sweep.setAttribute('x2', sx.toFixed(1));
     },
@@ -2143,8 +2144,11 @@ const CSS = `
 .hv-alien .hv-glyphs { color: var(--hv-green); opacity: .78; }
 .hv-alien b { font: 600 11px var(--head); font-style: normal; color: var(--hv-bone); letter-spacing: 1.2px; }
 .hv-hivename { margin-left: auto; font: 10px var(--font); text-transform: uppercase; letter-spacing: 1.4px; color: #6c6555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
-.hv-lamps { display: flex; gap: 14px; margin: 5px 0 2px; flex-wrap: wrap; }
-.hv-headrow { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; }
+.hv-lamps { display: flex; gap: 14px; margin: 5px 0 0; flex-wrap: wrap; }
+.hv-headrow { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; margin-top: 3px; }
+.hv-headside { min-width: 0; display: flex; flex-direction: column; }
+.hv-headside > .hv-lamps { padding-top: 5px; border-top: 1px solid rgba(217,207,182,.08); }
+.hv-who:empty + .hv-lamps { border-top: 0; padding-top: 0; }
 .hv-headgauges { display: flex; gap: 2px; }
 .hv-headgauges:empty { display: none; }
 .hv-who { min-width: 0; }
@@ -2153,7 +2157,7 @@ const CSS = `
 .hv-whodoing { font: italic 12px var(--head); color: #cfc6ad; line-height: 1.25; margin-top: 1px; }
 .hv-whoempty { font: italic 12.5px var(--head); color: var(--hv-dim); }
 .hv-who .hv-failing { margin: 4px 0 0; }
-.hv-desc { font: 11.5px/1.36 var(--head); color: #a39a82; margin-top: 4px; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hv-desc { font: 11.5px/1.36 var(--head); color: #a39a82; margin-top: 3px; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 .hv-desc.open { -webkit-line-clamp: unset; display: block; }
 /* ---- the tabs: vertebrae */
 .hv-tabs { flex: none; display: flex; gap: 3px; padding: 7px 14px 0 16px; }

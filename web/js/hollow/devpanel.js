@@ -614,7 +614,7 @@ class DevicePanel {
     this.descEl = h('div', { class: 'hv-desc', title: 'What it does' });
     this.descEl.addEventListener('click', () => this.descEl.classList.toggle('open'));
     this.headEl = h('div', { class: 'hv-head' }, h('div', { class: 'hv-alien' }, this.alienG, this.alienName, this.alienTr, this.hiveName),
-      this.lampsEl, h('div', { class: 'hv-headrow' }, this.gaugesEl, this.whoEl), this.headMore, this.descEl);
+      h('div', { class: 'hv-headrow' }, this.gaugesEl, h('div', { class: 'hv-headside' }, this.whoEl, this.lampsEl)), this.headMore, this.descEl);
     this.tabsEl = h('div', { class: 'hv-tabs', role: 'tablist', 'aria-label': 'Panel' });
     this.scrollEl = h('div', { class: 'hv-scroll' });
     this.resultEl = h('div', { class: 'hv-result', role: 'status', 'aria-live': 'polite' });
@@ -745,7 +745,6 @@ class DevicePanel {
     if (code === 'holding') { this._result(sstr(m.text, 160) || 'Hold it...', true); return; }
     if (code === 'stale') this._result(sstr(m.text, 160) || 'The panel had changed: look again.', false);
     else this._result(sstr(m.text, 160) || (m.ok ? 'Done.' : 'Nothing happens.'), !!m.ok);
-    if (code === 'ok' && rec) this._sound('thrum');
   }
 
   // hdev_found: the census answers (the find widget's)
@@ -1432,7 +1431,7 @@ class DevicePanel {
     if (this.hold) {
       const p = Math.min(1, (now - this.hold.t0) / Math.max(0.05, this.hold.need || 1));
       this._ring(p);
-      if (p >= 1 && !this.hold.full) { this.hold.full = true; this._sound('thrum'); }
+      if (p >= 1 && !this.hold.full) this.hold.full = true;
     }
     // acts unanswered for 2 s: the control comes back, and says so
     for (const [rid, rec] of this.acts) {
