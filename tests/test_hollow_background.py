@@ -7,14 +7,15 @@
   B2   the cursor: a game day of 1 s beats in slices = the same day with every device worked every beat (WP-05's stub)
        within 1 % - every stock, device output and session, the banks and lines, and the women's bodies; and where the
        stub itself is off (the v1 loom's and Dynamo's strain, rounded to 1e-4 at every 1 s call) the slices keep the
-       closed form
+       closed form; long turns (a device worked after a gap) in their steps = turns of 20 s, the ledger held still
   EQ   the same rules near, far and remote: one hive, its moves scripted alike, a game day at 1 s (sliced) and at the
        cadences the tiers are run at (far and remote: 20 s) - along the day every 120 clock s within B-EQ's tolerances
        (stocks 15 %, staffing 10 %; after a 4.8 gh start-up, reported), and at the end every stock, output and session
        within 1 %, the banks and lines 0.01, the bodies 0.005; the same women in the same places, every move done
        within one beat of its ETA.  ECONOMY 9.1's 120 s remote beat is run beside them as an expected failure: the
        ledger's per-beat rules make it another hive along the day (the end of the day alone hides it); and even then
-       the hive lives its day (not frozen)
+       the hive lives its day (not frozen).  The player stays away in every run: EQ compares the beats, not the near
+       tier's gallery or the ambient and social switches (WP-24's; the world's B-EQ is WP-30's)
   B-EQ the design's horizon (ECONOMY 9.5, 11): D6's hive for 3 game days near, far and remote as run - stocks within
        15 % and staffing within 10 % every 120 clock s, the same women in the same places at the end; the 120 s beat an
        expected failure (13 places held by someone else after 3 days, a deck failed)
@@ -30,8 +31,9 @@
        captive); never onto a dark deck (D3) - the fallbacks, else she stays; orders for women out of the world
        adopted as moves
   B4c  her own clock: women who left the world (left_world) into places whose landings were due before - one into the
-       device, one out of it - keep the clock they left with (spans from that moment, back to back); on_return brings
-       her place's work on her up to the moment she comes in
+       device, one out of it - keep the clock they left with (spans from that moment, back to back), and each place is
+       worked to the ETA with whom it held, from it with whom it holds; on_return brings her place's work on her up to
+       the moment she comes in
   B4p  a move from a pen end to end (legs from the pen's door, off its list, her clock from the ETA); a move gone stale
        is dropped - she was let go (no move re-takes a loose woman out of the world) or another hand moved her
   B4g  a broken or switched-off target refuses a move; a landing whose reserved slot is held for another woman's move
@@ -138,7 +140,10 @@ class Bx(D.Kind):
                 ECO.put(hive, res, q, dev)
         st = dev.setdefault("st", {})
         st["run"] = st.get("run", 0.0) + dtc
+        Bx.WORK.append((dev.get("id"), now - dtc, now, sum(1 for o in dev.get("occ") or () if o)))
         return False
+
+    WORK = []                                       # (device, from, to, how many it held): every span of its work
 
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
         med = sm.setdefault("med", {})
@@ -506,6 +511,30 @@ def sec_b2():
           "B2: on the loom the slices keep the closed form (strain %.4f, exact %.4f after %.0f gh); the stub's 1 s "
           "calls lose the drift's fraction to the loom's rounding (%.4f) - why B2 compares the kinds the stub gets "
           "right" % (got[0], exact, hrs, got[1]))
+    # a long turn (a device worked after a gap: one-day steps, flush, ECONOMY 9.1's remote beat) is worked in steps so
+    # a kind's own decisions on her (the loom's pace from her strain, the Dynamo's walkers) come at close to the 20 s
+    # granularity: with the ledger held still (no settle between), every device's 120 s turns = six turns of 20 s each
+    # within 1 % - every output, session and body (one step a turn loses the loom's pace)
+    H2, hive2, ids2 = small_hive(n=30, kinds=EQ_KINDS, extra=EQ_EXTRA)
+    with Frozen():
+        HS.run(H2, hive2, 300.0, dt=20.0)
+
+    def turns(turn, rounds=10):
+        H = HS.clone(H2)
+        hv = H.hives["h1"]
+        t = H.now()
+        for r in range(rounds * int(120.0 / turn)):
+            t += turn
+            H.s.clock.t = t
+            for did in sorted(hv["devices"]):
+                BG.work_one(H, hv, hv["devices"][did], t)
+        return snap(H, hv, ids2)
+    short, long_ = turns(20.0), turns(120.0)
+    wl = worst(short, long_, rel=0.01, abs_={"med": 0.005, "bank": 0.01, "line": 0.01, "lumen": 0.1})
+    check(all(w[4] <= 1.0 for w in wl),
+          "B2: long turns in their steps (120 s turns in %d steps) = six turns of 20 s each, the ledger held still - "
+          "every output, session and body within 1 %% over a game day, %d values; worst: %s"
+          % (max(1, min(BG.SUB_MAX, int(120.0 / BG.CURSOR_FULL + 0.5))), len(short), fmt(wl)))
 
 
 # ====================================================================== EQ near, far and remote
@@ -1117,6 +1146,7 @@ def sec_clocks():
         H.s.npcs.active.pop(nid, None)
         BG.left_world(H, nid, t_lw)
     Bx.LOG.clear()
+    del Bx.WORK[:]
     H.s.clock.t = t0 + 12.0
     with Frozen():
         BG.cursor(H, hive, 1.0, H.now())            # (the landings: X and Y worked to the ETAs first)
@@ -1136,6 +1166,18 @@ def sec_clocks():
           "moment they left, back to back, never over the time the world ticked them (%s, %s); the movers' own spans "
           "switch exactly at their ETAs (%s; %s)" % (t_lw - t0, fmt_spans(sa, t0), fmt_spans(sa2, t0),
                                                      fmt_spans(sb, t0), fmt_spans(sc, t0)))
+    # the places' own work across the landings: each worked to the ETA with whom it held, from it with whom it holds
+    # (X: one woman to 5 s, two from it; Y: two to 6 s, one from it) - not the whole turn with the new occupancy
+    def split_ok(did, eta, before, after):
+        sp = sorted((a, b, n) for d, a, b, n in Bx.WORK if d == did)
+        return (bool(sp) and any(abs(b - eta) < 1e-6 for a, b, n in sp)
+                and all(n == before for a, b, n in sp if b <= eta + 1e-6)
+                and all(n == after for a, b, n in sp if a >= eta - 1e-6) and sp[-1][2] == after)
+    work_ok = split_ok(X["id"], t0 + 5.0, 1, 2) and split_ok(Y["id"], t0 + 6.0, 2, 1)
+    check(work_ok, "B4c: the places' own work across the landings - the one moved into worked to 5 s with the one "
+          "woman it held, from 5 s with both; the one moved out of to 6 s with both, from 6 s with one (%s; %s)"
+          % ([(round(x - t0, 1), round(y - t0, 1), n) for d, x, y, n in sorted(Bx.WORK) if d == X["id"]][:3],
+             [(round(x - t0, 1), round(y - t0, 1), n) for d, x, y, n in sorted(Bx.WORK) if d == Y["id"]][:3]))
     # on_return: she comes into the world with her place last worked 15 s before - its work on her brought up to the
     # moment she comes in (the framework's catch_up takes her body from there); none while she is in the world
     t_w = H.now()
