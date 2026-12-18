@@ -13,6 +13,7 @@ is pushed to `claude/bold-tesla-5qkxg2` remains).
 | `kit/bin/hrun`, `kit/bin/owncheck.py` | the run wrapper (lanes, locks, logs; plan Appendix C) and the file-ownership check |
 | `kit/recover.sh` | after a container restart: saves every package worktree's uncommitted work as a signed WIP commit, lists heads and reports |
 | `kit/sync_kit.sh` | refreshes this folder from the coordinator's scratchpad before each push |
+| `kit/backup_wip.sh`, `kit/backup_loop.sh` | the backup of the work in flight to the `claude/bold-tesla-5qkxg2-wip/*` branches (below) |
 | `kit/plan/`, `kit/design_tools/` | the planners' data and prototypes the design set refers to (`proto_amended/`, `check_selection.py`, ...) |
 | `runs/<package>/` | each merged package's builder report, verdict, repair notes and `doc_delta.md` (the docs text the phase closers and WP-Z5 fold into the shipped docs) |
 
@@ -36,8 +37,8 @@ is pushed to `claude/bold-tesla-5qkxg2` remains).
    mkdir -p $F/design/tools $F/plan/bin $F/runs $F/out $F/tmp
    cp -r docs/factory-design/design/. $F/design/ && cp $K/kit/design_tools/*.py $F/design/tools/
    cp docs/factory-design/architecture_brief.md $F/ && cp docs/factory-design/maps/map_*.md $F/
-   cp $K/kit/fp_packages.js $K/kit/recover.sh $K/kit/sync_kit.sh $K/README.md $F/plan/ && mv $F/plan/README.md $F/plan/RESUME.md
-   cp $K/kit/bin/hrun $K/kit/bin/owncheck.py $F/plan/bin/ && chmod +x $F/plan/bin/hrun $F/plan/recover.sh $F/plan/sync_kit.sh
+   cp $K/kit/*.js $K/kit/*.sh $K/README.md $F/plan/ && mv $F/plan/README.md $F/plan/RESUME.md
+   cp $K/kit/bin/hrun $K/kit/bin/owncheck.py $F/plan/bin/ && chmod +x $F/plan/bin/hrun $F/plan/*.sh
    cp -r $K/kit/plan/. $F/plan/ && cp -r $K/runs/. $F/runs/ && cp $K/STATUS.md $F/runs/STATUS.md
    ```
 4. Check commit signing (`git config commit.gpgsign` is `true`; every commit must carry a `gpgsig` header) and the
@@ -50,9 +51,31 @@ is pushed to `claude/bold-tesla-5qkxg2` remains).
    every phase or wave boundary merge `factory` into `claude/bold-tesla-5qkxg2`, run the quick suites there, refresh this
    kit (`kit/sync_kit.sh`, committed on the trunk first so both trees stay equal) and push.
 
-Work that was in flight when a pause began (built or half-built packages not yet merged) is not in this branch; its
-package is rebuilt from its plan section (the builders commit early, so a resumed container that still has the local
-branches loses nothing - run `kit/recover.sh` first).
+## Work in flight: the backup branches
+
+With the owner's approval (Dec 18) the work in flight is backed up to GitHub every 15 minutes by `kit/backup_loop.sh`
+(one pass: `kit/backup_wip.sh`; committed state only, never forced, a branch with an unsigned commit skipped):
+
+| local branch | backup on GitHub |
+|---|---|
+| `factory` (the trunk, which runs ahead of the last push between waves) | `claude/bold-tesla-5qkxg2-wip/factory` |
+| `factory-gen` (WP-02, until it merges) | `claude/bold-tesla-5qkxg2-wip/wp02` |
+| `fp/<id>` (every package not yet merged into the trunk) | `claude/bold-tesla-5qkxg2-wip/<id>` |
+
+To resume after a pause that fell mid-wave, restore them before step 5:
+```
+git fetch origin '+refs/heads/claude/bold-tesla-5qkxg2-wip/*:refs/remotes/origin/wip/*'
+git branch -f factory origin/wip/factory            # if it is ahead of the trunk recreated in step 2 (it normally is)
+for r in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin/wip/ | grep -v '/factory$'); do
+  id=${r##*/}; b=fp/$id; [ "$id" = wp02 ] && b=factory-gen
+  git branch -f "$b" "$r" && git worktree add ".claude/worktrees/fp-$id" "$b"     # (WP-02's worktree: factory-gen)
+done
+```
+then relaunch each such package with a `resume` note (the builder reads its own commits and `runs/<id>/` first and
+finishes the work; a package whose builder had finished gets `prebuilt` and goes straight to verification). Uncommitted
+work from the last minutes before the pause is the only thing a pause can lose; in a container that survived (a
+restart, not a wipe) run `kit/recover.sh` first, which commits it as signed WIP. After a package is merged, its backup
+branch is left as it is (it is contained in the trunk's); the owner decides when to delete the backup branches.
 
 ## Ground rules every agent gets (plan section 5)
 

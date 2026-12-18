@@ -1,7 +1,8 @@
 # STATUS (coordinator)  -  trunk: factory @ 818aa45  -  merges in .claude/worktrees/factory-trunk
 
 factory = 2ace123 + WP-01 + WP-07 (e814499) + WP-03 + WP-04 (5444a31) + WP-08 (62952b1) + WP-09 (feec39f) + WP-05 (818aa45)
-MAINLINE claude/bold-tesla-5qkxg2 = cb4a051 (merge of factory feec39f) PUSHED 02:2x UTC Dec 18.
+MAINLINE claude/bold-tesla-5qkxg2 = e3ee924 (merge of factory 0f21b49 = 818aa45 + resume kit) PUSHED ~03:05 UTC Dec 18.
+(earlier push: cb4a051 = factory feec39f, ~02:25 UTC)
 Trunk quick suites at feec39f (02:15 UTC Dec 18): registry, words, panel_math, devices, lines, captive_mind --no-world,
 work_devices --unit, safety --unit, people --no-browser, compat - all rc 0.
 
@@ -21,12 +22,22 @@ work_devices --unit, safety --unit, people --no-browser, compat - all rc 0.
 | wp12 | CLIENT | BUILDING (wf wlb24cl01) | fp/wp12 from feec39f | reads fp/wp11 read-only; NPC stand panel is the reference |
 | wp17 | ECON | BUILDING (wf wn9ycbusx, run wf_dcb70bd0-bcc) | fp/wp17 from 818aa45 | background sim |
 
-## Running workflows (for recovery after a restart: plan/recover.sh, then journals)
+## Running workflows (for recovery after a restart: plan/recover.sh, then journals, then restart plan/backup_loop.sh)
 - wyf88fmmw  (WP-02 resume)            run wf_3e318ebe-e1e      -> verify running in v-wp02
 - wkwabn8qg  (WP-10, WP-11)            run wf_d457ded4-e07      -> wp10 building; wp11 verify in v-wp11
 - wlb24cl01  (WP-06, WP-12)            run wf_6aa45899-d45
 - wn9ycbusx  (WP-17)                   run wf_dcb70bd0-bcc
 - (done) wlshn3szd WP-05 -> merged; w8nbpas30 WP-08/09 -> merged
+
+## Push routine (owner's request: push per wave, and survive a pause of days at a wave boundary)
+1. plan/sync_kit.sh (refreshes docs/factory-build in the trunk worktree: README/RESUME, STATUS, kit, merged packages' reports)
+2. commit docs/factory-build on factory (signed)  3. merge factory into mainline (--no-ff -S)  4. quick suites on mainline
+5. signatures of every unpushed commit  6. push claude/bold-tesla-5qkxg2 (retry with backoff; never force).
+Pushes: every verified phase (I-A..I-E) and device wave (D1..D6), Z, plus interim pushes of verified packages.
+BACKUPS (owner approved Dec 18, 'Back up WIP branches'): plan/backup_loop.sh runs plan/backup_wip.sh every 15 min:
+factory -> claude/bold-tesla-5qkxg2-wip/factory, factory-gen -> .../wp02, unmerged fp/<id> -> .../<id>; committed state
+only, never forced, unsigned skipped; log runs/backup.log. Background task biypasd4b (2 h limit) - RESTART it when it
+ends and after every container restart (after recover.sh). Never delete the backup branches without the owner.
 
 ## Next rounds
 - After WP-02 verified: MG1 (merge factory-gen into factory; check test_hive_v1_pin, test_hollow heavy).
