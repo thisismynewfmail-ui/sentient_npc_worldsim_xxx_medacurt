@@ -152,7 +152,8 @@ def _bundle_ok(b):
         return _bundle()
     n = b.get("n") if isinstance(b.get("n"), dict) else {}
     n = {str(k): _fin(v) for k, v in n.items() if _fin(v) > 1e-9}
-    q = [it for it in (_item_ok(dict(x)) for x in (b.get("q") or ()) if isinstance(x, dict)) if it is not None]
+    q = b.get("q") if isinstance(b.get("q"), list) else []
+    q = [it for it in (_item_ok(dict(x)) for x in q if isinstance(x, dict)) if it is not None]
     return {"n": n, "q": q}
 
 
@@ -755,6 +756,13 @@ def take(hive, key, n, why="use", out=None):
         return 0
     v2 = is_v2(hive)
     got = 0
+    if key == "bait":
+        if not v2:
+            return 0
+        srt = _st(hive)["sorted"]
+        return _hoard_pop(hive, lambda s, i: i < srt and klass(s) == "bait", n, out)
+    if key == "hoard":
+        return _hoard_pop(hive, lambda s, i: True, n, out)
     if key in K.STOCKS or key == "water":
         if v2 and key not in COUNTERS:
             unit = ITEM_OF.get(key, (None, 1.0))[1]
@@ -770,13 +778,6 @@ def take(hive, key, n, why="use", out=None):
                 srt = _st(hive)["sorted"]
                 got += _hoard_pop(hive, lambda s, i: i >= srt and klass(s) == key, n - got, out)
         return got
-    if key == "bait":
-        if not v2:
-            return 0
-        srt = _st(hive)["sorted"]
-        return _hoard_pop(hive, lambda s, i: i < srt and klass(s) == "bait", n, out)
-    if key == "hoard":
-        return _hoard_pop(hive, lambda s, i: True, n, out)
     got = _hoard_pop(hive, lambda s, i: s.get("k") == key, n, out)
     if got < n and v2:
         pr = product({"k": key})

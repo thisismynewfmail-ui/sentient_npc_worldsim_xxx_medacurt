@@ -1,0 +1,938 @@
+"""Logistics v2 on stand-ins (economy_minds.md 2.8 and 11 E8; plan.md WP-15's acceptance): a few cells of a fake world,
+no game, under 3 s.
+
+  L0  v1 unchanged: a v1 hive's store (vaults, then the queue), flush, drop_on_line (watched: onto the belt; far:
+      a vault), belts at 1.1 b/s and the gullet into a vault; its watch radius and one 60 m sweep; none of the v2 API
+      touches it.  A gen-2 hive with no ledger yet keeps v1's paths with WP-02's hand-off: its belt lines swept where
+      they lie, its watch radius its reach + 30
+  L1  trays: put() into the kind's tray up to its TRAY_MAX (a full tray spills, counted), else into the bank; fluids
+      by vein; the belts carry whole units to the deck's gullet within the beat (fractions stay); under torque 0.3
+      the trays wait (watched) and empty themselves out of sight after TRAY_H (a loom's 3 gh); collect(); a tray of
+      bands is no goods
+  L2  belts by torque: (0.4 + 1.0 torque) x (0.9 + 0.1 rhythm) blocks a second, standing under 0.3; step() moves an
+      item at that speed
+  L3  gullets per deck: an item reaching a deck's gullet joins that deck's gullet; deck 1's is home at once
+  L4  goods capsules by pneuma: 0.004 a crate of 6 units while pneuma >= 0.3, home after their ride (nothing banked
+      before); under 0.3 the crates wait, the Drones carry them by the stairs out of sight (a crate a trip, 2 / 3 gh a
+      round trip a Drone), never while the player watches (their chore); haul() and arrive(); the capsule's fx
+  L5  the Vault Hall mirror: the chests show VAULT_LAYOUT; written only while as last written; a taken stack is
+      reconciled - the stock debited, counted, tagged (F1(1)), raise_alarm("loot", 0.03, by=player, pos=chest) at most
+      once in 30 real s, none in creative mode (the stock still debited); what the player put in becomes the hive's;
+      the reserve gate (lumen above the care reserve - audit D3 -, salt and haem above theirs, nothing in a care debt);
+      a broken vault spills what it showed; the chest the player has open is never written; old contents migrate
+  L6  the hoard: by identity, FIFO, 400 stacks; the router (food, tools, medicine, coins, the hive's products; bait
+      and the rest kept, sorted) within its budget, the routed identities kept (64); the Drones' sort out of sight,
+      none while a Lexicon Well answers
+  L7  the vault-read API: stock_items and take (reserves, care debts, the commonest stones first, items by identity)
+  L8  a v2 hive's store and drop_on_line; the standing belt's goods; the pipeline (in transit, never drawable); the
+      hive's items left on a belt out of sight delivered; a junk save made sane; the timing
+
+    PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_logistics.py
+"""
+import json
+import math
+import os
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+sys.dont_write_bytecode = True
+
+import hollowstand as HS                                    # noqa: E402
+from sentient.hollow import economy as ECO                 # noqa: E402
+from sentient.hollow import logistics as L                 # noqa: E402
+from sentient.items import items as I                      # noqa: E402
+from sentient.world import blocks as B                     # noqa: E402
+
+FAILS = []
+GH = ECO.GAME_HOUR
+OFF = (0, 60, 0)                    # where the stand-in v2 hive stands (hollowstand.v2_hive's default)
+FAR = (4000.5, 61.0, 4000.5)
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what)
+    if not ok:
+        FAILS.append(what)
+    return ok
+
+
+def guarded(fn):
+    def run(*a, **kw):
+        try:
+            return fn(*a, **kw)
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            check(False, "%s ran (%s: %s)" % (fn.__name__, type(e).__name__, e))
+    run.__name__ = fn.__name__
+    return run
+
+
+def near(a, b, ab=1e-6):
+    return abs(a - b) <= ab
+
+
+# ====================================================================== a few cells of a world
+class World:
+    """Blocks and tiles by position in the loaded chunks; anything else is unloaded (None)."""
+    def __init__(self):
+        self.blocks, self.metas, self.tiles = {}, {}, {}
+        self.loaded = set()
+        self.writes = []
+
+    def load(self, x, z):
+        self.loaded.add((int(x) >> 4, int(z) >> 4))
+
+    def unload(self, x, z):
+        self.loaded.discard((int(x) >> 4, int(z) >> 4))
+
+    def _in(self, x, z):
+        return (int(x) >> 4, int(z) >> 4) in self.loaded
+
+    def put(self, c, bid, meta=0, tile=None):
+        c = (int(c[0]), int(c[1]), int(c[2]))
+        self.load(c[0], c[2])
+        self.blocks[c] = bid
+        self.metas[c] = meta
+        if tile is not None:
+            self.tiles[c] = tile
+
+    def get(self, x, y, z):
+        if not self._in(x, z):
+            return None
+        return self.blocks.get((int(x), int(y), int(z)), 0)
+
+    def get_meta(self, x, y, z):
+        return self.metas.get((int(x), int(y), int(z)), 0)
+
+    def get_tile(self, x, y, z):
+        if not self._in(x, z):
+            return None
+        return self.tiles.get((int(x), int(y), int(z)))
+
+    def set_tile(self, x, y, z, data):
+        if not self._in(x, z):
+            return False
+        self.tiles[(int(x), int(y), int(z))] = data
+        return True
+
+    def update_tile(self, x, y, z, data, notify=True):
+        if not self.set_tile(x, y, z, data):
+            return False
+        self.writes.append((int(x), int(y), int(z)))
+        return True
+
+
+class Ent:
+    _n = [0]
+
+    def __init__(self, item, pos, vel=None, owner=None):
+        Ent._n[0] += 1
+        self.id = "e%d" % Ent._n[0]
+        self.item, self.pos, self.owner = dict(item), list(pos), owner
+        self.vel = list(vel or (0.0, 0.0, 0.0))
+        self.rest = True
+
+
+class Entities:
+    def __init__(self):
+        self.items = {}
+
+    def drop(self, item, pos, vel=None, owner=None, delay=0.6, thrown_by=None):
+        e = Ent(item, pos, vel, owner)
+        self.items[e.id] = e
+        return e
+
+    def near(self, pos, radius):
+        r2 = radius * radius
+        return [e for e in self.items.values() if sum((e.pos[k] - pos[k]) ** 2 for k in range(3)) <= r2]
+
+    def remove(self, eid):
+        return self.items.pop(eid, None)
+
+
+def wv(c):
+    return [c[0] + OFF[0], c[1] + OFF[1], c[2] + OFF[2]]
+
+
+BELT, GULLET, VAULT = L.BELT, L.GULLET, L.VAULT
+LINE2 = [[74, -25, z, B.S] for z in range(10, 31)]            # hive2/deck2.py: x 74 flowing south into gullet_d2
+LINE3 = [[x, -36, -12, B.W] for x in range(30, 9, -1)]        # hive2/deck3.py: z -12 flowing west into gullet_d3
+
+
+def chest():
+    return {"type": "chest", "inv": [None] * 27, "owner": None, "plot": "hive"}
+
+
+def rig(kinds=None, player=FAR):
+    """A stand-in H with a fake world and its v2 hive: the plan meta's vaults, gullets, stations and decks in world
+    cells, deck 2's and deck 3's belt lines as hive2 lays them, every block in loaded chunks."""
+    H = HS.stand_h()
+    H.s.world = World()
+    H.s.entities = Entities()
+    H.s.player.pos = list(player)
+    hive = HS.v2_hive(H, kinds=kinds)
+    plan = HS.load_plan()
+    a = hive["a"]
+    a["gullets"] = [{"id": g["id"], "deck": g["deck"], "a": wv(g["a"]), "s": wv(g["s"]), "dock": wv(g["dock"])}
+                    for g in plan["gullets"]]
+    a["stations"] = [{"dev": "%s:%s" % (hive["id"], st["dev"]), "deck": st["deck"], "name": st["name"],
+                      "dock": wv(st["dock"]), "stand": wv(st["stand"]), "run": st.get("run")} for st in plan["stations"]]
+    a["belt_lines"] = [{"id": "belt_d2", "deck": 2, "gullet": wv([74, -25, 31]),
+                        "cells": [wv(c[:3]) + [c[3]] for c in LINE2]},
+                       {"id": "belt_d3", "deck": 3, "gullet": wv([9, -36, -12]),
+                        "cells": [wv(c[:3]) + [c[3]] for c in LINE3]}]
+    a["belts"] = [c for ln in a["belt_lines"] for c in ln["cells"]]
+    w = H.s.world
+    for c in a["belts"]:
+        w.put(c, BELT, c[3])
+    for g in a["gullets"]:
+        w.put(g["a"], GULLET, 0, chest())
+    for c in a["vaults"]:
+        w.put(c, VAULT, B.W, chest())
+    return H, hive
+
+
+def lg_of(hive):
+    return L._st(hive)
+
+
+def watch(H, at=(10.5, 61.0, 10.5)):
+    H.s.player.pos = list(at)
+
+
+def hall(H, hive):
+    v = hive["a"]["vaults"]
+    H.s.player.pos = [v[0][0] - 1.5, v[0][1] + 0.0, v[0][2] + 3.5]
+
+
+def tile_of(H, c):
+    return H.s.world.get_tile(c[0], c[1], c[2])
+
+
+def inv_count(t, key, **flags):
+    return sum(int(s["n"]) for s in (t or {}).get("inv") or () if s and s["k"] == key
+               and all(s.get(f) == v for f, v in flags.items()) and (flags or "geode" not in s))
+
+
+class Alarms:
+    """alien_mind.on_alarm recorded (raise_alarm's door reaches it only when the level rose)."""
+    def __enter__(self):
+        from sentient.hollow import alien_mind as AM
+        self.AM, self.was, self.calls = AM, AM.on_alarm, []
+        AM.on_alarm = lambda H, hive, why, nid, by, pos=None: self.calls.append((why, by, pos))
+        return self
+
+    def __exit__(self, *a):
+        self.AM.on_alarm = self.was
+
+
+# ====================================================================== L0 v1 unchanged
+@guarded
+def sec_v1():
+    H = HS.stand_h()
+    H.s.world = World()
+    H.s.entities = Entities()
+    hive = HS.v1_hive(H, a={"vaults": [[58, 52, 3], [58, 52, 4]], "belts": [[10, 50, 0, B.E], [11, 50, 0, B.E]],
+                            "gullet": [12, 50, 0]}, vault_q=[])
+    w = H.s.world
+    for c in hive["a"]["vaults"]:
+        w.put(c, VAULT, B.W, None)
+    for c in hive["a"]["belts"]:
+        w.put(c, BELT, c[3])
+    w.put(hive["a"]["gullet"], GULLET, 0, chest())
+    lg = H.logi
+    check(not L.is_v2(hive) and lg.watch_r(hive) == 96.0 and lg.sweeps(hive) == [((0, 60, 0), 60.0)]
+          and L.belt_speed(hive) == 1.1,
+          "v1: no ledger - watch radius 96, one 60 m sweep round the centre, belts at 1.1 b/s")
+    lg.store(hive, [I.make("bread", 3), I.make("gem_ruby", 2)])
+    t = tile_of(H, (58, 52, 3))
+    check(t is not None and t.get("plot") == "hive:h1" and t.get("owner") is None and inv_count(t, "bread") == 3
+          and inv_count(t, "gem_ruby") == 2 and hive["vault_q"] == [] and "mir" not in t,
+          "v1 store: into the first loaded vault (plot hive:h1, owner none, no mirror record), nothing queued")
+    w.unload(58, 3)
+    lg.store(hive, [I.make("rope", 2)])
+    check(hive["vault_q"] == [I.make("rope", 2)], "v1 store: a vault's chunk unloaded - the goods wait in the queue")
+    w.load(58, 3)
+    H.s.tick_n = 1000
+    lg.step(0.05)
+    check(hive["vault_q"] == [] and inv_count(tile_of(H, (58, 52, 3)), "rope") == 2,
+          "v1 flush (every 5 real s in step): the queue into the vaults once their chunk is loaded")
+    H.s.player.pos = [5.0, 61.0, 5.0]
+    ok = lg.drop_on_line(hive, I.make("gem_topaz", 1), near=[10, 52, 1])
+    es = list(H.s.entities.items.values())
+    check(ok is True and len(es) == 1 and es[0].pos == [10.5, 51.05, 0.5] and es[0].owner == "hive:h1",
+          "v1 drop_on_line watched: the gem onto the nearest belt (owned by the hive)")
+    H.s.player.pos = list(FAR)
+    ok = lg.drop_on_line(hive, I.make("gem_diamond", 1), near=[10, 52, 1])
+    check(ok is False and inv_count(tile_of(H, (58, 52, 3)), "gem_diamond") == 1,
+          "v1 drop_on_line far away: straight into a vault")
+    H.s.player.pos = [5.0, 61.0, 5.0]
+    e = es[0]
+    e.pos = [10.5, 51.0, 0.4]
+    lg.step(0.05)
+    check(near(e.vel[0], 1.1) and near(e.vel[2], 0.2) and e.rest is False,
+          "v1 step: an item on a belt goes along it at 1.1 b/s, kept centred (vel %s)" % [round(v, 3) for v in e.vel])
+    e.pos = [12.5, 51.0, 0.5]
+    H.s.app.sent.clear()
+    lg.step(0.05)
+    check(e.id not in H.s.entities.items and inv_count(tile_of(H, (58, 52, 3)), "gem_topaz") == 1
+          and any(m.get("kind") == "hollow_gulp" for m in H.s.app.sent),
+          "v1 step: the gullet swallows it into a vault (fx hollow_gulp)")
+    before = json.dumps(hive, sort_keys=True)
+    nw = len(w.writes)
+    got = (lg.mirror(hive), lg.reconcile(hive), lg.beat(hive), L.put(hive, "plates", 2.0), L.hoard_route(hive, 5),
+           L.pipeline(hive), L.collect(hive, {"id": "x", "tray": {"plates": 2}}))
+    check(got == (0, 0, None, 0.0, [], {}, None) and json.dumps(hive, sort_keys=True) == before and len(w.writes) == nw
+          and "eco" not in hive,
+          "v1: the v2 API leaves the hive as it was (mirror, reconcile, beat, put, route, pipeline, collect)")
+    # a gen-2 hive with no ledger yet: v1's paths, WP-02's hand-off geometry
+    H2 = HS.stand_h()
+    H2.s.world = World()
+    H2.s.entities = Entities()
+    h2 = HS.v1_hive(H2, hid="h2", gen=2, r=80.0, vault_q=[],
+                    a={"vaults": [[58, 52, 3]], "gullet": [58, 52, 2],
+                       "belt_lines": [{"id": "belt_d2", "deck": 2, "gullet": wv([74, -25, 31]),
+                                       "cells": [wv(c[:3]) + [c[3]] for c in LINE2]}]})
+    h2["a"]["belts"] = list(h2["a"]["belt_lines"][0]["cells"])
+    for c in h2["a"]["belts"]:
+        H2.s.world.put(c, BELT, c[3])
+    H2.s.world.put(wv([74, -25, 31]), GULLET, 0, chest())
+    H2.s.world.put([58, 52, 3], VAULT, B.W, None)
+    sw = H2.logi.sweeps(h2)
+    check(not L.is_v2(h2) and H2.logi.watch_r(h2) == 110.0 and len(sw) == 1 and math.dist(sw[0][0], (74.5, 35.5, 20.5)) < 1e-9,
+          "a gen-2 hive without its ledger: watch radius r + 30 (110), its belt line swept where it lies %s" % (sw,))
+    H2.s.player.pos = [60.0, 61.0, 20.0]
+    e2 = H2.s.entities.drop(I.make("gem_ruby", 1), (74.5, 36.0, 15.5), (0, 0, 0), owner="hive:h2")
+    H2.logi.step(0.05)
+    check(near(e2.vel[2], 1.1), "... an item on its deck-2 belt, 76 blocks from the centre, moves at v1's 1.1 b/s")
+    e2.pos = [74.5, 36.0, 31.5]
+    H2.logi.step(0.05)
+    check(e2.id not in H2.s.entities.items and inv_count(H2.s.world.get_tile(58, 52, 3), "gem_ruby") == 1,
+          "... and its gullet stores it into a vault as v1 does")
+
+
+# ====================================================================== L1 trays
+@guarded
+def sec_trays():
+    H, hive = rig()
+    loom = next(d for d in hive["devices"].values() if d["kind"] == "loom")
+    frame = next(d for d in hive["devices"].values() if d["kind"] == "frame")
+    eco = hive["eco"]
+    p0 = ECO.stock_of(hive, "plates")
+    a1 = L.put(hive, "plates", 3.5, loom)
+    a2 = L.put(hive, "plates", 1.0, loom)
+    a3 = L.put(hive, "silk", 2.0, loom)
+    check(near(a1, 3.5) and near(a2, 0.5) and near(a3, 2.0) and loom["tray"] == {"plates": 4.0, "silk": 2.0}
+          and near(eco["stats"]["spill"].get("plates", 0.0), 0.5) and near(ECO.stock_of(hive, "plates"), p0),
+          "put: into the loom's tray up to its TRAY_MAX (plates 4), the rest spilled and counted; nothing banked")
+    g0 = ECO.stock_of(hive, "gems")
+    b1 = L.put(hive, "plates", 2.0)
+    b2 = L.put(hive, "gems", 1.0, frame)
+    check(near(b1, 2.0) and near(ECO.stock_of(hive, "plates"), p0 + 2.0) and near(b2, 1.0)
+          and near(ECO.stock_of(hive, "gems"), g0 + 1.0) and not frame.get("tray"),
+          "put: without a device, or a kind with no tray for it, into the bank (economy.put)")
+    HS.standin_kind("sx_tray", tray={"serum": 12, "haem": 3, "census": 6}, deck=(1,))
+    try:
+        st = HS.device(H, hive, "sx_tray", deck=1)
+        eco["stock"]["haem"] = 1.0                       # (under its cap: the founding 8 is over the base cap of 6)
+        L.put(hive, "serum", 5.0, st)
+        L.put(hive, "haem", 2.0, st)
+        st["tray"]["census"] = 3                         # (bands the bander keeps: its own use, never goods)
+        check(st["tray"].get("serum") == 5.0 and "haem" not in st["tray"] and near(ECO.stock_of(hive, "haem"), 3.0),
+              "put: haem goes by vein into its bank even where a row names a tray for it; serum vials into the tray")
+        loom["tray"]["plates"] = 3.5
+        lg = lg_of(hive)
+        eco["stock"]["serum"] = 0.0                      # (room under its cap of 6)
+        s0 = ECO.stock_of(hive, "serum")
+        eco["line"]["pneuma"] = 0.6
+        r = H.logi.beat(hive, H.now())
+        rode = L._bundle()
+        for c in lg["fly"]:
+            L._merge(rode, c["goods"])
+        check(r["trays"] >= 2 and loom["tray"] == {"plates": 0.5, "silk": 0.0}
+              and rode["n"] == {"plates": 3.0, "silk": 2.0} and all(c["d"] == 3 for c in lg["fly"])
+              and st["tray"]["serum"] == 0.0 and near(ECO.stock_of(hive, "serum"), s0 + 5.0)
+              and st["tray"]["census"] == 3,
+              "torque 0.5: within the beat the belts carry every tray's whole units - the loom's to deck 3's gullet and "
+              "up the Spine (fractions stay), deck 1's straight home; the bands stay in their tray (%s, %s)"
+              % (loom["tray"], rode["n"]))
+        eco["line"]["torque"] = 0.1
+        L.put(hive, "serum", 2.0, st)
+        L.put(hive, "plates", 2.0, loom)
+        watch(H)
+        t0 = H.now() + 10.0
+        H.logi.beat(hive, t0)
+        H.logi.beat(hive, t0 + 5 * GH)
+        check(near(st["tray"]["serum"], 2.0) and near(loom["tray"]["plates"], 2.5),
+              "torque 0.1 and the player watching: the belts stand and the trays wait for a Drone (5 gh)")
+        H.s.player.pos = list(FAR)
+        L.collect(hive, st)
+        L.collect(hive, loom)
+        ta = t0 + 6 * GH
+        H.logi.beat(hive, ta)                            # (empty trays: no wait counted)
+        L.put(hive, "serum", 2.0, st)
+        L.put(hive, "plates", 2.0, loom)
+        H.logi.beat(hive, ta + 1.0)                      # (the wait counts from the beat that first sees a whole unit)
+        H.logi.beat(hive, ta + 1.0 + 1.9 * GH)
+        mid = (st["tray"]["serum"], loom["tray"]["plates"])
+        H.logi.beat(hive, ta + 1.0 + 2.05 * GH)
+        two = (st["tray"]["serum"], loom["tray"]["plates"])
+        H.logi.beat(hive, ta + 1.0 + 3.05 * GH)
+        three = (st["tray"]["serum"], loom["tray"]["plates"])
+        check(near(mid[0], 2.0) and near(mid[1], 2.5) and near(two[0], 0.0) and near(two[1], 2.5) and near(three[1], 0.5),
+              "out of sight the standing belts' trays empty by themselves after TRAY_H: 2 gh, a loom's 3 gh "
+              "(1.9 gh %s, 2.05 %s, 3.05 %s)" % (mid, two, three))
+        st["tray"]["serum"] = 2.5
+        got = L.collect(hive, st)
+        check(got == {"n": {"serum": 2.0}, "q": []} and near(st["tray"]["serum"], 0.5) and L.collect(hive, st) is None
+              and st["tray"]["census"] == 3,
+              "collect(): a Drone takes the whole units (2 of 2.5 vials), an empty tray gives nothing, bands never")
+    finally:
+        HS.forget_kind("sx_tray")
+
+
+# ====================================================================== L2 belts by torque
+@guarded
+def sec_belts():
+    H, hive = rig()
+    L_ = hive["eco"]["line"]
+    got = []
+    for tq, rh, want in ((0.5, 0.6, 0.9 * 0.96), (1.0, 1.0, 1.4), (0.3, 0.3, 0.7 * 0.93), (0.29, 1.0, 0.0),
+                         (0.0, 1.0, 0.0)):
+        L_["torque"], L_["rhythm"] = tq, rh
+        got.append((tq, rh, round(L.belt_speed(hive), 4), round(want, 4)))
+    check(all(near(g[2], g[3]) for g in got),
+          "belt speed (0.4 + 1.0 torque) x (0.9 + 0.1 rhythm), standing under torque 0.3: %s" % got)
+    watch(H)
+    L_["torque"], L_["rhythm"] = 0.8, 0.5
+    c = wv([74, -25, 15])
+    e = H.s.entities.drop(I.make("gem_ruby", 1), (c[0] + 0.3, c[1] + 1.0, c[2] + 0.5), owner="hive:h1")
+    H.logi.step(0.05)
+    v = 1.2 * 0.95
+    check(near(e.vel[2], v) and near(e.vel[0], 0.4) and e.rest is False,
+          "step: an item on deck 2's belt runs south at %.3f b/s, kept centred (vel %s)"
+          % (v, [round(x, 3) for x in e.vel]))
+    L_["torque"] = 0.2
+    H.logi.step(0.05)
+    check(near(e.vel[2], 0.0), "step: torque 0.2 - the belt stands and the item lies still on it")
+
+
+# ====================================================================== L3 gullets per deck
+@guarded
+def sec_gullets():
+    H, hive = rig()
+    watch(H)
+    lg = lg_of(hive)
+    g2 = wv([74, -25, 31])
+    e = H.s.entities.drop(I.make("gem_emerald", 1), (g2[0] + 0.5, g2[1] + 1.0, g2[2] + 0.5), owner="hive:h1")
+    H.s.app.sent.clear()
+    gm0 = ECO.stock_of(hive, "gems")
+    H.logi.step(0.05)
+    check(e.id not in H.s.entities.items and lg["gullet"][1]["q"] == [I.make("gem_emerald", 1)]
+          and near(ECO.stock_of(hive, "gems"), gm0) and any(m.get("kind") == "hollow_gulp" for m in H.s.app.sent),
+          "an item reaching deck 2's gullet is swallowed into deck 2's gullet (fx hollow_gulp), not banked yet")
+    g1 = wv([58, -8, 2])
+    e = H.s.entities.drop(I.make("gem_ruby", 2), (g1[0] + 0.5, g1[1] + 1.0, g1[2] + 0.5), owner="hive:h1")
+    H.logi.step(0.05)
+    check(e.id not in H.s.entities.items and near(ECO.stock_of(hive, "gems"), gm0 + 2)
+          and L._mix(hive, "gems").get("gem_ruby") == 2 and L._empty(lg["gullet"][0]),
+          "deck 1's gullet is in the Vault Hall: two rubies home at once (gems +2, the mix knows them)")
+    L.gullet_put(hive, 3, {"n": {"plates": 2.0}, "q": []})
+    L.gullet_put(hive, 3, {"n": {"plates": float("nan"), "salt": -1}, "q": [{"k": 5}, "x"]})
+    check(lg["gullet"][2]["n"] == {"plates": 2.0} and lg["gullet"][2]["q"] == [],
+          "gullet_put: goods into deck 3's gullet; junk goods are nothing")
+
+
+# ====================================================================== L4 goods capsules by pneuma
+@guarded
+def sec_capsules():
+    H, hive = rig()
+    lg = lg_of(hive)
+    eco = hive["eco"]
+    p0 = ECO.stock_of(hive, "plates")
+    L.gullet_put(hive, 2, {"n": {"plates": 8.0}, "q": [I.make("rope", 4), I.make("gem_ruby", 2)]})
+    eco["line"]["pneuma"] = 0.6
+    now = H.now()
+    pipe = None
+    r = H.logi.beat(hive, now)
+    pipe = L.pipeline(hive)
+    check(r["launched"] == 3 and near(eco["line"]["pneuma"], 0.6 - 3 * 0.004) and len(lg["fly"]) == 3
+          and all(c["eta"] == round(now + 8.0, 3) for c in lg["fly"]) and L._empty(lg["gullet"][1])
+          and [round(L._units(c["goods"]), 3) for c in lg["fly"]] == [6.0, 6.0, 2.0]
+          and near(ECO.stock_of(hive, "plates"), p0) and near(pipe.get("plates", 0.0), 8.0)
+          and pipe.get("gems") == 2.0,
+          "pneuma 0.6: 14 units leave deck 2's gullet in 3 crates (6, 6, 2), 0.004 pneuma each, riding 8 s; nothing "
+          "banked yet, all in the pipeline (%s)" % pipe)
+    rp0 = sum(int(s.get("n", 1)) for s in hive.get("vault_q") or () if s["k"] == "rope")
+    r = H.logi.beat(hive, now + 7.0)
+    mid = (r["arrived"], ECO.stock_of(hive, "plates"))
+    r = H.logi.beat(hive, now + 8.0)
+    check(mid == (0, p0) and r["arrived"] == 3 and near(ECO.stock_of(hive, "plates"), p0 + 8.0)
+          and sum(int(s.get("n", 1)) for s in hive["vault_q"] if s["k"] == "rope") == rp0 + 4
+          and L._mix(hive, "gems").get("gem_ruby") == 2 and lg["fly"] == [],
+          "after their ride the crates are home: plates +8 into the stock, the rope into the hoard, the rubies into "
+          "the gems' mix")
+    eco["line"]["pneuma"] = 0.25
+    L.gullet_put(hive, 3, {"n": {"plates": 20.0}, "q": []})
+    t = now + 100.0
+    H.logi.beat(hive, t)
+    H.logi.beat(hive, t + 10 * GH)
+    check(near(lg["gullet"][2]["n"].get("plates", 0.0), 20.0) and lg["fly"] == [],
+          "pneuma 0.25: the crates wait at deck 3's gullet (no Drone: nobody carries them; 10 gh)")
+    H.s.npcs.index["d1"] = {"id": "d1", "alive": True, "hcaste": "drone"}
+    H.s.npcs.index["d2"] = {"id": "d2", "alive": True, "hcaste": "drone"}
+    hive["units"] = ["d1", "d2"]
+    t2 = t + 10 * GH + 1
+    H.logi.beat(hive, t2)
+    pl1 = ECO.stock_of(hive, "plates")
+    H.logi.beat(hive, t2 + 2.9 * GH)
+    a1 = ECO.stock_of(hive, "plates") - pl1
+    H.logi.beat(hive, t2 + 3.0 * GH)
+    a2 = ECO.stock_of(hive, "plates") - pl1
+    check(near(a1, 6.0) and near(a2, 12.0) and near(lg["gullet"][2]["n"]["plates"], 8.0),
+          "out of sight two Drones carry deck 3's crates by the stairs, a crate (6) a trip, 3 gh a round trip "
+          "each: 2.9 gh -> %.0f, 3.0 gh -> %.0f units home" % (a1, a2))
+    watch(H)
+    H.logi.beat(hive, t2 + 3.0 * GH + 1)
+    H.logi.beat(hive, t2 + 9.0 * GH)
+    check(near(lg["gullet"][2]["n"]["plates"], 8.0),
+          "the player watching: no unseen hauling (the Drones' haul is their chore, seen)")
+    crate = L.haul(hive, 3)
+    check(crate == {"n": {"plates": 6.0}, "q": []} and near(lg["gullet"][2]["n"]["plates"], 2.0),
+          "haul(): a Drone's crate of 6 from deck 3's gullet")
+    pl2 = ECO.stock_of(hive, "plates")
+    L.arrive(hive, crate, "haul")
+    check(near(ECO.stock_of(hive, "plates"), pl2 + 6.0) and L.haul(hive, 2) is None,
+          "arrive(): put down at the Vault Hall, the crate is home; an empty gullet gives no crate")
+    eco["line"]["pneuma"] = 0.7
+    H.s.app.sent.clear()
+    L.gullet_put(hive, 2, {"n": {"plates": 3.0}, "q": []})
+    H.logi.beat(hive, t2 + 9.0 * GH + 1)
+    fx = [m for m in H.s.app.sent if m.get("kind") == "hollow_capsule"]
+    f2 = [m for m in fx if m.get("from") == "h1:throatway:3"]
+    f3 = [m for m in fx if m.get("from") == "h1:throatway:4"]
+    check(len(f2) == 1 and f2[0]["to"] == "h1:throatway:2" and f2[0]["cargo"] == "goods" and f2[0]["dur"] == 8.0
+          and f2[0]["nid"] is None and len(f3) == 1 and f3[0]["dur"] == 14.0 and len(fx) == 2,
+          "a goods capsule's launch is seen near the Spine: fx hollow_capsule from each deck's station to the Fold's "
+          "(deck 2: 8 s, deck 3: 14 s) %s" % (fx,))
+
+
+# ====================================================================== L5 the Vault Hall mirror
+@guarded
+def sec_mirror():
+    H, hive = rig()
+    w = H.s.world
+    eco = hive["eco"]
+    lg = lg_of(hive)
+    v = [tuple(c) for c in hive["a"]["vaults"]]
+    hive["vault_q"] = [dict(I.make("ring_gold", 1), owner="w7", **{"from": "strip"}), I.make("rope", 3)]
+    hall(H, hive)
+    H.s.tick_n = 10000
+    H.logi.step(0.05)                                      # (the 5-second pass: near the Vault Hall, the mirror)
+    t0, t1, t3, t4 = (tile_of(H, v[i]) for i in (0, 1, 3, 4))
+    gems = int(ECO.stock_of(hive, "gems"))
+    check(inv_count(t0, "gem_quartz") == gems and inv_count(t0, "gem_quartz", geode=1) == int(ECO.stock_of(hive, "geodes"))
+          and inv_count(t1, "chitin_plate") == int(ECO.stock_of(hive, "plates"))
+          and inv_count(t1, "neural_silk") == int(ECO.stock_of(hive, "silk"))
+          and inv_count(t1, "lumen_cell") == int(ECO.lumen_total(hive) - ECO.care_reserve(hive))
+          and inv_count(t3, "salt") == int(ECO.stock_of(hive, "salt"))
+          and [s for s in t4["inv"] if s] == hive["vault_q"],
+          "the mirror: chest 0 the gems and geodes, 1 the parts and the cells above the care reserve, 3 the salt, "
+          "4 the hoard (oldest first, identity kept)")
+    check(all(L._mir_of(tile_of(H, c)) == L._sigs(tile_of(H, c)["inv"]) for c in v),
+          "every chest's tile['mir'] is what was written there")
+    nw = len(w.writes)
+    H.logi.mirror(hive)
+    check(len(w.writes) == nw, "a second pass with nothing changed writes nothing")
+    # the player takes two plates
+    plates0 = ECO.stock_of(hive, "plates")
+    slot = next(i for i, s in enumerate(t1["inv"]) if s and s["k"] == "chitin_plate")
+    t1["inv"][slot]["n"] -= 2
+    eco["stock"]["plates"] = round(plates0 + 5.0, 6)        # (meanwhile the stock grew: the chest must not be written)
+    al0 = hive.get("alarm", 0.0)
+    with Alarms() as al:
+        nw = len(w.writes)
+        H.s.tick_n += 100
+        H.logi.step(0.05)
+        t1b = tile_of(H, v[1])
+        tg = ECO.tagged(hive, "stock:plates", H.now())
+        check(inv_count(t1b, "chitin_plate") == int(plates0) - 2 and near(ECO.stock_of(hive, "plates"), plates0 + 3.0)
+              and near(eco["stats"]["looted"].get("plates", 0), 2.0) and tg is not None and tg.get("by") == "p"
+              and near(hive["alarm"], al0 + 0.03) and len(al.calls) == 1 and al.calls[0][0] == "loot"
+              and al.calls[0][1] == "p" and al.calls[0][2] == (v[1][0] + 0.5, v[1][1] + 0.5, v[1][2] + 0.5)
+              and L._mir_of(t1b) == L._sigs(t1b["inv"]),
+              "two plates taken: the changed chest is not written; reconciled - plates -2, looted 2, the stock "
+              "tagged by the player, raise_alarm('loot', +0.03, by=player, pos=chest) once")
+        H.s.tick_n += 100
+        H.logi.step(0.05)
+        check(inv_count(tile_of(H, v[1]), "chitin_plate") == int(plates0 + 3.0),
+              "at the next pass the chest shows the stock again (%d plates)" % int(plates0 + 3.0))
+        t1c = tile_of(H, v[1])
+        slot = next(i for i, s in enumerate(t1c["inv"]) if s and s["k"] == "chitin_plate")
+        t1c["inv"][slot]["n"] -= 1
+        H.s.tick_n += 100                                  # (5 real s later: inside the 30)
+        H.logi.step(0.05)
+        n_in = len(al.calls)
+        t1d = tile_of(H, v[1])
+        H.logi.mirror(hive)
+        t1d = tile_of(H, v[1])
+        slot = next(i for i, s in enumerate(t1d["inv"]) if s and s["k"] == "chitin_plate")
+        t1d["inv"][slot]["n"] -= 1
+        H.s.tick_n += 600                                  # (30 real s on)
+        H.logi.step(0.05)
+        check(n_in == 1 and len(al.calls) == 2 and near(eco["stats"]["looted"]["plates"], 4.0),
+              "a take 5 s after the alarm raises none; one 30 real s later does (alarms %d, %d)" % (n_in, len(al.calls)))
+        # creative mode: the goods still go, nothing is raised
+        H.logi.mirror(hive)
+        H.s.player.gamemode = "creative"
+        t1e = tile_of(H, v[1])
+        slot = next(i for i, s in enumerate(t1e["inv"]) if s and s["k"] == "chitin_plate")
+        st0, al1, calls1, ev1 = ECO.stock_of(hive, "plates"), hive["alarm"], len(al.calls), len(H.events)
+        t1e["inv"][slot]["n"] -= 3
+        H.s.tick_n += 1000
+        H.logi.step(0.05)
+        check(near(ECO.stock_of(hive, "plates"), st0 - 3) and hive["alarm"] == al1 and len(al.calls) == calls1
+              and len(H.events) == ev1,
+              "creative mode: three plates taken are debited, but nothing is raised (no level, no mind, no log)")
+        H.s.player.gamemode = "survival"
+    # what the player puts in becomes the hive's
+    H.logi.mirror(hive)
+    t3 = tile_of(H, v[3])
+    free = [i for i, s in enumerate(t3["inv"]) if s is None]
+    t3["inv"][free[0]] = I.make("bread", 2)
+    t3["inv"][free[1]] = dict(I.make("necklace", 1))
+    t3["inv"][free[2]] = I.make("chitin_plate", 1)
+    f0, pl0 = ECO.stock_of(hive, "food"), ECO.stock_of(hive, "plates")
+    q0 = len(hive["vault_q"])
+    with Alarms() as al:
+        H.logi.mirror(hive)
+    check(near(ECO.stock_of(hive, "food"), f0 + 2) and near(ECO.stock_of(hive, "plates"), pl0 + 1)
+          and len(hive["vault_q"]) == q0 + 1 and hive["vault_q"][-1]["k"] == "necklace" and al.calls == [],
+          "put in by the player: bread into the gut's queue (food +2), a plate into its stock, a necklace into the "
+          "hoard - no alarm")
+    H.logi.mirror(hive)
+    check(inv_count(tile_of(H, v[3]), "bread") == 0, "... and at the next pass chest 3 shows only its own stocks again")
+    # the reserve gate (audit D3; CONTROLS 3.8)
+    HS.fill(H, hive, 6, kinds=("berth", "cradle"))
+    res = ECO.care_reserve(hive)
+    HS_lumen = math.floor(res) + 3
+    hive["lumen"], eco["power"]["lumen_f"] = HS_lumen, 0.7
+    H.logi.mirror(hive)
+    shown = inv_count(tile_of(H, v[1]), "lumen_cell")
+    want = int(math.floor(ECO.lumen_total(hive) - res + 1e-9))
+    check(res > 0 and shown == want and shown <= ECO.lumen_total(hive) - res,
+          "the care reserve %.2f cells (6 women in care): chest 1 shows only the %d cells above it" % (res, shown))
+    t1 = tile_of(H, v[1])
+    slot = next(i for i, s in enumerate(t1["inv"]) if s and s["k"] == "lumen_cell")
+    t1["inv"][slot] = None
+    with Alarms():
+        H.logi.mirror(hive)
+    check(ECO.lumen_total(hive) >= res - 1e-9 and "lumen" not in eco["debt"]
+          and ECO.tagged(hive, "deck:1", H.now()) is not None and ECO.tagged(hive, "line:power", H.now()) is not None,
+          "every shown cell taken: the battery never goes under the care reserve (%.2f >= %.2f), no debt; the loot "
+          "tags every deck and line:power" % (ECO.lumen_total(hive), res))
+    eco["debt"]["salt"] = 0.5
+    H.logi.mirror(hive)
+    H.logi.mirror(hive)
+    s_shown = inv_count(tile_of(H, v[3]), "salt")
+    del eco["debt"]["salt"]
+    eco["stock"]["haem"] = 9.0
+    H.logi.mirror(hive)
+    H.logi.mirror(hive)
+    check(s_shown == 0 and inv_count(tile_of(H, v[3]), "salt") == int(ECO.stock_of(hive, "salt")
+                                                                     - ECO.reserve_of(hive, "salt") + 1e-9),
+          "salt: nothing shown while a care debt on it stands, then only what lies above its reserve")
+    hf = I.get("haem_flask")
+    check(hf is None or inv_count(tile_of(H, v[2]), "haem_flask") == int(9.0 - ECO.reserve_of(hive, "haem")),
+          "haem flasks (once the item exists): only above the haem reserve")
+    # the chest the player has open is never written
+    t1 = tile_of(H, v[1])
+    H.s.player.open = {"kind": "container", "pos": list(v[1])}
+    eco["stock"]["plates"] = ECO.stock_of(hive, "plates") + 4
+    nw = len(w.writes)
+    H.logi.mirror(hive)
+    wrote = [c for c in w.writes[nw:] if c == v[1]]
+    H.s.player.open = None
+    H.logi.mirror(hive)
+    check(wrote == [] and v[1] in w.writes[nw:], "the chest the player has open is not written; closed, it is")
+    # a vault broken open spills what it showed: taken
+    shown1 = L._sigs(tile_of(H, v[1])["inv"])
+    plates_shown = sum(n for s, n in shown1.items() if json.loads(s)["k"] == "chitin_plate")
+    pb = ECO.stock_of(hive, "plates")
+    w.blocks[v[1]] = 0
+    w.tiles.pop(v[1], None)
+    H.logi.mirror(hive)
+    check(plates_shown > 0 and near(ECO.stock_of(hive, "plates"), pb - plates_shown) and lg["shown"][1] == {},
+          "a vault broken open: the %d plates it showed are taken (its spill is the player's)" % plates_shown)
+    # old contents (a chest filled before its ledger: no record) migrate into the hive's goods
+    w.blocks[v[1]] = VAULT
+    w.tiles[v[1]] = {"type": "chest", "inv": [I.make("gem_sapphire", 3), I.make("hammer", 1)] + [None] * 25,
+                     "owner": None, "plot": "hive:h1"}
+    g0, q0 = ECO.stock_of(hive, "gems"), len(hive["vault_q"])
+    with Alarms() as al:
+        H.logi.mirror(hive)
+    check(near(ECO.stock_of(hive, "gems"), g0 + 3) and len(hive["vault_q"]) == q0 + 1 and al.calls == []
+          and L._mix(hive, "gems").get("gem_sapphire") == 3,
+          "a chest with old contents and no record: its stones join the gems (mix kept), the hammer the hoard; no alarm")
+    # nothing is written far from the Vault Hall; the first pass after the player left reconciles once
+    H.logi.mirror(hive)
+    t0 = tile_of(H, v[0])
+    slot = next(i for i, s in enumerate(t0["inv"]) if s)
+    k0 = t0["inv"][slot]["k"]
+    t0["inv"][slot]["n"] -= 1
+    H.s.player.pos = list(FAR)
+    H.logi._mir_near[hive["id"]] = True
+    g1 = ECO.stock_of(hive, "gems") + ECO.stock_of(hive, "geodes")
+    nw = len(w.writes)
+    H.s.tick_n += 200
+    H.logi.step(0.05)
+    after = ECO.stock_of(hive, "gems") + ECO.stock_of(hive, "geodes")
+    H.s.tick_n += 200
+    H.logi.step(0.05)
+    check(near(after, g1 - 1) and all(c == v[0] for c in w.writes[nw:]) and len(w.writes) - nw <= 1,
+          "the player gone: one last reconcile (a %s taken just before: debited), no stock chest written, then "
+          "nothing" % k0)
+
+
+# ====================================================================== L6 the hoard and its router
+@guarded
+def sec_hoard():
+    H, hive = rig()
+    hive["vault_q"] = []
+    items = [dict(I.make("rope", 1), owner="o%d" % i) for i in range(410)]
+    L.hoard_add(hive, items, "haul")
+    q = hive["vault_q"]
+    check(len(q) == 400 and q[0]["owner"] == "o10" and q[-1]["owner"] == "o409",
+          "the hoard keeps 400 stacks: the 10 oldest lost, the rest oldest first by identity")
+    hive["vault_q"] = []
+    L.hoard_add(hive, [I.make("bread", 3)], "strip", owner="a", frm="strip")
+    L.hoard_add(hive, [I.make("bread", 2)], "strip", owner="b", frm="strip")
+    L.hoard_add(hive, [I.make("bread", 63)], "strip", owner="a", frm="strip")
+    q = hive["vault_q"]
+    check([(s["owner"], s["n"]) for s in q] == [("a", 64), ("b", 2), ("a", 2)] and all(s["from"] == "strip" for s in q),
+          "identity kept: a's bread and b's never stack; a's joins a's up to a stack (64)")
+    out = []
+    n = L.take(hive, "hoard", 65, "use", out)
+    check(n == 65 and [(s["owner"], s["n"]) for s in out] == [("a", 64), ("b", 1)]
+          and [(s["owner"], s["n"]) for s in hive["vault_q"]] == [("b", 1), ("a", 2)],
+          "take(hoard): the oldest first, by identity")
+    hive["vault_q"] = []
+    hive["money"] = 0.0
+    eco = hive["eco"]
+    stock0 = {k: ECO.stock_of(hive, k) for k in ("food", "tools", "medicine", "plates", "gems")}
+    L.hoard_add(hive, [I.make("bread", 2), I.make("wood_pickaxe", 1), I.make("bandage", 1), I.make("healing_salve", 1),
+                       I.make("arsenic", 1), I.make("coin_purse", 1, coins=7.5), I.make("ring_gold", 1),
+                       I.make("chitin_plate", 2), I.make("gem_ruby", 1), I.make("book", 1)], "raid", owner="t9",
+                frm="raid")
+    rt = L.hoard_route(hive, 100, by="lexicon")
+    lg = lg_of(hive)
+    left = [s["k"] for s in hive["vault_q"]]
+    gained = {k: round(ECO.stock_of(hive, k) - stock0[k], 6) for k in stock0}
+    check(gained == {"food": 2.0, "tools": 1.0, "medicine": 2.0, "plates": 2.0, "gems": 1.0}
+          and near(hive["money"], 7.5) and left == ["arsenic", "ring_gold", "book"] and lg["sorted"] == 3
+          and L._mix(hive, "gems").get("gem_ruby") == 1,
+          "the router: bread to food, the pickaxe to tools, the bandage and the salve to medicine, the purse's 7.5 coins "
+          "to the purse, the plates and the ruby to their stocks; the poison, the ring (bait) and the book stay, sorted "
+          "(%s, %s)" % (gained, left))
+    check(len(rt) == 7 and all(r.get("owner") == "t9" and r.get("from") == "raid" for r in rt)
+          and eco["stats"]["routed"][-1]["k"] == rt[-1]["k"],
+          "every routed thing is remembered by identity (owner t9, from raid) in eco['stats']['routed']")
+    out = []
+    check(L.stock_items(hive, "bait") == 1 and L.take(hive, "bait", 1, "lure", out) == 1 and out[0]["k"] == "ring_gold"
+          and out[0]["owner"] == "t9" and L.stock_items(hive, "bait") == 0 and lg["sorted"] == 2,
+          "the bait: the sorted ring leaves the hoard for a lure with its identity")
+    L.hoard_add(hive, [I.make("bread", 5), I.make("bandage", 4)], "raid")
+    rt = L.hoard_route(hive, 3)
+    check(sum(r["n"] for r in rt) == 3 and [(s["k"], s["n"]) for s in hive["vault_q"][2:]] == [("bread", 2), ("bandage", 4)],
+          "the router's budget: 3 items a call, the rest of the stack left unsorted")
+    st = eco.setdefault("stats", {})
+    st["routed"] = [{"k": "x"}] * 70
+    L.hoard_add(hive, [I.make("bread", 1)], "raid")
+    L.hoard_route(hive, 50)
+    check(len(st["routed"]) == L.ROUTED_MAX, "the routed identities are bounded (%d)" % len(st["routed"]))
+    # the Drones' sort out of sight; none while a Lexicon Well answers
+    hive["vault_q"] = []
+    L.hoard_add(hive, [I.make("bread", 1, owner="z%d" % i) for i in range(12)], "raid")
+    H.s.npcs.index["d1"] = {"id": "d1", "alive": True, "hcaste": "drone"}
+    hive["units"] = ["d1"]
+    t = H.now()
+    H.logi.beat(hive, t)
+    H.logi.beat(hive, t + 2 * GH)
+    after_drones = len(hive["vault_q"])
+    lex = {"id": "h1:lexicon:1", "kind": "lexicon", "a": [56, 46, 10], "deck": 1, "occ": ["w1"], "slots": 1, "st": {},
+           "on": True}
+    hive["devices"][lex["id"]] = lex
+    H.logi.beat(hive, t + 4 * GH)
+    check(after_drones == 6 and len(hive["vault_q"]) == 6,
+          "out of sight the Drones sort 3 a game hour (12 -> %d in 2 gh); a Lexicon Well answering, they leave it to "
+          "her (still %d)" % (after_drones, len(hive["vault_q"])))
+    del hive["devices"][lex["id"]]
+    watch(H)
+    H.logi.beat(hive, t + 6 * GH)
+    check(len(hive["vault_q"]) == 6, "the player watching: no unseen sort (the Drones' chore)")
+
+
+# ====================================================================== L7 the vault-read API
+@guarded
+def sec_api():
+    H, hive = rig()
+    eco = hive["eco"]
+    hive["vault_q"] = []
+    eco["stock"]["ichor"] = 260.0
+    L.hoard_add(hive, [I.make("bread", 4), I.make("gem_ruby", 2), I.make("chitin_plate", 3)], "raid")
+    check(L.stock_items(hive, "plates") == int(ECO.stock_of(hive, "plates")) and L.stock_items(hive, "ichor") == 5
+          and L.stock_items(hive, "food") == int(ECO.stock_of(hive, "food")) + 4
+          and L.stock_items(hive, "hoard") == 9
+          and L.stock_items(hive, "chitin_plate") == 3 + int(ECO.stock_of(hive, "plates"))
+          and L.stock_items(hive, "gem_ruby") == 2 + L._mix(hive, "gems").get("gem_ruby", 0),
+          "stock_items: a stock's whole units (ichor in 50 ml vials), food with the hoard's unsorted bread, the hoard, "
+          "an item key with its stock")
+    HS.fill(H, hive, 6, kinds=("berth", "cradle"))
+    res = ECO.care_reserve(hive)
+    hive["lumen"], eco["power"]["lumen_f"] = int(math.floor(res)) + 2, 0.5
+    got = L.take(hive, "lumen", 10, "crown")
+    check(got == 2 and ECO.lumen_total(hive) >= res - 1e-9,
+          "take(lumen): only the whole cells above the care reserve (%d of 10; the battery %.2f >= %.2f)"
+          % (got, ECO.lumen_total(hive), res))
+    eco["debt"]["salt"] = 0.2
+    s0 = ECO.stock_of(hive, "salt")
+    got = L.take(hive, "salt", 2, "brine")
+    del eco["debt"]["salt"]
+    check(got == 0 and near(ECO.stock_of(hive, "salt"), s0), "take(salt): nothing while a care debt on salt stands")
+    lg = lg_of(hive)
+    lg["gems_q"] = {"gem_ruby": 2, "gem_topaz": 5}
+    eco["stock"]["gems"] = 9.0
+    got = L.take(hive, "gems", 3, "core")
+    mix = L._mix(hive, "gems")
+    check(got == 3 and near(ECO.stock_of(hive, "gems"), 6.0) and mix == {"gem_ruby": 2, "gem_topaz": 4},
+          "take(gems): the commonest stones go first (the founding quartz, then a topaz): %s" % mix)
+    out = []
+    got = L.take(hive, "gem_ruby", 3, "lure", out)
+    check(got == 3 and [s["k"] for s in out] == ["gem_ruby"] and out[0]["n"] == 2
+          and L._mix(hive, "gems").get("gem_ruby") == 1 and near(ECO.stock_of(hive, "gems"), 5.0),
+          "take(an item key): the hoard's rubies first (with their identity), then the stock's")
+    out = []
+    got = L.take(hive, "food", int(ECO.stock_of(hive, "food")) + 2, "gut", out)
+    check(got == int(ECO.stock_of(hive, "food") + got - 2) + 2 and out and out[0]["k"] == "bread",
+          "take(food): the stock first, then the hoard's unsorted food by identity")
+
+
+# ====================================================================== L8 a v2 hive's store and line, the pipeline
+@guarded
+def sec_v2_paths():
+    H, hive = rig()
+    eco = hive["eco"]
+    lg = lg_of(hive)
+    hive["vault_q"] = []
+    p0, g0 = ECO.stock_of(hive, "plates"), ECO.stock_of(hive, "gems")
+    H.logi.store(hive, [I.make("chitin_plate", 2), I.make("gem_topaz", 1), dict(I.make("bread", 2), owner="x")])
+    check(near(ECO.stock_of(hive, "plates"), p0 + 2) and near(ECO.stock_of(hive, "gems"), g0 + 1)
+          and hive["vault_q"] == [dict(I.make("bread", 2), owner="x")] and L._mix(hive, "gems").get("gem_topaz") == 1,
+          "a v2 hive's store: its products into their stocks (the topaz into the mix), the bread into the hoard")
+    H.logi.flush(hive)
+    check(hive["vault_q"] == [dict(I.make("bread", 2), owner="x")],
+          "flush leaves a v2 hive's hoard where it is (the chests mirror it)")
+    frame_at = wv([75, -25, 14])
+    watch(H)
+    ok = H.logi.drop_on_line(hive, I.make("gem_amethyst", 1), near=frame_at)
+    es = [e for e in H.s.entities.items.values() if e.item["k"] == "gem_amethyst"]
+    check(ok is True and len(es) == 1 and es[0].owner == "h1" or (ok is True and len(es) == 1
+                                                                   and es[0].owner == "hive:h1"),
+          "a frame's gem, the player watching: onto deck 2's belt beside it")
+    H.s.player.pos = list(FAR)
+    ok = H.logi.drop_on_line(hive, I.make("gem_ruby", 1), near=frame_at)
+    check(ok is False and lg["gullet"][1]["q"] == [I.make("gem_ruby", 1)],
+          "out of sight, the belts running: the belt carries it to deck 2's gullet")
+    eco["line"]["torque"] = 0.1
+    H.logi.drop_on_line(hive, I.make("gem_diamond", 1), near=frame_at)
+    t0 = H.now()
+    check(lg["line"][1]["q"] == [I.make("gem_diamond", 1)] and lg["line_t"][1] == round(t0, 3),
+          "torque 0.1: it waits on deck 2's standing belt")
+    H.logi.beat(hive, t0 + 1.5 * GH)
+    mid = list(lg["line"][1]["q"])
+    eco["line"]["torque"] = 0.6
+    H.logi.beat(hive, t0 + 1.6 * GH)
+    check(mid == [I.make("gem_diamond", 1)] and lg["line"][1]["q"] == [] and lg["line_t"][1] is None
+          and I.make("gem_diamond", 1) in [it for c in lg["fly"] for it in c["goods"]["q"]] + lg["gullet"][1]["q"],
+          "torque back: the waiting gem rides on to the gullet and up")
+    eco["line"]["torque"] = 0.1
+    H.logi.drop_on_line(hive, I.make("gem_quartz", 1), near=frame_at)
+    t1 = H.now()
+    H.logi.beat(hive, t1 + 1.9 * GH)
+    a = list(lg["line"][1]["q"])
+    H.logi.beat(hive, t1 + 2.05 * GH)
+    check(a == [I.make("gem_quartz", 1)] and lg["line"][1]["q"] == [],
+          "the belts standing, out of sight: after TRAY_H (2 gh) the Drones have carried it to the gullet")
+    # the pipeline: in transit, never drawable
+    eco["line"]["torque"] = 0.6
+    eco["line"]["pneuma"] = 0.6
+    loom = next(d for d in hive["devices"].values() if d["kind"] == "loom")
+    loom["tray"] = {"plates": 2.5}
+    lg["line"][2] = {"n": {"silk": 3.0}, "q": []}
+    lg["gullet"][2] = {"n": {"plates": 4.0}, "q": [I.make("chitin_plate", 1)]}
+    lg["fly"] = [{"id": 99, "d": 3, "eta": t1 + 1000.0, "goods": {"n": {"plates": 1.0}, "q": [I.make("gem_ruby", 2)]}}]
+    pipe = L.pipeline(hive)
+    pl = ECO.stock_of(hive, "plates")
+    got = ECO.draw(hive, "plates", pl + 5.0)
+    check(near(pipe.get("plates", 0), 2.5 + 4 + 1 + 1) and near(pipe.get("silk", 0), 3.0) and near(pipe.get("gems", 0), 2.0)
+          and near(got, pl),
+          "pipeline: trays, standing belts, gullets and capsules in transit (%s); a draw gets only what is home" % pipe)
+    # the hive's items left on its belts out of sight are delivered
+    lg["gullet"][1] = L._bundle()
+    c = wv([74, -25, 20])
+    mine = H.s.entities.drop(I.make("gem_topaz", 1), (c[0] + 0.5, c[1] + 1.0, c[2] + 0.5), owner="hive:h1")
+    theirs = H.s.entities.drop(I.make("apple", 1), (c[0] + 0.5, c[1] + 1.0, c[2] + 1.5), owner="p")
+    H.s.player.pos = list(FAR)
+    H.logi.beat(hive, t1 + 1001.0)
+    check(mine.id not in H.s.entities.items and theirs.id in H.s.entities.items
+          and I.make("gem_topaz", 1) in lg["gullet"][1]["q"] + [it for cc in lg["fly"] for it in cc["goods"]["q"]],
+          "out of sight the hive's own item on its belt is delivered to the gullet (another's is left where it lies)")
+
+
+@guarded
+def sec_junk():
+    H, hive = rig()
+    hive["eco"]["logi"] = {"t": float("nan"), "gullet": "x", "line": [None, {"n": {"plates": float("inf")}, "q": 3}],
+                           "fly": [{"eta": "x"}, {"eta": H.now() - 1, "d": 9, "goods": {"n": {"plates": float("nan"),
+                                                                                              "silk": 2.0},
+                                                                                        "q": [{"k": 3}, {"k": "rope", "n": "2"}]}}],
+                           "sorted": -5, "shown": "y", "gems_q": {"gem_ruby": float("nan"), "gem_topaz": 2},
+                           "tt": {"a": float("nan"), "b": 3}, "haul": "z", "line_t": [float("inf")], "seq": "q"}
+    from sentient.core import errors
+    nerr = len(errors._seen)
+    s0 = ECO.stock_of(hive, "silk")
+    hall(H, hive)
+    r = H.logi.beat(hive, H.now())
+    H.logi.mirror(hive)
+    lg = lg_of(hive)
+    blob = json.dumps(lg, allow_nan=False)
+    check(len(errors._seen) == nerr and r["arrived"] == 1 and near(ECO.stock_of(hive, "silk"), s0 + 2.0)
+          and lg["gems_q"] == {"gem_topaz": 2} and lg["sorted"] == 0 and isinstance(blob, str),
+          "a junk save (NaN, Infinity, wrong types) is made sane: the good capsule unloads, nothing raises, the state "
+          "saves as plain JSON")
+
+
+def main():
+    t0 = time.time()
+    from sentient.core import errors
+    nerr = len(errors._seen)
+    for sec in (sec_v1, sec_trays, sec_belts, sec_gullets, sec_capsules, sec_mirror, sec_hoard, sec_api, sec_v2_paths,
+                sec_junk):
+        sec()
+    check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
+    dt = time.time() - t0
+    check(dt < 3.0, "the suite ran in %.2f s (< 3 s)" % dt)
+    if FAILS:
+        print("\n%d FAILED" % len(FAILS))
+        for f in FAILS:
+            print("  - " + f)
+        sys.exit(1)
+    print("\nALL OK")
+
+
+if __name__ == "__main__":
+    main()
