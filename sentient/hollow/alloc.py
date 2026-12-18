@@ -115,6 +115,7 @@ STALE_DAYS_ARCHIVE = 2.0            # ... in an archive hive after this
 CONF_MIN = 0.5                      # F-10: a graded aptitude under this confidence is unknown
 CALM_UNKNOWN = 0.5                  # her calm (1 - fear) out of the world, where nobody sees her face
 SHIFT_H = 8.0                       # three shifts a game day: A 00-08, B 08-16, C 16-24 (5.6)
+DAY0_H = 6.0                        # the game clock's day 0 begins at 06:00 (sim/clock.py: day_float = t/1200 + 0.25)
 CALL_MAX = 6                        # hushed women one Carillon call moves; one call a decision (5.10)
 CALL_SAP = 0.25                     # the Carillon calls only with sap at least this
 IO_MOVES = 6                        # out-of-world moves a decision (the background's I/O queue, 9.3)
@@ -239,9 +240,21 @@ def _idkey(v):
     return (0, v, "") if isinstance(v, (int, float)) and not isinstance(v, bool) else (1, 0, str(v))
 
 
+def hive_hour(now):
+    """The hour of the hive's day at clock time now, 0..24: the game clock's (sim/clock.py), whose day 0 begins at
+    06:00 - economy.py reads the same."""
+    return (_num(now, 0.0) / GAME_HOUR + DAY0_H) % 24.0
+
+
 def shift_n(now):
-    """The shift number at clock time now (5.6): one every 8 game hours; n % 3 is the group that works it."""
-    return int(math.floor(_num(now, 0.0) / (SHIFT_H * GAME_HOUR)))
+    """The shift number at clock time now (5.6): one every 8 game hours, changing at 00:00, 08:00 and 16:00 hive time
+    (A 00-08, B 08-16, C 16-24: n % 3 is the shift's letter and the roster group that works it)."""
+    return int(math.floor((_num(now, 0.0) / GAME_HOUR + DAY0_H) / SHIFT_H))
+
+
+def shift_start(n):
+    """The clock time shift n begins."""
+    return (n * SHIFT_H - DAY0_H) * GAME_HOUR
 
 
 def live_tags(snap, now=None):
@@ -291,7 +304,7 @@ def need_vector(lv):
         bank [3], need_pu, gen_pu, lumen     power: the worst deck's clamp((0.75 - P) / 0.75), and the anticipation
                                              clamp((need - gen) / need) x (0.35 + 0.65 x clamp((24 - lumen) / 24))
         line {torque, sap, water, pneuma, rhythm, flow, charge, reach, heat [3], nerve [3], calm [3]} (or top level)
-        hour, alarm, heart (None: none built; False: built and empty), launch_h (game hours to a planned launch)
+        hour (else the hive's hour at `now`), alarm, heart (None: none built; False: built and empty), launch_h
         disquiet [3], dark [3] (a deck's share of dark junctions), crowned [3] (crowned work runs on the deck)
         know {missions_2d, masks_2d, target_towns, gel_refused, looms_no_pattern, arbour_mends, newcomer, stale_d}
         modelled [res, ...]                  the lines and stocks the hive makes (absent: every one given)
@@ -323,7 +336,7 @@ def need_vector(lv):
     for res, amt in debt.items():
         if _num(amt, 0.0) > 0:
             out[res] = 1.0                       # (a debt: 1.0 while it stands, made here or not - 2.10)
-    hour = _num(_lv(lv, "hour"), (_num(_lv(lv, "now"), 0.0) / GAME_HOUR) % 24.0)
+    hour = _num(_lv(lv, "hour"), hive_hour(_lv(lv, "now")))
     day = 6.0 <= hour < 22.0
     alarm = _num(_lv(lv, "alarm"), 0.0)
     bank = _lv(lv, "bank")
@@ -1870,7 +1883,7 @@ def shift_targets(snap):
     plan = plan_of(snap.get("kinds"))
     lv = snap.get("levels") if isinstance(snap.get("levels"), dict) else {}
     built = _built(snap, plan)
-    hour = _num(_lv(lv, "hour"), (_num(snap.get("now"), 0.0) / GAME_HOUR) % 24.0)
+    hour = _num(_lv(lv, "hour"), hive_hour(snap.get("now")))
     day = 6.0 <= hour < 22.0
     alarm = _num(_lv(lv, "alarm"), 0.0)
     out = {}
@@ -2125,7 +2138,7 @@ def view(snap, moves=None):
     n = shift_n(now)
     orders = snap.get("orders")
     return {"needs": top, "decks": decks,
-            "shift": {"n": n, "group": "ABC"[n % 3], "next_t": round((n + 1) * SHIFT_H * GAME_HOUR, 1)},
+            "shift": {"n": n, "group": "ABC"[n % 3], "next_t": round(shift_start(n + 1), 1)},
             "queue": {"moves": len(moves or ()), "orders": len(orders) if isinstance(orders, (list, dict)) else 0},
             "plan": snap.get("plan")}
 

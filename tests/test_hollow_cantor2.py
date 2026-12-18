@@ -480,8 +480,21 @@ def a6_relax():
 # ====================================================================== A7 the shift change
 @guarded
 def a7_shift():
+    from sentient.sim.clock import Clock
+    clk = Clock()
+    hours = []
+    for t in (0.0, 1.0, 99.0, 150.0, 399.0, 400.0, 401.0, 1199.0, NOW, NOW + 7777.7):
+        clk.t = t
+        hours.append((clk.hour, A.hive_hour(t)))
+    check(all(close(a, b, 1e-9) for a, b in hours), "A7 the hive's hour is the game clock's (day 0 begins at 06:00)")
     n = A.shift_n(NOW)
-    check(n == int(NOW // (8 * GH)), "A7 the shift number: one every 8 gh (%d)" % n)
+    edges = [(A.shift_n(A.shift_start(k)), A.shift_n(A.shift_start(k) - 0.01), A.hive_hour(A.shift_start(k)))
+             for k in (n, n + 1, n + 2)]
+    check(n == int((NOW / GH + 6.0) // 8) and all(e[0] == k and e[1] == k - 1 for e, k in zip(edges, (n, n + 1, n + 2)))
+          and sorted(round(e[2]) % 24 for e in edges) == [0, 8, 16],
+          "A7 the shift number: one every 8 gh, changing at 00:00, 08:00 and 16:00 hive time (%d; %r)" % (n, edges))
+    clk.t = A.shift_start(3 * 100)
+    check(A.shift_n(clk.t) % 3 == 0 and close(clk.hour, 0.0, 1e-6), "A7 shift A (n % 3 == 0) begins at midnight")
     labour = [dev("gal1", "galley"), dev("som1", "somnarium", free=2), dev("shelf1", "shelfward")]
     grp = [["a1", "a2"], ["b1", "b2", "b3"], ["c1"]]
     groups = [grp[(i - n) % 3] for i in range(3)]               # (so that group n % 3 is ["a1", "a2"] ...)
@@ -906,7 +919,8 @@ def view_movers():
     check(v["decks"][2]["staffed"].get("orrery") == [1, 2] and "orrery" in v["decks"][2]["short"]
           and v["decks"][2]["band"] == "dim" and v["decks"][2]["keepers"] == 2,
           "5.12 the view's decks: staffed [held, places], short kinds, band, Keepers (%r)" % v["decks"][2])
-    check(v["shift"]["n"] == A.shift_n(NOW) and v["queue"] == {"moves": 2, "orders": 2},
+    check(v["shift"]["n"] == A.shift_n(NOW) and v["queue"] == {"moves": 2, "orders": 2}
+          and A.shift_n(v["shift"]["next_t"]) == A.shift_n(NOW) + 1 and v["shift"]["next_t"] > NOW,
           "5.12 the view's shift and queue (%r, %r)" % (v["shift"], v["queue"]))
     ex = A.exits(snap([woman("a", st="sess", kind="frame", dev="fr1", med={"plasma": 0.6})],
                       [dev("fr1", "frame", free=0)]), random.Random(1))
