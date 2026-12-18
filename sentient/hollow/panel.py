@@ -1847,7 +1847,7 @@ class _Builder:
         if ty == "bones":
             for part in w.get("parts") or ():
                 if not isinstance(part, str) or any(x in part for x in ("torso", "chest", "pelvis", "hip")):
-                    self.fail(where + ".parts", "limb bones and the skull only (never the torso)")
+                    self.fail(where, "a bones diagram draws limb bones and the skull only (never the torso)")
 
     # --- declared things as widgets
     def verbw(self, vb, tab, w=None):
