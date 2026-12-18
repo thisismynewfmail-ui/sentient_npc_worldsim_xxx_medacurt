@@ -202,6 +202,23 @@ export async function run(reg) {
     crowd: () => one(crowdGeo(0), 'crowd', {}, 'inst'),
     points: () => one(ptsGeo(), 'pts', { uColor: white, uI: 1, uSize: 0.3 }, 'points'),
     imp: () => one(ptsGeo(), 'imp', { uColor: white, uI: 1, uSize: 0.3 }, 'points'),
+    // the forms (WP-10b): each drawn with the material it is made for
+    conduit: () => one(B.conduit(S, 0.08, { flare: [0.6, 0] }).sheath, 'cart', lit()),
+    conduitMemb: () => one(B.conduit(S, 0.08).sheath, 'membF', mb()),
+    conduitPeri: () => one(B.conduit(S, 0.06, { collarEvery: 0 }).sheath, 'flesh+PERI', lit({ uBT: 1.2, uBT2: -1, uBA: 0.02, uBW: 0.2 })),
+    collars: () => one(B.conduit(S, 0.08).collars, 'bone', lit()),
+    longBone: () => one(B.longBone([0, 0, 0], [0.2, 1.2, 0]), 'bone', lit()),
+    rootFlare: () => one(B.rootFlare([0, 0, 0], [0, 1, 0], 0.1), 'bone', lit()),
+    spineDiscs: () => one(B.spineColumn([[0, 0, 0], [0, 1.2, 0]]).discs, 'cart', lit()),
+    flaskGlass: () => one(B.flask({}).glass, 'glassF', gls),
+    flaskFluid: () => one(B.flask({}).fluid, 'fluid', fl('ichor')),
+    flaskClaws: () => one(B.flask({}).claws, 'bone', lit()),
+    spinePiston: () => one(B.spinePiston({}).sleeve, 'bone', lit()),
+    ribBellows: () => one(B.ribBellows({}).pleats, 'flesh+BREATHE', lit({ uPh: 1, uAmp: 0.02, uK: 6 })),
+    cableBundle: () => one(B.cableBundle(S).strands, 'sinew', lit()),
+    webbing: () => one(B.webbing([[0, 1, 0], [1, 1.2, 0]], [[0, 1, 1], [1, 1.2, 1]]), 'membF+BREATHE', mb()),
+    carapace: () => one(B.carapace(S, 0.1, { n: 8 }), 'chitin', lit()),
+    irisScales: () => one(B.iris({ style: 'scale' }).blade, 'chitin', lit(), 'inst'),
   };
   const box = new THREE.Box3(), sph = new THREE.Sphere(), pix = new Uint8Array(96 * 96 * 4);
   const cover = (obj, az = 0.7, el = 0.35) => {

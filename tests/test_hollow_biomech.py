@@ -45,13 +45,25 @@ def check(ok, what):
 # for the kinds' budgets: the ribbed tube keeps four rings a rib, the vertebra its processes, the bellows smooth folds,
 # the lamp a full cage, the iris ring a lip, the transit car a cabin a woman sits upright in), so drift of more than 25 %
 # from the amended table fails here; the suite prints every part's count at both qualities
+# WP-10b (the art pass): the vertebra's default is the new one (rims, a bladed spinous process, tubercles, articular
+# processes near) - vertebra 301 -> 366, and with it every spine (vertebralArch 4816 -> 5856, ribArch 5900 -> 6249); the
+# ribCage's ribs are ribBands by default (broad, flat, twisting, keeled: 5155 -> 7092). WP-10's shapes stay reachable:
+# vertebra({style: 'v1'}) (vertebraV1, 301) and ribCage({style: 'tube'}) (ribCageTube). The forms are pinned after them.
 COUNTS = {
-    "sweep": 386, "sweepClosed": 1150, "ribTube": 712, "vertebra": 301, "vertebralArch": 4816, "ribCage": 5155, "ribCageZ": 5155,
+    "sweep": 386, "sweepClosed": 1150, "ribTube": 712, "vertebra": 366, "vertebralArch": 5856, "ribCage": 7092, "ribCageZ": 7092,
     "sac": 315, "sacVeins": 387, "pistonBody": 471, "pistonRod": 57, "pistonGasket": 119, "bellows": 759, "vesselGlass": 147,
     "vesselFluid": 189, "vesselCap": 85, "ringTube": 539, "glandBulb": 391, "glandDuct": 175, "tendril": 68, "tendrilBundle": 354,
     "plates": 2016, "spar": 152, "cable": 2864, "cableSheath": 198, "glyphBand": 130, "glyphFlat": 130, "lampBulb": 133,
     "lampCore": 117, "lampCage": 476, "capsuleShell": 1092, "capsuleHatch": 350, "capsulePad": 374, "capsuleFrame": 1809,
-    "irisBlade": 54, "irisRing": 637, "filaments": 76, "coral": 1952, "horn": 345, "armSeg": 152, "ribArch": 5900,
+    "irisBlade": 54, "irisRing": 637, "filaments": 76, "coral": 1952, "horn": 345, "armSeg": 152, "ribArch": 6249,
+    # the forms (WP-10b)
+    "tubeGrid": 434, "longBone": 220, "vertebraV1": 301, "conduitSheath": 2200, "conduitCollars": 1792, "rootFlare": 640,
+    "tendonWrap": 275, "boneClamp": 479, "boneKnot": 150, "spineDiscs": 975, "spineLigament": 164, "ribBand": 182,
+    "ribCageTube": 6436, "ribArchBand": 9279, "flaskGlass": 693, "flaskFluid": 611, "flaskCap": 323, "flaskClaws": 1879,
+    "flaskTubes": 480, "spinePistonBody": 253, "spinePistonSleeve": 2479, "spinePistonRod": 790, "spinePistonGasket": 504,
+    "ribBellowsPleats": 1950, "ribBellowsRibs": 4316, "ribBellowsCaps": 300, "knuckles": 4304, "plateX": 200,
+    "bundleStrands": 1690, "bundleBinds": 1398, "bundleClamps": 518, "webbing": 119, "carapace": 1200, "irisScaleBlade": 218,
+    "irisScaleRing": 2832,
 }
 
 # CLIENT 5.2's SEATS, pinned (seat: surface height m, back angle from vertical rad or 'lying', arm rests (height, x) m, the
@@ -129,9 +141,31 @@ const gens = {
 for (const t of Object.keys(B.SEAT_DEFS)) { gens['seat_' + t + '_frame'] = (q) => B.seatGeo(t, { q }).frame; gens['seat_' + t + '_pad'] = (q) => B.seatGeo(t, { q }).pad; }
 gens.seat_couch_back = (q) => B.seatGeo('couch', { q }).back; gens.seat_couch_backPad = (q) => B.seatGeo('couch', { q }).backPad;
 gens.seatRow = (q) => B.seatRow('stool', 4, 0.7, { q }).frame;
+// the forms (WP-10b)
+Object.assign(gens, {
+  tubeGrid: (q) => B.tubeGrid(S, (t, a) => 0.05 * (1 + 0.2 * Math.cos(3 * a)), { q, cap: true }),
+  longBone: (q) => B.longBone([0, 0, 0], [0.3, 1.2, 0.1], { q }), vertebraV1: (q) => B.vertebra({ q, style: 'v1' }),
+  conduitSheath: (q) => B.conduit(S, 0.08, { q, flare: [0.6, 0.4] }).sheath, conduitCollars: (q) => B.conduit(S, 0.08, { q }).collars,
+  rootFlare: (q) => B.rootFlare([0, 0, 0], [0, 1, 0], 0.1, { q }), tendonWrap: (q) => B.tendonWrap(S, 0.4, 0.5, 0.08, { q }),
+  boneClamp: (q) => B.boneClamp(S, 0.3, 0.08, { q, to: [0, 1.5, 0] }), boneKnot: (q) => B.boneKnot([0, 0, 0], 0.08, { q }),
+  spineDiscs: (q) => B.spineColumn([[0, 0, 0], [0, 1.2, 0.1], [0, 2.4, 0]], { q }).discs,
+  spineLigament: (q) => B.spineColumn([[0, 0, 0], [0, 1.2, 0.1], [0, 2.4, 0]], { q }).ligament,
+  ribBand: (q) => B.ribBand(B.pathArc([0, 1, 0], 0.5, 0.2, 2.6, 12), 0.04, { q }),
+  ribCageTube: (q) => B.ribCage({ q, style: 'tube' }), ribArchBand: (q) => B.ribArch(2.2, 2.6, 1.2, { q, style: 'band' }),
+  flaskGlass: (q) => B.flask({ q }).glass, flaskFluid: (q) => B.flask({ q }).fluid, flaskCap: (q) => B.flask({ q }).cap,
+  flaskClaws: (q) => B.flask({ q }).claws, flaskTubes: (q) => B.flask({ q }).tubes,
+  spinePistonBody: (q) => B.spinePiston({ q }).body, spinePistonSleeve: (q) => B.spinePiston({ q }).sleeve,
+  spinePistonRod: (q) => B.spinePiston({ q }).rod, spinePistonGasket: (q) => B.spinePiston({ q }).gasket,
+  ribBellowsPleats: (q) => B.ribBellows({ q }).pleats, ribBellowsRibs: (q) => B.ribBellows({ q }).ribs, ribBellowsCaps: (q) => B.ribBellows({ q }).caps,
+  knuckles: (q) => B.knuckles(S, { q }), plateX: (q) => B.plateX(0.6, 0.4, { q }).plate,
+  bundleStrands: (q) => B.cableBundle(S, { q }).strands, bundleBinds: (q) => B.cableBundle(S, { q }).binds, bundleClamps: (q) => B.cableBundle(S, { q }).clamps,
+  webbing: (q) => B.webbing([[0, 2, 0], [1, 2.2, 0], [2, 2, 0]], [[0, 2, 1], [1, 2.3, 1], [2, 2, 1]], { q, ties: 3 }),
+  carapace: (q) => B.carapace(S, 0.12, { q, n: 10 }),
+  irisScaleBlade: (q) => B.iris({ q, style: 'scale' }).blade, irisScaleRing: (q) => B.iris({ q, style: 'scale' }).ring,
+});
 out.gens = {};
 const A = new THREE.Vector3(), Bv = new THREE.Vector3(), C = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), fn = new THREE.Vector3(), vn = new THREE.Vector3();
-const METRES = new Set(['cable', 'cableSheath']);
+const METRES = new Set(['cable', 'cableSheath', 'conduitSheath', 'bundleStrands']);
 for (const [name, make] of Object.entries(gens)) {
   const r = out.gens[name] = {};
   for (const q of [1, 0.45]) {
@@ -505,7 +539,8 @@ def main():
     check(not nofewer, "the far quality makes each part lighter (at most 80 %% of its vertices; %s)" % (nofewer or "all"))
     seeded = [k for k, v in gens.items() if not errs.get(k) and not v.get("same")]
     check(not seeded, "every part is the same each time it is made (seeded: %s)" % (seeded or "all"))
-    need = {"ribTube": "aW", "sac": "aW", "bellows": "aW", "ringTube": "aR", "vesselFluid": "aT", "cable": "aT", "coral": "aT", "plates": "aK", "vertebralArch": "aK", "tendrilBundle": "aW"}
+    need = {"ribTube": "aW", "sac": "aW", "bellows": "aW", "ringTube": "aR", "vesselFluid": "aT", "cable": "aT", "coral": "aT", "plates": "aK", "vertebralArch": "aK", "tendrilBundle": "aW",
+            "conduitSheath": "aW", "ribBellowsPleats": "aW", "flaskFluid": "aT", "webbing": "aW", "bundleStrands": "aT"}
     lack = [k for k, a in need.items() if a not in gens.get(k, {}).get("attrs1", [])]
     check(not lack, "the animated parts carry the attributes their shaders read (%s)" % (lack or need))
 
