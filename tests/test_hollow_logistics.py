@@ -453,20 +453,31 @@ def sec_capsules():
     H, hive = rig()
     lg = lg_of(hive)
     eco = hive["eco"]
-    p0 = ECO.stock_of(hive, "plates")
-    L.gullet_put(hive, 2, {"n": {"plates": 8.0}, "q": [I.make("rope", 4), I.make("gem_ruby", 2)]})
     eco["line"]["pneuma"] = 0.6
-    now = H.now()
-    pipe = None
-    r = H.logi.beat(hive, now)
-    pipe = L.pipeline(hive)
-    check(r["launched"] == 3 and near(eco["line"]["pneuma"], 0.6 - 3 * 0.004) and len(lg["fly"]) == 3
-          and all(c["eta"] == round(now + 8.0, 3) for c in lg["fly"]) and L._empty(lg["gullet"][1])
-          and [round(L._units(c["goods"]), 3) for c in lg["fly"]] == [6.0, 6.0, 2.0]
-          and near(ECO.stock_of(hive, "plates"), p0) and near(pipe.get("plates", 0.0), 8.0)
-          and pipe.get("gems") == 2.0,
-          "pneuma 0.6: 14 units leave deck 2's gullet in 3 crates (6, 6, 2), 0.004 pneuma each, riding 8 s; nothing "
-          "banked yet, all in the pipeline (%s)" % pipe)
+    L.gullet_put(hive, 2, {"n": {"plates": 3.0}, "q": []})
+    r = H.logi.beat(hive, H.now() - 50.0)
+    check(r["launched"] == 1 and not L.made_here(hive, "pneuma") and eco["line"]["pneuma"] == 0.6,
+          "no Lung built: the goods post rides on pneuma's founding value without wearing it down")
+    H.logi.beat(hive, H.now() - 40.0)
+    HS.standin_kind("sx_lung", slots=4, deck=(1,), makes={"pneuma": 0.042}, draw=0.004)
+    try:
+        HS.device(H, hive, "sx_lung", deck=1)
+        p0 = ECO.stock_of(hive, "plates")
+        L.gullet_put(hive, 2, {"n": {"plates": 8.0}, "q": [I.make("rope", 4), I.make("gem_ruby", 2)]})
+        now = H.now()
+        r = H.logi.beat(hive, now)
+        pipe = L.pipeline(hive)
+        check(r["launched"] == 3 and L.made_here(hive, "pneuma") and near(eco["line"]["pneuma"], 0.6 - 3 * 0.004)
+              and len(lg["fly"]) == 3 and all(c["eta"] == round(now + 8.0, 3) for c in lg["fly"])
+              and L._empty(lg["gullet"][1]) and [round(L._units(c["goods"]), 3) for c in lg["fly"]] == [6.0, 6.0, 2.0]
+              and near(ECO.stock_of(hive, "plates"), p0) and near(pipe.get("plates", 0.0), 8.0)
+              and pipe.get("gems") == 2.0,
+              "a Lung built, pneuma 0.6: 14 units leave deck 2's gullet in 3 crates (6, 6, 2), 0.004 pneuma each, "
+              "riding 8 s; nothing banked yet, all in the pipeline (%s)" % pipe)
+    finally:
+        for d in [k for k, dv in hive["devices"].items() if dv["kind"] == "sx_lung"]:
+            del hive["devices"][d]
+        HS.forget_kind("sx_lung")
     rp0 = sum(int(s.get("n", 1)) for s in hive.get("vault_q") or () if s["k"] == "rope")
     r = H.logi.beat(hive, now + 7.0)
     mid = (r["arrived"], ECO.stock_of(hive, "plates"))

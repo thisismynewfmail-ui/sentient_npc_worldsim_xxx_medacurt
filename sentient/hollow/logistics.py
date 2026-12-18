@@ -709,6 +709,18 @@ def pipeline(hive):
     return out
 
 
+def made_here(hive, line):
+    """Does a built device of the hive make this line?  A line nobody makes yet holds where the hive was founded
+    (economy.py's rule: kinds come online wave by wave) - the goods post then rides on it without wearing it down."""
+    for dev in (hive.get("devices") or {}).values():
+        if dev.get("broken"):
+            continue
+        r = ECO.row(dev.get("kind"))
+        if r is not None and line in (r.get("makes") or {}):
+            return True
+    return False
+
+
 def belt_speed(hive):
     """Blocks a second along the hive's belts: a v1 hive's BELT_SPEED; a factory's by the line shaft - (0.4 + 1.0 x
     torque) x (0.9 + 0.1 x rhythm), and 0 under torque 0.3 (the belts stand)."""
@@ -1202,6 +1214,7 @@ class Logistics:
             b, lg["gullet"][0] = lg["gullet"][0], _bundle()
             arrive(hive, b, "goods")
         drones = None
+        lung = None
         for d in (1, 2):
             b = lg["gullet"][d]
             if _empty(b):
@@ -1210,8 +1223,10 @@ class Logistics:
                 continue
             if ECO.level(hive, "pneuma") >= PNEUMA_RUN:
                 lg["haul"][d] = 0.0
+                if lung is None:
+                    lung = made_here(hive, "pneuma")
                 while not _empty(b) and ECO.level(hive, "pneuma") >= PNEUMA_RUN:
-                    if ECO.draw_line(hive, "pneuma", CRATE_PNEUMA) < CRATE_PNEUMA - 1e-9:
+                    if lung and ECO.draw_line(hive, "pneuma", CRATE_PNEUMA) < CRATE_PNEUMA - 1e-9:
                         break
                     crate = _split(b, CRATE_N)
                     lg["seq"] += 1
