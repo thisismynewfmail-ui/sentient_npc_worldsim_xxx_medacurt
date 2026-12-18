@@ -1882,7 +1882,7 @@ function mkFace(spec, ctx) {
     eyes: 'M31 46 q9 -7 18 0 q-9 7 -18 0z M71 46 q9 -7 18 0 q-9 7 -18 0z',
     mouth: 'M44 84 q16 8 32 0',
   };
-  const g = svg('svg', { class: 'hv-face', viewBox: '0 0 120 110', 'aria-hidden': 'true' },
+  const g = svg('svg', { class: 'hv-facesvg', viewBox: '0 0 120 110', 'aria-hidden': 'true' },
     svg('path', { d: 'M60 8 C30 8 22 36 24 58 C26 84 42 102 60 102 C78 102 94 84 96 58 C98 36 90 8 60 8z', class: 'hv-faceoval' }),
     svg('path', { d: 'M60 52 v14 l-4 4', class: 'hv-faceline' }));
   const pe = {};
@@ -1905,32 +1905,34 @@ function mkFace(spec, ctx) {
   };
 }
 
-// bones: the bone lantern (the Mending Arbour) - the limb bones and the skull only, never an outline, never a torso;
-// breaks bright with their knitting, wounds dark
+// bones: the bone lantern (the Mending Arbour) - the limb bones and the skull only, never an outline, never a torso
+// (the server's allow-list, panel.BONE_PARTS: a part not here is not drawn); breaks bright with their knitting, wounds
+// dark. Each bone [x, y, angle] in a 120 x 140 box (a whole limb drawn longer than its parts).
 const BONE_AT = {
-  skull: [60, 14, 0], l_arm: [28, 40, 70], r_arm: [92, 40, 110], l_forearm: [18, 66, 80], r_forearm: [102, 66, 100],
-  l_hand: [14, 86, 90], r_hand: [106, 86, 90], l_leg: [46, 82, 95], r_leg: [74, 82, 85], l_shin: [44, 110, 92], r_shin: [76, 110, 88],
-  l_foot: [40, 128, 0], r_foot: [80, 128, 0],
+  skull: [60, 15, 0, 0], head: [60, 15, 0, 0],
+  l_upper_arm: [40, 44, 72, 20], r_upper_arm: [80, 44, 108, 20], l_arm: [37, 54, 76, 36], r_arm: [83, 54, 104, 36],
+  l_forearm: [35, 66, 84, 20], r_forearm: [85, 66, 96, 20], l_hand: [34, 84, 88, 10], r_hand: [86, 84, 92, 10],
+  l_thigh: [50, 84, 94, 22], r_thigh: [70, 84, 86, 22], l_leg: [49, 96, 93, 40], r_leg: [71, 96, 87, 40],
+  l_shin: [48, 108, 92, 22], r_shin: [72, 108, 88, 22], l_foot: [45, 128, 160, 10], r_foot: [75, 128, 20, 10],
 };
 function mkBones(spec, ctx) {
   const { el } = frame(spec, 'bones');
-  const parts = (Array.isArray(spec.parts) ? spec.parts : []).filter((p) => typeof p === 'string' && !/torso|chest|pelvis|hip|spine|rib/.test(p)).slice(0, 16);
+  const parts = (Array.isArray(spec.parts) ? spec.parts : []).filter((p) => typeof p === 'string' && own(BONE_AT, p)).slice(0, 18);
   const g = svg('svg', { class: 'hv-bonesvg', viewBox: '0 0 120 140', 'aria-hidden': 'true' });
   const pe = {};
-  let extra = 0;
   for (const p of parts) {
-    const at = BONE_AT[p] || [14 + (extra++ % 5) * 23, 134, 0];
+    const [x, y, a, L] = BONE_AT[p];
     let shape;
-    if (p === 'skull') shape = svg('path', { d: 'M' + (at[0] - 9) + ' ' + (at[1] + 4) + ' a9 10 0 1 1 18 0 v4 h-4 v3 h-10 v-3 h-4z', class: 'hv-bone' });
+    if (!L) shape = svg('g', {}, svg('path', { d: 'M' + (x - 9) + ' ' + (y + 4) + ' a9 10 0 1 1 18 0 v4 h-4 v3 h-10 v-3 h-4z', class: 'hv-bone' }),
+      svg('line', { x1: x - 6, y1: y + 12, x2: x - 6, y2: y + 12, class: 'hv-knit' }));
     else {
-      const L = 22;
-      shape = svg('g', { transform: 'translate(' + at[0] + ' ' + at[1] + ') rotate(' + (at[2] - 90) + ')' },
+      shape = svg('g', { transform: 'translate(' + x + ' ' + y + ') rotate(' + (a - 90) + ')' },
         svg('path', { d: 'M' + (-L / 2) + ' 0 H' + (L / 2) + ' M' + (-L / 2 - 2) + ' -2.5 a2.5 2.5 0 1 0 0 5 M' + (L / 2 + 2) + ' -2.5 a2.5 2.5 0 1 1 0 5', class: 'hv-bone' }),
         svg('line', { x1: -L / 2, y1: 0, x2: -L / 2, y2: 0, class: 'hv-knit' }));
     }
     shape.setAttribute('data-part', p);
     g.appendChild(shape);
-    pe[p] = shape;
+    pe[p] = { el: shape, L: L || 12, x0: L ? -L / 2 : x - 6 };
   }
   const words = h('div', { class: 'hv-facewords' });
   el.append(g, words);
@@ -1944,13 +1946,13 @@ function mkBones(spec, ctx) {
         const r = v && v[p] && typeof v[p] === 'object' ? v[p] : {};
         const frac = r.frac === true || (fin(r.frac) && r.frac > 0);
         const knit = fin(r.knit) ? c01(r.knit) : null;
-        const s = pe[p];
-        cls(s, 'hv-frac', frac);
-        cls(s, 'hv-wound', r.wound === true || (fin(r.wound) && r.wound > 0));
-        cls(s, 'hv-infect', r.infect === true || (fin(r.infect) && r.infect > 0));
-        const kl = s.querySelector ? s.querySelector('line.hv-knit') : null;
-        if (kl) kl.setAttribute('x2', knit === null ? '-11' : (-11 + 22 * knit).toFixed(1));
-        if (knit !== null) out.push(p.replace('_', ' ').replace(/^l /, 'left ').replace(/^r /, 'right ') + ' knit ' + Math.round(knit * 100) + '%');
+        const b = pe[p];
+        cls(b.el, 'hv-frac', frac);
+        cls(b.el, 'hv-wound', r.wound === true || (fin(r.wound) && r.wound > 0));
+        cls(b.el, 'hv-infect', r.infect === true || (fin(r.infect) && r.infect > 0));
+        const kl = b.el.querySelector ? b.el.querySelector('line.hv-knit') : null;
+        if (kl) kl.setAttribute('x2', knit === null ? String(b.x0) : (b.x0 + b.L * knit).toFixed(1));
+        if (knit !== null) out.push(p.replace(/_/g, ' ').replace(/^l /, 'left ').replace(/^r /, 'right ') + ' knit ' + Math.round(knit * 100) + '%');
       }
       text(words, out.length ? out.join(' \u00b7 ') : DASH);
     },
@@ -2175,7 +2177,7 @@ const CSS = `
 .hv-scroll::-webkit-scrollbar-thumb { border-radius: 5px; background: linear-gradient(90deg, #d9cfb6, #8f8670); border: 2px solid transparent; background-clip: padding-box; }
 .hv-pane[hidden] { display: none; }
 .hv-pane, .hv-seckids { display: flex; flex-wrap: wrap; gap: 0 12px; align-content: flex-start; align-items: flex-start; }
-.hv-pane > .hv-w, .hv-seckids > .hv-w { flex: 1 1 100%; }
+.hv-pane > .hv-w, .hv-seckids > .hv-w, .hv-pane > .hv-cosgroup, .hv-pane > .hv-paneempty { flex: 1 1 100%; }
 .hv-pane > .hv-gauge, .hv-seckids > .hv-gauge { flex: 1 1 40%; }
 .hv-pane > .hv-button, .hv-seckids > .hv-button { flex: 0 1 auto; max-width: 100%; }
 .hv-pane > .hv-button .hv-why, .hv-seckids > .hv-button .hv-why { max-width: 260px; }
@@ -2478,7 +2480,7 @@ const CSS = `
 .hv-bonedisc { fill: #d9cfb6; stroke-width: 1.6; filter: drop-shadow(0 1px 1px #000); }
 .hv-flab { font: 7.5px var(--font); fill: #a39a82; letter-spacing: .5px; }
 .hv-token { stroke: #000; stroke-width: .8; filter: drop-shadow(0 0 3px rgba(93,255,138,.8)); }
-.hv-face, .hv-bonesvg { width: 132px; height: auto; display: block; margin: 0 auto; border-radius: 12px; border: 1px solid rgba(93,255,138,.12);
+.hv-facesvg, .hv-bonesvg { width: 132px; height: auto; display: block; margin: 0 auto; border-radius: 12px; border: 1px solid rgba(93,255,138,.12);
   background: radial-gradient(ellipse at 50% 45%, rgba(93,255,138,.08), rgba(0,0,0,0) 65%), linear-gradient(180deg, #030805, #06100a); }
 .hv-faceoval { fill: none; stroke: rgba(93,255,138,.2); stroke-width: 1; }
 .hv-faceline { fill: none; stroke: rgba(93,255,138,.2); stroke-width: 1; }
