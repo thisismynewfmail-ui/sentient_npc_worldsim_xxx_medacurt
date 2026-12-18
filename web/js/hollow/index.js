@@ -17,7 +17,7 @@ import { UfoView } from './ufo.js';
 import { Tethers } from './tether.js';
 import { HollowFx } from './fx.js';
 import { Standins, standinSpec, CROWD_R } from './standins.js';
-import { KICKS } from './poses_all.js';
+import { KICKS, KICK_S, holdLying } from './poses_all.js';
 
 const keyOf = (p) => Math.floor(p[0]) + ',' + Math.floor(p[1]) + ',' + Math.floor(p[2]);
 const okAt = (a) => Array.isArray(a) && a.length >= 3 && Number.isFinite(+a[0]) && Number.isFinite(+a[1]) && Number.isFinite(+a[2]);
@@ -222,6 +222,11 @@ export class Hollow {
   }
 
   // ------------------------------------------------------------------------------------------- kicks
+  // poses.js's answers for entities.js, which imports nothing from hollow/ (so the Node harnesses that load it with the
+  // top-level modules alone keep running): the kick names, how long a kick lasts, whether a hold lies
+  get KICKS() { return KICKS; }
+  get KICK_S() { return KICK_S; }
+  holdLying(hold) { return holdLying(hold); }
   // a short imposed motion for a person (her id): entities.js puts it into her hold for KICK_S seconds (poses.js KICKS)
   kick(id, name) {
     if (!KICKS.includes(name)) return false;

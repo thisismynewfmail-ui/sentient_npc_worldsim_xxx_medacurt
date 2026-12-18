@@ -9,10 +9,11 @@
 // her at her slot's frame (hub.carriedFrame) rather than her snapshot's place, name tag and bubble with her; farther than
 // her kind's crowd radius (hub.crowdRadius, with 4 m of hysteresis) her model is hidden and posed only every 8th frame,
 // and the hub's crowd draws her (e._crowd) - her model shows again only once it has been posed (e._shown), so exactly one
-// figure draws her. An alien at work at a device gets where and how it works (s.tendT: hub.serviceTarget).
+// figure draws her. An alien at work at a device gets where and how it works (s.tendT: hub.serviceTarget). Nothing from
+// hollow/ is imported here - the hub answers for poses.js (hub.holdLying, hub.KICKS, hub.KICK_S) - so the Node harnesses
+// that load this file with the top-level modules alone keep running.
 import * as THREE from 'three';
 import { HumanModel, CreatureModel, makeItemMesh } from './models.js';
-import { holdLying, KICKS, KICK_S } from './hollow/poses.js';
 import { h, clamp, lerp, lerpAngle, titleCase } from './util.js';
 import { topHeight, T } from './shapes.js';
 import { lineClear } from './sight.js';
@@ -766,14 +767,16 @@ export class Entities {
     for (const k in H) if (H[k] !== undefined && !Object.prototype.hasOwnProperty.call(raw, k) && !(hx && Object.prototype.hasOwnProperty.call(hx, k))) H[k] = undefined;
     if (hx) for (const k in hx) if (Object.prototype.hasOwnProperty.call(hx, k) && !Object.prototype.hasOwnProperty.call(raw, k)) H[k] = hx[k];
     for (const k in raw) if (Object.prototype.hasOwnProperty.call(raw, k)) H[k] = raw[k];
-    if (e._kick && now - e._kickT < KICK_S) { H.kick = e._kick; H.ka = now - e._kickT; } else { H.kick = null; H.ka = -1; e._kick = null; }
+    const ks = hub && hub.KICK_S > 0 ? hub.KICK_S : 3;
+    if (e._kick && now - e._kickT < ks) { H.kick = e._kick; H.ka = now - e._kickT; } else { H.kick = null; H.ka = -1; e._kick = null; }
     return H;
   }
 
-  // a short imposed motion for a held person (hub.kick): its name and when it began (poses.js KICKS)
+  // a short imposed motion for a held person (hub.kick): its name and when it began (one of poses.js's KICKS, as the hub
+  // gives them; none without a hub)
   kick(id, name) {
-    const e = this.map.get(id);
-    if (!e || !KICKS.includes(name)) return false;
+    const e = this.map.get(id), hub = this.game.hollow, K = hub && hub.KICKS;
+    if (!e || !Array.isArray(K) || !K.includes(name)) return false;
     e._kick = name; e._kickT = performance.now() / 1000;
     return true;
   }
@@ -903,8 +906,8 @@ export class Entities {
       // anyone lying down (dead, passed out, asleep, sunk to the floor) is picked as a low, wide shape on the ground; held
       // in a device of the Hollow, only in a lying hold (poses.js holdLying: a berth, a cradle, a bed...; out cold in a
       // frame, she still stands)
-      const hold = holdOf(s);
-      const lying = !s.disp && (hold ? holdLying(hold)
+      const hold = holdOf(s), hub = this.game.hollow;
+      const lying = !s.disp && (hold ? (hub && hub.holdLying ? hub.holdLying(hold) : hold.k === 'berth' || hold.k === 'cradle')
         : !!(s.dead || s.uncon || s.sleep || s.anim === 'faint' || s.anim === 'unconscious' || (s.type === 'creature' && s.anim === 'sleep')));
       const t = rayCapsule(origin, dir, e.pos, hgt, rad, lying);
       if (t !== null && t <= maxDist && (!best || t < best.t)) best = { e, t };
