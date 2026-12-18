@@ -63,6 +63,15 @@ def _band_rec(med, tk, band):
         tk["mark"] = True
 
 
+def band_record(hive, d, nid):
+    """What the Maw's band leaves on a record - her n.d, a saved record or an index entry (`nid`: hers): the band in her
+    med and in the hive's book (_band_rec).  The one door for every intake that bands her, in the world or out of it (an
+    intake that does not pass the arch should come through here too, rather than set a glyph).  Returns the band's id."""
+    band = band_of(hive, nid)
+    _band_rec(d.setdefault("med", {}), d.get("taken"), band)
+    return band
+
+
 @register
 class Maw(_Maw):
 
@@ -143,11 +152,10 @@ class Maw(_Maw):
     def _band(self, H, hive, dev, n, by):
         """The band: black chitin closed round her left wrist, a pale vial in it lit for her - the hive's tally of her.
         Removable, painless (nothing burns, nothing aches) and hers only while she is the hive's."""
-        band = band_of(hive, n.id)
-        _band_rec(n.d.setdefault("med", {}), n.d.get("taken"), band)
+        band_record(hive, n.d, n.id)
         sm = H.s.npcs.index.get(n.id)
         if sm is not None:
-            _band_rec(sm.setdefault("med", {}), sm.get("taken"), band)
+            band_record(hive, sm, n.id)
         _fx(H, dev, id=n.id, band=True)
 
     def onward(self, H, hive, dev, n, ah):
@@ -176,14 +184,12 @@ class Maw(_Maw):
     # -- out of the world (nobody to see it): the intake as the manager runs it for a record ----------------------------
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
         mgr = H.s.npcs
-        band = band_of(hive, nid)
-        med = sm.setdefault("med", {})
-        _band_rec(med, sm.get("taken"), band)
+        band_record(hive, sm, nid)
+        med = sm["med"]
         rec = mgr.load_record(nid)
         if rec is not None:
-            rmed = rec.setdefault("med", {})
-            rmed.update(med)
-            _band_rec(rmed, rec.get("taken"), band)
+            rec.setdefault("med", {}).update(med)
+            band_record(hive, rec, nid)
             mgr._write(rec)
         dev2 = H.first_station(hive, {"med": dict(med)})
         if dev2 is not None and H.devices.put_record(nid, dev2["id"], None, by=hive.get("cantor"), how="intake") is None:

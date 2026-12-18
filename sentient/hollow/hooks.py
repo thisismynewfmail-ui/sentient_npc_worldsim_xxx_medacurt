@@ -92,6 +92,7 @@ def human(br, ctx, n, out, add, sch):
 # ====================================================================== adults only, everywhere a hive touches
 MINOR_PAD = 24.0                    # metres past a hive's reach that the town watch never sends anyone under ADULT
 NEVER_MINOR = ("hollow_free",)      # a rescue at one of the Hollow's devices: never a child near a device, wherever it is
+ALWAYS_MINOR = ("shelter", "flee", "hollow_avoid", "hollow_curfew", "emote")   # away, inside, home, a cry: anywhere
 
 
 def _adult(n):
@@ -158,14 +159,17 @@ def _dest(ctx, kw):
 def minor_add(H, ctx, n, add):
     """The brain's add for someone under ADULT, as the town watch hands it its candidates (decisions: adults only,
     everywhere a hive touches; audit C1): a rescue at a device never, and nothing whose place lies within a hive's reach
-    and MINOR_PAD past it - a kin's search goes on in town and on the roads, sheltering and running away go on anywhere."""
+    and MINOR_PAD past it - a kin's search goes on in town and on the roads; sheltering, running away, hurrying home
+    and a cry go on anywhere (ALWAYS_MINOR: none of them leads into a hive)."""
     def add_(score, cls, why, **kw):
         try:
-            if getattr(cls, "name", None) in NEVER_MINOR:
+            name = getattr(cls, "name", None)
+            if name in NEVER_MINOR:
                 return
-            dest = _dest(ctx, kw)
-            if dest is not None and hive_near(H, dest) is not None:
-                return
+            if name not in ALWAYS_MINOR:
+                dest = _dest(ctx, kw)
+                if dest is not None and hive_near(H, dest) is not None:
+                    return
         except Exception:
             errors.report("the Hollow: a young person's candidates", who=getattr(n, "id", None))
             return                                  # (in doubt: not into a hive)

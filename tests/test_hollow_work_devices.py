@@ -488,6 +488,7 @@ def test_maw():
             DCR.mark_glows({"med": {"mark": True}, "was_taken": {"back": now - 2.9 * GAME_DAY}}, now),
             not DCR.mark_glows({"med": {"mark": True}, "was_taken": {"back": now - 3.1 * GAME_DAY}}, now),
             not DCR.mark_glows({"med": {"mark": "scar"}, "was_taken": {"back": now - 10 * GAME_DAY}}, now),
+            not DCR.mark_glows({"med": {"mark": "scar"}, "was_taken": {"back": now - 0.04 * GAME_DAY}}, now),
             not DCR.mark_glows({"med": {"mark": "scar"}}, now)]
     check(all(fade) and DCR.MARK_FADE_D <= 3.0, "maw: an older save's glyph glows while she is theirs and fades within three game days "
           "of her release; an old 'scar' reads as faded (%s)" % fade)

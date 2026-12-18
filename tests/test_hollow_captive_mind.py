@@ -880,7 +880,8 @@ def sec_v1_fixes(H, rng):
     for tag, med_mark, taken, back, want in (("held", True, True, None, True), ("half a day out", True, False, 0.5, True),
                                               ("2.9 days out", True, False, 2.9, True), ("3.1 days out", True, False, 3.1, False),
                                               ("an old scar", "scar", False, 20.0, False), ("a scar, release unknown", "scar", False, None, False),
-                                              ("a fresh scar (released an hour ago)", "scar", False, 0.04, True)):
+                                              ("a fresh scar (released an hour ago)", "scar", False, 0.04, False),
+                                              ("a glyph, release unknown", True, False, None, False)):
         d = {"med": {"mark": med_mark}}
         if taken:
             d["taken"] = {"hive": "h1", "stage": "held"}
@@ -889,7 +890,7 @@ def sec_v1_fixes(H, rng):
         got = DCR.mark_glows(d, now)
         cases.append((tag, got == want))
     check(all(ok for _, ok in cases), "a hive glyph glows while she is theirs and is gone three game days after her release; an "
-          "older save's scar is that glyph after her release, never a scar (%s)" % [t for t, ok in cases if not ok])
+          "older save's 'scar' reads as faded, however recent her release (%s)" % [t for t, ok in cases if not ok])
     out = {}
     for tag, back, mark in (("fresh", 0.5, True), ("faded", 4.0, True), ("scar", 30.0, "scar")):
         n = person(H, "v1-after-" + tag, random.Random(stable("v1-after-" + tag)))
