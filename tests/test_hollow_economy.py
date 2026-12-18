@@ -1447,7 +1447,7 @@ def sec_f1_power():
         H.s.clock.t += 10.0
         ECO.settle(H, hive, 10.0, H.now())
     r = ECO.sabotage(H, hive, gen, "stop", "p", H.now())
-    bands0 = [ECO.tagged(hive, "deck:%d" % (i + 1))["of"][0].get("band") for i in range(3)]
+    bands0 = [((ECO.tagged(hive, "deck:%d" % (i + 1)) or {}).get("of") or [{}])[0].get("band") for i in range(3)]
     check(sorted(r["tags"]) == ["deck:1", "deck:2", "deck:3", "line:power"] and bands0 == ["full"] * 3,
           "F1(1): the generator (deck 3) stopped by the player tags every deck the trunk feeds and line:power, each "
           "with the band it had (%s, %s)" % (r["tags"], bands0))
