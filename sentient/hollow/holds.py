@@ -1508,6 +1508,10 @@ class Crowned(ROUTE.LegWalk, A.Action):
         npc.sitting = None
         npc.sleeping = False
         npc.pose = None
+        # (the crown is the hive's key, and walks her as the hive's own walk: every door it opens for her is shut - and a
+        # seal-door locked again - behind her; her own habit back when it lets her go)
+        self.cd0 = getattr(npc, "closes_doors", False)
+        npc.closes_doors = True
         pl = npc.d.get("placed") or {}
         if pl.get("how") == "hollow" and ctx.now() - float(pl.get("t", -1e9) or -1e9) < 30.0:
             # just out of a machine (freed from the loom, the wheel stopped): the crown takes a while to find its task
@@ -1520,6 +1524,11 @@ class Crowned(ROUTE.LegWalk, A.Action):
         if not self.bolting:
             m.speed = CROWN_PACE                 # the crown's pace, not hers: steady, no hesitation
         return m
+
+    def stop(self, npc, ctx):
+        super().stop(npc, ctx)                   # (the doors its walk opened shut behind her: Mover.release_doors)
+        if hasattr(self, "cd0"):
+            npc.closes_doors = self.cd0
 
     def _label(self, npc, text):
         if self.label != text:

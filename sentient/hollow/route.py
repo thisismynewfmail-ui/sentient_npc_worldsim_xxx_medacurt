@@ -590,7 +590,58 @@ class LegWalk:
         if leg is not None and (goal is None or tuple(int(math.floor(v)) for v in goal[:3]) != leg.cell):
             self.leg_cur = None                     # (a walk of its own: the route it was on is given up)
             self.legs = []
+        self._doors_keep()
         return super().go(npc, ctx, goal, near=near, run=run, max_nodes=max_nodes)
+
+    def _doors_keep(self):
+        """The doors the walk so far opened (and which it unlocked), kept for the next leg's mover: a new leg's search
+        drops the old mover, and with it which doors stood open behind - nobody would shut them."""
+        mv = getattr(self, "mover", None)
+        op = getattr(mv, "opened", None)
+        if mv is None or not op:
+            return
+        keep = getattr(self, "doors_kept", None)
+        if keep is None:
+            keep = self.doors_kept = ([], set())
+        for d in op:
+            if d not in keep[0]:
+                keep[0].append(d)
+        keep[1].update(getattr(mv, "relock", None) or ())
+
+    def stop(self, npc, ctx):
+        keep = getattr(self, "doors_kept", None)
+        if keep and getattr(npc, "closes_doors", True):
+            if getattr(getattr(self, "mover", None), "opened", None) is not None:
+                self._doors_give()                  # (the mover's own release_doors shuts them with its own)
+            else:
+                w = ctx.world
+                occ = getattr(ctx, "door_occupied", None)
+                for d in keep[0]:
+                    try:
+                        if occ is not None and occ(d[0], d[1], d[2], npc):
+                            continue
+                        bid = w.get(*d)
+                        if bid and B.SHAPE[bid] == "door":
+                            m = w.get_meta(*d)
+                            if m & 4:
+                                w.set(d[0], d[1], d[2], bid, (m & ~4) | (DOOR_LOCKED if d in keep[1] else 0),
+                                      ("npc", getattr(npc, "id", None)))
+                    except Exception:
+                        continue
+                self.doors_kept = None
+        super().stop(npc, ctx)
+
+    def _doors_give(self):
+        keep = getattr(self, "doors_kept", None)
+        mv = getattr(self, "mover", None)
+        if not keep or mv is None or not hasattr(mv, "opened"):
+            return
+        for d in keep[0]:
+            if d not in mv.opened:
+                mv.opened.append(d)
+        if hasattr(mv, "relock"):
+            mv.relock.update(keep[1])
+        self.doors_kept = None
 
     def _leg_hive(self, ctx, npc, goal):
         H = getattr(ctx.s, "hollow", None)
@@ -691,6 +742,8 @@ class LegWalk:
         return self._leg_go(npc, ctx, lg)
 
     def move(self, npc, ctx, dt):
+        if getattr(self, "doors_kept", None):
+            self._doors_give()                      # (the new leg's mover shuts them as it walks on, or at the end)
         r = super().move(npc, ctx, dt)
         leg = getattr(self, "leg_cur", None)
         if leg is None:

@@ -62,19 +62,29 @@ def check(ok, what):
 
 
 class FakeWS:
-    """A browser that keeps what it is sent - broadcasts too (ents, fx, hdev_state come as text)."""
+    """A browser that keeps what it is sent - broadcasts too (ents, fx, hdev_state come as text).  The last 1500-3000
+    messages in `sent`; every notify and chunks_refresh ever sent in `kept` (a founding job takes a few hundred ticks of
+    snapshots: what the admin is told must not be cut off with them)."""
+    KEEP = ("notify", "chunks_refresh")
+
     def __init__(self):
         self.sent = []
+        self.kept = []
 
     def send_json(self, m):
         self.sent.append(m)
+        if isinstance(m, dict) and m.get("t") in self.KEEP:
+            self.kept.append(m)
 
     def send_text(self, t):
         import json
         try:
-            self.sent.append(json.loads(t))
+            m = json.loads(t)
         except ValueError:
-            pass
+            return
+        self.sent.append(m)
+        if isinstance(m, dict) and m.get("t") in self.KEEP:
+            self.kept.append(m)
         if len(self.sent) > 3000:
             del self.sent[:1500]
 
@@ -292,6 +302,7 @@ def v2_world(s, conn, ws, h, B, nav):
         o = mgr.active.get(nid)
         # (one held in a device or loose - not on a gallery's display stand, whose field holds her where she stands)
         if o is not None and o.alive and not o.d.get("tether") and not o.body.unconscious and not o.d.get("display") \
+                and not o.d.get("crown") and not o.d.get("beam") \
                 and ((o.d.get("taken") or {}).get("stage") or "held") != "gallery":
             her = o
             break
@@ -405,8 +416,11 @@ def v2_world(s, conn, ws, h, B, nav):
     finally:
         HM.HIVE_EXTRA = extra0
     came = [nid for d_, nid, pos_ in order if nid in mgr.active]
+    head = [nid for d_, nid, pos_ in order[:room]]
     check(len(came) == room and all(deck_of_(nid) == 3 or (mgr.index.get(nid) or {}).get("hcaste") in resp for nid in came),
-          "... and with the world full but for %d places, those are deck 3's (%s)" % (room, sorted(deck_of_(nid) for nid in came)))
+          "... and with the world full but for %d places, those are deck 3's (%s; the order's head %s)"
+          % (room, [(deck_of_(nid), (mgr.index.get(nid) or {}).get("hcaste"), nid in head) for nid in came],
+             [(round(d_, 1), deck_of_(nid)) for d_, nid, pos_ in order[:room]]))
     ticks(s, 45)
     hp = [nid for nid in list(h.get("units") or ()) + list(h.get("captives") or ())]
     near = [nid for nid in hp if (mgr.index.get(nid) or {}).get("pos_valid")
@@ -558,7 +572,7 @@ def main():
         # audit 3.4: the roll's founding ran its plan and its compile in the Hollow's worker process (the world makes its
         # chunks in processes) - pickled both ways, not quietly in a thread
         grew = [e for e in H.found_log if e.get("grew")]
-        check(grew and all(any(st == "build" and pth.endswith("process") for st, pth in e["paths"]) and
+        check(grew and all(any(st == "build" and str(pth).endswith("process") for st, pth in e["paths"]) and
                            ("compile", "process") in e["paths"] for e in grew),
               "audit 3.4: founding ran in the worker process, its plan and stamp pickled both ways (%s)"
               % [(e["hid"], e["paths"]) for e in grew])
@@ -848,11 +862,11 @@ def main():
                 w.client_payload(k[0], k[1], wait=0)           # (a browser has fetched them: their payloads are cached)
             nerr = len(errors._seen)
             known = set(H.hives)
-            i0 = len(ws.sent)
+            i0 = len(ws.kept)
             s._handle(conn, {"t": "hollow_admin", "op": "hive_found", "pos": [hx, 64, hz], "here": True})
             job_n = len(H.jobs)
             t_f = until(s, 2400, lambda: not H.jobs and not H.stamper.queue, every=1)
-            notes = [m.get("text") for m in ws.sent[i0:] if m.get("t") == "notify"]
+            notes = [m.get("text") for m in ws.kept[i0:] if m.get("t") == "notify"]
             hv = next((H.hives[k] for k in H.hives if k not in known), None)
             check(job_n == 1 and hv is not None and any("grew near" in str(t) for t in notes) and math.hypot(hv["x"] - hx, hv["z"] - hz) < 1.0
                   and int(hv.get("gen", 1)) == 2,
@@ -871,7 +885,7 @@ def main():
                                                                                        len(old), len(keys)))
                 moved = [k for k in old if w.chunks.get(k) is not None and w.chunks[k].version > vers[k]]
                 stale = [k for k in old if (w.payload_cache.get(k) or (None,))[0] == vers[k]]
-                told = {tuple(c) for m in ws.sent[i0:] if m.get("t") == "chunks_refresh" for c in m.get("list") or ()}
+                told = {tuple(c) for m in ws.kept[i0:] if m.get("t") == "chunks_refresh" for c in m.get("list") or ()}
                 check(bool(old) and len(moved) == len(old) and not stale and old <= told,
                       "their versions moved on, their cached payloads were dropped and the browsers told to fetch them again "
                       "(%d of %d moved, %d stale, %d told)" % (len(moved), len(old), len(stale), len(told & old)))
@@ -901,10 +915,10 @@ def main():
             ch = w.chunks.get((tx >> 4, tz >> 4))
             kept0 = (set(H.hives), set(H.plans), set(H.stamper.hives), dict(H.next_id), len(mgr.index))
             nerr = len(errors._seen)
-            i0 = len(ws.sent)
+            i0 = len(ws.kept)
             s._handle(conn, {"t": "hollow_admin", "op": "hive_found", "pos": [tx, ty or 64, tz], "here": True})
             until(s, 2400, lambda: not H.jobs, every=1)
-            notes = [m.get("text") for m in ws.sent[i0:] if m.get("t") == "notify"]
+            notes = [m.get("text") for m in ws.kept[i0:] if m.get("t") == "notify"]
             kept1 = (set(H.hives), set(H.plans), set(H.stamper.hives), dict(H.next_id), len(mgr.index))
             check(placed and ch is not None and ch.touched and kept1 == kept0 and w.get(tx, ty + 1, tz) == cob
                   and any("ground has been changed" in str(t) for t in notes),

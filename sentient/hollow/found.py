@@ -31,6 +31,8 @@ from . import site as SITE
 
 SIZES = ("small", "medium", "medium", "large")       # (the roll's odds, as v1's)
 BUDGET = 0.004                                       # game-thread seconds a tick
+WAIT_MAX = 0.025                                     # a tick's longest wait for the worker (only out of the tick's idle time)
+TICK = 0.05                                          # (the session's tick: sim/session.py TICK)
 HEAVY = ("grid", "tiles", "columns")                 # the plan's parts only the compile reads (never kept for the session)
 _KEPT = collections.OrderedDict()                    # (seed, doctrine, size, grown) -> the plan with its grid, in this
 _KEPT_N = 2                                          # process, from build_meta_job to compile_job (a worker's, or ours)
@@ -74,6 +76,18 @@ def prewarm(H):
             submit(H, warm)
         except Exception:
             errors.report("the Hollow: warming its worker process")
+
+
+def idle_wait(sess):
+    """How long a job waiting on its worker may block the game thread this tick: the time the thread would idle anyway
+    (the 50 ms tick less the game's own measured tick time, less a margin), at most WAIT_MAX - waiting, not working, so
+    no tick runs late for it; a busy game waits not at all."""
+    perf = getattr(sess, "perf", None) or {}
+    try:
+        ms = float(perf.get("tick_ms", 0.0) or 0.0)
+    except (TypeError, ValueError):
+        ms = 0.0
+    return max(0.0, min(WAIT_MAX, TICK - ms / 1000.0 - 0.015))
 
 
 def submit(H, fn, *args, process=True):
@@ -236,8 +250,13 @@ class FoundJob:
         if f is None:
             return None
         if not f.done():
-            return None
+            w = idle_wait(self.s)
+            if w > 0.0:
+                cf.wait([f], timeout=w)                 # (the tick's idle time, spent waiting rather than sleeping)
+            if not f.done():
+                return None
         self.fut = None
+        self.last_path = getattr(f, "hollow_path", None)
         if f.cancelled():
             raise RuntimeError("the worker's part of founding was cancelled")
         return f.result()
@@ -267,9 +286,11 @@ class FoundJob:
                 self.built = got
             else:
                 self.fut = got
-            self.paths.append(("build", "kept:" + str(getattr(got, "hollow_path", "done"))))
+            self.paths.append(("build", "kept:" + str(got.get("path") if isinstance(got, dict) else
+                                                      getattr(got, "hollow_path", None))))
         elif self.sync:
             self.built = builds[key] = build_meta_job(self.seed, self.doctrine, self.size)
+            self.built["path"] = "inline"
             self.paths.append(("build", "inline"))
         else:
             # (the Hollow's worker process where the world's chunks are made in processes: pure work, and so is its
@@ -325,6 +346,8 @@ class FoundJob:
             r = self._wait()
             if r is None:
                 return False
+            if isinstance(r, dict):
+                r.setdefault("path", getattr(self, "last_path", None))     # (where it ran, for the next job that keeps it)
             self.built = r
             self.H.builds[self.key] = r
         self.plan = meta_of(self.built["meta"])          # (its own copy of the top level: the session's, once grown)
