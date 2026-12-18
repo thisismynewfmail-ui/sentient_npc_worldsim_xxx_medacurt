@@ -488,7 +488,7 @@ class _Kind(object):
     __slots__ = ("key", "decks", "slots", "holds", "capacity", "crowned", "care", "recovery", "treats", "rprio",
                  "skind", "cap_h", "min_h", "entry", "stops", "exits", "exit_rules", "apt", "hist", "makes", "main",
                  "dw", "draw", "distressing", "profile", "wantable", "shift", "light", "work", "answers", "bars",
-                 "idx", "entry_fn", "stops_fn")
+                 "idx", "entry_fn", "stops_fn", "note_keys")
 
 
 class _Plan(object):
@@ -505,6 +505,7 @@ class _Plan(object):
             self.kinds[key] = kd
             self.order.append(key)
         self.rested_lite = self.ast(RESTED_LITE, "rested-lite")
+        self.note_keys = frozenset(nk for k in self.order for nk in self.kinds[k].note_keys)
         self.draw_kinds = tuple(k for k in self.order if self.kinds[k].draw)
         self.recovery = tuple(k for k in self.order if self.kinds[k].treats)
         # the labour beds (5.6: the Somnarium - recovery for strain at prio 1): built, they run the rosters
@@ -597,6 +598,9 @@ class _Plan(object):
                        and "intake" not in (g("hooks") or ()))     # (never the Maw; capacity is the holding count)
         kd.answers = tuple((nk, a) for nk, a in ANSWERS.items() if key in a.get("kinds", ()))
         kd.bars = tuple(a["bar"] for nk, a in kd.answers if a.get("bar"))
+        # the notes that move her fit for this kind (hist reads them; "best" apart)
+        kd.note_keys = tuple(nk for nk, a in kd.answers if a.get("fit")) + tuple(
+            h for h in kd.hist if h not in {nk for nk, a in kd.answers})
         return kd
 
     def rest_for(self, key):
@@ -1045,8 +1049,10 @@ class _Decision(object):
             n = int(_num(d.get("free"), 0.0))
             if n > 0:
                 self.free.setdefault(k, []).append([d.get("id"), _deck(d.get("deck")), _hall(d.get("hall")), n])
-        self._mean = None
+        self._means = {}
+        self._known = None
         self._psum = {}
+        self._readers = {}
         self.given = snap.get("ledger_mean") if isinstance(snap.get("ledger_mean"), dict) else None
 
     # ---------------------------------------------------------------- contexts and readings
@@ -1070,38 +1076,44 @@ class _Decision(object):
         given = self.given
         if given is not None and _fin(given.get(name)) is not None:
             return clamp(given[name])
-        if self._mean is None:
-            sums = {}
-            lim = self.now - self.stale_days * GAME_DAY
-            for c in self.women:
-                led = c.get("ledger")
-                if type(led) is not dict:
-                    continue
-                t = _ff(led.get("t"))
-                if t is None or t <= 0 or t < lim or self.conf(c, led) < CONF_MIN:
-                    continue                        # (an unknown entry is no part of what the hive knows)
-                g = led.get("g")
-                if type(g) is dict:
-                    for gk in K.GRADES:
-                        v = _ff(g.get(gk))
-                        if v is not None:
-                            s = sums.get(gk)
-                            if s is None:
-                                s = sums[gk] = [0.0, 0]
-                            s[0] += 0.0 if v < 0.0 else 1.0 if v > 1.0 else v
-                            s[1] += 1
-                for rk in _READINGS:
-                    v = _ff(led.get(rk))
+        m = self._means.get(name)
+        if m is None:
+            tot, n = 0.0, 0
+            if name.startswith("ledger.") and name[7:] in _READINGS:
+                f = name[7:]
+                deficit = f in DEFICITS
+                for gd, led in self.known().values():
+                    v = _ff(led.get(f)) if led is not None else None
                     if v is not None:
                         v = 0.0 if v < 0.0 else 1.0 if v > 1.0 else v
-                        key = "ledger." + rk
-                        s = sums.get(key)
-                        if s is None:
-                            s = sums[key] = [0.0, 0]
-                        s[0] += 1.0 - v if rk in DEFICITS else v
-                        s[1] += 1
-            self._mean = {k: s[0] / s[1] for k, s in sums.items() if s[1]}
-        return self._mean.get(name, 0.5)
+                        tot += 1.0 - v if deficit else v
+                        n += 1
+            elif name in K.GRADES:
+                for gd, led in self.known().values():
+                    v = _ff(gd.get(name)) if gd is not None else None
+                    if v is not None:
+                        tot += 0.0 if v < 0.0 else 1.0 if v > 1.0 else v
+                        n += 1
+            m = self._means[name] = tot / n if n else 0.5
+        return m
+
+    def known(self):
+        """What the hive knows of every woman's ledger (F-10), once a decision: {id(c): (her g or None, her entry or
+        None)} - (None, None) for an entry that is stale (3 game days; 2 archive; t 0 after a stale:ledger effect),
+        unconfident (under 0.5, x0.8 a falter) or junk.  A stale:alloc effect is the readers' (they read the mean)."""
+        if self._known is None:
+            out = {}
+            for c in self.women:
+                out[id(c)] = self.known_of(c)
+            self._known = out
+        return self._known
+
+    def known_of(self, c):
+        led = c.get("ledger")
+        if type(led) is not dict or not self.fresh(led) or self.conf(c, led) < CONF_MIN:
+            return (None, None)
+        gd = led.get("g")
+        return (gd if type(gd) is dict else None, led)
 
     def conf(self, c, led):
         """Her ledger entry's confidence (F-10): the one `c` the Carousel writes in its `g` (1 at a full test, scaled
@@ -1140,58 +1152,79 @@ class _Decision(object):
         return clamp(1.0 - v if f in DEFICITS else v)
 
     def apt_value(self, c, name):
-        if name.startswith("low."):
-            return 1.0 - self.apt_value(c, name[4:])
-        if name.startswith("med.grade."):
-            return self.grade(c, name[10:])
-        if name.startswith("ledger."):
-            return self.reading(c, name[7:])
-        if name == "calm":
-            mind = c.get("mind")
-            if mind is None:
-                return CALM_UNKNOWN
-            return 1.0 - clamp(_num(K._get(mind, "fear", 0.0), 0.0))
-        if name == "rested":
-            med = c.get("med") or {}
-            body = c.get("body")
-            e = _num(K._get(body, "energy", 1.0), 1.0) if body is not None else 1.0
-            return clamp(clamp(e) * (1.0 - clamp(_num(med.get("strain"), 0.0))))
-        if name == "stale.ledger":
-            return 0.0 if self.fresh(c.get("ledger")) else 1.0
-        if name.startswith("skill.") or name.startswith("hands."):
-            sk = c.get("skills") if isinstance(c.get("skills"), dict) else {}
-            s = name.split(".", 1)[1]
-            if s == "trade":
-                vals = [_num(v, 0.0) for v in sk.values()]
-                return clamp(max(vals)) if vals else 0.0
-            return clamp(_num(sk.get(s), 0.0))
-        if name.startswith("study."):
-            v = self.study.get(name[6:])
-            if isinstance(v, dict):
-                v = v.get(c.get("town")) if _hashable(c.get("town")) else None
-            return clamp(_num(v, 0.0))
-        if name.startswith("mind."):
-            mind = c.get("mind")
-            return 0.0 if mind is None else clamp(_num(K._get(mind, name[5:], 0.0), 0.0))
-        if name.startswith("body."):
-            body = c.get("body")
-            return 0.0 if body is None else clamp(_num(K._get(body, name[5:], 0.0), 0.0))
-        if name.startswith("med."):
-            med = c.get("med") or {}
-            return clamp(_num(med.get(name[4:]), _num(K.MED_DEFAULTS.get(name[4:]), 0.0)))
-        raise ValueError("alloc: unknown aptitude term %r" % (name,))
+        """Her value of an aptitude term, 0..1 (one pair; the needs read whole columns, _Need.vals)."""
+        return self.apt_reader(name)(c)
 
-    def apt(self, c, kd, cache):
-        if not kd.apt:
-            return 1.0
-        a = 1.0
-        for name, w in kd.apt:
-            v = cache.get(name)
-            if v is None:
-                v = cache[name] = self.apt_value(c, name)
-            f = 1.0 - w + w * v
-            a *= f if f > 0.0 else 0.0
-        return a
+    def apt_reader(self, name):
+        """A function c -> her value of an aptitude term (0..1), the term's dispatch done once a decision."""
+        fn = self._readers.get(name)
+        if fn is None:
+            fn = self._readers[name] = self._make_reader(name)
+        return fn
+
+    def _make_reader(self, name):
+        if name.startswith("low."):
+            inner = self.apt_reader(name[4:])
+            return lambda c: 1.0 - inner(c)
+        if name.startswith("med.grade."):
+            g = name[10:]
+            return lambda c: self.grade(c, g)
+        if name.startswith("ledger."):
+            f = name[7:]
+            return lambda c: self.reading(c, f)
+        if name == "calm":
+            def calm(c):
+                mind = c.get("mind")
+                return CALM_UNKNOWN if mind is None else 1.0 - clamp(_num(K._get(mind, "fear", 0.0), 0.0))
+            return calm
+        if name == "rested":
+            def rested(c):
+                med, body = c.get("med"), c.get("body")
+                e = _num(K._get(body, "energy", 1.0), 1.0) if body is not None else 1.0
+                strain = _num(med.get("strain"), 0.0) if isinstance(med, dict) else 0.0
+                return clamp(clamp(e) * (1.0 - clamp(strain)))
+            return rested
+        if name == "stale.ledger":
+            return lambda c: 0.0 if self.fresh(c.get("ledger")) else 1.0
+        if name.startswith("skill.") or name.startswith("hands."):
+            sk_name = name.split(".", 1)[1]
+            if sk_name == "trade":
+                def trade(c):
+                    sk = c.get("skills")
+                    vals = [_num(v, 0.0) for v in sk.values()] if isinstance(sk, dict) else []
+                    return clamp(max(vals)) if vals else 0.0
+                return trade
+
+            def skill(c):
+                sk = c.get("skills")
+                return clamp(_num(sk.get(sk_name), 0.0)) if isinstance(sk, dict) else 0.0
+            return skill
+        if name.startswith("study."):
+            topic = name[6:]
+
+            def study(c):
+                v = self.study.get(topic)
+                if isinstance(v, dict):
+                    town = c.get("town")
+                    v = v.get(town) if _hashable(town) else None
+                return clamp(_num(v, 0.0))
+            return study
+        if name.startswith("mind.") or name.startswith("body."):
+            root, field = name.split(".", 1)
+
+            def live(c):
+                o = c.get(root)
+                return 0.0 if o is None else clamp(_num(K._get(o, field, 0.0), 0.0))
+            return live
+        if name.startswith("med."):
+            field = name[4:]
+            dflt = _num(K.MED_DEFAULTS.get(field), 0.0)
+
+            def med(c):
+                m = c.get("med")
+                return clamp(_num(m.get(field), dflt)) if isinstance(m, dict) else clamp(dflt)
+            return med
+        raise ValueError("alloc: unknown aptitude term %r" % (name,))
 
     def hist(self, c, kd):
         notes = c.get("notes")
@@ -1396,21 +1429,45 @@ def wants(needs, snap=None):
 
 # ====================================================================== fit (5.4)
 class _Need(object):
-    """The needs phase of one decision over its candidates: their gates as bitmasks a kind, then fit = gate x apt x
-    hist x stay x move for the women a gate passes (each term cached once a pair)."""
+    """The needs phase of one decision over its candidates, indexed in the seeded shuffle's order (an index is a rank:
+    every tie goes to the lower one): their gates as bitmasks a kind (audit 3.4), then fit = gate x apt x hist x stay
+    x move for the women a gate passes - a kind at a time in list arithmetic over columns: each aptitude term is read
+    once a decision for every candidate (the ledger's F-10 view of each woman once), hist touches only the women whose
+    notes name the kind, the stay factor only the women finished in it.  fit(), the needs and the rosters' pool all
+    read their fits from here (one arithmetic)."""
 
     def __init__(self, D, cands):
         self.D = D
+        rk = D.shuf_rank
+        cands = sorted(cands, key=lambda c: rk.get(id(c), 0))
         self.cands = cands
+        n = self.n = len(cands)
         self.ev = _Masks(D.plan, [D.ctx(c) for c in cands])
+        self.all = list(range(n))
         self.deck = [_deck(c.get("deck")) for c in cands]
         self.hall = [_hall(c.get("hall")) for c in cands]
-        self.done_k = [c.get("kind") if c.get("st") == "done" else None for c in cands]
+        kinds = [c.get("kind") if _hashable(c.get("kind")) else None for c in cands]
+        self.done_k = [k if c.get("st") == "done" else None for k, c in zip(kinds, cands)]
         # a finished session at a device still working may be renewed where she is (no mover): her own kind
-        self.renew_k = [c.get("kind") if c.get("st") == "done" and _usable(D.dev_of(c) or {"broken": True}) else None
-                        for c in cands]
-        self.noted = [bool(c.get("notes")) for c in cands]
-        self.rank = [D.shuf_rank.get(id(c), i) for i, c in enumerate(cands)]
+        self.renew_k = [k if k is not None and _usable(D.dev_of(c) or {"broken": True}) else None
+                        for k, c in zip(self.done_k, cands)]
+        self.done_at = {}                           # kind -> the women finished in it (the stay factor)
+        for i, k in enumerate(self.done_k):
+            if k is not None:
+                self.done_at.setdefault(k, []).append(i)
+        self.noted_by = {}                          # note key -> the women it counts for; "best" kind -> women
+        self.best_at = {}
+        keys = D.plan.note_keys
+        for i, c in enumerate(cands):
+            notes = c.get("notes")
+            if type(notes) is not dict or not notes:
+                continue
+            for key, v in notes.items():
+                if key == "best":
+                    if v is not None and _hashable(v):
+                        self.best_at.setdefault(v, []).append(i)
+                elif key in keys and _count(v) > 0:
+                    self.noted_by.setdefault(key, []).append(i)
         self.elig = 0
         self.off = 0
         self.sleep = 0
@@ -1426,7 +1483,9 @@ class _Need(object):
                     self.sleep |= b
                 continue
             self.elig |= b
-        self.apt_cache = [dict() for _ in cands]
+        self._vals = {}
+        self._cols = {}
+        self._led = None
         self._rl = None
 
     def gate_mask(self, kd):
@@ -1449,48 +1508,115 @@ class _Need(object):
                     m &= ~(1 << i)
         return m, relax
 
-    def base_fits(self, kd, m, relax):
-        """{i: apt x hist x stay} for every woman i of mask m (her gate passed): base_fit's arithmetic in one loop."""
-        D = self.D
-        out = {}
-        terms = kd.apt
-        key = kd.key
-        cands = self.cands
-        caches = self.apt_cache
-        noted = self.noted
-        done_k = self.done_k
-        while m:
-            low = m & -m                            # (the set bits only, lowest first)
-            m ^= low
-            i = low.bit_length() - 1
-            a = 1.0
-            if terms:
-                cache = caches[i]
-                for name, w in terms:
-                    v = cache.get(name)
-                    if v is None:
-                        v = cache[name] = D.apt_value(cands[i], name)
-                    f = 1.0 - w + w * v
-                    a *= f if f > 0.0 else 0.0
-            if relax and a < APT_FLOOR:
-                a = APT_FLOOR
-            if noted[i]:
-                a *= D.hist(cands[i], kd)
-            if done_k[i] == key:
-                a *= STAY
-            out[i] = a
-        return out
+    # ---------------------------------------------------------------- the aptitude columns
+    def _ledgers(self):
+        """Every candidate's ledger as the hive knows it (F-10): ([g dict or None], [entry or None]) - None where the
+        entry is stale, unconfident or junk, or after a stale:alloc effect (her aptitudes then read the mean)."""
+        if self._led is None:
+            D = self.D
+            if D.stale_alloc:
+                G = R = [None] * self.n
+            else:
+                known = D.known()
+                kn = [known.get(id(c)) or D.known_of(c) for c in self.cands]
+                G, R = [k[0] for k in kn], [k[1] for k in kn]
+            self._led = (G, R)
+        return self._led
 
-    def base_fit(self, i, kd, relax):
-        """gate (passed) x apt x hist x stay - the part that does not change as places fill."""
-        c = self.cands[i]
-        a = self.D.apt(c, kd, self.apt_cache[i])
-        if relax and a < APT_FLOOR:
-            a = APT_FLOOR
-        f = a * self.D.hist(c, kd)
-        if self.done_k[i] == kd.key:
-            f *= STAY
-        return f
+    def vals(self, name):
+        """Every candidate's value of an aptitude term (0..1), read once a decision."""
+        v = self._vals.get(name)
+        if v is None:
+            v = self._vals[name] = self._read_vals(name)
+        return v
+
+    def _read_vals(self, name):
+        D = self.D
+        if name.startswith("low."):
+            return [1.0 - x for x in self.vals(name[4:])]
+        if name.startswith("med.grade."):
+            g = name[10:]
+            m = D.mean(g)
+            out = []
+            for gd in self._ledgers()[0]:
+                x = _ff(gd.get(g)) if gd is not None else None
+                out.append(m if x is None else 0.0 if x < 0.0 else 1.0 if x > 1.0 else x)
+            return out
+        if name.startswith("ledger."):
+            f = name[7:]
+            m = D.mean(name)
+            deficit = f in DEFICITS
+            out = []
+            for led in self._ledgers()[1]:
+                x = _ff(led.get(f)) if led is not None else None
+                if x is None:
+                    out.append(m)
+                    continue
+                if deficit:
+                    x = 1.0 - x
+                out.append(0.0 if x < 0.0 else 1.0 if x > 1.0 else x)
+            return out
+        fn = D.apt_reader(name)
+        return [fn(c) for c in self.cands]
+
+    def col(self, name, w):
+        """Every candidate's factor for a term of weight w: 1 - w + w x value, never under 0 (w 1: the value)."""
+        key = (name, w)
+        c = self._cols.get(key)
+        if c is None:
+            v = self.vals(name)
+            if w == 1.0:
+                c = v
+            else:
+                c = []
+                for x in v:
+                    f = 1.0 - w + w * x
+                    c.append(f if f > 0.0 else 0.0)
+            self._cols[key] = c
+        return c
+
+    # ---------------------------------------------------------------- fits
+    def fits(self, kd, m, relax):
+        """Kind kd's base fits (gate passed x apt x hist x stay: the part that does not change as places fill) for the
+        women of mask m -> (order, fits): fits {i: fit > 0} and order those women best first (ties: the lower
+        index, the seeded rank)."""
+        idx = self.all if m == self.ev.full else _bits(m)
+        cols = [self.col(name, w) for name, w in kd.apt]
+        if not cols:
+            a = [1.0] * len(idx)
+        elif len(cols) == 1:
+            c0 = cols[0]
+            a = [c0[i] for i in idx]
+        elif len(cols) == 2:
+            c0, c1 = cols
+            a = [c0[i] * c1[i] for i in idx]
+        elif len(cols) == 3:
+            c0, c1, c2 = cols
+            a = [c0[i] * c1[i] * c2[i] for i in idx]
+        else:
+            a = []
+            for i in idx:
+                x = 1.0
+                for col in cols:
+                    x *= col[i]
+                a.append(x)
+        if relax:
+            a = [APT_FLOOR if x < APT_FLOOR else x for x in a]
+        fits = dict(zip(idx, a))
+        touched = set()
+        for key in kd.note_keys:
+            touched.update(self.noted_by.get(key, ()))
+        touched.update(self.best_at.get(kd.key, ()))
+        if touched:
+            D, cands = self.D, self.cands
+            for i in touched:
+                if i in fits:
+                    fits[i] *= D.hist(cands[i], kd)
+        for i in self.done_at.get(kd.key, ()):
+            if i in fits:
+                fits[i] *= STAY
+        order = sorted([i for i in idx if fits[i] > 0.0], key=fits.__getitem__, reverse=True)
+        return order, fits
 
     def move(self, i, halls, decks, far):
         """1 - the cost of reaching k's nearest free place (5.4) from her hall and deck: same hall 0, same deck 0.05,
@@ -1521,7 +1647,7 @@ def fit(c, k, snap, now=None):
     mv = 1.0 if N.renew_k[0] == k else N.move(0, halls, decks, _far(D))
     if mv is None:
         return 0.0
-    return N.base_fit(0, kd, relax) * mv
+    return N.fits(kd, 1, relax)[1].get(0, 0.0) * mv
 
 
 def _far(D):
@@ -1862,12 +1988,14 @@ def _needs(D, snap, budget, moves, moved):
     else:
         needs = snap.get("needs") if isinstance(snap.get("needs"), dict) else need_vector(D.levels)
         want = wants(needs, snap)
-    shifts = not rosters_run(snap)
+    shifts = not D.rosters
     cands = [c for c in top_candidates(D) if c.get("nid") not in moved]
     if not cands:
         return
     N = _Need(D, cands)
-    renewable = set(k for k in N.renew_k if k is not None)
+    cands = N.cands                                 # (in the seeded rank's order: an index is a rank)
+    renew = N.renew_k
+    renewable = set(k for k in renew if k is not None)
     live = {}
     for k in plan.order:
         kd = plan.kinds[k]
@@ -1902,41 +2030,50 @@ def _needs(D, snap, budget, moves, moved):
     if free_rec < releases:
         short = True
         make_short()
-    # gates and base fits, a kind at a time
+    # gates and base fits, a kind at a time: (order best first, {i: base fit})
     base = {}
-    rank = N.rank
     for k in list(live):
         kd = plan.kinds[k]
         m, relax = N.gate_mask(kd)
         if not m:
             continue
-        bf = N.base_fits(kd, m, relax)
-        base[k] = sorted(((f, rank[i], i) for i, f in bf.items() if f > 0.0), key=lambda e: (-e[0], e[1]))
-    used = set()
+        order, fits = N.fits(kd, m, relax)
+        if order:
+            base[k] = (order, fits)
+    used = [False] * N.n
+    stuck = [False] * N.n                           # (her mover spent: she may only be renewed where she is)
     best = {}
     far = _far(D)
+    near = 1.0 - MOVE_COST[1]
+    deck_i, hall_i = N.deck, N.hall
 
     def best_of(k):
         """The best remaining woman for k: (fit, i) with the move term at the current places, or None (ties: the
-        seeded shuffle's order).  Her base fits are sorted best first: no later woman beats a fit already above
-        her base (the move term is at most 1)."""
+        lower index, the seeded rank).  Her base fits are sorted best first: no later woman beats a fit already
+        above her base (the move term is at most 1)."""
+        order, fits = base[k]
         halls, decks = D.psum(k)
         top = None
         tf = 0.0
-        renew = N.renew_k
-        for bf, rk, i in base[k]:
-            if i in used:
+        for i in order:
+            if used[i] or (stuck[i] and renew[i] != k):
                 continue
+            bf = fits[i]
             if top is not None and bf < tf:
                 break
             if renew[i] == k:
-                mv = 1.0                        # (renewed where she is)
+                mv = 1.0                            # (renewed where she is)
             elif not decks:
                 continue
             else:
-                mv = N.move(i, halls, decks, far)
+                dk = deck_i[i]
+                if dk in decks:
+                    h = hall_i[i]
+                    mv = 1.0 if h is not None and (dk, h) in halls else near
+                else:
+                    mv = far
             f = bf * mv
-            if top is None or f > tf or (f == tf and rk < rank[top]):
+            if top is None or f > tf or (f == tf and i < top):
                 top, tf = i, f
         return None if top is None else (tf, top)
     for k in base:
@@ -1948,7 +2085,7 @@ def _needs(D, snap, budget, moves, moved):
         pick = None
         ps = 0.0
         for k in korder:
-            b = best.get(k)
+            b = best[k]
             if b is None:
                 continue
             sc = live[k] * b[0]
@@ -1958,20 +2095,25 @@ def _needs(D, snap, budget, moves, moved):
             break
         sc, k, i = pick
         c = cands[i]
+        if renew[i] != k and D.via(c, budget) is None:
+            # her mover is spent - and so is every other woman's who needs that mover: all of them leave the
+            # greedy at once (a renewal in place needs none), the kinds they led re-weighed once
+            for j in range(N.n):
+                if not used[j] and not stuck[j] and D.via(cands[j], budget) is None:
+                    stuck[j] = True
+            for kk in korder:
+                b = best[kk]
+                if b is not None and stuck[b[1]] and renew[b[1]] != kk:
+                    best[kk] = best_of(kk)
+            continue
         if not short and counted(plan.kinds[k]) and releases + 1 > free_rec:
             short = True                            # (this draw would leave a release with no recovery place)
             make_short()
             continue
-        if N.renew_k[i] == k:
+        if renew[i] == k:
             dest, via = c.get("dev"), None          # (her session renewed at her own device: no mover)
         else:
             via = D.via(c, budget)
-            if via is None:
-                used.add(i)
-                for kk in base:
-                    if best.get(kk) is not None and best[kk][1] == i:
-                        best[kk] = best_of(kk)
-                continue
             dest = D.place(c, k)
             if dest is None:
                 best[k] = best_of(k)
@@ -1979,12 +2121,12 @@ def _needs(D, snap, budget, moves, moved):
             _spend(budget, via, 1)
         moves.append(Move(c.get("nid"), dest, k, "need:" + k, 1, (k,) + plan.rest_for(k), via, None))
         moved.add(c.get("nid"))
-        used.add(i)
+        used[i] = True
         live[k] *= DIMINISH
         if counted(plan.kinds[k]):
             releases += 1
-        for kk in base:
-            if kk == k or (best.get(kk) is not None and best[kk][1] == i):
+        for kk in korder:
+            if kk == k or (best[kk] is not None and best[kk][1] == i):
                 best[kk] = best_of(kk)
 
 
@@ -2167,10 +2309,11 @@ def rosters(snap, rng=None, now=None):
             if N is not None:
                 m, relax = N.gate_mask(kd)
                 halls, decks = D.psum(k)
-                for i in _bits(m):
-                    f = N.base_fit(i, kd, relax) * (N.move(i, halls, decks, _far(D)) or 0.0)
+                order, fits = N.fits(kd, m, relax) if m else ((), {})
+                for i in order:
+                    f = fits[i] * (N.move(i, halls, decks, _far(D)) or 0.0)
                     if f > 0:
-                        scored.append((-f, D.shuf_rank[id(pool[i])], pool[i].get("nid")))
+                        scored.append((-f, i, N.cands[i].get("nid")))
             scored.sort()
             for _, _, nid in scored[:tgt - len(working)]:
                 working.append(nid)
