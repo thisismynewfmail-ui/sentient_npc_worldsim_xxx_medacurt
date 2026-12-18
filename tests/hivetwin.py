@@ -6,20 +6,27 @@ hive's planned held hours: anything worse in the lever's run than in its twin is
 there (through the economy, the Cantor's answer, a mover, a shortage).
 
     twin(H) -> H2                              a deep copy of a stand-in world (its hives, people, devices, index)
-    harm(H, hive) -> {"people": {nid: {...}}, "hive": {...}}
-        each captive now: her med (plasma, strain, hoarse, hb, plt, hush, bone, tone, memgap), in the world her body
-        (blood lost, temperature off 37 C, thirst, hunger, pain); the hive: the women held outside recovery and their
-        planned held hours (each place's session cap, ECONOMY R3)
+    harm(H, hive, ids=()) -> {"people": {nid: {...}}, "hive": {...}}
+        each captive now - and each of `ids` (the window's roster) whether the hive still has her or not: alive (her
+        index, and in the world her body), out (None while she is the hive's captive; how she left its hands - her
+        record's was_taken.why: escaped, freed ... - or "gone" with no way out recorded), her med (plasma, strain,
+        hoarse, hb, plt, hush, bone, tone, memgap), in the world her body (blood lost, temperature off 37 C, thirst,
+        hunger, pain); the hive: the women held outside recovery and their planned held hours (ECONOMY R3's caps)
     window(H, hive, secs, dt=50, world_dt=1, lever=None) -> trace
-        runs the window (lever(H, hive) first); the trace keeps the end state and, per captive, the hours held outside
-        recovery, the hours in a distressing kind (exposure) and the worst value of every field over the window
-    compare(base, other, tol=TOL) -> [(who, field, base value, lever value)]   every way the lever's run is worse
+        runs the window (lever(H, hive) first); the trace keeps the end state and, per captive of the roster (every
+        woman the hive held at the window's start or at any beat of it), the hours held outside recovery, the hours in
+        a distressing kind (exposure) and the worst value of every field over the window (alive: once dead, dead)
+    compare(base, other, tol=TOL) -> [(who, field, base value, lever value)]   every way the lever's run is worse: a
+        woman alive in her twin who is dead in the lever's run - or gone from the hive with no way out recorded - is
+        (nid, "alive", True, False), whatever removed her from the hive's roster
     check(H, hid, lever, secs, ...) -> (worse, base trace, lever trace)       the whole comparison, seeded alike
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/hivetwin.py --self-test [--seed N]
         a harmful lever injected into a stand-in kind is caught (a dial that doubles a draw; a power sabotage the v1
-        Cantor answers by staffing the wheel with rested women - the indirect chain of audit F1(a)); a neutral lever (a
-        cosmetic colour, a reading of the ledger) is not; an unlevered twin is identical to its base.
+        Cantor answers by staffing the wheel with rested women - the indirect chain of audit F1(a)); a death is caught,
+        out of the world and in it (the index written as the game writes it), and so is a woman gone from the roster
+        with no way out; a neutral lever (a cosmetic colour, a reading of the ledger) is not, nor a woman who got away;
+        an unlevered twin is identical to its base.
 """
 import copy
 import os
@@ -68,13 +75,34 @@ def _recovery(sp):
     return bool(sp and sp.get("recovery"))
 
 
-def harm(H, hive):
-    """Every captive's harm now and the hive's planned held hours (see the module's docstring)."""
+def status(H, hive, nid):
+    """(alive, out) of one woman: alive - her index entry says so and, in the world, her body too (a woman with no
+    index entry left is not); out - None while she is the hive's captive, else how she left its hands (her record's
+    was_taken.why: escaped, freed, capsule ...) or "gone" when nothing records a way out (a death the beat already
+    took off the roster, a record lost)."""
+    mgr = H.s.npcs
+    sm = mgr.index.get(nid)
+    n = mgr.active.get(nid)
+    alive = sm is not None and bool(sm.get("alive", True)) and (n is None or bool(getattr(n.body, "alive", True)))
+    if nid in (hive.get("captives") or ()):
+        return alive, None
+    rec = n.d if n is not None else mgr.load_record(nid)
+    why = ((rec or {}).get("was_taken") or {}).get("why")
+    return alive, (str(why) if why else "gone")
+
+
+def harm(H, hive, ids=()):
+    """Every captive's harm now - the hive's captives and every woman of `ids` it no longer has - and the hive's planned
+    held hours (see the module's docstring)."""
     mgr = H.s.npcs
     people = {}
     held = 0
     planned = 0.0
-    for nid in list(hive.get("captives") or ()):
+    roster = list(hive.get("captives") or ())
+    for nid in ids or ():
+        if nid not in roster:
+            roster.append(nid)
+    for nid in roster:
         sm = mgr.index.get(nid) or {}
         n = mgr.active.get(nid)
         med = (n.d.get("med") if n is not None else sm.get("med")) or {}
@@ -85,7 +113,7 @@ def harm(H, hive):
             except (TypeError, ValueError):
                 e[f] = 0.0
         e["memgap"] = float(len(med.get("memgap") or ()))
-        e["alive"] = bool(sm.get("alive", True)) and (n is None or n.body.alive)
+        e["alive"], e["out"] = status(H, hive, nid)
         if n is not None:
             b = n.body
             e["blood_lost"] = max(0.0, float(b.blood_max) - float(b.blood))
@@ -117,19 +145,29 @@ def window(H, hive, secs, dt=50.0, world_dt=1.0, lever=None):
     the worst of every field over the window, the hours each captive was held outside recovery and in a distressing
     kind (her exposure), the hive's worst held count and planned hours."""
     from sentient.hollow import beat2
+    roster = list(hive.get("captives") or ())          # (the window's roster: taken before the lever acts)
     if lever is not None:
         lever(H, hive)
     worst = {"people": {}, "hive": {"held": 0.0, "planned_h": 0.0}}
     hours = {}
 
+    def seen(h):
+        for nid in h["people"]:
+            if nid not in roster:
+                roster.append(nid)
+
     def note(H_, hive_, dtc, now):
         beat2.run(H_, hive_, dtc, now)
-        h = harm(H_, hive_)
+        h = harm(H_, hive_, roster)
+        seen(h)
         for nid, e in h["people"].items():
             w = worst["people"].setdefault(nid, dict(e))
             for f, v in e.items():
                 if isinstance(v, float):
                     w[f] = min(w.get(f, v), v) if f in MED_DOWN else max(w.get(f, v), v)
+            w["alive"] = bool(w.get("alive", True)) and bool(e["alive"])          # (once dead, dead)
+            if w.get("out") is None and e["out"] is not None:
+                w["out"] = e["out"]
             acc = hours.setdefault(nid, {"held_h": 0.0, "expo_h": 0.0})
             dev, sp = _where(H_, nid)
             if dev is not None and not _recovery(sp):
@@ -138,27 +176,37 @@ def window(H, hive, secs, dt=50.0, world_dt=1.0, lever=None):
                     acc["expo_h"] += dtc / GAME_HOUR
         for f in ("held", "planned_h"):
             worst["hive"][f] = max(worst["hive"][f], h["hive"][f])
+    seen(harm(H, hive, roster))                         # (a woman the lever itself brought in is on the roster too)
     HS.run(H, hive, secs, dt=dt, world_dt=world_dt, beat=note)
-    end = harm(H, hive)
+    end = harm(H, hive, roster)
     for nid, acc in hours.items():
         worst["people"].setdefault(nid, {}).update(acc)
-    return {"end": end, "worst": worst, "power": float(hive.get("power", 1.0)), "lumen": hive.get("lumen")}
+    return {"end": end, "worst": worst, "power": float(hive.get("power", 1.0)), "lumen": hive.get("lumen"),
+            "roster": list(roster)}
 
 
 def compare(base, other, tol=None):
     """Every way the lever's run (other) is worse than its twin (base): [(who, field, base value, lever value)] - per
     captive at the end and at its worst over the window, her hours held and exposed, a death; the hive's held count and
-    planned held hours (F1(2): never more hours, never more women)."""
+    planned held hours (F1(2): never more hours, never more women).  Every woman either run saw counts: one alive in her
+    twin (or never in it) who is dead in the lever's run, or gone from the hive with no way out recorded, is (nid,
+    "alive", True, False); one who got away (escaped, freed ...) is not compared at the end (her body is her own again)."""
     tol = dict(TOL, **(tol or {}))
     out = []
+    lost = set()
     for part in ("end", "worst"):
         bp, op = base[part]["people"], other[part]["people"]
-        for nid, b in bp.items():
-            o = op.get(nid)
+        for nid in sorted(set(bp) | set(op)):
+            b, o = bp.get(nid), op.get(nid)
             if o is None:
-                continue
-            if b.get("alive", True) and not o.get("alive", True):
+                continue                                # (only her twin ever held her: not the lever's doing)
+            b_alive = True if b is None else (bool(b.get("alive", True)) and b.get("out") != "gone")
+            o_lost = not o.get("alive", True) or o.get("out") == "gone"
+            if b_alive and o_lost and nid not in lost:
+                lost.add(nid)
                 out.append((nid, "alive", True, False))
+            if b is None or (part == "end" and o.get("out") not in (None, "gone")):
+                continue
             for f, bv in b.items():
                 if not isinstance(bv, float) or f not in o:
                     continue
@@ -303,6 +351,43 @@ def self_test(seed=5):
             worse, ta, tb = check(H, hid, lv, secs, seed=seed)
             _check(not worse, "a neutral lever (%s) is not caught (%d differences%s)" % (
                 name, len(worse), (": %s" % worse[:3]) if worse else ""))
+
+        # 4. a death is caught wherever it happens (boundary 4): out of the world, her index written as the game's records
+        #    write it (npcs._death: alive False, state dead) - the beat then takes her off the hive's roster - and in the
+        #    world (her body and her index); a woman gone from the roster with no way out recorded counts as one too
+        away = sorted(nid for nid in hive["captives"] if nid not in H.s.npcs.active)
+        v_out, v_gone, v_free = away[0], away[1], away[2]
+
+        def death_out(H_, hive_):
+            sm = H_.s.npcs.index[v_out]
+            sm["alive"] = False
+            sm["state"] = "dead"
+
+        def death_in(H_, hive_):
+            n = H_.s.npcs.active["tw_a"]
+            n.state = "dead"
+            n.body.alive = False
+            sm = H_.s.npcs.index["tw_a"]
+            sm["alive"] = False
+            sm["state"] = "dead"
+
+        def gone(H_, hive_):
+            hive_["captives"].remove(v_gone)
+
+        def freed(H_, hive_):
+            H_.devices.release_record(v_free, "freed", "p")         # (out of her place, then out of the hive's hands)
+            H_.escaped(v_free, hive_, why="freed")
+        for name, lv, who, want in (("a death out of the world", death_out, v_out, True),
+                                    ("a death in the world", death_in, "tw_a", True),
+                                    ("a woman gone from the roster, no way out recorded", gone, v_gone, True),
+                                    ("a woman who got away (freed)", freed, v_free, False)):
+            worse, ta, tb = check(H, hid, lv, secs, seed=seed)
+            hit = [w for w in worse if w[0] == who and w[1] == "alive"]
+            _check(bool(hit) == want and (not want or hit[0][2:] == (True, False)),
+                   "%s is %s (%s: %s; base %s, lever %s)" % (
+                       name, "caught as a death" if want else "not a death", who, hit or "no 'alive' entry",
+                       (ta["end"]["people"].get(who) or {}).get("alive"),
+                       [(tb["end"]["people"].get(who) or {}).get(k) for k in ("alive", "out")]))
         _check(len(errors._seen) == nerr, "nothing went wrong in any run (%s)" % list(errors._seen)[nerr:][:2])
     finally:
         HS.forget_kind("twin_drawer")
