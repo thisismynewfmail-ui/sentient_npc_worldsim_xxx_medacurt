@@ -100,6 +100,7 @@ GAME_HOUR = K.GAME_HOUR
 GAME_DAY = K.GAME_DAY
 _NEVER = -1.0e18                    # a clock time long before anything
 _NAN = float("nan")                 # no value (a body out of the world): every ordered comparison with it is False
+_UNKNOWN = (None, None)             # a ledger the hive cannot trust (F-10): no grade, no reading
 
 # ====================================================================== constants (economy_minds.md Appendix A, 5.x)
 CANTOR_EVERY = 30.0                 # clock s between two decisions (v1 cadence; far hives 40, remote 120)
@@ -200,14 +201,23 @@ def _fin(v):
     return float(v) if math.isfinite(v) else None
 
 
-def _units(xs):
-    """Values read as 0..1: a number clamped into it, anything that is no finite number None."""
-    return [x if type(x) is float and 0.0 <= x <= 1.0 else _unit(x) for x in xs]
+def _units(xs, d=None):
+    """Values read as 0..1: a number clamped into it, anything that is no finite number d (None: unknown)."""
+    return [x if type(x) is float and 0.0 <= x <= 1.0 else _unit(x, d) for x in xs]
 
 
-def _unit(x):
+def _unit(x, d=None):
     v = _fin(x)
-    return None if v is None else 0.0 if v < 0.0 else 1.0 if v > 1.0 else float(v)
+    return d if v is None else 0.0 if v < 0.0 else 1.0 if v > 1.0 else float(v)
+
+
+def _since_all(ts, now, per):
+    """kindspec._hours_since(t, now, per) for every t of a list, now the same for all."""
+    n = K._fin(now)
+    if n is None:
+        return [K.NEVER_H] * len(ts)
+    return [(0.0 if t >= n else (n - t) / per) if type(t) is float and t - t == 0.0 else K._hours_since(t, n, per)
+            for t in ts]
 
 
 def _fnum(x, d):
@@ -827,6 +837,14 @@ class _Masks(object):
             for p in ctx.get("waive") or ():
                 self._waive[p] = self._waive.get(p, 0) | (1 << i)
 
+    def same_now(self):
+        """Do the women share one clock (the decision's)?  Then hours-since paths are read for all at once."""
+        s = self._objs.get(" now")
+        if s is None:
+            now = self.ctxs[0].get("now") if self.ctxs else None
+            s = self._objs[" now"] = all(c.get("now") == now for c in self.ctxs)
+        return s
+
     def objs(self, root):
         """Every woman's object at a context root (her med, body, mind ...), listed once."""
         o = self._objs.get(root)
@@ -865,18 +883,35 @@ class _Masks(object):
             return r
         if n == 2 and root in ("notes", "ah", "taken", "idx"):
             k = parts[1]
-            return [o.get(k, d) if type(o) is dict else get(o, k, d) for o in [ctx.get(root) for ctx in ctxs]]
+            return [o.get(k, d) if type(o) is dict else get(o, k, d) for o in self.objs(root)]
         if n == 1 and root in ("held_h", "now"):
             return [ctx.get(root, d) for ctx in ctxs]
+        now = ctxs[0].get("now") if ctxs else None
+        if path in ("med.draw_h", "med.dose.h", "med.mob.days", "med.marrow") and self.same_now():
+            meds = self.objs("med")                 # (the decision's now is every woman's: hours since, at once)
+            if path == "med.draw_h":
+                return _since_all([m.get("draw_t") if type(m) is dict else get(m, "draw_t") for m in meds], now,
+                                  GAME_HOUR)
+            inner = [m.get(parts[1]) if type(m) is dict else get(m, parts[1]) for m in meds]
+            if path == "med.dose.h":
+                return _since_all([x.get("t") if type(x) is dict else get(x, "t") for x in inner], now, GAME_HOUR)
+            if path == "med.mob.days":
+                return _since_all([x.get("last") if type(x) is dict else get(x, "last") for x in inner], now,
+                                  GAME_DAY)
+            nw = K._fin(now)                        # (marrow: mobilised since mob.t, a share of 48 gh)
+            out = []
+            for x in [m.get("mob") if type(m) is dict else get(m, "mob") for m in meds]:
+                t = K._fin(get(x, "t")) if isinstance(x, dict) else None
+                out.append(0.0 if t is None or nw is None else K.clamp((nw - t) / (48.0 * GAME_HOUR)))
+            return out
         if n == 3 and root == "med" and (parts[1], parts[2]) not in (("dose", "h"), ("mob", "days")):
             a, b = parts[1], parts[2]
-            r = []
-            for ctx in ctxs:
-                m = ctx.get("med")
-                inner = m.get(a) if type(m) is dict else get(m, a)
-                r.append(inner.get(b, d) if type(inner) is dict else get(inner, b, d) if isinstance(inner, dict)
-                         else d)
-            return r
+            return [x.get(b, d) if type(x) is dict else get(x, b, d) if isinstance(x, dict) else d
+                    for x in [m.get(a) if type(m) is dict else get(m, a) for m in self.objs("med")]]
+        if n == 2 and root == "ledger":
+            k = parts[1]
+            return [d if v is None else v
+                    for v in [o.get(k) if isinstance(o, dict) else None for o in self.objs("ledger")]]
         if n == 2 and root == "body":                # (a derived body path: plain bodies read straight)
             k = parts[1]
             g = K._getter(path)
@@ -931,20 +966,7 @@ class _Masks(object):
         if fv is None:
             d = K._fin(K.path_default(path))
             d = _NAN if d is None else d
-            miss = K._MISSING
-            fv = []
-            app = fv.append
-            for x in self.raw(path):
-                t = type(x)
-                if t is float and x - x == 0.0:
-                    app(x)
-                elif t is int:
-                    app(x)
-                elif x is miss:
-                    app(_NAN)
-                else:
-                    v = K._fin(x)
-                    app(d if v is None else v)
+            fv = [x if type(x) is float and x - x == 0.0 else _fnum(x, d) for x in self.raw(path)]
             self._fv[path] = fv
         return fv
 
@@ -1158,14 +1180,31 @@ class _Decision(object):
     def known_of(self, c):
         k = self._known_c.get(id(c))
         if k is None:
-            led = c.get("ledger")
-            if type(led) is not dict or not self.fresh(led) or self.conf(c, led) < CONF_MIN:
-                k = (None, None)
-            else:
-                gd = led.get("g")
-                k = (gd if type(gd) is dict else None, led)
-            self._known_c[id(c)] = k
+            k = self._known_c[id(c)] = self._know(c)
         return k
+
+    def _know(self, c):
+        led = c.get("ledger")
+        if type(led) is not dict:
+            return _UNKNOWN
+        t = led.get("t")
+        if type(t) is not float or t - t != 0.0:
+            t = _ff(t)
+            if t is None:
+                return _UNKNOWN
+        if not (t > 0 and t >= self.now - self.stale_days * GAME_DAY):
+            return _UNKNOWN                         # (stale: 3 game days, 2 in an archive hive; t 0 a stale:ledger)
+        gd = led.get("g")
+        if type(gd) is dict:
+            conf = gd.get("c", 1.0)
+            if type(conf) is not float or conf - conf != 0.0:
+                conf = _num(conf, 1.0)
+        else:
+            gd, conf = None, 1.0
+        notes = c.get("notes")
+        if notes and type(notes) is dict and "falter" in notes:
+            conf *= _FALTER[0] ** min(_FALTER[1], _count(notes.get("falter")))
+        return _UNKNOWN if conf < CONF_MIN else (gd, led)
 
     def conf(self, c, led):
         """Her ledger entry's confidence (F-10): the one `c` the Carousel writes in its `g` (1 at a full test, scaled
@@ -1537,6 +1576,7 @@ class _Need(object):
             self.elig |= b
         self._vals = {}
         self._cols = {}
+        self._root = {}
         self._led = None
         self._rl = None
 
@@ -1581,6 +1621,13 @@ class _Need(object):
             v = self._vals[name] = self._read_vals(name)
         return v
 
+    def root(self, key):
+        """Every candidate's record at a key (her med, body, mind, skills, ledger, town), listed once."""
+        r = self._root.get(key)
+        if r is None:
+            r = self._root[key] = [c.get(key) for c in self.cands]
+        return r
+
     def _read_vals(self, name):
         D = self.D
         if name.startswith("low."):
@@ -1603,38 +1650,34 @@ class _Need(object):
             return out
         if (name.startswith("skill.") or name.startswith("hands.")) and name.split(".", 1)[1] != "trade":
             sk = name.split(".", 1)[1]
-            out = _units([o.get(sk) if type(o) is dict else None for o in [c.get("skills") for c in self.cands]])
-            return [0.0 if x is None else x for x in out]
+            return _units([o.get(sk) if type(o) is dict else None for o in self.root("skills")], 0.0)
         if name == "calm":                          # (1 - fear; out of the world, where nobody sees her: 0.5)
-            ms = [c.get("mind") for c in self.cands]
+            ms = self.root("mind")
             fear = _units([o.get("fear", 0.0) if type(o) is dict else None if o is None else K._get(o, "fear", 0.0)
-                           for o in ms])
-            return [CALM_UNKNOWN if o is None else 1.0 - (0.0 if f is None else f) for o, f in zip(ms, fear)]
+                           for o in ms], 0.0)
+            return [CALM_UNKNOWN if o is None else 1.0 - f for o, f in zip(ms, fear)]
         if name.startswith("med.") and name.count(".") == 1:
             f = name[4:]
-            dflt = clamp(_num(K.MED_DEFAULTS.get(f), 0.0))
-            out = _units([o.get(f) if type(o) is dict else None for o in [c.get("med") for c in self.cands]])
-            return [dflt if x is None else x for x in out]
+            return _units([o.get(f) if type(o) is dict else None for o in self.root("med")],
+                          clamp(_num(K.MED_DEFAULTS.get(f), 0.0)))
         if (name.startswith("mind.") or name.startswith("body.")) and name.count(".") == 1:
             root, f = name.split(".")
-            out = _units([o.get(f, 0.0) if type(o) is dict else None if o is None else K._get(o, f, 0.0)
-                          for o in [c.get(root) for c in self.cands]])
-            return [0.0 if x is None else x for x in out]
+            return _units([o.get(f, 0.0) if type(o) is dict else None if o is None else K._get(o, f, 0.0)
+                           for o in self.root(root)], 0.0)
         if name == "rested":                        # (her energy x (1 - strain); out of the world energy reads 1)
-            es = _units([o.get("energy", 1.0) if type(o) is dict else 1.0 if o is None else
-                         K._get(o, "energy", 1.0) for o in [c.get("body") for c in self.cands]])
-            ss = _units([o.get("strain", 0.0) if type(o) is dict else 0.0 for o in [c.get("med") for c in self.cands]])
-            return [(1.0 if e is None else e) * (1.0 - (0.0 if x is None else x)) for e, x in zip(es, ss)]
+            es = _units([o.get("energy", 1.0) if type(o) is dict else 1.0 if o is None else K._get(o, "energy", 1.0)
+                         for o in self.root("body")], 1.0)
+            ss = _units([o.get("strain", 0.0) if type(o) is dict else 0.0 for o in self.root("med")], 0.0)
+            return [e * (1.0 - x) for e, x in zip(es, ss)]
         if name.startswith("study."):
             v = D.study.get(name[6:])
             if not isinstance(v, dict):
                 return [clamp(_num(v, 0.0))] * self.n
-            out = _units([v.get(t) if _hashable(t) else None for t in [c.get("town") for c in self.cands]])
-            return [0.0 if x is None else x for x in out]
+            return _units([v.get(t) if _hashable(t) else None for t in self.root("town")], 0.0)
         if name == "stale.ledger":
             lim = D.now - D.stale_days * GAME_DAY
             out = []
-            for led in [c.get("ledger") for c in self.cands]:
+            for led in self.root("ledger"):
                 t = _ff(led.get("t")) if type(led) is dict else None
                 out.append(0.0 if t is not None and t > 0 and t >= lim else 1.0)
             return out
