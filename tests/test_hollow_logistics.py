@@ -914,6 +914,61 @@ def sec_v2_paths():
           "out of sight the hive's own item on its belt is delivered to the gullet (another's is left where it lies)")
 
 
+def ride(H, e, dt=0.05, limit=4000):
+    """Ticks of the logistics step with a plain mover (pos += vel dt; the item come to rest on the belt's top, as the
+    game's falling item does) until the entity is swallowed: how many."""
+    e.pos[1] = math.floor(e.pos[1] - 0.05) + 0.001
+    for i in range(limit):
+        H.s.tick_n += 1
+        H.s.clock.t += dt
+        H.logi.step(dt)
+        if e.id not in H.s.entities.items:
+            return i + 1
+        e.pos[0] += e.vel[0] * dt
+        e.pos[2] += e.vel[2] * dt
+    return None
+
+
+@guarded
+def sec_journey():
+    """A frame's gem from the gland to the Vault Hall's chest, the player watching all the way: on the belt beside
+    the frame, carried at the line shaft's speed into deck 2's gullet, up the Spine in a goods capsule, home, shown."""
+    H, hive = rig()
+    eco = hive["eco"]
+    lg = lg_of(hive)
+    eco["line"]["rhythm"] = 1.0
+    watch(H, at=(60.5, 40.0, 20.5))
+    frame_at = wv([75, -25, 14])
+    g0 = ECO.stock_of(hive, "gems")
+    times, seen = {}, []
+    for tq in (1.0, 0.4):
+        eco["line"]["torque"] = tq
+        H.logi.drop_on_line(hive, I.make("gem_sapphire", 1), near=frame_at)
+        e = next(x for x in H.s.entities.items.values() if x.item["k"] == "gem_sapphire")
+        times[tq] = ride(H, e)
+        seen.append((ECO.stock_of(hive, "gems") - g0, len(lg["fly"]) + len(lg["gullet"][1]["q"])))
+    ratio = times[0.4] / float(times[1.0]) if times[1.0] else 0.0
+    check(times[1.0] and times[0.4] and abs(ratio - 1.4 / 0.8) < 0.08,
+          "the gem rides deck 2's belt from the frame into its gullet at the line shaft's speed: %d ticks at torque "
+          "1.0, %d at 0.4 (x%.2f; the speeds' ratio 1.75)" % (times[1.0] or -1, times[0.4] or -1, ratio))
+    # the logistics step's own beats (a clock second apart while watched) send it up the Spine: at the moment it is
+    # swallowed it is in the gullet or a capsule, not yet home
+    t = H.now()
+    for k in range(25):
+        H.s.tick_n += 20
+        H.s.clock.t = t + k + 1.0
+        H.logi.step(0.05)
+    check(seen[0] == (0.0, 1) and near(ECO.stock_of(hive, "gems"), g0 + 2) and lg["fly"] == []
+          and L._mix(hive, "gems").get("gem_sapphire") == 2,
+          "swallowed, each gem was still on its way (gems +0, one crate - %s); the step's own beats sent it up the "
+          "Spine in a goods capsule, home: gems +2, the sapphires in the mix" % (seen,))
+    hall(H, hive)
+    H.s.tick_n += 200
+    H.logi.step(0.05)
+    t0 = tile_of(H, hive["a"]["vaults"][0])
+    check(inv_count(t0, "gem_sapphire") == 2, "and the Vault Hall's first chest shows the two sapphires")
+
+
 @guarded
 def sec_junk_hoard():
     H, hive = rig()
@@ -960,7 +1015,7 @@ def main():
     from sentient.core import errors
     nerr = len(errors._seen)
     for sec in (sec_v1, sec_trays, sec_belts, sec_gullets, sec_capsules, sec_mirror, sec_hoard, sec_api, sec_v2_paths,
-                sec_junk_hoard, sec_junk):
+                sec_journey, sec_junk_hoard, sec_junk):
         sec()
     check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
     dt = time.time() - t0
