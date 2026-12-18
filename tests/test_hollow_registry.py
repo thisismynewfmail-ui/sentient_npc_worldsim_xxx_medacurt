@@ -171,6 +171,9 @@ def validator_refusals():
     ok = K._K(**base)
     check(ok["key"] == "frame", "the frame's raw row validates")
     refused(dict(base, colour="red"), "an unknown field", "unknown field")
+    refused(dict(base, place={"counts": (4, 6, 8), "plus": {"harvest": 2}}), "a `place` row (integration N-16: counts "
+            "live in the generator's table, hive2/table.py, never in a KindSpec)", "unknown field")
+    refused(dict(base, counts=(4, 6, 8)), "a `counts` field", "unknown field")
     for path in ("med.nonsense", "body.soul", "dev.st", "hive.line.nonsense", "dev.tray.gold", "foo.bar", "hive.stock.parts",
                  "med.grade", "Med.hb", "dev.st.a.b"):
         refused(dict(base, entry=[[path, "<", 1.0]]), "an unknown DSL path %r" % path, "path")

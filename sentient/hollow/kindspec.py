@@ -15,8 +15,11 @@ proves they agree), so a test, a tool or the browser harness can load it without
     field(k, name, gen)         a field as a hive of generator `gen` reads it (a gen-1-and-2 kind's `v2` overrides)
     exit_rules, entry_rule      the Cantor's exits [(rule, to, why)] and the entry gate, per generator
     recovery_for(need, gen)     where a failing woman or a Cantor exit goes (wave 0's RECOVERY, derived)
-    rested, first_station_v1, doctrine_wants, prefill_fav, staff_v1, crown_order    the v1 tables, reproduced exactly
-    CROWNED, kinds_making, draw_kinds, fallback_for, chores_for, flags, flow_graph, WILL_READS, will
+    rested, first_station_v1, first_order_v1, doctrine_wants, prefill_fav, staff_v1, crown_order, fallback_for (gen 1)
+                                the v1 tables and decisions, reproduced exactly (tests/fixtures/cantor_v1.py: R-11)
+    CROWNED, kinds_making, kinds_with_hook, store_kinds, mend_kinds, staff_sources, machines, flags
+                                what the other kind-naming sites read (economy_minds.md 4.5), derived from the rows
+    chores_for, chore_score, draw_kinds, flow_graph, WILL_READS, will, worst_need, fallback_for (gen 2)
     dump()                      every row normalised to JSON (tools/dump_kindspec.py writes it)
 
 The DSL (economy_minds.md 4.3).  A rule is a list of clauses, ANDed; a clause is [path, op, value]; {"any": [rule, ...]}
