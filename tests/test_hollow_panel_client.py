@@ -1061,6 +1061,7 @@ try {
   P1.refresh(m2);
   const swapped = { opened: g.opened.length, isV2: g.opened[0] && g.opened[0].pv === 2, closeSent: g.sent.filter((m) => m.t === 'hdev_close').length, superseded: !!P1.superseded,
     win: g.ui.win && g.ui.win.obj === g.opened[0] };
+  for (const o of g.opened) o.dispose();                    // (the hand-over's window closed: its keys let go of the page)
   // free_panel: "free" in her menu opens her device's panel on her place, Held tab
   const g2 = makeGame();
   g2.entities.map.set('n9', { last: { name: 'Ilsa', hold: { k: 'orrery', m: 'endure', at: [3, 60, -4], s: 1 } } });
@@ -1537,14 +1538,17 @@ try {
   const seen = [];
   const bubble = (e) => seen.push(e.key);
   WIN.addEventListener('keydown', bubble);
-  key(L.el, ']'); key(L.el, 'x');
+  const tabWas = L.tab;
+  key(L.el, ']');
+  const tabNow = L.tab;
+  key(L.el, 'x');
   const track = L.widgets['d.pace'].el.querySelector('[data-a="dial"]');
   key(track, 'ArrowDown');
   WIN.removeEventListener('keydown', bubble);
   const capBefore = capCount() - cap0;
   L.dispose(); OPEN.splice(OPEN.indexOf(L), 1);
   const capAfter = capCount() - cap0;
-  out.routing = { other, otherLive, otherResult, seen, capBefore, capAfter };
+  out.routing = { other, otherLive, otherResult, seen, handled: tabWas !== tabNow, capBefore, capAfter };
 } catch (e) { out.err16 = String(e.stack || e); }
 
 closeAll();
@@ -1882,7 +1886,7 @@ def main():
               "values for another place than the one shown leave her own widgets (who, vitals) alone; the device's are applied (%s)" % ro["other"])
         check(ro["otherLive"] == "0.90", "another device's live values are not this panel's (%s)" % ro["otherLive"])
         check(ro["otherResult"] == {"text": "", "pending": True}, "another device's answer neither shows nor ends a wait (%s)" % ro["otherResult"])
-        check(ro["seen"] == ["x"], "the keys the panel takes (] and a dial's arrows) stop there; a key it does not take goes on (%s)" % ro["seen"])
+        check(ro["seen"] == ["x"] and ro["handled"], "the keys the panel takes (] and a dial's arrows) stop there; a key it does not take goes on (%s, ] handled %s)" % (ro["seen"], ro["handled"]))
         check(ro["capBefore"] == 1 and ro["capAfter"] == 0, "its window key listener goes with it (%s -> %s)" % (ro["capBefore"], ro["capAfter"]))
 
     # 17. controls.md's forms, a11y, sprites, ids (verifier findings 5, 9, 10, 11)
