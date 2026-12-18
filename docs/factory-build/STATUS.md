@@ -1,7 +1,9 @@
-# STATUS (coordinator)  -  trunk: factory @ 76526d4  -  merges in .claude/worktrees/factory-trunk
+# STATUS (coordinator)  -  trunk: factory @ f66bdc4  -  merges in .claude/worktrees/factory-trunk
 
-factory = 2ace123 + WP-01 + WP-07 (e814499) + WP-03 + WP-04 (5444a31) + WP-08 (62952b1) + WP-09 (feec39f) + WP-05 (818aa45) + kit (0f21b49, 2fd10a5) + WP-10 (39387ed) + WP-11 (8214747) + WP-02/MG1 (2eba9a8) + ufo test hand-off (76526d4)
-MAINLINE claude/bold-tesla-5qkxg2 = e3ee924 (merge of factory 0f21b49 = 818aa45 + resume kit) PUSHED ~03:05 UTC Dec 18.
+factory = 2ace123 + WP-01 + WP-07 (e814499) + WP-03 + WP-04 (5444a31) + WP-08 (62952b1) + WP-09 (feec39f) + WP-05 (818aa45) + kit (0f21b49, 2fd10a5) + WP-10 (39387ed) + WP-11 (8214747) + WP-02/MG1 (2eba9a8) + ufo test hand-off (76526d4) + kit (d530d6f) + WP-06 (e39ba02) + WP-12 (f66bdc4)
+PHASES: I-A COMPLETE (01,03,04,05,06,07). I-B COMPLETE (09,10,11,12; art pass WP-10b extra). I-C: MG1, 08 merged; 13+20, 14, 15, 17, 18, 19 in flight; 16 waits on 14.
+MAINLINE claude/bold-tesla-5qkxg2 = d8a7928 (merge of factory d530d6f: + WP-10, WP-11, MG1, kit) PUSHED 04:12 UTC Dec 18.
+(earlier: e3ee924 ~03:05 = factory 0f21b49)
 (earlier push: cb4a051 = factory feec39f, ~02:25 UTC)
 Trunk quick suites at feec39f (02:15 UTC Dec 18): registry, words, panel_math, devices, lines, captive_mind --no-world,
 work_devices --unit, safety --unit, people --no-browser, compat - all rc 0.
@@ -18,9 +20,10 @@ work_devices --unit, safety --unit, people --no-browser, compat - all rc 0.
 | wp05 | ECON | MERGED 818aa45 | fp/wp05 365907b | verified FAIL (5 MUST, 2 SHOULD, 3 minor) -> repaired (11 commits, 27/27 mutations caught) |
 | wp10 | CLIENT | MERGED 39387ed | fp/wp10 1e677e1 | verified FAIL (1 MUST car, 2 SHOULD, 4 NIT) -> repaired; coordinator: look not yet Giger-grade -> art pass WP-10b |
 | wp11 | PANEL | MERGED 8214747 | fp/wp11 075853f | verified FAIL (3 MUST boundary, 1 MUST tests, 4 SHOULD, 4 NIT) -> repaired (10 commits) |
-| wp06 | ECON | BUILDING (wf wlb24cl01, run wf_6aa45899-d45) | fp/wp06 from feec39f | reads fp/wp05 ledger read-only |
-| wp12 | CLIENT | BUILDING (wf wlb24cl01) | fp/wp12 from feec39f | reads fp/wp11 read-only; NPC stand panel is the reference |
-| wp17 | ECON | BUILDING (wf wn9ycbusx, run wf_dcb70bd0-bcc) | fp/wp17 from 818aa45 | background sim |
+| wp06 | ECON | MERGED e39ba02 | fp/wp06 aaa9bde | verified FAIL (3 boundary, 4 bug, 8 minor) -> repaired (9 commits; 62/64 mutants caught, 2 equivalent) |
+| wp12 | CLIENT | MERGED f66bdc4 | fp/wp12 6e80c43 | verified FAIL (1 light-rule, 10 minor) -> repaired (9 commits); shots read by coordinator: rich and readable |
+| wp15 | ECON | BUILDING (wf w8l0w2o1u, run wf_06155184-2e5) | fp/wp15 from f66bdc4 | + WP-02's logistics radius hunk |
+| wp17 | ECON | REPAIRING (wf wn9ycbusx, run wf_dcb70bd0-bcc; 7 findings) | fp/wp17 from 818aa45 | background sim |
 | wp18 | CLIENT | BUILDING (wf woxotojw5, run wf_1c731085-0c2) | fp/wp18 from 8214747 | + residues: v1 cradle open (A3 gate), loom halo vs tall heads |
 | wp19 | CLIENT | BUILDING (wf woxotojw5) | fp/wp19 from 8214747 | + residue: skirt hem on the car's low seat (with WP-26) |
 | wp13 | FRAME | BUILDING bundle WP-13+WP-20 (wf w5coyqmes, run wf_2a4c52be-d5a) | fp/wp13 from 76526d4 | serial spine; + hooks.py radius hunk from WP-02 |
@@ -28,11 +31,12 @@ work_devices --unit, safety --unit, people --no-browser, compat - all rc 0.
 | wp10b | CLIENT/ART | EXPLORING (wf wam8k3vwu, run wf_295b6c0e-a6a; script plan/art_pass.js) | fp/wp10b from 8214747; explorers in art-a, art-b (detached) | Giger art pass on biomech/bmat/textures; API-compatible for WP-18 |
 
 ## Running workflows (for recovery after a restart: plan/recover.sh, then journals, then restart plan/backup_loop.sh)
-- wlb24cl01  (WP-06, WP-12)            run wf_6aa45899-d45
 - wn9ycbusx  (WP-17)                   run wf_dcb70bd0-bcc
 - woxotojw5  (WP-18, WP-19)            run wf_1c731085-0c2
 - wam8k3vwu  (WP-10b art pass)         run wf_295b6c0e-a6a  (custom script: plan/art_pass.js)
 - w5coyqmes  (WP-13+20, WP-14)         run wf_2a4c52be-d5a
+- w8l0w2o1u  (WP-15)                   run wf_06155184-2e5
+- (done) wlb24cl01 WP-06/12 -> merged
 - (done) wyf88fmmw WP-02 -> merged (MG1)
 - (done) wkwabn8qg WP-10/11 -> merged
 - (done) wlshn3szd WP-05 -> merged; w8nbpas30 WP-08/09 -> merged
