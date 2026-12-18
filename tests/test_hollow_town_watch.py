@@ -8,6 +8,12 @@
     about (a memory, grief, the wish to search) - by day they go out looking, calling her name, and they weep;
   * she comes home: a reunion, and the town knows for certain - and where the hive is (its explorers' guild too);
   * high alert at night: the curfew - women indoors, guards on the edge of town;
+  * adults only, everywhere a hive touches (audit C1(a), (c), (d)): a guard of 17.9 who sees a woman held in a device
+    takes no rescue intent (one of 18.0 does), an old rescue intent of a minor is dropped and her rescue never starts; a
+    minor never goes for one of them (an adult guard does); a kin of 15 searches only clear of every hive's extent and
+    reach plus 24 m - her intent, every goal of her search, every step of it; a follower of 15 stops short of the hive the
+    player walks into and waits at its gate (never inside, a catch-up from far off brings her only to the gate), and
+    follows again once the player comes out;
   * the town watch is saved and loaded; no error in the game loop.
 
     python tests/test_hollow_town_watch.py [seed] [--keep]
@@ -348,6 +354,160 @@ def sec_curfew():
     check(not rec["curfew"], "by day, no curfew")
 
 
+def sec_minors():
+    """Audit C1(a), (c), (d): adults only, everywhere a hive touches."""
+    s, H, W, mgr, p = X.s, X.H, X.W, X.s.npcs, X.s.player
+    from sentient.hollow import town_watch as TW, route as RT
+    tid = s.meta["start_town"]
+    hive = H.nearest_hive(p.pos[0], p.pos[2])
+    set_hour(10.0)
+    ticks(20)
+    now = s.clock.t
+    # people of the town in the world to act the parts (their ages set for the test)
+    folk = [o for o in mgr.active.values() if o.alive and o.town == tid and not o.d.get("species") and not o.d.get("taken")
+            and not o.d.get("party") and o.age >= 12 and not o.sleeping]
+    if not check(len(folk) >= 4, "four people of %s in the world (%d)" % (s.town_by_id[tid]["name"], len(folk))):
+        return
+    g17, g18, kid, young = folk[:4]
+    for o, age in ((g17, 17.9), (g18, 18.0), (kid, 15.0), (young, 15.0)):
+        o.age = age
+        (mgr.index.get(o.id) or {})["age"] = age
+    for o in (g17, g18):
+        o.profession = "guard"
+        o.stats["courage"] = 0.9
+        o.mind.emotions["fear"] = 0.0
+        (o.d.get("hw") or {}).pop("fear", None)
+    check(not TW._guard(g17) and TW._guard(g18), "a guard is grown: 17.9 is no guard of the watch, 18.0 is")
+    # -- a woman held in a device, seen by both: the rescue intent only for the grown one -----------------------------
+    dev = next((d for d in hive["devices"].values() if any(d["occ"]) and d["kind"] not in ("maw",)), None)
+    if not check(dev is not None, "a woman held in one of %s's devices" % hive["id"]):
+        return
+    vid = next(o for o in dev["occ"] if o)
+    v = H.activate(vid)
+    pc = {"id": vid, "held": dev["kind"], "held_by": None, "name": (mgr.index.get(vid) or {}).get("first") or "her",
+          "pos": list(dev["a"])}
+    for o in (g17, g18):
+        o.mind.intents.items = [it for it in o.mind.intents.items if it.get("kind") != "hollow_rescue"]
+        W._saw_held(o, pc, now)
+    r17, r18 = g17.mind.intents.of("hollow_rescue"), g18.mind.intents.of("hollow_rescue")
+    check(not r17 and r18, "audit C1(d): a guard of 17.9 who sees a woman held in a %s takes no rescue intent (%d); one of "
+          "18.0 does (%d)" % (dev["kind"], len(r17), len(r18)))
+    # an old rescue intent of a minor (an older save's): its candidate never offers the rescue, the intent goes, and the
+    # rescue itself never starts for her
+    it = g17.mind.intents.add("hollow_rescue", 0.9, now, target=vid, data={"kind": dev["kind"]})
+    c17 = dict(cands(g17))
+    check("hollow_free" not in c17 and it not in g17.mind.intents.items and not TW.HollowFree(target=vid).start(g17, mgr),
+          "an old rescue intent of a minor: never offered, dropped, and HollowFree never starts for her (%s)" %
+          sorted(c17)[:6])
+    c18 = dict(cands(g18)) if v is not None and v.d.get("ahold") else {}
+    check(v is None or not v.d.get("ahold") or "hollow_free" in c18, "the grown guard is offered the rescue (%s)" %
+          c18.get("hollow_free"))
+    # -- one of them in the street: a minor never goes for it; the grown guard does -------------------------------------
+    aid = (H.units_of(hive, "sentinel") or H.units_of(hive, "reaper"))[0]
+    a = H.activate(aid, open_spot(p.pos, rmin=8))
+    if check(a is not None, "one of the Hollow in the street"):
+        for o in (g17, g18):
+            o.pos = [a.pos[0] + 3.0, a.pos[1], a.pos[2] + 1.0]
+            o.mind.emotions["fear"] = 0.0
+        W._go_fight(g17, aid)
+        W._go_fight(g18, aid)
+        f17 = (mgr.brains[g17.id].current.name if mgr.brains.get(g17.id) and mgr.brains[g17.id].current else None)
+        f18 = (mgr.brains[g18.id].current.name if mgr.brains.get(g18.id) and mgr.brains[g18.id].current else None)
+        check(f17 != "fight" and f18 == "fight", "a fight with one of them can lead into its hive: never for 17.9 (%s), the "
+              "grown guard goes for it (%s)" % (f17, f18))
+        put_away(aid, hive)
+    if v is not None and vid in mgr.active:
+        mgr.release(vid)
+    ticks(10)
+    # -- a kin of 15 searches only clear of every hive -------------------------------------------------------------------
+    vic = next((nid for nid, sm in mgr.index.items() if sm.get("town") == tid and sm.get("alive") and sm.get("sex") == "f"
+                and 20 <= sm.get("age", 0) < 60 and not sm.get("ax") and nid not in mgr.active and nid not in (kid.id, young.id)),
+               None)
+    if check(vic is not None, "a woman of %s out of the world to go missing" % s.town_by_id[tid]["name"]):
+        H.abduct_record(hive, vic, how="raid", by=None)
+        m = W._entry(tid, vic)
+        go = hive["a"].get("gate_out") or [hive["x"], hive["y"] + 1, hive["z"]]
+        if m is not None:
+            m["pos"] = [go[0] + 0.5, go[1], go[2] + 0.5]          # (she was last seen at the hive's very gate)
+            m["kin_told"] = []
+        adult_k = folk[4] if len(folk) > 4 else None
+        if adult_k is not None:
+            adult_k.age = 30.0
+            (mgr.index.get(adult_k.id) or {})["age"] = 30.0
+        sp = W._search_pos(tid, m) if m else None
+        W._tell(kid, tid, vic, now)
+        if adult_k is not None:
+            W._tell(adult_k, tid, vic, now)
+        ik = max(kid.mind.intents.of("hollow_search"), key=lambda x: x["w"], default=None)
+        pk = ((ik or {}).get("data") or {}).get("pos")
+        ia = max(adult_k.mind.intents.of("hollow_search"), key=lambda x: x["w"], default=None) if adult_k else None
+        pa = ((ia or {}).get("data") or {}).get("pos")
+        check(pk is not None and TW.minor_clear(H, pk) and (pa is None or pa == sp),
+              "audit C1(a): the kin of 15 searches clear of every hive's extent and reach + %.0f m (%s: clear %s); a grown "
+              "kin where she was last seen (%s: clear %s)" % (TW.MINOR_MARGIN, pk, TW.minor_clear(H, pk) if pk else None,
+                                                              pa, TW.minor_clear(H, pa) if pa else None))
+        if ik is not None:
+            br = mgr.brains.get(kid.id)
+            act = TW.HollowSearch(intent=ik)
+            started = br is not None and br.switch(act, mgr)
+            goals, near_hive = [], []
+
+            def each(i):
+                cur = mgr.brains[kid.id].current if mgr.brains.get(kid.id) else None
+                if cur is act and act.goal is not None and (not goals or goals[-1] != act.goal):
+                    goals.append(act.goal)
+                if RT.minor_hive(H, kid.pos) is not None or not TW.minor_clear(H, kid.pos, margin=TW.MINOR_MARGIN - 16.0):
+                    near_hive.append([round(c_, 1) for c_ in kid.pos])
+            ticks(400, each)
+            check(started and goals and all(TW.minor_clear(H, (g_[0] + 0.5, g_[1], g_[2] + 0.5)) for g_ in goals) and not near_hive,
+                  "... out searching: every goal clear of the hives (%d goals), never a step toward one (%s)" %
+                  (len(goals), near_hive[:2]))
+    # -- a follower of 15 stops short of the hive and waits at its gate -------------------------------------------------
+    ad = folk[5] if len(folk) > 5 else None
+    spot = RT.gate_spot(H, hive)
+    load_around(s.world, hive["x"], hive["z"], 5)
+    gi = hive["a"].get("gate_in")
+    p.party = [x for x in (p.party or []) if x != young.id] + [young.id]
+    young.d["party"] = True
+    young.d.pop("party_wait", None)
+    young.sleeping = False
+    (mgr.index.get(young.id) or {})["party"] = True
+    ux, uz = spot[0] - (hive["x"] + 0.5), spot[2] - (hive["z"] + 0.5)
+    un = math.hypot(ux, uz) or 1.0
+    ux, uz = ux / un, uz / un
+    young.pos = [spot[0] + ux * 6.0, spot[1], spot[2] + uz * 6.0]       # (just behind the player, outside the gate)
+    p.pos = [gi[0] + 0.5, gi[1] + 0.01, gi[2] + 0.5]                  # (the player in the courtyard, inside the walls)
+    went_in = []
+
+    def watch(i):
+        if RT.minor_hive(H, young.pos) is not None:
+            went_in.append([round(c_, 1) for c_ in young.pos])
+    ticks(300, watch)
+    br = mgr.brains.get(young.id)
+    act_name = br.current.name if br is not None and br.current is not None else None
+    check(not went_in and math.dist((young.pos[0], young.pos[2]), (spot[0], spot[2])) <= RT.WAIT_R and act_name == "follow",
+          "audit C1(c): with the player in the courtyard the follower of 15 stops short and waits (%.1f m from the gate spot, "
+          "%s; never within the hive's pad: %s)" % (math.dist((young.pos[0], young.pos[2]), (spot[0], spot[2])), act_name,
+                                                   went_in[:2]))
+    if ad is not None:
+        ad.age = 30.0
+        check(H.follow_hold(ad, p.pos) is None, "a grown follower may follow in (follow_hold None)")
+    # far off with the player inside: the catch-up brings her to the gate spot, never in
+    young.pos = [spot[0] + 220.0, spot[1], spot[2] + 40.0]
+    ticks(60, watch)
+    check(not went_in and math.dist((young.pos[0], young.pos[2]), (spot[0], spot[2])) <= 6.0,
+          "... far behind, she catches up out of sight to the gate spot only (%.1f m from it)" %
+          math.dist((young.pos[0], young.pos[2]), (spot[0], spot[2])))
+    # the player comes out: she follows again
+    out = [spot[0] + ux * 24.0, spot[1], spot[2] + uz * 24.0]
+    p.pos = [out[0], out[1], out[2]]
+    ticks(400)
+    d_end = math.dist((young.pos[0], young.pos[2]), (p.pos[0], p.pos[2]))
+    check(d_end < 8.0, "the player out of the hive's reach again: she follows (%.1f m from the player)" % d_end)
+    p.party = [x for x in p.party if x != young.id]
+    young.d["party"] = False
+
+
 def sec_persist():
     from sentient.hollow.town_watch import TownWatch
     W = X.W
@@ -361,7 +521,8 @@ def sec_persist():
 
 
 SECTIONS = [("one of them in the street", sec_true_form), ("a Mask by night", sec_mask), ("a woman missing", sec_missing),
-            ("she comes home", sec_back), ("the curfew", sec_curfew), ("saved and loaded", sec_persist)]
+            ("she comes home", sec_back), ("the curfew", sec_curfew), ("adults only, everywhere a hive touches", sec_minors),
+            ("saved and loaded", sec_persist)]
 
 
 def main():
