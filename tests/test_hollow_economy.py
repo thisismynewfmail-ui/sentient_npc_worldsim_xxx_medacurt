@@ -96,17 +96,25 @@ STANDINS = {
     "galvanic": dict(slots=4, deck=(3,), shed=None, draw=0.0, makes={"power": 0.075, "heat": 0.05},
                      eats={"salt": 0.02, "water": 0.1}, stores={"lumen": 20.0}, mult=("rhythm", "grip")),
     "sx_heavy": dict(slots=2, deck=(1,), shed=4, draw=0.15),            # (a heavy powered holder: a deck soon starved)
+    "sx_bellows": dict(slots=1, deck=(2,), shed=3, draw=0.005, makes={"ichor": 35.0}, eats={"water": 0.04}, heat=0.005,
+                       mult=("rhythm", "perfusion", "anatomy")),
 }
+COMFORT_STANDINS = ("sx_ward", "sx_orchard")     # (the Shelf Ward's and the Orchard's stand-ins: comfort kinds, 2.6)
+_COMFORT0 = []
 
 
 def register_standins():
     for key, row in STANDINS.items():
         HS.standin_kind(key, **row)
+    _COMFORT0[:] = [ECO.COMFORT_KINDS]
+    ECO.COMFORT_KINDS = tuple(ECO.COMFORT_KINDS) + COMFORT_STANDINS
 
 
 def forget_standins():
     for key in STANDINS:
         HS.forget_kind(key)
+    if _COMFORT0:
+        ECO.COMFORT_KINDS = _COMFORT0.pop()
 
 
 def hive_with(devs, size="small", doctrine="labor", lumen=12, seed=1, H=None):
@@ -1176,6 +1184,28 @@ def sec_d3():
           "to a cradle (%s), the frame's other woman to a lit pen when no ward was left (deck %s), and the one in "
           "the world given a Keeper's order to a berth (%s)" % (moved_at or -1, [where[n] for n in healthy], hush,
                                                                 where[sick], in_pen, order[:1]))
+    # only care draws the reserve: production's heat is never comfort (R2: the Orrery's 0.01, the Bellows' 0.005; 2.6's
+    # growth consumers read heat as a factor) - no care-first power for it, no cell of the reserve
+    H, hive, d = hive_with([("sx_gen", 3, 0), ("sx_orrery", 2, 1), ("sx_bellows", 2, 1), ("berth", 1, 1)], lumen=0)
+    KS.SPECS["sx_gen"]["makes"]["power"] = 0.0
+    ECO._ROWS.clear()
+    eco, pw = hive["eco"], hive["eco"]["power"]
+    eco["line"]["heat"] = [0.2, 0.2, 0.2]
+    comfort = {k: ECO._comfort(ECO.row(k)) for k in ("sx_orrery", "sx_bellows", "vine", "cocoon", "cradle", "sx_ward")}
+    res = ECO.care_reserve(hive)
+    ECO._set_lumen(hive, res)
+    H.s.clock.t += GH
+    ECO.settle(H, hive, GH, H.now())
+    spent = res - ECO.lumen_total(hive)
+    KS.SPECS["sx_gen"]["makes"]["power"] = 0.4
+    ECO._ROWS.clear()
+    check(comfort == {"sx_orrery": False, "sx_bellows": False, "vine": False, "cocoon": False, "cradle": True,
+                      "sx_ward": True}
+          and near(res, ECO.RESERVE_H * 0.01 / ECO.CELL_E, ab=1e-9) and pw["care"] == [0.01, 0.0, 0.0]
+          and near(spent, 0.01 / ECO.CELL_E, ab=1e-6),
+          "D3: only the comfort kinds' warmth is care (%s): in cold halls with the cells at the reserve (%.2f, the "
+          "berth's alone) the Orrery's and the Bellows' heat get no care-first power and no cell - %.3f cells spent, "
+          "the berth's care" % (sorted(k for k, v in comfort.items() if v), res, spent))
     # lumen loot refused at or below the reserve; gel, salt, haem only above theirs and with no care debt
     H, hive, d = hive_with([("sx_gen", 3, 0), ("cradle", 2, 2), ("berth", 1, 2), ("sx_orchard", 2, 2)], lumen=0)
     cr = d[1]
