@@ -294,7 +294,8 @@ void main() {
   float sh = 1.0, seam = 0.0, gloss = uGloss, rough = uSurf.y;
   if (uPat < 0.5) {                                                  // chitin: black plates, oily, a seam's depth lit green
     base *= 0.8 + 0.4 * n;
-    seam = max((1.0 - smoothstep(0.02, 0.08, hgt)) * smoothstep(0.5, 0.7, n) * 0.7, vnet * 0.45);   // and the hive's lumen veins in it
+    seam = max((1.0 - smoothstep(0.02, 0.08, hgt)) * smoothstep(0.5, 0.7, n) * 0.7, vnet * vnet * 0.22);   // and the hive's veins, faintly lit
+    base *= 1.0 - 0.55 * vnet;
     gloss *= 0.55 + 0.45 * smoothstep(0.1, 0.5, hgt);
     rough *= 0.7 + 1.1 * cav;
   } else if (uPat < 1.5) {                                           // bone: ivory where it stands and is worn, tobacco where it sinks
@@ -337,13 +338,14 @@ void main() {
   } else if (uPat < 6.5) {                                           // amber resin: ribbed, glowing a little of itself
     sh = 0.7 + 0.3 * plate;
     base *= 0.85 + 0.3 * n;
-  } else {                                                           // cartilage: pale rings, pearly, light passing through
-    sh = 0.82 + 0.18 * plate;
+  } else {                                                           // cartilage: pearly, light passing through (its rings are its form's)
     base *= (0.92 + 0.16 * n) * mix(vec3(1.0, 0.8, 0.8), vec3(0.94, 1.0, 1.06), smoothstep(0.3, 0.7, hgt));
     base = mix(base, base * vec3(1.0, 0.5, 0.52), vnet * 0.5);
     gloss *= 1.1 + 0.6 * smoothstep(0.4, 0.8, hgt);
   }
-  float occ = 1.0 - uSurf.z * clamp(cav * 0.5 + crease * 0.75, 0.0, 0.85);
+  // the crevices darken by the painting's cavities only: the curvature comes a triangle at a time, so on a fine form
+  // (flutes, ribs, knobs) a crease from it would come out in blocks - it only ages bone and polishes its ridges
+  float occ = 1.0 - uSurf.z * clamp(cav * 0.5, 0.0, 0.85);
   occ *= 1.0 - 0.55 * (1.0 - smoothstep(0.0, 0.5, vWorld.y - uFloorY)) * (1.0 - smoothstep(0.4, 0.9, Ng.y));   // dark where it meets its floor
   vec3 L = normalize(vec3(0.3, 1.0, 0.25));
   float nh = max(0.0, dot(N, normalize(L + V)));
@@ -358,7 +360,7 @@ void main() {
   // the hall in the surface: mirrored by what is glossy, blurred by its roughness, stronger toward grazing (Schlick)
   float F = uSurf.x + (1.0 - uSurf.x) * pow(fres, 5.0), ro = clamp(rough, 0.0, 1.0);
   vec3 film = vec3(1.0);
-  if (uIri > 0.0) film = mix(vec3(1.0), 0.6 + 0.6 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + fres * 1.2 + n * 0.35)), clamp(uIri * 3.0, 0.0, 1.0));
+  if (uIri > 0.0) film = mix(vec3(1.0), 0.6 + 0.6 * cos(6.2832 * (vec3(0.0, 0.13, 0.27) + fres * 1.2 + n * 0.35)), clamp(uIri * 1.6, 0.0, 1.0));   // (gunmetal: a narrow band of hues)
   vec3 env = envSky(reflect(-V, N), ro * 5.0, pow(LL.x, 1.7) * uDaylight) * F * (1.0 - 0.5 * ro) * (0.3 + 0.7 * clamp(ll * 1.5, 0.0, 1.0));
   vec3 col = base * sh * light * occ + ((spec + rim) * (light * 0.9 + vec3(0.03, 0.04, 0.035)) + glint) * film * mix(1.0, occ, 0.7) + env * film * occ;
   col += uWrap * 0.35 * fres * fres * vec3(0.9, 0.25, 0.2) * base * 2.0 * (0.2 + ll);

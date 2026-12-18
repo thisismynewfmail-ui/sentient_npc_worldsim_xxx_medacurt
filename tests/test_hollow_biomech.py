@@ -48,7 +48,9 @@ def check(ok, what):
 # WP-10b (the art pass): the vertebra's default is the new one (rims, a bladed spinous process, tubercles, articular
 # processes near) - vertebra 301 -> 366, and with it every spine (vertebralArch 4816 -> 5856, ribArch 5900 -> 6249); the
 # ribCage's ribs are ribBands by default (broad, flat, twisting, keeled: 5155 -> 7092). WP-10's shapes stay reachable:
-# vertebra({style: 'v1'}) (vertebraV1, 301) and ribCage({style: 'tube'}) (ribCageTube). The forms are pinned after them.
+# vertebra({style: 'v1'}) (vertebraV1, 301) and ribCage({style: 'tube'}) (ribCageTube). The forms are pinned after them;
+# the piston and the bellows re-pinned when they were reworked (a carapace body held by clamps and a feed hose; pleats
+# quilted by sinew straps, knuckled plates).
 COUNTS = {
     "sweep": 386, "sweepClosed": 1150, "ribTube": 712, "vertebra": 366, "vertebralArch": 5856, "ribCage": 7092, "ribCageZ": 7092,
     "sac": 315, "sacVeins": 387, "pistonBody": 471, "pistonRod": 57, "pistonGasket": 119, "bellows": 759, "vesselGlass": 147,
@@ -60,8 +62,8 @@ COUNTS = {
     "tubeGrid": 434, "longBone": 220, "vertebraV1": 301, "conduitSheath": 2200, "conduitCollars": 1792, "rootFlare": 640,
     "tendonWrap": 275, "boneClamp": 479, "boneKnot": 150, "spineDiscs": 975, "spineLigament": 164, "ribBand": 182,
     "ribCageTube": 6436, "ribArchBand": 9279, "flaskGlass": 693, "flaskFluid": 611, "flaskCap": 323, "flaskClaws": 1879,
-    "flaskTubes": 480, "spinePistonBody": 253, "spinePistonSleeve": 2479, "spinePistonRod": 790, "spinePistonGasket": 504,
-    "ribBellowsPleats": 1950, "ribBellowsRibs": 4316, "ribBellowsCaps": 300, "knuckles": 4304, "plateX": 200,
+    "flaskTubes": 480, "spinePistonBody": 1165, "spinePistonSleeve": 2832, "spinePistonRod": 925, "spinePistonGasket": 504,
+    "spinePistonFeed": 484, "ribBellowsPleats": 2337, "ribBellowsRibs": 3296, "ribBellowsCaps": 1642, "ribBellowsStraps": 1095, "knuckles": 4304, "plateX": 200,
     "bundleStrands": 1690, "bundleBinds": 1398, "bundleClamps": 518, "webbing": 119, "carapace": 1200, "irisScaleBlade": 218,
     "irisScaleRing": 2832,
 }
@@ -155,8 +157,9 @@ Object.assign(gens, {
   flaskGlass: (q) => B.flask({ q }).glass, flaskFluid: (q) => B.flask({ q }).fluid, flaskCap: (q) => B.flask({ q }).cap,
   flaskClaws: (q) => B.flask({ q }).claws, flaskTubes: (q) => B.flask({ q }).tubes,
   spinePistonBody: (q) => B.spinePiston({ q }).body, spinePistonSleeve: (q) => B.spinePiston({ q }).sleeve,
-  spinePistonRod: (q) => B.spinePiston({ q }).rod, spinePistonGasket: (q) => B.spinePiston({ q }).gasket,
+  spinePistonRod: (q) => B.spinePiston({ q }).rod, spinePistonGasket: (q) => B.spinePiston({ q }).gasket, spinePistonFeed: (q) => B.spinePiston({ q }).feed,
   ribBellowsPleats: (q) => B.ribBellows({ q }).pleats, ribBellowsRibs: (q) => B.ribBellows({ q }).ribs, ribBellowsCaps: (q) => B.ribBellows({ q }).caps,
+  ribBellowsStraps: (q) => B.ribBellows({ q }).straps,
   knuckles: (q) => B.knuckles(S, { q }), plateX: (q) => B.plateX(0.6, 0.4, { q }).plate,
   bundleStrands: (q) => B.cableBundle(S, { q }).strands, bundleBinds: (q) => B.cableBundle(S, { q }).binds, bundleClamps: (q) => B.cableBundle(S, { q }).clamps,
   webbing: (q) => B.webbing([[0, 2, 0], [1, 2.2, 0], [2, 2, 0]], [[0, 2, 1], [1, 2.3, 1], [2, 2, 1]], { q, ties: 3 }),

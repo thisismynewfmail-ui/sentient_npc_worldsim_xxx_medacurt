@@ -4520,14 +4520,17 @@ function bioSinew(t) {
   }
   return t;
 }
-// cartilage: pale rings every 8 px (around a tube: its v runs along it), bluish in the grooves between them
+// cartilage: pearly blue-white and smooth, its fibres faint and running along the part, a soft mottle going pink where
+// it thins - no rings of its own (the forms make them: ribTube, conduit, the spine's discs); its height a gentle swell
 function bioCart(t) {
-  const r = t.r, f = fbm(r, 3, 3), fine = vnoise(r, 16);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const k = y * S + x, ph = (((y + (f[k] - 0.5) * 1.6) / 8) % 1 + 1) % 1, ring = Math.sin(ph * Math.PI);
-    const c = mixc(mixc(C('#7d8a96'), HBONE[5], smooth(ring)), HBONE[7], Math.max(0, ring - 0.85) * 4);
-    t.px(x, y, mul(c, 0.86 + fine[k] * 0.26));
+  const r = t.r, f = fbm(r, 3, 3), fib = vnoise(r, 16, 2, 0.25), fine = vnoise(r, 16);
+  const h = new Float32Array(N);
+  for (let k = 0; k < N; k++) {
+    h[k] = clamp(0.55 + (f[k] - 0.5) * 0.55 + (fib[k] - 0.5) * 0.2 + (fine[k] - 0.5) * 0.06);
+    const c = mixc(mixc(C('#8794a0'), C('#dde3e4'), smooth(h[k])), C('#c8a2aa'), clamp((0.48 - f[k]) * 1.4) * 0.4);
+    t.px(k & W, k >> 5, c);
   }
+  t.h = h;
   return t;
 }
 // scales: rounded chitin scales overlapping in rows, every other row shifted half a scale, each lit along its lower rim

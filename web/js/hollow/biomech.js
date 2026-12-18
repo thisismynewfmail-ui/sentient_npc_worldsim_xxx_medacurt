@@ -1554,47 +1554,74 @@ export function flask(o = {}) {
   }
   return { glass, fluid, cap, claws, tubes, dims: { h: cy + 0.018 + vh, r: R, top: [T1[0], cy, T1[2]], feeds } };
 }
-// A piston of the Hollow's: a chitin cylinder sleeved in ribs that grow from a spine down its back (+z) and curl round it,
-// a rod that is a stack of vertebral bodies (it slides as one group: lift it by its group), a gasket of chitin scales
-// where the rod enters: {body (chitin: the cylinder, its foot and its collar), sleeve (bone: the spine and its ribs), rod
-// (bone: y 0 .. stroke + 0.1), gasket (chitin)}. o as piston's: r (0.12), len (0.6), stroke (0.3); ribs (one per 13 cm)
+// A piston of the Hollow's: a cylinder of overlapping chitin bands (a carapace, lipped, on a stepped foot, a collar at its
+// mouth) held by two clamps of bone with lugs and gripped by a few ribs that grow from a spine down its back (+z) and
+// curl round it - the bands showing between them - its rod a stack of vertebrae (waisted bodies with rims, transverse
+// processes and a spinous blade toward the back: it slides as one group - lift it by its group) entering through a
+// gasket of chitin scales, and a ribbed feed hose grown out of its foot along the floor and down into it (+x):
+// {body (chitin: the bands, the foot, the collar), sleeve (bone: the spine, the ribs, the clamps, the hose's collars),
+// rod (bone: y 0 .. stroke + 0.1), gasket (chitin), feed (cartilage: the hose's sheath, or null with o.feed false)}.
+// o as piston's: r (0.12), len (0.6), stroke (0.3); ribs (pairs, 2), bands (one per 8 cm), feed, reach (0.55 m: where
+// the hose dives)
 export function spinePiston(o = {}) {
   const q = o.q === undefined ? 1 : o.q, hero = isHero(q), r = o.r || 0.12, len = o.len || 0.6, stroke = o.stroke === undefined ? 0.3 : o.stroke;
-  const body = nAttr(latheX([[0, 0], [r * 1.5, 0], [r * 1.56, 0.025], [r * 1.3, 0.05], [r * 1.06, 0.08], [r, 0.11], [r, len - 0.05], [r * 1.18, len - 0.035], [r * 1.24, len - 0.005], [r * 0.66, len + 0.02], [r * 0.5, len + 0.012]], { seg: 22, q }));
-  const nRib = o.ribs || Math.max(3, Math.round(len / 0.13)), sl = [];
-  sl.push(vertebralArch([[0, 0.05, r * 1.42], [0, len / 2, r * 1.5], [0, len - 0.02, r * 1.42]], { pitch: Math.max(0.09, r * 0.95), scale: () => r / 0.09 * 0.6, back: [0, 0, 1], q: q * 0.5 }));
+  const y0 = 0.09, y1 = len - 0.05, nb = o.bands || Math.max(3, Math.round((y1 - y0) / 0.08));
+  const foot = latheX([[0, 0], [r * 1.55, 0], [r * 1.6, 0.022], [r * 1.36, 0.045], [r * 1.12, 0.068], [r * 1.03, y0 + 0.012]], { seg: 22, q });
+  const mouth = latheX([[r * 1.04, y1 - 0.012], [r * 1.22, y1 + 0.004], [r * 1.27, y1 + 0.034], [r * 0.66, y1 + 0.058], [r * 0.5, y1 + 0.05]], { seg: 22, q });
+  const bands = carapace([[0, y0, 0], [0, (y0 + y1) / 2, 0], [0, y1, 0]], (t) => r * (1 - 0.05 * Math.sin(Math.PI * t)), { n: nb, flare: 0.13, keel: 0.05, radial: 18, q, up: [0, 0, 1] });
+  const body = mergeX([foot, mouth, bands].map(nAttr));
+  const sl = [vertebralArch([[0, 0.05, r * 1.5], [0, len / 2, r * 1.6], [0, len - 0.02, r * 1.5]], { pitch: Math.max(0.09, r * 0.95), scale: () => r / 0.09 * 0.62, back: [0, 0, 1], q: q * 0.6 })];
+  const nRib = o.ribs === undefined ? 2 : o.ribs;
   for (let i = 0; i < nRib; i++) {
-    const y = 0.12 + (len - 0.2) * (i + 0.5) / nRib;
+    const y = y0 + (y1 - y0) * (i + 0.62) / (nRib + 0.24);
     for (const sx of [-1, 1]) {
       const pts = [];
-      for (let k = 0; k <= 8; k++) { const f = k / 8, a = Math.PI / 2 + sx * (0.16 + f * (Math.PI - 0.62)); pts.push([Math.cos(a) * r * (1.12 + 0.05 * Math.sin(Math.PI * f)), y - 0.05 * f * f, Math.sin(a) * r * (1.12 + 0.05 * Math.sin(Math.PI * f))]); }
-      sl.push(ribBand(pts, r * 0.22, { k: 0.4, up: [0, 1, 0], head: 1.25, tip: 0.3, keel: 0.3, keelSide: sx, segs: 40, radial: 7, q, aK: i }));
+      for (let k = 0; k <= 9; k++) { const f = k / 9, a = Math.PI / 2 + sx * (0.12 + f * (Math.PI - 0.7)), rr = r * (1.2 + 0.32 * Math.pow(1 - f, 4)); pts.push([Math.cos(a) * rr, y + 0.035 * (1 - f) - 0.03 * f * f, Math.sin(a) * rr]); }
+      sl.push(ribBand(pts, r * 0.2, { k: 0.42, up: [0, 1, 0], head: 1.3, tip: 0.32, keel: 0.3, keelSide: sx, segs: 36, radial: 7, q, aK: i }));
     }
+  }
+  const axis = [[0, 0, 0], [0, len, 0]];
+  for (const t of [(y0 + 0.04) / len, (y1 - 0.045) / len]) sl.push(boneClamp(axis, t, r * 1.12, { q, up: [0, 0, 1], w: r * 0.5 }));
+  let feed = null;
+  if (o.feed !== false) {
+    const reach = o.reach || 0.55, hr = r * 0.3;
+    const c = conduit([[r * 0.8, 0.045, 0], [r * 1.9, 0.06, 0.02], [reach * 0.62, hr * 1.05, 0.06], [reach, -hr * 0.4, 0.1]], hr, { q, collarEvery: 0.28, flare: [0, 0.9], ribs: 14, spines: 2, up: [0, 1, 0], seed: 5 });
+    feed = c.sheath;
+    if (c.collars) sl.push(c.collars);
   }
   const sleeve = mergeX(sl.map((g) => withAttr(nAttr(g), 'aR', 0)));
   const nv = Math.max(2, Math.round((stroke + 0.1) / (r * 0.62))), hv = (stroke + 0.1) / nv, rl = [];
   for (let i = 0; i < nv; i++) {
-    const rr = r * 0.36, y0 = i * hv;
-    rl.push(latheX([[rr * 0.55, y0], [rr * 0.9, y0 + hv * 0.04], [rr * 1.05, y0 + hv * 0.14], [rr * 0.82, y0 + hv * 0.5], [rr * 1.05, y0 + hv * 0.8], [rr * 0.9, y0 + hv * 0.9], [rr * 0.55, y0 + hv * 0.94], [rr * 0.62, y0 + hv]], { seg: 12, q, aK: i }));
-    if (hero) for (const sx of [-1, 1]) rl.push(sweep([[sx * rr * 0.85, y0 + hv * 0.55, 0], [sx * rr * 1.5, y0 + hv * 0.42, rr * 0.25], [sx * rr * 1.75, y0 + hv * 0.2, rr * 0.5]], (u) => rr * (0.26 - 0.22 * u), { radial: 4, nseg: 2, cap: true, q, aK: i, profile: FLAT(0.6) }));
+    const rr = r * 0.36, b = i * hv;
+    rl.push(latheX([[rr * 0.55, b], [rr * 0.9, b + hv * 0.04], [rr * 1.05, b + hv * 0.14], [rr * 0.82, b + hv * 0.5], [rr * 1.05, b + hv * 0.8], [rr * 0.9, b + hv * 0.9], [rr * 0.55, b + hv * 0.94], [rr * 0.62, b + hv]], { seg: 12, q, aK: i }));
+    if (!hero) continue;
+    for (const sx of [-1, 1]) rl.push(sweep([[sx * rr * 0.85, b + hv * 0.55, 0], [sx * rr * 1.3, b + hv * 0.44, rr * 0.2], [sx * rr * 1.45, b + hv * 0.24, rr * 0.4]], (u) => rr * (0.26 - 0.2 * u), { radial: 4, nseg: 2, cap: true, q, aK: i, profile: FLAT(0.6) }));
+    rl.push(sweep([[0, b + hv * 0.62, rr * 0.82], [0, b + hv * 0.4, rr * 1.25], [0, b + hv * 0.12, rr * 1.5]], (u) => rr * (0.3 - 0.25 * u), { radial: 4, nseg: 2, cap: true, q, aK: i, profile: FLAT(0.42), up: [1, 0, 0] }));
   }
   const rod = mergeX(rl.map(nAttr));
-  const gasket = plates(pathArc([0, len + 0.02, 0], r * 0.5, 0, TAU, 16), { closed: true, n: 9, w: r * 0.36, len: r * 0.46, curl: 0.9, th: r * 0.05, q });
-  return { body, sleeve, rod, gasket };
+  const gasket = plates(pathArc([0, y1 + 0.06, 0], r * 0.5, 0, TAU, 16), { closed: true, n: 9, w: r * 0.36, len: r * 0.46, curl: 0.9, th: r * 0.05, q });
+  return { body, sleeve, rod, gasket, feed };
 }
-// Bellows bound by ribs: soft pleats of flesh folded like an accordion (crisp crests and valleys; aT the height fraction,
-// aW 1 on the pleats - BREATHE ripples them, scaling the group squashes them), a rib in each valley growing from a spine
-// up its back (+z) and curling round it to the front, end plates of chitin: {pleats (flesh), ribs (bone), caps (chitin)}.
-// o: r0 (0.3: the valleys), r1 (0.42: the crests), h (0.6), folds (7)
+// Bellows bound by ribs and strapped: soft pleats of flesh folded like an accordion between two plates of chitin (crisp
+// crests and valleys; aT the height fraction, aW 1 on the pleats and less under the straps - BREATHE ripples them,
+// scaling the group squashes them), lashed by flat straps of sinew running over the pleats from plate to plate - each
+// strap draws the crests in toward their valleys, so the folds swell between the straps like quilting - a rib in each
+// valley growing from a spine up its back (+z) and curling round it to the front, knuckles round the plates' rims:
+// {pleats (flesh), ribs (bone), caps (chitin), straps (sinew, or null with o.straps 0)}. o: r0 (0.3: the valleys), r1
+// (0.42: the crests), h (0.6), folds (7), straps (5, spaced round it clear of the spine: one runs down the front),
+// pinch (0.4: how far a strap draws a crest toward its valley)
 export function ribBellows(o = {}) {
   const q = o.q === undefined ? 1 : o.q, hero = isHero(q), r0 = o.r0 || 0.3, r1 = o.r1 || 0.42, h = o.h || 0.6, folds = o.folds || 7, per = Math.max(2, qn(4, q, 2));
-  const prof = [[0, 0], [r0 * 0.9, 0], [r0 * 0.9, 0]];
-  for (let k = 0; k < folds; k++) for (let i = 0; i < 2 * per; i++) {
-    const u = i / (2 * per), tri = 1 - Math.abs(2 * u - 1), y = (k + u) * h / folds, p = [r0 + (r1 - r0) * tri, y];
-    prof.push(p); if (i === 0 || i === per) prof.push(p.slice());                  // a crease at each valley and crest
-  }
-  prof.push([r0, h], [r0, h], [r0 * 0.9, h], [r0 * 0.9, h], [0, h]);
-  const pleats = latheX(prof, { seg: o.seg || 24, q, aW: (f) => sstep(0.03, 0.1, f) * (1 - sstep(0.9, 0.97, f)) });
+  const ns = o.straps === undefined ? 5 : o.straps, pinch = o.pinch === undefined ? 0.4 : o.pinch, sa = [], sw = 0.3;
+  for (let k = 0; k < ns; k++) sa.push((k + 0.5) / ns * TAU);                    // (the angle from the back (+z) toward +x)
+  const pin = (a) => { let m = 0; for (const c of sa) m = Math.max(m, bumpA(a, c, sw)); return m; };
+  const tri = (t) => { const u = t * folds - Math.floor(t * folds); return 1 - Math.abs(2 * u - 1); };
+  const rad = (t, a) => r0 + (r1 - r0) * tri(t) * (1 - pinch * pin(a));
+  const ts = [];
+  for (let k = 0; k < folds; k++) for (let i = 0; i < 2 * per; i++) ts.push((k + i / (2 * per)) / folds);
+  ts.push(1);
+  const pleats = tubeGrid([[0, 0, 0], [0, h / 2, 0], [0, h, 0]], rad, { ts, radial: qn(40, q, 16), minRadial: 12, q: 1, up: [0, 0, 1],
+    aW: (t, a) => sstep(0.03, 0.1, t) * (1 - sstep(0.9, 0.97, t)) * (1 - 0.8 * pin(a)) });
   const rb = [], th = Math.max(0.008, (r1 - r0) * 0.3), sz = r1 + th * 2.2;
   rb.push(vertebralArch([[0, 0.02, sz], [0, h / 2, sz + 0.01], [0, h - 0.02, sz]], { pitch: h / folds / 0.55, scale: () => 0.55, back: [0, 0, 1], q: q * 0.5 }));
   for (let k = 1; k < folds; k++) {
@@ -1602,14 +1629,25 @@ export function ribBellows(o = {}) {
     for (const sx of [-1, 1]) {
       const pts = [];
       for (let i = 0; i <= 10; i++) { const f = i / 10, a = Math.PI / 2 + sx * (0.08 + f * (Math.PI - 0.45)), rr = (f < 0.12 ? sz - (sz - r0 - th * 0.8) * f / 0.12 : r0 + th * 0.8); pts.push([Math.cos(a) * rr, y + 0.02 * Math.sin(Math.PI * f), Math.sin(a) * rr]); }
-      rb.push(ribBand(pts, th * 1.5, { k: 0.5, up: [0, 1, 0], head: 1.2, tip: 0.4, keel: 0.25, keelSide: sx, segs: 26, radial: 7, q, aK: k }));
+      rb.push(ribBand(pts, th * 1.5, { k: 0.5, up: [0, 1, 0], head: 1.2, tip: 0.4, keel: 0.25, keelSide: sx, segs: 18, radial: 7, q, aK: k }));
     }
   }
-  if (hero) for (let k = 1; k < folds; k++) rb.push(sac({ r: [th * 1.1, th * 0.9, th * 1.1], c: [0, k / folds * h, -(r0 + th * 1.2)], seg: 6, ring: 4, stalk: 0, q }));
   const ribs = mergeX(rb.map((g) => withAttr(nAttr(g), 'aR', 0)));
-  const caps = mergeX([latheX([[0, h], [r1 * 1.12, h], [r1 * 1.16, h + 0.025], [r1 * 0.98, h + 0.045], [r0 * 0.6, h + 0.06], [0, h + 0.065]], { seg: 24, q }),
-    latheX([[0, -0.065], [r0 * 0.6, -0.06], [r1 * 0.98, -0.045], [r1 * 1.16, -0.025], [r1 * 1.12, 0], [0, 0]], { seg: 24, q })].map(nAttr));
-  return { pleats, ribs, caps };
+  const cp = [latheX([[0, h], [r1 * 1.12, h], [r1 * 1.16, h + 0.025], [r1 * 0.98, h + 0.045], [r0 * 0.6, h + 0.06], [0, h + 0.065]], { seg: 24, q }),
+    latheX([[0, -0.065], [r0 * 0.6, -0.06], [r1 * 0.98, -0.045], [r1 * 1.16, -0.025], [r1 * 1.12, 0], [0, 0]], { seg: 24, q })];
+  if (hero) for (const [y, up] of [[h + 0.03, 1], [-0.03, -1]]) cp.push(knuckles(pathArc([0, y, 0], r1 * 1.06, 0, TAU, 48), { closed: true, r: (r1 - r0) * 0.16, pitch: r1 * 1.06 * TAU / 12, out: [0, up, 0], q, seg: 6 }));
+  const caps = mergeX(cp.map(nAttr));
+  let straps = null;
+  if (ns > 0) {
+    const st = Math.max(0.004, (r1 - r0) * 0.06), w = r1 * 0.085, n = folds * 4, list = [];
+    sa.forEach((a, k) => {
+      const ca = Math.sin(a), cz = Math.cos(a), pts = [];                        // (round y from +z toward +x: x = sin, z = cos)
+      for (let j = 0; j <= n; j++) { const t = j / n, rr = rad(t, a) + st; pts.push([ca * rr, -0.02 + (h + 0.04) * t, cz * rr]); }
+      list.push(sweep(pts, w, { profile: FLAT(st / w), radial: 6, nseg: qn(n, q, folds * 2), cap: true, q: 1, up: [cz, 0, -ca], aK: k }));
+    });
+    straps = mergeX(list.map(nAttr));
+  }
+  return { pleats, ribs, caps, straps };
 }
 // A strip of knuckles along a path (a greeble that thickens an edge, a seam or a rim): bony knobs, large and small in turn,
 // each a squat waisted disc across the path sitting on the surface toward o.out's side, with (near only) a short process
