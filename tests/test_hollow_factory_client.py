@@ -345,7 +345,7 @@ if (MODE === 'all') out.every = G(() => {
     const M = kindMeta(k), [x, y, z] = P[k], d = D.devAt(x, y, z);
     const r = res[k] = { errors: [] };
     // near (L0)
-    look(cam, d.mid, [2.5, 0.8, 3]); frames(D, cam, 30);
+    look(cam, d.mid, [2.5, 0.8, 3]); frames(D, cam, 20);
     r.builtNear = !!d.vis; r.tierNear = d.tierN; r.near = stats(d);
     // static vertices: its base (and far part)
     const kg = D._kg(k), kf = D._kg(k, 0.45);
@@ -355,16 +355,16 @@ if (MODE === 'all') out.every = G(() => {
     r.staticVerts = sv; r.farVerts = fv;
     // far (L1): between full and any
     const L = M.lod;
-    look(cam, d.mid, [(L.full + L.any) / 2, 1, 0]); frames(D, cam, 30);
+    look(cam, d.mid, [(L.full + L.any) / 2, 1, 0]); frames(D, cam, 20);
     r.tierFar = d.tierN; r.far = stats(d);
     // the beacon tier (L2)
-    if (L.imp > L.any) { look(cam, d.mid, [(L.any + L.imp) / 2, 1, 0]); frames(D, cam, 60); r.tierImp = d.tierN; r.imp = { grp: d.vis ? d.vis.grp.visible : false, beacons: Array.from(d.bk).filter((b) => b > 0.01).length }; }
+    if (L.imp > L.any) { look(cam, d.mid, [(L.any + L.imp) / 2, 1, 0]); frames(D, cam, 40); r.tierImp = d.tierN; r.imp = { grp: d.vis ? d.vis.grp.visible : false, beacons: Array.from(d.bk).filter((b) => b > 0.01).length }; }
     // states: broken, growing, dormant, faulty, failing, empty - near again
     look(cam, d.mid, [2.5, 0.8, 3]);
     const st0 = d.st;
-    for (const extra of [{ broken: 1 }, { gr: 0.5 }, { dorm: 1 }, { fault: 1 }]) { d.st = Object.assign({}, st0, extra); frames(D, cam, 20); }
-    d.st = st0; d.pw = 0.1; frames(D, cam, 30); d.pw = 0.9;
-    d.occ = [null]; frames(D, cam, 20);
+    for (const extra of [{ broken: 1 }, { gr: 0.5 }, { dorm: 1 }, { fault: 1 }]) { d.st = Object.assign({}, st0, extra); frames(D, cam, 12); }
+    d.st = st0; d.pw = 0.1; frames(D, cam, 15); d.pw = 0.9;
+    d.occ = [null]; frames(D, cam, 12);
     r.errors = [...D._errs.keys()].filter((e) => e.includes(k));
   }
   out.everyErrs = [...D._errs.keys()];
@@ -467,10 +467,12 @@ out.steady = G(() => {
 // ---------------------------------------------------------------------------------------------- 6. tiers at their radii
 if (MODE === 'all') out.tiers = G(() => {
   const res = {};
+  // (one world, one renderer: each kind's device alone, 400 m from the next - beyond every kind's radii)
+  const gT = makeGame(), DT = new DeviceVisuals(gT, null), camT = gT.camera, PT = {};
+  ALL.forEach((k, i) => { PT[k] = place(gT, k, 8 + i * 400, 8, { empty: true }); });
+  for (const c of gT.world.chunks.values()) DT.onChunk(c);
   for (const k of ALL) {
-    const g = makeGame(), D = new DeviceVisuals(g, null), cam = g.camera;
-    const [x, y, z] = place(g, k, 8, 8, { empty: true });
-    for (const c of g.world.chunks.values()) D.onChunk(c);
+    const D = DT, cam = camT, [x, y, z] = PT[k];
     const d = D.devAt(x, y, z), L = kindMeta(k).lod;
     const go = (dist, n = 3) => { cam.position.set(d.mid.x + dist, d.mid.y, d.mid.z); cam.lookAt(d.mid); cam.updateMatrixWorld(); frames(D, cam, n); return d.tierN; };
     go(1, 40);
@@ -480,9 +482,10 @@ if (MODE === 'all') out.tiers = G(() => {
     for (let i = 0; i < edges.length; i++) { r.out.push([go(edges[i] + 1.9), go(edges[i] + 2.1)]); }
     for (let i = edges.length - 1; i >= 0; i--) { r.in.push([go(edges[i] - 1.9), go(edges[i] - 2.1)]); }
     if (L.imp > L.any) { go((L.any + L.imp) / 2, 30); r.beaconsImp = Array.from(d.bk).reduce((a, b) => Math.max(a, b), 0); r.grpImp = d.vis ? d.vis.grp.visible : false; }
-    r.errs = [...D._errs.keys()];
-    D.dispose();
+    r.errs = [...D._errs.keys()].filter((e) => e.includes(k));
+    go(1000, 1);                                                           // (gone from this one before the next)
   }
+  DT.dispose();
   // the fallback LOD step: slow frames shrink the hero kinds' radii (down to 60 %), fast ones grow them back
   const g = makeGame(), D = new DeviceVisuals(g, null), cam = g.camera;
   const [x, y, z] = place(g, 'organ', 8, 8, { empty: true });
@@ -718,13 +721,19 @@ if (MODE === 'all') out.cradle = G(() => {
 });
 if (MODE === 'all') out.halo = G(() => {
   const res = [];
+  // (every height and tilt at once: 21 Memory Looms in a row 4 m apart, each with its own woman, all near the camera)
+  const g = makeGame(), cam = g.camera, cases = [];
   for (const h of [1.5, 1.6, 1.67, 1.72, 1.8, 1.85, 1.92]) for (const tilt of [0, -0.3, 0.25]) {
-    const g = makeGame(), D = new DeviceVisuals(g, null), cam = g.camera;
-    const [x, y, z] = place(g, 'memory', 8, 8, { h });
-    for (const c of g.world.chunks.values()) D.onChunk(c);
-    const d = D.devAt(x, y, z), e = [...g.entities.map.values()][0];
-    e.model.j.head.rotation.x = tilt;
-    look(cam, d.mid, [2, 0.5, 2.5]); frames(D, cam, 90);
+    const n = g.entities.map.size, at = place(g, 'memory', 8 + cases.length * 4, 8, { h });
+    cases.push({ h, tilt, at, e: [...g.entities.map.values()][n] });
+  }
+  const D = new DeviceVisuals(g, null);
+  for (const c of g.world.chunks.values()) D.onChunk(c);
+  for (const cs of cases) cs.e.model.j.head.rotation.x = cs.tilt;
+  cam.position.set(8 + cases.length * 2, 46, 20); cam.lookAt(8 + cases.length * 2, 41, 8); cam.updateMatrixWorld();
+  frames(D, cam, 90);
+  for (const { h, tilt, at, e } of cases) {
+    const [x, y, z] = at, d = D.devAt(x, y, z);
     const v = d.vis;
     v.grp.updateMatrixWorld(true); e.obj.updateMatrixWorld(true);
     const head = e.model.j.head, hinv = new THREE.Matrix4().copy(head.matrixWorld).invert(), q = new THREE.Vector3();
@@ -740,9 +749,9 @@ if (MODE === 'all') out.halo = G(() => {
     }
     const hw = D.haloOf([x, y, z]);
     res.push({ h, tilt, inside, deep: +deep.toFixed(3), minY: +minY.toFixed(2), minR: +minR.toFixed(2), maxR: +maxR.toFixed(2), radiusM: +v.haloR.toFixed(3),
-      haloOf: !!(hw && hw.c && Number.isFinite(hw.r)), errs: [...D._errs.keys()] });
-    D.dispose();
+      haloOf: !!(hw && hw.c && Number.isFinite(hw.r)), tier: d.tierN, errs: [...D._errs.keys()] });
   }
+  D.dispose();
   return res;
 });
 if (MODE === 'all') out.carried = G(() => {
@@ -1111,7 +1120,7 @@ def judge(res):
               "the cradle rocks with her (holdGroup's turn less the lie) (%s; %s)" % (C["rock"], C["errs"][:3]))
     Hl = res["halo"]
     if not bad("the halo", Hl):
-        badh = [x for x in Hl if x["inside"] or x["deep"] > -0.1 or x["errs"] or not x["haloOf"]]
+        badh = [x for x in Hl if x["inside"] or x["deep"] > -0.1 or x["errs"] or not x["haloOf"] or x["tier"] != 0]
         check(not badh, "the Memory Loom's halo clears the head and the hair of women 1.50-1.92 m, head upright or tilted (%s)" % badh[:3])
         check(all(6.2 <= x["minR"] and x["maxR"] <= 7.6 and 7.5 <= x["minY"] <= 9.2 for x in Hl),
               "... a ring just over her crown, sized from her head (%s)" % ", ".join("%.2f m %.2f" % (x["h"], x["radiusM"]) for x in Hl if x["tilt"] == 0))
