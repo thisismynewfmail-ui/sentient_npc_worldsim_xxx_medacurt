@@ -652,6 +652,8 @@ try {
   const m = clone(F.orrery); m.refresh = true; O.refresh(m);
   live(O, { 'a.override': { en: true, why: null, cd: 0 } });
   const kept = !!O.hold;
+  frames(O, 30);
+  const progAfter = Number(ring.getAttribute('data-prog'));
   b.dispatch('pointerup', {});
   const ups = acts(g).filter((x) => x.ph === 'up');
   O.onResult({ t: 'hdev_result', pos: O.pos, rid: ups[0] && ups[0].rid, a: 'override', slot: 0, ok: false, code: 'hold_short', text: 'You let go too soon.' });
@@ -685,7 +687,7 @@ try {
   g.sent.length = 0;
   key(b, ' '); key(b, ' ', { repeat: true }); frames(O, 10); keyup(b, ' ');
   const spaceSent = acts(g).map((x) => x.ph);
-  out.holds = { down, prog1, kept, ups: ups.length, shortText, prog2, fullUps, esc, escHold, gone, spaceSent, ringClass: ring.className };
+  out.holds = { down, prog1, kept, progAfter, ups: ups.length, shortText, prog2, fullUps, esc, escHold, gone, spaceSent, ringClass: ring.className };
 } catch (e) { out.err4 = String(e.stack || e); }
 
 closeAll();
@@ -755,6 +757,17 @@ try {
   lk('lk.loop').el.querySelector('button.hv-lsubmit').click();
   lk('lk.seal').el.querySelector('button.hv-lsubmit').click();
   frames(L, 60);
+  // a latch: one press, then down for good with the hive's why
+  L.setTab('machine', true);
+  g2.sent.length = 0;
+  const latch = L.el.querySelector('button[data-a="latch"]');
+  latch.click();
+  const latchSent = acts(g2).map((m) => [m.a, m.slot, m.arg, m.ph]);
+  live(L, { 'a.latch': { on: true, en: false, why: 'The hive must reset it.', cd: 0 } });
+  g2.sent.length = 0;
+  latch.click();
+  const latched = { sent: acts(g2).length, on: latch.classList.contains('on'), aria: latch.getAttribute('aria-checked'), why: L.widgets['a.latch'].el.textContent.includes('The hive must reset it.') };
+  out.toggle = { latchSent, latched };
   out.locks = { turnedSent, match, matchKeys, wrong, shakeAfter, orderIncomplete, order, three, outSent: acts(g2).length,
     outStatus: lk('lk.loop').el.querySelector('.hv-lstatus').textContent, openStatus: lk('lk.seal').el.querySelector('.hv-lstatus').textContent,
     clueDrawn: !!grille.el.querySelector('.hv-lclueg'), orderGlyphs: W.orderGlyphs('seal', 3) };
@@ -1131,7 +1144,7 @@ def main():
     if h:
         check(h["down"] == [["override", 0, None, "down"]], "a hold key sends down on press (%s)" % h["down"])
         check(abs(h["prog1"] - 0.33) < 0.03 and h["ringClass"] == "hv-hold", "the ring fills on this browser's clock (%.2f after 1 s of 3)" % h["prog1"])
-        check(h["kept"], "a hold survives a refresh that still offers it")
+        check(h["kept"] and h["progAfter"] > h["prog1"] + 0.1, "a hold survives a refresh that still offers it, and keeps filling (%.2f -> %.2f)" % (h["prog1"], h["progAfter"]))
         check(h["ups"] == 1 and h["shortText"] == "You let go too soon.", "an early release sends up, and the server's answer is shown (%s)" % h["shortText"])
         check(h["prog2"] == 1 and h["fullUps"] == 1, "a full hold fills its ring and sends up once (%s, %s)" % (h["prog2"], h["fullUps"]))
         check(h["esc"] == ["down", "cancel"] and not h["escHold"], "Escape cancels a hold first (%s)" % h["esc"])
@@ -1161,6 +1174,10 @@ def main():
         check(lk["outSent"] == 0 and lk["outStatus"].startswith("It will not turn again yet") and lk["openStatus"] == "Open",
               "a lock locked out or open takes no answer and says so (%s / %s)" % (lk["outStatus"], lk["openStatus"]))
         check(len(set(lk["orderGlyphs"])) == 3, "an order lock's toggles are marked with three different glyphs (%s)" % lk["orderGlyphs"])
+    tg = res.get("toggle")
+    if tg:
+        check(tg["latchSent"] == [["latch", None, None, "tap"]], "a latch sends its verb once (%s)" % tg["latchSent"])
+        check(tg["latched"] == {"sent": 0, "on": True, "aria": "true", "why": True}, "... and once set stays down, dim, with the hive's why (%s)" % tg["latched"])
 
     # 6. find, presets, cosmetics
     f = section("find", "err6")
