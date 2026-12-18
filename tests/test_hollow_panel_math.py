@@ -991,7 +991,7 @@ def known():
     for kind, (line, rows) in KNOWN_LOAD.items():
         for x, want in rows:
             n += 1
-            got = P.load(kind, x)
+            got = py_run("load", [kind, x])      # a formula that raises fails here, as everywhere else
             if not near(got, want):
                 wrong.append((kind, x, got, want, line))
     check(tuple(KNOWN_LOAD) == KINDS47 and not wrong,
@@ -999,7 +999,7 @@ def known():
           "stop flag counting at one of them (wrong: %s)" % (n, wrong[:3]))
     wrong, n = [], 0
     for kind, x, want in KNOWN_PROJ:
-        got = P.proj(kind, x)
+        got = py_run("proj", [kind, x])
         for k, v in want.items():
             n += 1
             if not (isinstance(got, dict) and k in got and near(got[k], v)):
@@ -1007,7 +1007,8 @@ def known():
     check(not wrong, "the projections' notes are their values worked by hand: %d values (the Orrery's 290 ml session at "
           "the hive's rate and at the governor's 0.6, stopped at her hb floor or the cap; the Spinneret's plt stop, the "
           "Bellows' cap, the Cocoon's floor, the Maw's seconds, the eased Lung's rhythm; wrong: %s)" % (n, wrong[:3]))
-    keys = [(k, sorted(P.proj(k, {}))) for k in KINDS47 if set(P.proj(k, {})) != {"toll"} | set(PROJ_KEYS.get(k, ()))]
+    gives = {k: py_run("proj", [k, {}]) for k in KINDS47}
+    keys = [(k, sorted(gives[k])) for k in KINDS47 if set(gives[k]) != {"toll"} | set(PROJ_KEYS.get(k, ()))]
     check(not keys and set(PROJ_KEYS) <= set(P.PROJ_KINDS), "each projection gives the toll and exactly its notes (%d kinds "
           "with notes, the rest the toll alone; wrong: %s)" % (len(PROJ_KEYS), keys))
 
