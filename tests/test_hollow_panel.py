@@ -1139,6 +1139,17 @@ def sec_decl():
     bad("looks", "a kind's own field reusing a common look's key", cos=[Cos("lk_hue", "color", "Hue", "#000000")])
     bad("tone", "a mark of no tone", tabs={"machine": [W.gauge("g", "G", src="st.x", marks=[(1, "m", 7)])]})
     bad("bones", "a bones diagram of the torso", tabs={"machine": [W.bones("b", "B", ["torso"])]})
+    for part in ("abdomen", "back", "neck", "ribs", "spine", "chest", "l_hip", "buttocks", "pelvis"):
+        bad("bones_" + part, "a bones diagram of %s (limbs and the skull only)" % part,
+            tabs={"machine": [W.bones("b", "B", ["l_arm", part])]})
+
+    class Limbs(DV.Kind):
+        kind = "tk_limbs"
+        slots = 1
+    Limbs.controls = P.Controls(tabs={"held": [W.bones("b", "Bone lantern", ["skull", "l_forearm", "r_shin", "l_leg",
+                                                                             "r_hand", "head"])]})
+    check(P.compile_controls(Limbs, write_spec=False) is not None, "I-DECL a bones diagram of limb bones and the skull "
+          "compiles")
     bad("break", "a break with neither the device empty nor her circuit safe (needs=)",
         verbs=[Verb("crack", "sabotage", label="Crack it", effect="break")])
     bad("breaksigil", "a break that needs only a sigil", verbs=[Verb("crack", "sabotage", label="Crack it",
@@ -1919,6 +1930,35 @@ def sec_monitor():
           "monitor: exposure gives the framework's held_s and held_after beside the kind's own %s" % sorted(e))
 
 
+    # a release the monitor flags (a pair kind's bug: alone, the other bears the whole load) stands - she is out and
+    # nobody is put back - and is answered as done, counted, the panel updated (verdict 11)
+    class Pair(DV.Kind):
+        kind = "tk_pair"
+        label = "Test Pair"
+        slots = 2
+
+        def exposure(self, H, hive, dev, slot, n, sm):
+            return {"strain": 0.2 if sum(1 for o in dev.get("occ") or () if o) == 2 else 0.4}
+    Pair.controls = P.Controls(exposure=("strain",))
+    P.compile_controls(Pair, write_spec=False)
+    DV.KINDS["tk_pair"] = Pair()
+    try:
+        r = Rig(kinds=("tk_pair",))
+        dp = r.dev["tk_pair"]
+        r.near(dp)
+        open_panel(r.H, conn, dp, focus=0, tab="held")
+        clear(r.H)
+        n0 = dp["occ"][0]
+        m0 = P.MONOTONE.get(("tk_pair", "free"), 0)
+        res = go(r.H, conn, t="hdev_act", pos=list(dp["a"]), a="free", slot=0, rid=9)
+        check(res["code"] == "ok" and res["text"] and dp["occ"] == [None, "w_tk_pair_1"] and (n0, "p") in r.H.freed
+              and P.MONOTONE.get(("tk_pair", "free"), 0) == m0 + 1 and last(r.H, conn, "hdev_live") is not None,
+              "monitor: a release it flags stands and is answered as done (%s: %r), counted, the panel updated"
+              % (res["code"], res["text"]))
+    finally:
+        DV.KINDS.pop("tk_pair", None)
+
+
 # ====================================================================== the alarm door (CONTROLS 3.9; F-5, F-6; F1(1))
 @guarded
 def sec_alarm():
@@ -2067,9 +2107,15 @@ def sec_overload():
     r.near(dev)
     open_panel(H, conn, dev, focus=0, tab="held")
     nid = dev["occ"][0]
+    go(H, conn, t="hdev_act", pos=list(dev["a"]), a="override", slot=0, ph="down", rid=5)
+    res = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="override", slot=0, ph="cancel", rid=6)
+    check(res["code"] == "cancelled" and not any(x[2] == "clatter" for x in H.s.npcs.noises) and dev["occ"][0] == nid
+          and r.hive["alarm"] == 0.0, "override: a hold let go is heard by no one (no noisy hold: CONTROLS 2.8)")
     go(H, conn, t="hdev_act", pos=list(dev["a"]), a="override", slot=0, ph="down", rid=7)
     real_advance(H, 3.0)
     res = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="override", slot=0, ph="up", rid=8)
+    clatters = [x for x in H.s.npcs.noises if x[2] == "clatter"]
+    check(len(clatters) == 1, "override: one clatter, when the restraints spring (%d)" % len(clatters))
     check(res["code"] == "ok" and dev["occ"][0] is None and dev["st"].get("on") is False
           and abs(r.hive["alarm"] - 0.40) < 1e-9 and any(x[2] == "clatter" for x in H.s.npcs.noises)
           and (nid, "p") in H.freed, "override: a 3 s hold - her circuit closed at once, she is out, loud (+0.35 freed "

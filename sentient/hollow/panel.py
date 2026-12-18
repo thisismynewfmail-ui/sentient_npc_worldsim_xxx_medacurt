@@ -112,6 +112,10 @@ TYPES = ("section", "slotmap", "gauge", "meter", "bars", "vitals", "spark", "wav
          "pins", "strip", "series", "ring", "note")
 LAYOUTS = ("ring6", "row3", "row4", "row6", "strip4", "tier10", "series8", "rows2x4", "pair")
 WAVES = ("breath", "beat", "tremor", "sine")
+# what a bones diagram may draw (CONTROLS 2.4: "limb bones and the skull only: never the torso, never an outline"):
+# an allow-list - the body's limb parts (life/body.py), whole limbs, and the skull
+BONE_PARTS = ("skull", "head", "l_arm", "r_arm", "l_leg", "r_leg", "l_upper_arm", "r_upper_arm", "l_forearm",
+              "r_forearm", "l_hand", "r_hand", "l_thigh", "r_thigh", "l_shin", "r_shin", "l_foot", "r_foot")
 VEINS = ("haem", "plasma", "silk", "ichor", "heat", "sap", "water", "pneuma", "nerve", "power", "torque", "calm")
 VIT_DEFAULT = ("hr", "bp", "spo2", "temp", "pain", "stress", "con")
 CONFIRMS = ("none", "arm", "hold")
@@ -1408,8 +1412,9 @@ def _compile(cls, t, kind, holds, legacy=False):
             _fail(kind, "override", "only a kind that holds someone has an override")
         _str(kind, "override", t.override)
         C.override = t.override
-        C.verbs["override"] = _framework_verb("override", t.override, on="slot", hold=OVERRIDE_HOLD, confirm="hold",
-                                              noise=("clatter", 0.6))
+        C.verbs["override"] = _framework_verb("override", t.override, on="slot", hold=OVERRIDE_HOLD, confirm="hold")
+        # (no noise from its down: CONTROLS 2.8's noisy holds are a crown's prising and the overload's push - the
+        # override's clatter is raised once, by _do_override, when the restraints spring)
         C.classes["override"] = "release"
         C.effects["override"] = FRAMEWORK_EFFECTS["override"]
     if t.overload:
@@ -1914,8 +1919,9 @@ class _Builder:
             self.fail(where + ".n", "1-32 cells")
         if ty == "bones":
             for part in w.get("parts") or ():
-                if not isinstance(part, str) or any(x in part for x in ("torso", "chest", "pelvis", "hip")):
-                    self.fail(where, "a bones diagram draws limb bones and the skull only (never the torso)")
+                if part not in BONE_PARTS:
+                    self.fail(where, "a bones diagram draws limb bones and the skull only (never the torso): %r is "
+                              "none of %s" % (part, ", ".join(BONE_PARTS)))
 
     # --- declared things as widgets
     def verbw(self, vb, tab, w=None):
@@ -3814,13 +3820,17 @@ def _run(D, conn, cell, hive, dev, k, C, a, place, arg, rid):
         errors.report("a Hollow device panel: measuring after %s" % a, who=dev.get("id"))
         breach = ["her state not measurable after the act"]
     if breach:
-        if a not in ("free", "override") and (vb is None or vb.fx not in ("free", "free_all")):
-            _restore(c, snap)
         key = (C.kind, a)
         MONOTONE[key] = MONOTONE.get(key, 0) + 1
-        errors.note(("hollow-monotone", C.kind, a), "[hollow] the player's %r on %s would have raised %s: undone and "
-                    "refused - the kind's bug (counted in panel.MONOTONE)" % (a, C.kind, ", ".join(breach)))
-        return _result(D, conn, cell, rid, a, place, "refused")
+        freed = code == "ok" and (a in ("free", "override") or (vb is not None and vb.fx in ("free", "free_all")))
+        errors.note(("hollow-monotone", C.kind, a), "[hollow] the player's %r on %s raised %s: %s - the kind's bug "
+                    "(counted in panel.MONOTONE)" % (a, C.kind, ", ".join(breach), "her release stands (nobody is put "
+                                                    "back)" if freed else "undone and refused"))
+        if not freed:
+            _restore(c, snap)
+            return _result(D, conn, cell, rid, a, place, "refused")
+        # (a release that happened stands - she is out and nobody is put back in: answered as done, its alarm raised,
+        # the panel updated, as any release; the count above is the kind's bug, which the tests fail on)
     if code != "ok":
         if code in ("nothing", "full", "bad", "precondition"):
             _restore(c, snap)
