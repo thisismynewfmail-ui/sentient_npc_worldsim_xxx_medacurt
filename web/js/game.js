@@ -235,7 +235,7 @@ export class Game extends Emitter {
       if (w && w.obj.id === m.id) w.obj.refresh(m); else this.ui.say(this.entities.map.get(m.id)?.last?.name || '', m.text);
       this.audio.voice(m.id, m.text, 2);
     });
-    on('npc_menu', (m) => this.openWin(new P.NPCMenu(this, m)));
+    on('npc_menu', (m) => { const w = this.openWin(new P.NPCMenu(this, m)); this._freePanel(w, m); });
     on('npc_rel', (m) => { const w = this.ui.find('npc'); if (w && w.obj.id === m.id) w.obj.refresh(m); });
     on('npc_thoughts', (m) => {
       const w = this.ui.find('npc');
@@ -265,6 +265,12 @@ export class Game extends Emitter {
     on('hdev_state', (m) => { if (this.hollow) this.hollow.onDeviceState(m); });
     on('hdev_open', (m) => { if (this.hollow) this.hollow.openPanel(m); });
     on('hdev_close', (m) => { if (this.hollow && this.hollow.closePanel) this.hollow.closePanel(m); });
+    // panel v2 (CONTROLS 2.1, 6.3): the open device panel takes its live values, the answers to its acts, the census's rows
+    // and its kind's presets - each checks the device (or kind) it is for
+    on('hdev_live', (m) => this._hdevPanel('onLive', m));
+    on('hdev_result', (m) => this._hdevPanel('onResult', m));
+    on('hdev_found', (m) => this._hdevPanel('onFound', m));
+    on('hdev_presets', (m) => this._hdevPanel('onPresets', m));
     on('hollow', (m) => { if (this.hollow) this.hollow.onMsg(m); });
     // chunks the server changed wholesale (a hive grown into land already loaded): drop them, the next update fetches them anew
     on('chunks_refresh', (m) => {
@@ -442,6 +448,28 @@ export class Game extends Emitter {
     const win = this.ui.open(el, Object.assign({ kind: obj.kind, onclose: () => { if (obj.dispose) obj.dispose(); } }, opts));
     win.obj = obj;
     return win;
+  }
+  // a panel v2 message for the open device panel (hollow/devpanel.js), if it takes that message
+  _hdevPanel(fn, m) {
+    try { const w = this.ui.find('hdev'); if (w && w.obj && typeof w.obj[fn] === 'function') w.obj[fn](m); } catch (e) { console.warn('hdev ' + fn + ':', e); }
+  }
+  // a held woman whose device lets her out by a sequence (CONTROLS 3.7: her menu's free carries free_panel): "free" opens
+  // that device's panel on her place, Held tab - hdev_open {pos, focus, tab} - instead of asking the server to free her
+  // at once. Her device and place come with free_panel ({pos, slot}) or from her snapshot's hold (at, s).
+  _freePanel(win, m) {
+    const fp = m && (m.free_panel || (m.labels && typeof m.labels === 'object' && m.labels.free_panel));
+    if (!fp || !win || !win.obj || typeof win.obj.act !== 'function') return;
+    const act = win.obj.act.bind(win.obj);
+    win.obj.act = (a) => {
+      if (a !== 'free') return act(a);
+      const e = this.entities && this.entities.map ? this.entities.map.get(m.id) : null;
+      const hold = e && e.last && e.last.hold;
+      const pos = fp && Array.isArray(fp.pos) ? fp.pos : hold && Array.isArray(hold.at) ? hold.at : null;
+      const slot = fp && Number.isInteger(fp.slot) ? fp.slot : hold && Number.isInteger(hold.s) ? hold.s : 0;
+      if (!pos || pos.length < 3) return act(a);
+      this.link.send({ t: 'hdev_open', pos: pos.slice(0, 3).map((v) => Math.floor(Number(v)) || 0), focus: slot, tab: 'held' });
+      return undefined;
+    };
   }
   openRead(title, text) { this.openWin(P.readWindow(this, title, text), {}); }
   openWrite(slot, it) { this.openWin(P.writeWindow(this, slot, it), { sticky: true }); }
