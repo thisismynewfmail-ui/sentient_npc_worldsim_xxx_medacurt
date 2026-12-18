@@ -321,6 +321,20 @@ def dsl_semantics():
              ["dev.occ", "==", 2], ["dev.free", "==", 1], ["dev.sab", "is", True], ["dev.svc_h", ">=", 48],
              ["dev.tray.haem", "==", 2], ["dev.tray.ichor", "==", 0]], ch),
           "the hive's lines (per deck at the device's deck), stocks, banks and bands; the device's derived fields")
+    hd = {"eco": {"line": {"nerve": [0.1, 0.6, 0.9]}, "power": {"bank": [0.2, 0.5, 0.8], "band": ["dim", "shed", "full"]}}}
+    bad = []
+    for deck, i in ((1, 0), (2, 1), (3, 2), (9, 2), (-3, 0), (0, 0), (None, 0), ("x", 0), (True, 0), (float("inf"), 0),
+                    (float("-inf"), 0), (float("nan"), 0), (1e308 * 10, 0)):
+        rule = [["hive.pw", "==", hd["eco"]["power"]["bank"][i]], ["hive.band", "==", K.BANDS.index(hd["eco"]["power"]["band"][i])],
+                ["hive.line.nerve", "==", hd["eco"]["line"]["nerve"][i]]]
+        cx = K.context(hive=hd, dev={"deck": deck})
+        try:
+            if not (K.deck_index({"deck": deck}) == i and T(rule, cx) and K.compile_rule(rule)(cx)):
+                bad.append(deck)
+        except Exception as e:
+            bad.append((deck, type(e).__name__))
+    check(not bad, "the device's deck (F-7): 1-3 its own, anything else - missing, a word, NaN, an infinity a save can "
+          "hold - deck 1, never an error (hive.pw, hive.band, hive.line.*; test and compile_rule) (%s)" % (bad or "13 decks"))
     try:
         T([["med.nonsense", "<", 1]], c)
         check(False, "test() refuses an unknown path")
@@ -389,7 +403,8 @@ def _rand_ctx(rng):
     body = maybe(0.6, {"blood_loss": _junk(rng), "consciousness": _junk(rng), "energy": _junk(rng),
                        "parts": {"head": {"pain": _junk(rng), "bleed": rng.random()}, "l_hand": {"frac": rng.random() < 0.3}}})
     dev = maybe(0.85, {"on": _junk(rng), "jam": _junk(rng), "occ": [rng.choice(("n1", None)) for _ in range(3)], "slots": 3,
-                       "deck": rng.choice((0, 1, 2, 3, None, "x")), "sab": rng.choice(({}, {"halt": 1}, None)),
+                       "deck": rng.choice((0, 1, 2, 3, None, "x", float("inf"), float("nan"))),
+                       "sab": rng.choice(({}, {"halt": 1}, None)),
                        "svc_t": maybe(0.5, rng.uniform(0, 5000)), "mask": rng.choice((None, "m1")),
                        "st": {"on": _junk(rng), "tray": _junk(rng)}, "proc": {"stopped": _junk(rng)}, "p": {"pumps": _junk(rng)},
                        "tray": {"haem": rng.randint(0, 4)}})

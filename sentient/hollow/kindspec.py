@@ -193,10 +193,12 @@ def _hours_since(t, now, per=GAME_HOUR):
 
 
 def deck_index(dev):
-    """The deck a device draws power and lines from, 0..2 (F-7: the surface and a v1 device read deck 1)."""
+    """The deck a device draws power and lines from, 0..2 (F-7: the surface and a v1 device read deck 1).  A deck that
+    is no deck - missing, a word, NaN, an infinity (json.loads reads `Infinity` from a save) - reads deck 1 too: junk
+    reads as the default, it never raises."""
     try:
         d = int(_get(dev, "deck", 1) or 1)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         d = 1
     return max(1, min(3, d)) - 1
 
