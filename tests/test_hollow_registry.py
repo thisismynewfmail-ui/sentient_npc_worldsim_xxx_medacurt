@@ -778,8 +778,18 @@ def accessors():
           "entry_rule: no gate on the v1 frame, ECONOMY R3's in a v2 hive")
     check(K.session_of("loom", 1) == {"kind": "session"} and K.session_of("loom", 2) == {"kind": "shift"},
           "session_of: the loom's v1 session, a shift in a v2 hive")
-    check(K.field("maw", "describe", 2) != K.field("maw", "describe", 1) and "band" in K.field("maw", "describe", 2),
-          "field(): a v2 hive's Maw closes a band")
+    check(K.field("loom", "makes", 1) == {"plates": 0.35, "silk": 0.45, "lumen": 0.2} and
+          K.field("loom", "makes", 2) == {"plates": 0.5, "silk": 0.3, "lumen": 0.2} and
+          K.field("frame", "exit", 2) != K.field("frame", "exit", 1) and K.field("frame", "exit", 1) == K.SPECS["frame"]["exit"],
+          "field(): a gen-2 hive reads a kind's v2 override (the loom's part split, the frame's exits), a gen-1 hive the row")
+    check(K.field("maw", "describe", 2) == K.field("maw", "describe", 1) and "band" in K.field("maw", "describe", 1)
+          and "describe" not in K.SPECS["maw"]["v2"],
+          "field(): the Maw bands her in both generators (decisions.md: the v1 Maw's removable band) - no v2 override")
+    try:
+        K.field("loom", "makes")
+        check(False, "field() needs the hive's generator")
+    except TypeError:
+        check(True, "field() needs the hive's generator (no default: a v1 hive's kind is never read as a factory's)")
     check(K.resolve_to(("@wants", "berth"), "labor", 1) == K.V1["wants"]["labor"] and
           K.resolve_to(("@wants", "berth"), "unknown", 1) == ("berth",) and K.resolve_to(("cradle",), "labor") == ("cradle",),
           "resolve_to: the doctrine's wants, else the defaults")
