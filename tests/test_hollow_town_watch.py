@@ -373,7 +373,7 @@ def sec_minors():
         o.age = age
         (mgr.index.get(o.id) or {})["age"] = age
     for o in (g17, g18):
-        o.profession = "guard"
+        o.d["profession"] = "guard"
         o.stats["courage"] = 0.9
         o.mind.emotions["fear"] = 0.0
         (o.d.get("hw") or {}).pop("fear", None)

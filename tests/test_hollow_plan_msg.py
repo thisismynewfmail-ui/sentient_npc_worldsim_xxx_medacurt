@@ -399,9 +399,11 @@ def sec_grow(X):
     al = a_fresh
     wa = world_of(al)
     key = keys[al["id"]]
-    c = w.chunks.get(key)
-    if c is not None and not c.touched:
-        unload(w, key)
+    if key in w.chunks and not saved(w, key):
+        with w.lock:                             # (dropped unsaved: its edits were the tiles' pushes only - a chunk never
+            w.chunks.pop(key, None)              # saved, as an unseen hive's chunks are, generated afresh when it loads)
+            w.payload_cache.pop(key, None)
+        w.nav_cache.pop(key, None)
     if key in w.chunks or saved(w, key):
         check(False, "the third slot's chunk %s neither loaded nor saved (loaded %s, saved %s)" % (key, key in w.chunks, saved(w, key)))
         return
@@ -524,6 +526,7 @@ def sec_api(X):
     out = [nid for nid in H.captives_of(h) if nid not in mgr.active and (mgr.index.get(nid) or {}).get("pos_valid")]
     nid = out[0] if out else None
     c4, b4, _ = s.http_get("hollow/activate", {"nid": nid})
+    still_out = nid is not None and nid not in mgr.active
     if nid is not None:
         pos = mgr.index[nid]["pos"]
         unload(s.world, (int(pos[0]) >> 4, int(pos[2]) >> 4))          # (her chunk not loaded: the tour flies there first)
@@ -532,8 +535,8 @@ def sec_api(X):
               "... for the admin, while her chunk is not loaded yet: pending, to be asked again (%s)" % bp)
         load_round(s, pos[0], pos[2], r=0)
     c5, b5, _ = s.http_get("hollow/activate", {"nid": nid, "key": key})
-    check(nid is not None and c4 == 403 and nid not in (mgr.active if c4 == 403 else ()) or nid is None,
-          "GET /api/hollow/activate refused without the key (%d)" % c4)
+    check(nid is not None and c4 == 403 and still_out, "GET /api/hollow/activate refused without the key (%d; she stays "
+          "out of the world: %s)" % (c4, still_out))
     check(nid is not None and c5 == 200 and b5.get("ok") and nid in mgr.active,
           "... and for the admin it brings her into the world (%s: %s)" % (nid, b5))
     # through the real HTTP server (sentient/net/server.py's /api/ dispatch)
