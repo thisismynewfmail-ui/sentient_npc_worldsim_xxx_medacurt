@@ -784,13 +784,13 @@ def sec_b4():
     H.s.npcs.index[dead]["alive"] = False
     sick = [o for o in sorted(H.devices.devices_of(hive, "organ"), key=lambda d: d["id"])[1]["occ"] if o][0]
     H.s.npcs.index[sick]["failing"] = {"v": "blood", "t": H.now()}
-    frame2 = [d for d in sorted(H.devices.devices_of(hive, "frame"), key=lambda d: d["id"]) if None in d["occ"]]
+    working = [d for d in spare_px if None in devs[d]["occ"]]      # (a working kind with a free place: a press)
     full = sorted(H.devices.devices_of(hive, "loom"), key=lambda d: d["id"])[0]
     some = [o for o in sorted(H.devices.devices_of(hive, "echo"), key=lambda d: d["id"])[0]["occ"] if o][0]
     got = {"minor": BG.move(H, hive, kid.id, spare_be[1]), "man": BG.move(H, hive, man.id, spare_be[1]),
            "not ours": BG.move(H, hive, out.id, spare_be[1]), "dead": BG.move(H, hive, dead, spare_be[1]),
            "full": BG.move(H, hive, some, full["id"]),
-           "failing": BG.move(H, hive, sick, frame2[0]["id"]) if frame2 else "failing",
+           "failing": BG.move(H, hive, sick, working[0]),
            "nothing": BG.move(H, hive, some, "h1:nowhere")}
     sick_ok = BG.move(H, hive, sick, spare_be[1], why="failing", prio=3)
     BG.cancel(H, hive, sick)
@@ -811,7 +811,7 @@ def sec_b4():
     H.s.npcs.index[dead]["alive"] = True
     H.s.npcs.index[sick].pop("failing", None)
     # she began to fail after her move was planned: not onto the working kind - her fallback of recovery instead
-    w7 = [o for o in sorted(H.devices.devices_of(hive, "berth"), key=lambda d: d["id"]) if o["occ"][0]][-1]["occ"][0]
+    w7 = [o for o in sorted(H.devices.devices_of(hive, "loom"), key=lambda d: d["id"]) if o["occ"][0]][-1]["occ"][0]
     free_px = [d for d in spare_px if None in devs[d]["occ"]][0]
     k7 = BG.move(H, hive, w7, free_px, why="b4", prio=1, fb=["cradle", "berth"], now=H.now() - 1000.0)
     H.s.npcs.index[w7]["failing"] = {"v": "blood", "t": H.now()}
@@ -821,8 +821,8 @@ def sec_b4():
     H.s.npcs.index[w7].pop("failing", None)
     check(isinstance(k7, dict) and w7_at and ":bx_press:" not in w7_at and (":cradle:" in w7_at or ":berth:" in w7_at)
           and BG.pending(hive, w7) is None,
-          "B4: a woman who began to fail after her move to a press was planned lands in her fallback of recovery "
-          "(%s), never in the working kind" % w7_at)
+          "B4: a loom's woman who began to fail after her move to a press was planned lands in her fallback of "
+          "recovery (%s), never in the working kind" % w7_at)
     # D3: never onto a dark deck - the fallbacks, else she stays where she is
     w3 = [o for o in sorted(H.devices.devices_of(hive, "cocoon"), key=lambda d: d["id"])[0]["occ"] if o][0]
     w4 = [o for o in sorted(H.devices.devices_of(hive, "cocoon"), key=lambda d: d["id"])[1]["occ"] if o][0]
