@@ -1,66 +1,222 @@
-// The Hollow's devices in the browser (docs/hollow.md "Device tiles"): every hive device near the camera, drawn from its
-// anchor block's `hdev` tile - the living parts the block mesh cannot show: glass lids with drifting mist, the Lumen Gland
-// with its swirling blood and growing gem, resin cocoons budding crystals, the loom's tendrils, the memory cloud, the
-// chrysalis, the organ's pipes, the great wheel, the Maw's jaw, the bell, the vine, the skin vat, the niche and the dais -
-// plus the treads of the hive's conveyor belts and the swallowing gullets. Occupants are the people whose snapshot
-// `hold.at` is the anchor cell: cuffs, sleeves, masks, the cocoon's opening and the throat sac follow their joints (the
-// hub calls update after the people are posed).
+// The Hollow's devices in the browser (docs/hollow.md "Device tiles"; CLIENT 3, the renderer manager v2): every hive
+// device near the camera, drawn from its anchor block's `hdev` tile - the living parts the block mesh cannot show: glass
+// lids with drifting mist, the Lumen Gland with its swirling blood and growing gem, resin cocoons budding crystals, the
+// loom's tendrils, the memory cloud and the halo fitted to her head, the open Hush Cradle, the organ's pipes, the great
+// wheel, the Maw's jaw, the bell, the vine, the skin vat, the niche and the dais - plus the treads of the hive's conveyor
+// belts and the swallowing gullets. Occupants are the people whose snapshot `hold.at` is the anchor cell: cuffs, sleeves,
+// masks, the cocoon's opening and the throat sac follow their joints (the hub calls update after the people are posed).
 //
-// Cheap by design: one set of materials for every device (ShaderMaterials whose per-device values - the light where the
-// device stands, the hive's power, the glow colour - are written just before each draw: APPLY), the static parts of each
-// kind built once and shared, LOD like display.js (built within 64 m, reduced beyond 48 m, hidden beyond 72 m, freed
-// beyond 80 m after 3 s), the F6 cutaway honoured per fragment (the terrain's own uCut), each device updated in its own
-// try/catch, everything disposed.
+// The manager (CLIENT 3.2-3.12): a record per device (dist, tier, deck, the looks, the slots), and one frame in a fixed
+// order - distances and tiers, the build queue, then each built device. Four tiers by the kind's own radii with 2 m of
+// hysteresis (L0 near: everything, `frame` every frame; L1 far: the static body at the far quality and the living parts it
+// keeps, `frame` every third frame; L2: only its impostor beacons, the far lights of the factory, all in one draw; L3:
+// nothing, freed after 3 s beyond its `free` radius). Repeated kinds' static bodies are drawn by cross-device batches
+// (one InstancedMesh per material per part per deck, rows added and removed in O(1)). Builds are budgeted (at most 6 a
+// frame, 3 ms, the nearest first, one static merge a frame while frames are fast) and the geometry of kinds within 160 m
+// is merged ahead of need; the programs compile asynchronously at start. A frame makes nothing in steady state: every
+// scratch object lives on the manager or on the device's visuals. While frames take over 22 ms the hero kinds' radii
+// shrink (lodScale, audit 3.4), and grow back when frames are fast again. Kinds can contribute from their own modules
+// (kinds_fold.js, kinds_works.js, kinds_engine.js, kinds_every.js: empty until WP-31 lists the 33).
 //
 // Light rule (display.js's): nothing strobes. Pulses are swells of at most +/-22 % at 2 Hz or slower, a glow's strength
-// moves at most 0.2 a frame, a failing hive dims with display_pose.js flickerAt - never a random brightness per frame.
+// moves at most 0.2 a frame - batch columns, impostor beacons and the six lamps included - a failing hive dims with
+// display_pose.js flickerAt, never a random brightness per frame.
 //
 // Where a device is: chunk payloads carry its tile (onChunk), a 'blocks' edit brings a new one or breaks it (_onBlock),
 // live 'hdev_state' messages change it without a re-mesh (onState: the newer v wins, and the tile is written back into
-// the chunk so a reload of the payload never undoes it).
+// the chunk so a reload of the payload never undoes it). The tile's `g` (static, from the server: integration 3.8, N-5b)
+// gives every slot's body frame (`sc`) and the model's origin (`ax`); without it the kind's own seats and the anchor do.
 //
-// Made of three modules beside it (CLIENT 12.1 C0a): biomech.js, the geometry kit the kinds' parts are built with;
-// bmat.js, the shaders, the materials and the canvas pictures; anchors.js, the import-free constants - colours, names and
-// each kind's anchors and profiles - that tether.js, the panel and the tests can read as well.
+// Made of modules beside it (CLIENT 0.5): biomech.js, the geometry kit; bmat.js, the shaders, the materials and the
+// canvas pictures; anchors.js, the import-free constants; kinds_common.js, the budget classes, defaults and helpers every
+// kind module shares.
 import * as THREE from 'three';
 import { clamp } from '../util.js';
 import * as DP from '../display_pose.js';
 import { UP, V3, num, c01, toward, setHex, rawCol, hexCol, seeded, hashKey,
-  xf, uvm, box, cyl, sph, torus, lathe, tube, merge, pair, ell } from './biomech.js';
-import { APPLY, makeUniforms, makeMaterials, deviceTextures } from './bmat.js';
+  xf, uvm, box, cyl as cyl0, sph as sph0, torus as torus0, lathe as lathe0, tube as tube0, merge, pair, ell, flexTubes, ribbonStrips } from './biomech.js';
+import { APPLY, makeUniforms, makeMaterials, deviceTextures, stepLamp, warmScene, LAMPS } from './bmat.js';
 import { TAU, HIVE_GLOW, DIRS, GEM, GEODE, PANES,
-  GLAND_C, GLAND_R, COCOON, LOOM_BASES, HALO_C, CHRYS, PIPES, WHEEL_R, WHEEL_W, WHEEL_C, ARCH, BELL, VINE } from './anchors.js';
+  GLAND_C, GLAND_R, COCOON, LOOM_BASES, HALO_C, PIPES, WHEEL_R, WHEEL_W, WHEEL_C, ARCH, BELL, VINE } from './anchors.js';
 import { ECHO_SEAT } from './poses.js';
+import { lodOf, budgetOf, tierOf, STANDIN, VIEW as VIEW_BY, DETAIL as DETAIL_BY, CAM as CAM_BY, SLOTS_MAX, pulsePhase, glowTo } from './kinds_common.js';
+import * as FOLD from './kinds_fold.js';
+import * as WORKS from './kinds_works.js';
+import * as ENGINE from './kinds_engine.js';
+import * as EVERY from './kinds_every.js';
 
 const H = 128;                 // chunk height (world.js)
-const BUILD_R = 64;            // visuals built within this many metres of the camera ...
-const FREE_R = 80;             // ... and freed after 3 s beyond this
-const LOD_FULL = 48;           // beyond: the static body and its main glow only (no attachments, tendrils, clouds)
-const LOD_ANY = 72;            // beyond: nothing
-const SOUND_R = 18;            // the nearest few devices within this distance sound
-const SOUNDS = 3;
+const HYST = 2;                // metres past a tier's edge before the tier changes (CLIENT 3.4)
+const BUILD_N = 6;             // builds a frame at most (CLIENT 3.8) ...
+const BUILD_MS = 3;            // ... and no more once this many ms went on builds (at least one a frame)
+const WARM_R = 160;            // kinds of devices within this are merged ahead of need, one a fast frame
+const FAST_DT = 0.022;         // a frame faster than this may merge a kind (and lets lodScale grow back)
+const SLOW_DT = 0.022;         // frames slower than this (smoothed) shrink the hero radii (audit 3.4)
+const LOD_MIN = 0.6;           // ... down to this much of them
+const FREE_T = 3;              // seconds beyond `free` before a device's visuals go
+const HIDDEN_T = 20;           // seconds hidden by deck culling before they go too
+const BATCH_MIN = 2;           // rows of one batch before a batched kind leaves its own meshes for it
+const IMP_MAX = 1024;          // impostor beacons in their one draw (CLIENT 3.6)
+const IMP_DT = 0.25;           // ... listed every quarter second
+const IMP_FADE = 18;           // metres inside `any` over which a far device's beacons come up (no popping at the edge)
+const SOUNDS = 3;              // the nearest few sounding devices within their radius sound (CLIENT 8.5) ...
+const LANDMARKS = 2;           // ... and up to two landmarks farther off (the Heart, the Lung: their kinds say so)
+const SOUND_R = 18;            // a sounding kind's radius when it names none
+const LAMP_R = 40;             // lamps (kinds with `lamp`) within this light the devices (uLamps, the six nearest)
+const PICK_R = 12;             // pick boxes of devices within this of the ray's origin are tested (CLIENT 3.12)
 const PANEL_KIND = 'hdev';
 
 const keyOf = (p) => Math.floor(p[0]) + ',' + Math.floor(p[1]) + ',' + Math.floor(p[2]);
 const vOf = (t) => (t && Number.isFinite(Number(t.v)) ? Math.floor(Number(t.v)) : 0);
 const NONE = [];
+const G0 = Object.freeze({});
+const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
+const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
+
+// ------------------------------------------------------------------------------------------------- quality
+// A kind's parts(q) is called at full quality (q 1) and at the far quality (q 0.45: the L1 model). The geometry kit's
+// segment counts follow QS while parts run, so a kind writes its parts once (and may also merge or drop materials when
+// q < 1: fewer draws far away).
+let QS = 1;
+const qn = (n, min) => Math.max(min, Math.round(n * QS));
+const polyLen = (pts) => { let l = 0; for (let i = 1; i < pts.length; i++) l += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]); return l; };
+const tube = (pts, r0, r1 = r0, o = {}) => (QS === 1 ? tube0(pts, r0, r1, o)
+  : tube0(pts, r0, r1, Object.assign({}, o, { radial: qn(o.radial || 7, 3), segs: qn(o.segs || Math.max(4, Math.min(64, Math.round(polyLen(pts) * 12))), 3), knot: 0 })));
+const cyl = (rt, rb, h, seg, pos, rot, open, ts, tl) => cyl0(rt, rb, h, QS === 1 ? seg : qn(seg, 4), pos, rot, open, ts, tl);
+const sph = (r, pos, scl, ws = 12, hs = 9) => sph0(r, pos, scl, QS === 1 ? ws : qn(ws, 5), QS === 1 ? hs : qn(hs, 3));
+const torus = (r, t, pos, rot, rs = 6, ts = 24, arc = TAU) => torus0(r, t, pos, rot, QS === 1 ? rs : qn(rs, 3), QS === 1 ? ts : qn(ts, 6), arc);
+const lathe = (profile, seg = 20) => lathe0(profile, QS === 1 ? seg : qn(seg, 6));
+const FAR_Q = 0.45;
+
+// display_pose.js flickerAt, value for value, without its per-call array (it runs per device per frame while a hive fails)
+function hash01(n) {
+  let h = Math.imul((n | 0) ^ 0x9e3779b9, 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+function flick(t, seed = 0) {
+  const tt = Number.isFinite(t) ? t : 0;
+  const base = 0.55 + 0.45 * (0.5 + 0.5 * Math.cos(TAU * 1.6 * tt));
+  const slot = Math.floor(tt * 2);
+  let f = base;
+  for (let k = slot - 1; k <= slot + 1; k++) {
+    if (hash01(k * 7919 + (seed | 0) * 104729) > 0.6) continue;
+    const c = (k + 0.15 + 0.2 * hash01(k * 31 + seed * 17 + 5)) * 0.5;
+    const u = Math.abs(tt - c) / 0.15;
+    if (u >= 1) continue;
+    f = Math.min(f, base + (0.3 - base) * (0.5 + 0.5 * Math.cos(Math.PI * u)));
+  }
+  return f;
+}
+
+// ------------------------------------------------------------------------------------------------- the sounds of a kind
+// k: loudness 0..1 (distance, the effects volume, the hive's power, the Looks' machine sound). Above the kinds, so the kind
+// modules can add theirs (kinds_*.js SOUND).
+const SOUNDING = {
+  organ(D, d, au, k, f) {
+    let occ = 0;
+    for (let i = 0; i < d.occ.length; i++) if (d.occ[i]) occ++;
+    const ctx = au.ctx, n = clamp(Math.round(num(d.st.n, occ || 1)), 1, 6);
+    let s = d.snd;
+    if (!s || s.n !== n) {
+      if (s) D._stopSound(d);
+      // a chord of human voices, a little wrong: thirds and a tritone, each voice detuned its own way
+      const RATIOS = [1, 1.19, 1.498, 1.887, 2.38, 2.83];
+      const g = ctx.createGain(), lp = ctx.createBiquadFilter(), bp = ctx.createBiquadFilter(), lfo = ctx.createOscillator(), lfoG = ctx.createGain();
+      g.gain.value = 0;
+      lp.type = 'lowpass'; lp.frequency.value = 1400;
+      bp.type = 'bandpass'; bp.frequency.value = 720; bp.Q.value = 1.6;
+      lfo.frequency.value = 0.15; lfoG.gain.value = 4;
+      lfo.connect(lfoG);
+      const oscs = [];
+      for (let i = 0; i < n; i++) {
+        const o = ctx.createOscillator();
+        o.type = i % 2 ? 'triangle' : 'sawtooth';
+        o.frequency.value = 98 * RATIOS[i];
+        o.detune.value = (i % 2 ? 7 : -6) * (1 + i * 0.3);
+        lfoG.connect(o.detune);
+        o.connect(bp);
+        o.start();
+        oscs.push(o);
+      }
+      bp.connect(lp); lp.connect(g); g.connect(au.master);
+      lfo.start();
+      s = d.snd = { n, gain: g, lfo, lfoG, nodes: [...oscs, lfo, lfoG, bp, lp, g] };
+    }
+    const hum = d.sm.hum, brk = d.sm.brk, t = ctx.currentTime;
+    // breaking: the wobble deepens and quickens into a dissonance (at most 5 Hz)
+    s.lfo.frequency.setTargetAtTime(0.15 + 4.8 * brk, t, 0.3);
+    s.lfoG.gain.setTargetAtTime(4 + 70 * brk, t, 0.3);
+    s.gain.gain.setTargetAtTime(0.022 * k * hum / Math.sqrt(n), t, 0.25);
+  },
+  frame(D, d, au, k, f) {
+    // a slow wet pulse on each swell of the gland (only while it draws)
+    if (!(d.sm.flow > 0.05)) return;
+    const beat = Math.floor(d.ph / TAU);
+    if (d._beat === undefined) d._beat = beat;
+    if (beat !== d._beat) {
+      d._beat = beat;
+      au._burst(180, 0.22, 0.09 * k * d.sm.flow, 2, 'lowpass');
+      au._tone(62, 0.3, 0.05 * k * d.sm.flow, 'sine', 0.7);
+    }
+  },
+  dynamo(D, d, au, k, f) {
+    // bone ratchet clacks, one a tooth (at most ten a second)
+    const v = d.vis;
+    if (!v) return;
+    if (v.clack >= 1) {
+      const n = Math.floor(v.clack);
+      v.clack -= n;
+      if (D.time - (d._clackT || 0) > 0.1) {
+        d._clackT = D.time;
+        au._burst(2300 + Math.random() * 500, 0.035, 0.07 * k, 6);
+        au._burst(800, 0.05, 0.05 * k, 3, 'bandpass', 0.012);
+      }
+    }
+  },
+  cocoon(D, d, au, k, f) {
+    // a faint creak of the resin now and then
+    d._creak = (d._creak === undefined ? 3 + Math.random() * 6 : d._creak) - f.dt;
+    if (d._creak > 0) return;
+    d._creak = 5 + Math.random() * 7;
+    au._burst(260 + Math.random() * 120, 0.55, 0.035 * k, 9, 'bandpass');
+    au._tone(70 + Math.random() * 25, 0.5, 0.015 * k, 'triangle', 0.85);
+  },
+};
 
 // ------------------------------------------------------------------------------------------------- the kinds
-// Each kind, in its own frame (origin at the anchor cell's centre on its floor, +x its side, -z the way it faces):
-//   at      the device's middle (distance, the light it stands in)
-//   parts() its static geometry by part and material, built once and shared by every device of the kind
-//   build   its living parts; frame: animating them (f: {dt, t, full, occ: [entities holding here], cam})
+// Each kind, in its own frame (origin at the anchor cell's centre on its floor - or at the tile's `g.ax` - +x its side, -z
+// the way it faces), as a KIND v2 entry (CLIENT 3.1): today's fields
+//   at      the device's middle (distance, the light it stands in); low: its lowest part (the F6 cutaway)
+//   parts(q) its static geometry by part and material (q 1 near, 0.45 far), built once and shared by every device of the kind
+//   build   its living parts; frame: animating them (f: {dt, t, full, occ: [entities holding here], cam, tier, tend})
+// and the v2 fields: tier and lod (radii), far (a far part: parts(0.45)), batch (its static `base` drawn by its deck's
+// batch), beacons [[x, y, z, size, colour, src]], seats [[x, y, z, yaw]] and pose (the hold.k of each slot), standin
+// (its stand-ins' modes), pick boxes, sound, demo / view / detail / cam (the shown states and the cameras of the gallery
+// and the tour), reads (every tile.st key its frame reads), budget (draws near / far, triangles near), onFx.
+// Living parts that only show near go into a near group (D._nearGroup: hidden in L1); v.att (world space: what follows her
+// joints) shows only in L0.
 const KIND = Object.create(null);
+// the glow colour of a beacon: 'glow' the device's own (its Looks' light hue), or a hex
+const BEACON = { berth: '#ffa847', gland: '#ff7a30', resin: '#ffb24a', cloud: '#9adcff', lavender: '#a682ff', throat: '#d6f2e4', pods: '#c8e4a4' };
 
 // --- berth: a coffin pod from A to A+d, ribbed resin bed, smoky glass lid with amber mist, a breathing mask
 KIND.berth = {
   at: [0, 0.35, -0.5],
-  parts() {
-    const chitin = [], bone = [], resin = [], lid = [], glow = [];
+  tier: 'row', batch: true, far: true, lod: { crowd: 20 },
+  seats: [[0, 0.12, -0.126, Math.PI]], pose: 'berth', standin: { on: 'dream', off: 'dream', night: 'dream', mix: [['doze', 0.2]] },
+  demo: { st: { fog: 0.7, on: 1 }, occ: 1 }, reads: ['fog', 'on'],
+  view: [0.35, 3.0, 0.45, 0.55, 2.4], detail: [0, 0.45, 0.2, 0.75, 1.0, 1.15], cam: [4, 1.6, -0.2],
+  beacons: [[0, 0.1, 0.15, 0.7, 'glow'], [0, 0.1, -1.15, 0.7, 'glow'], [0, 0.32, -0.5, 0.75, BEACON.berth, (d) => d.sm.mist * d.glowK]],
+  pick: [[-0.48, 0, -1.52, 0.48, 1.02, 0.52]],
+  budget: { draws: 7, drawsFar: 2, tris: 7000 },
+  parts(q) {
+    const far = q < 1;
+    const chitin = [], bone = [], resin = far ? bone : [], lid = [], glow = [];
     for (const s of [1, -1]) {
       chitin.push(tube([[s * 0.43, 0.19, 0.5], [s * 0.45, 0.2, -0.5], [s * 0.43, 0.19, -1.5]], 0.045, 0.045, { radial: 8, cap: true }));
       chitin.push(tube([[s * 0.38, 0.05, 0.48], [s * 0.4, 0.06, -0.5], [s * 0.38, 0.05, -1.48]], 0.035, 0.035, { cap: true }));
-      glow.push(tube([[s * 0.4, 0.075, 0.44], [s * 0.41, 0.075, -0.5], [s * 0.4, 0.075, -1.44]], 0.011, 0.011, { radial: 4 }));
+      if (!far) glow.push(tube([[s * 0.4, 0.075, 0.44], [s * 0.41, 0.075, -0.5], [s * 0.4, 0.075, -1.44]], 0.011, 0.011, { radial: 4 }));
     }
     for (let z = 0.38; z > -1.45; z -= 0.27) bone.push(tube([[-0.42, 0.19, z], [-0.3, 0.06, z], [0, 0.03, z], [0.3, 0.06, z], [0.42, 0.19, z]], 0.028, 0.028, { radial: 6 }));
     resin.push(box(0.78, 0.05, 1.92, [0, 0.05, -0.5]));
@@ -74,8 +230,8 @@ KIND.berth = {
     for (const [x, z] of [[0.47, 0.48], [-0.47, 0.48], [0.47, -1.48], [-0.47, -1.48]]) {
       bone.push(tube([[x, 0, z], [x * 1.02, 0.5, z], [x, 1.0, z]], 0.04, 0.04, { knot: 0.3 }));   // the lattice the pods stack in
     }
-    // the lid's ribs (they open with it: their own part, hinged on the +x rail)
-    for (let z = 0.3; z > -1.4; z -= 0.42) lid.push(torus(0.425, 0.022, [-0.43, 0, z], [0, 0, 0], 6, 18, Math.PI));
+    // the lid's ribs (they open with it: their own part, hinged on the +x rail; too fine to show far away)
+    if (!far) for (let z = 0.3; z > -1.4; z -= 0.42) lid.push(torus(0.425, 0.022, [-0.43, 0, z], [0, 0, 0], 6, 18, Math.PI));
     return { base: { chitin, bone, resin, glow }, lid: { chitin: lid } };
   },
   ownGlow: true,
@@ -86,14 +242,16 @@ KIND.berth = {
     v.grp.add(v.lidPivot);
     D._static(dev, v, 'lid', v.lidPivot);
     const glassDv = v.glassDv = { uLL: dev.u.uLL, uTint: rawCol(0.05, 0.16, 0.1), uAlpha: 0.18, uMistC: rawCol(0.95, 0.62, 0.22), uMist: 0.5 };
-    for (const [mat, ro] of [[S.m.glassB, 8], [S.m.glassF, 9]]) {
-      const m = D._mesh(S.g.lid, mat, glassDv, v.lidPivot);
-      m.position.set(-0.43, 0, -0.5);
-      m.renderOrder = ro;
-      const cap = D._mesh(S.g.podCap, mat, glassDv, v.grp);               // the foot end's glass (fixed: it does not open)
-      cap.position.set(0, 0.2, -1.49);
-      cap.renderOrder = ro;
-    }
+    const lidNear = D._nearGroup(v, v.lidPivot), near = D._nearGroup(v, v.grp);
+    const back = D._mesh(S.g.lid, S.m.glassB, glassDv, lidNear);           // (the far side of the lid: near only)
+    back.position.set(-0.43, 0, -0.5);
+    back.renderOrder = 8;
+    const front = D._mesh(S.g.lid, S.m.glassF, glassDv, v.lidPivot);
+    front.position.set(-0.43, 0, -0.5);
+    front.renderOrder = 9;
+    const cap = D._mesh(S.g.podCap, S.m.glassF, glassDv, near);              // the foot end's glass (fixed: it does not open)
+    cap.position.set(0, 0.2, -1.49);
+    cap.renderOrder = 9;
     v.under = D._mesh(S.g.quad, S.m.glowSoft, v.underDv = { uColor: dev.u.uGlowC, uI: 0 }, v.grp);
     v.under.rotation.x = -Math.PI / 2;
     v.under.position.set(0, 0.07, -0.5);
@@ -110,12 +268,12 @@ KIND.berth = {
     v.lidA += (want - v.lidA) * (1 - Math.exp(-f.dt * 2.2));
     v.lidPivot.rotation.z = -v.lidA;
     const fog = st.fog !== undefined ? c01(st.fog) : c01(dev.cfg.fog, 0.6);
-    dev.sm.mist += ((e && on ? fog : fog * 0.25) - dev.sm.mist) * (1 - Math.exp(-f.dt * 0.8));
+    dev.sm.mist += ((e && on ? fog : fog * 0.25) * dev.look.hazeK - dev.sm.mist) * (1 - Math.exp(-f.dt * 0.8));
     v.glassDv.uMist = dev.sm.mist * (0.5 + 0.5 * dev.pwK);
     // the slowed heartbeat underneath: a swell, at most 0.5 Hz
-    dev.ph = (dev.ph + TAU * (e ? 0.45 : 0.2) * f.dt) % (TAU * 1000);
-    v.underDv.uI = toward(v.underDv.uI, (e ? 1.1 : 0.5) * DP.pulseWave(dev.ph) * dev.glowK, 0.2);
-    v.gdv.uI = toward(v.gdv.uI, (e ? 0.9 : 0.4) * DP.pulseWave(dev.ph) * dev.glowK, 0.2);
+    dev.ph = pulsePhase(dev, e ? 0.45 : 0.2, f.dt);
+    v.underDv.uI = glowTo(v.underDv.uI, (e ? 1.1 : 0.5) * DP.pulseWave(dev.ph) * dev.glowK);
+    v.gdv.uI = glowTo(v.gdv.uI, (e ? 0.9 : 0.4) * DP.pulseWave(dev.ph) * dev.glowK);
     const m = f.full && D._model(e);
     v.mask.visible = v.hose.visible = !!m;
     if (!m) return;
@@ -138,7 +296,14 @@ KIND.berth = {
 // --- frame: an upright ribcage of black chitin round her, cuffs at wrists and ankles, the Lumen Gland above, the chute
 KIND.frame = {
   at: [0, 1.3, 0],
-  parts() {
+  tier: 'standard', batch: true, far: true,
+  seats: [[0, 0.0625, 0, 0]], pose: 'frame', standin: { on: 'endure', off: 'watch', night: 'doze', mix: [['sag', 0.15], ['despair', 0.1]] },
+  demo: { st: { gem: 0.6, gk: 'gem_emerald', flow: 0.8, on: 1 }, occ: 1 }, reads: ['on', 'flow', 'gem', 'gk'],
+  view: [1.55, 4.3, 0.12, 0.55, 2.4], detail: [0, 1.0, 0, 1.9, 0.5, 0.15], cam: [4.5, 1.8, -0.12],
+  beacons: [[GLAND_C[0], GLAND_C[1], GLAND_C[2], 0.75, BEACON.gland, (d) => (0.35 + 0.65 * d.sm.flow) * d.glowK], [0, 1.15, 0.3, 0.5, 'glow']],
+  pick: [[-0.72, 0, -0.82, 0.72, 3.1, 0.5]],
+  budget: { draws: 7, drawsFar: 2, tris: 9000 },
+  parts(q) {
     const chitin = [], bone = [];
     chitin.push(tube([[0, 0.04, 0.38], [0, 0.9, 0.4], [0, 1.8, 0.38], [0, 2.45, 0.44], [0, 2.95, 0.3], [0, 3.02, 0.1]], 0.075, 0.045, { radial: 9 }));
     for (const a of [0.9, 2.2, 3.5, 4.8]) {                                 // roots of the spine
@@ -172,22 +337,24 @@ KIND.frame = {
     v.gland = new THREE.Group();
     v.gland.position.set(GLAND_C[0], GLAND_C[1], GLAND_C[2]);
     v.grp.add(v.gland);
+    const near = D._nearGroup(v, v.gland);
     v.coreDv = { uFlow: 0, uI: 1 };
     const core = D._mesh(S.g.sphere, S.m.gland, v.coreDv, v.gland);
     core.scale.set(GLAND_R[0] * 0.9, GLAND_R[1] * 0.9, GLAND_R[2] * 0.9);
     core.renderOrder = 7;
     v.skinDv = { uLL: dev.u.uLL, uTint: rawCol(0.7, 0.6, 0.55), uAlpha: 0.2, uVeinC: rawCol(0.5, 0.05, 0.08), uVein: 0.5,
       uInnerC: rawCol(1.0, 0.45, 0.2), uInner: 0.15, uSeed: dev.seed % 17 };
+    D._memb(v, v.skinDv);
     for (const [mat, ro] of [[S.m.membB, 8], [S.m.membF, 9]]) {
-      const m = D._mesh(S.g.sphere, mat, v.skinDv, v.gland);
+      const m = D._mesh(S.g.sphere, mat, v.skinDv, ro === 8 ? near : v.gland);
       m.scale.set(GLAND_R[0], GLAND_R[1], GLAND_R[2]);
       m.renderOrder = ro;
     }
     v.gemDv = { uLL: dev.u.uLL, uColor: hexCol(GEM.gem_quartz), uI: 1 };
-    v.gem = D._mesh(S.g.gem, S.m.cryst, v.gemDv, v.gland);
+    v.gem = D._mesh(S.g.gem, S.m.cryst, v.gemDv, near);
     v.gem.position.set(0, -0.08, 0);
     v.haloDv = { uColor: rawCol(1.0, 0.42, 0.18), uI: 0 };
-    v.halo = D._mesh(S.g.quad, S.m.glowSoft, v.haloDv, v.gland);
+    v.halo = D._mesh(S.g.quad, S.m.glowSoft, v.haloDv, near);
     v.halo.scale.setScalar(1.05);
     // the cuffs (four bands, two struts to the ribs) and their seams of light
     v.cuffs = D._inst(S.g.openCyl, S.m.chitin, dev.u, 6, v.att);
@@ -199,22 +366,24 @@ KIND.frame = {
     const on = st.on !== false && st.on !== 0;
     sm.flow += ((on && e ? c01(st.flow, 0.5) : 0) - sm.flow) * (1 - Math.exp(-f.dt * 1.2));
     sm.gem += (c01(st.gem) - sm.gem) * (1 - Math.exp(-f.dt * 2));
-    dev.ph = (dev.ph + TAU * (0.3 + 0.35 * sm.flow) * f.dt) % (TAU * 1000);     // a slow swell (< 0.7 Hz)
+    sm.kick = Math.max(0, sm.kick - f.dt * 0.8);                            // (a gem dropped: the gland swells bright, then settles)
+    dev.ph = pulsePhase(dev, 0.3 + 0.35 * sm.flow, f.dt);                   // a slow swell (< 0.7 Hz)
     const pw = DP.pulseWave(dev.ph);
-    v.gland.scale.setScalar(1 + 0.03 * Math.sin(dev.ph));
+    v.gland.scale.setScalar(1 + 0.03 * Math.sin(dev.ph) + 0.04 * sm.kick);
     v.coreDv.uFlow = sm.flow;
-    v.coreDv.uI = toward(v.coreDv.uI, (0.5 + 0.6 * sm.flow + 0.15 * (e ? 1 : 0)) * pw * dev.pwK, 0.2);
-    v.skinDv.uInner = 0.08 + 0.18 * sm.flow * dev.pwK;
-    v.haloDv.uI = toward(v.haloDv.uI, (0.1 + 0.28 * sm.flow) * pw * dev.pwK, 0.2);
+    v.coreDv.uI = glowTo(v.coreDv.uI, (0.5 + 0.6 * sm.flow + 0.15 * (e ? 1 : 0) + 0.4 * sm.kick) * pw * dev.glowK);
+    v.skinDv.uInner = glowTo(v.skinDv.uInner, 0.08 + 0.18 * sm.flow * dev.glowK);
+    if (!f.full) return;
+    v.haloDv.uI = glowTo(v.haloDv.uI, (0.1 + 0.28 * sm.flow + 0.2 * sm.kick) * pw * dev.glowK);
     D._face(v.halo, v.gland, f.cam);
     v.gem.visible = sm.gem > 0.01;
     if (v.gem.visible) {
       v.gem.scale.setScalar(0.018 + 0.085 * sm.gem);
       v.gem.rotation.y += f.dt * 0.35;
-      if (st.gk !== v.gk) { v.gk = st.gk; setHex(v.gemDv.uColor, (typeof st.gk === 'string' && Object.prototype.hasOwnProperty.call(GEM, st.gk) && GEM[st.gk]) || GEM.gem_quartz); }
+      if (st.gk !== v.gk) { v.gk = st.gk; setHex(v.gemDv.uColor, (typeof st.gk === 'string' && has(GEM, st.gk) && GEM[st.gk]) || GEM.gem_quartz); }
       v.gemDv.uI = 0.6 + 0.4 * pw;
     }
-    const m = f.full && D._model(e);
+    const m = D._model(e);
     v.cuffs.visible = v.seams.visible = !!m;
     if (!m) return;
     D._raise(m, 0.22 + 0.25 * sm.flow * dev.pwK);
@@ -236,15 +405,23 @@ KIND.frame = {
       v.cuffs.setMatrixAt(4 + i, M);
     }
     v.cuffs.instanceMatrix.needsUpdate = v.seams.instanceMatrix.needsUpdate = true;
-    v.seamDv.uI = toward(v.seamDv.uI, 0.55 * dev.glowK * (0.85 + 0.15 * Math.sin(f.t * TAU * 0.5)), 0.2);
+    v.seamDv.uI = glowTo(v.seamDv.uI, 0.55 * dev.glowK * (0.85 + 0.15 * Math.sin(f.t * TAU * 0.5)));
   },
+  onFx(D, dev, v, m) { if (m.kind === 'hollow_gem') dev.sm.kick = 1; },
 };
 
 // --- cocoon: a man-high shell of amber resin round her, an opening for the face, crystals budding
 KIND.cocoon = {
   at: [0, 1.0, 0],
-  parts() {
-    const chitin = [], flesh = [];
+  tier: 'standard', batch: true, far: true,
+  seats: [[0, 0.0625, 0, 0]], pose: 'cocoon', standin: { on: 'endure', off: 'endure', night: 'doze', mix: [['claustro', 0.2], ['despair', 0.1]] },
+  demo: { st: { grow: 0.7, cr: 7 }, occ: 1 }, reads: ['grow', 'cr'],
+  view: [1.1, 3.6, 0.1, 0.55, 2.4], detail: [0, 1.55, 0, 1.6, 0.25, 0.05], cam: [4.2, 1.6, -0.1],
+  beacons: [[0, 1.05, 0, 1.0, BEACON.resin, (d) => (0.4 + 0.5 * d.sm.grow) * d.glowK]],
+  pick: [[-0.5, 0, -0.46, 0.5, 2.42, 0.46]],
+  budget: { draws: 5, drawsFar: 2, tris: 4000 },
+  parts(q) {
+    const chitin = [], flesh = q < 1 ? chitin : [];
     chitin.push(torus(0.4, 0.06, [0, 0.07, 0], [Math.PI / 2, 0, 0], 7, 24));
     for (let k = 0; k < 7; k++) {
       const a = k / 7 * TAU + 0.3, c = Math.cos(a), s = Math.sin(a);
@@ -260,15 +437,16 @@ KIND.cocoon = {
   },
   build(D, dev, v) {
     const S = D.S;
+    const near = D._nearGroup(v, v.grp);
     v.resDv = { uLL: dev.u.uLL, uFace: new THREE.Vector4(0, 0, 0, 0), uHole: new THREE.Vector3(0.12, 0.155, 0.12), uGrow: 0, uSeed: dev.seed % 23,
       uI: 1, uVeinC: rawCol(0.78, 1.0, 0.86) };
     for (const [mat, ro] of [[S.m.resinB, 8], [S.m.resinF, 9]]) {
-      const m = D._mesh(S.g.cocoon, mat, v.resDv, v.grp);
+      const m = D._mesh(S.g.cocoon, mat, v.resDv, ro === 8 ? near : v.grp);
       m.renderOrder = ro;
     }
     // nine cluster sites on the shell, each of four crystals (seeded: the same cocoon in every browser)
     const r = seeded(dev.seed);
-    v.crystals = D._inst(S.g.crystal, S.m.cryst, { uLL: dev.u.uLL, uColor: rawCol(1, 1, 1), uI: 0.8 }, 36, v.grp, true);
+    v.crystals = D._inst(S.g.crystal, S.m.cryst, { uLL: dev.u.uLL, uColor: rawCol(1, 1, 1), uI: 0.8 }, 36, near, true);
     v.sites = [];
     const n = new THREE.Vector3(), p = new THREE.Vector3();
     for (let k = 0; k < 9; k++) {
@@ -286,23 +464,23 @@ KIND.cocoon = {
       v.sites.push({ p: p.clone(), xs, col });
     }
     v.crystals.count = 0;
-    v.crKey = '';
+    v.crN = -1; v.crG = -1;
   },
   frame(D, dev, v, f) {
     const st = dev.st, sm = dev.sm, e = f.occ[0];
     sm.grow += (c01(st.grow) - sm.grow) * (1 - Math.exp(-f.dt * 1.5));
+    sm.kick = Math.max(0, sm.kick - f.dt * 0.7);                            // (the shell cracked: its light dips, then comes back)
     v.resDv.uGrow = sm.grow;
-    v.resDv.uI = toward(v.resDv.uI, (0.55 + 0.45 * (e ? 1 : 0)) * dev.pwK, 0.2);
-    const ncr = clamp(Math.round(num(st.cr)), 0, 9);
-    const key = ncr + ':' + sm.grow.toFixed(2);
-    if (key !== v.crKey) {                                                 // the crystals: as many clusters as st.cr, as big as the growth
-      v.crKey = key;
+    v.resDv.uI = glowTo(v.resDv.uI, (0.55 + 0.45 * (e ? 1 : 0)) * dev.glowK * (1 - 0.5 * sm.kick));
+    const ncr = clamp(Math.round(num(st.cr)), 0, 9), gq = Math.round(sm.grow * 100);
+    if (ncr !== v.crN || gq !== v.crG) {                                   // the crystals: as many clusters as st.cr, as big as the growth
+      v.crN = ncr; v.crG = gq;
       const M = D._m, sc = D._v[5];
       let i = 0;
       for (let k = 0; k < ncr; k++) {
-        const site = v.sites[k];
-        for (const x of site.xs) {
-          const g = (0.035 + 0.11 * sm.grow) * x.s;
+        const site = v.sites[k], xs = site.xs;
+        for (let c = 0; c < xs.length; c++) {
+          const x = xs[c], g = (0.035 + 0.11 * sm.grow) * x.s;
           v.crystals.setMatrixAt(i, M.compose(site.p, x.q, sc.set(g * x.w * 0.55, g, g * x.w * 0.55)));
           v.crystals.setColorAt(i, site.col);
           i++;
@@ -326,13 +504,23 @@ KIND.cocoon = {
       v.resDv.uHole.set(0.3, 0.8, 0.3);
     }
   },
+  onFx(D, dev, v, m) { if (m.kind === 'hollow_crack') dev.sm.kick = 1; },
 };
 
 // --- loom: a desk of fused bone and black metal at A+d, graft sleeves over her forearms, tendril-arms above, a tray
+const LOOM_EL = ['elbowL', 'elbowR'];
 KIND.loom = {
   at: [0, 0.9, -0.5],
-  parts() {
-    const metal = [], bone = [], chitin = [], flesh = [], glow = [];
+  tier: 'standard', batch: true, far: true,
+  seats: [[0, 0.625, 0, 0]], pose: 'loom', standin: { on: 'work', off: 'work', night: 'doze', mix: [['sag', 0.15]] },
+  demo: { st: { on: 1 }, occ: 1 }, reads: [],
+  view: [1.0, 3.3, 0.3, 1.25, 2.3], detail: [0, 1.0, -0.4, 1.7, 1.1, 0.45], cam: [4.0, 1.8, -0.2],
+  beacons: [[0, 0.95, -1.0, 0.35, 'glow'], [0, 0.9, -1.3, 0.3, 'glow']],
+  pick: [[-0.52, 0, -1.5, 0.52, 2.1, -0.48]],
+  budget: { draws: 2, drawsFar: 1, tris: 4000 },
+  parts(q) {
+    const far = q < 1;
+    const metal = [], bone = [], chitin = far ? metal : [], flesh = far ? bone : [], glow = [];
     metal.push(box(0.96, 0.07, 0.9, [0, 0.815, -1.0]));
     bone.push(tube([[-0.49, 0.82, -0.54], [0, 0.835, -0.52], [0.49, 0.82, -0.54]], 0.045, 0.045, { knot: 0.18, cap: true }));
     bone.push(...pair((s) => tube([[s * 0.48, 0.82, -0.53], [s * 0.5, 0.83, -1.0], [s * 0.48, 0.82, -1.46]], 0.04, 0.04, { knot: 0.2, cap: true })));
@@ -346,11 +534,13 @@ KIND.loom = {
     // the tray where parts drop, and what lies in it
     bone.push(box(0.52, 0.025, 0.24, [0, 0.862, -1.3]));
     for (const [w, d, x, z] of [[0.52, 0.02, 0, -1.19], [0.52, 0.02, 0, -1.41], [0.02, 0.24, -0.25, -1.3], [0.02, 0.24, 0.25, -1.3]]) bone.push(box(w, 0.07, d, [x, 0.89, z]));
-    for (const [x, z] of [[-0.14, -1.27], [-0.06, -1.33], [0.1, -1.28]]) glow.push(cyl(0.018, 0.018, 0.09, 6, [x, 0.895, z], [0, 0.4 + x, Math.PI / 2]));
-    chitin.push(box(0.08, 0.012, 0.06, [0.17, 0.882, -1.33], [0, 0.3, 0]), box(0.07, 0.012, 0.05, [0.03, 0.882, -1.25], [0, -0.5, 0]));
+    if (!far) {
+      for (const [x, z] of [[-0.14, -1.27], [-0.06, -1.33], [0.1, -1.28]]) glow.push(cyl(0.018, 0.018, 0.09, 6, [x, 0.895, z], [0, 0.4 + x, Math.PI / 2]));
+      chitin.push(box(0.08, 0.012, 0.06, [0.17, 0.882, -1.33], [0, 0.3, 0]), box(0.07, 0.012, 0.05, [0.03, 0.882, -1.25], [0, -0.5, 0]));
+    }
     // the crown cable's socket
     chitin.push(cyl(0.045, 0.06, 0.1, 10, [0, 0.9, -1.0]));
-    glow.push(torus(0.04, 0.008, [0, 0.952, -1.0], [Math.PI / 2, 0, 0], 5, 14));
+    if (!far) glow.push(torus(0.04, 0.008, [0, 0.952, -1.0], [Math.PI / 2, 0, 0], 5, 14));
     return { base: { metal, bone, chitin, flesh, glow } };
   },
   build(D, dev, v) {
@@ -369,7 +559,8 @@ KIND.loom = {
     const hand = m ? v.hands : null;
     if (m) {
       const B = m.B;
-      for (const [i, el] of [[0, m.j.elbowL], [1, m.j.elbowR]]) {
+      for (let i = 0; i < 2; i++) {
+        const el = m.j[LOOM_EL[i]];
         const a = el.localToWorld(D._v[0].set(0, -B.lowerArm * 0.3, 0));
         const b = el.localToWorld(D._v[1].set(0, -B.lowerArm - 1.4, -0.2));
         const r = (Math.max(B.armW, B.armD) / 2 + 0.55) * m.s;
@@ -400,7 +591,7 @@ KIND.loom = {
       tip.p.lerp(want, 1 - Math.exp(-f.dt * 6));
       const elbow = D._ik(base, tip.p, 0.62, 0.62, D._toWorldDir(dev, D._v[7].set(0, 0.6, -1)), D._v[2]);
       // a tendril, not a rod: a bend through the joint, thinning to the claw
-      const [p0, p1, ctl] = v.bend;
+      const p0 = v.bend[0], p1 = v.bend[1], ctl = v.bend[2];
       ctl.copy(elbow).multiplyScalar(2).sub(D._v[3].addVectors(base, tip.p).multiplyScalar(0.5));
       p0.copy(base);
       for (let s = 1; s <= 5; s++) {
@@ -418,11 +609,25 @@ KIND.loom = {
 };
 
 // --- memory: a bone stalk cupping the chair, the halo whose fine contact filaments rest on her hair (tether.js draws them:
-// nothing pierces her), a lens ring before her eyes, a cloud of light with memories
+// nothing pierces her), a lens ring before her eyes, a cloud of light with memories. The halo is sized and placed from her
+// own head (WP-09's probe: a fixed ring 1.62 m up passed through the heads of women 1.72 m and taller): it hovers just over
+// her crown, round enough to clear the head and the hair of any woman 1.50-1.92 m at any turn of the head, and eases to her
+// when she is put in; nobody held, it rests at its place over the empty chair. D.haloOf(at) tells tether.js where it is.
+const HALO_PX = 6.85;          // the ring's radius in her head's skin pixels (the hair cap's half diagonal is 6.08)
+const HALO_UP = 8.7;           // its height over the head's base, skin pixels (the head is 8 tall, the hair cap's top 8.2)
+const HALO_R0 = 0.3;           // its radius over the empty chair (metres)
 KIND.memory = {
   at: [0, 1.25, 0],
-  parts() {
-    const bone = [], chitin = [];
+  tier: 'hero', far: true,
+  seats: [[0, 0.5, 0, 0]], pose: 'memory', standin: { on: 'engaged', off: 'watch', night: 'doze', mix: [['relive', 0.3]] },
+  demo: { st: { on: 1, img: ['town', 'face', 'road', 'map', 'home'] }, occ: 1 }, reads: ['on', 'img'],
+  view: [1.55, 3.6, 0.15, 0.55, 2.4], detail: [0, 1.45, 0, 1.4, 0.45, 0.1], cam: [4.2, 1.8, -0.12],
+  beacons: [[0, 2.32, 0.05, 1.1, BEACON.cloud, (d) => (0.25 + 0.75 * d.sm.on) * d.glowK], [HALO_C[0], HALO_C[1], HALO_C[2], 0.5, 'glow']],
+  pick: [[-0.52, 0, -0.55, 0.52, 2.05, 0.72]],
+  budget: { draws: 13, drawsFar: 4, tris: 6000 },
+  parts(q) {
+    const far = q < 1;
+    const bone = [], chitin = far ? bone : [];
     // the stalk: up behind the chair and over her head, clear of it, to the halo's arms
     bone.push(tube([[0, 0.12, 0.56], [0, 0.9, 0.64], [0, 1.6, 0.6], [0, 1.98, 0.33], [0, 1.93, 0.08]], 0.065, 0.04, { knot: 0.2, radial: 8 }));
     for (const x of [-0.3, -0.1, 0.1, 0.3]) {                              // fingers cupping the chair's back: a hand
@@ -431,54 +636,92 @@ KIND.memory = {
         : [[x * 0.8, 0.45, 0.5], [x * 1.15, 0.95, 0.52], [x * 1.4, 1.3, 0.38], [x * 1.45, 1.42, 0.2]], 0.045, 0.02, { knot: 0.13 }));
     }
     bone.push(tube([[0.42, 0.5, 0.25], [0.55, 0.85, 0.05], [0.5, 1.05, -0.15]], 0.045, 0.022, { knot: 0.12 }));   // the thumb
-    bone.push(torus(0.3, 0.024, HALO_C, [Math.PI / 2, 0, 0], 6, 36));
-    for (let k = 0; k < 10; k++) {                                         // the filaments' roots (tether.js draws the filaments)
-      const a = k / 10 * TAU;
-      chitin.push(sph(0.022, [HALO_C[0] + Math.cos(a) * 0.3, HALO_C[1] - 0.01, HALO_C[2] + Math.sin(a) * 0.3], [1, 1.4, 1], 6, 5));
-    }
-    for (const a of [Math.PI / 2, Math.PI / 2 + TAU / 3, Math.PI / 2 - TAU / 3]) {
-      chitin.push(tube([[0, 1.93, 0.08], [Math.cos(a) * 0.17, 1.8, 0.05 + Math.sin(a) * 0.17], [Math.cos(a) * 0.3, HALO_C[1], HALO_C[2] + Math.sin(a) * 0.3]], 0.014, 0.01, { radial: 5 }));
-    }
+    chitin.push(sph(0.05, [0, 1.93, 0.08], [1, 0.8, 1], 8, 6));            // the knuckle the halo's arms hang from
     return { base: { bone, chitin } };
   },
   build(D, dev, v) {
     const S = D.S;
+    // the halo (a ring with the filaments' ten roots, one geometry a metre round: scaled to its radius) and its three arms
+    // from the stalk's knuckle (flex tubes: they follow the ring), with the lens's arm in the same draw
+    v.halo = D._mesh(S.g.halo, S.m.bone, dev.u, v.grp);
+    v.haloP = new THREE.Vector3(HALO_C[0], HALO_C[1], HALO_C[2]);         // (local: where it is now, eased toward her head)
+    v.haloQ = new THREE.Quaternion();
+    v.haloR = HALO_R0;
+    v.haloW = new THREE.Vector3();                                         // (world: its centre, for tether.js)
+    v.haloUp = new THREE.Vector3(0, 1, 0);
+    v.halo.position.copy(v.haloP);
+    v.halo.scale.setScalar(HALO_R0);
+    v.arms = D._flex(4, 8, 5, S.m.chitin, dev.u, v.grp);
+    v.armsSet = false;
+    const near = D._nearGroup(v, v.grp);
     // the cloud: a turning swarm of soft lights, a haze, and the panes of what is being read
     v.cloud = new THREE.Group();
     v.cloud.position.set(0, 2.32, 0.05);
     v.grp.add(v.cloud);
+    const cloudNear = D._nearGroup(v, v.cloud);
     v.hazeDv = { uColor: rawCol(0.55, 0.85, 1.0), uI: 0 };
     v.haze = D._mesh(S.g.quad, S.m.glowSoft, v.hazeDv, v.cloud);
     v.haze.scale.setScalar(1.3);
     v.ptsDv = { uColor: rawCol(0.7, 0.92, 1.0), uI: 0, uSize: 0.06 };
-    v.pts = D._points(64, v.ptsDv, v.cloud, dev.seed);
+    v.pts = D._points(64, v.ptsDv, cloudNear, dev.seed);
     v.panes = [];
     for (let k = 0; k < 5; k++) {
       const dv = { uTex: S.tex.panes, uCell: new THREE.Vector4(0, 0, 1 / 8, 1), uColor: rawCol(0.75, 0.95, 1.0), uI: 0, uPane: 1 };
-      const p = D._mesh(S.g.pane, S.m.tex, dv, v.cloud);
+      const p = D._mesh(S.g.pane, S.m.tex, dv, cloudNear);
       p.visible = false;
       v.panes.push(p);
     }
+    void near;
     v.lens = D._mesh(S.g.lens, S.m.chitin, dev.u, v.att);
     v.lensGlass = D._mesh(S.g.disc, S.m.glassF, { uLL: dev.u.uLL, uTint: rawCol(0.4, 0.75, 0.7), uAlpha: 0.12, uMistC: rawCol(1, 1, 1), uMist: 0 }, v.att);
     v.lensGlass.renderOrder = 9;
-    v.lensArm = D._mesh(S.g.unitCyl, S.m.chitin, dev.u, v.att);
     v.lensGlowDv = { uColor: dev.u.uGlowC, uI: 0 };
     v.lensGlow = D._mesh(S.g.lensGlow, S.m.glow, v.lensGlowDv, v.att);
-    v.lens.visible = v.lensGlass.visible = v.lensArm.visible = v.lensGlow.visible = false;
+    v.lens.visible = v.lensGlass.visible = v.lensGlow.visible = false;
   },
   frame(D, dev, v, f) {
     const st = dev.st, sm = dev.sm, e = f.occ[0];
     const on = (st.on !== false && st.on !== 0) && !!e;
     sm.on += ((on ? 1 : 0) - sm.on) * (1 - Math.exp(-f.dt * 1.2));
-    dev.ph = (dev.ph + TAU * 0.35 * f.dt) % (TAU * 1000);
+    dev.ph = pulsePhase(dev, 0.35, f.dt);
     const pw = DP.pulseWave(dev.ph), k = (0.2 + 0.8 * sm.on) * dev.pwK;
     v.cloud.rotation.y += f.dt * (0.12 + 0.25 * sm.on);
-    v.hazeDv.uI = toward(v.hazeDv.uI, 0.22 * k * pw, 0.2);
-    v.ptsDv.uI = toward(v.ptsDv.uI, 0.9 * k, 0.2);
+    v.hazeDv.uI = glowTo(v.hazeDv.uI, 0.22 * k * pw * dev.look.hazeK);
+    v.ptsDv.uI = glowTo(v.ptsDv.uI, 0.9 * k * Math.min(1.5, dev.look.sparksK));
     D._face(v.haze, v.cloud, f.cam);
+    // the halo: over her crown, fitted to her head (in her head's frame: the ring round it, just above the hair), or at
+    // rest over the empty chair; eased (0.4 s), never a jump
+    const m = D._model(e);
+    const wantP = D._v[8], wantQ = D._q2;
+    let wantR = HALO_R0;
+    if (m && f.full) {
+      const ks = D._headScale(m);
+      m.j.head.localToWorld(wantP.set(0, HALO_UP, 0));
+      D._toLocal(dev, wantP, wantP);
+      m.j.head.getWorldQuaternion(wantQ);
+      D._q3.setFromAxisAngle(UP, dev.yaw).invert();                       // (into the device's frame)
+      wantQ.premultiply(D._q3);
+      wantR = HALO_PX * ks;
+    } else if (!m) {
+      wantP.set(HALO_C[0], HALO_C[1], HALO_C[2]);
+      wantQ.identity();
+    } else { wantP.copy(v.haloP); wantQ.copy(v.haloQ); wantR = v.haloR; }   // (far: it stays where it was)
+    const ea = v.armsSet ? 1 - Math.exp(-f.dt * 6) : 1;
+    v.haloP.lerp(wantP, ea); v.haloQ.slerp(wantQ, ea); v.haloR += (wantR - v.haloR) * ea;
+    v.halo.position.copy(v.haloP); v.halo.quaternion.copy(v.haloQ); v.halo.scale.setScalar(v.haloR);
+    v.haloW.copy(v.haloP); D._toWorld(dev, v.haloW);
+    v.haloUp.set(0, 1, 0).applyQuaternion(v.haloQ); D._toWorldDir(dev, v.haloUp);
+    // its arms: from the knuckle to three points on the ring (local; the flex mesh is in the device's group)
+    const kn = D._v[9].set(0, 1.93, 0.08);
+    for (let i = 0; i < 3; i++) {
+      const a = Math.PI / 2 + (i - 1) * TAU / 3;
+      const rp = D._v[10].set(Math.cos(a), 0, Math.sin(a)).applyQuaternion(v.haloQ).multiplyScalar(v.haloR).add(v.haloP);
+      v.arms.set(i, kn, rp, 0.03, 0.012);
+    }
+    if (!f.full || !m) v.arms.hide(3);
+    v.armsSet = true;
     v.cloud.visible = f.full || sm.on > 0.05;
-    D._stepCloud(v.pts, f.t, 0.42, 0.22, sm.on);
+    if (f.full) D._stepCloud(v.pts, f.t, 0.42, 0.22, sm.on);
     // the memories: up to five panes orbiting in the cloud, each a picture of one thing read (unknown: a blur)
     const imgs = Array.isArray(st.img) ? st.img : NONE;
     for (let i = 0; i < v.panes.length; i++) {
@@ -491,74 +734,227 @@ KIND.memory = {
       const a = i / Math.max(1, imgs.length) * TAU + f.t * 0.08;
       p.position.set(Math.cos(a) * 0.3, 0.04 * Math.sin(f.t * 0.6 + i * 1.7), Math.sin(a) * 0.3);
       D._face(p, v.cloud, f.cam);
-      p.userData.dv.uI = toward(p.userData.dv.uI, 0.85 * sm.on * dev.pwK * (0.85 + 0.15 * Math.sin(f.t * 0.9 + i)), 0.2);
+      p.userData.dv.uI = glowTo(p.userData.dv.uI, 0.85 * sm.on * dev.pwK * (0.85 + 0.15 * Math.sin(f.t * 0.9 + i)));
     }
-    const m = f.full && D._model(e);
-    v.lens.visible = v.lensGlass.visible = v.lensArm.visible = v.lensGlow.visible = !!m;
-    if (!m) return;
+    const mm = f.full && m;
+    v.lens.visible = v.lensGlass.visible = v.lensGlow.visible = !!mm;
+    if (!mm) { v.arms.commit(); return; }
     const q = D._q;
     m.j.head.getWorldQuaternion(q);
     m.j.head.localToWorld(D._v[0].set(0, 3.3, -5.1));
     const ls = m.s / 0.053;
-    for (const o of [v.lens, v.lensGlass, v.lensGlow]) { o.position.copy(D._v[0]); o.quaternion.copy(q); o.scale.setScalar(ls); }
-    v.lensGlass.scale.set(0.105 * ls, 0.06 * ls, 1);
-    v.lensGlowDv.uI = toward(v.lensGlowDv.uI, (0.35 + 0.5 * sm.on) * dev.glowK * pw, 0.2);
-    const top = m.j.head.localToWorld(D._v[1].set(0, 5.6, -5.0));
-    const halo = D._toWorld(dev, D._v[2].set(HALO_C[0], HALO_C[1] - 0.02, HALO_C[2] - 0.29));
-    D._span(v.lensArm, top, halo, 0.008);
+    v.lens.position.copy(D._v[0]); v.lens.quaternion.copy(q); v.lens.scale.setScalar(ls);
+    v.lensGlow.position.copy(D._v[0]); v.lensGlow.quaternion.copy(q); v.lensGlow.scale.setScalar(ls);
+    v.lensGlass.position.copy(D._v[0]); v.lensGlass.quaternion.copy(q); v.lensGlass.scale.set(0.105 * ls, 0.06 * ls, 1);
+    v.lensGlowDv.uI = glowTo(v.lensGlowDv.uI, (0.35 + 0.5 * sm.on) * dev.glowK * pw);
+    // the lens's arm: from the ring's front, down past her brow to the lens's rim (local, in the flex draw)
+    const top = D._toLocal(dev, m.j.head.localToWorld(D._v[1].set(0, 5.6, -5.0)), D._v[1]);
+    const front = D._v[2].set(0, 0, -1).applyQuaternion(v.haloQ).multiplyScalar(v.haloR).add(v.haloP);
+    v.arms.set(3, front, top, 0.01, 0.008);
+    v.arms.commit();
     D._raise(m, 0.25 + 0.3 * sm.on * dev.pwK);
   },
 };
 
-// --- cradle: a grey-green membrane chrysalis on fleshy cords from the ceiling, swaying, lit from within (lavender)
+// --- cradle: the Hush Cradle - an open cradle hung from the ceiling on three fleshy cords: a ribbed bone frame round a
+// padded bed, a canopy of ribs and a lavender-lit membrane over the head end, the sides open; she rests curled on her side
+// on the bed, her whole figure in view (audit A3: no person enclosed in a sac or pod). The bed is moulded to her: its top
+// follows the underside of every woman of 1.50-1.92 m in the cradle pose (poses.js) a centimetre below her, measured
+// from person.js's own figures (CRADLE_BED: millimetres off its level, rows along x from -1.3 m, columns along z from
+// -0.95 m, 0.1 m apart). The frame, the bed and the canopy rock with her (holdGroup's slow sway, about her middle), so she
+// never sinks into the bed or lifts off it; the vapour that sedates her is a faint dry haze under the canopy, and the
+// lavender light under it swells with st.pulse (0 empty, 0.15 off, 0.55 a sleeper, 0.95 deep).
+const CRADLE_Y = -3.6;                         // her body_at: the anchor's floor - 3.6 (dev_basic.Cradle)
+const CRADLE_RZ = 1.45;                        // the cradle pose's lie about z (holdGroup): the frame rocks by what is beyond it
+const CRADLE_BED = { x0: -1.3, z0: -0.95, s: 0.1, top: -3.575, rows: [
+  [104, 103, 102, 101, 100, 100, 102, 103, 103, 103, 103, 103, 104, 104, 104], [102, 101, 99, 97, 96, 96, 97, 98, 98, 98, 97, 97, 98, 99, 100],
+  [94, 92, 90, 87, 85, 83, 82, 82, 81, 80, 77, 76, 78, 83, 86], [75, 74, 71, 68, 65, 59, 54, 50, 49, 42, 33, 27, 36, 49, 60],
+  [43, 42, 41, 39, 37, 30, 6, 6, 6, -4, -45, -45, -45, 11, 27], [2, 2, 2, 2, 2, 2, -10, -27, -40, -56, -61, -64, -58, -20, -1],
+  [0, 0, -2, -5, -11, -22, -37, -58, -107, -107, -107, -78, -72, -34, -17], [-1, -2, -7, -14, -27, -44, -74, -87, -107, -107, -107, -85, -72, -38, -21],
+  [-1, -4, -11, -25, -45, -71, -94, -115, -115, -107, -101, -78, -69, -32, -18], [-2, -4, -13, -31, -62, -110, -133, -133, -124, -103, -92, -63, -38, -22, -12],
+  [-1, -4, -12, -31, -70, -132, -133, -133, -124, -102, -61, -38, -21, -11, -6], [-1, -3, -9, -26, -60, -132, -132, -132, -124, -68, -39, -20, -10, -4, -2],
+  [0, -2, -6, -17, -40, -69, -120, -120, -70, -43, -21, -9, -4, -1, -1], [0, -1, -2, -8, -19, -37, -51, -52, -39, -22, -12, -5, -2, 0, 0],
+  [0, 0, -1, -3, -7, -14, -19, -20, -17, -12, -8, -4, -2, 0, 0], [0, 0, 0, -1, -2, -5, -7, -8, -8, -8, -8, -3, -1, 0, 0],
+  [0, 0, 0, 0, -1, -2, -3, -4, -4, -4, -3, -2, -1, 0, 0], [0, 0, 0, 0, 0, -1, -1, -2, -2, -2, -1, -1, 0, 0, 0],
+  [0, 0, 0, 0, 0, -1, -1, -1, -1, -1, 0, 0, 0, 0, 0]] };
+// the bed's top at (x, z) in the cradle's frame (bilinear in the table; its level outside)
+export function cradleBedTop(x, z) {
+  const B = CRADLE_BED, R = B.rows, nx = R.length, nz = R[0].length;
+  const fi = (x - B.x0) / B.s, fj = (z - B.z0) / B.s;
+  const i = Math.max(0, Math.min(nx - 2, Math.floor(fi))), j = Math.max(0, Math.min(nz - 2, Math.floor(fj)));
+  const u = Math.max(0, Math.min(1, fi - i)), w = Math.max(0, Math.min(1, fj - j));
+  const mm = R[i][j] * (1 - u) * (1 - w) + R[i + 1][j] * u * (1 - w) + R[i][j + 1] * (1 - u) * w + R[i + 1][j + 1] * u * w;
+  return B.top + mm / 1000;
+}
+// the padded bed: a cushion over the table's extent, its top moulded as cradleBedTop, its edges rolled down to a flat
+// underside 0.09 m below the deepest hollow; uv in metres
+const BED_X = [-1.24, 0.44], BED_Z = [-0.9, 0.4], BED_LOW = -3.81, BED_ROLL = 0.07;
+function cradleBedGeo(q = 1) {
+  const nx = Math.max(6, Math.round(34 * q)), nz = Math.max(5, Math.round(26 * q)), pos = [], uv = [], idx = [];
+  const at = (i, j) => {
+    const u = i / nx, w = j / nz;
+    const x = BED_X[0] + (BED_X[1] - BED_X[0]) * u, z = BED_Z[0] + (BED_Z[1] - BED_Z[0]) * w;
+    // the roll: within BED_ROLL of an edge the top curves down to the underside (a pillow's edge)
+    const e = Math.min(x - BED_X[0], BED_X[1] - x, z - BED_Z[0], BED_Z[1] - z) / BED_ROLL;
+    const top = cradleBedTop(x, z), y = e >= 1 ? top : BED_LOW + (top - BED_LOW) * Math.sin(Math.max(0, e) * Math.PI / 2);
+    // the edge drawn in a little as it rolls under (rounded corners seen from above)
+    const k = e >= 1 ? 1 : 0.985 + 0.015 * Math.max(0, e);
+    return [x * k + (1 - k) * -0.4, y, z * k + (1 - k) * -0.25];
+  };
+  for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const p = at(i, j); pos.push(p[0], p[1], p[2]); uv.push(p[0] * 1.5, p[2] * 1.5); }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+  // the underside: one flat sheet
+  const o = pos.length / 3;
+  for (const [x, z] of [[BED_X[0], BED_Z[0]], [BED_X[1], BED_Z[0]], [BED_X[0], BED_Z[1]], [BED_X[1], BED_Z[1]]]) { pos.push(x, BED_LOW, z); uv.push(x * 1.5, z * 1.5); }
+  idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+// the canopy over the head end: a cap of a sphere (centre CAN_C, radius CAN_R) from its crown down to CAN_T rad, over the
+// head-end half only - it never reaches below 0.2 m over her highest point, and leaves both sides open
+const CAN_C = [-0.72, -3.42, -0.22], CAN_R = 0.86, CAN_T = 0.95;
+function canopyGeo(q = 1) {
+  const g = new THREE.SphereGeometry(CAN_R, Math.max(8, Math.round(22 * q)), Math.max(4, Math.round(9 * q)), -Math.PI / 2, Math.PI, 0, CAN_T);
+  g.translate(CAN_C[0], CAN_C[1], CAN_C[2]);
+  return uvm(g, 2, 2);
+}
+// a point of the cap at bearing psi across the half (0 the +z side, PI/2 the head end, PI the -z side) and th from its crown
+const canopyAt = (psi, th, out) => out.set(CAN_C[0] - CAN_R * Math.sin(th) * Math.sin(psi), CAN_C[1] + CAN_R * Math.cos(th), CAN_C[2] + CAN_R * Math.sin(th) * Math.cos(psi));
 KIND.cradle = {
-  at: [0, -3.2, 0],
-  low: -4.4,
-  parts() {
-    const flesh = [], chitin = [];
-    chitin.push(sph(0.16, [0, -0.03, 0], [1, 0.45, 1], 10, 6));
-    for (let k = 0; k < 3; k++) {
-      const a = k / 3 * TAU + 0.4, c = Math.cos(a), s = Math.sin(a);
-      flesh.push(tube([[c * 0.1, 0.0, s * 0.1], [c * 0.16, -0.7, s * 0.15], [c * 0.1, -1.5, s * 0.1], [c * 0.13, -2.08, s * 0.12]], 0.035, 0.028, { radial: 6 }));
+  at: [0, -3.3, 0],
+  low: -3.9,
+  tier: 'standard', far: true,
+  seats: [[0, CRADLE_Y, 0, 0]], pose: 'cradle', standin: { on: 'drift', off: 'watch', night: 'drift', mix: [['doze', 0.25]] },
+  demo: { st: { on: 1, pulse: 0.55 }, occ: 1 }, reads: ['on', 'pulse'],
+  view: [-3.1, 5.2, 0.12, 0.55, 2.4], detail: [-0.35, -3.25, 0, 2.4, 0.4, 0.25], cam: [4.5, 1.2, -0.1],
+  beacons: [[-0.6, -3.0, -0.2, 1.1, BEACON.lavender, (d) => (0.25 + 0.75 * d.sm.pulse) * d.glowK], [0.1, -3.45, -0.25, 0.7, BEACON.lavender, (d) => 0.6 * d.sm.pulse * d.glowK]],
+  pick: [[-1.3, -3.92, -0.98, 0.5, -2.5, 0.48], [-0.12, -2.6, -0.12, 0.12, 0, 0.12]],
+  budget: { draws: 8, drawsFar: 4, tris: 12000 },
+  parts(q) {
+    const far = q < 1;
+    // the root in the ceiling: a boss of chitin with its roots spread on the rock (too small to matter far away); the three
+    // cords down to the cradle are flex tubes (build), so they stay fast to it as it rocks
+    const boss = [];
+    if (!far) {
+      boss.push(sph(0.16, [0, -0.03, 0], [1, 0.45, 1], 10, 6));
+      for (let k = 0; k < 5; k++) { const a = k / 5 * TAU + 0.3; boss.push(tube([[0, -0.02, 0], [Math.cos(a) * 0.22, 0.0, Math.sin(a) * 0.22], [Math.cos(a) * 0.4, 0.04, Math.sin(a) * 0.4]], 0.045, 0.012, { radial: 5 })); }
     }
-    for (let k = 0; k < 5; k++) {                                          // cords wrapping the chrysalis
-      const a = k / 5 * TAU, pts = [];
-      for (let i = 1; i < CHRYS.length - 1; i++) pts.push([Math.cos(a + i * 0.12) * (CHRYS[i][0] + 0.012), CHRYS[i][1], Math.sin(a + i * 0.12) * (CHRYS[i][0] + 0.012)]);
-      flesh.push(tube(pts, 0.016, 0.01, { radial: 5 }));
+    // the cradle (it rocks: its own part), in the device's frame: the keel, a spine of bone under the bed, curving up at
+    // both ends like a boat's
+    const bone = [], pad = [];
+    bone.push(tube([[-1.3, -3.66, -0.25], [-0.9, -3.83, -0.25], [-0.3, -3.87, -0.25], [0.2, -3.85, -0.25], [0.5, -3.7, -0.25]], 0.05, 0.04, { radial: 8, knot: 0.1 }));
+    // ribs: from the keel out under the bed and up its two long sides to the rails - low, so her whole figure shows
+    for (let k = 0; k < 9; k++) {
+      const x = -1.15 + k * 0.2;
+      for (const s of [-1, 1]) {
+        const zr = s < 0 ? BED_Z[0] - 0.06 : BED_Z[1] + 0.06, top = cradleBedTop(x, s < 0 ? BED_Z[0] + 0.05 : BED_Z[1] - 0.05) + 0.07;
+        bone.push(tube([[x, -3.86, -0.25], [x, -3.86, -0.25 + (zr + 0.25) * 0.55], [x, -3.78, zr * 0.98], [x, top, zr]], 0.024, 0.014, { radial: 6 }));
+      }
     }
-    return { sway: { flesh, chitin } };
+    // the rails along both sides and round the foot, a little over the bed's edge
+    for (const s of [-1, 1]) {
+      const zr = s < 0 ? BED_Z[0] - 0.06 : BED_Z[1] + 0.06, pts = [];
+      for (let k = 0; k <= 8; k++) { const x = -1.26 + k * 0.215; pts.push([x, cradleBedTop(x, s < 0 ? BED_Z[0] + 0.05 : BED_Z[1] - 0.05) + 0.075, zr]); }
+      bone.push(tube(pts, 0.026, 0.026, { radial: 7, knot: 0.22 }));
+    }
+    bone.push(tube([[0.46, -3.5, BED_Z[0] - 0.06], [0.54, -3.52, -0.25], [0.46, -3.5, BED_Z[1] + 0.06]], 0.026, 0.026, { radial: 7 }));
+    // the canopy's ribs: from its crown fanning down over the head end to its rim (meridians of the cap), and the rim
+    const P = new THREE.Vector3();
+    for (let k = 0; k < 6; k++) {
+      const psi = (k + 0.5) / 6 * Math.PI, pts = [];
+      for (let i = 0; i <= 8; i++) { canopyAt(psi, i / 8 * CAN_T, P); pts.push([P.x, P.y + 0.014, P.z]); }
+      bone.push(tube(pts, 0.016, 0.022, { radial: 6 }));
+    }
+    { const pts = []; for (let i = 0; i <= 16; i++) { canopyAt(i / 16 * Math.PI, CAN_T, P); pts.push([P.x, P.y, P.z]); } bone.push(tube(pts, 0.022, 0.022, { radial: 6 })); }
+    // the canopy's two posts down to the rails: it stands on these, over the open sides
+    for (const s of [-1, 1]) {
+      canopyAt(s < 0 ? 0 : Math.PI, CAN_T, P);
+      const zr = s < 0 ? BED_Z[1] + 0.06 : BED_Z[0] - 0.06;
+      bone.push(tube([[P.x, P.y, P.z], [P.x + 0.04, (P.y + cradleBedTop(P.x, zr) + 0.075) / 2, (P.z + zr) / 2], [P.x + 0.08, cradleBedTop(P.x, zr) + 0.075, zr]], 0.02, 0.026, { radial: 6 }));
+    }
+    // the padded bed (soft, moulded to her)
+    pad.push(cradleBedGeo(q));
+    return { base: { chitin: boss }, rock: far ? { bone: bone.concat(pad) } : { bone, flesh: pad } };
   },
   build(D, dev, v) {
     const S = D.S;
-    v.sway = new THREE.Group();
-    v.grp.add(v.sway);
-    D._static(dev, v, 'sway', v.sway);
-    v.mDv = { uLL: dev.u.uLL, uTint: rawCol(0.38, 0.47, 0.36), uAlpha: 1.45, uVeinC: rawCol(0.6, 0.5, 0.78), uVein: 0.4,
-      uInnerC: rawCol(0.62, 0.45, 0.95), uInner: 0, uSeed: dev.seed % 13 };
-    for (const [mat, ro] of [[S.m.membB, 8], [S.m.membF, 9]]) { const m = D._mesh(S.g.chrys, mat, v.mDv, v.sway); m.renderOrder = ro; }
-    v.innerDv = { uColor: rawCol(0.6, 0.42, 1.0), uI: 0 };
-    v.inner = D._mesh(S.g.quad, S.m.glowSoft, v.innerDv, v.sway);
-    v.inner.position.set(0, -3.2, 0);
-    v.inner.scale.setScalar(1.5);
+    // the rocking cradle: turned about her middle (P), its geometry in the device's frame (inner offset -P)
+    v.rock = new THREE.Group();
+    v.rock.position.set(0, CRADLE_Y + 0.29, 0);
+    v.grp.add(v.rock);
+    v.rockIn = new THREE.Group();
+    v.rockIn.position.set(0, -(CRADLE_Y + 0.29), 0);
+    v.rock.add(v.rockIn);
+    D._static(dev, v, 'rock', v.rockIn);
+    const near = D._nearGroup(v, v.rockIn);
+    // the canopy's membrane, lit lavender from within, and the soft light it throws down on her
+    v.mDv = { uLL: dev.u.uLL, uTint: rawCol(0.36, 0.33, 0.42), uAlpha: 0.55, uVeinC: rawCol(0.62, 0.48, 0.82), uVein: 0.45,
+      uInnerC: rawCol(0.66, 0.5, 1.0), uInner: 0, uSeed: dev.seed % 13 };
+    D._memb(v, v.mDv);
+    const back = D._mesh(S.g.canopy, S.m.membB, v.mDv, near); back.renderOrder = 8;
+    const front = D._mesh(S.g.canopy, S.m.membF, v.mDv, v.rockIn); front.renderOrder = 9;
+    v.innerDv = { uColor: rawCol(0.62, 0.45, 1.0), uI: 0 };
+    v.inner = D._mesh(S.g.quad, S.m.glowSoft, v.innerDv, v.rockIn);
+    v.inner.position.set(CAN_C[0] + 0.08, CAN_C[1] + 0.42, CAN_C[2]);
+    v.inner.rotation.x = Math.PI / 2;                                      // (facing down: a pool of light under the canopy)
+    v.inner.scale.set(1.5, 1.3, 1);
+    v.vapDv = { uColor: rawCol(0.7, 0.6, 0.95), uI: 0 };
+    v.vap = D._mesh(S.g.quad, S.m.haze, v.vapDv, near);
+    v.vap.position.set(-0.6, -3.2, -0.25);
+    v.vap.scale.setScalar(1.3);
+    v.rk = { rx: 0, rz: 0 };
+    // the three fleshy cords from the root in the ceiling to the canopy's crown and the foot of the rails (fast to the cradle)
+    v.cords = D._flex(3, 12, 6, S.m.flesh, dev.u, v.grp);
+    v.cordTop = [new THREE.Vector3(-0.06, -0.04, -0.02), new THREE.Vector3(0.04, -0.04, -0.06), new THREE.Vector3(0.04, -0.04, 0.03)];
+    v.cordEnd = [new THREE.Vector3(CAN_C[0], CAN_C[1] + CAN_R + 0.01, CAN_C[2]), new THREE.Vector3(0.46, -3.49, BED_Z[0] - 0.06), new THREE.Vector3(0.46, -3.49, BED_Z[1] + 0.06)];
   },
   frame(D, dev, v, f) {
-    const st = dev.st, e = f.occ[0], on = (st.on !== false && st.on !== 0);
-    const ph = f.t * TAU / 7.5 + dev.seed;                                 // a slow sway (7.5 s), a degree or so
-    v.sway.rotation.set(Math.sin(ph) * 0.02, 0, Math.cos(ph * 0.8) * 0.016);
-    dev.ph = (dev.ph + TAU * 0.22 * f.dt) % (TAU * 1000);
-    const pw = DP.pulseWave(dev.ph), k = (e && on ? 1 : 0.35) * dev.pwK;
-    v.mDv.uInner = toward(v.mDv.uInner, 0.34 * k * pw, 0.2);
-    v.innerDv.uI = toward(v.innerDv.uI, 0.28 * k * pw, 0.2);
-    D._face(v.inner, v.sway, f.cam);
-    const m = f.full && D._model(e);
-    if (m) D._raise(m, 0.2 + 0.2 * k);
+    const st = dev.st, sm = dev.sm, e = f.occ[0], on = (st.on !== false && st.on !== 0);
+    // the rock: hers when she is held and posed (holdGroup's turn, less the lie), else its own slow sway (the same law)
+    const m = D._model(e), ht = m && m.holdTurn;
+    let rx, rz;
+    if (ht && Number.isFinite(ht.rx) && Number.isFinite(ht.rz)) { rx = ht.rx; rz = ht.rz - CRADLE_RZ; v.rock.position.y = CRADLE_Y + (m.B ? m.B.legLen * 0.45 : 6) * (m.s || 0.055); }
+    else { const t = f.t + dev.seed % 17; rx = Math.sin(t * 0.3 + 1) * 0.04; rz = Math.sin(t * 0.45) * 0.05; v.rock.position.y = CRADLE_Y + 0.29; }
+    const ea = 1 - Math.exp(-f.dt * 4);
+    v.rk.rx += (clamp(rx, -0.12, 0.12) - v.rk.rx) * ea; v.rk.rz += (clamp(rz, -0.15, 0.15) - v.rk.rz) * ea;
+    v.rock.rotation.set(v.rk.rx, 0, v.rk.rz);
+    v.rockIn.position.y = -v.rock.position.y;
+    // the cords: from the root to where the rocking cradle holds them now
+    v.rock.updateMatrix(); v.rockIn.updateMatrix();
+    const M = D._m.multiplyMatrices(v.rock.matrix, v.rockIn.matrix);
+    for (let i = 0; i < 3; i++) v.cords.set(i, v.cordTop[i], D._v[0].copy(v.cordEnd[i]).applyMatrix4(M), 0.04, i ? 0.024 : 0.03);
+    v.cords.commit();
+    // the light: st.pulse (the server's: 0 empty, 0.15 the vapour off, 0.55 a sleeper, 0.95 deep), a slow swell (0.22 Hz)
+    const want = st.pulse !== undefined ? c01(st.pulse) : (e && on ? 0.55 : 0);
+    sm.pulse += (want - sm.pulse) * (1 - Math.exp(-f.dt * 1.2));
+    dev.ph = pulsePhase(dev, 0.22, f.dt);
+    const pw = DP.pulseWave(dev.ph), k = (0.2 + 0.8 * sm.pulse) * dev.glowK;
+    v.mDv.uInner = glowTo(v.mDv.uInner, 0.4 * k * pw);
+    v.innerDv.uI = glowTo(v.innerDv.uI, 0.36 * k * pw);
+    if (f.full) {
+      v.vapDv.uI = glowTo(v.vapDv.uI, (on ? 0.1 : 0.02) * sm.pulse * dev.glowK * dev.look.hazeK);
+      D._face(v.vap, v.grp, f.cam);
+    }
+    if (m && f.full) D._raise(m, 0.18 + 0.22 * k);
   },
 };
 
 // --- organ: a ribbed back plate she is fused to, bone pipes rising high behind, a throat sac swelling with the hum
 KIND.organ = {
   at: [0, 1.6, 0.2],
-  parts() {
+  tier: 'hero', far: true,
+  seats: [[0, 0.0625, 0, 0]], pose: 'organ', standin: { on: 'hum', off: 'silence', night: 'hum', mix: [['endure', 0.1]] },
+  demo: { st: { hum: 0.75, n: 3, brk: 0.25 }, occ: 1 }, reads: ['hum', 'brk', 'n'],
+  view: [3.8, 9.5, 0.1, 0.55, 1.4], detail: [0, 1.55, 0, 1.3, 0.45, 0.05], cam: [10, 3, -0.1],
+  beacons: PIPES.map(([x, top, r]) => [x, 2.15, 0.45 - r, 0.45, 'glow', (d) => (0.15 + 0.85 * d.sm.hum) * d.glowK]).concat(
+    PIPES.map(([x, top, r]) => [x, (2.3 + top) / 2, 0.45 - r, 0.3, 'glow', (d) => (0.1 + 0.6 * d.sm.hum) * d.glowK])),
+  pick: [[-0.36, 0, -0.42, 0.36, 2.1, 0.28], [-0.62, 1.5, 0.3, 0.62, 9.1, 0.6]],
+  budget: { draws: 6, drawsFar: 3, tris: 7000 },
+  parts(q) {
     const chitin = [], bone = [];
     chitin.push(cyl(0.3, 0.3, 1.85, 14, [0, 1.0, -0.08], [0, 0, 0], true, -0.85, 1.7));
     for (const y of [0.35, 0.65, 0.95, 1.25, 1.55, 1.82]) bone.push(torus(0.315, 0.022, [0, y, -0.08], [Math.PI / 2, 0, Math.PI / 2 - 0.85], 5, 14, 1.7));
@@ -586,6 +982,7 @@ KIND.organ = {
     v.lineK = new Float32Array(PIPES.length);
     v.sacDv = { uLL: dev.u.uLL, uTint: rawCol(0.78, 0.72, 0.7), uAlpha: 0.6, uVeinC: rawCol(0.4, 0.95, 0.55), uVein: 0.8,
       uInnerC: rawCol(0.5, 1.0, 0.65), uInner: 0, uSeed: dev.seed % 11 };
+    D._memb(v, v.sacDv);
     v.sac = [S.m.membB, S.m.membF].map((mat, i) => { const m = D._mesh(S.g.sphere, mat, v.sacDv, v.att); m.renderOrder = 8 + i; m.visible = false; return m; });
     v.sacTube = D._mesh(S.g.unitCyl, S.m.sinew, dev.u, v.att);
     v.sacTube.visible = false;
@@ -594,11 +991,12 @@ KIND.organ = {
     const st = dev.st, sm = dev.sm, e = f.occ[0];
     sm.hum += (c01(st.hum) - sm.hum) * (1 - Math.exp(-f.dt * 1.5));
     sm.brk += (c01(st.brk) - sm.brk) * (1 - Math.exp(-f.dt * 1.5));
-    dev.ph = (dev.ph + TAU * 0.4 * f.dt) % (TAU * 1000);
-    const base = (0.12 + 0.88 * sm.hum) * dev.glowK * DP.pulseWave(dev.ph);
+    sm.kick = Math.max(0, sm.kick - f.dt * 0.6);                            // (the chord rang out: the pipes swell, then settle)
+    dev.ph = pulsePhase(dev, 0.4, f.dt);
+    const base = (0.12 + 0.88 * sm.hum + 0.3 * sm.kick) * dev.glowK * DP.pulseWave(dev.ph);
     for (let i = 0; i < PIPES.length; i++) {
       // a broken chord: each pipe dims and recovers on its own (slowly: flickerAt at half speed)
-      const fl = 1 - sm.brk * (1 - DP.flickerAt(f.t * 0.5, dev.seed + i * 31));
+      const fl = 1 - sm.brk * (1 - flick(f.t * 0.5, dev.seed + i * 31));
       const k = clamp(base * fl * (0.9 + 0.1 * Math.sin(f.t * 0.7 + i)), 0, 2);
       const kk = v.lineK[i] = toward(v.lineK[i], k, 0.15);              // (the mouth's flare is 1.4 times this: still < 0.25 a frame)
       v.lines.setColorAt(i * 2, v.lineCol.setScalar(kk));
@@ -606,26 +1004,35 @@ KIND.organ = {
     }
     if (v.lines.instanceColor) v.lines.instanceColor.needsUpdate = true;
     const m = f.full && D._model(e);
-    for (const s of v.sac) s.visible = !!m;
-    v.sacTube.visible = !!m;
+    v.sac[0].visible = v.sac[1].visible = v.sacTube.visible = !!m;
     if (!m) return;
     const sw = 1 + sm.hum * (0.35 + 0.25 * Math.sin(f.t * TAU * 0.45 + dev.seed));   // swelling with the hum (< 0.5 Hz)
     const throat = m.j.head.localToWorld(D._v[0].set(0, -0.3, -2.7));
     m.j.head.getWorldQuaternion(D._q);
     const r = 0.05 * sw;
-    for (const s of v.sac) { s.position.copy(throat); s.quaternion.copy(D._q); s.scale.set(r * 1.25, r, r * 1.1); }
-    v.sacDv.uInner = toward(v.sacDv.uInner, (0.15 + 0.4 * sm.hum) * dev.pwK, 0.2);
+    for (let i = 0; i < 2; i++) { const s = v.sac[i]; s.position.copy(throat); s.quaternion.copy(D._q); s.scale.set(r * 1.25, r, r * 1.1); }
+    v.sacDv.uInner = glowTo(v.sacDv.uInner, (0.15 + 0.4 * sm.hum) * dev.glowK);
     D._span(v.sacTube, D._v[1].copy(throat).add(D._v[2].set(0, -0.02, 0)), D._toWorld(dev, D._v[3].set(0, 1.45, 0.2)), 0.014);
     D._raise(m, 0.18 + 0.25 * sm.hum * dev.pwK);
   },
+  onFx(D, dev, v, m) { if (m.kind === 'hollow_chord') dev.sm.kick = m.broken ? 0.6 : 1; },
 };
 
 // --- dynamo: a great wheel of black ribs and membrane turning about the axle, a coil at the hub throwing green arcs
 KIND.dynamo = {
   at: [0, -1.0, 0],
   low: -3.3,
-  parts() {
-    const chitin = [], bone = [], memb = [], stat = [], glow = [];
+  tier: 'hero', far: true,
+  seats: [[-0.9, -3, 0, 0], [0, -3, 0, 0], [0.9, -3, 0, 0]], pose: 'wheel', standin: { on: 'walk', off: 'sag', night: 'walk', mix: [['endure', 0.15]] },
+  demo: { st: { spin: 0.6, n: 3 }, occ: 3 }, reads: ['spin', 'n'],
+  view: [-0.8, 11.5, 0.08, 0.55, 2.2], detail: [0, 0.2, 0, 3.4, 0.85, 0.12], cam: [12, 2.5, -0.05],
+  beacons: [[0.75, 0.5, 0, 0.6, 'glow', (d) => (0.2 + 0.8 * (d.vis ? d.vis.act || 0 : 0)) * d.glowK], [-0.75, 0.5, 0, 0.6, 'glow', (d) => (0.2 + 0.8 * (d.vis ? d.vis.act || 0 : 0)) * d.glowK],
+    [0, -2.9, 0, 0.9, 'glow', (d) => 0.25 * d.glowK]],
+  pick: [[-1.4, -3.05, -3.62, 1.4, 4.05, 3.62]],
+  budget: { draws: 8, drawsFar: 4, tris: 24000 },
+  parts(q) {
+    const far = q < 1;
+    const chitin = [], bone = far ? chitin : [], memb = [], stat = [], glow = [];
     const ax = [0, 0, Math.PI / 2];                                       // things round the axle (along x)
     for (const s of [1, -1]) {
       chitin.push(torus(WHEEL_R, 0.085, [s * WHEEL_W, 0, 0], [0, Math.PI / 2, 0], 6, 72));
@@ -635,13 +1042,13 @@ KIND.dynamo = {
         chitin.push(tube([p(0.5, 0, WHEEL_W * 0.75), p(1.6, 0.06, WHEEL_W * 0.92), p(2.7, 0.1, WHEEL_W * 0.98), p(WHEEL_R - 0.04, 0.12, WHEEL_W)], 0.07, 0.035, { radial: 6 }));
       }
       for (let k = 0; k < 12; k += 2) {                                    // membrane stretched in every other bay
-        const g = new THREE.RingGeometry(0.58, WHEEL_R - 0.06, 10, 2, k / 12 * TAU + 0.12, TAU / 12 - 0.02);
+        const g = new THREE.RingGeometry(0.58, WHEEL_R - 0.06, far ? 5 : 10, far ? 1 : 2, k / 12 * TAU + 0.12, TAU / 12 - 0.02);
         uvm(g, 3, 3);
         memb.push(xf(g, [s * WHEEL_W * 0.97, 0, 0], [0, Math.PI / 2, 0]));
       }
     }
-    for (let k = 0; k < 56; k++) {                                         // the tread inside the rim: bone slats
-      const a = k / 56 * TAU;
+    for (let k = 0; k < (far ? 28 : 56); k++) {                            // the tread inside the rim: bone slats
+      const a = k / (far ? 28 : 56) * TAU;
       bone.push(cyl(0.035, 0.035, WHEEL_W * 2, 5, [0, Math.sin(a) * (WHEEL_R - 0.05), Math.cos(a) * (WHEEL_R - 0.05)], ax, false));
     }
     // the stator (not turning): the axle, its A-frames into the pit, the coils
@@ -664,28 +1071,34 @@ KIND.dynamo = {
     D._static(dev, v, 'wheel', v.wheel);
     v.membDv = { uLL: dev.u.uLL, uTint: rawCol(0.11, 0.12, 0.11), uAlpha: 0.78, uVeinC: rawCol(0.2, 0.55, 0.3), uVein: 0.3,
       uInnerC: rawCol(0.3, 1.0, 0.5), uInner: 0, uSeed: 3 };
-    for (const [mat, ro] of [[S.m.membB, 8], [S.m.membF, 9]]) { const m = D._mesh(D._kg('dynamo').memb.memb, mat, v.membDv, v.wheel); m.renderOrder = ro; }
+    D._memb(v, v.membDv);
+    const near = D._nearGroup(v, v.wheel);
+    for (const [mat, ro] of [[S.m.membB, 8], [S.m.membF, 9]]) { const m = D._mesh(D._kg('dynamo').memb.memb, mat, v.membDv, ro === 8 ? near : v.wheel); m.renderOrder = ro; }
     // arcs: three at a time, each six short strokes of light, a new path every so often (fading in and out, never a flash)
     v.arcs = D._inst(S.g.unitCyl, S.m.glow, { uColor: dev.u.uGlowC, uI: 1 }, 32, v.att, true);   // (world space)
     v.arcT = [0.99, 0.74, 0.49, 0.24];
     v.arcPath = [0, 1, 2, 3].map(() => Array.from({ length: 9 }, () => new THREE.Vector3()));
     v.arcNew = [true, true, true, true];
+    v.arcP0 = new THREE.Vector3(); v.arcP1 = new THREE.Vector3();
     v.angle = 0;
     v.clack = 0;
+    v.act = 0;
   },
   frame(D, dev, v, f) {
     const st = dev.st, sm = dev.sm;
     sm.spin += (num(st.spin) - sm.spin) * (1 - Math.exp(-f.dt * 1.2));    // the wheel spins up and runs down
+    sm.kick = Math.max(0, sm.kick - f.dt * 0.5);
     const d = sm.spin * f.dt;
-    v.angle += d;
+    v.angle = (v.angle + d) % (TAU * 1000);
     v.wheel.rotation.x = -(v.angle % TAU);                                 // (its bottom runs back under the walkers)
     v.clack = Math.min(4, v.clack + Math.abs(d) * 16 / TAU);              // sixteen ratchet teeth a turn (the sound's)
-    v.act = toward(v.act || 0, clamp(Math.abs(sm.spin) / 0.6) * dev.glowK, 0.05);   // (smoothed: the arcs never jump with the power)
+    v.act = toward(v.act, clamp(Math.abs(sm.spin) / 0.6) * dev.glowK * (1 - 0.7 * sm.kick), 0.05);   // (smoothed: the arcs never jump with the power)
     const act = v.act;
-    v.membDv.uInner = toward(v.membDv.uInner, 0.08 * act, 0.2);
+    v.membDv.uInner = glowTo(v.membDv.uInner, 0.08 * act);
     v.arcs.visible = f.full;
     if (!f.full) return;
     const M = D._m, col = D._col;
+    const arcsOn = Math.round(4 * Math.min(1, dev.look.sparksK));
     let n = 0;
     for (let a = 0; a < 4; a++) {
       v.arcT[a] += f.dt / 0.9;
@@ -694,16 +1107,17 @@ KIND.dynamo = {
         v.arcNew[a] = false;
         // from the coil to a leg of the A-frame or the wheel's hub ring - both outside the axle block, which hides anything within
         const s = Math.random() < 0.5 ? 1 : -1, ang = Math.random() * TAU, t = 0.08 + Math.random() * 0.35, b = Math.random() * TAU;
-        const p0 = [s * (0.6 + Math.random() * 0.33), 0.5 + Math.sin(ang) * 0.27, Math.cos(ang) * 0.27];
-        const p1 = Math.random() < 0.55 ? [s * (1.52 + 0.04 * t), 0.5 - 1.9 * t, (Math.random() < 0.5 ? 1 : -1) * 0.94 * t]
-          : [s * WHEEL_W * 0.75, 0.5 + Math.sin(b) * 0.55, Math.cos(b) * 0.55];
+        const p0 = v.arcP0.set(s * (0.6 + Math.random() * 0.33), 0.5 + Math.sin(ang) * 0.27, Math.cos(ang) * 0.27);
+        const p1 = Math.random() < 0.55 ? v.arcP1.set(s * (1.52 + 0.04 * t), 0.5 - 1.9 * t, (Math.random() < 0.5 ? 1 : -1) * 0.94 * t)
+          : v.arcP1.set(s * WHEEL_W * 0.75, 0.5 + Math.sin(b) * 0.55, Math.cos(b) * 0.55);
         const pts = v.arcPath[a];
         for (let i = 0; i <= 8; i++) {
-          const t = i / 8, j = Math.sin(t * Math.PI) * 0.2;
-          D._toWorld(dev, pts[i].set(p0[0] + (p1[0] - p0[0]) * t + (Math.random() - 0.5) * j, p0[1] + (p1[1] - p0[1]) * t + (Math.random() - 0.5) * j,
-            p0[2] + (p1[2] - p0[2]) * t + (Math.random() - 0.5) * j));
+          const tt = i / 8, j = Math.sin(tt * Math.PI) * 0.2;
+          D._toWorld(dev, pts[i].set(p0.x + (p1.x - p0.x) * tt + (Math.random() - 0.5) * j, p0.y + (p1.y - p0.y) * tt + (Math.random() - 0.5) * j,
+            p0.z + (p1.z - p0.z) * tt + (Math.random() - 0.5) * j));
         }
       }
+      if (a >= arcsOn) continue;
       const env = Math.sin(v.arcT[a] * Math.PI) ** 2 * (0.3 + 0.7 * act);    // in and out over 0.9 s: smooth
       const pts = v.arcPath[a];
       for (let i = 0; i < 8; i++) {
@@ -717,6 +1131,7 @@ KIND.dynamo = {
     v.arcs.instanceMatrix.needsUpdate = true;
     if (v.arcs.instanceColor) v.arcs.instanceColor.needsUpdate = true;
   },
+  onFx(D, dev, v, m) { if (m.kind === 'hollow_crack') dev.sm.kick = 1; },
 };
 
 // --- maw: an arch of fused ribs like a jaw (3 wide, 4 high), a throat of pale light behind; nothing in it reaches for
@@ -727,16 +1142,24 @@ const archAt = (z, t, k = 1) => { const c = new THREE.CatmullRomCurve3(ARCH(z, k
 const MAW_TRAY = [0.92, 0.95, -0.26];     // the tray's dish: its middle (a hand's reach from where she stands, never at her)
 KIND.maw = {
   at: [0, 1.8, 0],
-  parts() {
-    const bone = [], chitin = [], flesh = [];
+  tier: 'hero', far: true,
+  seats: [[0, 0.0625, 0, 0]], pose: 'maw', standin: { on: 'watch', off: 'watch', night: 'watch', mix: [['terror', 0.3]] },
+  demo: { st: { busy: 1 }, occ: 1 }, reads: ['busy'],
+  view: [2.0, 7.0, 0.08, 0.55, 2.4], detail: [0, 2.6, 0, 3.0, 0.4, -0.25], cam: [8, 2.4, -0.1],
+  beacons: [[0, 1.85, 0.47, 2.2, BEACON.throat, (d) => (0.3 + 0.5 * (d.vis ? d.vis.busy || 0 : 0)) * d.glowK], [0, 3.9, -0.46, 0.5, 'glow']],
+  pick: [[-1.62, 0, -0.56, 1.62, 4.1, 0.56]],
+  budget: { draws: 7, drawsFar: 3, tris: 8000 },
+  parts(q) {
+    const far = q < 1;
+    const bone = [], chitin = [], flesh = far ? chitin : [];
     const thin = (t) => 0.1 * (1 - 0.45 * Math.sin(t * Math.PI));
     [[0.46, 1.06, bone], [0.23, 1.0, chitin], [0.0, 0.97, chitin], [-0.23, 1.0, chitin], [-0.46, 1.06, bone]].forEach(([z, k, list]) => {
       list.push(tube(ARCH(z, k), thin, 0, { radial: 8, knot: list === bone ? 0.35 : 0, segs: 60 }));
     });
     for (let i = 1; i < 16; i++) {                                         // teeth along the inside of the front arch
-      if (i === 8) continue;
-      const t = i / 16, p = archAt(-0.46, t, 1.06), q = archAt(-0.46, t + 0.01, 1.06);
-      const dir = new THREE.Vector3(q.y - p.y, -(q.x - p.x), 0).normalize();   // inward, across the arch
+      if (i === 8 || (far && i % 2)) continue;
+      const t = i / 16, p = archAt(-0.46, t, 1.06), qq = archAt(-0.46, t + 0.01, 1.06);
+      const dir = new THREE.Vector3(qq.y - p.y, -(qq.x - p.x), 0).normalize();   // inward, across the arch
       const tip = p.clone().addScaledVector(dir, 0.26 + 0.08 * Math.sin(i * 1.7));
       bone.push(tube([[p.x, p.y, -0.48], [tip.x, tip.y, -0.52]], 0.045, 0.004, { radial: 5 }));
     }
@@ -750,18 +1173,19 @@ KIND.maw = {
   },
   build(D, dev, v) {
     const S = D.S;
+    const near = D._nearGroup(v, v.grp);
     v.throatDv = { uColor: rawCol(0.82, 0.95, 0.88), uI: 0 };
     v.throat = D._mesh(S.g.quad, S.m.glowSoft, v.throatDv, v.grp);
     v.throat.position.set(0, 1.85, 0.47);
     v.throat.scale.set(3.6, 4.6, 1);
     v.throat.rotation.y = Math.PI;
     v.scanDv = { uColor: dev.u.uGlowC, uI: 0 };
-    v.scan = D._mesh(S.g.unitBox, S.m.glow, v.scanDv, v.grp);
+    v.scan = D._mesh(S.g.unitBox, S.m.glow, v.scanDv, near);
     v.sheetDv = { uColor: dev.u.uGlowC, uI: 0 };
-    v.sheet = D._mesh(S.g.quad, S.m.glowSoft, v.sheetDv, v.grp);
+    v.sheet = D._mesh(S.g.quad, S.m.glowSoft, v.sheetDv, near);
     // the tray's pale light: what it took from her pockets lies in it while the arch works
     v.trayDv = { uColor: rawCol(0.85, 0.95, 0.9), uI: 0 };
-    v.tray = D._mesh(S.g.disc, S.m.glowSoft, v.trayDv, v.grp);
+    v.tray = D._mesh(S.g.disc, S.m.glowSoft, v.trayDv, near);
     v.tray.position.set(MAW_TRAY[0], MAW_TRAY[1] - 0.012, MAW_TRAY[2]);
     v.tray.rotation.x = -Math.PI / 2;
     v.tray.scale.setScalar(0.16);
@@ -770,8 +1194,9 @@ KIND.maw = {
   frame(D, dev, v, f) {
     const st = dev.st;
     v.busy += ((st.busy ? 1 : 0) - v.busy) * (1 - Math.exp(-f.dt * 1.5));
-    dev.ph = (dev.ph + TAU * (0.2 + 0.3 * v.busy) * f.dt) % (TAU * 1000);
-    v.throatDv.uI = toward(v.throatDv.uI, (0.18 + 0.32 * v.busy) * dev.pwK * DP.pulseWave(dev.ph), 0.2);
+    dev.ph = pulsePhase(dev, 0.2 + 0.3 * v.busy, f.dt);
+    v.throatDv.uI = glowTo(v.throatDv.uI, (0.18 + 0.32 * v.busy) * dev.glowK * DP.pulseWave(dev.ph));
+    if (!f.full) return;
     // the scan: a band of light passing slowly up and down through the arch while it works
     const sy = 0.2 + 1.8 * (0.5 - 0.5 * Math.cos(f.t * 0.9));
     const sw = 2.7 * clamp(1 - Math.pow(sy / 3.9, 3));
@@ -780,9 +1205,9 @@ KIND.maw = {
     v.sheet.position.set(0, sy, 0);
     v.sheet.rotation.x = -Math.PI / 2;
     v.sheet.scale.set(sw * 1.1, 1.0, 1);
-    v.scanDv.uI = toward(v.scanDv.uI, 1.2 * v.busy * dev.glowK, 0.2);
-    v.sheetDv.uI = toward(v.sheetDv.uI, 0.18 * v.busy * dev.glowK, 0.2);
-    v.trayDv.uI = toward(v.trayDv.uI, (0.06 + 0.3 * v.busy) * dev.glowK * DP.pulseWave(dev.ph * 0.5), 0.2);
+    v.scanDv.uI = glowTo(v.scanDv.uI, 1.2 * v.busy * dev.glowK);
+    v.sheetDv.uI = glowTo(v.sheetDv.uI, 0.18 * v.busy * dev.glowK);
+    v.trayDv.uI = glowTo(v.trayDv.uI, (0.06 + 0.3 * v.busy) * dev.glowK * DP.pulseWave(dev.ph * 0.5));
   },
 };
 
@@ -795,7 +1220,14 @@ const ECHO_TOP = ECHO_FLOOR + ECHO_SEAT;   // the bench's top, under her (poses.
 const PLATE_AT = [4.4, 1.25, -1.9], PLATE_BACK = [5.6, 1.45, -1.6];
 KIND.echo = {
   at: [0, 1.0, 0],
-  parts() {
+  tier: 'standard', far: true,
+  seats: [[0, 0.0625, 0, 0]], pose: 'echo', standin: { on: 'silence', off: 'silence', night: 'doze', mix: [['speak', 0.4]] },
+  demo: { st: { on: 1 }, occ: 1 }, reads: ['on'],
+  view: [1.1, 4.0, 0.12, 0.55, 2.4], detail: [0, 1.0, 0, 1.6, 0.6, 0.15], cam: [4.5, 1.8, -0.12],
+  beacons: [[0, 1.1, 0, 0.9, 'glow', (d) => (0.2 + 0.6 * (d.st.on ? 1 : 0)) * d.glowK], [0, 2.28, 0, 0.35, 'glow']],
+  pick: [[-0.74, 0, -0.74, 0.74, 2.62, 0.74]],
+  budget: { draws: 8, drawsFar: 4, tris: 6000 },
+  parts(q) {
     const chitin = [], bone = [];
     chitin.push(torus(0.72, 0.065, [0, 0.07, 0], [Math.PI / 2, 0, 0], 7, 36));
     chitin.push(cyl(0.2, 0.27, 0.16, 12, [0, 2.21, 0]));
@@ -816,8 +1248,9 @@ KIND.echo = {
   },
   build(D, dev, v) {
     const S = D.S;
+    const near = D._nearGroup(v, v.grp);
     v.bellDv = { uLL: dev.u.uLL, uTint: rawCol(0.012, 0.03, 0.03), uAlpha: 0.55, uMistC: rawCol(0.4, 0.75, 0.6), uMist: 0 };
-    for (const [mat, ro] of [[S.m.glassB, 8], [S.m.glassF, 9]]) { const m = D._mesh(S.g.bell, mat, v.bellDv, v.grp); m.renderOrder = ro; }
+    for (const [mat, ro] of [[S.m.glassB, 8], [S.m.glassF, 9]]) { const m = D._mesh(S.g.bell, mat, v.bellDv, ro === 8 ? near : v.grp); m.renderOrder = ro; }
     v.voiceDv = { uColor: dev.u.uGlowC, uI: 0 };
     v.voice = D._mesh(S.g.ring, S.m.glow, v.voiceDv, v.grp);
     v.voiceT = 0;
@@ -837,8 +1270,8 @@ KIND.echo = {
     for (let i = 1; i < BELL.length; i++) if (BELL[i][1] >= y) { const a = BELL[i - 1], b = BELL[i]; r = a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); break; }
     v.voice.position.set(0, y, 0);
     v.voice.scale.setScalar(r - 0.01);
-    v.voiceDv.uI = toward(v.voiceDv.uI, on ? 0.5 * Math.sin(v.voiceT * Math.PI) * dev.glowK : 0, 0.2);
-    v.bellDv.uMist = toward(v.bellDv.uMist, on ? 0.18 : 0.05, 0.01);
+    v.voiceDv.uI = glowTo(v.voiceDv.uI, on ? 0.5 * Math.sin(v.voiceT * Math.PI) * dev.glowK : 0);
+    v.bellDv.uMist = toward(v.bellDv.uMist, (on ? 0.18 : 0.05) * dev.look.hazeK, 0.01);
     const m = f.full && D._model(e);
     v.arm.visible = v.plate.visible = v.plateGlow.visible = !!m;
     if (!m) return;
@@ -849,7 +1282,7 @@ KIND.echo = {
     j.head.getWorldQuaternion(q);
     v.plate.position.copy(pc); v.plate.quaternion.copy(q); v.plate.scale.setScalar(ks);
     v.plateGlow.position.copy(pc); v.plateGlow.quaternion.copy(q); v.plateGlow.scale.setScalar(ks);
-    v.plateDv.uI = toward(v.plateDv.uI, (on ? 0.22 + 0.25 * Math.sin(v.voiceT * Math.PI) : 0.06) * dev.glowK, 0.2);
+    v.plateDv.uI = glowTo(v.plateDv.uI, (on ? 0.22 + 0.25 * Math.sin(v.voiceT * Math.PI) : 0.06) * dev.glowK);
     // its arm: down from the bell's crown, the elbow out to her right and a little back, to the back of the plate
     const M = D._m;
     const back = j.head.localToWorld(D._v[1].set(PLATE_BACK[0], PLATE_BACK[1], PLATE_BACK[2]));
@@ -866,16 +1299,26 @@ KIND.echo = {
 KIND.vine = {
   at: [0, -1.8, 0],
   low: -2.6,
-  parts() {
-    const sinew = [], flesh = [];
+  tier: 'fixture', far: true,
+  seats: [], pose: null,
+  demo: { st: { pods: 0.8 }, occ: 0 }, reads: ['pods'],
+  view: [-2.2, 5.0, 0.05, 0.55, 2.4], detail: [0, -2.5, 0, 1.6, 0.5, 0.05], cam: [5, 1.2, -0.1],
+  beacons: [[0, -2.46, 0, 0.6, BEACON.pods, (d) => (0.2 + 0.5 * d.sm.pods) * d.glowK]],
+  pick: [[-0.22, -2.72, -0.22, 0.22, 0, 0.22]],
+  budget: { draws: 7, drawsFar: 4, tris: 3500 },
+  parts(q) {
+    const far = q < 1;
+    const sinew = [], flesh = far ? sinew : [];
     sinew.push(tube(VINE, 0.12, 0.075, { radial: 9 }));
-    const coil = [], curve = new THREE.CatmullRomCurve3(VINE.map(V3));
-    for (let i = 0; i <= 40; i++) {
-      const t = i / 40, a = t * TAU * 5, c = curve.getPointAt(Math.min(0.97, t));
-      const r = 0.12 + (0.075 - 0.12) * t + 0.02;
-      coil.push([c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r]);
+    if (!far) {
+      const coil = [], curve = new THREE.CatmullRomCurve3(VINE.map(V3));
+      for (let i = 0; i <= 40; i++) {
+        const t = i / 40, a = t * TAU * 5, c = curve.getPointAt(Math.min(0.97, t));
+        const r = 0.12 + (0.075 - 0.12) * t + 0.02;
+        coil.push([c.x + Math.cos(a) * r, c.y, c.z + Math.sin(a) * r]);
+      }
+      flesh.push(tube(coil, 0.02, 0.011, { radial: 5 }));
     }
-    flesh.push(tube(coil, 0.02, 0.011, { radial: 5 }));
     flesh.push(sph(0.13, [0, -2.42, 0], [1, 0.7, 1], 10, 7));
     return { sway: { sinew, flesh } };
   },
@@ -886,6 +1329,7 @@ KIND.vine = {
     D._static(dev, v, 'sway', v.sway);
     v.podDv = { uLL: dev.u.uLL, uTint: rawCol(0.86, 0.85, 0.74), uAlpha: 0.82, uVeinC: rawCol(0.6, 0.72, 0.5), uVein: 0.3,
       uInnerC: rawCol(0.75, 0.9, 0.62), uInner: 0, uSeed: dev.seed % 7 };
+    D._memb(v, v.podDv);
     v.pods = D._inst(S.g.pod, S.m.membF, v.podDv, 6, v.sway, true);
     v.pods.renderOrder = 9;
     v.podAt = [];
@@ -896,8 +1340,9 @@ KIND.vine = {
         new THREE.Vector3(-Math.cos(a) * 0.22, 1, -Math.sin(a) * 0.22).normalize()), s: 0.8 + r() * 0.4 });
     }
     // drops weeping from the pods into the basin, and the basin itself on the floor below (found when built)
+    const near = D._nearGroup(v, v.grp);
     v.dropDv = { uColor: rawCol(0.75, 0.85, 0.62), uI: 0.7, uSize: 0.035 };
-    v.drops = D._points(8, v.dropDv, v.grp, dev.seed);
+    v.drops = D._points(8, v.dropDv, near, dev.seed);
     v.dropT = v.drops.userData.t = new Float32Array(8).map(() => Math.random());
     const floor = D._floorBelow(dev, 2, 9);
     v.floorY = floor;
@@ -905,32 +1350,32 @@ KIND.vine = {
     v.basin.position.set(0, floor, 0);
     v.grp.add(v.basin);
     D._mesh(S.g.basin, S.m.chitin, dev.u, v.basin);
-    D._mesh(S.g.basinRim, S.m.bone, dev.u, v.basin);
+    const bnear = D._nearGroup(v, v.basin);
+    D._mesh(S.g.basinRim, S.m.bone, dev.u, bnear);
     const gel = D._mesh(S.g.disc, S.m.membF, { uLL: dev.u.uLL, uTint: rawCol(0.42, 0.5, 0.36), uAlpha: 0.85, uVeinC: rawCol(0.5, 0.6, 0.4), uVein: 0.1,
-      uInnerC: rawCol(0.5, 0.7, 0.4), uInner: 0.05, uSeed: 2 }, v.basin);
+      uInnerC: rawCol(0.5, 0.7, 0.4), uInner: 0.05, uSeed: 2 }, bnear);
     gel.rotation.x = -Math.PI / 2;
     gel.position.y = 0.2;
     gel.scale.setScalar(0.47);
-    v.podKey = '';
+    v.podQ = -1;
   },
   frame(D, dev, v, f) {
     const st = dev.st, sm = dev.sm;
     sm.pods += (c01(st.pods, 0.5) - sm.pods) * (1 - Math.exp(-f.dt * 1.2));
     v.sway.rotation.set(Math.sin(f.t * TAU / 9 + dev.seed) * 0.025, 0, Math.cos(f.t * TAU / 11 + dev.seed) * 0.02);
-    const key = sm.pods.toFixed(2);
-    if (key !== v.podKey) {
-      v.podKey = key;
+    const pq = Math.round(sm.pods * 100);
+    if (pq !== v.podQ) {
+      v.podQ = pq;
       const M = D._m, sc = D._v[5];
-      v.podAt.forEach((p, i) => {
-        const s = (0.45 + 0.6 * sm.pods) * p.s;
+      for (let i = 0; i < v.podAt.length; i++) {
+        const p = v.podAt[i], s = (0.45 + 0.6 * sm.pods) * p.s;
         v.pods.setMatrixAt(i, M.compose(p.p, p.q, sc.set(s, s, s)));
-      });
+      }
       v.pods.instanceMatrix.needsUpdate = true;
     }
-    dev.ph = (dev.ph + TAU * 0.25 * f.dt) % (TAU * 1000);
-    v.podDv.uInner = toward(v.podDv.uInner, 0.12 * sm.pods * dev.pwK * DP.pulseWave(dev.ph), 0.2);
+    dev.ph = pulsePhase(dev, 0.25, f.dt);
+    v.podDv.uInner = glowTo(v.podDv.uInner, 0.12 * sm.pods * dev.glowK * DP.pulseWave(dev.ph));
     // drops: more of them the fuller the pods; each falls from a pod to the gel
-    v.drops.visible = f.full;
     if (!f.full) return;
     const pos = v.drops.geometry.attributes.position, col = v.drops.geometry.attributes.color;
     const fall = Math.max(0.1, -2.55 - (v.floorY + 0.2));
@@ -950,8 +1395,15 @@ KIND.vine = {
 // --- skin vat: a vat of murky fluid on the anchor, a pale empty husk hanging in it, growing (indistinct: no detail)
 KIND.skinvat = {
   at: [0, 2.0, 0],
-  parts() {
-    const chitin = [], bone = [];
+  tier: 'fixture', far: true,
+  seats: [], pose: null,
+  demo: { st: { grow: 0.65 }, occ: 0 }, reads: ['grow'],
+  view: [2.0, 4.0, 0.1, 0.55, 2.4], detail: [0, 2.0, 0, 2.0, 0.4, 0.05], cam: [5, 2.2, -0.1],
+  beacons: [[0, 1.2, 0, 0.8, 'glow'], [0, 2.0, 0, 0.9, '#6f8452', (d) => 0.4 * d.glowK]],
+  pick: [[-0.56, 1.0, -0.56, 0.56, 3.5, 0.56]],
+  budget: { draws: 7, drawsFar: 4, tris: 6000 },
+  parts(q) {
+    const chitin = [], bone = q < 1 ? chitin : [];
     chitin.push(cyl(0.52, 0.55, 0.12, 16, [0, 1.06, 0]));
     chitin.push(torus(0.5, 0.04, [0, 1.13, 0], [Math.PI / 2, 0, 0], 6, 24));
     chitin.push(cyl(0.54, 0.5, 0.16, 16, [0, 2.93, 0]));
@@ -968,23 +1420,22 @@ KIND.skinvat = {
   },
   build(D, dev, v) {
     const S = D.S;
-    // the husk: a few pale, soft shapes (head, a long sack of a body, limp arms and legs), drawn first so the fluid veils it
+    const near = D._nearGroup(v, v.grp);
+    // the husk: a few pale, soft shapes (head, a long sack of a body, limp arms and legs) in one draw, drawn first so the
+    // fluid veils it
     v.husk = new THREE.Group();
     v.husk.position.set(0, 2.62, 0);
-    v.grp.add(v.husk);
+    near.add(v.husk);
     v.huskDv = { uLL: dev.u.uLL, uTint: rawCol(0.9, 0.84, 0.78), uAlpha: 0.7, uVeinC: rawCol(0.7, 0.55, 0.55), uVein: 0.2,
       uInnerC: rawCol(0.75, 0.95, 0.8), uInner: 0.1, uSeed: dev.seed % 9 };
-    for (const [p, s] of [[[0, -0.1, 0], [0.075, 0.09, 0.075]], [[0, -0.55, 0], [0.13, 0.36, 0.08]], [[-0.17, -0.5, 0], [0.035, 0.3, 0.035]],
-      [[0.17, -0.5, 0], [0.035, 0.3, 0.035]], [[-0.07, -1.18, 0], [0.045, 0.36, 0.04]], [[0.07, -1.18, 0], [0.045, 0.36, 0.04]]]) {
-      const m = D._mesh(S.g.sphere, S.m.membF, v.huskDv, v.husk);
-      m.position.set(p[0], p[1], p[2]); m.scale.set(s[0], s[1], s[2]);
-      m.renderOrder = 6;
-    }
+    D._memb(v, v.huskDv, true);
+    const hm = D._mesh(S.g.husk, S.m.membF, v.huskDv, v.husk);
+    hm.renderOrder = 6;
     v.fluidDv = { uLL: dev.u.uLL, uTint: rawCol(0.16, 0.2, 0.13), uAlpha: 0.26, uMistC: rawCol(0.42, 0.5, 0.33), uMist: 0.42 };
     const fl = D._mesh(S.g.vatFluid, S.m.glassF, v.fluidDv, v.grp);
     fl.renderOrder = 7;
     v.glassDv = { uLL: dev.u.uLL, uTint: rawCol(0.04, 0.09, 0.07), uAlpha: 0.12, uMistC: rawCol(0.4, 0.5, 0.3), uMist: 0 };
-    for (const [mat, ro] of [[S.m.glassB, 8], [S.m.glassF, 9]]) { const m = D._mesh(S.g.vatGlass, mat, v.glassDv, v.grp); m.renderOrder = ro; }
+    for (const [mat, ro] of [[S.m.glassB, 8], [S.m.glassF, 9]]) { const m = D._mesh(S.g.vatGlass, mat, v.glassDv, ro === 8 ? near : v.grp); m.renderOrder = ro; }
     v.glowDv = { uColor: dev.u.uGlowC, uI: 0 };
     v.glow = D._mesh(S.g.quad, S.m.glowSoft, v.glowDv, v.grp);
     v.glow.position.set(0, 1.2, 0); v.glow.rotation.x = -Math.PI / 2; v.glow.scale.setScalar(0.9);
@@ -995,17 +1446,24 @@ KIND.skinvat = {
     const g = 0.25 + 0.75 * sm.grow;
     v.husk.scale.set(g, g, g);
     v.husk.rotation.y = Math.sin(f.t * 0.12 + dev.seed) * 0.35;
-    v.huskDv.uAlpha = 0.35 + 0.45 * sm.grow;
-    dev.ph = (dev.ph + TAU * 0.2 * f.dt) % (TAU * 1000);
-    v.glowDv.uI = toward(v.glowDv.uI, 0.35 * dev.glowK * DP.pulseWave(dev.ph), 0.2);
+    v.huskDv.uAlpha = (0.35 + 0.45 * sm.grow) * (v.huskDv.aK || 1);
+    dev.ph = pulsePhase(dev, 0.2, f.dt);
+    v.glowDv.uI = glowTo(v.glowDv.uI, 0.35 * dev.glowK * DP.pulseWave(dev.ph));
   },
 };
 
 // --- rest: a ribbed niche glowing faintly; nexus: the Cantor's dais, a slowly turning ring of glyphs
 KIND.rest = {
   at: [0, 1.1, 0.2],
+  tier: 'row', batch: true, far: true,
+  seats: [], pose: null,
+  demo: { st: {}, occ: 0 }, reads: [],
+  view: [1.2, 3.8, 0.12, 0.55, 2.4], detail: [0, 1.3, 0.3, 2.4, 0.4, 0.1], cam: [4, 1.6, -0.1],
+  beacons: [[0, 1.0, 0.62, 0.7, 'glow']],
+  pick: [[-0.68, 0, 0, 0.68, 2.6, 0.8]],
+  budget: { draws: 0, drawsFar: 0, tris: 4000 },
   ownGlow: true,
-  parts() {
+  parts(q) {
     const chitin = [], flesh = [], glow = [];
     for (let k = 0; k <= 6; k++) {
       const a = k / 6 * Math.PI, c = Math.cos(a), s = Math.sin(a);
@@ -1018,13 +1476,20 @@ KIND.rest = {
   },
   build(D, dev, v) {},
   frame(D, dev, v, f) {
-    dev.ph = (dev.ph + TAU * 0.15 * f.dt) % (TAU * 1000);
-    v.gdv.uI = toward(v.gdv.uI, 0.45 * dev.glowK * DP.pulseWave(dev.ph), 0.2);
+    dev.ph = pulsePhase(dev, 0.15, f.dt);
+    v.gdv.uI = glowTo(v.gdv.uI, 0.45 * dev.glowK * DP.pulseWave(dev.ph));
   },
 };
 KIND.nexus = {
   at: [0, 0.8, 0],
-  parts() {
+  tier: 'fixture', far: true,
+  seats: [], pose: null,
+  demo: { st: {}, occ: 0 }, reads: [],
+  view: [0.9, 5.2, 0.35, 0.55, 2.4], detail: [0, 1.5, 0, 3.0, 0.4, 0.3], cam: [6, 2.4, -0.25],
+  beacons: [[0, 1.55, 0, 1.4, 'glow'], [0, 0.3, 0, 1.2, 'glow', (d) => 0.6 * d.glowK]],
+  pick: [[-1.52, 0, -1.52, 1.52, 1.72, 1.52]],
+  budget: { draws: 4, drawsFar: 4, tris: 3000 },
+  parts(q) {
     const chitin = [], bone = [];
     chitin.push(cyl(1.25, 1.32, 0.26, 28, [0, 0.13, 0]));
     bone.push(torus(1.25, 0.035, [0, 0.26, 0], [Math.PI / 2, 0, 0], 6, 40));
@@ -1044,23 +1509,256 @@ KIND.nexus = {
     v.floor.position.y = 0.275;
   },
   frame(D, dev, v, f) {
-    v.ring.rotation.y += f.dt * 0.12;
-    v.floor.rotation.y -= f.dt * 0.07;
-    dev.ph = (dev.ph + TAU * 0.25 * f.dt) % (TAU * 1000);
+    v.ring.rotation.y = (v.ring.rotation.y + f.dt * 0.12) % TAU;
+    v.floor.rotation.y = (v.floor.rotation.y - f.dt * 0.07) % TAU;
+    dev.ph = pulsePhase(dev, 0.25, f.dt);
     const k = dev.glowK * DP.pulseWave(dev.ph);
-    v.ringDv.uI = toward(v.ringDv.uI, 0.9 * k, 0.2);
-    v.floorDv.uI = toward(v.floorDv.uI, 0.6 * k, 0.2);
+    v.ringDv.uI = glowTo(v.ringDv.uI, 0.9 * k);
+    v.floorDv.uI = glowTo(v.floorDv.uI, 0.6 * k);
   },
 };
 
+// ------------------------------------------------------------------------------------------------- the registry
+// the kinds' own modules (the deck aggregators; empty until WP-31 lists them): a v1 kind is never replaced
+const V1_KINDS = Object.freeze(Object.keys(KIND));
+for (const M of [FOLD, WORKS, ENGINE, EVERY]) {
+  const K = M && M.KIND, SND = M && M.SOUND;
+  if (K) for (const k in K) if (!(k in KIND) && K[k] && typeof K[k].parts === 'function') KIND[k] = K[k];
+  if (SND) for (const k in SND) if (!has(SOUNDING, k) && typeof SND[k] === 'function') SOUNDING[k] = SND[k];
+}
+// every entry with its v2 fields filled from its tier's defaults (CLIENT 3.1): read every frame, never written
+const ZERO3 = Object.freeze([0, 0, 0]);
+for (const k in KIND) {
+  const K = KIND[k];
+  K.tier = tierOf(K);
+  K._lod = lodOf(K);
+  K._budget = budgetOf(K);
+  if (!Array.isArray(K.at) || K.at.length < 3) K.at = ZERO3;
+  if (!Number.isFinite(K.low)) K.low = 0;
+  if (!Array.isArray(K.seats)) K.seats = [];
+  if (!Array.isArray(K.beacons)) K.beacons = [];
+  if (!Array.isArray(K.reads)) K.reads = [];
+  if (!Array.isArray(K.pick)) K.pick = [];
+  if (!K.demo || typeof K.demo !== 'object') K.demo = { st: {}, occ: K.seats.length };
+  if (!Array.isArray(K.view)) K.view = VIEW_BY[K.tier];
+  if (!Array.isArray(K.detail)) K.detail = DETAIL_BY[K.tier];
+  if (!Array.isArray(K.cam)) K.cam = CAM_BY[K.tier];
+  if (K.seats.length && !K.standin) K.standin = STANDIN;
+  if (typeof K.build !== 'function') K.build = () => {};
+  if (typeof K.frame !== 'function') K.frame = () => {};
+}
 export const DEVICE_KINDS = Object.keys(KIND);
+// the kinds that ship with the v1 hives (always live) and the shown state of each kind (CLIENT 6.34: the gallery's and
+// the tour's tables now live in the kinds)
+export { V1_KINDS };
+
+// a kind's KIND v2 entry itself (the hub's stand-ins, carried holds, crown sockets and service tables read it): read only
+export function kindDef(kind) { return typeof kind === 'string' && has(KIND, kind) ? KIND[kind] : null; }
+
+// What tests and tools read of a kind (CLIENT 3.1): a fresh copy (nothing of it is the kind's own object)
+export function kindMeta(kind) {
+  const K = typeof kind === 'string' && has(KIND, kind) ? KIND[kind] : null;
+  if (!K) return null;
+  const pose = K.seats.length ? (K.pose === undefined ? kind : K.pose) : null;
+  return {
+    kind, tier: K.tier, lod: Object.assign({}, K._lod), at: K.at.slice(), low: K.low, seats: K.seats.map((s) => s.slice()), pose: Array.isArray(pose) ? pose.slice() : pose,
+    demo: JSON.parse(JSON.stringify(K.demo)), view: K.view.slice(), detail: K.detail.slice(), cam: K.cam.slice(), budget: Object.assign({}, K._budget),
+    carried: !!K.carried, span: K.span || null, batch: !!K.batch, far: !!K.far, beacons: K.beacons.length, reads: K.reads.slice(), pick: K.pick.map((b) => b.slice()),
+    sound: K.sound ? Object.assign({}, K.sound) : (has(SOUNDING, kind) ? { r: SOUND_R } : null), standin: K.standin ? JSON.parse(JSON.stringify(K.standin)) : null,
+    stub: !!K.stub, v1: V1_KINDS.includes(kind), onFx: typeof K.onFx === 'function',
+  };
+}
+
+// ------------------------------------------------------------------------------------------------- cross-device batches
+// One batch (CLIENT 3.5): the static part `part` ('base' or 'far') of the kind `kv` on deck `deck`, drawn for every device
+// in it by one InstancedMesh per material. Each mesh's geometry shares the merged part's attributes by reference (nothing
+// copied) and adds the instance columns iA (sky light, block light, power, glow strength) and iC (glow colour) - the lit
+// materials' and the glow's own iA (a lit surface glows with uGlowI, the glow part with its own strength), one iC.
+// Rows: add appends, remove swaps the last row into the hole (O(1)), set rewrites a row's columns; capacity doubles when
+// full (the only allocation: never in steady state).
+const LIT_FAM = new Set(['chitin', 'bone', 'flesh', 'metal', 'sinew', 'throat', 'resin', 'cart']);
+class KindBatch {
+  constructor(D, key, kv, part, deck, geos) {
+    this.D = D; this.key = key; this.kv = kv; this.part = part; this.deck = deck; this.geos = geos;
+    this.rows = []; this.count = 0; this.cap = 0; this.meshes = []; this.grows = 0; this.dirtyM = false; this.dirtyA = false;
+    this.litA = null; this.glowA = null; this.col = null;
+    this._grow(16);
+  }
+  _grow(cap) {
+    const D = this.D, old = this.meshes, oldLit = this.litA, oldGlow = this.glowA, oldCol = this.col;
+    this.cap = cap;
+    this.litA = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    this.glowA = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4).setUsage(THREE.DynamicDrawUsage);
+    this.col = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    if (oldLit) { this.litA.array.set(oldLit.array); this.glowA.array.set(oldGlow.array); this.col.array.set(oldCol.array); }
+    this.meshes = [];
+    for (const mat in this.geos) {
+      const src = this.geos[mat], glow = mat === 'glow';
+      const material = glow ? D.S.m.mv('glow', 'BATCH') : D.S.m.mv(mat, 'BATCH');
+      if (!material) continue;
+      const g = new THREE.BufferGeometry();
+      for (const name in src.attributes) g.setAttribute(name, src.attributes[name]);
+      if (src.index) g.setIndex(src.index);
+      g.setAttribute('iA', glow ? this.glowA : this.litA);
+      g.setAttribute('iC', this.col);
+      g.boundingSphere = src.boundingSphere || null;
+      const m = new THREE.InstancedMesh(g, material, cap);
+      m.name = 'hdev-batch ' + this.key + ' ' + mat;
+      m.frustumCulled = false;
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      if (old.length) { const o = old[this.meshes.length]; if (o) m.instanceMatrix.array.set(o.instanceMatrix.array); }
+      m.count = this.count;
+      m.visible = this.count > 0;
+      if (glow) m.renderOrder = 10;
+      m.onBeforeRender = APPLY;
+      m.userData.dv = null;
+      m.userData.batch = this;
+      D.group.add(m);
+      this.meshes.push(m);
+    }
+    for (const o of old) { D.group.remove(o); o.geometry.dispose(); o.dispose(); }
+    if (oldLit) this.grows++;
+    this.dirtyM = this.dirtyA = true;
+  }
+  add(dev) {
+    if (this.count >= this.cap) this._grow(this.cap * 2);
+    const i = this.count++;
+    this.rows[i] = dev;
+    dev.bat = this; dev.brow = i;
+    this.setMatrix(dev);
+    this.set(dev);
+    for (const m of this.meshes) { m.count = this.count; m.visible = true; }
+  }
+  remove(dev) {
+    if (dev.bat !== this) return;
+    const i = dev.brow, last = --this.count;
+    if (i !== last) {
+      const mv = this.rows[last];
+      this.rows[i] = mv; mv.brow = i;
+      for (const m of this.meshes) m.instanceMatrix.array.copyWithin(i * 16, last * 16, last * 16 + 16);
+      this.litA.array.copyWithin(i * 4, last * 4, last * 4 + 4);
+      this.glowA.array.copyWithin(i * 4, last * 4, last * 4 + 4);
+      this.col.array.copyWithin(i * 3, last * 3, last * 3 + 3);
+    }
+    this.rows[last] = null;
+    dev.bat = null; dev.brow = -1;
+    for (const m of this.meshes) { m.count = this.count; m.visible = this.count > 0; }
+    this.dirtyM = this.dirtyA = true;
+  }
+  // a row's columns: the light it stands in, the hive's power, its glow strengths and colour (both glows already moved by
+  // at most 0.2 a frame: the light rule holds in the batch as on the device's own meshes)
+  set(dev) {
+    const i = dev.brow, a = this.litA.array, b = this.glowA.array, c = this.col.array, u = dev.u, o4 = i * 4, o3 = i * 3;
+    const gi = dev.vis && dev.vis.gdv ? dev.vis.gdv.uI : 0;
+    a[o4] = b[o4] = u.uLL.x; a[o4 + 1] = b[o4 + 1] = u.uLL.y; a[o4 + 2] = b[o4 + 2] = u.uLL.z;
+    a[o4 + 3] = u.uGlowI; b[o4 + 3] = gi;
+    c[o3] = u.uGlowC.r; c[o3 + 1] = u.uGlowC.g; c[o3 + 2] = u.uGlowC.b;
+    this.dirtyA = true;
+  }
+  setMatrix(dev) {
+    const M = this.D._bm;
+    M.makeRotationY(dev.yaw);
+    M.setPosition(dev.ox, dev.oy, dev.oz);
+    const o = dev.brow * 16;
+    for (const m of this.meshes) M.toArray(m.instanceMatrix.array, o);
+    this.dirtyM = true;
+  }
+  flush(seen) {
+    const vis = this.count > 0 && seen;
+    for (const m of this.meshes) {
+      if (m.visible !== vis) m.visible = vis;
+      if (this.dirtyM) m.instanceMatrix.needsUpdate = true;
+    }
+    if (this.dirtyA) { this.litA.needsUpdate = true; this.glowA.needsUpdate = true; this.col.needsUpdate = true; }
+    this.dirtyM = this.dirtyA = false;
+  }
+  dispose() {
+    for (const o of this.meshes) { this.D.group.remove(o); o.geometry.dispose(); o.dispose(); }
+    this.meshes = []; this.rows = []; this.count = 0;
+  }
+}
+
+// ------------------------------------------------------------------------------------------------- impostor beacons
+// The far lights of the factory (CLIENT 3.6): one Points draw for every beacon of every device in the beacon tier (and,
+// coming up over the last metres of the far model's range, of those about to reach it - so a device never pops: its light
+// is already there when its body goes). Re-listed every quarter second; each beacon's strength is the device's own,
+// moved at most 0.2 an update (a watched glow, kept on the device: dev.bk).
+class Impostors {
+  constructor(D) {
+    this.D = D;
+    const geo = new THREE.BufferGeometry();
+    this.pos = new Float32Array(IMP_MAX * 3); this.colA = new Float32Array(IMP_MAX * 3); this.size = new Float32Array(IMP_MAX);
+    this.aPos = new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage);
+    this.aCol = new THREE.BufferAttribute(this.colA, 3).setUsage(THREE.DynamicDrawUsage);
+    this.aSize = new THREE.BufferAttribute(this.size, 1).setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('position', this.aPos); geo.setAttribute('color', this.aCol); geo.setAttribute('size', this.aSize);
+    geo.setDrawRange(0, 0);
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+    this.points = new THREE.Points(geo, D.S.m.imp);
+    this.points.name = 'hdev-impostors';
+    this.points.frustumCulled = false;
+    this.points.renderOrder = 12;
+    this.points.onBeforeRender = APPLY;
+    this.points.userData.dv = { uColor: rawCol(1, 1, 1), uI: 1, uSize: 1 };
+    this.n = 0; this.t = 0;
+    D.group.add(this.points);
+  }
+  update(dt) {
+    this.t -= dt;
+    if (this.t > 0) return;
+    this.t = IMP_DT;
+    const D = this.D, list = D._list, P = D._v[11];
+    let n = 0;
+    for (let li = 0; li < list.length; li++) {
+      const dev = list[li], K = dev.K, B = K.beacons, bk = dev.bk;
+      if (!B.length) continue;
+      // how far into the beacon range: 0 inside the fade band, 1 from `any` on (and nothing beyond the beacon tier)
+      const L = dev.lodR, imp = L.imp, any = L.any;
+      const cut = D._cutHides(dev);
+      let w = 0;
+      if (imp > any && dev.see && !cut && dev.tierN <= 2 && dev.dist <= imp + HYST) w = clamp((dev.dist - (any - IMP_FADE)) / IMP_FADE);
+      if (w > 0 && (dev.tierN === 2 || !dev.vis)) D._power(dev);          // (no frame in L2: its glow kept going as _updateDev would)
+      for (let b = 0; b < B.length; b++) {
+        const bb = B[b];
+        let want = 0;
+        if (w > 0) { const src = bb[5]; want = w * clamp(typeof src === 'function' ? num(src(dev)) : dev.glowK, 0, 1.6); }
+        bk[b] = toward(bk[b], want, 0.2);
+        if (!(bk[b] > 0.004) || n >= IMP_MAX) continue;
+        D._toWorld(dev, P.set(bb[0], bb[1], bb[2]));
+        const c = K._bcol[b] || dev.u.uGlowC, o = n * 3;
+        this.pos[o] = P.x; this.pos[o + 1] = P.y; this.pos[o + 2] = P.z;
+        this.colA[o] = c.r * bk[b]; this.colA[o + 1] = c.g * bk[b]; this.colA[o + 2] = c.b * bk[b];
+        this.size[n] = bb[3];
+        n++;
+      }
+    }
+    this.n = n;
+    this.points.geometry.setDrawRange(0, n);
+    this.points.visible = n > 0;
+    if (n) { this.aPos.needsUpdate = true; this.aCol.needsUpdate = true; this.aSize.needsUpdate = true; }
+  }
+  dispose() { this.D.group.remove(this.points); this.points.geometry.dispose(); }
+}
+// beacon colours as the shaders take them (a kind's hex strings once, 'glow' the device's own: null here)
+for (const k in KIND) {
+  const K = KIND[k];
+  K._bcol = K.beacons.map((b) => (typeof b[4] === 'string' && /^#[0-9a-f]{6}$/i.test(b[4]) ? hexCol(b[4]) : null));
+}
 
 // ------------------------------------------------------------------------------------------------- the manager
+const LIGHT_OFF = [0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, -1, 0, 1, 0];    // the six cells a device's light is sampled at
+// the Looks every kind gets (panel.LOOKS_COMMON, audit 2 #4): what the player sees and hears of the device, from its cfg -
+// a value equal to the Looks' default leaves the kind's own palette (the server may send the defaults)
+const LOOK_DEF = { lk_hue: HIVE_GLOW, lk_light: 0.6, lk_pulse: 0.5, lk_haze: 0.5, lk_membrane: 0.5, lk_vein: '#c0303a', lk_sparks: 0.5, lk_hum: 0.7, lk_hall: 0.5 };
+const HEXRE = /^#[0-9a-fA-F]{6}$/;
+const bySlot = (a, b) => num(a.last.hold.s) - num(b.last.hold.s);
+void bySlot;
 export class DeviceVisuals {
   constructor(game, hub) {
     this.game = game;
     this.hub = hub;
     this.devs = new Map();             // 'x,y,z' -> a device as this browser knows it (and its visuals once built)
+    this._list = [];                   // the same devices in an array (the frame walks it: no iterator a frame)
     this.beltChunks = new Map();       // 'cx,cz' -> the belts of a chunk and their tread
     this.gullets = new Map();          // 'x,y,z' -> a gullet
     this.time = 0;
@@ -1069,21 +1767,52 @@ export class DeviceVisuals {
     this._sndT = 0;
     this._errs = new Map();
     this.disposed = false;
-    this._occ = new Map();             // anchor key -> the people held there (this frame)
+    this._occ = new Map();             // anchor key -> the people held there (this frame: a list stamped with the frame)
+    this._tend = new Map();            // anchor key -> the alien at work on it (this frame)
     this._kgeo = {};                   // kind -> part -> material -> geometry (shared by every device of the kind)
-    this._v = Array.from({ length: 8 }, () => new THREE.Vector3());
-    this._q = new THREE.Quaternion();
-    this._m = new THREE.Matrix4();
+    this._kgeoFar = {};                // the same at the far quality
+    this._batches = new Map();         // batch key -> KindBatch
+    this._batchList = [];              // the same in an array (flushed every frame)
+    this._bcount = Object.create(null); // batch key -> {cur, prev}: devices that could share it
+    this._bq = [];                     // the build queue (reused)
+    this._warm = new Set();            // kinds to merge ahead of need
+    this._v = Array.from({ length: 12 }, () => new THREE.Vector3());
+    this._q = new THREE.Quaternion(); this._q2 = new THREE.Quaternion(); this._q3 = new THREE.Quaternion();
+    this._m = new THREE.Matrix4(); this._bm = new THREE.Matrix4();
     this._col = new THREE.Color();
+    this._f = { dt0: 0, dt: 0, t: 0, full: true, occ: NONE, cam: null, tier: 0, tend: null };
+    this._loud = []; this._loudPrev = [];
+    this._lampDev = new Array(LAMPS).fill(null); this._lampT = 0; this._lampOut = { x: 0, y: 0, z: 0, want: 0, col: null };
+    this._halo = { c: null, r: 0, up: null };
+    this.sig = { breath: 0, beat: 0, shock: 0 };
+    this.lodScale = 1; this._dtS = 1 / 60;
+    this.stats = { builds: 0, merges: 0, frameBuilds: 0 };
+    this.decks = null;                 // deck culling (WP-25: decks.js) - {update(cam), visible(dev), deckOf(dev), wellOf(dev)}
+    this.standins = null;              // stand-ins and the crowd (WP-19: standins.js) - {device(D, dev, f), hide(D, dev), flush(D)}
     this._ids();
     this.group = new THREE.Group();
     this.group.name = 'hollow-devices';
     if (game.scene) game.scene.add(this.group);
     this._makeShared();
+    this.imp = new Impostors(this);
+    this._occEach = this._occEach.bind(this);
+    this._pruneEach = (l, k, map) => { if (l.f < this.frameN - 600) map.delete(k); };
+    this._beltEach = (bc) => { try { this._updateBeltChunk(bc, this._f, this._f.cam, this._cutY); } catch (err) { this._fail('belts', err); } };
+    this._gulletEach = (gu) => { try { this._updateGullet(gu, this._f, this._f.cam); } catch (err) { this._fail('gullet', err); } };
+    this._beltValEach = (bc, k, map) => {
+      const w = this.game.world, c = w && w.chunk && w.chunk(bc.cx, bc.cz);
+      if (!c || !c.ids) { this._freeBelts(bc); map.delete(k); } else if (bc.vis) this._lightAt(bc.mid[0], bc.mid[1], bc.mid[2], bc.light);
+    };
+    this._gulletValEach = (gu) => {
+      const w = this.game.world, p = this.game.player, id = w.get(gu.pos[0], gu.pos[1], gu.pos[2]);
+      if (id === -1 ? (p && p.pos && Math.hypot(gu.pos[0] - p.pos[0], gu.pos[2] - p.pos[2]) > 200) : id !== this.gulletId) this._removeGullet(gu.key);
+    };
+    this._cutY = Infinity;
     this._onBlock = this._onBlock.bind(this);
     if (game.world && game.world.listeners) game.world.listeners.push(this._onBlock);
     this._offChunk = game.on ? game.on('chunk', (c) => this.onChunk(c)) : null;
     if (game.world && game.world.chunks) for (const c of game.world.chunks.values()) this.onChunk(c);
+    this._compile();
   }
 
   // the block ids: the device anchors (hdev_<kind>, kinds this browser can draw), the belt, the gullet
@@ -1094,7 +1823,7 @@ export class DeviceVisuals {
     this.beltId = this.gulletId = -1;
     reg.forEach((b, i) => {
       if (!b || typeof b.name !== 'string') return;
-      if (b.name.startsWith('hdev_') && KIND[b.name.slice(5)] && Object.prototype.hasOwnProperty.call(KIND, b.name.slice(5))) { this.kindOf.set(i, b.name.slice(5)); this.cls[i] = 1; }
+      if (b.name.startsWith('hdev_') && has(KIND, b.name.slice(5))) { this.kindOf.set(i, b.name.slice(5)); this.cls[i] = 1; }
       else if (b.name === 'hollow_belt') { this.beltId = i; this.cls[i] = 2; }
       else if (b.name === 'hollow_gullet') { this.gulletId = i; this.cls[i] = 3; }
     });
@@ -1115,40 +1844,48 @@ export class DeviceVisuals {
     S.g.unitBox = new THREE.BoxGeometry(1, 1, 1);
     S.g.ring = new THREE.TorusGeometry(1, 0.06, 5, 24).rotateX(Math.PI / 2);
     S.g.gem = new THREE.OctahedronGeometry(1, 0).scale(0.72, 1, 0.72);
-    S.g.crystal = merge([cyl(0.5, 0.5, 0.75, 6, [0, 0.375, 0]), cyl(0, 0.5, 0.25, 6, [0, 0.875, 0])]);
-    S.g.lid = cyl(0.42, 0.42, 2.0, 24, [0, 0, 0], [-Math.PI / 2, 0, 0], true, -Math.PI / 2, Math.PI);
-    S.g.podCap = cyl(0.44, 0.44, 0.05, 16, [0, 0, 0], [-Math.PI / 2, 0, 0], false, -Math.PI / 2, Math.PI);
+    S.g.crystal = merge([cyl0(0.5, 0.5, 0.75, 6, [0, 0.375, 0]), cyl0(0, 0.5, 0.25, 6, [0, 0.875, 0])]);
+    S.g.lid = cyl0(0.42, 0.42, 2.0, 24, [0, 0, 0], [-Math.PI / 2, 0, 0], true, -Math.PI / 2, Math.PI);
+    S.g.podCap = cyl0(0.44, 0.44, 0.05, 16, [0, 0, 0], [-Math.PI / 2, 0, 0], false, -Math.PI / 2, Math.PI);
     // the breathing mask, in metres for a head of nominal size, its front toward -z: a ribbed half shell over nose and mouth
     S.g.mask = merge([
       xf(uvm(new THREE.SphereGeometry(1, 14, 10, Math.PI, Math.PI), 0.4, 0.3), [0, 0, 0], [0, 0, 0], [0.105, 0.075, 0.06]),
       ...[-0.035, 0, 0.035].map((y) => {
         const r = Math.sqrt(Math.max(0.05, 1 - (y / 0.075) ** 2));
-        return xf(torus(1, 0.09, [0, 0, 0], [-Math.PI / 2, 0, 0], 4, 14, Math.PI), [0, y, 0], [0, 0, 0], [0.108 * r, 1, 0.064 * r]).scale(1, 0.09, 1).translate(0, y - y * 0.09, 0);
+        return xf(torus0(1, 0.09, [0, 0, 0], [-Math.PI / 2, 0, 0], 4, 14, Math.PI), [0, y, 0], [0, 0, 0], [0.108 * r, 1, 0.064 * r]).scale(1, 0.09, 1).translate(0, y - y * 0.09, 0);
       }),
-      cyl(0.016, 0.02, 0.05, 8, [-0.07, -0.01, -0.03], [0, 0, Math.PI / 2 - 0.3]),
+      cyl0(0.016, 0.02, 0.05, 8, [-0.07, -0.01, -0.03], [0, 0, Math.PI / 2 - 0.3]),
     ]);
     // the Echo Cistern's resonator plate, in metres for a head of nominal size, its face toward +x (the side of her jaw): a
     // shallow oval of chitin in a rim, and the faint membrane of its outer face
     S.g.plate = merge([
       xf(new THREE.SphereGeometry(1, 14, 8), [0, 0, 0], [0, 0, 0], [0.015, 0.056, 0.075]),
-      xf(torus(1, 0.13, [0, 0, 0], [0, Math.PI / 2, 0], 5, 24), [0, 0, 0], [0, 0, 0], [0.06, 0.058, 0.077]),
+      xf(torus0(1, 0.13, [0, 0, 0], [0, Math.PI / 2, 0], 5, 24), [0, 0, 0], [0, 0, 0], [0.06, 0.058, 0.077]),
     ]);
     S.g.plateGlow = xf(new THREE.CircleGeometry(1, 20), [0.0165, 0, 0], [0, Math.PI / 2, 0], [0.058, 0.042, 1]);   // (scaled, then turned)
-    S.g.lens = merge([torus(0.085, 0.012, [0, 0, 0], [0, 0, 0], 6, 20)]).scale(1.3, 0.75, 1);
-    S.g.lensGlow = torus(0.085, 0.004, [0, 0, -0.012], [0, 0, 0], 4, 24).scale(1.22, 0.68, 1);
-    S.g.cocoon = xf(lathe(COCOON, 24), [0, 0, 0], [0, 0, 0], [1, 1, 0.88]);
-    S.g.chrys = lathe(CHRYS, 20);
-    S.g.bell = lathe(BELL, 28);
-    S.g.pod = lathe([[0, 0.02], [0.04, 0.0], [0.085, -0.06], [0.1, -0.13], [0.085, -0.2], [0.045, -0.245], [0, -0.26]], 12);
-    S.g.basin = lathe([[0, 0.02], [0.4, 0.04], [0.52, 0.12], [0.56, 0.26], [0.5, 0.24], [0.44, 0.14], [0, 0.12]], 18);
-    S.g.basinRim = torus(0.54, 0.03, [0, 0.26, 0], [Math.PI / 2, 0, 0], 6, 28);
-    S.g.vatGlass = cyl(0.47, 0.47, 1.74, 24, [0, 1.99, 0], [0, 0, 0], true);
-    S.g.vatFluid = cyl(0.44, 0.44, 1.55, 24, [0, 1.9, 0]);
-    S.g.glyphBand = cyl(1.05, 1.05, 0.3, 48, [0, 0, 0], [0, 0, 0], true);
+    S.g.lens = merge([torus0(0.085, 0.012, [0, 0, 0], [0, 0, 0], 6, 20)]).scale(1.3, 0.75, 1);
+    S.g.lensGlow = torus0(0.085, 0.004, [0, 0, -0.012], [0, 0, 0], 4, 24).scale(1.22, 0.68, 1);
+    // the Memory Loom's halo, a metre round (scaled to its radius): the ring and the ten roots of the filaments under it
+    S.g.halo = merge([torus0(1, 0.08, [0, 0, 0], [Math.PI / 2, 0, 0], 6, 40),
+      ...Array.from({ length: 10 }, (_, k) => { const a = k / 10 * TAU; return sph0(0.073, [Math.cos(a), -0.035, Math.sin(a)], [1, 1.4, 1], 6, 5); })]);
+    S.g.cocoon = xf(lathe0(COCOON, 24), [0, 0, 0], [0, 0, 0], [1, 1, 0.88]);
+    S.g.canopy = canopyGeo(1);
+    S.g.bell = lathe0(BELL, 28);
+    S.g.pod = lathe0([[0, 0.02], [0.04, 0.0], [0.085, -0.06], [0.1, -0.13], [0.085, -0.2], [0.045, -0.245], [0, -0.26]], 12);
+    S.g.basin = lathe0([[0, 0.02], [0.4, 0.04], [0.52, 0.12], [0.56, 0.26], [0.5, 0.24], [0.44, 0.14], [0, 0.12]], 18);
+    S.g.basinRim = torus0(0.54, 0.03, [0, 0.26, 0], [Math.PI / 2, 0, 0], 6, 28);
+    S.g.vatGlass = cyl0(0.47, 0.47, 1.74, 24, [0, 1.99, 0], [0, 0, 0], true);
+    S.g.vatFluid = cyl0(0.44, 0.44, 1.55, 24, [0, 1.9, 0]);
+    // the skin vat's husk: a few pale, soft shapes in one geometry (head, a long sack of a body, limp arms and legs)
+    S.g.husk = merge([[[0, -0.1, 0], [0.075, 0.09, 0.075]], [[0, -0.55, 0], [0.13, 0.36, 0.08]], [[-0.17, -0.5, 0], [0.035, 0.3, 0.035]],
+      [[0.17, -0.5, 0], [0.035, 0.3, 0.035]], [[-0.07, -1.18, 0], [0.045, 0.36, 0.04]], [[0.07, -1.18, 0], [0.045, 0.36, 0.04]]]
+      .map(([p, s]) => xf(new THREE.SphereGeometry(1, 16, 12), p, [0, 0, 0], s)));
+    S.g.glyphBand = cyl0(1.05, 1.05, 0.3, 48, [0, 0, 0], [0, 0, 0], true);
     S.g.glyphDisc = new THREE.RingGeometry(0.42, 0.82, 48, 1).rotateX(-Math.PI / 2);
     S.g.tread = new THREE.PlaneGeometry(0.96, 1).rotateX(-Math.PI / 2);
-    S.g.lips = torus(0.33, 0.085, [0, 0, 0], [Math.PI / 2, 0, 0], 8, 24);
+    S.g.lips = torus0(0.33, 0.085, [0, 0, 0], [Math.PI / 2, 0, 0], 8, 24);
     S.g.throatDisc = new THREE.CircleGeometry(0.34, 24).rotateX(-Math.PI / 2);
+    S.g.ember = new THREE.PlaneGeometry(0.5, 0.5);
     // the panes' and glyphs' cells in texture space: a pane is 1/8 of the atlas; the band wraps three glyph strips round
     const gb = S.g.glyphBand.attributes.uv;
     for (let i = 0; i < gb.count; i++) gb.setXY(i, gb.getX(i) / (TAU * 1.05), gb.getY(i) / 0.3);
@@ -1156,34 +1893,82 @@ export class DeviceVisuals {
     for (let i = 0; i < gd.count; i++) { const x = gp.getX(i), z = gp.getZ(i); gd.setXY(i, (Math.atan2(z, x) / TAU + 1) % 1, (Math.hypot(x, z) - 0.42) / 0.4); }
   }
 
-  // the static geometry of a kind (built the first time it is needed)
-  _kg(kind) {
-    let k = this._kgeo[kind];
-    if (k) return k;
-    k = this._kgeo[kind] = {};
-    const parts = KIND[kind].parts();
-    for (const p in parts) {
-      k[p] = {};
-      for (const mat in parts[p]) if (parts[p][mat].length) k[p][mat] = merge(parts[p][mat]);
-    }
-    return k;
+  // the programs compiled in the background at start (CLIENT 2.7, 3.8): one tiny object of each program form, through the
+  // renderer's compileAsync (absent in Node: skipped); its scene is let go once compiled
+  _compile() {
+    const r = this.game.renderer, cam = this.game.camera;
+    if (!r || typeof r.compileAsync !== 'function' || !cam) return;
+    try {
+      const w = warmScene(this.S.m);
+      this._warmScene = w.scene;
+      const done = () => { if (this._warmScene === w.scene) this._dropWarm(); };
+      r.compileAsync(w.scene, cam).then(done, done);
+    } catch (err) { this._fail('compile', err); }
+  }
+  _dropWarm() {
+    const s = this._warmScene;
+    this._warmScene = null;
+    if (s) s.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+  }
+
+  // the static geometry of a kind at full quality (q 1) or far (q < 1): both merged the first time either is needed - a
+  // device never makes geometry once it is built (the far part is ready when it first goes far)
+  _kg(kind, q = 1) {
+    if (!this._kgeo[kind]) this._mergeKind(kind);
+    return q < 1 ? this._kgeoFar[kind] : this._kgeo[kind];
+  }
+  _merged(kind) { return !!this._kgeo[kind]; }
+  _mergeKind(kind) {
+    const K = KIND[kind], out = {}, far = {};
+    const one = (q, into) => {
+      QS = q;
+      let parts;
+      try { parts = K.parts(q); } finally { QS = 1; }
+      for (const p in parts) {
+        into[p] = {};
+        for (const mat in parts[p]) if (parts[p][mat] && parts[p][mat].length) into[p][mat] = merge(parts[p][mat]);
+      }
+    };
+    one(1, out);
+    if (K.far) { try { one(FAR_Q, far); } catch (err) { this._fail('far ' + kind, err); } }
+    this._kgeo[kind] = out;
+    this._kgeoFar[kind] = K.far ? far : out;
+    this.stats.merges++;
+    this._warm.delete(kind);
   }
 
   // ---------------------------------------------------------------------------------------------- where devices are
   _track(pos, kind) {
     const key = keyOf(pos);
     const p = [Math.floor(pos[0]), Math.floor(pos[1]), Math.floor(pos[2])];
-    const seed = hashKey(key);
-    const dev = { key, pos: p, kind, v: -1, f: 0, fSet: false, occ: NONE, pw: 1, st: {}, cfg: {}, id: null, vis: null, far: 0, miss: 0, gone: 0,
-      seed, ph: (seed % 1000) / 1000 * TAU, glowK: 0, pwK: 1, light: [0.5, 0.5],
-      sm: { gem: 0, flow: 0, grow: 0, hum: 0, brk: 0, spin: 0, pods: 0.5, on: 0, mist: 0 },
-      u: { uLL: new THREE.Vector3(0.5, 0.5, 1), uGlowC: hexCol(HIVE_GLOW), uGlowI: 0.35 } };
+    const seed = hashKey(key), K = KIND[kind];
+    const dev = { key, pos: p, kind, K, v: -1, f: 0, fSet: false, occ: NONE, pw: 1, st: {}, cfg: {}, lk: NONE, g: G0, id: null, vis: null,
+      far: 0, hid: 0, miss: 0, gone: 0, seed, ph: (seed % 1000) / 1000 * TAU, glowK: 0, pwK: 1, light: [0.5, 0.5],
+      dist: 1e9, tierN: 3, deck: 0, well: null, see: true, lodR: Object.assign({}, K._lod), bat: null, brow: -1, bkey: '', bc: null,
+      slots: new Array(SLOTS_MAX).fill(null), fig: new Array(SLOTS_MAX).fill(-1), hx: null, bk: new Float32Array(Math.max(1, K.beacons.length)),
+      look: { lightK: 1, pulseK: 1, hazeK: 1, membK: 0.5, sparksK: 1, humK: 1, hall: 0.5, hue: null, vein: null, veinC: new THREE.Color() }, lookDirty: true,
+      sm: { gem: 0, flow: 0, grow: 0, hum: 0, brk: 0, spin: 0, pods: 0.5, on: 0, mist: 0, kick: 0, pulse: 0, gr: 1, sig: 0 },
+      u: { uLL: new THREE.Vector3(0.5, 0.5, 1), uGlowC: hexCol(HIVE_GLOW), uGlowI: 0.35 },
+      ox: 0, oy: 0, oz: 0, yaw: 0, cos: 1, sin: 0, mid: new THREE.Vector3(), _i: this._list.length };
     this._place(dev);
+    this._bkey(dev);
     this.devs.set(key, dev);
+    this._list.push(dev);
     return dev;
   }
+  // its batch key (the kind, its geometry variant, its deck) and the count of the devices that could share its batch
+  _bkey(dev) {
+    const K = dev.K;
+    if (!K.batch) { dev.bkey = ''; dev.bc = null; return; }
+    let variant = '';
+    try { variant = typeof K.variant === 'function' ? String(K.variant(dev) || '') : ''; } catch (err) { variant = ''; }
+    dev.kv = variant ? dev.kind + ':' + variant : dev.kind;
+    dev.bkey = dev.kv + '|' + (dev.deck || 0);
+    dev.bc = this._bcount[dev.bkey] || (this._bcount[dev.bkey] = { cur: 0, prev: 0, f: -1 });
+  }
 
-  // its frame: facing (the tile's, else the block's meta), the yaw that turns local -z to face it, its middle in the world
+  // its frame: facing (the tile's, else the block's meta), the yaw that turns local -z to face it, the model's origin (the
+  // anchor cell's floor centre, or the tile's g.ax from it) and its middle in the world
   _place(dev) {
     const w = this.game.world;
     let f = dev.fSet ? dev.f : (w && w.getMeta ? w.getMeta(dev.pos[0], dev.pos[1], dev.pos[2]) & 3 : 0);
@@ -1191,30 +1976,39 @@ export class DeviceVisuals {
     dev.f = f & 3;
     dev.yaw = -dev.f * Math.PI / 2;
     dev.cos = Math.cos(dev.yaw); dev.sin = Math.sin(dev.yaw);
-    const at = KIND[dev.kind].at;
-    dev.mid = this._toWorld(dev, new THREE.Vector3(at[0], at[1], at[2]));
-    if (dev.vis) dev.vis.grp.rotation.y = dev.yaw;
+    const ax = dev.g && Array.isArray(dev.g.ax) && dev.g.ax.length >= 3 && dev.g.ax.every((x) => Number.isFinite(x) && Math.abs(x) < 64) ? dev.g.ax : ZERO3;
+    dev.ox = dev.pos[0] + 0.5 + ax[0]; dev.oy = dev.pos[1] + ax[1]; dev.oz = dev.pos[2] + 0.5 + ax[2];
+    const at = dev.K.at;
+    this._toWorld(dev, dev.mid.set(at[0], at[1], at[2]));
+    if (dev.vis) { dev.vis.grp.rotation.y = dev.yaw; dev.vis.grp.position.set(dev.ox, dev.oy, dev.oz); }
+    if (dev.bat) dev.bat.setMatrix(dev);
   }
 
   _fromTile(dev, t) {
     dev.v = vOf(t);
     const f = Number(t.f);
-    const fSet = Number.isFinite(f), was = dev.f;
+    const fSet = Number.isFinite(f), was = dev.f, wasAx = dev.g && dev.g.ax;
     dev.fSet = fSet;
     if (fSet) dev.f = ((Math.floor(f) % 4) + 4) % 4;
-    dev.occ = Array.isArray(t.occ) ? t.occ.slice(0, 8) : NONE;
+    dev.occ = Array.isArray(t.occ) ? t.occ.slice(0, SLOTS_MAX) : NONE;
     dev.pw = Number.isFinite(Number(t.pw)) ? clamp(Number(t.pw)) : 1;
     dev.st = t.st && typeof t.st === 'object' ? t.st : {};
     dev.cfg = t.cfg && typeof t.cfg === 'object' ? t.cfg : {};
+    dev.lk = Array.isArray(t.lk) ? t.lk.slice(0, SLOTS_MAX) : NONE;
+    dev.g = t.g && typeof t.g === 'object' && !Array.isArray(t.g) ? t.g : G0;
     // the panel's preview stays over the server's states for a moment (an echo of an older setting never flashes back)
     if (dev.patch) { if (this.time - dev.patchT < 0.8) dev.cfg = Object.assign({}, dev.cfg, dev.patch); else dev.patch = null; }
     dev.id = typeof t.dev === 'string' ? t.dev : null;
-    if (!fSet || dev.f !== was) this._place(dev);
+    this._looks(dev);
+    if (!fSet || dev.f !== was || (dev.g && dev.g.ax) !== wasAx) this._place(dev);
   }
 
   // the browser's copy of the tile, as a payload would carry it
   _tileOf(dev) {
-    return { type: 'hdev', kind: dev.kind, dev: dev.id, v: dev.v, f: dev.f, occ: dev.occ.slice(), pw: dev.pw, st: Object.assign({}, dev.st), cfg: Object.assign({}, dev.cfg) };
+    const t = { type: 'hdev', kind: dev.kind, dev: dev.id, v: dev.v, f: dev.f, occ: dev.occ.slice(), pw: dev.pw, st: Object.assign({}, dev.st), cfg: Object.assign({}, dev.cfg) };
+    if (dev.lk.length) t.lk = dev.lk.slice();
+    if (dev.g !== G0) t.g = dev.g;
+    return t;
   }
 
   onChunk(c) {
@@ -1288,7 +2082,7 @@ export class DeviceVisuals {
     const t = m.tile;
     if (!t || typeof t !== 'object' || (t.type && t.type !== 'hdev')) return;
     const kind = t.kind;
-    if (typeof kind !== 'string' || !Object.prototype.hasOwnProperty.call(KIND, kind)) return;   // (unknown kinds: ignored)
+    if (typeof kind !== 'string' || !has(KIND, kind)) return;              // (unknown kinds: ignored)
     const w = this.game.world, here = w ? w.get(pos[0], pos[1], pos[2]) : -1;
     if (here >= 0 && this.kindOf.get(here) !== kind) return;               // (not what the block there is)
     let dev = this.devs.get(key);
@@ -1309,6 +2103,37 @@ export class DeviceVisuals {
     dev.patch = Object.assign(dev.patch || {}, patch);
     dev.patchT = this.time;
     dev.cfg = Object.assign({}, dev.cfg, patch);
+    this._looks(dev);
+  }
+
+  // the Looks (LOOKS_COMMON): what the player sees and hears of a device, from its cfg (in place: nothing made)
+  _looks(dev) {
+    const c = dev.cfg || {}, L = dev.look;
+    const nv = (k) => { const x = c[k]; return typeof x === 'number' && Number.isFinite(x) ? x : LOOK_DEF[k]; };
+    const hue = typeof c.lk_hue === 'string' && HEXRE.test(c.lk_hue) && c.lk_hue.toLowerCase() !== LOOK_DEF.lk_hue ? c.lk_hue : (typeof c.glow === 'string' && HEXRE.test(c.glow) ? c.glow : HIVE_GLOW);
+    if (hue !== L.hue) { L.hue = hue; setHex(dev.u.uGlowC, hue); }
+    L.lightK = 0.4 + clamp(nv('lk_light'));                              // 0.6 (the default) -> 1
+    L.pulseK = clamp(nv('lk_pulse'), 0, 2) / 0.5;                         // the pulse rates scaled (kinds cap them at 2 Hz)
+    L.hazeK = Math.min(1, 2 * clamp(nv('lk_haze')));                     // never more than the device's own
+    L.membK = clamp(nv('lk_membrane'));
+    L.sparksK = 2 * clamp(nv('lk_sparks'));
+    L.humK = Math.min(1.3, clamp(nv('lk_hum')) / 0.7);
+    L.hall = clamp(nv('lk_hall'));
+    const vein = typeof c.lk_vein === 'string' && HEXRE.test(c.lk_vein) && c.lk_vein.toLowerCase() !== LOOK_DEF.lk_vein ? c.lk_vein : null;
+    if (vein !== L.vein) { L.vein = vein; if (vein) setHex(L.veinC, vein); }
+    dev.lookDirty = true;
+  }
+  // a membrane's alpha and vein colour after the Looks (each membrane's own values kept: a0, v0)
+  _applyLooks(dev, v) {
+    dev.lookDirty = false;
+    if (!v || !v.membs) return;
+    const k = 1.5 - dev.look.membK;                                       // 0.5 -> as built; more translucent toward 1
+    for (let i = 0; i < v.membs.length; i++) {
+      const dv = v.membs[i];
+      dv.aK = k;
+      if (!dv.animA) dv.uAlpha = clamp(dv.a0 * k, 0.04, 1.6);
+      if (dv.v0) dv.uVeinC.copy(dev.look.vein ? dev.look.veinC : dv.v0);
+    }
   }
 
   // for the other parts (tether.js, fx.js, the panel): the device at a cell as this browser knows it
@@ -1316,19 +2141,109 @@ export class DeviceVisuals {
   // the hive's power near a point (the nearest device's), 1 when none is known
   powerNear(x, y, z, r = 48) {
     let best = 1, bd = r * r;
-    for (const d of this.devs.values()) {
-      const dd = (d.pos[0] - x) ** 2 + (d.pos[1] - y) ** 2 + (d.pos[2] - z) ** 2;
+    const L = this._list;
+    for (let i = 0; i < L.length; i++) {
+      const d = L[i], dd = (d.pos[0] - x) ** 2 + (d.pos[1] - y) ** 2 + (d.pos[2] - z) ** 2;
       if (dd < bd) { bd = dd; best = d.pw; }
     }
     return best;
+  }
+  // where the Memory Loom's halo is now (tether.js hangs the filaments from it): {c: world centre, r: radius, up: its axis}
+  // (a reused object), or null - the device at `at` is not a built Memory Loom
+  haloOf(at) {
+    const dev = Array.isArray(at) && at.length >= 3 ? this.devs.get(keyOf(at)) : null;
+    const v = dev && dev.kind === 'memory' && dev.vis;
+    if (!v || !v.haloW) return null;
+    this._halo.c = v.haloW; this._halo.r = v.haloR; this._halo.up = v.haloUp;
+    return this._halo;
+  }
+  // a slot's body frame: its world place into `out`, its yaw returned - the tile's g.sc (the server's body_at, exact), else
+  // the kind's seat; null when the slot has neither
+  seatOf(dev, s, out) {
+    const sc = dev.g && Array.isArray(dev.g.sc) ? dev.g.sc[s] : null;
+    if (Array.isArray(sc) && sc.length >= 4 && sc.every(Number.isFinite)) {
+      out.set(dev.pos[0] + 0.5 + sc[0], dev.pos[1] + sc[1], dev.pos[2] + 0.5 + sc[2]);
+      return sc[3];
+    }
+    const st = dev.K.seats[s];
+    if (!st) return null;
+    this._toWorld(dev, out.set(st[0], st[1], st[2]));
+    return dev.yaw + st[3];
+  }
+  // carried holds (CLIENT 4.5): a live occupant of a carried kind placed by the kind's own slot frame (out.p, a Vector3, and
+  // out.yaw, as KIND.slotFrame fills them); false otherwise (the snapshot's place)
+  carriedFrame(hold, out) {
+    const at = hold && Array.isArray(hold.at) ? hold.at : null;
+    const dev = at && at.length >= 3 ? this.devs.get(keyOf(at)) : null;
+    if (!dev || !dev.vis || !dev.K.carried || typeof dev.K.slotFrame !== 'function' || !out || !out.p) return false;
+    try { dev.K.slotFrame(this, dev, Math.floor(num(hold.s)), out); } catch (err) { this._fail('slotFrame ' + dev.kind, err); return false; }
+    return Number.isFinite(out.yaw) && Number.isFinite(out.p.x) && Number.isFinite(out.p.y) && Number.isFinite(out.p.z);
+  }
+  // her pose's per-slot extras (KIND.hx fills dev.hx[s] in its frame): the reused object, or null
+  holdExtras(hold) {
+    const at = hold && Array.isArray(hold.at) ? hold.at : null;
+    const dev = at && at.length >= 3 ? this.devs.get(keyOf(at)) : null;
+    return dev && dev.hx ? dev.hx[Math.floor(num(hold.s))] || null : null;
   }
 
   _remove(key) {
     const dev = this.devs.get(key);
     if (!dev) return;
     this.devs.delete(key);
+    const L = this._list, i = dev._i, last = L.length - 1;
+    if (L[i] === dev) { if (i !== last) { L[i] = L[last]; L[i]._i = i; } L.length = last; }
     this._freeVis(dev);
     this._stopSound(dev);
+  }
+
+  // ---------------------------------------------------------------------------------------------- effects
+  // an effect at a place (game.js hands every hollow_* fx to the hub, the hub to each part): the device it happened at
+  // (the nearest within 4 m of its pos whose kind has onFx) hears it - a flare, a dip, a kick of its own (light rule kept)
+  onFx(m) {
+    if (this.disposed || !m || typeof m.kind !== 'string' || !Array.isArray(m.pos) || m.pos.length < 3) return;
+    const x = Number(m.pos[0]), y = Number(m.pos[1]), z = Number(m.pos[2]);
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+    let best = null, bd = 16;
+    const L = this._list;
+    for (let i = 0; i < L.length; i++) {
+      const d = L[i];
+      if (typeof d.K.onFx !== 'function') continue;
+      const dd = Math.min((d.mid.x - x) ** 2 + (d.mid.y - y) ** 2 + (d.mid.z - z) ** 2, (d.pos[0] + 0.5 - x) ** 2 + (d.pos[1] + 0.5 - y) ** 2 + (d.pos[2] + 0.5 - z) ** 2);
+      if (dd < bd) { bd = dd; best = d; }
+    }
+    if (!best) return;
+    try { best.K.onFx(this, best, best.vis, m); } catch (err) { this._fail('fx ' + best.kind, err); }
+  }
+
+  // ---------------------------------------------------------------------------------------------- picking (CLIENT 3.12)
+  // the anchor of the nearest built device whose pick boxes the ray meets within `max` metres (big, high or hanging
+  // devices: the player clicks the body, the panel opens for the anchor; the server's distance check runs from the anchor)
+  pickDevice(ray, max = 7) {
+    if (!ray || !ray.origin || !ray.direction) return null;
+    const o = ray.origin, d = ray.direction, L = this._list;
+    let best = null, bt = max;
+    for (let i = 0; i < L.length; i++) {
+      const dev = L[i], B = dev.K.pick;
+      if (!B.length || !dev.vis || !dev.vis.grp.visible) continue;
+      if ((dev.mid.x - o.x) ** 2 + (dev.mid.y - o.y) ** 2 + (dev.mid.z - o.z) ** 2 > PICK_R * PICK_R * 4) continue;
+      // the ray in the device's frame
+      const rx = o.x - dev.ox, ry = o.y - dev.oy, rz = o.z - dev.oz;
+      const lx = rx * dev.cos - rz * dev.sin, ly = ry, lz = rx * dev.sin + rz * dev.cos;
+      const dx = d.x * dev.cos - d.z * dev.sin, dy = d.y, dz = d.x * dev.sin + d.z * dev.cos;
+      for (let b = 0; b < B.length; b++) {
+        const bx = B[b];
+        let t0 = 0, t1 = bt;
+        const slab = (p, dd, lo, hi) => {
+          if (Math.abs(dd) < 1e-9) return p >= lo && p <= hi;
+          let a = (lo - p) / dd, c = (hi - p) / dd;
+          if (a > c) { const s = a; a = c; c = s; }
+          t0 = Math.max(t0, a); t1 = Math.min(t1, c);
+          return t0 <= t1;
+        };
+        if (slab(lx, dx, bx[0], bx[3]) && slab(ly, dy, bx[1], bx[4]) && slab(lz, dz, bx[2], bx[5]) && t0 < bt) { bt = t0; best = dev; }
+      }
+    }
+    return best ? { pos: best.pos.slice(), kind: best.kind, dist: bt } : null;
   }
 
   // ---------------------------------------------------------------------------------------------- every frame
@@ -1339,19 +2254,44 @@ export class DeviceVisuals {
     this.frameN++;
     const cam = camera || (g.admin && g.admin.camOn ? g.admin.camera : g.camera);
     if (!cam) return;
+    const f = this._f;
+    f.dt0 = Math.min(0.1, Math.max(0, dt)); f.dt = 0; f.t = this.time; f.full = true; f.occ = NONE; f.cam = cam; f.tier = 0; f.tend = null;
+    this._frameRate(f.dt0);
     this._shared(cam);
+    if (this.decks && this.decks.update) { try { this.decks.update(cam); } catch (err) { this._fail('decks', err); } }
     this._valT -= dt;
     if (this._valT <= 0) { this._valT = 0.5; try { this._validate(); } catch (err) { this._fail('validate', err); } }
     try { this._indexOcc(); } catch (err) { this._fail('occupants', err); }
-    const f = { dt0: Math.min(0.1, Math.max(0, dt)), dt: 0, t: this.time, full: true, occ: NONE, cam };
-    for (const dev of this.devs.values()) {
+    // 1. where each device stands: its distance, whether it is seen, its tier; the build queue
+    const L = this._list, bq = this._bq;
+    bq.length = 0;
+    for (let i = 0; i < L.length; i++) { try { this._scan(L[i], f, cam); } catch (err) { this._fail('device ' + L[i].kind, err); } }
+    // 2. builds within the budget, nearest first (and one kind merged ahead of need on a fast frame)
+    try { this._builds(f); } catch (err) { this._fail('build', err); }
+    // 3. each built device
+    for (let i = 0; i < L.length; i++) {
+      const dev = L[i];
+      if (!dev.vis) continue;
       try { this._updateDev(dev, f, cam); } catch (err) { this._fail('device ' + dev.kind, err); }
     }
     f.dt = f.dt0;
+    const BL = this._batchList;
+    for (let i = 0; i < BL.length; i++) BL[i].flush(this._batchSeen(BL[i]));
+    try { this.imp.update(f.dt0); } catch (err) { this._fail('impostors', err); }
+    if (this.standins && this.standins.flush) { try { this.standins.flush(this); } catch (err) { this._fail('standins', err); } }
     this._updateBelts(f, cam);
-    for (const gu of this.gullets.values()) { try { this._updateGullet(gu, f, cam); } catch (err) { this._fail('gullet', err); } }
+    this.gullets.forEach(this._gulletEach);
+    try { this._lamps(f, cam); } catch (err) { this._fail('lamps', err); }
     try { this._sounds(f, cam); } catch (err) { this._fail('sound', err); }
     try { const w = g.ui && g.ui.find && g.ui.find(PANEL_KIND); if (w && w.obj && w.obj.tick) w.obj.tick(dt); } catch (err) { this._fail('panel', err); }
+  }
+
+  // the fallback LOD step (audit 3.4): while frames take over 22 ms (smoothed) the hero kinds' near and far radii shrink,
+  // down to 60 %, a tenth a second; fast frames let them grow back
+  _frameRate(dt) {
+    this._dtS += (dt - this._dtS) * 0.05;
+    if (this._dtS > SLOW_DT) this.lodScale = Math.max(LOD_MIN, this.lodScale - 0.1 * dt);
+    else if (this._dtS < SLOW_DT * 0.8) this.lodScale = Math.min(1, this.lodScale + 0.05 * dt);
   }
 
   // the world's light, fog and cutaway as the terrain has them this frame (one write for every material)
@@ -1359,37 +2299,60 @@ export class DeviceVisuals {
     const U = this.U, w = this.game.world, sh = w && w.materials && w.materials.shared;
     U.uTime.value = this.time % 3600;
     if (sh) {
-      for (const k of ['uDaylight', 'uMinLight', 'uFogNear', 'uFogFar', 'uHaze', 'uCut']) if (sh[k]) U[k].value = sh[k].value;
-      for (const k of ['uAmbColor', 'uSunColor', 'uFogColor']) if (sh[k]) U[k].value.copy(sh[k].value);
+      if (sh.uDaylight) U.uDaylight.value = sh.uDaylight.value;
+      if (sh.uMinLight) U.uMinLight.value = sh.uMinLight.value;
+      if (sh.uFogNear) U.uFogNear.value = sh.uFogNear.value;
+      if (sh.uFogFar) U.uFogFar.value = sh.uFogFar.value;
+      if (sh.uHaze) U.uHaze.value = sh.uHaze.value;
+      if (sh.uCut) U.uCut.value = sh.uCut.value;
+      if (sh.uAmbColor) U.uAmbColor.value.copy(sh.uAmbColor.value);
+      if (sh.uSunColor) U.uSunColor.value.copy(sh.uSunColor.value);
+      if (sh.uFogColor) U.uFogColor.value.copy(sh.uFogColor.value);
       if (sh.uSunDir) U.uSunDir.value.copy(sh.uSunDir.value);
     }
     const r = this.game.renderer, el = r && r.domElement;
     if (el && el.height) U.uPx.value = el.height / 2 / Math.tan(((cam.fov || 60) * Math.PI / 180) / 2);
   }
 
-  // who is held where: the people whose newest snapshot holds them at an anchor (several on the wheel)
+  // who is held where: the people whose newest snapshot holds them at an anchor (several on the wheel), in slot order -
+  // lists kept per anchor and stamped with the frame (nothing made once each anchor has its list); and the Hollow at work
   _indexOcc() {
-    const occ = this._occ;
-    occ.clear();
     const ents = this.game.entities;
     if (!ents || !ents.map) return;
-    for (const e of ents.map.values()) {
-      const h = e.last && e.last.hold;
-      if (!h || !Array.isArray(h.at) || h.at.length < 3) continue;
-      const k = keyOf(h.at);
-      const list = occ.get(k);
-      if (list) list.push(e); else occ.set(k, [e]);
-    }
-    for (const list of occ.values()) if (list.length > 1) list.sort((a, b) => num(a.last.hold.s) - num(b.last.hold.s));
+    ents.map.forEach(this._occEach);
   }
+  _occEach(e) {
+    const s = e.last;
+    const h = s && s.hold;
+    if (h && Array.isArray(h.at) && h.at.length >= 3) this._index(this._occ, e, h.at, num(h.s));
+    const td = s && s.tend;
+    if (td && Array.isArray(td.at) && td.at.length >= 3) this._index(this._tend, e, td.at, 0);
+  }
+  _index(map, e, at, s) {
+    const x = Math.floor(at[0]), y = Math.floor(at[1]), z = Math.floor(at[2]);
+    if (!(e._hk && e._hx === x && e._hy === y && e._hz === z && e._hm === map)) { e._hk = x + ',' + y + ',' + z; e._hx = x; e._hy = y; e._hz = z; e._hm = map; }
+    let list = map.get(e._hk);
+    if (!list) { list = []; list.f = -1; map.set(e._hk, list); }
+    if (list.f !== this.frameN) { list.f = this.frameN; list.length = 0; }
+    // (in slot order, by insertion: nothing sorted, nothing made)
+    let i = list.length;
+    list.push(e);
+    while (i > 0 && num(list[i - 1].last.hold && list[i - 1].last.hold.s) > s) { list[i] = list[i - 1]; i--; }
+    list[i] = e;
+  }
+  _occOf(key) { const l = this._occ.get(key); return l && l.f === this.frameN ? l : NONE; }
+  _tendOf(key) { const l = this._tend.get(key); return l && l.f === this.frameN && l.length ? l[0] : null; }
 
   // every half second: devices whose block is gone are forgotten (a chunk not loaded only after a while: a state for a
-  // chunk still on its way must survive until it comes); the light each one stands in
+  // chunk still on its way must survive until it comes); the light each one stands in; the decks (a plan arrived late)
   _validate() {
     const w = this.game.world, p = this.game.player;
     if (!w) return;
-    for (const dev of [...this.devs.values()]) {
-      const [x, y, z] = dev.pos;
+    const L = this._list;
+    for (let i = L.length - 1; i >= 0; i--) {
+      const dev = L[i];
+      if (!dev) continue;
+      const x = dev.pos[0], y = dev.pos[1], z = dev.pos[2];
       const id = w.get(x, y, z);
       if (id === -1) {
         dev.miss += 0.5;
@@ -1400,67 +2363,212 @@ export class DeviceVisuals {
       dev.miss = 0;
       if (this.kindOf.get(id) !== dev.kind) { dev.gone += 0.5; if (dev.gone > 1.5) this._remove(dev.key); continue; }
       dev.gone = 0;
+      if (this.decks && this.decks.deckOf) {
+        const dk = Math.floor(num(this.decks.deckOf(dev), 0)), wl = this.decks.wellOf ? this.decks.wellOf(dev) || null : null;
+        if (dk !== dev.deck) { dev.deck = dk; if (dev.bat) dev.bat.remove(dev); this._bkey(dev); }
+        dev.well = wl;
+      }
       if (dev.vis) this._light(dev);
     }
-    for (const [k, bc] of [...this.beltChunks]) {
-      const c = w.chunk && w.chunk(bc.cx, bc.cz);
-      if (!c || !c.ids) { this._freeBelts(bc); this.beltChunks.delete(k); }
-      else if (bc.vis) bc.light = this._lightAt(bc.mid[0], bc.mid[1], bc.mid[2]);
-    }
-    for (const gu of [...this.gullets.values()]) {
-      const id = w.get(gu.pos[0], gu.pos[1], gu.pos[2]);
-      if (id === -1 ? (p && p.pos && Math.hypot(gu.pos[0] - p.pos[0], gu.pos[2] - p.pos[2]) > 200) : id !== this.gulletId) this._removeGullet(gu.key);
-    }
+    // (anchors nobody is held at any more: their lists let go)
+    this._occ.forEach(this._pruneEach);
+    this._tend.forEach(this._pruneEach);
+    this.beltChunks.forEach(this._beltValEach);
+    this.gullets.forEach(this._gulletValEach);
   }
 
-  _lightAt(x, y, z) {
+  // the light at a cell (its six neighbours' best, as the terrain lights a face), into out [sky, block] 0..1
+  _lightAt(x, y, z, out) {
     const w = this.game.world;
-    if (!w || !w.lightAt) return [1, 0];
+    if (!w || !w.lightAt) { out[0] = 1; out[1] = 0; return out; }
     let sky = 0, blk = 0;
-    for (const [dx, dy, dz] of [[0, 0, 0], [1, 0, 0], [-1, 0, 0], [0, 0, 1], [0, 0, -1], [0, 1, 0]]) {
-      const L = w.lightAt(x + dx, y + dy, z + dz);
-      if (L) { sky = Math.max(sky, L[0]); blk = Math.max(blk, L[1]); }
+    for (let i = 0; i < LIGHT_OFF.length; i += 3) {
+      const L = w.lightAt(x + LIGHT_OFF[i], y + LIGHT_OFF[i + 1], z + LIGHT_OFF[i + 2]);
+      if (L) { if (L[0] > sky) sky = L[0]; if (L[1] > blk) blk = L[1]; }
     }
-    return [sky / 15, blk / 15];
+    out[0] = sky / 15; out[1] = blk / 15;
+    return out;
   }
-  _light(dev) { dev.light = this._lightAt(dev.mid.x, dev.mid.y, dev.mid.z); }
+  _light(dev) { this._lightAt(dev.mid.x, dev.mid.y, dev.mid.z, dev.light); }
 
-  _updateDev(dev, f, cam) {
-    const dist = cam.position.distanceTo(dev.mid);
-    if (dist > FREE_R) { dev.far += f.dt0; if (dev.far > 3 && dev.vis) this._freeVis(dev); } else dev.far = 0;
-    if (!dev.vis) {
-      if (dist > BUILD_R || !this._blockOk(dev)) return;
-      this._buildVis(dev);
-    }
-    const v = dev.vis;
-    // the F6 cutaway: hidden whole only when even its lowest part is above the cut (the shaders cut the rest, as the terrain)
+  // the cutaway (F6) hides a device whole only when even its lowest part is above the cut (the shaders cut the rest)
+  _cutHides(dev) {
     const adm = this.game.admin;
-    const K = KIND[dev.kind];
-    const cut = !!(adm && adm.cutAt && dev.pos[1] + (K.low || 0) >= adm.cutAt() + 0.5);
-    const show = dist <= LOD_ANY && !cut;
-    v.grp.visible = show;
-    if (!show) { v.att.visible = false; return; }
-    const full = dist <= LOD_FULL;
-    v.att.visible = full;
-    // the hive's power: everything dims as it fails, and a failing hive's light falters (smoothly: flickerAt)
+    return !!(adm && adm.cutAt && dev.pos[1] + dev.K.low >= adm.cutAt() + 0.5);
+  }
+
+  // 1. a device's distance and tier (CLIENT 3.4): edges `full`, `any`, `imp` (a hero kind's shrunk by lodScale), each moved
+  // only 2 m past it; the far timers; the build queue
+  _scan(dev, f, cam) {
+    const K = dev.K, L0 = K._lod, R = dev.lodR;
+    const s = K.tier === 'hero' ? this.lodScale : 1;
+    R.full = L0.full * s; R.any = Math.max(R.full, L0.any * s); R.imp = L0.imp;
+    const d = dev.dist = cam.position.distanceTo(dev.mid);
+    dev.see = this.decks && this.decks.visible ? this.decks.visible(dev) !== false : true;
+    // the tier, with hysteresis
+    let t = dev.tierN;
+    const e0 = R.full, e1 = R.any, e2 = Math.max(R.imp, R.any);
+    if (!dev.see) t = 3;
+    else {
+      if (t > 3) t = 3;
+      for (;;) {
+        const out = t === 0 ? e0 : t === 1 ? e1 : t === 2 ? e2 : Infinity;
+        if (t < 3 && d > out + HYST) { t++; continue; }
+        const inner = t === 1 ? e0 : t === 2 ? e1 : t === 3 ? e2 : -Infinity;
+        if (t > 0 && d < inner - HYST) { t--; continue; }
+        break;
+      }
+    }
+    dev.tierN = t;
+    // freed after 3 s beyond `free`, or 20 s unseen (deck culling)
+    if (d > L0.free) { dev.far += f.dt0; if (dev.far > FREE_T && dev.vis) this._freeVis(dev); } else dev.far = 0;
+    if (!dev.see) { dev.hid += f.dt0; if (dev.hid > HIDDEN_T && dev.vis) this._freeVis(dev); } else dev.hid = 0;
+    // the batch it could share: counted this frame (the decision reads last frame's count)
+    const bc = dev.bc;
+    if (bc) { if (bc.f !== this.frameN) { bc.f = this.frameN; bc.prev = bc.cur; bc.cur = 0; } if (t <= 1 && dev.see) bc.cur++; }
+    // geometry merged ahead of need (within 160 m), the build queue (within `build`, seen)
+    if (d <= WARM_R && !this._kgeo[dev.kind]) this._warm.add(dev.kind);
+    if (!dev.vis && dev.see && d <= L0.build && t <= 1) this._bq.push(dev);
+  }
+
+  // 2. builds (CLIENT 3.8): the nearest first, at most 6 a frame and at most 3 ms (at least one); a kind whose static
+  // geometry is not merged yet counts double and is taken only as the frame's first build; one kind merged ahead of need
+  // on a fast frame (the largest by its triangles first)
+  _builds(f) {
+    const bq = this._bq;
+    let n = 0, made = 0;
+    const t0 = bq.length ? now() : 0;
+    while (bq.length && n < BUILD_N) {
+      let bi = 0;
+      for (let i = 1; i < bq.length; i++) if (bq[i].dist < bq[bi].dist) bi = i;
+      const dev = bq[bi];
+      bq[bi] = bq[bq.length - 1]; bq.length--;
+      if (!this._blockOk(dev)) continue;
+      const cold = !this._kgeo[dev.kind];
+      if (cold && n > 0) continue;                                         // (next frame: a merge counts double)
+      this._buildVis(dev);
+      made++;
+      n += cold ? 2 : 1;
+      if (now() - t0 > BUILD_MS) break;
+    }
+    this.stats.frameBuilds = made;
+    this.stats.builds += made;
+    if (this._warm.size && f.dt0 < FAST_DT && made === 0) {
+      let best = null, bt = -1;
+      for (const k of this._warm) { const tr = KIND[k]._budget.tris; if (tr > bt) { bt = tr; best = k; } }
+      if (best) { try { this._mergeKind(best); } catch (err) { this._warm.delete(best); this._fail('merge ' + best, err); } }
+    }
+  }
+
+  // the power a device draws on: everything dims as the hive fails and a failing hive's light falters (flickerAt);
+  // broken or dormant, dark; the Looks' light intensity; the glows moved at most 0.2 a frame
+  _power(dev) {
     const pw = dev.pw;
     const fail = clamp((0.3 - pw) / 0.3);
-    const falter = fail > 0 ? 1 - fail * (1 - DP.flickerAt(this.time * 0.6, dev.seed)) : 1;
+    const falter = fail > 0 ? 1 - fail * (1 - flick(this.time * 0.6, dev.seed)) : 1;
     dev.pwK = (0.25 + 0.75 * pw) * falter;
-    if (dev.cfg.glow !== dev.glowHex) { dev.glowHex = dev.cfg.glow; setHex(dev.u.uGlowC, dev.cfg.glow); }
-    dev.glowK = toward(dev.glowK, dev.pwK, 0.2);
+    const dark = dev.st.broken || dev.st.dorm ? 0.1 : 1;
+    dev.glowK = toward(dev.glowK, dev.pwK * dev.look.lightK * dark, 0.2);
     dev.u.uGlowI = toward(dev.u.uGlowI, 0.4 * dev.glowK, 0.2);
     dev.u.uLL.set(dev.light[0], dev.light[1], pw);
+  }
+
+  // 3. a built device (CLIENT 3.3 step 7): visibility by tier, the far model, power and glow, its batch row, its slots,
+  // then the kind's frame at its cadence (every frame near, every third far)
+  _updateDev(dev, f, cam) {
+    const v = dev.vis, K = dev.K, tier = dev.tierN;
+    const show = tier <= 1 && dev.see && !this._cutHides(dev);
+    if (v.grp.visible !== show) v.grp.visible = show;
+    if (!show) {
+      v.att.visible = false;
+      if (dev.bat) dev.bat.remove(dev);
+      if (this.standins && this.standins.hide) this.standins.hide(this, dev);
+      v.shown = -1;
+      return;
+    }
+    const full = tier === 0;
+    if (v.shown !== tier) {
+      v.shown = tier;
+      for (let i = 0; i < v.nears.length; i++) v.nears[i].visible = full;
+      this._applyStatics(dev, v);
+    }
+    v.att.visible = full;
+    this._power(dev);
     if (!K.ownGlow) v.gdv.uI = toward(v.gdv.uI, 0.8 * dev.glowK, 0.2);
-    // far: animated every third frame (with the time gone by)
+    if (dev.lookDirty) this._applyLooks(dev, v);
+    // the generic states (CLIENT 6.0): growing into its alcove (scaled from its root), a fault (an amber ember, a stutter)
+    const gr = dev.st.gr !== undefined ? c01(dev.st.gr) : (dev.st.dorm ? 0.35 : 1);
+    dev.sm.gr += (gr - dev.sm.gr) * (1 - Math.exp(-f.dt0 * 1.5));
+    const sc = 0.35 + 0.65 * dev.sm.gr;
+    if (Math.abs(v.grp.scale.x - sc) > 1e-4) v.grp.scale.setScalar(sc);
+    const fault = !!dev.st.fault && !dev.st.broken;
+    v.ember.visible = fault && full;
+    if (fault) {
+      v.emberDv.uI = toward(v.emberDv.uI, 0.5 * dev.glowK * DP.pulseWave(this.time * TAU * 0.5), 0.2);
+      if (full) this._face(v.ember, v.grp, cam);
+    }
+    // its row in the batch of its kind and deck (with at least BATCH_MIN devices to share it), its own meshes otherwise
+    if (K.batch) this._batchRow(dev, v, tier);
+    // the frame: far ones every third frame (with the time gone by); broken: frozen where it stopped; growing: not before
+    // it is nearly grown
     v.acc += f.dt0;
-    if (!full && (this.frameN + (dev.seed & 3)) % 3) return;
-    f.dt = Math.min(0.3, v.acc);
+    if (dev.st.broken || dev.sm.gr < 0.95 || (!full && (this.frameN + (dev.seed & 3)) % 3)) { if (dev.bat) dev.bat.set(dev); return; }
+    f.dt = Math.min(0.3, v.acc) * (fault ? 0.55 + 0.45 * flick(this.time * 0.5, dev.seed) : 1);
     v.acc = 0;
     f.full = full;
-    f.occ = this._occ.get(dev.key) || NONE;
+    f.tier = tier;
+    f.occ = this._occOf(dev.key);
+    f.tend = this._tendOf(dev.key);
+    const slots = dev.slots;
+    for (let s = 0; s < SLOTS_MAX; s++) slots[s] = null;
+    for (let i = 0; i < f.occ.length; i++) { const e = f.occ[i], s = Math.floor(num(e.last.hold.s)); if (s >= 0 && s < SLOTS_MAX && !slots[s]) slots[s] = e; }
     K.frame(this, dev, v, f);
+    if (dev.bat) dev.bat.set(dev);
+    if (this.standins && this.standins.device) this.standins.device(this, dev, f);
   }
+
+  // the static parts at the tier's quality (the far part in L1, if the kind has one: a material it lacks is not drawn)
+  // and the batched part hidden while the batch draws it
+  _applyStatics(dev, v) {
+    const far = v.shown === 1 && dev.K.far, kg = this._kg(dev.kind), kf = this._kgeoFar[dev.kind] || kg;
+    for (let i = 0; i < v.statics.length; i++) {
+      const s = v.statics[i];
+      const geo = far ? (kf[s.part] && kf[s.part][s.mat]) : (kg[s.part] && kg[s.part][s.mat]);
+      const batched = !!dev.bat && s.part === 'base';
+      s.mesh.visible = !!geo && !batched;
+      if (geo && s.mesh.geometry !== geo) s.mesh.geometry = geo;
+    }
+  }
+
+  // a batched kind's row: in the deck's batch of its far part (L1) or base (L0) when at least BATCH_MIN devices could share
+  // it, else none (its own meshes draw it)
+  _batchRow(dev, v, tier) {
+    const want = dev.bc && dev.bc.prev >= BATCH_MIN ? (tier === 1 && dev.K.far ? 'far' : 'base') : null;
+    const cur = dev.bat ? dev.bat.part : null;
+    if (want === cur) return;
+    if (dev.bat) dev.bat.remove(dev);
+    if (want) { const b = this._batch(dev, want); if (b) b.add(dev); }
+    this._applyStatics(dev, v);
+  }
+  _batch(dev, part) {
+    const key = dev.bkey + '|' + part;
+    let b = this._batches.get(key);
+    if (!b) {
+      const geos = part === 'far' ? (this._kgeoFar[dev.kind] || {}).base : (this._kgeo[dev.kind] || {}).base;
+      if (!geos) return null;
+      const lit = {};
+      for (const mat in geos) if (LIT_FAM.has(mat) || mat === 'glow') lit[mat] = geos[mat];
+      b = new KindBatch(this, key, dev.kv, part, dev.deck || 0, lit);
+      this._batches.set(key, b);
+      this._batchList.push(b);
+      // (its twin made with it: a device going far never makes a batch in steady state)
+      const twin = part === 'far' ? 'base' : 'far';
+      if (dev.K.far && !this._batches.has(dev.bkey + '|' + twin)) this._batch(dev, twin);
+    }
+    return b;
+  }
+  // a batch is drawn when its deck is seen (deck culling: every deck without a plan)
+  _batchSeen(b) { return !this.decks || !this.decks.deckSeen || this.decks.deckSeen(b.deck) !== false; }
 
   _blockOk(dev) {
     const w = this.game.world;
@@ -1470,22 +2578,28 @@ export class DeviceVisuals {
   _buildVis(dev) {
     const g = new THREE.Group();
     g.name = 'hdev ' + dev.kind + ' ' + dev.key;
-    g.position.set(dev.pos[0] + 0.5, dev.pos[1], dev.pos[2] + 0.5);
+    g.position.set(dev.ox, dev.oy, dev.oz);
     g.rotation.y = dev.yaw;
     this.group.add(g);
     const att = new THREE.Group();                                        // (in world space: what follows the occupant's joints)
     att.name = 'hdev-att ' + dev.key;
     this.group.add(att);
-    const v = dev.vis = { grp: g, att, own: [], acc: 0, gdv: { uColor: dev.u.uGlowC, uI: 0 } };
+    const v = dev.vis = { grp: g, att, own: [], statics: [], nears: [], membs: [], acc: 0, shown: -1, gdv: { uColor: dev.u.uGlowC, uI: 0 }, ember: null, emberDv: null };
     this._light(dev);
     this._own = v.own;                                                    // (what is made now is this device's own)
     try {
       this._static(dev, v, 'base', g);
-      KIND[dev.kind].build(this, dev, v);
+      dev.K.build(this, dev, v);
+      v.emberDv = { uColor: rawCol(1.0, 0.6, 0.2), uI: 0 };
+      v.ember = this._mesh(this.S.g.ember, this.S.m.glowSoft, v.emberDv, g);
+      v.ember.position.set(dev.K.at[0], dev.K.at[1], dev.K.at[2]);
+      v.ember.visible = false;
+      v.ember.renderOrder = 11;
     } finally { this._own = null; }
+    dev.lookDirty = true;
   }
 
-  // a kind's static part as meshes (shared geometry, shared materials; this device's values)
+  // a kind's static part as meshes (shared geometry, shared materials; this device's values), recorded for the far model
   _static(dev, v, part, parent) {
     const kg = this._kg(dev.kind)[part];
     if (!kg) return;
@@ -1494,7 +2608,24 @@ export class DeviceVisuals {
       if (!material) continue;
       const m = this._mesh(kg[mat], material, mat === 'glow' ? v.gdv : dev.u, parent);
       if (mat === 'glow') m.renderOrder = 10;
+      v.statics.push({ mesh: m, part, mat });
     }
+  }
+  // a group of living parts shown only near (L0): hidden with the device's far model
+  _nearGroup(v, parent) {
+    const g = new THREE.Group();
+    g.name = 'near';
+    parent.add(g);
+    v.nears.push(g);
+    return g;
+  }
+  // a membrane the Looks reach (its translucency and vein colour; its own values kept); animA: the kind sets uAlpha itself
+  // (times dv.aK)
+  _memb(v, dv, animA = false) {
+    dv.a0 = dv.uAlpha; dv.aK = 1; dv.animA = animA;
+    if (dv.uVeinC && dv.uVeinC.isColor) dv.v0 = dv.uVeinC.clone();
+    v.membs.push(dv);
+    return dv;
   }
 
   _mesh(geo, mat, dv, parent) {
@@ -1516,6 +2647,25 @@ export class DeviceVisuals {
     if (this._own) this._own.push(m);
     if (parent) parent.add(m);
     return m;
+  }
+
+  // n flex tubes in one mesh (CLIENT 1.4: biomech.flexTubes, rewritten in place - nothing made after this): cords, hoses,
+  // threads, the halo's arms; and n camera-facing ribbons (biomech.ribbonStrips): sparks, bolts, arcs
+  _flex(n, seg, radial, mat, dv, parent) {
+    const fl = flexTubes(n, seg, radial);
+    const m = this._mesh(fl.geometry, mat, dv, parent);
+    m.frustumCulled = false;
+    fl.mesh = m;
+    if (this._own) this._own.push(fl.geometry);
+    return fl;
+  }
+  _ribbons(n, seg, mat, dv, parent) {
+    const rb = ribbonStrips(n, seg);
+    const m = this._mesh(rb.geometry, mat, dv, parent);
+    m.frustumCulled = false;
+    rb.mesh = m;
+    if (this._own) this._own.push(rb.geometry);
+    return rb;
   }
 
   // soft points of light (their own small geometry: positions per frame)
@@ -1555,22 +2705,45 @@ export class DeviceVisuals {
   _freeVis(dev) {
     const v = dev.vis;
     if (!v) return;
+    if (dev.bat) dev.bat.remove(dev);
+    if (this.standins && this.standins.hide) { try { this.standins.hide(this, dev); } catch (err) { this._fail('standins', err); } }
     dev.vis = null;
     this.group.remove(v.grp);
     this.group.remove(v.att);
     // (shared geometries and materials stay; what is this device's own goes)
-    for (const o of v.own) { if (o.isInstancedMesh) o.dispose(); else if (o.isPoints) o.geometry.dispose(); }
+    for (const o of v.own) { if (o.isInstancedMesh) o.dispose(); else if (o.isPoints) o.geometry.dispose(); else if (o.isBufferGeometry) o.dispose(); }
+  }
+
+  // what a device draws now (for the tests and the gallery): its own draws and triangles (visible meshes under its group
+  // and attachments) and, batched, the batch it shares
+  _drawStats(dev) {
+    const v = dev.vis, out = { draws: 0, tris: 0, batched: !!dev.bat, batchTris: 0 };
+    if (!v) return out;
+    const walk = (o) => {
+      if (!o.visible) return;
+      if ((o.isMesh || o.isPoints) && o.geometry) {
+        const geo = o.geometry, n = geo.index ? geo.index.count : (geo.attributes.position ? geo.attributes.position.count : 0);
+        const inst = o.isInstancedMesh ? o.count : 1;
+        const range = geo.drawRange && Number.isFinite(geo.drawRange.count) ? Math.min(n, geo.drawRange.count) : n;
+        if (inst > 0 && range > 0) { out.draws++; if (o.isMesh) out.tris += range / 3 * inst; }
+      }
+      for (let i = 0; i < o.children.length; i++) walk(o.children[i]);
+    };
+    walk(v.grp); walk(v.att);
+    if (dev.bat) for (const m of dev.bat.meshes) out.batchTris += (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3;
+    out.tris = Math.round(out.tris); out.batchTris = Math.round(out.batchTris);
+    return out;
   }
 
   // ---------------------------------------------------------------------------------------------- helpers for the kinds
   _toWorld(dev, p) {
     const x = p.x, z = p.z;
-    return p.set(dev.pos[0] + 0.5 + x * dev.cos + z * dev.sin, dev.pos[1] + p.y, dev.pos[2] + 0.5 - x * dev.sin + z * dev.cos);
+    return p.set(dev.ox + x * dev.cos + z * dev.sin, dev.oy + p.y, dev.oz - x * dev.sin + z * dev.cos);
   }
   _toWorldDir(dev, p) { const x = p.x, z = p.z; return p.set(x * dev.cos + z * dev.sin, p.y, -x * dev.sin + z * dev.cos); }
   _toLocal(dev, w, out) {
-    const x = w.x - dev.pos[0] - 0.5, z = w.z - dev.pos[2] - 0.5;
-    return out.set(x * dev.cos - z * dev.sin, w.y - dev.pos[1], x * dev.sin + z * dev.cos);
+    const x = w.x - dev.ox, z = w.z - dev.oz;
+    return out.set(x * dev.cos - z * dev.sin, w.y - dev.oy, x * dev.sin + z * dev.cos);
   }
   // a person's model ready to read joints from (its world matrices brought up to date this frame), or null
   _model(e) {
@@ -1580,6 +2753,8 @@ export class DeviceVisuals {
     if (!m.s) m.s = (m.dims && m.dims.s) || 0.056;
     return m;
   }
+  // metres per skin pixel of her head (a true form's smaller head: its joint's own scale)
+  _headScale(m) { const k = m.j.head.scale && Number.isFinite(m.j.head.scale.x) ? m.j.head.scale.x : 1; return m.s * (k > 0 ? k : 1); }
   // the light the device throws on its occupant (only ever raised: the world's own light is the floor)
   _raise(m, L) {
     if (!m || !m.setLight || !(L > (m.lightF || 0))) return;
@@ -1623,14 +2798,14 @@ export class DeviceVisuals {
   _cuffPoints(m, v) {
     const B = m.B, j = m.j, s = m.s;
     const pts = v.pts || (v.pts = [0, 1, 2, 3].map(() => ({ pos: new THREE.Vector3(), quat: new THREE.Quaternion(), r: 0.05 })));
-    const set = (i, joint, ly, r) => { const c = pts[i]; joint.localToWorld(c.pos.set(0, ly, 0)); joint.getWorldQuaternion(c.quat); c.r = r; };
     const ra = (Math.max(B.armW, B.armD) / 2 + 0.45) * s, rl = (Math.max(B.shinW, B.shinD) / 2 + 0.45) * s;
-    set(0, j.elbowL, -B.lowerArm + 1.6, ra);
-    set(1, j.elbowR, -B.lowerArm + 1.6, ra);
-    set(2, j.kneeL, -B.shinLen + 1.5, rl);
-    set(3, j.kneeR, -B.shinLen + 1.5, rl);
+    this._cuff(pts[0], j.elbowL, -B.lowerArm + 1.6, ra);
+    this._cuff(pts[1], j.elbowR, -B.lowerArm + 1.6, ra);
+    this._cuff(pts[2], j.kneeL, -B.shinLen + 1.5, rl);
+    this._cuff(pts[3], j.kneeR, -B.shinLen + 1.5, rl);
     return pts;
   }
+  _cuff(c, joint, ly, r) { joint.localToWorld(c.pos.set(0, ly, 0)); joint.getWorldQuaternion(c.quat); c.r = r; }
   // the floor under a hanging device: the top of the first solid block below it (else `max` blocks down)
   _floorBelow(dev, from, max) {
     const w = this.game.world, T = this.game.reg && this.game.reg.blocks;
@@ -1670,18 +2845,16 @@ export class DeviceVisuals {
 
   _updateBelts(f, cam) {
     const adm = this.game.admin;
-    const cutY = adm && adm.cutAt ? adm.cutAt() : Infinity;
-    for (const bc of this.beltChunks.values()) {
-      try { this._updateBeltChunk(bc, f, cam, cutY); } catch (err) { this._fail('belts', err); }
-    }
+    this._cutY = adm && adm.cutAt ? adm.cutAt() : Infinity;
+    this.beltChunks.forEach(this._beltEach);
   }
 
   _updateBeltChunk(bc, f, cam, cutY) {
     const dist = Math.hypot(bc.mid[0] - cam.position.x, bc.mid[1] - cam.position.y, bc.mid[2] - cam.position.z);
-    if (dist > FREE_R + 12) { if (bc.vis) this._freeBelts(bc); return; }
+    if (dist > 92) { if (bc.vis) this._freeBelts(bc); return; }
     if (!bc.vis || bc.dirty) this._buildBelts(bc);
     const v = bc.vis;
-    v.mesh.visible = dist <= LOD_ANY + 12 && bc.mid[1] - 1 < cutY + 0.5;
+    v.mesh.visible = dist <= 84 && bc.mid[1] - 1 < cutY + 0.5;
     if (!v.mesh.visible) return;
     // the tread runs at the items' pace (1.5 blocks/s) while the hive has power: slowing, then stopping, as it fails
     const pw = this.powerNear(bc.mid[0], bc.mid[1], bc.mid[2]);
@@ -1712,7 +2885,7 @@ export class DeviceVisuals {
     mesh.renderOrder = 1;
     this.group.add(mesh);
     bc.vis = { mesh, dv };
-    bc.light = this._lightAt(bc.mid[0], bc.mid[1], bc.mid[2]);
+    this._lightAt(bc.mid[0], bc.mid[1], bc.mid[2], bc.light);
   }
 
   _freeBelts(bc) {
@@ -1725,14 +2898,14 @@ export class DeviceVisuals {
   _updateGullet(gu, f, cam) {
     const [x, y, z] = gu.pos;
     const dist = Math.hypot(x + 0.5 - cam.position.x, y + 1 - cam.position.y, z + 0.5 - cam.position.z);
-    if (dist > FREE_R) { gu.far += f.dt; if (gu.far > 3 && gu.vis) this._freeGullet(gu); return; }
+    if (dist > 80) { gu.far += f.dt; if (gu.far > 3 && gu.vis) this._freeGullet(gu); return; }
     gu.far = 0;
     if (!gu.vis) {
-      if (dist > BUILD_R || !this.game.world || this.game.world.get(x, y, z) !== this.gulletId) return;
+      if (dist > 64 || !this.game.world || this.game.world.get(x, y, z) !== this.gulletId) return;
       const g = new THREE.Group();
       g.position.set(x + 0.5, y + 1, z + 0.5);
       const pw = this.powerNear(x, y, z);
-      const L = this._lightAt(x, y + 1, z);
+      const L = this._lightAt(x, y + 1, z, [0, 0]);
       const dv = { uLL: new THREE.Vector3(L[0], L[1], pw), uGlowC: hexCol(HIVE_GLOW), uGlowI: 0 };
       const lips = this._mesh(this.S.g.lips, this.S.m.flesh, dv, g);
       const throat = this._mesh(this.S.g.throatDisc, this.S.m.throat, dv, g);
@@ -1741,7 +2914,7 @@ export class DeviceVisuals {
       gu.vis = { grp: g, lips, dv };
     }
     const adm = this.game.admin;
-    gu.vis.grp.visible = dist <= LOD_ANY && !(adm && adm.cutAt && y >= adm.cutAt() + 0.5);
+    gu.vis.grp.visible = dist <= 72 && !(adm && adm.cutAt && y >= adm.cutAt() + 0.5);
     // a slow swallow: the lips close a little and open again every four seconds or so
     gu.ph = (gu.ph + f.dt * TAU / 4.2) % TAU;
     const sq = Math.max(0, Math.sin(gu.ph)) ** 2;
@@ -1750,29 +2923,83 @@ export class DeviceVisuals {
   _removeGullet(key) { const gu = this.gullets.get(key); if (!gu) return; this.gullets.delete(key); this._freeGullet(gu); }
   _freeGullet(gu) { if (!gu.vis) return; this.group.remove(gu.vis.grp); gu.vis = null; }
 
+  // ---------------------------------------------------------------------------------------------- lamps (CLIENT 2.5)
+  // the six nearest lamps (kinds with `lamp(D, dev, out)`: the Vigils) within 40 m light every device surface (uLamps):
+  // chosen every quarter second, each written every frame through stepLamp (at most 0.2 a frame; a slot fades out before
+  // it moves); none near: the slots fade to dark
+  _lamps(f, cam) {
+    const U = this.U, sel = this._lampDev;
+    this._lampT -= f.dt0;
+    if (this._lampT <= 0) {
+      this._lampT = 0.25;
+      for (let i = 0; i < LAMPS; i++) sel[i] = null;
+      const L = this._list;
+      for (let i = 0; i < L.length; i++) {
+        const d = L[i];
+        if (typeof d.K.lamp !== 'function' || !d.vis || !d.see || d.dist > LAMP_R) continue;
+        // (insertion into the six nearest, in place)
+        let j = LAMPS - 1;
+        if (sel[j] && sel[j].dist <= d.dist) continue;
+        while (j > 0 && (!sel[j - 1] || sel[j - 1].dist > d.dist)) { sel[j] = sel[j - 1]; j--; }
+        sel[j] = d;
+      }
+    }
+    const o = this._lampOut;
+    for (let i = 0; i < LAMPS; i++) {
+      const d = sel[i];
+      if (d && d.vis) {
+        o.want = 0; o.col = null;
+        try { d.K.lamp(this, d, o); } catch (err) { this._fail('lamp ' + d.kind, err); o.want = 0; }
+        stepLamp(U, i, d.key, o.x, o.y, o.z, o.want, o.col);
+      } else stepLamp(U, i, null, 0, 0, 0, 0, null);
+    }
+  }
+
   // ---------------------------------------------------------------------------------------------- sound
-  // The nearest few devices within 18 m, quietly: the organ's chord (one voice per singer, a beautiful, wrong chord that
-  // wobbles as it breaks), a gland's slow wet pulse, the wheel's bone ratchet, a cocoon's creak
+  // The nearest three sounding devices within their radius (a kind's sound.r, else 18 m), quietly, and up to two landmarks
+  // (kinds whose sound is a landmark: heard farther); the organ's chord (one voice per singer, a beautiful, wrong chord that
+  // wobbles as it breaks), a gland's slow wet pulse, the wheel's bone ratchet, a cocoon's creak. Chosen every quarter
+  // second in fixed arrays (nothing made); a device that drops out is stopped and its nodes let go.
   _sounds(f, cam) {
-    const au = this.game.audio;
-    if (!au || !au.ctx || !au.master) { for (const d of this.devs.values()) this._stopSound(d); return; }
+    const au = this.game.audio, L = this._list, loud = this._loud, prev = this._loudPrev;
+    if (!au || !au.ctx || !au.master) {
+      if (loud.length) { for (let i = 0; i < loud.length; i++) this._stopSound(loud[i]); loud.length = 0; }
+      return;
+    }
     this._sndT -= f.dt;
     if (this._sndT <= 0) {
       this._sndT = 0.25;
-      const near = [];
-      for (const d of this.devs.values()) {
-        if (!d.vis || !SOUNDING[d.kind]) continue;
-        const dist = cam.position.distanceTo(d.mid);
-        if (dist < SOUND_R) near.push([dist, d]);
+      prev.length = 0;
+      for (let i = 0; i < loud.length; i++) prev.push(loud[i]);
+      const near = this._near || (this._near = []), nd = this._nearD || (this._nearD = []), lm = this._lm || (this._lm = []), ld = this._lmD || (this._lmD = []);
+      near.length = nd.length = lm.length = ld.length = 0;
+      for (let i = 0; i < L.length; i++) {
+        const d = L[i];
+        if (!d.vis || !d.see || !has(SOUNDING, d.kind)) continue;
+        const so = d.K.sound, r = so && Number.isFinite(so.r) ? so.r : SOUND_R;
+        if (!(d.dist < r)) continue;
+        const A = so && so.landmark ? lm : near, AD = so && so.landmark ? ld : nd, cap = so && so.landmark ? LANDMARKS : SOUNDS;
+        if (A.length === cap && AD[cap - 1] <= d.dist) continue;
+        let j = A.length < cap ? A.length : cap - 1;
+        while (j > 0 && AD[j - 1] > d.dist) { A[j] = A[j - 1]; AD[j] = AD[j - 1]; j--; }
+        A[j] = d; AD[j] = d.dist;
       }
-      near.sort((a, b) => a[0] - b[0]);
-      this._loud = new Set(near.slice(0, SOUNDS).map((x) => x[1]));
-      for (const d of this.devs.values()) if (d.snd && !this._loud.has(d)) this._stopSound(d);
+      loud.length = 0;
+      for (let i = 0; i < near.length; i++) loud.push(near[i]);
+      for (let i = 0; i < lm.length; i++) loud.push(lm[i]);
+      for (let i = 0; i < prev.length; i++) {
+        const d = prev[i];
+        let kept = false;
+        for (let k = 0; k < loud.length; k++) if (loud[k] === d) { kept = true; break; }
+        if (!kept) this._stopSound(d);
+      }
     }
     const vol = au.vol && Number.isFinite(au.vol.effects) ? au.vol.effects : 0.8;
-    for (const d of this._loud || NONE) {
-      if (!d.vis || !this.devs.has(d.key)) continue;
-      const dist = cam.position.distanceTo(d.mid), k = clamp(1 - dist / SOUND_R) * vol * (0.3 + 0.7 * d.pw);
+    for (let i = 0; i < loud.length; i++) {
+      const d = loud[i];
+      if (!d.vis || this.devs.get(d.key) !== d) continue;
+      const so = d.K.sound, r = so && Number.isFinite(so.r) ? so.r : SOUND_R;
+      const k = clamp(1 - d.dist / r) * vol * (0.3 + 0.7 * d.pw) * d.look.humK;
       SOUNDING[d.kind](this, d, au, k, f);
     }
   }
@@ -1806,89 +3033,20 @@ export class DeviceVisuals {
     if (w && w.listeners) { const i = w.listeners.indexOf(this._onBlock); if (i >= 0) w.listeners.splice(i, 1); }
     for (const dev of this.devs.values()) { this._freeVis(dev); this._stopSound(dev); }
     this.devs.clear();
+    this._list.length = 0;
+    for (let i = 0; i < this._batchList.length; i++) this._batchList[i].dispose();
+    this._batches.clear(); this._batchList.length = 0;
+    if (this.imp) this.imp.dispose();
+    this._dropWarm();
     for (const bc of this.beltChunks.values()) this._freeBelts(bc);
     this.beltChunks.clear();
     for (const gu of this.gullets.values()) this._freeGullet(gu);
     this.gullets.clear();
     if (this.group.parent) this.group.parent.remove(this.group);
-    for (const kind in this._kgeo) for (const p in this._kgeo[kind]) for (const m in this._kgeo[kind][p]) this._kgeo[kind][p][m].dispose();
-    this._kgeo = {};
+    for (const set of [this._kgeo, this._kgeoFar]) for (const kind in set) for (const p in set[kind]) for (const m in set[kind][p]) set[kind][p][m].dispose();
+    this._kgeo = {}; this._kgeoFar = {};
     for (const k in this.S.g) this.S.g[k].dispose();
     for (const k in this.S.m) this.S.m[k].dispose();
     for (const k in this.S.tex) if (this.S.tex[k]) this.S.tex[k].dispose();
   }
 }
-
-// ------------------------------------------------------------------------------------------------- the sounds of a kind
-// k: loudness 0..1 (distance, the effects volume, the hive's power)
-const SOUNDING = {
-  organ(D, d, au, k, f) {
-    let occ = 0;
-    for (const o of d.occ) if (o) occ++;
-    const ctx = au.ctx, n = clamp(Math.round(num(d.st.n, occ || 1)), 1, 6);
-    let s = d.snd;
-    if (!s || s.n !== n) {
-      if (s) D._stopSound(d);
-      // a chord of human voices, a little wrong: thirds and a tritone, each voice detuned its own way
-      const RATIOS = [1, 1.19, 1.498, 1.887, 2.38, 2.83];
-      const g = ctx.createGain(), lp = ctx.createBiquadFilter(), bp = ctx.createBiquadFilter(), lfo = ctx.createOscillator(), lfoG = ctx.createGain();
-      g.gain.value = 0;
-      lp.type = 'lowpass'; lp.frequency.value = 1400;
-      bp.type = 'bandpass'; bp.frequency.value = 720; bp.Q.value = 1.6;
-      lfo.frequency.value = 0.15; lfoG.gain.value = 4;
-      lfo.connect(lfoG);
-      const oscs = [];
-      for (let i = 0; i < n; i++) {
-        const o = ctx.createOscillator();
-        o.type = i % 2 ? 'triangle' : 'sawtooth';
-        o.frequency.value = 98 * RATIOS[i];
-        o.detune.value = (i % 2 ? 7 : -6) * (1 + i * 0.3);
-        lfoG.connect(o.detune);
-        o.connect(bp);
-        o.start();
-        oscs.push(o);
-      }
-      bp.connect(lp); lp.connect(g); g.connect(au.master);
-      lfo.start();
-      s = d.snd = { n, gain: g, lfo, lfoG, nodes: [...oscs, lfo, lfoG, bp, lp, g] };
-    }
-    const hum = d.sm.hum, brk = d.sm.brk, t = ctx.currentTime;
-    // breaking: the wobble deepens and quickens into a dissonance (at most 5 Hz)
-    s.lfo.frequency.setTargetAtTime(0.15 + 4.8 * brk, t, 0.3);
-    s.lfoG.gain.setTargetAtTime(4 + 70 * brk, t, 0.3);
-    s.gain.gain.setTargetAtTime(0.022 * k * hum / Math.sqrt(n), t, 0.25);
-  },
-  frame(D, d, au, k, f) {
-    // a slow wet pulse on each swell of the gland (only while it draws)
-    if (!(d.sm.flow > 0.05)) return;
-    const beat = Math.floor(d.ph / TAU);
-    if (d._beat === undefined) d._beat = beat;
-    if (beat !== d._beat) {
-      d._beat = beat;
-      au._burst(180, 0.22, 0.09 * k * d.sm.flow, 2, 'lowpass');
-      au._tone(62, 0.3, 0.05 * k * d.sm.flow, 'sine', 0.7);
-    }
-  },
-  dynamo(D, d, au, k, f) {
-    // bone ratchet clacks, one a tooth (at most ten a second)
-    const v = d.vis;
-    if (!v) return;
-    if (v.clack >= 1) {
-      const n = Math.floor(v.clack);
-      v.clack -= n;
-      if (D.time - (d._clackT || 0) > 0.1) {
-        d._clackT = D.time;
-        au._burst(2300 + Math.random() * 500, 0.035, 0.07 * k, 6);
-        au._burst(800, 0.05, 0.05 * k, 3, 'bandpass', 0.012);
-      }
-    }
-  },
-  cocoon(D, d, au, k, f) {
-    // a faint creak of the resin now and then
-    d._creak = (d._creak === undefined ? 3 + Math.random() * 6 : d._creak) - f.dt;
-    if (d._creak > 0) return;
-    d._creak = 5 + Math.random() * 7;
-    au._burst(260 + Math.random() * 120, 0.55, 0.035 * k, 9, 'bandpass');
-    au._tone(70 + Math.random() * 25, 0.5, 0.015 * k, 'triangle', 0.85);
-  },
-};
