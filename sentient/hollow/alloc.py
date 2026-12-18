@@ -432,6 +432,10 @@ def _check_apt(where, name):
                      % (where, name, ", ".join(_APT_NAMES), ", ".join(_APT_PREFIX)))
 
 
+def _tkey(v):
+    return (type(v).__name__, v)
+
+
 def _has_roll(rule):
     if rule is None:
         return False
@@ -483,7 +487,8 @@ class _Plan(object):
         path, op, value = c[0], c[1], c[2]
         if op in ("in", "not in"):
             value = tuple(value)
-        key = (path, op, value if not isinstance(value, list) else tuple(value))
+        # (keyed by type too: the DSL compares as JSON does - False is not 0, True is not 1, 1 is not "1")
+        key = (path, op, tuple(_tkey(v) for v in value) if isinstance(value, tuple) else _tkey(value))
         cid = self._cid.get(key)
         if cid is None:
             cid = self._cid[key] = len(self.clauses)
@@ -1272,6 +1277,9 @@ class _Need(object):
         self.deck = [_deck(c.get("deck")) for c in cands]
         self.hall = [c.get("hall") for c in cands]
         self.done_k = [c.get("kind") if c.get("st") == "done" else None for c in cands]
+        # a finished session at a device still working may be renewed where she is (no mover): her own kind
+        self.renew_k = [c.get("kind") if c.get("st") == "done" and _usable(D.dev_by_id.get(c.get("dev")) or
+                                                                         {"broken": True}) else None for c in cands]
         self.noted = [bool(c.get("notes")) for c in cands]
         self.rank = [D.shuf_rank.get(id(c), i) for i, c in enumerate(cands)]
         self.elig = 0
@@ -1382,7 +1390,7 @@ def fit(c, k, snap, now=None):
     if not m & 1:
         return 0.0
     halls, decks = D.psum(k)
-    mv = N.move(0, halls, decks, _far(D))
+    mv = 1.0 if N.renew_k[0] == k else N.move(0, halls, decks, _far(D))
     if mv is None:
         return 0.0
     return N.base_fit(0, kd, relax) * mv
@@ -1649,21 +1657,22 @@ def _needs(D, snap, budget, moves, moved):
         needs = snap.get("needs") if isinstance(snap.get("needs"), dict) else need_vector(D.levels)
         want = wants(needs, snap)
     shifts = not rosters_run(snap)
+    cands = [c for c in top_candidates(D) if c.get("nid") not in moved]
+    if not cands:
+        return
+    N = _Need(D, cands)
+    renewable = set(k for k in N.renew_k if k is not None)
     live = {}
     for k in plan.order:
         kd = plan.kinds[k]
         w = want.get(k, 0.0)
-        if w < THRESHOLD or not D.free.get(k):
+        if w < THRESHOLD or not (D.free.get(k) or k in renewable):
             continue
         if not (kd.wantable or (shifts and kd.shift and kd.holds and kd.slots > 0)):
             continue
         live[k] = w
     if not live:
         return
-    cands = [c for c in top_candidates(D) if c.get("nid") not in moved]
-    if not cands:
-        return
-    N = _Need(D, cands)
     # the recovery reserve (5.5, 8.4): the free recovery places against the draws ending within 4 gh
     rec_kinds = [k for k in plan.recovery if set(plan.kinds[k].treats) & set(DRAW_NEEDS)]
     free_rec = sum(p[3] for k in rec_kinds for p in D.free.get(k, ()))
@@ -1674,15 +1683,19 @@ def _needs(D, snap, budget, moves, moved):
         if kd is not None and kd.draw and c.get("st") in ("sess", "done") and c.get("nid") not in moved \
                 and _num(c.get("end_t"), D.now) <= horizon:
             releases += 1
-    short = [False]
+    short = False
 
-    def reserve():
-        if not short[0] and free_rec < releases:
-            short[0] = True
-            for k in plan.draw_kinds:
-                if k in live:
-                    live[k] *= RESERVE_X
-    reserve()
+    def counted(kd):
+        """A draw whose session ends within the reserve's horizon (its release needs a recovery place in 4 gh)."""
+        return kd.draw and (kd.cap_h is None or kd.cap_h <= RESERVE_H)
+
+    def make_short():
+        for kk in plan.draw_kinds:
+            if kk in live:
+                live[kk] *= RESERVE_X
+    if free_rec < releases:
+        short = True
+        make_short()
     # gates and base fits, a kind at a time
     base = {}
     rank = N.rank
@@ -1702,16 +1715,21 @@ def _needs(D, snap, budget, moves, moved):
         seeded shuffle's order).  Her base fits are sorted best first: no later woman beats a fit already above
         her base (the move term is at most 1)."""
         halls, decks = D.psum(k)
-        if not decks:
-            return None
         top = None
         tf = 0.0
+        renew = N.renew_k
         for bf, rk, i in base[k]:
             if i in used:
                 continue
             if top is not None and bf < tf:
                 break
-            f = bf * N.move(i, halls, decks, far)
+            if renew[i] == k:
+                mv = 1.0                        # (renewed where she is)
+            elif not decks:
+                continue
+            else:
+                mv = N.move(i, halls, decks, far)
+            f = bf * mv
             if top is None or f > tf or (f == tf and rk < rank[top]):
                 top, tf = i, f
         return None if top is None else (tf, top)
@@ -1734,26 +1752,31 @@ def _needs(D, snap, budget, moves, moved):
             break
         sc, k, i = pick
         c = cands[i]
-        via = D.via(c, budget)
-        if via is None:
-            used.add(i)
-            for kk in base:
-                if best.get(kk) is not None and best[kk][1] == i:
-                    best[kk] = best_of(kk)
+        if not short and counted(plan.kinds[k]) and releases + 1 > free_rec:
+            short = True                            # (this draw would leave a release with no recovery place)
+            make_short()
             continue
-        dest = D.place(c, k)
-        if dest is None:
-            best.pop(k, None)
-            continue
-        _spend(budget, via, 1)
+        if N.renew_k[i] == k:
+            dest, via = c.get("dev"), None          # (her session renewed at her own device: no mover)
+        else:
+            via = D.via(c, budget)
+            if via is None:
+                used.add(i)
+                for kk in base:
+                    if best.get(kk) is not None and best[kk][1] == i:
+                        best[kk] = best_of(kk)
+                continue
+            dest = D.place(c, k)
+            if dest is None:
+                best[k] = best_of(k)
+                continue
+            _spend(budget, via, 1)
         moves.append(Move(c.get("nid"), dest, k, "need:" + k, 1, (k,) + plan.rest_for(k), via, None))
         moved.add(c.get("nid"))
         used.add(i)
         live[k] *= DIMINISH
-        kd = plan.kinds[k]
-        if kd.draw and (kd.cap_h is None or kd.cap_h <= RESERVE_H):
+        if counted(plan.kinds[k]):
             releases += 1
-            reserve()
         for kk in base:
             if kk == k or (best.get(kk) is not None and best[kk][1] == i):
                 best[kk] = best_of(kk)
