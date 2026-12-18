@@ -504,6 +504,10 @@ def minor_hive(H, pos, pad=MINOR_PAD):
         if h.get("dead"):
             continue
         try:
+            # (cheap first: everything inside() counts lies within the hive's reach - its farthest walked cell + 4 -
+            # and the compound's corners; a walker far off never builds a hive's graph for this)
+            if math.hypot(pw[0] - float(h["x"]), pw[2] - float(h["z"])) > float(h.get("r") or 44.0) + pad + 30.0:
+                continue
             if H.inside(h, pw, pad):
                 return h
         except Exception:
