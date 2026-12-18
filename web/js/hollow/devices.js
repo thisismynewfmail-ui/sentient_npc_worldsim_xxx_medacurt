@@ -825,8 +825,7 @@ KIND.echo = {
     v.arm = D._inst(S.g.unitCyl, S.m.chitin, dev.u, 3, v.att);
     v.plate = D._mesh(S.g.plate, S.m.chitin, dev.u, v.att);
     v.plateDv = { uColor: dev.u.uGlowC, uI: 0 };
-    v.plateGlow = D._mesh(S.g.plateGlow, S.m.glow, v.plateDv, v.att);
-    v.plateGlow.renderOrder = 10;
+    v.plateGlow = D._mesh(S.g.plateGlow, S.m.glow, v.plateDv, v.att);   // (drawn before the bell's glass, as the voice ring: dimmed by it)
     v.arm.visible = v.plate.visible = v.plateGlow.visible = false;
   },
   frame(D, dev, v, f) {
