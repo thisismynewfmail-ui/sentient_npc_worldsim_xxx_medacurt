@@ -12,9 +12,10 @@
   * flex tubes and ribbons rewrite their own buffers in place: 600 frames of moving ends make no THREE object and no
     typed array (a counting three and counting typed arrays), nor do spanMatrix, ik2 and the lamps' stepLamp; ik2
     reaches what it can and keeps its bones' lengths;
-  * the bio layers: 20 layers in the order bmat.js reads them, painted the same every time, the detail layers' mean
-    brightness 0.45, each zone glyph's field 255 on its stroke and 0 at its strip's edges (so a composite joins clean),
-    the faces dark marks on nothing;
+  * the bio layers: 21 layers in the order bmat.js reads them (WP-10b added bio_env, the hall the glossy surfaces
+    mirror, as the 21st), painted the same every time, the detail layers' mean brightness 0.45 and their height in
+    alpha (the lit shader's relief and crevices), each zone glyph's field 255 on its stroke and 0 at its strip's edges
+    (so a composite joins clean), the faces dark marks on nothing, the hall picture dark but for its lamps;
   * the materials, made in Node: every lit material and variant, a variant's defines and per-device defaults, an
     unknown define giving the material itself, the program forms within 32, the lamps' light rule (a strength moves
     at most 0.2 a frame; a slot changing lamps fades out before it moves).
@@ -383,7 +384,17 @@ out.bio = G(() => {
   const plain = TX.bioLayers({});
   let plainGlyph = 0;
   for (const v of plain.data.subarray(g.L0 * N * 4, (g.L0 + 3) * N * 4)) plainGlyph = Math.max(plainGlyph, v);
-  return { names: L1.names, count: L1.count, size: L1.size, same: L1.data.every((v, i) => v === L2.data[i]), detail, zones, faces: [0, 1, 2, 3].map(face), memb: [mLo, mHi], plainGlyph };
+  const relief = {};                                                   // the height a lit detail layer carries in alpha
+  for (const n of ['bio_chitin', 'bio_bone', 'bio_flesh', 'bio_sinew', 'bio_cart']) {
+    const d = layer(L1.index.get(n)); let lo = 255, hi = 0;
+    for (let i = 3; i < d.length; i += 4) { lo = Math.min(lo, d[i]); hi = Math.max(hi, d[i]); }
+    relief[n] = hi - lo;
+  }
+  const ev = layer(L1.index.get('bio_env'));
+  let eMean = 0, eMax = 0;
+  for (let k = 0; k < N; k++) { const l = ev[k * 4] * 0.299 + ev[k * 4 + 1] * 0.587 + ev[k * 4 + 2] * 0.114; eMean += l / N / 255; eMax = Math.max(eMax, l / 255); }
+  return { names: L1.names, count: L1.count, size: L1.size, same: L1.data.every((v, i) => v === L2.data[i]), detail, zones, faces: [0, 1, 2, 3].map(face), memb: [mLo, mHi], plainGlyph,
+    relief, env: [+eMean.toFixed(3), +eMax.toFixed(3)] };
 });
 
 // ---------------------------------------------------------------------------------------------- 6. the materials in Node
@@ -423,7 +434,7 @@ out.mats = G(() => {
   const healed = L3[5].w === 1 && L3[5].x === 1 && L3[1].w === 1 && L3[1].x === 9;
   return { lit: Object.keys(M.LIT).every((k) => m[k] && m[k].isShaderMaterial), names, variant: !!v && v === v2 && 'BREATHE' in v.defines && v.userData.per.uAmp === 0.02,
     skin: !!sk && 'SKIN' in sk.defines && sk.userData.per.uBones.length === 24, sameUniforms: v.uniforms.uTime === m.flesh.uniforms.uTime && v.uniforms.uTime === U.uTime,
-    unknown: bad === m.glassF, memb: !!mb && 'BREATHE' in mb.defines, bio: !!tex.bio && tex.bio.image.depth === 20 && U.uBio.value === tex.bio,
+    unknown: bad === m.glassF, memb: !!mb && 'BREATHE' in mb.defines, bio: !!tex.bio && tex.bio.image.depth === 21 && U.uBio.value === tex.bio,
     forms: M.PROGRAM_FORMS.length, warm: w.scene.children.length, warmForms: w.made.length, jump: +jump.toFixed(3), atA: +atA.toFixed(2), fadeFirst, litAgain: seq[seq.length - 1][0] > 0 && seq[seq.length - 1][1] === 9,
     junkOk, junkJump: +junkJump.toFixed(3), healed, lampsNow: L3.map((v) => +v.w.toFixed(2)),
     hidden: !Object.keys(m).includes('mv') && typeof m.mv === 'function' };
@@ -574,9 +585,15 @@ def main():
     # 5. the bio layers
     bio = res["bio"]
     names = ["bio_chitin", "bio_bone", "bio_flesh", "bio_resin", "bio_memb", "bio_sinew", "bio_cart", "bio_scale", "bio_coral", "bio_glyph0",
-             "bio_glyph1", "bio_glyph2", "bio_glyph3", "bio_face0", "bio_face1", "bio_face2", "bio_face3", "bio_vein", "bio_conduit", "bio_noise"]
-    check(not bio.get("err") and bio["names"] == names and bio["count"] == 20 and bio["size"] == 32 and bio["same"],
-          "20 bio layers of 32 x 32 in the order the materials read them, painted the same every time (%s)" % (bio.get("err") or bio["names"][:4]))
+             "bio_glyph1", "bio_glyph2", "bio_glyph3", "bio_face0", "bio_face1", "bio_face2", "bio_face3", "bio_vein", "bio_conduit", "bio_noise",
+             "bio_env"]
+    check(not bio.get("err") and bio["names"] == names and bio["count"] == 21 and bio["size"] == 32 and bio["same"],
+          "21 bio layers of 32 x 32 in the order the materials read them, painted the same every time (%s)" % (bio.get("err") or bio["names"][:4]))
+    flat = {k: v for k, v in (bio.get("relief") or {}).items() if v < 120}
+    check(not bio.get("err") and bio.get("relief") and not flat,
+          "the lit detail layers carry their height in alpha, a relief of at least 120 of 255 (%s)" % (flat or bio.get("relief")))
+    env = bio.get("env") or [1, 0]
+    check(not bio.get("err") and env[0] < 0.2 and env[1] > 0.4, "the hall the glossy surfaces mirror is dark but for its lamps (mean %s, brightest %s)" % tuple(env))
     far = {k: v for k, v in (bio.get("detail") or {}).items() if not 0.38 <= v <= 0.5}
     check(not bio.get("err") and not far, "the detail layers' mean brightness is 0.45, so a material keeps its colour (%s)" % (far or bio.get("detail")))
     zones = bio.get("zones") or []
