@@ -1146,6 +1146,38 @@ def sec_decl():
     bad("noout", "a holding kind with no way out (free guarded, no release sequence ending in it, no override)",
         verbs=[Verb("free", "release", on="slot", label="Free", fx="free", when=lambda c: "Never.")])
 
+    # I-OUT statically (verdict 6): no step of her way out that can never be ready while she is held
+    free_ = Verb("free", "release", on="slot", label="Open the cage", fx="free",
+                 when=lambda c: None if not c.v["bolt"] else "Draw the bolt first.")
+
+    def out_seq(step_verb):
+        return [Seq("out", "release", on="slot", label="Let her out", steps=[
+            Step(step_verb, done=lambda v: not v["bolt"]), Step("free", done=lambda v: v["occ"] is None)])]
+    bad("ioutempty", "a release step on her place that needs the device empty (never ready while she is in)",
+        verbs=[Verb("unbolt", "release", on="slot", label="Draw the bolt", needs="empty", do="do_tinker"), free_],
+        seqs=out_seq("unbolt"))
+    bad("iouttrap", "a release step that is a trap stop (an empty carrier only)",
+        verbs=[Verb("unbolt", "release", label="Stop the ring", trap=True, do="do_tinker"), free_],
+        seqs=out_seq("unbolt"))
+    bad("ioutcircuit", "a release step that needs a safe circuit on a kind with no safe_circuit (the default: empty)",
+        verbs=[Verb("unbolt", "release", on="slot", label="Draw the bolt", needs="safe_circuit", do="do_tinker"), free_],
+        seqs=out_seq("unbolt"))
+    bad("ioutfree", "her free itself needs the device empty", override="Spring it",
+        verbs=[Verb("free", "release", on="slot", label="Open the cage", fx="free", needs="empty")])
+
+    class Hooked(DV.Kind):
+        kind = "tk_hooked"
+        slots = 1
+
+        def do_tinker(self, *a):
+            return None
+
+        def safe_circuit(self, H, hive, dev):
+            return True
+    Hooked.controls = P.Controls(verbs=[Verb("unbolt", "release", on="slot", label="Draw the bolt",
+                                             needs="safe_circuit", do="do_tinker"), free_], seqs=out_seq("unbolt"))
+    check(P.compile_controls(Hooked, write_spec=False) is not None, "I-OUT (static): a release step that needs a safe "
+          "circuit compiles on a kind whose own safe_circuit can say so while she is in it")
     # wave 0's harm names hold for every class (verdict 3): the hive's levers and harm words are never a player's verb,
     # whatever class a table gives them; only CONTROLS' five device parts, in the classes that name them
     named = [("restart", "sabotage"), ("start", "sabotage"), ("unjam", "release"), ("resume", "release"),

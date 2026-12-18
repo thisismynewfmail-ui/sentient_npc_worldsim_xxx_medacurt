@@ -1529,9 +1529,31 @@ def _compile(cls, t, kind, holds, legacy=False):
         if vb.opens is not None and vb.opens not in C.locks:
             _fail(kind, "verb %s.opens" % vb.v, "no lock %r" % vb.opens)
     # I-OUT, statically (CONTROLS 3.7): free with no precondition, or the last step of a release sequence on her
-    # place, or an override - a way out for every occupied place
+    # place, or an override - a way out for every occupied place; and no step of her way out that can never be ready
+    # while she is held (verdict 6: it needs the device empty, it is a trap stop - an empty carrier only - or it needs a
+    # safe circuit the kind has no word on: _safe_circuit's default is the device empty)
     if holds:
         fr = C.verbs["free"]
+        hook = callable(getattr(cls, "safe_circuit", None))
+
+        def dead(vb):
+            if vb.needs == "empty":
+                return "needs the device empty"
+            if vb.trap:
+                return "is a trap stop, offered only on an empty carrier"
+            if vb.needs == "safe_circuit" and not hook:
+                return "needs a safe circuit the kind has no safe_circuit to vouch for while she is in it"
+            return None
+        if dead(fr):
+            _fail(kind, "verb free", "her free %s - never offered while she is held: no way out (I-OUT)" % dead(fr))
+        for sq in C.seqs.values():
+            if sq.cls != "release" or sq.on != "slot":
+                continue
+            for i, st in enumerate(sq.steps):
+                vb = C.verbs.get(st.v) if not st.auto else None
+                if vb is not None and dead(vb):
+                    _fail(kind, "seq %s step %d" % (sq.s, i + 1), "a step of her release (%s) that %s - never ready "
+                          "while she is held: a dead end (I-OUT)" % (st.v, dead(vb)))
         if not (fr.when is None or C.override is not None or any(
                 sq.cls == "release" and sq.on == "slot" and not sq.steps[-1].auto and sq.steps[-1].v == "free"
                 for sq in C.seqs.values())):
