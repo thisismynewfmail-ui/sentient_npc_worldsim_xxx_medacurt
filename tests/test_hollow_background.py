@@ -25,9 +25,10 @@
        woman in the world; plain JSON; None when nothing is to be drawn
   RL   a save and reload mid-move: the moves, reservations and clocks are plain JSON in the hive record and land from
        it; junk in those fields (NaN, wrong shapes, unknown women) neither raises nor stops the beat
-  D6   one-day steps at the remote tier for three days, then every woman brought back into the world (catch_up): nothing
-       past a stop, no vital past a hard mark, nobody dead; care first at every step size: a dark hive with nothing
-       generating keeps its wards' women on the care reserve for its 6 game hours at one step as at 18 of 20 s
+  D6   one-day steps at the remote tier for three days, then every woman still held brought back into the world
+       (catch_up): nothing past a stop, no vital past a hard mark, nobody dead; care first at every step size: a dark
+       hive with nothing generating keeps its wards' women on the care reserve for its 6 game hours at one step as at
+       18 of 20 s
   B6   the near beat of a large stand-in hive (the small plan's devices x3 and stand-in factory kinds: 267 devices, 110
        women, the player inside): <= 3 ms mean, <= 8 ms max; the cursor's slice <= 1 ms; the far beat <= 12 ms max (and
        a 6 ms mean guard: ECONOMY 9.6's 4 ms is reported), a remote beat <= 12 ms max - the beat thread's CPU time,
