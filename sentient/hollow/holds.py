@@ -554,9 +554,20 @@ def _doors_on_way(H, rt, a, pts, upto):
 
 
 def _clamp(H, n, h, rt, dt, tt):
-    """The cord's hard limit: never more than CLAMP_SLACK past its length behind the moving holder.  Straight toward it
-    when the cord runs straight (with collisions: never into a wall), else along the holder's own trail; nothing works:
-    she stays at the last good place until the holder's way catches her up."""
+    """The cord's hard limit: never more than CLAMP_SLACK past its length behind the moving holder (_clamp_pull) - and
+    when nothing could draw her (a ledge the holder climbed that no point of its trail lets her stand on: the land round
+    a v2 hive's compound has them), set just behind it at once, as when it jumps (_snap_behind), rather than left to
+    fall farther behind until SNAP_FAR."""
+    _clamp_pull(H, n, h, rt, dt, tt)
+    L = float((n.d.get("tether") or {}).get("len", TETHER_LEN))
+    hp = h.pos
+    if math.hypot(hp[0] - n.pos[0], hp[2] - n.pos[2]) > L + CLAMP_SLACK + 0.3:
+        _snap_behind(H, n, h, rt)
+
+
+def _clamp_pull(H, n, h, rt, dt, tt):
+    """Drawn along by the cord: straight toward the holder when the cord runs straight (with collisions: never into a
+    wall), else along the holder's own trail; nothing works: she stays at the last good place."""
     w = H.s.world
     hp = h.pos
     L = float((n.d.get("tether") or {}).get("len", TETHER_LEN))
