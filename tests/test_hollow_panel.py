@@ -1559,6 +1559,25 @@ def sec_holds():
     fx = [m for m in r2.H.s.app.sent if m.get("kind") == "hollow_hold_noise"]
     check(res and res["code"] == "holding" and heard and fx, "holds: a noisy hold is heard from its down (hear_noise "
           "and the hollow_hold_noise fx)")
+    # an up completes only its own down (2.8: "must match the record"): else a 1 s hold would finish the 3 s override
+    r3 = Rig(kinds=("orrery",))
+    d3 = r3.dev["orrery"]
+    r3.near(d3)
+    c3 = Conn("match")
+    p3 = list(d3["a"])
+    DV.KINDS["orrery"].place(d3, 0).update(clamp=True, drawing=False, bowl_ml=0.0)
+    open_panel(r3.H, c3, d3, focus=0, tab="held")
+    go(r3.H, c3, t="hdev_act", pos=p3, a="withdraw", slot=0, ph="down", rid=1)
+    real_advance(r3.H, 1.0)
+    before = refused_total()
+    res = go(r3.H, c3, t="hdev_act", pos=p3, a="override", slot=0, ph="up", rid=2)
+    check(res and res["code"] == "refused" and d3["occ"][0] and refused_total() == before + 1
+          and (r3.D.holding.get(id(c3)) or {}).get("a") == "withdraw",
+          "holds: an up for another verb than its down (the override after a 1 s withdraw) -> refused, counted, she "
+          "is still in, the withdraw still held")
+    res = go(r3.H, c3, t="hdev_act", pos=p3, a="withdraw", slot=0, ph="up", rid=3)
+    check(res and res["code"] == "ok" and DV.KINDS["orrery"].place(d3, 0)["lines"] is False,
+          "holds: ... and its own up still completes it")
 
 
 # ====================================================================== sequences (CONTROLS 2.9) - the Orrery end to end
@@ -1915,6 +1934,21 @@ def sec_alarm():
         res = go(H, conn, t="hdev_act", pos=list(dw["a"]), a="ov_open", ph="up", rid=3)
         check(res["code"] == "ok" and "sab" not in dw and r.hive["alarm"] < 0.11,
               "alarm: a sabotage in creative mode works, records nothing and raises nothing")
+        # creative mode: a noisy hold (prising a plate) and a lock's clack are heard by no one (F-6, I-ALARM)
+        r.near(dev)
+        H.s.player.inv.add(I.make("iron_knife", 1))
+        n0 = len(H.s.npcs.noises)
+        open_panel(H, conn, dev, tab="tamper")
+        res = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="prise", ph="down", rid=7)
+        go(H, conn, t="hdev_act", pos=list(dev["a"]), a="prise", ph="cancel", rid=8)
+        fx = [m_ for m_ in H.s.app.sent if m_.get("kind") == "hollow_hold_noise"]
+        pat = P.lock_answer(r.hive, dev, P.compiled("tk_lab").locks["grille"], P.lock_epoch(dev, "grille"))
+        wrong = [(x + 1) % 6 for x in pat]
+        codes = [go(H, conn, t="hdev_act", pos=list(dev["a"]), a="pick", arg=wrong, rid=9 + i)["code"]
+                 for i in range(3)]
+        check(res["code"] == "holding" and codes == ["wrong", "wrong", "locked_out"] and len(H.s.npcs.noises) == n0
+              and not fx, "alarm: creative mode - a noisy hold and a lock's clack are heard by no one (%s, %d noises)"
+              % (codes, len(H.s.npcs.noises) - n0))
         # survival: records with attribution and window, found by the hive
         r = Rig()
         H = r.H
@@ -2071,6 +2105,28 @@ def _break():
           P.MONOTONE.get(("tk_brk_safe", "crack"), 0) == m0,
           "break: with her circuit safe the break stands with her inside (CONTROLS 3.5's 'after a safe release'), "
           "the monitor content")
+    # a broken device offers only loot and release: her way out and what it holds, nothing that works it
+    r = Rig(kinds=("tk_lab",))
+    H = r.H
+    dl = r.dev["tk_lab"]
+    r.near(dl)
+    dl["broken"] = True
+    m = open_panel(H, conn, dl, focus=0, tab="held")
+    v = m["vals"]
+    check(v["a.soothe"]["why"] == T.WHY["broken"] and v["a.hum"]["why"] == T.WHY["broken"] and not v["a.speak"]["en"]
+          and v["d.grip"]["why"] == T.WHY["broken"] and v["a.free"]["en"] and ("free", 0) in offers(H, conn).entries,
+          "break: a broken device - no care verb, phrase or dial; free still offered")
+    m = open_panel(H, conn, dl, focus=0, tab="machine")
+    rows = m["vals"]["tray.take"]
+    check(rows and rows[0]["en"] and m["vals"]["a.cell"]["why"] != T.WHY["broken"]
+          and m["vals"]["a.latch"]["why"] == T.WHY["broken"] and m["vals"]["d.pace"]["why"] == T.WHY["broken"]
+          and set(offers(H, conn).entries) == {("take", None)},
+          "break: ... its tray still offered (loot), not its latch or its dials %s" % rows)
+    m = open_panel(H, conn, dl, focus=0, tab="tamper")
+    sab = [w for w in ("a.prise", "a.cap", "a.bleed") if m["vals"][w]["why"] != T.WHY["broken"]]
+    steps = [x[0] for x in m["vals"]["seq.tamp"]["st"]]
+    check(not sab and "ready" not in steps and set(offers(H, conn).entries) == {("sigil", None)},
+          "break: ... and no sabotage, no step, no lock input - only the sigil's release %s %s" % (sab, steps))
 
 
 # ====================================================================== items and the care reserve (CONTROLS 3.8, audit D3)
@@ -2261,6 +2317,19 @@ def sec_presets():
     check(dev["cfg"] == PM.cos_default(P.compiled("orrery").cos_fields), "presets: reset puts every field back")
     pre("load", "Mine")
     check(dev["cfg"]["ring"] == "#6a2030", "presets: load her own")
+    # beyond 9 m nothing but a delete is heard: looks, presets, a focus (integration 3.4: 9 m to act and to stay)
+    cfg0 = copy.deepcopy(dev["cfg"])
+    mine0 = copy.deepcopy(p.hdev_presets["orrery"])
+    r.H.s.player.pos = [dev["a"][0] + 20.5, 61.0, 0.5]
+    clear(H)
+    P.on_message(r.D, conn, {"t": "hdev_cfg", "pos": list(dev["a"]), "cfg": {"ring": "#101010"}, "final": True})
+    pre("reset")
+    pre("load", "Smoked")
+    pre("save", "Far")
+    P.on_message(r.D, conn, {"t": "hdev_focus", "pos": list(dev["a"]), "slot": 0, "tab": "machine"})
+    check(dev["cfg"] == cfg0 and p.hdev_presets["orrery"] == mine0 and not msgs(H, conn),
+          "presets: from 20 m away a look, a preset (reset, load, save) and a focus are ignored, nothing answered")
+    r.near(dev)
     r.H.s.player.pos = [500.0, 61.0, 0.5]
     P.on_message(r.D, conn, {"t": "hdev_preset", "pos": ["junk"], "op": "delete", "name": "Mine", "kind": "orrery"})
     check("Mine" not in p.hdev_presets["orrery"], "presets: delete needs no device and no distance")
@@ -2386,6 +2455,44 @@ def sec_legacy():
     res3 = go(H, conn, t="hdev_act", pos=list(dyn["a"]), a="unjam", rid=6)
     check(res["code"] == "ok" and dyn["st"].get("jam") and res2["code"] == "stale" and res3["code"] == "refused",
           "legacy: the dynamo's jam once, then not offered; unjam the hive's own")
+
+    # wave 0's guard round a v1 kind's own act is kept (Devices._act_kept): a halt that also opened a harsh lever
+    class OldPress(DV.Kind):
+        kind = "tk_v1press"
+        label = "Old Press"
+        slots = 1
+        harsh = {"on": "up", "flow": "up"}
+        verbs = {"free": "release", "halt": "sabotage", "draw_more": "sabotage"}
+
+        def st0(self, dev):
+            return {"on": True, "flow": 0.5}
+
+        def actions(self, H, hive, dev, viewer):
+            return [{"a": "halt", "label": "Halt the press", "enabled": dev["st"].get("on", True)},
+                    {"a": "draw_more", "label": "Draw more"}]
+
+        def act(self, H, hive, dev, a, slot, by, conn):
+            if a != "halt":
+                return False
+            dev["st"]["on"] = False
+            dev["st"]["flow"] = 0.9                    # (the kind's bug: its halt opened the flow the harsh way)
+            return True
+    DV.KINDS["tk_v1press"] = OldPress()
+    try:
+        dv = a_device(H, hive, "tk_v1press", i=40, slots=1, a=[60, 60, 0])
+        put_in(H, hive, dv, a_woman(H, "w_v1_press"), 0)
+        H.s.player.pos = [dv["a"][0] + 0.5, 61.0, 1.5]
+        open_panel(H, conn, dv, tab="tamper")
+        offered = {a for a, _ in offers(H, conn).entries}
+        g0 = sum(n for (kd, hook, what), n in DV.GUARDED.items() if kd == "tk_v1press" and what == "st.flow")
+        res = go(H, conn, t="hdev_act", pos=list(dv["a"]), a="halt", rid=7)
+        g1 = sum(n for (kd, hook, what), n in DV.GUARDED.items() if kd == "tk_v1press" and what == "st.flow")
+        check("draw_more" not in offered and res and res["code"] == "ok" and dv["st"]["on"] is False
+              and dv["st"]["flow"] == 0.5 and g1 == g0 + 1,
+              "legacy: wave 0's guard round a v1 act is kept - the halt stands, the harsh lever it also moved is put "
+              "back (flow %s) and counted; a v1 verb named for harm is never offered %s" % (dv["st"]["flow"], offered))
+    finally:
+        DV.KINDS.pop("tk_v1press", None)
 
 
 # ====================================================================== phrases and taps (CONTROLS 2.14)
