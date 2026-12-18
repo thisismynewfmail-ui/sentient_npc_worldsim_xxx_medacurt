@@ -1,35 +1,968 @@
-"""Far hives and out-of-world occupants at little cost, by the same rules (economy_minds.md 9): cadence tiers, the
-device-work cursor, the I/O queue, pending moves with their ETAs.
+"""Far hives and out-of-world occupants at little cost, by the same rules (economy_minds.md 9; plan.md WP-17; audit 2 #5,
+D6 and 3.4): the cadence tiers, the device-work cursor, the I/O queue and the pending moves of a v2 hive.
 
-A stub until WP-17 (plan.md): beat2.run calls cursor() and moves() at their places in the beat, and WP-17 replaces
-them without touching the beat.  The stub's cursor works every device every beat (what manager's v1 beat does), so
-the v2 beat is complete before the slices exist.
+A far or remote hive runs the SAME rules as a near one, in closed form.  Every device is worked over the clock time
+since it was last worked (dev["wt"]), every occupant out of the world over the time since her own clock last moved,
+the ledger settles over the beat's dtc (economy.settle), and a move out of the world takes the time its legs take.  So
+a hive the player comes back to has lived its days - its stocks, its machines, the women's bodies and their moves - and
+nothing is frozen or faked.  The tiers change how often and how much at once, never what happens
+(tests/test_hollow_background.py runs one hive near, far and remote over a game day and compares them).  The care rules
+are the ledger's and the kinds' own (care first, the lumen care reserve, the kinds' stops, the vital floor): they hold at
+every step size, a one-day step included.  Nothing here touches a body except through a kind's own bg hook.
 
-    tier(H, hive)                    "near" | "far" (stub: by the player's distance, as manager's beat cadence)
-    cursor(H, hive, dtc, now)        the devices at work this beat (stub: every device, Devices.work)
-    moves(H, hive, now)              pending out-of-world moves whose time came (stub: nothing pending)
+    tier(H, hive)                 "near" | "far" | "remote" (9.1): the player within the hive's bounds + NEAR_PAD blocks
+                                  (horizontally), within FAR_R blocks of them, or beyond
+    every(t) / due(H, hive, now, last)       the beat's cadence of a tier (EVERY; the Cantor then decides every
+                                  CANTOR_AT clock s - beat2's 30 s at these cadences) / whether a beat is due (WP-30)
+    ambient_on(H, hive) / social_mode(H, hive)   9.1's switches: the ambient record near only; social life "full" near,
+                                  "bg" far, "off" remote (rumours and plans frozen) - for ambient.py and social.py (WP-24)
+    cursor(H, hive, dtc, now)     the beat's devices at work (9.2): a round-robin slice of ceil(N x dtc / CURSOR_FULL)
+                                  devices in the stable order of their ids (all of them once dtc >= CURSOR_FULL: every far
+                                  and remote beat), each worked over its own time since dev["wt"] (at most a game day),
+                                  its occupants out of the world in the same call (their kind's bg).  First: an order for a
+                                  woman who has left the world becomes a pending move (6.4) - the v1 background would
+                                  carry it out at once
+    work_one(H, hive, dev, now)   one device's turn (Devices.work's body, with the device's and each occupant's own time)
+    flush(H, hive, now)           every device worked up to now (tests; a hive about to be read whole)
+    on_return(H, nid, now) / left_world(H, nid, now)   her clock out of the world brought up to now as she comes into the
+                                  world (before the framework's catch_up) / started again as she leaves it (WP-30)
+    move(H, hive, nid, to, why, prio, fb, now, end_t)  9.4: out of the world a pending move - her ETA the sum of her
+                                  legs' times, the target slot reserved; in the world an order for a Keeper (5.8, a higher
+                                  prio replacing a lower one).  Returns the record (a move has "eta") or a refusal string
+    moves(H, hive, now)           the beat's pending moves: a woman who came into the world first -> an order with the legs
+                                  left; the moves whose time came completed through the I/O queue (her old place released
+                                  in the same step: nobody is ever nowhere); the queue run; stale reservations cleared.
+                                  Returns how many moves were completed this beat
+    pending(hive, nid) / cancel(H, hive, nid)    her pending move / dropped (its reservation with it)
+    io(H, hive, key, fn, *args, loads=1, writes=1, prio=1)   9.3: a record operation from the background, queued
+    io_step(H, hive, now)         the queue's work this beat: at most IO_LOADS loads and IO_WRITES writes a hive a beat
+    io_moves(H, hive)             the allocator's bg budget a decision (5.10): what the queue can do, at most IO_MOVES
+    legs(H, hive, frm, to)        LAYOUT's router (route.legs) where the hive has its graph, else 9.4's estimate: 1 clock s
+                                  a block walked, DECK_S a deck crossed at the hive's column
+    moves_msg(H, hive, now=None, pos=None)   audit 2 #5: {t: 'hollow', kind: 'moves', hive, list: [{nid, lk, legs:
+                                  [{from, to, deck, t0, t1}]}]} - the legs on the player's deck within MOVES_R of her;
+                                  None when there are none (WP-30 sends it)
+    reserve / unreserve / reserved / free_slot   a slot kept for a pending move: dev["res"][slot] = nid
+
+The records: dev["wt"] (clock s: the device last worked), dev["ws"] ({slot: [nid, t]}: an occupant whose clock out of
+the world runs from t, not from wt - she arrived or left the world since), dev["res"] (a list like dev["occ"]: the
+slot's reserved woman), hive["moves"] ([{id, to, slot, why, eta, prio, fb, t, from, legs, end_t?}], at most MOVES_MAX,
+one a captive), hive["_cur"] (the cursor).  The I/O queue is runtime only: after a reload the due moves queue again.
+
+Rules that are this module's own (each written down where it is applied):
+  * the slice is sized by the beat's dtc, not by the tier: ceil(N x dtc / CURSOR_FULL), all at dtc >= CURSOR_FULL - so a
+    near beat works ~N/20 devices, a far or remote beat all of them, and any device waits at most ~CURSOR_FULL;
+  * a device seen for the first time starts its clock at the previous beat (now - dtc) or at its own making (dev["t"]),
+    whichever is later: what the stub (every device every beat) gave it;
+  * a move completes at the first beat at or after its ETA with the I/O to do it; her old place works her up to the
+    ETA (or as far as it already has), her new place from there - her body's time is exact, only the ledger's
+    occupancy waits for the beat;
+  * a move never lands on a broken or switched-off device, a slot someone else holds or reserved, nor on a dark deck
+    (audit D3: a dark deck's women are moved off it); its fallback kinds are tried, else it is dropped and she stays where
+    she is (the Cantor decides again);
+  * moves and orders are only for adult women who are the hive's captives (target_ok), and a failing woman only to
+    recovery or a passage (the framework's rule, checked before a slot is reserved).
 """
 import math
 
-NEAR_R = 220.0                  # (manager's near hive: the 1 s beat)
+from ..core import errors
+from . import kindspec as K
+from . import target_ok
+
+GAME_HOUR = K.GAME_HOUR
+GAME_DAY = K.GAME_DAY
+
+# ====================================================================== constants (ECONOMY 9, Appendix A)
+NEAR_PAD = 60.0                 # near: the player within the hive's bounds + this many blocks, horizontally (9.1)
+FAR_R = 1000.0                  # far: within this many blocks of them; remote beyond
+HALF0 = 64.0                    # a hive record without bounds: this many blocks round its centre
+TIERS = ("near", "far", "remote")
+EVERY = {"near": 1.0, "far": 20.0, "remote": 120.0}             # clock s between two beats (near: ~1 real s)
+CANTOR_AT = {"near": 30.0, "far": 40.0, "remote": 120.0}        # clock s between two decisions at those cadences
+CURSOR_FULL = 20.0              # clock s: every device worked at least this often (9.2)
+IO_LOADS = 4                    # record loads a hive a beat from the background (9.3)
+IO_WRITES = 4                   # record writes a hive a beat from the background (9.3)
+IO_MOVES = 6                    # out-of-world moves a decision (5.10's bg budget)
+IO_MAX = 256                    # queued operations a hive (more are refused: the callers try again)
+MOVES_MAX = 64                  # pending moves a hive (9.6); one a captive
+DECK_S = 30.0                   # clock s a deck crossed (9.4's estimate without the router)
+BLOCK_S = 1.0                   # clock s a block walked (9.4's estimate)
+MOVES_R = 72.0                  # the moves message: legs on the player's deck within this of her (audit 2 #5)
+DECK_FEET = {0: 1, 1: -14, 2: -25, 3: -36}      # a deck's feet, local y (decisions 2) - when the record has no decks
+ADULT_ONLY = True               # (the framework's target_ok decides; this module never relaxes it)
+
+_ORD = {}                       # hive id -> (n, [device ids sorted], the devices dict): the cursor's stable order
+_Q = {}                         # hive id -> [queued operation]: the I/O queue (runtime only)
+_QK = {}                        # hive id -> {key}: what is queued (an operation is queued once)
+_SEQ = [0]
+_DONE = {}                      # hive id -> moves completed (a counter: moves() returns this beat's difference)
+LAST = {}                       # hive id -> {"worked", "loads", "writes", "ops", "t"}: the last beat's work (tests, debug)
+
+
+# ====================================================================== small helpers
+def _num(v, d=0.0):
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return d
+    return float(v) if math.isfinite(v) else d
+
+
+def _clip(dt):
+    """A span of clock time as the closed forms take it: 0 .. a game day."""
+    return max(0.0, min(GAME_DAY, _num(dt)))
+
+
+def _t(now):
+    return round(_num(now), 3)
+
+
+def _v2(hive):
+    return isinstance(hive, dict) and hive.get("gen") == 2
+
+
+def _kinds():
+    from . import devices as D
+    return D.KINDS
+
+
+# ====================================================================== 9.1 the tiers
+def bounds(hive):
+    """(x0, z0, x1, z1): the hive's horizontal bounds (LAYOUT's `bounds`, manager._make_record) - or HALF0 (its `half`
+    when it has one) round its centre."""
+    b = hive.get("bounds") or hive.get("extent")
+    if isinstance(b, (list, tuple)) and len(b) == 4:
+        v = [_num(x, None) for x in b]
+        if None not in v:
+            return min(v[0], v[2]), min(v[1], v[3]), max(v[0], v[2]), max(v[1], v[3])
+    x, z = _num(hive.get("x")), _num(hive.get("z"))
+    h = _num(hive.get("half"), HALF0)
+    h = h if h > 0 else HALF0
+    return x - h, z - h, x + h, z + h
+
+
+def distance(hive, pos):
+    """Horizontal blocks from pos to the hive's bounds (0 inside them)."""
+    x0, z0, x1, z1 = bounds(hive)
+    px, pz = _num(pos[0], math.inf), _num(pos[2], math.inf)
+    dx = max(x0 - px, 0.0, px - x1)
+    dz = max(z0 - pz, 0.0, pz - z1)
+    return math.hypot(dx, dz)
 
 
 def tier(H, hive):
-    """The hive's cadence tier (ECONOMY 9.1): near within NEAR_R of the player, far beyond (remote: WP-17)."""
+    """The hive's cadence tier (ECONOMY 9.1): near with the player within its bounds + NEAR_PAD (horizontally), far
+    within FAR_R of them, remote beyond.  No player to measure from: far (the stub's answer)."""
     try:
-        p = H.s.player.pos
-        return "near" if math.hypot(float(hive["x"]) - p[0], float(hive["z"]) - p[2]) < NEAR_R else "far"
+        d = distance(hive, H.s.player.pos)
     except Exception:
         return "far"
+    if not math.isfinite(d):
+        return "far"
+    return "near" if d <= NEAR_PAD else "far" if d <= FAR_R else "remote"
+
+
+def every(t):
+    """Clock seconds between two beats of a hive at tier t."""
+    return EVERY.get(t, EVERY["far"])
+
+
+def due(H, hive, now, last):
+    """Is the hive's beat due (the manager's loop: WP-30)?  last None: its first beat is now."""
+    if last is None:
+        return True
+    return _num(now) - _num(last) >= every(tier(H, hive))
+
+
+def ambient_on(H, hive):
+    """The ambient record runs near only (9.1)."""
+    return tier(H, hive) == "near"
+
+
+def social_mode(H, hive):
+    """Social life: "full" near, "bg" far (the background's closed form), "off" remote (rumours and plans frozen)."""
+    return {"near": "full", "far": "bg"}.get(tier(H, hive), "off")
+
+
+# ====================================================================== 9.2 the cursor
+def _ids(hive):
+    """The cursor's stable order: the hive's device ids sorted (rebuilt when the count changes or a round ends)."""
+    devs = hive.get("devices") or {}
+    hid = hive.get("id")
+    got = _ORD.get(hid)
+    if got is None or got[0] != len(devs) or got[2] is not devs:
+        got = (len(devs), sorted(devs), devs)
+        _ORD[hid] = got
+    return got[1]
+
+
+def _start_clocks(devs, now, dtc):
+    """A device without a clock starts it at the previous beat or at its own making, whichever is later (what working
+    every device every beat gave it)."""
+    t0 = now - dtc
+    for dev in devs.values():
+        if "wt" not in dev:
+            made = _num(dev.get("t"), t0)
+            dev["wt"] = _t(min(now, max(t0, made)))
 
 
 def cursor(H, hive, dtc, now):
-    """The devices at work over dtc clock seconds (ECONOMY 9.2): each device's work, and its kind's bg for every
-    occupant out of the world.  The stub works every device every beat (WP-17 slices them)."""
-    H.devices.work(hive, dtc, now)
+    """The devices at work this beat (ECONOMY 9.2).  A v1 hive: every device every beat (the v1 beat's way).  Returns how
+    many devices were worked."""
+    if not isinstance(hive, dict):
+        return 0
+    if not _v2(hive):
+        H.devices.work(hive, dtc, now)
+        return len(hive.get("devices") or ())
+    dtc = _clip(dtc)
+    now = _num(now, _num(getattr(H, "now", lambda: 0.0)()))
+    try:
+        adopt(H, hive, now)
+    except Exception:
+        errors.report("the Hollow (background): orders out of the world", who=hive.get("id"))
+    devs = hive.get("devices") or {}
+    ids = _ids(hive)
+    n = len(ids)
+    rec = LAST.setdefault(hive.get("id"), {})
+    rec.update(worked=0, t=round(now, 1))
+    if not n or dtc <= 0.0:
+        return 0
+    _start_clocks(devs, now, dtc)
+    k = n if dtc >= CURSOR_FULL else max(1, min(n, int(math.ceil(n * dtc / CURSOR_FULL - 1e-9))))
+    start = int(_num(hive.get("_cur"), 0.0)) % n
+    worked = 0
+    for i in range(k):
+        dev = devs.get(ids[(start + i) % n])
+        if dev is None:
+            continue
+        work_one(H, hive, dev, now)
+        worked += 1
+    hive["_cur"] = (start + k) % n
+    if start + k >= n:
+        _ORD.pop(hive.get("id"), None)              # (a round ended: the order is read again, growth included)
+    rec["worked"] = worked
+    return worked
+
+
+def _her_clock(dev, slot, nid):
+    """The clock time up to which her device has worked her out of the world: her own (dev["ws"]) or the device's."""
+    e = (dev.get("ws") or {}).get(str(slot))
+    if isinstance(e, (list, tuple)) and len(e) == 2 and e[0] == nid:
+        return _num(e[1], _num(dev.get("wt"), 0.0))
+    return _num(dev.get("wt"), None)
+
+
+def _set_clock(dev, slot, nid, t):
+    dev.setdefault("ws", {})[str(slot)] = [nid, _t(t)]
+
+
+def work_one(H, hive, dev, now):
+    """One device's turn (Devices.work's body): its kind's work over the time since dev["wt"], then for every occupant
+    out of the world her kind's bg over the time since her own clock (a dead one's place freed, a failing one in a place
+    of recovery mended through the I/O queue)."""
+    K_ = _kinds()
+    mgr = H.s.npcs
+    wt = _num(dev.get("wt"), now)
+    dtc = _clip(now - wt)
+    dev["wt"] = _t(now)
+    k = K_.get(dev.get("kind"))
+    if k is None:
+        return False
+    try:
+        if k.work(H, hive, dev, dtc, now):
+            H.devices.touch(dev)
+    except Exception:
+        errors.report("a Hollow device at work", who=dev.get("id"))
+    ws = dev.get("ws")
+    for slot, nid in H.devices.occupants(dev):
+        own = ws.pop(str(slot), None) if ws else None
+        if nid in mgr.active:
+            continue                                # (the world ticks her)
+        sm = mgr.index.get(nid)
+        if sm is None or not sm.get("alive"):
+            dev["occ"][slot] = None                 # (died, or the record is gone: the place is free)
+            H.devices._leftovers(hive, dev, slot, nid, None, None, "death" if sm is not None else "gone")
+            H.devices.touch(dev)
+            continue
+        d = dtc
+        if isinstance(own, (list, tuple)) and len(own) == 2 and own[0] == nid:
+            d = _clip(now - _num(own[1], wt))
+        try:
+            k.bg(H, hive, dev, slot, nid, sm, d, now)
+        except Exception:
+            errors.report("a Hollow device: a background occupant", who=nid)
+        if sm.get("failing") and getattr(k, "recovery", False) and not getattr(k, "stasis", False):
+            _mend(H, hive, dev, slot, nid, sm, now)
+    if ws is not None:
+        dev.pop("ws", None)                         # (every occupant's clock is the device's now; the rest are stale)
+    return True
+
+
+def _mend(H, hive, dev, slot, nid, sm, now):
+    """A failing woman out of the world in a place of recovery: her record mended (Devices._mend_record, once a game hour
+    at most) through the I/O queue - one load, one write."""
+    from . import devices as D
+    fl = sm.get("failing")
+    chk = _num(fl.get("chk"), None) if isinstance(fl, dict) else None
+    if chk is not None and now - chk < getattr(D, "MEND_EVERY", GAME_HOUR):
+        return
+    fn = getattr(H.devices, "_mend_record", None)
+    if fn is None:
+        return
+    did = dev.get("id")
+
+    def run():
+        hv, d2 = H.devices.get(did)
+        occ = (d2 or {}).get("occ") or ()
+        sm2 = H.s.npcs.index.get(nid)
+        if d2 is None or slot >= len(occ) or occ[slot] != nid or nid in H.s.npcs.active or not (sm2 or {}).get("failing"):
+            return 0, 0
+        fn(hv, d2, slot, nid, sm2, H.now())
+        return None
+    io(H, hive, ("mend", nid), run, loads=1, writes=1, prio=2)
+
+
+def flush(H, hive, now):
+    """Every device of the hive worked up to now (and every occupant out of the world with it).  Returns how many."""
+    devs = hive.get("devices") or {}
+    _start_clocks(devs, now, 0.0)
+    n = 0
+    for did in sorted(devs):
+        dev = devs[did]
+        if _num(dev.get("wt"), now) < now:
+            work_one(H, hive, dev, now)
+            n += 1
+    return n
+
+
+def _held_at(H, nid, sm=None):
+    """(hive, dev, slot) of the place that holds her (the index's taken record), or (None, None, None)."""
+    sm = sm if sm is not None else H.s.npcs.index.get(nid)
+    tk = (sm or {}).get("taken") or {}
+    did = tk.get("dev")
+    if not did:
+        return None, None, None
+    hv, dev = H.devices.get(did)
+    try:
+        slot = int(tk.get("slot"))
+    except (TypeError, ValueError):
+        slot = None
+    occ = (dev or {}).get("occ") or ()
+    if dev is None or slot is None or not (0 <= slot < len(occ)) or occ[slot] != nid:
+        if dev is not None and nid in occ:
+            return hv, dev, list(occ).index(nid)
+        return None, None, None
+    return hv, dev, slot
+
+
+def _work_her(H, hive, dev, slot, nid, sm, upto):
+    """Her device's bg for her alone, from her clock up to `upto` (a move's ETA, her return to the world).  Returns the
+    time her clock stands at after it."""
+    t_her = _her_clock(dev, slot, nid)
+    if t_her is None:
+        t_her = upto
+    if upto > t_her:
+        k = _kinds().get(dev.get("kind"))
+        if k is not None:
+            try:
+                k.bg(H, hive, dev, slot, nid, sm, _clip(upto - t_her), upto)
+            except Exception:
+                errors.report("a Hollow device: a background occupant", who=nid)
+        _set_clock(dev, slot, nid, upto)
+        return upto
+    return t_her
+
+
+def on_return(H, nid, now):
+    """She comes into the world: her place's work on her out of the world brought up to now first (the framework's
+    catch_up then takes her body from there).  The manager calls this at activation (WP-30).  True if a place held her."""
+    hv, dev, slot = _held_at(H, nid)
+    sm = H.s.npcs.index.get(nid)
+    if dev is None or sm is None or not _v2(hv):
+        return False
+    _work_her(H, hv, dev, slot, nid, sm, _num(now))
+    return True
+
+
+def left_world(H, nid, now):
+    """She has left the world in a device: her clock out of the world starts now (the world ticked her until now)."""
+    hv, dev, slot = _held_at(H, nid)
+    if dev is None or not _v2(hv):
+        return False
+    _set_clock(dev, slot, nid, _num(now))
+    return True
+
+
+# ====================================================================== reservations (9.3: a queued move keeps its slot)
+def reserved(dev, slot):
+    res = dev.get("res")
+    if isinstance(res, list) and 0 <= slot < len(res):
+        return res[slot]
+    return None
+
+
+def reserve(dev, slot, nid):
+    occ = dev.get("occ") or ()
+    res = dev.get("res")
+    if not isinstance(res, list) or len(res) != len(occ):
+        res = [None] * len(occ)
+        dev["res"] = res
+    if 0 <= slot < len(res):
+        res[slot] = nid
+        return True
+    return False
+
+
+def unreserve(dev, slot=None, nid=None):
+    """A reservation lifted: the slot's, or every one of nid's in this device.  Returns how many."""
+    res = dev.get("res")
+    if not isinstance(res, list):
+        return 0
+    n = 0
+    for i, r in enumerate(res):
+        if r is not None and (slot is None or i == slot) and (nid is None or r == nid):
+            res[i] = None
+            n += 1
+    if not any(res):
+        dev.pop("res", None)
+    return n
+
+
+def free_slot(dev, nid=None):
+    """The first slot free and not reserved for anyone else (one reserved for nid first)."""
+    occ = dev.get("occ") or ()
+    res = dev.get("res") if isinstance(dev.get("res"), list) else ()
+    mine = None
+    first = None
+    for i, o in enumerate(occ):
+        if o:
+            continue
+        r = res[i] if i < len(res) else None
+        if r is not None and r == nid:
+            mine = i
+            break
+        if r is None and first is None:
+            first = i
+    return mine if mine is not None else first
+
+
+def _unreserve_all(hive, nid):
+    for dev in (hive.get("devices") or {}).values():
+        if dev.get("res"):
+            unreserve(dev, nid=nid)
+
+
+def _sweep(H, hive):
+    """Reservations nobody stands behind any more (no pending move, no order for her to that device, or the slot taken)
+    are lifted."""
+    want = set()
+    for m in hive.get("moves") or ():
+        if isinstance(m, dict):
+            want.add((m.get("id"), m.get("to")))
+    for o in hive.get("orders") or ():
+        if isinstance(o, dict):
+            want.add((o.get("id"), o.get("to")))
+    for dev in (hive.get("devices") or {}).values():
+        res = dev.get("res")
+        if not res:
+            continue
+        occ = dev.get("occ") or ()
+        for i, r in enumerate(list(res)):
+            if r is None:
+                continue
+            if (r, dev.get("id")) not in want or (i < len(occ) and occ[i]):
+                res[i] = None
+        if not any(res):
+            dev.pop("res", None)
+
+
+# ====================================================================== 9.3 the I/O queue
+def io(H, hive, key, fn, *args, loads=1, writes=1, prio=1):
+    """Queue a record operation from the background: fn(*args) runs in a later io_step with budget for its loads and
+    writes (an upper bound; fn may return the (loads, writes) it really did).  A key already queued is not queued again.
+    Returns True when queued."""
+    hid = hive.get("id")
+    q = _Q.setdefault(hid, [])
+    keys = _QK.setdefault(hid, set())
+    if key is not None and key in keys:
+        return False
+    if len(q) >= IO_MAX:
+        errors.note(("hollow-io-full", hid), "[hollow] the background's I/O queue of %s is full (%d): operations wait"
+                    % (hid, IO_MAX))
+        return False
+    _SEQ[0] += 1
+    q.append({"key": key, "fn": fn, "args": args, "loads": max(0, int(loads)), "writes": max(0, int(writes)),
+              "prio": _num(prio, 1.0), "n": _SEQ[0], "hive": hive})
+    if key is not None:
+        keys.add(key)
+    return True
+
+
+def queued(hive, key=None):
+    """How many operations wait in the hive's queue (or whether `key` does)."""
+    q = _Q.get(hive.get("id")) or ()
+    if key is not None:
+        return key in _QK.get(hive.get("id"), ())
+    return len(q)
+
+
+def io_step(H, hive, now=None):
+    """The queue's work this beat: operations by priority, then age, while the beat's budget lasts (IO_LOADS loads,
+    IO_WRITES writes, counted by each operation's declared cost before it runs, so the caps are never passed).  Returns
+    how many ran."""
+    hid = hive.get("id")
+    q = _Q.get(hid)
+    rec = LAST.setdefault(hid, {})
+    rec.update(loads=0, writes=0, ops=0)
+    if not q:
+        return 0
+    q.sort(key=lambda op: (-op["prio"], op["n"]))
+    keys = _QK.setdefault(hid, set())
+    loads = writes = ran = 0
+    while q:
+        op = q[0]
+        if op["hive"] is not hive and (getattr(H, "hives", None) or {}).get(hid) is not op["hive"]:
+            q.pop(0)                                # (an operation on a record that was replaced: a reload)
+            keys.discard(op["key"])
+            continue
+        if loads + op["loads"] > IO_LOADS or writes + op["writes"] > IO_WRITES:
+            break
+        q.pop(0)
+        keys.discard(op["key"])
+        try:
+            got = op["fn"](*op["args"])
+        except Exception:
+            errors.report("the Hollow (background): a queued record operation", who=hid)
+            got = None
+        if isinstance(got, tuple) and len(got) == 2:
+            loads += min(op["loads"], max(0, int(_num(got[0], op["loads"]))))
+            writes += min(op["writes"], max(0, int(_num(got[1], op["writes"]))))
+        else:
+            loads += op["loads"]
+            writes += op["writes"]
+        ran += 1
+    rec.update(loads=loads, writes=writes, ops=ran)
+    return ran
+
+
+def io_moves(H, hive):
+    """The allocator's bg budget a decision (5.10): the moves the queue can complete between two decisions at the hive's
+    tier, less what already waits in it - at most IO_MOVES."""
+    t = tier(H, hive)
+    per = max(1, int(round(CANTOR_AT[t] / EVERY[t])))
+    return max(0, min(IO_MOVES, IO_WRITES * per - queued(hive)))
+
+
+# ====================================================================== legs (LAYOUT's router, or 9.4's estimate)
+_ROUTE = []
+
+
+def _router():
+    if not _ROUTE:
+        try:
+            from . import route as R                # (LAYOUT's router: on the trunk with generator v2's part 2, MG1)
+            _ROUTE.append(R if hasattr(R, "legs") else None)
+        except Exception:
+            _ROUTE.append(None)
+    return _ROUTE[0]
+
+
+def deck_at(hive, pos):
+    """The deck of a position, 0 the surface and 1..3 the decks below (the record's deck bands, else layout.md 20.1's
+    heights)."""
+    try:
+        ly = float(pos[1]) - float(hive.get("y", 0))
+    except (TypeError, ValueError, IndexError):
+        return None
+    for dk in ((hive.get("eco") or {}).get("decks") or ()):
+        try:
+            lo, hi = dk["band"]
+            if lo <= ly <= hi + 1:
+                return int(dk["id"])
+        except (KeyError, TypeError, ValueError):
+            continue
+    return 0 if ly >= -3 else 1 if ly >= -15 else 2 if ly >= -26 else 3
+
+
+def _column(hive, deck):
+    """Where a walker crosses to another deck: the deck's station stand (the Throatway's spine) when the record has one,
+    else the hive's centre at the deck's feet."""
+    for st in ((hive.get("a") or {}).get("stations") or ()):
+        try:
+            if int(st.get("deck")) == deck and st.get("stand"):
+                return [float(v) for v in st["stand"]]
+        except (TypeError, ValueError):
+            continue
+    feet = None
+    for dk in ((hive.get("eco") or {}).get("decks") or ()):
+        if dk.get("id") == deck and dk.get("feet") is not None:
+            feet = _num(hive.get("y")) + _num(dk.get("feet"))
+    if feet is None:
+        feet = _num(hive.get("y")) + DECK_FEET.get(deck, 1)
+    return [_num(hive.get("x")) + 0.5, feet, _num(hive.get("z")) + 0.5]
+
+
+def _walk_s(a, b):
+    return BLOCK_S * (abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2]))
+
+
+def _leg(kind, a, b, deck, s):
+    return {"kind": kind, "from": [round(float(v), 2) for v in a], "to": [round(float(v), 2) for v in b],
+            "deck": deck, "est_s": round(max(0.0, s), 2)}
+
+
+def legs(H, hive, frm, to):
+    """The legs of a walk from frm to to: [{kind, from, to, deck, est_s}] - LAYOUT's router (route.legs) where the hive
+    has its graph, else 9.4's estimate (BLOCK_S a block walked, DECK_S a deck crossed at the hive's column)."""
+    R = _router()
+    if R is not None:
+        try:
+            got = R.legs(H, hive, frm, to)
+            if got:
+                return [_leg(g.get("kind", "walk"), g["from"], g["to"], int(g.get("deck", 0)), _num(g.get("est_s")))
+                        for g in got]
+        except Exception:
+            errors.report("the Hollow (background): the router's legs", who=hive.get("id"))
+    d0, d1 = deck_at(hive, frm), deck_at(hive, to)
+    if d0 is None or d1 is None or d0 == d1:
+        return [_leg("walk", frm, to, d1 if d1 is not None else d0, _walk_s(frm, to))]
+    c0, c1 = _column(hive, d0), _column(hive, d1)
+    return [_leg("walk", frm, c0, d0, _walk_s(frm, c0)), _leg("stair", c0, c1, d1, DECK_S * abs(d1 - d0)),
+            _leg("walk", c1, to, d1, _walk_s(c1, to))]
+
+
+def _dev_pos(dev):
+    p = dev.get("stand") or dev.get("a") or (0, 0, 0)
+    return [_num(p[0]) + 0.5, _num(p[1]), _num(p[2]) + 0.5]
+
+
+def _place_pos(H, hive, nid, sm):
+    """Where she is now: the place holding her, her pen's door, or her index position."""
+    hv, dev, slot = _held_at(H, nid, sm)
+    if dev is not None:
+        return _dev_pos(dev), dev.get("id")
+    tk = (sm or {}).get("taken") or {}
+    if tk.get("pen"):
+        for pen in hive.get("pens") or ():
+            if pen.get("id") == tk["pen"]:
+                c = pen.get("door") or (pen.get("cells") or [None])[0]
+                if c:
+                    return [_num(c[0]) + 0.5, _num(c[1]), _num(c[2]) + 0.5], pen.get("id")
+    pos = (sm or {}).get("pos")
+    if isinstance(pos, (list, tuple)) and len(pos) == 3:
+        return [_num(pos[0]), _num(pos[1]), _num(pos[2])], None
+    return [_num(hive.get("x")) + 0.5, _num(hive.get("y")) + 1.0, _num(hive.get("z")) + 0.5], None
+
+
+# ====================================================================== 9.4 pending moves
+def _prio(x):
+    """An order's or a move's priority 0..3 (5.8); a v1 order has none: the floor's ask 3, else 1."""
+    p = x.get("prio") if isinstance(x, dict) else None
+    if isinstance(p, (int, float)) and not isinstance(p, bool) and math.isfinite(p):
+        return int(max(0, min(3, p)))
+    return 3 if (x or {}).get("why") in ("failing", "dark") else 1
+
+
+def pending(hive, nid):
+    for m in hive.get("moves") or ():
+        if isinstance(m, dict) and m.get("id") == nid:
+            return m
+    return None
+
+
+def cancel(H, hive, nid):
+    """Her pending move dropped, and its reservation with it.  True if there was one."""
+    lst = hive.get("moves") or []
+    out = [m for m in lst if not (isinstance(m, dict) and m.get("id") == nid)]
+    if len(out) == len(lst):
+        return False
+    hive["moves"] = out
+    _unreserve_all(hive, nid)
+    return True
+
+
+def _ours(hive, nid, sm):
+    tk = (sm or {}).get("taken") or {}
+    return tk.get("hive") == hive.get("id") or nid in (hive.get("captives") or ())
+
+
+def _deck_dark(hive, dev):
+    pw = ((hive.get("eco") or {}).get("power") or {})
+    failed = pw.get("failed")
+    if not isinstance(failed, list) or len(failed) < 3:
+        return False
+    return bool(failed[K.deck_index(dev)])
+
+
+def _refuse(H, hive, nid, sm, dev):
+    """Why she may not be moved into dev, or None: dead, not an adult woman (target_ok), not the hive's captive, held
+    elsewhere, a device that holds nobody or is down, a failing woman to anything but recovery or a passage."""
+    from . import devices as D
+    if sm is None or not sm.get("alive"):
+        return "dead"
+    if not target_ok(sm.get("sex"), sm.get("age")):
+        return "not an adult woman"
+    if not _ours(hive, nid, sm):
+        return "not the hive's"
+    if sm.get("state") == "capsule":
+        return "held elsewhere"
+    k = _kinds().get(dev.get("kind"))
+    if k is None or not getattr(k, "holds", True) or not dev.get("occ"):
+        return "it holds nobody"
+    if dev.get("broken") or dev.get("on", True) is False:
+        return "down"
+    if not (getattr(k, "recovery", False) or getattr(k, "passage", False)) and D.failing(H, nid):
+        return "failing"
+    return None
+
+
+def _order(H, hive, o):
+    """An order for a Keeper (5.8): a higher-prio order replaces a lower one for the same woman; a higher one standing
+    refuses it.  Returns the order or a refusal."""
+    orders = hive.setdefault("orders", [])
+    mine = [x for x in orders if isinstance(x, dict) and x.get("id") == o["id"]]
+    if any(_prio(x) > o["prio"] for x in mine):
+        return "an order stands"
+    orders[:] = [x for x in orders if not (isinstance(x, dict) and x.get("id") == o["id"])]
+    orders.append(o)
+    return o
+
+
+def move(H, hive, nid, to, why="", prio=1, fb=(), now=None, end_t=None):
+    """Move one of the hive's women to device `to` (ECONOMY 9.4, 5.8): out of the world a pending move - legs from where
+    she is, the ETA their sum, the target slot reserved; in the world an order for a Keeper.  Returns the move (with
+    "eta") or the order, or a refusal string."""
+    if not _v2(hive):
+        return "v1 hive"
+    now = _num(now, _num(H.now()))
+    mgr = H.s.npcs
+    hv, dev = H.devices.get(to) if isinstance(to, str) else (None, None)
+    if dev is None or hv is not hive:
+        return "no such device"
+    sm = mgr.index.get(nid)
+    why_not = _refuse(H, hive, nid, sm, dev)
+    if why_not:
+        return why_not
+    prio = _prio({"prio": prio})
+    fb = [k for k in (fb or ()) if isinstance(k, str)]
+    if nid in mgr.active:
+        cancel(H, hive, nid)
+        o = {"id": nid, "to": dev["id"], "why": why or "move", "t": round(now, 1), "prio": prio, "fb": fb}
+        return _order(H, hive, o)
+    old = pending(hive, nid)
+    if old is not None:
+        if _prio(old) > prio:
+            return "a move stands"
+        cancel(H, hive, nid)
+    hv0, d0, s0 = _held_at(H, nid, sm)
+    if d0 is dev:
+        return "there already"
+    lst = hive.setdefault("moves", [])
+    if len(lst) >= MOVES_MAX:
+        return "moves full"
+    _unreserve_all(hive, nid)
+    slot = free_slot(dev, nid)
+    if slot is None:
+        return "full"
+    frm, frm_id = _place_pos(H, hive, nid, sm)
+    t = now
+    out = []
+    for lg in legs(H, hive, frm, _dev_pos(dev)):
+        t0, t = t, t + lg["est_s"]
+        out.append({"kind": lg["kind"], "from": lg["from"], "to": lg["to"], "deck": lg["deck"], "t0": round(t0, 1),
+                    "t1": round(t, 1)})
+    m = {"id": nid, "to": dev["id"], "slot": slot, "why": why or "move", "eta": round(t, 1), "prio": prio, "fb": fb,
+         "t": round(now, 1), "from": frm_id, "legs": out}
+    if end_t is not None and math.isfinite(_num(end_t, math.nan)):
+        m["end_t"] = round(_num(end_t), 1)
+    reserve(dev, slot, nid)
+    lst.append(m)
+    return m
+
+
+def adopt(H, hive, now):
+    """Orders for women who are out of the world become pending moves (6.4: out of the world the same order is a move
+    whose ETA is the sum of its legs) - before the v1 background (alien_mind._bg_orders) would carry them out at once.
+    Orders to a pen, the Maw, a niche or a stand are left as they are.  Returns how many were adopted."""
+    orders = hive.get("orders")
+    if not orders:
+        return 0
+    mgr = H.s.npcs
+    devs = hive.get("devices") or {}
+    n = 0
+    for o in list(orders):
+        if not isinstance(o, dict):
+            continue
+        nid, to = o.get("id"), o.get("to")
+        if not nid or nid in mgr.active or not isinstance(to, str) or to not in devs:
+            continue
+        got = move(H, hive, nid, to, why=o.get("why") or "order", prio=_prio(o), fb=o.get("fb") or (), now=now)
+        if (isinstance(got, dict) and "eta" in got) or got == "a move stands":
+            if o in orders:
+                orders.remove(o)
+            n += 1
+    return n
+
+
+def _to_order(H, hive, m, now):
+    """She came into the world before her move was done: an order for a Keeper with the legs she has left (9.4)."""
+    left = [dict(lg) for lg in m.get("legs") or () if _num(lg.get("t1")) > now]
+    o = {"id": m.get("id"), "to": m.get("to"), "why": m.get("why") or "move", "t": round(now, 1), "prio": _prio(m),
+         "fb": list(m.get("fb") or ()), "legs": left or None, "slot": m.get("slot")}
+    got = _order(H, hive, o)
+    lst = hive.get("moves") or []
+    if m in lst:
+        lst.remove(m)
+    if not isinstance(got, dict):
+        _unreserve_all(hive, m.get("id"))
+    return got
+
+
+def _usable(hive, dev, slot, nid):
+    """May her move land in (dev, slot)?  Up, not on a dark deck, the slot free and not anyone else's."""
+    if dev is None or dev.get("broken") or dev.get("on", True) is False or _deck_dark(hive, dev):
+        return False
+    occ = dev.get("occ") or ()
+    if slot is None or not (0 <= slot < len(occ)) or (occ[slot] and occ[slot] != nid):
+        return False
+    r = reserved(dev, slot)
+    return r is None or r == nid
+
+
+def _landing(H, hive, m, sm, dev):
+    """Where her move lands: its reserved slot, another free one in the same device, else the first device of its
+    fallback kinds with a slot (a failing woman: recovery only) - or None."""
+    from . import devices as D
+    nid = m.get("id")
+    slot = m.get("slot")
+    if isinstance(slot, int) and _usable(hive, dev, slot, nid):
+        return dev, slot
+    s2 = free_slot(dev, nid) if dev is not None else None
+    if s2 is not None and _usable(hive, dev, s2, nid):
+        return dev, s2
+    fail = D.failing(H, nid)
+    for kind in m.get("fb") or ():
+        if fail and kind not in D.RECOVERY:
+            continue
+        for d2 in sorted(H.devices.devices_of(hive, kind), key=lambda d: d.get("id")):
+            s3 = free_slot(d2, nid)
+            if s3 is not None and _usable(hive, d2, s3, nid) and _refuse(H, hive, nid, sm, d2) is None:
+                return d2, s3
+    return None
+
+
+def _out_of_pens(hive, nid):
+    for pen in hive.get("pens") or ():
+        occ = pen.get("occ")
+        if isinstance(occ, list) and nid in occ:
+            occ.remove(nid)
+
+
+def _complete(H, hive, nid):
+    """Her move's time came (a queued operation): her old place works her up to the ETA, she is put in (put_record:
+    her old place released in the same step), her new place's clock for her starts where the old one stopped.
+    Returns the (loads, writes) done."""
+    m = pending(hive, nid)
+    if m is None:
+        return 0, 0
+    mgr = H.s.npcs
+    now = _num(H.now())
+    if nid in mgr.active:
+        _to_order(H, hive, m, now)
+        return 0, 0
+    sm = mgr.index.get(nid)
+    hv, dev = H.devices.get(m.get("to"))
+    if sm is None or not sm.get("alive") or not _ours(hive, nid, sm) or dev is None or hv is not hive:
+        cancel(H, hive, nid)
+        return 0, 0
+    land = _landing(H, hive, m, sm, dev)
+    if land is None:
+        cancel(H, hive, nid)                        # (nowhere to land: she stays where she is; the Cantor decides again)
+        return 0, 0
+    d2, s2 = land
+    # her old place's work on her, up to the ETA (or as far as it has already worked her)
+    t_sw = min(now, _num(m.get("eta"), now))
+    h0, d0, s0 = _held_at(H, nid, sm)
+    if d0 is not None:
+        t_sw = _work_her(H, hive, d0, s0, nid, sm, t_sw)
+    lst = hive.get("moves") or []
+    if m in lst:
+        lst.remove(m)
+    _unreserve_all(hive, nid)
+    why = H.devices.put_record(nid, d2["id"], s2, by=hive.get("cantor"), how="keeper")
+    if why is not None:
+        return (1, 0) if why in ("no record", "held elsewhere") else (0, 0)
+    _out_of_pens(hive, nid)
+    _set_clock(d2, s2, nid, min(now, t_sw))
+    _DONE[hive.get("id")] = _DONE.get(hive.get("id"), 0) + 1
+    return 1, 1
 
 
 def moves(H, hive, now):
-    """Pending out-of-world moves whose ETA came (ECONOMY 9.4): none are made before WP-17.  Returns how many were
-    completed."""
-    return 0
+    """The beat's pending moves (ECONOMY 9.4, 9.3).  Returns how many were completed this beat."""
+    if not _v2(hive):
+        return 0
+    now = _num(now, _num(H.now()))
+    mgr = H.s.npcs
+    hid = hive.get("id")
+    if hive.get("moves"):
+        hive["moves"] = [m for m in hive["moves"] if isinstance(m, dict)]
+        for m in list(hive["moves"]):
+            nid = m.get("id")
+            sm = mgr.index.get(nid)
+            hv, dev = H.devices.get(m.get("to"))
+            if sm is None or not sm.get("alive") or not _ours(hive, nid, sm) or dev is None or hv is not hive:
+                cancel(H, hive, nid)
+                continue
+            if nid in mgr.active:
+                _to_order(H, hive, m, now)
+                continue
+            if _num(m.get("eta"), now) <= now:
+                io(H, hive, ("move", nid), _complete, H, hive, nid, loads=1, writes=1, prio=1 + _prio(m))
+    before = _DONE.get(hid, 0)
+    io_step(H, hive, now)
+    _sweep(H, hive)
+    return _DONE.get(hid, 0) - before
+
+
+# ====================================================================== audit 2 #5: the moves message
+def _seg_dist(p, a, b):
+    """Horizontal distance from p to the segment a-b."""
+    ax, az, bx, bz = a[0], a[2], b[0], b[2]
+    dx, dz = bx - ax, bz - az
+    L = dx * dx + dz * dz
+    u = 0.0 if L <= 1e-12 else max(0.0, min(1.0, ((p[0] - ax) * dx + (p[2] - az) * dz) / L))
+    return math.hypot(p[0] - (ax + u * dx), p[2] - (az + u * dz))
+
+
+def moves_msg(H, hive, now=None, pos=None):
+    """The browser's `moves` message (audit 2 #5): every pending move of a woman out of the world with a leg still to
+    walk on the player's deck within MOVES_R of the player - {t: 'hollow', kind: 'moves', hive, list: [{nid, lk, legs:
+    [{from, to, deck, t0, t1}]}]} (lk: her look, the index's look cache sm["hl"], or None) - or None."""
+    lst = hive.get("moves") if isinstance(hive, dict) else None
+    if not lst:
+        return None
+    try:
+        p = [float(v) for v in (pos if pos is not None else H.s.player.pos)]
+    except Exception:
+        return None
+    now = _num(now, _num(H.now()))
+    pd = deck_at(hive, p)
+    mgr = H.s.npcs
+    out = []
+    for m in lst:
+        if not isinstance(m, dict) or m.get("id") in mgr.active:
+            continue
+        got = []
+        for lg in m.get("legs") or ():
+            try:
+                if lg.get("deck") != pd or _num(lg.get("t1")) <= now or _seg_dist(p, lg["from"], lg["to"]) > MOVES_R:
+                    continue
+                got.append({"from": list(lg["from"]), "to": list(lg["to"]), "deck": lg["deck"], "t0": lg["t0"],
+                            "t1": lg["t1"]})
+            except (KeyError, TypeError, IndexError):
+                continue
+        if got:
+            sm = mgr.index.get(m.get("id")) or {}
+            out.append({"nid": m.get("id"), "lk": sm.get("hl"), "legs": got})
+    if not out:
+        return None
+    return {"t": "hollow", "kind": "moves", "hive": hive.get("id"), "list": out}
