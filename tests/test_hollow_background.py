@@ -720,6 +720,24 @@ def sec_b4():
           and all(s[1] <= mv["eta"] + 1e-6 for s in spans if s[2] != spare_px[0]),
           "B4: her body's clock across the move: %d spans back to back (largest gap or overlap %.2g s), the old press "
           "to her ETA exactly, the new one from it" % (len(spans), max([abs(g) for g in gaps] or [0])))
+    # in the world the world ticks her: no span while she is there; once she leaves it (left_world, WP-30's call) her
+    # clock out of the world runs from that moment, not from her place's last turn
+    Bx.LOG.clear()
+    t_in = H.now()
+    activate(H, w)
+    with Frozen():
+        HS.run(H, hive, 60.0, dt=1.0, world_dt=0)
+    t_out = H.now()
+    H.s.npcs.active.pop(w, None)
+    BG.left_world(H, w, t_out)
+    with Frozen():
+        HS.run(H, hive, 60.0, dt=1.0)
+    BG.flush(H, hive, H.now())
+    sp2 = sorted(Bx.LOG.get(w, ()))
+    check(sp2 and all(a >= t_out - 1e-6 for a, b, d in sp2) and abs(sp2[0][0] - t_out) < 1e-6
+          and abs(sp2[-1][1] - H.now()) < 1e-6,
+          "B4: 60 s in the world, no span (the world ticks her); out of it again her clock runs from the moment she "
+          "left (%.1f s after she came in), %d spans to now" % (t_out - t_in, len(sp2)))
     # she comes into the world first: an order for a Keeper with the legs she has left, the slot still hers
     w2 = [o for o in sorted(H.devices.devices_of(hive, "frame"), key=lambda d: d["id"])[0]["occ"] if o][0]
     t2 = H.now()
