@@ -1216,8 +1216,11 @@ def live_kinds():
     return tuple(k for k in BLOCK_ORDER if SPECS[k]["live"])
 
 
-def field(k, name, gen=2):
-    """A field of a kind as a hive of generator `gen` reads it: a gen-1-and-2 kind's v2 override in a gen-2 hive."""
+def field(k, name, gen):
+    """A field of a kind as a hive of generator `gen` reads it (hive["gen"]: 1 or 2 - no default, so no caller reads a
+    v1 hive's kind as a factory's or the other way round): a gen-1-and-2 kind's v2 override in a gen-2 hive.  A row's
+    own field is the value a v1 hive reads; where a v1 hive reads nothing of it (the economy's makes, eats, stores,
+    heat, mult, tray), the row holds the factory's value and `v2` only what differs."""
     r = spec(k)
     if gen == 2 and name in r["v2"]:
         return r["v2"][name]
