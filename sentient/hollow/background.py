@@ -100,13 +100,12 @@ DECK_S = 30.0                   # clock s a deck crossed (9.4's estimate without
 BLOCK_S = 1.0                   # clock s a block walked (9.4's estimate)
 MOVES_R = 72.0                  # the moves message: legs on the player's deck within this of her (audit 2 #5)
 DECK_FEET = {0: 1, 1: -14, 2: -25, 3: -36}      # a deck's feet, local y (decisions 2) - when the record has no decks
-ADULT_ONLY = True               # (the framework's target_ok decides; this module never relaxes it)
 
 _ORD = {}                       # hive id -> (n, [device ids sorted], the devices dict): the cursor's stable order
-_Q = {}                         # hive id -> [queued operation]: the I/O queue (runtime only)
-_QK = {}                        # hive id -> {key}: what is queued (an operation is queued once)
+_IOQ = {}                       # hive id -> {"hive": the record, "q": [operation], "k": {key}}: the I/O queue (runtime
+                                # only; a record replaced - a reload - starts an empty one)
 _SEQ = [0]
-_BUD = {}                       # hive id -> [now, loads left, writes left]: the beat's I/O budget
+_BUD = {}                       # hive id -> [now, loads left, writes left, the record]: the beat's I/O budget
 LAST = {}                       # hive id -> the last beat's {"worked", "landed", "loads", "writes", "ops", "t"} (tests)
 
 
@@ -580,15 +579,24 @@ def _sweep(H, hive):
 
 # ====================================================================== 9.3 the I/O queue
 def _budget(hive, now):
-    """The beat's I/O budget of the hive [now, loads left, writes left]: landing moves (the cursor) and queued
-    operations (moves()) share it; a new `now` is a new beat."""
+    """The beat's I/O budget of the hive [now, loads left, writes left, the record]: landing moves (the cursor) and
+    queued operations (moves()) share it; a new `now` is a new beat."""
     hid = hive.get("id")
     b = _BUD.get(hid)
     now = _num(now)
-    if b is None or b[0] != now:
-        b = _BUD[hid] = [now, IO_LOADS, IO_WRITES]
+    if b is None or b[0] != now or b[3] is not hive:
+        b = _BUD[hid] = [now, IO_LOADS, IO_WRITES, hive]
         LAST.setdefault(hid, {}).update(loads=0, writes=0, ops=0, landed=0)
     return b
+
+
+def _queue(hive):
+    """The hive's I/O queue {"hive", "q", "k"}: a new, empty one for a record that replaced the one it was made for."""
+    hid = hive.get("id")
+    e = _IOQ.get(hid)
+    if e is None or e["hive"] is not hive:
+        e = _IOQ[hid] = {"hive": hive, "q": [], "k": set()}
+    return e
 
 
 def _spend(hive, now, loads, writes):
@@ -627,8 +635,8 @@ def io(H, hive, key, fn, *args, loads=1, writes=1, prio=1):
     writes (an upper bound; fn may return the (loads, writes) it really did).  A key already queued is not queued again.
     Returns True when queued."""
     hid = hive.get("id")
-    q = _Q.setdefault(hid, [])
-    keys = _QK.setdefault(hid, set())
+    e = _queue(hive)
+    q, keys = e["q"], e["k"]
     if key is not None and key in keys:
         return False
     if len(q) >= IO_MAX:
@@ -637,7 +645,7 @@ def io(H, hive, key, fn, *args, loads=1, writes=1, prio=1):
         return False
     _SEQ[0] += 1
     q.append({"key": key, "fn": fn, "args": args, "loads": max(0, min(IO_LOADS, int(loads))),
-              "writes": max(0, min(IO_WRITES, int(writes))), "prio": _num(prio, 1.0), "n": _SEQ[0], "hive": hive})
+              "writes": max(0, min(IO_WRITES, int(writes))), "prio": _num(prio, 1.0), "n": _SEQ[0]})
     if key is not None:
         keys.add(key)
     return True
@@ -645,10 +653,10 @@ def io(H, hive, key, fn, *args, loads=1, writes=1, prio=1):
 
 def queued(hive, key=None):
     """How many operations wait in the hive's queue (or whether `key` does)."""
-    q = _Q.get(hive.get("id")) or ()
-    if key is not None:
-        return key in _QK.get(hive.get("id"), ())
-    return len(q)
+    e = _IOQ.get(hive.get("id"))
+    if e is None or e["hive"] is not hive:
+        return False if key is not None else 0
+    return key in e["k"] if key is not None else len(e["q"])
 
 
 def io_step(H, hive, now=None):
@@ -658,18 +666,14 @@ def io_step(H, hive, now=None):
     hid = hive.get("id")
     now = _num(now, _num(H.now()))
     _budget(hive, now)
-    q = _Q.get(hid)
+    e = _queue(hive)
+    q, keys = e["q"], e["k"]
     if not q:
         return 0
     q.sort(key=lambda op: (-op["prio"], op["n"]))
-    keys = _QK.setdefault(hid, set())
     ran = 0
     while q:
         op = q[0]
-        if op["hive"] is not hive and (getattr(H, "hives", None) or {}).get(hid) is not op["hive"]:
-            q.pop(0)                                # (an operation on a record that was replaced: a reload)
-            keys.discard(op["key"])
-            continue
         if not _spend(hive, now, op["loads"], op["writes"]):
             break
         q.pop(0)
@@ -973,15 +977,18 @@ def _usable(hive, dev, slot, nid):
 
 def _landing(H, hive, m, sm, dev):
     """Where her move lands: its reserved slot, another free one in the same device, else the first device of its
-    fallback kinds with a slot (a failing woman: recovery only) - or None."""
+    fallback kinds with a slot - or None.  A device that would refuse her now (she has begun to fail since the move
+    was planned and it is no place of recovery; it broke) is passed over for the fallbacks (a failing woman: recovery
+    only)."""
     from . import devices as D
     nid = m.get("id")
     slot = m.get("slot")
-    if isinstance(slot, int) and _usable(hive, dev, slot, nid):
-        return dev, slot
-    s2 = free_slot(dev, nid) if dev is not None else None
-    if s2 is not None and _usable(hive, dev, s2, nid):
-        return dev, s2
+    if dev is not None and _refuse(H, hive, nid, sm, dev) is None:
+        if isinstance(slot, int) and _usable(hive, dev, slot, nid):
+            return dev, slot
+        s2 = free_slot(dev, nid)
+        if s2 is not None and _usable(hive, dev, s2, nid):
+            return dev, s2
     fail = D.failing(H, nid)
     for kind in m.get("fb") or ():
         if fail and kind not in D.RECOVERY:

@@ -28,9 +28,10 @@
        generating keeps its wards' women on the care reserve for its 6 game hours at one step as at 18 of 20 s
   B6   the near beat of a large stand-in hive (the small plan's devices x3 and stand-in factory kinds: 267 devices, 110
        women, the player inside): <= 3 ms mean, <= 8 ms max; the cursor's slice <= 1 ms; the far beat <= 12 ms max (and
-       a 6 ms mean guard: ECONOMY 9.6's 4 ms is reported), a remote beat <= 12 ms max (best of three runs: the machine
-       is shared); and three such hives within 400 blocks, the player inside one (audit 3.4): the near beat <= 3 ms
-       mean, <= 8 ms max, the others' far beats <= 12 ms max
+       a 6 ms mean guard: ECONOMY 9.6's 4 ms is reported), a remote beat <= 12 ms max - the beat thread's CPU time,
+       best of three runs (the machine is shared; the wall clock is reported too); and three such hives within 400
+       blocks, the player inside one (audit 3.4): the near beat <= 3 ms mean, <= 8 ms max, the others' far beats <= 12
+       ms max
 
 The large hive is a stand-in until generator v2 is on the trunk (MG1): see runs/wp17/report.md for re-measuring B6 on a
 real large v2 hive.
@@ -803,6 +804,19 @@ def sec_b4():
           "(a lower prio %r, a higher one replaces hers)" % (got, a2, again))
     H.s.npcs.index[dead]["alive"] = True
     H.s.npcs.index[sick].pop("failing", None)
+    # she began to fail after her move was planned: not onto the working kind - her fallback of recovery instead
+    w7 = [o for o in sorted(H.devices.devices_of(hive, "berth"), key=lambda d: d["id"]) if o["occ"][0]][-1]["occ"][0]
+    free_px = [d for d in spare_px if None in devs[d]["occ"]][0]
+    k7 = BG.move(H, hive, w7, free_px, why="b4", prio=1, fb=["cradle", "berth"], now=H.now() - 1000.0)
+    H.s.npcs.index[w7]["failing"] = {"v": "blood", "t": H.now()}
+    H.s.clock.t += 1.0
+    BG.cursor(H, hive, 1.0, H.now())
+    w7_at = where(H, w7)
+    H.s.npcs.index[w7].pop("failing", None)
+    check(isinstance(k7, dict) and w7_at and ":bx_press:" not in w7_at and (":cradle:" in w7_at or ":berth:" in w7_at)
+          and BG.pending(hive, w7) is None,
+          "B4: a woman who began to fail after her move to a press was planned lands in her fallback of recovery "
+          "(%s), never in the working kind" % w7_at)
     # D3: never onto a dark deck - the fallbacks, else she stays where she is
     w3 = [o for o in sorted(H.devices.devices_of(hive, "cocoon"), key=lambda d: d["id"])[0]["occ"] if o][0]
     w4 = [o for o in sorted(H.devices.devices_of(hive, "cocoon"), key=lambda d: d["id"])[1]["occ"] if o][0]
@@ -816,7 +830,7 @@ def sec_b4():
     w3_at, w4_at = where(H, w3), where(H, w4)
     pw["failed"][1] = False
     check(isinstance(k3, dict) and isinstance(k4, dict) and ":bx_press:" not in (w3_at or "")
-          and w3_at in spare_be + spare_cr
+          and (":cradle:" in (w3_at or "") or ":berth:" in (w3_at or ""))
           and ":cocoon:" in (w4_at or "") and BG.pending(hive, w4) is None and BG.pending(hive, w3) is None,
           "B4: deck 2 dark when the moves came due: one went to her fallback on a lit deck (%s), the other - without "
           "one - stayed where she was (%s) and the move was dropped (audit D3)" % (w3_at, w4_at))
@@ -953,30 +967,37 @@ def sec_d6():
 
 
 # ====================================================================== B6 the cost of a beat
+CPU = time.thread_time      # (the beat's own cost: the thread's CPU time - the machine is shared, and other processes'
+                            # time is not the beat's; the wall clock is reported beside it)
+
+
 def timed(H, hive, beats, dt, player):
-    """`beats` beats of dt on the hive, the player at `player`: (mean, max) ms of a beat and the cursor's mean."""
+    """`beats` beats of dt on the hive, the player at `player`: (mean, max) ms of a beat's CPU time, the cursor's
+    mean, and the wall clock's (mean, max)."""
     H.s.player.pos = list(player)
     cur = []
     saved = BG.cursor
 
     def clocked(*a):
-        t0 = time.perf_counter()
+        t0 = CPU()
         try:
             return saved(*a)
         finally:
-            cur.append(time.perf_counter() - t0)
+            cur.append(CPU() - t0)
     BG.cursor = clocked
-    ms = []
+    ms, wall = [], []
     try:
         for i in range(beats):
             H.s.clock.t += dt
             H.s.tick_n += 1
-            t0 = time.perf_counter()
+            w0, t0 = time.perf_counter(), CPU()
             beat2.run(H, hive, dt, H.now())
-            ms.append(time.perf_counter() - t0)
+            ms.append(CPU() - t0)
+            wall.append(time.perf_counter() - w0)
     finally:
         BG.cursor = saved
-    return 1000 * sum(ms) / len(ms), 1000 * max(ms), 1000 * sum(cur) / len(cur)
+    return (1000 * sum(ms) / len(ms), 1000 * max(ms), 1000 * sum(cur) / len(cur), 1000 * sum(wall) / len(wall),
+            1000 * max(wall))
 
 
 @guarded
@@ -1008,12 +1029,13 @@ def sec_b6():
           "(%s), 400 blocks off (%s) and 3,000 (%s); built in %.2f s" % (n, held, hive["eco"]["power"]["band"], near_t,
                                                                          far_t, rm_t, built))
     check(near[0] <= 3.0 and near[1] <= 8.0 and near[2] <= 1.0,
-          "B6: its near beat %.2f ms mean, %.2f ms max (<= 3 / <= 8, the Cantor's decisions and the gallery included); "
-          "the cursor's slice %.3f ms (<= 1)" % near)
+          "B6: its near beat %.2f ms mean, %.2f ms max of CPU (<= 3 / <= 8, the Cantor's decisions and the gallery "
+          "included); the cursor's slice %.3f ms (<= 1); wall clock %.2f / %.2f ms" % near)
     check(fr[1] <= 12.0 and fr[0] <= 6.0 and rm[1] <= 12.0,
-          "B6: its far beat (every device, 20 clock s) %.2f ms mean, %.2f ms max (<= 12; ECONOMY 9.6's 4 ms mean: the "
-          "settle alone is ~1.8 ms of it, guarded here at 6), the cursor %.2f ms; a remote beat (120 clock s, a held "
-          "woman's device in 3 steps) %.2f ms mean, %.2f ms max (<= 12), the cursor %.2f ms" % (fr + rm))
+          "B6: its far beat (every device, 20 clock s) %.2f ms mean, %.2f ms max of CPU (<= 12; ECONOMY 9.6's 4 ms "
+          "mean: the settle alone is ~1.8 ms of it, guarded here at 6), the cursor %.2f ms, wall %.2f / %.2f ms; a "
+          "remote beat (120 clock s, a held woman's device in 3 steps) %.2f ms mean, %.2f ms max (<= 12), the cursor "
+          "%.2f ms, wall %.2f / %.2f ms" % (fr + rm))
 
 
 @guarded
@@ -1039,9 +1061,9 @@ def sec_b6_three():
                 continue
             dtc = now - last[hid] if last[hid] is not None else 1.0
             last[hid] = now
-            t0 = time.perf_counter()
+            t0 = CPU()
             beat2.run(H, hv, dtc, now)
-            ms = 1000 * (time.perf_counter() - t0)
+            ms = 1000 * (CPU() - t0)
             beats[hid].append(ms)
             tick += ms
         ticks.append(tick)
@@ -1049,9 +1071,9 @@ def sec_b6_three():
     check(tiers == ["near", "far", "far"] and len(na) == 240 and len(fb) == len(fc) == 12
           and sum(na) / len(na) <= 3.0 and max(na) <= 8.0 and max(fb + fc) <= 12.0,
           "B6: three large stand-in hives within 400 blocks (their far tiers overlap), the player inside the first "
-          "(%s): its near beat %.2f ms mean, %.2f ms max (<= 3 / <= 8); the others' far beats %.2f ms mean, %.2f ms "
-          "max (<= 12); the busiest second %.2f ms" % (tiers, sum(na) / len(na), max(na), sum(fb + fc) / len(fb + fc),
-                                                   max(fb + fc), max(ticks)))
+          "(%s): its near beat %.2f ms mean, %.2f ms max of CPU (<= 3 / <= 8); the others' far beats %.2f ms mean, "
+          "%.2f ms max (<= 12); the busiest second %.2f ms"
+          % (tiers, sum(na) / len(na), max(na), sum(fb + fc) / len(fb + fc), max(fb + fc), max(ticks)))
 
 
 # ====================================================================== main
