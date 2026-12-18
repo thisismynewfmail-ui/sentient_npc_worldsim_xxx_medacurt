@@ -823,8 +823,9 @@ READERS = {
     "flow": ("heat",), "torque": ("belts",),
 }
 # who else makes a resource (2.2, 2.8): the Wrights' chores, the missions and what the hive takes from people
-PRODUCERS = {"crowns": ("a Wright's crown chore",), "brine": ("a Wright's brine chore",), "food": ("raids", "strips"),
-             "hoard": ("strips", "raids"), "money": ("strips",), "tools": ("the hoard",), "medicine": ("the hoard",),
+PRODUCERS = {"crowns": ("a Wright's crown chore",), "brine": ("a Wright's brine chore",),
+             "food": ("raids", "pockets the Maw searched"), "hoard": ("pockets the Maw searched", "raids"),
+             "money": ("pockets the Maw searched",), "tools": ("the hoard",), "medicine": ("the hoard",),
              "towndust": ("missions home",), "designs": ("the Cantor's own plan",)}
 SMALL_FALLBACK = {"gel": "vine", "salt": "palate", "designs": "the Cantor's own plan"}
 
