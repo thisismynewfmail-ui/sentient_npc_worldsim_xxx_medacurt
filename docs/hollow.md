@@ -44,8 +44,11 @@ Server, `sentient/hollow/`:
 | `__init__.py` | shared constants (castes, crews, doctrines), `is_hollow`, `masked`, `target_ok`, `held_kind` |
 | `lore.py` | designations, hive names, what people call them, journal text |
 | `site.py` | a hive site near a town, out of its line of sight (`choose_site`, `seen_from`) |
-| `hive_gen.py` | the hive blueprint: blocks, tiles, anchors, devices (`build_hive`) |
-| `stamp.py` | stamping a hive into chunks (a `World.prepare` hook; untracked edits into loaded chunks) |
+| `hive_gen.py` | the hive blueprint v1, frozen (`build_hive`): hives saved without `"gen"` keep it (tests/test_hive_v1_pin.py) |
+| `hive_gen2.py`, `hive2/` | generator v2 (`build_hive2`), the three-deck factory every new hive grows from (`hive["gen"] = 2`): the dense grid, the decks' halls, every kind's placement, the doctrine x size table, lights, people's places, the portal graph, tubes (docs/factory-design/design/layout.md) |
+| `stamp.py` | stamping a hive into chunks (a `World.prepare` hook; untracked edits into loaded chunks; v2: per-column runs, a device's blocks only for the devices in the record, a queue for loaded chunks) |
+| `found.py` | founding a v2 hive as a job a few milliseconds a tick (`FoundJob`); its plan and stamp built in the Hollow's own worker process (pickled both ways) |
+| `route.py` | runtime routing in a v2 hive: the plan's portal graph, routes as legs each with its own budget (`plan_route`), `LegWalk` for walkers outside the castes' actions, the minors' rule, `inside()` by the rooms' boxes |
 | `units.py` | alien NPC records (`make_alien`, `remask`), traveller captives, `strip_items` |
 | `manager.py` | `HollowManager`, the session subsystem (`session.hollow`) |
 | `devices.py` | the device framework and registry; `dev_*.py` the thirteen device kinds |
@@ -274,6 +277,18 @@ founded per beat after it.
    under a two-block lintel).
 3. `stamp.compile_hive` -> per-chunk raw writes, `Stamper.publish` (an atomic swap), `Stamper.stamp_loaded` for chunks
    already loaded (cloned, stamped, swapped in under the world lock; browsers told `{"t": "chunks_refresh"}`).
+
+   Generator v2 (every hive founded now, `hive["gen"] = 2`; `HollowManager._plan` dispatches on `hive.get("gen", 1)`, so
+   an old save's hives stay v1): `hive_gen2.build_hive2` builds the factory - v1's compound on the surface, three decks
+   below (feet -14, -25, -36) round the Vital Column, two stair towers, the Maw's ramp turned and the Masks' Stair - as a
+   dense grid of structure plus each device's own blocks as its spec's `parts`; `stamp.compile_hive2` writes the grid as
+   per-column runs and the parts only of the devices in the hive's record (a kind the game has no device for yet, and an
+   unbuilt slot of a hall, stay empty, walkable bays: `plan["reserved"]`, `plan["alcoves"]`); the plan's grid is dropped
+   once compiled; chunks already loaded go into the Stamper's queue, nearest the player first, a few milliseconds a tick
+   (F6 *Hive here* stamps at once). The record keeps v1's anchors in their meaning (`a`: the gate, pad, ramp ends, nexus,
+   skin vat, rest niches surface first, spawn points, deck 1's vaults and gullet, every belt line) and adds the decks'
+   (`belt_lines`, `gullets`, `decks`, `doors`, `patrols`, `posts`, `spawn_by_deck`, `stations`), its `extent` (the bounds),
+   `zones`, `r` and `escaped_r`.
 4. Device records from the blueprint (`Devices.make`: world coordinates, slots, where each slot holds a body).
 5. The crew (`units.make_alien` per caste of `CREW[size]`), registered with the index flag `ax: "unit"` at their niches.
 6. 20-40% of the capacity already held (`_prefill`): women of the towns round about, taken on the roads (new people;
@@ -286,6 +301,86 @@ npcs.py `_activation_pass`, `_bg_job`, `_merge_bg`): the manager brings them int
 within 72 blocks of the player, nearest first, up to `MAX_ACTIVE + HIVE_EXTRA`) exactly where the hive has them.
 `hooks.pinned` keeps their index position (`sync_record`). An escaped captive (loose and more than `ESCAPED_R` from her
 hive, or freed into a capsule) loses `ax` and `taken` and becomes an ordinary person again (`was_taken`, the scar).
+
+### The factory below (generator v2: founding, siting, routing, activation)
+
+A v2 hive (`hive["gen"] == 2`; every hive founded now) is the three-deck factory of
+`docs/factory-design/design/layout.md`; a hive saved without `"gen"` stays a v1 hive for ever (its plan from the frozen
+`hive_gen.build_hive`, pinned by `tests/test_hive_v1_pin.py`). Its record adds `zones`, `extent`, `r` (its farthest
+walked cell + 4: 63-66), `escaped_r` (`max(140, r + 60)`), `half`, `doors` (a seal-door's slack state) and `grown`.
+
+* **Founding** is a job (`found.FoundJob`), stepped by `HollowManager._jobs_step` within 4 ms a tick: the plan's meta and
+  cover map built in a worker (`found.build_meta_job`) while the cheap siting loop runs in slices; the exact checks and
+  the cover sweep (`site.check2`) in slices; the record; the stamp compiled in the worker (`found.compile_job`); the
+  record kept, the stamp published, the loaded chunks queued (nearest the player first); the crew, then the prefill, a
+  tick each. Where the world makes its chunks in worker processes the worker is one process of the Hollow's own
+  (`found.pool_of`, warmed while the roll waits, retired at shutdown) - never the chunk pool, never quietly a thread:
+  the meta and the writes are pickled both ways (`job.paths`, `H.found_log` say where each part ran). `found_hive()`
+  runs the same job to its end at once (tests, tools). The session keeps the plan's meta alone (no grid). A session
+  ticked by its caller - a test or a tool, its own loop stopped (`found.driven`: the tick runs on another thread than
+  the loop's, `Session.thread`) - has no tick to keep on time: there a job runs as far as it goes each tick and waits
+  for its worker, a far hive's restore is waited for and the stamp queue is done in the tick, so a hive grows two
+  ticks after its job begins, the same ticks every run, however fast the worker is (its work still runs in the worker
+  process). The game's own loop keeps every budget - also in the tick it is in when quitting stops it.
+* **Siting** (`site.candidates2`, `features_reason`, `check2`; layout.md 18) reads the plan's extent: rivers, lakes and
+  ancient sites over the whole turned extent, roads only over the compound, other hives' extents, the floor at 51-105,
+  and three natural blocks over every hall (`cover_iter`, the cover map). **F6 *Hive here*** goes through the same job
+  and the same physical checks (`site.here_reason2`, no town spacing), each turn of the hive tried; a refusal tells the
+  admin why (`site.REASONS`: the land too low or too high, water, a road, a town's ground or an ancient site, another
+  hive, too little rock, changed ground).
+* **At load** a v2 hive's plan is built again from its seed (`_plan(hive)`, by `hive["gen"]`); one farther than its reach
+  + 220 from the player gets its plan and stamp from the worker (`_restore_later`, `found.restore_job`), published when
+  they come, its loaded chunks then stamped; until then its walkers use their plain search and `inside()` the bounds.
+* **Routing** (`route.py`; layout.md 19): the plan's walked cells cut into segments (rooms and their pieces, arcs, levels,
+  stair flights, every door its own) joined by portals; `plan_route(H, hive, frm, to, who)` runs Dijkstra over the
+  portals and returns legs, each a path search with its own budget (60 a block of its length + 200, 400-3000), so a walk
+  from the gate to deck 3 (30-40 legs) costs a few hundred nodes a leg where one search would cost thousands.
+  `who = {"key", "slack_ok", "capsule", "age"}`: the hive's own walk through every door (`KEEPER`); a captive making for
+  the way out through a seal-door only once it has gone slack (`CAPTIVE`, a "door" leg hers to force); a called walk
+  never through a shut door (`CALLED`). The doors are the plan's, their state the world's: a door the player has broken
+  (its blocks gone - the gate's rule "broken, or never there: the way out is open", moved inward) or one standing
+  unlocked is no door to anyone (`route.door_open`, nav's own rule: a cell a body stands in, no locked door in it; a
+  chunk not loaded or still to be stamped counts as shut). A keyless walker's plan reads the doors from the world each
+  time and the doors open to her are part of the cache's key (512 routes a hive), so a door broken, unlocked, locked
+  again or gone slack changes her routes at once; a seal-door broken also empties the hive's cache. Three failures of a
+  leg mark its pair of segments bad for 90 s. `HollowAction.route` walks the hive's people leg by leg (the castes'
+  every walk; a walk's time limit stretches to its route's own time, `route_eta`); `route.LegWalk` does the same for a
+  captive's escape (with the doors shut, to the first seal-door between her and the gate - `nearest_door`, none while
+  she has a way through - to pound on it; a lost leg is planned again from where she stands), a crowned worker's walk
+  to her seat and the vine, the thrall's bolt, a rescuer's walk in (through seal-doors only with the sigil, or broken
+  ones) and kin out searching for someone missing (as a rescuer walks). A captive's short walks - to a
+  bowl of gel, to the woman beside her, away from one of them, to someone from outside - stay her plain search with
+  its small budget inside her segment or the next one (`route.near_segs`) and go leg by leg as a called walk farther
+  (`LegWalk.go_short`). `route_time` and `legs` are ECONOMY's views of a route.
+* **Never a minor inside** (audit C1(b)): `plan_route` gives a walker under 18 (`who["age"]`) no route to anything inside
+  a hive (its compound, a hall on any deck, 8 blocks round them), only the way out to one already inside;
+  `route.minor_refused` keeps the plain-search fallback from doing it instead (`LegWalk.go_route`: no walk at all); and
+  `_activation`/`activate` never bring anyone under 18 into the world inside a hive.
+* **`inside(hive, pos, pad)`**: v2 - within the compound's surface zone or inside a room's box (by deck, through the
+  rooms' spatial hash), so the land over the deep wings is not inside; until the plan's meta is there, the bounds.
+  `hive_at` and the alarm and escape radii read `hive["r"]` / `hive["escaped_r"]`.
+* **Activation by deck** (layout.md 20.4, decisions 5(a)): the hive's people within 72 blocks (horizontally) come into
+  the world nearest first up to the cap (`MAX_ACTIVE + HIVE_EXTRA`); in a v2 hive someone on another deck than the
+  player's, in a hall the player cannot see (`rooms[r]["sees"]`: the column's landings, the Bell-Well's galleries, glass
+  between halls), counts 40 blocks farther a deck between - so when a big hive fills the world, the player's deck and
+  the halls open to it come first. Keepers and Sentinels count no decks (an order for someone in the world, a captive
+  loose in it, an alarm are carried out only by those in it). `activation_order(p)` gives the order.
+* **Keepers' orders**: one Keeper to a captive (an order for her taken by another keeps every other order for her for
+  it, and a Keeper renews its claim while it works on it); a led captive caught on a device's parts is drawn down the
+  holder's trail once it waits for her. In a v2 hive a free Keeper takes the vital floor's orders (`failing`: to
+  recovery) before every other, always; among the rest (and among the floor's own) the order nearest it counting 30 m a
+  deck between them and 1 m less for every second the order has waited since it was first posted (`t0`: the floor
+  renews its own order's `t`, never `t0`), at most 600 s' worth - none waits for good (v1's nearest-first rule left a
+  far one behind the near ones for ever; any order waiting ~9 minutes comes before every fresh one of its class); a
+  recovery's a little sooner, a gallery order behind the hive's work (`alien_mind.ORDER_*`; v1 hives keep nearest
+  first). A medium v2 hive's three Keepers carry about 1.5 orders a minute where its Cantor gives about 4: the crews per
+  deck and the Throatway's handoffs that keep up are castes v2's (ECONOMY 6.4). Sentinels walk the round, and guard the
+  posts, of their own deck (their home's).
+* **Its doors never stand open**: the hive's walkers shut (and lock again) the doors they pass, across every leg of a
+  route; a crowned worker's walk does too (the crown is the hive's key); and every few seconds while the player is
+  near, the hive shuts and locks any seal-door or gate left standing open or unlocked with nobody in its doorway
+  (`_doors_warden`: a walk cut short, a save made while one stood open) - but not one whose sap has gone slack
+  (`hive["doors"][id]["slack"]`); a door broken stays broken (no door to anyone, above).
 
 ### The device framework (devices.py)
 
@@ -968,7 +1063,8 @@ when she sees one of them again; `ai/trauma.py` is not used (its test keeps it t
 it): awake she runs `Tethered` (moods comply, plead, resist, panic, fight; `n.leash_res` 0.12-0.9 slows the holder through
 `drag_of`; she follows its trail round corners and through the doors it opened, which shut and relock behind), limp she is
 slung (1.0 m behind its back, 1.1 m up) and set down and led once she has been awake a while; the cord is hard-clamped to
-its length + 1.2 m along the holder's trail. The holder dead, knocked out or gone from the world: the cord falls slack
+its length + 1.2 m along the holder's trail (where nothing can draw her - a ledge the holder climbed - she is set just
+behind it, as when it jumps). The holder dead, knocked out or gone from the world: the cord falls slack
 (unless both leave the world together far from the player: then she travels with it - `sm["tow"]` - and goes through the
 intake when it gets home). `crown_on` / `crown_off` (prised: a scream, a headache, dazed, the inert crown to the player;
 slack at a power failure or the Cantor's death); `Crowned` walks her puppet-smooth to her task (a loom seat, the wheel,
