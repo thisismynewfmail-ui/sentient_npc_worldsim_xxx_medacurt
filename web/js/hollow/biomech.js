@@ -425,8 +425,10 @@ export function vertebra(o = {}) {
 export function vertebralArch(path, o = {}) {
   const q = o.q === undefined ? 1 : o.q, pitch = o.pitch || 0.16, scale = o.scale || (() => 1);
   const len = new THREE.CatmullRomCurve3(path.map(V3), false, 'centripetal').getLength();
-  const n = Math.max(1, Math.round(len / pitch) + 1), ts = [];
-  for (let i = 0; i < n; i++) ts.push(n === 1 ? 0.5 : i / (n - 1));
+  // spaced by their own size (a spine tapering toward its end stays stacked), stretched to end where the path ends
+  const st = [0];
+  while (st.length < 400) { const last = st[st.length - 1], nx = last + pitch * Math.max(0.05, scale(Math.min(1, last / len))); if (nx > len + pitch * 0.3) break; st.push(nx); }
+  const n = st.length, ts = st.map((v) => (n === 1 ? 0.5 : v / st[n - 1]));
   const F = frames(path, ts, { up: o.back || [0, 0, 1], roll: o.roll || 0 });
   const sMid = Math.max(0.05, scale(0.5)), r = (o.vert && o.vert.r) || 0.09;
   const proto = vertebra(Object.assign({ q, r, h: Math.min(r * 1.4, Math.max(r * 0.45, 0.62 * pitch / sMid)), proc: r * 1.5, trans: r * 1.25 }, o.vert || {}));
@@ -453,12 +455,14 @@ export function ribCage(o = {}) {
   const rnd = seeded(o.seed || 1), list = [], m = Math.max(5, qn(10, q, 5));
   for (let i = 0; i < n; i++) {
     const u = (i + 0.5) / n, y = 0.06 * h + u * h * 0.88, barrel = 0.66 + 0.34 * Math.sin(Math.PI * Math.min(1, u * 1.15));
-    const wi = w / 2 * barrel, di = d / 2 * (0.8 + 0.2 * barrel), end = Math.PI - open / 2, drop = h / n * (0.55 + 0.2 * rnd());
+    // each rib rises a little out of the spine, then sweeps down and forward (a rib falls over a rib's spacing or more
+    // on its way round: seen from the side the ribs are slanting lines, from the front chevrons - never a coil)
+    const wi = w / 2 * barrel, di = d / 2 * (0.8 + 0.2 * barrel), end = Math.PI - open / 2, drop = h / n * (1.05 + 0.3 * rnd());
     for (const sx of [-1, 1]) {
       const pts = [];
       for (let k = 0; k <= m; k++) {
         const f = k / m, ph = 0.1 + f * (end - 0.1), fl = 1 + flare * sstep(0.62, 1, f) * (f * f);
-        pts.push([sx * Math.sin(ph) * wi * fl, y - drop * Math.pow(f, 1.3) + drop * 0.25 * Math.sin(f * Math.PI), Math.cos(ph) * di * fl]);
+        pts.push([sx * Math.sin(ph) * wi * fl, y + drop * 0.18 * Math.sin(Math.min(1, f * 2.5) * Math.PI) - drop * Math.pow(f, 1.6), Math.cos(ph) * di * fl]);
       }
       pts.unshift([0, y + 0.01, di + 0.02]);
       list.push(sweep(pts, (t) => r0 + (r1 - r0) * Math.pow(t, 0.8), { profile: FLAT(0.58), radial: 6, segs: 10, cap: true, aK: i, q, up: [0, 1, 0] }));

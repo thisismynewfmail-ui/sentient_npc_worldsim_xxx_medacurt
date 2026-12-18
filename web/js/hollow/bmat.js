@@ -67,7 +67,18 @@ vec3 lampLight(vec3 p, vec3 N, vec3 V, float gloss, inout vec3 glint) {
     float k = uLamps[i].w * 0.9 / (1.0 + dd * 0.35);
     vec3 L = d * inversesqrt(dd);
     s += uLampC[i] * k * (0.45 + 0.55 * max(0.0, dot(N, L)));
-    glint += uLampC[i] * k * pow(max(0.0, dot(N, normalize(L + V))), 48.0) * gloss;
+    float h = max(0.0, dot(N, normalize(L + V)));
+    glint += uLampC[i] * k * (pow(h, 48.0) + 0.15 * pow(h, 10.0)) * gloss;      // a sharp glint and a broad sheen round it
+  }
+  return s;
+}
+// the lamps' light coming through a thin surface from behind it (membranes glow where a lamp stands beyond them)
+vec3 lampThrough(vec3 p, vec3 N) {
+  vec3 s = vec3(0.0);
+  for (int i = 0; i < 6; i++) {
+    vec3 d = uLamps[i].xyz - p;
+    float dd = max(dot(d, d), 1e-4);
+    s += uLampC[i] * uLamps[i].w * 0.9 / (1.0 + dd * 0.35) * max(0.0, -dot(N, d * inversesqrt(dd)));
   }
   return s;
 }`;
@@ -268,7 +279,7 @@ void main() {
   col += uIri * fres * fres * mix(vec3(0.1, 0.5, 0.35), vec3(0.45, 0.25, 0.6), 0.5 + 0.5 * sin(fres * 9.0 + lum * 3.0)) * (0.15 + ll);
   if (uPat > 5.5 && uPat < 6.5) col += base * 0.16 * (0.5 + 0.5 * LL.z);
   if (uPat > 6.5) col += vec3(0.55, 0.65, 0.7) * fres * fres * 0.18 * (0.3 + ll);
-  col += GC * (seam * GI + pow(fres, 4.0) * 0.1 * pow(LL.y, 1.5) * (0.3 + 0.7 * LL.z));
+  col += GC * (seam * GI + pow(fres, 3.0) * 0.16 * pow(LL.y, 1.5) * (0.3 + 0.7 * LL.z));
 #ifdef GROW
   col = mix(col, vec3(0.9, 0.86, 0.78) * (0.25 + light), tip * 0.5);
 #endif
@@ -359,6 +370,7 @@ void main() {
   vec3 light = worldLightW(N, uLL, 0.4) + lampLight(vWorld, N, V, 0.6, glint);
   vec3 col = uTint * (light * 0.9 + 0.05) * (0.8 + 0.4 * n);
   col += uInnerC * uInner * (1.0 - fres * 0.75);
+  col += lampThrough(vWorld, N) * uTint * vec3(1.0, 0.62, 0.5) * 0.55 * (1.0 - fres * 0.6);
   col = mix(col, uVeinC * (0.35 + 0.65 * uVein) + uVeinC * light * 0.3, vein * 0.85);
   col = mix(col, col * 0.35, vein * clamp(uInner, 0.0, 1.0) * 0.5);
   col += glint * 0.8;
