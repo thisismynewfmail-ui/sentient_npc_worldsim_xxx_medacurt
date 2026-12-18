@@ -2483,9 +2483,106 @@ def sec_economy():
           "name the player %s" % sorted(tags))
 
 
+# ====================================================================== junk messages, and a save and reload mid-session
+@guarded
+def sec_junk():
+    r = Rig()
+    H = r.H
+    reports = []
+    orig = P.errors.report
+    P.errors.report = lambda *a, **kw: reports.append(a)
+    try:
+        rng = random.Random(9090)
+        junk = [None, True, 0, -1, 7, 1e308, float("nan"), float("inf"), "", "x" * 500, "help", "gov", [], [None],
+                [1, 2, 3], ["gov"], ["gov", "x"], {}, {"a": 1}, [[1]], b"x", (1,), "hdev_act", "-1", "0", 2 ** 70]
+        verbs = ["drain_more", "restart", "unjam", "", None, 5, ["clamp"], "clamp", "dial", "override", "free", "pick",
+                 "speak", "ov_push", "flask", "dim"]
+        types = list(P.PANEL_MESSAGES) + ["hdev_nope", None, 3]
+        conn = Conn("junk")
+        dev_list = list(r.dev.values())
+        before = {k: json.dumps(d, sort_keys=True, default=str) for k, d in r.dev.items()}
+        n = 0
+        for i in range(2500):
+            dev = rng.choice(dev_list)
+            r.near(dev)
+            if i % 50 == 0:
+                open_panel(H, conn, dev, focus=rng.choice([0, 1, None]), tab=rng.choice(["held", "tamper", "machine"]))
+            m = {"t": rng.choice(types), "pos": rng.choice([list(dev["a"]), list(dev["a"]), "x", [1], None,
+                                                           [dev["a"][0], dev["a"][1], dev["a"][2], 9]])}
+            for k in ("a", "slot", "arg", "ph", "rid", "cfg", "op", "name", "q", "by", "page", "focus", "tab", "final",
+                      "reopen", "kind"):
+                if rng.random() < 0.5:
+                    m[k] = rng.choice(verbs) if k == "a" else rng.choice(junk)
+            if m.get("t") == "hdev_act" and m.get("a") in ("clamp", "dial", "override", "free", "pick", "speak",
+                                                         "ov_push", "flask", "dim"):
+                m["ph"] = rng.choice(junk[:12])         # (a real verb only ever with a junk phase: nothing may act)
+                if m["ph"] in ("tap", "down", "up", "cancel"):
+                    m["ph"] = 3
+            try:
+                P.on_message(r.D, conn, m)
+            except Exception as e:
+                reports.append(("escaped", repr(e)))
+            n += 1
+        after = {k: json.dumps(d, sort_keys=True, default=str) for k, d in r.dev.items()}
+        changed = [k for k in before if json.loads(before[k]).get("occ") != json.loads(after[k]).get("occ")]
+    finally:
+        P.errors.report = orig
+    check(not reports, "junk: %d junk messages of every type - no exception, nothing reported %s" % (n, reports[:2]))
+    check(not changed and r.hive["alarm"] == 0.0 and not r.H.freed,
+          "junk: nobody freed or put in, no alarm, by junk (%s)" % changed)
+
+
+@guarded
+def sec_reload():
+    r = Rig()
+    H = r.H
+    dev = r.dev["tk_lab"]
+    r.near(dev)
+    conn = Conn("save")
+    open_panel(H, conn, dev, focus=0, tab="machine")
+    go(H, conn, t="hdev_act", pos=list(dev["a"]), a="dial", arg=["pace", 0.6], rid=1)
+    open_panel(H, conn, dev, tab="tamper")
+    go(H, conn, t="hdev_act", pos=list(dev["a"]), a="step1", rid=2)
+    pat = P.lock_answer(r.hive, dev, P.compiled("tk_lab").locks["grille"])
+    go(H, conn, t="hdev_act", pos=list(dev["a"]), a="pick", arg=[(pat[0] + 1) % 6, pat[1], pat[2]], rid=3)
+    dc = r.dev["tk_census"]
+    r.near(dc)
+    open_panel(H, conn, dc, tab="tamper")
+    for a, hold in (("ov_open", 1.0), ("ov_push", 3.0)):
+        go(H, conn, t="hdev_act", pos=list(dc["a"]), a=a, ph="down", rid=4)
+        real_advance(H, hold)
+        go(H, conn, t="hdev_act", pos=list(dc["a"]), a=a, ph="up", rid=5)
+    saved = json.loads(json.dumps(r.hive))
+    check(saved["devices"][dev["id"]]["p"]["pace"] == 0.6 and "step1" in saved["devices"][dev["id"]]["sab"]
+          and saved["devices"][dc["id"]]["ov"]["fuse"], "reload: the dials, the sabotage records and an overload in "
+          "progress are plain JSON in the device record")
+    H2 = fake_h()
+    H2.s.clock.t = H.s.clock.t
+    hive2 = saved
+    H2.hives[hive2["id"]] = hive2
+    H2.devices.index_hive(hive2)
+    for (kd, i), n in r.women.items():
+        H2.s.npcs.active[n.id] = n
+        H2.s.npcs.index[n.id] = H.s.npcs.index[n.id]
+    d2 = hive2["devices"][dev["id"]]
+    H2.s.player.pos = list(H.s.player.pos)
+    H2.s.player.pos = [d2["a"][0] + 0.5, 61.0, 1.5]
+    c2 = Conn("load")
+    m = open_panel(H2, c2, d2, tab="tamper")
+    check(m["sig"] == P.struct(P.compiled("tk_lab"), 3, None).sig and P.dial(d2, "pace") == 0.6
+          and m["vals"]["lk.grille"]["tries"] == 0, "reload: the panel opens on the same sig, the dial kept, the lock's "
+          "tries (runtime) reset")
+    dc2 = hive2["devices"][dc["id"]]
+    H2.s.player.pos = [dc2["a"][0] + 0.5, 61.0, 1.5]
+    open_panel(H2, c2, dc2, tab="tamper")
+    H2.s.clock.t += P.FUSE_S + 1
+    P.tick_live(H2.devices, force=True)
+    check(dc2.get("broken"), "reload: an overload's fuse burning at the save ends after the load")
+
+
 SECTIONS = [sec_decl, sec_sources, sec_words, sec_sig, sec_budget, sec_offers, sec_refusals, sec_holds, sec_sequences, sec_locks,
             sec_dials, sec_monitor, sec_alarm, sec_overload, sec_items, sec_find, sec_presets, sec_looks, sec_legacy,
-            sec_phrases, sec_klines, sec_live, sec_text, sec_economy]
+            sec_phrases, sec_klines, sec_live, sec_text, sec_junk, sec_reload, sec_economy]
 
 
 def main():
