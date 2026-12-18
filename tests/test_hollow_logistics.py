@@ -493,16 +493,16 @@ def sec_capsules():
     a1 = ECO.stock_of(hive, "plates") - pl1
     H.logi.beat(hive, t2 + 3.0 * GH)
     a2 = ECO.stock_of(hive, "plates") - pl1
-    check(near(a1, 6.0) and near(a2, 12.0) and near(lg["gullet"][2]["n"]["plates"], 8.0),
+    check(near(a1, 6.0) and near(a2, 12.0) and near(lg["gullet"][2]["n"].get("plates", 0.0), 8.0),
           "out of sight two Drones carry deck 3's crates by the stairs, a crate (6) a trip, 3 gh a round trip "
           "each: 2.9 gh -> %.0f, 3.0 gh -> %.0f units home" % (a1, a2))
     watch(H)
     H.logi.beat(hive, t2 + 3.0 * GH + 1)
     H.logi.beat(hive, t2 + 9.0 * GH)
-    check(near(lg["gullet"][2]["n"]["plates"], 8.0),
+    check(near(lg["gullet"][2]["n"].get("plates", 0.0), 8.0),
           "the player watching: no unseen hauling (the Drones' haul is their chore, seen)")
     crate = L.haul(hive, 3)
-    check(crate == {"n": {"plates": 6.0}, "q": []} and near(lg["gullet"][2]["n"]["plates"], 2.0),
+    check(crate == {"n": {"plates": 6.0}, "q": []} and near(lg["gullet"][2]["n"].get("plates", 0.0), 2.0),
           "haul(): a Drone's crate of 6 from deck 3's gullet")
     pl2 = ECO.stock_of(hive, "plates")
     L.arrive(hive, crate, "haul")
