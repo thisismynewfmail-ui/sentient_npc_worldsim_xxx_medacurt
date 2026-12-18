@@ -797,8 +797,9 @@ def properties(cases):
                     nonzero.append((fn, args, r))
             if known and fn != "load":
                 n_proj += 1
-                same_as = P.proj(kind, x) if fn.startswith("proj_") else r
-                if not (isinstance(r, dict) and same(r, same_as) and same(r["toll"], P.load(kind, x))):
+                same_as = py_run("proj", [kind, x]) if fn.startswith("proj_") else r
+                if not (isinstance(r, dict) and "toll" in r and same(r, same_as)
+                        and same(r["toll"], py_run("load", [kind, x]))):
                     toll.append((fn, args, r))
     check(not bad, "every load and projection is a number in 0..1 whatever the junk, None for an unknown kind (%s)" % bad[:2])
     check(not nonzero and n_nobody > 100, "a kind of NO_EXPOSURE loads nobody: 0 on every one of %d grid, random and junk "
