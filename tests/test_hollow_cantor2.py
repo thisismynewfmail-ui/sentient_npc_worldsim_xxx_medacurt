@@ -21,7 +21,8 @@ snapshots by hand (tests/data/registry47_model.json gives the 47 kinds) and call
   * audit 3.4: the compiled gates equal kindspec.test on seeded rules and women;
   * determinism (the same seed and snapshot, any order, the same moves; the global random untouched; no wall clock);
   * A12 a decision at 60 women x 47 kinds within 3 ms on the worst case - every weighed woman through her gates, 24
-        moves, without and with a Somnarium (the median of 5 rounds' medians, CPU time; wall time shown).
+        moves, without and with a Somnarium, their rounds interleaved (the median of 7 rounds' medians, CPU time; wall
+        time shown).
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_cantor2.py [--pure] [seed]
 """
@@ -523,6 +524,12 @@ def a4_details():
              / base]
     check(base > 0 and all(close(a, b) for a, b in zip(terms, (0.95, 0.88, 0.75))),
           "A4 the move term (5.4): same hall 1, same deck 0.95, another deck 0.88, 0.75 while pneuma < 0.3 (%r)" % terms)
+    near = woman("near", deck=2, hall="sanguine", ledger={"g": {"mind": 0.60, "c": 1.0}})
+    far_ = woman("far", deck=3, hall="hub", ledger={"g": {"mind": 0.62, "c": 1.0}})
+    one = [dev("l1", "lattice", deck=2, hall="sanguine", free=1)]
+    picks = {tuple(m.nid for m in run(snap([near, far_], one, wants={"lattice": 1.0}), seed=sd)) for sd in range(6)}
+    check(picks == {("near",)}, "A4 the needs weigh the move term: the one place goes to the woman in its hall (0.60) "
+                                "over a better one a deck away (0.62 x 0.88) (%r)" % picks)
     # the recovery reserve's first check: releases already over the free places -> every draw x0.3, a long one too
     mean = {"ledger.hb": 0.5}
     ends = [woman("e%d" % i, st="sess", kind="bellows", dev="bel%d" % i, end_t=NOW + 2 * GH) for i in range(3)]
@@ -549,6 +556,9 @@ def a4_details():
     check(sorted((m.nid, m.dest, m.why) for m in mv) == [("m1", None, "not ours"), ("m2", None, "not ours"),
                                                           ("m3", None, "not ours")],
           "A3 a held minor or man is let go whatever her record (no dev, a newcomer, in a session) (%r)" % mv)
+    loose = woman("m4", age=17.0, st=None, kind=None, dev=None)
+    mv = run(snap([loose], [dev("th1", "thorn")], appointments=[{"nid": "m4", "kind": "thorn", "why": "press"}]))
+    check(mv == [], "A3 an appointment for a minor the hive does not hold: no move (%r)" % mv)
 
 
 # ====================================================================== junk never stops a decision
@@ -732,6 +742,11 @@ def a6_relax():
     check(A.fit(tired, "palate", old) > 0, "A6 ... a tag past its window no longer bars it")
     sleeper = woman("g", med={"strain": 0.3}, roster="galley", group="sleep")
     check(A.fit(sleeper, "palate", crit) == 0.0, "A6 never a woman of a roster's sleeping group")
+    other = woman("g2", med={"strain": 0.3}, deck=3, hall="landing_d3")
+    mv = run(dict(crit, cands=[dict(sleeper, deck=3, hall="landing_d3"), other],
+                  devices=[dev("pal1", "palate", free=2), dev("shelf1", "shelfward")], wants={"palate": 1.0}))
+    check([m.nid for m in mv] == ["g2"], "A6 ... in a decision beside a woman the drought may take: she goes, the "
+                                         "sleeper stays (%r)" % [(m.nid, m.kind) for m in mv])
     check(A.fit(tired, "lattice", crit) == 0.0, "A6 only the kinds making the drought's resource (not the Lattice)")
     unfit = woman("h", held_h=10.0, med={"strain": 0.3})           # (held 10 h < 48: the Heart's entry refuses her)
     hcrit = snap([unfit], [dev("inm1", "inmost"), dev("vg1", "vigil")],
@@ -1131,6 +1146,9 @@ def f2_answers():
             if a.get("rest"):
                 for r in plan.rest_for(src):
                     pairs.append((key, src, r, A.exposure_le(plan.kinds[r].profile, plan.kinds[src].profile)))
+    crowned_rest = sorted({(k, r) for k in MODEL for r in plan.rest_for(k) if MODEL[r]["crowned"] or _working(r)})
+    check(not crowned_rest, "F2 rest is never a working kind or a crown, from any kind (the Stair included) (%r)"
+          % crowned_rest[:4])
     check(pairs and all(p[3] for p in pairs) and not any(MODEL[p[2]]["crowned"] for p in pairs),
           "F2 every rest an answer sends her to has an exposure profile <= the source's, and no crown (%d pairs: %s)"
           % (len(pairs), sorted({(p[1], p[2]) for p in pairs})[:6]))
@@ -1403,18 +1421,24 @@ def _worst_snap(seed, somnarium=False):
 
 
 @guarded
-def a12_cost(reps=12, rounds=5):
+def a12_cost(reps=8, rounds=7):
     """A12 on the model: a decision at 60 candidates x 47 kinds within 3 ms on the worst case (_worst_snap: every
     weighed woman passes, 24 moves), without and with a Somnarium.  A round is 5 snapshots x reps decisions, each timed
-    on its own (CPU time: the decision's own cost; wall time beside it); the box is shared, so a case is judged on the
-    median of its rounds' medians - a burst of other work slows a round, never the decision.  Every round is printed."""
-    for label, som in (("no Somnarium", False), ("a Somnarium", True)):
-        snaps = [_worst_snap(s, som) for s in range(5)]
+    on its own (CPU time: the decision's own cost; wall time beside it).  The box is shared: the two cases' rounds are
+    interleaved, so each case's rounds span the whole measurement, and a case is judged on the median of its rounds'
+    medians - a burst of other work shorter than half the span slows a minority of a case's rounds, never the decision
+    itself.  Every round is printed."""
+    cases = [("no Somnarium", [_worst_snap(s, False) for s in range(5)]),
+             ("a Somnarium", [_worst_snap(s, True) for s in range(5)])]
+    for label, snaps in cases:
         for s in snaps:
             run(s)                                     # (the plan compiled once, as the Cantor's first decision)
-        kinds = len(A.plan_of(MODEL).order)
-        meds, walls, moves, weighed = [], [], [], []
-        for rnd in range(rounds):
+    kinds = len(A.plan_of(MODEL).order)
+    meds = {label: [] for label, _ in cases}
+    walls = {label: [] for label, _ in cases}
+    moves = {label: [] for label, _ in cases}
+    for rnd in range(rounds):
+        for label, snaps in cases:
             cpu, wall = [], []
             for rep in range(reps):
                 for s in snaps:
@@ -1423,23 +1447,25 @@ def a12_cost(reps=12, rounds=5):
                     mv = A.allocate(s, NOW, rng)
                     cpu.append((time.process_time() - c0) * 1000.0)
                     wall.append((time.perf_counter() - w0) * 1000.0)
-                    moves.append(len(mv))
-            meds.append(statistics.median(cpu))
-            walls.append(statistics.median(wall))
+                    moves[label].append(len(mv))
+            meds[label].append(statistics.median(cpu))
+            walls[label].append(statistics.median(wall))
             cpu.sort()
             print("     A12 %s round %d: %d decisions; CPU ms median %.3f p90 %.3f; wall ms median %.3f"
-                  % (label, rnd + 1, len(cpu), meds[-1], cpu[int(len(cpu) * 0.9)], walls[-1]))
+                  % (label, rnd + 1, len(cpu), meds[label][-1], cpu[int(len(cpu) * 0.9)], walls[label][-1]))
+    plan = A.plan_of(MODEL)
+    for label, snaps in cases:
         D = A._Decision(snaps[0], NOW, random.Random(0))
         N = A._Need(D, A.top_candidates(D))
-        passing = [k for k in A.plan_of(MODEL).order if A.plan_of(MODEL).kinds[k].wantable and N.gate_mask(
-            A.plan_of(MODEL).kinds[k])[0]]
-        cmed = statistics.median(meds)
-        check(kinds == 47 and N.n == 60 and statistics.median(moves) >= 20 and len(passing) >= 20,
+        passing = [k for k in plan.order if plan.kinds[k].wantable and N.gate_mask(plan.kinds[k])[0]]
+        cmed = statistics.median(meds[label])
+        check(kinds == 47 and N.n == 60 and statistics.median(moves[label]) >= 20 and len(passing) >= 20,
               "A12 the worst case (%s): 47 kinds, 60 women weighed, %d kinds with women through their gates, %d moves "
-              "a decision" % (label, len(passing), statistics.median(moves)))
+              "a decision" % (label, len(passing), statistics.median(moves[label])))
         check(cmed <= A12_MS, "A12 a decision at 60 candidates x 47 kinds (%s): %.3f ms <= %.1f ms (the median of %d "
                               "rounds' medians: %s; wall %.3f ms)"
-              % (label, cmed, A12_MS, rounds, ", ".join("%.3f" % m for m in meds), statistics.median(walls)))
+              % (label, cmed, A12_MS, rounds, ", ".join("%.3f" % m for m in meds[label]),
+                 statistics.median(walls[label])))
 
 
 def main():
