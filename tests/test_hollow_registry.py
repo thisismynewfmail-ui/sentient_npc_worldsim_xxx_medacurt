@@ -8,16 +8,24 @@
     the 14 kinds' anchor blocks where their rows say (ids 471-484 in kspec.KINDS order, label, shape, colour, light);
   * the DSL: defaults, the world-only body, junk, the lazy roll, the waiver; audit 3.4: compile_rule(rule)(ctx) equals
     test(rule, ctx) - and draws the same random numbers - on 2,000 seeded rules and contexts;
-  * today's values: the 14 rows against the registered kinds (dev_basic and the dev_*.py modules: label, noun, slots,
-    pose, verbs, touches, draw, the body's numbers ...), the modules' own constants (the rates and stops the rows
-    document) and the minds' v1 tables (modes, will flags, line keys) - but for the Echo Cistern, the Sorting Maw and the
-    Memory Loom, whose describe and touches (and the Echo's seat) the rows already give as decisions.md and the audit
-    decide them (A1, A2, D4, D5; WP-08 changes the modules to match, WP-13 syncs): those are checked against the
-    decisions instead, in both generators - the words they must name and must not, every touch a light pressure on the
-    parts decided (the echo's head 0.1, the Maw's hands 0.2, the memory loom's head and forearms 0.1);
+  * R-1: the anchor blocks are the rows' (set(blocks.HOLLOW_DEVICE) == set(SPECS), each block's label, shape, colour
+    and light the row's);
+  * R-2 (today's values, exact since WP-13): set(devices.KINDS) == set(SPECS), and every registered kind - dev_basic's
+    bones (which copy their row: dev_basic.from_spec, no literal left in them) and the dev_*.py classes over them -
+    equals its row (label, noun, describe, slots, pose, free_label/free_s, holds, capacity, draw, passage, verbs, harsh,
+    touches, the body's numbers, recovery, needs_power, med_drift, module, hooks, st); the modules' own constants (the
+    rates and stops the rows document) and the minds' v1 tables (modes, will flags, line keys); the Echo Cistern's, the
+    Sorting Maw's and the Memory Loom's decided describe and touches (A1, A2, D4, D5) checked against the decisions too,
+    in both generators - the words they must name and must not, every touch a light pressure on the parts decided (the
+    echo's head 0.1, the Maw's hands 0.2, the memory loom's head and forearms 0.1);
+  * R-10: devices.CROWNED == kindspec.CROWNED; the kinds whose places are the hive's stock (Devices.capacity, v1
+    hive_gen.CAPTIVE_KINDS, v2 hive2/table.KEEPING) are the rows that hold and count (holds and capacity);
   * R-11's tables, world-free: the registry's exits, gates and lists against tests/fixtures/cantor_v1.py's verbatim
     v1 decisions (_stock's chain, _staff, _rested, the gallery's, first_station, _prefill's favourites, the crown's
     order, update_held's flags) on thousands of seeded women and hives - the same choices, the same random draws;
+  * R-11 on 12 recorded fixture hives (seeded, on the stand-in H of tests/hollowstand.py): the live cantor._stock and
+    _staff (registry-driven since WP-13), manager.first_station and manager._prefill against the fixture's frozen
+    copies of the v1 code - the same orders, puts, pens, records, logs and random draws;
   * the accessors (recovery_for, rested with F-11's waiver, doctrine_wants, chores_for, will, flags, ...), D8's
     `distressing`, the shared numbers kindspec copies (GAME_HOUR, the doctrines, the verb classes, the castes, the
     vitals, the 32 documented modes) and the content words of every row's text;
@@ -51,10 +59,7 @@ FAILS = []
 V1_KINDS = ("berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dynamo", "maw", "vine", "echo", "skinvat",
             "rest", "nexus")
 HOLDING = ("berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dynamo", "maw", "echo")
-# the rows that already carry the decided (boundary-clean) values WP-08 gives the modules: compared once WP-13 syncs
-DECIDED = {("echo", "describe"), ("echo", "touches"), ("maw", "describe"), ("maw", "touches"), ("memory", "describe"),
-           ("memory", "touches")}
-# ... and what decisions.md, the errata and the audit allow them (A1 / D-2 the echo, A2 / D5 / D-5 the maw, D4 / D-6 the
+# what decisions.md, the errata and the audit allow the rows whose text WP-08 decided (A1 / D-2 the echo, A2 / D5 / D-5 the maw, D4 / D-6 the
 # memory loom), in both generators: every touch a light pressure on one of these parts, at most this much; the describe
 # names what was decided and none of the words of what was removed
 DECIDED_TOUCH = {"echo": {"head": 0.1},                         # the resonator plate at the jaw line (A1: head <= 0.1)
@@ -486,7 +491,7 @@ def todays_values():
             got = r["body"]["touches"] if a == "touches" and r["body"] else (() if a == "touches" else r[a])
             if a == "touches":
                 want, got = tuple(tuple(t) for t in want), tuple(tuple(t) for t in got)
-            if (k, a) not in DECIDED and want != got:
+            if want != got:
                 bad.append("%s %r != %r" % (a, got, want))
         if r["body"]:
             for a in body:
@@ -507,8 +512,9 @@ def todays_values():
                          "cfg": {}}))
         if st0 != set(r["st"]):
             bad.append("st %s != st0 %s" % (sorted(r["st"]), sorted(st0)))
-        check(not bad, "%s: the row is today's kind (%s)" % (k, "; ".join(bad) or "label, noun, slots, pose, verbs, harsh, "
-                                                                "touches, body, power, module, hooks, st"))
+        check(not bad, "R-2 %s: the registered kind is its row, exactly (%s)" % (k, "; ".join(bad) or
+                                                                             "label, noun, describe, slots, pose, verbs, "
+                                                                             "harsh, touches, body, power, module, hooks, st"))
     for k in sorted(DECIDED_TOUCH):
         caps = DECIDED_TOUCH[k]
         for g in (1, 2):
@@ -828,6 +834,306 @@ def other_sites(seed):
           % (len(pairs), "; missing: %s" % bad if bad else ""))
 
 
+# ====================================================================== R-1, R-2, R-10: the registered kinds are the rows'
+@guarded
+def r1_r2_r10():
+    from sentient.world import blocks as B
+    from sentient.hollow import devices as D
+    from sentient.hollow import dev_basic as DB
+    from sentient.hollow import hive_gen as HG
+    from sentient.hollow.hive2 import table as T
+    S = K.SPECS
+    # R-1: the anchor blocks
+    check(set(B.HOLLOW_DEVICE) == set(S), "R-1: blocks.HOLLOW_DEVICE names exactly the rows (%d)" % len(S))
+    bad = [k for k in S if B.BLOCKS[B.HOLLOW_DEVICE[k]]["label"] != S[k]["block"]["label"]
+           or B.BLOCKS[B.HOLLOW_DEVICE[k]]["shape"] != S[k]["block"]["shape"]
+           or tuple(B.BLOCKS[B.HOLLOW_DEVICE[k]]["color"]) != tuple(S[k]["block"]["rgb"])
+           or B.BLOCKS[B.HOLLOW_DEVICE[k]]["light"] != S[k]["block"]["light"]
+           or B.HOLLOW_DEVICE[k] != S[k]["block"]["id"]]
+    check(not bad, "R-1: each anchor block's id, label, shape, colour and light are its row's (%s)" % (bad or "all"))
+    # R-2: the registered kinds
+    check(set(D.KINDS) == set(S), "R-2: devices.KINDS names exactly the rows (%s)"
+          % (sorted(set(D.KINDS) ^ set(S)) or "the %d" % len(S)))
+    # the bones are a cache of the rows: no literal left in dev_basic's classes, and from_spec follows a row
+    import ast
+    tree = ast.parse(open(os.path.join(ROOT, "sentient", "hollow", "dev_basic.py"), encoding="utf-8").read())
+    lit = []
+    for node in tree.body:
+        if isinstance(node, ast.ClassDef) and node.name != "_Fixture":
+            for st in node.body:
+                if isinstance(st, ast.Assign):
+                    for t in st.targets:
+                        if isinstance(t, ast.Name) and t.id in DB.ROW_ATTRS + DB.BODY_ATTRS:
+                            lit.append("%s.%s" % (node.name, t.id))
+            decos = [d.id for d in node.decorator_list if isinstance(d, ast.Name)]
+            if decos != ["register", "from_spec"]:
+                lit.append("%s decorators %s" % (node.name, decos))
+    check(not lit, "R-2: dev_basic's bones repeat no row value - every one @register @from_spec, no class literal of "
+          "%d row attributes (%s)" % (len(DB.ROW_ATTRS + DB.BODY_ATTRS), lit or "none"))
+    row = copy.deepcopy(S["frame"])
+    row["describe"], row["free_s"], row["body"]["touches"] = "A test describe.", 9.5, (("back", "pressure", 0.05),)
+    saved = S["frame"]
+    try:
+        S["frame"] = row
+        cls = DB.from_spec(type("ProbeFrame", (D.Kind,), {"kind": "frame"}))
+        ok = cls.describe == "A test describe." and cls.free_s == 9.5 and cls.touches == (("back", "pressure", 0.05),)
+        cls.verbs["probe"] = "info"
+        ok = ok and "probe" not in row["verbs"]
+    finally:
+        S["frame"] = saved
+    check(ok, "R-2: from_spec copies the row onto the class (a changed row changes the class; a changed class attribute "
+          "never moves the row)")
+    try:
+        DB.from_spec(type("ProbeNone", (D.Kind,), {"kind": "no_such_kind"}))
+        check(False, "R-2: from_spec of a kind without a row raises (never silently the defaults)")
+    except KeyError:
+        check(True, "R-2: from_spec of a kind without a row raises KeyError (never silently the defaults)")
+    sp = [k for k in S if D.KINDS[k].sp is not S[k]]
+    check(not sp and D.Kind().sp is None, "R-2: Kind.sp is the kind's row (None for the base) (%s)" % (sp or "all 14"))
+    # R-10: the crowned kinds, the stock kinds
+    check(D.CROWNED == K.CROWNED == ("loom", "dynamo"), "R-10: devices.CROWNED == kindspec.CROWNED %s" % (K.CROWNED,))
+    keep = {k for k in S if S[k]["holds"] and S[k]["capacity"]}
+    check(keep == set(HG.CAPTIVE_KINDS) & set(S), "R-10: v1 hive_gen.CAPTIVE_KINDS (the stock) are the rows that hold and "
+          "count %s" % sorted(keep))
+    bad = [k for k in S if (k in T.KEEPING) != (k in keep)] + \
+        [k for k in T.KEEPING if k not in S and k not in K.FACTORY_KEYS and k not in ("stand", "pen")]
+    check(not bad, "R-10: v2 hive2/table.KEEPING is the rows that hold and count, plus factory keys and the stands and "
+          "pens (%s)" % (bad or "agrees"))
+    hive = {"devices": {}}
+    for i, k in enumerate(S):
+        hive["devices"]["d%d" % i] = {"kind": k, "slots": max(1, S[k]["slots"])}
+    want = sum(max(1, S[k]["slots"]) for k in keep)
+    got = D.Devices.capacity(None, hive)
+    check(got == want, "R-10: Devices.capacity counts the places of the rows that hold and count (%d)" % got)
+    # the sites read the registry: no kind named by a string literal in the Cantor's or the gallery's code (but the
+    # crown's task word "vine" - holds' vocabulary - and the Cantor's order token "maw": the intake, not a device)
+    import tokenize
+    for mod, allowed in (("cantor", {("vine", '"k": "vine"'), ("maw", 'to == "maw"')}), ("gallery", set())):
+        hits = []
+        with open(os.path.join(ROOT, "sentient", "hollow", mod + ".py"), encoding="utf-8") as f:
+            lines = f.read().splitlines()
+        with open(os.path.join(ROOT, "sentient", "hollow", mod + ".py"), "rb") as f:
+            for tok in tokenize.tokenize(f.readline):
+                if tok.type != tokenize.STRING:
+                    continue
+                try:
+                    val = ast.literal_eval(tok.string)
+                except Exception:
+                    continue
+                if val in S:
+                    line = lines[tok.start[0] - 1]
+                    if not any(val == k and frag in line for k, frag in allowed):
+                        hits.append((val, line.strip()[:60]))
+        check(not hits, "economy_minds.md 4.5: %s.py names no kind in its code - the registry does (%s)"
+              % (mod, hits or "none"))
+
+
+# ====================================================================== R-11: the v1 decisions on recorded fixture hives
+R11_KINDS = (("berth", (4, 6)), ("frame", (2, 3)), ("cocoon", (1, 2)), ("loom", (1, 2)), ("memory", (1, 2)),
+             ("cradle", (2, 3)), ("organ", (1, 2)), ("dynamo", (1, 1)), ("echo", (1, 1)), ("maw", (0, 1)),
+             ("vine", (1, 1)))
+# a woman's state and where she is put (her kind first, else anywhere free): each exit just past its v1 mark, and just
+# short of it (the marks the registry must reproduce exactly)
+R11_PROFILES = (
+    ("drained", ("frame",), {"plasma": (0.55, 0.7)}), ("near_drained", ("frame",), {"plasma": (0.5, 0.549)}),
+    ("leached", ("cocoon",), {"bone": (0.62, 0.72)}), ("near_leached", ("cocoon",), {"bone": (0.721, 0.76)}),
+    ("voiceless", ("organ",), {"hoarse": (0.85, 0.95)}), ("near_voiceless", ("organ",), {"hoarse": (0.8, 0.849)}),
+    ("spent", ("loom", "dynamo"), {"strain": (0.85, 0.95)}), ("near_spent", ("loom", "dynamo"), {"strain": (0.8, 0.849)}),
+    ("rested", ("cradle", "berth"), {"plasma": (0.0, 0.11), "bone": (0.86, 1.0), "strain": (0.0, 0.19),
+                                     "hoarse": (0.0, 0.29), "hush": (0.35, 0.8)}),
+    ("worn", ("cradle", "berth"), {"plasma": (0.2, 0.3), "bone": (0.78, 0.82), "strain": (0.25, 0.35), "hush": (0.2, 0.4)}),
+    # fit to work but not yet rested by the cradle's mark (she stays there through _stock): _rested's racks-then-cradles
+    ("recovering", ("cradle",), {"plasma": (0.12, 0.25), "bone": (0.85, 1.0), "strain": (0.0, 0.3), "hush": (0.0, 0.34)}),
+    ("stored", ("berth",), {"plasma": (0.0, 0.25), "bone": (0.8, 1.0), "strain": (0.0, 0.3)}),
+    ("read", ("memory",), {}), ("voiced", ("echo",), {"voice": True}), ("any", (), {}))
+
+
+def _r11_world(seed, n_hives=12):
+    """The recorded fixture hives: 12 v1 hives on one stand-in H (tests/hollowstand.py), seeded - every v1 holding kind
+    (with places to spare), devices broken, off and jammed, women in every state (each exit just past its mark and just
+    short of it, rested and worn stock in the racks and the cradles, read, voiced, failing out of the world, eased in the
+    world, in the pens), orders stale, standing, to a pen, to the Maw and to a stand."""
+    sys.path.insert(0, os.path.join(ROOT, "tests"))
+    import hollowstand as HS
+    H = HS.stand_h()
+    rng = random.Random(seed)
+    now = H.now()
+    doctrines = K.DOCTRINES + (None, "unknown")
+    hives = []
+    for h in range(n_hives):
+        hid = "r%d" % h
+        hive = HS.v1_hive(H, hid=hid, doctrine=doctrines[h % len(doctrines)], at=(h * 400, 60, 0),
+                          power=rng.choice((1.0, 0.94, 0.95, 0.5)), lumen=rng.choice((3, 7, 8, 20)))
+        i = 0
+        for kind, (lo, hi) in R11_KINDS:
+            for _ in range(rng.randint(lo, hi)):
+                i += 1
+                dev = HS.device(H, hive, kind, i=h * 100 + i, a=[h * 400 + 3 * i, 46, 3 * (i % 5)])
+                r = rng.random()
+                if r < 0.05:
+                    dev["broken"] = True
+                elif r < 0.08:
+                    dev["on"] = False
+                elif r < 0.12 and kind == "dynamo":
+                    dev["st"]["jam"] = True
+        for p in range(rng.randint(1, 2)):
+            hive["pens"].append({"id": "%s:pen%d" % (hid, p), "cells": [[h * 400 + 2 * p + c, 46, 40] for c in range(3)],
+                                 "occ": []})
+        H.devices.index_hive(hive)
+        free = [(d, s) for d in sorted(hive["devices"].values(), key=lambda d: d["id"])
+                if K.SPECS[d["kind"]]["holds"] for s in range(int(d["slots"]))]
+        rng.shuffle(free)
+        women = []
+        for w in range(rng.randint(11, 16)):
+            nid = "%s_w%d" % (hid, w)
+            name, kinds, marks = R11_PROFILES[rng.randrange(len(R11_PROFILES))]
+            med = {"plasma": round(rng.uniform(0.0, 0.4), 3), "bone": round(rng.uniform(0.8, 1.0), 3),
+                   "strain": round(rng.uniform(0.0, 0.5), 3), "hoarse": round(rng.uniform(0.0, 0.5), 3),
+                   "hush": round(rng.uniform(0.0, 0.6), 3)}
+            for f, v in marks.items():
+                med[f] = v if not isinstance(v, tuple) else round(rng.uniform(*v), 3)
+            n = HS.woman(H, nid, seed=rng.randrange(1 << 30), med=med)
+            women.append(n)
+            spot = next((x for x in free if x[0]["kind"] in kinds), None) or (free[0] if free and not kinds else None)
+            if spot is not None and rng.random() < 0.85:
+                free.remove(spot)
+                dev, slot = spot
+                if rng.random() < 0.25 and not dev.get("broken"):
+                    ah = HS.hold_in(H, hive, dev, n, slot)          # (in the world: her record is the truth)
+                    if rng.random() < 0.2:
+                        ah["ease"] = "blood"
+                    if name == "read" or rng.random() < 0.1:
+                        n.d["taken"]["read"] = True
+                elif HS.hold_out(H, hive, dev, n, slot) is None:
+                    sm = H.s.npcs.index[n.id]
+                    if name == "read" or rng.random() < 0.2:
+                        sm["taken"]["read"] = True
+                    if rng.random() < 0.1:
+                        sm["failing"] = {"v": rng.choice(("blood", "water", "cold")), "t": round(now - 50.0, 1)}
+            else:
+                pen = H.pen_for(hive)
+                H.mark_taken(H.s.npcs.records[n.id], hive, "a1", how="raid", stage="pen")
+                H.s.npcs.index[n.id]["taken"] = {"hive": hid, "stage": "pen"}
+                H.pen_put_record(hive, pen, n.id)
+                if rng.random() < 0.2:
+                    H.s.npcs.index[n.id]["failing"] = {"v": "blood", "t": round(now - 50.0, 1)}
+            hive["captives"].append(n.id)
+        devs = sorted(hive["devices"].values(), key=lambda d: d["id"])
+        for n in rng.sample(women, min(4, len(women))):
+            to = rng.choice([d["id"] for d in devs] + ["pen", "maw", "stand:1,2,3"])
+            hive["orders"].append({"id": n.id, "to": to, "why": "test",
+                                   "t": round(now - rng.choice((10.0, 600.0, 1300.0)), 1)})
+        hives.append(hive)
+    return H, hives
+
+
+def _r11_state(H, hives):
+    """Everything the decisions may change: the hives' orders, places, pens and stats; the index; the records; the log."""
+    mgr = H.s.npcs
+    out = {"hives": [{k: hv.get(k) for k in ("orders", "pens", "captives", "stats")} for hv in hives],
+           "occ": {d["id"]: list(d["occ"]) for hv in hives for d in hv["devices"].values()},
+           "index": {nid: {k: sm.get(k) for k in ("taken", "pos", "pinned", "med", "failing", "ax")}
+                     for nid, sm in mgr.index.items()},
+           "records": mgr.records, "active": {nid: n.d for nid, n in mgr.active.items()},
+           "log": [e["text"] for e in H.events]}
+    return json.loads(json.dumps(out, sort_keys=True, default=str))
+
+
+@guarded
+def r11_world(seed):
+    """R-11 (economy_minds.md 4.6): the registry-driven sites against the frozen v1 code on 12 recorded fixture hives."""
+    import hollowstand as HS                        # (on sys.path from _r11_world)
+    from sentient.hollow import cantor as C
+    from sentient.hollow.manager import HollowManager as HM
+    fx = fixture()
+    t0 = time.time()
+    H, hives = _r11_world(seed)
+    Hb = HS.clone(H)
+    hives_b = [Hb.hives[hv["id"]] for hv in hives]
+    now = H.now()
+    draws_a, draws_b, orders = [], [], 0
+    for i, (ha, hb) in enumerate(zip(hives, hives_b)):
+        s = seed * 7919 + i
+        random.seed(s)
+        r = random.Random(s + 1)
+        C._stock(H, ha, now, r)
+        C._staff(H, ha, now, r)
+        draws_a.append((r.random(), random.random()))
+        random.seed(s)
+        r = random.Random(s + 1)
+        fx._stock(Hb, hb, now, r)
+        fx._staff(Hb, hb, now, r)
+        draws_b.append((r.random(), random.random()))
+        orders += len(ha.get("orders") or ())
+    sa, sb = _r11_state(H, hives), _r11_state(Hb, hives_b)
+    diff = [k for k in sa if sa[k] != sb[k]]
+    moved = sum(1 for e in sa["log"] if " was moved to " in e)
+    check(not diff and draws_a == draws_b and moved >= 12 and orders >= 6,
+          "R-11: cantor._stock and _staff (the registry's exits, recovery kinds, wants, stores, staffing) == the frozen "
+          "v1 code on %d recorded fixture hives - the same orders (%d standing), puts (%d moved), pens, records, logs and "
+          "random draws (%s)" % (len(hives), orders, moved, diff or "identical"))
+    # manager.first_station (WP-30 moves it to the registry; v1 decides as before)
+    bad, n_fs = [], 0
+    for ha, hb in zip(hives, hives_b):
+        for nid in sorted(ha["captives"]):
+            if nid in H.s.npcs.active:
+                continue
+            for hush in (None, 0.1, 0.5):
+                rec = json.loads(json.dumps(H.s.npcs.records[nid]))
+                if hush is not None:
+                    rec.setdefault("med", {})["hush"] = hush
+                a = HM.first_station(H, ha, rec)
+                b = fx.first_station(H, ha, rec)
+                n_fs += 1
+                if (a or {}).get("id") != (b or {}).get("id"):
+                    bad.append((nid, hush, (a or {}).get("id"), (b or {}).get("id")))
+    check(not bad and n_fs > 100, "R-11: manager.first_station == the frozen v1 first_station for %d records (%s)"
+          % (n_fs, bad[:2] or "every one"))
+    # manager._prefill (WP-30 moves its favourites to kindspec.prefill_fav)
+    bad = []
+    for j in range(2):
+        Hp = HS.stand_h()
+        Hp.s.towns = [{"id": "t%d" % k, "name": "Town %d" % k, "culture": "hearth", "x": 300.0 * (k + 1), "z": 40.0 * k,
+                       "wealth": 0.4, "civ": None} for k in range(4)]
+        Hp.s.hist = None
+        nxt = [0]
+
+        def new_id(nxt=nxt):
+            nxt[0] += 1
+            return "p%d" % nxt[0]
+
+        def register(d, mgr=Hp.s.npcs):
+            mgr.index[d["id"]] = {"id": d["id"], "name": d.get("name"), "first": d.get("first"), "sex": d.get("sex"),
+                                  "age": d.get("age"), "alive": True, "town": d.get("town")}
+        Hp.s.npcs.new_id = new_id
+        Hp.s.npcs._register = register
+        Hp._stow = lambda hive, items, money: None
+        hive = HS.v1_hive(Hp, hid="pf%d" % j, doctrine=K.DOCTRINES[j * 2])
+        for i, (kind, (lo, hi)) in enumerate(R11_KINDS):
+            for k in range(hi):
+                HS.device(Hp, hive, kind, i=i * 10 + k, a=[3 * (i * 10 + k), 46, 0])
+        hive["pens"].append({"id": "pf%d:pen" % j, "cells": [[c, 46, 30] for c in range(3)], "occ": []})
+        Hq = HS.clone(Hp)
+        Hq.s.npcs.new_id, Hq.s.npcs._register, Hq._stow = new_id, register, Hp._stow
+        nxt0 = nxt[0]
+        HM._prefill(Hp, Hp.hives[hive["id"]], random.Random(seed + j), None)
+        nxt[0] = nxt0
+        rq = Hq.s.npcs
+
+        def register_q(d, mgr=rq):
+            mgr.index[d["id"]] = {"id": d["id"], "name": d.get("name"), "first": d.get("first"), "sex": d.get("sex"),
+                                  "age": d.get("age"), "alive": True, "town": d.get("town")}
+        Hq.s.npcs._register = register_q
+        fx._prefill(Hq, Hq.hives[hive["id"]], random.Random(seed + j), None)
+        a, b = _r11_state(Hp, [Hp.hives[hive["id"]]]), _r11_state(Hq, [Hq.hives[hive["id"]]])
+        held = sum(1 for d in Hp.hives[hive["id"]]["devices"].values() for o in d["occ"] if o)
+        if a != b or held < 3:
+            bad.append((hive["id"], held, [k for k in a if a[k] != b[k]]))
+    check(not bad, "R-11: manager._prefill == the frozen v1 _prefill on 2 seeded hives - the same women in the same places "
+          "(%s)" % (bad or "identical"))
+    check(time.time() - t0 < 1.5, "R-11's fixture hives run in under 1.5 s (%.2f s)" % (time.time() - t0))
+
+
 # ====================================================================== the accessors
 @guarded
 def accessors():
@@ -1012,6 +1318,8 @@ def main():
     todays_values()
     v1_tables(seed)
     other_sites(seed)
+    r1_r2_r10()
+    r11_world(seed)
     accessors()
     strings()
     dump_roundtrip()
