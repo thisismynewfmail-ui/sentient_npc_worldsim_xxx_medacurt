@@ -34,6 +34,7 @@ ROW = dict(
              "ttl": 60.0}],
     verbs={"free": "release", "halt": "sabotage"}, effects={"halt": "stop"}, harsh={"on": "up", "flow": "up"},
     mind={"modes": ("struggle", "endure", "count", "plead", "call", "watch_gems", "dizzy", "faint", "cold", "despair"),
+          "hm": {"watch_gems": "watch", "dizzy": "sag", "cold": "endure"},  # (captive_mind.SPEC: the hold.m shown)
           "branch": "v1", "pains": "frame", "persona": "frame",
           "lines": ("enter", "struggle", "endure", "count", "plead", "call", "watch_gems", "dizzy", "faint", "cold",
                     "despair", "gem", "tingle")},

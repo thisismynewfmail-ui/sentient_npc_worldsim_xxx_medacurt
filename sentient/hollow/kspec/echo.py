@@ -27,6 +27,7 @@ ROW = dict(
     chores=[],
     verbs={"free": "release"}, effects={}, harsh={"on": "up"},
     mind={"modes": ("speak", "silence", "rage", "despair"),
+          "hm": {"rage": "struggle"},  # (captive_mind.SPEC: the hold.m shown)
           "branch": "v1", "pains": "echo", "persona": "echo",
           "will": {"silence": "silence"}, "reads": {"silence": "her voice held back: it learns it more slowly"},
           "readers": {"silence": "Echo.tick"}, "bg": {"silence": 0.25},

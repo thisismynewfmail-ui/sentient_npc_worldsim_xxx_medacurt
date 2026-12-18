@@ -33,6 +33,7 @@ ROW = dict(
     verbs={"free": "release", "jam": "sabotage", "unjam": "hive"}, effects={"jam": "jam"},
     harsh={"on": "up", "jam": "down", "spin": "up"},
     mind={"modes": ("walk", "resist", "stumble", "despair", "collapse"),
+          "hm": {"stumble": "resist", "collapse": "faint"},  # (captive_mind.SPEC: the hold.m shown)
           "branch": "v1", "line_kind": "wheel", "pains": "dynamo", "persona": "dynamo",
           "will": {"resist": "resist"}, "reads": {"resist": "her own legs fought (her gait; no rate reads it in v1)"},
           "lines": ("enter", "walk", "resist", "stumble", "despair", "collapse")},

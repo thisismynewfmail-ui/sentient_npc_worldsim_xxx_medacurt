@@ -29,6 +29,7 @@ ROW = dict(
     chores=[],
     verbs={"free": "release"}, effects={}, harsh={"on": "up"},
     mind={"modes": ("struggle", "panic", "muffled", "plead", "endure", "watch", "dream", "despair", "wake"),
+          "hm": {"muffled": "call", "wake": "panic"},  # (captive_mind.SPEC: the hold.m shown)
           "branch": "v1", "pains": "berth", "persona": "berth",
           "lines": ("enter", "struggle", "panic", "muffled", "plead", "endure", "watch", "dream", "despair", "wake")},
     social={"adjacent": None, "range": 0.0, "channel": None},

@@ -26,6 +26,7 @@ ROW = dict(
     chores=[],
     verbs={"free": "release"}, effects={}, harsh={"on": "up"},
     mind={"modes": ("hum", "break", "weep", "breathless", "endure", "despair", "faint"),
+          "hm": {"weep": "hum", "breathless": "sag"},  # (captive_mind.SPEC: the hold.m shown)
           "branch": "v1", "pains": "organ", "persona": "organ",
           "will": {"break": "break"}, "reads": {"break": "the chord breaks (st.brk, a dissonance the halls hear)"},
           "readers": {"break": "Organ.tick"},

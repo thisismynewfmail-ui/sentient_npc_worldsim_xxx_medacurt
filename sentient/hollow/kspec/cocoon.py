@@ -30,6 +30,7 @@ ROW = dict(
              "anim": "work", "needs": {}, "fn": "crack", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0}],
     verbs={"free": "release"}, effects={}, harsh={"on": "up"},
     mind={"modes": ("claustro", "endure", "muffled", "plead", "listen", "numb", "despair"),
+          "hm": {"muffled": "call", "numb": "drift"},  # (captive_mind.SPEC: the hold.m shown)
           "branch": "v1", "pains": "cocoon", "persona": "cocoon",
           "lines": ("enter", "claustro", "endure", "muffled", "plead", "listen", "numb", "despair", "crack")},
     social={"adjacent": None, "range": 0.0, "channel": None},

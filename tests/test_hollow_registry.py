@@ -491,10 +491,14 @@ def todays_values():
         m = S[k]["mind"]
         pre = m["line_kind"] or CM.LINE_KIND.get(k, k)
         missing = [x for x in m["lines"] if pre + "." + x not in CL.LINES]
+        hm = {x: CM.HM_OVER.get((k, x), CM.SPEC[x][0]) for x in CM.KIND_MODES[k]}
+        hm = {x: h for x, h in hm.items() if h != x}
         check(m["branch"] == "v1" and m["modes"] == CM.KIND_MODES[k] and not missing and pre == CM.LINE_KIND.get(k, k)
-              and m["pains"] in CM.PAINS and m["persona"] in CM.P_DEVICE,
-              "%s: its MindSpec names the v1 branch - KIND_MODES, %d line keys of '%s', PAINS, P_DEVICE (%s)"
-              % (k, len(m["lines"]), pre, missing or "all there"))
+              and m["pains"] in CM.PAINS and m["persona"] in CM.P_DEVICE and m["hm"] == hm,
+              "%s: its MindSpec names the v1 branch - KIND_MODES, hm %s (SPEC, HM_OVER), %d line keys of '%s', PAINS, "
+              "P_DEVICE (%s)" % (k, m["hm"] or "-", len(m["lines"]), pre, missing or "all there"))
+    shown = {K.SPECS[k]["mind"]["hm"].get(x, x) for k in HOLDING for x in K.SPECS[k]["mind"]["modes"]}
+    check(shown <= set(K.DOC_MODES), "every hold.m a v1 kind shows is one of the 32 documented (%d)" % len(shown))
     will = {(k, fl) for k in HOLDING for fl in S[k]["mind"]["will"].values()}
     check(will == {("loom", "resist"), ("memory", "shield"), ("organ", "break"), ("echo", "silence"), ("dynamo", "resist")},
           "the will flags are captive_mind._will's five")

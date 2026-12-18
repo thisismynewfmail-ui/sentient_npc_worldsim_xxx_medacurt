@@ -35,6 +35,7 @@ ROW = dict(
              "score": {"drone": (0.8, 0.3)}}],
     verbs={"free": "release"}, effects={}, harsh={"on": "up"},
     mind={"modes": ("work", "resist", "weep", "whisper", "slump"),
+          "hm": {"weep": "despair", "whisper": "talk"},  # (captive_mind.SPEC: the hold.m shown)
           "branch": "v1", "pains": "loom", "persona": "loom",
           "will": {"resist": "resist"}, "reads": {"resist": "her hands slowed - and the crown's pulse for it"},
           "readers": {"resist": "Loom.tick"},
