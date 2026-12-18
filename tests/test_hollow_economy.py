@@ -1460,6 +1460,18 @@ def sec_record():
     n = ECO.needs(H, hive)
     check(all(0.0 <= v <= 1.0 for v in n.values()) and "power" in n and "reach" in n,
           "needs(): the need vector, every value 0..1 (%d entries)" % len(n))
+    # the torque need's day (06-22 h) is the clock's day: sim/clock.py starts day 0 at 06:00
+    from sentient.sim.clock import Clock
+    H2, hive2, d2 = hive_with([("sx_gen", 3, 0), ("sx_stair", 3, 1)])
+    hive2["eco"]["line"]["torque"] = 0.0
+    seen = []
+    for t in (0.0, 50.0, 800.0, 850.0, 950.0, 1150.0, 1200.0 + 50.0, 5 * 1200.0 + 830.0):
+        hive2["eco"]["t"] = t
+        hr = Clock(t).hour
+        seen.append((round(hr, 2), ECO.needs(H2, hive2)["torque"], 1.0 if 6.0 <= hr < 22.0 else 0.2))
+    check(all(abs(got - want) < 1e-9 for _, got, want in seen),
+          "needs(): the torque need is full by the clock's day (06-22 h) and a fifth by night - (hour, need, want) %s"
+          % seen)
     rec = json.loads(json.dumps(hive))
     check(rec["eco"] == hive["eco"], "the v2 record is plain JSON (it saves and loads as it is)")
     junk = json.loads(json.dumps(hive["eco"]).replace("0.9", "NaN", 3))

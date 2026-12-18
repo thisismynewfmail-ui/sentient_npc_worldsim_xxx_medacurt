@@ -68,6 +68,7 @@ from . import kindspec as K
 
 GAME_HOUR = K.GAME_HOUR
 GAME_DAY = K.GAME_DAY
+DAY0_H = 6.0                        # the clock's day 0 begins at 06:00 (sim/clock.py: day_float = t / DAY_SECONDS + 0.25)
 
 # ====================================================================== constants (Appendix A)
 BASE = {"small": 0.05, "medium": 0.08, "large": 0.10}       # pu a deck: hall lamps, irises, pumps
@@ -1644,7 +1645,7 @@ def needs(H, hive):
     if any(pw["rel_t"][d] is not None and _fin(eco.get("t")) - _fin(pw["rel_t"][d]) < GAME_HOUR for d in range(3)):
         p = 1.0                                         # (a brown-out release this game hour: the wheel and the String)
     out["power"] = round(p, 4)
-    hour = (_fin(eco.get("t")) / GAME_HOUR) % 24.0
+    hour = (_fin(eco.get("t")) / GAME_HOUR + DAY0_H) % 24.0            # (the clock's hour of the day)
     if _modelled(hive, "torque"):
         tq = clamp((0.5 - L["torque"]) / 0.5)
         out["torque"] = round(tq if 6.0 <= hour < 22.0 else 0.2 * tq, 4)
