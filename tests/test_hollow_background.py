@@ -9,9 +9,9 @@
        stub itself is off (the v1 loom's and Dynamo's strain, rounded to 1e-4 at every 1 s call) the slices keep the
        closed form
   EQ   the same rules near, far and remote: one hive, its moves scripted alike, a game day at 1 s (sliced), 20 s and
-       120 s beats - the same stocks, outputs and bodies (1 % far; 1 % remote but the banks, which wait one beat of the
-       ledger: 0.05), the same women in the same places, the same staffing, every move done within one beat of its ETA;
-       and the remote hive has lived its day (nothing frozen)
+       120 s beats - the same stocks, outputs and sessions (1 %), bodies (0.005 far, 0.03 remote) and power ledger
+       (0.01 far; 0.05 remote, which reads the occupancy of the beat before), the same women in the same places, the
+       same staffing, every move done within one beat of its ETA; and the remote hive has lived its day (not frozen)
   B3   the I/O queue: at most 4 loads and 4 writes a hive a beat (counted on the records themselves), by priority then
        age, a key once; queued moves keep their slot reserved (nobody else's move gets it) until done; a failing woman's
        mending goes through it; the allocator's bg budget a decision
@@ -25,10 +25,12 @@
        woman in the world; plain JSON; None when nothing is to be drawn
   D6   one-day steps at the remote tier for three days, then every woman brought back into the world (catch_up): nothing
        past a stop, no vital past a hard mark, nobody dead; care first at every step size: a dark hive with nothing
-       generating keeps its wards' women on the care reserve at a one-day step as at 20 s steps
+       generating keeps its wards' women on the care reserve for its 6 game hours at one step as at 18 of 20 s
   B6   the near beat of a large stand-in hive (the small plan's devices x3 and stand-in factory kinds: 267 devices, 110
-       women, the player inside): <= 3 ms mean, <= 8 ms max; the cursor's slice <= 1 ms; the far beat <= 4 ms mean,
-       <= 12 ms max (best of three runs: the machine is shared)
+       women, the player inside): <= 3 ms mean, <= 8 ms max; the cursor's slice <= 1 ms; the far beat <= 12 ms max (and
+       a 6 ms mean guard: ECONOMY 9.6's 4 ms is reported), a remote beat <= 12 ms max (best of three runs: the machine
+       is shared); and three such hives within 400 blocks, the player inside one (audit 3.4): the near beat <= 3 ms
+       mean, <= 8 ms max, the others' far beats <= 12 ms max
 
 The large hive is a stand-in until generator v2 is on the trunk (MG1): see runs/wp17/report.md for re-measuring B6 on a
 real large v2 hive.
@@ -206,19 +208,21 @@ def large_plan(copies=3, dx=130):
     return p
 
 
-def large_hive(n=110, seed=9, presses=24, gens=6):
+def large_hive(n=110, seed=9, presses=24, gens=6, H=None, hid="h1", at=(0, 60, 0)):
     """A large stand-in hive (the small plan's devices x3 - 237 of the v1 kinds -, `presses` stand-in factory kinds and
     `gens` stand-in generators two a deck, so its decks stay lit: 267 devices) with n women held out of the world: the
-    B-cost target's hive until generator v2's large plans are on the trunk (MG1)."""
-    H = HS.stand_h()
+    B-cost target's hive until generator v2's large plans are on the trunk (MG1).  Another one in the same H: hid,
+    at."""
+    H = H or HS.stand_h()
     plan = large_plan()
-    hive = HS.v2_hive(H, plan=plan)
-    hive["bounds"] = list(plan["extent"])
+    hive = HS.v2_hive(H, plan=plan, hid=hid, at=at)
+    ex = plan["extent"]
+    hive["bounds"] = [ex[0] + at[0], ex[1] + at[2], ex[2] + at[0], ex[3] + at[2]]
     for i in range(presses):
         HS.device(H, hive, "bx_press", deck=2, i=900 + i)
     for i in range(gens):
         HS.device(H, hive, "bx_gen", deck=1 + i % 3, i=950 + i)
-    ids = HS.fill(H, hive, n, seed=seed, kinds=HS.FILL_ORDER + ("bx_press",))
+    ids = HS.fill(H, hive, n, seed=seed, kinds=HS.FILL_ORDER + ("bx_press",), prefix="w" if hid == "h1" else hid)
     return H, hive, ids
 
 
@@ -1012,6 +1016,44 @@ def sec_b6():
           "woman's device in 3 steps) %.2f ms mean, %.2f ms max (<= 12), the cursor %.2f ms" % (fr + rm))
 
 
+@guarded
+def sec_b6_three():
+    print("-- B6 three large stand-in hives close together, the player inside one (audit 3.4's unit part)")
+    H, a, ia = large_hive(n=110, seed=9)
+    H, b, ib = large_hive(n=110, seed=10, H=H, hid="h2", at=(420, 60, 0))
+    H, c, ic = large_hive(n=110, seed=11, H=H, hid="h3", at=(0, 60, 380))
+    x0, z0, x1, z1 = a["bounds"]
+    H.s.player.pos = [(x0 + x1) / 2.0, a["y"] - 13.0, (z0 + z1) / 2.0]
+    tiers = [BG.tier(H, hv) for hv in (a, b, c)]
+    last = {"h1": None, "h2": H.now() - 7.0, "h3": H.now() - 13.0}      # (as the manager first saw them: staggered)
+    beats = {"h1": [], "h2": [], "h3": []}
+    ticks = []
+    for i in range(240):
+        H.s.clock.t += 1.0
+        H.s.tick_n += 20
+        now = H.now()
+        tick = 0.0
+        for hv in (a, b, c):
+            hid = hv["id"]
+            if not BG.due(H, hv, now, last[hid]):
+                continue
+            dtc = now - last[hid] if last[hid] is not None else 1.0
+            last[hid] = now
+            t0 = time.perf_counter()
+            beat2.run(H, hv, dtc, now)
+            ms = 1000 * (time.perf_counter() - t0)
+            beats[hid].append(ms)
+            tick += ms
+        ticks.append(tick)
+    na, fb, fc = beats["h1"], beats["h2"], beats["h3"]
+    check(tiers == ["near", "far", "far"] and len(na) == 240 and len(fb) == len(fc) == 12
+          and sum(na) / len(na) <= 3.0 and max(na) <= 8.0 and max(fb + fc) <= 12.0,
+          "B6: three large stand-in hives within 400 blocks (their far tiers overlap), the player inside the first "
+          "(%s): its near beat %.2f ms mean, %.2f ms max (<= 3 / <= 8); the others' far beats %.2f ms mean, %.2f ms "
+          "max (<= 12); the busiest second %.2f ms" % (tiers, sum(na) / len(na), max(na), sum(fb + fc) / len(fb + fc),
+                                                   max(fb + fc), max(ticks)))
+
+
 # ====================================================================== main
 def main():
     t0 = time.time()
@@ -1034,7 +1076,7 @@ def main():
     print("\nALL OK")
 
 
-SECTIONS = (sec_b1, sec_b2, sec_eq, sec_b3, sec_b4, sec_msg, sec_d6, sec_b6)
+SECTIONS = (sec_b1, sec_b2, sec_eq, sec_b3, sec_b4, sec_msg, sec_d6, sec_b6, sec_b6_three)
 
 if __name__ == "__main__":
     main()
