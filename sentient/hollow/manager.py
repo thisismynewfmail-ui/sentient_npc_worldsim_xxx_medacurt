@@ -21,6 +21,7 @@ import math
 import os
 import random
 import time
+from concurrent.futures import wait as cf_wait
 
 from ..core import errors
 from ..core.rng import hash64, clamp
@@ -371,8 +372,13 @@ class HollowManager:
 
     def _restore_step(self):
         """Saved hives whose plan came back from the worker: their meta kept, their stamp published, their loaded chunks
-        queued for stamping (nearest the player first).  One that failed is rebuilt here, at once (as before)."""
+        queued for stamping (nearest the player first).  One that failed is rebuilt here, at once (as before).  A session
+        ticked by its caller (found.driven: a test, a tool) waits for them here."""
+        from . import found as FOUND
+        drv = FOUND.driven(self.s)
         for hid, fut in list(self.restoring.items()):
+            if drv and not fut.done():
+                cf_wait([fut], timeout=FOUND.DRIVEN_WAIT)
             if not fut.done():
                 continue
             self.restoring.pop(hid, None)
@@ -493,14 +499,17 @@ class HollowManager:
         return job
 
     def _jobs_step(self):
-        """The founding jobs in hand, oldest first, within FOUND_BUDGET of a tick."""
+        """The founding jobs in hand, oldest first, within FOUND_BUDGET of a tick (a session ticked by its caller - found.
+        driven: a test, a tool - has no tick to keep on time: its jobs run as far as they go, waiting on the worker)."""
         if not self.jobs:
             if self.builds and not getattr(self, "_found_q", None):
                 self.builds.clear()                 # (plans built for hives that never grew: nobody will try them again)
             return
+        from . import found as FOUND
+        budget = 1e9 if FOUND.driven(self.s) else FOUND_BUDGET
         t0 = time.perf_counter()
         for job in list(self.jobs):
-            left = FOUND_BUDGET - (time.perf_counter() - t0)
+            left = budget - (time.perf_counter() - t0)
             if left <= 0:
                 break
             try:
@@ -1259,7 +1268,9 @@ class HollowManager:
             self._restore_step()
         if self.stamper.queue:
             try:
-                self.stamper.step_queue()
+                from . import found as FOUND
+                # (a few chunks a tick, nearest the player first; a session ticked by its caller: every queued one now)
+                self.stamper.step_queue(*((1e9,) if FOUND.driven(s) else ()))
             except Exception:
                 errors.report("the Hollow: stamping a new hive's chunks")
         try:

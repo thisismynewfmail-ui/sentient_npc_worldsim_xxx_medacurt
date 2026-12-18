@@ -32,6 +32,7 @@ from . import site as SITE
 SIZES = ("small", "medium", "medium", "large")       # (the roll's odds, as v1's)
 BUDGET = 0.004                                       # game-thread seconds a tick
 WAIT_MAX = 0.025                                     # a tick's longest wait for the worker (only out of the tick's idle time)
+DRIVEN_WAIT = 120.0                                  # a session ticked by its caller waits this long at most for the worker
 TICK = 0.05                                          # (the session's tick: sim/session.py TICK)
 HEAVY = ("grid", "tiles", "columns")                 # the plan's parts only the compile reads (never kept for the session)
 _KEPT = collections.OrderedDict()                    # (seed, doctrine, size, grown) -> the plan with its grid, in this
@@ -78,10 +79,21 @@ def prewarm(H):
             errors.report("the Hollow: warming its worker process")
 
 
+def driven(sess):
+    """Is the session ticked by its caller - a test, a tool - rather than by its own real-time loop (Session.running
+    False)?  Such a session has no tick to keep on time: founding waits for its worker and runs its slices to the end,
+    a restore is waited for, the stamp queue is done in the tick - so a hive grows, and its chunks stand, in the same
+    ticks however fast the worker and the machine are, and what follows in the world does not hang on them.  The game's
+    own loop (running) keeps every budget of layout.md 17.4."""
+    return getattr(sess, "running", True) is False
+
+
 def idle_wait(sess):
     """How long a job waiting on its worker may block the game thread this tick: the time the thread would idle anyway
     (the 50 ms tick less the game's own measured tick time, less a margin), at most WAIT_MAX - waiting, not working, so
-    no tick runs late for it; a busy game waits not at all."""
+    no tick runs late for it; a busy game waits not at all.  A driven session (driven()) waits for the worker."""
+    if driven(sess):
+        return DRIVEN_WAIT
     perf = getattr(sess, "perf", None) or {}
     try:
         ms = float(perf.get("tick_ms", 0.0) or 0.0)
