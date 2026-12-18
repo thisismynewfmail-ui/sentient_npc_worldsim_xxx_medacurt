@@ -85,8 +85,10 @@ export function ringSeats(n, R, y, f0 = 0) {
 // ------------------------------------------------------------------------------------------------- frame helpers
 // (these run per device per frame: written so that nothing is made - a number passed to or returned from a call V8 does
 // not inline is a new heap number, so the hot helpers are tiny or write their result in place)
-// a glow strength one frame nearer its target (the light rule: at most 0.2 a frame)
-export const glowTo = (cur, want) => { const d = want - cur; return d > 0.2 ? cur + 0.2 : d < -0.2 ? cur - 0.2 : want; };
+// a glow strength one frame nearer its target (the light rule: at most 0.2 a frame): dv.uI += glowStep(want - dv.uI) - a
+// function this small (25 bytes of bytecode) is inlined wherever it is called; glowTo(cur, want) is the same, as a value
+export const glowStep = (d) => (d > 0.2 ? 0.2 : d < -0.2 ? -0.2 : d);
+export const glowTo = (cur, want) => cur + glowStep(want - cur);
 // a device's phase advanced by a pulse of `hz` (scaled by the Looks' glow pulse rate dev.look.pulseK, never above 2 Hz)
 export function pulsePhase(dev, hz, dt) {
   const k = dev && dev.look && Number.isFinite(dev.look.pulseK) ? dev.look.pulseK : 1;
@@ -150,8 +152,9 @@ export function stubKind(key, meta = {}) {
     },
     build() {},
     frame(D, dev, v, f) {
-      dev.ph = pulsePhase(dev, 0.2, f.dt);
-      if (v.gdv) v.gdv.uI = glowTo(v.gdv.uI, 0.5 * dev.glowK * (0.89 + 0.11 * Math.sin(dev.ph)));
+      pulseStep(dev, 0.2, f);
+      const g = v.gdv;
+      if (g) g.uI += glowStep(0.5 * dev.glowK * (0.89 + 0.11 * Math.sin(dev.ph)) - g.uI);
     },
     ownGlow: true,
     seats: rowSeats(slots, 1, hang ? -1.6 : y0 + 0.05, 0),
