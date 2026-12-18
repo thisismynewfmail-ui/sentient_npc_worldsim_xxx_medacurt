@@ -423,10 +423,11 @@ class HollowManager:
             n = max(2, n)
         # near which towns: any town may have one (a hive is always near some people), the bigger ones a little likelier
         pool = sorted(towns, key=lambda t: -(float(t.get("r", 40)) + rng.uniform(0, 60)))
-        # (a v2 hive's halls need more room than a v1 compound: more towns are looked at before the roll gives up - a town
-        # with no room is given up on in a few ticks, its plan kept for the next)
-        self._found_q = [t["id"] for t in pool[:n * (6 if NEW_GEN >= 2 else 3)]]
-        self._found_n = n
+        # (a v2 hive's halls need more room than a v1 compound, and a world dense with towns has little: every town is
+        # looked at, in this order, before the roll gives up - a town with no room is given up on in a few ticks, its
+        # plan kept for the next; the first n that have room grow theirs, and a roll that still falls short says so)
+        self._found_q = [t["id"] for t in (pool if NEW_GEN >= 2 else pool[:n * 3])]
+        self._found_n = self._found_n0 = n
         self.log("The Hollow will grow %d hive%s in this world." % (n, "" if n == 1 else "s"))
 
     def _found_step(self):
@@ -444,6 +445,10 @@ class HollowManager:
                     q.pop(0)
                 if job.hive is not None:
                     self._found_n -= 1
+                if not q and self._found_n > 0:
+                    n0 = int(getattr(self, "_found_n0", 0) or 0)
+                    self.log("The Hollow found room for only %d of its %d hives: no town has room for another."
+                             % (max(0, n0 - self._found_n), n0))
             return
         tid = q[0]
         t = self.town(tid)
