@@ -54,8 +54,9 @@ vec3 worldLightW(vec3 N, vec3 ll, float wrap) {
   return light * mix(0.78 + 0.22 * mix(N.y, 1.0, wrap * 0.6), 1.0, direct * 0.85);
 }
 vec3 worldLight(vec3 N, vec3 ll) { return worldLightW(N, ll, 0.0); }
-// the hall's grade (uTone 0..1, shared): toward a cold, dark, nearly monochrome steel - colour kept only where it is strong
-// (flesh keeps a little of its red); the device's own lights and glyphs are drawn by programs that never call it
+// the hall's grade (uTone 0..1, shared; 0.4 unless the hub writes it - the factory's look): toward a cold, dark, nearly
+// monochrome steel - colour kept only where it is strong (flesh keeps a little of its red); the device's own lights and
+// glyphs are drawn by programs that never call it, so the status colours stay whole
 uniform float uTone;
 vec3 tone(vec3 c) {
   if (uTone <= 0.0) return c;
@@ -306,7 +307,7 @@ void main() {
     }
     float stain = clamp(cav * 0.7 + crease * 0.85 + (0.55 - n) * 0.35 + age * 0.6 + trail * 0.35, 0.0, 1.0);
     base *= mix(vec3(0.98, 0.94, 0.83), vec3(0.55, 0.4, 0.23), stain);
-    base = mix(base, base * vec3(0.42, 0.2, 0.17), vnet * 0.55);
+    base = mix(base, base * vec3(0.5, 0.3, 0.24), vnet * vnet * 0.4);                 // (the hive's veins faint on bone)
     base *= 1.0 + 0.14 * ridge;
     gloss *= 0.9 + 1.2 * ridge + 0.6 * (1.0 - cav) + 0.5 * trail;
     rough *= 1.15 - 0.55 * ridge;
@@ -910,7 +911,7 @@ export function makeUniforms() {
   return { uTime: { value: 0 }, uDaylight: { value: 1 }, uMinLight: { value: 0.05 }, uFogNear: { value: 60 }, uFogFar: { value: 110 },
     uHaze: { value: 0.002 }, uCut: { value: 9999 }, uAmbColor: { value: rawCol(0.5, 0.55, 0.62) }, uSunColor: { value: rawCol(0.6, 0.57, 0.52) },
     uSunDir: { value: new THREE.Vector3(0.3, 0.9, 0.2).normalize() }, uFogColor: { value: rawCol(0.6, 0.7, 0.8) }, uPx: { value: 500 },
-    uBio: { value: null }, uLamps: { value: lamps, ids: new Array(LAMPS).fill(null) }, uLampC: { value: lampC }, uTone: { value: 0 }, uSheen: { value: 1 } };
+    uBio: { value: null }, uLamps: { value: lamps, ids: new Array(LAMPS).fill(null) }, uLampC: { value: lampC }, uTone: { value: 0.4 }, uSheen: { value: 1 } };
 }
 // one frame of lamp slot i toward the Vigil `id` at (x, y, z) shining `want` (0..1) in colour col (a THREE.Color or
 // null): a lamp is a watched glow, so its strength moves at most 0.2 a frame; a slot changing lamps fades out where it

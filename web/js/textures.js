@@ -4580,12 +4580,12 @@ function bioBone(t) {
       h[k] -= 0.3 * w; st[k] = Math.max(st[k], 0.6 * w);
     }
   }
-  for (let c = 0; c < 5; c++) {                                          // hairline cracks along the grain
+  for (let c = 0; c < 3; c++) {                                          // hairline cracks along the grain (faint: they tile)
     let x = r() * S, y = r() * S, a = Math.PI / 2 + (r() - 0.5) * 0.6 + (r() < 0.5 ? Math.PI : 0);
-    const len = 5 + r.int(0, 11);
+    const len = 4 + r.int(0, 8);
     for (let s2 = 0; s2 < len; s2++) {
       const k = (Math.floor(y) & W) * S + (Math.floor(x) & W);
-      h[k] -= 0.26; st[k] = Math.max(st[k], 0.62);
+      h[k] -= 0.14; st[k] = Math.max(st[k], 0.38);
       x += Math.cos(a) * 0.9; y += Math.sin(a) * 0.9; a += (r() - 0.5) * 0.55;
     }
   }
