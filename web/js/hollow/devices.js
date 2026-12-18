@@ -792,7 +792,7 @@ const ECHO_FLOOR = 0.0625;                 // the anchor's carpet: where her sol
 const ECHO_TOP = ECHO_FLOOR + ECHO_SEAT;   // the bench's top, under her (poses.js seats her at ECHO_SEAT over her soles)
 // the plate on her head (her head's own frame, skin pixels: +x her right, -z her face, y up from the head's base): at the
 // side of the jaw, and the arm's end behind it
-const PLATE_AT = [4.3, 1.25, -1.9], PLATE_BACK = [5.4, 1.45, -1.6];
+const PLATE_AT = [4.4, 1.25, -1.9], PLATE_BACK = [5.6, 1.45, -1.6];
 KIND.echo = {
   at: [0, 1.0, 0],
   parts() {
@@ -1130,10 +1130,10 @@ export class DeviceVisuals {
     // the Echo Cistern's resonator plate, in metres for a head of nominal size, its face toward +x (the side of her jaw): a
     // shallow oval of chitin in a rim, and the faint membrane of its outer face
     S.g.plate = merge([
-      xf(new THREE.SphereGeometry(1, 14, 8), [0, 0, 0], [0, 0, 0], [0.013, 0.04, 0.054]),
-      xf(torus(1, 0.13, [0, 0, 0], [0, Math.PI / 2, 0], 5, 24), [0, 0, 0], [0, 0, 0], [0.05, 0.042, 0.056]),
+      xf(new THREE.SphereGeometry(1, 14, 8), [0, 0, 0], [0, 0, 0], [0.015, 0.056, 0.075]),
+      xf(torus(1, 0.13, [0, 0, 0], [0, Math.PI / 2, 0], 5, 24), [0, 0, 0], [0, 0, 0], [0.06, 0.058, 0.077]),
     ]);
-    S.g.plateGlow = xf(new THREE.CircleGeometry(1, 20), [0.0145, 0, 0], [0, Math.PI / 2, 0], [0.042, 0.03, 1]);   // (scaled, then turned)
+    S.g.plateGlow = xf(new THREE.CircleGeometry(1, 20), [0.0165, 0, 0], [0, Math.PI / 2, 0], [0.058, 0.042, 1]);   // (scaled, then turned)
     S.g.lens = merge([torus(0.085, 0.012, [0, 0, 0], [0, 0, 0], 6, 20)]).scale(1.3, 0.75, 1);
     S.g.lensGlow = torus(0.085, 0.004, [0, 0, -0.012], [0, 0, 0], 4, 24).scale(1.22, 0.68, 1);
     S.g.cocoon = xf(lathe(COCOON, 24), [0, 0, 0], [0, 0, 0], [1, 1, 0.88]);
