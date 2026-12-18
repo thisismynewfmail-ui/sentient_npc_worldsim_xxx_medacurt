@@ -610,10 +610,20 @@ def sec_mirror():
     q0 = len(hive["vault_q"])
     with Alarms() as al:
         H.logi.mirror(hive)
+    shown_neck = sum(inv_count(tile_of(H, c), "necklace") for c in v[4:])
     check(near(ECO.stock_of(hive, "food"), f0 + 2) and near(ECO.stock_of(hive, "plates"), pl0 + 1)
-          and len(hive["vault_q"]) == q0 + 1 and hive["vault_q"][-1]["k"] == "necklace" and al.calls == [],
+          and len(hive["vault_q"]) == q0 + 1 and hive["vault_q"][-1]["k"] == "necklace" and al.calls == []
+          and shown_neck == 1,
           "put in by the player: bread into the gut's queue (food +2), a plate into its stock, a necklace into the "
-          "hoard - no alarm")
+          "hoard - no alarm; read before any chest is written, the necklace shows in a hoard chest that same pass")
+    # a hoard item leaving by another hand: the chests are mirrored at once (no 5-second wait)
+    shown_q = sum(inv_count(tile_of(H, c), "rope") for c in v[4:])
+    out = []
+    took = L.take(hive, "rope", 3, "bind", out)
+    tick = H.s.tick_n
+    H.logi.step(0.05)
+    check(took == 3 and shown_q == 3 and H.s.tick_n == tick and sum(inv_count(tile_of(H, c), "rope") for c in v[4:]) == 0,
+          "three ropes taken from the hoard by another hand: at the next tick the hoard chest no longer shows them")
     H.logi.mirror(hive)
     check(inv_count(tile_of(H, v[3]), "bread") == 0, "... and at the next pass chest 3 shows only its own stocks again")
     # the reserve gate (audit D3; CONTROLS 3.8)
@@ -894,6 +904,24 @@ def sec_v2_paths():
 
 
 @guarded
+def sec_junk_hoard():
+    H, hive = rig()
+    hive["vault_q"] = [5, "x", {"k": 3}, {"k": "rope", "n": "2"}, None, {"k": "bread", "n": 2}]
+    from sentient.core import errors
+    nerr = len(errors._seen)
+    rt = L.hoard_route(hive, 10)
+    rows = L.chest_rows(hive, 8)
+    n_h = L.stock_items(hive, "hoard")
+    out = []
+    got = L.take(hive, "rope", 5, "x", out)
+    L.hoard_add(hive, [I.make("rope", 1), "junk", {"k": None}], "raid")
+    check(len(errors._seen) == nerr and [r["k"] for r in rt] == ["bread"] and n_h == 2 and got == 2
+          and [it for r in rows[4:] for it in r] == [{"k": "rope", "n": 2}],
+          "junk stacks in a saved hoard are passed over: the router, the chests, stock_items, take and hoard_add work on "
+          "the real ones")
+
+
+@guarded
 def sec_junk():
     H, hive = rig()
     hive["eco"]["logi"] = {"t": float("nan"), "gullet": "x", "line": [None, {"n": {"plates": float("inf")}, "q": 3}],
@@ -921,7 +949,7 @@ def main():
     from sentient.core import errors
     nerr = len(errors._seen)
     for sec in (sec_v1, sec_trays, sec_belts, sec_gullets, sec_capsules, sec_mirror, sec_hoard, sec_api, sec_v2_paths,
-                sec_junk):
+                sec_junk_hoard, sec_junk):
         sec()
     check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
     dt = time.time() - t0
