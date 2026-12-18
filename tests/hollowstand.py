@@ -9,6 +9,8 @@ suites (their additions go in their own files).
                                               H.logi, H.hives, H.events - HollowManager's own helpers where they need
                                               nothing more (mark_taken, log, captives_of, pens, first_station, escaped)
     load_plan(path=None)                      the plan meta fixture
+    trim_plan(plan)                           a build_hive2 plan as the fixture keeps it: PLAN_KEYS only, plain JSON
+                                              (tuple keys as strings, tuples as lists, sets sorted)
     v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None)
                                               a v2 hive record from the plan (devices of the kinds the game has - or of
                                               `kinds` - with their deck and hall; pens; economy.init_eco)
@@ -37,6 +39,11 @@ if ROOT not in sys.path:
 sys.dont_write_bytecode = True
 
 PLAN_PATH = os.path.join(ROOT, "tests", "data", "plan_meta_small.json")
+# the keys of a build_hive2 plan the fixture keeps (the grid, the tiles, the routing and the stamping data dropped): what
+# the stand-in, the economy and the later packages' stand-in suites read
+PLAN_KEYS = ("alcoves", "box", "capacity", "counts", "d", "decks", "devices", "doctrine", "doors", "extent", "gate",
+             "gen", "gullet", "gullets", "half", "nexus", "pad", "pens", "radius", "reserved", "seed", "size", "skinvat",
+             "skirt", "stations", "tanks", "vaults", "w")
 
 
 # ====================================================================== the session
@@ -245,6 +252,27 @@ def load_plan(path=None):
     """The plan meta fixture (a build_hive2 plan without its grid, trimmed): a fresh copy every call."""
     with open(path or PLAN_PATH) as f:
         return json.load(f)
+
+
+def _plain(x):
+    if isinstance(x, dict):
+        return {k if isinstance(k, str) else str(k): _plain(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_plain(v) for v in x]
+    if isinstance(x, (set, frozenset)):
+        return sorted((_plain(v) for v in x), key=repr)
+    if x is None or isinstance(x, (bool, int, str)):
+        return x
+    if isinstance(x, float):
+        return x if x == x and x not in (float("inf"), float("-inf")) else None
+    return str(x)
+
+
+def trim_plan(plan):
+    """A build_hive2 plan as the fixture keeps it: only PLAN_KEYS (its grid, tiles and columns - dicts keyed by tuples -
+    and the routing data dropped), as plain JSON (keys strings, tuples lists, sets sorted), so it saves, loads and
+    grows a stand-in hive exactly as tests/data/plan_meta_small.json does."""
+    return json.loads(json.dumps(_plain({k: plan[k] for k in PLAN_KEYS if k in (plan or {})})))
 
 
 def _base_record(hid, seed, doctrine, size, at):

@@ -44,17 +44,18 @@ def refuse_inside(path):
     return os.path.commonpath([out, root]) == root
 
 
-def plan_for(size, doctrine, seed):
-    """The plan meta: build_hive2's when hive_gen2 is on the trunk, else the fixture (small labour) - or None."""
-    try:
-        from sentient.hollow import hive_gen2 as G
-    except Exception:
-        G = None
-    if G is not None:
-        plan = G.build_hive2(seed, doctrine, size, blocks=False)
-        plan.pop("grid", None)
-        return json.loads(json.dumps(plan, default=lambda o: sorted(o) if isinstance(o, set) else str(o))), "build_hive2"
+def plan_for(size, doctrine, seed, G=None):
+    """The plan meta: build_hive2's (G: the generator module, hive_gen2 once it is on the trunk) trimmed as the fixture
+    is (hollowstand.trim_plan: its tuple-keyed grid, tiles and columns dropped, plain JSON), else the fixture (small
+    labour) - or None."""
     import hollowstand as HS
+    if G is None:
+        try:
+            from sentient.hollow import hive_gen2 as G
+        except Exception:
+            G = None
+    if G is not None:
+        return HS.trim_plan(G.build_hive2(seed, doctrine, size, blocks=False)), "build_hive2"
     plan = HS.load_plan()
     if plan.get("size") == size and plan.get("doctrine") == doctrine:
         return plan, "the fixture (tests/data/plan_meta_small.json)"

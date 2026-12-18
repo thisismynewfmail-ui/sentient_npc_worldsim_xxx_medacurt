@@ -1385,6 +1385,43 @@ def sec_f1_power():
 
 
 @guarded
+def sec_plan():
+    print("-- the harness skeleton reads build_hive2's plan (its tuple-keyed grid, tiles and columns, its sets)")
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("hollow_economy_tool", os.path.join(ROOT, "tools", "hollow_economy.py"))
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+    fix = HS.load_plan()
+
+    class Gen:                                          # (build_hive2's shape: the fixture's keys and what it trimmed)
+        @staticmethod
+        def build_hive2(seed, doctrine, size, blocks=True):
+            plan = copy.deepcopy(fix)
+            plan.pop("_source", None)
+            plan["columns"] = {(-6, -6): {"top": -2}, (4, 8): {"top": -14}}
+            plan["tiles"] = {(58, -8, 3): "door", (1, -14, 2): "floor"}
+            plan["grid"] = [[0, 1], [1, 0]]
+            plan["rooms"] = {"hall": {"cells": {(1, 2), (3, 4)}}}
+            plan["counts"] = dict(plan.get("counts") or {}, kinds={"berth", "frame"})
+            return plan
+    try:
+        plan, src = tool.plan_for("small", "labor", 7, G=Gen)
+        err = None
+    except Exception as e:
+        plan, src, err = None, None, "%s: %s" % (type(e).__name__, e)
+    same = plan is not None and all(plan.get(k) == fix.get(k) for k in HS.PLAN_KEYS if k != "counts")
+    H = HS.stand_h()
+    hive = HS.v2_hive(H, plan) if plan is not None else None
+    want = HS.v2_hive(HS.stand_h(), fix)
+    check(err is None and src == "build_hive2" and json.loads(json.dumps(plan)) == plan and set(plan) <= set(HS.PLAN_KEYS)
+          and same and plan["counts"]["kinds"] == ["berth", "frame"] and hive is not None
+          and sorted(hive["devices"]) == sorted(want["devices"]),
+          "the tool's plan_for takes build_hive2's plan as the fixture keeps it - plain JSON, the tuple-keyed grid, "
+          "tiles, columns and rooms dropped, sets sorted - and grows the same hive (%s; %d devices)" % (
+              err or src, len((hive or {}).get("devices") or ())))
+
+
+@guarded
 def sec_record():
     print("-- the v2 record (ECONOMY 1.3), the levels message (P-2), deck 0 (F-7)")
     H = HS.stand_h()
@@ -1459,7 +1496,7 @@ def main():
     register_standins()
     try:
         for sec in (sec_e1, sec_e2, sec_e3, sec_e4, sec_e5, sec_e6, sec_e7, sec_e9, sec_e10, sec_e11, sec_beat2, sec_d3,
-                    sec_f1, sec_f1_power, sec_record):
+                    sec_f1, sec_f1_power, sec_plan, sec_record):
             sec()
     finally:
         forget_standins()
