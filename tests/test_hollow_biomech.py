@@ -113,7 +113,7 @@ const gens = {
   ribArch: (q) => B.ribArch(2.2, 2.6, 1.2, { q }),
 };
 for (const t of Object.keys(B.SEAT_DEFS)) { gens['seat_' + t + '_frame'] = (q) => B.seatGeo(t, { q }).frame; gens['seat_' + t + '_pad'] = (q) => B.seatGeo(t, { q }).pad; }
-gens.seat_couch_back = (q) => B.seatGeo('couch', { q }).back;
+gens.seat_couch_back = (q) => B.seatGeo('couch', { q }).back; gens.seat_couch_backPad = (q) => B.seatGeo('couch', { q }).backPad;
 gens.seatRow = (q) => B.seatRow('stool', 4, 0.7, { q }).frame;
 out.gens = {};
 const A = new THREE.Vector3(), Bv = new THREE.Vector3(), C = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), fn = new THREE.Vector3(), vn = new THREE.Vector3();
@@ -267,7 +267,12 @@ out.seats = G(() => {
     for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < 0.12 && Math.abs(p.getZ(i)) < 0.12) top = Math.max(top, p.getY(i));
     res[t] = { h: d.h, top: +top.toFixed(3), lying: !!d.lying, back: !!s.back };
   }
-  return { res, hammock: 'hammock' in B.SEAT_DEFS, fallback: B.seatGeo('hammock', {}).frame.attributes.position.count === B.seatGeo('couch', {}).frame.attributes.position.count };
+  // the couch's hinged back: its bone and its cushion apart (a cushion is a sac: aR), and a row of couches puts each back's
+  // bone into the frame and its cushion into the pads
+  const cs = B.seatGeo('couch', {}), row = B.seatRow('couch', 3, 0.8, {}), nv = (g) => (g ? g.attributes.position.count : 0);
+  const couch = { back: nv(cs.back), backPad: nv(cs.backPad), boneOnly: !!cs.back && !cs.back.attributes.aR, cushion: !!cs.backPad && !!cs.backPad.attributes.aR,
+    rowFrame: nv(row.frame), rowPad: nv(row.pad), wantFrame: 3 * (nv(cs.frame) + nv(cs.back)), wantPad: 3 * (nv(cs.pad) + nv(cs.backPad)) };
+  return { res, couch, hammock: 'hammock' in B.SEAT_DEFS, fallback: B.seatGeo('hammock', {}).frame.attributes.position.count === B.seatGeo('couch', {}).frame.attributes.position.count };
 });
 
 // ---------------------------------------------------------------------------------------------- 4. nothing made per frame
@@ -484,6 +489,10 @@ def main():
     check(not se.get("err") and not badseat and se["res"]["couch"]["back"], "every seat's surface is where the pose puts her (CLIENT 5.2: %s)"
           % (badseat or {t: (s["h"], s["top"]) for t, s in se["res"].items()}))
     check(not se.get("err") and not se["hammock"] and se["fallback"], "no membrane sling is a seat; asked for one, a couch is made (audit A3)")
+    co = se.get("couch") or {}
+    check(not se.get("err") and co.get("boneOnly") and co.get("cushion") and co["backPad"] > 100 and co["rowFrame"] == co["wantFrame"] and co["rowPad"] == co["wantPad"],
+          "a couch's hinged back is its bone (back) and its cushion (backPad) on one hinge, and a row of couches puts each back's cushion "
+          "with the pads, its bone with the frame (CLIENT 5.2's couch for five kinds; %s)" % co)
 
     # 4. nothing made per frame
     al = res["alloc"]

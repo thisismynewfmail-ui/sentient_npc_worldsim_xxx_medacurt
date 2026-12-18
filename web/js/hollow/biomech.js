@@ -866,7 +866,7 @@ export function iris(o = {}) {
 // SEATS: o.h the surface's height, o.back the back's angle from vertical, o.arm [height, x] the rests; the defaults are
 // that table's). The seat's middle is the origin's x, z; she faces -z, her back to +z. Returns {frame (bone/chitin),
 // pad (the soft cushions), back (when the back tilts - the couch's: its bone, hinged at the hip line, its origin on the
-// hinge - or null), backPad (that back's cushion, on the same hinge - or null), hinge}. The membrane sling is never a seat
+// hinge - or null), backPad (that back's cushion, on the same hinge, for the pad's material - or null), hinge}. The membrane sling is never a seat
 // (audit A3: the heart's chamber seats her on a couch). The transit car's seat is low (audit A4, errata 5.3): its surface
 // 0.11 m above the car's floor, so she sits upright with her knees up, her feet on the floor.
 export const SEAT_DEFS = Object.freeze({
@@ -945,23 +945,19 @@ export function seatGeo(type, o = {}) {
       const backPad = sac({ r: [W * 0.4, tall * 0.42, 0.045], seg: 16, ring: 10, stalk: 0, sq: [0.35, 0.45], q }).translate(0, tall * 0.5, -0.03);
       backPad.applyMatrix4(new THREE.Matrix4().makeRotationX(bk));
       const backGeo = mergeX(back.map((g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0)));
-      if (def.hinge) {                                  // the couch's back pivots on the hinge: its origin there
-        backGeo.translate(0, 0, 0);
-        backs.push(backGeo, backPad);
-      } else frame.push(backGeo.translate(0, hingeY, bz)), pad.push(backPad.translate(0, hingeY, bz));
+      // the couch's back pivots on the hinge, its origin there: its bone and its cushion kept apart (two materials, one
+      // pivot); a fixed back joins the frame and the cushions
+      if (def.hinge) backs.push(backGeo, backPad);
+      else { frame.push(backGeo.translate(0, hingeY, bz)); pad.push(backPad.translate(0, hingeY, bz)); }
       if (arm) for (const sx of [-1, 1]) {
         frame.push(spar([sx * arm[1], arm[0], -D * 0.42], [sx * arm[1], arm[0], D * 0.4], { r: 0.026, ends: 1.6, knobs: 1, q }));
         frame.push(spar([sx * arm[1], h - 0.06, -D * 0.38], [sx * arm[1], arm[0], -D * 0.36], { r: 0.02, ends: 1.4, q }));
       }
-      if (def.hinge) {
-        const pivot = new THREE.Matrix4().makeTranslation(0, hingeY, bz);
-        void pivot;
-      }
     }
   }
   const norm = (g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0);
-  const back = backs.length ? mergeX(backs.map(norm)) : null;
-  return { frame: mergeX(frame.map(norm)), pad: mergeX(pad.map(norm)), back, hinge: def.hinge ? [0, h - 0.04, D / 2 - 0.02] : null };
+  return { frame: mergeX(frame.map(norm)), pad: mergeX(pad.map(norm)), back: backs[0] ? norm(backs[0]) : null, backPad: backs[1] ? norm(backs[1]) : null,
+    hinge: def.hinge ? [0, h - 0.04, D / 2 - 0.02] : null };
 }
 // fine threads: camera-agnostic crossed ribbons (two quads a segment, square to each other) along each path; aT along
 // it, aW to its end (sway), aK the path's index
@@ -1162,13 +1158,15 @@ export function armChain(nSeg = 2, len = 1, o = {}) {
   for (let i = 0; i < nSeg; i++) lens[i] = len / nSeg * (1 - 0.12 * (i - (nSeg - 1) / 2) / Math.max(1, nSeg - 1));
   return { seg: spar([0, 0, 0], [0, 1, 0], { r: o.r || 0.05, ends: 1.5, knobs: 1, bow: 0.015, q }), knuckle: sac({ r: [0.07, 0.07, 0.07], seg: 10, ring: 7, stalk: 0, q }), lens };
 }
-// n seats of one type side by side along x, `pitch` apart (centred on the origin): {frame, pad}
+// n seats of one type side by side along x, `pitch` apart (centred on the origin): {frame (bone), pad (every cushion)};
+// a hinged back is laid at its rest angle, its bone in frame and its cushion in pad
 export function seatRow(type, n, pitch, o = {}) {
   const frame = [], pad = [];
   for (let i = 0; i < n; i++) {
     const s = seatGeo(type, Object.assign({}, o, { seed: (o.seed || 1) + i })), x = (i - (n - 1) / 2) * pitch;
     frame.push(s.frame.translate(x, 0, 0)); pad.push(s.pad.translate(x, 0, 0));
     if (s.back) frame.push(s.back.translate(x, s.hinge[1], s.hinge[2]));
+    if (s.backPad) pad.push(s.backPad.translate(x, s.hinge[1], s.hinge[2]));
   }
   return { frame: mergeX(frame), pad: mergeX(pad) };
 }
