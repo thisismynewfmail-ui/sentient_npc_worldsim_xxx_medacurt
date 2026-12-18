@@ -4471,10 +4471,17 @@ function bioDetail(t, chroma = 0.35, contrast = 1) {
   let mean = 0;
   for (let k = 0; k < N; k++) { const i = k * 4; L[k] = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114; mean += L[k]; }
   mean /= N;
-  const g = (0.45 * 255) / Math.max(10, mean);
+  const lc = new Float32Array(N);                                       // (contrast < 1: the painting's relief kept, its banding softened)
+  for (let k = 0; k < N; k++) lc[k] = mean + (L[k] - mean) * contrast;
+  let g = (0.45 * 255) / Math.max(10, mean);
+  for (let it = 0; it < 6; it++) {                                      // (what clips at white is made up by the rest)
+    let m2 = 0;
+    for (let k = 0; k < N; k++) m2 += Math.min(255, lc[k] * g);
+    g *= (0.45 * 255) / Math.max(1, m2 / N);
+  }
   for (let k = 0; k < N; k++) {
-    const i = k * 4, l = L[k], lc = mean + (l - mean) * contrast;       // (contrast < 1: the painting's relief kept, its banding softened)
-    for (let c = 0; c < 3; c++) d[i + c] = (lc + (d[i + c] - l) * chroma) * g;
+    const i = k * 4, l = L[k];
+    for (let c = 0; c < 3; c++) d[i + c] = (lc[k] + (d[i + c] - l) * chroma) * g;
     d[i + 3] = 255;
   }
   return t;

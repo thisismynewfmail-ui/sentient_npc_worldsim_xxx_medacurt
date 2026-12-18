@@ -589,7 +589,7 @@ void main() {
 function glyphConsts() {
   const g = GLYPH_TEX, num = GLYPHS.num[5], ring = num.find((s) => s && s.ring).ring, dots = num.filter((s) => s && s.dot).map((s) => s.dot);
   const m = GLYPHS.minus[0], f = (v) => (Number.isInteger(v) ? v.toFixed(1) : String(v));
-  return `const float GU = ${f(g.U)}, GMX = ${f(g.MX)}, GMY = ${f(g.MY)}, GSP = ${f(g.SPREAD)}, GSTRIP = ${f(g.STRIP)};
+  return `const float GU = ${f(g.U)}, GMX = ${f(g.MX)}, GMY = ${f(g.MY)}, GSP = ${f(g.SPREAD)}, GHALF = ${f(g.STRIP)};
 const int GL0 = ${g.L0};
 const vec2 NUM_C = vec2(${f(ring[0])}, ${f(ring[1])});
 const float NUM_R = ${f(ring[2])}, DOT_R = ${f(dots[0][2])};
@@ -605,12 +605,12 @@ uniform float uI, uScroll, uCells, uTw, uSeed, uWordN;
 uniform vec4 uWord[6];
 ${glyphConsts()}
 float pick4(vec4 v, int i) { return dot(v, vec4(equal(ivec4(i), ivec4(0, 1, 2, 3)))); }
-// one zone glyph's field (slot 0..17) at a point of the grid, from its strip; dgx, dgy the grid's screen derivatives
+// one zone glyph's field (slot 0..17) at a point of the grid, from its half of its layer; dgx, dgy the grid's screen derivatives
 float zoneField(int slot, float z0, vec2 g, vec2 dgx, vec2 dgy) {
   float yl = GMY + (g.y - z0) * GU, xl = GMX + g.x * GU;
-  if (yl < 0.0 || yl > GSTRIP || xl < 0.0 || xl > 32.0) return 0.0;
-  int layer = GL0 + slot / 8, strip = (slot / 4) % 2;
-  vec2 uv = vec2(xl / 32.0, (float(strip) * GSTRIP + clamp(yl, 0.5, GSTRIP - 0.5)) / 32.0);
+  if (yl < 0.0 || yl > GHALF || xl < 0.0 || xl > 32.0) return 0.0;
+  int layer = GL0 + slot / 8, half = (slot / 4) % 2;
+  vec2 uv = vec2(xl / 32.0, (float(half) * GHALF + clamp(yl, 0.5, GHALF - 0.5)) / 32.0);
   return pick4(textureGrad(uBio, vec3(uv, float(layer)), dgx * GU / 32.0, dgy * GU / 32.0), slot % 4);
 }
 float sdSeg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
