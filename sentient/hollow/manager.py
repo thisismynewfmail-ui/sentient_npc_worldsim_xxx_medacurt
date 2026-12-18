@@ -1355,6 +1355,8 @@ class HollowManager:
         hive["reach"] = round(hive.get("reach", 0.5) + (want - hive.get("reach", 0.5)) * min(1.0, dtc / 200.0), 4)
         # 3. alarm fades
         hive["alarm"] = round(max(0.0, hive.get("alarm", 0.0) - dtc / 600.0), 4)
+        if near and int(hive.get("gen", 1) or 1) >= 2:
+            self._doors_warden(hive, now)
         # 4. the devices at work, background occupants
         self.devices.work(hive, dtc, now)
         # 5. its people out of the world (missions, rounds)
@@ -1422,6 +1424,42 @@ class HollowManager:
                     self.escaped(nid, hive)
 
     # ------------------------------------------------------------------ activation of the hive's people
+    def _doors_warden(self, hive, now):
+        """A v2 hive's seal-doors (and its gate) left standing open or unlocked - a walk cut short, a save made while one
+        stood open, one a captive forced - are shut and locked again by the hive itself, every few seconds while the
+        player is near (their chunks loaded), never on anyone in or by the doorway.  (The hive's own walkers shut theirs
+        behind them; this is the rule for the rest: its doors never stand open.)"""
+        wt = self.__dict__.setdefault("_warden_t", {})
+        if now - wt.get(hive["id"], -1e9) < 5.0:
+            return
+        wt[hive["id"]] = now
+        w = self.s.world
+        mgr = self.s.npcs
+        door = B.bid("hollow_door")
+        state = hive.get("doors") or {}
+        for d in (hive.get("a") or {}).get("doors") or ():
+            if d.get("role") == "pen":
+                continue                            # (the pens are the Keepers': lock_pen)
+            if (state.get(d.get("id")) or {}).get("slack"):
+                continue                            # (its sap gone slack: it holds nothing shut - ECONOMY's to mend)
+            for c in d.get("cells") or ():
+                if not c:
+                    continue
+                for yy in (c[1], c[1] + 1):
+                    try:
+                        if w.get(c[0], yy, c[2]) != door:
+                            continue
+                        m = w.get_meta(c[0], yy, c[2])
+                        if not (m & 4) and m & B.DOOR_LOCKED:
+                            continue
+                        if mgr.door_occupied(c[0], yy, c[2]):
+                            continue
+                        w.set(c[0], yy, c[2], door, (m & ~4) | B.DOOR_LOCKED, ("hollow", hive["id"]))
+                        if m & 4:
+                            mgr.on_door(c[0], yy, c[2], False)
+                    except Exception:
+                        errors.report("the Hollow: a seal-door shut again", who=hive.get("id"))
+
     def _activation(self, p):
         """The hive's people within ACTIVE_R of the player (horizontally, as v1) come into the world, nearest first, up
         to the cap (MAX_ACTIVE + HIVE_EXTRA).  In a v2 hive the decks count in that order (layout.md 20.4; decisions 5(a):

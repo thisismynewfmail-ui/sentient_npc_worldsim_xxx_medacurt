@@ -307,6 +307,13 @@ def v2_world(s, conn, ws, h, B, nav):
             her = o
             break
     if her is not None and dev3 is not None:
+        # (the hive's own out of the way meanwhile - out of the world and off its list: a Keeper or a Sentinel near would
+        # take her back the moment she is loose - this is the route's test, not theirs)
+        away = list(h.get("units") or ())
+        for nid in away:
+            if nid in mgr.active:
+                mgr.release(nid)
+        h["units"] = []
         if her.d.get("ahold"):
             H.devices.release(her, "test")
         br = mgr.brains.get(her.id)
@@ -359,6 +366,7 @@ def v2_world(s, conn, ws, h, B, nav):
                 for yy in (c[1], c[1] + 1):
                     if w.get(c[0], yy, c[2]) == B.bid("hollow_door"):
                         w.set(c[0], yy, c[2], B.bid("hollow_door"), (w.get_meta(c[0], yy, c[2]) & ~4) | B.DOOR_LOCKED, ("hollow", "test"))
+        h["units"] = away
     else:
         check(False, "a captive to try the way out (%s)" % (her,))
     # -- inside() by deck: a deck-2 hall inside, the land over a deep wing not -----------------------------------------

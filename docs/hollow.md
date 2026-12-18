@@ -350,7 +350,13 @@ walked cell + 4: 63-66), `escaped_r` (`max(140, r + 60)`), `half`, `doors` (a se
   the halls open to it come first. Keepers and Sentinels count no decks (an order for someone in the world, a captive
   loose in it, an alarm are carried out only by those in it). `activation_order(p)` gives the order.
 * **Keepers' orders**: one Keeper to a captive (an order for her taken by another keeps every other order for her for
-  it); a led captive caught on a device's parts is drawn down the holder's trail once it waits for her.
+  it, and a Keeper renews its claim while it works on it); a led captive caught on a device's parts is drawn down the
+  holder's trail once it waits for her. Sentinels walk the round, and guard the posts, of their own deck (their home's).
+* **Its doors never stand open**: the hive's walkers shut (and lock again) the doors they pass, across every leg of a
+  route; a crowned worker's walk does too (the crown is the hive's key); and every few seconds while the player is
+  near, the hive shuts and locks any seal-door or gate left standing open or unlocked with nobody in its doorway
+  (`_doors_warden`: a walk cut short, a save made while one stood open) - but not one whose sap has gone slack
+  (`hive["doors"][id]["slack"]`).
 
 ### The device framework (devices.py)
 
