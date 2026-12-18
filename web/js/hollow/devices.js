@@ -31,7 +31,6 @@
 // canvas pictures; anchors.js, the import-free constants; kinds_common.js, the budget classes, defaults and helpers every
 // kind module shares.
 import * as THREE from 'three';
-import * as DP from '../display_pose.js';
 import { UP, V3, setHex, rawCol, hexCol, seeded, hashKey,
   xf, uvm, box, cyl as cyl0, sph as sph0, torus as torus0, lathe as lathe0, tube as tube0, merge, pair, ell, flexTubes, ribbonStrips } from './biomech.js';
 import { APPLY, makeUniforms, makeMaterials, deviceTextures, stepLamp, warmScene, LAMPS } from './bmat.js';
@@ -1921,8 +1920,6 @@ function hexInto(col, s) {
   return col;
 }
 const lookNum = (c, k) => { const x = c[k]; return typeof x === 'number' && Number.isFinite(x) ? x : LOOK_DEF[k]; };
-const bySlot = (a, b) => fin(a.last.hold.s, 0) - fin(b.last.hold.s, 0);
-void bySlot;
 export class DeviceVisuals {
   constructor(game, hub) {
     this.game = game;
@@ -3041,7 +3038,7 @@ export class DeviceVisuals {
     let len = Math.sqrt(dx * dx + dy * dy + dz * dz);
     if (len < 1e-4) len = 1e-4;
     dx /= len; dy /= len; dz /= len;
-    let qx = dz, qy = 0, qz = -dx, qw = dy + 1;
+    let qx = dz, qz = -dx, qw = dy + 1;                                  // (y is 0: the turn is about an axis in the floor)
     if (qw < 1e-12) { qx = 0; qz = 1; qw = 0; }
     const ql = Math.sqrt(qx * qx + qz * qz + qw * qw);
     if (ql > 0) { qx /= ql; qz /= ql; qw /= ql; } else { qw = 1; }
