@@ -38,6 +38,15 @@ SCREECH_EVERY = 25.0        # a unit screeches at most this often
 FOE_FRESH = 14.0            # a blow is answered this long after
 VAT_BG = GAME_DAY * 0.25    # a worn Mask at home out of the world has a new face after this long
 LURE_EVENING = (17.0, 22.0)
+# (v2) which of the Cantor's orders a free Keeper takes in a v2 hive: its halls lie far apart and a fetch and a lead take
+# minutes, so "the nearest captive first" (v1's rule) leaves a far order waiting for good behind the ones that keep coming
+# near.  An order counts ORDER_DECK metres farther a deck between them and ORDER_AGE metres nearer a second it has waited
+# (so none waits for good); the vital floor's ("failing") come first, a recovery's a little sooner, and setting someone
+# on show in the gallery waits behind the hive's work.  (The crews to keep up with a v2 hive's orders - Keepers per deck,
+# the Throatway's handoffs - are ECONOMY 6.4's, castes v2.)
+ORDER_DECK = 30.0
+ORDER_AGE = 1.0
+ORDER_CLASS = {"failing": -600.0, "drained": -30.0, "leached": -30.0, "voiceless": -30.0, "spent": -30.0, "gallery": 150.0}
 
 
 # ====================================================================== the nerves
@@ -457,6 +466,7 @@ def _keeper(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
     # keeps every other order for her for it, never two Keepers pulling her two ways)
     theirs = {o.get("id") for o in orders if o.get("by") and o.get("by") != n.id and o.get("by") in ctx.active
               and now - float(o.get("bt", 0.0)) < 90.0}
+    v2 = int(hive.get("gen", 1) or 1) >= 2
     for o in orders:
         nid = o.get("id")
         her = ctx.active.get(nid)
@@ -468,11 +478,16 @@ def _keeper(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
         if holder and holder != o.get("holder") and holder != n.id and holder in ctx.active:
             continue                                # (someone else has her on a tether already)
         d = AA.hd(her.pos, n.pos)
-        if best is None or d < best[0]:
-            best = (d, o)
+        key = d
+        if v2:
+            key += ORDER_DECK * abs(H.deck_of(hive, her.pos) - H.deck_of(hive, n.pos))
+            key -= ORDER_AGE * max(0.0, now - float(o.get("t", now) or now))
+            key += ORDER_CLASS.get(o.get("why"), 0.0)
+        if best is None or key < best[0]:
+            best = (key, d, o)
     if best is not None:
-        o = best[1]
-        add(0.9 + 0.8 * obey - min(0.4, best[0] / 150.0) + (0.4 if o.get("to") == "maw" else 0.0), AA.HollowOrder,
+        o = best[2]
+        add(0.9 + 0.8 * obey - min(0.4, best[1] / 150.0) + (0.4 if o.get("to") == "maw" else 0.0), AA.HollowOrder,
             "%s. The Cantor wills it." % ("To the Maw" if o.get("to") == "maw" else "Move her"), target=o["id"])
     # the caged fed (the hungrier, the sooner: before the Cantor's routine moves)
     pen, hunger = _hungry_pen(H, ctx, hive)
