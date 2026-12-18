@@ -127,6 +127,7 @@ TOP_NEEDS = 6                       # the view's needs
 
 # rested-lite (audit F1(4)): the least a care-critical relaxation may take - energy, strain, no draw within a game day
 RESTED_LITE = [["body.energy", ">=", 0.5], ["med.strain", "<=", 0.4], ["med.draw_h", ">=", 24.0]]
+_RESTED_LITE_FN = K.compile_rule(RESTED_LITE)
 # the off group's light passes (5.6: "a grading, a wash, a walk - never a draw")
 LIGHT = ("carousel", "lavage", "drover")
 # the labour lines of 5.6's shift_targets and the kind that works each
@@ -139,6 +140,9 @@ STATES = ("new", "hold", "pen", "done", "sess")
 NEED_STATES = ("done", "new", "hold", "pen")             # who the needs may move (5.5: holding and finished sessions)
 _RANK = {"done": 0, "new": 1, "hold": 2, "pen": 2}
 DEFICITS = ("hb", "plt", "plasma")  # ledger readings of a deficit: her grade as a donor is 1 - the reading
+_READINGS = DEFICITS + ("titre", "marrow", "tone", "hyg", "hush")
+_MED_DERIVED = ("draw_h", "calls", "memgap", "marrow")      # kindspec's derived med paths (read through its getter)
+_BODY_DERIVED = ("bleeding", "head_pain", "fracture", "blood_loss")
 PAINFUL = ("pain", "prick", "tingle", "cold")             # touch kinds that hurt (the others press or rest on her)
 # the direction a med or body field harms her (+1 rising, -1 falling); an ah.* key (eye strain, nerve strain) rises
 HARM = {"plasma": 1, "hb": 1, "plt": 1, "strain": 1, "hoarse": 1, "hush": 1, "titre": 1, "calls": 1, "bone": -1,
@@ -171,6 +175,7 @@ ANSWERS = {
     "falter": {"kinds": ("carousel",), "trust": 0.8, "max": 2},     # her ledger trusted less (x0.8 a count)
 }
 ANSWER_KEYS = ("kinds", "fit", "max", "bar", "bar_h", "rest", "part", "trust")
+_FALTER = (ANSWERS["falter"]["trust"], ANSWERS["falter"].get("max", HIST_MAX))
 
 Move = namedtuple("Move", "nid dest kind why prio fb via end_t")
 Move.__doc__ = """One decided move: nid to the device `dest` (None: let her go - she is not the hive's to keep) of
@@ -189,8 +194,23 @@ def _fin(v):
 
 
 def _num(v, d=0.0):
+    t = type(v)
+    if t is float:
+        return v if v - v == 0.0 else d
+    if t is int:
+        return float(v)
     f = _fin(v)
     return d if f is None else f
+
+
+def _ff(x):
+    """_fin for the hot loops: a float that is finite, an int as a float, else None (x - x is 0.0 only when finite)."""
+    t = type(x)
+    if t is float:
+        return x if x - x == 0.0 else None
+    if t is int:
+        return float(x)
+    return _fin(x) if t is not bool and t is not str and x is not None else None
 
 
 def clamp(v, lo=0.0, hi=1.0):
@@ -206,6 +226,8 @@ def _count(v):
 
 def _deck(v):
     """A deck number 0..3 (junk: 1)."""
+    if type(v) is int:
+        return v if 0 <= v <= 3 else 1
     f = _fin(v)
     if f is None:
         return 1
@@ -396,7 +418,8 @@ def need_vector(lv):
 
 # ====================================================================== the kinds, compiled (audit 3.4)
 _ROW_FIELDS = ("key", "deck", "hall", "slots", "holds", "capacity", "crowned", "care", "recovery", "session", "exit",
-               "entry", "stops", "fit", "makes", "med", "body", "doctrine", "distressing", "live", "gen", "tier")
+               "entry", "stops", "fit", "makes", "med", "body", "doctrine", "distressing", "live", "gen", "tier",
+               "hooks")
 _APT_PREFIX = ("med.grade.", "ledger.", "med.", "body.", "mind.", "skill.", "hands.", "study.", "low.")
 _APT_NAMES = ("calm", "rested", "stale.ledger")
 
@@ -514,7 +537,7 @@ class _Plan(object):
         for e in g("exit") or ():
             rule, to, why = e[0], tuple(e[1]), e[2]
             K.check_rule(rule, "alloc %s.exit" % key)
-            kd.exit_rules.append((rule, to, why))
+            kd.exit_rules.append((K.compile_rule(rule), to, why))
         fit = g("fit") or {}
         kd.apt = tuple((_check_apt(key + ".fit", t[0]), _num(t[1], 1.0)) for t in (fit.get("apt") or ()))
         kd.hist = tuple(h for h in (fit.get("hist") or ()) if isinstance(h, str))
@@ -530,8 +553,8 @@ class _Plan(object):
         kd.work = kd.skind in WORK_SESSIONS and not kd.care and not kd.recovery
         kd.shift = kd.skind == "shift"
         kd.light = key in LIGHT
-        kd.wantable = (kd.holds and kd.capacity and kd.slots > 0 and not kd.recovery and not kd.care
-                       and kd.skind in WANTED_SESSIONS)
+        kd.wantable = (kd.holds and kd.slots > 0 and not kd.recovery and not kd.care and kd.skind in WANTED_SESSIONS
+                       and "intake" not in (g("hooks") or ()))     # (never the Maw; capacity is the holding count)
         kd.answers = tuple((nk, a) for nk, a in ANSWERS.items() if key in a.get("kinds", ()))
         kd.bars = tuple(a["bar"] for nk, a in kd.answers if a.get("bar"))
         return kd
@@ -679,17 +702,17 @@ def check_answers(kinds=None, answers=None):
             bad.append("%s: trust %r does not lower her readings' confidence" % (key, a.get("trust")))
         if "bar_h" in a and (_fin(a.get("bar_h")) is None or a["bar_h"] < 0):
             bad.append("%s: bar_h %r" % (key, a.get("bar_h")))
-        dests = [(d, "to") for d in (a.get("to") or ())]
+        dests = [(d, "sent") for d in (a.get("to") or ())]
         for src in a.get("kinds", ()):
             if src not in plan.kinds:
                 continue
             sp = plan.kinds[src].profile
+            here = list(dests)
             if a.get("rest"):
                 if not plan.rest_for(src):
                     bad.append("%s: no rest kind is gentler than %s" % (key, src))
-                for r in plan.rest_for(src):
-                    dests.append((r, "rest"))
-            for d, how in dests:
+                here += [(r, "rested") for r in plan.rest_for(src)]
+            for d, how in here:
                 if d not in plan.kinds:
                     bad.append("%s: %s to %r, no kind" % (key, how, d))
                     continue
@@ -724,24 +747,78 @@ class _Masks(object):
                 self._waive[p] = self._waive.get(p, 0) | (1 << i)
 
     def raw(self, path):
+        """Every woman's value of a path (kindspec's getter; a plain med, body or feeling read straight from her
+        dicts, the same answer - _MISSING for a body or feeling out of the world)."""
         r = self._raw.get(path)
         if r is None:
-            get = K._getter(path)
-            r = self._raw[path] = [get(ctx) for ctx in self.ctxs]
+            parts = path.split(".")
+            root = parts[0]
+            if len(parts) == 2 and (root == "med" and parts[1] not in _MED_DERIVED
+                                    or root in ("body", "mind") and parts[1] not in _BODY_DERIVED):
+                k, d = parts[1], K.path_default(path)
+                miss = K._MISSING
+                get = K._get
+                r = []
+                app = r.append
+                for ctx in self.ctxs:
+                    o = ctx[root]
+                    if o is None:
+                        app(d if root == "med" else miss)
+                    elif type(o) is dict:
+                        app(o.get(k, d))
+                    else:
+                        app(get(o, k, d))
+            else:
+                get = K._getter(path)
+                r = [get(ctx) for ctx in self.ctxs]
+            self._raw[path] = r
         return r
 
     def fvals(self, path):
+        """Every woman's value of a path as an ordered comparison reads it: a finite number (junk reads the path's
+        default), None for a body or feeling out of the world."""
         fv = self._fv.get(path)
+        if fv is None and path not in self._raw:
+            parts = path.split(".")
+            root = parts[0]
+            if len(parts) == 2 and (root == "med" and parts[1] not in _MED_DERIVED
+                                    or root in ("body", "mind") and parts[1] not in _BODY_DERIVED):
+                k, dr = parts[1], K.path_default(path)
+                d = K._fin(dr)
+                get = K._get
+                fin = K._fin
+                fv = []
+                app = fv.append
+                for ctx in self.ctxs:
+                    o = ctx[root]
+                    if o is None:
+                        app(d if root == "med" else None)
+                        continue
+                    x = o.get(k, dr) if type(o) is dict else get(o, k, dr)
+                    t = type(x)
+                    if t is float and x - x == 0.0 or t is int:
+                        app(x)
+                    else:
+                        v = fin(x)
+                        app(d if v is None else v)
+                self._fv[path] = fv
+                return fv
         if fv is None:
             d = K._fin(K.path_default(path))
             miss = K._MISSING
             fv = []
+            app = fv.append
             for x in self.raw(path):
-                if x is miss:
-                    fv.append(None)
+                t = type(x)
+                if t is float and x - x == 0.0:
+                    app(x)
+                elif t is int:
+                    app(x)
+                elif x is miss:
+                    app(None)
                 else:
                     v = K._fin(x)
-                    fv.append(d if v is None else v)
+                    app(d if v is None else v)
             self._fv[path] = fv
         return fv
 
@@ -885,6 +962,8 @@ class _Decision(object):
             if n > 0:
                 self.free.setdefault(k, []).append([d.get("id"), _deck(d.get("deck")), d.get("hall"), n])
         self._mean = None
+        self._psum = {}
+        self.given = snap.get("ledger_mean") if isinstance(snap.get("ledger_mean"), dict) else None
 
     # ---------------------------------------------------------------- contexts and readings
     def ctx(self, c, dev=None):
@@ -894,35 +973,47 @@ class _Decision(object):
                 "waive": c.get("waive")}
 
     def fresh(self, led):
-        t = _fin(led.get("t")) if isinstance(led, dict) else None
-        return t is not None and t > 0 and self.now - t <= self.stale_days * GAME_DAY
+        """Is her ledger entry fresh: read (t > 0: a stale:ledger effect writes 0) within 3 game days (2 archive)."""
+        t = _ff(led.get("t")) if type(led) is dict else None
+        return t is not None and t > 0 and t >= self.now - self.stale_days * GAME_DAY
 
     def mean(self, name):
         """The population mean of a grade or a reading (snap["ledger_mean"], else the fresh confident ledgers of the
         decision's women; 0.5 when nobody is known) - what an unknown reading reads as (F-10)."""
-        given = self.snap.get("ledger_mean")
-        if isinstance(given, dict) and _fin(given.get(name)) is not None:
+        given = self.given
+        if given is not None and _fin(given.get(name)) is not None:
             return clamp(given[name])
         if self._mean is None:
             sums = {}
+            lim = self.now - self.stale_days * GAME_DAY
             for c in self.women:
                 led = c.get("ledger")
-                if not isinstance(led, dict) or not self.fresh(led):
+                if type(led) is not dict:
                     continue
-                g = led.get("g") if isinstance(led.get("g"), dict) else {}
-                conf = _num(g.get("c"), 1.0)
-                if conf >= CONF_MIN:
-                    for gk in K.GRADES:
-                        v = _fin(g.get(gk))
-                        if v is not None:
-                            s = sums.setdefault(gk, [0.0, 0])
-                            s[0] += clamp(v)
-                            s[1] += 1
-                for rk in DEFICITS + ("titre", "marrow", "tone", "hyg", "hush"):
-                    v = _fin(led.get(rk))
+                t = _ff(led.get("t"))
+                if t is None or t <= 0 or t < lim:
+                    continue
+                g = led.get("g")
+                if type(g) is dict:
+                    conf = _ff(g.get("c"))
+                    if conf is None or conf >= CONF_MIN:
+                        for gk in K.GRADES:
+                            v = _ff(g.get(gk))
+                            if v is not None:
+                                s = sums.get(gk)
+                                if s is None:
+                                    s = sums[gk] = [0.0, 0]
+                                s[0] += 0.0 if v < 0.0 else 1.0 if v > 1.0 else v
+                                s[1] += 1
+                for rk in _READINGS:
+                    v = _ff(led.get(rk))
                     if v is not None:
-                        s = sums.setdefault("ledger." + rk, [0.0, 0])
-                        s[0] += clamp(1.0 - v if rk in DEFICITS else v)
+                        v = 0.0 if v < 0.0 else 1.0 if v > 1.0 else v
+                        key = "ledger." + rk
+                        s = sums.get(key)
+                        if s is None:
+                            s = sums[key] = [0.0, 0]
+                        s[0] += 1.0 - v if rk in DEFICITS else v
                         s[1] += 1
             self._mean = {k: s[0] / s[1] for k, s in sums.items() if s[1]}
         return self._mean.get(name, 0.5)
@@ -934,11 +1025,11 @@ class _Decision(object):
         if self.stale_alloc or not isinstance(led, dict) or not self.fresh(led):
             return self.mean(g)
         gd = led.get("g") if isinstance(led.get("g"), dict) else {}
-        v = _fin(gd.get(g))
+        v = _ff(gd.get(g))
         conf = _num(gd.get("c"), 1.0)
-        a = ANSWERS["falter"]
-        n = min(a.get("max", 2), _count((c.get("notes") or {}).get("falter")))
-        conf *= a["trust"] ** n
+        notes = c.get("notes")
+        if notes:
+            conf *= _FALTER[0] ** min(_FALTER[1], _count(notes.get("falter")))
         if v is None or conf < CONF_MIN:
             return self.mean(g)
         return clamp(v)
@@ -1031,28 +1122,18 @@ class _Decision(object):
         return any(_num(notes.get(b), _NEVER) > self.now for b in kd.bars)
 
     # ---------------------------------------------------------------- places
-    def move_cost(self, c, k, places=None):
-        """1 - the cost of reaching the nearest free place of k (5.4): same hall 0, same deck 0.05, another deck 0.12
-        (0.25 while pneuma < 0.3: the capsules coast).  None: no free place."""
-        places = self.free.get(k) if places is None else places
-        if not places:
-            return None
-        deck, hall = _deck(c.get("deck")), c.get("hall")
-        best = 3
-        for p in places:
-            if p[3] <= 0:
-                continue
-            if p[1] == deck:
-                if hall is not None and p[2] == hall:
-                    return 1.0 - MOVE_COST[0]
-                best = min(best, 1)
-            else:
-                best = min(best, 2)
-        if best == 3:
-            return None
-        if best == 2 and self.pneuma < PNEUMA_SLOW:
-            best = 3
-        return 1.0 - MOVE_COST[best]
+    def psum(self, k):
+        """k's free places summarised for the move term: ({(deck, hall)}, {deck}) - refreshed when a place goes."""
+        sm = self._psum.get(k)
+        if sm is None:
+            halls, decks = set(), set()
+            for p in self.free.get(k) or ():
+                if p[3] > 0:
+                    decks.add(p[1])
+                    if p[2] is not None:
+                        halls.add((p[1], p[2]))
+            sm = self._psum[k] = (halls, decks)
+        return sm
 
     def place(self, c, k, take=True):
         """Her nearest free place of k (the same hall, the same deck, the nearest deck, then the lowest id); taken
@@ -1076,6 +1157,7 @@ class _Decision(object):
             p[3] -= 1
             if p[3] <= 0:
                 places.remove(p)
+            self._psum.pop(k, None)
         return p[0]
 
     # ---------------------------------------------------------------- women
@@ -1161,7 +1243,7 @@ def wants(needs, snap=None):
     out = {}
     for k in plan.order:
         kd = plan.kinds[k]
-        if not (kd.wantable or (shifts and kd.shift and kd.holds and kd.capacity and kd.slots > 0)):
+        if not (kd.wantable or (shifts and kd.shift and kd.holds and kd.slots > 0)):
             continue
         best = 0.0
         for i, res in enumerate(kd.makes):
@@ -1187,6 +1269,11 @@ class _Need(object):
         self.D = D
         self.cands = cands
         self.ev = _Masks(D.plan, [D.ctx(c) for c in cands])
+        self.deck = [_deck(c.get("deck")) for c in cands]
+        self.hall = [c.get("hall") for c in cands]
+        self.done_k = [c.get("kind") if c.get("st") == "done" else None for c in cands]
+        self.noted = [bool(c.get("notes")) for c in cands]
+        self.rank = [D.shuf_rank.get(id(c), i) for i, c in enumerate(cands)]
         self.elig = 0
         self.off = 0
         self.sleep = 0
@@ -1225,6 +1312,39 @@ class _Need(object):
                     m &= ~(1 << i)
         return m, relax
 
+    def base_fits(self, kd, m, relax):
+        """{i: apt x hist x stay} for every woman i of mask m (her gate passed): base_fit's arithmetic in one loop."""
+        D = self.D
+        out = {}
+        terms = kd.apt
+        key = kd.key
+        cands = self.cands
+        caches = self.apt_cache
+        noted = self.noted
+        done_k = self.done_k
+        i = 0
+        while m:
+            if m & 1:
+                a = 1.0
+                if terms:
+                    cache = caches[i]
+                    for name, w in terms:
+                        v = cache.get(name)
+                        if v is None:
+                            v = cache[name] = D.apt_value(cands[i], name)
+                        f = 1.0 - w + w * v
+                        a *= f if f > 0.0 else 0.0
+                if relax and a < APT_FLOOR:
+                    a = APT_FLOOR
+                if noted[i]:
+                    a *= D.hist(cands[i], kd)
+                if done_k[i] == key:
+                    a *= STAY
+                out[i] = a
+            m >>= 1
+            i += 1
+        return out
+
     def base_fit(self, i, kd, relax):
         """gate (passed) x apt x hist x stay - the part that does not change as places fill."""
         c = self.cands[i]
@@ -1232,9 +1352,20 @@ class _Need(object):
         if relax and a < APT_FLOOR:
             a = APT_FLOOR
         f = a * self.D.hist(c, kd)
-        if c.get("kind") == kd.key and c.get("st") == "done":
+        if self.done_k[i] == kd.key:
             f *= STAY
         return f
+
+    def move(self, i, halls, decks, far):
+        """1 - the cost of reaching k's nearest free place (5.4) from her hall and deck: same hall 0, same deck 0.05,
+        another deck 0.12 (0.25 while pneuma < 0.3); None when k has no free place."""
+        if not decks:
+            return None
+        dk = self.deck[i]
+        if dk in decks:
+            h = self.hall[i]
+            return 1.0 if h is not None and (dk, h) in halls else 1.0 - MOVE_COST[1]
+        return far
 
 
 def fit(c, k, snap, now=None):
@@ -1250,10 +1381,15 @@ def fit(c, k, snap, now=None):
     m, relax = N.gate_mask(kd)
     if not m & 1:
         return 0.0
-    mv = D.move_cost(me, k)
+    halls, decks = D.psum(k)
+    mv = N.move(0, halls, decks, _far(D))
     if mv is None:
         return 0.0
     return N.base_fit(0, kd, relax) * mv
+
+
+def _far(D):
+    return 1.0 - (MOVE_COST[3] if D.pneuma < PNEUMA_SLOW else MOVE_COST[2])
 
 
 def _with(snap, c):
@@ -1307,8 +1443,8 @@ def _exit_list(D):
             dev = D.dev_by_id.get(c.get("dev"))
             ctx = D.ctx(c, dev)
             hit = None
-            for rule, to, why in kd.exit_rules:
-                if K.compile_rule(rule)(ctx):
+            for fn, to, why in kd.exit_rules:
+                if fn(ctx):
                     hit = (plan.resolve_to(to, D.doctrine), why)
                     break
             if hit is not None:
@@ -1480,6 +1616,7 @@ def allocate(snap, now=None, rng=None):
 
 def _give_back(D, hit):
     dev_id, k = hit
+    D._psum.pop(k, None)
     for p in D.free.setdefault(k, []):
         if p[0] == dev_id:
             p[3] += 1
@@ -1518,7 +1655,7 @@ def _needs(D, snap, budget, moves, moved):
         w = want.get(k, 0.0)
         if w < THRESHOLD or not D.free.get(k):
             continue
-        if not (kd.wantable or (shifts and kd.shift and kd.holds and kd.capacity and kd.slots > 0)):
+        if not (kd.wantable or (shifts and kd.shift and kd.holds and kd.slots > 0)):
             continue
         live[k] = w
     if not live:
@@ -1548,44 +1685,51 @@ def _needs(D, snap, budget, moves, moved):
     reserve()
     # gates and base fits, a kind at a time
     base = {}
+    rank = N.rank
     for k in list(live):
         kd = plan.kinds[k]
         m, relax = N.gate_mask(kd)
         if not m:
             continue
-        base[k] = {i: N.base_fit(i, kd, relax) for i in _bits(m)}
+        bf = N.base_fits(kd, m, relax)
+        base[k] = sorted(((f, rank[i], i) for i, f in bf.items() if f > 0.0), key=lambda e: (-e[0], e[1]))
     used = set()
     best = {}
+    far = _far(D)
 
     def best_of(k):
-        """The best remaining woman for k: (fit, i) with the move term at the current places, or None."""
-        top = None
-        places = D.free.get(k)
-        if not places:
+        """The best remaining woman for k: (fit, i) with the move term at the current places, or None (ties: the
+        seeded shuffle's order).  Her base fits are sorted best first: no later woman beats a fit already above
+        her base (the move term is at most 1)."""
+        halls, decks = D.psum(k)
+        if not decks:
             return None
-        for i, bf in base[k].items():
-            if i in used or bf <= 0.0:
+        top = None
+        tf = 0.0
+        for bf, rk, i in base[k]:
+            if i in used:
                 continue
-            mv = D.move_cost(cands[i], k, places)
-            if mv is None:
-                continue
-            f = bf * mv
-            if top is None or f > top[0] or (f == top[0] and D.shuf_rank[id(cands[i])] < D.shuf_rank[id(cands[top[1]])]):
-                top = (f, i)
-        return top
+            if top is not None and bf < tf:
+                break
+            f = bf * N.move(i, halls, decks, far)
+            if top is None or f > tf or (f == tf and rk < rank[top]):
+                top, tf = i, f
+        return None if top is None else (tf, top)
     for k in base:
         best[k] = best_of(k)
+    korder = [k for k in plan.order if k in base]
     while True:
         if budget.get("world", 0) <= 0 and budget.get("calls", 0) <= 0 and budget.get("bg", 0) <= 0:
             break
         pick = None
-        for k in plan.order:
+        ps = 0.0
+        for k in korder:
             b = best.get(k)
-            if b is None or k not in live:
+            if b is None:
                 continue
             sc = live[k] * b[0]
-            if pick is None or sc > pick[0]:
-                pick = (sc, k, b[1])
+            if pick is None or sc > ps:
+                pick, ps = (sc, k, b[1]), sc
         if pick is None or pick[0] < THRESHOLD:
             break
         sc, k, i = pick
@@ -1599,7 +1743,6 @@ def _needs(D, snap, budget, moves, moved):
             continue
         dest = D.place(c, k)
         if dest is None:
-            live.pop(k, None)
             best.pop(k, None)
             continue
         _spend(budget, via, 1)
@@ -1792,8 +1935,9 @@ def rosters(snap, rng=None, now=None):
             N = _Need(D, pool) if pool else None
             if N is not None:
                 m, relax = N.gate_mask(kd)
+                halls, decks = D.psum(k)
                 for i in _bits(m):
-                    f = N.base_fit(i, kd, relax) * (D.move_cost(pool[i], k) or 0.0)
+                    f = N.base_fit(i, kd, relax) * (N.move(i, halls, decks, _far(D)) or 0.0)
                     if f > 0:
                         scored.append((-f, D.shuf_rank[id(pool[i])], pool[i].get("nid")))
             scored.sort()
@@ -1836,7 +1980,7 @@ def _rested_for(D, c, kd):
         return True
     if D.crit and set(kd.makes) & D.crit and "flow" not in kd.makes and c.get("group") != "sleep":
         stops_hit = kd.stops_fn is not None and kd.stops_fn(ctx)
-        return not stops_hit and K.compile_rule(RESTED_LITE)(ctx) and not D.barred(c, kd)
+        return not stops_hit and _RESTED_LITE_FN(ctx) and not D.barred(c, kd)
     return False
 
 
