@@ -459,9 +459,10 @@ def hoard_add(hive, items, why="haul", owner=None, frm=None):
         maxs = I.stack_size(it["k"])
         if maxs > 1:
             for s in q:
-                if same_kind(s, it) and int(s.get("n", 1)) < maxs:
-                    t = min(maxs - int(s.get("n", 1)), it["n"])
-                    s["n"] = int(s.get("n", 1)) + t
+                if isinstance(s, dict) and isinstance(s.get("k"), str) and same_kind(s, it) \
+                        and int(_fin(s.get("n"), 1)) < maxs:
+                    t = min(maxs - int(_fin(s.get("n"), 1)), it["n"])
+                    s["n"] = int(_fin(s.get("n"), 1)) + t
                     it["n"] -= t
                     if it["n"] <= 0:
                         break
@@ -475,6 +476,7 @@ def hoard_add(hive, items, why="haul", owner=None, frm=None):
         del q[:gone]
         if lg is not None:
             lg["sorted"] = max(0, lg["sorted"] - gone)
+            lg["dirty"] = True                      # (a chest may show what is gone: the mirror's next pass at once)
     if lg is not None and n_in:
         _stat(hive, "hoard_in", why if isinstance(why, str) else "goods", n_in)
     return n_in
@@ -506,6 +508,8 @@ def _hoard_pop(hive, pred, n, out=None):
                 lg["sorted"] -= 1
         else:
             i += 1
+    if got and lg is not None:
+        lg["dirty"] = True                          # (a chest may show what left: the mirror's next pass at once)
     return got
 
 
@@ -524,6 +528,9 @@ def hoard_route(hive, n_max, by="drones"):
     while budget > 0 and lg["sorted"] < len(q):
         i = lg["sorted"]
         s = q[i]
+        if not isinstance(s, dict) or not isinstance(s.get("k"), str):
+            lg["sorted"] += 1
+            continue
         c = klass(s)
         n = int(_fin(s.get("n"), 1))
         if c in (None, "bait"):
@@ -548,6 +555,7 @@ def hoard_route(hive, n_max, by="drones"):
         rt = st.get("routed") if isinstance(st.get("routed"), list) else []
         rt.extend(out)
         st["routed"] = rt[-ROUTED_MAX:]
+        lg["dirty"] = True
     return out
 
 
@@ -717,15 +725,16 @@ def stock_items(hive, key):
     """How many of `key` the hive holds: a stock key - its whole units (food, tools, medicine: and the hoard's
     unsorted items of that kind); "hoard" - every item in the hoard; "bait" - the sorted valuables; an item key - the
     hoard's items of it, plus what its stock is when it is one of the hive's products (a gem: its share of the mix)."""
-    q = [s for s in (hive.get("vault_q") or ()) if isinstance(s, dict)]
+    raw = hive.get("vault_q") if isinstance(hive.get("vault_q"), list) else []
+    q = [(i, s) for i, s in enumerate(raw) if isinstance(s, dict) and isinstance(s.get("k"), str)]
     v2 = is_v2(hive)
     if key == "hoard":
-        return sum(int(_fin(s.get("n"), 1)) for s in q)
+        return sum(int(_fin(s.get("n"), 1)) for _, s in q)
     if key == "bait":
         if not v2:
             return 0
         srt = _st(hive)["sorted"]
-        return sum(int(_fin(s.get("n"), 1)) for s in q[:srt] if klass(s) == "bait")
+        return sum(int(_fin(s.get("n"), 1)) for i, s in q if i < srt and klass(s) == "bait")
     if key in K.STOCKS or key == "water":
         if not v2:
             return 0
@@ -733,9 +742,9 @@ def stock_items(hive, key):
         n = int(math.floor(ECO.stock_of(hive, key) / unit + 1e-9))
         if key in ("food", "tools", "medicine"):
             srt = _st(hive)["sorted"]
-            n += sum(int(_fin(s.get("n"), 1)) for s in q[srt:] if klass(s) == key)
+            n += sum(int(_fin(s.get("n"), 1)) for i, s in q if i >= srt and klass(s) == key)
         return n
-    n = sum(int(_fin(s.get("n"), 1)) for s in q if s.get("k") == key)
+    n = sum(int(_fin(s.get("n"), 1)) for _, s in q if s.get("k") == key)
     if v2:
         pr = product({"k": key})
         if pr is not None and pr[0] in ("gems", "geodes"):
@@ -772,6 +781,7 @@ def take(hive, key, n, why="use", out=None):
                     _mix(hive, key)                     # (the mix trimmed to the stock first)
                 ECO.draw(hive, key, k * unit)
                 got = k
+                _st(hive)["dirty"] = True
                 if key in ("gems", "geodes"):
                     _mix(hive, key)                     # (the commonest stones left with the draw)
             if got < n and key in ("food", "tools", "medicine"):
@@ -789,11 +799,13 @@ def take(hive, key, n, why="use", out=None):
                     ECO.draw(hive, res, float(k))
                     _mix_take(hive, res, key, k)
                     got += k
+                    _st(hive)["dirty"] = True
             else:
                 k = min(n - got, int(math.floor(_free(hive, res) / unit + 1e-9)))
                 if k > 0:
                     ECO.draw(hive, res, k * unit)
                     got += k
+                    _st(hive)["dirty"] = True
     return got
 
 
@@ -1052,6 +1064,9 @@ class Logistics:
             if v2:
                 try:
                     self._beat_due(hive)
+                    if _st(hive).get("dirty") and self._near_hall(hive):
+                        self._mir_near[hive.get("id")] = True
+                        self.mirror(hive)
                 except Exception:
                     errors.report("the Hollow: a hive's logistics", who=hive.get("id"))
             if math.hypot(hive["x"] - p.pos[0], hive["z"] - p.pos[2]) > self.watch_r(hive) + 40:
@@ -1345,12 +1360,14 @@ class Logistics:
             return 0
         w = self.s.world
         lg = _st(hive)
+        lg.pop("dirty", None)
         vaults = [c for c in (hive.get("a") or {}).get("vaults") or ()]
         while len(lg["shown"]) < len(vaults):
             lg["shown"].append({})
-        rows = chest_rows(hive, len(vaults)) if write else None
         opened = self._open_chest()
         missing = 0
+        steady = []                                 # (index, cell, tile, what it holds): as last written
+        # 1. every chest read against its record first (a take or a gift changes the stocks the others show)
         for i, c in enumerate(vaults):
             if not c:
                 continue
@@ -1368,26 +1385,30 @@ class Logistics:
                 t = {"type": "chest", "inv": [None] * CHEST_SLOTS, "owner": None, "plot": "hive:%s" % hive.get("id")}
             cur = _sigs(t["inv"])
             mir = _mir_of(t)
+            lg["shown"][i] = dict(cur)
             if cur != mir:
                 missing += self._book(hive, i, (x, y, z), cur, mir)
                 nt = dict(t)
                 nt["mir"] = _mir_list(cur)
                 w.update_tile(x, y, z, nt, notify=False)
-                lg["shown"][i] = dict(cur)
-                continue
-            lg["shown"][i] = dict(cur)
-            if not write or (x, y, z) == opened:
+                continue                            # (written at the next pass: what the player did stays a pass)
+            steady.append((i, (x, y, z), t, cur))
+        if not write:
+            return missing
+        # 2. the chests as last written show the stocks and the hoard as they are now (never the one held open)
+        rows = chest_rows(hive, len(vaults))
+        for i, cell, t, cur in steady:
+            if cell == opened:
                 continue
             want = rows[i]
             ws = _sigs(want)
             if ws == cur:
                 continue
-            slots = [dict(it) for it in want[:CHEST_SLOTS]] + [None] * max(0, CHEST_SLOTS - len(want))
             nt = dict(t)
-            nt["inv"] = slots
+            nt["inv"] = [dict(it) for it in want[:CHEST_SLOTS]] + [None] * max(0, CHEST_SLOTS - len(want))
             nt["mir"] = _mir_list(ws)
             nt.setdefault("owner", None)
-            w.update_tile(x, y, z, nt, notify=False)
+            w.update_tile(cell[0], cell[1], cell[2], nt, notify=False)
             lg["shown"][i] = dict(ws)
         return missing
 
