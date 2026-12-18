@@ -482,6 +482,19 @@ function openP(g, spec) {
 const closeAll = () => { for (const P of OPEN.splice(0)) P.dispose(); };
 const frames = (P, n, dt = 1 / 60, each) => { for (let i = 0; i < n; i++) { advance(dt); P.tick(dt); if (each) each(i); } };
 const acts = (g, t = 'hdev_act') => g.sent.filter((m) => m.t === t);
+// the server's answer to every act sent and not yet answered (a control greys, inert, until its answer - CONTROLS 2.2
+// step 4): a down is answered "holding", a cancel "cancelled", anything else with the code given (default ok)
+const ANSWERED = new WeakMap();
+const answerAll = (P, g, code = 'ok', ok = true) => {
+  const done = ANSWERED.get(g) || new Set();
+  ANSWERED.set(g, done);
+  for (const m of acts(g)) {
+    if (done.has(m.rid)) continue;
+    done.add(m.rid);
+    const c = m.ph === 'down' ? 'holding' : m.ph === 'cancel' ? 'cancelled' : code;
+    P.onResult({ t: 'hdev_result', pos: P.pos.slice(), rid: m.rid, a: m.a, slot: m.slot, ok: c === 'holding' ? true : c === 'cancelled' ? false : ok, code: c, text: '', need: c === 'holding' ? 3 : undefined });
+  }
+};
 const live = (P, vals, focus = P.focus, extra = {}) => P.onLive(Object.assign({ t: 'hdev_live', pos: P.pos.slice(), sig: P.sig, v: 2, rt: 60, focus, tab: P.tab, vals }, extra));
 const key = (el, k, extra = {}) => el.dispatchEvent(Object.assign({ type: 'keydown', key: k }, extra));
 const keyup = (el, k) => el.dispatchEvent({ type: 'keyup', key: k });
@@ -596,6 +609,10 @@ try {
   const keySentBefore = acts(g).length;
   key(track, 'Enter');
   const keySent = acts(g).map((m) => [m.a, m.slot, m.arg]);
+  // (while its act waits for the answer the dial is inert and keeps the value it sent: a drag or key does nothing)
+  track.dispatch('pointerdown', { clientY: yOf(0.5) }); track.dispatch('pointerup', {}); key(track, 'ArrowDown');
+  const waitingInert = { sent: acts(g).length, shown: D.shown() };
+  answerAll(O, g);
   // a live update that shrinks the sweep moves the knob to the new value
   live(O, { 'd.gov': { cur: 0.6, range: [0.3, 0.6], en: true, why: null } });
   const shrunk = { shown: D.shown(), top: D.el.querySelector('.hv-dknob').style.top };
@@ -612,6 +629,7 @@ try {
     n++;
     worst = Math.max(worst, v > 0.6 + 1e-9 ? v - 0.6 : v < 0.3 - 1e-9 ? 0.3 - v : 0);
     if (r < 0.5) track.dispatch('pointerup', {});
+    answerAll(O, g, 'nothing', false);
     live(O, { 'd.gov': { cur: 0.6, range: [0.3, 0.6], en: true, why: null } });
   }
   const randomSent = acts(g).filter((m) => m.a === 'dial').map((m) => m.arg);
@@ -625,11 +643,12 @@ try {
   gt.rect = { top: 0, left: 0, width: 18, height: 110 };
   gt.dispatch('pointerdown', { clientY: 80 }); gt.dispatch('pointerup', {});
   const gripSent = acts(g2).map((m) => [m.a, m.slot, m.arg && m.arg[0]]);
+  answerAll(L, g2, 'nothing', false);
   // disabled: nothing moves, nothing goes
   live(L, { 'd.grip': { cur: 1.0, range: [1.0, 1.0], en: false, why: 'It turns no further that way.' } }, 2);
   g2.sent.length = 0;
   gt.dispatch('pointerdown', { clientY: 80 }); gt.dispatch('pointerup', {});
-  out.dials = { up, upSent, kUp, kRight, kDown, kLeft, kPgDn, kPgUp, kHome, keySentBefore, keySent, shrunk, worst, n, randomSent: randomSent.length,
+  out.dials = { up, upSent, kUp, kRight, kDown, kLeft, kPgDn, kPgUp, kHome, keySentBefore, keySent, waitingInert, shrunk, worst, n, randomSent: randomSent.length,
     randomOk: randomSent.every((a) => Array.isArray(a) && a[0] === 'gov' && a[1] >= 0.3 - 1e-9 && a[1] <= 0.6 + 1e-9), gripSent,
     disabledSent: acts(g2).length, disabledWhy: G.el.textContent.includes('It turns no further that way.'),
     aria: [gt.getAttribute('role'), gt.getAttribute('aria-valuemin'), gt.getAttribute('aria-valuemax'), gt.getAttribute('aria-valuetext')] };
@@ -652,6 +671,8 @@ try {
   const m = clone(F.orrery); m.refresh = true; O.refresh(m);
   live(O, { 'a.override': { en: true, why: null, cd: 0 } });
   const kept = !!O.hold;
+  frames(O, 30);
+  const progAfter = Number(ring.getAttribute('data-prog'));
   b.dispatch('pointerup', {});
   const ups = acts(g).filter((x) => x.ph === 'up');
   O.onResult({ t: 'hdev_result', pos: O.pos, rid: ups[0] && ups[0].rid, a: 'override', slot: 0, ok: false, code: 'hold_short', text: 'You let go too soon.' });
@@ -665,6 +686,7 @@ try {
   b.dispatch('pointerup', {});
   b.dispatch('pointerleave', {});
   const fullUps = acts(g).filter((x) => x.ph === 'up').length;
+  answerAll(O, g);
   // Escape cancels
   g.sent.length = 0;
   b.dispatch('pointerdown', { button: 0 });
@@ -672,12 +694,14 @@ try {
   key(O.el, 'Escape');
   const esc = acts(g).map((x) => x.ph);
   const escHold = !!O.hold;
+  answerAll(O, g);
   // a refresh that no longer offers it ends it
   g.sent.length = 0;
   b.dispatch('pointerdown', { button: 0 });
   frames(O, 20);
   live(O, { 'a.override': { en: false, why: 'Nobody is held there.', cd: 0 } });
   const gone = { hold: !!O.hold, text: O.resultEl.textContent, sentAfter: acts(g).map((x) => x.ph) };
+  answerAll(O, g);
   // keys: Space held down, then up
   live(O, { 'a.override': { en: true, why: null, cd: 0 } });
   advance(1);
@@ -685,7 +709,7 @@ try {
   g.sent.length = 0;
   key(b, ' '); key(b, ' ', { repeat: true }); frames(O, 10); keyup(b, ' ');
   const spaceSent = acts(g).map((x) => x.ph);
-  out.holds = { down, prog1, kept, ups: ups.length, shortText, prog2, fullUps, esc, escHold, gone, spaceSent, ringClass: ring.className };
+  out.holds = { down, prog1, kept, progAfter, ups: ups.length, shortText, prog2, fullUps, esc, escHold, gone, spaceSent, ringClass: ring.className };
 } catch (e) { out.err4 = String(e.stack || e); }
 
 closeAll();
@@ -699,6 +723,7 @@ try {
   const lockedSent = acts(g).length;
   stKey(0).click();
   const readySent = acts(g).map((m) => [m.a, m.slot, m.ph]);
+  answerAll(O, g);
   live(O, { 'seq.out': { st: [['done', null, 1], ['run', null, 0.4], ['locked', 'Return the bowl first.', 0], ['locked', 'Withdraw the lines first.', 0]] } });
   const states1 = [0, 1, 2, 3].map((i) => step(i).getAttribute('data-state'));
   const runKey = stKey(1).disabled;
@@ -721,6 +746,10 @@ try {
   const turnedSent = acts(g2).length;
   grille.el.querySelector('button.hv-lsubmit').click();
   const match = acts(g2).map((m) => [m.a, m.slot, m.arg]);
+  // (a second Submit before the answer sends nothing: the lock greys until its answer)
+  grille.el.querySelector('button.hv-lsubmit').click();
+  const submitWaiting = acts(g2).length;
+  answerAll(L, g2, 'stale', false);
   // keys on the lock: ring choice and turns
   g2.sent.length = 0;
   grille.el.focus();
@@ -755,7 +784,18 @@ try {
   lk('lk.loop').el.querySelector('button.hv-lsubmit').click();
   lk('lk.seal').el.querySelector('button.hv-lsubmit').click();
   frames(L, 60);
-  out.locks = { turnedSent, match, matchKeys, wrong, shakeAfter, orderIncomplete, order, three, outSent: acts(g2).length,
+  // a latch: one press, then down for good with the hive's why
+  L.setTab('machine', true);
+  g2.sent.length = 0;
+  const latch = L.el.querySelector('button[data-a="latch"]');
+  latch.click();
+  const latchSent = acts(g2).map((m) => [m.a, m.slot, m.arg, m.ph]);
+  live(L, { 'a.latch': { on: true, en: false, why: 'The hive must reset it.', cd: 0 } });
+  g2.sent.length = 0;
+  latch.click();
+  const latched = { sent: acts(g2).length, on: latch.classList.contains('on'), aria: latch.getAttribute('aria-checked'), why: L.widgets['a.latch'].el.textContent.includes('The hive must reset it.') };
+  out.toggle = { latchSent, latched };
+  out.locks = { turnedSent, match, submitWaiting, matchKeys, wrong, shakeAfter, orderIncomplete, order, three, outSent: acts(g2).length,
     outStatus: lk('lk.loop').el.querySelector('.hv-lstatus').textContent, openStatus: lk('lk.seal').el.querySelector('.hv-lstatus').textContent,
     clueDrawn: !!grille.el.querySelector('.hv-lclueg'), orderGlyphs: W.orderGlyphs('seal', 3) };
 } catch (e) { out.err5 = String(e.stack || e); }
@@ -842,10 +882,11 @@ closeAll();
 try {
   const g = makeGame();
   const L = openP(g, F.lab);
-  key(L.el, ']'); key(L.el, ']');
+  key(L.el, ']'); advance(0.05); key(L.el, ']');
   const tabs1 = L.tab;
-  const beforeDebounce = acts(g, 'hdev_focus').length;
-  advance(0.15);
+  advance(0.06);
+  const beforeDebounce = acts(g, 'hdev_focus').length;      // (60 ms after the last change: not yet)
+  advance(0.06);
   const focusMsgs = acts(g, 'hdev_focus').map((m) => [m.slot, m.tab]);
   key(L.el, '[');
   advance(0.15);
@@ -1118,6 +1159,8 @@ def main():
               "keys: Up/Right do nothing on a down dial, Down/Left one step, PageDown five, PageUp nothing, Home its floor (%s)"
               % [dl[k] for k in ("kUp", "kRight", "kDown", "kLeft", "kPgDn", "kPgUp", "kHome")])
         check(dl["keySentBefore"] == 0 and dl["keySent"] == [["dial", None, ["gov", 0.3]]], "... previewed until Enter, then sent once (%s)" % dl["keySent"])
+        check(dl["waitingInert"] == {"sent": 1, "shown": 0.3},
+              "until its answer the dial is inert and keeps the value it sent: a drag or key sends nothing more (%s)" % dl["waitingInert"])
         check(dl["shrunk"] == {"shown": 0.6, "top": "57.1%"}, "a live update that shrinks the sweep moves the knob to the new value (%s)" % dl["shrunk"])
         check(dl["worst"] == 0 and dl["randomOk"] and dl["randomSent"] > 5,
               "200 random drags and keys never leave the safe sweep, and every message stays in it (%d sent)" % dl["randomSent"])
@@ -1130,7 +1173,7 @@ def main():
     if h:
         check(h["down"] == [["override", 0, None, "down"]], "a hold key sends down on press (%s)" % h["down"])
         check(abs(h["prog1"] - 0.33) < 0.03 and h["ringClass"] == "hv-hold", "the ring fills on this browser's clock (%.2f after 1 s of 3)" % h["prog1"])
-        check(h["kept"], "a hold survives a refresh that still offers it")
+        check(h["kept"] and h["progAfter"] > h["prog1"] + 0.1, "a hold survives a refresh that still offers it, and keeps filling (%.2f -> %.2f)" % (h["prog1"], h["progAfter"]))
         check(h["ups"] == 1 and h["shortText"] == "You let go too soon.", "an early release sends up, and the server's answer is shown (%s)" % h["shortText"])
         check(h["prog2"] == 1 and h["fullUps"] == 1, "a full hold fills its ring and sends up once (%s, %s)" % (h["prog2"], h["fullUps"]))
         check(h["esc"] == ["down", "cancel"] and not h["escHold"], "Escape cancels a hold first (%s)" % h["esc"])
@@ -1147,6 +1190,7 @@ def main():
     lk = res.get("locks")
     if lk:
         check(lk["turnedSent"] == 0 and lk["match"] == [["pick", None, [2, 1, 2]]], "a match lock's rings turn without a message; Submit sends the three (%s)" % lk["match"])
+        check(lk["submitWaiting"] == 1, "a second Submit before the answer sends nothing (%s sent)" % lk["submitWaiting"])
         check(lk["matchKeys"] == [[3, 1, 2]], "... arrows choose and turn a ring, Enter submits (%s)" % lk["matchKeys"])
         check(lk["clueDrawn"], "the clue (the composite cut into the device) is drawn in the panel")
         check(lk["wrong"]["shake"] and "2 tries" in lk["wrong"]["status"] and lk["wrong"]["result"] == "The rings slip back." and not lk["shakeAfter"],
@@ -1160,6 +1204,10 @@ def main():
         check(lk["outSent"] == 0 and lk["outStatus"].startswith("It will not turn again yet") and lk["openStatus"] == "Open",
               "a lock locked out or open takes no answer and says so (%s / %s)" % (lk["outStatus"], lk["openStatus"]))
         check(len(set(lk["orderGlyphs"])) == 3, "an order lock's toggles are marked with three different glyphs (%s)" % lk["orderGlyphs"])
+    tg = res.get("toggle")
+    if tg:
+        check(tg["latchSent"] == [["latch", None, None, "tap"]], "a latch sends its verb once (%s)" % tg["latchSent"])
+        check(tg["latched"] == {"sent": 0, "on": True, "aria": "true", "why": True}, "... and once set stays down, dim, with the hive's why (%s)" % tg["latched"])
 
     # 6. find, presets, cosmetics
     f = section("find", "err6")
@@ -1191,7 +1239,7 @@ def main():
     k = section("keys", "err7")
     if k:
         check(k["tabs1"] == "hive" and k["beforeDebounce"] == 0 and k["focusMsgs"] == [[0, "hive"]],
-              "] ] switch tabs; one hdev_focus 100 ms after the last change (%s)" % k["focusMsgs"])
+              "] ] switch tabs; one hdev_focus, 100 ms after the last change - none 60 ms after it (%s, %s)" % (k["beforeDebounce"], k["focusMsgs"]))
         check(k["focus3"][0] == 2 and k["focus3"][1] == {"t": "hdev_focus", "pos": [2, 60, 0], "slot": 2, "tab": "machine"} and k["focus9"] == 2,
               "[ goes back; a digit focuses its place (one that does not exist is ignored) (%s)" % k["focus3"])
         check(k["winTab"] == "hive", "a key pressed with nothing focused reaches the panel while it is the top window")

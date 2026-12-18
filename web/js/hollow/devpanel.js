@@ -19,6 +19,7 @@
 // Either closes itself beyond 9 m, when the device goes or when you die; closing tells the server (hdev_close).
 import { h, panel, clear } from '../util.js';
 import { icon } from '../icons.js';
+import { itemIcon as spriteIcon } from '../sprites.js';
 import * as PM from './panel_math.js';
 import { makeWidget, ensureStyle as ensureStyleV2, glyphLine, pict, toneCol, unwrap, fin, fmt, logOnce, CLASSES } from './widgets.js';
 const SEND_MS = 160;          // at most one settings message this often while a control is dragged
@@ -572,11 +573,13 @@ class DevicePanel {
     this.focus = null;
     this.tab = null;
     this.tabIds = [];
-    this.widgets = {};            // widget id -> {el, set(v), ...}: the panel's widgets (the tests read it)
-    this.wkeys = {};
-    this.wtab = {};               // widget id -> the tab it is on ('head' for the header)
-    this.vals = {};               // the last value each widget was given
-    this.queued = {};             // values that came while the player had the widget in hand
+    // (maps keyed by the server's ids are made without a prototype: an id such as 'constructor' is a widget like any
+    // other, and a '__proto__' key in vals is only a key)
+    this.widgets = Object.create(null);   // widget id -> {el, set(v), ...}: the panel's widgets (the tests read it)
+    this.wkeys = Object.create(null);
+    this.wtab = Object.create(null);      // widget id -> the tab it is on ('head' for the header)
+    this.vals = Object.create(null);      // the last value each widget was given
+    this.queued = Object.create(null);    // values that came while the player had the widget in hand
     this.easing = new Map();      // element -> the brightness it eases to (at most 0.2 a frame)
     this.acts = new Map();        // rid -> {w, a, slot, t0, hold}
     this.rid = 0;
@@ -596,6 +599,21 @@ class DevicePanel {
     this.askT = -1e9;
     this.store = store(this.dkind);
     this.cosCtl = {};
+    // the player's system asks for less motion (prefers-reduced-motion): the stylesheet stops what CSS moves, and the
+    // widgets read ctx.calm() to draw their traces still, hide the flow's beads, set needles at once and swap a lock's
+    // pulse for words; kept up to date if the setting changes while the panel is open
+    this.calm = false;
+    this._mq = null;
+    this._onMq = (e) => { this.calm = !!(e && e.matches); };
+    try {
+      const mm = typeof globalThis.matchMedia === 'function' ? globalThis.matchMedia('(prefers-reduced-motion: reduce)') : null;
+      if (mm) {
+        this._mq = mm;
+        this.calm = !!mm.matches;
+        if (typeof mm.addEventListener === 'function') mm.addEventListener('change', this._onMq);
+        else if (typeof mm.addListener === 'function') mm.addListener(this._onMq);
+      }
+    } catch (e) { this.calm = false; }
     this.el = panel(sstr(m.label, 40) || 'Device', { id: 'hdev-panel', icon: 'station' });
     this.el.classList.add('hv2');
     this.el.setAttribute('tabindex', '-1');
@@ -614,7 +632,7 @@ class DevicePanel {
     this.descEl = h('div', { class: 'hv-desc', title: 'What it does' });
     this.descEl.addEventListener('click', () => this.descEl.classList.toggle('open'));
     this.headEl = h('div', { class: 'hv-head' }, h('div', { class: 'hv-alien' }, this.alienG, this.alienName, this.alienTr, this.hiveName),
-      this.lampsEl, h('div', { class: 'hv-headrow' }, this.gaugesEl, this.whoEl), this.headMore, this.descEl);
+      h('div', { class: 'hv-headrow' }, this.gaugesEl, h('div', { class: 'hv-headside' }, this.whoEl, this.lampsEl)), this.headMore, this.descEl);
     this.tabsEl = h('div', { class: 'hv-tabs', role: 'tablist', 'aria-label': 'Panel' });
     this.scrollEl = h('div', { class: 'hv-scroll' });
     this.resultEl = h('div', { class: 'hv-result', role: 'status', 'aria-live': 'polite' });
@@ -664,7 +682,11 @@ class DevicePanel {
       pos: () => P.pos.slice(),
       focus: () => P.focus,
       compact: () => P.el.classList.contains('hv-compact'),
+      calm: () => P.calm,
       act: (w, a, slot, arg) => P._act(w, a, slot, arg, 'tap'),
+      pending: (w) => P._pendingW(w),
+      dropQueued: (w) => { if (typeof w === 'string') delete P.queued[w]; },
+      peekQueued: (w) => (typeof w === 'string' && w in P.queued ? P.queued[w] : undefined),
       holdDown: (o) => P._holdDown(o),
       holdUp: (key) => P._holdUp(key),
       holdCancel: (key) => P._holdCancel(key),
@@ -745,7 +767,6 @@ class DevicePanel {
     if (code === 'holding') { this._result(sstr(m.text, 160) || 'Hold it...', true); return; }
     if (code === 'stale') this._result(sstr(m.text, 160) || 'The panel had changed: look again.', false);
     else this._result(sstr(m.text, 160) || (m.ok ? 'Done.' : 'Nothing happens.'), !!m.ok);
-    if (code === 'ok' && rec) this._sound('thrum');
   }
 
   // hdev_found: the census answers (the find widget's)
@@ -773,9 +794,9 @@ class DevicePanel {
   // ------------------------------------------------------------------------------------------- building it
   _build(m) {
     const old = this.widgets, oldKeys = this.wkeys;
-    this.widgets = {};
-    this.wkeys = {};
-    this.wtab = {};
+    this.widgets = Object.create(null);
+    this.wkeys = Object.create(null);
+    this.wtab = Object.create(null);
     clear(this.lampsEl); clear(this.gaugesEl); clear(this.whoEl); clear(this.headMore); clear(this.tabsEl); clear(this.scrollEl);
     // the header's widgets: the lamps, the kind's own gauges, who is held, anything else under them
     for (const spec of (Array.isArray(m.head) ? m.head : []).slice(0, 12)) {
@@ -986,18 +1007,30 @@ class DevicePanel {
   }
 
   // ------------------------------------------------------------------------------------------- acts
+  // A control greys until its answer (CONTROLS 2.2 step 4: at most 2 s, then "No answer.") and is inert meanwhile: a
+  // second press of anything in the same widget sends nothing (a double-click on Take takes one thing). The rest of a
+  // hold always goes (its up or cancel while its down waits for the server's "holding").
   _act(w, a, slot, arg, ph) {
     if (this.closed || typeof a !== 'string' || !a) return null;
+    const phase = ph || 'tap';
+    if ((phase === 'tap' || phase === 'down') && this._pendingW(w)) return null;
     this._flushCfg(true);
     const rid = ++this.rid;
-    this.game.link.send({ t: 'hdev_act', pos: this.pos.slice(), a, slot: Number.isInteger(slot) ? slot : null, arg: arg === undefined ? null : arg, ph: ph || 'tap', rid });
+    this.game.link.send({ t: 'hdev_act', pos: this.pos.slice(), a, slot: Number.isInteger(slot) ? slot : null, arg: arg === undefined ? null : arg, ph: phase, rid });
     this.acts.set(rid, { w: typeof w === 'string' ? w : null, a, slot, t0: this._now() });
     this._pending(w, true);
     return rid;
   }
+  // an act of this widget still waiting for its answer (the 2 s of ANSWER_S at most: tick drops the late ones)
+  _pendingW(w) {
+    if (typeof w !== 'string') return false;
+    for (const rec of this.acts.values()) if (rec.w === w) return true;
+    return false;
+  }
   _pending(id, on) {
     const w = typeof id === 'string' ? this.widgets[id] : null;
-    if (w && w.el) w.el.classList.toggle('hv-pending', !!on);
+    if (!w || !w.el) return;
+    w.el.classList.toggle('hv-pending', on ? true : this._pendingW(id));
   }
   _holdDown(o) {
     if (this.hold) { this._result('Something else is under your hand.', false); if (o.done) o.done(); return; }
@@ -1090,16 +1123,11 @@ class DevicePanel {
     this.game.link.send({ t: 'map_marker', x: row.pos[0], z: row.pos[1] });
     this._result('Marked on your map: ' + sstr(row.name, 40) + '.', true);
   }
+  // an item's sprite (items.py's, drawn by sprites.js - imported with the module, so the rows a tray has when the panel
+  // opens get theirs at once; without a canvas, as in Node, the row keeps its drawn loot picture)
   _itemIcon(k) {
     if (typeof k !== 'string' || !k) return null;
-    if (this._sprites === undefined) {
-      this._sprites = null;
-      const can = typeof document !== 'undefined' && document.createElement && (() => { try { const c = document.createElement('canvas'); return !!(c && c.getContext); } catch (e) { return false; } })();
-      if (can) import('../sprites.js').then((mod) => { this._sprites = mod; }).catch(() => { this._sprites = false; });
-      return null;
-    }
-    if (!this._sprites || !this._sprites.itemIcon) return null;
-    try { return this._sprites.itemIcon({ k }); } catch (e) { return null; }
+    try { const url = spriteIcon({ k }); return typeof url === 'string' && url.startsWith('data:image/') ? url : null; } catch (e) { return null; }
   }
 
   // ------------------------------------------------------------------------------------------- the looks (cos)
@@ -1432,7 +1460,7 @@ class DevicePanel {
     if (this.hold) {
       const p = Math.min(1, (now - this.hold.t0) / Math.max(0.05, this.hold.need || 1));
       this._ring(p);
-      if (p >= 1 && !this.hold.full) { this.hold.full = true; this._sound('thrum'); }
+      if (p >= 1 && !this.hold.full) this.hold.full = true;
     }
     // acts unanswered for 2 s: the control comes back, and says so
     for (const [rid, rec] of this.acts) {
@@ -1481,6 +1509,10 @@ class DevicePanel {
     clearTimeout(this.cfgTimer);
     clearTimeout(this.focusTimer);
     if (typeof window !== 'undefined' && window.removeEventListener) window.removeEventListener('keydown', this._onKeyWin, true);
+    if (this._mq) {
+      try { if (typeof this._mq.removeEventListener === 'function') this._mq.removeEventListener('change', this._onMq); else if (typeof this._mq.removeListener === 'function') this._mq.removeListener(this._onMq); } catch (e) { /* gone */ }
+      this._mq = null;
+    }
     for (const id in this.widgets) { try { this.widgets[id].dispose(); } catch (e) { /* gone */ } }
     if (this.superseded) return;
     try { this.game.link.send({ t: 'hdev_close', pos: this.pos.slice() }); } catch (e) { /* the link is gone */ }
