@@ -1,0 +1,69 @@
+{
+  "commits": [
+    "42d4800 background.py: an out-of-world occupant's own clock past a turn's end is kept (verifier finding 1)",
+    "db39e3a background.py: saved moves read leniently, stale moves dropped (verifier findings 4, 7; finding 5's checks)",
+    "1226930 EQ along the day and over B-EQ's 3 days; the remote tier beats at the far cadence (verifier finding 2)",
+    "4ac484a D6 care past the reserve, B3's own I/O share, B6's remote tier as run (verifier findings 3, 6)",
+    "71ec25c test_hollow_background.py: long turns and the places' work across a landing proved directly (mutants M13, M18)",
+    "cb96199 test_hollow_background.py: a failing woman's fallbacks are places of recovery only, never the Maw (mutant V22)",
+    "57cc4f3 test_hollow_background.py: B6 times its beats with the earlier sections' heap collected and frozen"
+  ],
+  "summary": "All 7 findings confirmed with the verifier's probes before fixing. Fixed at the root in background.py: (1) work_one keeps an occupant's own clock that stands past the turn's end (left_world then an earlier landing no longer double-counts: p1 'exact'); (4) saved moves, legs, fallbacks, orders and reservations read leniently, a move with no finite ETA dropped, each move guarded in moves() (p14: no error, the queue runs); (7) stale moves dropped when she is loose or no longer where the move was planned from, and no pending move for a loose woman out of the world (p16: she stays loose). Findings 2 and 3 have their root in economy.py/beat2.py (WP-05's): the settle runs on the beat-start state, RELEASE/FAILED act once a beat, and the timers are finer than a 120 s beat. Measured: far (20 s) tracks near along the day and over 3 days, but the 120 s remote beat is another hive (3 days: 13 of 30 places held by someone else, a deck failed) and in its cadence leaves the wards' women held unfed in care devices on failed decks 2.4 gh (one-day steps: 17.1 gh) against D3's 1 gh. So the remote tier now beats at the far cadence (EVERY; EVERY_DESIGN keeps ECONOMY 9.1's table; its switches and I/O budget stay the remote tier's), and the 120 s and one-day results stay in the suite as expected failures with their numbers, routed to WP-05/closer. Tests: EQ samples every 120 clock s with B-EQ's tolerances; new B-EQ (3 game days); D6 past the care reserve against D3's 1 gh (0.40 gh at the cadence run); B3 splits the background's own I/O from the kinds' (expected failure for WP-21/22); new B4c/B4p/B4g sections and an RL junk check; B2 long turns; B6 times the remote tier as run. Suite: 60 checks, 5 expected failures, 16.2 s; mutations 36 of 39 caught (the 3 survivors redundant or equivalent).",
+  "acceptance": [
+    {
+      "name": "hrun wp17 light 120 tests/test_hollow_background.py (final 57cc4f3)",
+      "result": "rc 0, ALL OK: 60 checks, 5 XFAIL (owners named, never failing the suite), 16.2 s (< 20 s)"
+    },
+    {
+      "name": "finding 1 regression check B4c (left_world, then landings into/out of her device due earlier)",
+      "result": "FAIL on the old code (spans from 5 s and 6 s: double-counted), ok after (spans from 10 s, back to back); probe p1: 'RESULT: exact'"
+    },
+    {
+      "name": "finding 4 check RL (junk inside real saved moves on every path)",
+      "result": "FAIL on the old code (AttributeError), ok after; probe p14: errors 0, the queued operation ran, an order without legs"
+    },
+    {
+      "name": "finding 7 checks B4p (released -> not re-taken; put elsewhere -> dropped; move() refuses 'loose')",
+      "result": "FAIL on the old code, ok after; probe p16: 'stage loose, held at None, pending False'"
+    },
+    {
+      "name": "finding 5 checks (B4c on_return, B4p pen move, B4g down / reserved slot / dead and vanished occupants / Maw fallback; B2 long turns; B4c landing work)",
+      "result": "the verifier's surviving V19, V21, V25, V27, V31 now caught; also M13, M18, V22"
+    },
+    {
+      "name": "finding 2: EQ along the day and B-EQ over 3 game days (every 120 clock s, stocks 15 %, staffing 10 %)",
+      "result": "near = far = remote as run: EQ stocks 0.46 / staffing 0.08 of tolerance (start-up 1.14 at 2.4 gh, reported), B-EQ 0.70 / 0.32, same places at the end; XFAIL at 120 s: EQ 1.66 / 1.13, B-EQ 3.75 / 2.51, 13 places held by someone else, deck 2 failed"
+    },
+    {
+      "name": "finding 3: D6 past the care reserve (per woman, held unfed in a care kind on a failed deck, D3 1 gh)",
+      "result": "0.40 gh at the far and remote cadence as run (check), nobody dead; XFAIL 2.40 gh at 120 s and 17.08 gh in one-day steps, nobody dead"
+    },
+    {
+      "name": "finding 6: B3 over a game day of far beats on the large hive",
+      "result": "the background's own share at most (4, 4) a beat (check, 20 landings + 20 queued ops); XFAIL the whole beat (9, 9) in 1 of 60 beats (the kinds' own bg hooks)"
+    },
+    {
+      "name": "B6 (final run)",
+      "result": "near 2.38 / 3.48 ms CPU (<= 3 / 8), slice 0.148 ms; far 4.20 / 5.36; the remote tier as run 4.50 / 5.74 (11.3 ms a game hour vs 2.7 at 120 s); three hives near 2.61 / 4.83, far 5.16 / 8.18; A/B builder's vs repaired code alike (2.30-2.55 mean)"
+    },
+    {
+      "name": "regressions: test_hollow_economy.py, hivetwin.py --self-test, test_hollow_words.py, test_hollow_registry.py, test_hollow_lines.py, test_hollow_safety.py --unit",
+      "result": "rc 0 each: 112 / 11 / 19 / 340 / 50 / 100 ok, no FAIL"
+    },
+    {
+      "name": "scratch export of git merge-tree factory fp/wp17 (factory 78fba66, at 4ac484a)",
+      "result": "merge clean; test_hollow_background.py ALL OK (57 checks, 5 XFAIL) and test_hollow_economy.py ok there"
+    },
+    {
+      "name": "mutations runs/wp17/mutate_r.py (builder's M1-M18 re-anchored, verifier's V19-V32, repair's R1-R7)",
+      "result": "36 of 39 caught on the final code (run 1: 33/39; run 2: M13, M18 caught; run 3: V22 caught); survivors V20, V24 (redundant double guards) and V32 (equivalent); two B6 timing flakes on the loaded heavy lane noted"
+    },
+    {
+      "name": "owncheck.py --base 818aa45 --head fp/wp17 --allow runs/wp17/allow.txt",
+      "result": "CLEAN (2 files); worktree clean, no .pyc; all 7 new commits signed (gpgsig) with both attribution lines"
+    }
+  ],
+  "deviations": "12) The remote tier beats at the far cadence (EVERY 1/20/20; EVERY_DESIGN keeps ECONOMY 9.1's 1/20/120): today's economy makes a 120 s remote hive another hive and breaks D3's 1 gh, the causes being economy.py/beat2.py (not my files). The remote tier keeps its switches (ambient off, social off) and its I/O budget; beat2's Cantor decides every 40 s there (CANTOR_AT) and io_moves is 6 remote. Cost on the 267-device stand-in: 11.3 ms of CPU a game hour against 2.7 at 120 s. One constant returns it once WP-05/closer's fix turns the 120 s / one-day expected failures XPASS. 13) No pending move for a loose woman out of the world (refused 'loose'), and stale moves (she is loose, or no longer in the place the move was planned from) are dropped with their reservation. 14) Expected failures via expect(): printed XFAIL with numbers and owner, listed at the end, never failing the suite (the owner cannot edit this file); XPASS once they hold. 15) B6 times its beats with the earlier sections' heap collected and frozen (gc.freeze). Not done: B2 sampled along the day (optional in the verdict); the end-of-day B2 check stands.",
+  "blocked": "ECONOMY 9.1's 120 s remote beat and one-day steps past the care reserve stay non-equivalent until WP-05/closer changes economy.py/beat2.py (files this package does not own): settle on the beat being settled (or cursor before settle on long beats), time-based RELEASE/FAILED releases, no woman left in an unpowered care device on a FAILED deck after the reserve, DARK_GRACE_H/TRUNK_BACK_H in closed form within a beat. Until then the remote tier runs at the far cadence. The whole-beat I/O cap waits on WP-21 (kinds' bg record I/O through background.io) and WP-22 (out-of-world moves through background.move/io_moves); their plan sections do not list this yet.",
+  "notes": "Finding 1 (MUST, bug) confirmed (p1: 5 s double-counted). Fixed in work_one (42d4800): an own clock past the turn's end is kept, bounded a game day ahead. Proof: B4c fails on the old code, passes after; mutant R1 caught. Finding 2 (MUST) confirmed with p6/p7/p11 and my eqm.py/eqm3.py. Root cause is WP-05's economy.py/beat2.py. In my files (1226930): the remote tier beats at the far cadence; EQ samples along the day; new B-EQ over 3 days; the 120 s beat is an XFAIL with its numbers. I rejected a care-triggered remote cadence: it never switched on for the EQ hive and left B-EQ's stocks failing. Route to WP-05/closer as blocking for the 120 s cadence. Finding 3 (boundary MUST) confirmed with p18/p19 and my care.py. Root cause is WP-05's. D6 now checks per woman past the reserve against D3's 1 gh (4ac484a): 0.40 gh at the cadence run, XFAIL at 120 s (2.40 gh) and one-day steps (17.08 gh), nobody dead. The docstrings no longer claim care holds at every step size; route to WP-05/closer. Finding 4 (SHOULD) confirmed (p14). Fixed with lenient readers, timeless moves dropped and a guard per move (db39e3a), with an RL check; mutants R4, R5, R6 caught. Finding 5 (SHOULD) confirmed. Added checks: on_return, pen move, down refusal, reserved-for-another landing, dead and vanished occupants (db39e3a, 42d4800). V19, V21, V25, V27, V31 are now caught. Re-anchoring the mutants exposed M13 and M18 (they lost their catch when the 120 s comparison became an XFAIL), so I added B2 long-turn and B4c landing-work checks (71ec25c). V22 turned out not to be redundant (the Maw is a passage outside RECOVERY), so B4g covers it (cb96199). Finding 6 (SHOULD) confirmed. B3 now checks the background's own share and XFAILs the whole beat (4ac484a). Coordinator: add the routing to WP-21's and WP-22's plan sections. Finding 7 (SHOULD) confirmed (p16). Fixed by _stale drops and the 'loose' refusal (db39e3a), with B4p checks; mutants R2, R3 caught. The order side (stale orders after a release) goes to WP-23. Verifier notes addressed: work_one's docstring states the real step rule; the EQ docstring says the player stays away in every run. WP-30: beat v2 hives by background.due() and catch up long gaps at the live cadence where cost allows. Mutation run 4 (a re-confirmation on 57cc4f3, which changed only B6's measurement) never got a heavy lane (both held by other agents' suites) and was stopped; runs 1-3 are in runs/wp17/mutations_r_run1..3.txt. Probes: out/wp17/repair/ (eqm.py, eqm3.py, care.py, steps.py, ab.sh, secs.py, pre.sh). Report: runs/wp17/report.md (Repair section at the end); doc_delta.md rewritten (builder's kept as doc_delta_builder.md)."
+}
