@@ -670,7 +670,9 @@ _EFFECT_FIXED = ("stop", "jam", "break", "false_sum", "shift_cut", "-", "(step)"
 
 
 def check_effect(where, e):
-    """An effect key of integration 3.9's grammar."""
+    """An effect key of integration 3.9's grammar.  take:<item>:<n> takes n units (a whole number, 1 or more) or, with
+    the letter n, every unit ready - up to the verb's own limit (CONTROLS' `does`: the Thorn's vials up to 3, the
+    Bellows' up to 2), as integration 2.2 writes it for those vials and the Galvanic's tap."""
     if not isinstance(e, str):
         _fail(where, "an effect key is a string, not %r" % (e,))
     if e in _EFFECT_FIXED:
@@ -701,7 +703,7 @@ def check_effect(where, e):
             if amount(p[2]):
                 return e
         elif p[0] == "take" and len(p) == 3:
-            if _NAME.match(p[1]) and int(p[2]) >= 1:
+            if _NAME.match(p[1]) and (p[2] == "n" or int(p[2]) >= 1):
                 return e
     except (TypeError, ValueError):
         pass

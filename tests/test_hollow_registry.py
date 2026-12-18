@@ -61,6 +61,18 @@ DECIDED_TOUCH = {"echo": {"head": 0.1},                         # the resonator 
                  "maw": {"l_hand": 0.2, "r_hand": 0.2},         # her hands only, pressure 0.2 or less (A2)
                  "memory": {"head": 0.1, "l_forearm": 0.1, "r_forearm": 0.1}}   # filaments on her hair; arms on the rests
 DECIDED_NAMES = {"echo": ("seated", "jaw"), "maw": ("pockets", "band"), "memory": ("filaments", "hair")}
+# every effect key integration.md 2.2 writes (the canonical per-kind table: its last column, 47 kinds), once each
+EFFECTS_2_2 = (
+    "-", "(step)", "false_sum", "freeze:census:1", "jam", "line_zero:calm@deck:0", "line_zero:flow:2",
+    "line_zero:mainspring@dev:0", "line_zero:pneuma:0", "line_zero:sap:1", "lockout:2", "lockout:24", "nerve_zero:@deck:1",
+    "shift_cut", "stale:alloc", "stale:designs", "stale:face", "stale:hands", "stale:home", "stale:ledger", "stale:lexicon",
+    "stale:reading", "stale:reel", "stale:voice", "stock_spoil:bloom:flask", "stock_spoil:clotsilk:tray",
+    "stock_spoil:ichor:150", "stock_spoil:ichor:tray", "stock_spoil:resin:all", "stock_spoil:serum:session",
+    "stock_spoil:towndust:2", "stop", "take:bloom_flask:1", "take:clot_silk:1", "take:design_slate:1", "take:drip_flask:1",
+    "take:gem:1", "take:haem_flask:1", "take:hand_spool:1", "take:hive_band:1", "take:hoard", "take:hollow_gel:1",
+    "take:home_gel:1", "take:hush_resin:1", "take:hush_resin:4", "take:ichor_vial:n", "take:lumen_cell:1",
+    "take:lumen_cell:n", "take:mimic_reel:1", "take:salt:1", "take:serum_vial:n", "take:splint:1", "take:tray",
+    "take:voice_reed:1")
 DECIDED_NEVER = ("kneel", "probe", "throat", "neck", "mouth", "feeler", "finger", "strip", "tickle", "grab", "grope",
                  "burn", "brand", "sear", "scar", "mark", "glyph", "needle", "pierc", "prick", "bleed", "blood", "pain",
                  "hurt")
@@ -210,6 +222,17 @@ def validator_refusals():
     refused(dict(base, effects={"halt": "stop", "gem": "take:gem:1"}), "an effect for an undeclared verb", "undeclared")
     refused(dict(base, effects={"halt": "line_zero:sap@moon:2"}), "a line_zero at no place")
     refused(dict(base, effects={"halt": "lockout:inf"}), "an effect amount that is not finite")
+    for key in ("take:serum_vial:N", "take:serum_vial:0", "take:serum_vial:-1", "take:serum_vial:1.5", "take::n",
+                "take:Serum:n", "take:serum_vial", "take:serum_vial:n:2"):
+        refused(dict(base, effects={"halt": key}), "the effect key %r" % key, "effect")
+    bad = []
+    for key in EFFECTS_2_2:
+        try:
+            K.check_effect("integration 2.2", key)
+        except ValueError:
+            bad.append(key)
+    check(not bad, "every effect key integration 2.2 writes is accepted (%d keys; take:<item>:n - every unit ready - "
+          "included) (%s)" % (len(EFFECTS_2_2), bad or "none refused"))
     refused(dict(base, entry=[["ah.a.b", ">", 1]]), "a nested path in an open namespace", "path")
     refused(dict(base, entry=[["hive.doctrine", "==", {"x": 1}]]), "a clause comparing with a dict")
     refused(dict(base, entry=[["hive.doctrine", "in", ["labor", float("nan")]]]), "a list holding NaN")
