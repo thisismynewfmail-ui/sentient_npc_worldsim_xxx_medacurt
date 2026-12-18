@@ -746,7 +746,8 @@ export function glyphLine(key, nums = []) {
 export function glyphParts(t) {
   const f = num(t);
   if (f === null || !Number.isInteger(f) || f < 0 || f >= 216) return null;
-  return [Math.floor(f / 36), Math.floor(f / 6) % 6, f % 6];
+  const n = z(f);                // the token -0 is the token 0 (Python reads it with int(): no sign)
+  return [Math.floor(n / 36), Math.floor(n / 6) % 6, n % 6];
 }
 
 const PENT = [[2.0, 1.1], [2.856, 1.722], [2.529, 2.728], [1.471, 2.728], [1.144, 1.722]];

@@ -14,6 +14,7 @@ same answers bit for bit (-0 and NaN told apart from 0; a TypeError where the ot
     timing_glow, align_quality; glyph_word, glyph_num, glyph_line, glyph_parts, glyph_strokes;
   * clean_cos on every field type with the Display Stand's junk list (test_display_stand.clean_cases's values),
     cos_default, cos_dec and preset_name (with every format and separator character among the names);
+  * -0.0 in each argument of every function the modules export (a sign one twin keeps and the other drops);
   * the constants and tables (EXPOSURE, BANDS, IN, NO_EXPOSURE, GLYPHS, ...), FUNCS, and that the two modules export
     the same names.
 
@@ -30,6 +31,7 @@ zones.
     python tests/test_hollow_panel_math.py       (< 5 s; without Node.js the parity part prints a skip line)
 """
 import ast
+import inspect
 import json
 import math
 import os
@@ -465,7 +467,7 @@ def build_cases(stand):
         add(cases, "glyph_line", rnd.choice(keys[:50]), [rnd.uniform(-500, 500) for _ in range(rnd.randrange(0, 4))])
     add(cases, "glyph_line", "pass", "junk")
     add(cases, "glyph_line", "pass", [math.nan, None, "x", 12])
-    for t in list(range(-2, 226)) + [3.5, "7", True, None, math.nan, 1e300]:
+    for t in list(range(-2, 226)) + [3.5, "7", True, None, math.nan, 1e300] + JUNK:
         add(cases, "glyph_parts", t)
         add(cases, "glyph_strokes", t)
     # -- cosmetics
@@ -521,6 +523,15 @@ def build_cases(stand):
         names += ["a" + chr(c) + "b", chr(c) + "x" + chr(c)]
     for s in names:
         add(cases, "preset_name", s)
+    # -- -0.0 (Python's json writes it as -0.0) in each argument of every function the modules export, the others at a
+    #    plain value: a twin that keeps the sign where the other drops it (int(-0.0) is 0; Math.trunc(-0) is -0) differs
+    for name in sorted(n for n in dir(P) if not n.startswith("_") and inspect.isfunction(getattr(P, n))
+                       and n != "mulberry32"):
+        ps = list(inspect.signature(getattr(P, name)).parameters.values())
+        need = sum(1 for q in ps if q.default is inspect.Parameter.empty)
+        for n in range(max(need, 1), len(ps) + 1):
+            for i in range(n):
+                add(cases, name, *[-0.0 if j == i else 0.5 for j in range(n)])
     # -- the tables and constants
     for name in ("GAME_HOUR", "GAME_DAY", "PHASE_PERIOD", "TIMING_WIN", "HOLD_MARGIN", "CFG_KEYS_MAX", "PRESET_NAME_MAX",
                  "PRESET_KIND_MAX", "PRESET_ALL_MAX", "ALIGN_SPAN", "GLOW_MID", "GLOW_SWING", "POWER_FULL", "EXPOSURE",
