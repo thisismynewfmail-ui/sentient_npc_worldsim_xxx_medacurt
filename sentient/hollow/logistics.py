@@ -71,8 +71,8 @@ DIRS = B.DIRS
 BELT_SPEED = 1.1               # blocks per second along a belt (a v1 hive's)
 WATCH_R = 96.0                 # a gem comes down the line when the player is this near its hive (else: straight to a vault);
                                # a v2 hive's reach + 30 when that is farther
-Q_MAX = 400                    # the vault queue (a v2 hive's hoard) keeps at most this many stacks (the oldest are lost:
-                               # eaten by the hive)
+Q_MAX = 400                    # the vault queue (a v2 hive's hoard) keeps at most this many stacks (the oldest are
+                               # lost: eaten by the hive)
 GAME_HOUR = K.GAME_HOUR
 GAME_DAY = K.GAME_DAY
 
@@ -96,9 +96,9 @@ ROUTE_DRONES = 3.0             # ... the Drones' sort at the Vault Hall without 
 ROUTED_MAX = 64                # routed identities kept (a looted Lexicon tray can give a person's thing back)
 BEAT_NEAR, BEAT_FAR = 1.0, 10.0    # clock seconds between two logistics beats: the player watching, not
 CHEST_SLOTS = 27
-RIDE_D2 = 36.0                 # a belt cell this near a device (squared, height counted twice) carries its goods visibly
+RIDE_D2 = 36.0                 # a belt cell this near a device (squared, height twice) carries its goods visibly
 COUNTERS = ("faces", "reach", "money", "hoard")
-FLUIDS = ("haem", "ichor", "gel")   # by vein straight into their bank (2.8): never a tray, a belt or a crate of their own
+FLUIDS = ("haem", "ichor", "gel")   # by vein straight into their bank (2.8): never a tray, a belt, a crate of their own
 RIDES = tuple(r for r in K.STOCKS if r not in COUNTERS and r not in FLUIDS)    # what trays send down the line
 GEM0 = "gem_quartz"            # a stone of the founding stock (no recorded mix): the commonest
 
@@ -404,7 +404,7 @@ def _debit(hive, res, amount):
     if rest > 1e-9:
         more = min(rest, ECO.stock_of(hive, res))
         if more > 1e-9:
-            got += ECO.draw(hive, res, more, care=True)     # (care=True takes it whatever the reserve; never a debt here)
+            got += ECO.draw(hive, res, more, care=True)     # (care=True reaches under the reserve; never a debt here)
     return got
 
 
@@ -949,7 +949,7 @@ class Logistics:
         return items
 
     def flush(self, hive):
-        """The vault queue into the loaded vaults (v1).  A v2 hive's hoard never goes into its chests: they mirror it."""
+        """The vault queue into the loaded vaults (v1); a v2 hive's hoard stays where it is (its chests mirror it)."""
         if is_v2(hive):
             return
         q = hive.get("vault_q")
@@ -1328,7 +1328,8 @@ class Logistics:
         """Where the Vault Hall is (the vaults' middle; else deck 1's gullet), or None."""
         vs = [c for c in (hive.get("a") or {}).get("vaults") or () if c]
         if vs:
-            return (sum(c[0] for c in vs) / len(vs) + 0.5, sum(c[1] for c in vs) / len(vs), sum(c[2] for c in vs) / len(vs) + 0.5)
+            n = float(len(vs))
+            return (sum(c[0] for c in vs) / n + 0.5, sum(c[1] for c in vs) / n, sum(c[2] for c in vs) / n + 0.5)
         g = (hive.get("a") or {}).get("gullet")
         return (g[0] + 0.5, g[1], g[2] + 0.5) if g else None
 
@@ -1367,8 +1368,8 @@ class Logistics:
         return None
 
     def mirror(self, hive, write=True):
-        """The Vault Hall mirror (economy_minds.md 2.8): every vault chest, in the stable order of a["vaults"], shows its
-        share of VAULT_LAYOUT.  A chest holding just what was last written is written when that differs (never the
+        """The Vault Hall mirror (economy_minds.md 2.8): every vault chest, in the stable order of a["vaults"], shows
+        its share of VAULT_LAYOUT.  A chest holding just what was last written is written when that differs (never the
         one the player has open); a chest holding anything else is reconciled (_book) and its record moved to what it
         holds - written at the next pass.  A vault no longer standing spilled what it last showed.  Returns how many
         items were found missing.  A v1 hive: 0."""
