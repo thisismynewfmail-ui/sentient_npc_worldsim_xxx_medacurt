@@ -8,8 +8,8 @@ and integrates the lines.  Producers put what they make in their own work() thro
 settle draw through draw().  Nothing here raises an alarm (F-5: the panel's raise_alarm is the one door) and nothing
 here touches a body.  A v1 hive has no "eco" block: every reader answers as the v1 code reads it (hive["power"]).
 
-    init_eco(hive, plan=None, now=None)    every v2 key of the hive record (ECONOMY 1.3); ensure(hive) fills what is missing
-    settle(H, hive, dtc, now)              the beat's ledger (2.4.1): demand, power (2.5), lines (2.2, 2.6), stocks (2.10)
+    init_eco(hive, plan=None, now=None)    every v2 key of the hive record (ECONOMY 1.3); ensure(hive) fills the gaps
+    settle(H, hive, dtc, now)              the beat's ledger (2.4.1): demand, power (2.5), lines (2.2, 2.6), stocks
     level(hive, line, dev=None)            a line (a per-deck line at dev's deck)
     power_at(hive, dev) / band(hive, dev)  dev's deck bank and band (F-7: deck 0 and v1 devices read deck 1)
     rate(hive, dev, k=None)                satisfaction x power factor x multiplier: every v2 procedure scales by it
@@ -90,8 +90,8 @@ V1_ADAPT = {"vine": ("gel",), "cradle": ("resin",)}             # v2 makes no v1
 LINE0 = {"torque": 0.5, "sap": 0.7, "water": 0.6, "pneuma": 0.6, "rhythm": 0.6, "flow": 0.7, "temper": 0.3,
          "charge": 0.5, "brine": 0.6, "heat": [0.8, 0.8, 0.8], "nerve": [1.0, 1.0, 1.0], "calm": [0.3, 0.3, 0.3]}
 STOCK0 = {"haem": 8.0, "clotsilk": 6.0, "ichor": 400.0, "serum": 6.0, "towndust": 2.0, "bloom": 1.0, "salt": 6.0,
-          "resin": 4.0, "designs": 0.0, "gel": 8.0, "food": 6.0, "plates": 10.0, "silk": 8.0, "gems": 4.0, "geodes": 2.0,
-          "crowns": 8.0, "tools": 0.0, "medicine": 0.0}
+          "resin": 4.0, "designs": 0.0, "gel": 8.0, "food": 6.0, "plates": 10.0, "silk": 8.0, "gems": 4.0,
+          "geodes": 2.0, "crowns": 8.0, "tools": 0.0, "medicine": 0.0}
 BASE_CAP = {"haem": 6.0, "clotsilk": 6.0, "ichor": 300.0, "serum": 6.0, "bloom": 2.0, "salt": 10.0, "resin": 6.0,
             "lumen": 40.0, "gel": 10.0, "towndust": 12.0, "food": 60.0, "designs": 3.0, "plates": 99.0, "silk": 99.0,
             "gems": 99.0, "geodes": 99.0, "crowns": 99.0, "tools": 99.0, "medicine": 99.0}
@@ -158,7 +158,8 @@ def init_eco(hive, plan=None, now=None):
     decks = []
     for dk in plan.get("decks") or ():
         try:
-            decks.append({"id": int(dk["id"]), "feet": int(dk["feet"]), "band": [int(dk["band"][0]), int(dk["band"][1])]})
+            decks.append({"id": int(dk["id"]), "feet": int(dk["feet"]),
+                          "band": [int(dk["band"][0]), int(dk["band"][1])]})
         except (KeyError, TypeError, ValueError, IndexError):
             continue
     if decks:
@@ -226,8 +227,9 @@ def ensure(hive):
 
 # ====================================================================== rows and devices
 _ROWS = {}
-_ROW_FIELDS = ("care", "draw", "idle", "needs_power", "shed", "makes", "eats", "stores", "heat", "mult", "tray", "slots",
-               "holds", "crowned", "doctrine", "recovery", "session", "body", "distressing", "tier", "gen", "capacity")
+_ROW_FIELDS = ("care", "draw", "idle", "needs_power", "shed", "makes", "eats", "stores", "heat", "mult", "tray",
+               "slots", "holds", "crowned", "doctrine", "recovery", "session", "body", "distressing", "tier", "gen",
+               "capacity")
 
 
 def row(kind):
@@ -405,7 +407,8 @@ def held_counts(hive, occ):
 
 # ====================================================================== stocks: reading and writing
 def lumen_total(hive):
-    return max(0.0, int(_fin(hive.get("lumen"), 0)) + _fin((hive.get("eco") or {}).get("power", {}).get("lumen_f"), 0.0))
+    frac = _fin(((hive.get("eco") or {}).get("power") or {}).get("lumen_f"), 0.0)
+    return max(0.0, int(_fin(hive.get("lumen"), 0)) + frac)
 
 
 def _set_lumen(hive, total):
@@ -554,9 +557,9 @@ def _care_rate(hive, res):
 
 
 def draw(hive, res, amount, care=False, now=None):
-    """A consumer's draw outside the settle (a panel verb, a chore).  care: drawn first and in full - what the bank lacks
-    is booked as a debt and she still gets it (2.10); returns amount.  Otherwise only what lies above the resource's
-    reserve, and nothing while a care debt on it stands; returns what was got."""
+    """A consumer's draw outside the settle (a panel verb, a chore).  care: drawn first and in full - what the bank
+    lacks is booked as a debt and she still gets it (2.10); returns amount.  Otherwise only what lies above the
+    resource's reserve, and nothing while a care debt on it stands; returns what was got."""
     amount = _fin(amount)
     if amount <= 0 or not is_v2(hive):
         return 0.0
@@ -793,7 +796,8 @@ def care_reserve(hive):
 
 
 def _strings(hive):
-    return sum(1 for dev in (hive.get("devices") or {}).values() if dev.get("kind") == "galvanic" and not dev.get("broken"))
+    return sum(1 for dev in (hive.get("devices") or {}).values()
+               if dev.get("kind") == "galvanic" and not dev.get("broken"))
 
 
 def _wants_deck_w(hive):
@@ -870,7 +874,7 @@ def power_settle(H, hive, occ, h, now, devs=None):
         need[d] += x + backup
         care[d] += (x if sp["care"] else 0.0) + backup
     T = TRUNK[0] + TRUNK[1] * clamp(_fin(L["brine"], 0.6))
-    trunk = not failed[2]                               # (the trunk runs through the engine deck: dark, it carries nothing)
+    trunk = not failed[2]                   # (the trunk runs through the engine deck: dark, it carries nothing)
     supply = gen * T if trunk else 0.0
     reserve = care_reserve(hive)
     # 1. a dark deck's care, first and from every cell (the reserve is care's)
@@ -1472,7 +1476,7 @@ def needs(H, hive):
             pipe[res] = pipe.get(res, 0.0) + _fin(n)
     for res in eco["debt"]:
         if _fin(eco["debt"][res], 0.0) > 0:
-            out[res] = 1.0                              # (a debt: the need 1.0 while it stands, made here or not - 2.10)
+            out[res] = 1.0                  # (a debt: the need 1.0 while it stands, made here or not - 2.10)
     for res, T in tg.items():
         if res in out or (res != "lumen" and not _modelled(hive, res)):
             continue
@@ -1516,7 +1520,8 @@ def needs(H, hive):
         out["charge"] = round(clamp((T - L["charge"]) / T) * (1.0 if dark else 0.4), 4)
     for d in range(3):
         out["heat:%d" % (d + 1)] = round(clamp((0.8 - L["heat"][d]) / 0.8), 4)
-        crowned_on_d = any(sp["crowned"] and deck_index(dev) == d and any(dev.get("occ") or ()) for dev, sp in _devs(hive))
+        crowned_on_d = any(sp["crowned"] and deck_index(dev) == d and any(dev.get("occ") or ())
+                           for dev, sp in _devs(hive))
         out["nerve:%d" % (d + 1)] = round(clamp((0.7 - L["nerve"][d]) / 0.7), 4) if crowned_on_d else 0.0
     out["reach"] = round(clamp((0.7 - _fin(hive.get("reach"), 0.5)) / 0.7), 4)
     return out
@@ -1537,7 +1542,8 @@ def view(hive):
     return {
         "gen": 2, "power": hive.get("power"), "bank": [round(_fin(b), 4) for b in pw["bank"]], "band": list(pw["band"]),
         "failed": list(pw["failed"]), "need": list(pw["need"]), "supply": pw.get("supply", 0.0), "made": pw["gen"],
-        "line": {k: ([round(_fin(x), 4) for x in v] if isinstance(v, list) else round(_fin(v), 4)) for k, v in L.items()},
+        "line": {k: ([round(_fin(x), 4) for x in v] if isinstance(v, list) else round(_fin(v), 4))
+                 for k, v in L.items()},
         "water_u": round(_fin(eco["water_u"]), 3), "water_cap": cp.get("water"),
         "stock": stock, "cap": {k: round(v, 3) for k, v in cp.items()}, "debt": dict(eco["debt"]),
         "reserve": res, "above": above, "tags": {k: dict(v) for k, v in eco["sab"].items()}, "fb": dict(eco["fb"]),
@@ -1602,7 +1608,8 @@ def dark_moves(H, hive, now):
     if not is_v2(hive) or H is None or getattr(H, "devices", None) is None:
         return 0
     pw = hive["eco"]["power"]
-    dark = [d for d in range(3) if pw["failed"][d] and _fin(now) - _fin(pw["fail_t"][d], _fin(now)) >= DARK_GRACE_H * GAME_HOUR]
+    dark = [d for d in range(3)
+            if pw["failed"][d] and _fin(now) - _fin(pw["fail_t"][d], _fin(now)) >= DARK_GRACE_H * GAME_HOUR]
     if not dark:
         return 0
     mgr = H.s.npcs
@@ -1813,8 +1820,8 @@ def fallbacks(hive):
 
 def care_critical(hive, now=None):
     """The hive's own care-critical droughts (ECONOMY 5.4, 10.3 #17) - the only ones the allocator may relax its gates
-    for (audit F1(4) bounds how far).  A shortfall the player's tag stands behind is never one (F1(1)): water under 0.25,
-    a heart built and empty, a deck in RELEASE or FAILED, a care debt older than a game day."""
+    for (audit F1(4) bounds how far).  A shortfall the player's tag stands behind is never one (F1(1)): water under
+    0.25, a heart built and empty, a deck in RELEASE or FAILED, a care debt older than a game day."""
     if not is_v2(hive):
         return {}
     eco = hive["eco"]
@@ -2036,7 +2043,7 @@ def resume(dev, by=None):
 
 
 def mend(hive, dev, now=None):
-    """A Wright's service at dev: the holds it left on a line (a cut vein, a bled pawl) are lifted.  Returns how many."""
+    """A Wright's service at dev: the holds it left on a line (a cut vein, a bled pawl) are lifted.  How many."""
     if not is_v2(hive):
         return 0
     eco = hive["eco"]

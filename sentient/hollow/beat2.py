@@ -25,7 +25,7 @@ from . import economy as ECO
 
 GAME_HOUR = ECO.GAME_HOUR
 CANTOR_EVERY = 30.0             # clock seconds between the Cantor's decisions (manager.CANTOR_EVERY)
-NEAR_R = 220.0                  # the player this near: a near hive (manager's beat cadence, the gallery, the levels message)
+NEAR_R = 220.0                  # the player this near: a near hive (manager's cadence, the gallery, the levels message)
 GALLERY_EVERY = 30.0            # clock seconds between two gallery rounds while the player is near
 REACH_TAU = 200.0               # clock seconds: reach moves toward what the voices make (v1)
 ALARM_FADE = 600.0              # clock seconds for the alarm to fade by 1 (v1)
