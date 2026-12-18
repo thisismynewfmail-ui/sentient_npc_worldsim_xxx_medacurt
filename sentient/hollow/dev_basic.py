@@ -97,9 +97,11 @@ class Memory(Kind):
     kind = "memory"
     label = "Memory Loom"
     noun = "the memory loom"
-    describe = "A reclined chair of bone under a halo of glass needles: it reads out what she knows - her town, her roads, her people."
+    describe = ("A reclined chair of bone under a halo of fine contact filaments resting on her hair: it reads out what she knows"
+                " - her town, her roads, her people.")
     pose = "memory"
-    touches = (("head", "pain", 0.45), ("head", "pressure", 0.4), ("neck", "pressure", 0.3))   # the needle halo, the lens ring
+    # the halo's filaments resting on her hair (nothing pierces her: no needle, no pain), her arms along the chair's rests
+    touches = (("head", "pressure", 0.1), ("l_forearm", "pressure", 0.1), ("r_forearm", "pressure", 0.1))
     free_label = "Lift the halo"
     free_s = 2.0
     draw = 0.03
@@ -170,10 +172,11 @@ class Maw(Kind):
     kind = "maw"
     label = "Sorting Maw"
     noun = "the sorting maw"
-    describe = "An arch of fused ribs like a jaw: its feelers strip whatever is left, scan her, and burn the hive's mark into her hand."
+    describe = ("An arch of fused ribs like a jaw: what is in her pockets goes into its tray, a pale light scans her, and a band of"
+                " black chitin closes round her left wrist - the hive's tally of her.")
     pose = "maw"
-    touches = (("l_hand", "grab", 0.5), ("r_hand", "grab", 0.4), ("l_upper_arm", "grab", 0.4), ("back", "tickle", 0.4),
-               ("neck", "grab", 0.35), ("head", "touch", 0.3))           # the feelers sweeping her
+    # at her hands only, and lightly: her pockets emptied into the tray, the band closed round her left wrist (painless)
+    touches = (("l_hand", "pressure", 0.2), ("r_hand", "pressure", 0.15))
     capacity = False
     passage = True                      # (a way through, not a place to work: a failing body is let through - its ease)
     free_label = "Pull her out"
@@ -186,9 +189,10 @@ class Echo(Kind):
     kind = "echo"
     label = "Echo Cistern"
     noun = "the echo cistern"
-    describe = "A bell of dark glass over a kneeling woman, a probe at her throat: it makes her speak, and keeps her voice."
+    describe = ("A bell of dark glass over a woman seated upright on a low bone seat; a resonator plate rests at the side of her"
+                " jaw: it makes her speak, and keeps her voice.")
     pose = "echo"
-    touches = (("neck", "pain", 0.45), ("neck", "pressure", 0.4), ("l_shin", "pressure", 0.3), ("r_shin", "pressure", 0.3))
+    touches = (("head", "pressure", 0.1),)      # the resonator plate at the side of her jaw - never the throat, nothing at the mouth
     free_label = "Lift the bell"
     free_s = 2.5
     draw = 0.01

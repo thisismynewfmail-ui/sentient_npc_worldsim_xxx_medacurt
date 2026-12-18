@@ -186,41 +186,7 @@ Fifteen concepts. Rates are per game hour (GAME_HOUR = 50 clock seconds) on real
 
 ## 5. The Shiver Roost (kind: roost)
 
-**Alien name.** Nyrul-Oss - 'the roost of shivers'
-
-**Lens.** Energy, heat and force: body heat (shivering)
-
-**Purpose.** The deep decks sit in cold stone and the hive's processes want warmth: the Lithic Cocoons' geodes grow faster warm, the Skin Vat's faces set only warm, the vine's pods fill faster, resin cures, the rest niches mend the Hollow faster. The Roost takes heat from people: a cold hall where captives are made to shiver while ribbed mantles draw the heat off into the heat main.
-
-**Inputs.** Twelve captives on four tiers; a calorie-dense 'fat gel' from the Nutrient Vine (shivering burns food); cold air - the hall's vents run over coils carrying the Twin Yoke's cold well water, holding the hall at 6 C; power 0.005 per roost for the mantle pumps.
-
-**Outputs.** Grid line heat: +0.06 per shivering woman (twelve make about 0.72 of the factory's process heat), rising up the heat riser and carried by the Systole Bank's flow: cocoon growth x (0.6 + 0.6 heat), the Skin Vat, the vine beds, resin curing, the rest niches. The well water leaves the vent coils a little warmer for the cisterns.
-
-**Hold.** Seated curled in a deep roost-bowl of ribbed chitin, knees drawn up, arms round her knees; a ribbed resin mantle over her shoulders and back, over her clothes; soft cuffs at the shins. Twelve roosts up the walls of a tall round hall.
-
-**Body.** The mantle is a controller: it draws whatever heat she makes so as to hold her core at 35.6 C (a per-kind temperature band of 35.4-37.7 is needed), so her clothing only changes how hard it pulls. Shiver 0.3-0.6 (energy -0.02 to -0.03 a game hour from shivering on top of the body's own); hunger +0.05/h (the fat gel keeps it under the feed limit); cold_stress 0.5-0.7; cold hands and feet (pain 0.1); new med.chill +0.06/h. Safety: her core never below 35.2 (the mantle reverses and warms her); below energy 0.25 or above hunger 0.6 it stops drawing and wraps her warm; session 8 game hours; rotation at chill 0.45. Recovery: chill -0.5 a game day outside (x3 in the cradle); warm again within a game hour.
-
-**Mind.** Cold; chattering; her breath fogging; the shimmer of her own warmth rising away up the riser - 'they're taking the heat out of us'. Events: chill, chatter, warm (the safety's warmth - bliss), huddle, fog. Modes: shiver, huddle (talking with the roosts beside and above - stories, songs to keep warm), count, numb, doze, plead, despair; and surrender - she learns that exhaustion brings the warm wrap, and some stop fighting the cold to earn it: the machine rewards giving up. A song begun on one tier can climb the hall (fear falls where it is sung).
-
-**Machine look.** A tall round shaft-hall, 7 across and 12 high: ledges of ribbed bone spiral up its walls into roost-bowls, each under a hood of black chitin like a beetle's shell; the mantles pale, veined and glistening, their capillaries glowing orange as heat is drawn - warm against the hall's cold blue-green; frost on the walls; at the top a great funnel of flesh, the riser's mouth, drawing the warm air up with a slow pulse; vapour streaming upward from every roost.
-
-**Animation.** Mantle capillaries pulse orange with the heat flow; the funnel's throat contracts slowly; frost glitters. Her: a fine whole-body tremor scaled by her shiver (the snapshot's sh), breath-fog puffs, a slight rocking, arms tight round her knees, head down or turned to a neighbour; at 'warm', her shoulders loosen.
-
-**The aliens.** Keepers keep the fat-gel line filled from the vine (a bowl carried up when it runs dry) and take down the chilled; Wrights tend the mantles; the Cantor fills roosts when the processes run cold - and the world's season counts: in winter the hive needs more heat and fills more roosts. The Hollow keep out of the cold hall unless they must.
-
-**Player controls.** Panel 'The Shiver Roost', one for the hall: a tier map with each woman's core temperature, shiver, chill, energy and mood; the riser's heat flow and where it goes. Warm her mantle (per roost: it reverses - she warms and her roost yields nothing); Close the cold vents (the hall rises to 14 C: everyone shivers less, output falls to 30%); Choke the riser (turn the damper wheel three turns and seat the pawl: the warmth pools in the Roost itself - the women warm - while the processes above cool); Unhood and lift her down (3 s each; the tiers are reached by the ledge-steps).
-
-**Events.** Frost-lock (vents stuck open: more shivering, they reach the warm-wrap safety sooner); the fat-gel line dry (the mantles stop, output falls); the riser blocked; a winter surge; a song spreading.
-
-**Synergy.** Its heat speeds the Lithic Cocoon, the Skin Vat, the Nutrient Vine, resin curing and the rest niches (and suits the fluids lens's culture beds); carried by the Systole Bank; chilled by the Twin Yoke's well water; fed by the Nutrient Vine; the chilled recover in the Hush Cradle; its cold hall is the natural neighbour of the fluids lens's Rime Vault.
-
-**Sound.** A draught's hiss, faint chattering teeth, the riser's slow deep inhale drawn upward, frost crackle, murmured songs echoing up the shaft.
-
-**Placement.** The Roost at the foot of the heat riser in the Deep Works (Deck IV), so warm air rises through the factory; 7x7 and 12 high, with spiral ledge-steps the Keepers (and the player) can climb.
-
-**Complexity.** High: a heat line, per-kind temperature bands, process rates that read the heat, a hall-level panel.
-
-**Why build it.** The building's warmth is taken from shivering women, the season sets how many the hive needs, and the shared tiers give strong social emergence - songs, stories, surrender.
+*Not kept* (#38; selection section 9) - dropped at the content boundary: women chilled to shiver for hours as the product; heat is the engines' waste heat, moved by the Inmost Heart. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 
@@ -266,41 +232,7 @@ Fifteen concepts. Rates are per game hour (GAME_HOUR = 50 clock seconds) on real
 
 ## 7. The Ballast Cage (kind: ballast)
 
-**Alien name.** Skeith-Varr - 'the weighed'
-
-**Lens.** Energy, heat and force: counterweights for the lifts between decks
-
-**Purpose.** A many-decked factory needs lifts - for the Hollow, for Drones with goods, for Keepers leading captives. Each lift's car is balanced by a counterweight cage, and the Hollow use captives as living ballast: they come in a usable range of weights and are stock that would be idle anyway. A balanced lift needs power only for the difference.
-
-**Inputs.** One or two captives per shaft (the cage holds two), chosen by body mass; ballast stones (geode rinds, Burrow spoil) in the cage's tray to trim; power for the motor (draw proportional to the imbalance); the Galley's sap for the brakes.
-
-**Outputs.** A working lift - vertical transport for units, Drones, Keepers with captives on tethers, and the player; power saved on the grid; per-shaft availability. Without ballast a loaded car cannot climb, and the Hollow fall back on the spiral ramps (slower answers between decks).
-
-**Hold.** Standing upright in a narrow cage of ribbed bars, back to a padded ribbed back-plate, forearm cuffs at her sides and cuffs at the shins, a resin rest at the back of the neck. The cage rides guide rails opposite the car: when the car rises she sinks, and the reverse.
-
-**Body.** Vertical travel: nausea +0.05 a trip (capped at 0.45 - above 0.35 the lift eases its acceleration for her), vertigo, cold drafts (the shaft runs 3 C under the deck's air: mild cold_stress), standing fatigue (feet pain 0.15), new med.sway +0.02 a trip; fear spikes on fast drops. Safety: travel capped at 1.2 blocks a second; the brakes are fail-safe and, losing pressure, first creep the cage to the nearest landing; she is never dropped; session 12 game hours; rotation at sway 0.5. Recovery: sway -2 a game day.
-
-**Mind.** Darkness and motion; at each landing a glimpse of a deck - light, the Hollow, other women, now and then a human - and dark again. She learns the factory from the shaft, every deck and where it lies, and keeps it: a ballast woman who gets free knows the way out. Events: rise, drop, landing (what she glimpsed), cross (the car passes a metre from her - its riders' faces), sick, stall (stopped between decks). Modes: endure, watch, call (at landings), count (landings), sick, panic, plead, despair.
-
-**Machine look.** A shaft 2x4 through every deck, lined in ribbed carapace; the car an open platform of chitin with a bone rail; the counterweight cage a slender ribbed capsule like a long beetle husk, hung from glistening tendon-cables that run over a great sheave at the top - a bone wheel with a fleshy hub that pulses as the motor works; ballast stones packed in the cage's lower tray; an iris gate of chitin at every landing.
-
-**Animation.** The sheave turns, the tendons slide; car and cage pass mid-shaft and their riders see each other; iris gates open and close. Her: gripping the cuff handles, head turning to each landing, a flinch at drops, swaying; sick, eyes shut and head down.
-
-**The aliens.** Every unit routes through the lifts (navigation edges with a wait); Drones carry by lift; Wrights balance the counterweight - they know each captive's mass - and trim the stones; an empty cage leaves the lift useless for loaded climbs and the Cantor orders a Keeper to fill it; with a lift down, the hive answers an alarm on another deck more slowly.
-
-**Player controls.** Panel 'Ballast Cage': a shaft diagram (decks, car, cage), the balance gauge (the car's load against the counterweight in kg: her mass plus the stones), motor draw, brake pressure. Call the car (to your deck - you can ride it; the car has its own deck buttons); Set the brake (pull the lever, seat the pawl: the cage creeps to a landing and the shaft locks); Bring her cage to this landing (with the car empty); Swap in ballast (load stones, ore or blocks from your inventory into the tray until the gauge reads within 5 kg of her - then the lift runs on without her and the hive does not notice); Release her (with the brake set and the cage at a landing, 3 s); Jam the sheave (with the brake set: no lift until a Wright frees it).
-
-**Events.** Imbalance under a heavy load (a motor surge); a stall in a power failure (the brakes creep her to a landing and hold); the car and the cage crossing; the lift abandoned for the ramps when the ballast is gone; a captive escaping by riding the car up.
-
-**Synergy.** The factory's vertical spine for the Hollow, the Drones and the Keepers; landings lit by the Lumen Lanterns; brakes held by the Galley's sap; stones from the Burrow Winch's spoil and the Lithic Cocoons' rinds; the pneumatic post's tubes run in the same shaft; the Capstan Round carries the one load too heavy for it - the ship.
-
-**Sound.** Tendon cables creaking over the sheave, a wet pulse from its hub, wind in the shaft, the iris gates' chitin scrape, a low choral chime at each landing, her voice coming and going as she passes.
-
-**Placement.** Two or three shafts: the Central Shaft (from the Maw's hood to the Deep Works, beside the spiral ramp) and the Goods Shaft (vault hall to hangar); 2x4 through every deck, an iris gate at each landing.
-
-**Complexity.** High: a moving car in a voxel world (an entity or an animated platform), lift edges in navigation, per-shaft state; the ballast hold itself is medium.
-
-**Why build it.** It is the infrastructure that makes a many-decked factory navigable, and its counterweight is a woman - freeing her has consequences across the hive, with a clean weight-matching puzzle for a quiet rescue.
+*Not kept* (#40; selection section 9) - dropped for scope: moving lift cars are heavy runtime geometry; the Throatways move people and goods between decks. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 
@@ -318,7 +250,7 @@ Fifteen concepts. Rates are per game hour (GAME_HOUR = 50 clock seconds) on real
 
 **Hold.** Climbing in place on the drum's paddle-steps in a narrow stall between resin partitions (she cannot see her neighbours, only hear them), hands on a bone handrail in soft wrist loops; a Thrall Crown. A drop-seat folds down under a woman who falls.
 
-**Body.** Exertion 0.6; energy -0.07 a game hour on top of the body's own; med.strain +0.08/h; thigh and shin pain 0.15, rising to 0.4 with strain; thirst +0.03/h; hr about 110. Safety: a collapse at energy 0.08 lands her on the drop-seat (the crown lets her hang there until 0.35); a braked or jammed drum is never climbed (the crown stops driving her); session ends at strain 0.6. Recovery as strain.
+**Body.** Exertion 0.6; energy -0.07 a game hour on top of the body's own; med.strain +0.08/h; leg pain (upper and lower) 0.15, rising to 0.4 with strain; thirst +0.03/h; hr about 110. Safety: a collapse at energy 0.08 lands her on the drop-seat (the crown lets her hang there until 0.35); a braked or jammed drum is never climbed (the crown stops driving her); session ends at strain 0.6. Recovery as strain.
 
 **Mind.** The next step is always there. Voices through the partitions; the pace beaten into the hall. Events: step, stumble, collapse, hunt (the pace falters and the stair hunts - a pause), voice. Modes: walk, resist (the crown punishes, as on the wheel), talk (through the partitions - strangers become company without ever seeing each other), count (steps), sing (a work song passes stall to stall and steadies them), stumble, collapse, despair.
 
@@ -346,41 +278,7 @@ Fifteen concepts. Rates are per game hour (GAME_HOUR = 50 clock seconds) on real
 
 ## 9. The Capstan Round (kind: capstan)
 
-**Alien name.** Moreisk-Rau - 'the turning of the pit'
-
-**Lens.** Energy, heat and force: a capstan winding the ship hoist
-
-**Purpose.** By day the harrow-ship hides underground: the harrow pad is a great lift platform over a deep hangar silo. The Capstan Round winds the hoist that raises the ship to the surface at night and lowers it before dawn - the Hollow's concealment depends on it. It also lowers heavy loads (ripe geodes) to the vault hall.
-
-**Inputs.** Four crowned captives; the hoist's chains; the Galley's sap for the pawl brakes.
-
-**Outputs.** Hoist moves: a raise takes four walkers about 90 clock seconds; a lowering is braked. The ship's state down or up (ufo.launch needs up; a ship still up after dawn is seen - town-watch sightings). Without walkers the ship stays where it is: below (no raids by ship) or above (seen).
-
-**Hold.** Walking a circle round the capstan's drum, leaning into a horizontal bar at waist height, hands and forearms on the bar in soft wrist loops; between hoists, standing at her bar with a drop-seat. A Thrall Crown.
-
-**Body.** During a hoist: exertion 0.75, energy -0.03 and med.strain +0.04 a hoist, shoulders and forearms pain 0.25; between hoists, rest (energy +0.03 a game hour); fed. Safety: the pawl ratchet holds the load whatever she does (no backlash); a hoist pauses if any walker's energy is under 0.15; at most six hoists a game day; a pinned drum is never pushed; session two game days; rotation at strain 0.5.
-
-**Mind.** Long idle dread broken by the horn and a sudden brutal effort; she watches the ship rise out of the dark pit - the thing that takes women. Events: horn (dread), push, ratchet, ship ('it's going out for another of us'), rest. Modes: rest, dread, push, resist (the crown punishes), guilt, talk (the four stand close round the drum between hoists), plead, despair. Two resisting at once stall the hoist (the pawl holds): the ship misses its night.
-
-**Machine look.** A drum of black chitin bound in bone hoops, two across and three high, in a round chamber; four long bars like spokes; hoist chains of fused vertebrae winding on it and running up over sheaves into the silo; a ring of curved pawl-teeth clicking at its foot; the silo's dark mouth beside it, the ship's underside glowing far below; a long curled bone horn on the wall. Chamber 9x9.
-
-**Animation.** The drum turns, the vertebra-chain winds, the pawl-teeth tick; the ship rises or sinks in the silo (the ship entity on the hoist). Her: leaning forward, pushing, walking the circle; at rest, slumped over the bar; at the horn, every head lifts.
-
-**The aliens.** The Pilot sounds the horn when the ship must rise (before a launch) or go down (after landing, before dawn); Keepers keep four at the bars; a Wright greases the pawl; with the ship up, dawn near and the bars empty, the Cantor sends Keepers for walkers at once - urgency that nobody scripted.
-
-**Player controls.** Panel 'Capstan Round': the hoist (ship up, down or between), pawl state, chain tension, each walker's energy, strain and crown grip. Pin the pawl (lift the pawl and drive the locking pin: the drum cannot turn and the ship stays where it is; a Wright must draw the pin); Unhitch her bar (she stops pushing); Prise the crown off; Release her from the bar.
-
-**Events.** The horn at night and before dawn; a stall when walkers resist or collapse; the ship stuck up at dawn (sightings: the town watch's alert rises); the ship stuck down (missions wait - the towns are safer).
-
-**Synergy.** Gates the harrow-ship together with the Spark Gallery's ignition; brakes from the Galley; lowers the Lithic Cocoons' geodes to the vaults; the silo lit by the Lumen Lanterns; feeds the town watch (a ship caught above ground is seen).
-
-**Sound.** A low mournful horn, the heavy tick of the pawl, the chain's grinding clank, the ship's warbling hum rising from the pit, grunts of effort.
-
-**Placement.** The Capstan Chamber beside the hangar silo's foot on Deck II, under the harrow pad; the silo 11x11 from Deck II up to the surface; chamber 9x9, 5 high.
-
-**Complexity.** High: the pad as a hoisted platform, a ship down/up state in ufo.py, the dawn rule; the capstan itself is medium.
-
-**Why build it.** Concealment becomes a physical, staffed process; pinning the pawl changes the hive's raids and the towns' safety - strategy that emerges from one panel.
+*Not kept* (#42; selection section 9) - dropped for scope: a hoisted pad and silo are heavy runtime geometry. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 
@@ -438,7 +336,7 @@ Fifteen concepts. Rates are per game hour (GAME_HOUR = 50 clock seconds) on real
 
 **Hold.** Standing upright on a platform at the beam's end, a curved yoke-bar across the back of her shoulders, hands on its grips in soft loops; she presses down by stepping off a raised tread and rises as her partner presses. The beam carries a slight bias toward each end in turn, so pushing keeps it level. The two face each other across the pivot.
 
-**Body.** Exertion 0.5; energy -0.04 a game hour; med.strain +0.06/h, doubled for whoever carries alone; shoulders, back and thighs pain 0.15-0.3; water to hand; hr about 100. Safety: the beam locks level when either one's energy falls under 0.1, so nobody carries alone that far; session 8 game hours; rotation at strain 0.55.
+**Body.** Exertion 0.5; energy -0.04 a game hour; med.strain +0.06/h, doubled for whoever carries alone; shoulders, back and legs pain 0.15-0.3; water to hand; hr about 100. Safety: the beam locks level when either one's energy falls under 0.1, so nobody carries alone that far; session 8 game hours; rotation at strain 0.55.
 
 **Mind.** Her partner's face across the beam, their rhythm, their words. Events: lift, partner_tires (her partner falters: she must choose to carry - harder for her - or let the beam stop), carried (her partner is carrying her: guilt and gratitude), water (the gush into the cistern), parted (the hive splits them). Modes: work, carry (ah['carry']), rest, talk (encouragement, memories, plans; their bond grows and lasts after release), defy (both agree to stop - the beam stops and a Keeper comes), plead, weep, despair. Kind, devoted pairs carry; the hive's yield rises with how much they care.
 
@@ -466,121 +364,19 @@ Fifteen concepts. Rates are per game hour (GAME_HOUR = 50 clock seconds) on real
 
 ## 12. The Night Mill (kind: nightmill)
 
-**Alien name.** Ulyrn-Nai - 'the sleeping legs'
-
-**Lens.** Energy, heat and force: galvanic pedalling that winds the mainsprings
-
-**Purpose.** The hive's security clockwork - the bolts of its pens - must hold whatever the power does: a power failure must never open a pen. Great mainsprings hold them, and the Night Mill winds the springs with sleepers: sedated women whose legs are moved by galvanic sleeves on recumbent pedals. The body works while the mind sleeps. The labour gangs are sent here to 'rest'.
-
-**Inputs.** Six sedated captives, mostly labourers off shift; power 0.01 per chair for the galvanic pulses; the Hush Cradle's vapour.
-
-**Outputs.** Grid line spring 0..1: +0.02 a game hour per pedaller into the mainspring bank (six wind it from slack to full in about eight game hours); each 0.1 of wind holds the pens' bolts for a game hour after the power fails. Run down, with the power gone, the bolts give and a pen opens without the sigil (the devices' own restraints open at a power failure as they do today).
-
-**Hold.** Seated reclined in a deep chair of ribbed resin, feet strapped to the pedals of a recumbent crank, galvanic sleeves round the shins and calves; a membrane hood over the chair breathing lavender vapour.
-
-**Body.** Sedation 0.6-0.7 (as the cradle: asleep or near it); her legs are worked at exertion 0.3, so she rests less than she would (energy +0.03 a game hour net instead of the cradle's +0.05); med.strain +0.03/h; sore calves and shins on waking (pain 0.2-0.3 for two game hours); twitches; thirst +0.02/h; hush +0.02/h. Safety: the pulses stop when her energy is under 0.3 (then she truly rests) or her hr over 110; session 8 game hours.
-
-**Mind.** Dreams of walking - roads, her home road, a climb that never ends ('I walked home all night and never got there'). Events: dream_walk, half_wake (she surfaces to see her legs pumping without her - terror - and the vapour pulls her under), wake_sore (leaving: 'why do my legs ache as if I'd walked all night?'). Modes: dream, drift, half_wake, haze (fighting the vapour, as in the cradle), doze, despair. A woman who stays awake can try to hold her legs still; the pulse moves them anyway - the horror of a body that is not her own.
-
-**Machine look.** A dim dormitory of six reclined chairs under hooded membrane canopies breathing lavender; at each chair's foot a pedal crank of bone joined by a tendon chain to a common shaft that winds a great coiled mainspring in a glass drum at the room's end - a spiral of black chitin ribbon tightening and glinting; the sleeves pulsing faint blue. 10x6, 3 high.
-
-**Animation.** Pedals turn slowly (40 a minute), the sleeves pulse blue with each contraction, the spring's coils visibly close as it winds. Her: reclined, head to one side, asleep, legs cycling with an eerie smoothness while the rest of her lies still; at half_wake her head jerks up, eyes wide, hands gripping the armrests, staring at her legs, then she sinks back.
-
-**The aliens.** Keepers bring tired labourers here after their shifts while the spring is under 0.6 - the Cantor's 'rest' order goes to the Mill before the cradle while the springs are slack; a Wright checks the pawl; in a power failure the hive counts on the springs to hold the pens.
-
-**Player controls.** Panel 'The Night Mill': the spring bank's wind with the hours of lock it buys, each sleeper's sedation, energy, strain and dream state. Cut her sleeves (the pulses stop: she truly rests); Wake her gently (lower her vapour - enabled once her sleeves are cut, so she never wakes to legs moving on their own); Trip the pawl (open the drum's hatch, lift the pawl with a tool and stand clear: the spring unwinds behind the glass with a long rattling whir - the reserve is gone, and a power failure would now unbolt the pens); Release her.
-
-**Events.** The spring run down (sabotage: the pens hang on the power alone - one part of a player's plan, with jamming the Dynamo and opening the Galvanic String); a half-waking; an overwound spring slipping its pawl (a Wright).
-
-**Synergy.** Holds the pens' bolts through a power failure (with the Treadle Pens' share), as the Galley's sap holds the seal-doors; takes the spent from the Endless Stair, the Galley, the Capstan Round, the Twin Yoke and the Burrow Winch; borrows the Hush Cradle's vapour; its dormitory could share a deck with the mind lens's Night-Tide Siphon.
-
-**Sound.** The soft whir of pedals, the faint electric tick of the sleeves, the ratchet's click as the spring winds, the hiss of vapour, murmured sleep-talk.
-
-**Placement.** The Night Mill dormitory on Deck II beside the deep pens (the spring rods run to their bolts); 10x6, 3 high.
-
-**Complexity.** Medium: six slots, cradle-like sedation, a spring reserve read when the power fails (the pens' bolts).
-
-**Why build it.** The body working without the self is the purest body-horror in the set; the 'rest' that is no rest is grim factory logic; and the springs give the player a deep, multi-step plan to break the pens open.
+*Not kept* (#45; selection section 9) - dropped at the content boundary: a sedated body's legs worked by sleeves - the body used while the mind sleeps; the Shelf Ward's treadles wind the mainspring instead. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 
 ## 13. The Burrow Winch (kind: burrow)
 
-**Alien name.** Arahtesh-Esk - 'the hauling line'
-
-**Lens.** Energy, heat and force: a hauling line (excavation)
-
-**Purpose.** The hive grows downward. A boring engine - a great segmented chitin cylinder with a turning maw of quartz-tipped teeth and claws that grip the walls - is drawn forward and turned by a tendon cable that crowned captives haul along a ropewalk. The dig opens the factory's sealed expansion halls (built into the blueprint, filled with rubble) and yields spoil.
-
-**Inputs.** Six crowned haulers; power 0.05 for the maw's teeth; sap for the engine's grip.
-
-**Outputs.** Dig progress: a block of tunnel every 4 game hours with six haulers; the next sealed hall, 12-20 blocks on, opens after 2-4 game days (its rubble cleared, its devices and pens added to the hive's capacity - the Cantor fills them in the days after). Spoil to the vaults by Drone or post: stone, coal, iron ore, raw quartz (a gem at 2%); ballast stones for the Ballast Cages; rinds for the quern.
-
-**Hold.** Walking forward, leaning into a ribbed resin yoke over her shoulders and back, the cable's toggle behind her, hands on two grips at her shoulders; at the end of the 20-block walk the grip lets go and the crown walks her back to take a new one. A Thrall Crown.
-
-**Body.** Exertion 0.7; energy -0.06 a game hour; med.strain +0.08/h; shoulders and back pain 0.2-0.4; sore feet; thirst +0.03/h; dust (hygiene falls). Safety: a slip-clutch limits the cable's pull - she is never dragged, and if she falls the grip slips; a stalled engine is never hauled against; at a collapse the crown lets her sit by the track; session 6 game hours; rotation at strain 0.6.
-
-**Mind.** The long dark ropewalk, the drill grinding far off, the dust, the walk back. She knows what she is doing: 'we're digging our own cells'. Events: haul, slip, walk_back, breakthrough (a new hall opens - dread: more room for more women). Modes: work, resist, talk (on the walk back, beside another hauler), count (paces), slump, despair, defy.
-
-**Machine look.** A long low tunnel, 22 blocks, its floor ribbed for grip; a cable of braided tendons over bone rollers its whole length to the dig face, where the boring engine grinds into raw stone and spoil slides back on a short belt; dust hanging in the lantern-light.
-
-**Animation.** The cable slides, rollers turn, the engine's maw rotates and its body inches forward; dust plumes; spoil rides the belt. Her: leaning into the yoke with heavy steps; released, walking back upright, head down against the dust.
-
-**The aliens.** The Cantor decides to dig when the hive's halls are full (capacity short); Wrights run the engine; Keepers bring haulers; Drones carry the spoil to the vaults and the ballast trays.
-
-**Player controls.** Panel 'The Burrow Winch': dig progress (blocks to the next hall, which is named), cable tension, each hauler's energy, strain and crown grip, the spoil heap. Slip her clutch (her grip slips free - she rests); Stall the engine (close its sap feed and lock the maw's teeth: the dig stops; a Wright comes); Take the spoil (coal, ore, raw gems); Prise the crown off; Release her.
-
-**Events.** A breakthrough (the hive grows - more stations to fill, more abductions to fill them; stalling the dig protects the towns); striking water (the well deepens); striking a cave (the hive lines it); an engine jam.
-
-**Synergy.** Opens the sealed halls where any lens's later devices appear; spoil ballasts the Ballast Cages and feeds the Endless Stair's quern; water strikes deepen the Twin Yoke's well; the ropewalk is lit by the Lumen Lanterns; the Weight-Ram's hive-stone lines the new halls.
-
-**Sound.** The distant grinding roar of the maw, the cable's creak over rollers, heavy footfalls, dust hiss, a deep thud each time the engine inches forward.
-
-**Placement.** The Ropewalk at the frontier of the Deep Works (Deck IV), 22x3 plus the dig face, the face moving on as the dig goes; the sealed halls lie ahead of it.
-
-**Complexity.** High: runtime growth of the hive (pre-stamped sealed halls whose rubble is removed as the dig reaches them; capacity and navigation updated).
-
-**Why build it.** The hive's growth becomes visible, staffed and sabotageable - the factory literally expands on captive labour, and the player can stop it.
+*Not kept* (#46; selection section 9) - dropped for scope: runtime digging is heavy runtime geometry; growth goes into reserved alcoves. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 
 ## 14. The Weight-Ram (kind: ram)
 
-**Alien name.** Ulourax-Venn - 'the weight of many'
-
-**Lens.** Energy, heat and force: a press driven by nothing but the captives' mass
-
-**Purpose.** The hive heals itself. Every wall, rib and seal of it is cast resin and chitin, and a broken block - the player's pick, a guard's fight, a breakthrough's raw edge - is replaced by a Wright with hive-stone: pressed blocks of resin meal and chitin. The press needs tonnes, and the Hollow have stock: six women seated on the crown of a great ram are its weight. It asks nothing of them but their mass.
-
-**Inputs.** Six captives, the heavier the better (the hive knows each one's mass); resin meal from the Endless Stair's quern in the mould; the Galley's sap to lift the ram back up.
-
-**Outputs.** Grid stock stone (hive-stone blocks): the ram sinks 3 blocks over 2 game hours under their weight (about 360 kg through a forty-fold lever) and presses one block at the bottom; the sap lifts it back in 20 clock seconds. Wrights spend the stone mending broken hive blocks and lining new halls; chitin scraps in the mould come out as chitin plates.
-
-**Hold.** Seated upright in a ring of six ribbed seats on the ram's crown, facing inward round a hub of bone; forearms and shins in soft cuffs; a resin rest at the back of the neck. They ride the ram down into the pit and up again.
-
-**Body.** Long stillness: back and neck stiffness (back pain 0.15 after 6 h); the pit's cold at the bottom (it sits near the Roost: mild cold_stress); the crunch of each stroke felt through the seat (adrenaline +0.05); nausea +0.03 a lift (capped at 0.3 - past it the lift slows); med.sway +0.01 a stroke; fed. Safety: the descent is damped and the lift's acceleration capped; nothing in the mould can reach the seats; losing sap, the ram's catch drops and its counterweight raises it slowly to the top, so its riders are never left in the pit; session 12 game hours.
-
-**Mind.** 'We are the weight.' The slow sinking into the dark, the light of the hall shrinking above, the crunch below, the rise back into the light. Facing one another round the hub, they talk, count strokes, sing. Events: sink, crunch, lift, mend (she learns that her weight mends the walls that hold her). Modes: endure, watch (the light above), talk, count, sing, lean (resistance: when three or more shift their weight the same way at the bottom, the ram binds in its guides and stops - ah['lean']; coordinated by talk), plead, despair.
-
-**Machine look.** A pit 5x5 dropping through the Engine Deck's floor; in it a great ram - a column of black chitin segments like a spine, 3 across - whose crown is the ring of six ribbed seats; hydraulic tendons along the pit's walls; at the bottom the mould, a jaw of interlocking bone plates fed resin meal by a chute from the quern; pressed hive-stone (dark resin-and-carapace bricks) pushed out sideways onto a belt.
-
-**Animation.** The ram sinks almost imperceptibly, a ratchet-tooth every few seconds, the wall tendons tightening; at the bottom a deep crunch, the mould's jaws close and a block slides out; then the tendons heave and the ram rises back into the light. Her: seated, hands on the cuff grips, looking up at the shrinking hall light as she sinks, shoulders jolting at the crunch, eyes shut on the lift, talking across the ring.
-
-**The aliens.** Wrights mend: a broken hive block (by the player, a fight, a breakthrough) is a job (HollowMend, 1.0 + 0.6 tend, the stock permitting: the block replaced, the breach closed); the Cantor stocks the ram when hive-stone is under 10 or breaches are open; Keepers bring captives by mass, heaviest first.
-
-**Player controls.** Panel 'The Weight-Ram': the ram's height in the pit and the stroke timer, the mass on it (kg) and the force at the mould, the mould's fill, hive-stone in stock, the breaches queued for mending; each rider's nausea, stiffness and fear. Set the catch (the ram stops at the top on its next rise and stays: riders at the hall's level); Empty the mould (strokes press nothing); Wedge the guides (it binds at the top until a Wright frees it); Release her (only with the catch set at the top, 3 s); Take hive-stone (blocks for your own building).
-
-**Events.** A breach mended under the player's eyes; a bind in the guides (riders leaning together - the Cantor parts the ones who started it); the mould starving (no resin meal: the quern stopped); a ring of riders singing in the pit.
-
-**Synergy.** Resin meal from the Endless Stair's quern; lifted by the Galley's sap; mends the blocks whose breaking raises the hive's alarm today and lines the Burrow Winch's new halls; chooses by mass, like the Ballast Cage.
-
-**Sound.** The ratchet's slow tick, the tendons' creak, the deep CRUNCH of the mould, a block's grinding slide, the hydraulic heave of the lift, voices echoing in the pit.
-
-**Placement.** The Press Pit on the Engine Deck (Deck III) beside the Mill Hall's quern: 5x5, 8 deep into the Deep Works' ceiling.
-
-**Complexity.** Medium-high: six slots on a moving platform, a block stock and a new Wright mending job (stamping one replaced block).
-
-**Why build it.** The women are the press - their mass alone is the force, the coldest use in the set - and it lets the hive heal its walls, so the player's breaches become a race against the Wrights.
+*Not kept* (#47; selection section 9) - dropped for scope: a moving press is heavy runtime geometry. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 

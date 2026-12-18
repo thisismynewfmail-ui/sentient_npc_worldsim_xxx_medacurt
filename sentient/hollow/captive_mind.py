@@ -5,7 +5,7 @@ too, so a broken mind never stops a device.  Modelled on the Display Stand's min
 kind and for the captives the devices are not holding:
 
   modes      KIND_MODES[kind]: what she is doing in it right now - fighting the barbs, counting the drops, watching her
-             own blood set into a jewel, humming against her will, shielding her home from the needles.  Chosen once a
+             own blood set into a jewel, humming against her will, shielding her home from the filaments.  Chosen once a
              second (tick) from her feelings, her body (pain, energy, sedation, blood loss, the device's toll in
              n.d["med"]), her temperament, how long she has been held, who is about (the Hollow, her kin, women of her
              town, a human come from outside) and what the device just did (Kind.tick's events: a gem, a faint, the
@@ -223,25 +223,25 @@ EVENTS = {
               ("They cracked a crystal off the shell that grew out of my bones", -0.7, 0.75)),
     "taken_home": ("relive", 10.0, "memory.taken_home", [("guilt", 0.5, "it read my town out of my head"),
                                                           ("fear", 0.25, "now they know the way to my town")],
-                   ("The needles read my town out of my head - now they know the way to %(town)s", -0.9, 0.95)),
+                   ("The filaments read my town out of my head - now they know the way to %(town)s", -0.9, 0.95)),
     "taken_kin": ("relive", 10.0, "memory.taken_kin", [("guilt", 0.5, "it took the faces of my people out of my head"),
                                                         ("fear", 0.3, "now they know her face")],
-                  ("The needles took %(kin)s's face out of my head", -0.9, 0.95)),
+                  ("The filaments took %(kin)s's face out of my head", -0.9, 0.95)),
     "taken_face": ("relive", 8.0, "memory.taken_kin", [("guilt", 0.35, "it took a face out of my head")],
-                   ("The needles took faces out of my memory", -0.8, 0.85)),
+                   ("The filaments took faces out of my memory", -0.8, 0.85)),
     "taken_map": ("relive", 10.0, "memory.taken_map", [("guilt", 0.4, "it took every road I know")],
-                  ("The needles read every road I know out of my head", -0.8, 0.9)),
-    "mark": ("terror", 5.0, "maw_mark", [("fear", 0.3, "it burned its mark into my hand"), ("anger", 0.2, "they marked me like cattle")],
-             ("They burned their mark into the back of my left hand", -0.85, 0.9)),
-    "feelers": (None, 0.0, "maw_feelers", [("fear", 0.2, "cold feelers swept over me"), ("disgust", 0.2, "cold feelers swept over me")],
-                None),
+                  ("The filaments read every road I know out of my head", -0.8, 0.9)),
+    "band": ("terror", 4.0, "maw_band", [("fear", 0.25, "they closed a band round my wrist"), ("anger", 0.2, "they tallied me like stock")],
+             ("They closed a band of black chitin round my left wrist, and a light in it was lit for me", -0.8, 0.85)),
+    "search": (None, 0.0, "maw_search", [("fear", 0.2, "the arch closed round me like a jaw"), ("anger", 0.1, "it took what was in my pockets")],
+               None),
     "through": (None, 0.0, "maw_through", [("fear", 0.1, "it looked inside me")], None),
     "slump": ("slump", 8.0, "loom.slump", [("sadness", 0.1, "I can't hold my head up")], None),
     "pulse": ("work", 6.0, "loom.pulse", [("fear", 0.3, "the crown burned through my head"), ("anger", 0.1, "it punished me")],
               ("The crown burned through my head when I fought it", -0.85, 0.85)),
     "stumble": ("stumble", 4.0, "wheel.stumble", [("fear", 0.1, "I tripped and it jerked me up")], None),
     "collapse": ("collapse", 10.0, "wheel.collapse", [("fear", 0.2, "my legs gave out")], ("I collapsed on their wheel", -0.7, 0.7)),
-    # (the probe said the line itself - dev_echo.tick, through spoke() below: the event is the mode and the feelings,
+    # (the plate drew the line out of her itself - dev_echo.tick, through spoke() below: the event is the mode and the feelings,
     #  never a second line in the same breath)
     "speak": ("speak", 8.0, None, [("fear", 0.15, "it's making me speak"), ("anger", 0.1, "it stole my voice")], None),
 }
@@ -266,7 +266,7 @@ WORDS = {
     ("cocoon", "despair"): "weeping in the resin",
     ("loom", "work"): "working under the crown", ("loom", "resist"): "slowing her own hands", ("loom", "weep"): "weeping as she works",
     ("loom", "whisper"): "whispering to the worker at her side", ("loom", "slump"): "slumped over the bench",
-    ("memory", "shield"): "shielding her home from the needles", ("memory", "panic"): "panicking under the needles",
+    ("memory", "shield"): "shielding her home from the filaments", ("memory", "panic"): "panicking under the filaments",
     ("memory", "plead"): "begging it to stop", ("memory", "relive"): "reliving what it reads", ("memory", "drift"): "drifting, emptied",
     ("memory", "despair"): "weeping under the halo",
     ("cradle", "drift"): "murmuring in the haze", ("cradle", "haze"): "fighting the haze", ("cradle", "calm"): "drugged and calm",
@@ -374,7 +374,7 @@ def _modes(kd):
 
 def _mode_key(kd, m):
     if kd == "maw":
-        return "maw_feelers"
+        return "maw_search"
     return "%s.%s" % (LINE_KIND.get(kd, kd), m)
 
 
@@ -449,7 +449,7 @@ def _say(H, n, text, shout=None, now=None, cm=None):
 
 
 def spoke(H, n, now=None):
-    """A device made her speak and said the line itself (the Echo Cistern's probe): one voice - the mind's spacing starts
+    """A device made her speak and said the line itself (the Echo Cistern's plate): one voice - the mind's spacing starts
     again from now, so nothing of her own (a mode's line, an event's, a queued one) comes out over it in the same breath.
     Every device that speaks for her calls this (docs/hollow.md "The captive's mind")."""
     try:
@@ -966,10 +966,10 @@ def _feelings(H, n, kd, ah, rt, cm, c, now, dt):
         sc["pk"] = round(max(float(sc.get("pk", 0.0) or 0.0), e.get("fear", 0.0)), 3)
 
 
-PAINS = {"frame": "the barbs in my arms", "cocoon": "the resin presses on every part of me", "maw": "the feelers, the burning",
+PAINS = {"frame": "the barbs in my arms", "cocoon": "the resin presses on every part of me", "maw": "the arch round me, the band at my wrist",
          "loom": "the sleeves move my fingers for me", "dynamo": "it walks my legs for me", "organ": "the plate on my back, the sac at my throat",
-         "echo": "the probe at my throat", "berth": "the bands and the mask", "cradle": "the membrane and the sweet air",
-         "memory": "the needles in my scalp"}
+         "echo": "the plate against my jaw", "berth": "the bands and the mask", "cradle": "the membrane and the sweet air",
+         "memory": "the filaments on my hair"}
 
 
 # ====================================================================== the people about her
@@ -1107,7 +1107,7 @@ def _event(H, n, kd, ah, rt, cm, c, ev, now):
         hope += 0.2                                           # (the thing failed: a chance)
     elif ev == "speak":
         cm["speak_t"] = now
-    elif ev == "mark":
+    elif ev == "band":
         hope -= 0.05
         if by:
             m.adjust(by, like=-0.15, fear=0.1)
@@ -1475,7 +1475,7 @@ def _on_enter(H, n, hive, dev, kind, by, how):
         key = _mode_key(kd, "enter")
         if recent or not _say(H, n, _line(H, key, n, **fmt), shout=("help" if m.emotions.get("fear", 0.0) > 0.7 else None), now=now, cm=cm):
             _queue(cm, key, now + random.uniform(3.0, 5.0), now + 15.0, fmt)
-    _think(H, n, _mode_key(kd, "enter") if kd != "maw" else "maw_feelers", now, **fmt)
+    _think(H, n, _mode_key(kd, "enter") if kd != "maw" else "maw_search", now, **fmt)
     if hive is not None and _flag(ah, "hive") and not n.d.get("hollow_seen_hive"):
         n.d["hollow_seen_hive"] = hid
         _think(H, n, "hive", now)
@@ -1814,6 +1814,24 @@ def _on_release_record(H, rec, ah, why, by):
 
 
 # ====================================================================== the lasting harm
+def _glyph(d, now):
+    """A hive glyph still glowing on her hand (dev_cradle.mark_glows: it fades within three game days of her release)."""
+    try:
+        from .dev_cradle import mark_glows
+        return mark_glows(d, now)
+    except Exception:
+        return False
+
+
+def _gaps_now(med, now):
+    """The names the Memory Loom took that she still cannot recall (dev_memory.gaps_now: bounded, they come back)."""
+    try:
+        from .dev_memory import gaps_now
+        return gaps_now(med, now)
+    except Exception:
+        return []
+
+
 def scar_level(n_or_d, now):
     """How strongly the hive still holds her (0..1): the harm as it was, fading by half every five game days."""
     d = n_or_d if isinstance(n_or_d, dict) else getattr(n_or_d, "d", None) or {}
@@ -1945,9 +1963,9 @@ P_DEVICE = {
     "loom": ("You sit at a Labor Loom with a Thrall Crown gripping your skull. Your forearms are sunk to the elbows in graft sleeves"
              " of tendrils that move your fingers for you, making parts for the hive; when your hands slow, the crown punishes you"
              " with a white pulse of pain. You can only whisper."),
-    "memory": ("You lie reclined in the Memory Loom, a halo of glass-fine needles at your scalp and a lens ring holding your eyes"
-               " open. It is reading out what you know - your town, your roads, your people - as pictures in a cloud of light above"
-               " you. You can try to shield a memory for a while."),
+    "memory": ("You lie reclined in the Memory Loom, a halo of fine contact filaments resting on your hair and a lens ring holding"
+               " your eyes open. It is reading out what you know - your town, your roads, your people - as pictures in a cloud of"
+               " light above you. You can try to shield a memory for a while."),
     "cradle": ("You hang curled on your side inside a Hush Cradle, a grey-green membrane that breathes a sweet vapour into you. It"
                " dulls your fear and your will; your thoughts come slow and thick."),
     "organ": ("You stand with your back fused to the Choir Organ by a ribbed plate, a resonator sac at your throat. It makes you hum,"
@@ -1955,10 +1973,11 @@ P_DEVICE = {
               " but it hurts."),
     "dynamo": ("You walk inside the rim of the Lumen Dynamo, a great wheel of black ribs and membrane, a Thrall Crown on your head"
                " driving your legs step after step to make the hive's power."),
-    "maw": ("You stand rigid inside the Sorting Maw, an arch of fused ribs like a jaw; cold feelers sweep you, take whatever you"
-            " still carry, and burn the hive's mark into the back of your left hand."),
-    "echo": ("You kneel under the Echo Cistern, a tall bell of dark glass, a ribbed probe at your throat. It makes you speak, call"
-             " and weep, and it keeps your voice - so that they can call your people with it. You can try to hold your voice back."),
+    "maw": ("You stand still inside the Sorting Maw, an arch of fused ribs like a jaw: what was in your pockets goes into its tray,"
+            " a pale light passes over you, and a band of black chitin closes round your left wrist - the hive's tally of you."),
+    "echo": ("You sit upright on a low bone seat under the Echo Cistern, a tall bell of dark glass; a cold resonator plate rests at"
+             " the side of your jaw. It makes you speak, call and weep, and it keeps your voice - so that they can call your people"
+             " with it. You can try to hold your voice back."),
 }
 P_HOW = {"grab": "seized you", "raid": "took you in the night", "lure": "lured you away with a lie and then took you",
          "ufo": "lifted you into their ship in a beam of light", "beam": "lifted you into their ship in a beam of light",
@@ -2005,7 +2024,7 @@ def _persona(n, ctx):
     if ah:
         kd = ah.get("kind")
         out.append(P_DEVICE.get(kd) or ("You are held fast in one of the Hollow's machines (%s); you cannot move." % _noun(kd)))
-        out.append(_p_body(n, kd))
+        out.append(_p_body(n, kd, now))
         rt = getattr(n, "ahold_rt", None) or {}
         if rt.get("cm") and rt.get("cm") not in ("talk", "limp"):
             out.append("Right now you are %s." % _words_as(mode_words(n, rt.get("mode")), "your"))
@@ -2067,8 +2086,10 @@ def _persona(n, ctx):
         back = wt.get("back")
         ago = _ago_words(max(0.0, now - float(back))) if isinstance(back, (int, float)) else "some time ago"
         kinds = [_device_word(k) for k in ((sc or {}).get("kinds") or [])][:3]
-        out.append("Some time ago the Hollow took you and held you in their hive%s; you got away %s. The mark they burned into the"
-                   " back of your hand is a scar now." % ((" (%s)" % ", ".join(kinds)) if kinds else "", ago))
+        out.append("Some time ago the Hollow took you and held you in their hive%s; you got away %s."
+                   % ((" (%s)" % ", ".join(kinds)) if kinds else "", ago))
+        if _glyph(d, now):
+            out.append("The glyph they set on the back of your hand still glows faintly; it is fading, and will soon be gone.")
         if lvl > 0.4:
             out.append("It still haunts you: you wake from it at night, and a green light, a low hum or a faceless black shape"
                        " brings it all back.")
@@ -2134,7 +2155,7 @@ def _p_town(ctx, n):
     return nm if nm and nm != "these lands" else None
 
 
-def _p_body(n, kd):
+def _p_body(n, kd, now=None):
     """What the device is doing to her body now, plainly."""
     b = n.body
     med = n.d.get("med") or {}
@@ -2157,7 +2178,7 @@ def _p_body(n, kd):
         out.append("Your arms ache and your hands are numb." if kd == "loom" else "Your feet are raw and your legs shake; you are exhausted.")
     elif kd == "organ" and mf("hoarse", 0.0) > 0.35:
         out.append("Your throat is raw and you are short of breath between the notes.")
-    elif kd == "memory" and med.get("memgap"):
+    elif kd == "memory" and (_gaps_now(med, now) if now is not None else med.get("memgap")):
         out.append("There are gaps in your memory now - names you reach for and cannot find.")
     elif kd == "berth":
         out.append("Nothing changes in the pod: no hunger, no thirst, no tiredness - only the fog and your own thoughts.")

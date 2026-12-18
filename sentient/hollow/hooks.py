@@ -6,17 +6,20 @@ and not scattered through npcs.py, brain.py and the rest:
 * who the hive keeps (index flag ax): never activated by the generic pass, never lived by the town background;
 * the brain: a person held in a device runs only Held; a tethered or crowned one only her hold's action; an alien its
   caste's candidates; nothing else may switch them out (switch_ok);
-* the body pinned (sync_record), the snapshot fields (al, cst, cloak, hold, lead, crown, mark), the appearance of the
-  true form and the Mask's tell, the names people know them by;
+* the body pinned (sync_record), the snapshot fields (al, cst, cloak, hold, lead, crown, band, mark - the hive's band
+  only while it is on her wrist, a glyph from an older save only while it still glows: never a scar), the appearance of
+  the true form and the Mask's tell, the names people know them by;
 * the percept fields that let people react (town_watch.py, captive_mind.py), the doors only the hive opens, the blame
-  for a locked cage put on the hive (not the player), the vaults' goods that are the hive's, deaths.
+  for a locked cage put on the hive (not the player), the vaults' goods that are the hive's, deaths;
+* adults only, everywhere a hive touches: the town watch's candidates for someone under ADULT never take them into a hive
+  (its reach and MINOR_PAD past it) - no rescue at a device anywhere, no fight, search or errand inside (minor_add).
 """
 import math
 
 from ..core import errors
 from ..core.rng import clamp, hash64
 from ..world import blocks as B
-from . import is_hollow, masked, player_hidden, SPECIES, HOLLOW_GREEN, CASTES   # (player_hidden: for npcs.py, as is_hollow)
+from . import is_hollow, masked, player_hidden, SPECIES, HOLLOW_GREEN, CASTES, ADULT   # (player_hidden: for npcs.py, as is_hollow)
 
 HOLLOW_DOOR = B.bid("hollow_door")
 
@@ -81,9 +84,97 @@ def human(br, ctx, n, out, add, sch):
         if H.watch is not None:
             fn = getattr(H.watch, "candidates", None)
             if fn is not None:
-                fn(br, ctx, n, out, add, sch)
+                fn(br, ctx, n, out, add if _adult(n) else minor_add(H, ctx, n, add), sch)
     except Exception:
         errors.report("the Hollow: a person's candidates", who=n.id)
+
+
+# ====================================================================== adults only, everywhere a hive touches
+MINOR_PAD = 24.0                    # metres past a hive's reach that the town watch never sends anyone under ADULT
+NEVER_MINOR = ("hollow_free",)      # a rescue at one of the Hollow's devices: never a child near a device, wherever it is
+ALWAYS_MINOR = ("shelter", "flee", "hollow_avoid", "hollow_curfew", "emote")   # away, inside, home, a cry: anywhere
+
+
+def _adult(n):
+    try:
+        return float(getattr(n, "age", 0.0)) >= ADULT
+    except (TypeError, ValueError):
+        return False
+
+
+def _reach(H, hive):
+    """How far a hive reaches from its centre (horizontally): its own reach where the manager knows it (a v2 hive's
+    farthest hall), else hive["r"], else the v1 core's HIVE_R."""
+    fn = getattr(H, "reach_of", None)
+    if fn is not None:
+        try:
+            return float(fn(hive))
+        except Exception:
+            pass
+    try:
+        from .manager import HIVE_R
+    except Exception:
+        HIVE_R = 44.0
+    try:
+        return float(hive.get("r") or HIVE_R)
+    except (TypeError, ValueError):
+        return HIVE_R
+
+
+def hive_near(H, pos, pad=MINOR_PAD):
+    """The living hive whose reach - and pad past it - holds pos (horizontally), or None."""
+    try:
+        x, z = float(pos[0]), float(pos[2])
+    except (TypeError, ValueError, IndexError, KeyError):
+        return None
+    for hive in list((getattr(H, "hives", None) or {}).values()):
+        if not isinstance(hive, dict) or hive.get("dead"):
+            continue
+        try:
+            if math.hypot(x - float(hive["x"]), z - float(hive["z"])) <= _reach(H, hive) + pad:
+                return hive
+        except (TypeError, ValueError, KeyError):
+            continue
+    return None
+
+
+def _dest(ctx, kw):
+    """Where a candidate would take its walker: its place, the place a search is about, or where the one it is about is
+    now.  None: nowhere in particular (sheltering, fleeing a threat, a cry, the town's own edge at night)."""
+    pos = kw.get("pos")
+    if isinstance(pos, (list, tuple)) and len(pos) >= 3:
+        return pos
+    it = kw.get("intent")
+    data = it.get("data") if isinstance(it, dict) else None
+    if isinstance(data, dict) and isinstance(data.get("pos"), (list, tuple)) and len(data["pos"]) >= 3:
+        return data["pos"]
+    tid = kw.get("target")
+    if tid:
+        o = ctx.npc(tid)
+        if o is not None:
+            return o.pos
+    return None
+
+
+def minor_add(H, ctx, n, add):
+    """The brain's add for someone under ADULT, as the town watch hands it its candidates (decisions: adults only,
+    everywhere a hive touches; audit C1): a rescue at a device never, and nothing whose place lies within a hive's reach
+    and MINOR_PAD past it - a kin's search goes on in town and on the roads; sheltering, running away, hurrying home
+    and a cry go on anywhere (ALWAYS_MINOR: none of them leads into a hive)."""
+    def add_(score, cls, why, **kw):
+        try:
+            name = getattr(cls, "name", None)
+            if name in NEVER_MINOR:
+                return
+            if name not in ALWAYS_MINOR:
+                dest = _dest(ctx, kw)
+                if dest is not None and hive_near(H, dest) is not None:
+                    return
+        except Exception:
+            errors.report("the Hollow: a young person's candidates", who=getattr(n, "id", None))
+            return                                  # (in doubt: not into a hive)
+        add(score, cls, why, **kw)
+    return add_
 
 
 def switch_ok(n, act):
@@ -225,8 +316,16 @@ def snapshot(mgr, n, e):
     if cr:
         e["crown"] = [round(clamp(float(cr.get("grip", 0.8))), 2), round(clamp(float(cr.get("pulse", 0.0))), 2)]
     med = d.get("med") or {}
-    if med.get("mark"):
-        e["mark"] = 2 if med.get("mark") == "scar" else 1
+    if med.get("band") or med.get("mark"):
+        try:
+            from .dev_maw import band_on
+            from .dev_cradle import mark_glows
+            if band_on(d):
+                e["band"] = 1                       # (the hive's band on her wrist: comes off with her release)
+            if mark_glows(d, mgr.now()):
+                e["mark"] = 1                       # (an older save's glyph, while it still glows: never a scar)
+        except Exception:
+            errors.report("the Hollow: a band or a glyph in a snapshot", who=n.id)
 
 
 def appearance(n, app):
@@ -445,7 +544,7 @@ def detail(mgr, nid, n, out):
         tk = d.get("taken") or {}
         ah = d.get("ahold") or {}
         out["hollow"] = {"hive": tk.get("hive"), "stage": tk.get("stage"), "how": tk.get("how"), "since": tk.get("t"),
-                         "device": ah.get("kind"), "mode": ah.get("m"), "med": d.get("med"), "crown": bool(d.get("crown")),
+                         "device": ah.get("kind"), "mode": ah.get("m"), "med": _med_shown(mgr, d), "crown": bool(d.get("crown")),
                          "tether": bool(d.get("tether"))}
         if n is not None and (d.get("tether") or d.get("crown")):
             try:
@@ -453,6 +552,28 @@ def detail(mgr, nid, n, out):
                 out["hollow"]["hold"] = HOLDS.describe(H, n)
             except Exception:
                 pass
+
+
+def _med_shown(mgr, d):
+    """Her med as the inspector shows it: the hive's band only while it is on her wrist, a glyph only while it still glows
+    (an older save's "scar" has faded: it is not shown)."""
+    med = d.get("med")
+    if not isinstance(med, dict):
+        return med
+    out = dict(med)
+    try:
+        from .dev_maw import band_on
+        from .dev_cradle import mark_glows
+        if out.get("mark"):
+            if mark_glows(d, mgr.now()):
+                out["mark"] = True
+            else:
+                out.pop("mark", None)
+        if out.get("band") and not band_on(d):
+            out.pop("band", None)
+    except Exception:
+        out.pop("mark", None)
+    return out
 
 
 # ====================================================================== words

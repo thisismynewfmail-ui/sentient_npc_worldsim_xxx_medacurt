@@ -18,9 +18,19 @@
 // Where a device is: chunk payloads carry its tile (onChunk), a 'blocks' edit brings a new one or breaks it (_onBlock),
 // live 'hdev_state' messages change it without a re-mesh (onState: the newer v wins, and the tile is written back into
 // the chunk so a reload of the payload never undoes it).
+//
+// Made of three modules beside it (CLIENT 12.1 C0a): biomech.js, the geometry kit the kinds' parts are built with;
+// bmat.js, the shaders, the materials and the canvas pictures; anchors.js, the import-free constants - colours, names and
+// each kind's anchors and profiles - that tether.js, the panel and the tests can read as well.
 import * as THREE from 'three';
 import { clamp } from '../util.js';
 import * as DP from '../display_pose.js';
+import { UP, V3, num, c01, toward, setHex, rawCol, hexCol, seeded, hashKey,
+  xf, uvm, box, cyl, sph, torus, lathe, tube, merge, pair, ell } from './biomech.js';
+import { APPLY, makeUniforms, makeMaterials, deviceTextures } from './bmat.js';
+import { TAU, HIVE_GLOW, DIRS, GEM, GEODE, PANES,
+  GLAND_C, GLAND_R, COCOON, LOOM_BASES, HALO_C, CHRYS, PIPES, WHEEL_R, WHEEL_W, WHEEL_C, ARCH, BELL, VINE } from './anchors.js';
+import { ECHO_SEAT } from './poses.js';
 
 const H = 128;                 // chunk height (world.js)
 const BUILD_R = 64;            // visuals built within this many metres of the camera ...
@@ -30,549 +40,10 @@ const LOD_ANY = 72;            // beyond: nothing
 const SOUND_R = 18;            // the nearest few devices within this distance sound
 const SOUNDS = 3;
 const PANEL_KIND = 'hdev';
-const TAU = Math.PI * 2;
-const UP = new THREE.Vector3(0, 1, 0);
-const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-const HIVE_GLOW = '#5dff8a';
-// the colour of a gem growing in a gland (st.gk, an item key)
-const GEM = { gem_ruby: '#ff2a3c', gem_sapphire: '#3a66ff', gem_emerald: '#22e070', gem_amethyst: '#a95cff', gem_topaz: '#ffad33',
-  gem_quartz: '#f4f1ea', gem_diamond: '#cfeaff' };
-// geode crystals budding on a cocoon (emerald, sapphire, ruby, diamond, amethyst)
-const GEODE = ['#28d070', '#3d6dff', '#ff3348', '#d8f0ff', '#b061ff'];
 
 const keyOf = (p) => Math.floor(p[0]) + ',' + Math.floor(p[1]) + ',' + Math.floor(p[2]);
 const vOf = (t) => (t && Number.isFinite(Number(t.v)) ? Math.floor(Number(t.v)) : 0);
-const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
-const c01 = (v, d = 0) => clamp(num(v, d));
-const HEX = /^#[0-9a-fA-F]{6}$/;
 const NONE = [];
-// a value moved toward its target by at most `max` (a glow never jumps)
-const toward = (cur, want, max) => (Math.abs(want - cur) <= max ? want : cur + Math.sign(want - cur) * max);
-
-// '#rrggbb' as written straight to the screen (these shaders draw sRGB values, like the terrain's)
-function setHex(col, hex, fb = HIVE_GLOW) {
-  const s = typeof hex === 'string' && HEX.test(hex) ? hex : fb;
-  col.setRGB(parseInt(s.slice(1, 3), 16) / 255, parseInt(s.slice(3, 5), 16) / 255, parseInt(s.slice(5, 7), 16) / 255, THREE.LinearSRGBColorSpace);
-  return col;
-}
-const rawCol = (r, g, b) => new THREE.Color().setRGB(r, g, b, THREE.LinearSRGBColorSpace);
-const hexCol = (hex) => setHex(new THREE.Color(), hex);
-// a small seeded random source (a device looks the same in every browser)
-function seeded(seed) {
-  let a = (seed | 0) ^ 0x9e3779b9;
-  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
-function hashKey(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return h >>> 0; }
-
-// ------------------------------------------------------------------------------------------------- shaders
-const GL_COMMON = /* glsl */`
-uniform float uTime, uDaylight, uMinLight, uFogNear, uFogFar, uHaze, uCut;
-uniform vec3 uAmbColor, uSunColor, uSunDir, uFogColor;
-float cHash(vec2 p) {
-  uint h = uint(int(p.x)) * 374761393u + uint(int(p.y)) * 668265263u;
-  h = (h ^ (h >> 13u)) * 1274126177u;
-  h ^= h >> 16u;
-  return float(h & 0xffffffu) / 16777216.0;
-}
-float cNoise(vec2 p) {
-  vec2 i = floor(p), f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(cHash(i), cHash(i + vec2(1.0, 0.0)), u.x), mix(cHash(i + vec2(0.0, 1.0)), cHash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
-float fogAmt(float d) { return max((1.0 - exp(-d * uHaze)) * 0.88, smoothstep(uFogNear, uFogFar, d)); }
-// the light on a surface, as the terrain's blocks are lit: the sky's (with the sun) and the lamps' - which in a hive are its
-// green lumen nodes, failing with its power (ll: sky 0..1, block light 0..1, power 0..1)
-vec3 worldLight(vec3 N, vec3 ll) {
-  float skyF = pow(ll.x, 1.7), blkF = pow(ll.y, 1.5);
-  float ndl = max(0.0, dot(N, uSunDir));
-  vec3 outdoor = uAmbColor * (0.7 + 0.3 * N.y) + uSunColor * ndl;
-  vec3 hive = vec3(0.62, 0.95, 0.72) * (0.45 + 0.55 * ll.z);
-  vec3 light = outdoor * skyF * uDaylight + hive * blkF * (1.0 - 0.45 * skyF * uDaylight);
-  light += vec3(uMinLight) * (0.35 + 0.65 * ll.x);
-  float direct = clamp(skyF * uDaylight * 1.2, 0.0, 1.0);
-  return light * mix(0.78 + 0.22 * N.y, 1.0, direct * 0.85);
-}`;
-const VERT = /* glsl */`
-out vec3 vWorld;
-out vec3 vN;
-out vec2 vUv;
-out vec3 vObj;
-out vec3 vCol;
-void main() {
-  vec4 p = vec4(position, 1.0);
-  vec3 n = normal;
-  vObj = position;
-#ifdef USE_INSTANCING
-  p = instanceMatrix * p;
-  n = mat3(instanceMatrix) * n;
-#endif
-#ifdef USE_INSTANCING_COLOR
-  vCol = instanceColor;
-#else
-  vCol = vec3(1.0);
-#endif
-  vec4 w = modelMatrix * p;
-  vWorld = w.xyz;
-  vN = normalize(mat3(modelMatrix) * n);
-  vUv = uv;
-  gl_Position = projectionMatrix * viewMatrix * w;
-}`;
-const FRAG_IN = /* glsl */`
-precision highp float;
-in vec3 vWorld;
-in vec3 vN;
-in vec2 vUv;
-in vec3 vObj;
-in vec3 vCol;
-out vec4 fragColor;
-${GL_COMMON}`;
-// surfaces lit like the world: chitin (glossy black plates, a dim seam of light in each groove), bone, flesh, black metal,
-// wet sinew (twisted strands), a throat (rings closing inward), amber resin
-const LIT_FRAG = /* glsl */`${FRAG_IN}
-uniform vec3 uBase, uLL, uGlowC;
-uniform float uPat, uRib, uGloss, uGlowI;
-void main() {
-  if (vWorld.y > uCut) discard;
-  vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
-  vec3 V = normalize(cameraPosition - vWorld);
-  vec3 base = uBase * vCol;
-  float n = cNoise(vWorld.xz * 9.0 + vWorld.y * 7.0) * 0.6 + cNoise(vec2(vWorld.z, vWorld.y) * 23.0 + 1.3) * 0.4;
-  float t = fract(vUv.y * uRib);
-  float plate = smoothstep(0.0, 0.2, t) * smoothstep(1.0, 0.8, t);     // 1 on a rib, 0 in the groove between
-  float sh = 1.0, seam = 0.0, gloss = uGloss;
-  if (uPat < 0.5) {                                                  // chitin
-    sh = 0.5 + 0.5 * plate;
-    base *= 0.8 + 0.4 * n;
-    seam = (1.0 - smoothstep(0.0, 0.05, min(t, 1.0 - t))) * smoothstep(0.42, 0.62, n);
-    gloss *= 0.35 + 0.65 * plate;
-  } else if (uPat < 1.5) {                                           // bone: fine ribs, pores, yellowing in the grooves
-    sh = 0.72 + 0.28 * plate;
-    base = mix(base * vec3(0.86, 0.8, 0.62), base, plate);
-    base *= 1.0 - 0.35 * smoothstep(0.72, 0.8, cNoise(vWorld.xz * 61.0 + vWorld.y * 47.0));
-    base *= 0.9 + 0.2 * n;
-  } else if (uPat < 2.5) {                                           // flesh: raised veins, wet
-    float v1 = 1.0 - abs(cNoise(vec2(vWorld.x + vWorld.z, vWorld.y) * 6.0) * 2.0 - 1.0);
-    float v2 = 1.0 - abs(cNoise(vec2(vWorld.z - vWorld.x, vWorld.y) * 11.0 + 5.0) * 2.0 - 1.0);
-    float vein = pow(max(v1, v2 * 0.9), 7.0);
-    base = mix(base * (0.8 + 0.3 * n), base * vec3(1.5, 0.6, 0.75), vein);
-    sh = 0.85 + 0.15 * vein;
-  } else if (uPat < 3.5) {                                           // black metal: plates and scratches
-    vec2 g = fract(vUv * 5.0);
-    float edge = min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y));
-    sh = 0.75 + 0.25 * smoothstep(0.0, 0.06, edge);
-    base *= 0.85 + 0.3 * n;
-    seam = (1.0 - smoothstep(0.0, 0.025, edge)) * 0.35 * smoothstep(0.5, 0.7, n);
-  } else if (uPat < 4.5) {                                           // sinew: twisted glistening strands
-    float s = fract(vUv.y * uRib + vUv.x * 5.0);
-    float strand = smoothstep(0.0, 0.25, s) * smoothstep(1.0, 0.7, s);
-    sh = 0.55 + 0.45 * strand;
-    base *= 0.85 + 0.3 * n;
-  } else if (uPat < 5.5) {                                           // a throat: rings closing inward, dark at its heart
-    float r = length(vUv - 0.5) * 2.0;
-    float ring = 0.5 + 0.5 * sin(r * 30.0 + uTime * 1.4);
-    sh = (0.35 + 0.65 * ring) * smoothstep(0.0, 0.85, r);
-  } else {                                                           // amber resin: ribbed, glowing a little of itself
-    sh = 0.7 + 0.3 * plate;
-    base *= 0.85 + 0.3 * n;
-  }
-  vec3 light = worldLight(N, uLL);
-  vec3 L = normalize(vec3(0.3, 1.0, 0.25));
-  float spec = pow(max(0.0, dot(N, normalize(L + V))), 34.0) * gloss;
-  float rim = pow(1.0 - max(0.0, dot(N, V)), 3.0) * gloss * 0.3;
-  vec3 col = base * sh * light + (spec + rim) * (light * 0.9 + vec3(0.03, 0.04, 0.035));
-  if (uPat > 5.5) col += base * 0.16 * (0.5 + 0.5 * uLL.z);
-  col += uGlowC * (seam * uGlowI + pow(1.0 - max(0.0, dot(N, V)), 4.0) * 0.1 * pow(uLL.y, 1.5) * (0.3 + 0.7 * uLL.z));
-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
-  fragColor = vec4(col, 1.0);
-}`;
-// light that adds itself (additive): flat, or a soft disc on a quad (uSoft)
-const GLOW_FRAG = /* glsl */`${FRAG_IN}
-uniform vec3 uColor;
-uniform float uI, uSoft;
-void main() {
-  if (vWorld.y > uCut) discard;
-  float k = uI;
-  if (uSoft > 0.5) { float r = length(vUv - 0.5) * 2.0; k *= pow(clamp(1.0 - r, 0.0, 1.0), 1.7); }
-  k *= 1.0 - fogAmt(length(vWorld - cameraPosition)) * 0.92;
-  fragColor = vec4(uColor * vCol * k, 1.0);
-}`;
-// glass: lids, the bell, the vat - smoky, a fresnel sheen, a glint; mist drifting inside (world space: no seams)
-const GLASS_FRAG = /* glsl */`${FRAG_IN}
-uniform vec3 uLL, uTint, uMistC;
-uniform float uAlpha, uMist, uSide;
-void main() {
-  if (vWorld.y > uCut) discard;
-  vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
-  vec3 V = normalize(cameraPosition - vWorld);
-  float fres = pow(1.0 - abs(dot(N, V)), 2.5);
-  vec3 light = worldLight(N, uLL);
-  vec2 q = vec2(vWorld.x * 2.4 + vWorld.y * 1.3 + uTime * 0.12, vWorld.z * 2.4 - vWorld.y * 0.9 - uTime * 0.08);
-  float n = cNoise(q) * 0.55 + cNoise(q * 2.2 + 4.1) * 0.45;
-  float mist = uMist * smoothstep(0.28, 0.78, n);
-  vec3 L = normalize(vec3(0.3, 1.0, 0.25));
-  float spec = pow(max(0.0, dot(N, normalize(L + V))), 60.0);
-  vec3 col = uTint * (0.3 + light * 0.8) + vec3(0.55, 0.72, 0.64) * fres * (0.1 + light * 0.6) + spec * (0.12 + light);
-  col = mix(col, uMistC * (0.55 + 0.45 * light), clamp(mist, 0.0, 1.0));
-  float a = clamp(uAlpha + fres * 0.38 + mist * 0.55 + spec * 0.4, 0.0, 0.97) * (uSide < 0.5 ? 0.6 : 1.0);
-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
-  fragColor = vec4(col, a);
-}`;
-// a membrane: translucent, veined, lit from within (the chrysalis, the gland's skin, the throat sac, pods, the husk)
-const MEMB_FRAG = /* glsl */`${FRAG_IN}
-uniform vec3 uLL, uTint, uVeinC, uInnerC;
-uniform float uAlpha, uVein, uInner, uSide, uSeed;
-void main() {
-  if (vWorld.y > uCut) discard;
-  vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
-  vec3 V = normalize(cameraPosition - vWorld);
-  float fres = pow(1.0 - abs(dot(N, V)), 2.0);
-  vec3 p = vObj * 3.0 + uSeed;
-  float v1 = 1.0 - abs(cNoise(vec2(p.x + p.z, p.y) * 2.3) * 2.0 - 1.0);
-  float v2 = 1.0 - abs(cNoise(vec2(p.z - p.x, p.y) * 4.1 + 7.0) * 2.0 - 1.0);
-  float vein = pow(max(v1, v2 * 0.85), 9.0);
-  float n = cNoise(vec2(p.x * 3.0 + p.y, p.z * 3.0 - p.y) + uSeed);
-  vec3 light = worldLight(N, uLL);
-  vec3 col = uTint * (light * 0.9 + 0.05) * (0.8 + 0.4 * n);
-  col += uInnerC * uInner * (1.0 - fres * 0.75);
-  col = mix(col, uVeinC * (0.35 + 0.65 * uVein) + uVeinC * light * 0.3, vein * 0.85);
-  float a = clamp(uAlpha * (0.6 + 0.4 * fres) + vein * 0.2, 0.0, 0.98) * (uSide < 0.5 ? 0.7 : 1.0);
-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
-  fragColor = vec4(col, a);
-}`;
-// the Lumen Gland's fluid: blood swirling, gold plasma separating upward (faster while it draws), glowing of itself
-const GLAND_FRAG = /* glsl */`${FRAG_IN}
-uniform float uFlow, uI;
-void main() {
-  if (vWorld.y > uCut) discard;
-  vec3 p = normalize(vObj);
-  float ang = atan(p.z, p.x);
-  float sp = 0.22 + 0.8 * uFlow;
-  float sw = cNoise(vec2(ang * 2.5 + uTime * sp + p.y * 2.0, p.y * 3.0 - uTime * 0.15)) * 0.6
-           + cNoise(vec2(ang * 5.0 - uTime * sp * 1.3, p.y * 6.0 + 2.0)) * 0.4;
-  float sep = smoothstep(-0.05, 0.45, p.y + (sw - 0.5) * 0.9);
-  vec3 blood = vec3(0.4, 0.015, 0.04) * (0.5 + 1.0 * sw);
-  vec3 gold = vec3(1.0, 0.8, 0.32) * (0.8 + 0.7 * sw);
-  vec3 col = mix(blood, gold, sep * (0.3 + 0.7 * uFlow)) * uI;
-  col *= 1.0 - fogAmt(length(vWorld - cameraPosition)) * 0.9;
-  fragColor = vec4(col, 0.72);
-}`;
-// amber resin round a cocoon's occupant: an opening for her face (uFace), mineral veins creeping with the growth
-const RESIN_FRAG = /* glsl */`${FRAG_IN}
-uniform vec3 uLL, uHole, uVeinC;
-uniform vec4 uFace;
-uniform float uGrow, uSide, uSeed, uI;
-void main() {
-  if (vWorld.y > uCut) discard;
-  float lip = 0.0;
-  if (uFace.w > 0.5) {
-    vec3 dd = (vWorld - uFace.xyz) / uHole;
-    float e = dot(dd, dd);
-    if (e < 1.0) discard;
-    lip = 1.0 - smoothstep(1.0, 1.7, e);
-  }
-  vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
-  vec3 V = normalize(cameraPosition - vWorld);
-  float fres = pow(1.0 - abs(dot(N, V)), 2.2);
-  vec3 p = vObj * 2.6 + uSeed;
-  float n = cNoise(vec2(p.x + p.z, p.y) * 3.0) * 0.6 + cNoise(vec2(p.z - p.x, p.y) * 7.0 + 3.0) * 0.4;
-  float v = 1.0 - abs(cNoise(vec2(p.x * 1.7 + p.z, p.y * 1.3 - uTime * 0.02)) * 2.0 - 1.0);
-  float vein = pow(v, 10.0) * smoothstep(0.0, 1.0, uGrow * 1.4 - (vObj.y - 0.1) * 0.35);
-  vec3 light = worldLight(N, uLL);
-  vec3 amber = vec3(0.86, 0.5, 0.13) * (0.7 + 0.45 * n);
-  vec3 L = normalize(vec3(0.3, 1.0, 0.25));
-  float spec = pow(max(0.0, dot(N, normalize(L + V))), 50.0);
-  vec3 col = amber * (light * 0.85 + 0.14 * uI) + spec * (0.1 + light * 0.8) + vec3(1.0, 0.75, 0.35) * fres * 0.12 * uI;
-  col = mix(col, uVeinC * (0.5 + 0.5 * uI), vein * 0.8);
-  col = mix(col, amber * 0.28 * (light + 0.1), lip * 0.7);
-  float a = clamp(0.78 + fres * 0.2 + vein * 0.2 + lip * 0.2, 0.0, 0.98) * (uSide < 0.5 ? 0.75 : 1.0);
-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
-  fragColor = vec4(col, a);
-}`;
-// crystals and gems: flat facets, lit, glowing a little of themselves
-const CRYST_FRAG = /* glsl */`${FRAG_IN}
-uniform vec3 uLL, uColor;
-uniform float uI;
-void main() {
-  if (vWorld.y > uCut) discard;
-  vec3 N = normalize(cross(dFdx(vWorld), dFdy(vWorld)));
-  vec3 V = normalize(cameraPosition - vWorld);
-  if (dot(N, V) < 0.0) N = -N;
-  vec3 c = uColor * vCol;
-  vec3 light = worldLight(N, uLL);
-  float facet = 0.5 + 0.5 * abs(dot(N, normalize(vec3(0.45, 0.8, 0.3))));
-  vec3 L = normalize(vec3(0.3, 1.0, 0.25));
-  float spec = pow(max(0.0, dot(N, normalize(L + V))), 24.0);
-  vec3 col = c * (0.15 + 0.85 * light) * facet + c * 0.45 * uI + spec * (0.2 + light) * 0.8;
-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
-  fragColor = vec4(col, 1.0);
-}`;
-// a belt's tread: chitin slats carried the way the belt goes (uScroll), a dim chevron of light on every other slat
-const TREAD_FRAG = /* glsl */`${FRAG_IN}
-uniform vec3 uLL, uGlowC;
-uniform float uGlowI, uScroll;
-void main() {
-  if (vWorld.y > uCut) discard;
-  float s = (vUv.y - uScroll) * 4.0;
-  float f = fract(s);
-  float slat = smoothstep(0.0, 0.1, f) * smoothstep(1.0, 0.8, f);
-  float side = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
-  float n = cNoise(vec2(vUv.x * 13.0, floor(s) * 3.7));
-  vec3 base = mix(vec3(0.02, 0.024, 0.022), vec3(0.075, 0.09, 0.08) * (0.8 + 0.4 * n), slat) * mix(0.45, 1.0, side);
-  vec3 light = worldLight(vec3(0.0, 1.0, 0.0), uLL);
-  vec3 V = normalize(cameraPosition - vWorld);
-  float spec = pow(max(0.0, dot(vec3(0.0, 1.0, 0.0), normalize(normalize(vec3(0.3, 1.0, 0.25)) + V))), 30.0) * slat;
-  float cx = abs(vUv.x - 0.5);
-  float ch = fract(vUv.y - uScroll);
-  float chev = (1.0 - smoothstep(0.012, 0.03, abs(ch - 0.62 + cx * 0.9))) * (1.0 - smoothstep(0.17, 0.19, cx));
-  vec3 col = base * light + spec * (light * 0.8 + 0.02) + uGlowC * chev * uGlowI;
-  col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
-  fragColor = vec4(col, 1.0);
-}`;
-// a drawing of light: memory panes (a cell of the picture atlas), the dais's glyph rings
-const TEX_FRAG = /* glsl */`${FRAG_IN}
-uniform sampler2D uTex;
-uniform vec4 uCell;
-uniform vec3 uColor;
-uniform float uI, uPane;
-void main() {
-  if (vWorld.y > uCut) discard;
-  float a = texture(uTex, uCell.xy + vUv * uCell.zw).a;
-  float edge = uPane * smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x) * smoothstep(0.0, 0.12, vUv.y) * smoothstep(1.0, 0.88, vUv.y);
-  float k = (a * 0.95 + 0.16 * edge) * uI * (1.0 - fogAmt(length(vWorld - cameraPosition)) * 0.92);
-  fragColor = vec4(uColor * k, 1.0);
-}`;
-// soft points of light (the memory cloud, the vine's drops): colour and size per point
-const PTS_VERT = /* glsl */`
-in vec3 color;
-in float size;
-uniform float uSize, uPx;
-out vec3 vC;
-out vec3 vWorld;
-void main() {
-  vec4 w = modelMatrix * vec4(position, 1.0);
-  vWorld = w.xyz;
-  vec4 mv = viewMatrix * w;
-  vC = color;
-  gl_PointSize = max(1.0, uSize * size * uPx / max(0.1, -mv.z));
-  gl_Position = projectionMatrix * mv;
-}`;
-const PTS_FRAG = /* glsl */`
-precision highp float;
-in vec3 vC;
-in vec3 vWorld;
-out vec4 fragColor;
-uniform float uFogNear, uFogFar, uHaze, uCut, uI;
-uniform vec3 uColor;
-float fogAmt(float d) { return max((1.0 - exp(-d * uHaze)) * 0.88, smoothstep(uFogNear, uFogFar, d)); }
-void main() {
-  if (vWorld.y > uCut) discard;
-  float r = length(gl_PointCoord - 0.5) * 2.0;
-  float k = pow(clamp(1.0 - r, 0.0, 1.0), 1.5) * uI * (1.0 - fogAmt(length(vWorld - cameraPosition)) * 0.92);
-  fragColor = vec4(uColor * vC * k, 1.0);
-}`;
-
-// Before each draw: the per-device values of a shared material (the light where it stands, the glow, the face to leave
-// open...) from the mesh's `userData.dv`, the material's defaults for whatever it leaves out
-function APPLY(renderer, scene, camera, geometry, material) {
-  const u = material.uniforms, per = material.userData && material.userData.per;
-  if (!u || !per) return;
-  const d = this.userData.dv;
-  for (const k in per) { const t = u[k]; if (t) t.value = d && d[k] !== undefined ? d[k] : per[k]; }
-  material.uniformsNeedUpdate = true;
-}
-
-// ------------------------------------------------------------------------------------------------- geometry kit (metres)
-const V3 = (p) => new THREE.Vector3(p[0], p[1], p[2]);
-function xf(g, pos = [0, 0, 0], rot = [0, 0, 0], scl = [1, 1, 1]) {
-  g.applyMatrix4(new THREE.Matrix4().compose(V3(pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(rot[0], rot[1], rot[2])), V3(scl)));
-  return g;
-}
-// texture coordinates in metres (the rib patterns keep one pitch on every part)
-function uvm(g, su, sv) {
-  const a = g.attributes.uv;
-  if (a) for (let i = 0; i < a.count; i++) a.setXY(i, a.getX(i) * su, a.getY(i) * sv);
-  return g;
-}
-function box(w, h, d, pos, rot) {
-  const g = new THREE.BoxGeometry(w, h, d), a = g.attributes.uv;
-  const sz = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];                 // +x -x +y -y +z -z
-  for (let i = 0; i < a.count; i++) { const f = sz[Math.floor(i / 4)] || [1, 1]; a.setXY(i, a.getX(i) * f[0], a.getY(i) * f[1]); }
-  return xf(g, pos, rot);
-}
-const cyl = (rt, rb, h, seg, pos, rot, open = false, ts = 0, tl = TAU) =>
-  xf(uvm(new THREE.CylinderGeometry(rt, rb, h, seg, 1, open, ts, tl), TAU * Math.max(rt, rb), h), pos, rot);
-const sph = (r, pos, scl, ws = 12, hs = 9) => xf(uvm(new THREE.SphereGeometry(r, ws, hs), TAU * r, Math.PI * r), pos, [0, 0, 0], scl);
-const torus = (r, t, pos, rot, rs = 6, ts = 24, arc = TAU) => xf(uvm(new THREE.TorusGeometry(r, t, rs, ts, arc), r * arc, TAU * t), pos, rot);
-function lathe(profile, seg = 20) {
-  const pts = profile.map((p) => new THREE.Vector2(p[0], p[1]));
-  let len = 0, rmax = 0;
-  for (let i = 1; i < pts.length; i++) len += pts[i].distanceTo(pts[i - 1]);
-  for (const p of pts) rmax = Math.max(rmax, p.x);
-  return uvm(new THREE.LatheGeometry(pts, seg), TAU * rmax, len);
-}
-// a tube along a smooth path: r0 -> r1 (or r(t)), knuckles every `knot` metres (bone), caps to close the ends
-function tube(pts, r0, r1 = r0, o = {}) {
-  const curve = new THREE.CatmullRomCurve3(pts.map(V3), false, 'centripetal');
-  const len = curve.getLength();
-  const segs = o.segs || Math.max(4, Math.min(64, Math.round(len * 12)));
-  const radial = o.radial || 7;
-  const fr = curve.computeFrenetFrames(segs, false);
-  const P = new THREE.Vector3();
-  const pos = [], nor = [], uv = [], idx = [];
-  const rOf = (t) => {
-    let r = typeof r0 === 'function' ? r0(t) : r0 + (r1 - r0) * t;
-    if (o.knot) r *= 1 + 0.16 * Math.pow(Math.max(0, Math.cos(t * len / o.knot * TAU)), 10);
-    return r;
-  };
-  const rr = typeof r0 === 'function' ? r0(0.5) : Math.max(r0, r1);
-  for (let i = 0; i <= segs; i++) {
-    const t = i / segs, r = rOf(t), N = fr.normals[i], B = fr.binormals[i];
-    curve.getPointAt(t, P);
-    for (let j = 0; j <= radial; j++) {
-      const a = j / radial * TAU, ca = Math.cos(a), sa = Math.sin(a);
-      const nx = ca * N.x + sa * B.x, ny = ca * N.y + sa * B.y, nz = ca * N.z + sa * B.z;
-      pos.push(P.x + nx * r, P.y + ny * r, P.z + nz * r);
-      nor.push(nx, ny, nz);
-      uv.push(j / radial * TAU * rr, t * len);
-    }
-  }
-  for (let i = 0; i < segs; i++) for (let j = 0; j < radial; j++) {
-    const a = i * (radial + 1) + j, b = a + radial + 1;
-    idx.push(a, a + 1, b, b, a + 1, b + 1);
-  }
-  if (o.cap) {
-    for (const [i, s] of [[0, -1], [segs, 1]]) {
-      const T = fr.tangents[i], c = pos.length / 3;
-      curve.getPointAt(i / segs, P);
-      pos.push(P.x, P.y, P.z); nor.push(T.x * s, T.y * s, T.z * s); uv.push(0, 0);
-      const r = rOf(i / segs), N = fr.normals[i], B = fr.binormals[i];
-      for (let j = 0; j <= radial; j++) {
-        const a = j / radial * TAU, ca = Math.cos(a), sa = Math.sin(a);
-        pos.push(P.x + (ca * N.x + sa * B.x) * r, P.y + (ca * N.y + sa * B.y) * r, P.z + (ca * N.z + sa * B.z) * r);
-        nor.push(T.x * s, T.y * s, T.z * s); uv.push(ca * r, sa * r);
-      }
-      for (let j = 0; j < radial; j++) { if (s > 0) idx.push(c, c + 1 + j, c + 2 + j); else idx.push(c, c + 2 + j, c + 1 + j); }
-    }
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx);
-  return g;
-}
-// one geometry from many (position, normal, uv; the parts disposed)
-function merge(list) {
-  list = list.filter(Boolean);
-  let nv = 0, ni = 0;
-  for (const g of list) { nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
-  const pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), uv = new Float32Array(nv * 2);
-  const idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
-  let vo = 0, io = 0;
-  for (const g of list) {
-    const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv;
-    pos.set(p.array, vo * 3);
-    if (n) nor.set(n.array, vo * 3);
-    if (u) uv.set(u.array, vo * 2);
-    if (g.index) { const a = g.index.array; for (let i = 0; i < a.length; i++) idx[io + i] = a[i] + vo; io += a.length; }
-    else { for (let i = 0; i < p.count; i++) idx[io + i] = vo + i; io += p.count; }
-    vo += p.count;
-    g.dispose();
-  }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
-  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  g.setIndex(new THREE.BufferAttribute(idx, 1));
-  g.computeBoundingSphere();
-  return g;
-}
-// a mirrored pair (x -> -x): ribs on both sides
-const pair = (fn) => [fn(1), fn(-1)];
-// a point on an upright ellipsoid (polar angle from the top, azimuth from +x toward +z)
-const ell = (c, r, pol, az) => [c[0] + r[0] * Math.sin(pol) * Math.cos(az), c[1] + r[1] * Math.cos(pol), c[2] + r[2] * Math.sin(pol) * Math.sin(az)];
-
-// ------------------------------------------------------------------------------------------------- canvas pictures
-const hasDoc = () => typeof document !== 'undefined' && !!document.createElement;
-function canvasTex(w, h, draw) {
-  if (!hasDoc()) return null;
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  const g = c.getContext && c.getContext('2d');
-  if (!g) return null;
-  draw(g, w, h);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-// what a memory loom draws out of her, one 64-pixel cell each (white strokes: the material tints them)
-const PANES = ['town', 'face', 'road', 'map', 'home', 'kin', 'river', 'blur'];
-function paneAtlas() {
-  return canvasTex(512, 64, (g) => {
-    g.strokeStyle = '#fff'; g.fillStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round';
-    const cell = (i, fn) => { g.save(); g.translate(i * 64, 0); g.beginPath(); fn(); g.restore(); };
-    cell(0, () => {                                           // a town's roofs
-      g.lineWidth = 3;
-      for (const [x, w, h] of [[6, 16, 14], [20, 20, 20], [38, 18, 12], [48, 12, 18]]) {
-        g.moveTo(x, 52); g.lineTo(x, 52 - h); g.lineTo(x + w / 2, 52 - h - 9); g.lineTo(x + w, 52 - h); g.lineTo(x + w, 52);
-      }
-      g.moveTo(4, 52); g.lineTo(60, 52); g.stroke();
-      g.fillRect(27, 40, 5, 6); g.fillRect(42, 44, 4, 5);
-    });
-    cell(1, () => {                                           // a face
-      g.lineWidth = 3; g.ellipse(32, 31, 15, 19, 0, 0, TAU); g.stroke();
-      g.beginPath(); g.arc(26, 28, 2.4, 0, TAU); g.arc(38, 28, 2.4, 0, TAU); g.fill();
-      g.beginPath(); g.lineWidth = 2.5; g.moveTo(26, 40); g.quadraticCurveTo(32, 43, 38, 40); g.stroke();
-      g.beginPath(); g.moveTo(17, 22); g.quadraticCurveTo(32, 5, 47, 22); g.stroke();
-    });
-    cell(2, () => {                                           // a road running away to the hills
-      g.lineWidth = 3; g.moveTo(14, 60); g.lineTo(30, 22); g.moveTo(50, 60); g.lineTo(34, 22); g.stroke();
-      g.beginPath(); g.lineWidth = 2; for (let y = 54; y > 26; y -= 9) { g.moveTo(32, y); g.lineTo(32, y - 4); } g.stroke();
-      g.beginPath(); g.lineWidth = 2.5; g.moveTo(2, 24); g.quadraticCurveTo(16, 10, 30, 22); g.quadraticCurveTo(46, 8, 62, 22); g.stroke();
-    });
-    cell(3, () => {                                           // a folded map with a route
-      g.lineWidth = 3; g.moveTo(6, 14); g.lineTo(22, 8); g.lineTo(42, 14); g.lineTo(58, 8); g.lineTo(58, 52); g.lineTo(42, 58);
-      g.lineTo(22, 52); g.lineTo(6, 58); g.closePath(); g.moveTo(22, 8); g.lineTo(22, 52); g.moveTo(42, 14); g.lineTo(42, 58); g.stroke();
-      g.beginPath(); g.lineWidth = 2; g.setLineDash([3, 4]); g.moveTo(12, 46); g.quadraticCurveTo(28, 20, 50, 30); g.stroke(); g.setLineDash([]);
-      g.beginPath(); g.arc(50, 30, 3, 0, TAU); g.fill();
-    });
-    cell(4, () => {                                           // a house: home
-      g.lineWidth = 3; g.moveTo(12, 56); g.lineTo(12, 30); g.lineTo(32, 12); g.lineTo(52, 30); g.lineTo(52, 56); g.closePath(); g.stroke();
-      g.beginPath(); g.rect(27, 40, 10, 16); g.rect(17, 34, 7, 7); g.rect(40, 34, 7, 7); g.stroke();
-      g.beginPath(); g.moveTo(42, 20); g.lineTo(42, 12); g.lineTo(47, 12); g.lineTo(47, 25); g.stroke();
-    });
-    cell(5, () => {                                           // two faces side by side: kin, friends
-      g.lineWidth = 2.5; g.ellipse(22, 30, 10, 13, 0, 0, TAU); g.moveTo(52, 32); g.ellipse(42, 32, 10, 13, 0, 0, TAU); g.stroke();
-      g.beginPath(); for (const [x, y] of [[19, 28], [25, 28], [39, 30], [45, 30]]) { g.moveTo(x + 1.6, y); g.arc(x, y, 1.6, 0, TAU); } g.fill();
-    });
-    cell(6, () => {                                           // a river under hills
-      g.lineWidth = 3; g.moveTo(2, 40); g.bezierCurveTo(16, 30, 26, 50, 40, 40); g.bezierCurveTo(50, 33, 56, 44, 62, 40);
-      g.moveTo(2, 50); g.bezierCurveTo(16, 40, 26, 60, 40, 50); g.bezierCurveTo(50, 43, 56, 54, 62, 50); g.stroke();
-      g.beginPath(); g.lineWidth = 2.5; g.moveTo(4, 26); g.lineTo(18, 12); g.lineTo(30, 24); g.lineTo(42, 10); g.lineTo(60, 26); g.stroke();
-    });
-    cell(7, () => {                                           // a blur: something she will not give up
-      for (let k = 0; k < 4; k++) { g.beginPath(); g.globalAlpha = 0.25 + k * 0.12; g.lineWidth = 6 - k; g.arc(32, 32, 20 - k * 5, k, k + 4.2); g.stroke(); }
-      g.globalAlpha = 1;
-    });
-  });
-}
-// the dais's glyphs: angular marks, no letters (deterministic)
-function glyphStrip() {
-  return canvasTex(1024, 64, (g) => {
-    const r = seeded(7731);
-    g.strokeStyle = '#fff'; g.lineWidth = 3.2; g.lineCap = 'square';
-    for (let i = 0; i < 24; i++) {
-      const x0 = i * 42.6 + 8;
-      g.beginPath();
-      let x = x0 + r() * 22, y = 10 + r() * 12;
-      g.moveTo(x, y);
-      for (let k = 0; k < 4; k++) { x = x0 + r() * 26; y = 8 + r() * 46; if (r() < 0.3) g.moveTo(x, y); else g.lineTo(x, y); }
-      g.stroke();
-      g.beginPath(); g.arc(x0 + 13, 32, 3 + r() * 3, 0, TAU * (0.4 + r() * 0.6)); g.stroke();
-    }
-    g.globalAlpha = 0.6; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 4); g.lineTo(1024, 4); g.moveTo(0, 60); g.lineTo(1024, 60); g.stroke();
-  });
-}
 
 // ------------------------------------------------------------------------------------------------- the kinds
 // Each kind, in its own frame (origin at the anchor cell's centre on its floor, +x its side, -z the way it faces):
@@ -665,7 +136,6 @@ KIND.berth = {
 };
 
 // --- frame: an upright ribcage of black chitin round her, cuffs at wrists and ankles, the Lumen Gland above, the chute
-const GLAND_C = [0, 2.55, 0.10], GLAND_R = [0.27, 0.31, 0.27];
 KIND.frame = {
   at: [0, 1.3, 0],
   parts() {
@@ -771,8 +241,6 @@ KIND.frame = {
 };
 
 // --- cocoon: a man-high shell of amber resin round her, an opening for the face, crystals budding
-const COCOON = [[0.0, 0.0], [0.36, 0.02], [0.44, 0.25], [0.47, 0.6], [0.47, 1.05], [0.46, 1.35], [0.4, 1.58], [0.35, 1.8], [0.29, 1.97],
-  [0.17, 2.09], [0.0, 2.14]];
 KIND.cocoon = {
   at: [0, 1.0, 0],
   parts() {
@@ -861,7 +329,6 @@ KIND.cocoon = {
 };
 
 // --- loom: a desk of fused bone and black metal at A+d, graft sleeves over her forearms, tendril-arms above, a tray
-const LOOM_BASES = [[-0.24, 1.93, -0.88], [0, 2.02, -0.86], [0.24, 1.93, -0.88]];
 KIND.loom = {
   at: [0, 0.9, -0.5],
   parts() {
@@ -950,19 +417,22 @@ KIND.loom = {
   },
 };
 
-// --- memory: a bone stalk cupping the chair, the needle halo, a lens ring before her eyes, a cloud of light with memories
-const HALO_C = [0, 1.62, 0.05];
+// --- memory: a bone stalk cupping the chair, the halo whose fine contact filaments rest on her hair (tether.js draws them:
+// nothing pierces her), a lens ring before her eyes, a cloud of light with memories
 KIND.memory = {
   at: [0, 1.25, 0],
   parts() {
     const bone = [], chitin = [];
-    bone.push(tube([[0, 0.12, 0.56], [0, 0.9, 0.63], [0, 1.6, 0.53], [0, 1.96, 0.3], [0, 1.93, 0.08]], 0.065, 0.04, { knot: 0.2, radial: 8 }));
+    // the stalk: up behind the chair and over her head, clear of it, to the halo's arms
+    bone.push(tube([[0, 0.12, 0.56], [0, 0.9, 0.64], [0, 1.6, 0.6], [0, 1.98, 0.33], [0, 1.93, 0.08]], 0.065, 0.04, { knot: 0.2, radial: 8 }));
     for (const x of [-0.3, -0.1, 0.1, 0.3]) {                              // fingers cupping the chair's back: a hand
-      bone.push(tube([[x * 0.8, 0.45, 0.5], [x * 1.15, 0.95, 0.52], [x * 1.4, 1.3, 0.38], [x * 1.45, 1.42, 0.2]], 0.045, 0.02, { knot: 0.13 }));
+      // (the inner two end behind her head, never over or into it; the outer two curl forward beside it)
+      bone.push(tube(Math.abs(x) < 0.2 ? [[x * 0.8, 0.45, 0.5], [x * 1.15, 0.95, 0.56], [x * 1.3, 1.22, 0.66], [x * 1.35, 1.33, 0.66]]
+        : [[x * 0.8, 0.45, 0.5], [x * 1.15, 0.95, 0.52], [x * 1.4, 1.3, 0.38], [x * 1.45, 1.42, 0.2]], 0.045, 0.02, { knot: 0.13 }));
     }
     bone.push(tube([[0.42, 0.5, 0.25], [0.55, 0.85, 0.05], [0.5, 1.05, -0.15]], 0.045, 0.022, { knot: 0.12 }));   // the thumb
     bone.push(torus(0.3, 0.024, HALO_C, [Math.PI / 2, 0, 0], 6, 36));
-    for (let k = 0; k < 10; k++) {                                         // the needles' sockets (tether.js draws the needles)
+    for (let k = 0; k < 10; k++) {                                         // the filaments' roots (tether.js draws the filaments)
       const a = k / 10 * TAU;
       chitin.push(sph(0.022, [HALO_C[0] + Math.cos(a) * 0.3, HALO_C[1] - 0.01, HALO_C[2] + Math.sin(a) * 0.3], [1, 1.4, 1], 6, 5));
     }
@@ -1041,8 +511,6 @@ KIND.memory = {
 };
 
 // --- cradle: a grey-green membrane chrysalis on fleshy cords from the ceiling, swaying, lit from within (lavender)
-const CHRYS = [[0.0, -1.98], [0.14, -2.02], [0.33, -2.25], [0.48, -2.6], [0.55, -3.0], [0.55, -3.35], [0.48, -3.75], [0.32, -4.08], [0.12, -4.32],
-  [0.0, -4.4]];
 KIND.cradle = {
   at: [0, -3.2, 0],
   low: -4.4,
@@ -1088,7 +556,6 @@ KIND.cradle = {
 };
 
 // --- organ: a ribbed back plate she is fused to, bone pipes rising high behind, a throat sac swelling with the hum
-const PIPES = [[-0.5, 6.3, 0.07], [-0.26, 7.9, 0.09], [0, 9.0, 0.11], [0.26, 7.7, 0.09], [0.5, 6.0, 0.07]];
 KIND.organ = {
   at: [0, 1.6, 0.2],
   parts() {
@@ -1154,7 +621,6 @@ KIND.organ = {
 };
 
 // --- dynamo: a great wheel of black ribs and membrane turning about the axle, a coil at the hub throwing green arcs
-const WHEEL_R = 3.5, WHEEL_W = 1.25, WHEEL_C = [0, 0.5, 0];
 KIND.dynamo = {
   at: [0, -1.0, 0],
   low: -3.3,
@@ -1253,10 +719,12 @@ KIND.dynamo = {
   },
 };
 
-// --- maw: an arch of fused ribs like a jaw (3 wide, 4 high), feelers sweeping when busy, a throat of pale light
-const ARCH = (z, k = 1) => [[-1.45, 0, z], [-1.52 * k, 1.3, z], [-1.25 * k, 2.7, z], [-0.62 * k, 3.7, z], [0, 4.0, z], [0.62 * k, 3.7, z], [1.25 * k, 2.7, z],
-  [1.52 * k, 1.3, z], [1.45, 0, z]];
+// --- maw: an arch of fused ribs like a jaw (3 wide, 4 high), a throat of pale light behind; nothing in it reaches for
+// her - what is in her pockets goes into the tray of black chitin at her right (MAW_TRAY), a pale band of light scans her
+// while it works, and the band of chitin it closes round her left wrist is hers to wear while she is the hive's (the
+// snapshot's `band`, drawn with her own gear by person.js), not a part of the arch
 const archAt = (z, t, k = 1) => { const c = new THREE.CatmullRomCurve3(ARCH(z, k).map(V3), false, 'centripetal'); return c.getPointAt(t); };
+const MAW_TRAY = [0.92, 0.95, -0.26];     // the tray's dish: its middle (a hand's reach from where she stands, never at her)
 KIND.maw = {
   at: [0, 1.8, 0],
   parts() {
@@ -1274,6 +742,10 @@ KIND.maw = {
     }
     for (const s of [1, -1]) chitin.push(box(0.36, 0.1, 1.1, [s * 1.45, 0.05, 0]));
     flesh.push(tube(ARCH(0.5, 1.0), 0.06, 0.06, { radial: 6, segs: 60 }));
+    // the tray: a shallow dish of black chitin on a knuckled stalk of bone grown from the arch's foot
+    const [tx, ty, tz] = MAW_TRAY;
+    chitin.push(xf(lathe([[0, -0.05], [0.12, -0.045], [0.19, -0.015], [0.2, 0.03], [0.17, 0.0], [0.1, -0.02], [0, -0.025]], 20), [tx, ty, tz]));
+    bone.push(tube([[1.3, 0.1, -0.05], [1.12, 0.45, -0.12], [tx + 0.08, ty - 0.3, tz], [tx, ty - 0.05, tz]], 0.05, 0.03, { knot: 0.12, radial: 6 }));
     return { base: { bone, chitin, flesh } };
   },
   build(D, dev, v) {
@@ -1287,10 +759,12 @@ KIND.maw = {
     v.scan = D._mesh(S.g.unitBox, S.m.glow, v.scanDv, v.grp);
     v.sheetDv = { uColor: dev.u.uGlowC, uI: 0 };
     v.sheet = D._mesh(S.g.quad, S.m.glowSoft, v.sheetDv, v.grp);
-    // fourteen feelers hanging from the middle rib, four segments each
-    v.feel = D._inst(S.g.unitCyl, S.m.sinew, dev.u, 14 * 5, v.att);
-    v.roots = [];
-    for (let i = 0; i < 14; i++) v.roots.push(archAt(0.0, 0.12 + i / 13 * 0.76, 0.97));
+    // the tray's pale light: what it took from her pockets lies in it while the arch works
+    v.trayDv = { uColor: rawCol(0.85, 0.95, 0.9), uI: 0 };
+    v.tray = D._mesh(S.g.disc, S.m.glowSoft, v.trayDv, v.grp);
+    v.tray.position.set(MAW_TRAY[0], MAW_TRAY[1] - 0.012, MAW_TRAY[2]);
+    v.tray.rotation.x = -Math.PI / 2;
+    v.tray.scale.setScalar(0.16);
     v.busy = 0;
   },
   frame(D, dev, v, f) {
@@ -1308,35 +782,21 @@ KIND.maw = {
     v.sheet.scale.set(sw * 1.1, 1.0, 1);
     v.scanDv.uI = toward(v.scanDv.uI, 1.2 * v.busy * dev.glowK, 0.2);
     v.sheetDv.uI = toward(v.sheetDv.uI, 0.18 * v.busy * dev.glowK, 0.2);
-    v.feel.visible = f.full;
-    if (!f.full) return;
-    const M = D._m, a = D._v[0], b = D._v[1], dir = D._v[2];
-    let n = 0;
-    for (let i = 0; i < v.roots.length; i++) {
-      const r = v.roots[i];
-      a.copy(r);
-      // hanging down and in toward the passage; sweeping (when busy) as a wave running along the jaw
-      const sweep = Math.sin(f.t * 2.2 - i * 0.55) * 0.55 * v.busy + Math.sin(f.t * 0.6 + i * 1.3) * 0.06;
-      const inward = -Math.sign(r.x || 1);
-      for (let s = 0; s < 5; s++) {
-        const ang = -Math.PI / 2 + inward * (0.2 + 0.1 * s) + sweep * (s + 1) / 5;
-        dir.set(Math.cos(ang), Math.sin(ang), Math.sin(f.t * 1.7 + i + s * 0.6) * 0.45 * v.busy).normalize();
-        b.copy(a).addScaledVector(dir, 0.24 - s * 0.025);
-        D._spanM(M, D._toWorld(dev, D._v[3].copy(a)), D._toWorld(dev, D._v[4].copy(b)), 0.028 - s * 0.005);
-        v.feel.setMatrixAt(n++, M);
-        a.copy(b);
-      }
-    }
-    v.feel.instanceMatrix.needsUpdate = true;
+    v.trayDv.uI = toward(v.trayDv.uI, (0.06 + 0.3 * v.busy) * dev.glowK * DP.pulseWave(dev.ph * 0.5), 0.2);
   },
 };
 
-// --- echo: a tall bell of dark glass over her, kneeling; a ribbed probe at her throat
-const BELL = [[0.7, 0.04], [0.69, 0.5], [0.64, 1.3], [0.56, 1.75], [0.42, 2.02], [0.24, 2.16], [0.0, 2.2]];
+// --- echo: a tall bell of dark glass over a low bone bench; she sits upright on it (poses.js), and a resonator plate on a
+// jointed arm from the bell's crown rests at the side of her jaw - never at her throat, nothing at her mouth
+const ECHO_FLOOR = 0.0625;                 // the anchor's carpet: where her soles are (Kind.body_at)
+const ECHO_TOP = ECHO_FLOOR + ECHO_SEAT;   // the bench's top, under her (poses.js seats her at ECHO_SEAT over her soles)
+// the plate on her head (her head's own frame, skin pixels: +x her right, -z her face, y up from the head's base): at the
+// side of the jaw, and the arm's end behind it
+const PLATE_AT = [4.4, 1.25, -1.9], PLATE_BACK = [5.6, 1.45, -1.6];
 KIND.echo = {
   at: [0, 1.0, 0],
   parts() {
-    const chitin = [];
+    const chitin = [], bone = [];
     chitin.push(torus(0.72, 0.065, [0, 0.07, 0], [Math.PI / 2, 0, 0], 7, 36));
     chitin.push(cyl(0.2, 0.27, 0.16, 12, [0, 2.21, 0]));
     chitin.push(tube([[0, 2.29, 0], [0, 2.45, 0.02], [0.05, 2.6, 0.1]], 0.05, 0.015));
@@ -1344,7 +804,15 @@ KIND.echo = {
       const a = k / 8 * TAU + 0.2;
       chitin.push(tube(BELL.slice(0, 6).map(([r, y]) => [Math.cos(a) * (r + 0.02), y, Math.sin(a) * (r + 0.02)]), 0.022, 0.03, { radial: 5 }));
     }
-    return { base: { chitin } };
+    // the low bench: a slab of bone (its top ECHO_TOP, under her hips and the backs of her legs, clear of her calves),
+    // ribbed underneath, on four knuckled legs splayed to the carpet
+    bone.push(box(0.54, 0.045, 0.3, [0, ECHO_TOP - 0.0225, -0.03]));
+    for (const z of [-0.14, -0.03, 0.08]) bone.push(tube([[-0.25, ECHO_TOP - 0.05, z], [0, ECHO_TOP - 0.075, z], [0.25, ECHO_TOP - 0.05, z]], 0.016, 0.016, { radial: 5 }));
+    for (const [x, z] of [[0.21, -0.14], [-0.21, -0.14], [0.21, 0.08], [-0.21, 0.08]]) {
+      bone.push(tube([[x, ECHO_TOP - 0.04, z], [x * 1.06, (ECHO_TOP + ECHO_FLOOR) / 2, z * 1.1], [x * 1.12, ECHO_FLOOR + 0.01, z * 1.2]], 0.028, 0.022, { knot: 0.07, cap: true }));
+    }
+    for (const s of [1, -1]) bone.push(tube([[s * 0.225, ECHO_FLOOR + 0.07, -0.155], [s * 0.225, ECHO_FLOOR + 0.07, 0.095]], 0.012, 0.012, { radial: 5 }));
+    return { base: { chitin, bone } };
   },
   build(D, dev, v) {
     const S = D.S;
@@ -1353,8 +821,12 @@ KIND.echo = {
     v.voiceDv = { uColor: dev.u.uGlowC, uI: 0 };
     v.voice = D._mesh(S.g.ring, S.m.glow, v.voiceDv, v.grp);
     v.voiceT = 0;
-    v.probe = D._inst(S.g.unitCyl, S.m.chitin, dev.u, 3, v.att);
-    v.probe.visible = false;
+    // the resonator plate and its arm (placed at her jaw every frame)
+    v.arm = D._inst(S.g.unitCyl, S.m.chitin, dev.u, 3, v.att);
+    v.plate = D._mesh(S.g.plate, S.m.chitin, dev.u, v.att);
+    v.plateDv = { uColor: dev.u.uGlowC, uI: 0 };
+    v.plateGlow = D._mesh(S.g.plateGlow, S.m.glow, v.plateDv, v.att);   // (drawn before the bell's glass, as the voice ring: dimmed by it)
+    v.arm.visible = v.plate.visible = v.plateGlow.visible = false;
   },
   frame(D, dev, v, f) {
     const st = dev.st, e = f.occ[0], on = !!(st.on && e);
@@ -1368,22 +840,29 @@ KIND.echo = {
     v.voiceDv.uI = toward(v.voiceDv.uI, on ? 0.5 * Math.sin(v.voiceT * Math.PI) * dev.glowK : 0, 0.2);
     v.bellDv.uMist = toward(v.bellDv.uMist, on ? 0.18 : 0.05, 0.01);
     const m = f.full && D._model(e);
-    v.probe.visible = !!m;
+    v.arm.visible = v.plate.visible = v.plateGlow.visible = !!m;
     if (!m) return;
+    // the plate, turned with her head, against the side of her jaw (sized for her head); its membrane glows faintly with
+    // the voice it takes
+    const j = m.j, q = D._q, ks = m.s / 0.053;
+    const pc = j.head.localToWorld(D._v[0].set(PLATE_AT[0], PLATE_AT[1], PLATE_AT[2]));
+    j.head.getWorldQuaternion(q);
+    v.plate.position.copy(pc); v.plate.quaternion.copy(q); v.plate.scale.setScalar(ks);
+    v.plateGlow.position.copy(pc); v.plateGlow.quaternion.copy(q); v.plateGlow.scale.setScalar(ks);
+    v.plateDv.uI = toward(v.plateDv.uI, (on ? 0.22 + 0.25 * Math.sin(v.voiceT * Math.PI) : 0.06) * dev.glowK, 0.2);
+    // its arm: down from the bell's crown, the elbow out to her right and a little back, to the back of the plate
     const M = D._m;
-    const tip = m.j.head.localToWorld(D._v[0].set(0, -0.4, -3.1));
-    const base = D._toWorld(dev, D._v[1].set(0, 2.12, 0));
-    const elbow = D._ik(base, tip, 0.7, 0.7, D._toWorldDir(dev, D._v[2].set(0, 0, -1)), D._v[3]);
-    D._spanM(M, base, elbow, 0.04); v.probe.setMatrixAt(0, M);
-    D._spanM(M, elbow, tip, 0.032); v.probe.setMatrixAt(1, M);
-    const end = D._v[4].copy(tip).sub(elbow).normalize().multiplyScalar(0.09).add(tip);
-    D._spanM(M, tip, end, 0.045); v.probe.setMatrixAt(2, M);
-    v.probe.instanceMatrix.needsUpdate = true;
+    const back = j.head.localToWorld(D._v[1].set(PLATE_BACK[0], PLATE_BACK[1], PLATE_BACK[2]));
+    const base = D._toWorld(dev, D._v[2].set(0.1, 2.12, 0.06));
+    const elbow = D._ik(base, back, 0.62, 0.62, D._toWorldDir(dev, D._v[3].set(1, 0.1, 0.35)), D._v[4]);
+    D._spanM(M, base, elbow, 0.03); v.arm.setMatrixAt(0, M);
+    D._spanM(M, elbow, back, 0.024); v.arm.setMatrixAt(1, M);
+    D._spanM(M, back, pc, 0.018); v.arm.setMatrixAt(2, M);
+    v.arm.instanceMatrix.needsUpdate = true;
   },
 };
 
 // --- vine: a thick glistening vine hanging from the ceiling, pale weeping pods at its end, over a chitin basin
-const VINE = [[0, 0, 0], [0.09, -0.5, 0.05], [-0.07, -1.0, -0.04], [0.08, -1.6, 0.03], [-0.03, -2.1, -0.02], [0, -2.42, 0]];
 KIND.vine = {
   at: [0, -1.8, 0],
   low: -2.6,
@@ -1623,51 +1102,9 @@ export class DeviceVisuals {
 
   // ---------------------------------------------------------------------------------------------- shared assets
   _makeShared() {
-    const S = this.S = { m: {}, g: {}, tex: {} };
-    const U = this.U = { uTime: { value: 0 }, uDaylight: { value: 1 }, uMinLight: { value: 0.05 }, uFogNear: { value: 60 }, uFogFar: { value: 110 },
-      uHaze: { value: 0.002 }, uCut: { value: 9999 }, uAmbColor: { value: rawCol(0.5, 0.55, 0.62) }, uSunColor: { value: rawCol(0.6, 0.57, 0.52) },
-      uSunDir: { value: new THREE.Vector3(0.3, 0.9, 0.2).normalize() }, uFogColor: { value: rawCol(0.6, 0.7, 0.8) }, uPx: { value: 500 } };
-    const mk = (frag, per, o = {}) => {
-      const uniforms = Object.assign({}, U, o.fixed || {});
-      for (const k in per) uniforms[k] = { value: per[k] };
-      const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: o.vert || VERT, fragmentShader: frag, uniforms,
-        transparent: !!o.transparent, depthWrite: o.depthWrite !== undefined ? o.depthWrite : !o.transparent, blending: o.blending || THREE.NormalBlending,
-        side: o.side !== undefined ? o.side : THREE.FrontSide });
-      m.userData.per = per;
-      return m;
-    };
-    const ll = () => new THREE.Vector3(1, 0, 1);
-    const lit = (base, pat, rib, gloss, side = THREE.FrontSide) => mk(LIT_FRAG, { uLL: ll(), uGlowC: hexCol(HIVE_GLOW), uGlowI: 0 },
-      { fixed: { uBase: { value: rawCol(...base) }, uPat: { value: pat }, uRib: { value: rib }, uGloss: { value: gloss } }, side });
-    S.m.chitin = lit([0.06, 0.07, 0.065], 0, 9, 1.0, THREE.DoubleSide);
-    S.m.bone = lit([0.8, 0.76, 0.66], 1, 20, 0.15, THREE.DoubleSide);
-    S.m.flesh = lit([0.38, 0.12, 0.17], 2, 6, 0.55, THREE.DoubleSide);
-    S.m.metal = lit([0.085, 0.095, 0.1], 3, 4, 0.6);
-    S.m.sinew = lit([0.27, 0.29, 0.25], 4, 7, 1.2, THREE.DoubleSide);
-    S.m.throat = lit([0.32, 0.1, 0.13], 5, 1, 0.6);
-    S.m.resin = lit([0.5, 0.3, 0.09], 6, 9, 0.7);
-    const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
-    S.m.glow = mk(GLOW_FRAG, { uColor: hexCol(HIVE_GLOW), uI: 0 }, Object.assign({ fixed: { uSoft: { value: 0 } }, side: THREE.DoubleSide }, add));
-    S.m.glowSoft = mk(GLOW_FRAG, { uColor: hexCol(HIVE_GLOW), uI: 0 }, Object.assign({ fixed: { uSoft: { value: 1 } }, side: THREE.DoubleSide }, add));
-    const glassPer = () => ({ uLL: ll(), uTint: rawCol(0.05, 0.15, 0.1), uAlpha: 0.2, uMistC: rawCol(1, 0.6, 0.2), uMist: 0 });
-    S.m.glassB = mk(GLASS_FRAG, glassPer(), { fixed: { uSide: { value: 0 } }, transparent: true, side: THREE.BackSide });
-    S.m.glassF = mk(GLASS_FRAG, glassPer(), { fixed: { uSide: { value: 1 } }, transparent: true, side: THREE.FrontSide });
-    const membPer = () => ({ uLL: ll(), uTint: rawCol(0.5, 0.5, 0.45), uAlpha: 0.6, uVeinC: rawCol(0.5, 0.1, 0.1), uVein: 0.5, uInnerC: rawCol(1, 1, 1), uInner: 0, uSeed: 0 });
-    S.m.membB = mk(MEMB_FRAG, membPer(), { fixed: { uSide: { value: 0 } }, transparent: true, side: THREE.BackSide });
-    S.m.membF = mk(MEMB_FRAG, membPer(), { fixed: { uSide: { value: 1 } }, transparent: true, side: THREE.FrontSide });
-    S.m.gland = mk(GLAND_FRAG, { uFlow: 0, uI: 1 }, { transparent: true });
-    const resinPer = () => ({ uLL: ll(), uFace: new THREE.Vector4(0, 0, 0, 0), uHole: new THREE.Vector3(0.12, 0.16, 0.12), uGrow: 0, uSeed: 0, uI: 1,
-      uVeinC: rawCol(0.8, 1, 0.85) });
-    S.m.resinB = mk(RESIN_FRAG, resinPer(), { fixed: { uSide: { value: 0 } }, transparent: true, side: THREE.BackSide });
-    S.m.resinF = mk(RESIN_FRAG, resinPer(), { fixed: { uSide: { value: 1 } }, transparent: true, side: THREE.FrontSide });
-    S.m.cryst = mk(CRYST_FRAG, { uLL: ll(), uColor: rawCol(1, 1, 1), uI: 0.6 });
-    S.m.tread = mk(TREAD_FRAG, { uLL: ll(), uGlowC: hexCol(HIVE_GLOW), uGlowI: 0, uScroll: 0 }, { side: THREE.FrontSide });
-    S.tex.panes = paneAtlas();
-    S.tex.glyphs = glyphStrip();
-    if (S.tex.glyphs) S.tex.glyphs.wrapS = THREE.RepeatWrapping;
-    S.m.tex = mk(TEX_FRAG, { uTex: S.tex.panes, uCell: new THREE.Vector4(0, 0, 1, 1), uColor: hexCol(HIVE_GLOW), uI: 0, uPane: 0 },
-      Object.assign({ side: THREE.DoubleSide }, add));
-    S.m.pts = mk(PTS_FRAG, { uColor: rawCol(1, 1, 1), uI: 0, uSize: 0.05 }, Object.assign({ vert: PTS_VERT }, add));
+    const S = this.S = { m: {}, g: {}, tex: deviceTextures() };
+    this.U = makeUniforms();
+    S.m = makeMaterials(this.U, S.tex);
     // shared shapes (unit sizes: scaled per use)
     S.g.sphere = new THREE.SphereGeometry(1, 16, 12);
     S.g.quad = new THREE.PlaneGeometry(1, 1);
@@ -1690,6 +1127,13 @@ export class DeviceVisuals {
       }),
       cyl(0.016, 0.02, 0.05, 8, [-0.07, -0.01, -0.03], [0, 0, Math.PI / 2 - 0.3]),
     ]);
+    // the Echo Cistern's resonator plate, in metres for a head of nominal size, its face toward +x (the side of her jaw): a
+    // shallow oval of chitin in a rim, and the faint membrane of its outer face
+    S.g.plate = merge([
+      xf(new THREE.SphereGeometry(1, 14, 8), [0, 0, 0], [0, 0, 0], [0.015, 0.056, 0.075]),
+      xf(torus(1, 0.13, [0, 0, 0], [0, Math.PI / 2, 0], 5, 24), [0, 0, 0], [0, 0, 0], [0.06, 0.058, 0.077]),
+    ]);
+    S.g.plateGlow = xf(new THREE.CircleGeometry(1, 20), [0.0165, 0, 0], [0, Math.PI / 2, 0], [0.058, 0.042, 1]);   // (scaled, then turned)
     S.g.lens = merge([torus(0.085, 0.012, [0, 0, 0], [0, 0, 0], 6, 20)]).scale(1.3, 0.75, 1);
     S.g.lensGlow = torus(0.085, 0.004, [0, 0, -0.012], [0, 0, 0], 4, 24).scale(1.22, 0.68, 1);
     S.g.cocoon = xf(lathe(COCOON, 24), [0, 0, 0], [0, 0, 0], [1, 1, 0.88]);

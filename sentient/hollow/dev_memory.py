@@ -1,12 +1,14 @@
-"""The Memory Loom (docs/hollow.md "memory"; design 7.8): the reclined bone chair under a halo of glass needles that reads
-out what she knows.
+"""The Memory Loom (docs/hollow.md "memory"; design 7.8): the reclined bone chair under a halo of fine contact filaments
+resting on her hair - nothing pierces her, nothing hurts - that reads out what she knows.
 
 A session takes about READ_H game hours (slower while her will shields a memory: ah["shield"] 0..1, set by her mind).
 As it passes each threshold the hive takes, in order: her home town (always), the places she knows (her landmarks and
 discoveries, the towns she knows, an explorer's whole guild map), the women she loves in her town (her kin and close
 friends: lure profiles for the Masks) and a face (a pattern a Mask can grow).  Then her record is marked read and the Cantor moves her
 on.  Afterwards - at the end of the session, or when she is taken out early - she cannot recall some of those names for a
-day or three (med.memgap), her head aches, her nose bleeds and she is dazed (ah["dazed"]: her mind's business).
+while (med.memgap: each name back within one to three game days, never later than MEMGAP_MAX_D = 5 - gaps_now reads only
+the ones still missing) and she comes out dazed for a moment (ah["dazed"]: her mind's business).  Nothing bleeds and
+nothing aches: the filaments only rest on her hair.
 
 The session lives on the device record (dev["sess"][slot]: {"nid", "p", "k" stages passed, "kin", "done", "after"}), so
 it runs on out of the world (bg): the home town from the index at its threshold, the rest from her record, loaded once
@@ -18,7 +20,7 @@ from ..core import errors
 from ..core.rng import clamp, hash64
 from ..life.memory import GAME_HOUR, GAME_DAY
 from . import target_ok
-from .devices import register, ache
+from .devices import register
 from .dev_basic import Memory as _Memory
 
 READ_H = 1.0                     # game hours for a whole session, unshielded
@@ -29,7 +31,8 @@ SHIELD_EVERY = 12.0              # clock seconds between two "shield" events
 LURES_MAX = 6
 PLACES_MAX = 24                  # places read from her own memories in one session
 GAPS_MAX = 24
-BLEED_ML = 30.0
+MEMGAP_D = (1.0, 3.0)            # game days a name she cannot recall stays gone ...
+MEMGAP_MAX_D = 5.0               # ... and never longer, whatever a record holds (the gaps are bounded: gaps_now)
 
 
 def _power(hive, dev):
@@ -60,7 +63,7 @@ def _explorer(H, nid):
 
 
 def _img(H, s):
-    """What the light cloud over her head shows while the needles read (the stage being read now)."""
+    """What the light cloud over her head shows while the filaments read (the stage being read now)."""
     k = int(s.get("k", 0) or 0)
     if k == 0:
         return ["home", "town"]
@@ -72,7 +75,7 @@ def _img(H, s):
 
 
 def _view_n(n):
-    """What the needles read in someone in the world."""
+    """What the filaments read in someone in the world."""
     return {"id": n.id, "town": n.d.get("town"), "family": n.d.get("family") or {}, "rel": n.mind.rel or {},
             "mem": n.mind.memories or [], "knows": n.d.get("knows_towns") or [],
             "voice": bool((n.d.get("med") or {}).get("voice"))}
@@ -216,11 +219,28 @@ def _gaps(med, kin, now, rng):
     gaps = med.get("memgap")
     if not isinstance(gaps, list):
         gaps = med["memgap"] = []
-    gaps[:] = [g for g in gaps if isinstance(g, dict) and float(g.get("until", 0.0) or 0.0) > now]
+    gaps[:] = gaps_now(med, now)
     for oid in kin:
-        gaps.append({"who": oid, "until": round(now + rng.uniform(1.0, 3.0) * GAME_DAY, 1)})
+        gaps.append({"who": oid, "until": round(now + rng.uniform(*MEMGAP_D) * GAME_DAY, 1)})
     if len(gaps) > GAPS_MAX:
         del gaps[:len(gaps) - GAPS_MAX]
+
+
+def gaps_now(med, now):
+    """The names she still cannot recall at `now` (med["memgap"] entries not yet back): a gap lasts one to three game days
+    and never more than MEMGAP_MAX_D, whatever a record holds - the after-effect is bounded and fades by itself."""
+    gaps = (med or {}).get("memgap") if isinstance(med, dict) else None
+    out = []
+    for g in gaps if isinstance(gaps, list) else ():
+        if not isinstance(g, dict):
+            continue
+        try:
+            until = float(g.get("until", 0.0) or 0.0)
+        except (TypeError, ValueError):
+            continue
+        if now < until <= now + MEMGAP_MAX_D * GAME_DAY:
+            out.append(g)
+    return out
 
 
 @register
@@ -254,7 +274,7 @@ class Memory(_Memory):
         s["p"] = round(min(1.0, float(s["p"]) + pw * (1.0 - SHIELD_K * shield) * h / READ_H), 4)
         ah["read"] = s["p"]
         if s["p"] > 0.05:
-            ah["dazed"] = True                       # (the needles are in: whenever she comes out, she comes out dazed)
+            ah["dazed"] = True                       # (the filaments are reading: whenever she comes out, she comes out dazed)
         if shield > 0.3 and pw > 0 and now - float(ah.get("sh_t", -1e9)) >= SHIELD_EVERY:
             ah["sh_t"] = round(now, 1)
             evs.append("shield")
@@ -308,14 +328,10 @@ class Memory(_Memory):
         H.log("%s's memories were read out." % n.name, hive.get("id"))
 
     def _after_live(self, H, n, s, now):
-        """What a session leaves behind: names gone for a while, a headache, a nosebleed."""
+        """What a session leaves behind: some names gone for a while (bounded: gaps_now).  Nothing bleeds, nothing aches."""
         s["after"] = True
         rng = random.Random(hash64(n.id, int(now), "memgap"))
         _gaps(n.d.setdefault("med", {}), s.get("kin") or (), now, rng)
-        b = n.body
-        ache(b, "head", 0.45)
-        b.blood = max(0.0, b.blood - BLEED_ML)
-        H.s.app.broadcast({"t": "fx", "kind": "hollow_bleed", "id": n.id})
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
         sm = H.s.npcs.index.get(n.id) or {}
@@ -335,7 +351,7 @@ class Memory(_Memory):
                     self._after_live(H, n, s, H.now())
                 else:
                     # lifted early out of the world: the names it took are gone a while (on the index's med, which her
-                    # record takes when she is let go or comes back); the headache is over by then
+                    # record takes when she is let go or comes back)
                     s["after"] = True
                     sm = H.s.npcs.index.get(nid)
                     if isinstance(sm, dict):
@@ -388,13 +404,6 @@ class Memory(_Memory):
         rng = random.Random(hash64(nid, int(now), "memgap"))
         _gaps(med, s.get("kin") or (), now, rng)
         s["after"] = True
-        body = rec.get("body")
-        if isinstance(body, dict):
-            ache(body, "head", 0.45)                     # (a saved body's dict: the same door)
-            try:
-                body["blood"] = max(0.0, float(body.get("blood", 0.0)) - BLEED_ML)
-            except (TypeError, ValueError):
-                pass
         mgr._write(rec)
         sm["med"] = dict(med)
         if isinstance(sm.get("taken"), dict):
