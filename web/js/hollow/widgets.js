@@ -606,6 +606,7 @@ function mkVitals(spec, ctx) {
       }
       const hr = ok ? v.hr : null;
       hz = fin(hr) && hr > 0 ? Math.min(hr / 60, 2) : 0;
+      attr(mon, 'data-hz', hz.toFixed(2));            // (the beats a second it draws: never above 2; the number says the rest)
       text(bpm, fin(hr) ? fmt(hr, 0) + ' bpm' : DASH);
     },
     tick(dt, now, visible) {
@@ -729,6 +730,7 @@ function mkWave(spec, ctx) {
       show(el, !hidden);
       on = !!(v && fin(v.hz) && v.hz > 0);
       hz = on ? Math.min(v.hz, 2) : 0;
+      attr(g, 'data-hz', hz.toFixed(2));              // (the cycles a second it draws: never above 2)
       amp = v && fin(v.amp) ? c01((v.amp - lo) / (hi - lo)) : 0;
       ph0 = v && fin(v.ph0) ? v.ph0 : 0;
       text(rate, on ? (fin(v.hz) ? fmt(v.hz * 60, 0) + ' /min' : DASH) : DASH);
@@ -899,8 +901,8 @@ function mkSlotmap(spec, ctx) {
     const fs = fields.map(() => h('span', { class: 'hv-pf' }));
     const fl = h('span', { class: 'hv-pfail' });
     const b = h('button', { class: 'hv-place hv-pempty', type: 'button', 'data-slot': String(i), role: 'option', 'aria-selected': 'false' },
-      h('span', { class: 'hv-ptop' }, num, names && typeof names[i] === 'string' ? h('span', { class: 'hv-plabel' }, str(names[i], 16)) : null, tw, dot),
-      nm, h('span', { class: 'hv-pfs' }, fs), fl);
+      h('span', { class: 'hv-ptop' }, num, names && typeof names[i] === 'string' ? h('span', { class: 'hv-plabel' }, str(names[i], 16)) : null, dot),
+      nm, h('span', { class: 'hv-pfs' }, fs, tw), fl);
     b.addEventListener('click', () => ctx.focusPlace(i));
     box.appendChild(b);
     places.push({ b, dot, tw, nm, fs, fl, rec: null });
@@ -1934,7 +1936,10 @@ function bez(p0, c, p1, t) { const u = 1 - t; return [u * u * p0[0] + 2 * u * t 
 function mkFlow(spec, ctx, opts = {}) {
   const isMap = !!opts.map;
   const { el } = frame(spec, isMap ? 'map' : 'flow');
-  const nodes = (Array.isArray(spec.nodes) ? spec.nodes : []).filter((n) => n && typeof n.id === 'string' && fin(n.x) && fin(n.y)).slice(0, 48);
+  // (a map's nodes come from the plan, whose places are x and z: a node without y is placed by its z)
+  const nodes = (Array.isArray(spec.nodes) ? spec.nodes : [])
+    .map((n) => (n && typeof n === 'object' && !fin(n.y) && isMap && fin(n.z) ? Object.assign({}, n, { y: n.z }) : n))
+    .filter((n) => n && typeof n.id === 'string' && fin(n.x) && fin(n.y)).slice(0, 48);
   const edges = (Array.isArray(spec.edges) ? spec.edges : []).filter((e) => e && typeof e.id === 'string').slice(0, 64);
   const W = 300, H = Math.max(90, Math.min(170, 40 + 30 * Math.ceil(Math.sqrt(nodes.length || 1))));
   const g = svg('svg', { class: 'hv-fsvg', viewBox: '0 0 ' + W + ' ' + H, 'aria-hidden': 'true' });
@@ -2444,7 +2449,7 @@ const CSS = `
 .hv-bpm { font: 600 12px var(--mono); color: var(--hv-green); min-width: 60px; text-align: right; }
 .hv-vgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
 .hv-vcell { position: relative; display: grid; grid-template-columns: 16px 1fr auto; column-gap: 6px; padding: 4px 7px 4px 6px; border-radius: 8px; background: linear-gradient(90deg, rgba(0,0,0,.3), rgba(0,0,0,.1)); border-left: 2px solid rgba(217,207,182,.18); transition: border-color .2s; }
-.hv-vcell::before { content: ""; position: absolute; inset: 0; border-radius: 8px; pointer-events: none; background: linear-gradient(90deg, rgba(255,90,72,.16), rgba(0,0,0,0)); opacity: 0; transition: opacity .2s; }
+.hv-vcell::before { content: ""; position: absolute; inset: 0; border-radius: 8px; pointer-events: none; background: linear-gradient(90deg, rgba(255,90,72,.16), rgba(0,0,0,0)); opacity: 0; transition: opacity .25s linear; }
 .hv-vcell[data-tone="0"] { border-left-color: var(--hv-ok); } .hv-vcell[data-tone="1"] { border-left-color: var(--hv-warn); }
 .hv-vcell[data-tone="2"] { border-left-color: var(--hv-bad); } .hv-vcell[data-tone="3"] { border-left-color: var(--hv-crit); } .hv-vcell[data-tone="3"]::before { opacity: 1; }
 .hv-vpic { grid-row: 1 / 3; color: #a39a82; align-self: center; display: flex; }
@@ -2484,7 +2489,7 @@ const CSS = `
 .hv-key.armed { box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -2px 3px rgba(60,50,35,.5), inset 3px 0 0 var(--cc), 0 0 0 2px var(--cc), 0 0 16px var(--cc); }
 .hv-keypic { color: #3a3226; display: inline-flex; }
 .hv-key.hv-small { padding: 4px 9px 4px 7px; font-size: 9.5px; gap: 5px; }
-.hv-hold { position: absolute; inset: -4px; border-radius: 14px; pointer-events: none; padding: 2px; opacity: 0; transition: opacity .2s;
+.hv-hold { position: absolute; inset: -4px; border-radius: 14px; pointer-events: none; padding: 2px; opacity: 0; transition: opacity .25s linear;
   background: conic-gradient(from -90deg, #5dff8a calc(var(--p, 0) * 1turn), rgba(93,255,138,.12) 0);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 .hv-holding .hv-hold { opacity: 1; }
@@ -2596,7 +2601,7 @@ const CSS = `
 .hv-lpins { display: grid; gap: 4px; align-items: center; margin-top: 4px; }
 .hv-lpin { position: relative; width: 20px; height: 20px; border-radius: 50%; cursor: pointer; border: 1px solid rgba(217,207,182,.35); background: radial-gradient(circle at 40% 35%, #1a1f1a, #050806);
   transition: border-color .2s, box-shadow .2s; }
-.hv-lpin::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 40% 35%, #fffaf0, #d9cfb6 45%, #8d8268); opacity: 0; transition: opacity .2s; }
+.hv-lpin::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 40% 35%, #fffaf0, #d9cfb6 45%, #8d8268); opacity: 0; transition: opacity .25s linear; }
 .hv-lpin.orig { box-shadow: 0 0 0 2px rgba(93,255,138,.35); }
 .hv-lpin.on { border-color: #000; } .hv-lpin.on::after { opacity: 1; }
 .hv-lpnote { font: 10px var(--mono); color: #ffcf8a; padding-left: 6px; white-space: nowrap; }
@@ -2622,10 +2627,10 @@ const CSS = `
 .hv-pnumg { opacity: .7; }
 .hv-pdot { width: 7px; height: 7px; border-radius: 50%; margin-left: auto; box-shadow: 0 0 5px currentColor; transition: background-color .2s; }
 .hv-plabel { font: 8.5px var(--font); color: var(--hv-dim); text-transform: uppercase; }
-.hv-ptone { margin-left: auto; font: 700 7.5px var(--font); letter-spacing: .6px; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
-.hv-ptone:empty { display: none; } .hv-ptone:not(:empty) + .hv-pdot { margin-left: 0; }
+.hv-ptone { margin-left: auto; font: 700 7.5px var(--font); letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; }
+.hv-ptone:empty { display: none; }
 .hv-pname { font: 600 11.5px var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.hv-pfs { display: flex; gap: 6px; font: 9.5px var(--mono); color: #a39a82; }
+.hv-pfs { display: flex; align-items: baseline; gap: 6px; width: 100%; font: 9.5px var(--mono); color: #a39a82; }
 .hv-pfail { font: 9px var(--font); color: #ffb347; white-space: nowrap; }
 /* tray, find */
 .hv-trow { display: grid; grid-template-columns: 26px 1fr auto auto; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid rgba(217,207,182,.06); }
@@ -2675,7 +2680,7 @@ const CSS = `
 .hv-pinsro { display: grid; gap: 3px; align-items: center; justify-content: start; }
 .hv-pinlab { font: 9px var(--font); color: var(--hv-dim); padding-right: 6px; text-transform: uppercase; }
 .hv-pindot { position: relative; width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(217,207,182,.3); background: #050806; transition: border-color .2s; }
-.hv-pindot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fffaf0, #d9cfb6 50%, #8d8268); opacity: 0; transition: opacity .2s; }
+.hv-pindot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fffaf0, #d9cfb6 50%, #8d8268); opacity: 0; transition: opacity .25s linear; }
 .hv-pindot.on { border-color: #000; } .hv-pindot.on::after { opacity: 1; }
 .hv-cells { display: flex; gap: 4px; align-items: center; }
 .hv-cell { position: relative; flex: 1; height: 26px; border-radius: 7px; border: 1px solid rgba(217,207,182,.22); background: rgba(0,0,0,.35); overflow: hidden; min-width: 0; transition: opacity .2s, border-color .2s; }
@@ -2728,6 +2733,7 @@ const CSS = `
    state change of opacity, filter or colour takes its 0.2 s, never a step */
 @media (prefers-reduced-motion: reduce) {
   #hdev-panel.hv2, #hdev-panel.hv2 *, #hdev-panel.hv2 *::before, #hdev-panel.hv2 *::after { animation: none !important;
-    transition-property: opacity, filter, background-color, border-color, color, fill, stroke !important; transition-duration: .2s !important; transition-delay: 0s !important; }
+    transition-property: opacity, filter, background-color, border-color, color, fill, stroke !important; transition-duration: .25s !important; transition-delay: 0s !important;
+    transition-timing-function: linear !important; }
 }
 `;

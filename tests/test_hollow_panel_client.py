@@ -446,7 +446,11 @@ WIN.addEventListener = (t, fn, cap) => winAdd(cap === true ? t + ':capture' : t,
 WIN.removeEventListener = (t, fn, cap) => winRm(cap === true ? t + ':capture' : t, fn);
 globalThis.window = WIN;
 const head = new El('head'), body = new El('body');
-globalThis.document = { createElement: (t) => { counts.el++; return new El(t); }, createElementNS: (ns, t) => { counts.el++; return new El(t); },
+// (a canvas draws nothing here but answers like one, so sprites.js can make an item's picture: a data URL)
+const canvasOf = (e) => Object.assign(e, { getContext: () => ({ createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }),
+  putImageData() {}, getImageData: (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4), width: w, height: h }), drawImage() {}, fillRect() {}, clearRect() {} }),
+  toDataURL: () => 'data:image/png;base64,U1BSSVRF' });
+globalThis.document = { createElement: (t) => { counts.el++; const e = new El(t); return String(t).toLowerCase() === 'canvas' ? canvasOf(e) : e; }, createElementNS: (ns, t) => { counts.el++; return new El(t); },
   createTextNode: (t) => new Txt(t), head, body, get activeElement() { return ACTIVE; }, getElementById: (id) => head.children.find((e) => e.id === id) || null };
 const LS = new Map();
 globalThis.localStorage = { getItem: (k) => (LS.has(k) ? LS.get(k) : null), setItem: (k, v) => LS.set(k, String(v)), removeItem: (k) => LS.delete(k) };
@@ -1057,6 +1061,7 @@ try {
   P1.refresh(m2);
   const swapped = { opened: g.opened.length, isV2: g.opened[0] && g.opened[0].pv === 2, closeSent: g.sent.filter((m) => m.t === 'hdev_close').length, superseded: !!P1.superseded,
     win: g.ui.win && g.ui.win.obj === g.opened[0] };
+  for (const o of g.opened) o.dispose();                    // (the hand-over's window closed: its keys let go of the page)
   // free_panel: "free" in her menu opens her device's panel on her place, Held tab
   const g2 = makeGame();
   g2.entities.map.set('n9', { last: { name: 'Ilsa', hold: { k: 'orrery', m: 'endure', at: [3, 60, -4], s: 1 } } });
@@ -1075,6 +1080,541 @@ try {
   for (let t = 0; t < 224; t++) if (JSON.stringify(A.glyphOf(t)) !== JSON.stringify(PM.glyphStrokes(t))) glyphDiff++;
   out.legacy = { legacy, swapped, free: { wired, notWired, calls, opens: g2.sent }, glyphs: { same: JSON.stringify(A.GLYPHS) === JSON.stringify(PM.GLYPHS), glyphDiff } };
 } catch (e) { out.err11 = String(e.stack || e); }
+closeAll();
+// ---------------------------------------------------------------------------------------------- 12. the light rule through the stylesheet
+// The page draws what the stylesheet says as well as what the code sets: a state class (a lock open, a latch set, an
+// empty cell, a dimmed place, a lit pin) that changes opacity or a brightness filter must ease like an inline change.
+// A small cascade of the panel's own stylesheet (selectors with classes, attributes, :disabled/:empty/:not(:empty)/
+// :last-child, descendant/child/sibling combinators, ::before/::after boxes, specificity, !important and the
+// prefers-reduced-motion block) and the transitions it declares (CSS 'ease' curve) give each visible element's and box's
+// brightness - its opacity times its brightness() filter, times its ancestors' - frame by frame, as the browser shows it.
+const CSSM = (() => {
+  const splitTop = (s, sep) => { const out = []; let depth = 0, q = null, cur = ''; for (const ch of s) { if (q) { if (ch === q) q = null; cur += ch; continue; } if (ch === '"' || ch === "'") { q = ch; cur += ch; continue; } if (ch === '(') depth++; else if (ch === ')') depth--; if (ch === sep && depth === 0) { out.push(cur); cur = ''; } else cur += ch; } if (cur.trim()) out.push(cur); return out; };
+  const time = (x) => { const m = /^(-?[\d.]+)(ms|s)$/.exec(String(x).trim()); return m ? Number(m[1]) / (m[2] === 'ms' ? 1000 : 1) : 0; };
+  const parseTransition = (v) => {
+    if (v.trim() === 'none') return { props: ['none'], durs: [0] };
+    const props = [], durs = [];
+    for (const item of splitTop(v, ',')) {
+      let prop = 'all', dur = null;
+      for (const t of item.trim().split(/\s+(?![^(]*\))/)) {
+        if (/^-?[\d.]+m?s$/.test(t)) { if (dur === null) dur = time(t); }
+        else if (!/^(ease|linear|ease-in|ease-out|ease-in-out|step-start|step-end|cubic-bezier\(.*\)|steps\(.*\))$/.test(t)) prop = t;
+      }
+      props.push(prop); durs.push(dur === null ? 0 : dur);
+    }
+    return { props, durs };
+  };
+  const compound = (s) => {
+    const c = { tag: null, id: null, cls: [], attrs: [], pseudo: [], pel: null };
+    const re = /^([a-zA-Z*][\w-]*)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:=(?:"([^"]*)"|'([^']*)'|([^\]]*)))?\]|::([\w-]+)|:([\w-]+(?:\([^)]*\))?)/g;
+    let m, pos = 0;
+    while (pos < s.length && (m = re.exec(s))) {
+      if (m.index !== pos) return null;
+      pos = re.lastIndex;
+      if (m[1]) c.tag = m[1].toLowerCase(); else if (m[2]) c.id = m[2]; else if (m[3]) c.cls.push(m[3]);
+      else if (m[4]) c.attrs.push([m[4], m[5] !== undefined ? m[5] : m[6] !== undefined ? m[6] : m[7] !== undefined ? m[7] : null]);
+      else if (m[8]) c.pel = m[8]; else if (m[9]) c.pseudo.push(m[9]);
+    }
+    return pos === s.length ? c : null;
+  };
+  const parseSel = (sel) => {
+    const toks = sel.trim().split(/\s*([>+~])\s*|\s+/).filter((x) => x !== undefined && x !== '');
+    const parts = []; let comb = null;
+    for (const t of toks) {
+      if (t === '>' || t === '+' || t === '~') { comb = t; continue; }
+      const c = compound(t); if (!c) return null;
+      parts.push({ c, comb: parts.length ? (comb || ' ') : null }); comb = null;
+    }
+    if (!parts.length || parts.slice(0, -1).some((p) => p.c.pel)) return null;
+    const spec = [0, 0, 0];
+    for (const p of parts) { spec[0] += p.c.id ? 1 : 0; spec[1] += p.c.cls.length + p.c.attrs.length + p.c.pseudo.length; spec[2] += (p.c.tag && p.c.tag !== '*' ? 1 : 0) + (p.c.pel ? 1 : 0); }
+    return { parts, pel: parts[parts.length - 1].c.pel, spec, last: parts[parts.length - 1].c };
+  };
+  const isEmpty = (el) => !el.childNodes.some((n) => n instanceof El || (n.data || '') !== '');
+  const matchC = (el, c) => {
+    if (!(el instanceof El)) return false;
+    if (c.tag && c.tag !== '*' && el.tagName !== c.tag.toUpperCase()) return false;
+    if (c.id && el.id !== c.id) return false;
+    for (const k of c.cls) if (!el._cls.has(k)) return false;
+    for (const [a, v] of c.attrs) {
+      if (a === 'hidden') { if (!el.hidden && !('hidden' in el.attrs)) return false; continue; }
+      const x = a === 'type' ? (el.type || el.getAttribute('type')) : el.getAttribute(a);
+      if (x === null || x === undefined || x === '' && v === null && !(a in el.attrs)) return false;
+      if (v !== null && String(x) !== v) return false;
+    }
+    for (const p of c.pseudo) {
+      if (p === 'disabled') { if (!el.disabled) return false; }
+      else if (p === 'checked') { if (!el.checked) return false; }
+      else if (p === 'empty') { if (!isEmpty(el)) return false; }
+      else if (p === 'not(:empty)') { if (isEmpty(el)) return false; }
+      else if (p === 'last-child') { const ps = el.parentNode; if (!ps || ps.children[ps.children.length - 1] !== el) return false; }
+      else return false;                                       // (:hover, :focus, :active ... - nobody points here)
+    }
+    return true;
+  };
+  const matchS = (el, ps, i = ps.parts.length - 1) => {
+    if (!matchC(el, ps.parts[i].c)) return false;
+    if (i === 0) return true;
+    const comb = ps.parts[i].comb;
+    if (comb === '>') return matchS(el.parentNode, ps, i - 1);
+    if (comb === '+' || comb === '~') {
+      const sib = el.parentNode ? el.parentNode.children : []; const k = sib.indexOf(el);
+      if (comb === '+') return k > 0 && matchS(sib[k - 1], ps, i - 1);
+      for (let j = k - 1; j >= 0; j--) if (matchS(sib[j], ps, i - 1)) return true;
+      return false;
+    }
+    for (let n = el.parentNode; n instanceof El; n = n.parentNode) if (matchS(n, ps, i - 1)) return true;
+    return false;
+  };
+  const parse = (src) => {
+    src = src.replace(/\/\*[\s\S]*?\*\//g, '');
+    const rules = [], unparsed = []; let order = 0;
+    const walk = (s, media) => {
+      let i = 0;
+      while (i < s.length) {
+        const open = s.indexOf('{', i); if (open < 0) return;
+        const head = s.slice(i, open).trim();
+        let depth = 1, k = open + 1, q = null;
+        for (; k < s.length && depth; k++) { const ch = s[k]; if (q) { if (ch === q) q = null; continue; } if (ch === '"' || ch === "'") q = ch; else if (ch === '{') depth++; else if (ch === '}') depth--; }
+        const body = s.slice(open + 1, k - 1);
+        i = k;
+        if (head.startsWith('@keyframes')) continue;
+        if (head.startsWith('@media')) { walk(body, /prefers-reduced-motion:\s*reduce/.test(head) ? 'reduce' : 'other'); continue; }
+        const decl = {};
+        for (const d of splitTop(body, ';')) {
+          const c = d.indexOf(':'); if (c < 0) continue;
+          const p = d.slice(0, c).trim().toLowerCase(); let v = d.slice(c + 1).trim();
+          const imp = /!important$/.test(v); v = v.replace(/\s*!important$/, '');
+          if (p === 'transition') { const t = parseTransition(v); decl['transition-property'] = [t.props, imp]; decl['transition-duration'] = [t.durs, imp]; }
+          else if (p === 'transition-property') decl[p] = [v.split(',').map((x) => x.trim()), imp];
+          else if (p === 'transition-duration') decl[p] = [v.split(',').map(time), imp];
+          else if (p === 'opacity' || p === 'filter' || p === 'content' || p === 'display') decl[p] = [v, imp];
+        }
+        if (!Object.keys(decl).length) continue;
+        for (const sel of splitTop(head, ',')) { const ps = parseSel(sel); if (ps) rules.push({ ps, decl, media, order: order++ }); else unparsed.push(sel.trim()); }
+      }
+    };
+    walk(src, null);
+    return { rules, unparsed };
+  };
+  const cmp = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
+  const bri = (f) => { let v = 1; const re = /brightness\(([\d.]+)\)/g; let m; while ((m = re.exec(String(f || '')))) v *= Number(m[1]); return v; };
+  const ease = (x) => {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    const p1x = 0.25, p1y = 0.1, p2x = 0.25;
+    let t = x;
+    for (let i = 0; i < 10; i++) {
+      const fx = 3 * p1x * t * (1 - t) ** 2 + 3 * p2x * t * t * (1 - t) + t ** 3 - x;
+      const dx = 3 * p1x * (1 - t) ** 2 + 6 * (p2x - p1x) * t * (1 - t) + 3 * (1 - p2x) * t * t;
+      if (Math.abs(fx) < 1e-7 || Math.abs(dx) < 1e-6) break;
+      t = Math.min(1, Math.max(0, t - fx / dx));
+    }
+    return 3 * p1y * t * (1 - t) ** 2 + 3 * 1 * t * t * (1 - t) + t ** 3;
+  };
+  // a measuring eye on one panel: step(now) after each frame; worst = the largest brightness step of any element or box
+  const eye = (root, sheet, reduce) => {
+    const rules = sheet.rules.filter((r) => r.media !== 'other' && (r.media !== 'reduce' || reduce));
+    const st = new Map();
+    let prev = new Map(), worst = 0, what = '', n = 0;
+    const cascade = (el, pel) => {
+      const win = {};
+      for (const r of rules) {
+        if ((r.ps.pel || null) !== pel) continue;
+        const L = r.ps.last;
+        if (L.cls.length && !L.cls.every((k) => el._cls.has(k))) continue;
+        if (!matchS(el, r.ps)) continue;
+        const key = null;
+        for (const p in r.decl) {
+          const [v, imp] = r.decl[p];
+          const k2 = [imp ? 1 : 0, r.ps.spec[0], r.ps.spec[1], r.ps.spec[2], r.order];
+          if (!win[p] || cmp(k2, win[p].k) > 0) win[p] = { v, k: k2 };
+        }
+      }
+      return win;
+    };
+    const dur = (win, prop) => {
+      const props = win['transition-property'] ? win['transition-property'].v : ['all'];
+      const durs = win['transition-duration'] ? win['transition-duration'].v : [0];
+      let idx = -1;
+      props.forEach((p, i) => { if (p === prop || p === 'all') idx = i; });
+      return idx < 0 || props[0] === 'none' ? 0 : durs[idx % durs.length] || 0;
+    };
+    const prop = (key, which, target, D, now) => {
+      let s = st.get(key + which);
+      if (!s) { s = { from: target, to: target, t0: now, D: 0, last: target }; st.set(key + which, s); return target; }
+      const at = s.D > 0 ? s.from + (s.to - s.from) * ease(Math.min(1, (now - s.t0) / s.D)) : s.to;
+      if (Math.abs(target - s.last) > 1e-6) { s.from = at; s.to = target; s.t0 = now; s.D = D; s.last = target; }
+      return s.D > 0 ? s.from + (s.to - s.from) * ease(Math.min(1, (now - s.t0) / s.D)) : s.to;
+    };
+    const ids = new Map(); let nid = 0;
+    const idOf = (el) => { let i = ids.get(el); if (i === undefined) { i = 'n' + (nid++); ids.set(el, i); } return i; };
+    const level = (el, win, now, pel) => {
+      const key = idOf(el) + (pel || '');
+      const io = !pel && el.style.opacity !== '' && el.style.opacity !== undefined ? Number(el.style.opacity) : NaN;
+      const o = Number.isFinite(io) ? io : win.opacity ? Number(win.opacity.v) : 1;
+      const ib = !pel && el.style.filter ? bri(el.style.filter) : null;
+      const b = ib !== null ? ib : win.filter ? bri(win.filter.v) : 1;
+      return prop(key, 'o', Number.isFinite(o) ? o : 1, dur(win, 'opacity'), now) * prop(key, 'b', b, dur(win, 'filter'), now);
+    };
+    return {
+      step(now) {
+        const cur = new Map();
+        const walk = (el, up) => {
+          if (el.style.display === 'none' || el.hidden) return;
+          const win = cascade(el, null);
+          if (win.display && win.display.v === 'none') return;
+          const lv = up * level(el, win, now, null);
+          cur.set(el, lv);
+          for (const pel of ['before', 'after']) {
+            const pw = cascade(el, pel);
+            if (!pw.content || pw.content.v === 'none' || (pw.display && pw.display.v === 'none')) continue;
+            cur.set(idOf(el) + pel, lv * level(el, pw, now, pel));
+          }
+          for (const c of el.children) walk(c, lv);
+        };
+        walk(root, 1);
+        for (const [k, v] of cur) {
+          if (!prev.has(k)) continue;
+          const d = Math.abs(v - prev.get(k));
+          if (d > worst) { worst = d; what = typeof k === 'string' ? '::' + k.replace(/^n\d+/, '') : k.tagName + '.' + k.className; }
+        }
+        n = Math.max(n, cur.size);
+        prev = cur;
+      },
+      get worst() { return +worst.toFixed(3); }, get what() { return what; }, get n() { return n; },
+    };
+  };
+  return { parse, eye };
+})();
+const MM = { on: false, ls: new Set() };
+const mmStub = () => ({ get matches() { return MM.on; }, addEventListener: (t, fn) => MM.ls.add(fn), removeEventListener: (t, fn) => MM.ls.delete(fn) });
+const lightScenario = (reduce) => {
+  MM.on = reduce;
+  globalThis.matchMedia = () => mmStub();
+  const sheet = CSSM.parse(document.head.children.find((e) => e.id === W.STYLE_ID).textContent);
+  const g = makeGame();
+  const L = openP(g, F.lab);
+  const E = CSSM.eye(L.el, sheet, reduce);
+  const lk = (id) => L.widgets[id];
+  const cells = (a) => ({ strip: [a, 0.5, a, 0.5], series: { cells: [a, 0.5, a, 0.5, a, 0.5, a, 0.5], V: 3, I: 0.2 }, ring: { angle: 1, cells: [a === null ? null : 1, null, 1, a, 1, null] },
+    drumv: [[a === null, false, true, false, a !== null, false], [false, true, false, a === null, false, true], [true, true, false, false, a !== null, true]] });
+  const acts12 = {
+    1: () => L.setTab('tamper', false),
+    5: () => live(L, { 'lk.grille': { st: 'open', tries: 0, until: 0, clue: [3, 5, 3], t0: null } }),
+    35: () => live(L, { 'lk.grille': { st: 'shut', tries: 0, until: 0, clue: [3, 5, 3], t0: null } }),
+    40: () => live(L, { 'lk.seal': { st: 'out', tries: 3, until: 30, clue: [1, 2, 0], t0: null } }),
+    50: () => live(L, { 'a.bleed': { en: true, why: null, cd: 0 } }),
+    60: () => { const b = L.el.querySelector('button[data-r="0"][data-c="1"]'); if (b) b.click(); },
+    70: () => live(L, { 'lk.seal': { st: 'shut', tries: 0, until: 0, clue: [1, 2, 0], t0: null } }),
+    75: () => key(lk('lk.seal').el, '2'),
+    80: () => live(L, { 'a.bleed': { en: false, why: 'Only with nobody on it.', cd: 0 } }),
+    90: () => { const b = L.el.querySelector('button[data-r="0"][data-c="1"]'); if (b) b.click(); },
+    100: () => L.setTab('machine', false),
+    105: () => live(L, { 'a.latch': { on: true, en: false, why: 'The hive must reset it.', cd: 0 } }),
+    110: () => live(L, Object.assign(cells(null), { 'a.cell': { en: true, why: null, cd: 0 } })),
+    140: () => live(L, Object.assign(cells(0.4), { 'a.cell': { en: false, why: 'Not now.', cd: 0 } })),
+    170: () => live(L, cells(null)),
+    200: () => live(L, cells(0.4)),
+    210: () => L.setTab('held', false),
+    215: () => live(L, { vit: { hr: 70, bp: [118, 80], spo2: 98, temp: 37, pain: 0.95, stress: 0.95, con: 1, failing: null } }, 0),
+    230: () => { const b = L.el.querySelector('button[data-a="soothe"]'); if (b) b.click(); },
+    245: () => live(L, { vit: { hr: 70, bp: [118, 80], spo2: 98, temp: 37, pain: 0.05, stress: 0.1, con: 1, failing: null } }, 0),
+    275: () => live(L, { vit: { hr: 70, bp: [118, 80], spo2: 98, temp: 37, pain: 0.95, stress: 0.95, con: 1, failing: null } }, 0),
+  };
+  E.step(NOW);
+  for (let i = 0; i < 300; i++) { if (acts12[i]) acts12[i](); advance(1 / 60); L.tick(1 / 60); E.step(NOW); }
+  const lab = { worst: E.worst, what: E.what, n: E.n };
+  L.dispose(); OPEN.splice(OPEN.indexOf(L), 1);
+  // the ward's place filter, typed
+  const Wd = openP(g, F.ward);
+  const E2 = CSSM.eye(Wd.el, sheet, reduce);
+  const f = Wd.el.querySelector('input.hv-filter');
+  E2.step(NOW);
+  for (let i = 0; i < 80; i++) {
+    if (i === 10) { f.value = 'mari'; f.dispatch('input'); }
+    if (i === 30) { f.value = ''; f.dispatch('input'); }
+    if (i === 50) { f.value = 'ash'; f.dispatch('input'); }
+    advance(1 / 60); Wd.tick(1 / 60); E2.step(NOW);
+  }
+  const ward = { worst: E2.worst, what: E2.what, n: E2.n };
+  Wd.dispose(); OPEN.splice(OPEN.indexOf(Wd), 1);
+  delete globalThis.matchMedia; MM.on = false;
+  return { lab, ward, rules: sheet.rules.length, unparsed: sheet.unparsed.slice(0, 5) };
+};
+try {
+  out.sheetLight = { normal: lightScenario(false), reduced: lightScenario(true) };
+} catch (e) { out.err12 = String(e.stack || e); }
+
+closeAll();
+// ---------------------------------------------------------------------------------------------- 13. pulses: at most 2 Hz, +-22 %
+// every pulsing element (a running step's swell, the order lock's clue, the timing ring) over 5 s of frames: its swing
+// (half its range) at most 0.22 and its rate (crossings of its middle, with hysteresis) at most 2 a second; the vitals
+// monitor draws at most 2 beats a second whatever her heart rate, and a wave at most 2 cycles a second
+try {
+  const g = makeGame();
+  const L = openP(g, F.lab);
+  L.setTab('tamper', true);
+  live(L, { 'seq.tamp': { st: [['done', null, 1], ['run', null, 0.5], ['locked', 'Wait for the vent first.', 0]] } });
+  frames(L, 30);
+  const sel = { run: () => L.widgets['seq.tamp'].el.querySelector('[data-step="tamp.1"]').querySelector('.hv-vnode'),
+    clue: () => L.widgets['lk.seal'].el.querySelector('.hv-lscell'), ring: () => L.widgets['lk.loop'].el.querySelector('circle.hv-ltring') };
+  const series = { run: [], clue: [], ring: [] };
+  const T = 300;
+  for (let i = 0; i < T; i++) { advance(1 / 60); L.tick(1 / 60); for (const k in sel) { const e = sel[k](); series[k].push(e ? Number(e.style.opacity) : NaN); } }
+  const stats = (xs) => {
+    const lo = Math.min(...xs), hi = Math.max(...xs), mid = (lo + hi) / 2, band = (hi - lo) * 0.15;
+    let side = 0, cross = 0;
+    for (const x of xs) { const s = x > mid + band ? 1 : x < mid - band ? -1 : 0; if (s && side && s !== side) cross++; if (s) side = s; }
+    return { swing: +((hi - lo) / 2).toFixed(3), hz: +(cross / 2 / (T / 60)).toFixed(2), lo: +lo.toFixed(3), hi: +hi.toFixed(3) };
+  };
+  const pulses = {};
+  for (const k in series) pulses[k] = stats(series[k]);
+  // a racing heart is drawn at 2 beats a second at most (the number says the rest); a fast wave at 2 cycles a second
+  L.setTab('held', true);
+  live(L, { vit: { hr: 150, bp: [118, 80], spo2: 98, temp: 37, pain: 0, stress: 0.1, con: 1, failing: null } }, 0);
+  frames(L, 40);
+  const beatHz = Number(L.widgets.vit.el.querySelector('svg.hv-monitor').getAttribute('data-hz'));
+  L.setTab('machine', true);
+  live(L, { wave: { hz: 3.5, amp: 1, ph0: 0 } });
+  frames(L, 20);
+  const wy = [].concat(...L.el.querySelectorAll('polyline.hv-wline').map((p) => (p.getAttribute('points') || '').split(' ').filter(Boolean).map((q) => q.split(',').map(Number))));
+  wy.sort((a, b) => a[0] - b[0]);
+  let peaks = 0; for (let i = 1; i < wy.length - 1; i++) if (wy[i][1] < wy[i - 1][1] && wy[i][1] <= wy[i + 1][1] && wy[i][1] < 12) peaks++;
+  out.pulses = { pulses, beatHz, bpmText: L.widgets.vit.el.querySelector('.hv-bpm').textContent, wavePeaks: peaks, waveHz: Number(L.widgets.wave.el.querySelector('svg.hv-wglass').getAttribute('data-hz')),
+    waveRate: L.widgets.wave.el.querySelector('.hv-slast').textContent };
+} catch (e) { out.err13 = String(e.stack || e); }
+
+closeAll();
+// ---------------------------------------------------------------------------------------------- 14. less motion (prefers-reduced-motion)
+try {
+  MM.on = true; MM.ls.clear();
+  globalThis.matchMedia = () => mmStub();
+  const g = makeGame();
+  const O = openP(g, F.orrery);
+  const listenersOpen = MM.ls.size;
+  live(O, { vit: { hr: 80, bp: [118, 80], spo2: 98, temp: 37, pain: 0, stress: 0.1, con: 1, failing: null } });
+  frames(O, 5);
+  const tr = () => O.el.querySelector('polyline.hv-trace').getAttribute('points');
+  const sw = () => O.el.querySelector('line.hv-sweep').style.display;
+  const a = tr();
+  frames(O, 30);
+  const b = tr();
+  const swStill = sw();
+  // the needle: set at once
+  live(O, { toll: { v: 0.2, x: {} } });
+  O.tick(1 / 60);
+  const needle = O.widgets.toll.el.querySelector('g.hv-needle').getAttribute('transform');
+  const want = 'rotate(' + (160 + 220 * 0.2).toFixed(2) + ' 60 48)';
+  // motion asked for again (the setting changed while it was open): the trace sweeps
+  MM.on = false; for (const fn of MM.ls) fn({ matches: false });
+  frames(O, 20);
+  const c = tr(); frames(O, 20); const d = tr();
+  MM.on = true; for (const fn of MM.ls) fn({ matches: true });
+  O.dispose(); OPEN.splice(OPEN.indexOf(O), 1);
+  const listenersClosed = MM.ls.size;
+  // the laboratory: waves, beads, a running step, the order clue, the timing ring, a faltering lamp
+  const L = openP(g, F.lab);
+  L.setTab('machine', true);
+  live(L, { flow: { e: { e: 1 }, n: {} }, lamp: 'bad', 'h.state': 'fault', wave: { hz: 0.5, amp: 1, ph0: 0 } });
+  frames(L, 90);
+  const wl = () => L.el.querySelectorAll('polyline.hv-wline').map((p) => p.getAttribute('points')).join('|');
+  const beads = () => L.el.querySelectorAll('circle.hv-bead').map((x) => x.getAttribute('cx') + '/' + x.style.opacity).join(',');
+  const w1 = wl(), b1 = beads();
+  frames(L, 30);
+  const w2 = wl(), b2 = beads();
+  const lampOps = []; for (let i = 0; i < 60; i++) { frames(L, 1); lampOps.push(Number(L.widgets['h.state'].el.querySelector('.hv-lampdot').style.opacity)); }
+  L.setTab('tamper', true);
+  live(L, { 'seq.tamp': { st: [['done', null, 1], ['run', null, 0.5], ['locked', 'Wait for the vent first.', 0]] } });
+  frames(L, 30);
+  const runOps = [], clueOps = [], ringOps = [], nowTexts = new Set();
+  for (let i = 0; i < 160; i++) {
+    frames(L, 1);
+    runOps.push(Number(L.widgets['seq.tamp'].el.querySelector('[data-step="tamp.1"]').querySelector('.hv-vnode').style.opacity));
+    clueOps.push(...L.widgets['lk.seal'].el.querySelectorAll('.hv-lscell').map((x) => Number(x.style.opacity)));
+    ringOps.push(Number(L.widgets['lk.loop'].el.querySelector('circle.hv-ltring').style.opacity));
+    nowTexts.add(L.widgets['lk.loop'].el.querySelector('.hv-ltnow').textContent);
+  }
+  const spread = (xs) => +(Math.max(...xs) - Math.min(...xs)).toFixed(3);
+  out.calm = { a: !!a && a.length > 20, still: a === b, sweep: swStill, needle, want, resumed: c !== d, listenersOpen, listenersClosed,
+    waveStill: w1 === w2 && w1.length > 20, beadsStill: b1 === b2, beadsHidden: L.el.querySelectorAll('circle.hv-bead').every((x) => Number(x.style.opacity) === 0),
+    lamp: spread(lampOps), lampAt: lampOps[lampOps.length - 1], run: spread(runOps), clue: spread(clueOps), ring: spread(ringOps), nowTexts: [...nowTexts].sort(),
+    ranks: L.widgets['lk.seal'].el.querySelectorAll('.hv-lsrank').map((x) => x.textContent), stillNote: L.widgets['lk.seal'].el.querySelector('.hv-lstill').textContent };
+  L.dispose(); OPEN.splice(OPEN.indexOf(L), 1);
+  delete globalThis.matchMedia; MM.on = false; MM.ls.clear();
+} catch (e) { out.err14 = String(e.stack || e); delete globalThis.matchMedia; MM.on = false; }
+
+closeAll();
+// ---------------------------------------------------------------------------------------------- 15. a control waits for its answer; arms; the dial's echo
+try {
+  // three presses of Take before any answer: one act; after the answer, the next press acts
+  const g = makeGame();
+  const L = openP(g, F.lab);
+  L.setTab('machine', true);
+  const take = L.widgets['tray.take'].el.querySelector('button[data-a="take"]');
+  take.click(); take.click(); take.click();
+  const take3 = acts(g).length;
+  const pendingCls = L.widgets['tray.take'].el.classList.contains('hv-pending');
+  answerAll(L, g);
+  take.click();
+  const takeAfter = acts(g).length;
+  answerAll(L, g);
+  // a key pressed twice 150 ms apart with no answer: one act; 2 s without an answer and it may be pressed again
+  const g2 = makeGame();
+  const O = openP(g2, F.orrery);
+  O.setTab('machine', true);
+  live(O, { 'a.flask': { en: true, why: null, cd: 0 } });
+  const flask = O.el.querySelector('button[data-a="flask"]');
+  flask.click(); advance(0.15); O.tick(0.15); flask.click();
+  const flask2 = acts(g2).length;
+  frames(O, 130);
+  flask.click();
+  const flaskLater = acts(g2).length;
+  // a hold let go before the server's "holding": its up still goes
+  O.setTab('held', true);
+  g2.sent.length = 0;
+  const ov = O.el.querySelector('button[data-a="override"]');
+  ov.dispatch('pointerdown', { button: 0 }); ov.dispatch('pointerup', {});
+  const quickHold = acts(g2).map((m) => m.ph);
+  answerAll(O, g2);
+  // an armed key the server takes away is disarmed; offered again it asks again first
+  const g3 = makeGame();
+  const L3 = openP(g3, F.lab);
+  const free = () => L3.el.querySelector('button[data-a="free"]');
+  free().click();
+  const armedA = free().classList.contains('armed');
+  live(L3, { 'a.free': { en: false, why: 'Not now.', cd: 0 } }, 0);
+  const armedOff = { cls: free().classList.contains('armed'), text: free().textContent };
+  live(L3, { 'a.free': { en: true, why: null, cd: 0 } }, 0);
+  free().click();
+  const afterOne = acts(g3).length;
+  free().click();
+  const afterTwo = acts(g3).map((m) => m.a);
+  // a dial let go with an echo of its old setting held back: it keeps the value it sent until the answer; done, the stale
+  // echo is dropped and the server's setting follows; any other answer puts it back
+  const g4 = makeGame();
+  const O4 = openP(g4, F.orrery);
+  const D = O4.widgets['d.gov'];
+  D.dragTo(0.65);
+  live(O4, { 'd.gov': { cur: 1.0, range: [0.3, 1.0], en: true, why: null } });
+  D.release();
+  frames(O4, 3);
+  const afterRelease = D.shown();
+  const sentArg = acts(g4).map((m) => m.arg);
+  answerAll(O4, g4, 'ok', true);
+  frames(O4, 2);
+  const afterOk = D.shown();
+  live(O4, { 'd.gov': { cur: 0.65, range: [0.3, 0.65], en: true, why: null } });
+  frames(O4, 2);
+  const afterLive = D.shown();
+  const ghostGone = O4.widgets.draw.el.querySelector('g.hv-ghost').style.display;
+  D.dragTo(0.5); D.release();
+  answerAll(O4, g4, 'nothing', false);
+  frames(O4, 2);
+  const afterNothing = D.shown();
+  out.waits = { take3, pendingCls, takeAfter, flask2, flaskLater, quickHold, armedA, armedOff, afterOne, afterTwo, afterRelease, sentArg, afterOk, afterLive, ghostGone, afterNothing };
+} catch (e) { out.err15 = String(e.stack || e); }
+
+closeAll();
+// ---------------------------------------------------------------------------------------------- 16. routing and focus guards, keys kept to the panel
+try {
+  const g = makeGame();
+  const capCount = () => (WIN.on['keydown:capture'] || []).length;
+  const cap0 = capCount();
+  const L = openP(g, F.lab);
+  const who0 = L.widgets['h.who'].el.textContent, vit0 = L.widgets.vit.el.querySelector('.hv-bpm').textContent;
+  // values for place 2 while place 1 (focus 0) is shown: her own (slot-scoped) are not applied, the device's are
+  live(L, { 'h.who': { name: 'Someone Else', for: '9 h', doing: 'x' }, vit: { hr: 150, bp: [90, 60], spo2: 90, temp: 39, pain: 0.9, stress: 0.9, con: 0.5, failing: 'blood loss' }, level: 0.9 }, 1);
+  const other = { who: L.widgets['h.who'].el.textContent === who0, vit: L.widgets.vit.el.querySelector('.hv-bpm').textContent === vit0, level: L.widgets.level.el.querySelector('text.hv-gval').textContent };
+  // another device's live values and answers are not this panel's
+  L.onLive({ t: 'hdev_live', pos: [L.pos[0] + 1, L.pos[1], L.pos[2]], sig: L.sig, v: 3, rt: 60, focus: 0, tab: L.tab, vals: { level: 0.1 } });
+  const otherLive = L.widgets.level.el.querySelector('text.hv-gval').textContent;
+  L.setTab('machine', true);
+  L.widgets['tray.take'].el.querySelector('button[data-a="take"]').click();
+  const rid = acts(g)[0].rid;
+  L.onResult({ t: 'hdev_result', pos: [L.pos[0], L.pos[1] + 1, L.pos[2]], rid, a: 'take', slot: null, ok: true, code: 'ok', text: 'ANOTHER DEVICE' });
+  const otherResult = { text: L.resultEl.textContent, pending: L.widgets['tray.take'].el.classList.contains('hv-pending') };
+  answerAll(L, g);
+  // the keys the panel takes stop there (the game never also acts on them); others go on
+  const seen = [];
+  const bubble = (e) => seen.push(e.key);
+  WIN.addEventListener('keydown', bubble);
+  const tabWas = L.tab;
+  key(L.el, ']');
+  const tabNow = L.tab;
+  key(L.el, 'x');
+  const track = L.widgets['d.pace'].el.querySelector('[data-a="dial"]');
+  key(track, 'ArrowDown');
+  WIN.removeEventListener('keydown', bubble);
+  const capBefore = capCount() - cap0;
+  L.dispose(); OPEN.splice(OPEN.indexOf(L), 1);
+  const capAfter = capCount() - cap0;
+  out.routing = { other, otherLive, otherResult, seen, handled: tabWas !== tabNow, capBefore, capAfter };
+} catch (e) { out.err16 = String(e.stack || e); }
+
+closeAll();
+// ---------------------------------------------------------------------------------------------- 17. controls.md's forms, a11y, sprites, ids
+try {
+  const g = makeGame();
+  const L = openP(g, F.lab);
+  L.setTab('machine', true);
+  // a tray row in CONTROLS 2.4's form (no en) can be taken; one that says en false cannot
+  live(L, { 'tray.take': [{ i: 0, k: 'chitin_plate', label: 'Chitin Plate', n: 3 }, { i: 1, k: 'haem_flask', label: 'Haem Flask', n: 1, en: false, note: 'Not now.' }] });
+  const rows = L.widgets['tray.take'].el.querySelectorAll('button[data-a="take"]').map((b) => b.disabled);
+  // its item's sprite at once, when the panel opens (sprites.js loaded with the module)
+  const pic = L.widgets['tray.take'].el.querySelector('.hv-tpic').style.backgroundImage || '';
+  // a gauge's live marks {v, m}: drawn, moved in place
+  L.setTab('held', true);
+  const c0 = counts.el;
+  live(L, { level: { v: 0.4, m: [{ v: 0.6, label: 'the hive', tone: 1 }, { v: 0.9, label: 'cap', tone: 3 }] } });
+  const knuckles1 = L.widgets.level.el.querySelectorAll('circle.hv-liveknuckle').filter((c) => c.style.display !== 'none').length;
+  live(L, { level: { v: 0.5, m: [{ v: 0.7, label: 'the hive', tone: 1 }] } });
+  const knuckles2 = L.widgets.level.el.querySelectorAll('circle.hv-liveknuckle').filter((c) => c.style.display !== 'none').length;
+  const madeOnce = counts.el - c0;
+  live(L, { level: { v: 0.6, m: [{ v: 0.8, label: 'the hive', tone: 1 }] } });
+  const madeAgain = counts.el - c0 - madeOnce;
+  const markTitle = L.widgets.level.el.querySelector('circle.hv-liveknuckle').querySelector('title').textContent;
+  // meters are meters to assistive tech
+  const meters = L.el.querySelectorAll('.hv-meter');
+  const meterRoles = meters.map((m) => m.getAttribute('role') + ':' + (m.hasAttribute('aria-valuenow') || m.getAttribute('aria-valuetext') === 'unknown'));
+  // the spark's tooltip is an SVG <title>
+  const O = openP(g, F.orrery);
+  O.setTab('machine', true);
+  live(O, { spin: { all: [0.2, 0.4, 0.6] } });
+  const sg = O.widgets.spin.el.querySelector('svg.hv-sglass');
+  sg.rect = { top: 0, left: 0, width: 200, height: 40 };
+  sg.dispatch('mousemove', { clientX: 200 });
+  const sparkTip = sg.querySelector('title') ? sg.querySelector('title').textContent : null;
+  const sparkAttr = sg.getAttribute('title');
+  // a map's tokens say their labels on hover (SVG <title>)
+  const m = clone(F.census);
+  m.tabs[0].kids.push({ w: 'mapx', type: 'map', label: 'Ways', scope: 'device', nodes: [{ id: 'a', x: 0, y: 0, label: 'A' }, { id: 'b', x: 1, y: 0, label: 'B' }], edges: [{ id: 'e', a: 'a', b: 'b' }] });
+  m.sig = 'feed0001';
+  const C = openP(g, m);
+  live(C, { mapx: { tok: [{ id: 't1', e: 'e', t: 0.5, tone: 1, label: 'A capsule' }], e: { e: 0.5 } } });
+  const tok = C.el.querySelector('circle.hv-token');
+  const tokTitle = tok && tok.querySelector('title') ? tok.querySelector('title').textContent : null;
+  // a map whose nodes carry the plan's x and z (no y) is drawn all the same
+  const m3 = clone(F.census);
+  m3.tabs[0].kids.push({ w: 'mapz', type: 'map', label: 'Ways', scope: 'device', nodes: [{ id: 'a', x: 0, z: 0, label: 'A' }, { id: 'b', x: 4, z: 3, label: 'B' }], edges: [{ id: 'e', a: 'a', b: 'b' }] });
+  m3.sig = 'feed0003';
+  const C3 = openP(g, m3);
+  const mapXZ = C3.widgets.mapz.el.querySelectorAll('circle.hv-bonedisc').length;
+  // a place's tone in words as well as colour
+  const Wd = openP(g, F.ward);
+  const slots = clone(F.ward.vals.slots); slots[1].tone = 2; slots[2].tone = 3;
+  live(Wd, { slots }, 0);
+  const places = Wd.el.querySelectorAll('button.hv-place').slice(0, 3).map((b, i) => [b.querySelector('.hv-ptone').textContent, (b.getAttribute('aria-label') || '').includes(['ok', 'bad', 'critical'][i])]);
+  // ids that name Object.prototype's members are widgets like any other; a __proto__ key in vals is only a key
+  const m2 = clone(F.census);
+  m2.tabs[0].kids.push({ w: 'constructor', type: 'note', label: 'C' }, { w: 'tostring', type: 'note', label: 'T' });
+  m2.sig = 'feed0002';
+  const P2 = openP(g, m2);
+  const warnedBefore = warned.length;
+  live(P2, JSON.parse('{"constructor": "hello", "__proto__": {"toll": {"v": 1}}, "hasOwnProperty": 3}'));
+  out.forms = { rows, pic: pic.slice(0, 26), knuckles1, knuckles2, madeOnce, madeAgain, markTitle, meterRoles, sparkTip, sparkAttr, tokTitle, mapXZ, places,
+    cons: [Object.prototype.hasOwnProperty.call(P2.widgets, 'constructor'), P2.widgets.constructor && P2.widgets.constructor.el.textContent], protoOk: Object.getPrototypeOf(P2.vals) === null,
+    newWarnings: warned.slice(warnedBefore).filter((w) => /is not a function|share the id/.test(w)) };
+} catch (e) { out.err17 = String(e.stack || e); }
 out.warned = warned.slice(0, 30);
 console.log(JSON.stringify(out));
 '''
@@ -1294,6 +1834,82 @@ def main():
              "on('hdev_found', (m) => this._hdevPanel('onFound', m));", "on('hdev_presets', (m) => this._hdevPanel('onPresets', m));",
              "freePanel(this, w, m);"]
     check(all(x in gjs for x in lines), "game.js routes hdev_live, hdev_result, hdev_found and hdev_presets to the open panel, and wires free_panel")
+    # 12. the light rule through the stylesheet (verifier finding 1)
+    sl = section("sheetLight", "err12")
+    if sl:
+        for mode in ("normal", "reduced"):
+            m = sl[mode]
+            check(m["rules"] > 150 and not m["unparsed"], "the panel's stylesheet read rule by rule (%s: %d rules, unread %s)" % (mode, m["rules"], m["unparsed"]))
+            check(m["lab"]["worst"] <= 0.25 and m["lab"]["n"] > 150,
+                  "the light rule as the stylesheet draws it (%s motion): a lock opening and seizing, keys enabled and disabled, a latch set, "
+                  "cells, stations and drum pins going empty and back twice a second, pins and toggles pressed, a vital going critical - no "
+                  "element or box steps more than 0.25 a frame (worst %.3f, %s; %d watched)" % (mode, m["lab"]["worst"], m["lab"]["what"], m["lab"]["n"]))
+            check(m["ward"]["worst"] <= 0.25, "... and the ward's places dimmed by the filter as it is typed (%s motion: worst %.3f, %s)" % (mode, m["ward"]["worst"], m["ward"]["what"]))
+
+    # 13. pulses at most 2 Hz and +-22 % (verifier finding 2)
+    pu = section("pulses", "err13")
+    if pu:
+        for k, s in pu["pulses"].items():
+            check(s["swing"] <= 0.225 and s["hz"] <= 2.0 and s["swing"] > 0.05,
+                  "a pulse swells at most +-22 %% and at most twice a second: %s (swing %.3f, %.2f Hz, %.2f-%.2f)" % (k, s["swing"], s["hz"], s["lo"], s["hi"]))
+        check(pu["beatHz"] == 2 and pu["bpmText"] == "150 bpm",
+              "a racing heart (150 bpm) is drawn at 2 beats a second at most - the number says the rest (%s Hz drawn; %s)" % (pu["beatHz"], pu["bpmText"]))
+        check(pu["waveHz"] == 2 and pu["wavePeaks"] <= 7 and pu["waveRate"] == "210 /min",
+              "a wave asked for 3.5 Hz is drawn at 2 cycles a second at most (%s Hz, %d peaks across 3 s; %s)" % (pu["waveHz"], pu["wavePeaks"], pu["waveRate"]))
+
+    # 14. less motion (verifier finding 3)
+    ca = section("calm", "err14")
+    if ca:
+        check(ca["a"] and ca["still"] and ca["sweep"] == "none", "asked for less motion, the vitals monitor draws her trace still, with no sweep (%s)" % {k: ca[k] for k in ("a", "still", "sweep")})
+        check(ca["needle"] == ca["want"], "... a gauge's needle is set at once, not glided (%s)" % ca["needle"])
+        check(ca["resumed"] and ca["listenersOpen"] == 1 and ca["listenersClosed"] == 0,
+              "... the setting is followed while the panel is open (the trace sweeps again), and let go of on close (%s)" % {k: ca[k] for k in ("resumed", "listenersOpen", "listenersClosed")})
+        check(ca["waveStill"] and ca["beadsStill"] and ca["beadsHidden"], "... waves are drawn still, the flow's beads stop and stay out (%s)" % {k: ca[k] for k in ("waveStill", "beadsStill", "beadsHidden")})
+        check(ca["run"] == 0 and ca["lamp"] == 0 and abs(ca["lampAt"] - 0.6) < 1e-6, "... a running step and a faltering lamp hold steady (%s)" % {k: ca[k] for k in ("run", "lamp", "lampAt")})
+        check(ca["clue"] == 0 and ca["ranks"] == ["3", "1", "2"] and "marked 1" in ca["stillNote"],
+              "... the order lock's clue holds still and reads in numerals instead (%s, %s)" % (ca["ranks"], ca["stillNote"]))
+        check(ca["ring"] == 0 and ca["nowTexts"] == ["Not yet: wait for it...", "Now - catch it."],
+              "... the timing ring holds still and says when to catch it instead (%s)" % ca["nowTexts"])
+
+    # 15. a control waits for its answer; arms; the dial's echo (verifier findings 4, 7, 8)
+    wt = section("waits", "err15")
+    if wt:
+        check(wt["take3"] == 1 and wt["pendingCls"] and wt["takeAfter"] == 2,
+              "three presses of Take before the answer send one act; after the answer the next press acts (%s)" % {k: wt[k] for k in ("take3", "pendingCls", "takeAfter")})
+        check(wt["flask2"] == 1 and wt["flaskLater"] == 2, "a key pressed twice 150 ms apart with no answer acts once; 2 s later it is pressed again (%s, %s)" % (wt["flask2"], wt["flaskLater"]))
+        check(wt["quickHold"] == ["down", "up"], "a hold let go before the server's 'holding' still sends its up (%s)" % wt["quickHold"])
+        check(wt["armedA"] and wt["armedOff"] == {"cls": False, "text": "Let her go"} and wt["afterOne"] == 0 and wt["afterTwo"] == ["free"],
+              "an armed key the server takes away is disarmed; offered again, it asks again before it acts (%s)" % {k: wt[k] for k in ("armedOff", "afterOne", "afterTwo")})
+        check(wt["sentArg"] == [["gov", 0.65]] and wt["afterRelease"] == 0.65 and wt["afterOk"] == 0.65 and wt["afterLive"] == 0.65 and wt["ghostGone"] == "none",
+              "a dial let go with an echo of its old setting held back keeps the value it sent until the answer, drops the stale echo when done, "
+              "and its ghost needle goes when the server's setting comes (%s)" % {k: wt[k] for k in ("afterRelease", "afterOk", "afterLive", "ghostGone")})
+        check(wt["afterNothing"] == 0.65, "... and any other answer puts it back on the server's setting (%s)" % wt["afterNothing"])
+
+    # 16. routing and focus guards, keys kept to the panel (verifier finding 6)
+    ro = section("routing", "err16")
+    if ro:
+        check(ro["other"] == {"who": True, "vit": True, "level": "0.90"},
+              "values for another place than the one shown leave her own widgets (who, vitals) alone; the device's are applied (%s)" % ro["other"])
+        check(ro["otherLive"] == "0.90", "another device's live values are not this panel's (%s)" % ro["otherLive"])
+        check(ro["otherResult"] == {"text": "", "pending": True}, "another device's answer neither shows nor ends a wait (%s)" % ro["otherResult"])
+        check(ro["seen"] == ["x"] and ro["handled"], "the keys the panel takes (] and a dial's arrows) stop there; a key it does not take goes on (%s, ] handled %s)" % (ro["seen"], ro["handled"]))
+        check(ro["capBefore"] == 1 and ro["capAfter"] == 0, "its window key listener goes with it (%s -> %s)" % (ro["capBefore"], ro["capAfter"]))
+
+    # 17. controls.md's forms, a11y, sprites, ids (verifier findings 5, 9, 10, 11)
+    fo = section("forms", "err17")
+    if fo:
+        check(fo["rows"] == [False, True], "a tray row in CONTROLS 2.4's form (no en) can be taken; one that says en false cannot (%s)" % fo["rows"])
+        check(fo["pic"] == "url(data:image/png;base64,", "the tray's rows have their item's sprite as soon as the panel opens (%s)" % fo["pic"])
+        check(fo["knuckles1"] == 2 and fo["knuckles2"] == 1 and fo["madeAgain"] == 0 and fo["markTitle"] == "the hive 0.80",
+              "a gauge draws its live marks {v, m}, moved in place (%s)" % {k: fo[k] for k in ("knuckles1", "knuckles2", "madeOnce", "madeAgain", "markTitle")})
+        check(len(fo["meterRoles"]) >= 3 and all(r == "meter:true" for r in fo["meterRoles"]), "meters are meters to assistive tech, with their value (%s)" % fo["meterRoles"])
+        check(fo["sparkTip"] == "Spin: 0.60" and fo["sparkAttr"] is None, "the spark's value under the pointer is an SVG <title> tooltip (%s)" % fo["sparkTip"])
+        check(fo["tokTitle"] == "A capsule (warn)", "a map token says its label on hover (SVG <title>) (%s)" % fo["tokTitle"])
+        check(fo["mapXZ"] == 2, "a map whose nodes carry the plan's x and z (no y) is drawn all the same (%s nodes)" % fo["mapXZ"])
+        check(fo["places"] == [["", True], ["bad", True], ["critical", True]], "a place says its tone in words as well as colour (%s)" % fo["places"])
+        check(fo["cons"][0] and "hello" in (fo["cons"][1] or "") and fo["protoOk"] and not fo["newWarnings"],
+              "a widget named 'constructor' is a widget like any other, and a '__proto__' key in vals only a key (%s)" % fo)
+
     check(not res.get("warned") or all(w.startswith("hollow panel:") for w in res["warned"]), "nothing else was logged (%s)" % res.get("warned", [])[:5])
 
     print(("\n%d FAILED" % len(FAILS) if FAILS else "\nALL OK") + " in %.1fs" % (time.time() - t0))
