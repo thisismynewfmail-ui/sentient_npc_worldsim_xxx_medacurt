@@ -31,6 +31,7 @@ here touches a body.  A v1 hive has no "eco" block: every reader answers as the 
     tagged(hive, what, now=None)           the live tag for "line:<k>", "deck:<d>" or "stock:<r>", or None
     fallbacks(hive) / care_critical(hive)  the published fallback flags; the hive's own droughts (never a tagged one)
     mend(hive, dev, now)                   a Wright's service: the holds a cut vein or a bled pawl left on dev cleared
+    resume(dev)                            a stop or a jam undone (a restart, an unjam): every mark the effect left
 
 Rules that are this module's own (each written down where it is applied):
   * a line no built device makes is held where the hive was founded (LINE0): a factory whose producer kind is not live
@@ -1054,8 +1055,8 @@ def _release_one(H, hive, d, now, occ=None):
     except Exception:
         return None
     hive["eco"]["power"]["rel_t"][d] = round(_fin(now), 1)
-    _log(H, hive, "Deck %d of %s browned out: %s let its people go." % (d + 1, hive.get("name", "the hive"),
-                                                                        dev.get("kind")))
+    noun = (K.SPECS.get(dev.get("kind")) or {}).get("noun") or "a device"
+    _log(H, hive, "Deck %d of %s browned out: %s let its people go." % (d + 1, hive.get("name", "the hive"), noun))
     return dev["id"]
 
 
@@ -2014,6 +2015,24 @@ def _stale(H, hive, dev, what, now):
         eco["stale_alloc"] = True
     else:                                                # reading, voice, face: the device's work loses its worth
         dev.setdefault("proc", {})["stale"] = {"what": what, "t": round(_fin(now), 1)}
+
+
+def resume(dev, by=None):
+    """A stop or a jam undone (integration 3.9: a Wright's restart, unjam): the marks the effect left cleared - st.on,
+    pr.stopped, dev["jam"] and the kind's own st.jam.  Every restart and unjam path calls it (the v1 kinds' hooks keep
+    only their own flags: WP-21 calls this from them).  A broken device stays broken (regrowth).  True when it runs."""
+    if not isinstance(dev, dict) or dev.get("broken"):
+        return False
+    st = dev.setdefault("st", {})
+    st["on"] = True
+    if "jam" in st:
+        st["jam"] = False
+    dev.pop("jam", None)
+    proc = dev.get("proc")
+    if isinstance(proc, dict):
+        proc.pop("stopped", None)
+    dev["on"] = True
+    return running(dev)
 
 
 def mend(hive, dev, now=None):

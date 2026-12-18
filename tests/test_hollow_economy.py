@@ -617,6 +617,10 @@ def sec_e9():
         r = ECO.sabotage(H, hive, orr, "jam", "p", now)
         check(r["ok"] and orr["jam"] and not ECO.running(orr) and ECO.tagged(hive, "stock:haem"),
               "E9 jam: as stop and dev['jam']; tagged stock:haem (%s)" % r["tags"])
+        orr2 = dict(orr, st=dict(orr["st"]), proc=dict(orr.get("proc") or {}))
+        back = ECO.resume(orr2)
+        check(back and ECO.running(orr2) and not orr2.get("jam") and not orr2["proc"].get("stopped"),
+              "E9: resume() undoes a stop or a jam - every mark it left (the restart and unjam paths call it)")
         r = ECO.sabotage(H, hive, orr, "break", "p", now)
         r2 = ECO.sabotage(H, hive, sal, "break", "p", now)
         check(not r["ok"] and r["why"] == "occupied" and r2["ok"] and sal["broken"],
@@ -988,6 +992,56 @@ def sec_e11():
           "0.5, band dim, no levels message, no ledger)")
 
 
+# ====================================================================== the v2 beat (2.4)
+@guarded
+def sec_beat2():
+    print("-- the v2 beat: 2.4's order, a game day on the plan's hive")
+    from sentient.hollow import beat2, growth, background, ambient, social, cantor as CANTOR, alien_mind as AM
+    from sentient.hollow import gallery as GAL
+    from sentient.core import errors
+    H = HS.stand_h()
+    hive = HS.v2_hive(H)
+    HS.fill(H, hive, 20, seed=5)
+    H.s.player.pos = [hive["x"] + 5.5, hive["y"] + 1.0, hive["z"] + 5.5]     # (near: the gallery's turn too)
+    calls = []
+    names = [(ECO, "settle"), (ECO, "dark_moves"), (beat2, "reach"), (background, "cursor"), (growth, "step"),
+             (CANTOR, "advance"), (AM, "bg_hive"), (background, "moves"), (CANTOR, "decide"), (ambient, "update"),
+             (social, "bg"), (GAL, "stock"), (beat2, "drift_and_escapes")]
+    saved = [(m, n, getattr(m, n)) for m, n in names]
+
+    def rec(label, fn):
+        def f(*a, **kw):
+            calls.append(label)
+            return fn(*a, **kw)
+        return f
+    try:
+        for m, n, fn in saved:
+            setattr(m, n, rec(n, fn))
+        H.s.clock.t += 50.0
+        beat2.run(H, hive, 50.0, H.now())
+    finally:
+        for m, n, fn in saved:
+            setattr(m, n, fn)
+    want = ["settle", "dark_moves", "reach", "cursor", "step", "advance", "bg_hive", "moves", "decide", "update", "bg",
+            "stock", "drift_and_escapes"]
+    check(calls == want, "the v2 beat runs in ECONOMY 2.4's order: %s" % " > ".join(calls))
+    nerr = len(errors._seen)
+    H.s.player.pos = [4000.5, 61.0, 4000.5]
+    t0 = H.now()
+    decided = []
+    for i in range(24):
+        H.s.clock.t += 50.0
+        beat2.run(H, hive, 50.0, H.now())
+        decided.append(hive["eco"].get("cantor_t"))
+    check(len(errors._seen) == nerr and hive["eco"]["t"] == round(H.now(), 1) and len(set(decided)) == 24
+          and all(e["text"] for e in H.events), "a game day of the v2 beat on the plan's hive: nothing went wrong, "
+          "the ledger settled every beat, the Cantor decided every beat of 50 s (%d events)" % len(H.events))
+    snap = json.dumps(hive, sort_keys=True, default=str)
+    check(beat2.run(H, hive, float("nan"), H.now()) is not None and json.loads(snap)["id"] == hive["id"]
+          and beat2.run(H, {"id": "x", "gen": 1}, 50.0, H.now()) is None,
+          "the v2 beat takes a junk dtc as none, and refuses a v1 hive")
+
+
 # ====================================================================== D3, F1, P-2, the record
 @guarded
 def sec_d3():
@@ -1194,8 +1248,8 @@ def main():
     nerr = len(errors._seen)
     register_standins()
     try:
-        for sec in (sec_e1, sec_e2, sec_e3, sec_e4, sec_e5, sec_e6, sec_e7, sec_e9, sec_e10, sec_e11, sec_d3, sec_f1,
-                    sec_record):
+        for sec in (sec_e1, sec_e2, sec_e3, sec_e4, sec_e5, sec_e6, sec_e7, sec_e9, sec_e10, sec_e11, sec_beat2, sec_d3,
+                    sec_f1, sec_record):
             sec()
     finally:
         forget_standins()
