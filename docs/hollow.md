@@ -316,7 +316,12 @@ walked cell + 4: 63-66), `escaped_r` (`max(140, r + 60)`), `half`, `doors` (a se
   tick each. Where the world makes its chunks in worker processes the worker is one process of the Hollow's own
   (`found.pool_of`, warmed while the roll waits, retired at shutdown) - never the chunk pool, never quietly a thread:
   the meta and the writes are pickled both ways (`job.paths`, `H.found_log` say where each part ran). `found_hive()`
-  runs the same job to its end at once (tests, tools). The session keeps the plan's meta alone (no grid).
+  runs the same job to its end at once (tests, tools). The session keeps the plan's meta alone (no grid). A session
+  ticked by its caller - a test or a tool, its own loop stopped (`found.driven`: `Session.running` false) - has no tick
+  to keep on time: there a job runs as far as it goes each tick and waits for its worker, a far hive's restore is
+  waited for and the stamp queue is done in the tick, so a hive grows two ticks after its job begins, the same ticks
+  every run, however fast the worker is (its work still runs in the worker process). The game's own loop keeps every
+  budget.
 * **Siting** (`site.candidates2`, `features_reason`, `check2`; layout.md 18) reads the plan's extent: rivers, lakes and
   ancient sites over the whole turned extent, roads only over the compound, other hives' extents, the floor at 51-105,
   and three natural blocks over every hall (`cover_iter`, the cover map). **F6 *Hive here*** goes through the same job
@@ -336,8 +341,11 @@ walked cell + 4: 63-66), `escaped_r` (`max(140, r + 60)`), `half`, `doors` (a se
   a hive) is cleared when a door's state changes. `HollowAction.route` walks the hive's people leg by leg (the castes'
   every walk; a walk's time limit stretches to its route's own time, `route_eta`); `route.LegWalk` does the same for a
   captive's escape (with the doors shut, to the first seal-door between her and the gate - `nearest_door` - to pound on
-  it), a crowned worker's walk to her seat and the vine, the thrall's bolt and a rescuer's walk in (through seal-doors
-  only with the sigil). `route_time` and `legs` are ECONOMY's views of a route.
+  it), a crowned worker's walk to her seat and the vine, the thrall's bolt, a rescuer's walk in (through seal-doors
+  only with the sigil) and kin out searching for someone missing (as a rescuer walks). A captive's short walks - to a
+  bowl of gel, to the woman beside her, away from one of them, to someone from outside - stay her plain search with
+  its small budget inside her segment or the next one (`route.near_segs`) and go leg by leg as a called walk farther
+  (`LegWalk.go_short`). `route_time` and `legs` are ECONOMY's views of a route.
 * **Never a minor inside** (audit C1(b)): `plan_route` gives a walker under 18 (`who["age"]`) no route to anything inside
   a hive (its compound, a hall on any deck, 8 blocks round them), only the way out to one already inside;
   `route.minor_refused` keeps the plain-search fallback from doing it instead (`LegWalk.go_route`: no walk at all); and
@@ -353,7 +361,12 @@ walked cell + 4: 63-66), `escaped_r` (`max(140, r + 60)`), `half`, `doors` (a se
   loose in it, an alarm are carried out only by those in it). `activation_order(p)` gives the order.
 * **Keepers' orders**: one Keeper to a captive (an order for her taken by another keeps every other order for her for
   it, and a Keeper renews its claim while it works on it); a led captive caught on a device's parts is drawn down the
-  holder's trail once it waits for her. Sentinels walk the round, and guard the posts, of their own deck (their home's).
+  holder's trail once it waits for her. In a v2 hive a free Keeper takes the order nearest it counting 30 m a deck
+  between them and 1 m less for every second the order has waited (none waits for good: v1's nearest-first rule left a
+  far one behind the near ones for ever); the vital floor's (`failing`) first, a recovery's a little sooner, a gallery
+  order behind the hive's work (`alien_mind.ORDER_*`; v1 hives keep nearest first). A medium v2 hive's three Keepers
+  carry about 1.5 orders a minute where its Cantor gives about 4: the crews per deck and the Throatway's handoffs that
+  keep up are castes v2's (ECONOMY 6.4). Sentinels walk the round, and guard the posts, of their own deck (their home's).
 * **Its doors never stand open**: the hive's walkers shut (and lock again) the doors they pass, across every leg of a
   route; a crowned worker's walk does too (the crown is the hive's key); and every few seconds while the player is
   near, the hive shuts and locks any seal-door or gate left standing open or unlocked with nobody in its doorway
