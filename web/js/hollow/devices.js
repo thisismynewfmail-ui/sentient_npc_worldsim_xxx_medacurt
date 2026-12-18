@@ -39,7 +39,7 @@ import { APPLY, makeUniforms, makeMaterials, deviceTextures, stepLamp, warmScene
 import { TAU, HIVE_GLOW, DIRS, GEM, GEODE, PANES,
   GLAND_C, GLAND_R, COCOON, LOOM_BASES, HALO_C, PIPES, WHEEL_R, WHEEL_W, WHEEL_C, ARCH, BELL, VINE } from './anchors.js';
 import { ECHO_SEAT } from './poses.js';
-import { lodOf, budgetOf, tierOf, STANDIN, VIEW as VIEW_BY, DETAIL as DETAIL_BY, CAM as CAM_BY, SLOTS_MAX, pulsePhase, glowTo } from './kinds_common.js';
+import { lodOf, budgetOf, tierOf, STANDIN, VIEW as VIEW_BY, DETAIL as DETAIL_BY, CAM as CAM_BY, SLOTS_MAX, pulseStep, glowTo } from './kinds_common.js';
 import * as FOLD from './kinds_fold.js';
 import * as WORKS from './kinds_works.js';
 import * as ENGINE from './kinds_engine.js';
@@ -69,6 +69,7 @@ const PANEL_KIND = 'hdev';
 const keyOf = (p) => Math.floor(p[0]) + ',' + Math.floor(p[1]) + ',' + Math.floor(p[2]);
 const vOf = (t) => (t && Number.isFinite(Number(t.v)) ? Math.floor(Number(t.v)) : 0);
 const NONE = [];
+const NOOP = () => {};
 const G0 = Object.freeze({});
 const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
 const now = () => (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now());
@@ -88,13 +89,17 @@ const torus = (r, t, pos, rot, rs = 6, ts = 24, arc = TAU) => torus0(r, t, pos, 
 const lathe = (profile, seg = 20) => lathe0(profile, QS === 1 ? seg : qn(seg, 6));
 const FAR_Q = 0.45;
 
-// display_pose.js flickerAt, value for value, without its per-call array (it runs per device per frame while a hive fails)
+// display_pose.js flickerAt, value for value, without its per-call array (it runs per device per frame while a hive fails):
+// flick(D, rate, seed) at the time D.time * rate, the value left in FLK[0] - a number handed back from a call that is not
+// inlined is a new heap number every time, and so is one handed in (the seed is a small integer: no number made)
+const FLK = new Float64Array(1);
 function hash01(n) {
   let h = Math.imul((n | 0) ^ 0x9e3779b9, 0x85ebca6b);
   h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
-function flick(t, seed = 0) {
+function flick(D, rate, seed) {
+  const t = D.time * rate;
   const tt = Number.isFinite(t) ? t : 0;
   const base = 0.55 + 0.45 * (0.5 + 0.5 * Math.cos(TAU * 1.6 * tt));
   const slot = Math.floor(tt * 2);
@@ -106,7 +111,7 @@ function flick(t, seed = 0) {
     if (u >= 1) continue;
     f = Math.min(f, base + (0.3 - base) * (0.5 + 0.5 * Math.cos(Math.PI * u)));
   }
-  return f;
+  FLK[0] = f;
 }
 
 // ------------------------------------------------------------------------------------------------- the sounds of a kind
@@ -271,15 +276,15 @@ KIND.berth = {
     dev.sm.mist += ((e && on ? fog : fog * 0.25) * dev.look.hazeK - dev.sm.mist) * (1 - Math.exp(-f.dt * 0.8));
     v.glassDv.uMist = dev.sm.mist * (0.5 + 0.5 * dev.pwK);
     // the slowed heartbeat underneath: a swell, at most 0.5 Hz
-    dev.ph = pulsePhase(dev, e ? 0.45 : 0.2, f.dt);
-    v.underDv.uI = glowTo(v.underDv.uI, (e ? 1.1 : 0.5) * DP.pulseWave(dev.ph) * dev.glowK);
-    v.gdv.uI = glowTo(v.gdv.uI, (e ? 0.9 : 0.4) * DP.pulseWave(dev.ph) * dev.glowK);
+    pulseStep(dev, e ? 0.45 : 0.2, f);
+    v.underDv.uI = glowTo(v.underDv.uI, (e ? 1.1 : 0.5) * (0.78 + 0.22 * Math.sin(dev.ph)) * dev.glowK);
+    v.gdv.uI = glowTo(v.gdv.uI, (e ? 0.9 : 0.4) * (0.78 + 0.22 * Math.sin(dev.ph)) * dev.glowK);
     const m = f.full && D._model(e);
     v.mask.visible = v.hose.visible = !!m;
     if (!m) return;
     const j = m.j, q = D._q;
     j.head.localToWorld(D._v[0].set(0, 1.5, -4.05));
-    j.head.getWorldQuaternion(q);
+    D._worldQuat(j.head, q);
     const br = 1 + 0.045 * Math.sin(f.t * TAU * 0.22 + dev.seed);        // it breathes for her
     v.mask.position.copy(D._v[0]);
     v.mask.quaternion.copy(q);
@@ -367,8 +372,8 @@ KIND.frame = {
     sm.flow += ((on && e ? c01(st.flow, 0.5) : 0) - sm.flow) * (1 - Math.exp(-f.dt * 1.2));
     sm.gem += (c01(st.gem) - sm.gem) * (1 - Math.exp(-f.dt * 2));
     sm.kick = Math.max(0, sm.kick - f.dt * 0.8);                            // (a gem dropped: the gland swells bright, then settles)
-    dev.ph = pulsePhase(dev, 0.3 + 0.35 * sm.flow, f.dt);                   // a slow swell (< 0.7 Hz)
-    const pw = DP.pulseWave(dev.ph);
+    pulseStep(dev, 0.3 + 0.35 * sm.flow, f);                   // a slow swell (< 0.7 Hz)
+    const pw = (0.78 + 0.22 * Math.sin(dev.ph));
     v.gland.scale.setScalar(1 + 0.03 * Math.sin(dev.ph) + 0.04 * sm.kick);
     v.coreDv.uFlow = sm.flow;
     v.coreDv.uI = glowTo(v.coreDv.uI, (0.5 + 0.6 * sm.flow + 0.15 * (e ? 1 : 0) + 0.4 * sm.kick) * pw * dev.glowK);
@@ -510,6 +515,10 @@ KIND.cocoon = {
 // --- loom: a desk of fused bone and black metal at A+d, graft sleeves over her forearms, tendril-arms above, a tray
 const LOOM_EL = ['elbowL', 'elbowR'];
 const LOOM_TRAY = [[-0.14, -1.27], [-0.06, -1.33], [0.1, -1.28]];   // where the parts she made lie in the tray
+const LOOM_ROOT = [new THREE.Vector3(-0.15, 0.86, -0.62), new THREE.Vector3(0.15, 0.86, -0.62)];   // the sleeves' roots in the desk
+const LOOM_BASE_V = LOOM_BASES.map((b) => new THREE.Vector3(b[0], b[1], b[2]));
+const LOOM_POLE = new THREE.Vector3(0, 0.6, -1);
+const LOOM_SEG = [null, 1, 2, 3, 4, 5].map((s) => ({ r: 0.034 - 0.004 * s }));   // the arm segments' radii, thinning to the claw
 KIND.loom = {
   at: [0, 0.9, -0.5],
   tier: 'standard', batch: true, far: true,
@@ -555,61 +564,82 @@ KIND.loom = {
     v.bend = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
     v.tips = LOOM_BASES.map(() => ({ p: new THREE.Vector3(), j: 0, set: false }));
     v.hands = [new THREE.Vector3(), new THREE.Vector3()];
+    v.lo0 = new THREE.Vector3(); v.lo1 = new THREE.Vector3(); v.loB = null; v.loS = 0; v.sleeve = { r: 0.05 };
   },
+  // (the arms and tendrils are written component by component: a number passed to a call V8 does not inline is a new heap
+  // number, and this runs every frame)
   frame(D, dev, v, f) {
     const e = f.occ[0];
     v.trayParts.count = clamp(Math.floor(num(dev.st.tray)), 0, 3);
     v.trayDv.uI = glowTo(v.trayDv.uI, 0.7 * dev.glowK);
     v.ten.visible = f.full;
     if (!f.full) return;
-    const m = D._model(e), M = D._m;
+    const m = D._model(e), M = D._m, t = f.t;
     let n = 0;
     const hand = m ? v.hands : null;
     if (m) {
       const B = m.B;
+      if (v.loB !== B || v.loS !== m.s) {                                   // (her arm's offsets: kept while she is the same)
+        v.loB = B; v.loS = m.s;
+        v.lo0.set(0, -B.lowerArm * 0.3, 0); v.lo1.set(0, -B.lowerArm - 1.4, -0.2);
+        v.sleeve.r = (Math.max(B.armW, B.armD) / 2 + 0.55) * m.s;
+      }
       for (let i = 0; i < 2; i++) {
         const el = m.j[LOOM_EL[i]];
-        const a = el.localToWorld(D._v[0].set(0, -B.lowerArm * 0.3, 0));
-        const b = el.localToWorld(D._v[1].set(0, -B.lowerArm - 1.4, -0.2));
-        const r = (Math.max(B.armW, B.armD) / 2 + 0.55) * m.s;
-        D._spanM(M, a, b, r); v.ten.setMatrixAt(n++, M);
+        const a = el.localToWorld(D._v[0].copy(v.lo0));
+        const b = el.localToWorld(D._v[1].copy(v.lo1));
+        D._spanK(M, a, b, v.sleeve); v.ten.setMatrixAt(n++, M);
         v.hands[i].copy(b);
         // three tendrils from the sleeve down into its root on the desk
-        const root = D._toWorld(dev, D._v[2].set(i ? 0.15 : -0.15, 0.86, -0.62));
+        const root = D._toWorld(dev, D._v[2].copy(LOOM_ROOT[i]));
+        const p = D._v[3], q = D._v[4];
         for (let k = 0; k < 3; k++) {
-          const t = 0.35 + k * 0.28;
-          const p = D._v[3].copy(a).lerp(b, t);
-          D._spanM(M, p, D._v[4].copy(root).add(D._v[6].set((k - 1) * 0.03, 0, (k - 1) * 0.02)), 0.012); v.ten.setMatrixAt(n++, M);
+          const tt = 0.35 + k * 0.28;
+          p.x = a.x + (b.x - a.x) * tt; p.y = a.y + (b.y - a.y) * tt; p.z = a.z + (b.z - a.z) * tt;
+          q.x = root.x + (k - 1) * 0.03; q.y = root.y; q.z = root.z + (k - 1) * 0.02;
+          D._spanM(M, p, q, 0.012); v.ten.setMatrixAt(n++, M);
         }
       }
       D._raise(m, 0.18 * dev.pwK);
     }
     // the arms: their claws twitch in time with her hands (or idle over the tray)
+    const ea = 1 - Math.exp(-f.dt * 6);
     for (let k = 0; k < 3; k++) {
-      const base = D._toWorld(dev, D._v[0].set(LOOM_BASES[k][0], LOOM_BASES[k][1], LOOM_BASES[k][2]));
-      const tip = v.tips[k];
+      const base = D._toWorld(dev, D._v[0].copy(LOOM_BASE_V[k]));
+      const tip = v.tips[k], tp = tip.p;
       const want = D._v[1];
-      const h = hand && hand[k === 0 ? 0 : k === 2 ? 1 : (Math.sin(f.t * 0.7) > 0 ? 0 : 1)];
-      if (h) want.copy(h).add(D._v[6].set(0, 0.14 + 0.03 * Math.sin(f.t * 9 + k * 2), 0));
-      else D._toWorld(dev, want.set(LOOM_BASES[k][0] * 0.8, 1.12 + 0.05 * Math.sin(f.t * 0.8 + k), -1.2 + 0.08 * Math.sin(f.t * 0.5 + k * 1.7)));
+      const h = hand && hand[k === 0 ? 0 : k === 2 ? 1 : (Math.sin(t * 0.7) > 0 ? 0 : 1)];
+      if (h) { want.x = h.x; want.y = h.y + 0.14 + 0.03 * Math.sin(t * 9 + k * 2); want.z = h.z; }
+      else {
+        const lb = LOOM_BASES[k];
+        want.x = lb[0] * 0.8; want.y = 1.12 + 0.05 * Math.sin(t * 0.8 + k); want.z = -1.2 + 0.08 * Math.sin(t * 0.5 + k * 1.7);
+        D._toWorld(dev, want);
+      }
       // a twitch: a quick jerk now and then, not a smooth drift (mechanical)
       tip.j -= f.dt;
-      if (tip.j <= 0) { tip.j = 0.12 + Math.random() * 0.4; tip.p.copy(want).add(D._v[6].set((Math.random() - 0.5) * 0.05, (Math.random() - 0.5) * 0.04, (Math.random() - 0.5) * 0.05)); }
-      if (!tip.set) { tip.p.copy(want); tip.set = true; }
-      tip.p.lerp(want, 1 - Math.exp(-f.dt * 6));
-      const elbow = D._ik(base, tip.p, 0.62, 0.62, D._toWorldDir(dev, D._v[7].set(0, 0.6, -1)), D._v[2]);
+      if (tip.j <= 0) {
+        tip.j = 0.12 + Math.random() * 0.4;
+        tp.x = want.x + (Math.random() - 0.5) * 0.05; tp.y = want.y + (Math.random() - 0.5) * 0.04; tp.z = want.z + (Math.random() - 0.5) * 0.05;
+      }
+      if (!tip.set) { tp.copy(want); tip.set = true; }
+      tp.x += (want.x - tp.x) * ea; tp.y += (want.y - tp.y) * ea; tp.z += (want.z - tp.z) * ea;
+      const elbow = D._ik(base, tp, 0.62, 0.62, D._toWorldDir(dev, D._v[7].copy(LOOM_POLE)), D._v[2]);
       // a tendril, not a rod: a bend through the joint, thinning to the claw
       const p0 = v.bend[0], p1 = v.bend[1], ctl = v.bend[2];
-      ctl.copy(elbow).multiplyScalar(2).sub(D._v[3].addVectors(base, tip.p).multiplyScalar(0.5));
+      ctl.x = 2 * elbow.x - 0.5 * (base.x + tp.x); ctl.y = 2 * elbow.y - 0.5 * (base.y + tp.y); ctl.z = 2 * elbow.z - 0.5 * (base.z + tp.z);
       p0.copy(base);
       for (let s = 1; s <= 5; s++) {
-        const t = s / 5, a = (1 - t) * (1 - t), b = 2 * (1 - t) * t, c = t * t;
-        p1.set(a * base.x + b * ctl.x + c * tip.p.x, a * base.y + b * ctl.y + c * tip.p.y, a * base.z + b * ctl.z + c * tip.p.z);
-        D._spanM(M, p0, p1, 0.034 - 0.004 * s); v.ten.setMatrixAt(n++, M);
+        const u = s / 5, ca = (1 - u) * (1 - u), cb = 2 * (1 - u) * u, cc = u * u;
+        p1.x = ca * base.x + cb * ctl.x + cc * tp.x; p1.y = ca * base.y + cb * ctl.y + cc * tp.y; p1.z = ca * base.z + cb * ctl.z + cc * tp.z;
+        D._spanK(M, p0, p1, LOOM_SEG[s]); v.ten.setMatrixAt(n++, M);
         p0.copy(p1);
       }
-      const claw = D._v[3].copy(tip.p).sub(ctl).normalize().multiplyScalar(0.08).add(tip.p);
-      D._spanM(M, tip.p, claw, 0.01); v.ten.setMatrixAt(n++, M);
+      const claw = D._v[3];
+      let cx = tp.x - ctl.x, cy = tp.y - ctl.y, cz = tp.z - ctl.z;
+      const cl = Math.sqrt(cx * cx + cy * cy + cz * cz), ic = cl > 0 ? 0.08 / cl : 0;
+      cx *= ic; cy *= ic; cz *= ic;
+      claw.x = tp.x + cx; claw.y = tp.y + cy; claw.z = tp.z + cz;
+      D._spanM(M, tp, claw, 0.01); v.ten.setMatrixAt(n++, M);
     }
     v.ten.count = n;
     v.ten.instanceMatrix.needsUpdate = true;
@@ -691,8 +721,8 @@ KIND.memory = {
     const st = dev.st, sm = dev.sm, e = f.occ[0];
     const on = (st.on !== false && st.on !== 0) && !!e;
     sm.on += ((on ? 1 : 0) - sm.on) * (1 - Math.exp(-f.dt * 1.2));
-    dev.ph = pulsePhase(dev, 0.35, f.dt);
-    const pw = DP.pulseWave(dev.ph), k = (0.2 + 0.8 * sm.on) * dev.pwK;
+    pulseStep(dev, 0.35, f);
+    const pw = (0.78 + 0.22 * Math.sin(dev.ph)), k = (0.2 + 0.8 * sm.on) * dev.pwK;
     v.cloud.rotation.y += f.dt * (0.12 + 0.25 * sm.on);
     v.hazeDv.uI = glowTo(v.hazeDv.uI, 0.22 * k * pw * dev.look.hazeK);
     v.ptsDv.uI = glowTo(v.ptsDv.uI, 0.9 * k * Math.min(1.5, dev.look.sparksK));
@@ -706,7 +736,7 @@ KIND.memory = {
       const ks = D._headScale(m);
       m.j.head.localToWorld(wantP.set(0, HALO_UP, 0));
       D._toLocal(dev, wantP, wantP);
-      m.j.head.getWorldQuaternion(wantQ);
+      D._worldQuat(m.j.head, wantQ);
       D._q3.setFromAxisAngle(UP, dev.yaw).invert();                       // (into the device's frame)
       wantQ.premultiply(D._q3);
       wantR = HALO_PX * ks;
@@ -748,7 +778,7 @@ KIND.memory = {
     v.lens.visible = v.lensGlass.visible = v.lensGlow.visible = !!mm;
     if (!mm) { v.arms.commit(); return; }
     const q = D._q;
-    m.j.head.getWorldQuaternion(q);
+    D._worldQuat(m.j.head, q);
     m.j.head.localToWorld(D._v[0].set(0, 3.3, -5.1));
     const ls = m.s / 0.053;
     v.lens.position.copy(D._v[0]); v.lens.quaternion.copy(q); v.lens.scale.setScalar(ls);
@@ -939,8 +969,8 @@ KIND.cradle = {
     // the light: st.pulse (the server's: 0 empty, 0.15 the vapour off, 0.55 a sleeper, 0.95 deep), a slow swell (0.22 Hz)
     const want = st.pulse !== undefined ? c01(st.pulse) : (e && on ? 0.55 : 0);
     sm.pulse += (want - sm.pulse) * (1 - Math.exp(-f.dt * 1.2));
-    dev.ph = pulsePhase(dev, 0.22, f.dt);
-    const pw = DP.pulseWave(dev.ph), k = (0.2 + 0.8 * sm.pulse) * dev.glowK;
+    pulseStep(dev, 0.22, f);
+    const pw = (0.78 + 0.22 * Math.sin(dev.ph)), k = (0.2 + 0.8 * sm.pulse) * dev.glowK;
     v.mDv.uInner = glowTo(v.mDv.uInner, 0.4 * k * pw);
     v.innerDv.uI = glowTo(v.innerDv.uI, 0.36 * k * pw);
     if (f.full) {
@@ -1000,11 +1030,12 @@ KIND.organ = {
     sm.hum += (c01(st.hum) - sm.hum) * (1 - Math.exp(-f.dt * 1.5));
     sm.brk += (c01(st.brk) - sm.brk) * (1 - Math.exp(-f.dt * 1.5));
     sm.kick = Math.max(0, sm.kick - f.dt * 0.6);                            // (the chord rang out: the pipes swell, then settle)
-    dev.ph = pulsePhase(dev, 0.4, f.dt);
-    const base = (0.12 + 0.88 * sm.hum + 0.3 * sm.kick) * dev.glowK * DP.pulseWave(dev.ph);
+    pulseStep(dev, 0.4, f);
+    const base = (0.12 + 0.88 * sm.hum + 0.3 * sm.kick) * dev.glowK * (0.78 + 0.22 * Math.sin(dev.ph));
     for (let i = 0; i < PIPES.length; i++) {
       // a broken chord: each pipe dims and recovers on its own (slowly: flickerAt at half speed)
-      const fl = 1 - sm.brk * (1 - flick(f.t * 0.5, dev.seed + i * 31));
+      let fl = 1;
+      if (sm.brk > 0) { flick(D, 0.5, dev.seed + i * 31); fl = 1 - sm.brk * (1 - FLK[0]); }
       const k = clamp(base * fl * (0.9 + 0.1 * Math.sin(f.t * 0.7 + i)), 0, 2);
       const kk = v.lineK[i] = toward(v.lineK[i], k, 0.15);              // (the mouth's flare is 1.4 times this: still < 0.25 a frame)
       v.lines.setColorAt(i * 2, v.lineCol.setScalar(kk));
@@ -1016,7 +1047,7 @@ KIND.organ = {
     if (!m) return;
     const sw = 1 + sm.hum * (0.35 + 0.25 * Math.sin(f.t * TAU * 0.45 + dev.seed));   // swelling with the hum (< 0.5 Hz)
     const throat = m.j.head.localToWorld(D._v[0].set(0, -0.3, -2.7));
-    m.j.head.getWorldQuaternion(D._q);
+    D._worldQuat(m.j.head, D._q);
     const r = 0.05 * sw;
     for (let i = 0; i < 2; i++) { const s = v.sac[i]; s.position.copy(throat); s.quaternion.copy(D._q); s.scale.set(r * 1.25, r, r * 1.1); }
     v.sacDv.uInner = glowTo(v.sacDv.uInner, (0.15 + 0.4 * sm.hum) * dev.glowK);
@@ -1204,8 +1235,8 @@ KIND.maw = {
   frame(D, dev, v, f) {
     const st = dev.st;
     v.busy += ((st.busy ? 1 : 0) - v.busy) * (1 - Math.exp(-f.dt * 1.5));
-    dev.ph = pulsePhase(dev, 0.2 + 0.3 * v.busy, f.dt);
-    v.throatDv.uI = glowTo(v.throatDv.uI, (0.18 + 0.32 * v.busy) * dev.glowK * DP.pulseWave(dev.ph));
+    pulseStep(dev, 0.2 + 0.3 * v.busy, f);
+    v.throatDv.uI = glowTo(v.throatDv.uI, (0.18 + 0.32 * v.busy) * dev.glowK * (0.78 + 0.22 * Math.sin(dev.ph)));
     if (!f.full) return;
     // the scan: a band of light passing slowly up and down through the arch while it works
     const sy = 0.2 + 1.8 * (0.5 - 0.5 * Math.cos(f.t * 0.9));
@@ -1217,7 +1248,7 @@ KIND.maw = {
     v.sheet.scale.set(sw * 1.1, 1.0, 1);
     v.scanDv.uI = glowTo(v.scanDv.uI, 1.2 * v.busy * dev.glowK);
     v.sheetDv.uI = glowTo(v.sheetDv.uI, 0.18 * v.busy * dev.glowK);
-    v.trayDv.uI = glowTo(v.trayDv.uI, (0.06 + 0.3 * v.busy) * dev.glowK * DP.pulseWave(dev.ph * 0.5));
+    v.trayDv.uI = glowTo(v.trayDv.uI, (0.06 + 0.3 * v.busy) * dev.glowK * (0.78 + 0.22 * Math.sin(dev.ph * 0.5)));
   },
 };
 
@@ -1289,7 +1320,7 @@ KIND.echo = {
     // the voice it takes
     const j = m.j, q = D._q, ks = m.s / 0.053;
     const pc = j.head.localToWorld(D._v[0].set(PLATE_AT[0], PLATE_AT[1], PLATE_AT[2]));
-    j.head.getWorldQuaternion(q);
+    D._worldQuat(j.head, q);
     v.plate.position.copy(pc); v.plate.quaternion.copy(q); v.plate.scale.setScalar(ks);
     v.plateGlow.position.copy(pc); v.plateGlow.quaternion.copy(q); v.plateGlow.scale.setScalar(ks);
     v.plateDv.uI = glowTo(v.plateDv.uI, (on ? 0.22 + 0.25 * Math.sin(v.voiceT * Math.PI) : 0.06) * dev.glowK);
@@ -1383,8 +1414,8 @@ KIND.vine = {
       }
       v.pods.instanceMatrix.needsUpdate = true;
     }
-    dev.ph = pulsePhase(dev, 0.25, f.dt);
-    v.podDv.uInner = glowTo(v.podDv.uInner, 0.12 * sm.pods * dev.glowK * DP.pulseWave(dev.ph));
+    pulseStep(dev, 0.25, f);
+    v.podDv.uInner = glowTo(v.podDv.uInner, 0.12 * sm.pods * dev.glowK * (0.78 + 0.22 * Math.sin(dev.ph)));
     // drops: more of them the fuller the pods; each falls from a pod to the gel
     if (!f.full) return;
     const pos = v.drops.geometry.attributes.position, col = v.drops.geometry.attributes.color;
@@ -1457,8 +1488,8 @@ KIND.skinvat = {
     v.husk.scale.set(g, g, g);
     v.husk.rotation.y = Math.sin(f.t * 0.12 + dev.seed) * 0.35;
     v.huskDv.uAlpha = (0.35 + 0.45 * sm.grow) * (v.huskDv.aK || 1);
-    dev.ph = pulsePhase(dev, 0.2, f.dt);
-    v.glowDv.uI = glowTo(v.glowDv.uI, 0.35 * dev.glowK * DP.pulseWave(dev.ph));
+    pulseStep(dev, 0.2, f);
+    v.glowDv.uI = glowTo(v.glowDv.uI, 0.35 * dev.glowK * (0.78 + 0.22 * Math.sin(dev.ph)));
   },
 };
 
@@ -1486,8 +1517,8 @@ KIND.rest = {
   },
   build(D, dev, v) {},
   frame(D, dev, v, f) {
-    dev.ph = pulsePhase(dev, 0.15, f.dt);
-    v.gdv.uI = glowTo(v.gdv.uI, 0.45 * dev.glowK * DP.pulseWave(dev.ph));
+    pulseStep(dev, 0.15, f);
+    v.gdv.uI = glowTo(v.gdv.uI, 0.45 * dev.glowK * (0.78 + 0.22 * Math.sin(dev.ph)));
   },
 };
 KIND.nexus = {
@@ -1522,8 +1553,8 @@ KIND.nexus = {
     v.ring.rotation.y = (v.ring.rotation.y + f.dt * 0.12) % TAU;
     v.floor.rotation.y = (v.floor.rotation.y - f.dt * 0.07) % TAU;
     dev.sm.on += (c01(dev.st.glyphs) - dev.sm.on) * (1 - Math.exp(-f.dt * 1.2));   // (the Cantor speaking for the hive)
-    dev.ph = pulsePhase(dev, 0.25, f.dt);
-    const k = dev.glowK * DP.pulseWave(dev.ph);
+    pulseStep(dev, 0.25, f);
+    const k = dev.glowK * (0.78 + 0.22 * Math.sin(dev.ph));
     v.ringDv.uI = glowTo(v.ringDv.uI, (0.35 + 0.65 * dev.sm.on) * 0.9 * k);
     v.floorDv.uI = glowTo(v.floorDv.uI, (0.5 + 0.5 * dev.sm.on) * 0.6 * k);
   },
@@ -1589,6 +1620,78 @@ export function kindMeta(kind) {
 // materials' and the glow's own iA (a lit surface glows with uGlowI, the glow part with its own strength), one iC.
 // Rows: add appends, remove swaps the last row into the hole (O(1)), set rewrites a row's columns; capacity doubles when
 // full (the only allocation: never in steady state).
+// a set of flex tubes (biomech.flexTubes' geometry: n tubes of seg + 1 rings of radial + 1 vertices, CLIENT 1.4) laid by
+// the hub's own setter - the same tube as biomech's set: points on a line from a to b sagging `sag` metres (along -up,
+// world down by default), a frame carried along it (parallel transport), a ring of radius r round each point - in plain
+// arithmetic on its own arrays: no vector methods, so a frame's cords and arms make no garbage (a number passed between
+// calls that are not inlined is a new heap number each time)
+class Flex {
+  constructor(fl) {
+    this.fl = fl;
+    this.geometry = fl.geometry;
+    this.n = fl.n; this.seg = fl.seg; this.radial = fl.radial;
+    this.ring = fl.radial + 1;
+    this.per = (fl.seg + 1) * this.ring;
+    this.P = fl.geometry.attributes.position; this.N = fl.geometry.attributes.normal;
+    this.pos = this.P.array; this.nor = this.N.array;
+    this.px = new Float64Array(fl.seg + 1); this.py = new Float64Array(fl.seg + 1); this.pz = new Float64Array(fl.seg + 1);
+    this.cs = new Float64Array(this.ring); this.sn = new Float64Array(this.ring);
+    for (let j = 0; j < this.ring; j++) { this.cs[j] = Math.cos(j / fl.radial * TAU); this.sn[j] = Math.sin(j / fl.radial * TAU); }
+    this.mesh = null;
+    this.dirty = false;
+  }
+  set(i, a, b, sag = 0.1, r = 0.012, up = null) {
+    if (i < 0 || i >= this.n) return;
+    const seg = this.seg, px = this.px, py = this.py, pz = this.pz;
+    const ux = up ? up.x : 0, uy = up ? up.y : 1, uz = up ? up.z : 0;
+    const ax = a.x, ay = a.y, az = a.z, dx = b.x - ax, dy = b.y - ay, dz = b.z - az;
+    for (let k = 0; k <= seg; k++) {
+      const t = k / seg, s = 4 * sag * t * (1 - t);
+      px[k] = ax + dx * t - ux * s; py[k] = ay + dy * t - uy * s; pz[k] = az + dz * t - uz * s;
+    }
+    const pos = this.pos, nor = this.nor, cs = this.cs, sn = this.sn, ring = this.ring, o3 = i * this.per * 3;
+    let nx = 0, ny = 0, nz = 0, qx = 0, qy = 1, qz = 0;                      // (the normal; the last tangent)
+    for (let k = 0; k <= seg; k++) {
+      const k0 = k > 0 ? k - 1 : 0, k1 = k < seg ? k + 1 : seg;
+      let tx = px[k1] - px[k0], ty = py[k1] - py[k0], tz = pz[k1] - pz[k0];
+      const tl = tx * tx + ty * ty + tz * tz;
+      if (tl < 1e-12) { tx = 0; ty = 1; tz = 0; } else { const il = 1 / Math.sqrt(tl); tx *= il; ty *= il; tz *= il; }
+      if (k === 0) {
+        let wx = ux, wy = uy, wz = uz;
+        if (wx * wx + wy * wy + wz * wz < 1e-9) { wx = 0; wy = 1; wz = 0; }
+        const d = wx * tx + wy * ty + wz * tz;
+        nx = wx - tx * d; ny = wy - ty * d; nz = wz - tz * d;
+        if (nx * nx + ny * ny + nz * nz < 1e-8) { nx = 1 - tx * tx; ny = -ty * tx; nz = -tz * tx; }
+      } else {
+        // turn the normal with the tangent (about last x this, by the angle between them)
+        const cx = qy * tz - qz * ty, cy = qz * tx - qx * tz, cz = qx * ty - qy * tx;
+        const sl = Math.sqrt(cx * cx + cy * cy + cz * cz);
+        if (sl > 1e-9) {
+          const co0 = qx * tx + qy * ty + qz * tz, h = Math.sqrt(sl * sl + co0 * co0), co = co0 / h, si = sl / h;
+          const kx = cx / sl, ky = cy / sl, kz = cz / sl, kd = (kx * nx + ky * ny + kz * nz) * (1 - co);
+          const rx = nx * co + (ky * nz - kz * ny) * si + kx * kd, ry = ny * co + (kz * nx - kx * nz) * si + ky * kd, rz = nz * co + (kx * ny - ky * nx) * si + kz * kd;
+          nx = rx; ny = ry; nz = rz;
+        }
+        const d = nx * tx + ny * ty + nz * tz;
+        nx -= tx * d; ny -= ty * d; nz -= tz * d;
+      }
+      const nl = Math.sqrt(nx * nx + ny * ny + nz * nz), inl = nl > 0 ? 1 / nl : 0;
+      nx *= inl; ny *= inl; nz *= inl;
+      const bx = ty * nz - tz * ny, by = tz * nx - tx * nz, bz = tx * ny - ty * nx;
+      qx = tx; qy = ty; qz = tz;
+      const ox = px[k], oy = py[k], oz = pz[k];
+      for (let j = 0; j < ring; j++) {
+        const rx = nx * cs[j] + bx * sn[j], ry = ny * cs[j] + by * sn[j], rz = nz * cs[j] + bz * sn[j], v = o3 + (k * ring + j) * 3;
+        pos[v] = ox + rx * r; pos[v + 1] = oy + ry * r; pos[v + 2] = oz + rz * r;
+        nor[v] = rx; nor[v + 1] = ry; nor[v + 2] = rz;
+      }
+    }
+    this.dirty = true;
+  }
+  hide(i) { if (i < 0 || i >= this.n) return; this.pos.fill(0, i * this.per * 3, (i + 1) * this.per * 3); this.dirty = true; }
+  commit() { if (!this.dirty) return; this.P.needsUpdate = true; this.N.needsUpdate = true; this.dirty = false; }
+}
+
 const LIT_FAM = new Set(['chitin', 'bone', 'flesh', 'metal', 'sinew', 'throat', 'resin', 'cart']);
 class KindBatch {
   constructor(D, key, kv, part, deck, geos) {
@@ -1793,6 +1896,9 @@ export class DeviceVisuals {
     this._v = Array.from({ length: 12 }, () => new THREE.Vector3());
     this._q = new THREE.Quaternion(); this._q2 = new THREE.Quaternion(); this._q3 = new THREE.Quaternion();
     this._m = new THREE.Matrix4(); this._bm = new THREE.Matrix4(); this._e = new THREE.Euler();
+    this._rm = new THREE.Matrix4(); this._hq = new THREE.Quaternion(); this._sr = 0.5;
+    this._h = { d: new THREE.Vector3(), m: new THREE.Vector3(), s: new THREE.Vector3(), p: new THREE.Vector3(), q: new THREE.Quaternion() };
+    this._hk = { d: new THREE.Vector3(), p: new THREE.Vector3(), b: new THREE.Vector3() };
     this._col = new THREE.Color();
     this._f = { dt0: 0, dt: 0, t: 0, full: true, occ: NONE, cam: null, tier: 0, tend: null };
     this._lampDev = new Array(LAMPS).fill(null); this._lampT = 0; this._lampOut = { x: 0, y: 0, z: 0, want: 0, col: null };
@@ -1955,7 +2061,7 @@ export class DeviceVisuals {
   _track(pos, kind) {
     const key = keyOf(pos);
     const p = [Math.floor(pos[0]), Math.floor(pos[1]), Math.floor(pos[2])];
-    const seed = hashKey(key), K = KIND[kind];
+    const seed = hashKey(key) & 0x3fffffff, K = KIND[kind];                // (a small integer: no heap number when it is used)
     const dev = { key, pos: p, kind, K, v: -1, f: 0, fSet: false, occ: NONE, pw: 1, st: {}, cfg: {}, lk: NONE, g: G0, id: null, vis: null,
       far: 0, hid: 0, miss: 0, gone: 0, seed, ph: (seed % 1000) / 1000 * TAU, glowK: 0, pwK: 1, light: [0.5, 0.5],
       dist: 1e9, tierN: 3, deck: 0, well: null, see: true, lodR: Object.assign({}, K._lod), bat: null, brow: -1, bkey: '', bc: null,
@@ -2481,15 +2587,23 @@ export class DeviceVisuals {
 
   // the power a device draws on: everything dims as the hive fails and a failing hive's light falters (flickerAt);
   // broken or dormant, dark; the Looks' light intensity; the glows moved at most 0.2 a frame
+  // (written out, no helpers: this runs for every device every frame, and a number passed to or returned from a call that
+  // is not inlined is a new heap number)
   _power(dev) {
     const pw = dev.pw;
-    const fail = clamp((0.3 - pw) / 0.3);
-    const falter = fail > 0 ? 1 - fail * (1 - flick(this.time * 0.6, dev.seed)) : 1;
+    let fail = (0.3 - pw) / 0.3;
+    fail = fail > 1 ? 1 : fail > 0 ? fail : 0;
+    let falter = 1;
+    if (fail > 0) { flick(this, 0.6, dev.seed); falter = 1 - fail * (1 - FLK[0]); }
     dev.pwK = (0.25 + 0.75 * pw) * falter;
     const dark = dev.st.broken || dev.st.dorm ? 0.1 : 1;
-    dev.glowK = toward(dev.glowK, dev.pwK * dev.look.lightK * dark, 0.2);
-    dev.u.uGlowI = toward(dev.u.uGlowI, 0.4 * dev.glowK, 0.2);
-    dev.u.uLL.set(dev.light[0], dev.light[1], pw);
+    let d = dev.pwK * dev.look.lightK * dark - dev.glowK;
+    dev.glowK += d > 0.2 ? 0.2 : d < -0.2 ? -0.2 : d;
+    const u = dev.u;
+    d = 0.4 * dev.glowK - u.uGlowI;
+    u.uGlowI += d > 0.2 ? 0.2 : d < -0.2 ? -0.2 : d;
+    const ll = u.uLL;
+    ll.x = dev.light[0]; ll.y = dev.light[1]; ll.z = pw;
   }
 
   // 3. a built device (CLIENT 3.3 step 7): visibility by tier, the far model, power and glow, its batch row, its slots,
@@ -2513,17 +2627,18 @@ export class DeviceVisuals {
     }
     v.att.visible = full;
     this._power(dev);
-    if (!K.ownGlow) v.gdv.uI = toward(v.gdv.uI, 0.8 * dev.glowK, 0.2);
+    if (!K.ownGlow) { const gd = 0.8 * dev.glowK - v.gdv.uI; v.gdv.uI += gd > 0.2 ? 0.2 : gd < -0.2 ? -0.2 : gd; }
     if (dev.lookDirty) this._applyLooks(dev, v);
     // the generic states (CLIENT 6.0): growing into its alcove (scaled from its root), a fault (an amber ember, a stutter)
-    const gr = dev.st.gr !== undefined ? c01(dev.st.gr) : (dev.st.dorm ? 0.35 : 1);
+    const sg = dev.st.gr, gr = typeof sg === 'number' ? (sg > 1 ? 1 : sg > 0 ? sg : 0) : (dev.st.dorm ? 0.35 : 1);
     dev.sm.gr += (gr - dev.sm.gr) * (1 - Math.exp(-f.dt0 * 1.5));
     const sc = 0.35 + 0.65 * dev.sm.gr;
     if (Math.abs(v.grp.scale.x - sc) > 1e-4) v.grp.scale.setScalar(sc);
     const fault = !!dev.st.fault && !dev.st.broken;
     v.ember.visible = fault && full;
     if (fault) {
-      v.emberDv.uI = toward(v.emberDv.uI, 0.5 * dev.glowK * DP.pulseWave(this.time * TAU * 0.5), 0.2);
+      const ed = 0.5 * dev.glowK * (0.78 + 0.22 * Math.sin(this.time * TAU * 0.5)) - v.emberDv.uI;
+      v.emberDv.uI += ed > 0.2 ? 0.2 : ed < -0.2 ? -0.2 : ed;
       if (full) this._face(v.ember, v.grp, cam);
     }
     // its row in the batch of its kind and deck (with at least BATCH_MIN devices to share it), its own meshes otherwise
@@ -2532,7 +2647,9 @@ export class DeviceVisuals {
     // it is nearly grown
     dev.acc += f.dt0;
     if (dev.st.broken || dev.sm.gr < 0.95 || (!full && (this.frameN + (dev.seed & 3)) % 3)) { if (dev.bat) dev.bat.set(dev); return; }
-    f.dt = Math.min(0.3, dev.acc) * (fault ? 0.55 + 0.45 * flick(this.time * 0.5, dev.seed) : 1);
+    let stut = 1;
+    if (fault) { flick(this, 0.5, dev.seed); stut = 0.55 + 0.45 * FLK[0]; }
+    f.dt = Math.min(0.3, dev.acc) * stut;
     dev.acc = 0;
     f.full = full;
     f.tier = tier;
@@ -2672,7 +2789,7 @@ export class DeviceVisuals {
   // n flex tubes in one mesh (CLIENT 1.4: biomech.flexTubes, rewritten in place - nothing made after this): cords, hoses,
   // threads, the halo's arms; and n camera-facing ribbons (biomech.ribbonStrips): sparks, bolts, arcs
   _flex(n, seg, radial, mat, dv, parent) {
-    const fl = flexTubes(n, seg, radial);
+    const fl = new Flex(flexTubes(n, seg, radial));
     const m = this._mesh(fl.geometry, mat, dv, parent);
     m.frustumCulled = false;
     fl.mesh = m;
@@ -2780,27 +2897,58 @@ export class DeviceVisuals {
     if (!m || !m.setLight || !(L > (m.lightF || 0))) return;
     m.setLight(Math.min(1.1, L), m.torchF || 0);
   }
-  // a quad turned to the camera, inside a group turned only about y
+  // an object's world rotation from its world matrix (its basis normalised: these groups are scaled evenly), into `out` -
+  // the matrix as it stands (a person's is brought up to date by _model each frame; a device's by the last render): no
+  // decompose, no parents walked again, nothing boxed
+  _worldQuat(obj, out) {
+    const e = obj.matrixWorld.elements, m = this._rm.elements;
+    const ix = 1 / (Math.sqrt(e[0] * e[0] + e[1] * e[1] + e[2] * e[2]) || 1), iy = 1 / (Math.sqrt(e[4] * e[4] + e[5] * e[5] + e[6] * e[6]) || 1);
+    const iz = 1 / (Math.sqrt(e[8] * e[8] + e[9] * e[9] + e[10] * e[10]) || 1);
+    m[0] = e[0] * ix; m[1] = e[1] * ix; m[2] = e[2] * ix;
+    m[4] = e[4] * iy; m[5] = e[5] * iy; m[6] = e[6] * iy;
+    m[8] = e[8] * iz; m[9] = e[9] * iz; m[10] = e[10] * iz;
+    return out.setFromRotationMatrix(this._rm);
+  }
+  // a quad turned to the camera inside its group (a billboard: its Euler angles are never read, so not kept in step)
   _face(mesh, parentGrp, cam) {
-    const q = this._hq || (this._hq = new THREE.Quaternion());
-    parentGrp.getWorldQuaternion(q).invert();
-    mesh.quaternion.copy(q).multiply(cam.quaternion);
+    const q = this._hq;
+    this._worldQuat(parentGrp, q).invert();
+    const mq = mesh.quaternion;
+    if (mq._onChangeCallback !== NOOP) mq._onChange(NOOP);
+    mq.copy(q).multiply(cam.quaternion);
   }
   // a unit cylinder (or box) set between two points (the helpers keep their own scratch: callers pass this._v freely)
-  _spanM(M, a, b, r) {
-    const h = this._h || (this._h = { d: new THREE.Vector3(), m: new THREE.Vector3(), s: new THREE.Vector3(), p: new THREE.Vector3(), q: new THREE.Quaternion() });
-    const len = Math.max(1e-4, h.d.subVectors(b, a).length());
-    h.q.setFromUnitVectors(UP, h.d.multiplyScalar(1 / len));
-    h.m.addVectors(a, b).multiplyScalar(0.5);
-    return M.compose(h.m, h.q, h.s.set(r, len, r));
+  // (a tiny wrapper that keeps the radius in a field, and the work written out in plain arithmetic: nothing boxed, nothing
+  // made - the turn taking +y onto b - a as three's setFromUnitVectors, the matrix as its compose)
+  _spanM(M, a, b, r) { this._sr = r; return this._spanAt(M, a, b); }
+  _spanK(M, a, b, ro) { this._sr = ro.r; return this._spanAt(M, a, b); }
+  _spanAt(M, a, b) {
+    const r = this._sr;
+    let dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
+    let len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    if (len < 1e-4) len = 1e-4;
+    dx /= len; dy /= len; dz /= len;
+    let qx = dz, qy = 0, qz = -dx, qw = dy + 1;
+    if (qw < 1e-12) { qx = 0; qz = 1; qw = 0; }
+    const ql = Math.sqrt(qx * qx + qz * qz + qw * qw);
+    if (ql > 0) { qx /= ql; qz /= ql; qw /= ql; } else { qw = 1; }
+    const x2 = qx + qx, z2 = qz + qz, xx = qx * x2, xz = qx * z2, zz = qz * z2, wx = qw * x2, wz = qw * z2;
+    const te = M.elements;
+    te[0] = (1 - zz) * r; te[1] = wz * r; te[2] = xz * r; te[3] = 0;
+    te[4] = -wz * len; te[5] = (1 - (xx + zz)) * len; te[6] = wx * len; te[7] = 0;
+    te[8] = xz * r; te[9] = -wx * r; te[10] = (1 - xx) * r; te[11] = 0;
+    te[12] = (a.x + b.x) * 0.5; te[13] = (a.y + b.y) * 0.5; te[14] = (a.z + b.z) * 0.5; te[15] = 1;
+    return M;
   }
+  // (a mesh laid by spans keeps its matrix as given: its position, rotation and scale are not used)
   _span(mesh, a, b, r) {
-    this._spanM(this._m, a, b, r);
-    this._m.decompose(mesh.position, mesh.quaternion, mesh.scale);
+    if (mesh.matrixAutoUpdate) mesh.matrixAutoUpdate = false;
+    this._spanM(mesh.matrix, a, b, r);
+    mesh.matrixWorldNeedsUpdate = true;
   }
   // two bones from a base to a tip, bending toward `pole`: the joint between them
   _ik(base, tip, l1, l2, pole, out) {
-    const h = this._hk || (this._hk = { d: new THREE.Vector3(), p: new THREE.Vector3(), b: new THREE.Vector3() });
+    const h = this._hk;
     const d = h.d.subVectors(tip, base);
     let L = d.length();
     if (L < 1e-4) return out.copy(base);
@@ -2825,7 +2973,7 @@ export class DeviceVisuals {
     this._cuff(pts[3], j.kneeR, -B.shinLen + 1.5, rl);
     return pts;
   }
-  _cuff(c, joint, ly, r) { joint.localToWorld(c.pos.set(0, ly, 0)); joint.getWorldQuaternion(c.quat); c.r = r; }
+  _cuff(c, joint, ly, r) { joint.localToWorld(c.pos.set(0, ly, 0)); this._worldQuat(joint, c.quat); c.r = r; }
   // the floor under a hanging device: the top of the first solid block below it (else `max` blocks down)
   _floorBelow(dev, from, max) {
     const w = this.game.world, T = this.game.reg && this.game.reg.blocks;

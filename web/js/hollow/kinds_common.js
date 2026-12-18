@@ -7,7 +7,7 @@
 // A kind module (web/js/hollow/kind_<key>.js) is `export default {...}` - a KIND v2 entry, every field optional but
 // `parts` and `at` (devices.js fills the rest from these defaults) - and optionally `export function sound(D, dev, au, k, f)`,
 // its SOUNDING entry (the nearest three sounding devices within their `sound.r` play, CLIENT 8.5).
-import { box, cyl, torus, tube, toward, num } from './biomech.js';
+import { box, cyl, torus, tube, num } from './biomech.js';
 import { TAU } from './anchors.js';
 
 // ------------------------------------------------------------------------------------------------- the budget classes
@@ -83,12 +83,19 @@ export function ringSeats(n, R, y, f0 = 0) {
 }
 
 // ------------------------------------------------------------------------------------------------- frame helpers
+// (these run per device per frame: written so that nothing is made - a number passed to or returned from a call V8 does
+// not inline is a new heap number, so the hot helpers are tiny or write their result in place)
 // a glow strength one frame nearer its target (the light rule: at most 0.2 a frame)
-export const glowTo = (cur, want) => toward(cur, want, 0.2);
-// a device's phase advanced by a pulse of `hz` (scaled by the Looks' glow pulse rate dev.look.pulse, never above 2 Hz)
+export const glowTo = (cur, want) => { const d = want - cur; return d > 0.2 ? cur + 0.2 : d < -0.2 ? cur - 0.2 : want; };
+// a device's phase advanced by a pulse of `hz` (scaled by the Looks' glow pulse rate dev.look.pulseK, never above 2 Hz)
 export function pulsePhase(dev, hz, dt) {
   const k = dev && dev.look && Number.isFinite(dev.look.pulseK) ? dev.look.pulseK : 1;
   return (num(dev.ph) + TAU * Math.min(PULSE_HZ, Math.max(0, hz * k)) * dt) % (TAU * 1000);
+}
+// the same, in place: dev.ph advanced by this frame's f.dt (what a kind's frame calls: pulseStep(dev, 0.35, f))
+export function pulseStep(dev, hz, f) {
+  const lk = dev.look, k = lk && Number.isFinite(lk.pulseK) ? lk.pulseK : 1, ph = Number.isFinite(dev.ph) ? dev.ph : 0;
+  dev.ph = (ph + TAU * Math.min(PULSE_HZ, Math.max(0, hz * k)) * f.dt) % (TAU * 1000);
 }
 
 // ------------------------------------------------------------------------------------------------- the aggregators
