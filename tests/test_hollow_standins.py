@@ -183,8 +183,19 @@ G('lookOfApp', () => {
 // ================================================================== C. the garment rule
 G('garment', () => {
   const near = (c, sk) => Math.abs(((c >> 16) & 255) - ((sk >> 16) & 255)) + Math.abs(((c >> 8) & 255) - ((sk >> 8) & 255)) + Math.abs((c & 255) - (sk & 255));
-  const R = { n: 0, skinOnTorso: [], tooNear: [], minDist: 1e9, sleeveSkin: 0 };
+  const R = { n: 0, skinOnTorso: [], tooNear: [], minDist: 1e9, sleeveSkin: 0, limbWrong: [], limbNear: [], limbMin: 1e9, limbBoxes: 0 };
   const cols = new Array(S.BOXES * 4);
+  // CLIENT 4.2's table with the garments as drawn (top' = the torso's colour, bot' = the hips'): [c0 above the split, c1
+  // below it, split] for the boxes 3..13 - the sleeves by SL (the part above the split included), the thighs, the shins
+  // by BK; whatever the table draws in a garment is that garment's drawn colour, all of it
+  const want = (L, b, top_, bot_) => {
+    const sk = L.skin;
+    if (b === 3 || b === 4) return [top_, top_, 0];
+    if (b === 5 || b === 10 || b === 11) return [bot_, bot_, 0];
+    if (b === 6 || b === 7) return L.sl === 2 ? [top_, top_, 0] : L.sl === 1 ? [top_, sk, 0.55] : [sk, sk, 0];
+    if (b === 8 || b === 9) return L.sl === 2 ? [top_, top_, 0] : [sk, sk, 0];
+    return L.bk === 1 ? [sk, sk, 0] : [bot_, bot_, 0];                              // 12, 13
+  };
   for (let i = 0; i < 2000; i++) {
     const skin = Math.floor(rnd() * 0xffffff);
     const nudge = (c) => Math.max(0, Math.min(255, c + Math.floor(rnd() * 31) - 15));
@@ -203,6 +214,20 @@ G('garment', () => {
       R.minDist = Math.min(R.minDist, d);
       if (d < S.GARMENT_MIN && R.tooNear.length < 5) R.tooNear.push([s, b, hex(c), d]);
     }
+    // the rest of each garment: every box the table draws in TOP or BOT is the garment as drawn on the torso / the hips
+    // (never the raw colour of her skin tone), every garment part held apart from her skin
+    const top_ = cols[3 * 4], bot_ = cols[5 * 4];
+    for (let b = 3; b <= 13; b++) {
+      const w = want(L, b, top_, bot_), got = [cols[b * 4], cols[b * 4 + 1], cols[b * 4 + 2]];
+      if ((got[0] !== w[0] || got[1] !== w[1] || Math.abs(got[2] - w[2]) > 1e-9) && R.limbWrong.length < 5) R.limbWrong.push([s, b, got.map((c, j) => (j < 2 ? hex(c) : c)), w.map((c, j) => (j < 2 ? hex(c) : c))]);
+      for (let j = 0; j < 2; j++) {
+        if (w[j] === L.skin) continue;                                                     // (bare by the table: her skin)
+        R.limbBoxes++;
+        const d = near(got[j], L.skin);
+        R.limbMin = Math.min(R.limbMin, d);
+        if (d < S.GARMENT_MIN && R.limbNear.length < 5) R.limbNear.push([s, b, j, hex(got[j]), d]);
+      }
+    }
   }
   // in the crowd's own buffers: a figure's torso, waist and hips colours, posed through a fever and a drain
   const C = new S.Crowd(null, 4), F = new S.Figure();
@@ -212,6 +237,29 @@ G('garment', () => {
   const c0 = Array.from(C.c0.array.slice(0, S.BOXES * 3)), c1 = Array.from(C.c1.array.slice(0, S.BOXES * 3));
   const sk = [(L.skin >> 16 & 255) / 255, (L.skin >> 8 & 255) / 255, (L.skin & 255) / 255];
   const bufSkin = [3, 4, 5].some((b) => [c0, c1].some((a) => Math.abs(a[b * 3] - sk[0]) + Math.abs(a[b * 3 + 1] - sk[1]) + Math.abs(a[b * 3 + 2] - sk[2]) < 0.2));
+  // the limbs in the buffers: women in long sleeves and trousers, or a long dress, of their own skin tone (the verifier's
+  // three: a pale woman in pale trousers, a long dress of her tone, a dark woman in long sleeves of hers) - every garment
+  // part of a limb (upper arms above the split, forearms, thighs, shins) is the torso's or the hips' drawn colour, held
+  // apart from her skin in the GPU's own numbers
+  const bufLimbs = [];
+  const C2 = new S.Crowd(null, 4);
+  for (const str of ['a:e2b896:3a2a1a:2:304050:2:e0b694:0:2a2420:165:0:9', 'a:c9a27e:3a2a1a:2:c8a07c:2:c8a07c:2:2a2420:165:0:9',
+    'a:8d5a3c:1a1a1a:2:8f5c3e:2:20202a:2:2a2420:170:0:12', 'a:d8a888:3a2a1a:2:d8a888:1:d9a989:1:2a2420:168:0:777']) {
+    const L2 = S.parseLook(str, str), b = C2.alloc();
+    C2.setLook(b, L2, false, 0);
+    const a0 = C2.c0.array, a1 = C2.c1.array, o = b * S.BOXES * 3;
+    const s2 = [(L2.skin >> 16 & 255) / 255, (L2.skin >> 8 & 255) / 255, (L2.skin & 255) / 255];
+    const dist = (a, i) => Math.abs(a[o + i * 3] - s2[0]) + Math.abs(a[o + i * 3 + 1] - s2[1]) + Math.abs(a[o + i * 3 + 2] - s2[2]);
+    const same = (a, i, ref) => Math.abs(a[o + i * 3] - a0[o + ref * 3]) + Math.abs(a[o + i * 3 + 1] - a0[o + ref * 3 + 1]) + Math.abs(a[o + i * 3 + 2] - a0[o + ref * 3 + 2]) < 1e-6;
+    const parts = [];
+    if (L2.sl >= 1) parts.push([6, a0, 3], [7, a0, 3]);                       // the sleeve above the split (SL 1) or all of it (SL 2)
+    if (L2.sl === 2) parts.push([6, a1, 3], [7, a1, 3], [8, a0, 3], [9, a0, 3], [8, a1, 3], [9, a1, 3]);
+    parts.push([10, a0, 5], [11, a0, 5], [10, a1, 5], [11, a1, 5]);
+    if (L2.bk !== 1) parts.push([12, a0, 5], [13, a0, 5], [12, a1, 5], [13, a1, 5]);
+    let minD = 9, mismatch = 0;
+    for (const [i, a, ref] of parts) { minD = Math.min(minD, dist(a, i)); if (!same(a, i, ref)) mismatch++; }
+    bufLimbs.push({ str, parts: parts.length, minD: +minD.toFixed(3), mismatch });
+  }
   const hold = { k: 'frame', m: 'endure', sg: 0, sa: 0, tmp: 0, drn: 0 };
   let changed = 0;
   for (let i = 0; i < 120; i++) {
@@ -220,7 +268,7 @@ G('garment', () => {
     const a = C.c0.array, b = C.c1.array;
     for (let q = 0; q < S.BOXES * 3; q++) if (a[q] !== c0[q] || b[q] !== c1[q]) changed++;
   }
-  return { R, bufSkin, changed, min: S.GARMENT_MIN };
+  return { R, bufSkin, bufLimbs, changed, min: S.GARMENT_MIN };
 });
 
 // ================================================================== D. every v1 stand-in kind poses in every mode
@@ -357,6 +405,71 @@ G('sources', () => {
   const hidden = { deck: !hub.standins.figureAt(D3.key, 0), unbuilt: !hub.standins.figureAt(D4.key, 0), shown: !!hub.standins.figureAt(D5.key, 0) };
   const e2 = E.map.get('n2');
   return { viol, log, R, firstLive, s2, s3, s4, s5, s6, s6b, s7, s8, hidden, d2, figs: hub.standins.figs.size, errors: hub.standins.errors };
+});
+
+// ================================================================== F. the faces they wear
+// CLIENT 4.2: the head's front face samples bio_face<k> (textures.js: 0 at rest, 1 uneasy, 2 eyes closed, 3 afraid - wide
+// eyes and the mouth open). The face follows her state, never her seed; the Echo's is never open-mouthed (decisions: her
+// mouth moves only when she speaks) - nor any registered pose's that says `shut`.
+G('faces', () => {
+  const modes = Object.keys(PO.MODES).concat(['zzz', '__proto__']);
+  const FEAR = new Set(['panic', 'terror', 'claustro', 'break']);
+  const R = { n: 0, echoOpen: [], closedOpen: [], fearWrong: [], seedDep: [], counts: {} };
+  const kinds = Object.keys(S.V1_STANDINS).map((k) => S.poseOfSlot(S.standinSpec(k, null).pose, 0)).concat(['beam', 'sling', 'zzunknown']);
+  for (const k of kinds) for (const m of modes) for (const ey of [undefined, NaN, 0, 0.2, 0.41, 0.45, 0.8, 1]) {
+    const f = S.faceOf(k, m, ey);
+    R.n++;
+    R.counts[f] = (R.counts[f] || 0) + 1;
+    const lids = typeof ey === 'number' && Number.isFinite(ey) ? ey : (Object.prototype.hasOwnProperty.call(PO.MODES, m) ? PO.MODES[m].lids : 1);
+    if (k === 'echo' && f === 3 && R.echoOpen.length < 5) R.echoOpen.push([m, ey]);
+    if (lids < S.FACE_LIDS && f !== 2 && R.closedOpen.length < 5) R.closedOpen.push([k, m, ey, f]);
+    if (lids >= S.FACE_LIDS && (f === 3) !== (FEAR.has(m) && k !== 'echo') && R.fearWrong.length < 5) R.fearWrong.push([k, m, ey, f]);
+  }
+  // a registered pose that shuts her face (as the echo's) never wears the afraid face; one that does not, may
+  PO.registerPose('zz_shutface', { pose(p, o) { PO.stand(p); PO.arms(p, 0.08); o.follow = true; }, shut: true });
+  PO.registerPose('zz_openface', { pose(p, o) { PO.stand(p); PO.arms(p, 0.08); o.follow = true; } });
+  const reg = { shut: S.faceOf('zz_shutface', 'panic'), open: S.faceOf('zz_openface', 'panic') };
+  // in the crowd's own buffers: eight echo stand-ins of eight seeds (the verifier's) and eight at a frame, through every
+  // mode their device can be given (its stand-in table set to one mode at a time): the head's face layer (iP.y) is the
+  // same for every seed, the echo's never the open-mouthed one; a frame's follows the mode (afraid in panic, eyes closed
+  // dozing) - and a mode change rewrites the face alone, never the colours
+  const DEFS = { echo: { standin: { on: 'silence', off: 'silence', mix: [] } }, frame: { standin: { on: 'watch', off: 'watch', mix: [] } } };
+  const W = makeWorld(DEFS);
+  const { hub, cam } = W;
+  for (let i = 0; i < 8; i++) {
+    W.addDev('echo', [i * 3, 60, -6], 0, ['n' + i], { lk: ['a:c9a27e:3a2a1a:2:6b6458:2:4a4038:2:2a2420:165:0:' + (1000 + i)] });
+    W.addDev('frame', [i * 3, 60, -10], 0, ['m' + i], { lk: ['a:c9a27e:3a2a1a:2:6b6458:2:4a4038:0:2a2420:165:0:' + (2000 + i)] });
+  }
+  cam.position.set(10, 62, 2); cam.lookAt(10, 61, -8);
+  const bufs = { echo: {}, frame: {} };
+  let colourWrites = 0;
+  const S0 = hub.standins, C = S0.crowd;
+  const c0Was = () => Array.from(C.c0.array.slice(0, C.high * S.BOXES * 3)).join(',');
+  for (const m of Object.keys(PO.MODES)) {
+    DEFS.echo = { standin: { on: m, off: m, mix: [] } };
+    DEFS.frame = { standin: { on: m, off: m, mix: [] } };
+    const before = C.high ? c0Was() : null;
+    for (let i = 0; i < 3; i++) { NOW += 1 / 60; cam.updateMatrixWorld(); hub.update(1 / 60, cam); }
+    if (before !== null && c0Was() !== before) colourWrites++;
+    for (const kind of ['echo', 'frame']) {
+      const faces = new Set(), z = kind === 'echo' ? -6 : -10;
+      for (let i = 0; i < 8; i++) { const F = S0.figureAt((i * 3) + ',60,' + z, 0); faces.add(F ? C.faceOf(F.block) : 'none'); }
+      bufs[kind][m] = [...faces];
+    }
+  }
+  // a live echo captive drawn by the crowd (far): her own hold's mode, never the open-mouthed face
+  const W2 = makeWorld({});
+  W2.addDev('echo', [0, 60, -6], 0, ['q1']);
+  W2.E.onApps({ q1: woman(77) });
+  const liveFaces = {};
+  for (const m of ['panic', 'terror', 'struggle', 'speak', 'silence', 'doze']) {
+    const list = [{ id: 'q1', type: 'npc', p: [0.5, 60.0625, -5.5], yaw: 0, anim: 'idle', pose: 'hold', hold: { k: 'echo', m, sg: 0.5, sa: 0, ey: m === 'doze' ? 0 : 1, at: [0, 60, -6], f: 0, s: 0 }, name: 'Q' }];
+    W2.cam.position.set(0.5, 61.5, 60); W2.cam.lookAt(0.5, 61, -5.5);
+    for (let i = 0; i < 40; i++) { if (i % 6 === 0) W2.snap(list); W2.frame(); }      // (the render clock reaches her new snapshot)
+    const F = W2.hub.standins.figureAt('0,60,-6', 0);
+    liveFaces[m] = F ? [W2.hub.standins.drawn.get('0,60,-6:0'), W2.hub.standins.crowd.faceOf(F.block)] : null;
+  }
+  return { R, reg, bufs, colourWrites, liveFaces, lidsAt: S.FACE_LIDS };
 });
 
 // ================================================================== G. carried holds (#10)
@@ -879,7 +992,36 @@ def main():
         check(not R["tooNear"] and R["minDist"] >= C["min"] >= 96, "... and never in a colour that reads as skin: at least %d apart in colour (closest %d; %s)"
               % (C["min"], R["minDist"], R["tooNear"][:2] or "none"))
         check(not C["bufSkin"], "in the crowd's own buffers too: a woman in a top and skirt of her own skin tone shows garment colours on her torso, waist and hips")
+        check(not R["limbWrong"] and R["limbBoxes"] > 10000, "every box CLIENT 4.2 draws in a garment is that garment as drawn on the torso or the hips - the "
+              "sleeves by SL (above the split too), the thighs, the shins by BK; only what the table leaves bare is skin (%d garment parts; %s)"
+              % (R["limbBoxes"], R["limbWrong"][:2] or "all"))
+        check(not R["limbNear"] and R["limbMin"] >= C["min"], "... so no garment part of a limb reads as skin either: at least %d apart (closest %d; %s)"
+              % (C["min"], R["limbMin"], R["limbNear"][:2] or "none"))
+        bl = C["bufLimbs"]
+        check(len(bl) == 4 and all(b["mismatch"] == 0 and b["minD"] >= C["min"] / 255.0 - 1e-6 for b in bl),
+              "in the GPU buffers: women in trousers, a long dress or long sleeves of their own skin tone wear the garment's drawn colour on every "
+              "garment part of their limbs, never a bare-looking limb under a band of cloth (%s)" % bl)
         check(C["changed"] == 0, "a figure's colours never change with what a device does to her: 120 frames of fever and drain, %d colour values changed" % C["changed"])
+    # F. faces
+    Fc = part("faces")
+    if Fc:
+        R = Fc["R"]
+        check(R["n"] > 1000 and not R["echoOpen"], "the Echo's stand-ins never wear the open-mouthed face, in any mode or lids (%d faces worked out; %s)"
+              % (R["n"], R["echoOpen"][:3] or "none"))
+        check(not R["closedOpen"] and not R["fearWrong"], "the face follows her state: eyes closed when her lids are below %.2f, the afraid face only in "
+              "the modes of fear, never from her seed (%s %s; faces %s)" % (Fc["lidsAt"], R["closedOpen"][:2], R["fearWrong"][:2], R["counts"]))
+        check(Fc["reg"] == {"shut": 1, "open": 3}, "a registered pose that shuts her face (shut: as the echo's) never wears the afraid face (%s)" % Fc["reg"])
+        be, bf = Fc["bufs"]["echo"], Fc["bufs"]["frame"]
+        check(len(be) == 32 and all(v != ["none"] and len(v) == 1 and v[0] != 3 for v in be.values()),
+              "in the crowd's buffers: eight echo stand-ins of eight seeds wear one face per mode, never the open-mouthed one, in all 32 modes (%s)"
+              % {m: v for m, v in be.items() if len(v) != 1 or v[0] == 3 or v == ["none"]})
+        check(bf.get("panic") == [3] and bf.get("doze") == [2] and bf.get("watch") == [0] and bf.get("despair") == [1] and all(len(v) == 1 for v in bf.values()),
+              "a frame's stand-ins follow their mode: afraid in panic, eyes closed dozing, at rest watching, uneasy in despair - the same for every seed (%s)"
+              % {m: bf.get(m) for m in ("panic", "doze", "watch", "despair")})
+        check(Fc["colourWrites"] == 0, "a mode change rewrites the face alone: the colours never (%d colour rewrites over 32 mode changes)" % Fc["colourWrites"])
+        lf = Fc["liveFaces"]
+        check(all(v is not None and v[0] == "crowd" for v in lf.values()) and all(v[1] != 3 for v in lf.values()) and lf["doze"][1] == 2,
+              "a live echo captive drawn far by the crowd wears her own mode's face, never the open-mouthed one, even in panic or terror (%s)" % lf)
     # D. poses
     D = part("poses")
     if D:

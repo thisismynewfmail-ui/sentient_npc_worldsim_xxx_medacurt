@@ -229,6 +229,8 @@ function jerkOf(w, resist) { return resist ? Math.sign(w) * Math.pow(Math.abs(w)
 //   speed                walking in place: a number (hold.sp wins) or (hold, m) -> m/s or null
 //   group(m, hold, out)  the figure's turn when it is not a recline: fills out {rx, rz, pivot, ox, oy, oz}
 //   breath               false: the pose breathes on its own (otherwise holdPose adds breathe at breathHz(mode))
+//   shut                 true: her face is never held open (as the echo's: shutFace) - the crowd's figure of her never
+//                        wears the open-mouthed face either (standins.js faceOf)
 //   checks(T)            the pose's numeric checks for the people suite: [[ok, what], ...] (T: the suite's toolkit)
 // Names are hold kinds (`hold.k`, [a-z_]+); a built-in kind or a name taken by another pose is refused (false).
 const REG = new Map();                                       // (a Map: looked up without making anything)

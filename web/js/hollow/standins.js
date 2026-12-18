@@ -24,7 +24,7 @@
 // `kindDef(kind)` (KIND v2: seats, pose, standin, lod.crowd, hx extras, crown); the 14 v1 kinds have theirs here
 // (CLIENT 6.34: seats from the server's body_at, their moods).
 import * as THREE from 'three';
-import { holdPose, holdGroupMath, holdSpeedTo, holdPhase, poseOut, MODES, KICKS, KICK_S, TAU } from './poses.js';
+import { holdPose, holdGroupMath, holdSpeedTo, holdPhase, poseOut, poseDef, MODES, KICKS, KICK_S, TAU } from './poses.js';
 import { CROWD_VERT, CROWD_FRAG, shaderMaterial, makeUniforms } from './bmat.js';
 import { REG } from '../reg.js';
 
@@ -263,6 +263,8 @@ export class Figure {
     this.kick = null; this.kickT = -1; this.t0 = 0; this.modeUntil = -1; this.modeOn = null; this.modeNight = null; this.modeT = null;
     this.sky = 0.5; this.blk = 0.5; this.dist = 0.5; this.stepDt = 0.5; this.lookSet = false; this.force = false;
     this.seatDev = null; this.seatF = -1; this.seatG = null; this.seatLook = null;
+    // the face she wears (faceOf her hold's kind, mode and lids: worked out again only when one of them changes)
+    this.face = 0; this.faceK = null; this.faceM = null; this.faceEy = NaN; this.faceV = 0;
   }
   // a new woman in this figure (a pooled figure reused): her look, her own phase; the next pose snaps into place
   reset(look, t0) {
@@ -272,6 +274,15 @@ export class Figure {
     M.phase = 0; M.t = num(t0, 0); M.holdTurn = null; M.app = null; this.turn.fill(0);
     this.kick = null; this.kickT = -1; this.acc = 0; this.n = 0; this.modeUntil = -1; this.modeT = null; this.lookSet = false;
     this.seatDev = null; this.seatF = -1; this.seatG = null; this.seatLook = null;
+    this.faceK = null; this.faceM = null; this.faceEy = NaN; this.faceV = 0;
+  }
+  // the face for her hold now (faceOf, worked out again only when the hold's kind, mode or lids change)
+  faceNow() {
+    const H = this.hold, ey = H.ey;
+    if (H.k === this.faceK && H.m === this.faceM && (ey === this.faceEy || (ey !== ey && this.faceEy !== this.faceEy))) return this.faceV;
+    this.faceK = H.k; this.faceM = H.m; this.faceEy = ey;
+    this.faceV = faceOf(H.k, H.m, ey);
+    return this.faceV;
   }
   // her look (her measures, her phase, her boxes)
   setLook(look) {
@@ -400,25 +411,57 @@ function farFromSkin(col, skin) {
   for (const c of CLOTH) if (cdist(c, skin) > cdist(best, skin)) best = c;
   return best;
 }
-// the colours of a look's 17 boxes: [above the split, below it, split 0..1, face layer or -1] (CLIENT 4.2's table); the
-// torso, waist and hips (3, 4, 5) always garment colours, held apart from her skin tone
-export function boxColours(L, crowned, out) {
+// the colours of a look's 17 boxes: [above the split, below it, split 0..1, face layer or -1] (CLIENT 4.2's table). A
+// garment is drawn in one colour wherever it is: the colour it is drawn in (held apart from her skin tone: farFromSkin)
+// is worked out once and used for every box the table draws in TOP or BOT - the torso and waist (always), the sleeves
+// (by SL, the part above the split included), the hips and thighs (always), the shins (BK 0 or 2) - so a garment of her
+// own skin tone never reads as bare limbs under a band of cloth. Only what the table leaves bare is SKIN. `face`: the
+// head's face layer (faceOf; 0 when not given).
+export function boxColours(L, crowned, out, face) {
   const o = out || new Array(BOXES * 4);
-  const top = farFromSkin(L.top, L.skin), bot = farFromSkin(L.bot, L.skin);
-  const put = (i, c0, c1, split, face) => { o[i * 4] = c0; o[i * 4 + 1] = c1; o[i * 4 + 2] = split; o[i * 4 + 3] = face; };
-  put(0, L.skin, L.skin, 0, L.seed % 4);
+  const top = farFromSkin(L.top, L.skin), bot = farFromSkin(L.bot, L.skin), skin = L.skin;
+  const put = (i, c0, c1, split, fc) => { o[i * 4] = c0; o[i * 4 + 1] = c1; o[i * 4 + 2] = split; o[i * 4 + 3] = fc; };
+  put(0, skin, skin, 0, face >= 0 && face <= 3 ? face | 0 : 0);
   put(1, L.hair, L.hair, 0, -1);
   put(2, L.hair, L.hair, 0, -1);
   put(3, top, top, 0, -1);
   put(4, top, top, 0, -1);
   put(5, bot, bot, 0, -1);
-  for (const i of [6, 7]) put(i, L.sl === 0 ? L.skin : L.top, L.sl === 2 ? L.top : L.skin, L.sl === 1 ? 0.55 : 0, -1);
-  for (const i of [8, 9]) put(i, L.sl === 2 ? L.top : L.skin, L.sl === 2 ? L.top : L.skin, 0, -1);
-  for (const i of [10, 11]) put(i, L.bot, L.bot, 0, -1);
-  for (const i of [12, 13]) put(i, L.bk === 1 ? L.skin : L.bot, L.bk === 1 ? L.skin : L.bot, 0, -1);
-  for (const i of [14, 15]) put(i, L.shoe, L.shoe, 0, -1);
+  const sl = L.sl | 0, bk = L.bk | 0;
+  const upper = sl === 0 ? skin : top, lower = sl === 2 ? top : skin, split = sl === 1 ? 0.55 : 0;   // (SL 1: TOP above 0.55, SKIN below)
+  put(6, upper, lower, split, -1); put(7, upper, lower, split, -1);
+  const fore = sl === 2 ? top : skin;
+  put(8, fore, fore, 0, -1); put(9, fore, fore, 0, -1);
+  put(10, bot, bot, 0, -1); put(11, bot, bot, 0, -1);
+  const shin = bk === 1 ? skin : bot;
+  put(12, shin, shin, 0, -1); put(13, shin, shin, 0, -1);
+  put(14, L.shoe, L.shoe, 0, -1); put(15, L.shoe, L.shoe, 0, -1);
   put(16, CROWN_C, CROWN_C, 0, -1);
   return o;
+}
+
+// The face a figure wears (CLIENT 4.2: the head's front face samples bio_face<k>; textures.js bioFace: 0 at rest, 1 uneasy,
+// 2 eyes closed, 3 afraid - wide eyes and the mouth open). It follows her state - her mode and her lids (the hold's `ey`
+// when it has one, else the mode's) - never her seed: eyes closed when the lids are low (dozing, enduring, sedated), the
+// afraid face only in the modes of fear, uneasy in the hard ones, at rest otherwise. A pose whose face is never held open
+// (the Echo: decisions - no open mouth, her mouth moves only when she speaks, and a crowd face cannot move; or a
+// registered pose's `shut`) never wears the afraid face: uneasy instead.
+export const FACE_REST = 0, FACE_UNEASY = 1, FACE_SHUT = 2, FACE_AFRAID = 3;
+export const FACE_LIDS = 0.42;                               // lids below this: the eyes drawn closed
+const FACE_OF_MODE = Object.freeze({ panic: 3, terror: 3, claustro: 3, break: 3,
+  struggle: 1, plead: 1, call: 1, defiant: 1, sag: 1, despair: 1, relive: 1, resist: 1 });
+const SHUT_FACE = Object.freeze({ echo: 1 });
+export function faceShut(k) {
+  if (own(SHUT_FACE, k)) return true;
+  const def = typeof k === 'string' ? poseDef(k) : null;
+  return !!(def && def.shut);
+}
+export function faceOf(k, m, ey) {
+  const md = own(MODES, m) ? MODES[m] : null;
+  const lids = typeof ey === 'number' && ey - ey === 0 ? ey : md ? md.lids : 1;
+  if (lids < FACE_LIDS) return FACE_SHUT;
+  const f = md && own(FACE_OF_MODE, m) ? FACE_OF_MODE[m] : FACE_REST;
+  return f === FACE_AFRAID && faceShut(k) ? FACE_UNEASY : f;
 }
 export class Crowd {
   constructor(material, cap = CROWD_FIG) {
@@ -454,9 +497,9 @@ export class Crowd {
     this.freeList.push(b);
   }
   _dirty(w, b) { if (b < this.lo[w]) this.lo[w] = b; if (b > this.hi[w]) this.hi[w] = b; }
-  // a look's colours into a block (once per look)
-  setLook(b, L, crowned) {
-    const cols = boxColours(L, crowned, this._cols), c0 = this.c0.array, c1 = this.c1.array, ip = this.ip.array;
+  // a look's colours into a block (once per look), the face she wears with it
+  setLook(b, L, crowned, face) {
+    const cols = boxColours(L, crowned, this._cols, face), c0 = this.c0.array, c1 = this.c1.array, ip = this.ip.array;
     for (let i = 0; i < BOXES; i++) {
       const k = b * BOXES + i, a = cols[i * 4], z = cols[i * 4 + 1];
       c0[k * 3] = ((a >> 16) & 255) / 255; c0[k * 3 + 1] = ((a >> 8) & 255) / 255; c0[k * 3 + 2] = (a & 255) / 255;
@@ -465,6 +508,15 @@ export class Crowd {
     }
     this._dirty(1, b);
   }
+  // the face she wears now (her mode changed): the head's face layer alone (the light's upload carries it)
+  setFace(b, face) {
+    const k = b * BOXES * 4 + 1, f = face >= 0 && face <= 3 ? face | 0 : 0;
+    if (this.ip.array[k] === f) return;
+    this.ip.array[k] = f;
+    this._dirty(2, b);
+  }
+  // the face layer a block's head wears (the tests read it)
+  faceOf(b) { return b >= 0 ? this.ip.array[b * BOXES * 4 + 1] : -1; }
   // the light she stands in (the sky's and the hive's, 0..1) into her block, when it changed
   setLight(b, F) {
     const ip = this.ip.array, sky = F.sky, blk = F.blk;
@@ -831,7 +883,7 @@ export class Standins {
         this._liveHold(F, e);
         if (e.obj) this._placeAt(F, e.obj.position, e.obj.rotation);
         this._light(F, dev);
-        F.crowned = !!(e.last && e.last.crown) || spec.crowned;
+        F.crowned = !!(e.last && e.last.crown);                             // (a live woman wears a crown only while she has one)
         if (cam && e.obj) { const q = e.obj.position, ex = cam.x - q.x, ey = cam.y - q.y, ez = cam.z - q.z; F.dist = Math.sqrt(ex * ex + ey * ey + ez * ez); }
         else F.dist = dist;
         this._poseFig(F);
@@ -919,7 +971,9 @@ export class Standins {
     const spaced = this._dtDev > this._dt * 1.5;                          // (the manager's far cadence: posed on each of its calls)
     F.acc += this._dtDev >= 0 ? this._dtDev : this._dt;
     const every = spaced || F.dist <= 16 ? 1 : F.dist <= 36 ? 2 : 4;
-    if (!F.lookSet || F.crownWas !== F.crowned) { this.crowd.setLook(F.block, F.look, F.crowned); F.lookSet = true; F.crownWas = F.crowned; F.force = true; }
+    const face = F.faceNow();
+    if (!F.lookSet || F.crownWas !== F.crowned) { this.crowd.setLook(F.block, F.look, F.crowned, face); F.lookSet = true; F.crownWas = F.crowned; F.face = face; F.force = true; }
+    else if (F.face !== face) { this.crowd.setFace(F.block, face); F.face = face; }
     if (!F.force && F.n > 0 && (this.frame + (F.block & 3)) % every) return;
     F.force = false;
     F.stepDt = F.n === 0 ? (F.acc > 1 / 60 ? Math.min(0.3, F.acc) : 1 / 60) : Math.min(0.3, F.acc);
