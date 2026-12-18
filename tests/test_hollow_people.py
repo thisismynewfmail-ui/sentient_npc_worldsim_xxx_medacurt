@@ -139,8 +139,9 @@ try {
     const { app, ...ex } = extra;                    // (app: another body than the woman's)
     const m = new P.HumanModel(app || woman);
     const s = Object.assign({ anim: 'idle', pose: 'hold', expr: ['scared', 0.4], hold: Object.assign({ k }, hold) }, ex);
-    const tr = { elL: [], elR: [], hipLX: [], phase0: m.phase, spin: [], open: [], keys: new Set() };
-    run(m, s, secs, (mm) => { tr.elL.push(mm.cur.elL); tr.elR.push(mm.cur.elR); tr.hipLX.push(mm.cur.hipLX); tr.spin.push(mm.spinA || 0); tr.keys.add(mm.face.key); });
+    const tr = { elL: [], elR: [], hipLX: [], phase0: m.phase, spin: [], open: [], keys: new Set(), pitch: [], yaw: [] };
+    run(m, s, secs, (mm) => { tr.elL.push(mm.cur.elL); tr.elR.push(mm.cur.elR); tr.hipLX.push(mm.cur.hipLX); tr.spin.push(mm.spinA || 0); tr.keys.add(mm.face.key);
+      tr.pitch.push(mm.headPitch); tr.yaw.push(Math.abs(mm.headYaw)); });
     const c = m.cur;
     const range = (a) => Math.max(...a.slice(30)) - Math.min(...a.slice(30));
     let corr = 0; { const a = tr.elL.slice(30), b = tr.elR.slice(30), ma = a.reduce((x, y) => x + y) / a.length, mb = b.reduce((x, y) => x + y) / b.length;
@@ -148,7 +149,9 @@ try {
     const r = { lie: c.lie, rootX: m.root.rotation.x, hipLX: c.hipLX, hipRX: c.hipRX, knL: c.knL, shLX: c.shLX, shLY: c.shLY, shRY: c.shRY, shLZ: c.shLZ, shRZ: c.shRZ,
       elL: c.elL, spineX: c.spineX || 0, hipsY: m.j.hips.position.y, legLen: m.B.legLen, headPitch: m.headPitch, gx: m.group.rotation.x, gz: m.group.rotation.z,
       phase: m.phase - tr.phase0, elRange: range(tr.elL), hipRange: range(tr.hipLX), corr, spun: Math.abs(tr.spin[tr.spin.length - 1] - tr.spin[0]), finite: finite(m),
-      keys: [...tr.keys], mouths: [...tr.keys].map((k) => k.split('|')[5]), lids: [...tr.keys].map((k) => +k.split('|')[1]) };
+      keys: [...tr.keys], mouths: [...tr.keys].map((k) => k.split('|')[5]), lids: [...tr.keys].map((k) => +k.split('|')[1]),
+      // the head over the run, once settled (after the first second): its lowest and highest pitch, its widest turn
+      pitchMin: Math.min(...tr.pitch.slice(30)), pitchMax: Math.max(...tr.pitch.slice(30)), yawMax: Math.max(...tr.yaw.slice(30)) };
     // where the legs are, in metres above her soles' plane (the model stands at the origin): the lower knee, the soles
     // (the ankles: the shin's box ends there), the thighs' undersides (level thighs: the hip joint less half their depth)
     m.group.updateMatrixWorld(true);
@@ -179,6 +182,9 @@ try {
   H.echoShort = pose('echo', { m: 'watch' }, { app: Object.assign({}, woman, { h: 1.5 }) });
   H.echoTall = pose('echo', { m: 'rage', sg: 1 }, { app: Object.assign({}, woman, { h: 1.92 }) });
   H.echoSeat = PO.ECHO_SEAT;
+  // (a look target never lifts or turns the echo's head - someone high above her, someone at her side: the plate holds it)
+  H.echoLookUp = pose('echo', { m: 'speak' }, { look: [0, 3.4, -0.5] });
+  H.echoLookSide = pose('echo', { m: 'speak' }, { look: [2.5, 1.4, 0.3] });
   H.beam = pose('beam', { m: 'limp', ey: 0 });
   H.sling = pose('sling', { m: 'limp', ey: 0 }, { lead: ['u1', 3, 1], end: true });
   H.standing = (() => { const m = new P.HumanModel(woman); run(m, { anim: 'idle' }, 2); return { hipsY: m.j.hips.position.y, legLen: m.B.legLen }; })();
@@ -738,6 +744,12 @@ def people_checks(res):
     check(abs(ec["thighLow"] - seat) < 0.03, "echo: she sits on the low bench's top (her thighs' undersides %.3f m over her soles; the bench %.2f m)" % (ec["thighLow"], seat))
     check(-0.2 <= ec["headPitch"] <= 0.3 and {"talk1", "talk2"} & set(ec["mouths"]),
           "echo: the head about level (pitch %.2f), the mouth working as she is made to speak (%s)" % (ec["headPitch"], sorted(set(ec["mouths"]))))
+    for k, where in (("echoLookUp", "high above her"), ("echoLookSide", "at her side")):
+        lk = H[k]
+        check(-0.2 <= lk["pitchMin"] and lk["pitchMax"] <= 0.3 and lk["yawMax"] < 0.05
+              and max(abs(lk["pitchMin"] - ec["headPitch"]), abs(lk["pitchMax"] - ec["headPitch"])) < 0.02,
+              "echo: a look target %s neither lifts nor turns her head (pitch %.2f .. %.2f, %.2f without one; turned at most %.3f rad)"
+              % (where, lk["pitchMin"], lk["pitchMax"], ec["headPitch"], lk["yawMax"]))
     held_open = {k: sorted(set(H[k]["mouths"]) & OPEN_MOUTHS) for k in ("echoQuiet", "echoCry", "echoHum")}
     check(not any(held_open.values()), "echo: silent, her mouth stays closed - afraid, crying, surprised or on a hum, never held open (%s)"
           % {k: sorted(set(H[k]["mouths"])) for k in held_open})
