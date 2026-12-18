@@ -2587,7 +2587,7 @@ def _H(ctx):
 
 
 @A.register
-class HollowEatGel(A.Action):
+class HollowEatGel(ROUTE.LegWalk, A.Action):
     """Eat the Nutrient Gel pushed into her pen - kneeling over the bowl on the floor, because hunger won."""
     name = "hollow_eat_gel"
     label = "eating the grey gel"
@@ -2601,7 +2601,7 @@ class HollowEatGel(A.Action):
             return False
         self.ate = False
         if math.dist(e.pos, npc.pos) > 1.5:
-            return self.go(npc, ctx, _cell(e.pos), near=1.0, max_nodes=700)
+            return self.go_short(npc, ctx, _cell(e.pos), near=1.0, max_nodes=700)
         self.phase = "do"
         return True
 
@@ -2707,7 +2707,7 @@ class HollowRefuseGel(A.Action):
 
 
 @A.register
-class HollowComfort(A.Action):
+class HollowComfort(ROUTE.LegWalk, A.Action):
     """The woman in the next cell (or any captive near) is frightened or grieving: to the bars beside her, a hand through
     them, a few words - and they both hold on a little longer."""
     name = "hollow_comfort"
@@ -2726,7 +2726,7 @@ class HollowComfort(A.Action):
         self.lines = 0
         self.helped = False
         if math.dist(o.pos, npc.pos) > 2.2:
-            self.go(npc, ctx, _cell(o.pos), near=1.6, max_nodes=500)
+            self.go_short(npc, ctx, _cell(o.pos), near=1.6, max_nodes=500)
         _cm(npc)["comfort_t"] = ctx.now()
         return True
 
@@ -3065,7 +3065,7 @@ class HollowEscape(ROUTE.LegWalk, A.Escape):
 
 
 @A.register
-class HollowFlee(A.Flee):
+class HollowFlee(ROUTE.LegWalk, A.Flee):
     """Away from one of them, loose in its hive: straight away from it as far as the halls allow (her home is a long way
     off), crying out the way a captive does - nobody down here calls for the guards."""
     name = "hollow_flee"
@@ -3088,14 +3088,14 @@ class HollowFlee(A.Flee):
             now = ctx.now()
             if _can_say(cm, now, EVENT_GAP):
                 _say(H, npc, _line(H, "alien_near", npc, cat="afraid", **_fmt(H, npc, cm)), shout="scream", now=now, cm=cm)
-        ok = bool(goal) and self.go(npc, ctx, goal, near=1.5, run=True, max_nodes=2000)
+        ok = bool(goal) and self.go_short(npc, ctx, goal, near=1.5, run=True, max_nodes=2000)
         if not ok:
             npc.d["flee_fail"] = ctx.now()                    # cornered (ai/situation.py)
         return ok
 
 
 @A.register
-class HollowHail(A.Action):
+class HollowHail(ROUTE.LegWalk, A.Action):
     """Someone from outside, here in the hive: to them (as far as the bars and the halls let her), begging them to get
     her out - quietly if one of the Hollow is near, shouting if they are far."""
     name = "hollow_hail"
@@ -3115,7 +3115,7 @@ class HollowHail(A.Action):
         self.next_line = 0.2
         self.n_lines = 0
         if math.dist(p, npc.pos) > 3.5:
-            self.go(npc, ctx, _cell(p), near=2.5, max_nodes=900)
+            self.go_short(npc, ctx, _cell(p), near=2.5, max_nodes=900)
         return True
 
     def stop(self, npc, ctx):

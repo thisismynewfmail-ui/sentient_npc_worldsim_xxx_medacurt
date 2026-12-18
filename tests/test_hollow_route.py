@@ -11,6 +11,8 @@
     legs that cross a door are "door" legs, hers to force); with them shut and not slack no route - and the first door
     on the way out is found, the cell before it reached by her own route;
   * capsule legs only for a walker that rides them; a called walk (no key, never forcing a door) never crosses a door;
+  * a captive's short walks (near_segs): stands in one segment, or in two a portal joins, are near - her plain search
+    with its own small budget, as ever; stands on two decks never are (farther, she goes leg by leg: LegWalk.go_short);
   * audit C1(b): a 17.9-year-old walker gets no route to any stand below the surface (an 18-year-old gets every one), no
     plain search in its place (minor_refused: the gate's inside too), and one already inside only the way out;
   * the cache: the same question answered from it; a door's state changing clears it; a leg failing three times marks
@@ -273,6 +275,32 @@ def run_plan(size, doctrine, quick=False):
             if any(GR.is_door(p_) for p_ in pairs):
                 crossed += 1
     check(called > 0 and crossed == 0, "%s: a called walk never crosses a door, slack or not (%d routes)" % (tag, called))
+    # -- a captive's short walks (layout.md 19.4: a plain search inside her segment or the next, else leg by leg) ---------
+    near_pairs = {"same": [0, 0], "joined": [0, 0], "decks": [0, 0]}
+    some = []
+    for dk_ in (0, 1, 2, 3):
+        some += [x for x in stands if RT.deck_of(hive, x[1]) == dk_][:16]
+    for kind, st, did in some:
+        pa_ = (st[0] + 0.5, st[1], st[2] + 0.5)
+        sa = RT.seg_at(H, hive, pa_)
+        for kind2, st2, did2 in some:
+            pb_ = (st2[0] + 0.5, st2[1], st2[2] + 0.5)
+            sb = RT.seg_at(H, hive, pb_)
+            ns = RT.near_segs(H, hive, pa_, pb_)
+            if sa is not None and sa == sb:
+                e = near_pairs["same"]
+            elif sa is not None and any(g.pb[j] == sb for j in g.outs.get(sa, ())):
+                e = near_pairs["joined"]
+            elif RT.deck_of(hive, pa_) != RT.deck_of(hive, pb_):
+                e = near_pairs["decks"]
+                ns = not ns                         # (never near: two decks are a flight and two landings apart)
+            else:
+                continue
+            e[0] += 1
+            e[1] += int(bool(ns))
+    check(all(a_ == b_ for a_, b_ in near_pairs.values()) and near_pairs["same"][0] > 0 and near_pairs["decks"][0] > 0,
+          "%s: near_segs - stands in one segment or two a portal joins are near (a short walk's plain search), stands on two "
+          "decks never (%s)" % (tag, {k: "%d/%d" % tuple(v) for k, v in near_pairs.items()}))
     # -- the cache, failures -----------------------------------------------------------------------------------------------
     hive["doors"] = {}
     RT.doors_changed(H, hive)

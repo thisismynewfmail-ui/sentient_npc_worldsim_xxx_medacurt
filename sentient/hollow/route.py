@@ -17,7 +17,8 @@ v1 hives keep their own routing (alien_actions._ramp_legs, plain go): nothing he
     route_time(H, hive, frm, to, who=None) -> seconds | None
     nearest_door(H, hive, frm, who=None) -> (cell before it, door id) | None           (nowhere further to go)
     inside(H, hive, pos, pad) -> bool | None                   (None: no plan meta yet - the caller keeps its own rule)
-    LegWalk: go_route(npc, ctx, goal, near, run, who, fallback_nodes) and move() - the walkers' mixin
+    near_segs(H, hive, a, b) -> bool | None                  (one segment, or two a portal joins)
+    LegWalk: go_route(npc, ctx, goal, near, run, who, fallback_nodes), go_short(...) and move() - the walkers' mixin
 
 The graph of a hive is made from its plan meta (H.plans[hid], kept for the session once the hive is compiled) the first
 time it is asked for; with no meta yet (a hive still being founded or restored) every function answers None and the
@@ -541,6 +542,19 @@ def legs(H, hive, frm, to, who=None):
     return out
 
 
+def near_segs(H, hive, a, b):
+    """Are positions a and b in one segment of the hive's graph, or in two that a portal joins?  (A captive's short walks
+    - to a bowl, to someone, away from one of them - stay plain searches there: layout.md 19.4.)  None: no graph."""
+    g = graph(H, hive)
+    if g is None:
+        return None
+    sa = g.seg_near(g.local(a))[0]
+    sb = g.seg_near(g.local(b))[0]
+    if sa is None or sb is None:
+        return True                                 # (off the graph: her own plain search, as ever)
+    return sa == sb or any(g.pb[j] == sb for j in g.outs.get(sa, ()))
+
+
 def nearest_door(H, hive, frm, who=None, to=None):
     """With no way out for her: the first door on the way out (to the gate's inside, or `to`) that she cannot pass - the
     cell before it on her side, and the door's id - or None (no graph, or nothing shut between).  A captive with the
@@ -687,6 +701,24 @@ class LegWalk:
         self.leg_hive = (H, hive)
         self.leg_run = run
         return self._leg_go(npc, ctx, list(lg))
+
+    def go_short(self, npc, ctx, goal, near=1.2, run=False, max_nodes=900, who=None):
+        """A captive's short walk (to a bowl, to someone, away from one of them; layout.md 19.4): inside her segment of a
+        v2 hive or the next one, the plain search with its own small budget, as ever; farther, leg by leg over the
+        portal graph (who: CALLED by default - never through a door).  A v1 hive, or no meta yet: the plain search."""
+        if goal is not None:
+            H, hive = self._leg_hive(ctx, npc, goal)
+            close = True
+            if hive is not None:
+                try:
+                    close = near_segs(H, hive, npc.pos, goal)
+                except Exception:
+                    close = True
+            if close is False:
+                return self.go_route(npc, ctx, goal, near=near, run=run, who=who or CALLED, fallback_nodes=max_nodes)
+        self.legs = []
+        self.leg_cur = None
+        return self.go(npc, ctx, goal, near=near, run=run, max_nodes=max_nodes)
 
     def _leg_go(self, npc, ctx, lg):
         while lg:
