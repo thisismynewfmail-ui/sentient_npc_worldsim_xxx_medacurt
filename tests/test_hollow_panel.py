@@ -2212,9 +2212,41 @@ def _items():
     check(m["vals"]["a.spouts"]["en"] and res["code"] == "ok" and abs(r.hive["eco"]["stock"]["water"] - 3.0) < 1e-9
           and abs(r.hive["eco"]["stock"]["gel"] - 4.8) < 1e-9, "items: above it, offered, and drawn as a non-care "
           "consumer")
+    # a loot verb declared by its effect key alone (integration 3.6's take:<item>:<n>) is held to the reserve too
+    Verb = P.Verb
+
+    class Cells(DV.Kind):
+        kind = "tk_cells"
+        label = "Test Cells"
+        slots = 1
+
+        def st0(self, dev):
+            return {"on": True}
+
+        def exposure(self, H, hive, dev, slot, n, sm):
+            return {}
+    Cells.controls = P.Controls(verbs=[Verb("tap", "loot", label="Tap a lumen cell", effect="take:lumen_cell:1"),
+                                       Verb("cells", "loot", label="Take what is ready", effect="take:lumen_cell:n")])
+    P.compile_controls(Cells, write_spec=False)
+    DV.KINDS["tk_cells"] = Cells()
+    try:
+        r = Rig(kinds=("tk_cells",), lumen=2, eco={"stock": {}, "reserve": {"lumen": 2.0}, "debt": {}})
+        H = r.H
+        dc = r.dev["tk_cells"]
+        r.near(dc)
+        m = open_panel(H, conn, dc, tab="machine")
+        at = (m["vals"]["a.tap"], m["vals"]["a.cells"], dict(offers(H, conn).entries))
+        r.hive["lumen"] = 5
+        m = open_panel(H, conn, dc, tab="machine")
+        above = (m["vals"]["a.tap"]["en"], m["vals"]["a.cells"]["en"])
+        check(at[0]["why"] == T.WHY["reserve"] and at[1]["why"] == T.WHY["reserve"] and not at[2] and above == (True, True)
+              and P._res_of(Verb("x", "loot", effect="take:drip_flask:2")) == {"gel": 0.4, "water": 0.6},
+              "items D3: a loot named by its take:<item>:<n> key alone is not offered at the reserve (n = every unit "
+              "ready counts as one at least), offered above it")
+    finally:
+        DV.KINDS.pop("tk_cells", None)
     # an act the monitor undoes hands nothing over (verdict 5): the plate stays on the rack, the gem in the hoard, the
     # census and the ledger keep what they knew, the pack is untouched
-    Verb = P.Verb
 
     class Grab(DV.Kind):
         kind = "tk_grab"

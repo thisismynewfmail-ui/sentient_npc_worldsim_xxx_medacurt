@@ -2515,11 +2515,31 @@ def _safe_circuit(c):
     return c.empty
 
 
+def _take_of(key):
+    """(item, n) of an effect key take:<item>:<n> (integration 3.6, 3.9; "n", every unit ready, counts as at least
+    one), else None."""
+    p = key.split(":") if isinstance(key, str) else ()
+    if len(p) != 3 or p[0] != "take":
+        return None
+    if p[2] == "n":
+        return p[1], 1
+    try:
+        return p[1], max(1, int(p[2]))
+    except ValueError:
+        return None
+
+
 def _res_of(vb):
+    """What a verb takes from the hive's care stocks: its draws, and the stock behind the item it gives - by gives= or
+    by its effect key take:<item>:<n> alone (verdict 7: both name the item; the larger counts)."""
     out = dict(vb.draws or {})
-    if vb.gives is not None:
-        for r, n in ITEM_RES.get(vb.gives[0], {}).items():
-            out[r] = out.get(r, 0.0) + n * vb.gives[1]
+    takes = {}
+    for it in (tuple(vb.gives) if vb.gives is not None else None, _take_of(vb.effect)):
+        if it is not None:
+            takes[it[0]] = max(takes.get(it[0], 0), it[1])
+    for item, n in takes.items():
+        for r, x in ITEM_RES.get(item, {}).items():
+            out[r] = out.get(r, 0.0) + x * n
     return out
 
 
