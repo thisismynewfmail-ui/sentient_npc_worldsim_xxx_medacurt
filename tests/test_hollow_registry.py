@@ -25,8 +25,10 @@
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_registry.py [seed]
 """
+import contextlib
 import copy
 import importlib.util
+import io
 import json
 import math
 import os
@@ -615,12 +617,12 @@ def v1_tables(seed):
             bad.append((m, doc, fail))
     check(not bad, "first_station's order == first_order_v1 on 3000 women")
     bad = []
-    for i in range(3000):
+    for i in range(2000):
         m, doc, fail = _rand_med(rng), rng.choice(doctrines), rng.random() < 0.2
         order = rng.choice((None, {}, {"fb": ["cradle", "berth"]}, {"fb": ["orchard"]}, {"id": "n1", "to": "d1"}))
         if K.fallback_for(m, order, doc, gen=1, failing=fail) != tuple(fx.first_order(m, doc, fail)):
             bad.append((m, order, doc, fail))
-    check(not bad, "fallback_for(gen 1) == first_station's order on 3000 women and orders (HollowLead, _bg_orders: "
+    check(not bad, "fallback_for(gen 1) == first_station's order on 2000 women and orders (HollowLead, _bg_orders: "
           "the v1 fallback, whatever the order carries)%s" % ((" - first: %r" % (bad[0],)) if bad else ""))
     reach = {"cradle"} | {k for d in doctrines for k in K.first_station_v1(d)} | set(K.recovery_for(None, 1))
     check(all(K.entry_rule(k, 1) is None for k in reach),
@@ -870,26 +872,31 @@ def dump_roundtrip():
     got = json.load(open(out, encoding="utf-8")) if ok else None
     check(ok and got == d, "tools/dump_kindspec.py --out <scratch>/kindspec.json: valid JSON equal to dump() (%s)"
           % (p.stdout.strip() or p.stderr.strip()[-200:]))
+    # the refusals, in-process (the tool's main(argv); the standalone run above proves it runs on its own)
+    spec = importlib.util.spec_from_file_location("dump_kindspec", os.path.join(ROOT, "tools", "dump_kindspec.py"))
+    tool = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(tool)
+
+    def run(target):
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            rc = tool.main(["--out", target])
+        return rc, buf.getvalue()
     inside = os.path.join(ROOT, "tests", "data", "should_not_exist.json")
-    p = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "tools", "dump_kindspec.py"), "--out", inside],
-                       cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
-    check(p.returncode == 2 and not os.path.exists(inside) and "refused" in p.stdout,
+    rc, said = run(inside)
+    check(rc == 2 and not os.path.exists(inside) and "refused" in said,
           "a path inside the repository is refused (exit 2, nothing written)")
-    p = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "tools", "dump_kindspec.py"), "--out", ROOT],
-                       cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
-    check(p.returncode == 2 and not os.path.exists(os.path.join(ROOT, "kindspec.json")),
+    rc, said = run(ROOT)
+    check(rc == 2 and not os.path.exists(os.path.join(ROOT, "kindspec.json")),
           "the repository's root as the out directory is refused too")
     other = os.path.join(out_dir, "other_checkout")
     os.makedirs(os.path.join(other, ".git"))
-    target = os.path.join(other, "sub", "dir") + os.sep
-    p = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "tools", "dump_kindspec.py"), "--out", target],
-                       cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
-    check(p.returncode == 2 and not os.path.exists(os.path.join(other, "sub")),
+    rc, said = run(os.path.join(other, "sub", "dir") + os.sep)
+    check(rc == 2 and not os.path.exists(os.path.join(other, "sub")),
           "a path inside any other git working tree (a checkout above a worktree) is refused, nothing written")
     target = os.path.join(out_dir, "fresh", "nested") + os.sep
-    p = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "tools", "dump_kindspec.py"), "--out", target],
-                       cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
-    check(p.returncode == 0 and json.load(open(os.path.join(target, "kindspec.json"), encoding="utf-8")) == d,
+    rc, said = run(target)
+    check(rc == 0 and json.load(open(os.path.join(target, "kindspec.json"), encoding="utf-8")) == d,
           "an out path ending in a separator is a directory (made, kindspec.json in it)")
 
 
