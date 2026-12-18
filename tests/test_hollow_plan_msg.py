@@ -198,28 +198,37 @@ def sec_plan_msg(X):
           all(r["deck"] in (0, 1, 2, 3) and len(r["pts"]) >= 2 and all(ext[0] - 2 <= q[0] <= ext[2] + 3 and ext[1] - 2 <= q[2] <= ext[3] + 3
                                                                        for q in r["pts"]) for r in m["runs"]),
           "runs: every vein and main, its type, deck and points in the world (%d; %s)" % (len(m["runs"]), sorted(types)))
-    # stations: s along the run (world points) ends at the dock the record has (world) - two paths agree
+    # stations: the point s metres along the run (the message's world points) is the run's nearest to the dock the record
+    # has (world) - another path than the message's own sum over the plan's local points
     runs = {r["id"]: r["pts"] for r in m["runs"]}
     docks = {st["dev"]: st["dock"] for st in h["a"].get("stations") or ()}
     bad = []
+    gaps = []
     for st in m["stations"]:
         pts = runs.get(st["run"])
         dock = docks.get(st["dev"])
         if not pts or dock is None:
             bad.append((st["dev"], "no run or dock"))
             continue
-        left, q = float(st["s"]), None
+        c = (dock[0] + 0.5, dock[1] + 0.5, dock[2] + 0.5)
+        left, q, best = float(st["s"]), None, None
         for a, b in zip(pts, pts[1:]):
             ln = math.dist(a, b)
-            if left <= ln + 1e-6:
-                t = left / ln if ln > 0 else 0.0
-                q = [a[k] + (b[k] - a[k]) * t for k in range(3)]
-                break
+            ab = [b[k] - a[k] for k in range(3)]
+            t = 0.0 if ln <= 0 else max(0.0, min(1.0, sum((c[k] - a[k]) * ab[k] for k in range(3)) / (ln * ln)))
+            dd = math.dist([a[k] + ab[k] * t for k in range(3)], c)
+            best = dd if best is None else min(best, dd)
+            if q is None and left <= ln + 0.05:
+                tt = min(1.0, left / ln) if ln > 0 else 0.0
+                q = [a[k] + ab[k] * tt for k in range(3)]
             left -= ln
-        if q is None or math.dist(q, (dock[0] + 0.5, dock[1] + 0.5, dock[2] + 0.5)) > 4.5:
-            bad.append((st["dev"], st["s"], q, dock))
+        dq = math.dist(q, c) if q is not None else None
+        gaps.append(round(best, 2) if best is not None else None)
+        if q is None or best is None or dq > best + 0.1 or best > 8.0:
+            bad.append((st["dev"], st["s"], q, dock, best))
     check(m["stations"] and len(m["stations"]) == len(plan["stations"]) and not bad,
-          "stations: s metres along the run reach each Throatway's dock (%d stations; %s)" % (len(m["stations"]), bad[:2]))
+          "stations: s metres along the run is the run's nearest point to each Throatway's dock (%d stations; the run passes "
+          "%s m from the docks - a ceiling vein over the dock; %s)" % (len(m["stations"]), gaps, bad[:2]))
     check(len(m["tanks"]) == 6 and {t["kind"] for t in m["tanks"]} == {"cistern", "sap", "haem", "gel", "serum", "resin"} and
           all(inside_ext(t["box"]) for t in m["tanks"]), "tanks: the six reserved volumes in the world (%s)" %
           sorted(t["kind"] for t in m["tanks"]))
@@ -427,16 +436,12 @@ def sec_place(X):
 
     def lis(x, y, z, bid, meta, cause):
         seen.append(((x, y, z), bid, cause))
-    load_round(s, go[0], go[2], r=1)
-    cell = None
-    for dx in range(-6, 7):
-        for dz in range(-12, -5):
-            c_ = (go[0] + dx, go[1] + 2, go[2] + dz)
-            if w.get(*c_) == 0 and w.get(c_[0], c_[1] - 1, c_[2]) not in (0, None):
-                cell = c_
-                break
-        if cell:
-            break
+    from sentient.hollow import route as RT
+    from sentient.ai import nav
+    spot = RT.gate_spot(H, h)                            # (outside the walls, clear of the hive: no walk of it is barred)
+    load_round(s, spot[0], spot[2], r=1)
+    c0 = nav.nearest_standable(w, int(math.floor(spot[0])) + 3, int(math.floor(spot[1])), int(math.floor(spot[2])), 4)
+    cell = tuple(c0) if c0 else None
     if not check(cell is not None, "a free cell outside the gate to mend a wall in"):
         return
     bone = B.bid("hollow_bone")
@@ -519,6 +524,13 @@ def sec_api(X):
     out = [nid for nid in H.captives_of(h) if nid not in mgr.active and (mgr.index.get(nid) or {}).get("pos_valid")]
     nid = out[0] if out else None
     c4, b4, _ = s.http_get("hollow/activate", {"nid": nid})
+    if nid is not None:
+        pos = mgr.index[nid]["pos"]
+        unload(s.world, (int(pos[0]) >> 4, int(pos[2]) >> 4))          # (her chunk not loaded: the tour flies there first)
+        cp, bp, _ = s.http_get("hollow/activate", {"nid": nid, "key": key})
+        check(cp == 200 and bp.get("pending") and not bp.get("ok") and nid not in mgr.active,
+              "... for the admin, while her chunk is not loaded yet: pending, to be asked again (%s)" % bp)
+        load_round(s, pos[0], pos[2], r=0)
     c5, b5, _ = s.http_get("hollow/activate", {"nid": nid, "key": key})
     check(nid is not None and c4 == 403 and nid not in (mgr.active if c4 == 403 else ()) or nid is None,
           "GET /api/hollow/activate refused without the key (%d)" % c4)
@@ -546,7 +558,8 @@ def sec_api(X):
     # hollow_admin hive_found {size, doctrine}: a joined browser founds it; a socket that never joined is refused
     wsx = FakeWS()
     conn_x = app.connect(wsx)
-    t = min((t_ for t_ in s.towns if not t_.get("destroyed")), key=lambda t_: math.hypot(t_["x"] - h["x"], t_["z"] - h["z"]))
+    t = max((t_ for t_ in s.towns if not t_.get("destroyed")),
+            key=lambda t_: min(math.hypot(t_["x"] - x_["x"], t_["z"] - x_["z"]) for x_ in H.hives.values()))
     nj = len(H.jobs)
     s._handle(conn_x, {"t": "hollow_admin", "op": "hive_found", "pos": [t["x"], 64, t["z"]], "size": "small", "doctrine": "choir"})
     refused = [x for x in wsx.sent if x.get("t") == "notify" and "admin" in (x.get("text") or "")]
@@ -599,8 +612,10 @@ def sec_band(X):
         return
     a, b = seeded[0][0], seeded[1][0]
     rb = mgr.load_record(b)
-    rb.setdefault("med", {})["mark"] = True                 # (an older save's glyph on her hand)
+    rb.setdefault("med", {})["mark"] = True                 # (an older save's glyph on her hand - and the index's mirror)
     mgr._write(rb)
+    smb = mgr.index.get(b) or {}
+    smb.setdefault("med", {})["mark"] = True
     for nid in (a, b):
         if ((mgr.index.get(nid) or {}).get("taken") or {}).get("dev"):
             H.devices.release_record(nid, "rescued")

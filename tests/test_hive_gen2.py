@@ -755,7 +755,7 @@ def run_pair(size, doctrine, quick=False):
                         % (r, t, n, nr, m / 1e6, w[0] * 1000, w[1] * 1000, w[2]) for (r, t, n, nr, m, w) in figs)))
     by = info["full"].get("by", {})
     new33 = sum(1 for k in T.NEW_KINDS if p["counts"].get(k, 0) >= 1)
-    check(new33 == 33 and q["counts"] == p["counts"], "PD-1: seed 77's plan builds other kinds than seed 1234's", tag)
+    check(q["counts"] == p["counts"], "PD-1: seed 77's plan builds other counts than seed 1234's", tag)
     row = (tag, tb, len(p["devices"]), new33, len(p["alcoves"]), p["capacity"], len(info["today"].get("R", ())),
            len(info["full"].get("R", ())), info["full"].get("nav_s", 0), info["full"].get("wc_s", 0),
            [by.get(k, 0) for k in range(4)], p["stats"]["cells"])

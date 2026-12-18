@@ -2149,8 +2149,12 @@ class HollowManager:
             sm = mgr.index.get(nid)
             if sm is None or not sm.get("ax") or not sm.get("alive"):
                 return 404, {"error": "not one of the Hollow's people", "nid": nid or None}, "json"
+            pos = sm.get("pos") or ()
+            loaded = len(pos) >= 3 and (int(math.floor(pos[0])) >> 4, int(math.floor(pos[2])) >> 4) in self.s.world.chunks
             n = self.activate(nid)                  # (never someone under ADULT inside a hive: audit C1(b))
-            return 200, {"ok": n is not None, "nid": nid, "active": nid in mgr.active,
+            # (her chunk not loaded: npcs.activate has asked for it - the caller asks again once it is: "pending")
+            pending = n is None and len(pos) >= 3 and not loaded and not self._minor_inside(sm, pos)
+            return 200, {"ok": n is not None, "nid": nid, "active": nid in mgr.active, "pending": bool(pending),
                          "pos": [round(v, 2) for v in n.pos] if n is not None else None,
                          "hold": (n.d.get("ahold") or {}).get("dev") if n is not None else None}, "json"
         if path == "hollow/ufos":
