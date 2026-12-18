@@ -858,6 +858,34 @@ def make_kinds():
         exposure=("cold",), procedure=(),
         slotmap={"layout": "tier10", "fields": [("t", "Warmth", "C", "s.temp"), ("h", "Hunger", "", "vit.hunger")]})
     out["tk_ward"] = Ward
+
+    # ---------------------------------------------------------------- a break (CONTROLS 3.5): empty or a safe circuit
+    class Brk(DV.Kind):
+        kind = "tk_brk"
+        label = "Test Press"
+        describe = "A stand-in press the player may break only with nobody's circuit open."
+        slots = 1
+
+        def st0(self, dev):
+            return {"on": True}
+
+        def exposure(self, H, hive, dev, slot, n, sm):
+            return {"pressure": 0.0 if _proc(dev).get("closed") else 0.2}
+
+    Brk.controls = P.Controls(
+        verbs=[Verb("crack", "sabotage", label="Crack the press", needs="safe_circuit", effect="break",
+                    alarm=Alarm(now=0.05, noise=("crack", 0.6)))],
+        exposure=("pressure",))
+    out["tk_brk"] = Brk
+
+    class BrkSafe(Brk):
+        """The same press with the kind's own word on her circuit (its lines closed: safe while she is in it)."""
+        kind = "tk_brk_safe"
+
+        def safe_circuit(self, H, hive, dev):
+            return bool(_proc(dev).get("closed"))
+    BrkSafe.controls = Brk.controls
+    out["tk_brk_safe"] = BrkSafe
     for name, cls in out.items():
         P.compile_controls(cls, write_spec=False)
         DV.KINDS[name] = cls()
@@ -873,7 +901,8 @@ ROGUE_WHAT = {"pain": "raises her pain exposure", "switch": "switches the device
               "end_inf": "sets her session's end to infinity", "end_nan": "sets her session's end to NaN",
               "end_str": "sets her session's end to words", "end_new": "rebuilds her hold without its end",
               "goal_later": "moves a goal session's end later (her projected exit unchanged, held_s unmoved)",
-              "dial_up": "turns a down-only dial up (her exposure unmoved)"}
+              "dial_up": "turns a down-only dial up (her exposure unmoved)",
+              "breaks": "breaks the device with her inside (her circuit not proven safe)"}
 
 
 def make_rogues():
@@ -960,6 +989,9 @@ def make_rogues():
 
     def dial_up(H, hive, dev):
         dev.setdefault("p", {})["lamp"] = 1.5       # (a down-only dial at 1.0, moved up behind the player's back)
+
+    def breaks(H, hive, dev):
+        dev["broken"] = True                        # (a kind's do that breaks the device round her: CONTROLS 3.5)
     rogue("pain", raise_pain)
     rogue("switch", switch_on)
     rogue("start", start_proc)
@@ -978,6 +1010,7 @@ def make_rogues():
     rogue("end_new", end_new)
     rogue("goal_later", goal_later, exit_t=goal_exit)
     rogue("dial_up", dial_up, dials=[P.Dial("lamp", "Lamp", unit="x", hive=1.0, lim=0.5, step=0.1, dir=-1)])
+    rogue("breaks", breaks)
     return out
 
 
@@ -1104,6 +1137,10 @@ def sec_decl():
     bad("looks", "a kind's own field reusing a common look's key", cos=[Cos("lk_hue", "color", "Hue", "#000000")])
     bad("tone", "a mark of no tone", tabs={"machine": [W.gauge("g", "G", src="st.x", marks=[(1, "m", 7)])]})
     bad("bones", "a bones diagram of the torso", tabs={"machine": [W.bones("b", "B", ["torso"])]})
+    bad("break", "a break with neither the device empty nor her circuit safe (needs=)",
+        verbs=[Verb("crack", "sabotage", label="Crack it", effect="break")])
+    bad("breaksigil", "a break that needs only a sigil", verbs=[Verb("crack", "sabotage", label="Crack it",
+                                                                    effect="break", needs="sigil")])
     bad("noout", "a holding kind with no way out (free guarded, no release sequence ending in it, no override)",
         verbs=[Verb("free", "release", on="slot", label="Free", fx="free", when=lambda c: "Never.")])
 
@@ -1951,6 +1988,55 @@ def sec_overload():
           "mass release: a 3 s hold with a sigil frees all ten (the alarm at its cap)")
 
 
+# ====================================================================== a break (CONTROLS 3.5, integration 3.9; verdict 2)
+@guarded
+def sec_break():
+    with no_economy():
+        _break()
+
+
+def _break():
+    """A break only empty, or with her circuit safe - checked at registration, at offer, at receipt, and after the
+    effect by the monitor (a kind's own do that breaks the device round her is undone: the rogue 'breaks')."""
+    conn = Conn("brk")
+    r = Rig(kinds=("tk_brk", "tk_brk_safe"))
+    H = r.H
+    dev = r.dev["tk_brk"]
+    r.near(dev)
+    m = open_panel(H, conn, dev, tab="tamper")
+    res = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="crack", rid=1)
+    check(m["vals"]["a.crack"] == {"en": False, "why": T.WHY["circuit"], "cd": 0.0} and res["code"] == "stale"
+          and not dev.get("broken"), "break: never offered with her in it when the kind cannot say her circuit is safe "
+          "(the default: only empty) %s" % m["vals"]["a.crack"])
+    r.D.free_slot_by(r.hive, dev, 0, "u1")
+    m = open_panel(H, conn, dev, tab="tamper")
+    res = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="crack", rid=2)
+    check(m["vals"]["a.crack"]["en"] and res["code"] == "ok" and dev.get("broken") is True,
+          "break: empty, offered and done (the device broken)")
+    m = open_panel(H, conn, dev, tab="tamper")
+    check(m["vals"]["a.crack"]["why"] == T.WHY["broken"] and not offers(H, conn).entries.get(("crack", None)),
+          "break: a broken device offers it no more")
+    # the kind's own word on her circuit: a break with her inside only while it is safe
+    dev = r.dev["tk_brk_safe"]
+    r.near(dev)
+    m = open_panel(H, conn, dev, tab="tamper")
+    check(not m["vals"]["a.crack"]["en"] and m["vals"]["a.crack"]["why"] == T.WHY["circuit"],
+          "break: her circuit open (the kind says so) - not offered")
+    _proc(dev)["closed"] = True
+    m = open_panel(H, conn, dev, tab="tamper")
+    _proc(dev)["closed"] = False                        # (the circuit opens again between the offer and the act)
+    res = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="crack", rid=3)
+    check(m["vals"]["a.crack"]["en"] and res["code"] == "precondition" and not dev.get("broken"),
+          "break: judged again at receipt - her circuit opened meanwhile: precondition, nothing broken")
+    _proc(dev)["closed"] = True
+    m0 = P.MONOTONE.get(("tk_brk_safe", "crack"), 0)
+    res = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="crack", rid=4)
+    check(res["code"] == "ok" and dev.get("broken") is True and dev["occ"][0] and
+          P.MONOTONE.get(("tk_brk_safe", "crack"), 0) == m0,
+          "break: with her circuit safe the break stands with her inside (CONTROLS 3.5's 'after a safe release'), "
+          "the monitor content")
+
+
 # ====================================================================== items and the care reserve (CONTROLS 3.8, audit D3)
 @guarded
 def sec_items():
@@ -2671,7 +2757,7 @@ def sec_reload():
 
 
 SECTIONS = [sec_decl, sec_sources, sec_words, sec_sig, sec_budget, sec_offers, sec_refusals, sec_holds, sec_sequences, sec_locks,
-            sec_dials, sec_monitor, sec_alarm, sec_overload, sec_items, sec_find, sec_presets, sec_looks, sec_legacy,
+            sec_dials, sec_monitor, sec_alarm, sec_overload, sec_break, sec_items, sec_find, sec_presets, sec_looks, sec_legacy,
             sec_phrases, sec_klines, sec_live, sec_text, sec_junk, sec_reload, sec_economy]
 
 

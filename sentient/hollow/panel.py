@@ -1281,6 +1281,9 @@ def _compile(cls, t, kind, holds, legacy=False):
                 kindspec.check_effect("%s.%s" % (kind, vb.v), vb.effect)
             except ValueError as e:
                 _fail(kind, where + ".effect", str(e))
+        if vb.effect == "break" and vb.needs not in ("empty", "safe_circuit"):
+            _fail(kind, where + ".needs", "a break only with the device empty or her circuit safe: needs='empty' or "
+                  "'safe_circuit' (CONTROLS 3.5, integration 3.9)")
         if vb.draws is not None:
             if not isinstance(vb.draws, dict) or not vb.draws or any(
                     r not in CARE_RESERVE or not _fin(n) or n <= 0 for r, n in vb.draws.items()):
@@ -4046,7 +4049,8 @@ def _measure(c):
                 dials[(d.p, i)] = dial_value(dev, d, i)
         else:
             dials[(d.p, None)] = dial_value(dev, d, None)
-    return {"occ": occ, "on": dev.get("on", True) is not False, "places": places, "flags": flags, "dials": dials}
+    return {"occ": occ, "on": dev.get("on", True) is not False, "places": places, "flags": flags, "dials": dials,
+            "broken": bool(dev.get("broken"))}
 
 
 def _breaches(c, m0, m1):
@@ -4058,6 +4062,8 @@ def _breaches(c, m0, m1):
             break
     if not m0["on"] and m1["on"]:
         out.append("switched on")
+    if m1["broken"] and not m0["broken"] and any(m1["occ"]) and not _safe_circuit(c):
+        out.append("broken with her inside")          # (CONTROLS 3.5: a break only empty, or with her circuit safe)
     for key, v in m1["flags"].items():
         if v and not m0["flags"].get(key, False):
             out.append("started %s" % key[0])
