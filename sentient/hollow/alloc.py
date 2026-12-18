@@ -20,8 +20,9 @@ build them, WP-05), so this module and the ledger merge in either order.
     exits(snap, rng)           the moves already decided before the needs (5.5 step 0) - allocate calls it
     shift_targets(snap)        the workers wanted this shift on each labour line (5.6)
     rosters(snap, rng)         the shift change (5.6): the A/B/C groups, the sleepers to the Somnarium, the pool's fill
-    place_one(snap, c, why)    where a woman goes first: the intake (the Lavage, the Carousel, then holding), a return,
-                               a failing body (the recovery kinds treating it) - the v2 first_station (ECONOMY 4.5)
+    place_one(snap, c, why)    where a woman goes first: the intake (the Lavage, the Carousel, then holding), a failing
+                               body (the recovery kinds treating it), a return or anything else (rest: a niche) - the
+                               v2 first_station (ECONOMY 4.5)
     movers(ms)                 the movers' budget a decision spends (5.10)
     view(snap, moves)          the Cantor's view for panels (5.12)
     exposure(row), exposure_le(a, b), ANSWERS, answer(key), check_answers(kinds)
@@ -36,22 +37,24 @@ The rules this module applies (each also where it is applied):
     ANDs - the same answer as kindspec.test (tests/test_hollow_cantor2.py proves it on seeded rules and women);
   * a gate is the kind's entry rule, her body past none of the kind's own stops, no bar, no roster (the off group may
     take a light pass: a grading, a wash, a walk - never a draw), no appointment, not moved for a need within 2 gh;
-  * F-10: a graded aptitude whose confidence is under 0.5, or whose reading is stale (3 game days; 2 in an archive
-    hive), or any reading after a stale:alloc effect, reads as the population mean - the gentlest default, no noise
-    (integration F-10 over ECONOMY 5.4's "mean +- noise");
+  * F-10: a graded aptitude or a ledger reading (a blood deficit, a titre, a marrow) whose entry's confidence is under
+    0.5, or whose entry is stale (3 game days; 2 in an archive hive), or any after a stale:alloc effect, reads as the
+    population mean - the gentlest default, no noise (integration F-10 over ECONOMY 5.4's "mean +- noise"; CONTROLS
+    4.1.1: a calibration dial never routes anyone to harder work);
   * audit F1(1)/(4): a care-critical drought relaxes a kind's entry gate to its own stops and apt floors at 0.3 - only
     for the hive's own droughts (economy.care_critical: never a tagged one), never while any attribution tag lasts,
     never below rested-lite (energy >= 0.5, strain <= 0.4, no draw within a game day), never for a woman of a roster's
     sleeping group, and never for the Heart (F1(3): a replacement heart always passes the full gate);
   * audit F1(2): while any attribution tag lasts the hive adds no woman and no held hour - the need phase only moves
     women out of a stopped device into another device of the same kind with her session's end kept (re-assignment
-    within the roster), an appointment goes only as a swap (one in for one out, the full gate), an exit goes only to a
-    rest, recovery or holding kind, the rosters rotate their own groups capped at the last shift's count and take
-    nobody from the pool;
+    within the roster), an appointment goes only as a swap (one in for one out: into the outgoing woman's own place,
+    she leaving in the same decision; the full gate), an exit goes only to a rest, recovery or holding kind, the
+    rosters rotate their own groups capped at the last shift's count and take nobody from the pool;
   * audit F2: an answer to resistance lowers her fit for that kind, parts a pair, bars a kind for days or sends her to
     rest - a rest kind whose exposure profile is at most the kind she leaves; never a harsher kind, a longer session or
     a crown ("to crowned labour" is gone; so are 5.11's "re-graded sooner" and "berths before niches", which sent her
-    back sooner or into a restraint as an answer);
+    back sooner or into a restraint as an answer); a woman returned from an escape goes to rest (place_one), never to
+    a working, draw or crowned kind;
   * the recovery reserve (5.5, 8.4): before a new draw the free recovery slots must cover the draws ending within
     4 gh (each counted once, the draws this decision starts included) - else the draws' wants are x0.3;
   * the movers' budget (5.10) bounds every move but the floor's (prio 3 always goes); a move the budget cannot pay
@@ -238,6 +241,15 @@ def _deck(v):
 
 def _idkey(v):
     return (0, v, "") if isinstance(v, (int, float)) and not isinstance(v, bool) else (1, 0, str(v))
+
+
+def _hashable(v):
+    """Can v be a key (an id, a nid, a kind)?  A saved record may hold a list where an id belongs."""
+    try:
+        hash(v)
+    except TypeError:
+        return False
+    return True
 
 
 def hive_hour(now):
@@ -1045,20 +1057,18 @@ class _Decision(object):
                 if type(led) is not dict:
                     continue
                 t = _ff(led.get("t"))
-                if t is None or t <= 0 or t < lim:
-                    continue
+                if t is None or t <= 0 or t < lim or self.conf(c, led) < CONF_MIN:
+                    continue                        # (an unknown entry is no part of what the hive knows)
                 g = led.get("g")
                 if type(g) is dict:
-                    conf = _ff(g.get("c"))
-                    if conf is None or conf >= CONF_MIN:
-                        for gk in K.GRADES:
-                            v = _ff(g.get(gk))
-                            if v is not None:
-                                s = sums.get(gk)
-                                if s is None:
-                                    s = sums[gk] = [0.0, 0]
-                                s[0] += 0.0 if v < 0.0 else 1.0 if v > 1.0 else v
-                                s[1] += 1
+                    for gk in K.GRADES:
+                        v = _ff(g.get(gk))
+                        if v is not None:
+                            s = sums.get(gk)
+                            if s is None:
+                                s = sums[gk] = [0.0, 0]
+                            s[0] += 0.0 if v < 0.0 else 1.0 if v > 1.0 else v
+                            s[1] += 1
                 for rk in _READINGS:
                     v = _ff(led.get(rk))
                     if v is not None:
@@ -1072,28 +1082,39 @@ class _Decision(object):
             self._mean = {k: s[0] / s[1] for k, s in sums.items() if s[1]}
         return self._mean.get(name, 0.5)
 
+    def conf(self, c, led):
+        """Her ledger entry's confidence (F-10): the one `c` the Carousel writes in its `g` (1 at a full test, scaled
+        by the calibration dials' fractions - the lancets' for the blood readings, the horn's, the grip's and the
+        bell's for the grades; an entry with no c is a full test), x0.8 a falter count (the answer: her ledger trusted
+        less)."""
+        gd = led.get("g")
+        conf = _num(gd.get("c"), 1.0) if type(gd) is dict else 1.0
+        notes = c.get("notes")
+        if notes and type(notes) is dict:
+            conf *= _FALTER[0] ** min(_FALTER[1], _count(notes.get("falter")))
+        return conf
+
     def grade(self, c, g):
         """Her graded aptitude g as the hive knows it (F-10): the ledger's copy, unless its confidence (x0.8 a
         falter, the answer) is under 0.5 or the reading is stale - then the population mean."""
         led = c.get("ledger")
-        if self.stale_alloc or not isinstance(led, dict) or not self.fresh(led):
+        if self.stale_alloc or type(led) is not dict or not self.fresh(led):
             return self.mean(g)
-        gd = led.get("g") if isinstance(led.get("g"), dict) else {}
-        v = _ff(gd.get(g))
-        conf = _num(gd.get("c"), 1.0)
-        notes = c.get("notes")
-        if notes:
-            conf *= _FALTER[0] ** min(_FALTER[1], _count(notes.get("falter")))
-        if v is None or conf < CONF_MIN:
+        gd = led.get("g")
+        v = _ff(gd.get(g)) if type(gd) is dict else None
+        if v is None or self.conf(c, led) < CONF_MIN:
             return self.mean(g)
         return clamp(v)
 
     def reading(self, c, f):
+        """Her ledger reading f (a blood deficit read as her grade as a donor, 1 - the deficit; a titre, a marrow) as
+        the hive knows it (F-10, CONTROLS 4.1.1: an uncertain reading never routes her anywhere): the ledger's copy,
+        unless the entry's confidence is under 0.5 or it is stale - then the population mean."""
         led = c.get("ledger")
-        if self.stale_alloc or not isinstance(led, dict) or not self.fresh(led):
+        if self.stale_alloc or type(led) is not dict or not self.fresh(led):
             return self.mean("ledger." + f)
-        v = _fin(led.get(f))
-        if v is None:
+        v = _ff(led.get(f))
+        if v is None or self.conf(c, led) < CONF_MIN:
             return self.mean("ledger." + f)
         return clamp(1.0 - v if f in DEFICITS else v)
 
@@ -1214,6 +1235,19 @@ class _Decision(object):
             self._psum.pop(k, None)
         return p[0]
 
+    def take_at(self, k, dev_id, take=True):
+        """A free place of k at that device: True (taken from the free places when take) or False (none there)."""
+        places = self.free.get(k)
+        for p in places or ():
+            if p[0] == dev_id and p[3] > 0:
+                if take:
+                    p[3] -= 1
+                    if p[3] <= 0:
+                        places.remove(p)
+                    self._psum.pop(k, None)
+                return True
+        return False
+
     # ---------------------------------------------------------------- women
     def eligible(self, c, need=True):
         """The candidate-wide part of a gate: target_ok, alive, no appointment, not moved for a need within 2 gh."""
@@ -1249,6 +1283,24 @@ def _spend(budget, via, prio):
         budget[via] -= 1
         return True
     return prio >= 3
+
+
+def _pay(D, budget, women, prio):
+    """The movers for women moved together (a swap: both or neither) -> [via] (spent), or None when the budget cannot
+    carry them all; a prio-3 move goes whatever the budget, its mover named."""
+    trial = dict(budget)
+    vias = []
+    for c in women:
+        v = D.via(c, trial)
+        if v is None:
+            if prio < 3:
+                return None
+            v = D.mover(c)
+        else:
+            trial[v] -= 1
+        vias.append(v)
+    budget.update(trial)
+    return vias
 
 
 # ====================================================================== wants (5.3)
@@ -1600,38 +1652,7 @@ def allocate(snap, now=None, rng=None):
         moved.add(nid)
 
     # 1. appointments
-    for ap in sorted([a for a in (snap.get("appointments") or ()) if isinstance(a, dict)],
-                     key=lambda a: (-_num(a.get("prio"), 2.0), _idkey(a.get("nid")))):
-        nid = ap.get("nid")
-        c = D.by_nid.get(nid)
-        if c is None or nid in moved or not target_ok(c.get("sex"), c.get("age"), c.get("alive", True)):
-            continue
-        k = ap.get("kind")
-        dev = D.dev_by_id.get(ap.get("dev")) if ap.get("dev") is not None else None
-        if dev is not None:
-            k = dev.get("kind")
-        kd = plan.kinds.get(k)
-        if kd is None or not _work_ok(D, kd, c, D.ctx(c)):
-            continue
-        if D.tagged:                                      # (F1(2): only one in for one out while a tag lasts -
-            out = D.by_nid.get(ap.get("swap"))           #  the woman she replaces is there, at that kind)
-            if out is None or out.get("kind") != k or out.get("st") not in ("sess", "done") \
-                    or (dev is not None and out.get("dev") != dev.get("id")):
-                continue
-        via = D.via(c, budget)
-        if dev is not None:
-            if not ap.get("swap") and (not _usable(dev) or _num(dev.get("free"), 0.0) < 1):
-                continue
-            dest = dev.get("id")
-        else:
-            dest = D.place(c, k)
-            if dest is None:
-                continue
-        if not _spend(budget, via, int(_num(ap.get("prio"), 2.0))):
-            continue
-        moves.append(Move(nid, dest, k, ap.get("why") or "appointment", int(_num(ap.get("prio"), 2.0)), (k,), via,
-                          None))
-        moved.add(nid)
+    _appointments(D, snap, budget, moves, moved)
 
     # 2a. re-assignments: women in a session whose device stopped -> another of the same kind, her end_t kept
     for c in D.women:
@@ -1687,6 +1708,88 @@ def _give_back(D, hit):
     d = D.dev_by_id.get(dev_id)
     D.free[k].append([dev_id, _deck(d.get("deck")) if d else 1, d.get("hall") if d else None, 1])
     D.free[k].sort(key=lambda p: _idkey(p[0]))
+
+
+def _appt_ok(D, c, kd):
+    """5.4 and 5.5 for an appointment: never out of an active session whose min_h has not passed (only an exit or the
+    floor takes her sooner), and a roster's woman only for a light pass of the off group (a grading, a wash, a walk -
+    never in her working or sleeping shift, never a draw)."""
+    if c.get("st") == "sess":
+        cur = D.plan.kinds.get(c.get("kind")) if _hashable(c.get("kind")) else None
+        if cur is not None and D.now - _num(c.get("since"), _NEVER) < cur.min_h * GAME_HOUR:
+            return False
+    if c.get("roster") and (c.get("group") != "off" or not kd.light or kd.draw):
+        return False
+    return True
+
+
+def _appointments(D, snap, budget, moves, moved):
+    """Step 1 of 5.5: the appointments (a press at the peak, a collection, a handover, a re-grade), each through the
+    full gate.  A swap (`swap`: the nid she replaces) is one in for one out: when the outgoing woman is at that kind
+    (and at that device, when one is named) the incoming one takes the outgoing one's own place, and the outgoing one
+    leaves in the same decision - already moved by an exit or the floor, else to rest (why "replaced"); both move or
+    neither does.  While an attribution tag lasts (F1(2)) only such a swap goes: no appointment adds a woman."""
+    plan = D.plan
+    aps = snap.get("appointments")
+    aps = [a for a in aps if isinstance(a, dict) and _hashable(a.get("nid"))] if isinstance(aps, (list, tuple)) else []
+    for ap in sorted(aps, key=lambda a: (-_num(a.get("prio"), 2.0), _idkey(a.get("nid")))):
+        nid = ap.get("nid")
+        c = D.by_nid.get(nid)
+        if c is None or nid in moved or not target_ok(c.get("sex"), c.get("age"), c.get("alive", True)):
+            continue
+        prio = int(clamp(_num(ap.get("prio"), 2.0), 0.0, 3.0))
+        swap = ap.get("swap")
+        if not _hashable(swap) or (swap is not None and swap == nid):
+            continue                                      # (junk, or a woman named to replace herself)
+        did = ap.get("dev")
+        dev = None
+        if did is not None:
+            dev = D.dev_by_id.get(did) if _hashable(did) else None
+            if dev is None:
+                continue                                  # (a device that is not there: no move)
+        k = dev.get("kind") if dev is not None else ap.get("kind")
+        kd = plan.kinds.get(k) if _hashable(k) else None
+        if kd is None or not kd.holds or kd.slots <= 0 or (dev is not None and not _usable(dev)):
+            continue
+        if not _appt_ok(D, c, kd) or not _work_ok(D, kd, c, D.ctx(c)):
+            continue
+        out = D.by_nid.get(swap) if swap is not None else None
+        odev = D.dev_by_id.get(out.get("dev")) if out is not None and _hashable(out.get("dev")) else None
+        if out is not None and not (out.get("kind") == k and out.get("st") in ("sess", "done") and odev is not None
+                                    and odev.get("kind") == k and _usable(odev) and (dev is None or odev is dev)):
+            out = None                                    # (she is not at that kind: there is no place to swap)
+        if out is not None:
+            dest = odev.get("id")                         # (the outgoing woman's own place)
+        elif D.tagged:
+            continue                                      # (F1(2): no woman added while a tag lasts)
+        elif dev is not None:
+            if not D.take_at(k, dev.get("id"), take=False):
+                continue
+            dest = dev.get("id")
+        else:
+            dest = D.place(c, k, take=False)
+            if dest is None:
+                continue
+        leave = None
+        if out is not None and swap not in moved:
+            to = plan.rest_for(k) or plan.holding
+            leave = _best_dest(D, out, to, prio)
+            if leave is None:
+                continue                                  # (she cannot leave now: the swap waits for a place)
+        vias = _pay(D, budget, [c, out] if leave is not None else [c], prio)
+        if vias is None:
+            if leave is not None:
+                _give_back(D, leave)
+            continue
+        if out is None:
+            D.take_at(k, dest)                            # (the free place, taken now the move is paid)
+        if leave is not None:
+            moves.append(Move(swap, leave[0], leave[1], "replaced", prio, tuple(x for x in to if x != leave[1]),
+                              vias[1], None))
+            moved.add(swap)
+        why = ap.get("why") if isinstance(ap.get("why"), str) and ap.get("why") else "appointment"
+        moves.append(Move(nid, dest, k, why, prio, (k,), vias[0], None))
+        moved.add(nid)
 
 
 def top_candidates(D, n=CANDIDATES):
@@ -2066,34 +2169,41 @@ def _rested_for(D, c, kd):
 def place_one(snap, c, why="intake", rng=None, now=None):
     """Where a woman goes first -> Move or None (no free place; she waits): the v2 first_station (ECONOMY 4.5),
     condition-aware.  why "intake" (a newcomer): the Lavage when it can take her, then the Carousel, then holding;
-    "failing:<vital>": the recovery kinds treating it; "returned" (an escape caught) and anything else: the doctrine's
-    own kinds whose full gate she passes, then holding - a returned woman goes back to a niche like anyone (F2: no
-    restraint as an answer).  Never a place for a woman the hive may not take (target_ok)."""
+    "failing:<vital>": the recovery kinds treating it; "returned" (an escape caught), "freed" and anything else: rest -
+    the rest kinds no harsher than her last place (`kind`; a niche when she has none), never a working, draw or
+    crowned kind and never a restraint (F2: an escape is resistance, and its answer is a niche like anyone's; the
+    needs may place her later, through the normal gates).  Never a place for a woman the hive may not take
+    (target_ok)."""
     snap = snap if isinstance(snap, dict) else {}
     if not isinstance(c, dict) or not target_ok(c.get("sex"), c.get("age"), c.get("alive", True)):
         return None
     D = _Decision(_with(snap, c), now, rng)
     plan = D.plan
-    why = why or "intake"
-    if why.startswith("failing"):
+    why = why if isinstance(why, str) and why else "intake"
+    failing = why.startswith("failing")
+    rest = not failing and why != "intake"
+    if failing:
         vital = why.split(":", 1)[1] if ":" in why else None
         order = plan.recovery_for(vital if vital in K.NEEDS else None) or plan.recovery_for(None)
     elif why == "intake":
         order = tuple(k for k in ("lavage", "carousel") if k in plan.kinds) + plan.holding
     else:
-        order = plan.resolve_to(("@wants",), D.doctrine) + plan.holding
+        last = c.get("kind") if _hashable(c.get("kind")) else None
+        order = plan.rest_for(last if last in plan.kinds else None)
     ctx = D.ctx(c)
     for k in order:
         kd = plan.kinds.get(k)
         if kd is None or not D.free.get(k):
             continue
+        if rest and (kd.work or kd.draw or kd.crowned or kd.distressing):
+            continue                                          # (F2: rest only - never work, a draw, a crown)
         if D.tagged and kd.work:
             continue                                          # (F1(2): no new working session while a tag lasts)
-        if kd.work and not why.startswith("failing") and not _work_ok(D, kd, c, ctx):
+        if kd.work and not failing and not _work_ok(D, kd, c, ctx):
             continue
         dest = D.place(c, k)
         if dest is not None:
-            prio = 3 if why.startswith("failing") else 2 if why == "intake" else 1
+            prio = 3 if failing else 2
             return Move(c.get("nid"), dest, k, why, prio, tuple(x for x in order if x != k), None, None)
     return None
 

@@ -657,6 +657,33 @@ def a11_notes():
     ref = A.fit(woman("ref", ledger={"g": {"mind": 0.3, "c": 1.0}}), "lattice", pop)
     check(close(lo1, lo2) and close(lo1, ref),
           "F-10 the mean is the fresh confident readings' (0.2, 0.4 -> 0.3; the 0.3-confidence one left out); no noise")
+    # F-10 on the ledger's readings too (CONTROLS 4.1.1: fewer lancets -> the blood readings carry less confidence;
+    # a calibration dial never routes anyone to harder work): the draws' aptitudes read the entry's confidence
+    ory = snap([], [dev("ory1", "orrery")], ledger_mean={"ledger.hb": 0.5, "ledger.titre": 0.5})
+    sure = woman("sure", ledger={"hb": 0.0, "g": {"c": 1.0}})
+    unsure = woman("unsure", ledger={"hb": 0.0, "g": {"c": 0.2}})
+    unknown = woman("unknown", ledger=None)
+    fs, fu, fk = (A.fit(x, "orrery", ory) for x in (sure, unsure, unknown))
+    check(close(fu, fk) and fs > fk + 0.3, "F-10 the Orrery's hb reading at confidence 0.2: the population mean, as "
+                                           "unknown (%.4f = %.4f; a confident 0.0 reads %.4f)" % (fu, fk, fs))
+    th = snap([], [dev("th1", "thorn")], ledger_mean={"ledger.titre": 0.5})
+    ft, fm = A.fit(woman("t1", ledger={"titre": 1.0, "g": {"c": 0.1}}), "thorn", th), A.fit(woman("t2", ledger=None),
+                                                                                             "thorn", th)
+    check(close(ft, fm), "F-10 the Thorn's titre at confidence 0.1: the mean (%.4f = %.4f)" % (ft, fm))
+    fal = woman("fal", ledger={"hb": 0.0, "g": {"c": 0.7}}, notes={"falter": 2})
+    check(close(A.fit(fal, "orrery", ory), fk), "F-10 falter lowers the readings' trust too (0.7 x 0.64 < 0.5: the "
+                                                "mean)")
+    ws = [woman("u", ledger={"hb": 0.0, "g": {"c": 0.2}}, hall="sanguine"),
+          woman("v", ledger={"hb": 0.03, "g": {"c": 1.0}}, hall="sanguine")]
+    mv = run(snap(ws, [dev("ory1", "orrery", free=1)], wants={"orrery": 1.0}, ledger_mean={"ledger.hb": 0.5}))
+    check([m.nid for m in mv] == ["v"], "F-10 the one Orrery place goes to the confident donor, not the uncertain "
+                                        "'best' reading (%r)" % [(m.nid, m.kind) for m in mv])
+    pop2 = snap([woman("m1", ledger={"hb": 0.2, "g": {"c": 1.0}}), woman("m2", ledger={"hb": 0.4, "g": {"c": 1.0}}),
+                 woman("m3", ledger={"hb": 0.0, "g": {"c": 0.3}})], [dev("ory1", "orrery")])
+    a, b = A.fit(woman("u3", ledger=None), "orrery", pop2), A.fit(woman("r3", ledger={"hb": 0.3, "g": {"c": 1.0}}),
+                                                                 "orrery", pop2)
+    check(close(a, b), "F-10 the readings' mean leaves out an unconfident entry too (donor grades 0.8, 0.6 -> 0.7; "
+                       "%.4f = %.4f)" % (a, b))
 
 
 # ====================================================================== F1(2) conservation while a tag lasts
@@ -711,7 +738,7 @@ def f1_conservation(seed):
     check([m.kind for m in free_ex] == ["consoler"] and [m.kind for m in tag_ex] == ["shelfward"],
           "F1(2) an exit's working destination (the Lung's unsteady -> a Consoler) only without a tag; with one, rest "
           "(%r, %r)" % ([m.kind for m in free_ex], [m.kind for m in tag_ex]))
-    heart = [dev("inm1", "inmost", free=0)]
+    heart = [dev("inm1", "inmost", free=0), dev("shelf1", "shelfward")]
     out = woman("old", st="sess", kind="inmost", dev="inm1", end_t=NOW + 0.5 * GH)
     new = woman("new", held_h=100.0)
     real = [{"nid": "new", "dev": "inm1", "why": "handover", "swap": "old"}]
@@ -720,9 +747,45 @@ def f1_conservation(seed):
     ok_ = run(snap([out, new], heart, appointments=real, tags=tag))
     no1 = run(snap([out, new], heart, appointments=fake, tags=tag))
     no2 = run(snap([out, new], heart + [dev("inm2", "inmost")], appointments=plain, tags=tag))
-    check([(m.nid, m.dest) for m in ok_] == [("new", "inm1")] and no1 == [] and no2 == [],
-          "F1(2) while a tag lasts an appointment goes only as a real swap at the outgoing woman's device (%r, %r, %r)"
-          % (ok_, no1, no2))
+    check([(m.nid, m.dest, m.why) for m in ok_] == [("old", "shelf1", "replaced"), ("new", "inm1", "handover")]
+          and no1 == [] and no2 == [],
+          "F1(2) while a tag lasts an appointment goes only as a real swap: the outgoing woman out to rest, the incoming "
+          "into her own place (%r, %r, %r)" % (ok_, no1, no2))
+    # a swap named by kind, or naming herself: never one more woman held (finding 2)
+
+    def held(cands, moves, devs):
+        """Women at a working kind after the moves (a move to a working kind adds one; out of it takes one)."""
+        kind_of = {d["id"]: d["kind"] for d in devs}
+        at = {c["nid"]: (c["kind"] if c.get("st") in ("sess", "done") else None) for c in cands}
+        for m in moves:
+            at[m.nid] = m.kind if m.dest is not None and kind_of.get(m.dest) == m.kind else None
+        return sum(1 for k in at.values() if k is not None and _working(k))
+    two = [dev("inm1", "inmost", free=0), dev("inm2", "inmost", free=1), dev("shelf1", "shelfward")]
+    by_kind = [{"nid": "new", "kind": "inmost", "why": "handover", "swap": "old"}]
+    mv = run(snap([out, new], two, appointments=by_kind, tags=tag))
+    check(held([out, new], mv, two) == 1 and [(m.nid, m.dest) for m in mv] == [("old", "shelf1"), ("new", "inm1")],
+          "F1(2) a swap named by kind under a tag: into the outgoing woman's own place (inm1, not the free inm2), she "
+          "to rest - one held before, one after (%r)" % (mv,))
+    ory = [dev("ory1", "orrery", free=0), dev("ory2", "orrery"), dev("shelf1", "shelfward")]
+    o_out = woman("out", st="sess", kind="orrery", dev="ory1", end_t=NOW + 3 * GH, med={"hb": 0.1})
+    o_in = woman("inc")
+    mv = run(snap([o_out, o_in], ory, appointments=[{"nid": "inc", "kind": "orrery", "why": "press", "swap": "out"}],
+                  tags=tag))
+    check(held([o_out, o_in], mv, ory) == 1 and ("inc", "ory1") in [(m.nid, m.dest) for m in mv],
+          "F1(2) ... the same at the Orrery (%r)" % (mv,))
+    selfs = [{"nid": "old", "kind": "inmost", "why": "handover", "swap": "old"}]
+    for t in (tag, {}):
+        mv = run(snap([out], two, appointments=selfs, tags=t))
+        check(mv == [], "F1(2) a swap naming herself is refused%s: no fresh session for a woman in one (%r)"
+              % (" under a tag" if t else " (no tag)", mv))
+    nobed = [dev("inm1", "inmost", free=0), dev("inm2", "inmost", free=1)]
+    mv = run(snap([out, new], nobed, appointments=by_kind, tags=tag))
+    check(mv == [], "F1(2) ... the outgoing woman with nowhere to rest: the swap waits, nobody added (%r)" % (mv,))
+    spent = run(snap([out, new], two, appointments=by_kind, tags=tag, movers={"world": 1, "calls": 0, "bg": 0}))
+    check(spent == [], "F1(2) ... one Keeper for two moves: both or neither (%r)" % (spent,))
+    free_ = run(snap([out, new], two, appointments=by_kind))
+    check([(m.nid, m.dest) for m in free_] == [("old", "shelf1"), ("new", "inm1")],
+          "a swap is one in for one out with no tag too (%r)" % (free_,))
     w = woman("n", st="new", kind=None, dev=None, ledger=None)
     pd = [dev("lav1", "lavage"), dev("car1", "carousel"), dev("shelf1", "shelfward")]
     p_free = A.place_one(snap([w], pd), w, "intake")
@@ -781,6 +844,30 @@ def f2_answers():
     p = A.place_one(snap([w], [dev("brt1", "berth"), dev("shelf1", "shelfward")]), w, "returned")
     check(p is not None and p.kind == "shelfward", "F2 a returned escapee goes back to a niche like anyone (%s)"
           % (p and p.kind))
+    # ... never to the doctrine's own working kinds, a draw or a crown (an escape is resistance: its answer is rest)
+    lab = [dev("st1", "stepmill", free=4), dev("gal1", "galley"), dev("shelf1", "shelfward")]
+    hv = [dev("ory1", "orrery"), dev("spn1", "spinneret"), dev("shelf1", "shelfward")]
+    got = []
+    for why in ("returned", "freed", "rescued", "loose"):
+        for doc, devs in (("labor", lab), ("harvest", hv), ("archive", base_devices())):
+            p = A.place_one(snap([w], devs, doctrine=doc), w, why)
+            got.append((why, doc, p and p.kind, p and p.prio))
+    check(all(g[2] == "shelfward" and g[3] == 2 for g in got),
+          "F2 place_one: a returned (or freed, or any other) woman goes to a niche (prio 2) - never the stepmill, the "
+          "galley, the orrery or any kind of the doctrine's, with every kind built (%r)"
+          % [g for g in got if g[2] != "shelfward"][:4])
+    full = [dev("st1", "stepmill", free=4), dev("ory1", "orrery"), dev("brt1", "berth"),
+            dev("shelf1", "shelfward", free=0)]
+    p = A.place_one(snap([w], full, doctrine="labor"), w, "returned")
+    check(p is None, "F2 ... the niche full: she waits (None) - no working kind, no draw and no restraint (berth) "
+                     "instead (%r)" % (p,))
+    ran = woman("r", st="new", kind="orrery", dev=None)
+    beds = [dev("som1", "somnarium"), dev("shelf1", "shelfward", free=0), dev("ory2", "orrery")]
+    p1 = A.place_one(snap([ran], beds), ran, "returned")
+    p2 = A.place_one(snap([w], beds), w, "returned")
+    check(p1 is not None and p1.kind == "somnarium" and p2 is None,
+          "F2 ... rest no harsher than her last place: from an Orrery a Somnarium bed may do; with no known place only "
+          "a niche (%s, %r)" % (p1 and p1.kind, p2))
 
 
 # ====================================================================== audit 3.4: compiled gates == kindspec.test
