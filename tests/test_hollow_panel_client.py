@@ -821,6 +821,7 @@ try {
     { acts: ['silence', 'harm'], ago: 'seen 3 h ago', band: 'b2', deck: 1, id: 'b2', name: 'Rosa <i>Lane</i>', place: null, pos: [4.5, 3.5], tone: 1, town: 'Briarwick' }] });
   C.onResult({ t: 'hdev_result', pos: C.pos, rid, a: 'find', slot: null, ok: true, code: 'ok', text: 'Found 12.' });
   const rows = C.el.querySelectorAll('[data-row]').map((r) => r.getAttribute('data-row'));
+  const rowWords = C.el.querySelectorAll('[data-row]').map((r) => [r.querySelector('.hv-fdot').getAttribute('title'), (r.getAttribute('aria-label') || '').split(', ')[1]]);
   g.sent.length = 0;
   C.el.querySelector('button[data-mark="b2"]').click();
   C.el.querySelector('button[data-a="dim"]').click();
@@ -840,7 +841,7 @@ try {
   C.el.querySelector('button[data-mode="kin"]').click();
   advance(0.5);
   const kin = acts(g, 'hdev_find').map((m) => m.by);
-  out.find = { tooShort, f1, rows, marks, harm, literal, burst, later, lastQ, kin, status: C.el.querySelector('.hv-fstatus').textContent };
+  out.find = { tooShort, f1, rows, rowWords, marks, harm, literal, burst, later, lastQ, kin, status: C.el.querySelector('.hv-fstatus').textContent };
   // presets
   const g2 = makeGame();
   const O = openP(g2, F.orrery);
@@ -1755,6 +1756,7 @@ def main():
         check(f["tooShort"]["sent"] == 0 and f["tooShort"]["status"] == "Type at least two letters.", "a one-letter name is not sent (%s)" % f["tooShort"])
         check(f["f1"] == [["Ros", "name", 0, True]], "Enter sends hdev_find {q, by, page, rid} (%s)" % f["f1"])
         check(f["rows"] == ["b1", "b2"] and f["literal"], "hdev_found's rows are drawn [data-row], their text literal")
+        check(f["rowWords"] == [["ok", "ok"], ["warn", "warn"]], "a row says its vial's tone in a word as well as the dot's colour (%s)" % f["rowWords"])
         check(f["marks"] == [["map_marker", 4.5, 3.5], ["hdev_act", "dim", None, "b1"]],
               "Mark sends the map's own map_marker with the row's place; a row verb sends its act with the band (%s)" % f["marks"])
         check(not f["harm"], "a row verb the widget does not declare is not drawn")

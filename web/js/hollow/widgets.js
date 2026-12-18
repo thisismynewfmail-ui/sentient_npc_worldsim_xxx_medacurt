@@ -1876,6 +1876,10 @@ function mkFind(spec, ctx) {
             r.note ? h('span', { class: 'hv-fnote' }, str(r.note, 60)) : null),
           keys);
         el2.querySelector && (el2.querySelector('.hv-fdot').style.background = toneCol(tone === null ? 0 : tone));
+        // (her vial's tone in a word as well as the dot's colour)
+        const fdot = el2.querySelector ? el2.querySelector('.hv-fdot') : null;
+        if (fdot) fdot.setAttribute('title', toneWord(tone === null ? 0 : tone));
+        el2.setAttribute('aria-label', (str(r.name, 60) || 'Someone') + ', ' + toneWord(tone === null ? 0 : tone) + (r.town ? ', ' + str(r.town, 40) : '') + (r.ago ? ', ' + str(r.ago, 40) : ''));
         const rec = { el: el2, r };
         if (Array.isArray(r.pos) && fin(r.pos[0]) && fin(r.pos[1])) {
           const mk = h('button', { class: 'hv-key hv-small hv-c-info', type: 'button', 'data-mark': r.band }, h('span', { class: 'hv-keypic' }, pict('mark', 12)), h('span', { class: 'hv-keytxt' }, 'Mark'));
