@@ -1,0 +1,162 @@
+{
+ "base": "factory",
+ "packages": [
+  {
+   "id": "wp13",
+   "title": "WP-13 Registry sites refactor + WP-20 Framework v2 (FRAME bundle, I-C/I-D)",
+   "base_sha": "76526d4",
+   "verify": "full",
+   "extra": "THIS IS A BUNDLE OF TWO PLAN SECTIONS, built in order on one branch: first WP-13 (grep -n '^### WP-13' plan.md), then WP-20 (grep -n '^### WP-20' plan.md). Their file lists combine (allow.txt = both): sentient/hollow/dev_basic.py, devices.py, cantor.py, gallery.py, kspec/echo.py, kspec/maw.py, hooks.py, tests/test_hollow_registry.py, tests/test_hollow_framework2.py (new), tests/test_hollow_saves.py (new), tests/data/save_v1/ (new). Commit WP-13's part as soon as its acceptance passes, then WP-20's; write one report.md with a section per plan section. This bundle is the serial spine of the factory (WP-13 -> WP-20 -> WP-21 -> WP-28 -> WP-30 -> WP-31 -> WP-32): be thorough and fast; containers here restart about every 75 minutes and kill running agents (the disk survives): commit each working step at once (signed), keep runs/wp13/report.md current as you go. Merged in factory and yours to build on: WP-02 generator v2 (MG1: hive_gen2, route.py, found.py, the three decks), WP-03 kindspec, WP-05 economy (economy.power_at for the tile's pw, F-7), WP-08 (v1 fixes: the echo seated, the maw's band, minors_barred), WP-11 panel engine. Residues routed to you: (1) hooks.py is yours after WP-08 - apply WP-02's hand-off hunk for hooks.py from /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/handoff_hooks_logistics.patch (cage_blame: H.hive_at(n.pos, pad=16.0), a v2 hive's reach + 16 instead of a fixed 60 m) after checking it against the merged code and testing it (the logistics.py hunk is WP-15's, not yours); (2) WP-20's tests/data/save_v1/ is a small save made from mainline at M0 = commit 2ace123 (before WP-08: a v1 hive with held women and a 'scar' mark): make it with a scratch script in a scratch worktree at 2ace123 (git worktree add --detach <scratch path> 2ace123 under /tmp/claude-0/s/700943689241/scratchpad/, never inside the repository; remove it after), and copy only the save files in. Known residual reds that are NOT yours (do not chase, but do not make them worse; compare with factory 76526d4 before reporting any failure): test_hollow_aliens.py seed 777 section 5 and seed 4242 section 8 with some hash seeds (WP-23), test_hollow_captive_mind.py's 30 s mode check (WP-24). Content boundaries (decisions.md) override everything. VERIFY-ONLY ROUND AFTER THE OWNER'S PAUSE (Dec 18): the builder finished before the pause; an earlier verifier was stopped part-way - its partial notes, if any, are in runs/wp13/verdict.md and runs/wp13/verify/: start fresh, use them only as leads. Before you start, merge nothing: verify the branch as it stands, and check it still merges cleanly into the factory tip.",
+   "prebuilt": {
+    "commits": [
+     "6558fa9 WP-13: the bones read their KindSpec rows (dev_basic.from_spec, Kind.sp); CROWNED, RECOVERY and the held flags from the registry",
+     "aa4dd1c WP-13: the Cantor's and the gallery's v1 sites read the registry; the echo and maw rows are where their decided text lives",
+     "b6fe828 hooks.cage_blame: a hive's reach + 16 m (v1 still 60), not a fixed 60 m - WP-02's hand-off",
+     "74362b6 test_hollow_registry: R-1, R-2 exact, R-10 and R-11 on 12 recorded fixture hives (WP-13)",
+     "97b54a0 WP-20: the device record and tile v2 - spec v2 moved to the world, the static geometry, looks a place, the deck's power, the kind's temperature band, consoles, hold.k a slot",
+     "c62bf39 tests/test_hollow_framework2.py: framework v2 proved world-free (WP-20)",
+     "b66a0c0 WP-20: st published and stepped - devices.stepped reads the row's st steps (as each kind's shown passes them)",
+     "e926891 WP-20: every tile stays chunk.hdev_tile's fields until its hand-off; Devices.state() is the whole tile v2 (TILE_V2)",
+     "4504c97 WP-20: a spec's integer cells stay integers when moved to the world (the walkers' cells as before)",
+     "1f1b076 WP-20: an old save keeps working - tests/data/save_v1 (made at M0) and tests/test_hollow_saves.py"
+    ],
+    "summary": "Both plan sections are built on fp/wp13 (10 commits, all signed). Every acceptance suite passes on HEAD 1f1b076. One piece is blocked: the device looks (lk) and geometry (g) cannot reach chunk payloads yet, because the change needed is in sentient/world/chunk.py, which no package owns. A ready hand-off patch is described under \"blocked\".\n\nWP-13 (the registry sites): the kind-naming sites in the framework, the Cantor and the gallery now read the KindSpec registry, and every v1 decision is unchanged.\n- dev_basic.from_spec: the 14 base classes no longer repeat any values. All 22 attributes were dumped before and after and are identical. The one difference is that `recovery` is now the row's dict or None instead of True/False, which reads the same as a bool.\n- Kind.sp is added. devices.CROWNED is derived from the rows.\n- The held woman's sitting/working flags and the faint animation come from the row's posture. The one v1 flag that changes: the Echo Cistern, seated since WP-08, now counts as sitting.\n- RECOVERY now comes from kindspec.recovery_for; the vital floor's let-out uses the hive's own generator.\n- In cantor.py, _stock is a loop over exit_rules(kind, gen=1) after the failing check. DOCTRINE_WANTS, _staff, _rested, _order, ask and the pens all read the registry. A token scan proves cantor.py and gallery.py name no kind.\n- gallery _rested and _stock read the registry.\n- The echo and maw rows are now the source the code reads, so R-2 compares exactly.\n- WP-02's cage_blame change is applied: a hive's reach + 16 m, which is exactly 60 m for a v1 hive.\n- test_hollow_registry gains R-1, exact R-2, R-10, and R-11 on 12 recorded stand-in hives against the frozen v1 code: same orders, puts, pens, records, logs and random draws. 5 of 5 deliberate breakages were caught.\n\nWP-20 (framework v2):\n- Device records now carry proc, p, locks, sab and looks; runtime-only state lives on Devices and is never saved.\n- st carries only published keys and is pushed by the row's steps; fault and broken come from the record.\n- Looks follow the client's 4.1 grammar and are derived only from clothing, hair colour, height and build. They are written at put, put_record and transfer, cleared at every release, and cached in sm['hl'].\n- The static geometry g: slot positions from body_at within 1 mm on a generator-v2 hive at all four rotations, the model origin, var, and the client's I-3 fields (including the lavage's length).\n- pw is economy.power_at; deck 0 reads deck 1.\n- body.temp_band replaces the fixed hall clamp.\n- Generator-v2 device specs are moved into world coordinates, and Devices.at resolves consoles and socket cells.\n- hold.k is per slot.\n- Old saves: private st keys are read from both places and moved on the first write; a missing end_t is set on first touch (never 0, with a spread grace when overdue); the old scar reads as faded.\n- New suites: test_hollow_framework2 (11 of 11 rule breakages caught) and test_hollow_saves on a real save made at M0 (2ace123). The save holds one small v1 hive with 16 held women and one scarred woman, trimmed from 24 MB to 1.6 MB.",
+    "acceptance": [
+     {
+      "name": "tests/test_hollow_registry.py (R-1, R-2, R-3, R-10, R-11, R-12)",
+      "result": "rc 0, 0 fails, 2 s; other seeds (1 5 7 99 31337) also pass; R-11 mutations 5/5 caught"
+     },
+     {
+      "name": "tests/test_hollow_framework2.py (new)",
+      "result": "rc 0, 0 fails, 2 s; framework-rule mutations 11/11 caught"
+     },
+     {
+      "name": "tests/test_hollow_saves.py (new, on tests/data/save_v1)",
+      "result": "rc 0, 0 fails, 10 s (14 checks)"
+     },
+     {
+      "name": "tests/test_hollow.py",
+      "result": "rc 0, 0 fails, 129 s"
+     },
+     {
+      "name": "tests/test_hollow_safety.py",
+      "result": "rc 0, 0 fails, 71 s"
+     },
+     {
+      "name": "tests/test_hollow_body_devices.py",
+      "result": "rc 0, 0 fails, 27 s"
+     },
+     {
+      "name": "tests/test_hollow_work_devices.py",
+      "result": "rc 0, 0 fails, 22 s"
+     },
+     {
+      "name": "tests/test_hollow_holds.py",
+      "result": "rc 0, 0 fails, 51 s"
+     },
+     {
+      "name": "tests/test_hollow_aliens.py",
+      "result": "rc 0, 0 fails, 132 s in the final run. In an earlier run with a different random hash seed, 4 checks failed in the known WP-23 residual sections. With PYTHONHASHSEED=2, factory 76526d4 fails 20 checks and fp/wp13 fails 1, so the suite swings with the hash seed."
+     },
+     {
+      "name": "tests/test_hollow_captive_mind.py --no-world",
+      "result": "rc 0, 0 fails"
+     },
+     {
+      "name": "tests/test_hollow_devices.py (Node)",
+      "result": "rc 0, 0 fails, 1 s"
+     },
+     {
+      "name": "light extras: safety --unit, work_devices --unit, panel --unit, economy, lines, words, hive_v1_pin, people --no-browser, panel_math",
+      "result": "all rc 0"
+     },
+     {
+      "name": "owncheck.py --base 76526d4 --head fp/wp13",
+      "result": "CLEAN (60 files: 9 code/test files and 51 fixture files); worktree clean; 10/10 commits signed and carry the attribution lines"
+     }
+    ],
+    "deviations": "1) Chunk payloads do not carry lk/g yet. chunk.py's hdev_tile copies a fixed field list, chunk.py is in no package's list, and test_hollow / test_hollow_safety require payload, push and join to match field for field. So Devices.tile() keeps the old fields and Devices.state() is the full v2 tile. A TILE_V2 switch, off for now, puts lk and g on every tile once the hand-off lands. Both paths are tested.\n2) Looks are cached at the first put or put_record, not at taking or prefill as G-1 says, because taking and prefill live in manager.py, which this bundle does not own. The manager owner should also write sm['hl'] at those points.\n3) The Cantor's v1 path reads generation-1 rules in every hive, including the generator-v2 hives that exist since MG1, as the plan words it; this lasts until WP-22's v2 path. The vital floor's let-out reads the hive's own generator.\n4) The carousel's wheel and the carillon's peal are given on half-cells, so they are moved as points; every other spec point is moved as a cell, exactly like the anchor. The carousel and carillon packages should confirm this.\n5) The M0 save is a world with one small hive founded via found_hive, trimmed to the files the Hollow's restore reads. It is 1.6 MB instead of 24 MB and loads with no errors.\n6) hooks.py changed only by the cage_blame line; per-slot hold.k comes through Devices.snap, which hooks.snapshot already calls.\n7) The Echo Cistern's sitting flag is now true (her seat from WP-08); this is the only v1 flag that changes.",
+    "blocked": "Blocked: device looks (lk) and geometry (g) in chunk payloads. sentient/world/chunk.py's hdev_tile has to copy lk and g, and no package owns chunk.py. A two-part hand-off is ready, to apply as one commit: the chunk.py change plus setting devices.TILE_V2 = True. It is at /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/handoff_chunk_hdev_tile.patch. With both parts the field-for-field checks in test_hollow and test_hollow_safety stay green. Until it is applied, browsers receive no lk or g. Nothing else is blocked.",
+    "notes": "For the verifier:\n- Mutation scripts: /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp13/mut_r11.py and mut_fw2.py. Run them with hrun from the worktree root; each prints CAUGHT or MISSED per mutation.\n- Attribute dump: out/wp13/dump_attrs.py <root>. Run it at 76526d4 and at fp/wp13 and compare.\n- Save scripts: maker out/wp13/mk_save/make_save_v1b.py (run from a detached 2ace123 worktree), trim out/wp13/probe/trim.py, load probe out/wp13/probe/load_probe.py.\n- Both scratch worktrees are removed (m0 at 2ace123, base76 at 76526d4).\n\nFor the coordinator:\n- Apply the chunk hand-off, or route chunk.py to WP-21.\n- WP-21: open_panel still measures distance from the anchor, but a console needs the cell the panel was opened from (CONTROLS 2.3). The session clock should set end_t at put/put_record; devices.session_s and session_end already exist.\n- WP-28: _let_out v2 (same deck first, 24 m transfer limit, priority-3 orders) builds on recovery_kinds.\n- WP-30/WP-14: write sm['hl'] at taking and prefill. hive['consoles'] keys should be 'x,y,z'; index_hive reads both that and the plan's list.\n- Carousel/carillon packages (D3.1/D3.4): confirm wheel and peal are meant as points.\n\nReport: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/report.md\nDoc delta: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/doc_delta.md\nStructured report copy: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp13/builder_report.json"
+   }
+  },
+  {
+   "id": "wp14",
+   "title": "WP-14 Generator v2 completion (GEN, I-C)",
+   "base_sha": "76526d4",
+   "verify": "full",
+   "extra": "Containers here restart about every 75 minutes and kill running agents (the disk survives): commit each working step at once (signed), keep runs/wp14/report.md current as you go. WP-02 (generator v2, MG1) is merged in factory - you continue its work: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/report.md, verdict.md and doc_delta.md first (what it built, its deviations, its findings A-F). BINDING COORDINATOR DECISION that replaces PD-1's default (decisions.md, 'Coordinator decisions on plan.md section 10'): EVERY v2 hive builds EVERY one of the 33 new kinds at least once, in every size and every doctrine - size and doctrine change the counts, never which kinds exist; if the small extent cannot hold them with every walkability proof of test_hive_gen2.py passing, the small extent grows (hive2/table.py and the extents; keep test_hive_v1_pin.py untouched and green - v1 is frozen). Prove it: a test that founds plans for every size x doctrine and asserts all 33 keys present, plus the full test_hive_gen2.py. Residues routed to you: (1) manager.py's `escaped` still writes a 'scar' and should instead pop med.band (WP-08's residue: the v1 Maw bands, never marks; old marks fade within 3 game days) - fix it in manager.py and prove it; (2) audit C1(a), (c), (d): every intent that can lead inside a hive's extent - rescue, fight, a search near a hive - needs age >= ADULT (town_watch.py), younger kin search only in town and on roads outside the extent plus a margin, the player's followers under ADULT stop at the gate or the hood and wait; C1(b) WP-02 landed (route.plan_route and activation). The logistics.py and hooks.py radius hunks in runs/wp02/handoff_hooks_logistics.patch belong to WP-15 and WP-20, not you. Known residual reds that are NOT yours (compare with factory 76526d4 before reporting any failure): test_hollow_aliens.py seed 777 section 5 and seed 4242 section 8 with some hash seeds (WP-23), test_hollow_captive_mind.py's 30 s mode check (WP-24). Heavy world suites: run them through hrun heavy (two lanes shared machine-wide); browser runs one at a time under the browser lock. Content boundaries (decisions.md) override everything: adults only everywhere a hive touches. VERIFY-ONLY ROUND AFTER THE OWNER'S PAUSE (Dec 18): the builder finished before the pause; an earlier verifier was stopped part-way - its partial notes, if any, are in runs/wp14/verdict.md and runs/wp14/verify/: start fresh, use them only as leads. Before you start, merge nothing: verify the branch as it stands, and check it still merges cleanly into the factory tip.",
+   "prebuilt": {
+    "commits": [
+     "ff8b355 Generator v2: every hive builds all 33 new kinds, in every size and doctrine (PD-1, the coordinator's decision)",
+     "abb77fa Generator v2 completion: the browser's plan message, growth's blocks, the tools API, the Maw's band in manager.py",
+     "dfcd395 Audit C1(a)(c): adults only for every intent that can lead into a hive; young kin search clear of it; young followers wait at the gate",
+     "65f8e30 test_hollow_town_watch: adults only, everywhere a hive touches (audit C1(a), (c), (d))",
+     "745ab33 ROOM_TITLES: the west passage, never a 'strip' in player-facing text; the plan test word-scans every hall's name",
+     "116f62b The activate API says 'pending' while her chunk loads; the plan test's checks made exact",
+     "266949b Tests: the never-saved chunk made so honestly; the refused activate checked at once; a guard's profession in his record",
+     "7c25dde Audit C1(a): a pursuit never takes anyone under 18 after anyone into a hive",
+     "65ead55 test_hollow_town_watch C1: the held woman's chunk loaded before she is brought in; the missing woman released first; the follower's wait read as her hold",
+     "9255f82 test_hollow_town_watch C1: the pull-back of a minor's search proved directly; the catch-up's distance read against the wait radius",
+     "1445f13 test_hollow_town_watch C1: the search walked from her own place by the town, after the gate check",
+     "bbef637 test_hollow_town_watch C1: the search started where she is (its chunks loaded); 'never inside' read as the hive itself",
+     "1669d5b route.minor_hive: a cheap distance test first, so a young walker far from a hive never builds its graph"
+    ],
+    "summary": "WP-14 built on fp/wp14 (13 signed commits from factory 76526d4; merges cleanly into factory 0f9b87e). PD-1 per the coordinator's decision: hive2/table.py builds every one of the 33 new kinds in every size and doctrine (small 24 -> 33 kinds, medium 29-31 -> 33); only the small Mind's-Eye Lathe cap moved (0 -> 1), so the small extent grew to z -19 and EXTENT_BOX['small'] z0 -18 -> -20; test_hive_gen2.py proves all 30 plans (every walkability proof) plus new PD-1 rows; test_hive_v1_pin.py untouched and green. manager.py: the browser's plan message (LAYOUT 20.6, P-1/3.3: decks, wells column/light/bell/spire, portals = stair runs with the decks they join, halls with hive2.ROOM_TITLES names, runs, stations with s, tanks, buds with a queued growth's gr; 20-31 KB) on join and when the player first comes within 220 m, never for v1; send_bud on 0.05 steps; the levels message after the plan (once a hive has its ledger); hive['consoles'] ('x,y,z' -> device id); place_blocks + hive['edits'] + a chunk hook between the stamp's and the devices'; hive['grown']; grow_device (record, meta, consoles, stamp extended - equal to a plan rebuilt with grown -, blocks via place_blocks, tile push); the tools API (GET /api/hollow/plan and /api/hollow/activate need the session key kept in the world's folder; hollow_admin needs a joined connection or the key; hive_found takes size and doctrine); WP-08's residue: escaped takes the band off and never writes a scar, the intake and the prefill band instead of marking. Audit C1(a): adult guards, rescue intents, fights and (ai/actions.py) pursuits; kin under 18 search only clear of every hive's extent and reach + 24 m. C1(c): a follower under 18 (route.follow_hold, npcs.py catch-up and teleport_near, actions.Follow) stops just outside or waits at the hive's gate spot, never inside. All acceptance suites green on the final code; four mutations each turn their test red. One sweep red is new: test_hollow_aliens 777 section 2, tipped by PD-1 itself (controlled runs: base+PD-1 fails it, the branch without PD-1 passes it) - WP-02's known marginal race, the test and castes being WP-23's (see notes). Not done: audit 2 #10's server part (a map marker's y) - it lives in sim/travel.py, outside WP-14's files.",
+    "acceptance": [
+     {
+      "name": "tests/test_hollow_plan_msg.py (new)",
+      "result": "ALL OK on the final code (051058_32699, ~18 s of test): every field in world coordinates, 27 518 bytes; sent on join / within 220 m once; never for v1; 33 kinds; consoles map; grow_device loaded / saved-unloaded / never-saved (stamp equals a rebuilt plan); place_blocks loaded + unloaded then _on_chunk; 21 bud steps; API 403/200/404/pending/ok via the HTTP server too; hollow_admin refused for a never-joined socket; the Maw's band"
+     },
+     {
+      "name": "tests/test_hollow_town_watch.py",
+      "result": "ALL OK on the final code (051018_32346, 40 s): 17.9 guard no rescue intent (18.0 yes), minor's old intent dropped, no fight, pursuit ends at the pad, kin of 15 searches clear (pull-back proved), follower of 15 held at the gate and never inside, catch-up only to the gate spot, follows again outside"
+     },
+     {
+      "name": "tests/test_hollow_route.py",
+      "result": "ALL OK on the final code (050819_31475, 8 s): C1(b) as WP-02 left it plus new C1(c) follower rows on small/medium/large"
+     },
+     {
+      "name": "tests/test_hive_gen2.py (PD-1)",
+      "result": "all v2 blueprint checks passed, 30 plans, every plan 33/33 new kinds, PD-1 table row (045532_22793, 65 s)"
+     },
+     {
+      "name": "tests/test_hollow.py",
+      "result": "ALL OK on the final code (051116_461, 132 s)"
+     },
+     {
+      "name": "tests/test_hollow_creative.py",
+      "result": "ok on the final code (051328_1929, 38 s)"
+     },
+     {
+      "name": "tests/test_hive_v1_pin.py",
+      "result": "ok, 34 pinned digests, untouched (041957_32364; final code 055025_20820)"
+     },
+     {
+      "name": "light suites",
+      "result": "registry, words, lines, economy, safety --unit, work_devices --unit, captive_mind --no-world, panel --unit, panel_math, site2: all rc 0"
+     },
+     {
+      "name": "regression (base game party paths + Hollow world suites)",
+      "result": "all rc 0 on the final code: smoke_server, test_collar, test_fast_travel, test_explorers, test_captivity, test_hollow_holds, test_hollow_ufo, test_hollow_safety, test_hollow_captive_mind (chain4); test_hollow_body_devices, test_hollow_work_devices, test_hive_gen, test_creative, test_map_creative (chain6)"
+     },
+     {
+      "name": "tests/test_hollow_aliens.py (WP-23's suite, plan 4.3 sweep)",
+      "result": "777: FAIL 3, section 2 only (the Keeper's order not done within 6000 ticks) on the branch twice (051646_4450, 052016_6647) and on base+PD-1 only (053816_14259); base 76526d4 all ok (052016_6634, the order at 5540 of 6000 ticks); branch with PD-1 reverted: section 2 ok (5620 ticks), section 5 FAIL 2 = the known residual (053816_14246). 4242 on the branch: section 2 ok, section 8 FAIL 4 = the known residual (054457_17341). PD-1 (the coordinator's decision) tips WP-02's finding A race; nothing else of WP-14 does"
+     },
+     {
+      "name": "mutations (plan 4.2)",
+      "result": "follow_hold off -> route red (3); PD-1 off -> gen2 --quick red; guard/rescue back to 16 -> town_watch red (2); escaped scar back -> plan_msg red (2)"
+     },
+     {
+      "name": "owncheck",
+      "result": "CLEAN (12 files) against 76526d4"
+     }
+    ],
+    "deviations": "1) Shared docs not edited (the coordinator's note; the section's Files says 'Doc delta'): everything is in doc_delta.md. 2) 'The party/follower module' is unnamed in the plan: taken as sim/npcs.py (party catch-up, teleport_near) and ai/actions.py (Follow); the rule lives in route.py behind HollowManager.follow_hold/minor_place. sentient/net/server.py needed no change (its /api/ dispatch already reaches the manager's http_get). 3) 'Admin only' had no meaning in the game: defined as the session's key (world folder, hollow_admin.key) for HTTP and a joined connection or the key for hollow_admin; the existing open endpoints are unchanged. 4) hive['consoles'] lists consoles of devices in the record only (today none: every planned console is a new kind's). 5) The plan message: halls = every room (with kind), runs[].decks added, portals = the stair runs; sent on join for every v2 hive. 6) Buds' gr reads eco['growth']['queue'] entries {slot|alcove, gr} until WP-16 defines the queue. 7) WP-08's residue widened to the intake and the prefill (both in manager.py, both set a glyph): they band through dev_maw.band_record. 8) C1(a)'s 'fight' also reaches a guard through society.py's report delivery (not WP-14's file): ai/actions.py Pursue ends the chase for a pursuer under 18 at a hive's pad. 9) audit 2 #10's server part not done (sim/travel.py, outside WP-14's files) - see blocked. 10) The levels message (P-2: 'once with the plan message') is in place in the plan loop although WP-30's line lists its 2 s cadence too; it is silent until a hive has eco (WP-30's _found -> init_eco). 11) 'Stop at the gate or the hood and wait' read as: where she stands if clear of the hive + MINOR_PAD and within 48 m of the gate spot, else at the gate spot (the gate drawn out until clear of that pad) - one rule with C1(b)'s routing.",
+    "blocked": "audit 2 #10's server part (map markers keep their y): the server drops the browser's y in sentient/sim/travel.py set_marker (overwritten with the land's height) and travel to the marker reads that y as its arrival height - a file no package lists and not in WP-14's list, so not edited. Proposed (coordinator to route, with WP-25's map): keep a finite y the browser sends for a marker inside a living v2 hive's extent below its surface, and let _wild_target use the land's height for such a marker.",
+    "notes": "NEW RED FROM PD-1 (for the coordinator and WP-23): test_hollow_aliens.py 777 section 2 (a Keeper's order into a cradle) fails with PD-1 (branch 2/2, base+PD-1 only 1/1) and passes without it (base 1/1 at 5540 of 6000 ticks, branch with PD-1 reverted 1/1 at 5620, where section 5 - a known residual - fails instead). A medium plan with PD-1 differs only by four tier-C bays in halls that existed (same rooms, cells of every frame/cradle/memory loom, portal graph; no device records for them), so the run's course diverges rather than any route or order getting longer; at 777 the Cantor's own move then takes the test's cradle and the re-lead outruns the budget - WP-02's finding A (castes v2 throughput, ECONOMY 6.4). Proposed to WP-23: a section-2 budget that holds one re-lead (say 9000 ticks) or a cradle kept from the Cantor's moves, and set_hour(11) before section 5. Details and logs in report.md section 1. Other residuals as known: aliens 4242 section 8 (seen, 054457_17341), aliens 777 section 5 (seen with PD-1 reverted), captive_mind's 30 s check (WP-24; green here). The logistics.py and hooks.py hunks of runs/wp02/handoff_hooks_logistics.patch left to WP-15 / WP-20. The levels message is never sent today: WP-05's ledger (hive['eco']) is not wired into the manager yet (WP-30). grow_device emits no hollow_grow (integration 3.5: growth's, WP-16). Mutation copies, probes and the scratch trees are in out/wp14/ (mut/, probe/, base_76526d4/); logs in runs/wp14/logs. Every commit signed with both attribution lines; the worktree is clean; owncheck CLEAN; merge-tree with factory 0f9b87e (WP-06, WP-12, WP-17 merged) clean."
+   }
+  }
+ ]
+}

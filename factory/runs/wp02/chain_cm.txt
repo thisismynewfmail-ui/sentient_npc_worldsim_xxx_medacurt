@@ -1,0 +1,1 @@
+wp02 cm rc=0 208s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/013628_14809_cm.log

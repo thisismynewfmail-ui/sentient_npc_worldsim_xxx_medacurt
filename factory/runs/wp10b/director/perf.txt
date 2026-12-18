@@ -1,0 +1,28 @@
+== run 1 base_tree
+perf hall_v1 {"min":182.1,"med":191.1,"programs":8}
+perf bones_v1 {"min":90.2,"med":91.7,"programs":9}
+perf seats {"min":119.6,"med":125.8,"programs":9}
+perf mats {"min":107.6,"med":116.8,"programs":10}
+== run 1 fp-wp10b
+perf hall_v1 {"min":246.6,"med":253.6,"programs":8}
+perf bones_v1 {"min":132,"med":138.1,"programs":9}
+perf seats {"min":176.4,"med":183,"programs":9}
+perf mats {"min":151.8,"med":156.3,"programs":10}
+perf hall_v1@cheap {"min":206.6,"med":209.2,"programs":10}
+perf mats@cheap {"min":131.6,"med":138.9,"programs":10}
+perf hall {"min":660.6,"med":675.7,"programs":11}
+perf bones {"min":172.3,"med":179,"programs":11}
+== run 2 base_tree
+perf hall_v1 {"min":182.5,"med":187.9,"programs":8}
+perf bones_v1 {"min":94.2,"med":95.6,"programs":9}
+perf seats {"min":124,"med":127.1,"programs":9}
+perf mats {"min":115.7,"med":124,"programs":10}
+== run 2 fp-wp10b
+perf hall_v1 {"min":240.8,"med":243.4,"programs":8}
+perf bones_v1 {"min":127.9,"med":131.6,"programs":9}
+perf seats {"min":168.6,"med":171,"programs":9}
+perf mats {"min":152.6,"med":161.7,"programs":10}
+perf hall_v1@cheap {"min":206.8,"med":215.5,"programs":10}
+perf mats@cheap {"min":130.5,"med":132.8,"programs":10}
+perf hall {"min":667.4,"med":690.7,"programs":11}
+perf bones {"min":171.3,"med":174.6,"programs":11}

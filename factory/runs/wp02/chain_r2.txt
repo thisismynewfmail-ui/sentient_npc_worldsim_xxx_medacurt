@@ -1,0 +1,3 @@
+wp02 test_hollow rc=0 109s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/011054_5718_test_hollow.log
+wp02 test_hollow_aliens rc=1 270s fails=4 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/011243_6224_test_hollow_aliens.log
+DONE

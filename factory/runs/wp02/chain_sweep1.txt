@@ -1,0 +1,5 @@
+wp02 test_hollow_town_watch rc=0 24s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/005016_31818_test_hollow_town_watch.log
+wp02 test_hollow_holds rc=0 48s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/005040_32136_test_hollow_holds.log
+wp02 test_hollow_body_devices rc=0 39s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/005128_32457_test_hollow_body_devices.log
+wp02 test_hollow_aliens rc=1 246s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/005207_32655_test_hollow_aliens.log
+wp02 test_hollow_aliens rc=1 147s fails=11 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/005613_1104_test_hollow_aliens.log

@@ -1,0 +1,3 @@
+wp02 test_hollow_holds rc=0 182s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/014648_18201_test_hollow_holds.log
+wp02 test_hollow_holds rc=0 162s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/014950_19300_test_hollow_holds.log
+DONE

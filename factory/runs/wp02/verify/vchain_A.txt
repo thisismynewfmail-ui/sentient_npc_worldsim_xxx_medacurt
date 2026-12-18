@@ -1,0 +1,8 @@
+wp02-v test_hollow rc=0 112s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02-v/logs/020726_28173_test_hollow.log
+wp02-v test_hollow_captive_mind rc=0 27s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02-v/logs/020918_28991_test_hollow_captive_mind.log
+wp02-v test_hollow_aliens rc=1 256s fails=6 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02-v/logs/020945_29329_test_hollow_aliens.log
+wp02-v test_hollow_town_watch rc=0 171s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02-v/logs/021401_30987_test_hollow_town_watch.log
+wp02-v test_hollow_holds rc=0 82s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02-v/logs/021652_475_test_hollow_holds.log
+wp02-v test_hollow_body_devices rc=0 184s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02-v/logs/021814_1770_test_hollow_body_devices.log
+wp02-v test_hive_gen2 rc=0 289s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02-v/logs/022118_3505_test_hive_gen2.log
+DONE

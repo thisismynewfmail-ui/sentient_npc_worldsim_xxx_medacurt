@@ -1,0 +1,85 @@
+original lines (non-blank): 2387; new: 2458
+
+-- in the original only (7):
+  };
+  const S = this.S = { m: {}, g: {}, tex: {} };
+  const U = this.U = { uTime: { value: 0 }, uDaylight: { value: 1 }, uMinLight: { value: 0.05 }, uFogNear: { value: 60 }, uFogFar: { value: 110 },
+  const mk = (frag, per, o = {}) => {
+  tex.panes = paneAtlas();
+  S.tex.glyphs = glyphStrip();
+  if (S.tex.glyphs) S.tex.glyphs.wrapS = THREE.RepeatWrapping;
+
+-- added by the split (78):
+  //
+  // Made of three modules beside it (CLIENT 12.1 C0a): biomech.js, the geometry kit the kinds' parts are built with;
+  // bmat.js, the shaders, the materials and the canvas pictures; anchors.js, the import-free constants - colours, names and
+  // each kind's anchors and profiles - that tether.js, the panel and the tests can read as well.
+  import * as THREE from 'three';  x2
+  import { clamp } from '../util.js';
+  import { UP, V3, num, c01, toward, setHex, rawCol, hexCol, seeded, hashKey,
+  xf, uvm, box, cyl, sph, torus, lathe, tube, merge, pair, ell } from './biomech.js';
+  import { APPLY, makeUniforms, makeMaterials, deviceTextures } from './bmat.js';
+  import { TAU, HIVE_GLOW, DIRS, GEM, GEODE, PANES,
+  GLAND_C, GLAND_R, COCOON, LOOM_BASES, HALO_C, CHRYS, PIPES, WHEEL_R, WHEEL_W, WHEEL_C, ARCH, BELL, VINE } from './anchors.js';
+  }  x4
+  const S = this.S = { m: {}, g: {}, tex: deviceTextures() };
+  this.U = makeUniforms();
+  S.m = makeMaterials(this.U, S.tex);
+  return m;
+  // The Hollow devices' geometry kit (CLIENT 1 and 12.1 C0a): pure helpers that make a device's parts in metres, in the
+  // kind's own frame - boxes, cylinders, spheres, tori, lathes and tubes, their texture coordinates in metres (the rib
+  // patterns keep one pitch on every part), placed by xf and merged into one geometry per part and material - and the small
+  // value helpers the kinds share: numbers read safely, a glow moved toward its target by at most a step, colours as the
+  // device shaders take them, a seeded random source and a string hash (a device looks the same in every browser).
+  // Nothing here makes a scene object or reads the world.
+  import { TAU, HIVE_GLOW } from './anchors.js';  x2
+  // ------------------------------------------------------------------------------------------------- values and colours
+  // world up (read only: what spans and turns are measured from)
+  // a number from a tile or a state (d when it is not a finite one), and the same clamped to 0..1
+  // The Hollow devices' shaders, materials and canvas pictures (CLIENT 2 and 12.1 C0a). One set of materials serves every
+  // device: GLSL3 ShaderMaterials lit as the terrain's blocks are (the sky's light with the sun, and the hive's green lumen
+  // nodes, failing with its power), fogged and hazed like it, and cut by the F6 cutaway per fragment. A material's
+  // per-device values (the light where the device stands, its glow, the face to leave open...) are written just before each
+  // draw by APPLY from the mesh's userData.dv, the material's own defaults (userData.per) standing for whatever a device
+  // leaves out. devices.js makes the shared uniforms (makeUniforms) and writes them every frame, and makes the pictures
+  // (deviceTextures) and the materials (makeMaterials) once.
+  import { rawCol, hexCol, seeded } from './biomech.js';
+  // ------------------------------------------------------------------------------------------------- the materials
+  // the uniforms every device material shares (GL_COMMON's, and uPx for the size of points): devices.js writes them each
+  // frame from the terrain's own
+  function makeUniforms() {
+  return { uTime: { value: 0 }, uDaylight: { value: 1 }, uMinLight: { value: 0.05 }, uFogNear: { value: 60 }, uFogFar: { value: 110 },
+  // a material of one of the shaders: the shared uniforms, the fixed ones (o.fixed) and the per-device ones with their
+  // defaults (per: APPLY writes each mesh's own over them before it is drawn)
+  function shaderMaterial(U, frag, per, o = {}) {
+  // every device material by name (U: makeUniforms; tex: deviceTextures)
+  function makeMaterials(U, tex) {
+  const m = {};
+  const mk = (frag, per, o = {}) => shaderMaterial(U, frag, per, o);
+  // (its cells in the order of PANES, anchors.js)
+  // the pictures the materials draw (null without a page, as in Node: nothing depends on them): the memory panes, and the
+  // dais's glyphs (a strip wrapped round its band)
+  function deviceTextures() {
+  const panes = paneAtlas(), glyphs = glyphStrip();
+  if (glyphs) glyphs.wrapS = THREE.RepeatWrapping;
+  return { panes, glyphs };
+  // The Hollow devices' constants (CLIENT 0.5 and 12.1 C0a): numbers, colours and names with no import at all, so the
+  // device code (devices.js, and the kinds_*.js files to come), tether.js, chores.js, the panel and the Node tests can all
+  // read the same ones raw. Here: the colours the devices glow and grow (the hive's green, the gems, the geodes), the names
+  // of the memory panes, the four directions, and each v1 kind's anchors, sockets and profiles - the points where other code
+  // meets the device - in the kind's own frame (metres; origin at the anchor cell's centre on its floor, +x its side, -z
+  // the way it faces).
+  // the hive's own glow, its lumen green: every device's, unless its tile's cfg.glow names another
+  // a direction 0..3 (a belt's meta & 3: north, east, south, west) as the step [dx, dz] it points along
+  // what a memory loom draws out of her: the cells of the pane atlas, in its order (st.img names them; bmat.js draws them)
+  // ------------------------------------------------------------------------------------------------- each kind's anchors
+  // frame: the Lumen Gland over her head - its centre and radii (the feed tubes leave from under it)
+  // cocoon: the resin shell's profile [radius, height], lathed round her (the crystals bud on it)
+  // loom: the roots of the three tendril-arms under the arch over the desk
+  // memory: the centre of the halo ring over her head
+  // cradle: the chrysalis's profile [radius, height] below its root in the ceiling
+  // organ: the bone pipes rising behind her [x, top, radius]
+  // dynamo: the wheel's radius and half-width, and its axle's centre
+  // maw: the line of one rib of the jaw's arch at depth z (k widens it)
+  // echo: the bell's profile [radius, height]
+  // vine: its line down from the ceiling

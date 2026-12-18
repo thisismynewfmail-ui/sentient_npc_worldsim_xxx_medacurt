@@ -1,0 +1,3 @@
+wp02-v test_hollow_captive_mind rc=0 222s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02-v/logs/022249_4455_test_hollow_captive_mind.log
+wp02-v test_hollow rc=1 170s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02-v/logs/022631_5412_test_hollow.log
+DONE

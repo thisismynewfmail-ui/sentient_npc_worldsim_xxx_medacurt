@@ -1,0 +1,17 @@
+# hrun wp17-v heavy 1500 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp17/probe/real_b6.py
+# cwd /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp17-v/mergetree  root /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp17-v/mergetree  start 2026-12-18T04:28:59+00:00
+large labor    seed 3: plan 238 devices (built 1.1 s), grown 138 (live kinds), 73 held, bands ['full', 'full', 'full']
+   near   1.39 ms mean 2.44 max CPU, slice 0.082, wall 1.39 / 2.44
+   far    2.56 ms mean 3.59 max CPU, cursor 0.66, wall 2.56 / 3.59
+   remote 4.36 ms mean 4.62 max CPU, cursor 1.57, wall 4.37 / 4.62
+large harvest  seed 5: plan 244 devices (built 1.1 s), grown 139 (live kinds), 72 held, bands ['full', 'full', 'full']
+   near   1.36 ms mean 2.62 max CPU, slice 0.087, wall 1.36 / 2.62
+   far    2.62 ms mean 3.65 max CPU, cursor 0.67, wall 2.62 / 3.66
+   remote 4.45 ms mean 4.94 max CPU, cursor 1.68, wall 4.45 / 4.94
+large choir    seed 7: plan 236 devices (built 1.0 s), grown 137 (live kinds), 70 held, bands ['full', 'full', 'full']
+   near   1.34 ms mean 2.28 max CPU, slice 0.079, wall 1.34 / 2.29
+   far    2.35 ms mean 3.02 max CPU, cursor 0.61, wall 2.35 / 3.02
+   remote 4.14 ms mean 4.32 max CPU, cursor 1.50, wall 4.15 / 4.32
+tiers ['near', 'far', 'far']
+three real large hives: near 1.43 mean 3.06 max; far 3.24 mean 4.32 max; busiest second 5.82 ms
+# rc=0  299s

@@ -1,0 +1,23 @@
+CAUGHT m1 fasc back in KICKS rc=1 fails=1  first: FAIL no fasciculation kick (audit E3: refused); the arc's jolt is one (['fasc', 'start', 'jolt', 'launch', 'dock', 'stutter', 'sig', 'scream', 'tug', 'bell', 'beat'])
+CAUGHT m2 garment: no darkening rc=1 fails=3  first: FAIL for 2000 looks (top or bottom her very skin tone in 2 of 5) the torso, waist and hips are never drawn in her skin colour ([['a:4ce186:1e041b:1:4ce186:1:42321c:2:a20ec7:163:2:2016', 3], ['a:4ce186
+CAUGHT m3 hips box in skin rc=1 fails=3  first: FAIL for 2000 looks (top or bottom her very skin tone in 2 of 5) the torso, waist and hips are never drawn in her skin colour ([['a:4ce186:1e041b:1:4ce186:1:42321c:2:a20ec7:163:2:2016', 5], ['a:4ce186
+CAUGHT m4 two sources (live + crowd) rc=1 fails=6  first: FAIL every occupied slot drawn by exactly one figure every frame, empty slots by none ([['nobody live dynamo', 10.02, True, True, False, True, False, False], ['nobody live dynamo', 10.03, True, True, 
+MISSED m5 no hysteresis rc=0 fails=0
+CAUGHT m6 flinch sags the knees rc=1 fails=1  first: FAIL G9 over the registry: a registered couch pose (with a flinch at the jolt), a bed by mode and a walker stay inside the envelope ([[], [], []])
+CAUGHT m7 registry: unknown pose standing skipped (no breath guard) rc=1 fails=1  first: FAIL a pose module that throws or writes NaN leaves her standing still, every value finite; the error is kept ({'zz_throw': {'finite': True, 'lie': 0, 'follow': True, 'shLZ': -0.08, 'hipLX': 0}, 'zz_n
+CAUGHT m8 holdGroup null not exact zero rc=1 fails=3  first: FAIL cradle: the figure is put back upright when the hold ends
+CAUGHT m9 carried frame ignored rc=1 fails=1  first: FAIL a carried hold places her at its moving slot frame: 2.33238 m, yaw 4.0e+00, her name tag with her (2.33238 m)
+SKIP m10 crown cables: v1 loom socket moved: anchor not found
+CAUGHT m11 SEATS capsule height changed rc=1 fails=1  first: FAIL SEATS and biomech's SEAT_DEFS are one table: every seat the same height, back and arm rests; no hammock (audit A3); the car's seat 0.11 m ({'chair': 'same', 'throne': 'same', 'stool': 'same', 'be
+CAUGHT m12 stand-in drawn for hidden device rc=1 fails=1  first: FAIL a hidden deck's device and an unbuilt device pose no stand-ins; a shown one does ({'deck': False, 'unbuilt': False, 'shown': True})
+MISSED m13 echo shows face 3 (open mouth) - no check expected rc=0 fails=0
+MISSED m14 thighs in skin colour - no check expected rc=0 fails=0
+MISSED m10 v1 loom socket moved rc=0 fails=0
+CAUGHT m10b follow axis ignored (x) rc=1 fails=1  first: FAIL the tethers ran (SyntaxError: Unexpected token 'else'
+MISSED m15 moods not staggered rc=0 fails=0
+CAUGHT m21 picking ignores holdLying rc=1 fails=0
+CAUGHT m22 KICK_S 5 rc=1 fails=1  first: FAIL a kick lasts 3 s in her hold with its age, then goes ([['jolt', 0.02], ['jolt', 0.52], ['jolt', 1.02], ['jolt', 1.52], ['jolt', 2.02], ['jolt', 2.52], ['jolt', 3.02], ['jolt', 3.52]])
+CAUGHT m23 arc fx no kick rc=1 fails=1  first: FAIL kickAt reaches the live occupant and a device's stand-in; the arc's fx kicks its device's occupants (2, ['start', 'start'], start)
+CAUGHT m24 dynamo stand-in seats (walk cells order) - expected missed by suite rc=1 fails=1  first: FAIL the 14 v1 kinds' stand-in seats agree with the server's own body_at for every facing, slot and height (56 seats; [['dynamo', 0, 0, 1.67, [11.5, 57, 20.5, 0], [9.6, 57, 20.5, 0]], ['dynamo', 0, 2, 1.67, [9.5, 57, 20.
+CAUGHT m25 lookOfApp hair crop styles rc=1 fails=1  first: FAIL lookOfApp gives the reference derivation's string for 240 generated women in every outfit ([[25961, 'a:cf9f77:504d4c:1:c0a040:2:5a6a4a:2:c0a040:159:1:25961', 'a:cf9f77:504d4c:0:c0a040:2:5a6a4a:2:c0a040:159:1:25961']
+CAUGHT m26 crowd frame allocates an object per figure rc=1 fails=2  first: FAIL the JS heap grows by at most 4 bytes a posing figure a frame once warm: 5571 bytes a frame for 120 figures of ten kinds (median; 5571 mean; 600 frames measured; the measurement's own 51 taken off)

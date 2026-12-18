@@ -1,0 +1,2 @@
+wp02-v test_hollow_aliens rc=1 184s fails=3 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02-v/logs/021659_575_test_hollow_aliens.log
+DONE

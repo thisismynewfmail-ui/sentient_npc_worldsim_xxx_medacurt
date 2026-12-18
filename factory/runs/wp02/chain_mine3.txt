@@ -1,0 +1,3 @@
+wp02 aliens_dbg rc=0 147s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/004520_28769_aliens_dbg.log
+wp02 test_hollow rc=0 105s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/004747_30410_test_hollow.log
+DONE

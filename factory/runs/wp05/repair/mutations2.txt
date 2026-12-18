@@ -1,0 +1,33 @@
+# full run (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp05/logs/024843_14007_mutate2.log)
+M1 lumen loot ignores the reserve                rc=1  1 FAIL  FAIL D3: lumen loot refused at the reserve and half a cell above it; above, only what lies over it (
+M2 discharge ignores the reserve                 rc=1  4 FAIL  FAIL E1: 1200 x 1 s = 1 x 1200 s - every stock, lumen, the cistern, the stored lines and the banks w
+M3 lumen rationing ignores the reserve           rc=1  1 FAIL  FAIL E3/D3: a non-care consumer of lumen (the skin vat) gets nothing at the reserve, the reserve kep
+M4 a dark deck lets its care kinds go            rc=1  4 FAIL  FAIL E2 FAILED: deck 2 dark - its frame and organ let go, its cradle (care, on the reserve) kept; de
+M5 no dark moves                                 rc=1  1 FAIL  FAIL D3: deck 1 dark - within -1.0 clock s (1 gh at most) its two healthy women in a berth went to t
+M6 care_critical ignores the water tag           rc=1  1 FAIL  FAIL F1: a drought of the hive's own is care-critical (['water']); the same drought under the player
+M7 sabotage writes no tags                       rc=1  10 FAIL  FAIL E9 stop: st.on False, pr.stopped; tagged line:pneuma and deck:1, by the player (['deck:1', 'lin
+M8 sabotage raises an alarm                      rc=1  4 FAIL  FAIL E9: no effect raised an alarm (F-5: the panel's raise_alarm is the one door) - 27 calls
+M9 care is rate-capped like the rest             rc=1  1 FAIL  FAIL E3: care past the pile's cap still draws in full from the cells (0.100 pu of care, fed 0.667)
+R1 the twin forgets its roster                   rc=0  0 FAIL  -- NOT CAUGHT --
+R2 the twin never reports a death                rc=1  3 FAIL  FAIL a death out of the world is caught as a death (w0: no 'alive' entry; base True, lever [False, '
+R3 a gone woman counts as alive                  rc=1  1 FAIL  FAIL a woman gone from the roster, no way out recorded is caught as a death (w1: no 'alive' entry; b
+R4 a power effect tags only its own deck         rc=1  1 FAIL  FAIL sec_f1_power ran (TypeError: 'NoneType' object is not subscriptable)
+R5 a starved deck's tag ignores its band         rc=1  1 FAIL  FAIL F1(1): after the restart every deck the stop left below its band stays tagged (2 deck-hours) un
+R6 a later effect replaces the first             rc=1  4 FAIL  FAIL F1(1): a second effect on the same line keeps the first's - line:pneuma stands behind ['line_ze
+R7 a stopped device no longer holds its tag      rc=1  6 FAIL  FAIL F1(1): a second effect on the same line keeps the first's - line:pneuma stands behind ['line_ze
+R8 dark moves fill the Hush Cradles first        rc=1  1 FAIL  FAIL D3: deck 1 dark - within 15.0 clock s (1 gh at most) its two healthy women in a berth went to t
+R9 any heat weight is comfort                    rc=1  1 FAIL  FAIL D3: only the comfort kinds' warmth is care (['cradle', 'sx_bellows', 'sx_orrery', 'sx_ward']): 
+R10 RELEASE keeps the doctrine's kinds           rc=1  1 FAIL  FAIL E2 RELEASE in a labor hive: the frame (3), then the shed-4 kinds - the labour line the doctrine
+R11 plan_for dumps the raw plan                  rc=1  1 FAIL  FAIL the tool's plan_for takes build_hive2's plan as the fixture keeps it - plain JSON, the tuple-ke
+R12 needs() forgets 06:00                        rc=1  1 FAIL  FAIL needs(): the torque need is full by the clock's day (06-22 h) and a fifth by night - (hour, nee
+R13 a water hold empties the reserve             rc=1  2 FAIL  FAIL 3.9 line_zero:water - emptied or held, the cisterns stop at their drinking reserve (9.00 of 60 
+R14 a restart leaves the shift cut               rc=1  2 FAIL  FAIL E9: once undone (the Lung and the Orrery restarted, the shift clock restarted - resume(dev, hiv
+R15 a cut vein cuts nothing                      rc=1  1 FAIL  FAIL 3.9 line_zero:calm@deck:0 - the Murmur's vein to deck 1 cut: deck 1's calm 0.396 -> 0.400, deck
+R16 a bled pawl holds nothing                    rc=1  1 FAIL  FAIL 3.9 line_zero:mainspring@dev:0 - the bled pawl empties the tier's mainspring (st.w 0.8 -> 0.0),
+R17 a refilled line's tag is a fixed window      rc=1  4 FAIL  FAIL F1(1): a second effect on the same line keeps the first's - line:pneuma stands behind ['stop']
+R18 --out refused only in the tool's checkout    rc=1  1 FAIL  FAIL the tool refuses an --out in its own checkout or in any other git work tree (a .git on the way 
+26/27 caught
+# R1 re-defined at its root and R4 after the check was made robust (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp05/logs/024945_14651_mutate2.log)
+R1 the twin forgets its roster                   rc=1  3 FAIL  FAIL a death out of the world is caught as a death (w0: no 'alive' entry; base True, lever [None, No
+R4 a power effect tags only its own deck         rc=1  3 FAIL  FAIL F1(1): the generator (deck 3) stopped by the player tags every deck the trunk feeds and line:po
+2/2 caught

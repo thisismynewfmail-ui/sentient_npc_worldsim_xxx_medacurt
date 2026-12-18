@@ -1,0 +1,9 @@
+wp08-v test_hollow_registry rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08-v/logs/011623_7851_test_hollow_registry.log
+wp08-v test_hollow_words rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08-v/logs/011624_7878_test_hollow_words.log
+wp08-v test_hollow_lines rc=0 0s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08-v/logs/011628_7919_test_hollow_lines.log
+wp08-v test_hive_v1_pin rc=0 2s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08-v/logs/011628_7941_test_hive_v1_pin.log
+wp08-v test_hollow rc=1 240s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08-v/logs/011630_7969_test_hollow.log
+wp08-v test_hollow_town_watch rc=0 136s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08-v/logs/012030_9117_test_hollow_town_watch.log
+wp08-v test_hollow_captive_mind rc=0 333s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08-v/logs/012246_9775_test_hollow_captive_mind.log
+wp08-v test_hollow_work_devices rc=0 251s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp08-v/logs/012819_12008_test_hollow_work_devices.log
+CHAIN-DONE

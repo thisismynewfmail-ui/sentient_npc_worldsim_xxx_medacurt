@@ -1,0 +1,9 @@
+wp02 test_hollow_aliens rc=1 316s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/012057_9436_test_hollow_aliens.log
+wp02 test_hollow rc=0 354s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/012613_11365_test_hollow.log
+wp02 test_hollow_body_devices rc=0 90s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/013207_13559_test_hollow_body_devices.log
+wp02 test_hollow_work_devices rc=0 161s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/013337_13913_test_hollow_work_devices.log
+wp02 test_hollow_captive_mind rc=0 195s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/013618_14631_test_hollow_captive_mind.log
+wp02 test_hollow_holds rc=0 457s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/013933_16780_test_hollow_holds.log
+wp02 test_hollow_creative rc=0 212s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/014710_18300_test_hollow_creative.log
+wp02 test_hollow_town_watch rc=0 133s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/015042_19638_test_hollow_town_watch.log
+wp02 test_hollow_ufo rc=0 400s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp02/logs/015256_20805_test_hollow_ufo.log

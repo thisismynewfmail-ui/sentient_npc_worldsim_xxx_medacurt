@@ -1,0 +1,5 @@
+trunk test_hollow_ufo rc=0 49s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/trunk/logs/040557_19664_test_hollow_ufo.log
+trunk test_hollow rc=0 155s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/trunk/logs/040646_20489_test_hollow.log
+trunk test_hive_gen2 rc=0 59s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/trunk/logs/040921_22303_test_hive_gen2.log
+trunk smoke_server rc=0 14s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/trunk/logs/041020_22781_smoke_server.log
+trunk test_hollow_creative rc=0 38s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/trunk/logs/041034_19663_test_hollow_creative.log

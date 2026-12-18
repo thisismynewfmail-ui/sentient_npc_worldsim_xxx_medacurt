@@ -1,0 +1,32 @@
+--- person_orig.js	2026-12-18 04:32:16.328513848 +0000
++++ js/person.js	2026-12-18 04:32:34.683633765 +0000
+@@ -384,6 +384,16 @@
+       const shinF = clamp(a.shin || 0, -1.6, 1.6);
+       rings.push({ y: [rings[1].y[0] - rest * Math.cos(shinF * 0.5), by - rest], zf: Math.min(fz - (d2 - d1), fz - rest * Math.sin(Math.max(0, shinF)) * 0.6), zb: bz + (d2 - d1) * (1 - flat), w: w2 + spread * below * 0.5 });
+     }
++    // the floor under her (a.floor: in the hips' frame, skin px - person.update passes her soles' plane): no ring passes
++    // through it - what would hang below lies on it, the cloth carried out along the floor instead (front forward, back
++    // behind), never through it
++    if (Number.isFinite(a.floor)) {
++      const fl = a.floor + 0.3;
++      for (const R of rings) {
++        if (R.y[0] < fl) { R.zf -= fl - R.y[0]; R.y[0] = fl; }
++        if (R.y[1] < fl) { R.zb += fl - R.y[1]; R.y[1] = fl; }
++      }
++    }
+     // write the quads: faces right (+x), front (-z), left (-x), back (+z)
+     const P = this.pos, N = this.nor;
+     let q = 0;
+@@ -1228,7 +1238,11 @@
+       const fwd = Math.max(0, c.hipLX, c.hipRX), back = Math.max(0, -Math.min(c.hipLX, c.hipRX));
+       const spread = Math.max(0, -(c.hipLZ || 0), c.hipRZ || 0);
+       const shin = Math.max(c.hipLX + c.knL, c.hipRX + c.knR);
+-      for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: c.lie });
++      // the floor she stands or sits over, in the hips' frame (skin px): her ankles' plane (where the feet-on-the-floor rule
++      // and the seated poses put the floor) - a long hem rests on it, never through it
++      const sole = (h, kn) => -B.thighLen * Math.cos(h) - B.shinLen * Math.cos(h + kn);
++      const floor = c.lie > 0.5 ? null : Math.min(sole(c.hipLX, c.knL), sole(c.hipRX, c.knR));
++      for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: c.lie, floor });
+     }
+     // ---- look-at with neck and head limits; the server turns the body when the target leaves the cone
+     // pitch: positive bows the head (looks down). A device that holds the head (the memory loom's halo, the organ's
