@@ -1020,9 +1020,10 @@ def sec_junk():
     r = H.logi.beat(hive, H.now() + 1.0)
     took = time.time() - t0
     lg = lg_of(hive)
-    check(r["launched"] == L.CRATES_BEAT and took < 0.5 and lg["gullet"][1]["n"]["plates"] <= L.UNITS_MAX,
+    left = lg["gullet"][1]["n"].get("plates", 0.0)
+    check(r["launched"] == L.CRATES_BEAT and took < 0.5 and 0 < left <= L.UNITS_MAX,
           "absurd counts in a save are bounded (%g plates left) and a beat sends at most %d crates (%.3f s)"
-          % (lg["gullet"][1]["n"]["plates"], L.CRATES_BEAT, took))
+          % (left, L.CRATES_BEAT, took))
 
 
 def main():
