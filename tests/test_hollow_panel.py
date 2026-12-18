@@ -2212,6 +2212,61 @@ def _items():
     check(m["vals"]["a.spouts"]["en"] and res["code"] == "ok" and abs(r.hive["eco"]["stock"]["water"] - 3.0) < 1e-9
           and abs(r.hive["eco"]["stock"]["gel"] - 4.8) < 1e-9, "items: above it, offered, and drawn as a non-care "
           "consumer")
+    # an act the monitor undoes hands nothing over (verdict 5): the plate stays on the rack, the gem in the hoard, the
+    # census and the ledger keep what they knew, the pack is untouched
+    Verb = P.Verb
+
+    class Grab(DV.Kind):
+        kind = "tk_grab"
+        label = "Test Grab"
+        slots = 1
+
+        def st0(self, dev):
+            return {"on": True, "rack": 3}
+
+        def exposure(self, H, hive, dev, slot, n, sm):
+            return {"pain": float(_proc(dev).get("pain", 0.1))}
+
+        def do_grab(self, H, hive, dev, slot, arg, by, conn):
+            dev["st"]["rack"] -= 1
+            got = hive["vault_q"].pop(0)
+            _proc(dev)["pain"] = 0.9                    # (the kind's bug: its loot hurts her)
+            return P.Done(items=[{"k": "chitin_plate", "n": 1}, dict(got)])
+
+        def do_smudge(self, H, hive, dev, slot, arg, by, conn):
+            hive["census"]["b:1"]["dim"] = True
+            hive["ledger"]["w_tk_grab_0"]["t"] = 0.0
+            hive["alarm"] = 0.5
+            _proc(dev)["pain"] = 0.9
+            return None
+    Grab.controls = P.Controls(verbs=[Verb("grab", "loot", label="Take a plate"),
+                                      Verb("smudge", "sabotage", label="Smudge the count")], exposure=("pain",))
+    P.compile_controls(Grab, write_spec=False)
+    DV.KINDS["tk_grab"] = Grab()
+    try:
+        r = Rig(kinds=("tk_grab",), vault_q=[{"k": "ruby", "n": 1, "owner": "t1"}],
+                census={"b:1": {"nid": "w_tk_grab_0", "dim": False, "t": 10.0}},
+                ledger={"w_tk_grab_0": {"hb": 0.2, "t": 4000.0, "g": {"build": 0.5}}})
+        H = r.H
+        dg = r.dev["tk_grab"]
+        r.near(dg)
+        _proc(dg)                                       # (the stand-in's exposure makes its proc on the first read)
+        known0 = json.dumps([r.hive[k] for k in ("vault_q", "census", "ledger", "alarm")], sort_keys=True)
+        dev0 = json.dumps(dg, sort_keys=True)
+        pack0 = [dict(s_) for s_ in H.s.player.inv.slots if s_]
+        n_inv = H.s.pushed_inv
+        open_panel(H, conn, dg, tab="machine")
+        res = go(H, conn, t="hdev_act", pos=list(dg["a"]), a="grab", rid=20)
+        open_panel(H, conn, dg, tab="tamper")
+        res2 = go(H, conn, t="hdev_act", pos=list(dg["a"]), a="smudge", rid=21)
+        check(res["code"] == "refused" and res2["code"] == "refused" and P.MONOTONE.get(("tk_grab", "grab"))
+              and json.dumps(dg, sort_keys=True) == dev0 and [dict(s_) for s_ in H.s.player.inv.slots if s_] == pack0
+              and H.s.pushed_inv == n_inv and json.dumps([r.hive[k] for k in ("vault_q", "census", "ledger", "alarm")],
+                                                          sort_keys=True) == known0,
+              "items: a loot the monitor undoes hands nothing over (the pack untouched, the rack and the hoard kept); a "
+              "sabotage it undoes leaves the census, the ledger and the alarm as they were")
+    finally:
+        DV.KINDS.pop("tk_grab", None)
 
 
 # ====================================================================== find (CONTROLS 2.11)

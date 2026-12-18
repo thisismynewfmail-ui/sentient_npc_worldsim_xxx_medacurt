@@ -3654,8 +3654,22 @@ def apply_effect(H, hive, dev, key, by):
     return {"ok": True, "eff": key}
 
 
+def _give(D, conn, c, insts):
+    """The items of a loot act into the pack (room checked by _loot), after the monitor passed the act - an act it
+    undoes hands nothing over (the device keeps them: verdict 5)."""
+    inv = getattr(c.player, "inv", None)
+    if inv is None or not insts:
+        return
+    left = [inv.add(dict(i)) for i in insts]
+    _push_inv(D, conn)
+    if any(x for x in left):
+        errors.note(("panel-loot-left", c.C.kind), "[hollow] panel: a loot did not all fit after the room check")
+
+
 def _loot(D, conn, c, vb, place, arg, done_items=None):
-    """A loot verb: the item(s) into the pack - none taken when the pack cannot hold them (full)."""
+    """A loot verb: the item(s) it would hand over, taken from the device or the hive's stocks - ("ok", None, items),
+    the pack's room checked ("full" when it cannot hold them: nothing taken).  The items go into the pack only after
+    the monitor's verdict (_give, in _run)."""
     p = c.player
     inv = getattr(p, "inv", None)
     key = vb.effect
@@ -3688,10 +3702,8 @@ def _loot(D, conn, c, vb, place, arg, done_items=None):
         if not isinstance(r, dict) or not r.get("ok"):
             return "precondition", T.WHY["nothing_left"], None
         insts = _make_items(r.get("items"))
-    left = [inv.add(dict(i)) for i in insts]
-    _push_inv(D, conn)
-    if any(x for x in left):
-        errors.note(("panel-loot-left", c.C.kind), "[hollow] panel: a loot did not all fit after the room check")
+        if not _can_add(inv, insts):
+            return "full", None, None
     return "ok", None, insts
 
 
@@ -3732,7 +3744,7 @@ def _run(D, conn, cell, hive, dev, k, C, a, place, arg, rid):
     # 10. the effect, watched by the monitor (CONTROLS 3.10)
     try:
         m0 = _measure(c)
-        snap = _snapshot(c)
+        snap = _snapshot(c, vb)
     except Exception:                                  # (nothing done yet: what cannot be measured is not acted on)
         errors.report("a Hollow device panel: measuring before %s" % a, who=dev.get("id"))
         return _result(D, conn, cell, rid, a, place, "refused")
@@ -3761,7 +3773,9 @@ def _run(D, conn, cell, hive, dev, k, C, a, place, arg, rid):
         if code == "bad":
             _count_refused(D, k, a, "bad arg")
         return _result(D, conn, cell, rid, a, place, code, text)
-    # after: cooldown, the items used, the alarm, the sabotage record, the telemetry, the tile, the answer, the live
+    # after: the loot handed over, cooldown, the items used, the alarm, the sabotage record, the tile, the answer, live
+    if isinstance(extra, dict) and extra.get("items"):
+        _give(D, conn, c, extra["items"])
     now = c.now
     if vb is not None and vb.cd:
         rt.cd[(dev.get("id"), a, place)] = now + vb.cd
@@ -3854,10 +3868,12 @@ def _effect(D, conn, c, vb, a, place, arg):
                 n += 1
         if not n:
             return "nothing", None, None
+    extra = None
     if vb.cls == "loot":
         code, why, got = _loot(D, conn, c, vb, place, arg, items)
         if code != "ok":
             return code, why, None
+        extra = {"items": got}                         # (handed over by _run once the monitor has passed the act)
     elif vb.effect is not None:
         apply_effect(H, hive, dev, vb.effect, by)
     if vb.draws:
@@ -3869,7 +3885,7 @@ def _effect(D, conn, c, vb, a, place, arg):
             r["open"], r["tries"] = True, 0
         if lk is not None:
             log(D, dev, "lock_open")
-    return "ok", text, None
+    return "ok", text, extra
 
 
 def _draw(hive, draws):
@@ -4131,8 +4147,26 @@ def _breaches(c, m0, m1):
     return out
 
 
-def _snapshot(c):
-    """What an undone act puts back: the device record, every occupant's hold and med, the hive's ledger and battery."""
+HIVE_KNOWN = ("census", "ledger", "vault_q")     # the hive's knowledge and hoard (integration 3.6): what a sabotage
+                                                # or a loot verb reaches besides the device and the economy record
+
+
+def _copy2(x):
+    """A two-level copy of the census, the ledger or the hoard (each record copied, the values inside it shared): it
+    puts back what an effect does to them - a record's keys set (dim, silent, t), records added, taken or dropped -
+    at a thirtieth of a deep copy's cost (0.04 ms for 120 + 120 + 200 records)."""
+    if isinstance(x, dict):
+        return {k: (dict(v) if isinstance(v, dict) else list(v) if isinstance(v, list) else v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [dict(v) if isinstance(v, dict) else list(v) if isinstance(v, list) else v for v in x]
+    return copy.deepcopy(x)
+
+
+def _snapshot(c, vb=None):
+    """What an act the monitor undoes puts back: the device record, every occupant's hold and med, the hive's economy
+    record (stocks, lines, study), its battery and its alarm; for a sabotage or a loot verb (the classes whose effects
+    reach the hive's knowledge and hoard: a census row dimmed, a ledger entry clouded, a hoard item taken) also its
+    census, ledger and hoard (HIVE_KNOWN).  The pack is never touched before the verdict (_give)."""
     occs = {}
     for nid in [o for o in (c.dev.get("occ") or ()) if o]:
         n = c.H.s.npcs.active.get(nid)
@@ -4141,8 +4175,12 @@ def _snapshot(c):
             occs[nid] = ("n", copy.deepcopy(n.d.get("ahold")), copy.deepcopy(n.d.get("med")))
         else:
             occs[nid] = ("sm", copy.deepcopy(sm.get("taken")), copy.deepcopy(sm.get("med")))
-    return {"dev": copy.deepcopy(c.dev), "occs": occs, "eco": copy.deepcopy(c.hive.get("eco")),
-            "lumen": c.hive.get("lumen"), "has_eco": "eco" in c.hive}
+    hive = c.hive
+    snap = {"dev": copy.deepcopy(c.dev), "occs": occs, "eco": copy.deepcopy(hive.get("eco")),
+            "lumen": hive.get("lumen"), "has_eco": "eco" in hive, "alarm": hive.get("alarm", _MISSING)}
+    if vb is None or vb.cls in ("sabotage", "loot") or vb.on == "row":
+        snap["known"] = {key: _copy2(hive[key]) if key in hive else _MISSING for key in HIVE_KNOWN}
+    return snap
 
 
 def _restore(c, snap):
@@ -4178,6 +4216,20 @@ def _restore(c, snap):
     else:
         c.hive.pop("eco", None)
     c.hive["lumen"] = snap["lumen"] if snap["lumen"] is not None else c.hive.get("lumen")
+    if snap["alarm"] is _MISSING:
+        c.hive.pop("alarm", None)
+    else:
+        c.hive["alarm"] = snap["alarm"]
+    for key, val in (snap.get("known") or {}).items():
+        if val is _MISSING:
+            c.hive.pop(key, None)
+        elif isinstance(val, dict) and isinstance(c.hive.get(key), dict):
+            c.hive[key].clear()
+            c.hive[key].update(val)
+        elif isinstance(val, list) and isinstance(c.hive.get(key), list):
+            c.hive[key][:] = val
+        else:
+            c.hive[key] = val
 
 
 # ====================================================================== live values (CONTROLS 2.6)
