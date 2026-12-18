@@ -95,6 +95,8 @@ ROUTE_LEXICON = 10.0           # hoard items a game hour the Lexicon Well routes
 ROUTE_DRONES = 3.0             # ... the Drones' sort at the Vault Hall without one (no study)
 ROUTED_MAX = 64                # routed identities kept (a looted Lexicon tray can give a person's thing back)
 BEAT_NEAR, BEAT_FAR = 1.0, 10.0    # clock seconds between two logistics beats: the player watching, not
+CRATES_BEAT = 200              # crates a gullet sends up in one beat at most (the rest go at the next)
+UNITS_MAX = 100000.0           # a count or a stack in transit is never more than this (a junk save made sane)
 CHEST_SLOTS = 27
 RIDE_D2 = 36.0                 # a belt cell this near a device (squared, height twice) carries its goods visibly
 COUNTERS = ("faces", "reach", "money", "hoard")
@@ -142,7 +144,7 @@ def _bundle():
 def _item_ok(it):
     if not isinstance(it, dict) or not isinstance(it.get("k"), str) or int(_fin(it.get("n"), 0)) <= 0:
         return None
-    it["n"] = int(_fin(it["n"]))
+    it["n"] = int(min(UNITS_MAX, _fin(it["n"])))
     return it
 
 
@@ -151,7 +153,7 @@ def _bundle_ok(b):
     if not isinstance(b, dict):
         return _bundle()
     n = b.get("n") if isinstance(b.get("n"), dict) else {}
-    n = {str(k): _fin(v) for k, v in n.items() if _fin(v) > 1e-9}
+    n = {str(k): min(UNITS_MAX, _fin(v)) for k, v in n.items() if _fin(v) > 1e-9}
     q = b.get("q") if isinstance(b.get("q"), list) else []
     q = [it for it in (_item_ok(dict(x)) for x in q if isinstance(x, dict)) if it is not None]
     return {"n": n, "q": q}
@@ -165,7 +167,7 @@ def _bundle_fix(b):
     for k in list(n):
         v = _fin(n[k])
         if v > 1e-9 and isinstance(k, str):
-            n[k] = v
+            n[k] = min(UNITS_MAX, v)
         else:
             n.pop(k, None)
     b["q"][:] = [it for it in (_item_ok(x) for x in b["q"]) if it is not None]
@@ -1226,9 +1228,11 @@ class Logistics:
                 lg["haul"][d] = 0.0
                 if lung is None:
                     lung = made_here(hive, "pneuma")
-                while not _empty(b) and ECO.level(hive, "pneuma") >= PNEUMA_RUN:
+                sent = 0
+                while not _empty(b) and ECO.level(hive, "pneuma") >= PNEUMA_RUN and sent < CRATES_BEAT:
                     if lung and ECO.draw_line(hive, "pneuma", CRATE_PNEUMA) < CRATE_PNEUMA - 1e-9:
                         break
+                    sent += 1
                     crate = _split(b, CRATE_N)
                     lg["seq"] += 1
                     lg["fly"].append({"id": lg["seq"], "d": d + 1, "eta": round(now + TRIP_S[d], 3), "goods": crate})

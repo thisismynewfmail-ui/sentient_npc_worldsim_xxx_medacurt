@@ -1015,6 +1015,14 @@ def sec_junk():
           and lg["gems_q"] == {"gem_topaz": 2} and lg["sorted"] == 0 and isinstance(blob, str),
           "a junk save (NaN, Infinity, wrong types) is made sane: the good capsule unloads, nothing raises, the state "
           "saves as plain JSON")
+    hive["eco"]["logi"] = {"gullet": [{}, {"n": {"plates": 1e12}, "q": [{"k": "rope", "n": 1e15}]}, {}], "t": H.now()}
+    t0 = time.time()
+    r = H.logi.beat(hive, H.now() + 1.0)
+    took = time.time() - t0
+    lg = lg_of(hive)
+    check(r["launched"] == L.CRATES_BEAT and took < 0.5 and lg["gullet"][1]["n"]["plates"] <= L.UNITS_MAX,
+          "absurd counts in a save are bounded (%g plates left) and a beat sends at most %d crates (%.3f s)"
+          % (lg["gullet"][1]["n"]["plates"], L.CRATES_BEAT, took))
 
 
 def main():
