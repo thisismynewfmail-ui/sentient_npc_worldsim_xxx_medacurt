@@ -18,8 +18,9 @@
 // (EXPOSURE, PHASE_PERIOD, TIMING_WIN, HOLD_MARGIN, holdOk, GAME_HOUR); FUNCS, the functions a widget source may name as
 // pm:<fn>(...), keyed by their snake_case names.
 //
-// A kind feeds its load with its dials, its state flags and its rates as its procedure computes them now (0 while the
-// framework eases her); a time held is held_for (clock s since she was put in), never the exposure component held_s.
+// A kind feeds its load with its dials, its state flags and its rates as its procedure computes them now (while the
+// framework eases her: its rates 0, or the stop flag its formula names); a time held is held_for (clock s since she was
+// put in), never the exposure component held_s.
 // The Memory Loom's dial is `filaments` (decisions D-6); the Choir Lung's load has no pacing term (audit F5).
 //
 // Rules that keep the two languages equal: only + - * / and comparisons on floats (no Math.pow on a value, no exp, sin

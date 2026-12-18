@@ -95,6 +95,8 @@ DIALS = (("carousel", "lancet", 5.0, 1.0, 1.0, -1), ("carousel", "horn", 1.0, 0.
          ("loom", "pace", 1.0, 0.4, 0.05, -1), ("memory", "filaments", 1.0, 0.3, 0.05, -1),
          ("dynamo", "pace", 1.0, 0.4, 0.05, -1), ("echo", "bell", 1.0, 0.3, 0.05, -1))
 PLAYER_CAP = {("lavage", "air"): P.LAVAGE_AIR_CAP}      # integration F-8: the player's air dial stops at 0.89 (40 C)
+# the flags that are the hive's own procedure states (a press day, a dose due, a collection), not a care verb or a stop
+PROC_FLAGS = {("thorn", "pressing"), ("thorn", "dose_due"), ("bloom", "collecting")}
 # a span for the inputs whose range is open-ended (times, volumes): where their grid and random values fall
 SPAN = {"held_for": (0.0, 800.0), "t": (0.0, 8.0), "ml": (0.0, 400.0), "cap": (0.0, 400.0)}
 
@@ -828,6 +830,20 @@ def properties(cases):
                 worse.append((kind, dial, "stopped at", cur, "not", lim))
     check(not worse, "no load rises while any of the %d dials moves its safe way, step by step from the hive's setting to "
           "its limit (60 random contexts each; %s)" % (len(DIALS), worse[:3]))
+    # every flag is a care verb's state or a stop (halted, muted, resting, grounded, ...) but the hive's own procedure
+    # states, which the player never sets: setting one never raises her load
+    up, n_flags = [], 0
+    for kind in KINDS47:
+        flags = [k for k, sp in P.IN[kind].items() if sp == P.FLAG and (kind, k) not in PROC_FLAGS]
+        n_flags += len(flags)
+        for _ in range(40):
+            x = kind_inputs(rnd, kind, junk=0.0)
+            for f in flags:
+                off, on = P.load(kind, dict(x, **{f: False})), P.load(kind, dict(x, **{f: True}))
+                if on > off + 1e-12:
+                    up.append((kind, f, off, on))
+    check(not up and n_flags >= 25, "no care state or stop raises her load: each of the %d flags (all but the hive's own "
+          "procedure states %s) set in 40 random contexts (%s)" % (n_flags, sorted(PROC_FLAGS), up[:3]))
     out = []
     for _ in range(20000):
         cur = rnd.uniform(-2, 40)

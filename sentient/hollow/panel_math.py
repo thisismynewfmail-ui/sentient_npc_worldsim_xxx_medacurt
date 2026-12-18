@@ -42,9 +42,10 @@ which no verb may raise; computed by the panel engine).  The decisions' and erra
 
 How a kind feeds its load: x holds its dials (p.<dial>, the dragged value while previewing), its state flags (true when
 the care verb or stop named in the formula holds) and its rates as the procedure computes them now - a kind the
-framework has eased (the vital floor's soft mark, end_t) reports its rates as 0, as it does nothing more to her.  A
-time held is `held_for` (clock s since she was put in), never the exposure component `held_s` (the time still to
-hold her).
+framework has eased (the vital floor's soft mark, end_t) reports what it does to her then: its rates 0, or the stop
+flag its formula names (halted, resting, idle, ...).  A time held is `held_for` (clock s since she was put in), never
+the exposure component `held_s` (the time still to hold her).  The panel engine supplies `now` (clock s) wherever a
+projection or a pm: source reads one (orrery_proj, titre_curve, bloom_curve, the session projections).
 """
 import math
 import re
