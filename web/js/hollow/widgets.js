@@ -2449,7 +2449,7 @@ const CSS = `
 .hv-bpm { font: 600 12px var(--mono); color: var(--hv-green); min-width: 60px; text-align: right; }
 .hv-vgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
 .hv-vcell { position: relative; display: grid; grid-template-columns: 16px 1fr auto; column-gap: 6px; padding: 4px 7px 4px 6px; border-radius: 8px; background: linear-gradient(90deg, rgba(0,0,0,.3), rgba(0,0,0,.1)); border-left: 2px solid rgba(217,207,182,.18); transition: border-color .2s; }
-.hv-vcell::before { content: ""; position: absolute; inset: 0; border-radius: 8px; pointer-events: none; background: linear-gradient(90deg, rgba(255,90,72,.16), rgba(0,0,0,0)); opacity: 0; transition: opacity .2s; }
+.hv-vcell::before { content: ""; position: absolute; inset: 0; border-radius: 8px; pointer-events: none; background: linear-gradient(90deg, rgba(255,90,72,.16), rgba(0,0,0,0)); opacity: 0; transition: opacity .25s linear; }
 .hv-vcell[data-tone="0"] { border-left-color: var(--hv-ok); } .hv-vcell[data-tone="1"] { border-left-color: var(--hv-warn); }
 .hv-vcell[data-tone="2"] { border-left-color: var(--hv-bad); } .hv-vcell[data-tone="3"] { border-left-color: var(--hv-crit); } .hv-vcell[data-tone="3"]::before { opacity: 1; }
 .hv-vpic { grid-row: 1 / 3; color: #a39a82; align-self: center; display: flex; }
@@ -2489,7 +2489,7 @@ const CSS = `
 .hv-key.armed { box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -2px 3px rgba(60,50,35,.5), inset 3px 0 0 var(--cc), 0 0 0 2px var(--cc), 0 0 16px var(--cc); }
 .hv-keypic { color: #3a3226; display: inline-flex; }
 .hv-key.hv-small { padding: 4px 9px 4px 7px; font-size: 9.5px; gap: 5px; }
-.hv-hold { position: absolute; inset: -4px; border-radius: 14px; pointer-events: none; padding: 2px; opacity: 0; transition: opacity .2s;
+.hv-hold { position: absolute; inset: -4px; border-radius: 14px; pointer-events: none; padding: 2px; opacity: 0; transition: opacity .25s linear;
   background: conic-gradient(from -90deg, #5dff8a calc(var(--p, 0) * 1turn), rgba(93,255,138,.12) 0);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
 .hv-holding .hv-hold { opacity: 1; }
@@ -2601,7 +2601,7 @@ const CSS = `
 .hv-lpins { display: grid; gap: 4px; align-items: center; margin-top: 4px; }
 .hv-lpin { position: relative; width: 20px; height: 20px; border-radius: 50%; cursor: pointer; border: 1px solid rgba(217,207,182,.35); background: radial-gradient(circle at 40% 35%, #1a1f1a, #050806);
   transition: border-color .2s, box-shadow .2s; }
-.hv-lpin::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 40% 35%, #fffaf0, #d9cfb6 45%, #8d8268); opacity: 0; transition: opacity .2s; }
+.hv-lpin::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; background: radial-gradient(circle at 40% 35%, #fffaf0, #d9cfb6 45%, #8d8268); opacity: 0; transition: opacity .25s linear; }
 .hv-lpin.orig { box-shadow: 0 0 0 2px rgba(93,255,138,.35); }
 .hv-lpin.on { border-color: #000; } .hv-lpin.on::after { opacity: 1; }
 .hv-lpnote { font: 10px var(--mono); color: #ffcf8a; padding-left: 6px; white-space: nowrap; }
@@ -2680,7 +2680,7 @@ const CSS = `
 .hv-pinsro { display: grid; gap: 3px; align-items: center; justify-content: start; }
 .hv-pinlab { font: 9px var(--font); color: var(--hv-dim); padding-right: 6px; text-transform: uppercase; }
 .hv-pindot { position: relative; width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(217,207,182,.3); background: #050806; transition: border-color .2s; }
-.hv-pindot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fffaf0, #d9cfb6 50%, #8d8268); opacity: 0; transition: opacity .2s; }
+.hv-pindot::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fffaf0, #d9cfb6 50%, #8d8268); opacity: 0; transition: opacity .25s linear; }
 .hv-pindot.on { border-color: #000; } .hv-pindot.on::after { opacity: 1; }
 .hv-cells { display: flex; gap: 4px; align-items: center; }
 .hv-cell { position: relative; flex: 1; height: 26px; border-radius: 7px; border: 1px solid rgba(217,207,182,.22); background: rgba(0,0,0,.35); overflow: hidden; min-width: 0; transition: opacity .2s, border-color .2s; }
@@ -2733,6 +2733,7 @@ const CSS = `
    state change of opacity, filter or colour takes its 0.2 s, never a step */
 @media (prefers-reduced-motion: reduce) {
   #hdev-panel.hv2, #hdev-panel.hv2 *, #hdev-panel.hv2 *::before, #hdev-panel.hv2 *::after { animation: none !important;
-    transition-property: opacity, filter, background-color, border-color, color, fill, stroke !important; transition-duration: .2s !important; transition-delay: 0s !important; }
+    transition-property: opacity, filter, background-color, border-color, color, fill, stroke !important; transition-duration: .25s !important; transition-delay: 0s !important;
+    transition-timing-function: linear !important; }
 }
 `;
