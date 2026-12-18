@@ -275,7 +275,7 @@ class DisplayStands:
             return None
         t = tile if tile is not None else self.tile(cell, create=False)
         occ = t.get("occ") if isinstance(t, dict) else None
-        if not occ:
+        if not occ or not isinstance(occ, str):
             return None
         mgr = self.s.npcs
         n = mgr.active.get(occ)
@@ -284,7 +284,7 @@ class DisplayStands:
             return None
         return self.hive_place(cell) or "taken"
 
-    def hive_near(self, cell, tile=None):
+    def minors_barred(self, cell, tile=None):
         """A stand nobody under eighteen is sent to (a rescue, a curious closer look): in a hive's halls or gallery,
         whoever is in it (hive_place), or holding one of the Hollow's captives anywhere (hive_of)."""
         return self.hive_place(cell) or self.hive_of(cell, tile)
@@ -1737,7 +1737,7 @@ class DisplayStands:
             tile = self.tile(cell, create=False)
             if tile is None or (tile.get("cool") or 0.0) > now:
                 continue
-            if n.age < CHILD_AGE and self.hive_near(cell, tile):
+            if n.age < CHILD_AGE and self.minors_barred(cell, tile):
                 continue                                 # (a Hollow's stand: nobody under eighteen is sent into a hive)
             spot = self.field_spot(n, cell)
             if spot is None:
@@ -1969,7 +1969,7 @@ class DisplayStands:
                 tg = n.tags
                 if tg.get("curious", 0) + tg.get("intellectual", 0) > 0.5 and n.age >= 6:
                     if hive_st is None:
-                        hive_st = self.hive_near(cell) or False
+                        hive_st = self.minors_barred(cell) or False
                     if n.age >= CHILD_AGE or not hive_st:    # (a Hollow's stand: no child sent for a closer look)
                         n.d["device_nudge"] = [list(cell), now]
                 if max(tg.get("cautious", 0), tg.get("anxious", 0), tg.get("pious", 0)) > 0.5:
