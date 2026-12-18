@@ -20,12 +20,12 @@ const DESC = {
   frame: 'Clamps a woman upright and draws her blood up into the Lumen Gland, which keeps the plasma and grows a gem from it; the rest flows back. Long sessions leave her pale, cold and faint.',
   cocoon: 'Seals her in amber resin to the face. The resin leaches minerals from her bones and grows crystal geodes on its shell over days.',
   loom: 'A crowned worker sits here with her forearms in graft sleeves that move her hands, assembling the hive\'s parts.',
-  memory: 'Needles at the scalp read out what she knows - her town, its roads, the faces of her kin - for the hive\'s use.',
+  memory: 'Fine contact filaments resting on her hair read out what she knows - her town, its roads, the faces of her kin - for the hive\'s use.',
   cradle: 'A chrysalis that sedates and mends. The newly taken are calmed in it; the hurt and the drained recover.',
   organ: 'She is made to hum into the organ\'s pipes. The chord carries the hive\'s will far afield; fighting it breaks the chord.',
   dynamo: 'Crowned captives walk the great wheel. Its turning powers the hive; jam it and every device falters.',
-  maw: 'The hive\'s intake: it strips what a captive carries, scans her and burns the hive\'s mark into her hand.',
-  echo: 'A bell that makes her speak, and keeps her voice for the Masks to call with.',
+  maw: 'The hive\'s intake, an arch of fused ribs like a jaw: what is in her pockets goes into its tray, a pale light scans her, and a band of black chitin closes round her left wrist - the hive\'s tally of her.',
+  echo: 'A bell of dark glass over a low bone seat. The resonator plate resting at the side of her jaw makes her speak, and the bell keeps her voice for the Masks to call with.',
   vine: 'Grey-green gel weeps from its pods: the captives\' only food and water.',
   skinvat: 'Grows the faces the Masks wear.',
   rest: 'Where the Hollow stand to regenerate.',
@@ -40,7 +40,17 @@ const MODE_WORDS = {
   shield: 'Holding a memory back', drift: 'Drifting, murmuring', relive: 'Reliving something', haze: 'Fighting the haze',
   calm: 'Flat and calm, drugged', hum: 'Humming as she is made to', break: 'Breaking the chord', speak: 'Speaking as she is made to',
   silence: 'Holding her silence', work: 'Working, her hands not her own', resist: 'Resisting the crown', walk: 'Walking the wheel',
-  slump: 'Slumped, driven on', terror: 'Terrified',
+  slump: 'Slumped, driven on', terror: 'Terrified', rage: 'Raging',
+};
+// ... and as a kind of its own has it (the server's words, captive_mind.WORDS): the echo seated under its bell, the Maw's
+// search, the Memory Loom's filaments
+const KIND_WORDS = {
+  'echo.speak': 'Made to speak', 'echo.silence': 'Holding her voice back', 'echo.rage': 'Raging at the bell',
+  'echo.despair': 'Weeping under the bell',
+  'maw.terror': 'Rigid with terror', 'maw.struggle': 'Struggling in the arch',
+  'memory.shield': 'Shielding her home from the filaments', 'memory.panic': 'Panicking under the filaments',
+  'memory.plead': 'Begging it to stop', 'memory.relive': 'Reliving what it reads', 'memory.drift': 'Drifting, emptied',
+  'memory.despair': 'Weeping under the halo',
 };
 // the device's own meter for its occupant: [vit key, label, colour, the warning and when it shows] (the frame's is the
 // deficit itself - vit.deficit, dev_frame.vitals - and it warns from the Cantor's rotation at 0.55; vit.plasma is what is left)
@@ -168,7 +178,7 @@ class DevicePanel {
         break;
       }
       case 'dynamo': line('Wheel', Math.abs(n('spin') || 0) > 0.02 ? (n('spin')).toFixed(2) + ' rad/s' : 'still'); line('Walking', String(Math.max(0, Math.round(n('n') || 0)))); break;
-      case 'maw': line('Maw', st.busy ? 'working' : 'still'); break;
+      case 'maw': line('Maw', st.busy ? 'at work: search, scan, band' : 'still'); break;
       case 'echo': line('Bell', on && st.on ? 'she is made to speak' : 'quiet'); break;
       case 'memory': {
         const im = Array.isArray(st.img) ? st.img.map((x) => own(IMG_WORDS, x) || 'something she will not give up') : [];
@@ -226,7 +236,7 @@ class DevicePanel {
     const e = this.game.entities && this.game.entities.map && b.id ? this.game.entities.map.get(b.id) : null;
     const hold = e && e.last && e.last.hold;
     const mode = hold && typeof hold.m === 'string' ? hold.m : b.mode;
-    let words = mode !== b.mode || !b.words ? own(MODE_WORDS, mode) : b.words;
+    let words = mode !== b.mode || !b.words ? own(KIND_WORDS, this.dev + '.' + mode) || own(MODE_WORDS, mode) : b.words;
     if (!words) words = typeof mode === 'string' && mode ? mode[0].toUpperCase() + mode.slice(1) : '';
     if (e && e.last && !hold) words = 'No longer held here';
     if (b.doing.textContent !== words) b.doing.textContent = words;
