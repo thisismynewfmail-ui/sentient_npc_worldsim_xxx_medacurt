@@ -22,6 +22,7 @@ import { DisplayFields } from './display.js';
 import { displayMenu } from './displaymenu.js';
 import { matureAck } from './mature.js';
 import { Hollow } from './hollow/index.js';
+import { freePanel } from './hollow/devpanel.js';
 
 export class Game extends Emitter {
   constructor(boot) {
@@ -236,7 +237,7 @@ export class Game extends Emitter {
       if (w && w.obj.id === m.id) w.obj.refresh(m); else this.ui.say(this.entities.map.get(m.id)?.last?.name || '', m.text);
       this.audio.voice(m.id, m.text, 2);
     });
-    on('npc_menu', (m) => this.openWin(new P.NPCMenu(this, m)));
+    on('npc_menu', (m) => { const w = this.openWin(new P.NPCMenu(this, m)); freePanel(this, w, m); });
     on('npc_rel', (m) => { const w = this.ui.find('npc'); if (w && w.obj.id === m.id) w.obj.refresh(m); });
     on('npc_thoughts', (m) => {
       const w = this.ui.find('npc');
@@ -266,6 +267,12 @@ export class Game extends Emitter {
     on('hdev_state', (m) => { if (this.hollow) this.hollow.onDeviceState(m); });
     on('hdev_open', (m) => { if (this.hollow) this.hollow.openPanel(m); });
     on('hdev_close', (m) => { if (this.hollow && this.hollow.closePanel) this.hollow.closePanel(m); });
+    // panel v2 (CONTROLS 2.1, 6.3): the open device panel takes its live values, the answers to its acts, the census's rows
+    // and its kind's presets - each checks the device (or kind) it is for
+    on('hdev_live', (m) => this._hdevPanel('onLive', m));
+    on('hdev_result', (m) => this._hdevPanel('onResult', m));
+    on('hdev_found', (m) => this._hdevPanel('onFound', m));
+    on('hdev_presets', (m) => this._hdevPanel('onPresets', m));
     on('hollow', (m) => { if (this.hollow) this.hollow.onMsg(m); });
     // chunks the server changed wholesale (a hive grown into land already loaded): drop them, the next update fetches them anew
     on('chunks_refresh', (m) => {
@@ -458,6 +465,10 @@ export class Game extends Emitter {
     const win = this.ui.open(el, Object.assign({ kind: obj.kind, onclose: () => { if (obj.dispose) obj.dispose(); } }, opts));
     win.obj = obj;
     return win;
+  }
+  // a panel v2 message for the open device panel (hollow/devpanel.js), if it takes that message
+  _hdevPanel(fn, m) {
+    try { const w = this.ui.find('hdev'); if (w && w.obj && typeof w.obj[fn] === 'function') w.obj[fn](m); } catch (e) { console.warn('hdev ' + fn + ':', e); }
   }
   openRead(title, text) { this.openWin(P.readWindow(this, title, text), {}); }
   openWrite(slot, it) { this.openWin(P.writeWindow(this, slot, it), { sticky: true }); }
