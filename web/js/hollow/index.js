@@ -60,7 +60,9 @@ export class Hollow {
   }
 
   update(dt, camera) {
-    for (const p of this.parts) {
+    const parts = this.parts;
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
       if (!p.update) continue;
       try { p.update(dt, camera); } catch (e) { this._fail('update ' + (p.constructor && p.constructor.name), e); }
     }

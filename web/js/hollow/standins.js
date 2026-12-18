@@ -24,8 +24,9 @@
 // `kindDef(kind)` (KIND v2: seats, pose, standin, lod.crowd, hx extras, crown); the 14 v1 kinds have theirs here
 // (CLIENT 6.34: seats from the server's body_at, their moods).
 import * as THREE from 'three';
-import { holdPose, holdTurn, holdSpeed, holdPhase, poseOut, MODES, KICKS, KICK_S, TAU } from './poses.js';
+import { holdPose, holdGroupMath, holdSpeed, holdPhase, poseOut, MODES, KICKS, KICK_S, TAU } from './poses.js';
 import { CROWD_VERT, CROWD_FRAG, shaderMaterial, makeUniforms } from './bmat.js';
+import { REG } from '../reg.js';
 
 const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : d);
 const clampN = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -177,52 +178,127 @@ JOINTS.forEach((n, i) => { JI[n] = i; });
 const CK = ['chestX', 'spineX', 'spineZ', 'chestY', 'chestZ', 'shLX', 'shLY', 'shLZ', 'shRX', 'shRY', 'shRZ', 'elL', 'elR', 'wrL', 'wrR',
   'hipLX', 'hipRX', 'hipLZ', 'hipRZ', 'knL', 'knR', 'anL', 'anR', 'pelvisY', 'pelvisZ', 'headX', 'headY', 'headZ', 'neckX'];
 const NC = CK.length;
-// person.js's targets before the pose (its update: a woman standing at rest, breathing), the head's keys at 0
-function baseP(p, breath) {
-  p.chestX = breath; p.spineX = 0; p.spineZ = 0; p.chestY = 0; p.chestZ = 0;
+// person.js's targets before the pose (its update: a woman standing at rest, breathing - its breath from her own clock),
+// the head's keys at 0
+function baseP(p, M) {
+  p.chestX = Math.sin(M.t * 1.7) * 0.015; p.spineX = 0; p.spineZ = 0; p.chestY = 0; p.chestZ = 0;
   p.shLX = 0.03; p.shLZ = -0.08; p.shRX = 0.03; p.shRZ = 0.08; p.elL = 0.22; p.elR = 0.22; p.wrL = 0; p.wrR = 0; p.shLY = 0; p.shRY = 0;
   p.hipLX = 0; p.hipRX = 0; p.knL = 0; p.knR = 0; p.anL = 0; p.anR = 0; p.hipLZ = 0; p.hipRZ = 0;
   p.headZ = 0; p.pelvisY = 0; p.pelvisZ = 0; p.headX = 0; p.headY = 0; p.neckX = 0;
 }
+// the pose's targets into the figure's array, in CK's order (named reads straight into a Float32Array: nothing is boxed;
+// a value that is not a number becomes 0)
+function readP(p, t) {
+  t[0] = p.chestX; t[1] = p.spineX; t[2] = p.spineZ; t[3] = p.chestY; t[4] = p.chestZ;
+  t[5] = p.shLX; t[6] = p.shLY; t[7] = p.shLZ; t[8] = p.shRX; t[9] = p.shRY; t[10] = p.shRZ;
+  t[11] = p.elL; t[12] = p.elR; t[13] = p.wrL; t[14] = p.wrR; t[15] = p.hipLX; t[16] = p.hipRX;
+  t[17] = p.hipLZ; t[18] = p.hipRZ; t[19] = p.knL; t[20] = p.knR; t[21] = p.anL; t[22] = p.anR;
+  t[23] = p.pelvisY; t[24] = p.pelvisZ; t[25] = p.headX; t[26] = p.headY; t[27] = p.headZ; t[28] = p.neckX;
+  for (let i = 0; i < NC; i++) { const v = t[i]; if (!(v === v) || v === Infinity || v === -Infinity) t[i] = 0; }
+}
+// the joints' links (person.js's hierarchy): [joint, parent, ZXY order?]
+const LINKS = [[1, 0, 0], [2, 1, 0], [3, 2, 0], [4, 3, 0], [5, 4, 0], [6, 3, 1], [7, 3, 1], [8, 6, 0], [9, 7, 0], [10, 1, 0], [11, 1, 0],
+  [12, 10, 0], [13, 11, 0], [14, 12, 0], [15, 13, 0]];
+// out = parent x T(x, y, z) R(rx, ry, rz) S(sc) - three.js's Euler orders XYZ (zxy 0) and ZXY (zxy 1), written out; the
+// seven values are L[o..o+6] (a Float64Array), so nothing is made or boxed per joint
+function link(out, P, L, o, zxy) {
+  const x = L[o], y = L[o + 1], z = L[o + 2], sc = L[o + 6];
+  const s = Math.cos(L[o + 3]), a = Math.sin(L[o + 3]), co = Math.cos(L[o + 4]), l = Math.sin(L[o + 4]), c = Math.cos(L[o + 5]), h = Math.sin(L[o + 5]);
+  let r0, r1, r2, r4, r5, r6, r8, r9, r10;
+  if (zxy) {
+    const t = co * c, n = co * h, i = l * c, r = l * h;
+    r0 = t - r * a; r4 = -s * h; r8 = i + n * a; r1 = n + i * a; r5 = s * c; r9 = r - t * a; r2 = -s * l; r6 = a; r10 = s * co;
+  } else {
+    const t = s * c, n = s * h, i = a * c, r = a * h;
+    r0 = co * c; r4 = -co * h; r8 = l; r1 = n + i * l; r5 = t - r * l; r9 = -a * co; r2 = r - t * l; r6 = i + n * l; r10 = s * co;
+  }
+  r0 *= sc; r1 *= sc; r2 *= sc; r4 *= sc; r5 *= sc; r6 *= sc; r8 *= sc; r9 *= sc; r10 *= sc;
+  const p0 = P[0], p1 = P[1], p2 = P[2], p4 = P[4], p5 = P[5], p6 = P[6], p8 = P[8], p9 = P[9], p10 = P[10], p12 = P[12], p13 = P[13], p14 = P[14];
+  out[0] = p0 * r0 + p4 * r1 + p8 * r2; out[1] = p1 * r0 + p5 * r1 + p9 * r2; out[2] = p2 * r0 + p6 * r1 + p10 * r2; out[3] = 0;
+  out[4] = p0 * r4 + p4 * r5 + p8 * r6; out[5] = p1 * r4 + p5 * r5 + p9 * r6; out[6] = p2 * r4 + p6 * r5 + p10 * r6; out[7] = 0;
+  out[8] = p0 * r8 + p4 * r9 + p8 * r10; out[9] = p1 * r8 + p5 * r9 + p9 * r10; out[10] = p2 * r8 + p6 * r9 + p10 * r10; out[11] = 0;
+  out[12] = p0 * x + p4 * y + p8 * z + p12; out[13] = p1 * x + p5 * y + p9 * z + p13; out[14] = p2 * x + p6 * y + p10 * z + p14; out[15] = 1;
+}
+// the boxes' joints, centres and sizes for a body B and a look (px; CLIENT 4.2's table, the back hair's length by HL):
+// into a figure's table [joint, cx, cy, cz, sx, sy, sz] x 17 when its look changes
+export function boxTable(B, L, t) {
+  const hl = [0, 4, 9, 15][L.hl | 0] || 0;
+  const put = (i, j, x, y, z, w, h, d) => { const o = i * 7; t[o] = j; t[o + 1] = x; t[o + 2] = y; t[o + 3] = z; t[o + 4] = w; t[o + 5] = h; t[o + 6] = d; };
+  put(0, 5, 0, 4, 0, 8, 8, 8);
+  put(1, 5, 0, 6.6, 0.3, 8.6, 3.2, 8.6);
+  put(2, 5, 0, 8 - hl / 2, 4.4, 8.2, hl, 1.6);
+  put(3, 3, 0, 3, 0, B.chestW, 6, B.chestD);
+  put(4, 2, 0, 1, 0, B.waistW, 2, B.waistD);
+  put(5, 1, 0, 2, B.hipsZ, B.hipsW, 4, B.hipsD);
+  put(6, 6, 0, -1.5, 0, B.armW, 6, B.armD); put(7, 7, 0, -1.5, 0, B.armW, 6, B.armD);
+  put(8, 8, 0, -3, 0, B.armW - 0.2, 6, B.armD - 0.2); put(9, 9, 0, -3, 0, B.armW - 0.2, 6, B.armD - 0.2);
+  put(10, 10, 0, -3, 0, B.legW, 6, B.legW); put(11, 11, 0, -3, 0, B.legW, 6, B.legW);
+  put(12, 12, 0, -3, 0, B.shinW, 6, B.shinW); put(13, 13, 0, -3, 0, B.shinW, 6, B.shinW);
+  put(14, 14, 0, -0.6, -0.8, B.shinW, 1.2, B.shinW + 1.8); put(15, 15, 0, -0.6, -0.8, B.shinW, 1.2, B.shinW + 1.8);
+  put(16, 5, 0, 8.4, 0, 8.8, 0.8, 8.8);
+  return t;
+}
 
-// the boxes (CLIENT 4.2): [joint, centre x, y, z (px), size x, y, z (px) - or a measure's name]
 const CROWN_C = 0x0f110f;                                    // the crown's chitin
-const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _m = new THREE.Matrix4();
-const _m2 = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1);
+const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _one = new THREE.Vector3(1, 1, 1);
 
 // a figure: a fake model for holdPose (its measures, clock, phase, carriage) and the eased joints, as person.js keeps them
 export class Figure {
   constructor() {
-    this.M = { B: standinB(0), s: 1.65 / 32, t: 0, holdPh: 0, phase: 0, dims: { H: 1.65, s: 1.65 / 32, legLen: 12 * 1.65 / 32 }, app: null,
-      _px: null, _ho: poseOut(), holdTurn: null, _hg: null };
+    this.M = { B: standinB(0), s: 1.65 / 32, t: 0, dt: 0, holdPh: 0, phase: 0, dims: { H: 1.65, s: 1.65 / 32, legLen: 12 * 1.65 / 32 }, app: null,
+      _ho: poseOut(), holdTurn: null, _hg: null };
     this.p = {};
     this.cur = new Float32Array(NC);
+    this.tgt = new Float32Array(NC);
+    this.turn = new Float64Array(8);                        // the figure's turn: rx, rz, offsets, its place (holdTurn's)
+    this.lp = new Float64Array(18 * 7);                       // each joint's offset, rotation and scale this frame
+    this.boxes = new Float64Array(BOXES * 7);                 // the boxes on the joints (boxTable)
     this.fresh = true;
     this.lie = 0; this.hipsY = 0; this.lean = 0; this.headPitch = 0; this.headYaw = 0; this.spinA = 0;
     this.J = JOINTS.map(() => new THREE.Matrix4());
     this.world = new THREE.Matrix4();                         // her place: the seat's (or the live body's) position and yaw
     this.hold = { k: '', m: '', sg: 0, sa: 0, ey: NaN, at: null, f: 0, s: 0, sp: NaN, kick: null, ka: -1 };
-    this.look = null; this.crowned = false; this.block = -1; this.key = ''; this.seen = 0; this.acc = 0; this.n = 0;
-    this.kick = null; this.kickT = -1; this.t0 = 0; this.mode = ''; this.modeEpoch = -1;
+    this.look = null; this.lkStr = null; this.crowned = false; this.crownWas = false; this.block = -1; this.key = ''; this.acc = 0; this.n = 0;
+    this.kick = null; this.kickT = -1; this.t0 = 0; this.modeUntil = -1; this.modeOn = null; this.modeNight = null; this.modeT = null;
+    this.sky = 0.5; this.blk = 0.5; this.dist = 0.5; this.stepDt = 0.5; this.lookSet = false; this.force = false;
+    this.seatDev = null; this.seatF = -1; this.seatG = null; this.seatLook = null;
   }
   // a new woman in this figure (a pooled figure reused): her look, her own phase; the next pose snaps into place
   reset(look, t0) {
-    this.look = look; this.fresh = true; this.lie = 0; this.lean = 0; this.headPitch = 0; this.headYaw = 0; this.spinA = 0;
+    this.setLook(look);
+    this.fresh = true; this.lie = 0; this.lean = 0; this.headPitch = 0; this.headYaw = 0; this.spinA = 0;
     const M = this.M;
-    M.B = standinB(look.b); M.s = look.h / 100 / 32; M.dims.H = look.h / 100; M.dims.s = M.s; M.dims.legLen = M.B.legLen * M.s;
-    M.holdPh = holdPhase(look.seed); M.phase = 0; M.t = num(t0, 0); M.holdTurn = null; M.app = null;
-    this.kick = null; this.kickT = -1; this.acc = 0; this.n = 0; this.mode = ''; this.modeEpoch = -1;
+    M.phase = 0; M.t = num(t0, 0); M.holdTurn = null; M.app = null; this.turn.fill(0);
+    this.kick = null; this.kickT = -1; this.acc = 0; this.n = 0; this.modeUntil = -1; this.modeT = null; this.lookSet = false;
+    this.seatDev = null; this.seatF = -1; this.seatG = null; this.seatLook = null;
+  }
+  // her look (her measures, her phase, her boxes)
+  setLook(look) {
+    this.look = look;
+    const M = this.M;
+    M.B = standinB(look.b); M.s = look.h / 3200; M.dims.H = look.h / 100; M.dims.s = M.s; M.dims.legLen = M.B.legLen * M.s;
+    M.holdPh = holdPhase(look.seed);
+    boxTable(M.B, look, this.boxes);
+    this.lookSet = false;
   }
   // one step of her pose: person.js's update for a held woman (CLIENT 4.3) - the pose's targets, the feet kept on the floor
   // where the pose says, the targets eased (12/s; lying 4/s; the head 6/s), the figure's turn (holdTurn), then the joints
-  pose(hold, dt) {
-    const M = this.M, B = M.B, S = M.s, p = this.p;
-    const T = holdTurn(M, hold, dt);
-    M.t += dt;
+  pose(hold, dt) { this.stepDt = dt > 0 ? dt : 0; this.poseStep(hold); }
+  // (the step's length kept on the figure, so the crowd's frame passes no number to it: nothing boxed)
+  poseStep(hold) {
+    const M = this.M, B = M.B, p = this.p;
+    M.dt = this.stepDt;
+    // the figure's turn: holdGroupMath eased as holdTurn eases it (4/s), kept in its own array (written in place)
+    const G = holdGroupMath(M, hold, M._hg || (M._hg = { rx: 0, rz: 0, pivot: 0, ox: 0, oy: 0, oz: 0 }));
+    const T = this.turn, e = this.fresh ? 1 : 1 - Math.exp(-Math.min(0.5, M.dt) * 4);
+    T[0] += (G.rx - T[0]) * e; T[1] += (G.rz - T[1]) * e; T[2] += (G.ox - T[2]) * e; T[3] += (G.oy - T[3]) * e; T[4] += (G.oz - T[4]) * e;
+    const pv = G.pivot;
+    T[5] = pv * Math.sin(T[1]) + T[2]; T[6] = pv - pv * Math.cos(T[1]) * Math.cos(T[0]) + T[3]; T[7] = -pv * Math.cos(T[1]) * Math.sin(T[0]) + T[4];
+    M.t += M.dt;
     const sp = holdSpeed(hold, M);
-    if (sp !== null) M.phase += dt * sp / Math.max(0.2, M.dims.legLen * 1.15) * Math.PI;
-    baseP(p, Math.sin(M.t * 1.7) * 0.015);
-    const o = holdPose(M, p, null, hold, dt, M._ho);
+    if (sp !== null) M.phase += M.dt * sp / Math.max(0.2, M.dims.legLen * 1.15) * Math.PI;
+    baseP(p, M);
+    const o = holdPose(M, p, null, hold, 0, M._ho);
     let hipsY = o.hipsY;
     const lieDown = o.lie ? 1 : 0;
     if (!lieDown && o.follow) {
@@ -230,16 +306,17 @@ export class Figure {
       const lowR = Math.min(-B.thighLen * Math.cos(p.hipRX), -B.thighLen * Math.cos(p.hipRX) - B.shinLen * Math.cos(p.hipRX + p.knR));
       hipsY = -Math.min(lowL, lowR) + (hipsY - B.legLen);
     }
-    const k = this.fresh ? 1 : 1 - Math.exp(-dt * 12), c = this.cur;
-    for (let i = 0; i < NC; i++) { const v = p[CK[i]]; c[i] = this.fresh ? num(v) : c[i] + (num(v) - c[i]) * k; }
-    this.lie = this.fresh ? lieDown : this.lie + (lieDown - this.lie) * (1 - Math.exp(-dt * 4));
-    this.hipsY = this.fresh ? hipsY : this.hipsY + (hipsY - this.hipsY) * k;
-    this.lean = this.fresh ? o.lean : this.lean + (o.lean - this.lean) * k;
-    this.spinA = o.spin ? (this.spinA + o.spin * dt) % TAU : this.spinA * (1 - k);
+    const fresh = this.fresh, k = fresh ? 1 : 1 - Math.exp(-M.dt * 12), c = this.cur, tg = this.tgt;
+    readP(p, tg);
+    for (let i = 0; i < NC; i++) c[i] = fresh ? tg[i] : c[i] + (tg[i] - c[i]) * k;
+    this.lie = fresh ? lieDown : this.lie + (lieDown - this.lie) * (1 - Math.exp(-M.dt * 4));
+    this.hipsY = fresh ? hipsY : this.hipsY + (hipsY - this.hipsY) * k;
+    this.lean = fresh ? o.lean : this.lean + (o.lean - this.lean) * k;
+    this.spinA = o.spin ? (this.spinA + o.spin * M.dt) % TAU : this.spinA * (1 - k);
     // the head: its pitch and yaw as person.js turns it with no look target (lying: resting, unless the pose turns it)
     let tp = c[25], ty = c[26];
     if (this.lie > 0.3) { tp = 0; if (!o.headLying) ty = 0; }
-    const hk = this.fresh ? 1 : 1 - Math.exp(-dt * 6);
+    const hk = fresh ? 1 : 1 - Math.exp(-M.dt * 6);
     this.headYaw += (clampN(ty, -1.22, 1.22) - this.headYaw) * hk;
     this.headPitch += (clampN(tp, -0.5, 0.6) - this.headPitch) * hk;
     this.fresh = false;
@@ -247,38 +324,38 @@ export class Figure {
   }
   // the joints' world matrices from the eased values (person.js's hierarchy and order of rotations)
   fk(T) {
-    const B = this.M.B, S = this.M.s, c = this.cur, J = this.J, lie = this.lie;
-    // her place, the figure's turn, the root (lying: turned over, lifted to rest on her back)
-    _m.makeRotationFromEuler(_e.set(T.rx, 0, T.rz)); _m.setPosition(T.x, T.y, T.z);
-    J[0].multiplyMatrices(this.world, _m);
-    _q.setFromEuler(_e.set(-lie * Math.PI / 2, this.spinA + lie * Math.PI, 0));
-    _m.compose(_v.set(0, lie * (B.hipsD / 2 + B.hipsZ + 0.1) * S, 0), _q, _s.set(S, S, S));
-    J[0].multiply(_m);
+    const B = this.M.B, S = this.M.s, c = this.cur, J = this.J, lie = this.lie, L = this.lp;
+    // her place, the figure's turn (holdTurn), the root (lying: turned over, lifted to rest on her back; scaled to her height)
+    // - each joint's seven values (offset, rotation, scale) written straight into the table: no call, nothing boxed
+    L[112] = T[5]; L[113] = T[6]; L[114] = T[7]; L[115] = T[0]; L[116] = 0; L[117] = T[1]; L[118] = 1;
+    L[119] = 0; L[120] = lie * (B.hipsD / 2 + B.hipsZ + 0.1) * S; L[121] = 0; L[122] = -lie * Math.PI / 2; L[123] = this.spinA + lie * Math.PI; L[124] = 0; L[125] = S;
+    const R0 = J[0].elements;
+    link(R0, this.world.elements, L, 112, 0);
+    link(R0, R0, L, 119, 0);
     const hipsY = this.hipsY + (this.M.dims.H * 0.09 / S - this.hipsY) * lie;
-    const lean = this.lean, hp = this.headPitch, hy = this.headYaw;
-    const L = this._link;
-    L(J, 1, 0, 0, hipsY, 0, 0, c[23], c[24], 'XYZ');                                     // hips (pelvisY, pelvisZ)
-    L(J, 2, 1, 0, B.hipsH, 0, lean * 0.6 + c[1], -c[23] * 0.5, c[2], 'XYZ');             // spine
-    L(J, 3, 2, 0, B.waistH, 0, lean * 0.4 + c[0], c[3], c[4], 'XYZ');                    // chest
-    L(J, 4, 3, 0, B.chestH, 0, -hp * 0.35 + c[28], hy * 0.4, 0, 'XYZ');                  // neck
-    L(J, 5, 4, 0, 0, 0, -hp * 0.65, hy * 0.6, c[27] + Math.sin(this.M.t * 0.7) * 0.015, 'XYZ');   // head
-    const sx = B.chestW / 2 + B.armW / 2;
-    L(J, 6, 3, -sx, B.chestH - 1.5, 0, c[5], c[6], c[7], 'ZXY');                          // shoulders
-    L(J, 7, 3, sx, B.chestH - 1.5, 0, c[8], c[9], c[10], 'ZXY');
-    L(J, 8, 6, 0, -(B.upperArm - 1.5), 0, c[11], 0, 0, 'XYZ');                           // elbows
-    L(J, 9, 7, 0, -(B.upperArm - 1.5), 0, c[12], 0, 0, 'XYZ');
-    L(J, 10, 1, -B.legX, 0, 0, c[15], 0, c[17], 'XYZ');                                  // hips L/R
-    L(J, 11, 1, B.legX, 0, 0, c[16], 0, c[18], 'XYZ');
-    L(J, 12, 10, 0, -B.thighLen, 0, c[19], 0, 0, 'XYZ');                                 // knees
-    L(J, 13, 11, 0, -B.thighLen, 0, c[20], 0, 0, 'XYZ');
-    L(J, 14, 12, 0, -B.shinLen, 0, c[21], 0, 0, 'XYZ');                                  // ankles
-    L(J, 15, 13, 0, -B.shinLen, 0, c[22], 0, 0, 'XYZ');
-  }
-  // a joint's matrix: its parent's, then its offset and rotation (person.js's Object3D order: position, then rotation)
-  _link(J, i, parent, x, y, z, rx, ry, rz, order) {
-    _q.setFromEuler(_e.set(rx, ry, rz, order));
-    _m.compose(_v.set(x, y, z), _q, _one);
-    J[i].multiplyMatrices(J[parent], _m);
+    const lean = this.lean, hp = this.headPitch, hy = this.headYaw, sx = B.chestW / 2 + B.armW / 2;
+    // hips (pelvisY, pelvisZ); spine; chest; neck; head
+    L[7] = 0; L[8] = hipsY; L[9] = 0; L[10] = 0; L[11] = c[23]; L[12] = c[24]; L[13] = 1;
+    L[14] = 0; L[15] = B.hipsH; L[16] = 0; L[17] = lean * 0.6 + c[1]; L[18] = -c[23] * 0.5; L[19] = c[2]; L[20] = 1;
+    L[21] = 0; L[22] = B.waistH; L[23] = 0; L[24] = lean * 0.4 + c[0]; L[25] = c[3]; L[26] = c[4]; L[27] = 1;
+    L[28] = 0; L[29] = B.chestH; L[30] = 0; L[31] = -hp * 0.35 + c[28]; L[32] = hy * 0.4; L[33] = 0; L[34] = 1;
+    L[35] = 0; L[36] = 0; L[37] = 0; L[38] = -hp * 0.65; L[39] = hy * 0.6; L[40] = c[27] + Math.sin(this.M.t * 0.7) * 0.015; L[41] = 1;
+    // shoulders (ZXY); elbows
+    L[42] = -sx; L[43] = B.chestH - 1.5; L[44] = 0; L[45] = c[5]; L[46] = c[6]; L[47] = c[7]; L[48] = 1;
+    L[49] = sx; L[50] = B.chestH - 1.5; L[51] = 0; L[52] = c[8]; L[53] = c[9]; L[54] = c[10]; L[55] = 1;
+    L[56] = 0; L[57] = -(B.upperArm - 1.5); L[58] = 0; L[59] = c[11]; L[60] = 0; L[61] = 0; L[62] = 1;
+    L[63] = 0; L[64] = -(B.upperArm - 1.5); L[65] = 0; L[66] = c[12]; L[67] = 0; L[68] = 0; L[69] = 1;
+    // hips L/R; knees; ankles
+    L[70] = -B.legX; L[71] = 0; L[72] = 0; L[73] = c[15]; L[74] = 0; L[75] = c[17]; L[76] = 1;
+    L[77] = B.legX; L[78] = 0; L[79] = 0; L[80] = c[16]; L[81] = 0; L[82] = c[18]; L[83] = 1;
+    L[84] = 0; L[85] = -B.thighLen; L[86] = 0; L[87] = c[19]; L[88] = 0; L[89] = 0; L[90] = 1;
+    L[91] = 0; L[92] = -B.thighLen; L[93] = 0; L[94] = c[20]; L[95] = 0; L[96] = 0; L[97] = 1;
+    L[98] = 0; L[99] = -B.shinLen; L[100] = 0; L[101] = c[21]; L[102] = 0; L[103] = 0; L[104] = 1;
+    L[105] = 0; L[106] = -B.shinLen; L[107] = 0; L[108] = c[22]; L[109] = 0; L[110] = 0; L[111] = 1;
+    for (let q = 0; q < LINKS.length; q++) {
+      const ln = LINKS[q], i = ln[0];
+      link(J[i].elements, J[ln[1]].elements, L, i * 7, ln[2]);
+    }
   }
   // the body accessor (CLIENT 6 B(s)): a point given in a joint's skin pixels, in the world (wristL/R: off the elbow)
   point(joint, x, y, z, out) {
@@ -302,18 +379,24 @@ export function crowdMaterial(U) {
   return shaderMaterial(U || makeUniforms(), CROWD_FRAG, {}, { vert: CROWD_VERT, side: THREE.FrontSide });
 }
 // how far a garment colour must stay from her skin tone (sum of the channels' differences, 0..765)
-const GARMENT_MIN = 60;
+export const GARMENT_MIN = 60;
+const cdist = (a, b) => Math.abs(((a >> 16) & 255) - ((b >> 16) & 255)) + Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)) + Math.abs((a & 255) - (b & 255));
+const CLOTH = [0x2a2a30, 0xd8d4c8, 0x3a4a6a];                // slate, linen, indigo: the last resort, the farthest from her skin
+// a garment colour as drawn: itself, unless it would read as her skin - then darker (on a light skin) or lighter (on a
+// dark one), step by step, until it reads as cloth
 function farFromSkin(col, skin) {
-  const d = (a, b, sh) => Math.abs(((a >> sh) & 255) - ((b >> sh) & 255));
-  if (d(col, skin, 16) + d(col, skin, 8) + d(col, skin, 0) >= GARMENT_MIN) return col;
-  // too near: the garment drawn darker (and a little cooler) until it reads as cloth
+  if (cdist(col, skin) >= GARMENT_MIN) return col;
+  const light = ((skin >> 16) & 255) * 0.3 + ((skin >> 8) & 255) * 0.59 + (skin & 255) * 0.11 > 90;
   let r = (col >> 16) & 255, g = (col >> 8) & 255, b = col & 255;
-  for (let i = 0; i < 6; i++) {
-    r = Math.round(r * 0.72); g = Math.round(g * 0.72); b = Math.round(Math.min(255, b * 0.8 + 6));
+  for (let i = 0; i < 8; i++) {
+    if (light) { r = Math.round(r * 0.72); g = Math.round(g * 0.72); b = Math.round(Math.min(255, b * 0.8 + 6)); }
+    else { r = Math.round(r + (232 - r) * 0.3); g = Math.round(g + (228 - g) * 0.3); b = Math.round(b + (220 - b) * 0.3); }
     const c = (r << 16) | (g << 8) | b;
-    if (d(c, skin, 16) + d(c, skin, 8) + d(c, skin, 0) >= GARMENT_MIN) return c;
+    if (cdist(c, skin) >= GARMENT_MIN) return c;
   }
-  return 0x2a2a30;
+  let best = CLOTH[0];
+  for (const c of CLOTH) if (cdist(c, skin) > cdist(best, skin)) best = c;
+  return best;
 }
 // the colours of a look's 17 boxes: [above the split, below it, split 0..1, face layer or -1] (CLIENT 4.2's table); the
 // torso, waist and hips (3, 4, 5) always garment colours, held apart from her skin tone
@@ -335,28 +418,6 @@ export function boxColours(L, crowned, out) {
   put(16, CROWN_C, CROWN_C, 0, -1);
   return o;
 }
-// the boxes' joints, centres and sizes for a body B and a look (px); the back hair's length by the look's HL
-function boxGeom(i, B, L, out) {
-  const hl = [0, 4, 9, 15][L.hl | 0] || 0;
-  switch (i) {
-    case 0: return out.set(5, 0, 4, 0, 8, 8, 8);
-    case 1: return out.set(5, 0, 6.6, 0.3, 8.6, 3.2, 8.6);
-    case 2: return out.set(5, 0, 8 - hl / 2, 4.4, 8.2, hl, 1.6);
-    case 3: return out.set(3, 0, 3, 0, B.chestW, 6, B.chestD);
-    case 4: return out.set(2, 0, 1, 0, B.waistW, 2, B.waistD);
-    case 5: return out.set(1, 0, 2, B.hipsZ, B.hipsW, 4, B.hipsD);
-    case 6: case 7: return out.set(i, 0, -1.5, 0, B.armW, 6, B.armD);
-    case 8: case 9: return out.set(i, 0, -3, 0, B.armW - 0.2, 6, B.armD - 0.2);
-    case 10: case 11: return out.set(i, 0, -3, 0, B.legW, 6, B.legW);
-    case 12: case 13: return out.set(i, 0, -3, 0, B.shinW, 6, B.shinW);
-    case 14: case 15: return out.set(i, 0, -0.6, -0.8, B.shinW, 1.2, B.shinW + 1.8);
-    default: return out.set(5, 0, 8.4, 0, 8.8, 0.8, 8.8);
-  }
-}
-class Geo7 { constructor() { this.j = 0; this.x = 0; this.y = 0; this.z = 0; this.w = 0; this.h = 0; this.d = 0; }
-  set(j, x, y, z, w, h, d) { this.j = j; this.x = x; this.y = y; this.z = z; this.w = w; this.h = h; this.d = d; return this; } }
-const _g7 = new Geo7();
-
 export class Crowd {
   constructor(material, cap = CROWD_FIG) {
     this.cap = cap;
@@ -402,8 +463,9 @@ export class Crowd {
     }
     this._dirty(1, b);
   }
-  setLight(b, sky, blk) {
-    const ip = this.ip.array;
+  // the light she stands in (the sky's and the hive's, 0..1) into her block, when it changed
+  setLight(b, F) {
+    const ip = this.ip.array, sky = F.sky, blk = F.blk;
     let ch = false;
     for (let i = 0; i < BOXES; i++) {
       const k = (b * BOXES + i) * 4;
@@ -411,17 +473,18 @@ export class Crowd {
     }
     if (ch) this._dirty(2, b);
   }
-  // the figure's boxes into its block: each box a unit box set on its joint (CLIENT 4.2's centres and sizes)
+  // the figure's boxes into its block: each a unit box set on its joint (J x T(centre) x S(size), written out)
   setBody(b, F) {
-    const arr = this.mesh.instanceMatrix.array, B = F.M.B, L = F.look;
+    const arr = this.mesh.instanceMatrix.array, t = F.boxes, J = F.J;
     for (let i = 0; i < BOXES; i++) {
-      const o = (b * BOXES + i) * 16;
-      const g = boxGeom(i, B, L, _g7);
-      if ((i === 16 && !F.crowned) || g.h <= 0) { for (let q = 0; q < 16; q++) arr[o + q] = 0; continue; }
-      _m2.makeScale(g.w, g.h, g.d); _m2.setPosition(g.x, g.y, g.z);
-      _m.multiplyMatrices(F.J[g.j], _m2);
-      const e = _m.elements;
-      for (let q = 0; q < 16; q++) arr[o + q] = e[q];
+      const o = (b * BOXES + i) * 16, q = i * 7;
+      if ((i === 16 && !F.crowned) || !(t[q + 5] > 0)) { for (let n = 0; n < 16; n++) arr[o + n] = 0; continue; }
+      const e = J[t[q]].elements, cx = t[q + 1], cy = t[q + 2], cz = t[q + 3], w = t[q + 4], h = t[q + 5], d = t[q + 6];
+      arr[o] = e[0] * w; arr[o + 1] = e[1] * w; arr[o + 2] = e[2] * w; arr[o + 3] = 0;
+      arr[o + 4] = e[4] * h; arr[o + 5] = e[5] * h; arr[o + 6] = e[6] * h; arr[o + 7] = 0;
+      arr[o + 8] = e[8] * d; arr[o + 9] = e[9] * d; arr[o + 10] = e[10] * d; arr[o + 11] = 0;
+      arr[o + 12] = e[0] * cx + e[4] * cy + e[8] * cz + e[12]; arr[o + 13] = e[1] * cx + e[5] * cy + e[9] * cz + e[13];
+      arr[o + 14] = e[2] * cx + e[6] * cy + e[10] * cz + e[14]; arr[o + 15] = 1;
     }
     this._dirty(0, b);
   }
@@ -437,7 +500,15 @@ export class Crowd {
     }
     this.mesh.count = this.high * BOXES;
   }
-  _range(a, from, count) { a.addUpdateRange(from * a.itemSize, count * a.itemSize); a.needsUpdate = true; }
+  // one update range a buffer (its own object, reused: three's addUpdateRange makes one a call); a range not yet uploaded
+  // is widened to cover this one too
+  _range(a, from, count) {
+    const r = a.userData && a.userData.rng ? a.userData.rng : (a.userData || (a.userData = {})).rng = { start: 0, count: 0 };
+    const s0 = from * a.itemSize, n = count * a.itemSize, list = a.updateRanges;
+    if (list.length && list[list.length - 1] === r) { const end = Math.max(r.start + r.count, s0 + n); r.start = Math.min(r.start, s0); r.count = end - r.start; }
+    else { r.start = s0; r.count = n; list.push(r); }
+    a.needsUpdate = true;
+  }
   dispose() {
     this.geo.dispose();
     if (this.mesh.parent) this.mesh.parent.remove(this.mesh);
@@ -528,7 +599,8 @@ export class Standins {
   constructor(game, hub, opts = {}) {
     this.game = game;
     this.hub = hub;
-    this.crowd = new Crowd(opts.material || crowdMaterial(opts.uniforms || null), opts.cap || CROWD_FIG);
+    this._ownU = opts.material || opts.uniforms ? null : makeUniforms();      // (no device manager's uniforms: its own, kept up)
+    this.crowd = new Crowd(opts.material || crowdMaterial(opts.uniforms || this._ownU), opts.cap || CROWD_FIG);
     if (game && game.scene && opts.addToScene !== false) game.scene.add(this.crowd.mesh);
     this.figs = new Map();                   // 'dev key:slot' -> its figure
     this.pool = [];                          // figures no slot uses (reused: nothing is made in steady state)
@@ -543,24 +615,25 @@ export class Standins {
     this._at = new Map();                    // slot key -> the frame it was drawn in
     this.errors = 0;
     this.disposed = false;
+    this._dt = 0; this._cam = null;
+    this._bind();
   }
 
   // the live occupants of every anchor, by slot (the people whose snapshot holds them there)
   _indexOcc() {
-    const occ = this._occ;
-    for (const a of occ.values()) a.length = 0;
+    this._occ.forEach(this._clearOcc);
     const E = this.game && this.game.entities;
-    if (!E || !E.map) return;
-    for (const e of E.map.values()) {
-      const h = e && e.last && e.last.hold;
-      if (!h || typeof h !== 'object' || !Array.isArray(h.at) || h.at.length < 3 || e.last.dead) continue;
-      if (e._hkAt !== h.at) { e._hkAt = h.at; e._hk = keyOf(h.at); }            // (her anchor's key, made once a snapshot)
-      let a = occ.get(e._hk);
-      if (!a) { a = []; occ.set(e._hk, a); }
-      const s = Math.max(0, Math.min(15, num(h.s, 0) | 0));
-      while (a.length <= s) a.push(null);
-      a[s] = e;
-    }
+    if (E && E.map && E.map.forEach) E.map.forEach(this._addOcc);
+  }
+  _addOne(e) {
+    const h = e && e.last && e.last.hold;
+    if (!h || typeof h !== 'object' || !Array.isArray(h.at) || h.at.length < 3 || e.last.dead) return;
+    if (e._hkAt !== h.at) { e._hkAt = h.at; e._hk = keyOf(h.at); }              // (her anchor's key, made once a snapshot)
+    let a = this._occ.get(e._hk);
+    if (!a) { a = []; this._occ.set(e._hk, a); }
+    const s = Math.max(0, Math.min(15, num(h.s, 0) | 0));
+    while (a.length <= s) a.push(null);
+    a[s] = e;
   }
   _slotKey(devKey, s) {
     let a = this._keys.get(devKey);
@@ -574,19 +647,16 @@ export class Standins {
     return c.spec;
   }
 
-  // a figure for a slot (from the pool, or made the first time the crowd grows to it)
-  _fig(key, look) {
+  // a figure for a slot (from the pool, or made the first time the crowd grows to it); its look (and the tile string it
+  // came from, so an unchanged string is not looked up again)
+  _fig(key, look, str) {
     let F = this.figs.get(key);
-    if (F && F.look !== look) {
-      F.look = look; F.lookSet = false; F.M.B = standinB(look.b); F.M.s = look.h / 3200; F.M.dims.H = look.h / 100;
-      F.M.dims.s = F.M.s; F.M.dims.legLen = F.M.B.legLen * F.M.s; F.M.holdPh = holdPhase(look.seed);
-    }
-    if (F) return F;
+    if (F) { if (F.look !== look) F.setLook(look); F.lkStr = str; return F; }
     const b = this.crowd.alloc();
     if (b < 0) return null;
     F = this.pool.pop() || new Figure();
     F.reset(look, this.time);
-    F.key = key; F.block = b; F.lookSet = false; F.t0 = 0;
+    F.key = key; F.block = b; F.lkStr = str; F.t0 = 0; F.hadHx = true;
     this.figs.set(key, F);
     return F;
   }
@@ -614,38 +684,59 @@ export class Standins {
   // one frame: every device the hub knows (records: devices.js's map) and its occupied slots
   update(dt, camera) {
     if (this.disposed) return;
-    this.time += dt;
+    this._dt = Math.min(0.3, dt > 0 ? dt : 0);
+    this.time += this._dt;
     this.frame++;
+    this._cam = camera && camera.position ? camera.position : null;
+    if (this._ownU) this._shareWorld();
     this._indexOcc();
-    const hub = this.hub, D = hub && hub.devices, cam = camera && camera.position;
-    const devs = D && D.devs;
-    if (devs && devs.values) {
-      for (const dev of devs.values()) {
-        try { this._device(dev, dt, cam); } catch (err) { this.errors++; if (this.errors < 5) console.warn('hollow stand-ins:', err); }
-      }
-    }
+    const D = this.hub && this.hub.devices, devs = D && D.devs;
+    if (devs && devs.forEach) devs.forEach(this._eachDev);
     // slots not drawn this frame are forgotten; figures not drawing their slot go back to the pool (an empty slot, a
     // device gone or hidden, a woman whose live model now draws her)
-    for (const [key, at] of this._at) if (at !== this.frame) { this._at.delete(key); this.drawn.delete(key); }
-    for (const [key, F] of this.figs) if (this._at.get(key) !== this.frame || this.drawn.get(key) === SOURCE_LIVE) this._drop(key);
+    this._at.forEach(this._sweepAt);
+    for (let i = 0; i < this._gone.length; i++) { this._at.delete(this._gone[i]); this.drawn.delete(this._gone[i]); }
+    this._gone.length = 0;
+    this.figs.forEach(this._sweepFig);
+    for (let i = 0; i < this._gone.length; i++) this._drop(this._gone[i]);
+    this._gone.length = 0;
     this.crowd.flush();
   }
   _mark(key, source) { this.drawn.set(key, source); this._at.set(key, this.frame); }
+  // (made once: the callbacks the frame's sweeps run, so nothing is made per frame)
+  _bind() {
+    this._gone = [];
+    this._eachDev = (dev) => { try { this._device(dev); } catch (err) { this.errors++; if (this.errors < 5) console.warn('hollow stand-ins:', err); } };
+    this._sweepAt = (at, key) => { if (at !== this.frame) this._gone.push(key); };
+    this._sweepFig = (F, key) => { if (this._at.get(key) !== this.frame || this.drawn.get(key) === SOURCE_LIVE) this._gone.push(key); };
+    this._clearOcc = (a) => { a.length = 0; };
+    this._addOcc = (e) => this._addOne(e);
+  }
+  // the crowd's own uniforms (when no device manager shares its own): the world's light, fog and cutaway, as devices.js
+  // copies them for its materials
+  _shareWorld() {
+    const U = this._ownU, w = this.game && this.game.world, sh = w && w.materials && w.materials.shared;
+    if (!sh) return;
+    for (const k of ['uDaylight', 'uMinLight', 'uFogNear', 'uFogFar', 'uHaze', 'uCut']) if (sh[k] && U[k]) U[k].value = sh[k].value;
+    for (const k of ['uAmbColor', 'uSunColor', 'uFogColor']) if (sh[k] && U[k]) U[k].value.copy(sh[k].value);
+    if (sh.uSunDir && U.uSunDir) U.uSunDir.value.copy(sh.uSunDir.value);
+  }
 
   // a device's occupied slots
-  _device(dev, dt, cam) {
+  _device(dev) {
     const occ = Array.isArray(dev.occ) ? dev.occ : null;
     if (!occ || !occ.length || !dev.pos || typeof dev.key !== 'string') return;
-    const hub = this.hub;
+    const hub = this.hub, cam = this._cam;
     const spec = this._spec(dev.kind);
     const shown = dev.see !== false && (dev.vis ? (dev.vis.grp ? dev.vis.grp.visible !== false : true) : false);
     const lk = Array.isArray(dev.lk) ? dev.lk : hub && hub.tileLooks ? hub.tileLooks(dev.key) : null;
     const g = dev.g && typeof dev.g === 'object' && dev.g.sc ? dev.g : hub && hub.tileGeom ? hub.tileGeom(dev.key) : null;
     const live = this._occ.get(dev.key) || null;
     const mid = dev.mid || this._v.set(dev.pos[0] + 0.5, dev.pos[1] + 1, dev.pos[2] + 0.5);
-    const dist = cam ? cam.distanceTo(mid) : 0;
-    const on = !(dev.st && (dev.st.on === false || dev.st.on === 0)) && num(dev.pw, 1) > 0.05;
-    const env = this.game && this.game.env, night = !!(env && Number.isFinite(env.daylight) && env.daylight < 0.25);
+    const dx = cam ? cam.x - mid.x : 0, dy = cam ? cam.y - mid.y : 0, dz = cam ? cam.z - mid.z : 0;
+    const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    const on = !(dev.st && (dev.st.on === false || dev.st.on === 0)) && !(dev.pw <= 0.05);
+    const env = this.game && this.game.env, night = !!(env && env.daylight < 0.25);
     for (let s = 0; s < occ.length && s < 16; s++) {
       if (occ[s] === null || occ[s] === undefined || occ[s] === false) continue;
       const key = this._slotKey(dev.key, s);
@@ -655,25 +746,32 @@ export class Standins {
         // keeps her until her model has been drawn once)
         if (!e._crowd && e.model && e._shown) { this._mark(key, SOURCE_LIVE); continue; }
         if (e.obj && e.obj.visible === false) continue;                  // (cut away, or on a hidden deck: nobody draws her)
-        const look = this._lookOfEntity(e);
-        const F = this._fig(key, look);
+        const F = this._fig(key, this._lookOfEntity(e), null);
         if (!F) continue;
         this._mark(key, SOURCE_CROWD);
         this._liveHold(F, e);
-        this._place(F, e.obj ? e.obj.position : null, e.obj ? e.obj.rotation.y : 0, dev, null);
+        if (e.obj) this._placeAt(F, e.obj.position, e.obj.rotation);
+        this._light(F, dev);
         F.crowned = !!(e.last && e.last.crown) || spec.crowned;
-        this._poseFig(F, dt, cam && e.obj ? cam.distanceTo(e.obj.position) : dist);
+        if (cam && e.obj) { const q = e.obj.position, ex = cam.x - q.x, ey = cam.y - q.y, ez = cam.z - q.z; F.dist = Math.sqrt(ex * ex + ey * ey + ez * ez); }
+        else F.dist = dist;
+        this._poseFig(F);
+        F.seatDev = null;                                                    // (a stand-in again later: her seat set anew)
         continue;
       }
-      if (!shown) continue;                                                // (the device not drawn: its stand-ins neither)
-      const look = parseLook(lk ? lk[s] : null, key);
-      const F = this._fig(key, look);
+      if (!shown) continue;                                                  // (the device not drawn: its stand-ins neither)
+      const str = lk ? lk[s] : null;
+      let F = this.figs.get(key);
+      const look = F && F.lkStr === str && F.look ? F.look : parseLook(str, key);
+      F = this._fig(key, look, str);
       if (!F) continue;
       this._mark(key, SOURCE_STANDIN);
       this._standinHold(F, dev, s, spec, on, night);
-      this._place(F, null, 0, dev, this._seatOf(dev, s, spec, g, look));
+      if (F.seatDev !== dev || F.seatF !== dev.f || F.seatG !== g || F.seatLook !== look) this._seatOf(F, dev, s, spec, g, look);
+      this._light(F, dev);
       F.crowned = spec.crowned;
-      this._poseFig(F, dt, dist);
+      F.dist = dist;
+      this._poseFig(F);
     }
   }
 
@@ -682,7 +780,7 @@ export class Standins {
     const E = this.game.entities, app = E && E.apps ? E.apps.get(e.id) : null;
     if (e._look && e._lookApp === app) return e._look;
     e._lookApp = app;
-    e._look = app ? lookOfApp(app, this.game.reg || (this.hub && this.hub.reg) || null) : parseLook(null, 'ent:' + e.id);
+    e._look = app ? lookOfApp(app, REG || this.game.reg || null) : parseLook(null, 'ent:' + e.id);
     return e._look;
   }
   // a live occupant's hold for her crowd figure: the composed one entities.js keeps (snapshot, extras, kick); a new figure
@@ -691,52 +789,65 @@ export class Standins {
     copyHold(F.hold, e._hold || (e.last && e.last.hold) || null);
     if (F.n === 0 && e.model) { if (Number.isFinite(e.model.t)) F.M.t = e.model.t; if (Number.isFinite(e.model.phase)) F.M.phase = e.model.phase; }
   }
-  // a stand-in's hold: the slot's pose, her mood, the device's extras for the slot, a kick from the device
+  // a stand-in's hold: the slot's pose, her mood (chosen again only when its time is up or the device's state changed),
+  // the device's extras for the slot, a kick from the device
   _standinHold(F, dev, s, spec, on, night) {
     const H = F.hold, hx = dev.hx && dev.hx[s] && typeof dev.hx[s] === 'object' ? dev.hx[s] : null;
-    for (const key in H) if (!BASE_HOLD.has(key) && H[key] !== undefined && !(hx && Object.prototype.hasOwnProperty.call(hx, key))) H[key] = undefined;
-    if (hx) for (const key in hx) if (!BASE_HOLD.has(key) && Object.prototype.hasOwnProperty.call(hx, key)) H[key] = hx[key];
-    H.k = poseOfSlot(spec.pose, s); H.sg = 0; H.at = dev.pos; H.f = num(dev.f, 0); H.s = s; H.sp = NaN;
-    H.m = standinMode(spec.mood, on, night, F.look.seed, this.time);
-    H.sa = spec.mood && typeof spec.mood.sa === 'function' ? c01n(spec.mood.sa(dev, s)) : 0;
-    H.ey = own(MODES, H.m) && Number.isFinite(MODES[H.m].lids) ? MODES[H.m].lids : 1;
-    if (F.kick && this.time - F.kickT < KICK_S) { H.kick = F.kick; H.ka = this.time - F.kickT; } else { H.kick = null; H.ka = -1; F.kick = null; }
-  }
-  // the seat frame of a slot, in the world [x, y, z, yaw]: tile.g.sc (the server's), else the kind's seats, else v1 body_at
-  _seatOf(dev, s, spec, g, look) {
-    const out = this._seat, a = dev.pos, f = num(dev.f, 0) & 3;
-    const sc = g && Array.isArray(g.sc) ? g.sc[s] : null;
-    if (Array.isArray(sc) && sc.length >= 4 && Number.isFinite(sc[0]) && Number.isFinite(sc[1]) && Number.isFinite(sc[2]) && Number.isFinite(sc[3])) {
-      out[0] = a[0] + 0.5 + sc[0]; out[1] = a[1] + sc[1]; out[2] = a[2] + 0.5 + sc[2]; out[3] = sc[3]; return out;
+    if (hx || F.hadHx) {
+      for (const key in H) if (!BASE_HOLD.has(key) && H[key] !== undefined && !(hx && Object.prototype.hasOwnProperty.call(hx, key))) H[key] = undefined;
+      if (hx) for (const key in hx) if (!BASE_HOLD.has(key) && Object.prototype.hasOwnProperty.call(hx, key)) H[key] = hx[key];
+      F.hadHx = !!hx;
     }
-    const ks = spec.seats ? spec.seats[s] : null;
-    if (Array.isArray(ks) && ks.length >= 4 && Number.isFinite(ks[0]) && Number.isFinite(ks[1]) && Number.isFinite(ks[2]) && Number.isFinite(ks[3])) {
+    H.k = poseOfSlot(spec.pose, s); H.sg = 0; H.at = dev.pos; H.f = dev.f | 0; H.s = s; H.sp = NaN;
+    if (this.time >= F.modeUntil || F.modeOn !== on || F.modeNight !== night || F.modeT !== spec.mood) {
+      H.m = standinMode(spec.mood, on, night, F.look.seed, this.time);
+      const sd = F.look.seed, per = moodPeriod(sd);
+      F.modeUntil = (Math.floor((this.time + (sd % 61)) / per) + 1) * per - (sd % 61);
+      F.modeOn = on; F.modeNight = night; F.modeT = spec.mood;
+      H.sa = spec.mood && typeof spec.mood.sa === 'function' ? c01n(spec.mood.sa(dev, s)) : 0;
+      H.ey = own(MODES, H.m) && Number.isFinite(MODES[H.m].lids) ? MODES[H.m].lids : 1;
+    }
+    if (F.kick !== null && this.time - F.kickT < KICK_S) { H.kick = F.kick; H.ka = this.time - F.kickT; }
+    else if (H.kick !== null) { H.kick = null; H.ka = -1; F.kick = null; }
+  }
+  // the seat frame of a slot, in the world: tile.g.sc (the server's), else the kind's seats, else v1 body_at - set once,
+  // and again only when the device's facing, its seat frames or her look change
+  _seatOf(F, dev, s, spec, g, look) {
+    const out = this._seat, a = dev.pos, f = (dev.f | 0) & 3;
+    const sc = g && Array.isArray(g.sc) ? g.sc[s] : null, ks = spec.seats ? spec.seats[s] : null;
+    if (Array.isArray(sc) && sc.length >= 4 && Number.isFinite(sc[0]) && Number.isFinite(sc[1]) && Number.isFinite(sc[2]) && Number.isFinite(sc[3])) {
+      out[0] = a[0] + 0.5 + sc[0]; out[1] = a[1] + sc[1]; out[2] = a[2] + 0.5 + sc[2]; out[3] = sc[3];
+    } else if (Array.isArray(ks) && ks.length >= 4 && Number.isFinite(ks[0]) && Number.isFinite(ks[1]) && Number.isFinite(ks[2]) && Number.isFinite(ks[3])) {
       const yaw = -f * Math.PI / 2, c = Math.cos(yaw), sn = Math.sin(yaw);
       out[0] = a[0] + 0.5 + ks[0] * c + ks[2] * sn; out[1] = a[1] + ks[1]; out[2] = a[2] + 0.5 - ks[0] * sn + ks[2] * c; out[3] = yaw + ks[3];
-      return out;
-    }
-    return spec.seat(a, f, s, look.h / 100, out);
+    } else spec.seat(a, f, s, look.h / 100, out);
+    _q.setFromAxisAngle(_Y, out[3]);
+    F.world.compose(_v.set(out[0], out[1], out[2]), _q, _one);
+    F.seatDev = dev; F.seatF = dev.f; F.seatG = g; F.seatLook = look;
   }
-  // her place in the world: a live body's (position and yaw as entities.js drew it) or a seat's; the light she stands in
-  _place(F, pos, yaw, dev, seat) {
-    if (seat) { _q.setFromAxisAngle(_Y, seat[3]); F.world.compose(_v.set(seat[0], seat[1], seat[2]), _q, _one); }
-    else if (pos) { _q.setFromAxisAngle(_Y, num(yaw, 0)); F.world.compose(_v.set(pos.x, pos.y, pos.z), _q, _one); }
+  // a live body's place (position and yaw as entities.js drew it)
+  _placeAt(F, pos, rot) {
+    _q.setFromAxisAngle(_Y, rot.y);
+    F.world.compose(pos, _q, _one);
+  }
+  // the light she stands in: the device's (devices.js samples it every half second)
+  _light(F, dev) {
     const L = dev && Array.isArray(dev.light) ? dev.light : null;
-    F.sky = L ? num(L[0], 0.5) : 0.5; F.blk = L ? num(L[1], 0.5) : 0.5;
+    F.sky = L && L[0] >= 0 && L[0] <= 1 ? L[0] : 0.5; F.blk = L && L[1] >= 0 && L[1] <= 1 ? L[1] : 0.5;
   }
   // her pose at her cadence (every frame within 16 m, every 2nd within 36 m, every 4th beyond), into the crowd
-  _poseFig(F, dt, dist) {
-    F.acc += dt;
-    const every = dist <= 16 ? 1 : dist <= 36 ? 2 : 4;
-    if (!F.lookSet || F.crownWas !== F.crowned) { this.crowd.setLook(F.block, F.look, F.crowned); F.lookSet = true; F.crownWas = F.crowned; F.n = F.n || 0; F.force = true; }
+  _poseFig(F) {
+    F.acc += this._dt;
+    const every = F.dist <= 16 ? 1 : F.dist <= 36 ? 2 : 4;
+    if (!F.lookSet || F.crownWas !== F.crowned) { this.crowd.setLook(F.block, F.look, F.crowned); F.lookSet = true; F.crownWas = F.crowned; F.force = true; }
     if (!F.force && F.n > 0 && (this.frame + (F.block & 3)) % every) return;
     F.force = false;
-    const step = Math.min(0.3, F.acc);
+    F.stepDt = F.n === 0 ? (F.acc > 1 / 60 ? Math.min(0.3, F.acc) : 1 / 60) : Math.min(0.3, F.acc);
+    F.poseStep(F.hold);
     F.acc = 0;
-    F.pose(F.hold, F.n === 0 ? Math.max(step, 1 / 60) : step);
     F.n++;
     this.crowd.setBody(F.block, F);
-    this.crowd.setLight(F.block, F.sky, F.blk);
+    this.crowd.setLight(F.block, F);
   }
 
   // the body accessor of a slot (CLIENT 6 B(s)): the figure drawing it, or null (a live model is the entity's own)
