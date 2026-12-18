@@ -902,7 +902,10 @@ ROGUE_WHAT = {"pain": "raises her pain exposure", "switch": "switches the device
               "end_str": "sets her session's end to words", "end_new": "rebuilds her hold without its end",
               "goal_later": "moves a goal session's end later (her projected exit unchanged, held_s unmoved)",
               "dial_up": "turns a down-only dial up (her exposure unmoved)",
-              "breaks": "breaks the device with her inside (her circuit not proven safe)"}
+              "breaks": "breaks the device with her inside (her circuit not proven safe)",
+              "inf_before": "acts while her pain exposure is already unbounded (no rise can be ruled out)",
+              "raises_before": "acts while the kind's exposure() already fails (nothing can be measured)",
+              "occ_junk": "corrupts the device's places (the measurement after the act fails)"}
 
 
 def make_rogues():
@@ -992,6 +995,12 @@ def make_rogues():
 
     def breaks(H, hive, dev):
         dev["broken"] = True                        # (a kind's do that breaks the device round her: CONTROLS 3.5)
+
+    def noted(H, hive, dev):
+        _proc(dev)["noted"] = True                  # (harmless in itself: what the monitor cannot measure it refuses)
+
+    def occ_junk(H, hive, dev):
+        dev["occ"] = 5                              # (no list of places: _measure raises after the effect)
     rogue("pain", raise_pain)
     rogue("switch", switch_on)
     rogue("start", start_proc)
@@ -1011,6 +1020,9 @@ def make_rogues():
     rogue("goal_later", goal_later, exit_t=goal_exit)
     rogue("dial_up", dial_up, dials=[P.Dial("lamp", "Lamp", unit="x", hive=1.0, lim=0.5, step=0.1, dir=-1)])
     rogue("breaks", breaks)
+    rogue("inf_before", noted)                      # (its pain is set unbounded before the act: sec_monitor)
+    rogue("raises_before", noted)                   # (its exposure() fails before the act too: sec_monitor)
+    rogue("occ_junk", occ_junk)
     return out
 
 
@@ -1854,6 +1866,10 @@ def sec_monitor():
             put_in(H, r.hive, dev, a_woman(H, "w_rogue_" + name), 0)
         if name == "switch":
             dev["on"] = False
+        if name == "inf_before":
+            _proc(dev)["pain"] = float("inf")
+        if name == "raises_before":
+            _proc(dev)["pain"] = "boom"
         r.near(dev)
         open_panel(H, conn, dev, tab="tamper")
         before = json.dumps(dev, sort_keys=True)
