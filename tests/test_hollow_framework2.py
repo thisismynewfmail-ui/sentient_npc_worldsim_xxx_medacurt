@@ -485,6 +485,33 @@ def records():
     check(sorted(moved) == ["a1", "a2"] and old2["st"] == {"gem": 0.1} and old2["proc"] == {"a1": 1, "a2": 2} and
           old2["looks"] == [None, None] and all(old2.get(k) == {} for k in ("p", "locks", "sab")),
           "migrate_record: every private key moved, the records made, looks a slot")
+    # stepped: the row's st steps decide a push, as each kind's own shown(dev, steps) does (dev_cradle.shown)
+    import inspect
+    import re as _re
+    from sentient.hollow import dev_cradle as DC
+    bad, seen = [], set()
+    for kind in K.BLOCK_ORDER:
+        src = inspect.getsource(type(D.KINDS[kind]))
+        for m in _re.finditer(r"shown\(dev, (\{[^}]*\})\)", src):
+            lit = eval(m.group(1))
+            seen.add(kind)
+            if lit != K.SPECS[kind]["st"]:
+                bad.append((kind, lit))
+    check(not bad and {"berth", "cocoon", "cradle", "frame"} <= seen,
+          "every kind's own shown(dev, steps) passes its row's st steps - stepped(dev) reads the same (%s; %s)"
+          % (bad or "agree", ", ".join(sorted(seen))))
+    rng = random.Random(5)
+    same = True
+    for i in range(300):
+        st = {"gem": round(rng.uniform(0, 1), 2), "gk": rng.choice((None, "gem_ruby")), "flow": round(rng.uniform(0, 1), 2),
+              "on": rng.choice((True, False))}
+        d1, d2 = {"kind": "frame", "st": dict(st), "shown": {}}, {"kind": "frame", "st": dict(st), "shown": {}}
+        for j in range(4):
+            d1["st"]["gem"] = d2["st"]["gem"] = round(rng.uniform(0, 1), 2)
+            d1["st"]["flow"] = d2["st"]["flow"] = round(d1["st"]["flow"] + rng.uniform(-0.12, 0.12), 2)
+            if D.stepped(d1) != DC.shown(d2, K.SPECS["frame"]["st"]) or d1["shown"] != d2["shown"]:
+                same = False
+    check(same, "stepped(dev) == dev_cradle.shown(dev, the row's st) on 1200 seeded steps of a frame")
     tk = {"id": "y", "kind": "tk_none", "st": {"q": 1}}
     check(D.published(tk) == {"q": 1} and D.private(tk, "q") is None, "a kind without a row: its st shown as it is")
 

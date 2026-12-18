@@ -392,6 +392,28 @@ def published(dev):
     return dict(st) if keys is None else {k: v for k, v in st.items() if k in keys}
 
 
+def stepped(dev, steps=None):
+    """Has the published state moved enough since the browsers were last told (integration F-14: st published and
+    stepped)?  steps: {key: the least change worth a push, 0 any change} - by default the kind's row's st (KindSpec.st,
+    the same steps the kinds pass dev_cradle.shown).  Records what they are about to be told (dev["shown"])."""
+    if steps is None:
+        steps = (KS.SPECS.get(dev.get("kind")) or {}).get("st") or {}
+    st = dev.get("st") if isinstance(dev.get("st"), dict) else {}
+    last = dev.get("shown")
+    if not isinstance(last, dict):
+        last = dev["shown"] = {}
+    moved = False
+    for k, step in steps.items():
+        v, w = st.get(k), last.get(k)
+        num = isinstance(v, (int, float)) and isinstance(w, (int, float)) and not isinstance(v, bool) and not isinstance(w, bool)
+        if (abs(v - w) >= step and v != w) if num else v != w:
+            moved = True
+    if moved:
+        for k in steps:
+            last[k] = st.get(k)
+    return moved
+
+
 def private(dev, key, dflt=None):
     """A private key of the kind's process: dev["proc"][key], else (an older record's) dev["st"][key], else dflt."""
     pr = dev.get("proc")
