@@ -2301,8 +2301,13 @@ def sec_text():
     check(set(T.RESULT) == {"ok", "holding", "cancelled", "stale", "bad", "refused", "precondition", "hold_short",
                             "need_item", "cooldown", "wrong", "locked_out", "nothing", "full", "busy"}
           and T.COUNTED == {"stale", "bad", "refused"}, "text: the fifteen result codes, three counted (CONTROLS 2.7)")
-    check(T.render("x {a} {b.c}", {"a": 1.25}) == "x 1.25 -" if False else T.render("x {a}", {"a": 1.25}) == "x 1.25",
-          "text: a template renders plainly")
+    check(T.render("x {a} {b}", {"a": 1.25}) == "x 1.25 -" and T.render("{a}", {"a": "{b}"}) == "{b}",
+          "text: a template renders plainly (a missing field a dash, a value never formatted again)")
+    try:
+        T.fields_of("bad {a.b}")
+        check(False, "text: a template's field must be a plain name")
+    except ValueError:
+        check(True, "text: a template's field must be a plain name")
 
 
 SECTIONS = [sec_decl, sec_words, sec_sig, sec_budget, sec_offers, sec_refusals, sec_holds, sec_sequences, sec_locks,

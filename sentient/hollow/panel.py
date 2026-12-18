@@ -1556,7 +1556,6 @@ def _compile(cls, t, kind, holds, legacy=False):
     # --- toll, vitals, lamps
     if kind in PM.IN:
         C.toll_kind = kind
-    tk = getattr(t, "toll_kind", None)
     for name, src in t.toll.items():
         if C.toll_kind is None or name not in PM.IN[C.toll_kind]:
             _fail(kind, "toll", "%r is no load input of %s (panel_math.IN)" % (name, kind))
@@ -1572,7 +1571,6 @@ def _compile(cls, t, kind, holds, legacy=False):
                 C.toll_src[name] = (lambda nm: (lambda c: c.v[nm]))(name)
             else:
                 C.toll_src[name] = compile_src(src, C, kind, "toll.%s" % name)
-    del tk
     if t.vit is not None:
         if not t.vit or not set(t.vit) <= set(PM.VITALS):
             _fail(kind, "vit", "rows among %s" % ", ".join(PM.VITALS))
@@ -3289,13 +3287,24 @@ def on_message(D, conn, msg):
 
 
 def focus(D, conn, cell, msg):
-    """hdev_focus {pos, slot, tab}: the view changed - the offers replaced and the newly visible values sent."""
+    """hdev_focus {pos, slot, tab}: the view changed - the offers replaced and the newly visible values sent (a junk
+    place or tab keeps the current one)."""
     off = D.offers.get(id(conn))
     if not isinstance(off, Offer) or off.anchor != tuple(cell):
         return None
+    hive, dev = _at(D, cell)
+    if dev is None:
+        return None
+    k, C = kind_of(dev, D.H, hive)
+    S = struct(C, dev.get("slots", 0), dev.get("var"))
     f = verb_slot(msg.get("slot")) if "slot" in msg else off.focus
-    t = msg.get("tab") if isinstance(msg.get("tab"), str) else off.tab
-    return _live(D, conn, tuple(cell), force=True, focus=f if f is not None else off.focus, tab=t)
+    n = int(dev.get("slots", 0) or 0)
+    if f is None or not (C.holds and 0 <= f < n):
+        f = off.focus
+    t = msg.get("tab")
+    if not isinstance(t, str) or t not in S.tabs:
+        t = off.tab
+    return _live(D, conn, tuple(cell), force=True, focus=f, tab=t)
 
 
 # ====================================================================== an act (CONTROLS 2.7, 2.8, 3.3)
@@ -3387,6 +3396,22 @@ def act(D, conn, msg):
     if not PM.hold_ok(_real(D, D.H) - rec["t0"], rec["need"]):
         return _result(D, conn, cell, rid, a_, slot, "hold_short")
     return _run(D, conn, cell, hive, dev, k, C, a_, slot, rec["arg"], rid)
+
+
+def _row_of(D, conn, hive, band):
+    """A find row as it is now: the page's row for the band, its census record read again."""
+    off = D.offers.get(id(conn))
+    row = None
+    for r in (getattr(off, "rows", None) or ()):
+        if isinstance(r, dict) and r.get("band") == band:
+            row = dict(r)
+            break
+    if row is None:
+        row = {"band": band}
+    rec = (hive.get("census") or {}).get(band) if isinstance(hive.get("census"), dict) else None
+    row["_rec"] = rec if isinstance(rec, dict) else {}
+    row["_nid"] = row["_rec"].get("nid")
+    return row
 
 
 def _dev_pos(dev):
@@ -3614,6 +3639,8 @@ def _run(D, conn, cell, hive, dev, k, C, a, place, arg, rid):
     rt = _rt(D)
     vb = C.verbs.get(a)
     c = Ctx(H, hive, dev, k, C, place, D, p.id, conn)
+    if vb is not None and vb.on == "row":
+        c.row = _row_of(D, conn, hive, arg)            # (a row verb is judged on the row's state now)
     # 6. the precondition, now
     code, text = _precondition(c, vb, a, place, arg)
     if code is not None:
