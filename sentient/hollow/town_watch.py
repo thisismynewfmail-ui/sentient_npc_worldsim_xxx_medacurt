@@ -1322,8 +1322,10 @@ class HollowAvoid(A.Action):
 
 
 @A.register
-class HollowSearch(A.Action):
-    """Out looking for someone who never came home: about where she was last seen, calling her name."""
+class HollowSearch(ROUTE.LegWalk, A.Action):
+    """Out looking for someone who never came home: about where she was last seen, calling her name.  (Through a v2
+    hive's decks leg by leg, as a rescuer walks - and never anywhere inside a hive for a searcher under eighteen: audit
+    C1(b), route.minor_refused.)"""
     name = "hollow_search"
     label = "searching for someone missing"
     group = "safety"
@@ -1345,7 +1347,8 @@ class HollowSearch(A.Action):
             a = random.uniform(0.0, math.tau)
             r = random.uniform(2.0, 14.0)
             goal = nav.nearest_standable(ctx.world, int(c[0] + math.cos(a) * r), int(c[1]), int(c[2] + math.sin(a) * r), 4)
-            if goal and self.go(npc, ctx, goal, near=1.5, max_nodes=5000):
+            if goal and self.go_route(npc, ctx, goal, near=1.5, who={"key": False, "slack_ok": True, "capsule": False},
+                                      fallback_nodes=5000):
                 return True
         return False
 
@@ -1359,7 +1362,7 @@ class HollowSearch(A.Action):
             ctx.shout(npc, line, "shout")
         r = self.move(npc, ctx, dt)
         npc.anim = "walk" if self.mover is not None else "look_around"
-        if r in ("arrived", "stuck"):
+        if r in ("arrived", "stuck", "door", "capsule"):
             if self.t > self.dur or not self._next(npc, ctx):
                 self._done(npc)
                 return "done"
