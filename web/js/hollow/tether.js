@@ -1,4 +1,4 @@
-// Tow tethers, feed tubes, crown cables and memory needles (docs/hollow.md): every rope the Hollow hang on people,
+// Tow tethers, feed tubes, crown cables and memory filaments (docs/hollow.md): every rope the Hollow hang on people,
 // simulated on the chain physics (chain.js) and drawn after everyone has been posed, so each one follows the joints it
 // is fixed to this very frame.
 //
@@ -7,9 +7,12 @@
 //    and snaps taut (its own sound); slung (sling 1) the cord stiffens and a pale grav-field holds her;
 //  * feed tubes (hold.k 'frame'): two glistening tubes from the Lumen Gland to her inner forearms, swaying as she
 //    struggles, dark red pulses running down one and back up the other (as fast as the frame draws: its tile's flow);
-//  * crown cables (crown set; hold.k 'loom': two to the desk's socket, 'wheel': one up to the axle), a green pulse
-//    running along them when the crown commands or punishes;
-//  * memory needles (hold.k 'memory'): ten fine glass needles from the halo down to her scalp.
+//  * crown cables (crown set, and a socket for her device): from the crown to the socket her device's kind declares
+//    (KIND.crown through the hub: a point in the device's frame, the axis along which it follows her - her stall, her
+//    bench, her place on an axle - and how many cables), else the v1 sockets (hold.k 'loom': two to the desk's socket,
+//    'wheel': one up to the axle); a green pulse running along them when the crown commands or punishes;
+//  * memory filaments (hold.k 'memory'): ten fine glass contact filaments from the halo, resting on her hair (audit D4:
+//    never a needle, nothing in her head).
 //
 // Each rope lives in this module's own map (person id + kind; game.js's collar chains are never drawn twice: a person
 // with a collar is theirs), is updated in its own try/catch and is freed when its snapshot field is gone or it has been
@@ -20,7 +23,14 @@ import { clamp } from '../util.js';
 import { hazeU, hazed, camOf, columnUniforms, columnMats, TAU, ease } from './fx.js';
 
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-const RANGE = { lead: 48, feed: 40, crown: 40, needles: 24 };
+const RANGE = { lead: 48, feed: 40, crown: 40, filaments: 24 };
+// the v1 crown sockets (a kind's own KIND.crown wins): `at` in the device's frame (metres from the anchor cell's floor
+// centre, +x its right, -z its facing), `follow` the local axis along which the socket follows her crown, `n` cables
+// (side by side, `spread` apart), `slack` the rope's length for its span, `solids` whether the cables lie over her body
+const CROWN_V1 = {
+  loom: Object.freeze({ at: [0, 0.95, -1.0], follow: null, n: 2, spread: 0.05, slack: 1.2, solids: true }),
+  wheel: Object.freeze({ at: [0, 0.5, 0], follow: 'x', n: 1, spread: 0, slack: 1.08, solids: false }),
+};
 const FREE_S = 3;
 const num = (v, d = 0) => (Number.isFinite(v) ? v : d);
 
@@ -127,9 +137,9 @@ export class Tethers {
     parts[0].translate(0, 0.03, 0); parts[1].translate(0, 0.11, 0.04); parts[2].translate(0, 0.08, 0.085);
     S.gripGeo = mergeBoxes(parts);
     S.gripMat = hazed(new THREE.MeshPhongMaterial({ color: 0x4a463e, specular: 0x5c5a50, shininess: 24 }), U);
-    // the memory loom's needles: hair-fine glass, catching the light
-    S.needleGeo = new THREE.CylinderGeometry(0.0045, 0.0045, 1, 5, 1);
-    S.needleMat = hazed(new THREE.MeshBasicMaterial({ color: 0xc8ecff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false,
+    // the memory loom's contact filaments: hair-fine glass, catching the light
+    S.filGeo = new THREE.CylinderGeometry(0.0045, 0.0045, 1, 5, 1);
+    S.filMat = hazed(new THREE.MeshBasicMaterial({ color: 0xc8ecff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false,
       toneMapped: false, fog: false }), U, null, true);
     S.fieldGeo = new THREE.SphereGeometry(1, 20, 12);
     S.sun = { value: new THREE.Vector3(0.4, 0.8, 0.3).normalize() };
@@ -154,8 +164,8 @@ export class Tethers {
       const kinds = [];
       if (Array.isArray(s.lead) && s.lead.length >= 1 && !s.collar) kinds.push('lead');       // (a collar's chain is game.js's)
       if (h && h.k === 'frame') kinds.push('feed');
-      if (h && s.crown && (h.k === 'loom' || h.k === 'wheel')) kinds.push('crown');
-      if (h && h.k === 'memory') kinds.push('needles');
+      if (h && s.crown && this._crownSpec(h)) kinds.push('crown');
+      if (h && h.k === 'memory') kinds.push('filaments');
       const d = cam && e.pos ? Math.hypot(e.pos[0] - cam.position.x, e.pos[1] - cam.position.y, e.pos[2] - cam.position.z) : num(e.dist, 0);
       for (const kind of kinds) {
         const key = e.id + ':' + kind;
@@ -198,7 +208,7 @@ export class Tethers {
     if (it.kind === 'lead') this._lead(it, e, m, dt, d);
     else if (it.kind === 'feed') this._feed(it, e, m, dt);
     else if (it.kind === 'crown') this._crown(it, e, m, dt);
-    else this._needles(it, e, m, dt);
+    else this._filaments(it, e, m, dt);
   }
 
   // ------------------------------------------------------------------------------------- the tow tether
@@ -382,32 +392,44 @@ export class Tethers {
   }
 
   // ------------------------------------------------------------------------------------- crown cables
+  // the sockets her crown's cables run to: her device kind's (KIND.crown, through the hub), else the v1 ones; null for a
+  // hold no crown cable reaches
+  _crownSpec(h) {
+    let spec = null;
+    try { spec = this.hub && this.hub.crownOf ? this.hub.crownOf(h) : null; } catch (err) { spec = null; }
+    if (spec && Array.isArray(spec.at) && spec.at.length >= 3 && spec.at.every(Number.isFinite)) return spec;
+    return h && typeof h.k === 'string' && Object.prototype.hasOwnProperty.call(CROWN_V1, h.k) ? CROWN_V1[h.k] : null;
+  }
   _crown(it, e, m, dt) {
     const v = this._v, h = e.last.hold, S = this.S;
-    const dev = this._dev(h);
-    if (!dev) { this._hide(it); return; }
+    const dev = this._dev(h), spec = this._crownSpec(h);
+    if (!dev || !spec) { this._hide(it); return; }
     const { c, d, side } = dev;
     const crown = this._crownPt(m, v[0]);
-    const pairs = [];
-    if (h.k === 'loom') {
-      // two cables from the crown to the socket on the desk
+    // the socket in the device's frame (local x along `side`, local -z along the facing d, y up); a following axis takes
+    // her crown's own coordinate along it (her stall along the rail, her bench along the keel, her place on the axle)
+    let lx = num(spec.at[0]), ly = num(spec.at[1]), lz = num(spec.at[2]);
+    const rx = crown.x - c.x, rz = crown.z - c.z;
+    if (spec.follow === 'x') lx = rx * side[0] + rz * side[1];
+    else if (spec.follow === 'z') lz = -(rx * d[0] + rz * d[1]);
+    const sock = v[3].set(c.x + side[0] * lx - d[0] * lz, c.y + ly, c.z + side[1] * lx - d[1] * lz);
+    const n = spec.n === 2 ? 2 : 1;
+    const pairs = it.pairs || (it.pairs = [[new THREE.Vector3(), new THREE.Vector3()], [new THREE.Vector3(), new THREE.Vector3()]]);
+    if (n === 2) {
+      // two cables side by side: apart at the socket, at either side of the crown
       const hs = m.j.head.localToWorld(v[1].set(1, 0, 0)).sub(m.j.head.getWorldPosition(v[2])).normalize().multiplyScalar(0.06);
-      const sock = v[3].set(c.x + d[0] * 1.0, c.y + 0.95, c.z + d[1] * 1.0);
-      pairs.push([v[4].copy(sock).add(v[7].set(side[0] * 0.05, 0, side[1] * 0.05)), v[5].copy(crown).add(hs)]);
-      pairs.push([v[6].copy(sock).sub(v[7].set(side[0] * 0.05, 0, side[1] * 0.05)), crown.clone().sub(hs)]);
-    } else {
-      // one cable up to the dynamo's axle, at her place along it
-      const ax = v[3].set(c.x, c.y + 0.5, c.z);
-      const t = (crown.x - ax.x) * side[0] + (crown.z - ax.z) * side[1];
-      pairs.push([v[4].set(ax.x + side[0] * t, ax.y, ax.z + side[1] * t), crown]);
-    }
-    if (!it.chains.length || it.chains.length !== pairs.length) {
+      const sp = num(spec.spread, 0.05);
+      pairs[0][0].set(sock.x + side[0] * sp, sock.y, sock.z + side[1] * sp); pairs[0][1].copy(crown).add(hs);
+      pairs[1][0].set(sock.x - side[0] * sp, sock.y, sock.z - side[1] * sp); pairs[1][1].copy(crown).sub(hs);
+    } else { pairs[0][0].copy(sock); pairs[0][1].copy(crown); }
+    if (!it.chains.length || it.chains.length !== n) {
       this._dropRopes(it);
       it.cu = { uTime: { value: 0 }, uGlow: { value: 0 }, uPulse: { value: 0 }, uLight: S.light, uSunDir: S.sun, uHzHaze: S.U.uHaze, uHzColor: S.U.uFogColor };
       const mat = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: TUBE_VERT, fragmentShader: CABLE_FRAG, uniforms: it.cu, toneMapped: false, fog: false });
       it.mats.push(mat);
-      for (const [a, b] of pairs) {
-        const L = a.distanceTo(b) * (h.k === 'loom' ? 1.2 : 1.08) + 0.1;
+      const slack = Math.max(1.02, Math.min(1.6, num(spec.slack, 1.1)));
+      for (let i = 0; i < n; i++) {
+        const L = pairs[i][0].distanceTo(pairs[i][1]) * slack + 0.1;
         it.chains.push(new Chain(this.group, this.game.world, L, 12, null, { look: 'tube', thick: 0.013, sides: 5, mat, name: 'crown-cable', collide: false, bend: 0.6, drag: 0.7 }));
       }
     }
@@ -417,15 +439,16 @@ export class Tethers {
     it.cu.uTime.value = this.time;
     it.cu.uGlow.value = clamp(num(cr[0], 1));
     it.cu.uPulse.value += (pulse - it.cu.uPulse.value) * Math.min(1, dt * 4);
-    const solids = h.k === 'loom' ? this._body(it, m, true) : null;
-    it.chains.forEach((ch, i) => {
-      const [a, b] = pairs[i];
+    const solids = spec.solids ? this._body(it, m, true) : null;
+    it.sock = sock.toArray(it.sock || []);
+    for (let i = 0; i < n; i++) {
+      const ch = it.chains[i], a = pairs[i][0], b = pairs[i][1];
       const span = a.distanceTo(b);
       if (span * 1.04 > ch.L) ch.setLength(span * 1.04);
       ch.mesh.visible = true;
       if (solids) ch.solids = solids;
       ch.update(dt, a, b);
-    });
+    }
   }
   _crownPt(m, out) {
     if (m.crownPoint) { try { if (m.crownPoint(out)) return out; } catch (err) { /* below */ } }
@@ -445,8 +468,10 @@ export class Tethers {
     }
   }
 
-  // ------------------------------------------------------------------------------------- memory needles
-  _needles(it, e, m, dt) {
+  // ------------------------------------------------------------------------------------- memory filaments
+  // ten fine contact filaments from the halo resting on her hair: each from its place on the ring straight above its
+  // point on her scalp's crown (the top of her head: never into it)
+  _filaments(it, e, m, dt) {
     const S = this.S, v = this._v, h = e.last.hold;
     const dev = this._dev(h);
     if (!dev) { this._hide(it); return; }
@@ -455,7 +480,7 @@ export class Tethers {
     const N = 10;
     if (!it.chains.length) {
       for (let i = 0; i < N; i++) {
-        it.chains.push(new Chain(this.group, this.game.world, 0.5, 7, null, { look: 'segments', geo: S.needleGeo, mat: S.needleMat, name: 'memory-needle',
+        it.chains.push(new Chain(this.group, this.game.world, 0.5, 7, null, { look: 'segments', geo: S.filGeo, mat: S.filMat, name: 'memory-filament',
           collide: false, gravity: 0.6, drag: 0.5, bend: 0.95, iters: 8, sleep: true }));
       }
     }
@@ -522,8 +547,8 @@ export class Tethers {
     const S = this.S;
     this.S = null;
     if (!S) return;
-    for (const g of [S.sinewGeo, S.gripGeo, S.needleGeo, S.fieldGeo]) g.dispose();
-    for (const m of [S.sinewMat, S.gripMat, S.needleMat]) m.dispose();
+    for (const g of [S.sinewGeo, S.gripGeo, S.filGeo, S.fieldGeo]) g.dispose();
+    for (const m of [S.sinewMat, S.gripMat, S.filMat]) m.dispose();
   }
 }
 

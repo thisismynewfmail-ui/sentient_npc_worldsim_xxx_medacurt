@@ -1,27 +1,51 @@
 // The Hollow in the browser (docs/hollow.md): one hub the game creates, owning every part of the alien faction's look -
-// the devices drawn from their `hdev` tiles (devices.js), the device panel (devpanel.js), the harrow-ship and its beam
-// (ufo.js), tow tethers, feed tubes, crown cables and memory needles on the chain physics (tether.js), and the effects and
-// sounds (fx.js).  The true form of an alien and the device poses are person.js's (alien.js, poses.js).
+// the devices drawn from their `hdev` tiles (devices.js), the crowd of stand-ins and far captives (standins.js), the
+// device panel (devpanel.js), the harrow-ship and its beam (ufo.js), tow tethers, feed tubes, crown cables and memory
+// filaments on the chain physics (tether.js), and the effects and sounds (fx.js). The true form of an alien and the
+// device poses are person.js's (alien.js, poses.js; every kind's own pose module through poses_all.js).
 //
 // game.js calls: update(dt, camera) every frame after the people are posed, onDeviceState(m) for 'hdev_state',
 // openPanel(m) for 'hdev_open', closePanel(m) for 'hdev_close', rejoin() after a reconnect, onFx(m) for every 'hollow_*'
 // fx, onMsg(m) for 'hollow' messages, dispose() on stop.
+// entities.js asks: kick routing (kick, kickAt), the device's extras for a hold (holdExtras), where a carried hold's slot
+// is (carriedFrame), a kind's crowd radius (crowdRadius), where and how an alien works at a device (serviceTarget).
 // Every part runs in its own try/catch: one failing never stops the frame or the others.
-import { DeviceVisuals } from './devices.js';
+import * as THREE from 'three';
+import * as DV from './devices.js';
 import { devicePanel } from './devpanel.js';
 import { UfoView } from './ufo.js';
 import { Tethers } from './tether.js';
 import { HollowFx } from './fx.js';
+import { Standins, standinSpec, CROWD_R } from './standins.js';
+import { KICKS } from './poses_all.js';
+
+const keyOf = (p) => Math.floor(p[0]) + ',' + Math.floor(p[1]) + ',' + Math.floor(p[2]);
+const okAt = (a) => Array.isArray(a) && a.length >= 3 && Number.isFinite(+a[0]) && Number.isFinite(+a[1]) && Number.isFinite(+a[2]);
+const H = 128;                                               // chunk height (world.js)
+// the effects that move the people they reach (integration 3.5's kick column): by the device at `pos` (every slot, or the
+// slot named), by a person (`nid`), or the hushed within hearing (the Carillon's peal)
+const FX_KICK = { hollow_arc: 'jolt', hollow_startle: 'start', hollow_strike: 'stutter', hollow_scream: 'scream' };
+const HEAR_BELL = 120;
 
 export class Hollow {
   constructor(game) {
     this.game = game;
     this._errs = new Set();
-    this.devices = this._make(() => new DeviceVisuals(game, this));
+    this.devices = this._make(() => new DV.DeviceVisuals(game, this));
+    this.standins = this._make(() => new Standins(game, this, { uniforms: this.devices && this.devices.U }));
     this.ufos = this._make(() => new UfoView(game, this));
     this.tethers = this._make(() => new Tethers(game, this));
     this.fx = this._make(() => new HollowFx(game, this));
-    this.parts = [this.devices, this.ufos, this.tethers, this.fx].filter(Boolean);
+    this.parts = [this.devices, this.standins, this.ufos, this.tethers, this.fx].filter(Boolean);
+    // each device tile's looks and seat frames as the server sent them (lk, g), until the device manager keeps them on its
+    // own records (CLIENT 3.2): it rewrites a chunk's tile without them
+    this._tiles = new Map();
+    this._cf = { p: new THREE.Vector3(), yaw: 0 };
+    this._sv = new THREE.Vector3();
+    try {
+      this._offChunk = game && game.on ? game.on('chunk', (c) => this._chunkTiles(c)) : null;
+      if (game && game.world && game.world.chunks) for (const c of game.world.chunks.values()) this._chunkTiles(c);
+    } catch (e) { this._fail('tiles', e); }
   }
 
   _make(fn) {
@@ -43,6 +67,7 @@ export class Hollow {
   }
 
   onDeviceState(m) {
+    try { if (m && okAt(m.pos)) this._keepTile(keyOf(m.pos), m.gone ? null : m.tile); } catch (e) { this._fail('tile', e); }
     try { if (this.devices && this.devices.onState) this.devices.onState(m); } catch (e) { this._fail('state', e); }
     try {
       const w = this.game.ui.find('hdev');
@@ -85,6 +110,7 @@ export class Hollow {
       if (!p.onFx) continue;
       try { p.onFx(m); } catch (e) { this._fail('fx', e); }
     }
+    try { this._fxKicks(m); } catch (e) { this._fail('fx kick', e); }
   }
 
   onMsg(m) {
@@ -105,10 +131,152 @@ export class Hollow {
     return this.ufos && this.ufos.makeModel ? this.ufos.makeModel(snap) : null;
   }
 
+  // ------------------------------------------------------------------------------------------- the people in devices
+  // a device kind's KIND v2 entry (seats, pose, standin, lod, carried, slotFrame, hx, crown, service), when the device
+  // manager offers it (devices.js kindDef), else null - the 14 v1 kinds' stand-ins have their own table (standins.js)
+  kindDef(kind) {
+    try { return typeof DV.kindDef === 'function' && typeof kind === 'string' ? DV.kindDef(kind) || null : null; } catch (e) { return null; }
+  }
+  // the device a hold is in (as the device manager knows it), or null
+  devOf(hold) {
+    const D = this.devices;
+    if (!hold || !okAt(hold.at) || !D) return null;
+    if (D.devAt) return D.devAt(Math.floor(hold.at[0]), Math.floor(hold.at[1]), Math.floor(hold.at[2]));
+    return D.devs && D.devs.get ? D.devs.get(keyOf(hold.at)) || null : null;
+  }
+  // where a live occupant changes from her full model to the crowd (her kind's lod.crowd; CLIENT 3.4: 28, rows 20, ...)
+  crowdRadius(hold) {
+    const dev = this.devOf(hold);
+    if (!dev) return CROWD_R;
+    const S = this.standins;
+    return S && S._spec ? S._spec(dev.kind).crowd : standinSpec(dev.kind, this.kindDef(dev.kind)).crowd;
+  }
+  // the device's per-slot extras for a hold (hold extras, CLIENT 4.5: filled by its kind's hx in its frame, reused), or null
+  holdExtras(hold) {
+    const dev = this.devOf(hold);
+    const hx = dev && Array.isArray(dev.hx) ? dev.hx[Math.max(0, Math.min(15, +hold.s | 0))] : null;
+    return hx && typeof hx === 'object' ? hx : null;
+  }
+  // a carried hold (the wheel, the boom, the floor, the docked car): its slot's place and yaw this frame, from the kind's
+  // slotFrame, when the device is built - outPos (a Vector3 or [x, y, z]) and outRot.y (the yaw); false otherwise (the
+  // snapshot's place, as today)
+  carriedFrame(hold, outPos, outRot) {
+    const dev = this.devOf(hold);
+    if (!dev || !dev.vis) return false;
+    const K = this.kindDef(dev.kind);
+    if (!K || !K.carried || typeof K.slotFrame !== 'function') return false;
+    const f = this._cf;
+    f.yaw = NaN;
+    try { K.slotFrame(this.devices, dev, Math.max(0, Math.min(15, +hold.s | 0)), f); } catch (e) { this._fail('slotFrame ' + dev.kind, e); return false; }
+    const p = f.p;
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z) || !Number.isFinite(f.yaw)) return false;
+    if (Array.isArray(outPos)) { outPos[0] = p.x; outPos[1] = p.y; outPos[2] = p.z; } else if (outPos && outPos.set) outPos.set(p.x, p.y, p.z);
+    if (outRot) outRot.y = f.yaw;
+    return true;
+  }
+  // the crown cables' sockets for a crowned hold: the kind's own (KIND.crown), or null (tether.js keeps the v1 ones)
+  crownOf(hold) {
+    const dev = this.devOf(hold);
+    const K = dev ? this.kindDef(dev.kind) : null;
+    return K && K.crown && typeof K.crown === 'object' ? K.crown : null;
+  }
+  // where and how an alien works at a device (CLIENT 7.1): KIND[k].service[job] (else its `_`, else the tend style at the
+  // device's middle) - its point turned into the world by the device's frame, then into the alien's own (out.fwd, out.up
+  // from her feet, out.side to her right, metres), with the style and the prop; null when the device is unknown
+  serviceTarget(tend, e, out) {
+    if (!tend || typeof tend !== 'object' || !okAt(tend.at) || !e || !e.pos) return null;
+    const dev = this.devOf(tend);
+    if (!dev) return null;
+    const K = this.kindDef(typeof tend.k === 'string' ? tend.k : dev.kind);
+    const svc = K && K.service && typeof K.service === 'object' ? K.service : null;
+    const row = svc ? (typeof tend.j === 'string' && Object.prototype.hasOwnProperty.call(svc, tend.j) ? svc[tend.j] : svc._) : null;
+    const w = this._sv, o = out || {};
+    if (Array.isArray(row) && Array.isArray(row[1]) && row[1].length >= 3 && row[1].every(Number.isFinite)) {
+      const yaw = -(((+dev.f | 0) % 4) + 4) % 4 * Math.PI / 2, c = Math.cos(yaw), s = Math.sin(yaw), q = row[1];
+      w.set(dev.pos[0] + 0.5 + q[0] * c + q[2] * s, dev.pos[1] + q[1], dev.pos[2] + 0.5 - q[0] * s + q[2] * c);
+      o.style = typeof row[0] === 'string' ? row[0] : 'tend';
+      o.prop = typeof row[2] === 'string' ? row[2] : null;
+    } else {
+      if (dev.mid && Number.isFinite(dev.mid.x)) w.copy(dev.mid); else w.set(dev.pos[0] + 0.5, dev.pos[1] + 1, dev.pos[2] + 0.5);
+      o.style = 'tend'; o.prop = null;
+    }
+    const ay = e.obj && Number.isFinite(e.obj.rotation.y) ? e.obj.rotation.y : 0;
+    const dx = w.x - e.pos[0], dy = w.y - e.pos[1], dz = w.z - e.pos[2];
+    o.fwd = -dx * Math.sin(ay) - dz * Math.cos(ay);           // (a model faces -z at yaw 0)
+    o.side = dx * Math.cos(ay) - dz * Math.sin(ay);
+    o.up = dy;
+    return o;
+  }
+
+  // ------------------------------------------------------------------------------------------- kicks
+  // a short imposed motion for a person (her id): entities.js puts it into her hold for KICK_S seconds (poses.js KICKS)
+  kick(id, name) {
+    if (!KICKS.includes(name)) return false;
+    const E = this.game && this.game.entities;
+    return !!(E && E.kick && E.kick(id, name));
+  }
+  // a kick for the occupants of the device at pos (one slot, or every slot when slot is null): the live ones and the
+  // stand-ins alike
+  kickAt(pos, slot, name) {
+    if (!KICKS.includes(name) || !okAt(pos)) return 0;
+    const key = keyOf(pos), E = this.game && this.game.entities;
+    let n = 0;
+    if (E && E.map) {
+      for (const e of E.map.values()) {
+        const h = e && e.last && e.last.hold;
+        if (!h || !okAt(h.at) || keyOf(h.at) !== key) continue;
+        if (slot !== null && slot !== undefined && (+h.s | 0) !== (slot | 0)) continue;
+        if (E.kick && E.kick(e.id, name)) n++;
+      }
+    }
+    if (this.standins) n += this.standins.kickAt(key, slot, name);
+    return n;
+  }
+  _fxKicks(m) {
+    if (!m || typeof m.kind !== 'string') return;
+    if (Object.prototype.hasOwnProperty.call(FX_KICK, m.kind) && okAt(m.pos)) {
+      this.kickAt(m.pos, m.kind === 'hollow_startle' && Number.isFinite(+m.slot) ? +m.slot : null, FX_KICK[m.kind]);
+    } else if (m.kind === 'hollow_heart' && m.what === 'shock' && okAt(m.pos)) this.kickAt(m.pos, null, 'beat');
+    else if (m.kind === 'hollow_capsule' && m.nid !== undefined && m.nid !== null) this.kick(m.nid, 'launch');
+    else if (m.kind === 'hollow_peal' && okAt(m.pos)) {
+      // the hushed within hearing turn toward the bells (a Carillon call: her snapshot's `called`)
+      const E = this.game && this.game.entities;
+      if (!E || !E.map) return;
+      for (const e of E.map.values()) {
+        const s = e && e.last;
+        if (!s || !s.called || !e.pos) continue;
+        if (Math.hypot(e.pos[0] - m.pos[0], e.pos[1] - m.pos[1], e.pos[2] - m.pos[2]) <= HEAR_BELL && E.kick) E.kick(e.id, 'bell');
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------------------------------- tile looks and seats
+  _keepTile(key, t) {
+    if (!t || typeof t !== 'object') { this._tiles.delete(key); return; }
+    const v = Number.isFinite(Number(t.v)) ? Math.floor(Number(t.v)) : 0, was = this._tiles.get(key);
+    if (was && was.v > v) return;
+    const lk = Array.isArray(t.lk) ? t.lk.slice(0, 16) : null, g = t.g && typeof t.g === 'object' ? t.g : null;
+    if (!lk && !g) { if (was) was.v = v; return; }
+    this._tiles.set(key, { v, lk: lk || (was && was.lk) || null, g: g || (was && was.g) || null });
+  }
+  _chunkTiles(c) {
+    if (!c || !c.tiles || !Number.isFinite(c.cx) || !Number.isFinite(c.cz)) return;
+    for (const k in c.tiles) {
+      const t = c.tiles[k];
+      if (!t || t.type !== 'hdev' || (!t.lk && !t.g)) continue;
+      const i = +k, y = i % H, col = (i - y) / H;
+      this._keepTile((c.cx * 16 + (col >> 4)) + ',' + y + ',' + (c.cz * 16 + (col & 15)), t);
+    }
+  }
+  tileLooks(key) { const t = this._tiles.get(key); return t ? t.lk : null; }
+  tileGeom(key) { const t = this._tiles.get(key); return t ? t.g : null; }
+
   dispose() {
     for (const p of this.parts) {
       try { if (p.dispose) p.dispose(); } catch (e) { this._fail('dispose', e); }
     }
     this.parts = [];
+    try { if (this._offChunk) this._offChunk(); } catch (e) { this._fail('dispose tiles', e); }
+    this._tiles.clear();
   }
 }

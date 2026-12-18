@@ -2,8 +2,17 @@
 // with models, per-position lighting, name tags and speech bubbles - and the Hollow's harrow-ships (type 'ufo', their
 // model made by the Hollow hub, game.hollow: docs/hollow.md), the captives their devices hold (hold: the figure turned for
 // the pose, the wheel's walk in place) and the green name tags of the Hollow in their true form.
+//
+// A held captive (CLIENT 4.4, 4.5): her hold as the model poses it is composed here each frame - the snapshot's own
+// fields, her device's per-slot extras (hub.holdExtras) and a kick the hub routed to her (its name and age, for
+// KICK_S) - in one object kept on her entity (e._hold); a carried hold (the wheel, the boom, the floor, the car) places
+// her at her slot's frame (hub.carriedFrame) rather than her snapshot's place, name tag and bubble with her; farther than
+// her kind's crowd radius (hub.crowdRadius, with 4 m of hysteresis) her model is hidden and posed only every 8th frame,
+// and the hub's crowd draws her (e._crowd) - her model shows again only once it has been posed (e._shown), so exactly one
+// figure draws her. An alien at work at a device gets where and how it works (s.tendT: hub.serviceTarget).
 import * as THREE from 'three';
 import { HumanModel, CreatureModel, makeItemMesh } from './models.js';
+import { holdLying, KICKS, KICK_S } from './hollow/poses.js';
 import { h, clamp, lerp, lerpAngle, titleCase } from './util.js';
 import { topHeight, T } from './shapes.js';
 import { lineClear } from './sight.js';
@@ -660,8 +669,15 @@ export class Entities {
     if (st.s && st.s.disp && this.game.displays) this.game.displays.place(e, st, rdt);   // held in a Display Stand's field (display.js)
     // held in one of the Hollow's devices: the figure turned where its pose needs it (on its side in the cradle, reclined
     // in the sling: hollow/poses.js through the model) - and put back once the hold ends
-    const hold = holdOf(st.s);
+    const raw = holdOf(st.s), hub = this.game.hollow;
+    const hold = raw ? this._composeHold(e, raw, hub, now) : null;
+    if (!hold && (e._crowd || e._shown !== undefined)) { e._crowd = false; e._shown = undefined; if (e.model && e.model.group) e.model.group.visible = true; }
     if (hold || e.holdM) this._holdPlace(e, hold, rdt);
+    // a carried hold: her slot's frame on the moving device, not the snapshot's place
+    if (hold && hub && hub.carriedFrame) {
+      const cp = e._cp || (e._cp = [0, 0, 0]), cr = e._cr || (e._cr = { y: 0 });
+      if (hub.carriedFrame(hold, cp, cr)) { st.pos = cp; st.yaw = cr.y; }
+    }
     // the gait follows the ground speed actually drawn (smoothed): legs move when, and as fast as, the body does
     const prev = e.drawnAt;
     let gv = 0;
@@ -677,7 +693,16 @@ export class Entities {
     e.obj.rotation.y = st.yaw;
     const dist = Math.hypot(st.pos[0] - cam.x, st.pos[1] - cam.y, st.pos[2] - cam.z);
     e.dist = dist;
+    // far from the camera a held captive is drawn by the crowd (its radius per kind, 4 m of hysteresis)
+    if (hold) {
+      const R = hub && hub.crowdRadius ? hub.crowdRadius(hold) : 28;
+      if (!e._crowd && dist > R + 4) { e._crowd = true; e._shown = false; }
+      else if (e._crowd && dist <= R) e._crowd = false;
+    }
     if (!e.model) return null;
+    // (held: her model shows only once posed in her hold, and not while the crowd draws her)
+    const fresh = !!hold && !e._crowd && !e._shown;
+    if (hold && e.model.group) e.model.group.visible = !e._crowd && !!e._shown;
     // light at the entity
     const daylight = this.game.env ? this.game.env.daylight : 1;
     const bright = this.game.env && this.game.env.clock && this.game.env.clock.bright_night;
@@ -706,8 +731,9 @@ export class Entities {
     // out of view (not even close by), likewise every fourth frame
     const far = dist > 36;
     const unseen = !far && dist > 4 && this._frustum && !this._frustum.intersectsSphere(_sph.set(_v3.set(st.pos[0], st.pos[1] + 1, st.pos[2]), 1.4));
-    if (far && frame % 3 !== (e.id.length % 3)) return null;
-    if (unseen && frame % 4 !== (e.id.length % 4)) return null;
+    if (far && frame % 3 !== (e.id.length % 3) && !fresh) return null;
+    if (unseen && frame % 4 !== (e.id.length % 4) && !fresh) return null;
+    if (e._crowd && frame % 8 !== (e.id.length % 8)) return null;          // (hidden for the crowd: kept fresh, now and then)
     const adt = Math.min(0.3, e.animDt);
     e.animDt = 0;
     const ctx = { worldPos: new THREE.Vector3(st.pos[0], st.pos[1], st.pos[2]), far, dist,
@@ -722,10 +748,34 @@ export class Entities {
         }
         return hgt === null ? 0 : hgt - st.pos[1];
       } };
-    // (walking in place on the Hollow's wheel: the gait runs at its step speed while the body stays put)
+    // (walking in place on the Hollow's wheel: the gait runs at its step speed while the body stays put; held, the model
+    // poses the composed hold; at work at a device, an alien gets its service target)
     const wheel = hold && hold.k === 'wheel' ? (Number.isFinite(hold.sp) ? hold.sp : 1.1) : null;
-    e.model.update(adt, Object.assign({}, s, { speed: wheel ?? e.speed, yaw: st.yaw, speech: this.speech.has(e.id) ? 1 : 0 }), ctx);
+    const tendT = s.tend && hub && hub.serviceTarget ? hub.serviceTarget(s.tend, e, e._tendT || (e._tendT = {})) : null;
+    e.model.update(adt, Object.assign({}, s, { speed: wheel ?? e.speed, yaw: st.yaw, speech: this.speech.has(e.id) ? 1 : 0 },
+      hold ? { hold } : null, tendT ? { tendT } : null), ctx);
+    if (hold && !e._crowd) { e._shown = true; if (e.model.group) e.model.group.visible = true; }
     return st;
+  }
+
+  // her hold as the model poses it: the snapshot's fields, her device's extras for her slot, a kick routed to her (its
+  // name and its age for KICK_S seconds) - into one object kept on her entity (keys she no longer has are cleared)
+  _composeHold(e, raw, hub, now) {
+    const H = e._hold || (e._hold = {});
+    const hx = hub && hub.holdExtras ? hub.holdExtras(raw) : null;
+    for (const k in H) if (H[k] !== undefined && !Object.prototype.hasOwnProperty.call(raw, k) && !(hx && Object.prototype.hasOwnProperty.call(hx, k))) H[k] = undefined;
+    if (hx) for (const k in hx) if (Object.prototype.hasOwnProperty.call(hx, k) && !Object.prototype.hasOwnProperty.call(raw, k)) H[k] = hx[k];
+    for (const k in raw) if (Object.prototype.hasOwnProperty.call(raw, k)) H[k] = raw[k];
+    if (e._kick && now - e._kickT < KICK_S) { H.kick = e._kick; H.ka = now - e._kickT; } else { H.kick = null; H.ka = -1; e._kick = null; }
+    return H;
+  }
+
+  // a short imposed motion for a held person (hub.kick): its name and when it began (poses.js KICKS)
+  kick(id, name) {
+    const e = this.map.get(id);
+    if (!e || !KICKS.includes(name)) return false;
+    e._kick = name; e._kickT = performance.now() / 1000;
+    return true;
   }
 
   // a held captive's figure turned for her device's pose, every frame of the hold; when it ends (or another look's model
@@ -851,9 +901,10 @@ export class Entities {
       const hgt = s.type === 'npc' ? (this.apps.get(e.id)?.h || 1.7) : s.type === 'creature' ? (s.h || 1) * (s.size || 1) : 0.4;
       const rad = s.type === 'npc' ? 0.38 : s.type === 'creature' ? Math.max(0.25, (s.w || 0.4) * (s.size || 1)) : 0.3;
       // anyone lying down (dead, passed out, asleep, sunk to the floor) is picked as a low, wide shape on the ground; held
-      // in a device of the Hollow, only lying in a berth or curled in a cradle (out cold in a frame, she still stands)
+      // in a device of the Hollow, only in a lying hold (poses.js holdLying: a berth, a cradle, a bed...; out cold in a
+      // frame, she still stands)
       const hold = holdOf(s);
-      const lying = !s.disp && (hold ? hold.k === 'berth' || hold.k === 'cradle'
+      const lying = !s.disp && (hold ? holdLying(hold)
         : !!(s.dead || s.uncon || s.sleep || s.anim === 'faint' || s.anim === 'unconscious' || (s.type === 'creature' && s.anim === 'sleep')));
       const t = rayCapsule(origin, dir, e.pos, hgt, rad, lying);
       if (t !== null && t <= maxDist && (!best || t < best.t)) best = { e, t };
@@ -862,8 +913,8 @@ export class Entities {
   }
 }
 
-// a captive held in one of the Hollow's devices (snapshot hold, docs/hollow.md), or null (hollow/poses.js holdOf, kept
-// here: entities.js imports nothing of the Hollow's)
+// a captive held in one of the Hollow's devices (snapshot hold, docs/hollow.md), or null (people only: hollow/poses.js
+// holdOf takes any snapshot)
 function holdOf(s) {
   return s && s.type === 'npc' && !s.dead && !s.disp && s.hold && typeof s.hold === 'object' && typeof s.hold.k === 'string' ? s.hold : null;
 }
