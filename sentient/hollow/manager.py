@@ -20,6 +20,7 @@ import json
 import math
 import os
 import random
+import secrets
 import time
 from concurrent.futures import wait as cf_wait
 
@@ -30,13 +31,15 @@ from ..items import items as I
 from ..persist import writer
 from ..life.memory import GAME_HOUR, GAME_DAY
 from ..life.npc import NPC
+from ..world.chunk import H as CHUNK_H
 from . import CASTES, CREW, DOCTRINES, TARGET_SEX, ADULT, target_ok, is_hollow, held_kind, player_hidden, pen_room
 from . import lore as LORE
 from . import units as U
 from . import site as SITE
 from . import route as ROUTE
-from .stamp import Stamper, compile_hive, compile_hive2, transform
+from .stamp import Stamper, ChunkWrites, compile_hive, compile_hive2, transform, world_meta
 from .devices import Devices, KINDS
+from .dev_maw import band_record
 
 ACTIVE_R = 72.0                 # the hive's people come into the world this close to the player (as everyone: npcs.ACTIVE_RADIUS)
 HIVE_EXTRA = 40                 # a hive's people may fill the world this far past npcs.MAX_ACTIVE (nearest first): a big hive
@@ -61,10 +64,35 @@ FOUND_BUDGET = 0.004            # game-thread seconds a tick for founding jobs (
 RESTORE_NEAR = 220.0            # at load, a v2 hive farther than its reach + this from the player gets its plan from a worker
 NEW_GEN = 2                     # the generator new hives grow from: 2, the three-deck factory (hive_gen2); a hive saved
                                 # without "gen" is a v1 hive (hive_gen, frozen) and keeps it
+PLAN_R = 220.0                  # the browser has a v2 hive's plan message from its join on, and from when the player first
+                                # comes this near (horizontally, from the hive's centre) to one founded or restored later
+BUD_STEP = 0.05                 # a growth's progress reaches the browser in steps of this (send_bud)
+LEVELS_EVERY = 2.0              # real seconds between two looks at the levels message (P-2) while the player is near
+EDITS_MAX = 256                 # block writes a hive keeps queued for chunks not loaded (place_blocks; integration G-19)
+ADMIN_KEY_FILE = "hollow_admin.key"     # the tools API's key, in the world's own folder (never in the repository)
 
 
 def _cap(s):
     return s[:1].upper() + s[1:] if s else s
+
+
+def _along(pts, dock):
+    """Metres along a polyline (cell centres) from its first point to its point nearest the dock cell's centre - a
+    station's `s` in the plan message (integration P-1 (c)).  Distances are the same in the hive's frame and the world's."""
+    c = (float(dock[0]) + 0.5, float(dock[1]) + 0.5, float(dock[2]) + 0.5)
+    best, run = None, 0.0
+    for i in range(len(pts) - 1):
+        a, b = pts[i], pts[i + 1]
+        ab = [float(b[k]) - float(a[k]) for k in range(3)]
+        l2 = sum(v * v for v in ab)
+        t = 0.0 if l2 <= 1e-12 else max(0.0, min(1.0, sum((c[k] - float(a[k])) * ab[k] for k in range(3)) / l2))
+        q = [float(a[k]) + ab[k] * t for k in range(3)]
+        d = math.dist(q, c)
+        ln = math.sqrt(l2)
+        if best is None or d < best[0] - 1e-9:
+            best = (d, run + ln * t)
+        run += ln
+    return round(best[1], 2) if best is not None else 0.0
 
 
 def _vec(p):
@@ -92,7 +120,17 @@ class HollowManager:
                                     # on and the next one tried use the same
         self.rng = random.Random(hash64(session.seed, "hollow"))
         self.stamper = Stamper(session)
+        session.chunk_hooks.append(self._on_chunk)      # (after the stamp's safety net, before the devices push their tiles)
         self.devices = Devices(self)
+        self._plans_out = set()     # hids whose plan message the browsers have had since the last join (plan_msg)
+        self._buds = {}             # (hid, alcove id) -> the last growth step sent (send_bud)
+        self._levels = {}           # hid -> the last levels message sent (P-2)
+        self._levels_t = -1e9
+        self.admin_key = secrets.token_hex(16)      # the tools API's key (G-14: admin only) - kept in the world's folder
+        try:
+            writer.write_bytes(os.path.join(session.dir, ADMIN_KEY_FILE), self.admin_key.encode("ascii"))
+        except Exception:
+            errors.report("the Hollow: writing the tools API's key")
         self._t1 = -1e9
         self._beat = {}             # hid -> clock time of its last beat
         self._cantor = {}           # hid -> clock time of its Cantor's last decision
@@ -172,6 +210,28 @@ class HollowManager:
         if not b:
             return math.hypot(pos[0] - hive["x"], pos[2] - hive["z"]) <= HIVE_R
         return b[0] - pad <= pos[0] <= b[2] + 1 + pad and b[1] - pad <= pos[2] <= b[3] + 1 + pad
+
+    def follow_hold(self, n, pos):
+        """Audit C1(c): where a follower under ADULT waits instead of following toward `pos` - None when she may follow
+        (route.follow_hold: grown, or pos clear of every hive and MINOR_PAD round it).  npcs.py's party catch-up and
+        teleports and the Follow action read it."""
+        try:
+            return ROUTE.follow_hold(self, n, pos)
+        except Exception:
+            errors.report("the Hollow: where a young follower waits", who=getattr(n, "id", None))
+            return None
+
+    def minor_place(self, n, pos):
+        """Audit C1: someone under ADULT about to be put down at `pos` (a teleport, a catch-up): None when pos is clear of
+        every hive (MINOR_PAD round it), else the hive's gate spot to put her at instead."""
+        try:
+            if not ROUTE._young(n):
+                return None
+            h = ROUTE.minor_hive(self, pos)
+            return ROUTE.gate_spot(self, h) if h is not None else None
+        except Exception:
+            errors.report("the Hollow: where a young person is put down", who=getattr(n, "id", None))
+            return None
 
     def deck_of(self, hive, pos):
         """0 the surface, 1-3 a v2 hive's decks below (by height; a v1 hive's deck below is 1)."""
@@ -358,7 +418,37 @@ class HollowManager:
         plan = self._plan(hive)
         writes = self._compile(hive, plan)
         self.stamper.publish(hive["id"], writes)
+        self._heal2(hive, plan)
         return writes
+
+    def _heal2(self, hive, plan):
+        """A v2 hive saved before its record kept them: the consoles map (from the plan meta), the grown list, the queue of
+        block writes."""
+        if int(hive.get("gen", 1) or 1) < 2 or not isinstance(plan, dict):
+            return
+        if not isinstance(hive.get("consoles"), dict):
+            hive["consoles"] = self._consoles_of(hive, plan)
+        if not isinstance(hive.get("grown"), list):
+            hive["grown"] = []
+        if not isinstance(hive.get("edits"), list):
+            hive["edits"] = []
+
+    def _consoles_of(self, hive, plan, to_world=None):
+        """hive["consoles"] (integration N-4, G-15): "x,y,z" (a world cell - a console socket LAYOUT keeps within 7 m of a
+        standing cell, or a device's anchor) -> the id of the device it works, for every console of a device in the record
+        (a placement the hive has not built, or of a kind the game has no device for, has none until it grows)."""
+        if to_world is None:
+            to_world, _ = transform(hive, plan)
+        devs = hive.get("devices") or {}
+        out = {}
+        for c in plan.get("consoles") or ():
+            did = "%s:%s" % (hive["id"], c.get("dev"))
+            cell = c.get("cell")
+            if did not in devs or not cell:
+                continue
+            X, Y, Z = to_world(int(cell[0]), int(cell[1]), int(cell[2]))
+            out["%d,%d,%d" % (X, Y, Z)] = did
+        return out
 
     def _restore_later(self, hive):
         """A saved v2 hive's plan and stamp at load from a worker (layout.md 17.4): until they come, its people out of the
@@ -399,6 +489,7 @@ class HollowManager:
                     self.plans[hid] = r["meta"]
                     writes = r["writes"]
                     self.stamper.publish(hid, writes)
+                    self._heal2(hive, r["meta"])
                 w = self.s.world
                 self.stamper.queue_loaded([k for k in writes if k in w.chunks])
             except Exception:
@@ -602,6 +693,8 @@ class HollowManager:
             hive["pens"].append({"id": "%s:%s" % (hid, pen.get("id")), "cells": [wv(c) for c in pen.get("cells") or ()],
                                  "door": wv(pen.get("door")), "outside": wv(pen.get("outside")), "inside": wv(pen.get("inside")),
                                  "surface": bool(pen.get("surface")), "occ": []})
+        if gen >= 2:
+            hive["consoles"] = self._consoles_of(hive, plan, to_world)
 
     def _found(self, town, rng, doctrine, size, at, why, gen=1):
         """Founding at once (the v1 generator's way: siting, plan, record, stamp, people, prefill in one call)."""
@@ -696,7 +789,8 @@ class HollowManager:
             hive["zones"].append({"deck": zn["deck"], "box": [min(p0[0], p1[0]), min(p0[2], p1[2]), max(p0[0], p1[0]),
                                                               max(p0[2], p1[2])], "y": [oy + zn["y"][0], oy + zn["y"][1]]})
         hive["doors"] = {}
-        hive["grown"] = []
+        hive["grown"] = []                          # (the one list of devices grown since: N-17; grow_device)
+        hive["edits"] = []                          # (block writes queued for chunks not loaded: place_blocks)
 
     # ------------------------------------------------------------------ the hive's people
     def _people(self, hive, rng, town):
@@ -788,13 +882,15 @@ class HollowManager:
             self._stow(hive, items, money)
             held_days = rng.uniform(0.5, 12.0)
             d["taken"] = {"hive": hive["id"], "by": None, "t": round(self.now() - held_days * GAME_DAY, 1), "how": "road",
-                          "from": None, "town": t["id"], "mark": True, "stage": "loose", "items": len(items), "known": {}}
+                          "from": None, "town": t["id"], "mark": False, "stage": "loose", "items": len(items), "known": {}}
             d["med"] = {"plasma": 0.0, "bone": 1.0, "hush": clamp(held_days / 12.0 * 0.6), "strain": 0.0, "hoarse": 0.0,
-                        "memgap": [], "mark": True}
+                        "memgap": []}
+            band_record(hive, d, nid)                   # (through the Maw long since: the hive's band on her wrist, no glyph)
             mgr._register(d)
             sm = mgr.index[nid]
             sm.update({"ax": "captive", "pos": list(d["pos"]), "pos_valid": True, "loc": {"kind": "street", "key": None},
                        "taken": {"hive": hive["id"], "stage": "loose"}, "wallet": 0.0, "med": dict(d["med"])})
+            band_record(hive, sm, nid)                  # (the index's mirror of it: dev_maw's one door)
             mgr._write(d)
             hive["captives"].append(nid)
             hive["stats"]["taken"] += 1
@@ -1109,16 +1205,18 @@ class HollowManager:
 
     # ------------------------------------------------------------------ the intake
     def intake_record(self, hive, nid):
-        """Someone just brought in (out of the world): through the Maw (marked, scanned) and to her first station."""
+        """Someone just brought in (out of the world): through the Maw (searched, scanned, the hive's band closed round her
+        wrist - dev_maw.band_record, never a glyph) and to her first station."""
         mgr = self.s.npcs
         rec = mgr.load_record(nid)
         if rec is None:
             return
-        med = rec.setdefault("med", {})
-        med["mark"] = True
         tk = rec.get("taken") or {}
-        tk["mark"] = True
         rec["taken"] = tk
+        band_record(hive, rec, nid)
+        sm = mgr.index.get(nid)
+        if sm is not None:
+            band_record(hive, sm, nid)
         mgr._write(rec)
         dev = self.first_station(hive, rec)
         if dev is not None and self.devices.put_record(nid, dev["id"], None, by=hive.get("cantor"), how=tk.get("how", "raid")) is None:
@@ -1163,7 +1261,10 @@ class HollowManager:
             errors.report("the Hollow: the alarm")
 
     def escaped(self, nid, hive=None, why="escaped"):
-        """She is out of the hive's reach: an ordinary person again (with a scar on her hand and the memory)."""
+        """She is out of the hive's reach: an ordinary person again, with the memory.  The hive's band comes off her wrist
+        (med["band"] gone, from her record and the index's mirror); nothing is left on her skin - a glyph an older save's
+        Maw set fades within three game days of this release (dev_cradle.mark_glows, from was_taken["back"]), and no
+        "scar" is ever written (decisions: the v1 Maw bands, never marks)."""
         mgr = self.s.npcs
         sm = mgr.index.get(nid)
         hive = hive or self.hives.get(((sm or {}).get("taken") or {}).get("hive"))
@@ -1171,14 +1272,15 @@ class HollowManager:
             sm.pop("ax", None)
             sm.pop("taken", None)
             sm.pop("pinned", None)
+            if isinstance(sm.get("med"), dict):
+                sm["med"].pop("band", None)
         n = mgr.active.get(nid)
         d = n.d if n is not None else mgr.load_record(nid)      # (out of the world: her record, written back below)
         if d is not None:
             tk = d.pop("taken", None)
             d["was_taken"] = {"hive": (tk or {}).get("hive"), "t": (tk or {}).get("t"), "back": round(self.now(), 1), "why": why}
             med = d.setdefault("med", {})
-            if med.get("mark"):
-                med["mark"] = "scar"
+            med.pop("band", None)
             d.pop("tether", None)
             d.pop("crown", None)
             d.pop("beam", None)
@@ -1311,6 +1413,10 @@ class HollowManager:
         p = s.player
         self._activation(p)
         self._visits(p)
+        try:
+            self._browser_step(p)
+        except Exception:
+            errors.report("the Hollow: plans and levels for the browser")
         if not self.met:
             self._first_sight(p)
         if self.news:
@@ -1640,6 +1746,356 @@ class HollowManager:
             self.devices.send_states(conn)          # every device near the player as it is now (hdev_state)
         except Exception:
             errors.report("the Hollow: device states for a browser joining")
+        # every v2 hive's plan (layout.md 20.6; integration P-1 / 3.3) - and its levels with it (P-2); never a v1 hive's
+        self._plans_out = set()
+        for hive in list(self.hives.values()):
+            try:
+                if self._send_plan(hive, conn):
+                    self._plans_out.add(hive["id"])
+            except Exception:
+                errors.report("the Hollow: a hive's plan for a browser joining", who=hive.get("id"))
+
+    # ------------------------------------------------------------------ the browser's plan message and its companions
+    def plan_msg(self, hive):
+        """The browser's plan message for a v2 hive (layout.md 20.6; integration P-1 and 3.3), in world coordinates, built
+        from the plan meta the session keeps (no plan schema change): decks, wells (the Vital Column, the Paddock's
+        light-shaft, the Bell-Well, the Spark spire), portals (the stair runs and the two ways down from the surface: the
+        decks they join), halls (every room: its key, its display name from hive2.ROOM_TITLES, deck, kind and box), runs
+        (the client-drawn veins and mains), stations (a Throatway's dock as metres along its run), tanks, buds (every growth
+        slot not grown yet, with the progress of a growth queued there).  None: a v1 hive (never), a dead one, or a v2 hive
+        whose meta is not here yet (a founding or a restore in the worker: it is sent once the meta comes)."""
+        if int(hive.get("gen", 1) or 1) < 2 or hive.get("dead"):
+            return None
+        plan = self.plans.get(hive["id"])
+        if not isinstance(plan, dict) or not plan.get("rooms"):
+            return None
+        from .hive2 import room_title
+        hid = hive["id"]
+        oy = int(hive["y"])
+        to_world, rot = transform(hive, plan)
+
+        def wbox(b):
+            p0 = to_world(int(b[0]), int(b[1]), int(b[2]))
+            p1 = to_world(int(b[3]), int(b[4]), int(b[5]))
+            return [min(p0[0], p1[0]), min(p0[1], p1[1]), min(p0[2], p1[2]), max(p0[0], p1[0]), max(p0[1], p1[1]),
+                    max(p0[2], p1[2])]
+
+        def wpt(q):                                 # a point at a cell's centre (x + 0.5, z + 0.5), local -> world
+            X, Y, Z = to_world(float(q[0]) - 0.5, float(q[1]), float(q[2]) - 0.5)
+            return [round(X + 0.5, 2), round(Y, 2), round(Z + 0.5, 2)]
+
+        rooms = plan.get("rooms") or {}
+        decks = [{"id": int(d["id"]), "y0": oy + int(d["feet"]), "y1": oy + int(d["top"])} for d in plan.get("decks") or ()]
+
+        def deck_y(y):                              # (local y -> deck: layout.md 20.1)
+            return 0 if y >= -3 else 1 if y >= -15 else 2 if y >= -26 else 3
+        wells = []
+        col = (plan.get("column") or {}).get("box") or (rooms.get("column_core") or {}).get("box")
+        if col:
+            wells.append({"id": "column", "box": wbox(col), "decks": [1, 2, 3]})
+        for wid, key, dks in (("light", "light_shaft", [1]), ("bell", "bell_well", [1]), ("spire", "spire_shaft", [0, 1])):
+            r = rooms.get(key)
+            if r and r.get("box"):
+                wells.append({"id": wid, "box": wbox(r["box"]), "decks": dks})
+        portals = []
+        for st in plan.get("stairs") or ():
+            r = rooms.get(st.get("id"))
+            if r and r.get("box"):
+                box = wbox(r["box"])
+            else:
+                t_, b_ = st["top"], st["bottom"]
+                box = wbox([min(t_[0], b_[0]), min(t_[1], b_[1]), min(t_[2], b_[2]),
+                            max(t_[0], b_[0]), max(t_[1], b_[1]) + 3, max(t_[2], b_[2])])
+            portals.append({"id": st["id"], "box": box, "a": int(st["from"]), "b": int(st["to"])})
+        halls = [{"id": k, "name": room_title(k), "deck": r.get("deck"), "kind": r.get("kind"), "box": wbox(r["box"])}
+                 for k, r in sorted(rooms.items()) if isinstance(r, dict) and r.get("box")]
+        runs, by_id = [], {}
+        for t in plan.get("tubes") or ():
+            pts = [wpt(q) for q in t.get("pts") or ()]
+            if len(pts) < 2:
+                continue
+            dks = sorted({deck_y(float(q[1])) for q in t["pts"]})
+            runs.append({"id": t["id"], "type": t.get("kind"), "deck": deck_y(float(t["pts"][0][1])), "decks": dks,
+                         "r": t.get("r"), "pts": pts})
+            by_id[t["id"]] = t["pts"]
+        stations = []
+        for st in plan.get("stations") or ():
+            pts = by_id.get(st.get("run"))
+            if not pts or not st.get("dock"):
+                continue
+            stations.append({"dev": "%s:%s" % (hid, st["dev"]), "run": st["run"], "s": _along(pts, st["dock"])})
+        tanks = [{"id": t["id"], "kind": t["kind"], "deck": t.get("deck"), "box": wbox(t["box"])}
+                 for t in plan.get("tanks") or () if t.get("box")]
+        grown = {g.get("slot") for g in hive.get("grown") or () if isinstance(g, dict)}
+        prog = self._growth_progress(hive)
+        buds = []
+        for al in plan.get("alcoves") or ():
+            if al["id"] in grown:
+                continue
+            X, Y, Z = to_world(*al["a"])
+            buds.append({"id": al["id"], "a": [X, Y, Z], "f": (int(al.get("f", 0)) + rot) & 3, "deck": al.get("deck"),
+                         "kinds": list(al.get("kinds") or ()), "gr": prog.get(al["id"], 0.0)})
+        b = hive.get("extent") or hive.get("bounds") or [hive["x"], hive["z"], hive["x"], hive["z"]]
+        return {"t": "hollow", "kind": "plan", "hive": hid, "gen": 2, "rot": rot, "ext": [b[0], b[1], b[2], b[3]],
+                "surf": oy, "decks": decks, "wells": wells, "portals": portals, "halls": halls, "runs": runs,
+                "stations": stations, "tanks": tanks, "buds": buds}
+
+    @staticmethod
+    def _growth_progress(hive):
+        """{alcove id: 0..1} - the growths queued in the hive's economy (eco["growth"]["queue"] entries naming their slot,
+        ECONOMY 3.2: "slot" or "alcove", progress "gr"), quantised to BUD_STEP."""
+        out = {}
+        q = ((hive.get("eco") or {}).get("growth") or {}).get("queue") if isinstance(hive.get("eco"), dict) else None
+        for e in q or ():
+            if not isinstance(e, dict):
+                continue
+            aid = e.get("slot") or e.get("alcove")
+            try:
+                gr = float(e.get("gr", 0.0) or 0.0)
+            except (TypeError, ValueError):
+                continue
+            if aid and gr == gr:
+                out[aid] = round(math.floor(clamp(gr) / BUD_STEP + 1e-9) * BUD_STEP, 2)
+        return out
+
+    def _send_plan(self, hive, conn=None):
+        """The plan message of one v2 hive - to one browser (conn) or to every one - and its levels (P-2) after it.  True
+        when sent."""
+        m = self.plan_msg(hive)
+        if m is None:
+            return False
+        if conn is not None:
+            self.s.send(conn, m)
+        else:
+            self.s.app.broadcast(m)
+        lv = self._levels_of(hive)
+        if lv is not None:
+            if conn is not None:
+                self.s.send(conn, lv)
+            else:
+                self.s.app.broadcast(lv)
+            self._levels[hive["id"]] = lv
+        return True
+
+    @staticmethod
+    def _levels_of(hive):
+        """The levels message of a v2 hive (economy.levels_msg: P-2), or None (a v1 hive, or no ledger yet)."""
+        if int(hive.get("gen", 1) or 1) < 2 or not isinstance(hive.get("eco"), dict):
+            return None
+        try:
+            from . import economy as ECO
+            return ECO.levels_msg(hive)
+        except Exception:
+            errors.report("the Hollow: a hive's levels", who=hive.get("id"))
+            return None
+
+    def _browser_step(self, p):
+        """Once a second: a v2 hive's plan to the browsers when the player first comes within PLAN_R of it (one founded or
+        restored since the join); every LEVELS_EVERY real seconds a near v2 hive's levels when they changed (P-2)."""
+        now_r = time.time()
+        lv_due = now_r - self._levels_t >= LEVELS_EVERY
+        if lv_due:
+            self._levels_t = now_r
+        for hive in list(self.hives.values()):
+            if int(hive.get("gen", 1) or 1) < 2 or hive.get("dead"):
+                continue
+            if math.hypot(hive["x"] - p.pos[0], hive["z"] - p.pos[2]) >= PLAN_R:
+                continue
+            if hive["id"] not in self._plans_out:
+                if self._send_plan(hive):
+                    self._plans_out.add(hive["id"])
+                continue
+            if lv_due:
+                lv = self._levels_of(hive)
+                if lv is not None and lv != self._levels.get(hive["id"]):
+                    self._levels[hive["id"]] = lv
+                    self.s.app.broadcast(lv)
+
+    def send_bud(self, hive, alcove_id, gr):
+        """A growth in progress in a v2 hive's growth slot (integration P-1): {t: 'hollow', kind: 'bud', hive, id, gr} to
+        the browsers whenever gr crosses a BUD_STEP step (gr quantised down to it; the first call sends its step).  Growth
+        (ECONOMY 3.2) calls it as the work goes on; at 1.0 grow_device makes the record and the browser drops the bud whose
+        cell now holds an anchor.  Nothing for a v1 hive.  True when a message went out."""
+        if int(hive.get("gen", 1) or 1) < 2 or not alcove_id:
+            return False
+        try:
+            g = clamp(float(gr))
+        except (TypeError, ValueError):
+            return False
+        if g != g:
+            return False
+        step = int(math.floor(g / BUD_STEP + 1e-9))
+        key = (hive["id"], str(alcove_id))
+        if self._buds.get(key) == step:
+            return False
+        self._buds[key] = step
+        self.s.app.broadcast({"t": "hollow", "kind": "bud", "hive": hive["id"], "id": str(alcove_id),
+                              "gr": round(step * BUD_STEP, 2)})
+        return True
+
+    # ------------------------------------------------------------------ blocks placed after the founding (G-19)
+    def _wright_of(self, hive):
+        """Someone of the hive to answer for an unseen chore's blocks: a Wright, else its Cantor, else the hive itself."""
+        w = self.units_of(hive, "wright")
+        return w[0] if w else (hive.get("cantor") or hive["id"])
+
+    def place_blocks(self, hive, writes, by=None):
+        """Blocks a hive places after its founding - a grown device, a regrown anchor, a wall mended (integration G-19;
+        layout.md 13.3): writes [{"cell": [x, y, z] (world), "bid", "meta", "tile"}].  A loaded chunk gets them now, as
+        tracked World.set writes with the cause ("npc", by) (by: the Wright's id; for an unseen chore any Wright of the
+        hive - _wright_of); a chunk not loaded but saved (touched: never stamped again) gets them queued in hive["edits"]
+        (at most EDITS_MAX; the oldest go first), applied by _on_chunk when it loads, before the devices push their tiles;
+        a chunk never saved needs nothing (the stamp of a grown device is published with it: grow_device).  Returns
+        {"now": n, "queued": n, "stamp": n}."""
+        w = self.s.world
+        by = by or self._wright_of(hive)
+        out = {"now": 0, "queued": 0, "stamp": 0}
+        q = hive.setdefault("edits", [])
+        for e in writes or ():
+            try:
+                x, y, z = (int(v) for v in e["cell"])
+                bid, meta = int(e["bid"]), int(e.get("meta", 0) or 0)
+            except (KeyError, TypeError, ValueError):
+                continue
+            tile = e.get("tile")
+            key = (x >> 4, z >> 4)
+            if key in w.chunks:
+                if self._write_block(x, y, z, bid, meta, tile, by):
+                    out["now"] += 1
+                continue
+            path = w._chunk_path(key[0], key[1])
+            if os.path.exists(path) or writer.pending(path) is not None:
+                q.append({"cell": [x, y, z], "bid": bid, "meta": meta, "tile": dict(tile) if tile else None, "by": by})
+                out["queued"] += 1
+            else:
+                out["stamp"] += 1
+        if len(q) > EDITS_MAX:
+            errors.report("the Hollow: a hive's queued block writes overflowed (%d)" % len(q), who=hive.get("id"))
+            del q[:len(q) - EDITS_MAX]
+        return out
+
+    def _write_block(self, x, y, z, bid, meta, tile, by):
+        """One block of a hive's own placed in a loaded chunk (tracked: the chunk is saved with it).  True if written."""
+        w = self.s.world
+        if w.get(x, y, z) == bid and w.get_meta(x, y, z) == meta and (tile is None or w.get_tile(x, y, z) == tile):
+            return False
+        return bool(w.set(x, y, z, bid, meta, ("npc", by), tile=dict(tile) if tile else None))
+
+    def _on_chunk(self, ch):
+        """A chunk arrived (the game thread; after the stamp's safety net, before the devices push their tiles): the block
+        writes a hive queued for it while it was not loaded (place_blocks) are made - each only where the world does not
+        hold it already (a chunk generated afresh has them from its stamp)."""
+        key = (ch.cx, ch.cz)
+        for hive in list(self.hives.values()):
+            q = hive.get("edits")
+            if not q:
+                continue
+            mine = [e for e in q if (int(e["cell"][0]) >> 4, int(e["cell"][2]) >> 4) == key]
+            if not mine:
+                continue
+            hive["edits"] = [e for e in q if (int(e["cell"][0]) >> 4, int(e["cell"][2]) >> 4) != key]
+            for e in mine:
+                try:
+                    x, y, z = (int(v) for v in e["cell"])
+                    self._write_block(x, y, z, int(e["bid"]), int(e.get("meta", 0) or 0), e.get("tile"),
+                                      e.get("by") or self._wright_of(hive))
+                except Exception:
+                    errors.report("the Hollow: a queued block write", who=hive.get("id"))
+
+    def grow_device(self, hive, alcove_id, kind=None, by=None):
+        """A device grown in one of a v2 hive's growth slots (layout.md 13.3; integration N-17, G-19) - growth (ECONOMY
+        3.2) calls it when a growth completes: the slot's own spec (a growth slot of a hall's cap: its kind is fixed) or
+        a one-slot device of `kind` at a dedicated shell's anchor (hive_gen2.grown_spec); hive["grown"] gains {"slot",
+        "kind", "t"} (the one grown list: a plan built again from the seed places it); the plan meta kept for the session
+        follows; the device record (Devices.make, index_hive) and its consoles; its blocks and tiles in the published stamp
+        (a chunk generated afresh) and through place_blocks (a loaded chunk now, a saved one when it loads); its tile pushed
+        to the browsers.  Returns the record, or None: a v1 hive, no meta here, no such slot or one grown already, a kind the
+        slot does not take, or a kind the game has no device for (devices.KINDS - only those can be grown)."""
+        if int(hive.get("gen", 1) or 1) < 2 or hive.get("dead"):
+            return None
+        plan = self.plans.get(hive["id"])
+        if not isinstance(plan, dict):
+            return None
+        from . import hive_gen2 as G2
+        if any(isinstance(g, dict) and g.get("slot") == alcove_id for g in hive.get("grown") or ()):
+            return None
+        al = next((a for a in plan.get("alcoves") or () if a.get("id") == alcove_id), None)
+        if al is None:
+            return None
+        if al.get("spec") is not None:
+            spec = al["spec"]
+            if kind not in (None, spec.get("kind")):
+                return None
+            kind = spec["kind"]
+        else:
+            if kind not in (al.get("kinds") or ()):
+                return None
+            spec = G2.grown_spec(al, kind)
+        if kind not in KINDS or B.HOLLOW_DEVICE.get(kind) is None:
+            return None
+        hid = hive["id"]
+        hive.setdefault("grown", []).append({"slot": alcove_id, "kind": kind, "t": round(self.now(), 1)})
+        plan["alcoves"] = [a for a in plan.get("alcoves") or () if a is not al]
+        spec["grown"] = True
+        plan.setdefault("devices", []).append(spec)
+        cnt = plan.setdefault("counts", {})
+        cnt[kind] = int(cnt.get(kind, 0)) + 1
+        to_world, rot = transform(hive, plan)
+        dev = self.devices.make(hive, spec, to_world, rot)
+        hive["devices"][dev["id"]] = dev
+        self.devices.index_hive(hive)
+        cons = hive.setdefault("consoles", {})
+        for c in plan.get("consoles") or ():
+            if c.get("dev") == spec["id"] and c.get("cell"):
+                X, Y, Z = to_world(int(c["cell"][0]), int(c["cell"][1]), int(c["cell"][2]))
+                cons["%d,%d,%d" % (X, Y, Z)] = dev["id"]
+        writes = []
+        for (x, y, z, name, m) in spec["parts"]:
+            bid = G2.part_block(name)
+            if bid is None:
+                continue
+            X, Y, Z = to_world(int(x), int(y), int(z))
+            tile = None
+            if [int(x), int(y), int(z)] == [int(v) for v in spec["a"]]:
+                tile = dict(G2.device_tile(spec), f=(int(spec["f"]) + rot) & 3, dev=dev["id"])
+                tile["occ"] = [None] * int(spec["slots"])
+            elif name == G2.HB.SOCKET_NAME:
+                tile = {"type": "hpart", "dev": dev["id"]}
+            writes.append({"cell": [X, Y, Z], "bid": bid, "meta": world_meta(bid, int(m), rot) if bid else 0, "tile": tile})
+        self._stamp_more(hive, writes)
+        self.place_blocks(hive, writes, by)
+        self._buds.pop((hid, alcove_id), None)
+        self.devices.touch(dev, now=True)
+        self.log("%s grew %s." % (_cap(hive["name"]), (KINDS[kind].noun if getattr(KINDS[kind], "noun", None) else kind)), hid)
+        return dev
+
+    def _stamp_more(self, hive, writes):
+        """A hive's published stamp with more of its own blocks in it (a grown device): new ChunkWrites for the chunks they
+        fall in - the published lists are replaced whole, never edited (other threads read them) - so a chunk generated
+        afresh from now on is stamped with them."""
+        hid = hive["id"]
+        cur = dict(self.stamper.hives.get(hid) or {})
+        if not cur:
+            return
+        box = next(iter(cur.values())).box
+        changed = {}
+        for e in writes:
+            x, y, z = e["cell"]
+            key = (x >> 4, z >> 4)
+            ce = changed.get(key)
+            if ce is None:
+                old = cur.get(key)
+                ce = ChunkWrites(hid, old.box if old is not None else box)
+                if old is not None:
+                    for f in ("cols", "cells", "tiles", "blight", "displays", "runs"):
+                        setattr(ce, f, list(getattr(old, f)))
+                changed[key] = ce
+            idx = (((x & 15) << 4) | (z & 15)) * CHUNK_H + y
+            ce.cells.append((idx, int(e["bid"]), int(e["meta"])))
+            if e.get("tile"):
+                ce.tiles.append((idx, dict(e["tile"])))
+        cur.update(changed)
+        self.stamper.publish(hid, cur)
 
     def places(self):
         """Hive places for /api/travel (sim/travel.py): always listed, travel only once visited (survival)."""
@@ -1664,7 +2120,39 @@ class HollowManager:
             errors.report("the Hollow: ship snapshots")
             return []
 
+    def admin_ok(self, key=None, conn=None):
+        """The tools API's gate (integration G-14: admin only): the session's own key (admin_key - written into the world's
+        folder as ADMIN_KEY_FILE for the tools on this machine: the tour, the tests), or - for a message - a connection
+        that has joined this session (the game's own browser, whose overseer panel sends every admin op).  Anyone else
+        (a request without the key, a socket that never joined) is refused."""
+        if isinstance(key, str) and key and secrets.compare_digest(key.encode("utf-8", "replace"),
+                                                                   self.admin_key.encode("ascii")):
+            return True
+        return isinstance(conn, dict) and conn.get("player") is not None
+
     def http_get(self, path, q):
+        if path in ("hollow/plan", "hollow/activate"):
+            # the tools API (integration G-14; CLIENT I-12): admin only
+            if not self.admin_ok(q.get("key")):
+                return 403, {"error": "admin only"}, "json"
+            if path == "hollow/plan":
+                hid = str(q.get("hive") or "")
+                h = self.hives.get(hid) if hid else next((x for x in self.hives.values()
+                                                          if int(x.get("gen", 1) or 1) >= 2 and not x.get("dead")), None)
+                m = self.plan_msg(h) if h is not None else None
+                if m is None:
+                    return 404, {"error": "no plan for that hive (a v1 hive has none; a v2 hive's comes once it stands)",
+                                 "hive": hid or None}, "json"
+                return 200, m, "json"
+            nid = str(q.get("nid") or "")
+            mgr = self.s.npcs
+            sm = mgr.index.get(nid)
+            if sm is None or not sm.get("ax") or not sm.get("alive"):
+                return 404, {"error": "not one of the Hollow's people", "nid": nid or None}, "json"
+            n = self.activate(nid)                  # (never someone under ADULT inside a hive: audit C1(b))
+            return 200, {"ok": n is not None, "nid": nid, "active": nid in mgr.active,
+                         "pos": [round(v, 2) for v in n.pos] if n is not None else None,
+                         "hold": (n.d.get("ahold") or {}).get("dev") if n is not None else None}, "json"
         if path == "hollow/ufos":
             lst = []
             if self.ships is not None:
@@ -1727,6 +2215,10 @@ class HollowManager:
     def admin(self, conn, msg):
         op = msg.get("op")
         p = self.s.player
+        if not self.admin_ok(msg.get("key"), conn):
+            if isinstance(conn, dict) and conn.get("ws") is not None:
+                self.s.send(conn, {"t": "notify", "kind": "info", "text": "Only the admin can do that."})
+            return
         if op == "hive_found":
             pos = msg.get("pos") or p.pos
             try:
@@ -1751,7 +2243,10 @@ class HollowManager:
                 else:
                     text = "No hive could grow there."
                 self.s.send(conn, {"t": "notify", "kind": "world" if h else "info", "text": text})
-            self.start_found(town, at=(x, z) if msg.get("here") else None, why="admin", on_done=told)
+            size = msg.get("size") if msg.get("size") in SIZES else None             # (G-14: the tour's size and doctrine)
+            doctrine = msg.get("doctrine") if msg.get("doctrine") in DOCTRINES else None
+            self.start_found(town, at=(x, z) if msg.get("here") else None, why="admin", on_done=told, size=size,
+                             doctrine=doctrine)
             return
         if op == "ufo_fly":
             pos = msg.get("pos") or [p.pos[0], p.pos[2]]
