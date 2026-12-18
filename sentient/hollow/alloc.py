@@ -77,7 +77,9 @@ The snapshot (a dict; every key optional unless said; a value a woman or device 
                         "roster" (kind) and "group" ("work", "sleep", "off"), "appt" (in an appointment), "ask"
                         ("done", "failing:<vital>", "replaced", "parted": an ask waiting for her), "waive" (DSL paths
                         waived, F-11), "injured"}
-    appointments        [{"nid", "kind" or "dev", "why", "prio", "swap" (the nid she replaces)}] (WP-22's)
+    appointments        [{"nid", "kind" or "dev", "why", "prio", "swap" (the nid she replaces)}] (WP-22's; a swap
+                        is one in for one out: into the outgoing woman's own place, she moved out to rest - why
+                        "replaced" - in the same decision)
     movers              {"world", "calls", "bg"} - or the inputs of movers(): "keepers", "carillon", "sap", "io"
     tags                {what: {"until", "by", ...}} - the live attribution tags (economy's eco["sab"])
     care_critical       {"water"|"heart"|"deck:<d>"|"debt:<res>": True} - the hive's own droughts (economy)
@@ -250,6 +252,11 @@ def _hashable(v):
     except TypeError:
         return False
     return True
+
+
+def _hall(v):
+    """A hall key (a junk one reads as no hall)."""
+    return v if v is not None and _hashable(v) else None
 
 
 def _devices(snap):
@@ -984,7 +991,7 @@ class _Decision(object):
         self.now = _num(snap.get("now") if now is None else now, 0.0)
         self.rng = rng
         self.plan = plan_of(snap.get("kinds"))
-        self.doctrine = snap.get("doctrine")
+        self.doctrine = snap.get("doctrine") if isinstance(snap.get("doctrine"), str) else None
         self.stale_days = STALE_DAYS_ARCHIVE if self.doctrine == "archive" else STALE_DAYS
         self.hive = snap.get("hive") if isinstance(snap.get("hive"), dict) else {"doctrine": self.doctrine}
         self.tags = live_tags(snap, self.now)
@@ -1037,17 +1044,20 @@ class _Decision(object):
                 continue
             n = int(_num(d.get("free"), 0.0))
             if n > 0:
-                self.free.setdefault(k, []).append([d.get("id"), _deck(d.get("deck")), d.get("hall"), n])
+                self.free.setdefault(k, []).append([d.get("id"), _deck(d.get("deck")), _hall(d.get("hall")), n])
         self._mean = None
         self._psum = {}
         self.given = snap.get("ledger_mean") if isinstance(snap.get("ledger_mean"), dict) else None
 
     # ---------------------------------------------------------------- contexts and readings
     def ctx(self, c, dev=None):
+        w = c.get("waive")
+        if w is not None and not (isinstance(w, (list, tuple)) and all(isinstance(p, str) for p in w)):
+            w = None                                # (a junk waiver waives nothing: the gate stays whole)
         return {"med": c.get("med"), "body": c.get("body"), "mind": c.get("mind"), "ah": c.get("ah"), "dev": dev,
                 "hive": self.hive, "taken": c.get("taken"), "idx": c.get("idx"), "notes": c.get("notes"),
                 "ledger": c.get("ledger"), "held_h": _num(c.get("held_h"), 0.0), "now": self.now, "rng": self.rng,
-                "waive": c.get("waive")}
+                "waive": w}
 
     def fresh(self, led):
         """Is her ledger entry fresh: read (t > 0: a stale:ledger effect writes 0) within 3 game days (2 archive)."""
@@ -1158,7 +1168,7 @@ class _Decision(object):
         if name.startswith("study."):
             v = self.study.get(name[6:])
             if isinstance(v, dict):
-                v = v.get(c.get("town"))
+                v = v.get(c.get("town")) if _hashable(c.get("town")) else None
             return clamp(_num(v, 0.0))
         if name.startswith("mind."):
             mind = c.get("mind")
@@ -1227,7 +1237,7 @@ class _Decision(object):
         places = self.free.get(k)
         if not places:
             return None
-        deck, hall = _deck(c.get("deck")), c.get("hall")
+        deck, hall = _deck(c.get("deck")), _hall(c.get("hall"))
         best = None
         for p in places:
             if p[3] <= 0:
@@ -1258,6 +1268,11 @@ class _Decision(object):
                     self._psum.pop(k, None)
                 return True
         return False
+
+    def dev_of(self, c):
+        """Her device's record (None: none, or not in the snapshot)."""
+        d = c.get("dev")
+        return self.dev_by_id.get(d) if d is not None and _hashable(d) else None
 
     # ---------------------------------------------------------------- women
     def eligible(self, c, need=True):
@@ -1357,7 +1372,7 @@ def wants(needs, snap=None):
     snap = snap if isinstance(snap, dict) else {}
     needs = needs if isinstance(needs, dict) else {}
     plan = plan_of(snap.get("kinds"))
-    doctrine = snap.get("doctrine")
+    doctrine = snap.get("doctrine") if isinstance(snap.get("doctrine"), str) else None
     shifts = not rosters_run(snap)
     out = {}
     for k in plan.order:
@@ -1389,11 +1404,11 @@ class _Need(object):
         self.cands = cands
         self.ev = _Masks(D.plan, [D.ctx(c) for c in cands])
         self.deck = [_deck(c.get("deck")) for c in cands]
-        self.hall = [c.get("hall") for c in cands]
+        self.hall = [_hall(c.get("hall")) for c in cands]
         self.done_k = [c.get("kind") if c.get("st") == "done" else None for c in cands]
         # a finished session at a device still working may be renewed where she is (no mover): her own kind
-        self.renew_k = [c.get("kind") if c.get("st") == "done" and _usable(D.dev_by_id.get(c.get("dev")) or
-                                                                         {"broken": True}) else None for c in cands]
+        self.renew_k = [c.get("kind") if c.get("st") == "done" and _usable(D.dev_of(c) or {"broken": True}) else None
+                        for c in cands]
         self.noted = [bool(c.get("notes")) for c in cands]
         self.rank = [D.shuf_rank.get(id(c), i) for i, c in enumerate(cands)]
         self.elig = 0
@@ -1494,7 +1509,7 @@ def fit(c, k, snap, now=None):
     refuses her or k has no free place.  One pair (tests, the harness, a panel's "Read her"); allocate weighs every
     pair at once."""
     D = _Decision(_with(snap, c), now)
-    if k not in D.plan.kinds or not isinstance(c, dict):
+    if not isinstance(c, dict) or not _hashable(k) or k not in D.plan.kinds or not _hashable(c.get("nid")):
         return 0.0
     kd = D.plan.kinds[k]
     me = D.by_nid.get(c.get("nid"), c)
@@ -1516,8 +1531,10 @@ def _far(D):
 def _with(snap, c):
     """The snapshot with c among its women (her own record when the snapshot lists her already)."""
     snap = snap if isinstance(snap, dict) else {}
-    cands = [x for x in (snap.get("cands") or ()) if isinstance(x, dict)]
-    if isinstance(c, dict) and c.get("nid") not in {x.get("nid") for x in cands}:
+    cands = snap.get("cands")
+    cands = [x for x in cands if isinstance(x, dict) and _hashable(x.get("nid"))] \
+        if isinstance(cands, (list, tuple)) else []
+    if isinstance(c, dict) and _hashable(c.get("nid")) and c.get("nid") not in {x.get("nid") for x in cands}:
         cands.append(c)
     return dict(snap, cands=cands)
 
@@ -1630,14 +1647,19 @@ def allocate(snap, now=None, rng=None):
 
       0. the floor's asks (prio 3, never refused for the budget) and the exit rules (prio 2): to the first destination
          with a free place, her deck first; a working destination only through its full gate;
-      1. the appointments (prio 2): a press at the peak, a collection, a handover, a re-grade - through the full gate;
-      2. the needs (prio 1): a bounded greedy over (woman, free place) pairs of the wanted kinds - at most 60 women,
-         score = want x fit, the best pair first, a kind's want x0.85 after each woman, nothing under 0.08, the
-         recovery reserve before every draw; re-assignments of women out of a stopped device (same kind, her end_t);
-      3. the finished sessions no need took: to their kind's exit destinations or to rest (prio 2).
+      1. the appointments (prio 2): a press at the peak, a collection, a handover, a re-grade - through the full gate,
+         never out of a session before its min_h, a roster's woman only for an off-shift light pass; a swap one in for
+         one out (she takes the outgoing woman's place, the outgoing one leaves to rest: both or neither);
+      2. re-assignments of women out of a stopped device (same kind, her end_t kept; never before min_h; a woman past
+         one of the kind's own stops or barred from it goes to rest instead, why "eased"); then the needs (prio 1): a
+         bounded greedy over (woman, free place) pairs of the wanted kinds - at most 60 women, score = want x fit, the
+         best pair first, a kind's want x0.85 after each woman, nothing under 0.08, the recovery reserve before every
+         draw;
+      3. the finished sessions no need took: to rest (prio 2).
 
     While any attribution tag lasts (F1(2)) steps 1-3 add no woman and no held hour (only swaps, re-assignments,
     rests).  rng: the Cantor's seeded random.Random (ties follow its shuffle); now: clock s (default snap["now"])."""
+    snap = snap if isinstance(snap, dict) else {}
     D = _Decision(snap, now, rng)
     plan = D.plan
     budget = movers(snap.get("movers") if isinstance(snap.get("movers"), dict) else snap)
@@ -1671,18 +1693,27 @@ def allocate(snap, now=None, rng=None):
     # 1. appointments
     _appointments(D, snap, budget, moves, moved)
 
-    # 2a. re-assignments: women in a session whose device stopped -> another of the same kind, her end_t kept
+    # 2a. re-assignments: women in a session whose device stopped -> another of the same kind, her end_t kept; a
+    #     woman past one of the kind's own stops, or barred from it, is not set to continue elsewhere: rest
     for c in D.women:
         nid = c.get("nid")
         if nid in moved or c.get("st") != "sess":
             continue
-        dev = D.dev_by_id.get(c.get("dev"))
-        if dev is None or _usable(dev) or c.get("kind") not in plan.kinds:
+        dev = D.dev_by_id.get(c.get("dev")) if _hashable(c.get("dev")) else None
+        k = c.get("kind") if _hashable(c.get("kind")) else None
+        kd = plan.kinds.get(k)
+        if dev is None or _usable(dev) or kd is None or not D.eligible(c, need=False):
             continue
-        if not D.eligible(c, need=False):
+        if (kd.stops_fn is not None and kd.stops_fn(D.ctx(c, dev))) or D.barred(c, kd):
+            via = D.via(c, budget)
+            to = plan.rest_for(k) or plan.holding
+            hit = _best_dest(D, c, to, 2) if via is not None else None
+            if hit is not None:
+                _spend(budget, via, 2)
+                moves.append(Move(nid, hit[0], hit[1], "eased", 2, tuple(x for x in to if x != hit[1]), via, None))
+                moved.add(nid)
             continue
-        k = c.get("kind")
-        if not D.free.get(k) or D.now - _num(c.get("since"), _NEVER) < plan.kinds[k].min_h * GAME_HOUR:
+        if not D.free.get(k) or D.now - _num(c.get("since"), _NEVER) < kd.min_h * GAME_HOUR:
             continue                                      # (never out of a session before its min_h)
         via = D.via(c, budget)
         if via is None:
@@ -1723,7 +1754,7 @@ def _give_back(D, hit):
             p[3] += 1
             return
     d = D.dev_by_id.get(dev_id)
-    D.free[k].append([dev_id, _deck(d.get("deck")) if d else 1, d.get("hall") if d else None, 1])
+    D.free[k].append([dev_id, _deck(d.get("deck")) if d else 1, _hall(d.get("hall")) if d else None, 1])
     D.free[k].sort(key=lambda p: _idkey(p[0]))
 
 
@@ -1854,7 +1885,7 @@ def _needs(D, snap, budget, moves, moved):
     horizon = D.now + RESERVE_H * GAME_HOUR
     releases = 0
     for c in D.women:
-        kd = plan.kinds.get(c.get("kind"))
+        kd = plan.kinds.get(c.get("kind")) if _hashable(c.get("kind")) else None
         if kd is not None and kd.draw and c.get("st") in ("sess", "done") and c.get("nid") not in moved \
                 and _num(c.get("end_t"), D.now) <= horizon:
             releases += 1
@@ -2246,8 +2277,9 @@ def place_one(snap, c, why="intake", rng=None, now=None):
 # ====================================================================== the Cantor's view (5.12)
 def view(snap, moves=None):
     """The Cantor's view for panels (economy_minds.md 5.12): {"needs": the top 6 (res, need), "decks": {d: {"P", "band",
-    "staffed": {kind: [held, slots]}, "short": [kinds wanted with no place filled], "keepers"}}, "shift": {"n",
-    "group", "next_t"}, "queue": {"moves", "orders"}, "plan": the growth plan} - pure, from the snapshot."""
+    "staffed": {kind: [held, slots]}, "short": [kinds wanted (want >= 0.3) with a place still free on the deck],
+    "keepers"}}, "shift": {"n", "group", "next_t"}, "queue": {"moves", "orders"}, "plan": the growth plan} - pure, from
+    the snapshot."""
     snap = snap if isinstance(snap, dict) else {}
     plan = plan_of(snap.get("kinds"))
     lv = snap.get("levels") if isinstance(snap.get("levels"), dict) else {}
@@ -2256,7 +2288,8 @@ def view(snap, moves=None):
                  key=lambda e: (-e[1], e[0]))[:TOP_NEEDS]
     want = snap.get("wants") if isinstance(snap.get("wants"), dict) else wants(needs, snap)
     banks = _per_deck(_lv(lv, "bank", 1.0), 1.0)
-    bands = _lv(lv, "band") or [None, None, None]
+    bands = _lv(lv, "band")
+    bands = list(bands) if isinstance(bands, (list, tuple)) else [None, None, None]
     kp = (snap.get("movers") or {}).get("keepers") if isinstance(snap.get("movers"), dict) else snap.get("keepers")
     decks = {}
     for d in (1, 2, 3):
@@ -2290,6 +2323,9 @@ def view(snap, moves=None):
 
 def paired_ok(a, b):
     """May two women share a Twin Yoke (5.7, the defy_with answer): neither names the other in her notes' defy_with."""
-    na = (a.get("notes") or {}).get("defy_with") or ()
-    nb = (b.get("notes") or {}).get("defy_with") or ()
-    return b.get("nid") not in na and a.get("nid") not in nb
+    na = a.get("notes") if isinstance(a, dict) and isinstance(a.get("notes"), dict) else {}
+    nb = b.get("notes") if isinstance(b, dict) and isinstance(b.get("notes"), dict) else {}
+    na = na.get("defy_with") if isinstance(na.get("defy_with"), (list, tuple)) else ()
+    nb = nb.get("defy_with") if isinstance(nb.get("defy_with"), (list, tuple)) else ()
+    return (b.get("nid") if isinstance(b, dict) else None) not in na and \
+        (a.get("nid") if isinstance(a, dict) else None) not in nb

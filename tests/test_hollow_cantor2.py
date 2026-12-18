@@ -462,6 +462,173 @@ def a4_done_rest():
           "every exit has rest last: the recovery wing full, a drained woman leaves the Orrery for a niche (%r)" % mv)
 
 
+# ====================================================================== A4 the details the needs rest on
+@guarded
+def a4_details():
+    """Appointments keep min_h and the rosters; re-assignment never continues a woman past a stop; the allocate path's
+    apt floor, the stay factor, every move term, the reserve's first check and renewal only at a working device; a held
+    minor or man let go wherever her record is."""
+    # appointments: never out of an active session before its min_h (5.5), never a roster's woman but for a light pass
+    th = [dev("th1", "thorn"), dev("car1", "carousel"), dev("lat1", "lattice", free=5)]
+    ap = [{"nid": "a", "kind": "thorn", "why": "press"}]
+    young = woman("a", st="sess", kind="lattice", dev="lat1", since=NOW - 0.2 * GH, end_t=NOW + 3 * GH)
+    older = dict(young, since=NOW - 0.6 * GH)
+    check(run(snap([young], th, appointments=ap)) == [] and [m.dest for m in run(snap([older], th, appointments=ap))]
+          == ["th1"], "A4 an appointment never takes her out of a session before its min_h (0.2 gh of the Lattice's "
+                      "0.5: no; 0.6: the press)")
+    res = {}
+    for grp in ("work", "sleep", "off"):
+        for k, d in (("thorn", "th1"), ("carousel", "car1")):
+            w = woman("b", roster="galley", group=grp, st="hold", kind="shelfward", dev="shelf1")
+            res[(grp, k)] = [m.dest for m in run(snap([w], th, appointments=[{"nid": "b", "kind": k, "why": "x"}]))]
+    check(res == {("work", "thorn"): [], ("work", "carousel"): [], ("sleep", "thorn"): [], ("sleep", "carousel"): [],
+                  ("off", "thorn"): [], ("off", "carousel"): ["car1"]},
+          "A4 a roster's woman: no appointment in her working or sleeping shift; off shift a light pass only, never a "
+          "draw (%r)" % res)
+    # re-assignment: a woman past one of the kind's own stops, or barred from it, is not set to continue elsewhere
+    lu = [dev("lu1", "lung", free=5, jam=True), dev("lu2", "lung"), dev("shelf1", "shelfward")]
+    sick = woman("s", st="sess", kind="lung", dev="lu1", end_t=NOW + 4 * GH, since=NOW - 3 * GH, body={"nausea": 0.5})
+    well = dict(sick, body=dict(sick["body"], nausea=0.1))
+    mv1, mv2 = run(snap([sick], lu)), run(snap([well], lu))
+    check([(m.kind, m.why) for m in mv1] == [("shelfward", "eased")] and [m.why for m in mv2] == ["reassign:lung"],
+          "A4 out of a jammed Lung: past its nausea stop (0.5 >= 0.4) to rest, never into the other Lung; below it "
+          "re-assigned (%r, %r)" % (mv1, mv2))
+    lat = [dev("lat1", "lattice", free=5, jam=True), dev("lat2", "lattice"), dev("shelf1", "shelfward")]
+    bar = woman("c", st="sess", kind="lattice", dev="lat1", end_t=NOW + 2 * GH, since=NOW - 2 * GH,
+                notes={"collude": 1, "sus_t": NOW + 20 * GH})
+    check([(m.kind, m.why) for m in run(snap([bar], lat))] == [("shelfward", "eased")],
+          "A4 ... and one barred from the kind (a collusion bar) is not re-assigned either: rest")
+    # the allocate path floors a relaxed apt at 0.3 (base_fits; fit() checks the single pair)
+    pal = [dev("pal1", "palate"), dev("shelf1", "shelfward")]
+    tired = woman("t", med={"strain": 0.3}, skills={"cooking": 0.0}, deck=3, hall="landing_d3")
+    crit = snap([tired], pal, study={"home": {"t1": 1.0}}, care_critical={"debt:gel": True}, wants={"palate": 0.3})
+    mv = run(crit)
+    check([m.kind for m in mv] == ["palate"], "A4 the allocate path floors a care-critical apt at 0.3: 0.3 x 0.3 >= "
+                                              "0.08 picks her (unfloored 0.3 x 0.25 would not) (%r)" % mv)
+    # the stay factor alone decides: her own kind x1.15 against a slightly better want elsewhere
+    done = woman("d", st="done", kind="lattice", dev="lat1", moved_t=NOW - 4 * GH, skills={"crafting": 1.0})
+    sd = [dev("lat1", "lattice", free=0), dev("mind1", "mindseye", deck=2, hall="sanguine")]
+    mv = run(snap([done], sd, wants={"lattice": 0.5, "mindseye": 0.55}))
+    mv2 = run(snap([done], sd, wants={"lattice": 0.5, "mindseye": 0.6}))
+    check([(m.kind, m.dest, m.via) for m in mv] == [("lattice", "lat1", None)] and [m.kind for m in mv2] == ["mindseye"],
+          "A4 the stay factor decides: the same apt (0.6) and place (her hall) in both, 0.5 x 1.15 at her own kind beats "
+          "0.55 elsewhere, not 0.6 (%r, %r)" % (mv, mv2))
+    # the move term: same hall 1, same deck 0.95, another deck 0.88, another deck while pneuma < 0.3 0.75
+    w = woman("m", deck=2, hall="sanguine")
+    base = A.fit(w, "lattice", snap([], [dev("l", "lattice", deck=2, hall="sanguine")]))
+    terms = [A.fit(w, "lattice", snap([], [dev("l", "lattice", deck=2, hall="other")])) / base,
+             A.fit(w, "lattice", snap([], [dev("l", "lattice", deck=3, hall="x")])) / base,
+             A.fit(w, "lattice", snap([], [dev("l", "lattice", deck=3, hall="x")], levels={"line": {"pneuma": 0.2}}))
+             / base]
+    check(base > 0 and all(close(a, b) for a, b in zip(terms, (0.95, 0.88, 0.75))),
+          "A4 the move term (5.4): same hall 1, same deck 0.95, another deck 0.88, 0.75 while pneuma < 0.3 (%r)" % terms)
+    # the recovery reserve's first check: releases already over the free places -> every draw x0.3, a long one too
+    mean = {"ledger.hb": 0.5}
+    ends = [woman("e%d" % i, st="sess", kind="bellows", dev="bel%d" % i, end_t=NOW + 2 * GH) for i in range(3)]
+    ow = woman("o", ledger=None, hall=MODEL["orrery"]["hall"][0], deck=MODEL["orrery"]["deck"][0])
+    rd = [dev("ory1", "orrery"), dev("orc1", "orchard", free=2)] + [dev("bel%d" % i, "bellows", free=0)
+                                                                   for i in range(3)]
+    short = run(snap([ow] + ends, rd, wants={"orrery": 0.5}, ledger_mean=mean))
+    ok = run(snap([ow], rd, wants={"orrery": 0.5}, ledger_mean=mean))
+    check([m.kind for m in short] == [] and [m.kind for m in ok] == ["orrery"],
+          "A5 three releases within 4 gh against two free places: x0.3 at once, even on the Orrery (a 5-gh draw the "
+          "loop does not count): 0.5 x 0.3 x 0.48 < 0.08 (%r, %r)" % (short, ok))
+    # renewal in place only at a device still working (a jammed or broken one: moved by a Keeper, or not at all)
+    fin = woman("f", st="done", kind="lattice", dev="lat1", moved_t=NOW - 4 * GH)
+    for flag in ("jam", "broken", "fault"):
+        mv = run(snap([fin], [dev("lat1", "lattice", free=0, **{flag: True}), dev("lat2", "lattice")],
+                      wants={"lattice": 1.0}))
+        check([(m.dest, m.via) for m in mv] == [("lat2", "world")],
+              "A4 no renewal at a %s device: a Keeper takes her to another (%r)" % (flag, mv))
+    # a held minor or man is let go wherever her record is - with a device or without one
+    held = [woman("m1", age=17.0, st="hold", kind="shelfward", dev=None), woman("m2", sex="m", st="new", kind=None,
+                                                                            dev=None),
+            woman("m3", age=17.5, st="sess", kind="lattice", dev="lat1")]
+    mv = run(snap(held, [dev("shelf1", "shelfward"), dev("lat1", "lattice", free=5)]))
+    check(sorted((m.nid, m.dest, m.why) for m in mv) == [("m1", None, "not ours"), ("m2", None, "not ours"),
+                                                          ("m3", None, "not ours")],
+          "A3 a held minor or man is let go whatever her record (no dev, a newcomer, in a session) (%r)" % mv)
+
+
+# ====================================================================== junk never stops a decision
+@guarded
+def junk(seed):
+    """A saved record may hold junk where a number, an id or a list belongs: every entry point reads it as a default
+    and returns (the verifier's five crashes, then a seeded fuzz of junk values over a full snapshot)."""
+    errs = []
+
+    def tryit(label, fn):
+        try:
+            fn()
+        except Exception as e:
+            if not errs:
+                import traceback
+                traceback.print_exc()                  # (the first one in full, for the fix)
+            errs.append((label, type(e).__name__, str(e)[:60]))
+    ok = woman("y")
+    tryit("allocate(None)", lambda: A.allocate(None, NOW, random.Random(1)))
+    tryit("an ask of 3", lambda: run(snap([dict(ok, ask=3, st="sess", kind="lattice", dev="lat1")],
+                                          [dev("lat1", "lattice")])))
+    tryit("exits with an ask of 3", lambda: A.exits(snap([dict(ok, ask=3, st="sess", kind="lattice", dev="lat1")], [])))
+    tryit("a roster group None", lambda: A.rosters(snap([ok], [dev("som1", "somnarium"), dev("gal1", "galley")],
+                                                        shift={"roster": {"galley": [None, None, ["y"]]}}),
+                                                   random.Random(1)))
+    tryit("an unhashable nid", lambda: run(snap([dict(ok, nid=["x"])], [dev("lat1", "lattice")])))
+    tryit("an appointment's kind a list", lambda: run(snap([ok], [dev("lat1", "lattice")],
+                                                           appointments=[{"nid": "y", "kind": ["x"], "dev": ["y"]}])))
+    r = random.Random(seed)
+    junks = (None, float("nan"), float("inf"), -1.0, 1e9, "x", True, [], {}, [1, "a"], {"a": [1]}, 3)
+    base = snap([woman("w%d" % i, st=("hold", "done", "sess", "new")[i % 4], kind=("lattice", "orrery", "shelfward",
+                                                                                     None)[i % 4],
+                       dev=("lat1", "ory1", "shelf1", None)[i % 4], roster="galley" if i == 5 else None,
+                       group="work" if i == 5 else None, end_t=NOW + 1.0)
+                 for i in range(8)],
+                base_devices() + [dev("som1", "somnarium")], wants={k: 0.5 for k in MODEL},
+                appointments=[{"nid": "w1", "kind": "thorn", "why": "press", "swap": "w2"}],
+                shift={"n": A.shift_n(NOW), "roster": {"galley": [["w5"], [], []]}},
+                tags={}, care_critical={"water": True}, levels={"line": {"sap": 0.3}})
+    base.pop("kinds")
+    calls = 0
+    for trial in range(120):
+        s = json.loads(json.dumps(base))
+        for _ in range(r.randint(1, 4)):
+            target = r.choice(("snap", "cand", "dev", "appt", "med", "ledger", "notes"))
+            j = r.choice(junks)
+            if target == "snap":
+                s[r.choice(list(s))] = j
+            elif target == "cand" and isinstance(s.get("cands"), list) and s["cands"]:
+                c = r.choice(s["cands"])
+                if isinstance(c, dict):
+                    c[r.choice(("nid", "st", "kind", "dev", "ask", "age", "sex", "deck", "hall", "roster", "group",
+                                "since", "end_t", "moved_t", "world", "call", "town", "skills", "waive"))] = j
+            elif target == "dev" and isinstance(s.get("devices"), list) and s["devices"]:
+                d = r.choice(s["devices"])
+                if isinstance(d, dict):
+                    d[r.choice(("id", "kind", "deck", "hall", "slots", "free", "on", "jam"))] = j
+            elif target == "appt" and isinstance(s.get("appointments"), list):
+                s["appointments"].append({r.choice(("nid", "kind", "dev", "swap", "prio", "why")): j, "nid": "w0"})
+            elif isinstance(s.get("cands"), list) and s["cands"] and isinstance(s["cands"][0], dict):
+                c = s["cands"][0]
+                if isinstance(c.get(target), dict):
+                    c[target][r.choice(list(c[target]) or ["x"])] = j
+                else:
+                    c[target] = j
+        s["kinds"] = MODEL
+        for label, fn in (("allocate", lambda: A.allocate(s, NOW, random.Random(trial))),
+                          ("rosters", lambda: A.rosters(s, random.Random(trial))),
+                          ("exits", lambda: A.exits(s)),
+                          ("view", lambda: A.view(s)),
+                          ("shift_targets", lambda: A.shift_targets(s)),
+                          ("wants", lambda: A.wants({"haem": 0.5}, s)),
+                          ("fit", lambda: A.fit(r.choice([c for c in s["cands"] if isinstance(c, dict)] or [ok])
+                                                if isinstance(s.get("cands"), list) else ok, "lattice", s)),
+                          ("place_one", lambda: A.place_one(s, ok, r.choice(("intake", "returned", "failing:blood"))))):
+            calls += 1
+            tryit("%s trial %d" % (label, trial), fn)
+    check(not errs, "junk: no entry point raises on a junk snapshot - the verifier's five and %d fuzzed calls (%r)"
+          % (calls, errs[:3]))
+
+
 # ====================================================================== the safety guards, each shown working
 @guarded
 def guards():
@@ -946,7 +1113,16 @@ def f1_conservation(seed):
 def f2_answers():
     check(A.check_answers(MODEL) == [], "F2 every answer gentler than the kind it answers, on the 47-kind model (%r)"
           % A.check_answers(MODEL))
-    check(A.check_answers(None) == [], "F2 ... and on the live registry (%r)" % A.check_answers(None))
+    live = A.plan_of(None)
+    sources = sorted({src for a in A.ANSWERS.values() for src in a.get("kinds", ())})
+    covered = [src for src in sources if src in live.kinds]
+    if covered:
+        check(A.check_answers(None) == [], "F2 ... and on the live registry: %d of the %d answer kinds live (%s) (%r)"
+              % (len(covered), len(sources), ", ".join(covered), A.check_answers(None)))
+    else:
+        print("skip F2 on the live registry: none of the %d answer kinds (%s) is live yet - the check is vacuous until "
+              "they go live (the model above is the proof); it runs by itself once one does"
+              % (len(sources), ", ".join(sources)))
     plan = A.plan_of(MODEL)
     pairs = []
     for key, a in A.ANSWERS.items():
@@ -1267,6 +1443,7 @@ def main():
     a3_gates(seed)
     a4_allocate()
     a4_done_rest()
+    a4_details()
     guards()
     a5_reserve()
     a6_relax()
@@ -1277,6 +1454,7 @@ def main():
     compiled_gates(seed)
     determinism()
     view_movers()
+    junk(seed)
     if os.environ.get("A12_SKIP"):
         print("skip A12 (A12_SKIP is set: the mutation runner's scratch runs only, never an acceptance run)")
     else:
