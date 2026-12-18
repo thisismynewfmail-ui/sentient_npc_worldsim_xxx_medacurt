@@ -57,6 +57,25 @@ def pool_of(H):
     return pool
 
 
+def warm():
+    """(In the worker process: the generator's modules imported before the first plan is asked for.)"""
+    from . import hive_gen2, stamp                   # noqa: F401
+    return True
+
+
+def prewarm(H):
+    """Start the Hollow's worker process and load the generator in it while the roll waits (a world that will grow hives
+    founds its first a few seconds sooner).  Once a session; nothing where the world keeps its work in threads."""
+    if getattr(H, "warmed", False):
+        return
+    H.warmed = True
+    if pool_of(H) is not None:
+        try:
+            submit(H, warm)
+        except Exception:
+            errors.report("the Hollow: warming its worker process")
+
+
 def submit(H, fn, *args, process=True):
     """fn(*args) off the game thread: in the Hollow's worker process (pool_of: pure, picklable work both ways) when the
     world runs its chunks in processes, else in a daemon thread.  A Future; its .hollow_path says which ("process" or

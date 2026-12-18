@@ -1247,6 +1247,9 @@ class HollowManager:
         s = self.s
         now = self.now()
         if not self.rolled:
+            if not getattr(self, "warmed", False) and NEW_GEN >= 2 and self.option() != "off":
+                from . import found as FOUND
+                FOUND.prewarm(self)                     # (the worker process up while the roll waits)
             self._roll_wait += dt
             if self._roll_wait > 2.0:
                 self._maybe_roll()

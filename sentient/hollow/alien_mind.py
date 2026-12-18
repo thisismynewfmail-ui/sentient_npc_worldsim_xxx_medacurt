@@ -409,9 +409,10 @@ def _guard_spot(hive, n):
     if a.get("gate_in"):
         spots.append(a["gate_in"])
     if a.get("posts") and int(hive.get("gen", 1) or 1) >= 2:
-        # (v2) the Sentinels' posts and the pens of the deck it stands on (the gate's inside is the surface's first post)
+        # (v2) the Sentinels' posts and the pens of its own deck - where its home is (the gate's inside is the surface's
+        # first post): one that went down to an alarm goes back up to its own
         from . import route as ROUTE
-        dk = ROUTE.deck_of(hive, n.pos)
+        dk = ROUTE.deck_of(hive, AA.home_cell(hive, n))
         here = [p.get("outside") for p in hive.get("pens") or () if p.get("outside") and ROUTE.deck_of(hive, p["outside"]) == dk]
         here += [q["p"] for q in a["posts"] if q.get("k") == "sentinel" and q.get("deck") == dk and q.get("p")]
         if here:

@@ -1190,8 +1190,9 @@ class HollowPatrol(HollowAction):
         a = self.hive.get("a") or {}
         self.pts = [p for p in a.get("patrol") or () if p]
         if a.get("patrols") and int(self.hive.get("gen", 1) or 1) >= 2:
-            # (v2) the round of the deck it stands on: the surface's, deck 1's halls, the ring of deck 2 or 3
-            dk = ROUTE.deck_of(self.hive, npc.pos)
+            # (v2) the round of its own deck - where its home is: the surface's, deck 1's halls, the ring of deck 2 or 3;
+            # one that went down to an alarm walks back up to it
+            dk = ROUTE.deck_of(self.hive, home_cell(self.hive, npc))
             pts = a["patrols"][dk] if 0 <= dk < len(a["patrols"]) else None
             if pts:
                 self.pts = [p for p in pts if p]
@@ -1628,8 +1629,12 @@ class HollowLead(HollowAction):
         if pen is not None:
             lock_pen(ctx, pen)
 
+    def _keep_claim(self, npc, ctx):
+        pass
+
     def step(self, npc, ctx, dt):
         self.t += dt
+        self._keep_claim(npc, ctx)
         if self.phase == "exit":
             r = self.walk(npc, ctx, dt)
             if r in ("arrived", "stuck") or self.t > 60.0:
@@ -1913,6 +1918,17 @@ class HollowOrder(HollowLead):
         o["by"] = npc.id
         o["bt"] = round(ctx.now(), 1)
         return True
+
+    def _keep_claim(self, npc, ctx):
+        """Its claim on the order kept fresh while it works on it: a fetch and a lead across a v2 hive outlast the 90 s
+        a claim holds - never a second Keeper sent after her meanwhile."""
+        now = ctx.now()
+        if now - getattr(self, "claim_t", -1e9) < 10.0:
+            return
+        self.claim_t = now
+        for o in self.hive.get("orders") or ():
+            if o.get("id") == getattr(self, "tid", None) and o.get("by") == npc.id:
+                o["bt"] = round(now, 1)
 
     def stop(self, npc, ctx):
         if getattr(self, "hive", None) is not None and getattr(self, "phase", None) == "fetch":
