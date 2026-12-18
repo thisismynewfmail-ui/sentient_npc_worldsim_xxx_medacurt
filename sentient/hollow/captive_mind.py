@@ -2950,7 +2950,7 @@ class HollowEscape(ROUTE.LegWalk, A.Escape):
         if hive is not None and int(hive.get("gen", 1) or 1) >= 2:
             try:
                 way = ROUTE.plan_route(H, hive, npc.pos, goal, who=ROUTE.CAPTIVE, near=1.5, first_nodes=6000)
-                if way is None:
+                if way is None and ROUTE.deck_of(hive, npc.pos) >= 1:      # (on the surface: her own search, as v1)
                     nd = ROUTE.nearest_door(H, hive, npc.pos, ROUTE.CAPTIVE, to=goal)
                     if nd is not None:
                         return self.go_route(npc, ctx, list(nd[0]), near=1.2, run=True, who=ROUTE.CAPTIVE, fallback_nodes=6000)
@@ -2966,7 +2966,8 @@ class HollowEscape(ROUTE.LegWalk, A.Escape):
         if self.phase == "go":
             r = self.move(npc, ctx, dt)
             npc.anim = "run" if self.mover is not None else "idle"
-            if r == "stuck" and getattr(self, "leg_hive", None) and getattr(self, "replans", 0) < 2:
+            lh = getattr(self, "leg_hive", None)
+            if r == "stuck" and lh and getattr(self, "replans", 0) < 2 and ROUTE.deck_of(lh[1], npc.pos) >= 1:
                 # (a v2 hive: one of her route's thirty legs lost - someone in a doorway, a search cut short - is no
                 # reason to stop and look round where she stands: the way planned again from here, twice at most)
                 self.replans = getattr(self, "replans", 0) + 1
