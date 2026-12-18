@@ -1,0 +1,400 @@
+"""The Hollow devices' shaders in a real browser (CLIENT 11.2; plan WP-10): headless Chromium on SwiftShader, the page
+serving web/ as the galleries do, every device program compiled and drawn:
+
+  * the 14 kinds of today through DeviceVisuals on materials v2 (occupied, near and far), the warm-up scene of every
+    program form compiled with renderer.compileAsync, and every part of the library drawn with the material it is
+    made for (lit, the BREATHE / PERI / SKIN / SWAY / GROW / BATCH variants, glass and membranes in both passes, fluids,
+    veins, glyph bands and plaques, haze, corona, filaments, the crowd's boxes, points);
+  * no shader fails to compile or link, gl.getError() is 0 after every phase, and every device material and variant
+    makes at most 32 programs in all;
+  * every kind covers pixels near (its group shown against hidden), its draws and triangles printed; each part covers
+    pixels where it is drawn; a glyph plaque draws its own token (two tokens, two pictures); a vessel's fluid shows
+    nothing above its level; a coral shows only what has grown; a stand-in's face darkens her head's front; a vein's
+    travelling front keeps the light rule whatever it is asked (its strength and width clamped in the shader);
+  * the world's terrain shader with the living-hall uniforms is WP-25's (world.js): skipped here by name.
+
+    python tests/test_hollow_shaders.py             (~ 40 s; Node.js and Playwright's Chromium, else a skip line)
+"""
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+FAILS = []
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what)
+    if not ok:
+        FAILS.append(what)
+
+
+PAGE_JS = r"""
+import * as THREE from 'three';
+import * as B from '/js/hollow/biomech.js';
+import * as M from '/js/hollow/bmat.js';
+import { DeviceVisuals, DEVICE_KINDS } from '/js/hollow/devices.js';
+import { glyphLine } from '/js/hollow/panel_math.js';
+
+export async function run(reg) {
+  const out = { errs: [], gl: [] };
+  const canvas = document.getElementById('g');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(1); renderer.setSize(320, 240, false);
+  renderer.debug.checkShaderErrors = true;
+  renderer.debug.onShaderError = (gl, program, vs, fs) => out.errs.push([gl.getProgramInfoLog(program), gl.getShaderInfoLog(vs), gl.getShaderInfoLog(fs)].filter(Boolean).join(' | ').slice(0, 900));
+  const gl = renderer.getContext();
+  const glErr = (phase) => { const e = gl.getError(); if (e) out.gl.push([phase, e]); };
+
+  // ---------------------------------------------------------------- 1. the 14 kinds of today through DeviceVisuals
+  const H = 128, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
+  const chunks = new Map();
+  const world = { chunks, listeners: [],
+    ensure(x, z) { const k = (x >> 4) + ',' + (z >> 4); if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(16 * 16 * H), meta: new Uint8Array(16 * 16 * H), tiles: {} }); return chunks.get(k); },
+    chunk(cx, cz) { return chunks.get(cx + ',' + cz); },
+    get(x, y, z) { const c = chunks.get((x >> 4) + ',' + (z >> 4)); return c ? c.ids[idx(x, y, z)] : -1; },
+    getMeta(x, y, z) { const c = chunks.get((x >> 4) + ',' + (z >> 4)); return c ? c.meta[idx(x, y, z)] : 0; },
+    getTile(x, y, z) { const c = chunks.get((x >> 4) + ',' + (z >> 4)); return c ? c.tiles[String(idx(x, y, z))] || null : null; },
+    lightAt() { return [2, 12]; },
+    put(x, y, z, id, meta = 0, tile = null) { const c = world.ensure(x, z), i = idx(x, y, z); c.ids[i] = id; c.meta[i] = meta; if (tile) c.tiles[String(i)] = tile; } };
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 320 / 240, 0.05, 400);
+  const game = { scene, camera, world, reg, renderer, entities: { map: new Map() }, admin: { cut: Infinity, cutAt() { return Infinity; } },
+    ui: { find() { return null; } }, player: { pos: [0, 40, 0], dead: false }, link: { send() {} }, audio: null, on() { return () => {}; } };
+  const idOf = (n) => reg.blocks.findIndex((b) => b && b.name === n);
+  const ST = { berth: { fog: 0.7, on: 1 }, frame: { gem: 0.6, gk: 'gem_emerald', flow: 0.8, on: 1 }, cocoon: { grow: 0.7, cr: 7 }, cradle: { on: 1 }, organ: { hum: 0.75, n: 3 },
+    dynamo: { spin: 0.6, n: 3 }, maw: { busy: 1 }, echo: { on: 1 }, memory: { on: 1, img: ['town', 'face'] }, vine: { pods: 0.8 }, skinvat: { grow: 0.6 }, loom: { on: 1 } };
+  const placed = [];
+  DEVICE_KINDS.forEach((k, i) => {
+    const x = 2 + i * 4, z = 4, y = k === 'cradle' || k === 'vine' ? 50 : 40;
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) world.put(x + dx, 39, z + dz, idOf('hollow_deck'));
+    world.put(x, y, z, idOf('hdev_' + k), 1, { type: 'hdev', kind: k, dev: 'h1:' + k + ':1', v: 1, f: 1, occ: ['n_' + k], pw: 0.9, st: ST[k] || {}, cfg: { glow: '#5dff8a', fog: 0.5 } });
+    placed.push([k, x, y, z]);
+  });
+  let D = null;
+  try {
+    D = new DeviceVisuals(game, null);
+    for (const c of chunks.values()) D.onChunk(c);
+    // each kind near, drawn with its group shown and then hidden (CLIENT 11.2): the pixels it covers, its draws and triangles
+    const kinds = {}, kpix = {}, pa = new Uint8Array(320 * 240 * 4), pb = new Uint8Array(320 * 240 * 4);
+    for (const [k, x, y, z] of placed) {
+      kinds[k] = 0;
+      for (const [dist, el] of [[4, 1.6], [40, 6]]) {
+        camera.position.set(x + 0.5 + dist * 0.5, y + el, z + dist); camera.lookAt(x + 0.5, y + 1, z + 0.5); camera.updateMatrixWorld();
+        for (let f = 0; f < 4; f++) { D.update(1 / 30, camera); renderer.render(scene, camera); }
+        if (dist !== 4) continue;
+        const d = D.devAt(x, y, z);
+        kinds[k] = d && d.vis ? d.vis.grp.children.length : 0;
+        if (!d || !d.vis) continue;
+        renderer.render(scene, camera);
+        const shown = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
+        gl.readPixels(0, 0, 320, 240, gl.RGBA, gl.UNSIGNED_BYTE, pa);
+        d.vis.grp.visible = false;
+        renderer.render(scene, camera);
+        const hidden = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
+        gl.readPixels(0, 0, 320, 240, gl.RGBA, gl.UNSIGNED_BYTE, pb);
+        d.vis.grp.visible = true;
+        let n = 0;
+        for (let i = 0; i < pa.length; i += 4) if (Math.abs(pa[i] - pb[i]) + Math.abs(pa[i + 1] - pb[i + 1]) + Math.abs(pa[i + 2] - pb[i + 2]) > 6) n++;
+        kpix[k] = { px: n, draws: shown.calls - hidden.calls, tris: shown.tris - hidden.tris };
+      }
+    }
+    out.kinds = kinds;
+    out.kindPix = kpix;
+    out.kindErrs = [...D._errs.keys()];
+  } catch (e) { out.kindsFatal = String(e.stack || e).slice(0, 900); }
+  glErr('kinds');
+
+  // ---------------------------------------------------------------- 2. the warm-up scene: every program form, compiled
+  const m = D ? D.S.m : M.makeMaterials(M.makeUniforms(), M.deviceTextures());
+  const U = D ? D.U : null;
+  const warm = M.warmScene(m, { all: true });
+  try {
+    if (renderer.compileAsync) await renderer.compileAsync(warm.scene, camera);
+    camera.position.set(0, 0, 1); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+    renderer.render(warm.scene, camera);
+  } catch (e) { out.warmFatal = String(e.stack || e).slice(0, 900); }
+  out.warm = warm.made.length;
+  glErr('warm');
+
+  // ---------------------------------------------------------------- 3. every part, drawn alone: the pixels it covers
+  const LL = new THREE.Vector3(0, 0.85, 1), green = new THREE.Color(0.36, 1, 0.54), white = new THREE.Color(1, 1, 1);
+  if (U) { U.uDaylight.value = 0; U.uMinLight.value = 0.2; U.uFogNear.value = 200; U.uFogFar.value = 300; U.uHaze.value = 0; U.uCut.value = 9999; for (let k = 0; k < 6; k++) M.stepLamp(U, 0, 'cam', 2, 3, 4, 1, white); }
+  const mat = (n) => (n.includes('+') ? m.mv(n.split('+')[0], n.split('+').slice(1).join('+')) : m[n]);
+  const lit = (o = {}) => Object.assign({ uLL: LL, uGlowC: green, uGlowI: 0.3 }, o);
+  const fl = (k, o = {}) => { const f = M.FLUIDS[k]; return Object.assign({ uLL: LL, uC0: new THREE.Color(...f[0]), uC1: new THREE.Color(...f[1]), uC2: new THREE.Color(...f[2]), uI: f[3], uLevel: 1, uSep: 0.6, uFlow: 0.3, uBub: 0.5, uMode: 0, uSeed: 1, uAlpha: 0.85 }, o); };
+  const mb = (o = {}) => Object.assign({ uLL: LL, uTint: new THREE.Color(0.7, 0.6, 0.55), uAlpha: 0.7, uVeinC: new THREE.Color(0.5, 0.1, 0.1), uVein: 0.6, uInnerC: new THREE.Color(1, 0.5, 0.3), uInner: 0.4, uSeed: 2, uPh: 1, uAmp: 0.02, uK: 0 }, o);
+  const gls = { uLL: LL, uTint: new THREE.Color(0.1, 0.3, 0.2), uAlpha: 0.3, uMistC: new THREE.Color(1, 0.6, 0.2), uMist: 0.4 };
+  const glyphDv = (o = {}) => Object.assign({ uColor: green, uI: 1, uScroll: 0, uCells: 12, uTw: 0, uSeed: 3, uWordN: 0 }, o);
+  const S = [[0, 0, 0], [0.4, 0.5, 0.2], [0.9, 0.3, -0.3], [1.3, 0.9, 0.1]];
+  const one = (geo, matName, dv, how) => {
+    const material = mat(matName);
+    let obj;
+    if (how === 'points') obj = new THREE.Points(geo, material);
+    else if (how && how.startsWith('inst')) {
+      obj = new THREE.InstancedMesh(geo, material, 3);
+      const mm = new THREE.Matrix4();
+      for (let i = 0; i < 3; i++) { obj.setMatrixAt(i, mm.makeTranslation(i * 0.35 - 0.35, 0, 0)); if (how === 'instc') obj.setColorAt(i, new THREE.Color(0.2 + i * 0.3, 1, 0.5)); }
+    } else obj = new THREE.Mesh(geo, material);
+    obj.userData.dv = dv; obj.onBeforeRender = M.APPLY; obj.frustumCulled = false;
+    return obj;
+  };
+  const batchGeo = (g) => { g.setAttribute('iA', new THREE.InstancedBufferAttribute(new Float32Array([0, 0.85, 1, 0.5, 0, 0.85, 1, 0.5, 0, 0.85, 1, 0.5]), 4)); g.setAttribute('iC', new THREE.InstancedBufferAttribute(new Float32Array(9).fill(0.6), 3)); return g; };
+  const skinDv = () => { const b = []; for (let i = 0; i < 24; i++) b.push(new THREE.Matrix4().makeRotationZ(i * 0.05)); return lit({ uBones: b }); };
+  const crowdGeo = (face) => {
+    const g = new THREE.BoxGeometry(1, 1, 1);
+    g.setAttribute('iC0', new THREE.InstancedBufferAttribute(new Float32Array([0.85, 0.65, 0.55, 0.85, 0.65, 0.55, 0.85, 0.65, 0.55]), 3));
+    g.setAttribute('iC1', new THREE.InstancedBufferAttribute(new Float32Array([0.3, 0.3, 0.4, 0.3, 0.3, 0.4, 0.3, 0.3, 0.4]), 3));
+    g.setAttribute('iP', new THREE.InstancedBufferAttribute(new Float32Array([0, face, 0, 0.9, 0, face, 0, 0.9, 0, face, 0, 0.9]), 4));
+    return g;
+  };
+  const ptsGeo = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0.3, 0.2, 0, -0.3, 0.1, 0], 3)); g.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 1, 0.5, 0.5, 0.5, 1, 0.5], 3)); g.setAttribute('size', new THREE.Float32BufferAttribute([1, 2, 3], 1)); return g; };
+  const PARTS = {
+    sweep: () => one(B.sweep(S, 0.06, { cap: true }), 'chitin', lit()),
+    ribTube: () => one(B.ribTube(S, 0.08), 'cart', lit()),
+    vertebralArch: () => one(B.vertebralArch([[0, 0, 0], [0, 0.8, 0.05], [0, 1.6, 0]]), 'bone', lit()),
+    ribCage: () => one(B.ribCage({}), 'bone', lit()),
+    trough: () => one(B.seatGeo('trough').frame, 'bone', lit()),
+    sacBreathe: () => one(B.sac({ veins: 0 }), 'membF+BREATHE', mb()),
+    sacBack: () => one(B.sac({}), 'membB+BREATHE', mb()),
+    sacVeins: () => one(B.sac({ veins: 6 }).veins, 'flesh', lit()),
+    fluidSwirl: () => one(B.sac({}), 'fluid', fl('slurry', { uMode: 2 })),
+    piston: () => one(B.piston({}).body, 'metal', lit()),
+    bellows: () => one(B.bellowsGeo({}), 'flesh+BREATHE', lit({ uPh: 1, uAmp: 0.02, uK: 6 })),
+    vesselGlass: () => one(B.vessel({}).glass, 'glassF', gls),
+    vesselGlassBack: () => one(B.vessel({}).glass, 'glassB', gls),
+    vesselFluid: () => one(B.vessel({}).fluid, 'fluid', fl('blood')),
+    ringBands: () => one(B.ringTube(0.5, 0.06), 'fluid', fl('blood', { uMode: 1, uSep: 0.9 })),
+    ringInst: () => one(B.ringTube(0.3, 0.05), 'fluid', fl('blood', { uMode: 1 }), 'inst'),
+    fluidPeri: () => one(B.ribTube(S, 0.07), 'fluid+PERI', fl('sap', { uMode: 2, uBT: 0.5, uBT2: -1, uBA: 0.03, uBW: 0.1 })),
+    glandBulb: () => one(B.gland({}).bulb, 'membF', mb()),
+    duct: () => one(B.gland({}).duct, 'flesh+PERI', lit({ uBT: 0.4, uBT2: -1, uBA: 0.02, uBW: 0.1 })),
+    tendrils: () => one(B.tendrilBundle([0, 0, 0], [[0.5, 1, 0], [-0.4, 0.9, 0.3], [0.1, 1.2, -0.5]]), 'sinew+SWAY', lit({ uPh: 0.5, uSw: 0.05 })),
+    plates: () => one(B.plates(B.pathArc([0, 0, 0], 0.62, 0, Math.PI * 2, 36), { closed: true, n: 36 }), 'chitin', lit()),
+    sparSkin: () => one(B.spar([0, 0, 0], [0.2, 1.2, 0]), 'bone+SKIN', skinDv()),
+    coralGrow: () => one(B.coral({}), 'bone+GROW', lit({ uGrow: 1 })),
+    cable: () => one(B.cable(S, { r: 0.05 }), 'sinew', lit()),
+    veinCore: () => one(B.sweep(S, 0.05, { aT: 'metres' }), 'vein', { uColor: green, uI: 0.8, uSpeed: 0.5, uSpacing: 0.6, uWidth: 0.3, uAmp: 0.4, uFront: 0.5, uFrontW: 0.4, uInner: 0.5, uTyped: 0 }),
+    veinTyped: () => one(B.sweep(S, 0.05, { aT: 'metres', aK: 3 }), 'vein', { uI: 0.8, uTyped: 1, uFront: -10, uFrontW: 1, uInner: 0 }),
+    glyphBand: () => one(B.glyphBand(0.5, 0.25, { cells: 12 }), 'glyph', M.setWord(glyphDv(), glyphLine('stutter', [58]))),
+    glyphFloor: () => one(B.glyphBand(0.5, 0.25, { cells: 12, flat: true }), 'glyph', glyphDv()),
+    glyphPlaques: () => one(new THREE.PlaneGeometry(0.3, 0.3), 'glyph', glyphDv({ uCells: 1 }), 'instc'),
+    lampCore: () => one(B.lamp({}).core, 'fluid', fl('lumen', { uMode: 2 })),
+    lampCage: () => one(B.lamp({}).cage, 'bone', lit()),
+    car: () => one(B.capsule({}).shell, 'chitin', lit()),
+    iris: () => one(B.iris({}).blade, 'chitin', lit(), 'inst'),
+    seat: () => one(B.seatGeo('throne').frame, 'bone', lit()),
+    pad: () => one(B.seatGeo('throne').pad, 'flesh', lit()),
+    filaments: () => one(B.filaments([[[0, 0, 0], [0.1, 0.4, 0], [0, 0.8, 0.1]]], { w: 0.02 }), 'filament', { uColor: green, uI: 1 }),
+    horn: () => one(B.horn([[0, 0, 0], [0, 0.3, -0.1], [0, 0.4, -0.4]]), 'bone', lit()),
+    ribArch: () => one(B.ribArch(1.4, 1.6, 0.8), 'bone', lit()),
+    batchLit: () => one(batchGeo(B.sweep(S, 0.06, { cap: true })), 'chitin+BATCH', lit(), 'inst'),
+    batchGlow: () => one(batchGeo(new THREE.PlaneGeometry(0.3, 0.3)), 'glow+BATCH', { uColor: green, uI: 1 }, 'inst'),
+    glowInst: () => one(new THREE.PlaneGeometry(0.3, 0.3), 'glowSoft', { uColor: green, uI: 1 }, 'instc'),
+    corona: () => one(new THREE.PlaneGeometry(0.8, 0.8), 'corona', { uColor: green, uI: 1 }),
+    haze: () => one(new THREE.PlaneGeometry(0.8, 0.8), 'haze', { uColor: white, uI: 0.5 }, 'instc'),
+    membInst: () => one(B.sac({ r: [0.12, 0.16, 0.12] }), 'membF', mb(), 'instc'),
+    crowd: () => one(crowdGeo(0), 'crowd', {}, 'inst'),
+    points: () => one(ptsGeo(), 'pts', { uColor: white, uI: 1, uSize: 0.3 }, 'points'),
+    imp: () => one(ptsGeo(), 'imp', { uColor: white, uI: 1, uSize: 0.3 }, 'points'),
+  };
+  const box = new THREE.Box3(), sph = new THREE.Sphere(), pix = new Uint8Array(96 * 96 * 4);
+  const cover = (obj, az = 0.7, el = 0.35) => {
+    const sc = new THREE.Scene(); sc.add(obj);
+    box.setFromObject(obj, true); box.getBoundingSphere(sph);
+    if (!(sph.radius > 0) || !Number.isFinite(sph.radius)) { sph.center.set(0, 0, 0); sph.radius = 1; }
+    const d = sph.radius * 2.6;
+    camera.position.set(sph.center.x + Math.sin(az) * Math.cos(el) * d, sph.center.y + Math.sin(el) * d, sph.center.z - Math.cos(az) * Math.cos(el) * d);
+    camera.lookAt(sph.center); camera.aspect = 1; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    renderer.setScissorTest(true); renderer.setViewport(0, 0, 96, 96); renderer.setScissor(0, 0, 96, 96);
+    renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(sc, camera);
+    gl.readPixels(0, 0, 96, 96, gl.RGBA, gl.UNSIGNED_BYTE, pix);
+    renderer.setScissorTest(false);
+    let n = 0;
+    for (let i = 0; i < pix.length; i += 4) if (pix[i] + pix[i + 1] + pix[i + 2] > 12) n++;
+    return { n, sum: pix.reduce((a, v, i) => (i % 4 === 3 ? a : a + v), 0), copy: Uint8Array.from(pix) };
+  };
+  out.cover = {};
+  for (const [name, make] of Object.entries(PARTS)) {
+    try { const c = cover(make()); out.cover[name] = c.n; } catch (e) { out.cover[name] = 'error: ' + String(e.message || e).slice(0, 200); }
+  }
+  glErr('parts');
+
+  // ---------------------------------------------------------------- 4. behaviour seen in pixels
+  try {
+    const plaque = (tok) => { const o = one(new THREE.PlaneGeometry(0.5, 0.5), 'glyph', glyphDv({ uCells: 1 }), 'instc'); o.count = 1; o.setMatrixAt(0, new THREE.Matrix4()); o.setColorAt(0, new THREE.Color(tok / 255, 1, 0)); return cover(o, 0, 0); };
+    const p1 = plaque(37), p2 = plaque(81), p3 = plaque(37);
+    let diff = 0, same = 0;
+    for (let i = 0; i < p1.copy.length; i += 4) { if (Math.abs(p1.copy[i + 1] - p2.copy[i + 1]) > 40) diff++; if (Math.abs(p1.copy[i + 1] - p3.copy[i + 1]) > 3) same++; }
+    out.plaques = { lit37: p1.n, lit81: p2.n, diff, same };
+    const vg = B.vessel({}).fluid;
+    const full = cover(one(vg, 'fluid', fl('blood', { uLevel: 1 })), 0.7, 0.1).n, low = cover(one(vg, 'fluid', fl('blood', { uLevel: 0.25 })), 0.7, 0.1).n;
+    out.level = { full, low };
+    const cg = B.coral({});
+    const grown = cover(one(cg, 'bone+GROW', lit({ uGrow: 1 }))).n, young = cover(one(cg, 'bone+GROW', lit({ uGrow: 0.3 }))).n;
+    out.grow = { grown, young };
+    const vein = (o) => cover(one(B.sweep([[0, 0, 0], [1.2, 0, 0]], 0.05, { aT: 'metres' }), 'vein', Object.assign({ uColor: green, uI: 0.3, uSpeed: 0, uSpacing: 0.6, uWidth: 0.3, uAmp: 0, uFront: 0.6, uFrontW: 0.4, uInner: 1, uTyped: 0 }, o)), 0, 0);
+    const vMax = vein({}), vHuge = vein({ uInner: 50, uFrontW: 10 }), vNone = vein({ uInner: 0 });
+    let vDiff = 0;
+    for (let i = 0; i < vMax.copy.length; i++) vDiff = Math.max(vDiff, Math.abs(vMax.copy[i] - vHuge.copy[i]));
+    out.front = { max: vMax.sum, huge: vHuge.sum, none: vNone.sum, diff: vDiff };
+    const face = (k) => { const o = one(crowdGeo(k), 'crowd', {}, 'inst'); o.count = 1; o.setMatrixAt(0, new THREE.Matrix4()); return cover(o, 0, 0).sum; };
+    out.face = { plain: face(-1), afraid: face(3) };
+  } catch (e) { out.behaviourFatal = String(e.stack || e).slice(0, 900); }
+  glErr('behaviour');
+  out.programs = renderer.info.programs.length;
+  out.programNames = renderer.info.programs.map((p) => (p.name || '') + ':' + p.usedTimes);
+  out.finalGl = gl.getError();
+  return out;
+}
+"""
+
+NODE_JS = r"""
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+const [ROOT, PORT, REGFILE] = process.argv.slice(2);
+let chromium;
+try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch (e) { console.log(JSON.stringify({ skip: 'Playwright is not installed for Node' })); process.exit(0); }
+const PAGE = '<!DOCTYPE html><html><head><meta charset="utf-8"><script type="importmap">{"imports": {"three": "/lib/three.module.min.js"}}</script></head>'
+  + '<body style="margin:0;background:#000"><canvas id="g" width="320" height="240"></canvas></body></html>';
+const web = path.join(ROOT, 'web');
+const pageJs = fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), 'page.mjs'));
+const srv = http.createServer((req, res) => {
+  const u = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (u === '/') { res.writeHead(200, { 'content-type': 'text/html' }); res.end(PAGE); return; }
+  if (u === '/__shaders.mjs') { res.writeHead(200, { 'content-type': 'text/javascript' }); res.end(pageJs); return; }
+  const f = path.normalize(path.join(web, u));
+  if (!f.startsWith(web) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'content-type': f.endsWith('.js') || f.endsWith('.mjs') ? 'text/javascript' : 'application/octet-stream' });
+  fs.createReadStream(f).pipe(res);
+});
+await new Promise((ok) => srv.listen(+PORT, '127.0.0.1', ok));
+const out = { console: [] };
+let browser;
+try {
+  browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await browser.newPage({ viewport: { width: 320, height: 240 } });
+  page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') out.console.push(m.type() + ': ' + m.text().slice(0, 400)); });
+  page.on('pageerror', (e) => out.console.push('pageerror: ' + String(e.message).slice(0, 400)));
+  await page.goto('http://127.0.0.1:' + PORT + '/');
+  const reg = JSON.parse(fs.readFileSync(REGFILE, 'utf8'));
+  out.res = await page.evaluate(async (r) => { const mod = await import('/__shaders.mjs'); return mod.run(r); }, reg);
+} catch (e) { out.fatal = String(e.stack || e).slice(0, 1500); }
+if (browser) await browser.close();
+srv.close();
+out.console = out.console.filter((l) => !/GPU stall|swiftshader|Automatic fallback|WebGL warning: texImage|GroupMarkerNotSet/i.test(l));
+console.log(JSON.stringify(out));
+"""
+
+
+def registry():
+    try:
+        from sentient.world import blocks as B
+        return {"blocks": B.client_registry()}
+    except Exception as e:                       # (a broken server package must not hide the browser's own checks)
+        print("     (no server registry: %r; using the device names alone)" % (e,))
+        names = ["air", "stone", "hollow_deck", "hollow_belt", "hollow_gullet"] + ["hdev_" + k for k in (
+            "berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dynamo", "maw", "vine", "echo", "skinvat", "rest", "nexus")]
+        return {"blocks": [{"id": i, "name": n, "solid": n not in ("air", "hdev_cradle", "hdev_vine"), "shape": "cube"} for i, n in enumerate(names)]}
+
+
+def free_port():
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    return port
+
+
+def main():
+    t0 = time.time()
+    node = shutil.which("node") or ("/opt/node22/bin/node" if os.path.exists("/opt/node22/bin/node") else None)
+    if not node:
+        print("skipped: Node.js is not installed")
+        return 0
+    tmp = tempfile.mkdtemp(prefix="hollow_shaders_")
+    try:
+        with open(os.path.join(tmp, "run.mjs"), "w", encoding="utf-8") as f:
+            f.write(NODE_JS)
+        with open(os.path.join(tmp, "page.mjs"), "w", encoding="utf-8") as f:
+            f.write(PAGE_JS)
+        with open(os.path.join(tmp, "package.json"), "w") as f:
+            f.write('{"type": "module"}')
+        with open(os.path.join(tmp, "reg.json"), "w") as f:
+            json.dump(registry(), f)
+        r = subprocess.run([node, os.path.join(tmp, "run.mjs"), ROOT, str(free_port()), os.path.join(tmp, "reg.json")],
+                           capture_output=True, text=True, timeout=600, cwd=ROOT)
+        try:
+            out = json.loads(r.stdout.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            check(False, "the browser ran (%s)" % (r.stderr.strip()[-1500:] or r.stdout.strip()[-1500:]))
+            return 1
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    if out.get("skip"):
+        print("skipped: %s" % out["skip"])
+        return 0
+    if out.get("fatal") or not out.get("res"):
+        check(False, "the page ran (%s)" % (out.get("fatal") or out)[:1500])
+        return 1
+    res = out["res"]
+
+    # 1. compiled, linked, no GL error
+    check(not res["errs"], "no device shader fails to compile or link (%s)" % (res["errs"][:3] or "none"))
+    check(not res["gl"] and res["finalGl"] == 0, "gl.getError() is 0 after every phase (%s)" % (res["gl"] or "0"))
+    shader_console = [l for l in out["console"] if ("shader" in l.lower() or "program" in l.lower() or "glsl" in l.lower())
+                      and "KHR_parallel_shader_compile" not in l]                  # (SwiftShader compiles in turn: a note, no fault)
+    check(not shader_console, "nothing about a shader or a program in the console (%s)" % shader_console[:3])
+    check(res["programs"] <= 32, "every device material and variant makes at most 32 programs (%d, over the 14 kinds, the warm-up scene and every part)"
+          % res["programs"])
+    print("     programs: %s" % ", ".join(res.get("programNames") or []))
+
+    # 2. the 14 kinds of today on materials v2
+    kinds = res.get("kinds") or {}
+    check(not res.get("kindsFatal") and len(kinds) >= 14 and all(v > 0 for v in kinds.values()) and not res.get("kindErrs"),
+          "the 14 kinds of today build and draw through materials v2, near and far (%s)" % (res.get("kindsFatal") or res.get("kindErrs") or kinds))
+    kp = res.get("kindPix") or {}
+    dark = {k: v for k, v in kp.items() if v["px"] < 200 or v["draws"] <= 0 or v["tris"] <= 0}
+    check(len(kp) >= 14 and not dark, "every kind covers pixels near: its group shown against hidden changes the picture (CLIENT 11.2; %s)"
+          % (dark or "least %d px" % min(v["px"] for v in kp.values())))
+    print("     per kind near (pixels covered of 320 x 240, draws, triangles): %s"
+          % ", ".join("%s %d/%d/%d" % (k, v["px"], v["draws"], v["tris"]) for k, v in sorted(kp.items())))
+    check(not res.get("warmFatal") and res.get("warm", 0) >= 28, "the warm-up scene of every program form compiles with compileAsync (%s objects%s)"
+          % (res.get("warm"), "; " + res["warmFatal"] if res.get("warmFatal") else ""))
+
+    # 3. every part covers pixels
+    cov = res.get("cover") or {}
+    bad = {k: v for k, v in cov.items() if not isinstance(v, int) or v <= 0}
+    check(len(cov) >= 45 and not bad, "every part of the library covers pixels with the material it is made for (%d parts; %s)" % (len(cov), bad or "all drawn"))
+
+    # 4. behaviour
+    if res.get("behaviourFatal"):
+        check(False, "the behaviour checks ran (%s)" % res["behaviourFatal"])
+    else:
+        pl = res["plaques"]
+        check(pl["lit37"] > 20 and pl["lit81"] > 20 and pl["diff"] > 20 and pl["same"] == 0,
+              "a glyph plaque draws its own token: two tokens, two pictures; the same token, the same picture (%s)" % pl)
+        lv = res["level"]
+        check(lv["low"] < lv["full"] * 0.7 and lv["low"] > 0, "a vessel's fluid shows nothing above its level (%s)" % lv)
+        gr = res["grow"]
+        check(0 < gr["young"] < gr["grown"] * 0.8, "a coral shows only what has grown (%s)" % gr)
+        fc = res["face"]
+        check(fc["afraid"] < fc["plain"], "a stand-in's face darkens the front of her head (%s)" % fc)
+        fr = res.get("front") or {}
+        check(fr.get("diff", 99) <= 1 and fr.get("max", 0) > fr.get("none", 0),
+              "a vein's travelling front keeps the light rule whatever it is asked: 50 strong and 10 m wide draws as 1 strong and 0.4 m "
+              "wide, and it shows (pixel sums %s)" % fr)
+    print("     (skipped by name: the world's terrain shader with the living-hall uniforms - WP-25's world.js)")
+    print("\n%s in %.0f s" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
