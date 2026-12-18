@@ -16,6 +16,7 @@ v1 hives keep their own routing (alien_actions._ramp_legs, plain go): nothing he
     legs(H, hive, frm, to, who=None) -> [{"kind", "from", "to", "deck", "est_s"}]      (ECONOMY's adapter)
     route_time(H, hive, frm, to, who=None) -> seconds | None
     nearest_door(H, hive, frm, who=None) -> (cell before it, door id) | None           (nowhere further to go)
+    door_open(H, hive, door) -> bool                (broken, or standing unlocked: no door to anyone; read from the world)
     inside(H, hive, pos, pad) -> bool | None                   (None: no plan meta yet - the caller keeps its own rule)
     near_segs(H, hive, a, b) -> bool | None                  (one segment, or two a portal joins)
     LegWalk: go_route(npc, ctx, goal, near, run, who, fallback_nodes), go_short(...) and move() - the walkers' mixin
@@ -23,16 +24,22 @@ v1 hives keep their own routing (alien_actions._ramp_legs, plain go): nothing he
 The graph of a hive is made from its plan meta (H.plans[hid], kept for the session once the hive is compiled) the first
 time it is asked for; with no meta yet (a hive still being founded or restored) every function answers None and the
 walker falls back to its plain search, as before.
+
+The doors are the plan's, their state the world's: a walker without the key never uses a *locked* door (19.2) - one
+that has gone slack she may force (slack_ok) - but a door the player has broken (its blocks gone: v1's rule for the gate,
+"broken, or never there: the way out is open", moved inward) or one standing unlocked is no door to anyone.  A keyless
+walker's plan reads the doors' cells from the world each time, and the set of doors open to her is part of the cache's
+key: a door broken, unlocked, locked again or gone slack changes her routes at once.
 """
 import collections
 import heapq
 import math
 
+from ..ai import nav
 from ..world import blocks as B
 from . import ADULT
 from .hive2.graph import RoomIndex, seg_rule, is_door, is_flight, DOOR_SEG
 
-DOOR_BID = B.bid("hollow_door")
 DOOR_LOCKED = B.DOOR_LOCKED
 
 LEG_MIN, LEG_MAX = 400, 3000     # per-leg node budget: clamp(60 * (|dx| + |dz| + 2|dy|) + 200)
@@ -44,7 +51,7 @@ WALK_MPS, RUN_MPS = 1.35, 2.3    # route_time's paces (led, running)
 CAPSULE_MPS, CAPSULE_WAIT = 6.0, 4.0
 KEEPER = {"key": True, "slack_ok": False, "capsule": False}         # the hive's own people
 CAPTIVE = {"key": False, "slack_ok": True, "capsule": False}        # a captive making for the way out
-CALLED = {"key": False, "slack_ok": False, "capsule": False}        # a captive walked by a call: never through a door
+CALLED = {"key": False, "slack_ok": False, "capsule": False}        # a captive walked by a call: never through a shut door
 SURFACE_ROOMS = ("courtyard", "outside")
 MINOR_PAD = 8.0                  # (audit C1(b)) a walker under ADULT is never routed within this of a hive: its compound,
                                  # its rooms on every deck (who["age"])
@@ -141,6 +148,9 @@ class HiveGraph:
             self.trip.append(float(p.get("len") or 0.0) / CAPSULE_MPS + CAPSULE_WAIT if p["kind"] == "capsule" else 0.0)
             self.outs[p["a"]].append(i)
         self.sap = {d_["id"]: bool(d_.get("sap")) for d_ in plan.get("doors") or ()}
+        # (each door's lower-half cells in the world: its state is read there at run time - door_open)
+        self.dcells = {d_["id"]: tuple(self.world((int(c[0]), int(c[1]), int(c[2]))) for c in d_.get("cells") or () if c)
+                       for d_ in plan.get("doors") or ()}
         self.gate_out = tuple(int(v) for v in ((plan.get("gate") or {}).get("outside") or (29, 1, -1)))
         ex = plan.get("extent") or [-6, -6, 65, 65]
         self.ext = (ex[0], ex[1], ex[2], ex[3])
@@ -232,8 +242,45 @@ class HiveGraph:
         st = (hive.get("doors") or {}).get(door)
         return bool(isinstance(st, dict) and st.get("slack"))
 
-    def _edge(self, hive, j, p, who, now):
-        """The cost from a local point p (in portal j's first segment) through portal j, or None if this walker may not."""
+    def door_open(self, H, door, queued=None):
+        """Does the door stand open to everyone now?  In one of its cells nothing holds a body back: its blocks broken (the
+        player's pickaxe) and nothing built in their place, or the seal-door there standing unlocked (shut or open:
+        whoever comes opens it - until the hive locks it again).  nav's own rule (a cell a body stands in, doors counted
+        open; a locked door only with the key).  A cell not in the world - its chunk not loaded, or still to be stamped
+        (`queued`: the stamp queue's chunks) - counts as the plan has it: shut."""
+        cells = self.dcells.get(door)
+        w = getattr(getattr(H, "s", None), "world", None)
+        if not cells or w is None:
+            return False
+        through = False
+        for (x, y, z) in cells:
+            if queued and (x >> 4, z >> 4) in queued:
+                return False
+            ok = True
+            for yy in (y, y + 1):
+                b = w.get(x, yy, z)
+                if b is None:
+                    return False
+                if b and B.SHAPE[b] == "door" and w.get_meta(x, yy, z) & DOOR_LOCKED:
+                    ok = False
+            if ok and not through:
+                through = nav.node_ok(w, x, y, z) is not None
+        return through
+
+    def open_to(self, H, hive, who):
+        """The doors a walker without the key may pass now (a frozenset of door ids; part of her routes' cache key):
+        every door standing open to everyone, and - for one who forces them (slack_ok) - those gone slack.  None for a
+        walker with the key: every door is hers."""
+        key, slack_ok, _cap = who
+        if key:
+            return None
+        q = getattr(getattr(H, "stamper", None), "queue", None)
+        q = set(q) if q else None
+        return frozenset(d for d in self.dcells if (slack_ok and self.slack(hive, d)) or self.door_open(H, d, q))
+
+    def _edge(self, hive, j, p, who, now, opn=None):
+        """The cost from a local point p (in portal j's first segment) through portal j, or None if this walker may not
+        (opn: the doors open to a walker without the key - open_to)."""
         key, slack_ok, capsule = who
         until = self.bad.get((self.pa[j], self.pb[j]))
         if until is not None and until > now:
@@ -246,7 +293,7 @@ class HiveGraph:
         c = _d3(p, self.cell[j]) * 1.1
         b = self.pb[j]
         if is_door(b):
-            if not key and not (slack_ok and self.slack(hive, b[len(DOOR_SEG):])):
+            if not key and (opn is None or b[len(DOOR_SEG):] not in opn):
                 return None
             c += 1.5
         elif is_flight(b):
@@ -254,10 +301,10 @@ class HiveGraph:
         return c
 
     # -- planning ------------------------------------------------------------------------------------------------------
-    def search(self, hive, sa, pa, sb, pb, who, now):
+    def search(self, hive, sa, pa, sb, pb, who, now, opn=None):
         """Dijkstra over the portals from point pa in segment sa to point pb in segment sb: the portals' indices in
-        order, or None.  Cached per (sa, sb, means)."""
-        ck = (sa, sb) + who
+        order, or None.  Cached per (sa, sb, means, the doors open to a walker without the key)."""
+        ck = (sa, sb) + who + (opn,)
         if ck in self.cache:
             self.cache.move_to_end(ck)
             return self.cache[ck]
@@ -266,7 +313,7 @@ class HiveGraph:
         prev = {}
         pq = []
         for j in self.outs.get(sa, ()):
-            c = self._edge(hive, j, pa, who, now)
+            c = self._edge(hive, j, pa, who, now, opn)
             if c is not None and c < dist.get(j, 1e18):
                 dist[j] = c
                 prev[j] = None
@@ -287,7 +334,7 @@ class HiveGraph:
                     prev[GOAL] = i
                     heapq.heappush(pq, (g, GOAL))
             for j in self.outs.get(b, ()):
-                c = self._edge(hive, j, self.cell[i], who, now)
+                c = self._edge(hive, j, self.cell[i], who, now, opn)
                 if c is None:
                     continue
                 nd = dd + c
@@ -458,7 +505,7 @@ def _plan(g, H, hive, frm, to, who, near, first_nodes):
         return None
     if sa == sb:
         return pre + [Leg(goal_in, near_in, leg_budget(ca, cb, 2.0), "walk", (sa, sb))] + post
-    seq = g.search(hive, sa, ca, sb, cb, w, _now(H))
+    seq = g.search(hive, sa, ca, sb, cb, w, _now(H), g.open_to(H, hive, w))
     if seq is None:
         return None
     return pre + g.legs_of(seq, ca, near_in, goal_in, w, sb) + post
@@ -481,10 +528,17 @@ def note_leg(H, hive, pair, ok):
 
 
 def doors_changed(H, hive):
-    """A door's slack state changed (or a portal's cell was broken): the routes are planned afresh."""
+    """A door's state changed (or a portal's cell was broken): the routes are planned afresh.  (A keyless walker's routes
+    are keyed on the doors open to her - open_to - so they follow the world by themselves; this only empties the cache.)"""
     g = graph(H, hive)
     if g is not None:
         g.clear()
+
+
+def door_open(H, hive, door):
+    """Does a v2 hive's door stand open to everyone now - broken, or unlocked (HiveGraph.door_open)?  False with no graph."""
+    g = graph(H, hive)
+    return bool(g is not None and g.door_open(H, door))
 
 
 def _leg_len(a, b):
@@ -557,8 +611,9 @@ def near_segs(H, hive, a, b):
 
 def nearest_door(H, hive, frm, who=None, to=None):
     """With no way out for her: the first door on the way out (to the gate's inside, or `to`) that she cannot pass - the
-    cell before it on her side, and the door's id - or None (no graph, or nothing shut between).  A captive with the
-    seal-doors shut pounds on that one: the gate's behaviour, moved inward."""
+    cell before it on her side, and the door's id - or None (no graph, or nothing shut between: a door broken, unlocked
+    or - for one who forces them - slack is no door).  A captive with the seal-doors shut pounds on that one: the gate's
+    behaviour, moved inward."""
     g = graph(H, hive)
     if g is None:
         return None
@@ -572,8 +627,11 @@ def nearest_door(H, hive, frm, who=None, to=None):
     else:
         cb = g.local(to)
     sb, cb = g.seg_near(cb)
-    if sb is None or sb == sa:
+    if sb is None or sb == sa or w[0]:
         return None
+    opn = g.open_to(H, hive, w)
+    if g.search(hive, sa, ca, sb, cb, w, _now(H), opn) is not None:
+        return None                                 # (a way through for her: nothing shut between)
     seq = g.search(hive, sa, ca, sb, cb, (True, False, False), _now(H))
     if not seq:
         return None
@@ -582,7 +640,7 @@ def nearest_door(H, hive, frm, who=None, to=None):
         if not is_door(b):
             continue
         door = b[len(DOOR_SEG):]
-        if w[0] or (w[1] and g.slack(hive, door)):
+        if door in opn:
             continue
         back = next((k for k in g.outs.get(b, ()) if g.pb[k] == g.pa[j]), None)
         return (g.wcell[back] if back is not None else g.wcell[j]), door
@@ -743,27 +801,14 @@ class LegWalk:
                 pass
 
     def _door_shut(self, ctx, leg):
-        """Does the door this leg ends at still stand shut and locked (any of its cells)?"""
+        """Does the door this leg ends at still stand shut to her - no cell of it broken or unlocked (door_open)?"""
         lh = getattr(self, "leg_hive", None)
         pair = leg.pair or (None, None)
         did = pair[1][len(DOOR_SEG):] if is_door(pair[1]) else None
         if not lh or did is None:
             return True
-        hive = lh[1]
-        w = ctx.s.world
-        for d in (hive.get("a") or {}).get("doors") or ():
-            if d.get("id") != did:
-                continue
-            for c in d.get("cells") or ():
-                if not c:
-                    continue
-                b = w.get(c[0], c[1], c[2])
-                if b and b == DOOR_BID:
-                    m = w.get_meta(c[0], c[1], c[2])
-                    if m & DOOR_LOCKED and not m & 4:
-                        return True
-            return False
-        return True
+        g = graph(lh[0], lh[1])
+        return g is None or not g.door_open(lh[0], did)
 
     def next_leg(self, npc, ctx):
         """On to the leg after the current one (a caller that forced a door, or rode a capsule)."""

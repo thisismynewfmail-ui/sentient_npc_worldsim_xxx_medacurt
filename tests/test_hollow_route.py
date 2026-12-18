@@ -10,6 +10,10 @@
   * escapes: with every seal-door slack, from every deck-3 stand to the gate's inside by a walker without the key (the
     legs that cross a door are "door" legs, hers to force); with them shut and not slack no route - and the first door
     on the way out is found, the cell before it reached by her own route;
+  * the doors' state read from the world (19.2: a keyless walker never uses a *locked* door; the gate's rule "broken, or
+    never there: the way out is open" moved inward): every seal-door broken (not slack) - out from every deck-3 stand
+    through the empty doorways, walked without the key, no door left to pound on; the ramp's door shut but unlocked - her
+    way goes through it; locked again - none; no cache cleared between;
   * capsule legs only for a walker that rides them; a called walk (no key, never forcing a door) never crosses a door;
   * a captive's short walks (near_segs): stands in one segment, or in two a portal joins, are near - her plain search
     with its own small budget, as ever; stands on two decks never are (farther, she goes leg by leg: LegWalk.go_short);
@@ -90,6 +94,7 @@ def run_plan(size, doctrine, quick=False):
     from sentient.hollow import hive_gen2 as G2
     from sentient.hollow import route as RT
     from sentient.hollow.hive2 import walk, graph as GR
+    from sentient.world import blocks as B
     tag = "%s/%s" % (size, doctrine)
     t0 = time.time()
     h = G2.build(1234, doctrine, size)
@@ -251,6 +256,60 @@ def run_plan(size, doctrine, quick=False):
             nd_fail.append("%s: %s, %.1f from %s (%s)" % (st, end, near_door, door, d_["role"]))
     check(not nd_fail, "%s: shut in, she finds the first seal-door on the way out and reaches it without the key%s"
           % (tag, ("; " + "; ".join(nd_fail[:3])) if nd_fail else ""))
+    # -- the doors as the world has them (19.2: a keyless walker never uses a *locked* door; the gate's rule - "broken, or
+    # never there: the way out is open" - moved inward, 19.4): broken by the player (their sap not slack) or standing
+    # unlocked, a door is open to everyone, and the plan sees it at once (no cache cleared) ------------------------------
+    import types
+    seal = [d for d in plan["doors"] if d["role"] not in ("pen", "gate")]
+    locked0 = all(world.get(c[0], c[1], c[2]) == B.HOLLOW_DOOR and world.get_meta(c[0], c[1], c[2]) & B.DOOR_LOCKED
+                  for d in seal for c in d["cells"])
+
+    def world_with(doors, how):
+        ov = dict(G2.overlay(plan) or {})
+        for d in doors:
+            for c in d["cells"]:
+                for yy in (c[1], c[1] + 1):
+                    b_, m_ = world.get(c[0], yy, c[2]), world.get_meta(c[0], yy, c[2])
+                    ov[(c[0], yy, c[2])] = (0, 0) if how == "broken" else (b_, m_ & ~B.DOOR_LOCKED)
+        return walk.World(plan["grid"], plan["columns"], 20, overlay=ov)
+    hive["doors"] = {}
+    wb = world_with(seal, "broken")
+    H.s = types.SimpleNamespace(world=wb)
+    try:
+        bfails, bn = [], 0
+        for kind, st, did in deep:
+            legs = RT.plan_route(H, hive, (st[0] + 0.5, st[1], st[2] + 0.5), gate_in, who=RT.CAPTIVE, near=1.5)
+            if legs is None:
+                bfails.append("%s %s: no way out" % (kind, st))
+                continue
+            ok, n, w_, end = walk_legs(wb, nav, st, legs, False)     # (without the key: the doorways are empty)
+            if not ok or math.dist(end, gate_in) > 1.6:
+                bfails.append("%s %s: %s" % (kind, st, end))
+                continue
+            bn += 1
+        nd_b = [st for (k_, st, did) in deep[:8]
+                if RT.nearest_door(H, hive, (st[0] + 0.5, st[1], st[2] + 0.5), RT.CAPTIVE, to=gate_in) is not None]
+        check(locked0 and deep and not bfails and not nd_b,
+              "%s: every seal-door broken in the world (not slack; no cache cleared) - a walker without the key gets out "
+              "from every deck-3 stand to the gate's inside through the empty doorways (%d of %d), and finds no door left "
+              "to pound on (%d did)%s" % (tag, bn, len(deep), len(nd_b), ("; " + "; ".join(bfails[:3])) if bfails else ""))
+        ramp = next((d for d in seal if d["role"] == "ramp"), None)
+        st0 = deep[0][1] if deep else None
+        pa0 = (st0[0] + 0.5, st0[1], st0[2] + 0.5) if st0 else None
+        wu = world_with([ramp], "unlocked") if ramp else None
+        H.s.world = wu
+        lu = RT.plan_route(H, hive, pa0, gate_in, who=RT.CAPTIVE, near=1.5) if (ramp and pa0) else None
+        thr = bool(lu) and any(GR.DOOR_SEG + ramp["id"] in (lg.pair or ()) for lg in lu)
+        oku = bool(lu) and walk_legs(wu, nav, st0, lu, False)[0]
+        H.s.world = world                                           # (the plan's own: every seal-door shut and locked)
+        ll = RT.plan_route(H, hive, pa0, gate_in, who=RT.CAPTIVE, near=1.5) if pa0 else None
+        nd_l = RT.nearest_door(H, hive, pa0, RT.CAPTIVE, to=gate_in) if pa0 else None
+        check(thr and oku and ll is None and nd_l is not None,
+              "%s: the ramp's seal-door standing shut but unlocked - her way out goes through it, walked without the key "
+              "(%s legs); locked again - no way out, and a door to pound on (%s)"
+              % (tag, len(lu) if lu else None, nd_l and nd_l[1]))
+    finally:
+        del H.s
     # -- capsules and called walks ----------------------------------------------------------------------------------------
     far = deep[0][1] if deep else None
     cap_k = RT.plan_route(H, hive, (gate_out[0] + 0.5, 1, gate_out[2] + 0.5), far, who=RT.KEEPER) if far else None

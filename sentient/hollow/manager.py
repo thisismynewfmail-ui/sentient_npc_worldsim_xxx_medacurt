@@ -1857,6 +1857,10 @@ class HollowManager:
         if bid in B.DEVICE_KIND:
             self.devices.on_block_broken(x, y, z, bid, meta, tile, cause)
         hive = self.hive_at((x, y, z), pad=8.0)
+        if hive is not None and bid == B.HOLLOW_DOOR and int(hive.get("gen", 1) or 1) >= 2:
+            # a seal-door broken: no door to anyone now (route.door_open reads the world for every keyless walker's
+            # plan); the routes kept for the doors as they were go (layout.md 19.2)
+            ROUTE.doors_changed(self, hive)
         if hive is not None and cause and cause[0] == "player" and not player_hidden(self.s):     # (creative: unheard)
             hive["alarm"] = clamp(hive.get("alarm", 0.0) + (0.25 if B.BLOCKS[bid]["name"] in ("hollow_door", "hollow_bars") else 0.03))
             try:
