@@ -1301,8 +1301,9 @@ def _compile(cls, t, kind, holds, legacy=False):
             _fail(kind, where + ".do", "a method name or a function")
         elif do is None and callable(getattr(cls, "do_" + vb.v, None)):
             vb.do = "do_" + vb.v
-        if vb.do is None and vb.fx is None and vb.effect is None and vb.gives is None and vb.opens is None:
-            _fail(kind, where, "no effect: give it do (or a do_%s method), fx, effect or gives" % vb.v)
+        if vb.do is None and vb.fx is None and vb.effect is None and vb.gives is None and vb.opens is None \
+                and vb.draws is None:
+            _fail(kind, where, "no effect: give it do (or a do_%s method), fx, effect, gives or draws" % vb.v)
         if vb.tab is not None and vb.tab not in T.TABS:
             _fail(kind, where + ".tab", "one of %s" % ", ".join(T.TAB_ORDER))
         if vb.confirm is None:
@@ -1698,12 +1699,18 @@ def struct(C, slots, var=None):
     return S
 
 
-def _scope_of(src):
+def _scope_of(src, C=None):
+    """A widget's scope from its source: her place's own values (s., med., vit., ah., ledger., an on-slot dial's p.)
+    show the focused place; anything else the device."""
     if isinstance(src, str):
-        h = src.split(".")[0].split(":")[0]
+        h, _, rest = src.partition(".")
         if h in ("s", "med", "vit", "ah", "ledger"):
             return "slot"
-    if isinstance(src, dict) and any(_scope_of(x) == "slot" for x in src.values()):
+        if h == "p" and C is not None and getattr(C.dials.get(rest), "on", None) == "slot":
+            return "slot"
+        if h.startswith("pm:") and any(_scope_of(a.strip(), C) == "slot" for a in re.split(r"[(),]", src[3:]) if a.strip()):
+            return "slot"
+    if isinstance(src, dict) and any(_scope_of(x, C) == "slot" for x in src.values()):
         return "slot"
     return "device"
 
@@ -1776,7 +1783,7 @@ class _Builder:
             self.add(Entry(w["w"], w, tab, "section"))
             return w
         src = w.pop("_src", None)
-        scope = w.get("scope") or _scope_of(src)
+        scope = w.get("scope") or _scope_of(src, self.C)
         if scope not in ("device", "slot") or (scope == "slot" and not self.holds):
             self.fail("widget %s.scope" % w["w"], "device, or slot on a kind that holds")
         w["scope"] = scope
@@ -2778,3 +2785,1732 @@ def legacy_controls(k, H=None, hive=None, dev=None):
     cache.clear()                                  # (one shape at a time: the cache never grows)
     cache[key] = C
     return C
+
+
+# ====================================================================== runtime state on D (integration F-14: not saved)
+class _RT:
+    """The engine's own runtime dicts beside the ones CONTROLS names on Devices: cooldowns, rate caps, find rates,
+    fuses, the live clock."""
+
+    def __init__(self):
+        self.cd = {}                # (dev id, verb, place) -> clock time it is offered again
+        self.cap = {}               # (dev id, verb) -> deque of clock times it was used (cap_gh)
+        self.finds = {}             # id(conn) -> deque of real times
+        self.fuses = set()          # dev ids with an overload fuse burning
+        self.t_live = -1e9
+        self.t_trace = {}           # (dev id, w, place) -> real time of the last sample
+
+
+def _rt(D):
+    r = getattr(D, "pv2", None)
+    if r is None:
+        r = _RT()
+        D.pv2 = r
+        for name in ("sent", "holding", "traces", "logs", "lockrt", "by_console", "panels", "offers"):
+            if not isinstance(getattr(D, name, None), dict):
+                setattr(D, name, {})
+    return r
+
+
+def _cell(pos):
+    try:
+        c = (int(pos[0]), int(pos[1]), int(pos[2]))
+        return c if all(abs(v) < 1 << 30 for v in c) else None
+    except (TypeError, ValueError, IndexError, KeyError, OverflowError):
+        return None
+
+
+def _alive(p):
+    try:
+        return bool(p.body.alive)
+    except Exception:
+        return False
+
+
+def _near(p, cell, r):
+    try:
+        return math.dist((cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5), tuple(p.pos)) <= r
+    except Exception:
+        return False
+
+
+def _at(D, cell):
+    """(hive, dev) of an anchor or a console cell (CONTROLS 2.3: D.by_console, LAYOUT's console cells)."""
+    try:
+        hive, dev = D.at(cell)
+    except Exception:
+        hive, dev = None, None
+    if dev is None:
+        did = (getattr(D, "by_console", None) or {}).get(tuple(cell))
+        if did is not None:
+            try:
+                hive, dev = D.get(did)
+            except Exception:
+                hive, dev = None, None
+    return hive, dev
+
+
+def _rid(v):
+    return v if isinstance(v, int) and not isinstance(v, bool) and abs(v) < 2 ** 31 else None
+
+
+def _send(D, conn, m):
+    try:
+        D.s.send(conn, m)
+    except Exception:
+        errors.report("a Hollow device panel: a message to the browser")
+
+
+def _count_refused(D, k, a, why):
+    f = getattr(D, "_refused", None)
+    if callable(f):
+        f(k, a, why)
+        return
+    word = (a if isinstance(a, str) else repr(a))[:40]
+    key = (getattr(k, "kind", "?"), word, why)
+    REFUSED[key] = REFUSED.get(key, 0) + 1
+
+
+def _result(D, conn, cell, rid, a, slot, code, text=None, need=None, prog=None):
+    m = {"t": "hdev_result", "pos": list(cell), "rid": rid, "a": (a if isinstance(a, str) else "")[:40], "slot": slot,
+         "ok": code in T.OK, "code": code, "text": text if isinstance(text, str) and text else T.RESULT[code]}
+    if need is not None and _fin(need):
+        m["need"] = PM.round_d(max(0.0, float(need)), 2)
+    if prog is not None and _fin(prog):
+        m["prog"] = PM.round_d(PM.clamp(prog, 0.0, 1.0), 2)
+    _send(D, conn, m)
+    return m
+
+
+def _refuse(D, conn, cell, k, a, slot, rid, code, why):
+    """A refusal at steps 1-5 of the guard: counted (devices.REFUSED), answered, and nothing else - the kind is never
+    reached."""
+    _count_refused(D, k, a, why)
+    return _result(D, conn, cell, rid, a, slot, code)
+
+
+# ====================================================================== argument checks (CONTROLS 3.3 step 4)
+def _intlike(v):
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, int):
+        return v
+    if isinstance(v, float) and math.isfinite(v) and v == int(v):
+        return int(v)
+    return None
+
+
+def arg_check(entry, arg):
+    """Does an act's argument fit its offer?  (ok, the clean argument) - pure; junk of every shape (NaN, Infinity,
+    booleans as numbers, strings as numbers, nested lists) is refused."""
+    try:
+        return _arg_check(entry, arg)
+    except Exception:
+        return False, None
+
+
+def _arg_check(entry, arg):
+    k, d = entry.kind, entry.data
+    if k == "none":
+        return arg is None, None
+    if k == "num":
+        lo, hi, step, dec = d
+        x = PM.num(arg)
+        if x is None or x < lo - 1e-9 or x > hi + 1e-9:
+            return False, None
+        if step:
+            r = (x - lo) / step
+            if abs(r - round(r)) > 1e-6:
+                return False, None
+        return True, PM.round_d(x, dec)
+    if k == "dials":
+        if not isinstance(arg, (list, tuple)) or len(arg) != 2 or not isinstance(arg[0], str) or arg[0] not in d:
+            return False, None
+        x = PM.num(arg[1])
+        if x is None:
+            return False, None
+        lim, _cur, _step, _dec, dr = d[arg[0]]
+        eps = 1e-9 * max(1.0, abs(lim))
+        if (dr < 0 and x < lim - eps) or (dr > 0 and x > lim + eps):
+            return False, None                     # (past the limit: bad; the wrong side of now is judged at receipt)
+        return True, (arg[0], x)
+    if k == "set":
+        if isinstance(arg, str) and arg in d:
+            return True, arg
+        i = _intlike(arg)
+        if i is not None and i in d:
+            return True, i
+        return False, None
+    if k == "glyphs":
+        n, kk = d
+        if not isinstance(arg, (list, tuple)) or len(arg) != n:
+            return False, None
+        out = [_intlike(x) for x in arg]
+        if any(x is None or not 0 <= x < kk for x in out):
+            return False, None
+        return True, out
+    if k == "order":
+        if not isinstance(arg, (list, tuple)) or len(arg) != d:
+            return False, None
+        out = [_intlike(x) for x in arg]
+        if any(x is None for x in out) or sorted(out) != list(range(d)):
+            return False, None
+        return True, out
+    if k == "grid":
+        r, c = d
+        g = PM._bools(arg, r, c)
+        return (g is not None), g
+    if k == "align":
+        if not isinstance(arg, (list, tuple)) or len(arg) != d:
+            return False, None
+        out = [PM.num(x) for x in arg]
+        if any(x is None or not 0.0 <= x <= 1.0 for x in out):
+            return False, None
+        return True, out
+    if k == "pair":
+        a, b = d
+        if not isinstance(arg, (list, tuple)) or len(arg) != 2:
+            return False, None
+        ok_a, x = _arg_check(ArgOffer("set", a), arg[0])
+        ok_b, y = _arg_check(ArgOffer("set", b), arg[1])
+        return (ok_a and ok_b), [x, y]
+    return False, None
+
+
+# ====================================================================== offers (CONTROLS 3.3)
+def _food_keys(p):
+    out = set()
+    try:
+        from ..items import items as I
+        for s in p.inv.slots:
+            if s:
+                d = I.get(s["k"])
+                if d and d.get("cat") == "food":
+                    out.add(s["k"])
+    except Exception:
+        pass
+    return frozenset(out)
+
+
+def _arg_offer(c, vb, e=None, val=None):
+    hold = float(vb.hold or 0.0)
+    lk = c.C.lock_by_verb.get(vb.v)
+    if lk is not None and vb.opens is None:
+        if lk.ltype == "match":
+            return ArgOffer("glyphs", (lk.n, lk.k), hold)
+        if lk.ltype == "order":
+            return ArgOffer("order", lk.n, hold)
+        if lk.ltype == "pins":
+            return ArgOffer("grid", (lk.rows, lk.cols), hold)
+        if lk.ltype == "align":
+            return ArgOffer("align", lk.n, hold)
+        return ArgOffer("none", None, hold)
+    if e is not None and e.wd.get("type") == "tray":
+        return ArgOffer("set", frozenset(r["i"] for r in (val or ()) if isinstance(r, dict) and r.get("en")), hold)
+    if vb.needs == "food":
+        return ArgOffer("set", _food_keys(c.player), hold)
+    a = vb.arg
+    if a is None:
+        return ArgOffer("none", None, hold)
+    if a.kind == "num":
+        lo, hi, step, dec = a.data
+        return ArgOffer("num", (float(lo), float(hi), float(step) if step else None, int(dec)), hold)
+    if a.kind == "keys":
+        return ArgOffer("set", frozenset(a.data), hold)
+    if a.kind == "pick":
+        try:
+            vals = frozenset(x for x in (a.data(c) or ()) if isinstance(x, (str, int)) and not isinstance(x, bool))
+        except Exception:
+            vals = frozenset()
+        return ArgOffer("set", vals, hold)
+    if a.kind == "pair":
+        try:
+            fa = frozenset(x for x in (a.data[0](c) or ()) if isinstance(x, (str, int)) and not isinstance(x, bool))
+            fb = frozenset(x for x in (a.data[1](c) or ()) if isinstance(x, (str, int)) and not isinstance(x, bool))
+        except Exception:
+            fa = fb = frozenset()
+        return ArgOffer("pair", (fa, fb), hold)
+    return ArgOffer(a.kind, a.data, hold)
+
+
+def offer(H, hive, dev, vals, focus, tab, rows=None, D=None, cell=None, S=None, c=None):
+    """The Offer for a browser's view (CONTROLS 3.3): exactly the enabled verbs it can see - its buttons, toggles,
+    phrases and trays whose value says en, the ready steps of its sequences, the shut locks' inputs, the dials that can
+    move (with their safe sweep), the last find page's row verbs - each with its argument rule and hold."""
+    k, C = kind_of(dev, H, hive)
+    if S is None:
+        S = struct(C, dev.get("slots", 0), dev.get("var"))
+    focus, tab = view_of(C, S, dev, focus, tab)
+    if c is None:
+        c = Ctx(H, hive, dev, k, C, focus, D)
+    entries = {}
+    dials = {}
+    for w in S.view[tab]:
+        e = S.index[w]
+        val = vals.get(w)
+        if e.kind == "verb":
+            vb = C.verbs.get(e.ref)
+            if vb is None:
+                continue
+            place = focus if vb.on in ("slot", "pair") else None
+            cp = c if place == c.slot else c.at(place)
+            if e.wd["type"] == "tray":
+                if val:
+                    ao = _arg_offer(cp, vb, e, val)
+                    if ao.data:
+                        entries[(vb.v, place)] = ao
+            elif isinstance(val, dict) and val.get("en"):
+                entries[(vb.v, place)] = _arg_offer(cp, vb, e, val)
+        elif e.kind == "dial":
+            d = C.dials[e.ref]
+            if isinstance(val, dict) and val.get("en"):
+                place = focus if d.on == "slot" else None
+                cur = dial_value(dev, d, place)
+                dials.setdefault(place, {})[d.p] = (float(d.lim), cur, float(d.step), int(d.dec), int(d.dir))
+        elif e.kind == "seq":
+            sq = C.seqs[e.ref]
+            place = focus if sq.on == "slot" else None
+            cp = c if place == c.slot else c.at(place)
+            sts = (val or {}).get("st") or []
+            for i, st in enumerate(sq.steps):
+                if i < len(sts) and sts[i][0] == "ready" and not st.auto:
+                    vb = C.verbs.get(st.v)
+                    if vb is not None:
+                        entries[(vb.v, place)] = _arg_offer(cp, vb)
+        elif e.kind == "lock":
+            lk = C.locks[e.ref]
+            if isinstance(val, dict) and val.get("st") == "shut":
+                place = focus if lk.on == "slot" else None
+                cp = c if place == c.slot else c.at(place)
+                vb = C.verbs.get(lk.verb)
+                if vb is not None and why_not(cp, vb, place) is None:
+                    entries[(vb.v, place)] = _arg_offer(cp, vb)
+    for place, ds in dials.items():
+        entries[("dial", place)] = ArgOffer("dials", ds, 0.0)
+    if rows and C.find:
+        for a in C.find["acts"]:
+            ok = frozenset(r["band"] for r in rows if a in (r.get("acts") or ()))
+            if ok:
+                entries[(a, None)] = ArgOffer("set", ok, float(C.verbs[a].hold or 0.0))
+    return Offer(cell if cell is not None else dev["a"], S.sig, focus, tab, entries, rows)
+
+
+# ====================================================================== the spec and the panel's life (CONTROLS 2.1-2.3)
+def _presets_list(p, C):
+    out = [{"name": n, "builtin": True, "cfg": dict(cfg)} for n, cfg in C.presets.items()]
+    own = ((getattr(p, "hdev_presets", None) or {}).get(C.kind) or {}) if p is not None else {}
+    if isinstance(own, dict):
+        for n in sorted(own):
+            if isinstance(own[n], dict) and n not in C.presets:
+                cfg, _ = PM.clean_cos(C.cos_fields, own[n], None)
+                out.append({"name": n, "builtin": False, "cfg": cfg})
+    return out
+
+
+def _alien_of(k, kind):
+    a = T.alien(kind, getattr(k, "alien", None))
+    if a is None:
+        return None
+    return {"name": a[0], "tr": a[1], "g": PM.glyph_word(a[0])}
+
+
+def _build(D, conn, hive, dev, cell, focus=0, tab="held", rows=None):
+    """The hdev_open message and its Offer, from one pass of values."""
+    H = D.H
+    k, C = kind_of(dev, H, hive)
+    S = struct(C, dev.get("slots", 0), dev.get("var"))
+    focus, tab = view_of(C, S, dev, focus, tab)
+    if C.locks:
+        try:
+            ensure_clues(H, hive, dev)
+        except Exception:
+            errors.report("a Hollow device panel: the lock clues", who=dev.get("id"))
+    if _fin((dev.get("ov") or {}).get("fuse")):
+        _rt(D).fuses.add(dev.get("id"))
+    c = Ctx(H, hive, dev, k, C, focus, D)
+    vals = _values(c, S, tab)
+    off = offer(H, hive, dev, vals, focus, tab, rows, D, cell, S, c)
+    kind = C.kind
+    cfg, _ = PM.clean_cos(C.cos_fields, None, dev.get("cfg"))
+    m = {"t": "hdev_open", "pv": PV, "pos": list(cell), "sig": S.sig, "kind": kind, "dev": dev.get("id"),
+         "label": T.label(kind, getattr(k, "label", kind)), "alien": _alien_of(k, kind),
+         "describe": T.describe(kind, getattr(k, "describe", "")), "hive": hive.get("name"),
+         "slots": int(dev.get("slots", 0) or 0) if C.holds else 0, "focus": focus, "tab": tab,
+         "head": S.public["head"], "tabs": S.public["tabs"], "cos": S.public["cos"], "cfg": cfg,
+         "presets": _presets_list(D.s.player, C), "vals": vals, "rt": PM.round_d(c.rt, 2),
+         "v": int(dev.get("v", 1) or 1), "refresh": False}
+    return m, off, vals
+
+
+def spec(H, hive, dev, conn=None, focus=0, tab="held", D=None, cell=None):
+    """The hdev_open message for a device (CONTROLS 2.3)."""
+    D = D if D is not None else H.devices
+    m, _off, _v = _build(D, conn, hive, dev, cell if cell is not None else tuple(dev["a"]), focus, tab)
+    return m
+
+
+def send_open(D, conn, cell, first=False, focus=None, tab=None, reopen=False):
+    """Open (or send again) a device's panel for a browser: from 7 m of the cell it was opened from (a reopen after a
+    reconnect: 9 m, else hdev_close); records the panel and its offers and the values sent.  Returns the message."""
+    rt = _rt(D)
+    cell = tuple(cell)
+    hive, dev = _at(D, cell)
+    if dev is None:
+        if reopen:
+            _send(D, conn, {"t": "hdev_close", "pos": list(cell)})
+        return None
+    p = D.s.player
+    if not _alive(p) or not _near(p, cell, PANEL_R if reopen else OPEN_R):
+        if reopen:
+            _send(D, conn, {"t": "hdev_close", "pos": list(cell)})
+        else:
+            _send(D, conn, {"t": "notify", "kind": "info", "text": T.TEXT["closer"]})
+        return None
+    old = D.offers.get(id(conn))
+    if focus is None and isinstance(old, Offer) and old.anchor == cell:
+        focus = old.focus
+    if tab is None and isinstance(old, Offer) and old.anchor == cell:
+        tab = old.tab
+    if tab is None:
+        tab = "held"
+    rows = old.rows if isinstance(old, Offer) and old.anchor == cell else None
+    held = D.holding.get(id(conn))
+    if held is not None and tuple(held.get("cell") or ()) != cell:
+        _drop_hold(D, conn, T.TEXT["changed"])
+    try:
+        m, off, vals = _build(D, conn, hive, dev, cell, focus, tab, rows)
+    except Exception:
+        errors.report("a Hollow device panel: building the spec", who=dev.get("id"))
+        return None
+    m["refresh"] = not first
+    D.panels[id(conn)] = [conn, cell]
+    D.offers[id(conn)] = off
+    D.sent[id(conn)] = _cache_of(vals, off)
+    _check_hold(D, conn, off)
+    _send(D, conn, m)
+    return m
+
+
+def _cache_of(vals, off):
+    cache = {"_focus": off.focus, "_tab": off.tab, "_sig": off.sig}
+    for w, v in vals.items():
+        cache[w] = _cursor(v) if _incremental(v) else v
+    return cache
+
+
+def _incremental(v):
+    return isinstance(v, dict) and "all" in v and isinstance(v["all"], list)
+
+
+def _cursor(v):
+    """What the cache keeps of a log or a spark: how far the browser has it."""
+    if "n" in v:
+        return ("n", v["n"])
+    a = v["all"]
+    return ("log", a[-1].get("n") if a and isinstance(a[-1], dict) else -1)
+
+
+def close(D, conn, send=True, cell=None):
+    """A panel closes (walked off, the device gone, death, the browser's Close): its offers and any hold dropped."""
+    _rt(D)
+    pan = D.panels.pop(id(conn), None)
+    D.offers.pop(id(conn), None)
+    D.sent.pop(id(conn), None)
+    _drop_hold(D, conn, None)
+    if send:
+        pos = cell if cell is not None else (pan[1] if pan else None)
+        if pos is not None:
+            _send(D, conn, {"t": "hdev_close", "pos": list(pos)})
+
+
+def _drop_hold(D, conn, text):
+    rec = D.holding.pop(id(conn), None)
+    if rec is not None and text is not None:
+        _result(D, conn, rec["cell"], rec.get("rid"), rec["a"], rec["slot"], "cancelled", text)
+    return rec
+
+
+def _check_hold(D, conn, off):
+    """A hold whose verb the device no longer offers is cancelled ("The panel changed under your hand.")."""
+    rec = D.holding.get(id(conn))
+    if rec is None:
+        return
+    if tuple(rec["cell"]) != tuple(off.anchor) or (rec["a"], rec["slot"]) not in off.entries:
+        _drop_hold(D, conn, T.TEXT["changed"])
+
+
+PANEL_MESSAGES = ("hdev_open", "hdev_focus", "hdev_act", "hdev_cfg", "hdev_preset", "hdev_find", "hdev_close")
+
+
+def on_message(D, conn, msg):
+    """The panel v2 messages (CONTROLS 2.1), on the game thread: True when handled.  A malformed pos is swallowed;
+    every message but hdev_close and a preset's delete needs the player alive and within 9 m of the cell, else it is
+    ignored."""
+    if not isinstance(msg, dict):
+        return False
+    t = msg.get("t")
+    if t not in PANEL_MESSAGES:
+        return False
+    _rt(D)
+    try:
+        if t == "hdev_preset" and msg.get("op") == "delete":
+            preset(D, conn, _cell(msg.get("pos")), msg)
+            return True
+        cell = _cell(msg.get("pos"))
+        if t == "hdev_close":
+            pan = D.panels.get(id(conn))
+            if pan is not None and (cell is None or tuple(pan[1]) == cell):
+                close(D, conn, send=False)
+            return True
+        if cell is None:
+            return True
+        if t == "hdev_open":
+            send_open(D, conn, cell, first=not msg.get("reopen"), focus=msg.get("focus"), tab=msg.get("tab")
+                      if isinstance(msg.get("tab"), str) else None, reopen=msg.get("reopen") is True)
+            return True
+        p = D.s.player
+        if not _alive(p) or not _near(p, cell, PANEL_R):
+            return True
+        if t == "hdev_act":
+            act(D, conn, msg)
+        elif t == "hdev_focus":
+            focus(D, conn, cell, msg)
+        elif t == "hdev_cfg":
+            cfg(D, conn, cell, msg)
+        elif t == "hdev_preset":
+            preset(D, conn, cell, msg)
+        elif t == "hdev_find":
+            find(D, conn, cell, msg)
+    except Exception:
+        errors.report("a Hollow device panel: %s" % t)
+    return True
+
+
+def focus(D, conn, cell, msg):
+    """hdev_focus {pos, slot, tab}: the view changed - the offers replaced and the newly visible values sent."""
+    off = D.offers.get(id(conn))
+    if not isinstance(off, Offer) or off.anchor != tuple(cell):
+        return None
+    f = verb_slot(msg.get("slot")) if "slot" in msg else off.focus
+    t = msg.get("tab") if isinstance(msg.get("tab"), str) else off.tab
+    return _live(D, conn, tuple(cell), force=True, focus=f if f is not None else off.focus, tab=t)
+
+
+# ====================================================================== an act (CONTROLS 2.7, 2.8, 3.3)
+PHASES = ("tap", "down", "up", "cancel")
+
+
+def act(D, conn, msg):
+    """hdev_act {pos, a, slot, arg, ph, rid}: the guard's order of refusal, then the precondition at receipt, items,
+    cooldown, lock and effect, the monotone-safety monitor, the alarm and the sabotage record, the result and a live
+    update.  Returns the hdev_result sent (None when the message was not answered: no device, too far, dead)."""
+    rt = _rt(D)
+    cell = _cell(msg.get("pos"))
+    if cell is None:
+        return None
+    hive, dev = _at(D, cell)
+    pan = D.panels.get(id(conn))
+    if dev is None:
+        if pan is not None and tuple(pan[1]) == cell:
+            close(D, conn)
+        return None
+    p = D.s.player
+    if not _alive(p) or not _near(p, cell, PANEL_R):
+        return None
+    try:
+        k, C = kind_of(dev, D.H, hive)
+    except KeyError:
+        return None
+    a = msg.get("a")
+    a_ = a if isinstance(a, str) else ""
+    slot = verb_slot(msg.get("slot"))
+    rid = _rid(msg.get("rid"))
+    ph = msg.get("ph", "tap") if "ph" in msg else "tap"
+    # 1. not declared (any other word, another kind's, the hive's own)
+    if not isinstance(a, str) or C.classes.get(a_) not in VERB_CLASSES:
+        return _refuse(D, conn, cell, k, a, slot, rid, "refused", "not a declared player's verb")
+    # 2. no panel of this device open on this connection
+    off = D.offers.get(id(conn))
+    if not isinstance(off, Offer) or off.anchor != cell:
+        return _refuse(D, conn, cell, k, a_, slot, rid, "stale", "no panel of this device open")
+    # 3. not offered (disabled, not ready, another place, another tab)
+    entry = off.entries.get((a_, slot))
+    if entry is None:
+        return _refuse(D, conn, cell, k, a_, slot, rid, "stale", "not offered")
+    # 4. a bad argument
+    clean = None
+    if ph in ("tap", "down"):
+        ok, clean = arg_check(entry, msg.get("arg"))
+        if not ok:
+            return _refuse(D, conn, cell, k, a_, slot, rid, "bad", "bad arg")
+    # 5. a hold out of order
+    if not isinstance(ph, str) or ph not in PHASES:
+        return _refuse(D, conn, cell, k, a_, slot, rid, "refused", "hold out of order")
+    hold = entry.hold
+    if ph == "tap":
+        if hold > 0:
+            return _refuse(D, conn, cell, k, a_, slot, rid, "refused", "hold out of order")
+        return _run(D, conn, cell, hive, dev, k, C, a_, slot, clean, rid)
+    if ph == "down":
+        if hold <= 0:
+            return _refuse(D, conn, cell, k, a_, slot, rid, "refused", "hold out of order")
+        if D.holding.get(id(conn)) is not None:
+            return _result(D, conn, cell, rid, a_, slot, "busy")
+        vb = C.verbs[a_] if a_ != "dial" else None
+        c = Ctx(D.H, hive, dev, k, C, slot, D, p.id, conn)
+        code, text = _precondition(c, vb, a_, slot, clean)
+        if code is None:
+            code, text = _need_item(c, vb, clean)[:2]
+        if code is not None:
+            return _result(D, conn, cell, rid, a_, slot, code, text)
+        D.holding[id(conn)] = {"dev": dev["id"], "cell": cell, "a": a_, "slot": slot, "arg": clean, "t0": c.rt,
+                               "need": hold, "rid": rid}
+        if vb is not None and vb.noise is not None:
+            pos = _dev_pos(dev)
+            nz = AL._noise(vb.noise)
+            AL.noise(D.H, pos, nz[1], nz[0], p.id)
+            try:
+                from .dev_cradle import fx
+                if not AL.hidden(D.H, p.id):
+                    fx(D.H, {"t": "fx", "kind": "hollow_hold_noise", "pos": pos, "a": a_, "noise": nz[1]}, pos)
+            except Exception:
+                errors.report("a Hollow device panel: a hold's noise")
+        return _result(D, conn, cell, rid, a_, slot, "holding", need=hold)
+    rec = D.holding.get(id(conn))
+    if rec is None or rec["dev"] != dev["id"] or rec["a"] != a_ or rec["slot"] != slot:
+        return _refuse(D, conn, cell, k, a_, slot, rid, "refused", "hold out of order")
+    D.holding.pop(id(conn), None)
+    if ph == "cancel":
+        return _result(D, conn, cell, rid, a_, slot, "cancelled")
+    if not PM.hold_ok(_real(D, D.H) - rec["t0"], rec["need"]):
+        return _result(D, conn, cell, rid, a_, slot, "hold_short")
+    return _run(D, conn, cell, hive, dev, k, C, a_, slot, rec["arg"], rid)
+
+
+def _dev_pos(dev):
+    a = dev.get("a") or (0, 0, 0)
+    return [a[0] + 0.5, a[1] + 0.5, a[2] + 0.5]
+
+
+def _step_ready(c, C, a, place):
+    """A sequence step's verb at receipt: ready in some sequence of its place (None), or the why of the first."""
+    why = None
+    for sq in C.seqs.values():
+        sp = place if sq.on == "slot" else None
+        if sp != place:
+            continue
+        for i, st in enumerate(sq.steps):
+            if st.v == a and not st.auto:
+                states = seq_states(sq, c.v)
+                if states[i][0] == "ready":
+                    return None
+                why = why or states[i][1] or T.WHY["not_yet"]
+    return why or T.WHY["not_yet"]
+
+
+def _precondition(c, vb, a, place, arg):
+    """Step 6: the state at receipt (it may have changed since the offer).  (code, text) or (None, None)."""
+    C = c.C
+    if a == "dial":
+        p, _v = arg if isinstance(arg, tuple) else (None, None)
+        d = C.dials.get(p)
+        if d is None or (d.on == "slot") != (place is not None):
+            return "bad", None
+        v = _v_dial(c, Entry("d." + p, {}, "", "dial", p))
+        if not v["en"] and v["why"] != T.WHY["at_limit"]:
+            return "precondition", v["why"]
+        return None, None
+    why = why_not(c, vb, place)
+    if why is None and a in C.step_verbs and not _placed_alone(C, c, a):
+        why = _step_ready(c, C, a, place)
+    if why is None:
+        lk = C.lock_by_verb.get(a)
+        if lk is not None and vb.opens is None and lock_state(c, lk)["st"] == "open":
+            why = T.WHY["lock_open"]
+    return ("precondition", why) if why is not None else (None, None)
+
+
+def _placed_alone(C, c, a):
+    try:
+        S = struct(C, c.dev.get("slots", 0), c.dev.get("var"))
+    except Exception:
+        return False
+    return any(e.kind == "verb" and e.ref == a for e in S.index.values())
+
+
+# ---------------------------------------------------------------------- items (CONTROLS 3.8)
+def _is_metal(key):
+    try:
+        from ..items import items as I
+        d = I.get(key)
+    except Exception:
+        return False
+    if not d:
+        return False
+    tags = d.get("tags") or ()
+    return "metal" in tags or (d.get("cat") in ("tool", "weapon") and any(t in tags for t in METALS))
+
+
+def _find_key(inv, pred):
+    for s in getattr(inv, "slots", ()) or ():
+        if s and pred(s["k"]):
+            return s["k"]
+    return None
+
+
+def _need_item(c, vb, arg):
+    """Step 7: the item the verb needs: (code, text, what to use up) or (None, None, None)."""
+    if vb is None or vb.needs not in ("sigil", "metal", "metal_or_plate", "food"):
+        return None, None, None
+    inv = getattr(c.player, "inv", None)
+    if inv is None:
+        return "need_item", T.NEED[vb.needs], None
+    if vb.needs == "sigil":
+        ok = _find_key(inv, lambda k: k == "hive_sigil") is not None
+        return (None, None, None) if ok else ("need_item", T.NEED["sigil"], None)
+    if vb.needs == "metal":
+        ok = _find_key(inv, _is_metal) is not None
+        return (None, None, None) if ok else ("need_item", T.NEED["metal"], None)
+    if vb.needs == "metal_or_plate":
+        key = _find_key(inv, lambda k: k == "chitin_plate") or _find_key(inv, _is_metal)
+        return (None, None, key) if key else ("need_item", T.NEED["metal_or_plate"], None)
+    key = arg if isinstance(arg, str) and _find_key(inv, lambda k: k == arg) else None
+    return (None, None, key) if key else ("need_item", T.NEED["food"], None)
+
+
+def _can_add(inv, insts):
+    try:
+        import copy as _c
+        from ..items.inventory import Inventory
+        test = Inventory(inv.size, _c.deepcopy(inv.slots))
+        return all(test.add(dict(i)) is None for i in insts)
+    except Exception:
+        try:
+            return all(inv.can_add(dict(i)) for i in insts)
+        except Exception:
+            return True
+
+
+def _make_items(items):
+    out = []
+    try:
+        from ..items import items as I
+    except Exception:
+        I = None
+    for it in items or ():
+        if isinstance(it, dict) and isinstance(it.get("k"), str):
+            n = int(it.get("n", 1) or 1)
+            if set(it) <= {"k", "n"} and I is not None:
+                out.append(I.make(it["k"], n))
+            else:
+                out.append(dict(it))
+    return out
+
+
+def _push_inv(D, conn):
+    try:
+        D.s.push_inventory(conn)
+    except Exception:
+        pass
+
+
+# ---------------------------------------------------------------------- lasting effects (integration 3.9)
+def window(key, now):
+    """The clock time a sabotage effect's window ends (audit F1(1)'s expiry), or None: until the hive undoes it."""
+    if not isinstance(key, str):
+        return None
+    p = key.split(":")
+    try:
+        if p[0] in ("line_zero", "nerve_zero", "freeze") and len(p) == 3:
+            h = float(p[2])
+        elif p[0] == "lockout" and len(p) == 2:
+            h = float(p[1])
+        else:
+            return None
+    except ValueError:
+        return None
+    return now + h * PM.GAME_HOUR if h > 0 and math.isfinite(h) else None
+
+
+def apply_effect(H, hive, dev, key, by):
+    """A verb's lasting effect through the economy (ECO.sabotage; the economy raises no alarm: F-5); without it, the
+    device's own part of stop, jam and break.  Returns the economy's answer, or a dict of what was done."""
+    if not isinstance(key, str) or key in ("-", "(step)") or key.startswith("take:"):
+        return {"ok": True, "eff": key}
+    eco = _eco()
+    if eco is not None and callable(getattr(eco, "sabotage", None)):
+        try:
+            return eco.sabotage(H, hive, dev, key, by)
+        except Exception:
+            errors.report("a Hollow device panel: a sabotage effect", who=dev.get("id"))
+            return {"ok": False, "eff": key}
+    st = dev.get("st")
+    if not isinstance(st, dict):
+        st = dev["st"] = {}
+    if key in ("stop", "jam", "break"):
+        st["on"] = False
+        proc = dev.get("proc")
+        if not isinstance(proc, dict):
+            proc = dev["proc"] = {}
+        proc["stopped"] = True
+        if key == "jam":
+            dev["jam"] = True
+        if key == "break":
+            dev["broken"] = True
+            dev["on"] = False
+        return {"ok": True, "eff": key}
+    errors.note(("panel-effect", key.split(":")[0]), "[hollow] panel: no economy to apply %s (the device keeps its state)"
+                % key.split(":")[0])
+    return {"ok": True, "eff": key}
+
+
+def _loot(D, conn, c, vb, place, arg, done_items=None):
+    """A loot verb: the item(s) into the pack - none taken when the pack cannot hold them (full)."""
+    p = c.player
+    inv = getattr(p, "inv", None)
+    key = vb.effect
+    eco = _eco()
+    if done_items is not None:
+        insts = _make_items(done_items)
+    elif eco is not None and callable(getattr(eco, "take_loot", None)) and key:
+        try:
+            r = eco.take_loot(D.H, c.hive, c.dev, key, c.by, dry=True)
+        except Exception:
+            errors.report("a Hollow device panel: a loot's dry run", who=c.dev.get("id"))
+            r = None
+        if not isinstance(r, dict) or not r.get("ok"):
+            return "precondition", T.WHY["nothing_left"], None
+        insts = _make_items(r.get("items"))
+    elif vb.gives is not None:
+        insts = _make_items([{"k": vb.gives[0], "n": vb.gives[1]}])
+    else:
+        return "nothing", None, None
+    if not insts:
+        return "precondition", T.WHY["nothing_left"], None
+    if inv is None or not _can_add(inv, insts):
+        return "full", None, None
+    if done_items is None and eco is not None and callable(getattr(eco, "take_loot", None)) and key:
+        try:
+            r = eco.take_loot(D.H, c.hive, c.dev, key, c.by)
+        except Exception:
+            errors.report("a Hollow device panel: a loot", who=c.dev.get("id"))
+            return "nothing", None, None
+        if not isinstance(r, dict) or not r.get("ok"):
+            return "precondition", T.WHY["nothing_left"], None
+        insts = _make_items(r.get("items"))
+    left = [inv.add(dict(i)) for i in insts]
+    _push_inv(D, conn)
+    if any(x for x in left):
+        errors.note(("panel-loot-left", c.C.kind), "[hollow] panel: a loot did not all fit after the room check")
+    return "ok", None, insts
+
+
+# ---------------------------------------------------------------------- steps 6-10 and the monitor
+def _run(D, conn, cell, hive, dev, k, C, a, place, arg, rid):
+    H = D.H
+    p = D.s.player
+    rt = _rt(D)
+    vb = C.verbs.get(a)
+    c = Ctx(H, hive, dev, k, C, place, D, p.id, conn)
+    # 6. the precondition, now
+    code, text = _precondition(c, vb, a, place, arg)
+    if code is not None:
+        return _result(D, conn, cell, rid, a, place, code, text)
+    # 7. items
+    code, text, use = _need_item(c, vb, arg)
+    if code is not None:
+        return _result(D, conn, cell, rid, a, place, code, text)
+    # 8. cooldown
+    if vb is not None:
+        left = _cd_left(c, vb, place)
+        if left > 0:
+            return _result(D, conn, cell, rid, a, place, "cooldown", need=left)
+    # 9. a lock's answer
+    forced = []
+    lk = C.lock_by_verb.get(a)
+    if lk is not None and vb.opens is None:
+        code, text, need, arg = lock_try(D, c, lk, arg)
+        if code is not None:
+            return _result(D, conn, cell, rid, a, place, code, text, need=need)
+        forced.append(lk.l)
+    if vb is not None and vb.opens is not None:
+        forced.append(vb.opens)
+    # 10. the effect, watched by the monitor (CONTROLS 3.10)
+    m0 = _measure(c)
+    snap = _snapshot(c)
+    try:
+        code, text, extra = _effect(D, conn, c, vb, a, place, arg)
+    except Exception:
+        errors.report("a Hollow device panel: the effect of %s" % a, who=dev.get("id"))
+        _restore(c, snap)
+        return _result(D, conn, cell, rid, a, place, "refused")
+    m1 = _measure(c)
+    breach = _breaches(c, m0, m1)
+    if breach:
+        if a not in ("free", "override") and (vb is None or vb.fx not in ("free", "free_all")):
+            _restore(c, snap)
+        key = (C.kind, a)
+        MONOTONE[key] = MONOTONE.get(key, 0) + 1
+        errors.note(("hollow-monotone", C.kind, a), "[hollow] the player's %r on %s would have raised %s: undone and "
+                    "refused - the kind's bug (counted in panel.MONOTONE)" % (a, C.kind, ", ".join(breach)))
+        return _result(D, conn, cell, rid, a, place, "refused")
+    if code != "ok":
+        if code in ("nothing", "full", "bad", "precondition"):
+            _restore(c, snap)
+        if code == "bad":
+            _count_refused(D, k, a, "bad arg")
+        return _result(D, conn, cell, rid, a, place, code, text)
+    # after: cooldown, the items used, the alarm, the sabotage record, the telemetry, the tile, the answer, the live
+    now = c.now
+    if vb is not None and vb.cd:
+        rt.cd[(dev.get("id"), a, place)] = now + vb.cd
+    if vb is not None and vb.cap_gh:
+        rt.cap.setdefault((dev.get("id"), a), collections.deque()).append(now)
+    if use is not None:
+        try:
+            p.inv.remove(use, 1)
+            _push_inv(D, conn)
+        except Exception:
+            errors.report("a Hollow device panel: an item used")
+    if vb is not None:
+        _after_alarm(D, c, vb, a, forced)
+    try:
+        D.touch(dev, now=True)
+    except Exception:
+        pass
+    res = _result(D, conn, cell, rid, a, place, "ok", text or T.done(C.kind, a, (vb.cls if vb else "care")))
+    on_push(D, dev)
+    return res
+
+
+def _after_alarm(D, c, vb, a, forced):
+    H, hive, dev, by = D.H, c.hive, c.dev, c.by
+    pos = _dev_pos(dev)
+    al = vb.alarm
+    if al is not None and (al.now > 0 or al.noise is not None):
+        AL.raise_alarm(H, hive, al.why, al.now, by, pos=pos, noise=al.noise)
+    found = al.found if al is not None else 0.0
+    eff = vb.effect if vb.cls == "sabotage" else None
+    if vb.v == "ov_open":
+        eff, found = "(step)", max(found, OV_FOUND)
+    lk_found = max([C_lock.found for C_lock in (c.C.locks.get(x) for x in forced) if C_lock is not None] or [0.0])
+    if (vb.cls == "sabotage" and eff not in (None, "-")) or found > 0 or forced:
+        AL.record(H, hive, dev, a, by, lv=max(found, lk_found), fx=eff, until=window(eff, c.now), lk=forced)
+
+
+def _effect(D, conn, c, vb, a, place, arg):
+    """The effect of an act: the framework's own verbs, then the kind's do, its lasting effect and its loot.  Returns
+    (code, text, extra)."""
+    H, hive, dev, C = c.H, c.hive, c.dev, c.C
+    by = c.by
+    if a == "dial":
+        return _do_dial(D, c, arg)
+    if a == "override":
+        return _do_override(D, conn, c, place)
+    if a == "ov_open":
+        ov = dev.get("ov") if isinstance(dev.get("ov"), dict) else {}
+        ov.update({"open": True, "t": round(c.now, 1)})
+        dev["ov"] = ov
+        log(D, dev, "ov_open")
+        return "ok", None, None
+    if a == "ov_push":
+        ov = dev.get("ov") if isinstance(dev.get("ov"), dict) else {}
+        ov.update({"fuse": round(c.now + FUSE_S, 1), "by": by})
+        dev["ov"] = ov
+        _rt(D).fuses.add(dev.get("id"))
+        log(D, dev, "fuse")
+        return "ok", None, None
+    if vb.fx in ("phrase", "tap"):
+        if c.n is None:
+            return "precondition", T.WHY["far"], None
+        c.n.d.setdefault("ahold", {})["phrase_ev" if vb.fx == "phrase" else "tap_ev"] = arg
+        return "ok", T.DONE[("*", vb.fx)], None
+    items = None
+    text = None
+    if vb.do is not None:
+        f = vb.do if callable(vb.do) else getattr(c.k, vb.do, None)
+        if f is None:
+            return "refused", None, None
+        r = f(H, hive, dev, place, arg, by, conn)
+        if isinstance(r, str) and r:
+            return "precondition", r[:TIP_MAX], None
+        if r is False:
+            return "nothing", None, None
+        if isinstance(r, Done):
+            if r.code != "ok":
+                return (r.code if r.code in T.RESULT else "nothing"), r.text, None
+            text, items = r.text, r.items
+    if vb.fx == "free":
+        if not D.free_slot_by(hive, dev, place, by, conn):
+            return "nothing", None, None
+    elif vb.fx == "free_all":
+        n = 0
+        for i, o in enumerate(list(dev.get("occ") or ())):
+            if o and D.free_slot_by(hive, dev, i, by, conn):
+                n += 1
+        if not n:
+            return "nothing", None, None
+    if vb.cls == "loot":
+        code, why, got = _loot(D, conn, c, vb, place, arg, items)
+        if code != "ok":
+            return code, why, None
+    elif vb.effect is not None:
+        apply_effect(H, hive, dev, vb.effect, by)
+    if vb.draws:
+        _draw(hive, vb.draws)
+    if vb.opens is not None:
+        lk = C.locks.get(vb.opens)
+        r = _lockrt(D, dev, vb.opens, lock_epoch(dev, vb.opens))
+        if r is not None:
+            r["open"], r["tries"] = True, 0
+        if lk is not None:
+            log(D, dev, "lock_open")
+    return "ok", text, None
+
+
+def _draw(hive, draws):
+    eco = _eco()
+    for r, n in draws.items():
+        if eco is not None and callable(getattr(eco, "draw", None)) and isinstance(hive.get("eco"), dict):
+            try:
+                eco.draw(hive, r, n, care=False)
+                continue
+            except Exception:
+                errors.report("a Hollow device panel: a draw from the care reserve")
+        if r == "lumen":
+            cur = int(hive["lumen"]) if _fin(hive.get("lumen")) else 0
+            hive["lumen"] = max(0, cur - int(math.ceil(n)))
+        else:
+            st = _walk(hive.get("eco"), ("stock",))
+            if isinstance(st, dict) and _fin(st.get(r)):
+                st[r] = max(0.0, float(st[r]) - n)
+
+
+def _do_dial(D, c, arg):
+    """A dial judged twice (CONTROLS 3.3): the safe sweep at receipt, the step and the decimals - never against its
+    direction; a scale_session dial rescales what is left of her session's yield (her end time unchanged)."""
+    p, value = arg
+    d = c.C.dials[p]
+    place = c.slot if d.on == "slot" else None
+    cur = dial_value(c.dev, d, place)
+    new = PM.dial_take(value, cur, d.lim, d.dir, d.step, d.dec)
+    if new is None:
+        return "bad", None, None
+    if new == cur:
+        return "nothing", None, None
+    _dial_set(c.dev, d, place, new)
+    if d.apply == "scale_session":
+        c.k.scale_session(c.H, c.hive, c.dev, place, p, cur, new)
+    _p_low(c.dev, c.C)
+    log(D, c.dev, "dial" if d.dir < 0 else "dial_up", v=new)
+    return "ok", None, None
+
+
+def _do_override(D, conn, c, place):
+    """Override (CONTROLS 3.7): the kind's fast safe stop (every step's effect at once, as a power loss does), then
+    free; loud; the device left stopped until a Wright restarts it."""
+    H, hive, dev = c.H, c.hive, c.dev
+    f = getattr(c.k, "emergency", None)
+    if callable(f):
+        f(H, hive, dev, place)
+    if not D.free_slot_by(hive, dev, place, c.by, conn):
+        return "nothing", None, None
+    apply_effect(H, hive, dev, "stop", c.by)
+    AL.raise_alarm(H, hive, "noise", OVERRIDE_ALARM, c.by, pos=_dev_pos(dev), noise=("clatter", 0.6))
+    log(D, dev, "override")
+    return "ok", None, None
+
+
+def lock_try(D, c, lk, arg):
+    """Step 9: a lock's answer (CONTROLS 2.10).  (None, None, None, the argument the effect gets) when right - the lock
+    opens, its tries reset; (wrong) with the lock's line; (locked_out, need) after the third wrong (30 real s, a dry
+    clack heard within 16 m)."""
+    ep = lock_epoch(c.dev, lk.l)
+    r = _lockrt(D, c.dev, lk.l, ep)
+    if r["until"] > c.rt:
+        return "locked_out", None, r["until"] - c.rt, arg
+    pat = lock_answer(c.hive, c.dev, lk, ep, c)
+    if lk.ltype == "align":
+        return None, None, None, PM.align_quality(pat, arg)
+    if lk.ltype == "timing":
+        right = PM.timing_ok(c.rt, pat)
+    elif lk.ltype == "pins":
+        right = pat is not None and PM.pins_ok(pat, arg)
+    else:
+        right = PM.lock_ok(lk.ltype, pat, arg)
+    if right:
+        r["open"], r["tries"] = True, 0
+        log(D, c.dev, "lock_open")
+        return None, None, None, arg
+    r["tries"] += 1
+    if r["tries"] >= lk.tries:
+        r["until"] = c.rt + float(lk.lock_s)
+        AL.noise(c.H, _dev_pos(c.dev), 0.15, "clack", c.by)
+        log(D, c.dev, "lock_out", tone=1)
+        return "locked_out", None, float(lk.lock_s), arg
+    return "wrong", lk.bad_text, None, arg
+
+
+# ---------------------------------------------------------------------- the monotone-safety monitor (3.4, 3.10)
+def end_of(n, sm):
+    """Her session's end (ah["end_t"] in the world, the index's taken.end_t out of it), or None: no session clock."""
+    ah = (n.d.get("ahold") if n is not None else (sm or {}).get("taken")) or {}
+    v = ah.get("end_t")
+    return float(v) if _fin(v) else None
+
+
+def exposure(H, hive, dev, slot, k=None, now=None):
+    """What the device will do to the woman in `slot` (CONTROLS 3.4 with audit F3 and F4): the kind's exposure
+    components (clean: known, finite, >= 0) and the framework's two - held_s, the time still to hold her up to her
+    projected exit (F4: a goal session's projected finish, Kind.exit_t, when it comes before end_t; capped at a game
+    day), and held_after, her time held past that exit (F3: the kind's own projection when it gives one - a mover
+    reserved, a capsule's wait - else what the framework's bound leaves).  {} for an empty place."""
+    occ = dev.get("occ") or []
+    nid = occ[slot] if 0 <= slot < len(occ) else None
+    if not nid:
+        return {}
+    if k is None:
+        k = _dv().KINDS.get(dev.get("kind"))
+    npcs = H.s.npcs
+    n = npcs.active.get(nid)
+    sm = npcs.index.get(nid) or {}
+    now = float(H.now()) if now is None else now
+    out = {}
+    f = getattr(k, "exposure", None)
+    if callable(f):
+        try:
+            raw = f(H, hive, dev, slot, n, sm) or {}
+        except Exception:
+            errors.report("a Hollow device: exposure", who=dev.get("id"))
+            raw = {}
+        for comp, v in raw.items():
+            if comp in PM.EXPOSURE and _fin(v):
+                out[comp] = max(0.0, float(v))
+    end = end_of(n, sm)
+    if end is None:
+        out.setdefault("held_s", 0.0)
+        out.setdefault("held_after", 0.0)
+        return out
+    exit_t = end
+    g = getattr(k, "exit_t", None)
+    if callable(g):
+        try:
+            x = g(H, hive, dev, slot, n, sm)
+            if _fin(x):
+                exit_t = min(end, float(x))
+        except Exception:
+            errors.report("a Hollow device: exit_t", who=dev.get("id"))
+    out["held_s"] = min(max(0.0, exit_t - now), PM.GAME_DAY)
+    if "held_after" not in out:
+        out["held_after"] = max(0.0, exit_t + HELD_BOUND - max(now, exit_t))
+    return out
+
+
+def _measure(c):
+    """Everything the monitor holds an act to, for the device: its places (who, exposure, session end, body), its
+    procedure flags, its switch and its dials."""
+    H, hive, dev, k, C = c.H, c.hive, c.dev, c.k, c.C
+    occ = list(dev.get("occ") or ())
+    places = {}
+    DV = _dv()
+    for i, nid in enumerate(occ):
+        if not nid:
+            continue
+        n = H.s.npcs.active.get(nid)
+        sm = H.s.npcs.index.get(nid) or {}
+        places[i] = {"nid": nid, "exp": exposure(H, hive, dev, i, k, c.now), "end": end_of(n, sm),
+                     "body": DV.body_mark(n.body) if n is not None else None}
+    flags = {}
+    for src, fn, per in C.procedure:
+        if per:
+            for i in places:
+                try:
+                    flags[(src, i)] = bool(fn(c.at(i)))
+                except Exception:
+                    flags[(src, i)] = False
+        else:
+            try:
+                flags[(src, None)] = bool(fn(c))
+            except Exception:
+                flags[(src, None)] = False
+    dials = {}
+    for d in C.dials.values():
+        if d.on == "slot":
+            for i in range(len(occ)):
+                dials[(d.p, i)] = dial_value(dev, d, i)
+        else:
+            dials[(d.p, None)] = dial_value(dev, d, None)
+    return {"occ": occ, "on": dev.get("on", True) is not False, "places": places, "flags": flags, "dials": dials}
+
+
+def _breaches(c, m0, m1):
+    out = []
+    o0, o1 = m0["occ"], m1["occ"]
+    for i, nid in enumerate(o1):
+        if nid and (i >= len(o0) or o0[i] != nid):
+            out.append("someone put in")
+            break
+    if not m0["on"] and m1["on"]:
+        out.append("switched on")
+    for key, v in m1["flags"].items():
+        if v and not m0["flags"].get(key, False):
+            out.append("started %s" % key[0])
+    for key, v in m1["dials"].items():
+        d = c.C.dials[key[0]]
+        was = m0["dials"].get(key, v)
+        if (d.dir < 0 and v > was + 1e-9) or (d.dir > 0 and v < was - 1e-9):
+            out.append("dial %s against its way" % key[0])
+    for i, a in m0["places"].items():
+        b = m1["places"].get(i)
+        if b is None or b["nid"] != a["nid"]:
+            continue                                   # (freed or moved: judged on the others)
+        if b["end"] is not None and (a["end"] is None or b["end"] > a["end"] + 1e-6):
+            out.append("her session end later")
+        for comp in set(a["exp"]) | set(b["exp"]):
+            x0, x1 = a["exp"].get(comp, 0.0), b["exp"].get(comp, 0.0)
+            if x1 > x0 + 1e-6 * max(1.0, x0):
+                out.append("%s rose" % comp)
+        n = c.H.s.npcs.active.get(a["nid"])
+        if n is not None and a["body"] is not None:
+            put = _dv().hold_marks(n.body, a["body"], hard=False)
+            out.extend("her %s worse" % w for w in put)
+    return out
+
+
+def _snapshot(c):
+    """What an undone act puts back: the device record, every occupant's hold and med, the hive's ledger and battery."""
+    occs = {}
+    for nid in [o for o in (c.dev.get("occ") or ()) if o]:
+        n = c.H.s.npcs.active.get(nid)
+        sm = c.H.s.npcs.index.get(nid) or {}
+        if n is not None:
+            occs[nid] = ("n", copy.deepcopy(n.d.get("ahold")), copy.deepcopy(n.d.get("med")))
+        else:
+            occs[nid] = ("sm", copy.deepcopy(sm.get("taken")), copy.deepcopy(sm.get("med")))
+    return {"dev": copy.deepcopy(c.dev), "occs": occs, "eco": copy.deepcopy(c.hive.get("eco")),
+            "lumen": c.hive.get("lumen"), "has_eco": "eco" in c.hive}
+
+
+def _restore(c, snap):
+    dev = c.dev
+    dev.clear()
+    dev.update(snap["dev"])
+    for nid, (where, ah, med) in snap["occs"].items():
+        if where == "n":
+            n = c.H.s.npcs.active.get(nid)
+            if n is not None:
+                for key, val in (("ahold", ah), ("med", med)):
+                    if val is None:
+                        n.d.pop(key, None)
+                    elif isinstance(n.d.get(key), dict):
+                        n.d[key].clear()
+                        n.d[key].update(val)
+                    else:
+                        n.d[key] = val
+        else:
+            sm = c.H.s.npcs.index.get(nid)
+            if sm is not None:
+                for key, val in (("taken", ah), ("med", med)):
+                    if val is None:
+                        sm.pop(key, None)
+                    else:
+                        sm[key] = val
+    if snap["has_eco"]:
+        if isinstance(c.hive.get("eco"), dict) and isinstance(snap["eco"], dict):
+            c.hive["eco"].clear()
+            c.hive["eco"].update(snap["eco"])
+        else:
+            c.hive["eco"] = snap["eco"]
+    else:
+        c.hive.pop("eco", None)
+    c.hive["lumen"] = snap["lumen"] if snap["lumen"] is not None else c.hive.get("lumen")
+
+
+# ====================================================================== live values (CONTROLS 2.6)
+def tick_live(D, real_now=None, force=False):
+    """From Devices.step (WP-21) every 0.5 real s: the overload fuses, the sparkline rings, and for every open panel
+    the values its browser sees that changed (hdev_live) - a panel whose player walked beyond 9 m, died, or whose device
+    is gone is closed.  Returns how many live messages went out."""
+    rt = _rt(D)
+    real = _real(D, D.H) if real_now is None else float(real_now)
+    if not force and real - rt.t_live < LIVE_EVERY - 1e-9:
+        return 0
+    rt.t_live = real
+    try:
+        tick_fuses(D)
+    except Exception:
+        errors.report("a Hollow device panel: the overload fuses")
+    try:
+        sample_traces(D, real)
+    except Exception:
+        errors.report("a Hollow device panel: the sparkline rings")
+    p = D.s.player
+    sent = 0
+    for key, (conn, cell) in list(D.panels.items()):
+        hive, dev = _at(D, cell)
+        if dev is None or not _alive(p) or not _near(p, cell, PANEL_R):
+            close(D, conn)
+            continue
+        try:
+            if _live(D, conn, tuple(cell)) is not None:
+                sent += 1
+        except Exception:
+            errors.report("a Hollow device panel: a live update", who=dev.get("id"))
+    return sent
+
+
+def on_push(D, dev):
+    """A device changed (Devices.push, or an act): its open panels are updated at once."""
+    _rt(D)
+    for key, (conn, cell) in list(D.panels.items()):
+        hive, d2 = _at(D, cell)
+        if d2 is dev or (d2 is not None and d2.get("id") == dev.get("id")):
+            try:
+                _live(D, conn, tuple(cell))
+            except Exception:
+                errors.report("a Hollow device panel: a push", who=dev.get("id"))
+
+
+def _delta(v, cur):
+    """A log's or a spark's change since the browser's cursor: ({"add": new} or {"all": ...}, the new cursor), or
+    (None, cursor) when nothing is new."""
+    a = v["all"]
+    if "n" in v:
+        total = v["n"]
+        if not isinstance(cur, tuple) or cur[0] != "n":
+            return {"all": a}, ("n", total)
+        new = total - cur[1]
+        if new <= 0:
+            return None, cur
+        return ({"add": a[-new:]} if new <= len(a) else {"all": a}), ("n", total)
+    last = a[-1].get("n", -1) if a and isinstance(a[-1], dict) else -1
+    if not isinstance(cur, tuple) or cur[0] != "log":
+        return {"all": a}, ("log", last)
+    new = [x for x in a if isinstance(x, dict) and x.get("n", -1) > cur[1]]
+    if not new:
+        return None, cur
+    return {"add": new}, ("log", last)
+
+
+def _live(D, conn, cell, force=False, focus=None, tab=None):
+    off = D.offers.get(id(conn))
+    if not isinstance(off, Offer) or off.anchor != cell:
+        return None
+    hive, dev = _at(D, cell)
+    if dev is None:
+        return None
+    k, C = kind_of(dev, D.H, hive)
+    S = struct(C, dev.get("slots", 0), dev.get("var"))
+    f = off.focus if focus is None else focus
+    t = off.tab if tab is None else tab
+    if S.sig != off.sig:
+        return send_open(D, conn, cell, first=False, focus=f, tab=t)
+    f, t = view_of(C, S, dev, f, t)
+    c = Ctx(D.H, hive, dev, k, C, f, D)
+    vals = _values(c, S, t)
+    new_off = offer(D.H, hive, dev, vals, f, t, off.rows, D, cell, S, c)
+    D.offers[id(conn)] = new_off
+    _check_hold(D, conn, new_off)
+    cache = D.sent.get(id(conn))
+    if not isinstance(cache, dict):
+        cache = {}
+    if cache.get("_focus") != f:
+        for w, e in S.index.items():
+            if e.scope == "slot":
+                cache.pop(w, None)
+    out = {}
+    for w, v in vals.items():
+        if _incremental(v):
+            d, mark = _delta(v, cache.get(w))
+            if d is not None:
+                out[w] = d
+            cache[w] = mark
+        elif cache.get(w, _MISSING) != v:
+            out[w] = v
+            cache[w] = v
+    changed_view = (f, t) != (cache.get("_focus"), cache.get("_tab"))
+    cache["_focus"], cache["_tab"], cache["_sig"] = f, t, S.sig
+    D.sent[id(conn)] = cache
+    if not out and not force and not changed_view:
+        return None
+    m = {"t": "hdev_live", "pos": list(cell), "sig": S.sig, "v": int(dev.get("v", 1) or 1),
+         "rt": PM.round_d(c.rt, 2), "focus": f, "tab": t, "vals": out}
+    _send(D, conn, m)
+    return m
+
+
+def sample_traces(D, real):
+    """The sparkline rings (CONTROLS 2.6): every device within 32 m of the player samples its spark widgets every
+    `every` real s into a runtime ring (so a panel opens with history); beyond 48 m a ring is dropped."""
+    rt = _rt(D)
+    tr = D.traces
+    p = D.s.player
+    try:
+        px, pz = float(p.pos[0]), float(p.pos[2])
+    except Exception:
+        return
+    for did in list(tr):
+        hive, dev = D.get(did) if hasattr(D, "get") else (None, None)
+        if dev is None or (dev["a"][0] + 0.5 - px) ** 2 + (dev["a"][2] + 0.5 - pz) ** 2 > TRACE_DROP ** 2:
+            tr.pop(did, None)
+    for cell, did in list((getattr(D, "by_cell", None) or {}).items()):
+        if (cell[0] + 0.5 - px) ** 2 + (cell[2] + 0.5 - pz) ** 2 > TRACE_R ** 2:
+            continue
+        hive, dev = D.get(did)
+        if dev is None:
+            continue
+        C = compiled(dev.get("kind"))
+        if C is None:
+            continue
+        S = struct(C, dev.get("slots", 0), dev.get("var"))
+        sparks = [e for e in S.index.values() if e.kind == "spark" and e.src is not None]
+        if not sparks:
+            continue
+        k = _dv().KINDS.get(dev.get("kind"))
+        for e in sparks:
+            places = [None] if e.scope != "slot" else [i for i, o in enumerate(dev.get("occ") or ()) if o]
+            for pl in places:
+                key = (did, e.w, pl)
+                if real - rt.t_trace.get(key, -1e9) < float(e.wd.get("every", 1.0)) - 1e-9:
+                    continue
+                rt.t_trace[key] = real
+                c = Ctx(D.H, hive, dev, k, C, pl, D)
+                try:
+                    v = q(e.src(c), e.dec)
+                except Exception:
+                    v = None
+                ring = tr.setdefault(did, {}).setdefault((e.w, pl), {"d": collections.deque(maxlen=int(e.wd.get(
+                    "n", 60))), "n": 0})
+                ring["d"].append(v)
+                ring["n"] += 1
+
+
+def log(D, dev, key, tone=0, **params):
+    """Devices.log (CONTROLS 2.13): a telemetry entry {t, g, text, tone, n} - the glyph line of its key and numbers,
+    its translation from panel_text.LOG - into the device's runtime ring (16) and so to every open panel's next live
+    message.  Params: names, places and numbers only.  Logs are not saved."""
+    _rt(D)
+    kind = dev.get("kind")
+    tpl = T.log_template(kind, key)
+    nums = T.numbers_of(tpl, params) if tpl else []
+    ring = D.logs.get(dev.get("id"))
+    if ring is None:
+        ring = D.logs[dev.get("id")] = collections.deque(maxlen=LOG_MAX)
+    n = (ring[-1]["n"] + 1) if ring else 0
+    try:
+        now = float(D.H.now())
+    except Exception:
+        now = 0.0
+    e = {"t": PM.round_d(now, 1), "g": PM.glyph_line(key, nums), "text": T.log_text(kind, key, params),
+         "tone": tone if tone in (0, 1, 2, 3) else 0, "n": n}
+    ring.append(e)
+    return e
+
+
+def tick_fuses(D):
+    """The overload's fuse (CONTROLS 3.6): 5 clock s after the governor is pushed past its stop, a device still empty
+    breaks (ECONOMY's broken state; sparks and a shriek, no flash; a bang heard; alarm +0.15); anyone put in meanwhile
+    and the governor drops back - nothing breaks."""
+    rt = _rt(D)
+    H = D.H
+    try:
+        now = float(H.now())
+    except Exception:
+        return
+    for did in list(rt.fuses):
+        hive, dev = D.get(did)
+        ov = dev.get("ov") if dev is not None else None
+        if not isinstance(ov, dict) or not _fin(ov.get("fuse")):
+            rt.fuses.discard(did)
+            continue
+        if any(dev.get("occ") or ()):
+            ov.pop("fuse", None)
+            rt.fuses.discard(did)
+            log(D, dev, "fuse")
+            D.touch(dev, now=True)
+            on_push(D, dev)
+            continue
+        if now < float(ov["fuse"]):
+            continue
+        by = ov.get("by")
+        ov.pop("fuse", None)
+        rt.fuses.discard(did)
+        apply_effect(H, hive, dev, "break", by)
+        pos = _dev_pos(dev)
+        if not AL.hidden(H, by):
+            try:
+                from .dev_cradle import fx
+                fx(H, {"t": "fx", "kind": "hollow_overload", "pos": pos}, pos)
+            except Exception:
+                errors.report("a Hollow device panel: the overload's sparks")
+        AL.raise_alarm(H, hive, "noise", OVERLOAD_ALARM, by, pos=pos, noise=("bang", 1.0))
+        log(D, dev, "broken", tone=3)
+        D.touch(dev, now=True)
+        on_push(D, dev)
+
+
+# ====================================================================== find (CONTROLS 2.11)
+def _fold(s):
+    return "".join(ch for ch in unicodedata.normalize("NFKD", s) if not unicodedata.combining(ch)).casefold()
+
+
+def _town_name(H, tid):
+    try:
+        t = (H.s.town_by_id or {}).get(tid)
+        return t.get("name") if isinstance(t, dict) else None
+    except Exception:
+        return None
+
+
+def census_rows(H, hive, q_, by, D=None):
+    """The census rows matching a query (only what the bands report: hive["census"]): by name, by town, or the kin of
+    a name ("find the family of Mara Holt")."""
+    cz = hive.get("census")
+    if not isinstance(cz, dict):
+        return []
+    idx = H.s.npcs.index
+    try:
+        now = float(H.now())
+    except Exception:
+        now = 0.0
+    fq = _fold(q_)
+    out = []
+    for band, rec in cz.items():
+        if not isinstance(rec, dict):
+            continue
+        nid = rec.get("nid")
+        sm = idx.get(nid) or {}
+        name = str(sm.get("name") or rec.get("name") or nid or band)
+        town = _town_name(H, sm.get("town")) or ""
+        note = None
+        if by == "name":
+            ok = fq in _fold(name)
+        elif by == "town":
+            ok = bool(town) and fq in _fold(town)
+        else:
+            ok = False
+            for kid in list(sm.get("kin") or []) + ([sm.get("partner")] if sm.get("partner") else []):
+                kn = (idx.get(kid) or {}).get("name") if isinstance(kid, str) else None
+                if kn and fq in _fold(str(kn)):
+                    ok, note = True, T.TEXT["kin_of"].format(name=str(kn)[:40])
+                    break
+        if not ok:
+            continue
+        place = None
+        did = rec.get("dev")
+        if did and D is not None:
+            _h, d2 = D.get(did)
+            if d2 is not None:
+                place = T.label(d2.get("kind"), getattr(_dv().KINDS.get(d2.get("kind")), "label", d2.get("kind")))
+        pos = rec.get("pos") or []
+        t = rec.get("t")
+        row = {"id": str(band), "band": str(band), "name": name[:60], "town": town[:60],
+               "tone": 2 if rec.get("dim") else 1 if rec.get("silent") else 0, "deck": rec.get("deck"),
+               "place": place, "ago": T.TEXT["seen"].format(ago=T.ago_words(now - float(t))) if _fin(t) else None,
+               "pos": [q(pos[0], 1), q(pos[2], 1)] if isinstance(pos, (list, tuple)) and len(pos) >= 3 else None,
+               "acts": [], "_rec": rec, "_nid": nid}
+        if note:
+            row["note"] = note
+        out.append(row)
+    out.sort(key=lambda r: (_fold(r["name"]), r["band"]))
+    return out
+
+
+def find(D, conn, cell, msg):
+    """hdev_find {pos, q, by, page, rid} (CONTROLS 2.11): at most 4 a real second; the query stripped, at most 32
+    printable characters, name and town at least two letters; 10 rows a page sorted by name; each row offers the row
+    verbs its state allows (the offers gain them).  Answers hdev_found and hdev_result."""
+    rt = _rt(D)
+    rid = _rid(msg.get("rid"))
+    hive, dev = _at(D, cell)
+    off = D.offers.get(id(conn))
+    if dev is None or not isinstance(off, Offer) or off.anchor != tuple(cell):
+        _count_refused(D, None, "find", "no panel of this device open")
+        return _result(D, conn, cell, rid, "find", None, "stale")
+    k, C = kind_of(dev, D.H, hive)
+    if not C.find:
+        _count_refused(D, k, "find", "no find on this kind")
+        return _result(D, conn, cell, rid, "find", None, "refused")
+    real = _real(D, D.H)
+    dq = rt.finds.setdefault(id(conn), collections.deque())
+    while dq and dq[0] <= real - 1.0:
+        dq.popleft()
+    if len(dq) >= FIND_RATE:
+        return _result(D, conn, cell, rid, "find", None, "busy")
+    dq.append(real)
+    qq, by, page = msg.get("q"), msg.get("by", "name"), msg.get("page", 0)
+    page = _intlike(page) if page is not None else 0
+    if not isinstance(qq, str) or by not in C.find["modes"] or page is None or page < 0 or page > 1000:
+        _count_refused(D, k, "find", "bad arg")
+        return _result(D, conn, cell, rid, "find", None, "bad")
+    qq = qq.strip()
+    if len(qq) > FIND_Q_MAX or not qq.isprintable():
+        _count_refused(D, k, "find", "bad arg")
+        return _result(D, conn, cell, rid, "find", None, "bad", T.TEXT["query_bad"])
+    if by in ("name", "town") and len(qq) < 2:
+        return _result(D, conn, cell, rid, "find", None, "precondition", T.TEXT["two_letters"])
+    f = getattr(k, "find", None)
+    try:
+        rows = f(D.H, hive, dev, qq, by, page) if callable(f) else census_rows(D.H, hive, qq, by, D)
+    except Exception:
+        errors.report("a Hollow device panel: a find", who=dev.get("id"))
+        rows = []
+    rows = [r for r in (rows or []) if isinstance(r, dict) and isinstance(r.get("band"), str)]
+    total = len(rows)
+    pages = max(1, (total + FIND_PAGE - 1) // FIND_PAGE)
+    page = min(page, pages - 1)
+    rows = rows[page * FIND_PAGE:(page + 1) * FIND_PAGE]
+    c = Ctx(D.H, hive, dev, k, C, None, D, D.s.player.id, conn)
+    for r in rows:
+        c.row = r
+        r["acts"] = [a for a in C.find["acts"] if why_not(c, C.verbs[a], None) is None]
+    c.row = None
+    pub = [{kk: vv for kk, vv in r.items() if not kk.startswith("_")} for r in rows]
+    off.rows = pub
+    for key in [x for x in off.entries if x[0] in C.find["acts"]]:
+        off.entries.pop(key, None)
+    for a in C.find["acts"]:
+        ok = frozenset(r["band"] for r in pub if a in r["acts"])
+        if ok:
+            off.entries[(a, None)] = ArgOffer("set", ok, float(C.verbs[a].hold or 0.0))
+    _send(D, conn, {"t": "hdev_found", "pos": list(cell), "rid": rid, "q": qq, "by": by, "page": page, "pages": pages,
+                    "total": total, "rows": pub})
+    return _result(D, conn, cell, rid, "find", None, "ok",
+                   T.TEXT["found"].format(n=total) if total else T.TEXT["found_none"])
+
+
+# ====================================================================== cosmetics and presets (CONTROLS 2.12)
+def clean_cfg(C, raw, cur):
+    """v2 clean_cfg: exactly the declared keys (missing ones at their defaults); a message of more than 32 keys changes
+    nothing (panel_math.clean_cos, the Display Stand's rules)."""
+    cfg, _ = PM.clean_cos(C.cos_fields, raw, cur)
+    return cfg
+
+
+def cfg(D, conn, cell, msg):
+    """hdev_cfg {pos, cfg, final}: the device's looks (dev["cfg"] only - never a body, a mind or perception)."""
+    hive, dev = _at(D, cell)
+    if dev is None:
+        return False
+    raw = msg.get("cfg")
+    if not isinstance(raw, dict) or len(raw) > PM.CFG_KEYS_MAX:
+        return False
+    k, C = kind_of(dev, D.H, hive)
+    new = clean_cfg(C, raw, dev.get("cfg"))
+    if new != dev.get("cfg"):
+        dev["cfg"] = new
+        try:
+            D.touch(dev, now=bool(msg.get("final")))
+        except Exception:
+            pass
+        return True
+    return False
+
+
+def _store(p):
+    st = getattr(p, "hdev_presets", None)
+    if not isinstance(st, dict):
+        st = {}
+        try:
+            p.hdev_presets = st
+        except Exception:
+            pass
+    return st
+
+
+def _kind_C(D, kind, dev=None, hive=None):
+    if dev is not None:
+        return kind_of(dev, D.H, hive)[1]
+    C = compiled(kind)
+    if C is None:
+        k = _dv().KINDS.get(kind)
+        C = legacy_controls(k, D.H, None, None) if k is not None else None
+    return C
+
+
+def preset(D, conn, cell, msg):
+    """hdev_preset {pos, op load / save / delete / reset, name}: the built-in presets of the kind and the player's own
+    (at most 8 a kind, 64 in all; a built-in name refused).  Answers hdev_presets {kind, list}."""
+    op = msg.get("op")
+    hive, dev = _at(D, cell) if cell is not None else (None, None)
+    kind = dev.get("kind") if dev is not None else msg.get("kind")
+    if not isinstance(kind, str):
+        return None
+    C = _kind_C(D, kind, dev, hive)
+    if C is None:
+        return None
+    p = D.s.player
+    store = _store(p)
+    mine = store.get(kind) if isinstance(store.get(kind), dict) else {}
+    name = PM.preset_name(msg.get("name"))
+    note = None
+    if op == "delete":
+        if name is not None and name in mine:
+            mine.pop(name)
+            note = T.TEXT["preset_deleted"]
+    elif dev is None or op not in ("load", "save", "reset"):
+        return None
+    elif op == "reset":
+        dev["cfg"] = PM.cos_default(C.cos_fields)
+        D.touch(dev, now=True)
+        note = T.TEXT["reset"]
+    elif op == "load":
+        src = C.presets.get(name) if name is not None else None
+        if src is None and name is not None:
+            src = mine.get(name)
+        if src is None:
+            note = T.TEXT["preset_unknown"]
+        else:
+            dev["cfg"] = clean_cfg(C, src, dev.get("cfg"))
+            D.touch(dev, now=True)
+    elif op == "save":
+        total = sum(len(v) for v in store.values() if isinstance(v, dict))
+        if name is None:
+            note = T.TEXT["preset_name"]
+        elif name in C.presets:
+            note = T.TEXT["preset_builtin"]
+        elif name not in mine and len(mine) >= PM.PRESET_KIND_MAX:
+            note = T.TEXT["preset_kind_max"]
+        elif name not in mine and total >= PM.PRESET_ALL_MAX:
+            note = T.TEXT["preset_all_max"]
+        else:
+            mine[name] = clean_cfg(C, dev.get("cfg"), dev.get("cfg"))
+            store[kind] = mine
+            note = T.TEXT["preset_saved"]
+    if mine:
+        store[kind] = mine
+    else:
+        store.pop(kind, None)
+    if note:
+        _send(D, conn, {"t": "notify", "kind": "info", "text": note})
+    m = {"t": "hdev_presets", "kind": kind, "list": _presets_list(p, C)}
+    _send(D, conn, m)
+    return m
+
+
+def clean_hdev_presets(raw):
+    """The player's own presets as saved (sim/player.py from_dict, WP-21): unknown kinds dropped, names cleaned (a
+    built-in's name dropped), at most 8 a kind and 64 in all, each cfg cleaned by its kind's fields."""
+    out = {}
+    if not isinstance(raw, dict):
+        return out
+    total = 0
+    try:
+        kinds = _dv().KINDS
+    except Exception:
+        kinds = {}
+    for kind in sorted(x for x in raw if isinstance(x, str)):
+        k = kinds.get(kind)
+        presets = raw[kind]
+        if k is None or not isinstance(presets, dict):
+            continue
+        C = compiled(k) or legacy_controls(k, None, None, None)
+        for name in sorted(x for x in presets if isinstance(x, str)):
+            nm = PM.preset_name(name)
+            if nm != name or nm in C.presets or not isinstance(presets[name], dict):
+                continue
+            if len(out.get(kind, {})) >= PM.PRESET_KIND_MAX or total >= PM.PRESET_ALL_MAX:
+                break
+            out.setdefault(kind, {})[nm] = clean_cfg(C, presets[name], None)
+            total += 1
+    return out
