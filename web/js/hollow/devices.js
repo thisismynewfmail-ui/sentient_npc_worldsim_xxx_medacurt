@@ -30,6 +30,7 @@ import { UP, V3, num, c01, toward, setHex, rawCol, hexCol, seeded, hashKey,
 import { APPLY, makeUniforms, makeMaterials, deviceTextures } from './bmat.js';
 import { TAU, HIVE_GLOW, DIRS, GEM, GEODE, PANES,
   GLAND_C, GLAND_R, COCOON, LOOM_BASES, HALO_C, CHRYS, PIPES, WHEEL_R, WHEEL_W, WHEEL_C, ARCH, BELL, VINE } from './anchors.js';
+import { ECHO_SEAT } from './poses.js';
 
 const H = 128;                 // chunk height (world.js)
 const BUILD_R = 64;            // visuals built within this many metres of the camera ...
@@ -416,7 +417,8 @@ KIND.loom = {
   },
 };
 
-// --- memory: a bone stalk cupping the chair, the needle halo, a lens ring before her eyes, a cloud of light with memories
+// --- memory: a bone stalk cupping the chair, the halo whose fine contact filaments rest on her hair (tether.js draws them:
+// nothing pierces her), a lens ring before her eyes, a cloud of light with memories
 KIND.memory = {
   at: [0, 1.25, 0],
   parts() {
@@ -427,7 +429,7 @@ KIND.memory = {
     }
     bone.push(tube([[0.42, 0.5, 0.25], [0.55, 0.85, 0.05], [0.5, 1.05, -0.15]], 0.045, 0.022, { knot: 0.12 }));   // the thumb
     bone.push(torus(0.3, 0.024, HALO_C, [Math.PI / 2, 0, 0], 6, 36));
-    for (let k = 0; k < 10; k++) {                                         // the needles' sockets (tether.js draws the needles)
+    for (let k = 0; k < 10; k++) {                                         // the filaments' roots (tether.js draws the filaments)
       const a = k / 10 * TAU;
       chitin.push(sph(0.022, [HALO_C[0] + Math.cos(a) * 0.3, HALO_C[1] - 0.01, HALO_C[2] + Math.sin(a) * 0.3], [1, 1.4, 1], 6, 5));
     }
@@ -714,8 +716,12 @@ KIND.dynamo = {
   },
 };
 
-// --- maw: an arch of fused ribs like a jaw (3 wide, 4 high), feelers sweeping when busy, a throat of pale light
+// --- maw: an arch of fused ribs like a jaw (3 wide, 4 high), a throat of pale light behind; nothing in it reaches for
+// her - what is in her pockets goes into the tray of black chitin at her right (MAW_TRAY), a pale band of light scans her
+// while it works, and the band of chitin it closes round her left wrist is hers to wear while she is the hive's (the
+// snapshot's `band`, drawn with her own gear by person.js), not a part of the arch
 const archAt = (z, t, k = 1) => { const c = new THREE.CatmullRomCurve3(ARCH(z, k).map(V3), false, 'centripetal'); return c.getPointAt(t); };
+const MAW_TRAY = [0.86, 0.95, -0.2];      // the tray's dish: its middle (a hand's reach from where she stands, never at her)
 KIND.maw = {
   at: [0, 1.8, 0],
   parts() {
@@ -733,6 +739,10 @@ KIND.maw = {
     }
     for (const s of [1, -1]) chitin.push(box(0.36, 0.1, 1.1, [s * 1.45, 0.05, 0]));
     flesh.push(tube(ARCH(0.5, 1.0), 0.06, 0.06, { radial: 6, segs: 60 }));
+    // the tray: a shallow dish of black chitin on a knuckled stalk of bone grown from the arch's foot
+    const [tx, ty, tz] = MAW_TRAY;
+    chitin.push(xf(lathe([[0, -0.05], [0.12, -0.045], [0.19, -0.015], [0.2, 0.03], [0.17, 0.0], [0.1, -0.02], [0, -0.025]], 20), [tx, ty, tz]));
+    bone.push(tube([[1.3, 0.1, -0.05], [1.12, 0.45, -0.12], [tx + 0.08, ty - 0.3, tz], [tx, ty - 0.05, tz]], 0.05, 0.03, { knot: 0.12, radial: 6 }));
     return { base: { bone, chitin, flesh } };
   },
   build(D, dev, v) {
@@ -746,10 +756,12 @@ KIND.maw = {
     v.scan = D._mesh(S.g.unitBox, S.m.glow, v.scanDv, v.grp);
     v.sheetDv = { uColor: dev.u.uGlowC, uI: 0 };
     v.sheet = D._mesh(S.g.quad, S.m.glowSoft, v.sheetDv, v.grp);
-    // fourteen feelers hanging from the middle rib, four segments each
-    v.feel = D._inst(S.g.unitCyl, S.m.sinew, dev.u, 14 * 5, v.att);
-    v.roots = [];
-    for (let i = 0; i < 14; i++) v.roots.push(archAt(0.0, 0.12 + i / 13 * 0.76, 0.97));
+    // the tray's pale light: what it took from her pockets lies in it while the arch works
+    v.trayDv = { uColor: rawCol(0.85, 0.95, 0.9), uI: 0 };
+    v.tray = D._mesh(S.g.disc, S.m.glowSoft, v.trayDv, v.grp);
+    v.tray.position.set(MAW_TRAY[0], MAW_TRAY[1] - 0.012, MAW_TRAY[2]);
+    v.tray.rotation.x = -Math.PI / 2;
+    v.tray.scale.setScalar(0.16);
     v.busy = 0;
   },
   frame(D, dev, v, f) {
@@ -767,34 +779,21 @@ KIND.maw = {
     v.sheet.scale.set(sw * 1.1, 1.0, 1);
     v.scanDv.uI = toward(v.scanDv.uI, 1.2 * v.busy * dev.glowK, 0.2);
     v.sheetDv.uI = toward(v.sheetDv.uI, 0.18 * v.busy * dev.glowK, 0.2);
-    v.feel.visible = f.full;
-    if (!f.full) return;
-    const M = D._m, a = D._v[0], b = D._v[1], dir = D._v[2];
-    let n = 0;
-    for (let i = 0; i < v.roots.length; i++) {
-      const r = v.roots[i];
-      a.copy(r);
-      // hanging down and in toward the passage; sweeping (when busy) as a wave running along the jaw
-      const sweep = Math.sin(f.t * 2.2 - i * 0.55) * 0.55 * v.busy + Math.sin(f.t * 0.6 + i * 1.3) * 0.06;
-      const inward = -Math.sign(r.x || 1);
-      for (let s = 0; s < 5; s++) {
-        const ang = -Math.PI / 2 + inward * (0.2 + 0.1 * s) + sweep * (s + 1) / 5;
-        dir.set(Math.cos(ang), Math.sin(ang), Math.sin(f.t * 1.7 + i + s * 0.6) * 0.45 * v.busy).normalize();
-        b.copy(a).addScaledVector(dir, 0.24 - s * 0.025);
-        D._spanM(M, D._toWorld(dev, D._v[3].copy(a)), D._toWorld(dev, D._v[4].copy(b)), 0.028 - s * 0.005);
-        v.feel.setMatrixAt(n++, M);
-        a.copy(b);
-      }
-    }
-    v.feel.instanceMatrix.needsUpdate = true;
+    v.trayDv.uI = toward(v.trayDv.uI, (0.06 + 0.3 * v.busy) * dev.glowK * DP.pulseWave(dev.ph * 0.5), 0.2);
   },
 };
 
-// --- echo: a tall bell of dark glass over her, kneeling; a ribbed probe at her throat
+// --- echo: a tall bell of dark glass over a low bone bench; she sits upright on it (poses.js), and a resonator plate on a
+// jointed arm from the bell's crown rests at the side of her jaw - never at her throat, nothing at her mouth
+const ECHO_FLOOR = 0.0625;                 // the anchor's carpet: where her soles are (Kind.body_at)
+const ECHO_TOP = ECHO_FLOOR + ECHO_SEAT;   // the bench's top, under her (poses.js seats her at ECHO_SEAT over her soles)
+// the plate on her head (her head's own frame, skin pixels: +x her right, -z her face, y up from the head's base): at the
+// side of the jaw, and the arm's end behind it
+const PLATE_AT = [4.3, 1.25, -1.9], PLATE_BACK = [5.4, 1.45, -1.6];
 KIND.echo = {
   at: [0, 1.0, 0],
   parts() {
-    const chitin = [];
+    const chitin = [], bone = [];
     chitin.push(torus(0.72, 0.065, [0, 0.07, 0], [Math.PI / 2, 0, 0], 7, 36));
     chitin.push(cyl(0.2, 0.27, 0.16, 12, [0, 2.21, 0]));
     chitin.push(tube([[0, 2.29, 0], [0, 2.45, 0.02], [0.05, 2.6, 0.1]], 0.05, 0.015));
@@ -802,7 +801,15 @@ KIND.echo = {
       const a = k / 8 * TAU + 0.2;
       chitin.push(tube(BELL.slice(0, 6).map(([r, y]) => [Math.cos(a) * (r + 0.02), y, Math.sin(a) * (r + 0.02)]), 0.022, 0.03, { radial: 5 }));
     }
-    return { base: { chitin } };
+    // the low bench: a slab of bone (its top ECHO_TOP, under her hips and the backs of her legs, clear of her calves),
+    // ribbed underneath, on four knuckled legs splayed to the carpet
+    bone.push(box(0.54, 0.045, 0.3, [0, ECHO_TOP - 0.0225, -0.03]));
+    for (const z of [-0.14, -0.03, 0.08]) bone.push(tube([[-0.25, ECHO_TOP - 0.05, z], [0, ECHO_TOP - 0.075, z], [0.25, ECHO_TOP - 0.05, z]], 0.016, 0.016, { radial: 5 }));
+    for (const [x, z] of [[0.21, -0.14], [-0.21, -0.14], [0.21, 0.08], [-0.21, 0.08]]) {
+      bone.push(tube([[x, ECHO_TOP - 0.04, z], [x * 1.06, (ECHO_TOP + ECHO_FLOOR) / 2, z * 1.1], [x * 1.12, ECHO_FLOOR + 0.01, z * 1.2]], 0.028, 0.022, { knot: 0.07, cap: true }));
+    }
+    for (const s of [1, -1]) bone.push(tube([[s * 0.225, ECHO_FLOOR + 0.07, -0.155], [s * 0.225, ECHO_FLOOR + 0.07, 0.095]], 0.012, 0.012, { radial: 5 }));
+    return { base: { chitin, bone } };
   },
   build(D, dev, v) {
     const S = D.S;
@@ -811,8 +818,13 @@ KIND.echo = {
     v.voiceDv = { uColor: dev.u.uGlowC, uI: 0 };
     v.voice = D._mesh(S.g.ring, S.m.glow, v.voiceDv, v.grp);
     v.voiceT = 0;
-    v.probe = D._inst(S.g.unitCyl, S.m.chitin, dev.u, 3, v.att);
-    v.probe.visible = false;
+    // the resonator plate and its arm (placed at her jaw every frame)
+    v.arm = D._inst(S.g.unitCyl, S.m.chitin, dev.u, 3, v.att);
+    v.plate = D._mesh(S.g.plate, S.m.chitin, dev.u, v.att);
+    v.plateDv = { uColor: dev.u.uGlowC, uI: 0 };
+    v.plateGlow = D._mesh(S.g.plateGlow, S.m.glow, v.plateDv, v.att);
+    v.plateGlow.renderOrder = 10;
+    v.arm.visible = v.plate.visible = v.plateGlow.visible = false;
   },
   frame(D, dev, v, f) {
     const st = dev.st, e = f.occ[0], on = !!(st.on && e);
@@ -826,17 +838,25 @@ KIND.echo = {
     v.voiceDv.uI = toward(v.voiceDv.uI, on ? 0.5 * Math.sin(v.voiceT * Math.PI) * dev.glowK : 0, 0.2);
     v.bellDv.uMist = toward(v.bellDv.uMist, on ? 0.18 : 0.05, 0.01);
     const m = f.full && D._model(e);
-    v.probe.visible = !!m;
+    v.arm.visible = v.plate.visible = v.plateGlow.visible = !!m;
     if (!m) return;
+    // the plate, turned with her head, against the side of her jaw (sized for her head); its membrane glows faintly with
+    // the voice it takes
+    const j = m.j, q = D._q, ks = m.s / 0.053;
+    const pc = j.head.localToWorld(D._v[0].set(PLATE_AT[0], PLATE_AT[1], PLATE_AT[2]));
+    j.head.getWorldQuaternion(q);
+    v.plate.position.copy(pc); v.plate.quaternion.copy(q); v.plate.scale.setScalar(ks);
+    v.plateGlow.position.copy(pc); v.plateGlow.quaternion.copy(q); v.plateGlow.scale.setScalar(ks);
+    v.plateDv.uI = toward(v.plateDv.uI, (on ? 0.22 + 0.25 * Math.sin(v.voiceT * Math.PI) : 0.06) * dev.glowK, 0.2);
+    // its arm: down from the bell's crown, the elbow out to her right and a little back, to the back of the plate
     const M = D._m;
-    const tip = m.j.head.localToWorld(D._v[0].set(0, -0.4, -3.1));
-    const base = D._toWorld(dev, D._v[1].set(0, 2.12, 0));
-    const elbow = D._ik(base, tip, 0.7, 0.7, D._toWorldDir(dev, D._v[2].set(0, 0, -1)), D._v[3]);
-    D._spanM(M, base, elbow, 0.04); v.probe.setMatrixAt(0, M);
-    D._spanM(M, elbow, tip, 0.032); v.probe.setMatrixAt(1, M);
-    const end = D._v[4].copy(tip).sub(elbow).normalize().multiplyScalar(0.09).add(tip);
-    D._spanM(M, tip, end, 0.045); v.probe.setMatrixAt(2, M);
-    v.probe.instanceMatrix.needsUpdate = true;
+    const back = j.head.localToWorld(D._v[1].set(PLATE_BACK[0], PLATE_BACK[1], PLATE_BACK[2]));
+    const base = D._toWorld(dev, D._v[2].set(0.1, 2.12, 0.06));
+    const elbow = D._ik(base, back, 0.62, 0.62, D._toWorldDir(dev, D._v[3].set(1, 0.1, 0.35)), D._v[4]);
+    D._spanM(M, base, elbow, 0.03); v.arm.setMatrixAt(0, M);
+    D._spanM(M, elbow, back, 0.024); v.arm.setMatrixAt(1, M);
+    D._spanM(M, back, pc, 0.018); v.arm.setMatrixAt(2, M);
+    v.arm.instanceMatrix.needsUpdate = true;
   },
 };
 
@@ -1105,6 +1125,13 @@ export class DeviceVisuals {
       }),
       cyl(0.016, 0.02, 0.05, 8, [-0.07, -0.01, -0.03], [0, 0, Math.PI / 2 - 0.3]),
     ]);
+    // the Echo Cistern's resonator plate, in metres for a head of nominal size, its face toward +x (the side of her jaw): a
+    // shallow oval of chitin in a rim, and the faint membrane of its outer face
+    S.g.plate = merge([
+      xf(new THREE.SphereGeometry(1, 14, 8), [0, 0, 0], [0, 0, 0], [0.013, 0.04, 0.054]),
+      xf(torus(1, 0.13, [0, 0, 0], [0, Math.PI / 2, 0], 5, 24), [0, 0, 0], [0, 0, 0], [0.05, 0.042, 0.056]),
+    ]);
+    S.g.plateGlow = xf(new THREE.CircleGeometry(1, 20), [0.0145, 0, 0], [0, Math.PI / 2, 0], [0.042, 0.03, 1]);   // (scaled, then turned)
     S.g.lens = merge([torus(0.085, 0.012, [0, 0, 0], [0, 0, 0], 6, 20)]).scale(1.3, 0.75, 1);
     S.g.lensGlow = torus(0.085, 0.004, [0, 0, -0.012], [0, 0, 0], 4, 24).scale(1.22, 0.68, 1);
     S.g.cocoon = xf(lathe(COCOON, 24), [0, 0, 0], [0, 0, 0], [1, 1, 0.88]);
