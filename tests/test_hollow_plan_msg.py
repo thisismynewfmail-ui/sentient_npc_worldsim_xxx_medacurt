@@ -37,6 +37,7 @@ import traceback
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
 
 FAILS = []
 
@@ -173,6 +174,11 @@ def sec_plan_msg(X):
           names.get("spoke1_n") == "The North Spoke" and names.get("d1_alcove1", "D1 Alcove1") == "D1 Alcove1",
           "halls[].name from hive2.ROOM_TITLES, the rest the key title-cased (%s, %s, %s)" %
           (names.get("sanguine"), names.get("landing_d1"), names.get("spoke1_n")))
+    # the names are player-facing: the words suite's rules over every one (the table's and the title-cased keys alike)
+    import test_hollow_words as WS
+    rules = [rx for _, rx in WS.RULE_LISTS] + [WS.STRIP, WS.CAUL_WOMB, WS.WET]
+    bad = [nm for nm in list(names.values()) + list(ROOM_TITLES.values()) if any(rx.search(nm) for rx in rules)]
+    check(not bad, "every hall's name passes the words suite's rules (%d names; %s)" % (len(names) + len(ROOM_TITLES), bad[:3]))
     # world coordinates, checked against the records Devices.make placed (another path): every device's anchor in or at the
     # box of its room
     hb = {x["id"]: x["box"] for x in m["halls"]}

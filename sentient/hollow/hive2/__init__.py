@@ -27,7 +27,7 @@ ROOM_TITLES = {
     "ramp_foot": "The Ramp's Foot", "hub": "The Intake Hub", "tally_room": "The Tally's Count-Room", "paddock": "The Paddock",
     "light_shaft": "The Light-Shaft", "shelf_n": "The North Shelf Ward", "shelf_s": "The South Shelf Ward",
     "bell_well": "The Bell-Well", "racks": "The Transport Racks", "pens_d1": "The Deep Pens", "keepers_hall": "The Keepers' Hall",
-    "w_strip": "The West Strip", "lock_shaft": "The Lock Shaft", "spire_shaft": "The Spark Spire",
+    "w_strip": "The West Passage", "lock_shaft": "The Lock Shaft", "spire_shaft": "The Spark Spire",
     # deck 2, the Sanguine Works
     "landing_d2": "The Second Landing", "sanguine": "The Sanguine Hall", "sanguine_catwalk": "The Sanguine Catwalk",
     "lower_ward": "The Lower Ward", "mending_hall": "The Mending Hall", "mill_gallery": "The Mill Gallery",
