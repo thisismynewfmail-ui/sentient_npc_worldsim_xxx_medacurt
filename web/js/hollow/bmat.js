@@ -554,14 +554,17 @@ void main() {
   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
   fragColor = vec4(col, clamp(uAlpha + fres * 0.3 + bub * 0.2, 0.0, 0.97));
 }`;
-// VEIN_FRAG (CLIENT 2.4, 3.9): the glowing core of a cable or a conduit: a base glow, soft beads riding along it (aT in
-// metres) and one travelling front (the Heart's beat, a phrase, a relay's scream). A conduit's core (uTyped 1) takes its
-// type's colour and beads from uTp/uTq by aK. The light rule is kept here whatever a caller asks: beads at most 0.4 m
-// wide, passing a point at most twice a second, swelling at most 45 % of the base
+// VEIN_FRAG (CLIENT 2.4, 3.9): the glowing core of a cable or a conduit: a base glow (uI), soft beads riding along it (aT
+// in metres) and one travelling front (the Heart's beat, a phrase, a relay's scream) at uFront metres, uFrontW wide, of
+// strength uInner. A conduit's core (uTyped 1) takes its type's colour and beads from uTp/uTq by aK. The light rule is kept
+// here whatever a caller asks: beads at most 0.4 m wide, passing a point at most twice a second, swelling at most 45 % of
+// the base; the front a soft bead too - at most 0.4 m wide and of strength at most 1. Both strengths are watched glows
+// (CLIENT 0.2 #2 watches uI, uGlowI and uInner: the front's is named uInner so the light-rule test sees it - CLIENT
+// 2.4's uFrontI), so a caller moves them at most 0.2 a frame; the shader cannot, having no memory
 export const VEIN_FRAG = /* glsl */`${FRAG_IN}
 ${FRAG_T}
 uniform vec3 uColor;
-uniform float uI, uSpeed, uSpacing, uWidth, uAmp, uFront, uFrontW, uFrontI, uTyped;
+uniform float uI, uSpeed, uSpacing, uWidth, uAmp, uFront, uFrontW, uInner, uTyped;
 uniform vec4 uTp[12];
 uniform vec4 uTq[12];
 void main() {
@@ -571,7 +574,7 @@ void main() {
   T = vT; K = vK;
 #endif
   vec3 col = uColor;
-  float spd = uSpeed, sp = uSpacing, wd = uWidth, amp = uAmp, fi = uFrontI;
+  float spd = uSpeed, sp = uSpacing, wd = uWidth, amp = uAmp, fi = uInner;
   if (uTyped > 0.5) {
     int k = int(clamp(K + 0.5, 0.0, 11.0));
     col = uTp[k].rgb; spd = uTp[k].a; sp = uTq[k].x; wd = uTq[k].y; amp = uTq[k].z; fi *= uTq[k].w;
@@ -580,11 +583,12 @@ void main() {
   wd = clamp(wd, 0.02, 0.4);
   amp = clamp(amp, 0.0, 0.45);
   spd = clamp(spd, -2.0 * sp, 2.0 * sp);
+  fi = clamp(fi, 0.0, 1.0);
   float x = T - uTime * spd;
   float ph = x - sp * floor(x / sp);
   float d = min(ph, sp - ph) / (wd * 0.5);
   float bead = exp(-d * d);
-  float f = (T - uFront) / max(uFrontW, 0.05);
+  float f = (T - uFront) / clamp(uFrontW, 0.05, 0.4);
   float front = fi * exp(-f * f);
   vec3 V = normalize(cameraPosition - vWorld);
   float core = pow(abs(dot(normalize(vN), V)), 0.6);
@@ -741,7 +745,8 @@ export const FLUIDS = Object.freeze({
   lumen: [[0.36, 1.0, 0.54], [0.7, 1.0, 0.8], [1, 1, 1], 0.6],
 });
 // the conduits' cores (CLIENT 3.9), in the order their aK names them: [core colour, bead speed m/s, spacing m, width m,
-// contrast, front strength] - the types without beads have contrast 0; the shader keeps the light rule over any of these
+// contrast, front strength (times uInner)] - the types without beads have contrast 0; the shader keeps the light rule
+// over any of these
 export const CONDUITS = Object.freeze({
   haem: ['#c0102a', 0.6, 3.0, 0.5, 0.35, 1], plasma: ['#ffc860', 0.5, 2.6, 0.4, 0.3, 0], ichor: ['#9effc8', 0.3, 2.2, 0.3, 0.3, 0],
   sap: ['#ff9a1e', 0.8, 1.6, 0.6, 0.4, 1], heat: ['#ff5a1a', 0, 2.0, 0.4, 0.15, 1], water: ['#5ac8ff', 0.4, 2.4, 0.4, 0.25, 0],
@@ -878,7 +883,7 @@ export function makeMaterials(U, tex) {
     uI: 0, uMode: 0, uSeed: 0, uAlpha: 0.78 }, { family: 'fluid', transparent: true, depthWrite: false, side: THREE.DoubleSide, defines: { USE_T: '', USE_R: '' } });
   const tp = [], tq = [];
   for (const k of CONDUIT_TYPES) { const c = CONDUITS[k], col = hexCol(c[0]); tp.push(new THREE.Vector4(col.r, col.g, col.b, c[1])); tq.push(new THREE.Vector4(c[2], c[3], c[4], c[5])); }
-  m.vein = mk(VEIN_FRAG, { uColor: hexCol(HIVE_GLOW), uI: 0, uSpeed: 0.5, uSpacing: 2.5, uWidth: 0.3, uAmp: 0.3, uFront: -1e3, uFrontW: 0.6, uFrontI: 0, uTyped: 0 },
+  m.vein = mk(VEIN_FRAG, { uColor: hexCol(HIVE_GLOW), uI: 0, uSpeed: 0.5, uSpacing: 2.5, uWidth: 0.3, uAmp: 0.3, uFront: -1e3, uFrontW: 0.4, uInner: 0, uTyped: 0 },
     Object.assign({ fixed: { uTp: { value: tp }, uTq: { value: tq } }, side: THREE.DoubleSide, defines: { USE_T: '' } }, add));
   const word = [];
   for (let i = 0; i < 6; i++) word.push(new THREE.Vector4());
