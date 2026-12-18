@@ -2569,14 +2569,19 @@ def sec_hollow_stands():
           and op_ and "hive" not in op_, "the owner's own stand: every setting taken, no word of the hive in its panel")
     # -- she is one of the Hollow's captives now (a gallery's specimen): the hive's study - and with no new setting sent,
     #    the pose the owner left her in is brought into the gallery's envelope within a second or two, her body after it
+    #    (the owner's settings are taken up first: no version change is left for the held update to notice)
+    tk(10)
+    v0 = (w.get_tile(*c) or {}).get("v")
     n.d["taken"] = {"hive": "hx", "stage": "gallery", "stand": list(c)}
     check(ds.hive_of(c) == "taken", "her stand is the hive's study while she is the Hollow's (%s)" % ds.hive_of(c))
     tk(80)
     cf = tcfg(c)
     d = n.d["display"]
+    v1 = (w.get_tile(*c) or {}).get("v")
     check(in_env(cf) and cf["rot"] == 30.0 and d["arm"] <= 0.2 + 1e-6 and d["leg"] <= 0.08 + 1e-6,
           "with no new setting, the owner's pose is brought into the gallery's envelope (arm %.2f, leg %.2f, hip %.1f; her arms "
-          "%.2f) - the motion left as it was (rot %.1f)" % (cf["arm"], cf["leg"], cf["hip"], d["arm"], cf["rot"]))
+          "%.2f; the tile's version %s -> %s) - the motion left as it was (rot %.1f)"
+          % (cf["arm"], cf["leg"], cf["hip"], d["arm"], v0, v1, cf["rot"]))
     tk(10)
     before = dict(tcfg(c))
     ws.out.clear()
