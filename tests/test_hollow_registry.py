@@ -865,6 +865,18 @@ def dump_roundtrip():
                        cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
     check(p.returncode == 2 and not os.path.exists(os.path.join(ROOT, "kindspec.json")),
           "the repository's root as the out directory is refused too")
+    other = os.path.join(out_dir, "other_checkout")
+    os.makedirs(os.path.join(other, ".git"))
+    target = os.path.join(other, "sub", "dir") + os.sep
+    p = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "tools", "dump_kindspec.py"), "--out", target],
+                       cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
+    check(p.returncode == 2 and not os.path.exists(os.path.join(other, "sub")),
+          "a path inside any other git working tree (a checkout above a worktree) is refused, nothing written")
+    target = os.path.join(out_dir, "fresh", "nested") + os.sep
+    p = subprocess.run([sys.executable, "-B", os.path.join(ROOT, "tools", "dump_kindspec.py"), "--out", target],
+                       cwd=ROOT, env=env, capture_output=True, text=True, timeout=60)
+    check(p.returncode == 0 and json.load(open(os.path.join(target, "kindspec.json"), encoding="utf-8")) == d,
+          "an out path ending in a separator is a directory (made, kindspec.json in it)")
 
 
 # ====================================================================== a clean import
