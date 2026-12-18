@@ -68,7 +68,7 @@ from . import kindspec as K
 
 GAME_HOUR = K.GAME_HOUR
 GAME_DAY = K.GAME_DAY
-DAY0_H = 6.0                        # the clock's day 0 begins at 06:00 (sim/clock.py: day_float = t / DAY_SECONDS + 0.25)
+DAY0_H = 6.0                        # the clock's day 0 begins at 06:00 (sim/clock.py: day_float = t / 1200 + 0.25)
 
 # ====================================================================== constants (Appendix A)
 BASE = {"small": 0.05, "medium": 0.08, "large": 0.10}       # pu a deck: hall lamps, irises, pumps
@@ -86,11 +86,11 @@ TRUNK_BACK_H = 1.0                  # decks 1 and 2 light again once deck 3 has 
 RESERVE_H = 6.0                     # N: game hours of every deck's care load kept in cells (audit D3; PD-5)
 DARK_GRACE_H = 0.25                 # a deck dark this long: its women go to the other decks' wards (all within 1 gh)
 COMFORT_HEAT = 0.7                  # under this heat the comfort kinds' floor lamps draw power instead (2.6)
-# the kinds whose warmth is a comfort rule - ECONOMY 2.6's list and R2's heat column marked "comfort": when the halls are
-# cold their floor lamps draw power, booked as care.  Any other heat weight is a working kind's: a growth factor (its
-# mult names heat: Cocoon, Skin Vat, vines, Bloom, rest niches) or production's share of the heat (the Orrery, the
-# Bellows, the Arbour's resin cure) - never care, never drawn from the care reserve (D3).  (KindSpec has no comfort
-# field: a `comfort` row field would replace this list - WP-03/WP-31.)
+# the kinds whose warmth is a comfort rule - ECONOMY 2.6's list and R2's heat column marked "comfort": when the halls
+# are cold their floor lamps draw power, booked as care.  Any other heat weight is a working kind's: a growth factor
+# (its mult names heat: Cocoon, Skin Vat, vines, Bloom, rest niches) or production's share of the heat (the Orrery,
+# the Bellows, the Arbour's resin cure) - never care, never drawn from the care reserve (D3).  (KindSpec has no
+# comfort field: a `comfort` row field would replace this list - WP-03/WP-31.)
 COMFORT_KINDS = ("shelfward", "orchard", "somnarium", "consoler", "lavage", "cradle", "vigil")
 TAU = {"torque": 30.0, "rhythm": 60.0, "flow": 30.0, "temper": 120.0, "nerve": 20.0, "calm": 60.0, "heat": 120.0}
 LEAK = {"sap": 0.025, "pneuma": 0.02, "charge": 0.02, "brine": 0.02}       # a game hour

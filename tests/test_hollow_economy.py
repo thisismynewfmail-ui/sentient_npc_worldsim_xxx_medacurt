@@ -99,7 +99,7 @@ STANDINS = {
     "sx_bellows": dict(slots=1, deck=(2,), shed=3, draw=0.005, makes={"ichor": 35.0}, eats={"water": 0.04}, heat=0.005,
                        mult=("rhythm", "perfusion", "anatomy")),
     "sx_climb": dict(slots=2, deck=(3,), shed=4, draw=0.005, makes={"torque": 0.15}, mult=("rhythm", "tone", "grip"),
-                     doctrine={"wants": {"labor": 1.3}, "gate": None}),     # (a labour line: the labor doctrine wants it)
+                     doctrine={"wants": {"labor": 1.3}, "gate": None}),     # (a labour line the labor doctrine wants)
 }
 COMFORT_STANDINS = ("sx_ward", "sx_orchard")     # (the Shelf Ward's and the Orchard's stand-ins: comfort kinds, 2.6)
 _COMFORT0 = []
@@ -817,6 +817,120 @@ def sec_e9():
         AM.on_alarm = saved
 
 
+@guarded
+def sec_windows():
+    print("-- E9 the effects' windows and undo paths (integration 3.9, 2.2; CONTROLS 3.5, 8.1)")
+    from sentient.hollow import devices as D
+
+    class Murmur(D.Kind):                               # (a voice whose veins reach every deck: eco_reach)
+        kind = "sx_murmur"
+        slots = 1
+        pose = "frame"
+        verbs = {"free": "release"}
+        draw = 0.0
+
+        def eco_reach(self, hive, dev):
+            return [1, 2, 3]
+    HS.standin_kind("sx_murmur", cls=Murmur, slots=1, deck=(2,), shed=1, draw=0.005, makes={"calm": 0.4})
+    HS.standin_kind("sx_shelf", slots=4, deck=(1,), shed=4, needs_power=False, st={"w": 0.1},
+                    makes={"mainspring": 0.004})
+    HS.standin_kind("sx_som", slots=2, deck=(3,), shed=5, care=True, draw=0.005)
+    try:
+        H, hive, d = hive_with([("sx_gen", 3, 0), ("sx_murmur", 2, 1), ("sx_shelf", 1, 0), ("sx_som", 3, 0),
+                                ("sx_yoke", 3, 2), ("berth", 1, 2), ("sx_lung", 1, 4), ("sx_heart", 2, 1)])
+        mur, shelf, som, yoke, lung = d[1], d[2], d[3], d[4], d[6]
+        eco = hive["eco"]
+        L = eco["line"]
+
+        def run(n, dt=GH / 2):
+            for _ in range(n):
+                H.s.clock.t += dt
+                ECO.settle(H, hive, dt, H.now())
+        run(8)
+        calm0 = list(L["calm"])
+        # the Murmur's cut vein (line_zero:calm@deck:0, the verb's argument a vein's deck): that deck's share gone
+        # until a Wright's service; the other decks keep theirs
+        r = ECO.sabotage(H, hive, mur, "line_zero:calm@deck:0", "p", H.now(), arg=1)
+        run(8)
+        cut = list(L["calm"])
+        long_tag = bool(ECO.tagged(hive, "line:calm"))
+        ECO.mend(hive, mur)
+        run(8)
+        check(r["ok"] and min(calm0) > 0.3 and cut[0] < 0.02 and cut[1] > 0.3 and cut[2] > 0.3 and long_tag
+              and L["calm"][0] > 0.3,
+              "3.9 line_zero:calm@deck:0 - the Murmur's vein to deck 1 cut: deck 1's calm %.3f -> %.3f, decks 2 and 3 "
+              "kept (%.2f, %.2f), tagged 4 gh on; mended, it comes back (%.3f)" % (calm0[0], cut[0], cut[1], cut[2],
+                                                                                 L["calm"][0]))
+        # a bled pawl (line_zero:mainspring@dev:0): the tier's mainspring emptied now and held there until service
+        shelf["st"]["w"] = 0.8
+        r = ECO.sabotage(H, hive, shelf, "line_zero:mainspring@dev:0", "p", H.now())
+        w0 = shelf["st"]["w"]
+        shelf["st"]["w"] = 0.5                          # (women moving wind it: the kind's own work)
+        run(1)
+        held = shelf["st"]["w"]
+        ECO.mend(hive, shelf)
+        shelf["st"]["w"] = 0.5
+        run(1)
+        check(r["ok"] and w0 == 0.0 and held == 0.0 and shelf["st"]["w"] == 0.5 and ECO.tagged(hive, "line:mainspring"),
+              "3.9 line_zero:mainspring@dev:0 - the bled pawl empties the tier's mainspring (st.w 0.8 -> %.1f), holds "
+              "it there whatever winds it (%.1f) until a Wright's service; then it winds again (%.1f), the tag "
+              "standing until it is back where it was" % (w0, held, shelf["st"]["w"]))
+        # a stored line emptied (line_zero:pneuma:0, a capsule's bleed): its tag lasts until production refills it
+        L["pneuma"] = 0.6
+        r = ECO.sabotage(H, hive, lung, "line_zero:pneuma:0", "p", H.now())
+        low = L["pneuma"]
+        run(4)
+        mid = bool(ECO.tagged(hive, "line:pneuma")) and L["pneuma"] < 0.6
+        back = None
+        for i in range(60):
+            run(1, GH)
+            if back is None and L["pneuma"] >= 0.6 - 1e-6:
+                back = i + 1
+            if back is not None and not ECO.tagged(hive, "line:pneuma"):
+                break
+        check(r["ok"] and low == 0.0 and mid and back is not None and ECO.tagged(hive, "line:pneuma") is None,
+              "3.9 line_zero:pneuma:0 - emptied now (%.2f), tagged while the Lung refills it (back at 0.6 after %s "
+              "gh), then the tag lapses - not a fixed hour and a half" % (low, back))
+        # water: never under the drinking reserve (CONTROLS 3.5: nothing sabotages the cisterns' reserve)
+        cap = ECO.cap_of(hive, "water")
+        eco["water_u"] = 0.8 * cap
+        r0 = ECO.sabotage(H, hive, yoke, "line_zero:water:0", "p", H.now())
+        u0 = eco["water_u"]
+        r1 = ECO.sabotage(H, hive, yoke, "line_zero:water:3", "p", H.now())
+        lows = []
+        for i in range(5):                              # (the hold's 3 gh: six half-hours, the sixth its end)
+            run(1)
+            lows.append(eco["water_u"])
+        run(2)
+        floor = ECO.WATER_RESERVE * cap
+        check(r0["ok"] and r1["ok"] and near(u0, floor, ab=1e-6) and min(lows) >= floor - 1e-6
+              and max(lows) <= floor + 1e-6 and not eco["debt"].get("water") and eco["water_u"] > floor,
+              "3.9 line_zero:water - emptied or held, the cisterns stop at their drinking reserve (%.2f of %.0f "
+              "units), drinking never cut, no debt; the hold over, the Yoke fills them again (%.2f)" % (
+                  floor, cap, eco["water_u"]))
+        # the shift clock cut (shift_cut): tagged while it stands, undone by a restart at the Somnarium
+        r = ECO.sabotage(H, hive, som, "shift_cut", "p", H.now())
+        run(60, GH)
+        stood = eco["shift"]["cut"] and bool(ECO.tagged(hive, "deck:3"))
+        ECO.resume(som)                                 # (no hive: the ledger's part is not undone)
+        still = eco["shift"]["cut"]
+        ECO.resume(som, hive=hive)
+        run(2, GH)
+        check(r["ok"] and stood and still and not eco["shift"]["cut"] and not ECO.tagged(hive, "deck:3"),
+              "3.9 shift_cut - the shift clock cut and tagged for as long as it stands (60 gh, not a fixed day); "
+              "resume(dev, hive=) at the Somnarium restarts it and the tag lapses")
+        # a grounded nerve: undone by time or by a restart at the Ganglion (resume with the hive)
+        relay = HS.device(H, hive, "sx_relay", deck=2, i=150)
+        r = ECO.sabotage(H, hive, relay, "nerve_zero:@deck:10", "p", H.now())
+        n_before = len(eco["hold"])
+        ECO.resume(relay, hive=hive)
+        check(r["ok"] and n_before >= 1 and not any(x.get("src") == relay["id"] for x in eco["hold"]),
+              "3.9 nerve_zero - a restart at the Ganglion lifts the grounding before its hours are out")
+    finally:
+        for k in ("sx_murmur", "sx_shelf", "sx_som"):
+            HS.forget_kind(k)
+
+
 # ====================================================================== E10
 # integration 2.3 (makes / eats, resource keys; the tiers of 2.1) - the full design table, until WP-31's rows exist
 DESIGN = {
@@ -1388,7 +1502,8 @@ def sec_f1_power():
 def sec_plan():
     print("-- the harness skeleton reads build_hive2's plan (its tuple-keyed grid, tiles and columns, its sets)")
     import importlib.util
-    spec = importlib.util.spec_from_file_location("hollow_economy_tool", os.path.join(ROOT, "tools", "hollow_economy.py"))
+    spec = importlib.util.spec_from_file_location("hollow_economy_tool",
+                                                  os.path.join(ROOT, "tools", "hollow_economy.py"))
     tool = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(tool)
     fix = HS.load_plan()
@@ -1413,9 +1528,9 @@ def sec_plan():
     H = HS.stand_h()
     hive = HS.v2_hive(H, plan) if plan is not None else None
     want = HS.v2_hive(HS.stand_h(), fix)
-    check(err is None and src == "build_hive2" and json.loads(json.dumps(plan)) == plan and set(plan) <= set(HS.PLAN_KEYS)
-          and same and plan["counts"]["kinds"] == ["berth", "frame"] and hive is not None
-          and sorted(hive["devices"]) == sorted(want["devices"]),
+    check(err is None and src == "build_hive2" and json.loads(json.dumps(plan)) == plan
+          and set(plan) <= set(HS.PLAN_KEYS) and same and plan["counts"]["kinds"] == ["berth", "frame"]
+          and hive is not None and sorted(hive["devices"]) == sorted(want["devices"]),
           "the tool's plan_for takes build_hive2's plan as the fixture keeps it - plain JSON, the tuple-keyed grid, "
           "tiles, columns and rooms dropped, sets sorted - and grows the same hive (%s; %d devices)" % (
               err or src, len((hive or {}).get("devices") or ())))
@@ -1507,8 +1622,8 @@ def main():
     nerr = len(errors._seen)
     register_standins()
     try:
-        for sec in (sec_e1, sec_e2, sec_e3, sec_e4, sec_e5, sec_e6, sec_e7, sec_e9, sec_e10, sec_e11, sec_beat2, sec_d3,
-                    sec_f1, sec_f1_power, sec_plan, sec_record):
+        for sec in (sec_e1, sec_e2, sec_e3, sec_e4, sec_e5, sec_e6, sec_e7, sec_e9, sec_windows, sec_e10, sec_e11,
+                    sec_beat2, sec_d3, sec_f1, sec_f1_power, sec_plan, sec_record):
             sec()
     finally:
         forget_standins()

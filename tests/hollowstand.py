@@ -39,11 +39,11 @@ if ROOT not in sys.path:
 sys.dont_write_bytecode = True
 
 PLAN_PATH = os.path.join(ROOT, "tests", "data", "plan_meta_small.json")
-# the keys of a build_hive2 plan the fixture keeps (the grid, the tiles, the routing and the stamping data dropped): what
-# the stand-in, the economy and the later packages' stand-in suites read
+# the keys of a build_hive2 plan the fixture keeps (the grid, the tiles, the routing and the stamping data dropped):
+# what the stand-in, the economy and the later packages' stand-in suites read
 PLAN_KEYS = ("alcoves", "box", "capacity", "counts", "d", "decks", "devices", "doctrine", "doors", "extent", "gate",
-             "gen", "gullet", "gullets", "half", "nexus", "pad", "pens", "radius", "reserved", "seed", "size", "skinvat",
-             "skirt", "stations", "tanks", "vaults", "w")
+             "gen", "gullet", "gullets", "half", "nexus", "pad", "pens", "radius", "reserved", "seed", "size",
+             "skinvat", "skirt", "stations", "tanks", "vaults", "w")
 
 
 # ====================================================================== the session
