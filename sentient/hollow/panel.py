@@ -1928,6 +1928,8 @@ class _Builder:
 def _auto_tab(C, holds, vb):
     if vb.tab:
         return vb.tab
+    if vb.opens is not None and vb.opens in C.locks:
+        return C.locks[vb.opens].tab or "tamper"          # (a sigil's way past a lock sits beside the lock)
     if vb.cls in ("care", "release"):
         return "held" if holds else "machine"
     if vb.cls == "sabotage":
@@ -3216,7 +3218,7 @@ def close(D, conn, send=True, cell=None):
     pan = D.panels.pop(id(conn), None)
     D.offers.pop(id(conn), None)
     D.sent.pop(id(conn), None)
-    _drop_hold(D, conn, None)
+    _drop_hold(D, conn, T.RESULT["cancelled"] if send else None)
     if send:
         pos = cell if cell is not None else (pan[1] if pan else None)
         if pos is not None:
@@ -3339,7 +3341,7 @@ def act(D, conn, msg):
         return _refuse(D, conn, cell, k, a_, slot, rid, "stale", "not offered")
     # 4. a bad argument
     clean = None
-    if ph in ("tap", "down"):
+    if ph not in ("up", "cancel"):                      # (an up or a cancel works on what its down was given)
         ok, clean = arg_check(entry, msg.get("arg"))
         if not ok:
             return _refuse(D, conn, cell, k, a_, slot, rid, "bad", "bad arg")
@@ -3627,12 +3629,14 @@ def _run(D, conn, cell, hive, dev, k, C, a, place, arg, rid):
             return _result(D, conn, cell, rid, a, place, "cooldown", need=left)
     # 9. a lock's answer
     forced = []
+    lock_text = None
     lk = C.lock_by_verb.get(a)
     if lk is not None and vb.opens is None:
         code, text, need, arg = lock_try(D, c, lk, arg)
         if code is not None:
             return _result(D, conn, cell, rid, a, place, code, text, need=need)
         forced.append(lk.l)
+        lock_text = lk.ok_text
     if vb is not None and vb.opens is not None:
         forced.append(vb.opens)
     # 10. the effect, watched by the monitor (CONTROLS 3.10)
@@ -3678,7 +3682,7 @@ def _run(D, conn, cell, hive, dev, k, C, a, place, arg, rid):
         D.touch(dev, now=True)
     except Exception:
         pass
-    res = _result(D, conn, cell, rid, a, place, "ok", text or T.done(C.kind, a, (vb.cls if vb else "care")))
+    res = _result(D, conn, cell, rid, a, place, "ok", text or lock_text or T.done(C.kind, a, (vb.cls if vb else "care")))
     on_push(D, dev)
     return res
 
@@ -3694,8 +3698,11 @@ def _after_alarm(D, c, vb, a, forced):
     if vb.v == "ov_open":
         eff, found = "(step)", max(found, OV_FOUND)
     lk_found = max([C_lock.found for C_lock in (c.C.locks.get(x) for x in forced) if C_lock is not None] or [0.0])
-    if (vb.cls == "sabotage" and eff not in (None, "-")) or found > 0 or forced:
-        AL.record(H, hive, dev, a, by, lv=max(found, lk_found), fx=eff, until=window(eff, c.now), lk=forced)
+    if vb.cls == "sabotage" or found > 0 or forced:
+        # (every sabotage leaves its record - a cracked housing, a step of a sequence abandoned halfway - for the hive
+        # to find, with who did it and the effect's window: audit F1(1); a loot or a lock with a found level too)
+        AL.record(H, hive, dev, a, by, lv=max(found, lk_found), fx=eff if eff not in ("-",) else None,
+                  until=window(eff, c.now), lk=forced)
 
 
 def _effect(D, conn, c, vb, a, place, arg):
