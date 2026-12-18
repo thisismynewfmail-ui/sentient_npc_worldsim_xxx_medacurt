@@ -24,7 +24,7 @@
 // `kindDef(kind)` (KIND v2: seats, pose, standin, lod.crowd, hx extras, crown); the 14 v1 kinds have theirs here
 // (CLIENT 6.34: seats from the server's body_at, their moods).
 import * as THREE from 'three';
-import { holdPose, holdGroupMath, holdSpeed, holdPhase, poseOut, MODES, KICKS, KICK_S, TAU } from './poses.js';
+import { holdPose, holdGroupMath, holdSpeedTo, holdPhase, poseOut, MODES, KICKS, KICK_S, TAU } from './poses.js';
 import { CROWD_VERT, CROWD_FRAG, shaderMaterial, makeUniforms } from './bmat.js';
 import { REG } from '../reg.js';
 
@@ -250,6 +250,7 @@ export class Figure {
     this.p = {};
     this.cur = new Float32Array(NC);
     this.tgt = new Float32Array(NC);
+    this.spd = new Float64Array(1);                          // her walking pace this step (holdSpeedTo)
     this.turn = new Float64Array(8);                        // the figure's turn: rx, rz, offsets, its place (holdTurn's)
     this.lp = new Float64Array(18 * 7);                       // each joint's offset, rotation and scale this frame
     this.boxes = new Float64Array(BOXES * 7);                 // the boxes on the joints (boxTable)
@@ -295,8 +296,7 @@ export class Figure {
     const pv = G.pivot;
     T[5] = pv * Math.sin(T[1]) + T[2]; T[6] = pv - pv * Math.cos(T[1]) * Math.cos(T[0]) + T[3]; T[7] = -pv * Math.cos(T[1]) * Math.sin(T[0]) + T[4];
     M.t += M.dt;
-    const sp = holdSpeed(hold, M);
-    if (sp !== null) M.phase += M.dt * sp / Math.max(0.2, M.dims.legLen * 1.15) * Math.PI;
+    if (holdSpeedTo(hold, M, this.spd)) M.phase += M.dt * this.spd[0] / Math.max(0.2, M.dims.legLen * 1.15) * Math.PI;
     baseP(p, M);
     const o = holdPose(M, p, null, hold, 0, M._ho);
     let hipsY = o.hipsY;

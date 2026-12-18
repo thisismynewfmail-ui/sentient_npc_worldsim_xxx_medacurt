@@ -549,16 +549,22 @@ export function holdGroup(m, hold, dt) {
 
 // the step speed of a pose that walks in place (m/s of the walk cycle), or null: nothing else held walks (a body moved
 // along by a beam, a sling or a conveyor must not walk on air). The wheel's, and each registered pose's `speed`.
-export function holdSpeed(hold, m) {
-  if (!hold || typeof hold !== 'object') return null;
-  if (hold.k === 'wheel') return fin(hold.sp) ? Math.max(0, Math.min(3, hold.sp)) : 1.1;
+// holdSpeedTo writes it into out[0] and says whether she walks (a caller in a frame's hot path gets no number back:
+// nothing boxed); holdSpeed returns it.
+export function holdSpeedTo(hold, m, out) {
+  if (!hold || typeof hold !== 'object') return false;
+  if (hold.k === 'wheel') { const v = hold.sp; out[0] = fin(v) ? (v < 0 ? 0 : v > 3 ? 3 : v) : 1.1; return true; }
   const def = REG.has(hold.k) ? REG.get(hold.k) : null;
-  if (!def || def.speed === undefined || def.speed === null) return null;
+  if (!def || def.speed === undefined || def.speed === null) return false;
   let v = null;
   if (typeof def.speed === 'function') { try { v = def.speed(hold, m); } catch (e) { v = null; } }
   else v = fin(hold.sp) ? hold.sp : def.speed;
-  return fin(v) ? Math.max(0, Math.min(3, v)) : null;
+  if (!fin(v)) return false;
+  out[0] = v < 0 ? 0 : v > 3 ? 3 : v;
+  return true;
 }
+const SPEED = new Float64Array(1);
+export function holdSpeed(hold, m) { return holdSpeedTo(hold, m, SPEED) ? SPEED[0] : null; }
 
 // held lying down: the berth and the cradle, and every registered pose that says so (by its mode, for some)
 export function holdLying(hold) {

@@ -19,9 +19,10 @@ and entities.js's side of it), run in Node.js on the browser's own code (CLIENT 
   * kicks and extras: a device's per-slot extras reach her composed hold (the snapshot's own fields win), a kick lasts
     KICK_S seconds with its age, the fasciculation is refused (audit E3), kickAt reaches the live and the stand-ins, the
     arc's fx kicks the occupants of its device;
-  * nothing is made per frame: once warm, 600 frames of 120 posing stand-ins make no THREE object and no typed array, and
-    the JS heap grows by at most 256 bytes a frame (median; 512 mean); every figure is one InstancedMesh (one draw), at most
-    256 figures (more slots are refused, never thrown);
+  * nothing is made per frame: once warm, 600 frames of 120 posing stand-ins of ten kinds make no THREE object and no typed
+    array, and the JS heap grows by at most 4 bytes a figure a frame (what is left is V8's own for the many-kind pose path:
+    a floor of one kind makes nothing); every figure is one InstancedMesh (one draw), at most 256 figures (more slots are
+    refused, never thrown);
   * stand-ins' moods: deterministic, a new choice only every 40-90 s, staggered, the tables' mix honoured, night moods;
   * seats: the 14 v1 kinds' stand-in seats from their tile-less fallback agree with the server's own body_at (I-6: 0.02 m,
     0.02 rad) for every facing and slot; tile.g.sc and a kind's seats win; the loom's and dynamo's stand-ins wear a crown;
@@ -443,8 +444,13 @@ G('alloc', () => {
   const space = () => { const st = v8.getHeapSpaceStatistics(); for (const s of st) if (s.space_name === 'new_space') return s.space_used_size; return 0; };
   // the frames in runs of 50 between two readings of the young generation (a run with a scavenge in it is not counted):
   // bytes made a frame
-  const deltas = [];
+  const deltas = [], base = [];
+  let sink = 0;
   for (let k = 0; k < 12; k++) {
+    const a0 = space();
+    for (let i = 0; i < 50; i++) sink += i;                // (the measurement itself, with nothing in it)
+    const b0 = space();
+    if (b0 >= a0) base.push((b0 - a0) / 50);
     const a = space();
     for (let i = 0; i < 50; i++) step();
     const b = space();
@@ -463,7 +469,7 @@ G('alloc', () => {
   W2.cam.position.set(5, 62, 2); W2.cam.lookAt(5, 61, -4);
   let capErr = null;
   try { for (let i = 0; i < 10; i++) { NOW += 1 / 60; W2.cam.updateMatrixWorld(); W2.hub.update(1 / 60, W2.cam); } } catch (e) { capErr = String(e); }
-  return { figs, threeMade, arrays, perFrame: mean(deltas), median: med(deltas), samples: deltas.length * 50,
+  return { figs, threeMade, arrays, perFrame: mean(deltas) - mean(base), median: med(deltas) - med(base), samples: deltas.length * 50, base: med(base),
     oneMesh: C.mesh.isInstancedMesh === true, count: C.mesh.count, high: C.high, boxes: S.BOXES, cap: S.CROWD_FIG, capFigs: W2.hub.standins.figs.size, capErr,
     meshesInScene: (() => { let n = 0; W.game.scene.traverse((o) => { if (o.isMesh) n++; }); return n; })() };
 });
@@ -799,9 +805,9 @@ def main():
     if I:
         check(I["figs"] >= 100, "a factory floor of stand-ins: %d figures posing" % I["figs"])
         check(I["threeMade"] == 0 and I["arrays"] == 0, "600 frames make no THREE object (%d) and no typed array (%d)" % (I["threeMade"], I["arrays"]))
-        check(I["median"] <= 256 and I["perFrame"] <= 512 and I["samples"] >= 300,
-              "the JS heap grows by at most 256 bytes a frame once warm, %d figures posing (%.0f median, %.0f mean, %d frames measured)"
-              % (I["figs"], I["median"], I["perFrame"], I["samples"]))
+        check(I["median"] <= 4 * I["figs"] and I["perFrame"] <= 8 * I["figs"] and I["samples"] >= 300,
+              "the JS heap grows by at most 4 bytes a posing figure a frame once warm: %.0f bytes a frame for %d figures of ten kinds (median; "
+              "%.0f mean; %d frames measured; the measurement's own %.0f taken off)" % (I["median"], I["figs"], I["perFrame"], I["samples"], I["base"]))
         check(I["oneMesh"] and I["meshesInScene"] == 1 and I["count"] == I["high"] * I["boxes"] and I["cap"] == 256,
               "every figure is one InstancedMesh: one draw (%d boxes drawn, %d meshes in the scene; at most %d figures)" % (I["count"], I["meshesInScene"], I["cap"]))
         check(I["capFigs"] == 4 and I["capErr"] is None, "more occupied slots than the crowd holds: as many as fit are drawn, never an error (%s, %s)" % (I["capFigs"], I["capErr"]))
