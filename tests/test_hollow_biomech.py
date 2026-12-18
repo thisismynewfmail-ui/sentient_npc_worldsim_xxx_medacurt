@@ -40,8 +40,10 @@ def check(ok, what):
         FAILS.append(what)
 
 
-# the vertex counts at full quality, pinned from the generators (the design's table, CLIENT 1.2, is an estimate: the
-# ribbed tube keeps four rings a rib and the vertebra its processes, so both carry more than it says)
+# the vertex counts at full quality, pinned from the generators: they amend CLIENT 1.2's estimates (the doc delta's table,
+# for the kinds' budgets: the ribbed tube keeps four rings a rib, the vertebra its processes, the bellows smooth folds,
+# the lamp a full cage, the iris ring a lip, the transit car a cabin a woman sits upright in), so drift of more than 25 %
+# from the amended table fails here; the suite prints every part's count at both qualities
 COUNTS = {
     "sweep": 386, "sweepClosed": 1150, "ribTube": 712, "vertebra": 301, "vertebralArch": 4816, "ribCage": 5155, "ribCageZ": 5155,
     "sac": 315, "sacVeins": 387, "pistonBody": 471, "pistonRod": 57, "pistonGasket": 119, "bellows": 759, "vesselGlass": 147,
@@ -308,6 +310,22 @@ out.seats = G(() => {
   return { res, couch, hammock: 'hammock' in B.SEAT_DEFS, fallback: B.seatGeo('hammock', {}).frame.attributes.position.count === B.seatGeo('couch', {}).frame.attributes.position.count };
 });
 
+// ---------------------------------------------------------------------------------------------- 3b. odd inputs stay finite
+out.edges = G(() => {
+  const fin = (g) => { for (const k of ['position', 'normal', 'aT', 'aW', 'aR']) { const a = g && g.attributes[k]; if (a) for (const v of a.array) if (!Number.isFinite(v)) return false; } return !!g; };
+  const r = {};
+  r.sacPoint = fin(B.sac({ r: [0, 0, 0] })); r.sacJunk = fin(B.sac({ r: [NaN, 'x', -1] }));
+  try { const v = B.vessel({ neck: 5 }); r.deepNeck = fin(v.fluid) && fin(v.glass) && v.fluid.attributes.position.count > 0; } catch (e) { r.deepNeck = 'throws: ' + String(e.message || e).slice(0, 120); }
+  // a ribbon with no camera standing upright, and one seen straight along its length, keep their width
+  const rib = B.ribbonStrips(2, 4), pts = new Float32Array(15), pts2 = new Float32Array(15), p = rib.geometry.attributes.position.array;
+  for (let k = 0; k <= 4; k++) { pts[k * 3 + 1] = k * 0.2; pts2[k * 3 + 2] = -k * 0.2; }
+  rib.set(0, pts, 0.1, 1); rib.set(1, pts2, 0.1, 1, new THREE.Vector3(0, 0, 5));
+  const wid = (i, pt) => Math.hypot(p[(i * 10 + pt * 2) * 3] - p[(i * 10 + pt * 2 + 1) * 3], p[(i * 10 + pt * 2) * 3 + 1] - p[(i * 10 + pt * 2 + 1) * 3 + 1], p[(i * 10 + pt * 2) * 3 + 2] - p[(i * 10 + pt * 2 + 1) * 3 + 2]);
+  r.ribbonNoCam = +wid(0, 2).toFixed(4); r.ribbonAlong = +wid(1, 2).toFixed(4);
+  r.skinClamped = /uBones\[clamp\(int\(aK \+ 0\.5\), 0, 23\)\]/.test(M.VERT2);
+  return r;
+});
+
 // ---------------------------------------------------------------------------------------------- 4. nothing made per frame
 out.alloc = G(() => {
   const flex = B.flexTubes(4, 10, 6), rib = B.ribbonStrips(3, 12);
@@ -471,6 +489,7 @@ def main():
     check(not wind, "every triangle is wound with its normals (>= 97 %% of each part's; %s)" % (wind or "all"))
     off = {k: (gens[k]["v1"], n) for k, n in COUNTS.items() if k in gens and not errs.get(k) and not (0.75 * n <= gens[k]["v1"] <= 1.25 * n)}
     check(not off and all(k in gens for k in COUNTS), "vertex counts at full quality within 25 %% of their pinned counts (%s)" % (off or "%d pinned" % len(COUNTS)))
+    print("     vertex counts (full / far quality): %s" % ", ".join("%s %d/%d" % (k, v["v1"], v["v0.45"]) for k, v in gens.items() if not errs.get(k)))
     nofewer = {k: (v["v1"], v["v0.45"]) for k, v in gens.items() if not errs.get(k) and v["v0.45"] > v["v1"] * 0.8}
     check(not nofewer, "the far quality makes each part lighter (at most 80 %% of its vertices; %s)" % (nofewer or "all"))
     seeded = [k for k, v in gens.items() if not errs.get(k) and not v.get("same")]
@@ -538,6 +557,12 @@ def main():
     check(not se.get("err") and co.get("boneOnly") and co.get("cushion") and co["backPad"] > 100 and co["rowFrame"] == co["wantFrame"] and co["rowPad"] == co["wantPad"],
           "a couch's hinged back is its bone (back) and its cushion (backPad) on one hinge, and a row of couches puts each back's cushion "
           "with the pads, its bone with the frame (CLIENT 5.2's couch for five kinds; %s)" % co)
+
+    ed = res.get("edges") or {}
+    check(not ed.get("err") and ed.get("sacPoint") is True and ed.get("sacJunk") is True and ed.get("deepNeck") is True and ed.get("ribbonNoCam", 0) > 0.09
+          and ed.get("ribbonAlong", 0) > 0.09 and ed.get("skinClamped"),
+          "odd inputs stay finite: a sac of size 0 or junk, a vessel whose neck is deeper than itself, a ribbon with no camera standing "
+          "upright or seen along its length (its width kept), SKIN's bone index clamped to the 24 bones (%s)" % ed)
 
     # 4. nothing made per frame
     al = res["alloc"]

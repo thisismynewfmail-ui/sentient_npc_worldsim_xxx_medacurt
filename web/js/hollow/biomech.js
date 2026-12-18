@@ -483,7 +483,8 @@ export function ribCage(o = {}) {
 // aT the height fraction (0 bottom), aW 1 free and 0 at a pinch or the top stalk, aR the distance from the axis over the
 // widest radius. With o.veins > 0 it returns {sac, veins}: thin tubes wandering over it (seeded), for a lit overlay
 export function sac(o = {}) {
-  const q = o.q === undefined ? 1 : o.q, R = o.r || [0.3, 0.4, 0.3], c = o.c || [0, 0, 0], lobes = o.lobes || [], pinch = o.pinch || [];
+  const q = o.q === undefined ? 1 : o.q, R0 = o.r && o.r.length >= 3 ? o.r : [0.3, 0.4, 0.3], c = o.c || [0, 0, 0], lobes = o.lobes || [], pinch = o.pinch || [];
+  const R = [0, 1, 2].map((k) => Math.max(0, num(R0[k], 0.3)));          // (a zero or junk size: a point, never NaN)
   const seg = qn(o.seg || 20, q, 6), ring = qn(o.ring || 14, q, 5), stalk = o.stalk === undefined ? 0.12 : o.stalk;
   const mod = (pol, az) => {
     let m = 1;
@@ -502,7 +503,7 @@ export function sac(o = {}) {
     return out;
   };
   const a = acc('aT', 'aW', 'aR', 'aK'), p = new THREE.Vector3(), pa = new THREE.Vector3(), pb = new THREE.Vector3(), pc = new THREE.Vector3(), pd = new THREE.Vector3(), n = new THREE.Vector3();
-  const rmax = Math.max(R[0], R[2]), perim = TAU * (R[0] + R[2]) / 2;
+  const rmax = Math.max(R[0], R[2], 1e-6), perim = TAU * (R[0] + R[2]) / 2;
   for (let i = 0; i <= ring; i++) {
     const pol = i / ring * Math.PI, hf = 1 - pol / Math.PI;
     let w = stalk > 0 ? sstep(0, stalk, pol / Math.PI) : 1;
@@ -562,7 +563,7 @@ export function vessel(o = {}) {
   const q = o.q === undefined ? 1 : o.q, wall = o.wall === undefined ? 0.012 : o.wall, seg = o.seg || 20;
   const prof = o.profile || [[0, 0], [0.05, 0.002], [0.075, 0.03], [0.08, 0.2], [0.065, 0.26], [0.03, 0.3], [0.026, 0.345]];
   const glass = latheX(prof[0][0] > 0 ? [[0, prof[0][1]], ...prof] : prof, { seg, q });
-  const top = prof[prof.length - 1][1] - (o.neck || 0);
+  const top = Math.max(prof[Math.min(1, prof.length - 1)][1], prof[prof.length - 1][1] - Math.max(0, num(o.neck, 0)));   // (a neck deeper than the vessel keeps its bottom)
   const inner = prof.filter((p) => p[1] <= top).map((p) => [Math.max(0, p[0] - wall), p[1] + (p[1] === prof[0][1] ? wall : 0)]);
   if (inner[0][0] > 0) inner.unshift([0, inner[0][1]]);
   inner.push([inner[inner.length - 1][0], inner[inner.length - 1][1]], [0, inner[inner.length - 1][1]]);
@@ -1109,8 +1110,13 @@ export function ribbonStrips(n, seg = 12) {
         const p0 = Math.max(0, p - 1) * 3, p1 = Math.min(seg, p + 1) * 3, x = pts[p * 3], y = pts[p * 3 + 1], z = pts[p * 3 + 2];
         let tx = pts[p1] - pts[p0], ty = pts[p1 + 1] - pts[p0 + 1], tz = pts[p1 + 2] - pts[p0 + 2];
         const vx = cam ? cam.x - x : 0, vy = cam ? cam.y - y : 1, vz = cam ? cam.z - z : 0;
-        let sx = ty * vz - tz * vy, sy = tz * vx - tx * vz, sz = tx * vy - ty * vx;
-        const l = Math.hypot(sx, sy, sz) || 1, ww = width * 0.5 * (p === 0 || p === seg ? 0.35 : 1);
+        let sx = ty * vz - tz * vy, sy = tz * vx - tx * vz, sz = tx * vy - ty * vx, l = Math.hypot(sx, sy, sz);
+        if (!(l > 1e-9)) {                         // no camera on an upright ribbon, or seen along its length: across x (or z)
+          const tl = Math.hypot(tx, ty, tz);
+          if (!(tl > 1e-9)) { sx = 1; sy = 0; sz = 0; } else if (Math.abs(tx) < 0.9 * tl) { sx = 0; sy = tz; sz = -ty; } else { sx = ty; sy = -tx; sz = 0; }
+          l = Math.hypot(sx, sy, sz) || 1;
+        }
+        const ww = width * 0.5 * (p === 0 || p === seg ? 0.35 : 1);
         sx = sx / l * ww; sy = sy / l * ww; sz = sz / l * ww; void tx;
         for (let s = 0; s < 2; s++) {
           const v = (o + p * 2 + s) * 3, sg = s ? 1 : -1;

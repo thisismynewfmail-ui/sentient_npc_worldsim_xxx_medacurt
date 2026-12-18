@@ -129,7 +129,7 @@ void main() {
   vR = aR;
 #endif
 #ifdef SKIN
-  mat4 bm = uBones[int(aK + 0.5)];
+  mat4 bm = uBones[clamp(int(aK + 0.5), 0, 23)];   // (24 pieces at most: a part keyed past 23 moves with the last)
   p = bm * p;
   n = mat3(bm) * n;
 #endif
