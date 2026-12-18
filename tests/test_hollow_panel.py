@@ -335,6 +335,20 @@ def put_in(H, hive, dev, n, slot=0, end_in=3.0 * GH, **ah):
     return n.d["ahold"]
 
 
+class no_economy:
+    """The engine's own reading of the records (its fallback when no economy module exists): the sections that check
+    that logic on hand-made records run under it, so they mean the same before and after WP-05's economy merges."""
+
+    def __enter__(self):
+        self.saved = list(P._ECO)
+        P._ECO[:] = [None]
+        return self
+
+    def __exit__(self, *a):
+        P._ECO[:] = self.saved
+        return False
+
+
 class Conn:
     def __init__(self, name):
         self.name = name
@@ -1209,6 +1223,11 @@ def _want(C, S, m):
 
 @guarded
 def sec_offers():
+    with no_economy():
+        _offers()
+
+
+def _offers():
     r = Rig()
     r.H.s.player.inv.add(I.make("iron_knife", 1))
     r.hive["eco"] = {"stock": {"water": 50.0, "gel": 10.0}, "reserve": {"water": 5.0, "gel": 1.0, "lumen": 4.0},
@@ -1843,6 +1862,11 @@ def sec_overload():
 # ====================================================================== items and the care reserve (CONTROLS 3.8, audit D3)
 @guarded
 def sec_items():
+    with no_economy():
+        _items()
+
+
+def _items():
     r = Rig()
     H = r.H
     inv = H.s.player.inv
@@ -2230,6 +2254,11 @@ def sec_klines():
 # ====================================================================== live values and the panel's life (CONTROLS 2.2, 2.6)
 @guarded
 def sec_live():
+    with no_economy():
+        _live()
+
+
+def _live():
     r = Rig()
     H = r.H
     r.hive["eco"] = {"stock": {"haem": 5.0}, "reserve": {"haem": 1.0}, "debt": {}}
@@ -2340,6 +2369,11 @@ def sec_text():
 # ====================================================================== value sources (CONTROLS 2.5, integration 3.4)
 @guarded
 def sec_sources():
+    with no_economy():
+        _sources()
+
+
+def _sources():
     r = Rig(kinds=("orrery",))
     H = r.H
     dev = r.dev["orrery"]
@@ -2390,9 +2424,62 @@ def sec_sources():
           "sources: values are JSON-safe (NaN and Infinity a dash, quantised)")
 
 
+# ====================================================================== with the economy (WP-05), when it is in the tree
+@guarded
+def sec_economy():
+    try:
+        from sentient.hollow import economy as ECO
+    except ImportError:
+        print("skip sec_economy: no economy module in this tree yet (WP-05) - the engine reads the records itself")
+        return
+    P._ECO[:] = []
+    check(P._eco() is ECO, "economy: the engine finds the economy module")
+    r = Rig(kinds=("tk_lab", "orrery"))
+    H = r.H
+    ECO.init_eco(r.hive)
+    dev = r.dev["tk_lab"]
+    dev["deck"] = 2
+    r.hive["eco"]["power"]["bank"][1] = 0.2
+    r.hive["eco"]["power"]["band"][1] = "shed"
+    C = P.compiled("tk_lab")
+    c = P.Ctx(H, r.hive, dev, DV.KINDS["tk_lab"], C, 0, r.D)
+    check(P.compile_src("hive.power", C, "tk_lab", "t")(c) == ECO.power_at(r.hive, dev) == 0.2 and
+          P.compile_src("hive.band", C, "tk_lab", "t")(c) == ECO.band(r.hive, dev) == "shed",
+          "economy: hive.power and hive.band read the device's deck bank through the economy (F-7)")
+    r.near(dev)
+    conn = Conn("eco")
+    reserve = ECO.reserve_of(r.hive, "lumen")
+    r.hive["lumen"] = int(math.ceil(reserve)) + 3
+    r.hive["eco"]["power"]["lumen_f"] = 0.0
+    m = open_panel(H, conn, dev, tab="machine")
+    n0 = ECO.stock_of(r.hive, "lumen")
+    res = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="cell", rid=1)
+    check(m["vals"]["a.cell"]["en"] and res["code"] == "ok" and H.s.player.inv.count("lumen_cell") == 1
+          and abs(ECO.stock_of(r.hive, "lumen") - (n0 - 1)) < 1e-9,
+          "economy D3: above the economy's care reserve (%.2f cells) a cell is offered and taken from the battery "
+          "through ECO.take_loot" % reserve)
+    r.hive["lumen"] = int(math.floor(reserve))
+    r.hive["eco"]["power"]["lumen_f"] = max(0.0, reserve - r.hive["lumen"])
+    m = open_panel(H, conn, dev, tab="machine")
+    check(not m["vals"]["a.cell"]["en"] and m["vals"]["a.cell"]["why"] == T.WHY["reserve"],
+          "economy D3: at the economy's reserve it is not offered")
+    open_panel(H, conn, dev, tab="tamper")
+    go(H, conn, t="hdev_act", pos=list(dev["a"]), a="step1", rid=2)
+    dev["st"]["vent"] = 1
+    P.tick_live(r.D, force=True)
+    go(H, conn, t="hdev_act", pos=list(dev["a"]), a="step2", ph="down", rid=3)
+    real_advance(H, 2.0)
+    res = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="step2", ph="up", rid=4)
+    tags = r.hive["eco"].get("sab") or {}
+    check(res["code"] == "ok" and (dev.get("sab") or {}).get("step2", {}).get("by") == "p" and
+          any(isinstance(v, dict) and v.get("by") == "p" for v in tags.values()),
+          "economy F1(1): a line sabotage through ECO.sabotage - the device's record and the economy's tag both "
+          "name the player %s" % sorted(tags))
+
+
 SECTIONS = [sec_decl, sec_sources, sec_words, sec_sig, sec_budget, sec_offers, sec_refusals, sec_holds, sec_sequences, sec_locks,
             sec_dials, sec_monitor, sec_alarm, sec_overload, sec_items, sec_find, sec_presets, sec_looks, sec_legacy,
-            sec_phrases, sec_klines, sec_live, sec_text]
+            sec_phrases, sec_klines, sec_live, sec_text, sec_economy]
 
 
 def main():

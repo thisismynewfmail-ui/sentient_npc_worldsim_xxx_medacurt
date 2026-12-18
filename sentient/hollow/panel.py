@@ -2479,13 +2479,23 @@ def reserve_ok(hive, res, n):
     at or above the hive's care reserve and the hive owes no care debt in it - the economy's word (reserve_ok, else its
     view), else the record's; when nothing says what the reserve is, never."""
     eco = _eco()
-    if eco is not None and isinstance(hive.get("eco"), dict):
+    if eco is not None:
         f = getattr(eco, "reserve_ok", None)
         if callable(f):
             try:
                 return bool(f(hive, res, n))
             except Exception:
                 errors.note(("panel-eco", "reserve_ok"), "[hollow] panel: economy.reserve_ok failed: refused")
+                return False
+        so, ro = getattr(eco, "stock_of", None), getattr(eco, "reserve_of", None)
+        if callable(so) and callable(ro) and isinstance(hive.get("eco"), dict):
+            try:
+                debt = _walk(hive.get("eco"), ("debt", res))
+                if _fin(debt) and debt > 0:
+                    return False
+                return float(so(hive, res)) - float(n) >= float(ro(hive, res)) - 1e-9
+            except Exception:
+                errors.note(("panel-eco", "reserve_of"), "[hollow] panel: economy.reserve_of failed: refused")
                 return False
     v = None
     if eco is not None and callable(getattr(eco, "view", None)) and isinstance(hive.get("eco"), dict):
