@@ -1229,9 +1229,13 @@ def live_kinds():
 
 def field(k, name, gen):
     """A field of a kind as a hive of generator `gen` reads it (hive["gen"]: 1 or 2 - no default, so no caller reads a
-    v1 hive's kind as a factory's or the other way round): a gen-1-and-2 kind's v2 override in a gen-2 hive.  A row's
-    own field is the value a v1 hive reads; where a v1 hive reads nothing of it (the economy's makes, eats, stores,
-    heat, mult, tray), the row holds the factory's value and `v2` only what differs."""
+    v1 hive's kind as a factory's or the other way round): a gen-1-and-2 kind's v2 override in a gen-2 hive, else the
+    row's own value.  A row's own value is what a v1 hive reads, and `v2` holds only what a factory hive reads
+    differently.  Of the economy's fields a v1 hive reads makes alone, and only what its code makes: the beat's power
+    and reach (kinds_making(res, 1): the dynamo's 0.35 a walker, the organ's 0.15 a voice), the loom's part shares
+    (dev_loom.PARTS), the frame's gems and lumen, the cocoon's geodes, the memory loom's knowledge, the echo's voices.
+    Where a v1 hive reads nothing - eats, stores, heat, mult and tray, and the makes no v1 code makes (the cradle's
+    resin, the dynamo's heat, the vine's gel) - the row holds the factory's value."""
     r = spec(k)
     if gen == 2 and name in r["v2"]:
         return r["v2"][name]
@@ -1410,9 +1414,10 @@ def staff_v1(hive, rng=None):
     return [k for k, rule in V1["staff"] if compile_rule(rule)(ctx)]
 
 
-def kinds_making(res, gen=2):
+def kinds_making(res, gen):
     """The live kinds whose makes names this resource in a hive of generator `gen` (registry order): reach -> the
-    organ, power -> the dynamo (manager._hive_beat's makers; the v2 economy's producers, ECONOMY 4.5)."""
+    organ, power -> the dynamo (manager._hive_beat's makers in both generators; the v2 economy's producers, ECONOMY
+    4.5).  gen has no default, as in field(): a v1 hive's makers are not a factory's."""
     return tuple(k for k in BLOCK_ORDER if SPECS[k]["live"] and gen in SPECS[k]["gen"] and res in field(k, "makes", gen))
 
 
@@ -1573,12 +1578,13 @@ def chores_for(kind, gen=1):
     return own
 
 
-def flow_graph(tier="A", gen=2):
-    """The resource <-> kind graph of makes and eats (economy_minds.md 2.12): {"makes": {res: kinds}, "eats": {res:
-    kinds}} over the kinds of this tier and the 14 old ones (tier None: every kind)."""
+def flow_graph(tier="A", *, gen):
+    """The resource <-> kind graph of makes and eats (economy_minds.md 2.12) in a hive of generator `gen` (no default,
+    as in field()): {"makes": {res: kinds}, "eats": {res: kinds}} over the kinds such a hive builds - the tier's and
+    the 14 old ones (tier None: every tier)."""
     g = {"makes": {}, "eats": {}}
     for k in BLOCK_ORDER:
-        if tier is not None and SPECS[k]["tier"] not in (tier, "old"):
+        if gen not in SPECS[k]["gen"] or (tier is not None and SPECS[k]["tier"] not in (tier, "old")):
             continue
         for side in ("makes", "eats"):
             for res in field(k, side, gen):

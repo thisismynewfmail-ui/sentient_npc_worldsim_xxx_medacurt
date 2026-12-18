@@ -541,6 +541,7 @@ def todays_values():
         ("loom: strain a game hour", S["loom"]["med"]["strain"]["in"], dev_loom.STRAIN_H),
         ("loom: unseen delivery", S["loom"]["chores"][0]["unseen_h"], dev_loom.DELIVER_H),
         ("loom: tray", S["loom"]["tray"]["plates"], dev_loom.TRAY_MAX),
+        ("loom: v1 parts in all", sum(K.field("loom", "makes", 1).values()), sum(w for _, w in dev_loom.PARTS)),
         ("organ: hoarse a game hour", S["organ"]["med"]["hoarse"]["in"], dev_organ.HOARSE_H),
         ("dynamo: strain a game hour", S["dynamo"]["med"]["strain"]["in"], dev_dynamo.STRAIN_H),
         ("dynamo: collapse", S["dynamo"]["stops"][0][0][2], dev_dynamo.COLLAPSE),
@@ -554,6 +555,9 @@ def todays_values():
         nums.append(("cradle: recovery %s a game hour" % f, S["cradle"]["recovery"]["rates"][f], v / 24.0))
     for what, got, want in nums:
         check(abs(float(got) - float(want)) < 1e-4, "%s: %s (the module's %s)" % (what, got, want))
+    parts = {"neural_silk": "silk", "chitin_plate": "plates", "lumen_cell": "lumen"}
+    check(K.field("loom", "makes", 1) == {parts[i]: w for i, w in dev_loom.PARTS},
+          "the loom's v1 makes are dev_loom.PARTS' shares (%s)" % (K.field("loom", "makes", 1),))
     from sentient.hollow import dev_frame as F
     check(F.Frame.verbs == S["frame"]["verbs"] and S["frame"]["effects"] == {"halt": "stop"} and
           S["dynamo"]["effects"] == {"jam": "jam"}, "the frame's halt stops it, the dynamo's jam jams it (3.9's keys)")
@@ -866,7 +870,14 @@ def accessors():
           "repair's materials: + a gem for the dynamo, + silk for the memory loom")
     check([c["job"] for c in K.chores_for("frame", 1)] == ["restart"] and K.chores_for("memory", 1) == [],
           "chores_for(k, 1): the v1 jobs only")
-    check(K.kinds_making("reach") == ("organ",) and K.kinds_making("power") == ("dynamo",), "kinds_making: reach, power")
+    check(K.kinds_making("reach", 2) == ("organ",) and K.kinds_making("power", 2) == ("dynamo",) and
+          K.kinds_making("gel", 2) == ("vine",), "kinds_making(res, 2): reach, power, the vine's gel")
+    for what, call in (("kinds_making", lambda: K.kinds_making("power")), ("flow_graph", lambda: K.flow_graph(None))):
+        try:
+            call()
+            check(False, "%s() needs the hive's generator" % what)
+        except TypeError:
+            check(True, "%s() needs the hive's generator (no default, as field())" % what)
     check(K.draw_kinds() == ("frame",), "draw_kinds(): the frame (audit D6's budget)")
     check(K.will(None, "shield", 0.25) == 0.25 and K.will({"shield": 0.6}, "shield", 0.25) == 0.6 and
           K.will({"shield": 7}, "shield") == 1.0 and K.will({}, "shield", 0.25) == 0.0 and K.will({"shield": "x"}, "shield") == 0.0,
@@ -888,7 +899,7 @@ def accessors():
           "fallback_for(gen 2): a failing body to the recovery kinds for her vital only (no berth for air)")
     check(K.fallback_for({"plasma": 0.5}, {"fb": ["orchard"]}, "harvest", gen=1) == ("cradle", "frame", "cocoon", "berth"),
           "fallback_for(gen 1): v1's order - condition-blind as today, the order's fb unread")
-    g = K.flow_graph(None)
+    g = K.flow_graph(None, gen=2)
     check(g["makes"]["gems"] == ["frame"] and g["eats"]["crowns"] == ["loom", "dynamo"] and "_how" not in g["makes"],
           "flow_graph: the makes and eats graph")
     check(all(K.SPECS[k]["distressing"] for k in HOLDING) and not any(K.SPECS[k]["distressing"] for k in V1_KINDS
