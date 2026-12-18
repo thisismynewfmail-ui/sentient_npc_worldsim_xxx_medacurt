@@ -380,7 +380,8 @@ KIND.frame = {
     sm.flow += ((on && e ? cl(fin(st.flow, 0.5), 0, 1) : 0) - sm.flow) * (1 - Math.exp(-f.dt * 1.2));
     sm.gem += (cl(fin(st.gem, 0), 0, 1) - sm.gem) * (1 - Math.exp(-f.dt * 2));
     sm.kick = Math.max(0, sm.kick - f.dt * 0.8);                            // (a gem dropped: the gland swells bright, then settles)
-    pulseStep(dev, 0.3 + 0.35 * sm.flow, f);                   // a slow swell (< 0.7 Hz)
+    // a slow swell (< 0.7 Hz): pulseStep's step written here (its rate worked out: a number handed to it would be boxed)
+    dev.ph = (dev.ph + TAU * Math.min(2, Math.max(0, (0.3 + 0.35 * sm.flow) * dev.look.pulseK)) * f.dt) % (TAU * 1000);
     const pw = (0.78 + 0.22 * Math.sin(dev.ph));
     v.gland.scale.setScalar(1 + 0.03 * Math.sin(dev.ph) + 0.04 * sm.kick);
     v.coreDv.uFlow = sm.flow;
@@ -1270,7 +1271,7 @@ KIND.maw = {
   frame(D, dev, v, f) {
     const st = dev.st;
     v.busy += ((st.busy ? 1 : 0) - v.busy) * (1 - Math.exp(-f.dt * 1.5));
-    pulseStep(dev, 0.2 + 0.3 * v.busy, f);
+    dev.ph = (dev.ph + TAU * Math.min(2, Math.max(0, (0.2 + 0.3 * v.busy) * dev.look.pulseK)) * f.dt) % (TAU * 1000);   // (pulseStep's step)
     v.throatDv.uI += glowStep(((0.18 + 0.32 * v.busy) * dev.glowK * (0.78 + 0.22 * Math.sin(dev.ph))) - v.throatDv.uI);
     if (!f.full) return;
     // the scan: a band of light passing slowly up and down through the arch while it works
@@ -1626,6 +1627,7 @@ for (const k in KIND) {
   if (typeof K.frame !== 'function') K.frame = () => {};
 }
 export const DEVICE_KINDS = Object.keys(KIND);
+DEVICE_KINDS.forEach((k, i) => { KIND[k]._ki = i; });
 // the kinds that ship with the v1 hives (always live) and the shown state of each kind (CLIENT 6.34: the gallery's and
 // the tour's tables now live in the kinds)
 export { V1_KINDS };
@@ -1940,6 +1942,7 @@ export class DeviceVisuals {
     this._tend = new Map();            // anchor key -> the alien at work on it (this frame)
     this._kgeo = {};                   // kind -> part -> material -> geometry (shared by every device of the kind)
     this._kgeoFar = {};                // the same at the far quality
+    this._kgeoA = [];                  // _kgeo by kind number (the frame's look-up)
     this._batches = new Map();         // batch key -> KindBatch
     this._batchList = [];              // the same in an array (flushed every frame)
     this._bcount = Object.create(null); // batch key -> {cur, prev}: devices that could share it
@@ -2114,6 +2117,7 @@ export class DeviceVisuals {
     one(1, out);
     if (K.far) { try { one(FAR_Q, far); } catch (err) { this._fail('far ' + kind, err); } }
     this._kgeo[kind] = out;
+    this._kgeoA[K._ki] = out;
     this._kgeoFar[kind] = K.far ? far : out;
     this.stats.merges++;
     this._warm.delete(kind);
@@ -2133,6 +2137,8 @@ export class DeviceVisuals {
       u: { uLL: new THREE.Vector3(0.5, 0.5, 1), uGlowC: hexCol(HIVE_GLOW), uGlowI: 0.35 },
       ox: 0, oy: 0, oz: 0, yaw: 0, cos: 1, sin: 0, qInv: new THREE.Quaternion(), mid: new THREE.Vector3(), _i: this._list.length, valT: 0,
       ck: (p[0] >> 4) + ',' + (p[2] >> 4),
+      ki: K._ki, lod0: K._lod, hero: K.tier === 'hero', low: K.low, kb: !!K.batch, kog: !!K.ownGlow, kfar: !!K.far,
+      vg: null, va: null, vgd: null, vem: null, vemd: null, stS: null, gBroken: false, gDorm: false, gFault: false, gGr: -1,
       kv: kind, acc: 0, shown: -1, patch: null, patchT: 0, snd: null, _beat: -1, _creak: -1, _clackT: 0 };
     dev.valT = this.time;
     this._place(dev);
@@ -2604,13 +2610,13 @@ export class DeviceVisuals {
 
   // the cutaway (F6) hides a device whole only when even its lowest part is above the cut (the shaders cut the rest)
   // (the cut read once a frame into _cutY by update: not asked of the admin for every device)
-  _cutHides(dev) { return dev.pos[1] + dev.K.low >= this._cutY + 0.5; }
+  _cutHides(dev) { return dev.pos[1] + dev.low >= this._cutY + 0.5; }
 
   // 1. a device's distance and tier (CLIENT 3.4): edges `full`, `any`, `imp` (a hero kind's shrunk by lodScale), each moved
   // only 2 m past it; the far timers; the build queue
   _scan(dev, f, cam) {
-    const K = dev.K, L0 = K._lod, R = dev.lodR;
-    const s = K.tier === 'hero' ? this.lodScale : 1;
+    const L0 = dev.lod0, R = dev.lodR;
+    const s = dev.hero ? this.lodScale : 1;
     R.full = L0.full * s; R.any = Math.max(R.full, L0.any * s); R.imp = L0.imp;
     const d = dev.dist = cam.position.distanceTo(dev.mid);
     dev.see = this.decks && this.decks.visible ? this.decks.visible(dev) !== false : true;
@@ -2636,7 +2642,7 @@ export class DeviceVisuals {
     const bc = dev.bc;
     if (bc) { if (bc.f !== this.frameN) { bc.f = this.frameN; bc.prev = bc.cur; bc.cur = 0; } if (t <= 1 && dev.see) bc.cur++; }
     // geometry merged ahead of need (within 160 m), the build queue (within `build`, seen)
-    if (d <= WARM_R && !this._kgeo[dev.kind]) this._warm.add(dev.kind);
+    if (d <= WARM_R && this._kgeoA[dev.ki] === undefined) this._warm.add(dev.kind);
     if (!dev.vis && dev.see && d <= L0.build && t <= 1) this._bq.push(dev);
   }
 
@@ -2677,13 +2683,14 @@ export class DeviceVisuals {
   // (written out, no helpers: this runs for every device every frame, and a number passed to or returned from a call that
   // is not inlined is a new heap number)
   _power(dev) {
+    if (dev.st !== dev.stS) this._stGen(dev);
     const pw = dev.pw;
     let fail = (0.3 - pw) / 0.3;
     fail = fail > 1 ? 1 : fail > 0 ? fail : 0;
     let falter = 1;
     if (fail > 0) { flick(this, 0.6, dev.seed); falter = 1 - fail * (1 - FLK[0]); }
     dev.pwK = (0.25 + 0.75 * pw) * falter;
-    const dark = dev.st.broken || dev.st.dorm ? 0.1 : 1;
+    const dark = dev.gBroken || dev.gDorm ? 0.1 : 1;
     let d = dev.pwK * dev.look.lightK * dark - dev.glowK;
     dev.glowK += d > 0.2 ? 0.2 : d < -0.2 ? -0.2 : d;
     const u = dev.u;
@@ -2695,12 +2702,14 @@ export class DeviceVisuals {
 
   // 3. a built device (CLIENT 3.3 step 7): visibility by tier, the far model, power and glow, its batch row, its slots,
   // then the kind's frame at its cadence (every frame near, every third far)
+  // (what it reads of the kind and the visuals is on the record: dev.vg, dev.kb ... - one shape for every device)
   _updateDev(dev, f, cam) {
-    const v = dev.vis, K = dev.K, tier = dev.tierN;
+    if (dev.st !== dev.stS) this._stGen(dev);
+    const v = dev.vis, tier = dev.tierN, grp = dev.vg;
     const show = tier <= 1 && dev.see && !this._cutHides(dev);
-    if (v.grp.visible !== show) v.grp.visible = show;
+    if (grp.visible !== show) grp.visible = show;
     if (!show) {
-      v.att.visible = false;
+      dev.va.visible = false;
       if (dev.bat) dev.bat.remove(dev);
       if (this.standins && this.standins.hide) this.standins.hide(this, dev);
       dev.shown = -1;
@@ -2714,28 +2723,28 @@ export class DeviceVisuals {
       if (fs) for (let i = 0; i < fs.length; i += 3) fs[i].geometry = full ? fs[i + 1] : fs[i + 2];
       this._applyStatics(dev, v);
     }
-    v.att.visible = full;
+    dev.va.visible = full;
     this._power(dev);
-    if (!K.ownGlow) { const gd = 0.8 * dev.glowK - v.gdv.uI; v.gdv.uI += gd > 0.2 ? 0.2 : gd < -0.2 ? -0.2 : gd; }
+    if (!dev.kog) { const gv = dev.vgd, gd = 0.8 * dev.glowK - gv.uI; gv.uI += gd > 0.2 ? 0.2 : gd < -0.2 ? -0.2 : gd; }
     if (dev.lookDirty) this._applyLooks(dev, v);
     // the generic states (CLIENT 6.0): growing into its alcove (scaled from its root), a fault (an amber ember, a stutter)
-    const sg = dev.st.gr, gr = typeof sg === 'number' ? (sg > 1 ? 1 : sg > 0 ? sg : 0) : (dev.st.dorm ? 0.35 : 1);
+    const gr = dev.gGr >= 0 ? dev.gGr : (dev.gDorm ? 0.35 : 1);
     dev.sm.gr += (gr - dev.sm.gr) * (1 - Math.exp(-f.dt0 * 1.5));
     const sc = 0.35 + 0.65 * dev.sm.gr;
-    if (Math.abs(v.grp.scale.x - sc) > 1e-4) v.grp.scale.setScalar(sc);
-    const fault = !!dev.st.fault && !dev.st.broken;
-    v.ember.visible = fault && full;
+    if (Math.abs(grp.scale.x - sc) > 1e-4) grp.scale.setScalar(sc);
+    const fault = dev.gFault && !dev.gBroken, em = dev.vem;
+    em.visible = fault && full;
     if (fault) {
-      const ed = 0.5 * dev.glowK * (0.78 + 0.22 * Math.sin(this.time * TAU * 0.5)) - v.emberDv.uI;
-      v.emberDv.uI += ed > 0.2 ? 0.2 : ed < -0.2 ? -0.2 : ed;
-      if (full) this._face(v.ember, v.grp, cam);
+      const emd = dev.vemd, ed = 0.5 * dev.glowK * (0.78 + 0.22 * Math.sin(this.time * TAU * 0.5)) - emd.uI;
+      emd.uI += ed > 0.2 ? 0.2 : ed < -0.2 ? -0.2 : ed;
+      if (full) this._face(em, grp, cam);
     }
     // its row in the batch of its kind and deck (with at least BATCH_MIN devices to share it), its own meshes otherwise
-    if (K.batch) this._batchRow(dev, v, tier);
+    if (dev.kb) this._batchRow(dev, v, tier);
     // the frame: far ones every third frame (with the time gone by); broken: frozen where it stopped; growing: not before
     // it is nearly grown
     dev.acc += f.dt0;
-    if (dev.st.broken || dev.sm.gr < 0.95 || (!full && (this.frameN + (dev.seed & 3)) % 3)) { if (dev.bat) dev.bat.set(dev); return; }
+    if (dev.gBroken || dev.sm.gr < 0.95 || (!full && (this.frameN + (dev.seed & 3)) % 3)) { if (dev.bat) dev.bat.set(dev); return; }
     let stut = 1;
     if (fault) { flick(this, 0.5, dev.seed); stut = 0.55 + 0.45 * FLK[0]; }
     f.dt = Math.min(0.3, dev.acc) * stut;
@@ -2747,9 +2756,17 @@ export class DeviceVisuals {
     const slots = dev.slots;
     for (let s = 0; s < SLOTS_MAX; s++) slots[s] = null;
     for (let i = 0; i < f.occ.length; i++) { const e = f.occ[i], s = Math.floor(fin(e.last.hold.s, 0)); if (s >= 0 && s < SLOTS_MAX && !slots[s]) slots[s] = e; }
-    K.frame(this, dev, v, f);
+    dev.K.frame(this, dev, v, f);
     if (dev.bat) dev.bat.set(dev);
     if (this.standins && this.standins.device) this.standins.device(this, dev, f);
+  }
+
+  // the generic states (CLIENT 6.0) of a new st, onto the record: broken, dormant, faulty, growing (gr, -1 when not sent)
+  _stGen(dev) {
+    const st = dev.st || NONE, g = st.gr;
+    dev.stS = dev.st;
+    dev.gBroken = !!st.broken; dev.gDorm = !!st.dorm; dev.gFault = !!st.fault;
+    dev.gGr = typeof g === 'number' ? (g > 1 ? 1 : g > 0 ? g : 0) : -1;
   }
 
   // the static parts at the tier's quality (the far part in L1, if the kind has one: a material it lacks is not drawn)
@@ -2768,7 +2785,7 @@ export class DeviceVisuals {
   // a batched kind's row: in the deck's batch of its far part (L1) or base (L0) when at least BATCH_MIN devices could share
   // it, else none (its own meshes draw it)
   _batchRow(dev, v, tier) {
-    const want = dev.bc && dev.bc.prev >= BATCH_MIN ? (tier === 1 && dev.K.far ? 'far' : 'base') : null;
+    const want = dev.bc && dev.bc.prev >= BATCH_MIN ? (tier === 1 && dev.kfar ? 'far' : 'base') : null;
     const cur = dev.bat ? dev.bat.part : null;
     if (want === cur) return;
     if (dev.bat) dev.bat.remove(dev);
@@ -2810,6 +2827,7 @@ export class DeviceVisuals {
     att.name = 'hdev-att ' + dev.key;
     this.group.add(att);
     const v = dev.vis = { grp: g, att, own: [], statics: [], nears: [], membs: [], gdv: { uColor: dev.u.uGlowC, uI: 0 }, ember: null, emberDv: null };
+    dev.vg = g; dev.va = att; dev.vgd = v.gdv;
     dev.acc = 0; dev.shown = -1;
     this._light(dev);
     this._own = v.own;                                                    // (what is made now is this device's own)
@@ -2821,6 +2839,7 @@ export class DeviceVisuals {
       v.ember.position.set(dev.K.at[0], dev.K.at[1], dev.K.at[2]);
       v.ember.visible = false;
       v.ember.renderOrder = 11;
+      dev.vem = v.ember; dev.vemd = v.emberDv; dev.vgd = v.gdv;
     } finally { this._own = null; }
     dev.lookDirty = true;
   }
@@ -2936,6 +2955,7 @@ export class DeviceVisuals {
     if (dev.bat) dev.bat.remove(dev);
     if (this.standins && this.standins.hide) { try { this.standins.hide(this, dev); } catch (err) { this._fail('standins', err); } }
     dev.vis = null;
+    dev.vg = dev.va = dev.vgd = dev.vem = dev.vemd = null;
     this.group.remove(v.grp);
     this.group.remove(v.att);
     // (shared geometries and materials stay; what is this device's own goes)

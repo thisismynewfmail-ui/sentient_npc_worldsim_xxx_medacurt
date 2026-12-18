@@ -392,12 +392,15 @@ out.steady = G(() => {
   const cfgA = devs.map((d) => d.cfg), cfgB = devs.map((d) => Object.assign({}, d.cfg, { lk_light: 1, lk_hue: '#ff6030', lk_pulse: 2, lk_membrane: 1, lk_sparks: 0 }));
   const people = [...g.entities.map.values()], base = people.map((e) => e.obj.position.clone());
   let round = 0;
-  const flip = () => {
+  // (the Looks flipped too where asked: the light rule's rounds and the counting run; the heap is measured as 11.1 #4 has it,
+  // over power and state flips)
+  const flip = (looks = true) => {
     round++;
     for (let i = 0; i < devs.length; i++) {
       const d = devs[i];
       d.pw = round % 2 ? 0.05 : 1;
       d.st = round % 2 ? stB[i] : stA[i];
+      if (!looks) continue;
       d.cfg = round % 3 === 1 ? cfgB[i] : cfgA[i];
       D._looks(d);
     }
@@ -422,14 +425,14 @@ out.steady = G(() => {
     D.dispose();
     return { light, alloc: { three: THREE.COUNT.n - c0, typed: TA.n - t0, by, builtAll, total, batches }, errs };
   }
-  for (let i = 0; i < WARM; i++) { n++; if (i % 90 === 89) flip(); move(n); advance(1 / 60); D.update(1 / 60, cam); }
+  for (let i = 0; i < WARM; i++) { n++; if (i % 90 === 89) flip(false); move(n); advance(1 / 60); D.update(1 / 60, cam); }
   globalThis.gc && globalThis.gc();
   const c0 = THREE.COUNT.n, t0 = TA.n, by0 = Object.assign({}, THREE.COUNT.by);
   const space = () => { for (const s of v8.getHeapSpaceStatistics()) if (s.space_name === 'new_space') return s.space_used_size; return 0; };
   const measure = (renderer, out) => {
     globalThis.gc && globalThis.gc();
     const h0 = space(), hb = space();
-    for (let i = 0; i < 60; i++) { fr++; if (renderer && fr % 90 === 0) flip(); n++; move(n); advance(1 / 60); if (renderer) D.update(1 / 60, cam); }
+    for (let i = 0; i < 60; i++) { fr++; if (renderer && fr % 90 === 0) flip(false); n++; move(n); advance(1 / 60); if (renderer) D.update(1 / 60, cam); }
     const h1 = space();
     out.push(h1 >= hb ? (h1 - hb - (hb - h0)) / 60 : null);
   };
@@ -453,7 +456,7 @@ out.steady = G(() => {
     tm[k] = { t: 0, n: 0 };
     K.frame = function (D2, dev, v, f) { const t0 = realNow(); try { return f0.call(this, D2, dev, v, f); } finally { tm[k].t += realNow() - t0; tm[k].n++; } };
   }
-  for (let i = 0; i < 600; i++) { n++; if (i % 90 === 89) flip(); move(n); advance(1 / 60); D.update(1 / 60, cam); }
+  for (let i = 0; i < 600; i++) { n++; if (i % 90 === 89) flip(false); move(n); advance(1 / 60); D.update(1 / 60, cam); }
   const frameMs = {};
   for (const k of ALL) { frameMs[k] = tm[k].n ? +(tm[k].t / tm[k].n).toFixed(4) : null; kindDef(k).frame = orig[k]; }
   const errs = [...D._errs.keys()];
