@@ -606,6 +606,7 @@ function mkVitals(spec, ctx) {
       }
       const hr = ok ? v.hr : null;
       hz = fin(hr) && hr > 0 ? Math.min(hr / 60, 2) : 0;
+      attr(mon, 'data-hz', hz.toFixed(2));            // (the beats a second it draws: never above 2; the number says the rest)
       text(bpm, fin(hr) ? fmt(hr, 0) + ' bpm' : DASH);
     },
     tick(dt, now, visible) {
@@ -729,6 +730,7 @@ function mkWave(spec, ctx) {
       show(el, !hidden);
       on = !!(v && fin(v.hz) && v.hz > 0);
       hz = on ? Math.min(v.hz, 2) : 0;
+      attr(g, 'data-hz', hz.toFixed(2));              // (the cycles a second it draws: never above 2)
       amp = v && fin(v.amp) ? c01((v.amp - lo) / (hi - lo)) : 0;
       ph0 = v && fin(v.ph0) ? v.ph0 : 0;
       text(rate, on ? (fin(v.hz) ? fmt(v.hz * 60, 0) + ' /min' : DASH) : DASH);
