@@ -112,6 +112,12 @@ class Bx(D.Kind):
         med["strain"] = min(1.0, float(med.get("strain", 0.0)) + self.RATE * dtc / GH)
         Bx.LOG.setdefault(nid, []).append((now - dtc, now, dev.get("id")))
 
+    FREED = []                                      # (nid, how): every on_free the framework called
+
+    def on_free(self, H, hive, dev, slot, nid, n, by, how):
+        Bx.FREED.append((nid, how))
+        return super().on_free(H, hive, dev, slot, nid, n, by, how)
+
 
 def register():
     HS.standin_kind("bx_press", cls=type("BxPress", (Bx,), {}), slots=2, deck=(2,), shed=None, needs_power=False,
@@ -936,6 +942,109 @@ def sec_clocks():
           "(%s), nothing while the world has her; someone held nowhere: %r" % (fmt_spans(sr, t_w), nobody))
 
 
+# ====================================================================== B4p moves from a pen; stale moves
+@guarded
+def sec_pens_stale():
+    print("-- B4p a move from a pen end to end; a move gone stale (she was let go, or another hand moved her)")
+    H, hive, ids = small_hive(n=40, kinds=("berth",), extra=(("bx_press", 2), ("bx_press", 2), ("bx_press", 2)))
+    devs = hive["devices"]
+    spare_px = sorted(d for d in devs if ":bx_press:8" in d)
+    penned = [nid for nid in ids if not where(H, nid)]
+    w = penned[0]
+    pid = H.s.npcs.index[w]["taken"]["pen"]
+    pen = [p for p in hive["pens"] if p["id"] == pid][0]
+    c = pen.get("door") or pen["cells"][0]
+    t0 = H.now()
+    m = BG.move(H, hive, w, spare_px[0], why="pen", now=t0)
+    from_door = isinstance(m, dict) and m["from"] == pid and m["legs"][0]["from"] == [c[0] + 0.5, c[1], c[2] + 0.5]
+    Bx.LOG.clear()
+    with Frozen():
+        HS.run(H, hive, m["eta"] - t0 + 3.0, dt=1.0)
+    BG.flush(H, hive, H.now())
+    sp = Bx.LOG.get(w, ())
+    check(from_door and where(H, w) == spare_px[0] and w not in pen["occ"]
+          and H.s.npcs.index[w]["taken"].get("stage") == "held" and spans_ok(sp, m["eta"], H.now(), spare_px[0]),
+          "B4p: a woman waiting in a pen moved to a press - the legs from the pen's door (%s), at the ETA in the press "
+          "and off the pen's list (%d left in it), her clock in the press from the ETA (%s)"
+          % (m["legs"][0]["from"] if isinstance(m, dict) else m, len(pen["occ"]), fmt_spans(sp, m["eta"])))
+    # let go after her move was planned (the player freed her out of sight): the move does not re-take her
+    berths = [d for d in sorted(H.devices.devices_of(hive, "berth"), key=lambda d: d["id"]) if any(d["occ"])]
+    v = [o for o in berths[0]["occ"] if o][0]
+    m2 = BG.move(H, hive, v, spare_px[1], why="stale", now=H.now())
+    H.devices.release_record(v, "freed", by="player")
+    loose_move = BG.move(H, hive, v, spare_px[2], why="stale", now=H.now())
+    with Frozen():
+        HS.run(H, hive, m2["eta"] - H.now() + 3.0, dt=1.0)
+    stage = (H.s.npcs.index[v].get("taken") or {}).get("stage")
+    check(isinstance(m2, dict) and stage == "loose" and where(H, v) is None and BG.pending(hive, v) is None
+          and not devs[spare_px[1]].get("res") and loose_move == "loose",
+          "B4p: let go (freed) after her move was planned: at its ETA she is still loose and held nowhere (%s, %s), the "
+          "move dropped with its reservation; no new move takes a loose woman out of the world (%r) - she is the "
+          "Keepers' to catch, as in the world" % (stage, where(H, v), loose_move))
+    # moved by another hand meanwhile (a put into another place): the move planned from her old place is dropped
+    u = [o for o in berths[1]["occ"] if o][0]
+    m3 = BG.move(H, hive, u, spare_px[1], why="stale", now=H.now())
+    other = [d for d in spare_px if None in devs[d]["occ"] and d != spare_px[1]][0]
+    put = H.devices.put_record(u, other, None, by="a1", how="keeper")
+    with Frozen():
+        HS.run(H, hive, m3["eta"] - H.now() + 3.0, dt=1.0)
+    check(isinstance(m3, dict) and put is None and where(H, u) == other and BG.pending(hive, u) is None
+          and u not in devs[spare_px[1]]["occ"] and not devs[spare_px[1]].get("res"),
+          "B4p: put elsewhere by another hand after her move was planned: the stale move is dropped at its time (she "
+          "stays where that hand put her: %s), its reservation lifted" % where(H, u))
+
+
+# ====================================================================== B4g the guards of the moves and the cursor
+@guarded
+def sec_guards():
+    print("-- B4g a device down refuses a move; a reserved slot is no landing for another; the dead are let go")
+    H, hive, ids = small_hive(n=30, kinds=EQ_KINDS, extra=EQ_EXTRA + (("bx_press", 2), ("bx_press", 2)))
+    devs = hive["devices"]
+    spare_px = sorted(d for d in devs if ":bx_press:8" in d)
+    w = [o for o in sorted(H.devices.devices_of(hive, "berth"), key=lambda d: d["id"])[0]["occ"] if o][0]
+    tgt = devs[spare_px[0]]
+    tgt["broken"] = True
+    broken = BG.move(H, hive, w, tgt["id"], why="g")
+    tgt.pop("broken")
+    tgt["on"] = False
+    off = BG.move(H, hive, w, tgt["id"], why="g")
+    tgt.pop("on")
+    up = BG.move(H, hive, w, tgt["id"], why="g", now=H.now())
+    check(broken == "down" and off == "down" and isinstance(up, dict),
+          "B4g: a move into a broken device or one switched off is refused (%r, %r); up again it is planned"
+          % (broken, off))
+    # her reserved slot now another's (two saved moves at odds - another woman's later move holds it): she lands in
+    # the device's other slot, the other's reservation stands
+    b = [o for o in sorted(H.devices.devices_of(hive, "berth"), key=lambda d: d["id"])[1]["occ"] if o][0]
+    mb = BG.move(H, hive, b, tgt["id"], why="g", now=H.now())
+    mb["eta"] = H.now() + 10 * BG.GAME_HOUR
+    mb["slot"] = up["slot"]
+    tgt["res"] = [None] * len(tgt["occ"])
+    tgt["res"][up["slot"]] = b
+    with Frozen():
+        HS.run(H, hive, up["eta"] - H.now() + 2.0, dt=1.0)
+    s_at = tgt["occ"].index(w) if w in tgt["occ"] else None
+    check(where(H, w) == tgt["id"] and s_at is not None and s_at != up["slot"] and tgt["occ"][up["slot"]] is None
+          and BG.reserved(tgt, up["slot"]) == b,
+          "B4g: her reserved slot %d held for another woman's move meanwhile - she landed in the device's other slot "
+          "(%s), the other's slot left free and still hers" % (up["slot"], s_at))
+    BG.cancel(H, hive, b)
+    # a woman who died in her place out of the world (or whose record is gone): the cursor frees the place, the kind's
+    # leftovers called as on every way out
+    px = [d for d in sorted(H.devices.devices_of(hive, "bx_press"), key=lambda d: d["id"]) if all(d["occ"])][0]
+    dead, gone = px["occ"]
+    H.s.npcs.index[dead]["alive"] = False
+    saved = H.s.npcs.index.pop(gone)
+    Bx.FREED.clear()
+    H.s.clock.t += BG.EVERY["far"]
+    BG.cursor(H, hive, BG.EVERY["far"], H.now())
+    H.s.npcs.index[gone] = saved
+    H.s.npcs.index[dead]["alive"] = True
+    check(px["occ"] == [None, None] and sorted(Bx.FREED) == sorted([(dead, "death"), (gone, "gone")]),
+          "B4g: one who died in her place and one whose record is gone: the cursor freed both places, the kind's "
+          "on_free called for each (%s)" % Bx.FREED)
+
+
 # ====================================================================== MSG the moves message (audit 2 #5)
 @guarded
 def sec_msg():
@@ -1034,6 +1143,47 @@ def sec_reload():
           and not any(isinstance(m, dict) and m.get("id") == "nobody" for m in saved.get("moves") or ()),
           "RL: junk in the saved fields (a NaN clock, junk own clocks and reservations, junk moves and orders, a "
           "junk cursor) - the beat goes on, nothing raised or reported (%s), the junk moves dropped" % ok)
+    # junk inside saved moves that are otherwise real (a real woman to a real device): legs that are no legs, junk
+    # fallbacks and slot, a time that is no number - on every path (the message; she comes into the world first; the
+    # move comes due); one bad record never stops the beat's queue and sweep
+    H, hive, ids = small_hive(n=30, kinds=EQ_KINDS, extra=EQ_EXTRA)
+    devs = hive["devices"]
+    spare = sorted(d for d in devs if ":cradle:8" in d or ":berth:8" in d)
+    who = [[o for o in sorted(H.devices.devices_of(hive, k), key=lambda d: d["id"])[0]["occ"] if o][0]
+           for k in ("frame", "loom", "cocoon", "organ")]
+    ms = [BG.move(H, hive, nid, spare[i], why="rl", now=H.now()) for i, nid in enumerate(who)]
+    junk = [1, "x", None, {"t0": "a", "t1": float("nan"), "from": [1], "to": None, "deck": "d"}]
+    ms[0]["legs"] = list(junk)                      # (she will come into the world first)
+    ms[1]["legs"] = list(junk)                      # (it comes due and lands)
+    ms[1]["fb"], ms[1]["slot"] = 7, "x"
+    ms[2]["eta"] = float("nan")                     # (no time it could land at)
+    ms[3]["legs"] = "junk"
+    col = BG._column(hive, 1)
+    H.s.player.pos = [col[0], col[1] + 0.5, col[2]]
+    nerr = len(errors._seen)
+    ran, order = [], []
+    err = msg = None
+    try:
+        msg = BG.moves_msg(H, hive, H.now())
+        activate(H, who[0])
+        BG.io(H, hive, ("rl", 1), lambda: ran.append(1) or (0, 0), loads=0, writes=0)
+        H.s.clock.t += 1.0
+        with Frozen():
+            beat2.run(H, hive, 1.0, H.now())
+        order = [o for o in hive.get("orders") or () if o.get("id") == who[0]]
+        with Frozen():
+            HS.run(H, hive, max(ms[1]["eta"], ms[3]["eta"]) - H.now() + 3.0, dt=1.0)
+    except Exception as e:
+        err = repr(e)
+    H.s.npcs.active.pop(who[0], None)
+    plain = msg is None or json.loads(json.dumps(msg)) == msg
+    check(err is None and len(errors._seen) == nerr and plain and ran == [1] and len(order) == 1
+          and order[0].get("legs") is None and where(H, who[1]) == spare[1] and BG.pending(hive, who[2]) is None
+          and where(H, who[2]) != spare[2] and not devs[spare[2]].get("res") and where(H, who[3]) == spare[3],
+          "RL: junk inside real saved moves - legs that are no legs, junk fallbacks and slot, no number for a time: "
+          "the message drawn without them (%s), she came into the world first -> an order without legs, the queued "
+          "operation ran, the junk-legged move landed (%s), the timeless one dropped with its reservation; nothing "
+          "raised or reported (%s)" % (msg and len(msg["list"]), where(H, who[1]), err))
 
 
 # ====================================================================== D6 one-day steps, the return, care first
@@ -1234,7 +1384,8 @@ def main():
     print("\nALL OK")
 
 
-SECTIONS = (sec_b1, sec_b2, sec_eq, sec_b3, sec_b4, sec_clocks, sec_msg, sec_reload, sec_d6, sec_b6, sec_b6_three)
+SECTIONS = (sec_b1, sec_b2, sec_eq, sec_b3, sec_b4, sec_clocks, sec_pens_stale, sec_guards, sec_msg, sec_reload,
+            sec_d6, sec_b6, sec_b6_three)
 
 if __name__ == "__main__":
     main()

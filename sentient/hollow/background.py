@@ -302,14 +302,22 @@ def _set_clock(dev, slot, nid, t):
     dev.setdefault("ws", {})[str(slot)] = [nid, _t(t)]
 
 
+def _mv(hive):
+    """The hive's pending moves as saved, read leniently: the dicts that name a woman (junk where a save may hold it -
+    a record that is not a list, entries that are not moves - is passed over)."""
+    lst = hive.get("moves") if isinstance(hive, dict) else None
+    if not isinstance(lst, list):
+        return ()
+    return [m for m in lst if isinstance(m, dict) and isinstance(m.get("id"), str)]
+
+
 def _due(hive, now):
     """{nid: eta} of the pending moves whose time has come: her old place works her up to her ETA and no further."""
     out = {}
-    for m in hive.get("moves") or ():
-        if isinstance(m, dict):
-            eta = _num(m.get("eta"), math.inf)
-            if eta <= now:
-                out[m.get("id")] = eta
+    for m in _mv(hive):
+        eta = _num(m.get("eta"), math.inf)
+        if eta <= now:
+            out[m["id"]] = eta
     return out
 
 
@@ -562,25 +570,34 @@ def _unreserve_all(hive, nid):
             unreserve(dev, nid=nid)
 
 
+def _orders(hive):
+    """The hive's orders, read leniently (a record that is not a list reads as none; entries that are not dicts are
+    passed over)."""
+    lst = hive.get("orders")
+    return [o for o in lst if isinstance(o, dict)] if isinstance(lst, list) else []
+
+
 def _sweep(H, hive):
     """Reservations nobody stands behind any more (no pending move, no order for her to that device, or the slot taken)
     are lifted."""
     want = set()
-    for m in hive.get("moves") or ():
-        if isinstance(m, dict):
-            want.add((m.get("id"), m.get("to")))
-    for o in hive.get("orders") or ():
-        if isinstance(o, dict):
-            want.add((o.get("id"), o.get("to")))
+    for m in _mv(hive):
+        want.add((m["id"], m.get("to") if isinstance(m.get("to"), str) else None))
+    for o in _orders(hive):
+        if isinstance(o.get("id"), str) and isinstance(o.get("to"), str):
+            want.add((o["id"], o["to"]))
     for dev in (hive.get("devices") or {}).values():
         res = dev.get("res")
         if not res:
+            continue
+        if not isinstance(res, list):
+            dev.pop("res", None)                    # (junk where a save may hold it)
             continue
         occ = dev.get("occ") or ()
         for i, r in enumerate(list(res)):
             if r is None:
                 continue
-            if (r, dev.get("id")) not in want or (i < len(occ) and occ[i]):
+            if not isinstance(r, str) or (r, dev.get("id")) not in want or (i < len(occ) and occ[i]):
                 res[i] = None
         if not any(res):
             dev.pop("res", None)
@@ -704,7 +721,7 @@ def io_moves(H, hive):
     land (IO_WRITES a beat), less the moves and operations already waiting - at most IO_MOVES."""
     t = tier(H, hive)
     per = max(1, int(round(CANTOR_AT[t] / EVERY[t])))
-    waiting = queued(hive) + len(hive.get("moves") or ())
+    waiting = queued(hive) + len(_mv(hive))
     return max(0, min(IO_MOVES, IO_WRITES * per - waiting))
 
 
@@ -791,22 +808,84 @@ def _dev_pos(dev):
     return [_num(p[0]) + 0.5, _num(p[1]), _num(p[2]) + 0.5]
 
 
+def _pen_of(hive, sm):
+    """The pen that holds her (her taken record's stage "pen" and a pen of the hive by that id), or None."""
+    tk = (sm or {}).get("taken") or {}
+    pid = tk.get("pen") if tk.get("stage") == "pen" else None
+    if not pid:
+        return None
+    for pen in hive.get("pens") or ():
+        if isinstance(pen, dict) and pen.get("id") == pid:
+            return pen
+    return None
+
+
+def _place_id(H, hive, nid, sm):
+    """The id of the place that holds her now - her device, her pen - or None (loose, carried, on a ship)."""
+    hv, dev, slot = _held_at(H, nid, sm)
+    if dev is not None:
+        return dev.get("id")
+    pen = _pen_of(hive, sm)
+    return pen.get("id") if pen is not None else None
+
+
 def _place_pos(H, hive, nid, sm):
-    """Where she is now: the place holding her, her pen's door, or her index position."""
+    """Where she is now and the id of the place (_place_id): the place holding her, her pen's door, or her index
+    position."""
     hv, dev, slot = _held_at(H, nid, sm)
     if dev is not None:
         return _dev_pos(dev), dev.get("id")
-    tk = (sm or {}).get("taken") or {}
-    if tk.get("pen"):
-        for pen in hive.get("pens") or ():
-            if pen.get("id") == tk["pen"]:
-                c = pen.get("door") or (pen.get("cells") or [None])[0]
-                if c:
-                    return [_num(c[0]) + 0.5, _num(c[1]), _num(c[2]) + 0.5], pen.get("id")
+    pen = _pen_of(hive, sm)
+    if pen is not None:
+        c = pen.get("door") or (pen.get("cells") or [None])[0]
+        if isinstance(c, (list, tuple)) and len(c) == 3:
+            return [_num(c[0]) + 0.5, _num(c[1]), _num(c[2]) + 0.5], pen.get("id")
     pos = (sm or {}).get("pos")
-    if isinstance(pos, (list, tuple)) and len(pos) == 3:
-        return [_num(pos[0]), _num(pos[1]), _num(pos[2])], None
-    return [_num(hive.get("x")) + 0.5, _num(hive.get("y")) + 1.0, _num(hive.get("z")) + 0.5], None
+    at = ([_num(pos[0]), _num(pos[1]), _num(pos[2])] if isinstance(pos, (list, tuple)) and len(pos) == 3 else
+          [_num(hive.get("x")) + 0.5, _num(hive.get("y")) + 1.0, _num(hive.get("z")) + 0.5])
+    return at, (pen.get("id") if pen is not None else None)
+
+
+def _loose(sm):
+    return ((sm or {}).get("taken") or {}).get("stage") == "loose"
+
+
+def _stale(H, hive, m, sm):
+    """Is her pending move stale?  She is loose now (let go, freed: out of the world the Keepers' to catch, as in the
+    world - no move re-takes her), or no longer in the place it was planned from (moved meanwhile by another hand: the
+    dark's moves, a put, a release)."""
+    return _loose(sm) or _place_id(H, hive, m.get("id"), sm) != m.get("from")
+
+
+def _xyz(p):
+    if isinstance(p, (list, tuple)) and len(p) == 3:
+        v = [_num(x, None) for x in p]
+        if None not in v:
+            return v
+    return None
+
+
+def _legs_of(m):
+    """A move's legs as saved, read leniently: the dicts with finite times t0 <= t1, three finite numbers from and to,
+    and a deck (junk where a save may hold it is left out)."""
+    lst = m.get("legs") if isinstance(m, dict) else None
+    out = []
+    for lg in lst if isinstance(lst, list) else ():
+        if not isinstance(lg, dict):
+            continue
+        t0, t1, dk = _num(lg.get("t0"), None), _num(lg.get("t1"), None), _num(lg.get("deck"), None)
+        a, b = _xyz(lg.get("from")), _xyz(lg.get("to"))
+        if None in (t0, t1, dk, a, b) or t1 < t0:
+            continue
+        out.append({"kind": lg.get("kind") if isinstance(lg.get("kind"), str) else "walk", "from": a, "to": b,
+                    "deck": int(dk), "t0": t0, "t1": t1})
+    return out
+
+
+def _fb_of(x):
+    """An order's or a move's fallback kinds, read leniently."""
+    fb = x.get("fb") if isinstance(x, dict) else None
+    return [k for k in fb if isinstance(k, str)] if isinstance(fb, (list, tuple)) else []
 
 
 # ====================================================================== 9.4 pending moves
@@ -819,15 +898,25 @@ def _prio(x):
 
 
 def pending(hive, nid):
-    for m in hive.get("moves") or ():
-        if isinstance(m, dict) and m.get("id") == nid:
+    for m in _mv(hive):
+        if m["id"] == nid:
             return m
     return None
 
 
+def _moves_list(hive):
+    """hive["moves"] as a list of moves to append to (a save's junk there dropped)."""
+    lst = hive.get("moves")
+    if not isinstance(lst, list) or any(not (isinstance(m, dict) and isinstance(m.get("id"), str)) for m in lst):
+        hive["moves"] = lst = list(_mv(hive))
+    return lst
+
+
 def cancel(H, hive, nid):
     """Her pending move dropped, and its reservation with it.  True if there was one."""
-    lst = hive.get("moves") or []
+    lst = hive.get("moves")
+    if not isinstance(lst, list):
+        return False
     out = [m for m in lst if not (isinstance(m, dict) and m.get("id") == nid)]
     if len(out) == len(lst):
         return False
@@ -874,7 +963,9 @@ def _refuse(H, hive, nid, sm, dev):
 def _order(H, hive, o):
     """An order for a Keeper (5.8): a higher-prio order replaces a lower one for the same woman; a higher one standing
     refuses it.  Returns the order or a refusal."""
-    orders = hive.setdefault("orders", [])
+    orders = hive.get("orders")
+    if not isinstance(orders, list):
+        orders = hive["orders"] = []                # (junk where a save may hold it)
     mine = [x for x in orders if isinstance(x, dict) and x.get("id") == o["id"]]
     if any(_prio(x) > o["prio"] for x in mine):
         return "an order stands"
@@ -886,7 +977,8 @@ def _order(H, hive, o):
 def move(H, hive, nid, to, why="", prio=1, fb=(), now=None, end_t=None):
     """Move one of the hive's women to device `to` (ECONOMY 9.4, 5.8): out of the world a pending move - legs from where
     she is, the ETA their sum, the target slot reserved; in the world an order for a Keeper.  Returns the move (with
-    "eta") or the order, or a refusal string."""
+    "eta") or the order, or a refusal string.  Out of the world a woman who is loose (let go, freed) is refused: no
+    pending move takes her - out of the world as in it she is the Keepers' to catch."""
     if not _v2(hive):
         return "v1 hive"
     now = _num(now, _num(H.now()))
@@ -904,6 +996,8 @@ def move(H, hive, nid, to, why="", prio=1, fb=(), now=None, end_t=None):
         cancel(H, hive, nid)
         o = {"id": nid, "to": dev["id"], "why": why or "move", "t": round(now, 1), "prio": prio, "fb": fb}
         return _order(H, hive, o)
+    if _loose(sm):
+        return "loose"
     old = pending(hive, nid)
     if old is not None:
         if _prio(old) > prio:
@@ -912,7 +1006,7 @@ def move(H, hive, nid, to, why="", prio=1, fb=(), now=None, end_t=None):
     hv0, d0, s0 = _held_at(H, nid, sm)
     if d0 is dev:
         return "there already"
-    lst = hive.setdefault("moves", [])
+    lst = _moves_list(hive)
     if len(lst) >= MOVES_MAX:
         return "moves full"
     _unreserve_all(hive, nid)
@@ -940,7 +1034,7 @@ def adopt(H, hive, now):
     whose ETA is the sum of its legs) - before the v1 background (alien_mind._bg_orders) would carry them out at once.
     Orders to a pen, the Maw, a niche or a stand are left as they are.  Returns how many were adopted."""
     orders = hive.get("orders")
-    if not orders:
+    if not orders or not isinstance(orders, list):
         return 0
     mgr = H.s.npcs
     devs = hive.get("devices") or {}
@@ -949,9 +1043,10 @@ def adopt(H, hive, now):
         if not isinstance(o, dict):
             continue
         nid, to = o.get("id"), o.get("to")
-        if not nid or nid in mgr.active or not isinstance(to, str) or to not in devs:
+        if not isinstance(nid, str) or nid in mgr.active or not isinstance(to, str) or to not in devs:
             continue
-        got = move(H, hive, nid, to, why=o.get("why") or "order", prio=_prio(o), fb=o.get("fb") or (), now=now)
+        why = o.get("why") if isinstance(o.get("why"), str) else "order"
+        got = move(H, hive, nid, to, why=why or "order", prio=_prio(o), fb=_fb_of(o), now=now)
         if (isinstance(got, dict) and "eta" in got) or got == "a move stands":
             if o in orders:
                 orders.remove(o)
@@ -961,9 +1056,11 @@ def adopt(H, hive, now):
 
 def _to_order(H, hive, m, now):
     """She came into the world before her move was done: an order for a Keeper with the legs she has left (9.4)."""
-    left = [dict(lg) for lg in m.get("legs") or () if _num(lg.get("t1")) > now]
-    o = {"id": m.get("id"), "to": m.get("to"), "why": m.get("why") or "move", "t": round(now, 1), "prio": _prio(m),
-         "fb": list(m.get("fb") or ()), "legs": left or None, "slot": m.get("slot")}
+    left = [{k: lg[k] for k in ("kind", "from", "to", "deck", "t0", "t1")} for lg in _legs_of(m) if lg["t1"] > now]
+    slot = m.get("slot")
+    o = {"id": m.get("id"), "to": m.get("to"), "why": (m.get("why") if isinstance(m.get("why"), str) else None) or "move",
+         "t": round(now, 1), "prio": _prio(m), "fb": _fb_of(m), "legs": left or None,
+         "slot": slot if isinstance(slot, int) and not isinstance(slot, bool) else None}
     got = _order(H, hive, o)
     lst = hive.get("moves") or []
     if m in lst:
@@ -971,6 +1068,17 @@ def _to_order(H, hive, m, now):
     if not isinstance(got, dict):
         _unreserve_all(hive, m.get("id"))
     return got
+
+
+def _gone(H, hive, m, sm):
+    """Is her move to be dropped?  She is dead, no longer the hive's, its device is gone (or not the hive's), or it is
+    stale (_stale: loose now, or no longer where it was planned from)."""
+    nid = m.get("id")
+    if sm is None or not sm.get("alive") or not _ours(hive, nid, sm):
+        return True
+    to = m.get("to")
+    hv, dev = H.devices.get(to) if isinstance(to, str) else (None, None)
+    return dev is None or hv is not hive or _stale(H, hive, m, sm)
 
 
 def _usable(hive, dev, slot, nid):
@@ -999,7 +1107,7 @@ def _landing(H, hive, m, sm, dev):
         if s2 is not None and _usable(hive, dev, s2, nid):
             return dev, s2
     fail = D.failing(H, nid)
-    for kind in m.get("fb") or ():
+    for kind in _fb_of(m):
         if fail and kind not in D.RECOVERY:
             continue
         for d2 in sorted(H.devices.devices_of(hive, kind), key=lambda d: d.get("id")):
@@ -1011,7 +1119,7 @@ def _landing(H, hive, m, sm, dev):
 
 def _out_of_pens(hive, nid):
     for pen in hive.get("pens") or ():
-        occ = pen.get("occ")
+        occ = pen.get("occ") if isinstance(pen, dict) else None
         if isinstance(occ, list) and nid in occ:
             occ.remove(nid)
 
@@ -1025,14 +1133,14 @@ def _complete(H, hive, nid, now):
     if m is None:
         return 0, 0
     mgr = H.s.npcs
+    sm = mgr.index.get(nid)
+    if _gone(H, hive, m, sm):
+        cancel(H, hive, nid)                        # (dead, not the hive's, her target gone, or stale: dropped)
+        return 0, 0
     if nid in mgr.active:
         _to_order(H, hive, m, now)
         return 0, 0
-    sm = mgr.index.get(nid)
     hv, dev = H.devices.get(m.get("to"))
-    if sm is None or not sm.get("alive") or not _ours(hive, nid, sm) or dev is None or hv is not hive:
-        cancel(H, hive, nid)
-        return 0, 0
     land = _landing(H, hive, m, sm, dev)
     if land is None:
         cancel(H, hive, nid)                        # (nowhere to land: she stays; the Cantor decides again)
@@ -1063,7 +1171,7 @@ def _land(H, hive, now):
     """The moves whose time has come landed at the start of the beat's turn of the devices (so the places are worked to
     each ETA before the slice), by priority then ETA, while the beat's I/O budget lasts (a put_record: one load, one
     write); the rest wait for the next beat with their clocks stopped at their ETAs.  Returns how many landed."""
-    due = [m for m in hive.get("moves") or () if isinstance(m, dict) and _num(m.get("eta"), math.inf) <= now]
+    due = [m for m in _mv(hive) if _num(m.get("eta"), math.inf) <= now]
     if not due:
         return 0
     due.sort(key=lambda m: (-_prio(m), _num(m.get("eta")), str(m.get("id"))))
@@ -1096,16 +1204,18 @@ def moves(H, hive, now):
     hid = hive.get("id")
     _budget(hive, now)
     if hive.get("moves"):
-        hive["moves"] = [m for m in hive["moves"] if isinstance(m, dict)]
-        for m in list(hive["moves"]):
-            nid = m.get("id")
-            sm = mgr.index.get(nid)
-            hv, dev = H.devices.get(m.get("to"))
-            if sm is None or not sm.get("alive") or not _ours(hive, nid, sm) or dev is None or hv is not hive:
-                cancel(H, hive, nid)
-                continue
-            if nid in mgr.active:
-                _to_order(H, hive, m, now)
+        for m in list(_moves_list(hive)):
+            nid = m["id"]
+            try:
+                sm = mgr.index.get(nid)
+                if _num(m.get("eta"), None) is None or _gone(H, hive, m, sm):
+                    cancel(H, hive, nid)            # (no time it could land at; dead, gone, or stale: dropped)
+                    continue
+                if nid in mgr.active:
+                    _to_order(H, hive, m, now)
+            except Exception:
+                errors.report("the Hollow (background): a pending move", who=nid)
+                cancel(H, hive, nid)                # (one bad record never stops the queue and the sweep)
     io_step(H, hive, now)
     _sweep(H, hive)
     return int(LAST.get(hid, {}).get("landed", 0))
@@ -1136,21 +1246,17 @@ def moves_msg(H, hive, now=None, pos=None):
     pd = deck_at(hive, p)
     mgr = H.s.npcs
     out = []
-    for m in lst:
-        if not isinstance(m, dict) or m.get("id") in mgr.active:
+    for m in _mv(hive):
+        if m["id"] in mgr.active:
             continue
         got = []
-        for lg in m.get("legs") or ():
-            try:
-                if lg.get("deck") != pd or _num(lg.get("t1")) <= now or _seg_dist(p, lg["from"], lg["to"]) > MOVES_R:
-                    continue
-                got.append({"from": list(lg["from"]), "to": list(lg["to"]), "deck": lg["deck"], "t0": lg["t0"],
-                            "t1": lg["t1"]})
-            except (KeyError, TypeError, IndexError):
+        for lg in _legs_of(m):                      # (read leniently: junk legs where a save may hold them left out)
+            if lg["deck"] != pd or lg["t1"] <= now or _seg_dist(p, lg["from"], lg["to"]) > MOVES_R:
                 continue
+            got.append({"from": lg["from"], "to": lg["to"], "deck": lg["deck"], "t0": lg["t0"], "t1": lg["t1"]})
         if got:
-            sm = mgr.index.get(m.get("id")) or {}
-            out.append({"nid": m.get("id"), "lk": sm.get("hl"), "legs": got})
+            sm = mgr.index.get(m["id"]) or {}
+            out.append({"nid": m["id"], "lk": sm.get("hl"), "legs": got})
     if not out:
         return None
     return {"t": "hollow", "kind": "moves", "hive": hive.get("id"), "list": out}
