@@ -583,7 +583,11 @@ def sec_b3():
     check(ok_plan and res_ok and refused == "full" and skip is None and len(hive["moves"]) == 30,
           "B3: 30 moves planned (all due), each slot reserved for its woman (dev['res']); nobody else's move gets a "
           "reserved slot (%r; free_slot %r)" % (refused, skip))
-    per, landed = [], []
+    per, landed, waited = [], [], {}
+    old_place = {m["id"]: (H.devices.get(where(H, m["id"]))[1], H.s.npcs.index[m["id"]]["taken"]["slot"])
+                 for m in plans}
+    t_first = t                                 # (the places' clocks start here: their first beat's window)
+    eta = {m["id"]: m["eta"] for m in plans}
     with Meter(H) as mt, Frozen():
         for i in range(10):
             t += BG.EVERY["far"]
@@ -592,15 +596,20 @@ def sec_b3():
             beat2.run(H, hive, BG.EVERY["far"], t)
             per.append(mt.reset())
             landed.append(BG.LAST[hive["id"]].get("landed", 0))
+            for m in plans:                     # (still waiting for the I/O: her old place works her no further)
+                if BG.pending(hive, m["id"]) is m:
+                    dev, slot = old_place[m["id"]]
+                    waited.setdefault(m["id"], []).append(BG._her_clock(dev, slot, m["id"]))
     placed = all(where(H, m["id"]) == m["to"] for m in plans)
     slots = all(m["id"] in H.devices.get(m["to"])[1]["occ"] for m in plans)
     no_res = not any(d.get("res") for d in hive["devices"].values())
     old_free = all(H.s.npcs.index[m["id"]]["taken"]["dev"] == m["to"] for m in plans)
     check(max(l for l, w in per) <= BG.IO_LOADS and max(w for l, w in per) <= BG.IO_WRITES and placed and slots
-          and no_res and old_free and sum(landed) == 30 and landed[:7] == [4] * 7 and landed[7] == 2,
+          and no_res and old_free and sum(landed) == 30 and landed[:7] == [4] * 7 and landed[7] == 2
+          and waited and all(all(abs(c - max(eta[k], t_first)) < 1e-6 for c in v) for k, v in waited.items()),
           "B3: the 30 land at most 4 a beat - %s - the records counted where they are read and written: (loads, "
-          "writes) %s, never over (4, 4); every woman in her reserved press, her berth freed, no reservation left"
-          % (landed, per[:9]))
+          "writes) %s, never over (4, 4); while one waits her old place works her no further (%d women); every woman "
+          "in her reserved press, her berth freed, no reservation left" % (landed, per[:9], len(waited)))
     # the queue's own order: priority, then age; a key once; a cost never over the beat's budget
     ran = []
     for i, (key, pr, lw) in enumerate([("a", 1, (2, 2)), ("b", 3, (1, 1)), ("c", 1, (3, 3)), ("d", 2, (1, 1)),
