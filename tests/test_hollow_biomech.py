@@ -51,6 +51,17 @@ COUNTS = {
     "irisBlade": 54, "irisRing": 637, "filaments": 76, "coral": 1952, "horn": 345, "armSeg": 152, "ribArch": 5900,
 }
 
+# CLIENT 5.2's SEATS, pinned (seat: surface height m, back angle from vertical rad or 'lying', arm rests (height, x) m, the
+# head raised): the couch's back at the rest end of its recline (0.17 .. 0.61), the seatN's arm rests its plates; the
+# hammock is gone (audit A3: the heart's chamber seats her on a couch) and the car's seat is low - she sits upright with
+# her knees up, 0.11 m over the car's floor, its back 0.10 (audit A4, errata 5.3; the table had 0.42 and 'curled')
+SEATS = {
+    "chair": (0.46, 0.08, (0.66, 0.3), None), "throne": (0.62, 0.06, (0.82, 0.32), None), "stool": (0.48, None, None, None),
+    "bench": (0.46, None, None, None), "seatN": (0.48, 0.02, (0.55, 0.34), None), "couch": (0.55, 0.17, (0.7, 0.33), None),
+    "deep": (0.42, 0.45, (0.62, 0.34), None), "bed": (0.62, "lying", None, None), "trough": (0.5, "lying", None, None),
+    "board": (0.62, "lying", None, 0.35), "capsule": (0.11, 0.1, None, None),
+}
+
 RUN_JS = r"""
 // counting typed arrays, installed before anything is imported
 const TA = { n: 0 };
@@ -260,12 +271,34 @@ out.car = G(() => {
     offSide, overAfter, far: +far.toFixed(4), padTop: +padTop.toFixed(3), fig };
 });
 out.seats = G(() => {
+  // each seat measured from its geometry: the cushion's top over the seat's middle, the back's angle from vertical (the
+  // slope of its side struts between a quarter and four fifths of its height: no offset of the generator's in it), the arm
+  // rests' top and their distance out from the middle
   const res = {};
+  const slab = (g, lo, hi, xa, xb) => {                 // the mean point (y, z) of a part's vertices in a band of heights
+    const p = g.attributes.position; let sy = 0, sz = 0, n = 0;
+    for (let i = 0; i < p.count; i++) { const y = p.getY(i), ax = Math.abs(p.getX(i)); if (y >= lo && y <= hi && ax >= xa && ax <= xb) { sy += y; sz += p.getZ(i); n++; } }
+    return n ? [sy / n, sz / n] : [NaN, NaN];
+  };
   for (const [t, d] of Object.entries(B.SEAT_DEFS)) {
-    const s = B.seatGeo(t, {}), p = s.pad.attributes.position;
+    const s = B.seatGeo(t, {}), p = s.pad.attributes.position, W = d.w || 0.52;
     let top = -1e9;
     for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) < 0.12 && Math.abs(p.getZ(i)) < 0.12) top = Math.max(top, p.getY(i));
-    res[t] = { h: d.h, top: +top.toFixed(3), lying: !!d.lying, back: !!s.back };
+    const r = res[t] = { h: d.h, back: d.back === undefined ? null : d.back, arm: d.arm || null, raise: d.raise || null, lying: !!d.lying, top: +top.toFixed(3), hinged: !!s.back };
+    if (d.back !== undefined && !d.lying) {
+      const g = d.hinge ? s.back : s.frame, base = d.hinge ? 0 : d.h - (d.low ? 0.02 : 0.04), tall = d.tall || 0.75;
+      const y1 = base + tall * 0.25, y2 = base + tall * 0.8, hw = Math.max(0.05, tall * 0.1);
+      const a = slab(g, y1 - hw, y1 + hw, W * 0.3, W * 0.5), b = slab(g, y2 - hw, y2 + hw, W * 0.3, W * 0.5);
+      r.backAt = +Math.atan2(b[1] - a[1], b[0] - a[0]).toFixed(3);
+    }
+    if (d.arm) {
+      const f = s.frame.attributes.position; let at = -1e9;
+      const D = d.d || 0.5, near = (i) => { const ax = Math.abs(f.getX(i)); return ax >= d.arm[1] - 0.03 && ax <= d.arm[1] + 0.05 && f.getZ(i) < D * 0.2; };   // (ahead of the back)
+      for (let i = 0; i < f.count; i++) { const y = f.getY(i); if (near(i) && y >= d.h + 0.03 && y <= d.arm[0] + 0.1) at = Math.max(at, y); }
+      let sx = 0, n = 0;
+      for (let i = 0; i < f.count; i++) { const y = f.getY(i); if (near(i) && y >= at - 0.03 && y <= at) { sx += Math.abs(f.getX(i)); n++; } }
+      r.armAt = [+at.toFixed(3), n ? +(sx / n).toFixed(3) : null];
+    }
   }
   // the couch's hinged back: its bone and its cushion apart (a cushion is a sac: aR), and a row of couches puts each back's
   // bone into the frame and its cushion into the pads
@@ -481,13 +514,25 @@ def main():
         check(abs(car["padTop"] - d["seat"][1]) <= 0.02 and abs(d["seat"][1] - d["floor"] - 0.11) < 1e-6,
               "her seat's cushion is 0.11 m over the car's floor, its top under her origin (pad top %s, seat %.3f)" % (car["padTop"], d["seat"][1]))
     se = res["seats"]
+    sres = se.get("res") or {}
+    # the table, pinned here as literals: surface height, back angle from vertical, arm rests (height, x)
+    defs = {t: (v["h"], "lying" if v["lying"] else v["back"], tuple(v["arm"]) if v["arm"] else None, v["raise"]) for t, v in sres.items()}
+    check(not se.get("err") and defs == SEATS,
+          "the seats' table is CLIENT 5.2's (surface heights, back angles, arm rests; the board's head raised 0.35; the hammock "
+          "gone - audit A3; the car's seat low, knees up - errata 5.3; %s)" % ({t: (defs.get(t), SEATS.get(t)) for t in set(defs) | set(SEATS) if defs.get(t) != SEATS.get(t)} or "as pinned"))
     badseat = {}
-    for t, s in (se.get("res") or {}).items():
-        lo, hi = (s["h"] - 0.06, s["h"] + 0.08) if s["lying"] else (s["h"] - 0.02, s["h"] + 0.05)
-        if not (lo <= s["top"] <= hi):
-            badseat[t] = s
-    check(not se.get("err") and not badseat and se["res"]["couch"]["back"], "every seat's surface is where the pose puts her (CLIENT 5.2: %s)"
-          % (badseat or {t: (s["h"], s["top"]) for t, s in se["res"].items()}))
+    for t, (h, back, arm, raise_) in SEATS.items():
+        m = sres.get(t) or {}
+        lo, hi = (h - 0.06, h + 0.08) if back == "lying" else (h - 0.02, h + 0.05)
+        if not (lo <= m.get("top", -9) <= hi):
+            badseat[t] = ("surface", h, m.get("top"))
+        if back not in (None, "lying") and not abs((m.get("backAt") if m.get("backAt") is not None else 9) - back) <= 0.05:
+            badseat[t] = ("back", back, m.get("backAt"))
+        if arm and not (arm[0] <= m.get("armAt", [-9, 0])[0] <= arm[0] + 0.06 and abs((m.get("armAt", [0, -9])[1] or -9) - arm[1]) <= 0.02):
+            badseat[t] = ("arms", arm, m.get("armAt"))
+    check(not se.get("err") and not badseat and sres.get("couch", {}).get("hinged"),
+          "every seat's geometry is where CLIENT 5.2 puts her: the cushion's top at the surface height, the back at its angle, the arm "
+          "rests at their height and width (%s)" % (badseat or {t: (m["top"], m.get("backAt"), m.get("armAt")) for t, m in sres.items()}))
     check(not se.get("err") and not se["hammock"] and se["fallback"], "no membrane sling is a seat; asked for one, a couch is made (audit A3)")
     co = se.get("couch") or {}
     check(not se.get("err") and co.get("boneOnly") and co.get("cushion") and co["backPad"] > 100 and co["rowFrame"] == co["wantFrame"] and co["rowPad"] == co["wantPad"],
