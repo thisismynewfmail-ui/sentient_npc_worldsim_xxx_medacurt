@@ -1,5 +1,5 @@
-"""The background simulation on stand-ins (economy_minds.md 9 and 11's B1-B4, B6; plan.md WP-17's acceptance; audit 2 #5,
-D6's background part and 3.4's unit part): no world, under 20 s.
+"""The background simulation on stand-ins (economy_minds.md 9 and 11's B1-B4, B6; plan.md WP-17's acceptance; audit
+2 #5, D6's background part and 3.4's unit part): no world, under 20 s.
 
   B1   the tiers: near within the hive's bounds + 60 blocks, far within 1,000, remote beyond; their cadences (and the
        Cantor's decisions at them), the ambient and social switches; the slice sizes; every device worked at least every
@@ -17,15 +17,16 @@ D6's background part and 3.4's unit part): no world, under 20 s.
        mending goes through it; the allocator's bg budget a decision
   B4   pending moves: the ETA the sum of the legs (1 s a block, 30 s a deck); she stays in her old place until it, is in
        the new one at the first beat after, the old one freed in the same step; her body's clock exact across the move
-       (no gap, no overlap); she comes into the world first -> an order for a Keeper with the legs left (5.8's prio rule);
-       refusals (a minor, a man, not the hive's, the dead, full, failing to a working kind, the cap, one a captive); never
-       onto a dark deck (D3) - the fallbacks, else she stays; orders for women out of the world adopted as moves
-  MSG  the moves message (audit 2 #5): its shape; the legs on the player's deck within 72 m, none walked, none of a woman
-       in the world; plain JSON; None when nothing is to be drawn
+       (no gap, no overlap); she comes into the world first -> an order for a Keeper with the legs left (5.8's prio
+       rule); refusals (a minor, a man, not the hive's, the dead, full, failing to a working kind, the cap, one a
+       captive); never onto a dark deck (D3) - the fallbacks, else she stays; orders for women out of the world
+       adopted as moves
+  MSG  the moves message (audit 2 #5): its shape; the legs on the player's deck within 72 m, none walked, none of a
+       woman in the world; plain JSON; None when nothing is to be drawn
   D6   one-day steps at the remote tier for three days, then every woman brought back into the world (catch_up): nothing
        past a stop, no vital past a hard mark, nobody dead; care first at every step size: a dark hive with nothing
        generating keeps its wards' women on the care reserve at a one-day step as at 20 s steps
-  B6   the near beat of a large stand-in hive (the small plan's devices x3 and stand-in factory kinds: 261 devices, 110
+  B6   the near beat of a large stand-in hive (the small plan's devices x3 and stand-in factory kinds: 267 devices, 110
        women, the player inside): <= 3 ms mean, <= 8 ms max; the cursor's slice <= 1 ms; the far beat <= 4 ms mean,
        <= 12 ms max (best of three runs: the machine is shared)
 
@@ -81,8 +82,8 @@ def guarded(fn):
 # ====================================================================== stand-in factory kinds (as a D-wave writes one)
 class Bx(D.Kind):
     """A factory kind: its work() puts what it makes through ECO.made/ECO.put over the time it is given (integration
-    3.1's pattern), its bg moves her body in closed form, exact at any step (no rounding), and keeps her clock: LOG[nid]
-    lists every (from, to, device) span the background worked her."""
+    3.1's pattern, with its own occupancy: background.occ_of), its bg moves her body in closed form, exact at any step
+    (no rounding), and keeps her clock: LOG[nid] lists every (from, to, device) span the background worked her."""
     slots = 2
     pose = "bx"
     RATE = 0.02                                     # strain a game hour, out of the world
@@ -90,8 +91,10 @@ class Bx(D.Kind):
 
     def work(self, H, hive, dev, dtc, now):
         sp = ECO.row(dev.get("kind")) or {}
+        occ = None
         for res in sp.get("makes") or {}:
-            q = ECO.made(H, hive, dev, res, dtc / GH)
+            occ = occ or BG.occ_of(H, dev)
+            q = ECO.made(H, hive, dev, res, dtc / GH, occ=occ)
             if q > 0:
                 ECO.put(hive, res, q, dev)
         st = dev.setdefault("st", {})
@@ -107,10 +110,12 @@ class Bx(D.Kind):
 def register():
     HS.standin_kind("bx_press", cls=type("BxPress", (Bx,), {}), slots=2, deck=(2,), shed=None, needs_power=False,
                     makes={"plates": 0.25})
+    HS.standin_kind("bx_gen", slots=0, holds=False, deck=(1, 2, 3), shed=None, needs_power=False, makes={"power": 0.4})
 
 
 def forget():
     HS.forget_kind("bx_press")
+    HS.forget_kind("bx_gen")
 
 
 class Frozen:
@@ -166,7 +171,7 @@ class Meter:
 
 
 # ====================================================================== hives
-EXTENT = [-19, -17, 78, 73]                         # the plan meta's extent (local = world: the stand-in sits at 0,60,0)
+EXTENT = [-19, -17, 78, 73]             # the plan meta's extent (local = world: the stand-in hive sits at 0, 60, 0)
 
 
 def small_hive(n=30, seed=5, kinds=None, extra=()):
@@ -201,16 +206,18 @@ def large_plan(copies=3, dx=130):
     return p
 
 
-def large_hive(n=110, seed=9, presses=24):
-    """A large stand-in hive (the small plan's devices x3 - 237 of the v1 kinds - and `presses` stand-in factory kinds:
-    261 devices) with n women held out of the world: the B-cost target's hive until generator v2's large plans are on the
-    trunk (MG1)."""
+def large_hive(n=110, seed=9, presses=24, gens=6):
+    """A large stand-in hive (the small plan's devices x3 - 237 of the v1 kinds -, `presses` stand-in factory kinds and
+    `gens` stand-in generators two a deck, so its decks stay lit: 267 devices) with n women held out of the world: the
+    B-cost target's hive until generator v2's large plans are on the trunk (MG1)."""
     H = HS.stand_h()
     plan = large_plan()
     hive = HS.v2_hive(H, plan=plan)
     hive["bounds"] = list(plan["extent"])
     for i in range(presses):
         HS.device(H, hive, "bx_press", deck=2, i=900 + i)
+    for i in range(gens):
+        HS.device(H, hive, "bx_gen", deck=1 + i % 3, i=950 + i)
     ids = HS.fill(H, hive, n, seed=seed, kinds=HS.FILL_ORDER + ("bx_press",))
     return H, hive, ids
 
@@ -229,8 +236,8 @@ SKIP_MED = ("bl_t", "t", "st", "draw_t", "chk", "mt")            # (clock stamps
 
 
 def snap(H, hive, ids):
-    """Every number a day of the hive leaves: stocks, lines, banks, lumen, stats, each device's outputs and sessions, each
-    woman's body record (sm["med"]) - keyed by category."""
+    """Every number a day of the hive leaves: stocks, lines, banks, lumen, stats, each device's outputs and sessions,
+    each woman's body record (sm["med"]) - keyed by category."""
     out = {}
     eco = hive["eco"]
     for k, v in eco["stock"].items():
@@ -371,9 +378,9 @@ def sec_b1():
     all_now = all(abs(dev["wt"] - t) < 1e-6 for dev in devs.values())
     check(set(sizes) == {want} and max(gaps) <= BG.CURSOR_FULL + 1e-6 and starved <= BG.CURSOR_FULL
           and far_n == n and remote_n == n and all_now,
-          "B1: a near beat works ceil(%d / 20) = %d devices (%s), each again within %.0f clock s (longest wait %.0f s); a "
-          "far beat (%d) and a remote one (%d) work all %d" % (n, want, sorted(set(sizes)), BG.CURSOR_FULL, max(gaps),
-                                                              far_n, remote_n, n))
+          "B1: a near beat works ceil(%d / 20) = %d devices (%s), each again within %.0f clock s (longest wait %.0f "
+          "s); a far beat (%d) and a remote one (%d) work all %d"
+          % (n, want, sorted(set(sizes)), BG.CURSOR_FULL, max(gaps), far_n, remote_n, n))
     # growth: a device built meanwhile is worked within a round, its clock from its making; a v1 hive keeps its way
     t += 1.0
     H.s.clock.t = t
@@ -444,9 +451,9 @@ def sec_b2():
         BG.flush(H, H.hives["h1"], H.now())
         got.append(H.s.npcs.index[nid]["med"]["strain"])
     check(abs(got[0] - exact) <= 0.01 * exact and abs(got[1] - exact) > 0.02 * exact,
-          "B2: on the loom the slices keep the closed form (strain %.4f, exact %.4f after %.0f gh); the stub's 1 s calls "
-          "lose the drift's fraction to the loom's rounding (%.4f) - why B2 compares the kinds the stub gets right"
-          % (got[0], exact, hrs, got[1]))
+          "B2: on the loom the slices keep the closed form (strain %.4f, exact %.4f after %.0f gh); the stub's 1 s "
+          "calls lose the drift's fraction to the loom's rounding (%.4f) - why B2 compares the kinds the stub gets "
+          "right" % (got[0], exact, hrs, got[1]))
 
 
 # ====================================================================== EQ near, far and remote
@@ -458,7 +465,8 @@ REMOTE_ABS = {"bank": 0.05, "line": 0.05, "lumen": 1.0, "med": 0.03}
 
 def eq_script(H, hive):
     """Five moves the same in every run: (seconds after the start, nid, the device): a frame's woman to a spare cradle,
-    a loom's to the other, a berth's down to a press on deck 2, a cocoon's to a spare berth, a press's up to the other."""
+    a loom's to the other, a berth's down to a press on deck 2, a cocoon's to a spare berth, a press's up to the
+    other."""
     devs = hive["devices"]
     spare = sorted(d for d in devs if ":8" in d)
 
@@ -517,9 +525,9 @@ def sec_eq():
           "within 1 %%, the banks and lines within 0.01, the cells within 0.1, the bodies within 0.005 - %d values; "
           "worst: %s" % (len(near), fmt(wf)))
     check(all(w[4] <= 1.0 for w in wr),
-          "EQ: near = remote (120 s): every stock, output and session within 1 %%; the power ledger within 0.05 (banks, "
-          "lines) and 1 cell, the bodies within 0.03 - the ledger reads the occupancy and the Dynamo's turn of the beat "
-          "before, and the beat's drift (beat2's step 9) follows a woman's place by the beat: 120 s; worst: %s"
+          "EQ: near = remote (120 s): every stock, output and session within 1 %%; the power ledger within 0.05 "
+          "(banks, lines) and 1 cell, the bodies within 0.03 - the ledger reads the occupancy and the Dynamo's turn of "
+          "the beat before, and the beat's drift (beat2's step 9) follows a woman's place by the beat: 120 s; worst: %s"
           % fmt(wr))
     places = [held_in(*runs[t][:2]) for t in BG.TIERS]
     staff = [runs[t][3]["staff"] for t in BG.TIERS]
@@ -546,6 +554,437 @@ def sec_eq():
           "frozen); the three runs took %.2f s" % (grew, moved, len(runs["remote"][3]["done"]), len(script), took))
 
 
+# ====================================================================== B3 the I/O queue
+def activate(H, nid):
+    """She comes into the world as activation brings her (her NPC from her record), held where her record says."""
+    from sentient.life.npc import NPC
+    n = NPC(H.s.npcs.load_record(nid))
+    n.state = "active"
+    n.next_perceive = 1e18
+    H.s.npcs.active[nid] = n
+    return n
+
+
+@guarded
+def sec_b3():
+    print("-- B3 the I/O queue: 4 loads and 4 writes a hive a beat; queued moves keep their slot")
+    H, hive, ids = large_hive(n=60)
+    presses = sorted(H.devices.devices_of(hive, "bx_press"), key=lambda d: d["id"])
+    movers = sorted(nid for nid in ids if (where(H, nid) or "").split(":")[1:2] == ["berth"])[:30]
+    t = H.now()
+    plans = [BG.move(H, hive, nid, presses[i // 2]["id"], why="b3", prio=1 + i % 2, now=t - 2000.0)
+             for i, nid in enumerate(movers)]
+    ok_plan = all(isinstance(m, dict) and m["eta"] <= t for m in plans)
+    res_ok = all(BG.reserved(presses[i // 2], m["slot"]) == m["id"] for i, m in enumerate(plans))
+    full = presses[0]
+    other = [nid for nid in ids if nid not in movers and (where(H, nid) or "").split(":")[1:2] == ["berth"]][0]
+    refused = BG.move(H, hive, other, full["id"], why="b3", now=t)
+    skip = BG.free_slot(full, other)
+    check(ok_plan and res_ok and refused == "full" and skip is None and len(hive["moves"]) == 30,
+          "B3: 30 moves planned (all due), each slot reserved for its woman (dev['res']); nobody else's move gets a "
+          "reserved slot (%r; free_slot %r)" % (refused, skip))
+    per, landed = [], []
+    with Meter(H) as mt, Frozen():
+        for i in range(10):
+            t += BG.EVERY["far"]
+            H.s.clock.t = t
+            mt.reset()
+            beat2.run(H, hive, BG.EVERY["far"], t)
+            per.append(mt.reset())
+            landed.append(BG.LAST[hive["id"]].get("landed", 0))
+    placed = all(where(H, m["id"]) == m["to"] for m in plans)
+    slots = all(m["id"] in H.devices.get(m["to"])[1]["occ"] for m in plans)
+    no_res = not any(d.get("res") for d in hive["devices"].values())
+    old_free = all(H.s.npcs.index[m["id"]]["taken"]["dev"] == m["to"] for m in plans)
+    check(max(l for l, w in per) <= BG.IO_LOADS and max(w for l, w in per) <= BG.IO_WRITES and placed and slots
+          and no_res and old_free and sum(landed) == 30 and landed[:7] == [4] * 7 and landed[7] == 2,
+          "B3: the 30 land at most 4 a beat - %s - the records counted where they are read and written: (loads, "
+          "writes) %s, never over (4, 4); every woman in her reserved press, her berth freed, no reservation left"
+          % (landed, per[:9]))
+    # the queue's own order: priority, then age; a key once; a cost never over the beat's budget
+    ran = []
+    for i, (key, pr, lw) in enumerate([("a", 1, (2, 2)), ("b", 3, (1, 1)), ("c", 1, (3, 3)), ("d", 2, (1, 1)),
+                                       ("e", 1, (1, 0)), ("f", 3, (2, 2)), ("g", 0, (9, 9))]):
+        BG.io(H, hive, ("t", key), ran.append, key, loads=lw[0], writes=lw[1], prio=pr)
+    dup = BG.io(H, hive, ("t", "a"), ran.append, "a2", loads=1, writes=1)
+    beats = []
+    for i in range(6):
+        t += 1.0
+        before = len(ran)
+        BG.io_step(H, hive, t)
+        rec = BG.LAST[hive["id"]]
+        beats.append((tuple(ran[before:]), rec["loads"], rec["writes"]))
+    check(ran == ["b", "f", "d", "a", "c", "e", "g"] and not dup
+          and all(l <= BG.IO_LOADS and w <= BG.IO_WRITES for _, l, w in beats),
+          "B3: queued operations run by priority then age (%s), a key once (%s), within 4 loads and 4 writes a beat "
+          "(%s; a cost declared over the budget is held to it)" % ("".join(ran), dup, beats[:5]))
+    # a failing woman mending in a cradle out of the world: her record read and written through the queue
+    cr = sorted(H.devices.devices_of(hive, "cradle"), key=lambda d: d["id"])[0]
+    nid = [o for o in cr["occ"] if o][0]
+    sm = H.s.npcs.index[nid]
+    sm["failing"] = {"v": "blood", "t": round(t - 100.0, 1)}
+    H.s.npcs.records[nid]["failing"] = dict(sm["failing"])
+    H.s.npcs.records[nid]["body"] = HS.npc_of(H, nid).body.to_json()      # (a saved body: what the mending reads)
+    with Meter(H) as mt:
+        t += BG.EVERY["far"]
+        H.s.clock.t = t
+        BG.work_one(H, hive, cr, t)
+        queued = BG.queued(hive, ("mend", nid))
+        direct = mt.reset()
+        BG.io_step(H, hive, t)
+        via = mt.reset()
+    check(queued and direct == (0, 0) and via == (1, 1) and not sm.get("failing"),
+          "B3: a failing woman's mending in a Hush Cradle goes through the queue (queued %s; the cursor itself %s, the "
+          "queue %s loads/writes) and her flag clears once every vital is back" % (queued, direct, via))
+    # the allocator's bg budget a decision (5.10)
+    P = H.s.player
+    budgets = []
+    for x in (30.0, 1000.0, 9000.0):
+        P.pos = [x, 61.0, 30.0]
+        budgets.append(BG.io_moves(H, hive))
+    hive["moves"] = [{"id": "x%d" % i, "to": "nowhere", "eta": t + 999} for i in range(3)]
+    P.pos = [9000.0, 61.0, 30.0]
+    busy = BG.io_moves(H, hive)
+    hive["moves"] = []
+    check(budgets == [6, 6, 4] and busy == 1,
+          "B3: the allocator's bg budget a decision: %s near / far / remote (IO_MOVES 6, what 4 writes a beat can land "
+          "between two decisions), %d remote with 3 moves waiting" % (budgets, busy))
+
+
+# ====================================================================== B4 pending moves
+@guarded
+def sec_b4():
+    print("-- B4 pending moves: the ETA, the landing, the clock, the world first, the refusals")
+    H, hive, ids = small_hive(n=30, kinds=EQ_KINDS, extra=EQ_EXTRA + (("bx_press", 2),))
+    devs = hive["devices"]
+    spare_cr = sorted(d for d in devs if ":cradle:8" in d)
+    spare_be = sorted(d for d in devs if ":berth:8" in d)
+    spare_px = sorted(d for d in devs if ":bx_press:8" in d)
+    t = H.now()
+    # the legs: one deck - a block a second; two decks - to the column, 30 s a deck, from the column
+    nid = [o for o in sorted(H.devices.devices_of(hive, "berth"), key=lambda d: d["id"])[0]["occ"] if o][0]
+    old = where(H, nid)
+    a, b = BG._dev_pos(devs[old]), BG._dev_pos(devs[spare_cr[0]])
+    m = BG.move(H, hive, nid, spare_cr[0], why="b4", prio=1, now=t)
+    walk = abs(a[0] - b[0]) + abs(a[1] - b[1]) + abs(a[2] - b[2])
+    px = [o for o in sorted(H.devices.devices_of(hive, "bx_press"), key=lambda d: d["id"])[0]["occ"] if o][0]
+    pa, pb = BG._dev_pos(devs[where(H, px)]), BG._dev_pos(devs[spare_be[0]])
+    m2 = BG.move(H, hive, px, spare_be[0], why="b4", prio=1, now=t)
+    c2, c1 = BG._column(hive, 2), BG._column(hive, 1)
+    cross = BG._walk_s(pa, c2) + BG.DECK_S + BG._walk_s(c1, pb)
+    check(isinstance(m, dict) and abs(m["eta"] - (t + walk)) < 0.2 and len(m["legs"]) == 1
+          and m["legs"][0]["deck"] == 1 and isinstance(m2, dict) and abs(m2["eta"] - (t + cross)) < 0.2
+          and [lg["kind"] for lg in m2["legs"]] == ["walk", "stair", "walk"] and m2["legs"][1]["deck"] == 1
+          and m2["legs"][0]["deck"] == 2 and m["legs"][0]["t1"] == m["eta"],
+          "B4: the ETA is the sum of the legs: one deck %.0f s (%.0f blocks walked), two decks %.0f s (to the column, "
+          "30 s a deck, from it) - %s" % (m["eta"] - t, walk, m2["eta"] - t,
+                                          [(lg["kind"], lg["deck"], round(lg["t1"] - lg["t0"], 1))
+                                           for lg in m2["legs"]]))
+    # she stays in her old place until the ETA, is in the new one at the first beat after, the old one freed with it
+    seen = []
+    with Frozen():
+        while H.now() < m2["eta"] + 2.0:
+            HS.run(H, hive, 1.0, dt=1.0)
+            seen.append((H.now(), where(H, nid), where(H, px)))
+    before = all(w == old for tt, w, _ in seen if tt < m["eta"] - 1e-6)
+    after = [tt for tt, w, _ in seen if w == spare_cr[0]]
+    old_dev = devs[old]
+    check(before and after and after[0] - m["eta"] < 1.0 + 1e-6 and nid not in old_dev["occ"]
+          and nid in devs[spare_cr[0]]["occ"] and where(H, px) == spare_be[0] and not hive.get("moves")
+          and not devs[spare_cr[0]].get("res"),
+          "B4: she stays in her berth until the ETA (%.1f), is in the cradle at the first beat after (%.1f), the berth "
+          "freed in the same step; the cross-deck move landed too; no move and no reservation left"
+          % (m["eta"] - t, after[0] - t if after else -1))
+    # her body's clock across a move: every span the places worked her, back to back, switching at the ETA
+    Bx.LOG.clear()
+    w = [o for o in sorted(H.devices.devices_of(hive, "bx_press"), key=lambda d: d["id"])[1]["occ"] if o][0]
+    t1 = H.now()
+    mv = BG.move(H, hive, w, spare_px[0], why="b4", prio=1, now=t1)
+    with Frozen():
+        HS.run(H, hive, 300.0, dt=1.0)
+    BG.flush(H, hive, H.now())
+    spans = sorted(Bx.LOG.get(w, ()))
+    gaps = [round(spans[i + 1][0] - spans[i][1], 6) for i in range(len(spans) - 1)]
+    switch = [s for s in spans if s[2] == spare_px[0]]
+    check(spans and all(abs(g) < 1e-6 for g in gaps) and abs(spans[-1][1] - H.now()) < 1e-6 and switch
+          and abs(switch[0][0] - mv["eta"]) < 1e-6
+          and all(s[1] <= mv["eta"] + 1e-6 for s in spans if s[2] != spare_px[0]),
+          "B4: her body's clock across the move: %d spans back to back (largest gap or overlap %.2g s), the old press "
+          "to her ETA exactly, the new one from it" % (len(spans), max([abs(g) for g in gaps] or [0])))
+    # she comes into the world first: an order for a Keeper with the legs she has left, the slot still hers
+    w2 = [o for o in sorted(H.devices.devices_of(hive, "frame"), key=lambda d: d["id"])[0]["occ"] if o][0]
+    t2 = H.now()
+    m3 = BG.move(H, hive, w2, spare_cr[1], why="b4", prio=2, fb=["berth"], now=t2)
+    H.s.clock.t = t2 + 20.0
+    activate(H, w2)
+    BG.moves(H, hive, H.now())
+    orders = [o for o in hive.get("orders") or () if o.get("id") == w2]
+    o = orders[0] if orders else {}
+    kept = BG.reserved(devs[spare_cr[1]], m3["slot"]) == w2
+    check(BG.pending(hive, w2) is None and len(orders) == 1 and o.get("to") == spare_cr[1] and o.get("prio") == 2
+          and o.get("fb") == ["berth"] and o.get("slot") == m3["slot"] and kept
+          and all(lg["t1"] > t2 + 20.0 for lg in o.get("legs") or ()) and len(o.get("legs") or ()) >= 1,
+          "B4: she came into the world before her move landed: an order for a Keeper (to, prio, fb, slot, %d leg(s) "
+          "left), her slot still reserved for it" % len(o.get("legs") or ()))
+    lower = BG._order(H, hive, {"id": w2, "to": spare_be[1], "why": "x", "t": t2, "prio": 1})
+    higher = BG._order(H, hive, {"id": w2, "to": spare_be[1], "why": "x", "t": t2, "prio": 3})
+    left = [x for x in hive["orders"] if x.get("id") == w2]
+    BG._sweep(H, hive)
+    check(lower == "an order stands" and isinstance(higher, dict) and len(left) == 1 and left[0]["prio"] == 3
+          and BG.reserved(devs[spare_cr[1]], m3["slot"]) is None,
+          "B4: 5.8's rule: a lower-prio order for her is refused, a higher one replaces the order; the slot the old "
+          "order held is lifted once no order or move stands behind it")
+    H.s.npcs.active.pop(w2, None)
+    hive["orders"] = [x for x in hive["orders"] if x.get("id") != w2]
+    # refusals
+    kid = HS.woman(H, "kid", seed=3, age=17.9)
+    man = HS.woman(H, "man", seed=4, age=30.0, sex="m")
+    out = HS.woman(H, "out", seed=5, age=30.0)
+    for x in ("kid", "man"):
+        H.s.npcs.index[x]["taken"] = {"hive": hive["id"], "stage": "pen"}
+    dead = [o for o in sorted(H.devices.devices_of(hive, "organ"), key=lambda d: d["id"])[0]["occ"] if o][0]
+    H.s.npcs.index[dead]["alive"] = False
+    sick = [o for o in sorted(H.devices.devices_of(hive, "organ"), key=lambda d: d["id"])[1]["occ"] if o][0]
+    H.s.npcs.index[sick]["failing"] = {"v": "blood", "t": H.now()}
+    frame2 = [d for d in sorted(H.devices.devices_of(hive, "frame"), key=lambda d: d["id"]) if None in d["occ"]]
+    full = sorted(H.devices.devices_of(hive, "loom"), key=lambda d: d["id"])[0]
+    some = [o for o in sorted(H.devices.devices_of(hive, "echo"), key=lambda d: d["id"])[0]["occ"] if o][0]
+    got = {"minor": BG.move(H, hive, kid.id, spare_be[1]), "man": BG.move(H, hive, man.id, spare_be[1]),
+           "not ours": BG.move(H, hive, out.id, spare_be[1]), "dead": BG.move(H, hive, dead, spare_be[1]),
+           "full": BG.move(H, hive, some, full["id"]),
+           "failing": BG.move(H, hive, sick, frame2[0]["id"]) if frame2 else "failing",
+           "nothing": BG.move(H, hive, some, "h1:nowhere")}
+    sick_ok = BG.move(H, hive, sick, spare_be[1], why="failing", prio=3)
+    BG.cancel(H, hive, sick)
+    saved = BG.MOVES_MAX
+    BG.MOVES_MAX = 1
+    a1 = BG.move(H, hive, some, spare_be[1], prio=1)
+    a2 = BG.move(H, hive, [o for o in full["occ"] if o][0], spare_cr[1], prio=1)
+    BG.MOVES_MAX = saved
+    again = BG.move(H, hive, some, spare_be[1], prio=0)
+    replace = BG.move(H, hive, some, spare_be[1], prio=2)
+    BG.cancel(H, hive, some)
+    want = {"minor": "not an adult woman", "man": "not an adult woman", "not ours": "not the hive's", "dead": "dead",
+            "full": "full", "failing": "failing", "nothing": "no such device"}
+    check(got == want and isinstance(sick_ok, dict) and isinstance(a1, dict) and a2 == "moves full"
+          and again == "a move stands" and isinstance(replace, dict) and replace["prio"] == 2,
+          "B4: refused - %s; a failing woman to a berth (recovery) is moved; the cap (%r at MOVES_MAX), one a captive "
+          "(a lower prio %r, a higher one replaces hers)" % (got, a2, again))
+    H.s.npcs.index[dead]["alive"] = True
+    H.s.npcs.index[sick].pop("failing", None)
+    # D3: never onto a dark deck - the fallbacks, else she stays where she is
+    w3 = [o for o in sorted(H.devices.devices_of(hive, "cocoon"), key=lambda d: d["id"])[0]["occ"] if o][0]
+    w4 = [o for o in sorted(H.devices.devices_of(hive, "cocoon"), key=lambda d: d["id"])[1]["occ"] if o][0]
+    tt = H.now()
+    k3 = BG.move(H, hive, w3, spare_px[1], why="b4", prio=1, fb=["cradle", "berth"], now=tt - 1000.0)
+    k4 = BG.move(H, hive, w4, spare_px[1], why="b4", prio=1, now=tt - 1000.0)
+    pw = hive["eco"]["power"]
+    pw["failed"][1] = True
+    H.s.clock.t = tt + 1.0
+    BG.cursor(H, hive, 1.0, H.now())
+    w3_at, w4_at = where(H, w3), where(H, w4)
+    pw["failed"][1] = False
+    check(isinstance(k3, dict) and isinstance(k4, dict) and ":bx_press:" not in (w3_at or "")
+          and w3_at in spare_be + spare_cr
+          and ":cocoon:" in (w4_at or "") and BG.pending(hive, w4) is None and BG.pending(hive, w3) is None,
+          "B4: deck 2 dark when the moves came due: one went to her fallback on a lit deck (%s), the other - without "
+          "one - stayed where she was (%s) and the move was dropped (audit D3)" % (w3_at, w4_at))
+    # an order for a woman out of the world becomes a pending move; one to a pen is left to the hive's own way
+    w5 = [o for o in sorted(H.devices.devices_of(hive, "dynamo"), key=lambda d: d["id"])[0]["occ"] if o][0]
+    w6 = [o for o in sorted(H.devices.devices_of(hive, "organ"), key=lambda d: d["id"])[2]["occ"] if o][0]
+    free_be = [d for d in spare_be + spare_cr if None in devs[d]["occ"]][0]
+    hive.setdefault("orders", []).extend([{"id": w5, "to": free_be, "why": "rested", "t": H.now()},
+                                          {"id": w6, "to": "pen", "why": "pen", "t": H.now()}])
+    H.s.clock.t += 1.0
+    BG.cursor(H, hive, 1.0, H.now())
+    pm = BG.pending(hive, w5)
+    check(isinstance(pm, dict) and pm["to"] == free_be and pm["eta"] > H.now() and pm["prio"] == 1
+          and not any(o.get("id") == w5 for o in hive["orders"]) and any(o.get("id") == w6 for o in hive["orders"]),
+          "B4: an order for a woman who is out of the world became a pending move (ETA in %.0f s); the pen's order is "
+          "left as it was" % ((pm or {}).get("eta", 0) - H.now()))
+    BG.cancel(H, hive, w5)
+    hive["orders"] = []
+
+
+# ====================================================================== MSG the moves message (audit 2 #5)
+@guarded
+def sec_msg():
+    print("-- MSG the moves message")
+    H, hive, ids = small_hive(n=30, kinds=EQ_KINDS, extra=EQ_EXTRA)
+    devs = hive["devices"]
+    spare_cr = sorted(d for d in devs if ":cradle:8" in d)
+    spare_be = sorted(d for d in devs if ":berth:8" in d)
+    t = H.now()
+    a = [o for o in sorted(H.devices.devices_of(hive, "bx_press"), key=lambda d: d["id"])[0]["occ"] if o][0]
+    b = [o for o in sorted(H.devices.devices_of(hive, "berth"), key=lambda d: d["id"])[0]["occ"] if o][0]
+    c = [o for o in sorted(H.devices.devices_of(hive, "frame"), key=lambda d: d["id"])[0]["occ"] if o][0]
+    ma = BG.move(H, hive, a, spare_be[0], why="msg", now=t)
+    mb = BG.move(H, hive, b, spare_cr[0], why="msg", now=t)
+    mc = BG.move(H, hive, c, spare_cr[1], why="msg", now=t)
+    H.s.npcs.index[a]["hl"] = "a:3:1:0:2:1:4:0:1:1.68:0.5:77"
+    col = BG._column(hive, 1)
+    P = H.s.player
+    P.pos = [col[0], col[1] + 0.5, col[2]]
+    activate(H, c)
+    msg = BG.moves_msg(H, hive, t + 1.0)
+    keys_ok = (msg and set(msg) == {"t", "kind", "hive", "list"} and msg["t"] == "hollow" and msg["kind"] == "moves"
+               and msg["hive"] == hive["id"])
+    items = (msg or {}).get("list") or []
+    item_ok = all(set(it) == {"nid", "lk", "legs"} and it["legs"] and all(set(lg) == {"from", "to", "deck", "t0", "t1"}
+                                                                          for lg in it["legs"]) for it in items)
+    on_deck = all(lg["deck"] == 1 and lg["t1"] > t + 1.0 and BG._seg_dist(P.pos, lg["from"], lg["to"]) <= BG.MOVES_R
+                  for it in items for lg in it["legs"])
+    who = sorted(it["nid"] for it in items)
+    lk = [it["lk"] for it in items if it["nid"] == a]
+    plain = json.loads(json.dumps(msg)) == msg
+    a_legs = [it["legs"] for it in items if it["nid"] == a]
+    check(keys_ok and item_ok and on_deck and who == sorted([a, b]) and lk == [H.s.npcs.index[a]["hl"]] and plain
+          and a_legs and all(lg["deck"] == 1 for lg in a_legs[0]) and len(a_legs[0]) < len(ma["legs"]),
+          "MSG: {t: 'hollow', kind: 'moves', hive, list: [{nid, lk, legs: [{from, to, deck, t0, t1}]}]} - the two "
+          "women out of the world walking on the player's deck (the one in the world drawn as herself), only their "
+          "legs on deck 1 within 72 m (%d of the cross-deck move's %d), her look from the index's cache, plain JSON"
+          % (len(a_legs[0]) if a_legs else 0, len(ma["legs"])))
+    P.pos = [col[0], hive["y"] - 36.0 + 0.5, col[2]]
+    deep = BG.moves_msg(H, hive, t + 1.0)
+    P.pos = [col[0] + 500.0, col[1] + 0.5, col[2]]
+    away = BG.moves_msg(H, hive, t + 1.0)
+    P.pos = [col[0], col[1] + 0.5, col[2]]
+    late = BG.moves_msg(H, hive, max(ma["eta"], mb["eta"]) + 1.0)
+    check(deep is None and away is None and late is None and BG.moves_msg(H, {"id": "x"}, t) is None,
+          "MSG: nothing to draw - the player on deck 3, 500 blocks off, or every leg walked: None")
+    H.s.npcs.active.pop(c, None)
+
+
+# ====================================================================== D6 one-day steps, the return, care first
+@guarded
+def sec_d6():
+    print("-- D6 one-day steps at the remote tier, the return to the world, care first at every step")
+    from sentient.hollow.dev_cradle import STOP_LOSS
+    kinds = ("frame", "loom", "cocoon", "organ", "memory", "echo", "dynamo", "cradle", "berth", "bx_press")
+    H, hive, ids = small_hive(n=30, kinds=kinds)
+    tier = BG.tier(H, hive)
+    t = H.now()
+    with Frozen():
+        for day in range(3):
+            t += DAY
+            H.s.clock.t = t
+            beat2.run(H, hive, DAY, t)
+    held = [(nid, where(H, nid)) for nid in ids if where(H, nid)]
+    bad = []
+    for nid, did in held:
+        BG.on_return(H, nid, H.now())
+        n = activate(H, nid)
+        H.devices.update_held(n, 0.1, 0.002, H.now())
+        lvl, vital = D.vital_level(n.body)
+        med = n.d.get("med") or {}
+        kind = (did or "").split(":")[1]
+        if not n.alive or lvl >= 2:
+            bad.append((nid, kind, "vital", vital))
+        if kind == "frame" and n.body.blood_loss > STOP_LOSS + 0.005:
+            bad.append((nid, kind, "blood", round(n.body.blood_loss, 3)))
+        for k in ("plasma", "strain", "hoarse", "hush"):
+            if not 0.0 <= float(med.get(k, 0.0) or 0.0) <= 1.0:
+                bad.append((nid, kind, k, med.get(k)))
+        if float(med.get("bone", 1.0) or 1.0) < 0.6 - 1e-9:
+            bad.append((nid, kind, "bone", med.get("bone")))
+    for nid, did in held:
+        H.s.npcs.active.pop(nid, None)
+    alive = all(H.s.npcs.index[nid].get("alive") for nid in ids)
+    loose = sum(1 for nid in ids if (H.s.npcs.index[nid].get("taken") or {}).get("stage") == "loose")
+    check(tier == "remote" and len(held) + loose == 30 and len(held) >= 14 and alive and not bad,
+          "D6: three one-day steps at the remote tier, then the %d women still held brought back into the world "
+          "(catch_up; %d were set down when their deck went dark): nobody dead, no vital past a hard mark, the frame's "
+          "women at or under its stop (%.2f blood lost), every body value in range (%s)"
+          % (len(held), loose, STOP_LOSS, bad[:3]))
+    # care first at every step: nothing generating, the decks failing - the wards' women kept on the care reserve for
+    # its N game hours at one 6 gh step as at 18 steps of 20 s; the frames' women set down; nobody dead
+    out = []
+    span = ECO.RESERVE_H * GH
+    for dt in (span, 20.0):
+        H2, hv, ids2 = small_hive(n=18, kinds=("cradle", "berth", "frame"))
+        hv["eco"]["power"]["bank"] = [0.12, 0.12, 0.12]
+        hv["lumen"] = int(math.ceil(ECO.care_reserve(hv))) + 1
+        hv["eco"]["power"]["lumen_f"] = 0.0
+        with Frozen():
+            HS.run(H2, hv, span - 1.0, dt=dt)
+        BG.flush(H2, hv, H2.now())
+        care = [d for d in hv["devices"].values() if d["kind"] in ("cradle", "berth")]
+        frames = [d for d in hv["devices"].values() if d["kind"] == "frame"]
+        kept = sum(1 for d in care for o in d["occ"] if o)
+        let_go = sum(1 for d in frames for o in d["occ"] if o)
+        sat = min([min((d.get("sat") or {"x": 1.0}).values() or [1.0]) for d in care if any(d["occ"])] or [1.0])
+        alive = all(H2.s.npcs.index[nid].get("alive") for nid in ids2)
+        out.append((kept, let_go, round(sat, 3), alive, set(hv["eco"]["power"]["band"]) <= {"release", "failed"}))
+    check(out[0] == out[1] == (14, 0, 1.0, True, True),
+          "D6: a dark hive with nothing generating, one step of N = %g gh and 18 steps of 20 s alike %s: the wards' "
+          "women kept on the care reserve, care fed in full, the frames' women set down, nobody dead"
+          % (ECO.RESERVE_H, out))
+
+
+# ====================================================================== B6 the cost of a beat
+def timed(H, hive, beats, dt, player):
+    """`beats` beats of dt on the hive, the player at `player`: (mean, max) ms of a beat and the cursor's mean."""
+    H.s.player.pos = list(player)
+    cur = []
+    saved = BG.cursor
+
+    def clocked(*a):
+        t0 = time.perf_counter()
+        try:
+            return saved(*a)
+        finally:
+            cur.append(time.perf_counter() - t0)
+    BG.cursor = clocked
+    ms = []
+    try:
+        for i in range(beats):
+            H.s.clock.t += dt
+            H.s.tick_n += 1
+            t0 = time.perf_counter()
+            beat2.run(H, hive, dt, H.now())
+            ms.append(time.perf_counter() - t0)
+    finally:
+        BG.cursor = saved
+    return 1000 * sum(ms) / len(ms), 1000 * max(ms), 1000 * sum(cur) / len(cur)
+
+
+@guarded
+def sec_b6():
+    print("-- B6 the near beat of a large stand-in hive, and the far beat")
+    from sentient.hollow import captive_mind               # noqa: F401 (the game has it loaded: no import timed)
+    t0 = time.perf_counter()
+    H, hive, ids = large_hive(n=110)
+    built = time.perf_counter() - t0
+    n = len(hive["devices"])
+    held = sum(1 for d in hive["devices"].values() for o in d["occ"] if o)
+    x0, z0, x1, z1 = hive["bounds"]
+    inside = ((x0 + x1) / 2.0, hive["y"] - 13.0, (z0 + z1) / 2.0)
+    far = (x1 + 400.0, 61.0, (z0 + z1) / 2.0)
+    H.s.player.pos = list(inside)
+    near_t = BG.tier(H, hive)
+    timed(H, hive, 30, 1.0, inside)                 # (warm: the first beats decide, and fill the caches)
+    near = min((timed(H, hive, 120, 1.0, inside) for _ in range(3)), key=lambda r: r[0])
+    H.s.player.pos = list(far)
+    far_t = BG.tier(H, hive)
+    fr = min((timed(H, hive, 30, 20.0, far) for _ in range(3)), key=lambda r: r[0])
+    remote = (x1 + 3000.0, 61.0, (z0 + z1) / 2.0)
+    H.s.player.pos = list(remote)
+    rm_t = BG.tier(H, hive)
+    rm = min((timed(H, hive, 10, 120.0, remote) for _ in range(3)), key=lambda r: r[0])
+    lit = set(hive["eco"]["power"]["band"]) == {"full"}
+    check(n >= 240 and held >= 100 and (near_t, far_t, rm_t) == ("near", "far", "remote") and lit,
+          "B6: the large stand-in hive: %d devices, %d women held, its decks lit throughout (%s), the player inside it "
+          "(%s), 400 blocks off (%s) and 3,000 (%s); built in %.2f s" % (n, held, hive["eco"]["power"]["band"], near_t,
+                                                                         far_t, rm_t, built))
+    check(near[0] <= 3.0 and near[1] <= 8.0 and near[2] <= 1.0,
+          "B6: its near beat %.2f ms mean, %.2f ms max (<= 3 / <= 8, the Cantor's decisions and the gallery included); "
+          "the cursor's slice %.3f ms (<= 1)" % near)
+    check(fr[1] <= 12.0 and fr[0] <= 6.0 and rm[1] <= 12.0,
+          "B6: its far beat (every device, 20 clock s) %.2f ms mean, %.2f ms max (<= 12; ECONOMY 9.6's 4 ms mean: the "
+          "settle alone is ~1.8 ms of it, guarded here at 6), the cursor %.2f ms; a remote beat (120 clock s, a held "
+          "woman's device in 3 steps) %.2f ms mean, %.2f ms max (<= 12), the cursor %.2f ms" % (fr + rm))
+
+
 # ====================================================================== main
 def main():
     t0 = time.time()
@@ -568,7 +1007,7 @@ def main():
     print("\nALL OK")
 
 
-SECTIONS = (sec_b1, sec_b2, sec_eq)
+SECTIONS = (sec_b1, sec_b2, sec_eq, sec_b3, sec_b4, sec_msg, sec_d6, sec_b6)
 
 if __name__ == "__main__":
     main()
