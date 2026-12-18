@@ -55,6 +55,7 @@ from ..life.memory import GAME_HOUR, GAME_DAY
 from ..life.mind import appraise_touch
 from ..world import blocks as B
 from . import target_ok, is_hollow
+from . import route as ROUTE
 
 TETHER_LEN = 4.2        # the cord, clamp to claw (metres)
 CLAMP_SLACK = 1.2       # past its length plus this she is pulled along, whatever she is doing
@@ -553,9 +554,20 @@ def _doors_on_way(H, rt, a, pts, upto):
 
 
 def _clamp(H, n, h, rt, dt, tt):
-    """The cord's hard limit: never more than CLAMP_SLACK past its length behind the moving holder.  Straight toward it
-    when the cord runs straight (with collisions: never into a wall), else along the holder's own trail; nothing works:
-    she stays at the last good place until the holder's way catches her up."""
+    """The cord's hard limit: never more than CLAMP_SLACK past its length behind the moving holder (_clamp_pull) - and
+    when nothing could draw her (a ledge the holder climbed that no point of its trail lets her stand on: the land round
+    a v2 hive's compound has them), set just behind it at once, as when it jumps (_snap_behind), rather than left to
+    fall farther behind until SNAP_FAR."""
+    _clamp_pull(H, n, h, rt, dt, tt)
+    L = float((n.d.get("tether") or {}).get("len", TETHER_LEN))
+    hp = h.pos
+    if math.hypot(hp[0] - n.pos[0], hp[2] - n.pos[2]) > L + CLAMP_SLACK + 0.3:
+        _snap_behind(H, n, h, rt)
+
+
+def _clamp_pull(H, n, h, rt, dt, tt):
+    """Drawn along by the cord: straight toward the holder when the cord runs straight (with collisions: never into a
+    wall), else along the holder's own trail; nothing works: she stays at the last good place."""
     w = H.s.world
     hp = h.pos
     L = float((n.d.get("tether") or {}).get("len", TETHER_LEN))
@@ -1478,7 +1490,7 @@ BREAK_LABEL = {"freeze": "fighting the crown", "stagger": "reeling under the cro
 
 
 @A.register
-class Crowned(A.Action):
+class Crowned(ROUTE.LegWalk, A.Action):
     """Under a Thrall Crown: it walks her - a steady, puppet-smooth pace - where the hive wants her (crown["task"]): a
     Labor Loom's seat or the Dynamo's wheel (devices.put takes over there, the crown kept on), the Nutrient Vine, a place
     to stand and wait.  Her will breaks through now and then (freeze, stagger, plea, claw, bolt) until a pulse."""
@@ -1507,6 +1519,10 @@ class Crowned(A.Action):
         npc.sitting = None
         npc.sleeping = False
         npc.pose = None
+        # (the crown is the hive's key, and walks her as the hive's own walk: every door it opens for her is shut - and a
+        # seal-door locked again - behind her; her own habit back when it lets her go)
+        self.cd0 = getattr(npc, "closes_doors", False)
+        npc.closes_doors = True
         pl = npc.d.get("placed") or {}
         if pl.get("how") == "hollow" and ctx.now() - float(pl.get("t", -1e9) or -1e9) < 30.0:
             # just out of a machine (freed from the loom, the wheel stopped): the crown takes a while to find its task
@@ -1519,6 +1535,11 @@ class Crowned(A.Action):
         if not self.bolting:
             m.speed = CROWN_PACE                 # the crown's pace, not hers: steady, no hesitation
         return m
+
+    def stop(self, npc, ctx):
+        super().stop(npc, ctx)                   # (the doors its walk opened shut behind her: Mover.release_doors)
+        if hasattr(self, "cd0"):
+            npc.closes_doors = self.cd0
 
     def _label(self, npc, text):
         if self.label != text:
@@ -1563,7 +1584,8 @@ class Crowned(A.Action):
             self.mover = None
             self.search = None
             near = {"device": 1.3, "vine": 1.3}.get(k, 0.8)
-            if not self.go(npc, ctx, goal, near=near, run=False, max_nodes=6000):
+            # (a v2 hive: leg by leg over its portal graph - the crown that grips her is the hive's key - else one search)
+            if not self.go_route(npc, ctx, goal, near=near, run=False, who=ROUTE.KEEPER, fallback_nodes=6000):
                 return self._stuck(npc, cr)
         if not self.arrived:
             r = self.move(npc, ctx, dt)
@@ -1679,7 +1701,22 @@ class Crowned(A.Action):
             hive = H.hives.get(cr.get("hive")) or {}
             gate = (hive.get("a") or {}).get("gate_out")
             self.bolting = True
-            ok = bool(gate) and math.dist(gate, npc.pos) < 90.0 and self.go(npc, ctx, gate, near=1.5, run=True, max_nodes=4000)
+            if gate and int(hive.get("gen", 1) or 1) >= 2:
+                # (v2) for the way out, leg by leg, as far as the doors let her: the crown's grip broken, she has no key -
+                # with them shut, to the first door between her and the gate
+                ok = False
+                if math.dist(gate, npc.pos) < max(90.0, float(hive.get("r", 44.0)) + 40.0):
+                    goal = gate
+                    try:
+                        if ROUTE.plan_route(H, hive, npc.pos, gate, who=ROUTE.CAPTIVE, near=1.5) is None:
+                            nd = ROUTE.nearest_door(H, hive, npc.pos, ROUTE.CAPTIVE, to=gate)
+                            goal = list(nd[0]) if nd is not None else None
+                    except Exception:
+                        errors.report("the Hollow: a thrall's bolt", who=npc.id)
+                        goal = None
+                    ok = bool(goal) and self.go_route(npc, ctx, goal, near=1.5, run=True, who=ROUTE.CAPTIVE, fallback_nodes=4000)
+            else:
+                ok = bool(gate) and math.dist(gate, npc.pos) < 90.0 and self.go(npc, ctx, gate, near=1.5, run=True, max_nodes=4000)
             if not ok:
                 self.bolting = False
                 kind, lo, hi = "freeze", 2.0, 4.0
@@ -1703,7 +1740,7 @@ class Crowned(A.Action):
         if k == "bolt":
             r = self.move(npc, ctx, dt)
             npc.anim = "run"
-            if r in ("arrived", "stuck"):
+            if r in ("arrived", "stuck", "door", "capsule"):
                 b["t"] = b["d"]
         else:
             npc.vel[0] = npc.vel[2] = 0.0

@@ -31,6 +31,7 @@ from ..ai import perception as P
 from ..items import items as I
 from ..life.memory import GAME_HOUR
 from . import ADULT, is_hollow, masked, target_ok, player_hidden, PEN_ROOM, pen_room
+from . import route as ROUTE
 
 L_TETHER = 4.2              # the tow tether's length (holds.TETHER_LEN)
 REACH = 1.6                 # arm's reach: the strip reflex, a Keeper's sting
@@ -859,11 +860,32 @@ class HollowAction(A.Action):
             npc.anim = "idle"
         return r
 
-    # -- the hive's levels: by way of its ramp -------------------------------------------------------------------
+    # -- the hive's levels: by way of its ramp (v1), leg by leg over its portal graph (v2) ----------------------------
     def route(self, npc, ctx, goal, near=0.0, run=False, max_nodes=5000):
-        """go() - by way of the hive's ramp when the goal is on another of its levels (a search straight at a goal under
-        the floor would wander all the level above it first)."""
+        """go() - in a v2 hive (gen 2) leg by leg over the plan's portal graph (route.py: each leg a small search with its
+        own budget) whenever either end is below the surface; in a v1 hive by way of its ramp when the goal is on its
+        other level (a search straight at a goal under the floor would wander all the level above it first).  No route
+        (no plan meta yet, no way): go() with the caller's budget, as before."""
         self.via = []
+        self.leg_cur = None
+        hive = getattr(self, "hive", None)
+        if goal is not None and hive is not None and int(hive.get("gen", 1) or 1) >= 2:
+            legs = None
+            try:
+                legs = ROUTE.plan_route(getattr(self, "H", None), hive, npc.pos, goal, who=ROUTE.KEEPER, near=near,
+                                        first_nodes=max_nodes)
+            except Exception:
+                errors.report("the Hollow: planning a route", who=getattr(npc, "id", None))
+            if legs:
+                self.via_run, self.via_nodes = run, max_nodes
+                # (a walk's own time: an action's limit for getting there stretches to it - a v2 hive's walks are long;
+                # planned again toward the same place, the time it was given stands)
+                rg = getattr(self, "route_goal", None)
+                if rg is None or math.dist(rg, goal[:3]) > 4.0:
+                    self.route_goal = tuple(float(v) for v in goal[:3])
+                    self.route_by = self.t + route_eta(npc, legs, run)
+                return self._leg_go(npc, ctx, list(legs))
+            return self.go(npc, ctx, goal, near=near, run=run, max_nodes=max_nodes)
         legs = self._ramp_legs(npc, goal) if goal is not None else None
         if legs:
             self.via = legs[1:] + [(tuple(int(math.floor(v)) for v in goal), near)]
@@ -871,9 +893,37 @@ class HollowAction(A.Action):
             return self.go(npc, ctx, legs[0][0], near=legs[0][1], run=run, max_nodes=max_nodes)
         return self.go(npc, ctx, goal, near=near, run=run, max_nodes=max_nodes)
 
+    def go(self, npc, ctx, goal, near=0.0, run=False, max_nodes=5000):
+        leg = getattr(self, "leg_cur", None)
+        if leg is not None and (goal is None or tuple(int(math.floor(v)) for v in goal[:3]) != leg.cell):
+            self.leg_cur = None                     # (a walk of its own: the v2 route it was on is given up)
+            self.via = []
+        return A.Action.go(self, npc, ctx, goal, near=near, run=run, max_nodes=max_nodes)
+
+    def over(self, limit):
+        """Past the action's own time limit for a walk (seconds since it began): `limit`, or - on a v2 route - the time
+        the route itself takes this walker, whichever is later (never more than six times the limit)."""
+        return self.t > min(max(limit, getattr(self, "route_by", 0.0)), limit * 6.0)
+
+    def _leg_go(self, npc, ctx, legs):
+        """On to the next of a v2 route's legs (the rest kept in via); False when its search fails at once."""
+        while legs:
+            leg = legs.pop(0)
+            self.leg_cur = leg
+            self.via = legs
+            if leg.kind == "capsule":
+                continue                            # (a Throatway trip: the hive's people walk instead until ECONOMY rides)
+            if self.go(npc, ctx, leg.cell, near=leg.near, run=getattr(self, "via_run", False), max_nodes=leg.max_nodes):
+                return True
+            ROUTE.note_leg(self.H, self.hive, leg.pair, False)
+            self.via = []
+            self.leg_cur = None
+            return False
+        return True
+
     def _ramp_legs(self, npc, goal):
         """The ramp's ends to pass, when the goal is on the hive's other level (its deck below, its courtyard - or anywhere
-        outside it - above)."""
+        outside it - above).  (v1 hives.)"""
         H, hive = getattr(self, "H", None), getattr(self, "hive", None)
         if hive is None:
             return None
@@ -896,6 +946,23 @@ class HollowAction(A.Action):
 
     def move(self, npc, ctx, dt):
         r = A.Action.move(self, npc, ctx, dt)
+        leg = getattr(self, "leg_cur", None)
+        if leg is not None:
+            # a v2 route: the next leg in the same tick (no stop between them); a failed leg counted against its segments
+            if r == "stuck":
+                ROUTE.note_leg(self.H, self.hive, leg.pair, False)
+                self.via = []
+                self.leg_cur = None
+                return r
+            if r != "arrived":
+                return r
+            ROUTE.note_leg(self.H, self.hive, leg.pair, True)
+            if not self.via:
+                self.leg_cur = None
+                return r
+            if not self._leg_go(npc, ctx, list(self.via)):
+                return "stuck"
+            return "moving"
         if r == "arrived" and getattr(self, "via", None):
             c, near = self.via.pop(0)
             if not self.go(npc, ctx, c, near=near, run=getattr(self, "via_run", False), max_nodes=getattr(self, "via_nodes", 5000)):
@@ -986,6 +1053,20 @@ class HollowAction(A.Action):
         return "moving"
 
 
+def route_eta(npc, legs, run=False):
+    """How long a v2 route's walk takes this walker (s): its legs' lengths, a fifth over for the turns, at its pace, and a
+    margin."""
+    d, prev = 0.0, npc.pos
+    for leg in legs:
+        d += math.dist(prev, leg.cell) * 1.2
+        prev = leg.cell
+    try:
+        sp = float(npc.walk_speed()) * (2.0 if run else 1.0)
+    except Exception:
+        sp = 1.35
+    return d / max(0.4, sp) + 15.0
+
+
 # ---------------------------------------------------------------------- standing at a post
 @A.register
 class HollowPost(HollowAction):
@@ -1022,7 +1103,7 @@ class HollowPost(HollowAction):
                 f = self.kw.get("face")
                 if f:
                     self.face(npc, f)
-            elif r == "stuck" or self.t > 90.0:
+            elif r == "stuck" or self.over(90.0):
                 return "fail"
             return "run"
         self.stay += dt
@@ -1106,7 +1187,15 @@ class HollowPatrol(HollowAction):
     group = "work"
 
     def begin(self, npc, ctx):
-        self.pts = [p for p in (self.hive.get("a") or {}).get("patrol") or () if p]
+        a = self.hive.get("a") or {}
+        self.pts = [p for p in a.get("patrol") or () if p]
+        if a.get("patrols") and int(self.hive.get("gen", 1) or 1) >= 2:
+            # (v2) the round of its own deck - where its home is: the surface's, deck 1's halls, the ring of deck 2 or 3;
+            # one that went down to an alarm walks back up to it
+            dk = ROUTE.deck_of(self.hive, home_cell(self.hive, npc))
+            pts = a["patrols"][dk] if 0 <= dk < len(a["patrols"]) else None
+            if pts:
+                self.pts = [p for p in pts if p]
         if not self.pts:
             return False
         self.i = min(range(len(self.pts)), key=lambda k: hd(npc.pos, centre(self.pts[k])))
@@ -1298,7 +1387,7 @@ class HollowSubdue(HollowAction):
                                   max_nodes=4000 if self.kw.get("known") else 1500):   # (into a house from a field)
                     return "fail"
             self.walk(npc, ctx, dt, run=d > 5.0 or her.anim == "run")
-            return "fail" if self.t > 45.0 else "run"
+            return "fail" if self.over(45.0) else "run"
         self.mover = None
         self.stand(npc)
         self.face(npc, tp)
@@ -1413,7 +1502,7 @@ class HollowLead(HollowAction):
             r = self.walk(npc, ctx, dt)
             if r == "stuck":
                 return "fail"
-            return "fail" if self.t > 120.0 else "run"
+            return "fail" if self.over(120.0) else "run"
         self.mover = None
         self.stand(npc)
         self.face(npc, her.pos)
@@ -1531,7 +1620,8 @@ class HollowLead(HollowAction):
     def _post_order(self, npc, ctx, her):
         orders = self.hive.setdefault("orders", [])
         if not any(o.get("id") == her.id for o in orders):
-            orders.append({"id": her.id, "to": "maw", "why": "intake", "t": round(ctx.now(), 1), "holder": npc.id})
+            now = round(ctx.now(), 1)
+            orders.append({"id": her.id, "to": "maw", "why": "intake", "t": now, "t0": now, "holder": npc.id})
 
     # -- the walk ----------------------------------------------------------------------------------------------------
     def stop(self, npc, ctx):
@@ -1540,8 +1630,12 @@ class HollowLead(HollowAction):
         if pen is not None:
             lock_pen(ctx, pen)
 
+    def _keep_claim(self, npc, ctx):
+        pass
+
     def step(self, npc, ctx, dt):
         self.t += dt
+        self._keep_claim(npc, ctx)
         if self.phase == "exit":
             r = self.walk(npc, ctx, dt)
             if r in ("arrived", "stuck") or self.t > 60.0:
@@ -1606,7 +1700,9 @@ class HollowLead(HollowAction):
         br = ctx.brains.get(her.id)
         led = br is not None and br.current is not None and not sling
         far = d > L * 0.9 or abs(her.pos[1] - (self.trail[-1][1] if self.trail else her.pos[1])) > 3.5
-        if far and mv < 0.02 and (not led or d > L + 2.5):
+        # (led, she is drawn only once it waits for her - past L + 0.9 - and she has not moved: caught on a device's
+        # parts, a step, a jamb, with the cord short of its hard limit, nobody would move again)
+        if far and mv < 0.02 and (not led or d > L + 0.9):
             self.still_t = getattr(self, "still_t", 0.0) + dt
             if self.still_t > (0.4 if not led else 1.5):
                 self._drag(ctx, her, L)
@@ -1824,6 +1920,17 @@ class HollowOrder(HollowLead):
         o["bt"] = round(ctx.now(), 1)
         return True
 
+    def _keep_claim(self, npc, ctx):
+        """Its claim on the order kept fresh while it works on it: a fetch and a lead across a v2 hive outlast the 90 s
+        a claim holds - never a second Keeper sent after her meanwhile."""
+        now = ctx.now()
+        if now - getattr(self, "claim_t", -1e9) < 10.0:
+            return
+        self.claim_t = now
+        for o in self.hive.get("orders") or ():
+            if o.get("id") == getattr(self, "tid", None) and o.get("by") == npc.id:
+                o["bt"] = round(now, 1)
+
     def stop(self, npc, ctx):
         if getattr(self, "hive", None) is not None and getattr(self, "phase", None) == "fetch":
             for o in self.hive.get("orders") or ():
@@ -1943,7 +2050,7 @@ class HollowFeed(HollowAction):
 
     def step(self, npc, ctx, dt):
         self.t += dt
-        if self.t > 150.0:
+        if self.over(150.0):
             return "fail"
         if self.phase == "vine":
             r = self.walk(npc, ctx, dt)
@@ -2031,7 +2138,7 @@ class HollowTend(HollowAction):
         self.t += dt
         if self.phase == "go":
             r = self.walk(npc, ctx, dt)
-            if r == "stuck" or self.t > 90.0:
+            if r == "stuck" or self.over(90.0):
                 return "fail"
             if r != "arrived":
                 return "run"
@@ -2118,7 +2225,7 @@ class HollowHaul(HollowAction):
 
     def step(self, npc, ctx, dt):
         self.t += dt
-        if self.t > 90.0:
+        if self.over(90.0):
             return "fail"
         if self.item:
             e = ctx.s.entities.items.get(self.item)
@@ -2197,17 +2304,27 @@ class HollowDeposit(HollowAction):
         h = hv(npc)
         if not h.get("haul") and not h.get("haul_money"):
             return False
-        vaults = [c for c in (self.hive.get("a") or {}).get("vaults") or () if c]
+        a = self.hive.get("a") or {}
+        vaults = [c for c in a.get("vaults") or () if c]
         if not vaults:
             deposit(self.H, npc, self.hive)
             return False
-        self.vault = min(vaults, key=lambda c: hd(npc.pos, centre(c)) + abs(npc.pos[1] - c[1]) * 2)
-        cell = nav.nearest_standable(ctx.world, self.vault[0], self.vault[1], self.vault[2], 2) or self.vault
+        # (v2: every deck's gullet takes goods for the vaults - deck 1's beside them, the others' by the Throatway - so the
+        # nearest gullet's stand serves as well as the Vault Hall up in the Masks' wing)
+        spots = [(c, nav.nearest_standable(ctx.world, c[0], c[1], c[2], 2) or c) for c in vaults]
+        spots += [(g["s"], g["s"]) for g in a.get("gullets") or () if g.get("s")]
+        self.vault, cell = min(spots, key=lambda sc: hd(npc.pos, centre(sc[0])) + abs(npc.pos[1] - sc[0][1]) * 2)
+        self.gullets = [g["s"] for g in a.get("gullets") or () if g.get("s")]
         return self.route(npc, ctx, cell, near=1.2, max_nodes=4000)
+
+    def _there(self, npc):
+        if near_vault(self.hive, npc.pos, 2.6):
+            return True
+        return any(abs(c[1] - npc.pos[1]) < 2.0 and hd(npc.pos, centre(c)) <= 1.8 for c in getattr(self, "gullets", ()) or ())
 
     def step(self, npc, ctx, dt):
         self.t += dt
-        if near_vault(self.hive, npc.pos, 2.6):
+        if self._there(npc):
             self.stand(npc)
             deposit(self.H, npc, self.hive)
             npc.held = None
@@ -2217,7 +2334,7 @@ class HollowDeposit(HollowAction):
             deposit(self.H, npc, self.hive)
             npc.held = None
             return "done"
-        return "fail" if r == "stuck" or self.t > 120.0 else "run"
+        return "fail" if r == "stuck" or self.over(120.0) else "run"
 
 
 # ---------------------------------------------------------------------- the strip reflex, walked over to
@@ -2283,7 +2400,7 @@ class HollowRest(HollowAction):
         self.t += dt
         if self.phase == "go":
             r = self.walk(npc, ctx, dt)
-            if r == "stuck" or self.t > 120.0:
+            if r == "stuck" or self.over(120.0):
                 return "fail"
             if r == "arrived":
                 self.phase = "rest"
@@ -3163,7 +3280,7 @@ class HollowConverge(HollowAction):
             r = self.walk(npc, ctx, dt, run=True)
             if r == "arrived":
                 self.phase = "look"
-            elif r == "stuck" or self.t > 60.0:
+            elif r == "stuck" or self.over(60.0):
                 return "fail"
             return "run"
         self.stand(npc)
