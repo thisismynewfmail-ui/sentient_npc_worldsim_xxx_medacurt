@@ -243,7 +243,14 @@ def row(kind):
     return got
 
 
+_SCOPE = {}                         # id(hive) -> what one settle computes once (its device list, what the hive makes,
+                                    # its caps, perfusion after the rationing): valid only inside that settle
+
+
 def _devs(hive):
+    sc = _SCOPE.get(id(hive))
+    if sc is not None:
+        return sc["devs"]
     out = []
     for dev in (hive.get("devices") or {}).values():
         sp = row(dev.get("kind"))
@@ -418,6 +425,9 @@ def stock_of(hive, res):
 
 def caps(hive):
     """Every stock's cap: the base (the Vault Hall's 99 for the goods) plus what the built devices bank (stores)."""
+    sc = _SCOPE.get(id(hive))
+    if sc is not None and "caps" in sc:
+        return sc["caps"]
     out = dict(BASE_CAP)
     out["water"] = WATER_CAP0
     for dev, sp in _devs(hive):
@@ -425,6 +435,8 @@ def caps(hive):
             continue
         for res, n in sp["stores"].items():
             out[res] = out.get(res, 0.0) + _fin(n)
+    if sc is not None:
+        sc["caps"] = out
     return out
 
 
@@ -614,17 +626,32 @@ def mult(hive, dev, sp=None, occ=None):
 
 
 def _perfusion(hive, occ=None):
-    """clamp(S["haem"] / the flesh devices' two days of perfusion); 0.5 (a factor of 1.0) while no Orrery is built."""
+    """clamp(S["haem"] / the flesh devices' two days of perfusion); 0.5 (a factor of 1.0) while no Orrery is built.
+    Inside a settle it is read once, after the rationing (step 4: the multipliers)."""
+    sc = _SCOPE.get(id(hive))
+    if sc is not None and "perf" in sc:
+        return sc["perf"]
     if not _modelled(hive, "haem"):
-        return 0.5
-    if occ is None:
-        occ = {dev["id"]: [None] * sum(1 for o in dev.get("occ") or () if o) for dev in (hive.get("devices") or {}).values()}
-    need = _haem_need_2d(hive, occ)
-    return 1.0 if need <= 0 else clamp(stock_of(hive, "haem") / need)
+        v = 0.5
+    else:
+        if occ is None:
+            occ = {dev["id"]: [None] * sum(1 for o in dev.get("occ") or () if o)
+                   for dev in (hive.get("devices") or {}).values()}
+        need = _haem_need_2d(hive, occ)
+        v = 1.0 if need <= 0 else clamp(stock_of(hive, "haem") / need)
+    if sc is not None and sc.get("after_stocks"):
+        sc["perf"] = v
+    return v
 
 
 def _modelled(hive, res):
     """A resource some built device of the hive makes (else its line stays where the hive was founded)."""
+    sc = _SCOPE.get(id(hive))
+    if sc is not None:
+        made_set = sc.get("made")
+        if made_set is None:
+            made_set = sc["made"] = {r for dev, sp in sc["devs"] if not dev.get("broken") for r in sp["makes"]}
+        return res in made_set
     for dev, sp in _devs(hive):
         if not dev.get("broken") and res in sp["makes"]:
             return True
@@ -1351,10 +1378,19 @@ def settle(H, hive, dtc, now):
     now = _fin(now, _fin(eco.get("t"), 0.0))
     occ = occupancy(H, hive)
     devs = _devs(hive)
+    _SCOPE[id(hive)] = sc = {"devs": devs}
+    try:
+        return _settle(H, hive, eco, occ, devs, sc, h, now)
+    finally:
+        _SCOPE.pop(id(hive), None)
+
+
+def _settle(H, hive, eco, occ, devs, sc, h, now):
     _refresh_tags(hive, now)
     power_settle(H, hive, occ, h, now, devs)
     lines_settle(H, hive, occ, h, now, devs)
     stocks_settle(H, hive, occ, h, now, devs)
+    sc["after_stocks"] = True
     for dev, sp in devs:
         dev["mx"] = round(mult(hive, dev, sp, occ), 4)
     _adapt(H, hive, occ, h, devs)
