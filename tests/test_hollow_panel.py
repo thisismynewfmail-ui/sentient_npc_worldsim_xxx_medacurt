@@ -2602,11 +2602,64 @@ def sec_phrases():
     check(res["code"] == "cooldown" and 59.0 <= res["need"] <= 60.0, "phrases: 60 clock s before the next (%s)" % res)
     res = go(H, conn, t="hdev_act", pos=pos, a="speak", slot=0, arg="Let me out", rid=3)
     check(res["code"] == "bad", "phrases: words not on the list are a bad argument")
+    # the cooldown is the device's (2.14), not the place's: her neighbour is not spoken to in the same second
+    n1 = r.women[("tk_lab", 1)]
+    open_panel(H, conn, dev, focus=1, tab="held")
+    res = go(H, conn, t="hdev_act", pos=pos, a="speak", slot=1, arg="name", rid=4)
+    check(res["code"] == "cooldown" and n1.d["ahold"].get("phrase_ev") is None,
+          "phrases: 60 clock s at the device - the woman beside her in the same second -> cooldown (%s)" % res["code"])
+    H.s.clock.t += P.PHRASE_CD
+    res = go(H, conn, t="hdev_act", pos=pos, a="speak", slot=1, arg="name", rid=5)
+    check(res["code"] == "ok" and n1.d["ahold"].get("phrase_ev") == "name", "phrases: ... and a minute later she hears")
+    open_panel(H, conn, dev, focus=0, tab="held")
     codes = [go(H, conn, t="hdev_act", pos=pos, a="tap", slot=0, arg="hope", rid=10 + i)["code"] for i in range(2)]
-    P.tick_live(r.D, force=True)
-    res = go(H, conn, t="hdev_act", pos=pos, a="tap", slot=0, arg="hope", rid=13)
-    check(codes == ["ok", "ok"] and res["code"] == "stale" and n.d["ahold"].get("tap_ev") == "hope",
-          "taps: at most its cap a game hour, then not offered")
+    check(codes == ["ok", "cooldown"] and n.d["ahold"].get("tap_ev") == "hope",
+          "taps: the table gave no cooldown - the framework's 60 clock s holds (%s)" % codes)
+    C = P.compiled("tk_lab")
+    check((C.verbs["tap"].cd, C.verbs["tap"].cap_gh, C.verbs["speak"].cd, C.verbs["speak"].cap_gh) == (60.0, 2, 60.0, 6),
+          "phrases: every phrase and tap verb gets CONTROLS 2.14's 60 clock s and 6 a game hour, a stricter table keeps "
+          "its own (the tap's cap of 2)")
+
+    # a verb's hourly cap (here a care verb's, with no cooldown): at most its cap a game hour, then not offered
+    class Capd(DV.Kind):
+        kind = "tk_capd"
+        label = "Test Lamps"
+        slots = 1
+
+        def st0(self, dev):
+            return {"on": True}
+
+        def exposure(self, H, hive, dev, slot, n, sm):
+            return {}
+
+        def do_calm(self, H, hive, dev, slot, arg, by, conn):
+            dev["st"]["calm"] = dev["st"].get("calm", 0) + 1
+            return None
+    Capd.controls = P.Controls(verbs=[P.Verb("calm", "care", label="Dim the lamps", cap_gh=2),
+                                      P.Verb("murmur", "care", on="slot", label="Murmur", fx="phrase",
+                                             arg=P.ArgSpec.keys("help")),
+                                      P.Verb("hush", "care", on="slot", label="Hush", fx="phrase", cd=120.0,
+                                             cap_gh=3, arg=P.ArgSpec.keys("hold"))])
+    Cc = P.compile_controls(Capd, write_spec=False)
+    DV.KINDS["tk_capd"] = Capd()
+    try:
+        r2 = Rig(kinds=("tk_capd",))
+        dc = r2.dev["tk_capd"]
+        r2.near(dc)
+        open_panel(r2.H, conn, dc, tab="held")
+        codes = [go(r2.H, conn, t="hdev_act", pos=list(dc["a"]), a="calm", rid=20 + i)["code"] for i in range(2)]
+        m = open_panel(r2.H, conn, dc, tab="held")
+        res = go(r2.H, conn, t="hdev_act", pos=list(dc["a"]), a="calm", rid=23)
+        r2.H.s.clock.t += GH + 1
+        m2 = open_panel(r2.H, conn, dc, tab="held")
+        check(codes == ["ok", "ok"] and res["code"] == "stale" and m["vals"]["a.calm"]["why"] == T.WHY["cap"]
+              and m2["vals"]["a.calm"]["en"] and dc["st"]["calm"] == 2,
+              "caps: at most its cap a game hour, then not offered until the hour has passed")
+        check((Cc.verbs["murmur"].cd, Cc.verbs["murmur"].cap_gh, Cc.verbs["hush"].cd, Cc.verbs["hush"].cap_gh)
+              == (60.0, 6, 120.0, 3), "phrases: a phrase verb with no limits of its own gets 60 s and 6 a game hour; "
+              "a stricter one keeps its 120 s and 3")
+    finally:
+        DV.KINDS.pop("tk_capd", None)
     del H.s.npcs.active[n.id]
     m = open_panel(H, conn, dev, focus=0, tab="held")
     check(m["vals"]["a.speak"]["en"] is False and m["vals"]["a.speak"]["why"] == "She is beyond your sight.",

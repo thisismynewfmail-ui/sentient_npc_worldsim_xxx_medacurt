@@ -72,6 +72,8 @@ SPEC_MAX = 16384              # bytes of the largest spec (CONTROLS 2.6)
 LIVE_MAX = 1536               # bytes of a live message
 HOLD_MIN, HOLD_MAX = 0.5, 5.0     # real s of a hold-to-confirm
 OVERRIDE_HOLD = 3.0
+PHRASE_CD = 60.0              # clock s between two phrases (or taps) of one verb at one device (CONTROLS 2.14)
+PHRASE_CAP = 6                # phrases (or taps) of one verb at one device a game hour (CONTROLS 2.14)
 OV_OPEN_HOLD, OV_PUSH_HOLD = 1.0, 3.0
 FUSE_S = 5.0                  # clock s of the overload's fuse
 OV_FOUND = 0.05               # an open governor housing found by the hive's service
@@ -1300,6 +1302,10 @@ def _compile(cls, t, kind, holds, legacy=False):
                     or not set(vb.arg.data) <= set(keys):
                 _fail(kind, where + ".arg", "ArgSpec.keys of panel_text's %s" % ("PHRASES" if vb.fx == "phrase" else "TAPS"))
             vb.world = True
+            # CONTROLS 2.14's limits for every phrase and tap, a table may only be stricter: 60 clock s at the device
+            # (whichever place: _cd_key), at most 6 a game hour
+            vb.cd = max(vb.cd, PHRASE_CD)
+            vb.cap_gh = PHRASE_CAP if vb.cap_gh is None else min(vb.cap_gh, PHRASE_CAP)
         if vb.gives is not None:
             if vb.cls != "loot":
                 _fail(kind, where + ".gives", "only a loot verb gives an item")
@@ -2618,10 +2624,16 @@ def why_not(c, vb, place=None):
     return None
 
 
+def _cd_key(dev, vb, place):
+    """A cooldown's key (CONTROLS 3.2: per device and place; a phrase or a tap per device - 2.14 - so the women of
+    one device are not spoken to one after another in the same second)."""
+    return (dev.get("id"), vb.v, None if vb.fx in ("phrase", "tap") else place)
+
+
 def _cd_left(c, vb, place):
     if c.D is None or not vb.cd:
         return 0.0
-    until = _rt(c.D).cd.get((c.dev.get("id"), vb.v, place))
+    until = _rt(c.D).cd.get(_cd_key(c.dev, vb, place))
     return max(0.0, float(until) - c.now) if _fin(until) else 0.0
 
 
@@ -3798,7 +3810,7 @@ def _run(D, conn, cell, hive, dev, k, C, a, place, arg, rid):
         _give(D, conn, c, extra["items"])
     now = c.now
     if vb is not None and vb.cd:
-        rt.cd[(dev.get("id"), a, place)] = now + vb.cd
+        rt.cd[_cd_key(dev, vb, place)] = now + vb.cd
     if vb is not None and vb.cap_gh:
         rt.cap.setdefault((dev.get("id"), a), collections.deque()).append(now)
     if use is not None:
