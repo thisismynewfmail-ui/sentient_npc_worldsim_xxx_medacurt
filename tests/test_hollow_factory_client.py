@@ -456,6 +456,9 @@ out.steady = G(() => {
     tm[k] = { t: 0, n: 0 };
     K.frame = function (D2, dev, v, f) { const t0 = realNow(); try { return f0.call(this, D2, dev, v, f); } finally { tm[k].t += realNow() - t0; tm[k].n++; } };
   }
+  // (the wrapped frames warmed first - the wrappers are new code, and so is the call into the kinds' frames through them)
+  for (let i = 0; i < 300; i++) { n++; if (i % 90 === 89) flip(false); move(n); advance(1 / 60); D.update(1 / 60, cam); }
+  for (const k of ALL) { tm[k].t = 0; tm[k].n = 0; }
   for (let i = 0; i < 600; i++) { n++; if (i % 90 === 89) flip(false); move(n); advance(1 / 60); D.update(1 / 60, cam); }
   const frameMs = {};
   for (const k of ALL) { frameMs[k] = tm[k].n ? +(tm[k].t / tm[k].n).toFixed(4) : null; kindDef(k).frame = orig[k]; }
