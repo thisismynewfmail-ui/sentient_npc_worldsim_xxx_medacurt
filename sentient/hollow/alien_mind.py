@@ -40,13 +40,19 @@ VAT_BG = GAME_DAY * 0.25    # a worn Mask at home out of the world has a new fac
 LURE_EVENING = (17.0, 22.0)
 # (v2) which of the Cantor's orders a free Keeper takes in a v2 hive: its halls lie far apart and a fetch and a lead take
 # minutes, so "the nearest captive first" (v1's rule) leaves a far order waiting for good behind the ones that keep coming
-# near.  An order counts ORDER_DECK metres farther a deck between them and ORDER_AGE metres nearer a second it has waited
-# (so none waits for good); the vital floor's ("failing") come first, a recovery's a little sooner, and setting someone
-# on show in the gallery waits behind the hive's work.  (The crews to keep up with a v2 hive's orders - Keepers per deck,
-# the Throatway's handoffs - are ECONOMY 6.4's, castes v2.)
+# near.  The vital floor's orders ("failing": her body failing in a device, to recovery - boundary 4) come before every
+# other, always, whatever the others have waited.  Among the rest - and among the floor's own - an order counts
+# ORDER_DECK metres farther a deck between them and ORDER_AGE metres nearer a second it has waited since it was first
+# posted ("t0": the floor renews a failing order's "t" each time it asks again, never "t0"), at most ORDER_AGE_MAX
+# seconds' worth - enough for any order waiting that long to come before every fresh one of its class (a hive's spread of
+# distance, decks and class is under 500 m), so none waits for good; a recovery's a little sooner, and setting someone on
+# show in the gallery waits behind the hive's work.  (The crews to keep up with a v2 hive's orders - Keepers per deck, the
+# Throatway's handoffs - are ECONOMY 6.4's, castes v2.)
 ORDER_DECK = 30.0
 ORDER_AGE = 1.0
-ORDER_CLASS = {"failing": -600.0, "drained": -30.0, "leached": -30.0, "voiceless": -30.0, "spent": -30.0, "gallery": 150.0}
+ORDER_AGE_MAX = 600.0
+ORDER_FIRST = ("failing",)
+ORDER_CLASS = {"drained": -30.0, "leached": -30.0, "voiceless": -30.0, "spent": -30.0, "gallery": 150.0}
 
 
 # ====================================================================== the nerves
@@ -478,11 +484,15 @@ def _keeper(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
         if holder and holder != o.get("holder") and holder != n.id and holder in ctx.active:
             continue                                # (someone else has her on a tether already)
         d = AA.hd(her.pos, n.pos)
-        key = d
+        key = (0, d)                                # (v1: the nearest captive first)
         if v2:
-            key += ORDER_DECK * abs(H.deck_of(hive, her.pos) - H.deck_of(hive, n.pos))
-            key -= ORDER_AGE * max(0.0, now - float(o.get("t", now) or now))
-            key += ORDER_CLASS.get(o.get("why"), 0.0)
+            t0 = o.get("t0")
+            if t0 is None:
+                t0 = o["t0"] = float(o.get("t", now) or now)       # (first posted: ask() renews "t", never "t0")
+            age = min(ORDER_AGE_MAX, max(0.0, now - float(t0)))
+            key = (0 if o.get("why") in ORDER_FIRST else 1,
+                   d + ORDER_DECK * abs(H.deck_of(hive, her.pos) - H.deck_of(hive, n.pos)) - ORDER_AGE * age
+                   + ORDER_CLASS.get(o.get("why"), 0.0))
         if best is None or key < best[0]:
             best = (key, d, o)
     if best is not None:

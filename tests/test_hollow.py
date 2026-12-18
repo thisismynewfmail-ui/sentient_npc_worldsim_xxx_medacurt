@@ -366,6 +366,39 @@ def v2_world(s, conn, ws, h, B, nav):
                 for yy in (c[1], c[1] + 1):
                     if w.get(c[0], yy, c[2]) == B.bid("hollow_door"):
                         w.set(c[0], yy, c[2], B.bid("hollow_door"), (w.get_meta(c[0], yy, c[2]) & ~4) | B.DOOR_LOCKED, ("hollow", "test"))
+        # the seal-doors broken (their blocks gone - the player's pickaxe - their sap NOT slack): no door to anyone now (the
+        # gate's rule, "broken, or never there: the way out is open", moved inward: layout.md 19.4).  The router reads it
+        # from the world at once (no cache cleared here), and she runs up the decks to the gate
+        kept = {}
+        for d in seal:
+            for c in d["cells"]:
+                for yy in (c[1], c[1] + 1):
+                    if w.get(c[0], yy, c[2]) == B.bid("hollow_door"):
+                        kept[(c[0], yy, c[2])] = w.get_meta(c[0], yy, c[2])
+        her.pos = [st3[0] + 0.5, st3[1] + 0.01, st3[2] + 0.5]
+        her.vel = [0.0, 0.0, 0.0]
+        her.d.pop("hollow_gate", None)
+        shut_lg = RT.plan_route(H, h, her.pos, gi, who=RT.CAPTIVE, near=1.5)
+        for cc in kept:
+            w.set(cc[0], cc[1], cc[2], 0, 0, ("hollow", "test"))
+        try:
+            br_lg = RT.plan_route(H, h, her.pos, gi, who=RT.CAPTIVE, near=1.5)
+            br_nd = RT.nearest_door(H, h, her.pos, RT.CAPTIVE, to=gi)
+            act = CM.HollowEscape(mode="away")
+            act.interruptible = False
+            oke = br.switch(act, mgr) if br is not None else False
+            t_b = until(s, 3600, lambda: math.dist(her.pos, [gi[0] + 0.5, gi[1], gi[2] + 0.5]) < 3.0 or br.current is not act)
+            check(oke and shut_lg is None and br_lg and br_nd is None and
+                  math.dist(her.pos, [gi[0] + 0.5, gi[1], gi[2] + 0.5]) < 3.0,
+                  "the seal-doors broken, not slack (%d blocks gone): her way out read from the world at once (shut: %s; "
+                  "broken: %s legs, no door left to pound on: %s) - she runs up the decks to the gate (at %s, after %s s)"
+                  % (len(kept), shut_lg, len(br_lg) if br_lg else None, br_nd, [round(v, 1) for v in her.pos],
+                     None if t_b is None else round(t_b * 0.05, 1)))
+            if br is not None and br.current is act:
+                br.finish(mgr, interrupted=True)
+        finally:
+            for cc, m_ in kept.items():
+                w.set(cc[0], cc[1], cc[2], B.bid("hollow_door"), m_, ("hollow", "test"))
         h["units"] = away
     else:
         check(False, "a captive to try the way out (%s)" % (her,))
@@ -390,6 +423,8 @@ def v2_world(s, conn, ws, h, B, nav):
     p.pos = [h["x"] + 400.5, h["y"] + 40.0, h["z"] + 0.5]
     ticks(s, 60)
     lb = rooms["landing_d3"]["box"]
+    lc = g.world(((lb[0] + lb[3]) // 2, -36, (lb[2] + lb[5]) // 2))
+    load_round(s, lc[0], lc[2], r=3)            # (its chunks may have gone with the player - every 200 ticks: back first)
     land = None
     for lx in range(lb[0], lb[3] + 1):
         for lz in range(lb[2], lb[5] + 1):
@@ -423,12 +458,24 @@ def v2_world(s, conn, ws, h, B, nav):
         H._activation(p)
     finally:
         HM.HIVE_EXTRA = extra0
-    came = [nid for d_, nid, pos_ in order if nid in mgr.active]
+    came = [(nid, pos_) for d_, nid, pos_ in order if nid in mgr.active]
     head = [nid for d_, nid, pos_ in order[:room]]
-    check(len(came) == room and all(deck_of_(nid) == 3 or (mgr.index.get(nid) or {}).get("hcaste") in resp for nid in came),
-          "... and with the world full but for %d places, those are deck 3's (%s; the order's head %s)"
-          % (room, [(deck_of_(nid), (mgr.index.get(nid) or {}).get("hcaste"), nid in head) for nid in came],
-             [(round(d_, 1), deck_of_(nid)) for d_, nid, pos_ in order[:room]]))
+    proom = g.room_at(p.pos)                    # (the player's hall: deck 3's landing)
+    seen3 = set((g.rooms.get(proom) or {}).get("sees") or ()) | {proom}
+
+    def why_(nid, pos_):
+        """(no deck penalty - layout.md 20.4: on the player's deck, a responder, or in a hall deck 3's landing sees -
+        the landings see each other up the column)"""
+        if RT.deck_of(h, pos_) == 3:
+            return "d3"
+        if (mgr.index.get(nid) or {}).get("hcaste") in resp:
+            return "responder"
+        return "seen" if g.room_at(pos_) in seen3 else None
+    check(len(came) == room and all(why_(nid, pos_) for nid, pos_ in came),
+          "... and with the world full but for %d places, those are deck 3's, its responders' or of a hall its landing "
+          "sees (from %s: %s; the order's head %s)"
+          % (room, proom, [(RT.deck_of(h, pos_), (mgr.index.get(nid) or {}).get("hcaste"), why_(nid, pos_), nid in head)
+                    for nid, pos_ in came], [(round(d_, 1), deck_of_(nid)) for d_, nid, pos_ in order[:room]]))
     ticks(s, 45)
     hp = [nid for nid in list(h.get("units") or ()) + list(h.get("captives") or ())]
     near = [nid for nid in hp if (mgr.index.get(nid) or {}).get("pos_valid")
@@ -493,6 +540,74 @@ def f6_spot(s, H, p, lm, G2, SITE):
     return best
 
 
+def keeper_orders():
+    """A free Keeper's choice among the Cantor's orders (alien_mind._keeper; no world: stand-ins for the hive's people).
+    In a v2 hive the vital floor's ("failing": to recovery, boundary 4) first, however long the others have waited and
+    however often the floor renewed its own; among the rest none waits for good (age counts from when it was first
+    posted); a v1 hive keeps the nearest first."""
+    from sentient.hollow import alien_mind as AM, alien_actions as AA
+
+    class Took(Exception):
+        pass
+
+    class P_:
+        def __init__(self, nid, pos):
+            self.id, self.pos, self.alive, self.d = nid, list(pos), True, {}
+
+    class Ctx_:
+        def __init__(self, people):
+            self.active = {q.id: q for q in people}
+
+    class H_:
+        def deck_of(self, hive, pos):
+            yl = pos[1] - hive["y"]
+            return 0 if yl >= -3 else 1 if yl >= -15 else 2 if yl >= -26 else 3
+
+        def inside(self, hive, pos, pad=0.0):
+            return True
+
+    keeper = P_("k1", (0.0, 51.0, 0.0))                      # deck 1
+    near20 = P_("fail", (20.0, 51.0, 0.0))
+    far60 = P_("rest", (60.0, 51.0, 0.0))
+    far150 = P_("old", (150.0, 51.0, 0.0))
+    near10 = P_("new", (10.0, 51.0, 0.0))
+
+    def pick(orders, people, now, gen=2):
+        hive = {"id": "h1", "gen": gen, "x": 0, "z": 0, "y": 64, "orders": orders}
+
+        def add(score, cls, text, **kw):
+            if cls is AA.HollowOrder:
+                raise Took(kw.get("target"))
+        try:
+            AM._keeper(H_(), Ctx_(people + [keeper]), keeper, hive, {}, {"obey": 0.5, "tend": 0.5}, None, {"loose": []},
+                       True, now, add, None, None)
+        except Took as e:
+            return e.args[0]
+        return None
+    now = 5000.0
+    rows = []
+    for age in (0, 300, 600, 700, 900, 1100):
+        # (the floor's order first posted long ago, renewed by ask() 10 s ago - and a routine one waiting `age`)
+        orders = [{"id": "rest", "to": "h1:loom:1", "why": "rested", "t": now - age},
+                  {"id": "fail", "to": "h1:cradle:1", "why": "failing", "t": now - 10.0, "t0": now - 1150.0}]
+        rows.append((age, pick(orders, [near20, far60], now)))
+        orders = [{"id": "rest", "to": "h1:loom:1", "why": "rested", "t": now - age},
+                  {"id": "fail", "to": "h1:cradle:1", "why": "failing", "t": now - 10.0}]
+        rows.append((age, pick(orders, [P_("fail", (120.0, 29.0, 0.0)), P_("rest", (5.0, 51.0, 0.0))], now)))
+    old_first = pick([{"id": "new", "to": "h1:loom:1", "why": "rested", "t": now - 5.0},
+                      {"id": "old", "to": "h1:loom:2", "why": "gallery", "t": now - 700.0}], [far150, near10], now)
+    fresh = pick([{"id": "new", "to": "h1:loom:1", "why": "rested", "t": now - 5.0},
+                  {"id": "old", "to": "h1:loom:2", "why": "gallery", "t": now - 60.0}], [far150, near10], now)
+    v1 = pick([{"id": "rest", "to": "h1:loom:1", "why": "rested", "t": now - 5.0},
+               {"id": "fail", "to": "h1:cradle:1", "why": "failing", "t": now - 5.0}], [near20, P_("rest", (8.0, 51.0, 0.0))],
+              now, gen=1)
+    check(all(t_ == "fail" for a_, t_ in rows) and old_first == "old" and fresh == "new" and v1 == "rest",
+          "the Keepers' orders in a v2 hive: the vital floor's first whatever the others have waited (0-1100 s) and "
+          "wherever she is (%s); none waits for good - a gallery order 150 m off waited 700 s comes before a fresh one 10 m "
+          "off (%s; waited 60 s: %s); a v1 hive keeps the nearest first (%s)"
+          % (sorted(set(t_ for a_, t_ in rows)), old_first, fresh, v1))
+
+
 def strings_of(path):
     """Every string literal in a Python file (docstrings and comments are not lines anyone says, but strings are)."""
     with open(path, "r", encoding="utf-8") as f:
@@ -549,6 +664,26 @@ def main():
                            "skinvat", "rest", "nexus"}, "every device kind is registered (%s)" % sorted(D.KINDS))
     check(HL.target_ok("f", 18.0) and not HL.target_ok("f", 17.9) and not HL.target_ok("m", 30) and not HL.target_ok("f", 30, False),
           "target_ok: adult women only (and only the living)")
+    # found.driven: a session ticked by its caller (a test, a tool: another thread than its loop's) is driven; a tick on
+    # its own loop's thread never is - not even the one under way when Session.stop() clears `running` from another
+    # thread (quitting), which must keep the loop's budgets and never wait on the worker holding the session's lock
+    import threading
+    from sentient.hollow import found as FD
+
+    class _Sess:
+        running, thread = False, None
+    fs = _Sess()
+    seen_ = {}
+    loop_ = threading.Thread(target=lambda: seen_.setdefault("loop", FD.driven(fs)))
+    fs.thread = loop_
+    loop_.start()
+    loop_.join()
+    never = _Sess()
+    check(seen_.get("loop") is False and FD.driven(fs) is True and FD.driven(never) is True,
+          "found.driven: the loop's own tick keeps its budgets though `running` was just cleared (%s); a caller's tick, "
+          "and a session whose loop never started, wait for the worker (%s, %s)"
+          % (seen_.get("loop"), FD.driven(fs), FD.driven(never)))
+    keeper_orders()
 
     data = tempfile.mkdtemp(prefix="hollow_")
     try:

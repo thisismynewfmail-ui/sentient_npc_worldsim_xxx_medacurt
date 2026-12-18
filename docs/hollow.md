@@ -317,11 +317,11 @@ walked cell + 4: 63-66), `escaped_r` (`max(140, r + 60)`), `half`, `doors` (a se
   (`found.pool_of`, warmed while the roll waits, retired at shutdown) - never the chunk pool, never quietly a thread:
   the meta and the writes are pickled both ways (`job.paths`, `H.found_log` say where each part ran). `found_hive()`
   runs the same job to its end at once (tests, tools). The session keeps the plan's meta alone (no grid). A session
-  ticked by its caller - a test or a tool, its own loop stopped (`found.driven`: `Session.running` false) - has no tick
-  to keep on time: there a job runs as far as it goes each tick and waits for its worker, a far hive's restore is
-  waited for and the stamp queue is done in the tick, so a hive grows two ticks after its job begins, the same ticks
-  every run, however fast the worker is (its work still runs in the worker process). The game's own loop keeps every
-  budget.
+  ticked by its caller - a test or a tool, its own loop stopped (`found.driven`: the tick runs on another thread than
+  the loop's, `Session.thread`) - has no tick to keep on time: there a job runs as far as it goes each tick and waits
+  for its worker, a far hive's restore is waited for and the stamp queue is done in the tick, so a hive grows two
+  ticks after its job begins, the same ticks every run, however fast the worker is (its work still runs in the worker
+  process). The game's own loop keeps every budget - also in the tick it is in when quitting stops it.
 * **Siting** (`site.candidates2`, `features_reason`, `check2`; layout.md 18) reads the plan's extent: rivers, lakes and
   ancient sites over the whole turned extent, roads only over the compound, other hives' extents, the floor at 51-105,
   and three natural blocks over every hall (`cover_iter`, the cover map). **F6 *Hive here*** goes through the same job
@@ -337,12 +337,18 @@ walked cell + 4: 63-66), `escaped_r` (`max(140, r + 60)`), `half`, `doors` (a se
   from the gate to deck 3 (30-40 legs) costs a few hundred nodes a leg where one search would cost thousands.
   `who = {"key", "slack_ok", "capsule", "age"}`: the hive's own walk through every door (`KEEPER`); a captive making for
   the way out through a seal-door only once it has gone slack (`CAPTIVE`, a "door" leg hers to force); a called walk
-  never through a door (`CALLED`). Three failures of a leg mark its pair of segments bad for 90 s; the cache (512 routes
-  a hive) is cleared when a door's state changes. `HollowAction.route` walks the hive's people leg by leg (the castes'
+  never through a shut door (`CALLED`). The doors are the plan's, their state the world's: a door the player has broken
+  (its blocks gone - the gate's rule "broken, or never there: the way out is open", moved inward) or one standing
+  unlocked is no door to anyone (`route.door_open`, nav's own rule: a cell a body stands in, no locked door in it; a
+  chunk not loaded or still to be stamped counts as shut). A keyless walker's plan reads the doors from the world each
+  time and the doors open to her are part of the cache's key (512 routes a hive), so a door broken, unlocked, locked
+  again or gone slack changes her routes at once; a seal-door broken also empties the hive's cache. Three failures of a
+  leg mark its pair of segments bad for 90 s. `HollowAction.route` walks the hive's people leg by leg (the castes'
   every walk; a walk's time limit stretches to its route's own time, `route_eta`); `route.LegWalk` does the same for a
-  captive's escape (with the doors shut, to the first seal-door between her and the gate - `nearest_door` - to pound on
-  it; a lost leg is planned again from where she stands), a crowned worker's walk to her seat and the vine, the thrall's bolt, a rescuer's walk in (through seal-doors
-  only with the sigil) and kin out searching for someone missing (as a rescuer walks). A captive's short walks - to a
+  captive's escape (with the doors shut, to the first seal-door between her and the gate - `nearest_door`, none while
+  she has a way through - to pound on it; a lost leg is planned again from where she stands), a crowned worker's walk
+  to her seat and the vine, the thrall's bolt, a rescuer's walk in (through seal-doors only with the sigil, or broken
+  ones) and kin out searching for someone missing (as a rescuer walks). A captive's short walks - to a
   bowl of gel, to the woman beside her, away from one of them, to someone from outside - stay her plain search with
   its small budget inside her segment or the next one (`route.near_segs`) and go leg by leg as a called walk farther
   (`LegWalk.go_short`). `route_time` and `legs` are ECONOMY's views of a route.
@@ -361,17 +367,20 @@ walked cell + 4: 63-66), `escaped_r` (`max(140, r + 60)`), `half`, `doors` (a se
   loose in it, an alarm are carried out only by those in it). `activation_order(p)` gives the order.
 * **Keepers' orders**: one Keeper to a captive (an order for her taken by another keeps every other order for her for
   it, and a Keeper renews its claim while it works on it); a led captive caught on a device's parts is drawn down the
-  holder's trail once it waits for her. In a v2 hive a free Keeper takes the order nearest it counting 30 m a deck
-  between them and 1 m less for every second the order has waited (none waits for good: v1's nearest-first rule left a
-  far one behind the near ones for ever); the vital floor's (`failing`) first, a recovery's a little sooner, a gallery
-  order behind the hive's work (`alien_mind.ORDER_*`; v1 hives keep nearest first). A medium v2 hive's three Keepers
-  carry about 1.5 orders a minute where its Cantor gives about 4: the crews per deck and the Throatway's handoffs that
-  keep up are castes v2's (ECONOMY 6.4). Sentinels walk the round, and guard the posts, of their own deck (their home's).
+  holder's trail once it waits for her. In a v2 hive a free Keeper takes the vital floor's orders (`failing`: to
+  recovery) before every other, always; among the rest (and among the floor's own) the order nearest it counting 30 m a
+  deck between them and 1 m less for every second the order has waited since it was first posted (`t0`: the floor
+  renews its own order's `t`, never `t0`), at most 600 s' worth - none waits for good (v1's nearest-first rule left a
+  far one behind the near ones for ever; any order waiting ~9 minutes comes before every fresh one of its class); a
+  recovery's a little sooner, a gallery order behind the hive's work (`alien_mind.ORDER_*`; v1 hives keep nearest
+  first). A medium v2 hive's three Keepers carry about 1.5 orders a minute where its Cantor gives about 4: the crews per
+  deck and the Throatway's handoffs that keep up are castes v2's (ECONOMY 6.4). Sentinels walk the round, and guard the
+  posts, of their own deck (their home's).
 * **Its doors never stand open**: the hive's walkers shut (and lock again) the doors they pass, across every leg of a
   route; a crowned worker's walk does too (the crown is the hive's key); and every few seconds while the player is
   near, the hive shuts and locks any seal-door or gate left standing open or unlocked with nobody in its doorway
   (`_doors_warden`: a walk cut short, a save made while one stood open) - but not one whose sap has gone slack
-  (`hive["doors"][id]["slack"]`).
+  (`hive["doors"][id]["slack"]`); a door broken stays broken (no door to anyone, above).
 
 ### The device framework (devices.py)
 

@@ -79,13 +79,22 @@ def prewarm(H):
             errors.report("the Hollow: warming its worker process")
 
 
+_NO = object()
+
+
 def driven(sess):
-    """Is the session ticked by its caller - a test, a tool - rather than by its own real-time loop (Session.running
-    False)?  Such a session has no tick to keep on time: founding waits for its worker and runs its slices to the end,
-    a restore is waited for, the stamp queue is done in the tick - so a hive grows, and its chunks stand, in the same
-    ticks however fast the worker and the machine are, and what follows in the world does not hang on them.  The game's
-    own loop (running) keeps every budget of layout.md 17.4."""
-    return getattr(sess, "running", True) is False
+    """Is the session ticked by its caller - a test, a tool - rather than by its own real-time loop?  Its tick then runs
+    on the caller's thread, never on the loop's (Session.thread; None: the loop never started).  Such a session has no
+    tick to keep on time: founding waits for its worker and runs its slices to the end, a restore is waited for, the
+    stamp queue is done in the tick - so a hive grows, and its chunks stand, in the same ticks however fast the worker
+    and the machine are, and what follows in the world does not hang on them.  The game's own loop keeps every budget of
+    layout.md 17.4 - also in the tick it is in when Session.stop() clears `running` from another thread (quitting: the
+    rest of that tick must not wait on the worker holding the session's lock), which is why this is the thread's
+    question and not `running`'s.  (A stand-in session without a loop thread: its `running` says.)"""
+    th = getattr(sess, "thread", _NO)
+    if th is _NO:
+        return getattr(sess, "running", True) is False
+    return th is None or threading.current_thread() is not th
 
 
 def idle_wait(sess):

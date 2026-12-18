@@ -201,9 +201,9 @@ def run_plan(size, doctrine, quick=False):
     deep3 = [st for (k_, st, did) in below if RT.deck_of(hive, st) == 3][:6]
     out_ = [RT.plan_route(H, hive, (st[0] + 0.5, st[1], st[2] + 0.5), gfar, who=kid) for st in deep3]
     check(not given and adult == len(below) and not fall and gate_kid and far_ok and deep3 and all(out_),
-          "%s: a 17.9-year-old walker gets no route into the hive (0 of %d stands below; 18.0: %d), no plain search in its "
+          "%s: a 17.9-year-old walker gets no route into the hive (%d of %d stands below; 18.0: %d), no plain search in its "
           "place either (the gate's inside refused too, the land 40 m off not), and one already inside only the way out (%d of "
-          "%d deck-3 stands)" % (tag, len(below), adult, sum(1 for o in out_ if o), len(deep3)))
+          "%d deck-3 stands)" % (tag, len(given), len(below), adult, sum(1 for o in out_ if o), len(deep3)))
     inside_legs = [lg.cell for o in out_ if o for lg in o if RT.inside(H, hive, lg.cell, 0.0)]
     check(all(o and not RT.inside(H, hive, o[-1].cell, RT.MINOR_PAD) for o in out_) and inside_legs,
           "%s: ... a way out that ends outside the hive's reach (+%.0f)" % (tag, RT.MINOR_PAD))

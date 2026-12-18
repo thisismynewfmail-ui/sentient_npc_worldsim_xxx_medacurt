@@ -1620,7 +1620,8 @@ class HollowLead(HollowAction):
     def _post_order(self, npc, ctx, her):
         orders = self.hive.setdefault("orders", [])
         if not any(o.get("id") == her.id for o in orders):
-            orders.append({"id": her.id, "to": "maw", "why": "intake", "t": round(ctx.now(), 1), "holder": npc.id})
+            now = round(ctx.now(), 1)
+            orders.append({"id": her.id, "to": "maw", "why": "intake", "t": now, "t0": now, "holder": npc.id})
 
     # -- the walk ----------------------------------------------------------------------------------------------------
     def stop(self, npc, ctx):
