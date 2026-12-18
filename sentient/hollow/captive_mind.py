@@ -2966,6 +2966,12 @@ class HollowEscape(ROUTE.LegWalk, A.Escape):
         if self.phase == "go":
             r = self.move(npc, ctx, dt)
             npc.anim = "run" if self.mover is not None else "idle"
+            if r == "stuck" and getattr(self, "leg_hive", None) and getattr(self, "replans", 0) < 2:
+                # (a v2 hive: one of her route's thirty legs lost - someone in a doorway, a search cut short - is no
+                # reason to stop and look round where she stands: the way planned again from here, twice at most)
+                self.replans = getattr(self, "replans", 0) + 1
+                if self._away(npc, ctx) and self.gate:
+                    return "run"
             if r in ("arrived", "stuck", "door", "capsule"):
                 self.phase = "door"
                 self.ct = 0.0
@@ -2979,10 +2985,19 @@ class HollowEscape(ROUTE.LegWalk, A.Escape):
         return self._try_door(npc, ctx, dt)
 
     def _sealed(self, npc, ctx):
-        """Do the gate's seal-doors still stand?  (Broken, or never there: the way out is open.)"""
+        """Do the gate's seal-doors still stand?  (Broken, or never there: the way out is open.)  Below a v2 hive's
+        surface, a seal-door shut between her and the gate holds her whatever the gate does."""
         H = _H(ctx)
         from . import hooks as HK
         hive = _hive(H, npc) if H is not None else None
+        if hive is not None and int(hive.get("gen", 1) or 1) >= 2 and ROUTE.deck_of(hive, npc.pos) >= 1:
+            try:
+                goal = _gate_goal(ctx, npc)
+                if goal is not None and ROUTE.graph(H, hive) is not None and \
+                        ROUTE.plan_route(H, hive, npc.pos, goal, who=ROUTE.CAPTIVE, near=1.5) is None:
+                    return True
+            except Exception:
+                errors.report("the Hollow: a captive's way out", who=npc.id)
         for c in ((hive or {}).get("a") or {}).get("gate_doors") or ():
             if c and HK.hive_door(ctx.s.world, int(c[0]), int(c[1]), int(c[2])):
                 return True
