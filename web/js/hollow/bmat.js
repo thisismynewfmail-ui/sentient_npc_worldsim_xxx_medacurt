@@ -20,7 +20,7 @@
 // nothing is made per frame.
 import * as THREE from 'three';
 import { TAU, HIVE_GLOW } from './anchors.js';
-import { rawCol, hexCol, seeded, toward } from './biomech.js';
+import { rawCol, hexCol, seeded, toward, c01 } from './biomech.js';
 import { GLYPHS, glyphStrokes } from './panel_math.js';
 import { bioLayers, GLYPH_TEX } from '../textures.js';
 
@@ -777,17 +777,23 @@ export function makeUniforms() {
 }
 // one frame of lamp slot i toward the Vigil `id` at (x, y, z) shining `want` (0..1) in colour col (a THREE.Color or
 // null): a lamp is a watched glow, so its strength moves at most 0.2 a frame; a slot changing lamps fades out where it
-// was before it moves to the new one and fades in. Nothing is made.
+// was before it moves to the new one and fades in. Nothing is made. Fail-soft (CLIENT 0.2 #5): every lit surface reads
+// these six values, so nothing a tile sends may break them - a strength that is not a number in 0..1 counts as 0
+// (NaN, infinities, strings, undefined), a lamp with no finite place fades its slot out as if emptied, a colour that is
+// not a finite THREE.Color is ignored, and a slot holding a bad value (from anywhere) is set back to dark.
 export function stepLamp(U, i, id, x, y, z, want, col = null) {
-  const L = U.uLamps, v = L.value[i];
-  if (!v) return;
+  const L = U && U.uLamps, v = L && L.value ? L.value[i] : null;
+  if (!v || !v.isVector4) return;
+  if (!Number.isFinite(v.w) || !Number.isFinite(v.x) || !Number.isFinite(v.y) || !Number.isFinite(v.z)) v.set(0, -1e4, 0, 0);
+  if (id === undefined || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) id = null;
   if (L.ids[i] !== id) {
     if (v.w > 0) { v.w = toward(v.w, 0, 0.2); return; }
     L.ids[i] = id;
   }
   if (id === null) { v.w = toward(v.w, 0, 0.2); return; }
-  v.x = x; v.y = y; v.z = z; v.w = toward(v.w, Math.max(0, Math.min(1, want)), 0.2);
-  if (col) U.uLampC.value[i].copy(col);
+  v.x = x; v.y = y; v.z = z; v.w = toward(v.w, c01(want), 0.2);
+  const c = U.uLampC && U.uLampC.value ? U.uLampC.value[i] : null;
+  if (c && col && col.isColor && Number.isFinite(col.r) && Number.isFinite(col.g) && Number.isFinite(col.b)) c.copy(col);
 }
 
 // ------------------------------------------------------------------------------------------------- the materials

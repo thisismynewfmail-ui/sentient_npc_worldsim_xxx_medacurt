@@ -343,10 +343,33 @@ out.mats = G(() => {
   const atA = L.w;
   for (let f = 0; f < 12; f++) { M.stepLamp(U2, 0, 'b', 9, 9, 9, 1, null); jump = Math.max(jump, Math.abs(L.w - prev)); prev = L.w; seq.push([+L.w.toFixed(2), L.x]); }
   const fadeFirst = seq.findIndex((e) => e[1] === 9) >= seq.findIndex((e) => e[0] === 0);
+  // junk from a tile never breaks the lamps every lit surface reads (CLIENT 0.2 #5): strengths stay in 0..1 and places and
+  // colours finite, a strength still moves at most 0.2 a frame, and a slot fed junk - or poisoned from outside - lights
+  // again when it is given a good lamp
+  const U3 = M.makeUniforms(), L3 = U3.uLamps.value, C3 = U3.uLampC.value;
+  const junk = [NaN, Infinity, -Infinity, 'x', '0.5', undefined, null, {}, [], -3, 7, 1e308];
+  let junkOk = true, junkJump = 0;
+  for (let f = 0; f < 120; f++) {
+    const before = L3.map((v) => v.w), j = junk[f % junk.length];
+    M.stepLamp(U3, 0, 'a', 1, 2, 3, j, null);                                            // a junk strength
+    M.stepLamp(U3, 1, 'b', j, 2, 3, 1, null);                                            // a junk place
+    M.stepLamp(U3, 2, j, 1, j, 3, 1, { isColor: true, r: NaN, g: 1, b: 1 });             // a junk id and place, a junk colour
+    M.stepLamp(U3, 3, 'd', 4, 5, 6, f % 2 ? 1 : j, new THREE.Color(NaN, 0, 1));          // a good lamp, every other want junk
+    M.stepLamp(U3, 4, 'e', 1, 1, 1, j, j);
+    M.stepLamp(U3, j, 'k', 0, 0, 0, 1);                                                  // a junk slot
+    M.stepLamp(null, 0, 'a', 1, 2, 3, 1); M.stepLamp({}, 0, 'a', 1, 2, 3, 1);            // no uniforms at all
+    L3.forEach((v, i) => { junkJump = Math.max(junkJump, Math.abs(v.w - before[i])); if (![v.x, v.y, v.z, v.w].every(Number.isFinite) || v.w < 0 || v.w > 1) junkOk = false; });
+    for (const c of C3) if (![c.r, c.g, c.b].every(Number.isFinite)) junkOk = false;
+  }
+  L3[5].set(NaN, NaN, NaN, NaN);                                                         // poisoned from outside
+  for (let f = 0; f < 6; f++) M.stepLamp(U3, 5, 'good', 1, 2, 3, 1, null);
+  for (let f = 0; f < 9; f++) M.stepLamp(U3, 1, 'b', 9, 2, 3, 1, null);
+  const healed = L3[5].w === 1 && L3[5].x === 1 && L3[1].w === 1 && L3[1].x === 9;
   return { lit: Object.keys(M.LIT).every((k) => m[k] && m[k].isShaderMaterial), names, variant: !!v && v === v2 && 'BREATHE' in v.defines && v.userData.per.uAmp === 0.02,
     skin: !!sk && 'SKIN' in sk.defines && sk.userData.per.uBones.length === 24, sameUniforms: v.uniforms.uTime === m.flesh.uniforms.uTime && v.uniforms.uTime === U.uTime,
     unknown: bad === m.glassF, memb: !!mb && 'BREATHE' in mb.defines, bio: !!tex.bio && tex.bio.image.depth === 20 && U.uBio.value === tex.bio,
     forms: M.PROGRAM_FORMS.length, warm: w.scene.children.length, warmForms: w.made.length, jump: +jump.toFixed(3), atA: +atA.toFixed(2), fadeFirst, litAgain: seq[seq.length - 1][0] > 0 && seq[seq.length - 1][1] === 9,
+    junkOk, junkJump: +junkJump.toFixed(3), healed, lampsNow: L3.map((v) => +v.w.toFixed(2)),
     hidden: !Object.keys(m).includes('mv') && typeof m.mv === 'function' };
 });
 console.log(JSON.stringify(out));
@@ -497,6 +520,10 @@ def main():
     check(not ma.get("err") and ma["jump"] <= 0.2 + 1e-9 and ma["atA"] == 1 and ma["fadeFirst"] and ma["litAgain"],
           "a lamp's strength moves at most 0.2 a frame; a slot fades out before it moves, then lights its new lamp (%s)"
           % {k: ma.get(k) for k in ("jump", "atA", "fadeFirst", "litAgain")})
+    check(not ma.get("err") and ma["junkOk"] and ma["junkJump"] <= 0.2 + 1e-9 and ma["healed"],
+          "junk lamp values from a tile (NaN, infinities, strings, null, a junk place, colour or slot) never break the lamps: strengths "
+          "stay in 0..1, places and colours finite, at most 0.2 a frame, and a slot fed junk or poisoned lights again (fail-soft; %s)"
+          % {k: ma.get(k) for k in ("junkOk", "junkJump", "healed", "lampsNow")})
 
     print("\n%s in %.1fs" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
     return 1 if FAILS else 0
