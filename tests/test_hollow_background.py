@@ -23,6 +23,8 @@
        adopted as moves
   MSG  the moves message (audit 2 #5): its shape; the legs on the player's deck within 72 m, none walked, none of a
        woman in the world; plain JSON; None when nothing is to be drawn
+  RL   a save and reload mid-move: the moves, reservations and clocks are plain JSON in the hive record and land from
+       it; junk in those fields (NaN, wrong shapes, unknown women) neither raises nor stops the beat
   D6   one-day steps at the remote tier for three days, then every woman brought back into the world (catch_up): nothing
        past a stop, no vital past a hard mark, nobody dead; care first at every step size: a dark hive with nothing
        generating keeps its wards' women on the care reserve for its 6 game hours at one step as at 18 of 20 s
@@ -900,6 +902,57 @@ def sec_msg():
     H.s.npcs.active.pop(c, None)
 
 
+# ====================================================================== RL a save and reload mid-move; junk records
+@guarded
+def sec_reload():
+    print("-- RL a save and reload with moves pending; junk in the saved fields")
+    H, hive, ids = small_hive(n=30, kinds=EQ_KINDS, extra=EQ_EXTRA)
+    devs = hive["devices"]
+    spare = sorted(d for d in devs if ":cradle:8" in d or ":berth:8" in d)
+    movers = [[o for o in sorted(H.devices.devices_of(hive, k), key=lambda d: d["id"])[0]["occ"] if o][0]
+              for k in ("frame", "loom")]
+    plans = [BG.move(H, hive, nid, spare[i], why="rl", now=H.now()) for i, nid in enumerate(movers)]
+    with Frozen():
+        HS.run(H, hive, 30.0, dt=1.0)
+    saved = json.loads(json.dumps(hive))                # (what hollow.json keeps: plain JSON, the queue not in it)
+    same = saved["moves"] == hive["moves"] and all(
+        saved["devices"][d].get("res") == devs[d].get("res") and saved["devices"][d].get("wt") == devs[d].get("wt")
+        for d in devs)
+    H.hives["h1"] = saved
+    H.devices.index_hive(saved)
+    with Frozen():
+        HS.run(H, saved, max(m["eta"] for m in plans) - H.now() + 3.0, dt=1.0)
+    landed = all(where(H, m["id"]) == m["to"] for m in plans)
+    clean = not saved.get("moves") and not any(d.get("res") for d in saved["devices"].values())
+    check(all(isinstance(m, dict) for m in plans) and same and landed and clean,
+          "RL: the moves, reservations and clocks are plain JSON in the hive record; after a reload mid-move both "
+          "moves landed at their ETAs from the saved record (the runtime queue is not needed), no reservation left")
+    # junk where a save may hold it (NaN and Infinity read back, wrong shapes): the beat goes on, nothing raises
+    from sentient.core import errors
+    nerr = len(errors._seen)
+    d0 = sorted(saved["devices"])[3]
+    d1 = sorted(saved["devices"])[5]
+    saved["devices"][d0]["wt"] = float("nan")
+    saved["devices"][d1]["ws"] = {"0": "junk", "x": [1, 2, 3], "1": ["nobody", float("inf")]}
+    saved["devices"][d1]["res"] = ["nobody", None, None, None, "x"]
+    saved["moves"] = [{"id": "nobody", "to": d0, "eta": "soon"}, "junk",
+                      {"id": movers[0], "to": "h1:none", "eta": float("nan"), "legs": [1, 2]}]
+    saved["_cur"] = "x"
+    saved["orders"] = [{"id": None, "to": None}, {"id": movers[1], "to": d1, "prio": float("nan")}]
+    ok = True
+    try:
+        with Frozen():
+            HS.run(H, saved, 60.0, dt=1.0)
+        BG.moves_msg(H, saved, H.now())
+        BG.flush(H, saved, H.now())
+    except Exception as e:
+        ok = repr(e)
+    check(ok is True and len(errors._seen) == nerr and saved["devices"][d0]["wt"] == round(H.now(), 3)
+          and not any(isinstance(m, dict) and m.get("id") == "nobody" for m in saved.get("moves") or ()),
+          "RL: junk in the saved fields (a NaN clock, junk own clocks and reservations, junk moves and orders, a "
+          "junk cursor) - the beat goes on, nothing raised or reported (%s), the junk moves dropped" % ok)
+
+
 # ====================================================================== D6 one-day steps, the return, care first
 @guarded
 def sec_d6():
@@ -1098,7 +1151,7 @@ def main():
     print("\nALL OK")
 
 
-SECTIONS = (sec_b1, sec_b2, sec_eq, sec_b3, sec_b4, sec_msg, sec_d6, sec_b6, sec_b6_three)
+SECTIONS = (sec_b1, sec_b2, sec_eq, sec_b3, sec_b4, sec_msg, sec_reload, sec_d6, sec_b6, sec_b6_three)
 
 if __name__ == "__main__":
     main()
