@@ -1478,9 +1478,8 @@ def flags(kind, gen=1):
     working at a station, or crowned (v1: the loom both, the memory loom sitting, the wheel working); lies - her body
     already at rest (lying, curled), so a faint shows as rest, not a collapse (devices.Devices._update_held's anim: v1
     the berth and the cradle)."""
-    r = spec(kind)
     p = (field(kind, "body", gen) or {}).get("posture")
-    return {"sitting": p in ("seated", "reclined"), "working": p == "working" or r["crowned"],
+    return {"sitting": p in ("seated", "reclined"), "working": p == "working" or bool(field(kind, "crowned", gen)),
             "lies": p in ("lying", "curled")}
 
 
