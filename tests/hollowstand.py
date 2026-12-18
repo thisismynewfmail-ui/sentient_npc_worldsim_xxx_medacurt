@@ -403,6 +403,7 @@ def fill(H, hive, n, seed=1, kinds=None, prefix="w"):
 
 # ====================================================================== stand-in kinds
 _BLOCK_ID = [900]
+_SAVED = {}                                     # key -> (the row, the Kind) a stand-in replaced (forget_kind puts them back)
 
 
 def standin_kind(key, cls=None, **row):
@@ -422,6 +423,8 @@ def standin_kind(key, cls=None, **row):
     if not fields.get("holds"):
         fields["capacity"] = False
     spec = KS._K(**fields)
+    if key not in _SAVED:
+        _SAVED[key] = (KS.SPECS.get(key), D.KINDS.get(key))
     KS.SPECS[key] = spec
     if cls is None:
         attrs = {"kind": key, "slots": spec["slots"], "pose": spec["pose"] or key, "holds": spec["holds"],
@@ -436,10 +439,18 @@ def standin_kind(key, cls=None, **row):
 
 
 def forget_kind(key):
+    """A stand-in kind removed - and whatever row or Kind it replaced put back."""
     from sentient.hollow import kindspec as KS
     from sentient.hollow import devices as D
-    KS.SPECS.pop(key, None)
-    D.KINDS.pop(key, None)
+    row, kind = _SAVED.pop(key, (None, None))
+    if row is not None:
+        KS.SPECS[key] = row
+    else:
+        KS.SPECS.pop(key, None)
+    if kind is not None:
+        D.KINDS[key] = kind
+    else:
+        D.KINDS.pop(key, None)
 
 
 # ====================================================================== the clock

@@ -858,14 +858,15 @@ def power_settle(H, hive, occ, h, now, devs=None):
     tot = sum(need)
     care_tot = sum(care)
     lack = tot - supply
-    dis = dis_c = 0.0
+    dis = dis_c = dis_o = 0.0
     if lack > 1e-12 and h > 0:
         cells = lumen_total(hive)
         care_lack = max(0.0, min(lack, care_tot - supply))
         dis_c = min(care_lack, cells * CELL_E / h)
         free = max(0.0, cells - dis_c * h / CELL_E - reserve)
         dis_o = min(lack - care_lack, DIS_BASE + DIS_STRING * _strings(hive), free * CELL_E / h)
-        dis = dis_c + max(0.0, dis_o)
+        dis_o = max(0.0, dis_o)
+        dis = dis_c + dis_o
         _set_lumen(hive, cells - dis * h / CELL_E)
         _stat(eco, "used", "lumen", dis * h / CELL_E)
     avail = supply + dis
@@ -888,6 +889,7 @@ def power_settle(H, hive, occ, h, now, devs=None):
     pw["gen"] = round(gen, 6)
     pw["supply"] = round(supply, 6)
     pw["dis"] = round(dis, 6)
+    pw["dis_c"] = round(dis_c, 6)                       # (care's share of it: from every cell, not rate-capped - D3)
     pw["reserve"] = round(reserve, 4)
     _bands(H, hive, gen3, dark, h, now, occ)
     hive["power"] = round(sum(pw["bank"]) / 3.0, 4)
@@ -1431,11 +1433,11 @@ def needs(H, hive):
     for dev in (hive.get("devices") or {}).values():
         for res, n in (dev.get("tray") or {}).items():
             pipe[res] = pipe.get(res, 0.0) + _fin(n)
+    for res in eco["debt"]:
+        if _fin(eco["debt"][res], 0.0) > 0:
+            out[res] = 1.0                              # (a debt: the need 1.0 while it stands, made here or not - 2.10)
     for res, T in tg.items():
-        if res != "lumen" and not _modelled(hive, res):
-            continue
-        if _fin(eco["debt"].get(res), 0.0) > 0:
-            out[res] = 1.0
+        if res in out or (res != "lumen" and not _modelled(hive, res)):
             continue
         s = stock_of(hive, res)
         if res in cp and s >= 0.9 * cp[res]:
@@ -1555,10 +1557,11 @@ def deck_of_pos(hive, pos):
 
 
 def dark_moves(H, hive, now):
-    """A deck dark DARK_GRACE_H or longer: every woman held on it (and every woman in its pens) goes to a free ward on
-    a lit deck - a recovery kind for one held in a recovery kind or failing, else a store or a recovery kind - out of
-    the world at once (put_record), in the world by a Keeper's order; with no ward free, a pen on a lit deck.  Her care
-    meanwhile runs from the reserve.  Returns how many were moved or ordered."""
+    """A deck dark DARK_GRACE_H or longer (audit D3: all within 1 gh): every woman held on it, in its pens or set down
+    loose on it goes to a free ward on a lit deck - a recovery kind for one held in a recovery kind or failing, else a
+    store or a recovery kind - out of the world at once (put_record), in the world by a Keeper's order (prio 3, why
+    "dark").  With no ward free a woman loose or penned there goes to a pen on a lit deck; one held in a device keeps
+    her place, its care running on the reserve, until a ward frees.  Returns how many were moved or ordered."""
     if not is_v2(hive) or H is None or getattr(H, "devices", None) is None:
         return 0
     pw = hive["eco"]["power"]
@@ -1585,14 +1588,23 @@ def dark_moves(H, hive, now):
             for slot, nid in enumerate(dev.get("occ") or ()):
                 if nid:
                     who.append((nid, dev, sp))
+    penned = set()
     for pen in hive.get("pens") or ():
         try:
             pd = int(pen.get("deck", 1)) - 1
         except (TypeError, ValueError):
             pd = 0
+        penned.update(pen.get("occ") or ())
         if pd in dark:
             for nid in list(pen.get("occ") or ()):
                 who.append((nid, None, None))
+    for nid in hive.get("captives") or ():              # (and the women the dark let go, set down on it)
+        sm = mgr.index.get(nid) or {}
+        if nid in penned or (sm.get("taken") or {}).get("stage") != "loose" or not sm.get("alive", True):
+            continue
+        n = mgr.active.get(nid)
+        if deck_of_pos(hive, n.pos if n is not None else sm.get("pos")) in dark:
+            who.append((nid, None, None))
     for nid, dev, sp in who:
         if nid in ordered:
             continue
@@ -1608,6 +1620,17 @@ def dark_moves(H, hive, now):
             if dest is not None:
                 break
         if dest is None:
+            # no ward free: a woman loose or penned on the dark deck goes to a pen on a lit deck (out of the world);
+            # one held in a device keeps her place, its care running on the reserve, until a ward frees
+            if dev is not None or nid in mgr.active:
+                continue
+            pen = _lit_pen(hive, dark)
+            was = [p for p in hive.get("pens") or () if nid in (p.get("occ") or ())]
+            if pen is not None and H.pen_put_record(hive, pen, nid):
+                for p in was:
+                    if p is not pen and nid in p["occ"]:
+                        p["occ"].remove(nid)
+                moved += 1
             continue
         to = dest[0]
         if nid in mgr.active:
@@ -1616,16 +1639,42 @@ def dark_moves(H, hive, now):
             dest[1] -= 1
             moved += 1
             continue
-        if dev is None:
-            for pen in hive.get("pens") or ():
-                if nid in (pen.get("occ") or ()):
-                    pen["occ"].remove(nid)
         if H.devices.put_record(nid, to["id"], None, by=hive.get("cantor"), how="keeper") is None:
+            if dev is None:
+                _out_of_pen(hive, nid)
             dest[1] -= 1
             moved += 1
     if moved:
-        _log(H, hive, "%d of the dark deck's people were moved to the lit decks of %s." % (moved, hive.get("name", "the hive")))
+        _log(H, hive, "%d of the dark deck's people were moved to the lit decks of %s." % (moved,
+                                                                                         hive.get("name", "the hive")))
     return moved
+
+
+def _lit_pen(hive, dark):
+    """The emptiest pen with room on a lit deck (a pen's room: hollow.pen_room), or None."""
+    from . import pen_room
+    best = None
+    for pen in hive.get("pens") or ():
+        try:
+            pd = int(pen.get("deck", 1)) - 1
+        except (TypeError, ValueError):
+            pd = 0
+        n = len(pen.get("occ") or ())
+        if pd in dark or n >= pen_room(pen):
+            continue
+        if best is None or n < best[0]:
+            best = (n, pen)
+    return best[1] if best else None
+
+
+def _out_of_pen(hive, nid):
+    """Take her off every pen's list (she is moved on); None when she was in none."""
+    out = None
+    for pen in hive.get("pens") or ():
+        if nid in (pen.get("occ") or ()):
+            pen["occ"].remove(nid)
+            out = True
+    return out
 
 
 # ====================================================================== attribution tags and fallbacks (audit F1(1))
@@ -1663,7 +1712,8 @@ def _refresh_tags(hive, now):
     or whose spoiled stock is not back - lasts on (TAG_MARGIN_H beyond)."""
     eco = hive["eco"]
     devices = hive.get("devices") or {}
-    held = {(x.get("line"), x.get("deck")) for x in eco["hold"]} | {(x.get("line"), None) for x in eco["hold"]}
+    live = [x for x in eco["hold"] if x.get("until") is None or _fin(now) < _fin(x.get("until"))]
+    held = {(x.get("line"), x.get("deck")) for x in live} | {(x.get("line"), None) for x in live}
     keep = {}
     for what, t in eco["sab"].items():
         until = _fin(t.get("until"), 0.0)
