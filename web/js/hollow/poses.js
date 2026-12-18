@@ -1,5 +1,7 @@
-// The poses of a captive held by the Hollow (docs/hollow.md "hold.k kinds and poses"), for person.js: the snapshot's pose
-// is 'hold' and hold = {k: kind, m: mode, sg: struggle 0..1, sa: sag 0..1, ey: lids 0..1, at, f, s, sp}.
+// The poses of a captive held by the Hollow (docs/hollow.md "hold.k kinds and poses"), for person.js and the crowd's
+// stand-ins (standins.js): the snapshot's pose is 'hold' and hold = {k: kind, m: mode, sg: struggle 0..1, sa: sag 0..1,
+// ey: lids 0..1, at, f, s, sp} - plus, composed in the browser, the device's per-slot extras (hold extras: u, rc, st, sk,
+// tmp, bp, sup, sat, perch, car, lim, cup, ship, drn, gz, ach) and an imposed motion (kick: its name, ka: seconds since).
 //
 // Every pose is fixed and neutral - supine with the arms at the sides (berth), upright with the wrists a little out from
 // the sides (frame, organ, maw), arms crossed (cocoon), seated (loom, memory; echo: upright on a low bone bench), curled
@@ -7,25 +9,44 @@
 // moves it: a struggle against the restraint (sg), sagging as strength goes (sa), the mode's head, eyes and mouth (m: an
 // unknown mode is neutral, an unknown kind stands still). holdPose writes absolute joint targets into p, as
 // display_pose.js does (person.js smooths them), and says how the body is carried; holdGroup turns the whole figure where
-// a pose needs it (on its side in the cradle, reclined in the sling) from entities.js, like the Display Stand's tilt, and
-// puts it back when the hold ends.
+// a pose needs it (on its side in the cradle, reclined in the sling or a couch) from entities.js, like the Display Stand's
+// tilt, and puts it back when the hold ends.
+//
+// The 33 new kinds bring their poses in their own modules (pose_<key>.js, plan 0.3): each calls registerPose(name, {pose,
+// head, recline, lying, speed, group, checks}) and holdPose dispatches a hold kind it does not know to that registry;
+// poses_all.js imports every pose module. HOLD_KINDS is derived: the built-in kinds and every registered one. The neutral
+// envelope (CLIENT 5.5, G9) is the people suite's check over every registered pose, the 32 modes, struggle and sag 0 or 1
+// and every kick (KICKS: no fasciculation - audit E3 - and the arc's jolt only a flinch at its sound and light).
 //
 // Sign conventions (person.js; the model faces -z): shLZ < 0 / shRZ > 0 spread the arms out, shLX / shRX > 0 swing them
 // forward, shLY < 0 / shRY > 0 turn them in across the body, el > 0 bends the elbows, hipLX / hipRX > 0 swing the thighs
 // forward, kn < 0 bends the knees, an < 0 points the toes, spineX / chestX > 0 tilt the torso back (< 0 forward),
-// headX > 0 bows the head, neckX > 0 tips it back past the look-at limit.
+// headX > 0 bows the head, neckX > 0 tips it back past the look-at limit, chestZ > 0 leans to her left, headY > 0 turns
+// it to her left. No wrist joint is applied: hand motions are made with the elbow and the shoulder.
 //
-// No imports: the Node tests run it as it is.
+// Nothing is made per call (CLIENT 0.2 #3): the carriage object is the caller's `out` (or one kept on the model), the
+// gaze and face arrays live on it, and px is made once per model. No imports: the Node tests run it as it is.
 
-const c01 = (v) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0);
+export const TAU = Math.PI * 2;
+export const PI2 = Math.PI / 2;
+export const c01 = (v) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : 0);
+const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const has = (t, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(t, k);
 const pick = (t, k, d) => (has(t, k) ? t[k] : d);
 
-export const HOLD_KINDS = ['berth', 'frame', 'cocoon', 'loom', 'memory', 'cradle', 'organ', 'wheel', 'maw', 'echo', 'beam', 'sling'];
-// held lying down (picked as a low, wide shape on the ground: entities.js pick)
+// the built-in hold kinds (the 14 v1 kinds' poses, the beam and the sling); the registered ones are appended
+const BUILTIN = ['berth', 'frame', 'cocoon', 'loom', 'memory', 'cradle', 'organ', 'wheel', 'maw', 'echo', 'beam', 'sling'];
+export const HOLD_KINDS = BUILTIN.slice();
+// held lying down (picked as a low, wide shape on the ground: entities.js pick; game.js's crosshair)
 const LYING = { berth: 1, cradle: 1 };
-export function holdLying(hold) { return !!(hold && has(LYING, hold.k)); }
 export function holdOf(s) { return s && !s.dead && s.hold && typeof s.hold === 'object' && typeof s.hold.k === 'string' ? s.hold : null; }
+
+// a person's own phase for the rhythms of a pose, from her seed (the look's SEED is her appearance's seed: a stand-in
+// drawn from her tile look and her live model move in step, and a row of women never in step with each other)
+export function holdPhase(seed) {
+  const sd = Math.abs(Number(seed)) || 7;
+  return ((((sd * 0.6180339887) % 1) + 1) % 1) * TAU;
+}
 
 // The mode's head, eyes and mouth: hx bows (+) or lifts (-) the head, yaw / roll the amplitude of a turn and a lolling
 // tilt at rate w (rad/s), tilt a held tilt, thrash: the turn grows with the struggle; lids the eyes when the server sends
@@ -67,8 +88,26 @@ export const MODES = {
 const NEUTRAL = { lids: 1 };
 
 // how much of the mode's head a pose allows (the halo holds the head back on the memory loom, the plate on the organ; the
-// resonator plate resting at her jaw keeps the echo's head about level)
+// resonator plate resting at her jaw keeps the echo's head about level); a registered pose says its own (`head`)
 const HEAD = { memory: 0.25, organ: 0.35, berth: 0.6, cradle: 0.4, sling: 0.6, echo: 0.5 };
+
+// The imposed motions a device gives its occupants (hub.kick: entities.js puts the name and its age into her hold for
+// KICK_S seconds; a stand-in gets the same from its device). No fasciculation (audit E3): the current through a woman is
+// never shown; `jolt` is a flinch at the arc's sound and light, never a sag.
+export const KICKS = Object.freeze(['start', 'jolt', 'launch', 'dock', 'stutter', 'sig', 'scream', 'tug', 'bell', 'beat']);
+export const KICK_S = 3;
+
+// The seats (CLIENT 5.2, one table for the furniture and the poses: biomech.js SEAT_DEFS draws the same; the people suite
+// compares the two): surface height over the floor (m), back angle from vertical, arm rests (height, x). The couch's
+// back reclines (rc 0.17..0.61); the beds lie; the heart seats her on a couch (audit A3: no hammock); the transit car's
+// seat is low - upright, knees up (audit A4, errata 5.3).
+export const SEATS = Object.freeze({
+  chair: { h: 0.46, back: 0.08, arm: [0.66, 0.3] }, throne: { h: 0.62, back: 0.06, arm: [0.82, 0.32] },
+  stool: { h: 0.48 }, bench: { h: 0.46 }, seatN: { h: 0.48, back: 0.02, arm: [0.55, 0.34] },
+  couch: { h: 0.55, back: 0.17, arm: [0.7, 0.33], rc: [0.17, 0.61] }, deep: { h: 0.42, back: 0.45, arm: [0.62, 0.34] },
+  bed: { h: 0.62, lying: true }, trough: { h: 0.5, lying: true }, board: { h: 0.62, lying: true, raise: 0.35 },
+  capsule: { h: 0.11, back: 0.1, low: true },
+});
 
 // The Echo Cistern's low bone bench (audit A1, decisions: the Echo seated): its top this far above her soles, in metres.
 // Her place is the server's (Kind.body_at: upright on the anchor's carpet), so devices.js draws the bench's top this high
@@ -78,19 +117,27 @@ export const ECHO_SEAT = 0.2;
 // The echo's face: what her own feelings show, but never a mouth held open - her mouth moves only when she speaks (the
 // talking frames). An expression whose mouth stands open has a closed-mouthed one in its stead.
 const SHUT = { surprised: 'curious', scared: 'worried', humming: 'uneasy', crying: 'sad', happy: 'content', playful: 'content' };
-const QUIET_FACE = ['neutral', 0];
-function shutFace(x) {
-  if (!Array.isArray(x) || typeof x[0] !== 'string') return QUIET_FACE;
-  return has(SHUT, x[0]) ? [SHUT[x[0]], x[1]] : x;
+function shutFace(o, x) {
+  if (!Array.isArray(x) || typeof x[0] !== 'string') { face(o, 'neutral', 0); return; }
+  face(o, has(SHUT, x[0]) ? SHUT[x[0]] : x[0], x[1]);
 }
+// faces held by a pose (read, never written: one array each)
+const HUMMING_09 = Object.freeze(['humming', 0.9]);
+const HUMMING_07 = Object.freeze(['humming', 0.7]);
 
+// ------------------------------------------------------------------------------------------------- helpers
+// (exported for the pose modules: every new kind's case is written with these, as CLIENT 5.1 and 5.3 have them)
+
+// the eyes held on a point ([x, y] in -1..1) / the face a pose holds ([name, k]): in arrays kept on the carriage object
+export function gaze(o, x, y) { const g = o._gz || (o._gz = [0, 0]); g[0] = x; g[1] = y; o.gaze = g; return g; }
+export function face(o, name, k) { const e = o._ex || (o._ex = ['neutral', 0]); e[0] = name; e[1] = k; o.expr = e; return e; }
 // standing, legs straight and together
-function stand(p) {
+export function stand(p) {
   p.hipLX = 0; p.hipRX = 0; p.knL = -0.03; p.knR = -0.03; p.anL = 0; p.anR = 0; p.hipLZ = -0.03; p.hipRZ = 0.03;
   p.pelvisY = 0; p.pelvisZ = 0; p.spineZ = 0; p.chestY = 0; p.chestZ = 0;
 }
 // seated on a stool or a chair (the model's origin is the seat)
-function seat(p, B, o, px) {
+export function seat(p, B, o, px) {
   o.hipsY = px(0.04) + B.legD * 0.3;
   p.hipLX = 1.5; p.hipRX = 1.5; p.knL = -1.45; p.knR = -1.45; p.anL = 0; p.anR = 0; p.hipLZ = 0.02; p.hipRZ = -0.02;
   p.pelvisY = 0; p.pelvisZ = 0; p.spineZ = 0; p.chestY = 0; p.chestZ = 0;
@@ -98,7 +145,7 @@ function seat(p, B, o, px) {
 // seated on a seat `h` metres above her soles, where her place is the floor: the hips raised onto the seat, the shins a
 // little forward of upright and the thighs solved for her own legs so that the soles rest on the floor (thighs from 1.21
 // to 1.93 rad; legs too short for the seat let the feet hang a little, never sink into the floor)
-function seatLow(p, B, o, px, h) {
+export function seatLow(p, B, o, px, h) {
   o.hipsY = px(h + 0.04) + B.legD * 0.3;
   const sh = 0.12, T = B.thighLen, L = B.shinLen;
   const a = Math.acos(Math.max(-0.35, Math.min(0.35, (o.hipsY - L * Math.cos(sh)) / T)));
@@ -107,24 +154,120 @@ function seatLow(p, B, o, px, h) {
   p.pelvisY = 0; p.pelvisZ = 0; p.spineZ = 0; p.chestY = 0; p.chestZ = 0;
 }
 // arms hanging at the sides, a little out (a: how far)
-function arms(p, a, el = 0.06) {
+export function arms(p, a, el = 0.06) {
   p.shLX = 0.03; p.shRX = 0.03; p.shLY = 0; p.shRY = 0; p.shLZ = -a; p.shRZ = a; p.elL = el; p.elR = el;
 }
+// her breath: the chest rises and falls; returns the wave (-1..1) for anything that follows it
+export function breathe(p, t, ph, hz, amp) {
+  const b = Math.sin(t * hz * TAU + ph);
+  p.chestX = (p.chestX || 0) - amp * b; p.shLX = (p.shLX || 0) + amp * 0.3 * b; p.shRX = (p.shRX || 0) + amp * 0.3 * b;
+  return b;
+}
+// how fast she breathes in a mode (Hz)
+const BREATH_HZ = { panic: 0.45, terror: 0.5, struggle: 0.42, claustro: 0.45, plead: 0.33, doze: 0.17, dream: 0.16, limp: 0.18, faint: 0.18, calm: 0.2, haze: 0.2 };
+export function breathHz(m) { return pick(BREATH_HZ, m, 0.25); }
+// an imposed motion's envelope: up over `rise` s, held `hold` s, down over `fall` s (0 when it is not this kick)
+export function kickEnv(h, name, rise, hold, fall) {
+  if (!h || h.kick !== name || !(h.ka >= 0)) return 0;
+  const a = h.ka;
+  return a < rise ? a / rise : a < rise + hold ? 1 : Math.max(0, 1 - (a - rise - hold) / fall);
+}
+// a flinch at a sound or a light (the arc's jolt, a bell, a startle: audit E3 allows nothing more): the arms draw in and
+// up a little, the elbows bend, the chest and the head draw back - never a sag, never the knees (k: the envelope 0..1)
+export function flinch(p, k) {
+  if (!(k > 0)) return;
+  p.shLX = (p.shLX || 0) + 0.12 * k; p.shRX = (p.shRX || 0) + 0.12 * k; p.shLZ = (p.shLZ || 0) + 0.04 * k; p.shRZ = (p.shRZ || 0) - 0.04 * k;
+  p.elL = (p.elL || 0) + 0.35 * k; p.elR = (p.elR || 0) + 0.35 * k; p.chestX = (p.chestX || 0) - 0.05 * k; p.headX = (p.headX || 0) - 0.2 * k;
+}
+// sitting on a floor, knees drawn up, arms round them (the origin is the floor)
+export function floorSit(p, B, o, px) {
+  o.hipsY = px(0.07); p.hipLX = 2.05; p.hipRX = 2.0; p.knL = -2.25; p.knR = -2.3; p.anL = 0.25; p.anR = 0.25; p.hipLZ = 0.02; p.hipRZ = -0.02;
+  p.shLX = 1.15; p.shRX = 1.15; p.shLY = -0.5; p.shRY = 0.5; p.shLZ = 0.06; p.shRZ = -0.06; p.elL = 1.5; p.elR = 1.5;
+  p.spineX = (p.spineX || 0) - 0.18; p.chestX = (p.chestX || 0) - 0.12; p.pelvisY = 0; p.pelvisZ = 0; p.spineZ = 0; p.chestY = 0;
+}
+// lying on her back, arms at her sides, legs straight together (the berth's)
+export function lieBack(p, o) {
+  o.lie = 1; o.headLying = true; arms(p, 0.08, 0.05);
+  p.hipLX = 0; p.hipRX = 0; p.hipLZ = -0.01; p.hipRZ = 0.01; p.knL = -0.03; p.knR = -0.03; p.anL = -0.25; p.anR = -0.25;
+  p.pelvisY = 0; p.pelvisZ = 0; p.spineZ = 0; p.chestY = 0;
+}
+// reclined in a couch or a throne: seated (origin the seat), the figure leaned back by holdGroupMath (the pose's
+// `recline` or hold.rc, about the hips); the upper legs `th` above level in the world, the lower legs `sh` below it
+export function recline(p, B, o, px, a, th = 0.2, sh = 0.75) {
+  seat(p, B, o, px); p.hipLX = p.hipRX = PI2 - a + th; p.knL = p.knR = -(th + sh); o.look = false;
+}
+// a natural stride in place from m.phase (person.js advances it by holdSpeed): amplitude A, knee lift `lift`
+export function walkLegs(p, m, A, lift = 0.7) {
+  const w = Math.sin(m.phase || 0), wc = Math.cos(m.phase || 0);
+  p.hipLX = A * w; p.hipRX = -A * w; p.knL = -Math.max(0, -wc) * lift - 0.05; p.knR = -Math.max(0, wc) * lift - 0.05;
+  p.anL = Math.max(0, w) * 0.15; p.anR = Math.max(0, -w) * 0.15; p.hipLZ = -0.02; p.hipRZ = 0.02;
+  p.pelvisY = 0.04 * w; p.pelvisZ = 0; p.chestY = -0.04 * w; p.spineZ = 0; return w;
+}
+// forearms forward along the rests of a chair (upper arm a little forward, elbow bent to lay the forearm level)
+export function restArms(p, fwd = 0.3, out = 0.1, el = 1.25) {
+  p.shLX = fwd; p.shRX = fwd; p.shLY = 0; p.shRY = 0; p.shLZ = -out; p.shRZ = out; p.elL = el; p.elR = el;
+}
+// the loom's hands driven on against her will: a jerk instead of a swing (no function made per call)
+function jerkOf(w, resist) { return resist ? Math.sign(w) * Math.pow(Math.abs(w), 0.3) : w; }
+
+// ------------------------------------------------------------------------------------------------- the registry
+// registerPose(name, def): a hold kind's pose from its own module (plan 0.3). def:
+//   pose(p, o, C)        writes the joint targets into p and the carriage into o, as a case of holdPose does; C (one
+//                        object, refilled each call) holds m, s, hold, k, B, S, px, t, ph, md, sg, sa, slot, side, dt
+//   head                 how much of the mode's head the pose allows (default 1)
+//   recline              the figure leaned back this far about the seated hips (holdGroupMath; hold.rc wins)
+//   lying                true, or (hold) -> bool: picked lying, and the only poses that may lie (G9)
+//   curl                 true when the pose may turn the figure on its side (G9's group rule)
+//   speed                walking in place: a number (hold.sp wins) or (hold, m) -> m/s or null
+//   group(m, hold, out)  the figure's turn when it is not a recline: fills out {rx, rz, pivot, ox, oy, oz}
+//   breath               false: the pose breathes on its own (otherwise holdPose adds breathe at breathHz(mode))
+//   checks(T)            the pose's numeric checks for the people suite: [[ok, what], ...] (T: the suite's toolkit)
+// Names are hold kinds (`hold.k`, [a-z_]+); a built-in kind or a name taken by another pose is refused (false).
+const REG = Object.create(null);
+export const POSE_ERRORS = [];
+export function registerPose(name, def) {
+  const ok = typeof name === 'string' && /^[a-z_]+$/.test(name) && def && typeof def === 'object' && typeof def.pose === 'function'
+    && !BUILTIN.includes(name) && (!REG[name] || REG[name] === def);
+  if (!ok) { POSE_ERRORS.push('refused pose ' + String(name)); return false; }
+  if (!REG[name]) HOLD_KINDS.push(name);
+  REG[name] = def;
+  return true;
+}
+export function poseDef(name) { return typeof name === 'string' && has(REG, name) ? REG[name] : null; }
+export function holdKinds() { return HOLD_KINDS.slice(); }
+export function registeredPoses() { return Object.keys(REG); }
+// the context a registered pose is called with (one object, refilled: nothing is made per call)
+const CTX = { m: null, s: null, hold: null, k: '', B: null, S: 0, px: null, t: 0, ph: 0, md: NEUTRAL, sg: 0, sa: 0, slot: 0, side: -1, dt: 0 };
+const P_KEYS = ['chestX', 'spineX', 'spineZ', 'chestY', 'chestZ', 'shLX', 'shLY', 'shLZ', 'shRX', 'shRY', 'shRZ', 'elL', 'elR', 'hipLX', 'hipRX',
+  'hipLZ', 'hipRZ', 'knL', 'knR', 'anL', 'anR', 'pelvisY', 'pelvisZ', 'headX', 'headY', 'headZ', 'neckX'];
+
+// a carriage object to pass as holdPose's `out` (made once by its user)
+export function poseOut() {
+  return { hipsY: 0, lean: 0, lie: 0, spin: 0, follow: false, look: true, headLying: false, lids: 1, noBlink: false, talk: 0, expr: null, gaze: null,
+    _gz: [0, 0], _ex: ['neutral', 0] };
+}
+function pxOf(m) { return m._px || (m._px = (v) => v / (m.s || 0.055)); }
 
 // The pose for hold kind k. Returns how the body is carried: {hipsY (skin px), lean, lie (1: lying down: the berth),
 // spin (rad/s: turning on the spot), follow (the feet - or the knees - stay on the floor), look (false: a look target is
 // ignored - the device holds the head), headLying (the head may turn while lying), lids (0..1), noBlink, talk (0..1),
-// expr ([name, k] for the face, or null: the server's), gaze ([x, y] for the eyes, or null)}.
-export function holdPose(m, p, s, hold, dt) {
-  const B = m.B, S = m.s || 0.055, px = (v) => v / S;
+// expr ([name, k] for the face, or null: the server's), gaze ([x, y] for the eyes, or null)} - in `out` when given,
+// else in an object kept on the model (one each, reused every call).
+export function holdPose(m, p, s, hold, dt, out) {
+  const B = m.B, S = m.s || 0.055, px = pxOf(m);
   const k = typeof hold.k === 'string' ? hold.k : '';
   const md = pick(MODES, hold.m, NEUTRAL);
   const sg = c01(hold.sg), sa = c01(hold.sa);
   const t = Number.isFinite(m.t) ? m.t : 0;
-  const ph = (m.holdPh ??= (B.legLen * 13.7) % 6.283);       // each body a phase of its own
-  const o = { hipsY: B.legLen, lean: 0, lie: 0, spin: 0, follow: false, look: true, headLying: false,
-    lids: Number.isFinite(hold.ey) ? c01(hold.ey) : (md.lids ?? 1), noBlink: false, talk: md.talk || 0, expr: null, gaze: null };
+  // each body a phase of its own (her seed's, when the model knows her appearance)
+  const ph = Number.isFinite(m.holdPh) ? m.holdPh
+    : (m.holdPh = m.app && Number.isFinite(Number(m.app.seed)) ? holdPhase(m.app.seed) : (B.legLen * 13.7) % 6.283);
+  const slot = hold.s | 0, side = slot % 2 ? 1 : -1;     // her place in a row: a neighbour to talk to, alternating
+  const o = out || m._ho || (m._ho = poseOut());
+  o.hipsY = B.legLen; o.lean = 0; o.lie = 0; o.spin = 0; o.follow = false; o.look = true; o.headLying = false;
+  o.lids = Number.isFinite(hold.ey) ? c01(hold.ey) : (md.lids ?? 1); o.noBlink = false; o.talk = md.talk || 0; o.expr = null; o.gaze = null;
   p.wrL = 0; p.wrR = 0;
+  let def = null;
   switch (k) {
     case 'berth': {
       // lying supine in the pod, arms at the sides; a struggle in slow motion (the stasis thickens every move)
@@ -169,12 +312,11 @@ export function holdPose(m, p, s, hold, dt) {
       const resist = hold.m === 'resist';
       p.shLX = 0.85; p.shRX = 0.85; p.shLY = 0; p.shRY = 0; p.shLZ = -0.07; p.shRZ = 0.07;
       const a = Math.sin(t * 4.2 + ph), b = Math.sin(t * 4.2 + ph + Math.PI);
-      const jerk = (w) => (resist ? Math.sign(w) * Math.pow(Math.abs(w), 0.3) : w);
       let amp = 0.16;
       if (resist) amp *= 0.35 + 0.65 * Math.max(0, Math.sin(t * 0.9 + ph));
       if (hold.m === 'slump' || hold.m === 'despair') amp *= 0.6;
-      p.elL = 0.7 + amp * jerk(a); p.elR = 0.7 + amp * jerk(b);
-      p.shLX += amp * 0.25 * jerk(b); p.shRX += amp * 0.25 * jerk(a);
+      p.elL = 0.7 + amp * jerkOf(a, resist); p.elR = 0.7 + amp * jerkOf(b, resist);
+      p.shLX += amp * 0.25 * jerkOf(b, resist); p.shRX += amp * 0.25 * jerkOf(a, resist);
       p.spineX -= 0.12; p.chestX -= 0.06;
       p.headX = (p.headX || 0) + 0.3;
       break;
@@ -188,7 +330,7 @@ export function holdPose(m, p, s, hold, dt) {
       p.elL += sg * 0.25 * Math.max(0, w); p.elR += sg * 0.25 * Math.max(0, -w);
       p.headX = -0.3; p.neckX = 0.12;
       o.look = false; o.lids = 1; o.noBlink = true;
-      if (md.dart) o.gaze = [Math.sin(t * 3.1 + ph) * 0.8, Math.sin(t * 2.3) * 0.4];
+      if (md.dart) gaze(o, Math.sin(t * 3.1 + ph) * 0.8, Math.sin(t * 2.3) * 0.4);
       break;
     }
     case 'cradle': {
@@ -208,7 +350,7 @@ export function holdPose(m, p, s, hold, dt) {
       p.chestX += 0.08; p.spineX += 0.04;
       p.headX = -0.4; p.neckX = 0.18;
       const sound = hold.m !== 'faint' && hold.m !== 'limp' && hold.m !== 'resist' && hold.m !== 'break';
-      if (sound) { o.expr = ['humming', 0.9]; p.chestX += Math.sin(t * 38) * 0.006; }
+      if (sound) { o.expr = HUMMING_09; p.chestX += Math.sin(t * 38) * 0.006; }
       if (hold.m === 'resist' || hold.m === 'break') p.headY = Math.sin(t * 2.6 + ph) * 0.22;
       o.look = false; o.follow = true;
       break;
@@ -249,7 +391,7 @@ export function holdPose(m, p, s, hold, dt) {
       p.spineX -= sa * 0.1; p.chestX -= sa * 0.08;
       p.headX = (p.headX || 0) + sa * 0.15;
       o.look = false;
-      o.expr = shutFace(s && s.expr);
+      shutFace(o, s && s.expr);
       break;
     }
     case 'beam': {
@@ -275,12 +417,32 @@ export function holdPose(m, p, s, hold, dt) {
       break;
     }
     default: {
-      // a kind this browser does not know yet: standing still, arms at the sides
-      stand(p); arms(p, 0.08, 0.1); o.follow = true;
+      def = has(REG, k) ? REG[k] : null;
+      if (def) {
+        // a kind's own pose (pose_<key>.js): called with the context it needs, then its breath; a pose that throws or
+        // writes a value that is not a number leaves her standing still (never a broken figure)
+        const C = CTX;
+        C.m = m; C.s = s; C.hold = hold; C.k = k; C.B = B; C.S = S; C.px = px; C.t = t; C.ph = ph; C.md = md; C.sg = sg; C.sa = sa;
+        C.slot = slot; C.side = side; C.dt = dt;
+        let bad = false;
+        try {
+          def.pose(p, o, C);
+          if (def.breath !== false) breathe(p, t, ph, breathHz(hold.m), 0.02);
+          for (let i = 0; i < P_KEYS.length; i++) { const v = p[P_KEYS[i]]; if (v !== undefined && !Number.isFinite(v)) { bad = true; break; } }
+          if (!Number.isFinite(o.hipsY) || !Number.isFinite(o.lean) || !Number.isFinite(o.spin)) bad = true;
+        } catch (e) { bad = true; if (POSE_ERRORS.length < 40) POSE_ERRORS.push(k + ': ' + (e && e.message)); }
+        if (bad) {
+          for (let i = 0; i < P_KEYS.length; i++) if (p[P_KEYS[i]] !== undefined && !Number.isFinite(p[P_KEYS[i]])) p[P_KEYS[i]] = 0;
+          stand(p); arms(p, 0.08, 0.1); o.hipsY = B.legLen; o.lean = 0; o.lie = 0; o.spin = 0; o.follow = true;
+        }
+      } else {
+        // a kind this browser does not know yet: standing still, arms at the sides
+        stand(p); arms(p, 0.08, 0.1); o.follow = true;
+      }
     }
   }
   // the mode: the head, a fine tremble
-  const hk = pick(HEAD, k, 1);
+  const hk = def ? (Number.isFinite(def.head) ? def.head : 1) : pick(HEAD, k, 1);
   if (md.hx) p.headX = (p.headX || 0) + md.hx * hk;
   if (md.tilt) p.headZ = (p.headZ || 0) + md.tilt * hk;
   const sw = md.thrash ? 0.35 + 0.65 * sg : 1;
@@ -288,40 +450,86 @@ export function holdPose(m, p, s, hold, dt) {
   if (md.roll) p.headZ = (p.headZ || 0) + Math.sin(t * (md.w || 1) * 0.7 + ph + 1) * md.roll * hk;
   if (md.tremble && k !== 'berth') {
     const q = Math.sin(t * 57 + ph) * 0.02 * md.tremble;
-    p.chestX = (p.chestX || 0) + q * 0.5; p.elL += q; p.elR -= q;
+    p.chestX = (p.chestX || 0) + q * 0.5; p.elL = (p.elL || 0) + q; p.elR = (p.elR || 0) - q;
   }
-  if (md.hum && !o.expr && k !== 'berth') o.expr = ['humming', 0.7];
+  if (md.hum && !o.expr && k !== 'berth') o.expr = HUMMING_07;
   return o;
 }
 
+// The whole figure's turn for a hold (CLIENT 5.4): into out {rx, rz, pivot, ox, oy, oz} - on its side in the cradle,
+// reclined in the sling, leaned back about the seated hips for a reclining pose (its `recline`, or hold.rc from the
+// device, which wins), or the pose's own `group` (a raised head, a step toward a grille); zeros for every other hold.
+const ZERO_G = { rx: 0, rz: 0, pivot: 0, ox: 0, oy: 0, oz: 0 };
+export function holdGroupMath(m, hold, out) {
+  const g = out || {};
+  g.rx = 0; g.rz = 0; g.pivot = 0; g.ox = 0; g.oy = 0; g.oz = 0;
+  if (!hold || typeof hold !== 'object') return g;
+  const k = hold.k, t = Number.isFinite(m.t) ? m.t : 0, s = m.s || 0.055;
+  if (k === 'cradle') {
+    g.rz = 1.45 + Math.sin(t * 0.45) * 0.05; g.rx = Math.sin(t * 0.3 + 1) * 0.04;
+    g.pivot = (m.B ? m.B.legLen * 0.45 : 6) * s;
+  } else if (k === 'sling') {
+    g.rx = 0.42 + Math.sin(t * 0.7) * 0.03;
+    g.pivot = m.dims ? m.dims.legLen : 0.9;
+  } else {
+    const def = has(REG, k) ? REG[k] : null;
+    if (def && typeof def.group === 'function') {
+      try { def.group(m, hold, g); } catch (e) { Object.assign(g, ZERO_G); }
+    } else if (def && Number.isFinite(def.recline)) {
+      g.rx = Number.isFinite(hold.rc) ? clamp(hold.rc, 0, 0.65) : def.recline;
+      g.pivot = 0.04 + (m.B ? m.B.legD * 0.3 : 1.2) * s;            // the seated hips' height over the seat
+    }
+    for (const key in ZERO_G) if (!Number.isFinite(g[key])) g[key] = 0;
+  }
+  return g;
+}
+
+// The turn eased in (a body moved into a device does not snap): m.holdTurn keeps where the figure is now, and the place
+// that keeps the pivot still (P - R P, R = Rx Rz: the Euler XYZ order turns a point by z first) plus the pose's offset.
+// Fills and returns m.holdTurn {rx, rz, x, y, z}. The crowd's figures (standins.js) and holdGroup share it.
+export function holdTurn(m, hold, dt) {
+  const T = m.holdTurn || (m.holdTurn = { rx: 0, rz: 0, ox: 0, oy: 0, oz: 0, x: 0, y: 0, z: 0 });
+  const G = holdGroupMath(m, hold, m._hg || (m._hg = { rx: 0, rz: 0, pivot: 0, ox: 0, oy: 0, oz: 0 }));
+  const e = 1 - Math.exp(-Math.max(0, Math.min(0.5, dt || 0)) * 4);
+  T.rx += (G.rx - T.rx) * e; T.rz += (G.rz - T.rz) * e;
+  T.ox += (G.ox - T.ox) * e; T.oy += (G.oy - T.oy) * e; T.oz += (G.oz - T.oz) * e;
+  const pv = G.pivot;
+  T.x = pv * Math.sin(T.rz) + T.ox;
+  T.y = pv - pv * Math.cos(T.rz) * Math.cos(T.rx) + T.oy;
+  T.z = -pv * Math.cos(T.rz) * Math.sin(T.rx) + T.oz;
+  return T;
+}
+
 // The whole figure turned where a pose needs it (entities.js calls this every frame while the hold lasts, with dt, and
-// once with hold null when it ends): on its side in the cradle, swaying, pivoting about the curled body's middle;
-// reclined in the sling about the hips. Eased in, so a body moved into a device does not snap.
+// once with hold null when it ends): everything back to exact zeros then.
 export function holdGroup(m, hold, dt) {
   const g = m.group;
   if (!g) return;
   if (!hold) { g.rotation.set(0, 0, 0); g.position.set(0, 0, 0); m.holdTurn = null; return; }
-  const k = hold.k, t = Number.isFinite(m.t) ? m.t : 0;
-  let rx = 0, rz = 0, pivot = 0;
-  if (k === 'cradle') {
-    rz = 1.45 + Math.sin(t * 0.45) * 0.05; rx = Math.sin(t * 0.3 + 1) * 0.04;
-    pivot = (m.B ? m.B.legLen * 0.45 : 6) * (m.s || 0.055);
-  } else if (k === 'sling') {
-    rx = 0.42 + Math.sin(t * 0.7) * 0.03;
-    pivot = m.dims ? m.dims.legLen : 0.9;
-  }
-  const cur = m.holdTurn || (m.holdTurn = { rx: 0, rz: 0 });
-  const e = 1 - Math.exp(-Math.max(0, Math.min(0.5, dt || 0)) * 4);
-  cur.rx += (rx - cur.rx) * e; cur.rz += (rz - cur.rz) * e;
-  g.rotation.set(cur.rx, 0, cur.rz);
-  // about a pivot P = (0, pivot, 0): position = P - R P, R = Rx Rz (the Euler's XYZ order turns a point by z first)
-  const x = -pivot * Math.sin(cur.rz), y = pivot * Math.cos(cur.rz) * Math.cos(cur.rx), z = pivot * Math.cos(cur.rz) * Math.sin(cur.rx);
-  g.position.set(-x, pivot - y, -z);
+  const T = holdTurn(m, hold, dt);
+  g.rotation.set(T.rx, 0, T.rz);
+  g.position.set(T.x, T.y, T.z);
 }
 
-// the step speed on the wheel (m/s of the walk cycle), or null: nothing else held walks (a body moved along by a beam, a
-// sling or a conveyor must not walk on air)
-export function holdSpeed(hold) {
-  if (!hold || hold.k !== 'wheel') return null;
-  return Number.isFinite(hold.sp) ? Math.max(0, Math.min(3, hold.sp)) : 1.1;
+// the step speed of a pose that walks in place (m/s of the walk cycle), or null: nothing else held walks (a body moved
+// along by a beam, a sling or a conveyor must not walk on air). The wheel's, and each registered pose's `speed`.
+export function holdSpeed(hold, m) {
+  if (!hold || typeof hold !== 'object') return null;
+  if (hold.k === 'wheel') return Number.isFinite(hold.sp) ? Math.max(0, Math.min(3, hold.sp)) : 1.1;
+  const def = has(REG, hold.k) ? REG[hold.k] : null;
+  if (!def || def.speed === undefined || def.speed === null) return null;
+  let v = null;
+  if (typeof def.speed === 'function') { try { v = def.speed(hold, m); } catch (e) { v = null; } }
+  else v = Number.isFinite(hold.sp) ? hold.sp : def.speed;
+  return Number.isFinite(v) ? Math.max(0, Math.min(3, v)) : null;
+}
+
+// held lying down: the berth and the cradle, and every registered pose that says so (by its mode, for some)
+export function holdLying(hold) {
+  if (!hold || typeof hold !== 'object' || typeof hold.k !== 'string') return false;
+  if (has(LYING, hold.k)) return true;
+  const def = has(REG, hold.k) ? REG[hold.k] : null;
+  if (!def || !def.lying) return false;
+  if (typeof def.lying !== 'function') return true;
+  try { return !!def.lying(hold); } catch (e) { return false; }
 }
