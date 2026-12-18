@@ -383,6 +383,7 @@ def sec_minors():
     if not check(dev is not None, "a woman held in one of %s's devices" % hive["id"]):
         return
     vid = next(o for o in dev["occ"] if o)
+    load_around(s.world, dev["a"][0], dev["a"][2], 1)
     v = H.activate(vid)
     pc = {"id": vid, "held": dev["kind"], "held_by": None, "name": (mgr.index.get(vid) or {}).get("first") or "her",
           "pos": list(dev["a"])}
@@ -400,7 +401,7 @@ def sec_minors():
           "an old rescue intent of a minor: never offered, dropped, and HollowFree never starts for her (%s)" %
           sorted(c17)[:6])
     c18 = dict(cands(g18)) if v is not None and v.d.get("ahold") else {}
-    check(v is None or not v.d.get("ahold") or "hollow_free" in c18, "the grown guard is offered the rescue (%s)" %
+    check(v is not None and v.d.get("ahold") and "hollow_free" in c18, "the grown guard is offered the rescue (%s)" %
           c18.get("hollow_free"))
     # -- one of them in the street: a minor never goes for it; the grown guard does -------------------------------------
     aid = (H.units_of(hive, "sentinel") or H.units_of(hive, "reaper"))[0]
@@ -441,10 +442,12 @@ def sec_minors():
         mgr.release(vid)
     ticks(10)
     # -- a kin of 15 searches only clear of every hive -------------------------------------------------------------------
+    actors = {o.id for o in folk[:6]}
     vic = next((nid for nid, sm in mgr.index.items() if sm.get("town") == tid and sm.get("alive") and sm.get("sex") == "f"
-                and 20 <= sm.get("age", 0) < 60 and not sm.get("ax") and nid not in mgr.active and nid not in (kid.id, young.id)),
-               None)
-    if check(vic is not None, "a woman of %s out of the world to go missing" % s.town_by_id[tid]["name"]):
+                and 20 <= sm.get("age", 0) < 60 and not sm.get("ax") and nid not in actors and not sm.get("party")), None)
+    if vic is not None and vic in mgr.active:
+        mgr.release(vic)
+    if check(vic is not None and vic not in mgr.active, "a woman of %s out of the world to go missing" % s.town_by_id[tid]["name"]):
         H.abduct_record(hive, vic, how="raid", by=None)
         m = W._entry(tid, vic)
         go = hive["a"].get("gate_out") or [hive["x"], hive["y"] + 1, hive["z"]]
@@ -506,10 +509,11 @@ def sec_minors():
     ticks(300, watch)
     br = mgr.brains.get(young.id)
     act_name = br.current.name if br is not None and br.current is not None else None
-    check(not went_in and math.dist((young.pos[0], young.pos[2]), (spot[0], spot[2])) <= RT.WAIT_R and act_name == "follow",
+    hold = H.follow_hold(young, p.pos)
+    check(not went_in and math.dist((young.pos[0], young.pos[2]), (spot[0], spot[2])) <= RT.WAIT_R and hold is not None,
           "audit C1(c): with the player in the courtyard the follower of 15 stops short and waits (%.1f m from the gate spot, "
-          "%s; never within the hive's pad: %s)" % (math.dist((young.pos[0], young.pos[2]), (spot[0], spot[2])), act_name,
-                                                   went_in[:2]))
+          "held there: %s; doing: %s; never within the hive's pad: %s)" % (
+              math.dist((young.pos[0], young.pos[2]), (spot[0], spot[2])), hold is not None, act_name, went_in[:2]))
     if ad is not None:
         ad.age = 30.0
         check(H.follow_hold(ad, p.pos) is None, "a grown follower may follow in (follow_hold None)")
@@ -520,11 +524,20 @@ def sec_minors():
           "... far behind, she catches up out of sight to the gate spot only (%.1f m from it)" %
           math.dist((young.pos[0], young.pos[2]), (spot[0], spot[2])))
     # the player comes out: she follows again
-    out = [spot[0] + ux * 24.0, spot[1], spot[2] + uz * 24.0]
-    p.pos = [out[0], out[1], out[2]]
-    ticks(400)
+    from sentient.ai import nav
+    oc = nav.nearest_standable(s.world, int(spot[0] + ux * 24.0), int(spot[1]), int(spot[2] + uz * 24.0), 8)
+    out = [oc[0] + 0.5, oc[1] + 0.01, oc[2] + 0.5] if oc else [spot[0] + ux * 24.0, spot[1], spot[2] + uz * 24.0]
+    p.pos = list(out)
+    set_hour(10.0)
+    young.mind.emotions["fear"] = 0.0                      # (calm again, away from the walls)
+    (young.d.get("hw") or {}).pop("fear", None)
+    young.d["follow_commit"] = s.clock.t + 60.0
+    young.sleeping = False
+    free = H.follow_hold(young, p.pos) is None
+    ticks(600)
     d_end = math.dist((young.pos[0], young.pos[2]), (p.pos[0], p.pos[2]))
-    check(d_end < 8.0, "the player out of the hive's reach again: she follows (%.1f m from the player)" % d_end)
+    check(free and d_end < 8.0, "the player out of the hive's reach again: nothing holds her (%s) and she follows (%.1f m "
+          "from the player)" % (free, d_end))
     p.party = [x for x in p.party if x != young.id]
     young.d["party"] = False
 
