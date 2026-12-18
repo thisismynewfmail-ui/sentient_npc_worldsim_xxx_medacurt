@@ -9,8 +9,17 @@ the page's canvas - and, where Playwright is installed, in headless Chromium to 
     out (a struggle moves them), the cocoon crosses the arms, the loom and the memory loom sit (the hands at the loom
     work in turn; the memory loom reclines, holds the head back and the eyes open), the cradle curls and turns the
     figure on its side (and puts it back when the hold ends), the organ tips the head back on a hum, the wheel walks
-    in place, the maw trembles with the arms out, the echo kneels and speaks, the beam turns, the sling reclines;
-    unknown kinds and modes are harmless (no NaN, no throw);
+    in place, the maw trembles with the arms out, the echo sits upright on its low bench and speaks, the beam turns,
+    the sling reclines; unknown kinds and modes are harmless (no NaN, no throw);
+  * the Echo Cistern (audit A1; decisions: the Echo seated): seated, never kneeling - the soles on the floor, the knees
+    well above it, the thighs about level, for a short, a middling and a tall woman - the head about level, the mouth
+    moving only as she speaks and her face never held open; inside the neutral envelope (G9, CLIENT 5.5) over the 32
+    modes and unknown ones x struggle and sag 0 or 1 x many moments; in its device (devices.js) she sits on the bench
+    and the resonator plate rests at the side of her jaw, clear of her throat and her mouth;
+  * the Sorting Maw keeps every solid part of it clear of her body (no feeler on her: audit A2), and nothing of the
+    Memory Loom is inside her head (no needle: audit D4);
+  * the device panel (devpanel.js) says what she is doing in the echo, the Maw and the Memory Loom in the server's words
+    (captive_mind.WORDS) for every mode of hers, looked up by the mode her snapshot carries (the echo's rage as 'struggle');
   * the gear: the Thrall Crown (crownPoint at the nape), the hive mark, the throat clamp (collarPoint at the throat,
     gripPoint at the right hand); a steel collar taken off leaves no ring behind; a punishing crown brightens over a
     moment (measured over whole throbs, the same in every run: its phase is the wearer's own);
@@ -127,10 +136,12 @@ try {
 try {
   const H = {};
   const pose = (k, hold, extra = {}, secs = 2.5) => {
-    const m = new P.HumanModel(woman);
-    const s = Object.assign({ anim: 'idle', pose: 'hold', expr: ['scared', 0.4], hold: Object.assign({ k }, hold) }, extra);
-    const tr = { elL: [], elR: [], hipLX: [], phase0: m.phase, spin: [], open: [], keys: new Set() };
-    run(m, s, secs, (mm) => { tr.elL.push(mm.cur.elL); tr.elR.push(mm.cur.elR); tr.hipLX.push(mm.cur.hipLX); tr.spin.push(mm.spinA || 0); tr.keys.add(mm.face.key); });
+    const { app, ...ex } = extra;                    // (app: another body than the woman's)
+    const m = new P.HumanModel(app || woman);
+    const s = Object.assign({ anim: 'idle', pose: 'hold', expr: ['scared', 0.4], hold: Object.assign({ k }, hold) }, ex);
+    const tr = { elL: [], elR: [], hipLX: [], phase0: m.phase, spin: [], open: [], keys: new Set(), pitch: [], yaw: [] };
+    run(m, s, secs, (mm) => { tr.elL.push(mm.cur.elL); tr.elR.push(mm.cur.elR); tr.hipLX.push(mm.cur.hipLX); tr.spin.push(mm.spinA || 0); tr.keys.add(mm.face.key);
+      tr.pitch.push(mm.headPitch); tr.yaw.push(Math.abs(mm.headYaw)); });
     const c = m.cur;
     const range = (a) => Math.max(...a.slice(30)) - Math.min(...a.slice(30));
     let corr = 0; { const a = tr.elL.slice(30), b = tr.elR.slice(30), ma = a.reduce((x, y) => x + y) / a.length, mb = b.reduce((x, y) => x + y) / b.length;
@@ -138,7 +149,15 @@ try {
     const r = { lie: c.lie, rootX: m.root.rotation.x, hipLX: c.hipLX, hipRX: c.hipRX, knL: c.knL, shLX: c.shLX, shLY: c.shLY, shRY: c.shRY, shLZ: c.shLZ, shRZ: c.shRZ,
       elL: c.elL, spineX: c.spineX || 0, hipsY: m.j.hips.position.y, legLen: m.B.legLen, headPitch: m.headPitch, gx: m.group.rotation.x, gz: m.group.rotation.z,
       phase: m.phase - tr.phase0, elRange: range(tr.elL), hipRange: range(tr.hipLX), corr, spun: Math.abs(tr.spin[tr.spin.length - 1] - tr.spin[0]), finite: finite(m),
-      keys: [...tr.keys], mouths: [...tr.keys].map((k) => k.split('|')[5]), lids: [...tr.keys].map((k) => +k.split('|')[1]) };
+      keys: [...tr.keys], mouths: [...tr.keys].map((k) => k.split('|')[5]), lids: [...tr.keys].map((k) => +k.split('|')[1]),
+      // the head over the run, once settled (after the first second): its lowest and highest pitch, its widest turn
+      pitchMin: Math.min(...tr.pitch.slice(30)), pitchMax: Math.max(...tr.pitch.slice(30)), yawMax: Math.max(...tr.yaw.slice(30)) };
+    // where the legs are, in metres above her soles' plane (the model stands at the origin): the lower knee, the soles
+    // (the ankles: the shin's box ends there), the thighs' undersides (level thighs: the hip joint less half their depth)
+    m.group.updateMatrixWorld(true);
+    const wy = (j) => m.j[j].getWorldPosition(new THREE.Vector3()).y;
+    Object.assign(r, { kneeY: Math.min(wy('kneeL'), wy('kneeR')), soleY: Math.max(Math.abs(wy('ankleL')), Math.abs(wy('ankleR'))),
+      thighLow: wy('hips') - m.B.legD / 2 * m.s, H: m.dims.H });
     if (extra.end) { m.holdPlace(null, 0); r.after = [m.group.rotation.x, m.group.rotation.y, m.group.rotation.z, m.group.position.x, m.group.position.y, m.group.position.z]; }
     return r;
   };
@@ -156,6 +175,16 @@ try {
   H.wheel = pose('wheel', { m: 'walk', sp: 1.3 }, { anim: 'walk', crown: [0.9, 0.3] });
   H.maw = pose('maw', { m: 'terror' });
   H.echo = pose('echo', { m: 'speak' });
+  // (the echo: her own fear, crying or surprise never holds her mouth open; a short and a tall woman sit as well)
+  H.echoQuiet = pose('echo', { m: 'silence' }, { expr: ['scared', 0.9] });
+  H.echoCry = pose('echo', { m: 'despair', sa: 1 }, { expr: ['crying', 0.9] });
+  H.echoHum = pose('echo', { m: 'hum', sg: 1 }, { expr: ['surprised', 0.9] });
+  H.echoShort = pose('echo', { m: 'watch' }, { app: Object.assign({}, woman, { h: 1.5 }) });
+  H.echoTall = pose('echo', { m: 'rage', sg: 1 }, { app: Object.assign({}, woman, { h: 1.92 }) });
+  H.echoSeat = PO.ECHO_SEAT;
+  // (a look target never lifts or turns the echo's head - someone high above her, someone at her side: the plate holds it)
+  H.echoLookUp = pose('echo', { m: 'speak' }, { look: [0, 3.4, -0.5] });
+  H.echoLookSide = pose('echo', { m: 'speak' }, { look: [2.5, 1.4, 0.3] });
   H.beam = pose('beam', { m: 'limp', ey: 0 });
   H.sling = pose('sling', { m: 'limp', ey: 0 }, { lead: ['u1', 3, 1], end: true });
   H.standing = (() => { const m = new P.HumanModel(woman); run(m, { anim: 'idle' }, 2); return { hipsY: m.j.hips.position.y, legLen: m.B.legLen }; })();
@@ -175,6 +204,64 @@ try {
     H.display = { shLZ: m.cur.shLZ, lie: m.cur.lie, hipsY: m.j.hips.position.y, legLen: m.B.legLen, held: m.heldKey, finite: finite(m) }; }
   out.holds = H;
 } catch (e) { out.holdsError = String(e.stack || e); }
+
+// ---------------------------------------------------------------------------------------------- G9: the neutral envelope
+// (CLIENT 5.5) for the echo: holdPose itself, every one of the 32 modes and unknown ones x sg, sa in {0, 1} x many moments x
+// a short, a middling and a tall woman - every target inside the envelope, always seated (the soles on the floor, the knees
+// well above it, the thighs about level), the head never tipped back, the mouth moving only in the talking modes, never an
+// open-mouthed face (EXPRS / OPEN: face.js's expressions, read by the Python side), the figure never turned
+try {
+  const EXPRS = /*EXPRS*/[], OPEN = new Set(/*OPEN*/[]);
+  const base = () => ({ chestX: 0.01, spineX: 0, spineZ: 0, chestY: 0, chestZ: 0, shLX: 0.03, shLZ: -0.08, shRX: 0.03, shRZ: 0.08, elL: 0.22, elR: 0.22,
+    wrL: 0, wrR: 0, shLY: 0, shRY: 0, hipLX: 0, hipRX: 0, knL: 0, knR: 0, anL: 0, anR: 0, hipLZ: 0, hipRZ: 0, headZ: 0, pelvisY: 0, pelvisZ: 0 });
+  const outside = (p, o) => {
+    const why = [];
+    if (!Object.values(p).every((v) => typeof v !== 'number' || Number.isFinite(v)) || ![o.hipsY, o.lean, o.lie, o.talk, o.lids].every(Number.isFinite)) why.push('not finite');
+    if (Math.abs(p.hipLZ) > 0.08 || Math.abs(p.hipRZ) > 0.08 || p.hipLZ - p.hipRZ < -0.16) why.push('legs apart');
+    if (!(p.hipLX >= -0.6 && p.hipLX <= 2.4 && p.hipRX >= -0.6 && p.hipRX <= 2.4) || Math.abs(p.hipLX - p.hipRX) > 0.9) why.push('hips');
+    if (!(p.knL >= -2.45 && p.knL <= 0.05 && p.knR >= -2.45 && p.knR <= 0.05)) why.push('knees');
+    if (!(p.shLZ >= -0.7 && p.shLZ <= 0.2 && p.shRZ >= -0.2 && p.shRZ <= 0.7)) why.push('arms wide');
+    if (!(p.shLX >= -0.6 && p.shLX <= 2.6 && p.shRX >= -0.6 && p.shRX <= 2.6)) why.push('arms');
+    if ((p.spineX || 0) + (p.chestX || 0) + (o.lean || 0) < -0.75) why.push('bent over');
+    if (o.lie) why.push('lying');
+    return why;
+  };
+  const own = (t, k) => Object.prototype.hasOwnProperty.call(t, k);
+  const G = { n: 0, bad: [], kneeMin: 1e9, soleMax: 0, thighOff: 0, headMin: 1e9, headMax: -1e9, talkBad: [], faceBad: [], turned: 0, faces: 0 };
+  const modes = Object.keys(PO.MODES).concat(['rage', 'zzz', '__proto__', 'constructor']);
+  for (const h of [1.5, 1.67, 1.92]) {
+    const m = new P.HumanModel(Object.assign({}, woman, { h }));
+    const S = m.s, B = m.B;
+    for (const mode of modes) for (const sg of [0, 1]) for (const sa of [0, 1]) for (const t of [0, 0.37, 1.3, 2.9, 7.7, 15.1, 33.3, 61.9]) {
+      m.t = t;
+      const p = base(), hold = { k: 'echo', m: mode, sg, sa };
+      const o = PO.holdPose(m, p, { anim: 'idle', pose: 'hold', expr: ['scared', 0.8], hold }, hold, 1 / 30);
+      G.n++;
+      const why = outside(p, o);
+      if (why.length && G.bad.length < 12) G.bad.push([h, mode, sg, sa, t, why.join(' ')]);
+      const knee = (o.hipsY - B.thighLen * Math.cos(Math.min(p.hipLX, p.hipRX))) * S;
+      const sole = Math.max(Math.abs(o.hipsY - B.thighLen * Math.cos(p.hipLX) - B.shinLen * Math.cos(p.hipLX + p.knL)),
+        Math.abs(o.hipsY - B.thighLen * Math.cos(p.hipRX) - B.shinLen * Math.cos(p.hipRX + p.knR))) * S;
+      G.kneeMin = Math.min(G.kneeMin, knee); G.soleMax = Math.max(G.soleMax, sole);
+      G.thighOff = Math.max(G.thighOff, Math.abs(p.hipLX - Math.PI / 2), Math.abs(p.hipRX - Math.PI / 2));
+      G.headMin = Math.min(G.headMin, p.headX || 0); G.headMax = Math.max(G.headMax, p.headX || 0);
+      const talk = own(PO.MODES, mode) ? PO.MODES[mode].talk || 0 : 0;
+      if (o.talk !== talk && G.talkBad.length < 8) G.talkBad.push([mode, o.talk]);
+      if (t === 0 && sg === 0 && sa === 0) {
+        for (const ex of EXPRS.concat([null, 'nonsense'])) {
+          const sx = ex === null ? null : [ex, 0.9];
+          const q = PO.holdPose(m, base(), { anim: 'idle', pose: 'hold', expr: sx, hold }, hold, 1 / 30);
+          const face = q.expr || sx || ['neutral', 0];              // (as person.js picks it: the pose's face, else her own)
+          G.faces++;
+          if (OPEN.has(face[0]) && G.faceBad.length < 8) G.faceBad.push([mode, ex, face[0]]);
+        }
+        PO.holdGroup(m, hold, 1 / 30);
+        if (m.group.rotation.x || m.group.rotation.z || m.group.position.y) G.turned++;
+      }
+    }
+  }
+  out.g9 = G;
+} catch (e) { out.g9Error = String(e.stack || e); }
 
 // ---------------------------------------------------------------------------------------------- at work (anim 'work')
 try {
@@ -312,6 +399,173 @@ try {
 console.log(JSON.stringify(out));
 """
 
+# The echo, the Maw and the Memory Loom drawn round a woman posed by poses.js (devices.js with a stand-in world, as the
+# game has them: her place the server's Kind.body_at, the device's facing hers): where the echo's plate rests on her head and
+# its bench under her, how near the Maw's solid parts come to her body, and whether anything of the Memory Loom is inside
+# her head. The page's canvases take any drawing call (the devices' pictures and the skin painter draw into them).
+DEVICES_JS = r"""
+class Ctx2D { constructor(c) { this.c = c; }
+  getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+  createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+  putImageData() {} fillRect() {} drawImage() {} }
+const LENIENT = { get: (t, k) => (k in t ? t[k] : () => {}) };
+class Canvas { constructor() { this.width = 1; this.height = 1; } getContext() { return this._g || (this._g = new Proxy(new Ctx2D(this), LENIENT)); } }
+globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
+globalThis.document = { createElement: () => new Canvas() };
+const THREE = await import('three');
+const P = await import('./person.mjs');
+const { DeviceVisuals } = await import('./hollow/devices.mjs');
+const out = {};
+try {
+  const woman = { sex: 'f', age: 28, h: 1.67, w: 60, fat: 0.24, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' },
+    face: { hips: 0.4, bust: 0.2 }, outfit: {}, seed: 909, form: 'slim' };
+  // ---- a stand-in world: a deck floor, the three anchors with their tiles
+  const NAMES = ['air', 'hollow_deck', 'hdev_echo', 'hdev_maw', 'hdev_memory'];
+  const reg = { blocks: NAMES.map((name, id) => ({ id, name, solid: name === 'hollow_deck', shape: name === 'hdev_memory' ? 'chair' : 'carpet' })) };
+  const H = 128, Y = 40, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
+  const chunks = new Map();
+  const chunkOf = (x, z) => { const k = (x >> 4) + ',' + (z >> 4); if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(16 * 16 * H), meta: new Uint8Array(16 * 16 * H), tiles: {} }); return chunks.get(k); };
+  const at = (x, z) => chunks.get((x >> 4) + ',' + (z >> 4));
+  const world = { chunks, listeners: [], chunk: (cx, cz) => chunks.get(cx + ',' + cz),
+    get: (x, y, z) => (at(x, z) ? at(x, z).ids[idx(x, y, z)] : -1), getMeta: (x, y, z) => (at(x, z) ? at(x, z).meta[idx(x, y, z)] : 0),
+    getTile: (x, y, z) => (at(x, z) ? at(x, z).tiles[String(idx(x, y, z))] || null : null), lightAt: () => [15, 8] };
+  const game = { scene: new THREE.Scene(), world, reg, entities: { map: new Map() }, admin: { cutAt: () => Infinity }, ui: { find: () => null },
+    player: { pos: [0, Y, 0], dead: false }, link: { send() {} }, audio: null, on() { return () => {}; } };
+  const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const people = [];
+  const place = (kind, x, z, f, up, mode, st, app = woman, id = 'p_' + kind, more = {}) => {
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) chunkOf(x + dx, z + dz).ids[idx(x + dx, Y - 1, z + dz)] = 1;
+    const c = chunkOf(x, z), i = idx(x, Y, z);
+    c.ids[i] = NAMES.indexOf('hdev_' + kind); c.meta[i] = f;
+    c.tiles[String(i)] = { type: 'hdev', kind, dev: 'h1:' + kind, v: 1, f, occ: [id], pw: 1, st, cfg: {} };
+    const model = new P.HumanModel(app), obj = new THREE.Group();
+    obj.add(model.group);
+    obj.position.set(x + 0.5, Y + up, z + 0.5);
+    obj.rotation.y = Math.atan2(-DIRS[f][0], -DIRS[f][1]);          // (Kind.body_at: facing the device's way)
+    game.scene.add(obj);
+    const e = { id, model, obj, last: { name: 'Mara', hold: Object.assign({ k: kind, m: mode, at: [x, Y, z], s: 0, f }, more) } };
+    game.entities.map.set(e.id, e);
+    people.push(e);
+    return e;
+  };
+  // the echo: a woman of 1.50, 1.67 and 1.92 m in every mode her snapshot carries, each with the mind's struggle and sag
+  // for it and the struggle and the despair at their worst (ECHO_MODES, from captive_mind), facing two ways in turn - all
+  // within the devices' full detail of the camera below
+  const ECHO_MODES = /*ECHO_MODES*/[];
+  const EC = [];
+  for (const h of [1.5, 1.67, 1.92]) for (const [md, sg, sa] of ECHO_MODES) {
+    const i = EC.length, x = 4 + 6 * (i % 8), z = 16 + 8 * Math.floor(i / 8), f = 1 + (i % 2);
+    const e = place('echo', x, z, f, 0.0625, md, { on: 1 }, Object.assign({}, woman, { h }), 'p_echo' + i, { sg, sa });
+    EC.push({ e, x, z, h, md, sg, sa, f, r: { slab: null, visible: true, pMin: [1e9, 1e9, 1e9], pMax: [-1e9, -1e9, -1e9], toMouth: 1e9, toThroat: 1e9,
+      inside: 0, n: 0, deep: -1e9, thigh: 0, soles: 0, hipIn: 1e9, shin: 0 } });
+  }
+  const M = place('maw', 20, 8, 0, 0.0625, 'terror', { busy: true });
+  const L = place('memory', 32, 8, 2, 0.5, 'relive', { on: 1, img: ['town', 'face'] });
+  const L2 = place('memory', 44, 8, 3, 0.5, 'despair', { on: 1 }, Object.assign({}, woman, { h: 1.5 }));
+  const D = new DeviceVisuals(game, null);
+  for (const c of chunks.values()) D.onChunk(c);
+  const cam = new THREE.PerspectiveCamera(60, 1.5, 0.05, 500);
+  cam.position.set(26, Y + 2, 20); cam.lookAt(26, Y + 1, 8); cam.updateMatrixWorld();
+  const step = (n) => {
+    for (let i = 0; i < n; i++) {
+      for (const e of people) e.model.update(1 / 30, { anim: 'idle', pose: 'hold', expr: ['scared', 0.5], hold: e.last.hold }, { worldPos: e.obj.position, dist: 6 });
+      D.update(1 / 30, cam);
+    }
+    game.scene.updateMatrixWorld(true);
+  };
+  step(90);
+  // every vertex of a device's solid parts (lit materials: static, living, instanced), in the world
+  const solids = new Set(['chitin', 'bone', 'flesh', 'metal', 'sinew', 'throat', 'resin'].map((k) => D.S.m[k]));
+  const vertsIn = (roots, fn) => {
+    const Mx = new THREE.Matrix4(), I = new THREE.Matrix4(), q = new THREE.Vector3();
+    for (const root of roots) root.traverse((o) => {
+      if (!o.isMesh || !o.visible || !solids.has(o.material)) return;
+      const pos = o.geometry.attributes.position, n = o.isInstancedMesh ? o.count : 1;
+      for (let k = 0; k < n; k++) {
+        if (o.isInstancedMesh) { o.getMatrixAt(k, I); Mx.multiplyMatrices(o.matrixWorld, I); } else Mx.copy(o.matrixWorld);
+        for (let i = 0; i < pos.count; i++) fn(q.fromBufferAttribute(pos, i).applyMatrix4(Mx), o);
+      }
+    });
+  };
+  const verts = (vis, fn) => vertsIn([vis.grp, vis.att], fn);
+  // vertices inside her head (its box in its own frame, skin pixels) deeper than `lim`: for the Memory Loom a graze, 0.6 px,
+  // 3 cm (the hair's layer is 0.25 px, and a box head's top corners - a round head has none - reach its halo, which rests on
+  // her hair there: 0.35-0.4 px at the worst of a 'relive' head's turn; a finger or a needle into her head goes 1.5 px and
+  // more); for the echo's cistern, which only rests a plate beside her jaw, the hair's layer itself
+  const inHead = (e, vis, lim = 0.6) => {
+    const h = new THREE.Vector3(), hj = e.model.j.head; let n = 0, all = 0, deep = 0;
+    verts(vis, (q) => { all++; h.copy(q); hj.worldToLocal(h); const d = Math.min(4 - Math.abs(h.x), h.y, 8 - h.y, 4 - Math.abs(h.z)); if (d > lim) n++; deep = Math.max(deep, d); });
+    return [n, all, deep];
+  };
+  // ---- the echo, every case: where the plate is on her head, how near it and its arm come to her mouth and her throat,
+  // anything of the cistern inside her head; the bench under her - its top, its slab (the bone within 3 cm of the top) in
+  // her own frame: her hips over it, her shins clear of it, her thighs on its top, her soles on the carpet
+  const v = new THREE.Vector3(), hl = new THREE.Vector3(), ql = new THREE.Vector3();
+  const echoAt = (c) => {
+    const vis = D.devAt(c.x, Y, c.z).vis, j = c.e.model.j, mm = c.e.model, o = c.e.obj, r = c.r;
+    if (!r.slab) {
+      let top = -1e9;
+      verts(vis, (q, ob) => { if (ob.material === D.S.m.bone) top = Math.max(top, q.y); });
+      const s = [1e9, -1e9, 1e9, -1e9];
+      verts(vis, (q, ob) => { if (ob.material !== D.S.m.bone || q.y < top - 0.03) return; ql.copy(q); o.worldToLocal(ql);
+        s[0] = Math.min(s[0], ql.x); s[1] = Math.max(s[1], ql.x); s[2] = Math.min(s[2], ql.z); s[3] = Math.max(s[3], ql.z); });
+      Object.assign(r, { slab: s, benchTop: top - Y, topL: top - o.position.y });
+    }
+    r.visible = r.visible && vis.plate.visible && vis.arm.visible;
+    hl.copy(vis.plate.getWorldPosition(v)); j.head.worldToLocal(hl);
+    for (let i = 0; i < 3; i++) { r.pMin[i] = Math.min(r.pMin[i], hl.getComponent(i)); r.pMax[i] = Math.max(r.pMax[i], hl.getComponent(i)); }
+    const mouth = j.head.localToWorld(new THREE.Vector3(0, 1.25, -4.1)), throat = j.head.localToWorld(new THREE.Vector3(0, -0.6, -1.7));
+    vertsIn([vis.att], (q, ob) => { if (ob.material !== D.S.m.chitin) return; r.toMouth = Math.min(r.toMouth, q.distanceTo(mouth)); r.toThroat = Math.min(r.toThroat, q.distanceTo(throat)); });
+    const [n, all, deep] = inHead(c.e, vis, 0.25);
+    r.inside = Math.max(r.inside, n); r.n = all; r.deep = Math.max(r.deep, deep);
+    r.thigh = Math.max(r.thigh, Math.abs(j.hips.getWorldPosition(v).y - Y - mm.B.legD / 2 * mm.s - r.benchTop));
+    r.soles = Math.max(r.soles, Math.abs(j.ankleL.getWorldPosition(v).y - Y - 0.0625), Math.abs(j.ankleR.getWorldPosition(v).y - Y - 0.0625));
+    const loc = (jn) => o.worldToLocal(j[jn].getWorldPosition(new THREE.Vector3()));
+    const hp = loc('hips'), [x0, x1, z0, z1] = r.slab;
+    r.hipIn = Math.min(r.hipIn, hp.x - x0, x1 - hp.x, hp.z - z0, z1 - hp.z);
+    for (const [kn, an] of [['kneeL', 'ankleL'], ['kneeR', 'ankleR']]) {
+      const k = loc(kn), a = loc(an);
+      for (let t = 0; t <= 10; t++) {
+        const px2 = k.x + (a.x - k.x) * t / 10, py = k.y + (a.y - k.y) * t / 10, pz = k.z + (a.z - k.z) * t / 10;
+        if (px2 > x0 && px2 < x1 && pz > z0 && pz < z1 && py < r.topL && py > r.topL - 0.09) r.shin++;
+      }
+    }
+  };
+  // ---- the Maw: the nearest of its solid parts to her body (her trunk and limbs as lines from joint to joint); the Memory
+  // Loom: anything of it inside her head (a middling and a short woman); the echo as above - each the worst of twelve
+  // moments over two seconds (a body's own clock starts anywhere: her motion at every phase of the mode's)
+  const ab = new THREE.Vector3(), ap = new THREE.Vector3();
+  const dseg = (q, a, b) => { ab.subVectors(b, a); const t = Math.max(0, Math.min(1, ap.subVectors(q, a).dot(ab) / Math.max(1e-9, ab.lengthSq()))); return ap.copy(a).addScaledVector(ab, t).distanceTo(q); };
+  const mj = M.model.j, B = M.model.B, w = (jn, x = 0, y = 0, z = 0) => mj[jn].localToWorld(new THREE.Vector3(x, y, z));
+  out.maw = { near: 1e9, what: '', n: 0 };
+  out.memory = [[L, 32], [L2, 44]].map(([e, x]) => ({ e, x, H: e.model.dims.H, inside: 0, n: 0, deep: 0 }));
+  for (let r = 0; r < 12; r++) {
+    if (r) step(5);
+    const body = [[w('hips'), w('chest')], [w('chest'), w('head', 0, 8, 0)], [w('shoulderL'), w('elbowL')], [w('elbowL'), w('elbowL', 0, -B.lowerArm, 0)],
+      [w('shoulderR'), w('elbowR')], [w('elbowR'), w('elbowR', 0, -B.lowerArm, 0)], [w('hipL'), w('kneeL')], [w('kneeL'), w('ankleL')], [w('hipR'), w('kneeR')], [w('kneeR'), w('ankleR')]];
+    let mn = 0;
+    verts(D.devAt(20, Y, 8).vis, (q, o) => { mn++; for (const [a, b] of body) { const d = dseg(q, a, b); if (d < out.maw.near) { out.maw.near = d; out.maw.what = (o.isInstancedMesh ? 'instanced ' : '') + (o.name || o.geometry.type); } } });
+    out.maw.n = mn;
+    for (const me of out.memory) { const [n, all, deep] = inHead(me.e, D.devAt(me.x, Y, 8).vis); me.inside = Math.max(me.inside, n); me.n = all; me.deep = Math.max(me.deep, deep); }
+    for (const c of EC) echoAt(c);
+  }
+  for (const me of out.memory) delete me.e;
+  out.echo = EC.map((c) => Object.assign({ h: c.h, md: c.md, sg: c.sg, sa: c.sa, f: c.f }, c.r));
+  out.errors = [...D._errs.keys()];
+} catch (e) { out.error = String(e.stack || e); }
+console.log(JSON.stringify(out));
+"""
+
+# What the device panel says she is doing in the echo, the Maw and the Memory Loom (devpanel.js's doingWords, which it shows
+# when her mode changes while it is open): asked for each kind with every mode name the server has, against the server's
+# own tables (panel_words_checks)
+PANEL_JS = r"""
+const { doingWords } = await import('./hollow/devpanel.mjs');
+const Q = /*Q*/[];
+console.log(JSON.stringify(Q.map(([k, m]) => [k, m, doingWords(k, m) || null, doingWords('', m) || null])));
+"""
+PANEL_KINDS = ("echo", "maw", "memory")
+
 # a stand-in for the 3D models (entities.js only): it keeps the speeds it was driven with and the holds it was placed in
 MODELS_STUB = r"""
 import * as THREE from 'three';
@@ -428,6 +682,27 @@ await browser.close();
 """
 
 
+# the mouths the echo may never hold (face.js's shapes): open, crying, a grin's open lips - and the talking frames outside speech
+OPEN_MOUTHS = {"o", "cry", "grin", "talk1", "talk2"}
+
+
+def face_exprs():
+    """face.js's expressions, and those whose mouth stands open (read from its EXPR table, so the test follows the face)."""
+    with open(os.path.join(ROOT, "web", "js", "face.js"), encoding="utf-8") as f:
+        src = f.read()
+    body = src[src.index("const EXPR = {"):]
+    body = body[:body.index("};")]
+    rows = re.findall(r"^\s*(\w+): \['\w+', \[[^\]]*\], '(\w+)'\]", body, re.M)
+    return [n for n, _ in rows], [n for n, mouth in rows if mouth in OPEN_MOUTHS]
+
+
+def people_js():
+    names, opened = face_exprs()
+    check(len(names) >= 20 and {"surprised", "scared", "humming"} <= set(opened),
+          "face.js's expressions read (%d; the open-mouthed: %s)" % (len(names), ", ".join(opened)))
+    return PEOPLE_JS.replace("/*EXPRS*/[]", json.dumps(names)).replace("/*OPEN*/[]", json.dumps(opened))
+
+
 def node_run(node, tmp, name, js):
     with open(os.path.join(tmp, name), "w", encoding="utf-8") as f:
         f.write(js.replace("import('three')", "import('file://%s')" % THREE))
@@ -498,9 +773,27 @@ def people_checks(res):
     check(wh["phase"] > 6 and wh["hipRange"] > 0.5 and wh["lie"] < 0.05, "wheel: walking in place at the step speed (phase %.1f, thigh range %.2f)" % (wh["phase"], wh["hipRange"]))
     mw = H["maw"]
     check(mw["shLZ"] < -0.3 and mw["shRZ"] > 0.3 and mw["elRange"] > 0.01, "maw: rigid, arms a little out, trembling (shLZ %.2f, tremble %.3f)" % (mw["shLZ"], mw["elRange"]))
-    ec = H["echo"]
-    check(ec["knL"] < -1.4 and ec["hipsY"] < H["standing"]["hipsY"] * 0.75 and ec["headPitch"] < 0 and {"talk1", "talk2"} & set(ec["mouths"]),
-          "echo: kneeling, the head raised, the mouth working when made to speak (hips %.1f / %.1f px)" % (ec["hipsY"], H["standing"]["hipsY"]))
+    ec, seat = H["echo"], H["echoSeat"]
+    check(ec["lie"] < 0.05 and abs(ec["hipLX"] - 1.5708) < 0.4 and ec["kneeY"] > 0.2 and ec["soleY"] < 0.03 and ec["hipsY"] < H["standing"]["hipsY"] * 0.6,
+          "echo: seated upright, never kneeling - the thighs about level (%.2f rad), the soles on the floor (%.3f m), the knees %.2f m above it, "
+          "the hips %.1f px up (%.1f standing)" % (ec["hipLX"], ec["soleY"], ec["kneeY"], ec["hipsY"], H["standing"]["hipsY"]))
+    check(abs(ec["thighLow"] - seat) < 0.03, "echo: she sits on the low bench's top (her thighs' undersides %.3f m over her soles; the bench %.2f m)" % (ec["thighLow"], seat))
+    check(-0.2 <= ec["headPitch"] <= 0.3 and {"talk1", "talk2"} & set(ec["mouths"]),
+          "echo: the head about level (pitch %.2f), the mouth working as she is made to speak (%s)" % (ec["headPitch"], sorted(set(ec["mouths"]))))
+    for k, where in (("echoLookUp", "high above her"), ("echoLookSide", "at her side")):
+        lk = H[k]
+        check(-0.2 <= lk["pitchMin"] and lk["pitchMax"] <= 0.3 and lk["yawMax"] < 0.05
+              and max(abs(lk["pitchMin"] - ec["headPitch"]), abs(lk["pitchMax"] - ec["headPitch"])) < 0.02,
+              "echo: a look target %s neither lifts nor turns her head (pitch %.2f .. %.2f, %.2f without one; turned at most %.3f rad)"
+              % (where, lk["pitchMin"], lk["pitchMax"], ec["headPitch"], lk["yawMax"]))
+    held_open = {k: sorted(set(H[k]["mouths"]) & OPEN_MOUTHS) for k in ("echoQuiet", "echoCry", "echoHum")}
+    check(not any(held_open.values()), "echo: silent, her mouth stays closed - afraid, crying, surprised or on a hum, never held open (%s)"
+          % {k: sorted(set(H[k]["mouths"])) for k in held_open})
+    for k in ("echoShort", "echoTall"):
+        e2 = H[k]
+        check(e2["soleY"] < 0.03 and e2["kneeY"] > 0.2 and abs(e2["hipLX"] - 1.5708) < 0.4 and abs(e2["thighLow"] - seat) < 0.03 and e2["lie"] < 0.05,
+              "echo, a %.2f m woman: seated on the bench as well (the soles %.3f m, the knees %.2f m up, the thighs %.2f rad, their undersides %.3f m)"
+              % (e2["H"], e2["soleY"], e2["kneeY"], e2["hipLX"], e2["thighLow"]))
     bm = H["beam"]
     check(bm["spun"] > 0.5 and bm["headPitch"] > 0.3, "beam: floating limp, turning slowly (turned %.2f rad, head %.2f)" % (bm["spun"], bm["headPitch"]))
     sl = H["sling"]
@@ -512,6 +805,109 @@ def people_checks(res):
     d = H["display"]
     check(d["finite"] and abs(d["shLZ"] + 1.4) < 0.1 and d["lie"] < 0.05 and abs(d["hipsY"] - d["legLen"]) < 0.01 and d["held"] is None,
           "a Display Stand's field still poses its person as before (arms out %.2f, never lying, holding nothing); a hold beside it is ignored" % d["shLZ"])
+
+
+def g9_checks(res):
+    """G9 (CLIENT 5.5) for the echo, on holdPose itself."""
+    if res.get("g9Error"):
+        check(False, "the echo's envelope ran (%s)" % res["g9Error"][:900])
+        return
+    G = res.get("g9")
+    if not G:
+        check(False, "the echo's envelope was measured")
+        return
+    check(G["n"] >= 3000 and not G["bad"], "G9: the echo stays inside the neutral envelope over the 32 modes and unknown ones x struggle and sag 0 or 1 x "
+          "8 moments x three heights (%d poses; outside it: %s)" % (G["n"], G["bad"][:4]))
+    check(G["kneeMin"] > 0.2 and G["soleMax"] < 0.03 and G["thighOff"] < 0.4,
+          "G9: the echo always seated - the soles on the floor (within %.3f m), never a knee near it (the knees at least %.2f m up), the thighs within "
+          "%.2f rad of level" % (G["soleMax"], G["kneeMin"], G["thighOff"]))
+    check(G["headMin"] >= -0.2 and G["headMax"] <= 0.5, "G9: the echo's head never tipped back (headX %.2f .. %.2f)" % (G["headMin"], G["headMax"]))
+    check(not G["talkBad"], "G9: her mouth moves only in the talking modes - made to speak, pleading, calling, talking, counting (%s)" % G["talkBad"])
+    check(G["faces"] >= 2000 and not G["faceBad"], "G9: never an open-mouthed face, whatever she feels (%d faces; %s)" % (G["faces"], G["faceBad"][:3]))
+    check(G["turned"] == 0, "G9: the echo's figure is never turned (%d)" % G["turned"])
+
+
+def device_checks(res, seat):
+    """The echo, the Maw and the Memory Loom drawn round a posed woman (DEVICES_JS)."""
+    if not res:
+        return
+    if res.get("error"):
+        check(False, "the devices ran round posed people (%s)" % res["error"][:900])
+        return
+    E = res["echo"]
+    if not E:
+        check(False, "the echo was drawn round posed women")
+        return
+    who = lambda c: "%.2f m, %s" % (c["h"], c["md"])                   # noqa: E731
+    lo, hi = [min(c["pMin"][i] for c in E) for i in range(3)], [max(c["pMax"][i] for c in E) for i in range(3)]
+    check(all(c["visible"] for c in E) and 3.9 <= lo[0] and hi[0] <= 4.9 and 0.0 <= lo[1] and hi[1] <= 2.6 and -3.6 <= lo[2] and hi[2] <= -0.4,
+          "the echo's resonator plate rests at the side of her jaw - women of 1.50, 1.67 and 1.92 m in every mode her snapshot carries (%s; "
+          "%d cases, twelve moments each): in her head's frame x %.2f..%.2f, y %.2f..%.2f, z %.2f..%.2f px, on its right side at the jaw line"
+          % (", ".join(sorted({c["md"] for c in E})), len(E), lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]))
+    mo, th, wi = min(E, key=lambda c: c["toMouth"]), min(E, key=lambda c: c["toThroat"]), max(E, key=lambda c: (c["inside"], c["deep"]))
+    check(mo["toMouth"] > 0.12 and th["toThroat"] > 0.12 and wi["inside"] == 0 and min(c["n"] for c in E) > 100,
+          "... the plate and its arm clear of her mouth (%.2f m at the nearest: %s) and her throat (%.2f m: %s); nothing of the cistern inside her "
+          "head beyond her hair (%d vertices at the worst: %s; the deepest %.2f px)"
+          % (mo["toMouth"], who(mo), th["toThroat"], who(th), wi["inside"], who(wi), wi["deep"]))
+    tb, tt, so = (max(E, key=lambda c: abs(c["benchTop"] - (0.0625 + seat))), max(E, key=lambda c: c["thigh"]), max(E, key=lambda c: c["soles"]))
+    check(abs(tb["benchTop"] - (0.0625 + seat)) < 0.005 and tt["thigh"] < 0.03 and so["soles"] < 0.03,
+          "the echo's low bench: its top %.3f m over the floor (the seat %.2f m over her soles), her thighs' undersides on it (%.3f m off at the "
+          "worst: %s), her soles on the carpet (%.3f m)" % (tb["benchTop"], seat, tt["thigh"], who(tt), so["soles"]))
+    hp, sh = min(E, key=lambda c: c["hipIn"]), max(E, key=lambda c: c["shin"])
+    check(hp["hipIn"] >= 0.05 and sh["shin"] == 0,
+          "... and it stands under her, in her own frame: her hips over its slab (at least %.2f m inside its edges: %s; the slab x %.2f..%.2f, "
+          "z %.2f..%.2f m), her shins clear of it (%d points of a shin inside it at the worst)" % ((hp["hipIn"], who(hp)) + tuple(hp["slab"]) + (sh["shin"],)))
+    m = res["maw"]
+    check(m["near"] > 0.3 and m["n"] > 1000, "the Sorting Maw: none of its solid parts within 0.3 m of her trunk and limbs - no feeler on her (the nearest, %s, "
+          "%.2f m; %d vertices)" % (m["what"], m["near"], m["n"]))
+    for me in res["memory"]:
+        check(me["inside"] == 0 and me["n"] > 100, "the Memory Loom, a %.2f m woman: nothing of it inside her head, at most resting on her hair - no needle, "
+              "no finger into it (%d of %d vertices deeper than 0.6 px; the deepest %.2f px)" % (me["H"], me["inside"], me["n"], me["deep"]))
+    check(not res["errors"], "... drawn without an error (%s)" % res["errors"][:3])
+
+
+def captive_mind():
+    """The server's captive mind, for its tables: the modes a snapshot carries, their struggle and sag, the panel's words."""
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    import sentient.hollow.captive_mind as cm
+    return cm
+
+
+def echo_modes(cm):
+    """The modes an echo captive's snapshot carries - her own (KIND_MODES, shown through SPEC), talking with you,
+    unconscious - each with the mind's struggle and sag for it, and the rage's struggle and the despair's sag at their worst."""
+    modes = [[cm._hm("echo", m), cm.SPEC[m][1], cm.SPEC[m][2]] for m in cm.KIND_MODES["echo"] + ("talk", "limp")]
+    return modes + [[cm._hm("echo", "rage"), 1, 0], [cm._hm("echo", "despair"), 0, 1]]
+
+
+def panel_queries(cm):
+    """What to ask devpanel.js: each kind with every mode name the server has - a mind's mode, the mode a snapshot shows
+    for it, a plain word's."""
+    names = set(cm.SPEC) | {v[0] for v in cm.SPEC.values()} | set(cm.PLAIN_WORDS) | set(cm.HM_OVER.values())
+    return [[k, m] for k in PANEL_KINDS for m in sorted(names | set(cm.KIND_MODES[k]))]
+
+
+def panel_words_checks(res, cm):
+    """While the panel is open it follows her mode by her snapshot's hold.m, which shows the mind's mode by
+    captive_mind.SPEC's first field (_hm: the echo's rage as 'struggle'). For every mode the mind has in each kind, the
+    panel's words for the mode her snapshot then carries are the server's (captive_mind.WORDS; WP-08 names the Memory Loom's
+    needles filaments), and the kind keeps no words under a mode its snapshot never carries (they could never be shown)."""
+    if not res:
+        return
+    got = {(k, m): (w, base) for k, m, w, base in res}
+    for k in PANEL_KINDS:
+        shown = {}
+        for m in cm.KIND_MODES[k]:
+            hm = cm._hm(k, m)
+            want = cm.WORDS[(k, m)].replace("needles", "filaments")
+            shown[m] = (hm, got.get((k, hm), (None, None))[0], want[:1].upper() + want[1:])
+        bad = {m: "%r, not %r" % (v[1], v[2]) for m, v in shown.items() if v[1] != v[2]}
+        check(not bad, "the device panel, %s: as her mode changes it says what the server says, for every mode of hers (%s)%s"
+              % (k, ", ".join(m if v[0] == m else "%s shown as %s" % (m, v[0]) for m, v in shown.items()), "; wrong: %s" % bad if bad else ""))
+        carried = {cm._hm(k, m) for m in cm.KIND_MODES[k] + ("talk", "limp")} | {"enter"}
+        stray = sorted(m for (k2, m), (w, base) in got.items() if k2 == k and w != base and m not in carried)
+        check(not stray, "the device panel, %s: no words of its own under a mode her snapshot never carries there (%s)" % (k, stray or "none"))
 
 
 def gear_checks(res):
@@ -665,7 +1061,10 @@ def main():
     tmp2 = tempfile.mkdtemp(prefix="hollow_people_ent_")
     try:
         copy_modules(tmp)
-        res = node_run(node, tmp, "people.mjs", PEOPLE_JS)
+        cm = captive_mind()
+        res = node_run(node, tmp, "people.mjs", people_js())
+        dev = node_run(node, tmp, "devices_run.mjs", DEVICES_JS.replace("/*ECHO_MODES*/[]", json.dumps(echo_modes(cm))))
+        words = node_run(node, tmp, "panel_words.mjs", PANEL_JS.replace("/*Q*/[]", json.dumps(panel_queries(cm))))
         copy_modules(tmp2, MODELS_STUB)
         ent = node_run(node, tmp2, "entities_run.mjs", ENTITIES_JS)
     finally:
@@ -673,10 +1072,13 @@ def main():
         shutil.rmtree(tmp2, ignore_errors=True)
     if res:
         people_checks(res)
+        g9_checks(res)
+        device_checks(dev, ((res.get("holds") or {}).get("echoSeat")) or 0.2)
         gear_checks(res)
         work_checks(res)
         tells_checks(res)
         dispose_checks(res)
+    panel_words_checks(words, cm)
     entity_checks(ent)
     if "--no-browser" not in sys.argv:
         browser_part(node)
