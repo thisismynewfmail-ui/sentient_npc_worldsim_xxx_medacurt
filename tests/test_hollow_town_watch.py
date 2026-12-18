@@ -486,6 +486,7 @@ def sec_minors():
             check("hollow_search" in c_k and pk2 is not None and TW.minor_clear(H, pk2),
                   "... and an intent of hers naming the gate is drawn back at the candidate (%s: clear %s)" %
                   (pk2, TW.minor_clear(H, pk2) if pk2 else None))
+            ik["data"]["pos"] = list(pk)                # (her own search again, by her town, for the walk below)
         if ik is not None:
             br = mgr.brains.get(kid.id)
             act = TW.HollowSearch(intent=ik)
