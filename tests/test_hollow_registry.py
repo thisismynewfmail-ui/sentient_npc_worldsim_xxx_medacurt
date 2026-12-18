@@ -589,7 +589,7 @@ def _rand_med(rng):
                 "strain": rng.choice((0.1, 0.19, 0.2)), "hoarse": rng.choice((0.1, 0.29, 0.3)),
                 "hush": rng.choice((0.34, 0.35, 0.6))}
     m = {}
-    for f, lo, hi, marks in (("plasma", 0.0, 0.8, (0.12, 0.2, 0.25, 0.55)), ("bone", 0.6, 1.0, (0.72, 0.8, 0.85)),
+    for f, lo, hi, marks in (("plasma", 0.0, 0.8, (0.12, 0.2, 0.25, 0.55)), ("bone", 0.6, 1.0, (0.72, 0.8, 0.85, 0)),
                              ("strain", 0.0, 1.0, (0.2, 0.3, 0.85)), ("hoarse", 0.0, 1.0, (0.3, 0.5, 0.85)),
                              ("hush", 0.0, 1.0, (0.3, 0.35))):
         if rng.random() < 0.85:
@@ -663,8 +663,12 @@ def v1_tables(seed):
     bad = [m for m in (_rand_med(rng) for _ in range(4000))
            if not (fx.rested_staff(m) == K.rested(m, K.CROWNED) == K.rested(m, ("staff",)))]
     check(not bad, "cantor._rested's limits == rested(med, CROWNED) == rested(med, ('staff',)) on 4000 women")
-    bad = [m for m in (_rand_med(rng) for _ in range(4000)) if fx.rested_show(m) != K.rested(m, ("show",))]
-    check(not bad, "gallery._rested's limits == rested(med, ('show',)) on 4000 women")
+    meds = [_rand_med(rng) for _ in range(4000)] + [dict(m, bone=b) for m in ({}, {"plasma": 0.1}, {"strain": 0.5})
+                                                   for b in (0, 0.0, -0.0, None, False, "", 0.8, 0.81, 1.0)]
+    bad = [m for m in meds if fx.rested_show(m) != K.rested(m, ("show",))]
+    check(not bad and sum(1 for m in meds if m.get("bone") == 0 and m.get("bone") is not False) >= 9,
+          "gallery._rested's limits == rested(med, ('show',)) on %d women - a bone of 0 whole, as v1's `or 1.0` (%s)"
+          % (len(meds), bad[:2] or "every one"))
     bad = []
     for i in range(3000):
         m, doc, fail = _rand_med(rng), rng.choice(doctrines), rng.random() < 0.2
@@ -688,9 +692,12 @@ def v1_tables(seed):
     check(all(K.prefill_fav(d, 1) == fx.prefill_fav(d) for d in doctrines), "_prefill's favourites == prefill_fav(d, 1)")
     check(all(K.doctrine_wants(d, 1) == fx.DOCTRINE_WANTS.get(d) for d in doctrines),
           "DOCTRINE_WANTS == doctrine_wants(d, 1), duplicates kept (None for an unknown doctrine)")
-    pw = [0, 0.0, None, 0.59, 0.6, 0.61, 1.0] + [rng.uniform(0, 1) for _ in range(200)]
-    check(all(K.crown_order(p if p is not None else 0.0) == fx.work_order(p) for p in pw),
-          "holds._work_devs' order == crown_order(power) (the wheel first under 0.6)")
+    pw = [0, 0.0, -0.0, None, False, True, "", "0.3", "0.9", 0.59, 0.6, 0.61, 1.0, float("inf"), float("nan")] + \
+        [rng.uniform(0, 1) for _ in range(200)]
+    bad = [p for p in pw if K.crown_order(p) != fx.work_order(p)]
+    check(not bad and K.crown_order({}.get("power", 1.0)) == fx.work_order({}.get("power", 1.0)) == ("loom", "dynamo"),
+          "holds._work_devs' order == crown_order(power) on %d powers - the wheel first under 0.6, a falsy power (None, "
+          "0, '') as low as v1's `or 0.0`, a hive without one not low (%s)" % (len(pw), bad or "every one"))
     check(K.CROWNED == fx.CROWNED == D.CROWNED and K.CROWNED + K.kinds_with_hook("serve") == fx.CROWN_WALKS,
           "CROWNED == devices.CROWNED; the crown walks her to CROWNED + the feeders (cantor._order)")
     check(all(K.recovery_for(v, 1) == fx.RECOVERY == D.RECOVERY for v in K.VITALS + (None,)),

@@ -1286,8 +1286,11 @@ V1 = {
     # doctrine, as v1's `or`)
     "staff": (("dynamo", {"any": [[["hive.power", "<", 0.95]], [["hive.lumen", "<", 8]]]}),
               ("loom", {"any": [[["hive.doctrine", "==", "labor"]], [["roll", "<", 0.25]]]})),
-    # gallery._rested: fit to be shown on a stand (her med; the caller adds the body's checks)
-    "show": [["med.plasma", "<", 0.2], ["med.strain", "<", 0.3], ["med.hoarse", "<", 0.5], ["med.bone", ">", 0.8]],
+    # gallery._rested: fit to be shown on a stand (her med; the caller adds the body's checks).  v1 reads each field as
+    # float(med.get(f, d) or d), so a bone of 0 reads as whole (1.0): the "any" keeps that - unreachable, as bone is
+    # 0.6..1 (life.body.bone_density, the cocoon's floor) - and the v1 gallery decides exactly as before
+    "show": [["med.plasma", "<", 0.2], ["med.strain", "<", 0.3], ["med.hoarse", "<", 0.5],
+             {"any": [[["med.bone", ">", 0.8]], [["med.bone", "==", 0]]]}],
     "low_power": 0.6,               # holds._work_devs: under this the wheel is filled before the looms
     # alien_mind._wright's "a machine looked over" (inspect): every device with a stand but these - the Hollow's own
     # furniture, not machines (machines())
@@ -1332,12 +1335,14 @@ def recovery_for(need=None, gen=1):
 
 def crown_order(power):
     """holds._work_devs: the crowned kinds in the order the crown fills them - the power makers first when the hive's
-    power is under V1["low_power"] (v1: the wheel), else the others first (v1: the looms)."""
+    power is under V1["low_power"] (v1: the wheel), else the others first (v1: the looms).  power: what v1 reads,
+    hive.get("power", 1.0) (a hive without one: not low); like v1's float(power or 0.0) a falsy power - None, 0, "" -
+    is 0, low; one no number can be made of (where v1 raised) is not low."""
     kinds = [k for k in CROWNED if SPECS[k]["live"]]
     makers = [k for k in kinds if "power" in SPECS[k]["makes"]]
     rest = [k for k in kinds if k not in makers]
     try:
-        low = float(power) < V1["low_power"]
+        low = float(power or 0.0) < V1["low_power"]
     except (TypeError, ValueError):
         low = False
     return tuple(makers + rest) if low else tuple(rest + makers)
