@@ -1,0 +1,131 @@
+{
+ "verify": {
+  "verdict": "FAIL",
+  "findings": [
+   {
+    "kind": "minor",
+    "problem": "The twins disagree on one junk input. glyph_parts(-0.0) gives (0, 0, 0) in Python and [-0, -0, -0] in JS. This breaks the binding rule that Python and JS agree bit for bit on grids and junk. The suite never sends -0.0 to glyph_parts. A -0.0 can reach the client, because Python's json.dumps writes -0.0 as '-0.0'.",
+    "evidence": "Verifier parity fuzz /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp04/verify/fuzz.py (seed 7) and verify/one.py, both run through the suite's own Node runner: 'differ: glyph_parts(-0.0,) -> python (0, 0, 0), js [-0.0, -0.0, -0.0]'. Cause: panel_math.js glyphParts returns [Math.floor(f / 36), Math.floor(f / 6) % 6, f % 6] without z(); Python converts with int().",
+    "fix": "In web/js/hollow/panel_math.js glyphParts, normalise first: const f = z(num(t)) after the null check, or map the result through z. Add -0.0 to the suite's glyph_parts and glyph_strokes cases."
+   },
+   {
+    "kind": "minor",
+    "problem": "No check ties any kind's load formula to CONTROLS 4.x. The suite proves only parity and properties (monotone dials, care flags never raising the load, NO_EXPOSURE zero, toll equal to load). A wrong formula made the same way in both twins passes all 49 checks. These formulas are the single source device packages read and never edit, and the wave closers will change them later, so a regression would go unseen.",
+    "evidence": "Three changes, each made in both twins on a git-archive scratch copy (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp04/verify/mut). Each suite run printed 'all passed': (1) the Reckoning Lattice divisor head/0.4 changed to head/0.8; (2) INMOST_S changed from 12 to 24 game hours; (3) the Carousel's lancet/5 changed to lancet/4.",
+    "fix": "Add a table of known values to tests/test_hollow_panel_math.py: one or two points per holding kind, each computed by hand from the CONTROLS 4.x load line. Examples: lattice {head: 0.2, energy: 1.0} -> 0.5; inmost {held_for: 6 * GAME_HOUR} -> 0.5; carousel with every dial at its floor -> 0.3; lavage {floor: 0.2} -> 0.24; frame {rate: 125} -> 0.5; cocoon {leach: 0.5} -> 0.5. Check load() against the table in Python; the existing parity check carries the result to JS."
+   }
+  ],
+  "checked_ok": [
+   "Coverage: 41 proj_<kind> plus NO_EXPOSURE (tally, censer, carillon, vine, skinvat, rest, nexus) = all 47 kinds. Each of the 12 kinds the coordinator named is covered: a projection or a NO_EXPOSURE entry the suite checks.",
+   "Every load formula read by hand against CONTROLS 4.1-4.4. Lung follows audit F5: no paced exposure, no pacing input, ease moves only the throughput. Memory dial is filaments (D-6). Lavage player cap is 0.89 = 40 C (integration F-8). The shunted Galvanic cell matches ECONOMY 2.5.1. Constants match the v1 kinds (Organ HOARSE_H 0.06, Cocoon LEACH 0.03, Maw T_THROUGH 6.0).",
+   "Every dial in controls.json (verify/dials.py): the IN default is the hive's setting, the range is [limit, setting], and moving the dial toward its limit never raises the load.",
+   "Verifier Node parity fuzz, 33,600 cases. The kind was set to junk and prototype keys (__proto__, constructor, toString), and x to junk, nested values and huge ints. load, proj, every proj_<kind>, the shared rates, locks, dials and preset_name: 0 differ. The remaining differences come only from junk bounds or defaults passed to the clamp and num primitives; callers always pass constants there.",
+   "test_hollow_panel_math.py through hrun: all passed in 1.7-2 s, on the branch and on factory e814499 plus the three files.",
+   "Without Node it prints the skip line and passes (node_bin patched to return None).",
+   "test_hollow_words (0 failures), test_compat and test_hollow_devices pass on factory plus the three files. git merge-tree factory fp/wp04 is clean.",
+   "owncheck CLEAN (3 files, no .pyc). All 5 commits are signed (gpgsig) and end with the attribution lines.",
+   "panel_math.py imports only math and re; panel_math.js imports nothing. No model names in the three files.",
+   "Content boundaries: no sexual, reproductive, clothing, death or harm wording in the three files. 'strip' appears only as str.strip. 'damp' is the Ganglion's damping dial from CONTROLS, not the Lavage."
+  ],
+  "tests": [
+   {
+    "name": "test_hollow_panel_math.py (branch, hrun wp04-v)",
+    "result": "PASS, 2 s, all passed (53,008 parity calls, 0 differ)"
+   },
+   {
+    "name": "test_hollow_panel_math.py on factory e814499 + the three files",
+    "result": "PASS, 2 s"
+   },
+   {
+    "name": "test_hollow_panel_math.py with Node hidden",
+    "result": "PASS, prints the skip line"
+   },
+   {
+    "name": "test_hollow_words.py on factory + the three files",
+    "result": "PASS, 0 failures"
+   },
+   {
+    "name": "test_compat.py on factory + the three files",
+    "result": "PASS"
+   },
+   {
+    "name": "test_hollow_devices.py on factory + the three files",
+    "result": "PASS"
+   },
+   {
+    "name": "owncheck.py --base factory --head fp/wp04",
+    "result": "CLEAN (3 files)"
+   },
+   {
+    "name": "verify/fuzz.py adversarial parity fuzz (seeds 7 and 8)",
+    "result": "load/proj/proj_*: 0 differ; glyph_parts(-0.0) differs (finding 1); the other differences are from junk bounds or defaults in the primitives, not findings"
+   },
+   {
+    "name": "verify/dials.py dial specs vs controls.json",
+    "result": "all 34 dials match; no load rises toward a limit"
+   },
+   {
+    "name": "three formula changes made in both twins (lattice divisor, INMOST_S, carousel lancet)",
+    "result": "the suite still passes (finding 2)"
+   }
+  ],
+  "notes": "FAIL on two minor findings; no bugs and no content-boundary problems. The 47-kind coverage the coordinator asked for is complete and correct, and I read every formula against CONTROLS by hand. Both findings are small fixes inside the package's own three files: a z() in glyphParts, and a table of known load values per kind in the suite. Not counted as findings, and already disclosed by the builder: Lexicon and Murmur read 'At the limit' at the hive's rate (CONTROLS /0.06 against ECONOMY 0.08), left to the closer; the Consoler's kin-voice factor of 1 and the Cradle's relative rate are interpretations of ambiguous CONTROLS text. Verdict: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp04/verdict.md. Probes: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp04/verify/ (fuzz.py, one.py, dials.py, tpm_wide.py, mut/). Both verifier worktrees have been removed."
+ },
+ "repair": {
+  "commits": [
+   "839e13c panel_math.js: glyphParts(-0) is [0, 0, 0], as Python's glyph_parts",
+   "684ce35 test_hollow_panel_math: every kind's load pinned to its CONTROLS 4.x line, worked by hand",
+   "6a0b5e6 test_hollow_panel_math: a formula that raises fails the known-value checks instead of stopping them"
+  ],
+  "summary": "Both of the verifier's findings were real, and both are fixed on fp/wp04 in three new commits, each signed and ending with the attribution lines. The Python module is unchanged. The JavaScript module changes by one line; everything else is in the suite.\n\n**Finding 1: `glyph_parts(-0.0)`.** Python returned (0, 0, 0) and JavaScript returned [-0, -0, -0].\n- To check whether any other function had the same fault, I ran a probe of 179,874 calls. It put -0.0 into every numeric position of every suite case, and into each argument of every exported function. `glyph_parts` was the only function where the twins differed.\n- Fix: `glyphParts` now passes the token through `z()`, like every other return value in the module.\n- The suite now sends its junk list, which includes -0.0, to `glyph_parts` and `glyph_strokes`. It also sends -0.0 in each argument of every exported function: 182 calls over 85 functions.\n- The new suite fails on the old `panel_math.js` (2 calls differ) and passes on the fixed one. After the fix, the probe finds 0 differences in 180,622 calls.\n\n**Finding 2: no check tied a load formula to CONTROLS 4.x.** With the suite as it was at 4c4c90b, the verifier's three changes, each made in both twins, all passed.\n- The suite now has a table of known values, worked by hand:\n  - **Loads:** 168 values over all 47 kinds, with each kind's \"Load on her\" line quoted. At some point in the table, every term, divisor and stop flag changes the answer.\n  - **Projections:** 107 values, including the Orrery's 290 ml session from CONTROLS 2.15 and 3.4.\n  - **Projection keys:** the notes each projection returns besides the toll.\n  - **Inputs:** each of the 124 inputs is moved off its default, or set if it is a flag, in at least one row.\n- The rows' inputs are added to the parity cases, so the parity check carries the hand-worked values to the JavaScript twin.\n- Every value matched the module as it stood, so no formula needed changing.\n- Proof: 60 mutations, each made the same way in both twins so the parity check cannot see it. They include the verifier's three, at least one in every load formula and 12 in the projections. The new suite catches all 60 (48 by the load table, 12 by the projection table); the old suite caught only 1.\n- A follow-up commit makes a formula that raises an error count as a failed check, instead of stopping the suite.\n\nThe suite passes in 1.6 s. The other acceptance runs pass too: without Node, test_compat, test_hollow_devices, owncheck, the words suite, the suite on a copy of factory plus the three files, and merge-tree.",
+  "acceptance": [
+   {
+    "name": "test_hollow_panel_math.py through hrun (worktree, final 6a0b5e6)",
+    "result": "PASS: all checks ok. Parity 53,833 calls over 90 functions and tables, 0 differ. 168 load values and 107 projection values worked by hand all match. All 124 inputs pinned. 1.6 s. Log: runs/wp04/logs/004140_26069_test_hollow_panel_math.log"
+   },
+   {
+    "name": "Finding 1 fails before the fix, passes after",
+    "result": "PASS: the new suite on a scratch copy with the old panel_math.js gives rc 1 (2 differ: glyph_parts(-0.0) -> python (0, 0, 0), js [-0.0, -0.0, -0.0]); with the fix, rc 0. The -0.0 probe finds only glyph_parts differing in 179,874 calls before, and 0 differences in 180,622 calls after. The verifier's fuzz.py (seed 7) shows glyph_parts 0 differ."
+   },
+   {
+    "name": "Finding 2: formulas changed the same way in both twins now fail",
+    "result": "PASS: 60 mutations; the new suite caught 60 (48 by the load check, 12 by the projection check), the old suite (4c4c90b) caught 1. Both suites pass on the unmutated tree. Run at 684ce35 (213 s) and again at 6a0b5e6 (209 s), same result. Log: runs/wp04/logs/004157_26225_formula_mut.log"
+   },
+   {
+    "name": "suite under 5 s",
+    "result": "PASS: 1.6-1.8 s"
+   },
+   {
+    "name": "Node through the existing harness; a skip line without Node",
+    "result": "PASS: nonode.py prints the skip line and passes in 0.7 s"
+   },
+   {
+    "name": "panel_math.py imports nothing of the game",
+    "result": "PASS: unchanged in this round (imports math and re only); the purity checks pass"
+   },
+   {
+    "name": "test_compat.py, test_hollow_devices.py",
+    "result": "PASS: ALL OK, ALL OK"
+   },
+   {
+    "name": "owncheck (Appendix C)",
+    "result": "PASS: CLEAN (3 files), no .pyc; worktree clean"
+   },
+   {
+    "name": "words / content boundaries",
+    "result": "PASS: factory's test_hollow_words.py on git archive factory (e814499) plus the three files: 0 failures"
+   },
+   {
+    "name": "merge into the factory tip",
+    "result": "PASS: git merge-tree --write-tree factory fp/wp04 has no conflict; the suite passes on factory plus the three files (53,833 calls, 0 differ, 1.6 s)"
+   },
+   {
+    "name": "every commit signed",
+    "result": "PASS: all 8 commits on factory..fp/wp04 carry gpgsig (839e13c, 684ce35, 6a0b5e6 new) and end with the attribution lines"
+   }
+  ],
+  "deviations": "None from the plan or the verifier's fixes. A few small things go beyond what the verifier asked for:\n1. For finding 1, besides adding -0.0 to the glyph cases, the suite now sends -0.0 in each argument of every exported function (182 calls), so a sign one twin keeps and the other drops cannot come back unseen anywhere.\n2. For finding 2, besides the load table, the suite also pins projection values (KNOWN_PROJ) and projection keys (PROJ_KEYS), and checks that every input is moved in some row. The verifier's worry (formulas device packages read but never edit) applies to the projections too.\n3. Where CONTROLS leaves a reading open, the table pins the module's documented reading and marks it \"(module)\": the muted bell, the stopped sleeves, the healer's place, the Maw. The Lung's row is the F5 re-derivation from the errata.\n4. Left unchanged, as the verifier judged: `clamp` and `num` given bounds or defaults that are not numbers. These are the caller's constants, not junk inputs.",
+  "blocked": "Nothing.",
+  "notes": "Finding 1 (minor, parity): confirmed and fixed in 839e13c.\n- Cause: Python's int() drops the sign of -0.0; JavaScript's Math.floor and % keep it.\n- A probe of 179,874 calls found no other function with this problem.\n- Fix: glyphParts in /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp04/web/js/hollow/panel_math.js now reads the token through z().\n- The suite (/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp04/tests/test_hollow_panel_math.py) now sends the junk list to glyph_parts and glyph_strokes, and -0.0 in each argument of every function.\n- Shown failing before the fix and passing after.\n\nFinding 2 (minor, coverage): confirmed and fixed in 684ce35 and 6a0b5e6.\n- The old suite let all three of the verifier's mutations through.\n- The suite now has KNOWN_LOAD (168 hand-worked values, all 47 kinds, each CONTROLS line quoted), KNOWN_PROJ (107 values), PROJ_KEYS, and a check that every input is pinned. The rows also feed the parity cases.\n- 60 mutations made the same way in both twins: all caught by the new suite, 1 by the old.\n- 6a0b5e6 routes these checks through py_run, so a formula that raises fails a check instead of stopping the suite.\n\nWriting the mutations found two blind spots in my first table, both closed with an extra row:\n- The Bellows' draw ignoring the power factor gave the same toll at the first points chosen.\n- The Censer's >= needed a row at the threshold itself.\n\nFiles and evidence:\n- Report: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp04/report.md (new last section, \"Repair round\").\n- Doc delta: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp04/doc_delta.md (item 4, the docs/testing.md row, now names the -0.0 check and the hand-worked values).\n- Scratch tools a verifier can rerun:\n  - /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp04/repair/negzero.py (the -0.0 probe; argument: the worktree)\n  - /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp04/repair/mut/formula_mut.py (arguments: tree, old suite, new suite; the copies are in the same folder)\n  - /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp04/repair/prims.py (lists the primitives' remaining non-number-argument differences)\n\nFor later packages (observations, nothing changed):\n1. The Orrery's projection note while the draw is clamped: CONTROLS' source pm:orrery_proj(p.gov, med.hb, s.ml, s.end_t) has no clamp argument, so the note still projects a draw while the toll reads 0. WP-21 or the D2 Orrery package may hide the note while clamped.\n2. A wave closer who changes a formula (for example the Lexicon's and the Murmur's /0.06 against ECONOMY's 0.08) must change both twins and the KNOWN_LOAD / KNOWN_PROJ rows together."
+ }
+}
