@@ -10,10 +10,11 @@ The phases run in the kind's tick on ah["mw"] ({"t0": real seconds, "ph": 0..4})
 the hive's beat (work), outside her own update.  Her mind hears "search", "band" and "through" (the maw_* lines).  The
 player walking through the arch only makes its ribs twitch.  It holds nobody for long: no capacity.
 
-The band is removable and hers only while she is the hive's: it comes off with her release (band_on), and the hive's
-spare bands are the trays' (the hive_band item), never taken from a woman.  The Maw marks nobody: a glyph on the back of
-a woman's hand from an older save (or set by a Keeper's hand where no Maw was free) is painless, glows while she is the
-hive's and fades out within three game days of her release (dev_cradle.mark_glows) - it never scars.
+The band is removable and hers only while she is the hive's: it comes off with her release (band_on).  Every intake that
+bands her goes through band_record (the arch here, its out-of-world intake in bg).  The Maw marks nobody: a glyph on the
+back of a woman's hand from an older save (or set by a Keeper's hand where no Maw was free) is painless, glows while she
+is the hive's and is gone at most three game days after her release (dev_cradle.mark_glows) - it never scars, and an old
+"scar" reads as faded.
 """
 from ..core import errors
 from . import player_hidden
