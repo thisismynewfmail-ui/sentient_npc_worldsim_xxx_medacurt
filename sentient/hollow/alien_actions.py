@@ -878,6 +878,12 @@ class HollowAction(A.Action):
                 errors.report("the Hollow: planning a route", who=getattr(npc, "id", None))
             if legs:
                 self.via_run, self.via_nodes = run, max_nodes
+                # (a walk's own time: an action's limit for getting there stretches to it - a v2 hive's walks are long;
+                # planned again toward the same place, the time it was given stands)
+                rg = getattr(self, "route_goal", None)
+                if rg is None or math.dist(rg, goal[:3]) > 4.0:
+                    self.route_goal = tuple(float(v) for v in goal[:3])
+                    self.route_by = self.t + route_eta(npc, legs, run)
                 return self._leg_go(npc, ctx, list(legs))
             return self.go(npc, ctx, goal, near=near, run=run, max_nodes=max_nodes)
         legs = self._ramp_legs(npc, goal) if goal is not None else None
@@ -893,6 +899,11 @@ class HollowAction(A.Action):
             self.leg_cur = None                     # (a walk of its own: the v2 route it was on is given up)
             self.via = []
         return A.Action.go(self, npc, ctx, goal, near=near, run=run, max_nodes=max_nodes)
+
+    def over(self, limit):
+        """Past the action's own time limit for a walk (seconds since it began): `limit`, or - on a v2 route - the time
+        the route itself takes this walker, whichever is later (never more than six times the limit)."""
+        return self.t > min(max(limit, getattr(self, "route_by", 0.0)), limit * 6.0)
 
     def _leg_go(self, npc, ctx, legs):
         """On to the next of a v2 route's legs (the rest kept in via); False when its search fails at once."""
@@ -1042,6 +1053,20 @@ class HollowAction(A.Action):
         return "moving"
 
 
+def route_eta(npc, legs, run=False):
+    """How long a v2 route's walk takes this walker (s): its legs' lengths, a fifth over for the turns, at its pace, and a
+    margin."""
+    d, prev = 0.0, npc.pos
+    for leg in legs:
+        d += math.dist(prev, leg.cell) * 1.2
+        prev = leg.cell
+    try:
+        sp = float(npc.walk_speed()) * (2.0 if run else 1.0)
+    except Exception:
+        sp = 1.35
+    return d / max(0.4, sp) + 15.0
+
+
 # ---------------------------------------------------------------------- standing at a post
 @A.register
 class HollowPost(HollowAction):
@@ -1078,7 +1103,7 @@ class HollowPost(HollowAction):
                 f = self.kw.get("face")
                 if f:
                     self.face(npc, f)
-            elif r == "stuck" or self.t > 90.0:
+            elif r == "stuck" or self.over(90.0):
                 return "fail"
             return "run"
         self.stay += dt
@@ -1361,7 +1386,7 @@ class HollowSubdue(HollowAction):
                                   max_nodes=4000 if self.kw.get("known") else 1500):   # (into a house from a field)
                     return "fail"
             self.walk(npc, ctx, dt, run=d > 5.0 or her.anim == "run")
-            return "fail" if self.t > 45.0 else "run"
+            return "fail" if self.over(45.0) else "run"
         self.mover = None
         self.stand(npc)
         self.face(npc, tp)
@@ -1476,7 +1501,7 @@ class HollowLead(HollowAction):
             r = self.walk(npc, ctx, dt)
             if r == "stuck":
                 return "fail"
-            return "fail" if self.t > 120.0 else "run"
+            return "fail" if self.over(120.0) else "run"
         self.mover = None
         self.stand(npc)
         self.face(npc, her.pos)
@@ -1669,7 +1694,9 @@ class HollowLead(HollowAction):
         br = ctx.brains.get(her.id)
         led = br is not None and br.current is not None and not sling
         far = d > L * 0.9 or abs(her.pos[1] - (self.trail[-1][1] if self.trail else her.pos[1])) > 3.5
-        if far and mv < 0.02 and (not led or d > L + 2.5):
+        # (led, she is drawn only once it waits for her - past L + 0.9 - and she has not moved: caught on a device's
+        # parts, a step, a jamb, with the cord short of its hard limit, nobody would move again)
+        if far and mv < 0.02 and (not led or d > L + 0.9):
             self.still_t = getattr(self, "still_t", 0.0) + dt
             if self.still_t > (0.4 if not led else 1.5):
                 self._drag(ctx, her, L)
@@ -2006,7 +2033,7 @@ class HollowFeed(HollowAction):
 
     def step(self, npc, ctx, dt):
         self.t += dt
-        if self.t > 150.0:
+        if self.over(150.0):
             return "fail"
         if self.phase == "vine":
             r = self.walk(npc, ctx, dt)
@@ -2094,7 +2121,7 @@ class HollowTend(HollowAction):
         self.t += dt
         if self.phase == "go":
             r = self.walk(npc, ctx, dt)
-            if r == "stuck" or self.t > 90.0:
+            if r == "stuck" or self.over(90.0):
                 return "fail"
             if r != "arrived":
                 return "run"
@@ -2181,7 +2208,7 @@ class HollowHaul(HollowAction):
 
     def step(self, npc, ctx, dt):
         self.t += dt
-        if self.t > 90.0:
+        if self.over(90.0):
             return "fail"
         if self.item:
             e = ctx.s.entities.items.get(self.item)
@@ -2280,7 +2307,7 @@ class HollowDeposit(HollowAction):
             deposit(self.H, npc, self.hive)
             npc.held = None
             return "done"
-        return "fail" if r == "stuck" or self.t > 120.0 else "run"
+        return "fail" if r == "stuck" or self.over(120.0) else "run"
 
 
 # ---------------------------------------------------------------------- the strip reflex, walked over to
@@ -2346,7 +2373,7 @@ class HollowRest(HollowAction):
         self.t += dt
         if self.phase == "go":
             r = self.walk(npc, ctx, dt)
-            if r == "stuck" or self.t > 120.0:
+            if r == "stuck" or self.over(120.0):
                 return "fail"
             if r == "arrived":
                 self.phase = "rest"
@@ -3226,7 +3253,7 @@ class HollowConverge(HollowAction):
             r = self.walk(npc, ctx, dt, run=True)
             if r == "arrived":
                 self.phase = "look"
-            elif r == "stuck" or self.t > 60.0:
+            elif r == "stuck" or self.over(60.0):
                 return "fail"
             return "run"
         self.stand(npc)

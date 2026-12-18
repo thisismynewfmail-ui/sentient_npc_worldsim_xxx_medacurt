@@ -44,7 +44,9 @@ HALF = 34                       # a hive reaches this far from its centre (footp
 HIVE_R = 44.0                   # "inside the hive" for the player's visit and for escapes (from its centre, horizontally)
 ESCAPED_R = 140.0               # a loose captive this far from her hive has got away
 DECK_PENALTY = 40.0             # (v2) activation: a person on another deck than the player's, out of the halls the player
-                                # can see, counts this much farther per deck between
+                                # can see, counts this much farther per deck between ...
+RESPONDERS = ("keeper", "sentinel")     # ... but for the castes that answer what happens in the world (an order for
+                                # someone in it, a captive loose, an alarm): whatever their deck, they come as v1's do
 CANTOR_EVERY = 30.0             # clock seconds between the Cantor's decisions
 FAR_EVERY = 20.0                # clock seconds between two background beats of a hive far from the player
 NEAR_EVERY = 1.0
@@ -1367,10 +1369,14 @@ class HollowManager:
 
     # ------------------------------------------------------------------ activation of the hive's people
     def _activation(self, p):
-        """The hive's people near the player come into the world, nearest first, up to the cap (MAX_ACTIVE + HIVE_EXTRA).
-        In a v2 hive the decks count (layout.md 20.4): someone on another deck than the player's, in a hall the player's
-        cannot see, counts DECK_PENALTY farther per deck between - so the people of the deck the player walks, and of the
-        halls open to it (the column's landings, a gallery seen through glass), come first."""
+        """The hive's people within ACTIVE_R of the player (horizontally, as v1) come into the world, nearest first, up
+        to the cap (MAX_ACTIVE + HIVE_EXTRA).  In a v2 hive the decks count in that order (layout.md 20.4; decisions 5(a):
+        prefer, and keep the cap): someone on another deck than the player's, in a hall the player cannot see, counts
+        DECK_PENALTY farther per deck between - so when a big hive fills the world, the people of the deck the player
+        walks and of the halls open to it (the column's landings, a gallery seen through glass) come in first, and those
+        decks away are the ones left out.  The Keepers and Sentinels (RESPONDERS) count no decks: an order for someone in
+        the world, a captive loose in it, an alarm are carried out only by those in it.  Never anyone under ADULT inside
+        a hive (audit C1(b))."""
         mgr = self.s.npcs
         px, pz = p.pos[0], p.pos[2]
         from ..sim.npcs import MAX_ACTIVE
@@ -1399,12 +1405,11 @@ class HollowManager:
                     continue
                 if self._minor_inside(sm, pos):
                     continue                        # (audit C1(b): never a minor brought into the world inside a hive)
-                if pdeck is not None:
+                if pdeck is not None and sm.get("hcaste") not in RESPONDERS:
                     dk = ROUTE.deck_of(hive, pos)
                     if dk != pdeck and not (sees and g.room_at(pos) in sees):
-                        d += DECK_PENALTY * abs(dk - pdeck)
-                if d < ACTIVE_R:
-                    cand.append((d, nid, pos))
+                        d += DECK_PENALTY * abs(dk - pdeck)     # (later in the order: first to miss the cap)
+                cand.append((d, nid, pos))
         cand.sort(key=lambda c: c[0])
         for d, nid, pos in cand:
             if len(mgr.active) >= MAX_ACTIVE + HIVE_EXTRA:
