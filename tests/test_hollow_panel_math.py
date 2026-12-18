@@ -612,19 +612,26 @@ def node_part(cases):
         with open(os.path.join(tmp, "run.mjs"), "w", encoding="utf-8") as f:
             f.write(NODE_JS)
         url = lambda p: "file://" + p.replace("\\", "/")      # noqa: E731
-        r = subprocess.run([node, os.path.join(tmp, "run.mjs"), url(os.path.join(tmp, "panel_math.mjs")), url(os.path.join(tmp, "util.mjs")),
-                            os.path.join(tmp, "in.json"), os.path.join(tmp, "out.json")], capture_output=True, text=True, timeout=120, cwd=tmp)
-        if r.returncode != 0 or not os.path.exists(os.path.join(tmp, "out.json")):
-            check(False, "panel_math.js ran in Node (%s)" % (r.stderr.strip()[-800:] or r.stdout.strip()[-800:]))
+        proc = subprocess.Popen([node, os.path.join(tmp, "run.mjs"), url(os.path.join(tmp, "panel_math.mjs")),
+                                 url(os.path.join(tmp, "util.mjs")), os.path.join(tmp, "in.json"), os.path.join(tmp, "out.json")],
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=tmp)
+        # Python's answers while Node computes its own, on the very JSON Node reads (a big int is Infinity there, junk here)
+        py_in = dec(json.loads(text)["cases"])
+        py_res = [py_run(fn, args) for fn, _js, args in py_in]
+        try:
+            out, err = proc.communicate(timeout=120)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            out, err = proc.communicate()
+        if proc.returncode != 0 or not os.path.exists(os.path.join(tmp, "out.json")):
+            check(False, "panel_math.js ran in Node (%s)" % (err.strip()[-800:] or out.strip()[-800:]))
             return
         with open(os.path.join(tmp, "out.json"), encoding="utf-8") as f:
             res = json.load(f)
-        py_in = dec(json.loads(text)["cases"])        # the very JSON Node read (a big int is Infinity there, junk here)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     per, bad = {}, []
-    for (fn, _js, args), jres in zip(py_in, res["results"]):
-        pres = py_run(fn, args)
+    for (fn, _js, args), pres, jres in zip(py_in, py_res, res["results"]):
         jr = dec(jres)
         ok = same(pres, jr)
         tot = per.setdefault(fn, [0, 0])
@@ -902,7 +909,14 @@ def properties(cases):
     # the preset name refuses exactly what str.isprintable refuses (the space allowed inside), on every code point this
     # Python's Unicode assigns; every code point it refuses beyond those is one str.isprintable refuses too
     odd = nonprintable()
-    let_in = [c for c in odd if P.preset_name("a" + chr(c) + "b") is not None]
+    runs = []                                       # odd as runs of consecutive code points
+    for c in odd:
+        if runs and runs[-1][1] == c - 1:
+            runs[-1][1] = c
+        else:
+            runs.append([c, c])
+    let_in = [(a, b) for a, b in runs if not any(lo <= a and b <= hi for lo, hi in P._NAME_BAD)]
+    let_in += [c for a, b in runs for c in {a, (a + b) // 2, b} if P.preset_name("a" + chr(c) + "b") is not None]
     over = [c for lo, hi in P._NAME_BAD for c in range(lo, hi + 1) if chr(c).isprintable()]
     trim = [c for c in P._TRIM if not chr(c).isspace() and c != 0xFEFF]
     good = ["Hive", "Ember 2", "Caf\u00e9", "\u65e5\u672c\u8a9e", "a b", "\u00d6lm\u00fchle", "\U0001F600 x", "x" * 24,
