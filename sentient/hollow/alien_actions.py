@@ -2303,17 +2303,27 @@ class HollowDeposit(HollowAction):
         h = hv(npc)
         if not h.get("haul") and not h.get("haul_money"):
             return False
-        vaults = [c for c in (self.hive.get("a") or {}).get("vaults") or () if c]
+        a = self.hive.get("a") or {}
+        vaults = [c for c in a.get("vaults") or () if c]
         if not vaults:
             deposit(self.H, npc, self.hive)
             return False
-        self.vault = min(vaults, key=lambda c: hd(npc.pos, centre(c)) + abs(npc.pos[1] - c[1]) * 2)
-        cell = nav.nearest_standable(ctx.world, self.vault[0], self.vault[1], self.vault[2], 2) or self.vault
+        # (v2: every deck's gullet takes goods for the vaults - deck 1's beside them, the others' by the Throatway - so the
+        # nearest gullet's stand serves as well as the Vault Hall up in the Masks' wing)
+        spots = [(c, nav.nearest_standable(ctx.world, c[0], c[1], c[2], 2) or c) for c in vaults]
+        spots += [(g["s"], g["s"]) for g in a.get("gullets") or () if g.get("s")]
+        self.vault, cell = min(spots, key=lambda sc: hd(npc.pos, centre(sc[0])) + abs(npc.pos[1] - sc[0][1]) * 2)
+        self.gullets = [g["s"] for g in a.get("gullets") or () if g.get("s")]
         return self.route(npc, ctx, cell, near=1.2, max_nodes=4000)
+
+    def _there(self, npc):
+        if near_vault(self.hive, npc.pos, 2.6):
+            return True
+        return any(abs(c[1] - npc.pos[1]) < 2.0 and hd(npc.pos, centre(c)) <= 1.8 for c in getattr(self, "gullets", ()) or ())
 
     def step(self, npc, ctx, dt):
         self.t += dt
-        if near_vault(self.hive, npc.pos, 2.6):
+        if self._there(npc):
             self.stand(npc)
             deposit(self.H, npc, self.hive)
             npc.held = None
