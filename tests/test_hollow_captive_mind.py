@@ -16,7 +16,8 @@ then in a real one:
   * nothing sexual in anything she says, thinks or remembers, nor in what the language model is told;
   * the lasting harm (hollow_scar): it builds while held, fades over days, and brings flashbacks;
   * the v1 kinds as the boundaries left them (audit A1, A2, D4, F-13; decisions.md): the Echo Cistern seats her upright
-    with a resonator plate at her jaw (no kneel, no probe, nothing at the throat), the Sorting Maw empties her pockets
+    with a resonator plate at her jaw (no kneel, no probe, nothing at the throat - in her persona and in the kind's own
+    describe - and it touches her head only, a pressure of 0.1 at most), the Sorting Maw empties her pockets
     and bands her wrist (no feelers, nothing burned or marked; its band event and memory), the Memory Loom's filaments
     rest on her hair (no needles) and the names it takes come back within days (gaps_now, bounded); a hive glyph from an
     older save glows while she is theirs and fades within three game days of her release, and an old "scar" reads as
@@ -854,6 +855,20 @@ def sec_v1_fixes(H, rng):
     check(re.search(r"\bsit upright\b", echo) and "resonator plate" in echo and "jaw" in echo
           and not re.search(r"kneel|probe|throat|mouth open", echo + CM.PAINS["echo"], re.I),
           "the Echo Cistern: she sits upright, a resonator plate at her jaw - no kneel, no probe, nothing at the throat: %r" % echo[:160])
+    # the Echo Cistern as the framework holds her (audit A1, a BLOCKER): the full kind's describe and the touches it lays on her
+    from sentient.hollow.devices import KINDS
+    from sentient.hollow import dev_echo as DECHO
+    ek = KINDS.get("echo")
+    edesc = str(getattr(ek, "describe", "") or "")
+    check(isinstance(ek, DECHO.Echo) and re.search(r"\bseat(?:ed)?\b", edesc) and "resonator plate" in edesc
+          and re.search(r"\bjaw\b", edesc) and not re.search(r"kneel|\bknees?\b|probe|throat|mouth open|open[- ]mouth", edesc, re.I),
+          "the Echo Cistern's describe: she is seated, a resonator plate at her jaw - no kneel, no knee, no probe, nothing at the "
+          "throat, no open mouth: %r" % edesc)
+    etouch = tuple(getattr(ek, "touches", ()) or ())
+    check(len(etouch) == 1 and len(etouch[0]) == 3 and tuple(etouch[0][:2]) == ("head", "pressure")
+          and 0.0 < float(etouch[0][2]) <= 0.1,
+          "the Echo Cistern touches her head only, a light pressure (one touch, <= 0.1; nothing at the neck or the throat, "
+          "no pain, nothing at her shins): %s" % (etouch,))
     check("pockets" in maw and re.search(r"band of black chitin closes round your left wrist", maw)
           and not re.search(r"feeler|finger|tickl|burn|brand|\bmark|strip", maw + CM.PAINS["maw"], re.I),
           "the Sorting Maw: her pockets emptied into its tray, a band round her wrist - no feelers, nothing burned or marked: %r" % maw[:160])
