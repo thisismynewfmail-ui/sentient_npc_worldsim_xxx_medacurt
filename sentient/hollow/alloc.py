@@ -276,6 +276,10 @@ def _line(lv, key, d=None):
     return d if v is None else v
 
 
+def _dict(v):
+    return v if isinstance(v, dict) else {}
+
+
 def _per_deck(v, d):
     if isinstance(v, (list, tuple)) and len(v) >= 3:
         return [_num(x, d) for x in v[:3]]
@@ -307,11 +311,7 @@ def need_vector(lv):
 
     def has(key):
         return known is None or key in known
-    stock = _lv(lv, "stock", {}) or {}
-    target = _lv(lv, "target", {}) or {}
-    cap = _lv(lv, "cap", {}) or {}
-    pipe = _lv(lv, "pipeline", {}) or {}
-    debt = _lv(lv, "debt", {}) or {}
+    stock, target, cap, pipe, debt = (_dict(_lv(lv, k)) for k in ("stock", "target", "cap", "pipeline", "debt"))
     for res, T in target.items():
         if not has(res):
             continue
@@ -944,7 +944,13 @@ class _Decision(object):
                 elif flag.startswith("debt:"):
                     self.crit.add(flag[5:])
         # the women: sorted by id, then the seeded shuffle (every tie broken by it)
-        women = [c for c in (snap.get("cands") or ()) if isinstance(c, dict)]
+        women = []
+        for c in snap.get("cands") or ():
+            if not isinstance(c, dict):
+                continue
+            if c.get("st") == "sess" and (c.get("ask") == "done" or _num(c.get("end_t"), self.now + 1.0) <= self.now):
+                c = dict(c, st="done")              # (F-1: at end_t her session is over - she is a finished one)
+            women.append(c)
         women.sort(key=lambda c: _idkey(c.get("nid")))
         self.women = women
         self.by_nid = {c.get("nid"): c for c in women}
@@ -1184,6 +1190,10 @@ class _Decision(object):
             return "calls"
         return "world" if budget.get("world", 0) > 0 else None
 
+    def mover(self, c):
+        """The mover she needs whatever the budget: out of the world the background, else a Keeper."""
+        return "world" if c.get("world", c.get("body") is not None) else "bg"
+
 
 def _usable(d):
     return not (d.get("broken") or d.get("jam") or d.get("fault") or d.get("on", True) is False)
@@ -1210,8 +1220,7 @@ def _fill(snap, res):
     if fill is not None and _fin(fill.get(res)) is not None:
         return clamp(fill[res])
     lv = snap.get("levels") if isinstance(snap.get("levels"), dict) else {}
-    stock = _lv(lv, "stock", {}) or {}
-    cap = _lv(lv, "cap", {}) or {}
+    stock, cap = _dict(_lv(lv, "stock")), _dict(_lv(lv, "cap"))
     if res in stock and _fin(cap.get(res)):
         return clamp(_num(stock.get(res), 0.0) / cap[res]) if cap[res] > 0 else 0.0
     line = _line(lv, res)
@@ -1544,7 +1553,8 @@ def allocate(snap, now=None, rng=None):
             if hit is not None:
                 _give_back(D, hit)
             continue
-        moves.append(Move(nid, hit[0], hit[1], why, prio, tuple(x for x in to if x != hit[1]), via, None))
+        moves.append(Move(nid, hit[0], hit[1], why, prio, tuple(x for x in to if x != hit[1]), via or D.mover(c),
+                          None))
         moved.add(nid)
 
     # 1. appointments
@@ -1552,10 +1562,8 @@ def allocate(snap, now=None, rng=None):
                      key=lambda a: (-_num(a.get("prio"), 2.0), _idkey(a.get("nid")))):
         nid = ap.get("nid")
         c = D.by_nid.get(nid)
-        if c is None or nid in moved or not D.eligible(c, need=False):
+        if c is None or nid in moved or not target_ok(c.get("sex"), c.get("age"), c.get("alive", True)):
             continue
-        if D.tagged and not ap.get("swap"):
-            continue                                          # (F1(2): only one in for one out while a tag lasts)
         k = ap.get("kind")
         dev = D.dev_by_id.get(ap.get("dev")) if ap.get("dev") is not None else None
         if dev is not None:
@@ -1563,6 +1571,11 @@ def allocate(snap, now=None, rng=None):
         kd = plan.kinds.get(k)
         if kd is None or not _work_ok(D, kd, c, D.ctx(c)):
             continue
+        if D.tagged:                                      # (F1(2): only one in for one out while a tag lasts -
+            out = D.by_nid.get(ap.get("swap"))           #  the woman she replaces is there, at that kind)
+            if out is None or out.get("kind") != k or out.get("st") not in ("sess", "done") \
+                    or (dev is not None and out.get("dev") != dev.get("id")):
+                continue
         via = D.via(c, budget)
         if dev is not None:
             if not ap.get("swap") and (not _usable(dev) or _num(dev.get("free"), 0.0) < 1):
@@ -1589,8 +1602,8 @@ def allocate(snap, now=None, rng=None):
         if not D.eligible(c, need=False):
             continue
         k = c.get("kind")
-        if not D.free.get(k):
-            continue
+        if not D.free.get(k) or D.now - _num(c.get("since"), _NEVER) < plan.kinds[k].min_h * GAME_HOUR:
+            continue                                      # (never out of a session before its min_h)
         via = D.via(c, budget)
         if via is None:
             continue
@@ -1835,7 +1848,7 @@ def shift_targets(snap):
     banks = _per_deck(_lv(lv, "bank", 1.0), 1.0)
     need_pu = _lv(lv, "need_pu", 0.0)
     need_pu = sum(_num(x, 0.0) for x in need_pu) if isinstance(need_pu, (list, tuple)) else _num(need_pu, 0.0)
-    lumen = _num(_lv(lv, "lumen"), _num((_lv(lv, "stock", {}) or {}).get("lumen"), 0.0))
+    lumen = _num(_lv(lv, "lumen"), _num(_dict(_lv(lv, "stock")).get("lumen"), 0.0))
     lump = need_pu * 1.05
     if any(b < 0.6 for b in banks):
         lump *= 1.4
@@ -1862,7 +1875,7 @@ def shift_targets(snap):
         pairs = 0 if w > 0.7 else 1 if w > 0.4 else beams
         out["yoke"] = min(2 * min(pairs, beams), built["yoke"][1])
     if "loom" in built:
-        st = _lv(lv, "stock", {}) or {}
+        st = _dict(_lv(lv, "stock"))
         n = 1 + (2 if snap.get("doctrine") == "labor" else 0) \
             + (2 if _num(st.get("plates"), 99.0) < 10 or _num(st.get("silk"), 99.0) < 10 else 0) \
             + (1 if _lv(lv, "growth_queued") else 0)
@@ -1870,7 +1883,7 @@ def shift_targets(snap):
     out = {k: v for k, v in out.items() if k in plan.kinds and plan.kinds[k].shift}
     if live_tags(snap):
         sh = snap.get("shift") if isinstance(snap.get("shift"), dict) else {}
-        n = int(_num(sh.get("n"), shift_n(snap.get("now"))))
+        n = shift_n(snap.get("now"))                         # (the shift starting now; its last is n - 1)
         ro = sh.get("roster") or {}
         for k in out:
             groups = ro.get(k) or [[], [], []]

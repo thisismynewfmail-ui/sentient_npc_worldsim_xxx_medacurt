@@ -199,6 +199,8 @@ def a1_needs():
     junk = nv({"stock": {"haem": float("nan")}, "target": {"haem": "x", "gel": 4.0}, "bank": [None, "a", float("inf")],
                "line": {"torque": float("nan"), "water": "dry", "heat": "hot"}, "hour": "noon", "need_pu": None,
                "know": {"stale_d": float("inf")}})
+    jt = nv({"stock": [1, 2], "target": "x", "cap": None, "debt": 3, "pipeline": {"a": 1}})
+    check(jt == {}, "A1 junk tables (a list, a word, None, a number) read as empty: no need, no error (%r)" % jt)
     check(all(isinstance(x, float) and 0.0 <= x <= 1.0 for x in junk.values()) and nv(None) == {} and nv("x") == {},
           "A1 junk reads as defaults: every need a number in 0..1, None or a string -> {} (%d keys)" % len(junk))
 
@@ -369,8 +371,8 @@ def a4_allocate():
     devs = [dev("ory1", "orrery", free=0), dev("lat1", "lattice", free=5), dev("orc1", "orchard"),
             dev("crd1", "cradle"), dev("shelf1", "shelfward")]
     mv = run(snap([drained, failing], devs, movers={"world": 0, "calls": 0, "bg": 0}))
-    check([(m.nid, m.kind, m.prio) for m in mv] == [("r", "orchard", 3)],
-          "A4 the floor's ask (prio 3) goes with no budget left; an exit (prio 2) waits (%r)" % mv)
+    check([(m.nid, m.kind, m.prio, m.via) for m in mv] == [("r", "orchard", 3, "world")],
+          "A4 the floor's ask (prio 3) goes with no budget left - its mover named; an exit (prio 2) waits (%r)" % mv)
     mv = run(snap([drained, failing], devs))
     check([(m.nid, m.kind, m.why, m.prio) for m in mv] == [("r", "orchard", "failing:blood", 3),
                                                             ("q", "orchard", "drained", 2)],
@@ -380,12 +382,23 @@ def a4_allocate():
     mv = run(snap([fin], devs, wants={}))
     check([(m.nid, m.kind, m.why) for m in mv] == [("s", "shelfward", "done")],
           "A4 a finished session no want takes: to her kind's exit destination (%r)" % mv)
+    over = woman("s2", st="sess", kind="lattice", dev="lat1", end_t=NOW - 1.0, moved_t=NOW - 4 * GH)
+    asked = woman("s3", st="sess", kind="lattice", dev="lat1", end_t=NOW + 9 * GH, ask="done", moved_t=NOW - 4 * GH)
+    mv = run(snap([over, asked], devs, wants={}))
+    check(sorted((m.nid, m.why) for m in mv) == [("s2", "done"), ("s3", "done")],
+          "A4 a session past its end_t, or asked done, is a finished one (F-1) (%r)" % mv)
+    mv = run(snap([over], [dev("lat1", "lattice", free=0)], wants={"lattice": 0.8}))
+    check([(m.dest, m.via) for m in mv] == [("lat1", None)], "A4 ... and may be renewed in place (%r)" % mv)
     # re-assignment: a stopped device's woman to another of the same kind, her end_t kept
     st = woman("t", st="sess", kind="galley", dev="gal1", end_t=NOW + 3 * GH)
     devs = [dev("gal1", "galley", free=7, jam=True), dev("gal2", "galley", free=8)]
     mv = run(snap([st], devs))
     check([(m.dest, m.kind, m.end_t, m.why) for m in mv] == [("gal2", "galley", NOW + 3 * GH, "reassign:galley")],
           "A4 re-assignment: out of a jammed galley to the other, the session's end kept (%r)" % mv)
+    young = dict(st, nid="t2", since=NOW - 0.2 * GH)
+    lung = [dev("lu1", "lung", free=5, jam=True), dev("lu2", "lung")]
+    mv = run(snap([dict(young, kind="lung", dev="lu1")], lung))
+    check(mv == [], "A4 never out of a session before its min_h (the Lung's 1 gh), not even to re-assign (%r)" % mv)
     # a working destination of an exit goes through its full gate (a drained woman never led onto a draw)
     w = woman("u", st="done", kind="lung", dev="lung1", mind={"fear": 0.7}, moved_t=NOW - 9 * GH)
     devs = [dev("lung1", "lung", free=5), dev("con1", "consoler"), dev("shelf1", "shelfward")]
@@ -521,6 +534,10 @@ def a7_shift():
     check(t3.get("dynamo") == min(3, math.ceil(1.05 * 0.75 / 0.3)), "A7 lumen over 30 and every deck over 0.8: x0.75")
     # under a tag (F1(2)): last shift's count at most, nobody from the pool
     tagged = dict(s, tags={"deck:3": {"until": NOW + 4 * GH, "by": "player"}})
+    stored = dict(tagged, shift={"n": n - 1, "roster": {"galley": groups}})
+    check(A.shift_targets(stored).get("galley") == len(sleeping),
+          "A7 under a tag the cap is the clock's last shift (%d), whatever n the record still holds (%r)"
+          % (len(sleeping), A.shift_targets(stored).get("galley")))
     rt = A.rosters(tagged, random.Random(3))
     work_t = [m for m in rt["moves"] if m.why == "to work"]
     check(len(work_t) <= len(sleeping) and not [m for m in work_t if m.nid.startswith("p")],
@@ -643,6 +660,18 @@ def f1_conservation(seed):
           % added_untagged)
     check(not bad, "F1(2) while a tag lasts: no need session, no working destination, re-assignments keep kind and "
                    "end_t (40 seeded hives; %r)" % bad[:4])
+    heart = [dev("inm1", "inmost", free=0)]
+    out = woman("old", st="sess", kind="inmost", dev="inm1", end_t=NOW + 0.5 * GH)
+    new = woman("new", held_h=100.0)
+    real = [{"nid": "new", "dev": "inm1", "why": "handover", "swap": "old"}]
+    fake = [{"nid": "new", "dev": "inm1", "why": "handover", "swap": "ghost"}]
+    plain = [{"nid": "new", "kind": "inmost", "why": "handover"}]
+    ok_ = run(snap([out, new], heart, appointments=real, tags=tag))
+    no1 = run(snap([out, new], heart, appointments=fake, tags=tag))
+    no2 = run(snap([out, new], heart + [dev("inm2", "inmost")], appointments=plain, tags=tag))
+    check([(m.nid, m.dest) for m in ok_] == [("new", "inm1")] and no1 == [] and no2 == [],
+          "F1(2) while a tag lasts an appointment goes only as a real swap at the outgoing woman's device (%r, %r, %r)"
+          % (ok_, no1, no2))
     w = woman("n", st="new", kind=None, dev=None, ledger=None)
     pd = [dev("lav1", "lavage"), dev("car1", "carousel"), dev("shelf1", "shelfward")]
     p_free = A.place_one(snap([w], pd), w, "intake")
