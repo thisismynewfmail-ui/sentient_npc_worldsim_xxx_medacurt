@@ -423,9 +423,12 @@ KIND.memory = {
   at: [0, 1.25, 0],
   parts() {
     const bone = [], chitin = [];
-    bone.push(tube([[0, 0.12, 0.56], [0, 0.9, 0.63], [0, 1.6, 0.53], [0, 1.96, 0.3], [0, 1.93, 0.08]], 0.065, 0.04, { knot: 0.2, radial: 8 }));
+    // the stalk: up behind the chair and over her head, clear of it, to the halo's arms
+    bone.push(tube([[0, 0.12, 0.56], [0, 0.9, 0.64], [0, 1.6, 0.6], [0, 1.98, 0.33], [0, 1.93, 0.08]], 0.065, 0.04, { knot: 0.2, radial: 8 }));
     for (const x of [-0.3, -0.1, 0.1, 0.3]) {                              // fingers cupping the chair's back: a hand
-      bone.push(tube([[x * 0.8, 0.45, 0.5], [x * 1.15, 0.95, 0.52], [x * 1.4, 1.3, 0.38], [x * 1.45, 1.42, 0.2]], 0.045, 0.02, { knot: 0.13 }));
+      // (the inner two end behind her head, never over or into it; the outer two curl forward beside it)
+      bone.push(tube(Math.abs(x) < 0.2 ? [[x * 0.8, 0.45, 0.5], [x * 1.15, 0.95, 0.56], [x * 1.3, 1.22, 0.66], [x * 1.35, 1.33, 0.66]]
+        : [[x * 0.8, 0.45, 0.5], [x * 1.15, 0.95, 0.52], [x * 1.4, 1.3, 0.38], [x * 1.45, 1.42, 0.2]], 0.045, 0.02, { knot: 0.13 }));
     }
     bone.push(tube([[0.42, 0.5, 0.25], [0.55, 0.85, 0.05], [0.5, 1.05, -0.15]], 0.045, 0.022, { knot: 0.12 }));   // the thumb
     bone.push(torus(0.3, 0.024, HALO_C, [Math.PI / 2, 0, 0], 6, 36));
@@ -721,7 +724,7 @@ KIND.dynamo = {
 // while it works, and the band of chitin it closes round her left wrist is hers to wear while she is the hive's (the
 // snapshot's `band`, drawn with her own gear by person.js), not a part of the arch
 const archAt = (z, t, k = 1) => { const c = new THREE.CatmullRomCurve3(ARCH(z, k).map(V3), false, 'centripetal'); return c.getPointAt(t); };
-const MAW_TRAY = [0.86, 0.95, -0.2];      // the tray's dish: its middle (a hand's reach from where she stands, never at her)
+const MAW_TRAY = [0.92, 0.95, -0.26];     // the tray's dish: its middle (a hand's reach from where she stands, never at her)
 KIND.maw = {
   at: [0, 1.8, 0],
   parts() {
