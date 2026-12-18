@@ -47,7 +47,7 @@ COUNTS = {
     "sac": 315, "sacVeins": 387, "pistonBody": 471, "pistonRod": 57, "pistonGasket": 119, "bellows": 759, "vesselGlass": 147,
     "vesselFluid": 189, "vesselCap": 85, "ringTube": 539, "glandBulb": 391, "glandDuct": 175, "tendril": 68, "tendrilBundle": 354,
     "plates": 2016, "spar": 152, "cable": 2864, "cableSheath": 198, "glyphBand": 130, "glyphFlat": 130, "lampBulb": 133,
-    "lampCore": 117, "lampCage": 476, "capsuleShell": 775, "capsuleHatch": 104, "capsulePad": 374, "capsuleRim": 246,
+    "lampCore": 117, "lampCage": 476, "capsuleShell": 1092, "capsuleHatch": 350, "capsulePad": 374, "capsuleFrame": 1809,
     "irisBlade": 54, "irisRing": 637, "filaments": 76, "coral": 1952, "horn": 345, "armSeg": 152, "ribArch": 5900,
 }
 
@@ -64,6 +64,19 @@ const B = await import(ROOTDIR + '/js/hollow/biomech.js');
 const M = await import(ROOTDIR + '/js/hollow/bmat.js');
 const TX = await import(ROOTDIR + '/js/textures.js');
 const PM = await import(ROOTDIR + '/js/hollow/panel_math.js');
+// person.js (the captives' figures, for the transit car's fit), imported with a page stub it can paint into, then removed
+let PERSON = null;
+{
+  const doc = globalThis.document, idata = globalThis.ImageData;
+  class Ctx2D { getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+    createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; } putImageData() {} fillRect() {} drawImage() {} }
+  globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
+  globalThis.document = { createElement: () => ({ width: 1, height: 1, getContext() { return this._g || (this._g = new Ctx2D()); } }) };
+  try { PERSON = await import(ROOTDIR + '/js/person.js'); } finally {
+    if (doc === undefined) delete globalThis.document; else globalThis.document = doc;
+    if (idata === undefined) delete globalThis.ImageData; else globalThis.ImageData = idata;
+  }
+}
 const out = {};
 const G = (fn) => { try { return fn(); } catch (e) { return { err: String(e.stack || e).slice(0, 900) }; } };
 
@@ -91,7 +104,7 @@ const gens = {
   cableSheath: (q) => B.cable([[0, 0, 0], [1, 0.2, 0], [2, 0, 0.3]], { q, sheath: 0.3 }).sheath,
   glyphBand: (q) => B.glyphBand(1.05, 0.3, { q }), glyphFlat: (q) => B.glyphBand(1.05, 0.3, { q, flat: true }),
   lampBulb: (q) => B.lamp({ q }).bulb, lampCore: (q) => B.lamp({ q }).core, lampCage: (q) => B.lamp({ q, stalk: 0.3 }).cage,
-  capsuleShell: (q) => B.capsule({ q }).shell, capsuleHatch: (q) => B.capsule({ q }).hatch, capsulePad: (q) => B.capsule({ q }).pad, capsuleRim: (q) => B.capsule({ q }).rim,
+  capsuleShell: (q) => B.capsule({ q }).shell, capsuleHatch: (q) => B.capsule({ q }).hatch, capsulePad: (q) => B.capsule({ q }).pad, capsuleFrame: (q) => B.capsule({ q }).frame,
   irisBlade: (q) => B.iris({ q }).blade, irisRing: (q) => B.iris({ q }).ring,
   filaments: (q) => B.filaments([[[0, 0, 0], [0.1, 0.3, 0], [0, 0.6, 0.1]], [[0, 0, 0], [-0.1, 0.4, 0.05]]], { q }),
   coral: (q) => B.coral({ q }),
@@ -158,21 +171,93 @@ out.merge = G(() => {
 
 // ---------------------------------------------------------------------------------------------- 3. the car and the seats
 out.car = G(() => {
-  const c = B.capsule({}), keys = Object.keys(c).sort();
-  const h = c.hatch.attributes.position.array;
-  let hatchSide = true;
-  for (let i = 0; i < h.length; i += 3) if (h[i] < 0.05 || h[i + 2] < -0.6 || h[i + 2] > 0.6) hatchSide = false;
-  // the hull's own triangles leave the opening (their middles never inside the window the hatch closes)
-  const p = c.shell.attributes.position, ix = c.shell.index.array;
-  let inWindow = 0;
+  const c = B.capsule({}), d = c.dims, keys = Object.keys(c).sort(), ay = d.axis[1], oz = d.opening.z, ha = Math.asin((d.opening.y[1] - ay) / d.R);
+  const angOf = (x, y) => Math.atan2(y, x);
+  // the hull: rings round its axis (each a circle: one radius), none of its triangles over the opening, some beside it
+  const p = c.shell.attributes.position, ix = c.shell.index.array, rings = new Map();
+  for (let i = 0; i < p.count; i++) {
+    const z = +p.getZ(i).toFixed(5), r = Math.hypot(p.getX(i) - d.axis[0], p.getY(i) - ay), e = rings.get(z);
+    if (e) { e[0] = Math.min(e[0], r); e[1] = Math.max(e[1], r); } else rings.set(z, [r, r]);
+  }
+  const RZ = [...rings.entries()].sort((a, b) => a[0] - b[0]);
+  let spread = 0;
+  for (const [, e] of RZ) spread = Math.max(spread, e[1] - e[0]);
+  const ringR = (z) => { for (let i = 0; i + 1 < RZ.length; i++) if (z >= RZ[i][0] && z <= RZ[i + 1][0]) return Math.min(RZ[i][1][0], RZ[i + 1][1][0]); return 0; };
+  let inWindow = 0, beside = 0;
   for (let t = 0; t < ix.length; t += 3) {
     let x = 0, y = 0, z = 0;
     for (let k = 0; k < 3; k++) { x += p.getX(ix[t + k]); y += p.getY(ix[t + k]); z += p.getZ(ix[t + k]); }
     x /= 3; y /= 3; z /= 3;
-    const ang = Math.atan2((y - 0.48) / 1.08, x);
-    if (Math.abs(ang) < 0.5 && Math.abs(z) < 0.35) inWindow++;
+    const a = angOf(x, y - ay);
+    if (z > oz[0] + 0.01 && z < oz[1] - 0.01 && Math.abs(a) < ha - 0.01) inWindow++;
+    if (z > oz[0] && z < oz[1] && Math.abs(a) > ha + 0.01 && Math.abs(a) < ha + 0.3) beside++;
   }
-  return { keys, hatchSide, inWindow };
+  // the hatch: over the opening at rest (its own origin the car's axis), clear of it slid open by dims.slide
+  const h = c.hatch.attributes.position;
+  let covers = [9, -9, 9, -9], overAfter = 0, offSide = 0;
+  for (let i = 0; i < h.count; i++) {
+    const x = h.getX(i), y = h.getY(i), z = h.getZ(i), a = angOf(x, y);
+    covers = [Math.min(covers[0], a), Math.max(covers[1], a), Math.min(covers[2], z), Math.max(covers[3], z)];
+    if (x < 0.05) offSide++;
+    const a2 = a + d.slide;                                     // turned round the axis (rotation.z = slide)
+    if (z > oz[0] + 0.02 && z < oz[1] - 0.02 && Math.abs(Math.atan2(Math.sin(a2), Math.cos(a2))) < ha - 0.02) overAfter++;
+  }
+  // nothing of it reaches farther from its axis than dims.passR, the hatch at rest or slid open (round the axis)
+  let far = 0;
+  for (const [g, oy] of [[c.shell, ay], [c.frame, ay], [c.hatch, 0], [c.pad, ay]]) {
+    const a = g.attributes.position.array;
+    for (let i = 0; i < a.length; i += 3) far = Math.max(far, Math.hypot(a[i], a[i + 1] - oy));
+  }
+  // the seat's cushion: its top under her origin
+  const pp = c.pad.attributes.position;
+  let padTop = -9;
+  for (let i = 0; i < pp.count; i++) if (Math.abs(pp.getX(i) - d.seat[0]) < 0.1 && Math.abs(pp.getZ(i) - d.seat[2]) < 0.1) padTop = Math.max(padTop, pp.getY(i));
+  // captives seated in it (person.js's figures, measured, not estimated): 1.50, 1.67 and 1.85 m, the tallest hair (a top
+  // bun), the widest (two buns) and a braid hanging back; seated upright on the seat (the model's origin is the seat: a
+  // 'loom' hold) with her torso and head straight, her arms hanging at her sides and her knees up (hips 2.0 rad, knees
+  // -2.05: her feet on the floor). Every vertex of her keeps 3 cm from the hull; her feet rest on the floor's slats.
+  const fig = [];
+  const doc = globalThis.document, idata = globalThis.ImageData;
+  class Ctx2D { getImageData(x, y, w, hh) { return { data: new Uint8ClampedArray(w * hh * 4), width: w, height: hh }; }
+    createImageData(w, hh) { return { data: new Uint8ClampedArray(w * hh * 4), width: w, height: hh }; } putImageData() {} fillRect() {} drawImage() {} }
+  class Canvas { constructor() { this.width = 1; this.height = 1; } getContext() { return this._g || (this._g = new Ctx2D()); } }
+  globalThis.ImageData = class { constructor(dd, w, hh) { this.data = dd; this.width = w; this.height = hh; } };
+  globalThis.document = { createElement: () => new Canvas() };
+  try {
+    const run = (m, s, n) => { const wp = { x: 0, y: 0, z: 0, clone() { return { x: 0, y: 0, z: 0 }; } }; for (let i = 0; i < n; i++) { m.update(1 / 30, s, { worldPos: wp, dist: 4 }); m.holdPlace(s.hold, 1 / 30); } };
+    const fp = c.frame.attributes.position;
+    for (const ht of [1.5, 1.67, 1.85]) for (const style of ['updo', 'space_buns', 'braid']) {
+      const m = new PERSON.HumanModel({ sex: 'f', age: 30, h: ht, w: 60, fat: 0.24, skin: '#d8a888', eye: '#5a7a40', hair: '#4a3020', hairstyle: { style }, face: {}, outfit: {}, seed: 77, form: 'slim' });
+      run(m, { anim: 'idle', pose: 'hold', hold: { k: 'loom', m: 'work' } }, 30);
+      const j = m.j;
+      for (const k of ['spine', 'chest', 'neck', 'head']) j[k].rotation.set(0, 0, 0);
+      for (const sd of ['L', 'R']) { j['shoulder' + sd].rotation.set(0.05, 0, sd === 'L' ? -0.06 : 0.06); j['elbow' + sd].rotation.x = 0.1; j['hip' + sd].rotation.x = 2.0; j['knee' + sd].rotation.x = -2.05; j['ankle' + sd].rotation.x = 0.05; }
+      m.group.position.set(d.seat[0], d.seat[1], d.seat[2]); m.group.rotation.set(0, d.seat[3], 0); m.group.updateMatrixWorld(true);
+      let worst = 9, at = null, low = 9, lowZ = 0, crown = -9, n = 0;
+      m.group.traverse((o) => {
+        if (!o.isMesh) return;
+        for (let q = o; q; q = q.parent) if (q.visible === false) return;
+        const pa = o.geometry.attributes.position, e = o.matrixWorld.elements;
+        for (let i = 0; i < pa.count; i++) {
+          const x0 = pa.getX(i), y0 = pa.getY(i), z0 = pa.getZ(i);
+          const x = e[0] * x0 + e[4] * y0 + e[8] * z0 + e[12], y = e[1] * x0 + e[5] * y0 + e[9] * z0 + e[13], z = e[2] * x0 + e[6] * y0 + e[10] * z0 + e[14];
+          const cl = ringR(z) - Math.hypot(x - d.axis[0], y - ay);
+          n++;
+          if (cl < worst) { worst = cl; at = (o.parent && o.parent.name) || o.name; }
+          if (y < low) { low = y; lowZ = z; }
+          crown = Math.max(crown, y);
+        }
+      });
+      let slat = false;                                         // a slat or a stringer of the floor under her lowest point
+      for (let i = 0; i < fp.count; i++) if (Math.abs(fp.getZ(i) - lowZ) < 0.12 && Math.abs(fp.getX(i)) < 0.3 && fp.getY(i) <= d.floor + 0.002 && fp.getY(i) > d.floor - 0.05) { slat = true; break; }
+      fig.push({ h: ht, style, n, worst: +worst.toFixed(3), at, low: +low.toFixed(3), crown: +crown.toFixed(3), slat });
+    }
+  } finally {
+    if (doc === undefined) delete globalThis.document; else globalThis.document = doc;
+    if (idata === undefined) delete globalThis.ImageData; else globalThis.ImageData = idata;
+  }
+  return { keys, dims: d, rings: RZ.length, spread: +spread.toExponential(2), inWindow, beside, covers: covers.map((v) => +v.toFixed(3)), ha: +ha.toFixed(3),
+    offSide, overAfter, far: +far.toFixed(4), padTop: +padTop.toFixed(3), fig };
 });
 out.seats = G(() => {
   const res = {};
@@ -343,8 +428,30 @@ def main():
 
     # 3. the car and the seats
     car = res["car"]
-    check(not car.get("err") and car["keys"] == ["hatch", "pad", "rim", "shell"] and car["hatchSide"] and car["inWindow"] == 0,
-          "the transit car is an opaque hull with a hatch over its side opening and a padded seat - no glass, no seam to split (audit A4; %s)" % car)
+    if car.get("err"):
+        check(False, "the transit car is made and measured (%s)" % car["err"])
+    else:
+        d, op, ha = car["dims"], car["dims"]["opening"], car["ha"]
+        check(car["keys"] == ["dims", "frame", "hatch", "pad", "shell"] and car["inWindow"] == 0 and car["beside"] > 20 and car["spread"] < 2e-3 and car["offSide"] == 0,
+              "the transit car is an opaque round hull open on its right side under a hatch - no glass, no seam to split (audit A4; %d rings round its "
+              "axis, %d hull triangles over the opening, %d beside it)" % (car["rings"], car["inWindow"], car["beside"]))
+        cv = car["covers"]
+        check(car["overAfter"] == 0 and cv[0] <= -ha + 0.02 and cv[1] >= ha - 0.02 and cv[2] <= op["z"][0] + 0.01 and cv[3] >= op["z"][1] - 0.01,
+              "its hatch covers the opening at rest and, slid round the hull over the roof by dims.slide (%.2f rad), leaves it clear (%s)" % (d["slide"], cv))
+        zl, yh, sill = op["z"][1] - op["z"][0], op["y"][1] - d["floor"], op["y"][0] - d["floor"]
+        check(zl >= 0.9 and yh >= 1.35 and sill <= 0.1 and op["z"][0] + 0.3 <= d["seat"][2] <= op["z"][1] - 0.3,
+              "she can step out sideways from her seat: the opening is %.2f m long, its top %.2f m over the floor, its sill %.2f m (errata 5.3)" % (zl, yh, sill))
+        check(car["far"] <= d["passR"] + 1e-4 and d["passR"] <= 0.95,
+              "nothing of the car reaches farther from its axis than dims.passR (%.3f m), within the station's 0.95 m tube (CLIENT 6.31)" % d["passR"])
+        figs = car["fig"]
+        bad = [f for f in figs if f["worst"] < 0.03 or f["low"] < d["floor"] - 0.015 or not f["slat"] or f["n"] < 500]
+        worst = min(figs, key=lambda f: f["worst"]) if figs else {}
+        check(len(figs) == 9 and not bad,
+              "every captive of 1.50 - 1.85 m (a top bun, two buns, a braid) sits upright in it, knees up, at least 3 cm from the hull and her feet on "
+              "the floor (audit A4; the closest %s m at the %s of the %s m woman; crowns %s; %s)"
+              % (worst.get("worst"), worst.get("at"), worst.get("h"), sorted({f["crown"] for f in figs})[-3:], bad or "all fit"))
+        check(abs(car["padTop"] - d["seat"][1]) <= 0.02 and abs(d["seat"][1] - d["floor"] - 0.11) < 1e-6,
+              "her seat's cushion is 0.11 m over the car's floor, its top under her origin (pad top %s, seat %.3f)" % (car["padTop"], d["seat"][1]))
     se = res["seats"]
     badseat = {}
     for t, s in (se.get("res") or {}).items():
