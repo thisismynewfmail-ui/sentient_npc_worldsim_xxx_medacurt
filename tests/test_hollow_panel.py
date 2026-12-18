@@ -2316,6 +2316,10 @@ def _live():
     lv = last(H, conn, "hdev_live")
     check(lv and lv["tab"] == "machine" and "rings" in lv["vals"] and ("flask", None) in offers(H, conn).entries
           and ("clamp", 0) not in offers(H, conn).entries, "live: hdev_focus to another tab - its values, its offers")
+    P.on_message(r.D, conn, {"t": "hdev_focus", "pos": list(dev["a"]), "slot": 7, "tab": "nope"})
+    P.on_message(r.D, conn, {"t": "hdev_focus", "pos": list(dev["a"]), "slot": "x", "tab": 5})
+    check(offers(H, conn).tab == "machine" and offers(H, conn).focus == 0,
+          "live: a focus on a place or tab that does not exist keeps the view")
     for _ in range(3):
         real_advance(H, 1.0)
         P.tick_live(r.D, force=True)
