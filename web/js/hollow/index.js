@@ -157,6 +157,12 @@ export class Hollow {
     if (D.devAt) return D.devAt(Math.floor(hold.at[0]), Math.floor(hold.at[1]), Math.floor(hold.at[2]));
     return D.devs && D.devs.get ? D.devs.get(keyOf(hold.at)) || null : null;
   }
+  // whether the crowd would draw this hold if her model were hidden: only a hold in a device the manager knows (its anchor,
+  // `at`, a device record) - the crowd draws a device's occupants. A woman slung behind an alien or lifted in a beam has no
+  // device (no `at`): her own model draws her at any distance, as before the crowd
+  crowdDraws(hold) {
+    return !!(this.standins && !this.standins.disposed && hold && okAt(hold.at) && this.devOf(hold));
+  }
   // where a live occupant changes from her full model to the crowd (her kind's lod.crowd; CLIENT 3.4: 28, rows 20, ...)
   crowdRadius(hold) {
     const dev = this.devOf(hold);

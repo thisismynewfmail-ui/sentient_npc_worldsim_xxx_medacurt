@@ -459,9 +459,17 @@ export function holdPose(m, p, s, hold, dt, out) {
           broken = badP(p) || !fin(o.hipsY) || !fin(o.lean) || !fin(o.spin);
         } catch (e) { broken = true; if (POSE_ERRORS.length < 40) POSE_ERRORS.push(k + ': ' + (e && e.message)); }
         if (broken) {
-          for (let i = 0; i < P_KEYS.length; i++) if (p[P_KEYS[i]] !== undefined && !Number.isFinite(p[P_KEYS[i]])) p[P_KEYS[i]] = 0;
+          // nothing of the broken pose is kept - not even the finite values it wrote before it failed (a lean, a bowed or
+          // turned head): every joint it could write back to neutral, then the plain standing pose, the carriage and the
+          // face reset; the mode's head at the plain factor (not the pose's), and its turn off while it stays broken
+          for (let i = 0; i < P_KEYS.length; i++) p[P_KEYS[i]] = 0;
+          p.wrL = 0; p.wrR = 0;
           stand(p); arms(p, 0.08, 0.1); o.hipsY = B.legLen; o.lean = 0; o.lie = 0; o.spin = 0; o.follow = true;
-        }
+          o.look = true; o.headLying = false; o.expr = null; o.gaze = null; o.talk = md.talk || 0; o.noBlink = false;
+          o.lids = fin(ey) ? (ey < 0 ? 0 : ey > 1 ? 1 : ey) : md.lids;
+          m.poseBroken = k;
+          def = null;
+        } else m.poseBroken = null;
       } else {
         // a kind this browser does not know yet: standing still, arms at the sides
         stand(p); arms(p, 0.08, 0.1); o.follow = true;
@@ -469,7 +477,7 @@ export function holdPose(m, p, s, hold, dt, out) {
     }
   }
   // the mode: the head, a fine tremble
-  const hk = def ? (fin(def.head) ? def.head : 1) : HEAD.has(k) ? HEAD.get(k) : 1;
+  const hk = def ? (fin(def.head) ? clamp(def.head, 0, 1) : 1) : HEAD.has(k) ? HEAD.get(k) : 1;
   if (md.hx) p.headX = (p.headX || 0) + md.hx * hk;
   if (md.tilt) p.headZ = (p.headZ || 0) + md.tilt * hk;
   const sw = md.thrash ? 0.35 + 0.65 * sg : 1;
@@ -498,7 +506,7 @@ export function holdGroupMath(m, hold, out) {
     g.rx = 0.42 + Math.sin(t * 0.7) * 0.03;
     g.pivot = m.dims ? m.dims.legLen : 0.9;
   } else {
-    const def = REG.has(k) ? REG.get(k) : null;
+    const def = REG.has(k) && !(m && m.poseBroken === k) ? REG.get(k) : null;   // (a pose that broke is drawn standing: no turn)
     if (def && typeof def.group === 'function') {
       try { def.group(m, hold, g); } catch (e) { g.rx = 0; g.rz = 0; g.pivot = 0; g.ox = 0; g.oy = 0; g.oz = 0; }
     } else if (def && fin(def.recline)) {

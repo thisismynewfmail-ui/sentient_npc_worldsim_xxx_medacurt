@@ -33,6 +33,7 @@ const clampN = (v, a, b) => (v < a ? a : v > b ? b : v);
 const own = (t, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(t, k);
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];             // the server's B.DIRS: (dx, dz) per facing
 const keyOf = (p) => Math.floor(p[0]) + ',' + Math.floor(p[1]) + ',' + Math.floor(p[2]);
+const NO_OCC = Object.freeze([]);                             // (a device whose tile has no slot list yet)
 
 // ------------------------------------------------------------------------------------------------- looks
 export const LOOK_RE = /^a(:[0-9a-f]{6}){2}:[0-3](:[0-9a-f]{6}):[0-2](:[0-9a-f]{6}):[0-2](:[0-9a-f]{6}):\d{3}:-?[0-3]:\d{1,5}$/;
@@ -246,7 +247,7 @@ const _q = new THREE.Quaternion(), _v = new THREE.Vector3(), _s = new THREE.Vect
 export class Figure {
   constructor() {
     this.M = { B: standinB(0), s: 1.65 / 32, t: 0, dt: 0, holdPh: 0, phase: 0, dims: { H: 1.65, s: 1.65 / 32, legLen: 12 * 1.65 / 32 }, app: null,
-      _ho: poseOut(), holdTurn: null, _hg: null };
+      _ho: poseOut(), holdTurn: null, _hg: null, poseBroken: null };
     this.p = {};
     this.cur = new Float32Array(NC);
     this.tgt = new Float32Array(NC);
@@ -612,9 +613,12 @@ export const V1_STANDINS = Object.freeze({
     seat(a, f, slot, H, out) { out[0] = a[0] + 0.5; out[1] = a[1] - 3.6; out[2] = a[2] + 0.5; out[3] = yawOf(f); return out; } },
   organ: { pose: 'organ', mood: mood('hum', 'hum', []), seat: seatDefault },
   dynamo: { pose: 'wheel', crowned: true, mood: mood('walk', 'walk', []),
+    // on the blueprint's walker cells, where the server seats them (hive_gen gives every dynamo three, [ax - 1, ax, ax + 1]
+    // across the way the walkers face, and Devices.make puts the walkers on them: body_at's `walk` branch) - slot s at
+    // (s - 1) m along DIRS[(f + 3) & 3], on the floor 3 m under the axle
     seat(a, f, slot, H, out) {
-      const [ax, az] = DIRS[(f + 1) & 3], off = [-0.9, 0, 0.9][((slot % 3) + 3) % 3];
-      out[0] = a[0] + 0.5 + ax * off; out[1] = a[1] - 3.0; out[2] = a[2] + 0.5 + az * off; out[3] = yawOf(f); return out;
+      const d = DIRS[(f + 3) & 3], off = (((slot % 3) + 3) % 3) - 1;
+      out[0] = a[0] + 0.5 + d[0] * off; out[1] = a[1] - 3.0; out[2] = a[2] + 0.5 + d[1] * off; out[3] = yawOf(f); return out;
     } },
   maw: { pose: 'maw', mood: mood('watch', 'watch', [['terror', 0.3]]), seat: seatDefault },
   echo: { pose: 'echo', mood: mood('silence', 'silence', [['speak', 0.4]]), seat: seatDefault },
@@ -849,11 +853,14 @@ export class Standins {
     if (sh.uSunDir && U.uSunDir) U.uSunDir.value.copy(sh.uSunDir.value);
   }
 
-  // a device's occupied slots
+  // a device's occupied slots: those its tile says are occupied, and any a live woman is held in (the tile's state can
+  // lag her snapshot: the crowd still draws her when her model is hidden for it - entities.js hides it only for a device
+  // the hub knows, hub.crowdDraws)
   _device(dev) {
     if (typeof dev.key !== 'string') return;
-    const occ = Array.isArray(dev.occ) ? dev.occ : null;
-    if (occ && occ.length && dev.pos) this._slots(dev, occ);
+    const occ = Array.isArray(dev.occ) ? dev.occ : NO_OCC;
+    const live = this._occ.get(dev.key);
+    if ((occ.length || (live && live.length)) && dev.pos) this._slots(dev, occ);
     this._clearDev(dev.key, false);
   }
   _slots(dev, occ) {
@@ -868,10 +875,11 @@ export class Standins {
     const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
     const on = !(dev.st && (dev.st.on === false || dev.st.on === 0)) && !(dev.pw <= 0.05);
     const env = this.game && this.game.env, night = !!(env && env.daylight < 0.25);
-    for (let s = 0; s < occ.length && s < 16; s++) {
-      if (occ[s] === null || occ[s] === undefined || occ[s] === false) continue;
-      const key = this._slotKey(dev.key, s);
+    const n = Math.min(16, Math.max(occ.length, live ? live.length : 0));
+    for (let s = 0; s < n; s++) {
       const e = live && s < live.length ? live[s] : null;
+      if (!e && (s >= occ.length || occ[s] === null || occ[s] === undefined || occ[s] === false)) continue;
+      const key = this._slotKey(dev.key, s);
       if (e) {
         // live: her model draws her unless it is hidden for the crowd or not yet built and placed (the hand-over: the crowd
         // keeps her until her model has been drawn once)

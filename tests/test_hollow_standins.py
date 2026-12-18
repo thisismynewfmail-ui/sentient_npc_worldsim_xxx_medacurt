@@ -386,7 +386,9 @@ G('sources', () => {
   let firstLive = null;
   const s3 = run('look came', 40, () => { if (firstLive === null && E.map.get('n1') && E.map.get('n1').model) firstLive = NOW; });
   const R = hub.crowdRadius(n1().hold);
-  // the camera backs away past R + 4 (crowd), stays between R and R + 4 (still crowd), comes in past R (live again)
+  // the camera backs away from her model to between R and R + 4 (still her model: the crowd takes her only past R + 4),
+  // then past R + 4 (crowd), stays between R and R + 4 (still crowd), comes in past R (live again)
+  const s3b = run('between, from near (hysteresis)', 40, () => cam.position.set(0.5, 61.5, -4.5 + R + 2));
   const s4 = run('far', 40, () => cam.position.set(0.5, 61.5, -4.5 + R + 6));
   const s5 = run('between (hysteresis)', 40, () => cam.position.set(0.5, 61.5, -4.5 + R + 2));
   const s6 = run('near again', 40, () => cam.position.set(0.5, 61.5, -4.5 + R - 2));
@@ -404,7 +406,32 @@ G('sources', () => {
   const s9 = run('hidden and unbuilt', 10);
   const hidden = { deck: !hub.standins.figureAt(D3.key, 0), unbuilt: !hub.standins.figureAt(D4.key, 0), shown: !!hub.standins.figureAt(D5.key, 0) };
   const e2 = E.map.get('n2');
-  return { viol, log, R, firstLive, s2, s3, s4, s5, s6, s6b, s7, s8, hidden, d2, figs: hub.standins.figs.size, errors: hub.standins.errors };
+  // slung behind an alien and lifted in a harrow-ship's beam: holds with no device (no `at`) - the crowd cannot draw them,
+  // so their own models do, near and far (40 m) alike; and a woman held in a device whose tile has not yet caught up with
+  // her snapshot (its occ still empty): far, the crowd draws her (her model hidden for it), near her model
+  const nS = { id: 'n5', type: 'npc', p: [40.5, 60, -5.5], yaw: 0, anim: 'idle', pose: 'hold', hold: { k: 'sling', m: 'limp', sg: 0, sa: 1, ey: 0 }, name: 'Sly' };
+  const nB = { id: 'n6', type: 'npc', p: [43.5, 64, -5.5], yaw: 0, anim: 'idle', pose: 'hold', hold: { k: 'beam', m: 'limp', sg: 0, sa: 1, ey: 0, lift: 0.4 }, name: 'Bim' };
+  const D6 = addDev('frame', [46, 60, -5], 0, []);
+  const nL = { id: 'n7', type: 'npc', p: [46.5, 60.0625, -4.5], yaw: 0, anim: 'idle', pose: 'hold', hold: { k: 'frame', m: 'endure', at: [46, 60, -5], f: 0, s: 0 }, name: 'Lag' };
+  E.onApps({ n5: woman(555), n6: woman(666), n7: woman(777) });
+  list = [n2, nS, nB, nL];
+  const free = { near: null, far: null, back: null };
+  const seeFree = () => {
+    const vis = (id) => { const e = E.map.get(id); return !!(e && e.model && e.model.group.visible && e.model.group.parent && e.obj.visible !== false); };
+    const crowdOf = (id) => { const e = E.map.get(id); return !!(e && e._crowd); };
+    const F = hub.standins.figureAt(D6.key, 0), lagCrowd = !!(F && blockOn(hub.standins.crowd, F.block));
+    return { sling: vis('n5'), beam: vis('n6'), slingCrowd: crowdOf('n5'), beamCrowd: crowdOf('n6'), lagLive: vis('n7'), lagCrowd,
+      lagDrawn: hub.standins.drawn.get(D6.key + ':0') || null };
+  };
+  const runFree = (frames, at) => { let worst = null; for (let i = 0; i < frames; i++) { if (i % 6 === 0) snap(list); cam.position.set(at[0], at[1], at[2]); frame();
+    const v = seeFree(); if (i >= frames - 20) { if (!worst) worst = Object.assign({ frames: 0, ok: 0 }, v); worst.frames++;
+      const one = (v.lagLive ? 1 : 0) + (v.lagCrowd ? 1 : 0) === 1;
+      if (v.sling && v.beam && !v.slingCrowd && !v.beamCrowd && one) worst.ok++; } } return worst; };
+  cam.lookAt(43, 61, -5.5);
+  free.near = runFree(40, [43.5, 61.5, 0]);
+  free.far = runFree(60, [43.5, 61.5, 40]);
+  free.back = runFree(40, [43.5, 61.5, 0]);
+  return { viol, log, R, firstLive, s2, s3, s3b, s4, s5, s6, s6b, s7, s8, hidden, d2, free, figs: hub.standins.figs.size, errors: hub.standins.errors };
 });
 
 // ================================================================== F. the faces they wear

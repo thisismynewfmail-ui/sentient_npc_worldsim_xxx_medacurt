@@ -694,10 +694,13 @@ export class Entities {
     e.obj.rotation.y = st.yaw;
     const dist = Math.hypot(st.pos[0] - cam.x, st.pos[1] - cam.y, st.pos[2] - cam.z);
     e.dist = dist;
-    // far from the camera a held captive is drawn by the crowd (its radius per kind, 4 m of hysteresis)
+    // far from the camera a held captive is drawn by the crowd (its radius per kind, 4 m of hysteresis) - only a hold the
+    // crowd draws (in a device the hub knows: hub.crowdDraws); slung or in a beam (no device) her model draws her always
     if (hold) {
-      const R = hub && hub.crowdRadius ? hub.crowdRadius(hold) : 28;
-      if (!e._crowd && dist > R + 4) { e._crowd = true; e._shown = false; }
+      const draws = !!(hub && hub.crowdDraws && hub.crowdDraws(hold));
+      const R = draws && hub.crowdRadius ? hub.crowdRadius(hold) : 28;
+      if (!draws) { if (e._crowd) e._crowd = false; }
+      else if (!e._crowd && dist > R + 4) { e._crowd = true; e._shown = false; }
       else if (e._crowd && dist <= R) e._crowd = false;
     }
     if (!e.model) return null;
