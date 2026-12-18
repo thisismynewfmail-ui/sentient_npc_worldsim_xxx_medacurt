@@ -57,6 +57,7 @@ ROLLS = {                       # world option -> (chance of any hive at all, ho
 PREFILL = (0.20, 0.40)          # a new hive already holds this share of its capacity
 SIZES = ("small", "medium", "large")
 FOUND_BUDGET = 0.004            # game-thread seconds a tick for founding jobs (found.FoundJob)
+RESTORE_NEAR = 220.0            # at load, a v2 hive farther than its reach + this from the player gets its plan from a worker
 NEW_GEN = 2                     # the generator new hives grow from: 2, the three-deck factory (hive_gen2); a hive saved
                                 # without "gen" is a v1 hive (hive_gen, frozen) and keeps it
 
@@ -83,6 +84,9 @@ class HollowManager:
         self.rolled = False
         self.plans = {}             # hid -> blueprint (rebuilt from the seed; never saved)
         self.jobs = []              # founding jobs in hand (found.FoundJob), stepped a few milliseconds a tick
+        self.found_log = []         # the last founding jobs: where their work ran (audit 3.4), their phases' times, refusals
+        self.found_pool = None      # the Hollow's own worker process for founding (found.pool_of), retired at shutdown
+        self.restoring = {}         # hid -> Future: a saved v2 hive far from the player, its plan and stamp coming from a worker
         self.builds = {}            # (seed, doctrine, size) -> a v2 plan built for founding (or its Future): a town given up
                                     # on and the next one tried use the same
         self.rng = random.Random(hash64(session.seed, "hollow"))
@@ -255,9 +259,15 @@ class HollowManager:
             if isinstance(h, dict) and h.get("id") == hid:
                 self.hives[hid] = h
         self.events = [e for e in (d.get("events") or []) if isinstance(e, dict)][-EVENTS_MAX:]
+        pp = getattr(getattr(self.s, "player", None), "pos", None)
+        self.restoring = {}
         for h in self.hives.values():
             try:
-                self._republish(h)
+                if int(h.get("gen", 1) or 1) >= 2 and pp is not None and \
+                        math.hypot(h["x"] - pp[0], h["z"] - pp[2]) > float(h.get("r", HIVE_R)) + RESTORE_NEAR:
+                    self._restore_later(h)          # (far from the player: its plan from a worker, off the load)
+                else:
+                    self._republish(h)              # (the player's own: at once - the ground under her is the hive's)
             except Exception:
                 errors.report("the Hollow: rebuilding a hive's stamp", who=h.get("id"))
             self.devices.index_hive(h)
@@ -348,6 +358,45 @@ class HollowManager:
         writes = self._compile(hive, plan)
         self.stamper.publish(hive["id"], writes)
         return writes
+
+    def _restore_later(self, hive):
+        """A saved v2 hive's plan and stamp at load from a worker (layout.md 17.4): until they come, its people out of the
+        world live as ever, walkers fall back to their plain search (route.py: no meta, no graph) and inside() to the
+        record's bounds; once published, any of its chunks loaded meanwhile is stamped (the safety net, _restore_step)."""
+        from . import found as FOUND
+        fut = FOUND.submit(self, FOUND.restore_job, FOUND.geom_of(hive), int(hive["seed"]), hive.get("doctrine", "harvest"),
+                           hive.get("size", "medium"), tuple(hive.get("grown") or ()))
+        self.restoring[hive["id"]] = fut
+        return fut
+
+    def _restore_step(self):
+        """Saved hives whose plan came back from the worker: their meta kept, their stamp published, their loaded chunks
+        queued for stamping (nearest the player first).  One that failed is rebuilt here, at once (as before)."""
+        for hid, fut in list(self.restoring.items()):
+            if not fut.done():
+                continue
+            self.restoring.pop(hid, None)
+            hive = self.hives.get(hid)
+            if hive is None:
+                continue
+            r = None
+            try:
+                if not fut.cancelled():
+                    r = fut.result()
+            except Exception:
+                errors.report("the Hollow: a hive's plan from the worker", who=hid)
+            try:
+                if r is None:
+                    self._republish(hive)
+                    writes = self.stamper.hives.get(hid) or {}
+                else:
+                    self.plans[hid] = r["meta"]
+                    writes = r["writes"]
+                    self.stamper.publish(hid, writes)
+                w = self.s.world
+                self.stamper.queue_loaded([k for k in writes if k in w.chunks])
+            except Exception:
+                errors.report("the Hollow: rebuilding a hive's stamp", who=hid)
 
     # ================================================================== the roll and founding
     def _maybe_roll(self):
@@ -1203,6 +1252,8 @@ class HollowManager:
                 self._maybe_roll()
         self._found_step()
         self._jobs_step()
+        if self.restoring:
+            self._restore_step()
         if self.stamper.queue:
             try:
                 self.stamper.step_queue()
@@ -1377,9 +1428,18 @@ class HollowManager:
         decks away are the ones left out.  The Keepers and Sentinels (RESPONDERS) count no decks: an order for someone in
         the world, a captive loose in it, an alarm are carried out only by those in it.  Never anyone under ADULT inside
         a hive (audit C1(b))."""
+        from ..sim.npcs import MAX_ACTIVE
+        mgr = self.s.npcs
+        for d, nid, pos in self.activation_order(p):
+            if len(mgr.active) >= MAX_ACTIVE + HIVE_EXTRA:
+                break
+            self.activate(nid, pos)
+
+    def activation_order(self, p):
+        """The hive's people out of the world _activation would bring in, in its order: [(d, nid, pos)] (d: the horizontal
+        distance, plus DECK_PENALTY a deck between for those a v2 hive's decks keep from the player)."""
         mgr = self.s.npcs
         px, pz = p.pos[0], p.pos[2]
-        from ..sim.npcs import MAX_ACTIVE
         cand = []
         for hive in self.hives.values():
             ids = list(hive.get("units") or ()) + list(hive.get("captives") or ())
@@ -1410,11 +1470,8 @@ class HollowManager:
                     if dk != pdeck and not (sees and g.room_at(pos) in sees):
                         d += DECK_PENALTY * abs(dk - pdeck)     # (later in the order: first to miss the cap)
                 cand.append((d, nid, pos))
-        cand.sort(key=lambda c: c[0])
-        for d, nid, pos in cand:
-            if len(mgr.active) >= MAX_ACTIVE + HIVE_EXTRA:
-                break
-            self.activate(nid, pos)
+        cand.sort(key=lambda c: (c[0], c[1]))
+        return cand
 
     def _minor_inside(self, sm, pos):
         """Someone under ADULT (an index record) at a position inside a living hive (MINOR_PAD round it)?"""
@@ -1757,4 +1814,7 @@ class HollowManager:
                 errors.report("the Hollow: the alarm (a block broken)")
 
     def shutdown(self):
-        pass
+        pool, self.found_pool = getattr(self, "found_pool", None), None
+        if pool is not None:
+            from ..core import pools
+            pools.retire(pool)                          # (in the background: never blocks quitting)

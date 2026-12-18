@@ -151,7 +151,8 @@ def writes_digest(writes):
 def v2_world(s, conn, ws, h, B, nav):
     """Generator v2 in the world (layout.md 21.5): the hive's decks stamped, walked, lived in."""
     import random as _r
-    from sentient.hollow import route as RT, alien_actions as AA, captive_mind as CM, stamp as ST
+    from sentient.hollow import route as RT, alien_actions as AA, captive_mind as CM, stamp as ST, manager as HM
+    import sentient.hollow as HL
     from sentient.ai import actions as A
     H, mgr, w, p = s.hollow, s.npcs, s.world, s.player
     hid = h["id"]
@@ -164,6 +165,22 @@ def v2_world(s, conn, ws, h, B, nav):
     check(plan is not None and plan.get("grid") is None and plan.get("portals") and g is not None and len(g.segs) > 100,
           "its plan's meta derived from the seed again after the reload (%d segments, %d portals), the grid dropped once "
           "stamped" % (len(g.segs) if g else 0, len(plan.get("portals") or ()) if plan else 0))
+    # audit 3.4: the meta round-trips through pickle; a saved hive's plan and stamp from the worker (as a hive far from the
+    # player gets them at load: manager._restore_later) are those the load made here, and nothing is stamped again
+    import json as _json
+    import pickle as _pickle
+    meta = H.plans[hid]
+    back = _pickle.loads(_pickle.dumps(meta, protocol=_pickle.HIGHEST_PROTOCOL))
+    j0 = _json.dumps(meta, sort_keys=True, default=str)
+    dig0 = writes_digest(H.stamper.hives[hid])
+    fut = H._restore_later(h)
+    t_r = until(s, 1200, lambda: not H.restoring, every=1)
+    check(_json.dumps(back, sort_keys=True, default=str) == j0 and getattr(fut, "hollow_path", None) == "process" and
+          t_r is not None and _json.dumps(H.plans[hid], sort_keys=True, default=str) == j0 and
+          writes_digest(H.stamper.hives[hid]) == dig0,
+          "audit 3.4: the plan's meta round-trips through pickle; a saved hive's plan and stamp from the worker process "
+          "(%s, after %s ticks) are the load's own" % (getattr(fut, "hollow_path", None), t_r))
+    g = RT.graph(H, h)
     go = h["a"]["gate_out"]
     p.pos = [go[0] + 0.5, go[1] + 0.01, go[2] + 0.5]
     load_round(s, h["x"], h["z"], r=5)
@@ -178,9 +195,15 @@ def v2_world(s, conn, ws, h, B, nav):
     check(set(by) >= {0, 1, 2, 3} and all(a == b for a, b in by.values()),
           "every deck's devices stand in the chunks (by deck: %s)" % {k: "%d/%d" % tuple(v) for k, v in sorted(by.items())})
     seal = [d for d in h["a"].get("doors") or () if d.get("role") not in ("gate", "pen")]
-    shut = sum(1 for d in seal for c in d["cells"] if w.get(*c) == B.bid("hollow_door") and w.get_meta(*c) & B.DOOR_LOCKED)
     n_cells = sum(len(d["cells"]) for d in seal)
-    check(seal and shut == n_cells, "its seal-doors stand shut and locked (%d cells of %d, %d doors)" % (shut, n_cells, len(seal)))
+
+    def door_open():
+        return [d["id"] for d in seal if any(not (w.get(*c) == B.bid("hollow_door") and w.get_meta(*c) & B.DOOR_LOCKED)
+                                             for c in d["cells"])]
+    # (one of the hive passing through a seal-door holds it open a moment: shut and locked again behind it, never left)
+    t_d = until(s, 600, lambda: not door_open(), every=1)
+    check(seal and t_d is not None, "its seal-doors stand shut and locked (%d cells, %d doors; open after %s ticks: %s)"
+          % (n_cells, len(seal), t_d, door_open()))
     to_world, rot = ST.transform(h, plan)
     res = plan.get("reserved") or ()
     stood = [r_ for r_ in res if w.get(*to_world(*r_["a"])) in B.DEVICE_KIND]
@@ -240,7 +263,9 @@ def v2_world(s, conn, ws, h, B, nav):
     her = None
     for nid in H.captives_of(h):
         o = mgr.active.get(nid)
-        if o is not None and o.alive and not o.d.get("tether") and not o.body.unconscious:
+        # (one held in a device or loose - not on a gallery's display stand, whose field holds her where she stands)
+        if o is not None and o.alive and not o.d.get("tether") and not o.body.unconscious and not o.d.get("display") \
+                and ((o.d.get("taken") or {}).get("stage") or "held") != "gallery":
             her = o
             break
     if her is not None and dev3 is not None:
@@ -329,20 +354,62 @@ def v2_world(s, conn, ws, h, B, nav):
         if land:
             break
     p.pos = [land[0] + 0.5, land[1] + 0.01, land[2] + 0.5]
+    load_round(s, land[0], land[2], r=5)
+    # (everyone of the hive out of the world now: the order they would come back in, from deck 3's landing)
+    order = H.activation_order(p)
+    resp = set(HM.RESPONDERS)
+
+    def deck_of_(nid):
+        return RT.deck_of(h, mgr.index[nid]["pos"])
+    plain = [nid for d_, nid, pos_ in order if (mgr.index.get(nid) or {}).get("hcaste") not in resp
+             and g.room_at(mgr.index[nid]["pos"]) not in set(g.rooms["landing_d3"].get("sees") or ()) | {"landing_d3"}]
+    first0 = next((i for i, nid in enumerate(plain) if deck_of_(nid) == 0), len(plain))
+    last3 = max([i for i, nid in enumerate(plain) if deck_of_(nid) == 3] or [-1])
+    n3 = sum(1 for nid in plain if deck_of_(nid) == 3)
+    check(order and n3 and last3 < first0,
+          "activation by deck: from deck 3's landing its people come first, the surface's last (%d in the order: %d of deck "
+          "3 before the first of the surface, at %d)" % (len(order), n3, first0))
+    # the cap binding: room for only a few more - deck 3's take it
+    extra0 = HM.HIVE_EXTRA
+    room = min(6, n3)
+    HM.HIVE_EXTRA = len(mgr.active) - MAX_ACTIVE + room
+    try:
+        H._activation(p)
+    finally:
+        HM.HIVE_EXTRA = extra0
+    came = [nid for d_, nid, pos_ in order if nid in mgr.active]
+    check(len(came) == room and all(deck_of_(nid) == 3 or (mgr.index.get(nid) or {}).get("hcaste") in resp for nid in came),
+          "... and with the world full but for %d places, those are deck 3's (%s)" % (room, sorted(deck_of_(nid) for nid in came)))
     ticks(s, 45)
     hp = [nid for nid in list(h.get("units") or ()) + list(h.get("captives") or ())]
-    act_d = {}
-    for nid in hp:
-        o = mgr.active.get(nid)
-        if o is not None:
-            dk = RT.deck_of(h, o.pos)
-            act_d[dk] = act_d.get(dk, 0) + 1
-    deep = [nid for nid in hp if (mgr.index.get(nid) or {}).get("pos_valid") and RT.deck_of(h, mgr.index[nid]["pos"]) == 3
-            and math.hypot(mgr.index[nid]["pos"][0] - p.pos[0], mgr.index[nid]["pos"][2] - p.pos[2]) < 60]
-    deep_in = [nid for nid in deep if nid in mgr.active]
-    check(len(mgr.active) <= MAX_ACTIVE + 40 and not act_d.get(0) and len(deep_in) == len(deep),
-          "activation by deck: the player on deck 3 - its people there come into the world (%d of %d), the surface's stay "
-          "out (by deck %s; %d active, the cap %d)" % (len(deep_in), len(deep), act_d, len(mgr.active), MAX_ACTIVE + 40))
+    near = [nid for nid in hp if (mgr.index.get(nid) or {}).get("pos_valid")
+            and math.hypot(mgr.index[nid]["pos"][0] - p.pos[0], mgr.index[nid]["pos"][2] - p.pos[2]) < HM.ACTIVE_R - 4]
+    check(len(mgr.active) <= MAX_ACTIVE + HM.HIVE_EXTRA and all(nid in mgr.active for nid in near),
+          "... and under the cap the whole hive near the player comes, every deck (%d of %d; %d active, the cap %d)"
+          % (sum(1 for nid in near if nid in mgr.active), len(near), len(mgr.active), MAX_ACTIVE + HM.HIVE_EXTRA))
+    # audit C1(b): someone under eighteen is never brought into the world inside a hive (a record put there by hand)
+    kid = next((nid for nid, sm_ in mgr.index.items() if nid not in mgr.active and sm_.get("alive") and
+                float(sm_.get("age", 30) or 30) < HL.ADULT and not sm_.get("ax") and sm_.get("state") != "capsule"), None)
+    if kid is not None:
+        sm_ = mgr.index[kid]
+        keep = {k_: sm_.get(k_) for k_ in ("pos", "pos_valid", "ax")}
+        sm_["pos"], sm_["pos_valid"], sm_["ax"] = [p.pos[0] + 1.5, p.pos[1], p.pos[2] + 0.5], True, "captive"
+        h["captives"].append(kid)
+        try:
+            listed = any(nid == kid for d_, nid, pos_ in H.activation_order(p))
+            act_kid = H.activate(kid, sm_["pos"])
+        finally:
+            h["captives"].remove(kid)
+            for k_, v_ in keep.items():
+                if v_ is None:
+                    sm_.pop(k_, None)
+                else:
+                    sm_[k_] = v_
+        check(not listed and act_kid is None and kid not in mgr.active,
+              "audit C1(b): someone of %.1f inside the hive is never brought into the world there (in the order: %s)"
+              % (float(sm_.get("age", 0)), listed))
+    else:
+        check(False, "audit C1(b): someone under eighteen to try")
     p.pos = [go[0] + 0.5, go[1] + 0.01, go[2] + 0.5]
     ticks(s, 45)
 
@@ -461,6 +528,13 @@ def main():
                 break
         check(len(H.hives) >= 1, "the option 'always': %d hive(s) grew" % len(H.hives))
         check(all(int(h_.get("gen", 1) or 1) == 2 for h_ in H.hives.values()), "they are generator v2's hives (gen 2)")
+        # audit 3.4: the roll's founding ran its plan and its compile in the Hollow's worker process (the world makes its
+        # chunks in processes) - pickled both ways, not quietly in a thread
+        grew = [e for e in H.found_log if e.get("grew")]
+        check(grew and all(any(st == "build" and pth.endswith("process") for st, pth in e["paths"]) and
+                           ("compile", "process") in e["paths"] for e in grew),
+              "audit 3.4: founding ran in the worker process, its plan and stamp pickled both ways (%s)"
+              % [(e["hid"], e["paths"]) for e in grew])
         if not H.hives:
             raise RuntimeError("no hive")
         for h in H.hives.values():

@@ -3,17 +3,22 @@
 A v2 hive's plan takes about a second to build, and its siting reads the plan (the extent, the rock over every hall), so
 founding one is a job (FoundJob) the manager steps a few milliseconds a tick:
 
-  pick      the hive's id, seed, doctrine and size; its plan built in a worker thread while the cheap siting loop
-            (site.candidates2) runs in slices on the game thread;
+  pick      the hive's id, seed, doctrine and size; its plan's meta and cover map built in a worker (build_meta_job: the
+            world's chunk pool when it is a process pool - pure, picklable work both ways; else a daemon thread) while
+            the cheap siting loop (site.candidates2) runs in slices on the game thread;
   check     the best spots through the exact checks and the cover sweep (site.check2), in slices - for F6 "Hive here"
             the admin's own spot (site.here_reason2), refused with a word why;
-  record    the hive record from the plan (devices only for the kinds the game has), its stamp compiled in a thread;
+  record    the hive record from the plan's meta (devices only for the kinds the game has), its stamp compiled in the
+            worker (compile_job: the plan with its grid kept from the build when the same process does both, else built
+            again there);
   grow      the record kept, the stamp published, the loaded chunks queued for stamping (stamp.Stamper.queue_loaded);
   people    its crew; then the prefill (a tick each).
 
-found_hive() (manager.py) runs the same job to its end at once (tests, tools).  A job that fails gives back the hive id
-it took (when nobody has taken the next since) and keeps nothing of the hive.
+found_hive() (manager.py) runs the same job to its end at once (tests, tools: inline, no worker).  A job that fails gives
+back the hive id it took (when nobody has taken the next since) and keeps nothing of the hive.  The session keeps the
+plan's meta alone (no grid, tiles or columns): what route.py, the records and the minds read.
 """
+import collections
 import concurrent.futures as cf
 import random
 import threading
@@ -26,19 +31,46 @@ from . import site as SITE
 
 SIZES = ("small", "medium", "medium", "large")       # (the roll's odds, as v1's)
 BUDGET = 0.004                                       # game-thread seconds a tick
+HEAVY = ("grid", "tiles", "columns")                 # the plan's parts only the compile reads (never kept for the session)
+_KEPT = collections.OrderedDict()                    # (seed, doctrine, size, grown) -> the plan with its grid, in this
+_KEPT_N = 2                                          # process, from build_meta_job to compile_job (a worker's, or ours)
+_KEPT_LOCK = threading.Lock()
 
 
-def submit(sess, fn, *args, process=True):
-    """fn(*args) off the game thread: in the world's chunk pool when it is a process pool (pure, picklable work: the
-    plan), else in a daemon thread.  A Future."""
-    w = getattr(sess, "world", None)
-    pool = getattr(w, "pool", None)
-    if process and pool is not None and getattr(w, "pool_kind", None) == "process":
+def pool_of(H):
+    """The Hollow's own worker process for founding (one, spawned on first use, retired with the session): only where the
+    world makes its chunks in worker processes - a world in threads keeps this in threads too.  Not the chunk pool
+    itself: there a hive's plan would wait behind every chunk the player's view has asked for."""
+    w = getattr(getattr(H, "s", None), "world", None)
+    if getattr(w, "pool_kind", None) != "process":
+        return None
+    pool = getattr(H, "found_pool", None)
+    if pool is not None and not getattr(pool, "_broken", False) and not getattr(pool, "_shutdown_thread", False):
+        return pool
+    try:
+        import multiprocessing
+        pool = cf.ProcessPoolExecutor(max_workers=1, mp_context=multiprocessing.get_context("spawn"))
+    except Exception:
+        errors.report("the Hollow: a worker process for founding")
+        pool = None
+    H.found_pool = pool
+    return pool
+
+
+def submit(H, fn, *args, process=True):
+    """fn(*args) off the game thread: in the Hollow's worker process (pool_of: pure, picklable work both ways) when the
+    world runs its chunks in processes, else in a daemon thread.  A Future; its .hollow_path says which ("process" or
+    "thread": audit 3.4 - the thread is a fallback, never where a process pool's pickling would quietly be skipped)."""
+    pool = pool_of(H) if process else None
+    if pool is not None:
         try:
-            return pool.submit(fn, *args)
+            fut = pool.submit(fn, *args)
+            fut.hollow_path = "process"
+            return fut
         except Exception:
-            pass
+            errors.report("the Hollow: founding work handed to its worker process")
     fut = cf.Future()
+    fut.hollow_path = "thread"
 
     def run():
         if not fut.set_running_or_notify_cancel():
@@ -51,16 +83,67 @@ def submit(sess, fn, *args, process=True):
     return fut
 
 
+def _key(seed, doctrine, size, grown):
+    return (int(seed), doctrine, size, tuple(tuple(g) if isinstance(g, (list, tuple)) else g for g in grown or ()))
+
+
+def meta_of(plan):
+    """The plan without its heavy parts (a new dict; the parts it shares with the plan are only read)."""
+    m = {k: v for k, v in plan.items() if k not in HEAVY}
+    for k in HEAVY:
+        m[k] = None
+    return m
+
+
+def build_meta_job(seed, doctrine, size, grown=()):
+    """The worker's half of founding, step 1 (pure; its arguments and its result pickle): the plan's meta and its cover
+    map.  The plan itself, grid and all, is kept in this process for compile_job."""
+    from . import hive_gen2 as G2
+    plan = G2.build_hive2(int(seed), doctrine, size, grown=grown)
+    cover = G2.cover_map(plan)
+    with _KEPT_LOCK:
+        _KEPT[_key(seed, doctrine, size, grown)] = plan
+        while len(_KEPT) > _KEPT_N:
+            _KEPT.popitem(last=False)
+    return {"meta": meta_of(plan), "cover": cover}
+
+
+def compile_job(hive_geom, seed, doctrine, size, grown=()):
+    """The worker's half of founding, step 3 (pure): the hive's per-chunk writes (stamp.compile_hive2) for its geometry
+    ({"id", "x", "y", "z", "rot", "devices": {id: None}, "tanks"}), from the plan build_meta_job kept in this process or
+    one built again."""
+    from . import hive_gen2 as G2
+    from .stamp import compile_hive2
+    with _KEPT_LOCK:
+        plan = _KEPT.pop(_key(seed, doctrine, size, grown), None)
+    if plan is None:
+        plan = G2.build_hive2(int(seed), doctrine, size, grown=grown)
+    return compile_hive2(hive_geom, plan)
+
+
+def restore_job(hive_geom, seed, doctrine, size, grown=()):
+    """A saved v2 hive's plan again, at load (layout.md 17.4; pure): its meta and its writes, built and compiled in one
+    worker call."""
+    from . import hive_gen2 as G2
+    from .stamp import compile_hive2
+    plan = G2.build_hive2(int(seed), doctrine, size, grown=grown)
+    writes = compile_hive2(hive_geom, plan)
+    return {"meta": meta_of(plan), "writes": writes}
+
+
+def geom_of(hive):
+    """What the compile needs of a hive's record (picklable): its place and turn, its devices' ids, its tanks."""
+    g = {k: hive[k] for k in ("id", "x", "y", "z", "rot")}
+    g["devices"] = {k: None for k in hive.get("devices") or {}}
+    g["tanks"] = list(hive.get("tanks") or ())
+    return g
+
+
 def build_for_found(seed, doctrine, size, grown=()):
-    """The plan (with its grid) and its cover map: the worker's half of founding (pure)."""
+    """(Tools and tests: the plan with its grid and its cover map, at once.)"""
     from . import hive_gen2 as G2
     plan = G2.build_hive2(int(seed), doctrine, size, grown=grown)
     return {"plan": plan, "cover": G2.cover_map(plan)}
-
-
-def compile_for(hive_geom, plan):
-    from .stamp import compile_hive2
-    return compile_hive2(hive_geom, plan)
 
 
 class FoundJob:
@@ -95,6 +178,7 @@ class FoundJob:
         self.writes = None
         self.t0 = time.time()
         self.trace = []                                 # [(phase, seconds since the job began)]
+        self.paths = []                                 # [(step, "process" | "thread" | "inline")]: where its work ran
         self.stats = {}                                 # why spots were refused (the cheap loop's own: in candidates2's)
 
     # -- running -----------------------------------------------------------------------------------------------------
@@ -123,18 +207,20 @@ class FoundJob:
             if not self.done and self.fut is not None:
                 try:
                     self.fut.result()
-                except Exception:
-                    pass
+                except (Exception, cf.CancelledError):
+                    pass                                # (read again by the phase waiting on it: it fails the job)
         return self.hive
 
     def _wait(self):
-        """The worker's result when it is ready (None: not yet)."""
+        """The worker's result when it is ready (None: not yet); its failure raised here (the job fails)."""
         f = self.fut
         if f is None:
             return None
         if not f.done():
             return None
         self.fut = None
+        if f.cancelled():
+            raise RuntimeError("the worker's part of founding was cancelled")
         return f.result()
 
     # -- phases (each returns True when it moved on, False when it waits) ----------------------------------------------
@@ -154,16 +240,23 @@ class FoundJob:
         key = (self.seed, self.doctrine, self.size)
         builds = H.builds
         got = builds.get(key)
+        if isinstance(got, cf.Future) and got.done() and (got.cancelled() or got.exception() is not None):
+            builds.pop(key, None)                       # (a build that failed, or was cancelled with its job: anew)
+            got = None
         if got is not None:
             if isinstance(got, dict):
                 self.built = got
             else:
                 self.fut = got
+            self.paths.append(("build", "kept:" + str(getattr(got, "hollow_path", "done"))))
         elif self.sync:
-            self.built = builds[key] = build_for_found(self.seed, self.doctrine, self.size)
+            self.built = builds[key] = build_meta_job(self.seed, self.doctrine, self.size)
+            self.paths.append(("build", "inline"))
         else:
-            # (a thread, not the chunk pool: there the build would wait behind every chunk the player's view has asked for)
-            self.fut = builds[key] = submit(s, build_for_found, self.seed, self.doctrine, self.size, process=False)
+            # (the Hollow's worker process where the world's chunks are made in processes: pure work, and so is its
+            # result - the meta and the cover map)
+            self.fut = builds[key] = submit(H, build_meta_job, self.seed, self.doctrine, self.size)
+            self.paths.append(("build", self.fut.hollow_path))
         self.key = key
         if self.at is not None:
             self.phase = "plan"
@@ -215,7 +308,7 @@ class FoundJob:
                 return False
             self.built = r
             self.H.builds[self.key] = r
-        self.plan = self.built["plan"]
+        self.plan = meta_of(self.built["meta"])          # (its own copy of the top level: the session's, once grown)
         self.cover = self.built["cover"]
         self.ext_real = self.plan["extent"]
         if self.at is not None:
@@ -289,13 +382,13 @@ class FoundJob:
         H = self.H
         self.hive = H._new_record(self.hid, self.seed, self.doctrine, self.size, self.site, self.town, self.why, self.gen)
         H._make_record(self.hive, self.plan, self.gen)
-        geom = {k: self.hive[k] for k in ("id", "x", "y", "z", "rot")}
-        geom["devices"] = {k: None for k in self.hive["devices"]}
-        geom["tanks"] = list(self.hive.get("tanks") or ())
+        geom = geom_of(self.hive)
         if self.sync:
-            self.writes = compile_for(geom, self.plan)
+            self.writes = compile_job(geom, self.seed, self.doctrine, self.size)
+            self.paths.append(("compile", "inline"))
         else:
-            self.fut = submit(self.s, compile_for, geom, self.plan, process=False)
+            self.fut = submit(self.H, compile_job, geom, self.seed, self.doctrine, self.size)
+            self.paths.append(("compile", self.fut.hollow_path))
         self.phase = "compiled"
         return True
 
@@ -314,10 +407,7 @@ class FoundJob:
         if H.hives.get(hive["id"]) is not None:
             return self._fail(None, "No hive could grow: its name was taken.")
         H.builds.pop(self.key, None)
-        plan["grid"] = None                             # (the session keeps the meta alone: stamp.compile_hive2 is done)
-        plan["tiles"] = None
-        plan["columns"] = None
-        H.plans[hive["id"]] = plan
+        H.plans[hive["id"]] = plan                      # (the meta alone: the grid stayed in the worker)
         H.hives[hive["id"]] = hive
         H.devices.index_hive(hive)
         H.stamper.publish(hive["id"], self.writes)
@@ -353,10 +443,10 @@ class FoundJob:
         self.refused = reason
         if self.at is not None:
             H.refused = reason
-        if self.fut is not None:
+        if self.fut is not None and H.builds.get(getattr(self, "key", None)) is not self.fut:
             try:
-                self.fut.cancel()
-            except Exception:
+                self.fut.cancel()                       # (a compile nobody will read; a build is left to finish for the
+            except Exception:                           # next job with the same id: a town given up on, the next tried)
                 pass
         self.fut = None
         self.built = None
@@ -368,6 +458,11 @@ class FoundJob:
         return False
 
     def _finish(self):
+        log = getattr(self.H, "found_log", None)
+        if isinstance(log, list):
+            log.append({"hid": (self.hive or {}).get("id") or self.hid, "grew": self.hive is not None, "refused": self.refused,
+                        "paths": list(self.paths), "trace": list(self.trace), "why": self.why})
+            del log[:-8]
         if self.on_done is not None:
             try:
                 self.on_done(self)

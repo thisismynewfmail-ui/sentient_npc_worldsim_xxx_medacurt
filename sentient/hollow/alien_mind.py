@@ -451,13 +451,17 @@ def _keeper(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
             break
     # the Cantor's orders
     best = None
-    for o in hive.get("orders") or ():
+    orders = hive.get("orders") or ()
+    # (one Keeper to a captive: an order for her taken by another of them - in a v2 hive a fetch alone can take a minute -
+    # keeps every other order for her for it, never two Keepers pulling her two ways)
+    theirs = {o.get("id") for o in orders if o.get("by") and o.get("by") != n.id and o.get("by") in ctx.active
+              and now - float(o.get("bt", 0.0)) < 90.0}
+    for o in orders:
         nid = o.get("id")
         her = ctx.active.get(nid)
         if her is None or not her.alive:
             continue
-        by = o.get("by")
-        if by and by != n.id and by in ctx.active and now - float(o.get("bt", 0.0)) < 90.0:
+        if nid in theirs:
             continue
         holder = AA.holder_of(her)
         if holder and holder != o.get("holder") and holder != n.id and holder in ctx.active:
