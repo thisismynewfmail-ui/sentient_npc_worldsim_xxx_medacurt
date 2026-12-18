@@ -252,6 +252,12 @@ def _hashable(v):
     return True
 
 
+def _devices(snap):
+    """The snapshot's device records (dicts; a junk list or entry is skipped)."""
+    devs = snap.get("devices") if isinstance(snap, dict) else None
+    return [d for d in devs if isinstance(d, dict)] if isinstance(devs, (list, tuple)) else []
+
+
 def hive_hour(now):
     """The hour of the hive's day at clock time now, 0..24: the game clock's (sim/clock.py), whose day 0 begins at
     06:00 - economy.py reads the same."""
@@ -494,6 +500,8 @@ class _Plan(object):
         self.rested_lite = self.ast(RESTED_LITE, "rested-lite")
         self.draw_kinds = tuple(k for k in self.order if self.kinds[k].draw)
         self.recovery = tuple(k for k in self.order if self.kinds[k].treats)
+        # the labour beds (5.6: the Somnarium - recovery for strain at prio 1): built, they run the rosters
+        self.beds = tuple(k for k in self.recovery if "strain" in self.kinds[k].treats and self.kinds[k].rprio <= 1)
         self.holding = tuple(k for k in self.order if self.kinds[k].skind == "hold" and self.kinds[k].slots > 0
                              and self.kinds[k].holds)
         rest = [k for k in self.holding if not self.kinds[k].distressing]
@@ -988,9 +996,10 @@ class _Decision(object):
         self.study = snap.get("study") if isinstance(snap.get("study"), dict) else {}
         # the hive's own droughts the gates may relax for (F1(1), F1(4)): none while any tag lasts; never the Heart
         self.crit = set()
-        if not self.tagged:
-            for flag, on in (snap.get("care_critical") or {}).items():
-                if not on:
+        cc = snap.get("care_critical")
+        if not self.tagged and isinstance(cc, dict):
+            for flag, on in cc.items():
+                if not on or not isinstance(flag, str):
                     continue
                 if flag == "water":
                     self.crit.add("water")
@@ -998,11 +1007,13 @@ class _Decision(object):
                     self.crit.add("power")
                 elif flag.startswith("debt:"):
                     self.crit.add(flag[5:])
+        self.rosters = rosters_run(snap)
         # the women: sorted by id, then the seeded shuffle (every tie broken by it)
         women = []
-        for c in snap.get("cands") or ():
-            if not isinstance(c, dict):
-                continue
+        cands = snap.get("cands")
+        for c in cands if isinstance(cands, (list, tuple)) else ():
+            if not isinstance(c, dict) or c.get("nid") is None or not _hashable(c.get("nid")):
+                continue                            # (junk: no woman a move could name)
             if c.get("st") == "sess" and (c.get("ask") == "done" or _num(c.get("end_t"), self.now + 1.0) <= self.now):
                 c = dict(c, st="done")              # (F-1: at end_t her session is over - she is a finished one)
             women.append(c)
@@ -1015,14 +1026,14 @@ class _Decision(object):
         self.shuffled = [women[i] for i in order]
         self.shuf_rank = {id(women[i]): r for r, i in enumerate(order)}
         # the devices: usable places per kind
-        devs = [d for d in (snap.get("devices") or ()) if isinstance(d, dict)]
+        devs = [d for d in _devices(snap) if _hashable(d.get("id"))]
         devs.sort(key=lambda d: _idkey(d.get("id")))
         self.devs = devs
         self.dev_by_id = {d.get("id"): d for d in devs}
         self.free = {}
         for d in devs:
             k = d.get("kind")
-            if k not in self.plan.kinds or not _usable(d):
+            if not _hashable(k) or k not in self.plan.kinds or not _usable(d):
                 continue
             n = int(_num(d.get("free"), 0.0))
             if n > 0:
@@ -1327,15 +1338,14 @@ def _fill(snap, res):
 def rosters_run(snap):
     """Do the shift rosters staff labour (5.6)?  Only with a Somnarium built and its clock not cut; else labour is
     staffed by orders, like any want."""
+    snap = snap if isinstance(snap, dict) else {}
     sh = snap.get("shift") if isinstance(snap.get("shift"), dict) else {}
     if sh.get("cut"):
         return False
-    plan = plan_of(snap.get("kinds"))
-    som = [k for k in plan.order if plan.kinds[k].treats and "strain" in plan.kinds[k].treats
-           and plan.kinds[k].rprio <= 1]
+    som = plan_of(snap.get("kinds")).beds
     if not som:
         return False
-    return any(d.get("kind") in som for d in (snap.get("devices") or ()) if isinstance(d, dict) and not d.get("broken"))
+    return any(d.get("kind") in som for d in _devices(snap) if not d.get("broken"))
 
 
 def wants(needs, snap=None):
@@ -1530,16 +1540,16 @@ def _exit_list(D):
     for c in D.women:
         nid = c.get("nid")
         st = c.get("st")
-        held = st in ("sess", "done") or (st in ("hold", "pen") and c.get("kind") in plan.kinds)
-        if not held and not c.get("ask"):
-            continue
-        if not target_ok(c.get("sex"), c.get("age"), c.get("alive", True)):
-            if c.get("alive", True) and c.get("dev") is not None:
-                out.append((3, nid, (), "not ours", c))           # (never kept: let go)
-            continue
-        ask = c.get("ask") or ""
-        k = c.get("kind")
+        k = c.get("kind") if _hashable(c.get("kind")) else None
         kd = plan.kinds.get(k)
+        ask = c.get("ask") if isinstance(c.get("ask"), str) else ""
+        held = st in ("sess", "done") or (st in ("hold", "pen") and kd is not None)
+        if not target_ok(c.get("sex"), c.get("age"), c.get("alive", True)):
+            if c.get("alive", True) and (held or st in STATES or c.get("dev") is not None or kd is not None):
+                out.append((3, nid, (), "not ours", c))           # (never kept, wherever she is: let go)
+            continue
+        if not held and not ask:
+            continue
         if ask.startswith("failing"):
             vital = ask.split(":", 1)[1] if ":" in ask else None
             to = plan.recovery_for(vital if vital in K.NEEDS else None) or plan.recovery_for(None)
@@ -1551,32 +1561,39 @@ def _exit_list(D):
         if kd is None:
             continue
         if kd.exit_rules and st in ("sess", "done", "hold", "pen"):
-            dev = D.dev_by_id.get(c.get("dev"))
+            dev = D.dev_by_id.get(c.get("dev")) if _hashable(c.get("dev")) else None
             ctx = D.ctx(c, dev)
             hit = None
             for fn, to, why in kd.exit_rules:
                 if fn(ctx):
-                    hit = (plan.resolve_to(to, D.doctrine), why)
+                    hit = (_with_rest(plan, k, plan.resolve_to(to, D.doctrine)), why)
                     break
             if hit is not None:
                 out.append((2, nid, hit[0], hit[1], c))
                 continue
         if ask == "done" or st == "done":
-            out.append((2, nid, _done_to(plan, kd, D.doctrine), "done", c))
+            out.append((2, nid, _done_to(plan, kd), "done", c))
     out.sort(key=lambda e: (-e[0], _idkey(e[1])))
     return out
 
 
-def _done_to(plan, kd, doctrine):
-    """Where a finished session goes when no need takes her: the kind's first exit's destinations, else rest."""
-    if kd.exit_rules:
-        return plan.resolve_to(kd.exit_rules[0][1], doctrine)
+def _with_rest(plan, k, to):
+    """An exit's destinations with rest last (the rest kinds no harsher than k): an exit that holds always has
+    somewhere to go - nobody is left in a device past her exit for want of a working destination."""
+    return tuple(to) + tuple(r for r in plan.rest_for(k) if r not in to)
+
+
+def _done_to(plan, kd):
+    """Where a finished session goes when no need takes her (and no exit rule of her kind holds - that is an exit):
+    rest - the rest kinds no harsher than her kind, else holding; never a working kind (an exit's destinations are
+    taken only when its rule holds)."""
     return plan.rest_for(kd.key) or plan.holding
 
 
 def _dest_ok(D, kd):
-    """F1(2): while a tag lasts an exit goes only to rest, recovery or holding (no new working session)."""
-    return not (D.tagged and kd.work)
+    """An exit's destination: while a tag lasts only rest, recovery or holding (F1(2): no new working session); a
+    shift kind never while the rosters run (5.3: the rosters staff it, never allocate)."""
+    return not ((D.tagged and kd.work) or (kd.shift and D.rosters))
 
 
 def _best_dest(D, c, to, prio):
@@ -1960,20 +1977,20 @@ def movers(ms=None):
 def _built(snap, plan):
     """{kind: [devices, seats]} of the built, unbroken devices."""
     out = {}
-    for d in snap.get("devices") or ():
-        if not isinstance(d, dict) or d.get("broken"):
+    for d in _devices(snap):
+        if d.get("broken"):
             continue
         k = d.get("kind")
-        if k in plan.kinds:
+        if _hashable(k) and k in plan.kinds:
             e = out.setdefault(k, [0, 0])
             e[0] += 1
             e[1] += int(_num(d.get("slots"), plan.kinds[k].slots))
     return out
 
 
-def shift_targets(snap):
+def shift_targets(snap, now=None):
     """The workers wanted this shift on each labour line (economy_minds.md 5.6), {kind: n}, never more than its
-    seats:
+    seats (now: clock s - the hour, the tags and the shift; default snap["now"]):
         power   lump = need_pu x 1.05 (x1.4 when a deck is under 0.6; x0.75 with lumen over 30 and every deck over
                 0.8); walkers = min(3 x dynamos, ceil(lump / 0.3)); cells = min(8 x strings,
                 ceil(max(0, lump - 0.3 x walkers) / 0.065))
@@ -1983,10 +2000,11 @@ def shift_targets(snap):
         loom    1 + 2 (a labour hive) + 2 (plates or silk under 10) + 1 (a growth queued)
     While an attribution tag lasts (F1(2)) no line is wanted above its last shift's working count."""
     snap = snap if isinstance(snap, dict) else {}
+    now = _num(snap.get("now") if now is None else now, 0.0)
     plan = plan_of(snap.get("kinds"))
     lv = snap.get("levels") if isinstance(snap.get("levels"), dict) else {}
     built = _built(snap, plan)
-    hour = _num(_lv(lv, "hour"), hive_hour(snap.get("now")))
+    hour = _num(_lv(lv, "hour"), hive_hour(now))
     day = 6.0 <= hour < 22.0
     alarm = _num(_lv(lv, "alarm"), 0.0)
     out = {}
@@ -2026,14 +2044,14 @@ def shift_targets(snap):
             + (1 if _lv(lv, "growth_queued") else 0)
         out["loom"] = min(n, built["loom"][1])
     out = {k: v for k, v in out.items() if k in plan.kinds and plan.kinds[k].shift}
-    if live_tags(snap):
+    if live_tags(snap, now):
         sh = snap.get("shift") if isinstance(snap.get("shift"), dict) else {}
-        n = shift_n(snap.get("now"))                         # (the shift starting now; its last is n - 1)
-        ro = sh.get("roster") or {}
+        n = shift_n(now)                                     # (the shift starting now; its last is n - 1)
+        ro = sh.get("roster") if isinstance(sh.get("roster"), dict) else {}
         for k in out:
-            groups = ro.get(k) or [[], [], []]
-            last = groups[(n - 1) % 3] if len(groups) == 3 else []
-            out[k] = min(out[k], len(last))
+            groups = ro.get(k)
+            last = groups[(n - 1) % 3] if isinstance(groups, (list, tuple)) and len(groups) == 3 else []
+            out[k] = min(out[k], len(last) if isinstance(last, (list, tuple)) else 0)
     return out
 
 
@@ -2044,35 +2062,37 @@ def rosters(snap, rng=None, now=None):
     shift's group cut to the line's target and filled from the pool by fit (rested, adults, on no roster, not in a
     session) - then sent to work (prio 2 "to work").  The third group is off (light passes only).  While an attribution
     tag lasts (F1(2)) the targets stay at last shift's count and nobody is taken from the pool.  With no Somnarium or
-    its clock cut: no rosters (labour is staffed as wants) - "moves" is empty and "cut" True."""
+    its clock cut: no rosters (labour is staffed as wants) - "moves" is empty and "cut" True.  The shift's moves are
+    orders posted for the shift: each names the mover it needs (a Keeper, a call, the background) and goes even when
+    this decision's budget is spent - a Keeper takes it as one frees (the budget is spent while it lasts); dropping
+    them would keep last shift's workers on the line a whole shift more."""
     snap = snap if isinstance(snap, dict) else {}
     D = _Decision(snap, now, rng)
     plan = D.plan
     sh = snap.get("shift") if isinstance(snap.get("shift"), dict) else {}
     n = shift_n(D.now)
     old = sh.get("roster") if isinstance(sh.get("roster"), dict) else {}
+    old = {k: _groups(v) for k, v in old.items()}
     out = {"n": n, "group": "ABC"[n % 3], "roster": {k: [list(g) for g in v] for k, v in old.items()}, "moves": [],
            "targets": {}, "cut": False}
     if not rosters_run(snap):
         out["cut"] = True
         return out
-    targets = shift_targets(snap)
+    targets = shift_targets(snap, D.now)
     out["targets"] = targets
     tagged = D.tagged
     budget = movers(snap.get("movers") if isinstance(snap.get("movers"), dict) else snap)
     on_roster = set()
     for k, groups in old.items():
-        for g in groups or ():
+        for g in groups:
             on_roster.update(g)
-    beds = [k for k in plan.recovery if "strain" in plan.kinds[k].treats and plan.kinds[k].rprio <= 1]
+    beds = plan.beds
     taken = set()
     for k in plan.order:
         kd = plan.kinds[k]
         if not kd.shift or k not in targets:
             continue
-        groups = [list(g) for g in (old.get(k) or [[], [], []])]
-        while len(groups) < 3:
-            groups.append([])
+        groups = [list(g) for g in old.get(k) or _groups(None)]
         for g in groups:
             g[:] = [nid for nid in g if _keep(D, nid, kd)]
         working = groups[n % 3]
@@ -2096,9 +2116,8 @@ def rosters(snap, rng=None, now=None):
                         break
             if hit is None:
                 continue
-            via = D.via(c, budget)
-            _spend(budget, via, 2)
-            out["moves"].append(Move(nid, hit[0], hit[1], "to sleep", 2, beds or plan.holding, via, None))
+            out["moves"].append(Move(nid, hit[0], hit[1], "to sleep", 2, beds or plan.holding, _post(D, c, budget),
+                                     None))
             taken.add(nid)
         tgt = targets[k]
         ready = []
@@ -2135,12 +2154,28 @@ def rosters(snap, rng=None, now=None):
             dest = D.place(c, k)
             if dest is None:
                 continue
-            via = D.via(c, budget)
-            _spend(budget, via, 2)
-            out["moves"].append(Move(nid, dest, k, "to work", 2, (k,), via, None))
+            out["moves"].append(Move(nid, dest, k, "to work", 2, (k,), _post(D, c, budget), None))
             taken.add(nid)
         out["roster"][k] = groups
     return out
+
+
+def _groups(v):
+    """A roster's three groups as lists of nids (a saved record's junk group or id is skipped)."""
+    gs = list(v)[:3] if isinstance(v, (list, tuple)) else []
+    out = [[x for x in g if x is not None and _hashable(x)] if isinstance(g, (list, tuple)) else [] for g in gs]
+    while len(out) < 3:
+        out.append([])
+    return out
+
+
+def _post(D, c, budget):
+    """The mover of a shift's order: the one the budget pays while it lasts, else the one she needs (it waits)."""
+    via = D.via(c, budget)
+    if via is None:
+        return D.mover(c)
+    budget[via] -= 1
+    return via
 
 
 def _keep(D, nid, kd):
@@ -2228,8 +2263,8 @@ def view(snap, moves=None):
         decks[d] = {"P": round(banks[d - 1], 3), "band": bands[d - 1] if len(bands) >= d else None, "staffed": {},
                     "short": [], "keepers": int(_num(kp[d - 1], 0.0)) if isinstance(kp, (list, tuple))
                     and len(kp) >= d else None}
-    for dv in snap.get("devices") or ():
-        if not isinstance(dv, dict) or dv.get("kind") not in plan.kinds:
+    for dv in _devices(snap):
+        if not _hashable(dv.get("kind")) or dv.get("kind") not in plan.kinds:
             continue
         k = dv["kind"]
         d = max(1, _deck(dv.get("deck")))
