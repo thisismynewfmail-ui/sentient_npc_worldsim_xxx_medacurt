@@ -470,6 +470,22 @@ def sec_minors():
               "audit C1(a): the kin of 15 searches clear of every hive's extent and reach + %.0f m (%s: clear %s); a grown "
               "kin where she was last seen (%s: clear %s)" % (TW.MINOR_MARGIN, pk, TW.minor_clear(H, pk) if pk else None,
                                                               pa, TW.minor_clear(H, pa) if pa else None))
+        # a place at the hive's very gate is drawn back toward her town until clear (minor_spot) - at the intent and at the
+        # candidate for an intent that names such a place (an older one, a hive grown since)
+        g_at = [go[0] + 0.5, go[1], go[2] + 0.5]
+        sp_in = W.minor_spot(tid, g_at)
+        check(not TW.minor_clear(H, g_at) and sp_in is not None and TW.minor_clear(H, sp_in) and
+              math.dist((sp_in[0], sp_in[2]), (s.town_by_id[tid]["x"], s.town_by_id[tid]["z"])) <
+              math.dist((g_at[0], g_at[2]), (s.town_by_id[tid]["x"], s.town_by_id[tid]["z"])),
+              "a search at the hive's gate is drawn back toward her town until it is clear for one of 15 (%s)" % sp_in)
+        if ik is not None:
+            ik.setdefault("data", {})["pos"] = list(g_at)
+            set_hour(10.0)
+            c_k = dict(cands(kid))
+            pk2 = (ik.get("data") or {}).get("pos")
+            check("hollow_search" in c_k and pk2 is not None and TW.minor_clear(H, pk2),
+                  "... and an intent of hers naming the gate is drawn back at the candidate (%s: clear %s)" %
+                  (pk2, TW.minor_clear(H, pk2) if pk2 else None))
         if ik is not None:
             br = mgr.brains.get(kid.id)
             act = TW.HollowSearch(intent=ik)
@@ -520,8 +536,8 @@ def sec_minors():
     # far off with the player inside: the catch-up brings her to the gate spot, never in
     young.pos = [spot[0] + 220.0, spot[1], spot[2] + 40.0]
     ticks(60, watch)
-    check(not went_in and math.dist((young.pos[0], young.pos[2]), (spot[0], spot[2])) <= 6.0,
-          "... far behind, she catches up out of sight to the gate spot only (%.1f m from it)" %
+    check(not went_in and math.dist((young.pos[0], young.pos[2]), (spot[0], spot[2])) <= RT.WAIT_R / 2.0,
+          "... far behind (224 m), she catches up out of sight to the gate spot only (%.1f m from it, never inside)" %
           math.dist((young.pos[0], young.pos[2]), (spot[0], spot[2])))
     # the player comes out: she follows again
     from sentient.ai import nav
