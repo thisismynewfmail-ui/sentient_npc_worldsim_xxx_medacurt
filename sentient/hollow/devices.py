@@ -45,6 +45,7 @@ from ..ai import situation as SIT
 from ..ai import society as SOCIETY
 from ..life.memory import GAME_HOUR, GAME_DAY
 from . import target_ok, ADULT
+from . import kindspec as KS                            # (the per-kind contract: imports nothing of the game)
 
 DIRS = B.DIRS
 PANEL_R = 9.0                 # an open device panel closes beyond this (metres from the anchor)
@@ -57,7 +58,7 @@ try:
     _INTIMATE = {k: bool(v[5]) for k, v in _BODY_PARTS.items()}
 except Exception:                                       # (unknown parts count as intimate: never touched)
     _INTIMATE = {}
-CROWNED = ("loom", "dynamo")  # forced labour: only a crowned woman works these
+CROWNED = KS.CROWNED          # forced labour: only a crowned woman works these (the rows' `crowned`: the loom, the wheel)
 KINDS = {}
 
 # ---------------------------------------------------------------------- the safety layer (docs/hollow.md "The safety layer")
@@ -103,7 +104,10 @@ FLOOR = {                     # vital: (clear, soft, hard, lethal) - on its own 
     "cold":  (1.5, 2.0, 3.0, 9.0),         # degrees under 37 C (soft under 35, hard under 34, lethal at 28)
     "heat":  (2.0, 2.5, 3.5, 6.0),         # degrees over 37 C (soft over 39.5, hard over 40.5, lethal at 43)
 }
-RECOVERY = ("cradle", "berth")             # where a failing woman goes (Kind.recovery: these are never eased or let out)
+# where a failing woman goes (Kind.recovery: these are never eased or let out) - the rows' `recovery` (economy_minds.md
+# 8.2, integration F-3): kindspec.recovery_for(vital, gen), best first; in a hive of the first generator the Hush Cradle,
+# then the Transport Rack, for every vital.  RECOVERY is that v1 list (manager.first_station still reads it: WP-30).
+RECOVERY = KS.recovery_for(None, 1)
 FED_BACK = 0.35               # a worker fed at her place eats until hunger and thirst are down to this (as at the basin)
 FLOOR_WATCH = 2 * GAME_HOUR   # clock s after the floor lets her out in which a death is said aloud (hooks.on_death)
 MEND_EVERY = GAME_HOUR        # clock s between two looks at a failing woman's record in a Hush Cradle out of the world
@@ -139,6 +143,37 @@ def register(cls):
 
 def kind_of(k):
     return KINDS.get(k)
+
+
+def gen_of(hive):
+    """The hive's generator as the registry reads it (kindspec.field's gen): 2 for a factory hive, else 1 (a v1 hive has
+    no "gen"; junk reads as v1)."""
+    try:
+        return 2 if int((hive or {}).get("gen", 1) or 1) >= 2 else 1
+    except (TypeError, ValueError, AttributeError):
+        return 1
+
+
+def held_flags(kind, gen=1):
+    """update_held's situation flags of a woman held in this kind, from the registry's posture (economy_minds.md 4.5:
+    kindspec.flags) - sitting (a seat, a reclined chair), working (a station, or crowned), lies (her body at rest: a
+    faint shows as rest, not a collapse).  A kind with no row (a test's own) does none of them."""
+    if kind in KS.SPECS:
+        try:
+            return KS.flags(kind, gen)
+        except Exception:
+            errors.report("a Hollow device: the held flags", who=kind)
+    return {"sitting": False, "working": False, "lies": False}
+
+
+def recovery_kinds(vital=None, gen=1):
+    """Where a failing woman goes, best first (integration F-3, economy_minds.md 8.2): the live kinds whose recovery row
+    treats the vital (None: any) in a hive of generator `gen` - v1: the Hush Cradle, then the Transport Rack."""
+    try:
+        return KS.recovery_for(vital if vital in KS.NEEDS else None, gen)
+    except Exception:
+        errors.report("a Hollow device: the recovery kinds", who=str(vital))
+        return RECOVERY
 
 
 def yaw_of(f):
@@ -629,9 +664,17 @@ class Kind:
                                      # may move one that way - the framework puts it back.  A care verb may raise no st
                                      # value at all but one declared here "down" (a rise that is gentle: open, vented)
     # where the device grips the body, felt through the body's own sense of touch every few seconds while she is held
-    # ((part, kind, intensity)): the barbs in her forearms, the halo's needles at her scalp, the resin at her back.  Never
-    # an intimate part (body.PARTS): the framework drops any that is.
+    # ((part, kind, intensity)): the barbs in her forearms, the resin at her back.  Never an intimate part (body.PARTS):
+    # the framework drops any that is.
     touches = ()
+
+    # The kind's KindSpec row (sentient/hollow/kindspec.py, economy_minds.md 4.1): the one place a kind is declared.  The
+    # class attributes above are a cache of it - dev_basic.from_spec copies them from the row, and
+    # tests/test_hollow_registry.py (R-2) proves every registered kind agrees with its row.
+    @property
+    def sp(self):
+        """The row (None for a kind without one: the base, a test's own)."""
+        return KS.SPECS.get(self.kind)
 
     # -- where --------------------------------------------------------------------------------------------------------
     def body_at(self, dev, slot, n=None):
@@ -1444,8 +1487,9 @@ class Devices:
         n.mind.decay(dt)
         if int(now) % 5 == 0 and int(now - dt) % 5 != 0:
             flags = mgr._need_ctx(n)
-            flags.update(threat=True, ordered=True, sitting=k.pose in ("loom", "memory"), sleeping=False, private=False,
-                         leisure=False, working=k.pose in ("loom", "wheel"), cold=False, wet=False)
+            pf = held_flags(dev["kind"], gen_of(hive))          # (the row's posture: seated, reclined, working, crowned)
+            flags.update(threat=True, ordered=True, sitting=pf["sitting"], sleeping=False, private=False,
+                         leisure=False, working=pf["working"], cold=False, wet=False)
             n.mind.tick_needs(5 * self.s.clock.scale / 50.0, flags)
             n.mind.intents.tick(now, 5 * self.s.clock.scale / 50.0)
         if not n.body.unconscious and now >= n.next_perceive:
@@ -1513,7 +1557,8 @@ class Devices:
             rt["sg"] = 0.0
             rt["ey"] = 0.0
             rt["sa"] = min(1.0, rt["sa"] + 0.5 * dt)
-            n.anim = "unconscious" if k.pose not in ("berth", "cradle", "beam") else "idle"
+            # (a body already at rest - lying, curled: the row's posture - shows a faint as rest, not a collapse)
+            n.anim = "idle" if held_flags(dev["kind"], gen_of(hive))["lies"] else "unconscious"
             n.look = None
         n.expression = n.mind.expression()
         try:
@@ -1647,9 +1692,10 @@ class Devices:
             return False
 
     def _let_out(self, n, k, hive, dev, ah, vital, now, lethal=False):
-        """She is failing past a hard mark (or a step from a lethal line): let go to recovery - the nearest free Hush
-        Cradle, else a free berth (stasis stops her clock; it needs the hive's power), else (or a step from death,
-        whatever the kind) set down safely beside the device.  Returns True (she is out of this device)."""
+        """She is failing past a hard mark (or a step from a lethal line): let go to recovery - the nearest free device of
+        the kinds whose recovery row treats the failing vital, best first (recovery_kinds; v1: a Hush Cradle, else a
+        berth - stasis stops her clock; it needs the hive's power), else (or a step from death, whatever the kind) set
+        down safely beside the device.  Returns True (she is out of this device)."""
         H = getattr(self, "H", None)
         if H is None:
             return False
@@ -1658,7 +1704,7 @@ class Devices:
         n.hollow_floor = (round(_f(now), 1), dev.get("kind"), vital, bool(lethal))
         if not lethal:
             a = dev.get("a") or [0, 0, 0]
-            for kind in RECOVERY:
+            for kind in recovery_kinds(vital, gen_of(hive)):     # (the rows that treat it, best first: F-3)
                 if kind == dev.get("kind"):
                     continue
                 if KINDS.get(kind) is not None and KINDS[kind].stasis and _f(hive.get("power", 1.0), 1.0) <= 0.05:
