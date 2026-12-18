@@ -169,15 +169,18 @@ def v2_world(s, conn, ws, h, B, nav):
     # player gets them at load: manager._restore_later) are those the load made here, and nothing is stamped again
     import json as _json
     import pickle as _pickle
+    def mj(m_):
+        return _json.dumps({k_: v_ for k_, v_ in m_.items() if k_ != "stats"}, sort_keys=True, default=str)   # (stats: timings)
     meta = H.plans[hid]
     back = _pickle.loads(_pickle.dumps(meta, protocol=_pickle.HIGHEST_PROTOCOL))
-    j0 = _json.dumps(meta, sort_keys=True, default=str)
+    j0 = mj(meta)
     dig0 = writes_digest(H.stamper.hives[hid])
     fut = H._restore_later(h)
     t_r = until(s, 1200, lambda: not H.restoring, every=1)
-    check(_json.dumps(back, sort_keys=True, default=str) == j0 and getattr(fut, "hollow_path", None) == "process" and
-          t_r is not None and _json.dumps(H.plans[hid], sort_keys=True, default=str) == j0 and
-          writes_digest(H.stamper.hives[hid]) == dig0,
+    print("     (the restore: pickled back %s, from the worker %s, the writes %s)" % (mj(back) == j0, mj(H.plans[hid]) == j0,
+                                                                                  writes_digest(H.stamper.hives[hid]) == dig0))
+    check(mj(back) == j0 and getattr(fut, "hollow_path", None) == "process" and
+          t_r is not None and mj(H.plans[hid]) == j0 and writes_digest(H.stamper.hives[hid]) == dig0,
           "audit 3.4: the plan's meta round-trips through pickle; a saved hive's plan and stamp from the worker process "
           "(%s, after %s ticks) are the load's own" % (getattr(fut, "hollow_path", None), t_r))
     g = RT.graph(H, h)
@@ -251,10 +254,34 @@ def v2_world(s, conn, ws, h, B, nav):
         walker.vel = [0.0, 0.0, 0.0]
         act = AA.HollowPost(spot=list(dev3["stand"]), dur=600.0, post="post", near=1.2)
         act.interruptible = False
-        okw = br.switch(act, mgr) if br is not None else False
-        t_w = until(s, 2400, lambda: math.dist(walker.pos, [dev3["stand"][0] + 0.5, dev3["stand"][1], dev3["stand"][2] + 0.5]) < 2.0)
+        # (the path nodes the walker is given a tick - the world's shared budget, npcs.PATH_BUDGET - and its legs' own)
+        grants, legs_seen = {}, set()
+        pb0 = mgr.path_budget
+
+        def pb(n_, want):
+            k_ = pb0(n_, want)
+            if n_ is walker:
+                grants[s.tick_n] = grants.get(s.tick_n, 0) + k_
+            return k_
+        mgr.path_budget = pb
+        try:
+            okw = br.switch(act, mgr) if br is not None else False
+
+            def there():
+                if getattr(act, "leg_cur", None) is not None:
+                    legs_seen.add(act.leg_cur)
+                return math.dist(walker.pos, [dev3["stand"][0] + 0.5, dev3["stand"][1], dev3["stand"][2] + 0.5]) < 2.0
+            t_w = until(s, 2400, there, every=1)
+        finally:
+            mgr.path_budget = pb0
+        from sentient.sim.npcs import PATH_BUDGET
         check(okw and t_w is not None, "one of the hive walks from the gate to a deck-3 stand by its own action (%s, %.0f m "
-              "below; arrived after %s s of game time)" % (dev3["kind"], h["y"] + 1 - dev3["stand"][1], None if t_w is None else t_w * 0.05))
+              "below; arrived after %s s of game time, %d legs)" % (dev3["kind"], h["y"] + 1 - dev3["stand"][1],
+                                                                  None if t_w is None else t_w * 0.05, len(legs_seen)))
+        check(grants and max(grants.values()) <= PATH_BUDGET and len(legs_seen) > 10 and
+              max(lg.max_nodes for lg in legs_seen) <= RT.LEG_MAX,
+              "... its legs' searches never given more than the world's %d path nodes a tick (at most %d), no leg's over %d "
+              "nodes" % (PATH_BUDGET, max(grants.values() or [0]), RT.LEG_MAX))
         if br is not None and br.current is act:
             br.finish(mgr, interrupted=True)
     else:
@@ -856,7 +883,12 @@ def main():
             # -- ... and over ground somebody has changed (a town's, or here a block the player set down at the middle of
             # the view): a chunk edited - or saved - is never stamped, so a hive there would grow with holes in it.  It is
             # refused with a word why, and nothing of it is kept: no record, plan, stamp, id or people ----------------------
+            # (land its decks could stand on - the floor 51..105 - so that what refuses it is the changed ground)
             tx, tz = (hx + 170 if hx < s.wm.size // 2 else hx - 170), hz
+            for dz_ in (0, 48, -48, 96, -96, 144, -144):
+                if 51 <= int(round(lm.column(tx, hz + dz_)[0])) <= 105 and lm.column(tx, hz + dz_)[1] is None:
+                    tz = hz + dz_
+                    break
             for dx in range(-1, 2):
                 for dz in range(-1, 2):
                     w.request((tx >> 4) + dx, (tz >> 4) + dz)

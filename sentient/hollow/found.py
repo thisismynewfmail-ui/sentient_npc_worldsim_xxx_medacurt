@@ -481,7 +481,7 @@ class FoundJob:
         if isinstance(log, list):
             log.append({"hid": (self.hive or {}).get("id") or self.hid, "grew": self.hive is not None, "refused": self.refused,
                         "paths": list(self.paths), "trace": list(self.trace), "why": self.why})
-            del log[:-8]
+            del log[:-64]                               # (a roll tries up to six towns a hive)
         if self.on_done is not None:
             try:
                 self.on_done(self)
