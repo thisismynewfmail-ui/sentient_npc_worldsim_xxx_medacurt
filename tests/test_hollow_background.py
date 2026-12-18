@@ -618,23 +618,26 @@ def sec_b3():
           "B3: the 30 land at most 4 a beat - %s - the records counted where they are read and written: (loads, "
           "writes) %s, never over (4, 4); while one waits her old place works her no further (%d women); every woman "
           "in her reserved press, her berth freed, no reservation left" % (landed, per[:9], len(waited)))
-    # the queue's own order: priority, then age; a key once; a cost never over the beat's budget
+    # the queue's own order: priority, then age; a key once; a cost never over the beat's budget - each operation's
+    # declared cost summed over the operations that really ran in each beat
     ran = []
-    for i, (key, pr, lw) in enumerate([("a", 1, (2, 2)), ("b", 3, (1, 1)), ("c", 1, (3, 3)), ("d", 2, (1, 1)),
-                                       ("e", 1, (1, 0)), ("f", 3, (2, 2)), ("g", 0, (9, 9))]):
-        BG.io(H, hive, ("t", key), ran.append, key, loads=lw[0], writes=lw[1], prio=pr)
+    cost = {"a": (2, 2), "b": (1, 1), "c": (3, 3), "d": (1, 1), "e": (1, 0), "f": (2, 2), "g": (9, 9)}
+    for key, pr in (("a", 1), ("b", 3), ("c", 1), ("d", 2), ("e", 1), ("f", 3), ("g", 0)):
+        BG.io(H, hive, ("t", key), ran.append, key, loads=cost[key][0], writes=cost[key][1], prio=pr)
     dup = BG.io(H, hive, ("t", "a"), ran.append, "a2", loads=1, writes=1)
     beats = []
     for i in range(6):
         t += 1.0
         before = len(ran)
         BG.io_step(H, hive, t)
-        rec = BG.LAST[hive["id"]]
-        beats.append((tuple(ran[before:]), rec["loads"], rec["writes"]))
+        did = tuple(ran[before:])
+        beats.append((did, sum(min(BG.IO_LOADS, cost[k][0]) for k in did),
+                      sum(min(BG.IO_WRITES, cost[k][1]) for k in did)))
     check(ran == ["b", "f", "d", "a", "c", "e", "g"] and not dup
-          and all(l <= BG.IO_LOADS and w <= BG.IO_WRITES for _, l, w in beats),
+          and all(l <= BG.IO_LOADS and w <= BG.IO_WRITES for _, l, w in beats) and len([b for b in beats if b[0]]) == 4,
           "B3: queued operations run by priority then age (%s), a key once (%s), within 4 loads and 4 writes a beat "
-          "(%s; a cost declared over the budget is held to it)" % ("".join(ran), dup, beats[:5]))
+          "by their declared costs (%s; a cost declared over the budget is held to it)"
+          % ("".join(ran), dup, beats[:5]))
     # a failing woman mending in a cradle out of the world: her record read and written through the queue
     cr = sorted(H.devices.devices_of(hive, "cradle"), key=lambda d: d["id"])[0]
     nid = [o for o in cr["occ"] if o][0]
