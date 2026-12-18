@@ -101,7 +101,8 @@ WATER_RESERVE = 0.15                # processes stop here (drinking never)
 DRINK = (0.03, 0.01)                # units a game hour: a held captive, a loose or penned one (care)
 GEL_FED = 0.025                     # pods a game hour: every held captive of a fed kind (care)
 PERFUSE = 0.25 / 24.0               # haem units a game hour: an occupied flesh device or a vine (2.2)
-WATER_ORDER = ("vine", "thorn", "palate", "galvanic", "lung", "bellows", "orchard")   # the first stops first (2.2)
+# the processes' water, the first stops first (2.2; the errata, audit B2: the Thorn fans air and draws no water)
+WATER_ORDER = ("vine", "palate", "galvanic", "lung", "bellows", "orchard")
 SAB_FLOOR = K.SAB_FLOOR             # line_zero's floor: sap 0.2, flow 0.2, rhythm 0.3, else 0
 TAG_MARGIN_H = 0.5                  # a tag outlives the effect it names by this (the device stopped, the line held)
 SPOIL_H = 24.0                      # a spoiled stock's tag: a game day, or until the stock is back where it was

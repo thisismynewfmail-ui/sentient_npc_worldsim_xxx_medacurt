@@ -932,9 +932,10 @@ def sec_windows():
 
 
 # ====================================================================== E10
-# integration 2.3 (makes / eats, resource keys; the tiers of 2.1) - the full design table, until WP-31's rows exist
+# integration 2.3 (makes / eats, resource keys; the tiers of 2.1) - the full design table, until WP-31's rows exist.
+# With the errata (docs/factory-design/design/errata.md, audit B1/B2): the Lavage and the Thorn eat no water.
 DESIGN = {
-    "carousel": ("A", "ledger grade towndust reflex anatomy census", "torque"),
+    "carousel": ("A", "ledger grade towndust reflex anatomy census", "torque power"),
     "tally": ("A", "census", "power"),
     "shelfward": ("A", "mainspring", "sap gel water heat"),
     "censer": ("A", "calm", "resin"),
@@ -948,7 +949,7 @@ DESIGN = {
     "lung": ("A", "pneuma rhythm", "water power"),
     "orrery": ("A", "haem", "salt power heat"),
     "spinneret": ("A", "clotsilk", "ichor power"),
-    "thorn": ("A", "serum heat", "towndust power"),
+    "thorn": ("A", "serum heat", "towndust power"),            # (no water: the leaves fan air - errata B2)
     "bellows": ("A", "ichor lumen", "water power heat"),
     "bloom": ("A", "bloom", "ichor power heat"),
     "orchard": ("A", "", "gel salt water haem power heat"),
@@ -964,7 +965,7 @@ DESIGN = {
     "somnarium": ("A", "", "power heat"),
     "mindseye": ("C", "designs", "tools power"),
     "mirrorhands": ("C", "hands", "power"),
-    "throatway": ("A", "", "pneuma sap plates"),
+    "throatway": ("A", "", "pneuma sap plates power"),          # (its idle 0.002)
     "vigil": ("A", "light seen lumen", "water heat"),
     "ganglion": ("A", "nerve", "power"),
     "berth": ("old", "", "power"), "frame": ("old", "gems lumen", "power"), "cocoon": ("old", "geodes", "power heat"),
