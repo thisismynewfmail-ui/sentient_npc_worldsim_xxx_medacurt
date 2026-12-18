@@ -1094,7 +1094,7 @@ def sec_decl():
     # bad tables: each refused, naming the kind and the field
     W, Verb, Dial, Seq, Step, Lock, Cos = P.Wd, P.Verb, P.Dial, P.Seq, P.Step, P.Lock, P.Cos
 
-    def bad(name, why, **table):
+    def bad(name, why, harm=False, **table):
         class B(DV.Kind):
             kind = "tk_bad_" + name
             slots = 1
@@ -1102,7 +1102,7 @@ def sec_decl():
             def exposure(self, *a):
                 return {}
 
-            def do_go(self, *a):
+            def do_tinker(self, *a):
                 return None
         for kk, vv in table.pop("_cls", {}).items():
             setattr(B, kk, vv)
@@ -1111,22 +1111,24 @@ def sec_decl():
             P.compile_controls(B, write_spec=False)
             check(False, "I-DECL a bad table is refused: %s (it compiled)" % why)
         except P.TableError as e:
-            check(B.kind in str(e), "I-DECL a bad table is refused: %s (%s)" % (why, e))
-    go_ = Verb("go", "sabotage", label="Go", effect="stop")
+            # (refused for its own reason: a harm name must not mask the fault a case is about, nor pass for one)
+            check(B.kind in str(e) and (("named for harm" in str(e)) == harm),
+                  "I-DECL a bad table is refused: %s (%s)" % (why, e))
+    go_ = Verb("tinker", "sabotage", label="Tinker", effect="stop")
     bad("step", "a step whose verb is not declared", verbs=[go_], seqs=[Seq("out", "release", steps=[Step("nope", done=lambda v: 1)])])
     bad("widget", "a widget whose verb is not declared", verbs=[go_], tabs={"machine": [W.button("nope")]})
-    bad("class", "a verb of no class", verbs=[Verb("go", "harm", label="Go")])
-    bad("info", "an info verb (values, not verbs)", verbs=[Verb("go", "info", label="Go")])
-    bad("cosmetic", "a cosmetic verb (cfg, not acts)", verbs=[Verb("go", "cosmetic", label="Go")])
-    bad("harm", "a care verb named for harm", verbs=[Verb("draw_more", "care", label="Go", do="do_go")])
+    bad("class", "a verb of no class", verbs=[Verb("tinker", "harm", label="Go")])
+    bad("info", "an info verb (values, not verbs)", verbs=[Verb("tinker", "info", label="Go")])
+    bad("cosmetic", "a cosmetic verb (cfg, not acts)", verbs=[Verb("tinker", "cosmetic", label="Go")])
+    bad("harm", "a care verb named for harm", harm=True, verbs=[Verb("draw_more", "care", label="Go", do="do_tinker")])
     bad("lim", "a dial whose limit lies past the hive's setting the harsh way",
         dials=[Dial("g", "Governor", hive=1.0, lim=1.5, step=0.1, dir=-1)])
-    bad("hold", "a hold shorter than half a second", verbs=[Verb("go", "sabotage", label="Go", hold=0.2, effect="stop")])
+    bad("hold", "a hold shorter than half a second", verbs=[Verb("tinker", "sabotage", label="Go", hold=0.2, effect="stop")])
     bad("expo", "a procedure with no exposure", verbs=[go_], procedure=("st.on",))
     bad("dup", "two widgets with one id", verbs=[go_], tabs={"machine": [W.note("x", "A"), W.note("x", "B")]})
     bad("src", "an unknown value source", tabs={"machine": [W.note("x", "A", src="nonsense.k")]})
     bad("pm", "a pm: source naming no panel_math function", tabs={"machine": [W.note("x", "A", src="pm:nope(1)")]})
-    bad("label", "a label over 40 characters", verbs=[Verb("go", "sabotage", label="L" * 41, effect="stop")])
+    bad("label", "a label over 40 characters", verbs=[Verb("tinker", "sabotage", label="L" * 41, effect="stop")])
     bad("pulse", "a cosmetic pulse over 2 Hz", cos=[Cos("lk2_pulse", "range", "Pulse", 1.0, lo=0, hi=5, unit="Hz")])
     bad("sound", "a sound not labelled what the player hears", cos=[Cos("vol", "range", "Hum volume", 0.5, lo=0, hi=1)])
     bad("preset", "a built-in preset with an unknown key", presets={"Odd": {"nope": 1}})
@@ -1143,6 +1145,40 @@ def sec_decl():
                                                                     effect="break", needs="sigil")])
     bad("noout", "a holding kind with no way out (free guarded, no release sequence ending in it, no override)",
         verbs=[Verb("free", "release", on="slot", label="Free", fx="free", when=lambda c: "Never.")])
+
+    # wave 0's harm names hold for every class (verdict 3): the hive's levers and harm words are never a player's verb,
+    # whatever class a table gives them; only CONTROLS' five device parts, in the classes that name them
+    named = [("restart", "sabotage"), ("start", "sabotage"), ("unjam", "release"), ("resume", "release"),
+             ("tighten", "release"), ("put", "release"), ("insert", "loot"), ("more", "loot"), ("go_faster", "sabotage"),
+             ("boost", "sabotage"), ("shock", "sabotage"), ("retune", "care"), ("rekey", "release"),
+             ("regrow", "sabotage"), ("rebalance", "release"), ("lock", "sabotage"), ("clamp", "care"),
+             ("drain", "release"), ("seal", "loot"), ("bleed_more", "sabotage"), ("unlock_more", "release")]
+    for i, (v, cls) in enumerate(named):
+        bad("harm%d" % i, "%s as a %s verb (named for harm or a hive lever)" % (v, cls), harm=True,
+            verbs=[Verb(v, cls, label="Go", do="do_tinker")])
+
+    class Parts(DV.Kind):
+        kind = "tk_parts"
+        slots = 1
+
+        def do_tinker(self, *a):
+            return None
+    Parts.controls = P.Controls(verbs=[Verb(v, cls, label="Go", do="do_tinker") for v, cls in (
+        ("lock", "release"), ("clamp", "release"), ("seal1", "release"), ("seal2", "release"), ("seal", "sabotage"),
+        ("drain", "sabotage"), ("bleed", "sabotage"))])
+    C = P.compile_controls(Parts, write_spec=False)
+    check(C is not None and {v: C.classes[v] for v in ("lock", "clamp", "seal1", "seal", "drain", "bleed")} ==
+          {"lock": "release", "clamp": "release", "seal1": "release", "seal": "sabotage", "drain": "sabotage",
+           "bleed": "sabotage"}, "I-DECL the device's own lock, clamp and seal (release) and seal, drain and bleed "
+          "(sabotage) stay player verbs - CONTROLS' tables name them so")
+    path = os.path.join(ROOT, "docs", "factory-design", "design", "controls.json")
+    if os.path.exists(path):
+        rows = [(k["key"], v["v"], v["cls"]) for k in json.load(open(path))["kinds"] for v in (k.get("verbs") or ())]
+        hit = [x for x in rows if P.harm_name(x[1], x[2])]
+        check(len(rows) > 200 and not hit, "I-DECL every verb of CONTROLS' %d table rows passes the harm-name rule in "
+              "its class %s" % (len(rows), hit))
+    else:
+        print("skip the controls.json name check: %s is not in this tree" % path)
 
     class Orch(DV.Kind):
         kind = "orchard"

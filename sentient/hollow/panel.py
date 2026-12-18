@@ -85,6 +85,14 @@ HIVE_VERB = "hive"
 CLASSES = VERB_CLASSES + (HIVE_VERB,)
 FRAMEWORK = {"dial": "care", "override": "release", "ov_open": "sabotage", "ov_push": "sabotage"}
 FRAMEWORK_EFFECTS = {"override": "stop", "ov_open": "(step)", "ov_push": "break"}
+# Wave 0's rule (devices.register: a verb named for harm - devices.HARM_WORDS, the whole name or any word of it - is
+# never a player's) holds for every class.  CONTROLS' own tables name five device parts with those words, each only in
+# the classes below (checked against controls.json: lock, clamp, seal1/seal2 release; seal, drain, bleed sabotage):
+PART_WORDS = {"lock": ("release",), "clamp": ("release",), "seal": ("release", "sabotage"), "drain": ("sabotage",),
+              "bleed": ("sabotage",)}
+# ... and the hive's own levers (CONTROLS 3.1 and its R7 list) are never a player's verb, whatever their class
+HIVE_LEVERS = ("restart", "unjam", "retune", "rekey", "rebalance", "rethread", "unbind", "regrow", "refill", "resume",
+               "start")
 FX = ("free", "free_all", "phrase", "tap", "none")
 NEEDS = ("sigil", "metal", "metal_or_plate", "food", "empty", "safe_circuit")
 METALS = ("copper", "bronze", "iron", "steel", "tin", "silver", "gold")
@@ -1163,6 +1171,33 @@ def _check_alarm(kind, where, a):
         _fail(kind, where + ".noise", "(kind, loudness 0..1), not %r" % (a.noise,))
 
 
+def _name_words(v):
+    """The words of a verb name, split as wave 0's devices.harm_word splits them (draw_more, turnOn, seal1 -> seal)."""
+    spaced = "".join((" " + ch) if ch.isupper() and i and v[i - 1].islower() else ch for i, ch in enumerate(v)).lower()
+    return [w for w in "".join(ch if ch.isalpha() else " " for ch in spaced).split() if w]
+
+
+def harm_name(v, cls):
+    """Is `v` named for harm as a player's verb of class `cls` (wave 0's rule for every class, CONTROLS 3.1)?  True
+    when the name is, or holds as a word, one of the hive's levers (HIVE_LEVERS), or when devices.harm_word flags it
+    for any word but the device parts CONTROLS names in that class (PART_WORDS) - "lock" opens a release, "lock_more"
+    and a sabotage "lock" do not pass.  True for anything that is not a name (fails closed); WP-21's register() demotes
+    a table's verbs by this, never by the bare harm_word (which would take CONTROLS' own clamp and drain)."""
+    if not isinstance(v, str) or not v.strip():
+        return True
+    whole = v.strip().lower()
+    words = _name_words(v)
+    if whole in HIVE_LEVERS or any(w in HIVE_LEVERS for w in words):
+        return True
+    DV = _dv()
+    if not DV.harm_word(v):
+        return False
+    harm = {w for w in words if w in DV.HARM_WORDS} | ({whole} if whole in DV.HARM_WORDS else set())
+    if not harm:
+        return True                                    # (wave 0 calls it harm and no word says why: fail closed)
+    return any(cls not in PART_WORDS.get(w, ()) for w in harm)
+
+
 def _framework_verb(v, label=None, on="device", **kw):
     return Verb(v, FRAMEWORK.get(v, "release"), on=on, label=label, **kw)
 
@@ -1224,14 +1259,14 @@ def _compile(cls, t, kind, holds, legacy=False):
             _fail(kind, where, "class %r is none of %s" % (vb.cls, ", ".join(VERB_CLASSES)))
         if vb.cls in ("info", "cosmetic"):
             _fail(kind, where, "info and cosmetics are values, not verbs (CONTROLS 0): no %s verb" % vb.cls)
-        if vb.cls == "care":
-            try:
-                if _dv().harm_word(vb.v):
-                    _fail(kind, where, "a care verb named for harm (devices.HARM_WORDS)")
-            except TableError:
-                raise
-            except Exception:
-                pass
+        try:
+            named = harm_name(vb.v, vb.cls)
+        except Exception:
+            named = True
+        if named:
+            _fail(kind, where, "a %s verb named for harm or for one of the hive's levers (devices.HARM_WORDS, "
+                  "CONTROLS 3.1): never a player's verb - only the device's lock, clamp and seal (release) and its "
+                  "seal, drain and bleed (sabotage) may be named so" % vb.cls)
         if vb.on not in ("device", "slot", "row", "pair"):
             _fail(kind, where, "on must be device, slot, row or pair")
         if vb.on in ("slot", "pair") and not holds:
@@ -2775,10 +2810,14 @@ def legacy_controls(k, H=None, hive=None, dev=None):
     except Exception:
         acts = []
     keep = []
+    DV = _dv()
     for x in acts:
         if isinstance(x, dict) and isinstance(x.get("a"), str) and x["a"] != "free" and \
                 classes.get(x["a"]) in VERB_CLASSES and classes.get(x["a"]) not in ("info", "cosmetic") and \
-                _NAME.match(x["a"]) and x["a"] not in FRAMEWORK and x["a"] not in [y[0] for y in keep]:
+                _NAME.match(x["a"]) and x["a"] not in FRAMEWORK and x["a"] not in [y[0] for y in keep] and \
+                not DV.harm_word(x["a"]) and not harm_name(x["a"], classes[x["a"]]):
+            # (wave 0's rule as register() keeps it for a v1 kind - no device-part names - even for one that came in
+            # some other way: a v1 verb named for harm is never offered)
             keep.append((x["a"], str(x.get("label") or x["a"])[:LABEL_MAX], classes[x["a"]]))
     try:
         fields = k.fields(H, hive, dev) or [] if dev is not None else []
