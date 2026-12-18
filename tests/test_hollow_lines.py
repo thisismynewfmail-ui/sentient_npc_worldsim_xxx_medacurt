@@ -12,7 +12,12 @@
     within its key; the lines use only the known names ({name}, {rel}, {full}, {first}, {town}, {captor}, {kin},
     {device}, {job}) and every one of them formats, with every name and with none, leaving no brace behind;
   * the content rules: no line or thought holds a word of the sexual vocabulary below, no captive is called a girl, no
-    modern slang, no *actions*, nothing too long for a speech bubble;
+    modern slang, no *actions*, nothing too long for a speech bubble; no childbirth in any of its phrasings (BIRTH: the
+    phrases a word list misses - never "bore" or "labour" alone), no form of "strip" in anything said or thought;
+  * the v1 kinds as the boundaries left them (audit A1, A2, A6, D4): the Sorting Maw searches her pockets and bands her
+    wrist - no feelers, fingers, tickling, "get them off", nothing burned, branded or marked; the Echo Cistern seats her
+    with a plate at her jaw - no kneeling, no probe, nothing at the throat; the Memory Loom's filaments rest on her hair -
+    no needles, no nosebleed, no blood; no captive speaks of a brand, a scar or the hive's mark on her;
   * pick() and think(): for every key and category, with Strong language on and off, with every name and with none,
     for a person and for nobody - a line, never an exception; off, only the plain variants; on, mostly the strong ones;
     the speaker's temper chooses the category of a split key; a missing or empty name reads as a plain word (a searcher
@@ -60,7 +65,7 @@ DEVICE_KEYS = ["%s.%s" % (k, m) for k, ms in DEVICE_MODES.items() for m in ms]
 CAPTIVE_KEYS = (["taken_grab", "taken_stun_wake", "taken_beam", "taken_lure_turn", "ufo_inside", "first_alien", "hive_arrive",
                  "items_gone",
                  "tether_comply", "tether_plead", "tether_resist", "tether_panic", "tether_fight", "tether_limp_wake",
-                 "maw_feelers", "maw_mark", "maw_through"]
+                 "maw_search", "maw_band", "maw_through"]
                 + DEVICE_KEYS
                 + ["alien_near", "alien_leaves", "kin_seen", "fellow_seen", "townsfolk_seen", "rescuer_seen", "rescuer_plea", "transfer",
                    "freed_flee", "freed_relief", "freed_rage", "freed_shaken", "rescued_thanks", "home_longing", "despair_general",
@@ -93,6 +98,21 @@ NOT_GIRLS = ["girl", "girls", "lass", "lasses", "maiden", "maidens"]          # 
 MODERN = ["okay", "ok", "guys", "yeah", "yep", "awesome", "gonna", "wanna", "kinda", "dude", "cool"]
 WORD = re.compile(r"[a-z]+")
 LONGEST = 110                                                                # a speech bubble's worth (a reply, a lure, a rumour)
+# childbirth in its phrasings (audit A6): what no single word catches - phrases only ("bore" or "labour" alone would give
+# false hits: a bored guard, the Labor Loom)
+BIRTH = re.compile(r"child\s*birth|gave birth|giving birth|birthing|\bbore (?:a |her |my |his |their |your )?"
+                   r"(?:child|children|babe|baby|son|daughter)s?\b|\b(?:child|children|babe|baby|son|daughter)s? "
+                   r"(?:she|i|you|we|they) bore\b|midwi|\bwith child\b|childbed", re.I)
+STRIP = re.compile(r"\bstrip\w*", re.I)                                     # (audit A2: never in anything said or thought)
+# the v1 kinds' own words as the boundaries left them (audit A1, A2, D4; decisions.md): key prefix -> what never comes back
+V1_FIXES = {
+    "the Sorting Maw (a search, a band)": (("maw_",), re.compile(r"\b(?:feelers?|fingers?|tickl\w*|burn\w*|brand\w*|scar\w*|"
+                                                                r"mark(?:s|ed|ing)?|grab\w*)\b|get them off", re.I)),
+    "the Echo Cistern (seated, a plate at the jaw)": (("echo.",), re.compile(r"\b(?:kneel\w*|knees?|probe\w*|throat\w*)\b|"
+                                                                            r"mouth open", re.I)),
+    "the Memory Loom (filaments on her hair)": (("memory.",), re.compile(r"\b(?:needles?|nose\w*|bleed\w*|bled|blood)\b", re.I)),
+}
+NO_MARK = re.compile(r"\b(?:brand(?:s|ed|ing)?|scar(?:s|red)?|marked)\b|\b(?:the|a|its|their|same) mark\b", re.I)
 
 
 class Session:
@@ -256,6 +276,33 @@ def content_checks():
     check(not modern, "no modern slang%s" % ((" - %s" % modern[:5]) if modern else ""))
     check(not acts, "plain speech: no *actions*%s" % ((" - %s" % acts[:5]) if acts else ""))
     check(not long_, "every line fits a speech bubble (%d characters at most)%s" % (LONGEST, (" - %s" % long_[:5]) if long_ else ""))
+    # the phrases a word list misses (audit A6) - and the patterns do catch them, and nothing innocent
+    born = ["%s: %r" % (k, x) for mod, k, x in every_text() if BIRTH.search(x)]
+    check(not born, "no line or thought speaks of childbirth in any of its phrasings%s" % ((" - %s" % born[:5]) if born else ""))
+    caught = ["Grandmother bled for every child she bore and lived to ninety.", "She gave birth in the spring.", "after the childbirth",
+              "the birthing room", "the midwife came", "she bore a child at sixteen", "she was with child", "Childbirth."]
+    spared = ["I'm bored.", "She bore the pain.", "The Labor Loom.", "the labour of her hands", "Grandmother worked the flax-mill sixty winters.",
+              "a mother and her child", "my birth town", "born in Millbrook"]
+    check(all(BIRTH.search(x) for x in caught) and not any(BIRTH.search(x) for x in spared),
+          "the childbirth patterns catch every phrasing (%d) and spare innocent words (%d)" % (len(caught), len(spared)))
+    stripped = ["%s: %r" % (k, x) for mod, k, x in every_text() if STRIP.search(x)]
+    check(not stripped, "no form of 'strip' in anything said or thought - the Hollow take items, never clothing%s"
+          % ((" - %s" % stripped[:5]) if stripped else ""))
+
+
+def v1_checks():
+    """The v1 kinds a v2 hive keeps, in their own words, as the boundaries left them (audit A1, A2, D4; decisions.md)."""
+    for what, (prefixes, bad) in V1_FIXES.items():
+        keys = [k for k in CL.LINES if k.startswith(prefixes)] + [k for k in CL.THOUGHTS if k.startswith(prefixes)]
+        hits = ["%s: %r" % (k, x) for mod, k, x in every_text() if mod is CL and k.startswith(prefixes) and bad.search(x)]
+        check(len(keys) >= 3 and not hits, "%s: its lines and thoughts (%d keys) say nothing the boundaries took away%s"
+              % (what, len(keys), (" - %s" % hits[:4]) if hits else ""))
+    marked = ["%s: %r" % (k, x) for mod, k, x in every_text() if mod is CL and NO_MARK.search(x)]
+    check(not marked, "no captive speaks of a brand, a scar or the hive's mark on her: the Maw bands her wrist%s"
+          % ((" - %s" % marked[:4]) if marked else ""))
+    band = [x for k in ("maw_band",) for pair in CL.LINES.get(k) or () for x in pair] + list(CL.THOUGHTS.get("maw_band") or ())
+    check(band and all(re.search(r"\bband\b|wrist|count|tall|number|light", x, re.I) for x in band[:2]),
+          "the Maw's band: what she says of it is the band at her wrist (%d lines and thoughts)" % len(band))
 
 
 def format_checks():
@@ -375,6 +422,7 @@ def main():
     t0 = time.time()
     table_checks()
     content_checks()
+    v1_checks()
     format_checks()
     pick_checks()
     print("\n%d failure(s)  (%.1f s)" % (len(FAILS), time.time() - t0))

@@ -1,8 +1,10 @@
-"""The Echo Cistern (docs/hollow.md "echo"; design 7.13): a tall bell of dark glass over a kneeling woman, a ribbed probe at
-her throat.  It makes her speak - every SPEAK_EVERY clock seconds a line is forced out of her, aloud, calling the people
-she loves by name - and over about VOICE_H game hours it learns and keeps her voice: med.voice, her record's
-taken.voice, and every lure profile the Memory Loom read from her (hive["lures"], kin_of == her id) can now be called in
-her voice by a Mask.  Her mind may hold her voice back (ah["silence"] 0..1): the probe gets less of it, more slowly.
+"""The Echo Cistern (docs/hollow.md "echo"; design 7.13): a tall bell of dark glass over a woman seated upright on a low
+bone seat, her hands in her lap, her head level; a resonator plate rests at the side of her jaw (never at the throat,
+nothing at her mouth: her mouth moves only when she speaks).  It makes her speak - every SPEAK_EVERY clock seconds a
+line is drawn out of her, aloud, calling the people she loves by name - and over about VOICE_H game hours it learns and
+keeps her voice: med.voice, her record's taken.voice, and every lure profile the Memory Loom read from her
+(hive["lures"], kin_of == her id) can now be called in her voice by a Mask.  Her mind may hold her voice back
+(ah["silence"] 0..1): the plate gets less of it, more slowly.
 
 The session lives on the device record (dev["sess"][slot]) so it runs on out of the world (bg; her record is loaded once,
 when it ends).
@@ -111,7 +113,7 @@ class Echo(_Echo):
         if not s["done"]:
             s["p"] = round(min(1.0, float(s["p"]) + pw * (1.0 - SILENCE_K * silence) * h / VOICE_H), 4)
         ah["voice_p"] = s["p"]
-        # (the probe makes her speak as long as she is under the bell, her voice kept or not)
+        # (the plate makes her speak as long as she is under the bell, her voice kept or not)
         if pw > 0 and not n.body.unconscious and now - float(s.get("say_t", now)) >= SPEAK_EVERY * (1.0 + silence) \
                 and _ready(H, n, "echo_say", SPEAK_RT):
             s["say_t"] = round(now, 1)
@@ -121,7 +123,7 @@ class Echo(_Echo):
                 try:
                     H.s.npcs.say(n, self.line(H, hive, n))
                     from . import captive_mind as CM
-                    CM.spoke(H, n, now)              # (one voice: her mind says nothing over the probe's line)
+                    CM.spoke(H, n, now)              # (one voice: her mind says nothing over the plate's line)
                 except Exception:
                     errors.report("the Echo Cistern: a forced line", who=n.id)
                 evs.append("speak")
@@ -132,7 +134,7 @@ class Echo(_Echo):
         return evs
 
     def line(self, H, hive, n):
-        """What the probe forces out of her (captive_lines' "echo.speak", with a loved one's name)."""
+        """What the plate draws out of her (captive_lines' "echo.speak", with a loved one's name)."""
         kin = kin_name(H, hive, n)
         try:
             from . import captive_lines as CL

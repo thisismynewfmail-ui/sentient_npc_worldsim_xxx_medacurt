@@ -13,6 +13,14 @@
   * the NPC menu of a held woman offers "free" and "device" with the device's own words;
   * the hive's power failing opens the stasis pods;
   * a death in a device frees the device;
+  * the Sorting Maw, end to end (audit A2, D5, F-13; decisions.md): a captive walked through it has her pockets emptied
+    and a removable band closed round her left wrist (med.band, taken.band) - never a mark, nothing that hurts; the
+    snapshot carries band: 1 while she is the hive's, and it comes off with her release; a glyph from an older save glows
+    (mark: 1) while she is theirs, and once she is released it shows at most three game days and never as a scar; an old
+    record's "scar", built here, reads as faded - in the snapshot and in the F6 inspector;
+  * adults only, everywhere a hive touches (decisions.md; audit C1): the town watch's candidates for someone of 17.9 -
+    a rescue at a device, a search or a fight inside the hive's reach - are never offered, while sheltering is, and a
+    grown-up's are; a kin of 17.9 still searches in town;
   * walking inside marks the hive visited; travel lists every hive and refuses one never walked into;
   * everything survives a save and reload: the hives, their devices, who is held where;
   * the Tow Tether in the player's hand works as the NPC Collar does;
@@ -127,6 +135,164 @@ def scan_words():
                         continue
                     bad.append((fn, w, s_[:80]))
     return bad
+
+
+def snap_of(s, nid):
+    sn = [e for e in s.npcs.snapshots(s.player.pos) if e.get("id") == nid]
+    return sn[0] if sn else None
+
+
+def maw_bands(s, H, h, mgr, rng):
+    """The Sorting Maw end to end: her pockets emptied, a band round her wrist - never a mark, no pain; the band comes off
+    with her release; an older save's glyph fades within three game days of it; an old record's "scar" reads as faded.
+    The player is put back where they stood (the later sections expect them there)."""
+    p = s.player
+    at = list(p.pos)
+    try:
+        _maw_bands(s, H, h, mgr, rng)
+    finally:
+        p.pos = at
+
+
+def _maw_bands(s, H, h, mgr, rng):
+    from sentient.hollow import dev_maw as MW
+    from sentient.hollow import hooks as HK
+    from sentient.items import items as I
+    from sentient.life.memory import GAME_DAY
+    from sentient.life.npc import make_npc
+    p = s.player
+    maw = next((d_ for d_ in h["devices"].values() if d_["kind"] == "maw"), None)
+    check(maw is not None, "the hive has its Sorting Maw")      # (check() returns nothing here: the test is on maw itself)
+    if maw is None:
+        return
+    a = maw["stand"]
+    p.pos = [a[0] + 0.5, a[1] + 0.01, a[2] - 2.5]
+    ticks(s, 120)
+    keepers = H.units_of(h, "keeper")
+    by = keepers[0] if keepers else (h.get("cantor") or h["units"][0])
+    order = ("frame", "cocoon", "cradle", "berth")          # (a stasis pod's last: the power section below wants them)
+    held = sorted((mgr.active[x] for x in h["captives"] if x in mgr.active and (mgr.active[x].d.get("ahold") or {}).get("kind")
+                   in order), key=lambda o: order.index(o.d["ahold"]["kind"]))
+    check(bool(held), "a captive in the world to walk through the Maw (%d)" % len(held))
+    if not held:
+        return
+    n = held[0]
+    H.devices.release(n, "transfer", by)
+    n.inv.add(I.make("bread", 2))
+    n.d.setdefault("med", {})["mark"] = True                # (an older save's glyph on her hand: the band takes its place)
+    hand0 = n.body.parts["l_hand"]["pain"]
+    why = MW.intake(H, h, maw, n, by)
+    for i in range(200):
+        s._tick(0.05)
+        if (n.d.get("ahold") or {}).get("kind") != "maw" and i > 130:
+            break
+    med, tk = n.d.get("med") or {}, n.d.get("taken") or {}
+    band = MW.band_of(h, n.id)
+    check(why is None and med.get("band") == band and tk.get("band") == band and not med.get("mark")
+          and not n.inv.count("bread") and n.body.parts["l_hand"]["pain"] <= hand0 + 1e-9,
+          "the Maw: her pockets emptied, a band round her left wrist (%s) - never a mark, nothing that hurts (hand pain %.2f -> %.2f)"
+          % (med.get("band"), hand0, n.body.parts["l_hand"]["pain"]))
+    e = snap_of(s, n.id) or {}
+    check(e.get("band") == 1 and "mark" not in e, "the snapshot: band 1 while she is the hive's, no mark (%s)"
+          % {k: e.get(k) for k in ("band", "mark")})
+    # a glyph an older save left on her (or a Keeper's hand where no Maw was free): glowing while she is theirs ...
+    med["mark"] = True
+    e = snap_of(s, n.id) or {}
+    check(e.get("mark") == 1, "an older save's glyph glows while she is theirs (mark 1)")
+    # ... she gets away: the band comes off with her release, and no scar is ever shown on her hand
+    H.escaped(n.id, h)
+    t0 = s.clock.t
+    e = snap_of(s, n.id) or {}
+    check(not n.d.get("taken") and not MW.band_on(n.d) and "band" not in e and e.get("mark") in (None, 1),
+          "released: the band is off her wrist, and no scar on her hand (%s)" % {k: e.get(k) for k in ("band", "mark")})
+    # the glyph after her release, as her record may hold it - a glyph (True) or what an older build wrote at the escape
+    # ("scar"): a glyph glows on for at most three game days, a "scar" reads as faded at once - never mark 2
+    seen = {}
+    for mk in (True, "scar"):
+        n.d["med"]["mark"] = mk
+        for days in (0.5, 2.9, 3.1, 30.0):
+            e2 = {}
+            mgr.now = lambda t=t0 + days * GAME_DAY: t
+            try:
+                HK.snapshot(mgr, n, e2)
+                seen[(mk, days)] = e2.get("mark")
+            finally:
+                del mgr.now
+    want = {(True, 0.5): 1, (True, 2.9): 1, (True, 3.1): None, (True, 30.0): None,
+            ("scar", 0.5): None, ("scar", 2.9): None, ("scar", 3.1): None, ("scar", 30.0): None}
+    check(seen == want, "after her release a glyph glows at most three game days and a 'scar' reads as faded - never a scar "
+          "shown (mark at 0.5, 2.9, 3.1, 30 days: %s)" % sorted((str(k[0]), k[1], v) for k, v in seen.items()))
+    # an old record's "scar" (written by an older save), built here: faded - nothing in the snapshot or the inspector
+    oid = mgr.new_id()
+    d = make_npc(rng, oid, None, s.hist, sex="f", age=34.0)
+    d["pos"] = [p.pos[0] + 1.5, p.pos[1], p.pos[2] + 1.5]
+    d["med"] = {"mark": "scar", "plasma": 0.0}
+    d["was_taken"] = {"hive": h["id"], "t": s.clock.t - 30 * GAME_DAY, "back": s.clock.t - 20 * GAME_DAY, "why": "escaped"}
+    mgr._register(d)
+    mgr._write(d)
+    o = mgr.activate(oid, at=list(d["pos"]))
+    e = snap_of(s, oid) or {}
+    out = {}
+    HK.detail(mgr, oid, o, out)
+    check(o is not None and "mark" not in e and "mark" not in ((out.get("hollow") or {}).get("med") or {}),
+          "an old record's 'scar' reads as faded: no mark in the snapshot (%s) nor in the F6 inspector" % e.get("mark"))
+
+
+def minors_kept_out(s, H, h, mgr, rng):
+    """Adults only, everywhere a hive touches: the town watch's candidates for someone of 17.9 never take them into a hive -
+    no rescue at a device, no search or errand inside its reach or the margin past it - while sheltering and hurrying home
+    are offered wherever they lead; a grown-up's all are."""
+    from sentient.ai import actions as A
+    from sentient.hollow import hooks as HK
+    from sentient.hollow import town_watch as TW
+    from sentient.life.npc import make_npc
+    p = s.player
+    held = next((mgr.active[x] for x in h["captives"] if x in mgr.active and mgr.active[x].d.get("ahold")), None)
+    town = min(s.towns, key=lambda t: math.hypot(t["x"] - h["x"], t["z"] - h["z"]))
+    inside = [h["x"] + 0.5, h["y"] + 1.0, h["z"] + 0.5]
+    margin = [h["x"] + 0.5 + HK._reach(H, h) + HK.MINOR_PAD / 2.0, h["y"] + 1.0, h["z"] + 0.5]   # (past its reach, in the pad)
+    in_town = [town["x"] + 0.5, 64.0, town["z"] + 0.5]
+    people = {}
+    for tag, age in (("minor", 17.9), ("adult", 18.0)):
+        nid = mgr.new_id()
+        d = make_npc(rng, nid, None, s.hist, sex="m", age=age)
+        d["pos"] = [p.pos[0] + 2.0, p.pos[1], p.pos[2] + 2.0]
+        mgr._register(d)
+        mgr._write(d)
+        people[tag] = mgr.activate(nid, at=list(d["pos"]))
+    ready = all(people.values()) and held is not None
+    check(ready, "a youth of 17.9, a grown-up of 18 and a held woman")
+    if not ready:
+        return
+    watch = H.watch
+    real = watch.candidates
+
+    def offers(add_, ctx_=None):
+        add_(1.0, TW.HollowFree, "I have to get her out of that thing", target=held.id)
+        add_(1.0, TW.HollowSearch, "I have to find her", intent={"kind": "hollow_search", "w": 0.8, "data": {"pos": inside, "name": "Ada"}})
+        add_(1.0, TW.HollowSearch, "I have to find her", intent={"kind": "hollow_search", "w": 0.8, "data": {"pos": in_town, "name": "Ada"}})
+        add_(1.0, A.Investigate, "Where did that thing go?", pos=list(inside))
+        add_(1.0, A.Investigate, "Where did that thing go?", pos=list(margin))
+        add_(1.0, TW.HollowCurfew, "Curfew - I have to get home", pos=list(margin))
+        add_(1.0, A.Shelter, "That thing is out there - I have to get inside", threat=None)
+    got = {}
+    try:
+        watch.candidates = lambda br, ctx, n, out, add, sch: offers(add)
+        for tag, o in people.items():
+            out = []
+            HK.human(None, mgr, o, out, lambda sc, cls, why, **kw: out.append((cls.name, kw.get("intent", {}).get("data", {}).get("pos")
+                                                                               if kw.get("intent") else None)), {})
+            got[tag] = out
+    finally:
+        watch.candidates = real
+    names = {tag: [c[0] for c in v] for tag, v in got.items()}
+    check(names["minor"] == ["hollow_search", "hollow_curfew", "shelter"] and got["minor"][0][1] == in_town,
+          "someone of 17.9: no rescue at a device, no search or errand inside the hive or its margin - a search in town, home "
+          "before the curfew and shelter (%s)" % names["minor"])
+    check(names["adult"] == ["hollow_free", "hollow_search", "hollow_search", "investigate", "investigate", "hollow_curfew", "shelter"],
+          "a grown-up of 18: every one of them (%s)" % names["adult"])
+    check(HK.hive_near(H, inside) is h and HK.hive_near(H, margin) is h and HK.hive_near(H, in_town) is None,
+          "the hive's reach and its margin: inside and the margin yes, the town no")
 
 
 def main():
@@ -350,6 +516,11 @@ def main():
                 slot = nw.d["ahold"]["slot"]
                 mgr._death(nw, "test")
                 check(frame["occ"][slot] is None and not nw.d.get("ahold"), "a death in a device frees it")
+
+        # -- the Sorting Maw: a band, never a mark; old glyphs fade; an old scar reads as faded -------------------------
+        maw_bands(s, H, h, mgr, rng)
+        # -- adults only: the town watch never sends anyone under eighteen into a hive --------------------------------
+        minors_kept_out(s, H, h, mgr, rng)
 
         # -- power failure opens the stasis pods ------------------------------------------------------------------
         berths = [d_ for d_ in h["devices"].values() if d_["kind"] == "berth" and any(d_["occ"])]

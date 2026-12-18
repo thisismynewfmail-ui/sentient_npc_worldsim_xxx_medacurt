@@ -2,12 +2,13 @@
 // is 'hold' and hold = {k: kind, m: mode, sg: struggle 0..1, sa: sag 0..1, ey: lids 0..1, at, f, s, sp}.
 //
 // Every pose is fixed and neutral - supine with the arms at the sides (berth), upright with the wrists a little out from
-// the sides (frame, organ, maw), arms crossed (cocoon), seated (loom, memory), curled on the side (cradle), kneeling
-// (echo), walking in place (wheel), floating (beam, sling) - and the person's own state moves it: a struggle against the
-// restraint (sg), sagging as strength goes (sa), the mode's head, eyes and mouth (m: an unknown mode is neutral, an
-// unknown kind stands still). holdPose writes absolute joint targets into p, as display_pose.js does (person.js smooths
-// them), and says how the body is carried; holdGroup turns the whole figure where a pose needs it (on its side in the
-// cradle, reclined in the sling) from entities.js, like the Display Stand's tilt, and puts it back when the hold ends.
+// the sides (frame, organ, maw), arms crossed (cocoon), seated (loom, memory; echo: upright on a low bone bench), curled
+// on the side (cradle), walking in place (wheel), floating (beam, sling); never kneeling - and the person's own state
+// moves it: a struggle against the restraint (sg), sagging as strength goes (sa), the mode's head, eyes and mouth (m: an
+// unknown mode is neutral, an unknown kind stands still). holdPose writes absolute joint targets into p, as
+// display_pose.js does (person.js smooths them), and says how the body is carried; holdGroup turns the whole figure where
+// a pose needs it (on its side in the cradle, reclined in the sling) from entities.js, like the Display Stand's tilt, and
+// puts it back when the hold ends.
 //
 // Sign conventions (person.js; the model faces -z): shLZ < 0 / shRZ > 0 spread the arms out, shLX / shRX > 0 swing them
 // forward, shLY < 0 / shRY > 0 turn them in across the body, el > 0 bends the elbows, hipLX / hipRX > 0 swing the thighs
@@ -65,8 +66,23 @@ export const MODES = {
 };
 const NEUTRAL = { lids: 1 };
 
-// how much of the mode's head a pose allows (the halo holds the head back on the memory loom, the plate on the organ)
-const HEAD = { memory: 0.25, organ: 0.35, berth: 0.6, cradle: 0.4, sling: 0.6 };
+// how much of the mode's head a pose allows (the halo holds the head back on the memory loom, the plate on the organ; the
+// resonator plate resting at her jaw keeps the echo's head about level)
+const HEAD = { memory: 0.25, organ: 0.35, berth: 0.6, cradle: 0.4, sling: 0.6, echo: 0.5 };
+
+// The Echo Cistern's low bone bench (audit A1, decisions: the Echo seated): its top this far above her soles, in metres.
+// Her place is the server's (Kind.body_at: upright on the anchor's carpet), so devices.js draws the bench's top this high
+// over that place, and the echo case below seats her on it - her own legs solved so that her soles rest on the floor
+// whatever her height (a person's legs are short for her height here: at 0.2 m her thighs lie about level).
+export const ECHO_SEAT = 0.2;
+// The echo's face: what her own feelings show, but never a mouth held open - her mouth moves only when she speaks (the
+// talking frames). An expression whose mouth stands open has a closed-mouthed one in its stead.
+const SHUT = { surprised: 'curious', scared: 'worried', humming: 'uneasy', crying: 'sad', happy: 'content', playful: 'content' };
+const QUIET_FACE = ['neutral', 0];
+function shutFace(x) {
+  if (!Array.isArray(x) || typeof x[0] !== 'string') return QUIET_FACE;
+  return has(SHUT, x[0]) ? [SHUT[x[0]], x[1]] : x;
+}
 
 // standing, legs straight and together
 function stand(p) {
@@ -77,6 +93,17 @@ function stand(p) {
 function seat(p, B, o, px) {
   o.hipsY = px(0.04) + B.legD * 0.3;
   p.hipLX = 1.5; p.hipRX = 1.5; p.knL = -1.45; p.knR = -1.45; p.anL = 0; p.anR = 0; p.hipLZ = 0.02; p.hipRZ = -0.02;
+  p.pelvisY = 0; p.pelvisZ = 0; p.spineZ = 0; p.chestY = 0; p.chestZ = 0;
+}
+// seated on a seat `h` metres above her soles, where her place is the floor: the hips raised onto the seat, the shins a
+// little forward of upright and the thighs solved for her own legs so that the soles rest on the floor (thighs from 1.21
+// to 1.93 rad; legs too short for the seat let the feet hang a little, never sink into the floor)
+function seatLow(p, B, o, px, h) {
+  o.hipsY = px(h + 0.04) + B.legD * 0.3;
+  const sh = 0.12, T = B.thighLen, L = B.shinLen;
+  const a = Math.acos(Math.max(-0.35, Math.min(0.35, (o.hipsY - L * Math.cos(sh)) / T)));
+  const s2 = Math.acos(Math.max(-1, Math.min(1, (o.hipsY - T * Math.cos(a)) / L)));
+  p.hipLX = a; p.hipRX = a; p.knL = s2 - a; p.knR = s2 - a; p.anL = 0; p.anR = 0; p.hipLZ = 0.02; p.hipRZ = -0.02;
   p.pelvisY = 0; p.pelvisZ = 0; p.spineZ = 0; p.chestY = 0; p.chestZ = 0;
 }
 // arms hanging at the sides, a little out (a: how far)
@@ -210,13 +237,19 @@ export function holdPose(m, p, s, hold, dt) {
       break;
     }
     case 'echo': {
-      // kneeling under the bell, hands on the thighs, the head raised; the mouth open when it makes her speak
-      p.hipLX = 0.05; p.hipRX = 0.05; p.knL = -1.62; p.knR = -1.62; p.anL = 0.6; p.anR = 0.6; p.hipLZ = -0.03; p.hipRZ = 0.03;
-      p.shLX = 0.35; p.shRX = 0.35; p.shLY = 0; p.shRY = 0; p.shLZ = -0.12; p.shRZ = 0.12; p.elL = 0.45; p.elR = 0.45;
-      p.pelvisY = 0; p.pelvisZ = 0; p.spineZ = 0; p.chestY = 0; p.spineX += 0.02;
-      p.headX = (p.headX || 0) - 0.3;
-      if (hold.m === 'speak') { o.talk = 1; o.expr = ['surprised', 0.7]; }
-      o.follow = true;
+      // seated upright on the low bone bench under the bell: the feet flat on the floor, the knees together, the hands
+      // in her lap, the head about level (the resonator plate resting at the side of her jaw: devices.js). Fighting the
+      // bell her hands clench in her lap in turn; worn out she slumps a little forward. Her mouth moves only when she
+      // speaks - the mode's talk (made to speak, pleading, calling) - and her face is never held open (shutFace)
+      seatLow(p, B, o, px, ECHO_SEAT);
+      p.shLX = 0.42; p.shRX = 0.42; p.shLY = -0.3; p.shRY = 0.3; p.shLZ = -0.06; p.shRZ = 0.06; p.elL = 0.78; p.elR = 0.78;
+      const w = Math.sin(t * 2.3 + ph);
+      p.elL += sg * 0.2 * Math.max(0, w); p.elR += sg * 0.2 * Math.max(0, -w);
+      p.shLX += sg * 0.05 * w; p.shRX -= sg * 0.05 * w;
+      p.spineX -= sa * 0.1; p.chestX -= sa * 0.08;
+      p.headX = (p.headX || 0) + sa * 0.15;
+      o.look = false;
+      o.expr = shutFace(s && s.expr);
       break;
     }
     case 'beam': {

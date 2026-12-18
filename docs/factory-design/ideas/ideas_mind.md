@@ -24,79 +24,11 @@
 
 ## 1. The Dread Alembic
 
-**Alien name.** Ssaeveth-Ohm ("the still of quickened blood")
-
-**Lens.** Mind and nerves - fear chemistry (adrenaline, noradrenaline, cortisol) distilled
-
-**Purpose.** The Hollow's nerves are numb; human fear-salts are the one spur their tissue and their crowned stock answer to. The Alembic frightens a woman in measured cycles and distils the fear-salts from a trickle of her tissue fluid into dread ichor: a spur for the hive's walkers and workers, and a war-draught for Reapers going out on raids.
-
-**Inputs.** Power 0.02 per occupant. One adult captive, best fresh (med.frayed under 0.3) and anxious (high neuroticism), or one whose dread motif the Oneiric Weir has read (taken.dread: x1.4). Her own voice, kept by the Echo Cistern, for the whisper beat.
-
-**Outputs.** Ichor into a 24-dram glass retort: 3 drams a game hour at a mean adrenaline of 0.5 (linear above 0.2), x1.4 on her motif, x0.85 for each repeat of the same stimulus (habituation, the mind's own _habit). A Wright decants 10-dram phials into the vaults (hive.ichor). A phial in a dynamo walker's or loom worker's spur socket: a stimulant effect 0.4 for 4 game hours (her energy drain -24%, the wheel +15%); in a Reaper's forearm socket before a raid: pace x1.12 and conceal +0.1 for that night.
-
-**Hold.** Seated upright, 1 slot: a high-backed bone chair on a low round dais; wrists in chitin cuffs on the armrests, ankles cuffed at the chair's foot; a ribbed membrane cowl hangs from a crane arm over head and shoulders, open at the face; two hair-fine glass cannulas in the inner forearms (microdialysis: 3 ml a game hour drawn and returned; pinpricks that heal in a day).
-
-**Body.** Per game hour of a working cycle: 4-6 dread beats, each adrenaline +0.3 (the body sheds 0.02 a clock second, so it rides 0.3-0.6), HR 105-140; mind.stress +0.08 (cap 0.85); energy -0.05 on top of the body's own; thirst +0.03; med.frayed +0.06 (cap 0.6). Safeties: no beat while HR is over 150, consciousness under 0.6, or fear at 0.95 held for 20 s (the cowl turns amber: 60 s of warm rest); a session is 3 game hours, then 1 of rest; the Cantor rotates her to a Hush Cradle at frayed 0.55. Recovery: frayed -0.2 a game day outside, -0.6 in a cradle; while it lasts every fright lands x(1 + frayed) and she sleeps badly.
-
-**Mind.** Near-dark; at uneven intervals the six watchers turn their eyeless heads to her one by one, the dais drops 5 cm, a cold draught, footsteps circle and stop behind her, her own name whispered in her own stolen voice, and her motif (a film of cold water across the dais - never above the ankles; the cowl closing to a slit; the lamps dying one by one). Events: dread_beat (fear +0.15-0.3), name_whisper (fear, anger), motif (fear +0.35 and a memory the first time), cycle_rest (relief, a little hope). Modes: brace (counting the beats), panic, freeze, pray, steel, numb, despair. Will - ah.steel (willpower x courage): she names each thing aloud ("bone on a stick, only bone") and each beat lands up to half as hard; numb comes by itself as she habituates. She talks to the woman in the next chamber through the grate ("They're puppets. They can't touch you.") - a captive told the trick finds her steel sooner, so the trick spreads.
-
-**Machine look.** A round chamber 5x5x4 of veined flesh walls. Around the dais six watchers: long necks of jointed vertebrae ending in polished, eyeless bone heads capped with black chitin. Over the chair the alembic proper: a glass retort 1x3 blocks in a cage of black ribs; translucent coils climb from the cannulas through a condenser of chitin fins beaded with cold into the retort, where the ichor gathers amber and oily with a faint green line at the meniscus. The cowl is ribbed like a bat's wing.
-
-**Animation.** Watchers turn one at a time (a slow ease, then a sudden last 10 degrees) and recoil; the dais jolts down 5 cm and creeps back; the cowl's ribs flex; the condenser drips; the retort's level follows the stored ichor; the floor glows with her pulse (2 Hz at most). Her: fast breathing, a flinch at every beat (shoulders up, head snapping to the watcher), darting eyes; steel - staring ahead, jaw set, lips moving; freeze - breath held, motionless; numb - slack and dull.
-
-**Aliens.** The Cantor sends fresh, anxious intake while hive.ichor is under its want (the want rises with planned raids and with walkers flagging on the wheel) and rotates her at frayed 0.55, or when her yield per cycle has fallen under a third of her first - "Her fear is spent. Another." Keepers fetch and seat her. Wright jobs (x(0.6 + 0.6 tend)): decant a retort over 10 drams 1.0, reseat a cannula she has pulled 0.9, seal a leaking condenser 1.3. A Drone carries phials to the vaults, or straight to a walker whose energy is low. A Reaper sent on a raid that passes within 30 blocks stops to seat a phial in its forearm.
-
-**Player controls.** Panel "Dread Alembic". Readouts: a live heart trace with an adrenaline line; fear and frayed meters (the 0.55 rotation mark drawn); the cycle ring (beat or rest, a countdown to the next beat and its kind: watchers, drop, draught, footsteps, whisper, motif); the retort gauge (drams/24); a yield-per-cycle sparkline showing her habituation; the safety lamp with its HR and consciousness limits. Dials that only lower: Damp the watchers (stimulus 100% -> 0%, live), Chamber light (lit: beats lose 60%), Hold the cycle (frozen in the amber rest). Sequence Draw a phial: close the return valve -> open the retort tap (drains 10 drams over 4 s) -> seal: a Dread Tincture (a stimulant: clears sedation and grogginess, energy +0.25, stamina full - wakes a groggy captive from a cradle, berth or siphon so she can walk out with you). Sabotage: Crack the condenser (the ichor spoils, the device stops; a Wright job; alarm +0.03), Foul the motif (her next 3 cycles use plain stimuli: half the yield). Release (armed by a second click): withdraw the left cannula, then the right (a 1.5 s hold each) -> unlock the cuffs -> lift the cowl; out of order it refuses with the reason. The cuff lock is a three-glyph ring matching the hive mark on her left hand (shown in the panel), or a hive sigil opens it at once.
-
-**Events.** Condenser leak (a power surge, wear, sabotage): dread fog - everyone within 6 blocks (captives, people, the player) adrenaline +0.2 and fear +0.15 for 60 s; neighbours panic; alarm +0.03. A watcher jams turned toward her: the safety rest fires after 20 s. Power under 0.15: the chamber goes black (a spike of fear), the cannulas withdraw by themselves and the cowl lifts; at 0.05 power_fail opens the cuffs and she is loose. Steel held long: the yield sinks and the hive moves her on what it measured. A dosed Reaper seen in town runs "like nothing human" - the town watch's terror.
-
-**Synergy.** Oneiric Weir (dread motif x1.4); Echo Cistern (her voice for the whisper); Lumen Dynamo and Labor Loom (spur phials); the Reapers' raids (war-draught); Hush Cradle (frayed recovers); Reflex Harp (shares frayed - frayed nerves startle sharper); Pacemaker Bellows (conflict: fear carries through walls, so the Alembic belongs on the Loud Deck); Sieve of Intent (flags steel); Witness Pillars (a frayed pillar-woman flickers more). The Tincture is the player's way to rouse captives from the Berth, the Cradle, the Night-Tide Siphon or the Lethe Sluice.
-
-**Sound.** Dry clicking vertebrae as a watcher turns; the dais's heavy thud with a metallic ring; a low moaning draught; footsteps on grate that stop; a whisper in her own voice; the tick-tick of drops into glass; a wet glassy gurgle at the tap; her quickened breath.
-
-**Placement.** The Loud Deck, far from the Quiet Deck: a ring of 4-6 chambers off a circular corridor, each 5x5x4 behind a double seal-door with a flesh baffle between; the retorts rise through the ceiling into a decanting gallery above where the Wrights work.
-
-**Complexity.** Medium - a body tick with beats and safeties, a stimulus schedule that uses the mind's own habituation, a hive store with two consumers (a spur effect, a raid modifier) and a player item.
-
-**Why build it.** Fear as a crop is the factory logic at its starkest, and its loops are the richest in the lens: habituation makes the hive hungry for fresh captives (more missions, more alert towns), its noise disturbs the quiet devices (layout matters), and the player gets a real rescue tool out of it.
+*Not kept* (#17; selection section 9) - dropped at the content boundary: it makes distress on purpose its product (induced terror). Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ## 2. The Oneiric Weir
 
-**Alien name.** Nyrouth-Iru ("where the sleepers see")
-
-**Lens.** Mind - dreams and REM sleep
-
-**Purpose.** The Hollow do not dream. Reading a captive's REM sleep, the hive learns what each woman fears most and longs for most (her dread and want motifs) and keeps her dreams as glass. The motifs tune the Dread Alembic and the Lamp of Wanting and tell the Cantor where her mind will serve best. Its coupled pods cross-read two sleepers - and make them dream each other's dreams.
-
-**Inputs.** Power 0.015 per pod. Captives in pairs (the unprofiled first: fresh intake after the Maw and the Memory Loom, and anyone whose motif proved wrong). A sweet vapour like the Hush Cradle's, weaker.
-
-**Outputs.** Per 1.5 game hours of REM, a profile on her taken record: taken.dread (water, dark, enclosed, falling, fire, pursued, forgotten, alone) and taken.want (a person - a kin id -, home, a loved place, an act: a meal, a song, the sea), read from her memories' strongest valences and her temperament; an aptitude hint for the Cantor; a dream bead per session into the oneiric library beside the Memory Loom's archive (six beads of one woman make a rich motif: x1.6 instead of x1.4). Coupling: each sleeper learns the other's first name, town and one memory (relationship like +0.25, trust +0.2, tag dream_sister).
-
-**Hold.** Lying supine, arms at the sides, 2 slots per weir: two open half-pods head to head; a cataract-coloured veil-membrane drawn over each pod to the shoulders (the face clear); a crescent of soft resin under the back of the head reads her; a breathing mist at the face.
-
-**Body.** Sedation 0.55 kept on (asleep: consciousness about 0.35); held in REM-rich cycles she rests badly: energy +0.06 a game hour (true sleep gives +0.14); med.unrest +0.05 a game hour (cap 0.5); fed by the mist. On waking: groggy (sedation 0.3 for 60-120 s) and dream residue (hallucination 0.12 for 2-3 minutes - shapes at the edge of sight). Safeties: a nightmare past fear 0.7 eases the veil and lets her surface for 30 s (it wants dreams, not terror); a session at most 3 game hours, one a game day; unrest 0.5 sends her to a cradle, where she sleeps truly (unrest -0.6 a game day there, -0.4 outside).
-
-**Mind.** Modes: dream (calm, murmuring), nightmare (muffled cries, the veil trembling), lucid, sleep_talk, wake_gasp, groggy. Events: dream_home (longing, sadness, a warm memory), dream_sister (she meets the other sleeper inside the dream: affection, trust, hope - "I'm not alone"), nightmare (fear +0.2), profiled (on waking she knows something went through her dreams: intrusion, guilt), residue. Will - ah.lucid (willpower + curiosity): she knows she dreams, steers the dream and feeds the weir false motifs (it learns fire when she fears water), or calls to her sister inside it; a lucid dreamer can leave a message in her sister's dream ("When they open the pods, run left") - passed between two women who have never been awake together. Dream sisters who later meet in a pen or loose seek each other out (comfort, plans).
-
-**Machine look.** A long low weir of pale bone (4x2 blocks a pair), like the fused vertebrae of something enormous lying on its side; the pods ribbed half-shells of milky resin lined with soft membrane under cataract veils; over them an arch of glassy filaments from one crescent to the other, where smoky images drift - doors opening onto water, faces that change - and at its end a small reliquary where dream beads form, pearls of smoky glass.
-
-**Animation.** Filaments ripple in slow waves and shimmer fast in REM bursts (3-8 s); veils rise and fall with her breath; images slide along the arch from one pod to the other (coupling); the bead in the reliquary swells. Her: slow deep breathing, eyes moving under closed lids (a small flick of the head), fingers twitching; nightmare - hands clench, head turns; lucid - very still, a faint frown or smile; wake_gasp - a sharp lift of the shoulders.
-
-**Aliens.** The Cantor sends the unprofiled, re-profiles a woman whose motif failed (from the Alembic's or the Lamp's yield on her) and uses the profile to sort minds: the fearful to the Alembic, the longing to the Lamp, the calm to the Pacemaker, the lucid to the Lattice or the Lathe. Keepers carry sleepers in from cradles when they can (no struggle). Wrights collect beads (0.6) and restring a filament torn by a nightmare (1.0).
-
-**Player controls.** Panel "Oneiric Weir". Readouts: a scrolling hypnogram (light, deep, REM), REM density, a nightmare meter, the dream window (the drifting images in words and icons: "a door, the sea, a woman's face - 'Mother'"), the forming motif cards with confidence bars, unrest, the coupling link between the pair. Controls: Smooth the dream (lowers the nightmare-ease threshold - down only), Uncouple (no shared dreams, no cross-reading), Wake her gently (lift the veil -> clear the mist -> release the crescent: she wakes without the gasp), Whisper into the dream (choose: "Help is coming", "Hold on", "Remember your name", "The ramp, when the lights die" - she wakes with it as a memory, hope +0.2, and her coupled sister hears it too), Smudge the motif (sabotage: a wrong motif recorded - the Alembic and the Lamp get x0.6 from her), Take a bead (the reliquary opens: a Dream Bead; given back to its dreamer she remembers the dream's comfort - grief down, hope up). Release: two latches at the shell's rim.
-
-**Events.** Nightmare cascade (coupled nightmares feed each other: both wake gasping, filaments tear - a Wright job). A screech, an Alembic leak or a Pacemaker stutter wakes the ward (why it must be quiet). Power loss: the vapour stops; both wake in the half-dark under loose veils and can climb out. A lucid captive's false motifs make the Alembic and the Lamp fail on her: the Cantor re-profiles her and stops trusting the weir's reading of her.
-
-**Synergy.** Dread Alembic (dread motif); Lamp of Wanting (want motif); Memory Loom (the memories dreamed; the library); Hush Cradle (sedation, unrest); the Cantor's aptitude sort; Murmur Conduit (a calm voice deepens sleep: more REM); Night-Tide Siphon (the same ward: REM here, slow-wave there - one sleeper serves one at a time); Mind's-Eye Lathe and Reckoning Lattice (lucid dreamers chosen).
-
-**Sound.** The slow wet breathing of the veils; glassy, out-of-tune chimes as images slide along the filaments; muffled sleep-talk; the hiss of the mist; a soft click as a bead drops into the reliquary.
-
-**Placement.** The Dream Ward on the Quiet Deck beside the Hush Cradles: rows of weirs head to head in a long, low, dim hall (4x2 each plus a 1-block aisle), thick flesh walls to damp sound.
-
-**Complexity.** Medium-high - a sleep state, a profile from memories and temperament, coupling bonds and planted messages, beads, the motif multipliers, a nightmare safety; the browser reuses the Memory Loom's image cloud.
-
-**Why build it.** The hive becomes personal - it knows each woman's fears and longings - and the emotional harvesters gain their logic; coupling grows friendships and secret messages between women who have never met awake.
+*Not kept* (#18; selection section 9) - dropped for scope: its consumers are gone, and dream-reading under sedation has no product. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ## 3. The Witness Pillars
 
@@ -138,41 +70,7 @@
 
 ## 4. The Auricle Well
 
-**Alien name.** Eshaal-Ulm ("the root that hears")
-
-**Lens.** Nerves - hearing: the land listened to through human ears
-
-**Purpose.** A hive lives by not being found. Its listening roots - tendrils grown out under the land for 120-240 blocks toward the towns its Seekers know - carry the earth's sounds down to a deep well where captives hear them for it: human ears understand human sounds - a name called, a bell that means curfew, armed men marching. The hive learns when searchers come near, and goes still.
-
-**Inputs.** Power 0.01 per listener. Captives (any adult; sharp hearing preferred). 6-10 root-ears grown toward the known towns.
-
-**Outputs.** hive.heard: searchers (hollow_search) with bearing and distance, armed groups (the town's hollow_watch, soldiers), bells and alerts, hooves and carts on the roads, the player within 60 blocks of the skirt. The Cantor holds lures and ships while searchers are within 120 blocks; Sentinels go to the gate when an armed group comes within 80; Seekers are sent where the roots hear least.
-
-**Hold.** Seated upright, 2 slots back to back at the bottom of the shaft; wrists cuffed on the armrests; ear-cups of soft amber resin over both ears on a padded band over the crown of the head; a small coiled horn before the mouth - the return - which the hive keeps shut.
-
-**Body.** Per game hour: head pain +0.04 (sound pressure, cap 0.3), med.tinnitus +0.05 (cap 0.5), energy -0.03, stress +0.03 (darkness and stillness otherwise). Safeties: a damper shuts any loud sound out of the cups (a screech, a ship's hum, a near bell); rotation at tinnitus 0.45; 6 game hours a session. Recovery: tinnitus -0.4 a game day.
-
-**Mind.** Darkness and the world above: wind, birds, rain on the hills, a cart, far voices - the land she was taken from. Events: heard_town (longing, grief), heard_search (a party calling a name: hope), heard_own_name (her own kin calling her: hope +0.5, grief +0.3, a memory of importance 0.95 - "my mother is calling me and I can't answer"), heard_armed (hope: "they're coming"), heard_ship (the ship going out: dread - someone else tonight). Will - ah.call_up (courage + hope - fear): she cries into the return when she hears her name or searchers; shut, the return only rattles - open, her voice rises out of the ground at the root's end. Or she hums to herself to drown it (the hive's reading weakens). Modes: listen, strain, call_up, hum, weep, doze, despair. The two back to back talk in the dark: what they heard, whose town it was.
-
-**Machine look.** A vertical shaft 3x3 from the deepest deck to just under the surface at the hive's edge, its walls a spiral of bone ribs like the inside of a great ear (a cochlea); at the bottom a twin throne of chitin back to back; fibrous root-cables sheathed in flesh enter from every side and feed the cups; at the top the auricle - a flared fan of membrane and bone just under the ground; the return a coiled bone trumpet with a chitin valve.
-
-**Animation.** The auricle's membrane trembles with sound; the spiral ribs ripple in sequence from top to bottom as a sound arrives (a wave of light running down the cochlea to the cups); the roots pulse faint green as they carry; the valve flutters when she cries. Her: head tilted, very still, eyes closed or open in the dark; lips moving at a name; call_up - leaning to the horn, shouting (muffled); hum - rocking slightly.
-
-**Aliens.** The Cantor reads the well and acts on what it hears (missions held, the gate guarded, Seekers aimed). Wrights: seal the return after it rattles (1.1), regrow a root cut by a plough, a spade or the player (0.7 - out at night: a true form seen in the fields, the town watch's terror), clear the cups. Keepers rotate the listeners.
-
-**Player controls.** Panel "Auricle Well". Readouts: a compass map of the roots, each root-end lit by what it hears now (voices, steps, bells, hooves, the ship); a scrolling transcript of what she understands ("a woman calling 'Mara!' - north root, 190 blocks", "bells, two, slow: curfew"); tinnitus and head-pain meters; the damper; the return (shut, rattling, open). Controls: Raise the damper (she hears less; so does the hive), Listen (you hear a root's sounds through the panel), Open the return (unlatch the chitin valve -> turn the coil key three quarter-turns, each while the valve's light is lit, a timing lock -> open: her next cry rises at the root-end nearest the searchers, who hear a voice under the ground - town-watch evidence and a bearing toward the hive), Let her speak to them (with the return open and searchers on a root she calls her name and "under the hill!" - the town learns she is alive and roughly where), Cut a root (sabotage: that bearing goes deaf). Release: lift the band -> ease off the cups one at a time -> open the cuffs.
-
-**Events.** A root cut (farming, digging, the player); a thunderstorm floods the roots with noise (her head pain up, the hive deaf a while); her cry through a faulty return reaches searchers; power loss (silence and darkness; power_fail opens the cuffs).
-
-**Synergy.** The town watch (searchers, curfew, a new evidence kind: a voice under the earth); the Cantor's missions; Seekers; Sentinels; Witness Pillars (eyes inside, ears outside); Lexicon Well (a richer lexicon, a clearer transcript); Echo Cistern (a kept voice can be sent up a root at dusk - "Mother?" from under a hill - a lure no Mask has to walk to).
-
-**Sound.** In the well a deep slow rushing like blood in the ears, then faint filtered sounds from far above (birds, voices, bells); the cochlea's ribs ticking in sequence; the return's rattle; at a root-end above ground, a faint muffled voice out of the earth.
-
-**Placement.** A lined vertical shaft at the hive's edge on the towns' side, 3x3, from the deepest deck to local -4 (never open to the sky), with a listening chamber at its foot; root-ends far outside show as pale root knuckles breaking the ground - clues to a hive for observant players.
-
-**Complexity.** High - hearing beyond the active world (the town watch's searchers and a coarse hearing model for out-of-world sounds), a new evidence kind, root-ends as places.
-
-**Why build it.** It gives the hive cunning - it hides when searched for - and gives captives and the player a line to the outside: a woman's voice rising out of the earth to her own searching mother.
+*Not kept* (#20; selection section 9) - dropped for scope: a costly hearing system; the Cantor reads measured state. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ## 5. The Reckoning Lattice
 
@@ -214,117 +112,15 @@
 
 ## 6. The Lamp of Wanting
 
-**Alien name.** Voahssa-Nai ("the light that pulls")
-
-**Lens.** Feeling - hope
-
-**Purpose.** Lumen made in hope burns bright - purer and hotter than a walker's dull lumen. The Lamp shows a woman a vision of home through a window of membrane, drinks the surge of hope it raises, then takes the vision away, again and again. Bright lumen carries the harrow-ships past the Choir's reach.
-
-**Inputs.** Power 0.01. A captive with strong ties (kin, a home she longs for; her want motif from the Oneiric Weir x1.4, else the Memory Loom's home and kin images).
-
-**Outputs.** Bright lumen: 1 unit per 3 reveals that lift her hope over 0.4 (a reveal every 20-30 clock s: about 0.7 a game hour), held in the lamp's bulb (6 at most) and piped to the pad's reservoir (hive.bright, 20 at most). A launch burns 2 bright per 400 blocks past range_of, so a lamp gallery lets a ship reach towns beyond the hive's reach; surplus becomes ordinary lumen 1:1.
-
-**Hold.** Seated upright, 1 slot, in a high-backed bone chair facing the window (an oval membrane 2x3 in a frame of ribs); wrists cuffed on the armrests; two hope reeds - thin glass filaments - resting on her temples from a halo-arm behind the chair.
-
-**Body.** Light on the body: energy -0.02 a game hour, stress +0.03. The harm is in the rhythm: each reveal hope +0.3, joy +0.1; each withdrawal sadness +0.15, grief +0.05; med.wane +0.05 a game hour (hope worn thin, cap 0.6): while it lasts every hope she feels from anything is damped x(1 - 0.5 wane). Safeties: no reveal while sadness is over 0.8 (despair is useless to it) or at wane 0.6 (rotation); 3 game hours a session. Recovery: wane -0.25 a game day; any real hope (a rescuer, kin seen free) clears 0.1 at once.
-
-**Mind.** Her street at dusk, her door, a lamp in her window, a silhouette - her mother, her sister - and it fades. Events: reveal (hope, longing; she leans forward), withdraw (sadness - "no, bring it back!"), knows_false (after a few cycles she knows it's a trick: anger - and she hopes anyway), real_hope (a rescuer in sight: hope +0.5, and the lamp flares). Will - ah.unhope: she looks away, shuts her eyes, refuses to hope (willpower; the proud and the cynical) - the yield falls but she sinks; ah.hide_hope: when a rescuer comes she smothers her hope so the lamp won't flare and betray him (self_control x willpower; agonizing). Modes: gaze, reach (straining forward), unhope, hide_hope, weep, despair. She tells the woman at the next lamp: "Don't look at it. It isn't your mother. It's a lamp."
-
-**Machine look.** A gallery of tall chairs facing windows like a row of confessionals turned inside out; each window an oval of stretched, faintly veined membrane in fused ribs, glowing warm amber from behind when it shows - the only warm light in the hive; behind each chair a bone halo-arm; above, a glass hope-bulb filling with hot white-gold light; conduits carry that light along the ceiling to the pad - a white-gold line through a hive of green.
-
-**Animation.** The window brightens slowly into a blurred warm scene (a doorway, a lit window, a figure), holds 6-12 s, fades; the bulb pulses brighter at each reveal and light runs off along the conduit; the reeds tremble. Her: leaning toward the window, breath held, lips parting; at the withdrawal slumping back, head down; unhope - face turned aside, eyes shut; reach - straining forward against the cuffs; hide_hope - rigid, staring at the floor, trembling.
-
-**Aliens.** The Cantor sends women with strong ties and rotates those whose hope has worn thin - "Her light is dim. Another." A Pilot checks the reservoir before a long flight (stands at the bulb 5 s). A Drone carries bright cells to the pad if the conduit is broken. A flare (hope over 0.5 without a reveal) is read by the Cantor as "something comes": a weak alarm at the gallery (a Sentinel converges six times in ten).
-
-**Player controls.** Panel "Lamp of Wanting". Readouts: the window's scene in words ("her mother at the bakery door, Eastford, dusk"); a hope trace (its rise and fall each cycle); the wane meter; the bulb (bright/6) and the pad's reservoir (bright/20) with what it means ("enough for the ship to reach Westmarch, 640 blocks"); the flare warning ("her hope will flare if she sees you - the lamp will tell the hive"). Controls: Close the window (no reveals), Leave it lit (the reeds are lifted first; the scene stays and never withdraws - she can look as long as she likes, and nothing is taken), Damp the flare (insulate the reeds: her real hope won't flare for 5 game minutes - approach unseen), Drain the bulb (close the conduit valve -> cup the bulb -> release: a Bright Cell, a lumen cell that lights a warm lantern; near captives it eases fear), Crack the reservoir (at the pad side: bright to 0, the ships' extra range gone). Release: lift the reeds -> open the cuffs.
-
-**Events.** Reed failure (the window flickers, nothing is drawn); a flare cascade - a rescuer walking down the gallery makes every lamp flare and tells the hive exactly where he is, unless the women hide their hope or the player damps the flares; a conduit leak (white-gold light spraying, warmth); power loss (windows dark; power_fail opens the cuffs).
-
-**Synergy.** Oneiric Weir (want motif); Memory Loom (home and kin images); Echo Cistern (her name in her mother's kept voice with the scene); harrow-ships (range past reach); Choir Organ (reach - the lamps extend what the chord cannot); the alarm (flares); Witness Pillars (the other tell); Hush Cradle (recovery); the gallery (the lamp-gallery is the hive's other display of women).
-
-**Sound.** A soft rising warm chord - the only warm sound in the hive - as the window blooms, a long falling glissando as it fades; the hiss of the bulb filling; her breath catching; a quiet sob.
-
-**Placement.** The Flight Deck just under the pad: a gallery of 4-8 lamps (2x3 each, 4 high) along a corridor to the bright reservoir under the pad; white-gold conduits up through the ceiling to the ship's dock.
-
-**Complexity.** Medium - an emotion-paced cycle, a hive store, a range term in ufo.range_of, a flare read by the alarm.
-
-**Why build it.** The cruellest loop in the hive with a plain factory logic - her longing for home carries the ship to the next woman - plus a stealth mechanic (flares) and an agonizing choice (hide your hope).
+*Not kept* (#22; selection section 9) - dropped at the content boundary: it makes distress on purpose its product (hope shown and withdrawn); ship range comes from reach and lumen. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ## 7. The Will Forge
 
-**Alien name.** Morehhrax-Seth ("the anvil of wills")
-
-**Lens.** Mind - courage and will; minds pushing back
-
-**Purpose.** A Thrall Crown is grown blank; before it can hold a will it must learn the shape of one. The Forge sets a blank on a strong-willed captive and lets her fight it for hours; every urge she refuses teaches it how refusal feels. A tempered crown then holds a worker in the looms or on the wheel without breaking.
-
-**Inputs.** Power 0.03. A captive (the Cantor prefers high willpower, courage and pride - the ones whose crowns broke). A crown blank grown from 2 chitin plates and 1 neural silk (Labor Loom); 1 lumen per crown.
-
-**Outputs.** Tempered crowns into hive.crowns with a quality q of 0.15-0.4 (by the temper reached and her will): on a worker it clamps on at g0 0.85 + 0.25q and her will grows against it x(1 - q) (holds.py: breakthroughs come later, the crown slips less); untempered crowns are today's (q 0). Spares go to the vaults as thrall_crown.
-
-**Hold.** Standing upright, 1 slot, her back to a tall ribbed column (the anvil); wrists cuffed at her sides, ankles cuffed, a padded collar-rest; the blank lowered onto her head by a crane-arm; above, a pivoting cistern of dark quench-fluid.
-
-**Body.** The blank asks; it never pulses or punishes. Each urge she refuses costs effort: per game hour of fighting, energy -0.05, head pain +0.08 (cap 0.45), med.strain +0.05; yielding costs nothing bodily. Temper +0.2 a game hour x her resistance (0..1); a crown is done at 1.0. Safeties: the blank goes quiet for a game hour at head pain 0.45 or energy 0.2; 6 game hours a session at most, then it is quenched as it is or set aside. Recovery as strain.
-
-**Mind.** The crown speaks without words: lift your hand, turn your head, close your eyes, take a step, clench your fist - each urge pulls like a hook. Events: command (fear, anger), refused (pride, effort), yielded (shame, a guilty relief), quench (the crown lifted and plunged hissing into the cistern - it will sit on someone else's head: guilt, dread), understood (she grasps it: the harder she fights, the better the crown). The dilemma is hers: the proud and stubborn fight anyway (ah.fight), the clever yield on purpose to spoil the temper (ah.yield: intellect + calm + willpower overcoming pride), the anxious waver. Modes: fight, yield, tremble, endure, despair, tell. Knowledge spreads: a woman who understood tells the next ("Don't fight it. It's learning you."), and over the days the hive's yield falls.
-
-**Machine look.** A column 1x1, 5 high, of fused vertebrae and black chitin ridged like a whetstone; the crane a jointed bone limb ending in a ring of claws that holds the blank - a pale, half-grown crown, its tines soft and faintly lilac where it listens; the quench cistern a bulb of dark glass full of viscous black fluid with green motes; beside it a rack of finished crowns on bone spikes, each tempered one veined with a faint pattern - the fingerprint of the will it learned.
-
-**Animation.** The tines flex and glow at each command; a ripple of light circles the blank at each refusal; the tines darken and harden at temper milestones; at the quench the crane lifts, swings and plunges the crown (a hiss, a plume of vapour) and racks it. Her: at a command an involuntary start of the motion (a hand twitching up a few centimetres) held back - trembling arm, clenched fist, gritted teeth (fight); yield - the hand rising slowly, smoothly, puppet-like, eyes wet; head turns forced or resisted.
-
-**Aliens.** The Cantor sends the strong-willed it learns of from the looms' and the wheel's breakthroughs ("her will broke two crowns: forge her") and stops sending those whose temper stays flat; when yields sink across many women it keeps the tellers apart from new intake (from what it measures). A Wright quenches finished crowns (1.0) and carries them to the looms' and the dynamo's racks; a Keeper rotates.
-
-**Player controls.** Panel "Will Forge". Readouts: the blank's temper (0 -> 1) with the quality it would give; her will meter (her push over the last minute); the command log ("lift your right hand - refused"); head pain and energy with the ease marks; the crown rack (tempered crowns held and their quality). Controls: Ease the crown (the blank goes quiet: she rests), Quench early (swing the crane -> align the crown over the cistern, a slider onto the marked angle -> drop: it hardens at its present temper; under 0.6 it is brittle and cracks at the first breakthrough of whoever wears it - her crown falls off), Shatter the rack (sabotage: the tempered crowns crack, quality 0), Take a crown (an inert Thrall Crown, valuable; or the unfinished blank). Release: lift the blank with the crane (its glyph lock, or a hive sigil) -> open the ankle cuffs -> the wrist cuffs.
-
-**Events.** A blank cracks under a very strong will (she wins; the forge stops for a Wright); a quench-vapour leak (a sharp chemical smell: coughing for anyone near); power loss (the blank goes dead; power_fail opens the cuffs); tempered crowns at work - in the looms crowned women strain longer before a breakthrough, and the player sees it.
-
-**Synergy.** Labor Loom and Lumen Dynamo (crowned workers; neural silk); holds.py (crown grip and breakthroughs); Sieve of Intent (flags the deliberate yielders as clever); Reckoning Lattice and Mind's-Eye Lathe (where the hive sends a clever yielder next); Murmur Conduit (the tellers' knowledge spreads); Dread Alembic (its opposite: fear harvested there, will here).
-
-**Sound.** A low whispering chord in the crown at each command; the creak of cuffs as she strains; a violent hiss and boil at the quench; crowns clinking onto bone spikes.
-
-**Placement.** The Forge alcove off the Labor Hall, by the looms and the dynamo wheels where the crowns are worn; 3x3 footprint, 5 high, the rack beside.
-
-**Complexity.** Medium - a temper driven by the mind's own resistance, a crown quality read where holds.py clamps a crown on and grows her will.
-
-**Why build it.** A mind-driven dilemma that makes each woman's temperament matter, and a real race between captives' spreading knowledge and the hive's countermeasures.
+*Not kept* (#23; selection section 9) - dropped at the content boundary: it makes distress on purpose its product (a will worn down against a crown); crowns come from a Wright's job with loom parts. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ## 8. The Lethe Sluice
 
-**Alien name.** Ulovann-Rau ("the washing water")
-
-**Lens.** Mind - memory erased: forgetting as the hive's defence
-
-**Purpose.** A hive survives by not being found, and the few who escape carry the way back. The Sluice washes recent memories out of a woman - the halls she was led through, how she was taken, the way to the gate, plans she has heard - so the loose cannot find the way out and the escaped cannot lead anyone back for days. What it washes out, it keeps as beads.
-
-**Inputs.** Power 0.02. A captive: the newly taken (they saw the gate), the recaptured after an escape, pillar-women at rotation, anyone the Sieve flags with a route or a plan in mind.
-
-**Outputs.** memgap entries (the existing med.memgap, extended from names to memories by tag) for her memories tagged with the hive's places, her capture, the route to the gate and plans heard (the murmur, a dream sister) - they come back after 2-5 game days. A lethe bead per session into the reservoir, then the vaults. Secrecy: a woman with a gap over the hive's route who reaches home cannot tell where the hive is (town_watch on_back) until it returns.
-
-**Hold.** Reclined, 1 slot, on a ribbed couch; the back of her head rests in a shallow basin of warm, pale, faintly luminous fluid, like a hair-washer's basin; a sluice-crown of soft tendrils rests at her temples; wrists in loose loops at her sides.
-
-**Body.** A session of 1-1.5 game hours: sedation 0.4 (drowsy, consciousness about 0.6), energy +0.02 a game hour (lying still); afterwards head pain 0.2, nausea 0.1 and the daze (ah.dazed, as after the Memory Loom). Safeties: only memories made since her capture and tagged to the hive are washed - never her name, her people, her skills, her past; once a game day at most; never in a fever (temp over 38.5).
-
-**Mind.** Drowsy warmth and the voice of water; memories go like sand from a fist and she grasps after them. Events: washing (a memory slipping: anxiety, grief), anchored (she held one), lost_way (afterwards she doesn't know how she came here: fear, confusion), saw_bead (a bead glowing in the reservoir: "that's mine"). Will - ah.anchor (willpower, conscientiousness): she repeats one memory as a mantra and it survives (one with willpower 0.5, two at 0.8) - which one she keeps follows what she values: the way to the gate, a promise to someone, the plan, the face of the one who took her. Modes: drift, anchor (lips moving), grasp (panic at the loss), blank, weep.
-
-**Machine look.** A long couch of black chitin edged with bone ridges like a jaw; at its head an arch of curved ribs from which the sluice-crown hangs over the basin of milky light; a slow sluice-gate at the basin's lip drains the fluid through resin tubes into a reservoir - a tall glass column (1x1x3) where beads form and hang like pearls in milk.
-
-**Animation.** The basin's surface ripples in slow rings; the sluice-gate opens and closes every 8-12 s and a little light washes down into the reservoir, where a bead brightens; the tendrils sway at her temples. Her: slow breathing, heavy lids, small head turns; anchor - lips moving; grasp - a hand twitching toward her head; afterwards a blank, roaming gaze.
-
-**Aliens.** The Cantor sends the newly taken after the Maw, the recaptured (on the escape alarm), pillar-women at rotation and the Sieve's flagged; Keepers carry them. A Wright collects beads (0.7) and changes the fluid when it clouds (1.0). If word reaches the hive (its Masks, its Seekers, the Auricle Well) that a town has learned where it is, the Cantor washes more and sooner.
-
-**Player controls.** Panel "Lethe Sluice". Readouts: the washing list - each memory as a line ("the third turning after the ramp", "the face of the one who took her", "a voice in the pipes: when the lights die") - with what she anchors highlighted; the reservoir (beads: whose, how many memories); sedation. Controls: Close the sluice (nothing more is washed), Steady her anchor (this session she keeps what she chooses whatever her willpower), Take a bead (open the reservoir cap -> dip the bead while its light pulses, a timing catch -> seal: a Lethe Bead naming whose memories it holds; given back to her, that session's gaps clear at once - the way out, the capture, the plan), Cloud the fluid (sabotage: the sluice washes nothing for a game day; a Wright job). Release: lift the crown -> raise the head-rest -> help her up (groggy for 60 s).
-
-**Events.** A leaking gate (warm fluid across the floor); a strong will anchors two memories; an escaped woman remembers 2-5 days late and her town learns then - the hive's secrecy fails late; power loss (the crown stops, the basin cools; the loops open).
-
-**Synergy.** Sorting Maw (straight after intake); Memory Loom (it reads, the Sluice washes - the beads beside its archive); Sieve of Intent (flags); Murmur Conduit (plans washed); Witness Pillars (rotation); the town watch (on_back); captive_mind's escape (hollow_escape needs a remembered route); Dread Tincture (clears the grogginess afterwards).
-
-**Sound.** The lap of warm water; a slow gurgle and a click as the sluice-gate opens; a soft chime as a bead forms; her murmured mantra.
-
-**Placement.** The Washing Room at the foot of the intake ramp, just past the Sorting Maw: 2-3 couches in a low humid room (1x3 each plus an aisle), reservoir columns along the wall.
-
-**Complexity.** Medium-high - selective memory gaps by tag, an anchor choice, beads as items, a remembered-route check for escapes and for the town watch's on_back.
-
-**Why build it.** It defends the hive in a way the world feels - escaped women can't lead anyone back for days - gives each captive a choice of what to keep, and gives the player a way to hand memories back.
+*Not kept* (#24; selection section 9) - dropped at the content boundary: washing out memories is lasting harm to the mind; the hive's secrecy is the Throatways' blindness, sap doors, springs and Vigils. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ## 9. The Lexicon Well
 
@@ -366,79 +162,11 @@
 
 ## 10. The Night-Tide Siphon
 
-**Alien name.** Zhoutesh-Arath ("the drinker of sleep")
-
-**Lens.** Nerves - sleep itself (slow-wave sleep)
-
-**Purpose.** The Hollow never sleep and mend slowly. The deep slow waves of a sleeping human brain entrain their tissue: a wounded alien at a coupled rest niche mends two and a half times as fast in rhythm with a captive's deep sleep - and she wakes unrested.
-
-**Inputs.** Power 0.01. A captive (any; a tired one sinks fastest - energy under 0.5: the dynamo's spent walkers, the loom's slumped). A rest niche coupled to her husk by a vein-cord.
-
-**Outputs.** The coupled alien mends x2.5 (dev_fixtures.rest and alien_actions.mend). With nobody wounded on the cord the tide is banked: hive.tide (0..10, +1 per 2 game hours of her deep sleep); a wounded alien coming home draws a cell for +20% of every part's maximum at once.
-
-**Hold.** Curled on her side, 1 slot, in a low husk - a hammock of ribbed membrane slung half a block above the floor between bone ribs; a pad of soft resin under the neck and the back of the head reads the slow waves; the husk folds lightly round her shoulders; a sweet vapour.
-
-**Body.** Sedation 0.6 (deep sleep, consciousness about 0.25); her restoration is drawn off: energy +0.04 a game hour where rest would give +0.14; med.unrest +0.06 a game hour (cap 0.6). On waking: groggy (sedation 0.35 for 60-120 s), heavy limbs (mobility -20% for 2 minutes). Safeties: 4 game hours a session at most; below energy 0.2 the tide is reversed and she is woken; unrest 0.6 sends her to a cradle (true sleep: unrest -0.6 a game day there, -0.4 outside).
-
-**Mind.** Dreamless heaviness; a dream of water drawn out of her. Events: tide (a pull in her sleep), woke_robbed ("I slept and I'm more tired than before": sadness, anger), felt_it (she senses something alive breathing in her sleep - the coupled alien: disgust, fear), startled_awake (an alarm: fear). Will - ah.stay_awake (willpower): she fights the vapour - pinching, counting, singing under her breath - and delays the deep sleep, though it wins in the end; she can keep her neighbour awake by talking to her. Modes: sink, deep, fight_sleep, groggy, despair.
-
-**Machine look.** The Mending Hall: husks hanging low in a row like seed pods (1x2, 1.5 high), pale grey membrane ribbed with fine veins; from each a glistening vein-cord thick as a wrist runs along the floor across the hall and up into a rest niche opposite, pulsing a slow deep blue - the only blue light in the hive; the wounded aliens stand in the niches with their heads bowed into the cords' sockets.
-
-**Animation.** The cord pulses slowly (0.5-1 Hz) with her slow waves, light running from husk to niche; the husk swells and settles with her breathing; the alien's wounds glow and knit brighter with each pulse. Her: deep slow breathing, complete stillness, an occasional twitch; fight_sleep - her head jerking up as she nods; on waking slow, heavy movements, a hand to her face.
-
-**Aliens.** A wounded alien (under 0.85 health - the existing rest rule) prefers a niche coupled to a sleeper (+0.4 to HollowRest there). The Cantor sends captives to the husks when its people are hurt (from their health - so the player's fights raise the demand), the tired first; Keepers carry them. A coupled alien feels the tide snap when she is woken suddenly: it leaves its niche and looks about, sometimes walking over to the husk.
-
-**Player controls.** Panel "Night-Tide Siphon". Readouts: sleep depth (a delta-wave trace); the tide - to whom (designation, caste, health, mending rate); her energy and unrest; banked tide-cells. Controls: Sever the tide (the alien's mending falls to normal - quietly while she sleeps deep, otherwise it jolts awake), Wake her gently (lift the vapour hood -> warm the pad to the green mark -> speak her name, shown in the panel: she wakes without a jolt and the tide ebbs softly - the alien does not wake), Drain the tide-cells (sabotage: the bank discharges into the floor in a blue flash). Release: unhook the husk -> lower her -> she wakes groggy (and the coupled alien jolts).
-
-**Events.** A cord tears when an alien leaves abruptly (she gasps awake); power loss (the vapour stops; she wakes slowly); full tide-cells (the Cantor calls hurt units home early); after a fight with the player every husk fills.
-
-**Synergy.** Alien rest niches and mending (dev_fixtures.rest, alien_actions.mend); the castes' fights; Hush Cradle (unrest); Oneiric Weir (the same Quiet Deck: slow-wave here, REM there); Lumen Dynamo and Labor Loom (their spent workers sink fastest - their tiredness is a crop too); Dread Tincture (rouses her); Pacemaker Bellows (quiet).
-
-**Sound.** A very low, slow oceanic pulse, felt more than heard, with each wave; the creak of the husk; her slow breath; the alien's carapace clicking softly as it knits.
-
-**Placement.** The Mending Hall on the Quiet Deck, beside the aliens' quarters: husks along one wall, rest niches along the other, cords across the floor between (the player steps over them); 6-12 husks, 1x2 each.
-
-**Complexity.** Medium.
-
-**Why build it.** It binds captives to the aliens' survival: the player's fights change what the hive asks of captives, and severing the tide is a real tactical choice - in an eerie, quiet hall.
+*Not kept* (#26; selection section 9) - dropped for scope: she would wake unrested, and the aliens' mending is ichor's. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ## 11. The Vestibule Gyre
 
-**Alien name.** Orueirn-Oss ("the turning that knows down")
-
-**Lens.** Nerves - balance (the inner ear)
-
-**Purpose.** The harrow-ships fly by feel, and the Hollow have no inner ear. A human vestibular sense, read through resin shells over a captive's ears as she is turned in three nested rings, is the gyroscope by which a ship knows which way is down: steadier flight, a faster cruise, a beam that holds its target.
-
-**Inputs.** Power 0.03 while it turns. A captive. A ship in flight (the gyre turns only then).
-
-**Outputs.** hive.trim 0..1 while a ship flies: cruise x(1 + 0.2 trim) (up to 16.8 blocks a second), the beam lifts x(1 + 0.3 trim) faster, and once ufo.py knows weather only a trimmed ship (over 0.5) flies in a storm; with nobody in the gyre the Cantor keeps flights under 800 blocks. While she fights it (below) trim falls to 0 and the ship yaws: the beam lifts x0.7.
-
-**Hold.** Seated, slightly reclined, 1 slot, in a gimballed chair at the centre of three nested bone rings; a padded bar across the lap; wrists and ankles cuffed; the head in a padded cradle with curled amber resin shells over both ears.
-
-**Body.** While turning (flights run 1-3 game hours): nausea +0.2 a game hour (the rings slow at 0.5 and stop level for 2 minutes at 0.6 - she is never sick), dizzy moments, energy -0.03, sweat; med.vertigo +0.1 a game hour (cap 0.5): afterwards an unsteady walk (mobility -15% while vertigo is over 0.2), recovering 1.0 a game day. Safeties: pitch and roll never past 40 degrees; yaw at 6-15 degrees a second; level and still at nausea 0.6, at consciousness under 0.6, or at power under 0.15.
-
-**Mind.** The dark tilts and swings; her stomach drops; she knows a ship is out there and that somewhere a woman is rising into its light. Events: turn (dizziness, fear), tilt (gasps), level (relief), beam (the rings jolt as the beam fires: dread, guilt), storm (tossed: fear). Will: ah.fixate - she fixes her eyes on the bright glyph on the inner ring to master the nausea (its rate halves), which feeds the ship clean sense; ah.fight_turn - she shuts her eyes and rocks against the turn: her nausea worsens but the ship's sense scrambles (trim to 0, the ship yaws, the beam drifts). Her comfort or the next woman's chance: her temperament and what she has learned (the beam's jolt) decide. Modes: ride, fixate, fight_turn, sick (pale, eyes shut), level_rest, despair.
-
-**Machine look.** Three nested rings of polished bone, the outermost 4 blocks across, in a cradle of black chitin claws rising from a round pit; the rings' inner faces ribbed and inlaid with glyphs, one bright glyph on the innermost (the fixing point); the chair a scooped chitin shell; the ear-shells curled amber on stalks; cables trailing from the rings up a conduit to the pad.
-
-**Animation.** The rings turn independently - yaw on the outer, pitch and roll on the inner two - mirroring the ship's own turns while it flies (driven by the ship's state), resting level otherwise. Her: turned with the chair, head held in the cradle, hands gripping the armrests, eyes shut or fixed; sick - slack, breathing hard; fight_turn - rocking against the motion.
-
-**Aliens.** The Pilot walks to the gyre before a launch (6-10 s, "trim") and asks a Keeper to swap the captive if her vertigo is already over 0.4 before a long flight (from what it sees); the Cantor sends a ship past 800 blocks only with the gyre manned. A Wright greases the bone bearings every few flights (0.6) and re-levels the rings after a storm.
-
-**Player controls.** Panel "Vestibule Gyre". Readouts: an attitude indicator mirroring the ship's pitch, roll and yaw; live trim; her nausea and vertigo with the stop marks; the ship's state ("over Eastford, beam in 20 s"). Controls: Level the rings (trim 0: the ship slows and its beam drags - a woman in it has more time), Ease her (turns at half speed: her nausea rate halves, trim drops a little), Lock the gimbal (engage three bone pawls, each as its ring passes the marked notch - a timing lock per ring: no flights past 800 blocks until a Wright frees it). Release: stop and level -> lift the bar -> open the cuffs (she staggers).
-
-**Events.** A storm flight (the rings thrash; at 0.6 the safety stops them and the ship must hover and wait); a bearing seizes (the ship flies blind and comes home; a Wright job); her fight_turn mid-beam (the beam drifts; with trim gone and the woman in it struggling it can lose her - an escape for the target); power loss (the rings brake and level; power_fail opens the cuffs).
-
-**Synergy.** Harrow-ships (ufo.py speed, beam, weather); the Pilot; Lamp of Wanting (range: the Flight Deck pair); Reckoning Lattice (routes); Hush Cradle; Witness Pillars at the pad.
-
-**Sound.** The deep grinding rumble of bone bearings; a whirring hum that rises with speed; the clack of pawls; her heavy breathing and gasps; the ship's warble echoing faintly down the conduit while it flies.
-
-**Placement.** The Flight Deck straight under the pad: a round pit 5x5, 5 high, with a railed viewing ledge to look down into it.
-
-**Complexity.** Medium - a ship modifier and a ring animation driven by the ship's state.
-
-**Why build it.** Every abduction flight depends on a captive's body - and she can choose to blunt it - and the player gets a way to cripple the ships without touching them.
+*Not kept* (#27; selection section 9) - dropped for scope: a soft ship modifier; the Spark Gallery gates launches. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ## 12. The Reflex Harp
 
@@ -632,41 +360,7 @@
 
 ## 17. The Sieve of Intent
 
-**Alien name.** Irehhveth-Varr ("the one who hears within")
-
-**Lens.** Mind - minds pushing back, and the hive's ear on them
-
-**Purpose.** The Hollow cannot read a human mind, but a human mind can - barely, through the threads. The Sieve seats one captive at the hub of a holding deck, her halo threaded to every other device there: the others' strongest intentions reach her as whispers, and what she understands, the hive reads. A woman made the hive's ear on her own people.
-
-**Inputs.** Power 0.03. One captive (empathic, perceptive - often a former Soother or pillar-woman). Intent threads to every holding device on the deck (up to 16).
-
-**Outputs.** hive.flags: every 30 clock s each threaded captive's strongest intent - an escape forming (her hollow_escape pull), resistance (falsify, lie, subvert, flaw, fake, break_breath, a false face), a rescuer seen - goes to the Cantor with a confidence (her understanding x (1 - her guard)). The Cantor's orders follow: planners moved (a pen far from the ramp, a cradle, the Lethe Sluice), resisters swapped.
-
-**Hold.** Seated upright, 1 slot, on a high narrow throne in a small round chamber; wrists cuffed on the armrests; a halo of fine silver-grey threads resting at her hairline and fanning out into the walls.
-
-**Body.** Per game hour: head pain +0.07 (cap 0.45), energy -0.05, med.strain +0.04, med.unrest +0.03 (no sleep). Safeties: the threads go slack below energy 0.2 or at head pain 0.45 (she hears nothing); 4 game hours a session; rotation at strain 0.55.
-
-**Mind.** She hears them - not words, wants: a woman in the racks thinking of a door, a Soother's hidden words, someone counting the steps to the ramp; she learns their names. Events: heard_intent (fear for them), flagged (the hive took it from her: guilt, grief), guarded (she hid it: effort, fear, pride), overheard_hive (now and then the threads run both ways and she glimpses the Cantor's orders - who will be moved where). Will - ah.guard (willpower): she buries what she hears under noise - counting, a song, a false calm - at a cost (head pain +0.03 a game hour more). When a Keeper leads someone past she can warn her aloud ("They know about the door, Mara - don't!"). Modes: hear, guard, whisper_warn, weep, break (overwhelmed: she lets everything through), numb. The hive checks her: escapes or resistance it learns of elsewhere (the pillars, the Lexicon, the Lattice's audits) that she never flagged lower her reliability; under 0.5 she is replaced - to the Lethe Sluice, since she knows too much.
-
-**Machine look.** A round chamber 5x5, 4 high; the throne a tall narrow seat of bone with a ruff-like crest; the halo fans into the walls as thousands of fine silver lines - a web seen from its centre, a nerve net - each vanishing through a pore toward a captive's device; in the halls outside a fine thread enters every berth, frame and pen.
-
-**Animation.** Threads light one by one as an intent arrives (a pulse running from the wall to her head); the halo trembles; when she guards, the threads near her flicker chaotically. Her: head tilting toward each lit thread as if listening, eyes closed or wet; guard - lips moving (counting, singing), rocking; break - hands clenched, head shaking.
-
-**Aliens.** The Cantor reads the flags and its rotation answers them (an order per flag); Keepers carry the orders out; a Wright re-threads devices as captives move (0.6) and mends broken threads; the Cantor replaces an unreliable Interpreter (from its own cross-check).
-
-**Player controls.** Panel "Sieve of Intent". Readouts: the web - the deck's devices, each thread's latest intent ("Berth 4: escape - the ramp", "the Soother: her own words", "Frame 2: despair"); what was flagged in the last game hour and the orders it caused; her reliability as the hive judges it; head pain and strain. Controls: Read the flags (who means what - a rescue plan), Recall an order (an order from a flag in the last game minute is cancelled before a Keeper takes it up), Blank the sieve (nothing goes out for 2 game hours; after that the Cantor notices the silence and sends a Wright), Feed it calm (set three thread tensions to a sleeping deck's pattern - three sliders onto marks that drift slowly - and lock: the hive reads all-quiet for 4 game hours). Release: lift the halo -> open the cuffs; freed, she is exhausted and knows everyone's secrets - she can tell you who wants out and where they are.
-
-**Events.** A thread storm (the whole deck panics - an alarm, a screech: she breaks); her guarding found out (replaced, to the Lethe Sluice); power loss (threads dark; power_fail opens the cuffs).
-
-**Synergy.** Every holding device (threads); the Cantor's rotation (orders); Lethe Sluice (flagged routes washed); every resisting will in the lens - Murmur Conduit, Reckoning Lattice, Lexicon Well, Mind's-Eye Lathe, Will Forge, Reflex Harp, Pacemaker Bellows, Mimic Glass; Witness Pillars (cross-check); Keepers.
-
-**Sound.** A faint chorus of unintelligible whispers rising and falling; the silvery tick of threads lighting; her counting or humming under her breath.
-
-**Placement.** The hub of the holding deck, among the berth racks, pens and cradles; 5x5x4; its threads visible along every holding hall's ceiling into the devices.
-
-**Complexity.** High.
-
-**Why build it.** The hive's counter-intelligence against its captives - every act of resistance becomes a risk and every Interpreter's mercy an act of courage - and freeing her gives the player a guide.
+*Not kept* (#33; selection section 9) - dropped for scope: a costly counter-intelligence system; the Murmur, the Consoler and the Ganglion carry voice and will. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ## Notes: layout, the stock's journey, emergent loops, cross-lens synergies
 

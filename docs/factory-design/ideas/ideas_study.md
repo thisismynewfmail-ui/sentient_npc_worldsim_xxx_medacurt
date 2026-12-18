@@ -104,41 +104,7 @@ Lens: the aliens studying, copying and integrating people, and the living hive i
 
 ## 3. The Shifting Warren
 
-**Alien name.** Skourax-Rau ('the turning of ways')
-
-**Lens.** Study - cognition: a spatial puzzle and the study of escape (one or two captives)
-
-**Purpose.** The hive studies how people look for a way out. A woman - or two - is let loose in a small maze whose walls slide and swing; a light marks a door that is only a carved wall. She searches, chooses, backtracks, despairs, tries again. The hive learns how people read halls - which way they turn at a fork, what they take for a door, when they run - and catches its runaways where they will be, not where they were.
-
-**Inputs.** Power 0.01/clock s (the wall pistons); one or two loose captives, rested and awake (a hunter's or explorer's survival and perception make the richest runs). A run lasts until she reaches the false door, gives up or tires (60-240 clock s).
-
-**Outputs.** hive.study.escape += (1 - escape) x 0.03 a run x (1 - 0.8 x mislead) x novelty. On a 'freed' or escape alarm, Keepers and Sentinels converge on where she will be 20 s later along her likeliest route, with accuracy set by the escape study (otherwise on where she was). Sentinels who watched runs carry their own escape sense (a unit stat). The runner's own taken.map_sense rises: she learns how the hive builds halls, and once freed she finds the gate faster.
-
-**Hold.** None: loose in a 7x7 maze (taken.stage 'warren'). Its walls are membrane-plate blocks toggled like doors, so nav sees them; the maze's own seal-door is locked. Between runs she rests on a bench in its antechamber. She walks and runs freely.
-
-**Body.** Walking and running: energy -0.04 a run, stamina, a light foot ache; fed between runs. No restraint and no procedure. Safety: a run ends at energy 0.25, or after fear > 0.9 for 20 s - the walls open a straight way back to the bench.
-
-**Mind.** Hope, then its theft. Events 'door' (she sees the light), 'false' (it is a wall), 'shift' (the walls moved behind her), 'together' (two runners find each other). Modes: search; run; map (the intellectual and perceptive memorise the patterns: map_sense); mislead (her will: ah['mislead'] - once she understands it is a test she takes foolish turns on purpose, and the hive's predictions go wrong); call (to the other runner); sit (refuses to move); despair. Two in the maze may pool what they find or split up, and either way it changes how they feel about each other.
-
-**Machine look.** A sunken square pit 9x9 and 4 deep, roofed by a grate gallery where aliens stand and look down. Inside, walls of black ribbed chitin plates on bone pivots slide in grooves and swing on hinges. The hex floor's faint lines brighten under her feet, tracing her path in green. At the far side stands a perfect copy of a seal-door, lit as if open - only a carved wall. A cluster of lens-eyes hangs from the grate, tracking her.
-
-**Animation.** Walls slide with a grinding hiss and swing shut behind her; the floor draws her trail; the false door's light breathes invitingly and dies when she reaches it; lens-eyes swivel. Her: walking, hurrying, running, stopping at forks to look both ways, hands trailing along the walls, sitting down spent, palms pressed flat on the false door. With two: calling, finding each other, holding hands to stay together.
-
-**Aliens.** Sentinels between patrols stand on the grate gallery and watch runs (candidate 'watch the warren', 0.3, 15-40 s). Each one's own escape sense grows, so the one who watched most intercepts best. A Wright resets the wall patterns when runs repeat. Keepers bring runners; the Cantor picks rested women with survival or perception, and the newly taken who still hope.
-
-**Player controls.** From the grate gallery: a top-down map of the maze - walls, her trail, the false door and the hive's prediction of where she will turn next (you see the hive's model of her). 'Lock the pistons' (the walls freeze, she can learn the maze, the hive's data is useless). 'Open a straight path' (to the bench: the run ends and she rests). 'Dim the false door'. 'Signal her' (taps on the grate guide her to the maze's service door). Sabotage in three steps: open a piston housing, swap two control tendons by colour, close it - the walls move at random and every prediction learned from them is noise. Rescue: 'Unseal the service door' (with the sigil, or the Glyph Coffer's cipher) and she walks out of the maze to you. Readouts: the escape study; her energy, fear and hope; how many of the hive's predictions have 'hit' in its alarms.
-
-**Events.** A wall jams (a gap: the service door within reach); two runners meet; a runner gives up and sits (the walls open to the bench); power loss (walls freeze where they are, the false door goes dark). Later a woman fleeing the pens is cut off by a Sentinel already waiting where she turned: the study at work, which the player can now see coming.
-
-**Synergy.** The alarm and recapture (Keepers, Sentinels); the pens and loose captives' escapes; the Glyph Coffer (locks) and the mind lens's Lethe Sluice (which washes out the way out), together the hive's escape-proofing; the Ganglion (map_sense); the player's rescue routes.
-
-**Sound.** The grinding hiss of sliding chitin plates; a hollow boom as a wall swings shut; the false door's soft hum; her footsteps and breath echoing; the click of lens-eyes.
-
-**Placement.** A sunken pit beside the Specimen Theatre, its grate gallery level with the theatre's floor. 9x9, 4 deep.
-
-**Complexity.** high - moving walls as toggled blocks in a pit, a loose-captive run with its own candidates, and a predicted route read by recapture.
-
-**Why build it.** It is a cognition rig the captive walks through with her whole body, a spectacle of moving walls seen from above, and a closed loop the player can watch: the hive catches runaways better because it watched women try to get out.
+*Not kept* (#68; selection section 9) - dropped for scope: good, but outside the production core or costly. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 
@@ -264,81 +230,13 @@ Lens: the aliens studying, copying and integrating people, and the living hive i
 
 ## 7. The Habit Theatre
 
-**Alien name.** Vouveth-Ulm ('the little house')
-
-**Lens.** Mimicry and social study (two to four captives, loose)
-
-**Purpose.** The Masks never eat, never sleep, never sit by a fire, and people notice the longer they know one. So the hive builds a counterfeit human room behind one-way glass - table, chairs, a cot, a hearth that gives no heat, stolen cups and plates and a lantern from the vaults - puts women in it loose, and has its Masks watch how people live.
-
-**Inputs.** Power 0.005/clock s (lamps); two to four captives (rested; best the newer and less hushed, since fear spoils the data); gel bowls (Keepers); stolen household goods from the vaults (each real household object improves the data).
-
-**Outputs.** hive.study.habits += (1 - habits) x 0.04/h while at least two occupants live naturally (eat, sleep, talk, comfort each other) x (1 - 0.8 x perform). This reduces the town watch's 'never eats, never sleeps' factor x (1 - 0.5 x habits), and a Mask high in habits eats its bread in public and takes a bed at an inn. Bond data (who comforts whom, friendship and kinship only): the Cantor stops penning bonded friends together, because they escape together.
-
-**Hold.** None: loose in a 6x6 room with a locked seal-door (taken.stage 'theatre', a pen variant), up to four. Their candidates are the pen's (gel, comfort, pace, lie down, grieve, escape, hail) plus the room's own: sit at the table, use the cups, tidy, sleep on the cot, tend the cold hearth, talk.
-
-**Body.** Nothing is forced; they are fed by bowls; the room is kept warm (21 C) - the best condition in the hive, because a frightened animal behaves wrongly.
-
-**Mind.** Comfort that is wrong: the hearth is cold, the window painted, the cups belong to strangers. Events 'watched' (she makes out shapes behind the glass), 'mimic' (a shape raises its hand as she raises her cup), 'home' (one of the cups is her own), 'routine' (they have started setting the table, and dread getting used to it). Modes: the pen's, plus perform (their will: ah['perform'] - living wrong on purpose, eating with the wrong hand or sleeping sitting up, so the Masks learn absurd habits and show them in town), huddle, test_glass (palms on the glass, trying to see), routine, despair. A real social life: they share, argue over a bowl, bond, plan the door.
-
-**Machine look.** From the hall: a black chitin box 8x8x4 set into the wall like a reliquary, one side a wall of dark one-way glass facing a dim bone bench where Masks sit motionless. Inside: a human room as built by something that has only ever seen pieces of one. A bone table with a stolen tablecloth, mismatched stolen chairs, a cot with a stolen blanket, a resin hearth with a cold green flame, a painted window of a sky that never changes, a shelf of cups, plates, a lantern and books from many homes, and small things in wrong places (a fork in a vase, a hat on the table). Tiny lens-eyes cover the ceiling.
-
-**Animation.** Ceiling eyes swivel to follow whoever moves; the painted window's single cloud drifts and loops every 30 s; the green hearth flickers without warmth. Behind the glass, Masks in their faces sit and copy the captives' gestures a beat late. The captives: ordinary free animation - walking, sitting, eating, lying down, talking gestures.
-
-**Aliens.** Masks: one at home with habits < 0.7 sits on the gallery bench (candidate 'watch the house', 60-200 s), and its own habits rise. Keepers feed and place women (rested, hush < 0.3, the newer) and take bonded pairs out. Drones bring household objects from the vaults, so the goods taken from captives' pockets find a use.
-
-**Player controls.** An observation panel at the gallery: the habit log (what was seen), the library, each occupant's name and mood, bond lines between them, how many Masks watched. 'Black out the glass' (the women see no watchers; the Masks learn nothing). 'Light the hearth' (put real fire in it: warmth and comfort). 'Pass it through the hatch' (give them food, a blanket, anything you carry - though the Hollow take any item they find on a captive, so a tool is a gamble). Sabotage: 'Rearrange the room' (objects to absurd places, so the Masks learn absurdities). Rescue: 'Unseal the door' (with the sigil or the Coffer's cipher) - they flee together, following you if they trust you.
-
-**Events.** A quarrel over a bowl; a bond forms (the Cantor separates them at its next rotation); an escape attempt at the door; a woman finds her own cup; power loss - the ceiling eyes die and the one-way glass turns clear both ways, so in the dark the women see the Masks sitting there, watching them.
-
-**Synergy.** Masks (the time tell, inn habits); the town watch; the vaults and Drones (stolen goods); pens and Keepers; the Nutrient Vine and the Palate (gel); the Dilemma Scale (bond data); the Cantor's rotation; escapes.
-
-**Sound.** A domestic murmur gone wrong: a stolen clock ticking irregularly, the cold hearth's faint hiss, cups clinking, their voices. From the gallery side, silence - then a faint mimicking clink a beat late.
-
-**Placement.** The Atelier of Faces (the Mask Wing): the room is 6x6 inside an 8x8 box, with a 3-deep observation gallery in front.
-
-**Complexity.** high - a furnished pen variant with its own candidates, Mask observation, and habit effects on Masks in town.
-
-**Why build it.** It is unforgettable - a fake home inside the hive - and a living stage where captives behave together as full NPCs: sentience on display, watched by things learning to fake it.
+*Not kept* (#72; selection section 9) - dropped for scope: good, but outside the production core or costly. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 
 ## 8. The Understudy Glass
 
-**Alien name.** Moraax-Seth ('the likeness of the lie')
-
-**Lens.** Mimicry - lure rehearsal (a captive and a Mask)
-
-**Purpose.** Before a Mask goes out to lure in a town, it rehearses on a woman from that town: its greeting, its story (the hurt stranger, curiosity, the bargain, her kin), its patience. Her answers - would she follow? what made her doubt? - teach it which lie moves that town's women. Sometimes it rehearses on her the lie it will tell her mother.
-
-**Inputs.** Power 0.005/clock s; one captive from the Mask's target town who is not hushed (a hushed woman's answers are worthless); a Mask in its face on the other side of a membrane.
-
-**Outputs.** hive.study.lure[town] += 0.1 x (1 - lure) x (1 - mislead) per rehearsal: that town's lures gain +0.12 x lure in willingness and a better choice of story, and the Mask's tell drops 0.05 for the doubts it learned from her. If she misleads it, its next lure there loses 0.15 willingness.
-
-**Hold.** Seated in a bone chair facing a vertical membrane at A+d (hold.k 'understudy'; p = c, y = ay + 0.5); wrists in cuffs on the armrests. One slot.
-
-**Body.** Nothing is done to her body: anxiety and fear, energy -0.02/h, fed. If she is frantic for 60 s the rehearsal is wasted and ends, and a Keeper takes her out.
-
-**Mind.** Events 'approach' (a man's face greets her through the membrane), 'story', 'kin_lure' (it rehearses to her face the words it will say to her mother: 'your daughter <her name> is hurt on the road - come quickly'), 'test' (would you come?), 'learn' (it changes its manner after her answer - she sees it learn), 'shed' (its face fails in front of her). Modes: refuse; mislead (her will: ah['mislead'] - pretend the wrong story moves her); plead ('leave her alone'); rage; stare (reading it - the curious and perceptive learn its tells, and once freed carry 'mask_sense', +0.3 perception against Masks, and warn people); weep; despair.
-
-**Machine look.** A narrow booth (2 wide x 3 deep x 3 high) split by a membrane of pale translucent resin stretched in a ribbed oval frame like an eyelid, veined. A lamp behind the Mask throws its face and colour through the membrane; fleshy listening pits round the frame pulse; above, a cluster of glass bladders fills green when she believes and amber when she doubts.
-
-**Animation.** The membrane billows and ripples when the Mask speaks; the eyelid frame narrows when she lies (the hive suspects); the bladders fill and drain; the Mask rehearses gestures - an open palm, a tilted head - each pass more natural. Her: leaning away, shaking her head, gripping the armrests, sobbing, or leaning in to read it.
-
-**Aliens.** Masks: before a lure (when cantor.py sends a Mask whose face is worth wearing), a Mask whose lure skill for the target town is under 0.5 asks for a rehearsal, and the Cantor orders a Keeper to bring a captive from that town - so the subject is chosen by where the Mask is going. The Mask sits for 60-120 s.
-
-**Player controls.** The live script: what the Mask is saying, its false name and cover trade, its target woman and town. That is intelligence: warn her, warn the town, name the man. Bladder scores. 'Darken the lamp' (she cannot see it and the rehearsal is useless). 'Whisper to her' (tell her to mislead it). Sabotage: 'Pierce the membrane' (useless until a Wright regrows it; alarm +0.03 when found). 'Copy the script' (a Lure Script page - given to a guard of that town, it raises the town's alert and the target's suspicion of that stranger). Release: 'Unclasp her' (2 s).
-
-**Events.** The Mask's face tears and it sheds in front of her (terror; the panel names it); she breaks down (the rehearsal ends); the rehearsal 'succeeds' and the Mask leaves for the town - a mission starts that the player now knows about; power loss (the lamp dies, the membrane slackens).
-
-**Synergy.** The Masks' lure missions; the Memory Loom (lure profiles of her kin); the Echo Cistern (the voice); the Letter Loom (a letter and a stranger: the full deceit); the Stride Mirror and the mind lens's Mimic Glass and Lexicon Well (the other tells); the town watch (scripts, warnings, mask_sense); the Skin Vat.
-
-**Sound.** The Mask's voice - a man's, sometimes sliding into hers; the membrane's soft drum-thrum; wet ticks from the listening pits; her breath.
-
-**Placement.** The Atelier of Faces: a row of three or four booths along a dim corridor near the Masks' quarters and the way to the gate. 2x3 each.
-
-**Complexity.** medium - a Mask candidate tied to missions, her responses, scripts as items, and the intelligence readout.
-
-**Why build it.** It turns the lure from a background roll into a visible preparation the player can intercept, and gives captives a way to fight back with deception.
+*Not kept* (#73; selection section 9) - dropped for scope: good, but outside the production core or costly. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 
@@ -358,7 +256,7 @@ Lens: the aliens studying, copying and integrating people, and the living hive i
 
 **Body.** Hand cramp (right hand pain 0.1-0.2), strain +0.02/h, energy -0.02/h, eye strain. Fed. A session ends at hand pain 0.3.
 
-**Mind.** The most intimate cruelty: lying to her mother in her own hand. Events 'write' (a line), 'guided' (the sleeve moves her hand: her hand not her own), 'sealed' (the letter goes), 'code' (she hid something: hope and fear), 'burned' (the Wright found it: grief, and she must write again). Modes: write (compliance, weeping); code (her will: hide the clue - the clever and the bold); refuse (she stops, the sleeve guides the strokes but they come out stiff, and a stiff hand may make her mother doubt the letter - another way home); weep; remember; hope; despair.
+**Mind.** The most personal cruelty: lying to her mother in her own hand. Events 'write' (a line), 'guided' (the sleeve moves her hand: her hand not her own), 'sealed' (the letter goes), 'code' (she hid something: hope and fear), 'burned' (the Wright found it: grief, and she must write again). Modes: write (compliance, weeping); code (her will: hide the clue - the clever and the bold); refuse (she stops, the sleeve guides the strokes but they come out stiff, and a stiff hand may make her mother doubt the letter - another way home); weep; remember; hope; despair.
 
 **Machine look.** A desk of fused bone like an opened ribcage, with a slanted page-holder of pale membrane; a guiding sleeve of filaments on a jointed arm; an ink gland (a dark resin bladder) feeding a quill-like bone stylus; behind the desk a large reading-lens on a stalk that follows every line; a drying rack of finished letters pegged with bone clips; a pneumatic slot that swallows sealed letters toward the Masks' quarters. 2x2, 3 high.
 
@@ -384,121 +282,19 @@ Lens: the aliens studying, copying and integrating people, and the living hive i
 
 ## 10. The Interpreter's Throne
 
-**Alien name.** Eshaal-Iru ('two tongues, one mouth')
-
-**Lens.** Study - translation, from the hive to people (the hive's mouthpiece)
-
-**Purpose.** The Hollow's choir-speech is not made for human ears; their orders to captives are just sounds. So the hive studies translation from its own side. A woman is seated by the Cantor's dais with a probe-crown that pours the choir-tongue into her until she understands it, and she is made to speak the hive's words in her own language: orders to the stock through speaking-horns in the halls, and the Cantor's words to whoever stands before it. The hive learns how its will sounds to people.
-
-**Inputs.** Power 0.01/clock s; one captive with speech skill (or high charisma and intelligence); the Cantor's words and orders (the dais and its decisions); her nerve fatigue.
-
-**Outputs.** (1) The stock understands the hive: orders reach captives in their own language ('Stand. Walk to the light.'). A Keeper's lead drags less (leash resistance -0.2) and crowned tasks run steadier, and every order heard adds hush +0.01 - being addressed by the hive in a human voice is a conditioning of its own. (2) The Cantor speaks to the player through her: before the dais, its choir_cantor lines come out in human words, and the player can answer - a real exchange with the hive, rendered by the language model through her persona (the Cantor's cold words plus her own asides). (3) hive.study.speech: Masks slip less and the Cantor's own human lines grow fluent. The twist: she can mistranslate - soften orders ('take your time'), warn ('it's lying: the east door is open'), or tell the player things the Cantor never said.
-
-**Hold.** Seated on a narrow high-backed throne of bone at the dais's side (hold.k 'interpreter'; p = c, y = ay + 0.5); wrists in cuffs on the armrests; a ribbed probe-crown at the temples (contact, no needles); a translucent horn before her mouth, not touching it, carrying her voice into the speaking-veins. One slot.
-
-**Body.** med.nerve +0.04/h (the choir-tongue in her head); headache 0.15-0.3; med.hoarse +0.03/h; energy -0.03/h. Past nerve 0.4, faint auditory hallucinations (0.1): she hears the choir when it is silent. Safety: rotation at nerve 0.6; sessions of four game hours. Recovery: nerve fades, and the choir-echoes stop within a game day.
-
-**Mind.** She understands the Hollow - their cold arithmetic of stock, power and reach - and that understanding is a horror of its own. Events 'understand' (she learns what the hive is for: fear and despair, or a cold clarity), 'order' (she must speak an order to the stock, often to women she knows), 'speak_for' (the Cantor addresses an intruder through her), 'twist' (she mistranslated). Modes: speak (compliance); soften (her will: ah['soften'] - softened orders, so the stock complies less and Keepers' leads drag more); warn (to the player or a captive: hope); silence (she refuses to speak, and the orders go out as raw choir-sound); haze; despair. The Cantor notices mistranslation only by results (orders not obeyed), and slowly (a chance per decision: 'this mouth is crooked'); then it swaps interpreters, with no punishment.
-
-**Machine look.** At the Cantor's dais, a tall narrow throne of fused vertebrae rising into a fan of bone like a cobra's hood. A crown of ribbed probes at her temples is joined by braided nerve-cables to the dais's glyph ring. A long translucent horn of resin before her mouth branches into speaking-veins along the hall ceilings, and her voice comes out of fleshy speaking-horns over the pens and devices. When the Cantor speaks, the glyph ring's light flows into the crown.
-
-**Animation.** Light flows from the glyph ring along the cables into her crown; the horn swells with her voice and a ripple of light runs out along the speaking-veins as her words travel; the hood-fan flexes. Her: head tilted as if listening to something inside her, eyes unfocused, lips moving, hands tense on the armrests; a wince when the Cantor speaks; a glance at the listener when she softens or warns.
-
-**Aliens.** The Cantor: its words and decisions pass through her, and at the dais it addresses intruders through her. Keepers: their orders to the stock go out through her ('order' lines as a Keeper leads a captive). The Wright keeps the crown. The Cantor's rotation replaces a 'crooked' interpreter.
-
-**Player controls.** A live transcript of what the Cantor 'says' - the raw glyph meaning on one side, her translation on the other. Where they differ the panel shows it: you can watch her protect you or the others. The orders going out; her nerve. 'Speak to the Cantor' (a talk box: through her you address the hive, the Cantor's answer comes back through her, and she may add words of her own). 'Damp the crown' (less fatigue, slower translation). Sabotage: 'Cut the horn' (orders go out as raw sound and compliance drops hive-wide until a Wright repairs it). Release: 'Lift the crown and unclasp her' (2.5 s). Rescuing her takes the hive's voice with her: until a new interpreter is seated, captives no longer understand orders.
-
-**Events.** She warns the player; a mistranslated order sends a Keeper astray (a captive brought to the wrong place); the Cantor swaps interpreters; power loss (the horn falls silent and orders go out as raw choir-sound); the Cantor's death - she cries it out to every hall, and every captive hears 'it is dead' in a human voice: a surge of hope hive-wide.
-
-**Synergy.** The Cantor's dais (nexus); Keepers' leads and the Tow Tether (drag); Thrall Crowns (tasks); the pens (orders); the husbandry lens's Calling Carillon (herding by bells - the Interpreter is its spoken counterpart); the mind lens's Lexicon Well (human words into the hive - the opposite direction); the Ganglion (her crown is a junction of the nerve); the Votive Hall (she is its answering voice).
-
-**Sound.** Her voice coming from fleshy horns in the halls, faintly doubled by choir-tones beneath it; the Cantor's raw choir-speech (chords and clicks) followed a beat later by her translation; the wet flex of the hood-fan.
-
-**Placement.** The Cantor's dais (the brain, at the top of the Ganglion's trunk): the throne at the dais's side, with speaking-horns in every hall. 2x2.
-
-**Complexity.** high - translation of the Cantor's lines and orders, a player dialogue path through a captive, and compliance effects.
-
-**Why build it.** It gives the hive a voice the player can actually talk to - through the mouth of a woman who may lie to it for you - and makes the hive's orders echo through the halls in a human voice, which is far more frightening than any screech.
+*Not kept* (#75; selection section 9) - dropped for scope: a costly speech system; the Murmur, the Consoler and the Ganglion carry voice. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 
 ## 11. The Dilemma Scale
 
-**Alien name.** Zhirann-Varr ('the weighing of two')
-
-**Lens.** Social study - trust and betrayal (two captives)
-
-**Purpose.** The hive studies how people choose between themselves and another. Two women sit on the two pans of a great balance, each with a lever. Each round the hive offers relief - a cup of water, warmth - to whoever pulls, and a small discomfort to the other; if neither pulls, a smaller relief to both. The results sort its stock: it keeps apart those who trust each other, because they escape together.
-
-**Inputs.** Power 0.008/clock s per occupant; two captives; water from the vine line; a round every 20-30 clock s.
-
-**Outputs.** hive.study.trust, and each woman's profile in taken.trust (cooperative, selfish, forgiving, vengeful). The Cantor's rotation reads it: two cooperators are never penned together or seated side by side. Masks' lures judge kind cooperators easier (+0.1 vulnerability). Plus the Dilemma Ledger, the hive's trust profiles of its whole stock.
-
-**Hold.** Seated in two shallow bowl-chairs of ribbed bone hanging from the beam on chains of linked vertebrae (hold.k 'scale'; slots at +/-2.25 m along the beam, y = ay + 1.2 +/- 0.6 x tilt, facing each other). One hand on her lever, the other wrist in an armrest cuff; ankles cuffed.
-
-**Body.** Relief: thirst -0.06 (a tipped cup) or warmth (cold_stress -0.2). Discomfort: a cold draught from a horn (cold_stress +0.15 for 30 s, sense cold 0.3 at the neck and forearms), never above cold_stress 0.4. Both hold: thirst -0.03 each. Both pull: both get the draught. Safety: the scale pauses at fear > 0.85; a session is ten rounds (about five game hours).
-
-**Mind.** Game theory lived by real minds. Her kindness, empathy, trust of the other, anger at a betrayal, thirst and cold decide each pull, and they can talk across the gap: promises, accusations, forgiveness. Events 'round', 'betrayed', 'spared', 'pull', 'tilt'. Modes: hold; pull; plead; accuse; forgive; refuse_game (both refuse to play - solidarity, which the hive notes before seating them apart); weep; despair. Every choice moves her relation to the other (trust, like) for good.
-
-**Machine look.** A great balance 6 wide x 3 deep x 6 high: a column of fused vertebrae topped by a pivot that is a huge lidded resin eye, carrying a beam of black chitin bone. From each end hangs a bowl-chair on vertebra chains, and under each a basin of still green fluid mirrors her. Bone levers worn smooth; small horns that breathe frost; cup-arms that tip water.
-
-**Animation.** The beam tilts slowly with the score (+/-12 deg); chains sway and the pans rise and fall; the pivot eye's lid opens and its pupil turns from one woman to the other as they decide; levers clunk, cups tip, horns breathe white. Them: looking at each other, a hand tightening and loosening on the lever, the pull, a flinch from the cold, head bowed, an open palm held out (please).
-
-**Aliens.** The Cantor's sorting policy reads the profiles at every rotation, and it walks the hall. Keepers bring pairs - most often strangers from different towns, sometimes two of one family to see whether love holds. A Wright tunes the rounds.
-
-**Player controls.** The round grid (pull or hold for each, every round), the trust between them, the tilt, each woman's thirst, cold and fear. Sabotage 'Fix the scale' in three steps: draw the pivot pin, set the counterweight dial to level, lock it - the beam no longer tilts and every round gives both the shared relief whatever they choose. 'Shut the horns' (a valve: no draughts ever). 'Speak to them'. 'Read the ledger' (who in this hive will follow whom: escape partners). Release: 'Lower the pans' (2 s), then 'Uncuff her' per seat.
-
-**Events.** A betrayal spiral exhausts two selfish players (the session ends early); a cooperation streak - the hive 'loses interest' and separates them; the pivot eye blinks at a power dip; power loss locks the beam where it is, so one pan may hang a metre up and must be lowered before she can be freed.
-
-**Synergy.** The Cantor's rotation and pens (who is held with whom); the Habit Theatre (bonds); Masks (lure targeting); the energy lens's Twin Yoke (which runs on what two women feel for each other - the ledger tells the Cantor which pairs to yoke); escapes; the Nutrient Vine (water); the town watch (a pair who trusted each other walk home together).
-
-**Sound.** Chains creaking, the beam's deep groan, water dripping, the horn's chill breath, a heavy lever clunk, the pivot eye's wet blink.
-
-**Placement.** A second pit off the Specimen Theatre, or a Weighing Hall of its own. 6x3, 6 high.
-
-**Complexity.** medium - two minds deciding together, lasting relation changes, a sorting policy in the Cantor.
-
-**Why build it.** A live experiment that changes the captives' relationships for the rest of the game and shows the hive's logic plainly: it measures loyalty only to break it.
+*Not kept* (#76; selection section 9) - dropped at the content boundary: it makes distress on purpose its product (a cruelty experiment on trust). Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 
 ## 12. The Votive Hall
 
-**Alien name.** Azeith-Tesh ('the praise that is kept')
-
-**Lens.** Study and social experiment - devotion (three to six captives)
-
-**Purpose.** The hive noticed that some of its stock speak to something that is not there, and grow calm when they do. It built a counterfeit chapel to study this: bone pews before an altar where a lumen lamp burns, and a voice in the dark that answers. It records prayer, hymn and hope, and turns what it learns into a liturgy: the Choir Organ's chord carries it out, and the most broken begin to pray to the hive.
-
-**Inputs.** Power 0.006/clock s; three to six captives seated in the pews (the pious, the despairing and the long-held most of all); the Choir Organ's chord (to carry the liturgy out); the Interpreter's voice (the answering voice), if the hive has one.
-
-**Outputs.** hive.study.devotion becomes a liturgy for the Choir Organ: every captive within hearing of the chord gains hush +0.005 per chord x devotion. One whose hope is below 0.2 and hush above 0.5 may turn: she becomes a votary who prays to the hive, her despair easing into a terrible calm. She stops resisting and may 'testify' to newcomers in the pens ('it is peace'), and their hope falls. The state fades after release, as hush does. Masks learn sermons: a Mask may take the cover of a wandering preacher and lure the pious ('come and pray with us at the chapel in the hills').
-
-**Hold.** Seated on bone pews facing the altar (hold.k 'pew'; slots 3-6 along two pews), hands resting on the rail before them in loose wrist loops, a light cuff at one ankle. Never kneeling.
-
-**Body.** Little to the body: a vapour from the altar's censers ('calm' 0.2, sedation 0.15), warmth (21 C), fed; energy steady. Nothing else is done to them.
-
-**Mind.** The strangest room in the hive: quiet, warm, a lamp, and a voice that answers prayers - in a human woman's voice (the Interpreter) or in their own words echoed back. Events 'answer' (the voice answers her prayer: terror or hope), 'hymn' (someone begins to sing and others join), 'testify' (a votary speaks of peace), 'doubt'. Modes: pray (to her own god - comfort, and resistance: with ah['faith'] she keeps the meaning while the hive takes only the form, so its gain is hollow); sing (a hymn of her town with the others - the strongest comfort in the hive); mock (the defiant mock the altar, and the hive learns contempt); weep; despair; votary (only past the thresholds above). Social: they talk, sing together, hold each other up; a pious woman leads the hymns; a votary and a defiant woman clash.
-
-**Machine look.** A long narrow hall (6x10, 5 high) copying a human chapel as the hive understands one: two rows of bone pews; an altar of fused ribs bearing a lumen lamp in a resin cup; behind it, where a holy image would hang, a huge smooth oval of black glass in which a faint green shape moves - 'the face of the answer'; a rose window made of a ring of thin bone slats with green light behind; chitin censers trailing vapour; listening pits in the walls.
-
-**Animation.** The altar lamp flickers like a green candle; vapour drifts; the rose window's slats turn slowly so the light seems to breathe; the shape in the black oval moves when the voice answers. Them: seated, heads bowed, hands clasped on the rail, lips moving in prayer; swaying together in a hymn; a votary standing to testify; weeping; an arm round a neighbour (the loops allow a reach to the next seat).
-
-**Aliens.** The Cantor comes to stand behind the black oval during the liturgy - the hive's 'answer'. Keepers bring the despairing and the pious (the Cantor's rotation: the long-held with low hope go to the hall). A Wright tunes the vapour. Masks listen at the pits to learn sermons.
-
-**Player controls.** The liturgy's growth (devotion), each woman's hope and hush, who has turned (votaries), and a transcript of what is prayed and sung. 'Snuff the censers' (no vapour: clear heads). 'Silence the answering voice' (no answers: the prayers stay their own). Sabotage: 'Break the black oval' (the face of the answer shatters: devotion -0.3, the votaries' calm cracks and their hope slowly returns; alarm +0.05 when found). 'Lead a hymn' (start a town's song from the panel: hope rises, and the hive captures only human hope, nothing of submission). Release per pew: 'Unloop her' (1.5 s); 'Unlock the hall' (its seal-door) to take them all out.
-
-**Events.** A hymn spreads and hope rises in the whole hall (the hive learns that hope spreads, notes the singer, and the Cantor separates hymn-leaders); a votary testifies to a newcomer; a defiant woman mocks the altar and the others laugh - a crack in the conditioning; power loss (the altar lamp dies and they pray in the dark, in their own words); the Cantor appears behind the glass during the liturgy (terror).
-
-**Synergy.** The Choir Organ (carries the liturgy); the Interpreter's Throne (the answering voice); the Hush Cradle (hush); the pens (votaries testify); Masks (sermons, preacher lures); the mind lens's Murmur Conduit and the husbandry lens's Consoler (comfort as a tool - the hall is where the hive studies where comfort comes from); the mind lens's Lamp of Wanting (hope).
-
-**Sound.** A low organ-like hum carrying the chord's harmonics; murmured prayers; a thin human hymn swelling; the answering voice - a woman's, too calm; the censers' soft hiss.
-
-**Placement.** Off the Choir Organ's hall near the Cantor's dais, where the chord and the voice reach it. 6x10, 5 high.
-
-**Complexity.** medium - a seated multi-slot hall with social modes, a hush modifier through the organ, and a votary state.
-
-**Why build it.** The hive studies the most human thing it can find and turns it into a tool - and the same room is where captives find each other's strength in song: the factory's most chilling and most hopeful room.
+*Not kept* (#77; selection section 9) - dropped at the content boundary: counterfeit worship - sensitive and off the economy. Its write-up is removed from the committed design set (audit A7); the number and the name stay because the selection and the designs cite them.
 
 ---
 
@@ -538,7 +334,7 @@ Lens: the aliens studying, copying and integrating people, and the living hive i
 
 **Complexity.** high - a global temper stat read by every caste's timing, the heart-shock state, the Cantor's quickening schedule, positional heartbeat audio.
 
-**Why build it.** One woman's feelings become the whole hive's temper: the most intimate link between a captive and the machine, the factory's audible pulse, and a rescue that stops the hive's heart.
+**Why build it.** One woman's feelings become the whole hive's temper: the closest link between a captive and the machine, the factory's audible pulse, and a rescue that stops the hive's heart.
 
 ---
 
