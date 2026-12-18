@@ -16,6 +16,14 @@ the page's canvas - and, where Playwright is installed, in headless Chromium to 
     moving only as she speaks and her face never held open; inside the neutral envelope (G9, CLIENT 5.5) over the 32
     modes and unknown ones x struggle and sag 0 or 1 x many moments; in its device (devices.js) she sits on the bench
     and the resonator plate rests at the side of her jaw, clear of her throat and her mouth;
+  * poses v2 (plan WP-19): G9 over every device pose and every registered one x the 32 modes x struggle and sag 0 or 1 x
+    every kick at several ages, the figure's turn included; the arc's jolt never sags (audit E3) and no fasciculation
+    moves anyone; poses registered here prove the guard (legs apart, lying undeclared, a sag at the jolt are caught; a
+    pose that throws or writes NaN leaves her standing still); holdGroupMath (a recline about the seated hips, the
+    device's rc winning, exact zeros after), holdLying, holdSpeed and HOLD_KINDS through the registry; a registered
+    pose's own checks; SEATS the same table as biomech's SEAT_DEFS (no hammock; the car's low seat);
+  * the crowd agreement (CLIENT 11.3): a live woman and her crowd figure (standins.js), posed by the same hold from the
+    same clock, within 2 cm at 12 joints for every v1 stand-in pose and mood at three heights;
   * the Sorting Maw keeps every solid part of it clear of her body (no feeler on her: audit A2), and nothing of the
     Memory Loom is inside her head (no needle: audit D4);
   * the device panel (devpanel.js) says what she is doing in the echo, the Maw and the Memory Loom in the server's words
@@ -1051,6 +1059,243 @@ def browser_part(node):
     check(res["transparent"], "in a browser: the cloaked program compiles too")
 
 
+
+# ---------------------------------------------------------------------------------------------- poses v2 (plan WP-19)
+# G9 (CLIENT 5.5) over every pose the browser knows - the 10 device poses of the v1 kinds and every registered one - x the
+# 32 modes and unknown ones x struggle and sag 0 or 1 x every kick (and none) at several ages x several moments; the arc's
+# jolt never sags (audit E3: a flinch at its sound and light only, never the knees or the head down); no fasciculation;
+# synthetic poses registered here prove the guard (legs apart, lying where it may not, a sag under the jolt are caught; a
+# pose that throws or writes NaN leaves her standing still, finite); holdGroupMath, holdLying, holdSpeed and HOLD_KINDS
+# through the registry; SEATS the same table as biomech's SEAT_DEFS.
+REGISTRY_JS = PAGE_STUB + r"""
+const P = await import('./person.mjs');
+const PO = await import('./hollow/poses_all.mjs');
+const BM = await import('./hollow/biomech.mjs');
+const out = {};
+const woman = { sex: 'f', age: 28, h: 1.67, w: 60, fat: 0.2, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' }, face: {}, outfit: {}, seed: 909, form: 'slim' };
+const base = () => ({ chestX: 0.01, spineX: 0, spineZ: 0, chestY: 0, chestZ: 0, shLX: 0.03, shLZ: -0.08, shRX: 0.03, shRZ: 0.08, elL: 0.22, elR: 0.22,
+  wrL: 0, wrR: 0, shLY: 0, shRY: 0, hipLX: 0, hipRX: 0, knL: 0, knR: 0, anL: 0, anR: 0, hipLZ: 0, hipRZ: 0, headZ: 0, pelvisY: 0, pelvisZ: 0 });
+const finite = (p, o) => Object.values(p).every((v) => typeof v !== 'number' || Number.isFinite(v)) && [o.hipsY, o.lean, o.lie, o.talk, o.lids, o.spin].every(Number.isFinite);
+// the envelope (CLIENT 5.5): reasons a target is outside it
+const outside = (p, o, g, lyingOk, curlOk) => {
+  const why = [];
+  if (!finite(p, o) || ![g.rx, g.rz, g.pivot, g.ox, g.oy, g.oz].every(Number.isFinite)) why.push('not finite');
+  if (Math.abs(p.hipLZ) > 0.08 || Math.abs(p.hipRZ) > 0.08 || p.hipLZ - p.hipRZ < -0.16) why.push('legs apart');
+  if (!(p.hipLX >= -0.6 && p.hipLX <= 2.4 && p.hipRX >= -0.6 && p.hipRX <= 2.4) || Math.abs(p.hipLX - p.hipRX) > 0.9) why.push('hips');
+  if (!(p.knL >= -2.45 && p.knL <= 0.05 && p.knR >= -2.45 && p.knR <= 0.05)) why.push('knees');
+  if (!(p.shLZ >= -0.7 && p.shLZ <= 0.2 && p.shRZ >= -0.2 && p.shRZ <= 0.7)) why.push('arms wide');
+  if (!(p.shLX >= -0.6 && p.shLX <= 2.6 && p.shRX >= -0.6 && p.shRX <= 2.6)) why.push('arms');
+  if ((p.spineX || 0) + (p.chestX || 0) + (o.lean || 0) < -0.75) why.push('bent over');
+  if (o.lie && !lyingOk) why.push('lying');
+  if (o.lie && (p.hipLX > 1.7 || p.hipRX > 1.7)) why.push('lying, legs raised');
+  if (!(g.rx >= -0.05 && g.rx <= 0.65)) why.push('turned back');
+  if (Math.abs(g.rz) > (curlOk ? 1.6 : 0.05)) why.push('on her side');
+  return why;
+};
+const KICK_AGES = [0, 0.05, 0.12, 0.3, 0.8, 1.6, 2.9];
+const TIMES = [0, 0.37, 1.3, 2.9, 7.7, 15.1, 33.3];
+const modes = Object.keys(PO.MODES).concat(['rage', 'zzz', '__proto__', 'constructor']);
+// a pose's sweep: every mode x sg, sa x (no kick + every kick x ages) x moments; for the jolt, the same moment without it
+function sweep(k, opts = {}) {
+  const m = new P.HumanModel(woman), g = {}, R = { n: 0, bad: [], sag: [], fascSame: true };
+  const lyingOk = PO.holdLying({ k, m: 'doze' }) || PO.holdLying({ k, m: 'endure' }) || opts.lyingOk, curl = !!opts.curl;
+  const kicks = [null].concat(PO.KICKS);
+  for (const mode of modes) for (const sg of [0, 1]) for (const sa of [0, 1]) for (const t of TIMES) for (const kick of kicks) {
+    for (const ka of kick ? KICK_AGES : [-1]) {
+      m.t = t;
+      const hold = { k, m: mode, sg, sa, s: 1, kick, ka, u: 0.5, rc: 0.45, st: 2, sk: 3, tmp: 0.8, bp: 0.5, sup: 0, sat: 0, perch: 0, car: 0, lim: 1, cup: 0, ship: 0, drn: 0.5 };
+      const p = base(), o = PO.holdPose(m, p, null, hold, 1 / 30);
+      PO.holdGroupMath(m, hold, g);
+      R.n++;
+      const lying = PO.holdLying(hold) || lyingOk;
+      const why = outside(p, o, g, lying, curl || lying);
+      if (why.length && R.bad.length < 8) R.bad.push([k, mode, sg, sa, t, kick, ka, why.join(' ')]);
+      if (kick === 'jolt') {
+        const q = base(), o2 = PO.holdPose(m, q, null, Object.assign({}, hold, { kick: null, ka: -1 }), 1 / 30);
+        const kneeDown = Math.max(q.knL - p.knL, q.knR - p.knR), headDown = (p.headX || 0) - (q.headX || 0), hipsDown = o2.hipsY - o.hipsY;
+        if ((kneeDown > 0.01 || headDown > 0.01 || hipsDown > 0.01) && R.sag.length < 6) R.sag.push([k, mode, sg, sa, t, ka, +kneeDown.toFixed(3), +headDown.toFixed(3)]);
+      }
+    }
+    if (sg === 0 && sa === 0) {
+      // a fasciculation sent anyway (the hub refuses it): the pose does not move for it
+      const h1 = { k, m: mode, sg, sa, s: 1 }, h2 = Object.assign({}, h1, { kick: 'fasc', ka: 0.05 });
+      m.t = t; const a = base(); PO.holdPose(m, a, null, h1, 1 / 30);
+      m.t = t; const b = base(); PO.holdPose(m, b, null, h2, 1 / 30);
+      if (JSON.stringify(a) !== JSON.stringify(b)) R.fascSame = false;
+    }
+  }
+  return R;
+}
+try {
+  const D = ['berth', 'frame', 'cocoon', 'loom', 'memory', 'cradle', 'organ', 'wheel', 'maw', 'echo'];
+  out.builtin = {};
+  for (const k of D) out.builtin[k] = sweep(k, { curl: k === 'cradle' });
+  // poses registered as the kinds' modules do: a good one, and the faults G9 must catch
+  const reg = (name, def) => PO.registerPose(name, def);
+  const good = reg('zz_good', { pose(p, o, C) { PO.recline(p, C.B, o, C.px, 0.4, 0.2, 0.75); PO.restArms(p); PO.flinch(p, PO.kickEnv(C.hold, 'jolt', 0.06, 0.12, 0.5));
+    if (C.md.talk) p.headY = (p.headY || 0) + 0.3 * C.side; }, recline: 0.4, head: 0.6,
+    checks(T) { const r = T.pose({ k: 'zz_good', m: 'endure' }); return [[Math.abs(r.gx - 0.4) < 0.02, 'the couch leans her back 0.4 rad (' + r.gx.toFixed(3) + ')']]; } });
+  const spread = reg('zz_spread', { pose(p, o) { PO.stand(p); PO.arms(p, 0.1); p.hipLZ = -0.3; p.hipRZ = 0.3; o.follow = true; } });
+  const lies = reg('zz_lies', { pose(p, o) { PO.lieBack(p, o); } });
+  const sags = reg('zz_sags', { pose(p, o, C) { PO.stand(p); PO.arms(p, 0.1); const k = PO.kickEnv(C.hold, 'jolt', 0.06, 0.4, 1.4); p.knL -= 0.3 * k; p.knR -= 0.3 * k; p.headX = (p.headX || 0) + 0.3 * k; o.follow = true; } });
+  const bed = reg('zz_bed', { pose(p, o, C) { if (C.hold.m === 'watch') { PO.stand(p); PO.arms(p, 0.08); o.follow = true; } else PO.lieBack(p, o); },
+    lying: (h) => h.m !== 'watch' });
+  const walker = reg('zz_walk', { pose(p, o, C) { PO.walkLegs(p, C.m, 0.3); PO.arms(p, 0.08); o.follow = true; }, speed: 0.6 });
+  const pacer = reg('zz_pace', { pose(p, o, C) { PO.walkLegs(p, C.m, 0.3); PO.arms(p, 0.08); o.follow = true; }, speed: (h) => (h.sat ? 0 : 0.9) });
+  const thrower = reg('zz_throw', { pose() { throw new Error('a broken pose module'); } });
+  const nanner = reg('zz_nan', { pose(p) { p.shLX = NaN; p.knL = Infinity; } });
+  const refused = [reg('berth', { pose() {} }), reg('Zz-bad', { pose() {} }), reg('zz_good', { pose() {} }), reg('zz_none', {}), reg('zz_good', null)];
+  out.registry = { good, spread, lies, sags, bed, walker, pacer, thrower, nanner, refused, kinds: PO.holdKinds(), registered: PO.registeredPoses(),
+    builtinsFirst: PO.HOLD_KINDS.slice(0, 12), errors: PO.POSE_ERRORS.slice() };
+  out.reg = {};
+  for (const k of ['zz_good', 'zz_spread', 'zz_lies', 'zz_sags', 'zz_bed', 'zz_walk']) out.reg[k] = sweep(k);
+  // a broken pose: standing still, finite, the error kept
+  const m = new P.HumanModel(woman);
+  const broken = {};
+  for (const k of ['zz_throw', 'zz_nan']) { const p = base(), o = PO.holdPose(m, p, null, { k, m: 'endure' }, 1 / 30);
+    broken[k] = { finite: finite(p, o), lie: o.lie, follow: o.follow, shLZ: p.shLZ, hipLX: p.hipLX }; }
+  out.broken = broken;
+  out.brokenErrors = PO.POSE_ERRORS.slice();
+  // the registered pose's own checks, through the suite's toolkit
+  const T = { pose: (hold, secs = 2) => { const mm = new P.HumanModel(woman); for (let i = 0; i < secs * 30; i++) { mm.update(1 / 30, { anim: 'idle', pose: 'hold', hold }, {}); mm.holdPlace(hold, 1 / 30); }
+    return { gx: mm.group.rotation.x, gz: mm.group.rotation.z, lie: mm.cur.lie || 0 }; } };
+  out.checks = {};
+  for (const name of PO.registeredPoses()) { const def = PO.poseDef(name); if (def && typeof def.checks === 'function') { try { out.checks[name] = def.checks(T); } catch (e) { out.checks[name] = [[false, String(e)]]; } } }
+  // the group turn through the registry: a recline about the seated hips, hold.rc winning (clamped); zeros on a null hold
+  const g = {};
+  PO.holdGroupMath(m, { k: 'zz_good' }, g); const rec = { rx: g.rx, pivot: g.pivot };
+  PO.holdGroupMath(m, { k: 'zz_good', rc: 0.55 }, g); const rc = g.rx;
+  PO.holdGroupMath(m, { k: 'zz_good', rc: 9 }, g); const rcMax = g.rx;
+  PO.holdGroupMath(m, null, g); const nul = [g.rx, g.rz, g.pivot, g.ox, g.oy, g.oz];
+  for (let i = 0; i < 60; i++) m.holdPlace({ k: 'zz_good', m: 'endure' }, 1 / 30);
+  const turned = [m.group.rotation.x, m.group.position.y, m.group.position.z];
+  m.holdPlace(null, 0);
+  const back = [m.group.rotation.x, m.group.rotation.y, m.group.rotation.z, m.group.position.x, m.group.position.y, m.group.position.z, m.holdTurn];
+  out.group = { rec, rc, rcMax, nul, turned, back, seatH: 0.04 + m.B.legD * 0.3 * m.s };
+  out.lying = { bed: PO.holdLying({ k: 'zz_bed', m: 'doze' }), bedWatch: PO.holdLying({ k: 'zz_bed', m: 'watch' }), lies: PO.holdLying({ k: 'zz_lies' }),
+    good: PO.holdLying({ k: 'zz_good' }), cradle: PO.holdLying({ k: 'cradle' }), berth: PO.holdLying({ k: 'berth' }), junk: PO.holdLying({ k: 7 }) };
+  out.speed = { walk: PO.holdSpeed({ k: 'zz_walk' }), walkSp: PO.holdSpeed({ k: 'zz_walk', sp: 1.4 }), walkJunk: PO.holdSpeed({ k: 'zz_walk', sp: 'x' }), pace: PO.holdSpeed({ k: 'zz_pace' }),
+    paceSat: PO.holdSpeed({ k: 'zz_pace', sat: 1 }), good: PO.holdSpeed({ k: 'zz_good' }), wheel: PO.holdSpeed({ k: 'wheel' }), wheelSp: PO.holdSpeed({ k: 'wheel', sp: 9 }) };
+  // SEATS (poses.js) and SEAT_DEFS (biomech.js): one table
+  const sb = {};
+  for (const k of new Set(Object.keys(PO.SEATS).concat(Object.keys(BM.SEAT_DEFS)))) {
+    const a = PO.SEATS[k], b = BM.SEAT_DEFS[k];
+    sb[k] = !a || !b ? 'missing' : (a.h === b.h && (a.back || 0) === (b.back || 0) && JSON.stringify(a.arm || null) === JSON.stringify(b.arm || null) && !!a.lying === !!b.lying) ? 'same' : 'differs';
+  }
+  out.seats = { sb, hammock: 'hammock' in PO.SEATS, capsule: PO.SEATS.capsule };
+} catch (e) { out.error = String(e.stack || e); }
+console.log(JSON.stringify(out));
+"""
+
+# The crowd agreement (CLIENT 11.3): for each v1 device kind's stand-in hold, a live HumanModel and a crowd figure
+# (standins.js, its look from the woman's appearance) posed by the same hold for 3 s from the same clock: 12 joint world
+# positions within 2 cm - standing, seated, curled on her side, lying, walking on the wheel.
+AGREE_JS = PAGE_STUB + r"""
+const THREE = await import('three');
+const P = await import('./person.mjs');
+const S = await import('./hollow/standins.mjs');
+const out = {};
+try {
+  const woman = { sex: 'f', age: 28, h: 1.67, w: 60, fat: 0.2, build: 0, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' }, face: {}, outfit: {}, seed: 4242, form: 'slim' };
+  const J12 = ['head', 'chest', 'shoulderL', 'shoulderR', 'elbowL', 'elbowR', 'wristL', 'wristR', 'kneeL', 'kneeR', 'ankleL', 'ankleR'];
+  const v = new THREE.Vector3(), w = new THREE.Vector3();
+  const res = {};
+  for (const kind of Object.keys(S.V1_STANDINS)) {
+    const spec = S.standinSpec(kind, null);
+    for (const mode of [spec.mood.on].concat(spec.mood.mix.map((x) => x[0]))) {
+      for (const h of [1.52, 1.67, 1.86]) {
+        const app = Object.assign({}, woman, { h });
+        const look = S.lookOfApp(app, null);
+        const hold = { k: S.poseOfSlot(spec.pose, 0), m: mode, sg: 0, sa: 0, ey: NaN, at: [0, 60, 0], f: 0, s: 0, sp: NaN, kick: null, ka: -1 };
+        const m = new P.HumanModel(app);
+        const obj = new THREE.Group(); obj.add(m.group); obj.position.set(3.5, 60.0625, -2.5); obj.rotation.y = 0.7;
+        const F = new S.Figure(); F.reset(look, 0);
+        obj.updateMatrixWorld(true); F.world.copy(obj.matrixWorld);
+        m.t = 0; F.M.t = 0;
+        let worst = 0, worstJ = '';
+        for (let i = 0; i < 120; i++) {
+          m.holdPlace(hold, 1 / 40);
+          m.update(1 / 40, { anim: 'idle', pose: 'hold', hold }, {});
+          F.pose(hold, 1 / 40);
+          if (i < 90) continue;
+          obj.updateMatrixWorld(true);
+          for (const j of J12) {
+            m.j[j].getWorldPosition(v); F.point(j, 0, 0, 0, w);
+            const d = v.distanceTo(w);
+            if (d > worst) { worst = d; worstJ = j; }
+          }
+        }
+        const key = kind + ':' + mode + ':' + h;
+        res[key] = { worst: +worst.toFixed(4), j: worstJ, s: [m.s, F.M.s], ph: [m.holdPh, F.M.holdPh] };
+      }
+    }
+  }
+  out.agree = res;
+} catch (e) { out.error = String(e.stack || e); }
+console.log(JSON.stringify(out));
+"""
+
+
+def registry_checks(res):
+    if not res or res.get("error"):
+        check(False, "the poses v2 registry ran (%s)" % ((res or {}).get("error") or "no result")[:1200])
+        return
+    B = res["builtin"]
+    bad = {k: v["bad"][:2] for k, v in B.items() if v["bad"]}
+    n = sum(v["n"] for v in B.values())
+    check(n > 100000 and not bad, "G9: the ten device poses stay inside the neutral envelope over the 32 modes and unknown ones x struggle and sag 0 "
+          "or 1 x every kick at seven ages and none x seven moments, their figure's turn included (%d targets; %s)" % (n, bad or "none outside"))
+    sag = {k: v["sag"][:2] for k, v in B.items() if v["sag"]}
+    check(not sag, "the arc's jolt never sags a device pose: no knee bends further, the head never drops, the hips never sink (%s)" % (sag or "none"))
+    check(all(v["fascSame"] for v in B.values()) and "fasc" not in res["registry"]["kinds"], "no fasciculation: a 'fasc' kick moves no pose (audit E3)")
+    R, G = res["registry"], res["reg"]
+    check(R["good"] and R["spread"] and R["lies"] and R["sags"] and R["bed"] and R["walker"] and R["thrower"] and R["nanner"] and not any(R["refused"]),
+          "registerPose takes a kind's pose module, refuses a built-in name, a bad name, a second pose of a taken name and a pose without its function (%s)" % R["refused"])
+    check(R["kinds"][:12] == R["builtinsFirst"] and all(k in R["kinds"] for k in ("zz_good", "zz_walk")) and R["kinds"].count("zz_good") == 1,
+          "HOLD_KINDS is derived: the built-in kinds, then every registered pose once (%s)" % R["kinds"][12:])
+    check(not G["zz_good"]["bad"] and not G["zz_good"]["sag"] and not G["zz_bed"]["bad"] and not G["zz_walk"]["bad"],
+          "G9 over the registry: a registered couch pose (with a flinch at the jolt), a bed by mode and a walker stay inside the envelope (%s)"
+          % ([G[k]["bad"][:1] for k in ("zz_good", "zz_bed", "zz_walk")]))
+    sp = [x for x in G["zz_spread"]["bad"] if "legs apart" in x[-1]]
+    li = [x for x in G["zz_lies"]["bad"] if "lying" in x[-1]]
+    sg = G["zz_sags"]["sag"]
+    check(sp and li and sg, "... and it catches a registered pose with the legs apart (%d), one lying though it is no lying kind (%d) and one that sags at the "
+          "jolt (%d)" % (len(G["zz_spread"]["bad"]), len(G["zz_lies"]["bad"]), len(sg)))
+    b = res["broken"]
+    check(all(v["finite"] and v["lie"] == 0 and v["follow"] for v in b.values()) and any("zz_throw" in e for e in res["brokenErrors"]),
+          "a pose module that throws or writes NaN leaves her standing still, every value finite; the error is kept (%s)" % b)
+    ck = res["checks"]
+    check(ck.get("zz_good") and all(c[0] for c in ck["zz_good"]), "a registered pose's own checks run through the suite (%s)" % ck)
+    g = res["group"]
+    check(abs(g["rec"]["rx"] - 0.4) < 1e-9 and abs(g["rec"]["pivot"] - g["seatH"]) < 1e-9 and abs(g["rc"] - 0.55) < 1e-9 and g["rcMax"] == 0.65,
+          "holdGroupMath: a recline about the seated hips (pivot %.3f m); the device's rc wins, clamped to 0.65 (%s)" % (g["seatH"], g))
+    check(g["nul"] == [0, 0, 0, 0, 0, 0] and g["turned"][0] > 0.35 and all(x == 0 for x in g["back"][:6]) and g["back"][6] is None,
+          "holdGroup turns the figure for a reclining pose and puts it back to exact zeros when the hold ends (%s)" % g["back"])
+    ly = res["lying"]
+    check(ly == {"bed": True, "bedWatch": False, "lies": False, "good": False, "cradle": True, "berth": True, "junk": False},
+          "holdLying: the berth and the cradle, a registered pose that declares it (by its mode, for one that lies in some); never a pose that "
+          "does not declare it, whatever it draws (%s)" % ly)
+    s2 = res["speed"]
+    check(s2["walk"] == 0.6 and s2["walkSp"] == 1.4 and s2["walkJunk"] == 0.6 and s2["pace"] == 0.9 and s2["paceSat"] == 0 and s2["good"] is None
+          and s2["wheel"] == 1.1 and s2["wheelSp"] == 3, "holdSpeed: a registered walker's pace (hold.sp wins), a pace by its hold, none for a seated pose, the wheel's (%s)" % s2)
+    se = res["seats"]
+    check(all(v == "same" for v in se["sb"].values()) and not se["hammock"] and se["capsule"]["h"] == 0.11,
+          "SEATS and biomech's SEAT_DEFS are one table: every seat the same height, back and arm rests; no hammock (audit A3); the car's seat 0.11 m (%s)" % se["sb"])
+
+
+def agree_checks(res):
+    if not res or res.get("error"):
+        check(False, "the crowd agreement ran (%s)" % ((res or {}).get("error") or "no result")[:1200])
+        return
+    A = res["agree"]
+    worst = max(A.values(), key=lambda r: r["worst"])
+    bad = {k: (v["worst"], v["j"]) for k, v in A.items() if v["worst"] > 0.02}
+    check(len(A) >= 45 and not bad, "the crowd agreement: a live woman and her crowd figure, posed by the same hold, within 2 cm at 12 joints for every v1 "
+          "stand-in pose and mood at 1.52, 1.67 and 1.86 m (%d cases; worst %.4f m at %s; %s)" % (len(A), worst["worst"], worst["j"], bad or "all within"))
+    check(all(abs(v["s"][0] - v["s"][1]) < 1e-9 and abs(v["ph"][0] - v["ph"][1]) < 1e-9 for v in A.values()),
+          "... the same scale and her own phase (from her seed) in both")
+
+
 def main():
     t0 = time.time()
     node = shutil.which("node")
@@ -1065,6 +1310,8 @@ def main():
         res = node_run(node, tmp, "people.mjs", people_js())
         dev = node_run(node, tmp, "devices_run.mjs", DEVICES_JS.replace("/*ECHO_MODES*/[]", json.dumps(echo_modes(cm))))
         words = node_run(node, tmp, "panel_words.mjs", PANEL_JS.replace("/*Q*/[]", json.dumps(panel_queries(cm))))
+        reg = node_run(node, tmp, "registry_run.mjs", REGISTRY_JS)
+        agree = node_run(node, tmp, "agree_run.mjs", AGREE_JS)
         copy_modules(tmp2, MODELS_STUB)
         ent = node_run(node, tmp2, "entities_run.mjs", ENTITIES_JS)
     finally:
@@ -1079,6 +1326,8 @@ def main():
         tells_checks(res)
         dispose_checks(res)
     panel_words_checks(words, cm)
+    registry_checks(reg)
+    agree_checks(agree)
     entity_checks(ent)
     if "--no-browser" not in sys.argv:
         browser_part(node)
