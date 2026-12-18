@@ -393,15 +393,19 @@ function mkGauge(spec, ctx, opts = {}) {
     s.appendChild(g);
     return g;
   };
-  const ghost = needle(1.6, 'hv-ghost');
+  const ghost = needle(1.8, 'hv-ghost');
   ghost.style.display = 'none';
+  const gtxt = svg('text', { x: cx, y: cy - 8, class: 'hv-gghost', 'text-anchor': 'middle' });
   const n2 = spec.needles === 2 ? needle(1.0, 'hv-needle2') : null;
   const n1 = needle(2.0, 'hv-needle');
   s.appendChild(svg('circle', { cx, cy, r: 4.2, class: 'hv-hub' }));
   const vtxt = svg('text', { x: cx, y: cy + 17, class: 'hv-gval', 'text-anchor': 'middle' });
   const wtxt = svg('text', { x: cx, y: H - 1.5, class: 'hv-gword', 'text-anchor': 'middle' });
-  s.append(vtxt, wtxt);
+  s.append(vtxt, wtxt, gtxt);
   el.appendChild(s);
+  // beside a gauge that stands alone in its row: the value large, its band's word, its marks (CSS shows one or the other)
+  const sideV = h('div', { class: 'hv-gbig' }, DASH), sideW = h('div', { class: 'hv-gbword' });
+  if (!big) el.appendChild(h('div', { class: 'hv-gside' }, sideV, sideW, markTxt.length ? h('div', { class: 'hv-gmarks' }, markTxt.map((t) => h('div', {}, t))) : null));
   if (markTxt.length && !big) el.appendChild(h('div', { class: 'hv-glegend' }, markTxt.join(' \u00b7 ')));
   el.setAttribute('role', 'meter');
   el.setAttribute('aria-valuemin', String(lo));
@@ -434,7 +438,7 @@ function mkGauge(spec, ctx, opts = {}) {
       if (Array.isArray(v0)) { v = v0[0]; v2 = v0[1]; }
       else if (v0 && typeof v0 === 'object') { v = v0.v; if (Array.isArray(v)) { v2 = v[1]; v = v[0]; } }
       self.value = fin(v) ? v : null;
-      if (!fin(v)) { want = null; text(vtxt, DASH); text(wtxt, ''); paint(); n1.style.display = 'none'; el.removeAttribute('aria-valuenow'); return; }
+      if (!fin(v)) { want = null; text(vtxt, DASH); text(wtxt, ''); text(sideV, DASH); text(sideW, ''); paint(); n1.style.display = 'none'; el.removeAttribute('aria-valuenow'); return; }
       n1.style.display = '';
       want = v;
       if (cur === null) { cur = v; rot(n1, v); }
@@ -445,15 +449,19 @@ function mkGauge(spec, ctx, opts = {}) {
       text(vtxt, fmt(v, numOr(spec.dec, 2)) + (unit ? ' ' + unit : ''));
       text(wtxt, b ? b[1] : tone !== null ? toneWord(tone) : '');
       wtxt.setAttribute('fill', tone === null ? DIMBONE : toneCol(tone));
+      text(sideV, fmt(v, numOr(spec.dec, 2)) + (unit ? ' ' + unit : ''));
+      text(sideW, b ? b[1] : tone !== null ? toneWord(tone) : '');
+      sideW.style.color = tone === null ? '' : toneCol(tone);
       el.setAttribute('aria-valuenow', String(v));
       el.setAttribute('aria-valuetext', fmt(v, numOr(spec.dec, 2)) + (unit ? ' ' + unit : '') + (b ? ', ' + b[1] : ''));
       paint();
     },
     // the previewed value of a dragged dial (null: none)
     ghost(v) {
-      if (!fin(v)) { ghost.style.display = 'none'; return; }
+      if (!fin(v)) { ghost.style.display = 'none'; text(gtxt, ''); return; }
       ghost.style.display = '';
       rot(ghost, v);
+      text(gtxt, '\u2192 ' + fmt(v, numOr(spec.dec, 2)));
     },
     tick(dt) {
       // the needle glides toward its value (a movement, not a brightness)
@@ -530,7 +538,7 @@ function mkVitals(spec, ctx) {
           b = PM.band(r, x);
           shown = VIT[r][2] < 0 ? Math.round(c01(x) * 100) + '%' : fmt(x, VIT[r][2]);
         }
-        text(c.val, shown + (shown !== DASH && c.unit && c.unit !== '%' ? ' ' + c.unit : ''));
+        text(c.val, shown + (shown !== DASH && c.unit && c.unit !== '%' && !(ctx.compact && ctx.compact()) ? ' ' + c.unit : ''));
         text(c.word, b ? b[1] : '');
         c.word.style.color = b ? toneCol(b[0]) : '';
         attr(c.cell, 'data-tone', b ? String(b[0]) : '');
@@ -688,6 +696,7 @@ function mkCurve(spec, ctx) {
   const line = svg('polyline', { class: 'hv-cline', points: '' });
   const nowl = svg('line', { class: 'hv-cnow', x1: -9, x2: -9, y1: 4, y2: 44 });
   const peak = svg('text', { class: 'hv-cpeak', x: -50, y: -50, 'text-anchor': 'middle' });
+  g.setAttribute('preserveAspectRatio', 'xMidYMid meet');
   g.append(line, nowl, peak,
     svg('text', { class: 'hv-cunit', x: 196, y: 54, 'text-anchor': 'end' }), svg('text', { class: 'hv-cunit', x: 2, y: 8 }));
   const units = g.querySelectorAll ? g.querySelectorAll('text.hv-cunit') : [];
@@ -1089,7 +1098,8 @@ function mkDial(spec, ctx) {
   const prev = h('div', { class: 'hv-dprev' });
   const why = whyLine();
   if (fin(spec.lim)) text(lim, (dir < 0 ? 'floor ' : 'cap ') + fmt(spec.lim, dec) + (unit ? ' ' + unit : '') + (fin(spec.hive) ? ' \u00b7 the hive sets ' + fmt(spec.hive, dec) : ''));
-  el.append(h('div', { class: 'hv-drow' }, track, h('div', { class: 'hv-dinfo' }, val, way, lim, prev, why)));
+  const ends = h('div', { class: 'hv-dends' }, h('span', {}, fmt(hi, dec)), h('span', {}, fmt(lo, dec)));
+  el.append(h('div', { class: 'hv-drow' }, h('div', { class: 'hv-dspine' }, track, ends), h('div', { class: 'hv-dinfo' }, val, way, lim, prev, why)));
   let cur = null, range = null, en = false, shown = null, drag = false, keyed = false, bumpT = 0;
   const paint = () => {
     const v = shown !== null ? shown : cur;
@@ -1223,7 +1233,7 @@ function mkSeq(spec, ctx) {
     const row = h('div', { class: 'hv-step', 'data-step': sid + '.' + i, 'data-state': 'locked' }, node, body);
     let key = null;
     if (!st.auto && typeof st.a === 'string' && st.a) {
-      key = boneKey(spec, ctx, { a: st.a, cls: spec.cls, label: 'Do it', hold: st.hold, confirm: numOr(st.hold, 0) > 0 ? 'hold' : 'none',
+      key = boneKey(spec, ctx, { a: st.a, cls: spec.cls, label: numOr(st.hold, 0) > 0 ? 'Hold ' + fmt(st.hold, st.hold % 1 ? 1 : 0) + ' s' : 'Do it', hold: st.hold, confirm: numOr(st.hold, 0) > 0 ? 'hold' : 'none',
         slot: () => slotFor(spec, ctx), key: () => keyOf(spec, st.a, ctx), small: true });
       key.btn.disabled = true;
       row.appendChild(h('div', { class: 'hv-skey' }, key.btn));
@@ -1802,6 +1812,7 @@ function mkFlow(spec, ctx, opts = {}) {
   const tokLayer = svg('g', { class: 'hv-toks' });
   g.appendChild(tokLayer);
   el.appendChild(g);
+  if (!nodes.length) { show(g, false); el.appendChild(h('div', { class: 'hv-empty' }, isMap ? 'Nothing of the hive is mapped here.' : 'Nothing flows here.')); }
   let t = 0;
   return {
     el,
@@ -2150,11 +2161,21 @@ const CSS = `
 .hv-tab.on .hv-pict { color: var(--hv-green); }
 .hv-tab .hv-tabn { font: 700 8px var(--mono); color: #6c6555; position: absolute; top: 2px; right: 6px; }
 .hv-tabbar-rule { flex: none; height: 2px; margin: 0 14px 0 16px; background: linear-gradient(90deg, rgba(217,207,182,.05), rgba(217,207,182,.3), rgba(217,207,182,.05)); }
-.hv-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 18px 10px 20px; scrollbar-color: #8f8670 rgba(0,0,0,.35); }
+.hv-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 18px 14px 20px; scrollbar-color: #8f8670 rgba(0,0,0,.35);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 16px), transparent); mask-image: linear-gradient(180deg, transparent 0, #000 8px, #000 calc(100% - 16px), transparent);
+  background: radial-gradient(circle at 20% 30%, rgba(93,255,138,.025) 0 1.5px, transparent 2px) 0 0 / 23px 19px, radial-gradient(circle at 70% 60%, rgba(217,207,182,.02) 0 1px, transparent 1.5px) 0 0 / 17px 29px; }
 .hv-scroll::-webkit-scrollbar { width: 9px; }
 .hv-scroll::-webkit-scrollbar-thumb { border-radius: 5px; background: linear-gradient(90deg, #d9cfb6, #8f8670); border: 2px solid transparent; background-clip: padding-box; }
 .hv-pane[hidden] { display: none; }
-.hv-pane.hv-wide { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start; }
+.hv-pane, .hv-seckids { display: flex; flex-wrap: wrap; gap: 0 12px; align-content: flex-start; align-items: flex-start; }
+.hv-pane > .hv-w, .hv-seckids > .hv-w { flex: 1 1 100%; }
+.hv-pane > .hv-gauge, .hv-seckids > .hv-gauge { flex: 1 1 40%; }
+.hv-pane > .hv-button, .hv-seckids > .hv-button { flex: 0 1 auto; max-width: 100%; }
+.hv-pane > .hv-button .hv-why, .hv-seckids > .hv-button .hv-why { max-width: 260px; }
+.hv-pane.hv-wide { display: block; column-count: 2; column-gap: 18px; }
+.hv-pane.hv-wide > .hv-w { break-inside: avoid; }
+.hv-pane.hv-wide > .hv-gauge { display: inline-flex; width: calc(50% - 6px); vertical-align: top; }
+.hv-pane.hv-wide > .hv-button { display: inline-block; margin-right: 8px; }
 .hv-paneempty { font: italic 12px var(--head); color: var(--hv-dim); padding: 10px 0; }
 .hv-result { flex: none; min-height: 18px; padding: 4px 18px 3px 20px; font: italic 12px var(--head); color: var(--hv-bone); border-top: 1px solid rgba(217,207,182,.08); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hv-result.ok { color: #a8f0b0; } .hv-result.no { color: #ffcf8a; }
@@ -2221,11 +2242,21 @@ const CSS = `
 .hv-knuckle { fill: #e8dfc8; stroke-width: 1.4; }
 .hv-needle line { stroke: #f6efdc; stroke-linecap: round; }
 .hv-needle2 line { stroke: #a99f84; stroke-linecap: round; }
-.hv-ghost line { stroke: rgba(217,207,182,.5); stroke-dasharray: 3 2; stroke-linecap: round; }
+.hv-ghost line { stroke: #9fe8b0; stroke-dasharray: 3 2; stroke-linecap: round; filter: drop-shadow(0 0 2px rgba(93,255,138,.8)); }
+.hv-gghost { font: 600 8px var(--mono); fill: #9fe8b0; }
 .hv-hub { fill: #d9cfb6; stroke: #000; stroke-width: 1; }
 .hv-gval { font: 600 11px var(--mono); fill: #f3ecd9; }
 .hv-gword { font: 700 7.5px var(--font); letter-spacing: 1px; text-transform: uppercase; }
 .hv-glegend { font: 10px var(--font); color: var(--hv-dim); text-align: center; margin-top: -2px; }
+.hv-gside { display: none; }
+.hv-gauge.hv-solo { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center; }
+.hv-gauge.hv-solo > .hv-lab { grid-column: 1 / 3; }
+.hv-gauge.hv-solo > .hv-glegend { display: none; }
+.hv-gauge.hv-solo .hv-gval, .hv-gauge.hv-solo .hv-gword { display: none; }
+.hv-gauge.hv-solo > .hv-gside { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hv-gbig { font: 600 20px var(--mono); color: var(--hv-bone2); letter-spacing: .5px; text-shadow: 0 0 10px rgba(93,255,138,.15); }
+.hv-gbword { font: 700 10px var(--font); letter-spacing: 1.4px; text-transform: uppercase; color: var(--hv-dim); }
+.hv-gmarks { font: italic 10.5px var(--head); color: #8a8270; margin-top: 3px; }
 /* vitals: the monitor */
 .hv-monrow { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
 .hv-monitor { flex: 1; height: 30px; border-radius: 7px; border: 1px solid rgba(93,255,138,.14);
@@ -2255,7 +2286,7 @@ const CSS = `
 .hv-slast { font: 600 11px var(--mono); color: var(--hv-bone2); min-width: 52px; text-align: right; }
 .hv-axis { stroke: rgba(217,207,182,.3); stroke-width: .8; }
 .hv-cnow { stroke: #d9cfb6; stroke-width: 1; stroke-dasharray: 2 2; }
-.hv-cpeak, .hv-cunit { font: 7px var(--mono); fill: #a39a82; }
+.hv-cpeak, .hv-cunit { font: 5px var(--mono); fill: #a39a82; }
 /* the log */
 .hv-logrow { display: grid; grid-template-columns: 38px 1fr; gap: 6px; padding: 3px 6px 4px 8px; border-left: 2px solid var(--tc, #8f8670); margin-bottom: 3px; border-radius: 0 7px 7px 0;
   background: linear-gradient(90deg, rgba(0,0,0,.32), rgba(0,0,0,0)); }
@@ -2299,10 +2330,13 @@ const CSS = `
 .hv-cdbase { fill: none; stroke: rgba(217,207,182,.18); stroke-width: 2.4; }
 .hv-cdring { fill: none; stroke: #79e07a; stroke-width: 2.4; transform: rotate(-90deg); transform-origin: 9px 9px; }
 /* the one-way dial: a spine */
-.hv-drow { display: grid; grid-template-columns: 46px 1fr; gap: 12px; align-items: center; }
-.hv-dtrack { position: relative; width: 16px; margin: 6px auto; border-radius: 8px; cursor: ns-resize; outline: none; touch-action: none;
-  background: linear-gradient(90deg, rgba(0,0,0,.5), rgba(0,0,0,0) 40%, rgba(0,0,0,0) 60%, rgba(0,0,0,.5)), repeating-linear-gradient(180deg, #3b3a2e 0 2px, #1a1d17 2px 9px);
-  box-shadow: 0 0 0 1px #000, inset 0 0 6px rgba(0,0,0,.6); }
+.hv-drow { display: grid; grid-template-columns: 72px 1fr; gap: 10px; align-items: center; }
+.hv-dspine { position: relative; display: flex; align-items: stretch; gap: 19px; padding-left: 12px; }
+.hv-dends { display: flex; flex-direction: column; justify-content: space-between; padding: 6px 0; font: 9px var(--mono); color: #7d7663; }
+.hv-dtrack { position: relative; width: 18px; margin: 6px 0; border-radius: 9px; cursor: ns-resize; outline: none; touch-action: none;
+  background: linear-gradient(90deg, rgba(0,0,0,.55), rgba(0,0,0,0) 35%, rgba(255,250,235,.05) 50%, rgba(0,0,0,0) 65%, rgba(0,0,0,.55)),
+    repeating-linear-gradient(180deg, #4a4738 0 1px, #2e2d24 1px 5px, #13150f 5px 7px, #24231b 7px 8px);
+  box-shadow: 0 0 0 1px #000, inset 0 0 6px rgba(0,0,0,.6), 0 0 10px rgba(0,0,0,.5); }
 .hv-off .hv-dtrack { cursor: default; }
 .hv-dsweep { position: absolute; left: 2px; right: 2px; border-radius: 6px; background: linear-gradient(180deg, rgba(93,255,138,.75), rgba(43,122,70,.7)); box-shadow: 0 0 9px rgba(93,255,138,.4); }
 .hv-dhatch { position: absolute; left: 2px; right: 2px; border-radius: 6px; background: repeating-linear-gradient(45deg, rgba(217,207,182,.22) 0 2px, transparent 2px 5px); }
@@ -2496,7 +2530,7 @@ const CSS = `
 .hv-compact .hv-vgrid { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
 .hv-compact .hv-vcell { grid-template-columns: 1fr; padding: 3px 4px; }
 .hv-compact .hv-vpic, .hv-compact .hv-vlab { display: none; }
-.hv-compact .hv-vval { grid-column: 1; font-size: 11px; }
+.hv-compact .hv-vval { grid-column: 1; font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: clip; }
 .hv-compact .hv-vword { grid-column: 1; grid-row: auto; text-align: left; font-size: 7.5px; }
 .hv-compact .hv-desc { display: none; }
 @media (prefers-reduced-motion: reduce) {

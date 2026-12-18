@@ -524,6 +524,18 @@ function structKey(spec) {
   try { return JSON.stringify(spec, (k, v) => (k === 'kids' ? undefined : v)); } catch (e) { return 'x' + Math.random(); }
 }
 
+// a gauge beside another gauge pairs with it (two to a row); a gauge alone in its row lays its words out beside it
+function pairGauges(box) {
+  const kids = (box.childNodes || []).filter ? box.childNodes.filter((n) => n && n.classList) : Array.from(box.childNodes || []).filter((n) => n && n.classList);
+  kids.forEach((n, i) => {
+    if (!n.classList.contains('hv-gauge')) return;
+    const near = (j) => j >= 0 && j < kids.length && kids[j].classList.contains('hv-gauge');
+    const pair = near(i - 1) || near(i + 1);
+    n.classList.toggle('hv-pair', pair);
+    n.classList.toggle('hv-solo', !pair);
+  });
+}
+
 class DevicePanel {
   constructor(game, m) {
     ensureStyleV2();
@@ -666,6 +678,7 @@ class DevicePanel {
       this._build(m);
       this.sig = sig;
       if (!first) this.scrollEl.scrollTop = scroll;
+      this._checkHold();
     }
     this._head(m);
     this._looksValues(m);
@@ -770,6 +783,7 @@ class DevicePanel {
       this.panes[t.id] = pane;
       this.scrollEl.appendChild(pane);
       for (const spec of (Array.isArray(t.kids) ? t.kids : []).slice(0, 64)) this._mount(spec, pane, old, oldKeys, t.id);
+      pairGauges(pane);
       if (t.id === 'looks') this._buildLooks(pane, m);
       if (!pane.childNodes.length) pane.appendChild(h('div', { class: 'hv-paneempty' }, 'Nothing to read on this face of it.'));
     });
@@ -797,6 +811,7 @@ class DevicePanel {
     if (spec.type === 'section' && w.kids) {
       clear(w.kids);
       for (const kid of (Array.isArray(spec.kids) ? spec.kids : []).slice(0, 48)) this._mount(kid, w.kids, old, oldKeys, tab);
+      pairGauges(w.kids);
     }
     return w;
   }
@@ -826,7 +841,8 @@ class DevicePanel {
           forEl.textContent = (P.slots > 1 && P.focus !== null ? 'place ' + (P.focus + 1) + ' of ' + P.slots + ' \u00b7 ' : '') + (typeof v.for === 'string' && v.for ? 'held ' + v.for.slice(0, 30) : '');
           const d = typeof v.doing === 'string' ? v.doing.slice(0, 80) : '';
           doing.textContent = d ? d.charAt(0).toUpperCase() + d.slice(1) : '';
-        } else empty.textContent = P.slots > 1 && P.focus !== null ? 'Place ' + (P.focus + 1) + ' is empty.' : 'Nobody is held here.';
+        }
+        empty.textContent = ok ? '' : P.slots > 1 && P.focus !== null ? 'Place ' + (P.focus + 1) + ' is empty.' : 'Nobody is held here.';
         const f = ok && typeof v.failing === 'string' && v.failing ? v.failing.slice(0, 40) : null;
         fail.style.display = f ? '' : 'none';
         fail.textContent = f ? 'Failing: ' + f + ' - the device has eased' : '';
@@ -844,10 +860,7 @@ class DevicePanel {
     const a = m.alien && typeof m.alien === 'object' ? m.alien : null;
     clear(this.titleG);
     clear(this.alienG);
-    if (a && Array.isArray(a.g) && a.g.length) {
-      this.titleG.appendChild(glyphLine(a.g, 12, { sw: 1.4 }));
-      this.alienG.appendChild(glyphLine(a.g, 9));
-    }
+    if (a && Array.isArray(a.g) && a.g.length) this.titleG.appendChild(glyphLine(a.g, 12, { sw: 1.4 }));
     this.alienName.textContent = a ? sstr(a.name, 40) : '';
     this.alienTr.textContent = a && a.tr ? '\u2014 ' + sstr(a.tr, 60) : '';
     this.hiveName.textContent = sstr(m.hive, 40);
@@ -868,6 +881,25 @@ class DevicePanel {
       this._set(id, w, vals[id]);
     }
     if (focusMatches) this._stale(false);
+    this._checkHold();
+  }
+  // a hold whose control is no longer offered (gone, disabled, its step no longer ready) ends here as it ended there
+  _checkHold() {
+    const hd = this.hold;
+    if (!hd) return;
+    const w = this.widgets[hd.w];
+    let offered = !!w;
+    if (w) {
+      const v = hd.w in this.queued ? this.queued[hd.w] : this.vals[hd.w];
+      const t = w.spec && w.spec.type;
+      if (t === 'button' || t === 'toggle' || t === 'phrases') offered = !!(v && v.en === true);
+      else if (t === 'seq') {
+        const i = (Array.isArray(w.spec.steps) ? w.spec.steps : []).findIndex((x) => x && x.a === hd.a);
+        const st = v && Array.isArray(v.st) ? v.st[i] : null;
+        offered = i >= 0 && Array.isArray(st) && st[0] === 'ready';
+      }
+    }
+    if (!offered) { this._holdEnd(false); this._result('The panel changed under your hand.', false); }
   }
   _set(id, w, v) {
     this.vals[id] = v;
