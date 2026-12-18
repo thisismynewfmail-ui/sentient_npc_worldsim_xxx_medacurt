@@ -10,7 +10,8 @@ here touches a body.  A v1 hive has no "eco" block: every reader answers as the 
 
     init_eco(hive, plan=None, now=None)    every v2 key of the hive record (ECONOMY 1.3); ensure(hive) fills the gaps
     settle(H, hive, dtc, now)              the beat's ledger (2.4.1): demand, power (2.5), lines (2.2, 2.6), stocks
-    level(hive, line, dev=None)            a line (a per-deck line at dev's deck)
+    level(hive, line, dev=None)            a line (a per-deck line at dev's deck); study(hive, key, sub) knowledge 0..1
+    learn(hive, key, amount, sub=None)     a knowledge kind's gain (put() of a knowledge key comes here)
     power_at(hive, dev) / band(hive, dev)  dev's deck bank and band (F-7: deck 0 and v1 devices read deck 1)
     rate(hive, dev, k=None)                satisfaction x power factor x multiplier: every v2 procedure scales by it
     mult(hive, dev, sp=None)               the multipliers' product, 0.6..1.4 (2.7)
@@ -221,12 +222,41 @@ def ensure(hive):
     eco.setdefault("lock", {})      # device id -> clock time its lockout ends (lockout:<h>)
     eco.setdefault("freeze", {})    # census -> clock time the census thaws (freeze:census:<h>)
     eco.setdefault("pacers", 0.0)
+    _sanitize(eco)
     hive.setdefault("ledger", {})
     hive.setdefault("census", {})
     hive.setdefault("social", {"rum": {}, "plans": {}, "n": 0})
     hive.setdefault("moves", [])
     hive.setdefault("notes", {})
     return eco
+
+
+def _sanitize(eco):
+    """A saved ledger read back may carry junk (json reads NaN and Infinity): every number the settle integrates is
+    made finite and in its range - a line 0..1 (its founding value for junk), a bank 0..1 (1.0), a stock or the
+    cisterns >= 0, a debt > 0 or gone."""
+    line = eco["line"]
+    for k, v0 in LINE0.items():
+        if isinstance(v0, list):
+            line[k] = [clamp(_fin(x, v0[i])) for i, x in enumerate(line[k][:3])]
+        else:
+            line[k] = clamp(_fin(line[k], v0))
+    pw = eco["power"]
+    for k, dflt in (("bank", 1.0), ("care_f", 1.0), ("need", 0.0), ("care", 0.0)):
+        pw[k] = [max(0.0, _fin(x, dflt)) if k in ("need", "care") else clamp(_fin(x, dflt)) for x in pw[k][:3]]
+    pw["band"] = [b if b in K.BANDS else "full" for b in pw["band"][:3]]
+    pw["failed"] = [bool(x) for x in pw["failed"][:3]]
+    pw["lumen_f"] = clamp(_fin(pw.get("lumen_f"), 0.0), 0.0, 0.999999)
+    eco["water_u"] = max(0.0, _fin(eco.get("water_u"), WATER_U0))
+    st = eco["stock"]
+    for k in list(st):
+        st[k] = max(0.0, _fin(st[k], 0.0))
+    for k in list(eco["debt"]):
+        v = _fin(eco["debt"][k], 0.0)
+        if v > 0:
+            eco["debt"][k] = v
+        else:
+            eco["debt"].pop(k, None)
 
 
 # ====================================================================== rows and devices
@@ -422,10 +452,15 @@ def _set_lumen(hive, total):
     hive["eco"]["power"]["lumen_f"] = round(max(0.0, total - whole), 6)
 
 
+HIVE_COUNTERS = ("faces", "money", "reach")      # v1 keys of the hive record itself (hive["faces"] ...)
+
+
 def stock_of(hive, res):
     eco = hive.get("eco") or {}
     if res == "lumen":
         return lumen_total(hive)
+    if res in HIVE_COUNTERS:
+        return max(0.0, _fin(hive.get(res), 0.0))
     if res == "water":
         return _fin(eco.get("water_u"), 0.0)
     return _fin((eco.get("stock") or {}).get(res), 0.0)
@@ -466,6 +501,10 @@ def _take(hive, res, amount):
         have = lumen_total(hive)
         got = min(have, amount)
         _set_lumen(hive, have - got)
+    elif res in HIVE_COUNTERS:
+        have = stock_of(hive, res)
+        got = min(have, amount)
+        hive[res] = int(round(have - got)) if res == "faces" else round(have - got, 6)
     elif res == "water":
         have = _fin(eco.get("water_u"), 0.0)
         got = min(have, amount)
@@ -496,6 +535,16 @@ def put(hive, res, amount, dev=None):
     if amount <= 0 or not is_v2(hive):
         return 0.0
     eco = hive["eco"]
+    if res in K.KNOWLEDGE:
+        return learn(hive, res, amount)
+    if res in HIVE_COUNTERS:
+        have = stock_of(hive, res)
+        hive[res] = int(round(have + amount)) if res == "faces" else round(min(1.0, have + amount) if res == "reach"
+                                                                          else have + amount, 6)
+        _stat(eco, "made", res, amount)
+        return stock_of(hive, res) - have
+    if res not in K.RESOURCES and res != "water":
+        return 0.0                                      # (not a resource: nothing is banked under a stray key)
     if res in EVENT_LINES:
         line = eco["line"]
         was = _fin(line.get(res), LINE0[res])
@@ -524,6 +573,38 @@ def put(hive, res, amount, dev=None):
     else:
         eco["stock"][res] = round(have + add, 6)
     return paid + add
+
+
+STUDY_SUB = ("lexicon", "home", "hands")         # knowledge kept per town or per skill: {sub: 0..1}
+
+
+def study(hive, key, sub=None):
+    """A knowledge value 0..1 (ECONOMY 2.2's `study`): eco["study"][key], or one town's or skill's (sub) of lexicon,
+    home and hands.  0 for a v1 hive or anything unknown."""
+    if not is_v2(hive):
+        return 0.0
+    v = hive["eco"]["study"].get(key)
+    if isinstance(v, dict):
+        return clamp(_fin(v.get(sub), 0.0)) if sub is not None else 0.0
+    return clamp(_fin(v, 0.0))
+
+
+def learn(hive, key, amount, sub=None):
+    """A knowledge kind's gain (the Carousel's reflex, the Mimic Glass's mimic, a town's lexicon ...): study[key] (or
+    its sub) raised by amount, held 0..1.  Returns the new value (0 for a v1 hive or a key that is not study's)."""
+    if not is_v2(hive):
+        return 0.0
+    st = hive["eco"]["study"]
+    if key not in st:
+        return 0.0
+    if key in STUDY_SUB:
+        if sub is None:
+            return 0.0
+        d = st.setdefault(key, {})
+        d[str(sub)] = round(clamp(_fin(d.get(str(sub)), 0.0) + _fin(amount)), 6)
+        return d[str(sub)]
+    st[key] = round(clamp(_fin(st.get(key), 0.0) + _fin(amount)), 6)
+    return st[key]
 
 
 def reserve_of(hive, res):
@@ -2105,7 +2186,13 @@ def take_loot(H, hive, dev, key, by, n=None, now=None, dry=False):
                         _stat(hive["eco"], "looted", r, whole)
         return {"ok": True, "why": None, "items": items, "n": sum(i["n"] for i in items)}
     item = p[1]
-    want = n if n is not None else (None if p[2] == "n" else int(p[2]))
+    limit = None if p[2] == "n" else int(p[2])          # (the verb's own count; "n": every unit ready)
+    if n is None:
+        want = limit
+    else:
+        want = max(0, int(_fin(n, 0.0)))
+        if limit is not None:
+            want = min(want, limit)
     src, res, unit = LOOT.get(item, ("tray|stock", item, 1.0))
     if src == "own":
         return {"ok": True, "why": None, "items": [{"k": item, "n": 1}], "n": 1}

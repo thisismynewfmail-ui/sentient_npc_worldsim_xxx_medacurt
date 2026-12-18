@@ -1145,13 +1145,15 @@ def sec_d3():
     r1 = ECO.take_loot(H, hive, cr, "take:lumen_cell:1", "p")
     hive["lumen"] += 3
     before = ECO.lumen_total(hive)
-    dry = ECO.take_loot(H, hive, cr, "take:lumen_cell:1", "p", n=5, dry=True)
+    dry = ECO.take_loot(H, hive, cr, "take:lumen_cell:n", "p", n=5, dry=True)
     kept = near(ECO.lumen_total(hive), before, ab=1e-12)
-    r2 = ECO.take_loot(H, hive, cr, "take:lumen_cell:1", "p", n=5)
-    check(not r0["ok"] and r0["why"] == "reserve" and not r1["ok"] and dry["n"] == 3 and kept
+    one = ECO.take_loot(H, hive, cr, "take:lumen_cell:1", "p", n=5, dry=True)
+    r2 = ECO.take_loot(H, hive, cr, "take:lumen_cell:n", "p", n=5)
+    check(not r0["ok"] and r0["why"] == "reserve" and not r1["ok"] and dry["n"] == 3 and kept and one["n"] == 1
           and r2["ok"] and r2["n"] == 3 and ECO.lumen_total(hive) >= res - 1e-9,
           "D3: lumen loot refused at the reserve and half a cell above it; above, only what lies over it (%d of 5; "
-          "%.2f cells left, the reserve %.2f)" % (r2["n"], ECO.lumen_total(hive), res))
+          "%.2f cells left, the reserve %.2f) - and never more than the verb's own count (take:lumen_cell:1 gives 1)" % (
+              r2["n"], ECO.lumen_total(hive), res))
     eco = hive["eco"]
     eco["stock"]["gel"] = ECO.reserve_of(hive, "gel") + 0.1
     g0 = ECO.take_loot(H, hive, cr, "take:hollow_gel:1", "p")
@@ -1269,6 +1271,31 @@ def sec_record():
           "needs(): the need vector, every value 0..1 (%d entries)" % len(n))
     rec = json.loads(json.dumps(hive))
     check(rec["eco"] == hive["eco"], "the v2 record is plain JSON (it saves and loads as it is)")
+    junk = json.loads(json.dumps(hive["eco"]).replace("0.9", "NaN", 3))
+    junk["power"]["bank"] = [float("nan"), float("inf"), -3.0]
+    junk["line"]["heat"] = [float("nan"), 2.0, 0.5]
+    junk["stock"]["gel"] = float("-inf")
+    junk["debt"] = {"salt": float("nan"), "gel": 0.4}
+    hive["eco"] = junk
+    H.s.clock.t += GH
+    ECO.settle(H, hive, GH, H.now())
+    e = hive["eco"]
+    nums = e["power"]["bank"] + e["line"]["heat"] + list(e["stock"].values()) + list(e["debt"].values())
+    check(all(math.isfinite(x) for x in nums) and all(0.0 <= b <= 1.0 for b in e["power"]["bank"])
+          and "salt" not in e["debt"] and e["power"]["band"][0] in KS.BANDS,
+          "a saved ledger with NaN and Infinity in it is made sane on the next beat (banks %s)" % e["power"]["bank"])
+    hive["faces"] = 2
+    ECO.put(hive, "faces", 1)
+    got = ECO.draw(hive, "faces", 1)
+    ECO.put(hive, "mimic", 0.3)
+    ECO.learn(hive, "lexicon", 0.2, sub="t9")
+    stray = ECO.put(hive, "no_such_thing", 5.0)
+    check(hive["faces"] == 2 and isinstance(hive["faces"], int) and got == 1 and near(ECO.study(hive, "mimic"), 0.3,
+                                                                                    ab=1e-9)
+          and near(ECO.study(hive, "lexicon", "t9"), 0.2, ab=1e-9) and stray == 0.0
+          and "no_such_thing" not in hive["eco"]["stock"] and "faces" not in hive["eco"]["stock"],
+          "the hive's own counters (faces) stay its v1 keys; knowledge goes to study (study/learn); a stray key banks "
+          "nothing")
 
 
 def main():
