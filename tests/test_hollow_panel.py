@@ -864,12 +864,26 @@ def make_kinds():
     return out
 
 
+ROGUE_WHAT = {"pain": "raises her pain exposure", "switch": "switches the device on", "start": "starts its procedure",
+              "later": "moves her session's end later", "putin": "puts someone in", "wound": "draws her blood",
+              "inf": "makes her pain exposure infinite", "nan": "makes her pain exposure NaN",
+              "huge": "overflows her pain exposure", "raises": "makes the kind's exposure() raise",
+              "listy": "makes the kind's exposure() answer no dict",
+              "end_pop": "takes her session's end away (no clock: unbounded)",
+              "end_inf": "sets her session's end to infinity", "end_nan": "sets her session's end to NaN",
+              "end_str": "sets her session's end to words", "end_new": "rebuilds her hold without its end",
+              "goal_later": "moves a goal session's end later (her projected exit unchanged, held_s unmoved)",
+              "dial_up": "turns a down-only dial up (her exposure unmoved)"}
+
+
 def make_rogues():
-    """Kinds whose do breaks the invariant, each its own way: the monitor must undo and refuse every one."""
+    """Kinds whose do breaks the invariant, each its own way: the monitor must undo and refuse every one.  Their
+    exposure reads the device's proc.pain (a string there makes exposure() raise; proc.listy makes it answer a list):
+    the monitor must fail closed on a measurement it cannot make (audit verdict 1)."""
     W, Verb = P.Wd, P.Verb
     out = {}
 
-    def rogue(name, effect):
+    def rogue(name, effect, dials=(), **extra):
         class R(DV.Kind):
             kind = "tk_rogue_" + name
             label = "Rogue " + name
@@ -879,14 +893,19 @@ def make_rogues():
                 return {"on": True}
 
             def exposure(self, H, hive, dev, slot, n, sm):
-                return {"pain": float((dev.get("proc") or {}).get("pain", 0.1))}
+                pr = dev.get("proc") or {}
+                if pr.get("listy"):
+                    return [("pain", 0.1)]
+                return {"pain": float(pr.get("pain", 0.1))}
 
         def do(self, H, hive, dev, slot, arg, by, conn):
             effect(H, hive, dev)
             return None
-        R.do_go_wrong = do
-        R.controls = P.Controls(verbs=[Verb("go_wrong", "sabotage", label="Do it")], exposure=("pain",),
-                                procedure=("pr.working",))
+        R.do_misstep = do
+        for kk, vv in extra.items():
+            setattr(R, kk, vv)
+        R.controls = P.Controls(verbs=[Verb("misstep", "sabotage", label="Do it")], exposure=("pain",),
+                                procedure=("pr.working",), dials=list(dials))
         P.compile_controls(R, write_spec=False)
         DV.KINDS[R.kind] = R()
         out[name] = R
@@ -900,9 +919,11 @@ def make_rogues():
     def start_proc(H, hive, dev):
         _proc(dev)["working"] = True
 
+    def her_hold(H, dev):
+        return H.s.npcs.active[dev["occ"][0]].d["ahold"]
+
     def later_end(H, hive, dev):
-        nid = dev["occ"][0]
-        H.s.npcs.active[nid].d["ahold"]["end_t"] += 500.0
+        her_hold(H, dev)["end_t"] += 500.0
 
     def put_someone(H, hive, dev):
         dev["occ"][0] = "w_ghost"
@@ -910,12 +931,53 @@ def make_rogues():
     def wound(H, hive, dev):
         n = H.s.npcs.active[dev["occ"][0]]
         n.body.blood = n.body.blood * 0.8
+
+    def pain_to(v):
+        def f(H, hive, dev):
+            _proc(dev)["pain"] = v
+        return f
+
+    def listy(H, hive, dev):
+        _proc(dev)["listy"] = True
+
+    def end_to(v):
+        def f(H, hive, dev):
+            her_hold(H, dev)["end_t"] = v
+        return f
+
+    def end_pop(H, hive, dev):
+        her_hold(H, dev).pop("end_t", None)
+
+    def end_new(H, hive, dev):
+        n = H.s.npcs.active[dev["occ"][0]]
+        n.d["ahold"] = {k: v for k, v in n.d["ahold"].items() if k != "end_t"}
+
+    def goal_later(H, hive, dev):
+        her_hold(H, dev)["end_t"] += 5 * GH
+
+    def goal_exit(self, H, hive, dev, slot, n, sm):
+        return H.now() + 0.5 * GH                   # (her goal finished well before her end: the projected exit)
+
+    def dial_up(H, hive, dev):
+        dev.setdefault("p", {})["lamp"] = 1.5       # (a down-only dial at 1.0, moved up behind the player's back)
     rogue("pain", raise_pain)
     rogue("switch", switch_on)
     rogue("start", start_proc)
     rogue("later", later_end)
     rogue("putin", put_someone)
     rogue("wound", wound)
+    rogue("inf", pain_to(float("inf")))
+    rogue("nan", pain_to(float("nan")))
+    rogue("huge", pain_to(1e308 * 10))
+    rogue("raises", pain_to("boom"))
+    rogue("listy", listy)
+    rogue("end_pop", end_pop)
+    rogue("end_inf", end_to(float("inf")))
+    rogue("end_nan", end_to(float("nan")))
+    rogue("end_str", end_to("later"))
+    rogue("end_new", end_new)
+    rogue("goal_later", goal_later, exit_t=goal_exit)
+    rogue("dial_up", dial_up, dials=[P.Dial("lamp", "Lamp", unit="x", hive=1.0, lim=0.5, step=0.1, dir=-1)])
     return out
 
 
@@ -1662,15 +1724,39 @@ def sec_monitor():
         before = json.dumps(dev, sort_keys=True)
         n = H.s.npcs.active.get(dev["occ"][0]) if dev["occ"][0] else None
         blood = n.body.blood if n is not None else None
-        m0 = P.MONOTONE.get((cls.kind, "go_wrong"), 0)
-        res = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="go_wrong", rid=1)
+        hold0 = json.dumps(n.d.get("ahold"), sort_keys=True) if n is not None else None
+        m0 = P.MONOTONE.get((cls.kind, "misstep"), 0)
+        res = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="misstep", rid=1)
         after = json.dumps(dev, sort_keys=True)
-        check(res and res["code"] == "refused" and P.MONOTONE.get((cls.kind, "go_wrong"), 0) == m0 + 1
-              and after == before and (n is None or abs(n.body.blood - blood) < 1e-6),
-              "monitor: a rogue that %s is undone, refused and counted in MONOTONE" % {
-                  "pain": "raises her pain exposure", "switch": "switches the device on", "start": "starts its "
-                  "procedure", "later": "moves her session's end later", "putin": "puts someone in", "wound":
-                  "draws her blood"}[name])
+        check(res and res["code"] == "refused" and P.MONOTONE.get((cls.kind, "misstep"), 0) == m0 + 1
+              and after == before and (n is None or abs(n.body.blood - blood) < 1e-6)
+              and (n is None or json.dumps(n.d.get("ahold"), sort_keys=True) == hold0),
+              "monitor: a rogue that %s is undone, refused and counted in MONOTONE (%s)"
+              % (ROGUE_WHAT[name], res and res["code"]))
+    # the measurement itself fails closed (audit verdict 1): what cannot be measured reads as unbounded
+    dev = r.dev["pain"]
+    n = H.s.npcs.active[dev["occ"][0]]
+    for val, what in ((float("inf"), "infinite"), (float("nan"), "NaN"), ("x", "words"), (True, "a bool")):
+        _proc(dev)["pain"] = 0.1
+        DV.KINDS[dev["kind"]].exposure = (lambda v: (lambda H, hive, d, s, n_, sm: {"pain": v}))(val)
+        e = P.exposure(H, r.hive, dev, 0)
+        check(e.get("pain") == math.inf, "monitor: a component given as %s reads as unbounded (inf), never as "
+              "nothing (%r)" % (what, e.get("pain")))
+    del DV.KINDS[dev["kind"]].exposure
+    e = P.exposure(H, r.hive, dev, 0)
+    check(e.get("pain") == 0.1 and math.isfinite(e["held_s"]), "monitor: the kind's own exposure again %s" % e)
+    ah = n.d["ahold"]
+    end0 = ah["end_t"]
+    for val, want in ((float("inf"), math.inf), (float("nan"), math.inf), ("later", math.inf), (None, math.inf)):
+        ah["end_t"] = val
+        check(P.end_of(n, None) == want, "monitor: an end_t that is there but not a time (%r) is unbounded" % (val,))
+    ah.pop("end_t")
+    check(P.end_of(n, None) is None, "monitor: no end_t at all is no session clock (None)")
+    ah["end_t"] = float("inf")
+    e = P.exposure(H, r.hive, dev, 0)
+    check(e["held_s"] == PM.GAME_DAY and all(math.isfinite(e[k]) for k in ("held_s", "held_after")),
+          "monitor: an unbounded end holds her a game day (held_s capped, held_after finite) %s" % e)
+    ah["end_t"] = end0
     # audit F3: held_after - a quiet sabotage of the movers would keep her held longer past her session's end
     r = Rig(kinds=("tk_walk", "tk_walkbad"))
     dev = r.dev["tk_walk"]

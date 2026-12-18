@@ -108,6 +108,8 @@ CONFIRMS = ("none", "arm", "hold")
 SOUND_WORDS = ("volume", "sound", "loudness", "hum", "peal", "beat", "noise")
 PULSE_MAX = 2.0               # Hz: no cosmetic pulses faster (the light rule)
 MONOTONE = {}                 # (kind, verb) -> acts the monitor undid (CONTROLS 3.10; the tests fail on any)
+UNMEASURED = "unmeasured"     # exposure's mark of a measurement the kind could not make (its exposure() raised or gave
+                              # no dict): math.inf, so the monitor fails closed - never "nothing measured, nothing rose"
 REFUSED = {}                  # (kind, verb, why) -> refusals counted here when D has no counter of its own
 _ID = re.compile(r"^[a-z][a-z0-9_.]*$")
 _NAME = re.compile(r"^[a-z][a-z0-9_]*$")
@@ -3686,16 +3688,23 @@ def _run(D, conn, cell, hive, dev, k, C, a, place, arg, rid):
     if vb is not None and vb.opens is not None:
         forced.append(vb.opens)
     # 10. the effect, watched by the monitor (CONTROLS 3.10)
-    m0 = _measure(c)
-    snap = _snapshot(c)
+    try:
+        m0 = _measure(c)
+        snap = _snapshot(c)
+    except Exception:                                  # (nothing done yet: what cannot be measured is not acted on)
+        errors.report("a Hollow device panel: measuring before %s" % a, who=dev.get("id"))
+        return _result(D, conn, cell, rid, a, place, "refused")
     try:
         code, text, extra = _effect(D, conn, c, vb, a, place, arg)
     except Exception:
         errors.report("a Hollow device panel: the effect of %s" % a, who=dev.get("id"))
         _restore(c, snap)
         return _result(D, conn, cell, rid, a, place, "refused")
-    m1 = _measure(c)
-    breach = _breaches(c, m0, m1)
+    try:
+        breach = _breaches(c, m0, _measure(c))
+    except Exception:                                  # (fails closed: an act whose result cannot be measured is undone)
+        errors.report("a Hollow device panel: measuring after %s" % a, who=dev.get("id"))
+        breach = ["her state not measurable after the act"]
     if breach:
         if a not in ("free", "override") and (vb is None or vb.fx not in ("free", "free_all")):
             _restore(c, snap)
@@ -3907,10 +3916,14 @@ def lock_try(D, c, lk, arg):
 
 # ---------------------------------------------------------------------- the monotone-safety monitor (3.4, 3.10)
 def end_of(n, sm):
-    """Her session's end (ah["end_t"] in the world, the index's taken.end_t out of it), or None: no session clock."""
-    ah = (n.d.get("ahold") if n is not None else (sm or {}).get("taken")) or {}
+    """Her session's end (ah["end_t"] in the world, the index's taken.end_t out of it): None with no end_t at all (no
+    session clock: a hold kind); math.inf for an end_t that is there but not a finite time (NaN, infinity, words,
+    None) - an unbounded hold, which the monitor reads as the latest end there is (it fails closed)."""
+    ah = n.d.get("ahold") if n is not None else (sm or {}).get("taken")
+    if not isinstance(ah, dict) or "end_t" not in ah:
+        return None
     v = ah.get("end_t")
-    return float(v) if _fin(v) else None
+    return float(v) if _fin(v) else math.inf
 
 
 def exit_of(H, hive, dev, slot, k, n, sm):
@@ -3950,10 +3963,14 @@ def horizon_s(H, hive, dev, slot, k=None, n=None, sm=None):
 
 def exposure(H, hive, dev, slot, k=None, now=None):
     """What the device will do to the woman in `slot` (CONTROLS 3.4 with audit F3 and F4): the kind's exposure
-    components (clean: known, finite, >= 0) and the framework's two - held_s, the time still to hold her up to her
-    projected exit (F4: a goal session's projected finish, Kind.exit_t, when it comes before end_t; capped at a game
-    day), and held_after, her time held past that exit (F3: the kind's own projection when it gives one - a mover
-    reserved, a capsule's wait - else what the framework's bound leaves).  {} for an empty place."""
+    components (known ones, >= 0) and the framework's two - held_s, the time still to hold her up to her projected exit
+    (F4: a goal session's projected finish, Kind.exit_t, when it comes before end_t; capped at a game day), and
+    held_after, her time held past that exit (F3: the kind's own projection when it gives one - a mover reserved, a
+    capsule's wait - else what the framework's bound leaves).  {} for an empty place.
+
+    A measurement that cannot be made reads as the worst there is, never as nothing (the monitor fails closed): a
+    component the kind gives as no finite number (NaN, infinity, words, a bool) is math.inf, and a kind's exposure()
+    that raises or answers no dict gives UNMEASURED = math.inf beside the framework's own."""
     occ = dev.get("occ") or []
     nid = occ[slot] if 0 <= slot < len(occ) else None
     if not nid:
@@ -3968,17 +3985,26 @@ def exposure(H, hive, dev, slot, k=None, now=None):
     f = getattr(k, "exposure", None)
     if callable(f):
         try:
-            raw = f(H, hive, dev, slot, n, sm) or {}
+            raw = f(H, hive, dev, slot, n, sm)
         except Exception:
             errors.report("a Hollow device: exposure", who=dev.get("id"))
+            raw = _MISSING
+        if raw is None:
+            raw = {}
+        if not isinstance(raw, dict):
+            out[UNMEASURED] = math.inf
             raw = {}
         for comp, v in raw.items():
-            if comp in PM.EXPOSURE and _fin(v):
-                out[comp] = max(0.0, float(v))
+            if comp in PM.EXPOSURE:
+                out[comp] = max(0.0, float(v)) if _fin(v) else math.inf
     end, exit_t = exit_of(H, hive, dev, slot, k, n, sm)
     if end is None:
         out.setdefault("held_s", 0.0)
         out.setdefault("held_after", 0.0)
+        return out
+    if not math.isfinite(exit_t):                     # (an end that is no time: held as long as anything is counted)
+        out["held_s"] = PM.GAME_DAY
+        out.setdefault("held_after", HELD_BOUND)
         return out
     out["held_s"] = min(max(0.0, exit_t - now), PM.GAME_DAY)
     if "held_after" not in out:
@@ -4044,11 +4070,14 @@ def _breaches(c, m0, m1):
         b = m1["places"].get(i)
         if b is None or b["nid"] != a["nid"]:
             continue                                   # (freed or moved: judged on the others)
-        if b["end"] is not None and (a["end"] is None or b["end"] > a["end"] + 1e-6):
-            out.append("her session end later")
+        e0, e1 = a["end"], b["end"]
+        if (e0 is not None and e1 is None) or (e1 is not None and (e0 is None or e1 > e0 + 1e-6)):
+            out.append("her session end later")        # (a later end, an end taken away, or one that is no time)
         for comp in set(a["exp"]) | set(b["exp"]):
             x0, x1 = a["exp"].get(comp, 0.0), b["exp"].get(comp, 0.0)
-            if x1 > x0 + 1e-6 * max(1.0, x0):
+            if not math.isfinite(x1):                  # (fails closed: what cannot be measured after may have risen)
+                out.append("her exposure not measurable" if comp == UNMEASURED else "%s unbounded" % comp)
+            elif x1 > x0 + 1e-6 * max(1.0, x0):
                 out.append("%s rose" % comp)
         n = c.H.s.npcs.active.get(a["nid"])
         if n is not None and a["body"] is not None:
