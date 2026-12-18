@@ -1936,7 +1936,10 @@ function bez(p0, c, p1, t) { const u = 1 - t; return [u * u * p0[0] + 2 * u * t 
 function mkFlow(spec, ctx, opts = {}) {
   const isMap = !!opts.map;
   const { el } = frame(spec, isMap ? 'map' : 'flow');
-  const nodes = (Array.isArray(spec.nodes) ? spec.nodes : []).filter((n) => n && typeof n.id === 'string' && fin(n.x) && fin(n.y)).slice(0, 48);
+  // (a map's nodes come from the plan, whose places are x and z: a node without y is placed by its z)
+  const nodes = (Array.isArray(spec.nodes) ? spec.nodes : [])
+    .map((n) => (n && typeof n === 'object' && !fin(n.y) && isMap && fin(n.z) ? Object.assign({}, n, { y: n.z }) : n))
+    .filter((n) => n && typeof n.id === 'string' && fin(n.x) && fin(n.y)).slice(0, 48);
   const edges = (Array.isArray(spec.edges) ? spec.edges : []).filter((e) => e && typeof e.id === 'string').slice(0, 64);
   const W = 300, H = Math.max(90, Math.min(170, 40 + 30 * Math.ceil(Math.sqrt(nodes.length || 1))));
   const g = svg('svg', { class: 'hv-fsvg', viewBox: '0 0 ' + W + ' ' + H, 'aria-hidden': 'true' });

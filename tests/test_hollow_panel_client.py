@@ -1593,6 +1593,12 @@ try {
   live(C, { mapx: { tok: [{ id: 't1', e: 'e', t: 0.5, tone: 1, label: 'A capsule' }], e: { e: 0.5 } } });
   const tok = C.el.querySelector('circle.hv-token');
   const tokTitle = tok && tok.querySelector('title') ? tok.querySelector('title').textContent : null;
+  // a map whose nodes carry the plan's x and z (no y) is drawn all the same
+  const m3 = clone(F.census);
+  m3.tabs[0].kids.push({ w: 'mapz', type: 'map', label: 'Ways', scope: 'device', nodes: [{ id: 'a', x: 0, z: 0, label: 'A' }, { id: 'b', x: 4, z: 3, label: 'B' }], edges: [{ id: 'e', a: 'a', b: 'b' }] });
+  m3.sig = 'feed0003';
+  const C3 = openP(g, m3);
+  const mapXZ = C3.widgets.mapz.el.querySelectorAll('circle.hv-bonedisc').length;
   // a place's tone in words as well as colour
   const Wd = openP(g, F.ward);
   const slots = clone(F.ward.vals.slots); slots[1].tone = 2; slots[2].tone = 3;
@@ -1605,7 +1611,7 @@ try {
   const P2 = openP(g, m2);
   const warnedBefore = warned.length;
   live(P2, JSON.parse('{"constructor": "hello", "__proto__": {"toll": {"v": 1}}, "hasOwnProperty": 3}'));
-  out.forms = { rows, pic: pic.slice(0, 26), knuckles1, knuckles2, madeOnce, madeAgain, markTitle, meterRoles, sparkTip, sparkAttr, tokTitle, places,
+  out.forms = { rows, pic: pic.slice(0, 26), knuckles1, knuckles2, madeOnce, madeAgain, markTitle, meterRoles, sparkTip, sparkAttr, tokTitle, mapXZ, places,
     cons: [Object.prototype.hasOwnProperty.call(P2.widgets, 'constructor'), P2.widgets.constructor && P2.widgets.constructor.el.textContent], protoOk: Object.getPrototypeOf(P2.vals) === null,
     newWarnings: warned.slice(warnedBefore).filter((w) => /is not a function|share the id/.test(w)) };
 } catch (e) { out.err17 = String(e.stack || e); }
@@ -1899,6 +1905,7 @@ def main():
         check(len(fo["meterRoles"]) >= 3 and all(r == "meter:true" for r in fo["meterRoles"]), "meters are meters to assistive tech, with their value (%s)" % fo["meterRoles"])
         check(fo["sparkTip"] == "Spin: 0.60" and fo["sparkAttr"] is None, "the spark's value under the pointer is an SVG <title> tooltip (%s)" % fo["sparkTip"])
         check(fo["tokTitle"] == "A capsule (warn)", "a map token says its label on hover (SVG <title>) (%s)" % fo["tokTitle"])
+        check(fo["mapXZ"] == 2, "a map whose nodes carry the plan's x and z (no y) is drawn all the same (%s nodes)" % fo["mapXZ"])
         check(fo["places"] == [["", True], ["bad", True], ["critical", True]], "a place says its tone in words as well as colour (%s)" % fo["places"])
         check(fo["cons"][0] and "hello" in (fo["cons"][1] or "") and fo["protoOk"] and not fo["newWarnings"],
               "a widget named 'constructor' is a widget like any other, and a '__proto__' key in vals only a key (%s)" % fo)
