@@ -1535,6 +1535,19 @@ def sec_plan():
           "the tool's plan_for takes build_hive2's plan as the fixture keeps it - plain JSON, the tuple-keyed grid, "
           "tiles, columns and rooms dropped, sets sorted - and grows the same hive (%s; %d devices)" % (
               err or src, len((hive or {}).get("devices") or ())))
+    import tempfile
+    scratch = tempfile.mkdtemp(prefix="eco_out_")
+    other = os.path.join(scratch, "a_checkout")
+    os.makedirs(os.path.join(other, "sub"))
+    open(os.path.join(other, ".git"), "w").close()      # (a worktree's .git is a file)
+    refused = [tool.refuse_inside(p) for p in (os.path.join(ROOT, "out"), ROOT, os.path.join(other, "sub", "eco"),
+                                               other)]
+    taken = tool.refuse_inside(os.path.join(scratch, "eco"))
+    import shutil
+    shutil.rmtree(scratch, ignore_errors=True)
+    check(refused == [True, True, True, True] and not taken,
+          "the tool refuses an --out in its own checkout or in any other git work tree (a .git on the way up: the "
+          "main checkout, a worktree), and takes a scratch folder (%s)" % refused)
 
 
 @guarded

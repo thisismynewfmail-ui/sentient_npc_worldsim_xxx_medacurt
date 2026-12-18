@@ -38,10 +38,20 @@ GH = 50.0
 
 
 def refuse_inside(path):
-    """An --out inside the repository is refused (plan 5.4): the tool never writes there."""
+    """An --out inside the repository is refused (plan 5.4): the tool never writes there - its own checkout, nor any
+    other git work tree (the main checkout, a worktree: any folder on the way up that holds a .git)."""
     out = os.path.realpath(os.path.abspath(path))
     root = os.path.realpath(ROOT)
-    return os.path.commonpath([out, root]) == root
+    if os.path.commonpath([out, root]) == root:
+        return True
+    p = out
+    while True:
+        if os.path.exists(os.path.join(p, ".git")):
+            return True
+        up = os.path.dirname(p)
+        if up == p:
+            return False
+        p = up
 
 
 def plan_for(size, doctrine, seed, G=None):
