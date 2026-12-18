@@ -260,7 +260,9 @@ activation, no town background) and `taken`. Hive blocks are untracked edits re-
 (default), `often`, `always`. It is in neither MAP_KEYS nor HIST_KEYS: hives are stamped at runtime and change no land or
 history, so every world made before the Hollow loads unchanged and rolls once (`hollow.json` "rolled"). The roll
 (`manager._maybe_roll`) decides how many hives grow and near which towns (bigger towns a little likelier); one hive is
-founded per beat after it.
+founded per beat after it. A v2 roll looks at every town in that order before it gives up (a v2 hive needs far more room
+than a v1 compound, and a world dense with towns has little): the first towns with room grow the announced number, and
+a roll that still falls short logs it ("The Hollow found room for only 2 of its 3 hives").
 
 ### Founding (`HollowManager.found_hive(town, rng, doctrine, size, at, why)`)
 
