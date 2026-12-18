@@ -235,11 +235,6 @@ def _deck(v):
     return d if 0 <= d <= 3 else 1
 
 
-def _deck_i(d):
-    """F-7: the index 0..2 a per-deck line uses (the surface reads deck 1)."""
-    return max(1, _deck(d)) - 1
-
-
 def _idkey(v):
     return (0, v, "") if isinstance(v, (int, float)) and not isinstance(v, bool) else (1, 0, str(v))
 
@@ -752,32 +747,69 @@ class _Masks(object):
                 self._waive[p] = self._waive.get(p, 0) | (1 << i)
 
     def raw(self, path):
-        """Every woman's value of a path (kindspec's getter; a plain med, body or feeling read straight from her
-        dicts, the same answer - _MISSING for a body or feeling out of the world)."""
+        """Every woman's value of a path: kindspec's getter's answer (_MISSING for a body or feeling out of the world),
+        read straight from her dicts for the common shapes (tests/test_hollow_cantor2.py proves them equal)."""
         r = self._raw.get(path)
         if r is None:
-            parts = path.split(".")
-            root = parts[0]
-            if len(parts) == 2 and (root == "med" and parts[1] not in _MED_DERIVED
-                                    or root in ("body", "mind") and parts[1] not in _BODY_DERIVED):
-                k, d = parts[1], K.path_default(path)
-                miss = K._MISSING
-                get = K._get
-                r = []
-                app = r.append
-                for ctx in self.ctxs:
-                    o = ctx[root]
-                    if o is None:
-                        app(d if root == "med" else miss)
-                    elif type(o) is dict:
-                        app(o.get(k, d))
-                    else:
-                        app(get(o, k, d))
-            else:
-                get = K._getter(path)
-                r = [get(ctx) for ctx in self.ctxs]
-            self._raw[path] = r
+            r = self._raw[path] = self._read(path)
         return r
+
+    def _read(self, path):
+        parts = path.split(".")
+        root, n = parts[0], len(parts)
+        ctxs = self.ctxs
+        d = K.path_default(path)
+        get = K._get
+        if n == 2 and (root == "med" and parts[1] not in _MED_DERIVED
+                       or root in ("body", "mind") and parts[1] not in _BODY_DERIVED):
+            k = parts[1]
+            miss = K._MISSING
+            r = []
+            app = r.append
+            for ctx in ctxs:
+                o = ctx[root]
+                if o is None:
+                    app(d if root == "med" else miss)
+                elif type(o) is dict:
+                    app(o.get(k, d))
+                else:
+                    app(get(o, k, d))
+            return r
+        if n == 2 and root in ("notes", "ah", "taken", "idx"):
+            k = parts[1]
+            return [o.get(k, d) if type(o) is dict else get(o, k, d) for o in [ctx.get(root) for ctx in ctxs]]
+        if n == 1 and root in ("held_h", "now"):
+            return [ctx.get(root, d) for ctx in ctxs]
+        if n == 3 and root == "med" and (parts[1], parts[2]) not in (("dose", "h"), ("mob", "days")):
+            a, b = parts[1], parts[2]
+            r = []
+            for ctx in ctxs:
+                m = ctx.get("med")
+                inner = m.get(a) if type(m) is dict else get(m, a)
+                r.append(inner.get(b, d) if type(inner) is dict else get(inner, b, d) if isinstance(inner, dict)
+                         else d)
+            return r
+        if path == "med.draw_h":
+            since = K._hours_since
+            return [since(m.get("draw_t") if type(m) is dict else get(m, "draw_t"), ctx.get("now"))
+                    for ctx, m in [(c, c.get("med")) for c in ctxs]]
+        if root == "ledger":
+            rest = parts[1:]
+            r = []
+            for ctx in ctxs:
+                v = ctx.get("ledger")
+                for k in rest:
+                    if not isinstance(v, dict):
+                        v = None
+                        break
+                    v = v.get(k)
+                r.append(d if v is None else v)
+            return r
+        g = K._getter(path)
+        if root in ("hive", "dev") and ctxs and all(c.get("hive") is ctxs[0].get("hive")
+                                                     and c.get("dev") is ctxs[0].get("dev") for c in ctxs):
+            return [g(ctxs[0])] * len(ctxs)             # (the same hive and device for every woman of a gate)
+        return [g(ctx) for ctx in ctxs]
 
     def fvals(self, path):
         """Every woman's value of a path as an ordered comparison reads it: a finite number (junk reads the path's
@@ -901,12 +933,10 @@ class _Masks(object):
 def _bits(m):
     """The indices of the set bits of m, ascending."""
     out = []
-    i = 0
     while m:
-        if m & 1:
-            out.append(i)
-        m >>= 1
-        i += 1
+        low = m & -m
+        m ^= low
+        out.append(low.bit_length() - 1)
     return out
 
 
@@ -1339,27 +1369,26 @@ class _Need(object):
         caches = self.apt_cache
         noted = self.noted
         done_k = self.done_k
-        i = 0
         while m:
-            if m & 1:
-                a = 1.0
-                if terms:
-                    cache = caches[i]
-                    for name, w in terms:
-                        v = cache.get(name)
-                        if v is None:
-                            v = cache[name] = D.apt_value(cands[i], name)
-                        f = 1.0 - w + w * v
-                        a *= f if f > 0.0 else 0.0
-                if relax and a < APT_FLOOR:
-                    a = APT_FLOOR
-                if noted[i]:
-                    a *= D.hist(cands[i], kd)
-                if done_k[i] == key:
-                    a *= STAY
-                out[i] = a
-            m >>= 1
-            i += 1
+            low = m & -m                            # (the set bits only, lowest first)
+            m ^= low
+            i = low.bit_length() - 1
+            a = 1.0
+            if terms:
+                cache = caches[i]
+                for name, w in terms:
+                    v = cache.get(name)
+                    if v is None:
+                        v = cache[name] = D.apt_value(cands[i], name)
+                    f = 1.0 - w + w * v
+                    a *= f if f > 0.0 else 0.0
+            if relax and a < APT_FLOOR:
+                a = APT_FLOOR
+            if noted[i]:
+                a *= D.hist(cands[i], kd)
+            if done_k[i] == key:
+                a *= STAY
+            out[i] = a
         return out
 
     def base_fit(self, i, kd, relax):
