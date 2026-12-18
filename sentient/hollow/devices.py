@@ -360,7 +360,8 @@ def _is_xyz(v):
 
 
 def _r3(v):
-    return round(float(v), 3)
+    """A coordinate: an int stays an int (a cell moved by whole cells), anything else rounded to the millimetre."""
+    return v if isinstance(v, int) and not isinstance(v, bool) else round(float(v), 3)
 
 
 _ECO = []
