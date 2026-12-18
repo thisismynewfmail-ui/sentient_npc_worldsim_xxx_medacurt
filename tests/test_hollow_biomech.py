@@ -474,7 +474,15 @@ out.mats = G(() => {
     unknown: bad === m.glassF, memb: !!mb && 'BREATHE' in mb.defines, bio: !!tex.bio && tex.bio.image.depth === 21 && U.uBio.value === tex.bio,
     forms: M.PROGRAM_FORMS.length, warm: w.scene.children.length, warmForms: w.made.length, jump: +jump.toFixed(3), atA: +atA.toFixed(2), fadeFirst, litAgain: seq[seq.length - 1][0] > 0 && seq[seq.length - 1][1] === 9,
     junkOk, junkJump: +junkJump.toFixed(3), healed, lampsNow: L3.map((v) => +v.w.toFixed(2)),
-    hidden: !Object.keys(m).includes('mv') && typeof m.mv === 'function' };
+    hidden: !Object.keys(m).includes('mv') && typeof m.mv === 'function',
+    // the art pass's surface (WP-10b): every lit material its fixed uSurf (F0, roughness, crease, translucency, each in
+    // 0..1), the contact darkness off until a device names its floor (uFloorY -1e4), the glass's etching off (uEtch 0),
+    // the shared grade (uTone 0.4: the factory's look) and the cheap level's switch (uSheen 1: the full surface); the hall
+    // picture is the env layer the shaders read
+    surf: Object.keys(M.LIT).every((k) => { const u = m[k].uniforms.uSurf, v = u && u.value; return !!v && v.isVector4 && [v.x, v.y, v.z, v.w].every((x) => x >= 0 && x <= 1); }),
+    floorOff: Object.keys(M.LIT).every((k) => m[k].userData.per.uFloorY === -1e4), etchOff: m.glassF.userData.per.uEtch === 0 && m.glassB.userData.per.uEtch === 0,
+    tone: U.uTone && U.uTone.value, sheen: U.uSheen && U.uSheen.value, envLayer: M.ENV_LAYER, envName: TX.BIO_LAYERS[M.ENV_LAYER],
+    envRead: M.LIT_FRAG.includes('envAt(') && M.GLASS_FRAG.includes('envSky(') && M.MEMB_FRAG.includes('envSky(') && M.FLUID_FRAG.includes('envSky(') };
 });
 console.log(JSON.stringify(out));
 """
@@ -647,6 +655,10 @@ def main():
     ma = res["mats"]
     check(not ma.get("err") and ma["lit"] and ma["bio"] and ma["hidden"], "every lit material is made, the bio array is the materials' (uBio), mv is no material (%s)"
           % (ma.get("err") or ma["names"]))
+    check(not ma.get("err") and ma.get("surf") and ma.get("floorOff") and ma.get("etchOff") and ma.get("tone") == 0.4 and ma.get("sheen") == 1
+          and ma.get("envName") == "bio_env" and ma.get("envRead"),
+          "the art pass's surface: every lit material's uSurf in 0..1, contact darkness off until a device names its floor, etching off, "
+          "the grade 0.4 and the full surface by default, the hall picture (%s, layer %s) mirrored by lit, glass, membrane and fluid" % (ma.get("envName"), ma.get("envLayer")))
     check(not ma.get("err") and ma["variant"] and ma["skin"] and ma["memb"] and ma["sameUniforms"] and ma["unknown"],
           "a variant is made once, with its define and its per-device defaults, sharing the hub's uniforms; an unknown define is the material itself")
     check(not ma.get("err") and ma["forms"] <= 32 and ma["warmForms"] >= ma["forms"], "the program forms are at most 32, and the warm-up scene holds each (%s forms, %s objects)"
