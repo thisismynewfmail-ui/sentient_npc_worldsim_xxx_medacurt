@@ -18,6 +18,9 @@ v1 hives keep their own routing (alien_actions._ramp_legs, plain go): nothing he
     nearest_door(H, hive, frm, who=None) -> (cell before it, door id) | None           (nowhere further to go)
     door_open(H, hive, door) -> bool                (broken, or standing unlocked: no door to anyone; read from the world)
     inside(H, hive, pos, pad) -> bool | None                   (None: no plan meta yet - the caller keeps its own rule)
+    minor_hive(H, pos, pad) -> hive | None              (the living hive whose inside - MINOR_PAD round it - holds pos)
+    gate_spot(H, hive) -> [x, y, z]             (where someone under ADULT waits for a player inside: before the gate)
+    follow_hold(H, n, pos) -> [x, y, z] | None          (audit C1(c): a follower under ADULT stops short of a hive)
     near_segs(H, hive, a, b) -> bool | None                  (one segment, or two a portal joins)
     LegWalk: go_route(npc, ctx, goal, near, run, who, fallback_nodes), go_short(...) and move() - the walkers' mixin
 
@@ -55,6 +58,8 @@ CALLED = {"key": False, "slack_ok": False, "capsule": False}        # a captive 
 SURFACE_ROOMS = ("courtyard", "outside")
 MINOR_PAD = 8.0                  # (audit C1(b)) a walker under ADULT is never routed within this of a hive: its compound,
                                  # its rooms on every deck (who["age"])
+WAIT_R = 48.0                    # (audit C1(c)) a follower under ADULT this near the hive's gate spot stops where she
+                                 # stands when the one she follows goes in; farther, she is brought to the gate spot
 
 
 class Leg(tuple):
@@ -476,6 +481,85 @@ def minor_refused(H, goal, who):
     except Exception:
         return True                                 # (in doubt, never)
     return False
+
+
+def _young(n):
+    """Is this person (an NPC, or a record with "age") under ADULT?  Without an age: no (one of the hive's own)."""
+    try:
+        a = n.get("age") if isinstance(n, dict) else getattr(n, "age", None)
+        return a is not None and float(a) < ADULT
+    except (TypeError, ValueError):
+        return False
+
+
+def minor_hive(H, pos, pad=MINOR_PAD):
+    """The living hive (v1 or v2) whose inside - MINOR_PAD round it - holds pos, or None.  In doubt: the first hive."""
+    if H is None or pos is None:
+        return None
+    try:
+        pw = (float(pos[0]), float(pos[1]), float(pos[2]))
+    except (TypeError, ValueError, IndexError):
+        return None
+    for h in list((getattr(H, "hives", None) or {}).values()):
+        if h.get("dead"):
+            continue
+        try:
+            if H.inside(h, pw, pad):
+                return h
+        except Exception:
+            return h
+    return None
+
+
+def gate_spot(H, hive):
+    """Where someone under ADULT waits for one she follows who went into the hive (audit C1(c): "stop at the gate and
+    wait"): before the gate - its outside drawn out from the hive's centre until it is clear of the hive and MINOR_PAD
+    round it - on the land's surface where its chunk is loaded (kept per hive once found), else that point."""
+    cache = H.__dict__.setdefault("_gate_spots", {}) if hasattr(H, "__dict__") else {}
+    got = cache.get(hive["id"])
+    if got is not None:
+        return list(got)
+    a = hive.get("a") or {}
+    go = a.get("gate_out") or [hive["x"], hive["y"] + 1, hive["z"] - int(hive.get("half", 34)) - 4]
+    cx, cz = float(hive["x"]) + 0.5, float(hive["z"]) + 0.5
+    dx, dz = float(go[0]) + 0.5 - cx, float(go[2]) + 0.5 - cz
+    d = math.hypot(dx, dz) or 1.0
+    ux, uz = dx / d, dz / d
+    q = [float(go[0]) + 0.5, float(go[1]) + 0.02, float(go[2]) + 0.5]
+    for k in range(0, 61):
+        q = [float(go[0]) + 0.5 + ux * k, float(go[1]) + 0.02, float(go[2]) + 0.5 + uz * k]
+        if not H.inside(hive, q, MINOR_PAD + 1.5):
+            break
+    w = getattr(getattr(H, "s", None), "world", None)
+    cell = None
+    if w is not None:
+        try:
+            cell = nav.nearest_standable(w, int(math.floor(q[0])), int(math.floor(q[1])), int(math.floor(q[2])), 4)
+        except Exception:
+            cell = None
+    if cell and not H.inside(hive, (cell[0] + 0.5, cell[1] + 0.02, cell[2] + 0.5), MINOR_PAD):
+        spot = [cell[0] + 0.5, cell[1] + 0.02, cell[2] + 0.5]
+        cache[hive["id"]] = spot
+        return list(spot)
+    return q
+
+
+def follow_hold(H, n, pos):
+    """Audit C1(c): the player's followers under ADULT stop at the gate and wait.  For a follower `n` and the place `pos`
+    she would follow to: None - she follows (grown, or pos is clear of every hive and MINOR_PAD round it); else where she
+    waits: where she stands, when that is clear of every hive and within WAIT_R of the hive's gate spot (she stopped
+    behind the one she follows), otherwise the gate spot (gate_spot: she walks there, or is brought there out of sight)."""
+    if not _young(n):
+        return None
+    h = minor_hive(H, pos)
+    if h is None:
+        return None
+    spot = gate_spot(H, h)
+    me = getattr(n, "pos", None) if not isinstance(n, dict) else n.get("pos")
+    if me is not None and minor_hive(H, me) is None and math.dist(
+            (float(me[0]), float(me[2])), (spot[0], spot[2])) <= WAIT_R:
+        return [float(me[0]), float(me[1]), float(me[2])]
+    return spot
 
 
 def _plan(g, H, hive, frm, to, who, near, first_nodes):

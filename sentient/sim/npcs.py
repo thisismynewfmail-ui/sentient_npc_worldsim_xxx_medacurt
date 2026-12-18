@@ -1017,7 +1017,18 @@ class NPCManager:
                 n = self.active[nid]
                 if n.d.get("party") and nid in p.party:
                     # followers who fell far behind (fast travel, teleport, falling) catch up out of sight - not one of the
-                    # Hollow while the player is hidden from it (creative mode: it stays where it is, as one told to wait)
+                    # Hollow while the player is hidden from it (creative mode: it stays where it is, as one told to wait);
+                    # one under 18 never into a hive: with the player inside one she waits at its gate (audit C1(c)) and
+                    # is brought there only from far off
+                    hold = self.follow_hold(n, p.pos) if not n.d.get("party_wait") and n.alive else None
+                    if hold is not None:
+                        if math.dist(n.pos, hold) > 48 and not HOLLOW.player_hidden(s, n):
+                            self.teleport_near(n, hold)
+                            n.vel = [0.0, 0.0, 0.0]
+                            br = self.brains.get(nid)
+                            if br and br.current:
+                                br.finish(self, interrupted=True)
+                        continue
                     if not n.d.get("party_wait") and n.alive and math.dist(n.pos, p.pos) > 48 and not HOLLOW.player_hidden(s, n):
                         ang = self.rng.uniform(0, math.tau)
                         self.teleport_near(n, (p.pos[0] - math.sin(p.yaw) * -4 + math.cos(ang) * 2, p.pos[1],
@@ -5214,9 +5225,21 @@ class NPCManager:
         if sm is not None:
             sm["loc"] = {"kind": "travel", "key": None}
 
+    def follow_hold(self, n, pos):
+        """Audit C1(c) (sentient/hollow): where a follower under 18 waits instead of following toward pos - None when she
+        may follow (grown, no hive there)."""
+        H = getattr(self.s, "hollow", None)
+        return H.follow_hold(n, pos) if H is not None and getattr(H, "hives", None) else None
+
     def teleport_near(self, n, pos, ground=False):
         """Put someone at the nearest place to stand by pos (out of sight: catching up).  ground: only on the ground
-        itself, never up a tree or in the water (nav.on_ground) - out in the wild, after an expedition's leader."""
+        itself, never up a tree or in the water (nav.on_ground) - out in the wild, after an expedition's leader.  Never
+        anyone under 18 inside one of the Hollow's hives: she is put before its gate instead (audit C1)."""
+        H = getattr(self.s, "hollow", None)
+        if H is not None and getattr(H, "hives", None):
+            alt = H.minor_place(n, pos)
+            if alt is not None:
+                pos = alt
         cell = nav.nearest_standable(self.s.world, int(pos[0]), int(pos[1]), int(pos[2]), 3, ground=ground)
         if cell:
             n.pos = [cell[0] + 0.5, cell[1] + 0.02, cell[2] + 0.5]

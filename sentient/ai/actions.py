@@ -2435,6 +2435,9 @@ class Follow(Action):
         tp = ctx.entity_pos(self.target)
         if tp is None:
             return "fail"
+        hold = ctx.follow_hold(npc, tp) if hasattr(ctx, "follow_hold") else None
+        if hold is not None:
+            tp = hold                   # (under 18: no farther than a hive's gate - she waits there: sentient/hollow, audit C1)
         d = math.hypot(tp[0] - npc.pos[0], tp[2] - npc.pos[2])
         npc.look = ("ent", self.target)
         if d > self.dist + 0.8 or abs(tp[1] - npc.pos[1]) > 2.5:
