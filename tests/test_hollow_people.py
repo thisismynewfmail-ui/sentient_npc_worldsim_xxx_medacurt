@@ -433,22 +433,32 @@ try {
     player: { pos: [0, Y, 0], dead: false }, link: { send() {} }, audio: null, on() { return () => {}; } };
   const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   const people = [];
-  const place = (kind, x, z, f, up, mode, st, app = woman) => {
+  const place = (kind, x, z, f, up, mode, st, app = woman, id = 'p_' + kind, more = {}) => {
     for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) chunkOf(x + dx, z + dz).ids[idx(x + dx, Y - 1, z + dz)] = 1;
     const c = chunkOf(x, z), i = idx(x, Y, z);
     c.ids[i] = NAMES.indexOf('hdev_' + kind); c.meta[i] = f;
-    c.tiles[String(i)] = { type: 'hdev', kind, dev: 'h1:' + kind, v: 1, f, occ: ['p_' + kind], pw: 1, st, cfg: {} };
+    c.tiles[String(i)] = { type: 'hdev', kind, dev: 'h1:' + kind, v: 1, f, occ: [id], pw: 1, st, cfg: {} };
     const model = new P.HumanModel(app), obj = new THREE.Group();
     obj.add(model.group);
     obj.position.set(x + 0.5, Y + up, z + 0.5);
     obj.rotation.y = Math.atan2(-DIRS[f][0], -DIRS[f][1]);          // (Kind.body_at: facing the device's way)
     game.scene.add(obj);
-    const e = { id: 'p_' + kind, model, obj, last: { name: 'Mara', hold: { k: kind, m: mode, at: [x, Y, z], s: 0, f } } };
+    const e = { id, model, obj, last: { name: 'Mara', hold: Object.assign({ k: kind, m: mode, at: [x, Y, z], s: 0, f }, more) } };
     game.entities.map.set(e.id, e);
     people.push(e);
     return e;
   };
-  const E = place('echo', 8, 8, 1, 0.0625, 'speak', { on: 1 });
+  // the echo: a woman of 1.50, 1.67 and 1.92 m in every mode her snapshot carries, each with the mind's struggle and sag
+  // for it and the struggle and the despair at their worst (ECHO_MODES, from captive_mind), facing two ways in turn - all
+  // within the devices' full detail of the camera below
+  const ECHO_MODES = /*ECHO_MODES*/[];
+  const EC = [];
+  for (const h of [1.5, 1.67, 1.92]) for (const [md, sg, sa] of ECHO_MODES) {
+    const i = EC.length, x = 4 + 6 * (i % 8), z = 16 + 8 * Math.floor(i / 8), f = 1 + (i % 2);
+    const e = place('echo', x, z, f, 0.0625, md, { on: 1 }, Object.assign({}, woman, { h }), 'p_echo' + i, { sg, sa });
+    EC.push({ e, x, z, h, md, sg, sa, f, r: { slab: null, visible: true, pMin: [1e9, 1e9, 1e9], pMax: [-1e9, -1e9, -1e9], toMouth: 1e9, toThroat: 1e9,
+      inside: 0, n: 0, deep: -1e9, thigh: 0, soles: 0, hipIn: 1e9, shin: 0 } });
+  }
   const M = place('maw', 20, 8, 0, 0.0625, 'terror', { busy: true });
   const L = place('memory', 32, 8, 2, 0.5, 'relive', { on: 1, img: ['town', 'face'] });
   const L2 = place('memory', 44, 8, 3, 0.5, 'despair', { on: 1 }, Object.assign({}, woman, { h: 1.5 }));
@@ -466,9 +476,9 @@ try {
   step(90);
   // every vertex of a device's solid parts (lit materials: static, living, instanced), in the world
   const solids = new Set(['chitin', 'bone', 'flesh', 'metal', 'sinew', 'throat', 'resin'].map((k) => D.S.m[k]));
-  const verts = (vis, fn) => {
+  const vertsIn = (roots, fn) => {
     const Mx = new THREE.Matrix4(), I = new THREE.Matrix4(), q = new THREE.Vector3();
-    for (const root of [vis.grp, vis.att]) root.traverse((o) => {
+    for (const root of roots) root.traverse((o) => {
       if (!o.isMesh || !o.visible || !solids.has(o.material)) return;
       const pos = o.geometry.attributes.position, n = o.isInstancedMesh ? o.count : 1;
       for (let k = 0; k < n; k++) {
@@ -477,27 +487,53 @@ try {
       }
     });
   };
-  // vertices inside her head (its box in its own frame, skin pixels) deeper than a graze: 0.6 px, 3 cm (the hair's layer is
-  // 0.25 px, and a box head's top corners - a round head has none - reach the Memory Loom's halo, which rests on her hair
-  // there: 0.35-0.4 px at the worst of a 'relive' head's turn; a finger or a needle into her head goes 1.5 px and more)
-  const inHead = (e, vis) => {
+  const verts = (vis, fn) => vertsIn([vis.grp, vis.att], fn);
+  // vertices inside her head (its box in its own frame, skin pixels) deeper than `lim`: for the Memory Loom a graze, 0.6 px,
+  // 3 cm (the hair's layer is 0.25 px, and a box head's top corners - a round head has none - reach its halo, which rests on
+  // her hair there: 0.35-0.4 px at the worst of a 'relive' head's turn; a finger or a needle into her head goes 1.5 px and
+  // more); for the echo's cistern, which only rests a plate beside her jaw, the hair's layer itself
+  const inHead = (e, vis, lim = 0.6) => {
     const h = new THREE.Vector3(), hj = e.model.j.head; let n = 0, all = 0, deep = 0;
-    verts(vis, (q) => { all++; h.copy(q); hj.worldToLocal(h); const d = Math.min(4 - Math.abs(h.x), h.y, 8 - h.y, 4 - Math.abs(h.z)); if (d > 0.6) n++; deep = Math.max(deep, d); });
+    verts(vis, (q) => { all++; h.copy(q); hj.worldToLocal(h); const d = Math.min(4 - Math.abs(h.x), h.y, 8 - h.y, 4 - Math.abs(h.z)); if (d > lim) n++; deep = Math.max(deep, d); });
     return [n, all, deep];
   };
-  // ---- the echo: the plate on her head, the bench under her
-  const ev = D.devAt(8, Y, 8).vis, ej = E.model.j, v = new THREE.Vector3();
-  const pl = ev.plate.getWorldPosition(new THREE.Vector3());
-  const plL = ej.head.worldToLocal(pl.clone());
-  const mouth = ej.head.localToWorld(new THREE.Vector3(0, 1.25, -4.1)), throat = ej.head.localToWorld(new THREE.Vector3(0, -0.6, -1.7));
-  let top = -1e9;
-  verts(ev, (q, o) => { if (o.material === D.S.m.bone) top = Math.max(top, q.y); });
-  out.echo = { plateVisible: ev.plate.visible && ev.arm.visible, plateLocal: plL.toArray(), toMouth: pl.distanceTo(mouth), toThroat: pl.distanceTo(throat),
-    benchTop: top - Y, thighLow: ej.hips.getWorldPosition(v).y - Y - E.model.B.legD / 2 * E.model.s,
-    soles: Math.max(Math.abs(ej.ankleL.getWorldPosition(v).y - Y - 0.0625), Math.abs(ej.ankleR.getWorldPosition(v).y - Y - 0.0625)), inside: 0, n: 0, deep: 0 };
+  // ---- the echo, every case: where the plate is on her head, how near it and its arm come to her mouth and her throat,
+  // anything of the cistern inside her head; the bench under her - its top, its slab (the bone within 3 cm of the top) in
+  // her own frame: her hips over it, her shins clear of it, her thighs on its top, her soles on the carpet
+  const v = new THREE.Vector3(), hl = new THREE.Vector3(), ql = new THREE.Vector3();
+  const echoAt = (c) => {
+    const vis = D.devAt(c.x, Y, c.z).vis, j = c.e.model.j, mm = c.e.model, o = c.e.obj, r = c.r;
+    if (!r.slab) {
+      let top = -1e9;
+      verts(vis, (q, ob) => { if (ob.material === D.S.m.bone) top = Math.max(top, q.y); });
+      const s = [1e9, -1e9, 1e9, -1e9];
+      verts(vis, (q, ob) => { if (ob.material !== D.S.m.bone || q.y < top - 0.03) return; ql.copy(q); o.worldToLocal(ql);
+        s[0] = Math.min(s[0], ql.x); s[1] = Math.max(s[1], ql.x); s[2] = Math.min(s[2], ql.z); s[3] = Math.max(s[3], ql.z); });
+      Object.assign(r, { slab: s, benchTop: top - Y, topL: top - o.position.y });
+    }
+    r.visible = r.visible && vis.plate.visible && vis.arm.visible;
+    hl.copy(vis.plate.getWorldPosition(v)); j.head.worldToLocal(hl);
+    for (let i = 0; i < 3; i++) { r.pMin[i] = Math.min(r.pMin[i], hl.getComponent(i)); r.pMax[i] = Math.max(r.pMax[i], hl.getComponent(i)); }
+    const mouth = j.head.localToWorld(new THREE.Vector3(0, 1.25, -4.1)), throat = j.head.localToWorld(new THREE.Vector3(0, -0.6, -1.7));
+    vertsIn([vis.att], (q, ob) => { if (ob.material !== D.S.m.chitin) return; r.toMouth = Math.min(r.toMouth, q.distanceTo(mouth)); r.toThroat = Math.min(r.toThroat, q.distanceTo(throat)); });
+    const [n, all, deep] = inHead(c.e, vis, 0.25);
+    r.inside = Math.max(r.inside, n); r.n = all; r.deep = Math.max(r.deep, deep);
+    r.thigh = Math.max(r.thigh, Math.abs(j.hips.getWorldPosition(v).y - Y - mm.B.legD / 2 * mm.s - r.benchTop));
+    r.soles = Math.max(r.soles, Math.abs(j.ankleL.getWorldPosition(v).y - Y - 0.0625), Math.abs(j.ankleR.getWorldPosition(v).y - Y - 0.0625));
+    const loc = (jn) => o.worldToLocal(j[jn].getWorldPosition(new THREE.Vector3()));
+    const hp = loc('hips'), [x0, x1, z0, z1] = r.slab;
+    r.hipIn = Math.min(r.hipIn, hp.x - x0, x1 - hp.x, hp.z - z0, z1 - hp.z);
+    for (const [kn, an] of [['kneeL', 'ankleL'], ['kneeR', 'ankleR']]) {
+      const k = loc(kn), a = loc(an);
+      for (let t = 0; t <= 10; t++) {
+        const px2 = k.x + (a.x - k.x) * t / 10, py = k.y + (a.y - k.y) * t / 10, pz = k.z + (a.z - k.z) * t / 10;
+        if (px2 > x0 && px2 < x1 && pz > z0 && pz < z1 && py < r.topL && py > r.topL - 0.09) r.shin++;
+      }
+    }
+  };
   // ---- the Maw: the nearest of its solid parts to her body (her trunk and limbs as lines from joint to joint); the Memory
-  // Loom: anything of it inside her head (a middling and a short woman); the echo's cistern likewise - each the worst of
-  // twelve moments over two seconds (a body's own clock starts anywhere: her motion at every phase of the mode's)
+  // Loom: anything of it inside her head (a middling and a short woman); the echo as above - each the worst of twelve
+  // moments over two seconds (a body's own clock starts anywhere: her motion at every phase of the mode's)
   const ab = new THREE.Vector3(), ap = new THREE.Vector3();
   const dseg = (q, a, b) => { ab.subVectors(b, a); const t = Math.max(0, Math.min(1, ap.subVectors(q, a).dot(ab) / Math.max(1e-9, ab.lengthSq()))); return ap.copy(a).addScaledVector(ab, t).distanceTo(q); };
   const mj = M.model.j, B = M.model.B, w = (jn, x = 0, y = 0, z = 0) => mj[jn].localToWorld(new THREE.Vector3(x, y, z));
@@ -511,10 +547,10 @@ try {
     verts(D.devAt(20, Y, 8).vis, (q, o) => { mn++; for (const [a, b] of body) { const d = dseg(q, a, b); if (d < out.maw.near) { out.maw.near = d; out.maw.what = (o.isInstancedMesh ? 'instanced ' : '') + (o.name || o.geometry.type); } } });
     out.maw.n = mn;
     for (const me of out.memory) { const [n, all, deep] = inHead(me.e, D.devAt(me.x, Y, 8).vis); me.inside = Math.max(me.inside, n); me.n = all; me.deep = Math.max(me.deep, deep); }
-    const [n, all, deep] = inHead(E, ev);
-    out.echo.inside = Math.max(out.echo.inside, n); out.echo.n = all; out.echo.deep = Math.max(out.echo.deep, deep);
+    for (const c of EC) echoAt(c);
   }
   for (const me of out.memory) delete me.e;
+  out.echo = EC.map((c) => Object.assign({ h: c.h, md: c.md, sg: c.sg, sa: c.sa, f: c.f }, c.r));
   out.errors = [...D._errs.keys()];
 } catch (e) { out.error = String(e.stack || e); }
 console.log(JSON.stringify(out));
@@ -798,16 +834,29 @@ def device_checks(res, seat):
     if res.get("error"):
         check(False, "the devices ran round posed people (%s)" % res["error"][:900])
         return
-    e = res["echo"]
-    x, y, z = e["plateLocal"]
-    check(e["plateVisible"] and 3.9 <= x <= 4.9 and 0.0 <= y <= 2.6 and -3.6 <= z <= -0.4,
-          "the echo's resonator plate rests at the side of her jaw (in her head's frame %.2f, %.2f, %.2f px: on its right side, at the jaw line)" % (x, y, z))
-    check(e["toMouth"] > 0.12 and e["toThroat"] > 0.12 and e["inside"] == 0 and e["n"] > 100,
-          "... clear of her mouth (%.2f m) and her throat (%.2f m); no part of the cistern inside her head (%d of %d vertices; the deepest %.2f px)"
-          % (e["toMouth"], e["toThroat"], e["inside"], e["n"], e["deep"]))
-    check(abs(e["benchTop"] - (0.0625 + seat)) < 0.005 and abs(e["thighLow"] - e["benchTop"]) < 0.03 and e["soles"] < 0.03,
-          "the echo's low bench stands under her: its top %.3f m over the floor, her thighs' undersides %.3f m, her soles on the carpet (%.3f m)"
-          % (e["benchTop"], e["thighLow"], e["soles"]))
+    E = res["echo"]
+    if not E:
+        check(False, "the echo was drawn round posed women")
+        return
+    who = lambda c: "%.2f m, %s" % (c["h"], c["md"])                   # noqa: E731
+    lo, hi = [min(c["pMin"][i] for c in E) for i in range(3)], [max(c["pMax"][i] for c in E) for i in range(3)]
+    check(all(c["visible"] for c in E) and 3.9 <= lo[0] and hi[0] <= 4.9 and 0.0 <= lo[1] and hi[1] <= 2.6 and -3.6 <= lo[2] and hi[2] <= -0.4,
+          "the echo's resonator plate rests at the side of her jaw - women of 1.50, 1.67 and 1.92 m in every mode her snapshot carries (%s; "
+          "%d cases, twelve moments each): in her head's frame x %.2f..%.2f, y %.2f..%.2f, z %.2f..%.2f px, on its right side at the jaw line"
+          % (", ".join(sorted({c["md"] for c in E})), len(E), lo[0], hi[0], lo[1], hi[1], lo[2], hi[2]))
+    mo, th, wi = min(E, key=lambda c: c["toMouth"]), min(E, key=lambda c: c["toThroat"]), max(E, key=lambda c: (c["inside"], c["deep"]))
+    check(mo["toMouth"] > 0.12 and th["toThroat"] > 0.12 and wi["inside"] == 0 and min(c["n"] for c in E) > 100,
+          "... the plate and its arm clear of her mouth (%.2f m at the nearest: %s) and her throat (%.2f m: %s); nothing of the cistern inside her "
+          "head beyond her hair (%d vertices at the worst: %s; the deepest %.2f px)"
+          % (mo["toMouth"], who(mo), th["toThroat"], who(th), wi["inside"], who(wi), wi["deep"]))
+    tb, tt, so = (max(E, key=lambda c: abs(c["benchTop"] - (0.0625 + seat))), max(E, key=lambda c: c["thigh"]), max(E, key=lambda c: c["soles"]))
+    check(abs(tb["benchTop"] - (0.0625 + seat)) < 0.005 and tt["thigh"] < 0.03 and so["soles"] < 0.03,
+          "the echo's low bench: its top %.3f m over the floor (the seat %.2f m over her soles), her thighs' undersides on it (%.3f m off at the "
+          "worst: %s), her soles on the carpet (%.3f m)" % (tb["benchTop"], seat, tt["thigh"], who(tt), so["soles"]))
+    hp, sh = min(E, key=lambda c: c["hipIn"]), max(E, key=lambda c: c["shin"])
+    check(hp["hipIn"] >= 0.05 and sh["shin"] == 0,
+          "... and it stands under her, in her own frame: her hips over its slab (at least %.2f m inside its edges: %s; the slab x %.2f..%.2f, "
+          "z %.2f..%.2f m), her shins clear of it (%d points of a shin inside it at the worst)" % ((hp["hipIn"], who(hp)) + tuple(hp["slab"]) + (sh["shin"],)))
     m = res["maw"]
     check(m["near"] > 0.3 and m["n"] > 1000, "the Sorting Maw: none of its solid parts within 0.3 m of her trunk and limbs - no feeler on her (the nearest, %s, "
           "%.2f m; %d vertices)" % (m["what"], m["near"], m["n"]))
@@ -817,14 +866,26 @@ def device_checks(res, seat):
     check(not res["errors"], "... drawn without an error (%s)" % res["errors"][:3])
 
 
-def panel_queries():
-    """The server's tables the panel's words answer to (captive_mind), and what to ask devpanel.js: each kind with every
-    mode name the server has - a mind's mode, the mode a snapshot shows for it, a plain word's."""
+def captive_mind():
+    """The server's captive mind, for its tables: the modes a snapshot carries, their struggle and sag, the panel's words."""
     if ROOT not in sys.path:
         sys.path.insert(0, ROOT)
     import sentient.hollow.captive_mind as cm
+    return cm
+
+
+def echo_modes(cm):
+    """The modes an echo captive's snapshot carries - her own (KIND_MODES, shown through SPEC), talking with you,
+    unconscious - each with the mind's struggle and sag for it, and the rage's struggle and the despair's sag at their worst."""
+    modes = [[cm._hm("echo", m), cm.SPEC[m][1], cm.SPEC[m][2]] for m in cm.KIND_MODES["echo"] + ("talk", "limp")]
+    return modes + [[cm._hm("echo", "rage"), 1, 0], [cm._hm("echo", "despair"), 0, 1]]
+
+
+def panel_queries(cm):
+    """What to ask devpanel.js: each kind with every mode name the server has - a mind's mode, the mode a snapshot shows
+    for it, a plain word's."""
     names = set(cm.SPEC) | {v[0] for v in cm.SPEC.values()} | set(cm.PLAIN_WORDS) | set(cm.HM_OVER.values())
-    return cm, [[k, m] for k in PANEL_KINDS for m in sorted(names | set(cm.KIND_MODES[k]))]
+    return [[k, m] for k in PANEL_KINDS for m in sorted(names | set(cm.KIND_MODES[k]))]
 
 
 def panel_words_checks(res, cm):
@@ -1000,10 +1061,10 @@ def main():
     tmp2 = tempfile.mkdtemp(prefix="hollow_people_ent_")
     try:
         copy_modules(tmp)
+        cm = captive_mind()
         res = node_run(node, tmp, "people.mjs", people_js())
-        dev = node_run(node, tmp, "devices_run.mjs", DEVICES_JS)
-        cm, queries = panel_queries()
-        words = node_run(node, tmp, "panel_words.mjs", PANEL_JS.replace("/*Q*/[]", json.dumps(queries)))
+        dev = node_run(node, tmp, "devices_run.mjs", DEVICES_JS.replace("/*ECHO_MODES*/[]", json.dumps(echo_modes(cm))))
+        words = node_run(node, tmp, "panel_words.mjs", PANEL_JS.replace("/*Q*/[]", json.dumps(panel_queries(cm))))
         copy_modules(tmp2, MODELS_STUB)
         ent = node_run(node, tmp2, "entities_run.mjs", ENTITIES_JS)
     finally:
