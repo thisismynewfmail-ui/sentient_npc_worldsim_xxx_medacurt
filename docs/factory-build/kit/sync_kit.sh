@@ -10,7 +10,7 @@ K=$T/docs/factory-build
 mkdir -p "$K/kit/bin" "$K/kit/plan" "$K/kit/design_tools" "$K/runs"
 cp "$F/plan/RESUME.md" "$K/README.md"
 cp "$F/runs/STATUS.md" "$K/STATUS.md"
-cp "$F/plan/fp_packages.js" "$F/plan/recover.sh" "$F/plan/sync_kit.sh" "$F/plan/backup_wip.sh" "$F/plan/backup_loop.sh" "$K/kit/"
+cp "$F/plan/"*.js "$F/plan/"*.sh "$K/kit/"
 cp "$F/plan/bin/hrun" "$F/plan/bin/owncheck.py" "$K/kit/bin/"
 for d in audit tools proto_amended; do
   rm -rf "$K/kit/plan/$d"; mkdir -p "$K/kit/plan/$d"
