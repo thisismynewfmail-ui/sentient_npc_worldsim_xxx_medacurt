@@ -41,7 +41,11 @@ Rules that are this module's own (each written down where it is applied):
   * the care reserve is drawn by care alone and not by the pile's rate cap; a dark deck's care (the care kinds and the
     comfort lamps of its wards) runs from the cells directly (D3);
   * the stored lines sap, pneuma, charge and brine are used by events (draw_line), not by the settle: a kind's row that
-    eats one names its amount an event; water is drawn every beat (drinking as care, the processes in their order).
+    eats one names its amount an event; water is drawn every beat (drinking as care, the processes in their order);
+  * the trunk runs through the engine deck: while deck 3 is dark the lit decks run on the battery alone; a dark
+    deck's powered holders let go on every dark beat (not only the first), a kind that makes power never does;
+  * the makes no v1 code makes yet (the vine's gel, the cradle's resin) are put by the settle until the kind's module
+    declares eco_puts; v1 fixtures work by V1_ACTIVE (the skin vat while a face grows, a rest niche while one mends).
 """
 import math
 
