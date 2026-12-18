@@ -1717,12 +1717,32 @@ def levels_msg(hive):
 
 # ====================================================================== the dark decks (audit D3)
 def _ward_kinds():
-    """Where a dark deck's women go: the recovery kinds and the stores (kindspec.recovery_for, store_kinds)."""
-    out = list(K.recovery_for(None, 2))
-    for k in K.store_kinds(2):
+    """Every kind a dark deck's woman may be moved to: the wards proper (the stores, kindspec.store_kinds: the berth,
+    the Shelf Ward) and the recovery kinds (recovery_for) - those only for a woman who needs one or is in one already
+    (_dest_kinds)."""
+    out = list(K.store_kinds(2))
+    for k in K.recovery_for(None, 2):
         if k not in out:
             out.append(k)
     return tuple(out)
+
+
+def _dest_kinds(here, failing):
+    """Where one woman of a dark deck goes, best first (audit D3; ECONOMY 3.4: "the other decks' wards"): a failing
+    woman to the recovery kinds treating what fails her; then the kind she is in, when it is a ward or a recovery kind
+    (a berth to a berth, a cradle to a cradle); then the wards proper (the stores).  Never a recovery kind she neither
+    needs nor is in: a Hush Cradle's hush is no place to wait out the dark, and the recovery places are kept for those
+    who need them (8.4)."""
+    out = []
+    if failing:
+        out += list(K.recovery_for(failing if failing in K.VITALS else None, 2))
+    stores = K.store_kinds(2)
+    if here is not None and (here in stores or here in K.recovery_for(None, 2)) and here not in out:
+        out.append(here)
+    for k in stores:
+        if k not in out:
+            out.append(k)
+    return out
 
 
 def deck_of_pos(hive, pos):
@@ -1742,10 +1762,12 @@ def deck_of_pos(hive, pos):
 
 def dark_moves(H, hive, now):
     """A deck dark DARK_GRACE_H or longer (audit D3: all within 1 gh): every woman held on it, in its pens or set down
-    loose on it goes to a free ward on a lit deck - a recovery kind for one held in a recovery kind or failing, else a
-    store or a recovery kind - out of the world at once (put_record), in the world by a Keeper's order (prio 3, why
-    "dark").  With no ward free a woman loose or penned there goes to a pen on a lit deck; one held in a device keeps
-    her place, its care running on the reserve, until a ward frees.  Returns how many were moved or ordered."""
+    loose on it goes to a free place on a lit deck by _dest_kinds - a failing woman to recovery, anyone else to the
+    kind she is in (a berth to a berth) or a ward (a store), never a recovery kind she does not need - out of the world
+    at once (put_record), in the world by a Keeper's order (prio 3, why "dark").  The failing go first, then those held
+    in a device (who have nowhere else), the care kinds' last (they are kept warm on the reserve).  With no place free
+    a woman loose or penned there goes to a pen on a lit deck; one held in a device keeps her place, its care running
+    on the reserve, until one frees.  Returns how many were moved or ordered."""
     if not is_v2(hive) or H is None or getattr(H, "devices", None) is None:
         return 0
     pw = hive["eco"]["power"]
@@ -1755,7 +1777,6 @@ def dark_moves(H, hive, now):
         return 0
     mgr = H.s.npcs
     wards = _ward_kinds()
-    rec_kinds = K.recovery_for(None, 2)
     orders = hive.setdefault("orders", [])
     ordered = {o.get("id") for o in orders if isinstance(o, dict)}
     moved = 0
@@ -1790,12 +1811,17 @@ def dark_moves(H, hive, now):
         n = mgr.active.get(nid)
         if deck_of_pos(hive, n.pos if n is not None else sm.get("pos")) in dark:
             who.append((nid, None, None))
+
+    def first(e):
+        i, (nid, dev, sp) = e
+        return (0 if (mgr.index.get(nid) or {}).get("failing") else 1, 0 if dev is not None else 1,
+                1 if (sp or {}).get("care") else 0, i)
+    who = [w for _, w in sorted(enumerate(who), key=first)]
     for nid, dev, sp in who:
         if nid in ordered:
             continue
         sm = mgr.index.get(nid) or {}
-        fail = bool(sm.get("failing"))
-        want = rec_kinds if (fail or (dev is not None and dev.get("kind") in rec_kinds)) else wards
+        want = _dest_kinds(dev.get("kind") if dev is not None else None, sm.get("failing"))
         dest = None
         for kind in want:
             for ent in free.get(kind, ()):
@@ -1805,8 +1831,8 @@ def dark_moves(H, hive, now):
             if dest is not None:
                 break
         if dest is None:
-            # no ward free: a woman loose or penned on the dark deck goes to a pen on a lit deck (out of the world);
-            # one held in a device keeps her place, its care running on the reserve, until a ward frees
+            # no place free: a woman loose or penned on the dark deck goes to a pen on a lit deck (out of the world);
+            # one held in a device keeps her place, its care running on the reserve, until one frees
             if dev is not None or nid in mgr.active:
                 continue
             pen = _lit_pen(hive, dark)

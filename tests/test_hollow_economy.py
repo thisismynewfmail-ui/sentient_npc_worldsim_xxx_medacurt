@@ -1136,10 +1136,16 @@ def sec_d3():
           "D3: the reserve spent, the powered care kinds let go at last (v1's semantics); the spring-held ward holds")
     KS.SPECS["sx_gen"]["makes"]["power"] = 0.4
     ECO._ROWS.clear()
-    # a dark deck's women moved to the other decks' wards within 1 gh
+    # a dark deck's women moved to the other decks' wards within 1 gh: a berth's to a berth, never a healthy woman to
+    # a Hush Cradle (ECONOMY 3.4: wards; the recovery places for those who need them), a failing one to recovery
     H, hive, d = hive_with([("sx_gen", 3, 0), ("berth", 1, 2), ("frame", 1, 1), ("cradle", 2, 0), ("cradle", 2, 0),
-                            ("berth", 3, 0), ("berth", 1, 0), ("berth", 3, 0)], lumen=40)
-    gen, be1, fr1, c1, c2, be3, be1b, be3b = (d[i] for i in range(8))
+                            ("berth", 2, 0), ("berth", 1, 0), ("berth", 2, 0), ("berth", 3, 0), ("frame", 1, 1)],
+                           lumen=40)
+    gen, be1, fr1, c1, c2, be2a, be1b, be2b, be3, fx = (d[i] for i in range(10))
+    healthy = [o for o in be1["occ"] if o]
+    loose = fr1["occ"][0]
+    sick = fx["occ"][0]
+    H.s.npcs.index[sick]["failing"] = "water"
     w_in = HS.woman(H, "d3_world", seed=4242)
     HS.hold_in(H, hive, be1b, w_in, 0)
     pw = hive["eco"]["power"]
@@ -1155,12 +1161,21 @@ def sec_d3():
             moved_at = H.now() - t0
             dark_then = pw["failed"][0]
     order = [o for o in hive.get("orders") or () if o.get("id") == "d3_world"]
-    dest = [dv["kind"] + "@%d" % dv["deck"] for dv in (c1, c2, be3, be3b) for o in dv["occ"] if o]
-    check(dark_then and moved_at is not None and moved_at <= GH and len(dest) == 3 and order
-          and order[0]["why"] == "dark" and order[0].get("prio") == 3,
-          "D3: deck 1 dark - its women out of the world (two in a berth, the frame's set down loose) moved to the lit "
-          "decks' wards after %.1f clock s (within 1 gh: %s); the one in the world given a Keeper's order (%s)" % (
-              moved_at or -1, dest, order[:1]))
+    where = {nid: [dv["kind"] + "@%d" % dv["deck"] for dv in hive["devices"].values() if nid in (dv.get("occ") or ())]
+             for nid in healthy + [loose, sick]}
+    in_pen = [p["deck"] for p in hive["pens"] if loose in p["occ"]]
+    to = H.devices.get(order[0]["to"])[1] if order else None
+    hush = [(H.s.npcs.index[n].get("med") or {}).get("hush", 0.0) for n in healthy]
+    check(dark_then and moved_at is not None and moved_at <= GH and all(where[n] and where[n][0] == "berth@2"
+                                                                         for n in healthy)
+          and where[sick] == ["cradle@2"] and not where[loose] and in_pen and in_pen[0] != 1
+          and sum(1 for dv in (c1, c2) for o in dv["occ"] if o) == 1 and max(hush) == 0.0
+          and order and order[0]["why"] == "dark" and order[0].get("prio") == 3 and to and to["kind"] == "berth",
+          "D3: deck 1 dark - within %.1f clock s (1 gh at most) its two healthy women in a berth went to the lit "
+          "decks' berths (%s; hush %s - never a Hush Cradle with a berth free), the failing one set down by the frame "
+          "to a cradle (%s), the frame's other woman to a lit pen when no ward was left (deck %s), and the one in "
+          "the world given a Keeper's order to a berth (%s)" % (moved_at or -1, [where[n] for n in healthy], hush,
+                                                                where[sick], in_pen, order[:1]))
     # lumen loot refused at or below the reserve; gel, salt, haem only above theirs and with no care debt
     H, hive, d = hive_with([("sx_gen", 3, 0), ("cradle", 2, 2), ("berth", 1, 2), ("sx_orchard", 2, 2)], lumen=0)
     cr = d[1]
