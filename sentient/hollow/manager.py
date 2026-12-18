@@ -20,6 +20,8 @@ import json
 import math
 import os
 import random
+import time
+from concurrent.futures import wait as cf_wait
 
 from ..core import errors
 from ..core.rng import hash64, clamp
@@ -32,7 +34,8 @@ from . import CASTES, CREW, DOCTRINES, TARGET_SEX, ADULT, target_ok, is_hollow, 
 from . import lore as LORE
 from . import units as U
 from . import site as SITE
-from .stamp import Stamper, compile_hive, transform
+from . import route as ROUTE
+from .stamp import Stamper, compile_hive, compile_hive2, transform
 from .devices import Devices, KINDS
 
 ACTIVE_R = 72.0                 # the hive's people come into the world this close to the player (as everyone: npcs.ACTIVE_RADIUS)
@@ -41,6 +44,10 @@ HIVE_EXTRA = 40                 # a hive's people may fill the world this far pa
 HALF = 34                       # a hive reaches this far from its centre (footprint 60 + skirt 6, halved, plus a margin)
 HIVE_R = 44.0                   # "inside the hive" for the player's visit and for escapes (from its centre, horizontally)
 ESCAPED_R = 140.0               # a loose captive this far from her hive has got away
+DECK_PENALTY = 40.0             # (v2) activation: a person on another deck than the player's, out of the halls the player
+                                # can see, counts this much farther per deck between ...
+RESPONDERS = ("keeper", "sentinel")     # ... but for the castes that answer what happens in the world (an order for
+                                # someone in it, a captive loose, an alarm): whatever their deck, they come as v1's do
 CANTOR_EVERY = 30.0             # clock seconds between the Cantor's decisions
 FAR_EVERY = 20.0                # clock seconds between two background beats of a hive far from the player
 NEAR_EVERY = 1.0
@@ -50,6 +57,10 @@ ROLLS = {                       # world option -> (chance of any hive at all, ho
 }
 PREFILL = (0.20, 0.40)          # a new hive already holds this share of its capacity
 SIZES = ("small", "medium", "large")
+FOUND_BUDGET = 0.004            # game-thread seconds a tick for founding jobs (found.FoundJob)
+RESTORE_NEAR = 220.0            # at load, a v2 hive farther than its reach + this from the player gets its plan from a worker
+NEW_GEN = 2                     # the generator new hives grow from: 2, the three-deck factory (hive_gen2); a hive saved
+                                # without "gen" is a v1 hive (hive_gen, frozen) and keeps it
 
 
 def _cap(s):
@@ -73,6 +84,12 @@ class HollowManager:
         self.refused = None         # why the last found_hive at an admin's spot was refused ("changed": edited ground)
         self.rolled = False
         self.plans = {}             # hid -> blueprint (rebuilt from the seed; never saved)
+        self.jobs = []              # founding jobs in hand (found.FoundJob), stepped a few milliseconds a tick
+        self.found_log = []         # the last founding jobs: where their work ran (audit 3.4), their phases' times, refusals
+        self.found_pool = None      # the Hollow's own worker process for founding (found.pool_of), retired at shutdown
+        self.restoring = {}         # hid -> Future: a saved v2 hive far from the player, its plan and stamp coming from a worker
+        self.builds = {}            # (seed, doctrine, size) -> a v2 plan built for founding (or its Future): a town given up
+                                    # on and the next one tried use the same
         self.rng = random.Random(hash64(session.seed, "hollow"))
         self.stamper = Stamper(session)
         self.devices = Devices(self)
@@ -130,17 +147,35 @@ class HollowManager:
         hid = (d.get("hollow") or {}).get("hive") or (d.get("taken") or {}).get("hive") or (d.get("ahold") or {}).get("hive")
         return self.hives.get(hid) if hid else None
 
-    def hive_at(self, pos, r=HIVE_R):
+    def hive_at(self, pos, r=None, pad=0.0):
+        """The living hive whose reach holds pos (r: a radius of the caller's; else the hive's own - a v2 hive reaches
+        its farthest hall - or HIVE_R; pad: added to the hive's own)."""
         for h in self.hives.values():
-            if not h.get("dead") and math.hypot(pos[0] - h["x"], pos[2] - h["z"]) <= r:
+            if not h.get("dead") and math.hypot(pos[0] - h["x"], pos[2] - h["z"]) <= (r if r is not None else
+                                                                                       float(h.get("r", HIVE_R)) + pad):
                 return h
         return None
 
+    def reach_of(self, hive):
+        """How far the hive reaches from its centre (horizontally): v2 its farthest walked cell + 4, v1 HIVE_R."""
+        return float(hive.get("r", HIVE_R))
+
     def inside(self, hive, pos, pad=0.0):
+        """Is pos in the hive?  v1: within the core's box (horizontally).  v2: within the compound's surface zone or a
+        room's box (by deck: the land over the deep wings is not inside; layout.md 20.2) - until its plan meta is there,
+        within its extent's box."""
+        if int(hive.get("gen", 1) or 1) >= 2:
+            r = ROUTE.inside(self, hive, pos, pad)
+            if r is not None:
+                return r
         b = hive.get("bounds")
         if not b:
             return math.hypot(pos[0] - hive["x"], pos[2] - hive["z"]) <= HIVE_R
         return b[0] - pad <= pos[0] <= b[2] + 1 + pad and b[1] - pad <= pos[2] <= b[3] + 1 + pad
+
+    def deck_of(self, hive, pos):
+        """0 the surface, 1-3 a v2 hive's decks below (by height; a v1 hive's deck below is 1)."""
+        return ROUTE.deck_of(hive, pos)
 
     def level(self, hive, pos):
         """'surface' or 'under' (the factory below the compound) for a position in or near a hive."""
@@ -225,9 +260,15 @@ class HollowManager:
             if isinstance(h, dict) and h.get("id") == hid:
                 self.hives[hid] = h
         self.events = [e for e in (d.get("events") or []) if isinstance(e, dict)][-EVENTS_MAX:]
+        pp = getattr(getattr(self.s, "player", None), "pos", None)
+        self.restoring = {}
         for h in self.hives.values():
             try:
-                self._republish(h)
+                if int(h.get("gen", 1) or 1) >= 2 and pp is not None and \
+                        math.hypot(h["x"] - pp[0], h["z"] - pp[2]) > float(h.get("r", HIVE_R)) + RESTORE_NEAR:
+                    self._restore_later(h)          # (far from the player: its plan from a worker, off the load)
+                else:
+                    self._republish(h)              # (the player's own: at once - the ground under her is the hive's)
             except Exception:
                 errors.report("the Hollow: rebuilding a hive's stamp", who=h.get("id"))
             self.devices.index_hive(h)
@@ -283,19 +324,85 @@ class HollowManager:
             tk.update({"hive": hid, "stage": "held", "dev": did, "slot": slot})
             sm["taken"] = tk
 
-    def _plan(self, hive):
+    def _plan(self, hive, grid=True):
+        """The hive's blueprint, rebuilt from its seed (never saved) by the generator it grew from: v1 for a hive without
+        "gen" (an old save), v2 for gen 2.  A v2 plan keeps only its meta once compiled (_compile drops the grid): grid=False
+        asks for the meta alone (rooms, portals, devices' specs...) without building the grid again."""
         p = self.plans.get(hive["id"])
-        if p is None:
-            from .hive_gen import build_hive
-            p = build_hive(int(hive["seed"]), hive.get("doctrine", "harvest"), hive.get("size", "medium"))
+        if p is None or (grid and int(hive.get("gen", 1)) >= 2 and p.get("grid") is None):
+            p = self._build_plan(hive.get("gen", 1), hive["seed"], hive.get("doctrine", "harvest"), hive.get("size", "medium"),
+                                 hive.get("grown") or ())
             self.plans[hive["id"]] = p
         return p
 
+    @staticmethod
+    def _build_plan(gen, seed, doctrine, size, grown=()):
+        if int(gen or 1) >= 2:
+            from .hive_gen2 import build_hive2
+            return build_hive2(int(seed), doctrine, size, grown=grown)
+        from .hive_gen import build_hive
+        return build_hive(int(seed), doctrine, size)
+
+    def _compile(self, hive, plan):
+        """The hive's per-chunk writes (v1: cell by cell; v2: column runs and its record's devices), and for v2 the
+        plan's heavy parts dropped (the grid, tiles and columns: only the meta stays for the session)."""
+        if int(hive.get("gen", 1)) >= 2:
+            writes = compile_hive2(hive, plan)
+            plan["grid"] = None
+            plan["tiles"] = None
+            plan["columns"] = None
+            return writes
+        return compile_hive(hive, plan)
+
     def _republish(self, hive):
         plan = self._plan(hive)
-        writes = compile_hive(hive, plan)
+        writes = self._compile(hive, plan)
         self.stamper.publish(hive["id"], writes)
         return writes
+
+    def _restore_later(self, hive):
+        """A saved v2 hive's plan and stamp at load from a worker (layout.md 17.4): until they come, its people out of the
+        world live as ever, walkers fall back to their plain search (route.py: no meta, no graph) and inside() to the
+        record's bounds; once published, any of its chunks loaded meanwhile is stamped (the safety net, _restore_step)."""
+        from . import found as FOUND
+        fut = FOUND.submit(self, FOUND.restore_job, FOUND.geom_of(hive), int(hive["seed"]), hive.get("doctrine", "harvest"),
+                           hive.get("size", "medium"), tuple(hive.get("grown") or ()))
+        self.restoring[hive["id"]] = fut
+        return fut
+
+    def _restore_step(self):
+        """Saved hives whose plan came back from the worker: their meta kept, their stamp published, their loaded chunks
+        queued for stamping (nearest the player first).  One that failed is rebuilt here, at once (as before).  A session
+        ticked by its caller (found.driven: a test, a tool) waits for them here."""
+        from . import found as FOUND
+        drv = FOUND.driven(self.s)
+        for hid, fut in list(self.restoring.items()):
+            if drv and not fut.done():
+                cf_wait([fut], timeout=FOUND.DRIVEN_WAIT)
+            if not fut.done():
+                continue
+            self.restoring.pop(hid, None)
+            hive = self.hives.get(hid)
+            if hive is None:
+                continue
+            r = None
+            try:
+                if not fut.cancelled():
+                    r = fut.result()
+            except Exception:
+                errors.report("the Hollow: a hive's plan from the worker", who=hid)
+            try:
+                if r is None:
+                    self._republish(hive)
+                    writes = self.stamper.hives.get(hid) or {}
+                else:
+                    self.plans[hid] = r["meta"]
+                    writes = r["writes"]
+                    self.stamper.publish(hid, writes)
+                w = self.s.world
+                self.stamper.queue_loaded([k for k in writes if k in w.chunks])
+            except Exception:
+                errors.report("the Hollow: rebuilding a hive's stamp", who=hid)
 
     # ================================================================== the roll and founding
     def _maybe_roll(self):
@@ -316,56 +423,115 @@ class HollowManager:
             n = max(2, n)
         # near which towns: any town may have one (a hive is always near some people), the bigger ones a little likelier
         pool = sorted(towns, key=lambda t: -(float(t.get("r", 40)) + rng.uniform(0, 60)))
-        self._found_q = [t["id"] for t in pool[:n * 3]]
-        self._found_n = n
+        # (a v2 hive's halls need more room than a v1 compound, and a world dense with towns has little: every town is
+        # looked at, in this order, before the roll gives up - a town with no room is given up on in a few ticks, its
+        # plan kept for the next; the first n that have room grow theirs, and a roll that still falls short says so)
+        self._found_q = [t["id"] for t in (pool if NEW_GEN >= 2 else pool[:n * 3])]
+        self._found_n = self._found_n0 = n
         self.log("The Hollow will grow %d hive%s in this world." % (n, "" if n == 1 else "s"))
 
     def _found_step(self):
+        """The roll's hives, one town at a time: a founding job each (the town leaves the queue when its job is done)."""
         q = getattr(self, "_found_q", None)
         if not q or getattr(self, "_found_n", 0) <= 0:
+            if q and getattr(self, "_found_n", 0) <= 0:
+                self._found_q = []
             return
-        tid = q.pop(0)
+        job = getattr(self, "_found_job", None)
+        if job is not None:
+            if job.done or job not in self.jobs:
+                self._found_job = None
+                if q and q[0] == getattr(job, "tid", None):
+                    q.pop(0)
+                if job.hive is not None:
+                    self._found_n -= 1
+                if not q and self._found_n > 0:
+                    n0 = int(getattr(self, "_found_n0", 0) or 0)
+                    self.log("The Hollow found room for only %d of its %d hives: no town has room for another."
+                             % (max(0, n0 - self._found_n), n0))
+            return
+        tid = q[0]
         t = self.town(tid)
         if t is None:
+            q.pop(0)
             return
         rng = random.Random(hash64(self.s.seed, "hollow-found", tid, len(self.hives)))
-        if self.found_hive(t, rng) is not None:
-            self._found_n -= 1
+        if NEW_GEN < 2:
+            q.pop(0)
+            if self.found_hive(t, rng) is not None:
+                self._found_n -= 1
+            return
+        job = self.start_found(t, rng)
+        job.tid = tid
+        self._found_job = job
 
-    def found_hive(self, town, rng=None, doctrine=None, size=None, at=None, why="roll"):
-        """A new hive beside `town` (or at `at` = (x, z), an admin's choice): sited, planned, stamped, peopled and stocked.
-        Returns the hive record or None (no site; for `at`, ground somebody has changed - self.refused says so)."""
+    def found_hive(self, town, rng=None, doctrine=None, size=None, at=None, why="roll", gen=None):
+        """A new hive beside `town` (or at `at` = (x, z), an admin's choice): sited, planned, stamped, peopled and stocked,
+        at once.  gen: the generator (default NEW_GEN; 1 grows a v1 hive, as an old save has).  Returns the hive record or
+        None (no site; for `at`, ground that will not do - self.refused says why).  The game's own founding goes through
+        start_found (a job a few milliseconds a tick); this runs the same job to its end (tests, tools)."""
+        gen = NEW_GEN if gen is None else int(gen)
+        rng = rng or random.Random(self.rng.random())
         try:
-            return self._found(town, rng or random.Random(self.rng.random()), doctrine, size, at, why)
+            if gen >= 2:
+                from .found import FoundJob
+                self.refused = None
+                return FoundJob(self, town, rng, doctrine, size, at, why, gen).run()
+            return self._found(town, rng, doctrine, size, at, why, gen)
         except Exception:
             errors.report("the Hollow: founding a hive")
             return None
 
-    def _found(self, town, rng, doctrine, size, at, why):
-        from .hive_gen import build_hive
-        s = self.s
-        self.refused = None
-        if at is not None:
-            x, z = int(at[0]), int(at[1])
-            try:
-                from ..ai import routes as R
-                lm = R.landmap(s.wm)
-                y = int(round(lm.column(x, z)[0]))
-            except Exception:
-                y = 64
-            site = {"x": x, "z": z, "y": y, "rot": rng.randrange(4), "hidden": False, "d": 0.0}
-        else:
-            p = s.player
-            avoid = (p.pos[0], p.pos[2], 160.0) if why != "admin" else None
-            site = SITE.choose_site(s, town, rng, HALF, hives=list(self.hives.values()), avoid=avoid)
-        if site is None:
-            self.log("No place for a hive near %s." % town.get("name"))
+    def start_found(self, town, rng=None, doctrine=None, size=None, at=None, why="roll", gen=None, on_done=None):
+        """Found a hive as a job (layout.md 17.4: its plan built in a worker, its siting and the rest in slices of the
+        game's ticks): on_done(job) when it is done (job.hive, job.refused).  A v1 hive (gen 1) is founded at once."""
+        gen = NEW_GEN if gen is None else int(gen)
+        rng = rng or random.Random(self.rng.random())
+        if gen < 2:
+            h = self.found_hive(town, rng, doctrine, size, at, why, gen)
+            if on_done is not None:
+                class _J:
+                    pass
+                j = _J()
+                j.hive, j.refused, j.done, j.at = h, self.refused, True, at
+                on_done(j)
             return None
-        hid = "h%d" % self.next_id["hive"]
-        self.next_id["hive"] += 1
-        seed = int(hash64(s.seed, "hive", hid) % 2000000000)
-        doctrine = doctrine if doctrine in DOCTRINES else rng.choice(DOCTRINES)
-        size = size if size in SIZES else rng.choice(("small", "medium", "medium", "large"))
+        from .found import FoundJob
+        if at is not None:
+            self.refused = None
+        job = FoundJob(self, town, rng, doctrine, size, at, why, gen, on_done=on_done)
+        self.jobs.append(job)
+        return job
+
+    def _jobs_step(self):
+        """The founding jobs in hand, oldest first, within FOUND_BUDGET of a tick (a session ticked by its caller - found.
+        driven: a test, a tool - has no tick to keep on time: its jobs run as far as they go, waiting on the worker)."""
+        if not self.jobs:
+            if self.builds and not getattr(self, "_found_q", None):
+                self.builds.clear()                 # (plans built for hives that never grew: nobody will try them again)
+            return
+        from . import found as FOUND
+        budget = 1e9 if FOUND.driven(self.s) else FOUND_BUDGET
+        t0 = time.perf_counter()
+        for job in list(self.jobs):
+            left = budget - (time.perf_counter() - t0)
+            if left <= 0:
+                break
+            try:
+                job.step(left)
+            except Exception:
+                errors.report("the Hollow: a founding job")
+                job.done = True
+            if job.done:
+                self.jobs.remove(job)
+
+    @staticmethod
+    def cap(s_):
+        return _cap(s_)
+
+    def _new_record(self, hid, seed, doctrine, size, site, town, why, gen=1):
+        """A new hive's record before its plan is laid in (_make_record)."""
+        s = self.s
         hive = {"id": hid, "seed": seed, "doctrine": doctrine, "size": size, "x": int(site["x"]), "z": int(site["z"]),
                 "y": int(site["y"]), "rot": int(site["rot"]), "hidden": bool(site.get("hidden")), "near": town["id"] if town else None,
                 "founded": round(self.now(), 1), "year": getattr(getattr(s, "hist", None), "present_year", None), "why": why,
@@ -375,12 +541,22 @@ class HollowManager:
                 "faces": 0, "power": 1.0, "reach": 0.6, "alarm": 0.0, "lumen": 12, "parts": 0, "vault_q": [], "money": 0.0,
                 "stats": {"taken": 0, "freed": 0, "gems": 0, "geodes": 0, "parts": 0, "lost": 0, "missions": 0},
                 "missions": [], "dead": False, "a": {}}
-        plan = build_hive(seed, doctrine, size)
-        self.plans[hid] = plan
+        if gen >= 2:
+            hive["gen"] = gen
+        return hive
+
+    def _make_record(self, hive, plan, gen=1):
+        """A hive's record from its plan (world coordinates): its bounds, the anchors the minds and devices read, its rooms,
+        devices (only the kinds the game has: devices.KINDS) and pens - and a v2 hive's own fields (_record2)."""
+        hid = hive["id"]
         to_world, rot = transform(hive, plan)
         w, d, sk = plan["w"], plan["d"], plan.get("skirt", 6)
         xs, zs = [], []
-        for (lx, lz) in ((0, 0), (w - 1, d - 1), (0, d - 1), (w - 1, 0)):
+        corners = ((0, 0), (w - 1, d - 1), (0, d - 1), (w - 1, 0))
+        if gen >= 2:
+            ex = plan["extent"]
+            corners = ((ex[0], ex[1]), (ex[2], ex[3]), (ex[0], ex[3]), (ex[2], ex[1]))
+        for (lx, lz) in corners:
             X, _, Z = to_world(lx, 0, lz)
             xs.append(X)
             zs.append(Z)
@@ -405,10 +581,14 @@ class HollowManager:
         a["belts"] = [list(to_world(c[0], c[1], c[2])) + [(int(c[3]) + rot) & 3] for c in plan.get("belts") or ()]
         a["rooms"] = {}
         for name, box in (plan.get("rooms") or {}).items():
+            if isinstance(box, dict):
+                box = box["box"]                          # (a v2 room: {"deck", "kind", "box", ...})
             p0 = to_world(box[0], box[1], box[2])
             p1 = to_world(box[3], box[4], box[5])
             a["rooms"][name] = [min(p0[0], p1[0]), min(p0[1], p1[1]), min(p0[2], p1[2]), max(p0[0], p1[0]), max(p0[1], p1[1]),
                                 max(p0[2], p1[2])]
+        if gen >= 2:
+            self._record2(hive, plan, to_world, rot)
         for spec in plan.get("devices") or ():
             k = spec.get("kind")
             if k == "stand":
@@ -422,9 +602,39 @@ class HollowManager:
             hive["pens"].append({"id": "%s:%s" % (hid, pen.get("id")), "cells": [wv(c) for c in pen.get("cells") or ()],
                                  "door": wv(pen.get("door")), "outside": wv(pen.get("outside")), "inside": wv(pen.get("inside")),
                                  "surface": bool(pen.get("surface")), "occ": []})
-        writes = compile_hive(hive, plan)
+
+    def _found(self, town, rng, doctrine, size, at, why, gen=1):
+        """Founding at once (the v1 generator's way: siting, plan, record, stamp, people, prefill in one call)."""
+        s = self.s
+        self.refused = None
+        if at is not None:
+            x, z = int(at[0]), int(at[1])
+            try:
+                from ..ai import routes as R
+                lm = R.landmap(s.wm)
+                y = int(round(lm.column(x, z)[0]))
+            except Exception:
+                y = 64
+            site = {"x": x, "z": z, "y": y, "rot": rng.randrange(4), "hidden": False, "d": 0.0}
+        else:
+            p = s.player
+            avoid = (p.pos[0], p.pos[2], 160.0) if why != "admin" else None
+            site = SITE.choose_site(s, town, rng, HALF, hives=list(self.hives.values()), avoid=avoid)
+        if site is None:
+            self.log("No place for a hive near %s." % town.get("name"))
+            return None
+        hid = "h%d" % self.next_id["hive"]
+        self.next_id["hive"] += 1
+        seed = int(hash64(s.seed, "hive", hid) % 2000000000)
+        doctrine = doctrine if doctrine in DOCTRINES else rng.choice(DOCTRINES)
+        size = size if size in SIZES else rng.choice(("small", "medium", "medium", "large"))
+        hive = self._new_record(hid, seed, doctrine, size, site, town, why, gen)
+        plan = self._build_plan(gen, seed, doctrine, size)
+        self.plans[hid] = plan
+        self._make_record(hive, plan, gen)
+        writes = self._compile(hive, plan)
         if at is not None and not all(SITE._chunks_free(s, k[0] << 4, k[1] << 4, (k[0] << 4) + 15, (k[1] << 4) + 15)
-                                      for k, e in writes.items() if e.cols or e.cells or e.tiles):
+                                      for k, e in writes.items() if e.cols or e.cells or e.tiles or e.runs):
             # an admin's own spot (F6 "Hive here"): only on ground nobody has changed.  A chunk edited (touched in memory:
             # built on, dug, a door opened) or saved is never stamped (stamp.py), so the hive would grow there with holes
             # in it - devices without their blocks, halls never dug (choose_site never picks such ground for a rolled
@@ -438,12 +648,55 @@ class HollowManager:
         self.devices.index_hive(hive)
         self.stamper.publish(hid, writes)
         hive["chunks"] = [list(k) for k in sorted(writes.keys())]
-        self.stamper.stamp_loaded(list(writes.keys()))
+        if gen >= 2 and at is None:
+            self.stamper.queue_loaded(list(writes.keys()))    # (off the critical path: a few chunks a tick, nearest first)
+        else:
+            self.stamper.stamp_loaded(list(writes.keys()))    # (v1; F6 "Hive here": at once, beside the player)
         self._people(hive, rng, town)
         self._prefill(hive, rng, town)
         self.log("%s grew beside %s." % (_cap(hive["name"]), town.get("name") if town else "the wilds"), hid)
         self.broadcast_hives()
         return hive
+
+    def _record2(self, hive, plan, to_world, rot):
+        """A v2 hive's record from its plan (layout.md 15): v1's anchors keep their meaning (the gate, the pad, the turned
+        ramp's ends, the nexus, the skin vat, the rest niches surface first, the surface patrol, every spawn point, deck 1's
+        vaults and gullet, every belt line's cells, every room) so the old kinds and minds work as in a v1 hive; the decks'
+        own (belt lines, gullets, decks, doors, patrols, posts, spawn points and rest niches by deck, stations) are added;
+        the reach, extent and zones.  Devices are made only for kinds the game has (devices.KINDS): every other placement
+        is an empty bay."""
+        def wv(c):
+            return list(to_world(*c)) if c else None
+        a = hive["a"]
+        oy = int(hive["y"])
+        a["belt_lines"] = [{"id": ln["id"], "deck": ln["deck"], "gullet": wv(ln["gullet"]),
+                            "cells": [list(to_world(c[0], c[1], c[2])) + [(int(c[3]) + rot) & 3] for c in ln["cells"]]}
+                           for ln in plan.get("belt_lines") or ()]
+        a["gullets"] = [{"id": g_["id"], "deck": g_["deck"], "a": wv(g_["a"]), "s": wv(g_["s"]), "dock": wv(g_["dock"])}
+                        for g_ in plan.get("gullets") or ()]
+        a["decks"] = [{"id": dk["id"], "name": dk["name"], "feet": oy + dk["feet"], "floor": oy + dk["floor"],
+                       "top": oy + dk["top"], "band": [oy + dk["band"][0], oy + dk["band"][1]]} for dk in plan.get("decks") or ()]
+        a["doors"] = [{"id": d_["id"], "deck": d_["deck"], "cells": [wv(c) for c in d_["cells"]], "f": (int(d_["f"]) + rot) & 3,
+                       "sap": bool(d_["sap"]), "role": d_["role"]} for d_ in plan.get("doors") or ()]
+        a["patrols"] = [[wv(c) for c in pts] for pts in plan.get("patrols") or ()]
+        a["spawn_by_deck"] = [[wv(c) for c in pts] for pts in plan.get("spawn_by_deck") or ()]
+        a["rest_by_deck"] = [[wv(c) for c in pts] for pts in plan.get("rest_by_deck") or ()]
+        a["posts"] = [{"k": p_["k"], "deck": p_["deck"], "p": wv(p_["p"]), "f": (int(p_["f"]) + rot) & 3, "room": p_["room"]}
+                      for p_ in plan.get("posts") or ()]
+        a["stations"] = [{"dev": "%s:%s" % (hive["id"], st["dev"]), "deck": st["deck"], "name": st["name"], "dock": wv(st["dock"]),
+                          "stand": wv(st["stand"]), "run": st["run"]} for st in plan.get("stations") or ()]
+        hive["extent"] = list(hive["bounds"])
+        hive["half"] = int(plan["half"])
+        hive["r"] = float(plan["radius"])
+        hive["escaped_r"] = max(ESCAPED_R, hive["r"] + 60.0)
+        hive["zones"] = []
+        for zn in plan.get("zones") or ():
+            b = zn["box"]
+            p0, p1 = to_world(b[0], 0, b[1]), to_world(b[2], 0, b[3])
+            hive["zones"].append({"deck": zn["deck"], "box": [min(p0[0], p1[0]), min(p0[2], p1[2]), max(p0[0], p1[0]),
+                                                              max(p0[2], p1[2])], "y": [oy + zn["y"][0], oy + zn["y"][1]]})
+        hive["doors"] = {}
+        hive["grown"] = []
 
     # ------------------------------------------------------------------ the hive's people
     def _people(self, hive, rng, town):
@@ -452,13 +705,29 @@ class HollowManager:
         culture = (town or {}).get("culture") or "hearth"
         spawn = [c for c in hive["a"].get("spawn") or () if c] or [[hive["x"], hive["y"] + 1, hive["z"]]]
         rest = [c for c in hive["a"].get("rest") or () if c]
+        guards = None
+        sbd = [[c for c in pts if c] for pts in hive["a"].get("spawn_by_deck") or ()]
+        if sbd and sbd[0]:
+            # (v2) the Sentinels' homes: most on the surface (the gate, the courtyard), a third below on deck 1 (the ramp's
+            # foot, the towers' heads) - the spawn points are listed deck by deck, so taking them in turn would put every
+            # Sentinel on deck 1
+            n = crew.get("sentinel", 0)
+            up = n - n // 3
+            guards = [sbd[0][k % len(sbd[0])] for k in range(up)]
+            below = sbd[1] if len(sbd) > 1 and sbd[1] else sbd[0]
+            guards += [below[k % len(below)] for k in range(n - up)]
         i = 0
+        k_s = 0
         hist = getattr(self.s, "hist", None)
         for caste in ("cantor", "mask", "pilot", "seeker", "reaper", "keeper", "wright", "sentinel", "drone"):
             for _ in range(crew.get(caste, 0)):
                 nid = mgr.new_id()
                 d = U.make_alien(rng, nid, hive, caste, culture, hist, self.s.seed)
-                c = rest[i % len(rest)] if rest and caste not in ("sentinel",) else spawn[i % len(spawn)]
+                if caste == "sentinel" and guards:
+                    c = guards[k_s % len(guards)]
+                    k_s += 1
+                else:
+                    c = rest[i % len(rest)] if rest and caste not in ("sentinel",) else spawn[i % len(spawn)]
                 i += 1
                 d["pos"] = [c[0] + 0.5, c[1] + 0.01, c[2] + 0.5]
                 d["state"] = "background"
@@ -992,10 +1261,23 @@ class HollowManager:
         s = self.s
         now = self.now()
         if not self.rolled:
+            if not getattr(self, "warmed", False) and NEW_GEN >= 2 and self.option() != "off":
+                from . import found as FOUND
+                FOUND.prewarm(self)                     # (the worker process up while the roll waits)
             self._roll_wait += dt
             if self._roll_wait > 2.0:
                 self._maybe_roll()
         self._found_step()
+        self._jobs_step()
+        if self.restoring:
+            self._restore_step()
+        if self.stamper.queue:
+            try:
+                from . import found as FOUND
+                # (a few chunks a tick, nearest the player first; a session ticked by its caller: every queued one now)
+                self.stamper.step_queue(*((1e9,) if FOUND.driven(s) else ()))
+            except Exception:
+                errors.report("the Hollow: stamping a new hive's chunks")
         try:
             self.devices.step(dt)
         except Exception:
@@ -1089,6 +1371,8 @@ class HollowManager:
         hive["reach"] = round(hive.get("reach", 0.5) + (want - hive.get("reach", 0.5)) * min(1.0, dtc / 200.0), 4)
         # 3. alarm fades
         hive["alarm"] = round(max(0.0, hive.get("alarm", 0.0) - dtc / 600.0), 4)
+        if near and int(hive.get("gen", 1) or 1) >= 2:
+            self._doors_warden(hive, now)
         # 4. the devices at work, background occupants
         self.devices.work(hive, dtc, now)
         # 5. its people out of the world (missions, rounds)
@@ -1152,17 +1436,78 @@ class HollowManager:
             tk = sm.get("taken") or {}
             if tk.get("stage") == "loose":
                 pos = sm.get("pos")
-                if pos and math.hypot(pos[0] - hive["x"], pos[2] - hive["z"]) > ESCAPED_R:
+                if pos and math.hypot(pos[0] - hive["x"], pos[2] - hive["z"]) > float(hive.get("escaped_r", ESCAPED_R)):
                     self.escaped(nid, hive)
 
     # ------------------------------------------------------------------ activation of the hive's people
+    def _doors_warden(self, hive, now):
+        """A v2 hive's seal-doors (and its gate) left standing open or unlocked - a walk cut short, a save made while one
+        stood open, one a captive forced - are shut and locked again by the hive itself, every few seconds while the
+        player is near (their chunks loaded), never on anyone in or by the doorway.  (The hive's own walkers shut theirs
+        behind them; this is the rule for the rest: its doors never stand open.)"""
+        wt = self.__dict__.setdefault("_warden_t", {})
+        if now - wt.get(hive["id"], -1e9) < 5.0:
+            return
+        wt[hive["id"]] = now
+        w = self.s.world
+        mgr = self.s.npcs
+        door = B.bid("hollow_door")
+        state = hive.get("doors") or {}
+        for d in (hive.get("a") or {}).get("doors") or ():
+            if d.get("role") == "pen":
+                continue                            # (the pens are the Keepers': lock_pen)
+            if (state.get(d.get("id")) or {}).get("slack"):
+                continue                            # (its sap gone slack: it holds nothing shut - ECONOMY's to mend)
+            for c in d.get("cells") or ():
+                if not c:
+                    continue
+                for yy in (c[1], c[1] + 1):
+                    try:
+                        if w.get(c[0], yy, c[2]) != door:
+                            continue
+                        m = w.get_meta(c[0], yy, c[2])
+                        if not (m & 4) and m & B.DOOR_LOCKED:
+                            continue
+                        if mgr.door_occupied(c[0], yy, c[2]):
+                            continue
+                        w.set(c[0], yy, c[2], door, (m & ~4) | B.DOOR_LOCKED, ("hollow", hive["id"]))
+                        if m & 4:
+                            mgr.on_door(c[0], yy, c[2], False)
+                    except Exception:
+                        errors.report("the Hollow: a seal-door shut again", who=hive.get("id"))
+
     def _activation(self, p):
+        """The hive's people within ACTIVE_R of the player (horizontally, as v1) come into the world, nearest first, up
+        to the cap (MAX_ACTIVE + HIVE_EXTRA).  In a v2 hive the decks count in that order (layout.md 20.4; decisions 5(a):
+        prefer, and keep the cap): someone on another deck than the player's, in a hall the player cannot see, counts
+        DECK_PENALTY farther per deck between - so when a big hive fills the world, the people of the deck the player
+        walks and of the halls open to it (the column's landings, a gallery seen through glass) come in first, and those
+        decks away are the ones left out.  The Keepers and Sentinels (RESPONDERS) count no decks: an order for someone in
+        the world, a captive loose in it, an alarm are carried out only by those in it.  Never anyone under ADULT inside
+        a hive (audit C1(b))."""
+        from ..sim.npcs import MAX_ACTIVE
+        mgr = self.s.npcs
+        for d, nid, pos in self.activation_order(p):
+            if len(mgr.active) >= MAX_ACTIVE + HIVE_EXTRA:
+                break
+            self.activate(nid, pos)
+
+    def activation_order(self, p):
+        """The hive's people out of the world _activation would bring in, in its order: [(d, nid, pos)] (d: the horizontal
+        distance, plus DECK_PENALTY a deck between for those a v2 hive's decks keep from the player)."""
         mgr = self.s.npcs
         px, pz = p.pos[0], p.pos[2]
-        from ..sim.npcs import MAX_ACTIVE
         cand = []
         for hive in self.hives.values():
             ids = list(hive.get("units") or ()) + list(hive.get("captives") or ())
+            g = ROUTE.graph(self, hive) if int(hive.get("gen", 1) or 1) >= 2 else None
+            pdeck = proom = sees = None
+            if g is not None and math.hypot(hive["x"] - px, hive["z"] - pz) < ACTIVE_R + float(hive.get("r", HIVE_R)):
+                pdeck = ROUTE.deck_of(hive, p.pos)
+                proom = g.room_at(p.pos)
+                sees = set((g.rooms.get(proom) or {}).get("sees") or ()) if proom else set()
+                if proom:
+                    sees.add(proom)
             for nid in ids:
                 if nid in mgr.active:
                     continue
@@ -1173,22 +1518,39 @@ class HollowManager:
                 if not pos:
                     continue
                 d = math.hypot(pos[0] - px, pos[2] - pz)
-                if d < ACTIVE_R:
-                    cand.append((d, nid, pos))
-        cand.sort(key=lambda c: c[0])
-        for d, nid, pos in cand:
-            if len(mgr.active) >= MAX_ACTIVE + HIVE_EXTRA:
-                break
-            self.activate(nid, pos)
+                if d >= ACTIVE_R:
+                    continue
+                if self._minor_inside(sm, pos):
+                    continue                        # (audit C1(b): never a minor brought into the world inside a hive)
+                if pdeck is not None and sm.get("hcaste") not in RESPONDERS:
+                    dk = ROUTE.deck_of(hive, pos)
+                    if dk != pdeck and not (sees and g.room_at(pos) in sees):
+                        d += DECK_PENALTY * abs(dk - pdeck)     # (later in the order: first to miss the cap)
+                cand.append((d, nid, pos))
+        cand.sort(key=lambda c: (c[0], c[1]))
+        return cand
+
+    def _minor_inside(self, sm, pos):
+        """Someone under ADULT (an index record) at a position inside a living hive (MINOR_PAD round it)?"""
+        a = sm.get("age")
+        try:
+            if a is None or float(a) >= ADULT:
+                return False
+        except (TypeError, ValueError):
+            return False
+        return any(not h.get("dead") and self.inside(h, pos, ROUTE.MINOR_PAD) for h in self.hives.values())
 
     def activate(self, nid, pos=None):
-        """Bring one of the hive's people into the world exactly where the hive has them."""
+        """Bring one of the hive's people into the world exactly where the hive has them (never someone under ADULT
+        inside a hive: audit C1(b))."""
         mgr = self.s.npcs
         sm = mgr.index.get(nid)
         if sm is None or nid in mgr.active:
             return mgr.active.get(nid)
         pos = pos or sm.get("pos")
         if not pos:
+            return None
+        if self._minor_inside(sm, pos):
             return None
         n = mgr.activate(nid, at=list(pos))
         if n is None:
@@ -1262,7 +1624,7 @@ class HollowManager:
         out = []
         for h in self.hives.values():
             out.append({"id": h["id"], "name": h["name"], "alien": h.get("alien_name"), "x": h["x"], "z": h["z"], "y": h["y"],
-                        "r": HIVE_R, "visited": bool(h.get("visited")), "alive": not h.get("dead"), "near": h.get("near"),
+                        "r": self.reach_of(h), "visited": bool(h.get("visited")), "alive": not h.get("dead"), "near": h.get("near"),
                         "size": h.get("size"), "doctrine": h.get("doctrine") if h.get("visited") else None})
         return out
 
@@ -1281,7 +1643,7 @@ class HollowManager:
 
     def places(self):
         """Hive places for /api/travel (sim/travel.py): always listed, travel only once visited (survival)."""
-        return [{"id": "hive:" + h["id"], "kind": "hive", "name": h["name"], "x": h["x"], "z": h["z"], "r": HIVE_R,
+        return [{"id": "hive:" + h["id"], "kind": "hive", "name": h["name"], "x": h["x"], "z": h["z"], "r": self.reach_of(h),
                  "visited": bool(h.get("visited")), "alive": not h.get("dead")} for h in self.hives.values()]
 
     def travel_spot(self, hid):
@@ -1291,7 +1653,7 @@ class HollowManager:
         g = (h.get("a") or {}).get("gate_out")
         if g:
             return [g[0] + 0.5, g[1] + 0.01, g[2] + 0.5]
-        return [h["x"] + 0.5, h["y"] + 1.01, h["z"] - HALF - 4.5]
+        return [h["x"] + 0.5, h["y"] + 1.01, h["z"] - int(h.get("half", HALF)) - 4.5]
 
     def snapshots(self, ppos):
         if self.ships is None:
@@ -1374,14 +1736,22 @@ class HollowManager:
             towns = [t for t in self.s.towns if not t.get("destroyed")]
             town = min(towns, key=lambda t: math.hypot(t["x"] - x, t["z"] - z)) if towns else None
             self.refused = None
-            h = self.found_hive(town, at=(x, z) if msg.get("here") else None, why="admin") if town else None
-            if h:
-                text = "%s grew near %s." % (_cap(h["name"]), town.get("name"))
-            elif self.refused == "changed":
-                text = "No hive can grow there: that ground has been changed (built on, dug or lived in). Look at untouched land."
-            else:
-                text = "No hive could grow there."
-            self.s.send(conn, {"t": "notify", "kind": "world" if h else "info", "text": text})
+            if town is None:
+                self.s.send(conn, {"t": "notify", "kind": "info", "text": "No hive could grow there."})
+                return
+
+            def told(job, town=town):
+                h = job.hive
+                if h:
+                    text = "%s grew near %s." % (_cap(h["name"]), town.get("name"))
+                elif job.refused == "changed":
+                    text = "No hive can grow there: that ground has been changed (built on, dug or lived in). Look at untouched land."
+                elif job.refused:
+                    text = "No hive can grow there: %s." % SITE.REASONS.get(job.refused, job.refused)
+                else:
+                    text = "No hive could grow there."
+                self.s.send(conn, {"t": "notify", "kind": "world" if h else "info", "text": text})
+            self.start_found(town, at=(x, z) if msg.get("here") else None, why="admin", on_done=told)
             return
         if op == "ufo_fly":
             pos = msg.get("pos") or [p.pos[0], p.pos[2]]
@@ -1452,13 +1822,34 @@ class HollowManager:
         hive = self.nearest_hive(pos[0], pos[2])
         if hive is None or math.hypot(hive["x"] - pos[0], hive["z"] - pos[2]) > 1600:
             near = town or min(self.s.towns, key=lambda t: math.hypot(t["x"] - pos[0], t["z"] - pos[2]))
-            hive = self.found_hive(near, why="ufo")
+            if NEW_GEN < 2:
+                hive = self.found_hive(near, why="ufo")
+            else:
+                # (a hive grows near her town first - a job of a second or two - and its ship sets out once it stands)
+                def grown(job, nid=nid, conn=conn):
+                    if job.hive is None:
+                        if conn is not None:
+                            self.s.send(conn, {"t": "notify", "kind": "info", "text": "No hive could grow near her."})
+                        return
+                    self._abduct_from(job.hive, nid, conn)
+                self.start_found(near, why="ufo", on_done=grown)
+                if conn is not None:
+                    self.s.send(conn, {"t": "notify", "kind": "world", "text": "A hive stirs under the land near %s; its ship will "
+                                       "follow." % (near.get("name") or "her town")})
+                return True
             if hive is None:
                 if conn is not None:
                     self.s.send(conn, {"t": "notify", "kind": "info", "text": "No hive could grow near her."})
                 return False
+        return self._abduct_from(hive, nid, conn)
+
+    def _abduct_from(self, hive, nid, conn=None):
+        """F6: the hive's ship sent for her."""
         if self.ships is None:
             return False
+        if not self.ufo_check(nid)["ok"]:
+            return False
+        sm = self.s.npcs.index.get(nid) or {}
         u = self.ships.launch(hive, {"kind": "abduct", "target": nid, "by": "admin"})
         if conn is not None:
             self.s.send(conn, {"t": "notify", "kind": "world" if u else "info",
@@ -1470,7 +1861,11 @@ class HollowManager:
     def on_block_broken(self, x, y, z, bid, meta, tile, cause):
         if bid in B.DEVICE_KIND:
             self.devices.on_block_broken(x, y, z, bid, meta, tile, cause)
-        hive = self.hive_at((x, y, z), r=HIVE_R + 8)
+        hive = self.hive_at((x, y, z), pad=8.0)
+        if hive is not None and bid == B.HOLLOW_DOOR and int(hive.get("gen", 1) or 1) >= 2:
+            # a seal-door broken: no door to anyone now (route.door_open reads the world for every keyless walker's
+            # plan); the routes kept for the doors as they were go (layout.md 19.2)
+            ROUTE.doors_changed(self, hive)
         if hive is not None and cause and cause[0] == "player" and not player_hidden(self.s):     # (creative: unheard)
             hive["alarm"] = clamp(hive.get("alarm", 0.0) + (0.25 if B.BLOCKS[bid]["name"] in ("hollow_door", "hollow_bars") else 0.03))
             try:
@@ -1480,4 +1875,7 @@ class HollowManager:
                 errors.report("the Hollow: the alarm (a block broken)")
 
     def shutdown(self):
-        pass
+        pool, self.found_pool = getattr(self, "found_pool", None), None
+        if pool is not None:
+            from ..core import pools
+            pools.retire(pool)                          # (in the background: never blocks quitting)

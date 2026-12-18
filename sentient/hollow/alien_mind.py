@@ -38,6 +38,21 @@ SCREECH_EVERY = 25.0        # a unit screeches at most this often
 FOE_FRESH = 14.0            # a blow is answered this long after
 VAT_BG = GAME_DAY * 0.25    # a worn Mask at home out of the world has a new face after this long
 LURE_EVENING = (17.0, 22.0)
+# (v2) which of the Cantor's orders a free Keeper takes in a v2 hive: its halls lie far apart and a fetch and a lead take
+# minutes, so "the nearest captive first" (v1's rule) leaves a far order waiting for good behind the ones that keep coming
+# near.  The vital floor's orders ("failing": her body failing in a device, to recovery - boundary 4) come before every
+# other, always, whatever the others have waited.  Among the rest - and among the floor's own - an order counts
+# ORDER_DECK metres farther a deck between them and ORDER_AGE metres nearer a second it has waited since it was first
+# posted ("t0": the floor renews a failing order's "t" each time it asks again, never "t0"), at most ORDER_AGE_MAX
+# seconds' worth - enough for any order waiting that long to come before every fresh one of its class (a hive's spread of
+# distance, decks and class is under 500 m), so none waits for good; a recovery's a little sooner, and setting someone on
+# show in the gallery waits behind the hive's work.  (The crews to keep up with a v2 hive's orders - Keepers per deck, the
+# Throatway's handoffs - are ECONOMY 6.4's, castes v2.)
+ORDER_DECK = 30.0
+ORDER_AGE = 1.0
+ORDER_AGE_MAX = 600.0
+ORDER_FIRST = ("failing",)
+ORDER_CLASS = {"drained": -30.0, "leached": -30.0, "voiceless": -30.0, "spent": -30.0, "gallery": 150.0}
 
 
 # ====================================================================== the nerves
@@ -408,6 +423,15 @@ def _guard_spot(hive, n):
     spots = [p.get("outside") for p in hive.get("pens") or () if p.get("outside")]
     if a.get("gate_in"):
         spots.append(a["gate_in"])
+    if a.get("posts") and int(hive.get("gen", 1) or 1) >= 2:
+        # (v2) the Sentinels' posts and the pens of its own deck - where its home is (the gate's inside is the surface's
+        # first post): one that went down to an alarm goes back up to its own
+        from . import route as ROUTE
+        dk = ROUTE.deck_of(hive, AA.home_cell(hive, n))
+        here = [p.get("outside") for p in hive.get("pens") or () if p.get("outside") and ROUTE.deck_of(hive, p["outside"]) == dk]
+        here += [q["p"] for q in a["posts"] if q.get("k") == "sentinel" and q.get("deck") == dk and q.get("p")]
+        if here:
+            spots = here
     if not spots:
         return None
     rnd = random.Random(hash(n.id) & 0xffff)
@@ -443,23 +467,37 @@ def _keeper(H, ctx, n, hive, h, dr, rt, see, inside, now, add, al, task):
             break
     # the Cantor's orders
     best = None
-    for o in hive.get("orders") or ():
+    orders = hive.get("orders") or ()
+    # (one Keeper to a captive: an order for her taken by another of them - in a v2 hive a fetch alone can take a minute -
+    # keeps every other order for her for it, never two Keepers pulling her two ways)
+    theirs = {o.get("id") for o in orders if o.get("by") and o.get("by") != n.id and o.get("by") in ctx.active
+              and now - float(o.get("bt", 0.0)) < 90.0}
+    v2 = int(hive.get("gen", 1) or 1) >= 2
+    for o in orders:
         nid = o.get("id")
         her = ctx.active.get(nid)
         if her is None or not her.alive:
             continue
-        by = o.get("by")
-        if by and by != n.id and by in ctx.active and now - float(o.get("bt", 0.0)) < 90.0:
+        if nid in theirs:
             continue
         holder = AA.holder_of(her)
         if holder and holder != o.get("holder") and holder != n.id and holder in ctx.active:
             continue                                # (someone else has her on a tether already)
         d = AA.hd(her.pos, n.pos)
-        if best is None or d < best[0]:
-            best = (d, o)
+        key = (0, d)                                # (v1: the nearest captive first)
+        if v2:
+            t0 = o.get("t0")
+            if t0 is None:
+                t0 = o["t0"] = float(o.get("t", now) or now)       # (first posted: ask() renews "t", never "t0")
+            age = min(ORDER_AGE_MAX, max(0.0, now - float(t0)))
+            key = (0 if o.get("why") in ORDER_FIRST else 1,
+                   d + ORDER_DECK * abs(H.deck_of(hive, her.pos) - H.deck_of(hive, n.pos)) - ORDER_AGE * age
+                   + ORDER_CLASS.get(o.get("why"), 0.0))
+        if best is None or key < best[0]:
+            best = (key, d, o)
     if best is not None:
-        o = best[1]
-        add(0.9 + 0.8 * obey - min(0.4, best[0] / 150.0) + (0.4 if o.get("to") == "maw" else 0.0), AA.HollowOrder,
+        o = best[2]
+        add(0.9 + 0.8 * obey - min(0.4, best[1] / 150.0) + (0.4 if o.get("to") == "maw" else 0.0), AA.HollowOrder,
             "%s. The Cantor wills it." % ("To the Maw" if o.get("to") == "maw" else "Move her"), target=o["id"])
     # the caged fed (the hungrier, the sooner: before the Cantor's routine moves)
     pen, hunger = _hungry_pen(H, ctx, hive)
