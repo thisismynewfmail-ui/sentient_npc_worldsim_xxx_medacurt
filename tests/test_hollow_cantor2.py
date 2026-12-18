@@ -523,6 +523,12 @@ def a4_details():
              / base]
     check(base > 0 and all(close(a, b) for a, b in zip(terms, (0.95, 0.88, 0.75))),
           "A4 the move term (5.4): same hall 1, same deck 0.95, another deck 0.88, 0.75 while pneuma < 0.3 (%r)" % terms)
+    near = woman("near", deck=2, hall="sanguine", ledger={"g": {"mind": 0.60, "c": 1.0}})
+    far_ = woman("far", deck=3, hall="hub", ledger={"g": {"mind": 0.62, "c": 1.0}})
+    one = [dev("l1", "lattice", deck=2, hall="sanguine", free=1)]
+    picks = {tuple(m.nid for m in run(snap([near, far_], one, wants={"lattice": 1.0}), seed=sd)) for sd in range(6)}
+    check(picks == {("near",)}, "A4 the needs weigh the move term: the one place goes to the woman in its hall (0.60) "
+                                "over a better one a deck away (0.62 x 0.88) (%r)" % picks)
     # the recovery reserve's first check: releases already over the free places -> every draw x0.3, a long one too
     mean = {"ledger.hb": 0.5}
     ends = [woman("e%d" % i, st="sess", kind="bellows", dev="bel%d" % i, end_t=NOW + 2 * GH) for i in range(3)]
@@ -549,6 +555,9 @@ def a4_details():
     check(sorted((m.nid, m.dest, m.why) for m in mv) == [("m1", None, "not ours"), ("m2", None, "not ours"),
                                                           ("m3", None, "not ours")],
           "A3 a held minor or man is let go whatever her record (no dev, a newcomer, in a session) (%r)" % mv)
+    loose = woman("m4", age=17.0, st=None, kind=None, dev=None)
+    mv = run(snap([loose], [dev("th1", "thorn")], appointments=[{"nid": "m4", "kind": "thorn", "why": "press"}]))
+    check(mv == [], "A3 an appointment for a minor the hive does not hold: no move (%r)" % mv)
 
 
 # ====================================================================== junk never stops a decision
@@ -732,6 +741,11 @@ def a6_relax():
     check(A.fit(tired, "palate", old) > 0, "A6 ... a tag past its window no longer bars it")
     sleeper = woman("g", med={"strain": 0.3}, roster="galley", group="sleep")
     check(A.fit(sleeper, "palate", crit) == 0.0, "A6 never a woman of a roster's sleeping group")
+    other = woman("g2", med={"strain": 0.3}, deck=3, hall="landing_d3")
+    mv = run(dict(crit, cands=[dict(sleeper, deck=3, hall="landing_d3"), other],
+                  devices=[dev("pal1", "palate", free=2), dev("shelf1", "shelfward")], wants={"palate": 1.0}))
+    check([m.nid for m in mv] == ["g2"], "A6 ... in a decision beside a woman the drought may take: she goes, the "
+                                         "sleeper stays (%r)" % [(m.nid, m.kind) for m in mv])
     check(A.fit(tired, "lattice", crit) == 0.0, "A6 only the kinds making the drought's resource (not the Lattice)")
     unfit = woman("h", held_h=10.0, med={"strain": 0.3})           # (held 10 h < 48: the Heart's entry refuses her)
     hcrit = snap([unfit], [dev("inm1", "inmost"), dev("vg1", "vigil")],
@@ -1131,6 +1145,9 @@ def f2_answers():
             if a.get("rest"):
                 for r in plan.rest_for(src):
                     pairs.append((key, src, r, A.exposure_le(plan.kinds[r].profile, plan.kinds[src].profile)))
+    crowned_rest = sorted({(k, r) for k in MODEL for r in plan.rest_for(k) if MODEL[r]["crowned"] or _working(r)})
+    check(not crowned_rest, "F2 rest is never a working kind or a crown, from any kind (the Stair included) (%r)"
+          % crowned_rest[:4])
     check(pairs and all(p[3] for p in pairs) and not any(MODEL[p[2]]["crowned"] for p in pairs),
           "F2 every rest an answer sends her to has an exposure profile <= the source's, and no crown (%d pairs: %s)"
           % (len(pairs), sorted({(p[1], p[2]) for p in pairs})[:6]))

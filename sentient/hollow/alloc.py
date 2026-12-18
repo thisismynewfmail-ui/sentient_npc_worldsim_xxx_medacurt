@@ -1181,6 +1181,11 @@ class _Decision(object):
         return k
 
     def _know(self, c):
+        """Her ledger as the hive may trust it (F-10): fresh, and its confidence at least 0.5 - the one `c` the
+        Carousel writes in the entry's `g` (1 at a full test, scaled by the calibration dials' fractions: the lancets'
+        for the blood readings, the horn's, the grip's and the bell's for the grades; an entry with no c is a full
+        test), x0.8 a falter count (the answer: her ledger trusted less).  -> (her g or None, her entry) or
+        _UNKNOWN."""
         led = c.get("ledger")
         if type(led) is not dict:
             return _UNKNOWN
@@ -1203,46 +1208,6 @@ class _Decision(object):
             conf *= _FALTER[0] ** min(_FALTER[1], _count(notes.get("falter")))
         return _UNKNOWN if conf < CONF_MIN else (gd, led)
 
-    def conf(self, c, led):
-        """Her ledger entry's confidence (F-10): the one `c` the Carousel writes in its `g` (1 at a full test, scaled
-        by the calibration dials' fractions - the lancets' for the blood readings, the horn's, the grip's and the
-        bell's for the grades; an entry with no c is a full test), x0.8 a falter count (the answer: her ledger trusted
-        less)."""
-        gd = led.get("g")
-        conf = _num(gd.get("c"), 1.0) if type(gd) is dict else 1.0
-        notes = c.get("notes")
-        if notes and type(notes) is dict:
-            conf *= _FALTER[0] ** min(_FALTER[1], _count(notes.get("falter")))
-        return conf
-
-    def grade(self, c, g):
-        """Her graded aptitude g as the hive knows it (F-10): the ledger's copy, unless its confidence (x0.8 a
-        falter, the answer) is under 0.5 or the reading is stale - then the population mean."""
-        led = c.get("ledger")
-        if self.stale_alloc or type(led) is not dict or not self.fresh(led):
-            return self.mean(g)
-        gd = led.get("g")
-        v = _ff(gd.get(g)) if type(gd) is dict else None
-        if v is None or self.conf(c, led) < CONF_MIN:
-            return self.mean(g)
-        return clamp(v)
-
-    def reading(self, c, f):
-        """Her ledger reading f (a blood deficit read as her grade as a donor, 1 - the deficit; a titre, a marrow) as
-        the hive knows it (F-10, CONTROLS 4.1.1: an uncertain reading never routes her anywhere): the ledger's copy,
-        unless the entry's confidence is under 0.5 or it is stale - then the population mean."""
-        led = c.get("ledger")
-        if self.stale_alloc or type(led) is not dict or not self.fresh(led):
-            return self.mean("ledger." + f)
-        v = _ff(led.get(f))
-        if v is None or self.conf(c, led) < CONF_MIN:
-            return self.mean("ledger." + f)
-        return clamp(1.0 - v if f in DEFICITS else v)
-
-    def apt_value(self, c, name):
-        """Her value of an aptitude term, 0..1 (one pair; the needs read whole columns, _Need.vals)."""
-        return self.apt_reader(name)(c)
-
     def apt_reader(self, name):
         """A function c -> her value of an aptitude term (0..1), the term's dispatch done once a decision."""
         fn = self._readers.get(name)
@@ -1254,12 +1219,9 @@ class _Decision(object):
         if name.startswith("low."):
             inner = self.apt_reader(name[4:])
             return lambda c: 1.0 - inner(c)
-        if name.startswith("med.grade."):
-            g = name[10:]
-            return lambda c: self.grade(c, g)
-        if name.startswith("ledger."):
-            f = name[7:]
-            return lambda c: self.reading(c, f)
+        if name.startswith("med.grade.") or name.startswith("ledger."):
+            # (the ledger's terms are columns: _Need.vals reads them through the decision's F-10 view, known_of)
+            raise ValueError("alloc: the ledger term %r is read as a column" % (name,))
         if name == "calm":
             def calm(c):
                 mind = c.get("mind")
