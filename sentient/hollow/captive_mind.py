@@ -44,6 +44,7 @@ from ..ai import situation as SIT
 from ..ai import rating as R
 from ..items import items as I
 from . import is_hollow
+from . import route as ROUTE
 
 # ====================================================================== the lines (captive_lines.py is optional)
 _CL = None
@@ -2607,7 +2608,7 @@ def _H(ctx):
 
 
 @A.register
-class HollowEatGel(A.Action):
+class HollowEatGel(ROUTE.LegWalk, A.Action):
     """Eat the Nutrient Gel pushed into her pen - kneeling over the bowl on the floor, because hunger won."""
     name = "hollow_eat_gel"
     label = "eating the grey gel"
@@ -2621,7 +2622,7 @@ class HollowEatGel(A.Action):
             return False
         self.ate = False
         if math.dist(e.pos, npc.pos) > 1.5:
-            return self.go(npc, ctx, _cell(e.pos), near=1.0, max_nodes=700)
+            return self.go_short(npc, ctx, _cell(e.pos), near=1.0, max_nodes=700)
         self.phase = "do"
         return True
 
@@ -2727,7 +2728,7 @@ class HollowRefuseGel(A.Action):
 
 
 @A.register
-class HollowComfort(A.Action):
+class HollowComfort(ROUTE.LegWalk, A.Action):
     """The woman in the next cell (or any captive near) is frightened or grieving: to the bars beside her, a hand through
     them, a few words - and they both hold on a little longer."""
     name = "hollow_comfort"
@@ -2746,7 +2747,7 @@ class HollowComfort(A.Action):
         self.lines = 0
         self.helped = False
         if math.dist(o.pos, npc.pos) > 2.2:
-            self.go(npc, ctx, _cell(o.pos), near=1.6, max_nodes=500)
+            self.go_short(npc, ctx, _cell(o.pos), near=1.6, max_nodes=500)
         _cm(npc)["comfort_t"] = ctx.now()
         return True
 
@@ -2943,10 +2944,12 @@ def _gate_goal(ctx, npc):
 
 
 @A.register
-class HollowEscape(A.Escape):
+class HollowEscape(ROUTE.LegWalk, A.Escape):
     """Loose in a hive: for the gate.  She cannot know that its seal-doors open only to the hive's own sigil until she
     tries them - then she pounds on them, shouts, and her hope falls (the gate is not a way out today).  Outside the
-    walls, as anyone escaping: home, or anywhere away from them."""
+    walls, as anyone escaping: home, or anywhere away from them.  In a v2 hive's decks the way to the gate goes leg by
+    leg (route.py) through any seal-door gone slack; with them all shut she runs to the first one between her and the
+    gate - the ramp's foot, the Masks' Stair, a tower's door - and pounds on that instead."""
     name = "hollow_escape"
     label = "running for the gate"
     group = "safety"
@@ -2963,6 +2966,18 @@ class HollowEscape(A.Escape):
         self.cur = None
         self.mover = self.search = None
         self.said = False
+        H = _H(ctx)
+        hive = _hive(H, npc) if H is not None else None
+        if hive is not None and int(hive.get("gen", 1) or 1) >= 2:
+            try:
+                way = ROUTE.plan_route(H, hive, npc.pos, goal, who=ROUTE.CAPTIVE, near=1.5, first_nodes=6000)
+                if way is None and ROUTE.deck_of(hive, npc.pos) >= 1:      # (on the surface: her own search, as v1)
+                    nd = ROUTE.nearest_door(H, hive, npc.pos, ROUTE.CAPTIVE, to=goal)
+                    if nd is not None:
+                        return self.go_route(npc, ctx, list(nd[0]), near=1.2, run=True, who=ROUTE.CAPTIVE, fallback_nodes=6000)
+            except Exception:
+                errors.report("the Hollow: a captive's way out", who=npc.id)
+            return self.go_route(npc, ctx, goal, near=1.5, run=True, who=ROUTE.CAPTIVE, fallback_nodes=6000)
         return self.go(npc, ctx, goal, near=1.5, run=True, max_nodes=6000)
 
     def step(self, npc, ctx, dt):
@@ -2972,7 +2987,14 @@ class HollowEscape(A.Escape):
         if self.phase == "go":
             r = self.move(npc, ctx, dt)
             npc.anim = "run" if self.mover is not None else "idle"
-            if r in ("arrived", "stuck"):
+            lh = getattr(self, "leg_hive", None)
+            if r == "stuck" and lh and getattr(self, "replans", 0) < 2 and ROUTE.deck_of(lh[1], npc.pos) >= 1:
+                # (a v2 hive: one of her route's thirty legs lost - someone in a doorway, a search cut short - is no
+                # reason to stop and look round where she stands: the way planned again from here, twice at most)
+                self.replans = getattr(self, "replans", 0) + 1
+                if self._away(npc, ctx) and self.gate:
+                    return "run"
+            if r in ("arrived", "stuck", "door", "capsule"):
                 self.phase = "door"
                 self.ct = 0.0
                 npc.vel[0] = npc.vel[2] = 0.0
@@ -2985,10 +3007,19 @@ class HollowEscape(A.Escape):
         return self._try_door(npc, ctx, dt)
 
     def _sealed(self, npc, ctx):
-        """Do the gate's seal-doors still stand?  (Broken, or never there: the way out is open.)"""
+        """Do the gate's seal-doors still stand?  (Broken, or never there: the way out is open.)  Below a v2 hive's
+        surface, a seal-door shut between her and the gate holds her whatever the gate does."""
         H = _H(ctx)
         from . import hooks as HK
         hive = _hive(H, npc) if H is not None else None
+        if hive is not None and int(hive.get("gen", 1) or 1) >= 2 and ROUTE.deck_of(hive, npc.pos) >= 1:
+            try:
+                goal = _gate_goal(ctx, npc)
+                if goal is not None and ROUTE.graph(H, hive) is not None and \
+                        ROUTE.plan_route(H, hive, npc.pos, goal, who=ROUTE.CAPTIVE, near=1.5) is None:
+                    return True
+            except Exception:
+                errors.report("the Hollow: a captive's way out", who=npc.id)
         for c in ((hive or {}).get("a") or {}).get("gate_doors") or ():
             if c and HK.hive_door(ctx.s.world, int(c[0]), int(c[1]), int(c[2])):
                 return True
@@ -3071,7 +3102,7 @@ class HollowEscape(A.Escape):
 
 
 @A.register
-class HollowFlee(A.Flee):
+class HollowFlee(ROUTE.LegWalk, A.Flee):
     """Away from one of them, loose in its hive: straight away from it as far as the halls allow (her home is a long way
     off), crying out the way a captive does - nobody down here calls for the guards."""
     name = "hollow_flee"
@@ -3094,14 +3125,14 @@ class HollowFlee(A.Flee):
             now = ctx.now()
             if _can_say(cm, now, EVENT_GAP):
                 _say(H, npc, _line(H, "alien_near", npc, cat="afraid", **_fmt(H, npc, cm)), shout="scream", now=now, cm=cm)
-        ok = bool(goal) and self.go(npc, ctx, goal, near=1.5, run=True, max_nodes=2000)
+        ok = bool(goal) and self.go_short(npc, ctx, goal, near=1.5, run=True, max_nodes=2000)
         if not ok:
             npc.d["flee_fail"] = ctx.now()                    # cornered (ai/situation.py)
         return ok
 
 
 @A.register
-class HollowHail(A.Action):
+class HollowHail(ROUTE.LegWalk, A.Action):
     """Someone from outside, here in the hive: to them (as far as the bars and the halls let her), begging them to get
     her out - quietly if one of the Hollow is near, shouting if they are far."""
     name = "hollow_hail"
@@ -3121,7 +3152,7 @@ class HollowHail(A.Action):
         self.next_line = 0.2
         self.n_lines = 0
         if math.dist(p, npc.pos) > 3.5:
-            self.go(npc, ctx, _cell(p), near=2.5, max_nodes=900)
+            self.go_short(npc, ctx, _cell(p), near=2.5, max_nodes=900)
         return True
 
     def stop(self, npc, ctx):

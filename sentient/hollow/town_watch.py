@@ -45,6 +45,7 @@ from ..ai import nav
 from ..ai import perception as P
 from ..life.memory import GAME_HOUR, GAME_DAY
 from . import is_hollow, masked
+from . import route as ROUTE
 
 LEVELS = ("unknown", "rumour", "known")
 EV_RUMOUR, EV_KNOWN = 1.5, 4.5     # evidence for each level
@@ -1321,8 +1322,10 @@ class HollowAvoid(A.Action):
 
 
 @A.register
-class HollowSearch(A.Action):
-    """Out looking for someone who never came home: about where she was last seen, calling her name."""
+class HollowSearch(ROUTE.LegWalk, A.Action):
+    """Out looking for someone who never came home: about where she was last seen, calling her name.  (Through a v2
+    hive's decks leg by leg, as a rescuer walks - and never anywhere inside a hive for a searcher under eighteen: audit
+    C1(b), route.minor_refused.)"""
     name = "hollow_search"
     label = "searching for someone missing"
     group = "safety"
@@ -1344,7 +1347,8 @@ class HollowSearch(A.Action):
             a = random.uniform(0.0, math.tau)
             r = random.uniform(2.0, 14.0)
             goal = nav.nearest_standable(ctx.world, int(c[0] + math.cos(a) * r), int(c[1]), int(c[2] + math.sin(a) * r), 4)
-            if goal and self.go(npc, ctx, goal, near=1.5, max_nodes=5000):
+            if goal and self.go_route(npc, ctx, goal, near=1.5, who={"key": False, "slack_ok": True, "capsule": False},
+                                      fallback_nodes=5000):
                 return True
         return False
 
@@ -1358,7 +1362,7 @@ class HollowSearch(A.Action):
             ctx.shout(npc, line, "shout")
         r = self.move(npc, ctx, dt)
         npc.anim = "walk" if self.mover is not None else "look_around"
-        if r in ("arrived", "stuck"):
+        if r in ("arrived", "stuck", "door", "capsule"):
             if self.t > self.dur or not self._next(npc, ctx):
                 self._done(npc)
                 return "done"
@@ -1413,7 +1417,7 @@ class HollowWatch(A.Action):
 
 
 @A.register
-class HollowFree(A.Action):
+class HollowFree(ROUTE.LegWalk, A.Action):
     """Someone they love (or a guard who found her) prising a woman out of one of the Hollow's machines - only with none
     of them about; it takes a while, and it is noisy."""
     name = "hollow_free"
@@ -1434,7 +1438,13 @@ class HollowFree(A.Action):
         goal = nav.nearest_standable(ctx.world, int(math.floor(st[0])), int(math.floor(st[1])), int(math.floor(st[2])), 3)
         self.need = random.uniform(6.0, 11.0)
         self.bang = 0.0
-        return bool(goal) and self.go(npc, ctx, goal, near=1.6, max_nodes=4000)
+        # (a v2 hive: leg by leg over its portal graph - through its seal-doors only with its sigil, or one gone slack)
+        try:
+            sigil = bool(npc.inv.has("hive_sigil"))
+        except Exception:
+            sigil = False
+        return bool(goal) and self.go_route(npc, ctx, goal, near=1.6, who={"key": sigil, "slack_ok": True, "capsule": False},
+                                            fallback_nodes=4000)
 
     def step(self, npc, ctx, dt):
         v = ctx.npc(self.kw.get("target"))
@@ -1444,8 +1454,8 @@ class HollowFree(A.Action):
         if self.phase == "go":
             r = self.move(npc, ctx, dt)
             npc.anim = "walk" if self.mover is not None else "idle"
-            if r == "stuck":
-                return "fail"
+            if r in ("stuck", "door", "capsule"):
+                return "fail"                   # (a door between that will not give: no way to her today)
             if r == "arrived":
                 self.phase = "work"
             return "run"

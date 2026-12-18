@@ -1,0 +1,89 @@
+# WP-11 repair round 1: mutation runs (plan 4.2) - out/wp11/tools/mutate2.py on fp/wp11 075853f
+# each mutant a scratch copy (sentient/, tests/, controls.json); tests/test_hollow_panel.py --unit must go red
+# hrun log: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp11/logs/025129_16407_mutate2.log
+# group: builder (the build's 20, retargeted) / verifier (vmutate.py's 28, retargeted) / repair (29 for the repair's guards)
+
+## builder
+RED   monitor_off                      fails  26  FAIL monitor: a rogue that breaks the device with her inside (her circuit not proven safe) is undone, refused and counted in MONOTONE (ok)
+RED   held_after_kind_ignored          fails   1  FAIL monitor F3: a sabotage that raises held_after (25.0 s past her end) is refused, undone, unrecorded
+RED   exit_t_ignored                   fails   1  FAIL monitor F4: the same dial without the rule would stretch her session to its cap (measured to the projected exit, not an hour ahead): refused, the
+RED   step1_off                        fails  11  FAIL refusal: junk with no panel -> refused (step 1 comes first)
+RED   argcheck_off                     fails  35  FAIL act: a dial act end to end, monitor and live update included, median 0.010 ms <= 1.1 ms
+RED   reserve_off                      fails   6  FAIL break: ... its tray still offered (loot), not its latch or its dials [{'i': 0, 'k': 'chitin_plate', 'label': 'Chitin Plate', 'n': 3, 'en': True}]
+RED   creative_gate_off                fails   3  FAIL alarm: creative mode - nothing raised, heard, told or recorded (F-6)
+RED   record_creative_off              fails   2  FAIL alarm: creative mode - nothing raised, heard, told or recorded (F-6)
+RED   trap_off                         fails   1  FAIL alarm: a trap stop is never offered with people on it (I-TRAP: 'Only with nobody on it.')
+RED   dial_judge_off                   fails   4  FAIL dials: back up (the wrong side of now) -> clamped to now, 'nothing', not counted
+RED   lockout_off                      fails   4  FAIL locks: three wrong -> locked out for 30 real s ['wrong', 'wrong', 'wrong'] {'st': 'shut', 'tries': 0, 'until': 0.0, 'clue': [3, 5, 3], 't0': None
+RED   hold_timing_off                  fails   2  FAIL holds: up after 0.5 s -> hold_short, nothing done
+RED   seq_order_off                    fails   4  FAIL sequences: CONTROLS 2.15's states exactly {'st': [['ready', None, 0.0], ['ready', None, 0.0], ['locked', 'Return the bowl first.', 0.0], ['locked
+RED   focus_place_off                  fails  53  FAIL offers: exactly the enabled verbs in view, in 85 views (every kind, tab and place) - 22 differ
+RED   looks_cfg_leak                   fails   1  FAIL I-QUIET: the Looks change dev['cfg'] alone - not the hive, the device's state, her hold, her med or her body
+RED   harm_word_off                    fails  22  FAIL I-DECL a bad table is refused: a care verb named for harm (it compiled)
+RED   ioout_static_off                 fails   1  FAIL I-DECL a bad table is refused: a holding kind with no way out (free guarded, no release sequence ending in it, no override) (it compiled)
+RED   reserve_unknown_allows           fails   2  FAIL break: ... its tray still offered (loot), not its latch or its dials [{'i': 0, 'k': 'chitin_plate', 'label': 'Chitin Plate', 'n': 3, 'en': True}]
+RED   restore_off                      fails  26  FAIL monitor: a rogue that breaks the device with her inside (her circuit not proven safe) is undone, refused and counted in MONOTONE (refused)
+RED   focus_junk_resets                fails   2  FAIL live: a focus on a place or tab that does not exist keeps the view
+
+## verifier
+RED   needs_empty_off                  fails   1  FAIL overload: never offered with anyone in it
+RED   putin_check_off                  fails   1  FAIL monitor: a rogue that puts someone in is undone, refused and counted in MONOTONE (ok)
+RED   switch_check_off                 fails   1  FAIL monitor: a rogue that switches the device on is undone, refused and counted in MONOTONE (ok)
+RED   flag_check_off                   fails   1  FAIL monitor: a rogue that starts its procedure is undone, refused and counted in MONOTONE (ok)
+RED   end_later_off                    fails   3  FAIL monitor: a rogue that rebuilds her hold without its end is undone, refused and counted in MONOTONE (ok)
+RED   body_check_off                   fails   1  FAIL monitor: a rogue that draws her blood is undone, refused and counted in MONOTONE (ok)
+RED   exp_check_off                    fails   5  FAIL monitor: a rogue that raises her pain exposure is undone, refused and counted in MONOTONE (ok)
+RED   dialdir_check_off                fails   1  FAIL monitor: a rogue that turns a down-only dial up (her exposure unmoved) is undone, refused and counted in MONOTONE (ok)
+RED   step6_off                        fails   2  FAIL refusal: the state changed since the offer -> precondition with the verb's why, not counted (step 6)
+RED   cooldown_off                     fails   3  FAIL phrases: 60 clock s before the next ({'t': 'hdev_result', 'pos': [2, 60, 0], 'rid': 2, 'a': 'speak', 'slot': 0, 'ok': True, 'code': 'ok', 'text':
+RED   world_off                        fails   1  FAIL phrases: out of the world she cannot hear you
+RED   step2_off                        fails   2  FAIL refusal: a declared verb with no panel open -> stale, counted (step 2)
+RED   step3_off                        fails  13  FAIL refusal: a step of another place -> stale, counted in devices.REFUSED (got precondition)
+RED   busy_off                         fails   2  FAIL holds: a second down while one runs -> busy
+RED   two_letters_off                  fails   1  FAIL find: one letter -> 'Type at least two letters.'
+RED   builtin_name_off                 fails   1  FAIL presets: a built-in name is refused
+RED   found_player_off                 fails   2  FAIL alarm: the player's hand never finds (raises) a record
+RED   safe_circuit_default_open        fails   3  FAIL monitor: a rogue that breaks the device with her inside (her circuit not proven safe) is undone, refused and counted in MONOTONE (ok)
+RED   broken_off                       fails   4  FAIL break: a broken device offers it no more
+RED   cap_off                          fails   1  FAIL caps: at most its cap a game hour, then not offered until the hour has passed
+RED   legacy_kept_off                  fails   1  FAIL legacy: wave 0's guard round a v1 act is kept - the halt stands, the harsh lever it also moved is put back (flow 0.9) and counted; a v1 verb name
+RED   no_overload_off                  fails   1  FAIL I-DECL an overload on a care kind is refused (it compiled)
+RED   fuse_dropback_off                fails   1  FAIL overload: someone put in during the fuse - the governor drops back, nothing breaks
+RED   hold_record_match_off            fails   2  FAIL holds: an up for another verb than its down (the override after a 1 s withdraw) -> refused, counted, she is still in, the withdraw still held
+RED   check_hold_off                   fails   1  FAIL holds: the verb withdrawn mid-hold -> cancelled, 'The panel changed under your hand.'
+RED   near_off                         fails   1  FAIL presets: from 20 m away a look, a preset (reset, load, save) and a focus are ignored, nothing answered
+GREEN cfg32_off                        fails   0  
+RED   hidden_noise_off                 fails   1  FAIL alarm: creative mode - a noisy hold and a lock's clack are heard by no one (['wrong', 'wrong', 'locked_out'], 2 noises)
+
+## repair
+RED   nonfinite_dropped                fails   8  FAIL monitor: a rogue that overflows her pain exposure is undone, refused and counted in MONOTONE (ok)
+RED   raise_is_empty                   fails   2  FAIL monitor: a rogue that makes the kind's exposure() raise is undone, refused and counted in MONOTONE (ok)
+RED   nondict_is_empty                 fails   3  FAIL monitor: a rogue that makes the kind's exposure() answer no dict is undone, refused and counted in MONOTONE (ok)
+RED   nonfinite_after_ok               fails   2  FAIL monitor: a rogue that acts while her pain exposure is already unbounded (no rise can be ruled out) is undone, refused and counted in MONOTONE (ok
+RED   end_bad_is_none                  fails   5  FAIL monitor: an end_t that is there but not a time (inf) is unbounded
+RED   end_missing_after_ok             fails   2  FAIL monitor: a rogue that rebuilds her hold without its end is undone, refused and counted in MONOTONE (ok)
+RED   inf_end_unbounded_held           fails   1  FAIL monitor: an unbounded end holds her a game day (held_s capped, held_after finite) {'pain': 0.1, 'held_s': 0.0, 'held_after': 0.0}
+RED   measure_after_raises_ok          fails   1  FAIL monitor: a rogue that corrupts the device's places (the measurement after the act fails) is undone, refused and counted in MONOTONE (ok)
+RED   break_compile_off                fails   2  FAIL I-DECL a bad table is refused: a break with neither the device empty nor her circuit safe (needs=) (it compiled)
+RED   break_monitor_off                fails   1  FAIL monitor: a rogue that breaks the device with her inside (her circuit not proven safe) is undone, refused and counted in MONOTONE (ok)
+RED   break_monitor_ignores_circuit    fails   1  FAIL break: with her circuit safe the break stands with her inside (CONTROLS 3.5's 'after a safe release'), the monitor content
+RED   harm_care_only                   fails  19  FAIL I-DECL a bad table is refused: restart as a sabotage verb (named for harm or a hive lever) (it compiled)
+RED   levers_off                       fails   4  FAIL I-DECL a bad table is refused: retune as a care verb (named for harm or a hive lever) (it compiled)
+RED   part_words_any_class             fails   4  FAIL I-DECL a bad table is refused: lock as a sabotage verb (named for harm or a hive lever) (it compiled)
+RED   legacy_harm_filter_off           fails   1  FAIL legacy: wave 0's guard round a v1 act is kept - the halt stands, the harsh lever it also moved is put back (flow 0.5) and counted; a v1 verb name
+RED   give_before_verdict              fails   1  FAIL items: a loot the monitor undoes hands nothing over (the pack untouched, the rack and the hoard kept); a sabotage it undoes leaves the census, th
+RED   known_not_restored               fails   1  FAIL items: a loot the monitor undoes hands nothing over (the pack untouched, the rack and the hoard kept); a sabotage it undoes leaves the census, th
+RED   alarm_not_restored               fails   1  FAIL items: a loot the monitor undoes hands nothing over (the pack untouched, the rack and the hoard kept); a sabotage it undoes leaves the census, th
+RED   iout_dead_step_off               fails   3  FAIL I-DECL a bad table is refused: a release step on her place that needs the device empty (never ready while she is in) (it compiled)
+RED   iout_dead_free_off               fails   1  FAIL I-DECL a bad table is refused: her free itself needs the device empty (it compiled)
+RED   iout_trap_off                    fails   1  FAIL I-DECL a bad table is refused: a release step that is a trap stop (an empty carrier only) (it compiled)
+RED   iout_circuit_off                 fails   1  FAIL I-DECL a bad table is refused: a release step that needs a safe circuit on a kind with no safe_circuit (the default: empty) (it compiled)
+RED   take_key_ignored                 fails   1  FAIL items D3: a loot named by its take:<item>:<n> key alone is not offered at the reserve (n = every unit ready counts as one at least), offered abov
+RED   phrase_cd_off                    fails   3  FAIL taps: the table gave no cooldown - the framework's 60 clock s holds (['ok', 'ok'])
+RED   phrase_cap_off                   fails   1  FAIL phrases: a phrase verb with no limits of its own gets 60 s and 6 a game hour; a stricter one keeps its 120 s and 3
+RED   phrase_cd_per_place              fails   1  FAIL phrases: 60 clock s at the device - the woman beside her in the same second -> cooldown (ok)
+RED   override_noisy                   fails   2  FAIL override: a hold let go is heard by no one (no noisy hold: CONTROLS 2.8)
+RED   bones_denylist                   fails   7  FAIL I-DECL a bad table is refused: a bones diagram of abdomen (limbs and the skull only) (it compiled)
+RED   release_answer_refused           fails   1  FAIL monitor: a release it flags stands and is answered as done (refused: 'Nothing happens.'), counted, the panel updated
+
+red 76 of 77; green: ['cfg32_off'] (cfg()'s own 32-key check: clean_cos drops such a message too - the equivalent mutant the verifier named)
