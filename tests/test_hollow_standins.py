@@ -201,7 +201,7 @@ G('garment', () => {
       if (c === L.skin && R.skinOnTorso.length < 5) R.skinOnTorso.push([s, b]);
       const d = near(c, L.skin);
       R.minDist = Math.min(R.minDist, d);
-      if (d < 60 && R.tooNear.length < 5) R.tooNear.push([s, b, hex(c), d]);
+      if (d < S.GARMENT_MIN && R.tooNear.length < 5) R.tooNear.push([s, b, hex(c), d]);
     }
   }
   // in the crowd's own buffers: a figure's torso, waist and hips colours, posed through a fever and a drain
@@ -220,7 +220,7 @@ G('garment', () => {
     const a = C.c0.array, b = C.c1.array;
     for (let q = 0; q < S.BOXES * 3; q++) if (a[q] !== c0[q] || b[q] !== c1[q]) changed++;
   }
-  return { R, bufSkin, changed };
+  return { R, bufSkin, changed, min: S.GARMENT_MIN };
 });
 
 // ================================================================== D. every v1 stand-in kind poses in every mode
@@ -426,40 +426,65 @@ G('kicks', () => {
 // ================================================================== I. nothing made per frame; one draw; the cap
 G('alloc', () => {
   NOW = 120;
-  const W = makeWorld({});
-  const { hub, cam, addDev } = W;
   const kinds = ['frame', 'cocoon', 'loom', 'memory', 'cradle', 'organ', 'maw', 'echo', 'berth', 'dynamo'];
-  for (let i = 0; i < 40; i++) {
-    const k = kinds[i % kinds.length], n = k === 'dynamo' ? 3 : 1;
-    const occ = Array.from({ length: n }, (_, s) => 'a' + i + 's' + s);
-    addDev(k, [(i % 8) * 4, 60, -6 - Math.floor(i / 8) * 4], i % 4, occ.concat(k === 'dynamo' ? [] : ['b' + i, 'c' + i]).slice(0, Math.max(n, 3)), {
-      lk: ['a:' + hex(0xc0a080 + i) + ':3a2a1a:' + (i % 4) + ':6b6458:' + (i % 3) + ':4a4038:' + (i % 3) + ':2a2420:16' + (i % 10) + ':' + ((i % 7) - 3) + ':' + (500 + i), null, 'junk'] });
-  }
-  cam.position.set(14, 62, 2); cam.lookAt(14, 61, -12);
-  const step = () => { hub.update(1 / 60, cam); };        // (the camera still: nothing of the test's own is counted)
-  cam.updateMatrixWorld();
-  for (let i = 0; i < 2400; i++) step();               // (warm: the JIT has compiled the frame, as it has in a game after a few seconds)
-  const figs = hub.standins.figs.size;
-  const c0 = THREE.COUNT.n, t0 = TA.n;
+  const floor = (W) => {
+    for (let i = 0; i < 40; i++) {
+      const k = kinds[i % kinds.length], n = k === 'dynamo' ? 3 : 1;
+      const occ = Array.from({ length: n }, (_, s) => 'a' + i + 's' + s);
+      W.addDev(k, [(i % 8) * 4, 60, -6 - Math.floor(i / 8) * 4], i % 4, occ.concat(k === 'dynamo' ? [] : ['b' + i, 'c' + i]).slice(0, Math.max(n, 3)), {
+        lk: ['a:' + hex(0xc0a080 + i) + ':3a2a1a:' + (i % 4) + ':6b6458:' + (i % 3) + ':4a4038:' + (i % 3) + ':2a2420:16' + (i % 10) + ':' + ((i % 7) - 3) + ':' + (500 + i), null, 'junk'],
+        _acc: 0.5, _far: i >= 20, _sd: i });
+    }
+    W.cam.position.set(14, 62, 2); W.cam.lookAt(14, 61, -12);
+    W.cam.updateMatrixWorld();
+  };
   const space = () => { const st = v8.getHeapSpaceStatistics(); for (const s of st) if (s.space_name === 'new_space') return s.space_used_size; return 0; };
-  // the frames in runs of 50 between two readings of the young generation (a run with a scavenge in it is not counted):
-  // bytes made a frame
-  const deltas = [], base = [];
-  let sink = 0;
-  for (let k = 0; k < 12; k++) {
-    const a0 = space();
-    for (let i = 0; i < 50; i++) sink += i;                // (the measurement itself, with nothing in it)
-    const b0 = space();
-    if (b0 >= a0) base.push((b0 - a0) / 50);
-    const a = space();
-    for (let i = 0; i < 50; i++) step();
-    const b = space();
-    if (b >= a) deltas.push((b - a) / 50);
-  }
   const med = (a) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
   const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
-  const threeMade = THREE.COUNT.n - c0, arrays = TA.n - t0;
+  // the frames in runs of 50 between two readings of the young generation (a run with a scavenge in it is not counted):
+  // bytes made a frame, the measurement's own taken off
+  const measure = (step) => {
+    for (let i = 0; i < 2400; i++) step();             // (warm: the JIT has compiled the frame, as it has in a game after a few seconds)
+    const c0 = THREE.COUNT.n, t0 = TA.n;
+    const deltas = [], base = [];
+    let sink = 0;
+    for (let k = 0; k < 12; k++) {
+      const a0 = space();
+      for (let i = 0; i < 50; i++) sink += i;              // (the measurement itself, with nothing in it)
+      const b0 = space();
+      if (b0 >= a0) base.push((b0 - a0) / 50);
+      const a = space();
+      for (let i = 0; i < 50; i++) step();
+      const b = space();
+      if (b >= a) deltas.push((b - a) / 50);
+    }
+    return { median: med(deltas) - med(base), perFrame: mean(deltas) - mean(base), samples: deltas.length * 50, base: med(base),
+      threeMade: THREE.COUNT.n - c0, arrays: TA.n - t0 };
+  };
+  const W = makeWorld({});
+  floor(W);
+  const { hub, cam } = W;
+  const m1 = measure(() => { hub.update(1 / 60, cam); });   // (the camera still: nothing of the test's own is counted)
+  const figs = hub.standins.figs.size;
+  const threeMade = m1.threeMade, arrays = m1.arrays;
   const C = hub.standins.crowd;
+  // the same floor driven by a manager's hook: each device after its frame (the near half every frame, the far half every
+  // third, f.dt the time since), flush at the end
+  const W3 = makeWorld({});
+  floor(W3);
+  const FD = { devs: W3.devs, frameN: 0, standins: null };
+  W3.hub.devices = FD;
+  W3.hub._wireStandins();
+  const S3 = W3.hub.standins, f3 = { dt0: 1 / 60, dt: 0.5, t: 0.5, cam: W3.cam };
+  const each3 = (dev) => {
+    dev._acc += f3.dt0;
+    if (dev._far && (FD.frameN + (dev._sd & 3)) % 3) return;
+    f3.dt = dev._acc; dev._acc = 0.5 - 0.5;
+    S3.device(FD, dev, f3);
+  };
+  const m3 = measure(() => { FD.frameN++; f3.t += f3.dt0; W3.devs.forEach(each3); S3.flush(FD); W3.hub.update(1 / 60, W3.cam); });
+  const managed = { figs: S3.figs.size, median: m3.median, perFrame: m3.perFrame, samples: m3.samples, threeMade: m3.threeMade, arrays: m3.arrays,
+    errors: S3.errors, managed: S3.managed };
   // the cap: a crowd of 4 figures and 6 occupied slots - four drawn, no error
   const W2 = makeWorld({});
   W2.hub.standins.dispose();
@@ -469,7 +494,7 @@ G('alloc', () => {
   W2.cam.position.set(5, 62, 2); W2.cam.lookAt(5, 61, -4);
   let capErr = null;
   try { for (let i = 0; i < 10; i++) { NOW += 1 / 60; W2.cam.updateMatrixWorld(); W2.hub.update(1 / 60, W2.cam); } } catch (e) { capErr = String(e); }
-  return { figs, threeMade, arrays, perFrame: mean(deltas) - mean(base), median: med(deltas) - med(base), samples: deltas.length * 50, base: med(base),
+  return { figs, threeMade, arrays, perFrame: m1.perFrame, median: m1.median, samples: m1.samples, base: m1.base, managed,
     oneMesh: C.mesh.isInstancedMesh === true, count: C.mesh.count, high: C.high, boxes: S.BOXES, cap: S.CROWD_FIG, capFigs: W2.hub.standins.figs.size, capErr,
     meshesInScene: (() => { let n = 0; W.game.scene.traverse((o) => { if (o.isMesh) n++; }); return n; })() };
 });
@@ -560,6 +585,104 @@ G('tiles', () => {
   const tiles = {}; tiles[String(((5 << 4) | 9) * 128 + 61)] = { type: 'hdev', kind: 'frame', v: 2, lk: ['C'] };
   hub._chunkTiles({ cx: 2, cz: -1, tiles });
   return { a, b, c, chunk: hub.tileLooks((2 * 16 + 5) + ',61,' + (-16 + 9)), kindDef: HUB.Hollow.prototype.kindDef.call(hub, 'frame') };
+});
+
+// ================================================================== M. driven by the manager v2's hook
+G('managed', () => {
+  NOW = 50;
+  const W = makeWorld({});
+  const { E, hub, cam, addDev, snap } = W;
+  const S = hub.standins;
+  // a manager with the hook, driving the crowd as devices.js v2 does: shown devices after their frame (every frame near,
+  // every third far with f.dt the time since), hidden ones hide() every frame, broken ones skipped (frozen), removed ones
+  // hidden once and gone; flush at the end of its frame
+  const FD = { devs: W.devs, frameN: 0, standins: null };
+  hub.devices = FD;
+  const wired = hub._wireStandins();
+  const plain = makeWorld({});
+  const plainWired = plain.hub._wireStandins();
+  const f = { dt0: 0, dt: 0, t: 0, cam, full: true, tier: 0 };
+  const state = new Map(), calls = new Map();
+  const tierOf = (dev) => { let st = state.get(dev.key); if (!st) { st = { tier: 0, acc: 0 }; state.set(dev.key, st); } return st; };
+  let flushOnly = false;
+  const frameM = () => {
+    NOW += 1 / 60; cam.updateMatrixWorld(); E.update(1 / 60, cam);
+    FD.frameN++; f.dt0 = 1 / 60; f.t = NOW;
+    if (!flushOnly) FD.devs.forEach((dev) => {
+      const st = tierOf(dev);
+      if (st.tier === 'hidden') { S.hide(FD, dev); return; }
+      st.acc += f.dt0;
+      if (st.tier === 'broken') return;
+      if (st.tier === 1 && (FD.frameN + (dev.seed & 3)) % 3) return;
+      f.dt = st.acc; st.acc = 0;
+      calls.set(dev.key, (calls.get(dev.key) || 0) + 1);
+      S.device(FD, dev, f);
+    });
+    S.flush(FD);
+    hub.update(1 / 60, cam);
+  };
+  const A = addDev('frame', [0, 60, -5], 0, ['n1', 'a'], { seed: 0 });
+  const B = addDev('maw', [3, 60, -5], 0, ['b'], { seed: 1 });
+  const C = addDev('organ', [6, 60, -5], 0, ['c'], { seed: 2 });
+  const Dd = addDev('cocoon', [9, 60, -5], 0, ['d'], { seed: 3 });
+  const X = addDev('maw', [12, 60, -5], 0, ['x'], { seed: 0 });
+  const Y = addDev('maw', [15, 60, -5], 0, ['y'], { seed: 0 });
+  tierOf(B).tier = 1;
+  const n1 = { id: 'n1', type: 'npc', p: [0.5, 60.0625, -4.5], yaw: 0, anim: 'idle', pose: 'hold', hold: { k: 'frame', m: 'endure', sg: 0, sa: 0, at: [0, 60, -5], f: 0, s: 0 }, name: 'Ada' };
+  E.onApps({ n1: woman(111) });
+  cam.position.set(4, 61.5, 1.5); cam.lookAt(4, 61, -4.5);
+  const viol = [];
+  const one = (dev, s, id) => {
+    const e = id ? E.map.get(id) : null;
+    const live = !!(e && e.model && e.model.group.visible && e.model.group.parent && e.obj.visible !== false);
+    const F = S.figureAt(dev.key, s);
+    const crowd = !!(F && blockOn(S.crowd, F.block));
+    return (live ? 1 : 0) + (crowd ? 1 : 0);
+  };
+  const look = (tag) => {
+    const want = (dev, s, id, n) => { const got = one(dev, s, id); if (got !== n && viol.length < 10) viol.push([tag, dev.kind + ':' + s, got, n]); };
+    want(A, 0, 'n1', 1); want(A, 1, null, 1); want(Dd, 0, null, 1);
+    if (calls.get(B.key)) want(B, 0, null, 1);                         // (drawn from the manager's first call for it on)
+    const st = tierOf(C).tier;
+    want(C, 0, null, st === 'hidden' ? 0 : 1);
+  };
+  const frame0 = S.frame, time0 = S.time;
+  let frames = 0;
+  const run = (n, tag) => { for (let i = 0; i < n; i++) { if (i % 6 === 0) snap([n1]); frameM(); frames++; look(tag); } };
+  run(60, 'shown');
+  const callsB = calls.get(B.key), nB = S.figureAt(B.key, 0) ? S.figureAt(B.key, 0).n : -1;
+  const callsA = calls.get(A.key), nA = S.figureAt(A.key, 1) ? S.figureAt(A.key, 1).n : -1;
+  const liveA = S.drawn.get(A.key + ':0') || null;
+  // C hidden: its figure goes at once and its slot is drawn by nobody; shown again: back
+  tierOf(C).tier = 'hidden';
+  run(1, 'hidden');
+  const hid = { fig: !!S.figureAt(C.key, 0) && S.figs.has(C.key + ':0'), drawn: S.drawn.get(C.key + ':0') || null, keysKept: S._keys.has(C.key) };
+  run(20, 'hidden');
+  tierOf(C).tier = 0;
+  run(2, 'shown again');
+  const back = S.drawn.get(C.key + ':0') || null;
+  // D broken: the manager skips it; its stand-in stays as it was, past the two seconds a device gone silently is given
+  tierOf(Dd).tier = 'broken';
+  const FD0 = S.figureAt(Dd.key, 0), dn0 = FD0 ? FD0.n : -1;
+  run(200, 'broken');
+  const FD1 = S.figureAt(Dd.key, 0);
+  const frozen = { same: FD0 === FD1 && !!FD1, n: FD1 ? FD1.n - dn0 : -1, drawn: S.drawn.get(Dd.key + ':0') || null };
+  // X removed as devices.js removes a device (hide, then out of its map); Y gone from the map without a word
+  S.hide(FD, X); W.devs.delete(X.key);
+  W.devs.delete(Y.key);
+  run(1, 'removed');
+  const gone1 = { x: S.drawn.has(X.key + ':0'), y: S.drawn.has(Y.key + ':0') };
+  run(130, 'removed');
+  const gone2 = { x: S.drawn.has(X.key + ':0'), y: S.drawn.has(Y.key + ':0'), yKeys: S._keys.has(Y.key) };
+  // frames with no shown device: flush alone moves the crowd's frame on
+  flushOnly = true;
+  const fr0 = S.frame;
+  for (let i = 0; i < 5; i++) { frameM(); frames++; }
+  const flushFrames = S.frame - fr0;
+  flushOnly = false;
+  run(3, 'after');
+  return { wired, managedFlag: S.managed, hook: FD.standins === S, plainWired, plainManaged: plain.hub.standins.managed, viol, errors: S.errors,
+    frames, advanced: S.frame - frame0, timeGone: S.time - time0, callsA, nA, callsB, nB, liveA, hid, back, frozen, gone1, gone2, flushFrames };
 });
 
 console.log(JSON.stringify(out));
@@ -750,7 +873,8 @@ def main():
         R = C["R"]
         check(R["n"] == 2000 and not R["skinOnTorso"], "for 2000 looks (top or bottom her very skin tone in 2 of 5) the torso, waist and hips are never drawn in her skin colour (%s)"
               % (R["skinOnTorso"][:2] or "none"))
-        check(not R["tooNear"] and R["minDist"] >= 60, "... and never in a colour that reads as skin: at least 60 apart in colour (closest %d; %s)" % (R["minDist"], R["tooNear"][:2] or "none"))
+        check(not R["tooNear"] and R["minDist"] >= C["min"] >= 96, "... and never in a colour that reads as skin: at least %d apart in colour (closest %d; %s)"
+              % (C["min"], R["minDist"], R["tooNear"][:2] or "none"))
         check(not C["bufSkin"], "in the crowd's own buffers too: a woman in a top and skirt of her own skin tone shows garment colours on her torso, waist and hips")
         check(C["changed"] == 0, "a figure's colours never change with what a device does to her: 120 frames of fever and drain, %d colour values changed" % C["changed"])
     # D. poses
@@ -808,6 +932,11 @@ def main():
         check(I["median"] <= 4 * I["figs"] and I["perFrame"] <= 8 * I["figs"] and I["samples"] >= 300,
               "the JS heap grows by at most 4 bytes a posing figure a frame once warm: %.0f bytes a frame for %d figures of ten kinds (median; "
               "%.0f mean; %d frames measured; the measurement's own %.0f taken off)" % (I["median"], I["figs"], I["perFrame"], I["samples"], I["base"]))
+        mg = I["managed"]
+        check(mg["managed"] and mg["figs"] == I["figs"] and mg["threeMade"] == 0 and mg["arrays"] == 0 and not mg["errors"]
+              and mg["median"] <= 4 * mg["figs"] and mg["perFrame"] <= 8 * mg["figs"] and mg["samples"] >= 300,
+              "driven by a manager's hook (half the floor far, posed every third frame): %.0f bytes a frame for %d figures (median; %.0f mean), "
+              "no THREE object, no typed array" % (mg["median"], mg["figs"], mg["perFrame"]))
         check(I["oneMesh"] and I["meshesInScene"] == 1 and I["count"] == I["high"] * I["boxes"] and I["cap"] == 256,
               "every figure is one InstancedMesh: one draw (%d boxes drawn, %d meshes in the scene; at most %d figures)" % (I["count"], I["meshesInScene"], I["cap"]))
         check(I["capFigs"] == 4 and I["capErr"] is None, "more occupied slots than the crowd holds: as many as fit are drawn, never an error (%s, %s)" % (I["capFigs"], I["capErr"]))
@@ -837,6 +966,28 @@ def main():
     if T:
         check(T["a"] == {"lk": ["A", None], "g": {"sc": [[0, 0, 0, 0]]}} and T["b"] == ["B"] and T["c"] is None and T["chunk"] == ["C"] and T["kindDef"] is None,
               "the hub keeps tiles' looks and seat frames, newest first, from states and chunk payloads; no kind definitions before the manager offers them (%s)" % T)
+
+    # M. driven by the manager's hook
+    M = part("managed")
+    if M:
+        check(M["wired"] and M["managedFlag"] and M["hook"] and M["plainWired"] is False and M["plainManaged"] is False,
+              "a manager with the stand-ins hook drives the crowd (devices.standins = the crowd); today's manager without it: the crowd drives itself")
+        check(not M["viol"] and not M["errors"] and M["liveA"] == "live",
+              "driven by the hook: every occupied slot of a shown device drawn by exactly one figure every frame, the frames the far cadence skips "
+              "included, the live woman by her model (%s)" % (M["viol"][:4] or "no violation"))
+        check(M["advanced"] == M["frames"] and abs(M["timeGone"] - (M["frames"] - 5) / 60.0) < 1e-6 and M["flushFrames"] == 5,
+              "one crowd frame per manager frame, however many devices it shows; its clock on by the manager's frame time (%d frames, %d crowd "
+              "frames, %.4f s; flush alone %d frames, its clock still)" % (M["frames"], M["advanced"], M["timeGone"], M["flushFrames"]))
+        check(M["nA"] == M["callsA"] and M["nB"] == M["callsB"] and 18 <= M["callsB"] <= 21 and M["callsA"] == 60,
+              "posed on the manager's calls: near every frame (%d of %d), far on each of its every-third calls (%d of %d)" % (M["nA"], M["callsA"], M["nB"], M["callsB"]))
+        h = M["hid"]
+        check(not h["fig"] and h["drawn"] is None and not h["keysKept"] and M["back"] == "standin",
+              "hide(): the device's figures go at once and its slots are drawn by nobody; shown again, its stand-in is back (%s, %s)" % (h, M["back"]))
+        fz = M["frozen"]
+        check(fz["same"] and fz["n"] == 0 and fz["drawn"] == "standin", "a broken device the manager skips keeps its stand-in as it was, unposed, for 200 frames (%s)" % fz)
+        g1, g2 = M["gone1"], M["gone2"]
+        check(not g1["x"] and g1["y"] and not g2["x"] and not g2["y"] and not g2["yKeys"],
+              "a device removed with hide() lets its stand-in go at once; one gone from the manager's map without a word, after two seconds (%s, %s)" % (g1, g2))
 
     print("\n%d checks failed" % len(FAILS) if FAILS else "\nALL OK", "in %.1f s" % (time.time() - t0))
     return 1 if FAILS else 0

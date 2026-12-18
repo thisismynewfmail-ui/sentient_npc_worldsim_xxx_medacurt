@@ -33,6 +33,7 @@ export class Hollow {
     this._errs = new Set();
     this.devices = this._make(() => new DV.DeviceVisuals(game, this));
     this.standins = this._make(() => new Standins(game, this, { uniforms: this.devices && this.devices.U }));
+    this._wireStandins();
     this.ufos = this._make(() => new UfoView(game, this));
     this.tethers = this._make(() => new Tethers(game, this));
     this.fx = this._make(() => new HollowFx(game, this));
@@ -131,6 +132,16 @@ export class Hollow {
   // the harrow-ship's model for entities.js (an entity of type 'ufo'), built here so entities.js needs no import of it
   ufoModel(snap) {
     return this.ufos && this.ufos.makeModel ? this.ufos.makeModel(snap) : null;
+  }
+
+  // the manager v2 drives the crowd from its own frame (its hook: devices.standins = {device, hide, flush}); today's manager
+  // has no such hook, and the crowd then looks at its devices itself in its own update
+  _wireStandins() {
+    const D = this.devices, S = this.standins;
+    if (!D || !S || !('standins' in D)) return false;
+    D.standins = S;
+    S.managed = true;
+    return true;
   }
 
   // ------------------------------------------------------------------------------------------- the people in devices

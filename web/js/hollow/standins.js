@@ -379,7 +379,7 @@ export function crowdMaterial(U) {
   return shaderMaterial(U || makeUniforms(), CROWD_FRAG, {}, { vert: CROWD_VERT, side: THREE.FrontSide });
 }
 // how far a garment colour must stay from her skin tone (sum of the channels' differences, 0..765)
-export const GARMENT_MIN = 60;
+export const GARMENT_MIN = 96;
 const cdist = (a, b) => Math.abs(((a >> 16) & 255) - ((b >> 16) & 255)) + Math.abs(((a >> 8) & 255) - ((b >> 8) & 255)) + Math.abs((a & 255) - (b & 255));
 const CLOTH = [0x2a2a30, 0xd8d4c8, 0x3a4a6a];                // slate, linen, indigo: the last resort, the farthest from her skin
 // a garment colour as drawn: itself, unless it would read as her skin - then darker (on a light skin) or lighter (on a
@@ -607,7 +607,8 @@ export class Standins {
     this.frame = 0;
     this.time = 0;
     this._occ = new Map();                   // anchor key -> [live entity by slot] (reused arrays)
-    this._keys = new Map();                  // anchor key -> its 16 slot keys (made once a device)
+    this._keys = new Map();                  // anchor key -> its 16 slot keys (made once a device, forgotten with it)
+    this._keyDev = new Map();                // slot key -> its anchor key
     this._specs = new Map();                 // kind -> {def, spec} (made again only when the kind's definition changes)
     this._seat = [0, 0, 0, 0];
     this._v = new THREE.Vector3();
@@ -615,7 +616,9 @@ export class Standins {
     this._at = new Map();                    // slot key -> the frame it was drawn in
     this.errors = 0;
     this.disposed = false;
-    this._dt = 0; this._cam = null;
+    this._dt = 0; this._dtDev = -1; this._cam = null; this._stale = 0; this._devsNow = null;
+    this.managed = false;                    // (driven by the manager's hook: device, hide, flush)
+    this._mFrame = -1;
     this._bind();
   }
 
@@ -637,7 +640,7 @@ export class Standins {
   }
   _slotKey(devKey, s) {
     let a = this._keys.get(devKey);
-    if (!a) { a = []; for (let i = 0; i < 16; i++) a.push(devKey + ':' + i); this._keys.set(devKey, a); }
+    if (!a) { a = []; for (let i = 0; i < 16; i++) { const k = devKey + ':' + i; a.push(k); this._keyDev.set(k, devKey); } this._keys.set(devKey, a); }
     return a[s];
   }
   _spec(kind) {
@@ -672,34 +675,101 @@ export class Standins {
   // the kicks the hub routes to a device's stand-ins (one slot, or every slot when slot is null)
   kickAt(devKey, slot, name) {
     if (!KICKS.includes(name)) return 0;
+    const a = this._keys.get(devKey);
+    if (!a) return 0;
     let n = 0;
     for (let s = 0; s < 16; s++) {
       if (slot !== null && slot !== undefined && s !== (slot | 0)) continue;
-      const F = this.figs.get(this._slotKey(devKey, s));
+      const F = this.figs.get(a[s]);
       if (F) { F.kick = name; F.kickT = this.time; n++; }
     }
     return n;
   }
 
-  // one frame: every device the hub knows (records: devices.js's map) and its occupied slots
+  // Two ways to be driven, by the same rules:
+  //  * standalone (today's device manager): the hub's frame calls update(dt, camera), which looks at every device record
+  //    the manager keeps (D.devs);
+  //  * managed (the manager v2's hook, devices.standins = this): the manager calls device(D, dev, f) for each shown device
+  //    after its frame (every frame near, every third far: f.dt is the time since its last), hide(D, dev) whenever a device
+  //    is hidden, freed or removed, and flush(D) at the end of its frame; update() then only keeps the world's light.
+  // A device looked at forgets at once the slots it did not draw (emptied, cut away, her model drawing her); a device the
+  // manager skips (its cadence; broken or growing, frozen) keeps its figures as they were.
   update(dt, camera) {
     if (this.disposed) return;
+    if (this._ownU) this._shareWorld();
+    if (this.managed) return;
+    this._begin(dt, camera);
+    const D = this.hub && this.hub.devices, devs = D && D.devs;
+    if (devs && devs.forEach) devs.forEach(this._eachDev);
+    this._sweep(D, 0);
+  }
+  device(D, dev, f) {
+    if (this.disposed || !dev) return;
+    this._frameOf(D, f);
+    this._dtDev = f && f.dt > 0 ? Math.min(0.3, f.dt) : this._dt;
+    try { this._device(dev); } catch (err) { this.errors++; if (this.errors < 5) console.warn('hollow stand-ins:', err); }
+    this._dtDev = -1;
+  }
+  hide(D, dev) {
+    if (this.disposed || !dev || typeof dev.key !== 'string') return;
+    this._clearDev(dev.key, true);
+    this._forgetDev(dev.key);                         // (hidden every frame: after the first, one lookup)
+  }
+  flush(D) {
+    if (this.disposed) return;
+    this._frameOf(D, null);
+    this._sweep(D, 120);                              // (a device gone from the manager's map without a hide: two seconds)
+  }
+  // the manager's frame begins at its first call (its frame number; its time when it has none)
+  _frameOf(D, f) {
+    const tok = D && typeof D.frameN === 'number' ? D.frameN : f && typeof f.t === 'number' ? f.t : this._mFrame;
+    if (tok === this._mFrame) return;
+    this._mFrame = tok;
+    this._begin(f ? (f.dt0 > 0 ? f.dt0 : f.dt > 0 ? f.dt : 0) : 0, f ? f.cam : null);
+  }
+  // a frame begins: its time, the camera, who is held where
+  _begin(dt, camera) {
     this._dt = Math.min(0.3, dt > 0 ? dt : 0);
     this.time += this._dt;
     this.frame++;
     this._cam = camera && camera.position ? camera.position : null;
-    if (this._ownU) this._shareWorld();
     this._indexOcc();
-    const D = this.hub && this.hub.devices, devs = D && D.devs;
-    if (devs && devs.forEach) devs.forEach(this._eachDev);
-    // slots not drawn this frame are forgotten; figures not drawing their slot go back to the pool (an empty slot, a
-    // device gone or hidden, a woman whose live model now draws her)
+  }
+  // the slots of a device it did not draw this frame (all of them: hidden) are drawn by nobody; their figures go back
+  _clearDev(devKey, all) {
+    const a = this._keys.get(devKey);
+    if (!a) return;
+    for (let s = 0; s < 16; s++) {
+      const key = a[s], at = this._at.get(key);
+      if (at === undefined || (!all && at === this.frame)) continue;
+      this._at.delete(key);
+      this.drawn.delete(key);
+      if (this.figs.has(key)) this._drop(key);
+    }
+  }
+  _forgetDev(devKey) {
+    const a = this._keys.get(devKey);
+    if (!a) return;
+    for (let s = 0; s < 16; s++) if (this._at.has(a[s])) return;       // (still drawn somewhere: kept)
+    for (let s = 0; s < 16; s++) this._keyDev.delete(a[s]);
+    this._keys.delete(devKey);
+  }
+  // the frame's end: a slot not drawn for longer than `stale` frames whose device is gone (standalone: every device is
+  // looked at each frame, so a slot not drawn this frame belongs to a device no longer there) is let go; the uploads
+  _sweep(D, stale) {
+    this._stale = stale;
+    this._devsNow = D && D.devs && D.devs.has ? D.devs : null;
     this._at.forEach(this._sweepAt);
-    for (let i = 0; i < this._gone.length; i++) { this._at.delete(this._gone[i]); this.drawn.delete(this._gone[i]); }
+    for (let i = 0; i < this._gone.length; i++) {
+      const key = this._gone[i];
+      this._at.delete(key);
+      this.drawn.delete(key);
+      if (this.figs.has(key)) this._drop(key);
+      const dk = this._keyDev.get(key);
+      if (dk !== undefined && !(this._devsNow && this._devsNow.has(dk))) this._forgetDev(dk);
+    }
     this._gone.length = 0;
-    this.figs.forEach(this._sweepFig);
-    for (let i = 0; i < this._gone.length; i++) this._drop(this._gone[i]);
-    this._gone.length = 0;
+    this._devsNow = null;
     this.crowd.flush();
   }
   _mark(key, source) { this.drawn.set(key, source); this._at.set(key, this.frame); }
@@ -707,8 +777,11 @@ export class Standins {
   _bind() {
     this._gone = [];
     this._eachDev = (dev) => { try { this._device(dev); } catch (err) { this.errors++; if (this.errors < 5) console.warn('hollow stand-ins:', err); } };
-    this._sweepAt = (at, key) => { if (at !== this.frame) this._gone.push(key); };
-    this._sweepFig = (F, key) => { if (this._at.get(key) !== this.frame || this.drawn.get(key) === SOURCE_LIVE) this._gone.push(key); };
+    this._sweepAt = (at, key) => {
+      if (this.frame - at <= this._stale) return;
+      if (this._stale > 0 && this._devsNow && this._devsNow.has(this._keyDev.get(key))) return;     // (frozen or skipped: kept)
+      this._gone.push(key);
+    };
     this._clearOcc = (a) => { a.length = 0; };
     this._addOcc = (e) => this._addOne(e);
   }
@@ -724,14 +797,18 @@ export class Standins {
 
   // a device's occupied slots
   _device(dev) {
+    if (typeof dev.key !== 'string') return;
     const occ = Array.isArray(dev.occ) ? dev.occ : null;
-    if (!occ || !occ.length || !dev.pos || typeof dev.key !== 'string') return;
+    if (occ && occ.length && dev.pos) this._slots(dev, occ);
+    this._clearDev(dev.key, false);
+  }
+  _slots(dev, occ) {
     const hub = this.hub, cam = this._cam;
     const spec = this._spec(dev.kind);
     const shown = dev.see !== false && (dev.vis ? (dev.vis.grp ? dev.vis.grp.visible !== false : true) : false);
-    const lk = Array.isArray(dev.lk) ? dev.lk : hub && hub.tileLooks ? hub.tileLooks(dev.key) : null;
+    const lk = Array.isArray(dev.lk) && dev.lk.length ? dev.lk : hub && hub.tileLooks ? hub.tileLooks(dev.key) : null;
     const g = dev.g && typeof dev.g === 'object' && dev.g.sc ? dev.g : hub && hub.tileGeom ? hub.tileGeom(dev.key) : null;
-    const live = this._occ.get(dev.key) || null;
+    const live = this._occ.get(dev.key) || null;     // (the crowd's own index, current every frame: a manager's slots are only filled on its frames)
     const mid = dev.mid || this._v.set(dev.pos[0] + 0.5, dev.pos[1] + 1, dev.pos[2] + 0.5);
     const dx = cam ? cam.x - mid.x : 0, dy = cam ? cam.y - mid.y : 0, dz = cam ? cam.z - mid.z : 0;
     const dist = Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -744,7 +821,7 @@ export class Standins {
       if (e) {
         // live: her model draws her unless it is hidden for the crowd or not yet built and placed (the hand-over: the crowd
         // keeps her until her model has been drawn once)
-        if (!e._crowd && e.model && e._shown) { this._mark(key, SOURCE_LIVE); continue; }
+        if (!e._crowd && e.model && e._shown) { this._mark(key, SOURCE_LIVE); if (this.figs.has(key)) this._drop(key); continue; }
         if (e.obj && e.obj.visible === false) continue;                  // (cut away, or on a hidden deck: nobody draws her)
         const F = this._fig(key, this._lookOfEntity(e), null);
         if (!F) continue;
@@ -837,8 +914,9 @@ export class Standins {
   }
   // her pose at her cadence (every frame within 16 m, every 2nd within 36 m, every 4th beyond), into the crowd
   _poseFig(F) {
-    F.acc += this._dt;
-    const every = F.dist <= 16 ? 1 : F.dist <= 36 ? 2 : 4;
+    const spaced = this._dtDev > this._dt * 1.5;                          // (the manager's far cadence: posed on each of its calls)
+    F.acc += this._dtDev >= 0 ? this._dtDev : this._dt;
+    const every = spaced || F.dist <= 16 ? 1 : F.dist <= 36 ? 2 : 4;
     if (!F.lookSet || F.crownWas !== F.crowned) { this.crowd.setLook(F.block, F.look, F.crowned); F.lookSet = true; F.crownWas = F.crowned; F.force = true; }
     if (!F.force && F.n > 0 && (this.frame + (F.block & 3)) % every) return;
     F.force = false;
@@ -851,7 +929,7 @@ export class Standins {
   }
 
   // the body accessor of a slot (CLIENT 6 B(s)): the figure drawing it, or null (a live model is the entity's own)
-  figureAt(devKey, slot) { return this.figs.get(this._slotKey(devKey, slot | 0)) || null; }
+  figureAt(devKey, slot) { const a = this._keys.get(devKey); return a ? this.figs.get(a[Math.max(0, Math.min(15, slot | 0))]) || null : null; }
 
   dispose() {
     if (this.disposed) return;
