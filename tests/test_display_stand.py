@@ -32,13 +32,14 @@
      canister full, admin drag, teleport, made a child, death); a rescue by the townsfolk; the trauma model, fed by
      the stand alone - the collar, the chain on a hook, being locked in and the capsule feed none and behave as
      before; the background (pinned, left alone, back in place; a stand broken while they are away); the Hollow's
-     stands (audit E2; decisions.md): one holding a Hollow captive, or inside a hive's extent or its gallery, is the
-     hive's study - the player's settings, presets and reset move the field's look only (the Field keys) and Release
-     still frees her; the Motion and Restraint keys are refused with a word why and the panel sent the clamp; whoever
-     sets them (a Wright, an older tile - or nobody: a stand that becomes the hive's while she is held there) the pose
-     stays in the gallery's neutral envelope (arm <= 0.2, leg <= 0.08, hip 0-8, tilt 0, the cuffs never tight, no
-     strain) and her body follows; nobody under eighteen is sent to it (no rescue, no curious closer look); the owner's
-     own stand, with anyone else in it, is as it always was.
+     stands (audit E2; decisions.md): one holding a Hollow captive - in a hive's gallery, inside its extent or anywhere
+     else - is the hive's study while she is theirs: the player's settings, presets and reset move the field's look
+     only (the Field keys) and Release still frees her; the Motion and Restraint keys are refused with a word why and
+     the panel sent the clamp; whoever sets them (a Wright, an older tile - or nobody: a stand that becomes the hive's
+     while she is held there) the pose stays in the gallery's neutral envelope (arm <= 0.2, leg <= 0.08, hip 0-8, tilt
+     0, the cuffs never tight, no strain) and her body follows; nobody under eighteen is sent to it, nor to any stand
+     inside a hive's extent or gallery (no rescue, no curious closer look); every other stand - empty, or with anyone
+     else in it, inside a hive's extent or not - is the owner's, as it always was.
   3. Save and reload: the stand, its settings and version, the occupant floating in the same place, their frozen
      meters, belief and captor, the action, the snapshot block, the registry with its colour, the room limits and the
      the modesty system, an empty stand's settings, kit 4 with exactly one stand, the presets; nobody held whose stand was broken.
@@ -2533,9 +2534,10 @@ def sec_scope():
 
 
 def sec_hollow_stands():
-    """The Hollow's stands (audit E2; decisions.md "Display Stand with a Hollow captive"): the hive's study - the player's
-    panel moves the field's look only, and Release; the pose stays in the gallery's neutral envelope whoever sets it;
-    nobody under eighteen is sent there; the owner's own stands are untouched."""
+    """The Hollow's stands (audit E2; decisions.md "Display Stand with a Hollow captive"): a stand holding one of the
+    Hollow's captives is the hive's study - the player's panel moves the field's look only, and Release; the pose stays
+    in the gallery's neutral envelope whoever sets it; nobody under eighteen is sent there, nor to any stand in a hive's
+    halls; every other stand (anyone else in it, or nobody, wherever it stands) is the owner's as it always was."""
     from sentient.sim import display_cfg as DC
     from sentient.world import blocks as B
     from sentient.life.npc import make_npc
@@ -2632,32 +2634,60 @@ def sec_hollow_stands():
     d = n.d["display"]
     check(in_env(tcfg(c)) and d["arm"] <= 0.2 + 1e-6 and d["leg"] <= 0.08 + 1e-6 and abs(d["tilt"]) < 1e-6,
           "an older tile's pose outside the envelope: clamped again, and her body held in it (arm %.2f)" % d["arm"])
-    # -- a stand inside a hive's extent - or one of a hive's gallery - with someone of the player's own: the same rule
+    # -- the place alone does not make a stand the hive's (decisions.md: "The owner's own Display Stand feature is unchanged
+    #    for everyone else"): someone of the player's own in a stand inside a hive's extent, or in one of its gallery's
+    #    stands, has the whole panel; one of the Hollow's captives there is the hive's study, as anywhere
     n.d.pop("taken", None)
     H = s.hollow
+    near = [c[0] - 6, c[2] - 6, c[0] + 6, c[2] + 6]
     fake = {"id": "hx-test", "name": "a test hive", "x": c[0] + 0.5, "z": c[2] + 0.5, "y": c[1], "dead": False, "stands": [],
-            "bounds": [c[0] - 6, c[2] - 6, c[0] + 6, c[2] + 6]}
-    whys = [ds.hive_of(c)]
-    try:
-        H.hives[fake["id"]] = fake                    # (no tick runs while it stands: only the stand's own rules are asked)
-        whys.append(ds.hive_of(c))
+            "bounds": list(near)}
+    whys, places, own, held, empty = [ds.hive_of(c)], [ds.hive_place(c)], [], [], []
+
+    def ask(patch):
         ws.out.clear()
         tk_b = ds.bucket.get(c)
         if tk_b is not None:
             tk_b[0] = 6.0
-        send_cfg(c, {"arm": 0.9, "rot": 45.0, "color": "#00ff00"})
-        cf = tcfg(c)
-        inside_ok = cf["color"] == "#00ff00" and cf["arm"] <= 0.2 and cf["rot"] == 6.0 and any("keeps her pose" in x for x in ws.notes())
-        fake["stands"] = [list(c)]
-        fake["bounds"] = [c[0] + 500, c[2] + 500, c[0] + 510, c[2] + 510]
-        whys.append(ds.hive_of(c))
+        ds._hive_said.pop(c, None)                    # (the word why comes at most every few seconds: no tick runs here)
+        send_cfg(c, patch)
+        return (tcfg(c), any("keeps her pose" in x for x in ws.notes()),
+                any(m.get("hive") for m in ws.of("display_state")))
+    try:
+        H.hives[fake["id"]] = fake                    # (no tick runs while it stands: only the stand's own rules are asked)
+        for where in ("hive", "gallery"):
+            if where == "gallery":
+                fake["stands"] = [list(c)]
+                fake["bounds"] = [c[0] + 500, c[2] + 500, c[0] + 510, c[2] + 510]
+            n.d.pop("taken", None)
+            whys.append(ds.hive_of(c))
+            places.append(ds.hive_place(c))
+            empty.append(ds.hive_of(c, dict(w.get_tile(*c) or {}, occ=None)))
+            cf, said, told = ask({"arm": 0.9, "leg": 0.5, "hip": 30.0, "tilt": -10.0, "rot": 45.0, "color": "#00ff00"})
+            op_ = opened()
+            own.append(cf["arm"] == 0.9 and cf["leg"] == 0.5 and cf["hip"] == 30.0 and cf["tilt"] == -10.0 and cf["rot"] == 45.0
+                       and cf["color"] == "#00ff00" and not said and not told and bool(op_) and "hive" not in op_)
+            n.d["taken"] = {"hive": fake["id"], "stage": "gallery", "stand": list(c)}
+            whys.append(ds.hive_of(c))
+            cf, said, told = ask({"arm": 0.9, "rot": 50.0, "color": "#0000ff"})
+            op_ = opened()
+            held.append(bool(in_env(cf) and cf["rot"] == 45.0 and cf["color"] == "#0000ff" and said and told
+                             and (op_.get("hive") or {}).get("why") == where)
+                        or (where, in_env(cf), cf["rot"], cf["color"], said, told, (op_.get("hive") or {}).get("why")))
     finally:
         H.hives.pop(fake["id"], None)
+    n.d.pop("taken", None)
     whys.append(ds.hive_of(c))
-    check(whys == [None, "hive", "gallery", None] and inside_ok,
-          "a stand inside a hive's extent, or in its gallery, is the hive's study whoever is in it (%s)" % whys)
-    # -- adults only: nobody under eighteen is sent to a Hollow's stand - no rescue, no curious closer look
-    n.d["taken"] = {"hive": "hx", "stage": "gallery", "stand": list(c)}
+    places.append(ds.hive_place(c))
+    check(whys == [None, None, "hive", None, "gallery", None] and places == [None, "hive", "gallery", None]
+          and empty == [None, None] and len(own) == 2 and all(own),
+          "a stand inside a hive's extent or in its gallery, with someone of the player's own in it (or nobody), is the owner's "
+          "stand as it always was: every setting taken, no word of the hive (%s; %s; own %s)" % (whys, places, own))
+    check(held == [True, True], "one of the Hollow's captives in the same stand, inside the extent or in the gallery: "
+          "the hive's study - the field's look taken, the motion refused, the pose clamped, a word why (%s)" % held)
+    # -- adults only: nobody under eighteen is sent to a stand in a hive's halls or gallery (whoever is in it) or to one
+    #    holding a Hollow captive (wherever it stands) - no rescue, no curious closer look; at the owner's own stand far
+    #    from any hive, someone of the player's own in it, the base game's rules as they were (a rescuer from 16)
     kids = {}
     for tag, age in (("youth", 17.5), ("grown", 30.0)):
         nid = mgr.new_id()
@@ -2669,22 +2699,38 @@ def sec_hollow_stands():
         if k_ is not None:
             freeze(k_, 60.0, at=list(dd["pos"]))
             k_.tags["curious"] = 1.0
-            k_.d["seen_device"] = {}
-            k_.d.pop("device_nudge", None)
-            k_.d["help_heard"] = {n.id: [c[0] + 0.5, c[1] + 1.0, c[2] + 0.5, mgr.now()]}
         kids[tag] = k_
     if check(all(kids.values()), "a youth of 17.5 and a grown man beside the stand"):
-        ry, rg = ds.rescue_target(kids["youth"]), ds.rescue_target(kids["grown"])
-        check(ry is None and rg is not None and rg[0] == n.id, "no rescue sends the youth to a Hollow's stand; the grown man may go (%s)"
-              % (rg and rg[0],))
-        stands = ds.stands
-        try:
-            ds.stands = {c: stands[c]}                # (this stand alone: the owner's stands nearby are not the question)
-            ds._onlookers(mgr.now())
-        finally:
-            ds.stands = stands
-        check(not kids["youth"].d.get("device_nudge") and (kids["grown"].d.get("device_nudge") or [None])[0] == list(c),
-              "no curious youth is sent for a closer look at it; a grown-up is")
+        res = {}
+        for case in ("own", "hive", "taken"):
+            n.d.pop("taken", None)
+            if case == "taken":
+                n.d["taken"] = {"hive": "hx", "stage": "gallery", "stand": list(c)}
+            try:
+                if case == "hive":
+                    H.hives[fake["id"]] = dict(fake, stands=[], bounds=list(near))
+                for k_ in kids.values():
+                    k_.d["seen_device"] = {}
+                    k_.d.pop("device_nudge", None)
+                    k_.d["help_heard"] = {n.id: [c[0] + 0.5, c[1] + 1.0, c[2] + 0.5, mgr.now()]}
+                ry, rg = ds.rescue_target(kids["youth"]), ds.rescue_target(kids["grown"])
+                stands = ds.stands
+                try:
+                    ds.stands = {c: stands[c]}        # (this stand alone: the owner's stands nearby are not the question)
+                    ds._onlookers(mgr.now())
+                finally:
+                    ds.stands = stands
+                res[case] = (bool(ry) and ry[0] == n.id, bool(rg) and rg[0] == n.id,
+                             (kids["youth"].d.get("device_nudge") or [None])[0] == list(c),
+                             (kids["grown"].d.get("device_nudge") or [None])[0] == list(c))
+            finally:
+                H.hives.pop(fake["id"], None)
+        check(res.get("hive") == (False, True, False, True) and res.get("taken") == (False, True, False, True),
+              "no rescue sends the youth, and no curious youth is sent for a closer look, to a stand inside a hive's extent "
+              "(whoever is in it) or to one holding a Hollow captive; the grown man may go, and look (%s)" % res)
+        check(res.get("own") == (True, True, True, True),
+              "the owner's own stand far from any hive, someone of the player's own in it: the base game's rules as they were - "
+              "the youth of 17.5 may come to help, and to look (%s)" % (res.get("own"),))
         for k_ in kids.values():
             thaw(k_)
     # -- Release: still the player's

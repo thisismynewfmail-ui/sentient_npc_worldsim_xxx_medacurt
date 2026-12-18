@@ -23,13 +23,14 @@ Adult content - including sexual content - is allowed here: the game carries an 
 real body, clothes and feelings show as they are.
 
 The Hollow's stands (audit E2; decisions: "Display Stand with a Hollow captive") are the one exception to the player's
-free hand: a stand inside a hive's extent or in its gallery, or holding one of the Hollow's captives (hive_of), is the
-hive's study.  There the player's panel - settings, presets, reset - moves only the field's look (FIELD_KEYS) and lets
-her go (Release); the Motion and Restraint keys are refused (a word why, and the panel sent the settings as they are
-held), and whoever sets them - the hive's Wright, an older save - the pose is kept inside the gallery's neutral
-envelope (display_cfg.hive_clamp: upright, arms low, legs together, the cuffs never drawn tight, no strain).  Nobody
-under eighteen is sent to such a stand: no rescue, no curious closer look.  The owner's own stands, with anyone else in
-them, are as they always were.
+free hand: a stand holding one of the Hollow's captives (hive_of: in a hive's gallery, inside its extent or anywhere
+else) is the hive's study while she is theirs.  There the player's panel - settings, presets, reset - moves only the
+field's look (FIELD_KEYS) and lets her go (Release); the Motion and Restraint keys are refused (a word why, and the panel
+sent the settings as they are held), and whoever sets them - the hive's Wright, an older save, the owner before she was
+theirs - the pose is kept inside the gallery's neutral envelope (display_cfg.hive_clamp: upright, arms low, legs
+together, the cuffs never drawn tight, no strain).  Nobody under eighteen is sent to a stand in a hive's halls or
+gallery (hive_place), whoever is in it, nor to one holding a Hollow captive: no rescue, no curious closer look.  Every
+other stand - empty, or with anyone else in it, wherever it stands - is the owner's, as it always was.
 """
 import json
 import math
@@ -240,9 +241,10 @@ class DisplayStands:
     def _pf(self, n):
         return person_factor(n.age, n.stats.get("endurance", 0.5), n.stats.get("strength", 0.5))
 
-    def hive_of(self, cell, tile=None):
-        """The Hollow's claim on this stand (audit E2), or None: "gallery" (one of a hive's own stands), "hive" (inside a
-        living hive's extent) or "taken" (wherever it stands, its occupant is one of the Hollow's captives)."""
+    def hive_place(self, cell):
+        """Where this stand stands, for the Hollow: "gallery" (one of a living hive's own stands), "hive" (inside a living
+        hive's extent, HIVE_PAD past it) or None.  Nobody under eighteen is sent to a stand there, whoever is in it or
+        none (decisions: adults only, everywhere a hive touches); the player's panel answers to hive_of, not to this."""
         try:
             cell = (int(cell[0]), int(cell[1]), int(cell[2]))
         except (TypeError, ValueError, IndexError, OverflowError):
@@ -260,15 +262,32 @@ class DisplayStands:
                     return "hive"
             except Exception:
                 continue
-        t = tile if tile is not None else self.tile(cell, create=False)
-        occ = (t or {}).get("occ")
-        if occ:
-            mgr = self.s.npcs
-            n = mgr.active.get(occ)
-            d = n.d if n is not None else (mgr.index.get(occ) or {})
-            if isinstance(d.get("taken"), dict):
-                return "taken"
         return None
+
+    def hive_of(self, cell, tile=None):
+        """The Hollow's claim on this stand's pose (audit E2; decisions: "Display Stand with a Hollow captive"), or None.
+        Only while its occupant is one of the Hollow's captives (`taken`, in the world or on the index): where she is held
+        - "gallery" (one of a hive's own stands), "hive" (inside a hive's extent) or "taken" (anywhere else).  An empty
+        stand, or anyone else in it, is the owner's stand as it always was, wherever it stands."""
+        try:
+            cell = (int(cell[0]), int(cell[1]), int(cell[2]))
+        except (TypeError, ValueError, IndexError, OverflowError):
+            return None
+        t = tile if tile is not None else self.tile(cell, create=False)
+        occ = t.get("occ") if isinstance(t, dict) else None
+        if not occ:
+            return None
+        mgr = self.s.npcs
+        n = mgr.active.get(occ)
+        d = n.d if n is not None else mgr.index.get(occ)
+        if not isinstance(d, dict) or not isinstance(d.get("taken"), dict):
+            return None
+        return self.hive_place(cell) or "taken"
+
+    def hive_near(self, cell, tile=None):
+        """A stand nobody under eighteen is sent to (a rescue, a curious closer look): in a hive's halls or gallery,
+        whoever is in it (hive_place), or holding one of the Hollow's captives anywhere (hive_of)."""
+        return self.hive_place(cell) or self.hive_of(cell, tile)
 
     @staticmethod
     def _hive_info(why):
@@ -1718,7 +1737,7 @@ class DisplayStands:
             tile = self.tile(cell, create=False)
             if tile is None or (tile.get("cool") or 0.0) > now:
                 continue
-            if n.age < CHILD_AGE and self.hive_of(cell, tile):
+            if n.age < CHILD_AGE and self.hive_near(cell, tile):
                 continue                                 # (a Hollow's stand: nobody under eighteen is sent into a hive)
             spot = self.field_spot(n, cell)
             if spot is None:
@@ -1950,7 +1969,7 @@ class DisplayStands:
                 tg = n.tags
                 if tg.get("curious", 0) + tg.get("intellectual", 0) > 0.5 and n.age >= 6:
                     if hive_st is None:
-                        hive_st = self.hive_of(cell) or False
+                        hive_st = self.hive_near(cell) or False
                     if n.age >= CHILD_AGE or not hive_st:    # (a Hollow's stand: no child sent for a closer look)
                         n.d["device_nudge"] = [list(cell), now]
                 if max(tg.get("cautious", 0), tg.get("anxious", 0), tg.get("pious", 0)) > 0.5:

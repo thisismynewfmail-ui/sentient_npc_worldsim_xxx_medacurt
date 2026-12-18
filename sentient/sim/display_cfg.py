@@ -41,11 +41,12 @@ SPEC = {
 KEYS = tuple(SPEC)            # SPEC order: the only keys ever looked up in a message
 DEFAULTS = {k: v[3] if v[0] == "f" else v[1] if v[0] in ("b", "c") else v[2] for k, v in SPEC.items()}
 
-# The Hollow's stands (audit E2; decisions: "Display Stand with a Hollow captive").  A stand inside a hive's extent, or
-# holding one of the Hollow's captives, is the hive's study: the player's panel (settings, presets, reset) moves only the
-# field's look - FIELD_KEYS - and lets her go (Release); the Motion and Restraint keys are the hive's, and whoever sets
-# them the pose stays inside the gallery's neutral envelope HIVE_ENVELOPE (upright, arms low, legs together, the cuffs
-# never drawn tight, no strain): hive_clamp.  The owner's own stands, with anyone else in them, are untouched by this.
+# The Hollow's stands (audit E2; decisions: "Display Stand with a Hollow captive").  A stand holding one of the Hollow's
+# captives - in a hive's gallery, inside its extent or anywhere else - is the hive's study while she is theirs: the
+# player's panel (settings, presets, reset) moves only the field's look - FIELD_KEYS - and lets her go (Release); the
+# Motion and Restraint keys are the hive's, and whoever sets them the pose stays inside the gallery's neutral envelope
+# HIVE_ENVELOPE (upright, arms low, legs together, the cuffs never drawn tight, no strain): hive_clamp.  Every other
+# stand - empty, or with anyone else in it, wherever it stands - is untouched by this.
 FIELD_KEYS = ("color", "field", "glow", "veil", "pulse", "sparks", "hum", "scan", "light")
 HIVE_ENVELOPE = {"arm": (0.0, 0.2), "leg": (0.0, 0.08), "hip": (0.0, 8.0), "tilt": (0.0, 0.0), "slack": (0.5, 1.0)}
 
