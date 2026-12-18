@@ -448,11 +448,14 @@ try {
   for (const c of chunks.values()) D.onChunk(c);
   const cam = new THREE.PerspectiveCamera(60, 1.5, 0.05, 500);
   cam.position.set(26, Y + 2, 20); cam.lookAt(26, Y + 1, 8); cam.updateMatrixWorld();
-  for (let i = 0; i < 90; i++) {
-    for (const e of people) e.model.update(1 / 30, { anim: 'idle', pose: 'hold', expr: ['scared', 0.5], hold: e.last.hold }, { worldPos: e.obj.position, dist: 6 });
-    D.update(1 / 30, cam);
-  }
-  game.scene.updateMatrixWorld(true);
+  const step = (n) => {
+    for (let i = 0; i < n; i++) {
+      for (const e of people) e.model.update(1 / 30, { anim: 'idle', pose: 'hold', expr: ['scared', 0.5], hold: e.last.hold }, { worldPos: e.obj.position, dist: 6 });
+      D.update(1 / 30, cam);
+    }
+    game.scene.updateMatrixWorld(true);
+  };
+  step(90);
   // every vertex of a device's solid parts (lit materials: static, living, instanced), in the world
   const solids = new Set(['chitin', 'bone', 'flesh', 'metal', 'sinew', 'throat', 'resin'].map((k) => D.S.m[k]));
   const verts = (vis, fn) => {
@@ -466,11 +469,12 @@ try {
       }
     });
   };
-  // vertices inside her head (its box in its own frame, skin pixels) deeper than a graze: 0.5 px (the hair's layer is 0.25 px,
-  // and a box head's top corners - a round head has none - reach the Memory Loom's halo, which rests on her hair there)
+  // vertices inside her head (its box in its own frame, skin pixels) deeper than a graze: 0.6 px, 3 cm (the hair's layer is
+  // 0.25 px, and a box head's top corners - a round head has none - reach the Memory Loom's halo, which rests on her hair
+  // there: 0.35-0.4 px at the worst of a 'relive' head's turn; a finger or a needle into her head goes 1.5 px and more)
   const inHead = (e, vis) => {
     const h = new THREE.Vector3(), hj = e.model.j.head; let n = 0, all = 0, deep = 0;
-    verts(vis, (q) => { all++; h.copy(q); hj.worldToLocal(h); const d = Math.min(4 - Math.abs(h.x), h.y, 8 - h.y, 4 - Math.abs(h.z)); if (d > 0.5) n++; deep = Math.max(deep, d); });
+    verts(vis, (q) => { all++; h.copy(q); hj.worldToLocal(h); const d = Math.min(4 - Math.abs(h.x), h.y, 8 - h.y, 4 - Math.abs(h.z)); if (d > 0.6) n++; deep = Math.max(deep, d); });
     return [n, all, deep];
   };
   // ---- the echo: the plate on her head, the bench under her
@@ -480,21 +484,29 @@ try {
   const mouth = ej.head.localToWorld(new THREE.Vector3(0, 1.25, -4.1)), throat = ej.head.localToWorld(new THREE.Vector3(0, -0.6, -1.7));
   let top = -1e9;
   verts(ev, (q, o) => { if (o.material === D.S.m.bone) top = Math.max(top, q.y); });
-  const [eIn, eAll, eDeep] = inHead(E, ev);
   out.echo = { plateVisible: ev.plate.visible && ev.arm.visible, plateLocal: plL.toArray(), toMouth: pl.distanceTo(mouth), toThroat: pl.distanceTo(throat),
     benchTop: top - Y, thighLow: ej.hips.getWorldPosition(v).y - Y - E.model.B.legD / 2 * E.model.s,
-    soles: Math.max(Math.abs(ej.ankleL.getWorldPosition(v).y - Y - 0.0625), Math.abs(ej.ankleR.getWorldPosition(v).y - Y - 0.0625)), inside: eIn, n: eAll, deep: eDeep };
-  // ---- the Maw: the nearest of its solid parts to her body (its trunk and limbs as lines from joint to joint)
-  const mj = M.model.j, B = M.model.B, w = (jn, x = 0, y = 0, z = 0) => mj[jn].localToWorld(new THREE.Vector3(x, y, z));
-  const body = [[w('hips'), w('chest')], [w('chest'), w('head', 0, 8, 0)], [w('shoulderL'), w('elbowL')], [w('elbowL'), w('elbowL', 0, -B.lowerArm, 0)],
-    [w('shoulderR'), w('elbowR')], [w('elbowR'), w('elbowR', 0, -B.lowerArm, 0)], [w('hipL'), w('kneeL')], [w('kneeL'), w('ankleL')], [w('hipR'), w('kneeR')], [w('kneeR'), w('ankleR')]];
+    soles: Math.max(Math.abs(ej.ankleL.getWorldPosition(v).y - Y - 0.0625), Math.abs(ej.ankleR.getWorldPosition(v).y - Y - 0.0625)), inside: 0, n: 0, deep: 0 };
+  // ---- the Maw: the nearest of its solid parts to her body (her trunk and limbs as lines from joint to joint); the Memory
+  // Loom: anything of it inside her head (a middling and a short woman); the echo's cistern likewise - each the worst of
+  // twelve moments over two seconds (a body's own clock starts anywhere: her motion at every phase of the mode's)
   const ab = new THREE.Vector3(), ap = new THREE.Vector3();
   const dseg = (q, a, b) => { ab.subVectors(b, a); const t = Math.max(0, Math.min(1, ap.subVectors(q, a).dot(ab) / Math.max(1e-9, ab.lengthSq()))); return ap.copy(a).addScaledVector(ab, t).distanceTo(q); };
-  let near = 1e9, what = '', mn = 0;
-  verts(D.devAt(20, Y, 8).vis, (q, o) => { mn++; for (const [a, b] of body) { const d = dseg(q, a, b); if (d < near) { near = d; what = (o.isInstancedMesh ? 'instanced ' : '') + (o.name || o.geometry.type); } } });
-  out.maw = { near, what, n: mn };
-  // ---- the Memory Loom: anything of it inside her head (a middling and a short woman)
-  out.memory = [[L, 32], [L2, 44]].map(([e, x]) => { const [n, all, deep] = inHead(e, D.devAt(x, Y, 8).vis); return { H: e.model.dims.H, inside: n, n: all, deep }; });
+  const mj = M.model.j, B = M.model.B, w = (jn, x = 0, y = 0, z = 0) => mj[jn].localToWorld(new THREE.Vector3(x, y, z));
+  out.maw = { near: 1e9, what: '', n: 0 };
+  out.memory = [[L, 32], [L2, 44]].map(([e, x]) => ({ e, x, H: e.model.dims.H, inside: 0, n: 0, deep: 0 }));
+  for (let r = 0; r < 12; r++) {
+    if (r) step(5);
+    const body = [[w('hips'), w('chest')], [w('chest'), w('head', 0, 8, 0)], [w('shoulderL'), w('elbowL')], [w('elbowL'), w('elbowL', 0, -B.lowerArm, 0)],
+      [w('shoulderR'), w('elbowR')], [w('elbowR'), w('elbowR', 0, -B.lowerArm, 0)], [w('hipL'), w('kneeL')], [w('kneeL'), w('ankleL')], [w('hipR'), w('kneeR')], [w('kneeR'), w('ankleR')]];
+    let mn = 0;
+    verts(D.devAt(20, Y, 8).vis, (q, o) => { mn++; for (const [a, b] of body) { const d = dseg(q, a, b); if (d < out.maw.near) { out.maw.near = d; out.maw.what = (o.isInstancedMesh ? 'instanced ' : '') + (o.name || o.geometry.type); } } });
+    out.maw.n = mn;
+    for (const me of out.memory) { const [n, all, deep] = inHead(me.e, D.devAt(me.x, Y, 8).vis); me.inside = Math.max(me.inside, n); me.n = all; me.deep = Math.max(me.deep, deep); }
+    const [n, all, deep] = inHead(E, ev);
+    out.echo.inside = Math.max(out.echo.inside, n); out.echo.n = all; out.echo.deep = Math.max(out.echo.deep, deep);
+  }
+  for (const me of out.memory) delete me.e;
   out.errors = [...D._errs.keys()];
 } catch (e) { out.error = String(e.stack || e); }
 console.log(JSON.stringify(out));
@@ -777,7 +789,7 @@ def device_checks(res, seat):
           "%.2f m; %d vertices)" % (m["what"], m["near"], m["n"]))
     for me in res["memory"]:
         check(me["inside"] == 0 and me["n"] > 100, "the Memory Loom, a %.2f m woman: nothing of it inside her head, at most resting on her hair - no needle, "
-              "no finger into it (%d of %d vertices deeper than 0.5 px; the deepest %.2f px)" % (me["H"], me["inside"], me["n"], me["deep"]))
+              "no finger into it (%d of %d vertices deeper than 0.6 px; the deepest %.2f px)" % (me["H"], me["inside"], me["n"], me["deep"]))
     check(not res["errors"], "... drawn without an error (%s)" % res["errors"][:3])
 
 
