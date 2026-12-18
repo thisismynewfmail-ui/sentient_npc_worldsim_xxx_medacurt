@@ -11,7 +11,8 @@
 // layers, textures.js) for its grain and a relief (derivative bump mapping: no tangents), soft tissue lets light round its
 // edges (wrap, and a red rim where it thins), chitin carries a thin-film sheen, the lamps leave glints. The vertex program
 // VERT2 takes defines - BREATHE (a membrane's breath, or a wave along it), PERI (a bulge travelling along a tube), SWAY (a
-// draught), SKIN (rigid pieces moved in one draw), BATCH (one kind's rows drawn instanced) - so a variant (mv) is another
+// draught), SKIN (rigid pieces moved in one draw), BATCH (one kind's rows drawn instanced), GROW (what has grown so far:
+// aT under uGrow) - so a variant (mv) is another
 // program, never another material a device. New programs: the fluid in glass (a level and its meniscus, two bands
 // parting, a cloudy swirl, flow and bubbles: a vessel or a ring is one draw), the glowing core of a vein (soft beads and
 // one travelling front), the glyph script (CONTROLS 2.13, the strokes from panel_math.js GLYPHS), the crowd's stand-in
@@ -76,7 +77,7 @@ uniform sampler2DArray uBio;`;
 // VERT2 (CLIENT 2.3): the vertex program of every device material, plus optional attributes and deformations by define.
 // Without a define it is the v1 program exactly.
 export const VERT2 = /* glsl */`
-#if defined(BREATHE) || defined(PERI) || defined(SWAY) || defined(USE_T) || defined(SKIN)
+#if defined(BREATHE) || defined(PERI) || defined(SWAY) || defined(USE_T) || defined(SKIN) || defined(GROW)
 in float aT;
 in float aW;
 in float aK;
@@ -105,11 +106,12 @@ out vec3 vN;
 out vec2 vUv;
 out vec3 vObj;
 out vec3 vCol;
+out float vIC;                      // 1 where an instance colour is given (three tells only the vertex program so)
 void main() {
   vec4 p = vec4(position, 1.0);
   vec3 n = normal;
   vObj = position;
-#if defined(BREATHE) || defined(PERI) || defined(SWAY) || defined(USE_T) || defined(SKIN)
+#if defined(BREATHE) || defined(PERI) || defined(SWAY) || defined(USE_T) || defined(SKIN) || defined(GROW)
   vT = aT; vW = aW; vK = aK;
 #endif
 #ifdef USE_R
@@ -136,8 +138,10 @@ void main() {
 #endif
 #ifdef USE_INSTANCING_COLOR
   vCol = instanceColor;
+  vIC = 1.0;
 #else
   vCol = vec3(1.0);
+  vIC = 0.0;
 #endif
 #ifdef BATCH
   vA = iA;
@@ -161,7 +165,7 @@ out vec4 fragColor;
 ${GL_COMMON}`;
 // what VERT2 hands on under its defines
 export const FRAG_T = /* glsl */`
-#if defined(BREATHE) || defined(PERI) || defined(SWAY) || defined(USE_T) || defined(SKIN)
+#if defined(BREATHE) || defined(PERI) || defined(SWAY) || defined(USE_T) || defined(SKIN) || defined(GROW)
 in float vT;
 in float vW;
 in float vK;
@@ -182,8 +186,15 @@ ${GL_BIO}
 ${GL_LAMPS}
 uniform vec3 uBase, uLL, uGlowC;
 uniform float uPat, uRib, uGloss, uGlowI, uLayer, uTexS, uTexK, uBump, uWrap, uIri;
+#ifdef GROW
+uniform float uGrow;
+#endif
 void main() {
   if (vWorld.y > uCut) discard;
+#ifdef GROW
+  if (vT > uGrow) discard;                                           // what has not grown yet (coral, a husk's crust)
+  float tip = 1.0 - smoothstep(0.0, 0.06, uGrow - vT);               // its newest growth, pale and lit a little
+#endif
 #ifdef BATCH
   vec3 LL = vA.xyz, GC = vGC;
   float GI = vA.w;
@@ -258,6 +269,9 @@ void main() {
   if (uPat > 5.5 && uPat < 6.5) col += base * 0.16 * (0.5 + 0.5 * LL.z);
   if (uPat > 6.5) col += vec3(0.55, 0.65, 0.7) * fres * fres * 0.18 * (0.3 + ll);
   col += GC * (seam * GI + pow(fres, 4.0) * 0.1 * pow(LL.y, 1.5) * (0.3 + 0.7 * LL.z));
+#ifdef GROW
+  col = mix(col, vec3(0.9, 0.86, 0.78) * (0.25 + light), tip * 0.5);
+#endif
   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
   fragColor = vec4(col, 1.0);
 }`;
@@ -282,7 +296,7 @@ void main() {
     float nz = cNoise(vUv * 4.0 + vWorld.xz * 0.6 + vec2(uTime * 0.09, -uTime * 0.06)) * 0.6 + cNoise(vUv * 9.0 + vWorld.y * 0.8 - uTime * 0.05) * 0.4;
     k *= pow(clamp(1.0 - r, 0.0, 1.0), 1.4) * (0.3 + 0.7 * nz);
   } else if (uSoft > 2.5) {
-#if defined(USE_T) || defined(BREATHE) || defined(PERI) || defined(SWAY) || defined(SKIN)
+#if defined(USE_T) || defined(BREATHE) || defined(PERI) || defined(SWAY) || defined(SKIN) || defined(GROW)
     k *= 0.8 + 0.17 * sin(vT * 12.0 - uTime * 2.0);
 #endif
   } else if (uSoft > 1.5) {
@@ -500,7 +514,7 @@ uniform float uLevel, uSep, uFlow, uBub, uI, uMode, uSeed, uAlpha;
 void main() {
   if (vWorld.y > uCut) discard;
   float T = 0.0, R = 0.0;
-#if defined(USE_T) || defined(BREATHE) || defined(PERI) || defined(SWAY) || defined(SKIN)
+#if defined(USE_T) || defined(BREATHE) || defined(PERI) || defined(SWAY) || defined(SKIN) || defined(GROW)
   T = vT;
 #endif
 #ifdef USE_R
@@ -515,9 +529,9 @@ void main() {
   else if (uMode < 1.5) s = 1.0 - smoothstep(-0.2, 0.2, R * (0.15 + 1.6 * uSep));
   else s = cNoise(vec2(a * 2.0 + uSeed, T * 5.0 - uTime * uFlow)) * uSep;
   vec3 c = mix(uC0, uC1, s);
-  float sw = cNoise(vec2(T * 22.0 - uTime * uFlow * 22.0, a * 3.0 + uSeed));
-  c *= 0.72 + 0.56 * sw;
-  vec2 q = vec2(T * 64.0 - uTime * (uMode < 0.5 ? 0.9 : uFlow * 64.0), a * 4.0 + uSeed);
+  float sw = cNoise(vec2(T * 22.0 - uTime * uFlow * 22.0, a * 3.0 + uSeed)) * 0.65 + cNoise(vec2(T * 61.0 - uTime * uFlow * 61.0, a * 7.0 - uSeed)) * 0.35;
+  c *= 0.76 + 0.48 * sw;
+  vec2 q = uMode > 0.5 && uMode < 1.5 ? vec2(T * 230.0 - uTime * uFlow * 230.0, R * 2.2 + uSeed) : vec2(T * 64.0 - uTime * (uMode < 0.5 ? 0.9 : uFlow * 64.0), a * 4.0 + uSeed);
   float bub = step(1.0 - 0.07 * uBub, cHash(floor(q))) * smoothstep(0.45, 0.1, length(fract(q) - 0.5));
   c = mix(c, uC2, bub * 0.75);
   float men = uMode < 0.5 ? smoothstep(uLevel - 0.012, uLevel, T) : 0.0;
@@ -541,7 +555,7 @@ uniform vec4 uTq[12];
 void main() {
   if (vWorld.y > uCut) discard;
   float T = 0.0, K = 0.0;
-#if defined(USE_T) || defined(BREATHE) || defined(PERI) || defined(SWAY) || defined(SKIN)
+#if defined(USE_T) || defined(BREATHE) || defined(PERI) || defined(SWAY) || defined(SKIN) || defined(GROW)
   T = vT; K = vK;
 #endif
   vec3 col = uColor;
@@ -585,6 +599,7 @@ const float GZ1 = ${f(g.Z0[1])}, GZ2 = ${f(g.Z0[2])};`;
 }
 export const GLYPH_FRAG = /* glsl */`${FRAG_IN}
 ${GL_BIO}
+in float vIC;
 uniform vec3 uColor;
 uniform float uI, uScroll, uCells, uTw, uSeed, uWordN;
 uniform vec4 uWord[6];
@@ -620,25 +635,20 @@ void main() {
   float cell = floor(u), cu = u - cell;
   float ci = cell - cells * floor(cell / cells);
   int tok;
-#ifdef USE_INSTANCING_COLOR
-  tok = int(vCol.r * 255.0 + 0.5);
-#else
-  if (uWordN > 0.5) {
+  if (vIC > 0.5) tok = int(vCol.r * 255.0 + 0.5);
+  else if (uWordN > 0.5) {
     int n = int(uWordN + 0.5), i = int(ci) % (n + 1);
     tok = i == n ? 222 : int(pick4(uWord[i / 4], i % 4) + 0.5);
   } else tok = int(floor(hash1(ci + uSeed * 7.31) * 216.0));
-#endif
   float gy = -0.955 + (1.0 - vUv.y) * 5.909;
   vec2 g = vec2((cu * 32.0 - GMX) / GU, gy), gc = vec2((u * 32.0 - GMX) / GU, gy);
   vec2 dgx = dFdx(gc), dgy = dFdy(gc);
   float f = tokenField(tok, g, dgx, dgy);
   float aa = max(fwidth(f), 1e-3) * 0.7;
-  float core = smoothstep(0.66 - aa, 0.66 + aa, f);
+  float core = smoothstep(0.76 - aa, 0.76 + aa, f);
   float tw = 1.0 + clamp(uTw, 0.0, 0.2) * sin(uTime * 2.6 + hash1(ci * 3.7 + uSeed) * 6.2832);
-  float k = uI * (core + f * f * 0.32) * tw;
-#ifdef USE_INSTANCING_COLOR
-  k *= vCol.g;
-#endif
+  float k = uI * (core + f * f * f * 0.42) * tw;
+  if (vIC > 0.5) k *= vCol.g;
   k *= 1.0 - fogAmt(length(vWorld - cameraPosition)) * 0.92;
   fragColor = vec4(uColor * k, 1.0);
 }`;
@@ -732,7 +742,7 @@ export const CONDUIT_TYPES = Object.freeze(Object.keys(CONDUITS));
 // more from behind: their parts are closed)
 export const LIT = Object.freeze({
   chitin: [0, [0.06, 0.07, 0.065], 9, 1.0, 0, 2.0, 0.35, 0.6, 0, 0.12],          // CHITIN[2]
-  bone: [1, [0.8, 0.76, 0.66], 20, 0.15, 1, 3.0, 0.45, 0.5, 0.15, 0],            // HBONE[3]
+  bone: [1, [0.8, 0.76, 0.66], 20, 0.32, 1, 3.0, 0.4, 0.5, 0.15, 0],             // HBONE[3] (a polished sheen: uGloss 0.32)
   flesh: [2, [0.38, 0.12, 0.17], 6, 0.55, 2, 1.5, 0.4, 0.35, 0.5, 0],           // FLESH[6]
   metal: [3, [0.085, 0.095, 0.1], 4, 0.6, 18, 2.0, 0.3, 0.4, 0, 0.04],          // CHITIN[1], cooled
   sinew: [4, [0.27, 0.29, 0.25], 7, 1.2, 5, 4.0, 0.4, 0.5, 0.2, 0.05],          // CHITIN[5]
@@ -786,11 +796,12 @@ export function shaderMaterial(U, frag, per, o = {}) {
   return m;
 }
 // the variants each family has (CLIENT 2.3, 2.7), and the per-device values each define brings with its defaults
-export const VARIANTS = Object.freeze({ lit: ['BATCH', 'BREATHE', 'PERI', 'SKIN', 'SWAY'], glow: ['BATCH', 'SWAY'], memb: ['BREATHE'], fluid: ['PERI'] });
+export const VARIANTS = Object.freeze({ lit: ['BATCH', 'BREATHE', 'PERI', 'SKIN', 'SWAY', 'GROW'], glow: ['BATCH', 'SWAY'], memb: ['BREATHE'], fluid: ['PERI'] });
 function variantPer(def) {
   if (def === 'BREATHE') return { uPh: 0, uAmp: 0.02, uK: 0 };
   if (def === 'PERI') return { uBT: 0.5, uBT2: -1, uBA: 0.03, uBW: 0.08 };
   if (def === 'SWAY') return { uPh: 0, uSw: 0.03 };
+  if (def === 'GROW') return { uGrow: 1 };
   if (def === 'SKIN') { const b = []; for (let i = 0; i < 24; i++) b.push(new THREE.Matrix4()); return { uBones: b }; }
   return {};
 }
@@ -875,7 +886,7 @@ export function setWord(dv, tokens) {
 // 'crowd']. The materials of one family share a program (all lit materials one, glow, soft glow, corona, filaments and
 // haze one, both passes of glass, membrane and resin one each), so this is the whole budget: at most 32.
 export const PROGRAM_FORMS = Object.freeze([
-  ['chitin', 'mesh'], ['chitin', 'inst'], ['chitin+BATCH', 'batch'], ['flesh+BREATHE', 'mesh'], ['flesh+PERI', 'mesh'], ['bone+SKIN', 'mesh'],
+  ['chitin', 'mesh'], ['chitin', 'inst'], ['chitin+BATCH', 'batch'], ['flesh+BREATHE', 'mesh'], ['flesh+PERI', 'mesh'], ['bone+SKIN', 'mesh'], ['bone+GROW', 'mesh'],
   ['glow', 'mesh'], ['glow', 'inst'], ['glow', 'instc'], ['glow+BATCH', 'batch'],
   ['glassF', 'mesh'], ['membF', 'mesh'], ['membF', 'instc'], ['membF+BREATHE', 'mesh'],
   ['fluid', 'mesh'], ['fluid', 'inst'], ['fluid+PERI', 'mesh'], ['vein', 'mesh'], ['glyph', 'mesh'], ['glyph', 'instc'],

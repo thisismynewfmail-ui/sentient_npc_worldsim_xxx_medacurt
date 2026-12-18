@@ -428,7 +428,9 @@ export function vertebralArch(path, o = {}) {
   const n = Math.max(1, Math.round(len / pitch) + 1), ts = [];
   for (let i = 0; i < n; i++) ts.push(n === 1 ? 0.5 : i / (n - 1));
   const F = frames(path, ts, { up: o.back || [0, 0, 1], roll: o.roll || 0 });
-  const proto = vertebra(Object.assign({ q }, o.vert || {})), list = [], m = new THREE.Matrix4(), S = new THREE.Vector3();
+  const sMid = Math.max(0.05, scale(0.5)), r = (o.vert && o.vert.r) || 0.09;
+  const proto = vertebra(Object.assign({ q, r, h: Math.min(r * 1.4, Math.max(r * 0.45, 0.62 * pitch / sMid)), proc: r * 1.5, trans: r * 1.25 }, o.vert || {}));
+  const list = [], m = new THREE.Matrix4(), S = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
     const g = proto.clone(), s = scale(ts[i]);
     // columns: x = N x T (its side), y = T (along), z = N (its back)
@@ -459,7 +461,7 @@ export function ribCage(o = {}) {
         pts.push([sx * Math.sin(ph) * wi * fl, y - drop * Math.pow(f, 1.3) + drop * 0.25 * Math.sin(f * Math.PI), Math.cos(ph) * di * fl]);
       }
       pts.unshift([0, y + 0.01, di + 0.02]);
-      list.push(sweep(pts, (t) => r0 + (r1 - r0) * Math.pow(t, 0.8), { profile: FLAT(0.62), radial: 6, segs: 10, cap: true, aK: i, q, up: [0, 0, 1] }));
+      list.push(sweep(pts, (t) => r0 + (r1 - r0) * Math.pow(t, 0.8), { profile: FLAT(0.58), radial: 6, segs: 10, cap: true, aK: i, q, up: [0, 1, 0] }));
     }
   }
   if (o.sternum) list.push(sweep([[0, 0.1 * h, -d / 2 * 0.86], [0, 0.55 * h, -d / 2 * 0.95], [0, 0.92 * h, -d / 2 * 0.8]], r0 * 0.8, { profile: FLAT(0.4), radial: 6, cap: true, q, aK: n }));
@@ -470,7 +472,7 @@ export function ribCage(o = {}) {
     list.push(sp);
   }
   const g = mergeX(list.map((x) => withAttr(withAttr(withAttr(x, 'aT', 0), 'aW', 0), 'aR', 0)));
-  if (o.axis === 'z') g.rotateX(-Math.PI / 2).translate(0, d / 2 + 0.02, h / 2);
+  if (o.axis === 'z') g.rotateX(Math.PI / 2).translate(0, d / 2 + 0.06, -h / 2);
   return g;
 }
 // a membrane sac: an ellipsoid with lobes [[polar, azimuth, amp, width], ...] and pinches [[height fraction, depth], ...];
@@ -489,7 +491,12 @@ export function sac(o = {}) {
     for (const P of pinch) m -= P[1] * Math.exp(-(((hf - P[0]) / 0.07) ** 2));
     return Math.max(0.05, m);
   };
-  const at = (pol, az, out) => { const k = mod(pol, az); out.set(c[0] + R[0] * Math.sin(pol) * Math.cos(az) * k, c[1] + R[1] * Math.cos(pol) * k, c[2] + R[2] * Math.sin(pol) * Math.sin(az) * k); return out; };
+  const sq = o.sq || [1, 1], spw = (v, e) => (e === 1 ? v : Math.sign(v) * Math.pow(Math.abs(v), e));
+  const at = (pol, az, out) => {
+    const k = mod(pol, az), sp = spw(Math.sin(pol), sq[1]);
+    out.set(c[0] + R[0] * sp * spw(Math.cos(az), sq[0]) * k, c[1] + R[1] * spw(Math.cos(pol), sq[1]) * k, c[2] + R[2] * sp * spw(Math.sin(az), sq[0]) * k);
+    return out;
+  };
   const a = acc('aT', 'aW', 'aR', 'aK'), p = new THREE.Vector3(), pa = new THREE.Vector3(), pb = new THREE.Vector3(), pc = new THREE.Vector3(), pd = new THREE.Vector3(), n = new THREE.Vector3();
   const rmax = Math.max(R[0], R[2]), perim = TAU * (R[0] + R[2]) / 2;
   for (let i = 0; i <= ring; i++) {
@@ -688,7 +695,7 @@ export function cable(path, o = {}) {
   const base = new THREE.CatmullRomCurve3(path.map(V3), !!o.closed, 'centripetal'), L = base.getLength();
   const ns = clampI(Math.round(L / pitch * qn(10, q, 5)), 8, 600), ts = [];
   for (let i = 0; i <= ns; i++) ts.push(i / ns);
-  const F = frames(path, ts, { curve: base, up: o.up }), list = [], off = r * (n > 1 ? 0.55 : 0), sr = r * (n > 1 ? 0.46 : 1);
+  const F = frames(path, ts, { curve: base, up: o.up }), list = [], off = r * (n > 1 ? 0.64 : 0), sr = r * (n > 1 ? 0.36 : 1);
   for (let k = 0; k < n; k++) {
     const pts = ts.map((t, i) => {
       const a = k / n * TAU + t * L / pitch * TAU, P = F.P[i];
@@ -795,26 +802,30 @@ export function iris(o = {}) {
 // pad (the soft cushion), back (a separate geometry when the back tilts: the couch's, hinged at the hip line, its origin
 // on the hinge - or null)}. The membrane sling is never a seat (audit A3: the heart's chamber seats her on a couch).
 export const SEAT_DEFS = Object.freeze({
-  chair: { h: 0.46, back: 0.08, arm: [0.66, 0.3] }, throne: { h: 0.62, back: 0.06, arm: [0.82, 0.32], tall: 1.6 },
+  chair: { h: 0.46, back: 0.08, arm: [0.66, 0.3] }, throne: { h: 0.62, back: 0.06, arm: [0.82, 0.32], tall: 1.6, spine: true },
   stool: { h: 0.48 }, bench: { h: 0.46, len: 1.6 }, seatN: { h: 0.48, back: 0.02, arm: [0.55, 0.34], spine: true },
   couch: { h: 0.55, back: 0.17, arm: [0.7, 0.33], hinge: true }, deep: { h: 0.42, back: 0.45, arm: [0.62, 0.34], tall: 1.2 },
-  bed: { h: 0.62, lying: true }, trough: { h: 0.5, lying: true }, board: { h: 0.62, lying: true, raise: 0.35 }, capsule: { h: 0.42, back: 0.12 },
+  bed: { h: 0.62, lying: true }, trough: { h: 0.5, lying: true }, board: { h: 0.62, lying: true, raise: 0.35 }, capsule: { h: 0.42, back: 0.12, tall: 0.42, w: 0.46, d: 0.42 },
 });
 export function seatGeo(type, o = {}) {
   const def = SEAT_DEFS[type] || SEAT_DEFS.couch, q = o.q === undefined ? 1 : o.q, rnd = seeded(o.seed || 9);
   const h = o.h === undefined ? def.h : o.h, bk = o.back === undefined ? (def.back || 0) : o.back, arm = o.arm || def.arm;
-  const W = o.w || 0.52, D = o.d || 0.5, frame = [], pad = [], backs = [];
-  const leg = (x, z, top) => frame.push(spar([x, 0, z], [x * 0.96, top, z * 0.96], { r: 0.028, ends: 1.6, knobs: 1, seed: (rnd() * 1e6) | 0, q }));
+  const W = o.w || def.w || 0.52, D = o.d || def.d || 0.5, frame = [], pad = [], backs = [];
+  // a leg: a knuckled bone curving out from under the seat to a splayed foot
+  const leg = (x, z, top) => {
+    const sx = Math.sign(x) || 1, sz = Math.sign(z) || 1, k = 0.018 + rnd() * 0.012;
+    frame.push(sweep([[x * 0.94, top, z * 0.94], [x * 1.0, top * 0.55, z * 1.0], [x * 1.08 + sx * k, top * 0.2, z * 1.08 + sz * k], [x * 1.16 + sx * 0.05, 0.02, z * 1.16 + sz * 0.05]],
+      (t) => 0.029 * (1.12 - 0.5 * t) * (1 + 0.3 * Math.exp(-(((t - 0.52) / 0.07) ** 2))), { radial: 7, segs: 12, cap: true, knot: 0.13, q }));
+  };
   const cushion = (cx, cy, cz, w, d, t, tilt = 0) => {
-    const g = sac({ r: [w / 2, t / 2, d / 2], seg: 14, ring: 8, stalk: 0, q });
-    g.scale(1, 1, 1);
+    const g = sac({ r: [w / 2, t / 2, d / 2], seg: 16, ring: 10, stalk: 0, sq: [0.3, 0.45], q });
     if (tilt) g.rotateX(tilt);
     pad.push(g.translate(cx, cy, cz));
   };
   if (def.lying) {
     const L = o.len || 1.95, y = h;
     if (type === 'trough') {
-      frame.push(ribCage({ h: L, w: 0.72, d: 0.5, n: 8, open: 1.7, r0: 0.04, r1: 0.016, axis: 'z', flare: 0.35, seed: o.seed || 4, q }).translate(0, y - 0.32, -L / 2));
+      frame.push(ribCage({ h: L, w: 0.72, d: 0.5, n: 8, open: 1.7, r0: 0.04, r1: 0.016, axis: 'z', flare: 0.35, seed: o.seed || 4, q }).translate(0, y - 0.36, 0));
       for (const z of [-L * 0.36, L * 0.36]) { leg(-0.22, z, y - 0.3); leg(0.22, z, y - 0.3); }
       cushion(0, y - 0.03, 0, 0.5, L * 0.92, 0.08);
     } else {
@@ -848,8 +859,8 @@ export function seatGeo(type, o = {}) {
         const f = 0.12 + 0.86 * i / nb, p = by(f), cw = W * 0.44 * (type === 'throne' ? 1 - 0.18 * f : 1), dip = type === 'throne' || type === 'deep' ? 0.06 : 0.035;
         back.push(sweep([[-cw, p[1], p[2]], [0, p[1] - 0.015, p[2] + dip], [cw, p[1], p[2]]], 0.015, { radial: 5, segs: 8, cap: true, q, aK: i }));
       }
-      if (def.spine) back.push(vertebralArch([[0, 0.02, 0.03], [0, tall * 0.5, 0.05], [0, tall, 0.02]], { pitch: 0.075, scale: () => 0.45, q }));
-      const backPad = sac({ r: [W * 0.4, tall * 0.42, 0.045], seg: 14, ring: 8, stalk: 0, q }).translate(0, tall * 0.5, -0.03);
+      if (def.spine) back.push(vertebralArch([[0, 0.02, 0.05], [0, tall * 0.5, 0.075], [0, tall * 1.04, 0.04]], { pitch: 0.1, scale: (t) => 0.62 - 0.22 * t, q: q * 0.7 }));
+      const backPad = sac({ r: [W * 0.4, tall * 0.42, 0.045], seg: 16, ring: 10, stalk: 0, sq: [0.35, 0.45], q }).translate(0, tall * 0.5, -0.03);
       backPad.applyMatrix4(new THREE.Matrix4().makeRotationX(bk));
       const backGeo = mergeX(back.map((g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0)));
       if (def.hinge) {                                  // the couch's back pivots on the hinge: its origin there
@@ -1088,7 +1099,7 @@ export function ribArch(span, rise, depth, o = {}) {
     for (let k = 0; k <= 12; k++) { const a = Math.PI * k / 12; pts.push([-Math.cos(a) * span / 2 * (1 + 0.06 * Math.sin(a)), Math.pow(Math.sin(a), 0.8) * rise, z]); }
     list.push(sweep(pts, (t) => r1 + (r0 - r1) * Math.abs(1 - 2 * t), { profile: FLAT(0.7), radial: 6, segs: 10, cap: true, aK: i, q, up: [0, 0, 1] }));
   }
-  const keystone = vertebralArch([[0, rise + 0.02, -depth / 2 - 0.08], [0, rise + 0.05, 0], [0, rise + 0.02, depth / 2 + 0.08]], { pitch: 0.14, scale: () => r0 / 0.06, back: [0, 1, 0], q });
+  const keystone = vertebralArch([[0, rise + 0.02, -depth / 2 - 0.08], [0, rise + 0.05, 0], [0, rise + 0.02, depth / 2 + 0.08]], { pitch: 0.2, scale: () => r0 / 0.06 * 0.72, back: [0, 1, 0], q });
   const kk = keystone.attributes.aK.array;
   for (let i = 0; i < kk.length; i++) kk[i] += n;
   list.push(keystone);

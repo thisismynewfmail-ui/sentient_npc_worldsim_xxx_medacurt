@@ -4466,14 +4466,15 @@ export const GLYPH_TEX = Object.freeze({ U: 5.5, MX: 5, MY: 5.25, SPREAD: 4.5, S
 const BIO_DARK = C('#0a0405');
 // a layer a lit material multiplies into its own colour (the shader takes base * tex * 2.2): its mean brightness made
 // 0.45, keeping `chroma` of its own hue (the material's colour is the material's; the layer brings its relief and grain)
-function bioDetail(t, chroma = 0.35) {
+function bioDetail(t, chroma = 0.35, contrast = 1) {
   const d = t.d, L = new Float32Array(N);
   let mean = 0;
   for (let k = 0; k < N; k++) { const i = k * 4; L[k] = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114; mean += L[k]; }
-  const g = (0.45 * 255) / Math.max(10, mean / N);
+  mean /= N;
+  const g = (0.45 * 255) / Math.max(10, mean);
   for (let k = 0; k < N; k++) {
-    const i = k * 4, l = L[k];
-    for (let c = 0; c < 3; c++) d[i + c] = (l + (d[i + c] - l) * chroma) * g;
+    const i = k * 4, l = L[k], lc = mean + (l - mean) * contrast;       // (contrast < 1: the painting's relief kept, its banding softened)
+    for (let c = 0; c < 3; c++) d[i + c] = (lc + (d[i + c] - l) * chroma) * g;
     d[i + 3] = 255;
   }
   return t;
@@ -4611,14 +4612,14 @@ export function bioLayers(o = {}) {
   const data = new Uint8Array(N * 4 * count), g = o.glyphs && o.glyphs.top && o.glyphs.mid && o.glyphs.bot ? o.glyphs : null;
   const tex = (name) => new Tex(rng('bio:' + name));
   const put = (name, t) => data.set(t.d, index.get(name) * N * 4);
-  put('bio_chitin', bioDetail(P.hollow_carapace(tex('bio_chitin')), 0.45));
-  put('bio_bone', bioDetail(P.hollow_bone(tex('bio_bone'))));
-  put('bio_flesh', bioDetail(P.hollow_flesh(tex('bio_flesh')), 0.3));
-  put('bio_resin', bioDetail(P.hollow_resin(tex('bio_resin')), 0.4));
+  put('bio_chitin', bioDetail(P.hollow_carapace(tex('bio_chitin')), 0.45, 0.75));
+  put('bio_bone', bioDetail(P.hollow_bone(tex('bio_bone')), 0.35, 0.5));
+  put('bio_flesh', bioDetail(P.hollow_flesh(tex('bio_flesh')), 0.3, 0.6));
+  put('bio_resin', bioDetail(P.hollow_resin(tex('bio_resin')), 0.4, 0.8));
   put('bio_memb', bioMemb(tex('bio_memb')));
-  put('bio_sinew', bioDetail(bioSinew(tex('bio_sinew'))));
-  put('bio_cart', bioDetail(bioCart(tex('bio_cart')), 0.6));
-  put('bio_scale', bioDetail(bioScale(tex('bio_scale'))));
+  put('bio_sinew', bioDetail(bioSinew(tex('bio_sinew')), 0.35, 0.8));
+  put('bio_cart', bioDetail(bioCart(tex('bio_cart')), 0.6, 0.7));
+  put('bio_scale', bioDetail(bioScale(tex('bio_scale')), 0.35, 0.9));
   put('bio_coral', bioCoral(tex('bio_coral')));
   if (g) {
     const Z = GLYPH_TEX.Z0;
@@ -4629,8 +4630,8 @@ export function bioLayers(o = {}) {
   const vein = P.hollow_vein(tex('bio_vein')), ground = tex('bio_vein_ground');
   P.hollow_flesh(ground);
   for (let k = 0; k < N; k++) { const i = k * 4, a = vein.d[i + 3] / 255; for (let c = 0; c < 3; c++) vein.d[i + c] = ground.d[i + c] * (1 - a) + vein.d[i + c] * a; }
-  put('bio_vein', bioDetail(vein, 0.6));
-  put('bio_conduit', bioDetail(P.hollow_conduit(tex('bio_conduit')), 0.5));
+  put('bio_vein', bioDetail(vein, 0.6, 0.7));
+  put('bio_conduit', bioDetail(P.hollow_conduit(tex('bio_conduit')), 0.5, 0.8));
   put('bio_noise', bioNoise(tex('bio_noise')));
   return { names, index, data, count, size: S, glyph: GLYPH_TEX };
 }
