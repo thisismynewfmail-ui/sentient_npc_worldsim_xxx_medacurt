@@ -19,7 +19,10 @@ same answers bit for bit (-0 and NaN told apart from 0; a TypeError where the ot
     the same names.
 
 Besides, in Python: panel_math.py imports nothing of the game (and panel_math.js nothing at all); the design's worked
-examples (glyph words, glyph numbers, lock patterns, unit marks); every one of the 47 kinds is covered - a load for
+examples (glyph words, glyph numbers, lock patterns, unit marks); every kind's load at values worked by hand from its
+CONTROLS 4.x line (KNOWN_LOAD: all 47 kinds, each term, divisor and stop flag counting at some point) and the
+projections' notes at theirs (KNOWN_PROJ, PROJ_KEYS), every input of every kind pinned by one of those rows - so a
+formula changed the same way in both twins fails; every one of the 47 kinds is covered - a load for
 each, a projection for each that holds someone or has a dial, and the seven that hold nobody in NO_EXPOSURE (the kinds
 CONTROLS 4.x says hold nobody, exactly), whose load is 0 on every input; every dial is an input with the dial's own
 range; F5 (no `paced` exposure, no pacing input, the Lung's ease never reaches her load) and F3 (`held_after` is an
@@ -101,6 +104,176 @@ PLAYER_CAP = {("lavage", "air"): P.LAVAGE_AIR_CAP}      # integration F-8: the p
 PROC_FLAGS = {("thorn", "pressing"), ("thorn", "dose_due"), ("bloom", "collecting")}
 # a span for the inputs whose range is open-ended (times, volumes): where their grid and random values fall
 SPAN = {"held_for": (0.0, 800.0), "t": (0.0, 8.0), "ml": (0.0, 400.0), "cap": (0.0, 400.0)}
+
+# ---------------------------------------------------------------------------------------------------- known values
+# Every kind's load worked by hand from its CONTROLS 4.x "Load on her" line (quoted with each kind), at points where each
+# term, divisor and stop flag of the line counts: a formula changed the same way in both twins - which the parity check
+# cannot see - fails here, and the parity check carries these values to the browser (the rows' x are among its cases).
+# A rate is relative (1 = the hive's rate) unless its name gives the unit (hoarse_rate, hush_rate, bone_rate: a game
+# hour; the frame's rate: ml a game hour); x leaves the other inputs at their defaults (the hive's settings, a rested
+# woman); held_for and the session times are clock s (GH: the game hour, the game's 50 s).  Where CONTROLS leaves a
+# reading open the module's documented reading is pinned, marked "(module)".
+GH = 50.0
+KNOWN_LOAD = {
+    "carousel": ("(lancet/5 + horn + grip + bell) / 4, x0 while halted or locked (4.1.1); a muted bell counts 0 (module)",
+                 [({}, 1.0), ({"lancet": 1.0, "horn": 0.4, "grip": 0.4, "bell": 0.2}, 0.3), ({"lancet": 4.0}, 0.95),
+                  ({"lancet": 2.0, "horn": 0.6, "grip": 0.8, "bell": 0.4}, 0.55), ({"halted": True}, 0.0),
+                  ({"locked": True}, 0.0), ({"muted": True}, 0.75)]),
+    "tally": ("0: a fixture, holds nobody (4.1.2)", [({}, 0.0)]),
+    "shelfward": ("max(cold/2, hunger, thirst); cold: degrees under 36.0 C (4.1.3, 3.4)",
+                  [({}, 0.0), ({"temp": 35.0}, 0.5), ({"temp": 34.0}, 1.0), ({"temp": 35.5, "hunger": 0.4}, 0.4),
+                   ({"temp": 35.5, "thirst": 0.2}, 0.25), ({"hunger": 0.3, "thirst": 0.7}, 0.7)]),
+    "censer": ("0: a fixture, holds nobody (4.1.4)", [({}, 0.0), ({"thr": 0.95, "disq": 1.0}, 0.0)]),
+    "carillon": ("0: a fixture, holds nobody (4.1.5)", [({}, 0.0)]),
+    "lavage": ("0.6 x floor/0.5 + 0.4 x max(0, air_c - 40)/5, x0 while halted; air_c: 45 C x air, whole degrees (4.1.6)",
+               [({}, 0.6), ({"floor": 0.2}, 0.24), ({"air": 1.0}, 1.0), ({"air": 0.89}, 0.6),
+                ({"floor": 0.25, "air": 0.95}, 0.54), ({"halted": True, "air": 1.0}, 0.0)]),
+    "drover": ("speed/1.1 x (1.3 - tone), x0 while she rests; speed: the ring's pace or her own, the slower (4.1.7)",
+               [({}, 9.0 / 22.0), ({"pace": 0.55, "tone": 0.3}, 0.5), ({"own": 0.44, "tone": 0.3}, 0.4),
+                ({"tone": 0.0}, 1.0), ({"resting": True}, 0.0)]),
+    "consoler": ("hush rate / 0.02 x (0.5 if plain, 0 if silent) (4.1.8)",
+                 [({}, 1.0), ({"hush_rate": 0.01}, 0.5), ({"hush_rate": 0.01, "plain": True}, 0.25),
+                  ({"hush_rate": 0.016, "plain": True}, 0.4), ({"silent": True}, 0.0)]),
+    "mimic": ("0.5 x booth + 0.5 x (0 if covered else 1) while the session runs (4.1.9)",
+              [({}, 1.0), ({"booth": 0.2}, 0.6), ({"booth": 0.6, "covered": True}, 0.3), ({"idle": True}, 0.0)]),
+    "lexicon": ("hoarse rate / 0.06, x0 while resting (4.1.10); the hive's own 0.08 a game hour reads at the limit",
+                [({"hoarse_rate": 0.03}, 0.5), ({"hoarse_rate": 0.045}, 0.75), ({}, 1.0), ({"resting": True}, 0.0)]),
+    "ignition": ("her field rate (0 grounded) (4.1.11)", [({"field": 0.35}, 0.35), ({}, 1.0), ({"grounded": True}, 0.0)]),
+    "lung": ("time held / 8 game hours, x0 unmasked (4.1.12 re-derived without pacing: audit F5, the errata)",
+             [({}, 0.0), ({"held_for": 4 * GH}, 0.5), ({"held_for": 2 * GH, "ease": 0.6}, 0.25),
+              ({"held_for": 8 * GH}, 1.0), ({"held_for": 4 * GH, "unmasked": True}, 0.0)]),
+    "orrery": ("draw ml/h / 58 (x0 clamped); draw: 58 x gov x the power factor, P/0.6 below 0.6 (4.2.1, 2.15; ECONOMY 2.5)",
+               [({}, 1.0), ({"gov": 0.6}, 0.6), ({"gov": 0.5, "power": 0.3}, 0.25), ({"clamped": True}, 0.0)]),
+    "spinneret": ("draw rate / the hive's rate (x0 braked); the rate: clamp x the power factor (4.2.2)",
+                  [({"clamp": 0.4}, 0.4), ({"clamp": 0.5, "power": 0.3}, 0.25), ({"braked": True}, 0.0)]),
+    "thorn": ("max((temp - 37.5)/1.0, press rate/hive's, a dose due within the hour) (4.2.3)",
+              [({}, 0.0), ({"temp": 38.0}, 0.5), ({"temp": 39.0}, 1.0), ({"pressing": True, "flow": 0.4}, 0.4),
+               ({"pressing": True, "flow": 0.8, "power": 0.3}, 0.4), ({"flow": 0.8}, 0.0), ({"dose_due": True}, 1.0),
+               ({"temp": 38.2, "pressing": True, "flow": 0.5}, 0.7)]),
+    "bellows": ("max(draw rate/hive's, press x wave); the draw: wave x the power factor (4.2.4); x0 while the sleeves are "
+                "stopped (module)",
+                [({}, 1.0), ({"press": 0.5, "wave": 0.6}, 0.6), ({"wave": 0.5, "power": 0.3}, 0.5),
+                 ({"press": 0.3, "wave": 0.6, "power": 0.3}, 0.3), ({"press": 0.3, "wave": 0.3}, 0.3),
+                 ({"stopped": True}, 0.0)]),
+    "bloom": ("max(draw rate/hive's, ache); a draw only while collecting: clamp x the power factor (4.2.5)",
+              [({}, 0.0), ({"collecting": True, "clamp": 0.4}, 0.4), ({"ache": 0.3}, 0.3),
+               ({"collecting": True, "clamp": 0.4, "ache": 0.7}, 0.7), ({"clamp": 0.9}, 0.0),
+               ({"collecting": True, "clamp": 0.5, "power": 0.3}, 0.25)]),
+    "orchard": ("0 (a care kind) (4.2.6)", [({}, 0.0), ({"warm": 36.9}, 0.0)]),
+    "arbour": ("max(cage pressure, sedation/0.3) (4.2.7); the healer's place carries none (module)",
+               [({}, 1.0), ({"cage": 0.6}, 0.6), ({"cage": 0.5, "sed": 0.21}, 0.7), ({"cage": 0.5, "sed": 0.6}, 1.0),
+                ({"healer": True}, 0.0)]),
+    "inmost": ("held time / 12 h (4.2.8)",
+               [({}, 0.0), ({"held_for": 6 * GH}, 0.5), ({"held_for": 3 * GH}, 0.25), ({"held_for": 12 * GH}, 1.0)]),
+    "lattice": ("max(head pain/0.4, (1 - energy)/0.85) (4.2.9)",
+                [({}, 0.0), ({"head": 0.2, "energy": 1.0}, 0.5), ({"energy": 0.66}, 0.4),
+                 ({"head": 0.1, "energy": 0.83}, 0.25)]),
+    "murmur": ("hoarse rate / 0.06 (x0 resting) (4.2.10); the hive's own 0.08 a game hour reads at the limit",
+               [({"hoarse_rate": 0.03}, 0.5), ({"hoarse_rate": 0.012}, 0.2), ({}, 1.0), ({"resting": True}, 0.0)]),
+    "galvanic": ("her drain rate (0 bridged) (4.3.1)", [({}, 1.0), ({"drain": 0.45}, 0.45), ({"bridged": True}, 0.0)]),
+    "stepmill": ("drum x (strain rate), x0 her stall still (4.3.2)",
+                 [({}, 1.0), ({"drum": 0.5, "rate": 0.8}, 0.4), ({"drum": 0.4}, 0.4), ({"still": True}, 0.0)]),
+    "galley": ("stroke x strain rate, x0 shipped (4.3.3)",
+               [({}, 1.0), ({"stroke": 0.5, "rate": 0.6}, 0.3), ({"stroke": 0.4}, 0.4), ({"shipped": True}, 0.0)]),
+    "yoke": ("bias x stroke rate, x0 level (4.3.4)",
+             [({}, 1.0), ({"bias": 0.4, "rate": 1.5}, 0.6), ({"bias": 0.5}, 0.5), ({"level": True}, 0.0)]),
+    "palate": ("max(nausea/0.4, home hush rate) (4.3.5)",
+               [({}, 1.0), ({"nausea": 0.1, "hush": 0.0}, 0.25), ({"nausea": 0.1, "hush": 0.6}, 0.6),
+                ({"nausea": 0.3, "hush": 0.5}, 0.75)]),
+    "somnarium": ("0 (a care kind) (4.3.6)", [({}, 0.0), ({"dim": 0.1, "warm": 36.9}, 0.0)]),
+    "mindseye": ("head pain rate (0 resting) (4.3.7)", [({}, 1.0), ({"rate": 0.35}, 0.35), ({"resting": True}, 0.0)]),
+    "mirrorhands": ("hand strain rate (0 resting) (4.3.8)",
+                    [({}, 1.0), ({"rate": 0.65}, 0.65), ({"resting": True}, 0.0)]),
+    "throatway": ("0 (her trip is seconds) (4.3.9)", [({}, 0.0)]),
+    "vigil": ("max(eye rate, energy drain) (0 hooded) (4.3.10)",
+              [({}, 1.0), ({"eye": 0.3, "drain": 0.6}, 0.6), ({"eye": 0.7, "drain": 0.2}, 0.7), ({"hooded": True}, 0.0)]),
+    "ganglion": ("nerve strain rate x (1 - damp) (0 shunted) (4.3.11)",
+                 [({}, 1.0), ({"rate": 0.8, "damp": 0.5}, 0.4), ({"damp": 0.3}, 0.7), ({"shunted": True}, 0.0)]),
+    "berth": ("0 (a care kind) (4.4.1)", [({}, 0.0)]),
+    "frame": ("draw ml/h / 250 (0 halted); the draw: the procedure's ml a game hour x the pumps governor (4.4.2)",
+              [({}, 1.0), ({"rate": 125.0}, 0.5), ({"pumps": 0.4}, 0.4), ({"rate": 200.0, "pumps": 0.5}, 0.4),
+               ({"rate": 300.0}, 1.0), ({"halted": True}, 0.0)]),
+    "cocoon": ("leach x bone rate / 0.03 (4.4.3)",
+               [({}, 1.0), ({"leach": 0.5}, 0.5), ({"leach": 0.8, "bone_rate": 0.015}, 0.4)]),
+    "cradle": ("hush rate (0 purged) (4.4.4)", [({}, 1.0), ({"rate": 0.45}, 0.45), ({"purged": True}, 0.0)]),
+    "loom": ("pace x strain rate (0 resting) (4.4.5)",
+             [({}, 1.0), ({"pace": 0.5, "rate": 0.9}, 0.45), ({"resting": True}, 0.0)]),
+    "memory": ("filaments x reading rate (0 still) (4.4.6; the dial's id per decisions D-6)",
+               [({}, 1.0), ({"filaments": 0.5, "rate": 0.6}, 0.3), ({"still": True}, 0.0)]),
+    "organ": ("hoarse rate / 0.06 (0 resting) (4.4.7); its own rate 0.06 a game hour",
+              [({}, 1.0), ({"hoarse_rate": 0.03}, 0.5), ({"resting": True}, 0.0)]),
+    "dynamo": ("pace x strain rate (4.4.8)", [({}, 1.0), ({"pace": 0.5, "rate": 0.8}, 0.4), ({"pace": 0.4}, 0.4)]),
+    "maw": ("4.4.9 names no formula: the share of its 2 s search still to run, 1 -> 0, then 0 (module)",
+            [({}, 1.0), ({"t": 1.0}, 0.5), ({"t": 1.5}, 0.25), ({"t": 2.0}, 0.0), ({"t": 5.0}, 0.0)]),
+    "echo": ("bell x forced-line rate (4.4.10)", [({}, 1.0), ({"bell": 0.5, "rate": 0.8}, 0.4), ({"bell": 0.3}, 0.3)]),
+    "vine": ("0: a fixture, holds nobody (4.4.11)", [({}, 0.0)]),
+    "skinvat": ("0: a fixture, holds nobody (4.4.12)", [({}, 0.0)]),
+    "rest": ("0: a fixture, holds nobody (4.4.13)", [({}, 0.0)]),
+    "nexus": ("0: a fixture, holds nobody (4.4.14)", [({}, 0.0)]),
+}
+# The projections' notes worked by hand: the Orrery's session from 2.15 and 3.4 (290 ml at 58 ml a game hour is 5 game
+# hours; at the governor's 0.6 it draws 34.8 ml/h - the 35 the gauge shows - to the same end time, so it takes less;
+# sooner at her hb stop 0.25 = 11.0 g/dL or at the session's cap), the Spinneret's plt stop 0.35 (195 x 10^9/L), the
+# Bellows' 300 ml, the Cocoon's bone floor 0.6, the Maw's 6 s, the rhythm line x0.9 at the Lung's floor (ECONOMY R7) and
+# the dials' notes.  The session's time left is end_t - now (clock s).
+KNOWN_PROJ = [
+    ("carousel", {"lancet": 2.0, "horn": 0.6, "muted": True},
+     {"toll": 0.5, "conf": {"lancet": 0.4, "horn": 0.6, "grip": 1.0, "bell": 0.0}}),
+    ("shelfward", {"lamp": 20.5}, {"toll": 0.0, "air": 20.5}),
+    ("censer", {"thr": 0.7, "disq": 0.75}, {"toll": 0.0, "mark": 0.7, "breathes": True}),
+    ("censer", {"thr": 0.8, "disq": 0.75}, {"mark": 0.8, "breathes": False}),
+    ("censer", {"thr": 0.75, "disq": 0.75}, {"breathes": True}),           # 4.1.4: the next at disquiet >= threshold
+    ("lavage", {"vap": 36.5, "air": 0.89}, {"toll": 0.6, "head": 36.5, "air_c": 40.0}),
+    ("lavage", {"air": 1.0}, {"toll": 1.0, "air_c": 45.0}),
+    ("drover", {"pace": 0.5, "own": 0.4}, {"toll": 2.0 / 11.0, "head": 0.5, "speed": 0.4}),
+    ("lung", {}, {"toll": 0.0, "rhythm": 0.6, "head": 1.0}),
+    ("lung", {"rhythm0": 1.0, "ease": 0.6}, {"rhythm": 0.9, "head": 1.075}),
+    ("orrery", {"end_t": 1250.0, "now": 1000.0},
+     {"toll": 1.0, "head": 58.0, "draw": 58.0, "drawn": 290.0, "ml_end": 290.0, "hb_end": 0.2001, "hb_gdl": 11.6,
+      "left_s": 250.0}),
+    ("orrery", {"gov": 0.6, "end_t": 1250.0, "now": 1000.0},
+     {"toll": 0.6, "head": 34.8, "draw": 34.8, "drawn": 174.0, "ml_end": 174.0, "hb_end": 0.12006, "hb_gdl": 12.5,
+      "left_s": 250.0}),
+    ("orrery", {"hb": 0.2, "end_t": 1250.0, "now": 1000.0},
+     {"drawn": 5.0 / 0.069, "hb_end": 0.25, "hb_gdl": 11.0, "left_s": 5.0 / 0.069 / 58.0 * GH}),
+    ("orrery", {"ml": 250.0, "end_t": 1250.0, "now": 1000.0},
+     {"drawn": 40.0, "ml_end": 290.0, "hb_end": 0.0276, "hb_gdl": 13.5, "left_s": 40.0 / 58.0 * GH}),
+    ("orrery", {"cap": 200.0, "end_t": 1250.0, "now": 1000.0},
+     {"drawn": 200.0, "ml_end": 200.0, "hb_end": 0.138, "hb_gdl": 12.3, "left_s": 200.0 / 58.0 * GH}),
+    ("orrery", {"power": 0.3, "end_t": 1250.0, "now": 1000.0},
+     {"toll": 0.5, "draw": 29.0, "drawn": 145.0, "hb_end": 0.10005, "hb_gdl": 12.7, "left_s": 250.0}),
+    ("spinneret", {"clamp": 0.5, "plt": 0.1, "end_t": 1500.0, "now": 1000.0},
+     {"toll": 0.5, "rate": 0.5, "plt_end": 0.35, "plt_count": 195.0, "left_s": 312.5}),
+    ("spinneret", {"end_t": 1100.0, "now": 1000.0}, {"rate": 1.0, "plt_end": 0.16, "plt_count": 252.0, "left_s": 100.0}),
+    ("spinneret", {"braked": True, "plt": 0.1, "end_t": 1500.0, "now": 1000.0},
+     {"toll": 0.0, "rate": 1.0, "plt_end": 0.1, "plt_count": 270.0, "left_s": 500.0}),
+    ("spinneret", {"plt": 0.1, "end_t": 900.0, "now": 1000.0}, {"plt_end": 0.1, "left_s": 0.0}),
+    ("thorn", {"flow": 0.5, "power": 0.3}, {"toll": 0.0, "rate": 0.25}),
+    ("bellows", {"wave": 0.5, "press": 0.6, "ml": 100.0, "end_t": 1200.0, "now": 1000.0},
+     {"toll": 0.5, "rate": 0.5, "squeeze": 0.3, "head": 170.0}),
+    ("bellows", {"ml": 280.0, "end_t": 1200.0, "now": 1000.0}, {"head": 300.0}),
+    ("bellows", {"stopped": True, "ml": 100.0, "end_t": 1200.0, "now": 1000.0},
+     {"toll": 0.0, "rate": 1.0, "squeeze": 1.0, "head": 100.0}),
+    ("bloom", {"clamp": 0.5, "power": 0.3}, {"toll": 0.0, "rate": 0.25}),
+    ("orchard", {"warm": 36.8}, {"toll": 0.0, "temp": 36.8}),
+    ("inmost", {"warm": 36.9}, {"toll": 0.0, "temp": 36.9}),
+    ("galvanic", {"warm": 36.0}, {"toll": 1.0, "trough": 36.0}),
+    ("somnarium", {"dim": 0.4, "warm": 36.7}, {"toll": 0.0, "canopy": 0.4, "temp": 36.7}),
+    ("frame", {"rate": 250.0, "pumps": 0.4}, {"toll": 0.4, "head": 100.0}),
+    ("cocoon", {"bone": 0.9, "leach": 0.5, "end_t": 1500.0, "now": 1000.0}, {"toll": 0.5, "bone_end": 0.75}),
+    ("cocoon", {"bone": 0.7, "end_t": 1500.0, "now": 1000.0}, {"bone_end": 0.6}),
+    ("cocoon", {"bone": 0.8, "end_t": 900.0, "now": 1000.0}, {"bone_end": 0.8}),
+    ("maw", {"t": 1.5}, {"toll": 0.25, "left_s": 4.5}),
+    ("maw", {"t": 7.0}, {"toll": 0.0, "left_s": 0.0}),
+]
+# the notes each projection gives besides the toll (a kind not named here gives the toll alone)
+PROJ_KEYS = {"carousel": ("conf",), "shelfward": ("air",), "censer": ("mark", "breathes"), "lavage": ("head", "air_c"),
+             "drover": ("head", "speed"), "lung": ("rhythm", "head"),
+             "orrery": ("draw", "drawn", "ml_end", "hb_end", "hb_gdl", "left_s", "head"),
+             "spinneret": ("rate", "plt_end", "plt_count", "left_s"), "thorn": ("rate",),
+             "bellows": ("rate", "squeeze", "head"), "bloom": ("rate",), "orchard": ("temp",), "inmost": ("temp",),
+             "galvanic": ("trough",), "somnarium": ("canopy", "temp"), "frame": ("head",), "cocoon": ("bone_end",),
+             "maw": ("left_s",)}
 
 
 def camel(name):
@@ -348,6 +521,13 @@ def build_cases(stand):
     for kind in (None, 5, ["orrery"], {"k": 1}):
         add(cases, "load", kind, {})
         add(cases, "proj", kind, {})
+    # the known values' inputs: the parity check carries the values worked by hand to the browser
+    rows = [(k, x) for k, (_line, rs) in KNOWN_LOAD.items() for x, _w in rs] + [(k, x) for k, x, _w in KNOWN_PROJ]
+    for kind, x in rows:
+        add(cases, "load", kind, x)
+        add(cases, "proj", kind, x)
+        if kind in P.PROJ_KINDS:
+            add(cases, "proj_" + kind, x)
     # -- the dials
     for kind, dial, hive, lim, step, d in DIALS:
         dd = P.cos_dec({"step": step})
@@ -795,6 +975,51 @@ def coverage():
           "and 64 in all (%s)" % vit)
 
 
+def near(a, b):
+    """a is b worked by hand: a float within 1e-12 (relative above 1), a bool the same, a dict key by key."""
+    if isinstance(a, bool) or isinstance(b, bool):
+        return a is b
+    if isinstance(b, dict):
+        return isinstance(a, dict) and set(a) == set(b) and all(near(a[k], b[k]) for k in b)
+    return isinstance(a, float) and abs(a - b) <= 1e-12 * max(1.0, abs(b))
+
+
+def known():
+    """Every kind's load at its values worked by hand from CONTROLS 4.x (KNOWN_LOAD), the projections' notes at theirs
+    (KNOWN_PROJ), the notes each projection gives (PROJ_KEYS), and every input of every kind pinned by some row."""
+    wrong, n = [], 0
+    for kind, (line, rows) in KNOWN_LOAD.items():
+        for x, want in rows:
+            n += 1
+            got = P.load(kind, x)
+            if not near(got, want):
+                wrong.append((kind, x, got, want, line))
+    check(tuple(KNOWN_LOAD) == KINDS47 and not wrong,
+          "every kind's load is its CONTROLS 4.x line worked by hand: %d values over the 47 kinds, each term, divisor and "
+          "stop flag counting at one of them (wrong: %s)" % (n, wrong[:3]))
+    wrong, n = [], 0
+    for kind, x, want in KNOWN_PROJ:
+        got = P.proj(kind, x)
+        for k, v in want.items():
+            n += 1
+            if not (isinstance(got, dict) and k in got and near(got[k], v)):
+                wrong.append((kind, x, k, got.get(k) if isinstance(got, dict) else got, v))
+    check(not wrong, "the projections' notes are their values worked by hand: %d values (the Orrery's 290 ml session at "
+          "the hive's rate and at the governor's 0.6, stopped at her hb floor or the cap; the Spinneret's plt stop, the "
+          "Bellows' cap, the Cocoon's floor, the Maw's seconds, the eased Lung's rhythm; wrong: %s)" % (n, wrong[:3]))
+    keys = [(k, sorted(P.proj(k, {}))) for k in KINDS47 if set(P.proj(k, {})) != {"toll"} | set(PROJ_KEYS.get(k, ()))]
+    check(not keys and set(PROJ_KEYS) <= set(P.PROJ_KINDS), "each projection gives the toll and exactly its notes (%d kinds "
+          "with notes, the rest the toll alone; wrong: %s)" % (len(PROJ_KEYS), keys))
+
+    def off(kind, i, v):                  # the row moves input i off its default (a flag: sets it)
+        sp = P.IN[kind][i]
+        return v is True if sp == P.FLAG else (isinstance(v, float) and v != sp[0])
+    rows = [(k, x) for k, (_line, rs) in KNOWN_LOAD.items() for x, _w in rs] + [(k, x) for k, x, _w in KNOWN_PROJ]
+    loose = [(k, i) for k in KINDS47 for i in P.IN[k] if not any(rk == k and i in x and off(k, i, x[i]) for rk, x in rows)]
+    check(not loose, "every input of every kind is moved off its default (a flag set) in at least one of those rows, so "
+          "each one's part in the formula is pinned (%d inputs; unpinned: %s)" % (sum(len(P.IN[k]) for k in KINDS47), loose))
+
+
 def properties(cases):
     """Safety properties of the formulas themselves (Python; the parity run makes them the browser's too)."""
     bad, nonzero, toll, n_nobody, n_proj = [], [], [], 0, 0
@@ -976,6 +1201,7 @@ def main():
     purity()
     worked()
     coverage()
+    known()
     stand = stand_values()
     cases = build_cases(stand)
     properties(cases)
