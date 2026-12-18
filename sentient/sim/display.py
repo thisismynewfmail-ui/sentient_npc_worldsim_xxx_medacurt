@@ -21,6 +21,16 @@ mind never lets them move.  The field is a restraint and stasis device for unwil
 (display_cfg.leg_eff/envelope) and the refusals below (no touching, nothing given into cuffed hands) are safety rules.
 Adult content - including sexual content - is allowed here: the game carries an 18+ startup notice, and a held person's
 real body, clothes and feelings show as they are.
+
+The Hollow's stands (audit E2; decisions: "Display Stand with a Hollow captive") are the one exception to the player's
+free hand: a stand holding one of the Hollow's captives (hive_of: in a hive's gallery, inside its extent or anywhere
+else) is the hive's study while she is theirs.  There the player's panel - settings, presets, reset - moves only the
+field's look (FIELD_KEYS) and lets her go (Release); the Motion and Restraint keys are refused (a word why, and the panel
+sent the settings as they are held), and whoever sets them - the hive's Wright, an older save, the owner before she was
+theirs - the pose is kept inside the gallery's neutral envelope (display_cfg.hive_clamp: upright, arms low, legs
+together, the cuffs never drawn tight, no strain).  Nobody under eighteen is sent to a stand in a hive's halls or
+gallery (hive_place), whoever is in it, nor to one holding a Hollow captive: no rescue, no curious closer look.  Every
+other stand - empty, or with anyone else in it, wherever it stands - is the owner's, as it always was.
 """
 import json
 import math
@@ -50,7 +60,7 @@ from .world import untracked
 from . import display_cfg as DC
 from .display_cfg import (DEFAULTS, BUILTIN_PRESETS, BUILTIN_ORDER, PLATE_H, FIELD_PAD, HEAD_MARGIN, CHILD_AGE, COOL_S,
                           MENU_REACH, PLACE_REACH, PRESET_MAX, CFG_KEYS_MAX, RATES, ENTER_POSE, LEG_RAD, KO_S,
-                          BODY, NO_LIMIT, clean_cfg, strain, person_factor)
+                          BODY, NO_LIMIT, clean_cfg, strain, person_factor, FIELD_KEYS, HIVE_ENVELOPE, hive_clamp, field_only)
 
 MSGS = ("display_cfg", "display_release", "display_preset", "display_reset", "display_close")
 BUCKET_RATE, BUCKET_BURST = 12.0, 6.0     # settings messages per stand: a token bucket (per real second, burst)
@@ -58,6 +68,10 @@ GATHER_S = 1.2                            # a settings change is felt once it ha
 PUSH_R = 0.75                             # walkers within this of an occupied field's axis are moved out of it
 ONLOOK_R = 12.0                           # a stand is noticed from this far (with a clear line to its plate)
 NEAR_DEVICE_R = 10.0
+HIVE_PAD = 2.0                            # a stand this close to a hive's halls is the hive's (its study: audit E2)
+HIVE_SAY_GAP = 4.0                        # real seconds between two words to the player that the hive keeps her pose
+HIVE_CHECK_S = 1.0                        # real seconds between two looks at whether a held person's stand is the hive's
+HIVE_WORDS = "The hive keeps her pose: here only the field's light, colour and sound answer you - and Release."
 
 
 def toward(a, b, step):
@@ -183,6 +197,7 @@ class DisplayStands:
         self._lost = {}             # (x, y, z) -> (tick, cause): a stand removed other than by break_block (an item is owed)
         self._cols = {}             # (x, z) -> (y0, y1): occupied fields' columns (path cost, walkers kept out)
         self._t1 = self._t2 = self._t5 = self._tp = -1e9
+        self._hive_said = {}        # (x, y, z) -> real time the player was last told the hive keeps her pose
         session.world.listeners.append(self._on_block)
         session.chunk_hooks.append(self._on_chunk)
 
@@ -225,6 +240,72 @@ class DisplayStands:
 
     def _pf(self, n):
         return person_factor(n.age, n.stats.get("endurance", 0.5), n.stats.get("strength", 0.5))
+
+    def hive_place(self, cell):
+        """Where this stand stands, for the Hollow: "gallery" (one of a living hive's own stands), "hive" (inside a living
+        hive's extent, HIVE_PAD past it) or None.  Nobody under eighteen is sent to a stand there, whoever is in it or
+        none (decisions: adults only, everywhere a hive touches); the player's panel answers to hive_of, not to this."""
+        try:
+            cell = (int(cell[0]), int(cell[1]), int(cell[2]))
+        except (TypeError, ValueError, IndexError, OverflowError):
+            return None
+        H = getattr(self.s, "hollow", None)
+        hives = getattr(H, "hives", None) or {}
+        pos = (cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5)
+        for hive in list(hives.values()):
+            if not isinstance(hive, dict) or hive.get("dead"):
+                continue
+            try:
+                if any(c and (int(c[0]), int(c[1]), int(c[2])) == cell for c in hive.get("stands") or ()):
+                    return "gallery"
+                if H.inside(hive, pos, pad=HIVE_PAD):
+                    return "hive"
+            except Exception:
+                continue
+        return None
+
+    def hive_of(self, cell, tile=None):
+        """The Hollow's claim on this stand's pose (audit E2; decisions: "Display Stand with a Hollow captive"), or None.
+        Only while its occupant is one of the Hollow's captives (`taken`, in the world or on the index): where she is held
+        - "gallery" (one of a hive's own stands), "hive" (inside a hive's extent) or "taken" (anywhere else).  An empty
+        stand, or anyone else in it, is the owner's stand as it always was, wherever it stands."""
+        try:
+            cell = (int(cell[0]), int(cell[1]), int(cell[2]))
+        except (TypeError, ValueError, IndexError, OverflowError):
+            return None
+        t = tile if tile is not None else self.tile(cell, create=False)
+        occ = t.get("occ") if isinstance(t, dict) else None
+        if not occ or not isinstance(occ, str):
+            return None
+        mgr = self.s.npcs
+        n = mgr.active.get(occ)
+        d = n.d if n is not None else mgr.index.get(occ)
+        if not isinstance(d, dict) or not isinstance(d.get("taken"), dict):
+            return None
+        return self.hive_place(cell) or "taken"
+
+    def minors_barred(self, cell, tile=None):
+        """A stand nobody under eighteen is sent to (a rescue, a curious closer look): in a hive's halls or gallery,
+        whoever is in it (hive_place), or holding one of the Hollow's captives anywhere (hive_of)."""
+        return self.hive_place(cell) or self.hive_of(cell, tile)
+
+    @staticmethod
+    def _hive_info(why):
+        """What a panel is told of a Hollow's stand: the keys the player still sets, and the envelope the pose is kept in."""
+        return {"why": why, "keys": list(FIELD_KEYS), "env": {k: list(v) for k, v in HIVE_ENVELOPE.items()}}
+
+    def _hive_refused(self, conn, cell, patch):
+        """The player asked a Hollow's stand for a key the hive keeps (field_only): a word why (at most every few
+        seconds), and this browser sent the stand's settings as they are held - its panel shows the clamp."""
+        if not field_only(patch)[1]:
+            return
+        tt = self._tt()
+        if tt - self._hive_said.get(cell, -1e9) >= HIVE_SAY_GAP:
+            self._hive_said[cell] = tt
+            self._notify(conn, HIVE_WORDS)
+        t = self.tile(cell, create=False)
+        if t is not None and conn is not None:
+            self.s.send(conn, self._state_msg(cell, t))
 
     def _cfg_of(self, nid):
         """The settings of the field that holds this (active) person - the last ones seen."""
@@ -304,8 +385,12 @@ class DisplayStands:
         if lim is None:
             lim = self._room(cell, 1.75, cfg)
         # pf: the occupant's body factor, so an open panel's comfort meter stays right when someone else is put in
-        return {"t": "display_state", "pos": list(cell), "cfg": cfg, "v": int(t.get("v") or 0), "occ": occ, "name": t.get("name"),
-                "since": t.get("since"), "cool": t.get("cool") or 0.0, "lim": lim, "pf": round(self._pf(n), 3) if held else 1.0, "gone": False}
+        m = {"t": "display_state", "pos": list(cell), "cfg": cfg, "v": int(t.get("v") or 0), "occ": occ, "name": t.get("name"),
+             "since": t.get("since"), "cool": t.get("cool") or 0.0, "lim": lim, "pf": round(self._pf(n), 3) if held else 1.0, "gone": False}
+        why = self.hive_of(cell, t)
+        if why:
+            m["hive"] = self._hive_info(why)
+        return m
 
     def _broadcast_state(self, cell, tile=None):
         t = tile if tile is not None else self.tile(cell, create=False)
@@ -800,6 +885,9 @@ class DisplayStands:
         rt["stripped"] = bool(stripped)                   # (the mind knows the collar fell away)
         # the stand, the index, the registry
         nt = self._bump(tile, occ=nid, name=n.d.get("first"), since=round(now, 1))
+        if self.hive_of(cell, nt):
+            cfg = hive_clamp(cfg)[0]                      # (a Hollow's stand: the pose inside the gallery's envelope from the start)
+            nt["cfg"] = cfg
         rt["cfg"], rt["cfg_v"] = cfg, nt["v"]
         d["v"] = nt["v"]
         self._set_tile(cell, nt)
@@ -935,9 +1023,20 @@ class DisplayStands:
                 tile = self._claim(at, n, tile)
             else:
                 return self.release(n, "gone")           # someone else's field
-        if tile is not None and tile.get("v") != rt.get("cfg_v"):
-            rt["cfg"], rt["cfg_v"] = clean_cfg(tile.get("cfg"))[0], tile.get("v")
-            rt["room_t"] = 0.0                           # new settings: what the room allows them, looked at now
+        tt = self._tt()
+        if tile is not None and (tile.get("v") != rt.get("cfg_v") or tt - rt.get("hive_t", -1e9) >= HIVE_CHECK_S):
+            # (new settings - or a while since the last look: a stand may have become the Hollow's without a new setting,
+            #  her taken while held there, a hive grown round it)
+            rt["hive_t"] = tt
+            cfg0 = clean_cfg(tile.get("cfg"))[0]
+            if self.hive_of(at, tile):
+                cfg0, moved = hive_clamp(cfg0)           # (a Hollow's stand: the pose inside the gallery's envelope)
+                if moved:
+                    tile = self._bump(tile, cfg=cfg0)
+                    self._set_tile(tuple(at), tile)
+            if tile.get("v") != rt.get("cfg_v"):
+                rt["cfg"], rt["cfg_v"] = cfg0, tile.get("v")
+                rt["room_t"] = 0.0                       # new settings: what the room allows them, looked at now
         cfg = rt.get("cfg") or dict(DEFAULTS)
         # 1. the body, held exactly as it is
         self._stasis(n, d, rt, dt, now)
@@ -1457,10 +1556,14 @@ class DisplayStands:
                 sm = mgr.index.get(occ) if occ else None
                 name = sm.get("name") if sm else None
             since = tile.get("since")
-            self.s.send(conn, {"t": "display_open", "pos": list(cell), "cfg": cfg, "v": int(tile.get("v") or 0), "occ": occ,
-                               "name": name, "since": since, "held_for": round(now - since, 1) if since is not None else 0.0,
-                               "pf": round(pf, 3), "lim": lim, "cool": round(max(0.0, (tile.get("cool") or 0.0) - now), 1),
-                               "presets": self.preset_list(), "creative": p.gamemode == "creative", "can_release": bool(occ)})
+            m = {"t": "display_open", "pos": list(cell), "cfg": cfg, "v": int(tile.get("v") or 0), "occ": occ,
+                 "name": name, "since": since, "held_for": round(now - since, 1) if since is not None else 0.0,
+                 "pf": round(pf, 3), "lim": lim, "cool": round(max(0.0, (tile.get("cool") or 0.0) - now), 1),
+                 "presets": self.preset_list(), "creative": p.gamemode == "creative", "can_release": bool(occ)}
+            why = self.hive_of(cell, tile)
+            if why:
+                m["hive"] = self._hive_info(why)          # (the hive's study: only the field's look, and Release)
+            self.s.send(conn, m)
             self.menu_at = cell
         except Exception:
             errors.report("opening a display stand's panel")
@@ -1524,6 +1627,8 @@ class DisplayStands:
                 patch = dict(pre)
                 patch["face"] = cur["face"]                  # the stand keeps its facing
                 self._apply_cfg(cell, patch, True, p.id)
+                if self.hive_of(cell, tile):
+                    self._hive_refused(conn, cell, patch)
             return
         cell = self._cell(msg)
         if cell is None or not self.is_stand(cell) or not self._reach(cell):
@@ -1549,12 +1654,18 @@ class DisplayStands:
                     pend = self.pending[cell] = {"patch": {}, "final": False, "by": p.id}
                 pend["patch"].update({k: patch[k] for k in DC.KEYS if k in patch})
                 pend["final"] = pend["final"] or final
+            if self.hive_of(cell):
+                self._hive_refused(conn, cell, patch)         # (the hive's study: the field's look only - _apply_cfg)
             return
         if t == "display_reset":
             tile = self.tile(cell)
             cur = clean_cfg(tile.get("cfg"))[0]
             self.pending.pop(cell, None)
-            return self._apply_cfg(cell, dict(DEFAULTS, face=cur["face"]), True, p.id)
+            patch = dict(DEFAULTS, face=cur["face"])
+            done = self._apply_cfg(cell, patch, True, p.id)
+            if self.hive_of(cell, tile):
+                self._hive_refused(conn, cell, patch)
+            return done
         if t == "display_release":
             tile = self.tile(cell)
             occ = tile.get("occ")
@@ -1567,12 +1678,19 @@ class DisplayStands:
 
     def _apply_cfg(self, cell, patch, final, by=None):
         """Apply a settings patch to the stand (cleaned onto its settings); a change is stored copy-on-write, its version
-        moved on and sent to every browser; the held person's reaction is gathered (a dragged slider is one change)."""
+        moved on and sent to every browser; the held person's reaction is gathered (a dragged slider is one change).  At a
+        Hollow's stand (hive_of) the player's patch is its field's look only and the pose is clamped (hive_clamp)."""
         tile = self.tile(cell)
         if tile is None:
             return False
         old = clean_cfg(tile.get("cfg"))[0]
+        hive = self.hive_of(cell, tile)
+        if hive and (by is None or by == self.s.player.id):
+            patch = field_only(patch)[0]                 # the hive's study: the player sets the field's look only
         cfg, changed = clean_cfg(patch, base=old)
+        if hive:
+            cfg = hive_clamp(cfg)[0]                     # ... and the pose is the gallery's, whoever set it
+            changed = [k for k in DC.KEYS if cfg[k] != old[k]]
         mgr = self.s.npcs
         occ = tile.get("occ")
         n = mgr.active.get(occ) if occ else None
@@ -1619,6 +1737,8 @@ class DisplayStands:
             tile = self.tile(cell, create=False)
             if tile is None or (tile.get("cool") or 0.0) > now:
                 continue
+            if n.age < CHILD_AGE and self.minors_barred(cell, tile):
+                continue                                 # (a Hollow's stand: nobody under eighteen is sent into a hive)
             spot = self.field_spot(n, cell)
             if spot is None:
                 continue
@@ -1832,6 +1952,7 @@ class DisplayStands:
                 continue
             key = "%d,%d,%d" % cell
             plate = (cell[0] + 0.5, cell[1] + PLATE_H + 0.05, cell[2] + 0.5)
+            hive_st = None
             for n in people:
                 if abs(n.pos[0] - plate[0]) > ONLOOK_R or abs(n.pos[2] - plate[2]) > ONLOOK_R or math.dist(n.pos, plate) > ONLOOK_R:
                     continue
@@ -1847,7 +1968,10 @@ class DisplayStands:
                         seen.pop(k, None)
                 tg = n.tags
                 if tg.get("curious", 0) + tg.get("intellectual", 0) > 0.5 and n.age >= 6:
-                    n.d["device_nudge"] = [list(cell), now]
+                    if hive_st is None:
+                        hive_st = self.minors_barred(cell) or False
+                    if n.age >= CHILD_AGE or not hive_st:    # (a Hollow's stand: no child sent for a closer look)
+                        n.d["device_nudge"] = [list(cell), now]
                 if max(tg.get("cautious", 0), tg.get("anxious", 0), tg.get("pious", 0)) > 0.5:
                     n.mind.approach("anxiety", 0.15, 0.2, None, "that strange glowing plate", None, now)
                     if n.age >= 6 and mgr.rng.random() < 0.3 and not n.speech:
