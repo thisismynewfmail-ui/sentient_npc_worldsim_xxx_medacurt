@@ -341,7 +341,7 @@ walked cell + 4: 63-66), `escaped_r` (`max(140, r + 60)`), `half`, `doors` (a se
   a hive) is cleared when a door's state changes. `HollowAction.route` walks the hive's people leg by leg (the castes'
   every walk; a walk's time limit stretches to its route's own time, `route_eta`); `route.LegWalk` does the same for a
   captive's escape (with the doors shut, to the first seal-door between her and the gate - `nearest_door` - to pound on
-  it), a crowned worker's walk to her seat and the vine, the thrall's bolt, a rescuer's walk in (through seal-doors
+  it; a lost leg is planned again from where she stands), a crowned worker's walk to her seat and the vine, the thrall's bolt, a rescuer's walk in (through seal-doors
   only with the sigil) and kin out searching for someone missing (as a rescuer walks). A captive's short walks - to a
   bowl of gel, to the woman beside her, away from one of them, to someone from outside - stay her plain search with
   its small budget inside her segment or the next one (`route.near_segs`) and go leg by leg as a called walk farther
@@ -1050,7 +1050,8 @@ when she sees one of them again; `ai/trauma.py` is not used (its test keeps it t
 it): awake she runs `Tethered` (moods comply, plead, resist, panic, fight; `n.leash_res` 0.12-0.9 slows the holder through
 `drag_of`; she follows its trail round corners and through the doors it opened, which shut and relock behind), limp she is
 slung (1.0 m behind its back, 1.1 m up) and set down and led once she has been awake a while; the cord is hard-clamped to
-its length + 1.2 m along the holder's trail. The holder dead, knocked out or gone from the world: the cord falls slack
+its length + 1.2 m along the holder's trail (where nothing can draw her - a ledge the holder climbed - she is set just
+behind it, as when it jumps). The holder dead, knocked out or gone from the world: the cord falls slack
 (unless both leave the world together far from the player: then she travels with it - `sm["tow"]` - and goes through the
 intake when it gets home). `crown_on` / `crown_off` (prised: a scream, a headache, dazed, the inert crown to the player;
 slack at a power failure or the Cantor's death); `Crowned` walks her puppet-smooth to her task (a loom seat, the wheel,
