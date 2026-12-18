@@ -266,8 +266,12 @@ def sec_e2():
           and any(cr2["occ"]) and not pw["failed"][0] and not pw["failed"][2] and any(loom3["occ"]) and any(coc3["occ"]),
           "E2 FAILED: deck 2 dark - its frame and organ let go, its cradle (care, on the reserve) kept; decks 1 and 3 "
           "untouched (care_f %.2f)" % pw["care_f"][1])
+    late = HS.woman(H, "e2_late", seed=777)
+    HS.hold_out(H, hive, fr2, late, 0)
     for i in range(3):
         at(0.3, 1, dtc=5.0)
+    check(not any(fr2["occ"]) and any(cr2["occ"]),
+          "E2 FAILED: dark all along - a woman put into a powered device there meanwhile is let go at the next beat")
     check(pw["failed"][1] and pw["bank"][1] < ECO.FAIL_AT, "E2: a dark deck's bank never climbs past 0.05 by itself "
           "(%.3f)" % pw["bank"][1])
     # the black start: charge 1.0 -> the bank at 0.2

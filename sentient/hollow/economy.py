@@ -956,8 +956,9 @@ def _bands(H, hive, gen3, dark, h, now, occ=None):
                     continue
                 pw["bank"][d] = min(pw["bank"][d], FAIL_AT - 1e-3)
             pw["band"][d] = "failed"
-            if pw["care_f"][d] < 0.999:
-                _release_deck(H, hive, d, care_too=True)        # (the reserve is spent: even the care kinds let go)
+            # (dark all along: a powered holder lets go of anyone put in it meanwhile; once the reserve is spent even
+            #  the care kinds let go)
+            _release_deck(H, hive, d, care_too=pw["care_f"][d] < 0.999)
             continue
         if pw["bank"][d] < FAIL_AT:
             _fail(H, hive, d, now)
