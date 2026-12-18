@@ -12,7 +12,9 @@
     pose, verbs, touches, draw, the body's numbers ...), the modules' own constants (the rates and stops the rows
     document) and the minds' v1 tables (modes, will flags, line keys) - but for the Echo Cistern, the Sorting Maw and the
     Memory Loom, whose describe and touches (and the Echo's seat) the rows already give as decisions.md and the audit
-    decide them (A1, A2, D4, D5; WP-08 changes the modules to match, WP-13 syncs);
+    decide them (A1, A2, D4, D5; WP-08 changes the modules to match, WP-13 syncs): those are checked against the
+    decisions instead, in both generators - the words they must name and must not, every touch a light pressure on the
+    parts decided (the echo's head 0.1, the Maw's hands 0.2, the memory loom's head and forearms 0.1);
   * R-11's tables, world-free: the registry's exits, gates and lists against tests/fixtures/cantor_v1.py's verbatim
     v1 decisions (_stock's chain, _staff, _rested, the gallery's, first_station, _prefill's favourites, the crown's
     order, update_held's flags) on thousands of seeded women and hives - the same choices, the same random draws;
@@ -52,6 +54,16 @@ HOLDING = ("berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dyn
 # the rows that already carry the decided (boundary-clean) values WP-08 gives the modules: compared once WP-13 syncs
 DECIDED = {("echo", "describe"), ("echo", "touches"), ("maw", "describe"), ("maw", "touches"), ("memory", "describe"),
            ("memory", "touches")}
+# ... and what decisions.md, the errata and the audit allow them (A1 / D-2 the echo, A2 / D5 / D-5 the maw, D4 / D-6 the
+# memory loom), in both generators: every touch a light pressure on one of these parts, at most this much; the describe
+# names what was decided and none of the words of what was removed
+DECIDED_TOUCH = {"echo": {"head": 0.1},                         # the resonator plate at the jaw line (A1: head <= 0.1)
+                 "maw": {"l_hand": 0.2, "r_hand": 0.2},         # her hands only, pressure 0.2 or less (A2)
+                 "memory": {"head": 0.1, "l_forearm": 0.1, "r_forearm": 0.1}}   # filaments on her hair; arms on the rests
+DECIDED_NAMES = {"echo": ("seated", "jaw"), "maw": ("pockets", "band"), "memory": ("filaments", "hair")}
+DECIDED_NEVER = ("kneel", "probe", "throat", "neck", "mouth", "feeler", "finger", "strip", "tickle", "grab", "grope",
+                 "burn", "brand", "sear", "scar", "mark", "glyph", "needle", "pierc", "prick", "bleed", "blood", "pain",
+                 "hurt")
 
 
 def check(ok, what):
@@ -459,16 +471,21 @@ def todays_values():
             bad.append("st %s != st0 %s" % (sorted(r["st"]), sorted(st0)))
         check(not bad, "%s: the row is today's kind (%s)" % (k, "; ".join(bad) or "label, noun, slots, pose, verbs, harsh, "
                                                                 "touches, body, power, module, hooks, st"))
-    for k, f in sorted(DECIDED):
-        check(K.SPECS[k][f] if f != "touches" else K.SPECS[k]["body"]["touches"],
-              "%s.%s: the decided value (WP-08 gives the module it; WP-13 syncs)" % (k, f))
-    words = " ".join(K.SPECS[k]["describe"] for k in ("echo", "maw", "memory")).lower()
-    check(not any(w in words for w in ("kneel", "probe", "throat", "feeler", "strip", "burn", "needle", "tickle", "grab")),
-          "the decided describes: no kneel, probe, throat, feelers, strip, burn, needles, tickle or grab")
-    check(all(p in ("head", "l_hand", "r_hand") for k in ("echo", "maw", "memory") for p, kd, i in K.SPECS[k]["body"]["touches"])
-          and max(i for k in ("echo", "maw", "memory") for p, kd, i in K.SPECS[k]["body"]["touches"]) <= 0.2,
-          "the decided touches: the head or the hands, never above 0.2 (A1, A2, D4)")
-    check(K.SPECS["echo"]["body"]["posture"] == "seated", "the Echo Cistern seated (decisions.md)")
+    for k in sorted(DECIDED_TOUCH):
+        caps = DECIDED_TOUCH[k]
+        for g in (1, 2):
+            text = K.field(k, "describe", g).lower()
+            touches = tuple(tuple(t) for t in (K.field(k, "body", g) or {}).get("touches") or ())
+            bad = ["%r" % w for w in DECIDED_NEVER if w in text] + ["no %r" % w for w in DECIDED_NAMES[k] if w not in text]
+            bad += ["touch %r" % (t,) for t in touches if t[1] != "pressure" or t[0] not in caps or t[2] > caps[t[0]] + 1e-9]
+            if not touches:
+                bad.append("no touch")
+            check(not bad, "%s (gen %d): the decided describe and touches - it names %s; none of %d removed words; every "
+                  "touch a pressure on %s (%s)" % (k, g, " and ".join(DECIDED_NAMES[k]), len(DECIDED_NEVER),
+                                                     ", ".join("%s <= %s" % pc for pc in sorted(caps.items())),
+                                                     "; ".join(bad) or "%d touches" % len(touches)))
+    check(all(K.field("echo", "body", g)["posture"] == "seated" for g in (1, 2)),
+          "the Echo Cistern seated in both generators (decisions.md)")
     # the modules' own numbers the rows document
     from sentient.hollow import dev_frame, dev_cocoon, dev_loom, dev_organ, dev_dynamo, dev_cradle, dev_memory, dev_echo
     S = K.SPECS

@@ -1,13 +1,15 @@
 """KindSpec row: the Memory Loom (sentient/hollow/kindspec.py; v1 values from dev_basic.Memory, dev_memory and the v1
 tables of cantor; the v2 hive's from economy_minds.md R1-R8 and integration.md 2.1-2.3).  Plain data.
 
-The describe and touches are the decided ones (decisions.md "The v1 Memory Loom: no needles and no nosebleed - contact
-filaments resting on the hair"; audit D4), which WP-08 gives the module; every other value is today's."""
+The describe and touches are the decided ones, word for word as WP-08 gives them to dev_basic.Memory: decisions.md "The
+v1 Memory Loom: no needles and no nosebleed - contact filaments resting on the hair" (errata D-6) and audit D4 - nothing
+pierces her and nothing hurts: the halo at pressure 0.1 on her head, her arms along the chair's rests.  Every other
+value is today's."""
 
 ROW = dict(
     key="memory", name="Memory Loom", label="Memory Loom", noun="the memory loom",
-    describe="A reclined chair of bone under a halo of fine filaments resting on her hair: it reads out what she knows - "
-             "her town, her roads, her people.",
+    describe="A reclined chair of bone under a halo of fine contact filaments resting on her hair: it reads out what she "
+             "knows - her town, her roads, her people.",
     alien=None, gen=(1, 2), tier="old", module="dev_memory", hooks=(),
     deck=(1,), hall=("atelier",),
     block={"id": 475, "label": "Memory Loom", "shape": "chair", "rgb": (190, 184, 164), "light": 5},
@@ -23,7 +25,8 @@ ROW = dict(
     entry=None, fit={},
     med={}, stops=[],
     body={"fed": True, "warmth": 0.9, "exertion": 0.08, "temp_band": (35.9, 37.7),
-          "touches": (("head", "pressure", 0.1),),
+          # the halo's filaments resting on her hair (no needle, no pain), her arms along the chair's rests
+          "touches": (("head", "pressure", 0.1), ("l_forearm", "pressure", 0.1), ("r_forearm", "pressure", 0.1)),
           "stasis": False, "conscious_floor": 0.0, "posture": "reclined"},
     chores=[],
     verbs={"free": "release"}, effects={}, harsh={"on": "up"},

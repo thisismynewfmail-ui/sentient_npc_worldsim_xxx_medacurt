@@ -1,14 +1,15 @@
 """KindSpec row: the Echo Cistern (sentient/hollow/kindspec.py; v1 values from dev_basic.Echo, dev_echo and the v1 tables
 of cantor; the v2 hive's from economy_minds.md R1-R8 and integration.md 2.1-2.3).  Plain data.
 
-The describe, touches and posture are the decided ones (decisions.md: "she sits upright on a bone bench ... a resonator
-plate rests at the jaw line"; audit A1/E1: touches at most head pressure 0.1), which WP-08 gives the module and WP-13
-syncs; every other value is today's."""
+The describe, touches and posture are the decided ones, the describe and touches word for word as WP-08 gives them to
+dev_basic.Echo (WP-13 syncs): decisions.md "she sits upright on a bone bench ... a resonator plate rests at the jaw line
+(never the throat, nothing in or at the mouth)" (errata D-2) and audit A1/E1 - no kneeling, touches at most head
+pressure 0.1.  Every other value is today's."""
 
 ROW = dict(
     key="echo", name="Echo Cistern", label="Echo Cistern", noun="the echo cistern",
-    describe="A bell of dark glass over a seated woman; a resonator plate rests at the side of her jaw: it makes her "
-             "speak, and keeps her voice.",
+    describe="A bell of dark glass over a woman seated upright on a low bone seat; a resonator plate rests at the side of "
+             "her jaw: it makes her speak, and keeps her voice.",
     alien=None, gen=(1, 2), tier="old", module="dev_echo", hooks=(),
     deck=(1,), hall=("atelier",),
     block={"id": 481, "label": "Echo Cistern", "shape": "carpet", "rgb": (40, 60, 70), "light": 5},
@@ -22,6 +23,7 @@ ROW = dict(
     entry=None, fit={},
     med={}, stops=[],
     body={"fed": True, "warmth": 0.9, "exertion": 0.08, "temp_band": (35.9, 37.7),
+          # the resonator plate at the side of her jaw - never the throat, nothing at the mouth
           "touches": (("head", "pressure", 0.1),),
           "stasis": False, "conscious_floor": 0.0, "posture": "seated"},
     chores=[],
