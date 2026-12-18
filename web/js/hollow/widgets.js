@@ -6,8 +6,11 @@
 // a lock being turned, a hold, a query typed) so the panel keeps an echo off it until it is let go; tick() animates
 // (waves at most 30 times a second, and only on the visible tab), always under the light rule: no brightness moves by
 // more than 0.2 a frame (ctx.ease), pulses are swells of +-22 % at most twice a second, a faltering lamp falters by
-// display_pose.js's flickerAt - never a flash. Text is set with textContent only: nothing a server string says becomes
-// markup. A malformed spec or value never throws: the widget shows a dash (and the panel logs it once).
+// display_pose.js's flickerAt - never a flash. When the player's system asks for less motion (ctx.calm(): the
+// prefers-reduced-motion setting) nothing a widget draws moves: traces are drawn still, beads stop, needles and tokens
+// are set at once, swells hold steady, and a lock whose clue is a pulse says it in words or numerals instead. Text is
+// set with textContent only: nothing a server string says becomes markup. A malformed spec or value never throws: the
+// widget shows a dash (and the panel logs it once).
 //
 // The panel (devpanel.js) hands each widget its ctx: the place in focus, the acts it may send (act, holds, arming),
 // previews of a dragged dial, find and Mark, sounds, the server's real time (rt) and the glyph painter.
@@ -283,8 +286,9 @@ function mkLamp(spec, ctx) {
       if (!fault) ctx.ease(dot, tone === null ? 0.5 : 1.0);
     },
     tick(dt, now) {
-      // a faltering lamp falters by flickerAt (never a fresh random value), eased like every brightness here
-      if (fault) { ctx.ease(dot, flickerAt(now, seed)); }
+      // a faltering lamp falters by flickerAt (never a fresh random value), eased like every brightness here; asked for
+      // less motion, it holds dim and steady (its word says the fault)
+      if (fault) { ctx.ease(dot, ctx.calm && ctx.calm() ? 0.6 : flickerAt(now, seed)); }
     },
   };
 }
@@ -312,20 +316,28 @@ function mkMeter(spec, ctx) {
   const val = h('span', { class: 'hv-mval' }, DASH);
   const word = h('span', { class: 'hv-mword' });
   el.append(h('div', { class: 'hv-mrow' }, tendon, h('span', { class: 'hv-mout' }, val, word)));
+  // (a meter is a meter to assistive tech, as a gauge is: CONTROLS 5.5)
+  el.setAttribute('role', 'meter');
+  el.setAttribute('aria-label', str(spec.label, 40) || 'Meter');
+  el.setAttribute('aria-valuemin', String(lo));
+  el.setAttribute('aria-valuemax', String(hi));
   const unit = str(spec.unit, 12);
   return {
     el,
     set(raw) {
       const { v, hidden, tone } = unwrap(raw);
       show(el, !hidden);
-      if (!fin(v)) { dash(val); text(word, ''); fill.style.width = '0%'; return; }
+      if (!fin(v)) { dash(val); text(word, ''); fill.style.width = '0%'; el.removeAttribute('aria-valuenow'); attr(el, 'aria-valuetext', 'unknown'); return; }
       const b = bandOf(spec, v);
       const t = tone !== null ? tone : b ? b[0] : null;
       fill.style.width = (c01((v - lo) / (hi - lo)) * 100).toFixed(1) + '%';
       fill.style.setProperty ? fill.style.setProperty('--tc', t === null ? GREEN : toneCol(t)) : (fill.style['--tc'] = t === null ? GREEN : toneCol(t));
       text(val, fmt(v, numOr(spec.dec, 2)) + (unit ? ' ' + unit : ''));
-      text(word, b ? b[1] : t !== null ? toneWord(t) : '');
+      const w = b ? b[1] : t !== null ? toneWord(t) : '';
+      text(word, w);
       word.style.color = t === null ? '' : toneCol(t);
+      attr(el, 'aria-valuenow', String(Math.min(hi, Math.max(lo, v))));
+      attr(el, 'aria-valuetext', fmt(v, numOr(spec.dec, 2)) + (unit ? ' ' + unit : '') + (w ? ', ' + w : ''));
     },
   };
 }
@@ -394,6 +406,11 @@ function mkGauge(spec, ctx, opts = {}) {
     s.appendChild(g);
     return g;
   };
+  // live marks (CONTROLS 2.4: a value {v, m}): knuckles of their own, made as many are needed and kept, moved in place
+  const liveG = svg('g', { class: 'hv-livemarks' });
+  s.appendChild(liveG);
+  const liveK = [];
+  let liveKey = '';
   const ghost = needle(1.8, 'hv-ghost');
   ghost.style.display = 'none';
   const gtxt = svg('text', { x: cx, y: cy - 8, class: 'hv-gghost', 'text-anchor': 'middle' });
@@ -414,6 +431,32 @@ function mkGauge(spec, ctx, opts = {}) {
   const unit = str(spec.unit, 12);
   let cur = null, want = null, cur2 = null, want2 = null, tone = null;
   const rot = (g, v) => { g.setAttribute('transform', 'rotate(' + (A0 + SWEEP * frac(v)).toFixed(2) + ' ' + cx + ' ' + cy + ')'); };
+  const liveMarks = (ms) => {
+    const list = (Array.isArray(ms) ? ms : []).filter((m) => m && typeof m === 'object' && fin(m.v)).slice(0, 8);
+    const key = JSON.stringify(list.map((m) => [m.v, toneOf(m.tone), str(m.label, 40)]));
+    if (key === liveKey) return;
+    liveKey = key;
+    while (liveK.length < list.length) {
+      const c = svg('circle', { r: 2.6, class: 'hv-knuckle hv-liveknuckle' });
+      const tt = svg('title', {});
+      c.appendChild(tt);
+      liveG.appendChild(c);
+      liveK.push({ c, tt });
+    }
+    liveK.forEach((k, i) => {
+      const m = list[i];
+      k.c.style.display = m ? '' : 'none';
+      if (!m) return;
+      const a = ang(frac(m.v));
+      attr(k.c, 'cx', (cx + Math.cos(a) * (r2 + 3.2)).toFixed(2));
+      attr(k.c, 'cy', (cy + Math.sin(a) * (r2 + 3.2)).toFixed(2));
+      attr(k.c, 'stroke', toneCol(m.tone));
+      text(k.tt, (str(m.label, 40) ? str(m.label, 40) + ' ' : '') + fmt(m.v, numOr(spec.dec, 2)) + (unit ? ' ' + unit : ''));
+    });
+    const words = list.map((m) => (str(m.label, 40) ? str(m.label, 40) + ' ' : '') + fmt(m.v, numOr(spec.dec, 2)));
+    attr(el, 'data-live-marks', String(list.length));
+    if (words.length) attr(el, 'aria-description', 'marks: ' + words.join(', ')); else el.removeAttribute('aria-description');
+  };
   const paint = () => {
     const f = want === null ? -1 : frac(want);
     for (let i = 0; i < RIBS; i++) {
@@ -435,9 +478,10 @@ function mkGauge(spec, ctx, opts = {}) {
     set(raw) {
       const { v: v0, hidden, tone: tt } = unwrap(raw);
       show(el, !hidden);
-      let v = v0, v2 = null;
+      let v = v0, v2 = null, ms = null;
       if (Array.isArray(v0)) { v = v0[0]; v2 = v0[1]; }
-      else if (v0 && typeof v0 === 'object') { v = v0.v; if (Array.isArray(v)) { v2 = v[1]; v = v[0]; } }
+      else if (v0 && typeof v0 === 'object') { v = v0.v; ms = v0.m; if (Array.isArray(v)) { v2 = v[1]; v = v[0]; } }
+      liveMarks(ms);
       self.value = fin(v) ? v : null;
       if (!fin(v)) { want = null; text(vtxt, DASH); text(wtxt, ''); text(sideV, DASH); text(sideW, ''); paint(); n1.style.display = 'none'; el.removeAttribute('aria-valuenow'); return; }
       n1.style.display = '';
@@ -465,8 +509,8 @@ function mkGauge(spec, ctx, opts = {}) {
       text(gtxt, '\u2192 ' + fmt(v, numOr(spec.dec, 2)));
     },
     tick(dt) {
-      // the needle glides toward its value (a movement, not a brightness)
-      const k = Math.min(1, dt * 9);
+      // the needle glides toward its value (a movement, not a brightness) - set at once when motion is not wanted
+      const k = ctx.calm && ctx.calm() ? 1 : Math.min(1, dt * 9);
       if (want !== null && cur !== null && Math.abs(want - cur) > (hi - lo) * 1e-4) { cur += (want - cur) * k; rot(n1, cur); }
       if (n2 && want2 !== null && cur2 !== null && Math.abs(want2 - cur2) > (hi - lo) * 1e-4) { cur2 += (want2 - cur2) * k; rot(n2, cur2); }
     },
@@ -502,8 +546,9 @@ function mkVitals(spec, ctx) {
   }
   el.append(banner, monRow, beyond, grid);
   show(beyond, false);
-  let hz = 0, failing = false, acc = 1;
+  let hz = 0, failing = false, acc = 1, stillKey = null;
   const N = 100;
+  const span = 4;                         // seconds across the strip
   const beat = (p) => {           // one beat's shape over a phase 0..1: a small P, the QRS spike, a rounded T
     if (p < 0.1) return 0.12 * Math.sin(p / 0.1 * Math.PI);
     if (p < 0.16) return 0;
@@ -514,6 +559,21 @@ function mkVitals(spec, ctx) {
     if (p < 0.42) return 0;
     if (p < 0.62) return 0.28 * Math.sin((p - 0.42) / 0.2 * Math.PI);
     return 0;
+  };
+  // the trace at time now: swept (the sweep line at now, a gap erasing round it) or still (the whole strip, no sweep)
+  const draw = (now, sweeping) => {
+    const sx = ((now % span) / span) * 200;
+    let ptsS = '';
+    for (let i = 0; i <= N; i++) {
+      const x = (i / N) * 200;
+      if (sweeping && Math.abs(x - sx) < 6) continue;  // (the gap erasing round the sweep)
+      const back = x <= sx ? (sx - x) / 200 * span : (sx - x + 200) / 200 * span;
+      const y = 22 - 18 * beat((((now - back) * hz) % 1 + 1) % 1);
+      ptsS += (ptsS ? ' ' : '') + x.toFixed(1) + ',' + y.toFixed(1);
+    }
+    trace.setAttribute('points', ptsS);
+    show(sweep, sweeping);
+    if (sweeping) { sweep.setAttribute('x1', sx.toFixed(1)); sweep.setAttribute('x2', sx.toFixed(1)); }
   };
   return {
     el,
@@ -550,22 +610,17 @@ function mkVitals(spec, ctx) {
     },
     tick(dt, now, visible) {
       if (!visible || hz <= 0) return;
+      if (ctx.calm && ctx.calm()) {
+        // less motion asked for: the same trace, drawn once for her rate and left still (no sweep, no gap)
+        const key = hz.toFixed(3);
+        if (stillKey !== key) { stillKey = key; draw(span * 0.999, false); }
+        return;
+      }
+      stillKey = null;
       acc += dt;
       if (acc < 1 / 30) return;            // (at most 30 times a second)
       acc = 0;
-      const span = 4;                       // seconds across the strip
-      const sx = ((now % span) / span) * 200;
-      let ptsS = '';
-      for (let i = 0; i <= N; i++) {
-        const x = (i / N) * 200;
-        if (Math.abs(x - sx) < 6) continue;  // (the gap erasing round the sweep)
-        const back = x <= sx ? (sx - x) / 200 * span : (sx - x + 200) / 200 * span;
-        const y = 22 - 18 * beat((((now - back) * hz) % 1 + 1) % 1);
-        ptsS += (ptsS ? ' ' : '') + x.toFixed(1) + ',' + y.toFixed(1);
-      }
-      trace.setAttribute('points', ptsS);
-      sweep.setAttribute('x1', sx.toFixed(1));
-      sweep.setAttribute('x2', sx.toFixed(1));
+      draw(now, true);
     },
   };
 }
@@ -585,6 +640,9 @@ function mkSpark(spec, ctx) {
     g.appendChild(svg('line', { x1: 0, x2: 200, y1: y.toFixed(1), y2: y.toFixed(1), class: 'hv-smark', stroke: toneCol(m.tone) }));
   }
   g.append(line, dot);
+  // the value under the pointer, as the glass's tooltip (an SVG <title> child: an SVG element's title attribute shows none)
+  const tip = svg('title', {});
+  g.appendChild(tip);
   const last = h('span', { class: 'hv-slast' }, DASH);
   el.append(h('div', { class: 'hv-srow' }, g, last));
   const draw = () => {
@@ -609,7 +667,7 @@ function mkSpark(spec, ctx) {
       const rc = g.getBoundingClientRect();
       const i = Math.round(((e.clientX - rc.left) / Math.max(1, rc.width)) * (n - 1)) - (n - ring.length);
       const v = ring[i];
-      g.setAttribute('title', fin(v) ? fmt(v, numOr(spec.dec, 2)) : '');
+      text(tip, fin(v) ? (str(spec.label, 40) ? str(spec.label, 40) + ': ' : '') + fmt(v, numOr(spec.dec, 2)) : '');
     } catch (err) { /* no layout here */ }
   });
   return {
@@ -644,8 +702,26 @@ function mkWave(spec, ctx) {
   const g = svg('svg', { class: 'hv-wglass', viewBox: '0 0 200 40', preserveAspectRatio: 'none', 'aria-hidden': 'true' }, a, b, sw);
   const rate = h('span', { class: 'hv-slast' }, DASH);
   el.append(h('div', { class: 'hv-srow' }, g, rate));
-  let hz = 0, amp = 0, ph0 = 0, acc = 1, on = false;
+  let hz = 0, amp = 0, ph0 = 0, acc = 1, on = false, stillKey = null;
   const N = 90, A = [], B = [];
+  // the trace at server time t: swept (a gap erasing ahead of the sweep line) or still (the whole strip, no sweep)
+  const draw = (t, sweeping) => {
+    const span = Math.max(3, Math.min(12, 3 / Math.max(hz, 0.05)));
+    const sx = sweeping ? ((t % span) / span) * 200 : 200;
+    A.length = 0; B.length = 0;
+    for (let i = 0; i <= N; i++) {
+      const x = (i / N) * 200;
+      if (sweeping && x > sx && x < sx + 12) continue;       // (the gap erasing ahead of the sweep)
+      const back = x <= sx ? (sx - x) / 200 * span : (sx - x + 200) / 200 * span;
+      const p = (((t - back - ph0) * hz) % 1 + 1) % 1;
+      const y = 36 - 32 * (0.5 + (shape(p) - 0.5) * (0.25 + 0.75 * amp));
+      (x <= sx ? A : B).push(x.toFixed(1) + ',' + y.toFixed(1));
+    }
+    a.setAttribute('points', A.join(' '));
+    b.setAttribute('points', B.join(' '));
+    show(sw, sweeping);
+    if (sweeping) { sw.setAttribute('x1', sx.toFixed(1)); sw.setAttribute('x2', sx.toFixed(1)); }
+  };
   return {
     el,
     set(raw) {
@@ -658,28 +734,20 @@ function mkWave(spec, ctx) {
       text(rate, on ? (fin(v.hz) ? fmt(v.hz * 60, 0) + ' /min' : DASH) : DASH);
       if (!on) { a.setAttribute('points', ''); b.setAttribute('points', ''); }
       acc = 1;
+      stillKey = null;
     },
     tick(dt, now, visible) {
       if (!on || !visible) return;
+      if (ctx.calm && ctx.calm()) {
+        // less motion asked for: the shape of its rate and depth drawn once and left still
+        if (stillKey === null) { stillKey = 1; draw(ph0, false); }
+        return;
+      }
+      stillKey = null;
       acc += dt;
       if (acc < 1 / 30) return;
       acc = 0;
-      const t = ctx.rt();
-      const span = Math.max(3, Math.min(12, 3 / Math.max(hz, 0.05)));
-      const sx = ((t % span) / span) * 200;
-      A.length = 0; B.length = 0;
-      for (let i = 0; i <= N; i++) {
-        const x = (i / N) * 200;
-        if (x > sx && x < sx + 12) continue;       // (the gap erasing ahead of the sweep)
-        const back = x <= sx ? (sx - x) / 200 * span : (sx - x + 200) / 200 * span;
-        const p = (((t - back - ph0) * hz) % 1 + 1) % 1;
-        const y = 36 - 32 * (0.5 + (shape(p) - 0.5) * (0.25 + 0.75 * amp));
-        (x <= sx ? A : B).push(x.toFixed(1) + ',' + y.toFixed(1));
-      }
-      a.setAttribute('points', A.join(' '));
-      b.setAttribute('points', B.join(' '));
-      sw.setAttribute('x1', sx.toFixed(1));
-      sw.setAttribute('x2', sx.toFixed(1));
+      draw(ctx.rt(), true);
     },
   };
 }
@@ -826,15 +894,16 @@ function mkSlotmap(spec, ctx) {
   for (let i = 0; i < n; i++) {
     const num = h('span', { class: 'hv-pnum' }, glyphLine([GLYPH_NUM0 + ((i + 1) % 6)], 9, { cls: 'hv-pnumg' }), String(i + 1));
     const dot = h('span', { class: 'hv-pdot' });
+    const tw = h('span', { class: 'hv-ptone' });          // (her tone in a word too: colour never carries it alone)
     const nm = h('span', { class: 'hv-pname' }, 'empty');
     const fs = fields.map(() => h('span', { class: 'hv-pf' }));
     const fl = h('span', { class: 'hv-pfail' });
     const b = h('button', { class: 'hv-place hv-pempty', type: 'button', 'data-slot': String(i), role: 'option', 'aria-selected': 'false' },
-      h('span', { class: 'hv-ptop' }, num, dot, names && typeof names[i] === 'string' ? h('span', { class: 'hv-plabel' }, str(names[i], 16)) : null),
+      h('span', { class: 'hv-ptop' }, num, names && typeof names[i] === 'string' ? h('span', { class: 'hv-plabel' }, str(names[i], 16)) : null, tw, dot),
       nm, h('span', { class: 'hv-pfs' }, fs), fl);
     b.addEventListener('click', () => ctx.focusPlace(i));
     box.appendChild(b);
-    places.push({ b, dot, nm, fs, fl, rec: null });
+    places.push({ b, dot, tw, nm, fs, fl, rec: null });
   }
   const paintFilter = () => {
     for (const p of places) {
@@ -854,9 +923,16 @@ function mkSlotmap(spec, ctx) {
         p.rec = r;
         cls(p.b, 'hv-pempty', !r);
         text(p.nm, r ? str(r.name, 40).split(' ')[0] || 'Someone' : 'empty');
-        p.b.setAttribute('title', r ? str(r.name, 60) + (r.town ? ' of ' + str(r.town, 40) : '') : 'Place ' + (i + 1) + ': empty');
         const t = r ? toneOf(r.tone) : null;
+        const tword = r ? toneWord(t === null ? 0 : t) : '';
+        const who = r ? str(r.name, 60) + (r.town ? ' of ' + str(r.town, 40) : '') + ' - ' + tword + (r.fail ? ', failing: ' + str(r.fail, 24) : '') : 'Place ' + (i + 1) + ': empty';
+        attr(p.b, 'title', who);
+        attr(p.b, 'aria-label', 'Place ' + (i + 1) + ': ' + (r ? who : 'empty'));
         p.dot.style.background = r ? toneCol(t === null ? 0 : t) : 'transparent';
+        attr(p.dot, 'title', tword);
+        // the quiet default (ok) needs no word on the tile; warn, bad and critical say theirs beside the dot
+        text(p.tw, r && t !== null && t > 0 ? tword : '');
+        p.tw.style.color = r && t !== null && t > 0 ? toneCol(t) : '';
         attr(p.b, 'data-tone', t === null ? '' : String(t));
         fields.forEach((f, j) => {
           const x = r && r.f && typeof r.f === 'object' ? r.f[f.k] : null;
@@ -927,14 +1003,14 @@ function boneKey(spec, ctx, o) {
   } else {
     btn.addEventListener('click', () => {
       if (btn.disabled) return;
+      if (ctx.pending && ctx.pending(spec.w)) return;          // (greyed until its answer: a second press sends nothing)
       if (arm) {
         const k = o.key();
         if (!ctx.armed(k)) { ctx.arm(k); paintArm(); ctx.sound('click'); return; }
         ctx.disarm(k);
         paintArm();
       }
-      ctx.sound('click');
-      ctx.act(spec.w, o.a, o.slot(), o.arg === undefined ? null : o.arg);
+      if (ctx.act(spec.w, o.a, o.slot(), o.arg === undefined ? null : o.arg) !== null) ctx.sound('click');
     });
   }
   const label = str(o.label, 40) || str(o.a, 40);
@@ -973,6 +1049,9 @@ function mkButton(spec, ctx) {
       cdLeft = v && fin(v.cd) && v.cd > 0 ? v.cd : 0;
       text(cd, cdLeft > 0 ? Math.ceil(cdLeft) + ' s' : '');
       if (spec.scope === 'slot') attr(k.btn, 'data-slot', ctx.focus() === null ? '' : String(ctx.focus()));
+      // an arm lasts only while the key is offered (CONTROLS 6.3): taken away, the question is forgotten - offered again,
+      // it asks again before it acts
+      if (!en && spec.confirm === 'arm') ctx.disarm(key());
       k.paintArm();
     },
     busy() { return k.isDown(); },
@@ -1000,8 +1079,7 @@ function mkToggle(spec, ctx) {
   let on = false;
   btn.addEventListener('click', () => {
     if (btn.disabled) return;
-    ctx.sound('click');
-    ctx.act(spec.w, spec.a, slotFor(spec, ctx), null);
+    if (ctx.act(spec.w, spec.a, slotFor(spec, ctx), null) !== null) ctx.sound('click');
   });
   return {
     el,
@@ -1031,8 +1109,7 @@ function mkPhrases(spec, ctx) {
       h('span', { class: 'hv-q' }, '\u201c'), h('span', {}, str(it.label, 60) || it.k), h('span', { class: 'hv-q' }, '\u201d'));
     b.addEventListener('click', () => {
       if (b.disabled) return;
-      ctx.sound('click');
-      ctx.act(spec.w, spec.a, slotFor(spec, ctx), it.k);
+      if (ctx.act(spec.w, spec.a, slotFor(spec, ctx), it.k) !== null) ctx.sound('click');
     });
     row.appendChild(b);
     return b;
@@ -1103,7 +1180,7 @@ function mkDial(spec, ctx) {
   if (fin(spec.lim)) text(lim, (dir < 0 ? 'floor ' : 'cap ') + fmt(spec.lim, dec) + (unit ? ' ' + unit : '') + (fin(spec.hive) ? ' \u00b7 the hive sets ' + fmt(spec.hive, dec) : ''));
   const ends = h('div', { class: 'hv-dends' }, h('span', {}, fmt(hi, dec)), h('span', {}, fmt(lo, dec)));
   el.append(h('div', { class: 'hv-drow' }, h('div', { class: 'hv-dspine' }, track, ends), h('div', { class: 'hv-dinfo' }, val, way, lim, prev, why)));
-  let cur = null, range = null, en = false, shown = null, drag = false, keyed = false, bumpT = 0;
+  let cur = null, range = null, en = false, shown = null, drag = false, keyed = false, bumpT = 0, sentV = null;
   const paint = () => {
     const v = shown !== null ? shown : cur;
     if (v === null) { knob.style.display = 'none'; dash(val); return; }
@@ -1148,16 +1225,21 @@ function mkDial(spec, ctx) {
     const f = 1 - (clientY - r.top) / r.height;
     return lo + (hi - lo) * c01(f);
   };
+  // sent once, on release: the knob then stays where it was let go (the dial is busy while its act waits, so an echo
+  // of the old setting is held back) until the answer - a done one drops that stale echo and the server's own value
+  // follows; any other answer puts the knob back on the server's setting
   const send = () => {
     keyed = false;
     if (shown === null || cur === null || shown === cur || !en) { shown = null; paint(); preview(); return; }
     const v = shown;
-    ctx.act(spec.w, 'dial', slotFor(spec, ctx), [spec.p, v]);
+    if (ctx.act(spec.w, 'dial', slotFor(spec, ctx), [spec.p, v]) === null) { shown = null; paint(); preview(); return; }
+    sentV = v;
     ctx.sound('click');
     preview();
   };
+  const waiting = () => !!(ctx.pending && ctx.pending(spec.w));
   track.addEventListener('pointerdown', (e) => {
-    if (!en) return;
+    if (!en || waiting()) return;
     drag = true;
     try { if (track.setPointerCapture && e.pointerId !== undefined) track.setPointerCapture(e.pointerId); } catch (err) { /* fine */ }
     const v = fromY(e.clientY);
@@ -1170,6 +1252,7 @@ function mkDial(spec, ctx) {
   track.addEventListener('lostpointercapture', up);
   track.addEventListener('keydown', (e) => {
     if (!en || cur === null) return;
+    if (waiting()) { if (/^(Arrow|Page|Home|End|Enter)/.test(e.key || '')) { if (e.preventDefault) e.preventDefault(); if (e.stopPropagation) e.stopPropagation(); } return; }
     const base = shown !== null ? shown : cur;
     const k = e.key;
     let used = true;
@@ -1198,13 +1281,32 @@ function mkDial(spec, ctx) {
       track.setAttribute('aria-disabled', en ? 'false' : 'true');
       text(why, !en ? (v && v.why ? str(v.why, 140) : DASH) : '');
       show(why, !en);
+      const had = shown !== null;
       if (!drag && !keyed) shown = null;
       else if (shown !== null && range) { const t = take(shown); shown = t; }
       paint();
+      if (had && shown === null) preview();        // (the server's setting now shown: the ghost needles and the note go)
     },
-    busy() { return drag || keyed; },
+    busy() { return drag || keyed || waiting(); },
     tick(dt) {
       if (bumpT > 0) { bumpT -= dt; if (bumpT <= 0) { cls(knob, 'bump', false); cls(way, 'hv-warnnote', false); } }
+    },
+    // the answer to its own act (the panel hands it over): done - the echo held back while it waited is stale, and the
+    // server's new setting follows in the live update; anything else - back to the server's setting
+    onResult(m) {
+      const sent = sentV;
+      sentV = null;
+      if (m && m.ok === true) {
+        // (a value held back that already carries the new setting - the live update came first - is kept; an older one
+        // is dropped)
+        const q = ctx.peekQueued ? ctx.peekQueued(spec.w) : undefined;
+        const qv = q !== undefined ? unwrap(q).v : null;
+        const qcur = qv && typeof qv === 'object' && fin(qv.cur) ? qv.cur : null;
+        const fresh = qcur !== null && sent !== null && Math.abs(qcur - sent) <= step / 2 + 1e-9;
+        if (q !== undefined && !fresh && ctx.dropQueued) ctx.dropQueued(spec.w);
+        return;
+      }
+      if (!drag && !keyed) { shown = null; paint(); preview(); }
     },
     // for tests and the panel: the value it shows (the dragged one while held)
     shown() { return shown !== null ? shown : cur; },
@@ -1273,8 +1375,11 @@ function mkSeq(spec, ctx) {
     tick(dt, now) {
       t = now;
       const k = Math.min(0.2, 0.2 * dt * 60);
+      const calm = !!(ctx.calm && ctx.calm());
       for (const r of rows) {
-        const want = r.st === 'run' ? 0.78 + 0.22 * Math.sin(2 * Math.PI * 0.8 * t) : r.want;
+        // a running step swells gently (0.8 Hz, +-22 %) - steady when less motion is asked for: its amber, its words
+        // ("Under way N%") and its bar say it runs
+        const want = r.st === 'run' && !calm ? 0.78 + 0.22 * Math.sin(2 * Math.PI * 0.8 * t) : r.want;
         const cur = Number(r.node.style.opacity);
         const c = fin(cur) ? cur : want;
         const nx = Math.abs(want - c) <= k ? want : c + Math.sign(want - c) * k;
@@ -1414,7 +1519,18 @@ function mkLock(spec, ctx) {
   } else if (ltype === 'order') {
     const marks = orderGlyphs(lid, n);
     const strip = h('div', { class: 'hv-lstrip', 'aria-hidden': 'true' });
-    const lit = marks.map((t) => { const c = h('span', { class: 'hv-lscell' }, glyphBox(t, 20)); c.style.opacity = '0.56'; strip.appendChild(c); return c; });
+    // (each strip glyph carries its place in the order as a numeral, shown only when less motion is asked for: the clue
+    // then reads still instead of lighting in turn)
+    const ranks = [];
+    const lit = marks.map((t) => {
+      const rk = h('span', { class: 'hv-lsrank' });
+      const c = h('span', { class: 'hv-lscell' }, glyphBox(t, 20), rk);
+      c.style.opacity = '0.56';
+      strip.appendChild(c);
+      ranks.push(rk);
+      return c;
+    });
+    const stillNote = h('div', { class: 'hv-lcap hv-lstill' });
     const tog = h('div', { class: 'hv-ltoggles' });
     const pressed = [];
     const press = (i) => { if (st !== 'shut' || pressed.includes(i) || pressed.length >= n) return; pressed.push(i); ctx.sound('tick'); T.paint(); };
@@ -1427,7 +1543,8 @@ function mkLock(spec, ctx) {
     });
     const clr = h('button', { class: 'hv-linkbtn', type: 'button' }, 'Clear');
     clr.addEventListener('click', () => { pressed.length = 0; T.paint(); });
-    body.append(h('div', { class: 'hv-lcap' }, 'The device lights them in turn: press them in that order'), strip, h('div', { class: 'hv-lrow2' }, tog, clr));
+    body.append(h('div', { class: 'hv-lcap' }, 'The device lights them in turn: press them in that order'), strip, stillNote, h('div', { class: 'hv-lrow2' }, tog, clr));
+    show(stillNote, false);
     T.paint = () => btns.forEach((b, i) => {
       const k = pressed.indexOf(i);
       cls(b, 'on', k >= 0);
@@ -1437,9 +1554,20 @@ function mkLock(spec, ctx) {
     T.reset = () => { pressed.length = 0; T.paint(); };
     T.keys = (e) => { const d = Number(e.key); if (Number.isInteger(d) && d >= 1 && d <= n) { press(d - 1); return true; } return false; };
     T.answer = () => (pressed.length === n ? pressed.slice() : null);
+    let rankKey = null;
     T.tick = (now) => {
-      // each glyph lit 0.8 s in the clue's order, then 1.6 s with none lit: 0.78 +- 0.22, eased (never a flash)
+      // each glyph lit 0.8 s in the clue's order, then 1.6 s with none lit: 0.78 +- 0.22, eased (never a flash); asked
+      // for less motion, every glyph holds at 0.78 and its numeral says when to press it
       const ord = Array.isArray(clue) ? clue.filter((x) => Number.isInteger(x) && x >= 0 && x < n) : [];
+      const calm = !!(ctx.calm && ctx.calm());
+      const key = calm ? ord.join(',') : '';
+      if (key !== rankKey) {
+        rankKey = key;
+        ranks.forEach((rk, i) => text(rk, calm && ord.includes(i) ? String(ord.indexOf(i) + 1) : ''));
+        show(stillNote, calm && ord.length > 0);
+        text(stillNote, calm && ord.length ? 'Read still: press the glyph marked 1, then 2' + (ord.length > 2 ? ', then 3' : '') + (ord.length > 3 ? ' and on' : '') + '.' : '');
+      }
+      if (calm) { lit.forEach((c) => ease02(c, 0.78, 0.12)); return; }
       const cyc = ord.length * 0.8 + 1.6;
       const p = ord.length ? ((now % cyc) + cyc) % cyc : cyc;
       const k = p < ord.length * 0.8 ? ord[Math.floor(p / 0.8)] : -1;
@@ -1451,9 +1579,24 @@ function mkLock(spec, ctx) {
     ring.style.opacity = '0.78';
     const g = svg('svg', { class: 'hv-lsvg', viewBox: '0 0 ' + S + ' ' + S, width: S, height: S, 'aria-hidden': 'true' },
       svg('circle', { cx: C, cy: C, r: 43, class: 'hv-lringline' }), ring, svg('circle', { cx: C, cy: C, r: 22, class: 'hv-lcore' }));
-    body.append(h('div', { class: 'hv-ltiming' }, g, h('div', { class: 'hv-lcap' }, 'It breathes slowly. Catch it as the ring dims to its faintest.')));
+    // asked for less motion, the ring holds still and a line says when it is at its faintest ("Now - catch it.")
+    const nowLine = h('div', { class: 'hv-ltnow', 'aria-live': 'off' });
+    show(nowLine, false);
+    body.append(h('div', { class: 'hv-ltiming' }, g, h('div', { class: 'hv-lside' }, h('div', { class: 'hv-lcap' }, 'It breathes slowly. Catch it as the ring dims to its faintest.'), nowLine)));
     T.answer = () => null;
-    T.tick = () => { if (fin(t0)) ease02(ring, PM.timingGlow(ctx.rt(), t0), 0.2); };
+    let nowKey = null;
+    T.tick = () => {
+      if (!fin(t0)) return;
+      const calm = !!(ctx.calm && ctx.calm());
+      const key = calm ? (PM.timingOk(ctx.rt(), t0) ? 'now' : 'wait') : '';
+      if (key !== nowKey) {
+        nowKey = key;
+        show(nowLine, calm);
+        text(nowLine, key === 'now' ? 'Now - catch it.' : key === 'wait' ? 'Not yet: wait for it...' : '');
+        cls(nowLine, 'on', key === 'now');
+      }
+      ease02(ring, calm ? 0.78 : PM.timingGlow(ctx.rt(), t0), 0.2);
+    };
   } else if (ltype === 'pins') {
     const R = Number.isInteger(spec.rows) && spec.rows > 0 ? Math.min(spec.rows, 6) : 3;
     const Cc = Number.isInteger(spec.cols) && spec.cols > 0 ? Math.min(spec.cols, 12) : 6;
@@ -1553,8 +1696,8 @@ function mkLock(spec, ctx) {
     if (keyBtn.disabled || st !== 'shut') return false;
     const arg = ltype === 'timing' ? null : T.answer();
     if (ltype !== 'timing' && arg === null) { text(hint, 'Press every one first.'); return false; }
+    if (ctx.act(spec.w, spec.a, slotFor(spec, ctx), arg) === null) return false;     // (its last answer is still awaited)
     ctx.sound('click');
-    ctx.act(spec.w, spec.a, slotFor(spec, ctx), arg);
     return true;
   };
   keyBtn.addEventListener('click', submit);
@@ -1628,7 +1771,7 @@ function mkTray(spec, ctx) {
           const nt = h('span', { class: 'hv-tnote' });
           const take = h('button', { class: 'hv-key hv-small hv-c-' + spec.cls, type: 'button', 'data-a': str(spec.a, 40), 'data-i': key },
             h('span', { class: 'hv-keypic' }, pict(spec.cls, 12)), h('span', { class: 'hv-keytxt' }, 'Take'));
-          take.addEventListener('click', () => { if (take.disabled) return; ctx.sound('click'); ctx.act(spec.w, spec.a, slotFor(spec, ctx), r.i); });
+          take.addEventListener('click', () => { if (take.disabled) return; if (ctx.act(spec.w, spec.a, slotFor(spec, ctx), r.i) !== null) ctx.sound('click'); });
           const row = h('div', { class: 'hv-trow', 'data-row': key }, pic, h('span', { class: 'hv-tmain' }, nm, nt), ct, take);
           list.appendChild(row);
           x = { row, nm, ct, nt, take };
@@ -1637,7 +1780,9 @@ function mkTray(spec, ctx) {
         text(x.nm, str(r.label, 40) || str(r.k, 40) || 'Something');
         text(x.ct, fin(r.n) ? '\u00d7 ' + fmt(r.n, 0) : '');
         text(x.nt, typeof r.note === 'string' ? r.note.slice(0, 80) : '');
-        x.take.disabled = r.en !== true;
+        // CONTROLS 2.4's row is {i, k, label, n, note}: a row can be taken unless it says otherwise (WP-11 adds en, and
+        // en false with its why in the note)
+        x.take.disabled = r.en === false;
       }
       for (const [k, x] of rows) if (!seen.has(k)) { x.row.remove(); rows.delete(k); }
       show(empty, !rows.size);
@@ -1652,7 +1797,7 @@ function mkTray(spec, ctx) {
 // verbs the server offers for that row. Enter searches (or 300 ms after typing stops; at most four a second); Up/Down
 // move through the rows; M marks.
 const MODE_WORDS = { name: 'Name', town: 'Town', kin: 'Kin of' };
-const VERB_WORDS = { dim: 'Dim her vial', silence: 'Silence her band' };
+const VERB_WORDS = { dim: 'Dim her vial', silence: 'Silence her vial' };     // (CONTROLS 4.1.2's labels)
 function mkFind(spec, ctx) {
   const { el } = frame(spec, 'find');
   const modes = (Array.isArray(spec.modes) ? spec.modes : ['name']).filter((m) => own(MODE_WORDS, m));
@@ -1739,7 +1884,9 @@ function mkFind(spec, ctx) {
           if (!acts.includes(a)) continue;
           const b = h('button', { class: 'hv-key hv-small hv-c-sabotage', type: 'button', 'data-a': a, 'data-band': r.band },
             h('span', { class: 'hv-keypic' }, pict('sabotage', 12)), h('span', { class: 'hv-keytxt' }, VERB_WORDS[a] || a.charAt(0).toUpperCase() + a.slice(1).replace(/_/g, ' ')));
-          b.addEventListener('click', () => { if (b.disabled) return; ctx.sound('click'); ctx.act(spec.w, a, null, r.band); });
+          // (a row verb is the device's, slot null: CONTROLS 2.1 "slot int or null" and 3.3's verb_slot, which maps null to
+          // place 0 where 2.11 keys the offer (verb, 0); WP-11 keys it (verb, None) - both take null)
+          b.addEventListener('click', () => { if (b.disabled) return; if (ctx.act(spec.w, a, null, r.band) !== null) ctx.sound('click'); });
           keys.appendChild(b);
         }
         el2.addEventListener('keydown', (e) => {
@@ -1842,12 +1989,19 @@ function mkFlow(spec, ctx, opts = {}) {
           if (!tk || typeof tk.id !== 'string' || !ed[tk.e]) continue;
           seen.add(tk.id);
           let x = toks.get(tk.id);
-          if (!x) { const c = svg('circle', { r: 3.6, class: 'hv-token' }); tokLayer.appendChild(c); x = { c, e: tk.e, t: c01(tk.t), want: c01(tk.t) }; toks.set(tk.id, x); }
+          if (!x) {
+            const c = svg('circle', { r: 3.6, class: 'hv-token' });
+            const tt = svg('title', {});              // (its label on hover: an SVG <title> child)
+            c.appendChild(tt);
+            tokLayer.appendChild(c);
+            x = { c, tt, e: tk.e, t: c01(tk.t), want: c01(tk.t) };
+            toks.set(tk.id, x);
+          }
           if (x.e !== tk.e) { x.e = tk.e; x.t = c01(tk.t); }
           x.want = c01(tk.t);
           const tn = toneOf(tk.tone);
           x.c.setAttribute('fill', tn === null ? GREEN : toneCol(tn));
-          x.c.setAttribute('title', str(tk.label, 40));
+          text(x.tt, str(tk.label, 40) + (tn !== null ? ' (' + toneWord(tn) + ')' : ''));
         }
         for (const [k, x] of toks) if (!seen.has(k)) { x.c.remove(); toks.delete(k); }
       }
@@ -1855,15 +2009,20 @@ function mkFlow(spec, ctx, opts = {}) {
     tick(dt, now, visible) {
       if (!visible) return;
       t = now;
+      // asked for less motion: no beads travel (they fade out; the vein's width and glow still say how much flows) and
+      // tokens stand where they are, moved at once
+      const calm = !!(ctx.calm && ctx.calm());
       for (const b of beads) {
         const f = b.e.f;
-        const p = bez(b.e.a, b.e.c, b.e.b, (((t * 0.45 * f) + b.off) % 1 + 1) % 1);
-        b.el.setAttribute('cx', p[0].toFixed(1));
-        b.el.setAttribute('cy', p[1].toFixed(1));
-        ease02(b.el, f > 0.02 ? 0.85 : 0, 0.1);
+        if (!calm) {
+          const p = bez(b.e.a, b.e.c, b.e.b, (((t * 0.45 * f) + b.off) % 1 + 1) % 1);
+          b.el.setAttribute('cx', p[0].toFixed(1));
+          b.el.setAttribute('cy', p[1].toFixed(1));
+        }
+        ease02(b.el, f > 0.02 && !calm ? 0.85 : 0, 0.1);
       }
       for (const x of toks.values()) {
-        x.t += (x.want - x.t) * Math.min(1, dt * 3);
+        x.t = calm ? x.want : x.t + (x.want - x.t) * Math.min(1, dt * 3);
         const e = ed[x.e];
         const p = bez(e.a, e.c, e.b, x.t);
         x.c.setAttribute('cx', p[0].toFixed(1));
@@ -2086,7 +2245,11 @@ export function makeWidget(spec, ctx, opts) {
 // ---------------------------------------------------------------------------------------------------------- the look
 // The panel v2's stylesheet, added to the page once (#hdev-panel.hv2; CONTROLS 5.1-5.3): black chitin with a green-black
 // depth, a column of ribs down each edge, vertebral knuckles at the corners, the title band a spine; bone text, glyphs in
-// the hive's green; every animation a movement or a slow swell (and none at all for prefers-reduced-motion).
+// the hive's green; every animation a movement or a slow swell. The light rule holds in the stylesheet too: every element
+// whose state rules change its opacity or filter carries a transition on it (0.2 s: under 0.15 a frame), and a state
+// that changes a background's brightness eases it (a background-color, or an overlay's opacity). Under
+// prefers-reduced-motion no movement is left (no animation, no moving transition; the widgets read ctx.calm() for what
+// they draw themselves), while the brightness transitions stay.
 export const STYLE_ID = 'hdev-panel-style-v2';
 const VERTEBRA = 'data:image/svg+xml,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='38' height='24' viewBox='0 0 38 24'>"
   + "<g fill='none' stroke='#d9cfb6' stroke-opacity='.17' stroke-width='1.2' stroke-linecap='round'>"
@@ -2253,6 +2416,7 @@ const CSS = `
 .hv-gface { fill: none; stroke: rgba(217,207,182,.10); }
 .hv-rib { stroke-width: 3.6; stroke-linecap: round; }
 .hv-knuckle { fill: #e8dfc8; stroke-width: 1.4; }
+.hv-liveknuckle { fill: #0b100d; stroke-width: 1.8; }
 .hv-needle line { stroke: #f6efdc; stroke-linecap: round; }
 .hv-needle2 line { stroke: #a99f84; stroke-linecap: round; }
 .hv-ghost line { stroke: #9fe8b0; stroke-dasharray: 3 2; stroke-linecap: round; filter: drop-shadow(0 0 2px rgba(93,255,138,.8)); }
@@ -2414,7 +2578,11 @@ const CSS = `
 .hv-lfoot { display: flex; align-items: center; gap: 9px; margin-top: 7px; flex-wrap: wrap; }
 .hv-lhint { font: italic 11px var(--head); color: #9fe8b0; }
 .hv-lstrip { display: flex; gap: 10px; justify-content: center; padding: 6px 8px; background: linear-gradient(180deg, #030805, #07110a); border: 1px solid rgba(93,255,138,.14); border-radius: 9px; margin: 4px 0 6px; }
-.hv-lscell { color: #5dff8a; display: inline-flex; }
+.hv-lscell { color: #5dff8a; display: inline-flex; flex-direction: column; align-items: center; gap: 1px; }
+.hv-lsrank { font: 700 9px var(--mono); color: var(--hv-bone2); }
+.hv-lsrank:empty { display: none; }
+.hv-ltnow { font: 700 10.5px var(--font); letter-spacing: 1px; text-transform: uppercase; color: var(--hv-dim); margin-top: 4px; transition: color .2s; }
+.hv-ltnow.on { color: var(--hv-green); }
 .hv-lrow2 { display: flex; align-items: center; gap: 8px; }
 .hv-ltoggles { display: flex; gap: 8px; }
 .hv-ltog { position: relative; width: 44px; height: 40px; border-radius: 11px 11px 13px 13px; cursor: pointer; color: #2a241a; border: 1px solid #000;
@@ -2454,6 +2622,8 @@ const CSS = `
 .hv-pnumg { opacity: .7; }
 .hv-pdot { width: 7px; height: 7px; border-radius: 50%; margin-left: auto; box-shadow: 0 0 5px currentColor; transition: background-color .2s; }
 .hv-plabel { font: 8.5px var(--font); color: var(--hv-dim); text-transform: uppercase; }
+.hv-ptone { margin-left: auto; font: 700 7.5px var(--font); letter-spacing: .6px; text-transform: uppercase; white-space: nowrap; overflow: hidden; }
+.hv-ptone:empty { display: none; } .hv-ptone:not(:empty) + .hv-pdot { margin-left: 0; }
 .hv-pname { font: 600 11.5px var(--head); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .hv-pfs { display: flex; gap: 6px; font: 9.5px var(--mono); color: #a39a82; }
 .hv-pfail { font: 9px var(--font); color: #ffb347; white-space: nowrap; }
