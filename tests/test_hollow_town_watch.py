@@ -489,9 +489,14 @@ def sec_minors():
             ik["data"]["pos"] = list(pk)                # (her own search again, by her town, for the walk below)
         if ik is not None:
             br = mgr.brains.get(kid.id)
+            cen = (ik.get("data") or {}).get("pos") or pk
+            load_around(s.world, cen[0], cen[2], 2)
+            kid.pos = [cen[0], cen[1], cen[2]] if math.dist((kid.pos[0], kid.pos[2]), (cen[0], cen[2])) > 40 else kid.pos
             act = TW.HollowSearch(intent=ik)
             started = br is not None and br.switch(act, mgr)
             goals, near_hive = [], []
+            if started and act.goal is not None:
+                goals.append(act.goal)
 
             def each(i):
                 cur = mgr.brains[kid.id].current if mgr.brains.get(kid.id) else None
@@ -501,8 +506,8 @@ def sec_minors():
                     near_hive.append([round(c_, 1) for c_ in kid.pos])
             ticks(400, each)
             check(started and goals and all(TW.minor_clear(H, (g_[0] + 0.5, g_[1], g_[2] + 0.5)) for g_ in goals) and not near_hive,
-                  "... out searching: every goal clear of the hives (%d goals), never a step toward one (%s)" %
-                  (len(goals), near_hive[:2]))
+                  "... out searching (started %s): every goal clear of the hives (%d goals), never a step toward one (%s)" %
+                  (started, len(goals), near_hive[:2]))
     # -- a follower of 15 stops short of the hive and waits at its gate -------------------------------------------------
     ad = folk[5] if len(folk) > 5 else None
     spot = RT.gate_spot(H, hive)
@@ -521,7 +526,8 @@ def sec_minors():
     went_in = []
 
     def watch(i):
-        if RT.minor_hive(H, young.pos) is not None:
+        # (inside the hive itself - its compound or a hall: what C1 forbids; her own fright may take her along the walls)
+        if any(not h_.get("dead") and H.inside(h_, young.pos, 0.0) for h_ in H.hives.values()):
             went_in.append([round(c_, 1) for c_ in young.pos])
     ticks(300, watch)
     br = mgr.brains.get(young.id)
