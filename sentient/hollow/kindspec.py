@@ -520,7 +520,11 @@ def _build(rule):
 def compile_rule(rule):
     """The rule as a closure f(ctx) -> bool, equal to test(rule, ctx) on every context; validated once and cached by its
     JSON form (audit 3.4: the allocator's gates are compiled, not interpreted).  ValueError for an invalid rule."""
-    key = json.dumps(_canon(rule), sort_keys=True)
+    try:
+        key = json.dumps(_canon(rule), sort_keys=True)
+    except Exception as e:                    # (a malformed clause, a value JSON cannot hold)
+        check_rule(rule, "compile_rule")      # (names what is wrong) ...
+        raise ValueError("kindspec compile_rule: not a rule %r (%s)" % (rule, e)) from None
     fn = _COMPILED.get(key)
     if fn is None:
         check_rule(rule, "compile_rule")
@@ -1397,9 +1401,10 @@ def staff_v1(hive, rng=None):
     return [k for k, rule in V1["staff"] if compile_rule(rule)(ctx)]
 
 
-def kinds_making(res):
-    """The live kinds whose makes names this resource (registry order): reach -> the organ (manager._hive_beat)."""
-    return tuple(k for k in BLOCK_ORDER if SPECS[k]["live"] and res in SPECS[k]["makes"])
+def kinds_making(res, gen=2):
+    """The live kinds whose makes names this resource in a hive of generator `gen` (registry order): reach -> the
+    organ, power -> the dynamo (manager._hive_beat's makers; the v2 economy's producers, ECONOMY 4.5)."""
+    return tuple(k for k in BLOCK_ORDER if SPECS[k]["live"] and gen in SPECS[k]["gen"] and res in field(k, "makes", gen))
 
 
 DRAW_MED = ("plasma", "hb", "plt")

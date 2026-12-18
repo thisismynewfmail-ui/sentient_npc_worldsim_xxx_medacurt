@@ -312,6 +312,17 @@ def dsl_semantics():
         check(False, "test() refuses an unknown path")
     except ValueError:
         check(True, "test() refuses an unknown path")
+    bad = []
+    for junk in ([["med.plasma", "<"]], [["med.plasma", "<", {1, 2}]], [["med.plasma", "<", float("nan")]], "x", 5,
+                 {"any": "x"}, [["med.plasma", "~", 1]]):
+        try:
+            K.compile_rule(junk)
+            bad.append(junk)
+        except ValueError:
+            pass
+        except Exception as e:
+            bad.append((junk, type(e).__name__))
+    check(not bad, "compile_rule refuses a malformed rule with a ValueError (%s)" % (bad or "every one"))
 
 
 def _rand_value(rng, op):
@@ -654,9 +665,9 @@ def other_sites(seed):
     S = K.SPECS
     rng = random.Random(seed + 23)
     # manager._hive_beat: who makes power and reach, and how much a walker or a voice
-    check(K.kinds_making("power") == fx.POWER_KINDS and K.kinds_making("reach") == fx.REACH_KINDS,
-          "_hive_beat's makers: kinds_making('power') %s, kinds_making('reach') %s"
-          % (K.kinds_making("power"), K.kinds_making("reach")))
+    check(K.kinds_making("power", 1) == fx.POWER_KINDS and K.kinds_making("reach", 1) == fx.REACH_KINDS,
+          "_hive_beat's makers: kinds_making('power', 1) %s, kinds_making('reach', 1) %s"
+          % (K.kinds_making("power", 1), K.kinds_making("reach", 1)))
     bad = []
     for i in range(2000):
         occ = [rng.choice(("n1", None)) for _ in range(3)]
@@ -669,13 +680,13 @@ def other_sites(seed):
         for kind in ("dynamo", rng.choice(V1_KINDS)):
             want = fx.beat_power(kind, occ, st, broken)
             got = 0.0
-            if kind in K.kinds_making("power") and not st.get("jam") and not broken:
+            if kind in K.kinds_making("power", 1) and not st.get("jam") and not broken:
                 got = S[kind]["makes"]["power"] * _walkers(occ, st)
             if abs(want - got) > 1e-9:
                 bad.append((kind, occ, st, broken, want, got))
     check(not bad, "_hive_beat's power: makes.power x the walkers on their feet == v1's on 4000 devices%s"
           % ((" - first: %r" % (bad[0],)) if bad else ""))
-    per = S[K.kinds_making("reach")[0]]["makes"]["reach"]
+    per = K.field(K.kinds_making("reach", 1)[0], "makes", 1)["reach"]
     check(all(abs(fx.beat_reach(v, c) - (K.clamp(0.25 + per * v) if c else 0.1)) < 1e-12 for v in range(13)
               for c in (True, False)), "_hive_beat's reach: 0.25 + makes.reach (%s) a voice, the Cantor alive" % per)
     # cantor._stock's pens, cantor._rested's sources, the gallery's stock, the Keeper's store line
