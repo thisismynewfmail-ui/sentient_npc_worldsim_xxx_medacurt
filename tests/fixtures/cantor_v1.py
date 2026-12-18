@@ -398,3 +398,86 @@ def held_flags(pose):
 
 CROWNED = ("loom", "dynamo")        # devices.CROWNED at 2ace123
 CROWN_WALKS = ("loom", "dynamo", "vine")   # cantor._order's crowned destinations at 2ace123
+
+
+# ====================================================================== the other kind-naming sites, pure (verbatim)
+# What the rest of the game read of a kind at 2ace123 (economy_minds.md 4.5's sites), as plain functions and tables:
+# the conditions, numbers and kind names exactly as the live code had them (each names its site).
+
+def beat_power(kind, occ, st, broken):
+    """manager._hive_beat's power: what one device makes (the dynamo's walkers on their feet; a jammed axle nothing)."""
+    made = 0.0
+    if kind == "dynamo" and not (st or {}).get("jam") and not broken:
+        occ = sum(1 for o in occ or () if o)
+        walking = int(round(float((st or {}).get("spin", 0.25 * occ)) / 0.25))
+        made += 0.35 * max(0, min(occ, walking))   # (the walkers on their feet: a jammed axle, a collapsed one, nothing)
+    return made
+
+
+def beat_reach(voices, cantor):
+    """manager._hive_beat's reach: what the hive's reach tends toward (the Choir Organ's voices, the Cantor alive)."""
+    return clamp(0.25 + 0.15 * voices) if cantor else 0.1
+
+
+POWER_KINDS = ("dynamo",)           # manager._hive_beat: dev["kind"] == "dynamo"
+REACH_KINDS = ("organ",)            # manager._hive_beat: devices_of(hive, "organ")
+
+
+def pen_choice(failing, doctrine):
+    """cantor._stock's pens: where rested stock waiting in a pen goes (failing - the floor's flag: only a Hush Cradle)."""
+    return ("cradle",) if failing else DOCTRINE_WANTS.get(doctrine, ("berth",))
+
+
+RESTED_FROM = {"berth": 0, "cradle": 1}     # cantor._rested: the kinds a worker is taken from, the score each adds
+SHOW_FROM = ("berth",)              # gallery._stock: a specimen from a berth (or a pen: not a kind)
+STORE_LINE = ("berth",)             # alien_actions.HollowLead._arrive: "choir_store" for these, "choir_assign" else
+NOT_MACHINES = ("rest", "nexus")    # alien_mind._wright: "a machine looked over" - every device with a stand but these
+FEEDERS = ("vine",)                 # holds._assign/_task_ok/_serve, devices.Devices._feed (a held woman's meal), cantor._order
+
+
+def held_idle(pose):
+    """devices.Devices._update_held: an unconscious woman's anim is "idle" in these poses ("unconscious" in the rest)."""
+    return pose in ("berth", "cradle", "beam")
+
+
+def wright_jobs(kind, st, occupied, power, plasma, tend, can=True):
+    """alien_mind._wright's machine jobs for one device: [(score, job)] (can: the kinds' hooks exist - dev_cocoon's
+    crack and ripe, dev_loom's collect; the device has a stand, is whole and unclaimed: the caller's)."""
+    jobs = []
+    can_crack = can_collect = can
+    if kind == "frame" and st.get("on") is False and occupied and power > 0.15:
+        if float(plasma) < 0.5:
+            jobs.append((1.25 * (0.6 + tend * 0.6), "restart"))
+    elif kind == "cocoon" and can_crack:
+        ripe = clamp(_f_((st or {}).get("grow"))) >= 0.95              # (dev_cocoon.Cocoon.ripe: FULL)
+        if ripe:
+            jobs.append((1.0 * (0.6 + tend * 0.6), "crack"))
+    elif kind == "loom" and can_collect and float(st.get("tray", 0) or 0) > 0:
+        jobs.append((0.9 * (0.6 + tend * 0.6), "collect"))
+    elif kind == "dynamo" and st.get("jam"):
+        jobs.append((1.6 * (0.6 + tend * 0.6), "unjam"))
+    return jobs
+
+
+def _f_(v, d=0.0):
+    """dev_cradle.f_ (what dev_cocoon.ripe reads the shell's growth with): a finite float, or d."""
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return d
+    return d if v != v or v in (float("inf"), float("-inf")) else v
+
+
+SKIN_W = 1.1                        # alien_mind._skin_jobs: a worn Mask's face, 1.1 x (0.6 + 0.6 tend)
+
+
+def drone_jobs(kind, st, tend, can=True):
+    """alien_mind._drone's device job: a loom's tray carried to the vaults, [(score, job)]."""
+    if kind == "loom" and can and float((st or {}).get("tray", 0) or 0) > 0:
+        return [(0.8 + 0.3 * tend, "collect")]
+    return []
+
+
+# alien_actions.HollowTend.begin: a job's seconds at the machine, and the jobs worked with the "work" anim (step)
+TEND_DUR = {"restart": 4.0, "unjam": 5.0, "crack": 6.0, "collect": 4.0, "skin": 10.0}
+TEND_WORK = ("restart", "unjam", "crack", "collect", "skin")

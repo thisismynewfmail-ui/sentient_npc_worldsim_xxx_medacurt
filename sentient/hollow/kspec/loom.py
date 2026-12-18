@@ -28,9 +28,11 @@ ROW = dict(
           "touches": (("l_forearm", "grab", 0.45), ("r_forearm", "grab", 0.45), ("l_hand", "grab", 0.5),
                       ("r_hand", "grab", 0.5), ("neck", "pain", 0.25)),
           "stasis": False, "conscious_floor": 0.0, "posture": "seated"},
-    # alien_mind._wright and _drone: a tray with parts in it is carried to the stores (DELIVER_H unseen)
+    # alien_mind._wright and _drone: a tray with parts in it is carried to the stores (DELIVER_H unseen); a Wright scores
+    # it w x (0.6 + 0.6 tend), a Drone 0.8 + 0.3 tend (its own v1 score)
     chores=[{"job": "collect", "caste": ("wright", "drone"), "when": [["dev.st.tray", ">", 0]], "w": 0.9, "dur": 4.0,
-             "anim": "work", "needs": {}, "fn": "collect", "unseen_h": 3.0, "claim": "dev", "ttl": 60.0}],
+             "anim": "work", "needs": {}, "fn": "collect", "unseen_h": 3.0, "claim": "dev", "ttl": 60.0,
+             "score": {"drone": (0.8, 0.3)}}],
     verbs={"free": "release"}, effects={}, harsh={"on": "up"},
     mind={"modes": ("work", "resist", "weep", "whisper", "slump"),
           "branch": "v1", "pains": "loom", "persona": "loom",

@@ -214,6 +214,11 @@ def validator_refusals():
     refused(dict(base, gen=(3,)), "an unknown generator")
     refused(dict(base, chores=[dict(base["chores"][0], caste=("overseer",))]), "an unknown caste")
     refused(dict(base, chores=[base["chores"][0], base["chores"][0]]), "a job declared twice", "twice")
+    refused(dict(base, chores=[dict(base["chores"][0], score={"drone": (0.8, 0.3)})]),
+            "a chore's own score for a caste it does not name")
+    refused(dict(base, chores=[dict(base["chores"][0], score={"wright": (0.8,)})]), "a chore's score that is not a pair")
+    check(K._K(**dict(base, chores=[dict(base["chores"][0], score={"wright": (0.8, 0.3)})]))["chores"][0]["score"] ==
+          {"wright": (0.8, 0.3)}, "a chore's own score for one of its castes is accepted")
     refused(dict(base, chores=[dict(base["chores"][0], when=[["dev.st.glow", "is", True]])]),
             "a chore reading a tile key the row does not publish", "glow")
     refused(dict(base, mind=dict(base["mind"], will={"sulk": "sulk"})), "a will mode that is not a mode")
@@ -250,6 +255,14 @@ def dsl_semantics():
     check(T([["med.plasma", ">=", 0.55], ["dev.st.on", "==", False], ["dev.occ", "==", 1]], c), "clauses AND")
     check(T({"any": [[["med.plasma", "<", 0.1]], [["hive.power", "<", 0.6]]]}, c), "'any' ORs rules")
     check(T(None, c) and T([], c), "None and [] always hold")
+    cb = K.context(dev={"st": {"on": 0, "jam": 1, "gk": None}, "occ": ["n1"]})
+    check(not T([["dev.st.on", "==", False]], cb) and T([["dev.st.on", "==", 0]], cb) and
+          not T([["dev.st.jam", "==", True]], cb) and T([["dev.st.jam", "is", True]], cb) and
+          not T([["dev.st.gk", "==", False]], cb) and not T([["dev.st.on", "in", [False, None]]], cb) and
+          T([["dev.st.on", "not in", [False]]], cb) and T([["dev.st.on", "!=", False]], cb) and
+          T([["dev.st.on", "==", False]], K.context(dev={"st": {"on": False}})),
+          "== != in and 'not in' compare as JSON: a bool equals only a bool (st.on == False is v1's `is False`); "
+          "'is' is truthiness")
     check(not T([["body.blood_loss", "<", 9]], c) and not T([["mind.fear", ">=", 0]], c),
           "out of the world (no body, no mind) a body or feeling clause is False, whatever its op")
     cw = dict(c, body={"blood_loss": 0.2, "parts": {"head": {"pain": 0.5, "bleed": 0.0}, "l_hand": {"bleed": 0.3, "frac": True}}},
@@ -603,18 +616,130 @@ def v1_tables(seed):
     pw = [0, 0.0, None, 0.59, 0.6, 0.61, 1.0] + [rng.uniform(0, 1) for _ in range(200)]
     check(all(K.crown_order(p if p is not None else 0.0) == fx.work_order(p) for p in pw),
           "holds._work_devs' order == crown_order(power) (the wheel first under 0.6)")
-    check(K.CROWNED == fx.CROWNED == D.CROWNED and K.CROWNED + ("vine",) == fx.CROWN_WALKS,
-          "CROWNED == devices.CROWNED; the crown walks her to CROWNED + the vine (cantor._order)")
+    check(K.CROWNED == fx.CROWNED == D.CROWNED and K.CROWNED + K.kinds_with_hook("serve") == fx.CROWN_WALKS,
+          "CROWNED == devices.CROWNED; the crown walks her to CROWNED + the feeders (cantor._order)")
     check(all(K.recovery_for(v, 1) == fx.RECOVERY == D.RECOVERY for v in K.VITALS + (None,)),
           "recovery_for(vital) == devices.RECOVERY for every vital (the cradle, then the berth)")
-    bad = [k for k in HOLDING if K.flags(k) != fx.held_flags(K.SPECS[k]["pose"]) and k != "echo"]
+    def sw(f):
+        return {"sitting": f["sitting"], "working": f["working"]}
+    bad = [k for k in HOLDING if sw(K.flags(k)) != fx.held_flags(K.SPECS[k]["pose"]) and k != "echo"]
     check(not bad, "update_held's flags from the posture == v1's from the pose (%s)" % (bad or "every kind"))
-    check(K.flags("echo") == {"sitting": True, "working": False},
+    check(sw(K.flags("echo")) == {"sitting": True, "working": False} and fx.held_flags("echo")["sitting"] is False,
           "the Echo Cistern seated (decisions.md) sits - the one flag that changes, with WP-08's seat")
     m = {"plasma": 0.0, "bone": 1.0, "strain": 0.0, "hoarse": 0.0, "hush": 0.2}
     check(not K.rested(m, ("recovered",)) and K.rested(m, ("recovered",), purged=True),
           "F-11: a purged cradle waives the hush mark - and nothing else")
     check(not K.rested(dict(m, plasma=0.2), ("recovered",), purged=True), "F-11: a drained woman stays, purged or not")
+
+
+# ====================================================================== the other sites (world-free)
+def _walkers(occ, st):
+    """The dynamo's walkers on their feet, as its st says (st.spin: dev_dynamo.SPIN_PER a walker)."""
+    from sentient.hollow import dev_dynamo
+    n = sum(1 for o in occ if o)
+    return max(0, min(n, int(round(float(st.get("spin", dev_dynamo.SPIN_PER * n)) / dev_dynamo.SPIN_PER))))
+
+
+@guarded
+def other_sites(seed):
+    """The rest of economy_minds.md 4.5's sites (and the few it does not list) against their frozen v1 forms."""
+    fx = fixture()
+    S = K.SPECS
+    rng = random.Random(seed + 23)
+    # manager._hive_beat: who makes power and reach, and how much a walker or a voice
+    check(K.kinds_making("power") == fx.POWER_KINDS and K.kinds_making("reach") == fx.REACH_KINDS,
+          "_hive_beat's makers: kinds_making('power') %s, kinds_making('reach') %s"
+          % (K.kinds_making("power"), K.kinds_making("reach")))
+    bad = []
+    for i in range(2000):
+        occ = [rng.choice(("n1", None)) for _ in range(3)]
+        st = {}
+        if rng.random() < 0.85:
+            st["spin"] = rng.choice((0.0, 0.25, 0.5, 0.75, 0.6, 0.12, rng.uniform(0, 1)))
+        if rng.random() < 0.3:
+            st["jam"] = rng.random() < 0.5
+        broken = rng.random() < 0.1
+        for kind in ("dynamo", rng.choice(V1_KINDS)):
+            want = fx.beat_power(kind, occ, st, broken)
+            got = 0.0
+            if kind in K.kinds_making("power") and not st.get("jam") and not broken:
+                got = S[kind]["makes"]["power"] * _walkers(occ, st)
+            if abs(want - got) > 1e-9:
+                bad.append((kind, occ, st, broken, want, got))
+    check(not bad, "_hive_beat's power: makes.power x the walkers on their feet == v1's on 4000 devices%s"
+          % ((" - first: %r" % (bad[0],)) if bad else ""))
+    per = S[K.kinds_making("reach")[0]]["makes"]["reach"]
+    check(all(abs(fx.beat_reach(v, c) - (K.clamp(0.25 + per * v) if c else 0.1)) < 1e-12 for v in range(13)
+              for c in (True, False)), "_hive_beat's reach: 0.25 + makes.reach (%s) a voice, the Cantor alive" % per)
+    # cantor._stock's pens, cantor._rested's sources, the gallery's stock, the Keeper's store line
+    doctrines = K.DOCTRINES + (None, "unknown")
+    check(all(tuple(fx.pen_choice(f, d)) == (K.mend_kinds(1) if f else K.resolve_to(("@wants", "berth"), d, 1))
+              for f in (True, False) for d in doctrines),
+          "_stock's pens: a failing woman to the menders %s, the rest where the doctrine wants" % (K.mend_kinds(1),))
+    src = K.staff_sources(1)
+    check(src == tuple(sorted(fx.RESTED_FROM, key=fx.RESTED_FROM.get)) and
+          all(src.index(k) == fx.RESTED_FROM[k] for k in src),
+          "_rested's sources: staff_sources(1) %s - the stores, then the menders (the score its index)" % (src,))
+    check(K.store_kinds(1) == fx.SHOW_FROM == fx.STORE_LINE,
+          "the stores %s: the gallery's specimens, the Keeper's 'choir_store'" % (K.store_kinds(1),))
+    check(K.machines(1) == tuple(k for k in V1_KINDS if k not in fx.NOT_MACHINES),
+          "the Wright's 'a machine looked over': machines(1), every kind but %s" % (K.V1["not_machines"],))
+    check(K.kinds_with_hook("serve") == fx.FEEDERS and K.kinds_with_hook("bowl") == fx.FEEDERS,
+          "the feeders: kinds_with_hook('serve') == kinds_with_hook('bowl') == %s" % (fx.FEEDERS,))
+    bad = [k for k in V1_KINDS if K.flags(k)["lies"] != fx.held_idle(S[k]["pose"]) and S[k]["holds"]]
+    check(not bad, "update_held's faint anim: flags()['lies'] (lying, curled) == v1's idle poses (%s)"
+          % (bad or ", ".join(k for k in V1_KINDS if K.flags(k)["lies"])))
+    # alien_mind._wright and _drone: the machine jobs, as the chores give them (when, score)
+    bad, n_jobs = [], 0
+    for i in range(6000):
+        kind = rng.choice(V1_KINDS)
+        st = {}
+        if rng.random() < 0.8:
+            st["on"] = rng.choice((True, False, None, 0))
+        if rng.random() < 0.7:
+            st["grow"] = rng.choice((0.0, 0.5, 0.94, 0.95, 0.96, 1.0, 1.3, rng.uniform(0, 1)))
+        if rng.random() < 0.7:
+            st["tray"] = rng.choice((0, 1, 2, 4))
+        if rng.random() < 0.5:
+            st["jam"] = rng.choice((True, False, None))
+        occ = [rng.choice(("n1", None))]
+        power = rng.choice((0.1, 0.15, 0.16, 0.5, 1.0, rng.uniform(0, 1)))
+        plasma = rng.choice((0.0, 0.3, 0.49, 0.5, 0.6))
+        tend = rng.uniform(0, 1)
+        ctx = K.context(med={"plasma": plasma}, dev={"st": st, "occ": occ, "slots": 1}, hive={"power": power})
+        for caste, want in (("wright", fx.wright_jobs(kind, st, any(occ), power, plasma, tend)),
+                            ("drone", fx.drone_jobs(kind, st, tend))):
+            got = [(K.chore_score(c, caste, tend), c["job"]) for c in K.chores_for(kind, 1)
+                   if caste in c["caste"] and c["job"] != "skin" and K.compile_rule(c["when"])(ctx)]
+            n_jobs += len(want)
+            if sorted(j for _, j in got) != sorted(j for _, j in want) or \
+                    any(abs(a - b) > 1e-9 for (a, _), (b, _) in zip(sorted(got, key=lambda x: x[1]),
+                                                                    sorted(want, key=lambda x: x[1]))):
+                bad.append((kind, caste, st, occ, power, plasma, want, got))
+    check(not bad and n_jobs > 500, "_wright's and _drone's machine jobs == the chores' when and score on 6000 devices "
+          "(%d jobs)%s" % (n_jobs, (" - first: %r" % (bad[0],)) if bad else ""))
+    skin = [c for c in K.chores_for("skinvat", 1) if c["job"] == "skin"]
+    check(len(skin) == 1 and skin[0]["w"] == fx.SKIN_W and skin[0]["caste"] == ("wright",) and not skin[0]["score"],
+          "_skin_jobs: the skin vat's skin chore, w %s for a Wright" % fx.SKIN_W)
+    # alien_actions.HollowTend: each v1 job's seconds and its anim
+    jobs = [(k, c) for k in V1_KINDS for c in K.chores_for(k, 1)]
+    bad = [(k, c["job"]) for k, c in jobs if c["job"] not in fx.TEND_DUR or c["dur"] != fx.TEND_DUR[c["job"]]
+           or (c["anim"] == "work") != (c["job"] in fx.TEND_WORK)]
+    check(not bad and {c["job"] for _, c in jobs} == set(fx.TEND_DUR),
+          "HollowTend: every v1 chore's dur and anim are its job's (%s)" % (bad or ", ".join(sorted({c["job"] for _, c in jobs}))))
+    # every extension a site calls by name is a hook its kind's row declares
+    pairs = set()
+    for mod in ("alien_actions", "alien_mind", "holds", "devices", "cantor", "manager", "gallery", "captive_mind"):
+        text = open(os.path.join(ROOT, "sentient", "hollow", mod + ".py"), encoding="utf-8").read()
+        pairs |= {("kind", a, b) for a, b in re.findall(r'kind_ext\("([a-z_]+)", "([a-z_]+)"\)', text)}
+        pairs |= {("module", a, b) for a, b in re.findall(r'(?<![a-z_])ext\("(dev_[a-z_]+)", "([a-z_]+)"\)', text)}
+    bad = []
+    for how, a, hook in sorted(pairs):
+        kinds = [a] if how == "kind" else [k for k in V1_KINDS if S[k]["module"] == a]
+        if not any(k in S and hook in S[k]["hooks"] for k in kinds):
+            bad.append("%s.%s" % (a, hook))
+    check(len(pairs) >= 12 and not bad, "every kind_ext / ext a site calls names a hook of its kind's row (%d calls%s)"
+          % (len(pairs), "; missing: %s" % bad if bad else ""))
 
 
 # ====================================================================== the accessors
@@ -766,6 +891,7 @@ def main():
     compiled_equals_test(seed)
     todays_values()
     v1_tables(seed)
+    other_sites(seed)
     accessors()
     strings()
     dump_roundtrip()

@@ -21,7 +21,9 @@ proves they agree), so a test, a tool or the browser harness can load it without
 
 The DSL (economy_minds.md 4.3).  A rule is a list of clauses, ANDed; a clause is [path, op, value]; {"any": [rule, ...]}
 ORs rules (and may stand where a clause stands); None or [] always holds.  ops: < <= > >= == != in, "not in", and
-"is" (truthiness: ["med.voice", "is", True]).  A path names one value of the context ctx = {"med", "body", "mind",
+"is" (truthiness: ["med.voice", "is", True]).  == != in and "not in" compare as JSON does: True and False equal only
+themselves, never 1 or 0 (["dev.st.on", "==", False] is v1's `st.get("on") is False`).  A path names one value of the
+context ctx = {"med", "body", "mind",
 "ah", "dev", "hive", "taken", "idx", "notes", "ledger", "held_h", "now", "rng", "waive"} (context() builds one):
   * every path is declared in PATHS (an exact path) or under one of PREFIXES (an open namespace: ah.*, dev.st.*, ...);
     a rule naming any other path is refused by the validator, so every row is checked at import;
@@ -376,6 +378,16 @@ def _make_getter(path):
 
 
 # ====================================================================== the DSL: test() (the interpreter)
+def _eq(x, w):
+    """Equality as JSON has it: a bool equals only a bool (True is not 1, False is not 0 - or None)."""
+    if isinstance(x, bool) or isinstance(w, bool):
+        return isinstance(x, bool) and isinstance(w, bool) and x is w
+    try:
+        return bool(x == w)
+    except Exception:
+        return False
+
+
 def _cmp(op, x, value, dflt):
     """One clause's comparison (the interpreter's: compile_rule builds its own from _OPF - the two must agree)."""
     if op in _ORDERED:
@@ -392,13 +404,13 @@ def _cmp(op, x, value, dflt):
             return v > value
         return v >= value
     if op == "==":
-        return x == value
+        return _eq(x, value)
     if op == "!=":
-        return x != value
+        return not _eq(x, value)
     if op == "in":
-        return x in value
+        return any(_eq(x, w) for w in value)
     if op == "not in":
-        return x not in value
+        return not any(_eq(x, w) for w in value)
     if op == "is":
         return bool(x) is bool(value)
     raise ValueError("unknown DSL op %r" % (op,))
@@ -446,8 +458,8 @@ def _ordered(fn):
 _OPF = {
     "<": _ordered(lambda v, w: v < w), "<=": _ordered(lambda v, w: v <= w),
     ">": _ordered(lambda v, w: v > w), ">=": _ordered(lambda v, w: v >= w),
-    "==": lambda x, w, d: x == w, "!=": lambda x, w, d: x != w,
-    "in": lambda x, w, d: x in w, "not in": lambda x, w, d: x not in w,
+    "==": lambda x, w, d: _eq(x, w), "!=": lambda x, w, d: not _eq(x, w),
+    "in": lambda x, w, d: any(_eq(x, y) for y in w), "not in": lambda x, w, d: not any(_eq(x, y) for y in w),
     "is": lambda x, w, d: bool(x) is bool(w),
 }
 _COMPILED = {}
@@ -833,8 +845,9 @@ def _fit(where, v):
     return out
 
 
-_CHORE_KEYS = ("job", "caste", "when", "w", "dur", "anim", "needs", "fn", "unseen_h", "claim", "ttl", "boost")
-CHORE_FILL = {"dur": 4.0, "anim": "work", "needs": {}, "unseen_h": None, "claim": "dev", "ttl": 60.0, "boost": None}
+_CHORE_KEYS = ("job", "caste", "when", "w", "dur", "anim", "needs", "fn", "unseen_h", "claim", "ttl", "boost", "score")
+CHORE_FILL = {"dur": 4.0, "anim": "work", "needs": {}, "unseen_h": None, "claim": "dev", "ttl": 60.0, "boost": None,
+              "score": None}
 
 
 def _chore(where, v, st_keys):
@@ -863,6 +876,13 @@ def _chore(where, v, st_keys):
         b = _dict(where + ".boost", out["boost"], _str, lambda w, x: x, keys=("when", "w"))
         out["boost"] = {"when": check_rule(b.get("when"), where + ".boost.when", st_keys),
                         "w": _num(where + ".boost.w", b.get("w"), 0.0)}
+    if out["score"] is not None:              # {caste: (base, a tend)}: that caste's score is base + a tend x tend
+        def ab(w, x):
+            t = _tup(w, x, lambda w2, y: _num(w2, y, 0.0, 10.0))
+            if len(t) != 2:
+                _fail(w, "a caste's score is (base, a tend), not %r" % (x,))
+            return t
+        out["score"] = _dict(where + ".score", out["score"], _one_of(out["caste"]), ab)
     return out
 
 
@@ -1255,6 +1275,9 @@ V1 = {
     # gallery._rested: fit to be shown on a stand (her med; the caller adds the body's checks)
     "show": [["med.plasma", "<", 0.2], ["med.strain", "<", 0.3], ["med.hoarse", "<", 0.5], ["med.bone", ">", 0.8]],
     "low_power": 0.6,               # holds._work_devs: under this the wheel is filled before the looms
+    # alien_mind._wright's "a machine looked over" (inspect): every device with a stand but these - the Hollow's own
+    # furniture, not machines (machines())
+    "not_machines": ("rest", "nexus"),
 }
 
 
@@ -1439,12 +1462,60 @@ def will(ah, flag, bg=0.0):
     return clamp(v) if v is not None else 0.0
 
 
-def flags(kind):
+def flags(kind, gen=1):
     """update_held's situation flags from the posture (economy_minds.md 4.5): sitting in a seat or a reclined chair;
-    working at a station, or crowned (v1: the loom both, the memory loom sitting, the wheel working)."""
+    working at a station, or crowned (v1: the loom both, the memory loom sitting, the wheel working); lies - her body
+    already at rest (lying, curled), so a faint shows as rest, not a collapse (devices.Devices._update_held's anim: v1
+    the berth and the cradle)."""
     r = spec(kind)
-    p = (r["body"] or {}).get("posture")
-    return {"sitting": p in ("seated", "reclined"), "working": p == "working" or r["crowned"]}
+    p = (field(kind, "body", gen) or {}).get("posture")
+    return {"sitting": p in ("seated", "reclined"), "working": p == "working" or r["crowned"],
+            "lies": p in ("lying", "curled")}
+
+
+def kinds_with_hook(hook, gen=1):
+    """The live kinds whose row names this hook, in registry order: the sites that call a kind's extension by name read
+    it here - serve: the feeders (the crown's vine task, the framework's meal for a held woman), bowl: the Keepers'
+    feeding, intake: the Maw, speak: the Cantor's dais, rest: the rest niches, start: the skin vat, ..."""
+    return tuple(k for k in BLOCK_ORDER if SPECS[k]["live"] and gen in SPECS[k]["gen"] and hook in field(k, "hooks", gen))
+
+
+def store_kinds(gen=1):
+    """The kinds that keep a woman in store - a session of kind "hold" (v1: the Transport Rack's berth; the factory's
+    Shelf Ward): the gallery takes its specimens from them, a Keeper "stores" her there (the choir_store line), and
+    cantor._rested takes a worker from them first."""
+    return tuple(k for k in BLOCK_ORDER if SPECS[k]["live"] and gen in SPECS[k]["gen"] and SPECS[k]["holds"]
+                 and (field(k, "session", gen) or {}).get("kind") == "hold")
+
+
+def mend_kinds(gen=1):
+    """The recovery kinds that mend her (her clock runs: not stasis), best first: a failing woman in a pen or in a
+    stasis berth goes to these (cantor._stock - v1: the Hush Cradle)."""
+    return tuple(k for k in recovery_for(None, gen) if not (field(k, "body", gen) or {}).get("stasis"))
+
+
+def staff_sources(gen=1):
+    """Where cantor._rested looks for a woman fit to work, best first (its score: the index here, plus her strain): the
+    stores, then the menders (a recovered woman) - v1: the berth, then the cradle."""
+    st = store_kinds(gen)
+    return st + tuple(k for k in mend_kinds(gen) if k not in st)
+
+
+def machines(gen=1):
+    """The kinds a Wright looks over (alien_mind._wright's inspect): every live kind but the Hollow's own furniture
+    (V1["not_machines"]: the rest niche, the Cantor's dais)."""
+    return tuple(k for k in BLOCK_ORDER if SPECS[k]["live"] and gen in SPECS[k]["gen"] and k not in V1["not_machines"])
+
+
+def chore_score(chore, caste, tend):
+    """A caste's score for an open chore (economy_minds.md 6.2): w x (0.6 + 0.6 tend) - or the chore's own score for
+    that caste, base + a tend x tend (v1's Drone at a loom's tray: 0.8 + 0.3 tend).  tend: the unit's drive, 0..1."""
+    t = _fin(tend)
+    t = 0.5 if t is None else t
+    own = (chore.get("score") or {}).get(caste)
+    if own:
+        return own[0] + own[1] * t
+    return chore["w"] * (0.6 + 0.6 * t)
 
 
 GENERIC_CHORES = (                  # appended to every kind in a gen-2 hive (economy_minds.md R6, integration G-8)
