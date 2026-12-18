@@ -1340,8 +1340,8 @@ def recovery_for(need=None, gen=1):
 def crown_order(power):
     """holds._work_devs: the crowned kinds in the order the crown fills them - the power makers first when the hive's
     power is under V1["low_power"] (v1: the wheel), else the others first (v1: the looms).  power: what v1 reads,
-    hive.get("power", 1.0) (a hive without one: not low); like v1's float(power or 0.0) a falsy power - None, 0, "" -
-    is 0, low; one no number can be made of (where v1 raised) is not low."""
+    hive.get("power", 1.0) - a hive without one is not low.  As in v1's float(power or 0.0), a falsy power (None, 0,
+    "") reads 0 and is low; a value that is no number at all (where v1 raised) is not low."""
     kinds = [k for k in CROWNED if SPECS[k]["live"]]
     makers = [k for k in kinds if "power" in SPECS[k]["makes"]]
     rest = [k for k in kinds if k not in makers]
