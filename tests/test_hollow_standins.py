@@ -227,6 +227,7 @@ G('garment', () => {
 G('poses', () => {
   const bad = [], tall = {}, modes = Object.keys(PO.MODES).concat(['zzz', '__proto__']);
   const v = new THREE.Vector3();
+  let pointForms = 0;
   for (const kind of Object.keys(S.V1_STANDINS)) {
     const spec = S.standinSpec(kind, null), F = new S.Figure();
     const L = S.parseLook('a:c9a27e:3a2a1a:2:6b6458:2:4a4038:0:2a2420:170:0:' + (1000 + kind.length), kind);
@@ -243,10 +244,12 @@ G('poses', () => {
     for (let i = 0; i < 90; i++) F.pose(hold, 1 / 30);
     for (const j of ['head', 'ankleL', 'ankleR', 'hips', 'kneeL', 'kneeR', 'shoulderL', 'shoulderR']) { const y = F.point(j, 0, j === 'head' ? 8 : 0, 0, v).y; lo = Math.min(lo, y); hi = Math.max(hi, y); }
     const y = (j) => F.point(j, 0, 0, 0, v).y;
+    const pa = F.point('elbowR', [0.5, -3, 1], new THREE.Vector3()), pb = F.point('elbowR', 0.5, -3, 1, new THREE.Vector3());
+    pointForms = Math.max(pointForms, pa.distanceTo(pb));
     tall[kind] = { span: +(hi - lo).toFixed(3), head: +(F.point('head', 0, 8, 0, v).y - Math.min(y('ankleL'), y('ankleR'))).toFixed(3), H: L.h / 100,
       thigh: +Math.abs(y('hipL') - y('kneeL')).toFixed(3) };
   }
-  return { bad, tall };
+  return { bad, tall, pointForms };
 });
 
 // ================================================================== the world for the hub and entities.js
@@ -889,6 +892,7 @@ def main():
               and all(T[k]["thigh"] > 0.25 for k in ("frame", "maw", "organ")),
               "lying and curled stand-ins lie low (spans %s); seated ones sit, thighs about level (%s); standing ones' thighs hang"
               % ({k: T[k]["span"] for k in ("berth", "cradle")}, {k: T[k]["thigh"] for k in ("loom", "memory", "echo", "frame")}))
+        check(D["pointForms"] < 1e-9, "the body accessor takes CLIENT 6's point(joint, [x, y, z], out) and point(joint, x, y, z, out) alike (%.1e m)" % D["pointForms"])
     # E. one source per slot
     E = part("sources")
     if E:

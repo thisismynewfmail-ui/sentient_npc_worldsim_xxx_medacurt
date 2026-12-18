@@ -357,8 +357,10 @@ export class Figure {
       link(J[i].elements, J[ln[1]].elements, L, i * 7, ln[2]);
     }
   }
-  // the body accessor (CLIENT 6 B(s)): a point given in a joint's skin pixels, in the world (wristL/R: off the elbow)
+  // the body accessor (CLIENT 6 B(s)): a point given in a joint's skin pixels, in the world (wristL/R: off the elbow);
+  // point(joint, [x, y, z], out) as CLIENT 6 writes it, or point(joint, x, y, z, out)
   point(joint, x, y, z, out) {
+    if (x !== null && typeof x === 'object') { out = y; z = +x[2] || 0; y = +x[1] || 0; x = +x[0] || 0; }
     let i = JI[joint];
     if (joint === 'wristL' || joint === 'wristR') { i = joint === 'wristL' ? 8 : 9; y -= this.M.B.lowerArm; }
     if (i === undefined) i = 1;
