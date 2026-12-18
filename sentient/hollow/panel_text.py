@@ -51,6 +51,7 @@ TEXT = {
     "changed": "The panel changed under your hand.",
     "closer": "Step closer to it.",
     "far": "She is beyond your sight.",
+    "far_doing": "beyond your sight",
     "found": "Found {n}.",
     "found_none": "Nobody answers to that.",
     "two_letters": "Type at least two letters.",
