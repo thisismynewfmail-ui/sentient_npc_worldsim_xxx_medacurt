@@ -331,6 +331,7 @@ def work_one(H, hive, dev, now, stop=None):
     if k is None:
         return False
     out = []                                        # (slot, nid, sm, where her clock stands, where it is to stop)
+    ahead = {}                                      # slot -> her own clock where it stands past this turn's end
     active, index = mgr.active, mgr.index
     for slot, nid in enumerate(dev.get("occ") or ()):
         if not nid or nid in active:
@@ -345,7 +346,11 @@ def work_one(H, hive, dev, now, stop=None):
         if ws:
             own = ws.get(str(slot))
             if isinstance(own, (list, tuple)) and len(own) == 2 and own[0] == nid:
-                s0 = max(now - GAME_DAY, min(now, _num(own[1], start)))
+                t_own = _num(own[1], start)
+                s0 = max(now - GAME_DAY, min(now, t_own))
+                if now < t_own <= now + GAME_DAY:
+                    ahead[slot] = t_own             # (the world ticked her past this turn's end - she left it after
+                                                    #  the time this turn works to, a landing's ETA: no bg for her now)
         e = now
         if stop and nid in stop:
             e = min(now, _num(stop[nid], now))
@@ -375,7 +380,11 @@ def work_one(H, hive, dev, now, stop=None):
         return True
     occ = dev.get("occ") or ()
     for slot, nid, sm, s0, e in out:
-        if e < now and slot < len(occ) and occ[slot] == nid:
+        if not (slot < len(occ) and occ[slot] == nid):
+            continue
+        if slot in ahead:
+            _set_clock(dev, slot, nid, ahead[slot])     # (... hers where it stands past the turn's end: kept)
+        elif e < now:
             _set_clock(dev, slot, nid, max(s0, e))  # (... hers, stopped at her ETA: she is on her way)
     if getattr(k, "recovery", False) and not getattr(k, "stasis", False):
         for slot, nid, sm, s0, e in out:

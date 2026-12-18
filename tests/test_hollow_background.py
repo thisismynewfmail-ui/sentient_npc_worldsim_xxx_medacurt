@@ -857,6 +857,85 @@ def sec_b4():
     hive["orders"] = []
 
 
+# ====================================================================== B4c her own clock in and out of the world
+def spans_ok(sp, t_from, t_to, dev_id=None):
+    """Bx.LOG spans that cover [t_from, t_to] exactly: back to back, no gap or overlap (and all in dev_id)."""
+    sp = sorted(sp)
+    return (bool(sp) and abs(sp[0][0] - t_from) < 1e-6 and abs(sp[-1][1] - t_to) < 1e-6
+            and all(abs(sp[i + 1][0] - sp[i][1]) < 1e-6 for i in range(len(sp) - 1))
+            and (dev_id is None or all(d == dev_id for a, b, d in sp)))
+
+
+def fmt_spans(sp, t0):
+    return [(round(a - t0, 2), round(b - t0, 2)) for a, b, d in sorted(sp)][:4]
+
+
+@guarded
+def sec_clocks():
+    print("-- B4c her own clock: kept across a landing in or out of her device; on_return before she comes in")
+    H, hive, ids = small_hive(n=30, kinds=EQ_KINDS, extra=EQ_EXTRA + (("bx_press", 2), ("bx_press", 2)))
+    devs = hive["devices"]
+    spare_px = sorted(d for d in devs if ":bx_press:8" in d)
+    spare_be = sorted(d for d in devs if ":berth:8" in d)
+    X, Y = devs[spare_px[0]], devs[spare_px[1]]
+    held = [o for d in sorted(H.devices.devices_of(hive, "bx_press"), key=lambda d: d["id"])
+            if d["id"] not in spare_px for o in d["occ"] if o]
+    A, B, A2, C = held[:4]
+    put = [H.devices.put_record(nid, dev["id"], slot, by="a1", how="keeper") for nid, dev, slot in
+           ((A, X, 0), (A2, Y, 0), (C, Y, 1))]
+    t0 = H.now()
+    for dev in devs.values():                       # (every place worked to t0: the clocks start here)
+        dev["wt"] = t0
+        dev.pop("ws", None)
+    activate(H, A)                                  # (A and A2 in the world from t0: the world ticks them)
+    activate(H, A2)
+    m_in = BG.move(H, hive, B, X["id"], why="clk", now=t0)          # (B into X's free place ...)
+    m_out = BG.move(H, hive, C, spare_be[0], why="clk", now=t0)     # (... and C out of Y)
+    m_in["eta"], m_out["eta"] = t0 + 5.0, t0 + 6.0  # (both due before A and A2 leave the world)
+    t_lw = t0 + 10.0
+    for nid in (A, A2):
+        H.s.npcs.active.pop(nid, None)
+        BG.left_world(H, nid, t_lw)
+    Bx.LOG.clear()
+    H.s.clock.t = t0 + 12.0
+    with Frozen():
+        BG.cursor(H, hive, 1.0, H.now())            # (the landings: X and Y worked to the ETAs first)
+        landed = (where(H, B), where(H, C))
+        HS.run(H, hive, 30.0, dt=1.0)
+    BG.flush(H, hive, H.now())
+    end = H.now()
+    sa, sa2 = Bx.LOG.get(A, ()), Bx.LOG.get(A2, ())
+    sb, sc = Bx.LOG.get(B, ()), Bx.LOG.get(C, ())
+    b_switch = bool(sb) and all((d == X["id"]) == (a >= t0 + 5.0 - 1e-6) for a, b, d in sb) \
+        and any(abs(b - (t0 + 5.0)) < 1e-6 and d != X["id"] for a, b, d in sb)
+    check(put == [None] * 3 and landed == (X["id"], spare_be[0])
+          and spans_ok(sa, t_lw, end, X["id"]) and spans_ok(sa2, t_lw, end, Y["id"])
+          and spans_ok(sb, t0, end) and b_switch and spans_ok(sc, t0, t0 + 6.0, Y["id"]),
+          "B4c: two women left the world at %.0f s into places whose landings were due earlier (a move into the one, "
+          "due at 5 s, one out of the other, due at 6 s, both landed at 12 s): their own clocks kept - spans from the "
+          "moment they left, back to back, never over the time the world ticked them (%s, %s); the movers' own spans "
+          "switch exactly at their ETAs (%s; %s)" % (t_lw - t0, fmt_spans(sa, t0), fmt_spans(sa2, t0),
+                                                     fmt_spans(sb, t0), fmt_spans(sc, t0)))
+    # on_return: she comes into the world with her place last worked 15 s before - its work on her brought up to the
+    # moment she comes in (the framework's catch_up takes her body from there); none while she is in the world
+    t_w = H.now()
+    BG.flush(H, hive, t_w)
+    H.s.clock.t = t_w + 15.0
+    Bx.LOG.clear()
+    back = BG.on_return(H, A, H.now())
+    activate(H, A)
+    t_in = H.now()
+    with Frozen():
+        HS.run(H, hive, 40.0, dt=1.0, world_dt=0)
+    BG.flush(H, hive, H.now())
+    sr = Bx.LOG.get(A, ())
+    nobody = BG.on_return(H, "nobody", H.now())
+    H.s.npcs.active.pop(A, None)
+    check(back is True and spans_ok(sr, t_w, t_in, X["id"]) and not nobody,
+          "B4c: on_return - her place last worked 15 s before she came in: its work on her brought up to that moment "
+          "(%s), nothing while the world has her; someone held nowhere: %r" % (fmt_spans(sr, t_w), nobody))
+
+
 # ====================================================================== MSG the moves message (audit 2 #5)
 @guarded
 def sec_msg():
@@ -1155,7 +1234,7 @@ def main():
     print("\nALL OK")
 
 
-SECTIONS = (sec_b1, sec_b2, sec_eq, sec_b3, sec_b4, sec_msg, sec_reload, sec_d6, sec_b6, sec_b6_three)
+SECTIONS = (sec_b1, sec_b2, sec_eq, sec_b3, sec_b4, sec_clocks, sec_msg, sec_reload, sec_d6, sec_b6, sec_b6_three)
 
 if __name__ == "__main__":
     main()
