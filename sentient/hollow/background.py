@@ -5,15 +5,18 @@ A far or remote hive runs the SAME rules as a near one, in closed form.  Every d
 since it was last worked (dev["wt"]), every occupant out of the world over the time since her own clock last moved,
 the ledger settles over the beat's dtc (economy.settle), and a move out of the world takes the time its legs take.
 So a hive the player comes back to has lived its days - its stocks, its machines, the women's bodies and their moves -
-and nothing is frozen or faked.  The tiers change how often and how much at once, never what happens
-(tests/test_hollow_background.py runs one hive near, far and remote over a game day and compares them).  The care
-rules are the ledger's and the kinds' own (care first, the lumen care reserve, the kinds' stops, the vital floor):
-they hold at every step size.  Nothing here touches a body except through a kind's own bg hook.
+and nothing is frozen or faked.  The tiers change how often and how much at once, not what happens: the suite runs
+one hive near, far and remote and compares them along the day and over the design's 3-day B-EQ horizon.  That holds
+at the cadences the tiers are run at (EVERY: the remote tier at the far cadence), not yet at ECONOMY 9.1's 120 s
+remote beat nor in one-day steps, where the ledger's per-beat rules act late - the care rules included (the wards'
+women left in unfed care devices on a failed deck past D3's 1 gh): EVERY's note, and the suite's expected failures,
+which name the owner of the fix (WP-05/closer).  Nothing here touches a body except through a kind's own bg hook.
 
     tier(H, hive)           "near" | "far" | "remote" (9.1): the player within the hive's bounds + NEAR_PAD blocks
                             (horizontally), within FAR_R blocks of them, or beyond
-    every(t), due(H, hive, now, last)    the beat's cadence of a tier (EVERY; beat2's Cantor then decides every
-                            CANTOR_AT clock s) / whether a beat is due (the manager's loop, WP-30)
+    every(t), due(H, hive, now, last)    the beat's cadence of a tier (EVERY - ECONOMY 9.1's EVERY_DESIGN but the remote
+                            tier at the far cadence; beat2's Cantor then decides every CANTOR_AT clock s) / whether a
+                            beat is due (the manager's loop, WP-30)
     ambient_on(H, hive), social_mode(H, hive)   9.1's switches: the ambient record near only; social life "full"
                             near, "bg" far, "off" remote (rumours and plans frozen) - for ambient.py, social.py (WP-24)
     cursor(H, hive, dtc, now)   the beat's devices at work (9.2).  First the orders of women who left the world
@@ -54,10 +57,11 @@ Rules that are this module's own (each written down where it is applied):
     CURSOR_FULL - a near beat works ~N/20 devices, a far or remote beat all, and no device waits much over CURSOR_FULL;
   * a device's turn keeps Devices.work's order - the kind's work over the step, then each occupant's bg over it - the
     order the kinds' closed forms are written for (the Cocoon's shell reads her bone at the step's start);
-  * a turn longer than CURSOR_FULL is worked in steps (at most SUB_MAX, none shorter than CURSOR_FULL) when the device
-    holds someone out of the world, so a kind's own decisions on her (the Dynamo's walkers, the loom's pace from her
-    strain) are taken at close to the near granularity on a remote beat too; an empty device or a fixture takes its
-    turn in one step, and a one-day step stays cheap;
+  * a turn longer than CURSOR_FULL is worked in steps (the nearest whole number of CURSOR_FULL in it, at most SUB_MAX:
+    a 30-40 s turn in two steps of 15-20 s, a 120 s turn in three of 40 s) when the device holds someone out of the
+    world, so a kind's own decisions on her (the Dynamo's walkers, the loom's pace from her strain) are taken at close
+    to the near granularity on a long turn too; an empty device or a fixture takes its turn in one step, and a one-day
+    step stays cheap;
   * a device seen for the first time starts its clock at the previous beat (now - dtc) or at its own making (dev["t"]),
     whichever is later: what the stub (every device every beat) gave it;
   * a move lands at the start of the first cursor at or after its ETA with the I/O to do it: her old place and her new
@@ -85,8 +89,17 @@ NEAR_PAD = 60.0                 # near: the player within the hive's bounds + th
 FAR_R = 1000.0                  # far: within this many blocks of them; remote beyond
 HALF0 = 64.0                    # a hive record without bounds: this many blocks round its centre
 TIERS = ("near", "far", "remote")
-EVERY = {"near": 1.0, "far": 20.0, "remote": 120.0}             # clock s between two beats (near: ~1 real s)
-CANTOR_AT = {"near": 30.0, "far": 40.0, "remote": 120.0}        # clock s between two decisions at those cadences
+EVERY_DESIGN = {"near": 1.0, "far": 20.0, "remote": 120.0}      # ECONOMY 9.1's table: clock s between two beats
+# The beats as run.  The remote tier beats at the far cadence - its switches (ambient off, social off) and its I/O
+# budget stay the remote tier's - until the economy's per-beat rules are step-size independent: economy.py settles a
+# beat on the devices' state at its start (2.4 gh of lag at 120 s), lets go of one RELEASE device a beat, frees the
+# care kinds on the next dark beat, and its timers (DARK_GRACE_H 0.25 gh, TRUNK_BACK_H 1 gh, D3's 1 gh) are finer than
+# a 120 s beat.  At 120 s a remote hive is another hive (tests/test_hollow_background.py EQ, D6: 13 of 30 women
+# elsewhere after 3 days, a deck failed; the wards' women held in unfed care devices on failed decks 4.8 gh after the
+# reserve ran short, against D3's 1 gh) - WP-05/closer's to fix; then EVERY["remote"] = EVERY_DESIGN["remote"] (the
+# suite's expected failures turn XPASS).  The cost of the far cadence is a far beat every 20 clock s.
+EVERY = {"near": 1.0, "far": 20.0, "remote": 20.0}              # clock s between two beats (near: ~1 real s)
+CANTOR_AT = {"near": 30.0, "far": 40.0, "remote": 40.0}         # clock s between two decisions at those cadences
 CURSOR_FULL = 20.0              # clock s: every device worked at least this often (9.2)
 SUB_MAX = 3                     # a longer turn of a device holding someone is worked in at most this many steps of
                                 # >= CURSOR_FULL (a remote beat: 3 x 40 s - as close to the near beat as 6 x 20 s on the
@@ -322,8 +335,8 @@ def _due(hive, now):
 
 
 def work_one(H, hive, dev, now, stop=None):
-    """One device's turn (Devices.work's body): over the time since dev["wt"] - in SUB_MAX steps at most, none shorter
-    than CURSOR_FULL - the kind's work over each step, then for every occupant out of the world her kind's bg over it
+    """One device's turn (Devices.work's body): over the time since dev["wt"] - in the nearest whole number of
+    CURSOR_FULL steps, at most SUB_MAX - the kind's work over each step, then for every occupant out of the world her kind's bg over it
     (from her own clock where it stands elsewhere, and only up to her ETA when her move is due: `stop`, {nid: eta}).  A
     dead woman's place is freed first; a failing one in a place of recovery is mended through the I/O queue.  Returns
     True when the device was worked."""
