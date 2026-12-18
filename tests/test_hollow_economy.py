@@ -98,6 +98,8 @@ STANDINS = {
     "sx_heavy": dict(slots=2, deck=(1,), shed=4, draw=0.15),            # (a heavy powered holder: a deck soon starved)
     "sx_bellows": dict(slots=1, deck=(2,), shed=3, draw=0.005, makes={"ichor": 35.0}, eats={"water": 0.04}, heat=0.005,
                        mult=("rhythm", "perfusion", "anatomy")),
+    "sx_climb": dict(slots=2, deck=(3,), shed=4, draw=0.005, makes={"torque": 0.15}, mult=("rhythm", "tone", "grip"),
+                     doctrine={"wants": {"labor": 1.3}, "gate": None}),     # (a labour line: the labor doctrine wants it)
 }
 COMFORT_STANDINS = ("sx_ward", "sx_orchard")     # (the Shelf Ward's and the Orchard's stand-ins: comfort kinds, 2.6)
 _COMFORT0 = []
@@ -268,6 +270,24 @@ def sec_e2():
           "E2 RELEASE: one device a beat, lowest shed first - %s - the berth (care) holds" % [o[-1:] for o in order[:3]])
     check(any(fr2["occ"]) and any(org2["occ"]) and any(loom3["occ"]),
           "E2 RELEASE: only that deck lets go (deck 2's frame and organ, deck 3's loom held)")
+    # RELEASE goes by the kind's own shed: a doctrine's WANTS kind of shed 4 is let go too, last within its band (2.5:
+    # "they shed last within their band") - never working on through the brown-out
+    H2, hive2, d2 = hive_with([("sx_gen", 3, 0), ("sx_climb", 3, 2), ("sx_heavy", 3, 2), ("frame", 3, 1)], lumen=0)
+    KS.SPECS["sx_gen"]["makes"]["power"] = 0.0
+    ECO._ROWS.clear()
+    pw2 = hive2["eco"]["power"]
+    pw2["bank"][2] = 0.12
+    order2 = []
+    for i in range(4):
+        H2.s.clock.t += 1.0
+        ECO.settle(H2, hive2, 1.0, H2.now())
+        order2.append([x["kind"] for x in (d2[3], d2[2], d2[1]) if not any(x["occ"])])
+    KS.SPECS["sx_gen"]["makes"]["power"] = 0.4
+    ECO._ROWS.clear()
+    check(pw2["band"][2] == "release" and ECO.eff_shed(hive2, ECO.row("sx_climb")) == 5
+          and order2[:3] == [["frame"], ["frame", "sx_heavy"], ["frame", "sx_heavy", "sx_climb"]],
+          "E2 RELEASE in a labor hive: the frame (3), then the shed-4 kinds - the labour line the doctrine wants last "
+          "(%s)" % order2[:3])
     # FAILED: that deck only; its powered holders let go, the care kinds kept (the reserve)
     hive["lumen"] = 20
     at(0.04, 1)

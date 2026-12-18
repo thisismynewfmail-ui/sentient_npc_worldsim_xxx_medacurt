@@ -333,7 +333,8 @@ def powered(sp):
 
 
 def eff_shed(hive, sp):
-    """The kind's shed band, one higher for the doctrine's own WANTS kinds (2.5); None: never shed."""
+    """The kind's shed band, one higher for the doctrine's own WANTS kinds (2.5: SHED idles shed <= 2 "plus the
+    doctrine's adjustment"); None: never shed.  RELEASE goes by the kind's own shed instead (_release_one)."""
     s = sp["shed"]
     if s is None:
         return None
@@ -1141,21 +1142,24 @@ def _release_deck(H, hive, d, care_too):
 
 
 def _release_one(H, hive, d, now, occ=None):
-    """RELEASE (2.5, 2.5.2): one device of deck d a beat lets its women go - the lowest shed first (shed <= 4; the care
-    kinds, the spring-held and the kinds that need no power hold); within a band the device whose women are nearest
-    their own exit (the earliest session end, ah.end_t) first, then the one whose woman came latest."""
+    """RELEASE (2.5, 2.5.2): one device of deck d a beat lets its women go - by the kind's own shed, the lowest first
+    (shed <= 4; the care kinds, the spring-held and the kinds that need no power hold).  The doctrine's own WANTS kinds
+    "shed last within their band": the doctrine orders the band, it never keeps a kind's women working through a
+    brown-out.  Then the device whose women are nearest their own exit (the earliest session end, ah.end_t) first,
+    then the one whose woman came latest."""
     occ = occ if occ is not None else occupancy(H, hive)
     best = None
     for dev, sp in _devs(hive):
         if deck_index(dev) != d or not sp["holds"] or not sp["needs_power"] or sp["care"]:
             continue
-        es = eff_shed(hive, sp)
-        if es is None or es > 4 or not any(dev.get("occ") or ()):
+        s = sp["shed"]
+        if s is None or s > 4 or not any(dev.get("occ") or ()):
             continue
+        wants = 1 if (eff_shed(hive, sp) or 0) > s else 0
         lst = occ.get(dev["id"]) or ()
         ends = [_fin((o["ah"] or {}).get("end_t"), 1e18) for o in lst]
         came = [_fin((o["ah"] or {}).get("t"), 0.0) for o in lst]
-        key = (es, min(ends or [1e18]), -max(came or [0.0]), str(dev.get("id")))
+        key = (s, wants, min(ends or [1e18]), -max(came or [0.0]), str(dev.get("id")))
         if best is None or key < best[0]:
             best = (key, dev)
     if best is None or H is None or getattr(H, "devices", None) is None:
