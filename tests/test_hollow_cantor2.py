@@ -21,7 +21,8 @@ snapshots by hand (tests/data/registry47_model.json gives the 47 kinds) and call
   * audit 3.4: the compiled gates equal kindspec.test on seeded rules and women;
   * determinism (the same seed and snapshot, any order, the same moves; the global random untouched; no wall clock);
   * A12 a decision at 60 women x 47 kinds within 3 ms on the worst case - every weighed woman through her gates, 24
-        moves, without and with a Somnarium (the median of 5 rounds' medians, CPU time; wall time shown).
+        moves, without and with a Somnarium, their rounds interleaved (the median of 7 rounds' medians, CPU time; wall
+        time shown).
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_cantor2.py [--pure] [seed]
 """
@@ -1420,18 +1421,24 @@ def _worst_snap(seed, somnarium=False):
 
 
 @guarded
-def a12_cost(reps=12, rounds=5):
+def a12_cost(reps=8, rounds=7):
     """A12 on the model: a decision at 60 candidates x 47 kinds within 3 ms on the worst case (_worst_snap: every
     weighed woman passes, 24 moves), without and with a Somnarium.  A round is 5 snapshots x reps decisions, each timed
-    on its own (CPU time: the decision's own cost; wall time beside it); the box is shared, so a case is judged on the
-    median of its rounds' medians - a burst of other work slows a round, never the decision.  Every round is printed."""
-    for label, som in (("no Somnarium", False), ("a Somnarium", True)):
-        snaps = [_worst_snap(s, som) for s in range(5)]
+    on its own (CPU time: the decision's own cost; wall time beside it).  The box is shared: the two cases' rounds are
+    interleaved, so each case's rounds span the whole measurement, and a case is judged on the median of its rounds'
+    medians - a burst of other work shorter than half the span slows a minority of a case's rounds, never the decision
+    itself.  Every round is printed."""
+    cases = [("no Somnarium", [_worst_snap(s, False) for s in range(5)]),
+             ("a Somnarium", [_worst_snap(s, True) for s in range(5)])]
+    for label, snaps in cases:
         for s in snaps:
             run(s)                                     # (the plan compiled once, as the Cantor's first decision)
-        kinds = len(A.plan_of(MODEL).order)
-        meds, walls, moves, weighed = [], [], [], []
-        for rnd in range(rounds):
+    kinds = len(A.plan_of(MODEL).order)
+    meds = {label: [] for label, _ in cases}
+    walls = {label: [] for label, _ in cases}
+    moves = {label: [] for label, _ in cases}
+    for rnd in range(rounds):
+        for label, snaps in cases:
             cpu, wall = [], []
             for rep in range(reps):
                 for s in snaps:
@@ -1440,23 +1447,25 @@ def a12_cost(reps=12, rounds=5):
                     mv = A.allocate(s, NOW, rng)
                     cpu.append((time.process_time() - c0) * 1000.0)
                     wall.append((time.perf_counter() - w0) * 1000.0)
-                    moves.append(len(mv))
-            meds.append(statistics.median(cpu))
-            walls.append(statistics.median(wall))
+                    moves[label].append(len(mv))
+            meds[label].append(statistics.median(cpu))
+            walls[label].append(statistics.median(wall))
             cpu.sort()
             print("     A12 %s round %d: %d decisions; CPU ms median %.3f p90 %.3f; wall ms median %.3f"
-                  % (label, rnd + 1, len(cpu), meds[-1], cpu[int(len(cpu) * 0.9)], walls[-1]))
+                  % (label, rnd + 1, len(cpu), meds[label][-1], cpu[int(len(cpu) * 0.9)], walls[label][-1]))
+    plan = A.plan_of(MODEL)
+    for label, snaps in cases:
         D = A._Decision(snaps[0], NOW, random.Random(0))
         N = A._Need(D, A.top_candidates(D))
-        passing = [k for k in A.plan_of(MODEL).order if A.plan_of(MODEL).kinds[k].wantable and N.gate_mask(
-            A.plan_of(MODEL).kinds[k])[0]]
-        cmed = statistics.median(meds)
-        check(kinds == 47 and N.n == 60 and statistics.median(moves) >= 20 and len(passing) >= 20,
+        passing = [k for k in plan.order if plan.kinds[k].wantable and N.gate_mask(plan.kinds[k])[0]]
+        cmed = statistics.median(meds[label])
+        check(kinds == 47 and N.n == 60 and statistics.median(moves[label]) >= 20 and len(passing) >= 20,
               "A12 the worst case (%s): 47 kinds, 60 women weighed, %d kinds with women through their gates, %d moves "
-              "a decision" % (label, len(passing), statistics.median(moves)))
+              "a decision" % (label, len(passing), statistics.median(moves[label])))
         check(cmed <= A12_MS, "A12 a decision at 60 candidates x 47 kinds (%s): %.3f ms <= %.1f ms (the median of %d "
                               "rounds' medians: %s; wall %.3f ms)"
-              % (label, cmed, A12_MS, rounds, ", ".join("%.3f" % m for m in meds), statistics.median(walls)))
+              % (label, cmed, A12_MS, rounds, ", ".join("%.3f" % m for m in meds[label]),
+                 statistics.median(walls[label])))
 
 
 def main():
