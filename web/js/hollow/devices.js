@@ -153,7 +153,7 @@ const SOUNDING = {
     // a slow wet pulse on each swell of the gland (only while it draws)
     if (!(d.sm.flow > 0.05)) return;
     const beat = Math.floor(d.ph / TAU);
-    if (d._beat === undefined) d._beat = beat;
+    if (d._beat < 0) d._beat = beat;
     if (beat !== d._beat) {
       d._beat = beat;
       au._burst(180, 0.22, 0.09 * k * d.sm.flow, 2, 'lowpass');
@@ -167,7 +167,7 @@ const SOUNDING = {
     if (v.clack >= 1) {
       const n = Math.floor(v.clack);
       v.clack -= n;
-      if (D.time - (d._clackT || 0) > 0.1) {
+      if (D.time - d._clackT > 0.1) {
         d._clackT = D.time;
         au._burst(2300 + Math.random() * 500, 0.035, 0.07 * k, 6);
         au._burst(800, 0.05, 0.05 * k, 3, 'bandpass', 0.012);
@@ -176,7 +176,7 @@ const SOUNDING = {
   },
   cocoon(D, d, au, k, f) {
     // a faint creak of the resin now and then
-    d._creak = (d._creak === undefined ? 3 + Math.random() * 6 : d._creak) - f.dt;
+    d._creak = (d._creak < 0 ? 3 + Math.random() * 6 : d._creak) - f.dt;
     if (d._creak > 0) return;
     d._creak = 5 + Math.random() * 7;
     au._burst(260 + Math.random() * 120, 0.55, 0.035 * k, 9, 'bandpass');
@@ -509,15 +509,16 @@ KIND.cocoon = {
 
 // --- loom: a desk of fused bone and black metal at A+d, graft sleeves over her forearms, tendril-arms above, a tray
 const LOOM_EL = ['elbowL', 'elbowR'];
+const LOOM_TRAY = [[-0.14, -1.27], [-0.06, -1.33], [0.1, -1.28]];   // where the parts she made lie in the tray
 KIND.loom = {
   at: [0, 0.9, -0.5],
   tier: 'standard', batch: true, far: true,
   seats: [[0, 0.625, 0, 0]], pose: 'loom', standin: { on: 'work', off: 'work', night: 'doze', mix: [['sag', 0.15]] },
-  demo: { st: { on: 1 }, occ: 1 }, reads: [],
+  demo: { st: { on: 1, tray: 2 }, occ: 1 }, reads: ['on', 'tray'],
   view: [1.0, 3.3, 0.3, 1.25, 2.3], detail: [0, 1.0, -0.4, 1.7, 1.1, 0.45], cam: [4.0, 1.8, -0.2],
-  beacons: [[0, 0.95, -1.0, 0.35, 'glow'], [0, 0.9, -1.3, 0.3, 'glow']],
+  beacons: [[0, 0.95, -1.0, 0.35, 'glow'], [0, 0.9, -1.3, 0.3, 'glow', (d) => (0.3 + 0.2 * Math.min(3, num(d.st.tray))) * d.glowK]],
   pick: [[-0.52, 0, -1.5, 0.52, 2.1, -0.48]],
-  budget: { draws: 2, drawsFar: 1, tris: 4000 },
+  budget: { draws: 3, drawsFar: 1, tris: 4000 },
   parts(q) {
     const far = q < 1;
     const metal = [], bone = [], chitin = far ? metal : [], flesh = far ? bone : [], glow = [];
@@ -534,16 +535,21 @@ KIND.loom = {
     // the tray where parts drop, and what lies in it
     bone.push(box(0.52, 0.025, 0.24, [0, 0.862, -1.3]));
     for (const [w, d, x, z] of [[0.52, 0.02, 0, -1.19], [0.52, 0.02, 0, -1.41], [0.02, 0.24, -0.25, -1.3], [0.02, 0.24, 0.25, -1.3]]) bone.push(box(w, 0.07, d, [x, 0.89, z]));
-    if (!far) {
-      for (const [x, z] of [[-0.14, -1.27], [-0.06, -1.33], [0.1, -1.28]]) glow.push(cyl(0.018, 0.018, 0.09, 6, [x, 0.895, z], [0, 0.4 + x, Math.PI / 2]));
-      chitin.push(box(0.08, 0.012, 0.06, [0.17, 0.882, -1.33], [0, 0.3, 0]), box(0.07, 0.012, 0.05, [0.03, 0.882, -1.25], [0, -0.5, 0]));
-    }
+    if (!far) chitin.push(box(0.08, 0.012, 0.06, [0.17, 0.882, -1.33], [0, 0.3, 0]), box(0.07, 0.012, 0.05, [0.03, 0.882, -1.25], [0, -0.5, 0]));
     // the crown cable's socket
     chitin.push(cyl(0.045, 0.06, 0.1, 10, [0, 0.9, -1.0]));
     if (!far) glow.push(torus(0.04, 0.008, [0, 0.952, -1.0], [Math.PI / 2, 0, 0], 5, 14));
     return { base: { metal, bone, chitin, flesh, glow } };
   },
   build(D, dev, v) {
+    // what she has made lies in the tray, glowing faintly (st.tray: how many parts are in it, three shown at most)
+    const near = D._nearGroup(v, v.grp);
+    v.trayDv = { uColor: dev.u.uGlowC, uI: 0 };
+    v.trayParts = D._inst(D.S.g.rod, D.S.m.glow, v.trayDv, 3, near);
+    const M = D._m, q = D._q, sc = D._v[5].set(1, 1, 1);
+    LOOM_TRAY.forEach(([x, z], i) => { q.setFromEuler(D._e.set(0, 0.4 + x, Math.PI / 2)); v.trayParts.setMatrixAt(i, M.compose(D._v[0].set(x, 0.895, z), q, sc)); });
+    v.trayParts.instanceMatrix.needsUpdate = true;
+    v.trayParts.count = 0;
     // sleeves (2), their tendrils into the desk (6), the arms (3 x 5 segments) and their claws (3): one draw
     v.ten = D._inst(D.S.g.unitCyl, D.S.m.sinew, dev.u, 26, v.att);
     v.bend = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
@@ -552,6 +558,8 @@ KIND.loom = {
   },
   frame(D, dev, v, f) {
     const e = f.occ[0];
+    v.trayParts.count = clamp(Math.floor(num(dev.st.tray)), 0, 3);
+    v.trayDv.uI = glowTo(v.trayDv.uI, 0.7 * dev.glowK);
     v.ten.visible = f.full;
     if (!f.full) return;
     const m = D._model(e), M = D._m;
@@ -816,7 +824,7 @@ function cradleBedGeo(q = 1) {
 }
 // the canopy over the head end: a cap of a sphere (centre CAN_C, radius CAN_R) from its crown down to CAN_T rad, over the
 // head-end half only - it never reaches below 0.2 m over her highest point, and leaves both sides open
-const CAN_C = [-0.72, -3.42, -0.22], CAN_R = 0.86, CAN_T = 0.95;
+const CAN_C = [-0.72, -3.34, -0.22], CAN_R = 0.86, CAN_T = 0.85;
 function canopyGeo(q = 1) {
   const g = new THREE.SphereGeometry(CAN_R, Math.max(8, Math.round(22 * q)), Math.max(4, Math.round(9 * q)), -Math.PI / 2, Math.PI, 0, CAN_T);
   g.translate(CAN_C[0], CAN_C[1], CAN_C[2]);
@@ -1024,7 +1032,7 @@ KIND.dynamo = {
   low: -3.3,
   tier: 'hero', far: true,
   seats: [[-0.9, -3, 0, 0], [0, -3, 0, 0], [0.9, -3, 0, 0]], pose: 'wheel', standin: { on: 'walk', off: 'sag', night: 'walk', mix: [['endure', 0.15]] },
-  demo: { st: { spin: 0.6, n: 3 }, occ: 3 }, reads: ['spin', 'n'],
+  demo: { st: { spin: 0.6, n: 3 }, occ: 3 }, reads: ['spin', 'n', 'jam'],
   view: [-0.8, 11.5, 0.08, 0.55, 2.2], detail: [0, 0.2, 0, 3.4, 0.85, 0.12], cam: [12, 2.5, -0.05],
   beacons: [[0.75, 0.5, 0, 0.6, 'glow', (d) => (0.2 + 0.8 * (d.vis ? d.vis.act || 0 : 0)) * d.glowK], [-0.75, 0.5, 0, 0.6, 'glow', (d) => (0.2 + 0.8 * (d.vis ? d.vis.act || 0 : 0)) * d.glowK],
     [0, -2.9, 0, 0.9, 'glow', (d) => 0.25 * d.glowK]],
@@ -1079,6 +1087,7 @@ KIND.dynamo = {
     v.arcT = [0.99, 0.74, 0.49, 0.24];
     v.arcPath = [0, 1, 2, 3].map(() => Array.from({ length: 9 }, () => new THREE.Vector3()));
     v.arcNew = [true, true, true, true];
+    v.arcK = new Float32Array([1, 1, 1, 1]);
     v.arcP0 = new THREE.Vector3(); v.arcP1 = new THREE.Vector3();
     v.angle = 0;
     v.clack = 0;
@@ -1092,13 +1101,14 @@ KIND.dynamo = {
     v.angle = (v.angle + d) % (TAU * 1000);
     v.wheel.rotation.x = -(v.angle % TAU);                                 // (its bottom runs back under the walkers)
     v.clack = Math.min(4, v.clack + Math.abs(d) * 16 / TAU);              // sixteen ratchet teeth a turn (the sound's)
-    v.act = toward(v.act, clamp(Math.abs(sm.spin) / 0.6) * dev.glowK * (1 - 0.7 * sm.kick), 0.05);   // (smoothed: the arcs never jump with the power)
+    const jam = st.jam ? 0.12 : 1;                                          // (jammed: the arcs die down to a weak crackle)
+    v.act = toward(v.act, Math.max(clamp(Math.abs(sm.spin) / 0.6), st.jam ? 0.3 : 0) * jam * dev.glowK * (1 - 0.7 * sm.kick), 0.05);   // (smoothed: never a jump)
     const act = v.act;
     v.membDv.uInner = glowTo(v.membDv.uInner, 0.08 * act);
     v.arcs.visible = f.full;
     if (!f.full) return;
     const M = D._m, col = D._col;
-    const arcsOn = Math.round(4 * Math.min(1, dev.look.sparksK));
+    const arcsOn = 4 * Math.min(1, dev.look.sparksK);                       // (the Looks' spark density: arcs ramped in and out)
     let n = 0;
     for (let a = 0; a < 4; a++) {
       v.arcT[a] += f.dt / 0.9;
@@ -1117,8 +1127,8 @@ KIND.dynamo = {
             p0.z + (p1.z - p0.z) * tt + (Math.random() - 0.5) * j));
         }
       }
-      if (a >= arcsOn) continue;
-      const env = Math.sin(v.arcT[a] * Math.PI) ** 2 * (0.3 + 0.7 * act);    // in and out over 0.9 s: smooth
+      v.arcK[a] = toward(v.arcK[a], clamp(arcsOn - a), 0.05);
+      const env = Math.sin(v.arcT[a] * Math.PI) ** 2 * (0.3 + 0.7 * act) * v.arcK[a];   // in and out over 0.9 s: smooth
       const pts = v.arcPath[a];
       for (let i = 0; i < 8; i++) {
         D._spanM(M, pts[i], pts[i + 1], 0.022);
@@ -1484,7 +1494,7 @@ KIND.nexus = {
   at: [0, 0.8, 0],
   tier: 'fixture', far: true,
   seats: [], pose: null,
-  demo: { st: {}, occ: 0 }, reads: [],
+  demo: { st: { glyphs: 0.8 }, occ: 0 }, reads: ['glyphs'],
   view: [0.9, 5.2, 0.35, 0.55, 2.4], detail: [0, 1.5, 0, 3.0, 0.4, 0.3], cam: [6, 2.4, -0.25],
   beacons: [[0, 1.55, 0, 1.4, 'glow'], [0, 0.3, 0, 1.2, 'glow', (d) => 0.6 * d.glowK]],
   pick: [[-1.52, 0, -1.52, 1.52, 1.72, 1.52]],
@@ -1511,10 +1521,11 @@ KIND.nexus = {
   frame(D, dev, v, f) {
     v.ring.rotation.y = (v.ring.rotation.y + f.dt * 0.12) % TAU;
     v.floor.rotation.y = (v.floor.rotation.y - f.dt * 0.07) % TAU;
+    dev.sm.on += (c01(dev.st.glyphs) - dev.sm.on) * (1 - Math.exp(-f.dt * 1.2));   // (the Cantor speaking for the hive)
     dev.ph = pulsePhase(dev, 0.25, f.dt);
     const k = dev.glowK * DP.pulseWave(dev.ph);
-    v.ringDv.uI = glowTo(v.ringDv.uI, 0.9 * k);
-    v.floorDv.uI = glowTo(v.floorDv.uI, 0.6 * k);
+    v.ringDv.uI = glowTo(v.ringDv.uI, (0.35 + 0.65 * dev.sm.on) * 0.9 * k);
+    v.floorDv.uI = glowTo(v.floorDv.uI, (0.5 + 0.5 * dev.sm.on) * 0.6 * k);
   },
 };
 
@@ -1552,6 +1563,8 @@ export const DEVICE_KINDS = Object.keys(KIND);
 // the tour's tables now live in the kinds)
 export { V1_KINDS };
 
+// the kinds that sound (SOUNDING's keys: every one a kind - the registry-sync test)
+export const soundKinds = () => Object.keys(SOUNDING);
 // a kind's KIND v2 entry itself (the hub's stand-ins, carried holds, crown sockets and service tables read it): read only
 export function kindDef(kind) { return typeof kind === 'string' && has(KIND, kind) ? KIND[kind] : null; }
 
@@ -1751,6 +1764,7 @@ const LIGHT_OFF = [0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 1, 0, 0, -1, 0, 1, 0];    /
 // a value equal to the Looks' default leaves the kind's own palette (the server may send the defaults)
 const LOOK_DEF = { lk_hue: HIVE_GLOW, lk_light: 0.6, lk_pulse: 0.5, lk_haze: 0.5, lk_membrane: 0.5, lk_vein: '#c0303a', lk_sparks: 0.5, lk_hum: 0.7, lk_hall: 0.5 };
 const HEXRE = /^#[0-9a-fA-F]{6}$/;
+const lookNum = (c, k) => { const x = c[k]; return typeof x === 'number' && Number.isFinite(x) ? x : LOOK_DEF[k]; };
 const bySlot = (a, b) => num(a.last.hold.s) - num(b.last.hold.s);
 void bySlot;
 export class DeviceVisuals {
@@ -1778,10 +1792,9 @@ export class DeviceVisuals {
     this._warm = new Set();            // kinds to merge ahead of need
     this._v = Array.from({ length: 12 }, () => new THREE.Vector3());
     this._q = new THREE.Quaternion(); this._q2 = new THREE.Quaternion(); this._q3 = new THREE.Quaternion();
-    this._m = new THREE.Matrix4(); this._bm = new THREE.Matrix4();
+    this._m = new THREE.Matrix4(); this._bm = new THREE.Matrix4(); this._e = new THREE.Euler();
     this._col = new THREE.Color();
     this._f = { dt0: 0, dt: 0, t: 0, full: true, occ: NONE, cam: null, tier: 0, tend: null };
-    this._loud = []; this._loudPrev = [];
     this._lampDev = new Array(LAMPS).fill(null); this._lampT = 0; this._lampOut = { x: 0, y: 0, z: 0, want: 0, col: null };
     this._halo = { c: null, r: 0, up: null };
     this.sig = { breath: 0, beat: 0, shock: 0 };
@@ -1886,6 +1899,7 @@ export class DeviceVisuals {
     S.g.lips = torus0(0.33, 0.085, [0, 0, 0], [Math.PI / 2, 0, 0], 8, 24);
     S.g.throatDisc = new THREE.CircleGeometry(0.34, 24).rotateX(-Math.PI / 2);
     S.g.ember = new THREE.PlaneGeometry(0.5, 0.5);
+    S.g.rod = cyl0(0.018, 0.018, 0.09, 6, [0, 0, 0]);
     // the panes' and glyphs' cells in texture space: a pane is 1/8 of the atlas; the band wraps three glyph strips round
     const gb = S.g.glyphBand.attributes.uv;
     for (let i = 0; i < gb.count; i++) gb.setXY(i, gb.getX(i) / (TAU * 1.05), gb.getY(i) / 0.3);
@@ -1949,7 +1963,8 @@ export class DeviceVisuals {
       look: { lightK: 1, pulseK: 1, hazeK: 1, membK: 0.5, sparksK: 1, humK: 1, hall: 0.5, hue: null, vein: null, veinC: new THREE.Color() }, lookDirty: true,
       sm: { gem: 0, flow: 0, grow: 0, hum: 0, brk: 0, spin: 0, pods: 0.5, on: 0, mist: 0, kick: 0, pulse: 0, gr: 1, sig: 0 },
       u: { uLL: new THREE.Vector3(0.5, 0.5, 1), uGlowC: hexCol(HIVE_GLOW), uGlowI: 0.35 },
-      ox: 0, oy: 0, oz: 0, yaw: 0, cos: 1, sin: 0, mid: new THREE.Vector3(), _i: this._list.length };
+      ox: 0, oy: 0, oz: 0, yaw: 0, cos: 1, sin: 0, mid: new THREE.Vector3(), _i: this._list.length,
+      kv: kind, acc: 0, shown: -1, patch: null, patchT: 0, snd: null, _beat: -1, _creak: -1, _clackT: 0 };
     this._place(dev);
     this._bkey(dev);
     this.devs.set(key, dev);
@@ -2109,16 +2124,15 @@ export class DeviceVisuals {
   // the Looks (LOOKS_COMMON): what the player sees and hears of a device, from its cfg (in place: nothing made)
   _looks(dev) {
     const c = dev.cfg || {}, L = dev.look;
-    const nv = (k) => { const x = c[k]; return typeof x === 'number' && Number.isFinite(x) ? x : LOOK_DEF[k]; };
     const hue = typeof c.lk_hue === 'string' && HEXRE.test(c.lk_hue) && c.lk_hue.toLowerCase() !== LOOK_DEF.lk_hue ? c.lk_hue : (typeof c.glow === 'string' && HEXRE.test(c.glow) ? c.glow : HIVE_GLOW);
     if (hue !== L.hue) { L.hue = hue; setHex(dev.u.uGlowC, hue); }
-    L.lightK = 0.4 + clamp(nv('lk_light'));                              // 0.6 (the default) -> 1
-    L.pulseK = clamp(nv('lk_pulse'), 0, 2) / 0.5;                         // the pulse rates scaled (kinds cap them at 2 Hz)
-    L.hazeK = Math.min(1, 2 * clamp(nv('lk_haze')));                     // never more than the device's own
-    L.membK = clamp(nv('lk_membrane'));
-    L.sparksK = 2 * clamp(nv('lk_sparks'));
-    L.humK = Math.min(1.3, clamp(nv('lk_hum')) / 0.7);
-    L.hall = clamp(nv('lk_hall'));
+    L.lightK = 0.4 + clamp(lookNum(c, 'lk_light'));                              // 0.6 (the default) -> 1
+    L.pulseK = clamp(lookNum(c, 'lk_pulse'), 0, 2) / 0.5;                         // the pulse rates scaled (kinds cap them at 2 Hz)
+    L.hazeK = Math.min(1, 2 * clamp(lookNum(c, 'lk_haze')));                     // never more than the device's own
+    L.membK = clamp(lookNum(c, 'lk_membrane'));
+    L.sparksK = 2 * clamp(lookNum(c, 'lk_sparks'));
+    L.humK = Math.min(1.3, clamp(lookNum(c, 'lk_hum')) / 0.7);
+    L.hall = clamp(lookNum(c, 'lk_hall'));
     const vein = typeof c.lk_vein === 'string' && HEXRE.test(c.lk_vein) && c.lk_vein.toLowerCase() !== LOOK_DEF.lk_vein ? c.lk_vein : null;
     if (vein !== L.vein) { L.vein = vein; if (vein) setHex(L.veinC, vein); }
     dev.lookDirty = true;
@@ -2333,7 +2347,9 @@ export class DeviceVisuals {
     if (!(e._hk && e._hx === x && e._hy === y && e._hz === z && e._hm === map)) { e._hk = x + ',' + y + ',' + z; e._hx = x; e._hy = y; e._hz = z; e._hm = map; }
     let list = map.get(e._hk);
     if (!list) { list = []; list.f = -1; map.set(e._hk, list); }
-    if (list.f !== this.frameN) { list.f = this.frameN; list.length = 0; }
+    // (a list's first entry this frame: set, never truncated to nothing - an emptied array lets go of its storage, and
+    // the next push would make it again)
+    if (list.f !== this.frameN) { list.f = this.frameN; list[0] = e; if (list.length !== 1) list.length = 1; return; }
     // (in slot order, by insertion: nothing sorted, nothing made)
     let i = list.length;
     list.push(e);
@@ -2437,6 +2453,7 @@ export class DeviceVisuals {
   _builds(f) {
     const bq = this._bq;
     let n = 0, made = 0;
+    this._coldBuilt = false;
     const t0 = bq.length ? now() : 0;
     while (bq.length && n < BUILD_N) {
       let bi = 0;
@@ -2449,11 +2466,13 @@ export class DeviceVisuals {
       this._buildVis(dev);
       made++;
       n += cold ? 2 : 1;
+      if (cold) this._coldBuilt = true;
       if (now() - t0 > BUILD_MS) break;
     }
     this.stats.frameBuilds = made;
     this.stats.builds += made;
-    if (this._warm.size && f.dt0 < FAST_DT && made === 0) {
+    // (one merge ahead of need on every fast frame, besides a cold build's own)
+    if (this._warm.size && f.dt0 < FAST_DT) {
       let best = null, bt = -1;
       for (const k of this._warm) { const tr = KIND[k]._budget.tris; if (tr > bt) { bt = tr; best = k; } }
       if (best) { try { this._mergeKind(best); } catch (err) { this._warm.delete(best); this._fail('merge ' + best, err); } }
@@ -2483,12 +2502,12 @@ export class DeviceVisuals {
       v.att.visible = false;
       if (dev.bat) dev.bat.remove(dev);
       if (this.standins && this.standins.hide) this.standins.hide(this, dev);
-      v.shown = -1;
+      dev.shown = -1;
       return;
     }
     const full = tier === 0;
-    if (v.shown !== tier) {
-      v.shown = tier;
+    if (dev.shown !== tier) {
+      dev.shown = tier;
       for (let i = 0; i < v.nears.length; i++) v.nears[i].visible = full;
       this._applyStatics(dev, v);
     }
@@ -2511,10 +2530,10 @@ export class DeviceVisuals {
     if (K.batch) this._batchRow(dev, v, tier);
     // the frame: far ones every third frame (with the time gone by); broken: frozen where it stopped; growing: not before
     // it is nearly grown
-    v.acc += f.dt0;
+    dev.acc += f.dt0;
     if (dev.st.broken || dev.sm.gr < 0.95 || (!full && (this.frameN + (dev.seed & 3)) % 3)) { if (dev.bat) dev.bat.set(dev); return; }
-    f.dt = Math.min(0.3, v.acc) * (fault ? 0.55 + 0.45 * flick(this.time * 0.5, dev.seed) : 1);
-    v.acc = 0;
+    f.dt = Math.min(0.3, dev.acc) * (fault ? 0.55 + 0.45 * flick(this.time * 0.5, dev.seed) : 1);
+    dev.acc = 0;
     f.full = full;
     f.tier = tier;
     f.occ = this._occOf(dev.key);
@@ -2530,7 +2549,7 @@ export class DeviceVisuals {
   // the static parts at the tier's quality (the far part in L1, if the kind has one: a material it lacks is not drawn)
   // and the batched part hidden while the batch draws it
   _applyStatics(dev, v) {
-    const far = v.shown === 1 && dev.K.far, kg = this._kg(dev.kind), kf = this._kgeoFar[dev.kind] || kg;
+    const far = dev.shown === 1 && dev.K.far, kg = this._kg(dev.kind), kf = this._kgeoFar[dev.kind] || kg;
     for (let i = 0; i < v.statics.length; i++) {
       const s = v.statics[i];
       const geo = far ? (kf[s.part] && kf[s.part][s.mat]) : (kg[s.part] && kg[s.part][s.mat]);
@@ -2584,7 +2603,8 @@ export class DeviceVisuals {
     const att = new THREE.Group();                                        // (in world space: what follows the occupant's joints)
     att.name = 'hdev-att ' + dev.key;
     this.group.add(att);
-    const v = dev.vis = { grp: g, att, own: [], statics: [], nears: [], membs: [], acc: 0, shown: -1, gdv: { uColor: dev.u.uGlowC, uI: 0 }, ember: null, emberDv: null };
+    const v = dev.vis = { grp: g, att, own: [], statics: [], nears: [], membs: [], gdv: { uColor: dev.u.uGlowC, uI: 0 }, ember: null, emberDv: null };
+    dev.acc = 0; dev.shown = -1;
     this._light(dev);
     this._own = v.own;                                                    // (what is made now is this device's own)
     try {
@@ -2961,48 +2981,58 @@ export class DeviceVisuals {
   // wobbles as it breaks), a gland's slow wet pulse, the wheel's bone ratchet, a cocoon's creak. Chosen every quarter
   // second in fixed arrays (nothing made); a device that drops out is stopped and its nodes let go.
   _sounds(f, cam) {
-    const au = this.game.audio, L = this._list, loud = this._loud, prev = this._loudPrev;
+    const au = this.game.audio, L = this._list;
+    if (!this._loudA) { this._loudA = new Array(SOUNDS + LANDMARKS).fill(null); this._prevA = new Array(SOUNDS + LANDMARKS).fill(null); this._nearA = new Array(SOUNDS).fill(null);
+      this._nearD = new Array(SOUNDS).fill(0); this._lmA = new Array(LANDMARKS).fill(null); this._lmD = new Array(LANDMARKS).fill(0); this._loudN = 0; }
+    const loud = this._loudA, prev = this._prevA;
     if (!au || !au.ctx || !au.master) {
-      if (loud.length) { for (let i = 0; i < loud.length; i++) this._stopSound(loud[i]); loud.length = 0; }
+      for (let i = 0; i < this._loudN; i++) { this._stopSound(loud[i]); loud[i] = null; }
+      this._loudN = 0;
       return;
     }
     this._sndT -= f.dt;
     if (this._sndT <= 0) {
       this._sndT = 0.25;
-      prev.length = 0;
-      for (let i = 0; i < loud.length; i++) prev.push(loud[i]);
-      const near = this._near || (this._near = []), nd = this._nearD || (this._nearD = []), lm = this._lm || (this._lm = []), ld = this._lmD || (this._lmD = []);
-      near.length = nd.length = lm.length = ld.length = 0;
+      const pn = this._loudN;
+      for (let i = 0; i < pn; i++) prev[i] = loud[i];
+      const near = this._nearA, nd = this._nearD, lm = this._lmA, ld = this._lmD;
+      let nn = 0, nl = 0;
       for (let i = 0; i < L.length; i++) {
         const d = L[i];
         if (!d.vis || !d.see || !has(SOUNDING, d.kind)) continue;
         const so = d.K.sound, r = so && Number.isFinite(so.r) ? so.r : SOUND_R;
         if (!(d.dist < r)) continue;
-        const A = so && so.landmark ? lm : near, AD = so && so.landmark ? ld : nd, cap = so && so.landmark ? LANDMARKS : SOUNDS;
-        if (A.length === cap && AD[cap - 1] <= d.dist) continue;
-        let j = A.length < cap ? A.length : cap - 1;
+        const isL = !!(so && so.landmark), A = isL ? lm : near, AD = isL ? ld : nd, cap = isL ? LANDMARKS : SOUNDS, n = isL ? nl : nn;
+        if (n === cap && AD[cap - 1] <= d.dist) continue;
+        let j = n < cap ? n : cap - 1;
         while (j > 0 && AD[j - 1] > d.dist) { A[j] = A[j - 1]; AD[j] = AD[j - 1]; j--; }
         A[j] = d; AD[j] = d.dist;
+        if (n < cap) { if (isL) nl++; else nn++; }
       }
-      loud.length = 0;
-      for (let i = 0; i < near.length; i++) loud.push(near[i]);
-      for (let i = 0; i < lm.length; i++) loud.push(lm[i]);
-      for (let i = 0; i < prev.length; i++) {
+      let w = 0;
+      for (let i = 0; i < nn; i++) loud[w++] = near[i];
+      for (let i = 0; i < nl; i++) loud[w++] = lm[i];
+      for (let i = w; i < loud.length; i++) loud[i] = null;
+      this._loudN = w;
+      for (let i = 0; i < pn; i++) {
         const d = prev[i];
         let kept = false;
-        for (let k = 0; k < loud.length; k++) if (loud[k] === d) { kept = true; break; }
-        if (!kept) this._stopSound(d);
+        for (let k = 0; k < w; k++) if (loud[k] === d) { kept = true; break; }
+        if (!kept && d) this._stopSound(d);
+        prev[i] = null;
       }
     }
     const vol = au.vol && Number.isFinite(au.vol.effects) ? au.vol.effects : 0.8;
-    for (let i = 0; i < loud.length; i++) {
+    for (let i = 0; i < this._loudN; i++) {
       const d = loud[i];
-      if (!d.vis || this.devs.get(d.key) !== d) continue;
+      if (!d || !d.vis || this.devs.get(d.key) !== d) continue;
       const so = d.K.sound, r = so && Number.isFinite(so.r) ? so.r : SOUND_R;
       const k = clamp(1 - d.dist / r) * vol * (0.3 + 0.7 * d.pw) * d.look.humK;
       SOUNDING[d.kind](this, d, au, k, f);
     }
   }
+  // the devices sounding now (the tests read it)
+  get _loud() { return (this._loudA || NONE).slice(0, this._loudN || 0); }
 
   _stopSound(dev) {
     const s = dev.snd;
