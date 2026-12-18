@@ -1,9 +1,11 @@
 """ASCII plans of a v2 hive, one per deck and walking level (docs/factory-design/design/layout.md, Appendix A's legend).
 
-    PYTHONDONTWRITEBYTECODE=1 python3 -B tools/hive_plans.py SIZE [DOCTRINE] [SEED] [--full] > /some/path/plans.txt
+    PYTHONDONTWRITEBYTECODE=1 python3 -B tools/hive_plans.py SIZE [DOCTRINE] [SEED] [--full] [--out <path>]
 
-Prints to stdout (never into the repository).  SIZE small | medium | large; DOCTRINE harvest (default) | labor | archive |
-transport | choir; SEED 1234 (default).  The plan is drawn as stamped today (the old kinds' devices; every other planned
+Prints to stdout, or with --out writes the file there (a directory: plans_<size>_<doctrine>_<seed>.txt in it).  A path
+inside the repository - or inside any git working tree above it - is refused (exit 2): tool output never goes into it
+(the factory plan, 5.4).  SIZE small | medium | large; DOCTRINE harvest (default) | labor | archive | transport | choir;
+SEED 1234 (default).  The plan is drawn as stamped today (the old kinds' devices; every other planned
 placement an empty bay) or, with --full, with every built device (the new kinds by stand-ins).  Local coordinates before
 the hive's rotation: x across (a | on the ruler every 10), z down (the gate's side at the top).
 
@@ -16,7 +18,8 @@ import collections
 import os
 import sys
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
 
 from sentient.ai import nav                                    # noqa: E402
 from sentient.hollow import hive_gen2 as G2                    # noqa: E402
@@ -89,12 +92,55 @@ def deck_lines(plan, world, R, feet, x0, x1, z0, z1, cells, upper=7):
     return out
 
 
-def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+def inside(path, root):
+    """Is `path` (or would it be, once written) inside `root`?  Both resolved through symlinks."""
+    p = os.path.realpath(os.path.abspath(path))
+    r = os.path.realpath(os.path.abspath(root))
+    try:
+        return os.path.commonpath([p, r]) == r
+    except ValueError:
+        return False
+
+
+def repository_of(path):
+    """The git working tree `path` is (or would be) inside: this repository, or the nearest directory above it that holds
+    a .git (a checkout, a worktree, a clone) - else None."""
+    if inside(path, ROOT):
+        return os.path.realpath(ROOT)
+    d = os.path.realpath(os.path.abspath(path))
+    while True:
+        if os.path.exists(os.path.join(d, ".git")):
+            return d
+        up = os.path.dirname(d)
+        if up == d:
+            return None
+        d = up
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    out = None
+    if "--out" in argv:
+        i = argv.index("--out")
+        if i + 1 >= len(argv):
+            print("hive_plans: --out needs a path")
+            return 2
+        out = argv[i + 1]
+        del argv[i:i + 2]
+    args = [a for a in argv if not a.startswith("--")]
     size = args[0] if args else "medium"
     doctrine = args[1] if len(args) > 1 else "harvest"
     seed = int(args[2]) if len(args) > 2 else 1234
-    full = "--full" in sys.argv
+    full = "--full" in argv
+    if out is not None:
+        if os.path.isdir(out) or out.endswith(("/", os.sep)):
+            out = os.path.join(out, "plans_%s_%s_%d.txt" % (size, doctrine, seed))
+        repo = repository_of(out)
+        if repo is not None:
+            print("hive_plans: refused - %s is inside a repository (%s); give a path outside it" % (out, repo))
+            return 2
+    lines = []
+    emit = lines.append if out is not None else print
     plan = G2.build_hive2(seed, doctrine, size)
     cells = G2.overlay(plan, present=(lambda s: not s["id"].startswith("grow:")) if full else None, standins=full)
     g = plan["grid"]
@@ -102,8 +148,8 @@ def main():
     allow = W.in_box((g.x0 + 1, g.x0 + g.nx - 2, g.z0 + 1, g.z0 + g.nz - 2))
     R = W.nav_reach(world, tuple(plan["gate"]["outside"]), allow)
     view = "every device (new kinds by stand-ins)" if full else "as stamped today"
-    print("# %s %s, seed %d, %s: %d devices, %d growth slots, %d walked cells" % (size, doctrine, seed, view,
-                                                                                len(plan["devices"]), len(plan["alcoves"]), len(R)))
+    emit("# %s %s, seed %d, %s: %d devices, %d growth slots, %d walked cells" % (size, doctrine, seed, view,
+                                                                               len(plan["devices"]), len(plan["alcoves"]), len(R)))
     for dk in plan["decks"]:
         feet, hi = dk["feet"], dk["top"]
         xs, zs = [], []
@@ -121,12 +167,19 @@ def main():
                            max(c[2] for c in cs) + 2, len(cs)))
         for (y, ax0, ax1, az0, az1, n) in levels:
             what = "upper level (feet %d, %d walked cells)" % (y, n) if n else "(feet %d)" % y
-            print("=== %s deck %d %s %s: x %d..%d (columns), z %d..%d (rows)" % (size, dk["id"], dk["name"], what, ax0, ax1,
-                                                                                    az0, az1))
-            print("     " + "".join(("|" if x % 10 == 0 else " ") for x in range(ax0, ax1 + 1)))
+            emit("=== %s deck %d %s %s: x %d..%d (columns), z %d..%d (rows)" % (size, dk["id"], dk["name"], what, ax0, ax1,
+                                                                                   az0, az1))
+            emit("     " + "".join(("|" if x % 10 == 0 else " ") for x in range(ax0, ax1 + 1)))
             for z, ln in zip(range(az0, az1 + 1), deck_lines(plan, world, R, y, ax0, ax1, az0, az1, cells)):
-                print("%4d %s" % (z, ln))
-            print()
+                emit("%4d %s" % (z, ln))
+            emit("")
+    if out is not None:
+        d = os.path.dirname(os.path.abspath(out))
+        os.makedirs(d, exist_ok=True)
+        with open(out + ".tmp", "w", encoding="utf-8") as f:
+            f.write("\n".join(lines) + "\n")
+        os.replace(out + ".tmp", out)
+        print("hive_plans: %s %s, seed %d -> %s (%d lines)" % (size, doctrine, seed, out, len(lines)))
     return 0
 
 
