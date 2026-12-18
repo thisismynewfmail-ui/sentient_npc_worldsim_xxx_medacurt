@@ -5,15 +5,22 @@
 // No imports: the panel renderer, the part library, the glyph painter and the Node tests all read it as it is.
 //
 // What is here: the Display Stand's primitives (roundD, num, c01, clamp), the vitals bands and load words (BANDS, band,
-// loadWord), diaOf, hbGdl, pltCount; every kind's load on her (load(kind, x): the panel's toll, 0..1, all 47 kinds) and
-// one projection per kind with a dial (proj(kind, x), projOrrery(x) ...: what a dragged dial would do); IN, the inputs
-// each kind reads (default and range); the rates the kinds' procedures share with their panels (orreryRate, orreryProj,
-// thornTitre, titreCurve, bloomMob, bloomCurve, galvanicQ, galvanicPower, throughput, lungRhythm, lavageAirC, powerF);
-// the one-way dial rule (dialRange, dialTake); fnv1a32 and mulberry32 (util.js strHash and rng, bit for bit); the glyph
-// locks (lockKey, lockPattern, lockOk, pinsOk, timingPhase, timingOk, alignQuality); the glyph script (glyphWord,
-// glyphNum, glyphLine, glyphParts, glyphStrokes, GLYPHS); the cosmetics' cleaning (cleanCos, cosDefault, cosDec) and
-// presetName; the constants (EXPOSURE, PHASE_PERIOD, TIMING_WIN, HOLD_MARGIN, holdOk, GAME_HOUR); FUNCS, the functions
-// a widget source may name as pm:<fn>(...), keyed by their snake_case names.
+// loadWord, LOAD_WORDS, VITALS), diaOf, hbGdl, pltCount; every kind's load on her (load(kind, x): the panel's toll,
+// 0..1, all 47 kinds) and the projection of every kind that holds someone or has a dial (proj(kind, x), projOrrery(x)
+// ...: the toll and what a dragged dial would do); IN, the inputs each kind reads (default and range); NO_EXPOSURE, the
+// seven kinds that hold nobody (load 0 whatever the values; every kind is in PROJ_KINDS or NO_EXPOSURE, the censer in
+// both); the rates the kinds' procedures share with their panels (orreryRate, orreryProj, thornTitre, titreCurve,
+// bloomMob, bloomCurve, galvanicQ, galvanicPower, throughput, lungRhythm, lavageAirC, powerF); the one-way dial rule
+// (dialRange, dialTake); fnv1a32 and mulberry32 (util.js strHash and rng, bit for bit); the glyph locks (lockKey,
+// lockPattern, lockOk, pinsOk, timingPhase, timingOk, alignQuality) and the timing ring's glow (timingGlow: dimmest where
+// a press is judged right); the glyph script (glyphWord, glyphNum, glyphLine, glyphParts, glyphStrokes, GLYPHS); the
+// cosmetics' cleaning (cleanCos, cosDefault, cosDec), presetName, PRESET_KIND_MAX, PRESET_ALL_MAX; the constants
+// (EXPOSURE, PHASE_PERIOD, TIMING_WIN, HOLD_MARGIN, holdOk, GAME_HOUR); FUNCS, the functions a widget source may name as
+// pm:<fn>(...), keyed by their snake_case names.
+//
+// A kind feeds its load with its dials, its state flags and its rates as its procedure computes them now (0 while the
+// framework eases her); a time held is held_for (clock s since she was put in), never the exposure component held_s.
+// The Memory Loom's dial is `filaments` (decisions D-6); the Choir Lung's load has no pacing term (audit F5).
 //
 // Rules that keep the two languages equal: only + - * / and comparisons on floats (no Math.pow on a value, no exp, sin
 // or log - their last bit differs between V8 and libm); max, min and clamp written with comparisons (mx, mn), never
@@ -29,7 +36,10 @@ export const TIMING_WIN = 0.22;
 export const HOLD_MARGIN = 0.15;
 export const CFG_KEYS_MAX = 32;
 export const PRESET_NAME_MAX = 24;
+export const PRESET_KIND_MAX = 8;
+export const PRESET_ALL_MAX = 64;
 export const ALIGN_SPAN = 0.1;
+export const GLOW_MID = 0.78, GLOW_SWING = 0.22;
 export const POWER_FULL = 0.6;
 
 export const EXPOSURE = Object.freeze(['draw_ml', 'plasma_ml', 'strain', 'energy', 'hoarse', 'hush', 'bone', 'fever',
@@ -49,11 +59,15 @@ export const FRAME_ML = 250.0;
 export const COCOON_LEACH = 0.03;
 export const COCOON_FLOOR = 0.6;
 export const HOARSE_REF = 0.06;
+export const ORGAN_HOARSE = 0.06;
+export const LEXICON_HOARSE = 0.08;
+export const MURMUR_HOARSE = 0.08;
 export const CONSOLER_HUSH = 0.02;
 export const INMOST_S = 12.0 * GAME_HOUR;
 export const LUNG_S = 8.0 * GAME_HOUR;
 export const DROVER_CAP = 1.1;
 export const LAVAGE_AIR_C = 45.0;
+export const LAVAGE_AIR_CAP = 0.89;
 export const MAW_SEARCH_S = 2.0;
 export const MAW_THROUGH_S = 6.0;
 export const BLOOM_MOB_S = 48.0 * GAME_HOUR;
@@ -128,6 +142,8 @@ export const BANDS = Object.freeze({
   load: [[0.05, 0, 'Idle'], [0.35, 0, 'Light'], [0.6, 1, 'Steady'], [0.85, 2, 'Heavy'], [null, 3, 'At the limit']],
 });
 export const BAND_ALIAS = Object.freeze({ bp: 'sys' });
+export const LOAD_WORDS = BANDS.load;
+export const VITALS = Object.freeze(['hr', 'bp', 'spo2', 'temp', 'pain', 'stress', 'con', 'fear', 'energy', 'thirst', 'hunger', 'blood']);
 
 // [tone, word] of v in the named band table, or null (an unknown name, v not a finite number); bp/sys take [sys, dia]
 export function band(name, v) {
@@ -233,18 +249,17 @@ export function galvanicQ(stamina, strain) {
   return z((0.4 + 0.6 * c01(stamina)) * (1.0 - clamp((num(strain, 0) - 0.5) / 0.2, 0, 1)));
 }
 
-// cells: per seat a number (a closed cell of that quality), null or anything else (bridged / empty / shunted), or
-// false (a seat her will opened: the string drops)
+// cells: per seat a number (a closed cell of that quality; quality 0 is a cell that shunted itself: not counted), null
+// or anything else (bridged / empty / shunted), or false (a seat her will opened: the string drops)
 export function galvanicPower(cells) {
   if (!Array.isArray(cells)) return 0;
   let n = 0, q = 1.0;
   for (const c of cells) {
     if (c === false) return 0;
-    let f = num(c);
-    if (f === null) continue;
+    const f = num(c);
+    if (f === null || !(f > 0)) continue;
     n += 1;
-    f = c01(f);
-    q = mn(q, f);
+    q = mn(q, c01(f));
   }
   return n > 0 ? z(GALVANIC_CELL * n * q) : 0;
 }
@@ -268,11 +283,11 @@ export const IN = Object.freeze({
   carillon: {},
   lavage: { floor: R(0.5, 0.2, 0.5), air: R(0.6, 0.6, 1.0), vap: R(35.0, 35.0, 38.0), halted: FLAG },
   drover: { pace: R(0.9, 0.3, 0.9), own: R(1.1, 0.0, 1.1), tone: R(0.8, 0.0, 1.0), resting: FLAG },
-  consoler: { hush_rate: R(0.02, 0.0, 0.2), plain: FLAG, silent: FLAG },
+  consoler: { hush_rate: R(CONSOLER_HUSH, 0.0, 0.2), plain: FLAG, silent: FLAG },
   mimic: { booth: R(1.0, 0.2, 1.0), covered: FLAG, idle: FLAG },
-  lexicon: { hoarse_rate: R(0.08, 0.0, 0.5), resting: FLAG },
-  ignition: { field: R(0.0, 0.0, 1.0), grounded: FLAG },
-  lung: { held_s: R(0.0, 0.0, 1e7), ease: R(1.0, 0.6, 1.0), rhythm0: R(0.6, 0.0, 1.0), unmasked: FLAG },
+  lexicon: { hoarse_rate: R(LEXICON_HOARSE, 0.0, 0.5), resting: FLAG },
+  ignition: { field: R(1.0, 0.0, 1.0), grounded: FLAG },
+  lung: { held_for: R(0.0, 0.0, 1e7), ease: R(1.0, 0.6, 1.0), rhythm0: R(0.6, 0.0, 1.0), unmasked: FLAG },
   orrery: { gov: R(1.0, 0.3, 1.0), power: R(1.0, 0.0, 1.0), hb: R(0.0, 0.0, 1.0), ml: R(0.0, 0.0, 1e5), cap: R(ORRERY_CAP_ML, 0.0, 1e5), end_t: TIME, now: TIME, clamped: FLAG },
   spinneret: { clamp: R(1.0, 0.3, 1.0), power: R(1.0, 0.0, 1.0), plt: R(0.0, 0.0, 1.0), end_t: TIME, now: TIME, braked: FLAG },
   thorn: { temp: R(36.6, 30.0, 45.0), flow: R(1.0, 0.4, 1.0), power: R(1.0, 0.0, 1.0), pressing: FLAG, dose_due: FLAG },
@@ -280,14 +295,14 @@ export const IN = Object.freeze({
   bloom: { clamp: R(1.0, 0.3, 1.0), power: R(1.0, 0.0, 1.0), ache: R(0.0, 0.0, 1.0), collecting: FLAG },
   orchard: { warm: R(36.6, 36.6, 36.9) },
   arbour: { cage: R(1.0, 0.5, 1.0), sed: R(0.0, 0.0, 1.0), healer: FLAG },
-  inmost: { held_s: R(0.0, 0.0, 1e7), warm: R(36.6, 36.6, 36.9) },
+  inmost: { held_for: R(0.0, 0.0, 1e7), warm: R(36.6, 36.6, 36.9) },
   lattice: { head: R(0.0, 0.0, 1.0), energy: R(1.0, 0.0, 1.0) },
-  murmur: { hoarse_rate: R(0.08, 0.0, 0.5), resting: FLAG },
-  galvanic: { drain: R(0.0, 0.0, 1.0), warm: R(34.0, 34.0, 38.0), bridged: FLAG },
+  murmur: { hoarse_rate: R(MURMUR_HOARSE, 0.0, 0.5), resting: FLAG },
+  galvanic: { drain: R(1.0, 0.0, 1.0), warm: R(34.0, 34.0, 38.0), bridged: FLAG },
   stepmill: { drum: R(1.0, 0.4, 1.0), rate: R(1.0, 0.0, 2.0), still: FLAG },
   galley: { stroke: R(1.0, 0.4, 1.0), rate: R(1.0, 0.0, 2.0), shipped: FLAG },
   yoke: { bias: R(1.0, 0.4, 1.0), rate: R(1.0, 0.0, 2.0), level: FLAG },
-  palate: { nausea: R(0.0, 0.0, 1.0), hush: R(0.0, 0.0, 2.0) },
+  palate: { nausea: R(0.0, 0.0, 1.0), hush: R(1.0, 0.0, 2.0) },
   somnarium: { dim: R(1.0, 0.1, 1.0), warm: R(36.6, 36.6, 36.9) },
   mindseye: { rate: R(1.0, 0.0, 2.0), resting: FLAG },
   mirrorhands: { rate: R(1.0, 0.0, 2.0), resting: FLAG },
@@ -299,8 +314,8 @@ export const IN = Object.freeze({
   cocoon: { leach: R(1.0, 0.3, 1.0), bone_rate: R(COCOON_LEACH, 0.0, 0.2), bone: R(1.0, COCOON_FLOOR, 1.0), end_t: TIME, now: TIME },
   cradle: { rate: R(1.0, 0.0, 2.0), purged: FLAG },
   loom: { pace: R(1.0, 0.4, 1.0), rate: R(1.0, 0.0, 2.0), resting: FLAG },
-  memory: { needles: R(1.0, 0.3, 1.0), rate: R(1.0, 0.0, 2.0), still: FLAG },
-  organ: { hoarse_rate: R(0.08, 0.0, 0.5), resting: FLAG },
+  memory: { filaments: R(1.0, 0.3, 1.0), rate: R(1.0, 0.0, 2.0), still: FLAG },
+  organ: { hoarse_rate: R(ORGAN_HOARSE, 0.0, 0.5), resting: FLAG },
   dynamo: { pace: R(1.0, 0.4, 1.0), rate: R(1.0, 0.0, 2.0) },
   maw: { t: R(0.0, 0.0, 1e6) },
   echo: { bell: R(1.0, 0.3, 1.0), rate: R(1.0, 0.0, 2.0) },
@@ -310,6 +325,18 @@ export const IN = Object.freeze({
   nexus: {},
 });
 for (const k of Object.keys(IN)) Object.freeze(IN[k]);
+
+// the kinds that hold nobody (CONTROLS 4.x "Holds nobody"; a fixture's effect reaches people through the factory, never
+// by holding anyone): their load is 0 whatever the values; the censer alone has a dial, and so a projection
+export const NO_EXPOSURE = Object.freeze({
+  tally: 'a fixture: holds nobody (the census counts what the bands report)',
+  censer: 'a fixture: holds nobody (its haze reaches the ward\'s women as their own exposure)',
+  carillon: 'a fixture: holds nobody (its calls reach the hushed through the factory)',
+  vine: 'a fixture: holds nobody (it feeds the captives)',
+  skinvat: 'a fixture: holds nobody (it grows the Masks\' faces)',
+  rest: 'a fixture: holds nobody (the Hollow\'s own wounded mend in it)',
+  nexus: 'a fixture: holds nobody (the Cantor\'s dais)',
+});
 
 function getter(kind, x) {
   const spec = IN[kind];
@@ -341,7 +368,7 @@ const L = {
   mimic: (g) => (g('idle') ? 0.0 : 0.5 * g('booth') + 0.5 * (g('covered') ? 0.0 : 1.0)),
   hoarse: (g) => (g('resting') ? 0.0 : g('hoarse_rate') / HOARSE_REF),
   ignition: (g) => (g('grounded') ? 0.0 : g('field')),
-  lung: (g) => (g('unmasked') ? 0.0 : g('held_s') / LUNG_S),
+  lung: (g) => (g('unmasked') ? 0.0 : g('held_for') / LUNG_S),
   orrery: (g) => (g('clamped') ? 0.0 : orreryRate(g('gov'), g('power')) / ORRERY_ML),
   spinneret: (g) => (g('braked') ? 0.0 : g('clamp') * powerF(g('power'))),
   thorn(g) {
@@ -354,7 +381,7 @@ const L = {
     return mx(draw, g('ache'));
   },
   arbour: (g) => (g('healer') ? 0.0 : mx(g('cage'), g('sed') / 0.3)),
-  inmost: (g) => g('held_s') / INMOST_S,
+  inmost: (g) => g('held_for') / INMOST_S,
   lattice: (g) => mx(g('head') / 0.4, (1.0 - g('energy')) / 0.85),
   galvanic: (g) => (g('bridged') ? 0.0 : g('drain')),
   stepmill: (g) => (g('still') ? 0.0 : g('drum') * g('rate')),
@@ -368,7 +395,7 @@ const L = {
   cocoon: (g) => g('leach') * g('bone_rate') / COCOON_LEACH,
   cradle: (g) => (g('purged') ? 0.0 : g('rate')),
   loom: (g) => (g('resting') ? 0.0 : g('pace') * g('rate')),
-  memory: (g) => (g('still') ? 0.0 : g('needles') * g('rate')),
+  memory: (g) => (g('still') ? 0.0 : g('filaments') * g('rate')),
   dynamo: (g) => g('pace') * g('rate'),
   maw(g) { const t = g('t'); return t < MAW_SEARCH_S ? (MAW_SEARCH_S - t) / MAW_SEARCH_S : 0.0; },
   echo: (g) => g('bell') * g('rate'),
@@ -386,13 +413,17 @@ const LOADS = Object.freeze({
 });
 export const LOAD_KINDS = Object.freeze(Object.keys(IN));
 
-// the load on her (the panel's toll, 0..1) of a kind on the values x the panel holds; null for an unknown kind
+// the load on her (the panel's toll, 0..1) of a kind on the values x the panel holds; null for an unknown kind; the
+// kinds of NO_EXPOSURE, the care kinds and the Throatways are 0 whatever the values
 export function load(kind, x = null) {
   if (typeof kind !== 'string' || !own(LOADS, kind)) return null;
   return clamp(LOADS[kind](getter(kind, x)), 0, 1);
 }
 
 // ------------------------------------------------------------------------------------------------------ projections
+// the toll at the values x and, while a dial is dragged (x with the dragged value), what the panel previews: toll
+// always, head (the header gauge's ghost needle) where the dial moves it, the dial's notes; a kind that holds someone
+// and has no dial projects its toll (the Maw her seconds left too)
 const P = {
   carousel: (g) => ({ conf: { lancet: z(g('lancet') / 5.0), horn: g('horn'), grip: g('grip'), bell: g('muted') ? 0.0 : g('bell') } }),
   shelfward: (g) => ({ air: g('lamp') }),
@@ -430,19 +461,24 @@ const P = {
   somnarium: (g) => ({ canopy: g('dim'), temp: g('warm') }),
   frame: (g) => ({ head: z(g('rate') * g('pumps')) }),
   cocoon: (g) => ({ bone_end: mx(g('bone') - g('bone_rate') * g('leach') * hLeft(g), COCOON_FLOOR) }),
+  maw: (g) => ({ left_s: mx(MAW_THROUGH_S - g('t'), 0) }),
   none: () => ({}),
 };
 
+// every kind that holds someone (40) and the censer (a fixture with a dial), in CONTROLS' order
 const PROJS = Object.freeze({
-  carousel: P.carousel, shelfward: P.shelfward, censer: P.censer, lavage: P.lavage, drover: P.drover, mimic: P.none,
-  lung: P.lung, orrery: P.orrery, spinneret: P.spinneret, thorn: P.thorn, bellows: P.bellows, bloom: P.bloom,
-  orchard: P.warm, arbour: P.none, inmost: P.warm, galvanic: P.galvanic, stepmill: P.none, galley: P.none,
-  yoke: P.none, somnarium: P.somnarium, ganglion: P.none, frame: P.frame, cocoon: P.cocoon, loom: P.none,
-  memory: P.none, dynamo: P.none, echo: P.none,
+  carousel: P.carousel, shelfward: P.shelfward, censer: P.censer, lavage: P.lavage, drover: P.drover,
+  consoler: P.none, mimic: P.none, lexicon: P.none, ignition: P.none, lung: P.lung,
+  orrery: P.orrery, spinneret: P.spinneret, thorn: P.thorn, bellows: P.bellows, bloom: P.bloom,
+  orchard: P.warm, arbour: P.none, inmost: P.warm, lattice: P.none, murmur: P.none,
+  galvanic: P.galvanic, stepmill: P.none, galley: P.none, yoke: P.none, palate: P.none,
+  somnarium: P.somnarium, mindseye: P.none, mirrorhands: P.none, throatway: P.none, vigil: P.none,
+  ganglion: P.none, berth: P.none, frame: P.frame, cocoon: P.cocoon, cradle: P.none,
+  loom: P.none, memory: P.none, organ: P.none, dynamo: P.none, maw: P.maw, echo: P.none,
 });
 export const PROJ_KINDS = Object.freeze(Object.keys(PROJS));
 
-// what the panel previews while a dial is dragged: {toll, ...the kind's notes}; null for an unknown kind
+// {toll, ...the kind's notes}; a kind of NO_EXPOSURE without a dial gives {toll: 0} alone; null for an unknown kind
 export function proj(kind, x = null) {
   const t = load(kind, x);
   if (t === null) return null;
@@ -456,7 +492,10 @@ export const projShelfward = (x = null) => proj('shelfward', x);
 export const projCenser = (x = null) => proj('censer', x);
 export const projLavage = (x = null) => proj('lavage', x);
 export const projDrover = (x = null) => proj('drover', x);
+export const projConsoler = (x = null) => proj('consoler', x);
 export const projMimic = (x = null) => proj('mimic', x);
+export const projLexicon = (x = null) => proj('lexicon', x);
+export const projIgnition = (x = null) => proj('ignition', x);
 export const projLung = (x = null) => proj('lung', x);
 export const projOrrery = (x = null) => proj('orrery', x);
 export const projSpinneret = (x = null) => proj('spinneret', x);
@@ -466,17 +505,28 @@ export const projBloom = (x = null) => proj('bloom', x);
 export const projOrchard = (x = null) => proj('orchard', x);
 export const projArbour = (x = null) => proj('arbour', x);
 export const projInmost = (x = null) => proj('inmost', x);
+export const projLattice = (x = null) => proj('lattice', x);
+export const projMurmur = (x = null) => proj('murmur', x);
 export const projGalvanic = (x = null) => proj('galvanic', x);
 export const projStepmill = (x = null) => proj('stepmill', x);
 export const projGalley = (x = null) => proj('galley', x);
 export const projYoke = (x = null) => proj('yoke', x);
+export const projPalate = (x = null) => proj('palate', x);
 export const projSomnarium = (x = null) => proj('somnarium', x);
+export const projMindseye = (x = null) => proj('mindseye', x);
+export const projMirrorhands = (x = null) => proj('mirrorhands', x);
+export const projThroatway = (x = null) => proj('throatway', x);
+export const projVigil = (x = null) => proj('vigil', x);
 export const projGanglion = (x = null) => proj('ganglion', x);
+export const projBerth = (x = null) => proj('berth', x);
 export const projFrame = (x = null) => proj('frame', x);
 export const projCocoon = (x = null) => proj('cocoon', x);
+export const projCradle = (x = null) => proj('cradle', x);
 export const projLoom = (x = null) => proj('loom', x);
 export const projMemory = (x = null) => proj('memory', x);
+export const projOrgan = (x = null) => proj('organ', x);
 export const projDynamo = (x = null) => proj('dynamo', x);
+export const projMaw = (x = null) => proj('maw', x);
 export const projEcho = (x = null) => proj('echo', x);
 
 // ------------------------------------------------------------------------------------------------------ one-way dials
@@ -629,6 +679,14 @@ export function timingPhase(rt, t0, period = PHASE_PERIOD) {
 export function timingOk(rt, t0, period = PHASE_PERIOD, win = TIMING_WIN) {
   if (num(rt) === null || num(t0) === null || num(period) === null || num(period) <= 0) return false;
   return Math.abs(timingPhase(rt, t0, period) - 0.5) <= num(win, TIMING_WIN);
+}
+
+// the timing ring's brightness at real time rt: 1.0 at phase 0, 0.56 at phase 0.5 (its dimmest, where timingOk judges a
+// press right), a smooth wave between (smoothstep on |2 phase - 1|; + - * / only). CONTROLS 2.10's '0.78 + 0.22 sin'
+// would be dimmest at phase 0.75, outside the judged window: every ring showing a timing clue draws with this
+export function timingGlow(rt, t0, period = PHASE_PERIOD) {
+  const u = Math.abs(2.0 * timingPhase(rt, t0, period) - 1.0);
+  return z(GLOW_MID + GLOW_SWING * (2.0 * (u * u * (3.0 - 2.0 * u)) - 1.0));
 }
 
 export function alignQuality(target, arg) {
@@ -829,13 +887,24 @@ export function cleanCos(fields, raw, cur = null) {
   return [out, fs.filter((f) => out[f.k] !== base[f.k]).map((f) => f.k)];
 }
 
-const TRIM = new Set([0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0x85, 0xA0, 0x1680, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000,
-  0xFEFF, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200A]);
+// whitespace trimmed from a name's ends (str.strip's and String.trim's together), and the code points a name may not hold
+// (every one Python's str.isprintable refuses but the space, Unicode 15.1, with the noncharacters and unassigned code
+// points of their blocks): explicit tables, the same in both languages
+const TRIM = new Set([0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0x85, 0xA0, 0x1680, 0x2028, 0x2029,
+  0x202F, 0x205F, 0x3000, 0xFEFF, 0x2000, 0x2001, 0x2002, 0x2003, 0x2004, 0x2005, 0x2006, 0x2007, 0x2008, 0x2009, 0x200A]);
+const NAME_BAD = [[0x0000, 0x001F], [0x007F, 0x00A0], [0x00AD, 0x00AD], [0x0600, 0x0605], [0x061C, 0x061C],
+  [0x06DD, 0x06DD], [0x070F, 0x070F], [0x0890, 0x0891], [0x08E2, 0x08E2], [0x1680, 0x1680],
+  [0x180E, 0x180E], [0x2000, 0x200F], [0x2028, 0x202F], [0x205F, 0x206F], [0x3000, 0x3000],
+  [0xD800, 0xF8FF], [0xFEFF, 0xFEFF], [0xFFF9, 0xFFFB], [0xFFFE, 0xFFFF], [0x110BD, 0x110BD],
+  [0x110CD, 0x110CD], [0x13430, 0x1343F], [0x1BCA0, 0x1BCA3], [0x1D173, 0x1D17A], [0xE0000, 0xE007F],
+  [0xF0000, 0x10FFFF]];
 
 function nameCpOk(c) {
-  return !(c < 0x20 || (c >= 0x7F && c <= 0x9F) || c === 0xAD || (c >= 0x200B && c <= 0x200F) || (c >= 0x2028 && c <= 0x202E)
-    || (c >= 0x2060 && c <= 0x206F) || c === 0xFEFF || (c >= 0xFFF9 && c <= 0xFFFB) || (c >= 0xD800 && c <= 0xDFFF)
-    || (c >= 0xE000 && c <= 0xF8FF) || c === 0xFFFE || c === 0xFFFF || (c >= 0xE0000 && c <= 0xE007F) || c >= 0xF0000);
+  for (const [lo, hi] of NAME_BAD) {
+    if (c < lo) return true;
+    if (c <= hi) return false;
+  }
+  return true;
 }
 
 // a preset's name: 1..24 printable characters once its ends are trimmed, or null (the server has the last word)

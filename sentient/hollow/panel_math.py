@@ -7,18 +7,23 @@ tests can all use it, and the browser previews a dial with exactly the numbers t
 
 What is here:
   * the primitives of the Display Stand (round_d, num, c01, clamp) and the vitals bands and load words (BANDS, band,
-    load_word); dia_of, hb_gdl, plt_count (the panel's units: 1 haem unit = 100 ml drawn);
+    load_word, LOAD_WORDS, VITALS); dia_of, hb_gdl, plt_count (the panel's units: 1 haem unit = 100 ml drawn);
   * every kind's load on her (load(kind, x): the panel's `toll` gauge, 0..1) for all 47 kinds, from CONTROLS 4.1-4.4's
-    load formulas, and one projection per kind with a dial (proj(kind, x) and proj_<kind>(x): what a dragged dial
-    would do - the toll, the header gauge's ghost needle and the dial's notes); IN lists every input a kind's load and
-    projection read, with its default and range (junk reads as the default, a number outside the range is clamped);
+    load formulas, and the projection of every kind that holds someone or has a dial (proj(kind, x) and proj_<kind>(x):
+    the toll at these values and, while a dial is dragged, what it would do - the header gauge's ghost needle and the
+    dial's notes); IN lists every input a kind's load and projection read, with its default and range (junk reads as
+    the default, a number outside the range is clamped); NO_EXPOSURE names the seven kinds that hold nobody (the
+    fixtures), whose load is 0 whatever the values - every one of the 47 is in PROJ_KINDS or NO_EXPOSURE (the censer,
+    a fixture with a dial, in both);
   * the rates the kinds' procedures share with their panels (orrery_rate, orrery_proj, thorn_titre, titre_curve,
     bloom_mob, bloom_curve, galvanic_q, galvanic_power, throughput, lung_rhythm, lavage_air_c, power_f);
   * the one-way dial rule (dial_range, dial_take: the browser limits its slider with it, the server judges with it);
   * fnv1a32 and mulberry32 (web/js/util.js's strHash and rng, twinned), the glyph locks' patterns and checks
-    (lock_key, lock_pattern, lock_ok, pins_ok, timing_phase, timing_ok, align_quality), the glyph script (glyph_word,
-    glyph_num, glyph_line, glyph_parts, glyph_strokes) and the glyph strokes (GLYPHS, CONTROLS 2.13's zone table);
-  * the cosmetics' cleaning (clean_cos, cos_default) and the preset-name rule (preset_name);
+    (lock_key, lock_pattern, lock_ok, pins_ok, timing_phase, timing_ok, align_quality) and the timing ring's glow
+    (timing_glow: dimmest where the press is judged right), the glyph script (glyph_word, glyph_num, glyph_line,
+    glyph_parts, glyph_strokes) and the glyph strokes (GLYPHS, CONTROLS 2.13's zone table);
+  * the cosmetics' cleaning (clean_cos, cos_default) and the preset rules (preset_name, PRESET_KIND_MAX,
+    PRESET_ALL_MAX);
   * the constants both sides read: EXPOSURE, PHASE_PERIOD, TIMING_WIN, HOLD_MARGIN (and hold_ok), GAME_HOUR.
 
 Rules that keep the two languages equal: only + - * / and comparisons on floats (no pow, exp, sin or log on a value -
@@ -30,8 +35,16 @@ projection reads junk as its default and always answers a finite number in its r
 TypeError in both languages.
 
 Two audit findings are applied here: the Choir Lung's load has no pacing term and EXPOSURE has no `paced` (F5: the lung
-never sets her breath; its `ease` dial slows only the factory's rhythm); EXPOSURE carries `held_after` (F3: time held
-past end_t, which no verb may raise; computed by the panel engine).
+never sets her breath; its `ease` dial slows only the factory's rhythm, and her load is the share of its 8 game hour
+session she has been held, as the Inmost Heart's of its 12); EXPOSURE carries `held_after` (F3: time held past end_t,
+which no verb may raise; computed by the panel engine).  The decisions' and errata's renames: the Memory Loom's dial is
+`filaments` (D-6: contact filaments on the hair, never needles).
+
+How a kind feeds its load: x holds its dials (p.<dial>, the dragged value while previewing), its state flags (true when
+the care verb or stop named in the formula holds) and its rates as the procedure computes them now - a kind the
+framework has eased (the vital floor's soft mark, end_t) reports its rates as 0, as it does nothing more to her.  A
+time held is `held_for` (clock s since she was put in), never the exposure component `held_s` (the time still to
+hold her).
 """
 import math
 import re
@@ -44,7 +57,10 @@ TIMING_WIN = 0.22                # a press is right within 0.5 +- this of the ri
 HOLD_MARGIN = 0.15               # real s a hold-to-confirm may fall short and still count
 CFG_KEYS_MAX = 32                # a cosmetic message with more keys than this is junk
 PRESET_NAME_MAX = 24
+PRESET_KIND_MAX = 8              # the player's own presets: at most 8 a kind ...
+PRESET_ALL_MAX = 64              # ... and 64 in all (CONTROLS 2.12)
 ALIGN_SPAN = 0.1                 # an align lock: within this of the line the quality is above 0
+GLOW_MID, GLOW_SWING = 0.78, 0.22    # the timing ring's brightness 0.78 +- 0.22 (CONTROLS 2.10; the light rule's swing)
 POWER_FULL = 0.6                 # the deck's bank from which every rate runs at 1 (ECONOMY 2.5: x P / 0.6 below)
 
 # what a holding kind's exposure may name (CONTROLS 3.4; F5 drops `paced`; F3 adds `held_after`, the engine's own)
@@ -65,12 +81,16 @@ BELLOWS_CAP_ML = 300.0           # ... up to this a session
 FRAME_ML = 250.0                 # the Harvest Frame: ml a game hour at the hive's rate (x1.2 in a harvest hive)
 COCOON_LEACH = 0.03              # the Lithic Cocoon: bone a game hour ...
 COCOON_FLOOR = 0.6               # ... down to this
-HOARSE_REF = 0.06                # hoarseness a game hour that reads as a full load (Lexicon, Murmur, Organ: 0.08 base)
+HOARSE_REF = 0.06                # hoarseness a game hour that reads as a full load (CONTROLS: hoarse rate / 0.06) ...
+ORGAN_HOARSE = 0.06              # ... the Choir Organ's own rate (v1 dev_organ.HOARSE_H) ...
+LEXICON_HOARSE = 0.08            # ... the Lexicon Well's and the Murmur Conduit's (ECONOMY R4): their toll is full at
+MURMUR_HOARSE = 0.08             # the hive's rate
 CONSOLER_HUSH = 0.02             # the Consoler's hush a game hour (with a kin's voice)
 INMOST_S = 12.0 * GAME_HOUR      # the Inmost Heart's session (a handover after it)
 LUNG_S = 8.0 * GAME_HOUR         # the Choir Lung's session (shift-aligned)
 DROVER_CAP = 1.1                 # m/s: the Drover's Ring never walks faster
-LAVAGE_AIR_C = 45.0              # C of the warm-air arches at air 1.0 (the player's cap 0.89 is 40 C: integration F-8)
+LAVAGE_AIR_C = 45.0              # C of the warm-air arches at air 1.0, the hive's own cap (ECONOMY R4) ...
+LAVAGE_AIR_CAP = 0.89            # ... the player's dial stops at 40 C, so it never adds heat (integration F-8)
 MAW_SEARCH_S = 2.0               # real s of the Maw's search (its first phase); after it her load is 0 ...
 MAW_THROUGH_S = 6.0              # ... and she is through at this
 BLOOM_MOB_S = 48.0 * GAME_HOUR   # the Root Bloom's tonic: marrow mobilised from 0 to 1 over this ...
@@ -193,6 +213,9 @@ BANDS = {
     "load": ((0.05, 0, "Idle"), (0.35, 0, "Light"), (0.6, 1, "Steady"), (0.85, 2, "Heavy"), (None, 3, "At the limit")),
 }
 BAND_ALIAS = {"bp": "sys"}       # the vitals block's bp row is [sys, dia]: banded on the systolic
+LOAD_WORDS = BANDS["load"]       # the toll's words (CONTROLS 6.2)
+# the vitals block's rows (CONTROLS 2.4, integration N-15), each banded by band(row, value)
+VITALS = ("hr", "bp", "spo2", "temp", "pain", "stress", "con", "fear", "energy", "thirst", "hunger", "blood")
 
 
 def band(name, v):
@@ -351,8 +374,9 @@ def galvanic_q(stamina, strain):
 
 def galvanic_power(cells):
     """The Galvanic String's power: 0.075 x closed cells x the weakest cell's quality.  cells: one entry a seat - a
-    number (a closed cell of that quality, 0..1), None or anything else (bridged, empty or shunted: not counted), False
-    (a seat her will opened: the string drops, 0)."""
+    number (a closed cell of that quality, 0..1; quality 0 is a cell that shunted itself at strain 0.7, ECONOMY 2.5.1:
+    not counted, the string runs on), None or anything else (bridged, empty or shunted: not counted), False (a seat
+    her will opened: the string drops, 0)."""
     if not isinstance(cells, (list, tuple)):
         return 0.0
     n = 0
@@ -361,11 +385,10 @@ def galvanic_power(cells):
         if c is False:
             return 0.0
         f = num(c)
-        if f is None:
+        if f is None or not f > 0.0:
             continue
         n += 1
-        f = c01(f)
-        q = _mn(q, f)
+        q = _mn(q, c01(f))
     return _z(GALVANIC_CELL * n * q) if n > 0 else 0.0
 
 
@@ -389,10 +412,13 @@ def lavage_air_c(air):
 # ----------------------------------------------------------------------------------------------------- loads (the toll)
 FLAG = "flag"
 _TIME = (0.0, -1e12, 1e12)
-# kind -> the inputs its load and projection read: name -> (default, lo, hi) or FLAG.  Dials carry their id and the
-# range of their safe sweep (CONTROLS 4.x); a rate is relative (1 = the kind's base rate at the hive's setting) unless
-# its name says the unit (hoarse_rate, hush_rate, bone_rate: per game hour; rate in the frame: ml a game hour); times
-# are clock s (held_s: held this session; end_t / now: her session's end and now); flags default False.
+# kind -> the inputs its load and projection read: name -> (default, lo, hi) or FLAG.  Dials carry their id, the
+# hive's setting as the default and the range of their safe sweep (CONTROLS 4.x; the Lavage's `air` the hive's own
+# 0.6-1.0, the player's dial stopping at LAVAGE_AIR_CAP); a rate is relative (1 = the kind's base rate at the hive's
+# setting) unless its name says the unit (hoarse_rate, hush_rate, bone_rate: per game hour; rate in the frame: ml a game
+# hour), and defaults to the hive's rate, so a missing or junk rate never under-reports her toll; her state (temp,
+# hunger, energy, ...) defaults to a rested woman's; times are clock s (held_for: since she was put in; end_t / now: her
+# session's end and now; the Maw's t: real s since she was taken in); flags default False.
 IN = {
     "carousel": {"lancet": (5.0, 1.0, 5.0), "horn": (1.0, 0.4, 1.0), "grip": (1.0, 0.4, 1.0), "bell": (1.0, 0.2, 1.0),
                  "halted": FLAG, "locked": FLAG, "muted": FLAG},
@@ -403,11 +429,11 @@ IN = {
     "carillon": {},
     "lavage": {"floor": (0.5, 0.2, 0.5), "air": (0.6, 0.6, 1.0), "vap": (35.0, 35.0, 38.0), "halted": FLAG},
     "drover": {"pace": (0.9, 0.3, 0.9), "own": (1.1, 0.0, 1.1), "tone": (0.8, 0.0, 1.0), "resting": FLAG},
-    "consoler": {"hush_rate": (0.02, 0.0, 0.2), "plain": FLAG, "silent": FLAG},
+    "consoler": {"hush_rate": (CONSOLER_HUSH, 0.0, 0.2), "plain": FLAG, "silent": FLAG},
     "mimic": {"booth": (1.0, 0.2, 1.0), "covered": FLAG, "idle": FLAG},
-    "lexicon": {"hoarse_rate": (0.08, 0.0, 0.5), "resting": FLAG},
-    "ignition": {"field": (0.0, 0.0, 1.0), "grounded": FLAG},
-    "lung": {"held_s": (0.0, 0.0, 1e7), "ease": (1.0, 0.6, 1.0), "rhythm0": (0.6, 0.0, 1.0), "unmasked": FLAG},
+    "lexicon": {"hoarse_rate": (LEXICON_HOARSE, 0.0, 0.5), "resting": FLAG},
+    "ignition": {"field": (1.0, 0.0, 1.0), "grounded": FLAG},
+    "lung": {"held_for": (0.0, 0.0, 1e7), "ease": (1.0, 0.6, 1.0), "rhythm0": (0.6, 0.0, 1.0), "unmasked": FLAG},
     "orrery": {"gov": (1.0, 0.3, 1.0), "power": (1.0, 0.0, 1.0), "hb": (0.0, 0.0, 1.0), "ml": (0.0, 0.0, 1e5),
                "cap": (ORRERY_CAP_ML, 0.0, 1e5), "end_t": _TIME, "now": _TIME, "clamped": FLAG},
     "spinneret": {"clamp": (1.0, 0.3, 1.0), "power": (1.0, 0.0, 1.0), "plt": (0.0, 0.0, 1.0), "end_t": _TIME,
@@ -419,14 +445,14 @@ IN = {
     "bloom": {"clamp": (1.0, 0.3, 1.0), "power": (1.0, 0.0, 1.0), "ache": (0.0, 0.0, 1.0), "collecting": FLAG},
     "orchard": {"warm": (36.6, 36.6, 36.9)},
     "arbour": {"cage": (1.0, 0.5, 1.0), "sed": (0.0, 0.0, 1.0), "healer": FLAG},
-    "inmost": {"held_s": (0.0, 0.0, 1e7), "warm": (36.6, 36.6, 36.9)},
+    "inmost": {"held_for": (0.0, 0.0, 1e7), "warm": (36.6, 36.6, 36.9)},
     "lattice": {"head": (0.0, 0.0, 1.0), "energy": (1.0, 0.0, 1.0)},
-    "murmur": {"hoarse_rate": (0.08, 0.0, 0.5), "resting": FLAG},
-    "galvanic": {"drain": (0.0, 0.0, 1.0), "warm": (34.0, 34.0, 38.0), "bridged": FLAG},
+    "murmur": {"hoarse_rate": (MURMUR_HOARSE, 0.0, 0.5), "resting": FLAG},
+    "galvanic": {"drain": (1.0, 0.0, 1.0), "warm": (34.0, 34.0, 38.0), "bridged": FLAG},
     "stepmill": {"drum": (1.0, 0.4, 1.0), "rate": (1.0, 0.0, 2.0), "still": FLAG},
     "galley": {"stroke": (1.0, 0.4, 1.0), "rate": (1.0, 0.0, 2.0), "shipped": FLAG},
     "yoke": {"bias": (1.0, 0.4, 1.0), "rate": (1.0, 0.0, 2.0), "level": FLAG},
-    "palate": {"nausea": (0.0, 0.0, 1.0), "hush": (0.0, 0.0, 2.0)},
+    "palate": {"nausea": (0.0, 0.0, 1.0), "hush": (1.0, 0.0, 2.0)},
     "somnarium": {"dim": (1.0, 0.1, 1.0), "warm": (36.6, 36.6, 36.9)},
     "mindseye": {"rate": (1.0, 0.0, 2.0), "resting": FLAG},
     "mirrorhands": {"rate": (1.0, 0.0, 2.0), "resting": FLAG},
@@ -439,8 +465,8 @@ IN = {
                "end_t": _TIME, "now": _TIME},
     "cradle": {"rate": (1.0, 0.0, 2.0), "purged": FLAG},
     "loom": {"pace": (1.0, 0.4, 1.0), "rate": (1.0, 0.0, 2.0), "resting": FLAG},
-    "memory": {"needles": (1.0, 0.3, 1.0), "rate": (1.0, 0.0, 2.0), "still": FLAG},
-    "organ": {"hoarse_rate": (0.08, 0.0, 0.5), "resting": FLAG},
+    "memory": {"filaments": (1.0, 0.3, 1.0), "rate": (1.0, 0.0, 2.0), "still": FLAG},
+    "organ": {"hoarse_rate": (ORGAN_HOARSE, 0.0, 0.5), "resting": FLAG},
     "dynamo": {"pace": (1.0, 0.4, 1.0), "rate": (1.0, 0.0, 2.0)},
     "maw": {"t": (0.0, 0.0, 1e6)},
     "echo": {"bell": (1.0, 0.3, 1.0), "rate": (1.0, 0.0, 2.0)},
@@ -448,6 +474,19 @@ IN = {
     "skinvat": {},
     "rest": {},
     "nexus": {},
+}
+
+# The kinds that hold nobody, and so put no load on anyone (CONTROLS 4.x: "Holds nobody", no `Kind.exposure`; the
+# decisions' amendment: a fixture's effect reaches people through the factory - bands, haze, calls - never by holding
+# anyone).  Their load is 0 whatever the values; the censer alone has a dial, and so a projection (its threshold mark).
+NO_EXPOSURE = {
+    "tally": "a fixture: holds nobody (the census counts what the bands report)",
+    "censer": "a fixture: holds nobody (its haze reaches the ward's women as their own exposure)",
+    "carillon": "a fixture: holds nobody (its calls reach the hushed through the factory)",
+    "vine": "a fixture: holds nobody (it feeds the captives)",
+    "skinvat": "a fixture: holds nobody (it grows the Masks' faces)",
+    "rest": "a fixture: holds nobody (the Hollow's own wounded mend in it)",
+    "nexus": "a fixture: holds nobody (the Cantor's dais)",
 }
 
 
@@ -518,7 +557,7 @@ def _l_ignition(g):
 
 
 def _l_lung(g):
-    return 0.0 if g("unmasked") else g("held_s") / LUNG_S
+    return 0.0 if g("unmasked") else g("held_for") / LUNG_S
 
 
 def _l_orrery(g):
@@ -550,7 +589,7 @@ def _l_arbour(g):
 
 
 def _l_inmost(g):
-    return g("held_s") / INMOST_S
+    return g("held_for") / INMOST_S
 
 
 def _l_lattice(g):
@@ -606,7 +645,7 @@ def _l_loom(g):
 
 
 def _l_memory(g):
-    return 0.0 if g("still") else g("needles") * g("rate")
+    return 0.0 if g("still") else g("filaments") * g("rate")
 
 
 def _l_dynamo(g):
@@ -639,16 +678,18 @@ LOAD_KINDS = tuple(IN)
 
 def load(kind, x=None):
     """The load on her (the panel's `toll`, 0..1) of a kind on the values x the panel holds (IN[kind] names them; junk
-    reads as the default); None for a kind it does not know.  Fixtures and care kinds are 0."""
+    reads as the default); None for a kind it does not know.  The kinds of NO_EXPOSURE, the care kinds (the Orchard,
+    the Somnarium, the Transport Rack) and the Throatways are 0 whatever the values."""
     if not isinstance(kind, str) or kind not in _LOAD:
         return None
     return clamp(_LOAD[kind](_getter(kind, x)), 0.0, 1.0)
 
 
 # ----------------------------------------------------------------------------------------------------- projections
-# proj(kind, x): what the panel previews while a dial is dragged (x with the dragged value): "toll" always, "head" (the
-# header gauge's ghost needle) where the dial moves it, and the dial's notes.  The kind's procedure reads the same
-# functions (one formula, two languages).
+# proj(kind, x): the toll at the values x and, while a dial is dragged (x with the dragged value), what the panel
+# previews: "toll" always, "head" (the header gauge's ghost needle) where the dial moves it, and the dial's notes.  A
+# kind that holds someone and has no dial projects its toll (and the Maw her seconds left).  The kind's procedure reads
+# the same functions (one formula, two languages).
 def _p_carousel(g):
     return {"conf": {"lancet": _z(g("lancet") / 5.0), "horn": g("horn"), "grip": g("grip"),
                      "bell": 0.0 if g("muted") else g("bell")}}
@@ -730,24 +771,31 @@ def _p_cocoon(g):
     return {"bone_end": _mx(g("bone") - g("bone_rate") * g("leach") * _h_left(g), COCOON_FLOOR)}
 
 
+def _p_maw(g):
+    return {"left_s": _mx(MAW_THROUGH_S - g("t"), 0.0)}
+
+
 def _p_none(g):
     return {}
 
 
+# every kind that holds someone (40) and the censer (a fixture with a dial), in CONTROLS' order
 _PROJ = {
     "carousel": _p_carousel, "shelfward": _p_shelfward, "censer": _p_censer, "lavage": _p_lavage, "drover": _p_drover,
-    "mimic": _p_none, "lung": _p_lung, "orrery": _p_orrery, "spinneret": _p_spinneret, "thorn": _p_thorn,
-    "bellows": _p_bellows, "bloom": _p_bloom, "orchard": _p_warm, "arbour": _p_none, "inmost": _p_warm,
-    "galvanic": _p_galvanic, "stepmill": _p_none, "galley": _p_none, "yoke": _p_none, "somnarium": _p_somnarium,
-    "ganglion": _p_none, "frame": _p_frame, "cocoon": _p_cocoon, "loom": _p_none, "memory": _p_none,
-    "dynamo": _p_none, "echo": _p_none,
+    "consoler": _p_none, "mimic": _p_none, "lexicon": _p_none, "ignition": _p_none, "lung": _p_lung,
+    "orrery": _p_orrery, "spinneret": _p_spinneret, "thorn": _p_thorn, "bellows": _p_bellows, "bloom": _p_bloom,
+    "orchard": _p_warm, "arbour": _p_none, "inmost": _p_warm, "lattice": _p_none, "murmur": _p_none,
+    "galvanic": _p_galvanic, "stepmill": _p_none, "galley": _p_none, "yoke": _p_none, "palate": _p_none,
+    "somnarium": _p_somnarium, "mindseye": _p_none, "mirrorhands": _p_none, "throatway": _p_none, "vigil": _p_none,
+    "ganglion": _p_none, "berth": _p_none, "frame": _p_frame, "cocoon": _p_cocoon, "cradle": _p_none,
+    "loom": _p_none, "memory": _p_none, "organ": _p_none, "dynamo": _p_none, "maw": _p_maw, "echo": _p_none,
 }
-PROJ_KINDS = tuple(_PROJ)        # the 27 kinds with a dial
+PROJ_KINDS = tuple(_PROJ)        # 41: with NO_EXPOSURE, every one of the 47 (the censer in both)
 
 
 def proj(kind, x=None):
-    """The projection of a kind at the values x (a dragged dial's value in x): {"toll", ...the kind's notes}; a kind
-    without a dial gives {"toll"} alone; None for a kind it does not know."""
+    """The projection of a kind at the values x (a dragged dial's value in x): {"toll", ...the kind's notes}; a kind of
+    NO_EXPOSURE without a dial gives {"toll": 0.0} alone; None for a kind it does not know."""
     t = load(kind, x)
     if t is None:
         return None
@@ -763,7 +811,10 @@ def proj_shelfward(x=None): return proj("shelfward", x)
 def proj_censer(x=None): return proj("censer", x)
 def proj_lavage(x=None): return proj("lavage", x)
 def proj_drover(x=None): return proj("drover", x)
+def proj_consoler(x=None): return proj("consoler", x)
 def proj_mimic(x=None): return proj("mimic", x)
+def proj_lexicon(x=None): return proj("lexicon", x)
+def proj_ignition(x=None): return proj("ignition", x)
 def proj_lung(x=None): return proj("lung", x)
 def proj_orrery(x=None): return proj("orrery", x)
 def proj_spinneret(x=None): return proj("spinneret", x)
@@ -773,17 +824,28 @@ def proj_bloom(x=None): return proj("bloom", x)
 def proj_orchard(x=None): return proj("orchard", x)
 def proj_arbour(x=None): return proj("arbour", x)
 def proj_inmost(x=None): return proj("inmost", x)
+def proj_lattice(x=None): return proj("lattice", x)
+def proj_murmur(x=None): return proj("murmur", x)
 def proj_galvanic(x=None): return proj("galvanic", x)
 def proj_stepmill(x=None): return proj("stepmill", x)
 def proj_galley(x=None): return proj("galley", x)
 def proj_yoke(x=None): return proj("yoke", x)
+def proj_palate(x=None): return proj("palate", x)
 def proj_somnarium(x=None): return proj("somnarium", x)
+def proj_mindseye(x=None): return proj("mindseye", x)
+def proj_mirrorhands(x=None): return proj("mirrorhands", x)
+def proj_throatway(x=None): return proj("throatway", x)
+def proj_vigil(x=None): return proj("vigil", x)
 def proj_ganglion(x=None): return proj("ganglion", x)
+def proj_berth(x=None): return proj("berth", x)
 def proj_frame(x=None): return proj("frame", x)
 def proj_cocoon(x=None): return proj("cocoon", x)
+def proj_cradle(x=None): return proj("cradle", x)
 def proj_loom(x=None): return proj("loom", x)
 def proj_memory(x=None): return proj("memory", x)
+def proj_organ(x=None): return proj("organ", x)
 def proj_dynamo(x=None): return proj("dynamo", x)
+def proj_maw(x=None): return proj("maw", x)
 def proj_echo(x=None): return proj("echo", x)
 
 
@@ -980,6 +1042,16 @@ def timing_ok(rt, t0, period=PHASE_PERIOD, win=TIMING_WIN):
     if num(rt) is None or num(t0) is None or num(period) is None or num(period) <= 0.0:
         return False
     return abs(timing_phase(rt, t0, period) - 0.5) <= num(win, TIMING_WIN)
+
+
+def timing_glow(rt, t0, period=PHASE_PERIOD):
+    """The timing ring's brightness at real time rt (the clue the device and the panel draw): 0.78 + 0.22 at phase 0,
+    0.78 - 0.22 at phase 0.5 - its dimmest, where timing_ok judges a press right - and a smooth wave between
+    (smoothstep on |2 phase - 1|: + - * / only, so both languages draw the same; a slow swing of +-0.22, never a flash).
+    CONTROLS 2.10's '0.78 + 0.22 sin' would be dimmest at phase 0.75, outside the judged window: every ring that shows a
+    timing clue draws with this.  Junk reads as phase 0."""
+    u = abs(2.0 * timing_phase(rt, t0, period) - 1.0)
+    return _z(GLOW_MID + GLOW_SWING * (2.0 * (u * u * (3.0 - 2.0 * u)) - 1.0))
 
 
 def align_quality(target, arg):
@@ -1230,21 +1302,32 @@ def clean_cos(fields, raw, cur=None):
     return out, [f["k"] for f in fs if out[f["k"]] != base[f["k"]]]
 
 
-# whitespace trimmed from a preset name's ends, and the code points a name may not hold (controls, format and separator
-# characters, lone surrogates, private use, noncharacters) - explicit sets, the same in both languages (str.isprintable
-# and String.trim differ).
-_TRIM = frozenset([0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x20, 0x85, 0xA0, 0x1680, 0x2028, 0x2029, 0x202F, 0x205F, 0x3000,
-                   0xFEFF] + list(range(0x2000, 0x200B)))
+# Whitespace trimmed from a preset name's ends (str.strip's and String.trim's together), and the code points a name may
+# not hold: every one str.isprintable refuses but the space - controls, format characters, the other separators, lone
+# surrogates, private use (Unicode 15.1) - and the noncharacters and unassigned code points of the blocks they sit in.
+# Explicit tables, the same in both languages (str.isprintable and String.trim differ, and so do their Unicode versions).
+_TRIM = frozenset([0x09, 0x0A, 0x0B, 0x0C, 0x0D, 0x1C, 0x1D, 0x1E, 0x1F, 0x20, 0x85, 0xA0, 0x1680, 0x2028, 0x2029,
+                   0x202F, 0x205F, 0x3000, 0xFEFF] + list(range(0x2000, 0x200B)))
+_NAME_BAD = ((0x0000, 0x001F), (0x007F, 0x00A0), (0x00AD, 0x00AD), (0x0600, 0x0605), (0x061C, 0x061C),
+             (0x06DD, 0x06DD), (0x070F, 0x070F), (0x0890, 0x0891), (0x08E2, 0x08E2), (0x1680, 0x1680),
+             (0x180E, 0x180E), (0x2000, 0x200F), (0x2028, 0x202F), (0x205F, 0x206F), (0x3000, 0x3000),
+             (0xD800, 0xF8FF), (0xFEFF, 0xFEFF), (0xFFF9, 0xFFFB), (0xFFFE, 0xFFFF), (0x110BD, 0x110BD),
+             (0x110CD, 0x110CD), (0x13430, 0x1343F), (0x1BCA0, 0x1BCA3), (0x1D173, 0x1D17A), (0xE0000, 0xE007F),
+             (0xF0000, 0x10FFFF))
 
 
 def _name_cp_ok(c):
-    return not (c < 0x20 or 0x7F <= c <= 0x9F or c == 0xAD or 0x200B <= c <= 0x200F or 0x2028 <= c <= 0x202E
-                or 0x2060 <= c <= 0x206F or c == 0xFEFF or 0xFFF9 <= c <= 0xFFFB or 0xD800 <= c <= 0xDFFF
-                or 0xE000 <= c <= 0xF8FF or c == 0xFFFE or c == 0xFFFF or 0xE0000 <= c <= 0xE007F or c >= 0xF0000)
+    for lo, hi in _NAME_BAD:
+        if c < lo:
+            return True
+        if c <= hi:
+            return False
+    return True
 
 
 def preset_name(raw):
-    """A preset's name: a string of 1..24 printable characters once its ends are trimmed, or None (the Stand's rule)."""
+    """A preset's name: a string of 1..24 printable characters once its ends are trimmed, or None (the Stand's rule:
+    str.strip, then str.isprintable - the space allowed inside, no other separator, control or format character)."""
     if not isinstance(raw, str):
         return None
     cps = [ord(ch) for ch in raw]

@@ -5,21 +5,27 @@ same answers bit for bit (-0 and NaN told apart from 0; a TypeError where the ot
   * round_d on exact halves for 0-3 decimals, random values and junk; num, c01, clamp; every band on a grid through
     its marks and junk; dia_of, hb_gdl, plt_count; power_f, throughput, lung_rhythm, lavage_air_c, galvanic_q,
     galvanic_power, orrery_rate, orrery_proj, thorn_titre, titre_curve, bloom_mob, bloom_curve on grids and junk;
-  * every kind's load (all 47) and projection (the 27 with a dial: proj and proj_<kind>) on grids, sweeps and junk;
+  * every kind's load (all 47) and projection (proj, and proj_<kind> for the 41 kinds that hold someone or have a dial)
+    on a grid of each input over its range, its edges and beyond, random contexts and junk;
   * dial_range and dial_take over every dial of CONTROLS 4.x, hold_ok;
   * fnv1a32 on 500 ASCII keys (and non-ASCII ones), mulberry32's first 1000 values for 50 seeds - and both against
     web/js/util.js's strHash and rng themselves;
   * lock_key and lock_pattern (match, order, timing, align) for 200 keys, lock_ok, pins_ok, timing_phase, timing_ok,
-    align_quality; glyph_word, glyph_num, glyph_line, glyph_parts, glyph_strokes;
+    timing_glow, align_quality; glyph_word, glyph_num, glyph_line, glyph_parts, glyph_strokes;
   * clean_cos on every field type with the Display Stand's junk list (test_display_stand.clean_cases's values),
-    cos_default, cos_dec and preset_name;
-  * the constants and tables (EXPOSURE, BANDS, IN, GLYPHS, ...), FUNCS, and that the two modules export the same names.
+    cos_default, cos_dec and preset_name (with every format and separator character among the names);
+  * the constants and tables (EXPOSURE, BANDS, IN, NO_EXPOSURE, GLYPHS, ...), FUNCS, and that the two modules export
+    the same names.
 
 Besides, in Python: panel_math.py imports nothing of the game (and panel_math.js nothing at all); the design's worked
-examples (glyph words, glyph numbers, lock patterns, unit marks); every one of the 47 kinds has a load and every dial a
-projection with the dial's own range; F5 (no `paced` exposure, no pacing input, the Lung's ease never reaches her load)
-and F3 (`held_after` is an exposure component); every load stays in 0..1 and never rises while any dial moves its safe
-way through its whole sweep; dial_take never leaves the safe sweep; the glyph strokes keep their zones.
+examples (glyph words, glyph numbers, lock patterns, unit marks); every one of the 47 kinds is covered - a load for
+each, a projection for each that holds someone or has a dial, and the seven that hold nobody in NO_EXPOSURE (the kinds
+CONTROLS 4.x says hold nobody, exactly), whose load is 0 on every input; every dial is an input with the dial's own
+range; F5 (no `paced` exposure, no pacing input, the Lung's ease never reaches her load) and F3 (`held_after` is an
+exposure component); every load stays in 0..1 and never rises while any dial moves its safe way through its whole sweep;
+every projection's toll is its load; dial_take never leaves the safe sweep; the timing ring is dimmest where a press is
+judged right; preset_name refuses exactly what str.isprintable refuses (the space allowed); the glyph strokes keep their
+zones.
 
     python tests/test_hollow_panel_math.py       (< 5 s; without Node.js the parity part prints a skip line)
 """
@@ -34,6 +40,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import unicodedata
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -61,7 +68,15 @@ KINDS47 = ("carousel", "tally", "shelfward", "censer", "carillon", "lavage", "dr
            "lattice", "murmur", "galvanic", "stepmill", "galley", "yoke", "palate", "somnarium", "mindseye",
            "mirrorhands", "throatway", "vigil", "ganglion", "berth", "frame", "cocoon", "cradle", "loom", "memory",
            "organ", "dynamo", "maw", "echo", "vine", "skinvat", "rest", "nexus")
-# every one-way dial of CONTROLS 4.x: (kind, dial, hive's setting, limit, step, dir)
+# the places each kind holds (CONTROLS 4.x "Holds"; 0: a fixture, "Holds nobody")
+HOLDS = {"carousel": 6, "tally": 0, "shelfward": 10, "censer": 0, "carillon": 0, "lavage": 4, "drover": 6, "consoler": 1,
+         "mimic": 1, "lexicon": 1, "ignition": 4, "lung": 6, "orrery": 1, "spinneret": 1, "thorn": 1, "bellows": 1,
+         "bloom": 1, "orchard": 6, "arbour": 2, "inmost": 1, "lattice": 6, "murmur": 1, "galvanic": 8, "stepmill": 6,
+         "galley": 8, "yoke": 2, "palate": 1, "somnarium": 4, "mindseye": 1, "mirrorhands": 1, "throatway": 1,
+         "vigil": 1, "ganglion": 1, "berth": 1, "frame": 1, "cocoon": 1, "cradle": 1, "loom": 1, "memory": 1,
+         "organ": 1, "dynamo": 3, "maw": 1, "echo": 1, "vine": 0, "skinvat": 0, "rest": 0, "nexus": 0}
+# every one-way dial of CONTROLS 4.x: (kind, dial, hive's setting, limit, step, dir); the Memory Loom's is `filaments`
+# (decisions D-6: the dial CONTROLS 4.4.6 names for needles)
 DIALS = (("carousel", "lancet", 5.0, 1.0, 1.0, -1), ("carousel", "horn", 1.0, 0.4, 0.1, -1),
          ("carousel", "grip", 1.0, 0.4, 0.1, -1), ("carousel", "bell", 1.0, 0.2, 0.1, -1),
          ("shelfward", "lamp", 18.0, 22.0, 0.5, 1), ("censer", "thr", 0.6, 0.95, 0.05, 1),
@@ -77,9 +92,11 @@ DIALS = (("carousel", "lancet", 5.0, 1.0, 1.0, -1), ("carousel", "horn", 1.0, 0.
          ("yoke", "bias", 1.0, 0.4, 0.05, -1), ("somnarium", "dim", 1.0, 0.1, 0.1, -1),
          ("somnarium", "warm", 36.6, 36.9, 0.1, 1), ("ganglion", "damp", 0.0, 1.0, 0.1, 1),
          ("frame", "pumps", 1.0, 0.3, 0.05, -1), ("cocoon", "leach", 1.0, 0.3, 0.05, -1),
-         ("loom", "pace", 1.0, 0.4, 0.05, -1), ("memory", "needles", 1.0, 0.3, 0.05, -1),
+         ("loom", "pace", 1.0, 0.4, 0.05, -1), ("memory", "filaments", 1.0, 0.3, 0.05, -1),
          ("dynamo", "pace", 1.0, 0.4, 0.05, -1), ("echo", "bell", 1.0, 0.3, 0.05, -1))
-PLAYER_CAP = {("lavage", "air"): 0.89}      # integration F-8: the player's air dial stops at 0.89 (40 C)
+PLAYER_CAP = {("lavage", "air"): P.LAVAGE_AIR_CAP}      # integration F-8: the player's air dial stops at 0.89 (40 C)
+# a span for the inputs whose range is open-ended (times, volumes): where their grid and random values fall
+SPAN = {"held_for": (0.0, 800.0), "t": (0.0, 8.0), "ml": (0.0, 400.0), "cap": (0.0, 400.0)}
 
 
 def camel(name):
@@ -167,6 +184,17 @@ def add(cases, fn, *args):
     cases.append([fn, list(args)])
 
 
+_NONPRINT = []
+
+
+def nonprintable():
+    """Every code point Unicode assigns (this Python's version) that str.isprintable refuses, but the space."""
+    if not _NONPRINT:
+        cat = unicodedata.category
+        _NONPRINT.extend(c for c in range(0x110000) if not chr(c).isprintable() and cat(chr(c)) != "Cn")
+    return _NONPRINT
+
+
 def kind_inputs(rnd, kind, junk=0.05):
     """A random context for a kind: every input inside (and a little beyond) its range, some junk."""
     x = {}
@@ -184,10 +212,18 @@ def kind_inputs(rnd, kind, junk=0.05):
         elif k == "end_t":
             x[k] = now + rnd.uniform(-200.0, 900.0)
         else:
-            d, lo, hi = sp
-            span = (hi - lo) if hi - lo < 1e6 else 1e4
-            x[k] = rnd.uniform(lo - 0.1 * span, (lo + span) + 0.1 * span) if span else d
+            lo, hi = SPAN.get(k, sp[1:])
+            span = hi - lo
+            x[k] = rnd.uniform(lo - 0.1 * span, hi + 0.1 * span)
     return x
+
+
+def input_grid(k, sp):
+    """A grid over an input's range (or its SPAN when open-ended), its edges, the default and beyond."""
+    d, lo, hi = sp
+    glo, ghi = SPAN.get(k, (lo, hi))
+    return [glo + (ghi - glo) * i / 10.0 for i in range(11)] + [lo, hi, d, lo - 1.0, hi + 1.0, hi + 1e9,
+                                                                 lo - (ghi - glo) * 0.5]
 
 
 def build_cases(stand):
@@ -277,12 +313,13 @@ def build_cases(stand):
         add(cases, "bloom_mob", 1000.0, v)
         add(cases, "bloom_curve", v, 1000.0)
     for _ in range(300):
-        cells = [rnd.choice((None, False, True, "x", rnd.random(), rnd.uniform(-0.5, 1.5), math.nan)) if rnd.random() < 0.3
-                 else rnd.random() for _ in range(rnd.randrange(0, 9))]
+        cells = [rnd.choice((None, False, True, "x", 0, 0.0, -0.0, rnd.random(), rnd.uniform(-0.5, 1.5), math.nan))
+                 if rnd.random() < 0.3 else rnd.random() for _ in range(rnd.randrange(0, 9))]
         add(cases, "galvanic_power", cells)
-    for v in JUNK:
+    for v in JUNK + [[0.0], [0.8, 0.0, 0.6], [0.0, 0.0], [1e-300, 0.9], [-0.2, 0.7]]:
         add(cases, "galvanic_power", v)
-    # -- every kind's load and projection
+    # -- every kind's load and projection: each input over a grid of its range, its edges and beyond, alone and in
+    #    random contexts; junk in every input and as the whole of x
     for kind in list(P.IN) + ["nope", "__proto__"]:
         spec = P.IN.get(kind, {})
         xs = [{}, None, "junk", [1, 2], 5]
@@ -290,18 +327,20 @@ def build_cases(stand):
             if sp == P.FLAG:
                 vals = [True, False, 1, 0, -0.0, 0.5, "yes", None, [], math.nan, math.inf]
             else:
-                d, lo, hi = sp
-                vals = [lo, hi, d, (lo + hi) / 2.0, lo - 1.0, hi + 1.0, hi + 1e9, lo - (hi - lo) * 0.5] + JUNK
+                vals = input_grid(k, sp) + JUNK
             xs += [{k: v} for v in vals]
+            if spec and sp != P.FLAG:
+                base = kind_inputs(rnd, kind, junk=0.0)
+                xs += [dict(base, **{k: v}) for v in input_grid(k, sp)]
         xs += [kind_inputs(rnd, kind) for _ in range(80)] if spec else []
         for x in xs:
             add(cases, "load", kind, x)
-            if kind in P.PROJ_KINDS or kind not in P.IN:
-                add(cases, "proj", kind, x)
-        if kind in P.PROJ_KINDS:
-            for x in xs[:6] + xs[-4:]:
+            add(cases, "proj", kind, x)
+            if kind in P.PROJ_KINDS:
                 add(cases, "proj_" + kind, x)
         add(cases, "load", kind)
+        if kind in P.PROJ_KINDS:
+            add(cases, "proj_" + kind)
     for kind in (None, 5, ["orrery"], {"k": 1}):
         add(cases, "load", kind, {})
         add(cases, "proj", kind, {})
@@ -382,6 +421,10 @@ def build_cases(stand):
             add(cases, "lock_ok", "timing", t0, rt)
             add(cases, "timing_phase", rt, t0)
             add(cases, "timing_ok", rt, t0)
+            add(cases, "timing_glow", rt, t0)
+    for i in range(241):
+        add(cases, "timing_glow", 7.25 + i * 0.01, 7.25)
+        add(cases, "timing_glow", rnd.uniform(-1e4, 1e4), rnd.uniform(-10, 10), rnd.choice((2.4, 1.0, 0.5, 3.7)))
         add(cases, "lock_ok", "align", al, [a + rnd.uniform(-0.15, 0.15) for a in al])
         add(cases, "align_quality", al, [a + rnd.uniform(-0.15, 0.15) for a in al])
     for v in JUNK:
@@ -392,6 +435,9 @@ def build_cases(stand):
         add(cases, "timing_phase", v, 0.5)
         add(cases, "timing_ok", 3.0, 0.5, v)
         add(cases, "timing_ok", 3.0, 0.5, 2.4, v)
+        add(cases, "timing_glow", v, 0.5)
+        add(cases, "timing_glow", 3.0, v)
+        add(cases, "timing_glow", 3.0, 0.5, v)
         add(cases, "align_quality", [0.5, 0.5], [v, 0.5])
         add(cases, "align_quality", v, [0.5])
     add(cases, "lock_ok", "match", [1, 2, 3], [1, 2, True])
@@ -463,17 +509,26 @@ def build_cases(stand):
              "zero​width", " nbsp ", "in side", "﻿bom", "bidi‮", "soft­", "\ud800lone",
              "priv", "x\U000e0001", "\x85nel", "a　b", "　", "\x7f", "Preset 1", "a" * 1000, " em ",
              "\x1cfs", "é", None, 5, True, [], {"x": 1}]
+    # every control, format and separator character (Unicode's Cc, Cf, Zs, Zl, Zp) inside a name and at its ends, some
+    # surrogates, private use, noncharacters and unassigned code points, and printable ones from other scripts
+    odd = [c for c in nonprintable() if unicodedata.category(chr(c)) in ("Cc", "Cf", "Zs", "Zl", "Zp")]
+    odd += [0xD800, 0xDBFF, 0xDC00, 0xDFFF, 0xE000, 0xF8FF, 0xF0000, 0xFFFFD, 0x100000, 0x10FFFD, 0x10FFFF, 0xFFFE,
+            0xFFFF, 0x0378, 0x0890, 0x2065, 0xE0000, 0xE0002, 0xE0080, 0x1343F, 0x0301, 0x0903, 0x0627, 0x05D0, 0x0E01,
+            0x1F600, 0x20000, 0x3042, 0xFF21, 0x00DF]
+    for c in odd:
+        names += ["a" + chr(c) + "b", chr(c) + "x" + chr(c)]
     for s in names:
         add(cases, "preset_name", s)
     # -- the tables and constants
     for name in ("GAME_HOUR", "GAME_DAY", "PHASE_PERIOD", "TIMING_WIN", "HOLD_MARGIN", "CFG_KEYS_MAX", "PRESET_NAME_MAX",
-                 "ALIGN_SPAN", "POWER_FULL", "EXPOSURE", "BANDS", "BAND_ALIAS", "IN", "LOAD_KINDS", "PROJ_KINDS", "GLYPHS",
+                 "PRESET_KIND_MAX", "PRESET_ALL_MAX", "ALIGN_SPAN", "GLOW_MID", "GLOW_SWING", "POWER_FULL", "EXPOSURE",
+                 "BANDS", "BAND_ALIAS", "LOAD_WORDS", "VITALS", "IN", "NO_EXPOSURE", "LOAD_KINDS", "PROJ_KINDS", "GLYPHS",
                  "GLYPH_NUM0", "GLYPH_GAP", "GLYPH_MINUS", "GLYPH_COUNT", "LOCK_TYPES", "COS_TYPES", "FLAG", "ORRERY_ML",
                  "ORRERY_CAP_ML", "ORRERY_HB_STOP", "HB_PER_UNIT", "HAEM_UNIT_ML", "SPIN_PLT", "SPIN_PLT_STOP", "BELLOWS_ML",
-                 "BELLOWS_CAP_ML", "FRAME_ML", "COCOON_LEACH", "COCOON_FLOOR", "HOARSE_REF", "CONSOLER_HUSH", "INMOST_S",
-                 "LUNG_S", "DROVER_CAP", "LAVAGE_AIR_C", "MAW_SEARCH_S", "MAW_THROUGH_S", "BLOOM_MOB_S", "BLOOM_COLLECT_S",
-                 "TITRE_FIRST", "TITRE_FIRST_DAYS", "TITRE_BOOST", "TITRE_BOOST_DAYS", "TITRE_FALL", "TITRE_CURVE_DAYS",
-                 "GALVANIC_CELL"):
+                 "BELLOWS_CAP_ML", "FRAME_ML", "COCOON_LEACH", "COCOON_FLOOR", "HOARSE_REF", "ORGAN_HOARSE",
+                 "LEXICON_HOARSE", "MURMUR_HOARSE", "CONSOLER_HUSH", "INMOST_S", "LUNG_S", "DROVER_CAP", "LAVAGE_AIR_C",
+                 "LAVAGE_AIR_CAP", "MAW_SEARCH_S", "MAW_THROUGH_S", "BLOOM_MOB_S", "BLOOM_COLLECT_S", "TITRE_FIRST",
+                 "TITRE_FIRST_DAYS", "TITRE_BOOST", "TITRE_BOOST_DAYS", "TITRE_FALL", "TITRE_CURVE_DAYS", "GALVANIC_CELL"):
         add(cases, "#const", name)
     add(cases, "#funcs")
     return cases
@@ -582,7 +637,7 @@ def node_part(cases):
           "- %d differ" % (len(cases), len(per), res["ms"], len(bad)))
     groups = [("round_d", "num", "c01", "clamp"), ("band", "load_word", "dia_of", "hb_gdl", "plt_count"),
               ("load", "proj"), ("dial_range", "dial_take", "hold_ok"), ("fnv1a32", "#rng", "#util_strhash", "#util_rng"),
-              ("lock_key", "lock_pattern", "lock_ok", "pins_ok", "timing_phase", "timing_ok", "align_quality"),
+              ("lock_key", "lock_pattern", "lock_ok", "pins_ok", "timing_phase", "timing_ok", "timing_glow", "align_quality"),
               ("glyph_word", "glyph_num", "glyph_line", "glyph_parts", "glyph_strokes"), ("clean_cos", "cos_default", "cos_dec",
               "preset_name"), ("orrery_rate", "orrery_proj", "thorn_titre", "titre_curve", "bloom_mob", "bloom_curve",
               "galvanic_q", "galvanic_power", "throughput", "lung_rhythm", "lavage_air_c", "power_f")]
@@ -591,8 +646,9 @@ def node_part(cases):
         nb = sum(per.get(f, [0, 0])[1] for f in g)
         check(n > 0 and nb == 0, "  %s: %d calls, %d differ" % (", ".join(g), n, nb))
     projs = [f for f in per if f.startswith("proj_")]
-    check(len(projs) == 27 and not any(per[f][1] for f in projs), "  proj_<kind> for the 27 kinds with a dial: %d calls, %d differ"
-          % (sum(per[f][0] for f in projs), sum(per[f][1] for f in projs)))
+    check(len(projs) == len(P.PROJ_KINDS) == 41 and not any(per[f][1] for f in projs), "  proj_<kind> for the %d kinds that "
+          "hold someone or have a dial: %d calls, %d differ" % (len(projs), sum(per[f][0] for f in projs),
+                                                               sum(per[f][1] for f in projs)))
     rng_n = sum(1 for fn, args in cases if fn == "#rng")
     check(rng_n >= 50 and per.get("#rng", [0, 1])[1] == 0, "  mulberry32's first 1000 values for %d seeds (0, 2**32 - 1, negatives, "
           "floats, NaN, strings among them) and util.js's rng and strHash themselves agree" % rng_n)
@@ -647,23 +703,49 @@ def worked():
           (P.lock_pattern(7741, "h1:vigil:5", "loop", 0, "timing"), 0.931),
           (P.hb_gdl(0.0), 13.8), (P.hb_gdl(0.25), 11.0), (P.plt_count(0.0), 300.0), (P.plt_count(0.35), 195.0),
           (P.round_d(P.orrery_rate(0.6, 1.0), 0), 35.0), (P.orrery_rate(1.0, 1.0), 58.0), (P.dia_of(112), 76.0),
-          (P.lavage_air_c(0.89), 40.0), (P.lavage_air_c(1.0), 45.0), (P.throughput(0.0), 0.85), (P.throughput(1.0), 1.1)]
+          (P.lavage_air_c(0.89), 40.0), (P.lavage_air_c(1.0), 45.0), (P.throughput(0.0), 0.85), (P.throughput(1.0), 1.1),
+          (P.LAVAGE_AIR_CAP, 0.89), (P.lavage_air_c(P.LAVAGE_AIR_CAP), 40.0),
+          (P.lung_rhythm(1.0, 0.6), 0.9), (P.lung_rhythm(1.0, 1.0), 1.0),
+          (P.galvanic_power([0.8, 0.0, 0.6]), P.galvanic_power([0.8, 0.6]))]
     bad = [(a, b) for a, b in ex if a != b]
     check(not bad, "the design's worked examples: glyph words and numbers, the lock key, its hash and the match / order / "
           "timing patterns, hb 13.8 / 11.0 g/dL, platelets 300 / 195, the governor at 0.6 drawing 35 ml/h, the F-8 cap "
-          "at 40 C, throughput x0.85-x1.10 (%d; wrong: %s)" % (len(ex), bad))
+          "0.89 at 40 C, throughput x0.85-x1.10, the eased lung's rhythm x0.9, a shunted cell left out of the string "
+          "(%d; wrong: %s)" % (len(ex), bad))
     ok = all(P.band(n, v)[0] > 0 for n, v in (("spo2", 93.9), ("hr", 130.0), ("sys", 94.9), ("temp", 39.5), ("con", 0.59)))
     check(ok, "nothing a device stops for reads 'ok' (SpO2 under 94, heart rate 130, systolic under 95, 39.5 C)")
 
 
 def coverage():
     check(tuple(P.LOAD_KINDS) == KINDS47, "a load for each of the 47 kinds, in CONTROLS' order (%d)" % len(P.LOAD_KINDS))
-    dialed = sorted({k for k, *_ in DIALS})
-    check(sorted(P.PROJ_KINDS) == dialed and all(callable(getattr(P, "proj_" + k, None)) for k in dialed),
-          "a projection (proj and proj_<kind>) for each of the %d kinds with a dial" % len(dialed))
+    dialed = {k for k, *_ in DIALS}
+    holding = {k for k in KINDS47 if HOLDS[k] > 0}
+    want = tuple(k for k in KINDS47 if k in holding or k in dialed)
+    funcs = [k for k in want if callable(getattr(P, "proj_" + k, None))]
+    check(tuple(P.PROJ_KINDS) == want and len(funcs) == len(want),
+          "a projection (proj and proj_<kind>) for each of the %d kinds that hold someone (%d) or have a dial (%d), in "
+          "CONTROLS' order (%d proj_<kind>)" % (len(want), len(holding), len(dialed), len(funcs)))
+    nobody = [k for k in KINDS47 if HOLDS[k] == 0]
+    why_ok = all(isinstance(P.NO_EXPOSURE.get(k), str) and P.NO_EXPOSURE[k] for k in nobody)
+    check(list(P.NO_EXPOSURE) == nobody and why_ok and not any(sp == P.FLAG for k in nobody for sp in P.IN[k].values()),
+          "NO_EXPOSURE names exactly the kinds CONTROLS 4.x says hold nobody, each with its reason, none with a state "
+          "flag (%s)" % ", ".join(P.NO_EXPOSURE))
+    stray = sorted(set(P.NO_EXPOSURE) & (set(P.PROJ_KINDS) - dialed))
+    missed = [k for k in KINDS47 if k not in P.PROJ_KINDS and k not in P.NO_EXPOSURE]
+    check(not missed and not stray, "every one of the 47 kinds is covered: a projection, or NO_EXPOSURE (the censer, a "
+          "fixture with a dial, in both; uncovered %s, a projection for a fixture without a dial %s)" % (missed, stray))
+    no_dial_in = [(k, i) for k in nobody if k not in dialed for i in P.IN[k]]
+    check(not no_dial_in, "a kind of NO_EXPOSURE without a dial reads no input at all (%s)" % no_dial_in)
     wrong = [(k, d) for k, d, hive, lim, _s, _d in DIALS if P.IN[k].get(d) != (hive, min(hive, lim), max(hive, lim))]
     check(not wrong, "every dial is an input of its kind, its default the hive's setting and its range the safe sweep "
           "(%d dials; wrong: %s)" % (len(DIALS), wrong))
+    mem = P.IN["memory"]
+    check("filaments" in mem and not any("needle" in k for k in mem),
+          "D-6: the Memory Loom's dial is `filaments`, nothing of it named for needles (inputs %s)" % sorted(mem))
+    held = [k for k in KINDS47 for i in P.IN[k] if i == "held_s"]
+    check(not held and "held_for" in P.IN["lung"] and "held_for" in P.IN["inmost"],
+          "a time held is `held_for` (since she was put in), never the exposure component `held_s` (time still to hold "
+          "her) as an input (%s)" % held)
     lung = P.IN["lung"]
     check("paced" not in P.EXPOSURE and not any("pace" in k or "follow" in k for k in lung) and "follow" not in P.FUNCS,
           "F5: no `paced` exposure, no pacing or following input for the Choir Lung (inputs %s)" % sorted(lung))
@@ -677,21 +759,50 @@ def coverage():
     check(flat, "F5: easing the lung slows only the factory (its throughput needle falls), never her load")
     check("held_after" in P.EXPOSURE and len(set(P.EXPOSURE)) == len(P.EXPOSURE),
           "F3: `held_after` (time held past end_t) is an exposure component; no component twice (%d)" % len(P.EXPOSURE))
+    rates = {"lexicon": P.LEXICON_HOARSE, "murmur": P.MURMUR_HOARSE, "organ": P.ORGAN_HOARSE, "consoler": P.CONSOLER_HUSH}
+    dflt = [(k, P.IN[k][i][0]) for k in rates for i in P.IN[k] if i.endswith("_rate") and P.IN[k][i][0] != rates[k]]
+    dflt += [(k, i) for k in KINDS47 for i, sp in P.IN[k].items()
+             if sp != P.FLAG and (i in ("rate", "field", "drain", "eye") or (k == "palate" and i == "hush"))
+             and sp[0] != (P.FRAME_ML if k == "frame" else 1.0)]
+    check(not dflt and P.ORGAN_HOARSE == 0.06 and P.LEXICON_HOARSE == P.MURMUR_HOARSE == 0.08,
+          "every rate reads the hive's own rate when missing or junk (the Organ's hoarseness 0.06 a game hour, the "
+          "Lexicon's and the Murmur's 0.08, the Consoler's hush 0.02, relative rates 1): a toll never under-reported "
+          "(%s)" % dflt)
+    vit = [r for r in P.VITALS if P.band(r, 50.0) is None]
+    check(len(P.VITALS) == 12 and not vit and P.LOAD_WORDS == P.BANDS["load"] and [w for _u, _t, w in P.LOAD_WORDS]
+          == ["Idle", "Light", "Steady", "Heavy", "At the limit"] and (P.PRESET_KIND_MAX, P.PRESET_ALL_MAX) == (8, 64),
+          "every vitals row has its band, LOAD_WORDS are Idle / Light / Steady / Heavy / At the limit, presets 8 a kind "
+          "and 64 in all (%s)" % vit)
 
 
 def properties(cases):
     """Safety properties of the formulas themselves (Python; the parity run makes them the browser's too)."""
-    bad = []
+    bad, nonzero, toll, n_nobody, n_proj = [], [], [], 0, 0
     for fn, args in cases:
         if fn in ("load", "proj") or fn.startswith("proj_"):
             r = py_run(fn, args)
             t = r if fn == "load" else (r or {}).get("toll") if isinstance(r, dict) else r
-            known = (isinstance(args[0], str) and args[0] in P.IN) if fn in ("load", "proj") else True
+            kind = fn[5:] if fn.startswith("proj_") else args[0]
+            x = (args[0] if args else None) if fn.startswith("proj_") else (args[1] if len(args) > 1 else None)
+            known = isinstance(kind, str) and kind in P.IN
             if known and not (isinstance(t, float) and 0.0 <= t <= 1.0):
                 bad.append((fn, args, r))
             if not known and r is not None:
                 bad.append((fn, args, r))
+            if known and kind in P.NO_EXPOSURE:
+                n_nobody += 1
+                if t != 0.0:
+                    nonzero.append((fn, args, r))
+            if known and fn != "load":
+                n_proj += 1
+                same_as = P.proj(kind, x) if fn.startswith("proj_") else r
+                if not (isinstance(r, dict) and same(r, same_as) and same(r["toll"], P.load(kind, x))):
+                    toll.append((fn, args, r))
     check(not bad, "every load and projection is a number in 0..1 whatever the junk, None for an unknown kind (%s)" % bad[:2])
+    check(not nonzero and n_nobody > 100, "a kind of NO_EXPOSURE loads nobody: 0 on every one of %d grid, random and junk "
+          "inputs (%s)" % (n_nobody, nonzero[:2]))
+    check(not toll and n_proj > 1000, "every projection's toll is the kind's load, and proj_<kind>(x) is proj(kind, x) (%d "
+          "projections; %s)" % (n_proj, toll[:2]))
     rnd = random.Random(77)
     worse = []
     for kind, dial, hive, lim, step, d in DIALS:
@@ -754,6 +865,35 @@ def properties(cases):
             and P.timing_ok(t0 + 0.5 * P.PHASE_PERIOD, t0) and not P.timing_ok(t0, t0) and P.align_quality(al, al) == 1.0
     check(pats, "lock patterns are well formed and their own answers open them (500 keys: match glyphs 0-5, order a "
           "permutation, timing origin in 0..2.4 s, align targets in 0.15..0.85)")
+    # the timing ring: dimmest at phase 0.5 (the centre of the window timing_ok judges right), brightest at 0, a slow
+    # swing within the light rule (0.78 +- 0.22, period 2.4 s: 0.42 Hz), never a jump - dimmer all the way in, symmetric
+    t0 = 3.7
+    ph = [i / 480.0 for i in range(481)]
+    glow = [P.timing_glow(t0 + p * P.PHASE_PERIOD, t0) for p in ph]
+    dim = min(range(len(glow)), key=lambda i: glow[i])
+    steps = max(abs(b - a) for a, b in zip(glow, glow[1:]))
+    in_win = [P.timing_ok(t0 + p * P.PHASE_PERIOD, t0) for p in ph]
+    win_dim = max(glow[i] for i in range(len(ph)) if in_win[i]) < min(glow[i] for i in range(len(ph)) if not in_win[i])
+    check(ph[dim] == 0.5 and abs(glow[dim] - (P.GLOW_MID - P.GLOW_SWING)) < 1e-12 and glow[0] == 1.0
+          and all(P.GLOW_MID - P.GLOW_SWING - 1e-12 <= g <= P.GLOW_MID + P.GLOW_SWING for g in glow)
+          and all(b <= a for a, b in zip(glow[:241], glow[1:241])) and all(abs(glow[i] - glow[480 - i]) < 1e-12
+                                                                            for i in range(481))
+          and steps < 0.01 and win_dim and P.PHASE_PERIOD >= 0.5,
+          "the timing ring is dimmest at phase 0.5, the centre of the window a press is judged right in, every phase in "
+          "the window dimmer than any outside it; brightest at 0, 0.78 +- 0.22, smooth (largest step %.4f a 1/480 "
+          "period)" % steps)
+    # the preset name refuses exactly what str.isprintable refuses (the space allowed inside), on every code point this
+    # Python's Unicode assigns; every code point it refuses beyond those is one str.isprintable refuses too
+    odd = nonprintable()
+    let_in = [c for c in odd if P.preset_name("a" + chr(c) + "b") is not None]
+    over = [c for lo, hi in P._NAME_BAD for c in range(lo, hi + 1) if chr(c).isprintable()]
+    trim = [c for c in P._TRIM if not chr(c).isspace() and c != 0xFEFF]
+    good = ["Hive", "Ember 2", "Caf\u00e9", "\u65e5\u672c\u8a9e", "a b", "\u00d6lm\u00fchle", "\U0001F600 x", "x" * 24,
+            "e\u0301", "\u0915\u093f"]
+    check(not let_in and not over and not trim and all(P.preset_name(s) == s for s in good),
+          "preset_name refuses every one of the %d control, format, separator, surrogate and private-use code points "
+          "str.isprintable refuses, inside a name, lets every name of printable characters through, and trims only "
+          "whitespace (let in %s; refused printable %s; trimmed %s)" % (len(odd), let_in[:4], over[:4], trim[:4]))
     words = [P.glyph_word("k%d" % i) for i in range(2000)]
     parts = all(P.glyph_parts(t) == (t // 36, (t // 6) % 6, t % 6) for t in range(216))
     check(all(2 <= len(w) <= 4 and all(0 <= t < 216 for t in w) for w in words) and parts,
