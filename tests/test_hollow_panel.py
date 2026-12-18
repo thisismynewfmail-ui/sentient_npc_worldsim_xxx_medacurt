@@ -1811,6 +1811,20 @@ def sec_overload():
           and abs(r.hive["alarm"] - 0.40) < 1e-9 and any(x[2] == "clatter" for x in H.s.npcs.noises)
           and (nid, "p") in H.freed, "override: a 3 s hold - her circuit closed at once, she is out, loud (+0.35 freed "
           "+0.05, a clatter), the device stopped until a Wright restarts it")
+    rec = (dev.get("sab") or {}).get("override")
+    check(rec and rec["by"] == "p" and rec["fx"] == "stop", "override: the stop is attributed to the player (F1(1))")
+    # mass release (a tier of the ward, a sigil): every occupant freed
+    r = Rig(kinds=("tk_ward",))
+    H = r.H
+    dev = r.dev["tk_ward"]
+    r.near(dev)
+    H.s.player.inv.add(I.make("hive_sigil", 1))
+    m = open_panel(H, conn, dev, focus=0, tab="held")
+    go(H, conn, t="hdev_act", pos=list(dev["a"]), a="tier0", ph="down", rid=9)
+    real_advance(H, 3.0)
+    res = go(H, conn, t="hdev_act", pos=list(dev["a"]), a="tier0", ph="up", rid=10)
+    check(res["code"] == "ok" and not any(dev["occ"]) and len(H.freed) == 10 and r.hive["alarm"] == 1.0,
+          "mass release: a 3 s hold with a sigil frees all ten (the alarm at its cap)")
 
 
 # ====================================================================== items and the care reserve (CONTROLS 3.8, audit D3)

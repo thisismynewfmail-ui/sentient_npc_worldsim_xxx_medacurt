@@ -3851,6 +3851,7 @@ def _do_override(D, conn, c, place):
         return "nothing", None, None
     apply_effect(H, hive, dev, "stop", c.by)
     AL.raise_alarm(H, hive, "noise", OVERRIDE_ALARM, c.by, pos=_dev_pos(dev), noise=("clatter", 0.6))
+    AL.record(H, hive, dev, "override", c.by, lv=0.0, fx="stop")      # (who left it stopped: audit F1(1))
     log(D, dev, "override")
     return "ok", None, None
 
@@ -4350,6 +4351,18 @@ def census_rows(H, hive, q_, by, D=None):
     return out
 
 
+def _own_hook(k, name):
+    """A kind's own hook - defined by its class, not by the framework's Kind (whose defaults the engine knows)."""
+    f = getattr(type(k), name, None)
+    try:
+        base = getattr(_dv().Kind, name, None)
+    except Exception:
+        base = None
+    if f is None or f is base:
+        return None
+    return getattr(k, name)
+
+
 def find(D, conn, cell, msg):
     """hdev_find {pos, q, by, page, rid} (CONTROLS 2.11): at most 4 a real second; the query stripped, at most 32
     printable characters, name and town at least two letters; 10 rows a page sorted by name; each row offers the row
@@ -4383,9 +4396,13 @@ def find(D, conn, cell, msg):
         return _result(D, conn, cell, rid, "find", None, "bad", T.TEXT["query_bad"])
     if by in ("name", "town") and len(qq) < 2:
         return _result(D, conn, cell, rid, "find", None, "precondition", T.TEXT["two_letters"])
-    f = getattr(k, "find", None)
+    rows = None
+    f = _own_hook(k, "find")
     try:
-        rows = f(D.H, hive, dev, qq, by, page) if callable(f) else census_rows(D.H, hive, qq, by, D)
+        if f is not None:
+            rows = f(D.H, hive, dev, qq, by, page)      # (a kind's own find: the Shelf Ward reads its gallery)
+        if rows is None:
+            rows = census_rows(D.H, hive, qq, by, D)
     except Exception:
         errors.report("a Hollow device panel: a find", who=dev.get("id"))
         rows = []
