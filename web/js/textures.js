@@ -4444,6 +4444,197 @@ P.hdev_side = (t, kind) => {
   return t;
 };
 
+// ------------------------------------------------------------------------------------------------ the devices' bio layers
+// The Hollow devices' own texture array (CLIENT 2.1, 2.6; web/js/hollow/bmat.js makes it one DataArrayTexture that every
+// device material samples, so no texture changes between device draws): the walls' painters again - a machine and the
+// wall it grows from share one surface - and the surfaces only a device has: membrane veins, sinew, cartilage rings,
+// scales, coral, the glyph script, the stand-ins' faces and a smooth noise. 32 x 32 RGBA layers, in this order (bmat.js
+// names the layer each material reads by its index here, and the tests check the order):
+export const BIO_LAYERS = Object.freeze(['bio_chitin', 'bio_bone', 'bio_flesh', 'bio_resin', 'bio_memb', 'bio_sinew', 'bio_cart',
+  'bio_scale', 'bio_coral', 'bio_glyph0', 'bio_glyph1', 'bio_glyph2', 'bio_glyph3', 'bio_face0', 'bio_face1', 'bio_face2', 'bio_face3',
+  'bio_vein', 'bio_conduit', 'bio_noise']);
+// The glyph script's layers (CONTROLS 2.13, integration P-6: the strokes are web/js/hollow/panel_math.js's GLYPHS, handed in
+// by bmat.js - this file imports nothing of the Hollow). A composite glyph overlays a top, a middle and a bottom zone glyph
+// on a 5 x 5 grid (y down), and each zone keeps to its own rows, so each of the 18 zone glyphs is painted alone into a
+// strip 32 px wide and 16 px tall - grid x 0..4 at U px a unit from MX, the zone's first row z at MY - as a distance
+// field (255 on the stroke's line, falling to 0 SPREAD px away), four zone glyphs a strip (one a colour channel), two
+// strips a layer: zone glyph k (top 0-5, middle 6-11, bottom 12-17) is layer L0 + (k >> 3), strip (k >> 2) & 1, channel
+// k & 3. The glyph shader samples the three of a token and keeps the strongest, so any of the 216 composites draws from 18
+// fields, crisp at any size; the numerals and the minus (a ring, dots, a bar) it draws from the same table's numbers.
+// The last glyph layer (bio_glyph3) is a carving: four composites cut into a pale ground, a detail layer for bone slabs.
+export const GLYPH_TEX = Object.freeze({ U: 5.5, MX: 5, MY: 5.25, SPREAD: 4.5, STRIP: 16, Z0: Object.freeze([0, 1.5, 3]), L0: 9 });
+const BIO_DARK = C('#0a0405');
+// a layer a lit material multiplies into its own colour (the shader takes base * tex * 2.2): its mean brightness made
+// 0.45, keeping `chroma` of its own hue (the material's colour is the material's; the layer brings its relief and grain)
+function bioDetail(t, chroma = 0.35) {
+  const d = t.d, L = new Float32Array(N);
+  let mean = 0;
+  for (let k = 0; k < N; k++) { const i = k * 4; L[k] = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114; mean += L[k]; }
+  const g = (0.45 * 255) / Math.max(10, mean / N);
+  for (let k = 0; k < N; k++) {
+    const i = k * 4, l = L[k];
+    for (let c = 0; c < 3; c++) d[i + c] = (l + (d[i + c] - l) * chroma) * g;
+    d[i + 3] = 255;
+  }
+  return t;
+}
+// a membrane's skin: a pale ground, veins wandering and forking over it (rgb: the vein's colour, a: how much vein)
+function bioMemb(t) {
+  const r = t.r, f = fbm(r, 3, 3), big = branches(r, { n: 3, len: 30, w: 2, wiggle: 0.5, fork: 0.12, depth: 3 });
+  const fine = branches(r, { n: 7, len: 12, wiggle: 0.95, fork: 0.22, depth: 2 });
+  const halo = blur(Float32Array.from(big.m), 1);
+  for (let k = 0; k < N; k++) {
+    const x = k & W, y = k >> 5;
+    if (big.m[k]) t.px(x, y, mixc(FLESH[4], FLESH[7], f[k]), 255);
+    else if (fine.m[k]) t.px(x, y, mixc(FLESH[5], C('#b0505e'), f[k]), 150);
+    else t.px(x, y, mixc(C('#d6c4b8'), C('#a88c86'), f[k]), Math.round(clamp(halo[k] * 1.6) * 90));
+  }
+  return t;
+}
+// sinew: strands twisted round each other on a slant, each raised, a bright line of light along its top
+function bioSinew(t) {
+  const r = t.r, f = fbm(r, 4, 3), fine = vnoise(r, 16, 2, 0.5);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const k = y * S + x, s = (((x + y * 0.5 + (f[k] - 0.5) * 1.2) / 4) % 1 + 1) % 1, prof = Math.sin(s * Math.PI);
+    const hi = Math.exp(-(((s - 0.3) / 0.1) ** 2));
+    t.px(x, y, gloss(CHITIN, 0.18 + prof * 0.36 + hi * 0.3 + (fine[k] - 0.5) * 0.1));
+  }
+  return t;
+}
+// cartilage: pale rings every 8 px (around a tube: its v runs along it), bluish in the grooves between them
+function bioCart(t) {
+  const r = t.r, f = fbm(r, 3, 3), fine = vnoise(r, 16);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const k = y * S + x, ph = (((y + (f[k] - 0.5) * 1.6) / 8) % 1 + 1) % 1, ring = Math.sin(ph * Math.PI);
+    const c = mixc(mixc(C('#7d8a96'), HBONE[5], smooth(ring)), HBONE[7], Math.max(0, ring - 0.85) * 4);
+    t.px(x, y, mul(c, 0.86 + fine[k] * 0.26));
+  }
+  return t;
+}
+// scales: rounded chitin scales overlapping in rows, every other row shifted half a scale, each lit along its lower rim
+function bioScale(t) {
+  const r = t.r, f = fbm(r, 3, 2);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const row = Math.floor(y / 8), off = row & 1 ? 4 : 0, cx = Math.floor((x + off) / 8) * 8 + 4 - off, v = (y % 8) / 8;
+    let dx = x + 0.5 - cx; if (dx > S / 2) dx -= S; if (dx < -S / 2) dx += S;
+    const e = (dx / 4.2) ** 2 + ((v - 0.15) / 0.95) ** 2;
+    const k = y * S + x, rim = smooth(clamp((e - 0.55) / 0.45));
+    t.px(x, y, gloss(CHITIN, e > 1 ? 0.08 : 0.16 + v * 0.3 + rim * 0.32 + (f[k] - 0.5) * 0.1));
+  }
+  return t;
+}
+// coral: pale branches on nothing (a: the branch), growing up from the bottom edge
+function bioCoral(t) {
+  t.clearAll();
+  const r = t.r, sh = branches(r, { n: 3, len: 24, w: 2, wiggle: 0.45, fork: 0.2, depth: 3, x: 8, y: 31, a: -Math.PI / 2 });
+  const tips = branches(r, { n: 4, len: 9, wiggle: 0.8, fork: 0.3, depth: 2 });
+  for (let k = 0; k < N; k++) {
+    if (!sh.m[k] && !tips.m[k]) continue;
+    const y = k >> 5;
+    t.px(k & W, y, mixc(C('#fff4ea'), C('#e8b8b0'), y / S), sh.m[k] ? 255 : 170);
+  }
+  return t;
+}
+// the distance (grid units) from a point to one of CONTROLS 2.13's strokes: a polyline, {ring: [x, y, r]} or {dot: [x, y, r]}
+function strokeDist(s, gx, gy) {
+  if (Array.isArray(s)) {
+    if (s.length === 1) return Math.hypot(gx - s[0][0], gy - s[0][1]);
+    let d = 1e9;
+    for (let i = 0; i + 1 < s.length; i++) {
+      const ax = s[i][0], ay = s[i][1], bx = s[i + 1][0] - ax, by = s[i + 1][1] - ay, l2 = bx * bx + by * by;
+      const u = l2 > 0 ? clamp(((gx - ax) * bx + (gy - ay) * by) / l2) : 0;
+      d = Math.min(d, Math.hypot(gx - ax - bx * u, gy - ay - by * u));
+    }
+    return d;
+  }
+  if (s && Array.isArray(s.ring)) return Math.abs(Math.hypot(gx - s.ring[0], gy - s.ring[1]) - s.ring[2]);
+  if (s && Array.isArray(s.dot)) return Math.max(0, Math.hypot(gx - s.dot[0], gy - s.dot[1]) - s.dot[2]);
+  return 1e9;
+}
+// one zone glyph's distance field into its strip and channel of the glyph layers (data: the whole array)
+function glyphStrip(data, slot, strokes, z0) {
+  const { U, MX, MY, SPREAD, STRIP, L0 } = GLYPH_TEX, base = (L0 + (slot >> 3)) * N * 4, strip = (slot >> 2) & 1, ch = slot & 3;
+  for (let y = 0; y < STRIP; y++) for (let x = 0; x < S; x++) {
+    const gx = (x + 0.5 - MX) / U, gy = z0 + (y + 0.5 - MY) / U;
+    let d = 1e9;
+    for (const s of strokes) d = Math.min(d, strokeDist(s, gx, gy));
+    data[base + ((strip * STRIP + y) * S + x) * 4 + ch] = Math.round(clamp(1 - (d * U) / SPREAD) * 255);
+  }
+}
+// the carving: four composite glyphs (a seeded choice) cut 2 px deep into a pale ground, one in each 16 px quarter
+function glyphCarving(t, g) {
+  t.fill([128, 128, 128]);
+  if (!g) return t;
+  const r = t.r, U = 2.7, M = (16 - 4 * U) / 2;
+  for (let q = 0; q < 4; q++) {
+    const strokes = [...g.top[r.int(0, 5)], ...g.mid[r.int(0, 5)], ...g.bot[r.int(0, 5)]], ox = (q & 1) * 16, oy = (q >> 1) * 16;
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      let d = 1e9;
+      for (const s of strokes) d = Math.min(d, strokeDist(s, (x + 0.5 - M) / U, (y + 0.5 - M) / U));
+      const cut = clamp(1 - (d * U - 0.55) / 0.8);
+      const lip = clamp(1 - Math.abs(d * U - 1.6) / 0.7) * (1 - cut);
+      t.px(ox + x, oy + y, mul([128, 128, 128], 1 - cut * 0.62 + lip * 0.16), Math.round(cut * 255));
+    }
+  }
+  return t;
+}
+// a stand-in's face at four times a face cell (8 x 8 -> 32 x 32): dark marks only on nothing (a: how dark), multiplied over
+// the skin by the crowd shader - 0 at rest, 1 uneasy, 2 eyes closed, 3 afraid
+function bioFace(t, k) {
+  t.clearAll();
+  const ink = [24, 14, 12], mark = (x0, y0, x1, y1, w, a) => t.stroke(x0, y0, x1, y1, w, ink, a);
+  const eyes = (r, a) => { for (const cx of [10.5, 21.5]) t.ellipse(cx, 15.5, r * 1.15, r, ink, a); };
+  if (k === 0) { eyes(1.6, 235); mark(8, 11, 13, 11, 1.4, 150); mark(19, 11, 24, 11, 1.4, 150); mark(13, 24, 19, 24, 1.3, 170); }
+  else if (k === 1) {
+    eyes(1.6, 235); mark(8, 12, 13, 10.5, 1.4, 160); mark(19, 10.5, 24, 12, 1.4, 160);
+    mark(12.5, 24.5, 16, 23.6, 1.2, 170); mark(16, 23.6, 19.5, 24.5, 1.2, 170);
+  } else if (k === 2) {
+    for (const cx of [10.5, 21.5]) { mark(cx - 2.6, 15.2, cx, 16.4, 1.1, 210); mark(cx, 16.4, cx + 2.6, 15.2, 1.1, 210); }
+    mark(8, 12, 13, 12, 1.3, 120); mark(19, 12, 24, 12, 1.3, 120); mark(14, 24, 18, 24, 1.1, 140);
+  } else {
+    eyes(2.2, 245); mark(7.5, 10.5, 13, 8.6, 1.4, 170); mark(19, 8.6, 24.5, 10.5, 1.4, 170); t.ellipse(16, 24.5, 1.8, 2.0, ink, 210);
+  }
+  t.ellipse(16, 20, 1.2, 0.9, ink, 60);                     // the shadow under the nose
+  return t;
+}
+// a smooth noise to modulate anything by: large (r), middle (g) and fine (b) value noise, and cells (a), every one tiling
+function bioNoise(t) {
+  const r = t.r, a = fbm(r, 2, 3), b = vnoise(r, 8), c = vnoise(r, 16), w = worley(r, 4, 0.9);
+  for (let k = 0; k < N; k++) t.px(k & W, k >> 5, [a[k] * 255, b[k] * 255, c[k] * 255], Math.round(clamp(w.f1[k] / 6) * 255));
+  return t;
+}
+// Every layer, painted (deterministic, Node-runnable, a few milliseconds): {names, index: Map name -> layer, data: count
+// 32 x 32 RGBA layers one after another, count, size: 32, glyph: GLYPH_TEX}. o.glyphs: the glyph script's stroke table
+// (panel_math.js GLYPHS); without it the glyph layers are left empty and the carving is a plain ground.
+export function bioLayers(o = {}) {
+  const names = BIO_LAYERS.slice(), index = new Map(names.map((n, i) => [n, i])), count = names.length;
+  const data = new Uint8Array(N * 4 * count), g = o.glyphs && o.glyphs.top && o.glyphs.mid && o.glyphs.bot ? o.glyphs : null;
+  const tex = (name) => new Tex(rng('bio:' + name));
+  const put = (name, t) => data.set(t.d, index.get(name) * N * 4);
+  put('bio_chitin', bioDetail(P.hollow_carapace(tex('bio_chitin')), 0.45));
+  put('bio_bone', bioDetail(P.hollow_bone(tex('bio_bone'))));
+  put('bio_flesh', bioDetail(P.hollow_flesh(tex('bio_flesh')), 0.3));
+  put('bio_resin', bioDetail(P.hollow_resin(tex('bio_resin')), 0.4));
+  put('bio_memb', bioMemb(tex('bio_memb')));
+  put('bio_sinew', bioDetail(bioSinew(tex('bio_sinew'))));
+  put('bio_cart', bioDetail(bioCart(tex('bio_cart')), 0.6));
+  put('bio_scale', bioDetail(bioScale(tex('bio_scale'))));
+  put('bio_coral', bioCoral(tex('bio_coral')));
+  if (g) {
+    const Z = GLYPH_TEX.Z0;
+    for (let i = 0; i < 6; i++) { glyphStrip(data, i, g.top[i] || [], Z[0]); glyphStrip(data, 6 + i, g.mid[i] || [], Z[1]); glyphStrip(data, 12 + i, g.bot[i] || [], Z[2]); }
+  }
+  put('bio_glyph3', glyphCarving(tex('bio_glyph3'), g));
+  for (let k = 0; k < 4; k++) put('bio_face' + k, bioFace(tex('bio_face' + k), k));
+  const vein = P.hollow_vein(tex('bio_vein')), ground = tex('bio_vein_ground');
+  P.hollow_flesh(ground);
+  for (let k = 0; k < N; k++) { const i = k * 4, a = vein.d[i + 3] / 255; for (let c = 0; c < 3; c++) vein.d[i + c] = ground.d[i + c] * (1 - a) + vein.d[i + c] * a; }
+  put('bio_vein', bioDetail(vein, 0.6));
+  put('bio_conduit', bioDetail(P.hollow_conduit(tex('bio_conduit')), 0.5));
+  put('bio_noise', bioNoise(tex('bio_noise')));
+  return { names, index, data, count, size: S, glyph: GLYPH_TEX };
+}
+
 // ================================================================================================ build all layers
 let STATIONS = {};
 export function setStations(list) { STATIONS = {}; for (const s of list) STATIONS[s.key] = s; }
