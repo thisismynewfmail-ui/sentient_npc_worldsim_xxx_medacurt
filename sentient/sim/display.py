@@ -69,6 +69,7 @@ ONLOOK_R = 12.0                           # a stand is noticed from this far (wi
 NEAR_DEVICE_R = 10.0
 HIVE_PAD = 2.0                            # a stand this close to a hive's halls is the hive's (its study: audit E2)
 HIVE_SAY_GAP = 4.0                        # real seconds between two words to the player that the hive keeps her pose
+HIVE_CHECK_S = 1.0                        # real seconds between two looks at whether a held person's stand is the hive's
 HIVE_WORDS = "The hive keeps her pose: here only the field's light, colour and sound answer you - and Release."
 
 
@@ -1003,16 +1004,20 @@ class DisplayStands:
                 tile = self._claim(at, n, tile)
             else:
                 return self.release(n, "gone")           # someone else's field
-        if tile is not None and tile.get("v") != rt.get("cfg_v"):
+        tt = self._tt()
+        if tile is not None and (tile.get("v") != rt.get("cfg_v") or tt - rt.get("hive_t", -1e9) >= HIVE_CHECK_S):
+            # (new settings - or a while since the last look: a stand may have become the Hollow's without a new setting,
+            #  her taken while held there, a hive grown round it)
+            rt["hive_t"] = tt
             cfg0 = clean_cfg(tile.get("cfg"))[0]
             if self.hive_of(at, tile):
-                cfg1, moved = hive_clamp(cfg0)           # (a Hollow's stand: the pose inside the gallery's envelope)
+                cfg0, moved = hive_clamp(cfg0)           # (a Hollow's stand: the pose inside the gallery's envelope)
                 if moved:
-                    tile = self._bump(tile, cfg=cfg1)
+                    tile = self._bump(tile, cfg=cfg0)
                     self._set_tile(tuple(at), tile)
-                cfg0 = cfg1
-            rt["cfg"], rt["cfg_v"] = cfg0, tile.get("v")
-            rt["room_t"] = 0.0                           # new settings: what the room allows them, looked at now
+            if tile.get("v") != rt.get("cfg_v"):
+                rt["cfg"], rt["cfg_v"] = cfg0, tile.get("v")
+                rt["room_t"] = 0.0                       # new settings: what the room allows them, looked at now
         cfg = rt.get("cfg") or dict(DEFAULTS)
         # 1. the body, held exactly as it is
         self._stasis(n, d, rt, dt, now)

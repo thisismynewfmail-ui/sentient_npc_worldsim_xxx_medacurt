@@ -35,9 +35,10 @@
      stands (audit E2; decisions.md): one holding a Hollow captive, or inside a hive's extent or its gallery, is the
      hive's study - the player's settings, presets and reset move the field's look only (the Field keys) and Release
      still frees her; the Motion and Restraint keys are refused with a word why and the panel sent the clamp; whoever
-     sets them (a Wright, an older tile) the pose stays in the gallery's neutral envelope (arm <= 0.2, leg <= 0.08, hip
-     0-8, tilt 0, the cuffs never tight, no strain) and her body follows; nobody under eighteen is sent to it (no rescue,
-     no curious closer look); the owner's own stand, with anyone else in it, is as it always was.
+     sets them (a Wright, an older tile - or nobody: a stand that becomes the hive's while she is held there) the pose
+     stays in the gallery's neutral envelope (arm <= 0.2, leg <= 0.08, hip 0-8, tilt 0, the cuffs never tight, no
+     strain) and her body follows; nobody under eighteen is sent to it (no rescue, no curious closer look); the owner's
+     own stand, with anyone else in it, is as it always was.
   3. Save and reload: the stand, its settings and version, the occupant floating in the same place, their frozen
      meters, belief and captor, the action, the snapshot block, the registry with its colour, the room limits and the
      the modesty system, an empty stand's settings, kit 4 with exactly one stand, the presets; nobody held whose stand was broken.
@@ -2566,9 +2567,16 @@ def sec_hollow_stands():
     op_ = opened()
     check(ds.hive_of(c) is None and cf["arm"] == 0.9 and cf["leg"] == 0.6 and cf["hip"] == 30.0 and cf["rot"] == 30.0
           and op_ and "hive" not in op_, "the owner's own stand: every setting taken, no word of the hive in its panel")
-    # -- she is one of the Hollow's captives now (a gallery's specimen): the hive's study
+    # -- she is one of the Hollow's captives now (a gallery's specimen): the hive's study - and with no new setting sent,
+    #    the pose the owner left her in is brought into the gallery's envelope within a second or two, her body after it
     n.d["taken"] = {"hive": "hx", "stage": "gallery", "stand": list(c)}
     check(ds.hive_of(c) == "taken", "her stand is the hive's study while she is the Hollow's (%s)" % ds.hive_of(c))
+    tk(80)
+    cf = tcfg(c)
+    d = n.d["display"]
+    check(in_env(cf) and cf["rot"] == 30.0 and d["arm"] <= 0.2 + 1e-6 and d["leg"] <= 0.08 + 1e-6,
+          "with no new setting, the owner's pose is brought into the gallery's envelope (arm %.2f, leg %.2f, hip %.1f; her arms "
+          "%.2f) - the motion left as it was (rot %.1f)" % (cf["arm"], cf["leg"], cf["hip"], d["arm"], cf["rot"]))
     tk(10)
     before = dict(tcfg(c))
     ws.out.clear()
