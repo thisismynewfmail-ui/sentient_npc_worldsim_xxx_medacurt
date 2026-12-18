@@ -52,11 +52,17 @@ one a captive), hive["_cur"] (the cursor).  The I/O queue is runtime only: after
 Rules that are this module's own (each written down where it is applied):
   * the slice is sized by the beat's dtc, not by the tier: ceil(N x dtc / CURSOR_FULL), all at dtc >= CURSOR_FULL - so a
     near beat works ~N/20 devices, a far or remote beat all of them, and any device waits at most ~CURSOR_FULL;
+  * a device's turn keeps Devices.work's order - the kind's work over the step, then each occupant's bg over it - the
+    order the kinds' closed forms are written for (the Cocoon's shell reads her bone at the step's start and integrates
+    the step from it);
+  * a turn longer than CURSOR_FULL is worked in steps (at most SUB_MAX, none shorter than CURSOR_FULL), so a kind's own
+    decisions (the Dynamo's walkers, the loom's pace from her strain) are taken at the near granularity on a remote beat
+    too, and a one-day step stays cheap;
   * a device seen for the first time starts its clock at the previous beat (now - dtc) or at its own making (dev["t"]),
     whichever is later: what the stub (every device every beat) gave it;
   * a move completes at the first beat at or after its ETA with the I/O to do it; her old place works her up to the
-    ETA (or as far as it already has), her new place from there - her body's time is exact, only the ledger's
-    occupancy waits for the beat;
+    ETA and no further (the cursor stops her clock there while the move waits), her new place from there - her body's
+    time is exact at every tier, only the ledger's occupancy waits for the beat (and the queue);
   * a move never lands on a broken or switched-off device, a slot someone else holds or reserved, nor on a dark deck
     (audit D3: a dark deck's women are moved off it); its fallback kinds are tried, else it is dropped and she stays where
     she is (the Cantor decides again);
@@ -80,6 +86,8 @@ TIERS = ("near", "far", "remote")
 EVERY = {"near": 1.0, "far": 20.0, "remote": 120.0}             # clock s between two beats (near: ~1 real s)
 CANTOR_AT = {"near": 30.0, "far": 40.0, "remote": 120.0}        # clock s between two decisions at those cadences
 CURSOR_FULL = 20.0              # clock s: every device worked at least this often (9.2)
+SUB_MAX = 6                     # a longer turn is worked in at most this many steps of >= CURSOR_FULL (a remote beat:
+                                # 6 x 20 s, the near granularity; a one-day step: 6 x 200 s)
 IO_LOADS = 4                    # record loads a hive a beat from the background (9.3)
 IO_WRITES = 4                   # record writes a hive a beat from the background (9.3)
 IO_MOVES = 6                    # out-of-world moves a decision (5.10's bg budget)
@@ -95,8 +103,8 @@ _ORD = {}                       # hive id -> (n, [device ids sorted], the device
 _Q = {}                         # hive id -> [queued operation]: the I/O queue (runtime only)
 _QK = {}                        # hive id -> {key}: what is queued (an operation is queued once)
 _SEQ = [0]
-_DONE = {}                      # hive id -> moves completed (a counter: moves() returns this beat's difference)
-LAST = {}                       # hive id -> {"worked", "loads", "writes", "ops", "t"}: the last beat's work (tests, debug)
+_BUD = {}                       # hive id -> [now, loads left, writes left]: the beat's I/O budget
+LAST = {}                       # hive id -> {"worked", "landed", "loads", "writes", "ops", "t"}: the last beat (tests, debug)
 
 
 # ====================================================================== small helpers
@@ -228,12 +236,18 @@ def cursor(H, hive, dtc, now):
     _start_clocks(devs, now, dtc)
     k = n if dtc >= CURSOR_FULL else max(1, min(n, int(math.ceil(n * dtc / CURSOR_FULL - 1e-9))))
     start = int(_num(hive.get("_cur"), 0.0)) % n
+    _budget(hive, now)
+    try:
+        _land(H, hive, now)
+    except Exception:
+        errors.report("the Hollow (background): landing the moves", who=hive.get("id"))
+    stop = _due(hive, now)
     worked = 0
     for i in range(k):
         dev = devs.get(ids[(start + i) % n])
         if dev is None:
             continue
-        work_one(H, hive, dev, now)
+        work_one(H, hive, dev, now, stop)
         worked += 1
     hive["_cur"] = (start + k) % n
     if start + k >= n:
@@ -254,26 +268,36 @@ def _set_clock(dev, slot, nid, t):
     dev.setdefault("ws", {})[str(slot)] = [nid, _t(t)]
 
 
-def work_one(H, hive, dev, now):
-    """One device's turn (Devices.work's body): its kind's work over the time since dev["wt"], then for every occupant
-    out of the world her kind's bg over the time since her own clock (a dead one's place freed, a failing one in a place
-    of recovery mended through the I/O queue)."""
+def _due(hive, now):
+    """{nid: eta} of the pending moves whose time has come: her old place works her up to her ETA and no further."""
+    out = {}
+    for m in hive.get("moves") or ():
+        if isinstance(m, dict):
+            eta = _num(m.get("eta"), math.inf)
+            if eta <= now:
+                out[m.get("id")] = eta
+    return out
+
+
+def work_one(H, hive, dev, now, stop=None):
+    """One device's turn (Devices.work's body): over the time since dev["wt"] - in SUB_MAX steps at most, none shorter
+    than CURSOR_FULL - the kind's work over each step, then for every occupant out of the world her kind's bg over it
+    (from her own clock where it stands elsewhere, and only up to her ETA when her move is due: `stop`, {nid: eta}).  A
+    dead woman's place is freed first; a failing one in a place of recovery is mended through the I/O queue.  Returns
+    True when the device was worked."""
     K_ = _kinds()
     mgr = H.s.npcs
     wt = _num(dev.get("wt"), now)
     dtc = _clip(now - wt)
+    start = now - dtc
     dev["wt"] = _t(now)
+    ws = dev.pop("ws", None) or {}                  # (after this turn every occupant's clock is the device's, but ...)
     k = K_.get(dev.get("kind"))
     if k is None:
         return False
-    try:
-        if k.work(H, hive, dev, dtc, now):
-            H.devices.touch(dev)
-    except Exception:
-        errors.report("a Hollow device at work", who=dev.get("id"))
-    ws = dev.get("ws")
+    stop = stop or {}
+    out = []                                        # (slot, nid, sm, where her clock stands, where it is to stop)
     for slot, nid in H.devices.occupants(dev):
-        own = ws.pop(str(slot), None) if ws else None
         if nid in mgr.active:
             continue                                # (the world ticks her)
         sm = mgr.index.get(nid)
@@ -282,17 +306,40 @@ def work_one(H, hive, dev, now):
             H.devices._leftovers(hive, dev, slot, nid, None, None, "death" if sm is not None else "gone")
             H.devices.touch(dev)
             continue
-        d = dtc
+        own = ws.get(str(slot))
+        s0 = start
         if isinstance(own, (list, tuple)) and len(own) == 2 and own[0] == nid:
-            d = _clip(now - _num(own[1], wt))
+            s0 = max(now - GAME_DAY, min(now, _num(own[1], start)))
+        out.append((slot, nid, sm, s0, min(now, _num(stop.get(nid), now))))
+    n = max(1, min(SUB_MAX, int(dtc / CURSOR_FULL + 0.5)))
+    step = dtc / n
+    touched = False
+    for i in range(n):
+        t0 = start + i * step
+        t1 = now if i == n - 1 else start + (i + 1) * step
         try:
-            k.bg(H, hive, dev, slot, nid, sm, d, now)
+            if k.work(H, hive, dev, t1 - t0, t1):
+                touched = True
         except Exception:
-            errors.report("a Hollow device: a background occupant", who=nid)
-        if sm.get("failing") and getattr(k, "recovery", False) and not getattr(k, "stasis", False):
-            _mend(H, hive, dev, slot, nid, sm, now)
-    if ws is not None:
-        dev.pop("ws", None)                         # (every occupant's clock is the device's now; the rest are stale)
+            errors.report("a Hollow device at work", who=dev.get("id"))
+        for slot, nid, sm, s0, e in out:
+            lo = s0 if i == 0 else max(t0, s0)      # (a clock behind the device's runs from its own time)
+            hi = min(t1, e)
+            if hi - lo > 1e-9:
+                try:
+                    k.bg(H, hive, dev, slot, nid, sm, hi - lo, hi)
+                except Exception:
+                    errors.report("a Hollow device: a background occupant", who=nid)
+    if touched:
+        H.devices.touch(dev)
+    occ = dev.get("occ") or ()
+    for slot, nid, sm, s0, e in out:
+        if e < now and slot < len(occ) and occ[slot] == nid:
+            _set_clock(dev, slot, nid, max(s0, e))  # (... hers, stopped at her ETA: she is on her way)
+    if getattr(k, "recovery", False) and not getattr(k, "stasis", False):
+        for slot, nid, sm, s0, e in out:
+            if sm.get("failing") and slot < len(occ) and occ[slot] == nid:
+                _mend(H, hive, dev, slot, nid, sm, now)
     return True
 
 
@@ -324,11 +371,12 @@ def flush(H, hive, now):
     """Every device of the hive worked up to now (and every occupant out of the world with it).  Returns how many."""
     devs = hive.get("devices") or {}
     _start_clocks(devs, now, 0.0)
+    stop = _due(hive, now)
     n = 0
     for did in sorted(devs):
         dev = devs[did]
         if _num(dev.get("wt"), now) < now:
-            work_one(H, hive, dev, now)
+            work_one(H, hive, dev, now, stop)
             n += 1
     return n
 
@@ -475,6 +523,49 @@ def _sweep(H, hive):
 
 
 # ====================================================================== 9.3 the I/O queue
+def _budget(hive, now):
+    """The beat's I/O budget of the hive [now, loads left, writes left]: landing moves (the cursor) and queued
+    operations (moves()) share it; a new `now` is a new beat."""
+    hid = hive.get("id")
+    b = _BUD.get(hid)
+    now = _num(now)
+    if b is None or b[0] != now:
+        b = _BUD[hid] = [now, IO_LOADS, IO_WRITES]
+        LAST.setdefault(hid, {}).update(loads=0, writes=0, ops=0, landed=0)
+    return b
+
+
+def _spend(hive, now, loads, writes):
+    b = _budget(hive, now)
+    if b[1] < loads or b[2] < writes:
+        return False
+    b[1] -= loads
+    b[2] -= writes
+    rec = LAST.setdefault(hive.get("id"), {})
+    rec["loads"] = rec.get("loads", 0) + loads
+    rec["writes"] = rec.get("writes", 0) + writes
+    return True
+
+
+def _refund(hive, now, loads, writes):
+    """What an operation declared and did not use goes back to the beat's budget."""
+    b = _budget(hive, now)
+    b[1] = min(IO_LOADS, b[1] + max(0, loads))
+    b[2] = min(IO_WRITES, b[2] + max(0, writes))
+    rec = LAST.setdefault(hive.get("id"), {})
+    rec["loads"] = rec.get("loads", 0) - max(0, loads)
+    rec["writes"] = rec.get("writes", 0) - max(0, writes)
+
+
+def _charge(hive, now, declared, got):
+    """An operation ran with `declared` (loads, writes) spent: refund what it reports it did not use."""
+    if isinstance(got, tuple) and len(got) == 2:
+        dl = declared[0] - min(declared[0], max(0, int(_num(got[0], declared[0]))))
+        dw = declared[1] - min(declared[1], max(0, int(_num(got[1], declared[1]))))
+        if dl or dw:
+            _refund(hive, now, dl, dw)
+
+
 def io(H, hive, key, fn, *args, loads=1, writes=1, prio=1):
     """Queue a record operation from the background: fn(*args) runs in a later io_step with budget for its loads and
     writes (an upper bound; fn may return the (loads, writes) it really did).  A key already queued is not queued again.
@@ -489,8 +580,8 @@ def io(H, hive, key, fn, *args, loads=1, writes=1, prio=1):
                     % (hid, IO_MAX))
         return False
     _SEQ[0] += 1
-    q.append({"key": key, "fn": fn, "args": args, "loads": max(0, int(loads)), "writes": max(0, int(writes)),
-              "prio": _num(prio, 1.0), "n": _SEQ[0], "hive": hive})
+    q.append({"key": key, "fn": fn, "args": args, "loads": max(0, min(IO_LOADS, int(loads))),
+              "writes": max(0, min(IO_WRITES, int(writes))), "prio": _num(prio, 1.0), "n": _SEQ[0], "hive": hive})
     if key is not None:
         keys.add(key)
     return True
@@ -505,25 +596,25 @@ def queued(hive, key=None):
 
 
 def io_step(H, hive, now=None):
-    """The queue's work this beat: operations by priority, then age, while the beat's budget lasts (IO_LOADS loads,
-    IO_WRITES writes, counted by each operation's declared cost before it runs, so the caps are never passed).  Returns
-    how many ran."""
+    """The queue's work this beat: operations by priority, then age, while the beat's budget lasts (IO_LOADS loads and
+    IO_WRITES writes a beat, shared with the moves the cursor landed; each operation's declared cost is spent before it
+    runs, so the caps are never passed).  Returns how many ran."""
     hid = hive.get("id")
+    now = _num(now, _num(H.now()))
+    _budget(hive, now)
     q = _Q.get(hid)
-    rec = LAST.setdefault(hid, {})
-    rec.update(loads=0, writes=0, ops=0)
     if not q:
         return 0
     q.sort(key=lambda op: (-op["prio"], op["n"]))
     keys = _QK.setdefault(hid, set())
-    loads = writes = ran = 0
+    ran = 0
     while q:
         op = q[0]
         if op["hive"] is not hive and (getattr(H, "hives", None) or {}).get(hid) is not op["hive"]:
             q.pop(0)                                # (an operation on a record that was replaced: a reload)
             keys.discard(op["key"])
             continue
-        if loads + op["loads"] > IO_LOADS or writes + op["writes"] > IO_WRITES:
+        if not _spend(hive, now, op["loads"], op["writes"]):
             break
         q.pop(0)
         keys.discard(op["key"])
@@ -532,23 +623,20 @@ def io_step(H, hive, now=None):
         except Exception:
             errors.report("the Hollow (background): a queued record operation", who=hid)
             got = None
-        if isinstance(got, tuple) and len(got) == 2:
-            loads += min(op["loads"], max(0, int(_num(got[0], op["loads"]))))
-            writes += min(op["writes"], max(0, int(_num(got[1], op["writes"]))))
-        else:
-            loads += op["loads"]
-            writes += op["writes"]
+        _charge(hive, now, (op["loads"], op["writes"]), got)
         ran += 1
-    rec.update(loads=loads, writes=writes, ops=ran)
+    rec = LAST.setdefault(hid, {})
+    rec["ops"] = rec.get("ops", 0) + ran
     return ran
 
 
 def io_moves(H, hive):
-    """The allocator's bg budget a decision (5.10): the moves the queue can complete between two decisions at the hive's
-    tier, less what already waits in it - at most IO_MOVES."""
+    """The allocator's bg budget a decision (5.10): the moves the beats between two decisions at the hive's tier can
+    land (IO_WRITES a beat), less the moves and operations already waiting - at most IO_MOVES."""
     t = tier(H, hive)
     per = max(1, int(round(CANTOR_AT[t] / EVERY[t])))
-    return max(0, min(IO_MOVES, IO_WRITES * per - queued(hive)))
+    waiting = queued(hive) + len(hive.get("moves") or ())
+    return max(0, min(IO_MOVES, IO_WRITES * per - waiting))
 
 
 # ====================================================================== legs (LAYOUT's router, or 9.4's estimate)
@@ -856,15 +944,15 @@ def _out_of_pens(hive, nid):
             occ.remove(nid)
 
 
-def _complete(H, hive, nid):
-    """Her move's time came (a queued operation): her old place works her up to the ETA, she is put in (put_record:
-    her old place released in the same step), her new place's clock for her starts where the old one stopped.
-    Returns the (loads, writes) done."""
+def _complete(H, hive, nid, now):
+    """Land her move (its time has come): her old place and her new one are both worked up to her ETA first - the old
+    one holding her, the new one without her - then she is put in (put_record: her old place released in the same
+    step), her clock in the new place starting at the ETA.  So both places and her body run exactly to the ETA at every
+    tier.  Returns the (loads, writes) done."""
     m = pending(hive, nid)
     if m is None:
         return 0, 0
     mgr = H.s.npcs
-    now = _num(H.now())
     if nid in mgr.active:
         _to_order(H, hive, m, now)
         return 0, 0
@@ -878,11 +966,13 @@ def _complete(H, hive, nid):
         cancel(H, hive, nid)                        # (nowhere to land: she stays where she is; the Cantor decides again)
         return 0, 0
     d2, s2 = land
-    # her old place's work on her, up to the ETA (or as far as it has already worked her)
-    t_sw = min(now, _num(m.get("eta"), now))
+    eta = min(now, _num(m.get("eta"), now))
     h0, d0, s0 = _held_at(H, nid, sm)
-    if d0 is not None:
-        t_sw = _work_her(H, hive, d0, s0, nid, sm, t_sw)
+    stop = _due(hive, eta)
+    for d in (d0, d2):
+        if d is not None and _num(d.get("wt"), now) < eta:
+            work_one(H, hive, d, eta, stop)         # (each place to the ETA: who was in it until then, and who not)
+    t_sw = _work_her(H, hive, d0, s0, nid, sm, eta) if d0 is not None else eta
     lst = hive.get("moves") or []
     if m in lst:
         lst.remove(m)
@@ -892,17 +982,47 @@ def _complete(H, hive, nid):
         return (1, 0) if why in ("no record", "held elsewhere") else (0, 0)
     _out_of_pens(hive, nid)
     _set_clock(d2, s2, nid, min(now, t_sw))
-    _DONE[hive.get("id")] = _DONE.get(hive.get("id"), 0) + 1
+    rec = LAST.setdefault(hive.get("id"), {})
+    rec["landed"] = rec.get("landed", 0) + 1
     return 1, 1
 
 
+def _land(H, hive, now):
+    """The moves whose time has come landed at the start of the beat's turn of the devices (so the places are worked to
+    each ETA before the slice), by priority then ETA, while the beat's I/O budget lasts (a put_record: one load, one
+    write); the rest wait for the next beat with their clocks stopped at their ETAs.  Returns how many landed."""
+    due = [m for m in hive.get("moves") or () if isinstance(m, dict) and _num(m.get("eta"), math.inf) <= now]
+    if not due:
+        return 0
+    due.sort(key=lambda m: (-_prio(m), _num(m.get("eta")), str(m.get("id"))))
+    n = 0
+    for m in due:
+        if pending(hive, m.get("id")) is not m:
+            continue
+        if not _spend(hive, now, 1, 1):
+            break
+        try:
+            got = _complete(H, hive, m.get("id"), now)
+        except Exception:
+            errors.report("the Hollow (background): a move landing", who=m.get("id"))
+            got = None
+        _charge(hive, now, (1, 1), got)
+        n += 1 if got == (1, 1) else 0
+    return n
+
+
 def moves(H, hive, now):
-    """The beat's pending moves (ECONOMY 9.4, 9.3).  Returns how many were completed this beat."""
+    """The beat's pending moves (ECONOMY 9.4, 9.3): a woman who has come into the world before her move landed -> an
+    order for a Keeper with the legs she has left; one dead, gone from the hive or whose place is gone -> dropped; the
+    queued operations run with what the beat's I/O budget has left; reservations nobody stands behind lifted.  The moves
+    themselves land at the start of the cursor (their places worked to the ETA first).  Returns how many moves landed in
+    this beat."""
     if not _v2(hive):
         return 0
     now = _num(now, _num(H.now()))
     mgr = H.s.npcs
     hid = hive.get("id")
+    _budget(hive, now)
     if hive.get("moves"):
         hive["moves"] = [m for m in hive["moves"] if isinstance(m, dict)]
         for m in list(hive["moves"]):
@@ -914,13 +1034,9 @@ def moves(H, hive, now):
                 continue
             if nid in mgr.active:
                 _to_order(H, hive, m, now)
-                continue
-            if _num(m.get("eta"), now) <= now:
-                io(H, hive, ("move", nid), _complete, H, hive, nid, loads=1, writes=1, prio=1 + _prio(m))
-    before = _DONE.get(hid, 0)
     io_step(H, hive, now)
     _sweep(H, hive)
-    return _DONE.get(hid, 0) - before
+    return int(LAST.get(hid, {}).get("landed", 0))
 
 
 # ====================================================================== audit 2 #5: the moves message
