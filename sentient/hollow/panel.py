@@ -1482,6 +1482,15 @@ def _compile(cls, t, kind, holds, legacy=False):
     for vb in C.verbs.values():
         if vb.opens is not None and vb.opens not in C.locks:
             _fail(kind, "verb %s.opens" % vb.v, "no lock %r" % vb.opens)
+    # I-OUT, statically (CONTROLS 3.7): free with no precondition, or the last step of a release sequence on her
+    # place, or an override - a way out for every occupied place
+    if holds:
+        fr = C.verbs["free"]
+        if not (fr.when is None or C.override is not None or any(
+                sq.cls == "release" and sq.on == "slot" and not sq.steps[-1].auto and sq.steps[-1].v == "free"
+                for sq in C.seqs.values())):
+            _fail(kind, "verb free", "no way out: free has a precondition, but no release sequence ends in it and "
+                  "there is no override (I-OUT)")
     # --- the classes the framework reads, and the hive's own
     for v in hive_verbs:
         if v in C.verbs:

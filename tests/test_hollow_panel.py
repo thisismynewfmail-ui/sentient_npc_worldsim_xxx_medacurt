@@ -1042,6 +1042,8 @@ def sec_decl():
     bad("looks", "a kind's own field reusing a common look's key", cos=[Cos("lk_hue", "color", "Hue", "#000000")])
     bad("tone", "a mark of no tone", tabs={"machine": [W.gauge("g", "G", src="st.x", marks=[(1, "m", 7)])]})
     bad("bones", "a bones diagram of the torso", tabs={"machine": [W.bones("b", "B", ["torso"])]})
+    bad("noout", "a holding kind with no way out (free guarded, no release sequence ending in it, no override)",
+        verbs=[Verb("free", "release", on="slot", label="Free", fx="free", when=lambda c: "Never.")])
 
     class Orch(DV.Kind):
         kind = "orchard"

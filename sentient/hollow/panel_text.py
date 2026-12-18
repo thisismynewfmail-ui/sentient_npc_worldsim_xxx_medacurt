@@ -71,6 +71,7 @@ TEXT = {
     "fuse_dropped": "Someone is in it: the governor drops back.",
     "overloaded": "The governor bursts: the machine is broken.",
     "dash": "-",
+    "log_unknown": "The device marked a change.",
 }
 
 # ---------------------------------------------------------------------------------------------------- reasons
@@ -229,6 +230,7 @@ LOG = {
     ("*", "broken"): "The machine broke",
     ("*", "lock_out"): "A lock refused three tries",
     ("*", "lock_open"): "A lock was opened",
+    ("*", "ov_open"): "The governor housing was opened",
 }
 
 _KEY_OK = frozenset(string.ascii_lowercase + string.digits + "_")
@@ -299,7 +301,7 @@ def done(kind, verb, cls=None):
 def log_text(kind, key, params=None):
     t = LOG.get((kind, key)) or LOG.get(("*", key))
     if t is None:
-        return render("{key}", {"key": key})
+        return TEXT["log_unknown"]               # (never a raw key shown as words)
     return render(t, params)
 
 
