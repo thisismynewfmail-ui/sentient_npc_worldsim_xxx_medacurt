@@ -241,9 +241,11 @@ try {
       if (o.talk !== talk && G.talkBad.length < 8) G.talkBad.push([mode, o.talk]);
       if (t === 0 && sg === 0 && sa === 0) {
         for (const ex of EXPRS.concat([null, 'nonsense'])) {
-          const q = PO.holdPose(m, base(), { anim: 'idle', pose: 'hold', expr: ex === null ? null : [ex, 0.9], hold }, hold, 1 / 30);
+          const sx = ex === null ? null : [ex, 0.9];
+          const q = PO.holdPose(m, base(), { anim: 'idle', pose: 'hold', expr: sx, hold }, hold, 1 / 30);
+          const face = q.expr || sx || ['neutral', 0];              // (as person.js picks it: the pose's face, else her own)
           G.faces++;
-          if (!(Array.isArray(q.expr) && typeof q.expr[0] === 'string' && !OPEN.has(q.expr[0])) && G.faceBad.length < 8) G.faceBad.push([mode, ex, q.expr]);
+          if (OPEN.has(face[0]) && G.faceBad.length < 8) G.faceBad.push([mode, ex, face[0]]);
         }
         PO.holdGroup(m, hold, 1 / 30);
         if (m.group.rotation.x || m.group.rotation.z || m.group.position.y) G.turned++;
