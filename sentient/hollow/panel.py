@@ -3913,6 +3913,41 @@ def end_of(n, sm):
     return float(v) if _fin(v) else None
 
 
+def exit_of(H, hive, dev, slot, k, n, sm):
+    """(end_t, the projected exit) of the woman in slot: her session's end, and the sooner of it and the kind's
+    projected finish of a goal session (Kind.exit_t, audit F4); (None, None) with no session clock."""
+    end = end_of(n, sm)
+    if end is None:
+        return None, None
+    exit_t = end
+    g = getattr(k, "exit_t", None)
+    if callable(g):
+        try:
+            x = g(H, hive, dev, slot, n, sm)
+            if _fin(x):
+                exit_t = min(end, float(x))
+        except Exception:
+            errors.report("a Hollow device: exit_t", who=dev.get("id"))
+    return end, exit_t
+
+
+def horizon_s(H, hive, dev, slot, k=None, n=None, sm=None):
+    """The horizon a kind's exposure integrates over (audit F4: up to her projected exit, not one game hour ahead):
+    clock s from now to the projected exit, at most a game day; 0 with no session clock (a hold kind: what it does to
+    her is per hour held, which no verb lengthens)."""
+    if k is None:
+        k = _dv().KINDS.get(dev.get("kind"))
+    if n is None and sm is None:
+        occ = dev.get("occ") or []
+        nid = occ[slot] if 0 <= slot < len(occ) else None
+        n = H.s.npcs.active.get(nid) if nid else None
+        sm = (H.s.npcs.index.get(nid) or {}) if nid else {}
+    end, exit_t = exit_of(H, hive, dev, slot, k, n, sm)
+    if exit_t is None:
+        return 0.0
+    return min(max(0.0, exit_t - float(H.now())), PM.GAME_DAY)
+
+
 def exposure(H, hive, dev, slot, k=None, now=None):
     """What the device will do to the woman in `slot` (CONTROLS 3.4 with audit F3 and F4): the kind's exposure
     components (clean: known, finite, >= 0) and the framework's two - held_s, the time still to hold her up to her
@@ -3940,20 +3975,11 @@ def exposure(H, hive, dev, slot, k=None, now=None):
         for comp, v in raw.items():
             if comp in PM.EXPOSURE and _fin(v):
                 out[comp] = max(0.0, float(v))
-    end = end_of(n, sm)
+    end, exit_t = exit_of(H, hive, dev, slot, k, n, sm)
     if end is None:
         out.setdefault("held_s", 0.0)
         out.setdefault("held_after", 0.0)
         return out
-    exit_t = end
-    g = getattr(k, "exit_t", None)
-    if callable(g):
-        try:
-            x = g(H, hive, dev, slot, n, sm)
-            if _fin(x):
-                exit_t = min(end, float(x))
-        except Exception:
-            errors.report("a Hollow device: exit_t", who=dev.get("id"))
     out["held_s"] = min(max(0.0, exit_t - now), PM.GAME_DAY)
     if "held_after" not in out:
         out["held_after"] = max(0.0, exit_t + HELD_BOUND - max(now, exit_t))

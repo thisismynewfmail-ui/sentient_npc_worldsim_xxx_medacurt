@@ -1700,6 +1700,10 @@ def sec_monitor():
     check(res["code"] == "refused" and P.MONOTONE.get(("tk_walkbad", "dial")) and P.dial(dev2, "pace") == 1.0,
           "monitor F4: the same dial without the rule would stretch her session to its cap (measured to the projected "
           "exit, not an hour ahead): refused, the dial put back")
+    hz = P.horizon_s(r.H, r.hive, dev, 0)
+    check(abs(hz - P.exposure(r.H, r.hive, dev, 0)["held_s"]) < 1e-6 and hz > GH,
+          "monitor F4: horizon_s - the span a kind's exposure integrates over - runs to her projected exit (%.0f s, "
+          "beyond one game hour)" % hz)
     e = P.exposure(r.H, r.hive, dev, 0)
     check(set(e) >= {"held_s", "held_after", "strain"} and all(v >= 0 for v in e.values()),
           "monitor: exposure gives the framework's held_s and held_after beside the kind's own %s" % sorted(e))
