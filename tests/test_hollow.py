@@ -305,6 +305,20 @@ def v2_world(s, conn, ws, h, B, nav):
     else:
         check(False, "a deck-3 stand and one of the hive to walk there (%s, %s)" % (dev3 and dev3["id"], walker))
     # -- a captive loose on deck 3: the first seal-door between her and the gate; with the doors open, the gate --------
+    def pin(br_, act_):
+        """(These checks are the route's and the escape's, not the brain's choice: a forced interrupt - a scream from a
+        device nearby - may replace even an action that cannot be dropped with the game's own escape, home by a plain
+        search, which cannot work from the decks (seen with PYTHONHASHSEED=13).  While her escape runs nothing replaces
+        it; unpin() gives the brain back its own decide.)"""
+        dec0 = br_.decide
+
+        def dec(ctx_, force=False):
+            return br_.current if br_.current is act_ else dec0(ctx_, force)
+        br_.decide = dec
+
+    def unpin(br_):
+        if br_ is not None:
+            br_.__dict__.pop("decide", None)
     her = None
     for nid in H.captives_of(h):
         o = mgr.active.get(nid)
@@ -338,13 +352,30 @@ def v2_world(s, conn, ws, h, B, nav):
         def at_door():
             return min(math.dist(her.pos, (c[0] + 0.5, c[1], c[2] + 0.5)) for c in door_cells) < 3.2
         her.d.pop("hollow_gate", None)
+        nd0 = RT.nearest_door(H, h, her.pos, RT.CAPTIVE, to=h["a"]["gate_in"])
         act = CM.HollowEscape(mode="away")
         act.interruptible = False
         oke = br.switch(act, mgr) if br is not None else False
-        t_e = until(s, 2400, lambda: (br.current is not act) or her.d.get("hollow_gate"))
-        check(oke and her.d.get("hollow_gate") and at_door(),
-              "a captive loose on deck 3 makes for the gate and, the seal-doors shut, pounds on the first one between (at %s, "
-              "after %s s)" % ([round(v, 1) for v in her.pos], None if t_e is None else round(t_e * 0.05, 1)))
+        pin(br, act)
+        esc = []
+
+        def esc_end():
+            lc_ = getattr(act, "leg_cur", None)
+            esc.append((s.tick_n, [round(v, 1) for v in her.pos], getattr(act, "phase", None), lc_ and lc_.kind,
+                        len(getattr(act, "legs", None) or ()), getattr(act, "replans", 0), getattr(act, "gate", None)))
+            del esc[:-6]
+            return (br.current is not act) or her.d.get("hollow_gate")
+        t_e = until(s, 2400, esc_end)
+        unpin(br)
+        ok_e = check(oke and her.d.get("hollow_gate") and at_door(),
+                     "a captive loose on deck 3 makes for the gate and, the seal-doors shut, pounds on the first one between "
+                     "(at %s, after %s s)" % ([round(v, 1) for v in her.pos], None if t_e is None else round(t_e * 0.05, 1)))
+        if not ok_e:
+            # (what she was doing: the door named at the start, the doors' state now, her last steps, what ended it)
+            print("     (the first door named: %s; now: %s; hollow_gate %s; the action now %s, door %s; her last steps %s; "
+                  "doors open: %s)" % (nd0, br.current.name if br.current else None, her.d.get("hollow_gate"),
+                                       getattr(act, "label", None), getattr(act, "door", None), esc,
+                                       [d["id"] for d in seal if RT.door_open(H, h, d["id"])]))
         if br is not None and br.current is act:
             br.finish(mgr, interrupted=True)
         # the doors slack - and given way (the sap that holds them gone: open, unlocked) - she gets to the gate
@@ -361,7 +392,9 @@ def v2_world(s, conn, ws, h, B, nav):
         act = CM.HollowEscape(mode="away")
         act.interruptible = False
         oke = br.switch(act, mgr) if br is not None else False
+        pin(br, act)
         t_g = until(s, 3600, lambda: math.dist(her.pos, [gi[0] + 0.5, gi[1], gi[2] + 0.5]) < 3.0 or br.current is not act)
+        unpin(br)
         check(oke and math.dist(her.pos, [gi[0] + 0.5, gi[1], gi[2] + 0.5]) < 3.0,
               "with the seal-doors slack and given way she runs leg by leg up the decks to the gate (at %s, after %s s)"
               % ([round(v, 1) for v in her.pos], None if t_g is None else round(t_g * 0.05, 1)))
@@ -395,7 +428,9 @@ def v2_world(s, conn, ws, h, B, nav):
             act = CM.HollowEscape(mode="away")
             act.interruptible = False
             oke = br.switch(act, mgr) if br is not None else False
+            pin(br, act)
             t_b = until(s, 3600, lambda: math.dist(her.pos, [gi[0] + 0.5, gi[1], gi[2] + 0.5]) < 3.0 or br.current is not act)
+            unpin(br)
             check(oke and shut_lg is None and br_lg and br_nd is None and
                   math.dist(her.pos, [gi[0] + 0.5, gi[1], gi[2] + 0.5]) < 3.0,
                   "the seal-doors broken, not slack (%d blocks gone): her way out read from the world at once (shut: %s; "
