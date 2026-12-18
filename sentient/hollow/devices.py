@@ -347,6 +347,11 @@ SPEC_POINT = ("wheel", "peal")          # [x, y, z] or [x, y, z, r]: a point (r 
 SPEC_MAP = ("gates",)                   # {name: cell}
 SPEC_KEEP = ("deck", "hall", "var", "tier", "wall", "sp")
 OCC_MAX = 16                            # a tile carries at most this many places (integration 3.8)
+# The tile v2's lk and g (integration 3.8) ride on every tile - the chunk's copy, hdev_state, a join's send_states - once
+# chunk.hdev_tile copies them into chunk payloads (sentient/world/chunk.py: no package's file; the hand-off
+# runs/wp13/handoff_chunk_hdev_tile.patch sets this True with it).  Until then every tile is chunk.hdev_tile's fields, so
+# a payload, a push and a join stay field for field the same, and Devices.state() gives the whole tile v2.
+TILE_V2 = False
 
 
 def _is_xyz(v):
@@ -1450,16 +1455,16 @@ class Devices:
         fields): {type, kind, dev, v, f, occ (<= 16 places), pw (the device's deck bank - economy.power_at, F-7: the
         surface reads deck 1's - or 0 while it is off), st (its published state: the row's st keys and the generic ones
         - a private key an older record left there is not shown - with fault and broken from the record, N-7), cfg}.
-        state() adds lk and g (integration 3.8) for the pushes; the chunk's copy gains them once chunk.hdev_tile carries
-        them (runs/wp13/handoff_chunk_hdev_tile.patch)."""
+        state() adds lk and g (integration 3.8); every tile carries them once chunk.hdev_tile copies them (TILE_V2)."""
         t = self.state(hive, dev)
-        t.pop("lk", None)
-        t.pop("g", None)
+        if not TILE_V2:
+            t.pop("lk", None)
+            t.pop("g", None)
         return t
 
     def state(self, hive, dev):
-        """What the browser draws (integration 3.8): tile() plus lk (a look a place, G-1) and g (the static geometry:
-        sc, ax, var and CLIENT I-3's fields) - what hdev_state and a join's send_states carry."""
+        """The whole tile v2 (integration 3.8): tile()'s fields plus lk (a look a place, G-1) and g (the static
+        geometry: sc, ax, var and CLIENT I-3's fields)."""
         on = dev.get("on", True)
         try:
             pw = round(clamp(_eco().power_at(hive, dev)), 2) if on else 0.0
@@ -1518,13 +1523,12 @@ class Devices:
         a = dev["a"]
         w = self.s.world
         bid = B.HOLLOW_DEVICE.get(dev["kind"])
-        full = self.state(hive, dev)
-        t = {k: v for k, v in full.items() if k not in ("lk", "g")}
+        t = self.tile(hive, dev)
         if bid is not None and w.get(a[0], a[1], a[2]) == bid:
             w.update_tile(a[0], a[1], a[2], t, notify=False)
         else:
             return                                  # its chunk is not loaded (the tile is set when it arrives) or it is gone
-        self.s.app.broadcast({"t": "hdev_state", "pos": list(a), "tile": full})
+        self.s.app.broadcast({"t": "hdev_state", "pos": list(a), "tile": t})
         for key, (conn, cell) in list(self.panels.items()):
             if tuple(cell) == tuple(a):
                 self.send_panel(conn, cell)
@@ -1548,7 +1552,7 @@ class Devices:
             bid = B.HOLLOW_DEVICE.get(dev["kind"])
             if bid is None or w.get(a[0], a[1], a[2]) != bid:
                 continue
-            self.s.send(conn, {"t": "hdev_state", "pos": list(a), "tile": self.state(hive, dev)})
+            self.s.send(conn, {"t": "hdev_state", "pos": list(a), "tile": self.tile(hive, dev)})
             k += 1
         return k
 

@@ -143,9 +143,19 @@ def looks_written(seed):
     check(why is None and frame["looks"][0] == look and D.LOOK_RE.match(look or "") and st["lk"] == [look],
           "put: her look written in the record and published as lk (%s)" % look)
     check(H.s.npcs.index[n.id].get("hl") == look, "... and cached in her index mirror (sm['hl'])")
+    from sentient.world.chunk import client_tile
     t = H.devices.tile(hive, frame)
-    check("lk" not in t and "g" not in t and set(t) == {"type", "kind", "dev", "v", "f", "occ", "pw", "st", "cfg"},
-          "the chunk's copy (tile()) keeps chunk.hdev_tile's fields; state() adds lk and g (%s)" % sorted(t))
+    check(not D.TILE_V2 and "lk" not in t and "g" not in t and client_tile(t) == t and
+          set(t) == {"type", "kind", "dev", "v", "f", "occ", "pw", "st", "cfg"},
+          "until chunk.hdev_tile copies lk and g, every tile keeps its fields (a payload, a push and a join the same); "
+          "state() is the whole tile v2 (%s)" % sorted(t))
+    D.TILE_V2 = True
+    try:
+        t2 = H.devices.tile(hive, frame)
+    finally:
+        D.TILE_V2 = False
+    check(t2 == H.devices.state(hive, frame) and t2["lk"] == [look] and isinstance(t2["g"].get("sc"), list),
+          "with the hand-off (TILE_V2) the tile is the whole tile v2, lk and g on it")
     why = H.devices.transfer(n, cradle["id"], None, by="a1")
     check(why is None and frame["looks"][0] is None and cradle["looks"][0] == look and
           H.devices.state(hive, frame)["lk"] == [None] and H.devices.state(hive, cradle)["lk"] == [look],
