@@ -568,6 +568,19 @@ def a7_shift():
     check(A.shift_targets(stored).get("galley") == len(sleeping),
           "A7 under a tag the cap is the clock's last shift (%d), whatever n the record still holds (%r)"
           % (len(sleeping), A.shift_targets(stored).get("galley")))
+    few_groups = [None, None, None]
+    few_groups[n % 3], few_groups[(n - 1) % 3], few_groups[(n + 1) % 3] = ["a1"], ["c1", "c2", "c3"], []
+    fw = [woman("a1", roster="galley", group="work", st="hold", kind="shelfward", dev="shelf1")] + \
+         [woman(x, roster="galley", group="sleep", st="sess", kind="galley", dev="gal1", med={"strain": 0.5})
+          for x in ("c1", "c2", "c3")] + pool
+    fs = snap(fw, labour + [dev("som2", "somnarium")], levels={"line": {"sap": 0.4}, "alarm": 0.0},
+              shift={"n": n, "roster": {"galley": few_groups}}, doctrine="labor")
+    f_free = A.rosters(fs, random.Random(3))
+    f_tag = A.rosters(dict(fs, tags={"deck:3": {"until": NOW + 4 * GH, "by": "player"}}), random.Random(3))
+    pool_free = [m.nid for m in f_free["moves"] if m.why == "to work" and m.nid.startswith("p")]
+    pool_tag = [m.nid for m in f_tag["moves"] if m.why == "to work" and m.nid.startswith("p")]
+    check(len(pool_free) == 1 and pool_tag == [],
+          "A7 a short group is filled from the pool - never while a tag lasts (%r, %r)" % (pool_free, pool_tag))
     rt = A.rosters(tagged, random.Random(3))
     work_t = [m for m in rt["moves"] if m.why == "to work"]
     check(len(work_t) <= len(sleeping) and not [m for m in work_t if m.nid.startswith("p")],
@@ -691,6 +704,13 @@ def f1_conservation(seed):
           % added_untagged)
     check(not bad, "F1(2) while a tag lasts: no need session, no working destination, re-assignments keep kind and "
                    "end_t (40 seeded hives; %r)" % bad[:4])
+    frantic = woman("fr", st="sess", kind="lung", dev="lung1", mind={"fear": 0.7}, moved_t=NOW - 9 * GH)
+    ld = [dev("lung1", "lung", free=5), dev("con1", "consoler"), dev("shelf1", "shelfward")]
+    free_ex = run(snap([frantic], ld))
+    tag_ex = run(snap([frantic], ld, tags=tag))
+    check([m.kind for m in free_ex] == ["consoler"] and [m.kind for m in tag_ex] == ["shelfward"],
+          "F1(2) an exit's working destination (the Lung's unsteady -> a Consoler) only without a tag; with one, rest "
+          "(%r, %r)" % ([m.kind for m in free_ex], [m.kind for m in tag_ex]))
     heart = [dev("inm1", "inmost", free=0)]
     out = woman("old", st="sess", kind="inmost", dev="inm1", end_t=NOW + 0.5 * GH)
     new = woman("new", held_h=100.0)
