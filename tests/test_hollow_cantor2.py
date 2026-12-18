@@ -20,7 +20,8 @@ snapshots by hand (tests/data/registry47_model.json gives the 47 kinds) and call
         registry test over the model and the live registry, and the deleted "to crowned labour" refused);
   * audit 3.4: the compiled gates equal kindspec.test on seeded rules and women;
   * determinism (the same seed and snapshot, any order, the same moves; the global random untouched; no wall clock);
-  * A12 a decision at 60 women x 47 kinds within 3 ms (the median of repeated decisions, CPU time; wall time shown).
+  * A12 a decision at 60 women x 47 kinds within 3 ms on the worst case - every weighed woman through her gates, 24
+        moves, without and with a Somnarium (the median of 5 rounds' medians, CPU time; wall time shown).
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_cantor2.py [--pure] [seed]
 """
@@ -1358,77 +1359,87 @@ def view_movers():
 
 
 # ====================================================================== A12 the cost
-def _cost_snap(seed, n=60, occ=40):
+def _worst_snap(seed, somnarium=False):
+    """A12's worst case: every one of the 60 weighed women passes the wanted kinds' gates - 44 in the world (10 hushed,
+    for the Carillon's call), rested, fed, warm, a fresh confident ledger, low deficits, no draw for days; 6 out of
+    the world whose med passes the draws' gates (the background's moves); 10 newcomers - 40 more in sessions (their
+    exits weighed); the 47 kinds with three devices each and every place free; every staffable kind wanted 0.6-1.0;
+    the hive's own droughts on every line (relaxation everywhere); the largest budget 5.10 allows (12 free Keepers,
+    a call of 6, 6 background moves: 24 moves).  With a Somnarium the rosters run (labour leaves the wants)."""
     r = random.Random(seed)
     devs = []
     for i, (k, row) in enumerate(MODEL.items()):
-        for j in range(2):
+        if k == "somnarium" and not somnarium:
+            continue
+        for j in range(3):
             slots = max(1, row["slots"])
             devs.append({"id": "d%03d_%d" % (i, j), "kind": k, "deck": row["deck"][j % len(row["deck"])],
-                         "hall": row["hall"][0], "slots": slots, "free": slots if j == 0 else max(0, slots - 1),
-                         "on": True})
+                         "hall": row["hall"][0], "slots": slots, "free": slots, "on": True})
     cands = []
-    for j in range(n + occ):
-        st = "sess" if j >= n else r.choice(("done", "new", "hold", "hold"))
-        world = r.random() < 0.6
+    for j in range(100):
+        st = "sess" if j >= 60 else "new" if j >= 50 else r.choice(("done", "hold"))
         k = r.choice(list(MODEL)) if st in ("sess", "done") else ("shelfward" if st == "hold" else None)
+        world = not 44 <= j < 50
         cands.append(woman(
-            "n%03d" % j, age=18 + r.random() * 30, st=st, kind=k, dev=None, world=world, call=r.random() < 0.2,
-            deck=r.randint(1, 3), hall="hub", end_t=NOW + r.uniform(-2, 6) * GH, moved_t=NOW - r.uniform(0, 20) * GH,
-            held_h=r.uniform(0, 200),
-            med={"plasma": r.random() * 0.3, "hb": r.random() * 0.2, "plt": r.random() * 0.12,
-                 "strain": r.random() * 0.5, "hoarse": r.random() * 0.4, "tone": 0.5 + r.random() * 0.4,
-                 "dose": {"n": r.randint(0, 2)}, "draw_t": NOW - r.random() * 80 * GH},
-            body={"energy": 0.4 + r.random() * 0.6, "hunger": r.random() * 0.5, "temp": 36.5 + r.random(),
-                  "nausea": r.random() * 0.3, "hygiene": r.random()} if world else None,
-            mind={"fear": r.random() * 0.8} if world else None,
-            ledger={"t": NOW - r.random() * 4 * GD, "hb": r.random() * 0.1, "plt": r.random() * 0.1,
-                    "plasma": r.random() * 0.2, "titre": r.random(), "marrow": r.random(),
-                    "g": dict({g: r.random() for g in K.GRADES}, c=r.choice((1.0, 1.0, 0.4, 0.7)))}
-            if r.random() < 0.85 else None,
-            notes={"strike": r.randint(0, 2)} if r.random() < 0.2 else {}))
-    return snap(cands, devs, wants={k: 0.4 + 0.6 * r.random() for k in MODEL},
-                movers={"world": 12, "calls": 6, "bg": 6}, care_critical={"debt:gel": True})
+            "n%03d" % j, st=st, kind=k, dev=None, world=world, call=world and j % 6 == 0, deck=r.randint(1, 3),
+            hall="hub", end_t=NOW + r.uniform(-2, 6) * GH, moved_t=NOW - 20 * GH, held_h=100.0 + r.random() * 100,
+            med={"plasma": r.random() * 0.05, "hb": r.random() * 0.05, "plt": r.random() * 0.05,
+                 "strain": r.random() * 0.2, "hoarse": r.random() * 0.2, "tone": 0.5, "dose": {"n": 0},
+                 "draw_t": NOW - 60 * GH},
+            body={"energy": 0.8 + r.random() * 0.2, "hunger": r.random() * 0.3, "temp": 36.8, "nausea": 0.0,
+                  "hygiene": r.random(), "spo2": 98.0, "hr": 72.0, "consciousness": 1.0, "sys_bp": 118.0}
+            if world else None,
+            mind={"fear": r.random() * 0.5} if world else None,
+            ledger={"t": NOW - 0.5 * GD, "hb": r.random() * 0.1, "plt": r.random() * 0.1, "plasma": r.random() * 0.2,
+                    "titre": r.random(), "marrow": r.random(),
+                    "g": dict({g: r.random() for g in K.GRADES}, c=1.0)},
+            skills={"crafting": r.random(), "cooking": r.random(), "medicine": r.random()},
+            notes={"strike": r.randint(0, 1), "best": r.choice(list(MODEL))} if r.random() < 0.5 else {}))
+    crit = {"water": True, "deck:1": True, "deck:2": True, "deck:3": True}
+    for res in ("gel", "haem", "serum", "sap", "torque", "pneuma", "rhythm", "lumen", "heat", "ichor", "plates"):
+        crit["debt:" + res] = True
+    return snap(cands, devs, wants={k: 0.6 + 0.4 * r.random() for k in MODEL},
+                movers={"world": 12, "calls": 6, "bg": 6}, care_critical=crit)
 
 
 @guarded
-def a12_cost(reps, rounds=3):
-    """A12 on the model: the worst case (all 47 kinds, every staffable kind wanted with places free, 60 women weighed
-    and 40 in sessions, a budget of 24 moves).  A round is 5 snapshots x reps decisions, timed one by one (CPU time:
-    the decision's own cost; wall time shown beside it); its median is judged.  The box is shared: a round over the
-    bound is run again, up to `rounds` rounds, and the lowest round median is judged - a burst of other work slows a
-    whole round, never the decision itself.  Every round's numbers are printed."""
-    snaps = [_cost_snap(s) for s in range(5)]
-    for s in snaps:
-        run(s)                                         # (the plan compiled once, as the Cantor's first decision)
-    kinds = len(A.plan_of(MODEL).order)
-    best = None
-    for rnd in range(rounds):
-        cpu, wall, moves = [], [], []
-        for rep in range(reps):
-            for s in snaps:
-                rng = random.Random(rep)
-                w0, c0 = time.perf_counter(), time.process_time()
-                mv = A.allocate(s, NOW, rng)
-                cpu.append((time.process_time() - c0) * 1000.0)
-                wall.append((time.perf_counter() - w0) * 1000.0)
-                moves.append(len(mv))
-        cmed, wmed = statistics.median(cpu), statistics.median(wall)
-        cpu.sort()
-        wall.sort()
-        print("     A12 round %d: %d decisions, %d kinds, 60 candidates + 40 in sessions, %d moves a decision "
-              "(median); CPU ms median %.3f p90 %.3f; wall ms median %.3f p90 %.3f max %.3f"
-              % (rnd + 1, len(cpu), kinds, statistics.median(moves), cmed, cpu[int(len(cpu) * 0.9)], wmed,
-                 wall[int(len(wall) * 0.9)], wall[-1]))
-        if best is None or cmed < best[0]:
-            best = (cmed, wmed, len(cpu), statistics.median(moves), rnd + 1)
-        if cmed <= A12_MS:
-            break
-    cmed, wmed, n, mv, rnd = best
-    check(kinds == 47 and mv >= 20, "A12 the worst case: all 47 kinds, wants everywhere, places free, >= 20 moves a "
-                                    "decision (%d)" % mv)
-    check(cmed <= A12_MS, "A12 a decision at 60 candidates x 47 kinds: %.3f ms <= %.1f ms (the median CPU time of %d "
-                          "decisions, round %d; wall %.3f ms)" % (cmed, A12_MS, n, rnd, wmed))
+def a12_cost(reps=12, rounds=5):
+    """A12 on the model: a decision at 60 candidates x 47 kinds within 3 ms on the worst case (_worst_snap: every
+    weighed woman passes, 24 moves), without and with a Somnarium.  A round is 5 snapshots x reps decisions, each timed
+    on its own (CPU time: the decision's own cost; wall time beside it); the box is shared, so a case is judged on the
+    median of its rounds' medians - a burst of other work slows a round, never the decision.  Every round is printed."""
+    for label, som in (("no Somnarium", False), ("a Somnarium", True)):
+        snaps = [_worst_snap(s, som) for s in range(5)]
+        for s in snaps:
+            run(s)                                     # (the plan compiled once, as the Cantor's first decision)
+        kinds = len(A.plan_of(MODEL).order)
+        meds, walls, moves, weighed = [], [], [], []
+        for rnd in range(rounds):
+            cpu, wall = [], []
+            for rep in range(reps):
+                for s in snaps:
+                    rng = random.Random(rep)
+                    w0, c0 = time.perf_counter(), time.process_time()
+                    mv = A.allocate(s, NOW, rng)
+                    cpu.append((time.process_time() - c0) * 1000.0)
+                    wall.append((time.perf_counter() - w0) * 1000.0)
+                    moves.append(len(mv))
+            meds.append(statistics.median(cpu))
+            walls.append(statistics.median(wall))
+            cpu.sort()
+            print("     A12 %s round %d: %d decisions; CPU ms median %.3f p90 %.3f; wall ms median %.3f"
+                  % (label, rnd + 1, len(cpu), meds[-1], cpu[int(len(cpu) * 0.9)], walls[-1]))
+        D = A._Decision(snaps[0], NOW, random.Random(0))
+        N = A._Need(D, A.top_candidates(D))
+        passing = [k for k in A.plan_of(MODEL).order if A.plan_of(MODEL).kinds[k].wantable and N.gate_mask(
+            A.plan_of(MODEL).kinds[k])[0]]
+        cmed = statistics.median(meds)
+        check(kinds == 47 and N.n == 60 and statistics.median(moves) >= 20 and len(passing) >= 20,
+              "A12 the worst case (%s): 47 kinds, 60 women weighed, %d kinds with women through their gates, %d moves "
+              "a decision" % (label, len(passing), statistics.median(moves)))
+        check(cmed <= A12_MS, "A12 a decision at 60 candidates x 47 kinds (%s): %.3f ms <= %.1f ms (the median of %d "
+                              "rounds' medians: %s; wall %.3f ms)"
+              % (label, cmed, A12_MS, rounds, ", ".join("%.3f" % m for m in meds), statistics.median(walls)))
 
 
 def main():
@@ -1458,7 +1469,7 @@ def main():
     if os.environ.get("A12_SKIP"):
         print("skip A12 (A12_SKIP is set: the mutation runner's scratch runs only, never an acceptance run)")
     else:
-        a12_cost(24)
+        a12_cost()
     dt = time.time() - t0
     check(dt < 3.0, "the suite runs in under 3 s (%.2f s)" % dt)
     print("\n%d failure(s)  (%.1f s)" % (len(FAILS), dt))

@@ -1037,12 +1037,9 @@ class _Masks(object):
 
 def _bits(m):
     """The indices of the set bits of m, ascending."""
-    out = []
-    while m:
-        low = m & -m
-        m ^= low
-        out.append(low.bit_length() - 1)
-    return out
+    if m <= 0:
+        return []
+    return [i for i, c in enumerate(reversed(bin(m))) if c == "1"]
 
 
 # ====================================================================== a decision's state
@@ -1706,8 +1703,9 @@ class _Need(object):
         women of mask m -> (order, fits): fits[i] her base fit (0 where her gate refused her) and order the women
         with a fit above 0, best first (ties: the lower index, the seeded rank)."""
         full = m == self.ev.full
+        dense = full or 2 * bin(m).count("1") >= self.n
         cols = [self.col(name, w) for name, w in kd.apt]
-        if full:                                    # (every woman passes: the columns' products straight)
+        if dense:                                   # (most women pass: the columns' products straight)
             n = len(cols)
             if not n:
                 a = [1.0] * self.n
@@ -1724,6 +1722,9 @@ class _Need(object):
             if relax:
                 a = [APT_FLOOR if x < APT_FLOOR else x for x in a]
             idx = self.all
+            if not full:
+                for i in _bits(self.ev.full & ~m):
+                    a[i] = 0.0                      # (her gate refused her)
         else:
             idx = _bits(m)
             n = len(cols)
@@ -1754,10 +1755,10 @@ class _Need(object):
         if touched:
             D, cands = self.D, self.cands
             for i in touched:
-                if full or m >> i & 1:
+                if m >> i & 1:
                     a[i] *= D.hist(cands[i], kd)
         for i in self.done_at.get(kd.key, ()):
-            if full or m >> i & 1:
+            if m >> i & 1:
                 a[i] *= STAY
         if full and min(a) > 0.0:
             order = sorted(idx, key=a.__getitem__, reverse=True)
@@ -2189,6 +2190,7 @@ def _needs(D, snap, budget, moves, moved):
             base[k] = (order, fits)
     used = [False] * N.n
     stuck = [False] * N.n                           # (her mover spent: she may only be renewed where she is)
+    start = dict.fromkeys(base, 0)                  # (a kind's order: every woman before it is gone for good)
     best = {}
     far = _far(D)
     near = 1.0 - MOVE_COST[1]
@@ -2199,10 +2201,14 @@ def _needs(D, snap, budget, moves, moved):
         lower index, the seeded rank).  Her base fits are sorted best first: no later woman beats a fit already
         above her base (the move term is at most 1)."""
         order, fits = base[k]
+        j, end = start[k], len(order)
+        while j < end and (used[order[j]] or (stuck[order[j]] and renew[order[j]] != k)):
+            j += 1
+        start[k] = j
         halls, decks = D.psum(k)
         top = None
         tf = 0.0
-        for i in order:
+        for i in order[j:] if j else order:
             if used[i] or (stuck[i] and renew[i] != k):
                 continue
             bf = fits[i]
