@@ -842,10 +842,11 @@ closeAll();
 try {
   const g = makeGame();
   const L = openP(g, F.lab);
-  key(L.el, ']'); key(L.el, ']');
+  key(L.el, ']'); advance(0.05); key(L.el, ']');
   const tabs1 = L.tab;
-  const beforeDebounce = acts(g, 'hdev_focus').length;
-  advance(0.15);
+  advance(0.06);
+  const beforeDebounce = acts(g, 'hdev_focus').length;      // (60 ms after the last change: not yet)
+  advance(0.06);
   const focusMsgs = acts(g, 'hdev_focus').map((m) => [m.slot, m.tab]);
   key(L.el, '[');
   advance(0.15);
@@ -1191,7 +1192,7 @@ def main():
     k = section("keys", "err7")
     if k:
         check(k["tabs1"] == "hive" and k["beforeDebounce"] == 0 and k["focusMsgs"] == [[0, "hive"]],
-              "] ] switch tabs; one hdev_focus 100 ms after the last change (%s)" % k["focusMsgs"])
+              "] ] switch tabs; one hdev_focus, 100 ms after the last change - none 60 ms after it (%s, %s)" % (k["beforeDebounce"], k["focusMsgs"]))
         check(k["focus3"][0] == 2 and k["focus3"][1] == {"t": "hdev_focus", "pos": [2, 60, 0], "slot": 2, "tab": "machine"} and k["focus9"] == 2,
               "[ goes back; a digit focuses its place (one that does not exist is ignored) (%s)" % k["focus3"])
         check(k["winTab"] == "hive", "a key pressed with nothing focused reaches the panel while it is the top window")
