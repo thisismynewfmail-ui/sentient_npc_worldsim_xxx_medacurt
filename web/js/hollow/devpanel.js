@@ -479,6 +479,27 @@ function ensureStyle() {
   document.head.appendChild(st);
 }
 
+// The NPC menu of a held woman whose device lets her out by a sequence (CONTROLS 3.7: her menu's free carries
+// free_panel): "free" opens that device's panel on her place, Held tab - hdev_open {pos, focus, tab} - instead of asking
+// the server to free her at once. Her device and place come with free_panel ({pos, slot}) or from her snapshot's hold
+// (at, s). game.js calls it with the menu's window (P.NPCMenu, whose buttons call its act).
+export function freePanel(game, win, m) {
+  const fp = m && (m.free_panel || (m.labels && typeof m.labels === 'object' && m.labels.free_panel));
+  if (!fp || !win || !win.obj || typeof win.obj.act !== 'function') return false;
+  const act = win.obj.act.bind(win.obj);
+  win.obj.act = (a) => {
+    if (a !== 'free') return act(a);
+    const e = game.entities && game.entities.map ? game.entities.map.get(m.id) : null;
+    const hold = e && e.last && e.last.hold;
+    const pos = fp && Array.isArray(fp.pos) ? fp.pos : hold && Array.isArray(hold.at) ? hold.at : null;
+    const slot = fp && Number.isInteger(fp.slot) ? fp.slot : hold && Number.isInteger(hold.s) ? hold.s : 0;
+    if (!pos || pos.length < 3) return act(a);
+    game.link.send({ t: 'hdev_open', pos: pos.slice(0, 3).map((v) => Math.floor(Number(v)) || 0), focus: slot, tab: 'held' });
+    return undefined;
+  };
+  return true;
+}
+
 // the other renderer takes over the same device's window (a v1 panel given a v2 spec, or the reverse): the old one
 // stays open on the server - it is not "closed", only drawn anew
 function swapPanel(p, m) {
@@ -858,9 +879,12 @@ class DevicePanel {
   _head(m) {
     if (typeof m.label === 'string' && m.label) this.el.setTitle(m.label.slice(0, 40));
     const a = m.alien && typeof m.alien === 'object' ? m.alien : null;
-    clear(this.titleG);
-    clear(this.alienG);
-    if (a && Array.isArray(a.g) && a.g.length) this.titleG.appendChild(glyphLine(a.g, 12, { sw: 1.4 }));
+    const gk = a && Array.isArray(a.g) ? a.g.join(',') : '';
+    if (gk !== this.glyphKey) {                                // (drawn again only when the name's glyphs change)
+      this.glyphKey = gk;
+      clear(this.titleG);
+      if (gk) this.titleG.appendChild(glyphLine(a.g, 12, { sw: 1.4 }));
+    }
     this.alienName.textContent = a ? sstr(a.name, 40) : '';
     this.alienTr.textContent = a && a.tr ? '\u2014 ' + sstr(a.tr, 60) : '';
     this.hiveName.textContent = sstr(m.hive, 40);
@@ -1082,6 +1106,7 @@ class DevicePanel {
   _buildLooks(pane, m) {
     this.cosF = (Array.isArray(m.cos) ? m.cos : []).filter((f) => f && typeof f.k === 'string' && /^[a-z][a-z0-9_]*$/.test(f.k)).slice(0, 32);
     this.cosCtl = {};
+    this.presetKey = null;
     const byKey = new Map(this.cosF.map((f) => [f.k, f]));
     const used = new Set();
     const groups = [];
@@ -1203,10 +1228,15 @@ class DevicePanel {
   _paintPresets() {
     const sel = this.presetSel;
     if (!sel) return;
-    const keep = sel.value;
-    clear(sel);
-    for (const p of this.presets) sel.appendChild(h('option', { value: p.name }, p.name + (p.builtin ? ' (the hive\'s)' : '')));
-    if (this.presets.some((p) => p.name === keep)) sel.value = keep;
+    const key = JSON.stringify(this.presets.map((p) => [p.name, !!p.builtin]));
+    if (key !== this.presetKey) {                            // (the options made again only when the list changes)
+      this.presetKey = key;
+      const keep = sel.value;
+      clear(sel);
+      for (const p of this.presets) sel.appendChild(h('option', { value: p.name }, p.name + (p.builtin ? ' (the hive\'s)' : '')));
+      if (this.presets.some((p) => p.name === keep)) sel.value = keep;
+      else if (this.presets.length) sel.value = this.presets[0].name;
+    }
     this._presetButtons();
   }
   _presetButtons() {

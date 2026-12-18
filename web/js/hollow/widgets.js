@@ -283,7 +283,8 @@ function mkLamp(spec, ctx) {
       if (!fault) ctx.ease(dot, tone === null ? 0.5 : 1.0);
     },
     tick(dt, now) {
-      if (fault) dot.style.opacity = flickerAt(now, seed).toFixed(3);
+      // a faltering lamp falters by flickerAt (never a fresh random value), eased like every brightness here
+      if (fault) { ctx.ease(dot, flickerAt(now, seed)); }
     },
   };
 }
@@ -740,10 +741,11 @@ function mkLog(spec, ctx) {
     show(empty, !rows.length);
   };
   moreBtn.addEventListener('click', () => { all = !all; fit(); });
+  const keyOf = (e) => (Number.isInteger(e.n) ? 'n' + e.n : 't' + e.t + '|' + str(e.text, 140));
   const add = (e) => {
     if (!e || typeof e !== 'object') return;
-    const key = Number.isInteger(e.n) ? e.n : null;
-    if (key !== null && rows.some((r) => r.n === key)) return;
+    const key = keyOf(e);
+    if (rows.some((r) => r.n === key)) return;
     const tone = toneOf(e.tone);
     const row = h('div', { class: 'hv-logrow', 'data-tone': tone === null ? '0' : String(tone) },
       h('span', { class: 'hv-logt' }, clockWords(e.t)),
@@ -761,9 +763,9 @@ function mkLog(spec, ctx) {
       const { v, hidden } = unwrap(raw);
       show(el, !hidden);
       if (v && Array.isArray(v.all)) {
-        const keep = v.all.slice(-max);
-        const known = new Set(keep.filter((e) => e && Number.isInteger(e.n)).map((e) => e.n));
-        for (let i = rows.length - 1; i >= 0; i--) if (rows[i].n === null || !known.has(rows[i].n)) { rows[i].el.remove(); rows.splice(i, 1); }
+        const keep = v.all.slice(-max).filter((e) => e && typeof e === 'object');
+        const known = new Set(keep.map(keyOf));
+        for (let i = rows.length - 1; i >= 0; i--) if (!known.has(rows[i].n)) { rows[i].el.remove(); rows.splice(i, 1); }
         for (const e of keep) add(e);
       } else if (v && Array.isArray(v.add)) for (const e of v.add) add(e);
       fit();
@@ -1361,6 +1363,7 @@ function mkLock(spec, ctx) {
     }
     g.appendChild(svg('path', { d: 'M' + (C - 5) + ' 1 L' + (C + 5) + ' 1 L' + C + ' 8 Z', class: 'hv-lpointer' }));
     const mine = h('span', { class: 'hv-lmine' });
+    let mineT = -1;
     const cut = h('span', { class: 'hv-lcut' });
     const pick = h('div', { class: 'hv-lpick' });
     let fr = 0;
@@ -1380,8 +1383,12 @@ function mkLock(spec, ctx) {
     T.paint = () => {
       rings.forEach((rg, j) => rg.setAttribute('transform', 'rotate(' + (-(sel[j] * 360) / kk).toFixed(1) + ' ' + C + ' ' + C + ')'));
       cells.forEach((c, j) => cls(c, 'on', j === fr));
-      while (mine.firstChild) mine.removeChild(mine.firstChild);
-      mine.appendChild(glyphBox((sel[0] || 0) * 36 + (sel[1] || 0) * 6 + (sel[2] || 0), 30, { cls: 'hv-lmineg' }));
+      const t = (sel[0] || 0) * 36 + (sel[1] || 0) * 6 + (sel[2] || 0);
+      if (t !== mineT) {                                   // (drawn again only when a ring turned)
+        mineT = t;
+        while (mine.firstChild) mine.removeChild(mine.firstChild);
+        mine.appendChild(glyphBox(t, 30, { cls: 'hv-lmineg' }));
+      }
     };
     T.reset = () => {
       while (cut.firstChild) cut.removeChild(cut.firstChild);
