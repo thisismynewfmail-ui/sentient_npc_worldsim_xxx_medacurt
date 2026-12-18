@@ -741,46 +741,108 @@ export function lamp(o = {}) {
   if (stalk > 0) parts.push(spar([0, r * 1.3, 0], [0, r * 1.3 + stalk, 0], { r: r * 0.16, ends: 1.5, knobs: 1, q }));
   return { bulb, core, cage: mergeX(parts.map((g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0))) };
 }
-// a transit car (audit A4: an opaque car, a hatch that slides along its side - no seam splits, no shell is clear):
-// {shell (a ribbed chitin hull along z, its right side open where the hatch closes), hatch (the panel over that opening:
-// slide it back along +z to open), pad (the padded seat inside: upright, the knees drawn up), rim (the opening's frame)}
+// The Throatways' transit car (audit A4; errata 5.3, 6.31): a carrier in the trachea - an opaque ribbed chitin hull,
+// round in section so its hatch can slide round it, blunt at both ends with a thick sealing ring near each (a pneumatic
+// carrier's), two bone runners under it for the cradle, and inside a ribbed floor and a low padded seat where she sits
+// upright, her knees up. No seam splits and nothing of it is clear. It is sized from the people it carries (person.js's
+// figures, measured): the tallest captive (1.85 m) sitting upright reaches 1.30 m above the seat, 1.46 m with a top bun,
+// her hanging arms 0.45 m to each side - the cabin keeps 3 cm round every captive of 1.50 - 1.85 m (the test seats them).
+// Frame: along z, the nose at -z; x 0 and y dims.axis[1] its axis; y 0 its belly line (the runners and ribs dip 3 cm
+// under it). Returns {shell (the hull, its right side (+x) open where the hatch closes), hatch (the panel over the
+// opening, built round the car's axis: put it at dims.axis and turn its rotation.z from 0 to dims.slide to open - it
+// slides up round the hull over the roof), pad (the seat's cushions), frame (bone: the opening's frame, the hatch's two
+// rails, the floor, the runners, the seat's tray and struts), dims {R (the cabin's radius), len, axis, seat ([x, y, z,
+// yaw]: her origin, facing -z), floor (the floor's top), opening {z: [z0, z1], y: [y0, y1]}, slide, passR (the farthest
+// any part reaches from the axis, the hatch slid open too: what a tube or an iris must clear)}}
+export const CAR = Object.freeze({ R: 0.85, len: 2.3, seatZ: 0.12, hatchZ: [-0.52, 0.48], hatchA: 0.98, floorHalf: 0.33 });
 export function capsule(o = {}) {
-  const q = o.q === undefined ? 1 : o.q, len = o.len || 1.9, r = o.r || 0.48, seg = qn(28, q, 10), radial = qn(28, q, 12);
-  const hz = o.hatch || [-0.42, 0.42], ha = o.hatchA || 0.62;                 // the opening: z range, and half its angle round +x
-  const rad = (t) => { const z = (t - 0.5) * len, e = Math.min(1, Math.abs(z) / (len / 2)); return r * Math.sqrt(Math.max(0.0004, 1 - Math.pow(e, 3.2))) * (1 + 0.045 * Math.pow(Math.max(0, Math.cos(t * len * TAU / 0.24)), 6)); };
-  const hull = (rOff, keep) => {
-    const a = acc('aT', 'aW', 'aK'), rows = seg + 1;
-    for (let i = 0; i <= seg; i++) {
-      const t = i / seg, z = (t - 0.5) * len, rr = rad(t) * rOff, t0 = Math.max(0, t - 1e-3), t1 = Math.min(1, t + 1e-3), dr = (rad(t1) - rad(t0)) * rOff / ((t1 - t0) * len);
-      for (let j = 0; j <= radial; j++) {
-        const ang = j / radial * TAU, cx = Math.cos(ang), cy = Math.sin(ang) * 1.08;
-        const nl = Math.hypot(cx, cy / 1.08 / 1.08, dr) || 1;
-        a.pos.push(cx * rr, cy * rr + r, z); a.nor.push(cx / nl, cy / 1.08 / 1.08 / nl, -dr / nl); a.uv.push(ang * r, t * len); a.aT.push(t); a.aW.push(0); a.aK.push(0);
+  const q = o.q === undefined ? 1 : o.q;
+  const R = num(o.r, CAR.R) >= 0.5 ? num(o.r, CAR.R) : CAR.R, len = Math.max(1.4, num(o.len, CAR.len)), L = len / 2, ay = R;
+  const hz0 = clamp(num(o.hatch && o.hatch[0], CAR.hatchZ[0]), -L * 0.7, 0), hz1 = clamp(num(o.hatch && o.hatch[1], CAR.hatchZ[1]), 0.1, L * 0.7);
+  const ha = clamp(num(o.hatchA, CAR.hatchA), 0.4, 1.3), slide = 2 * ha + 0.12, sz = clamp(num(o.seatZ, CAR.seatZ), hz0 + 0.2, hz1 - 0.1);
+  const fy = R - Math.sqrt(R * R - CAR.floorHalf * CAR.floorHalf) + 0.012;              // the floor's top: 0.66 m wide
+  const pitch = 0.26, seal = L - 0.4;
+  // the radius along z: a blunt carrier (a superellipse of power 4), its chitin bands every `pitch`, the two seals
+  const prof = (z) => { const e = Math.min(1, Math.abs(z) / L); return Math.pow(Math.max(0, 1 - e * e * e * e), 0.25); };
+  const band = (z) => 1 + 0.03 * Math.pow(Math.max(0, Math.cos(z / pitch * TAU)), 6) + 0.075 * Math.exp(-(((Math.abs(z) - seal) / 0.05) ** 2));
+  const rad = (z) => R * prof(z) * band(z);
+  // rings along z (the bands sampled 3.5 a pitch, the domes closing in finer steps, the opening's ends exact) and angles
+  // round it from -PI (the left side, the seam) to PI, the opening's edges at +/-ha exact; no sliver beside an exact one
+  const near = (arr, v, d) => arr.some((u) => Math.abs(u - v) < d);
+  const Z = [hz0, hz1];
+  const nb = qn(Math.round(len * 0.86 / pitch * 3.5), q, 10);
+  for (let i = 0; i <= nb; i++) { const z = -L * 0.86 + 1.72 * L * i / nb; if (!near(Z, z, 0.025)) Z.push(z); }
+  for (const e of q >= 0.7 ? [0.9, 0.94, 0.97, 0.99, 1] : [0.92, 0.97, 1]) { Z.push(-L * e); Z.push(L * e); }
+  Z.sort((a, b) => a - b);
+  const radial = qn(28, q, 12), Ang = [-ha, ha];
+  for (let j = 0; j <= radial; j++) { const a = -Math.PI + TAU * j / radial; if (!near(Ang, a, 0.05)) Ang.push(a); }
+  Ang.sort((a, b) => a - b);
+  const nA = Ang.length;
+  const surf = (scale, oy) => {                       // the hull's grid at `scale` times its radius, its axis at y = oy
+    const a = acc('aT', 'aW', 'aK');
+    for (const z of Z) {
+      const r = rad(z) * scale, dr = (rad(Math.min(L, z + 1e-3)) - rad(Math.max(-L, z - 1e-3))) * scale / 2e-3;
+      for (const ang of Ang) {
+        const c = Math.cos(ang), s = Math.sin(ang), nl = Math.hypot(1, dr) || 1;
+        a.pos.push(c * r, oy + s * r, z); a.nor.push(c / nl, s / nl, -dr / nl);
+        a.uv.push((ang + Math.PI) * R, z + L); a.aT.push((z + L) / len); a.aW.push(0); a.aK.push(0);
       }
     }
-    for (let i = 0; i < seg; i++) for (let j = 0; j < radial; j++) {
-      const zc = ((i + 0.5) / seg - 0.5) * len, ac = (j + 0.5) / radial * TAU, aa = Math.abs(Math.atan2(Math.sin(ac), Math.cos(ac)));
-      const inHatch = zc > hz[0] && zc < hz[1] && aa < ha;
-      if (inHatch !== keep) continue;
-      const v = i * (radial + 1) + j, w = v + radial + 1;
-      a.idx.push(v, v + 1, w, w, v + 1, w + 1);
-    }
-    void rows;
-    return toGeo(a, true);
+    return a;
   };
-  const shell = hull(1, false), hatch = hull(1.025, true);
-  const rimPts = [];
-  for (let k = 0; k <= 24; k++) {
-    const f = k / 24, per = f * 4, side = Math.floor(per) % 4, u = per - Math.floor(per);
-    let z, ang;
-    if (side === 0) { z = hz[0] + (hz[1] - hz[0]) * u; ang = -ha; } else if (side === 1) { z = hz[1]; ang = -ha + 2 * ha * u; }
-    else if (side === 2) { z = hz[1] - (hz[1] - hz[0]) * u; ang = ha; } else { z = hz[0]; ang = ha - 2 * ha * u; }
-    const rr = rad(z / len + 0.5) * 1.01;
-    rimPts.push([Math.cos(ang) * rr, Math.sin(ang) * 1.08 * rr + r, z]);
+  const sh = surf(1, ay), hp = surf(1.025, 0);
+  for (let i = 0; i + 1 < Z.length; i++) for (let j = 0; j + 1 < nA; j++) {
+    const zc = (Z[i] + Z[i + 1]) / 2, ac = (Ang[j] + Ang[j + 1]) / 2, v = i * nA + j, w = v + nA;
+    (zc > hz0 && zc < hz1 && Math.abs(ac) < ha ? hp : sh).idx.push(v, v + 1, w, w, v + 1, w + 1);
   }
-  const rim = sweep(rimPts, 0.018, { closed: true, radial: 5, nseg: qn(40, q, 16), q });
-  const pad = seatGeo('capsule', { q }).pad;
-  return { shell, hatch, pad, rim };
+  // a closed loop round the opening at `scale` times the hull's radius about an axis at y = oy
+  const loop = (scale, oy, n) => {
+    const pts = [];
+    for (let k = 0; k < n; k++) {
+      const per = k / n * 4, side = Math.floor(per), u = per - side;
+      let z, ang;
+      if (side === 0) { z = hz0 + (hz1 - hz0) * u; ang = -ha; } else if (side === 1) { z = hz1; ang = -ha + 2 * ha * u; }
+      else if (side === 2) { z = hz1 - (hz1 - hz0) * u; ang = ha; } else { z = hz0; ang = ha - 2 * ha * u; }
+      const rr = rad(z) * scale;
+      pts.push([Math.cos(ang) * rr, oy + Math.sin(ang) * rr, z]);
+    }
+    return pts;
+  };
+  const nl = qn(32, q, 12);
+  const shell = toGeo(sh, true);
+  const hatch = mergeX([toGeo(hp, true), sweep(loop(1.03, 0, nl), 0.014, { closed: true, radial: 4, nseg: qn(36, q, 12), q })].map((g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0)));
+  const frame = [sweep(loop(1.012, ay, nl), 0.024, { closed: true, radial: 5, nseg: qn(40, q, 14), q, profile: FLAT(0.75) })];
+  // the hatch's rails: two arcs just past the opening's ends, over the way it slides (round the roof to the far side)
+  for (const z of [hz0 - 0.035, hz1 + 0.035]) frame.push(sweep(pathArc([0, ay, z], rad(z) * 1.05, -ha - 0.1, ha + slide + 0.1, qn(20, q, 8), 'z'), 0.016, { radial: 4, nseg: qn(26, q, 10), cap: true, q }));
+  // the floor: two stringers along it and ribbed slats across, its top at fy (the hull curves up beside it)
+  const fz0 = -0.66, fz1 = 0.6, half = (z) => Math.sqrt(Math.max(0, (R * prof(z)) ** 2 - (ay - fy + 0.012) ** 2)) - 0.012;
+  for (const sx of [-1, 1]) frame.push(sweep([[sx * 0.18, fy - 0.03, fz0], [sx * 0.18, fy - 0.034, (fz0 + fz1) / 2], [sx * 0.18, fy - 0.03, fz1]], 0.02, { radial: 5, nseg: qn(8, q, 3), cap: true, q, knot: 0.3 }));
+  const ns = qn(7, q, 4);
+  for (let i = 0; i < ns; i++) {
+    const z = fz0 + 0.06 + (fz1 - fz0 - 0.12) * i / (ns - 1), hw = half(z);
+    frame.push(sweep([[-hw, fy - 0.007, z], [0, fy - 0.01, z], [hw, fy - 0.007, z]], 0.012, { radial: 4, nseg: qn(4, q, 2), cap: true, q, profile: FLAT(0.55), up: [0, 0, 1], aK: i }));
+  }
+  // the runners under the belly, for the cradle's arms
+  // (a sled's runners: they follow the belly and curl up with it at both ends)
+  for (const sx of [-1, 1]) {
+    const pts = [];
+    for (let i = 0; i <= 8; i++) { const z = -(L - 0.3) + 2 * (L - 0.3) * i / 8; pts.push([sx * 0.26, ay - Math.sqrt(Math.max(0, (R * prof(z)) ** 2 - 0.0676)) - 0.016, z]); }
+    frame.push(sweep(pts, (u) => 0.03 * (1 - 0.35 * Math.pow(Math.abs(2 * u - 1), 6)), { radial: 6, nseg: qn(18, q, 6), cap: true, knot: 0.34, q }));
+  }
+  // the seat, low on the floor (SEAT_DEFS.capsule): she sits upright, her knees up, her feet on the floor
+  const seat = seatGeo('capsule', { q, seed: 17 });
+  frame.push(seat.frame.translate(0, fy, sz));
+  const norm = (g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0);
+  const out = { shell, hatch, pad: seat.pad.translate(0, fy, sz), frame: mergeX(frame.map(norm)) };
+  // the farthest any part reaches from the axis, the hatch at rest and slid open (round the axis: the same distances)
+  let passR = 0;
+  for (const [g, oy] of [[out.shell, ay], [out.frame, ay], [out.hatch, 0]]) {
+    const p = g.attributes.position.array;
+    for (let i = 0; i < p.length; i += 3) passR = Math.max(passR, Math.hypot(p[i], p[i + 1] - oy));
+  }
+  const sa = Math.sin(ha);
+  out.dims = { R, len, axis: [0, ay, 0], seat: [0, fy + SEAT_DEFS.capsule.h, sz, 0], floor: fy, opening: { z: [hz0, hz1], y: [ay - R * sa, ay + R * sa] }, slide, passR: +passR.toFixed(4) };
+  return out;
 }
 // an iris: {blade (one curved blade from the ring toward the middle: instance it `blades` times and turn each to dilate),
 // ring (the frame it closes in)}
@@ -803,13 +865,16 @@ export function iris(o = {}) {
 // The seats of the holding kinds, shaped so the seat's surface is exactly where the pose puts her origin (CLIENT 5.2's
 // SEATS: o.h the surface's height, o.back the back's angle from vertical, o.arm [height, x] the rests; the defaults are
 // that table's). The seat's middle is the origin's x, z; she faces -z, her back to +z. Returns {frame (bone/chitin),
-// pad (the soft cushion), back (a separate geometry when the back tilts: the couch's, hinged at the hip line, its origin
-// on the hinge - or null)}. The membrane sling is never a seat (audit A3: the heart's chamber seats her on a couch).
+// pad (the soft cushions), back (when the back tilts - the couch's: its bone, hinged at the hip line, its origin on the
+// hinge - or null), backPad (that back's cushion, on the same hinge - or null), hinge}. The membrane sling is never a seat
+// (audit A3: the heart's chamber seats her on a couch). The transit car's seat is low (audit A4, errata 5.3): its surface
+// 0.11 m above the car's floor, so she sits upright with her knees up, her feet on the floor.
 export const SEAT_DEFS = Object.freeze({
   chair: { h: 0.46, back: 0.08, arm: [0.66, 0.3] }, throne: { h: 0.62, back: 0.06, arm: [0.82, 0.32], tall: 1.6, spine: true },
   stool: { h: 0.48 }, bench: { h: 0.46, len: 1.6 }, seatN: { h: 0.48, back: 0.02, arm: [0.55, 0.34], spine: true },
   couch: { h: 0.55, back: 0.17, arm: [0.7, 0.33], hinge: true }, deep: { h: 0.42, back: 0.45, arm: [0.62, 0.34], tall: 1.2 },
-  bed: { h: 0.62, lying: true }, trough: { h: 0.5, lying: true }, board: { h: 0.62, lying: true, raise: 0.35 }, capsule: { h: 0.42, back: 0.12, tall: 0.42, w: 0.46, d: 0.42 },
+  bed: { h: 0.62, lying: true }, trough: { h: 0.5, lying: true }, board: { h: 0.62, lying: true, raise: 0.35 },
+  capsule: { h: 0.11, back: 0.1, tall: 0.62, w: 0.5, d: 0.44, low: true },
 });
 export function seatGeo(type, o = {}) {
   const def = SEAT_DEFS[type] || SEAT_DEFS.couch, q = o.q === undefined ? 1 : o.q, rnd = seeded(o.seed || 9);
@@ -843,6 +908,19 @@ export function seatGeo(type, o = {}) {
       cushion(0, y - 0.01, 0, W * 0.9, L * 0.82, 0.07);
       cushion(0, y + 0.04 + (def.raise ? 0.3 : 0), L * 0.4, W * 0.55, 0.22, 0.1);
     }
+  } else if (def.low) {
+    // a low padded seat standing on the floor (the transit car's): a ribbed bone tray, the cushion on it with its top at
+    // h, a padded back on two bone struts and ribs, leaning back by bk; she sits upright on it, her knees up
+    const nr = Math.max(2, Math.round(4 * q)), t = Math.max(0.04, h - 0.035), lite = { radial: 5, nseg: qn(4, q, 2), cap: true, q };
+    for (let i = 0; i <= nr; i++) { const x = -W / 2 + W * i / nr; frame.push(sweep([[x, 0.03, -D / 2], [x, 0.016, 0], [x, 0.03, D / 2]], 0.013, Object.assign({ aK: i }, lite))); }
+    for (const sz of [-1, 1]) frame.push(sweep([[-W / 2 - 0.02, 0.028, sz * D / 2], [0, 0.024, sz * D / 2], [W / 2 + 0.02, 0.028, sz * D / 2]], 0.019, Object.assign({ knot: 0.25 }, lite)));
+    cushion(0, 0.035 + t / 2, 0, W * 0.96, D * 0.94, t);
+    const tall = o.tall || def.tall, bz = D / 2 - 0.01, y0 = h - 0.02, at = (f, dz = 0) => [y0 + f * tall * Math.cos(bk) - dz * Math.sin(bk), bz + f * tall * Math.sin(bk) + dz * Math.cos(bk)];
+    for (const sx of [-1, 1]) { const b = at(0, 0.03), m = at(0.5, 0.045), tp = at(1.02, 0.03); frame.push(sweep([[sx * W * 0.47, 0.03, b[1]], [sx * W * 0.45, m[0], m[1]], [sx * W * 0.42, tp[0], tp[1]]], (u) => 0.022 * (1.15 - 0.3 * u), Object.assign({}, lite, { nseg: qn(8, q, 3), knot: 0.22 }))); }
+    const nb = Math.max(2, Math.round(3 * q));
+    for (let i = 1; i <= nb; i++) { const p = at(0.1 + 0.88 * i / nb, 0.05); frame.push(sweep([[-W * 0.44, p[0], p[1]], [0, p[0] - 0.012, p[1] + 0.03], [W * 0.44, p[0], p[1]]], 0.012, Object.assign({ aK: i }, lite))); }
+    const bp = sac({ r: [W * 0.42, tall * 0.47, 0.05], seg: 16, ring: 10, stalk: 0, sq: [0.35, 0.45], q }).translate(0, tall * 0.5, -0.02);
+    pad.push(bp.applyMatrix4(new THREE.Matrix4().makeRotationX(bk)).translate(0, y0, bz));
   } else {
     const legs = type === 'stool' ? 3 : 4, len = type === 'bench' ? (o.len || def.len) : W;
     if (type === 'stool') for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5; leg(Math.cos(a) * W * 0.36, Math.sin(a) * W * 0.36, h - 0.04); }
