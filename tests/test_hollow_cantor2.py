@@ -1808,6 +1808,13 @@ def r_standing():
     check(not mv and sorted(m.nid for m in mv2) == ["hg", "ho"],
           "standing: a swap whose outgoing woman's departure stands is not made again (the incoming waits for the "
           "place) - without it the swap goes (%r / %r)" % ([m.nid for m in mv], [m.nid for m in mv2]))
+    th = [dev("t1", "thorn"), shelf]
+    ap = [{"nid": "wp", "kind": "thorn", "why": "press", "prio": 2}]
+    got = [bool([m for m in run(snap([woman("wp", med={"dose": {"n": 1, "t": NOW - 120 * GH}}, appt=True,
+                                                     appt_p=p)], th, appointments=ap)) if m.nid == "wp"])
+           for p in (1, 2)]
+    check(got == [True, False], "standing: an appointment (prio 2) replaces a standing need move (prio 1), never a "
+                                "standing prio-2 move (%r)" % got)
 
 
 @guarded
@@ -2253,6 +2260,11 @@ def w_dispatch_moves():
     ok = all(abs((1 - C._rate_p(0.015, dt)) ** (3000.0 / dt) - (1 - 0.015) ** (3000.0 / 30.0)) < 1e-12
              for dt in (30.0, 40.0, 120.0))
     check(ok, "decisions per unit of time: a rate rolled at 30, 40 or 120 s decisions gives the same chance a game hour")
+    s40 = _decide(C, H, hive, dt=40.0)
+    s120 = _decide(C, H, hive, dt=120.0)
+    check(s40 is not None and s120 is not None and s40.get("dt") == 40.0 and s120.get("dt") == 120.0,
+          "decisions per unit of time: decide_v2 hands alloc the time since its last decision (the roll clauses' "
+          "span: %r / %r)" % (s40 and s40.get("dt"), s120 and s120.get("dt")))
 
 
 @guarded
@@ -2820,11 +2832,19 @@ def _heart_case(case):
             hive["orders"].append({"id": "hN", "to": "h1:cons:1", "why": "prep", "t": round(H.now(), 1), "prio": 3})
             cs["heart"].setdefault(hd["id"], {}).update({"next": "hN", "prepped": round(H.now(), 1)})
             o.d["ahold"]["end_t"] = H.now() + 20.0
-        if case != "cut":
+        if case == "lapsed":                            # (ordered out by her exit, then the order dropped: she stays)
+            o.body.energy = 0.2
+            _decide(C, H, hive)
+        elif case != "cut":
             _decide(C, H, hive)
         ords = [(x["id"], x["why"], x["prio"]) for x in hive.get("orders") or () if x.get("id") == "hO"]
         stumble0 = hive["eco"].get("stumble_t")
-        if ords or case == "cut":                        # (her Keeper leads her out - or the player cuts her down)
+        if case == "lapsed":
+            hive["orders"] = [x for x in hive.get("orders") or () if x.get("id") != "hO"]
+            o.body.energy = 0.9
+            _decide(C, H, hive)                          # (seen still the Heart, no move standing: the release goes)
+            case = "cut"
+        if (ords and case != "cut") or case == "cut":    # (her Keeper leads her out - or the player cuts her down)
             hd["occ"][0] = None
             o.d.pop("ahold", None)
             H.s.npcs.active.pop("hO", None)
@@ -2853,6 +2873,10 @@ def w_heart_stops():
     check(not ords and "stop_t" in h and st1 is not None,
           "finding 5 (e) a cut the Cantor did not order (the player's release): a heart stop (%r; stumble %r)"
           % (h, st1))
+    ords, h, st0, st1 = _heart_case("lapsed")
+    check(ords and "stop_t" in h and st1 is not None,
+          "finding 5: an arranged departure whose order lapsed (she stayed) leaves no release behind - a cut later "
+          "is a stop (%r; stumble %r)" % (h, st1))
 
 
 @guarded
@@ -2962,6 +2986,16 @@ def w_shift_wait():
         check(max(per) <= 1 and sum(per) == 3 and queued[0] >= 2 and queued[-1] == 0,
               "finding 9: the shift's waiting moves posted within the background's budget of 1 a decision (%r a "
               "decision; queue %r)" % (per, queued))
+        cs = hive["eco"]["cantor"]
+        sn = C.snapshot(H, hive, H.now(), cs)
+        sn["movers"] = dict(sn["movers"], bg=2)
+        lm = next(d for d in sn["devices"] if d["kind"] == "loom" and d["free"] > 0)
+        who = next(c["nid"] for c in sn["cands"] if not c.get("appt") and c.get("kind") != "loom")
+        f0 = lm["free"]
+        C._shift_post(H, hive, cs, sn, [A.Move(who, lm["id"], "loom", "to work", 2, ("loom",), "bg", None)], H.now())
+        check(lm["free"] == f0 - 1 and sn["movers"]["bg"] == 1 and who not in [c["nid"] for c in sn["cands"]],
+              "finding 9: a shift's move takes its place and its mover from the decision's allocation (free %d -> %d, "
+              "bg 2 -> %d)" % (f0, lm["free"], sn["movers"]["bg"]))
     finally:
         BG.io_moves, A.rosters = io0, ro0
         forget_live("sx_bed")
