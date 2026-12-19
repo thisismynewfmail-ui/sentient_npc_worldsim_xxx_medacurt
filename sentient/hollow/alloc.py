@@ -158,6 +158,11 @@ HEART_NERVE = 0.5                   # her nerve as the ledger knows it (F-10: a 
 HEART_HELD_H = 48.0                 # held two game days
 # kinds worked by two women together (5.7: the Twin Yoke's pairs from ties) - never staffed one woman at a time
 PAIR_KINDS = ("yoke",)
+# the special allocations' kinds by role (ECONOMY 5.7's names; the KindSpec has no role field): the Cantor resolves
+# them against the registry here (role()), so it names no kind itself (economy_minds.md 4.5: the sites read the
+# registry).  press: the Thorn's press at the peak; tonic: the Bloom's tonic and collection; grade: the Carousel's
+# newcomers and stale ledgers; calm: the Consoler's frantic and prep seats; call: the Carillon's calls (5.10).
+ROLES = {"press": ("thorn",), "tonic": ("bloom",), "grade": ("carousel",), "calm": ("consoler",), "call": ("carillon",)}
 PAIR_TIE = 0.5                      # a pair: a tie at least this, or kin
 PAIR_TIE_KIN = 0.8                  # kin read as a tie this strong (ECONOMY 7.6: kin and friends seed at 0.8)
 # the off group's light passes (5.6: "a grading, a wash, a walk - never a draw")
@@ -802,6 +807,18 @@ def _harms(profile):
 def exposure_le(a, b, eps=1e-9):
     """Is profile a at most profile b in every component (what a does to her, b does at least as much)?"""
     return all(v <= b.get(k, 0.0) + eps for k, v in a.items())
+
+
+def role(plan, name):
+    """The kinds of a role (ROLES) the compiled registry has, in its order (a plan from plan_of)."""
+    want = ROLES.get(name) or ()
+    return tuple(k for k in plan.order if k in want)
+
+
+def rests(key):
+    """Does the hive's answer to this note send her to rest (ANSWERS: scream, restless_h, defy_with)?"""
+    a = ANSWERS.get(key)
+    return bool(a and a.get("rest"))
 
 
 def answer(key):
