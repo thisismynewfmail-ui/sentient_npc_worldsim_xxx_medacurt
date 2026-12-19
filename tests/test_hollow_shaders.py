@@ -12,9 +12,10 @@ serving web/ as the galleries do, every device program compiled and drawn:
     nothing above its level; a coral shows only what has grown; a stand-in's face darkens her head's front; a vein's
     travelling front keeps the light rule whatever it is asked (its strength and width clamped in the shader);
   * the world's terrain shader with the living-hall uniforms (world.js, CLIENT 3.9: WP-25): a lit face of chunk geometry
-    on the chunk material compiles with them; inside the hive's box a deck's failing power darkens its block light, the
-    beat brightens the flesh layers' veins and leaves stone alone, the effect off changes nothing, and one frame's step
-    of the effect (0.02) changes a pixel by at most a few levels.
+    on the chunk material compiles with them; inside the hive's box a deck's failing power darkens its block light - each
+    deck by its own power (the bounds in uHiveY choose it) - the beat brightens the flesh layers' veins and leaves stone
+    alone, the lamps breathe with the Lung (+/-5 %), nothing changes above the surface's band or with the effect off,
+    and one frame's step of the effect (0.02) changes a pixel by at most a few levels.
 
     python tests/test_hollow_shaders.py             (~ 40 s; Node.js and Playwright's Chromium, else a skip line)
 """
@@ -339,6 +340,25 @@ export async function run(reg) {
     set(0.52, 0, 0, 0.3); const step = shotW();
     out.world = { full: [full.flesh, full.stone], dark: [dark.flesh, dark.stone], offSame: maxDiff(offFull.copy, offDark.copy), beat: [beat.flesh, beat.stone],
       step: maxDiff(half.copy, step.copy), frag: mats.opaque.fragmentShader.includes('uniform vec4 uHiveLive') };
+    // each deck its own power: the faces (y -1..1) stand between the bounds of decks 1/2 (y 5) and 2/3 (y -5), on deck 2 -
+    // deck 2's failing power darkens them, the others' does not
+    set(1, 0, 0, 1); sh.uHivePw.value.set(1, 0.05, 1); const deck2Dark = shotW();
+    set(1, 0, 0, 1); sh.uHivePw.value.set(0.05, 1, 0.05); const othersDark = shotW();
+    // the surface band: above it (the faces over uHiveY.y) the living hall changes nothing, whatever its power
+    set(1, 0, 0, 0.05); sh.uHiveY.value.set(-10, -2, -3, -6); const aboveBand = shotW();
+    set(0, 0, 0, 0.05); sh.uHiveY.value.set(-10, -2, -3, -6); const aboveOff = shotW();
+    // the lamps breathe with the Lung: +/-5 % of their light (the lamp layer, 33, alone in the view)
+    const lsc = new THREE.Scene(); lsc.add(face(33, -1));
+    const shotL = () => {
+      renderer.setScissorTest(true); renderer.setViewport(0, 0, 96, 96); renderer.setScissor(0, 0, 96, 96);
+      renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(lsc, wcam);
+      gl.readPixels(0, 0, 96, 96, gl.RGBA, gl.UNSIGNED_BYTE, wpix); renderer.setScissorTest(false);
+      let a = 0; for (let i = 0; i < wpix.length; i += 4) a += wpix[i] + wpix[i + 1] + wpix[i + 2];
+      return a;
+    };
+    set(1, 0, 0, 1); const lamp0 = shotL(); set(1, 1, 0, 1); const lamp1 = shotL(); set(0, 1, 0, 1); const lampOff = shotL(); set(0, 0, 0, 1); const lampOff0 = shotL();
+    out.world2 = { deck2Dark: [deck2Dark.flesh, deck2Dark.stone], othersDark: [othersDark.flesh, othersDark.stone], aboveSame: maxDiff(aboveBand.copy, aboveOff.copy),
+      lamp: [lamp0, lamp1, lampOff, lampOff0] };
   } catch (e) { out.worldFatal = String(e.stack || e).slice(0, 900); }
   glErr('world');
   out.finalGl = gl.getError();
@@ -499,6 +519,15 @@ def main():
         check(wr["beat"][0] > wr["full"][0] and abs(wr["beat"][1] - wr["full"][1]) <= wr["full"][1] * 0.002,
               "the beat brightens the flesh layer's veins and leaves stone alone (flesh %s -> %s, stone %s -> %s)" % (wr["full"][0], wr["beat"][0], wr["full"][1], wr["beat"][1]))
         check(wr["step"] <= 6, "one frame's step of the living hall (0.02) changes a pixel by at most a few levels (%s of 255)" % wr["step"])
+        w2 = res.get("world2") or {}
+        near = lambda a, b: abs(a - b) <= max(1, b) * 0.02
+        d2, od = w2.get("deck2Dark", [0, 0]), w2.get("othersDark", [0, 0])
+        check(near(d2[0], wr["dark"][0]) and near(d2[1], wr["dark"][1]) and near(od[0], wr["full"][0]) and near(od[1], wr["full"][1]),
+              "each deck its own power: deck 2's failing power darkens a face on deck 2, the other decks' does not (deck 2 at 0.05: %s; decks 1 and 3 at 0.05: %s)" % (d2, od))
+        check(w2.get("aboveSame") == 0, "above the surface's band the living hall changes nothing (max channel change %s)" % w2.get("aboveSame"))
+        lp = w2.get("lamp") or [0, 0, 0, 0]
+        check(lp[0] > 0 and 1.04 <= lp[1] / lp[0] <= 1.2 and lp[2] == lp[3],
+              "the lamps breathe with the Lung (+/-5 %%: exhaled %s, inhaled %s), and not with the living hall off (%s, %s)" % (lp[0], lp[1], lp[2], lp[3]))
     print("\n%s in %.0f s" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
     return 1 if FAILS else 0
 
