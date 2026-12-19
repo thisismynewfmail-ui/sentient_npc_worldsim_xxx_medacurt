@@ -4,10 +4,12 @@ growth into the plan's reserved alcoves, upgrades with designs, walls mended, de
 
 beat2.run calls step() once a beat (after the devices worked) with the beat's clock seconds - at most a game day: the
 background tiers beat every 20 s or 120 s and catch up in one-day steps.  Everything here is in closed form over the
-beat: a device's wear, the moment it faults or breaks, a regrowth's or a growth's progress and the moment it completes
-are worked out inside the beat (an event loop a device), so one beat of a game day and 1200 beats of a second give the
-same hive.  Nothing here touches a body; a woman in a device that breaks or in a hive that falls silent is let go and
-placed or freed in the same call (never left alone in a broken machine or a silent hive).
+beat: each device is looked at over its own time since growth last looked at it (a round-robin slice a beat, every
+device at least every 20 clock s, all of them in a far beat or a one-day step), and the moments it faults, is repaired,
+breaks and is regrown are worked out inside that time, in time order across the devices (one event queue) - so one
+beat of a game day and 1200 beats of a second give the same hive.  Nothing here touches a body; a woman in a device
+that breaks or in a hive that falls silent is let go and placed or freed in the same call (never left alone in a
+broken machine or a silent hive).
 
     step(H, hive, dtc, now)             one beat: wear, faults, repairs, breaks, regrowth, walls, the bottleneck's
                                         memory, the daily plan, the growth queue (payment, the grow chore, progress,
@@ -19,20 +21,21 @@ placed or freed in the same call (never left alone in a broken machine or a sile
     upgrade(H, hive, dev, by, now=None)  the apply chore's effect on an upgrade (designs 1, plates 1): dev["up"] + 1
     wall(H, hive, dev, by, now=None)     the wall chore's effect (plates 1): the oldest broken wall put back
     needs_of(job, dev=None)              the materials a chore takes (R6), for the chore index (WP-23)
-    plan(H, hive, now=None)              what grows next (3.2): the persistent bottleneck, a design or the hive's own plan
+    plan(H, hive, now=None)              what grows next (3.2): the persistent bottleneck, a design or the hive's plan
     on_block_broken(H, x, y, z, bid, meta, tile=None, cause=None, hive=None)   a hive block broken: a wall to mend
     view(hive)                           what a panel shows: the queue, the plan, faults, broken, walls, decline
     CHORES                               the ChoreSpecs of growth's jobs, for the chore index (WP-23)
 
 The records.  A device: dev["wear"] 0..1, dev["fault"]/["fault_t"], dev["broken"]/["broken_t"], dev["regrow"] ({"t0",
 "by"}: a regrowth under way; st.gr its progress on the tile - N-7), dev["up"] 0..2, dev["flaw"] ({"t", "by"}),
-dev["ch_t"] ({job: clock time the chore opened}).  The hive: eco["growth"] = {"queue": [{"slot", "kind", "t", "paid",
-"paid_t", "t0", "w_s", "gr", "gr_t", "by", "design", "flaw"}] (at most QUEUE_MAX; w_s: clock s of work done, gr =
-w_s / a game day; "slot" and "gr" are what manager.plan_msg's
-buds and send_bud read - ECONOMY 3.2's "alc" and "prog" renamed), "up": [{"dev", "kind", "t", "by"}] (an upgrade
-planned), "walls": [{"cell", "bid", "meta", "t"}] (at most WALLS_MAX), "flaws": [{"by", "t"}] (designs a designer
-spoiled - the Mind's-Eye Lathe appends them), "need": {res: the bottleneck's memory}, "need_t", "plan" (the panel's
-summary), "plan_t", "wear_t" (the last beat worked)}; eco["decline"] = {"dark_t" (economy.py's), "idle_t", "low_t",
+dev["ch_t"] ({job: clock time the chore opened}), dev["gt"] (clock time growth last looked at it).  The hive:
+eco["growth"] = {"queue": [{"slot", "kind", "t", "paid", "paid_t", "t0", "w_s", "gr", "gr_t", "by", "design", "flaw"}]
+(at most QUEUE_MAX; w_s the clock seconds of work done, gr = w_s / a game day; "slot" and "gr" are what
+manager.plan_msg's buds and send_bud read - ECONOMY 3.2's "alc" and "prog" renamed), "up": [{"dev", "kind", "t", "by"}]
+(an upgrade planned), "walls": [{"cell", "bid", "meta", "t"}] (at most WALLS_MAX), "flaws": [{"by", "t"}] (designs a
+designer spoiled - the Mind's-Eye Lathe appends them), "need": {res: the bottleneck's memory}, "need_t", "can" (a plan
+could follow), "plan" (the panel's summary), "plan_t", "cur" (the slices' cursor), "since" (growth keeps the hive's
+time from here), "wear_t" (the last beat worked)}; eco["decline"] = {"dark_t" (economy.py's), "t", "idle_t", "low_t",
 "crew", "nocrew_t", "heart_t", "hungry", "stumble", "leaderless", "dormant", "dormant_t", "why"}; hive["grown"] is the
 one list of grown devices (N-17: manager.grow_device appends to it; the cap counts it).
 
@@ -110,9 +113,9 @@ SILK_KINDS = ("ganglion", "lattice", "mindseye", "mirrorhands", "memory", "vigil
 CHORES = {
     # the ChoreSpecs of growth's jobs (ECONOMY 6.1's shape; WP-23's chore index evaluates "when" and calls fn through
     # chores.do, which takes the needs first: needs_of(job, dev)); every kind of a v2 hive carries repair and regrow
-    "repair": {"job": "repair", "caste": ("wright",), "when": [["dev.fault", "==", True]], "w": 1.3, "dur": DUR["repair"],
-               "anim": "work", "needs": NEEDS["repair"], "fn": "repair", "unseen_h": UNSEEN_H["repair"], "claim": "dev",
-               "ttl": 60.0},
+    "repair": {"job": "repair", "caste": ("wright",), "when": [["dev.fault", "==", True]], "w": 1.3,
+               "dur": DUR["repair"], "anim": "work", "needs": NEEDS["repair"], "fn": "repair",
+               "unseen_h": UNSEEN_H["repair"], "claim": "dev", "ttl": 60.0},
     "regrow": {"job": "regrow", "caste": ("wright",), "when": [["dev.broken", "==", True]], "w": 1.2,
                "dur": DUR["regrow"], "anim": "work", "needs": NEEDS["regrow"], "fn": "regrow_start",
                "unseen_h": UNSEEN_H["regrow"], "claim": "dev", "ttl": 60.0},
@@ -326,7 +329,8 @@ def _clear(H, cells):
 
 # ---------------------------------------------------------------------- materials (all or nothing)
 def _free(hive, res):
-    """What a non-care hand may take of a stock: above its reserve, nothing while a care debt stands (logistics._free)."""
+    """What a non-care hand may take of a stock: above its reserve, nothing while a care debt stands (as logistics'
+    _free reads it)."""
     if _fin((hive["eco"].get("debt") or {}).get(res), 0.0) > 0:
         return 0.0
     return max(0.0, ECO.stock_of(hive, res) - ECO.reserve_of(hive, res))
@@ -814,8 +818,8 @@ def _rehome(H, hive, dev, t):
 
 
 def regrow_start(H, hive, dev, by=None, now=None, when=None):
-    """The regrow chore's effect (R6: bloom 1 + clot-silk 2 taken first): the broken device starts to regrow - REGROW_DAYS
-    of work in it from now (st.gr 0 -> 1).  True when it started (a broken device not regrowing already)."""
+    """The regrow chore's effect (R6: bloom 1 + clot-silk 2 taken first): the broken device starts to regrow -
+    REGROW_DAYS of work in it from now (st.gr 0 -> 1).  True when it started (a broken device not regrowing already)."""
     if not isinstance(dev, dict) or not dev.get("broken") or isinstance(dev.get("regrow"), dict):
         return False
     t = _fin(when, _fin(now, _now(H)))
@@ -857,8 +861,8 @@ def _anchor(H, hive, dev):
 
 def _renew(ctx, dev, t):
     """The regrowth done: the device new from t (broken False, on, wear 0, its upgrades and flaw gone, its tile state
-    fresh), its anchor put back where it is missing (manager.place_blocks: a tracked write now, or queued for its chunk),
-    index_hive refreshed, the hollow_grow effect.  False while someone stands where the anchor goes."""
+    fresh), its anchor put back where it is missing (manager.place_blocks: a tracked write now, or queued for its
+    chunk), index_hive refreshed, the hollow_grow effect.  False while someone stands where the anchor goes."""
     H, hive = ctx["H"], ctx["hive"]
     wr = _anchor(H, hive, dev)
     if wr is not None and not _clear(H, [wr["cell"]]):
@@ -1018,7 +1022,8 @@ def _makes(kind):
 
 
 def _need_for(mem, res, deck):
-    """The remembered need of a resource the kind makes: a deck's own for heat, nerve and calm (at the alcove's deck)."""
+    """The remembered need of a resource the kind makes: a deck's own for heat, nerve and calm (at the alcove's
+    deck)."""
     if res in ("heat", "nerve", "calm"):
         return _fin(mem.get("%s:%d" % (res, max(1, min(3, int(deck or 1))))), 0.0)
     return _fin(mem.get(res), 0.0)
@@ -1255,8 +1260,8 @@ def _queue_step(ctx):
 
 
 def grow_start(H, hive, dev=None, by=None, now=None, slot=None, when=None):
-    """The grow chore's effect (a Wright at the alcove; R6 hosts it on the Root Bloom): the first paid growth not started
-    (or the one at `slot`) starts its GROW_DAYS of work.  True when one started."""
+    """The grow chore's effect (a Wright at the alcove; R6 hosts it on the Root Bloom): the first paid growth not
+    started (or the one at `slot`) starts its GROW_DAYS of work.  True when one started."""
     if not _v2(hive):
         return False
     g = _g(hive)
@@ -1357,7 +1362,8 @@ def _upgrade_step(ctx):
         if not _afford(hive, need):
             continue
         _pay(hive, need, "upgrade")
-        upgrade(H, hive, dev, ctx["wr"], now=max(ctx["t0"], _fin(u.get("t"), ctx["t0"]) + UNSEEN_H["apply"] * GAME_HOUR))
+        at = max(ctx["t0"], _fin(u.get("t"), ctx["t0"]) + UNSEEN_H["apply"] * GAME_HOUR)
+        upgrade(H, hive, dev, ctx["wr"], now=at)
 
 
 # ---------------------------------------------------------------------- decline and dormancy (3.4)
@@ -1468,8 +1474,8 @@ def _go_dormant(H, hive, now, why):
 
 # ====================================================================== reading
 def view(hive):
-    """What a panel shows of growth (the Root Bloom's "next: ..."): the queue with its progress, the planned upgrade, the
-    plan's summary, the faulted, broken and regrowing devices, the walls waiting, the grown count and cap, decline.
+    """What a panel shows of growth (the Root Bloom's "next: ..."): the queue with its progress, the planned upgrade,
+    the plan's summary, the faulted, broken and regrowing devices, the walls waiting, the grown count and cap, decline.
     {} for a v1 hive."""
     if not ECO.is_v2(hive):
         return {}
