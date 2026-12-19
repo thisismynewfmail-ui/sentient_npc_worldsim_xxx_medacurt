@@ -806,9 +806,369 @@ def main():
     return 1 if FAILS else 0
 
 
+# ====================================================================== the world (W1-W5)
+class FakeWS:
+    """A browser that keeps what it is sent (broadcasts come as text)."""
+
+    def __init__(self):
+        self.sent = []
+
+    def send_json(self, m):
+        self.sent.append(m)
+
+    def send_text(self, t):
+        if t.startswith(('{"t":"ents"', '{"t":"hud"')):
+            return
+        try:
+            self.sent.append(json.loads(t))
+        except ValueError:
+            pass
+        if len(self.sent) > 6000:
+            del self.sent[:3000]
+
+    def of(self, t, kind=None):
+        return [m for m in self.sent if isinstance(m, dict) and m.get("t") == t and (kind is None or m.get("kind") == kind)]
+
+
+def ticks(s, n):
+    for _ in range(n):
+        s._tick(0.05)
+
+
+def load_round(s, x, z, r=1, wait=60):
+    w = s.world
+    cx, cz = int(x) >> 4, int(z) >> 4
+    for dx in range(-r, r + 1):
+        for dz in range(-r, r + 1):
+            w.request(cx + dx, cz + dz)
+    for dx in range(-r, r + 1):
+        for dz in range(-r, r + 1):
+            w.wait_chunk(cx + dx, cz + dz, wait)
+
+
+def unload(w, key):
+    """A chunk dropped from memory as unload_far drops it (a touched one saved first)."""
+    from sentient.persist import writer
+    c = w.chunks.get(key)
+    if c is None:
+        return
+    if c.touched and c.dirty:
+        writer.write_bytes(w._chunk_path(*key), c.to_save())
+        c.dirty = False
+    with w.lock:
+        w.chunks.pop(key, None)
+        w.payload_cache.pop(key, None)
+    w.nav_cache.pop(key, None)
+
+
+def saved(w, key):
+    from sentient.persist import writer
+    path = w._chunk_path(*key)
+    return os.path.exists(path) or writer.pending(path) is not None
+
+
+def found_v2(s, H, doctrine, size, seed):
+    p = s.player
+    towns = sorted([t for t in s.towns if not t.get("destroyed")], key=lambda t: math.hypot(t["x"] - p.pos[0], t["z"] - p.pos[2]))
+    for i, t in enumerate(towns[:12]):
+        h = H.found_hive(t, random.Random(seed + i), doctrine, size)
+        if h is not None:
+            return h
+    return None
+
+
+def beat(X, secs, n=1):
+    """n growth beats over secs clock seconds in all (the clock moved with them; the world ticked a little after)."""
+    s, H, h = X.s, X.H, X.h
+    for _ in range(n):
+        s.clock.t += secs / n
+        G.step(H, h, secs / n, s.clock.t)
+
+
+def above(X, cell, dy=None):
+    """The player on the surface right over a cell of the hive (another deck than a hall's: unseen by the hive)."""
+    h = X.h
+    X.s.player.pos = [cell[0] + 0.5, float(h["y"]) + 2.0 if dy is None else cell[1] + dy, cell[2] + 0.5]
+
+
+def queue(h, slot, kind, t):
+    """A growth queued as the daily plan queues one (the world's bloom cap is under three without a Root Bloom: the
+    plan itself is U6's)."""
+    G._g(h)["queue"].append({"slot": slot, "kind": kind, "t": round(t, 1), "paid": False, "paid_t": None, "t0": None,
+                             "gr": 0.0, "gr_t": None, "by": None, "design": False, "flaw": None})
+
+
+def w1_loaded(X):
+    s, H, h, w = X.s, X.H, X.h, X.s.world
+    plan = H.plans[h["id"]]
+    to_world, rot = ST.transform(h, plan)
+    from sentient.hollow.devices import KINDS
+    slots = [a for a in plan["alcoves"] if (a.get("spec") or {}).get("kind") in KINDS]
+    if not check(len(slots) >= 2, "W1 %s has growth slots of v1 kinds (%d)" % (h["id"], len(slots))):
+        return
+    seen_keys, pick = set(), []
+    for al in slots:
+        wa = list(to_world(*al["a"]))
+        k = (wa[0] >> 4, wa[2] >> 4)
+        if k not in seen_keys:
+            seen_keys.add(k)
+            pick.append((al, wa))
+    X.slots = pick
+    al, wa = pick[0]
+    kind = al["spec"]["kind"]
+    bid = B.HOLLOW_DEVICE[kind]
+    above(X, wa)
+    load_round(s, wa[0], wa[2], r=1)
+    for _ in range(400):
+        if not H.stamper.queue:
+            break
+        ticks(s, 2)
+    ticks(s, 5)
+    hits = []
+    w.listeners.append(lambda x, y, z, b, m, c: hits.append(((x, y, z), b, c)))
+    X.ws.sent.clear()
+    queue(h, al["id"], kind, s.clock.t)
+    beat(X, 4 * GH + 60.0, 6)                           # (paid, then the grow chore 4 gh after: unseen from the surface)
+    e = next((q for q in h["eco"]["growth"]["queue"] if q["slot"] == al["id"]), {})
+    started = e.get("t0") is not None and e.get("paid")
+    beat(X, DAY, 48)                                   # (a game day of work in 25 s beats: every 0.05 step crossed)
+    dev = h["devices"].get("%s:%s" % (h["id"], al["id"]))
+    ticks(s, 3)
+    t = w.get_tile(*wa)
+    w.listeners.pop()
+    check(started and dev is not None and dev["kind"] == kind and {"slot": al["id"], "kind": kind} ==
+          {k: v for k, v in (h["grown"][-1]).items() if k != "t"},
+          "W1 a growth of a %s into %s (a loaded chunk, the player on the surface over it): paid, started, its record and "
+          "hive['grown']" % (kind, al["id"]))
+    check(w.get(*wa) == bid and t and t.get("type") == "hdev" and t.get("dev") == (dev or {}).get("id"),
+          "W1 ... its blocks and tile in the world at once (block %s, tile %s)" % (w.get(*wa), (t or {}).get("dev")))
+    wr = [c for (c3, b, c) in hits if list(c3) == wa and b == bid]
+    check(wr and wr[-1][0] == "npc" and wr[-1][1] in H.units_of(h, "wright"),
+          "W1 ... written as a Wright's tracked edit (%s)" % (wr[-1:],))
+    buds = [m["gr"] for m in X.ws.of("hollow", "bud") if m.get("id") == al["id"]]
+    check(buds == [round(k * 0.05, 2) for k in range(21)],
+          "W1 the bud steps to the browser on 0.05 steps: %d (%s .. %s)" % (len(buds), buds[:2], buds[-2:]))
+    fx = [m for m in X.ws.of("fx", "hollow_grow")]
+    check(fx and fx[-1]["k"] == kind and fx[-1]["regrow"] is False, "W1 the hollow_grow effect (%s)" % fx[-1:])
+    states = [m for m in X.ws.of("hdev_state") if dev and m.get("pos") == dev["a"]]
+    check(states and al["id"] not in {b["id"] for b in H.plan_msg(h)["buds"]},
+          "W1 its tile pushed (hdev_state x%d); the slot no longer a bud in the plan message" % len(states))
+
+
+def w2_saved(X):
+    s, H, h, w = X.s, X.H, X.h, X.s.world
+    if len(getattr(X, "slots", ())) < 2:
+        check(False, "W2 a second growth slot in another chunk")
+        return
+    al, wa = X.slots[1]
+    kind = al["spec"]["kind"]
+    bid = B.HOLLOW_DEVICE[kind]
+    key = (wa[0] >> 4, wa[2] >> 4)
+    load_round(s, wa[0], wa[2], r=0)
+    for _ in range(400):
+        if not H.stamper.queue:
+            break
+        ticks(s, 2)
+    c = w.chunks.get(key)
+    if c is not None:
+        c.touched = True                               # (a chunk once changed: saved, never stamped again)
+        c.dirty = True
+    X.s.player.pos = [wa[0] + 0.5 + 400.0, float(h["y"]) + 2.0, wa[2] + 0.5]       # (far away: unseen, not loaded)
+    unload(w, key)
+    if not check(key not in w.chunks and saved(w, key), "W2 the slot's chunk %s saved and not loaded" % (key,)):
+        return
+    queue(h, al["id"], kind, s.clock.t)
+    beat(X, 4 * GH + DAY + 120.0, 12)
+    dev = h["devices"].get("%s:%s" % (h["id"], al["id"]))
+    q = [e for e in h.get("edits") or () if (e["cell"][0] >> 4, e["cell"][2] >> 4) == key]
+    check(dev is not None and key not in w.chunks and any(e["cell"] == wa and e["bid"] == bid for e in q),
+          "W2 a growth into a saved chunk not loaded: its record, its writes queued in hive['edits'] (%d)" % len(q))
+    load_round(s, wa[0], wa[2], r=0)
+    ticks(s, 3)
+    t = w.get_tile(*wa)
+    left = [e for e in h.get("edits") or () if (e["cell"][0] >> 4, e["cell"][2] >> 4) == key]
+    check(w.get(*wa) == bid and t and t.get("dev") == (dev or {}).get("id") and not left,
+          "W2 ... made when the chunk loads: block %s, tile %s, nothing left queued (%d)" % (w.get(*wa), (t or {}).get("dev"),
+                                                                                         len(left)))
+
+
+def w3_regrow(X):
+    s, H, h, w = X.s, X.H, X.h, X.s.world
+    devs = sorted((d for d in h["devices"].values() if d["kind"] in ("frame", "loom", "cocoon") and not any(d.get("occ") or ())
+                   and not d.get("broken")), key=lambda d: d["id"])
+    if not check(devs, "W3 an empty v1 device to break"):
+        return
+    dev = devs[0]
+    a = list(dev["a"])
+    bid = B.HOLLOW_DEVICE[dev["kind"]]
+    above(X, a)
+    load_round(s, a[0], a[2], r=1)
+    ticks(s, 5)
+    if not check(w.get(*a) == bid, "W3 %s's anchor in the world (%s)" % (dev["id"], w.get(*a))):
+        return
+    s.break_block(a[0], a[1], a[2], cause=("player", s.player.id), tool=None, actor_pos=s.player.pos)
+    broke = dev.get("broken") and w.get(*a) in (0, None) or (dev.get("broken") and not B.SOLID[w.get(*a) or 0])
+    hits = []
+    w.listeners.append(lambda x, y, z, b, m, c: hits.append(((x, y, z), b, c)))
+    X.ws.sent.clear()
+    beat(X, 2 * GH + 30.0, 4)
+    rg = dict(dev.get("regrow") or {})
+    beat(X, 0.5 * DAY + 60.0, 8)
+    ticks(s, 3)
+    w.listeners.pop()
+    wr = [c for (c3, b, c) in hits if list(c3) == a and b == bid]
+    st = [m for m in X.ws.of("hdev_state") if m.get("pos") == a]
+    check(broke and rg.get("t0") is not None, "W3 the player broke %s's anchor: broken; the hive started its regrowth "
+          "unseen (%s)" % (dev["id"], rg))
+    check(not dev.get("broken") and dev.get("on") and w.get(*a) == bid and wr and wr[-1][0] == "npc",
+          "W3 regrown: the anchor back as a Wright's tracked edit (%s), the record new, on" % (wr[-1:],))
+    check(st and "broken" not in (st[-1]["tile"].get("st") or {}),
+          "W3 its tile pushed without st.broken (hdev_state x%d)" % len(st))
+    fx = [m for m in X.ws.of("fx", "hollow_grow") if m.get("regrow")]
+    check(fx, "W3 the hollow_grow effect of a regrowth (%s)" % fx[-1:])
+
+
+def w4_wall(X):
+    s, H, h, w = X.s, X.H, X.h, X.s.world
+    al, wa = X.slots[0]
+    cell = None
+    for dy in range(0, 4):
+        for dx in range(-6, 7):
+            for dz in range(-6, 7):
+                c = (wa[0] + dx, wa[1] + dy, wa[2] + dz)
+                b = w.get(*c)
+                if b in (B.bid("hollow_bone"), B.bid("hollow_carapace"), B.bid("hollow_flesh")):
+                    cell = c
+                    break
+            if cell:
+                break
+        if cell:
+            break
+    if not check(cell is not None, "W4 a wall of the hive by the first slot"):
+        return
+    bid, meta = w.get(*cell), w.get_meta(*cell)
+    above(X, cell)
+    s.break_block(cell[0], cell[1], cell[2], cause=("player", s.player.id), tool=None, actor_pos=s.player.pos)
+    # (the manager's on_block_broken hands a v2 hive's broken blocks to growth from WP-30 on; here the test does)
+    G.on_block_broken(H, cell[0], cell[1], cell[2], bid, meta, None, ("player", s.player.id))
+    gone = w.get(*cell) != bid
+    hits = []
+    w.listeners.append(lambda x, y, z, b, m, c: hits.append(((x, y, z), b, c)))
+    p0 = ECO.stock_of(h, "plates")
+    beat(X, 2 * GH + 60.0, 4)
+    w.listeners.pop()
+    wr = [c for (c3, b, c) in hits if c3 == cell and b == bid]
+    check(gone and w.get(*cell) == bid and wr and wr[-1][0] == "npc" and p0 - ECO.stock_of(h, "plates") == 1 and
+          not h["eco"]["growth"]["walls"], "W4 the wall the player broke at %s mended unseen, a Wright's tracked edit (%s), "
+          "a plate" % (list(cell), wr[-1:]))
+
+
+def w5_women(X):
+    s, H, h, w = X.s, X.H, X.h, X.s.world
+    mgr = s.npcs
+    held = []
+    for dev in sorted(h["devices"].values(), key=lambda d: d["id"]):
+        for slot, nid in H.devices.occupants(dev):
+            if dev["kind"] in ("frame", "berth", "loom", "cocoon", "cradle"):
+                held.append((dev, nid))
+    if not check(held, "W5 women held in the hive (%d)" % len(held)):
+        return
+    dev, nid = held[0]
+    above(X, dev["a"])
+    load_round(s, dev["a"][0], dev["a"][2], r=1)
+    n = H.activate(nid)
+    ticks(s, 2)
+    inw = n is not None and (n.d.get("ahold") or {}).get("dev") == dev["id"]
+    cs = h["eco"]["stock"]["clotsilk"]
+    h["eco"]["stock"]["clotsilk"] = 0.0                 # (no clot-silk: nothing mends the fault before it breaks)
+    dev["fault"], dev["fault_t"] = True, s.clock.t - 2 * DAY + 5.0
+    beat(X, 30.0, 1)
+    h["eco"]["stock"]["clotsilk"] = cs
+    o = [x for x in h.get("orders") or () if x.get("id") == nid]
+    check(inw and dev.get("broken") and n is not None and not n.d.get("ahold") and o and o[0]["prio"] == 3 and
+          o[0]["why"] == "broken", "W5 %s broke under %s in the world: let go there, a Keeper's order for her (%s; in the "
+          "world held %s, broken %s, held after %s)" % (dev["id"], nid, o[:1], inw, dev.get("broken"),
+                                                        (n.d.get("ahold") if n is not None else None)))
+    # dormancy: the crew gone - every woman freed first
+    caps = list(H.captives_of(h))
+    for u in list(h.get("units") or ()):
+        if u in mgr.index:
+            mgr.index[u]["alive"] = False
+    X.ws.sent.clear()
+    beat(X, GH + 60.0, 3)
+    still = [c for c in caps if (mgr.index.get(c) or {}).get("taken")]
+    in_dev = [d["id"] for d in h["devices"].values() if any(d.get("occ") or ())]
+    hl = [m for m in X.ws.of("hollow", "hives")]
+    alive = [x.get("alive") for m in hl[-1:] for x in m.get("list") or () if x.get("id") == h["id"]]
+    check(h.get("dead") and not still and not in_dev and len(caps) > 0,
+          "W5 its crew gone: the hive fell silent, its %d women let go and freed first (still taken %d, devices held %d)" %
+          (len(caps), len(still), len(in_dev)))
+    check(alive == [False] and not any(d.get("on") for d in h["devices"].values()),
+          "W5 ... its devices off, its marker greyed on the map (alive %s)" % alive)
+
+
+WORLD = (("W1 a growth in a loaded chunk", w1_loaded), ("W2 a growth in a saved chunk", w2_saved),
+         ("W3 regrowth", w3_regrow), ("W4 a wall", w4_wall), ("W5 women", w5_women))
+
+
 def world(seed, keep=False):
     """The world sections (W1-W5) - see the module's docstring."""
-    print("-- the world sections come next", flush=True)
+    from sentient.app import App
+    from sentient.core import errors
+    from sentient.persist import writer
+
+    class X:
+        pass
+    errors.reset()
+    data = tempfile.mkdtemp(prefix="hollow_growth_")
+    t0 = time.time()
+    app = None
+    try:
+        app = App(ROOT, data)
+        app.settings["llm"]["enabled"] = False
+        app.settings["gameplay"]["autosave_minutes"] = 0
+        ok, d = app.new_world({"name": "Growth", "seed": seed, "size": 2048, "party": False, "world": {"hollow": "off"}})
+        while not (app.job.get("done") or app.job.get("error")):
+            time.sleep(0.2)
+        if not check(ok and not app.job.get("error"), "a world (%s)" % (app.job.get("error") or "%.0f s" % (time.time() - t0))):
+            return
+        s = app.session
+        s.stop()
+        ws = FakeWS()
+        conn = app.connect(ws)
+        s._handle(conn, {"t": "join", "mature": True})
+        X.app, X.s, X.ws, X.H = app, s, ws, s.hollow
+        load_round(s, s.player.pos[0], s.player.pos[2], 2)
+        s.player.body.immortal = True
+        ticks(s, 40)
+        X.h = found_v2(s, X.H, "harvest", "medium", 11)
+        if not check(X.h is not None and int(X.h.get("gen", 1)) == 2, "a v2 hive founded (%s, %.0f s)" %
+                     ((X.h or {}).get("id"), time.time() - t0)):
+            return
+        ECO.init_eco(X.h, X.H.plans[X.h["id"]], s.clock.t)
+        X.h["eco"]["stock"].update({"bloom": 8.0, "plates": 60.0, "silk": 30.0, "gems": 8.0, "clotsilk": 12.0})
+        check(X.H.units_of(X.h, "wright"), "the hive has Wrights (%d)" % len(X.H.units_of(X.h, "wright")))
+        ticks(s, 10)
+        for name, fn in WORLD:
+            print("-- " + name, flush=True)
+            try:
+                fn(X)
+            except Exception:
+                traceback.print_exc()
+                check(False, "%s: the checks ran to the end" % name)
+        check(not errors.counts(), "no error in the game loop or growth (%s)" % (errors.counts(),))
+        check(time.time() - t0 < 60.0, "the world sections in %.0f s" % (time.time() - t0))
+    finally:
+        try:
+            if app is not None:
+                app.unload()
+        except Exception:
+            traceback.print_exc()
+        writer.flush()
+        if keep:
+            print("     the world is kept in %s" % data)
+        else:
+            shutil.rmtree(data, ignore_errors=True)
 
 
 if __name__ == "__main__":                 # (required: the world's process pools import this file again)
