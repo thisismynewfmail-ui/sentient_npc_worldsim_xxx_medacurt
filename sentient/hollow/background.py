@@ -359,9 +359,8 @@ def work_one(H, hive, dev, now, stop=None, on_step=None, steps=None):
     CURSOR_FULL steps, at most SUB_MAX - the kind's work over each step, then for every occupant out of the world her kind's bg over it
     (from her own clock where it stands elsewhere, and only up to her ETA when her move is due: `stop`, {nid: eta}).  A
     dead woman's place is freed first; a failing one in a place of recovery is mended through the I/O queue.
-    on_step(t0, t1): called before each step's work (ready() notes the generation a power maker begins each step
-    with); steps: that many steps instead (ready() steps a power maker at its own cadence).  Returns True when the
-    device was worked."""
+    on_step(t0, t1): called before each step's work; steps: that many steps instead (the economy's window takes a
+    stepped device's turn in one: turn_steps).  Returns True when the device was worked."""
     mgr = H.s.npcs
     wt = dev.get("wt")
     wt = wt if type(wt) is float or type(wt) is int else _num(wt, now)

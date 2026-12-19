@@ -1259,16 +1259,17 @@ def _failing_of(mgr, nid):
 class _Window:
     """The decks' power over one beat, event by event, in closed form between events (ECONOMY 2.5 read over the beat
     being settled; plan WP-ECONZ (a)-(d)).  Between two events every rate is constant - each deck's need and care (its
-    devices' draws for whom they hold, the comfort lamps), the trunk's supply (the power makers' generation over the
-    step background.ready noted, x T), the battery's discharge (care from every cell, the rest rate-capped and above
-    the care reserve), care-first allocation, the surplus - so the banks and the cells move linearly and the next
-    event's time is exact: a bank crossing a band (SHED idles its shed <= 2 kinds, RELEASE starts letting go, FAILED),
-    the free cells or every cell running out, a landing (who is where changes at its ETA), a step of the generation,
-    a dark deck lit again (the wheel's own climb to UNFAIL, the trunk TRUNK_BACK_H after deck 3 stood lit and the deck
-    dark), the next RELEASE device (one every RELEASE_EVERY), a dark deck's grace over (DARK_GRACE_H).  Each release
-    and each dark-deck move happens at its time with its places worked to it (background.work_to / put_at), as a
-    landing's places are worked to its ETA.  So a 120 s beat and a game day in one step take the same decisions at the
-    same clock times as one-second beats."""
+    devices' draws for whom they hold, the comfort lamps), the trunk's supply (the power makers' generation as their
+    last turn left it, x T), the battery's discharge (care from every cell, the rest rate-capped and above the care
+    reserve), care-first allocation, the surplus - so the banks and the cells move linearly, each deck's heat
+    exponentially toward its target, and the next event's time is exact: a bank crossing a band (SHED idles its shed
+    <= 2 kinds, RELEASE starts letting go, FAILED), the free cells or every cell running out, a landing (who is where
+    changes at its ETA), a power maker's or a cells' maker's turn (taken here: background.turn_steps), a dark deck lit
+    again (the wheel's own climb to UNFAIL, the trunk TRUNK_BACK_H after deck 3 stood lit and the deck dark), the next
+    RELEASE device (one every RELEASE_EVERY), a dark deck's grace over (DARK_GRACE_H), a deck's heat crossing
+    COMFORT_HEAT (its comfort lamps switched).  Each release and each dark-deck move happens at its time with its
+    places worked to it (background.work_to / put_at), as a landing's places are worked to its ETA.  So a 120 s beat
+    and a game day in one step take the same decisions at the same clock times as one-second beats."""
 
     def __init__(self, H, hive, occ, h, now, beat=None):
         self.H, self.hive = H, hive
@@ -1871,8 +1872,8 @@ class _Window:
 def power_settle(H, hive, occ, h, now, devs=None, beat=None):
     """The decks' banks over the beat being settled (2.5), in closed form within it (_Window: every band crossing,
     a deck going dark or lit, the battery's free cells and every cell running out, RELEASE's devices, a dark deck's
-    moves, at their clock times within the beat; the occupancy and the power makers' generation over the beat from
-    background.ready's record `beat`, else as they stand).  Returns the window (its releases' times: .out)."""
+    moves, the stepped devices' turns, the comfort lamps, at their clock times within the beat; the landings from
+    background.ready's record `beat`).  Returns the window (its releases' times: .out)."""
     eco = hive["eco"]
     pw = eco["power"]
     win = _Window(H, hive, occ, h, now, beat).run()
@@ -2636,7 +2637,7 @@ def _dark_pass(H, hive, t, decks, fed, failed, t0=None, out=None, flows=None):
     Keepers; the loose and penned there go to a lit pen past its room too (a dark hall is cold).
     The walkers of a kind that makes power keep their place unless failing: the wheel needs no power and its climb is
     the deck's way back (2.5).  out: {nid: t} of the women let out of a device (the beat's drift counts from then);
-    flows: [(t, device id, kind, +1/-1)] who came and went (the window's held hours).  Returns how many were moved, ordered or
+    flows: [(t, device id, kind, +1/-1)] who came and went (the window's occupant-hours).  Returns how many were moved, ordered or
     let out."""
     if not is_v2(hive) or H is None or getattr(H, "devices", None) is None or not decks:
         return 0
