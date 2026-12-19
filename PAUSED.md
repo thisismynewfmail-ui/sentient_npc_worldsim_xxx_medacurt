@@ -40,10 +40,26 @@ the visual tour, docs).
   waiting for its stamp") fails about two runs in five: the write finds its cell already holding the block the test
   expected to change - the test's prediction of the stamp, or an ordering in the stamp; under investigation. Growth is
   not used in a normal game yet.
+- `tests/test_display_stand.py` (an older suite): "a guard who sees them goes for the captor" and "a wall opened: they get
+  out" fail now and then under machine load - seen on the trunk as well as on this branch; with its server checks alone
+  this branch passed 3 of 4 runs and the trunk 2 of 3. Its browser half crashes in the build container for lack of
+  memory on every tree (main's too) - run it on your machine.
+- `tests/test_hollow_capsule_place.py` (main's own, with the F6 inventory commit): "pinned exactly where the device holds
+  her" fails - on main itself too, before this branch; the feature is main's (J at a Hollow device with a capsule).
 - `tests/test_hollow_aliens.py` seed 777 sections 2 and 5 and seed 4242 section 8 fail with some hash seeds (the castes'
   timing; WP-23 owns them); `tests/test_hollow_captive_mind.py`'s 30-second mode check (WP-24).
 - Far away (where the browser draws the cheap crowd), the giant wheel's three walkers may be drawn on the wrong sides:
-  the browser's seat table and the server's walker cells disagree. Up close each woman is drawn where she is. Being re-checked.
+  the browser's seat table and the server's walker cells disagree. Up close each woman is drawn where she is. Being
+  re-checked.
+- main's F6 "Take everything" also moves the clothes a person is wearing into the player's pack. That is main's own
+  feature and was left as it is; inside the Hollow it would go against the rule that clothing is never taken.
+
+## Fixed while merging main in
+
+- main's display stand gained a Shock interval; the setting was being written onto v1 hives' gallery stands, which
+  changed v1's frozen output (all 34 pinned digests of `tests/test_hive_v1_pin.py` - on main itself too). v1's stands now
+  keep the settings v1 was frozen with (a stand fills the new one with its default, off); generator v2's stands take
+  every current setting. A Hollow's stand never shocks (`display_cfg.hive_clamp`, like its neutral pose and no waist band).
 
 ## How the build resumes
 
