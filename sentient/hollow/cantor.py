@@ -1839,8 +1839,18 @@ def _hearts_seen(H, hive, cs, snap, now):
         elif was and h.get("released"):
             if _fnum(h.get("handover_t")) is None or _fnum(h.get("handover_t")) < _fnum(h.get("released"), now):
                 h["handover_t"] = round(now, 1)         # (first seen empty after the handover's release)
+            _stamp_handover(dev, h["handover_t"])
         h["occ"] = None
         h.pop("released", None)
+
+
+def _stamp_handover(dev, t):
+    """The handover's time on the Heart's own record (proc.handover_t): the economy's flow reads it there - 0.25 for
+    60 clock s after a handover, else 0.1 while the Heart is empty (economy.py, ECONOMY 1.3's flow row)."""
+    pr = dev.get("proc")
+    if not isinstance(pr, dict):
+        pr = dev["proc"] = {}
+    pr["handover_t"] = t
 
 
 def heart_stop(H, hive, dev, nid=None, why="cut", now=None):
@@ -1859,6 +1869,8 @@ def heart_stop(H, hive, dev, nid=None, why="cut", now=None):
         return False
     h["stop_t"] = round(now, 1)
     h.pop("handover_t", None)
+    if isinstance(dev.get("proc"), dict):
+        dev["proc"].pop("handover_t", None)             # (a stop is no handover: the economy's flow falls to 0.1)
     h["occ"] = None
     eco["stumble_t"] = round(now + STUMBLE_H * GAME_HOUR, 1)
     mgr = H.s.npcs
@@ -1915,6 +1927,7 @@ def heart_released(hive, dev, nid, now):
         h = _cs(hive)["heart"].setdefault(dev.get("id"), {})
         h["released"] = round(_fnum(now, 0.0), 1)
         h["handover_t"] = h["released"]
+        _stamp_handover(dev, h["handover_t"])
 
 
 # ---------------------------------------------------------------------- the aliens' mending (2.3, F1(6))

@@ -1568,6 +1568,26 @@ def a8_heart():
     aps6, cs6 = _apps(s6, cs6)
     check(not aps6 and cs6["heart"]["heart1"].get("next") == "hg",
           "A8 the next heart on her way to the prep seat is kept (no second pick, no second prep) (%r)" % aps6)
+    # allocate holds the full gate itself: an appointment into the Heart for a woman through the kind's own entry
+    # (her body, her own nerve reading) but not through F1(3) (a low, stale or unconfident ledger nerve) is refused
+    plan = A.plan_of(MODEL)
+    for x in (bad[0], bad[6], bad[7]):
+        sx = snap([x], [dev("heart1", "inmost"), shelf], appointments=[{"nid": x["nid"], "kind": "inmost",
+                                                                        "why": "heart", "prio": 3}])
+        Dx = A._Decision(sx, NOW, random.Random(1))
+        cx = Dx.by_nid[x["nid"]]
+        check(A._work_ok(Dx, plan.kinds["inmost"], cx, Dx.ctx(cx)) and not run(sx),
+              "F1(3) an appointment into the Heart for %s - through the kind's own entry, not the full gate (%r) - is "
+              "refused by allocate itself" % (x["nid"], x["ledger"]))
+    # an exit naming the Heart or a pair kind (a row's data) is never taken: she goes to rest
+    m2 = json.loads(json.dumps(MODEL))
+    m2["orrery"]["exit"] = [[[["body.energy", ">", 0.0]], ["inmost", "yoke"], "probe"]]
+    ex = woman("ex", st="sess", kind="orrery", dev="orrery1", since=NOW - 5 * GH)
+    mx = run(snap([ex], [dev("orrery1", "orrery", free=0), dev("heart1", "inmost"), dev("yk1", "yoke", deck=2),
+                         shelf], kinds=m2))
+    check([(m.nid, m.kind, m.why) for m in mx] == [("ex", "shelfward", "probe")],
+          "F1(3) / 5.7 an exit whose row names the Heart and the Yoke: neither taken (one woman never fills them), she "
+          "rests (%r)" % [(m.nid, m.kind, m.why) for m in mx])
 
 
 @guarded
@@ -1585,6 +1605,10 @@ def a8_pairs():
     got = sorted(tuple(sorted((a["nid"], a["pair"]))) for a in aps if a.get("why") == "pair")
     check(got == [("pa", "pb"), ("pe", "pf")],
           "A8 the Yoke's pairs: a tie of 0.8 and kin pair; a tie of 0.3, a parted pair and a minor never (%r)" % got)
+    weak, kid = A.pairs([ws[2], ws[3]]), A.pairs([ws[8], ws[9]])
+    check(weak == [] and kid == [],
+          "A8 pairs() alone, whatever the beams: a tie of 0.3 never pairs, nor a tie of 0.95 with a minor (%r, %r)"
+          % (weak, kid))
     mv = run(dict(s, appointments=aps))
     beams = {}
     for m in mv:
@@ -1595,6 +1619,36 @@ def a8_pairs():
     one = snap([woman("pz", deck=3)], yk, needs={"water": 0.8}, wants={"yoke": 1.0})
     check(not [m for m in run(one) if m.kind == "yoke"],
           "A8 a pair kind takes nobody alone (one woman, the Yoke wanted 1.0: no move)")
+    # a pair appointment: both at one beam with two free places, never under a tag (F1(2): no woman added)
+    pap = [{"nid": "pa", "pair": "pb", "kind": "yoke", "why": "pair", "prio": 2}]
+    shelf = dev("shelf1", "shelfward", free=8)
+    free2 = run(snap(ws[:2], [dev("y1", "yoke"), shelf], appointments=pap))
+    free1 = run(snap(ws[:2], [dev("y1", "yoke", free=1), shelf], appointments=pap))
+    tagp = run(snap(ws[:2], [dev("y1", "yoke"), shelf], appointments=pap,
+                    tags={"deck:3": {"until": NOW + GH, "by": "player"}}))
+    check(sorted((m.nid, m.dest) for m in free2) == [("pa", "y1"), ("pb", "y1")] and free1 == [] and tagp == [],
+          "A8 a pair appointment: both into the beam with two free places; a beam with one place left takes neither; "
+          "under a tag neither (%r / %r / %r)" % ([(m.nid, m.dest) for m in free2], free1, tagp))
+    # the rosters staff a pair kind in pairs from ties: the tied two at one beam, the untied (better toned) left out
+    n = A.shift_n(NOW)
+    rw = [woman("q1", deck=3, hall="well_hall", ties={"q2": 0.8}), woman("q2", deck=3, hall="well_hall"),
+          woman("q3", deck=3, hall="well_hall", med={"tone": 0.95}),
+          woman("q4", deck=3, hall="well_hall", med={"tone": 0.95})]
+    rs = snap(rw, [dev("yk1", "yoke"), dev("yk2", "yoke"), dev("som1", "somnarium"), dev("shelf1", "shelfward")],
+              levels={"line": {"water": 0.2}}, shift={"n": n, "roster": {}}, doctrine="labor")
+    ro = A.rosters(rs, random.Random(1))
+    rm = [(m.nid, m.dest, m.why) for m in ro["moves"]]
+    check(A.shift_targets(rs).get("yoke") == 4 and sorted(x[0] for x in rm) == ["q1", "q2"]
+          and len({x[1] for x in rm}) == 1 and ro["roster"]["yoke"][n % 3] == ["q1", "q2"],
+          "A8 the rosters staff the Yoke in pairs from ties (target 4): the tied two at one beam, the untied left out, "
+          "never one by one (%r)" % rm)
+    # a stopped beam: its pair is not split over the other beams - both rest
+    stop = [woman("pa", deck=3, st="sess", kind="yoke", dev="y1", ties={"pb": 0.8}, since=NOW - 3 * GH),
+            woman("pb", deck=3, st="sess", kind="yoke", dev="y1", since=NOW - 3 * GH)]
+    sm = run(snap(stop, [dev("y1", "yoke", free=0, broken=True), dev("y2", "yoke"), shelf]))
+    check(sorted((m.nid, m.kind, m.why) for m in sm) == [("pa", "shelfward", "eased"), ("pb", "shelfward", "eased")],
+          "A8 a stopped beam's pair is not set to continue at the other beam: both eased to rest (%r)"
+          % [(m.nid, m.dest, m.why) for m in sm])
     # a defiant pair parted: notes both ways, both asked to rest, never paired again
     hive = {"gen": 2, "eco": {"t": NOW, "cantor": _cs0()}, "notes": {},
             "devices": {"y1": {"proc": {"defy": {"pair": ["pa", "pb"], "s": 1.1 * GH, "shift": A.shift_n(NOW)}}}}}
@@ -1670,6 +1724,18 @@ def a8_courses():
     check(aps == [{"nid": "f1", "kind": "consoler", "why": "frantic", "prio": 1, "after": "orrery1"}],
           "A8 the Consoler: the frantic in the world near an alcove, after = back to her device; the calm and the unseen "
           "never (%r)" % aps)
+    calm, edge = _apps(snap([ws[1]], co))[0], _apps(snap([woman("f4", mind={"fear": 0.62}, deck=2)], co))[0]
+    check(calm == [] and [a["nid"] for a in edge] == ["f4"],
+          "A8 the Consoler's seat free: fear 0.3 still never, fear 0.62 frantic (%r, %r)" % (calm, edge))
+    # an appointment's own gate stands in for the kind's entry (the tonic's case) and is enforced: she is calm (fear
+    # 0.2, under the Consoler's own entry of 0.6) - taken through the appointment's gate, refused when she fails it
+    for st, want in ((0.1, []), (0.02, [("g0", "consoler", "calm")])):
+        sg = snap([woman("g0", med={"strain": st})], [dev("cons1", "consoler"), dev("shelf1", "shelfward", free=8)],
+                  appointments=[{"nid": "g0", "kind": "consoler", "why": "calm", "prio": 2,
+                                 "gate": [["med.strain", "<", 0.05]]}])
+        got = [(m.nid, m.kind, m.why) for m in run(sg)]
+        check(got == want, "an appointment's own gate (strain < 0.05) in place of the kind's entry (fear >= 0.6), at "
+                           "strain %.2f: %r (%r)" % (st, want, got))
     ca = [dev("car1", "carousel", free=2), dev("shelf1", "shelfward", free=8)]
     ws = [woman("g1", ledger={"t": NOW - 4 * GD}), woman("g2", st="new", ledger=None),
           woman("g3"), woman("g4", ledger={"t": NOW - 6 * GD})]
@@ -1771,6 +1837,34 @@ def f2_notes():
     check(v[0].startswith("barred from the reckoning") and "breath masks" in v[1] and v[2] == C.VERDICT_NONE
           and all(len(x) <= 110 for x in v) and "crown" not in words,
           "G-18 the verdict: fixed phrases from her notes, the weightiest first (%r)" % v)
+    C.note(hive, "n5", "strike", now=NOW)
+    v5, v1_late = C.verdict(hive, "n5"), C.verdict(hive, "n1", now=NOW + 80 * GH)
+    check(v5 == "watched at the breath masks" and v1_late == "once found false at the reckoning ring",
+          "G-18 one strike is only watched; a collusion past its bar is remembered, not barred (%r, %r)" % (v5, v1_late))
+
+    # the Lattice's cross-check (5.7): p = 0.15 x colluders / 6; found - the ring noted, no false sum; unfound - the
+    # next mission fails (missions_v2.false_sum)
+    class _Roll:
+        def __init__(self, v):
+            self.v = v
+
+        def random(self):
+            return self.v
+
+    class _Clock:
+        def now(self):
+            return NOW
+
+    hv = {"gen": 2, "eco": {"t": NOW, "cantor": _cs0()}, "notes": {}}
+    got = C.cross_check(_Clock(), hv, {"id": "lat1"}, ["r1", "r2", "r3"], now=NOW, rng=_Roll(0.074))
+    check(got and all(hv["notes"][r].get("collude") == 1 for r in ("r1", "r2", "r3"))
+          and not (hv["eco"].get("missions_v2") or {}).get("false_sum"),
+          "5.7 a ring of three found on a roll of 0.074 (p 0.075): each noted, the sum discarded (%r)" % hv["notes"])
+    hv2 = {"gen": 2, "eco": {"t": NOW, "cantor": _cs0()}, "notes": {}}
+    miss = C.cross_check(_Clock(), hv2, {"id": "lat1"}, ["r1", "r2"], now=NOW, rng=_Roll(0.074))
+    check(not miss and hv2["eco"]["missions_v2"].get("false_sum") is True and not hv2["notes"],
+          "5.7 a ring of two unfound on the same roll (p 0.05): nobody noted, the false sum flies - the next mission "
+          "fails (%r)" % hv2["eco"].get("missions_v2"))
 
 
 @guarded
@@ -2014,6 +2108,25 @@ def w_heart():
               and C.heart_flow(hive, hd, t0 + 61.0) == C.STOP_FLOW and hive["eco"].get("stumble_t") == stumble0
               and "stop_t" not in cs["heart"][hd["id"]],
               "A8 a handover: the Heart idles at 0.25 for 60 s (then 0.1 until the new heart), no stop, no stumble")
+        # the economy's flow reads the handover on the Heart's own record (proc.handover_t): it holds 0.25 for the
+        # 60 s; a heart cut down takes the stamp away and the flow falls toward 0.1
+        ECO = __import__("sentient.hollow.economy", fromlist=["settle"])
+        L = hive["eco"]["line"]
+        stamp = (hd.get("proc") or {}).get("handover_t")
+        L["flow"] = 0.25
+        ECO.settle(H, hive, 10.0, t0 + 10.0)
+        f_idle = L["flow"]
+        hd["occ"][0] = "hN"
+        _decide(C, H, hive)
+        hd["occ"][0] = None
+        _decide(C, H, hive)
+        L["flow"] = 0.25
+        ECO.settle(H, hive, 10.0, H.now() + 10.0)
+        f_stop = L["flow"]
+        check(stamp == t0 and abs(f_idle - 0.25) < 1e-3 and "handover_t" not in (hd.get("proc") or {})
+              and f_stop < 0.24 and "stop_t" in cs["heart"][hd["id"]],
+              "A8 the handover stamped on the Heart's record (%r = %r): the economy's flow held at 0.25 (%.4f); cut "
+              "down after, the stamp gone and the flow falling toward 0.1 (%.4f)" % (stamp, t0, f_idle, f_stop))
     finally:
         forget_live("sx_heart")
 
