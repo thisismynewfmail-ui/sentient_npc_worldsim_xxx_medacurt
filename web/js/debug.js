@@ -115,7 +115,7 @@ export class Debug {
   }
 
   _tzDispose(it) {
-    for (const m of it.marks) { this.group.remove(m); m.geometry.dispose(); }
+    for (const { mesh } of it.marks) { this.group.remove(mesh); mesh.geometry.dispose(); }
   }
 
   _updateTouchZones() {
