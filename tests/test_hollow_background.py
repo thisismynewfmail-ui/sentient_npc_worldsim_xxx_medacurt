@@ -596,20 +596,63 @@ def run_eq(H0, dt, script, ids, days=1.0):
             m = BG.move(H_, hv, nid, to, why="script", prio=1, now=t0 + t_off)
             log["plan"][nid] = m
         beat2.run(H_, hv, dtc, now)
-        for dev in hv["devices"].values():
-            k = dev["kind"]
-            log["staff"][k] = log["staff"].get(k, 0.0) + dtc * sum(1 for o in dev.get("occ") or () if o)
         for t_off, nid, to in script:
             if nid not in log["done"] and where(H_, nid) == to:
                 log["done"][nid] = now
         rel = now - t0
         if abs(rel / EQ_SAMPLE - round(rel / EQ_SAMPLE)) < 1e-6:
-            log["along"].append((round(rel, 1), stocks(hv), dict(log["staff"]), held_in(H_, hv),
+            log["along"].append((round(rel, 1), stocks(hv), staff.at(hv, now), held_in(H_, hv),
                                  list(hv["eco"]["power"]["band"])))
-    with Frozen():
+    with Frozen(), Staffing(H) as staff:
         HS.run(H, hive, days * DAY, dt=dt, beat=beat)
-    BG.flush(H, hive, H.now())
+        BG.flush(H, hive, H.now())
+        log["staff"] = staff.at(hive, H.now())
     return H, hive, snap(H, hive, ids), log
+
+
+class Staffing:
+    """The staffing per kind (held clock seconds) exactly, at any moment and any beat size - B-EQ's measure: every span
+    of clock time each woman out of the world was worked in a place of the kind (the spans the kind's bg was given:
+    the background works her old place to a move's ETA and the new one from it, a release and a dark deck's move at
+    their times) plus, for whoever is held now, the time since her place last worked her (her own clock or the
+    device's).  A count of who is where at each beat's end would put a woman who moved within a beat in her new place
+    for the whole beat - up to 120 s a move at the remote cadence: a measure of the beat, not of the hive."""
+    def __init__(self, H):
+        self.H = H
+        self.acc = {}
+        self.kinds = []
+
+    def __enter__(self):
+        for key, k in D.KINDS.items():
+            orig = k.bg
+
+            def bg(H, hive, dev, slot, nid, sm, dtc, now, _orig=orig):
+                kind = dev.get("kind")
+                self.acc[kind] = self.acc.get(kind, 0.0) + max(0.0, float(dtc))
+                return _orig(H, hive, dev, slot, nid, sm, dtc, now)
+            self.kinds.append((k, k.__dict__.get("bg")))
+            k.bg = bg
+        return self
+
+    def __exit__(self, *a):
+        for k, own in self.kinds:
+            if own is None:
+                del k.bg
+            else:
+                k.bg = own
+        self.kinds = []
+
+    def at(self, hive, now):
+        out = dict(self.acc)
+        active = self.H.s.npcs.active
+        for dev in hive["devices"].values():
+            for slot, nid in enumerate(dev.get("occ") or ()):
+                if not nid or nid in active:
+                    continue
+                t = BG._her_clock(dev, slot, nid)
+                if t is not None and now > t:
+                    out[dev["kind"]] = out.get(dev["kind"], 0.0) + (now - t)
+        return out
 
 
 def beq(ref, run):
@@ -676,9 +719,9 @@ def sec_eq():
           % (cad["remote"], len(near), fmt(wf)))
     places = {t: held_in(*runs[t][:2]) for t in cad}
     staff = {t: logs[t]["staff"] for t in cad}
-    sd = max(abs(staff[t][k] - staff["near"][k]) / max(staff["near"][k], 1.0) for t in ("far", "remote")
+    sd = max(abs(staff[t].get(k, 0.0) - staff["near"][k]) / max(staff["near"][k], 1.0) for t in ("far", "remote")
              for k in staff["near"])
-    sdd = max(abs(staff["design"][k] - staff["near"][k]) / max(staff["near"][k], 1.0) for k in staff["near"])
+    sdd = max(abs(staff["design"].get(k, 0.0) - staff["near"][k]) / max(staff["near"][k], 1.0) for k in staff["near"])
     check(places["near"] == places["far"] == places["remote"] and sd <= BEQ_STAFF,
           "EQ: the same women in the same places at the end; the staffing of every kind within 10 %% (B-EQ) - worst "
           "%.2f %% (at the 120 s beat %.1f %%)" % (100 * sd, 100 * sdd))

@@ -1170,7 +1170,7 @@ class _Window:
         self.cells = lumen_total(hive)
         self.out = {}                                  # nid -> clock time a release let her out of a device
         self.moved = 0
-        self.flows = []                                # (clock time, kind, +1/-1): who came and went within the beat
+        self.flows = []                                # (clock time, device id, kind, +1/-1): who came and went
         bt = beat if isinstance(beat, dict) else {}
         # who is where over the window: the occupancy now (the beat's landings done) with each landing still ahead
         # of the loop's clock undone - she counts in her old place until her ETA, in her new one after it
@@ -1300,12 +1300,27 @@ class _Window:
             for nid in before:
                 if nid not in after:
                     self.out[nid] = round(t, 3)
-                    self.flows.append((t, dev.get("kind"), -1))
+                    self.flows.append((t, dev.get("id"), dev.get("kind"), -1))
             for nid in after.difference(before):
-                self.flows.append((t, dev.get("kind"), 1))
+                self.flows.append((t, dev.get("id"), dev.get("kind"), 1))
             touched.append(dev)
         self.cells = lumen_total(self.hive)
         self._recount(touched)
+
+    def occ_hours(self, dev_id, n_end):
+        """A device's occupant-hours over the window: the n_end it holds as the window ends for the whole of it, less
+        each woman who came within it for the time before she came, plus each who went for the time she was still
+        there (landings, turns, releases and dark-deck moves at their clock times)."""
+        by = self.__dict__.get("_by")
+        if by is None or by[0] != len(self.flows):
+            idx = {}
+            for t, did, kind, dx in self.flows:
+                idx.setdefault(did, []).append((t, dx))
+            by = self._by = (len(self.flows), idx)
+        s = n_end * self.dtc
+        for t, dx in by[1].get(dev_id, ()):
+            s -= dx * clamp(_fin(t) - self.t0, 0.0, self.dtc)
+        return max(0.0, s) / GAME_HOUR
 
     # ---------------------------------------------------------------- the rates between two events
     def _rates(self):
@@ -1452,7 +1467,7 @@ class _Window:
         for dev, nid in held:
             if nid not in (dev.get("occ") or ()):
                 self.out[nid] = round(self.t, 3)
-                self.flows.append((self.t, dev.get("kind"), -1))
+                self.flows.append((self.t, dev.get("id"), dev.get("kind"), -1))
                 n += 1
         self._recount(devs)
         return n
@@ -1555,9 +1570,9 @@ class _Window:
             dv, d0 = devices.get(to), (devices.get(frm) if frm else None)
             touched += [x for x in (dv, d0) if x is not None]
             if dv is not None:
-                self.flows.append((eta, dv.get("kind"), 1))
+                self.flows.append((eta, dv.get("id"), dv.get("kind"), 1))
             if d0 is not None:
-                self.flows.append((eta, d0.get("kind"), -1))
+                self.flows.append((eta, d0.get("id"), d0.get("kind"), -1))
         if touched:
             self._recount(touched)
         darkened = []
@@ -1683,29 +1698,7 @@ def power_settle(H, hive, occ, h, now, devs=None, beat=None):
     pw["reserve"] = round(win.reserve, 4)
     pw["dark_h"] = [round(x, 4) for x in win.dark_h]
     hive["power"] = round(sum(pw["bank"]) / 3.0, 4)
-    _held_hours(hive, win)
     return win
-
-
-def _held_hours(hive, win):
-    """eco["stats"]["held"][kind] += the game hours women were held in that kind over the window, exactly: everyone
-    held as it ends for the whole window, less each one who came within it for the time before she came, plus each
-    one who went for the time she was still there (landings, releases, dark-deck moves at their clock times) - the
-    staffing per line a beat of any size counts alike (ECONOMY 9.5's B-EQ; the harness's staffing)."""
-    st = hive["eco"]["stats"].setdefault("held", {})
-    h = win.dtc / GAME_HOUR
-    acc = {}
-    if h > 0:
-        for dev, sp in _devs(hive):
-            n = sum(1 for o in dev.get("occ") or () if o)
-            if n:
-                acc[dev.get("kind")] = acc.get(dev.get("kind"), 0.0) + n * h
-    for t, kind, dx in win.flows:
-        if kind is None:
-            continue
-        acc[kind] = acc.get(kind, 0.0) - dx * max(0.0, min(win.dtc, _fin(t) - win.t0)) / GAME_HOUR
-    for kind, v in acc.items():
-        st[kind] = round(st.get(kind, 0.0) + max(0.0, v), 6)
 
 
 def black_start(hive, deck, now, by=None, H=None):
@@ -2058,9 +2051,10 @@ def stocks_settle(H, hive, occ, h, now, devs):
         dev["sat"] = new
 
 
-def _adapt(H, hive, occ, h, devs):
+def _adapt(H, hive, occ, h, devs, win=None):
     """The v2 makes no v1 code makes yet (the vine's gel, the cradle's resin - kindspec.field), put by the settle until
-    the kind's module declares eco_puts (its own work() puts them then).  The vines' refill x (1 + 0.12 a pacer)."""
+    the kind's module declares eco_puts (its own work() puts them then).  The vines' refill x (1 + 0.12 a pacer).  A
+    place whose occupants came or went within the beat makes for the hours each was there (win.occ_hours)."""
     eco = hive["eco"]
     for dev, sp in devs:
         res_list = V1_ADAPT.get(dev.get("kind"))
@@ -2071,6 +2065,13 @@ def _adapt(H, hive, occ, h, devs):
             continue
         for res in res_list:
             q = made(H, hive, dev, res, h, occ)
+            if win is not None and sp["slots"] and h > 0:
+                n_end = len(occ.get(dev["id"]) or ())
+                hrs = win.occ_hours(dev["id"], n_end)
+                if abs(hrs - n_end * h) > 1e-9:
+                    per = (made(H, hive, dev, res, 1.0, occ) / n_end if n_end else
+                           _fin(sp["makes"].get(res)) * rate(hive, dev))
+                    q = per * hrs
             if res == "gel" and dev.get("kind") == "vine":
                 q *= 1.0 + min(1.0, 0.12 * _fin(eco.get("pacers"), 0.0))
             if q > 0:
@@ -2111,7 +2112,7 @@ def _settle(H, hive, eco, occ, devs, sc, h, now, beat=None):
     for dev, sp in devs:
         dev["mx"] = round(mult(hive, dev, sp, occ), 4)
     sc.perf = None
-    _adapt(H, hive, occ, h, devs)
+    _adapt(H, hive, occ, h, devs, win)
     for res, cap in caps(hive).items():                 # (2.4.1 step 5: anything over its cap is spilled - counted)
         over = stock_of(hive, res) - cap
         if over > 1e-9 and res not in ("lumen", "water"):
@@ -2372,7 +2373,7 @@ def _dark_pass(H, hive, t, decks, fed, failed, t0=None, out=None, flows=None):
     WP-ECONZ (c), no woman stays in an unpowered care device on a dark deck), in the world set down for the Keepers.
     The walkers of a kind that makes power keep their place unless failing: the wheel needs no power and its climb is
     the deck's way back (2.5).  out: {nid: t} of the women let out of a device (the beat's drift counts from then);
-    flows: [(t, kind, +1/-1)] who came and went (the window's held hours).  Returns how many were moved, ordered or
+    flows: [(t, device id, kind, +1/-1)] who came and went (the window's held hours).  Returns how many were moved, ordered or
     let out."""
     if not is_v2(hive) or H is None or getattr(H, "devices", None) is None or not decks:
         return 0
@@ -2449,7 +2450,7 @@ def _dark_pass(H, hive, t, decks, fed, failed, t0=None, out=None, flows=None):
                 if out is not None:
                     out[nid] = round(t, 3)
                 if flows is not None:
-                    flows.append((t, dev.get("kind"), -1))
+                    flows.append((t, dev.get("id"), dev.get("kind"), -1))
                 moved += 1
                 pen = _lit_pen(hive, all_dark)
                 if pen is not None:
@@ -2477,9 +2478,9 @@ def _dark_pass(H, hive, t, decks, fed, failed, t0=None, out=None, flows=None):
             if dev is None:
                 _out_of_pen(hive, nid)
             elif flows is not None:
-                flows.append((t, dev.get("kind"), -1))
+                flows.append((t, dev.get("id"), dev.get("kind"), -1))
             if flows is not None:
-                flows.append((t, to.get("kind"), 1))
+                flows.append((t, to.get("id"), to.get("kind"), 1))
             slots.pop(0)
             moved += 1
     if moved:
