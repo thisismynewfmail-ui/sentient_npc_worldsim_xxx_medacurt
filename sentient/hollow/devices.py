@@ -169,12 +169,15 @@ def _session_bg(fn):
     cursor - the rule is the same.  Nothing for a place she no longer holds."""
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
         try:
-            occ = (dev or {}).get("occ") or ()
-            if not (isinstance(slot, int) and 0 <= slot < len(occ) and occ[slot] == nid):
-                return None                             # (moved on or let go in this very turn: not here any more)
-            if getattr(self, "recovery", False) or not isinstance(sm, dict):
+            if not isinstance(sm, dict):
                 return fn(self, H, hive, dev, slot, nid, sm, dtc, now)
             tk = sm.get("taken") if isinstance(sm.get("taken"), dict) else None
+            if tk is not None:
+                where = tk.get("dev")
+                if (where is not None and where != (dev or {}).get("id")) or (where is None and tk.get("stage") == "loose"):
+                    return None                         # (moved on or let go in this very turn: not here any more)
+            if getattr(self, "recovery", False):
+                return fn(self, H, hive, dev, slot, nid, sm, dtc, now)
             end = _session_end_bg(H, hive, dev, slot, nid, tk, now)
             if end is None:
                 return fn(self, H, hive, dev, slot, nid, sm, dtc, now)
