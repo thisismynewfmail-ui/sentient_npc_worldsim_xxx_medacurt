@@ -836,6 +836,45 @@ def other_sites(seed):
 
 # ====================================================================== R-1, R-2, R-10: the registered kinds are the rows'
 @guarded
+@guarded
+def gallery_rested():
+    """gallery._rested itself (the gallery's call of the registry's "show" mark, not only the accessor) against its v1
+    form at 76526d4, on a woman with a healthy, awake body: a grid just short of, at and past each show mark (plasma 0.2,
+    strain 0.3, hoarse 0.5, bone 0.8; a field missing, None or False read as v1 read it; a bone of 0 read whole); failing
+    or fainted: never shown."""
+    sys.path.insert(0, os.path.join(ROOT, "tests"))
+    import hollowstand as HS
+    from sentient.hollow import gallery as GL
+    fx = fixture()
+
+    def v1(med):                                    # (76526d4's gallery._rested on her med)
+        return fx.rested_show(med)
+    H = HS.stand_h()
+    n = HS.woman(H, "gr1", seed=7)
+    bad, fit, cases = [], 0, 0
+    for p in (0.0, 0.19, 0.2, 0.21, 0.25, None, False):
+        for s in (0.0, 0.29, 0.3, 0.31):
+            for h in (0.0, 0.49, 0.5, 0.51):
+                for b in (1.0, 0.81, 0.8, 0.79, 0, None):
+                    med = {k: v for k, v in (("plasma", p), ("strain", s), ("hoarse", h), ("bone", b)) if v is not None}
+                    n.d["med"] = med
+                    got, want = GL._rested(n), v1(med)
+                    cases += 1
+                    fit += int(want)
+                    if got != want:
+                        bad.append((med, got, want))
+    check(not bad and 0 < fit < cases, "gallery._rested at the show marks == its v1 form on %d women (%d fit): %s"
+          % (cases, fit, bad[:2] or "every one"))
+    n.d["med"] = {}
+    ok_body = GL._rested(n)
+    n.d["failing"] = True
+    failing = GL._rested(n)
+    n.d.pop("failing")
+    n.body.consciousness, n.body.unconscious = 0.1, True
+    fainted = GL._rested(n)
+    check(ok_body and not failing and not fainted, "gallery._rested: a rested woman is shown; failing or fainted, never")
+
+
 def r1_r2_r10():
     from sentient.world import blocks as B
     from sentient.hollow import devices as D
@@ -1318,6 +1357,7 @@ def main():
     todays_values()
     v1_tables(seed)
     other_sites(seed)
+    gallery_rested()
     r1_r2_r10()
     r11_world(seed)
     accessors()

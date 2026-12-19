@@ -2,11 +2,16 @@
 (the stand-in H of tests/hollowstand.py and generator v2's own plans):
 
   * the looks (G-1): written at every put, put_record and transfer, cleared at every release, cached in the index mirror
-    (sm["hl"]), published as the tile's lk (state()); CLIENT 4.1's grammar, derived as the browser's lookOfApp derives it
-    (crafted appearances: dresses, skirts, trousers, shorts, sleeves, hair lengths, clamps), from clothing and hair
-    colours, height and build only;
+    (sm["hl"]), published as the tile's lk (state()) for an occupied place only; cleared on every way out - the
+    framework's own, the manager's _heal at a load, the background cursor (Devices._leftovers), a bare occ write - and
+    never another woman's; a held woman's first touch in the world writes her live look (a place held without one: an
+    older save's, a restore's, an activation's; a stale one replaced), and a place her hold names, found empty, is
+    re-occupied with it; CLIENT 4.1's grammar, derived as the browser's lookOfApp derives it (crafted appearances:
+    dresses, skirts, trousers, shorts, sleeves, hair lengths, clamps), from clothing and hair colours, height and build
+    only;
   * the static geometry (3.8): tile.g.sc equal to the body_at frames minus the anchor's floor centre within 1 mm, for
-    every device of a generator-v2 hive at each of the four turns; spec v2 moved to the world as the anchor is (points,
+    every device of a generator-v2 hive at each of the four turns, and a kind without a body_at of its own (the stubs')
+    holding each body on its slot's own cell; spec v2 moved to the world as the anchor is (points,
     slot cells and their facings, boxes re-normalised, gates, the half-cell wheel and peal as points), ax, and CLIENT
     I-3's fields (censer h, carillon c, lung land/R, heart win, spark sp, palate seg/chute, lavage len);
   * pw per deck (F-7): each deck's bank, deck 0 reading deck 1's, 0 while off, a v1 hive's power; st published only, with
@@ -18,6 +23,9 @@
     never in the saved hive; an older record's private st keys read in both places, moved on the first write, never shown;
   * an older save's hold gets its session end on the first touch - now plus what is left, never 0, a spread grace when
     overdue (audit 3.2);
+  * WP-13's registry wiring through the framework's own paths: update_held's sitting/working flags and a faint's rest
+    anim from the row's posture in the hive's own generator (Devices._update_held), and the vital floor's let-out to
+    the recovery kinds of the hive's generator (Devices._let_out: a v2 berth takes no air);
   * hooks.cage_blame: a hive's reach + 16 m (v1: 60 m exactly) - WP-02's hand-off.
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_framework2.py [seed]
@@ -307,6 +315,7 @@ def geometry():
     try:
         worst, n_dev, n_slot = 0.0, 0, 0
         moved_bad, i3_bad = [], []
+        sc_bad, n_sc, spread = [], 0, 0
         recs = {}
         for rot in range(4):
             H = HS.stand_h()
@@ -329,6 +338,20 @@ def geometry():
                     worst = max(worst, abs(e[0] - (p[0] - a[0] - 0.5)), abs(e[1] - (p[1] - a[1])),
                                 abs(e[2] - (p[2] - a[2] - 0.5)))
                     n_slot += 1
+                # a kind with no body_at of its own (the stubs', WP-31) holds each body on its slot's own cell: the
+                # cell's floor centre, facing the cell's f (Kind.body_at) - never all on the anchor
+                if dev["kind"] in made and isinstance(dev.get("sc"), list) and int(dev["slots"]) > 0:
+                    cells = set()
+                    for i in range(int(dev["slots"])):
+                        c = dev["sc"][i]
+                        p, yaw = k.body_at(dev, i)
+                        want = (c[0] + 0.5, c[1] + 0.0625, c[2] + 0.5)
+                        if max(abs(p[j] - want[j]) for j in range(3)) > 1e-9 or \
+                                abs(yaw - D.yaw_of(int(c[3]) if len(c) > 3 else dev["f"])) > 1e-9:
+                            sc_bad.append((spec["id"], i, rot))
+                        cells.add((round(p[0], 3), round(p[2], 3)))
+                        n_sc += 1
+                    spread += int(len(cells) > 1)
                 # the spec moved as the anchor is: every slot cell, path cell, gate and box corner keeps its offset from
                 # the anchor, turned by the hive's turn; facings turned; the wheel and the peal kept as points
                 sa = spec["a"]
@@ -389,6 +412,10 @@ def geometry():
                 i3_bad.append(("palate chute", rot, ch))
         check(worst <= 0.001 and n_slot > 60, "tile.g.sc == body_at frames minus the anchor's floor centre within 1 mm, every "
               "slot of %d devices at four turns (%d slots; worst %.4f m)" % (n_dev // 4, n_slot, worst))
+        check(not sc_bad and n_sc > 40 and spread > 8,
+              "a stand-in kind's bodies sit on its spec's slot cells (Kind.body_at: each cell's floor centre, facing its "
+              "f): %d bodies, %d devices of several places spread over their cells (%s)" % (n_sc, spread, sc_bad[:3] or
+                                                                                          "every one"))
         check(not moved_bad, "spec v2 moved as the anchor is: slot cells (facings turned), paths, walks, shafts, gates, "
               "boxes re-normalised, the wheel and the peal as points; f, deck, hall, var kept (%s)" % (moved_bad[:4] or
                                                                                                       "every turn"))
@@ -634,6 +661,107 @@ def session_end():
           "her first update in the world sets it (%s)" % n.d.get("ahold", {}).get("end_t"))
 
 
+# ====================================================================== update_held's flags and the faint (WP-13)
+V1_SITTING = ("loom", "memory", "echo")         # (the v1 code: pose in loom/memory; the echo seated since WP-08)
+V1_WORKING = ("loom", "dynamo")                 # (pose in loom/wheel)
+V1_LIES = ("berth", "cradle")                   # (a faint shown as rest: pose in berth/cradle)
+
+
+@guarded
+def held_update():
+    """Devices._update_held reads the registry's posture (economy_minds.md 4.5: devices.held_flags -> kindspec.flags):
+    the needs' sitting/working flags and a faint's anim, for every v1 kind that holds, and for a factory kind (a stand-in
+    in a v2 hive) by its row's posture alone."""
+    H = HS.stand_h()
+    hive = HS.v1_hive(H)
+    kinds = [k for k in K.BLOCK_ORDER if k in D.KINDS and D.KINDS[k].holds and 1 in K.SPECS[k]["gen"]]
+    flags, anim = {}, {}
+
+    def held(hv, kind, i, gen_now):
+        dev = HS.device(H, hv, kind, i=50 + i, a=[3 * i, 46, 30 + 3 * gen_now])
+        n = live(H, HS.woman(H, "hu%d_%d" % (gen_now, i), seed=200 + i))
+        HS.hold_in(H, hv, dev, n, 0)
+        seen = []
+        n.mind.tick_needs = lambda dt, fl, seen=seen: seen.append(dict(fl))
+        H.devices._update_held(n, 0.5, 5005.0)                  # (a 5-second mark: her needs ticked with the flags)
+        f = seen[-1] if seen else {}
+        H.devices._body = lambda *a, **kw: None                 # (her body's step held still: she stays in her faint)
+        try:
+            n.body.consciousness, n.body.unconscious = 0.1, True
+            H.devices._update_held(n, 0.1, 5005.2)
+        finally:
+            del H.devices._body
+        out = (bool(f.get("sitting")), bool(f.get("working"))), (n.anim if n.d.get("ahold") else "let go")
+        if n.d.get("ahold"):
+            H.devices.release(n, "admin")
+        return out
+    for i, kind in enumerate(kinds):
+        flags[kind], anim[kind] = held(hive, kind, i, 1)
+    want = {k: (k in V1_SITTING, k in V1_WORKING) for k in kinds}
+    check(flags == want, "update_held's flags from the row's posture through _update_held: sitting %s, working %s, no "
+          "other v1 kind (%s)" % (sorted(k for k in kinds if want[k][0]), sorted(k for k in kinds if want[k][1]),
+                                  {k: v for k, v in flags.items() if v != want[k]} or "the v1 table"))
+    wanta = {k: ("idle" if k in V1_LIES else "unconscious") for k in kinds}
+    check(anim == wanta, "a faint through _update_held: rest (idle) where her body already lies (%s), a collapse "
+          "elsewhere (%s)" % (", ".join(V1_LIES), {k: v for k, v in anim.items() if v != wanta[k]} or "every kind"))
+    # a factory kind by its posture alone (a stand-in row in a v2 hive): lying rests, seated sits, working works
+    v2 = HS.v1_hive(H, hid="hu2", at=(500, 60, 0))
+    v2["gen"] = 2
+    got = {}
+    keys = {"lying": "tklie", "seated": "tkseat", "working": "tkwork", "standing": "tkstand"}
+    try:
+        for j, (posture, key) in enumerate(keys.items()):
+            HS.standin_kind(key, slots=1, holds=True, pose=key, body={"posture": posture})
+            got[posture] = held(v2, key, j, 2)
+    finally:
+        for key in keys.values():
+            HS.forget_kind(key)
+    check(got == {"lying": ((False, False), "idle"), "seated": ((True, False), "unconscious"),
+                  "working": ((False, True), "unconscious"), "standing": ((False, False), "unconscious")},
+          "a factory kind's flags and faint by its row's posture in a v2 hive (%s)" % got)
+    # ... read in the hive's own generator: a kind of both whose v2 override changes the posture (seated in a v1 hive,
+    # lying in a factory hive) sits in the one and rests in the other
+    HS.standin_kind("tkvar", slots=1, holds=True, pose="tkvar", gen=(1, 2), body={"posture": "seated"},
+                    v2={"body": {"posture": "lying"}})
+    try:
+        by_gen = (held(hive, "tkvar", 20, 1), held(v2, "tkvar", 21, 2))
+    finally:
+        HS.forget_kind("tkvar")
+    check(by_gen == (((True, False), "unconscious"), ((False, False), "idle")),
+          "the flags and the faint read in the hive's own generator (a v2 override of the posture: %s)" % (by_gen,))
+
+
+# ====================================================================== the vital floor's let-out by generator (WP-13)
+@guarded
+def let_out_gen():
+    """Devices._let_out sends a failing woman to the kinds whose recovery row treats the failing vital in her hive's own
+    generator (devices.recovery_kinds(vital, gen_of(hive)), F-3): v1 the Hush Cradle, else the berth, for every vital; a
+    v2 hive's berth takes no air (ECONOMY 8.2), so with the cradle full she is set down beside her device."""
+    out = {}
+    for gen, vital, cradle_full in ((1, "air", True), (2, "air", True), (2, "plasma", True), (2, "air", False)):
+        H = HS.stand_h()
+        hive = HS.v1_hive(H, hid="lo%d" % gen)
+        if gen == 2:
+            hive["gen"] = 2
+        frame = HS.device(H, hive, "frame", i=1, a=[3, 46, 0])
+        cradle = HS.device(H, hive, "cradle", i=2, a=[6, 46, 0])
+        HS.device(H, hive, "berth", i=3, a=[9, 46, 0])
+        if cradle_full:
+            for s in range(len(cradle["occ"])):
+                HS.hold_out(H, hive, cradle, HS.woman(H, "lo_o%d" % s, seed=31 + s), s)
+        n = live(H, HS.woman(H, "lo_n", seed=40))
+        why = H.devices.put(n, frame["id"], 0, by="a1")
+        ah = n.d.get("ahold")
+        if why is None and ah:
+            H.devices._let_out(n, D.KINDS["frame"], hive, frame, ah, vital, H.now())
+        out[(gen, vital, cradle_full)] = (n.d.get("ahold") or {}).get("kind") or ("set down" if why is None else why)
+    want = {(1, "air", True): "berth", (2, "air", True): "set down", (2, "plasma", True): "berth",
+            (2, "air", False): "cradle"}
+    check(out == want, "the vital floor's let-out by the hive's generator: v1 air -> the berth when the cradle is full; "
+          "v2 air -> the cradle, else set down (its berth takes no air); v2 plasma -> the berth (%s)"
+          % {"%d %s %s" % k: v for k, v in out.items()})
+
+
 # ====================================================================== hooks.cage_blame (WP-02's hand-off)
 class _N:
     def __init__(self, pos, taken=None):
@@ -672,6 +800,8 @@ def main():
     hold_k()
     records()
     session_end()
+    held_update()
+    let_out_gen()
     cage_blame()
     print("\n%d failure(s)  (%.1f s)" % (len(FAILS), time.time() - t0))
     return 1 if FAILS else 0
