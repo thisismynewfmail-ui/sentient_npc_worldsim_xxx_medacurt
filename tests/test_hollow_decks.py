@@ -275,6 +275,11 @@ out.conduits = G(() => {
   r.names = net.deckG.map((g) => g.children.map((o) => o.name || (o.isInstancedMesh ? 'inst' : '?')).join(','));
   r.runs = net.runs.map((x) => x.id + ':' + x.pieces.map((p) => p.deck).join('/'));
   r.shafts = net.shafts.length;
+  // the trachea's stretches: two blocks wide (1.0) where the plan's rooms give the room (the column's core), never under
+  // 0.7 (in the rock between rooms); the graph's points carry them
+  const tr = net.runs.filter((x) => x.type === 'trachea'), rads = [].concat(...tr.map((x) => Array.from(x.rads).filter((v, i) => i % 3 === 2)));
+  r.trachR = { min: Math.min(...rads), max: Math.max(...rads), n: rads.length, wide: rads.filter((v) => v >= 0.999).length, narrow: rads.filter((v) => v <= 0.701).length };
+  r.clearance = { column: +CD.clearanceAt(DECKS.plan('hs'), 40.5, 82.5, 39.5).toFixed(2), rock: CD.clearanceAt(DECKS.plan('hs'), 55.5, 93.5, 30.5), hall: +CD.clearanceAt(DECKS.plan('hs'), 17.5, 90.5, 17.5).toFixed(2) };
   // the deck groups shown with the decks (camera on deck 2 away from the column: deck 2 only)
   at(20, 76.6, 25); frames(3);
   r.vis2 = net.deckG.map((g) => g.visible);
@@ -297,6 +302,17 @@ out.conduits = G(() => {
     // drawn while in transit (the car and its bulge), seen on its deck
     frames(30);
     r.capDrawn = C.capMesh ? C.capMesh.car.count : -1;
+    // the car at its one size (biomech's CAR, as docked: never scaled down); the swell round it clearing it, its ends
+    // inside the tube, nothing lit
+    if (C.capMesh) {
+      const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3();
+      C.capMesh.car.getMatrixAt(0, m4); m4.decompose(p4, q4, s4); const carS = [s4.x, s4.y, s4.z].map((v) => +v.toFixed(4));
+      C.capMesh.band.getMatrixAt(0, m4); m4.decompose(p4, q4, s4); const bandS = +s4.x.toFixed(3);
+      const bg = C.capMesh.band.geometry; bg.computeBoundingBox();
+      let endR = 0; const bp = bg.attributes.position; for (let i = 0; i < bp.count; i++) if (Math.abs(bp.getZ(i)) > 1.5) endR = Math.max(endR, Math.hypot(bp.getX(i), bp.getY(i)));
+      r.car = { scale: carS, dims: C.carDims.map((v) => +v.toFixed(2)), band: bandS, rHere: +cap.path.rad[cap.i].toFixed(2), bandLen: +(bg.boundingBox.max.z - bg.boundingBox.min.z).toFixed(2),
+        endR: +endR.toFixed(3), glow: [C.capMesh.car.userData.dv.uGlowI, C.capMesh.band.userData.dv.uGlowI], bandMat: C.capMesh.band.material.name };
+    }
     // a reroute (from null) at half way: on from where it is now
     const here = new THREE.Vector3(); CD.capPos(cap, C.time, here);
     hub.onFx({ kind: 'hollow_capsule', id: 'trip1', from: null, to: st[1].dev, dur: 8, cargo: 'goods', nid: 'n7' });
@@ -349,20 +365,44 @@ out.tanks = G(() => {
 out.buds = G(() => {
   const r = {}, net = C.nets.get('hs');
   at(24, 76.6, 52); frames(5);
-  const b = net.buds.get('grow:frame:1'), M = net.budMesh[2], m4 = new THREE.Matrix4();
-  const scaleOf = () => { M.burl.getMatrixAt(b.slot, m4); return new THREE.Vector3().setFromMatrixColumn(m4, 0).length(); };
-  const glowOf = () => M.glow.instanceColor.array[b.slot * 3];
+  const b = net.buds.get('grow:frame:1'), M = net.budMesh[2], m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3();
+  const B = CD.budShape(), KB = (B.knot.computeBoundingBox(), B.knot.boundingBox);
+  const scaleOf = () => { M.knot.getMatrixAt(b.slot, m4); return new THREE.Vector3().setFromMatrixColumn(m4, 0).length(); };
+  const glowOf = () => M.seams.instanceColor.array[b.slot * 3];
+  // the knot as drawn: its width (x, z) and height over the floor (its matrix on the shape's box), its top's y
+  const drawn = () => { M.knot.getMatrixAt(b.slot, m4); m4.decompose(p4, q4, s4); const wd = Math.min((KB.max.x - KB.min.x) * s4.x, (KB.max.z - KB.min.z) * s4.z);
+    return { w: wd, h: KB.max.y * s4.y, top: p4.y + KB.max.y * s4.y, floor: b.y, q: q4.clone() }; };
+  const crustQ = () => { M.crust.getMatrixAt(b.slot, m4); m4.decompose(p4, q4, s4); return q4.clone(); };
+  const ratio = (d) => +(d.h / d.w).toFixed(3);
   r.dormant = +scaleOf().toFixed(4);
+  const d0 = drawn(); r.ratios = [ratio(d0)]; r.glowDormant = glowOf();
   hub.onMsg({ t: 'hollow', kind: 'bud', hive: 'hs', id: 'grow:frame:1', gr: 0.5 });
   frames(30 * 5);
-  r.half = +scaleOf().toFixed(4); r.crackHalf = b.crack;
+  r.half = +scaleOf().toFixed(4); r.crackHalf = b.crack; r.glowHalf = glowOf(); r.ratios.push(ratio(drawn()));
+  const qHalf = crustQ(), kHalf = drawn().q;
   let maxGlowStep = 0, prev = glowOf();
   hub.onMsg({ t: 'hollow', kind: 'bud', hive: 'hs', id: 'grow:frame:1', gr: 0.97 });
   frames(30 * 5, 1 / 30, () => { const g = glowOf(); maxGlowStep = Math.max(maxGlowStep, Math.abs(g - prev)); prev = g; });
-  r.full = +scaleOf().toFixed(4); r.crack = +b.crack.toFixed(3); r.glow = +glowOf().toFixed(3);
-  // the grown device's anchor appears in the cell: the bud goes (its instances scaled to nothing, its glow eased out)
+  r.full = +scaleOf().toFixed(4); r.crack = +b.crack.toFixed(3); r.glow = +glowOf().toFixed(3); r.ratios.push(ratio(drawn()));
+  // nothing opens: the crust keeps its turn (the knot's) whatever the crack; no light of its own inside
+  r.crustTurn = +Math.max(qHalf.angleTo(crustQ()), kHalf.angleTo(drawn().q), qHalf.angleTo(kHalf)).toFixed(5);
+  r.instancers = M ? Object.keys(M).filter((k) => M[k] && M[k].isInstancedMesh).sort() : null;
+  // the seams lie on the knot's surface (within 3 cm of its vertices in the shape): light only along its ridges
+  { const kp = B.knot.attributes.position, ki = B.knot.index.array, sp = B.seams.attributes.position, tri = new THREE.Triangle(), v = new THREE.Vector3(), cpt = new THREE.Vector3();
+    let worst = 0;
+    for (let i = 0; i < sp.count; i++) {
+      v.fromBufferAttribute(sp, i);
+      let best = Infinity;
+      for (let j = 0; j < ki.length; j += 3) { tri.a.fromBufferAttribute(kp, ki[j]); tri.b.fromBufferAttribute(kp, ki[j + 1]); tri.c.fromBufferAttribute(kp, ki[j + 2]); tri.closestPointToPoint(v, cpt); best = Math.min(best, cpt.distanceToSquared(v)); }
+      worst = Math.max(worst, Math.sqrt(best));
+    }
+    r.seamOff = +worst.toFixed(4); }
+  // the grown device's anchor appears in the cell: the knot crumbles and sinks into the floor, then is drawn no more
   w.put(25, 75, 60, idOf('hdev_frame'), 0, tileFor('frame'));
-  frames(30 * 6, 1 / 30, () => { const g = glowOf(); maxGlowStep = Math.max(maxGlowStep, Math.abs(g - prev)); prev = g; });
+  let sunk = null, minTop = Infinity, wasW = drawn().w;
+  frames(30 * 6, 1 / 30, (i) => { const g = glowOf(); maxGlowStep = Math.max(maxGlowStep, Math.abs(g - prev)); prev = g;
+    const d = drawn(); if (b.sink > 0.4 && b.sink < 0.9 && !sunk) sunk = { sink: +b.sink.toFixed(2), w: +(d.w / wasW).toFixed(3), ratio: ratio(d) }; if (b.sink >= 0.95 && b.sink < 1) minTop = Math.min(minTop, d.top - d.floor); });
+  r.sinking = sunk; r.sunkTop = Number.isFinite(minTop) ? +minTop.toFixed(3) : null;
   r.gone = { flag: b.gone, scale: +scaleOf().toFixed(5), glow: +glowOf().toFixed(4) };
   r.maxGlowStep = +maxGlowStep.toFixed(4);
   // junk bud messages: nothing thrown, nothing changed
@@ -398,6 +438,13 @@ out.moves = G(() => {
     r.hiddenBlock = wk.b;
     at(10, 76.6, 10); frames(3);
     r.backBlock = wk.b;
+    // she comes into the world mid-leg (her snapshot's id is her npc id): her walker is let go - she is drawn once
+    game.entities.map.set('n9', { id: 'n9', pos: [8.5, 75, 20], last: { type: 'npc' } });
+    frames(3);
+    r.liveLetGo = { walkers: C.walkers.has('n9'), drawn: C.walkCrowd ? C.walkCrowd.mesh.count : -1 };
+    game.entities.map.delete('n9');
+    frames(3);
+    r.backWalking = C.walkers.has('n9');
     frames(30 * 11);
     r.after = { walkers: C.walkers.size };
   }
@@ -464,11 +511,11 @@ out.map = G(() => {
   r.junctions = DK.junctions(P).map((j) => j.room + '@' + j.deck + (j.other >= 0 ? '>' + j.other : '') + ':' + j.dir.join(','));
   r.markerY = [DK.markerY(P, 1), DK.markerY(P, 2), DK.markerY(P, 3), DK.markerY(P, 0)];
   // the map window's own drawing, on a recording canvas (no page): a visited hive in view, deck 2 chosen
-  const calls = { fillRect: 0, strokeRect: 0, arc: 0, text: [] };
+  const calls = { fillRect: 0, strokeRect: 0, arc: 0, text: [], at: [] };
   const g = new Proxy({}, { get: (t, k) => {
     if (k === 'createRadialGradient') return () => ({ addColorStop() {} });
     if (k === 'measureText') return (s) => ({ width: String(s).length * 6 });
-    if (k === 'fillText') return (s) => { calls.text.push(String(s)); };
+    if (k === 'fillText') return (s, x, y) => { calls.text.push(String(s)); calls.at.push([String(s), x, y]); };
     if (k in calls && typeof calls[k] === 'number') return () => { calls[k]++; };
     return typeof t[k] === 'function' || t[k] === undefined ? (t[k] !== undefined ? t[k] : () => {}) : t[k];
   }, set: (t, k, v) => { t[k] = v; return true; } });
@@ -495,6 +542,20 @@ out.map = G(() => {
   game.marker = null; sent.length = 0; M.cx = 300; M.cz = 300;
   M._rightClick({ clientX: 400, clientY: 300 });
   r.markerOut = sent.find((m) => m.t === 'map_marker') || null;
+  // a stair tower serving the run up and the run down from one footprint (as the generator's do): one label for it, its
+  // two lines one over the other - and no label written over another
+  {
+    const PT = DK.cleanPlan(planMsg({ hive: 'hm', portals: [{ id: 'stair12', box: [60, 75, 10, 66, 89, 20], a: 1, b: 2 }, { id: 'stair23', box: [60, 64, 10, 66, 78, 20], a: 2, b: 3 }],
+      halls: planMsg().halls.concat([{ id: 'stair23', name: 'The West Stair', deck: 2, kind: 'stair', box: [60, 64, 10, 66, 78, 20] }]) }));
+    const M2 = Object.create(MapWindow.prototype);
+    Object.assign(M2, { game: { hollow: { plans: new Map([['hm', PT]]) }, hives: [{ id: 'hm', visited: true }], player: { pos: [0, 0, 0] } }, scale: 1.5, cx: 40, cz: 40, creative: true, deckSel: 2, places: [],
+      deckEl: btn(), deckBtns: [btn(), btn(), btn(), btn()], canvas: M.canvas, _hives: () => [] });
+    calls.at.length = 0;
+    M2._drawDecks(g, toX, toY, 800, 600);
+    const st = calls.at.filter((a) => a[0].includes(' to '));
+    const key = (a) => Math.round(a[1]) + ',' + Math.round(a[2]);
+    r.towerLabels = { texts: st.map((a) => a[0]), points: st.map(key), distinct: new Set(st.map(key)).size, xs: new Set(st.map((a) => Math.round(a[1]))).size };
+  }
   return r;
 });
 
@@ -505,10 +566,21 @@ out.junk = G(() => {
     { kind: 'plan', hive: 'j2', ext: [0, 0, 10, 10], surf: NaN }];
   r.rejected = bad.map((m) => DK.cleanPlan(m) === null);
   const big = planMsg({ hive: 'j3', halls: Array.from({ length: 5000 }, (_, i) => ({ id: 'h' + i, deck: 2, kind: 'hall', box: [0, 75, 0, 1, 76, 1] })),
-    runs: [{ id: 'r', type: 'haem', pts: [[0, 0, 0], ['a', 1, 2], [NaN, 0, 0], [1, 1, 1]] }, { id: 'r2', type: 'zzz', pts: 'x' }], decks: [{ id: 9, y0: 1, y1: 2 }, { id: 2, y0: 'x' }, { id: 1, y0: 90, y1: 80 }],
-    wells: [{ id: 'w', box: [1, 2, 3] }], buds: [{ id: 'b', a: [1, 'x', 3] }, { id: 'b2', a: [1, 2, 3], gr: 9 }], stations: [{ dev: 5 }, { dev: 'd', run: 'r', s: -3 }] });
+    runs: [{ id: 'r', type: 'haem', pts: [[5, 80, 5], ['a', 1, 2], [NaN, 0, 0], [6, 81, 6]] }, { id: 'r2', type: 'zzz', pts: 'x' }], decks: [{ id: 9, y0: 1, y1: 2 }, { id: 2, y0: 'x' }, { id: 1, y0: 90, y1: 80 }],
+    wells: [{ id: 'w', box: [1, 2, 3] }], buds: [{ id: 'b', a: [1, 'x', 3] }, { id: 'b2', a: [1, 82, 3], gr: 9 }], stations: [{ dev: 5 }, { dev: 'd', run: 'r', s: -3 }] });
   const P = DK.cleanPlan(big);
   r.bounded = P ? { halls: P.halls.length, runs: P.runs.map((x) => x.id + ':' + x.pts.length), decks: P.decks.map((d) => [d.id, d.y0, d.y1]), wells: P.wells.length, buds: P.buds.map((b) => b.gr), stations: P.stations.map((s) => s.s) } : null;
+  // wild numbers (CLIENT 0.2 #5: no value may stall the frame): a run point 1e6 m off, a box a million wide, a run of 512
+  // points zigzagging across the hive, an extent a billion wide - points dropped, boxes clipped, runs cut, plans refused
+  const zig = Array.from({ length: 512 }, (_, i) => [i % 2 ? 0 : 80, 80, i % 2 ? 0 : 80]);
+  const wild = DK.cleanPlan(planMsg({ hive: 'j4', runs: [{ id: 'far', type: 'haem', pts: [[5, 80, 5], [1e6, 80, 5], [6, 80, 6]] }, { id: 'zig', type: 'haem', pts: zig },
+      { id: 'gone', type: 'haem', pts: [[1e5, 80, 0], [-1e5, 80, 0]] }],
+    halls: [{ id: 'huge', name: 'Huge', deck: 2, kind: 'hall', box: [-1e6, 75, -1e6, 1e6, 80, 1e6] }], buds: [{ id: 'bfar', a: [1e6, 75, 0] }],
+    tanks: [{ id: 'twide', kind: 'haem', deck: 2, box: [0, 75, 0, 60, 76, 60] }] }));
+  const lenOf = (x) => { let L = 0; for (let i = 1; i < x.pts.length; i++) L += Math.hypot(x.pts[i][0] - x.pts[i - 1][0], x.pts[i][1] - x.pts[i - 1][1], x.pts[i][2] - x.pts[i - 1][2]); return L; };
+  r.wild = wild ? { runs: wild.runs.map((x) => x.id + ':' + x.pts.length + ':' + Math.round(lenOf(x))), dense: Math.max(...wild.runs.map((x) => CD.densePath(x.pts).n)),
+    huge: wild.halls.find((h) => h.id === 'huge').box, buds: wild.buds.length, tanks: wild.tanks.length } : null;
+  r.wideExt = DK.cleanPlan(planMsg({ hive: 'j5', ext: [0, 0, 1e9, 1e9] })) === null;
   hub.onMsg(big);
   frames(3);
   for (const m of [{ t: 'hollow', kind: 'moves' }, { t: 'hollow', kind: 'moves', hive: 'hs', list: 'x' }, { t: 'hollow', kind: 'plan', hive: 5 }]) hub.onMsg(m);
@@ -702,6 +774,14 @@ def judge(res):
         check(cp.get("endToStation", 9) < 0.6 and cp.get("startToStation", 9) < 0.6, "it leaves one station and ends at the other along the trachea runs (%s)" % cp)
         check(max(cp.get("velEnds", [1, 1])) < 1e-4, "an ease in and out: it starts and stops at rest (%s)" % cp.get("velEnds"))
         check(k.get("capDrawn") == 1, "the car and its bulge drawn while it rides, on a deck seen (%s)" % k.get("capDrawn"))
+        tr, cl = k.get("trachR") or {}, k.get("clearance") or {}
+        check(tr.get("min", 0) >= 0.7 and tr.get("max", 0) <= 1.0 and tr.get("wide", 0) > 0 and tr.get("narrow", 0) > 0,
+              "the trachea two blocks wide (1.0) where the plan's rooms give it room, never under 0.7 (stretches %s; room in the column %s, in rock %s, in a hall %s)" % (tr, cl.get("column"), cl.get("rock"), cl.get("hall")))
+        car = k.get("car") or {}
+        check(car.get("scale") == [1, 1, 1] and abs(car.get("dims", [0, 0, 0])[2] - 2.3) < 0.05 and car.get("band", 0) >= 0.98 and car.get("band", 0) >= car.get("rHere", 9) * 1.09,
+              "the car in transit at its one size (2.3 m, as docked), the tube's cartilage swelling past it (%s)" % car)
+        check(car.get("bandLen", 0) >= 2.6 and car.get("endR", 1) * 0.98 < 0.7 and car.get("glow") == [0, 0] and car.get("bandMat") == "hollow-matte-swell",
+              "the swell long enough to clear the car, its ends inside the tube, matte, nothing on it or the car lit (%s)" % car)
         check(k.get("reroute", {}).get("jump", 9) < 0.05 and k["reroute"]["dur"] == 8, "a reroute moves it on from where it is (%s)" % k.get("reroute"))
         check(k["riding"] and not k.get("ridingAfter", True), "a captive riding is hidden while it rides, shown again after (%s, %s)" % (k["riding"], k.get("ridingAfter")))
         check(k["clamp"] == [4, 25], "a trip's length clamped to 4..25 s (%s)" % k["clamp"])
@@ -720,8 +800,16 @@ def judge(res):
     b = res["buds"]
     if not bad("buds", b):
         check(0 < b["dormant"] < b["half"] < b["full"], "a bud thickens with its progress (dormant %s, half %s, near done %s)" % (b["dormant"], b["half"], b["full"]))
-        check(b["crackHalf"] == 0 and b["crack"] > 0.5 and b["glow"] > 0, "its husk cracks along glowing seams only near the end (%s %s)" % (b["crack"], b["glow"]))
-        check(b["gone"]["flag"] and b["gone"]["scale"] < 1e-3 and b["gone"]["glow"] < 1e-3, "a bud is dropped once its cell holds a device's anchor (%s)" % b["gone"])
+        check(all(0 < x <= 0.45 for x in b["ratios"]), "the knot is wider than tall at every stage - its height under half its width (dormant, half, near done: %s)" % b["ratios"])
+        check(b["crackHalf"] == 0 and b["glowDormant"] == 0 and b["glowHalf"] == 0 and b["crack"] > 0.5 and b["glow"] > 0,
+              "light shows along its ridges only near the end (none dormant or half grown; %s %s)" % (b["crack"], b["glow"]))
+        check(b["seamOff"] <= 0.03 and b["instancers"] == ["crust", "knot", "seams"],
+              "that light is only the seams on its ridges (within %s of the knot's surface: no glow inside it, no pool; instancers %s)" % (b["seamOff"], b["instancers"]))
+        check(b["crustTurn"] < 1e-4, "nothing opens: the crust keeps the knot's own turn whatever the crack (%s rad)" % b["crustTurn"])
+        sk = b.get("sinking") or {}
+        check(sk.get("w", 0) > 1 and sk.get("ratio", 1) < b["ratios"][-1] and b.get("sunkTop") is not None and b["sunkTop"] <= 0.01,
+              "when its device stands up the knot crumbles - slumping wider and lower - and sinks into the floor (%s, its top %s m over the floor)" % (sk, b.get("sunkTop")))
+        check(b["gone"]["flag"] and b["gone"]["scale"] < 1e-3 and b["gone"]["glow"] < 1e-3, "then it is drawn no more (%s)" % b["gone"])
         check(b["maxGlowStep"] <= 0.04 + 1e-6, "its glow eased within the light rule (%s a frame)" % b["maxGlowStep"])
         check(b["otherGr"] == 0, "junk bud messages change nothing (%s)" % b["otherGr"])
     m = res["moves"]
@@ -731,6 +819,8 @@ def judge(res):
         h = m.get("half") or {}
         check(h.get("toPath", 9) < 0.05 and h.get("drawn", 0) > 0 and h.get("block", -1) >= 0, "at the server's clock she is where her leg says, drawn (%s)" % h)
         check(m.get("hiddenBlock") == -1 and m.get("backBlock", -1) >= 0, "her figure let go while her deck is hidden, taken again when seen (%s %s)" % (m.get("hiddenBlock"), m.get("backBlock")))
+        check(m.get("liveLetGo", {}).get("walkers") is False and m.get("backWalking") is True,
+              "a woman who comes into the world mid-leg is drawn by her own model only - her walker let go, taken again if she leaves it (%s, %s)" % (m.get("liveLetGo"), m.get("backWalking")))
         check(m.get("after", {}).get("walkers", 1) == 0, "let go once her leg is walked (%s)" % m.get("after"))
     lv = res["live"]
     if not bad("the living hall", lv):
@@ -768,12 +858,21 @@ def judge(res):
         check(mk["sent"] and mk["sent"].get("y") == 75 and mk["kept"]["y"] == 75 and mp["markerDeck"] == 2,
               "a right-click on a shown deck sets the marker on that deck, its height sent and kept, the marker naming its deck (%s, deck %s)" % (mk, mp["markerDeck"]))
         check(mp["markerOut"] is not None and "y" not in mp["markerOut"], "outside the hive a marker carries no height (%s)" % mp["markerOut"])
+        tl = mp.get("towerLabels") or {}
+        check(sorted(tl.get("texts", [])) == ["down to The Engine Deck", "up to The Fold"] and tl.get("distinct") == 2 and tl.get("xs") == 1,
+              "a stair tower serving two runs from one footprint gets one label: its two lines one over the other, never written on each other (%s)" % tl)
     j = res["junk"]
     if not bad("junk", j):
         check(all(j["rejected"]), "junk plans are refused (%s)" % j["rejected"])
         bo = j["bounded"] or {}
         check(bo.get("halls") == 512 and bo.get("runs") == ["r:2"] and bo.get("decks") == [[1, 80, 90]] and bo.get("wells") == 0 and bo.get("buds") == [1]
               and bo.get("stations") == [0], "a plan's lists bounded, its numbers finite, its boxes sorted (%s)" % bo)
+        wi = j.get("wild") or {}
+        runs = dict((s.split(":")[0], s.split(":")[1:]) for s in wi.get("runs", []))
+        check(runs.get("far") == ["2", "1"] and "gone" not in runs and int(runs.get("zig", ["0", "9999"])[1]) <= 600 and wi.get("dense", 99999) <= 1300,
+              "a wild run point is dropped, a run wholly outside the hive dropped, a zigzag cut at 600 m: no run of more than ~1200 dense points (%s)" % wi)
+        check(wi.get("huge") == [-48, 75, -48, 128, 80, 128] and wi.get("buds") == 0 and wi.get("tanks") == 0 and j.get("wideExt"),
+              "a box a million wide is clipped to the hive's room, a bud far off dropped, a tank's bay 60 wide refused, an extent a billion wide refused (%s, %s)" % (wi, j.get("wideExt")))
         check(not j["errs"] and not j["nan"], "junk never throws or makes NaN anywhere in the hub (%s)" % j["errs"][:5])
     hp = res["heap"]
     if not bad("heap", hp):

@@ -767,16 +767,36 @@ export class MapWindow {
       g.strokeRect(x + 0.5, y + 0.5, ww - 1, hh2 - 1);
     }
     g.setLineDash([]);
-    // the stair runs: hatched, the deck each leads to written beside it
+    // the stair runs: hatched, the decks they lead to written over them - one label a footprint (a stair tower serves the
+    // run up and the run down from one place: "up to The Fold" over "down to The Engine Deck"), and no label drawn over
+    // another (the labels written so far are kept in `taken`; the halls' names below keep out of them too)
+    const taken = [], clash = (b) => taken.some((t) => b[0] < t[2] && b[2] > t[0] && b[1] < t[3] && b[3] > t[1]);
+    const towers = new Map();
     for (const st of L.stairs) {
-      const [x, y, ww, hh2] = R(st.r);
+      const k = st.r.join(',');
+      if (!towers.has(k)) towers.set(k, { r: st.r, to: [] });
+      const T = towers.get(k);
+      if (!T.to.includes(st.to)) T.to.push(st.to);
+    }
+    for (const T of towers.values()) {
+      const [x, y, ww, hh2] = R(T.r);
       g.fillStyle = 'rgba(60,48,20,0.85)'; g.fillRect(x, y, ww, hh2);
       g.save(); g.beginPath(); g.rect(x, y, ww, hh2); g.clip();
       g.strokeStyle = 'rgba(255,214,140,0.55)'; g.lineWidth = 1;
       for (let k = -hh2; k < ww; k += Math.max(4, 1.2 * sc)) { g.beginPath(); g.moveTo(x + k, y + hh2); g.lineTo(x + k + hh2, y); g.stroke(); }
       g.restore();
       g.strokeStyle = 'rgba(255,214,140,0.8)'; g.strokeRect(x + 0.5, y + 0.5, ww - 1, hh2 - 1);
-      if (sc >= 0.9) drawLabel(g, (st.to < deck ? 'up to ' : 'down to ') + (st.to === 0 ? 'the surface' : DECK_NAMES[st.to]), x + ww / 2, y - 6, { font: 'italic 10px Georgia, serif', color: '#ffd68c' });
+      if (sc < 0.9) continue;
+      // (up first, then down: the lines stacked upward from just over the stair, the lowest line nearest it)
+      const lines = T.to.slice().sort((a, b) => a - b).map((to) => (to < deck ? 'up to ' : 'down to ') + (to === 0 ? 'the surface' : DECK_NAMES[to]));
+      g.font = 'italic 10px Georgia, serif';
+      const cx = x + ww / 2, y0 = y - 6 - (lines.length - 1) * 12;
+      let tw = 0;
+      for (const s of lines) { const mt = g.measureText ? g.measureText(s) : null; tw = Math.max(tw, (mt && mt.width) || s.length * 5.5); }
+      const box = [cx - tw / 2 - 3, y0 - 10, cx + tw / 2 + 3, y - 3];
+      if (clash(box)) continue;
+      taken.push(box);
+      lines.forEach((s, i) => drawLabel(g, s, cx, y0 + i * 12, { font: 'italic 10px Georgia, serif', color: '#ffd68c' }));
     }
     // the wells and shafts: the Vital Column a glowing ring, the others a crossed square
     for (const wl of L.wells) {
@@ -800,8 +820,7 @@ export class MapWindow {
     }
     // the halls' names, close up (the big ones first; none that would run off its hall)
     if (sc >= 1.1) {
-      const taken = [];                                   // (the names drawn so far: none drawn over another)
-      g.font = '11px Georgia, serif';
+      g.font = '11px Georgia, serif';                     // (taken: the labels drawn so far - none drawn over another)
       for (const e of L.halls) {
         const [x, y, ww, hh2] = R(e.r);
         if (e.kind === 'throat' || ww < 48 || hh2 < 14) continue;
@@ -809,7 +828,7 @@ export class MapWindow {
         const mt = g.measureText ? g.measureText(name) : null, tw = (mt && mt.width) || name.length * 6;
         const cx = x + ww / 2, cy = y + hh2 / 2 + (e.kind === 'mezzanine' ? 16 : 4);
         const box = [cx - tw / 2 - 3, cy - 11, cx + tw / 2 + 3, cy + 3];
-        if (taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) continue;
+        if (clash(box)) continue;
         taken.push(box);
         drawLabel(g, name, cx, cy, { font: e.kind === 'mezzanine' ? 'italic 10px Georgia, serif' : '11px Georgia, serif', color: '#b9f5cc' });
       }

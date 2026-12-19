@@ -61,20 +61,36 @@ export function boxDistXZ(b, x, z) {
   return Math.sqrt(dx * dx + dz * dz);
 }
 
-// The plan message read into a clean plan (or null: not a v2 plan of a hive): every number finite, every box sorted,
-// every list bounded; unknown fields dropped. Decks are integers 0-3 (N-1).
+// what a plan's numbers may reach (CLIENT 0.2 #5: a wild value must not stall the frame): its extent at most EXT_MAX
+// across; every box clipped to the extent grown by GROW across and to its decks' band (the lowest floor - 24 .. the
+// surface + 64), every run point outside dropped; a run at most RUN_LEN long, all of them RUN_TOTAL (the generator's
+// longest, the Spine, is ~100 m; a large hive's runs ~2 km in all)
+const EXT_MAX = 1024, GROW = 48, RUN_LEN = 600, RUN_TOTAL = 20000;
+// a box clipped to the plan's room X [x0, y0, z0, x1, y1, z1] (null: none of it inside)
+function clipBox(b, X) {
+  if (!b) return null;
+  const c = [Math.max(b[0], X[0]), Math.max(b[1], X[1]), Math.max(b[2], X[2]), Math.min(b[3], X[3]), Math.min(b[4], X[4]), Math.min(b[5], X[5])];
+  return c[0] <= c[3] && c[1] <= c[4] && c[2] <= c[5] ? c : null;
+}
+const inRoom = (p, X) => p[0] >= X[0] && p[0] <= X[3] + 1 && p[1] >= X[1] && p[1] <= X[4] + 1 && p[2] >= X[2] && p[2] <= X[5] + 1;
+
+// The plan message read into a clean plan (or null: not a v2 plan of a hive): every number finite, every box sorted and
+// within the plan's room (its extent grown, its decks' band), every list and run bounded; unknown fields dropped. Decks
+// are integers 0-3 (N-1).
 export function cleanPlan(m) {
   if (!m || typeof m !== 'object' || m.kind !== 'plan') return null;
   const id = str(m.hive, 96);
   if (!id || !(num(m.gen, 2) >= 2)) return null;
   const e = Array.isArray(m.ext) ? m.ext : null;
   if (!e || e.length < 4 || !fin(e[0]) || !fin(e[1]) || !fin(e[2]) || !fin(e[3]) || !fin(m.surf)) return null;
+  if (Math.abs(e[2] - e[0]) > EXT_MAX || Math.abs(e[3] - e[1]) > EXT_MAX || Math.abs(m.surf) > 4096) return null;
   const P = { id, gen: 2, rot: num(m.rot, 0) & 3, surf: m.surf, ext: [Math.min(e[0], e[2]), Math.min(e[1], e[3]), Math.max(e[0], e[2]), Math.max(e[1], e[3])],
     decks: [], byDeck: [null, null, null, null], bound: [Infinity, -Infinity, -Infinity, -Infinity], low: m.surf, wells: [], portals: [], halls: [],
     runs: [], stations: [], tanks: [], buds: [], v: 0 };
   for (const d of (Array.isArray(m.decks) ? m.decks : []).slice(0, 8)) {
     const k = d && deckN(d.id);
     if (!(k >= 1) || P.byDeck[k] || !fin(d.y0) || !fin(d.y1)) continue;
+    if (Math.max(d.y0, d.y1) > m.surf + 16 || Math.min(d.y0, d.y1) < m.surf - 160) continue;     // (a deck far off its surface: junk)
     const dk = { id: k, y0: Math.min(d.y0, d.y1), y1: Math.max(d.y0, d.y1), name: DECK_NAMES[k], up: null, lo: null };
     P.decks.push(dk); P.byDeck[k] = dk;
   }
@@ -89,9 +105,12 @@ export function cleanPlan(m) {
     if (d.y0 < P.low) P.low = d.y0;
   }
   P.bound[0] = m.surf - SURF_BAND;
+  // the plan's room: everything it draws lies within it (a box is clipped to it, a run point outside it dropped)
+  const X = [P.ext[0] - GROW, P.low - 24, P.ext[1] - GROW, P.ext[2] + GROW, m.surf + 64, P.ext[3] + GROW];
+  P.room = X;
   const deckList = (a) => { const f = [0, 0, 0, 0]; if (Array.isArray(a)) for (const v of a.slice(0, 8)) { const k = deckN(v); if (k >= 0) f[k] = 1; } return f; };
   for (const w of (Array.isArray(m.wells) ? m.wells : []).slice(0, MAX.wells)) {
-    const box = w && cleanBox(w.box), wid = w && str(w.id, 32);
+    const box = w && clipBox(cleanBox(w.box), X), wid = w && str(w.id, 32);
     if (!box || !wid) continue;
     // its reach: down to the floor of the lowest deck it lists (the Paddock's light-shaft and the spire shaft run from
     // deck 1's ceiling to the surface - what stands on deck 1's floor under them is seen down them)
@@ -101,31 +120,42 @@ export function cleanPlan(m) {
     P.wells.push({ id: wid, box, decks, lo, seen: false });
   }
   for (const p of (Array.isArray(m.portals) ? m.portals : []).slice(0, MAX.portals)) {
-    const box = p && cleanBox(p.box), a = p && deckN(p.a), b = p && deckN(p.b);
+    const box = p && clipBox(cleanBox(p.box), X), a = p && deckN(p.a), b = p && deckN(p.b);
     if (box && a >= 0 && b >= 0) P.portals.push({ id: str(p.id, 64), box, a, b });
   }
   for (const h of (Array.isArray(m.halls) ? m.halls : []).slice(0, MAX.halls)) {
-    const box = h && cleanBox(h.box);
+    const box = h && clipBox(cleanBox(h.box), X);
     if (!box) continue;
     P.halls.push({ id: str(h.id, 64), name: str(h.name, 64) || str(h.id, 64), deck: deckN(h.deck), kind: str(h.kind, 16), box });
   }
+  // runs: their points inside the room, each run at most RUN_LEN long and all of them RUN_TOTAL (cut where they reach it)
+  let total = 0;
   for (const r of (Array.isArray(m.runs) ? m.runs : []).slice(0, MAX.runs)) {
-    if (!r || !Array.isArray(r.pts)) continue;
+    if (!r || !Array.isArray(r.pts) || total >= RUN_TOTAL) continue;
     const pts = [];
-    for (const q of r.pts.slice(0, MAX.pts)) { const c = cleanPt(q); if (c) pts.push(c); }
+    let len = 0;
+    for (const q of r.pts.slice(0, MAX.pts)) {
+      const c = cleanPt(q);
+      if (!c || !inRoom(c, X)) continue;
+      const l = pts.length ? Math.hypot(c[0] - pts[pts.length - 1][0], c[1] - pts[pts.length - 1][1], c[2] - pts[pts.length - 1][2]) : 0;
+      if (len + l > RUN_LEN || total + len + l > RUN_TOTAL) break;
+      len += l; pts.push(c);
+    }
     if (pts.length < 2) continue;
+    total += len;
     P.runs.push({ id: str(r.id, 64), type: str(r.type, 16), deck: deckN(r.deck), decks: deckList(r.decks), r: Math.min(1.5, Math.max(0.02, num(r.r, 0.15))), pts });
   }
   for (const s of (Array.isArray(m.stations) ? m.stations : []).slice(0, MAX.stations)) {
-    if (s && str(s.dev) && str(s.run)) P.stations.push({ dev: str(s.dev, 96), run: str(s.run, 64), s: Math.max(0, num(s.s, 0)) });
+    if (s && str(s.dev) && str(s.run)) P.stations.push({ dev: str(s.dev, 96), run: str(s.run, 64), s: Math.min(RUN_LEN, Math.max(0, num(s.s, 0))) });
   }
   for (const t of (Array.isArray(m.tanks) ? m.tanks : []).slice(0, MAX.tanks)) {
-    const box = t && cleanBox(t.box);
-    if (box) P.tanks.push({ id: str(t.id, 64), kind: str(t.kind, 16), deck: deckN(t.deck), box });
+    const box = t && clipBox(cleanBox(t.box), X);
+    // (a tank's bay is a few cells: a box larger than 8 across or 12 high is no bay)
+    if (box && box[3] - box[0] < 8 && box[5] - box[2] < 8 && box[4] - box[1] < 12) P.tanks.push({ id: str(t.id, 64), kind: str(t.kind, 16), deck: deckN(t.deck), box });
   }
   for (const b of (Array.isArray(m.buds) ? m.buds : []).slice(0, MAX.buds)) {
     const a = b && cleanPt(b.a);
-    if (!a || !str(b.id)) continue;
+    if (!a || !inRoom(a, X) || !str(b.id)) continue;
     const kinds = Array.isArray(b.kinds) ? b.kinds.slice(0, MAX.kinds).map((k) => str(k, 24)).filter(Boolean) : [];
     P.buds.push({ id: str(b.id, 96), a, f: num(b.f, 0) & 3, deck: deckN(b.deck), kinds, gr: Math.min(1, Math.max(0, num(b.gr, 0))) });
   }
