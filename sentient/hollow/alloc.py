@@ -1965,11 +1965,20 @@ def allocate(snap, now=None, rng=None):
     moves = []
     moved = set()
 
-    # 0. the floor's asks and the exits
+    # 0. the floor's asks and the exits - but a woman an appointment names at least as urgently (the Heart's handover
+    #    at prio 3 for a woman whose prep seat's exit would send her to rest) is left to it (the floor's asks and a
+    #    woman the hive may not keep go first whatever)
+    booked = {}
+    aps = snap.get("appointments")
+    for ap in aps if isinstance(aps, (list, tuple)) else ():
+        if isinstance(ap, dict) and _hashable(ap.get("nid")):
+            booked[ap.get("nid")] = max(booked.get(ap.get("nid"), -1), int(clamp(_num(ap.get("prio"), 2.0), 0.0, 3.0)))
     done_later = []
     for prio, nid, to, why, c in _exit_list(D):
         if nid in moved:
             continue
+        if why != "not ours" and not why.startswith("failing") and booked.get(nid, -1) >= prio:
+            continue                                      # (her appointment takes her: step 1)
         if why == "not ours":
             moves.append(Move(nid, None, None, why, 3, (), None, None))
             moved.add(nid)
@@ -2058,6 +2067,26 @@ def _give_back(D, hit):
     D.free[k].sort(key=lambda p: _idkey(p[0]))
 
 
+def _gate_ok(D, kd, c, gate=None):
+    """An appointment's gate: the kind's full gate (_work_ok) - or, for a visit the kind's entry does not describe (the
+    Bloom's tonic comes before the marrow its collection gate asks), the appointment's own rule, with the kind's stops,
+    its bars and, for a draw kind, the daily draw budget's clause all still applied.  A junk rule refuses."""
+    ctx = D.ctx(c)
+    if gate is None:
+        return _work_ok(D, kd, c, ctx)
+    try:
+        rule = list(gate) + (list(DRAW_RULE) if kd.draw and DRAW_RULE[0] not in [list(x) for x in gate
+                                                                                  if isinstance(x, (list, tuple))]
+                             else [])
+        K.check_rule(rule, "alloc %s.appointment" % kd.key)
+        fn = K.compile_rule(rule)
+    except Exception:
+        return False
+    if not fn(ctx) or (kd.stops_fn is not None and kd.stops_fn(ctx)):
+        return False
+    return not D.barred(c, kd)
+
+
 def _appt_ok(D, c, kd):
     """5.4 and 5.5 for an appointment: never out of an active session whose min_h has not passed (only an exit or the
     floor takes her sooner), and a roster's woman only for a light pass of the off group (a grading, a wash, a walk -
@@ -2099,7 +2128,7 @@ def _appointments(D, snap, budget, moves, moved):
         kd = plan.kinds.get(k) if _hashable(k) else None
         if kd is None or not kd.holds or kd.slots <= 0 or (dev is not None and not _usable(dev)):
             continue
-        if not _appt_ok(D, c, kd) or not _work_ok(D, kd, c, D.ctx(c)):
+        if not _appt_ok(D, c, kd) or not _gate_ok(D, kd, c, ap.get("gate")):
             continue
         if kd.flow and not heart_ok(c, D=D):
             continue                                      # (F1(3): a heart only through the full gate, never relaxed)

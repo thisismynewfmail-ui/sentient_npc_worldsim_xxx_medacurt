@@ -1,6 +1,8 @@
-"""The Cantor v2's allocator (sentient/hollow/alloc.py; economy_minds.md 5.1-5.6, 5.10, 5.12, 8.4 with integration.md
-F-1 and F-10 and the audit's F1(2), F1(4), F2 and 3.4; plan.md WP-06), with no world - every section is pure: it builds
-snapshots by hand (tests/data/registry47_model.json gives the 47 kinds) and calls alloc directly:
+"""The Cantor v2 (sentient/hollow/alloc.py and cantor.py's v2 path; economy_minds.md 5 with integration.md F-1, F-10
+and G-18 and the audit's F1(1)-(4), F1(6), F2, F3, D6 and 3.4; plan.md WP-06 and WP-22).  The allocator's sections are
+pure: they build snapshots by hand (tests/data/registry47_model.json gives the 47 kinds) and call alloc directly; the
+special allocations (cantor.specials) are pure over a snapshot too; the last sections run the Cantor v2 in a stand-in
+hive (tests/hollowstand.py: no world) - they are skipped with --pure:
 
   * A1  the need vector on fixtures: every formula of 5.2, the pipelines, the anticipation, junk;
   * A2  the wants: doctrine weights, by-products, the identity floor (on under 90 % of the cap, off above), what is
@@ -22,7 +24,21 @@ snapshots by hand (tests/data/registry47_model.json gives the 47 kinds) and call
   * determinism (the same seed and snapshot, any order, the same moves; the global random untouched; no wall clock);
   * A12 a decision at 60 women x 47 kinds within 3 ms on the worst case - every weighed woman through her gates, 24
         moves, without and with a Somnarium, their rounds interleaved (the median of 7 rounds' medians, CPU time; wall
-        time shown).
+        time shown); and on the real registry (its live kinds' gen-2 rows);
+  * A8  the special allocations (5.7): the Heart's next heart through the full gate only (F1(3): never relaxed, never
+        greedy, never an exit's destination), a prep seat, the handover (a swap, prio 3), a vacant heart refilled at
+        once (never under a tag); the Yoke's pairs from ties and a defiant pair parted for good; the Thorn's press at the
+        peak; the Bloom's tonic plan and collection; the Consoler's frantic; the Carousel's order;
+  * D6  one woman offered every draw kind back to back is drawn once a game day (every draw kind's gate holds the
+        budget's clause);
+  * F2 / 5.11 / G-18  the notes' answers, the twelve keys, the verdict's fixed phrases;
+  * in the stand-in hive: decide dispatches on the generator (v1 kept); out of the world pending moves through the
+        background within background.io_moves (no instant put); decisions per unit of time; A8 the heart stop (the
+        freeze, the stumble x1.2 for 1 gh, flow 0.1, a new heart at the next decision) and the handover (0.25 for
+        60 s); A9 orders v2 (prio replace, fb, after, call, staleness); F3 a docked capsule re-decided at 1 gh; A10
+        missions v2 (the takings gap, a dose at departure, the wait and the undosed rule, the launch on the charge, a
+        false sum, a lure's bait); F1(6) slower mending when ichor is short, no ichor target from wounds; the Cantor's
+        own draw clock.
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_cantor2.py [--pure] [seed]
 """
@@ -40,6 +56,7 @@ sys.path.insert(0, ROOT)
 sys.dont_write_bytecode = True
 
 from sentient.hollow import alloc as A             # noqa: E402
+from sentient.hollow import cantor as C            # noqa: E402
 from sentient.hollow import kindspec as K          # noqa: E402
 
 FAILS = []
@@ -1477,6 +1494,803 @@ def a12_cost(reps=8, rounds=7):
                  statistics.median(walls[label])))
 
 
+# ====================================================================== WP-22: the Cantor v2's special allocations (pure)
+def _cs0():
+    return {"heart": {}, "after": {}, "ask": {}, "mv": {}, "view": {}}
+
+
+def _apps(s, cs=None, now=NOW):
+    cs = cs if cs is not None else _cs0()
+    return C.specials(s, cs, now, random.Random(1)), cs
+
+
+@guarded
+def a8_heart():
+    """A8 / F1(3): the next heart through the full gate only, a prep seat, the handover (a swap, prio 3); nobody
+    passing - no heart, whatever the drought; a vacant heart refilled at once through the same gate (never under a
+    tag); the greedy and the exits never put anyone into the Heart."""
+    hdev, cons, shelf = dev("heart1", "inmost", free=0), dev("cons1", "consoler"), dev("shelf1", "shelfward", free=8)
+    out = woman("ho", st="sess", kind="inmost", dev="heart1", deck=2, end_t=NOW + 0.5 * GH, since=NOW - 11.5 * GH)
+    good = woman("hg")
+    bad = [woman("hx1", ledger={"g": {"nerve": 0.4, "c": 1.0}}), woman("hx2", held_h=20.0),
+           woman("hx3", body={"hunger": 0.6}), woman("hx4", body={"temp": 35.8}), woman("hx5", med={"strain": 0.35}),
+           woman("hx6", body={"energy": 0.4}), woman("hx7", ledger={"t": NOW - 5 * GD}),
+           woman("hx8", ledger={"g": {"nerve": 0.9, "c": 0.3}}), woman("hk1", age=17.9), woman("hk2", sex="m")]
+    s = snap([out, good] + bad, [hdev, cons, shelf])
+    passing = [c["nid"] for c in [good] + bad if A.heart_ok(c, s)]
+    check(passing == ["hg"], "F1(3) the full gate: rested, fed, warm, known nerve >= 0.5, held two days - only the "
+                             "woman through all of it passes; a stale or unconfident nerve, a minor, a man never (%r)"
+                             % passing)
+    aps, cs = _apps(s)
+    check(aps == [{"nid": "hg", "kind": "consoler", "why": "prep", "prio": 3, "after": "heart1"}]
+          and cs["heart"]["heart1"].get("next") == "hg",
+          "A8 the next heart chosen 1 gh before the cap (the heart's end in 0.5 gh): the one through the full gate, to "
+          "a Consoler's prep seat first (prio 3, after = the heart) (%r)" % aps)
+    # she sits at her prep seat; the heart's session ends within 0.25 gh: the handover
+    seated = woman("hg", st="sess", kind="consoler", dev="cons1", since=NOW - 0.5 * GH, end_t=NOW + 1.5 * GH)
+    out2 = dict(out, end_t=NOW + 0.1 * GH)
+    s2 = snap([out2, seated] + bad, [hdev, dev("cons1", "consoler", free=0), shelf])
+    aps2, cs = _apps(s2, cs)
+    check(aps2 == [{"nid": "hg", "dev": "heart1", "why": "handover", "prio": 3, "swap": "ho", "swap_why": "handover"}],
+          "A8 the handover: a swap at the heart (prio 3), the outgoing woman's why 'handover' (%r)" % aps2)
+    mv = run(dict(s2, appointments=aps2))
+    got = sorted((m.nid, m.dest, m.why, m.prio) for m in mv if m.nid in ("ho", "hg"))
+    check(got == [("hg", "heart1", "handover", 3), ("ho", "shelf1", "handover", 3)],
+          "A8 the handover carried by allocate: the new heart into the outgoing woman's own place, she to rest - both "
+          "or neither (%r)" % got)
+    # nobody passes: nothing, whatever the drought (never relaxed: F1(3) with F1(4))
+    s3 = snap([dict(out2)] + bad, [hdev, cons, shelf], needs={"flow": 1.0, "temper": 1.0},
+              care_critical={"heart": True, "water": True, "debt:gel": True}, wants={"inmost": 1.0})
+    aps3, cs3 = _apps(s3)
+    mv3 = run(dict(s3, appointments=aps3))
+    check(not aps3 and not [m for m in mv3 if m.kind == "inmost"],
+          "F1(3) nobody through the full gate: no next heart, no move into the Heart - the drought relaxes nothing "
+          "for it (%r / %r)" % (aps3, [(m.nid, m.kind) for m in mv3][:4]))
+    # a vacant heart (after a stop): the chosen woman at once - through the gate; never under a tag (F1(2))
+    s4 = snap([good] + bad, [dev("heart1", "inmost"), shelf])
+    aps4, cs4 = _apps(s4)
+    mv4 = run(dict(s4, appointments=aps4))
+    check(aps4 == [{"nid": "hg", "dev": "heart1", "why": "heart", "prio": 3}]
+          and [(m.nid, m.dest) for m in mv4 if m.kind == "inmost"] == [("hg", "heart1")],
+          "A8 a vacant heart refilled at once through the full gate (prio 3) (%r)" % aps4)
+    tagged = dict(s4, appointments=aps4, tags={"deck:2": {"until": NOW + GH, "by": "player"}})
+    check(not [m for m in run(tagged) if m.kind == "inmost"],
+          "F1(2) under a tag the vacant heart is not refilled (no woman added; the comfort lamps warm meanwhile)")
+    # the greedy and the exits never fill the Heart, however wanted
+    s5 = snap([woman("hq%d" % i) for i in range(6)], [dev("heart1", "inmost"), shelf], wants={"inmost": 2.0})
+    check(not [m for m in run(s5) if m.kind == "inmost"],
+          "F1(3) the greedy never staffs the Heart (want 2.0, six women through its gate): only the special allocation")
+    # a woman en route to her prep seat keeps her place in the plan (a move stands)
+    enroute = woman("hg", appt=True)
+    s6 = snap([dict(out), enroute] + bad, [hdev, cons, shelf])
+    cs6 = _cs0()
+    cs6["heart"]["heart1"] = {"next": "hg", "prepped": NOW - 0.2 * GH}
+    aps6, cs6 = _apps(s6, cs6)
+    check(not aps6 and cs6["heart"]["heart1"].get("next") == "hg",
+          "A8 the next heart on her way to the prep seat is kept (no second pick, no second prep) (%r)" % aps6)
+
+
+@guarded
+def a8_pairs():
+    """A8: the Yoke's pairs from ties - a tie >= 0.5 or kin, adults both, never a parted pair, by bond x mean tone, both
+    at one beam; a pair defiant for 1 gh of a shift parted for good (notes both ways, both to rest)."""
+    yk = [dev("y1", "yoke"), dev("y2", "yoke"), dev("shelf1", "shelfward", free=8)]
+    ws = [woman("pa", deck=3, ties={"pb": 0.8}), woman("pb", deck=3),
+          woman("pc", deck=3, ties={"pd": 0.3}), woman("pd", deck=3),
+          woman("pe", deck=3, kin=["pf"]), woman("pf", deck=3),
+          woman("pg", deck=3, ties={"ph": 0.9}, notes={"defy_with": ["ph"]}), woman("ph", deck=3),
+          woman("pi", deck=3, ties={"pj": 0.95}), woman("pj", deck=3, age=17.9)]
+    s = snap(ws, yk, needs={"water": 0.8})
+    aps, cs = _apps(s)
+    got = sorted(tuple(sorted((a["nid"], a["pair"]))) for a in aps if a.get("why") == "pair")
+    check(got == [("pa", "pb"), ("pe", "pf")],
+          "A8 the Yoke's pairs: a tie of 0.8 and kin pair; a tie of 0.3, a parted pair and a minor never (%r)" % got)
+    mv = run(dict(s, appointments=aps))
+    beams = {}
+    for m in mv:
+        if m.kind == "yoke":
+            beams.setdefault(m.dest, []).append(m.nid)
+    check(sorted(sorted(v) for v in beams.values()) == [["pa", "pb"], ["pe", "pf"]],
+          "A8 each pair at one beam, both moved or neither (%r)" % beams)
+    one = snap([woman("pz", deck=3)], yk, needs={"water": 0.8}, wants={"yoke": 1.0})
+    check(not [m for m in run(one) if m.kind == "yoke"],
+          "A8 a pair kind takes nobody alone (one woman, the Yoke wanted 1.0: no move)")
+    # a defiant pair parted: notes both ways, both asked to rest, never paired again
+    hive = {"gen": 2, "eco": {"t": NOW, "cantor": _cs0()}, "notes": {},
+            "devices": {"y1": {"proc": {"defy": {"pair": ["pa", "pb"], "s": 1.1 * GH, "shift": A.shift_n(NOW)}}}}}
+    cs = hive["eco"]["cantor"]
+    inbeam = [woman("pa", deck=3, st="sess", kind="yoke", dev="y1", ties={"pb": 0.8}),
+              woman("pb", deck=3, st="sess", kind="yoke", dev="y1")]
+    s2 = snap(inbeam, [dev("y1", "yoke", free=0), dev("y2", "yoke"), dev("shelf1", "shelfward", free=8)],
+              needs={"water": 0.8}, hive=hive)
+    C.specials(s2, cs, NOW, random.Random(1))
+    nt = hive["notes"]
+    check(nt.get("pa", {}).get("defy_with") == ["pb"] and nt.get("pb", {}).get("defy_with") == ["pa"]
+          and cs["ask"].get("pa") == "parted" and cs["ask"].get("pb") == "parted"
+          and hive["devices"]["y1"]["proc"]["defy"].get("parted"),
+          "A8 a pair defiant 1.1 gh of the shift parted: defy_with both ways, both asked 'parted' (%r, %r)"
+          % (nt, cs["ask"]))
+    after = [dict(c, notes=nt.get(c["nid"]), ask="parted") for c in inbeam]
+    mv2 = run(snap(after, [dev("y1", "yoke", free=0), dev("y2", "yoke"), dev("shelf1", "shelfward", free=8)]))
+    rest = A.plan_of(MODEL).rest_for("yoke")
+    check(sorted((m.nid, m.kind in rest, m.why) for m in mv2) == [("pa", True, "parted"), ("pb", True, "parted")],
+          "A8 both parted women to rest no harsher than the Yoke (%r)" % [(m.nid, m.kind, m.why) for m in mv2])
+    again = A.pairs([dict(c, notes=nt.get(c["nid"]), st="hold") for c in inbeam])
+    check(again == [], "A8 a parted pair is never paired again (%r)" % again)
+    short = dict(hive["devices"]["y1"]["proc"]["defy"], s=0.5 * GH, parted=None)
+    hive2 = {"gen": 2, "eco": {"t": NOW, "cantor": _cs0()}, "notes": {}, "devices": {"y1": {"proc": {"defy": short}}}}
+    C.specials(dict(s2, hive=hive2), hive2["eco"]["cantor"], NOW, random.Random(1))
+    check(not hive2["notes"], "A8 a pair defiant only 0.5 gh is not parted (%r)" % hive2["notes"])
+
+
+@guarded
+def a8_courses():
+    """A8: the Thorn's press at her peak +- 12 gh (dose.peak, else day 5 after a first dose, day 3 after a booster),
+    never twice, never barred; the Bloom's tonic plan (the best marrow grade among the eligible, a draw on the daily
+    budget) and the collection 48 gh after; the Consoler's frantic; the Carousel's newcomers then stale ledgers."""
+    th = [dev("thorn1", "thorn"), dev("shelf1", "shelfward", free=8)]
+    d = lambda **kw: dict({"n": 1, "bar": False}, **kw)
+    ws = [woman("t1", med={"dose": d(t=NOW - 120 * GH)}), woman("t2", med={"dose": d(t=NOW - 100 * GH)}),
+          woman("t3", med={"dose": d(t=NOW - 200 * GH, n=2, peak=NOW + 5 * GH)}),
+          woman("t4", med={"dose": d(t=NOW - 120 * GH, press=True)}),
+          woman("t5", med={"dose": d(t=NOW - 120 * GH, bar=True)})]
+    s = snap(ws, th)
+    aps, _ = _apps(s)
+    got = sorted(a["nid"] for a in aps if a.get("why") == "press")
+    check(got == ["t1", "t3"], "A8 the Thorn's press at the peak +- 12 gh: day 5 after a first dose and a booster's "
+                               "peak; not 20 gh early, not twice, not barred (%r)" % got)
+    mv = run(dict(s, appointments=aps))
+    check(sorted(m.nid for m in mv if m.kind == "thorn" and m.why == "press") == ["t1"],
+          "A8 one Thorn: one press carried (the best by order), through its gate (%r)"
+          % [(m.nid, m.kind, m.why) for m in mv])
+    bl = [dev("bloom1", "bloom"), dev("bloom2", "bloom"), dev("shelf1", "shelfward", free=8)]
+    ws = [woman("b1", ledger={"marrow": 0.9}), woman("b2", ledger={"marrow": 0.3}),
+          woman("b3", ledger={"marrow": 0.95}, med={"draw_t": NOW - 10 * GH}),
+          woman("b4", med={"mob": {"t": NOW - 50 * GH, "n": 1, "bar": False}})]
+    s = snap(ws, bl, needs={"bloom": 0.6})
+    aps, _ = _apps(s)
+    tonic = [a["nid"] for a in aps if a.get("why") == "tonic"]
+    coll = [a["nid"] for a in aps if a.get("why") == "collect"]
+    check(tonic == ["b1"] and coll == ["b4"],
+          "A8 the Bloom's tonic to the best marrow grade among the eligible (one drawn 10 gh ago is not: D6) and the "
+          "collection 50 gh after a tonic (tonic %r, collect %r)" % (tonic, coll))
+    mv = run(dict(s, appointments=aps))
+    check(any(m.nid in ("b1", "b4") and m.kind == "bloom" for m in mv),
+          "A8 the Bloom's appointments carried through their gates (the tonic's own gate before the marrow) (%r)"
+          % [(m.nid, m.why) for m in mv])
+    none = snap(ws, bl, needs={"bloom": 0.0})
+    check(not [a for a in _apps(none)[0] if a.get("why") == "tonic"], "A8 no tonic while the hive needs no bloom")
+    co = [dev("cons1", "consoler", deck=2), dev("orrery1", "orrery", free=0), dev("shelf1", "shelfward", free=8)]
+    ws = [woman("f1", mind={"fear": 0.8}, deck=2, st="sess", kind="orrery", dev="orrery1"),
+          woman("f2", mind={"fear": 0.3}, deck=2), woman("f3", mind={"fear": 0.9}, deck=2, world=False, body=None)]
+    aps, _ = _apps(snap(ws, co))
+    check(aps == [{"nid": "f1", "kind": "consoler", "why": "frantic", "prio": 1, "after": "orrery1"}],
+          "A8 the Consoler: the frantic in the world near an alcove, after = back to her device; the calm and the unseen "
+          "never (%r)" % aps)
+    ca = [dev("car1", "carousel", free=2), dev("shelf1", "shelfward", free=8)]
+    ws = [woman("g1", ledger={"t": NOW - 4 * GD}), woman("g2", st="new", ledger=None),
+          woman("g3"), woman("g4", ledger={"t": NOW - 6 * GD})]
+    aps, _ = _apps(snap(ws, ca))
+    check([a["nid"] for a in aps] == ["g2", "g4"] and all(a["prio"] == 0 for a in aps),
+          "A8 the Carousel: the newcomer first, then the stalest ledger, as its two cradles allow; a fresh one never "
+          "(%r)" % [a["nid"] for a in aps])
+
+
+@guarded
+def d6_chain():
+    """Audit D6: one woman offered every draw kind back to back as their gates allow - the draw kinds' devices all free
+    and wanted, her body through every gate - is drawn at most once a game day; the draw clock is med.draw_t (every
+    draw kind stamps it; the Spinneret, the Bellows and the Bloom gained the clause their rows lack)."""
+    plan = A.plan_of(MODEL)
+    draws = list(plan.draw_kinds)
+    devs = [dev("dk_%s" % k, k) for k in draws] + [dev("shelf1", "shelfward", free=4)]
+    w = woman("dw", med={"plasma": 0.0, "hb": 0.0, "plt": 0.0, "strain": 0.0, "dose": {"n": 0, "bar": False},
+                         "mob": {}, "draw_t": None},
+              body={"energy": 1.0, "hunger": 0.1, "temp": 36.9, "spo2": 98.0, "hr": 70.0},
+              ledger={"hb": 0.0, "plt": 0.0, "plasma": 0.0, "titre": 0.9, "marrow": 0.9, "t": NOW - GD,
+                      "g": {"nerve": 0.7, "c": 1.0}})
+    t = NOW
+    drawn = []
+    busy = {}
+    c = dict(w)
+    for step in range(40):                           # 40 decisions, 3 game hours apart: five game days
+        dv = [dict(d, free=0) if busy.get(d["kind"], -1e18) > t else d for d in devs]
+        s = snap([c], dv, wants={k: 1.0 for k in draws}, now=t)
+        mv = [m for m in A.allocate(s, t, random.Random(step)) if m.nid == "dw"]
+        m = mv[0] if mv else None
+        if m is not None and m.kind in draws:
+            drawn.append((round((t - NOW) / GH, 1), m.kind))
+            busy[m.kind] = t + GD + 4 * GH           # (that kind's device busy past a day: the next offer another kind)
+            med = dict(c["med"], draw_t=t)           # (the device stamps her draw clock as it draws)
+            c = dict(c, med=med, st="sess", kind=m.kind, dev=m.dest, since=t, end_t=t + 2 * GH, moved_t=t)
+        elif m is not None:
+            c = dict(c, st="hold", kind=m.kind, dev=m.dest, moved_t=t, end_t=None)
+        elif c.get("st") == "sess" and t >= _num0(c.get("end_t")):
+            c = dict(c, st="done")
+        t += 3 * GH
+    gaps = [b[0] - a[0] for a, b in zip(drawn, drawn[1:])]
+    check(len(drawn) >= 3 and all(g >= 24.0 - 1e-6 for g in gaps) and len({k for _, k in drawn}) >= 3,
+          "D6 one woman offered every draw kind (%s) back to back over five game days: %d draws, each at least 24 gh "
+          "after the last (%r)" % (", ".join(draws), len(drawn), drawn))
+    for k in draws:
+        kd = plan.kinds[k]
+        late = dict(w, med=dict(w["med"], draw_t=NOW - 10 * GH))
+        check(A.fit(late, k, snap([late], devs)) == 0.0 and A.DRAW_RULE[0] in [list(x) for x in kd.entry_rule
+                                                                                 if isinstance(x, (list, tuple))],
+              "D6 %s: refused 10 gh after any draw (its gate holds the daily budget's clause)" % k)
+
+
+def _num0(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+@guarded
+def f2_notes():
+    """F2 / 5.11: the hive's notes only lower fit, bar a kind for days, part a pair or send her to rest - never a harsher
+    kind, a longer session or a crown; the record holds 5.11's twelve keys only; the verdict is a fixed phrase."""
+    hive = {"gen": 2, "eco": {"t": NOW, "cantor": _cs0()}, "notes": {}}
+    C.note(hive, "n1", "collude", now=NOW)
+    rec = hive["notes"]["n1"]
+    check(rec.get("collude") == 1 and abs(rec.get("sus_t", 0) - (NOW + 72 * GH)) < 1,
+          "F2 collude: counted, barred from the Lattice 3 game days (sus_t), nothing else (%r)" % rec)
+    lat = [dev("lat1", "lattice"), dev("shelf1", "shelfward", free=4)]
+    w = woman("n1", notes=rec)
+    check(A.fit(w, "lattice", snap([w], lat)) == 0.0, "F2 barred: her Lattice fit is 0 while the bar lasts")
+    later = A.fit(w, "lattice", snap([w], lat, now=NOW + 80 * GH), now=NOW + 80 * GH)
+    fresh = A.fit(woman("n2"), "lattice", snap([woman("n2")], lat, now=NOW + 80 * GH), now=NOW + 80 * GH)
+    check(0.0 < later < fresh, "F2 after the bar her fit is lower, never zero for ever (%.3f < %.3f)" % (later, fresh))
+    for bad in ("crown", "to", "session", "sus_t", "labour"):
+        was = dict(hive["notes"]["n1"])
+        check(C.note(hive, "n1", bad, now=NOW) is None and hive["notes"]["n1"] == was,
+              "F2 a note no answer names (%s) is refused, the record unchanged" % bad)
+    C.note(hive, "n3", "scream", now=NOW)
+    check(hive["eco"]["cantor"]["ask"].get("n3") == "replaced",
+          "F2 a scream: she is replaced at once - to rest (asked 'replaced'), no harsher than the knot")
+    rest = A.plan_of(MODEL).rest_for("ganglion")
+    worse = [r for r in rest if not A.exposure_le(A.plan_of(MODEL).kinds[r].profile,
+                                                  A.plan_of(MODEL).kinds["ganglion"].profile)]
+    check(rest and not worse and not any(A.plan_of(MODEL).kinds[r].crowned for r in rest),
+          "F2 the knot's rest kinds are no harsher and never crowned (%r)" % (rest,))
+    for k in ("strike", "strike", "open", "lie", "flaw", "falter", "escape"):
+        C.note(hive, "n4", k, now=NOW)
+    C.note(hive, "n4", "restless_h", n=2.5, now=NOW)
+    C.note(hive, "n4", "best", kind="orrery", now=NOW)
+    hive["notes"]["n4"]["junk"] = 1
+    C.note(hive, "n4", "lie", now=NOW)
+    keys = set(hive["notes"]["n4"])
+    check(keys <= set(C.NOTE_KEYS) and len(keys) <= 12 and hive["notes"]["n4"]["strike"] == 2,
+          "5.11 the record holds the twelve keys only (junk dropped), counts kept (%r)" % sorted(keys))
+    v = [C.verdict(hive, n) for n in ("n1", "n4", "nobody")]
+    words = " ".join(v).lower()
+    check(v[0].startswith("barred from the reckoning") and "breath masks" in v[1] and v[2] == C.VERDICT_NONE
+          and all(len(x) <= 110 for x in v) and "crown" not in words,
+          "G-18 the verdict: fixed phrases from her notes, the weightiest first (%r)" % v)
+
+
+@guarded
+def a12_live():
+    """A12 on the real registry: a decision over the live kinds (their gen-2 rows) at 60 women and three devices a kind,
+    every weighed woman through her gates, within 3 ms (the median of interleaved rounds' medians)."""
+    plan = A.plan_of(None)
+    r = random.Random(5)
+    devs = []
+    for i, k in enumerate(plan.order):
+        kd = plan.kinds[k]
+        for j in range(3):
+            n = max(1, kd.slots)
+            devs.append({"id": "L%02d_%d" % (i, j), "kind": k, "deck": kd.decks[j % len(kd.decks)], "hall": "hall",
+                         "slots": n, "free": n, "on": True})
+    cands = []
+    for j in range(100):
+        st = "sess" if j >= 60 else r.choice(("done", "hold", "new"))
+        k = r.choice(plan.order) if st in ("sess", "done") else ("berth" if st == "hold" else None)
+        cands.append(woman("L%03d" % j, st=st, kind=k, dev=None, world=j % 3 != 0, deck=r.randint(1, 3), hall="hub",
+                           end_t=NOW + r.uniform(-2, 6) * GH, moved_t=NOW - 20 * GH,
+                           med={"plasma": r.random() * 0.05, "hb": 0.0, "strain": r.random() * 0.2,
+                                "hoarse": r.random() * 0.2, "draw_t": NOW - 60 * GH},
+                           body=None if j % 3 == 0 else {"energy": 0.9, "hunger": 0.2, "temp": 36.9}))
+    s = {"now": NOW, "doctrine": "harvest", "size": "large", "cands": cands, "devices": devs,
+         "wants": {k: 0.6 + 0.4 * r.random() for k in plan.order}, "movers": {"world": 12, "calls": 6, "bg": 6},
+         "care_critical": {"water": True, "debt:gel": True}}
+    A.allocate(s, NOW, random.Random(0))
+    meds = []
+    nmv = []
+    for rnd in range(7):
+        cpu = []
+        for rep in range(30):
+            c0 = time.process_time()
+            mv = A.allocate(s, NOW, random.Random(rep))
+            cpu.append((time.process_time() - c0) * 1000.0)
+            nmv.append(len(mv))
+        meds.append(statistics.median(cpu))
+    med = statistics.median(meds)
+    check(med <= A12_MS and statistics.median(nmv) >= 6,
+          "A12 on the real registry (%d live kinds, 60 women weighed, %d moves a decision): %.3f ms <= %.1f ms "
+          "(round medians %s)" % (len(plan.order), statistics.median(nmv), med, A12_MS,
+                                  ", ".join("%.3f" % m for m in meds)))
+
+
+# ====================================================================== WP-22: the Cantor v2 in a stand-in hive (world)
+_HS = []
+
+
+def _hs():
+    if not _HS:
+        sys.path.insert(0, os.path.join(ROOT, "tests"))
+        import hollowstand as HS
+        _HS.append(HS)
+    return _HS[0]
+
+
+def live_kind(key, **row):
+    """A stand-in kind made live in the registry for this process (the Cantor reads the live rows): its row, its
+    Kind, and its key appended to the block order; forget_live() puts everything back."""
+    HS = _hs()
+    HS.standin_kind(key, **row)
+    K.SPECS[key]["live"] = True
+    if key not in K.BLOCK_ORDER:
+        K.BLOCK_ORDER = K.BLOCK_ORDER + (key,)
+        K._INDEX[key] = len(K.BLOCK_ORDER) - 1
+    return K.SPECS[key]
+
+
+def forget_live(key):
+    HS = _hs()
+    if key in K.BLOCK_ORDER:
+        K.BLOCK_ORDER = tuple(k for k in K.BLOCK_ORDER if k != key)
+        K._INDEX.pop(key, None)
+    HS.forget_kind(key)
+
+
+HEART_ROW = dict(makes={"flow": 0.7, "temper": 0.2}, slots=1, holds=True, capacity=True, deck=(2,),
+                 session={"kind": "appointment", "cap_h": 12.0, "min_h": 2.0},
+                 entry=[["med.strain", "<", 0.25], ["body.energy", ">", 0.7], ["body.hunger", "<", 0.4],
+                        ["body.temp", ">=", 36.3], ["held_h", ">=", 48]],
+                 body={"fed": True, "warmth": 1.0, "exertion": 0.02, "temp_band": (35.9, 37.7), "touches": (),
+                       "stasis": False, "conscious_floor": 0.0, "posture": "seated"})
+
+
+def _world(n=12, kinds=("berth", "frame", "cradle", "cocoon", "loom", "organ", "memory", "echo")):
+    HS = _hs()
+    H = HS.stand_h()
+    hive = HS.v2_hive(H, kinds=kinds)
+    ids = HS.fill(H, hive, n, kinds=("berth",))
+    _unit(H, hive, "uC", "cantor")                  # (a living Cantor: no Keeper is taken up into the chord)
+    hive["cantor"] = "uC"
+    H.inside = lambda hv, pos, pad=0.0: True        # (the stand-in's manager lacks the world's extent test)
+    return HS, H, hive, ids
+
+
+def _free_place(H, hive, kind):
+    """(a device of the kind with a free slot, the slot) - the lowest id first."""
+    for d in sorted(H.devices.devices_of(hive, kind), key=lambda d: d["id"]):
+        s = H.devices.free_slot(d)
+        if s is not None:
+            return d, s
+    return None, None
+
+
+def _unit(H, hive, uid, caste, world=False):
+    from sentient.life.npc import make_npc, NPC
+    d = make_npc(random.Random(hash(uid) & 0xffff), uid, None, None, sex="f", age=30.0)
+    d["hollow"] = {"caste": caste, "task": {"k": "idle"}}
+    H.s.npcs.index[uid] = {"id": uid, "alive": True, "hcaste": caste, "sex": "f", "age": 30.0,
+                           "pos": [hive["x"] + 0.5, hive["y"] + 1.0, hive["z"] + 0.5]}
+    H.s.npcs._write(d)
+    hive.setdefault("units", []).append(uid)
+    if world:
+        n = NPC(d)
+        H.s.npcs.active[uid] = n
+        return n
+    return None
+
+
+def _decide(C_, H, hive, dt=30.0):
+    H.s.clock.t += dt
+    return C_.decide(H, hive, H.now(), False)
+
+
+@guarded
+def w_dispatch_moves():
+    """decide dispatches on the generator (a v1 hive and a factory hive without its ledger keep v1's decisions); out of
+    the world the v2 moves are pending moves through the background (background.move: an ETA from her legs, the slot
+    reserved, no instant put), never more a decision than background.io_moves; decisions per unit of time."""
+    from sentient.hollow import background as BG, economy as ECO
+    HS, H, hive, ids = _world(12)
+    H1 = HS.stand_h()
+    v1 = HS.v1_hive(H1)
+    C.decide(H1, v1, H1.now(), False)
+    check("eco" not in v1 and not C._v2(v1), "dispatch: a v1 hive keeps the v1 Cantor (no ledger, no v2 record)")
+    bare = dict(hive, eco=None)
+    check(not C._v2(bare) and C._v2(hive), "dispatch: a factory hive without its ledger is not decided by the v2 path")
+    hive["eco"]["stock"]["gems"] = 0.0                   # (the frames wanted: gems short)
+    hive["eco"]["stock"]["geodes"] = 0.0
+    before = {nid: (H.s.npcs.index[nid].get("taken") or {}).get("dev") for nid in ids}
+    budget = BG.io_moves(H, hive)
+    snap = _decide(C, H, hive)
+    pend = [m for m in hive.get("moves") or () if isinstance(m, dict)]
+    still = all((H.s.npcs.index[m["id"]].get("taken") or {}).get("dev") == before.get(m["id"]) for m in pend)
+    check(snap is not None and pend and len(pend) <= budget and still
+          and all(m.get("eta", 0) > H.now() and m.get("why", "").startswith("need:") for m in pend),
+          "out of the world: %d pending moves (budget %d = background.io_moves), each with an ETA from her legs, "
+          "every woman still in her old place - never an instant put (%r)"
+          % (len(pend), budget, [(m["id"], m["to"], round(m["eta"] - H.now(), 1)) for m in pend][:3]))
+    res = [m for m in pend if any(BG.reserved(H.devices.get(m["to"])[1], i) == m["id"]
+                                  for i in range(len(H.devices.get(m["to"])[1]["occ"])))]
+    check(len(res) == len(pend), "out of the world: each pending move's slot reserved for her (%d of %d)"
+          % (len(res), len(pend)))
+    for _ in range(12):
+        H.s.clock.t += 20.0
+        from sentient.hollow import beat2
+        beat2.run(H, hive, 20.0, H.now())
+    landed = [nid for nid in ids if (H.s.npcs.index[nid].get("taken") or {}).get("dev") != before.get(nid)]
+    check(landed, "the pending moves land at the beats after their ETAs (%d women moved)" % len(landed))
+    # decisions per unit of time: a far hive's 40 s decision rolls 40 s worth (the same chance a game hour)
+    ok = all(abs((1 - C._rate_p(0.015, dt)) ** (3000.0 / dt) - (1 - 0.015) ** (3000.0 / 30.0)) < 1e-12
+             for dt in (30.0, 40.0, 120.0))
+    check(ok, "decisions per unit of time: a rate rolled at 30, 40 or 120 s decisions gives the same chance a game hour")
+
+
+@guarded
+def w_heart():
+    """A8 in the world: a heart cut down without a handover -> heart_stop (every unit in the world freezes 3 s, the
+    Cantor's decisions x1.2 slower for 1 gh, the Heart at flow 0.1 until a new heart beats) and a new heart at the next
+    decision through the full gate; a handover -> the Heart idles at 0.25 for 60 s, no stop."""
+    HS = _hs()
+    live_kind("sx_heart", **HEART_ROW)
+    try:
+        HS_, H, hive, ids = _world(6, kinds=("berth", "cradle", "organ"))
+        hd = HS.device(H, hive, "sx_heart", deck=2)
+        o = HS.woman(H, "hO", seed=11)
+        nw = HS.woman(H, "hN", seed=12)
+        HS.hold_in(H, hive, hd, o, 0)
+        bd, slot = _free_place(H, hive, "berth")
+        HS.hold_in(H, hive, bd, nw, slot)
+        for nid in ("hO", "hN"):
+            hive["ledger"][nid] = {"t": H.now() - 100.0, "g": {"nerve": 0.8, "c": 1.0}}
+        u = _unit(H, hive, "uK", "keeper", world=True)
+        _decide(C, H, hive)
+        cs = hive["eco"]["cantor"]
+        check(cs["heart"].get(hd["id"], {}).get("occ") == "hO", "the Heart's occupant seen (%r)" % cs["heart"])
+        hd["occ"][0] = None                              # (cut down: the player's release, no handover)
+        o.d.pop("ahold", None)
+        H.s.npcs.active.pop("hO", None)
+        t_stop = H.now() + 30.0
+        _decide(C, H, hive)
+        h = cs["heart"][hd["id"]]
+        rt = __import__("sentient.hollow.alien_actions", fromlist=["rt_of"]).rt_of(u)
+        br = H.s.npcs.brains.get("uK")
+        check(abs(h.get("stop_t", 0) - t_stop) < 1e-6
+              and abs(hive["eco"].get("stumble_t", 0) - (t_stop + C.STUMBLE_H * GH)) < 1e-6
+              and abs(rt.get("freeze_t", 0) - (t_stop + C.FREEZE_S)) < 1e-6,
+              "A8 heart_stop: stop_t, the stumble for 1 gh, every unit in the world frozen 3 s (%r, %r)"
+              % (h, rt.get("freeze_t")))
+        check(C.heart_flow(hive, hd, H.now()) == C.STOP_FLOW, "A8 heart_stop: the Heart idles at flow 0.1")
+        ords = [x for x in hive.get("orders") or () if x.get("to") == hd["id"]]
+        check([(x["id"], x["prio"], x["why"]) for x in ords] == [("hN", 3, "heart")],
+              "A8 a new heart at the next decision, through the full gate (an order for a Keeper, prio 3) (%r)" % ords)
+        # the stumble: decisions x1.2 slower for 1 gh (asked every clock second, as beat2 asks a near hive)
+        times = []
+        last = cs["t"]
+        for i in range(int(4 * GH)):
+            H.s.clock.t += 1.0
+            C.decide(H, hive, H.now(), False)
+            if cs["t"] != last:
+                times.append(cs["t"])
+                last = cs["t"]
+        gaps = [round(b - a, 1) for a, b in zip([t_stop] + times, times)]
+        early = [g for g, t in zip(gaps, times) if t <= t_stop + C.STUMBLE_H * GH]
+        late = [g for g, t in zip(gaps, times) if t > t_stop + C.STUMBLE_H * GH + 36.0]
+        print("     the decisions after the stop (clock s after it): %s" % [round(t - t_stop, 1) for t in times][:8])
+        check(early and all(35.0 <= g <= 37.0 for g in early) and late and all(29.0 <= g <= 31.0 for g in late),
+              "A8 the stumble: decisions every ~36 s for the hour after the stop, every 30 s after (%r / %r)"
+              % (early[:4], late[:4]))
+        # the new heart beats: the stop ends
+        hd["occ"][0] = "hN"
+        _decide(C, H, hive)
+        check(C.heart_flow(hive, hd, H.now()) is None and "stop_t" not in cs["heart"][hd["id"]],
+              "A8 a new heart beats: her own flow, the stop over")
+        # a handover: the outgoing woman's release arranged, the heart empty a moment - idle 0.25 for 60 s, no stop
+        cs["heart"][hd["id"]]["released"] = H.now()
+        hd["occ"][0] = None
+        stumble0 = hive["eco"].get("stumble_t")
+        _decide(C, H, hive)
+        t0 = cs["heart"][hd["id"]].get("handover_t")
+        check(t0 is not None and C.heart_flow(hive, hd, t0 + 30.0) == C.IDLE_FLOW
+              and C.heart_flow(hive, hd, t0 + 61.0) == C.STOP_FLOW and hive["eco"].get("stumble_t") == stumble0
+              and "stop_t" not in cs["heart"][hd["id"]],
+              "A8 a handover: the Heart idles at 0.25 for 60 s (then 0.1 until the new heart), no stop, no stumble")
+    finally:
+        forget_live("sx_heart")
+
+
+@guarded
+def w_orders():
+    """A9 orders v2: a higher prio replaces a lower one (v1 kept the first), a higher one standing refuses; fb from her
+    exit (a drained woman never led onto a frame); after and call ride on the order; stale after a day, or 2 gh at
+    prio >= 2 - unless a Keeper is on it."""
+    HS, H, hive, ids = _world(4)
+    _unit(H, hive, "uK", "keeper", world=True)
+    o1 = C.order(hive, {"id": "w0", "to": "x", "why": "need:frame", "t": H.now(), "prio": 1})
+    o2 = C.order(hive, {"id": "w0", "to": "y", "why": "drained", "t": H.now(), "prio": 2})
+    o3 = C.order(hive, {"id": "w0", "to": "z", "why": "need:cocoon", "t": H.now(), "prio": 1})
+    mine = [x for x in hive["orders"] if x.get("id") == "w0"]
+    check(isinstance(o2, dict) and o3 == "an order stands" and [x["to"] for x in mine] == ["y"],
+          "A9 prio replace: a prio-2 order replaces the prio-1, a prio-1 after it is refused (%r)" % mine)
+    # a drained woman in a frame, in the world: led to recovery - its fb never names the frame
+    fr = sorted(H.devices.devices_of(hive, "frame"), key=lambda d: d["id"])[0]
+    w = HS.woman(H, "wd", seed=5, med={"plasma": 0.7})
+    HS.hold_in(H, hive, fr, w, 0)
+    hive["orders"] = []
+    _decide(C, H, hive)
+    od = [x for x in hive["orders"] if x.get("id") == "wd"]
+    to_kind = H.devices.get(od[0]["to"])[1]["kind"] if od else None
+    check(od and to_kind in A.plan_of(None).recovery and "frame" not in (od[0].get("fb") or ())
+          and od[0]["why"] == "drained" and od[0]["prio"] == 2,
+          "A9 fb: a drained woman ordered to recovery (%s), her fb %r never a frame" % (to_kind, od and od[0].get("fb")))
+    # after and call ride on the order (a prep seat's next device; a hushed woman with a learned call)
+    cs = hive["eco"]["cantor"]
+    berth, bslot = _free_place(H, hive, "berth")
+    w2 = HS.woman(H, "wc", seed=6, med={"hush": 0.5, "calls": {"bell": 1}})
+    HS.hold_in(H, hive, berth, w2, bslot)
+    s = C.snapshot(H, hive, H.now(), cs)
+    c = next(x for x in s["cands"] if x["nid"] == "wc")
+    s["appointments"] = [{"nid": "wc", "kind": "berth", "why": "prep", "after": fr["id"]}]
+    mv = A.Move("wc", berth["id"], "berth", "prep", 2, (), "calls", None)
+    C._carry_out(H, hive, cs, s, [mv], H.now())
+    oc = [x for x in hive["orders"] if x.get("id") == "wc"]
+    check(oc and oc[0].get("after") == fr["id"] and oc[0].get("call") and cs["after"].get("wc", {}).get("dev") == fr["id"]
+          and c.get("call"),
+          "A9 after and call ride on the order (%r)" % oc)
+    # staleness
+    now = H.now()
+    hive["orders"] = [{"id": "wd", "to": "q", "why": "need:frame", "t": now - 25 * GH, "prio": 1},
+                      {"id": "wc", "to": "q", "why": "drained", "t": now - 2.5 * GH, "prio": 2},
+                      {"id": "w0", "to": "q", "why": "drained", "t": now - 2.5 * GH, "prio": 2, "by": "uK",
+                       "bt": now - 10.0},
+                      {"id": "w1", "to": "q", "why": "need:frame", "t": now - 3 * GH, "prio": 1}]
+    C._orders_v2(H, hive, cs, now)
+    check(sorted(x["id"] for x in hive["orders"]) == ["w0", "w1"],
+          "A9 stale: a day for a need, 2 gh at prio >= 2, a Keeper on it keeps it (%r)"
+          % sorted(x["id"] for x in hive["orders"]))
+
+
+@guarded
+def w_capsule_f3():
+    """Audit F3: a woman docked in a capsule (a transit kind) has her decision re-opened at 1 gh - asked done, her
+    standing order dropped - and not before."""
+    HS = _hs()
+    live_kind("sx_cap", slots=1, holds=True, capacity=False, deck=(1,), session={"kind": "transit"},
+              makes={}, body={"fed": True, "warmth": 0.9, "exertion": 0.02, "temp_band": (35.9, 37.7),
+                              "touches": (), "stasis": False, "conscious_floor": 0.0, "posture": "seated"})
+    try:
+        HS_, H, hive, ids = _world(4, kinds=("berth", "cradle"))
+        _unit(H, hive, "uK", "keeper", world=True)
+        cap = HS.device(H, hive, "sx_cap", deck=1)
+        w = HS.woman(H, "wq", seed=7)
+        HS.hold_in(H, hive, cap, w, 0)
+        w.d["ahold"]["t"] = round(H.now() - 0.9 * GH, 1)
+        cs = C._cs(hive)
+        s = C.snapshot(H, hive, H.now(), cs)
+        c = next(x for x in s["cands"] if x["nid"] == "wq")
+        hive["orders"] = [{"id": "wq", "to": "elsewhere", "why": "transit", "t": H.now() - 0.5 * GH, "prio": 2}]
+        C._orders_v2(H, hive, cs, H.now())
+        early = (c.get("ask"), len(hive["orders"]))
+        w.d["ahold"]["t"] = round(H.now() - 1.1 * GH, 1)
+        s = C.snapshot(H, hive, H.now(), cs)
+        c = next(x for x in s["cands"] if x["nid"] == "wq")
+        C._orders_v2(H, hive, cs, H.now())
+        check(early == (None, 1) and c.get("ask") == "done" and not hive["orders"],
+              "F3 a docked capsule's wait re-opens the decision at 1 gh (asked done, the order dropped) - not at 0.9 gh "
+              "(%r -> %r)" % (early, c.get("ask")))
+        hive["orders"] = []
+        H.s.clock.t += 30.0
+        C.decide(H, hive, H.now(), False)
+        od = [x for x in hive.get("orders") or () if x.get("id") == "wq"]
+        check(od and H.devices.get(od[0]["to"])[1]["kind"] != "sx_cap",
+              "F3 re-decided: she is ordered out of the capsule (%r)" % od)
+    finally:
+        forget_live("sx_cap")
+
+
+class _Ships:
+    def __init__(self):
+        self.launched = []
+
+    def launch(self, hive, spec):
+        self.launched.append(spec)
+        return {"id": "ship%d" % len(self.launched)}
+
+    def alive(self, sid):
+        return True
+
+
+@guarded
+def w_missions():
+    """A10 missions v2: the takings gap from the fill (x0.7 short rosters, + a day for an old care debt); a dose at
+    departure, the wait for the press, the undosed rule (blighted home); a launch planned at noon spends 0.6 charge at
+    dusk (none without it); a false sum fails the next mission; a lure's bait leaves the hoard with its identity."""
+    from sentient.hollow import economy as ECO, logistics as LOGI
+    HS, H, hive, ids = _world(6, kinds=("berth", "cradle", "organ"))
+    cs = C._cs(hive)
+    rng = random.Random(3)
+    H.capacity_of = lambda hv: 20
+    g0 = [C._take_gap(H, hive, cs, H.now(), random.Random(9)) for _ in range(1)][0]
+    H.capacity_of = lambda hv: 6
+    g1 = C._take_gap(H, hive, cs, H.now(), random.Random(9))
+    cs["short_t"] = H.now() - 25 * GH
+    g2 = C._take_gap(H, hive, cs, H.now(), random.Random(9))
+    cs.pop("short_t", None)
+    hive["eco"]["debt"]["gel"] = 2.0
+    hive["eco"]["debt_t"]["gel"] = H.now() - 26 * GH
+    g3 = C._take_gap(H, hive, cs, H.now(), random.Random(9))
+    hive["eco"]["debt"].pop("gel")
+    f0 = max(0.3, min(1.5, 6 / (0.7 * 20)))
+    f1 = max(0.3, min(1.5, 6 / (0.7 * 6)))
+    check(abs(g1 / g0 - (0.5 + 0.5 * f1) / (0.5 + 0.5 * f0)) < 1e-9 and abs(g2 - 0.7 * g1) < 1e-6
+          and abs(g3 - (g1 + GD)) < 1e-6,
+          "A10 the takings gap: x (0.5 + 0.5 fill) (%.0f -> %.0f s), x0.7 with a roster short a day, + a day for a care "
+          "debt older than a day" % (g0, g1))
+    # a dose at departure
+    _unit(H, hive, "uR", "reaper")
+    hive["known"] = {"t1": {"x": hive["x"] + 300, "z": hive["z"], "y": 60}}
+    hive["eco"]["stock"]["serum"] = 2.0
+    m = C._launch_v2(H, hive, "raid", "uR", "t1", rng, H.now())
+    check(m["state"] == "out" and m.get("dosed") is True and abs(ECO.stock_of(hive, "serum") - 1.0) < 1e-9
+          and hive["eco"]["stats"].get("dosed") == 1,
+          "A10 a unit leaves with a dose (serum 2 -> 1, stats.dosed 1) (%r)" % {k: m.get(k) for k in ("state", "dosed")})
+    hive["missions"] = []
+    # no serum, a full hive: it waits for the press; the serum comes - it leaves dosed
+    hive["eco"]["stock"]["serum"] = 0.0
+    H.capacity_of = lambda hv: 6
+    _unit(H, hive, "uR2", "reaper")
+    m2 = C._launch_v2(H, hive, "raid", "uR2", "t1", rng, H.now())
+    waited = m2["state"]
+    need = ECO.needs(H, hive)
+    nv = C.needs_of(H, hive, H.now())
+    hive["eco"]["stock"]["serum"] = 1.5
+    C._missions_v2(H, hive, cs, H.now() + 30.0, rng, 30.0)
+    check(waited == "wait" and nv.get("serum", 0) >= 0.6 and m2["state"] == "out" and m2.get("dosed") is True,
+          "A10 no dose and a need under 0.6: it waits for the press (the serum need raised %.2f), then leaves dosed"
+          % nv.get("serum", 0))
+    # an empty hive (need >= 0.6): undosed, home blighted - mends x0.5
+    hive["missions"] = []
+    hive["eco"]["stock"]["serum"] = 0.0
+    H.capacity_of = lambda hv: 100
+    _unit(H, hive, "uR3", "reaper")
+    m3 = C._launch_v2(H, hive, "raid", "uR3", "t1", rng, H.now())
+    C._home_v2(H, hive, "uR3", m3)
+    rec = H.s.npcs.records["uR3"]
+    bl = (rec.get("hollow") or {}).get("blight")
+    check(m3["state"] == "out" and m3.get("dosed") is False and bl and abs(bl["until"] - (H.now() + 24 * GH)) < 1
+          and abs(C.mend_rate(hive, rec) / C.mend_rate(hive, {}) - 0.5) < 1e-9,
+          "A10 the undosed rule: a great need sends it without a dose; home blighted a game day, mending x0.5 (%r)" % bl)
+    # the launch: planned at noon for dusk, 0.6 charge spent; without the charge no launch tonight
+    H.ships = _Ships()
+    _unit(H, hive, "uP", "pilot")
+    hive["reach"] = 0.6
+    hive["missions"] = []
+    day0 = (int((H.now() / GH + A.DAY0_H) // 24) + 1) * 24 - A.DAY0_H
+    H.s.clock.t = (day0 + 12.2) * GH
+    C._launch_plan(H, hive, cs, H.now())
+    plan = hive["eco"]["missions_v2"].get("launch_plan")
+    lv = C.levels_of(H, hive, H.now(), [])
+    hive["eco"]["line"]["charge"] = 0.7
+    H.s.clock.t = plan["t"] + 1.0 if plan else H.s.clock.t
+    m4 = C._launch_plan(H, hive, cs, H.now())
+    ch = ECO.level(hive, "charge")
+    check(plan and abs(A.hive_hour(plan["t"]) - C.LAUNCH_DUSK_H) < 0.01 and lv.get("launch_h") is not None
+          and m4 is not None and abs(ch - 0.1) < 1e-6 and len(H.ships.launched) == 1,
+          "A10 a launch planned at noon for dusk (launch_h %.1f in the needs), spending 0.6 of the spire's 0.7 (%.2f "
+          "left)" % (lv.get("launch_h") or -1, ch))
+    hive["eco"]["line"]["charge"] = 0.5
+    cs.pop("plan_day", None)
+    H.s.clock.t = (day0 + 36.2) * GH
+    C._launch_plan(H, hive, cs, H.now())
+    plan2 = hive["eco"]["missions_v2"].get("launch_plan")
+    H.s.clock.t = plan2["t"] + 1.0 if plan2 else H.s.clock.t
+    m5 = C._launch_plan(H, hive, cs, H.now())
+    check(plan2 and m5 is None and len(H.ships.launched) == 1 and abs(ECO.level(hive, "charge") - 0.5) < 1e-6,
+          "A10 charge 0.5 at dusk: no launch tonight, nothing spent")
+    # a false sum fails the next mission: the raid takes nobody, comes home empty; the flag spent
+    hive["missions"] = []
+    hive["eco"]["missions_v2"]["false_sum"] = True
+    _unit(H, hive, "uR4", "reaper")
+    hive["eco"]["stock"]["serum"] = 5.0
+    m6 = C._launch_v2(H, hive, "raid", "uR4", "t1", rng, H.now())
+    town = {"id": "t1", "x": hive["x"] + 300, "z": hive["z"], "r": 40, "name": "T"}
+    H.town = lambda tid: town if tid == "t1" else None
+    H.s.clock.hour = 23
+    victim = HS.woman(H, "vv", seed=31)
+    H.s.npcs.index["vv"].update({"pos": [town["x"], 60, town["z"]], "loc": {"kind": "street"}})
+    H.s.npcs.by_town = {"t1": ["vv"]}
+    took = []
+    H.abduct_record = lambda hv, nid, how, by: took.append(nid) or True
+    m6["state"] = "work"
+    m6["work_t"] = H.now()
+    for _ in range(20):
+        C._advance_one(H, hive, m6, 2 * GD, H.now())
+    m7 = dict(m6, id="m_true", false=False, state="work", cargo=[])
+    for _ in range(5):
+        if not took:
+            C._advance_one(H, hive, m7, 2 * GD, H.now())
+    check(m6.get("false") is True and "false_sum" not in hive["eco"]["missions_v2"] and took == ["vv"]
+          and not m6.get("cargo"),
+          "A10 a false sum: the next raid takes nobody (the same raid without it took %r), the flag spent" % took)
+    # a lure's bait leaves the hoard with its identity, 2-6 coins spent; no bait: no lure
+    hive["missions"] = []
+    _unit(H, hive, "uM", "mask")
+    hive["money"] = 10.0
+    LOGI.hoard_add(hive, [{"k": "ring_gold", "n": 1, "name": "Ilsa's ring"}], why="haul")
+    LOGI.hoard_route(hive, 99)
+    m8 = C._launch_v2(H, hive, "lure", "uM", "t1", random.Random(4), H.now())
+    bait = (m8 or {}).get("bait") or []
+    check(m8 is not None and bait and bait[0].get("k") == "ring_gold" and bait[0].get("name") == "Ilsa's ring"
+          and 2 <= 10.0 - hive["money"] <= 6,
+          "A10 a lure takes its bait out of the hoard with its identity (%r) and spends %.0f coins"
+          % (bait, 10.0 - hive["money"]))
+    hive["missions"] = []
+    hive["eco"]["stock"]["gems"] = 0.0
+    m9 = C._launch_v2(H, hive, "lure", "uM", "t1", random.Random(5), H.now())
+    check(m9 is None, "A10 no bait in the hoard: no lure")
+
+
+@guarded
+def w_mend_f16():
+    """F1(6), PD-2's default: wounded units mend x1.6 with ichor above its reserve, x1.0 when it is short (x0.5
+    blighted; the deck's heat); a v1 hive mends as ever; the ichor target and need never rise with wounds."""
+    from sentient.hollow import economy as ECO
+    HS, H, hive, ids = _world(4, kinds=("berth", "cradle"))
+    live_kind("sx_ichor", slots=1, holds=True, capacity=True, deck=(2,), makes={"ichor": 35.0},
+              session={"kind": "session", "cap_h": 8.0}, body=dict(HEART_ROW["body"]))
+    HS.device(H, hive, "sx_ichor", deck=2)
+    hive["eco"]["stock"]["ichor"] = 300.0
+    hive["eco"]["line"]["heat"] = [1.0, 1.0, 1.0]
+    fast = C.mend_rate(hive, {"deck": 1})
+    hive["eco"]["stock"]["ichor"] = 2.0
+    slow = C.mend_rate(hive, {"deck": 1})
+    v1 = C.mend_rate(HS.v1_hive(HS.stand_h()), {})
+    check(abs(fast - 1.6) < 1e-9 and abs(slow - 1.0) < 1e-9 and v1 == 1.0,
+          "F1(6) mending x1.6 with ichor, x1.0 when it is short; a v1 hive 1.0 (%.2f / %.2f / %.2f)" % (fast, slow, v1))
+    hive["eco"]["stock"]["ichor"] = 40.0                 # (short of its target: a need the wounds could raise)
+    occ = ECO.occupancy(H, hive)
+    t0 = ECO._targets(hive, occ).get("ichor")
+    n0 = ECO.needs(H, hive).get("ichor")
+    v0 = C.needs_of(H, hive, H.now()).get("ichor")
+    for i in range(6):
+        u = _unit(H, hive, "uW%d" % i, "sentinel", world=True)
+        for p in u.body.parts.values():
+            p["hp"] = p["max"] * 0.1
+    t1 = ECO._targets(hive, ECO.occupancy(H, hive)).get("ichor")
+    n1 = ECO.needs(H, hive).get("ichor")
+    v1n = C.needs_of(H, hive, H.now()).get("ichor")
+    forget_live("sx_ichor")
+    check(n0 is not None and n0 > 0 and t0 == t1 and n0 == n1 and v0 == v1n,
+          "F1(6) six gravely wounded units: the ichor target (%r -> %r) and need (%r -> %r, the Cantor's %r -> %r) "
+          "unchanged - no combat link to the women" % (t0, t1, n0, n1, v0, v1n))
+
+
+@guarded
+def w_draw_clock():
+    """Audit D6 in the hive: the Cantor's own record of the draw session it put her in counts as her draw clock when
+    the device did not stamp med.draw_t - the frame refuses her for 24 gh."""
+    HS, H, hive, ids = _world(4)
+    cs = C._cs(hive)
+    nid = ids[0]
+    cs["mv"][nid] = [round(H.now() - 5 * GH, 1), "frame"]
+    s = C.snapshot(H, hive, H.now(), cs)
+    c = next(x for x in s["cands"] if x["nid"] == nid)
+    free = dict(c, med=dict(c["med"], draw_t=None))
+    s2 = dict(s, cands=[x for x in s["cands"] if x["nid"] != nid])
+    check(abs(c["med"].get("draw_t", 0) - (H.now() - 5 * GH)) < 1 and A.fit(c, "frame", s) == 0.0
+          and A.fit(free, "frame", s2) > 0.0,
+          "D6 the Cantor's record of her last draw session is her draw clock (5 gh ago): the frame refuses her (and "
+          "takes her without it: fit %.3f)" % A.fit(free, "frame", s2))
+
+
 def main():
     args = [a for a in sys.argv[1:]]
     pure = "--pure" in args
@@ -1501,12 +2315,30 @@ def main():
     determinism()
     view_movers()
     junk(seed)
+    a8_heart()
+    a8_pairs()
+    a8_courses()
+    d6_chain()
+    f2_notes()
     if os.environ.get("A12_SKIP"):
         print("skip A12 (A12_SKIP is set: the mutation runner's scratch runs only, never an acceptance run)")
     else:
         a12_cost()
+        a12_live()
     dt = time.time() - t0
-    check(dt < 3.0, "the suite runs in under 3 s (%.2f s)" % dt)
+    check(dt < 3.0, "the pure sections run in under 3 s (%.2f s)" % dt)
+    if not pure:
+        t1 = time.time()
+        w_dispatch_moves()
+        w_heart()
+        w_orders()
+        w_capsule_f3()
+        w_missions()
+        w_mend_f16()
+        w_draw_clock()
+        dw = time.time() - t1
+        check(dw < 10.0, "the stand-in hive sections run in under 10 s (%.2f s)" % dw)
+        dt = time.time() - t0
     print("\n%d failure(s)  (%.1f s)" % (len(FAILS), dt))
     return 1 if FAILS else 0
 

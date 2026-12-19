@@ -731,7 +731,7 @@ UNDOSED_NEED = 0.6              # ... unless the mission's need is at least this
 BLIGHT_H = 24.0                 # blighted for a game day (mends x0.5, decisions x1.2 slower; 2.3)
 TOWNDUST = 0.5                  # a unit home from a town brings this much towndust
 RAID_FOOD = (2, 4)              # a raid's carts: food items into the hoard
-RAID_FOOD_KEYS = ("bread", "apple", "cheese", "carrot", "potato", "meat_cooked", "fish_cooked")
+RAID_FOOD_KEYS = ("bread", "rye_bread", "cheddar", "cooked_beef", "cooked_pork", "porridge", "meat_pie")
 MEND_FAST, MEND_SLOW = 1.6, 1.0     # 2.3: a wounded unit mends x1.6 with ichor, x1.0 when it is short
 MEND_ICHOR = 10.0               # ichor a mend-hour (x2 blighted)
 MEND_BLIGHT = 0.5
@@ -976,7 +976,7 @@ def _cand(H, hive, cs, plan, nid, sm, where, pen, now, roster_of, standing, grou
          if world else None, "ah": ah, "ledger": (hive.get("ledger") or {}).get(nid),
          "notes": (hive.get("notes") or {}).get(nid), "skills": (n.d.get("skills") if world else sm.get("skills")),
          "town": tk.get("town") or sm.get("town"), "world": world,
-         "held_h": max(0.0, (now - taken_t) / GAME_HOUR), "moved_t": mv_t if mv_t is not None else taken_t,
+         "held_h": max(0.0, (now - taken_t) / GAME_HOUR), "moved_t": mv_t,      # (the Cantor's own moves only)
          "ties": ((sm.get("soc") or {}).get("ties") if isinstance(sm.get("soc"), dict) else None),
          "kin": [k for k in (sm.get("kin_held") or ()) if isinstance(k, str)]}
     hush = _fnum(med.get("hush"), 0.0)
@@ -1002,7 +1002,10 @@ def _cand(H, hive, cs, plan, nid, sm, where, pen, now, roster_of, standing, grou
                   "st": "new" if not isinstance(c["ledger"], dict) else "pen"})
     ask = cs["ask"].get(nid)
     if isinstance(ask, str) and ask:
-        c["ask"] = ask
+        if ask in ("replaced", "parted") and (kd is None or kind in plan.rest or kd.skind == "hold"):
+            cs["ask"].pop(nid, None)                    # (she rests already: the answer is spent, no shuffle)
+        else:
+            c["ask"] = ask
     fl = sm.get("failing")
     if fl:
         v = fl.get("v") if isinstance(fl, dict) else (fl if isinstance(fl, str) else None)
@@ -1267,6 +1270,10 @@ def _plan_hearts(D, snap, cs, now):
         if not due:
             continue
         nxt = D.by_nid.get(h.get("next"))
+        if nxt is not None and nxt.get("appt") and _fnum(h.get("prepped")) is not None \
+                and now - h["prepped"] < STALE_PRIO_H * GAME_HOUR and not nxt.get("failing"):
+            used.add(nxt.get("nid"))
+            continue                                    # (on her way to the prep seat: the handover waits for her)
         if nxt is None or not _heart_pick_ok(D, nxt):
             pool = [c for c in D.women if c.get("nid") not in used and c is not cur and _ready(D, c)
                     and c.get("kind") not in plan.hearts and A.heart_ok(c, D=D)]
@@ -1602,6 +1609,8 @@ def _carry_out(H, hive, cs, snap, moves, now):
                 t = _fnum(got.get("eta"), now) if isinstance(got, dict) else now
                 cs["mv"][nid] = [round(t, 1), m.kind]
                 cs["ask"].pop(nid, None)
+                if m.why == "handover" and c.get("dev") is not None and c.get("dev") in cs["heart"]:
+                    cs["heart"][c["dev"]]["released"] = round(now, 1)     # (a handover: the empty heart is no stop)
                 if ap.get("after"):
                     cs["after"][nid] = {"dev": ap["after"], "why": "after", "t": round(now, 1)}
                 moved.add(nid)
@@ -1616,7 +1625,24 @@ def _orders_v2(H, hive, cs, now):
     decision); dropped for a woman dead, gone or no longer the hive's; for a woman who left the world the background
     adopts them as pending moves (background.adopt, at the beat).  F3: a woman docked in a capsule (a transit kind)
     past 1 gh has her decision re-opened (snapshot: asked "done")."""
+    from . import alloc as A
     mgr = H.s.npcs
+    plan = A.plan_of(None)
+    docked = set()
+    for dev in (hive.get("devices") or {}).values():
+        kd = plan.kinds.get(dev.get("kind"))
+        if kd is None or kd.skind != "transit":
+            continue
+        for slot, w in enumerate(dev.get("occ") or ()):
+            if not w:
+                continue
+            n = mgr.active.get(w)
+            t0 = _fnum(((n.d.get("ahold") or {}) if n is not None else {}).get("t"))
+            mv = cs["mv"].get(w)
+            if t0 is None and isinstance(mv, (list, tuple)) and mv and mv[1:2] == [dev.get("kind")]:
+                t0 = _fnum(mv[0])
+            if t0 is not None and now - t0 >= CAPSULE_WAIT_H * GAME_HOUR:
+                docked.add(w)
     keep = []
     for o in hive.get("orders") or ():
         if not isinstance(o, dict):
@@ -1629,6 +1655,8 @@ def _orders_v2(H, hive, cs, now):
         lim = STALE_PRIO_H if _fnum(o.get("prio"), 1.0) >= 2 else STALE_H
         if age > lim * GAME_HOUR and not (o.get("by") and now - _fnum(o.get("bt"), -1e18) < 90.0):
             continue                                    # (stale and nobody on it: decided again)
+        if _fnum(o.get("prio"), 1.0) < 3 and nid in docked:
+            continue                                    # (F3: her capsule's wait passed 1 gh - decided again)
         keep.append(o)
     hive["orders"] = keep
 
@@ -1775,7 +1803,8 @@ def _hearts_seen(H, hive, cs, snap, now):
         if was and not h.get("released"):
             heart_stop(H, hive, dev, was, why="cut", now=now)
         elif was and h.get("released"):
-            h.setdefault("handover_t", round(_fnum(h.get("released"), now), 1))
+            if _fnum(h.get("handover_t")) is None or _fnum(h.get("handover_t")) < _fnum(h.get("released"), now):
+                h["handover_t"] = round(now, 1)         # (first seen empty after the handover's release)
         h["occ"] = None
         h.pop("released", None)
 
