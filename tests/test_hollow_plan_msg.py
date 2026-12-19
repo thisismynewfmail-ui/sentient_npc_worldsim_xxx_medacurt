@@ -497,10 +497,10 @@ def sec_place(X):
     pub = H.stamper.hives.get(hid) or {}
     pk = (int(math.floor(s.player.pos[0])) >> 4, int(math.floor(s.player.pos[2])) >> 4)
     cand = [k for k in sorted(pub) if k not in w.chunks and not saved(w, k) and k != pk and
-            len([c_ for c_ in pub[k].cells if c_[1]]) >= 2]
+            len([c_ for c_ in pub[k].cells if c_[1]]) >= 2 and len(H.stamper.by_chunk.get(k) or ()) == 1]
     if not check(cand, "a chunk of %s's stamp neither loaded nor saved, with blocks of the hive in it (%d)" % (hid, len(cand))):
         return
-    k5 = cand[len(cand) // 2]
+    k5 = cand[0]                                    # (the first in order: no choice made by how far the loading had got)
     held = [f for f in w.prepare if f == H.stamper._prepare]
     for f in held:
         w.prepare.remove(f)
@@ -523,16 +523,31 @@ def sec_place(X):
     solid = [i_ for i_ in sorted(fin) if fin[i_]]
     i_a = next((i_ for i_ in solid if w.get(*world_of(i_)) != fin[i_]), solid[0])     # (a cell the stamp changes)
     a5, ba5 = world_of(i_a), fin[i_a]
-    i_b = next((i_ for i_ in reversed(solid) if i_ != i_a and fin[i_] != bone), solid[-1])
+    # the written cell: another of the stamp's cells, and a block it does not put there - the stamp comes first, so a write
+    # of the very block it lays would rightly find it already there (now 0: _write_block's "the world holds it")
+    i_b = next((i_ for i_ in reversed(solid) if i_ != i_a and fin[i_] != bone), None)
+    if i_b is None:
+        i_b = next(i_ for i_ in reversed(solid) if i_ != i_a)
+    wb = bone if fin[i_b] != bone else B.bid("hollow_resin")
     b5 = world_of(i_b)
     before = w.get(*a5)
-    r5 = H.place_blocks(h, [{"cell": list(b5), "bid": bone, "meta": 0, "tile": None}], by="wright-z")
+    r5 = H.place_blocks(h, [{"cell": list(b5), "bid": wb, "meta": 0, "tile": None}], by="wright-z")
     ticks(s, 3)
     c5b = w.chunks.get(k5)
     check(waiting and before != ba5 and r5["now"] == 1 and c5b is not None and ("hive:" + hid) in (c5b.structures or ()) and
-          w.get(*a5) == ba5 and w.get(*b5) == bone and k5 not in H.stamper.queue,
+          w.get(*a5) == ba5 and w.get(*b5) == wb and k5 not in H.stamper.queue,
           "place_blocks into a loaded chunk still waiting for its stamp (%s, queued %s): stamped first - the hive's block at "
-          "%s is there (%s; before: %s) - then the write (%s)" % (k5, waiting, list(a5), w.get(*a5), before, w.get(*b5)))
+          "%s is there (%s; before: %s) - then the write (%s, over the stamp's %s: %s)" % (
+              k5, waiting, list(a5), w.get(*a5), before, wb, fin[i_b], w.get(*b5)))
+    # the stamp lays a chunk's cells as its published list reads, the last one for a cell winning (what growth's writes
+    # build on): every cell of it but the one just written holds the published block; and a write of the block the stamp
+    # already laid is nothing to do
+    off = [(list(world_of(i_)), b_, w.get(*world_of(i_))) for i_, b_ in sorted(fin.items())
+           if i_ != i_b and w.get(*world_of(i_)) != b_]
+    r6 = H.place_blocks(h, [{"cell": list(a5), "bid": ba5, "meta": 0, "tile": None}], by="wright-z")
+    check(not off and r6 == {"now": 0, "queued": 0, "stamp": 0},
+          "... the stamped chunk holds its published cells, the last one for a cell winning (%d of %d differ: %s); a write of "
+          "the block the stamp laid finds it there (%s)" % (len(off), len(fin) - 1, off[:3], r6))
 
 
 def sec_bud(X):
@@ -703,9 +718,69 @@ def sec_band(X):
           "game days (%s)" % (rb.get("med") or {}).get("mark"))
 
 
+def sec_marker(X):
+    """Audit 2 #10's server part (sim/travel.py, the coordinator's hand-off of WP-14's patch): a map marker the browser
+    sends with a deck's height inside a v2 hive keeps it - so the per-deck map can show that deck - and every other one
+    gets the land's height; a journey to the deck marker ends on the land above it, never down on the deck."""
+    s, H, h, h1 = X.s, X.H, X.h2, X.h1
+    p, tr = s.player, s.travel
+    x, z = h["x"] + 0.5, h["z"] + 0.5
+    ground = tr._map_ground(x, z)
+    y2 = int(h["y"]) - 25                           # (deck 2's feet: local -25)
+    tr.set_marker({"x": x, "z": z, "y": y2})
+    mk = dict(p.marker or {})
+    dk = H.deck_of(h, (x, y2, z))
+    sent = [m for m in X.ws.sent if isinstance(m, dict) and m.get("t") == "marker"]
+    check(mk.get("y") == y2 and dk >= 1 and y2 < ground and sent and (sent[-1].get("marker") or {}).get("y") == y2,
+          "a marker sent with a deck's height inside the v2 hive %s keeps it (y %s; deck %s; the land %s) - and the browsers "
+          "are told it" % (h["id"], mk.get("y"), dk, ground))
+    far = (h["x"] + 700.5, h["z"] + 40.5)
+    tr.set_marker({"x": far[0], "z": far[1], "y": 20})
+    y_far = (p.marker or {}).get("y")
+    tr.set_marker({"x": x, "z": z, "y": ground + 30})
+    y_up = (p.marker or {}).get("y")
+    tr.set_marker({"x": x, "z": z})
+    y_none = (p.marker or {}).get("y")
+    x1, z1 = h1["x"] + 0.5, h1["z"] + 0.5
+    g1 = tr._map_ground(x1, z1)
+    tr.set_marker({"x": x1, "z": z1, "y": g1 - 12})
+    y_v1 = (p.marker or {}).get("y")
+    check(y_far == tr._map_ground(far[0], far[1]) and y_up == ground and y_none == ground and y_v1 == g1,
+          "every other marker gets the land's height: far from every hive (%s; the land %s), above the land in the hive (%s), "
+          "without a height (%s), below the land in the v1 hive %s, which has no decks to show (%s; the land %s)" % (
+              y_far, tr._map_ground(far[0], far[1]), y_up, y_none, h1["id"], y_v1, g1))
+    # a journey to the deck marker: it ends on the land above it
+    tr.set_marker({"x": x, "z": z, "y": y2})
+    tg = tr._wild_target(tr.destination("marker"))
+    for c in list(s.creatures.items.values()):
+        if c.alive and c.hostile:
+            s.creatures.items.pop(c.id, None)
+    keep, mode = list(p.pos), p.gamemode
+    p.pos = [h["x"] + 400.5, p.pos[1], h["z"] + 0.5]       # (away from the hive: a journey to make)
+    p.pos[1] = float(tr._map_ground(p.pos[0], p.pos[2])) + 0.01
+    load_round(s, p.pos[0], p.pos[2], r=1)
+    p.gamemode = "creative"                                  # (a journey to the map marker is creative mode's, F4)
+    try:
+        plan = tr.plan("marker")
+        s._handle(X.conn, {"t": "travel", "to": "marker"})
+        went = tr.busy()
+        if went:
+            tr.finish_now()
+    finally:
+        p.gamemode = mode
+    end = list(p.pos)
+    check(tg["y"] >= ground and went and not tr.busy() and end[1] >= ground - 3 and end[1] > y2 + 8 and
+          math.hypot(end[0] - x, end[2] - z) < 48.0,
+          "a journey to the deck marker aims at the land above it (target y %s; the land %s) and ends there (%s; %.0f m from "
+          "the marker; set off: %s %s)" % (tg["y"], ground, [round(v, 1) for v in end], math.hypot(end[0] - x, end[2] - z),
+                                          went, plan.get("reason") or plan.get("label")))
+    p.pos = keep
+    tr.set_marker({"clear": True})
+
+
 SECTIONS = [("the plan message", sec_plan_msg), ("when it is sent", sec_sends), ("the consoles map", sec_consoles),
             ("growth's blocks", sec_grow), ("place_blocks", sec_place), ("buds and levels", sec_bud),
-            ("the tools API", sec_api), ("the Maw's band", sec_band)]
+            ("the tools API", sec_api), ("the Maw's band", sec_band), ("the map marker on a deck", sec_marker)]
 
 
 def main():
