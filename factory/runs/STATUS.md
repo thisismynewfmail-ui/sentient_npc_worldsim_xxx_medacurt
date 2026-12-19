@@ -2,7 +2,8 @@
 
 factory = 2ace123 + WP-01 + WP-07 (e814499) + WP-03 + WP-04 (5444a31) + WP-08 (62952b1) + WP-09 (feec39f) + WP-05 (818aa45) + kit (0f21b49, 2fd10a5) + WP-10 (39387ed) + WP-11 (8214747) + WP-02/MG1 (2eba9a8) + ufo test hand-off (76526d4) + kit (d530d6f) + WP-06 (e39ba02) + WP-12 (f66bdc4) + kit (78fba66) + WP-17 (0f9b87e) + kit (5cd005b) + WP-17b (f88be3b) + kit (5468239) + WP-15 (683a3f2) + WP-10b art pass (dea7143) + kit (4ea8086) + WP-19 (29d15fa) + WP-18 (48f0ae0, + coordinator 5af4673 standins tiles check) + WP-14 (ad2652b, + coordinator 4ac9485 travel hand-off) + WP-13+20 (f5c259a) + integration (5ae8ec6)
 PHASES: I-A COMPLETE (01,03,04,05,06,07). I-B COMPLETE (09,10,11,12; art pass WP-10b extra). I-C: MG1, 08, 13+20, 14, 15, 17, 18, 19 merged (+ art pass 10b); 16 stopped at the pause (no commits); econz (I-C closer, economy) building; 16 waits on 14.
-MAINLINE claude/bold-tesla-5qkxg2 = 3f16165 (merge of factory 4ea8086: + WP-15, WP-10b art pass) PUSHED ~04:00 UTC Dec 19.
+MAINLINE claude/bold-tesla-5qkxg2 = e96b79d (factory 144227b + origin/main + integration d4a22c1/692e4e3 + PAUSED.md) PUSHED ~06:00 UTC Dec 19.
+(earlier: 3f16165 ~04:00 Dec 19 = factory 4ea8086: + WP-15, WP-10b art pass)
 (earlier: 74cda50 02:39 Dec 19 = factory 5468239: + WP-17, PAUSED.md removed)
 (earlier: d95580d Dec 18 05:00 = factory 78fba66, I-A + I-B complete; ba56bfc = PAUSED.md)
 (earlier: d8a7928 04:12 = factory d530d6f, MG1)
@@ -47,8 +48,9 @@ main for testing, then stop/pause so that it can be tested.")
 - WP-13+20's repair had finished (repair_report.json 04:31): merge checks (14/14 signed, owncheck CLEAN 60 files, merge-tree
   clean) -> merged f5c259a. Trunk suites after it: two integration seams (WP-19's stand-ins seat test vs WP-20's make();
   WP-13's R-11 frozen prefill vs WP-14's band) -> coordinator integration commit 5ae8ec6 (+ a band check; mutation red).
-- Mainline: factory merged + origin/main merged (main has the shock-toggle commits and PRs straight from the wip/ backup
-  branches - every non-merge commit of those is in the mainline); full suites; pushed. PAUSED.md at the repo root says
+- Mainline claude/bold-tesla-5qkxg2 = e96b79d PUSHED: factory + origin/main (shock-toggle; PRs straight from the wip/ backup
+  branches - every non-merge commit of those was already in the mainline) + integration d4a22c1/692e4e3 (v1 stands frozen,
+  Hollow stands never shock) + PAUSED.md; main is an ancestor (fast-forward). AT RESUME: merge the mainline into factory first. PAUSED.md at the repo root says
   what is in the branch, what is not, the known issues and how the build resumes.
 - Resume table, relaunch args and the flaky-check diagnosis: runs/PAUSE2/README.md.
 

@@ -12,6 +12,22 @@ NOTE: main has been taking PRs straight from the backup branches (wip/wp02, wip/
 wip/wp17, wip/factory - PRs #17-#37). Every non-merge commit those brought is in the mainline; merging the mainline into
 main brings main to the verified final versions.
 
+## The branch for testing - claude/bold-tesla-5qkxg2 = e96b79d (pushed)
+= factory 144227b (everything done + the kit) + PAUSED.md + origin/main merged (c17a569) + integration commits made on
+the mainline only (NOT in the trunk yet): d4a22c1 + 692e4e3 (v1's gallery stands keep their frozen settings -
+hive_gen.gallery_cfg_v1 / V1_GALLERY_KEYS; generator v2's take every current setting; display_cfg.hive_clamp keeps a
+Hollow's stand from shocking; test_hive_gen's stand check reads the freeze) and e96b79d (PAUSED.md's known issues).
+origin/main is an ancestor: merging the branch into main is a fast-forward.
+AT RESUME, FIRST: merge claude/bold-tesla-5qkxg2 into factory (the trunk gets main's commits and these fixes), run the
+trunk suites, then relaunch.
+
+Suites on the branch (plan/mainline_suites.sh, runs/mainline_after_pause.txt + reruns): every suite green except -
+test_hollow_plan_msg's flaky stamp-queue check (passed in the final run); test_display_stand's timing checks under load
+(guard / wall: seen on the trunk too; its browser half crashes here for lack of memory on every tree, main's too);
+test_hollow_capsule_place (main's own; fails on main itself too). Fixed: test_hive_v1_pin (34 digests: main's Shock
+interval written onto v1's stands - failed on main itself too), test_hive_gen2 / test_hive_gen after the fix.
+main's F6 "Take everything" strips worn clothing (main's feature, left as it is - told the owner).
+
 ## Stopped (TaskStop) - how each resumes (plan/fp_packages.js v2 unless noted; base 'factory')
 | job | run | state at the pause | resume with |
 |---|---|---|---|
