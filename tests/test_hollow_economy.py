@@ -1594,11 +1594,15 @@ def sec_record():
         H.s.clock.t += GH
         ECO.settle(H, hive, GH, H.now())
     m = ECO.levels_msg(hive)
+    from sentient.hollow import logistics as LG
     ok = m["t"] == "hollow" and m["kind"] == "levels" and m["hive"] == hive["id"] and len(m["pw"]) == 3 \
-        and len(m["band"]) == 3 and all(abs(v * 20 - round(v * 20)) < 1e-6 for v in m["pw"] + [m[k] for k in (
-            "tq", "sap", "water", "pneuma", "haem", "gel", "serum", "resin")])
+        and len(m["band"]) == 3 and all(abs(v * 20 - round(v * 20)) < 1e-6 and 0.0 <= v <= 1.0
+                                        for v in m["pw"] + [m[k] for k in ("tq", "sap", "water", "pneuma", "haem",
+                                                                           "gel", "serum", "resin")]) \
+        and abs(m["belt"] * 20 - round(m["belt"] * 20)) < 1e-6 and abs(m["belt"] - LG.belt_speed(hive)) <= 0.025 + 1e-9
     check(ok and set(m) == {"t", "kind", "hive", "pw", "band", "tq", "sap", "water", "pneuma", "haem", "gel", "serum",
-                            "resin"}, "P-2: the levels message - every field, 0..1 in steps of 0.05 (%s)" % m)
+                            "resin", "belt"}, "P-2: the levels message - every field, 0..1 in steps of 0.05, and the "
+          "belts' speed in blocks a second (logistics.belt_speed, steps of 0.05) (%s)" % m)
     maw = [dv for dv in hive["devices"].values() if dv["kind"] == "maw"][0]
     eco["power"]["bank"] = [0.33, 0.9, 0.9]
     check(maw["deck"] == 0 and ECO.deck_index(maw) == 0 and ECO.power_at(hive, maw) == 0.33

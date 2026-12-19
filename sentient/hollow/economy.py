@@ -2405,10 +2405,7 @@ def needs(H, hive):
     out = {}
     tg = _targets(hive, occ)
     cp = caps(hive)
-    pipe = {}
-    for dev in (hive.get("devices") or {}).values():
-        for res, n in (dev.get("tray") or {}).items():
-            pipe[res] = pipe.get(res, 0.0) + _fin(n)
+    pipe = _pipe(hive)
     for res in eco["debt"]:
         if _fin(eco["debt"][res], 0.0) > 0:
             out[res] = 1.0                  # (a debt: the need 1.0 while it stands, made here or not - 2.10)
@@ -2462,6 +2459,26 @@ def needs(H, hive):
     return out
 
 
+def _pipe(hive):
+    """Goods on their way to the bank ({res: units}, the need vector's 0.8 x pipe): every device's tray, and the goods
+    riding the belts, waiting in the gullets and flying in the capsules (logistics.pipeline - WP-15's hand-off)."""
+    pipe = {}
+    for dev in (hive.get("devices") or {}).values():
+        for res, n in (dev.get("tray") or {}).items():
+            pipe[res] = pipe.get(res, 0.0) + _fin(n)
+    try:
+        from . import logistics as LG
+        rides = getattr(LG, "RIDES", ())
+        for res, n in LG.pipeline(hive).items():
+            if res in rides:
+                n -= sum(_fin((dev.get("tray") or {}).get(res)) for dev in (hive.get("devices") or {}).values())
+            if n > 1e-9:
+                pipe[res] = pipe.get(res, 0.0) + n          # (the belts', the gullets' and the capsules' goods)
+    except Exception:
+        errors.note(("hollow-pipe", hive.get("id")), "[hollow] the goods in transit could not be read")
+    return pipe
+
+
 def view(hive):
     """Everything a panel, the map or the levels message shows of the ledger (2.9).  {} for a v1 hive."""
     if not is_v2(hive):
@@ -2493,21 +2510,28 @@ def _q(v, step=0.05):
 
 def levels_msg(hive):
     """The browser's hive-wide values (integration P-2): {t: 'hollow', kind: 'levels', hive, pw, band, tq, sap, water,
-    pneuma, haem, gel, serum, resin} - 0..1 quantised to 0.05 (haem, gel, serum, resin as stock / cap).  None for a
-    v1 hive (no message: today's behaviour)."""
+    pneuma, haem, gel, serum, resin, belt} - 0..1 quantised to 0.05 (haem, gel, serum, resin as stock / cap); belt: the
+    belts' speed in blocks a second (logistics.belt_speed, quantised to 0.05: the line shaft's torque with the Lung's
+    rhythm, 0 when they stand under torque 0.3 - what the browser cannot work out from tq alone).  None for a v1 hive
+    (no message: today's behaviour)."""
     if not is_v2(hive):
         return None
     eco = hive["eco"]
     L = eco["line"]
-    cp = caps(hive)
+    cp = _caps(hive)
 
     def frac(res):
         c = cp.get(res, 0.0)
         return _q(stock_of(hive, res) / c) if c > 0 else 0.0
+    try:
+        from . import logistics as LG
+        belt = round(round(max(0.0, _fin(LG.belt_speed(hive))) / 0.05) * 0.05, 2)
+    except Exception:
+        belt = 0.0
     return {"t": "hollow", "kind": "levels", "hive": hive.get("id"),
             "pw": [_q(b) for b in eco["power"]["bank"]], "band": list(eco["power"]["band"]),
             "tq": _q(L["torque"]), "sap": _q(L["sap"]), "water": _q(L["water"]), "pneuma": _q(L["pneuma"]),
-            "haem": frac("haem"), "gel": frac("gel"), "serum": frac("serum"), "resin": frac("resin")}
+            "haem": frac("haem"), "gel": frac("gel"), "serum": frac("serum"), "resin": frac("resin"), "belt": belt}
 
 
 # ====================================================================== the dark decks (audit D3)
@@ -2589,8 +2613,9 @@ def _dark_pass(H, hive, t, decks, fed, failed, t0=None, out=None, flows=None):
     The failing go first, then those held in a device, the care kinds' last.  With no place free: a woman loose or
     penned there goes to a pen on a lit deck; one held in a device keeps her place while its deck's care is fed (warm on
     the reserve) until one frees - but once the reserve is spent (fed[d] False) a woman in a care kind is let out of
-    the cold device, out of the world to a pen on a lit deck (set down beside it when every lit pen is full: plan
-    WP-ECONZ (c), no woman stays in an unpowered care device on a dark deck), in the world set down for the Keepers.
+    the cold device, out of the world to a pen on a lit deck (the emptiest lit pen even past its room: warmth, never the
+    cold - plan WP-ECONZ (c), no woman stays in an unpowered care device on a dark deck), in the world set down for the
+    Keepers; the loose and penned there go to a lit pen past its room too (a dark hall is cold).
     The walkers of a kind that makes power keep their place unless failing: the wheel needs no power and its climb is
     the deck's way back (2.5).  out: {nid: t} of the women let out of a device (the beat's drift counts from then);
     flows: [(t, device id, kind, +1/-1)] who came and went (the window's held hours).  Returns how many were moved, ordered or
@@ -2672,13 +2697,13 @@ def _dark_pass(H, hive, t, decks, fed, failed, t0=None, out=None, flows=None):
                 if flows is not None:
                     flows.append((t, dev.get("id"), dev.get("kind"), -1))
                 moved += 1
-                pen = _lit_pen(hive, all_dark)
+                pen = _lit_pen(hive, all_dark, full_ok=True)
                 if pen is not None:
                     H.pen_put_record(hive, pen, nid)
                 continue
             if nid in mgr.active:
                 continue
-            pen = _lit_pen(hive, all_dark)
+            pen = _lit_pen(hive, all_dark, full_ok=True)       # (a dark hall is cold: a lit pen, crowded or not)
             was = [p for p in hive.get("pens") or () if isinstance(p, dict) and nid in (p.get("occ") or ())]
             if pen is not None and H.pen_put_record(hive, pen, nid):
                 for p in was:
@@ -2727,20 +2752,30 @@ def dark_moves(H, hive, now):
     return _dark_pass(H, hive, now, decks, fed, failed)
 
 
-def _lit_pen(hive, dark):
-    """The emptiest pen with room on a lit deck (a pen's room: hollow.pen_room), or None."""
+def _lit_pen(hive, dark, full_ok=False):
+    """The emptiest pen with room on a lit deck (a pen's room: hollow.pen_room), or None.  full_ok: with none that has
+    room, the emptiest lit pen all the same - a woman taken off a dark deck once the care reserve is spent goes to the
+    warmth of a lit deck, crowded or not, never left in the cold (plan WP-ECONZ (c); the vital floor)."""
     from . import pen_room
-    best = None
+    best = over = None
     for pen in hive.get("pens") or ():
+        if not isinstance(pen, dict) or not pen.get("cells"):
+            continue
         try:
             pd = int(pen.get("deck", 1)) - 1
         except (TypeError, ValueError):
             pd = 0
         n = len(pen.get("occ") or ())
-        if pd in dark or n >= pen_room(pen):
+        if pd in dark:
+            continue
+        if n >= pen_room(pen):
+            if over is None or n < over[0]:
+                over = (n, pen)
             continue
         if best is None or n < best[0]:
             best = (n, pen)
+    if best is None and full_ok:
+        best = over
     return best[1] if best else None
 
 
