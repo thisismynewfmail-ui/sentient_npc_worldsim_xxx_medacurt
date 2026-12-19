@@ -86,9 +86,12 @@ vec3 lampLight(vec3 p, vec3 N, vec3 V, float gloss, inout vec3 glint) {
   return s;
 }
 // lampLight, also gathering into thru the lamps' light reaching the surface from behind (one loop for both), each glint
-// with a crisp core antialiased by aw (how much a highlight's cosine changes across the pixel: one fwidth for all six)
-vec3 lampLightT(vec3 p, vec3 N, vec3 V, float gloss, float aw, inout vec3 glint, inout vec3 thru) {
+// with a crisp core antialiased by aw (how much a highlight's cosine changes across the pixel: one fwidth for all six) -
+// the core fading out where the pixel spans more of the highlight than it can draw (small or far curved forms: no
+// sparkle, no crawling) - and weighted by crisp (0 on a rough surface: no glassy core on matte bone)
+vec3 lampLightT(vec3 p, vec3 N, vec3 V, float gloss, float aw, float crisp, inout vec3 glint, inout vec3 thru) {
   vec3 s = vec3(0.0);
+  float core = (1.0 - smoothstep(0.018, 0.075, aw)) * crisp;
   for (int i = 0; i < 6; i++) {
     vec3 d = uLamps[i].xyz - p;
     float dd = max(dot(d, d), 1e-4);
@@ -98,7 +101,7 @@ vec3 lampLightT(vec3 p, vec3 N, vec3 V, float gloss, float aw, inout vec3 glint,
     s += uLampC[i] * k * (0.45 + 0.55 * max(0.0, nl));
     thru += uLampC[i] * k * max(0.0, -nl);
     float h = max(0.0, dot(N, normalize(L + V)));
-    glint += uLampC[i] * k * (smoothstep(0.975 - aw, 0.996 + aw, h) * 1.1 + pow(h, 64.0) * 0.8 + 0.15 * pow(h, 10.0)) * gloss;
+    glint += uLampC[i] * k * (smoothstep(0.975 - aw, 0.996 + aw, h) * 1.1 * core + pow(h, 64.0) * 0.8 * (0.35 + 0.65 * core) + 0.15 * pow(h, 10.0)) * gloss;
   }
   return s;
 }
@@ -117,15 +120,17 @@ export const ENV_LAYER = BIO_LAYERS.indexOf('bio_env');
 export const GL_BIO = /* glsl */`
 uniform sampler2DArray uBio;`;
 // WP-10b: the hall as a glossy surface mirrors it (after GL_COMMON and GL_BIO): the bio_env layer - every bearing round,
-// straight down to straight up - blurred by lod (0 sharp .. 5 the hall's mean; whole levels: one level read, not two
-// blended), painted at half strength. uSheen (shared, 0..1) scales it, and at 0 skips it - the cheap level: no
-// reflection read, and the lit surfaces skip their curvature, the hive's veins and the bone's age (LIT_FRAG)
+// straight down to straight up - blurred by lod (0 sharp .. 5 the hall's mean; the fractional level, the two nearest
+// blended by the array's trilinear filter, so a surface whose roughness varies never jumps a level in hard-edged
+// blotches), painted at half strength. uSheen (shared, 0..1) scales it, and at 0 skips it - the cheap level: no
+// reflection read, and the lit surfaces skip their curvature, the hive's veins and the bone's age (LIT_FRAG), each of
+// them scaled by uSheen on the way, so easing it (stepSheen) never switches anything at once
 export const GL_ENV = /* glsl */`
 uniform float uSheen;
 vec3 envAt(vec3 R, float lod) {
   if (uSheen <= 0.0) return vec3(0.0);
   vec2 e = vec2(atan(R.z, R.x) * 0.159155 + 0.5, clamp(0.5 + 0.5 * R.y, 0.02, 0.98));
-  return textureLod(uBio, vec3(e, ${ENV_LAYER.toFixed(1)}), floor(lod + 0.5)).rgb * (2.0 * min(uSheen, 1.0));
+  return textureLod(uBio, vec3(e, ${ENV_LAYER.toFixed(1)}), clamp(lod, 0.0, 5.0)).rgb * (2.0 * min(uSheen, 1.0));
 }
 // the same under the open sky: as much of the sky's own gradient as the sky reaches the surface (sky: 0 in a hall)
 vec3 envSky(vec3 R, float lod, float sky) {
@@ -275,24 +280,30 @@ void main() {
   vec3 r1 = cross(dpy, Ng), r2 = cross(Ng, dpx);
   float det = dot(dpx, r1);
   vec3 grad = sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2);
-  vec3 N = normalize(abs(det) * Ng - uBump * 0.012 * grad);
+  // (the relief fades where a texel of the painting is smaller than about two pixels: there its slope is noise - a
+  // glittering crosshatch on fine strands and ribs - and the mipmapped colour already carries it)
+  float tpp = length(fwidth(vUv * uTexS)) * 32.0;                    // texels of the painting a pixel spans
+  vec3 N = normalize(abs(det) * Ng - uBump * 0.012 * (1.0 - smoothstep(0.3, 0.9, tpp)) * grad);
   // the form's own curvature, from how its normal turns across the pixel (per metre: > 0 a ridge or an edge, < 0 a crease),
   // and the hive's veins in the world's own space, running on from part to part (what touches looks grown together) -
-  // both skipped at the cheap level (uSheen 0)
+  // both skipped at the cheap level (uSheen 0) and scaled by uSheen on the way there (no switch); the curvature is
+  // estimated a pixel quad at a time, so where the normal turns fast across the pixel (small curved forms, far detail)
+  // it is noise - a checker in the highlights - and fades out
   float near = 1.0 - smoothstep(10.0, 28.0, length(vWorld - cameraPosition));   // (far off, a pixel spans too much of the form)
-  float curv = 0.0, vnet = 0.0;
+  float ks = clamp(uSheen, 0.0, 1.0), curv = 0.0, vnet = 0.0;
   if (uSheen > 0.0) {
     curv = dot(dFdx(Ng), dpx) / max(dot(dpx, dpx), 1e-12) + dot(dFdy(Ng), dpy) / max(dot(dpy, dpy), 1e-12);
+    curv *= ks * (1.0 - smoothstep(0.12, 0.45, length(fwidth(Ng))));
     float wv = 1.0 - abs(cNoise(vec2(vWorld.x * 3.1 + vWorld.z * 2.3, vWorld.y * 3.3 + vWorld.z * 0.7)) * 2.0 - 1.0);
     float wv2 = 1.0 - abs(cNoise(vec2(vWorld.z * 3.7 - vWorld.x * 1.9, vWorld.y * 2.9 - vWorld.x * 0.8) + 11.0) * 2.0 - 1.0);
-    vnet = pow(max(wv, wv2 * 0.92), 30.0) * near;
+    vnet = pow(max(wv, wv2 * 0.92), 30.0) * near * ks;
   }
   float crease = smoothstep(-0.5, -9.0, curv) * near, ridge = smoothstep(5.0, 30.0, curv) * near;
   float cav = 1.0 - smoothstep(0.06, 0.5, hgt);                       // the painting's crevices
   float n = cNoise(vWorld.xz * 9.0 + vWorld.y * 7.0) * 0.6 + cNoise(vec2(vWorld.z, vWorld.y) * 23.0 + 1.3) * 0.4;
   float t = fract(vUv.y * uRib);
   float plate = smoothstep(0.0, 0.2, t) * smoothstep(1.0, 0.8, t);     // 1 on a rib, 0 in the groove between
-  float sh = 1.0, seam = 0.0, gloss = uGloss, rough = uSurf.y;
+  float sh = 1.0, seam = 0.0, gloss = uGloss, rough = uSurf.y, envK = 1.0;
   if (uPat < 0.5) {                                                  // chitin: black plates, oily, a seam's depth lit green
     base *= 0.8 + 0.4 * n;
     seam = max((1.0 - smoothstep(0.02, 0.08, hgt)) * smoothstep(0.5, 0.7, n) * 0.7, vnet * vnet * 0.22);   // and the hive's veins, faintly lit
@@ -302,15 +313,19 @@ void main() {
   } else if (uPat < 1.5) {                                           // bone: ivory where it stands and is worn, tobacco where it sinks
     float age = 0.3, trail = 0.0;
     if (uSheen > 0.0) {
-      age = smoothstep(0.4, 0.8, cNoise(vWorld.xz * 1.7 + vWorld.y * 1.3 + 3.1) * 0.65 + cNoise(vWorld.zy * 4.3 - 1.7) * 0.35);
-      trail = smoothstep(0.55, 0.85, cNoise(vec2((vWorld.x + vWorld.z) * 9.0, vWorld.y * 0.9 + 7.0))) * near;   // grime run down it
+      age = mix(0.3, smoothstep(0.4, 0.8, cNoise(vWorld.xz * 1.7 + vWorld.y * 1.3 + 3.1) * 0.65 + cNoise(vWorld.zy * 4.3 - 1.7) * 0.35), ks);
+      trail = smoothstep(0.55, 0.85, cNoise(vec2((vWorld.x + vWorld.z) * 9.0, vWorld.y * 0.9 + 7.0))) * near * ks;   // grime run down it
     }
     float stain = clamp(cav * 0.7 + crease * 0.85 + (0.55 - n) * 0.35 + age * 0.6 + trail * 0.35, 0.0, 1.0);
-    base *= mix(vec3(0.98, 0.94, 0.83), vec3(0.55, 0.4, 0.23), stain);
+    float pore = 0.0;
+    if (uSheen > 0.0) pore = smoothstep(0.35, 0.75, cNoise(vWorld.xz * 17.0 + vWorld.y * 15.0) * 0.6 + cav * 0.6) * near * ks;   // porous, matte patches
+    base *= mix(vec3(0.98, 0.93, 0.8), vec3(0.52, 0.37, 0.2), stain);
     base = mix(base, base * vec3(0.5, 0.3, 0.24), vnet * vnet * 0.4);                 // (the hive's veins faint on bone)
-    base *= 1.0 + 0.14 * ridge;
-    gloss *= 0.9 + 1.2 * ridge + 0.6 * (1.0 - cav) + 0.5 * trail;
-    rough *= 1.15 - 0.55 * ridge;
+    base *= (1.0 + 0.12 * ridge) * (1.0 - 0.12 * pore);
+    // matte: bone is no metal - it shines only where it is worn smooth (its ridges), dull in its pits and stains
+    gloss *= (0.4 + 1.1 * ridge + 0.3 * (1.0 - cav) + 0.25 * trail) * (1.0 - 0.6 * stain) * (1.0 - 0.5 * pore);
+    rough = mix(rough, rough * 0.6, ridge) + 0.2 * pore;
+    envK = 0.45 * (1.0 - 0.75 * stain) * (1.0 - 0.6 * pore) + 0.25 * ridge;
     cav *= 0.6;
   } else if (uPat < 2.5) {                                           // flesh: raised veins, glistening on the lobes, dark in the creases
     float v1 = 1.0 - abs(cNoise(vec2(vWorld.x + vWorld.z, vWorld.y) * 6.0) * 2.0 - 1.0);
@@ -327,8 +342,8 @@ void main() {
     seam = (1.0 - smoothstep(0.0, 0.025, edge)) * 0.35 * smoothstep(0.5, 0.7, n);
     rough *= 0.7 + 0.6 * n;
   } else if (uPat < 4.5) {                                           // sinew: twisted glistening strands
-    float s = fract(vUv.y * uRib + vUv.x * 5.0);
-    float strand = smoothstep(0.0, 0.25, s) * smoothstep(1.0, 0.7, s);
+    float sa = vUv.y * uRib + vUv.x * 5.0, s = fract(sa);
+    float strand = mix(0.6, smoothstep(0.0, 0.25, s) * smoothstep(1.0, 0.7, s), 1.0 - smoothstep(0.08, 0.3, fwidth(sa)));    // (strands finer than a few pixels: their mean, no sparkle)
     sh = 0.55 + 0.45 * strand;
     base *= 0.85 + 0.3 * n;
     gloss *= 0.6 + 0.6 * strand;
@@ -349,31 +364,33 @@ void main() {
   float occ = 1.0 - uSurf.z * clamp(cav * 0.5, 0.0, 0.85);
   occ *= 1.0 - 0.55 * (1.0 - smoothstep(0.0, 0.5, vWorld.y - uFloorY)) * (1.0 - smoothstep(0.4, 0.9, Ng.y));   // dark where it meets its floor
   vec3 L = normalize(vec3(0.3, 1.0, 0.25));
-  float nh = max(0.0, dot(N, normalize(L + V)));
-  float aw = min(fwidth(nh) * 1.5, 0.03);                             // (a crisp highlight's edge, a pixel wide)
+  float nh = max(0.0, dot(N, normalize(L + V))), ro = clamp(rough, 0.0, 1.0);
+  // a crisp highlight's edge a pixel wide, however wide the pixel is; where the pixel spans more of the highlight than it
+  // can draw (small or far curved forms) the core fades to the broad sheen instead of sparkling; rough surfaces get none
+  float aw = fwidth(nh) * 1.5, crisp = 1.0 - smoothstep(0.35, 0.7, ro);
   vec3 glint = vec3(0.0), thru = vec3(0.0);
   float hemi = 0.5 + 0.5 * smoothstep(-0.85, 0.7, N.y);               // what faces down gets less of the hall's light
-  vec3 light = worldLightW(N, LL, uWrap) * hemi + lampLightT(vWorld, N, V, gloss, aw, glint, thru);
+  vec3 light = worldLightW(N, LL, uWrap) * hemi + lampLightT(vWorld, N, V, gloss, aw, crisp, glint, thru);
   float ll = dot(light, vec3(0.3, 0.5, 0.2));
   float nv = max(0.0, dot(N, V)), fres = 1.0 - nv;
-  float spec = (pow(nh, 34.0) + smoothstep(0.962 - aw, 0.99 + aw, nh) * 0.7) * gloss;   // a broad sheen and a crisp, glassy highlight in it
+  float spec = (pow(nh, 34.0) + smoothstep(0.962 - aw, 0.99 + aw, nh) * 0.7 * crisp * (1.0 - smoothstep(0.012, 0.05, aw))) * gloss;   // a broad sheen and a crisp, glassy highlight in it
   float rim = pow(fres, 3.0) * gloss * 0.3;
   // the hall in the surface: mirrored by what is glossy, blurred by its roughness, stronger toward grazing (Schlick)
-  float F = uSurf.x + (1.0 - uSurf.x) * pow(fres, 5.0), ro = clamp(rough, 0.0, 1.0);
+  float F = uSurf.x + (1.0 - uSurf.x) * pow(fres, 5.0);
   vec3 film = vec3(1.0);
   if (uIri > 0.0) film = mix(vec3(1.0), 0.6 + 0.6 * cos(6.2832 * (vec3(0.0, 0.13, 0.27) + fres * 1.2 + n * 0.35)), clamp(uIri * 1.6, 0.0, 1.0));   // (gunmetal: a narrow band of hues)
-  vec3 env = envSky(reflect(-V, N), ro * 5.0, pow(LL.x, 1.7) * uDaylight) * F * (1.0 - 0.5 * ro) * (0.3 + 0.7 * clamp(ll * 1.5, 0.0, 1.0));
+  vec3 env = envSky(reflect(-V, N), 1.0 + ro * 4.0, pow(LL.x, 1.7) * uDaylight) * F * (1.0 - 0.5 * ro) * (0.3 + 0.7 * clamp(ll * 1.5, 0.0, 1.0)) * envK;
   vec3 col = base * sh * light * occ + ((spec + rim) * (light * 0.9 + vec3(0.03, 0.04, 0.035)) + glint) * film * mix(1.0, occ, 0.7) + env * film * occ;
   col += uWrap * 0.35 * fres * fres * vec3(0.9, 0.25, 0.2) * base * 2.0 * (0.2 + ll);
   col += uSurf.w * thru * base * vec3(1.3, 0.75, 0.65) * (0.6 + 0.4 * fres);       // light through thin tissue from behind
-  if (uPat > 0.5 && uPat < 1.5) col = mix(col, vec3(dot(col, vec3(0.3, 0.56, 0.14))) * vec3(1.07, 1.0, 0.88), 0.42);   // bone stays ivory under green light
+  if (uPat > 0.5 && uPat < 1.5) col = mix(col, vec3(dot(col, vec3(0.3, 0.56, 0.14))) * vec3(1.08, 1.0, 0.84), 0.3);    // bone stays ivory under green light
   if (uPat > 5.5 && uPat < 6.5) col += base * 0.16 * (0.5 + 0.5 * LL.z);
   if (uPat > 6.5) col += vec3(0.55, 0.65, 0.7) * fres * fres * 0.18 * (0.3 + ll);
   if (uPat > 1.5 && uPat < 2.5) col += vec3(0.3, 0.72, 0.6) * pow(fres, 4.0) * 0.22 * (0.35 + ll);    // cold light on warm flesh
 #ifdef GROW
   col = mix(col, vec3(0.9, 0.86, 0.78) * (0.25 + light), tip * 0.5);
 #endif
-  col = tone(col);                                                   // (the grade takes the surface, never the device's own glow)
+  col = uPat > 0.5 && uPat < 1.5 ? mix(col, tone(col), 0.5) : tone(col);   // (the grade takes the surface, never the device's own glow; bone keeps its ivory)
   col += GC * (seam * GI + (pow(fres, 3.0) * 0.12 + pow(fres, 6.0) * 0.3) * pow(LL.y, 1.5) * (0.3 + 0.7 * LL.z) * (0.6 + 0.4 * hemi));
   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
   fragColor = vec4(col, 1.0);
@@ -479,7 +496,7 @@ void main() {
   vein = max(vein, capil * 0.6 * step(0.001, uVein));
   float n = cNoise(vec2(p.x * 3.0 + p.y, p.z * 3.0 - p.y) + uSeed);
   vec3 glint = vec3(0.0), thru = vec3(0.0);
-  vec3 light = worldLightW(N, uLL, 0.4) + lampLightT(vWorld, N, V, 0.6, 0.01, glint, thru);
+  vec3 light = worldLightW(N, uLL, 0.4) + lampLightT(vWorld, N, V, 0.6, 0.01, 1.0, glint, thru);
   vec3 col = uTint * (light * 0.9 + 0.05) * (0.8 + 0.4 * n);
   vec3 inner = uInnerC * uInner * (1.0 - fres * 0.75);                   // its own light (added after the grade)
   col += thru * uTint * vec3(1.0, 0.58, 0.45) * 0.75 * (1.0 - fres * 0.6);
@@ -897,7 +914,7 @@ export const LIT = Object.freeze({
 // face on (it mirrors all of it at grazing), rough - 0 a mirror .. 1 a blur (also how much it mirrors), crease - how
 // dark its crevices and creases go, through - light passing through it from behind (cartilage, flesh)]
 export const SURF = Object.freeze({
-  chitin: [0.1, 0.15, 0.8, 0], bone: [0.035, 0.55, 0.9, 0.06], flesh: [0.03, 0.2, 1.0, 0.3], metal: [0.38, 0.28, 0.6, 0],
+  chitin: [0.1, 0.15, 0.8, 0], bone: [0.02, 0.72, 0.9, 0.06], flesh: [0.03, 0.2, 1.0, 0.3], metal: [0.38, 0.28, 0.6, 0],
   sinew: [0.04, 0.24, 0.7, 0.1], throat: [0.03, 0.3, 0.8, 0.2], resin: [0.05, 0.12, 0.5, 0.3], cart: [0.035, 0.32, 0.6, 0.45],
 });
 
@@ -933,6 +950,22 @@ export function stepLamp(U, i, id, x, y, z, want, col = null) {
   const c = U.uLampC && U.uLampC.value ? U.uLampC.value[i] : null;
   if (c && col && col.isColor && Number.isFinite(col.r) && Number.isFinite(col.g) && Number.isFinite(col.b)) c.copy(col);
 }
+
+// the hall's grade and the cheap level (the shared U.uTone and U.uSheen) change every lit surface at once, so the hub moves
+// them only through these (CLIENT 0.2 #2: a large lit surface never changes faster than the pulse rule): at most
+// SURF_STEP a frame toward want (0..1; junk counts as the default - 0.4 for the grade, 1 for the full surface), a whole
+// change spread over 20 frames - never a switch, whether a hall's grade is eased outdoors or a frame-time governor picks
+// the cheap level; a value poisoned from outside is set back to the default. Nothing is made.
+export const SURF_STEP = 0.05;
+function stepShared(U, key, want, d) {
+  const u = U && U[key];
+  if (!u || typeof u !== 'object') return;
+  if (typeof u.value !== 'number' || !Number.isFinite(u.value)) u.value = d;
+  u.value = toward(clamp01(u.value), c01(want, d), SURF_STEP);
+}
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+export function stepTone(U, want) { stepShared(U, 'uTone', want, 0.4); }
+export function stepSheen(U, want) { stepShared(U, 'uSheen', want, 1); }
 
 // ------------------------------------------------------------------------------------------------- the materials
 // how each material was made, so a variant (mv) is made the same way with its defines - never a clone, which would

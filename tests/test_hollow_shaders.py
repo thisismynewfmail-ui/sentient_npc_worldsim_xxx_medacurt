@@ -266,6 +266,17 @@ export async function run(reg) {
     out.front = { max: vMax.sum, huge: vHuge.sum, none: vNone.sum, diff: vDiff };
     const face = (k) => { const o = one(crowdGeo(k), 'crowd', {}, 'inst'); o.count = 1; o.setMatrixAt(0, new THREE.Matrix4()); return cover(o, 0, 0).sum; };
     out.face = { plain: face(-1), afraid: face(3) };
+    // the shared sheen and grade (WP-10b repair, finding 4): one frame of stepSheen / stepTone (0.05) changes a lit part a
+    // little, the step down to 0 as little as any other (nothing switches at the cheap level), the whole way a lot
+    const Us = m.bone.uniforms;
+    if (Us.uSheen && Us.uTone) {
+      const sp = () => one(B.sac({ r: [0.3, 0.4, 0.3], lobes: [[1.2, 0.5, 0.2, 0.4]] }), 'bone', lit());
+      const shot = (sh, tn) => { Us.uSheen.value = sh; Us.uTone.value = tn; return cover(sp()).copy; };
+      const dd = (a, b) => { let mx = 0, sum = 0, n = 0; for (let i = 0; i < a.length; i += 4) { const v = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])); mx = Math.max(mx, v); sum += v; n++; } return [mx, +(sum / n).toFixed(3)]; };
+      const s1 = shot(1, 0.4), s95 = shot(0.95, 0.4), s05 = shot(0.05, 0.4), s0 = shot(0, 0.4), t35 = shot(1, 0.35);
+      Us.uSheen.value = 1; Us.uTone.value = 0.4;
+      out.sheen = { step1: dd(s1, s95), step0: dd(s05, s0), full: dd(s1, s0), tone: dd(s1, t35) };
+    }
   } catch (e) { out.behaviourFatal = String(e.stack || e).slice(0, 900); }
   glErr('behaviour');
   out.programs = renderer.info.programs.length;
@@ -408,6 +419,10 @@ def main():
         check(0 < gr["young"] < gr["grown"] * 0.8, "a coral shows only what has grown (%s)" % gr)
         fc = res["face"]
         check(fc["afraid"] < fc["plain"], "a stand-in's face darkens the front of her head (%s)" % fc)
+        sh = res.get("sheen") or {}
+        check(sh and sh["full"][1] > 4 * max(sh["step1"][1], sh["step0"][1], 0.05) and sh["step1"][0] <= 24 and sh["step0"][0] <= 24 and sh["tone"][0] <= 24,
+              "the shared sheen and grade never switch a lit surface: one stepper frame (0.05) changes a bone sac by at most 24 of 255 a "
+              "channel - the step down to the cheap level too - while the whole way changes it far more (max, mean: %s)" % sh)
         fr = res.get("front") or {}
         check(fr.get("diff", 99) <= 1 and fr.get("max", 0) > fr.get("none", 0),
               "a vein's travelling front keeps the light rule whatever it is asked: 50 strong and 10 m wide draws as 1 strong and 0.4 m "
