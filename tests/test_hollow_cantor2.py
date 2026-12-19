@@ -2681,12 +2681,15 @@ def w_mend_f16():
           and abs(rate_free - 1.6) < 1e-9,
           "F1(6) a debt on ichor standing: nothing drawn for mending even above the target (%.1f -> %.1f), x%.2f, "
           "its rate x%.2f (x%.2f once the debt is paid)" % (t0 + 15.0, s_debt, r_debt, rate_debt, rate_free))
-    # a target above 90 % of the cap (three Blooms and no ichor tank: 280 against 300): the needs read 0 from 90 % of
-    # the cap, so mending may draw the stock down to that line - and no further (here the cap lowered to the target)
-    cap0 = ECO.BASE_CAP["ichor"]
+    # a target above 90 % of the cap - three Blooms (stand-in rows the economy reads; not live for the allocator) and
+    # no ichor tank: the target 280 against the cap 300.  The needs read 0 from 90 % of the cap, so mending may draw
+    # the stock down to that line - and no further
+    HS.standin_kind("bloom", holds=False, slots=0, deck=(2,))
+    blooms = [HS.device(H, hive, "bloom", deck=2) for _ in range(3)]
     try:
-        ECO.BASE_CAP["ichor"] = float(t0)
-        hive["eco"]["stock"]["ichor"] = float(t0)
+        t3 = ECO._targets(hive, ECO.occupancy(H, hive)).get("ichor")
+        cap = ECO.cap_of(hive, "ichor")
+        hive["eco"]["stock"]["ichor"] = float(t3)
         base = wanted()
         r_nf = C.mend(H, hive, units[0], 4 * GH)
         s_nf = ECO.stock_of(hive, "ichor")
@@ -2694,12 +2697,15 @@ def w_mend_f16():
         r_nf2 = C.mend(H, hive, units[0], 4 * GH)
         s_nf2 = ECO.stock_of(hive, "ichor")
     finally:
-        ECO.BASE_CAP["ichor"] = cap0
-    check(abs(s_nf - 0.9 * t0) < 1e-6 and abs(r_nf - (1.0 + 0.6 * 0.1 * t0 / 40.0)) < 1e-6 and base[0] == 0.0
-          and after == base and abs(r_nf2 - 1.0) < 1e-9 and abs(s_nf2 - s_nf) < 1e-9,
-          "F1(6) the ichor target at the cap (%.0f): mending draws down to 90 %% of the cap (%.2f), x%.3f, then nothing "
-          "(x%.2f, %.2f); the need and the ichor maker's want unchanged (%r -> %r)"
-          % (t0, s_nf, r_nf, r_nf2, s_nf2, base, after))
+        for d in blooms:
+            hive["devices"].pop(d["id"], None)
+        H.devices.index_hive(hive)
+        HS.forget_kind("bloom")
+    check(t3 > 0.9 * cap and abs(s_nf - 0.9 * cap) < 1e-6 and abs(r_nf - (1.0 + 0.6 * (t3 - 0.9 * cap) / 40.0)) < 1e-6
+          and base[0] == 0.0 and after == base and abs(r_nf2 - 1.0) < 1e-9 and abs(s_nf2 - s_nf) < 1e-9,
+          "F1(6) three Blooms: the ichor target %.0f above 90 %% of the cap %.0f - mending draws down to 90 %% of the "
+          "cap (%.2f), x%.3f, then nothing (x%.2f, %.2f); the need and the ichor maker's want unchanged (%r -> %r)"
+          % (t3, cap, s_nf, r_nf, r_nf2, s_nf2, base, after))
     forget_live("sx_ichor")
     # a doctrine whose own kind makes ichor (the identity floor: its want >= 0.3 while the stock is under 90 % of the
     # cap): with the stock above that line mending never draws it under the line - the floor never turned on by wounds
