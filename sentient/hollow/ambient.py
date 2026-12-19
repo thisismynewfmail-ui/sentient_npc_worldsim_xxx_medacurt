@@ -6,8 +6,12 @@ remote hive keeps the record it had; nobody there is in the world to hear it) - 
 hive["eco"]["amb"][d - 1] up to now, keeping what others write into it (the Cantor's stop_t on a heart cut down, the
 kinds' own events through event()):
 
-    band, alarm, dark_t, light_t     the deck's power band (economy) and its last change into and out of FAILED
+    band, alarm, dark_t, light_t     the deck's power band (economy) and its last change into and out of FAILED (the
+                                     economy's own fail_t / lit_t when it dated the change)
     shift_t, shift_n                 the last shift change (eco["shift"])
+    kept_t                           when the record was last brought up to date: a change found after a gap of more
+                                     than STALE_RS real seconds (the hive was far) happened unheard - not stamped as
+                                     fresh, so it is never told as news when the player comes back
     disquiet                         the strongest ward disquiet on the deck (a device's st.dq: the Cantor's calm need)
     sights {hall: [kind, ...]}       the spectacle kinds (row amb.sight) working in each hall, for first sights
     strike_t, scream_t, stop_t       the last of each hive event (event(): the Lung, the Ganglion; the Cantor)
@@ -59,6 +63,9 @@ ROW = {w[0]: w[1:] for w in WORDS}
 BRAVE = 0.6                     # courage at or over this: the dark is watched, not panicked at
 SCAN_S = 5.0                    # clock s between two scans of a deck's devices (the sights, the ward disquiet); the band,
                                 # the alarm, the shift and the kinds' own amb hooks are brought up every near beat
+STALE_RS = 10.0                 # real s: a record not brought up to date for longer than this was not being kept (the hive
+                                # far, or no mind asking) - a change found then happened unheard: it is not stamped as
+                                # fresh (a band change the economy dated, fail_t / lit_t, keeps its own time)
 KEEP = ("stop_t", "strike_t", "scream_t", "bpm", "steady", "breath", "stutter_t", "bell", "haze", "murmur")
 _V1 = {}                        # hive id -> a v1 hive's record (runtime: built when a mind asks)
 _DECKS = {}                     # hive id -> [key, {deck: [dev ids]}, {deck: [ids of kinds that add]}, last scan] (runtime)
@@ -136,20 +143,32 @@ def update(H, hive, now):
     scan = cache[3] is None or now - cache[3] >= SCAN_S or now < cache[3]
     if scan:
         cache[3] = now
+    scale = _scale(H)
+    fail_t = pw.get("fail_t") if isinstance(pw.get("fail_t"), list) else []
+    lit_t = pw.get("lit_t") if isinstance(pw.get("lit_t"), list) else []
     for d in (1, 2, 3):
         rec = amb[d - 1]
+        kept = _f(rec.get("kept_t"))
+        heard = kept is not None and 0.0 <= (now - kept) / scale <= STALE_RS     # (kept until now: a change is news)
+        rec["kept_t"] = round(now, 1)
         b = bands[d - 1] if d - 1 < len(bands) and bands[d - 1] in KS.BANDS else "full"
         old = rec.get("band")
         if old != b:
             if b == "failed":
-                rec["dark_t"] = round(now, 1)
+                t = _dated(fail_t, d, now, None)
+                t = now if t is None and heard else t
+                if t is not None:
+                    rec["dark_t"] = round(t, 1)
             elif old == "failed":
-                rec["light_t"] = round(now, 1)
+                t = _dated(lit_t, d, now, rec.get("dark_t"))
+                t = now if t is None and heard else t
+                if t is not None:
+                    rec["light_t"] = round(t, 1)
             rec["band"] = b
         rec["alarm"] = alarm
         n = sh.get("n")
         if isinstance(n, int) and n != rec.get("shift_n"):
-            if rec.get("shift_n") is not None:
+            if rec.get("shift_n") is not None and heard:
                 rec["shift_t"] = round(now, 1)
             rec["shift_n"] = n
         if scan:
@@ -183,6 +202,18 @@ def update(H, hive, now):
     return amb
 
 
+def _dated(ts, d, now, after):
+    """The economy's own time of deck d's band change (its fail_t / lit_t list), when it has one not in the future and
+    not before `after` (the failure a light ends); else None."""
+    t = _f(ts[d - 1]) if 0 <= d - 1 < len(ts) else None
+    if t is None or t > now + 1e-6:
+        return None
+    a = _f(after)
+    if a is not None and t < a - 1e-6:
+        return None
+    return t
+
+
 def event(hive, key, now, deck=None):
     """A hive event into the ambient record: key one of strike_t, scream_t, stop_t, shift_t (or any key a kind adds),
     on one deck (1..3) or every deck (deck None).  Out of the world nobody hears it now; a woman coming back reads it
@@ -201,7 +232,9 @@ def _v1_record(H, hive, now):
     rec = _V1.get(hive.get("id"))
     if rec is None or rec.get("_h") is not hive:
         rec = _V1[hive.get("id")] = {"_h": hive}
-    if now - _f(rec.get("_t"), -1e9) >= 1.0:
+    last = _f(rec.get("_t"))
+    if last is None or now - last >= 1.0 or now < last:
+        heard = last is not None and 0.0 <= (now - last) / _scale(H) <= STALE_RS   # (no mind asked for a while: unheard)
         rec["_t"] = now
         try:
             from . import economy as ECO
@@ -210,9 +243,9 @@ def _v1_record(H, hive, now):
             b = "full"
         old = rec.get("band")
         if old != b:
-            if b == "failed" and old is not None:
+            if b == "failed" and old is not None and heard:
                 rec["dark_t"] = round(now, 1)
-            elif old == "failed":
+            elif old == "failed" and heard:
                 rec["light_t"] = round(now, 1)
             rec["band"] = b
         rec["alarm"] = round(max(0.0, min(1.0, _f(hive.get("alarm"), 0.0))), 3)

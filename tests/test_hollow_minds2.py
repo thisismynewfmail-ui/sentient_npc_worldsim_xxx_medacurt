@@ -621,13 +621,17 @@ def sec_ambient(seed):
     AMB.update(H, hive, H.now())
     check(eco["amb"][0].get("dark_t") == round(H.now(), 1) and eco["amb"][0].get("band") == "failed",
           "near, a deck's power failing is written into its record (dark_t %s)" % eco["amb"][0].get("dark_t"))
+    for i in range(39):                                         # (near: the record brought up to date every beat)
+        H.s.clock.t += 1.0
+        AMB.update(H, hive, H.now())
     eco["power"]["band"][0] = "full"
-    H.s.clock.t += 40.0
+    H.s.clock.t += 1.0
     AMB.update(H, hive, H.now())
     check(eco["amb"][0].get("light_t") == round(H.now(), 1), "and its light coming back (light_t)")
     eco["amb"][1]["stop_t"] = 12345.0                           # (the Cantor writes this on a heart cut down)
     AMB.update(H, hive, H.now())
     check(eco["amb"][1].get("stop_t") == 12345.0, "what others write into the record is kept (the Cantor's stop_t)")
+    sec_ambient_stale(seed)
     # precedence and one word per 20 real s, in the world
     frames = [d for d in hive["devices"].values() if d["kind"] == "frame" and d.get("deck", 1) == 1] or \
         [d for d in hive["devices"].values() if d["kind"] == "frame"]
@@ -737,6 +741,59 @@ def sec_ambient(seed):
     TEXTS.extend(x.get("text", "") for x in n.mind.memories)
     TEXTS.extend(w[7][0] for w in AMB.WORDS if w[7])
     TEXTS.extend(f[2] for w in AMB.WORDS for f in w[4])
+
+
+def sec_ambient_stale(seed):
+    """(verdict finding 4) What changed while the hive was far is not news when the player comes back: a deck that went
+    dark, came back or changed shift unheard is not told as fresh - unless the economy dated it within the word's
+    window (fail_t / lit_t)."""
+    random.seed(seed)
+    told = {}
+    for case in ("undated", "dated_old", "dated_now", "shift"):
+        H, hive = v2_world()
+        eco = hive["eco"]
+        near = [hive["x"] + 1.0, hive["y"], hive["z"] + 1.0]
+        H.s.player.pos = list(near)
+        AMB.update(H, hive, H.now())
+        H.s.player.pos = [hive["x"] + 600.0, 60.0, hive["z"]]                # far: the record is not kept
+        t_fail = H.now()
+        if case == "shift":
+            eco["shift"]["n"] = int(eco["shift"].get("n", 0) or 0) + 1
+        else:
+            eco["power"]["band"][0] = "failed"
+            if case == "dated_old":
+                eco["power"]["fail_t"][0] = round(t_fail, 1)
+        H.s.clock.t += 2 * DAY
+        AMB.update(H, hive, H.now())
+        if case == "dated_now":
+            eco["power"]["fail_t"][0] = round(H.now() - 5.0, 1)              # (it failed 5 s before she came back)
+        H.s.player.pos = list(near)
+        AMB.update(H, hive, H.now())
+        rec = eco["amb"][0]
+        dev = [d for d in hive["devices"].values() if KS.deck_index(d) == 0 and d["kind"] in ("frame", "loom", "memory")][0]
+        n = v2_woman(H, hive, dev, "stale-%s" % case, 21, courage=0.2)
+        got = AMB.word(H, n, hive, dev, dev["kind"], n.d["ahold"], {}, {}, H.now())
+        told[case] = (got[0] if got else None, rec.get("dark_t"), rec.get("shift_t"))
+    ok = (told["undated"][0] is None and told["undated"][1] is None and told["dated_old"][0] is None
+          and told["dated_now"][0] == "dark" and told["shift"][2] is None)
+    check(ok, "what changed while the hive was far is not news on the player's return: a failure two game days old is "
+              "not told (undated: %s, dated: %s), one the economy dated 5 s ago is (%s), an unheard shift is not "
+              "stamped (%s)" % (told["undated"], told["dated_old"], told["dated_now"], told["shift"]))
+    # a v1 hive's record: no mind asked while its power failed - the first to ask is not told of it as fresh
+    Hc = fresh_cm_world(seed)
+    v1 = Hc.hives["h1"]
+    v1["gen"] = 1
+    AMB._V1.pop(v1["id"], None)
+    nv, dv, kv = held(Hc, "v1stale", "loom", 16)
+    tick_n(Hc, nv, dv, kv, 3)
+    v1["power"] = 0.0
+    Hc.s.clock.t += 2 * DAY                                     # (two game days nobody held asked)
+    nv.hollow_cm["amb_t"] = None
+    tick_n(Hc, nv, dv, kv, 2)
+    check("dark" not in (nv.hollow_cm.get("amb_seen") or {}), "a v1 hive's power that failed while no mind asked is not "
+          "told as fresh (%s)" % sorted(nv.hollow_cm.get("amb_seen") or {}))
+    v1["power"] = 1.0
+    TEXTS.extend(harvest_texts(Hc))
 
 
 # ====================================================================== M6 - social life
