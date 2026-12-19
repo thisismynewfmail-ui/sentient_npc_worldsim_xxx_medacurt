@@ -567,9 +567,9 @@ if (MODE === 'all') out.build = G(() => {
     nearestFirst: order.every((o) => o.nearerLeft === 0), order: order.slice(0, 6), merges: D.stats.merges - merges0, maxMerges, errs: [...D._errs.keys()] };
   D.dispose();
   // where a merge costs (each takes 2.5 ms of the clock - a slow machine): never a cold build's merge and a warm-up merge in
-  // one frame (CLIENT 0.4: one static merge a frame), every device still built
+  // one frame (CLIENT 0.4: one static merge a frame), every device still built (one device of each kind: every kind cold)
   const g2 = makeGame(), cam2 = g2.camera;
-  all.forEach((k, i) => place(g2, k, 4 + (i % side) * 3, 4 + Math.floor(i / side) * 3, { empty: true }));
+  kinds.forEach((k, i) => place(g2, k, 4 + (i % side) * 3, 4 + Math.floor(i / side) * 3, { empty: true }));
   cam2.position.copy(cam.position); cam2.quaternion.copy(cam.quaternion); cam2.updateMatrixWorld();
   const D2 = new DeviceVisuals(g2, null), merge0 = D2._mergeKind;
   D2._mergeKind = function (kv) { CLK[0] += 0.0025; return merge0.call(this, kv); };
@@ -581,7 +581,7 @@ if (MODE === 'all') out.build = G(() => {
     slowMax = Math.max(slowMax, D2.stats.merges - m0);
     if ([...D2.devs.values()].every((d) => d.vis)) { slowFrames = i + 1; break; }
   }
-  res.slow = { maxMerges: slowMax, frames: slowFrames, built: [...D2.devs.values()].filter((d) => d.vis).length, errs: [...D2._errs.keys()] };
+  res.slow = { maxMerges: slowMax, frames: slowFrames, built: [...D2.devs.values()].filter((d) => d.vis).length, devices: D2.devs.size, errs: [...D2._errs.keys()] };
   D2.dispose();
   return res;
 });
@@ -1369,7 +1369,7 @@ def judge(res):
         check(B["nearestFirst"], "the nearest first: no device of a merged kind left nearer than the farthest built that frame (%s)" % B["order"])
         check(B["merges"] >= 47 and not B["errs"], "every kind merged once, ahead of need or for its first build (%d merges; %s)" % (B["merges"], B["errs"][:3]))
         Sl = B["slow"]
-        check(Sl["maxMerges"] <= 1 and Sl["built"] == B["devices"] and Sl["frames"] > 0 and not Sl["errs"],
+        check(Sl["maxMerges"] <= 1 and Sl["built"] == Sl["devices"] >= 47 and Sl["frames"] > 0 and not Sl["errs"],
               "... where a merge costs (2.5 ms each), never two in a frame - a cold build's merge and a warm-up merge (CLIENT 0.4) - and every device built "
               "(%s; where merges are cheap at most %d a frame)" % (Sl, B["maxMerges"]))
 
