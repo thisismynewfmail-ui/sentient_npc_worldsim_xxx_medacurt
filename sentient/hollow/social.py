@@ -20,7 +20,8 @@ The records (bounded everywhere: economy_minds.md 9.6):
                                                                                                          cap PLANS_MAX
     sm["soc"] (her index mirror: in and out of the world alike, so the background never loads a record)
               {"ties": {nid: w}, "tt": {nid: last together}, "know": {rid: s}, "kt": {rid: last heard}, "h": her hope,
-               "res": [a resisting mode, when], "sent": [a watcher's passes], "seed": seeded at}
+               "res": [a resisting mode, when], "sent": [a watcher's passes], "seed": seeded at,
+               "out_t": when she was last let out of a device (a plan's window by day)}
       ties {nid: w} (cap TIES_MAX, the strongest kept) is what the Cantor reads for the Yoke's pairs (5.7); a tie grows
       while the two are within their kinds' social range and awake - w += (1 - w)(1 - exp(-0.02 h)) - and fades 0.01 a
       game day apart, closed form both (tt: the last time they were together, so a fade never counts time together);
@@ -48,8 +49,8 @@ device (count: true for a game day), the player's fixed words "help is coming" a
 strike) through learn().  A plan forms between two women with a tie of PLAN_TIE or more who both know the same door or
 route rumour at PLAN_KNOW (kin held here join it, up to PLAN_M); ready grows PLAN_RATE a game hour x the members'
 mean (courage + hope) / 2 (x1.5 when one of them has counted the watchers' rounds); at PLAN_FIRE it waits for its window -
-the deck's power in RELEASE or FAILED (the devices let go), low sap at a door in a factory, a member loose, night with a
-member loose - and then each loose member is offered the plan's escape; it dissolves when a member is moved off the deck
+the deck's power in RELEASE or FAILED (the devices let go), low sap at a door in a factory, a member let out (within
+PLAN_OPEN_S of her release), night with a member loose - and then each loose member is offered the plan's escape; it dissolves when a member is moved off the deck
 or caught again, and ends when they are all out.
 
     ensure(hive), soc_of(H, nid), social_of(kind), range_of(kind), tie(H, a, b, now)
@@ -641,9 +642,12 @@ def on_enter(H, n, hive, dev):
 
 def on_release(H, hive, nid, why, now):
     """She is out of her device (freed, set down by the floor, let go when the power failed): a plan of hers that is
-    ready finds its window in her."""
+    ready finds its window in her - and one that ripens within PLAN_OPEN_S of it still does (her soc record's "out_t")."""
     if hive is None or why in ("death", "transfer", "capture"):
         return
+    s = soc_of(H, nid)
+    if s is not None:
+        s["out_t"] = round(now, 1)
     for p in ensure(hive)["plans"].values():
         if nid in p.get("m", ()) and _f(p.get("ready"), 0.0) >= PLAN_FIRE and not p.get("open"):
             p["open"] = round(now, 1)
@@ -937,9 +941,10 @@ def _night(H):
         return False
 
 
-def _window(H, hive, p, r, states):
+def _window(H, hive, p, r, states, now=None):
     """Why the plan's window is open now (None: shut).  The deck's power in RELEASE or FAILED (the devices let go), the
-    sap low at a door (a factory), a member loose, night with a member loose."""
+    sap low at a door (a factory), a member let out (loose within PLAN_OPEN_S of her release: economy_minds.md 7.6's "a
+    member released" - by day a member long loose is not a window), night with a member loose."""
     try:
         from . import economy as ECO
         band = ECO.band(hive, {"deck": p.get("deck") or 1})
@@ -949,9 +954,22 @@ def _window(H, hive, p, r, states):
             return "sap"
     except Exception:
         pass
-    loose = any(st[1] for st in states.values())
-    if loose:
-        return "night" if _night(H) else "release"
+    loose = [x for x, st in states.items() if st[1]]
+    if not loose:
+        return None
+    if _night(H):
+        return "night"
+    if now is None:
+        try:
+            now = float(H.now())
+        except Exception:
+            return None
+    idx = _idx(H)
+    for x in loose:
+        s = (idx.get(x) or {}).get("soc")
+        out = _f((s or {}).get("out_t"), None) if isinstance(s, dict) else None
+        if out is not None and 0.0 <= now - out <= PLAN_OPEN_S:
+            return "release"
     return None
 
 
@@ -1019,7 +1037,7 @@ def _plans(H, hive, sh, now, h):
         p["ready"] = round(_clamp(_f(p.get("ready"), 0.0) + PLAN_RATE * h * mean * (1.5 if counted else 1.0)), 4)
         if p["ready"] >= PLAN_FIRE and not p.get("open"):
             states = {x: _state(H, hive, x) for x in m}
-            why = _window(H, hive, p, r, states)
+            why = _window(H, hive, p, r, states, now)
             if why:
                 p["open"] = round(now, 1)
                 p["trig"] = why

@@ -1157,6 +1157,50 @@ def sec_social(seed):
           "notes, orders, moves and every device record are as they were (a plan formed: %d)" % len(SOC.ensure(hive)["plans"]))
     TEXTS.extend(harvest_texts(Hc))
     sec_pens(seed)
+    sec_plan_window(seed)
+
+
+def sec_plan_window(seed):
+    """(verdict finding 6) A ripe plan's window by a member loose: a member let out (within a game hour of her release)
+    or night with a member loose - by day a member loose this long while is no window (economy_minds.md 7.6)."""
+    res = {}
+    for case in ("loose_day", "let_out_day", "loose_night"):
+        H, hive, dev, ids = ring_world(3, seed)
+        a, b = ids[0], ids[1]
+        for x, y in ((a, b), (b, a)):
+            s = SOC.soc_of(H, x)
+            s["ties"][y] = 0.7
+            s["tt"][y] = H.now()
+            s["seed"] = 1.0
+        rid = SOC.learn(H, hive, a, "door", at=[hive["x"] + 3, hive["y"] - 14, hive["z"]], s=0.9)
+        SOC._know(SOC.soc_of(H, b), rid, 0.8, H.now())
+        H.s.player.pos = [hive["x"] + 400.0, 60.0, hive["z"]]
+        H.s.npcs.is_night = (lambda: True) if case == "loose_night" else (lambda: False)
+        t = H.now()
+        for i in range(2):                                      # (the plan forms; not ripe yet)
+            t += 2 * GH
+            SOC.bg(H, hive, 2 * GH, t)
+        sh = SOC.ensure(hive)
+        p = ([p for p in sh["plans"].values() if a in p["m"]] or [{}])[0]
+        if not p:
+            res[case] = "no plan"
+            continue
+        p["ready"] = 0.5
+        sm = H.s.npcs.index[a]                                  # (she is out of her device, loose in the halls)
+        tk = dict(sm.get("taken") or {})
+        tk.pop("dev", None)
+        tk["stage"] = "loose"
+        sm["taken"] = tk
+        if dev["occ"][0] == a:
+            dev["occ"][0] = None
+        sm["pos"] = [dev["a"][0] + 1.5, dev["a"][1], dev["a"][2]]
+        SOC.on_release(H, hive, a, "freed", t - (2 * SOC.PLAN_OPEN_S if case != "let_out_day" else 10.0))
+        p["ready"] = 0.9                                        # (then it ripens)
+        t += SOC.STEP_S
+        SOC.bg(H, hive, SOC.STEP_S, t)
+        res[case] = p.get("trig") if p.get("open") else None
+    check(res == {"loose_day": None, "let_out_day": "release", "loose_night": "night"},
+          "a ripe plan's window by a loose member: by day only when she was let out within the hour (%s)" % res)
 
 
 def _pen_case(seed, watched, hours=2.0):
