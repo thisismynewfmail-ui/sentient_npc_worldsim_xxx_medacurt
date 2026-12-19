@@ -11,7 +11,10 @@ serving web/ as the galleries do, every device program compiled and drawn:
     pixels where it is drawn; a glyph plaque draws its own token (two tokens, two pictures); a vessel's fluid shows
     nothing above its level; a coral shows only what has grown; a stand-in's face darkens her head's front; a vein's
     travelling front keeps the light rule whatever it is asked (its strength and width clamped in the shader);
-  * the world's terrain shader with the living-hall uniforms is WP-25's (world.js): skipped here by name.
+  * the world's terrain shader with the living-hall uniforms (world.js, CLIENT 3.9: WP-25): a lit face of chunk geometry
+    on the chunk material compiles with them; inside the hive's box a deck's failing power darkens its block light, the
+    beat brightens the flesh layers' veins and leaves stone alone, the effect off changes nothing, and one frame's step
+    of the effect (0.02) changes a pixel by at most a few levels.
 
     python tests/test_hollow_shaders.py             (~ 40 s; Node.js and Playwright's Chromium, else a skip line)
 """
@@ -41,6 +44,7 @@ import * as B from '/js/hollow/biomech.js';
 import * as M from '/js/hollow/bmat.js';
 import { DeviceVisuals, DEVICE_KINDS } from '/js/hollow/devices.js';
 import { glyphLine } from '/js/hollow/panel_math.js';
+import { makeChunkMaterials } from '/js/world.js';
 
 export async function run(reg) {
   const out = { errs: [], gl: [] };
@@ -281,6 +285,62 @@ export async function run(reg) {
   glErr('behaviour');
   out.programs = renderer.info.programs.length;
   out.programNames = renderer.info.programs.map((p) => (p.name || '') + ':' + p.usedTimes);
+
+  // ---------------------------------------------------------------- 5. the world's terrain shader: the living hall
+  try {
+    // an atlas of 40 layers: 2 stone grey, 31 flesh (dark red with bright vein texels), 33 a lamp
+    const L = 40, S2 = 16, px = new Uint8Array(S2 * S2 * 4 * L);
+    for (let l = 0; l < L; l++) for (let i = 0; i < S2 * S2; i++) {
+      const o = (l * S2 * S2 + i) * 4, vein = (i % 16) === 7 || Math.floor(i / 16) === 9;
+      const c = l === 31 ? (vein ? [230, 120, 120] : [90, 30, 40]) : l === 33 ? [120, 255, 160] : [128, 128, 128];
+      px[o] = c[0]; px[o + 1] = c[1]; px[o + 2] = c[2]; px[o + 3] = 255;
+    }
+    const atlas = new THREE.DataArrayTexture(px, S2, S2, L); atlas.needsUpdate = true;
+    const mats = makeChunkMaterials(atlas), sh = mats.shared;
+    sh.uDaylight.value = 0; sh.uMinLight.value = 0.0; sh.uFogNear.value = 900; sh.uFogFar.value = 1000; sh.uHaze.value = 0;
+    // a face of chunk geometry toward the camera (the mesher's attributes: aNor, aUv in texels, aLayer, aTint, aLight)
+    const face = (layer, x0) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([x0, -1, 0, x0 + 2, -1, 0, x0 + 2, 1, 0, x0, 1, 0], 3));
+      g.setAttribute('aNor', new THREE.Float32BufferAttribute([0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0], 4));
+      g.setAttribute('aUv', new THREE.Float32BufferAttribute([0, 16, 16, 16, 16, 0, 0, 0], 2));
+      g.setAttribute('aLayer', new THREE.Float32BufferAttribute([layer, layer, layer, layer], 1));
+      g.setAttribute('aTint', new THREE.Float32BufferAttribute([128, 128, 128, 0, 128, 128, 128, 0, 128, 128, 128, 0, 128, 128, 128, 0], 4));
+      g.setAttribute('aLight', new THREE.Float32BufferAttribute([0, 210, 3, 0, 0, 210, 3, 0, 0, 210, 3, 0, 0, 210, 3, 0], 4));
+      g.setIndex([0, 1, 2, 0, 2, 3]);
+      const m = new THREE.Mesh(g, mats.opaque); m.frustumCulled = false;
+      return m;
+    };
+    const wsc = new THREE.Scene();
+    wsc.add(face(31, -2.2), face(2, 0.2));
+    const wcam = new THREE.PerspectiveCamera(50, 1, 0.1, 50); wcam.position.set(0, 0, 4); wcam.lookAt(0, 0, 0); wcam.updateMatrixWorld();
+    const wpix = new Uint8Array(96 * 96 * 4);
+    const shotW = () => {
+      renderer.setScissorTest(true); renderer.setViewport(0, 0, 96, 96); renderer.setScissor(0, 0, 96, 96);
+      renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.render(wsc, wcam);
+      gl.readPixels(0, 0, 96, 96, gl.RGBA, gl.UNSIGNED_BYTE, wpix); renderer.setScissorTest(false);
+      // the left half (flesh) and the right half (stone): their sums
+      let a = 0, b = 0;
+      for (let y = 0; y < 96; y++) for (let x = 0; x < 96; x++) { const o = (y * 96 + x) * 4, v = wpix[o] + wpix[o + 1] + wpix[o + 2]; if (x < 48) a += v; else b += v; }
+      return { flesh: a, stone: b, copy: Uint8Array.from(wpix) };
+    };
+    const set = (on, breath, beat, pw) => {
+      sh.uHiveBox.value.set(-10, -10, 10, 10); sh.uHiveY.value.set(-10, 10, 5, -5);
+      sh.uHiveLive.value.set(breath, beat, pw, on); sh.uHivePw.value.set(pw, pw, pw);
+      sh.uLive.value.set([31, 32, 33, 34, 35, 36, 37, -1]);
+    };
+    const maxDiff = (x, y) => { let m = 0; for (let i = 0; i < x.length; i++) if ((i & 3) !== 3) m = Math.max(m, Math.abs(x[i] - y[i])); return m; };
+    set(1, 0, 0, 1); const full = shotW();
+    set(1, 0, 0, 0.05); const dark = shotW();
+    set(0, 0, 0, 1); const offFull = shotW();
+    set(0, 0, 0, 0.05); const offDark = shotW();
+    set(1, 0, 1, 1); const beat = shotW();
+    set(0.5, 0, 0, 0.3); const half = shotW();
+    set(0.52, 0, 0, 0.3); const step = shotW();
+    out.world = { full: [full.flesh, full.stone], dark: [dark.flesh, dark.stone], offSame: maxDiff(offFull.copy, offDark.copy), beat: [beat.flesh, beat.stone],
+      step: maxDiff(half.copy, step.copy), frag: mats.opaque.fragmentShader.includes('uniform vec4 uHiveLive') };
+  } catch (e) { out.worldFatal = String(e.stack || e).slice(0, 900); }
+  glErr('world');
   out.finalGl = gl.getError();
   return out;
 }
@@ -427,7 +487,18 @@ def main():
         check(fr.get("diff", 99) <= 1 and fr.get("max", 0) > fr.get("none", 0),
               "a vein's travelling front keeps the light rule whatever it is asked: 50 strong and 10 m wide draws as 1 strong and 0.4 m "
               "wide, and it shows (pixel sums %s)" % fr)
-    print("     (skipped by name: the world's terrain shader with the living-hall uniforms - WP-25's world.js)")
+    # 5. the world's terrain shader with the living-hall uniforms (world.js; WP-25)
+    wr = res.get("world")
+    if res.get("worldFatal") or not wr:
+        check(False, "the world's terrain shader with the living-hall uniforms ran (%s)" % (res.get("worldFatal") or "no result"))
+    else:
+        check(wr["frag"] and not res["errs"], "the world's terrain shader compiles with the living-hall uniforms (no shader error)")
+        check(wr["dark"][0] < wr["full"][0] * 0.7 and wr["dark"][1] < wr["full"][1] * 0.7 and wr["dark"][1] > 0,
+              "inside the hive's box a deck's failing power darkens its block light (sums full %s, power 0.05 %s)" % (wr["full"], wr["dark"]))
+        check(wr["offSame"] == 0, "the living hall off: the power changes nothing (max channel change %s)" % wr["offSame"])
+        check(wr["beat"][0] > wr["full"][0] and abs(wr["beat"][1] - wr["full"][1]) <= wr["full"][1] * 0.002,
+              "the beat brightens the flesh layer's veins and leaves stone alone (flesh %s -> %s, stone %s -> %s)" % (wr["full"][0], wr["beat"][0], wr["full"][1], wr["beat"][1]))
+        check(wr["step"] <= 6, "one frame's step of the living hall (0.02) changes a pixel by at most a few levels (%s of 255)" % wr["step"])
     print("\n%s in %.0f s" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
     return 1 if FAILS else 0
 
