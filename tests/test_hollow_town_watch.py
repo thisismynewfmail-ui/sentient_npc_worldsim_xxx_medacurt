@@ -718,9 +718,10 @@ def sec_minors():
     free = H.follow_hold(young, p.pos) is None
     # held as steady as the calm phase above (her fear down on every tick, her commitment to follow kept) - and her belief
     # that she is shut in cleared on every tick too (the land round the player's spot out here is a hollow the enclosure
-    # look counts as a small room with gaps: that is the situation module's, not the minors' rule): what is checked is that
-    # nothing holds her back any more and that she comes after the player, not what a fright near the walls, a hollow in
-    # the land or the load on the machine makes of one fixed instant
+    # look counts as a small room with gaps: that is the situation module's, not the minors' rule), and a fright at the
+    # Hollow's own about its gate cut short (below): what is checked is that nothing holds her back any more and that she
+    # comes after the player, not what a fright near the walls, a hollow in the land or the load on the machine makes of
+    # one fixed instant
     fol.clear()
     went_in.clear()
     acts.clear()
@@ -731,11 +732,26 @@ def sec_minors():
         young.d.pop("captive", None)                        # (the belief she carries: shut in, by whom, how long)
         mgr.captives.discard(young.id)
     unshut()
+    frights = []
+
+    def no_fright(i):
+        # the Hollow's own stand about its gate, a dozen metres from where she waited: the town watch's sight of one of
+        # them (and the dread of them she carries) raises her fear within the tick, before her brain picks - shelter,
+        # then Flee, which is never dropped half-way and runs toward her home if that lies away from them.  Her fear held
+        # down after each tick cannot stop that: the fright is cut short, and not taken up again for a while (the brain's
+        # own cooldown)
+        br_ = mgr.brains.get(young.id)
+        cur_ = br_.current if br_ is not None else None
+        if cur_ is not None and cur_.name in ("flee", "shelter"):
+            frights.append((i, cur_.name))
+            br_.finish(mgr, interrupted=True)
+            br_.cooldown["flee"] = br_.cooldown["shelter"] = s.clock.t + 20.0
     d_end, n_t, near_run = 99.0, 0, 0
     for i in range(1200):
         X.s._tick(0.05)
         calm(i)
         unshut()
+        no_fright(i)
         n_t = i + 1
         d_end = math.dist((young.pos[0], young.pos[2]), (p.pos[0], p.pos[2]))
         near_run = near_run + 1 if d_end < 8.0 else 0
@@ -745,9 +761,10 @@ def sec_minors():
     act_name = br.current.name if br is not None and br.current is not None else None
     check(free and d_end < 8.0 and fol and not went_in,
           "the player out of the hive's reach again (at %s): nothing holds her (%s) and she follows (%.1f m from the player "
-          "after %d ticks; Follow on %d of them; doing: %s at %s; her actions: %s; never in the hive: %s)" % (
+          "after %d ticks; Follow on %d of them; doing: %s at %s; her actions: %s; frights cut short: %d %s; never in the "
+          "hive: %s)" % (
               [round(c_, 1) for c_ in p.pos], free, d_end, n_t, len(fol), act_name, [round(c_, 1) for c_ in young.pos],
-              sorted(acts.items(), key=lambda kv: -kv[1])[:4], went_in[:2]))
+              sorted(acts.items(), key=lambda kv: -kv[1])[:4], len(frights), frights[:3], went_in[:2]))
     p.party = [x for x in p.party if x != young.id]
     young.d["party"] = False
 
@@ -786,8 +803,7 @@ def sec_minor_travel():
         o.d.pop("party_wait", None)
         (mgr.index.get(o.id) or {})["party"] = True
         o.d["follow_commit"] = s.clock.t + 120.0
-        o.pos = [p.pos[0] + 1.5, p.pos[1], p.pos[2] + 1.0]
-        o.vel = [0.0, 0.0, 0.0]
+        stand_at(o, [p.pos[0] + 1.5, p.pos[1], p.pos[2] + 1.0])
     mgr.release(gone.id)                     # (a party member of 15 out of the world: she travels in the background)
     for c in list(s.creatures.items.values()):
         if c.alive and c.hostile:
@@ -943,11 +959,7 @@ def sec_minor_noise():
         o.stats["courage"] = 0.95
         o.mind.emotions["fear"] = 0.0
         c = nav.nearest_standable(w, int(math.floor(spot[0])), int(math.floor(spot[1])), int(math.floor(spot[2])), 4)
-        o.pos = [c[0] + 0.5, c[1] + 0.02, c[2] + 0.5] if c else list(spot)
-        o.vel = [0.0, 0.0, 0.0]
-        br = mgr.brains.get(o.id)
-        if br and br.current:
-            br.finish(mgr, interrupted=True)
+        stand_at(o, [c[0] + 0.5, c[1] + 0.02, c[2] + 0.5] if c else list(spot))
     noise_at = [gi[0] + 0.5, gi[1] + 0.5, gi[2] + 4.5]
     ncell = nav.nearest_standable(w, int(noise_at[0]), int(noise_at[1]), int(noise_at[2]), 3)
     # the rule itself: a walk to the courtyard refused for both minors, never for the grown one
@@ -1019,8 +1031,9 @@ def court_cells(hive, n, inside=None):
 
 def young_folk(n, exclude=()):
     """n people in the world to act the parts (no one of the Hollow, held, in the party, on a chain or in a field - nor
-    anyone the explorers have or may take along: an expedition's people, out or still mustering, follow its leader and
-    are caught up to him out of sight, and come back into the world beside him - sim/explorers.py, ai/journey.py)."""
+    anyone an expedition has, out or still mustering: its people follow its leader, are caught up to him out of sight and
+    come back into the world beside him - sim/explorers.py, ai/journey.py.  An expedition takes only the free of 16 to 68
+    (explorers._free): an actor set to 15, or taken into the party, is never taken after)."""
     mgr = X.s.npcs
     ex = getattr(X.s, "explorers", None)
 
@@ -1029,7 +1042,7 @@ def young_folk(n, exclude=()):
         if o.d.get("exp") or sm.get("exp"):
             return True
         try:
-            return ex is not None and (ex.expedition_of(o.id) is not None or ex.is_explorer(o.id))
+            return ex is not None and ex.expedition_of(o.id) is not None
         except Exception:
             return False
     return [o for o in mgr.active.values() if o.alive and not o.d.get("species") and not o.d.get("taken") and
@@ -1104,6 +1117,20 @@ def set_age(o, age):
     (X.s.npcs.index.get(o.id) or {})["age"] = age
 
 
+def stand_at(o, q):
+    """Someone set down at q, standing: whatever they were doing is ended first - an action's own stop may put them back
+    where it began (a seat's stand spot, a bed: ai/actions.py), which after the move would undo it; NPCManager._minors_out
+    ends it first for the same reason - and only then the place."""
+    mgr = X.s.npcs
+    br = mgr.brains.get(o.id)
+    if br is not None and br.current is not None:
+        br.finish(mgr, interrupted=True)
+    o.sleeping = False
+    o.sitting = None
+    o.pos = list(q)
+    o.vel = [0.0, 0.0, 0.0]
+
+
 def join_party(o, on=True):
     p, mgr = X.s.player, X.s.npcs
     p.party = [x for x in (p.party or []) if x != o.id] + ([o.id] if on else [])
@@ -1120,9 +1147,12 @@ def sec_minor_out():
     from sentient.hollow import route as RT
     from sentient.ai import nav
     hive = X.minor_hive or H.nearest_hive(p.pos[0], p.pos[2])
+    folk = young_folk(3)                             # (the travellers, as a rule)
+    if len(folk) < 3:                                # (else people of the start town by day, set down here as they are)
+        to_start_town()
+        folk = actors(3)
     load_around(s.world, hive["x"], hive["z"], 4)
     spot = RT.gate_spot(H, hive)
-    folk = actors(3)
     cells = court_cells(hive, 3)
     if not check(len(folk) >= 3 and len(cells) >= 3, "three people and three places in %s's courtyard (%d, %d)" % (
             hive["name"], len(folk), len(cells))):
@@ -1136,8 +1166,7 @@ def sec_minor_out():
     oc = nav.nearest_standable(s.world, int(spot[0] + ux / un * 4.0), int(spot[1]), int(spot[2] + uz / un * 4.0), 6)
     p.pos = [oc[0] + 0.5, oc[1] + 0.01, oc[2] + 0.5] if oc else [spot[0], spot[1], spot[2]]   # (outside, before the gate)
     for o, q in zip((f15, k15, a30), cells):
-        o.pos = list(q)
-        o.vel = [0.0, 0.0, 0.0]
+        stand_at(o, q)
     was = {o.id: (list(o.pos), bool(H.inside(hive, o.pos, 0.0))) for o in (f15, k15, a30)}
     ticks(1)
     after = {o.id: list(o.pos) for o in (f15, k15, a30)}
@@ -1258,11 +1287,7 @@ def sec_minor_founded():
     young = (w15, p15, f1799)
     put = {w15.id: q_in, p15.id: q_pad, f1799.id: q_in2, a30.id: q_in3}
     for o in (w15, p15, f1799, a30):
-        o.pos = list(put[o.id])
-        o.vel = [0.0, 0.0, 0.0]
-        br = mgr.brains.get(o.id)
-        if br is not None and br.current is not None:
-            br.finish(mgr, interrupted=True)
+        stand_at(o, put[o.id])
     oc = find(lambda q: not g.inside(q, RT.MINOR_PAD + 6.0), g.world((29, 1, -16)), 0, 30)
     p.pos = [oc[0], oc[1] - 0.01, oc[2]] if oc else list(g.world((29, 1, -24)))     # (outside, before where its gate rises)
     ticks(2)                                         # (they stand there before it grows: no one set down, no hive new)
@@ -1672,8 +1697,7 @@ def sec_minor_reload():
     oc = nav.nearest_standable(s.world, int(spot[0] + ux / un * 4.0), int(spot[1]), int(spot[2] + uz / un * 4.0), 6)
     p.pos = [oc[0] + 0.5, oc[1] + 0.01, oc[2] + 0.5] if oc else [spot[0], spot[1], spot[2]]
     for o, q in zip((k15, f15, a30), cells):
-        o.pos = list(q)                              # (no tick before the save: as an old save holds them)
-        o.vel = [0.0, 0.0, 0.0]
+        stand_at(o, q)                               # (no tick before the save: as an old save holds them)
     ids = (k15.id, f15.id, a30.id)
     saved_in = [bool(H.inside(hive, o.pos, 0.0)) for o in (k15, f15, a30)]
     saved_at = {o.id: list(o.pos) for o in (k15, f15, a30)}
