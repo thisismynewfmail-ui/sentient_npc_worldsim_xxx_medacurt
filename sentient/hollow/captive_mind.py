@@ -3177,7 +3177,7 @@ def _candidates(br, ctx, n, out, add, sch):
     # social life: her ties with the women about her; a plan of hers whose window is open
     try:
         from . import social as SOC
-        SOC.loose_tick(H, n, hive, cm, fel, now)
+        SOC.loose_tick(H, n, hive, cm, fel, now, pen=pen)
         pl = SOC.plan_for(H, hive, n.id, now) if pen is None else None
     except Exception:
         errors.report("the Hollow: a loose captive's social life", who=getattr(n, "id", None))

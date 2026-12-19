@@ -34,10 +34,12 @@ the line it was passed with goes into Devices.say at the speaker's device (integ
 In the background (bg, each beat of a near or far hive: background.social_mode; a remote hive's social life is frozen;
 a near hive's one-second beats are gathered into one pass every STEP_S clock seconds - all of it closed form): for each
 device group with an adjacency (the kind's row, social.adjacent: a row of devices within range, a ring, a tier - knock
-codes the whole tier at x0.3 -, a pair, a string, a trunk) and each pen, every pair (both awake; in a near hive
-not both in the world - their minds do it) grows its tie and passes each rumour with q = 1 - exp(-0.6 x tie x h), drawn
-from random.Random(hash64(hive seed, "soc", beat)), so the unwatched hive whispers too.  A v1 hive has no v2 beat: the
-minds in the world step it every V1_STEP clock seconds (maybe_step), and with nobody in the world it rests.
+codes the whole tier at x0.3 -, a pair, a string, a trunk) and each pen, every pair (both awake; in a near hive not
+two women both held in the world - their minds do it; a pen's women always, watched or not, for their minds there only
+comfort at the bars) grows its tie and passes each rumour with q = 1 - exp(-0.6 x tie x h), drawn from
+random.Random(hash64(hive seed, "soc", beat)), so the unwatched hive whispers too, and a pen whispers at the same rate
+watched or not.  A v1 hive has no v2 beat: the minds in the world step it every V1_STEP clock seconds (maybe_step), and
+with nobody in the world it rests.
 
 Rumours are born of what women see: someone from outside (help), a kin among the held (kin), a door standing open on the
 way to the gate (door: true while it stays open, or while sap is low in a factory), the watchers' rounds counted from a
@@ -55,7 +57,7 @@ or caught again, and ends when they are all out.
     context(H, n, hive, dev, kd, c, now)     what her social life puts into her mind's context (captive_mind._context)
     held_tick(H, n, hive, dev, kd, ah, rt, cm, c, now)   her social second while held in the world: the line she
                                       whispers when a rumour passed, or None
-    loose_tick(H, n, hive, cm, fel, now)     a loose or penned woman's ties with the women about her
+    loose_tick(H, n, hive, cm, fel, now, pen=None)   a loose or penned woman's ties with the women about her
     comforted(H, a, b, now), on_enter(H, n, hive, dev), on_release(H, hive, nid, why, now)
     plan_for(H, hive, nid, now)       (goal cell, leader, pid) when her plan's window is open and she is loose
     started(H, hive, pid, nid, now)   she went first
@@ -551,9 +553,10 @@ def dev_of(H, n):
         return None
 
 
-def loose_tick(H, n, hive, cm, fel, now):
-    """A loose or penned woman (captive_mind.candidates): her ties grow with the women about her - in her pen, within
-    PEN_RANGE - and a v1 hive's social step is pulled."""
+def loose_tick(H, n, hive, cm, fel, now, pen=None):
+    """A loose or penned woman (captive_mind.candidates): her ties grow with the women about her within PEN_RANGE - but
+    for the women of her own pen, whose ties grow and whose rumours pass in the pen's own pass (_step), watched or not -
+    and a v1 hive's social step is pulled."""
     s = soc_of(H, n.id)
     if s is None or hive is None:
         return
@@ -564,7 +567,10 @@ def loose_tick(H, n, hive, cm, fel, now):
     cm["soc_t"] = now
     dt = max(0.0, min(30.0 * _scale(H), now - last))
     act = _active(H)
+    mates = set((pen or {}).get("occ") or ()) if isinstance(pen, dict) else ()
     for fid, dist, kin, town in (fel or ())[:NEIGHBOURS]:
+        if fid in mates:
+            continue                                       # (her pen's own pass grows it: never twice)
         if dist <= PEN_RANGE and _awake_npc(act.get(fid)):
             _grow(s, fid, dt / GAME_HOUR, now)
 
@@ -832,8 +838,10 @@ def _step(H, hive, dtc, now, mode):
                 continue
             together.add((a, b))
             together.add((b, a))
-            if mode == "full" and _in_world(H, a) and _in_world(H, b):
-                continue                                   # (in the world, their minds whisper and grow their ties)
+            if mode == "full" and pa[0] != "pen" and _in_world(H, a) and _in_world(H, b):
+                continue                                   # (held in the world, their minds whisper and grow their ties;
+                #                                            a pen's women whisper by this pass, watched or not - their
+                #                                            minds there only comfort - so the tiers change cost only)
             sa, sb = soc_of(H, a), soc_of(H, b)
             if sa is None or sb is None:
                 continue

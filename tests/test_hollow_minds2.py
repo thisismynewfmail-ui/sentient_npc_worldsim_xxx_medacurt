@@ -1013,6 +1013,78 @@ def sec_social(seed):
     check(before == after and SOC.ensure(hive)["plans"], "F2: rumours, strikes and plans ran for 30 game hours - and the hive's "
           "notes, orders, moves and every device record are as they were (a plan formed: %d)" % len(SOC.ensure(hive)["plans"]))
     TEXTS.extend(harvest_texts(Hc))
+    sec_pens(seed)
+
+
+def _pen_case(seed, watched, hours=2.0):
+    """Two women shut in one pen (tie 0.6), one knowing a door rumour, for `hours` game hours: watched (both in the world,
+    their minds' choices each second - captive_mind.candidates, the real path) or not (out of the world; the hive's step
+    pulled each second as a mind would).  (the pen-mate knows it, their tie)."""
+    H = fresh_cm_world(seed)
+    hive = H.hives["h1"]
+    hive["seed"] = 5000 + seed
+    pen = hive["pens"][0]
+    a = CMT.person(H, "pa%d" % seed, random.Random(seed))
+    b = CMT.person(H, "pb%d" % seed, random.Random(seed + 1))
+    for n, cell in ((a, pen["cells"][0]), (b, pen["cells"][1])):
+        n.d["taken"] = {"hive": "h1", "by": "a1", "t": H.now() - 3000, "how": "grab", "stage": "pen", "items": 0, "known": {}}
+        H.s.npcs.index[n.id]["taken"] = dict(n.d["taken"])
+        n.pos = [cell[0] + 0.5, cell[1], cell[2] + 0.5]
+        n.stats["courage"] = 0.5
+    pen["occ"] = [a.id, b.id]
+    hive["captives"] = [a.id, b.id]
+    for x, y in ((a, b), (b, a)):
+        s = SOC.soc_of(H, x.id)
+        s["ties"][y.id] = 0.6
+        s["tt"][y.id] = H.now()
+        s["seed"] = 1.0
+    SOC.learn(H, hive, a.id, "door", at=[1, 2, 3], s=0.9)
+    SOC.ensure(hive)["bt"] = H.now()
+    ctx = H.s.npcs
+    ctx.s = H.s
+    ctx.is_night = lambda: False
+    ctx.weather_here = lambda m: {}
+    if not watched:
+        for n in (a, b):
+            H.s.npcs.active.pop(n.id, None)
+    brains = {a.id: CMT.Brain(a), b.id: CMT.Brain(b)}
+    for sec in range(int(round(hours * GH))):
+        H.s.clock.t += 1.0
+        if watched:
+            for n, o in ((a, b), (b, a)):
+                n.percepts = [{"kind": "person", "id": o.id, "dist": 1.0, "taken": "h1", "name": "x"}]
+                CM.candidates(brains[n.id], ctx, n, [], lambda *a_, **k_: None, None)
+        else:
+            SOC.maybe_step(H, hive, H.now())
+    return SOC.knows(H, b.id, "door", 0.01, hive) > 0, SOC.tie(H, a.id, b.id)
+
+
+def sec_pens(seed):
+    """(verdict finding 2) A pen's women whisper by the pen's own pass watched or not: the tiers change cost, not
+    outcomes (economy_minds.md 9.1) - and their tie grows once, not twice, while their minds run."""
+    trials, hours = 150, 2.0
+    got = {True: 0, False: 0}
+    ties = {True: [], False: []}
+    for watched in (True, False):
+        for i in range(trials):
+            k, w = _pen_case(seed * 1000 + i, watched, hours)
+            got[watched] += 1 if k else 0
+            ties[watched].append(w)
+    # the pass's closed form: q = 1 - exp(-0.6 x tie x h) at each step taken (every V1_STEP s of the hours), on the tie
+    # after that step's growth from 0.6
+    n_steps = int(round(hours * GH) // SOC.V1_STEP)
+    hs = SOC.V1_STEP / GH
+    h_steps = n_steps * hs
+    wt = 1.0 - (1.0 - 0.6) * math.exp(-D_TIE_GROW * h_steps)
+    q = 1.0 - math.exp(-D_Q_BG * hs * sum(1.0 - 0.4 * math.exp(-D_TIE_GROW * hs * i) for i in range(1, n_steps + 1)))
+    sd = math.sqrt(q * (1.0 - q) / trials)
+    fw, fu = got[True] / float(trials), got[False] / float(trials)
+    check(abs(fw - q) <= 3.5 * sd + 0.02 and abs(fu - q) <= 3.5 * sd + 0.02,
+          "a pen passes a rumour at the same rate watched (%.2f) as unwatched (%.2f) - the pen's own pass, q %.2f over %.1f "
+          "game hours (%d pairs each)" % (fw, fu, q, h_steps, trials))
+    dw = max(abs(x - y) for x, y in zip(ties[True], ties[False]))
+    check(dw < 1e-6 and abs(ties[True][0] - wt) < 1e-3, "and their tie grows once, not twice, while their minds run "
+          "(watched %.4f, unwatched %.4f, closed form %.4f)" % (ties[True][0], ties[False][0], wt))
 
 
 # ====================================================================== R2 - her run for the gate holds (routed WP-02)
