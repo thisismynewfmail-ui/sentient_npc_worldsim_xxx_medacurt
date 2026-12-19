@@ -1941,7 +1941,7 @@ def exits(snap, rng=None, now=None):
 
 
 # ====================================================================== allocate (5.5)
-def allocate(snap, now=None, rng=None):
+def allocate(snap, now=None, rng=None, D=None):
     """One decision of the Cantor v2 (economy_minds.md 5.5) -> [Move], within the movers' budget:
 
       0. the floor's asks (prio 3, never refused for the budget) and the exit rules (prio 2): to the first destination
@@ -1959,7 +1959,8 @@ def allocate(snap, now=None, rng=None):
     While any attribution tag lasts (F1(2)) steps 1-3 add no woman and no held hour (only swaps, re-assignments,
     rests).  rng: the Cantor's seeded random.Random (ties follow its shuffle); now: clock s (default snap["now"])."""
     snap = snap if isinstance(snap, dict) else {}
-    D = _Decision(snap, now, rng)
+    if D is None or D.snap is not snap:              # (D: the decision the Cantor already read from this snapshot)
+        D = _Decision(snap, now, rng)
     plan = D.plan
     budget = movers(snap.get("movers") if isinstance(snap.get("movers"), dict) else snap)
     moves = []

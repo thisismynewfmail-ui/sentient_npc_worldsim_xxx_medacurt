@@ -832,9 +832,10 @@ def decide_v2(H, hive, now, near=False):
     try:
         snap = snapshot(H, hive, now, cs)
         _hearts_seen(H, hive, cs, snap, now)
-        snap["appointments"] = specials(snap, cs, now, rng)
         _shift(H, hive, cs, snap, now, rng)
-        moves = A.allocate(snap, now, rng)
+        D = A._Decision(snap, now, rng)                # (read once: the special allocations and the allocation)
+        snap["appointments"] = specials(snap, cs, now, rng, D=D)
+        moves = A.allocate(snap, now, rng, D=D)
         _carry_out(H, hive, cs, snap, moves, now)
         cs["view"] = A.view(snap, moves)
         cs["view"]["t"] = round(now, 1)
@@ -1019,11 +1020,42 @@ def _cand(H, hive, cs, plan, nid, sm, where, pen, now, roster_of, standing, grou
     return c
 
 
+def _scope(hive, opened=None):
+    """The economy's settle-scoped cache (its device list, every stock's cap, what the hive makes) held over a
+    snapshot, as the background's cursor holds it over its turn (background._eco_scope): without it every economy
+    read the snapshot makes - the need vector's 'is it made here', the caps, the reserves - walks every device of the
+    hive.  Nothing it caches changes within a decision.  opened: close the scope this call opened.  Read leniently:
+    a ledger without the cache is simply not cached."""
+    try:
+        from . import economy as ECO
+        sc = getattr(ECO, "_SCOPE", None)
+        if not isinstance(sc, dict):
+            return None
+        if opened is not None:
+            if opened:
+                sc.pop(id(hive), None)
+            return None
+        if id(hive) in sc:
+            return False
+        sc[id(hive)] = {"devs": ECO._devs(hive)}
+        return True
+    except Exception:
+        return None
+
+
 def snapshot(H, hive, now, cs=None):
     """alloc's snapshot of a v2 hive at clock time now (alloc.py's docstring is the contract): the women it holds -
     in devices and pens, in the world and out of it, never a loose one, the gallery's or one in transit - the devices
     with their free places, the levels and the need vector, the movers, the tags, the hive's own droughts, the shift,
     the study, the ledger's mean."""
+    tok = _scope(hive)
+    try:
+        return _snapshot(H, hive, now, cs)
+    finally:
+        _scope(hive, tok)
+
+
+def _snapshot(H, hive, now, cs=None):
     from . import alloc as A
     from . import economy as ECO
     from . import background as BG
@@ -1097,8 +1129,8 @@ def levels_of(H, hive, now, cands=()):
     pw = eco.get("power") or {}
     line = dict(eco.get("line") or {})
     line["reach"] = _fnum(hive.get("reach"), 0.5)
-    v = ECO.view(hive)
-    stock = dict(v.get("stock") or {})
+    stock = {r: ECO.stock_of(hive, r) for r in (eco.get("stock") or {})}
+    stock["lumen"] = ECO.lumen_total(hive)
     occ = ECO.occupancy(H, hive)
     try:
         target = ECO._targets(hive, occ)                # (the ledger's own targets: one formula, ECONOMY 2.2)
@@ -1160,7 +1192,7 @@ def levels_of(H, hive, now, cands=()):
     know = {"missions_2d": sum(1 for m in hive.get("missions") or () if m.get("state") in ("out", "work", "wait")),
             "masks_2d": sum(1 for m in hive.get("missions") or () if m.get("kind") == "lure"),
             "target_towns": bool(hive.get("known")), "newcomer": newcomers > 0, "stale_d": stale_d}
-    return {"stock": stock, "cap": dict(v.get("cap") or {}), "debt": dict(eco.get("debt") or {}), "target": target,
+    return {"stock": stock, "cap": dict(ECO.caps(hive)), "debt": dict(eco.get("debt") or {}), "target": target,
             "pipeline": pipe, "bank": list(pw.get("bank") or [1.0] * 3), "band": list(pw.get("band") or []),
             "need_pu": sum(_fnum(x, 0.0) for x in pw.get("need") or ()), "gen_pu": _fnum(pw.get("gen"), 0.0),
             "lumen": _fnum(stock.get("lumen"), 0.0), "line": line, "now": now, "alarm": _fnum(hive.get("alarm"), 0.0),
@@ -1195,15 +1227,17 @@ def needs_of(H, hive, now, levels=None):
 
 
 # ---------------------------------------------------------------------- the special allocations (5.7)
-def specials(snap, cs, now, rng=None):
+def specials(snap, cs, now, rng=None, D=None):
     """The special allocations (economy_minds.md 5.7) as appointments for alloc.allocate's step 1, each through the
     gates there (the full gate; the Heart's F1(3) gate; never while a tag lasts unless a swap): the Heart (the next
     heart 1 gh before the cap, a prep seat at a Consoler, the handover; a vacant or stopped heart refilled), the Yoke's
     pairs from ties, the Thorn's press at her peak, the Bloom's tonic plan and collections, the Consoler's frantic and
     prep seats, the Carousel's newcomers then the stalest ledgers, and the prep seats' next devices (`after`).
-    Pure over the snapshot and the Cantor's record (cs, updated with what it planned)."""
+    Pure over the snapshot and the Cantor's record (cs, updated with what it planned).  D: the decision already read
+    from this snapshot (alloc._Decision; read here when not given) - only read, never a place taken."""
     from . import alloc as A
-    D = A._Decision(snap, now, rng)
+    if D is None or D.snap is not snap:
+        D = A._Decision(snap, now, rng)
     out = []
     taken = set()
     for fn in (_plan_hearts, _plan_after, _plan_pairs, _plan_thorn, _plan_bloom, _plan_consoler, _plan_carousel):
