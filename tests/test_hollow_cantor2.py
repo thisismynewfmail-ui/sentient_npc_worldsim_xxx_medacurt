@@ -836,15 +836,20 @@ def a7_shift():
     t3 = A.shift_targets(snap([], built, levels=lv3))
     check(t3.get("dynamo") == min(3, math.ceil(1.05 * 0.75 / 0.3)), "A7 lumen over 30 and every deck over 0.8: x0.75")
     # the pool's fill under the hive's own water drought (F1(4)): relaxed to the Yoke's stops and rested-lite
+    # (the Yoke works in pairs from ties, 5.7: two tired friends pair; the spent one is below rested-lite)
     yk = [dev("yk1", "yoke"), dev("som1", "somnarium"), dev("shelf1", "shelfward")]
-    tired = woman("ty", med={"strain": 0.3}, deck=3, hall="well_hall")        # (fails rested: strain 0.25)
-    spent = woman("tz", med={"strain": 0.45}, deck=3, hall="well_hall")       # (below rested-lite: strain 0.4)
-    ys = snap([tired, spent], yk, levels={"line": {"water": 0.2}}, shift={"n": n, "roster": {}}, doctrine="labor")
+    tired = woman("ty", med={"strain": 0.3}, deck=3, hall="well_hall", ties={"tx": 0.7, "tz": 0.9})   # (fails rested)
+    tired2 = woman("tx", med={"strain": 0.3}, deck=3, hall="well_hall", ties={"ty": 0.7})
+    spent = woman("tz", med={"strain": 0.45}, deck=3, hall="well_hall", ties={"ty": 0.9})  # (below rested-lite: 0.4)
+    ys = snap([tired, tired2, spent], yk, levels={"line": {"water": 0.2}}, shift={"n": n, "roster": {}},
+              doctrine="labor")
     dry = A.rosters(dict(ys, care_critical={"water": True}), random.Random(1))
     wet = A.rosters(ys, random.Random(1))
-    check([m.nid for m in dry["moves"]] == ["ty"] and wet["moves"] == [],
-          "A7 the hive's own water drought: the Yoke filled from the pool relaxed to rested-lite (not below it) (%r)"
-          % [m.nid for m in dry["moves"]])
+    check(sorted(m.nid for m in dry["moves"]) == ["tx", "ty"] and len({m.dest for m in dry["moves"]}) == 1
+          and wet["moves"] == [],
+          "A7 the hive's own water drought: the Yoke filled from the pool relaxed to rested-lite (not below it), a "
+          "pair at one beam - the spent friend with the stronger tie left out (%r)"
+          % [(m.nid, m.dest) for m in dry["moves"]])
     # under a tag (F1(2)): last shift's count at most, nobody from the pool
     tagged = dict(s, tags={"deck:3": {"until": NOW + 4 * GH, "by": "player"}})
     stored = dict(tagged, shift={"n": n - 1, "roster": {"galley": groups}})
@@ -1301,9 +1306,13 @@ def compiled_gates(seed):
         kd = p47.kinds[k]
         m = gm.mask(kd.entry)
         for i, ctx in enumerate(gm.ctxs):
-            if bool(m >> i & 1) != K.test(MODEL[k]["entry"], ctx):
+            if bool(m >> i & 1) != K.test(kd.entry_rule, ctx):
                 bad.append(k)
-    check(not bad, "audit 3.4: every entry gate of the 47-kind model compiled equals kindspec.test (%r)" % bad[:3])
+    eff = [k for k in p47.order if p47.kinds[k].draw and A.DRAW_RULE[0] not in [list(c) for c in p47.kinds[k].entry_rule
+                                                                               if isinstance(c, (list, tuple))]]
+    check(not bad and not eff, "audit 3.4: every entry gate of the 47-kind model compiled equals kindspec.test on the "
+                               "gate as enforced (the row's entry, the daily draw budget's clause on every draw kind: "
+                               "D6) (%r; draw kinds without it %r)" % (bad[:3], eff))
 
 
 # ====================================================================== determinism, purity
