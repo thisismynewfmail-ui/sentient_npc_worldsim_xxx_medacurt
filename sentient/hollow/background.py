@@ -8,9 +8,10 @@ So a hive the player comes back to has lived its days - its stocks, its machines
 and nothing is frozen or faked.  The tiers change how often and how much at once, not what happens: the suite runs
 one hive near, far and remote and compares them along the day and over the design's 3-day B-EQ horizon - at
 ECONOMY 9.1's cadences (1 / 20 / 120 clock s) and in one-day steps, the care rules included: before its ledger the beat
-lands its due moves and works its power makers through it (ready()), and the ledger settles the beat in closed form
-within it, each of its events at its clock time with its places worked to it (work_to, put_at).  Nothing here
-touches a body except through a kind's own bg hook.
+lands its due moves (ready()), and the ledger settles the beat in closed form within it, each of its events at its
+clock time with its places worked to it (work_to, put_at) and the power makers' and the cells' makers' turns taken
+inside it at their own cadence (turn_steps; this module's cursor passes over them).  Nothing here touches a body
+except through a kind's own bg hook.
 
     tier(H, hive)           "near" | "far" | "remote" (9.1): the player within the hive's bounds + NEAR_PAD blocks
                             (horizontally), within FAR_R blocks of them, or beyond
@@ -26,10 +27,13 @@ touches a body except through a kind's own bg hook.
                             over its own time since dev["wt"] (at most a game day) with its occupants out of the world
     work_one(H, hive, dev, now, stop=None, on_step=None, steps=None)   one device's turn (Devices.work's body, each
                             occupant on her own clock)
-    ready(H, hive, dtc, now)    the beat's timeline before its ledger: the due moves landed at their ETAs, the power
-                            makers worked through the beat at their own cadence - the record economy.settle reads
-    work_to(H, hive, dev, t), put_at(H, hive, nid, dev, slot, t)   a device worked up to t / her move at t with both
-                            places worked to it: for the economy's events within a beat (a release, a dark deck's move)
+    ready(H, hive, dtc, now)    the beat's timeline before its ledger: the due moves landed at their ETAs - the record
+                            economy.settle reads ({"t0", "land", "turns"})
+    work_to(H, hive, dev, t, t0, steps), put_at(H, hive, nid, dev, slot, t)   a device worked up to t / her move at t
+                            with both places worked to it: for the economy's events within a beat (a release, a dark
+                            deck's move, a stepped device's turn)
+    turn_steps(H, hive, dev, t1, t0)   a power maker's or a cells' maker's turns in the beat (every CURSOR_FULL while it
+                            holds someone, at most TURNS_MAX; one for an empty device or a fixture) - the window's
     occ_of(H, dev)          one device's occupancy as the economy reads it, for a kind's ECO.made (cheap)
     flush(H, hive, now)     every device worked up to now (tests; a hive to be read whole)
     on_return(H, nid, now), left_world(H, nid, now)   her clock out of the world brought up to now as she comes into
@@ -60,6 +64,8 @@ reload the due moves land again from hive["moves"].
 Rules that are this module's own (each written down where it is applied):
   * the slice is sized by the beat's dtc, not by the tier: ceil(N x dtc / CURSOR_FULL), all of them at dtc >=
     CURSOR_FULL - a near beat works ~N/20 devices, a far or remote beat all, and no device waits much over CURSOR_FULL;
+    in a beat whose ledger took the stepped devices' turns (ready() marks it) the cursor passes over a power maker
+    or a maker of cells unless it is overdue (2 x CURSOR_FULL behind);
   * a device's turn keeps Devices.work's order - the kind's work over the step, then each occupant's bg over it - the
     order the kinds' closed forms are written for (the Cocoon's shell reads her bone at the step's start);
   * a turn longer than CURSOR_FULL is worked in steps (the nearest whole number of CURSOR_FULL in it, at most SUB_MAX:

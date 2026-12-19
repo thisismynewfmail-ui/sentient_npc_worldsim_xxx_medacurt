@@ -2,14 +2,25 @@
 
 The design is economy_minds.md 1.3, 2.1-2.7, 2.9-2.12 and Appendix A, with integration.md F-5, F-7, P-2, 3.6 and 3.9 and
 the audit's D3 (the lumen care reserve) and F1(1) (attribution tags, the aliens' own fallbacks first); plan.md WP-05.
-A v2 hive (hive["gen"] == 2) is settled once a beat by settle(): one pass, closed form in dtc, that reads the devices'
-occupancy and shown state, rations every short resource with care first, runs the power of each deck through its bands
-and integrates the lines.  Producers put what they make in their own work() through put(); consumers outside the
-settle draw through draw().  Nothing here raises an alarm (F-5: the panel's raise_alarm is the one door) and nothing
-here touches a body.  A v1 hive has no "eco" block: every reader answers as the v1 code reads it (hive["power"]).
+A v2 hive (hive["gen"] == 2) is settled once a beat by settle(): closed form over the beat being settled, whatever its
+length (a near beat's second, a far beat's 20 s, a remote beat's 120 s, a day caught up at once - plan WP-ECONZ).  The
+decks' power runs event by event within the beat (_Window): between two events every rate is constant, so the banks,
+the cells and each deck's heat move in closed form and the next event's clock time is exact - a band crossed, a deck
+dark or lit again, the free cells or every cell run out, a landing, a power maker's or a cells' maker's turn (taken
+there, with the ledger as it stands then), RELEASE's next device, a dark deck's women moved, the comfort lamps
+switched - and each release or move happens at its time with its places worked to it, as the background's landings
+are.  Then the lines and the stocks (care first) over the beat.  Producers put what they make in their own work()
+through put(); consumers outside the settle draw through draw().  Nothing here raises an alarm (F-5: the panel's
+raise_alarm is the one door) and nothing here touches a body.  A v1 hive has no "eco" block: every reader answers as
+the v1 code reads it (hive["power"]).
 
     init_eco(hive, plan=None, now=None)    every v2 key of the hive record (ECONOMY 1.3); ensure(hive) fills the gaps
-    settle(H, hive, dtc, now)              the beat's ledger (2.4.1): demand, power (2.5), lines (2.2, 2.6), stocks
+    settle(H, hive, dtc, now, beat=None)   the beat's ledger (2.4.1): power (2.5) in closed form within the beat, lines
+                                           (2.2, 2.6), stocks; beat: background.ready's record (the landings at their
+                                           ETAs; "turns": the window takes the power makers' and cells' makers' turns)
+    scope(hive), invalidate(hive)          the per-beat scope: the device table kept and read without walking the hive
+                                           (never stale: checked at every read), dropped after growth
+    stepped(dev)                           a power maker or a maker of cells (its turns are the ledger window's)
     level(hive, line, dev=None)            a line (a per-deck line at dev's deck); study(hive, key, sub) knowledge 0..1
     learn(hive, key, amount, sub=None)     a knowledge kind's gain (put() of a knowledge key comes here)
     power_at(hive, dev) / band(hive, dev)  dev's deck bank and band (F-7: deck 0 and v1 devices read deck 1)
@@ -49,8 +60,14 @@ Rules that are this module's own (each written down where it is applied):
     comfort lamps of its wards) runs from the cells directly (D3);
   * the stored lines sap, pneuma, charge and brine are used by events (draw_line), not by the settle: a kind's row that
     eats one names its amount an event; water is drawn every beat (drinking as care, the processes in their order);
-  * the trunk runs through the engine deck: while deck 3 is dark the lit decks run on the battery alone; a dark
-    deck's powered holders let go on every dark beat (not only the first), a kind that makes power never does;
+  * the trunk runs through the engine deck: while deck 3 is dark the lit decks run on the battery alone; a deck lets
+    its powered holders go the moment it goes dark (and anyone a powered holder takes in there later), its care kinds
+    the moment the cells run dry; a kind that makes power never does; RELEASE lets one device go every RELEASE_EVERY
+    clock seconds (2.5's "one device a beat" at the near cadence, a rate in clock time); a dark deck's women are
+    moved DARK_GRACE_H after it went dark, decks 1 and 2 light again through the trunk TRUNK_BACK_H after deck 3 and
+    they stood so - every one of them at its clock time within the beat, the same at every beat size;
+  * once the care reserve is spent no woman stays in a care device of a dark deck: she goes to a ward or a pen of a
+    lit deck - the emptiest lit pen even past its room (warmth, never the cold);
   * the makes no v1 code makes yet (the vine's gel, the cradle's resin) are put by the settle until the kind's module
     declares eco_puts; v1 fixtures work by V1_ACTIVE (the skin vat while a face grows, a rest niche while one mends);
   * an attribution tag (F1(1)) keeps every effect standing behind it and lives while any of them stands: its device
@@ -2287,10 +2304,11 @@ def _adapt(H, hive, occ, h, devs, win=None):
 def settle(H, hive, dtc, now, beat=None):
     """One beat of a v2 hive's ledger (dtc clock seconds, at most a game day): tags expired and refreshed, power over the
     beat being settled in closed form within it (power_settle: its events at their clock times - background.ready's
-    record `beat` gives who was where and what the power makers made over it), lines, stocks rationed with care first,
-    each device's satisfaction and multiplier for rate(), the makes no v1 code makes, the dark decks counted, the
-    fallback flags published.  Returns a summary ("out": {nid: clock time} of the women a release let out of a device
-    within the beat).  A v1 hive: nothing (None)."""
+    record `beat` gives who landed where and when; with "turns" in it the window also takes the power makers' and the
+    cells' makers' turns at their times), lines (the heat from the window), stocks rationed with care first, each
+    device's satisfaction and multiplier for rate(), the makes no v1 code makes over each place's occupant-hours, the
+    dark decks counted, the fallback flags published.  Returns a summary ("out": {nid: clock time} of the women a
+    release or a turn let out of a device within the beat).  A v1 hive: nothing (None)."""
     if not isinstance(hive, dict) or hive.get("gen") != 2:
         return None
     eco = ensure(hive)

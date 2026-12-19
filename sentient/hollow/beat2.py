@@ -2,10 +2,10 @@
 design's order.  A v1 hive (no "gen", or gen 1) keeps manager's own beat, untouched; run() refuses one.
 
     run(H, hive, dtc, now)   one beat over dtc clock seconds (at most a game day):
-      1  background.ready (the moves due land at their ETAs, the power makers worked through the beat), then
-         economy.settle over the beat being settled (power per deck in closed form within the beat - every band
-         crossing, release and dark-deck move at its clock time -, the lines, the stocks rationed with care first) and
-         economy.dark_moves (a dark deck's women to the other decks' wards, audit D3)
+      1  background.ready (the moves due land at their ETAs), then economy.settle over the beat being settled
+         (power per deck in closed form within the beat - every band crossing, release, dark-deck move and the comfort
+         lamps at their clock times, the power makers' and the cells' makers' turns taken there -, the lines, the
+         stocks rationed with care first) and economy.dark_moves (a dark deck's women to the other decks' wards, D3)
       2  reach (v1's formula, the Organ's voices weighed by the chord's factors) and the alarm's decay (v1)
       3  the devices at work through background.cursor (each device's work; occupants out of the world: their kind's bg)
       4  growth.step                       wear, faults, repair, growth, decline (WP-16)
@@ -64,10 +64,10 @@ def run(H, hive, dtc, now):
 def _run(H, hive, dtc, now, eco):
     nr = near(H, hive)
     from . import growth, background, ambient, social
-    # 1. the ledger over the beat being settled: the moves due land at their ETAs and the power makers are worked
-    #    through the beat first (background.ready), so the settle reads who was where and what was made over the beat;
-    #    its own events (a band crossed, a deck dark or lit again, RELEASE's devices, the reserve spent, a dark deck's
-    #    moves) happen at their clock times within it, each place worked to that time
+    # 1. the ledger over the beat being settled: the moves due land at their ETAs first (background.ready), so the
+    #    settle reads who was where over the beat; its own events (a band crossed, a deck dark or lit again, RELEASE's
+    #    devices, the reserve spent, a dark deck's moves, the power makers' and the cells' makers' turns, the comfort
+    #    lamps) happen at their clock times within it, each place worked to that time
     rec = _guard("the beat's timeline", hive, background.ready, H, hive, dtc, now)
     summary = _guard("the ledger", hive, ECO.settle, H, hive, dtc, now, rec)
     _guard("the dark decks", hive, ECO.dark_moves, H, hive, now)
