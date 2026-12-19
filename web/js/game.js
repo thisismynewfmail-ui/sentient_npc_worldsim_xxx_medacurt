@@ -562,6 +562,7 @@ export class Game extends Emitter {
         case 'admin': this.admin.toggle(); break;
         case 'debug': this.debug.toggle(); break;
         case 'npc_debug': this.debug.setNpcDebug(!this.debug.npcDebug); this.ui.notify('system', 'Full NPC debug ' + (this.debug.npcDebug ? 'on' : 'off')); break;
+        case 'touch_zones': this.debug.setTouchZones(!this.debug.touchZones); this.ui.notify('system', 'Touch-zone highlight ' + (this.debug.touchZones ? 'on' : 'off')); break;
         case 'screenshot': this._screenshot(); break;
         case 'pause': {
           // one press of Escape does one thing: close the window on top, leave the admin view, or pause - never two
