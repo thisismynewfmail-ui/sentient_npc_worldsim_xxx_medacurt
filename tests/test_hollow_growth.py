@@ -172,6 +172,25 @@ def events(H):
 
 
 # ====================================================================== U1 wear and the closed form
+def race(step, off, order):
+    """Two devices (by their order among the ids) crossing wear 1 off clock s apart - B at +30 s, A at +30 s + off -
+    with one clot-silk for their unseen repairs (due an hour after each fault): (A mended, B mended) after 2 gh."""
+    H, hive, ids = stand(wrights=1, women=0)
+    G.flush(H, hive, H.now())
+    G.step(H, hive, 1.0, H.now())
+    names = sorted(hive["devices"])
+    A, B = hive["devices"][names[order[0]]], hive["devices"][names[order[1]]]
+    for d in hive["devices"].values():
+        d["wear"] = 0.0
+    hive["eco"]["stock"]["clotsilk"] = 1.0
+    ctx = {"rhythm": ECO.level(hive, "rhythm"), "dark": set()}
+    for dev, at in ((B, 30.0), (A, 30.0 + off)):
+        dev["wear"] = 1.0 - G._rate(ctx, dev) * at / GH
+        dev["gt"] = H.now()
+    run(H, hive, 2 * GH, step)
+    return bool(A.get("rep_t")), bool(B.get("rep_t"))
+
+
 def u1_wear():
     H, hive, ids = stand(women=2)
     G.step(H, hive, 1.0, H.now())                          # (growth starts keeping the hive's time)
@@ -239,6 +258,14 @@ def u1_wear():
                    if not isinstance(p, bool))
     a, b, c = day(DAY), day(50.0), day(1.0)
     diff = [k for k in a[0] if not (same(a[0][k], b[0][k]) and same(a[0][k], c[0][k]))]
+    races = []
+    for order in ((0, 20), (5, 40), (30, 2)):
+        for off in (1.0, 3.0, 7.0):
+            races.append((order, off, race(2 * GH, off, order), race(1.0, off, order)))
+    bad = [r for r in races if not (r[2] == r[3] == (False, True))]
+    check(not bad, "U1 one clot-silk, two unseen repairs due seconds apart: the one due first is mended, in one beat of "
+          "2 gh and in 1 s beats alike - the materials go by the chores' order, not the slices' (%d cases, differing %s)" %
+          (len(races), bad[:2]))
     nf = sum(1 for v in a[0].values() if v[3] is not None)
     waiting = len(a[2])
     check(not diff and a[1] == b[1] == c[1] and nf >= 4 and waiting >= 2,
@@ -484,6 +511,20 @@ def u6_plan():
     hive["grown"] = [{"slot": "y%d" % i, "kind": "loom", "t": 0} for i in range(2)]
     e = G.plan(H, hive, H.now())
     check(e is not None and e["kind"] != "loom", "U6 two looms grown already: the next is no loom (%s)" % (e or {}).get("kind"))
+    # grown and queued both count against the kind's cap: one loom grown and one queued - the next is no loom
+    H, hive, ids = stand(plan=small_plan(), women=4)
+    g = G._g(hive)
+    bloom_store(H, hive)
+    hive["eco"]["stock"].update({"bloom": 9.0, "plates": 60.0, "silk": 20.0, "gems": 9.0})
+    g["need"] = {"lumen": 0.95, "plates": 0.2, "silk": 0.2, "gems": 0.1}
+    hive["grown"] = [{"slot": "x:loom", "kind": "loom", "t": 0}]
+    picks = [(G.plan(H, hive, H.now()) or {}).get("kind") for _ in range(3)]
+    queued = [q["kind"] for q in g["queue"]]
+    run(H, hive, 4 * GH + DAY + 200.0, 50.0)
+    looms = sum(1 for x in hive["grown"] if x.get("kind") == "loom")
+    check(picks[0] == "loom" and queued.count("loom") == 1 and looms == G.CAP_GROW,
+          "U6 one loom grown and one queued: the next is no loom (plans %s, queued %s; %d looms grown a day on, cap %d)" %
+          (picks, queued, looms, G.CAP_GROW))
     # without a design: only kinds built, x1.5 plates and silk; with one: the design's cost and any growable kind
     c_own, c_des = G._cost(hive, False), G._cost(hive, True)
     check(c_own == {"bloom": 3, "plates": 9, "silk": 3, "core": 1} and
@@ -587,6 +628,24 @@ def u7_queue():
     a, b, c = grow(DAY), grow(50.0), grow(2.0)
     check(a and a == b == c, "U7 closed form: the grown device's making moment and wear - one-day beats %s, 50 s %s, "
           "2 s %s" % (a, b, c))
+    # its bloom short at one beat and there at the next: paid at that beat's end, never back at its start (the time
+    # the bloom came inside the beat is not known; nothing is paid before it was there)
+    plan = small_plan()
+    H, hive, ids = stand(plan=plan, women=4)
+    g = G._g(hive)
+    bloom_store(H, hive)
+    al = next(a for a in plan["alcoves"] if (a.get("spec") or {}).get("kind") == "loom")
+    hive["eco"]["stock"].update({"bloom": 0.0, "plates": 30.0, "silk": 10.0, "gems": 5.0})
+    g["queue"].append({"slot": al["id"], "kind": "loom", "t": H.now(), "paid": False, "paid_t": None, "t0": None,
+                       "gr": 0.0, "gr_t": None, "by": None, "design": False, "flaw": None})
+    run(H, hive, 0.5 * DAY, 0.5 * DAY)
+    short = not g["queue"][0].get("paid") and g["queue"][0].get("short")
+    hive["eco"]["stock"]["bloom"] = 3.0
+    run(H, hive, 0.5 * DAY, 0.5 * DAY)
+    e = g["queue"][0]
+    check(short and e.get("paid") and e.get("paid_t") == round(H.now(), 3) and "short" not in e,
+          "U7 the bloom short at one beat, there at the next: paid at that beat's end (%s; the beat %.0f..%.0f)" %
+          (e.get("paid_t"), H.now() - 0.5 * DAY, H.now()))
 
 
 # ====================================================================== U8 upgrades and flaws
