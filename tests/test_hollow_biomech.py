@@ -45,25 +45,26 @@ def check(ok, what):
 # for the kinds' budgets: the ribbed tube keeps four rings a rib, the vertebra its processes, the bellows smooth folds,
 # the lamp a full cage, the iris ring a lip, the transit car a cabin a woman sits upright in), so drift of more than 25 %
 # from the amended table fails here; the suite prints every part's count at both qualities
-# WP-10b (the art pass): the vertebra's default is the new one (rims, a bladed spinous process, tubercles, articular
-# processes near) - vertebra 301 -> 366, and with it every spine (vertebralArch 4816 -> 5856, ribArch 5900 -> 6249); the
-# ribCage's ribs are ribBands by default (broad, flat, twisting, keeled: 5155 -> 7092). WP-10's shapes stay reachable:
-# vertebra({style: 'v1'}) (vertebraV1, 301) and ribCage({style: 'tube'}) (ribCageTube). The forms are pinned after them;
-# the piston and the bellows re-pinned when they were reworked (a carapace body held by clamps and a feed hose; pleats
-# quilted by sinew straps, knuckled plates).
+# WP-10b (the art pass): the vertebra's default is the new one (rims and processes near; no heavier than WP-10's at any
+# quality - vertebra 301 -> 288, vertebralArch 4816 -> 4608, ribArch 5900 -> 5469); the ribCage's ribs are ribBands by
+# default (broad, flat, twisting, keeled; their rings follow the shape, not the length: 5155 -> 5442, and the lung's
+# cage lighter than WP-10's). WP-10's shapes stay reachable exactly (WP10_FP below): vertebra({style: 'v1'})
+# (vertebraV1, 301) and ribCage({style: 'tube'}) (ribCageTube, WP-10's 5526). The forms are pinned after them; the piston
+# and the bellows re-pinned when they were reworked (a carapace body held by clamps and a feed hose; pleats quilted by
+# sinew straps, knuckled plates).
 COUNTS = {
-    "sweep": 386, "sweepClosed": 1150, "ribTube": 712, "vertebra": 366, "vertebralArch": 5856, "ribCage": 7092, "ribCageZ": 7092,
+    "sweep": 386, "sweepClosed": 1150, "ribTube": 712, "vertebra": 288, "vertebralArch": 4608, "ribCage": 5442, "ribCageZ": 5442,
     "sac": 315, "sacVeins": 387, "pistonBody": 471, "pistonRod": 57, "pistonGasket": 119, "bellows": 759, "vesselGlass": 147,
     "vesselFluid": 189, "vesselCap": 85, "ringTube": 539, "glandBulb": 391, "glandDuct": 175, "tendril": 68, "tendrilBundle": 354,
     "plates": 2016, "spar": 152, "cable": 2864, "cableSheath": 198, "glyphBand": 130, "glyphFlat": 130, "lampBulb": 133,
     "lampCore": 117, "lampCage": 476, "capsuleShell": 1092, "capsuleHatch": 350, "capsulePad": 374, "capsuleFrame": 1809,
-    "irisBlade": 54, "irisRing": 637, "filaments": 76, "coral": 1952, "horn": 345, "armSeg": 152, "ribArch": 6249,
+    "irisBlade": 54, "irisRing": 637, "filaments": 76, "coral": 1952, "horn": 345, "armSeg": 152, "ribArch": 5469,
     # the forms (WP-10b)
     "tubeGrid": 434, "longBone": 220, "vertebraV1": 301, "conduitSheath": 2200, "conduitCollars": 1792, "rootFlare": 640,
     "tendonWrap": 275, "boneClamp": 479, "boneKnot": 150, "spineDiscs": 975, "spineLigament": 164, "ribBand": 182,
-    "ribCageTube": 6436, "ribArchBand": 9279, "flaskGlass": 693, "flaskFluid": 611, "flaskCap": 323, "flaskClaws": 1879,
-    "flaskTubes": 480, "spinePistonBody": 1165, "spinePistonSleeve": 2832, "spinePistonRod": 925, "spinePistonGasket": 504,
-    "spinePistonFeed": 484, "ribBellowsPleats": 2337, "ribBellowsRibs": 3296, "ribBellowsCaps": 1642, "ribBellowsStraps": 1095, "knuckles": 4304, "plateX": 200,
+    "ribCageTube": 5526, "ribArchBand": 6789, "flaskGlass": 693, "flaskFluid": 611, "flaskCap": 323, "flaskClaws": 1879,
+    "flaskTubes": 480, "spinePistonBody": 1165, "spinePistonSleeve": 2610, "spinePistonRod": 925, "spinePistonGasket": 504,
+    "spinePistonFeed": 484, "ribBellowsPleats": 2337, "ribBellowsRibs": 3072, "ribBellowsCaps": 1642, "ribBellowsStraps": 1095, "knuckles": 4304, "plateX": 200,
     "bundleStrands": 1690, "bundleBinds": 1398, "bundleClamps": 518, "webbing": 119, "carapace": 1200, "irisScaleBlade": 218,
     "irisScaleRing": 2832,
 }
@@ -77,6 +78,38 @@ SEATS = {
     "bench": (0.46, None, None, None), "seatN": (0.48, 0.02, (0.55, 0.34), None), "couch": (0.55, 0.17, (0.7, 0.33), None),
     "deep": (0.42, 0.45, (0.62, 0.34), None), "bed": (0.62, "lying", None, None), "trough": (0.5, "lying", None, None),
     "board": (0.62, "lying", None, 0.35), "capsule": (0.11, 0.1, None, None),
+}
+
+# WP-10's own shapes, reachable exactly (WP-10b's hard constraint: a default changed for the look keeps the old geometry
+# by an option): the fingerprints (vertices, indices, then the plain and the weighted sum of every attribute, the index's
+# weighted sum) of WP-10's parts made by WP-10's code at 8214747 - vertebra({style: 'v1'}), vertebralArch({style: 'v1'}),
+# ribCage({style: 'tube'}), ribArch({style: 'v1'}) and seatGeo/seatRow({style: 'v1'}) must make them again
+WP10_FP = {
+    'vertebra': [301, 1242, 26.77, 107.7568, 30.8882, 145.1046, 61.4972, 247.0245, 150.5, 609.4667, 259, 1036, 0, 0, 0, 0, 510818],
+    'vertebraFar': [136, 450, 12.3116, 48.3173, 18.3984, 68.5406, 26.2584, 106.3245, 68, 291.4667, 106, 424, 0, 0, 0, 0, 78427],
+    'vertebralArch': [4816, 19872, 6469.5945, 25891.3886, 466.4332, 2204.5592, 1015.0603, 4078.4866, 2408, 9632.0002, 4144, 16576, 0, 0, 36120, 144480, 142755398],
+    'ribCage': [5526, 23148, 6995.037, 27971.2231, 426.581, 1613.4146, 1689.3579, 6763.3383, 2763, 11048.0002, 4746, 18984, 0, 0, 60113, 240444, 188878504],
+    'ribCageFar': [2336, 7704, 3030.692, 12128.0907, 258.4507, 1011.6361, 602.8916, 2413.392, 1168, 4666.2898, 1796, 7165, 0, 0, 26772, 107071, 26861718],
+    'ribCageZ': [5675, 23832, 258.8665, 1022.0811, 342.2195, 1248.8227, 1802.8876, 7198.6326, 2837.5, 11347.0002, 4879, 19516, 0, 0, 61007, 244026, 199486229],
+    'lungCage': [11838, 56340, 47806.3986, 191223.0728, 1053.1216, 4500.9746, 31392.9742, 125635.4561, 5919, 23673.0001, 11130, 44520, 0, 0, 78411, 313654, 965208415],
+    'ribArch': [5599, 25272, 11352.641, 45422.7336, 558.739, 2657.3526, 8034.4765, 32161.5287, 2799.5, 11195.7322, 5099, 20399, 0, 0, 33165, 132653, 204119779],
+    'ribArchFar': [1354, 4950, 3185.9883, 12734.4924, 214.5465, 871.6754, 1667.1593, 6675.9786, 677, 2699.8802, 1144, 4572, 0, 0, 4914, 19641, 9618635],
+    'seat_throne_frame': [9140, 35754, 14651.5032, 58610.9157, 854.4368, 3419.0678, 2165.1723, 8661.6178, 4818.1775, 19276.2062, 7634, 30535, 0, 0, 117084, 468402, 491589142],
+    'seat_throne_frameFar': [5194, 17028, 8715.7836, 34862.7651, 630.6309, 2470.7379, 1095.8176, 4384.851, 2753.9357, 11036.3524, 4054, 16216, 0, 0, 72849, 291519, 132949164],
+    'seat_seatN_frame': [5280, 21186, 5105.0021, 20416.3126, 489.2533, 1977.6036, 1194.6718, 4777.9825, 2751.0991, 11003.7646, 4464, 17854, 0, 0, 26064, 104223, 169326914],
+    'seat_trough_frame': [7187, 29478, 900.9402, 3597.9589, 419.365, 1632.1229, 1711.4214, 6836.0533, 3593.5, 14371.2501, 6061, 24245, 0, 0, 107268, 429058, 316075538],
+    'seat_trough_frameFar': [3184, 10350, 386.1018, 1539.05, 251.5698, 1014.8558, 687.1752, 2749.0624, 1592, 6368.3889, 2414, 9654, 0, 0, 48192, 192743, 49595893],
+    'seatRowThrone': [27420, 107262, 43954.3487, 175810.9657, 2562.9369, 10275.3706, 6495.3725, 25986.7187, 14454.5324, 57817.7921, 22902, 91609, 0, 0, 351252, 1404956, 4415863668],
+}
+# WP-10's triangles and vertices (full / far quality) for the parts the art pass changed by default, measured from
+# WP-10's code at 8214747 (CLIENT 0.4's budgets are the kinds', built of these): no default of the art pass's may cost
+# more at either quality - the Choir Lung's cage (CLIENT 6.12), the Root Bloom's trough (6.17), the Lavage's and the
+# Galley's arches (6.6, 6.25), the throne and seatN (6.21, 6.33) among them
+WP10_COST = {
+    "vertebra": ((414, 150), (301, 136)), "vertebralArch": ((6624, 2400), (4816, 2176)), "ribCage": ((7716, 2568), (5526, 2336)),
+    "ribArch": ((8424, 2526), (5599, 2102)), "throne": ((12558, 5816), (9514, 5290)), "seatN": ((7702, 3302), (5654, 2938)),
+    "trough": ((10146, 3520), (7374, 3232)), "lungCage": ((18780, 4848), (11838, 3772)), "bloomTrough": ((8670, 3030), (6325, 2792)),
+    "lavageArch": ((5544, 1650), (3649, 1354)), "galleyHull": ((42000, 12876), (27448, 10376)),
 }
 
 RUN_JS = r"""
@@ -199,6 +232,51 @@ for (const [name, make] of Object.entries(gens)) {
     if (q === 1) { const g2 = make(1); r.same = g2.attributes.position.array.length === p.array.length && g2.attributes.position.array.every((v, i) => v === p.array[i]); }
   }
 }
+
+// ---------------------------------------------------------------------------------------------- 1b. WP-10's shapes and costs
+out.v1 = G(() => {
+  const fp = (g) => {
+    const r = [g.attributes.position.count, g.index ? g.index.count : 0];
+    for (const k of ['position', 'normal', 'uv', 'aT', 'aW', 'aR', 'aK']) {
+      const a = g.attributes[k]; if (!a) { r.push(null); continue; }
+      let s = 0, w = 0; const arr = a.array;
+      for (let i = 0; i < arr.length; i++) { s += arr[i]; w += arr[i] * ((i % 7) + 1); }
+      r.push(+s.toFixed(4), +w.toFixed(4));
+    }
+    let si = 0; if (g.index) for (let i = 0; i < g.index.count; i++) si += g.index.array[i] * ((i % 5) + 1);
+    r.push(si);
+    return r;
+  };
+  const S2 = [[0, 0, 0], [0, 1.2, 0.1], [0, 2.4, 0]], lung = { h: 7.8, w: 4.8, d: 4.0, n: 9, open: 0, r0: 0.11, r1: 0.05 };
+  const fps = {};
+  for (const [k, f] of Object.entries({
+    vertebra: () => B.vertebra({ style: 'v1' }), vertebraFar: () => B.vertebra({ q: 0.45, style: 'v1' }), vertebralArch: () => B.vertebralArch(S2, { style: 'v1' }),
+    ribCage: () => B.ribCage({ style: 'tube' }), ribCageFar: () => B.ribCage({ q: 0.45, style: 'tube' }), ribCageZ: () => B.ribCage({ axis: 'z', sternum: true, style: 'tube' }),
+    lungCage: () => B.ribCage(Object.assign({ style: 'tube' }, lung)), ribArch: () => B.ribArch(2.2, 2.6, 1.2, { style: 'v1' }),
+    ribArchFar: () => B.ribArch(2.4, 3.0, 0.5, { q: 0.45, style: 'v1' }), seat_throne_frame: () => B.seatGeo('throne', { style: 'v1' }).frame,
+    seat_throne_frameFar: () => B.seatGeo('throne', { q: 0.45, style: 'v1' }).frame, seat_seatN_frame: () => B.seatGeo('seatN', { style: 'v1' }).frame,
+    seat_trough_frame: () => B.seatGeo('trough', { style: 'v1' }).frame, seat_trough_frameFar: () => B.seatGeo('trough', { q: 0.45, style: 'v1' }).frame,
+    seatRowThrone: () => B.seatRow('throne', 3, 0.9, { style: 'v1' }).frame,
+  })) fps[k] = G(() => fp(f()));
+  // the tube style and the new vertebrae mix (o.vert): a cage of round ribs on the art pass's spine is not WP-10's
+  fps.mixed = G(() => fp(B.ribCage({ style: 'tube', vert: { style: 'x' } })))[0];
+  const parts = (x) => (Array.isArray(x) ? x : [x]).filter(Boolean);
+  const cost = {};
+  for (const [k, f] of Object.entries({
+    vertebra: (q) => B.vertebra({ q }), vertebralArch: (q) => B.vertebralArch(S2, { q }), ribCage: (q) => B.ribCage({ q }), ribArch: (q) => B.ribArch(2.2, 2.6, 1.2, { q }),
+    throne: (q) => { const s = B.seatGeo('throne', { q }); return [s.frame, s.pad]; }, seatN: (q) => { const s = B.seatGeo('seatN', { q }); return [s.frame, s.pad]; },
+    trough: (q) => { const s = B.seatGeo('trough', { q }); return [s.frame, s.pad]; }, lungCage: (q) => B.ribCage(Object.assign({ q }, lung)),
+    bloomTrough: (q) => B.ribCage({ h: 2.2, w: 0.9, d: 0.5, n: 8, open: Math.PI, flare: 0.35, axis: 'z', q }),
+    lavageArch: (q) => B.ribArch(2.4, 3.0, 0.5, { q }), galleyHull: (q) => B.ribArch(5.2, 4.2, 6, { q }),
+  })) {
+    cost[k] = G(() => {
+      const r = [[0, 0], [0, 0]];
+      [1, 0.45].forEach((q, i) => { for (const g of parts(f(q))) { r[0][i] += g.index.count / 3; r[1][i] += g.attributes.position.count; } });
+      return r;
+    });
+  }
+  return { fps, cost };
+});
 
 // ---------------------------------------------------------------------------------------------- 2. frames, mergeX
 out.frames = G(() => {
@@ -554,6 +632,35 @@ def main():
             "conduitSheath": "aW", "ribBellowsPleats": "aW", "flaskFluid": "aT", "webbing": "aW", "bundleStrands": "aT"}
     lack = [k for k, a in need.items() if a not in gens.get(k, {}).get("attrs1", [])]
     check(not lack, "the animated parts carry the attributes their shaders read (%s)" % (lack or need))
+
+    # 1b. WP-10's shapes stay reachable exactly, and the art pass's defaults cost no more than WP-10's
+    v1 = res.get("v1") or {}
+    fps = v1.get("fps") or {}
+
+    def same_fp(a, b):
+        if not isinstance(a, list) or not isinstance(b, list) or len(a) != len(b):
+            return False
+        for x, y in zip(a, b):
+            if x is None or y is None:
+                if x is not y:
+                    return False
+            elif abs(x - y) > 1e-3 + 1e-7 * abs(y):
+                return False
+        return True
+    differ = {k: (fps.get(k) or [None])[0] for k, want in WP10_FP.items() if not same_fp(fps.get(k), want)}
+    check(not v1.get("err") and not differ and fps.get("mixed") not in (None, WP10_FP["ribCage"][0]),
+          "WP-10's shapes stay reachable exactly: vertebra and vertebralArch {style: 'v1'}, ribCage {style: 'tube'} (its round ribs on WP-10's "
+          "spine, axis z and the lung's cage too), ribArch {style: 'v1'} and seatGeo / seatRow {style: 'v1'} (the throne's, seatN's and "
+          "trough's frames) make WP-10's geometry again, every attribute (%d fingerprints from 8214747; %s)" % (len(WP10_FP), differ or "all equal"))
+    cost = v1.get("cost") or {}
+    heavier = {}
+    for k, (tris, verts) in WP10_COST.items():
+        c = cost.get(k)
+        if not isinstance(c, list) or c[0][0] > tris[0] or c[0][1] > tris[1] or c[1][0] > verts[0] or c[1][1] > verts[1]:
+            heavier[k] = (c, (tris, verts))
+    check(not heavier, "the art pass's defaults cost no more than WP-10's at either quality - triangles and vertices of the new vertebra, "
+          "spines, band-ribbed cages (the Choir Lung's, the Root Bloom's trough), arches and spined seats (%s)"
+          % (heavier or ", ".join("%s %d/%d tris (WP-10 %d/%d)" % (k, cost[k][0][0], cost[k][0][1], t[0], t[1]) for k, (t, _) in WP10_COST.items())))
 
     # 2. frames and mergeX
     fr = res["frames"]
