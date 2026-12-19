@@ -51,7 +51,9 @@ def check(ok, what):
 # cage lighter than WP-10's). WP-10's shapes stay reachable exactly (WP10_FP below): vertebra({style: 'v1'})
 # (vertebraV1, 301) and ribCage({style: 'tube'}) (ribCageTube, WP-10's 5526). The forms are pinned after them; the piston
 # and the bellows re-pinned when they were reworked (a carapace body held by clamps and a feed hose; pleats quilted by
-# sinew straps, knuckled plates).
+# sinew straps, knuckled plates); the repair re-pinned the knuckles (seeded tubercles of their own sizes and spacing, some
+# fused), the flask's top (a ferrule, a short banded sleeve with a ring of scales, one feed tube down its side) and the
+# parts that carry knuckles.
 COUNTS = {
     "sweep": 386, "sweepClosed": 1150, "ribTube": 712, "vertebra": 288, "vertebralArch": 4608, "ribCage": 5442, "ribCageZ": 5442,
     "sac": 315, "sacVeins": 387, "pistonBody": 471, "pistonRod": 57, "pistonGasket": 119, "bellows": 759, "vesselGlass": 147,
@@ -62,11 +64,11 @@ COUNTS = {
     # the forms (WP-10b)
     "tubeGrid": 434, "longBone": 220, "vertebraV1": 301, "conduitSheath": 2200, "conduitCollars": 1792, "rootFlare": 640,
     "tendonWrap": 275, "boneClamp": 479, "boneKnot": 150, "spineDiscs": 975, "spineLigament": 164, "ribBand": 182,
-    "ribCageTube": 5526, "ribArchBand": 6789, "flaskGlass": 693, "flaskFluid": 611, "flaskCap": 323, "flaskClaws": 1879,
-    "flaskTubes": 480, "spinePistonBody": 1165, "spinePistonSleeve": 2610, "spinePistonRod": 925, "spinePistonGasket": 504,
-    "spinePistonFeed": 484, "ribBellowsPleats": 2337, "ribBellowsRibs": 3072, "ribBellowsCaps": 1642, "ribBellowsStraps": 1095, "knuckles": 4304, "plateX": 200,
+    "ribCageTube": 5526, "ribArchBand": 6789, "flaskGlass": 693, "flaskFluid": 611, "flaskCap": 668, "flaskClaws": 1796,
+    "flaskTubes": 222, "spinePistonBody": 1165, "spinePistonSleeve": 2610, "spinePistonRod": 925, "spinePistonGasket": 504,
+    "spinePistonFeed": 484, "ribBellowsPleats": 2337, "ribBellowsRibs": 3072, "ribBellowsCaps": 1572, "ribBellowsStraps": 1095, "knuckles": 3462, "plateX": 200,
     "bundleStrands": 1690, "bundleBinds": 1398, "bundleClamps": 518, "webbing": 119, "carapace": 1200, "irisScaleBlade": 218,
-    "irisScaleRing": 2832,
+    "irisScaleRing": 2436,
 }
 
 # CLIENT 5.2's SEATS, pinned (seat: surface height m, back angle from vertical rad or 'lying', arm rests (height, x) m, the
