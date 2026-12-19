@@ -1677,7 +1677,6 @@ for (const k in KIND) {
   K._snd = fn ? SOUNDING[fn] : null;
 }
 export const DEVICE_KINDS = Object.keys(KIND);
-DEVICE_KINDS.forEach((k, i) => { KIND[k]._ki = i; });
 // the kinds that ship with the v1 hives (always live) and the shown state of each kind (CLIENT 6.34: the gallery's and
 // the tour's tables now live in the kinds)
 export { V1_KINDS };
@@ -2012,7 +2011,7 @@ export class DeviceVisuals {
     this._sigOut = { breath: NaN, beat: NaN };
     this.lodScale = 1; this._dtS = 1 / 60;
     this.stats = { builds: 0, merges: 0, frameBuilds: 0 };
-    this.decks = null;                 // deck culling (WP-25: decks.js) - {update(cam), visible(dev), deckOf(dev), wellOf(dev)}
+    this.decks = null;                 // deck culling (WP-25: decks.js) - {update(cam), visible(dev), deckOf(dev), wellOf(dev), deckSeen(deck)}
     this.standins = null;              // stand-ins and the crowd (WP-19: standins.js) - {device(D, dev, f), hide(D, dev), flush(D)}
     this._ids();
     this.group = new THREE.Group();
@@ -2189,7 +2188,7 @@ export class DeviceVisuals {
       u: { uLL: new THREE.Vector3(0.5, 0.5, 1), uGlowC: hexCol(HIVE_GLOW), uGlowI: 0.35 },
       ox: 0, oy: 0, oz: 0, yaw: 0, cos: 1, sin: 0, qInv: new THREE.Quaternion(), mid: new THREE.Vector3(), _i: this._list.length, valT: 0,
       ck: (p[0] >> 4) + ',' + (p[2] >> 4),
-      ki: K._ki, lod0: K._lod, hero: K.tier === 'hero', low: K.low, kb: !!K.batch, kog: !!K.ownGlow, kfar: !!K.far,
+      lod0: K._lod, hero: K.tier === 'hero', low: K.low, kb: !!K.batch, kog: !!K.ownGlow, kfar: !!K.far,
       vg: null, va: null, vgd: null, vem: null, vemd: null, stS: null, gBroken: false, gDorm: false, gFault: false, gGr: -1,
       kv: kind, kg: null, khx: typeof K.hx === 'function', lck: ['', '', '', '', '', ''], lx: p[0], ly: p[1], lz: p[2],
       acc: 0, shown: -1, patch: null, patchT: 0, snd: null, _beat: -1, _creak: -1, _clackT: 0 };
