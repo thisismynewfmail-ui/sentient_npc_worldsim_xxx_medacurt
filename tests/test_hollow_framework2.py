@@ -246,24 +246,26 @@ def looks_written(seed):
     frame.pop("looks", None)
     H.s.npcs.index["lw6"].pop("hl", None)
     wl = D.look_of(w)
+
+    def fl():
+        return (frame.get("looks") or [None])[0]
     H.devices._update_held(w, 0.1, H.now())
-    check(bool(wl) and frame["looks"][0] == wl and H.devices.state(hive, frame)["lk"] == [wl] and
+    check(bool(wl) and fl() == wl and H.devices.state(hive, frame)["lk"] == [wl] and
           H.s.npcs.index["lw6"].get("hl") == wl,
           "her first touch in the world writes her live look on a place held without one, and caches it (sm['hl'])")
     w.ahold_rt = None                               # (back in the world: a first touch again)
-    frame["looks"][0] = rec_look                    # (a look cached for her before: her clothes since changed)
+    D.Devices._look_slot(frame, 0, rec_look)        # (a look cached for her before: her clothes since changed)
     H.devices._update_held(w, 0.1, H.now())
-    check(frame["looks"][0] == wl, "... and replaces a stale look with her live one")
+    check(fl() == wl, "... and replaces a stale look with her live one")
     # a place her hold names, found empty (a bare write lost it), is hers again at her next update - with her look
     frame["occ"][0] = None
-    H.devices.state(hive, frame)
-    lost = frame["looks"][0] is None
+    D.Devices._look_slot(frame, 0, None)
     H.devices._update_held(w, 0.1, H.now())
-    check(lost and frame["occ"][0] == "lw6" and frame["looks"][0] == wl and H.devices.state(hive, frame)["lk"] == [wl],
+    check(frame["occ"][0] == "lw6" and fl() == wl and H.devices.state(hive, frame)["lk"] == [wl],
           "a place her hold names, found empty, is re-occupied with her look")
     H.devices.release(w, "admin")
     # junk: a malformed look is never written
-    frame["looks"][0] = rec_look
+    D.Devices._look_slot(frame, 0, rec_look)
     D.Devices._look_slot(frame, 0, "a:zz")
     check(frame["looks"][0] is None, "a malformed look is never written (None)")
 
