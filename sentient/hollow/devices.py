@@ -31,9 +31,11 @@ soft mark, let go to recovery past a hard one, never a step that could kill, and
 the marks - never past a hard one, never a wound or a death), failing bodies kept out of working devices until clear, the
 workers fed at their places, and the one door to a body part (never an intimate one).
 """
+import collections
 import copy
 import math
 import random
+import re
 
 from ..core import errors
 from ..core.rng import clamp
@@ -45,6 +47,7 @@ from ..ai import situation as SIT
 from ..ai import society as SOCIETY
 from ..life.memory import GAME_HOUR, GAME_DAY
 from . import target_ok, ADULT
+from . import kindspec as KS                            # (the per-kind contract: imports nothing of the game)
 
 DIRS = B.DIRS
 PANEL_R = 9.0                 # an open device panel closes beyond this (metres from the anchor)
@@ -57,7 +60,7 @@ try:
     _INTIMATE = {k: bool(v[5]) for k, v in _BODY_PARTS.items()}
 except Exception:                                       # (unknown parts count as intimate: never touched)
     _INTIMATE = {}
-CROWNED = ("loom", "dynamo")  # forced labour: only a crowned woman works these
+CROWNED = KS.CROWNED          # forced labour: only a crowned woman works these (the rows' `crowned`: the loom, the wheel)
 KINDS = {}
 
 # ---------------------------------------------------------------------- the safety layer (docs/hollow.md "The safety layer")
@@ -103,7 +106,10 @@ FLOOR = {                     # vital: (clear, soft, hard, lethal) - on its own 
     "cold":  (1.5, 2.0, 3.0, 9.0),         # degrees under 37 C (soft under 35, hard under 34, lethal at 28)
     "heat":  (2.0, 2.5, 3.5, 6.0),         # degrees over 37 C (soft over 39.5, hard over 40.5, lethal at 43)
 }
-RECOVERY = ("cradle", "berth")             # where a failing woman goes (Kind.recovery: these are never eased or let out)
+# where a failing woman goes (Kind.recovery: these are never eased or let out) - the rows' `recovery` (economy_minds.md
+# 8.2, integration F-3): kindspec.recovery_for(vital, gen), best first; in a hive of the first generator the Hush Cradle,
+# then the Transport Rack, for every vital.  RECOVERY is that v1 list (manager.first_station still reads it: WP-30).
+RECOVERY = KS.recovery_for(None, 1)
 FED_BACK = 0.35               # a worker fed at her place eats until hunger and thirst are down to this (as at the basin)
 FLOOR_WATCH = 2 * GAME_HOUR   # clock s after the floor lets her out in which a death is said aloud (hooks.on_death)
 MEND_EVERY = GAME_HOUR        # clock s between two looks at a failing woman's record in a Hush Cradle out of the world
@@ -139,6 +145,386 @@ def register(cls):
 
 def kind_of(k):
     return KINDS.get(k)
+
+
+def gen_of(hive):
+    """The hive's generator as the registry reads it (kindspec.field's gen): 2 for a factory hive, else 1 (a v1 hive has
+    no "gen"; junk reads as v1)."""
+    try:
+        return 2 if int((hive or {}).get("gen", 1) or 1) >= 2 else 1
+    except (TypeError, ValueError, AttributeError):
+        return 1
+
+
+def held_flags(kind, gen=1):
+    """update_held's situation flags of a woman held in this kind, from the registry's posture (economy_minds.md 4.5:
+    kindspec.flags) - sitting (a seat, a reclined chair), working (a station, or crowned), lies (her body at rest: a
+    faint shows as rest, not a collapse).  A kind with no row (a test's own) does none of them."""
+    if kind in KS.SPECS:
+        try:
+            return KS.flags(kind, gen)
+        except Exception:
+            errors.report("a Hollow device: the held flags", who=kind)
+    return {"sitting": False, "working": False, "lies": False}
+
+
+def recovery_kinds(vital=None, gen=1):
+    """Where a failing woman goes, best first (integration F-3, economy_minds.md 8.2): the live kinds whose recovery row
+    treats the vital (None: any) in a hive of generator `gen` - v1: the Hush Cradle, then the Transport Rack."""
+    try:
+        return KS.recovery_for(vital if vital in KS.NEEDS else None, gen)
+    except Exception:
+        errors.report("a Hollow device: the recovery kinds", who=str(vital))
+        return RECOVERY
+
+
+def _body_row(kind, gen=1):
+    """The kind's KindSpec body (in a hive of generator gen), or None (a fixture, a kind without a row)."""
+    if kind not in KS.SPECS:
+        return None
+    try:
+        return KS.field(kind, "body", gen)
+    except Exception:
+        return None
+
+
+HALL_BAND = (35.9, 37.7)      # the halls' warmth: the core held in this band (a kind's own body.temp_band replaces it)
+
+
+def temp_band(kind, gen=1):
+    """The core temperature band a held woman's body is kept in (integration F-9, ECONOMY R4): her kind's
+    body.temp_band (the Thorn 35.9-38.5 under the floor's 39.5 soft mark, the Orchard 36.6-37.7), else the halls'."""
+    b = _body_row(kind, gen)
+    tb = (b or {}).get("temp_band")
+    try:
+        lo, hi = float(tb[0]), float(tb[1])
+        if math.isfinite(lo) and math.isfinite(hi) and 30.0 <= lo < hi <= 41.0:
+            return lo, hi
+    except (TypeError, ValueError, IndexError, KeyError):
+        pass
+    return HALL_BAND
+
+
+def pose_of(k, slot=0):
+    """The pose name of a slot (the snapshot's hold.k: integration P-5, CLIENT 5.4): the kind's pose, or its pose for
+    that slot when the row gives one a slot (a tuple: the Arbour's arbour/healer)."""
+    p = getattr(k, "pose", None) if not isinstance(k, str) else (KS.SPECS.get(k) or {}).get("pose")
+    if isinstance(p, (tuple, list)):
+        if not p:
+            return None
+        try:
+            i = int(slot)
+        except (TypeError, ValueError):
+            i = 0
+        return p[i] if 0 <= i < len(p) else p[0]
+    return p
+
+
+# ---------------------------------------------------------------------- the looks on the tile (integration G-1)
+# CLIENT 4.1's grammar: "a:SKIN:HAIR:HL:TOP:SL:BOT:BK:SHOE:H:B:SEED" (~50 bytes a slot): her skin and hair colours, the
+# hair's length, the colour over her torso and its sleeves, the colour over her hips and its length, her shoes, her
+# height, build and seed - never anything but clothing and hair colours, height and build.  Derived exactly as the
+# browser's lookOfApp derives it for a live woman (web/js/hollow/standins.js), so a stand-in and the live woman agree.
+LOOK_RE = re.compile(r"^a(:[0-9a-f]{6}){2}:[0-3](:[0-9a-f]{6}):[0-2](:[0-9a-f]{6}):[0-2](:[0-9a-f]{6}):\d{3}:-?[0-3]"
+                     r":\d{1,5}$")
+_HEXCOL = re.compile(r"^#?([0-9a-fA-F]{6})$")
+LOOK_DEFAULT = {"skin": "c9a27e", "hair": "3a2a1a", "top": "6b6458", "bot": "4a4038", "shoe": "2a2420"}
+_DRESSY = ("dress", "robe", "gown")
+_LONG = ("floor", "ankle", "shin")
+_SHORT_DRESS = ("knee", "thigh")
+_SHORTS = ("short", "hot", "mini", "knee")
+
+
+def _jsround(v):
+    return int(math.floor(v + 0.5))         # (as the browser's Math.round)
+
+
+def _num(v, d):
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return d
+    return v if math.isfinite(v) else d
+
+
+def hair_length(style):
+    """0 cropped, 1 short, 2 shoulder, 3 long (CLIENT 4.1's table, as standins.js hairLength)."""
+    s = style if isinstance(style, str) else ""
+    if s.startswith("long_") or s == "hime" or "braid" in s:
+        return 3
+    if s.startswith("bob") or s in ("shoulder", "layered"):
+        return 2
+    if s in ("crew", "pixie", "buzz", "bald", "receding"):
+        return 0
+    return 1
+
+
+def _col(inst):
+    c = inst.get("col") if isinstance(inst, dict) else None
+    m = _HEXCOL.match(c) if isinstance(c, str) else None
+    return m.group(1).lower() if m else None
+
+
+def _shape(inst):
+    try:
+        t = C.template_of(inst) if isinstance(inst, dict) else None
+    except Exception:
+        t = None
+    sh = (t or {}).get("shape")
+    return sh if isinstance(sh, dict) else {}
+
+
+def _sleeves(sh):
+    if sh.get("sleeveless"):
+        return 0
+    v = sh.get("sleeve", sh.get("sleeves"))
+    if v == "none":
+        return 0
+    if v in ("short", "puff"):
+        return 1
+    return 2
+
+
+def look_of_app(app):
+    """The look string of an appearance (NPC.appearance(): CLIENT 4.1's server derivation)."""
+    a = app if isinstance(app, dict) else {}
+    o = a.get("outfit") if isinstance(a.get("outfit"), dict) else {}
+    skin = _col({"col": a.get("skin")}) or LOOK_DEFAULT["skin"]
+    hair = _col({"col": a.get("hair")}) or LOOK_DEFAULT["hair"]
+    hs = a.get("hairstyle")
+    hl = hair_length(hs.get("style") if isinstance(hs, dict) else None)
+    top, sl = LOOK_DEFAULT["top"], 2
+    for slot in ("jacket", "outer_top", "inner_top"):
+        c = _col(o.get(slot))
+        if c is not None:
+            top, sl = c, _sleeves(_shape(o.get(slot)))
+            break
+    bot, bk = LOOK_DEFAULT["bot"], 0
+    ot = o.get("outer_top")
+    osh = _shape(ot)
+    if _col(ot) is not None and (osh.get("kind") in _DRESSY or osh.get("length") in _LONG):
+        bot, bk = _col(ot), (1 if osh.get("length") in _SHORT_DRESS else 2)
+    else:
+        ob = o.get("outer_bottom")
+        bsh = _shape(ob)
+        if _col(ob) is not None:
+            bot = _col(ob)
+            if bsh.get("kind") == "skirt":
+                bk = 2 if bsh.get("length") in _LONG else 1
+            elif bsh.get("kind") == "overalls":
+                bk = 0
+            else:
+                bk = 1 if bsh.get("length") in _SHORTS else 0
+        elif _col(o.get("inner_bottom")) is not None:
+            bot = _col(o.get("inner_bottom"))
+    shoe = _col(o.get("feet_outer")) or LOOK_DEFAULT["shoe"]
+    h = min(200, max(140, _jsround(_num(a.get("h"), 1.65) * 100.0)))
+    b = min(3, max(-3, _jsround(min(3.0, max(-3.0, (_num(a.get("fat"), 0.2) - 0.2) * 8.0 + _num(a.get("build"), 0.0))))))
+    seed = int(abs(math.floor(_num(a.get("seed"), 0.0)))) % 100000
+    return "a:%s:%s:%d:%s:%d:%s:%d:%s:%03d:%d:%d" % (skin, hair, hl, top, sl, bot, bk, shoe, h, b, seed)
+
+
+def look_of(who):
+    """Her look string - who: an NPC (her live appearance) or a saved record (an NPC made of it, once: the caller
+    caches it in her index mirror, sm["hl"]).  None when it cannot be made."""
+    try:
+        if isinstance(who, dict):
+            from ..life.npc import NPC
+            who = NPC(copy.deepcopy(who))
+        return look_of_app(who.appearance())
+    except Exception:
+        errors.report("a Hollow device: a look for the tile", who=getattr(who, "id", None) or str(type(who)))
+        return None
+
+
+# ---------------------------------------------------------------------- generator v2's device spec (layout.md 8.1)
+# Devices.make moves every point of a spec v2 to the world as it moves the anchor `a` (cells), its facings by the hive's
+# turn, its boxes re-normalised; the two given on half-cells as points (the carousel's wheel centre, the carillon's
+# peal: the same physical place, whatever the turn); everything else of the spec is copied.
+SPEC_CELL = ("hub", "hang", "spire", "gut", "mask_seat", "chute", "console3", "drum", "pile", "station")
+SPEC_CELLS = ("path", "walk", "shaft", "racks")
+SPEC_POINT = ("wheel", "peal")          # [x, y, z] or [x, y, z, r]: a point (r kept)
+SPEC_MAP = ("gates",)                   # {name: cell}
+SPEC_KEEP = ("deck", "hall", "var", "tier", "wall", "sp")
+OCC_MAX = 16                            # a tile carries at most this many places (integration 3.8)
+# The tile v2's lk and g (integration 3.8) ride on every tile - the chunk's copy, hdev_state, a join's send_states - once
+# chunk.hdev_tile copies them into chunk payloads (sentient/world/chunk.py: no package's file; the hand-off
+# runs/wp13/handoff_chunk_hdev_tile.patch sets this True with it).  Until then every tile is chunk.hdev_tile's fields, so
+# a payload, a push and a join stay field for field the same, and Devices.state() gives the whole tile v2.
+TILE_V2 = False
+
+
+def _is_xyz(v):
+    return isinstance(v, (list, tuple)) and len(v) >= 3 and all(isinstance(c, (int, float)) and not isinstance(c, bool)
+                                                               for c in v[:3])
+
+
+def _r3(v):
+    """A coordinate: an int stays an int (a cell moved by whole cells), anything else rounded to the millimetre."""
+    return v if isinstance(v, int) and not isinstance(v, bool) else round(float(v), 3)
+
+
+_ECO = []
+
+
+def _eco():
+    """economy, imported late (the device framework is loaded before it)."""
+    if not _ECO:
+        from . import economy
+        _ECO.append(economy)
+    return _ECO[0]
+
+
+# ---------------------------------------------------------------------- records versus the tile (integration F-14)
+# dev["st"] holds only the published state (the row's st keys and the generic ones: KindSpec.st, GENERIC_ST); a kind's
+# private process lives in dev["proc"], its dials in dev["p"], its lock epochs in dev["locks"], its sabotage records in
+# dev["sab"], the places' looks in dev["looks"] - all saved.  An older record may keep a private key in st: it is read in
+# both places (private) and moved on the first write (set_private); the tile never shows it (published).
+RECORDS = ("proc", "p", "locks", "sab")
+
+
+def shown_keys(kind):
+    """The st keys a kind publishes (its row's st and the generic ones), or None for a kind without a row (all)."""
+    row = KS.SPECS.get(kind)
+    if row is None:
+        return None
+    return set(row.get("st") or ()) | set(KS.GENERIC_ST)
+
+
+def published(dev):
+    """The device's st as the browser is shown it: its published keys only (a copy)."""
+    st = dev.get("st") if isinstance(dev.get("st"), dict) else {}
+    keys = shown_keys(dev.get("kind"))
+    return dict(st) if keys is None else {k: v for k, v in st.items() if k in keys}
+
+
+def stepped(dev, steps=None):
+    """Has the published state moved enough since the browsers were last told (integration F-14: st published and
+    stepped)?  steps: {key: the least change worth a push, 0 any change} - by default the kind's row's st (KindSpec.st,
+    the same steps the kinds pass dev_cradle.shown).  Records what they are about to be told (dev["shown"])."""
+    if steps is None:
+        steps = (KS.SPECS.get(dev.get("kind")) or {}).get("st") or {}
+    st = dev.get("st") if isinstance(dev.get("st"), dict) else {}
+    last = dev.get("shown")
+    if not isinstance(last, dict):
+        last = dev["shown"] = {}
+    moved = False
+    for k, step in steps.items():
+        v, w = st.get(k), last.get(k)
+        num = isinstance(v, (int, float)) and isinstance(w, (int, float)) and not isinstance(v, bool) and not isinstance(w, bool)
+        if (abs(v - w) >= step and v != w) if num else v != w:
+            moved = True
+    if moved:
+        for k in steps:
+            last[k] = st.get(k)
+    return moved
+
+
+def private(dev, key, dflt=None):
+    """A private key of the kind's process: dev["proc"][key], else (an older record's) dev["st"][key], else dflt."""
+    pr = dev.get("proc")
+    if isinstance(pr, dict) and key in pr:
+        return pr[key]
+    st = dev.get("st")
+    keys = shown_keys(dev.get("kind"))
+    if isinstance(st, dict) and key in st and keys is not None and key not in keys:
+        return st[key]
+    return dflt
+
+
+def set_private(dev, key, value):
+    """Write a private key: into dev["proc"] (made on the first write), and out of st if an older record kept it there."""
+    pr = dev.get("proc")
+    if not isinstance(pr, dict):
+        pr = dev["proc"] = {}
+    pr[key] = value
+    st = dev.get("st")
+    keys = shown_keys(dev.get("kind"))
+    if isinstance(st, dict) and key in st and keys is not None and key not in keys:
+        st.pop(key, None)
+    return value
+
+
+def migrate_record(dev):
+    """An older record brought to the split on its first write: every private key it kept in st moved to dev["proc"],
+    the records the framework keeps made (empty), the looks a slot.  Returns the keys moved."""
+    moved = []
+    st = dev.get("st")
+    keys = shown_keys(dev.get("kind"))
+    if isinstance(st, dict) and keys is not None:
+        for k in [k for k in st if k not in keys]:
+            set_private(dev, k, st[k])
+            moved.append(k)
+    for k in RECORDS:
+        if not isinstance(dev.get(k), dict):
+            dev[k] = {}
+    n = len(dev.get("occ") or ())
+    lk = dev.get("looks")
+    if not isinstance(lk, list):
+        lk = dev["looks"] = []
+    if len(lk) < n:
+        lk.extend([None] * (n - len(lk)))
+    elif len(lk) > n:
+        del lk[n:]
+    return moved
+
+
+def _frac(key):
+    """A stable fraction 0..1 of a key (zlib.crc32: the same every run)."""
+    import zlib
+    return (zlib.crc32(str(key).encode("utf-8")) & 0xffff) / 65535.0
+
+
+def session_s(H, hive, dev, slot, med=None):
+    """The length of a session in this device, clock seconds, or None (no time cap): the kind's own session_s hook
+    (integration F-1: WP-21's) when it has one, else its row's session - cap_h game hours, a shift's 8."""
+    k = KINDS.get(dev.get("kind"))
+    fn = getattr(k, "session_s", None) if k is not None else None
+    if callable(fn):
+        try:
+            v = fn(H, hive, dev, slot, med)
+            return float(v) if v is not None and math.isfinite(float(v)) and float(v) > 0 else None
+        except Exception:
+            errors.report("a Hollow device: a session's length", who=dev.get("id"))
+    if dev.get("kind") not in KS.SPECS:
+        return None
+    se = KS.session_of(dev["kind"], gen_of(hive)) or {}
+    if _num(se.get("cap_h"), 0.0) > 0:
+        return float(se["cap_h"]) * GAME_HOUR
+    if se.get("kind") == "shift":
+        return 8.0 * GAME_HOUR
+    return None
+
+
+def session_end(D, hive, dev, slot, ah, now, nid=None):
+    """An older save's hold has no session end (audit 3.2): set it lazily, on the first touch, to now plus what is left
+    of her session (from her hold's start) - never 0 and never in the past: a woman held past her session's length gets
+    a short grace, spread by her id, so a loaded save does not rotate everyone at once.  The clock itself (ending a
+    session at end_t, lowering it) is the framework's session rule (integration F-1).  Returns ah["end_t"] or None."""
+    if not isinstance(ah, dict):
+        return None
+    if ah.get("end_t") is not None:
+        return ah["end_t"]
+    cap = session_s(getattr(D, "H", None), hive, dev, slot, None)
+    if cap is None:
+        return None
+    left = cap - max(0.0, _num(now, 0.0) - _num(ah.get("t"), _num(now, 0.0)))
+    if left <= 0.0:
+        left = cap * (0.1 + 0.4 * _frac(nid or ah.get("dev") or ""))
+    ah["end_t"] = round(_num(now, 0.0) + max(1.0, left), 1)
+    return ah["end_t"]
+
+
+SAY_MAX = 8                   # the social lines a device's panel shows (G-9)
+
+
+def say_at(D, dev_id, name, key, t):
+    """A line heard at a device (social life, the Lexicon's answers - integration G-9): runtime only."""
+    q = D.say.get(dev_id)
+    if q is None:
+        q = D.say[dev_id] = collections.deque(maxlen=SAY_MAX)
+    q.append({"t": round(_num(t, 0.0), 1), "name": name, "key": key})
+    return q
 
 
 def yaw_of(f):
@@ -629,14 +1015,28 @@ class Kind:
                                      # may move one that way - the framework puts it back.  A care verb may raise no st
                                      # value at all but one declared here "down" (a rise that is gentle: open, vented)
     # where the device grips the body, felt through the body's own sense of touch every few seconds while she is held
-    # ((part, kind, intensity)): the barbs in her forearms, the halo's needles at her scalp, the resin at her back.  Never
-    # an intimate part (body.PARTS): the framework drops any that is.
+    # ((part, kind, intensity)): the barbs in her forearms, the resin at her back.  Never an intimate part (body.PARTS):
+    # the framework drops any that is.
     touches = ()
+
+    # The kind's KindSpec row (sentient/hollow/kindspec.py, economy_minds.md 4.1): the one place a kind is declared.  The
+    # class attributes above are a cache of it - dev_basic.from_spec copies them from the row, and
+    # tests/test_hollow_registry.py (R-2) proves every registered kind agrees with its row.
+    @property
+    def sp(self):
+        """The row (None for a kind without one: the base, a test's own)."""
+        return KS.SPECS.get(self.kind)
 
     # -- where --------------------------------------------------------------------------------------------------------
     def body_at(self, dev, slot, n=None):
         """Where the body is held: ([x, y, z], yaw) for slot (n: the person, when known - her height may matter).
-        Default: upright on the anchor's centre, facing f."""
+        Default: on the slot's own cell when the spec gives one (generator v2's `sc`: [x, y, z, f] a slot, world cells,
+        fractional on a ring - the cell's floor centre, facing its f), else upright on the anchor's centre, facing f."""
+        sc = dev.get("sc")
+        if isinstance(sc, list) and 0 <= slot < len(sc) and _is_xyz(sc[slot]):
+            c = sc[slot]
+            f = c[3] if len(c) > 3 and isinstance(c[3], (int, float)) else dev.get("f", 0)
+            return [c[0] + 0.5, c[1] + 0.0625, c[2] + 0.5], yaw_of(int(f))
         a = dev["a"]
         return [a[0] + 0.5, a[1] + 0.0625, a[2] + 0.5], yaw_of(dev.get("f", 0))
 
@@ -790,6 +1190,15 @@ class Devices:
         self.pushed = {}            # dev id -> real time of the last push
         self.held = set()           # ids of the people in the world held in a device
         self.offers = {}            # id(conn) -> ((x, y, z) of the panel's anchor, {(verb, place)} it offered, enabled)
+        self.by_console = {}        # (x, y, z) console cell -> dev id (hive["consoles"]: N-4, G-15)
+        # runtime only, never saved (integration F-14): the panel engine's (sent, holding, traces, logs, lockrt) and the
+        # social lines heard at a device (say: dev id -> the last 8 {t, name, key}, G-9)
+        self.sent = {}
+        self.holding = {}
+        self.traces = {}
+        self.logs = {}
+        self.lockrt = {}
+        self.say = {}
         self._t1 = -1e9
         self._cm = None
         session = H.s
@@ -823,11 +1232,34 @@ class Devices:
         for c, did in self.by_cell.items():
             by.setdefault((c[0] >> 4, c[2] >> 4), []).append(did)
         self.by_chunk = by
+        self.by_console = {c: d for c, d in self.by_console.items() if self.where.get(d) is not None}
+        self.by_console.update(self._consoles(hive))
+
+    def _consoles(self, hive):
+        """hive["consoles"] as {(x, y, z): dev id} (integration G-15: "x,y,z" -> the device's id; a plan's list of
+        {"cell", "dev"} and a local id "kind:n" are read too)."""
+        out = {}
+        devs = hive.get("devices") or {}
+        raw = hive.get("consoles") or {}
+        items = raw.items() if isinstance(raw, dict) else ((e.get("cell"), e.get("dev")) for e in raw if isinstance(e, dict))
+        for cell, did in items:
+            try:
+                c = tuple(int(v) for v in (cell.split(",") if isinstance(cell, str) else cell))
+            except (TypeError, ValueError, AttributeError):
+                continue
+            if len(c) != 3 or not isinstance(did, str):
+                continue
+            if did not in devs and "%s:%s" % (hive["id"], did) in devs:
+                did = "%s:%s" % (hive["id"], did)
+            if did in devs:
+                out[c] = did
+        return out
 
     def forget_hive(self, hid):
         for did in [d for d, h in self.where.items() if h == hid]:
             self.where.pop(did, None)
         self.by_cell = {c: d for c, d in self.by_cell.items() if d in self.where}
+        self.by_console = {c: d for c, d in self.by_console.items() if d in self.where}
         by = {}
         for c, did in self.by_cell.items():
             by.setdefault((c[0] >> 4, c[2] >> 4), []).append(did)
@@ -843,9 +1275,24 @@ class Devices:
         return (hive, dev) if dev is not None else (None, None)
 
     def at(self, cell):
-        """(hive, dev) of the device anchored at cell (or the anchor just below it: a click on its top)."""
-        c = tuple(int(v) for v in cell)
-        did = self.by_cell.get(c) or self.by_cell.get((c[0], c[1] - 1, c[2]))
+        """(hive, dev) of the device at cell: its anchor (or the anchor just below it: a click on its top), one of its
+        consoles (hive["consoles"], N-4), or any cell whose tile names it ({"type": "hpart", "dev": id}: a seat, a bed
+        back, a console socket)."""
+        try:
+            c = tuple(int(v) for v in cell)
+        except (TypeError, ValueError):
+            return None, None
+        if len(c) != 3:
+            return None, None
+        did = self.by_cell.get(c) or self.by_cell.get((c[0], c[1] - 1, c[2])) or self.by_console.get(c)
+        if not did:
+            w = getattr(self.s, "world", None)
+            try:
+                t = w.get_tile(c[0], c[1], c[2]) if w is not None and hasattr(w, "get_tile") else None
+            except Exception:
+                t = None
+            if isinstance(t, dict) and t.get("type") == "hpart" and isinstance(t.get("dev"), str) and t["dev"] in self.where:
+                did = t["dev"]
         return self.get(did) if did else (None, None)
 
     def devices_of(self, hive, kind=None, room=None):
@@ -880,8 +1327,11 @@ class Devices:
 
     # ------------------------------------------------------------------ new devices
     def make(self, hive, spec, to_world, rot):
-        """A device record from a blueprint entry (hive_gen "devices"; local coordinates) - world coordinates, slots and
-        where each slot holds a body."""
+        """A device record from a blueprint entry (hive_gen "devices" or generator v2's spec: local coordinates) - world
+        coordinates, slots and where each slot holds a body; a v2 spec's points, slot cells, boxes and the rest moved to
+        the world as the anchor is (layout.md 8.1: SPEC_*), its deck, hall and variant kept; the static geometry the tile
+        carries (g: integration 3.8) and the records the framework keeps (looks a slot; the kind's private process, the
+        dials, the lock epochs and the sabotage records: integration F-14)."""
         k = KINDS.get(spec["kind"])
         x, y, z = to_world(*spec["a"])
         f = (int(spec.get("f", 0)) + rot) & 3
@@ -892,26 +1342,175 @@ class Devices:
         dev = {"id": did, "kind": spec["kind"], "a": [x, y, z], "f": f, "stand": stand, "room": spec.get("room"),
                "slots": slots, "occ": [None] * slots, "cfg": {}, "st": {}, "on": True, "v": 1, "out": 0,
                "t": round(self._now(), 1)}
+        self._spec_v2(dev, spec, to_world, rot)
+        dev.update({"proc": {}, "p": {}, "locks": {}, "sab": {}, "looks": [None] * slots})
         if k is not None:
             dev["st"] = k.st0(dev)
             dev["body"] = []
-            walk = spec.get("walk")
-            if walk:
-                dev["walk"] = [list(to_world(*c)) for c in walk]      # (the blueprint's own cells for the walkers)
+            walk = dev.get("walk")
             for i in range(slots):
-                if walk and i < len(dev["walk"]):
-                    c = dev["walk"][i]
+                if walk and i < len(walk):
+                    c = walk[i]                                       # (the blueprint's own cells for the walkers)
                     p, yaw = [c[0] + 0.5, c[1] + 0.0, c[2] + 0.5], yaw_of(f)
                 else:
                     p, yaw = k.body_at(dev, i)
                 dev["body"].append([round(p[0], 3), round(p[1], 3), round(p[2], 3), round(yaw, 4)])
+        dev["g"] = self.geometry(hive, dev)
         return dev
+
+    @staticmethod
+    def _spec_v2(dev, spec, to_world, rot):
+        """A spec v2's own fields on the record, in the world (layout.md 8.1): cells as the anchor is moved, slot cells
+        with their facings turned, boxes re-normalised, the half-cell points (SPEC_POINT) as points; the rest copied."""
+        def cell(c):
+            w = to_world(c[0], c[1], c[2])
+            return [_r3(w[0]), _r3(w[1]), _r3(w[2])]
+
+        def point(c):
+            w = to_world(c[0] - 0.5, c[1], c[2] - 0.5)
+            return [_r3(w[0] + 0.5), _r3(w[1]), _r3(w[2] + 0.5)] + [c[3] for _ in (0,) if len(c) > 3]
+        for key in SPEC_KEEP:
+            if key in spec:
+                dev[key] = copy.deepcopy(spec[key])
+        if dev.get("hall") is None and spec.get("room") is not None and "deck" in spec:
+            dev["hall"] = spec.get("room")
+        for key in SPEC_CELL:
+            v = spec.get(key)
+            if _is_xyz(v):
+                dev[key] = cell(v)
+            elif v is not None:
+                dev[key] = copy.deepcopy(v)            # (a station's name: kept as it is)
+        for key in SPEC_CELLS:
+            v = spec.get(key)
+            if isinstance(v, (list, tuple)) and v and all(_is_xyz(c) for c in v):
+                dev[key] = [cell(c) for c in v]
+        for key in SPEC_POINT:
+            v = spec.get(key)
+            if _is_xyz(v):
+                dev[key] = point(v)
+        for key in SPEC_MAP:
+            v = spec.get(key)
+            if isinstance(v, dict):
+                dev[key] = {str(n): cell(c) for n, c in v.items() if _is_xyz(c)}
+        sc = spec.get("sc")
+        if isinstance(sc, (list, tuple)) and sc and all(_is_xyz(c) for c in sc):
+            dev["sc"] = [cell(c) + [(int(c[3]) + rot) & 3 if len(c) > 3 and isinstance(c[3], (int, float)) else
+                                    int(dev.get("f", 0))] for c in sc]
+        fp = spec.get("fp")
+        if isinstance(fp, (list, tuple)) and len(fp) == 6:
+            p0, p1 = cell(fp[:3]), cell(fp[3:])
+            dev["fp"] = [min(p0[0], p1[0]), min(p0[1], p1[1]), min(p0[2], p1[2]),
+                         max(p0[0], p1[0]), max(p0[1], p1[1]), max(p0[2], p1[2])]
+
+    # ------------------------------------------------------------------ the tile's static geometry (integration 3.8)
+    def geometry(self, hive, dev):
+        """The tile's static g: sc - every slot's body frame (the server's body_at, as dev["body"] keeps it) minus the
+        anchor cell's floor centre, [dx, dy, dz, yaw]; ax - the model's origin from that centre (the spec's hub, gut,
+        spire or wheel centre, else the centroid of sc for a kind of many places); var; and CLIENT I-3's fields: the
+        censer's h (hang - a), the carillon's c (peal - a), the lung's land and R (RL: layout.md 4.2), the heart's win
+        (its console's facing), the spark's sp, the palate's seg (and chute: tile()), the lavage's len (its path's
+        cells).  Metres, world axes."""
+        a = dev.get("a") or [0, 0, 0]
+        ox, oy, oz = a[0] + 0.5, a[1], a[2] + 0.5
+        g = {}
+        body = dev.get("body") or []
+        if body:
+            g["sc"] = [[_r3(b[0] - ox), _r3(b[1] - oy), _r3(b[2] - oz), round(float(b[3]), 4)] for b in body
+                       if isinstance(b, (list, tuple)) and len(b) >= 4]
+        org = None
+        for key in ("hub", "gut", "spire"):
+            v = dev.get(key)
+            if _is_xyz(v):
+                org = [v[0] + 0.5, v[1], v[2] + 0.5]
+                break
+        if org is None and _is_xyz(dev.get("wheel")):
+            org = list(dev["wheel"][:3])
+        if org is not None:
+            g["ax"] = [_r3(org[0] - ox), _r3(org[1] - oy), _r3(org[2] - oz)]
+        elif len(g.get("sc") or ()) > 1:
+            n = float(len(g["sc"]))
+            g["ax"] = [_r3(sum(e[i] for e in g["sc"]) / n) for i in range(3)]
+        if "var" in dev:
+            g["var"] = dev["var"]
+        kind = dev.get("kind")
+        if kind == "censer" and _is_xyz(dev.get("hang")):
+            g["h"] = [_r3(dev["hang"][i] - a[i]) for i in range(3)]
+        elif kind == "carillon" and _is_xyz(dev.get("peal")):
+            g["c"] = [_r3(dev["peal"][i] - a[i]) for i in range(3)]
+        elif kind == "lung":
+            g["land"] = 0
+            g["R"] = 6.1 if (hive or {}).get("size") == "small" else 7.75
+        elif kind == "inmost":
+            g["win"] = int(dev.get("f", 0)) & 3
+        elif kind == "ignition" and isinstance(dev.get("sp"), (int, float)):
+            g["sp"] = dev["sp"]
+        elif kind == "palate" and isinstance(dev.get("var"), int):
+            g["seg"] = dev["var"]
+        elif kind == "lavage" and isinstance(dev.get("path"), list):
+            g["len"] = len(dev["path"])
+        return g
 
     # ------------------------------------------------------------------ the tile and the browsers
     def tile(self, hive, dev):
-        pw = round(clamp(hive.get("power", 1.0)), 2) if dev.get("on", True) else 0.0
+        """The device's tile as the world's chunk keeps it (what chunk payloads and block edits carry: chunk.hdev_tile's
+        fields): {type, kind, dev, v, f, occ (<= 16 places), pw (the device's deck bank - economy.power_at, F-7: the
+        surface reads deck 1's - or 0 while it is off), st (its published state: the row's st keys and the generic ones
+        - a private key an older record left there is not shown - with fault and broken from the record, N-7), cfg}.
+        state() adds lk and g (integration 3.8); every tile carries them once chunk.hdev_tile copies them (TILE_V2)."""
+        t = self.state(hive, dev)
+        if not TILE_V2:
+            t.pop("lk", None)
+            t.pop("g", None)
+        return t
+
+    def state(self, hive, dev):
+        """The whole tile v2 (integration 3.8): tile()'s fields plus lk (a look a place, G-1: null for a free place - a
+        look a bare write left on one is cleared here) and g (the static geometry: sc, ax, var and CLIENT I-3's
+        fields)."""
+        on = dev.get("on", True)
+        try:
+            pw = round(clamp(_eco().power_at(hive, dev)), 2) if on else 0.0
+        except Exception:
+            pw = round(clamp(_num((hive or {}).get("power", 1.0), 1.0)), 2) if on else 0.0
+        st = published(dev)
+        if dev.get("fault"):
+            st["fault"] = 1
+        if dev.get("broken"):
+            st["broken"] = 1
+        occ = list(dev.get("occ") or [])[:OCC_MAX]
+        lk = dev.get("looks") if isinstance(dev.get("looks"), list) else []
+        idx = getattr(getattr(self.s, "npcs", None), "index", None) or {}
+        for i, nid in enumerate(occ):
+            has = i < len(lk) and isinstance(lk[i], str)
+            if nid and not has:
+                hl = (idx.get(nid) or {}).get("hl")
+                if isinstance(hl, str) and LOOK_RE.match(hl):
+                    self._look_slot(dev, i, hl)              # (a place filled where no look was written: the cache)
+                    lk = dev["looks"]
+            elif not nid and has:
+                lk[i] = None                                 # (a place freed by a bare write: nobody's look on it)
+        g = dev.get("g")
+        if not isinstance(g, dict):
+            g = self.geometry(hive, dev)
+        if dev.get("kind") == "palate":
+            g = dict(g, chute=self._chute(hive, dev))
         return {"type": "hdev", "kind": dev["kind"], "dev": dev["id"], "v": int(dev.get("v", 1)), "f": int(dev.get("f", 0)),
-                "occ": list(dev.get("occ") or []), "pw": pw, "st": dict(dev.get("st") or {}), "cfg": dict(dev.get("cfg") or {})}
+                "occ": occ, "pw": pw, "st": st, "cfg": dict(dev.get("cfg") or {}),
+                "lk": [lk[i] if occ[i] and i < len(lk) and isinstance(lk[i], str) else None for i in range(len(occ))],
+                "g": g}
+
+    @staticmethod
+    def _chute(hive, dev):
+        """1 on the palate fold nearest its gut annex (CLIENT I-3: the chute drops there), else 0."""
+        gut = dev.get("gut")
+        if not _is_xyz(gut):
+            return 0
+        folds = [d for d in ((hive or {}).get("devices") or {}).values() if d.get("kind") == "palate" and d.get("a")]
+
+        def far(d):
+            return (d["a"][0] - gut[0]) ** 2 + (d["a"][2] - gut[2]) ** 2
+        best = min(folds, key=lambda d: (far(d), d.get("id", ""))) if folds else dev
+        return 1 if best.get("id") == dev.get("id") else 0
 
     def touch(self, dev, now=False):
         """The device's shown state changed: tell the browsers (now, or within PUSH_MIN)."""
@@ -974,8 +1573,42 @@ class Devices:
                 t = ch.get_tile(a[0] & 15, a[1], a[2] & 15) if hasattr(ch, "get_tile") else ch.tiles.get(((((a[0] & 15) << 4) | (a[2] & 15)) * 128) + a[1])
             except Exception:
                 t = None
-            if not t or t.get("type") != "hdev" or int(t.get("v", 0)) != int(dev.get("v", 1)) or list(t.get("occ") or []) != list(dev["occ"]):
+            if not t or t.get("type") != "hdev" or int(t.get("v", 0)) != int(dev.get("v", 1)) or \
+                    list(t.get("occ") or []) != list(dev["occ"])[:OCC_MAX]:
                 self.push(did)
+
+    # ------------------------------------------------------------------ the looks a place (integration G-1)
+    @staticmethod
+    def _look_slot(dev, slot, look):
+        """dev["looks"][slot] = her look (a valid look string) or None (made on the first write: an older record)."""
+        n = len(dev.get("occ") or ())
+        lk = dev.get("looks")
+        if not isinstance(lk, list):
+            lk = dev["looks"] = [None] * n
+        while len(lk) < n:
+            lk.append(None)
+        if isinstance(slot, int) and 0 <= slot < len(lk):
+            lk[slot] = look if isinstance(look, str) and LOOK_RE.match(look) else None
+
+    def _look_live(self, n):
+        """Her look from her live appearance, cached in her index mirror (sm["hl"]) for her puts out of the world."""
+        look = look_of(n)
+        sm = self.s.npcs.index.get(getattr(n, "id", None))
+        if isinstance(sm, dict) and look:
+            sm["hl"] = look
+        return look
+
+    @staticmethod
+    def _look_rec(sm, rec):
+        """Her look out of the world: the index's cache (sm["hl"]: no record read), else made once from the record the
+        put loads anyway, and cached."""
+        look = sm.get("hl") if isinstance(sm, dict) else None
+        if isinstance(look, str) and LOOK_RE.match(look):
+            return look
+        look = look_of(rec) if isinstance(rec, dict) else None
+        if look and isinstance(sm, dict):
+            sm["hl"] = look
+        return look
 
     # ------------------------------------------------------------------ putting someone in
     def put(self, n, dev_id, slot=None, by=None, how="keeper", quiet=False):
@@ -1030,6 +1663,7 @@ class Devices:
         n.d["ahold"] = ah
         self.H.mark_taken(n.d, hive, by, how=how, stage="held")
         dev["occ"][slot] = n.id
+        self._look_slot(dev, slot, self._look_live(n))     # (her look on the tile: G-1)
         self._mirror(n, hive, dev, slot)
         n.ahold_rt = None
         self._pin(n, ah)
@@ -1053,7 +1687,8 @@ class Devices:
             br.switch(Held(first=True), mgr)
         self.touch(dev, now=True)
         if not quiet:
-            self.s.app.broadcast({"t": "fx", "kind": "hollow_hold", "id": n.id, "pos": [round(v, 2) for v in p], "k": k.pose})
+            self.s.app.broadcast({"t": "fx", "kind": "hollow_hold", "id": n.id, "pos": [round(v, 2) for v in p],
+                                  "k": pose_of(k, slot)})
         return None
 
     def put_record(self, nid, dev_id, slot=None, by=None, how="keeper"):
@@ -1113,6 +1748,7 @@ class Devices:
                 bp["paused"] = round(now, 1)
             mgr._write(rec)
             dev["occ"][slot] = nid
+            self._look_slot(dev, slot, self._look_rec(sm, rec))
             sm.update({"ax": "captive", "pinned": True, "pos": [round(v, 3) for v in p], "pos_valid": True, "wallet": 0.0})
             sm["taken"] = _taken_mirror(sm, rec, hive["id"], "held", dev=dev_id, slot=int(slot))
             if isinstance(sm.get("med"), dict) or isinstance(rec.get("med"), dict):
@@ -1226,7 +1862,15 @@ class Devices:
 
     def _leftovers(self, hive, dev, slot, nid, n, by, how):
         """The kind's on_free for her place - on every way out of a device, in the world (n) and out of it (n None: her
-        record is not loaded), a transfer too.  Never raises."""
+        record is not loaded), a transfer too.  Her look leaves the place with her first (G-1: cleared at every
+        release - the ways out written outside the framework call this too: the manager's _heal at a load, the
+        background cursor), never another woman's.  Never raises."""
+        try:
+            occ = (dev or {}).get("occ") or ()
+            if isinstance(slot, int) and 0 <= slot < len(occ) and (not occ[slot] or occ[slot] == nid):
+                self._look_slot(dev, slot, None)
+        except Exception:
+            errors.report("a Hollow device: a freed place's look", who=nid)
         k = KINDS.get((dev or {}).get("kind"))
         if k is None:
             return
@@ -1413,6 +2057,7 @@ class Devices:
             if dev["occ"][ah["slot"]]:
                 return self.release(n, "gone")      # someone else's place: the record lost the race
             dev["occ"][ah["slot"]] = n.id
+            self._look_slot(dev, ah["slot"], self._look_live(n))
             self.touch(dev)
         a = dev["a"]
         bid = self.s.world.get(a[0], a[1], a[2])
@@ -1425,6 +2070,14 @@ class Devices:
         self.held.add(n.id)
         if not rt["first"]:
             rt["first"] = True
+            # (her look on her place from her live appearance - a place filled without one: an older save's hold, a
+            #  restore, the manager's activation; or a stale cache - written, and cached in sm["hl"]: G-1)
+            look = self._look_live(n)
+            lk = dev.get("looks")
+            if look and not (isinstance(lk, list) and ah["slot"] < len(lk) and lk[ah["slot"]] == look):
+                self._look_slot(dev, ah["slot"], look)
+                self.touch(dev)
+            session_end(self, hive, dev, ah.get("slot", 0), ah, now, n.id)   # (an older save's hold: end_t, never 0)
             away = now - float(ah.get("last", now))
             if away > GAME_HOUR * 0.5:
                 try:
@@ -1444,8 +2097,9 @@ class Devices:
         n.mind.decay(dt)
         if int(now) % 5 == 0 and int(now - dt) % 5 != 0:
             flags = mgr._need_ctx(n)
-            flags.update(threat=True, ordered=True, sitting=k.pose in ("loom", "memory"), sleeping=False, private=False,
-                         leisure=False, working=k.pose in ("loom", "wheel"), cold=False, wet=False)
+            pf = held_flags(dev["kind"], gen_of(hive))          # (the row's posture: seated, reclined, working, crowned)
+            flags.update(threat=True, ordered=True, sitting=pf["sitting"], sleeping=False, private=False,
+                         leisure=False, working=pf["working"], cold=False, wet=False)
             n.mind.tick_needs(5 * self.s.clock.scale / 50.0, flags)
             n.mind.intents.tick(now, 5 * self.s.clock.scale / 50.0)
         if not n.body.unconscious and now >= n.next_perceive:
@@ -1513,7 +2167,8 @@ class Devices:
             rt["sg"] = 0.0
             rt["ey"] = 0.0
             rt["sa"] = min(1.0, rt["sa"] + 0.5 * dt)
-            n.anim = "unconscious" if k.pose not in ("berth", "cradle", "beam") else "idle"
+            # (a body already at rest - lying, curled: the row's posture - shows a faint as rest, not a collapse)
+            n.anim = "idle" if held_flags(dev["kind"], gen_of(hive))["lies"] else "unconscious"
             n.look = None
         n.expression = n.mind.expression()
         try:
@@ -1537,7 +2192,8 @@ class Devices:
         # (the floor and the feeding are called on the class: _body also runs with a stand-in self that has only .s - the
         #  body-device tests - and they need nothing more of it until she must be let go)
         step = dt * self.s.clock.scale
-        b.temp = clamp(b.temp, 35.9, 37.7)           # (the halls' warmth, and the device's feeding, come before the floor)
+        lo, hi = temp_band(dev.get("kind"), gen_of(hive))   # (the kind's band, F-9: the halls' 35.9-37.7 unless its own)
+        b.temp = clamp(b.temp, lo, hi)               # (the halls' warmth, and the device's feeding, come before the floor)
         Devices._feed(self, n, k, hive, rt)
         if Devices._floor(self, n, k, hive, dev, ah, rt, step, now):
             return
@@ -1545,7 +2201,7 @@ class Devices:
         env["warmth"] = max(C.outfit_warmth(n.outfit), k.warmth)
         env["exertion"] = k.exertion
         evs = b.tick(step, env, step / 50.0)
-        b.temp = clamp(b.temp, 35.9, 37.7)           # (the body model's warm dead-band is clamped away in the halls)
+        b.temp = clamp(b.temp, lo, hi)               # (the body model's warm dead-band is clamped away in the band)
         Devices._feed(self, n, k, hive, rt)
         if k.conscious_floor > 0 and b.consciousness < k.conscious_floor and not rt.get("faint"):
             b.consciousness = k.conscious_floor
@@ -1647,9 +2303,10 @@ class Devices:
             return False
 
     def _let_out(self, n, k, hive, dev, ah, vital, now, lethal=False):
-        """She is failing past a hard mark (or a step from a lethal line): let go to recovery - the nearest free Hush
-        Cradle, else a free berth (stasis stops her clock; it needs the hive's power), else (or a step from death,
-        whatever the kind) set down safely beside the device.  Returns True (she is out of this device)."""
+        """She is failing past a hard mark (or a step from a lethal line): let go to recovery - the nearest free device of
+        the kinds whose recovery row treats the failing vital, best first (recovery_kinds; v1: a Hush Cradle, else a
+        berth - stasis stops her clock; it needs the hive's power), else (or a step from death, whatever the kind) set
+        down safely beside the device.  Returns True (she is out of this device)."""
         H = getattr(self, "H", None)
         if H is None:
             return False
@@ -1658,7 +2315,7 @@ class Devices:
         n.hollow_floor = (round(_f(now), 1), dev.get("kind"), vital, bool(lethal))
         if not lethal:
             a = dev.get("a") or [0, 0, 0]
-            for kind in RECOVERY:
+            for kind in recovery_kinds(vital, gen_of(hive)):     # (the rows that treat it, best first: F-3)
                 if kind == dev.get("kind"):
                     continue
                 if KINDS.get(kind) is not None and KINDS[kind].stasis and _f(hive.get("power", 1.0), 1.0) <= 0.05:
@@ -1705,7 +2362,7 @@ class Devices:
         hive, dev = self.get(ah.get("dev"))
         k = KINDS.get(ah.get("kind")) or Kind
         rt = getattr(n, "ahold_rt", None) or {}
-        out = {"k": k.pose, "m": rt.get("mode", "enter"), "sg": round(clamp(rt.get("sg", 0.0)), 2),
+        out = {"k": pose_of(k, ah.get("slot", 0)), "m": rt.get("mode", "enter"), "sg": round(clamp(rt.get("sg", 0.0)), 2),
                "sa": round(clamp(rt.get("sa", 0.0)), 2), "ey": round(clamp(rt.get("ey", 1.0)), 2),
                "at": list(dev["a"]) if dev else None, "f": int(dev.get("f", 0)) if dev else 0, "s": int(ah.get("slot", 0))}
         if dev is not None and isinstance(k, Kind):
