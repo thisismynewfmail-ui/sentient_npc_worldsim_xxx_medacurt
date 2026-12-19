@@ -24,6 +24,10 @@
   Z6  plan WP-ECONZ (c): past the care reserve a spring-held comfort ward on a dark deck lets its women go to warmth
       once its halls are cold (the heat's crossing of COMFORT_HEAT, the cells' dry moment), warm halls keep them; in
       the world she is set down with a Keeper's order to a lit pen
+  Z9  plan WP-ECONZ (c), the repair's own rules: a care kind's woman in the world on a dark deck whose cells run dry
+      inside its grace gets her Keeper's order to a lit pen at the dry time itself; past the reserve a Cocoon (a growth
+      kind that holds without power - neither care nor comfort) keeps its woman while the spring-held ward beside it
+      lets go; every pen at its room, the woman in the world is still ordered to a lit pen
   Z7  plan WP-ECONZ (a), the uses: the stocks' demand and the care draws (gel) over the hours each woman was where she
       was and, for a powered kind, while its deck let it work: the same at beats of 1, 20 and 120 s
   Z8  plan WP-ECONZ (a), the makes: what a maker adds to a stored line (charge, sap) or the cisterns (water) is over
@@ -642,18 +646,31 @@ def sec_shed():
 
 
 # ====================================================================== Z6 a spring-held comfort ward past the reserve (c)
-def spring_case(dt, warm=False, world=False, secs=2.0 * GH, heat0=0.9, dark_s=GH):
+def spring_case(dt, warm=False, world=False, secs=2.0 * GH, heat0=0.9, dark_s=GH, full=False, cocoon=False):
     """A comfort kind that holds without power (the Shelf Ward's springs: power_fail never opens it) with three women on
     deck 1, every deck dark for a game hour already, the cells dry, each deck's heat 0.9 and nothing making heat - so the
     halls cool toward 0 and cross COMFORT_HEAT at 120 ln(0.9 / 0.7) = 30.2 s; warm: a furnace that needs no power keeps
-    them warm (its worker held on deck 2); world: one of the three in the world.  At beats of dt: when each woman was
-    let out (the settle's "out"), where each is at the end, the orders for the one in the world."""
-    H, hive, d = bare_hive([("zx_springward", 1, 3 - (1 if world else 0)), ("zx_furnace", 2, 1 if warm else 0)], lumen=0)
+    them warm (its worker held on deck 2); world: one of the three in the world; full: every pen at its room before
+    the dark; cocoon: a Cocoon beside the ward on deck 1 with a woman in it (a growth kind that holds without power -
+    neither care nor comfort).  At beats of dt: when each woman was let out (the settle's "out"), where each is at the
+    end, the orders for the one in the world (and the room of the pen each names), the Cocoon's woman still held."""
+    devs = [("zx_springward", 1, 3 - (1 if world else 0)), ("zx_furnace", 2, 1 if warm else 0)]
+    if cocoon:
+        devs.append(("cocoon", 1, 1))
+    H, hive, d = bare_hive(devs, lumen=0)
     ward = d[0]
     if world:
         w = HS.woman(H, "zw_world", seed=7700)
         H.s.npcs.active[w.id] = w
         HS.hold_in(H, hive, ward, w, 2)
+    if full:
+        from sentient.hollow import pen_room
+        k = 0
+        for pen in hive["pens"]:
+            while len(pen["occ"]) < pen_room(pen):
+                pen["occ"].append("zfill%d" % k)           # (every pen at its room before the dark)
+                k += 1
+    coc = [o for o in d[2]["occ"] if o] if cocoon else []
     who = [o for o in ward["occ"] if o]
     pw = hive["eco"]["power"]
     t0 = H.now()
@@ -679,8 +696,11 @@ def spring_case(dt, warm=False, world=False, secs=2.0 * GH, heat0=0.9, dark_s=GH
         where[nid] = ("held" if nid in (ward["occ"] or ()) else "lit pen" if tk.get("pen") in lit else
                       tk.get("stage") or "?")
     orders = [o for o in hive.get("orders") or () if o.get("id") == "zw_world"]
-    return {"out": outs, "where": where, "orders": orders, "lit": lit,
-            "heat": [round(x, 4) for x in hive["eco"]["line"]["heat"]]}
+    from sentient.hollow import pen_room
+    rooms = {p["id"]: pen_room(p) for p in hive["pens"]}
+    return {"out": outs, "where": where, "orders": orders, "lit": lit, "rooms": rooms,
+            "heat": [round(x, 4) for x in hive["eco"]["line"]["heat"]],
+            "cocoon": [nid for nid in coc if nid in (d[2]["occ"] or ())] if cocoon else None, "coc0": coc}
 
 
 @guarded
@@ -733,6 +753,81 @@ def sec_spring():
              and v["where"].get("zw_world") != "held" for v in wv.values())
     check(ok, "Z6: the one of them in the world is set down out of the cold niche with a Keeper's order to a lit pen "
               "(why dark, prio 3): %s" % {dt: v["orders"] for dt, v in wv.items()})
+
+
+# ====================================================================== Z9 who is ordered where, and who keeps her place (c)
+def dry_order_case(dt):
+    """A care kind's woman in the world (a cradle on deck 1), every deck dark since 1 s before the start and cells for
+    about 4 s of the cradle's draw: the battery runs dry well inside the dark decks' grace (out at 11.5 s).  At beats of
+    dt over 30 clock s: when the cells ran dry, the Keeper's orders for her [(their clock time, to, why, prio)] - s
+    from the start -, the lit pens, and whether she is out of the cradle."""
+    H, hive, d = bare_hive([("cradle", 1, 0)], lumen=0)
+    cr = d[0]
+    w = HS.woman(H, "zw_care", seed=7710)
+    H.s.npcs.active[w.id] = w
+    HS.hold_in(H, hive, cr, w, 0)
+    pw = hive["eco"]["power"]
+    t0 = H.now()
+    pw["failed"] = [True, True, True]
+    pw["fail_t"] = [round(t0 - 1.0, 1)] * 3
+    pw["bank"] = [0.04, 0.04, 0.04]
+    pw["lumen_f"] = 0.0
+    sp = ECO.row("cradle")
+    ECO._set_lumen(hive, (sp["draw"] + sp["idle"]) * (4.0 / GH) / ECO.CELL_E)
+    dry = None
+    with Frozen():
+        left = 30.0
+        while left > 1e-9:
+            step = min(dt, left)
+            H.s.clock.t += step
+            beat2.run(H, hive, step, H.now())
+            if dry is None and pw.get("dry_t") is not None:
+                dry = round(pw["dry_t"] - t0, 2)
+            left -= step
+    lit = {p["id"] for p in hive["pens"] if int(p.get("deck", 1)) - 1 < 0}     # (the surface pens: always lit)
+    orders = [(round(_num(o.get("t")) - t0, 1), o.get("to"), o.get("why"), o.get("prio"))
+              for o in hive.get("orders") or () if isinstance(o, dict) and o.get("id") == w.id]
+    return dry, orders, lit, w.id not in (cr["occ"] or ())
+
+
+def _num(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return float("nan")
+
+
+@guarded
+def sec_orders():
+    print("-- Z9 past the care reserve: the Keeper's order at the dry time, every lit pen full, and who keeps her place")
+    grace = -1.0 + ECO.DARK_GRACE_H * GH
+    got = {dt: dry_order_case(dt) for dt in (1.0, 20.0, 120.0)}
+    ok = True
+    for dt, (dry, orders, lit, out) in got.items():
+        ok = ok and dry is not None and dry < grace - 2.0 and out and len(orders) == 1 \
+            and abs(orders[0][0] - dry) <= 0.15 and orders[0][2] == "dark" and orders[0][3] == 3 \
+            and str(orders[0][1]).startswith("pen:") and orders[0][1][4:] in lit
+    check(ok, "Z9: a care kind's woman in the world on a dark deck whose cells run dry inside its grace (dry %s s in, the "
+              "grace out at %.1f s): set down out of the cold cradle with her Keeper's order to a lit pen at the dry time "
+              "itself - not at the grace's end - at beats of 1, 20 and 120 s (orders %s)"
+          % (sorted(set(v[0] for v in got.values())), grace, {dt: v[1] for dt, v in got.items()}))
+    cross = round(120.0 * math.log(0.9 / ECO.COMFORT_HEAT), 2)
+    cv = {dt: spring_case(dt, cocoon=True) for dt in (1.0, 20.0, 120.0)}
+    check(all(len(v["out"]) == 3 and all(abs(t - cross) <= 0.05 for t in v["out"].values())
+              and all(x == "lit pen" for x in v["where"].values()) and v["coc0"] and v["cocoon"] == v["coc0"]
+              for v in cv.values()),
+          "Z9: past the reserve on the cold dark deck the spring-held ward's women go to lit pens at the crossing (%s) "
+          "while the Cocoon beside it keeps its woman (%s held at the end): its warmth is its own shell's, a growth "
+          "kind's - neither care nor comfort (a decision routed to WP-21 / WP-23) - so only comfort places let go"
+          % ({dt: sorted(set(v["out"].values())) for dt, v in cv.items()},
+             {dt: len(v["cocoon"] or ()) for dt, v in cv.items()}))
+    fv = {dt: spring_case(dt, world=True, full=True) for dt in (1.0, 20.0, 120.0)}
+    ok = all(len(v["orders"]) == 1 and v["orders"][0].get("why") == "dark" and v["orders"][0].get("prio") == 3
+             and str(v["orders"][0].get("to", "")).startswith("pen:") and v["orders"][0]["to"][4:] in v["lit"]
+             and v["where"].get("zw_world") != "held" for v in fv.values())
+    check(ok, "Z9: every pen at its room before the dark: the woman in the world set down out of the cold niche is still "
+              "ordered to a lit pen - past its room, warmth before the count (%s; rooms %s)"
+          % ({dt: [o.get("to") for o in v["orders"]] for dt, v in fv.items()}, fv[20.0]["rooms"]))
 
 
 # ====================================================================== Z7 the stocks' demand over the beat (a)
@@ -923,7 +1018,8 @@ def main():
     nerr = len(errors._seen)
     register()
     try:
-        for sec in (sec_scope, sec_clock, sec_warmth, sec_shed, sec_spring, sec_demand, sec_makes, sec_logi):
+        for sec in (sec_scope, sec_clock, sec_warmth, sec_shed, sec_spring, sec_orders, sec_demand, sec_makes,
+                    sec_logi):
             sec()
     finally:
         forget()

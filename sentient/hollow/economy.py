@@ -1971,7 +1971,10 @@ class _Window:
                         self.fed[d] += (self.dark[d] if r["have"] else 0.0) * hh
                         cf = 1.0 if r["have"] else 0.0
                 self.ptl[d].append((self.t, t2, b0, self.bank[d], self.band[d], self.failed[d], cf))
+            c0 = self.cells
             self.cells = max(0.0, min(max(self.cap_l, self.cells), self.cells + r["cell"] * hh))
+            if snap is None and self.dry_t is None and c0 > 1e-9 >= self.cells:
+                self.dry_t = t2                         # (run dry at the window's end itself: no snap was taken)
             self.used["dark"] += r["dark_r"] * hh / CELL_E
             self.used["dis_c"] += r["dis_c"] * hh / CELL_E
             self.used["dis_o"] += r["dis_o"] * hh / CELL_E
