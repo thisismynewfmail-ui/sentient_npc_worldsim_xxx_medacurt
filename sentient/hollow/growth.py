@@ -5,11 +5,12 @@ growth into the plan's reserved alcoves, upgrades with designs, walls mended, de
 beat2.run calls step() once a beat (after the devices worked) with the beat's clock seconds - at most a game day: the
 background tiers beat every 20 s or 120 s and catch up in one-day steps.  Everything here is in closed form over the
 beat: each device is looked at over its own time since growth last looked at it (a round-robin slice a beat, every
-device at least every 20 clock s, all of them in a far beat or a one-day step), and the moments it faults, is repaired,
-breaks and is regrown are worked out inside that time, in time order across the devices (one event queue) - so one
-beat of a game day and 1200 beats of a second give the same hive.  Nothing here touches a body; a woman in a device
-that breaks or in a hive that falls silent is let go and placed or freed in the same call (never left alone in a
-broken machine or a silent hive).
+device at least every 20 clock s, all of them in a far beat or a one-day step; every device bearing an event - a
+fault, a break, a regrowth, a flaw - every beat), and the moments it faults, is repaired, breaks and is regrown are
+worked out inside that time, in time order across the devices (one event queue) - so one beat of a game day and 1200
+beats of a second give the same hive, scarce materials going to the chore due first.  Nothing here touches a body; a
+woman in a device that breaks is let go and placed in the same call (never left alone in a broken machine), and a
+hive whose crew is gone lets go of every woman it holds and stays awake until the last has walked out of it.
 
     step(H, hive, dtc, now)             one beat: wear, faults, repairs, breaks, regrowth, walls, the bottleneck's
                                         memory, the daily plan, the growth queue (payment, the grow chore, progress,
@@ -29,15 +30,18 @@ broken machine or a silent hive).
 The records.  A device: dev["wear"] 0..1, dev["fault"]/["fault_t"], dev["broken"]/["broken_t"], dev["regrow"] ({"t0",
 "by"}: a regrowth under way; st.gr its progress on the tile - N-7), dev["up"] 0..2, dev["flaw"] ({"t", "by"}),
 dev["ch_t"] ({job: clock time the chore opened}), dev["gt"] (clock time growth last looked at it).  The hive:
-eco["growth"] = {"queue": [{"slot", "kind", "t", "paid", "paid_t", "t0", "w_s", "gr", "gr_t", "by", "design", "flaw"}]
-(at most QUEUE_MAX; w_s the clock seconds of work done, gr = w_s / a game day; "slot" and "gr" are what
-manager.plan_msg's buds and send_bud read - ECONOMY 3.2's "alc" and "prog" renamed), "up": [{"dev", "kind", "t", "by"}]
-(an upgrade planned), "walls": [{"cell", "bid", "meta", "t"}] (at most WALLS_MAX), "flaws": [{"by", "t"}] (designs a
-designer spoiled - the Mind's-Eye Lathe appends them), "need": {res: the bottleneck's memory}, "need_t", "can" (a plan
-could follow), "plan" (the panel's summary), "plan_t", "cur" (the slices' cursor), "since" (growth keeps the hive's
-time from here), "wear_t" (the last beat worked)}; eco["decline"] = {"dark_t" (economy.py's), "t", "idle_t", "low_t",
-"crew", "nocrew_t", "heart_t", "hungry", "stumble", "leaderless", "dormant", "dormant_t", "why"}; hive["grown"] is the
-one list of grown devices (N-17: manager.grow_device appends to it; the cap counts it).
+eco["growth"] = {"queue": [{"slot", "kind", "t", "paid", "paid_t", "t0", "w_s", "gr", "gr_t", "by", "design", "flaw",
+"short"}] (at most QUEUE_MAX; w_s the clock seconds of work done, gr = w_s / a game day; "slot" and "gr" are what
+manager.plan_msg's buds and send_bud read - ECONOMY 3.2's "alc" and "prog" renamed; "short": found unpayable at a
+look, so paid at the end of the beat its materials came in), "up": [{"dev", "kind", "t", "by"}] (an upgrade planned),
+"walls": [{"cell", "bid", "meta", "t"}] (at most WALLS_MAX), "flaws": [{"by", "t"}] (designs a designer spoiled - the
+Mind's-Eye Lathe appends them), "need": {res: the bottleneck's memory}, "need_t", "can" (a plan could follow), "plan"
+(the panel's summary), "plan_t", "cur" (the slices' cursor), "ev" (the devices bearing an event, looked at every
+beat), "since" (growth keeps the hive's time from here), "wear_t" (the last beat worked)}; eco["decline"] = {"dark_t"
+(economy.py's), "t", "idle_t", "low_t", "crew", "nocrew_t", "heart_t", "hungry", "stumble", "leaderless", "failing"
+(the clock time its crew-less fall began), "out" ({nid: when her walk out of the world ends}), "fell" (the seal-doors
+it let fall: [{"cell", "meta"}]), "dormant", "dormant_t", "why"}; hive["grown"] is the one list of grown devices
+(N-17: manager.grow_device appends to it; the cap counts it, and CAP_GROW the queue's entries of a kind with it).
 
 Rules that are this module's own (each written down where it is applied):
   * a chore near the player is a Wright's in the world (the chore index, WP-23); the hive does it itself only unseen -
@@ -50,8 +54,11 @@ Rules that are this module's own (each written down where it is applied):
     kind elsewhere, a store, recovery when she is failing) or a pen; in the world with a Keeper's order (prio 3);
   * a hive goes dormant with no units (an hour after its crew is gone) or with no captives and nothing at work for
     IDLE_DAYS - both only once its crew was seen (a record that never had a unit, a stand-in hive, never falls
-    silent); before it falls silent every woman it holds is let go and freed (H.escaped) - none is left in a device,
-    a pen or a stand of a hive whose beat no longer runs.
+    silent).  Holding women, it fails first: its machines stop and let go of every woman (a device, a pen, a gallery
+    stand, a cord, a crown), its seal-doors fall from their frames, and each walks out - the captive mind's way to
+    the gate in the world (free once out of its walls: nobody is left to bring her back), her legs' time out of it
+    (free before its gate).  It falls silent (dead: the beat skips it) only when none is left - a hive whose beat no
+    longer runs never holds a woman.  No release is told as an escape: "got away" is logged once, when she does.
 A bud is a chitin burl or a crystalline husk over the alcove that thickens as the growth runs and cracks open when the
 device is there (audit A5) - the browser draws it (WP-25) from the plan message's buds and the bud messages.
 """
@@ -1857,11 +1864,12 @@ def _walked_out(H, hive, nid, spot):
 # ====================================================================== reading
 def view(hive):
     """What a panel shows of growth (the Root Bloom's "next: ..."): the queue with its progress, the planned upgrade,
-    the plan's summary, the faulted, broken and regrowing devices, the walls waiting, the grown count and cap, decline.
-    {} for a v1 hive."""
+    the plan's summary, the faulted, broken and regrowing devices, the walls waiting, the grown count and cap, decline
+    (a failing hive: "failing", and how many of its women are walking out of the world).  {} for a v1 hive."""
     if not ECO.is_v2(hive):
         return {}
     g = (hive.get("eco") or {}).get("growth") or {}
+    dec = (hive.get("eco") or {}).get("decline") or {}
     devs = list((hive.get("devices") or {}).values())
     return {
         "queue": [{"slot": e.get("slot"), "kind": e.get("kind"), "paid": bool(e.get("paid")),
@@ -1874,5 +1882,6 @@ def view(hive):
         "regrowing": sorted(d["id"] for d in devs if isinstance(d.get("regrow"), dict)),
         "walls": len(g.get("walls") or ()),
         "grown": len(hive.get("grown") or ()), "cap": CAP.get(hive.get("size"), CAP["medium"]),
-        "decline": {k: v for k, v in ((hive.get("eco") or {}).get("decline") or {}).items()},
+        "decline": {k: v for k, v in dec.items() if k not in ("out", "fell")},
+        "women_out": len(dec.get("out") or {}) if isinstance(dec.get("out"), dict) else 0,
     }
