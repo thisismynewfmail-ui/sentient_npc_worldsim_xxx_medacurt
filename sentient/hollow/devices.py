@@ -48,6 +48,9 @@ from ..ai import society as SOCIETY
 from ..life.memory import GAME_HOUR, GAME_DAY
 from . import target_ok, ADULT
 from . import kindspec as KS                            # (the per-kind contract: imports nothing of the game)
+from . import alarm as AL                               # (the one alarm door: imports nothing of the framework)
+from . import panel as PANEL                            # (the panel v2 engine: reads this module lazily)
+from . import panel_math as PM
 
 DIRS = B.DIRS
 PANEL_R = 9.0                 # an open device panel closes beyond this (metres from the anchor)
@@ -126,11 +129,23 @@ def harm_word(verb):
 
 
 def register(cls):
-    """Class decorator: one instance of a device kind, under its `kind`.  Its declared verbs are checked here: one named
-    for harm (harm_word) and declared a player's (any of VERB_CLASSES) becomes the hive's own - never offered, never
-    passed on - and is said once (a kind's bug: name a player's verb for what it does to the device, as halt, jam)."""
+    """Class decorator: one instance of a device kind, under its `kind`.
+
+    A kind with a panel v2 table (cls.controls, CONTROLS 3.2) has it compiled here (panel.compile_controls: a bad table -
+    a harm-named or lever-named verb in any class among the rest - raises panel.TableError, and the kind's module fails
+    to load: its basic kind stays); its Kind.verbs is derived from the table.  Its declared verbs are then checked: one
+    named for harm and declared a player's (any of VERB_CLASSES) becomes the hive's own - never offered, never passed on
+    - and is said once (a kind's bug: name a player's verb for what it does to the device, as halt, jam).  "Named for
+    harm" is panel.harm_name(verb, class) for a kind with a table (CONTROLS' own device parts - a release's lock, clamp
+    and seal; a sabotage's seal, drain and bleed - are the only such names it may use) and wave 0's harm_word for a v1
+    kind without one.  Its bg is held to her session's end (_session_bg: F-1, the session clock out of the world)."""
+    if getattr(cls, "controls", None) is not None:
+        PANEL.compile_controls(cls)                     # (raises on a bad table: the kind is refused at registration)
+        judge = lambda v, c: PANEL.harm_name(v, c)      # noqa: E731
+    else:
+        judge = lambda v, c: harm_word(v)               # noqa: E731
     verbs = dict(getattr(cls, "verbs", None) or {})
-    bad = sorted(str(v) for v, c in verbs.items() if c in VERB_CLASSES and harm_word(v))
+    bad = sorted(str(v) for v, c in verbs.items() if c in VERB_CLASSES and judge(v, c))
     if bad:
         for v in list(verbs):
             if str(v) in bad:
@@ -139,8 +154,81 @@ def register(cls):
         errors.note(("hollow-verb-declared", getattr(cls, "kind", "?")),
                     "[hollow] %s declares %s as a player's verb - named for harm: made the hive's own (never offered)"
                     % (getattr(cls, "kind", "?"), ", ".join(bad)))
+    own_bg = cls.__dict__.get("bg")
+    if callable(own_bg) and not getattr(own_bg, "_session", False):
+        cls.bg = _session_bg(own_bg)
     KINDS[cls.kind] = cls()
     return cls
+
+
+def _session_bg(fn):
+    """A kind's bg held to the session clock out of the world (integration F-1, audit F3): her procedure runs only up to
+    her session's end (sm["taken"]["end_t"]; a kind of recovery is never held to it - its stay is the care); past it
+    nothing more is done to her, the hive is asked to move her on ("done") and, half a game hour on with no move, she is
+    set down at the device's stand (Devices.session_out_bg).  Whoever calls the kind's bg - Devices.work, the background
+    cursor - the rule is the same.  Nothing for a place she no longer holds."""
+    def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
+        try:
+            occ = (dev or {}).get("occ") or ()
+            if not (isinstance(slot, int) and 0 <= slot < len(occ) and occ[slot] == nid):
+                return None                             # (moved on or let go in this very turn: not here any more)
+            if getattr(self, "recovery", False) or not isinstance(sm, dict):
+                return fn(self, H, hive, dev, slot, nid, sm, dtc, now)
+            tk = sm.get("taken") if isinstance(sm.get("taken"), dict) else None
+            end = _session_end_bg(H, hive, dev, slot, nid, tk, now)
+            if end is None:
+                return fn(self, H, hive, dev, slot, nid, sm, dtc, now)
+            t0 = _num(now, 0.0) - max(0.0, _num(dtc, 0.0))
+            out = None
+            if t0 < end:
+                out = fn(self, H, hive, dev, slot, nid, sm, min(_num(dtc, 0.0), end - t0), min(_num(now, 0.0), end))
+            if _num(now, 0.0) >= end:
+                D = getattr(H, "devices", None)
+                if D is not None and hasattr(D, "session_out_bg"):
+                    D.session_out_bg(hive, dev, slot, nid, sm, now)
+            return out
+        except Exception:
+            errors.report("a Hollow device: the session clock out of the world", who=nid)
+            return None
+    bg._session = True
+    bg.__name__ = getattr(fn, "__name__", "bg")
+    bg.__doc__ = getattr(fn, "__doc__", None)
+    bg.__wrapped__ = fn
+    return bg
+
+
+def _session_end_bg(H, hive, dev, slot, nid, tk, now):
+    """Her session's end out of the world (the index mirror's taken.end_t), or None with no session clock.  An older
+    save's mirror has none (audit 3.2): a kind with a session gets one lazily - a short grace from now, spread by her
+    id - so a loaded world does not rotate everyone at once, and never 0."""
+    if not isinstance(tk, dict):
+        return None
+    v = tk.get("end_t")
+    if v is not None:
+        f = _num(v, None)
+        return f if f is not None else _num(now, 0.0)    # (an end that is no time: over now - fails toward her freedom)
+    cap = session_s(H, hive, dev, slot, None)
+    if cap is None:
+        return None
+    tk["end_t"] = round(_num(now, 0.0) + max(1.0, cap * (0.1 + 0.4 * _frac(nid or ""))), 1)
+    return tk["end_t"]
+
+
+# ---------------------------------------------------------------------- the one alarm door and the panel's counters
+# (CONTROLS 3.9-3.10, integration F-5/F-6): re-exported for the kinds and the framework - every alarm a player's act
+# raises goes through raise_alarm (nothing at all in creative mode), every sabotage record through alarm.record.
+raise_alarm = AL.raise_alarm
+found = AL.found
+MONOTONE = PANEL.MONOTONE                           # (kind, verb) -> acts the monitor undid (the tests fail on any)
+EXPOSURE = PM.EXPOSURE                              # the exposure components (CONTROLS 3.4)
+HELD_BOUND = PANEL.HELD_BOUND                       # audit F3: at end_t + this with no move the restraints open
+DONE_EVERY = 30.0                                   # clock s between two "done" asks for a woman past her session's end
+
+
+def metal_tool(item):
+    """Is this inventory item a metal tool (CONTROLS 3.8: tagged metal, or a tool or weapon of a metal)?"""
+    key = item.get("key") if isinstance(item, dict) else item
+    return isinstance(key, str) and PANEL._is_metal(key)
 
 
 def kind_of(k):
@@ -475,20 +563,16 @@ def _frac(key):
     return (zlib.crc32(str(key).encode("utf-8")) & 0xffff) / 65535.0
 
 
-def session_s(H, hive, dev, slot, med=None):
-    """The length of a session in this device, clock seconds, or None (no time cap): the kind's own session_s hook
-    (integration F-1: WP-21's) when it has one, else its row's session - cap_h game hours, a shift's 8."""
-    k = KINDS.get(dev.get("kind"))
-    fn = getattr(k, "session_s", None) if k is not None else None
-    if callable(fn):
-        try:
-            v = fn(H, hive, dev, slot, med)
-            return float(v) if v is not None and math.isfinite(float(v)) and float(v) > 0 else None
-        except Exception:
-            errors.report("a Hollow device: a session's length", who=dev.get("id"))
-    if dev.get("kind") not in KS.SPECS:
+def row_session_s(kind, hive):
+    """A kind's session length from its KindSpec row (economy_minds.md 4.4 R3: cap_h game hours for a session, a pass,
+    an appointment; a shift's 8 game hours by the roster), clock seconds - or None: no time cap (a hold, a stay without
+    a cap, a volume-capped draw whose kind converts its cap itself, a kind without a row)."""
+    if kind not in KS.SPECS:
         return None
-    se = KS.session_of(dev["kind"], gen_of(hive)) or {}
+    try:
+        se = KS.session_of(kind, gen_of(hive)) or {}
+    except Exception:
+        return None
     if _num(se.get("cap_h"), 0.0) > 0:
         return float(se["cap_h"]) * GAME_HOUR
     if se.get("kind") == "shift":
@@ -496,23 +580,96 @@ def session_s(H, hive, dev, slot, med=None):
     return None
 
 
+def session_s(H, hive, dev, slot, med=None):
+    """The length of a session in this device, clock seconds, or None (no session clock): the kind's session_s hook
+    (integration F-1; Kind.session_s's default reads its row: row_session_s) - a positive finite number, else None."""
+    k = KINDS.get((dev or {}).get("kind"))
+    fn = getattr(k, "session_s", None) if k is not None else None
+    if not callable(fn):
+        return row_session_s((dev or {}).get("kind"), hive)
+    try:
+        v = fn(H, hive, dev, slot, med)
+        if v is None or isinstance(v, bool):
+            return None
+        v = float(v)
+        return v if math.isfinite(v) and v > 0 else None
+    except Exception:
+        errors.report("a Hollow device: a session's length", who=(dev or {}).get("id"))
+        return row_session_s((dev or {}).get("kind"), hive)
+
+
 def session_end(D, hive, dev, slot, ah, now, nid=None):
-    """An older save's hold has no session end (audit 3.2): set it lazily, on the first touch, to now plus what is left
-    of her session (from her hold's start) - never 0 and never in the past: a woman held past her session's length gets
-    a short grace, spread by her id, so a loaded save does not rotate everyone at once.  The clock itself (ending a
-    session at end_t, lowering it) is the framework's session rule (integration F-1).  Returns ah["end_t"] or None."""
+    """Her session's end in the world (ah["end_t"]), reconciled with the index mirror's (taken.end_t: an end lowered
+    while she was out of the world - only ever lowered, so the sooner of the two holds).  An older save's hold has none
+    (audit 3.2): set lazily, on the first touch, to now plus what is left of her session (from her hold's start) -
+    never 0 and never in the past: a woman held past her session's length gets a short grace, spread by her id, so a
+    loaded save does not rotate everyone at once.  Returns ah["end_t"] or None (no session clock)."""
     if not isinstance(ah, dict):
         return None
+    try:
+        sm = D.s.npcs.index.get(nid) if nid else None
+    except Exception:
+        sm = None
+    tk = (sm or {}).get("taken") if isinstance((sm or {}).get("taken"), dict) else None
+    mine = tk is not None and tk.get("dev") == ah.get("dev") and tk.get("slot", ah.get("slot")) == ah.get("slot")
     if ah.get("end_t") is not None:
+        if mine and tk.get("end_t") is not None and _num(tk["end_t"], None) is not None \
+                and _num(tk["end_t"], 0.0) < _num(ah["end_t"], math.inf):
+            ah["end_t"] = round(_num(tk["end_t"], 0.0), 1)
         return ah["end_t"]
     cap = session_s(getattr(D, "H", None), hive, dev, slot, None)
     if cap is None:
         return None
+    if mine and _num(tk.get("end_t"), None) is not None:
+        ah["end_t"] = round(_num(tk["end_t"], 0.0), 1)
+        return ah["end_t"]
     left = cap - max(0.0, _num(now, 0.0) - _num(ah.get("t"), _num(now, 0.0)))
     if left <= 0.0:
         left = cap * (0.1 + 0.4 * _frac(nid or ah.get("dev") or ""))
     ah["end_t"] = round(_num(now, 0.0) + max(1.0, left), 1)
+    if mine:
+        tk["end_t"] = ah["end_t"]
     return ah["end_t"]
+
+
+def end_now(H, hive, dev, slot, med=None, now=None, end_t=None):
+    """The session end a new session in this device starts with (integration F-1): now + session_s, or None with no
+    session clock; `end_t` (an end she keeps from a re-assignment: alloc.Move.end_t) is never exceeded."""
+    cap = session_s(H, hive, dev, slot, med)
+    if cap is None:
+        return None
+    t = _num(now, 0.0) + cap
+    kept = _num(end_t, None) if end_t is not None else None
+    if kept is not None:
+        t = min(t, max(_num(now, 0.0), kept))
+    return round(t, 1)
+
+
+def lower_end(H, nid, t, now=None):
+    """Lower her session's end to `t` (never raise it: integration F-1's only ever lowered; audit F4: a care verb that
+    slows a goal session ends it at the projected finish) - in her hold in the world, the index mirror and, out of the
+    world, the record's hold when it is written next.  Returns the end now in force, or None (no clock, not held)."""
+    f = _num(t, None)
+    if f is None or not nid:
+        return None
+    try:
+        npcs = H.s.npcs
+    except Exception:
+        return None
+    n = npcs.active.get(nid)
+    sm = npcs.index.get(nid) or {}
+    out = None
+    ah = n.d.get("ahold") if n is not None else None
+    if isinstance(ah, dict) and ah.get("end_t") is not None:
+        if f < _num(ah["end_t"], math.inf):
+            ah["end_t"] = round(f, 1)
+        out = ah["end_t"]
+    tk = sm.get("taken") if isinstance(sm.get("taken"), dict) else None
+    if tk is not None and tk.get("end_t") is not None:
+        if f < _num(tk["end_t"], math.inf):
+            tk["end_t"] = round(f, 1)
+        out = tk["end_t"] if out is None else min(out, tk["end_t"])
+    return out
 
 
 SAY_MAX = 8                   # the social lines a device's panel shows (G-9)
@@ -541,10 +698,10 @@ def _taken_mirror(sm, rec, hid, stage, **kw):
         v = (rec.get("taken") or {}).get(k) if isinstance(rec, dict) else None
         if v is not None and k not in tk:
             tk[k] = v
-    for k in ("dev", "slot", "pen", "stand"):
-        tk.pop(k, None)
+    for k in ("dev", "slot", "pen", "stand", "end_t", "done_t"):
+        tk.pop(k, None)                         # (a place's own: her session's end belongs to the place she is in)
     tk.update({"hive": hid, "stage": stage})
-    tk.update(kw)
+    tk.update({k: v for k, v in kw.items() if not (k == "end_t" and v is None)})
     return tk
 
 
@@ -1134,6 +1291,66 @@ class Kind:
         """Extra fields of the snapshot's `hold` for this kind (merged over the defaults)."""
         return {}
 
+    # -- the panel v2 (CONTROLS 2-3 and 6.1): its table, and the hooks the engine and the framework read --------------
+    # Every hook has a safe default.  Not given a default here, on purpose (the engine's own checks need to know whether
+    # a kind has them): safe_circuit (default: the device empty - a break, or a release step, that needs a safe circuit
+    # is judged by it), scale_session (a scale_session dial needs the kind's own), pins (a pins lock reads the original
+    # rows), and do_<verb> (each verb's effect).
+    controls = None                  # its panel table (panel.Controls), compiled by register(); None: the legacy adapter
+                                     # builds one from its v1 hooks (actions, vitals, st, fields: CONTROLS 2.16)
+    procedure = ()                   # (derived from the table: the sources whose truth means its procedure acts on her)
+
+    def exposure(self, H, hive, dev, slot, n, sm):
+        """What the device will do to the woman in slot over her horizon (CONTROLS 3.4: up to her projected exit, at most
+        a game day; closed form, no randomness, no record loads): {component: amount >= 0} of panel_math.EXPOSURE.  The
+        panel adds held_s and held_after.  Default {}: a kind with a procedure says what it does (its table's exposure
+        names the components; compile_controls refuses a procedure without them)."""
+        return {}
+
+    def session_s(self, H, hive, dev, slot, med):
+        """The planned length of a session in this device (integration F-1), clock seconds, or None (no session clock: a
+        kind that only holds or mends).  Default: its row's session (row_session_s: cap_h game hours, a shift's 8); a
+        volume-capped draw converts its cap at the hive's rate here (the frame's 800 ml)."""
+        return row_session_s(self.kind, hive)
+
+    def give_back(self, H, hive, dev, slot, nid, n):
+        """The RX rule (integration F-2, CONTROLS 3.7): before she is out - on every way out but death - return to her
+        everything the device holds of her body (a gland's blood, a bowl, a circuit): in the world onto her body (n),
+        out of it onto her blood clock (n None).  Returns the ml given back (0: nothing held).  Called once more by an
+        override's emergency stop: what was given back is no longer held (a kind keeps no store to give twice)."""
+        return 0.0
+
+    def emergency(self, H, hive, dev, slot):
+        """The override's fast safe stop (CONTROLS 3.7): every step's effect at once, in a safe order (stop, return,
+        withdraw, open - as a power loss does).  Default: what the device holds of her given back (give_back), then
+        nothing (the framework frees her next)."""
+        D = getattr(H, "devices", None)
+        if D is not None and hasattr(D, "give_back"):
+            D.give_back(hive, dev, slot, "override")
+
+    def vals(self, H, hive, dev, slot, n, sm):
+        """The kind's own panel values ({key: value}: the fn: sources and the predicates' view).  Default {}."""
+        return {}
+
+    def find(self, H, hive, dev, q, by, page):
+        """A census kind's own find (CONTROLS 2.11): [row dicts] or None - the hive's census (the default)."""
+        return None
+
+    def retune(self, H, hive, dev, by):
+        """The hive's service puts its dials back to the hive's setting (declared "hive", never a player's: refuses
+        anyone hive_hand refuses).  True if any moved."""
+        return PANEL.retune(H, hive, dev, by)
+
+    def exit_t(self, H, hive, dev, slot, n, sm):
+        """A goal session's projected finish (audit F4: the clock time it will end at the hive's rate), or None - the
+        panel measures her exposure up to the sooner of it and her session's end."""
+        return None
+
+    def lamp(self, H, hive, dev):
+        """The header lamp's state word (panel_text.STATES: run, idle, eased, halted, jammed, fault, broken ...), or
+        None: the framework's reading of the record."""
+        return None
+
 
 # ====================================================================== the one action a held person runs
 @A.register
@@ -1521,6 +1738,8 @@ class Devices:
             self.dirty.add(dev["id"])
 
     def push(self, dev_id):
+        """The device's state to the browsers now: its tile (hdev_state) where its chunk is loaded, and every panel open
+        on it updated in place (panel.on_push: the changed values, never the whole panel again - CONTROLS 2.6)."""
         hive, dev = self.get(dev_id)
         if dev is None:
             return
@@ -1532,12 +1751,14 @@ class Devices:
         t = self.tile(hive, dev)
         if bid is not None and w.get(a[0], a[1], a[2]) == bid:
             w.update_tile(a[0], a[1], a[2], t, notify=False)
-        else:
-            return                                  # its chunk is not loaded (the tile is set when it arrives) or it is gone
-        self.s.app.broadcast({"t": "hdev_state", "pos": list(a), "tile": t})
-        for key, (conn, cell) in list(self.panels.items()):
-            if tuple(cell) == tuple(a):
-                self.send_panel(conn, cell)
+            self.s.app.broadcast({"t": "hdev_state", "pos": list(a), "tile": t})
+        # (its chunk not loaded - the tile is set when it arrives - or the device gone: no tile; an open panel follows
+        #  the record either way, and the engine closes one whose device is gone)
+        if self.panels:
+            try:
+                PANEL.on_push(self, dev)
+            except Exception:
+                errors.report("a Hollow device panel: a push", who=dev.get("id"))
 
     def send_states(self, conn, r=None):
         """A browser joining (or joining again after a dropped connection, its chunks kept): every device near the player
@@ -1679,11 +1900,13 @@ class Devices:
     def _notify(self, conn, text, kind="info"):
         self.s.send(conn, {"t": "notify", "kind": kind, "text": text})
 
-    def put(self, n, dev_id, slot=None, by=None, how="keeper", quiet=False):
+    def put(self, n, dev_id, slot=None, by=None, how="keeper", quiet=False, end_t=None):
         """Put a person who is in the world into a device (slot, or the first free one).  Returns None on success or a
-        refusal (a short reason).  Moving someone from another device goes through transfer()."""
+        refusal (a short reason).  Moving someone from another device goes through transfer().  Her session's clock
+        starts (integration F-1: ah["end_t"], mirrored on the index's taken; end_t: an end she keeps from a re-assignment,
+        never exceeded)."""
         try:
-            return self._put(n, dev_id, slot, by, how, quiet)
+            return self._put(n, dev_id, slot, by, how, quiet, end_t)
         except Exception:
             errors.report("a Hollow device: putting someone in", who=getattr(n, "id", None))
             return "error"
@@ -1708,7 +1931,7 @@ class Devices:
             return "taken"
         return None
 
-    def _put(self, n, dev_id, slot, by, how, quiet):
+    def _put(self, n, dev_id, slot, by, how, quiet, end_t=None):
         mgr = self.s.npcs
         hive, dev = self.get(dev_id)
         if dev is not None and slot is None:
@@ -1717,7 +1940,7 @@ class Devices:
         if why:
             return why
         if n.d.get("ahold"):
-            return self.transfer(n, dev_id, slot, by)
+            return self.transfer(n, dev_id, slot, by, end_t=end_t)
         k = KINDS[dev["kind"]]
         now = self._now()
         self.H.unhook(n, keep_crown=dev["kind"] in CROWNED)      # off a tether, out of a ship's beam
@@ -1728,6 +1951,9 @@ class Devices:
         p, yaw = self._slot_pos(k, dev, slot, n)
         ah = {"dev": dev_id, "kind": dev["kind"], "slot": int(slot), "by": by, "hive": hive["id"], "t": round(now, 1),
               "last": round(now, 1), "how": how, "at": [round(v, 3) for v in p], "yaw": round(yaw, 4), "m": "enter"}
+        e = end_now(self.H, hive, dev, int(slot), n.d.get("med"), now, end_t)
+        if e is not None:
+            ah["end_t"] = e                          # (her session's clock: F-1 - only ever lowered from here on)
         n.d["ahold"] = ah
         self.H.mark_taken(n.d, hive, by, how=how, stage="held")
         dev["occ"][slot] = n.id
@@ -1759,11 +1985,12 @@ class Devices:
                                   "k": pose_of(k, slot)})
         return None
 
-    def put_record(self, nid, dev_id, slot=None, by=None, how="keeper"):
-        """Put someone who is out of the world into a device (her record and the index only).  None or a refusal."""
+    def put_record(self, nid, dev_id, slot=None, by=None, how="keeper", end_t=None):
+        """Put someone who is out of the world into a device (her record and the index only).  None or a refusal.  Her
+        session's clock starts as put's does (F-1), on the record's hold and the index's taken."""
         mgr = self.s.npcs
         if nid in mgr.active:
-            return self.put(mgr.active[nid], dev_id, slot, by, how)
+            return self.put(mgr.active[nid], dev_id, slot, by, how, end_t=end_t)
         try:
             hive, dev = self.get(dev_id)
             if dev is not None and slot is None:
@@ -1800,6 +2027,10 @@ class Devices:
             p, yaw = self._slot_pos(k, dev, slot)
             rec["ahold"] = {"dev": dev_id, "kind": dev["kind"], "slot": int(slot), "by": by, "hive": hive["id"], "t": round(now, 1),
                             "last": round(now, 1), "how": how, "at": [round(v, 3) for v in p], "yaw": round(yaw, 4), "m": "enter"}
+            e = end_now(self.H, hive, dev, int(slot), sm.get("med") if isinstance(sm.get("med"), dict) else rec.get("med"),
+                        now, end_t)
+            if e is not None:
+                rec["ahold"]["end_t"] = e            # (her session's clock: F-1)
             rec.pop("tether", None)
             if dev["kind"] not in CROWNED:
                 rec.pop("crown", None)
@@ -1818,7 +2049,8 @@ class Devices:
             dev["occ"][slot] = nid
             self._look_slot(dev, slot, self._look_rec(sm, rec))
             sm.update({"ax": "captive", "pinned": True, "pos": [round(v, 3) for v in p], "pos_valid": True, "wallet": 0.0})
-            sm["taken"] = _taken_mirror(sm, rec, hive["id"], "held", dev=dev_id, slot=int(slot))
+            sm["taken"] = _taken_mirror(sm, rec, hive["id"], "held", dev=dev_id, slot=int(slot),
+                                        end_t=rec["ahold"].get("end_t"))
             if isinstance(sm.get("med"), dict) or isinstance(rec.get("med"), dict):
                 sm["med"] = dict(sm.get("med") or rec.get("med") or {})
             sm.pop("travel", None)
@@ -1851,7 +2083,7 @@ class Devices:
         ah = n.d.get("ahold") or {}
         sm["ax"] = "captive"
         sm["pinned"] = True
-        sm["taken"] = _taken_mirror(sm, n.d, hive["id"], "held", dev=dev["id"], slot=int(slot))
+        sm["taken"] = _taken_mirror(sm, n.d, hive["id"], "held", dev=dev["id"], slot=int(slot), end_t=ah.get("end_t"))
         sm["pos"] = list(ah.get("at") or n.pos)
         sm["pos_valid"] = True
         sm["wallet"] = 0.0
@@ -1860,9 +2092,9 @@ class Devices:
         sm.pop("exp", None)
         n.d.pop("exp", None)
 
-    def transfer(self, n, dev_id, slot=None, by=None):
-        """From one device to another (a Keeper's rotation): no release reaction, a transfer line, the new device's entry.
-        None or a refusal."""
+    def transfer(self, n, dev_id, slot=None, by=None, end_t=None):
+        """From one device to another (a Keeper's rotation): no release reaction, a transfer line, the new device's entry
+        (a new session there: F-1 - end_t, an end she keeps, never exceeded).  None or a refusal."""
         hive, dev = self.get(dev_id)
         if dev is not None and slot is None:
             slot = self.free_slot(dev)
@@ -1882,7 +2114,7 @@ class Devices:
                 self.CM.on_transfer(self.H, n, old, dev, by)
             except Exception:
                 errors.report("a Hollow device: the mind at a transfer", who=n.id)
-        return self._put(n, dev_id, slot, by, how=(old or {}).get("how", "keeper"), quiet=True)
+        return self._put(n, dev_id, slot, by, how=(old or {}).get("how", "keeper"), quiet=True, end_t=end_t)
 
     # ------------------------------------------------------------------ letting someone go
     def _let_go(self, n, why, by=None):
@@ -1906,8 +2138,8 @@ class Devices:
             tk = sm.get("taken")
             if isinstance(tk, dict):
                 tk = dict(tk)
-                tk.pop("dev", None)
-                tk.pop("slot", None)
+                for key in ("dev", "slot", "end_t", "done_t"):
+                    tk.pop(key, None)               # (her place's own, her session's end with it)
                 tk["stage"] = "loose"
                 sm["taken"] = tk
             sm.pop("pinned", None)
@@ -1929,10 +2161,14 @@ class Devices:
         return ah
 
     def _leftovers(self, hive, dev, slot, nid, n, by, how):
-        """The kind's on_free for her place - on every way out of a device, in the world (n) and out of it (n None: her
-        record is not loaded), a transfer too.  Her look leaves the place with her first (G-1: cleared at every
-        release - the ways out written outside the framework call this too: the manager's _heal at a load, the
-        background cursor), never another woman's.  Never raises."""
+        """Every way out of a device, in the world (n) and out of it (n None: her record is not loaded), a transfer too:
+        the RX rule (integration F-2, CONTROLS 3.7) - the kind's give_back first, on every way out but death (what the
+        device holds of her body returned to her before she is out), then its on_free (its own leftovers: a geode
+        drops, a session's after-effects).  In the world her body is held to what it was before the release (I-RX,
+        audit D4: no body field worse after a release than before it - whatever either hook did past that is put back,
+        the kind's bug, counted in GUARDED).  Her look leaves the place with her first (G-1: cleared at every release -
+        the ways out written outside the framework call this too: the manager's _heal at a load, the background
+        cursor), never another woman's.  Never raises."""
         try:
             occ = (dev or {}).get("occ") or ()
             if isinstance(slot, int) and 0 <= slot < len(occ) and (not occ[slot] or occ[slot] == nid):
@@ -1942,10 +2178,49 @@ class Devices:
         k = KINDS.get((dev or {}).get("kind"))
         if k is None:
             return
+        b = getattr(n, "body", None) if n is not None and how != "death" else None
+        m = body_mark(b) if b is not None else None
         try:
-            k.on_free(self.H, hive, dev, slot, nid, n, by, how)
+            if how != "death":
+                self.give_back(hive, dev, slot, how, nid, n)
+            try:
+                k.on_free(self.H, hive, dev, slot, nid, n, by, how)
+            except Exception:
+                errors.report("a Hollow device: leftovers", who=nid)
+        finally:
+            if m is not None:
+                put = hold_marks(b, m, hard=False)
+                if put:
+                    _guarded_note(getattr(k, "kind", "?"), "release", put, nid)
+
+    def give_back(self, hive, dev, slot, how="freed", nid=None, n=None):
+        """The RX rule's hook (integration F-2): the kind's give_back for the woman of `slot` (nid, n: given when her
+        place is already empty - a release in progress), held to the marks - it may only give back, never take: her
+        body no worse than before it (hold_marks, as a player's verb).  Returns the ml given back (0.0)."""
+        k = KINDS.get((dev or {}).get("kind"))
+        if k is None:
+            return 0.0
+        if nid is None:
+            occ = (dev or {}).get("occ") or ()
+            nid = occ[slot] if isinstance(slot, int) and 0 <= slot < len(occ) else None
+        if not nid:
+            return 0.0
+        if n is None:
+            n = self.s.npcs.active.get(nid)
+        b = getattr(n, "body", None) if n is not None else None
+        m = body_mark(b) if b is not None else None
+        ml = 0.0
+        try:
+            r = k.give_back(self.H, hive, dev, slot, nid, n)
+            ml = max(0.0, _num(r, 0.0))
         except Exception:
-            errors.report("a Hollow device: leftovers", who=nid)
+            errors.report("a Hollow device: giving back what it holds of her (%s)" % how, who=nid)
+        finally:
+            if m is not None:
+                put = hold_marks(b, m, hard=False)
+                if put:
+                    _guarded_note(getattr(k, "kind", "?"), "give_back", put, nid)
+        return ml
 
     def release(self, n, why, by=None, conn=None, spot=None):
         """Let a person in the world out of her device: set down beside it, awake (or not), her mind's reaction.
@@ -2054,8 +2329,8 @@ class Devices:
             tk = sm.get("taken")
             if isinstance(tk, dict):
                 tk = dict(tk)
-                tk.pop("dev", None)
-                tk.pop("slot", None)
+                for key in ("dev", "slot", "end_t", "done_t"):
+                    tk.pop(key, None)
                 tk["stage"] = "loose"
                 sm["taken"] = tk
             sm.pop("pinned", None)
@@ -2145,11 +2420,17 @@ class Devices:
             if look and not (isinstance(lk, list) and ah["slot"] < len(lk) and lk[ah["slot"]] == look):
                 self._look_slot(dev, ah["slot"], look)
                 self.touch(dev)
-            session_end(self, hive, dev, ah.get("slot", 0), ah, now, n.id)   # (an older save's hold: end_t, never 0)
+            end = session_end(self, hive, dev, ah.get("slot", 0), ah, now, n.id)   # (an older save's hold: end_t, never 0)
             away = now - float(ah.get("last", now))
             if away > GAME_HOUR * 0.5:
+                # (what the device did to her while she was away - up to her session's end only: out of the world its
+                #  procedure stopped there too, F-1)
+                busy = away
+                if end is not None and not getattr(k, "recovery", False):
+                    busy = max(0.0, min(away, _num(end, now) - float(ah.get("last", now))))
                 try:
-                    run_hook(k, "catch_up", n, k.catch_up, self.H, hive, dev, ah["slot"], n, ah, away, now)
+                    if busy > 0.0:
+                        run_hook(k, "catch_up", n, k.catch_up, self.H, hive, dev, ah["slot"], n, ah, busy, now)
                 except Exception:
                     errors.report("a Hollow device: catching up", who=n.id)
                 try:
@@ -2198,12 +2479,28 @@ class Devices:
             dtc = rt["acc"] * self.s.clock.scale
             rt["acc"] = 0.0
             evs = []
+            # (her session's clock, F-1: past its end nothing more is done to her - the kind's ease, the hive asked to
+            #  move her on; half a game hour on with no move she is set down at the stand, audit F3)
+            over, end = self._session_over(n, k, hive, dev, ah, now)
+            if over == "bound":
+                self._bound_out(n, k, hive, dev, ah, now)
+                return
             eased = bool(ah.get("ease")) and not getattr(k, "recovery", False)
+            work = dtc
+            if over:
+                work = 0.0 if eased else max(0.0, min(dtc, end - (now - dtc)))   # (the part of this step before it)
             try:
-                # (her body failing - the vital floor's soft mark: the kind's ease instead of its procedure; either held
-                #  to the marks by run_hook - never past a hard mark in one call, never a wound)
-                evs = run_hook(k, "ease" if eased else "tick", n, k.ease if eased else k.tick,
-                               self.H, hive, dev, ah["slot"], n, ah, dtc, now) or []
+                # (her body failing - the vital floor's soft mark - or her session over: the kind's ease instead of its
+                #  procedure; either held to the marks by run_hook - never past a hard mark in one call, never a wound)
+                if eased:
+                    evs = run_hook(k, "ease", n, k.ease, self.H, hive, dev, ah["slot"], n, ah, dtc, now) or []
+                else:
+                    if work > 0.0:
+                        evs = run_hook(k, "tick", n, k.tick, self.H, hive, dev, ah["slot"], n, ah, work,
+                                       min(now, end) if over else now) or []
+                    if over and n.d.get("ahold") is ah and dtc - work > 0.0:
+                        evs = list(evs) + list(run_hook(k, "ease", n, k.ease, self.H, hive, dev, ah["slot"], n, ah,
+                                                        dtc - work, now) or [])
             except Exception:
                 errors.report("a Hollow device: the procedure", who=n.id)
             if n.d.get("ahold") is not ah:
@@ -2358,6 +2655,114 @@ class Devices:
             clear_failing(self, n)              # (back under every clear mark: fit for work again)
         return False
 
+    # ------------------------------------------------------------------ the session clock (integration F-1, audit F3)
+    # A session's end (ah["end_t"] in the world, the index mirror's taken.end_t out of it) is set when she is put in (the
+    # kind's session_s; none for a kind that only holds or mends) and only ever lowered (lower_end).  At it the framework
+    # treats her like the vital floor's soft mark: the kind's ease instead of its procedure, and the hive asked to move
+    # her on (cantor.ask "done": an eased session counts as complete for scheduling, audit F4).  Half a game hour past it
+    # with no move (HELD_BOUND) the restraints open and she is set down at the device's stand - her order kept, so a
+    # Keeper still comes for her (audit F3).  A place of recovery is exempt (its stay is the care), and so is a kind
+    # with no clock (a niche, a berth: nothing a player's verb does changes how long they hold anyone).
+    def _session_over(self, n, k, hive, dev, ah, now):
+        """(None, None) while her session runs (no clock, a place of recovery); ("ended", end) past its end - the hive
+        asked to move her on; ("bound", end) HELD_BOUND past it with no move."""
+        if getattr(k, "recovery", False) or not isinstance(ah, dict) or ah.get("end_t") is None:
+            return None, None
+        end = _num(ah.get("end_t"), None)
+        if end is None:
+            end = _num(now, 0.0)
+            ah["end_t"] = round(end, 1)              # (an end that is no time: her session is over now)
+        if now < end:
+            return None, None
+        if now >= end + HELD_BOUND:
+            return "bound", end
+        self._ask_done(hive, dev, getattr(n, "id", None), now, ah)
+        return "ended", end
+
+    def _ask_done(self, hive, dev, nid, now, rec):
+        """Ask the hive to move her on, her session over (cantor.ask "done") - at most every DONE_EVERY clock s (rec: her
+        hold, or the index's taken: done_t), and only while no order or pending move of the hive's already moves her
+        (its own decision stands).  True when an order was given (out of the world: she was moved at once)."""
+        if not nid or not isinstance(rec, dict) or now < _num(rec.get("done_t"), -1e18):
+            return False
+        rec["done_t"] = round(_num(now, 0.0) + DONE_EVERY, 1)
+        if any(isinstance(o, dict) and o.get("id") == nid for o in (hive or {}).get("orders") or ()):
+            return False
+        if any(isinstance(m, dict) and m.get("id") == nid for m in (hive or {}).get("moves") or ()):
+            return False
+        H = getattr(self, "H", None)
+        if H is None:
+            return False
+        try:
+            from . import cantor as CANTOR
+            return bool(CANTOR.ask(H, hive, dev, nid, "done"))
+        except Exception:
+            errors.report("a Hollow device: asking the hive to move someone whose session is over", who=nid)
+            return False
+
+    def _bound_out(self, n, k, hive, dev, ah, now):
+        """HELD_BOUND past her session's end and no move (audit F3): the restraints open, she is set down at the stand.
+        Her order (if the hive gave one) is kept: a Keeper still comes for her."""
+        H = getattr(self, "H", None)
+        name = n.d.get("name") or n.id
+        self.release(n, "bound")
+        if H is not None:
+            H.log("%s was set down beside %s: her session there was long over and nobody came for her."
+                  % (name, getattr(k, "noun", "the device")), (hive or {}).get("id"))
+        return True
+
+    def session_out_bg(self, hive, dev, slot, nid, sm, now):
+        """Her session over out of the world (the kind's bg stopped at its end: _session_bg): the hive asked to move her
+        on; HELD_BOUND past it with no move, let go at the device's stand (release_record "bound": her order kept).
+        Returns "ended", "bound" or None (still running, or not hers to judge)."""
+        tk = sm.get("taken") if isinstance(sm, dict) and isinstance(sm.get("taken"), dict) else None
+        if tk is None or tk.get("end_t") is None:
+            return None
+        end = _num(tk.get("end_t"), _num(now, 0.0))
+        if now < end:
+            return None
+        k = KINDS.get((dev or {}).get("kind"))
+        if k is None or getattr(k, "recovery", False):
+            return None
+        if now >= end + HELD_BOUND:
+            name = sm.get("name") or nid
+            self.release_record(nid, "bound")
+            H = getattr(self, "H", None)
+            if H is not None:
+                H.log("%s was set down beside %s: her session there was long over and nobody came for her."
+                      % (name, getattr(k, "noun", "the device")), (hive or {}).get("id"))
+            return "bound"
+        self._ask_done(hive, dev, nid, now, tk)
+        return "ended"
+
+    def new_session(self, hive, dev, slot, med=None):
+        """A kind starts a new session on its own clock (integration F-1: a reading done, another begun): her end set
+        afresh from now (session_s) - in her hold in the world, the index mirror always.  Only a kind's own procedure
+        calls this, never a player's verb (the monitor refuses an act that makes any end later).  Returns the end."""
+        occ = (dev or {}).get("occ") or ()
+        nid = occ[slot] if isinstance(slot, int) and 0 <= slot < len(occ) else None
+        if not nid:
+            return None
+        now = self._now()
+        e = end_now(self.H, hive, dev, slot, med, now)
+        n = self.s.npcs.active.get(nid)
+        ah = n.d.get("ahold") if n is not None else None
+        if isinstance(ah, dict) and ah.get("dev") == dev.get("id"):
+            if e is None:
+                ah.pop("end_t", None)
+            else:
+                ah["end_t"] = e
+            ah.pop("done_t", None)
+        sm = self.s.npcs.index.get(nid) or {}
+        tk = sm.get("taken") if isinstance(sm.get("taken"), dict) else None
+        if tk is not None and tk.get("dev") == dev.get("id"):
+            if e is None:
+                tk.pop("end_t", None)
+            else:
+                tk["end_t"] = e
+            tk.pop("done_t", None)
+        return e
+
     def _ask_rotation(self, hive, dev, n, vital):
         """The vital floor asks the hive to move someone failing on to recovery (cantor.ask: an order for a Keeper)."""
         H = getattr(self, "H", None)
@@ -2442,21 +2847,20 @@ class Devices:
 
     # ------------------------------------------------------------------ the devices' own work
     def step(self, dt):
-        """Every tick: state pushes that waited; once a real second the open panels (distance, refresh)."""
+        """Every tick: state pushes that waited; the panel engine's live tick (panel.tick_live paces itself to 0.5 real s:
+        the overload fuses, the sparkline rings, every open panel's changed values - and a panel whose player walked off,
+        died or whose device is gone closed, hdev_close); once a real second the held who left the world forgotten."""
         tt = self._tt()
         if self.dirty:
             for did in list(self.dirty):
                 if tt - self.pushed.get(did, -1e9) >= PUSH_MIN:
                     self.push(did)
+        try:
+            PANEL.tick_live(self)
+        except Exception:
+            errors.report("a Hollow device panel: the live tick")
         if tt - self._t1 >= 1.0:
             self._t1 = tt
-            p = self.s.player
-            for key, (conn, cell) in list(self.panels.items()):
-                hive, dev = self.at(cell)
-                if dev is None or math.dist((cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5), p.pos) > PANEL_R:
-                    self.panels.pop(key, None)
-                    self.offers.pop(key, None)          # (closed: nothing it offered can be done any more)
-                    self.s.send(conn, {"t": "hdev_close", "pos": list(cell)})
             # held people who left the world without being let go (released past the radius): forget them here
             for nid in list(self.held):
                 if nid not in self.s.npcs.active:
@@ -2527,110 +2931,56 @@ class Devices:
             return False
 
     # ------------------------------------------------------------------ panels
-    def open_panel(self, conn, cell, reopen=False):
-        """Open a device's panel for a browser: from USE_R + 1 m away - or, reopen (a browser asking again for the panel it
-        still shows, after a reconnect: hollow.rejoin), from as far as a panel stays open (PANEL_R); beyond that it is
-        told to close it (hdev_close), so no panel is left on its screen that the server no longer takes acts from."""
-        hive, dev = self.at(cell)
-        if dev is None:
-            if reopen:
-                self.s.send(conn, {"t": "hdev_close", "pos": [int(v) for v in cell]})
-            return
-        p = self.s.player
-        a = dev["a"]
-        if math.dist((a[0] + 0.5, a[1] + 0.5, a[2] + 0.5), p.pos) > (PANEL_R if reopen else USE_R + 1.0):
-            if reopen:
-                self.s.send(conn, {"t": "hdev_close", "pos": list(a)})
-            else:
-                self.s.send(conn, {"t": "notify", "kind": "info", "text": "Step closer to it."})
-            return
-        self.panels[id(conn)] = [conn, tuple(a)]
-        self.send_panel(conn, a, first=not reopen)
+    def open_panel(self, conn, cell, reopen=False, focus=None, tab=None):
+        """Open a device's panel for a browser (panel v2: CONTROLS 2.2 - panel.send_open): from USE_R + 1 m of its
+        anchor or a console cell - or, reopen (a browser asking again for the panel it still shows, after a reconnect:
+        hollow.rejoin), from as far as a panel stays open (PANEL_R); beyond that it is told to close it (hdev_close), so
+        no panel is left on its screen that the server no longer takes acts from.  focus/tab: the place and the tab to
+        show (a held woman's menu sends her place and the Held tab)."""
+        try:
+            c = (int(cell[0]), int(cell[1]), int(cell[2]))
+        except (TypeError, ValueError, IndexError):
+            return None
+        return PANEL.send_open(self, conn, c, first=not reopen, focus=focus, tab=tab, reopen=reopen)
 
     def panel_spec(self, hive, dev, viewer=None):
-        mgr = self.s.npcs
-        k = KINDS.get(dev["kind"]) or Kind()
-        occ = []
-        for slot, nid in enumerate(dev.get("occ") or ()):
-            if not nid:
-                occ.append(None)
-                continue
-            n = mgr.active.get(nid)
-            sm = mgr.index.get(nid) or {}
-            if n is not None:
-                b = n.body
-                rt = getattr(n, "ahold_rt", None) or {}
-                med = n.d.get("med") or {}
-                em = n.mind.emotions if hasattr(n.mind, "emotions") else {}
-                vit = {"hp": round(b.health(), 2), "blood": round(clamp(b.blood / max(1.0, b.blood_max)), 2),
-                       "fear": round(clamp((em.get("fear", 0.0) if isinstance(em, dict) else 0.0)), 2),
-                       "conscious": round(clamp(b.consciousness), 2), "plasma": round(clamp(1.0 - med.get("plasma", 0.0)), 2),
-                       "bone": round(clamp(med.get("bone", 1.0)), 2), "hush": round(clamp(med.get("hush", 0.0)), 2),
-                       "energy": round(clamp(b.energy), 2)}
-                name, mode = n.name, rt.get("mode", "enter")
-                words = self.CM.mode_words(n, mode) if hasattr(self.CM, "mode_words") else mode
-            else:
-                med = sm.get("med") or {}
-                vit = {"hp": None, "blood": None, "fear": None, "conscious": None,
-                       "plasma": round(clamp(1.0 - med.get("plasma", 0.0)), 2), "bone": round(clamp(med.get("bone", 1.0)), 2),
-                       "hush": round(clamp(med.get("hush", 0.0)), 2), "energy": None}
-                name, mode, words = sm.get("name") or nid, "far", "beyond your sight"
-            try:
-                vit.update(k.vitals(self.H, dev, slot, n, sm) or {})
-            except Exception:
-                pass
-            o = {"slot": slot, "id": nid, "name": name, "mode": mode, "words": words, "vit": vit}
-            ease = ((n.d.get("ahold") or {}).get("ease") if n is not None else None)
-            if ease:
-                o["failing"] = ease                 # (the vital floor has eased the device: her body is failing)
-            occ.append(o)
-        actions = []
-        if k.holds:
-            for slot, nid in enumerate(dev.get("occ") or ()):
-                if nid:
-                    actions.append({"a": "free", "label": k.free_label, "slot": slot, "enabled": True, "why": None})
-        try:
-            actions += k.actions(self.H, hive, dev, viewer) or []
-        except Exception:
-            errors.report("a Hollow device: panel actions", who=dev.get("id"))
-        keep = []
-        for x in actions:
-            if isinstance(x, dict) and safe_verb(k, x.get("a")):
-                keep.append(x)
-            else:                                   # (a verb the kind never declared, or the hive's own: never offered)
-                self._refused(k, x.get("a") if isinstance(x, dict) else x, "offered but not declared a player's verb")
-        actions = keep
-        try:
-            fields = k.fields(self.H, hive, dev) or []
-        except Exception:
-            fields = []
-        pw = round(clamp(hive.get("power", 1.0)), 2) if dev.get("on", True) else 0.0
-        return {"t": "hdev_open", "pos": list(dev["a"]), "kind": dev["kind"], "label": k.label, "describe": k.describe,
-                "dev": dev["id"], "hive": hive.get("name"), "occ": occ, "st": dict(dev.get("st") or {}),
-                "cfg": dict(dev.get("cfg") or {}), "pw": pw, "actions": actions, "fields": fields, "v": int(dev.get("v", 1))}
+        """The device's hdev_open (panel v2, pv 2: CONTROLS 2.1) - one renderer for every kind: its own table, else the
+        legacy adapter's from its v1 hooks (panel.legacy_controls)."""
+        return PANEL.spec(self.H, hive, dev, None, D=self)
 
     def send_panel(self, conn, cell, first=False):
-        hive, dev = self.at(cell)
-        if dev is None:
-            return
-        m = self.panel_spec(hive, dev, self.s.player.id)
-        if not first:
-            m["refresh"] = True
-        # what this browser may do now: exactly the enabled actions of the panel it was last sent (the verb guard)
-        self.offers[id(conn)] = (tuple(dev["a"]), frozenset((x["a"], verb_slot(x.get("slot"))) for x in m["actions"]
-                                                           if x.get("enabled", True) is not False))
-        self.s.send(conn, m)
+        """The panel sent (again) to a browser that has it open (panel.send_open: the offers recorded with it)."""
+        return PANEL.send_open(self, conn, tuple(cell), first=first)
+
+    def log(self, dev, key, tone=0, **params):
+        """A telemetry entry on the device's panel log (panel.log, CONTROLS 2.13: runtime only, never saved)."""
+        try:
+            return PANEL.log(self, dev, key, tone, **params)
+        except Exception:
+            errors.report("a Hollow device panel: a log entry", who=(dev or {}).get("id"))
+            return None
 
     def verb_refusal(self, conn, dev, k, a, slot):
-        """Why a player's panel verb is not passed on (None: it is): not a declared player's verb of the kind (any other
-        word, a verb of another kind, the hive's own), or not offered in the panel last sent to this browser - no panel
-        open on this device, a disabled action, another place's, one taken back since.  The safety layer's verb guard."""
-        if not safe_verb(k, a):
+        """Why a player's panel verb would not be passed on (None: it would) - the first three steps of the guard's order
+        of refusal (wave 0's, CONTROLS 3.3), on the panel v2 offers: not a declared player's verb of the kind (any other
+        word, a verb of another kind, the hive's own - read from its table, or the legacy adapter's), no panel of this
+        device open on this connection, or not offered in the view it was last sent (disabled, not ready, another
+        place's, another tab's).  The engine (panel.act) runs these and the rest itself."""
+        try:
+            _k, C = PANEL.kind_of(dev, self.H, None)
+            declared = C.classes.get(a) if isinstance(a, str) else None
+        except Exception:
+            declared = (getattr(k, "verbs", None) or {}).get(a) if isinstance(a, str) else None
+        if declared not in VERB_CLASSES:
             return "not a declared player's verb"
         off = self.offers.get(id(conn))
-        if off is None or off[0] != tuple(dev["a"]):
+        try:
+            anchor, entries = tuple(off[0]), off[1]       # (a panel.Offer reads as wave 0's (anchor, {(verb, place)}))
+        except Exception:
             return "no panel of this device open"
-        if (a, verb_slot(slot)) not in off[1]:
+        if anchor != tuple(dev["a"]) and self.by_console.get(anchor) != dev.get("id"):
+            return "no panel of this device open"         # (another device's panel - or this one's, from a console)
+        if (a, verb_slot(slot)) not in entries:
             return "not offered"
         return None
 
@@ -2647,56 +2997,15 @@ class Devices:
                     "in devices.REFUSED" % (kd, why, word))
 
     def on_message(self, conn, msg):
-        t = msg.get("t")
-        if t not in ("hdev_open", "hdev_act", "hdev_cfg", "hdev_close"):
+        """The panel's messages (CONTROLS 2.1: hdev_open, hdev_focus, hdev_act, hdev_cfg, hdev_preset, hdev_find,
+        hdev_close), routed to the panel engine (panel.on_message: the guard's order of refusal, the monitor, the alarm
+        door - steps 1-5 never reach a kind).  True when the message was one of them."""
+        if not isinstance(msg, dict) or msg.get("t") not in PANEL.PANEL_MESSAGES:
             return False
         try:
-            pos = msg.get("pos")
-            cell = (int(pos[0]), int(pos[1]), int(pos[2]))
-        except (TypeError, ValueError, IndexError, KeyError):
-            return True
-        if t == "hdev_open":
-            self.open_panel(conn, cell, reopen=msg.get("reopen") is True)
-            return True
-        if t == "hdev_close":
-            self.panels.pop(id(conn), None)
-            self.offers.pop(id(conn), None)
-            return True
-        hive, dev = self.at(cell)
-        if dev is None:
-            return True
-        p = self.s.player
-        a = dev["a"]
-        if math.dist((a[0] + 0.5, a[1] + 0.5, a[2] + 0.5), p.pos) > PANEL_R or not p.body.alive:
-            return True
-        k = KINDS.get(dev["kind"]) or Kind()
-        if t == "hdev_cfg":
-            raw = msg.get("cfg") if isinstance(msg.get("cfg"), dict) else {}
-            cfg = k.clean_cfg(raw, dev.get("cfg"))
-            if cfg != dev.get("cfg"):
-                dev["cfg"] = cfg
-                self.touch(dev, now=bool(msg.get("final")))
-            return True
-        a_ = msg.get("a") if isinstance(msg.get("a"), str) else ""
-        slot = verb_slot(msg.get("slot"))
-        why = self.verb_refusal(conn, dev, k, a_, slot)
-        if why:
-            self._refused(k, a_, why)               # (nothing reaches the kind; its panel, if open here, is sent again)
-            pan = self.panels.get(id(conn))
-            if pan is not None and tuple(pan[1]) == tuple(a):
-                self.send_panel(conn, a)
-            return True
-        if a_ == "free":
-            self.free_slot_by(hive, dev, slot, p.id, conn)
-        else:
-            mark = self._act_mark(dev)
-            try:
-                k.act(self.H, hive, dev, a_, slot, p.id, conn)       # (slot: None for a device-level verb)
-            except Exception:
-                errors.report("a Hollow device: a panel action", who=dev.get("id"))
-            finally:
-                self._act_kept(k, hive, dev, a_, mark)
-        self.send_panel(conn, a)
+            PANEL.on_message(self, conn, msg)
+        except Exception:
+            errors.report("a Hollow device panel: %s" % msg.get("t"))
         return True
 
     def _act_mark(self, dev):
@@ -2795,8 +3104,15 @@ class Devices:
             self.touch(dev, now=True)
         return put
 
-    def free_slot_by(self, hive, dev, slot, by, conn=None):
-        """Someone (the player's panel, a rescuer) lets the occupant of slot out."""
+    def free_slot_by(self, hive, dev, slot, by, conn=None, level=None):
+        """Someone (the player's panel, a rescuer) lets the occupant of slot out - the RX rule first (every way out
+        returns what the device holds of her body: _leftovers), then the hive's alarm through the one door
+        (manager.on_freed -> alarm.raise_alarm: freed 0.35; level: the alarm of one woman of a mass release after the
+        first - CONTROLS 3.7's 0.35 + 0.10 (n - 1); nothing at all in creative mode)."""
+        try:
+            slot = int(slot)
+        except (TypeError, ValueError):
+            return False
         occ = dev.get("occ") or ()
         if not (0 <= slot < len(occ)) or not occ[slot]:
             return False
@@ -2809,7 +3125,13 @@ class Devices:
         else:
             self.release_record(nid, why, by, conn)
         try:
-            self.H.on_freed(hive, nid, by, dev)
+            if level is None:
+                self.H.on_freed(hive, nid, by, dev)
+            else:
+                try:
+                    self.H.on_freed(hive, nid, by, dev, level=level)
+                except TypeError:                   # (a stand-in manager without levels: the single release's)
+                    self.H.on_freed(hive, nid, by, dev)
         except Exception:
             errors.report("the Hollow: someone freed", who=nid)
         return True
