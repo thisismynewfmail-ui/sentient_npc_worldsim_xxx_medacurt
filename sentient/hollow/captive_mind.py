@@ -3187,16 +3187,21 @@ def _candidates(br, ctx, n, out, add, sch):
         tried = now - float(d.get("hollow_gate", -1e9) or -1e9)
         if (hive.get("a") or {}).get("gate_in"):
             sc = 1.25 + b_ * 0.4 + F * 0.3 - (0.9 if tried < 300.0 else 0.0)
+            near = 0.5 if al and al[1] < 6.0 else 0.0         # (one of them close: not the moment to break for the gate)
             cur = getattr(br, "current", None)
             if isinstance(cur, HollowEscape) and getattr(cur, "gate", False) and not getattr(cur, "tried", False):
                 # (routed from WP-02, finding G) her run for the gate is under way.  Brain._captive offers the game's own
                 # away-escape as well - the same wish, by a plain search that cannot find its way through a hive's decks
-                # - and an interrupt's forced decision (a cry, a noise) could swap it in for hers.  While she runs inside
-                # the walls her own run holds against it: offered at no less than that escape scores, plus the margin a
-                # forced decision's noise needs (ESC_HOLD).
+                # - and an interrupt's forced decision (a cry, a noise, one of them coming close) could swap it in for
+                # hers.  While she runs inside the walls her own run holds against it: offered at no less than that
+                # escape scores, plus the margin a forced decision's noise needs (ESC_HOLD) - one of them close included,
+                # for the plain search takes nothing off for it: the closeness lowers her run's own score only, before
+                # the hold (a run not yet begun takes it as ever).
                 st_ = SIT.state(n)
-                sc = max(sc, 0.95 + b_ * 0.8 + float(st_.get("frantic", 0.0) or 0.0) * 0.4 + ESC_HOLD)
-            add(sc - (0.5 if al and al[1] < 6.0 else 0.0), HollowEscape, "The gate - I have to get out", mode="away")
+                sc = max(sc - near, 0.95 + b_ * 0.8 + float(st_.get("frantic", 0.0) or 0.0) * 0.4 + ESC_HOLD)
+            else:
+                sc -= near
+            add(sc, HollowEscape, "The gate - I have to get out", mode="away")
         if pl is not None:
             goal, lead, pid = pl                              # (the moment they waited for: the way they planned)
             base = 1.25 + b_ * 0.4 + F * 0.3 + SOC.PLAN_BOOST

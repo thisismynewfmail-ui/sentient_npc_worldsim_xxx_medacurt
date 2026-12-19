@@ -1066,6 +1066,58 @@ def sec_escape(seed):
     CM.candidates(br, ctx, n, out, add, None)
     fresh = max([o[0] for o in out if o[1] is CM.HollowEscape] or [0.0])
     check(fresh < generic + CM.ESC_HOLD, "not yet running, her escape is scored as ever (%.2f)" % fresh)
+    # ... and one of the Hollow coming close while she runs - the moment interrupts come (its screech, a blow, a chase) -
+    # takes nothing off the hold: the plain search loses nothing for it either (verdict finding 1)
+    worst = []
+    for dist in (8.0, 5.0, 3.0):
+        for b_c, fr_c in ((0.95, 0.9), (0.8, 0.5), (0.6, 0.2)):
+            mine_c, gen_c, sw = _esc_case(seed, dist, b_c, fr_c, running=True)
+            worst.append((dist, b_c, round(mine_c, 2), round(gen_c, 2), sw))
+    check(all(w[4] == 0 for w in worst) and all(w[2] >= w[3] + CM.ESC_HOLD - 1e-9 for w in worst),
+          "one of the Hollow at 8, 5 or 3 m while she runs: hers still holds, no forced decision swaps the away-escape in "
+          "(dist, b, hers, away-escape, swaps of 5000: %s)" % [w for w in worst if w[0] < 6.0][:3])
+    far_c, gen_far, _ = _esc_case(seed, None, 0.6, 0.2, running=False)
+    near_c, gen_near, _ = _esc_case(seed, 3.0, 0.6, 0.2, running=False)
+    check(abs((far_c - near_c) - 0.5) < 1e-9, "not yet running, one of them close takes 0.5 off her run for the gate as "
+          "ever (%.2f -> %.2f)" % (far_c, near_c))
+
+
+def _esc_case(seed, dist, b_, fr, running=True, trials=5000):
+    """(her run for the gate's score, Brain._captive's away-escape score, forced swaps in `trials`) for a loose woman
+    with one of the Hollow `dist` m away (None: none in sight), sure she is held b_, frantic fr."""
+    from sentient.ai import situation as SIT
+    H = fresh_cm_world(seed)
+    n = CMT.person(H, "escx", random.Random(3))
+    n.d["taken"] = {"hive": "h1", "by": "a1", "t": H.now() - 3000, "how": "grab", "stage": "loose", "items": 0, "known": {}}
+    n.pos = [503.5, 64.0, 503.5]
+    n.stats["courage"] = 0.3
+    n.mind.emotions["fear"] = 0.5
+    SIT.state(n)["b"] = b_
+    SIT.state(n)["frantic"] = fr
+    n.percepts = [] if dist is None else [{"kind": "person", "id": "a9", "dist": dist, "hollow": "keeper", "name": "it"}]
+    ctx = H.s.npcs
+    ctx.is_night = lambda: False
+    ctx.weather_here = lambda m: {}
+    br = CMT.Brain(n)
+    if running:
+        cur = CM.HollowEscape(mode="away")
+        cur.gate, cur.tried = True, False
+        br.current = cur
+    out = []
+
+    def add(score, cls, why, **kw):
+        out.append([score, cls, why, kw])
+    CM.candidates(br, ctx, n, out, add, None)
+    mine = max([o[0] for o in out if o[1] is CM.HollowEscape and o[3].get("mode") == "away"] or [0.0])
+    generic = 0.95 + b_ * 0.8 + fr * 0.4
+    rng = random.Random(seed)
+    swaps = 0
+    for i in range(trials):
+        g = generic * rng.uniform(0.9, 1.1)
+        h = mine * rng.uniform(0.9, 1.1)
+        if g > h and g >= h + 0.25:
+            swaps += 1
+    return mine, generic, swaps
 
 
 # ====================================================================== D4, D8
