@@ -1,0 +1,46 @@
+{
+ "commits": [
+  "ca5c4ed Hollow logistics: adopt WP-02's hand-off - a v2 hive's watch radius and belt sweeps",
+  "54ae052 Hollow logistics v2: trays, belts by torque, gullets, goods capsules, the Vault Hall mirror and the hoard",
+  "11e26a9 Hollow logistics v2: the E8 suite on stand-ins, and the fixes it found",
+  "fb8a8d3 Hollow logistics v2: the mirror reads every chest before it writes any; stale chests refreshed at once",
+  "48be58b test_hollow_logistics: a gift shown the same pass, stale chests refreshed at once, junk hoard stacks",
+  "5b31692 test_hollow_logistics: a gullet's count read safely, so unseen hauling while watched fails a check",
+  "39df79b Hollow logistics v2: the goods post wears pneuma down only where a Lung is built",
+  "4524630 test_hollow_logistics: a gem's whole journey from the frame to the Vault Hall's chest",
+  "b3c4a7b Hollow logistics v2: store() feeds the hoard (2.8: v1 store() becomes hoard_add)",
+  "975efc3 Hollow logistics v2: lines wrapped to the file's width (no behaviour changed)",
+  "95571cc Hollow logistics v2: a beat sends at most 200 crates; counts in transit bounded",
+  "604632a test_hollow_logistics: the bounded-crates check reads the gullet safely"
+ ],
+ "summary": "Logistics v2 built in sentient/hollow/logistics.py (v1 paths left byte for byte; WP-02's hand-off hunk adopted and tested, plus every deck's gullet swept): for a factory hive with its ledger, products travel and nothing is credited before it arrives - put() into the kind's tray (TRAY_MAX, spill counted, fluids by vein); the belts carry whole units to the deck's gullet within the beat while torque >= 0.3 (items riding the belt when watched), standing under 0.3 (trays wait for a Drone, or empty themselves out of sight after 2 gh / a loom's 3); belt speed (0.4 + torque) x (0.9 + 0.1 rhythm); a gullet a deck (deck 1's is the Vault Hall); goods capsules up the Spine while pneuma >= 0.3 (0.004 a crate of 6 where a Lung is built, 8/14 s rides, at most 200 crates a beat, fx hollow_capsule), the Drones' stairs out of sight when pneuma is low; the Vault Hall mirror (VAULT_LAYOUT; written only while as last written; a changed chest reconciled - stock or hoard debited by identity, looted counted, attribution-tagged, alarm.raise_alarm('loot', 0.03, by=player, pos=chest) at most once in 30 real s, silent in creative mode; gifts become the hive's; the reserve gate - lumen above the care reserve (audit D3), salt/haem above theirs, nothing in a care debt; open chests never written; broken vaults spill as taken); the hoard by identity (FIFO, 400; v2 store() feeds it, 2.8) and its router (food, tools, medicine, coins, the hive's products; bait kept); the vault-read API (stock_items, take, put, hoard_add, hoard_route, collect, gullet_put, haul, arrive, pipeline). tests/test_hollow_logistics.py (new): 86 checks of ECONOMY 11 E8 on stand-ins in 0.4-0.6 s, incl. a frame gem's whole journey to the Vault Hall chest at the line shaft's speed; 19/19 guard mutations caught.",
+ "acceptance": [
+  {
+   "name": "tests/test_hollow_logistics.py (E8 on stand-ins, < 3 s)",
+   "result": "PASS - rc 0, ALL OK, 86 checks, 0.4-0.6 s (hrun wp15 light)"
+  },
+  {
+   "name": "mutations runs/wp15/mutate.py (19 guards removed one at a time)",
+   "result": "PASS - 19 of 19 caught"
+  },
+  {
+   "name": "tests/test_hollow.py (a v1 hive's belts and vaults unchanged)",
+   "result": "PASS at 11e26a9 - rc 0, ALL OK in 131 s (105 checks); final rerun on the final commit: pending (queued on the heavy lanes)"
+  },
+  {
+   "name": "tests/test_hollow_creative.py",
+   "result": "PASS at 5b31692 - rc 0, all checks passed (85, 39 s); final rerun on the final commit: pending (queued on the heavy lanes)"
+  },
+  {
+   "name": "tests/test_hollow_economy.py, tests/hivetwin.py --self-test, tools/hollow_economy.py, tests/test_hollow_words.py, tests/test_hollow_registry.py",
+   "result": "PASS - all rc 0 on the final code (hivetwin was red at 39df79b, fixed by b3c4a7b: store() feeds the hoard)"
+  },
+  {
+   "name": "owncheck.py --base f66bdc4 --head fp/wp15",
+   "result": "CLEAN (2 files: sentient/hollow/logistics.py, tests/test_hollow_logistics.py)"
+  }
+ ],
+ "deviations": "1) The stones' mix lives in eco['logi']['gems_q'/'geodes_q'] not S['gems_q']: economy._sanitize turns every eco['stock'] value into a float. 2) Lumen cells shown in chest 1 (above the care reserve) - 2.8's layout names none, the plan asks for the D3 loot gate and 3.6's items; geodes shown as gem items flagged geode:1. 3) Belts stand (speed 0) under torque 0.3 (2.2/E6: belts stop). 4) The logistics beat is driven by Logistics.step (1 s watched / 10 s unseen, closed form), not beat2.run (WP-05's closed file); beat2-only tools should call H.logi.beat. 5) 'Out of sight' = beyond the hive's watch radius; TRAY_H, the Drones' stairs and sort run only then (watched they are WP-23's chores). 6) The goods post draws pneuma only where a built device makes it (economy.py holds an unmade line at its founding value). 7) Open values chosen: crate 6 units, <=200 crates a beat, rides 8/14 s, Drone round trips 2/3 gh, router counts items, item classes as in the report; the router also banks hive products found in the hoard. 8) The capsule fx is sent by logistics (no live Throatway yet). 9) The mirror reconciles every chest before writing any, and runs at once (while near) when hoard items leave by another hand. 10) The chest the player has open is never written. 11) A broken vault's last shown goods are booked as taken. 12) Reconcile debits what was physically taken (above the reserve first, then what is there, never a debt); a consumer draw racing a take within 5 s cannot be undone. 13) Player-put food straight to S['food']. 14) Extra API (collect, gullet_put, haul, arrive, pipeline, belt_speed, made_here, chest_rows; take(out=)).",
+ "blocked": "Nothing blocked.",
+ "notes": "Reports: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15/report.md, doc_delta.md, mutate.py, logs/. Hand-offs (other packages' files): WP-21 - the v1 loom/cocoon in a v2 hive should logistics.put(hive,res,n,dev) so their goods ride (store() now feeds the hoard), and economy.take_loot's take:gem:1 names no stock (use logistics.take(hive, gem_key, 1)); WP-23 - the collect/haul/sort chores call collect/gullet_put, haul/arrive, hoard_route, and read eco['fb']['trays'/'walk']; WP-30 - manager.strip/_stow could pass owner to hoard_add; WP-22 - pipeline() for in-transit goods and take(hive,'bait',1,why,out) for lures; WP-29 - call H.logi.beat after beat2.run; closer/Z1 - levels_msg could carry logistics.belt_speed (P-2 sends tq only), needs could add pipeline(); D6.3 lexicon calls hoard_route(by='lexicon'); D1.6 throatway may take over the goods capsule's docking; WP-31's item keys fill chests 2-3 automatically. Verifier: hivetwin --self-test's power-cut scenario sits on cantor._staff's 0.95 mark - a few extra lumen cells in a stand-in battery flip it. Known residual reds not WP-15's: test_hollow_aliens seed 777 s5 / 4242 s8 (WP-23), test_hollow_captive_mind 30 s mode check (WP-24)."
+}

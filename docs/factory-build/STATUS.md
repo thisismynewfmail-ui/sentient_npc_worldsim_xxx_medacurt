@@ -1,8 +1,9 @@
-# STATUS (coordinator)  -  trunk: factory @ f88be3b  -  RESUMED Dec 19 02:30 UTC (paused Dec 18 06:00 for the owner's resume test)  -  merges in .claude/worktrees/factory-trunk
+# STATUS (coordinator)  -  trunk: factory @ dea7143 (WP-15 683a3f2, WP-10b dea7143 merged ~03:50 UTC Dec 19)  -  RESUMED Dec 19 02:30 UTC (paused Dec 18 06:00 for the owner's resume test)  -  merges in .claude/worktrees/factory-trunk
 
-factory = 2ace123 + WP-01 + WP-07 (e814499) + WP-03 + WP-04 (5444a31) + WP-08 (62952b1) + WP-09 (feec39f) + WP-05 (818aa45) + kit (0f21b49, 2fd10a5) + WP-10 (39387ed) + WP-11 (8214747) + WP-02/MG1 (2eba9a8) + ufo test hand-off (76526d4) + kit (d530d6f) + WP-06 (e39ba02) + WP-12 (f66bdc4)
-PHASES: I-A COMPLETE (01,03,04,05,06,07). I-B COMPLETE (09,10,11,12; art pass WP-10b extra). I-C: MG1, 08 merged; 13+20, 14, 15, 17, 18, 19 in flight; 16 waits on 14.
-MAINLINE claude/bold-tesla-5qkxg2 = d95580d (merge of factory 78fba66: I-A + I-B complete) PUSHED 05:00 UTC Dec 18.
+factory = 2ace123 + WP-01 + WP-07 (e814499) + WP-03 + WP-04 (5444a31) + WP-08 (62952b1) + WP-09 (feec39f) + WP-05 (818aa45) + kit (0f21b49, 2fd10a5) + WP-10 (39387ed) + WP-11 (8214747) + WP-02/MG1 (2eba9a8) + ufo test hand-off (76526d4) + kit (d530d6f) + WP-06 (e39ba02) + WP-12 (f66bdc4) + kit (78fba66) + WP-17 (0f9b87e) + kit (5cd005b) + WP-17b (f88be3b) + kit (5468239) + WP-15 (683a3f2) + WP-10b art pass (dea7143)
+PHASES: I-A COMPLETE (01,03,04,05,06,07). I-B COMPLETE (09,10,11,12; art pass WP-10b extra). I-C: MG1, 08, 17, 15 merged (+ art pass 10b); 13+20, 14, 18, 19 in repair; econz (I-C closer, economy) building; 16 waits on 14.
+MAINLINE claude/bold-tesla-5qkxg2 = 74cda50 (merge of factory 5468239: + WP-17, PAUSED.md removed) PUSHED 02:39 UTC Dec 19.
+(earlier: d95580d Dec 18 05:00 = factory 78fba66, I-A + I-B complete; ba56bfc = PAUSED.md)
 (earlier: d8a7928 04:12 = factory d530d6f, MG1)
 (earlier: e3ee924 ~03:05 = factory 0f21b49)
 (earlier push: cb4a051 = factory feec39f, ~02:25 UTC)
@@ -23,13 +24,14 @@ work_devices --unit, safety --unit, people --no-browser, compat - all rc 0.
 | wp11 | PANEL | MERGED 8214747 | fp/wp11 075853f | verified FAIL (3 MUST boundary, 1 MUST tests, 4 SHOULD, 4 NIT) -> repaired (10 commits) |
 | wp06 | ECON | MERGED e39ba02 | fp/wp06 aaa9bde | verified FAIL (3 boundary, 4 bug, 8 minor) -> repaired (9 commits; 62/64 mutants caught, 2 equivalent) |
 | wp12 | CLIENT | MERGED f66bdc4 | fp/wp12 6e80c43 | verified FAIL (1 light-rule, 10 minor) -> repaired (9 commits); shots read by coordinator: rich and readable |
-| wp15 | ECON | BUILDING (wf w8l0w2o1u, run wf_06155184-2e5) | fp/wp15 from f66bdc4 | + WP-02's logistics radius hunk |
-| wp17 | ECON | REPAIRING (wf wn9ycbusx, run wf_dcb70bd0-bcc; 7 findings) | fp/wp17 from 818aa45 | background sim |
+| wp15 | ECON | MERGED 683a3f2 | fp/wp15 4390672 | verified FAIL (1 boundary D3 care reserve looted via a stale offer, 1 bug goods duplicated, 5 minor) -> repaired (2 commits; 50/50 mutations; gen-2 step 0.047 ms) |
+| wp17 | ECON | MERGED 0f9b87e + WP-17b f88be3b | fp/wp17 d0ab93f | verified FAIL (7) -> repaired; B6 timing check best-of-3 (coordinator) |
 | wp18 | CLIENT | BUILDING (wf woxotojw5, run wf_1c731085-0c2) | fp/wp18 from 8214747 | + residues: v1 cradle open (A3 gate), loom halo vs tall heads |
 | wp19 | CLIENT | BUILDING (wf woxotojw5) | fp/wp19 from 8214747 | + residue: skirt hem on the car's low seat (with WP-26) |
 | wp13 | FRAME | BUILDING bundle WP-13+WP-20 (wf w5coyqmes, run wf_2a4c52be-d5a) | fp/wp13 from 76526d4 | serial spine; + hooks.py radius hunk from WP-02 |
 | wp14 | GEN | BUILDING (wf w5coyqmes) | fp/wp14 from 76526d4 | + all 33 kinds in every hive (coordinator decision), manager escaped->band, C1(a,c,d) |
-| wp10b | CLIENT/ART | EXPLORING (wf wam8k3vwu, run wf_295b6c0e-a6a; script plan/art_pass.js) | fp/wp10b from 8214747; explorers in art-a, art-b (detached) | Giger art pass on biomech/bmat/textures; API-compatible for WP-18 |
+| econz | ECON | BUILDING (wf wjs7do5a9, run wf_17a3e4c9-2d9) | fp/econz from 683a3f2 | the I-C closer's economy items routed by WP-17 (a-d: background tiers at 120 s remote; e: per-beat scope, O(N)); WP-15's Z1 lines optional |
+| wp10b | CLIENT/ART | MERGED dea7143 | fp/wp10b 0e1b6a8 | verified FAIL (2 bug: WP-10 shapes unreachable, cages heavier; 4 look: env blotches, chrome bone, aliasing, forms; 2 minor) -> repaired (6 commits); sheets read by coordinator: bone-and-chitin cathedral, content gate holds |
 
 
 ## RESUMED - Dec 19, 02:30 UTC (the container restarted with its disk intact: branches, worktrees and the scratchpad survived)
@@ -41,6 +43,18 @@ work_devices --unit, safety --unit, people --no-browser, compat - all rc 0.
 - Open issue 1 FIXED: the B6 three-hives check passed on both trees on the fresh machine (trunk far max 7.3 ms, fp/wp17
   10.8 ms; the failing 13.06 ms was one stray pause in a maximum of 24 beats). The check now judges the best of up to three
   rounds, bounds unchanged (d0ab93f on fp/wp17; a mutation at 1 ms still fails all three rounds), merged f88be3b.
+
+- 03:5x: WP-15 (wf wa86i3123) verified FAIL (D3 boundary: a vault take could loot the lumen care reserve through a
+  stale offer; goods duplicated by a chest held open; 5 minor) -> repaired d9e9d1f, 4390672 (all 7 confirmed and fixed;
+  50/50 mutations red; the new checks fail 15 on 604632a). Coordinator: 14/14 commits signed + attributed, 2 files,
+  merge-tree clean -> merged 683a3f2; trunk suites via plan/trunk_suites.sh light|heavy: light 15/15 rc 0, heavy test_hollow 132 s, creative, smoke_server rc 0.
+- 03:5x: launched WP-ECONZ (econ closer of I-C; launch args runs/launch/econz.json): wf wjs7do5a9, run wf_17a3e4c9-2d9.
+
+- ~03:50: WP-10b (art pass, wf w60etunmc) verified FAIL (8) -> repaired (6 commits: WP-10's shapes reachable exactly on 48
+  cases, defaults no heavier than WP-10's, one env level a material, stepSheen/stepTone 0.05 a frame, matte porous bone,
+  no aliasing, grown forms, 101/101 odd inputs finite). Coordinator read hall/hall2/seats/machines/forms1/mats sheets: a
+  ribbed bone-and-chitin cathedral, content gate holds; seat pads still read as glossy upholstery (routed). owncheck CLEAN,
+  12/12 signed -> merged dea7143; trunk client suites 8/8 rc 0 (shaders rendered in Chromium, 31 programs).
 
 ## PAUSED (history) - Dec 18, ~06:00 UTC (the owner: "Stop/pause now to test the resume ... EXACTLY as you were before")
 
@@ -122,3 +136,23 @@ ends and after every container restart (after recover.sh). Never delete the back
 - WP-09 -> WP-27 (gallery tool owner): tools/hollow_devices_gallery.mjs shows the echo occupant kneeling (stock animation) - must use the new seated echo pose.
 - WP-09 -> (renderer owner, WP-18 or WP-19): the Memory Loom's halo ring sits inside the head for women of 1.72 m and taller (pre-existing; runs/wp09 probe_devices).
 - Coordinator decision -> WP-14 (table): every v2 hive builds every one of the 33 new kinds at least once, in every size and doctrine.
+- WP-15 -> WP-21 (v1 kinds in a v2 hive): the loom `logistics.put(hive, "plates"/"silk"/"lumen", n, dev)` (not H.logi.store,
+  now the hoard); the cocoon's crack `put(hive, "geodes", n, dev)`; the frame's gem loot `logistics.take(hive, <gem key>, 1)`
+  (economy.take_loot's `take:gem:1` names no stock).
+- WP-15 -> WP-23 (castes): collect -> `logistics.collect(hive, dev)` -> carry -> `gullet_put(hive, deck, goods)`; haul ->
+  `haul(hive, deck)` -> stairs -> `arrive(hive, crate)`; sort -> `hoard_route(hive, n, by="drones")`; read eco["fb"]["trays"/"walk"].
+- WP-15 -> WP-30 (wiring): manager.strip/_stow pass the person: `hoard_add(hive, items, why, owner=nid, frm=...)`.
+- WP-15 -> WP-22 (Cantor v2): `logistics.pipeline(hive)` for goods in transit; `take(hive, "bait", 1, why, out)` for a lure's bait.
+- WP-15 -> WP-29 (harness): `H.logi.beat(hive, now)` after each beat2.run.
+- WP-15 -> Z1 (economy.py): levels_msg `belt: logistics.belt_speed(hive)`; needs + pipeline(); the residual zero-tick race (a take
+  landing in the tick of a draw is counted in eco.stats.looted_short, never taken from a reserve) closes only if draw knows the offer.
+- WP-15 -> D1.6 throatway: goods capsules ride eco["logi"]["fly"] (up to 4 crates, `fly[i]["crates"]`); the station's goods take.
+- WP-15 -> D6.3 lexicon: `hoard_route(hive, ROUTE_LEXICON * h, by="lexicon")`.
+- WP-15 -> WP-31 (items): serum_vial ichor_vial haem_flask bloom_flask hush_resin design_slate clot_silk fill chests 2-3 once they exist.
+- WP-10b -> WP-18 / the hub (then WP-25): write U.uSheen and U.uTone only through bmat.stepSheen / stepTone (<= 0.05 a frame;
+  uSheen 0 = the cheap level over 20 frames); set dv.uFloorY for the contact darkness.
+- WP-10b -> test_hollow_devices.py's owner (WP-18 -> WP-21 -> WP-31): add uSheen and uTone to the light-rule watch list (uI, uGlowI, uInner).
+- WP-10b -> WP-25 and the device waves: compose each kind as one organism with the junction generators (rootFlare, boneKnot,
+  tendonWrap, webbing, boneClamp) - the library's scenes still read as parts standing apart (the director's honest read).
+- Coordinator (sheets read) -> WP-27 gallery gate and the wave verifiers: seat pads (seatGeo) read as glossy red upholstery;
+  where a kind's pad is visible dress it (veined membrane, ribbed quilting, sinew straps) - judged per kind in the waves.
