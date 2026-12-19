@@ -141,10 +141,11 @@ const EYE = 1.62;
 const aim = (c, t) => ({ pos: c, yaw: Math.atan2(c[0] - t[0], c[2] - t[2]), pitch: Math.atan2(t[1] - c[1], Math.hypot(t[0] - c[0], t[2] - c[2]) || 1e-6), look: t });
 // a camera `back` blocks out from point p along facing f (looking back at p), `up` above it, pitched (moved toward p if it
 // is inside a wall, keeping its aim)
-function facing(p, f, back, up, pitch) {
+function facing(p, f, back, up, pitch, o) {
   const [dx, dz] = DIRS[((f | 0) % 4 + 4) % 4];
-  return { pos: [p[0] + 0.5 + dx * back, p[1] + up, p[2] + 0.5 + dz * back], yaw: Math.atan2(dx, dz), pitch: pitch === undefined ? -0.12 : pitch,
-    look: [p[0] + 0.5, p[1] + up, p[2] + 0.5], fixedAim: true };
+  const cx = o ? o[0] : p[0] + 0.5, cz = o ? o[2] : p[2] + 0.5;     // (o: the model's own origin, where its geometry moves it off the cell)
+  return { pos: [cx + dx * back, p[1] + up, cz + dz * back], yaw: Math.atan2(dx, dz), pitch: pitch === undefined ? -0.12 : pitch,
+    look: [cx, p[1] + up, cz], fixedAim: true };
 }
 
 // ---------------------------------------------------------------------------------------------- the shot list
@@ -517,6 +518,12 @@ async function main() {
         crowd: S && S.crowd ? S.crowd.used : null, impostors: D && D.imp ? D.imp.n : null, liveModels: live, held, aliens, tend, hiddenByDecks: hidden,
         deckCulling: !!(D && D.decks), deck, wells };
     };
+    // where a device's model stands (its anchor cell + 0.5, moved by its tile geometry's ax: a v2 device can stand metres
+    // off its cell) - null until the device is known to the browser
+    window.__devOrigin = (a) => {
+      const D = g.hollow && g.hollow.devices, d = D && D.devAt ? D.devAt(a[0], a[1], a[2]) : null;
+      return d && Number.isFinite(d.ox) && Number.isFinite(d.oz) ? [d.ox, d.oy, d.oz] : null;
+    };
     // every built device of a kind: its occupied places, and how they are drawn (live, by the crowd, as stand-ins)
     window.__kindPeople = (kind) => {
       const D = g.hollow && g.hollow.devices, S = g.hollow && g.hollow.standins, out = { devices: 0, places: 0, live: 0, crowd: 0, standin: 0 };
@@ -550,11 +557,25 @@ async function main() {
   // a camera inside a wall sees through it: moved toward what it looks at (or on to the floor under it) until clear
   const clearCam = async (s, rec) => {
     if (!s.look) return;
+    // a device framed by its cam: on its model's own origin when its geometry moves it off its anchor cell
+    if (s.cam && s.dev && s.dev.a && !s.atOrigin) {
+      const o = await page.evaluate((a) => window.__devOrigin(a), s.dev.a);
+      s.atOrigin = true;
+      if (o && Math.hypot(o[0] - (s.dev.a[0] + 0.5), o[2] - (s.dev.a[2] + 0.5)) > 0.75) {
+        s.origin = o;
+        const v = facing(s.dev.a, s.dev.f, s.cam[0], s.cam[1], s.cam[2], o);
+        Object.assign(s, { pos: v.pos, yaw: v.yaw, pitch: v.pitch, look: v.look });
+        rec.pos = v.pos.map((x) => +x.toFixed(2)); rec.yaw = +v.yaw.toFixed(3); rec.pitch = +v.pitch.toFixed(3);
+        rec.notes.push(`framed on its model (${Math.hypot(o[0] - (s.dev.a[0] + 0.5), o[2] - (s.dev.a[2] + 0.5)).toFixed(1)} m off its anchor cell)`);
+        await page.evaluate((q) => window.__place(q), { p: s.pos, yaw: s.yaw, pitch: s.pitch });
+        await page.waitForFunction(() => window.__ready(), null, { timeout: 60000, polling: 500 }).catch(() => rec.notes.push('not every chunk meshed in time'));
+      }
+    }
     // a device framed by its cam: inside a wall there, the other sides of the device are tried first (its two sides, then
     // behind it), at the same distance and height
     if (s.cam && s.dev && s.dev.a && !(await page.evaluate((p) => window.__isFree(p), s.pos))) {
       for (const k of [1, 3, 2]) {
-        const v = facing(s.dev.a, ((s.dev.f | 0) + k) & 3, s.cam[0], s.cam[1], s.cam[2]);
+        const v = facing(s.dev.a, ((s.dev.f | 0) + k) & 3, s.cam[0], s.cam[1], s.cam[2], s.origin);
         if (await page.evaluate((p) => window.__isFree(p), v.pos)) {
           Object.assign(s, { pos: v.pos, yaw: v.yaw, pitch: v.pitch, look: v.look });
           rec.pos = v.pos.map((x) => +x.toFixed(2)); rec.yaw = +v.yaw.toFixed(3); rec.pitch = +v.pitch.toFixed(3);
@@ -577,7 +598,7 @@ async function main() {
   // the camera framed on another device of the shot's kind (its cam)
   const reaim = async (s, rec, d) => {
     const v = facing(d.a, d.f, s.cam[0], s.cam[1], s.cam[2]);
-    Object.assign(s, v, { dev: d });
+    Object.assign(s, v, { dev: d, atOrigin: false, origin: null });
     rec.pos = v.pos.map((x) => +x.toFixed(2)); rec.yaw = +v.yaw.toFixed(3); rec.pitch = +v.pitch.toFixed(3);
     await page.evaluate((o) => window.__place(o), { p: v.pos, yaw: v.yaw, pitch: v.pitch });
     await page.waitForFunction(() => window.__ready(), null, { timeout: 120000, polling: 500 }).catch(() => rec.notes.push('not every chunk meshed in time'));
@@ -616,6 +637,7 @@ async function main() {
           const k = await page.evaluate((kind) => window.__kindPeople(kind), s.kind);
           rec.kindPeople = k;
           if (k.live > 0 && k.standin + k.crowd === 0) { rec.allLive = true; rec.notes.push(`every ${s.kind} occupant near here is in the snapshot (${k.live} live of ${k.places} places): the server brings the hive's people within 72 m into the world, so no stand-in to draw`); }
+          else if (k.places === 0) { rec.nobody = true; rec.notes.push(`nobody held in any ${s.kind} built near here: nothing for the crowd to draw`); }
           else rec.notes.push(`no ${s.kind} near here drawn by the crowd (${k.places} occupied places built, ${k.live} live)`);
         }
       }
@@ -697,7 +719,7 @@ async function main() {
       const ms = await page.evaluate((n) => window.__measure(n), 30);
       const st = await page.evaluate(() => window.__stats());
       if (s.dev) rec.people = await page.evaluate((at) => window.__devPeople(at), s.dev.a);
-      if (s.standin && rec.people) { rec.standins = rec.people.standin; if (!rec.people.standin && !rec.people.crowd && !rec.allLive) rec.notes.push('no crowd figure drawn at this device'); }
+      if (s.standin && rec.people) { rec.standins = rec.people.standin; if (!rec.people.standin && !rec.people.crowd && !rec.allLive && !rec.nobody) rec.notes.push('no crowd figure drawn at this device'); }
       const file = path.join(out, s.name + '.png');
       await page.screenshot({ path: file, timeout: 240000 });
       const mean = ms.length ? ms.reduce((x, y) => x + y, 0) / ms.length : null;
@@ -710,6 +732,7 @@ async function main() {
       rec.error = String(e && e.message || e);
       console.log(`${s.name}: ${rec.error}`);
     }
+    rec.notes = [...new Set(rec.notes)];
     tour.shots.push(rec);
   }
   if (darkPower !== null && darkPower <= 0.15) await page.evaluate(() => window.__boot.game.link.send({ t: 'hollow_admin', op: 'power', v: 1 }));
@@ -754,9 +777,10 @@ async function main() {
     gate(null, `kinds with the occupant live: ${kindShots.filter((r) => r.live).length} of ${kindShots.length}${empty.length ? '; empty at the shot (none of the kind held anyone): ' + empty.map((r) => r.kind).join(', ') : ''}${notLive.length ? '; not live in 20 s: ' + notLive.map((r) => r.kind).join(', ') : ''}`);
   }
   const standShots = tour.shots.filter((r) => r.group === 'standins' && !r.error);
-  const judged = standShots.filter((r) => !r.allLive);
-  if (standShots.length && judged.length) gate(judged.every((r) => r.people && (r.people.standin + r.people.crowd) > 0), `stand-in shots showing crowd figures: ${judged.filter((r) => r.people && (r.people.standin + r.people.crowd) > 0).length} of ${judged.length}${judged.length < standShots.length ? ` (${standShots.length - judged.length} not judged: every occupant near was live)` : ''}`);
-  else if (standShots.length) gate(null, `stand-in shots: not judged - every occupant near each was in the snapshot (the server brings the hive's people within 72 m into the world, up to 88), so the crowd drew nobody up close`);
+  const judged = standShots.filter((r) => !r.allLive && !r.nobody);
+  const why = `${standShots.filter((r) => r.allLive).length} with every occupant near live (the server brings the hive's people within 72 m into the world, up to 88), ${standShots.filter((r) => r.nobody).length} with nobody held near`;
+  if (standShots.length && judged.length) gate(judged.every((r) => r.people && (r.people.standin + r.people.crowd) > 0), `stand-in shots showing crowd figures: ${judged.filter((r) => r.people && (r.people.standin + r.people.crowd) > 0).length} of ${judged.length}${judged.length < standShots.length ? ` (not judged: ${why})` : ''}`);
+  else if (standShots.length) gate(null, `stand-in shots: not judged - ${why}: the crowd had nobody to draw up close`);
   const deckShots_ = tour.shots.filter((r) => /^deck\d$/.test(r.group) && !r.error);
   if (deckShots_.length) {
     if (deckShots_.some((r) => r.deckCulling)) gate(deckShots_.some((r) => r.hiddenByDecks > 0), `deck shots hiding other decks' devices: ${deckShots_.filter((r) => r.hiddenByDecks > 0).length} of ${deckShots_.length} (${deckShots_.reduce((x, r) => x + (r.hiddenByDecks || 0), 0)} devices hidden in all)`);
