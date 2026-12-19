@@ -724,12 +724,16 @@ def u10_decline():
     run(H, hive, 120.0, 60.0)
     check(alive and hive.get("dead") and hive["eco"]["decline"]["why"] == "no captives and nothing at work",
           "U10 no captives and nothing at work 3 game days: dormant (%s)" % hive["eco"]["decline"].get("why"))
-    # a record that never had a crew (a stand-in) never falls silent; captives under 10 % 3 days: hungry
+    # a record that never had a crew (a stand-in) never falls silent - not even empty and idle; captives under 10 %
+    # of its places for 3 days: hungry
+    H, hive, ids = stand(wrights=0)
+    run(H, hive, 4 * DAY, 600.0)
+    idle_ok = not hive.get("dead") and hive["eco"]["decline"]["idle_t"] == 0.0
     H, hive, ids = stand(wrights=0, women=1)
     run(H, hive, 4 * DAY, 600.0)
-    check(not hive.get("dead") and hive["eco"]["decline"]["hungry"],
-          "U10 never a crew: never silent; one captive in %d places 3 days: the takings speed up (hungry)" %
-          H.capacity_of(hive))
+    check(idle_ok and not hive.get("dead") and hive["eco"]["decline"]["hungry"],
+          "U10 never a crew: never silent (no captives and nothing at work 4 days, or one captive); one captive in %d "
+          "places 3 days: the takings speed up (hungry)" % H.capacity_of(hive))
 
 
 # ====================================================================== U11 junk, v1, the chores' specs
