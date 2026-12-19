@@ -15,7 +15,7 @@ and entities.js's side of it), run in Node.js on the browser's own code (CLIENT 
     (4 m of hysteresis), when she leaves the snapshot (the tile's stand-in) and when the slot empties (nothing); a hidden
     deck's device and an unbuilt device pose no stand-ins;
   * carried holds (#10): a live woman on a carried kind is placed at its slot frame (1 mm), her yaw too, while it moves;
-    back at her snapshot's place when the device is not built;
+    back at her snapshot's place when the device is not built; the kind's stand-ins ride its slot frames as well;
   * kicks and extras: a device's per-slot extras reach her composed hold (the snapshot's own fields win), a kick lasts
     KICK_S seconds with its age, the fasciculation is refused (audit E3), kickAt reaches the live and the stand-ins, the
     arc's fx kicks the occupants of its device;
@@ -510,10 +510,14 @@ G('carried', () => {
   const W = makeWorld(DEFS);
   const { E, hub, cam, addDev, snap, frame } = W;
   const D = addDev('zz_carried', [0, 60, -8], 0, ['c1', 'c2']);
+  // the same kind with nobody live in it: its stand-ins ride it too (CLIENT 4.5: the kinds' occupants at the slot frame)
+  const D2 = addDev('zz_carried', [6, 60, -8], 0, ['x1', 'y1']);
   E.onApps({ c1: woman(31), c2: woman(32) });
   cam.position.set(0, 62, 0); cam.lookAt(0, 61, -8);
   const list = [0, 1].map((s) => ({ id: 'c' + (s + 1), type: 'npc', p: [0.5, 60, -7.5], yaw: 0, anim: 'idle', pose: 'hold', hold: { k: 'frame', m: 'endure', at: [0, 60, -8], f: 0, s }, name: 'C' + s }));
-  let worst = 0, worstYaw = 0, label = 0;
+  let worst = 0, worstYaw = 0, label = 0, sWorst = 0, sYaw = 0, sRoot = 0, sSeen = 0;
+  const p3 = new THREE.Vector3(), q3 = new THREE.Quaternion(), s3 = new THREE.Vector3(), r3 = new THREE.Vector3();
+  const dAng = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
   for (let i = 0; i < 120; i++) {
     if (i % 6 === 0) snap(list);
     CT = i * 0.05;
@@ -526,6 +530,16 @@ G('carried', () => {
       worst = Math.max(worst, Math.hypot(p.x - want[0], p.y - want[1], p.z - want[2]));
       worstYaw = Math.max(worstYaw, Math.abs(e.obj.rotation.y - (CT * 0.5 + s)));
       label = Math.max(label, Math.hypot(e.pos[0] - want[0], e.pos[1] - want[1], e.pos[2] - want[2]));
+      // the stand-in of the same slot of the other device: its figure where the slot frame is this frame, its body on it
+      const F = hub.standins.figureAt(D2.key, s);
+      if (!F) { sWorst = Infinity; continue; }
+      sSeen++;
+      const w2 = [D2.pos[0] + 0.5 + 2 * Math.cos(CT + s), D2.pos[1] + 1.2, D2.pos[2] + 0.5 + 2 * Math.sin(CT + s)];
+      F.world.decompose(p3, q3, s3);
+      sWorst = Math.max(sWorst, Math.hypot(p3.x - w2[0], p3.y - w2[1], p3.z - w2[2]));
+      sYaw = Math.max(sYaw, dAng(2 * Math.atan2(q3.y, q3.w), CT * 0.5 + s));
+      r3.setFromMatrixPosition(F.J[0]);
+      sRoot = Math.max(sRoot, r3.distanceTo(p3));
     }
   }
   // the device not built: her snapshot's place again
@@ -533,7 +547,7 @@ G('carried', () => {
   for (let i = 0; i < 12; i++) { if (i % 6 === 0) snap(list); frame(); }
   const e1 = E.map.get('c1');
   const back = Math.hypot(e1.obj.position.x - 0.5, e1.obj.position.z + 7.5);
-  return { worst, worstYaw, label, back };
+  return { worst, worstYaw, label, back, standins: { worst: sWorst, yaw: sYaw, root: sRoot, seen: sSeen, drawn: hub.standins.drawn.get(D2.key + ':0') || null } };
 });
 
 // ================================================================== H. kicks and extras
@@ -1138,6 +1152,10 @@ def main():
         check(G_["worst"] < 0.001 and G_["worstYaw"] < 1e-6 and G_["label"] < 0.001, "a carried hold places her at its moving slot frame: %.5f m, yaw %.1e, her name tag with her (%.5f m)"
               % (G_["worst"], G_["worstYaw"], G_["label"]))
         check(G_["back"] < 0.01, "the device not built: her snapshot's place again (%.4f m)" % G_["back"])
+        st = G_["standins"]
+        check(st["seen"] == 220 and st["drawn"] == "standin" and st["worst"] < 0.001 and st["yaw"] < 1e-5 and st["root"] < 0.001,
+              "a carried kind's stand-ins ride it too: each figure at its slot's moving frame every frame it is posed (%.5f m, yaw %.1e), her "
+              "body on it (%.5f m; %d figure frames)" % (st["worst"], st["yaw"], st["root"], st["seen"]))
     # H. kicks and extras
     H = part("kicks")
     if H:

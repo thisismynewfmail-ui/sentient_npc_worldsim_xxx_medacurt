@@ -264,6 +264,8 @@ export class Figure {
     this.kick = null; this.kickT = -1; this.t0 = 0; this.modeUntil = -1; this.modeOn = null; this.modeNight = null; this.modeT = null;
     this.sky = 0.5; this.blk = 0.5; this.dist = 0.5; this.stepDt = 0.5; this.lookSet = false; this.force = false;
     this.seatDev = null; this.seatF = -1; this.seatG = null; this.seatLook = null;
+    // a stand-in of a carried kind: the device she rides and its slot frame (placed by it at each pose step), else null
+    this.carry = null; this.carryS = 0; this.carryF = null;
     // the face she wears (faceOf her hold's kind, mode and lids: worked out again only when one of them changes)
     this.face = 0; this.faceK = null; this.faceM = null; this.faceEy = NaN; this.faceV = 0;
   }
@@ -275,6 +277,7 @@ export class Figure {
     M.phase = 0; M.t = num(t0, 0); M.holdTurn = null; M.app = null; this.turn.fill(0);
     this.kick = null; this.kickT = -1; this.acc = 0; this.n = 0; this.modeUntil = -1; this.modeT = null; this.lookSet = false;
     this.seatDev = null; this.seatF = -1; this.seatG = null; this.seatLook = null;
+    this.carry = null; this.carryS = 0; this.carryF = null;
     this.faceK = null; this.faceM = null; this.faceEy = NaN; this.faceV = 0;
   }
   // the face for her hold now (faceOf, worked out again only when the hold's kind, mode or lids change)
@@ -638,6 +641,9 @@ export function standinSpec(kind, def) {
     seats: d && Array.isArray(d.seats) ? d.seats : null,
     seat: v1 ? v1.seat : seatDefault,
     hx: d && typeof d.hx === 'function' ? d.hx : null,
+    // a carried kind (CLIENT 4.5: the carousel's wheel, the drover's boom, the lavage's floor, the inmost's beat, the docked
+    // capsule): where each slot is this frame, slotFrame(D, dev, slot, out {p: Vector3, yaw}) - its stand-ins ride it
+    slotFrame: d && d.carried && typeof d.slotFrame === 'function' ? d.slotFrame : null,
   };
 }
 // the hold kind a slot's occupant is posed with: a kind's `pose` is a name, or one name per slot (the arbour)
@@ -670,6 +676,8 @@ export class Standins {
     this._specs = new Map();                 // kind -> {def, spec} (made again only when the kind's definition changes)
     this._seat = [0, 0, 0, 0];
     this._v = new THREE.Vector3();
+    this._cf = { p: new THREE.Vector3(), yaw: 0 };       // a carried slot's frame (slotFrame's out)
+    this._cfP = this._cf.p;
     this.drawn = new Map();                  // slot key -> 'live' | 'crowd' | 'standin' (as drawn this frame; the tests read it)
     this._at = new Map();                    // slot key -> the frame it was drawn in
     this.errors = 0;
@@ -910,6 +918,7 @@ export class Standins {
         F.crowned = !!(e.last && e.last.crown);                             // (a live woman wears a crown only while she has one)
         if (cam && e.obj) { const q = e.obj.position, ex = cam.x - q.x, ey = cam.y - q.y, ez = cam.z - q.z; F.dist = Math.sqrt(ex * ex + ey * ey + ez * ez); }
         else F.dist = dist;
+        F.carry = null;                                                      // (placed with her live body: entities.js carries her)
         this._poseFig(F);
         F.seatDev = null;                                                    // (a stand-in again later: her seat set anew)
         continue;
@@ -923,6 +932,7 @@ export class Standins {
       this._mark(key, SOURCE_STANDIN);
       this._standinHold(F, dev, s, spec, on, night);
       if (F.seatDev !== dev || F.seatF !== dev.f || F.seatG !== g || F.seatLook !== look) this._seatOf(F, dev, s, spec, g, look);
+      F.carry = spec.slotFrame ? dev : null; F.carryS = s; F.carryF = spec.slotFrame;
       this._light(F, dev);
       F.crowned = spec.crowned;
       F.dist = dist;
@@ -980,6 +990,22 @@ export class Standins {
     F.world.compose(_v.set(out[0], out[1], out[2]), _q, _one);
     F.seatDev = dev; F.seatF = dev.f; F.seatG = g; F.seatLook = look;
   }
+  // a stand-in of a carried kind rides her device (CLIENT 4.5, 6.1, 10.2): her place and yaw from the kind's slot frame at
+  // each of her pose steps, as hub.carriedFrame places a live occupant; a slot frame that throws or gives no finite place
+  // leaves her where she was (her seat, or its last good frame)
+  _carried(F) {
+    const f = this._cf;
+    f.p = this._cfP; f.yaw = NaN;                                  // (a kind that swapped the out's vector gets ours back)
+    try { F.carryF(this.hub ? this.hub.devices : null, F.carry, F.carryS, f); } catch (err) {
+      this.errors++; if (this.errors < 5) console.warn('hollow stand-ins: slotFrame', err);
+      return false;
+    }
+    const p = f.p;
+    if (!p || !Number.isFinite(p.x) || !Number.isFinite(p.y) || !Number.isFinite(p.z) || !Number.isFinite(f.yaw)) return false;
+    _q.setFromAxisAngle(_Y, f.yaw);
+    F.world.compose(p, _q, _one);
+    return true;
+  }
   // a live body's place (position and yaw as entities.js drew it)
   _placeAt(F, pos, rot) {
     _q.setFromAxisAngle(_Y, rot.y);
@@ -1001,6 +1027,7 @@ export class Standins {
     if (!F.force && F.n > 0 && (this.frame + (F.block & 3)) % every) return;
     F.force = false;
     F.stepDt = F.n === 0 ? (F.acc > 1 / 60 ? Math.min(0.3, F.acc) : 1 / 60) : Math.min(0.3, F.acc);
+    if (F.carry !== null) this._carried(F);
     F.poseStep(F.hold);
     F.acc = 0;
     F.n++;
