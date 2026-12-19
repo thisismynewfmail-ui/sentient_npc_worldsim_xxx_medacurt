@@ -565,6 +565,221 @@ try {
 console.log(JSON.stringify(out));
 """
 
+# The Lithic Cocoon round person.js's women, posed by poses.js through their hold as the game has them (the content gate:
+# no person enclosed in a sac or pod, no shell round her - the coordinator's decision on WP-18's note 12; G9: the bands
+# never through her at any height 1.50-1.92 m): women of 1.50, 1.67 and 1.92 m - slim, broad, in a long skirt, in a long
+# dress - in cocoons at every facing, and the same heights in every mode a cocoon captive's snapshot carries; one empty
+# cocoon. Measured on the rendered geometry: her surface (every triangle of every mesh she has, clipped to each band's
+# height and sampled 6 mm apart) against each band's solid (the ribbon as written, segment by segment: the convex prism
+# between two of its rings); how near each band comes to her front; anything of a band across her chest; the bands'
+# heights against her joints; the cocoon's solid parts (its static body, the bands, the geodes) against her head through
+# two seconds of every mode; how far forward its static body comes; the empty cocoon's bands.
+COCOON_JS = r"""
+class Ctx2D { constructor(c) { this.c = c; }
+  getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+  createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+  putImageData() {} fillRect() {} drawImage() {} }
+const LENIENT = { get: (t, k) => (k in t ? t[k] : () => {}) };
+class Canvas { constructor() { this.width = 1; this.height = 1; } getContext() { return this._g || (this._g = new Proxy(new Ctx2D(this), LENIENT)); } }
+globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
+globalThis.document = { createElement: () => new Canvas() };
+const THREE = await import('three');
+const P = await import('./person.mjs');
+const { setReg } = await import('./reg.mjs');
+const { DeviceVisuals, cocoonBands } = await import('./hollow/devices.mjs');
+setReg({ clothes: /*CLOTHES*/{} });
+const out = {};
+try {
+  const woman = { sex: 'f', age: 28, h: 1.67, w: 60, fat: 0.24, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' },
+    face: { hips: 0.4, bust: 0.2 }, outfit: {}, seed: 909, form: 'slim' };
+  const LOOKS = { slim: {}, broad: { fat: 0.6, form: 'classic', face: { hips: 1.8, bust: 1.5, waist: 0 }, hairstyle: { style: 'long_straight' } },
+    skirt: { outfit: { outer_bottom: { k: 'clothes:long_skirt', col: '#5a3a48' }, inner_top: { k: 'clothes:blouse', col: '#d8d0c0' } } },
+    dress: { outfit: { outer_top: { k: 'clothes:work_dress', col: '#4a5a3a' } } } };
+  const NAMES = ['air', 'hollow_deck', 'hdev_cocoon'];
+  const reg = { blocks: NAMES.map((name, id) => ({ id, name, solid: name === 'hollow_deck', shape: 'carpet' })) };
+  const H = 128, Y = 40, idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
+  const chunks = new Map();
+  const chunkOf = (x, z) => { const k = (x >> 4) + ',' + (z >> 4); if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(16 * 16 * H), meta: new Uint8Array(16 * 16 * H), tiles: {} }); return chunks.get(k); };
+  const at = (x, z) => chunks.get((x >> 4) + ',' + (z >> 4));
+  const world = { chunks, listeners: [], chunk: (cx, cz) => chunks.get(cx + ',' + cz),
+    get: (x, y, z) => (at(x, z) ? at(x, z).ids[idx(x, y, z)] : -1), getMeta: (x, y, z) => (at(x, z) ? at(x, z).meta[idx(x, y, z)] : 0),
+    getTile: (x, y, z) => (at(x, z) ? at(x, z).tiles[String(idx(x, y, z))] || null : null), lightAt: () => [15, 8] };
+  const game = { scene: new THREE.Scene(), world, reg, entities: { map: new Map() }, admin: { cutAt: () => Infinity }, ui: { find: () => null },
+    player: { pos: [0, Y, 0], dead: false }, link: { send() {} }, audio: null, on() { return () => {}; } };
+  const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+  const people = [];
+  const place = (x, z, f, app, md, sg, sa, id) => {
+    for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) chunkOf(x + dx, z + dz).ids[idx(x + dx, Y - 1, z + dz)] = 1;
+    const c = chunkOf(x, z), i = idx(x, Y, z);
+    c.ids[i] = 2; c.meta[i] = f;
+    c.tiles[String(i)] = { type: 'hdev', kind: 'cocoon', dev: 'h1:cocoon:' + (id || 'empty'), v: 1, f, occ: [app ? id : null], pw: 1, st: { grow: 0.7, cr: 7 }, cfg: {} };
+    if (!app) return null;
+    const model = new P.HumanModel(app), obj = new THREE.Group();
+    obj.add(model.group);
+    obj.position.set(x + 0.5, Y + 0.0625, z + 0.5);                // (Kind.body_at: upright on the anchor's carpet, facing its way)
+    obj.rotation.y = Math.atan2(-DIRS[f][0], -DIRS[f][1]);
+    game.scene.add(obj);
+    const e = { id, model, obj, last: { name: 'Mara', hold: { k: 'cocoon', m: md, at: [x, Y, z], s: 0, f, sg, sa } } };
+    game.entities.map.set(id, e);
+    people.push(e);
+    return e;
+  };
+  // A: every height and look, four facings; B: every height in every mode; and an empty cocoon
+  const A = [], B = [];
+  let n = 0;
+  for (const h of [1.5, 1.67, 1.92]) for (const look of Object.keys(LOOKS)) {
+    const x = 4 + 6 * (n % 12), z = 8, f = n % 4, app = Object.assign({}, woman, { h }, LOOKS[look]);
+    A.push({ e: place(x, z, f, app, 'endure', 0, 0, 'ca' + n), x, z, f, h, look });
+    n++;
+  }
+  const MODES = /*COCOON_MODES*/[];
+  n = 0;
+  for (const h of [1.5, 1.67, 1.92]) for (const [md, sg, sa] of MODES) {
+    const x = 4 + 6 * (n % 12), z = 20 + 8 * Math.floor(n / 12), f = (n + 1) % 4;
+    B.push({ e: place(x, z, f, Object.assign({}, woman, { h }), md, sg, sa, 'cb' + n), x, z, f, h, md, sg, sa, inside: 0, deep: -1e9 });
+    n++;
+  }
+  place(4, 64, 0, null);
+  const D = new DeviceVisuals(game, null);
+  for (const c of chunks.values()) D.onChunk(c);
+  const cam = new THREE.PerspectiveCamera(60, 1.5, 0.05, 500);
+  cam.position.set(36, Y + 6, 46); cam.lookAt(36, Y + 1, 30); cam.updateMatrixWorld();
+  const step = (k) => {
+    for (let i = 0; i < k; i++) {
+      for (const e of people) e.model.update(1 / 30, { anim: 'idle', pose: 'hold', expr: ['scared', 0.5], hold: e.last.hold }, { worldPos: e.obj.position, dist: 6 });
+      D.update(1 / 30, cam);
+    }
+    game.scene.updateMatrixWorld(true);
+  };
+  step(100);
+  const V = new THREE.Vector3(), W2 = new THREE.Vector3();
+  // the cocoon's static body, every vertex in its own frame (all its materials)
+  const kg = D._kg('cocoon').base, statics = [];
+  let zmin = 1e9;
+  for (const m in kg) { const pa = kg[m].attributes.position; for (let i = 0; i < pa.count; i++) { statics.push(pa.getX(i), pa.getY(i), pa.getZ(i)); zmin = Math.min(zmin, pa.getZ(i)); } }
+  out.staticFront = zmin;
+  // a band's solid: the convex prism between each two of its rings, as planes (inside: n.p < d) with a box round it
+  const bandSolid = (pos, start, R, np) => {
+    const segs = [], ring = np + 1;
+    for (let i = 0; i + 1 < R; i++) {
+      const a = start + i * ring * 3, b = a + ring * 3;
+      let ca = [0, 0, 0], cb = [0, 0, 0];
+      for (let k = 0; k < np; k++) for (let d = 0; d < 3; d++) { ca[d] += pos[a + k * 3 + d] / np; cb[d] += pos[b + k * 3 + d] / np; }
+      const T = [cb[0] - ca[0], cb[1] - ca[1], cb[2] - ca[2]], tl = Math.hypot(...T);
+      if (tl < 1e-4) continue;
+      const pl = [], lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+      pl.push([-T[0] / tl, -T[1] / tl, -T[2] / tl, -(T[0] * ca[0] + T[1] * ca[1] + T[2] * ca[2]) / tl]);
+      pl.push([T[0] / tl, T[1] / tl, T[2] / tl, (T[0] * cb[0] + T[1] * cb[1] + T[2] * cb[2]) / tl]);
+      for (let k = 0; k < np; k++) {
+        const p0 = [pos[a + k * 3], pos[a + k * 3 + 1], pos[a + k * 3 + 2]], p1 = [pos[a + (k + 1) * 3], pos[a + (k + 1) * 3 + 1], pos[a + (k + 1) * 3 + 2]], q0 = [pos[b + k * 3], pos[b + k * 3 + 1], pos[b + k * 3 + 2]];
+        const u = [p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]], w = [q0[0] - p0[0], q0[1] - p0[1], q0[2] - p0[2]];
+        let nn = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+        const l = Math.hypot(...nn);
+        if (l < 1e-12) continue;
+        nn = nn.map((c) => c / l);
+        if (nn[0] * (p0[0] - ca[0]) + nn[1] * (p0[1] - ca[1]) + nn[2] * (p0[2] - ca[2]) < 0) nn = nn.map((c) => -c);
+        pl.push([nn[0], nn[1], nn[2], nn[0] * p0[0] + nn[1] * p0[1] + nn[2] * p0[2]]);
+        for (const p of [p0, q0]) for (let d = 0; d < 3; d++) { lo[d] = Math.min(lo[d], p[d]); hi[d] = Math.max(hi[d], p[d]); }
+      }
+      segs.push({ pl, lo, hi });
+    }
+    return segs;
+  };
+  // how deep p is inside a band (> 0), or about how far outside it (< 0: the farthest of its faces' planes it is beyond),
+  // over the segments within 3 cm of it
+  const depthIn = (segs, p) => {
+    let best = -1e9;
+    for (const sg of segs) {
+      if (p[0] < sg.lo[0] - 0.03 || p[0] > sg.hi[0] + 0.03 || p[1] < sg.lo[1] - 0.03 || p[1] > sg.hi[1] + 0.03 || p[2] < sg.lo[2] - 0.03 || p[2] > sg.hi[2] + 0.03) continue;
+      let d = 1e9;
+      for (const q of sg.pl) d = Math.min(d, q[3] - (q[0] * p[0] + q[1] * p[1] + q[2] * p[2]));
+      best = Math.max(best, d);
+    }
+    return best;
+  };
+  // a polygon clipped to y0 <= y <= y1 (arrays of [x, y, z])
+  const clipY = (poly, y0, y1) => {
+    const cut = (pts, v, keepAbove) => { const o = []; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length], da = keepAbove ? a[1] - v : v - a[1], db = keepAbove ? b[1] - v : v - b[1];
+      if (da >= 0) o.push(a); if ((da >= 0) !== (db >= 0)) { const t = da / (da - db); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); } } return o; };
+    return cut(cut(poly, y0, true), y1, false);
+  };
+  // her surface in the device's frame: every triangle of every mesh of hers, clipped to [y0, y1], sampled every `h` m
+  const herSamples = (e, dev, y0, y1, h, fn) => {
+    e.model.group.traverse((o) => {
+      if (!o.isMesh || !o.geometry) return;
+      const pa = o.geometry.attributes.position, ix = o.geometry.index, nt = ix ? ix.count / 3 : pa.count / 3, L = [];
+      for (let i = 0; i < pa.count; i++) { V.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); D._toLocal(dev, V, W2); L.push([W2.x, W2.y, W2.z]); }
+      for (let t = 0; t < nt; t++) {
+        const tri = [L[ix ? ix.getX(t * 3) : t * 3], L[ix ? ix.getX(t * 3 + 1) : t * 3 + 1], L[ix ? ix.getX(t * 3 + 2) : t * 3 + 2]];
+        if (Math.max(tri[0][1], tri[1][1], tri[2][1]) < y0 || Math.min(tri[0][1], tri[1][1], tri[2][1]) > y1) continue;
+        const poly = clipY(tri, y0, y1);
+        for (let k = 1; k + 1 < poly.length; k++) {
+          const a = poly[0], b = poly[k], c = poly[k + 1];
+          const N = Math.max(1, Math.min(90, Math.ceil(Math.max(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), Math.hypot(c[0] - b[0], c[1] - b[1], c[2] - b[2])) / h)));
+          for (let i = 0; i <= N; i++) for (let j = 0; i + j <= N; j++) fn([a[0] + (b[0] - a[0]) * i / N + (c[0] - a[0]) * j / N, a[1] + (b[1] - a[1]) * i / N + (c[1] - a[1]) * j / N, a[2] + (b[2] - a[2]) * i / N + (c[2] - a[2]) * j / N]);
+        }
+      }
+    });
+  };
+  const local = (dev, obj) => D._toLocal(dev, obj.getWorldPosition(V), W2).clone();
+  out.A = A.map((c) => {
+    const dev = D.devAt(c.x, Y, c.z), cb = cocoonBands(dev), m = c.e.model, s = m.s, r = { h: c.h, look: c.look, f: c.f, built: !!(dev && dev.vis), reach: cb ? cb.reach : null };
+    if (!cb) return r;
+    let start = 0;
+    const solids = cb.rings.map((R) => { const sg = bandSolid(cb.pos, start, R, cb.np); start += R * (cb.np + 1) * 3; return sg; });
+    r.bands = [];
+    const xin = cb.xin;
+    for (let b = 0; b < 4; b++) {
+      const [y0, y1] = cb.bands[b].slab, solid = b < 2 ? [solids[b]] : [solids[2], solids[3]];
+      let inside = 0, deep = -1e9, nS = 0, herFront = 1e9;
+      herSamples(c.e, dev, y0 - 0.01, y1 + 0.01, 0.006, (p) => {
+        nS++;
+        for (const sd of solid) { const d = depthIn(sd, p); if (d > 0.001) inside++; deep = Math.max(deep, d); }
+        if (p[1] >= y0 && p[1] <= y1 && (b < 2 || (b === 2 ? p[0] <= -xin : p[0] >= xin))) herFront = Math.min(herFront, p[2]);
+      });
+      // the band's own front (its vertices that are in front of her middle; for a clamp, those on its side)
+      let bandFront = 1e9;
+      const s0 = cb.rings.slice(0, b).reduce((a, R) => a + R * (cb.np + 1), 0), nv = cb.rings[b] * (cb.np + 1);
+      for (let k = 0; k < nv; k++) { const z = cb.pos[(s0 + k) * 3 + 2]; bandFront = Math.min(bandFront, z); }
+      r.bands.push({ inside, deep: +deep.toFixed(4), n: nS, herFront: +herFront.toFixed(3), bandFront: +bandFront.toFixed(3), slab: [+y0.toFixed(3), +y1.toFixed(3)] });
+    }
+    // the joints (her frame is the device's): the bands' heights against them; anything of a band across her chest
+    const hips = local(dev, m.j.hips), knee = local(dev, m.j.kneeL), sh = local(dev, m.j.shoulderL), chest = local(dev, m.j.chest), neck = local(dev, m.j.neck);
+    r.joints = { hips: hips.y, knee: knee.y, shoulder: sh.y, s };
+    let across = 0;
+    const half = m.B.chestW / 2 * s;
+    for (let k = 0; k < cb.pos.length / 3; k++) { const x = cb.pos[k * 3], y = cb.pos[k * 3 + 1], z = cb.pos[k * 3 + 2]; if (y > chest.y && y < neck.y && Math.abs(x) < half && z < 0) across++; }
+    r.across = across;
+    return r;
+  });
+  // B: her head against the cocoon's solid parts (its static body, the bands, the geodes) through two seconds of each mode
+  const inHead = (e, pts) => { const hj = e.model.j.head; let k = 0, deep = -1e9; for (let i = 0; i < pts.length; i += 3) { V.set(pts[i], pts[i + 1], pts[i + 2]); hj.worldToLocal(V);
+    const d = Math.min(4 - Math.abs(V.x), V.y, 8 - V.y, 4 - Math.abs(V.z)); if (d > 0.6) k++; deep = Math.max(deep, d); } return [k, deep]; };
+  const worldOf = (dev, arr) => { const o = []; for (let i = 0; i < arr.length; i += 3) { V.set(arr[i], arr[i + 1], arr[i + 2]); D._toWorld(dev, V); o.push(V.x, V.y, V.z); } return o; };
+  const Mi = new THREE.Matrix4(), Mw = new THREE.Matrix4();
+  for (let r = 0; r < 12; r++) {
+    if (r) step(5);
+    for (const c of B) {
+      const dev = D.devAt(c.x, Y, c.z), cb = cocoonBands(dev);
+      const pts = worldOf(dev, statics).concat(worldOf(dev, Array.from(cb.pos)));
+      const cr = dev.vis.crystals, cp = cr.geometry.attributes.position;
+      for (let k = 0; k < cr.count; k++) { cr.getMatrixAt(k, Mi); Mw.multiplyMatrices(cr.matrixWorld, Mi); for (let i = 0; i < cp.count; i++) { V.fromBufferAttribute(cp, i).applyMatrix4(Mw); pts.push(V.x, V.y, V.z); } }
+      const [k, deep] = inHead(c.e, pts);
+      c.inside = Math.max(c.inside, k); c.deep = Math.max(c.deep, deep); c.n = pts.length / 3;
+    }
+  }
+  out.B = B.map((c) => ({ h: c.h, md: c.md, sg: c.sg, sa: c.sa, inside: c.inside, deep: +c.deep.toFixed(3), n: c.n }));
+  // the empty cocoon: its bands drawn back into the tracks
+  const de = D.devAt(4, Y, 64), ce = cocoonBands(de);
+  let ez = 1e9;
+  if (ce) for (let k = 0; k < ce.pos.length / 3; k++) ez = Math.min(ez, ce.pos[k * 3 + 2]);
+  out.empty = { reach: ce ? ce.reach : null, front: ez, crystals: de && de.vis ? de.vis.crystals.count : null };
+  out.errors = [...D._errs.keys()];
+} catch (e) { out.error = String(e.stack || e); }
+console.log(JSON.stringify(out));
+"""
+
+
 # What the device panel says she is doing in the echo, the Maw and the Memory Loom (devpanel.js's doingWords, which it shows
 # when her mode changes while it is open): asked for each kind with every mode name the server has, against the server's
 # own tables (panel_words_checks)
@@ -873,6 +1088,69 @@ def device_checks(res, seat):
         check(me["inside"] == 0 and me["n"] > 100, "the Memory Loom, a %.2f m woman: nothing of it inside her head, at most resting on her hair - no needle, "
               "no finger into it (%d of %d vertices deeper than 0.6 px; the deepest %.2f px)" % (me["H"], me["inside"], me["n"], me["deep"]))
     check(not res["errors"], "... drawn without an error (%s)" % res["errors"][:3])
+
+
+def cocoon_checks(res):
+    """The Lithic Cocoon round person.js's women (COCOON_JS): the content gate (no pod, no shell round her, nothing across
+    her chest) and G9 (its bands never through her at any height 1.50-1.92 m)."""
+    if not res:
+        return
+    if res.get("error"):
+        check(False, "the cocoon ran round posed women (%s)" % res["error"][:900])
+        return
+    A, B = res["A"], res["B"]
+    who = lambda c: "%.2f m %s f%d" % (c["h"], c["look"], c["f"])                  # noqa: E731
+    check(len(A) == 12 and all(c["built"] and c["reach"] == 1 for c in A) and not res["errors"],
+          "the Lithic Cocoon built round women of 1.50, 1.67 and 1.92 m - slim, broad, in a long skirt, in a long dress - at every "
+          "facing, its bands reaching round each (%s; %s)" % ([(who(c), c["reach"]) for c in A if not (c["built"] and c["reach"] == 1)], res["errors"][:3]))
+    bad = [(who(c), b, x["inside"], x["deep"]) for c in A for b, x in enumerate(c.get("bands") or []) if x["inside"]]
+    worst = max((x["deep"] for c in A for x in c.get("bands") or []), default=None)
+    few = [(who(c), b, x["n"]) for c in A for b, x in enumerate(c.get("bands") or []) if x["n"] < 400]
+    check(not bad and not few and worst is not None and worst > -0.03, "G9: no band passes through her - her surface (every mesh: body, "
+          "clothes, hair; sampled 6 mm apart in each band's height) never inside a band's solid deeper than 1 mm, hips, shins and both upper "
+          "arms, every woman (%s; at the nearest %.1f mm %s; %s)" % (bad[:4], abs(1000 * worst) if worst is not None else -1,
+                                                                    "inside" if worst is not None and worst > 0 else "clear of her", few[:3]))
+    loose = [(who(c), b, x["herFront"], x["bandFront"]) for c in A for b, x in enumerate(c.get("bands") or [])
+             if not (0.004 < x["herFront"] - x["bandFront"] < 0.05)]
+    check(not loose, "... and each band holds her: its front 4-50 mm in front of hers in its height (hips, shins; a clamp in front of her "
+          "upper arm) (%s)" % loose[:4])
+    lo = []
+    for c in A:
+        j, s, sl = c["joints"], c["joints"]["s"], [x["slab"] for x in c["bands"]]
+        want = [(j["hips"] + 1.0 * s, j["hips"] + 3.0 * s), (j["knee"] - 4.2 * s, j["knee"] - 2.2 * s), (j["shoulder"] - 3.7 * s, j["shoulder"] - 1.8 * s)]
+        for b, (y0, y1) in enumerate(sl):
+            w0, w1 = want[min(b, 2)]
+            if not (w0 - 0.002 <= y0 and y1 <= w1 + 0.002):
+                lo.append((who(c), b, (y0, y1), (round(w0, 3), round(w1, 3))))
+    check(not lo, "the bands at her own joints' heights: low round her hips (under her elbows), mid-shin, round her upper arms below the "
+          "deltoid - fitted to each woman (%s)" % lo[:4])
+    check(not any(c["across"] for c in A), "nothing of any band across her chest: no band in front of it between her chest and neck joints "
+          "within her chest's width (%s)" % [(who(c), c["across"]) for c in A if c["across"]][:4])
+    check(res["staticFront"] >= 0.08, "no shell round her: nothing of the cocoon's static body in front of her middle (every vertex of its back-shell, "
+          "towers, spine, crest, tracks, roots and tendrils at z >= 0.08 m in its frame; the nearest %.3f m)" % res["staticFront"])
+    hd = [(c["h"], c["md"], c["inside"], c["deep"]) for c in B if c["inside"] or c["n"] < 1000]
+    check(len(B) >= 27 and not hd, "her head and face free: nothing of the cocoon (its static body, the bands, the geodes) inside her head in "
+          "two seconds of every mode a cocoon captive shows, women of 1.50, 1.67 and 1.92 m (%d cases; %s; the deepest %.2f px)"
+          % (len(B), hd[:4], max((c["deep"] for c in B), default=0)))
+    E = res["empty"]
+    check(E["reach"] == 0 and E["front"] >= 0.1 and E["crystals"] == 28, "empty, its bands lie drawn back into the tracks - no shell standing "
+          "open, nothing of it in front of the place where she would stand (the bands' nearest point z %.3f m; reach %s); its geodes as "
+          "grown (%s crystals)" % (E["front"], E["reach"], E["crystals"]))
+
+
+def cocoon_modes(cm):
+    """The modes a cocoon captive's snapshot carries - her own (KIND_MODES, shown through SPEC), talking with you,
+    unconscious - each with the mind's struggle and sag for it, and the panic's struggle and the despair's sag at their worst."""
+    modes = [[cm._hm("cocoon", m), cm.SPEC[m][1], cm.SPEC[m][2]] for m in cm.KIND_MODES["cocoon"] + ("talk", "limp")]
+    return modes + [[cm._hm("cocoon", "claustro"), 1, 0], [cm._hm("cocoon", "despair"), 0, 1]]
+
+
+def clothes_templates():
+    """The server's clothes templates (the skin painter draws a long skirt or a dress from them)."""
+    if ROOT not in sys.path:
+        sys.path.insert(0, ROOT)
+    from sentient.items import clothing as C
+    return C.client_templates()
 
 
 def captive_mind():
@@ -1385,6 +1663,8 @@ def main():
         words = node_run(node, tmp, "panel_words.mjs", PANEL_JS.replace("/*Q*/[]", json.dumps(panel_queries(cm))))
         reg = node_run(node, tmp, "registry_run.mjs", REGISTRY_JS)
         agree = node_run(node, tmp, "agree_run.mjs", AGREE_JS)
+        coc = node_run(node, tmp, "cocoon_run.mjs", COCOON_JS.replace("/*COCOON_MODES*/[]", json.dumps(cocoon_modes(cm)))
+                       .replace("/*CLOTHES*/{}", json.dumps(clothes_templates())))
         copy_modules(tmp2, MODELS_STUB)
         ent = node_run(node, tmp2, "entities_run.mjs", ENTITIES_JS)
     finally:
@@ -1401,6 +1681,7 @@ def main():
     panel_words_checks(words, cm)
     registry_checks(reg)
     agree_checks(agree)
+    cocoon_checks(coc)
     entity_checks(ent)
     if "--no-browser" not in sys.argv:
         browser_part(node)

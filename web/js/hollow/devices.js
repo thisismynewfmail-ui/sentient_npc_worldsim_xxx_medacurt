@@ -532,6 +532,7 @@ const CO_DENSE = 64;            // points of a band's whole path
 const CO_TB = 0.011;            // a band's half-thickness
 const CO_GAP = 0.009;           // how far a band keeps off her
 const CO_STUB = 0.035;          // what shows of a band retracted into its track
+const CO_BEND = 0.12;           // metres of ring spacing a radian of a band's turn is worth
 const CO_REACH = [2.2, 1.6];    // seconds for the bands to reach round her / to draw back
 // where each band holds her, in skin pixels from her joints: the hips (low on the pelvis, under the elbows of the
 // broadest arms), the shins (mid-shin) and the upper arms (below the deltoid, under the lowest a bowed head reaches)
@@ -698,14 +699,20 @@ function coPath(Bd, b) {
     const xf = O - s * r, step = (xf - I) / 28;
     coBez(Bd, b, 36, n - 1, xf - step, F, (xf - step + I) / 2, F, I, F);
   }
-  // its length along the way
-  const D = Bd.dense, C = Bd.cum;
-  let L = 0;
-  C[b * CO_DENSE] = 0;
+  // its length along the way, and a length weighted by how much it turns (the rings are spaced evenly in that: close in
+  // its bends, so the ribbon follows a corner rounded only GAP + its half-thickness off her and never cuts it)
+  const D = Bd.dense, C = Bd.cum, Wc = Bd.wcum, o = b * CO_DENSE;
+  let L = 0, Wt = 0;
+  C[o] = 0; Wc[o] = 0;
   for (let k = 1; k < CO_DENSE; k++) {
-    const a = (b * CO_DENSE + k - 1) * 3, c = a + 3;
-    L += Math.hypot(D[c] - D[a], D[c + 2] - D[a + 2]);
-    C[b * CO_DENSE + k] = L;
+    const a = (o + k - 1) * 3, c = a + 3, ds = Math.hypot(D[c] - D[a], D[c + 2] - D[a + 2]);
+    let turn = 0;
+    if (k >= 2) {
+      const z = a - 3, ux = D[a] - D[z], uz = D[a + 2] - D[z + 2], vx = D[c] - D[a], vz = D[c + 2] - D[a + 2];
+      if ((ux * ux + uz * uz) > 1e-12 && ds > 1e-6) turn = Math.abs(Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz));
+    }
+    L += ds; Wt += ds + CO_BEND * turn;
+    C[o + k] = L; Wc[o + k] = Wt;
   }
   Bd.len[b] = L;
 }
@@ -762,11 +769,19 @@ function coWrite(Bd, ext) {
   const P = Bd.pos, N = Bd.nor, U = Bd.uvA, Dn = Bd.dense, C = Bd.cum;
   let v = 0;
   for (let b = 0; b < CO_NB; b++) {
-    const R = CO_RINGS[b], L = Bd.len[b], hb = Bd.hb[b], k = CO_K[b], base = b * CO_DENSE;
+    const R = CO_RINGS[b], L = Bd.len[b], hb = Bd.hb[b], k = CO_K[b], base = b * CO_DENSE, Wc = Bd.wcum;
     const reach = CO_STUB + (L - CO_STUB) * ext, dock = b < 2 ? coSS(0.93, 1, ext) : 0;
-    let seg = 0;
+    // the weighted length at its reach; each ring at its share of that, back to a length along the path
+    let kr = 0;
+    while (kr < CO_DENSE - 2 && C[base + kr + 1] < reach) kr++;
+    const cr0 = C[base + kr], cr1 = C[base + kr + 1];
+    const wReach = Wc[base + kr] + (Wc[base + kr + 1] - Wc[base + kr]) * (cr1 > cr0 ? cl((reach - cr0) / (cr1 - cr0), 0, 1) : 0);
+    let seg = 0, sw = 0;
     for (let i = 0; i < R; i++) {
-      const sv = reach * i / (R - 1);
+      const wt = wReach * i / (R - 1);
+      while (sw < CO_DENSE - 2 && Wc[base + sw + 1] < wt) sw++;
+      const w0 = Wc[base + sw], w1 = Wc[base + sw + 1];
+      const sv = Math.min(reach, C[base + sw] + (C[base + sw + 1] - C[base + sw]) * (w1 > w0 ? cl((wt - w0) / (w1 - w0), 0, 1) : 0));
       while (seg < CO_DENSE - 2 && C[base + seg + 1] < sv) seg++;
       const c0 = C[base + seg], c1 = C[base + seg + 1], t = c1 > c0 ? cl((sv - c0) / (c1 - c0), 0, 1) : 0;
       const a = (base + seg) * 3, bq = a + 3;
@@ -778,11 +793,12 @@ function coWrite(Bd, ext) {
       // flared where it grows out of the track (and, reaching all the way, where it docks in the other one); tapering to
       // its tip while it grows round her (a clamp always ends in a tip)
       const fromRoot = sv, toTip = reach - sv;
-      let sc = 1 + 0.45 * (1 - coSS(0, 0.06, fromRoot));
-      sc *= (1 - dock) * (0.3 + 0.7 * coSS(0, 0.05, toTip)) + dock * (1 + 0.45 * (1 - coSS(0, 0.06, toTip)));
-      // a ridge every 7.5 cm along its outer face (a segmented strap; its inner face, toward her, stays smooth)
+      // (its inner face, toward her, keeps to the path less its half-thickness - only the tip's taper moves it; the flares
+      // and a ridge every 7.5 cm swell its outer face alone: a segmented strap)
+      const taper = (1 - dock) * (0.3 + 0.7 * coSS(0, 0.05, toTip)) + dock;
+      const flare = 1 + 0.45 * (1 - coSS(0, 0.06, fromRoot)) + dock * 0.45 * (1 - coSS(0, 0.06, toTip));
       const rid = Math.cos(TAU * sv / 0.075), ridge = rid > 0 ? rid * rid * rid * rid * rid * rid : 0;
-      const tb = CO_TB * sc, to = tb * (1 + 0.32 * ridge), hh = hb * (0.75 + 0.25 * Math.min(sc, 1));
+      const tb = CO_TB * taper, to = tb * flare * (1 + 0.32 * ridge), hh = hb * (0.75 + 0.25 * taper);
       for (let j = 0; j <= CO_NP; j++) {
         const p = CO_PROF[j % CO_NP], q = CO_PN[j % CO_NP], o3 = v * 3, o2 = v * 2, t = p[0] > 0 ? to : tb;
         P[o3] = px + nx * p[0] * t; P[o3 + 1] = py + p[1] * hh; P[o3 + 2] = pz + nz * p[0] * t;
@@ -906,7 +922,7 @@ KIND.cocoon = {
     const bands = D._mesh(geo, S.m.resin, dev.u, near);
     bands.frustumCulled = false;
     v.bands = { geo, mesh: bands, pos: geo.attributes.position.array, nor: geo.attributes.normal.array, uvA: geo.attributes.uv.array,
-      dense: new Float32Array(CO_NB * CO_DENSE * 3), cum: new Float32Array(CO_NB * CO_DENSE), len: new Float32Array(CO_NB),
+      dense: new Float32Array(CO_NB * CO_DENSE * 3), cum: new Float32Array(CO_NB * CO_DENSE), wcum: new Float32Array(CO_NB * CO_DENSE), len: new Float32Array(CO_NB),
       ext: new Float64Array(CO_NB * 4), cnt: new Int32Array(CO_NB), sy0: new Float64Array(CO_NB), sy1: new Float64Array(CO_NB),
       y: new Float64Array(CO_NB), hb: new Float64Array(CO_NB), xin: 0.22,
       fig: new Figure(), src: null, srcB: null, srcLk: null, srcF: -1, settle: 0, n: 0, hx: 0, hy: 0, hz: 0, fitted: false, first: true, ph: 0, wrote: -1 };
