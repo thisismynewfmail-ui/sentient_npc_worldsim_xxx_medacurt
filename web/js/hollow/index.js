@@ -83,6 +83,12 @@ export class Hollow {
     } catch (e) { this._fail('panel state', e); }
   }
 
+  // game.js (the capsule key): the device at a cell as this browser knows it, or null (the DeviceVisuals' own map)
+  deviceAt(x, y, z) {
+    try { return this.devices && this.devices.devAt ? this.devices.devAt(x, y, z) : null; }
+    catch (e) { this._fail('device at', e); return null; }
+  }
+
   openPanel(m) {
     try {
       const w = this.game.ui.find('hdev');

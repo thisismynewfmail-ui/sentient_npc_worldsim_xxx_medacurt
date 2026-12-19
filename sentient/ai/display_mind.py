@@ -39,7 +39,7 @@ The held person's state the server keeps for the mind:
   n.d["display"]  the saved record (sim/display.py _take): at, by, t, how, from, town, preg0, h, arm, leg, hip, tilt,
                   lim, peak, spin, last (the server's); fat, fpk, shown, v, flags, seen (the mind's)
   n.disp_rt       the transient state (sim/display.py _rt): w, raw, felt, pf, cfg, cfg_v, ko_until (server);
-                  mode, sg, sa, fl, dz, ey (the mind's, sent to the browsers), and the mind's own bookkeeping
+                  mode, sg, sa, fl, dz, ey, sj (the mind's, sent to the browsers), and the mind's own bookkeeping
 """
 import math
 import random
@@ -428,6 +428,7 @@ def step(mgr, n, act, dt):
         sg = max(sg, 0.9)                                 # a flinch
     rt["sg"] = round(sg, 4)
     rt["sa"] = round(_toward(rt.get("sa", 0.05), min(1.0, spec[2] + d.get("fat", 0.0) * 0.3), 0.5 * dt), 4)
+    rt["sj"] = round(max(0.0, rt.get("sj", 0.0) - 2.2 * dt), 4)   # the shock jerk: a sharp jump, gone in less than a second
     rt["ey"] = round(_toward(rt.get("ey", 1.0), spec[3], 3.0 * dt), 4)
     slack = _cfg(rt).get("slack", 0.4)
     rt["fl"] = round(max(sg * (1.0 - 0.4 * slack), rt.get("fl", 0.0) - 1.5 * dt), 4)
@@ -964,6 +965,9 @@ def face(mgr, n, rt):
     if m == "despair":
         n.expression = ("crying", 1.0)
         return
+    if rt.get("sj", 0.0) > 0.5:
+        n.expression = ("pain", 1.0)                     # the current going through them: the face screws up
+        return
     felt = rt.get("felt", 0.0)
     dom = n.mind.dominant(1)
     domv = dom[0][1] if dom else 0.0
@@ -998,6 +1002,19 @@ def on_touch(mgr, n, ev, rt):
             TR.bump(n, "display", _known(mgr, n, d.get("by")), 0.05, now)
         return
     if kind in ("pain", "impact", "hit"):
+        if (ev.get("data") or {}).get("shock"):
+            # the field's Shock setting: the current goes through them - a jump, a cry, the captor blamed hard
+            rt["sj"] = 1.0
+            rt["flinch_t"] = now
+            rt["fl"] = 1.0
+            F = n.mind.emotions.get("fear", 0.0)
+            force_mode(n, "panic" if F > n.stats.get("courage", 0.5) else "struggle", 5.0, now)
+            n.mind.approach("fear", 0.25, 0.08, ev.get("source"), "the light is burning me", None, now)
+            n.mind.approach("anger", 0.2, 0.06, ev.get("source"), "they're doing this to me on purpose", None, now)
+            if random.random() < 0.75 and _can_say(rt, now, 1.0):
+                _say(mgr, n, rt, DL.pick(mgr, "shock", n), now)
+            TR.bump(n, "display", _known(mgr, n, d.get("by")), 0.08, now)
+            return
         rt["flinch_t"] = now
         rt["fl"] = 1.0
         F = n.mind.emotions.get("fear", 0.0)
@@ -1043,7 +1060,7 @@ def on_cfg_change(mgr, n, old, new, by):
     dh = new["height"] - old["height"]
     hd = DC.hue_dist(old["color"], new["color"])
     M = abs(dr) * 2 + abs(drot) / 60.0 + abs(dh) / 1.5 + abs(new["glow"] - old["glow"]) + abs(new["veil"] - old["veil"]) + hd / 360.0 \
-        + abs(new["pulse"] - old["pulse"]) / 2.0
+        + abs(new["pulse"] - old["pulse"]) / 2.0 + (0.5 if new["shock"] != old["shock"] else 0.0)
     if M <= 1e-6:
         return
     src = by if seen else None
@@ -1112,6 +1129,16 @@ def on_cfg_change(mgr, n, old, new, by):
         lines.append("veil_down")
     if new["pulse"] - old["pulse"] >= 0.5:
         lines.append("pulse_up")
+    if new["shock"] != old["shock"]:
+        if new["shock"] != "0s":
+            m.feel("fear", 0.2 + 0.15 * (1.0 - courage), src, "the field is going to shock me", None, now)
+            m.feel("anger", 0.15 * (0.5 + t.get("aggressive", 0)), src, "they set the current to run through me", None, now)
+            if seen:
+                m.adjust(by, like=-0.04, trust=-0.03)
+            lines.append("shock_on")
+        else:
+            m.feel("joy", 0.12, None, "the current stopped", None, now)
+            lines.append("shock_off")
     if new["waist"] and not old["waist"]:
         m.feel("discomfort", 0.1, src, "a band of light closed round my middle", None, now)
         lines.append("waist_on")

@@ -174,6 +174,7 @@ export class Game extends Emitter {
       this.ui.updateHotbar(this.inv);
       this.player.setOutfitColor(this.inv.outfit);
       for (const k of ['inventory', 'container', 'station', 'shop']) { const w = this.ui.find(k); if (w && w.obj) w.obj.refresh(); }
+      if (this.admin && this.admin.active && this.admin.refreshPlayerInv) this.admin.refreshPlayerInv();
     });
     // the waypoint: where it stands (null: none set) - its marker is drawn through the world while shown (O)
     on('waypoint', (m) => { this.waypoint = m.pos || null; });
@@ -317,7 +318,8 @@ export class Game extends Emitter {
   }
 
   // creative mode: J on a person catches them in a capsule; J at a spot sets the last one caught down there; J at an NPC
-  // Display Stand puts the chosen one into its field (or, with the canister empty, takes its occupant out)
+  // Display Stand puts the chosen one into its field (or, with the canister empty, takes its occupant out); J at one of
+  // the Hollow's devices does the same for a free place in it (hollow/devices.py place_from_capsule)
   _capsule() {
     const p = this.player;
     const t = p.targetEnt;
@@ -336,6 +338,20 @@ export class Game extends Emitter {
       } else if (occ) this.link.send({ t: 'capsule', op: 'capture', id: occ });
       else this.ui.notify('system', 'Catch someone with J first - then J at the stand puts them in its field.');
       return;
+    }
+    // the Hollow's devices, same gesture: the device under the crosshair (the person in it is the crosshair's first,
+    // as at the stand; the device's own map is what this browser knows, so an unloaded one is nobody's to J)
+    if (hit && this.hollow) {
+      const dev = this.hollow.deviceAt(hit.x, hit.y, hit.z);
+      if (dev) {
+        const occ = (dev.occ || []).find((o) => o) || null;
+        if (this.capsules && this.capsules.length) {
+          const sel = this.capsules[this.capSel ?? this.capsules.length - 1];
+          this.link.send({ t: 'capsule', op: 'hdev', x: hit.x, y: hit.y, z: hit.z, id: sel ? sel.id : null });
+        } else if (occ) this.link.send({ t: 'capsule', op: 'capture', id: occ });
+        else this.ui.notify('system', 'Catch someone with J first - then J at the device puts them in.');
+        return;
+      }
     }
     const n = this._nearestLooked();
     if (n && n.last && n.last.type === 'npc' && !n.last.dead) { this.link.send({ t: 'capsule', op: 'capture', id: n.id }); return; }
