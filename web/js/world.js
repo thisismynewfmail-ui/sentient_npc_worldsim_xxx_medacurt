@@ -147,6 +147,15 @@ uniform float uShadowOn;
 uniform highp sampler2DArray uSignTex;
 uniform vec4 uSignInk[16];
 uniform vec4 uSignBoard[16];
+// the living hall of the nearest v2 hive of the Hollow (CLIENT 3.9; hollow/conduits.js writes them, each value moved at
+// most 0.02 a frame): its extent (x0, z0, x1, z1), its heights (lowest floor, the surface band, the bound between decks
+// 1 and 2, between 2 and 3), the breath, the beat, the camera's deck's power and how much of it is on, each deck's power,
+// and the atlas layers of its flesh, lumen veins, lamps, lumen conduits, resin, glass, bars (-1: none)
+uniform vec4 uHiveBox;
+uniform vec4 uHiveY;
+uniform vec4 uHiveLive;
+uniform vec3 uHivePw;
+uniform int uLive[8];
 in vec3 vSign;
 in vec3 vUv;
 in vec4 vTint;
@@ -232,6 +241,23 @@ void main() {
   }
   if (tex.a < uAlphaTest) discard;
   vec3 col = tex.rgb;
+  // inside the living hall's box and band (never the surface, never above it): which of its layers this is, and its deck's
+  // power - nothing here moves geometry (a neighbouring face would open a seam), only light and colour
+  float hiveOn = 0.0, hivePw = 1.0;
+  int hiveL = -1;
+  if (uHiveLive.w > 0.0 && vWorld.x >= uHiveBox.x && vWorld.x <= uHiveBox.z && vWorld.z >= uHiveBox.y && vWorld.z <= uHiveBox.w
+      && vWorld.y >= uHiveY.x && vWorld.y < uHiveY.y) {
+    hiveOn = uHiveLive.w;
+    hivePw = vWorld.y >= uHiveY.z ? uHivePw.x : (vWorld.y >= uHiveY.w ? uHivePw.y : uHivePw.z);
+    int L = int(vUv.z + 0.5);
+    for (int i = 0; i < 7; i++) if (uLive[i] >= 0 && L == uLive[i]) hiveL = i;
+    // flesh and lumen veins: the brighter (vein) texels gain a little of their own colour with each beat, the whole a
+    // faint swell with the breath
+    if (hiveL == 0 || hiveL == 1) {
+      float vein = smoothstep(0.25, 0.6, dot(tex.rgb, vec3(0.3, 0.59, 0.11)));
+      col += col * hiveOn * (0.12 * uHiveLive.y * vein + 0.04 * uHiveLive.x);
+    }
+  }
   // biome colour (blended across borders by the mesher) laid over the half-desaturated texture, so the painted detail
   // stays; the season moves it from its summer look as far as this land and plant follow the seasons (vExtra.w)
   float sr = vExtra.w;
@@ -300,6 +326,8 @@ void main() {
   float ao = vLight.z;
   float skyF = pow(sky, 1.7);
   float blkF = pow(blk, 1.5);
+  // the hive's halls go dark as its power fails (its lamps are lumen nodes fed by it)
+  blkF *= mix(1.0, 0.35 + 0.65 * smoothstep(0.05, 0.6, hivePw), hiveOn);
   vec3 N = normalize(vNormal + vec3(0.0001));
   // outdoors: cool light from the whole sky (strongest on upward faces) plus warm direct sun (or moon) on the
   // faces turned toward it - shadowed sides go cool and soft, sunlit ones warm, like real daylight; drifting
@@ -356,6 +384,8 @@ void main() {
     if (N.y > 0.5) col += vec3(0.06, 0.07, 0.09) * wet * uDaylight * vnoise(vWorld.xz * 2.0 + uTime * 0.2);
   }
   if (flag == 6.0) col = max(col, tex.rgb * 0.92);
+  // the lumen lamps and conduits breathe with the Lung: a slow swell of their light along every ceiling (+/-5 %)
+  if (hiveL == 2 || hiveL == 3) col *= 1.0 + hiveOn * (0.1 * uHiveLive.x - 0.05);
   float alpha = tex.a;
   if (flag == 3.0) {
     float fres = clamp(1.0 - abs(vNormal.y) * 0.5, 0.0, 1.0);
@@ -395,6 +425,10 @@ export function makeChunkMaterials(atlasTex) {
     // sign lettering: signs.js puts its atlas of lettering layers here and each style's ink and board paint
     uSignTex: { value: emptyLayers() }, uSignInk: { value: Array.from({ length: 16 }, () => new THREE.Vector4(0, 0, 0, 0)) },
     uSignBoard: { value: Array.from({ length: 16 }, () => new THREE.Vector4(1, 1, 1, 0)) },
+    // the living hall of the nearest v2 hive (hollow/conduits.js writes them; off - uHiveLive.w 0 - until it does)
+    uHiveBox: { value: new THREE.Vector4(0, 0, 0, 0) }, uHiveY: { value: new THREE.Vector4(0, 0, -1e4, -1e4) },
+    uHiveLive: { value: new THREE.Vector4(0, 0, 1, 0) }, uHivePw: { value: new THREE.Vector3(1, 1, 1) },
+    uLive: { value: new Int32Array([-1, -1, -1, -1, -1, -1, -1, -1]) },
     ...cloudUniforms(),
   };
   const mk = (alphaTest, transparent, side) => new THREE.ShaderMaterial({

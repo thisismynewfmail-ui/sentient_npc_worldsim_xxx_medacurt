@@ -29,7 +29,16 @@
 // always named, breathing slowly on the live layer; its panel (green) always asks the server for the journey, so a hive
 // you have never set foot in shows the server's reason and one you have been inside can be travelled to. The harrow-ships
 // in the sky (GET /api/hollow/ufos, polled with the explorers once the server has the Hollow) glide across it like them.
+//
+// The decks of a v2 hive (audit 2 #10): zoomed in on a hive you have been inside (any, in creative mode) the map offers its
+// decks (the buttons at the right: the surface, the Fold, the Sanguine Works, the Engine Deck - the deck you stand on
+// chosen when you open the map inside one) and draws the chosen deck from the hive's plan (hollow/decks.js deckLayer):
+// its halls by what they are and their names, the passages, the stair runs with the deck each leads to, the Vital Column
+// and the shafts, the plaques at the doorways. A right-click while a deck is shown sets your marker on that deck (its
+// height goes with it: the server keeps it for a place inside the hive, below its surface - a journey there still ends on
+// the land above), and the marker says which deck it is on.
 import { h, panel, clear, titleCase, clamp } from './util.js';
+import { deckLayer, deckAtY, markerY, DECK_NAMES } from './hollow/decks.js';
 import { apiGet } from './net.js';
 import { icon } from './icons.js';
 import {
@@ -105,6 +114,14 @@ const STYLE = `
 #mapwin .tpanel.hive .tx { background: linear-gradient(180deg, #1e3a2a, #0a1610) padding-box, linear-gradient(160deg, #e4ffec, #5dff8a 40%, #12452a) border-box; }
 #mapwin .etip.ufo { background: linear-gradient(180deg, rgba(12,30,20,.97), rgba(4,12,8,.97)) padding-box, linear-gradient(160deg, #e4ffec, #5dff8a 30%, #12452a 70%, #3fd17a) border-box; }
 #mapwin .etip.ufo .en { color: #c4ffd6; }
+/* the decks of a v2 hive: a column of buttons at the right, the Hollow's green, the deck shown lit */
+#mapwin .mapdecks { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); z-index: 4; display: flex; flex-direction: column; gap: 5px; }
+#mapwin .mapdecks.hidden { display: none; }
+#mapwin .mapdecks .dk { min-width: 92px; padding: 5px 9px; border-radius: 12px; cursor: pointer; text-align: left; font: 700 10px var(--font); letter-spacing: .6px;
+  text-transform: uppercase; color: #7dffa6; border: 1.5px solid transparent; box-shadow: 0 0 0 1px var(--ink);
+  background: linear-gradient(180deg, rgba(14,34,22,.94), rgba(4,12,8,.94)) padding-box, linear-gradient(160deg, #5dff8a, #12452a 60%, #3fd17a) border-box; }
+#mapwin .mapdecks .dk small { display: block; font: 400 9.5px var(--font); letter-spacing: 0; text-transform: none; color: #9fcfb0; }
+#mapwin .mapdecks .dk.on { color: #e4ffec; box-shadow: 0 0 0 1px var(--ink), 0 0 12px rgba(93,255,138,.45); }
 `;
 
 function ensureStyle() {
@@ -151,7 +168,8 @@ export class MapWindow {
     this.side = h('div', { class: 'tpanel hidden' });
     // the left: the address book above the key, as wide (a column: the book takes what room the key leaves it)
     this.leftCol = h('div', { class: 'mapside' }, this._buildBook(), this._buildKey());
-    this.wrap = h('div', { class: 'mapwrap' }, this.canvas, this.fx, this.tip, this.side, this.leftCol, this._buildZoom());
+    this.deckSel = null;   // the deck of a v2 hive shown (0 the surface .. 3), or null: the deck you stand on
+    this.wrap = h('div', { class: 'mapwrap' }, this.canvas, this.fx, this.tip, this.side, this.leftCol, this._buildZoom(), this._buildDecks());
     this.info = h('div', { class: 'info legend' });
     this.el.body.style.display = 'flex';
     this.el.body.style.flexDirection = 'column';
@@ -669,6 +687,119 @@ export class MapWindow {
     return z;
   }
 
+  // the decks' buttons (shown while a v2 hive you may see the inside of is in view, close enough)
+  _buildDecks() {
+    const el = this.deckEl = h('div', { class: 'mapdecks hidden' });
+    this.deckBtns = [0, 1, 2, 3].map((d) => {
+      const short = d === 0 ? 'Surface' : DECK_NAMES[d].replace(/^The /, '');
+      const b = h('button', { class: 'dk', title: d === 0 ? 'The surface' : DECK_NAMES[d] + ' (deck ' + d + ')' }, short, h('small', {}, d === 0 ? 'the land above' : 'deck ' + d));
+      b.addEventListener('click', (e) => { e.stopPropagation(); this.deckSel = d; this.draw(); });
+      el.appendChild(b);
+      return b;
+    });
+    return el;
+  }
+
+  // the v2 hive whose decks the map offers: one with a plan, in view, close enough, that you have been inside (any in
+  // creative mode) - the nearest to the middle of the view; or null
+  _deckHive(w, hh) {
+    const plans = this.game.hollow && this.game.hollow.plans;
+    if (!plans || !plans.size || this.scale < 0.6) return null;
+    const vis = new Map(this._hives().map((q) => [String(q.id).replace(/^hive:/, ''), !!q.visited]));
+    let best = null, bd = Infinity;
+    for (const P of plans.values()) {
+      if (!this.creative && !vis.get(P.id)) continue;
+      const mx = (P.ext[0] + P.ext[2]) / 2, mz = (P.ext[1] + P.ext[3]) / 2, d = Math.hypot(mx - this.cx, mz - this.cz);
+      const half = Math.max(w, hh) / this.scale / 2 + Math.max(P.ext[2] - P.ext[0], P.ext[3] - P.ext[1]) / 2;
+      if (d < half && d < bd) { bd = d; best = P; }
+    }
+    return best;
+  }
+  // the deck shown of that hive: the one chosen, else the one you stand on inside it, else the surface
+  _deckOf(P) {
+    if (!P) return 0;
+    if (this.deckSel !== null) return this.deckSel;
+    const p = this.game.player && this.game.player.pos;
+    if (p && p[0] >= P.ext[0] && p[0] <= P.ext[2] + 1 && p[2] >= P.ext[1] && p[2] <= P.ext[3] + 1) { const d = deckAtY(P, p[1] + 0.9); return d < 0 ? 0 : d; }
+    return 0;
+  }
+  // the chosen deck of the hive in view drawn over the land: a veil over the hive's extent, its halls, passages, stair
+  // runs, shafts and plaques (hollow/decks.js deckLayer), the names of its halls close up
+  _drawDecks(g, toX, toY, w, hh) {
+    const P = this._deckHive(w, hh);
+    this._deckP = P;
+    const el = this.deckEl;
+    if (el) el.classList.toggle('hidden', !P);
+    if (!P) return;
+    const deck = this._deckOf(P);
+    if (this.deckBtns) this.deckBtns.forEach((b, d) => b.classList.toggle('on', d === deck));
+    if (deck < 1) return;
+    const L = deckLayer(P, deck), sc = this.scale;
+    const R = (r) => [toX(r[0]), toY(r[1]), (r[2] - r[0]) * sc, (r[3] - r[1]) * sc];
+    const x0 = toX(P.ext[0]), z0 = toY(P.ext[1]), x1 = toX(P.ext[2] + 1), z1 = toY(P.ext[3] + 1);
+    g.save();
+    g.fillStyle = 'rgba(3,9,6,0.72)'; g.fillRect(x0, z0, x1 - x0, z1 - z0);
+    g.strokeStyle = 'rgba(93,255,138,0.25)'; g.lineWidth = 1; g.setLineDash([6, 5]); g.strokeRect(x0, z0, x1 - x0, z1 - z0); g.setLineDash([]);
+    // the passages under the halls
+    g.fillStyle = 'rgba(28,62,42,0.95)';
+    for (const e of L.passages) { const [x, y, ww, hh2] = R(e.r); g.fillRect(x, y, ww, hh2); }
+    for (const e of L.halls) {
+      const [x, y, ww, hh2] = R(e.r);
+      if (e.kind === 'throat') {
+        // the Long Throat: a ring round the column (its box is the ring's square)
+        const cx = x + ww / 2, cy = y + hh2 / 2, rr = Math.min(ww, hh2) / 2 - 1.5 * sc;
+        g.strokeStyle = 'rgba(28,62,42,0.95)'; g.lineWidth = Math.max(2, 3 * sc);
+        g.beginPath(); g.arc(cx, cy, Math.max(2, rr), 0, Math.PI * 2); g.stroke();
+        continue;
+      }
+      g.fillStyle = e.kind === 'quarters' ? 'rgba(46,40,26,0.95)' : e.kind === 'landing' ? 'rgba(20,52,34,0.95)' : 'rgba(16,44,28,0.95)';
+      g.fillRect(x, y, ww, hh2);
+      g.strokeStyle = e.kind === 'hall' ? 'rgba(93,255,138,0.75)' : 'rgba(93,255,138,0.4)'; g.lineWidth = 1;
+      g.strokeRect(x + 0.5, y + 0.5, ww - 1, hh2 - 1);
+    }
+    // the stair runs: hatched, the deck each leads to written beside it
+    for (const st of L.stairs) {
+      const [x, y, ww, hh2] = R(st.r);
+      g.fillStyle = 'rgba(60,48,20,0.85)'; g.fillRect(x, y, ww, hh2);
+      g.save(); g.beginPath(); g.rect(x, y, ww, hh2); g.clip();
+      g.strokeStyle = 'rgba(255,214,140,0.55)'; g.lineWidth = 1;
+      for (let k = -hh2; k < ww; k += Math.max(4, 1.2 * sc)) { g.beginPath(); g.moveTo(x + k, y + hh2); g.lineTo(x + k + hh2, y); g.stroke(); }
+      g.restore();
+      g.strokeStyle = 'rgba(255,214,140,0.8)'; g.strokeRect(x + 0.5, y + 0.5, ww - 1, hh2 - 1);
+      if (sc >= 0.9) drawLabel(g, (st.to < deck ? 'up to ' : 'down to ') + (st.to === 0 ? 'the surface' : DECK_NAMES[st.to]), x + ww / 2, y - 6, { font: 'italic 10px Georgia, serif', color: '#ffd68c' });
+    }
+    // the wells and shafts: the Vital Column a glowing ring, the others a crossed square
+    for (const wl of L.wells) {
+      const [x, y, ww, hh2] = R(wl.r);
+      if (wl.id === 'column') {
+        const cx = x + ww / 2, cy = y + hh2 / 2, rr = Math.max(3, Math.min(ww, hh2) / 2);
+        const gr = g.createRadialGradient(cx, cy, rr * 0.2, cx, cy, rr * 1.6);
+        gr.addColorStop(0, 'rgba(93,255,138,0.5)'); gr.addColorStop(1, 'rgba(93,255,138,0)');
+        g.fillStyle = gr; g.beginPath(); g.arc(cx, cy, rr * 1.6, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = 'rgba(196,255,214,0.9)'; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cy, rr, 0, Math.PI * 2); g.stroke();
+      } else {
+        g.strokeStyle = 'rgba(196,255,214,0.6)'; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, ww - 1, hh2 - 1);
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + ww, y + hh2); g.moveTo(x + ww, y); g.lineTo(x, y + hh2); g.stroke();
+      }
+    }
+    // the plaques at the doorways: a small lit diamond each
+    g.fillStyle = 'rgba(160,255,190,0.9)';
+    for (const j of L.plaques) {
+      const px = toX(j.at[0]), py = toY(j.at[2]), r = Math.max(1.5, Math.min(3.5, sc * 0.9));
+      g.beginPath(); g.moveTo(px, py - r); g.lineTo(px + r, py); g.lineTo(px, py + r); g.lineTo(px - r, py); g.closePath(); g.fill();
+    }
+    // the halls' names, close up (the big ones first; none that would run off its hall)
+    if (sc >= 1.1) {
+      for (const e of L.halls) {
+        const [x, y, ww, hh2] = R(e.r);
+        if (e.kind === 'throat' || ww < 48 || hh2 < 14) continue;
+        drawLabel(g, e.name.replace(/^The /, ''), x + ww / 2, y + hh2 / 2 + 4, { font: '11px Georgia, serif', color: '#b9f5cc' });
+      }
+    }
+    drawLabel(g, DECK_NAMES[deck] + ' - deck ' + deck, (x0 + x1) / 2, z0 - 8, { font: 'bold 12px Georgia, serif', color: '#c4ffd6' });
+    g.restore();
+  }
+
   _fitZoom() {
     const z = this.zoomEl, s = this.side;
     if (!z || this.disposed) return;
@@ -927,9 +1058,16 @@ export class MapWindow {
       this.game.ui.notify('system', 'Marker removed.');
     } else {
       const x = clamp(this.cx + (sx - r.width / 2) / this.scale, 0.5, size - 0.5), z = clamp(this.cz + (sy - r.height / 2) / this.scale, 0.5, size - 0.5);
-      this.game.marker = { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, y: null };
-      this.game.link.send({ t: 'map_marker', x: this.game.marker.x, z: this.game.marker.z });
-      this.game.ui.notify('system', 'Marker set: it shows in the world as a beacon, and on your compass. Right-click the map again to remove it.');
+      // a deck of a v2 hive shown and the place inside it: the marker goes on that deck (its height with it)
+      const P = this._deckP, deck = P ? this._deckOf(P) : 0;
+      const inside = P && x >= P.ext[0] && x <= P.ext[2] + 1 && z >= P.ext[1] && z <= P.ext[3] + 1;
+      const y = inside && deck >= 1 ? markerY(P, deck) : null;
+      this.game.marker = { x: Math.round(x * 10) / 10, z: Math.round(z * 10) / 10, y };
+      const msg = { t: 'map_marker', x: this.game.marker.x, z: this.game.marker.z };
+      if (y !== null) msg.y = y;
+      this.game.link.send(msg);
+      this.game.ui.notify('system', y !== null ? 'Marker set on ' + DECK_NAMES[deck] + ': it shows in the world as a beacon, and on your compass. Right-click the map again to remove it.'
+        : 'Marker set: it shows in the world as a beacon, and on your compass. Right-click the map again to remove it.');
     }
     this.onMarker();
   }
@@ -1232,6 +1370,8 @@ export class MapWindow {
     }
     g.imageSmoothingEnabled = true;
     drawGrid(g, w, hh, this.cx, this.cz, this.scale, size);
+    // a v2 hive's chosen deck over the land (its own try: a fault in a plan never stops the map)
+    try { this._drawDecks(g, toX, toY, w, hh); } catch (e) { this._deckP = null; if (this.deckEl) this.deckEl.classList.add('hidden'); }
     const eng = this._eng(), f = this.filter;
     const shown = { towns: 0, sites: 0, exps: 0, hives: 0, ufos: 0, of: 0 };
     if (mi) {
@@ -1328,8 +1468,24 @@ export class MapWindow {
     const w = this.canvas.clientWidth, hh = this.canvas.clientHeight;
     if (x < -40 || y < -40 || x > w + 40 || y > hh + 40) return;
     const pulse = 0.5 + 0.5 * Math.sin(now / 420);
+    // a marker on a deck of a v2 hive (its height below the hive's surface): which deck it is on - dimmed while another
+    // deck of that hive is shown
+    const dk = this._markerDeck(mk), shown = this._deckP && dk.P === this._deckP ? this._deckOf(this._deckP) : null;
+    if (dk.deck >= 1 && shown !== null && shown !== dk.deck) g.globalAlpha = 0.45;
     drawMarkerPin(g, x, y, pulse);
-    if (this.scale > 0.15 || (this.sel && this.sel.kind === 'marker')) drawLabel(g, 'Marker', x, y - 27, { font: '11px Georgia, serif', color: '#ffe2a8' });
+    if (this.scale > 0.15 || (this.sel && this.sel.kind === 'marker')) drawLabel(g, dk.deck >= 1 ? 'Marker - ' + DECK_NAMES[dk.deck] : 'Marker', x, y - 27, { font: '11px Georgia, serif', color: '#ffe2a8' });
+    g.globalAlpha = 1;
+  }
+  // the deck a marker is on: {P, deck} - a deck 1-3 of a v2 hive whose extent holds it, its height below that hive's surface
+  _markerDeck(mk) {
+    const plans = this.game.hollow && this.game.hollow.plans;
+    if (!mk || typeof mk.y !== 'number' || !isFinite(mk.y) || !plans) return { P: null, deck: 0 };
+    for (const P of plans.values()) {
+      if (mk.x < P.ext[0] || mk.x > P.ext[2] + 1 || mk.z < P.ext[1] || mk.z > P.ext[3] + 1) continue;
+      const d = deckAtY(P, mk.y + 0.5);
+      return { P, deck: d >= 1 ? d : 0 };
+    }
+    return { P: null, deck: 0 };
   }
 
   // the key's preview: the places (or roads, or rivers) of the kind under the mouse glow on the map
