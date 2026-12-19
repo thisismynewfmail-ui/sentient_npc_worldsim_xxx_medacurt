@@ -587,6 +587,7 @@ const THREE = await import('three');
 const P = await import('./person.mjs');
 const { setReg } = await import('./reg.mjs');
 const { DeviceVisuals, cocoonBands } = await import('./hollow/devices.mjs');
+const { Figure, parseLook, lookString } = await import('./hollow/standins.mjs');
 setReg({ clothes: /*CLOTHES*/{} });
 const out = {};
 try {
@@ -608,11 +609,12 @@ try {
     player: { pos: [0, Y, 0], dead: false }, link: { send() {} }, audio: null, on() { return () => {}; } };
   const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
   const people = [];
-  const place = (x, z, f, app, md, sg, sa, id) => {
+  const place = (x, z, f, app, md, sg, sa, id, lk) => {
     for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) chunkOf(x + dx, z + dz).ids[idx(x + dx, Y - 1, z + dz)] = 1;
     const c = chunkOf(x, z), i = idx(x, Y, z);
     c.ids[i] = 2; c.meta[i] = f;
-    c.tiles[String(i)] = { type: 'hdev', kind: 'cocoon', dev: 'h1:cocoon:' + (id || 'empty'), v: 1, f, occ: [app ? id : null], pw: 1, st: { grow: 0.7, cr: 7 }, cfg: {} };
+    c.tiles[String(i)] = { type: 'hdev', kind: 'cocoon', dev: 'h1:cocoon:' + (id || 'empty'), v: 1, f, occ: [app || lk ? id : null], pw: 1, st: { grow: 0.7, cr: 7 }, cfg: {} };
+    if (lk) c.tiles[String(i)].lk = [lk];
     if (!app) return null;
     const model = new P.HumanModel(app), obj = new THREE.Group();
     obj.add(model.group);
@@ -640,6 +642,14 @@ try {
     n++;
   }
   place(4, 64, 0, null);
+  // S: stand-ins (a tile's look and no live woman: the crowd draws her) of three heights, the slightest and the broadest build
+  const S = [];
+  [[150, -3], [167, 0], [192, 3], [150, 3], [192, -3]].forEach(([h, b], k) => {
+    const lk = lookString({ skin: 0xc9a27e, hair: 0x3a2a1a, hl: 3, top: 0x6b6458, sl: 2, bot: 0x4a4038, bk: 2, shoe: 0x2a2420, h, b, seed: 7 + k });
+    const x = 16 + 6 * k, z = 64, f = k % 4;
+    place(x, z, f, null, 'endure', 0, 0, 'cs' + k, lk);
+    S.push({ x, z, f, h, b, lk });
+  });
   const D = new DeviceVisuals(game, null);
   for (const c of chunks.values()) D.onChunk(c);
   const cam = new THREE.PerspectiveCamera(60, 1.5, 0.05, 500);
@@ -750,6 +760,43 @@ try {
     const half = m.B.chestW / 2 * s;
     for (let k = 0; k < cb.pos.length / 3; k++) { const x = cb.pos[k * 3], y = cb.pos[k * 3 + 1], z = cb.pos[k * 3 + 2]; if (y > chest.y && y < neck.y && Math.abs(x) < half && z < 0) across++; }
     r.across = across;
+    return r;
+  });
+  // S: the crowd's figure for each stand-in (standins.js's Figure, its look the tile's, posed in the cocoon at the seat as the
+  // crowd poses it): its boxes' surfaces against the bands
+  out.S = S.map((c) => {
+    const dev = D.devAt(c.x, Y, c.z), cb = cocoonBands(dev), r = { h: c.h, b: c.b, reach: cb ? cb.reach : null };
+    if (!cb) return r;
+    const F = new Figure();
+    F.reset(parseLook(c.lk, 'x'), 0);
+    F.world.makeTranslation(0, 0.0625, 0);
+    F.pose({ k: 'cocoon', m: 'endure', sg: 0, sa: 0, ey: 1, at: null, f: 0, s: 0, sp: NaN, kick: null, ka: -1 }, 0);
+    let start = 0;
+    const solids = cb.rings.map((R) => { const sg = bandSolid(cb.pos, start, R, cb.np); start += R * (cb.np + 1) * 3; return sg; });
+    const T = F.boxes, Q = new THREE.Vector3();
+    const C8 = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]];
+    const FACES = [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [3, 2, 6, 7], [0, 3, 7, 4], [1, 5, 6, 2]];
+    let inside = 0, deep = -1e9;
+    for (let k = 0; k < T.length / 7; k++) {
+      const M = F.J[T[k * 7]];
+      const P8 = C8.map((s8) => { Q.set(T[k * 7 + 1] + s8[0] * T[k * 7 + 4] / 2, T[k * 7 + 2] + s8[1] * T[k * 7 + 5] / 2, T[k * 7 + 3] + s8[2] * T[k * 7 + 6] / 2).applyMatrix4(M); return [Q.x, Q.y, Q.z]; });
+      for (const fc of FACES) for (const tri of [[P8[fc[0]], P8[fc[1]], P8[fc[2]]], [P8[fc[0]], P8[fc[2]], P8[fc[3]]]]) {
+        for (let b = 0; b < 4; b++) {
+          const [y0, y1] = cb.bands[b].slab, poly = clipY(tri, y0 - 0.01, y1 + 0.01);
+          for (let q = 1; q + 1 < poly.length; q++) {
+            const a = poly[0], bb = poly[q], cc = poly[q + 1];
+            const N = Math.max(1, Math.min(90, Math.ceil(Math.max(Math.hypot(bb[0] - a[0], bb[1] - a[1], bb[2] - a[2]), Math.hypot(cc[0] - a[0], cc[1] - a[1], cc[2] - a[2])) / 0.006)));
+            for (let i = 0; i <= N; i++) for (let j = 0; i + j <= N; j++) {
+              const p = [a[0] + (bb[0] - a[0]) * i / N + (cc[0] - a[0]) * j / N, a[1] + (bb[1] - a[1]) * i / N + (cc[1] - a[1]) * j / N, a[2] + (bb[2] - a[2]) * i / N + (cc[2] - a[2]) * j / N];
+              const d = depthIn(solids[b], p);
+              if (d > 0.001) inside++;
+              deep = Math.max(deep, d);
+            }
+          }
+        }
+      }
+    }
+    r.inside = inside; r.deep = +deep.toFixed(4);
     return r;
   });
   // B: her head against the cocoon's solid parts (its static body, the bands, the geodes) through two seconds of each mode
@@ -1132,6 +1179,11 @@ def cocoon_checks(res):
     check(len(B) >= 27 and not hd, "her head and face free: nothing of the cocoon (its static body, the bands, the geodes) inside her head in "
           "two seconds of every mode a cocoon captive shows, women of 1.50, 1.67 and 1.92 m (%d cases; %s; the deepest %.2f px)"
           % (len(B), hd[:4], max((c["deep"] for c in B), default=0)))
+    St = res.get("S") or []
+    check(len(St) == 5 and all(c["reach"] == 1 and c.get("inside") == 0 and c.get("deep", 0) < 0 for c in St),
+          "... and round a stand-in (a woman held out of the world, the crowd's figure from the tile's look: 1.50, 1.67, 1.92 m, the slightest "
+          "and the broadest build), its bands reach round the figure and never into its boxes (%s)"
+          % [(c["h"], c["b"], c["reach"], c.get("inside"), c.get("deep")) for c in St])
     E = res["empty"]
     check(E["reach"] == 0 and E["front"] >= 0.1 and E["crystals"] == 28, "empty, its bands lie drawn back into the tracks - no shell standing "
           "open, nothing of it in front of the place where she would stand (the bands' nearest point z %.3f m; reach %s); its geodes as "
