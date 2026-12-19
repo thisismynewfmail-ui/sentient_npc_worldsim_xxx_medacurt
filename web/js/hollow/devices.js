@@ -447,9 +447,16 @@ const CO_NOTCH = 1.06;          // the shell's top at its middle: open behind he
 const CO_TZ = 0.19;             // how deep an arm clamp leaves its tower
 const coSS = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 // the outline: as wide as her hips' tracks below, widening above the waist into the shoulder towers that frame her arms;
-// the notch between the towers wide enough for any woman's head turning (1.50-1.92 m, every mode)
+// the notch between the towers wide enough for any woman's head turning (1.50-1.92 m, every mode), the towers' tops
+// rounded down into it (a tall woman's head rolling in a panic sweeps its top corners outward: they keep clear of the
+// towers, hair and all)
 const coHalfW = (y) => 0.37 + 0.1 * coSS(0.85, 1.45, y);
-const coTop = (x) => { const a = Math.abs(x); return CO_NOTCH + (CO_TOP - CO_NOTCH) * coSS(0.25, 0.34, a) - 0.08 * coSS(0.41, 0.48, a); };
+const coTop = (x) => {
+  const a = Math.abs(x);
+  return CO_NOTCH + (CO_TOP - CO_NOTCH) * coSS(0.25, 0.35, a) - 0.18 * coSS(0.25, 0.3, a) * (1 - coSS(0.31, 0.43, a)) - 0.08 * coSS(0.41, 0.48, a);
+};
+// where a tower's inner wall stands at height y (the notch's half-width there)
+const coWallX = (y) => { let a = 0.25, b = 0.41; for (let i = 0; i < 24; i++) { const m = 0.5 * (a + b); if (coTop(m) < y) a = m; else b = m; } return b; };
 const coZin = (x, y) => CO_ZC + 0.04 * (1 - coSS(0, 0.36, y)) - (CO_ZC - CO_ZT) * Math.min(1, (x / 0.37) * (x / 0.37));
 const coZout = (x, y) => coZin(x, y) + CO_TH + 0.05 * (1 - Math.min(1, (x / 0.37) * (x / 0.37)));
 // the spine's path up the shell's back and on behind her head to the crest (a 1.92 m woman's head tipped back reaches
@@ -862,7 +869,7 @@ KIND.cocoon = {
       chitin.push(sweep(pts, (t) => 0.034 * (0.78 + 0.22 * Math.sin(Math.PI * t)), { profile: FLAT(0.32), up: [0, 1, 0], radial: hero ? 7 : 4, segs: hero ? 12 : 5, q }));
     };
     for (const y of [0.34, 0.64, 0.94]) rib(y, -coHalfW(y), coHalfW(y), true, true);
-    for (const y of [1.3, 1.62]) for (const s of [-1, 1]) { const w = coHalfW(y); rib(y, s < 0 ? -w : 0.3, s < 0 ? -0.3 : w, s < 0, s > 0); }
+    for (const y of [1.3, 1.62]) for (const s of [-1, 1]) { const w = coHalfW(y), x0 = coWallX(y) + 0.012; rib(y, s < 0 ? -w : x0, s < 0 ? -x0 : w, s < 0, s > 0); }
     // the tracks: a knuckled chitin conduit up each flank's front edge (the bands' roots in it), running on into the
     // tower's horn; a seam of the hive's light in the groove beside it
     for (const s of [-1, 1]) {
@@ -882,12 +889,15 @@ KIND.cocoon = {
           { radial: hero ? 5 : 3, segs: hero ? 4 : 2, cap: true, q }));
       }
     }
-    // the spine: a cartilage core in rings, vertebrae of bone along it, a ligament of sinew down their backs; knotted to the
-    // shell where it leaves it behind her neck, clamped where it rises free
+    // the spine: a cartilage core in rings, vertebrae of bone along it, a ligament of sinew down their backs; where it
+    // leaves the shell behind her neck a flat plate of bone welds it to the notch's floor and a clamp collars it (no
+    // round knob at its root: seen through the empty notch it must read as a joint, not a bulb), clamped again where it
+    // rises free
     cart.push(ribTube(CO_SPINE, (t) => 0.066 * (1 - 0.3 * t), { ribs: 7, ribAmp: 0.16, radial: hero ? 6 : 4, q }));
     bone.push(vertebralArch(CO_SPINE, { pitch: 0.22, vert: { r: 0.08 }, scale: (t) => 1.12 - 0.35 * t, back: [0, 0, 1], q: Math.min(q, 0.6) }));
     sinew.push(sweep(CO_SPINE.map((p) => [p[0], p[1], p[2] + 0.11]), 0.012, { radial: 4, segs: hero ? 10 : 4, cap: true, q }));
-    bone.push(boneKnot([0, CO_NOTCH + 0.03, 0.43], 0.09, { seed: 13, lobes: 6, sy: 0.7, sz: 0.8, q: q * 0.7 }));
+    bone.push(boneKnot([0, CO_NOTCH + 0.005, 0.4], 0.075, { seed: 13, lobes: 7, sx: 2.0, sy: 0.4, sz: 1.2, q: q * 0.7 }));
+    if (!far) bone.push(boneClamp(CO_SPINE, 0.53, 0.058, { q }));
     bone.push(boneClamp(CO_SPINE, 0.7, 0.048, { q }));
     if (hero) sinew.push(tendonWrap(CO_SPINE, 0.08, 0.2, 0.058, { turns: 3, q }));
     // the crest: the spine's end splayed into seven chitin spurs fanned above and behind her head, a web of cartilage

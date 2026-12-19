@@ -1175,10 +1175,12 @@ def cocoon_checks(res):
           "within her chest's width (%s)" % [(who(c), c["across"]) for c in A if c["across"]][:4])
     check(res["staticFront"] >= 0.08, "no shell round her: nothing of the cocoon's static body in front of her middle (every vertex of its back-shell, "
           "towers, spine, crest, tracks, roots and tendrils at z >= 0.08 m in its frame; the nearest %.3f m)" % res["staticFront"])
-    hd = [(c["h"], c["md"], c["inside"], c["deep"]) for c in B if c["inside"] or c["n"] < 1000]
+    # (not a vertex of it within her head's box at all - the towers' tops are rounded down into the notch so that a tall
+    # woman's head rolling in a panic sweeps clear of them; the nearest approach is printed, in px of her head)
+    hd = [(c["h"], c["md"], c["inside"], c["deep"]) for c in B if c["inside"] or c["deep"] >= 0 or c["n"] < 1000]
     check(len(B) >= 27 and not hd, "her head and face free: nothing of the cocoon (its static body, the bands, the geodes) inside her head in "
-          "two seconds of every mode a cocoon captive shows, women of 1.50, 1.67 and 1.92 m (%d cases; %s; the deepest %.2f px)"
-          % (len(B), hd[:4], max((c["deep"] for c in B), default=0)))
+          "two seconds of every mode a cocoon captive shows, women of 1.50, 1.67 and 1.92 m (%d cases; %s; at the nearest %.2f px clear of "
+          "her head's box)" % (len(B), hd[:4], -max((c["deep"] for c in B), default=0)))
     St = res.get("S") or []
     check(len(St) == 5 and all(c["reach"] == 1 and c.get("inside") == 0 and c.get("deep", 0) < 0 for c in St),
           "... and round a stand-in (a woman held out of the world, the crowd's figure from the tile's look: 1.50, 1.67, 1.92 m, the slightest "
