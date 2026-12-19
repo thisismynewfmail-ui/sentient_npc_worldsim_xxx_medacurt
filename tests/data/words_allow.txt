@@ -117,6 +117,14 @@ docs/factory-design/design/decisions.md | nudity | No nudity, no undressing:
 docs/factory-design/design/decisions.md | undressing | no undressing: the aliens
 docs/factory-design/design/decisions.md | intimate | gore. Intimate body parts
 docs/factory-design/design/decisions.md | sexualized | or otherwise sexualized.
+docs/factory-design/design/decisions.md | intimate | never her chest, abdomen, hips or any intimate part
+docs/factory-design/design/decisions.md | pregnancy | No pregnancy and no birth anywhere in the Hollow
+docs/factory-design/design/decisions.md | pregnant | the Hollow never takes a pregnant woman
+docs/factory-design/design/decisions.md | pregnant | (in the world body.pregnant, out of it
+docs/factory-design/design/decisions.md | pregnancy | pregnancy waits while its mother stands
+docs/factory-design/design/decisions.md | pregnant | An old save's pregnant captive is let go
+docs/factory-design/design/decisions.md | pregnancy | her pregnancy resumed where it stood
+docs/factory-design/design/decisions.md | pregnancy | refers to pregnancy, birth or offspring
 docs/factory-design/design/decisions.md | * | wets, nothing damp at any
 docs/factory-design/design/decisions.md | intimate | one intimate-part filter
 # docs/factory-design/design/economy_minds.md
