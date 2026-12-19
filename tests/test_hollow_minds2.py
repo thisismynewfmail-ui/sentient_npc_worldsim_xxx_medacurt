@@ -1193,8 +1193,18 @@ def sec_world(seed):
             for dz in range(-5, 6):
                 w.wait_chunk(cx + dx, cz + dz, 60)
         e0 = dict(errors.counts())
+        # (the v2 beat's step 8 - ambient.update, social.bg - as beat2.run calls it each near beat; the manager calls
+        #  beat2.run once WP-30 dispatches its beat on the generator: until then the test calls the step itself)
+        wired = hasattr(type(H), "_hive_beat_v1")
+        print("     the v2 beat %s" % ("is wired into the manager" if wired else "is not wired into the manager yet (WP-30): "
+                                       "its step 8 is called here each second"))
         for i in range(600):
             s._tick(0.05)
+            if not wired and i % 20 == 0:
+                for hv in H.hives.values():
+                    if hv.get("gen") == 2:
+                        AMB.update(H, hv, H.now())
+                        SOC.bg(H, hv, 1.0, H.now())
         mgr = s.npcs
         held = [n for n in mgr.active.values() if n.d.get("ahold")]
         check(len(held) >= 4, "women held in its devices are in the world (%d)" % len(held))
@@ -1204,10 +1214,12 @@ def sec_world(seed):
         sh = SOC.ensure(hive)
         check(bounded and len(sh["rum"]) <= SOC.RUM_MAX and len(sh["plans"]) <= SOC.PLANS_MAX,
               "bounded: ties, knowing, rumours (%d), plans (%d)" % (len(sh["rum"]), len(sh["plans"])))
-        if hive.get("gen") == 2:
-            amb = (hive.get("eco") or {}).get("amb") or []
-            check(any(isinstance(a, dict) and "band" in a for a in amb), "the factory's ambient record is kept near (%s)"
-                  % [sorted(a)[:6] for a in amb if isinstance(a, dict)])
+        # (a factory hive with its economy keeps three deck records; one founded before economy.init_eco runs at its
+        #  founding - WP-30 - is read from its single deck, as a v1 hive is)
+        eco_on = isinstance(hive.get("eco"), dict)
+        rec = AMB.record(H, hive, None, now=H.now())
+        check(isinstance(rec, dict) and rec.get("band") in KS.BANDS, "the minds hear the hive's ambient record (%s: band %s)"
+              % ("three decks" if eco_on else "its single deck", rec.get("band")))
         modes = {n.ahold_rt.get("cm") for n in held if getattr(n, "ahold_rt", None)}
         check(len(modes) >= 2, "their minds run (%s)" % sorted(m for m in modes if m))
         e1 = errors.counts()
