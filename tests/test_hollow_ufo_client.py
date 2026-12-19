@@ -16,7 +16,12 @@ hang on (web/js/chain.js), run in Node.js on the browser's own code with a stand
     strobe (every light within 0.56..1 of its brightness, at most 0.25 a frame);
   * the tethers come and go with the snapshots: a tow tether for every lead (none for someone on a collar's chain:
     game.js draws that), two feed tubes on a harvest frame, two crown cables to a loom and one to a dynamo's axle, ten
-    needles on a memory loom - hidden out of range and freed a few seconds later, freed when the snapshot drops them;
+    contact filaments resting on the hair on a memory loom (never a needle: audit D4) - hidden out of range and freed a
+    few seconds later, freed when the snapshot drops them;
+  * crown cables run to the socket a kind declares (KIND.crown through the hub: CLIENT 11.4's stair and galley, here
+    as kinds of the test's own): one cable from the crown to a socket that follows her stall along the rail, or her
+    bench along the keel; a crowned woman whose device has no socket gets none; the v1 loom's and dynamo's sockets are
+    where they always were; a woman the crowd draws far off (her model hidden) has her ropes hidden with it;
   * every effect runs without an error with and without a sound card (the fake card refuses what a browser refuses),
     and ends; a flash and the lash's arc never change by more than 0.25 a frame.
 
@@ -503,7 +508,10 @@ try {
 // ================================================================== the tethers
 try {
   const { Tethers } = await import('./js/hollow/tether.js');
-  const g = mockGame(true), hub = {};
+  // the hub tells the ropes the crown sockets of kinds it knows (KIND.crown): a stair whose socket hangs over each stall
+  // (it follows her along the rail: local x) and a galley whose socket sits on the keel by her bench (local z)
+  const SOCK = { stepmill: { at: [0, 2.1, -0.6], follow: 'x', n: 1, slack: 1.08 }, galley: { at: [0, 0.9, 0], follow: 'z', n: 1, slack: 1.08 } };
+  const g = mockGame(true), hub = { crownOf: (h) => (h && Object.prototype.hasOwnProperty.call(SOCK, h.k) ? SOCK[h.k] : null) };
   const T = new Tethers(g, hub);
   const E = g.entities.map;
   const add = (e) => { E.set(e.id, e); return e; };
@@ -517,12 +525,31 @@ try {
   const wheel = add(mockPerson('c7', 8.5, G, 8.5, 0, { crown: [1, 0], hold: { k: 'wheel', at: [8, G + 3, 8], f: 0 } }, g.scene));
   const memo = add(mockPerson('c8', -4.5, G + 0.2, 8.5, Math.PI, { hold: { k: 'memory', at: [-5, G, 8], f: 2 } }, g.scene));
   const noCrown = add(mockPerson('c9', 12.5, G + 0.625, 8.5, Math.PI, { hold: { k: 'loom', at: [12, G, 8], f: 2 } }, g.scene));
+  // the stair (anchor at x 16, facing +x: f 1) - she climbs in the stall 2 m along it; the galley (anchor 20, facing -z) -
+  // she rows on the bench 1.5 m aft; a crowned woman in a kind with no socket (no cable)
+  const stair = add(mockPerson('c10', 16.5, G, 10.5, -Math.PI / 2, { crown: [1, 0], hold: { k: 'stepmill', at: [16, G, 8], f: 1 } }, g.scene));
+  const rower = add(mockPerson('c11', 20.5, G + 0.46, 9.5, 0, { crown: [1, 0], hold: { k: 'galley', at: [20, G, 8], f: 0 } }, g.scene));
+  const noSock = add(mockPerson('c12', 24.5, G, 8.5, 0, { crown: [1, 0], hold: { k: 'zzunknown', at: [24, G, 8], f: 0 } }, g.scene));
   const frameLate = { k: 'frame', at: [0, G, 8], f: 2 };
   const names = () => { const n = {}; T.group.traverse((o) => { if (o.name && o !== T.group) n[o.name] = (n[o.name] || 0) + (o.visible ? 1 : 0); }); return n; };
   let bad = 0;
   const step = (n) => { for (let i = 0; i < n; i++) { tick(1 / 60); alien.pos[2] = Math.sin(NOW) * 0.2; for (const e of E.values()) { e.obj.position.set(...e.pos); e.dist = Math.hypot(e.pos[0] - g.camera.position.x, e.pos[2] - g.camera.position.z); } g.scene.updateMatrixWorld(true); T.update(1 / 60, g.camera); } };
   step(90);
   const first = { keys: [...T.items.keys()].sort(), names: names() };
+  // where the new kinds' cables end: the socket (the rope's first end) against the declared one, her crown (its last end)
+  const ends = (id) => { const it = T.items.get(id + ':crown'); if (!it || !it.chains.length) return null; const c = it.chains[0].p, n = c.length;
+    const c2 = it.chains[1] ? it.chains[1].p : null;
+    return { n: it.chains.length, sock: it.sock, a: [c[0], c[1], c[2]], b: [c[n - 3], c[n - 2], c[n - 1]], a2: c2 ? [c2[0], c2[1], c2[2]] : null }; };
+  // the v1 sockets kept by the refactor (CROWN_V1): the loom's two cables from the desk's socket 1 m along its facing, 0.95 m
+  // up, 5 cm either side; the dynamo's one cable up to the axle 0.5 m over its anchor, at her place along it
+  const crowns = { stair: ends('c10'), rower: ends('c11'), loom: ends('c6'), wheel: ends('c7') };
+  // drawn by the crowd far off (her model hidden for it: e._crowd), her ropes hide with her model; her model back, they are back
+  E.get('c5')._crowd = true; E.get('c6')._crowd = true;
+  step(2);
+  const crowdHid = names();
+  E.get('c5')._crowd = false; E.get('c6')._crowd = false;
+  step(2);
+  const crowdBack = names();
   for (const it of T.items.values()) for (const c of it.chains) if (!fin(c.p)) bad++;
   T.onFx({ kind: 'hollow_pulse', id: 'c6' });
   const flash = T.items.get('c6:crown') ? T.items.get('c6:crown').flash : null;
@@ -540,7 +567,8 @@ try {
   const back = [...T.items.keys()].includes('c5:feed');
   const groupKids = T.group.children.length;
   T.dispose();
-  out.tethers = { first, flash, later, gone, back, bad, groupKids, after: T.group.children.length, inScene: !!T.group.parent, items: T.items.size };
+  out.tethers = { first, flash, later, gone, back, bad, groupKids, after: T.group.children.length, inScene: !!T.group.parent, items: T.items.size, crowns, G,
+    crowdHid, crowdBack };
 } catch (e) { out.tethersError = String(e && e.stack || e); }
 
 // ================================================================== every effect, with and without sound
@@ -708,15 +736,38 @@ def main():
     else:
         T = res["tethers"]
         f = T["first"]
-        check(f["keys"] == ["c1:lead", "c2:lead", "c4:lead", "c5:feed", "c6:crown", "c7:crown", "c8:needles"],
-              "a rope for every lead (none for a collar's chain), frame, crowned worker and memory loom (none for a loom worker with no crown) (%s)" % f["keys"])
+        check(f["keys"] == ["c10:crown", "c11:crown", "c1:lead", "c2:lead", "c4:lead", "c5:feed", "c6:crown", "c7:crown", "c8:filaments"],
+              "a rope for every lead (none for a collar's chain), frame, crowned worker and memory loom (none for a loom worker with no crown, "
+              "none for a crowned woman whose device declares no socket) (%s)" % f["keys"])
         n = f["names"]
-        check(n.get("tow-tether") == 3 and n.get("feed-tube") == 2 and n.get("crown-cable") == 3 and n.get("memory-needle") == 10,
-              "three tow tethers, two feed tubes, two crown cables to the loom and one to the axle, ten needles (%s)" % n)
+        check(n.get("tow-tether") == 3 and n.get("feed-tube") == 2 and n.get("crown-cable") == 5 and n.get("memory-filament") == 10 and "memory-needle" not in n,
+              "three tow tethers, two feed tubes, two crown cables to the loom, one to the axle, one each to the stair's and the galley's "
+              "sockets, ten contact filaments on the memory loom and no needle (%s)" % n)
+        cw, g0 = T["crowns"], T["G"]
+        st, ro = cw.get("stair"), cw.get("rower")
+        # the stair (anchor 16,G,8 facing +x: local x runs along +z): the socket over her stall - at y G+2.1, 0.6 m in front
+        # of the anchor's middle (local z -0.6: x 17.1), and along the rail where her crown is (z = the crown's z, 2 m along);
+        # the galley (anchor 20,G,8 facing -z): the keel's socket at local x 0, y 0.9, and along the keel where her crown is
+        near = lambda p, q: p is not None and all(abs(a - b) < 0.005 for a, b in zip(p, q))
+        check(st is not None and st["n"] == 1 and near(st["sock"], [17.1, g0 + 2.1, st["b"][2]]) and abs(st["b"][2] - 10.5) < 0.05 and near(st["a"], st["sock"]),
+              "a crown cable to the stair's socket over her stall, read from the kind (KIND.crown: it follows her crown along the rail) (%s)" % st)
+        check(ro is not None and ro["n"] == 1 and near(ro["sock"], [20.5, g0 + 0.9, ro["b"][2]]) and abs(ro["b"][2] - 9.5) < 0.05 and near(ro["a"], ro["sock"]),
+              "a crown cable to the galley's socket on the keel by her bench (KIND.crown: it follows her crown along the keel) (%s)" % ro)
+        lo, wh = cw.get("loom"), cw.get("wheel")
+        check(lo is not None and lo["n"] == 2 and near(lo["sock"], [4.5, g0 + 0.95, 9.5]) and near(lo["a"], [4.45, g0 + 0.95, 9.5])
+              and near(lo["a2"], [4.55, g0 + 0.95, 9.5]),
+              "the v1 loom's two crown cables from the desk's socket (1 m along its facing, 0.95 m up, 5 cm either side), as before the "
+              "sockets came from the kinds (%s)" % lo)
+        check(wh is not None and wh["n"] == 1 and near(wh["sock"], [wh["b"][0], g0 + 3.5, 8.5]) and abs(wh["b"][0] - 8.5) < 0.05 and near(wh["a"], wh["sock"]),
+              "the v1 dynamo's one crown cable up to the axle (0.5 m over its anchor) at her place along it (%s)" % wh)
+        ch, cb = T["crowdHid"], T["crowdBack"]
+        check(not ch.get("feed-tube") and ch.get("crown-cable") == 3 and cb.get("feed-tube") == 2 and cb.get("crown-cable") == 5,
+              "while the crowd draws her far off (her model hidden for it) her feed tubes and crown cables hide with her model; her model back, "
+              "they are back (hidden %s; back %s)" % (ch, cb))
         check(T["bad"] == 0 and T["flash"] == 1, "every rope finite; a crown's pulse runs down its cables")
-        check("c1:lead" not in T["later"]["keys"] and "c5:feed" not in T["later"]["keys"] and "c8:needles" in T["later"]["keys"] and not T["later"]["names"].get("memory-needle"),
+        check("c1:lead" not in T["later"]["keys"] and "c5:feed" not in T["later"]["keys"] and "c8:filaments" in T["later"]["keys"] and not T["later"]["names"].get("memory-filament"),
               "a lead or a hold dropped from the snapshot frees its rope at once; out of range it is hidden (%s)" % T["later"])
-        check("c8:needles" not in T["gone"]["keys"] and T["back"], "and freed a few seconds later; a hold that comes back gets its rope again (%s)" % T["gone"])
+        check("c8:filaments" not in T["gone"]["keys"] and T["back"], "and freed a few seconds later; a hold that comes back gets its rope again (%s)" % T["gone"])
         check(T["after"] == 0 and not T["inScene"] and T["items"] == 0, "disposed: nothing left")
 
     # ---- the effects
