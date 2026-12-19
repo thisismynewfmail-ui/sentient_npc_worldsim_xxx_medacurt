@@ -10,18 +10,54 @@
 // registry and the people come from the server's own code (Python); browser errors are printed at the end.
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
-const { chromium } = createRequire(import.meta.url)('playwright');   // the preinstalled Playwright (found via NODE_PATH)
-
+const TOOL = 'hollow_devices_gallery';
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => {
   if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]);
   return a;
 }, []));
-const ROOT = path.dirname(path.dirname(new URL(import.meta.url).pathname));
-const out = path.resolve(args.out || '/tmp/claude-0/s/700943689241/scratchpad/shots/devices');
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// ---------------------------------------------------------------------------------------------- output paths (CLIENT 10.1)
+// Everything this tool writes goes outside the repository: its out dir, resolved against the working directory and through
+// any symlink, may not be the repository's root or under it - this checkout's, and for a worktree its main checkout's too
+// (every folder above holding a .git). One inside: exit 2 with a one-line reason, before anything is written. With no
+// --out it writes to os.tmpdir()/hollow_devices_gallery and says so; --dry-run prints the paths and stops.
+function realOf(p) {
+  let cur = path.resolve(p);
+  const rest = [];
+  for (;;) {
+    try { return path.join(fs.realpathSync(cur), ...rest); } catch (e) { /* not there yet: its nearest existing folder */ }
+    const up = path.dirname(cur);
+    if (up === cur) return path.resolve(p);
+    rest.unshift(path.basename(cur));
+    cur = up;
+  }
+}
+function repoRoots() {
+  const out = [realOf(ROOT)];
+  for (let d = path.dirname(out[0]); d !== path.dirname(d); d = path.dirname(d)) if (fs.existsSync(path.join(d, '.git'))) out.push(d);
+  return out;
+}
+function insideRepo(p) {
+  const r = realOf(p);
+  return repoRoots().find((R) => { const rel = path.relative(R, r); return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel)); }) || null;
+}
+function guardPaths(named) {
+  for (const [what, p] of named) {
+    const R = insideRepo(p);
+    if (R) { process.stderr.write(`${TOOL}: refused: the ${what} ${p} lies inside the repository (${R}); give a path outside it\n`); process.exit(2); }
+  }
+}
+const out = path.resolve(typeof args.out === 'string' ? args.out : path.join(os.tmpdir(), TOOL));
+guardPaths([['out dir', out]]);
+console.log('out: ' + out);
+if (args['dry-run']) process.exit(0);
 fs.mkdirSync(out, { recursive: true });
 const port = +(args.port || 8831);
 
@@ -42,7 +78,7 @@ except Exception as e:
 print(json.dumps({"blocks": B.client_registry(), "apps": apps}))
 `;
 function serverData() {
-  const r = spawnSync('python3', ['-c', PY], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20, env: Object.assign({}, process.env, { PYTHONDONTWRITEBYTECODE: '1' }) });
+  const r = spawnSync('python3', ['-B', '-c', PY], { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 << 20, env: Object.assign({}, process.env, { PYTHONDONTWRITEBYTECODE: '1' }) });
   if (r.status !== 0) throw new Error('python failed:\n' + r.stderr);
   if (r.stderr) process.stderr.write(r.stderr);
   return JSON.parse(r.stdout);
@@ -360,6 +396,7 @@ async function inPage({ data, only }) {
 }
 
 async function main() {
+  const { chromium } = createRequire(import.meta.url)('playwright');   // the preinstalled Playwright (found via NODE_PATH)
   const data = serverData();
   const srv = await serve();
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

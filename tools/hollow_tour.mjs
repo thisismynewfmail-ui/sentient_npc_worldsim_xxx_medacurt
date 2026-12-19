@@ -12,17 +12,55 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
 
-const { chromium } = createRequire(import.meta.url)('playwright');
-
+const TOOL = 'hollow_tour';
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, arr) => {
   if (v.startsWith('--')) a.push([v.slice(2), arr[i + 1] && !arr[i + 1].startsWith('--') ? arr[i + 1] : true]);
   return a;
 }, []));
-const ROOT = path.dirname(path.dirname(new URL(import.meta.url).pathname));
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+
+// ---------------------------------------------------------------------------------------------- output paths (CLIENT 10.1)
+// Everything this tool writes goes outside the repository: the world (--data, required) and the shots (--out, default
+// <data>/shots), resolved against the working directory and through any symlink, may not be the repository's root or under
+// it - this checkout's, and for a worktree its main checkout's too (every folder above holding a .git). One inside: exit 2
+// with a one-line reason, before anything is written. --dry-run prints the paths and stops.
+function realOf(p) {
+  let cur = path.resolve(p);
+  const rest = [];
+  for (;;) {
+    try { return path.join(fs.realpathSync(cur), ...rest); } catch (e) { /* not there yet: its nearest existing folder */ }
+    const up = path.dirname(cur);
+    if (up === cur) return path.resolve(p);
+    rest.unshift(path.basename(cur));
+    cur = up;
+  }
+}
+function repoRoots() {
+  const out = [realOf(ROOT)];
+  for (let d = path.dirname(out[0]); d !== path.dirname(d); d = path.dirname(d)) if (fs.existsSync(path.join(d, '.git'))) out.push(d);
+  return out;
+}
+function insideRepo(p) {
+  const r = realOf(p);
+  return repoRoots().find((R) => { const rel = path.relative(R, r); return rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel)); }) || null;
+}
+function guardPaths(named) {
+  for (const [what, p] of named) {
+    const R = insideRepo(p);
+    if (R) { process.stderr.write(`${TOOL}: refused: the ${what} ${p} lies inside the repository (${R}); give a path outside it\n`); process.exit(2); }
+  }
+}
+if (typeof args.data !== 'string') { process.stderr.write(`${TOOL}: refused: --data <dir> is required (the world is written there; outside the repository)\n`); process.exit(2); }
+const data = path.resolve(args.data);
+const out = path.resolve(typeof args.out === 'string' ? args.out : path.join(data, 'shots'));
+guardPaths([['data dir', data], ['out dir', out]]);
+console.log('data: ' + data);
+console.log('out: ' + out);
+if (args['dry-run']) process.exit(0);
+const { chromium } = createRequire(import.meta.url)('playwright');
 const port = +(args.port || 8792);
-const data = path.resolve(args.data || path.join(ROOT, '.hollow_tour'));
-const out = path.resolve(args.out || path.join(data, 'shots'));
 const W = +(args.width || 1280), H = +(args.height || 720);
 fs.mkdirSync(out, { recursive: true });
 const base = `http://127.0.0.1:${port}`;
@@ -42,7 +80,7 @@ function facing(p, f, back, up, pitch) {
 }
 
 async function main() {
-  const srv = spawn('python3', ['main.py', '--no-browser', '--port', String(port), '--data', data], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } });
+  const srv = spawn('python3', ['-B', 'main.py', '--no-browser', '--port', String(port), '--data', data], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PYTHONDONTWRITEBYTECODE: '1' } });
   let log = '';
   srv.stdout.on('data', (d) => { log += d; });
   srv.stderr.on('data', (d) => { log += d; });
