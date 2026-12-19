@@ -1,0 +1,738 @@
+"""The Hollow at work, the factory's landmarks and the people's walk in the browser (plan WP-26: CLIENT 7, 8.4, 11.1 #11-#12,
+11.3's chore checks; integration 2.4; audit 2 #5), run in Node.js on the browser's own modules (hollow/chores.js,
+person.js, hollow/index.js, hollow/fx.js, audio.js, hollow/poses.js) with a stand-in for the page:
+
+  * chores.js: the 17 styles of CLIENT 7.2, each with its cycle; integration 2.4's canonical jobs (ECONOMY 6.3's chores,
+    N-10's actions, the v1 jobs, the logistics' collect, haul and sort) each with a style of CHORE_STYLES; a row's 'tend'
+    (or no style, or junk) means the job's own style, an unknown job today's work; it imports nothing; chorePose makes
+    no typed array and next to nothing on the heap a call (CLIENT 0.2 #3);
+  * every style, for every caste (the Cantor tall and upright, the Drone squat and hunched): finite for 3 s at 30 fps;
+    the reaching styles bring the hand (or its tool's tip) within 0.35 m of the service point - both hands for the
+    two-handed ones, once a cycle for the cyclic ones (a lever's pull, a crank's turn, a stroke, a lift) - with the
+    caste's hunch added after as person.js does; the legs together (no sideways swing, both legs alike) unless it walks;
+    its prop in the right hand (a tool of the hive's on the grip, an item as setHeld has it; a lifted thing only from the
+    grasp to the setting down); its chore published (this.chore: the style, the cycle advancing at its rate);
+  * every service row of every registered kind (KIND.service): a style of CHORE_STYLES, a point, a prop; worked by the
+    right caste in front of it, finite and reaching;
+  * junk targets, styles and jobs never throw and stay finite; unknown jobs fall back - the hub's serviceTarget
+    (index.js) takes the kind's row, else its service._, else today's work at the device's middle; a chore whose device
+    no record knows (a gullet, a vault) works at its anchor;
+  * the called walk (audit 2 #5, CLIENT 4.6): shorter steps (x 0.7), the arms close to the sides and barely swinging,
+    the head bowed, the lids at 0.6; standing called, no fidget; a walk without the call unchanged;
+  * the long skirt (WP-19's measure, person.js's fix): on every seat of SEATS and standing, a long skirt's and a gown's
+    lowest point never below her soles' plane (0.5 cm) nor the floor;
+  * the landmarks (CLIENT 8.4, 11.1 #12): the Heart's beat and the Lung's breath of the nearest of several, at most two
+    graphs beside the devices' nearest three, louder nearer, halved a deck boundary, silent when the Heart stops or the
+    breath is held; walking away frees every node; dispose too;
+  * the effects (11.1 #12): every hollow_* of CLIENT 8.2 and junk variants run without an error with and without a sound
+    card (the full table, with the rings' light rule, is test_hollow_ufo_client.py's).
+
+    python tests/test_hollow_chores.py
+"""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+
+FAILS = []
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what)
+    if not ok:
+        FAILS.append(what)
+
+
+# integration 2.4's canonical tend.j names, ECONOMY 6.3's chores and the logistics' hands (WP-15)
+JOBS = ["put", "turn", "service", "unjam", "read", "round", "take", "water", "refill", "breathe", "restart", "call", "collect", "carry", "launch",
+        "spark", "cut", "tonic", "grow", "keep", "brine", "wake", "apply", "tools", "install", "meet", "free_capsule", "goods", "repair", "elute",
+        "regrow", "crack", "skin", "inspect", "study", "crown", "scrape", "resin", "bowl", "crank", "answer", "haul", "sort"]
+CASTES = ["cantor", "pilot", "seeker", "reaper", "keeper", "wright", "sentinel", "drone", "mask"]
+
+RUN_JS = r"""
+// the page: canvases that hold pixels (the skin and face painters write and read them back)
+class Ctx2D { constructor(c) { this.c = c; } getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+  createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; } putImageData() {} fillRect() {} drawImage() {} }
+class Canvas { constructor() { this.width = 1; this.height = 1; } getContext() { return this._g || (this._g = new Ctx2D(this)); } }
+globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
+globalThis.document = { createElement: () => new Canvas() };
+globalThis.window = { innerWidth: 1280, innerHeight: 720, addEventListener() {}, removeEventListener() {} };
+globalThis.Image = class { constructor() { this.complete = true; this.width = 16; this.height = 16; } };
+// counting typed arrays (from here on)
+const TA = { n: 0 };
+for (const name of ['Float32Array', 'Float64Array', 'Uint16Array', 'Uint32Array', 'Int32Array', 'Uint8Array']) {
+  const Base = globalThis[name];
+  globalThis[name] = class extends Base { constructor(...a) { super(...a); TA.n++; } };
+}
+const fs = await import('node:fs');
+const v8 = await import('node:v8');
+const IN = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const fails = [];
+console.warn = (...a) => { fails.push(a.map((x) => String(x && x.stack || x)).join(' ')); };
+console.error = console.warn;
+let NOW = 1000;
+Object.defineProperty(globalThis, 'performance', { value: { now: () => NOW * 1000 }, configurable: true, writable: true });
+const timers = [];
+globalThis.setTimeout = (fn, ms) => { const t = { fn, at: NOW + (ms || 0) / 1000, live: true }; timers.push(t); return t; };
+globalThis.clearTimeout = (t) => { if (t) t.live = false; };
+function tick(dt) { NOW += dt; for (const t of timers) if (t.live && t.at <= NOW) { t.live = false; t.fn(); } }
+const THREE = await import('three');
+const C = await import('./js/hollow/chores.js');
+const P = await import('./js/person.js');
+const PO = await import('./js/hollow/poses.js');
+const { setReg } = await import('./js/reg.js');
+setReg({ clothes: IN.clothes, items: {} });
+const out = {};
+const G = (name, fn) => { try { out[name] = fn(); } catch (e) { out[name] = { err: String(e && e.stack || e).slice(0, 2000) }; } };
+const fin = (v) => typeof v === 'number' && Number.isFinite(v);
+const man = { sex: 'm', age: 36, h: 1.82, w: 80, fat: 0.18, build: 0.3, skin: '#c99a76', eye: '#4a3020', hair: '#2a2018', hairstyle: { style: 'crew' },
+  face: { shoulders: 0.3 }, outfit: {}, seed: 4711, form: 'classic' };
+const alienApp = (caste, seed = 1234) => Object.assign({}, man, { hairstyle: { style: 'bald' }, outfit: {}, form: 'skinny', glow: '#5dff8a',
+  alien: { form: 'true', caste, rank: 2, hue: '#5dff8a', seed, variant: null } });
+const TIP = { wand: 0.33, hook: 0.3, scraper: 0.25 };
+const V = () => new THREE.Vector3();
+// the model's world: its joints' places as drawn (its group at the origin, facing -z)
+const jointsFinite = (m) => { m.group.updateMatrixWorld(true); const v = V(); for (const k in m.j) { m.j[k].getWorldPosition(v); if (![v.x, v.y, v.z].every(fin)) return false; } return true; };
+const curFinite = (m) => Object.values(m.cur).every((v) => typeof v !== 'number' || fin(v)) && fin(m.headPitch) && fin(m.headYaw);
+// the right hand's working end: its grip, or the tip of the long tool it holds (the tool runs down the grip's -y)
+function handR(m, out) { const tl = m.chore && m.chore.style !== 'pour' && m.chore.style !== 'lift' && m.chore.style !== 'carry' ? (TIP[m.toolKey] || 0) : 0;
+  return m.j.gripR.localToWorld(out.set(0, -tl / m.s, 0)); }
+function handL(m, out) { return m.j.gripL.getWorldPosition(out); }
+
+// ================================================================== A. chores.js alone
+G('unit', () => {
+  const R = {};
+  R.styles = C.CHORE_STYLES.slice();
+  R.reachIn = C.REACH_STYLES.every((s) => C.CHORE_STYLES.includes(s));
+  R.cycles = C.CHORE_STYLES.every((s) => fin(C.CHORE_CYCLE[s]) && C.CHORE_CYCLE[s] >= 0) && Object.keys(C.CHORE_CYCLE).every((s) => C.CHORE_STYLES.includes(s));
+  R.tools = C.CHORE_TOOLS.slice();
+  R.jobs = {};
+  for (const j of IN.jobs) R.jobs[j] = C.jobStyle(j);
+  R.jobsOwn = C.CHORE_JOBS.filter((j) => !C.CHORE_STYLES.includes(C.jobStyle(j)));
+  R.resolve = { row: C.resolveStyle('lever', 'cut'), tendRow: C.resolveStyle('tend', 'cut'), none: C.resolveStyle(null, 'collect'), junk: C.resolveStyle('nonsense', 'haul'),
+    unknownJob: C.resolveStyle(null, 'zzz'), tendUnknown: C.resolveStyle('tend', 'zzz'), proto: C.resolveStyle(null, '__proto__'), objJob: C.resolveStyle(7, {}) };
+  R.props = { cut: C.jobProp('cut'), inspect: C.jobProp('inspect'), haul: C.jobProp('haul'), crack: C.jobProp('crack'), nope: C.jobProp('nope') };
+  return R;
+});
+
+// ================================================================== B. nothing made a call (CLIENT 0.2 #3)
+G('alloc', () => {
+  const m = new P.HumanModel(alienApp('wright'));
+  const stand = { B: m.B, s: m.s, dims: m.dims, alien: m.alien, app: m.app, t: 3.3 };
+  const p = {}, o = {}, T = { style: 'crank', fwd: 0.55, up: 1.0, side: 0.1, prop: null }, s = { anim: 'work', tend: { k: 'x', j: 'turn', at: [0, 0, 0] }, speed: 0 };
+  const run = (n) => { for (let i = 0; i < n; i++) { stand.t += 1 / 30; p.chestX = 0.01; p.spineX = 0; C.chorePose(stand, p, s, T, 1 / 30, o); } };
+  run(8000);                                          // (warm: the solver's state made, the code optimised)
+  const ta0 = TA.n;
+  const per = [];
+  for (let r = 0; r < 8; r++) {
+    const a = v8.getHeapSpaceStatistics().find((x) => x.space_name === 'new_space').space_used_size;
+    run(200);
+    const b = v8.getHeapSpaceStatistics().find((x) => x.space_name === 'new_space').space_used_size;
+    if (b >= a) per.push((b - a) / 200);                // (a scavenge in between: that sample is skipped)
+  }
+  // every style once more, its first call made (the state on `out` is made once per unit, then kept)
+  const ta1 = TA.n;
+  for (const st of C.CHORE_STYLES) { T.style = st; run(40); }
+  return { typed: TA.n - ta0, typedStyles: TA.n - ta1, perCall: per.length ? Math.min(...per) : -1, samples: per.length };
+});
+
+// ================================================================== C. every style, every caste
+// the points the styles work (metres in the unit's frame: forward, up, to its right), as devices put them; reach_up's
+// at what the caste can reach (its shoulder plus most of its arm: a hook adds its length)
+const PTS = { tend: [0.55, 1.0, 0.0], valve: [0.5, 1.0, 0.05], lever: [0.5, 1.05, 0.15], thread: [0.45, 1.05, 0.0], low: [0.5, 0.18, 0.0], lift: [0.5, 0.85, 0.0],
+  carry: [0.5, 1.0, 0.0], tap: [0.5, 1.3, 0.1], probe: [0.8, 1.2, 0.1], crank: [0.55, 1.0, 0.2], scrape: [0.5, 1.4, 0.0], pour: [0.5, 1.0, 0.0], brace: [0.45, 1.2, 0.0],
+  guide: [0.5, 1.0, 0.25], read: [0.6, 1.4, 0.0], watch: [1.5, 1.2, 0.5] };
+const TWO = ['tend', 'valve', 'thread', 'reach_up', 'low', 'lift', 'pour', 'brace', 'read'];
+const CYCLIC = ['lever', 'crank', 'scrape', 'lift'];
+G('styles', () => {
+  const R = { rows: [], bad: [] };
+  for (const caste of IN.castes) {
+    for (const style of C.CHORE_STYLES) {
+      for (const variant of style === 'reach_up' ? ['hand', 'hook'] : ['own']) {
+        const m = new P.HumanModel(alienApp(caste));
+        const B = m.B, S = m.s;
+        const shoulder = (B.legLen + B.torsoH - 1.5) * S, arm = (B.upperArm + B.lowerArm - 2.8) * S;
+        let pt = PTS[style];
+        if (style === 'reach_up') pt = [0.35, shoulder + (variant === 'hook' ? 0.75 * arm + 0.22 : 0.75 * arm), 0.05];
+        const T = { style, fwd: pt[0], up: pt[1], side: pt[2], prop: variant === 'hook' ? 'hook' : null };
+        const s = { anim: 'work', tend: { k: 'x', j: null, at: [0, 0, 0] }, tendT: T, yaw: 0, speed: 0 };
+        const tgt = new THREE.Vector3(pt[2], pt[1], -pt[0]);
+        const hr = V(), hl = V();
+        let finite = true, worstR = 0, worstL = 0, bestR = 9, bestL = 9, legs = 0, hipZ = 0, kSeen = [], nSeen = new Set(), propSeen = new Set(), heldSeen = new Set();
+        const cyc = C.CHORE_CYCLE[style] || 0;
+        const cycBest = [];                          // the nearest the hand came in each whole cycle (the cyclic styles)
+        let cycleN = -1, cb = 9, whole = false;      // (a cycle counted only from its start to its end: none partial)
+        for (let i = 0; i < (CYCLIC.includes(style) ? 45 + 270 : 90 + 60); i++) {
+          m.update(1 / 30, s, { worldPos: V(), dist: 4 });
+          if (!curFinite(m)) finite = false;
+          if (i < 45) continue;                        // (the first 1.5 s: settling from standing)
+          if (i % 5 === 0 && !jointsFinite(m)) finite = false;
+          m.group.updateMatrixWorld(true);
+          handR(m, hr); handL(m, hl);
+          const dR = hr.distanceTo(tgt), dL = hl.distanceTo(tgt);
+          worstR = Math.max(worstR, dR); worstL = Math.max(worstL, dL); bestR = Math.min(bestR, dR); bestL = Math.min(bestL, dL);
+          const c = m.cur;
+          legs = Math.max(legs, Math.abs(c.hipLX - c.hipRX), Math.abs(c.knL - c.knR), Math.abs((c.anL || 0) - (c.anR || 0)));
+          hipZ = Math.max(hipZ, Math.abs(c.hipLZ || 0), Math.abs(c.hipRZ || 0));
+          if (m.chore) { kSeen.push(m.chore.k); nSeen.add(m.chore.n);
+            if (m.chore.n !== cycleN) { if (cycleN >= 0 && whole) cycBest.push(cb); whole = cycleN >= 0; cycleN = m.chore.n; cb = 9; }
+            cb = Math.min(cb, dR); }
+          propSeen.add(m.toolKey || '-'); heldSeen.add(m.heldKey || '-');
+        }
+        const reach = C.REACH_STYLES.includes(style);
+        const row = { caste, style, variant, finite, worstR: +worstR.toFixed(3), worstL: +worstL.toFixed(3), bestR: +bestR.toFixed(3), bestL: +bestL.toFixed(3),
+          legs: +legs.toFixed(3), hipZ: +hipZ.toFixed(3), chore: m.chore ? m.chore.style : null, props: [...propSeen], held: [...heldSeen], cycBest: cycBest.map((x) => +x.toFixed(3)),
+          cyc, nCycles: nSeen.size, kOk: kSeen.every((k) => k >= 0 && k < 1), reach, two: TWO.includes(style), cyclic: CYCLIC.includes(style), H: +m.dims.H.toFixed(2) };
+        R.rows.push(row);
+        m.dispose();
+      }
+    }
+  }
+  // the chore's cycle at its rate: k advances 1 / cycle a second (the device's reaction keeps time with it)
+  {
+    const m = new P.HumanModel(alienApp('wright'));
+    const s = { anim: 'work', tend: { k: 'x', j: 'unjam', at: [0, 0, 0] }, tendT: { style: null, fwd: 0.5, up: 1.0, side: 0, prop: null }, yaw: 0 };
+    m.update(1 / 30, s, { worldPos: V() });
+    const k0 = m.chore.k + m.chore.n, t0 = m.t;
+    for (let i = 0; i < 75; i++) m.update(1 / 30, s, { worldPos: V() });
+    R.rate = { style: m.chore.style, cycles: +(m.chore.k + m.chore.n - k0).toFixed(4), want: +((m.t - t0) / C.CHORE_CYCLE.lever).toFixed(4) };
+    // not at work: no chore published, nothing of it in the hand
+    m.update(1 / 30, { anim: 'idle', yaw: 0 }, { worldPos: V() });
+    R.after = { chore: m.chore, tool: m.toolKey, held: m.heldKey };
+    m.dispose();
+  }
+  // on the move (a crate carried): the gait's legs, the hands still before the chest
+  {
+    const m = new P.HumanModel(alienApp('drone'));
+    const s = { anim: 'work', speed: 1.2, tend: { k: 'gullet', j: 'haul', at: [0, 0, 0] }, tendT: { style: null, fwd: 0.6, up: 0.9, side: 0, prop: null }, yaw: 0 };
+    let swing = 0;
+    for (let i = 0; i < 90; i++) { m.update(1 / 30, s, { worldPos: V() }); if (i > 30) swing = Math.max(swing, Math.abs(m.cur.hipLX - m.cur.hipRX)); }
+    R.walk = { style: m.chore && m.chore.style, swing: +swing.toFixed(3), tool: m.toolKey };
+    m.dispose();
+  }
+  return R;
+});
+
+// ================================================================== C2. the props: a tool on the grip, an item as held; the tool's geometry shared
+G('props', () => {
+  const R = {};
+  const m = new P.HumanModel(alienApp('wright'));
+  const s = (st, prop, j = null) => ({ anim: 'work', tend: { k: 'x', j, at: [0, 0, 0] }, tendT: { style: st, fwd: 0.5, up: 1.1, side: 0, prop }, yaw: 0 });
+  const run = (st, n = 30) => { for (let i = 0; i < n; i++) m.update(1 / 30, st, { worldPos: V() }); };
+  run(s('probe', null)); R.probe = { tool: m.toolKey, mesh: !!m.j.gripR.getObjectByName('tool_wand'), held: m.heldKey };
+  const geo = m.toolMesh.children[0].geometry; let freed = 0; geo.addEventListener('dispose', () => freed++);
+  run(s('reach_up', 'hook')); R.hook = { tool: m.toolKey, wandGone: !m.j.gripR.getObjectByName('tool_wand'), mesh: !!m.j.gripR.getObjectByName('tool_hook') };
+  run(s('tap', 'design_slate')); R.item = { tool: m.toolKey, held: m.heldKey };
+  run(s(null, null, 'haul')); R.haul = { tool: m.toolKey, style: m.chore.style };
+  run(s('scrape', null)); R.scrape = { tool: m.toolKey };
+  run(s('pour', null)); R.pour = { tool: m.toolKey };
+  // a lift: the thing in the hands only from the grasp to the setting down
+  const shown = new Set(), hidden = new Set();
+  for (let i = 0; i < 200; i++) { m.update(1 / 30, s('lift', 'haem_flask'), { worldPos: V() }); (m.heldKey === 'haem_flask' ? shown : hidden).add(Math.round(m.chore.k * 20) / 20); }
+  R.lift = { shownAt: [...shown].sort((a, b) => a - b), hiddenAt: [...hidden].sort((a, b) => a - b) };
+  // what the snapshot holds shows when the chore names no prop; nothing while held in a device
+  run({ anim: 'work', held: 'bread', tend: { k: 'x', j: 'zzz', at: [0, 0, 0] }, tendT: { style: null, fwd: 0.5, up: 1, side: 0, prop: null }, yaw: 0 });
+  R.snapHeld = { held: m.heldKey, tool: m.toolKey };
+  m.dispose();
+  R.sharedKept = freed === 0 && geo.userData.shared === true;
+  return R;
+});
+
+// ================================================================== D. junk never throws, stays finite
+G('junk', () => {
+  const R = { thrown: [], nonfinite: [] };
+  const Ts = [null, undefined, 7, 'x', {}, { style: 'valve' }, { style: 'nope', fwd: NaN, up: Infinity, side: -Infinity }, { style: 'lift', fwd: 1e9, up: -1e9, side: 1e9, prop: 7 },
+    { style: '__proto__', fwd: '0.5', up: '1', side: null, prop: {} }, { style: 'reach_up', fwd: 0, up: 0, side: 0 }, { style: 'low', fwd: -3, up: 5, side: 0.2, prop: 'hook' },
+    { style: ['tap'], fwd: 0.5, up: 1, side: 0, prop: 'wand' }];
+  const tends = [null, 7, { k: 3, j: 7, at: 'x' }, { k: 'x', j: '__proto__', at: [NaN, 0, 0] }, { j: 'haul', at: [1e12, 1e12, 1e12] }, { j: 'cut' }];
+  for (const caste of ['wright', 'drone', 'cantor']) {
+    const m = new P.HumanModel(alienApp(caste));
+    for (const T of Ts) for (const td of tends) {
+      try {
+        for (let i = 0; i < 6; i++) m.update(1 / 30, { anim: 'work', tend: td, tendT: T, yaw: i * 0.7, speed: i === 3 ? 2 : 0 }, { worldPos: V() });
+        if (!curFinite(m) || !jointsFinite(m)) R.nonfinite.push([caste, JSON.stringify(T), JSON.stringify(td)]);
+      } catch (e) { R.thrown.push([caste, String(T && T.style), String(e).slice(0, 200)]); }
+    }
+    // chorePose called alone with junk models and states
+    for (const mm of [null, {}, { B: null }, { B: m.B, s: NaN, dims: null, alien: 'x', app: null, t: NaN }]) {
+      try { C.chorePose(mm, {}, null, null, NaN, {}); C.chorePose(mm, null, {}, {}, 0, null); } catch (e) { R.thrown.push(['chorePose', String(e).slice(0, 200)]); }
+    }
+    m.dispose();
+  }
+  return R;
+});
+
+// ================================================================== E. the registered kinds' service tables
+const DV = await import('./js/hollow/devices.js');
+G('kinds', () => {
+  const R = { kinds: 0, rows: 0, bad: [], reach: [] };
+  const list = typeof DV.DEVICE_KINDS === 'object' && DV.DEVICE_KINDS ? (Array.isArray(DV.DEVICE_KINDS) ? DV.DEVICE_KINDS : Object.keys(DV.DEVICE_KINDS)) : [];
+  for (const k of list) {
+    const K = DV.kindDef ? DV.kindDef(k) : null;
+    if (!K || !K.service || typeof K.service !== 'object') continue;
+    R.kinds++;
+    for (const j of Object.keys(K.service)) {
+      const row = K.service[j];
+      R.rows++;
+      const okRow = Array.isArray(row) && (typeof row[0] === 'string') && Array.isArray(row[1]) && row[1].length >= 3 && row[1].every(fin) && (row[2] === undefined || row[2] === null || typeof row[2] === 'string');
+      if (!okRow || !C.CHORE_STYLES.includes(row[0])) { R.bad.push([k, j, JSON.stringify(row)]); continue; }
+      // worked in front of it by a Wright (the row's point 0.45 m ahead of its feet, at the row's height)
+      const m = new P.HumanModel(alienApp('wright'));
+      const T = { style: row[0], fwd: 0.45, up: row[1][1], side: 0, prop: row[2] || null };
+      const s = { anim: 'work', tend: { k, j, at: [0, 0, 0] }, tendT: T, yaw: 0 };
+      const tgt = new THREE.Vector3(0, row[1][1], -0.45), hr = V();
+      let best = 9, ok = true;
+      for (let i = 0; i < 120; i++) { m.update(1 / 30, s, { worldPos: V() }); if (!curFinite(m)) ok = false; if (i > 45) { m.group.updateMatrixWorld(true); best = Math.min(best, handR(m, hr).distanceTo(tgt)); } }
+      R.reach.push([k, j, row[0], +best.toFixed(3), ok]);
+      m.dispose();
+    }
+  }
+  return R;
+});
+
+// ================================================================== F. unknown jobs fall back (the hub's serviceTarget, index.js)
+const HUB = await import('./js/hollow/index.js');
+G('fallback', () => {
+  const R = {};
+  const devs = new Map();
+  const dev = { key: '10,60,10', kind: 'zz_kind', pos: [10, 60, 10], f: 0, mid: new THREE.Vector3(10.5, 61.2, 10.5) };
+  devs.set(dev.key, dev);
+  const defs = { zz_kind: { service: { pull: ['lever', [0.3, 1.1, -0.6]], _: ['tap', [0, 1.3, -0.5], 'design_slate'] } }, zz_bare: { service: { pull: ['lever', [0, 1, 0]] } } };
+  const hub = Object.create(HUB.Hollow.prototype);
+  Object.assign(hub, { game: {}, _errs: new Set(), devices: { devs, devAt: (x, y, z) => devs.get(x + ',' + y + ',' + z) || null }, _sv: new THREE.Vector3() });
+  hub.kindDef = (k) => defs[k] || null;
+  const e = { pos: [10.5, 60, 11.6], obj: { rotation: { y: 0 } } };
+  const st = (j, k = 'zz_kind') => { const o = {}; const r = hub.serviceTarget({ k, j, at: dev.pos }, e, o); return r ? { style: r.style, prop: r.prop, fwd: +r.fwd.toFixed(3), up: +r.up.toFixed(3), side: +r.side.toFixed(3) } : null; };
+  R.row = st('pull'); R.unknown = st('zzz'); R.proto = st('__proto__');
+  dev.kind = 'zz_bare'; R.noDefault = st('zzz', 'zz_bare');
+  R.noDevice = (() => { const o = {}; return hub.serviceTarget({ k: 'zz_kind', j: 'pull', at: [99, 60, 99] }, e, o); })();
+  // the styles person.js then works: the row's, the default's, the job's own for a row that names none, today's work
+  R.resolved = { row: C.resolveStyle(R.row && R.row.style, 'pull'), unknown: C.resolveStyle(R.unknown && R.unknown.style, 'zzz'),
+    noDefault: C.resolveStyle(R.noDefault && R.noDefault.style, 'zzz'), noDefaultJob: C.resolveStyle(R.noDefault && R.noDefault.style, 'collect') };
+  // a chore no device answers for (a gullet, a vault: s.tend alone): the hands go to its anchor's middle
+  const m = new P.HumanModel(alienApp('drone'));
+  const wp = new THREE.Vector3(4.5, 60, 5.4);
+  const at = [4, 60, 4];                                   // (the anchor cell's middle 0.9 m ahead of its feet, 0.5 m up - a gullet's mouth)
+  const s = { anim: 'work', tend: { k: 'gullet', j: 'sort', at }, yaw: 0 };
+  let best = 9; const hr = V(), tgt = new THREE.Vector3(0, 0.5, -0.9);
+  for (let i = 0; i < 150; i++) { m.update(1 / 30, s, { worldPos: wp }); if (i > 45) { m.group.updateMatrixWorld(true); best = Math.min(best, handR(m, hr).distanceTo(tgt)); } }
+  R.anchor = { style: m.chore && m.chore.style, best: +best.toFixed(3), finite: curFinite(m) };
+  // without a tend at all: today's generic work, no chore
+  const m2 = new P.HumanModel(alienApp('wright'));
+  for (let i = 0; i < 20; i++) m2.update(1 / 30, { anim: 'work', yaw: 0 }, { worldPos: V() });
+  R.plain = { chore: m2.chore, hipLX: +m2.cur.hipLX.toFixed(3), hipRX: +m2.cur.hipRX.toFixed(3) };
+  m.dispose(); m2.dispose();
+  return R;
+});
+
+// ================================================================== G. the called walk (audit 2 #5)
+G('called', () => {
+  const woman = { sex: 'f', age: 28, h: 1.67, w: 60, fat: 0.24, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' }, face: { hips: 0.4 }, outfit: {}, seed: 909, form: 'slim' };
+  const walk = (called, speed = 0.8, secs = 4) => {
+    const m = new P.HumanModel(woman);
+    let opens = [];
+    const fu = m.face.update.bind(m.face);
+    m.face.update = (o) => { opens.push(o.open); return fu(o); };
+    let swing = 0, shZ = 0, ph0 = 0, ph1 = 0, el = 0;
+    for (let i = 0; i < secs * 30; i++) {
+      if (i === 60) ph0 = m.phase;
+      m.update(1 / 30, { anim: speed > 0 ? 'walk' : 'idle', speed, called: called ? 1 : 0, yaw: 0 }, { worldPos: V(), dist: 4 });
+      if (i >= 60) { swing = Math.max(swing, Math.abs(m.cur.hipLX - m.cur.hipRX)); shZ = Math.max(shZ, Math.abs(m.cur.shLZ), Math.abs(m.cur.shRZ)); el = Math.max(el, m.cur.elL, m.cur.elR); }
+    }
+    ph1 = m.phase;
+    const lids = Math.max(...opens.slice(-20));
+    const r = { swing: +swing.toFixed(3), shZ: +shZ.toFixed(3), el: +el.toFixed(3), cadence: +((ph1 - ph0) / (secs * 30 - 60) * 30).toFixed(3), pitch: +m.headPitch.toFixed(3), lids: +lids.toFixed(3),
+      finite: curFinite(m) };
+    m.dispose();
+    return r;
+  };
+  const R = { plain: walk(false), called: walk(true), stillPlain: walk(false, 0), stillCalled: walk(true, 0) };
+  // standing called: no fidget (her pose holds still: the joints' targets settle)
+  const m = new P.HumanModel(woman);
+  let drift = 0;
+  for (let i = 0; i < 600; i++) {
+    m.update(1 / 30, { anim: 'idle', called: 1, yaw: 0 }, { worldPos: V() });
+    if (i > 120) drift = Math.max(drift, Math.abs(m.cur.shRX - 0.03), Math.abs(m.cur.elR - 0.3) > 0.4 ? 1 : 0);
+  }
+  R.stillDrift = +drift.toFixed(3);
+  m.dispose();
+  return R;
+});
+
+// ================================================================== H. the long skirt on every seat
+G('skirt', () => {
+  const outfit = (bottom, top) => ({ outer_bottom: bottom ? { k: 'cloth:' + bottom, col: '#5a3a6a', col2: '#2a2a3a', pat: 'solid', n: 1, q: 2, slot: 'outer_bottom', seed: 77 } : undefined,
+    outer_top: { k: 'cloth:' + (top || 'frilly_blouse'), col: '#d8d0c0', col2: '#2a2a3a', pat: 'solid', n: 1, q: 2, slot: 'outer_top', seed: 78 },
+    feet_outer: { k: 'cloth:ankle_boots', col: '#2a2420', n: 1, q: 2, slot: 'feet_outer', seed: 79 } });
+  const woman = (h, bottom, top) => ({ sex: 'f', age: 30, h, w: 60, fat: 0.22, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'bob' }, face: {}, outfit: outfit(bottom, top), seed: 515, form: 'slim' });
+  const seats = Object.keys(PO.SEATS).filter((k) => !PO.SEATS[k].lying);
+  let SEAT_H = 0.46;
+  PO.registerPose('zz_wp26_seat', { pose(p, o, X) { PO.seatLow(p, X.B, o, X.px, SEAT_H); PO.arms(p, 0.1, 0.3); o.look = false; } });
+  const lowest = (m) => { m.group.updateMatrixWorld(true); let lo = Infinity; const v = V();
+    for (const sk of m.skirts) { const a = sk.geo.attributes.position; for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(sk.mesh.matrixWorld); lo = Math.min(lo, v.y); } }
+    return m.skirts.length ? lo : null; };
+  const R = { rows: [], seats };
+  for (const [bottom, top] of [['long_skirt', null], ['elder_skirt', null], [null, 'gown'], [null, 'robe'], ['mini_skirt', null]]) {
+    for (const h of [1.5, 1.67, 1.85]) {
+      for (const where of seats.concat(['stand', 'walk'])) {
+        const m = new P.HumanModel(woman(h, bottom, top));
+        const hold = seats.includes(where) ? { k: 'zz_wp26_seat', m: 'endure', sg: 0, sa: 0, ey: 1 } : null;
+        if (hold) SEAT_H = PO.SEATS[where].h;
+        for (let i = 0; i < 60; i++) {
+          m.update(1 / 30, hold ? { anim: 'idle', pose: 'hold', hold } : { anim: where === 'walk' ? 'walk' : 'idle', speed: where === 'walk' ? 1.4 : 0 }, { worldPos: V() });
+          if (hold) m.holdPlace(hold, 1 / 30);
+        }
+        const lo = lowest(m);
+        const v = V(), ank = Math.min(m.j.ankleL.getWorldPosition(v).y, m.j.ankleR.getWorldPosition(v).y);
+        R.rows.push({ cloth: bottom || top, h, where, skirts: m.skirts.length, lo: lo === null ? null : +lo.toFixed(4), ank: +ank.toFixed(4) });
+        m.dispose();
+      }
+    }
+  }
+  return R;
+});
+
+// ================================================================== I. the landmarks (CLIENT 8.4, 11.1 #12)
+function fakeCard() {
+  const made = { nodes: 0, connected: 0, disconnected: 0, live: new Set() };
+  const bad = (v) => { if (!Number.isFinite(v)) throw new TypeError('non-finite audio value'); };
+  const param = (v = 0) => ({ _v: v, get value() { return this._v; }, set value(x) { bad(x); this._v = x; },
+    setValueAtTime(x, t) { bad(x); bad(t); return this; }, linearRampToValueAtTime(x, t) { bad(x); bad(t); return this; },
+    exponentialRampToValueAtTime(x, t) { bad(x); bad(t); if (x <= 0) throw new RangeError('exponential ramp to ' + x); return this; },
+    setTargetAtTime(x, t, c) { bad(x); bad(t); bad(c); this._v = x; return this; }, cancelScheduledValues() { return this; } });
+  const node = (extra) => { made.nodes++; const n = Object.assign({ connect() { made.connected++; made.live.add(n); }, disconnect() { made.disconnected++; made.live.delete(n); } }, extra); return n; };
+  return { currentTime: 0, sampleRate: 44100, state: 'running', made,
+    createGain: () => node({ gain: param(1) }),
+    createOscillator: () => node({ type: 'sine', frequency: param(440), detune: param(0), start(t = 0) { bad(t); }, stop(t = 0) { bad(t); } }),
+    createBiquadFilter: () => node({ type: 'lowpass', frequency: param(350), Q: param(1), gain: param(0) }),
+    createBufferSource: () => node({ buffer: null, loop: false, playbackRate: param(1), start(t = 0, o = 0) { bad(t); bad(o); }, stop(t = 0) { bad(t); } }),
+    createBuffer: (c, n, r) => ({ getChannelData: () => new Float32Array(n) }), resume() {} };
+}
+const { Audio } = await import('./js/audio.js');
+const { HollowFx } = await import('./js/hollow/fx.js');
+G('landmarks', () => {
+  const au = new Audio({});
+  au.ctx = fakeCard(); au.master = au.ctx.createGain(); au.noise = au.ctx.createBuffer(1, 10, 44100);
+  const beats = [], breaths = [];
+  const beat0 = au.hollowBeat.bind(au), breath0 = au.hollowBreath.bind(au);
+  au.hollowBeat = (g, k) => { beats.push([NOW, g, k]); return beat0(g, k); };
+  au.hollowBreath = (g) => { const h = breath0(g); if (h) { breaths.push(h); const set = h.set, stop = h.stop; h.lastG = 0; h._stopped = false;
+    h.set = (gg, ph) => { h.lastG = gg; return set(gg, ph); }; h.stop = () => { h._stopped = true; return stop(); }; } return h; };
+  const breathNodesLive = () => breaths.reduce((n, h) => n + h.nodes.filter((x) => au.ctx.made.live.has(x)).length, 0);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1.6, 0.05, 1200);
+  const devs = new Map();
+  const rec = (key, kind, pos, st) => { const d = { key, kind, pos, st, pw: 1, v: 1, vis: null, mid: new THREE.Vector3(pos[0] + 0.5, pos[1] + 0.5, pos[2] + 0.5) }; devs.set(key, d); return d; };
+  // three Hearts and two Lungs of different hives at different distances, and other kinds about (never landmarks)
+  const H1 = rec('h1', 'inmost', [30, 40, 0], { bpm: 72, fl: 0.5 }), H2 = rec('h2', 'inmost', [0, 40, 60], { bpm: 120 }), H3 = rec('h3', 'inmost', [150, 40, 0], { bpm: 50 });
+  const L1 = rec('l1', 'lung', [0, 40, 20], { ph: 0.2, per: 8 }), L2 = rec('l2', 'lung', [-90, 40, 0], { ph: 0.6, per: 10 });
+  rec('o1', 'frame', [2, 40, 2], {}); rec('o2', 'carillon', [3, 40, 3], { call: 1 });
+  const hub = { devices: { devs } };
+  const g = { scene, camera, audio: au, admin: null, env: { daylight: 1 } };
+  const F = new HollowFx(g, hub);
+  const R = {};
+  const step = (secs, fn) => { for (let i = 0; i < secs * 60; i++) { tick(1 / 60); au.ctx.currentTime += 1 / 60; if (fn) fn(i); camera.updateMatrixWorld(); F.update(1 / 60, camera); } };
+  camera.position.set(0, 40.5, 0);
+  step(10);
+  const near = beats.filter((b) => b[0] > NOW - 9);
+  R.near = { beats: near.length, gain: near.length ? +near[near.length - 1][1].toFixed(4) : 0, graphs: breaths.length, breathG: breaths.length ? +breaths[0].lastG.toFixed(4) : 0,
+    heart: F.lm.heart && F.lm.heart.key, lung: F.lm.lung && F.lm.lung.key };
+  // two deck boundaries between: halved twice
+  hub.deckSteps = () => 2;
+  const b0 = beats.length;
+  step(4);
+  R.decks = { gain: beats.length > b0 ? +beats[beats.length - 1][1].toFixed(4) : 0, breathG: breaths.length ? +breaths[breaths.length - 1].lastG.toFixed(4) : 0 };
+  delete hub.deckSteps;
+  // the Heart stopped (its tile) - silence; the breath held - its graph let go
+  H1.st = { bpm: 72, stop: 1 }; H2.st = { bpm: 120, stop: 1 }; H3.st = { bpm: 50, stop: 1 };
+  L1.st = { ph: 0.2, per: 8, still: 1 }; L2.st = { ph: 0.6, per: 10, still: 1 };
+  const b1 = beats.length;
+  step(5);
+  R.stopped = { beats: beats.length - b1, breathLive: breaths.filter((h) => h.lastG > 0 && !h._stopped).length };
+  // started again; then a hollow_heart 'stop' effect: silent at once (before the tile says so)
+  H1.st = { bpm: 72 }; L1.st = { ph: 0.4, per: 8 }; L1.v = 2;
+  step(3);
+  const b2 = beats.length;
+  F.onFx({ kind: 'hollow_heart', pos: [30.5, 40.5, 0.5], what: 'stop' });
+  step(1.2);
+  R.fxStop = { beatsAfter: beats.length - b2 };
+  step(3);
+  R.restarted = { beats: beats.length - b2 };
+  // walking away: past 220 m nothing is heard and every node of the breath is let go
+  camera.position.set(0, 40.5, 600);
+  step(3);
+  R.away = { heart: F.lm.heart, lung: F.lm.lung, breath: !!F.lm.breath, liveNodes: breathNodesLive(), graphs: breaths.length, stopped: breaths.filter((h) => h._stopped).length };
+  // back, then disposed: the graph freed
+  camera.position.set(0, 40.5, 0);
+  step(2);
+  const hadBreath = !!F.lm.breath;
+  F.dispose();
+  step(1.5);
+  R.disposed = { hadBreath, breath: !!F.lm.breath, liveNodes: breathNodesLive() };
+  // no sound card: no graph, no beat, no error
+  const g2 = { scene, camera, audio: new Audio({}), admin: null, env: { daylight: 1 } };
+  const F2 = new HollowFx(g2, hub);
+  for (let i = 0; i < 120; i++) { tick(1 / 60); F2.update(1 / 60, camera); }
+  R.quiet = { breath: !!F2.lm.breath };
+  F2.dispose();
+  return R;
+});
+
+// ================================================================== J. every effect of CLIENT 8.2 and junk, with and without a card
+G('effects', () => {
+  const R = { errors: [] };
+  const KINDS = ['hollow_arc', 'hollow_peal', 'hollow_haze', 'hollow_startle', 'hollow_capsule', 'hollow_bobbin', 'hollow_flask', 'hollow_heart', 'hollow_strike', 'hollow_scream',
+    'hollow_seen', 'hollow_missing', 'hollow_vent', 'hollow_jam', 'hollow_grow', 'hollow_overload', 'hollow_hold_noise'];
+  const junkF = [{}, { pos: null }, { pos: [NaN, 0, 0] }, { pos: 'x', k: 7, what: {}, seq: 'abc', a: null, noise: 'x', id: {}, from: [], to: 3, dur: -1 }, { pos: [0, 60, 0], seq: [NaN, 1e9] },
+    { pos: [1e9, 1e9, 1e9] }];
+  for (const on of [false, true]) {
+    const au = new Audio({});
+    if (on) { au.ctx = fakeCard(); au.master = au.ctx.createGain(); au.noise = au.ctx.createBuffer(1, 10, 44100); }
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1.6, 0.05, 1200);
+    camera.position.set(3, 61, 4); camera.lookAt(0, 60, 0); camera.updateMatrixWorld();
+    const F = new HollowFx({ scene, camera, audio: au, admin: null, env: { daylight: 1 }, entities: { map: new Map() } }, {});
+    const n0 = fails.length;
+    for (const k of KINDS) for (const j of [{ pos: [0, 60.5, 0] }].concat(junkF)) {
+      try { F.onFx(Object.assign({ kind: k }, j)); for (let i = 0; i < 4; i++) { tick(1 / 60); F.update(1 / 60, camera); } } catch (e) { R.errors.push(k + ': ' + e.message); }
+    }
+    for (let i = 0; i < 300; i++) { tick(1 / 60); F.update(1 / 60, camera); }
+    R[on ? 'sound' : 'quiet'] = { warned: fails.slice(n0, n0 + 3), left: F.fx.length, nodes: on ? au.ctx.made.nodes : 0 };
+    F.dispose();
+  }
+  return R;
+});
+
+out.fails = fails;
+console.log(JSON.stringify(out));
+"""
+
+
+def write_modules(tmp):
+    """The browser's modules (web/js and web/js/hollow) in tmp/js, three.js imported from its file."""
+    three = "file://" + os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/")
+    for sub in ("", "hollow"):
+        src = os.path.join(ROOT, "web", "js", sub)
+        dst = os.path.join(tmp, "js", sub)
+        os.makedirs(dst, exist_ok=True)
+        for fn in os.listdir(src):
+            if fn.endswith(".js"):
+                with open(os.path.join(src, fn), "r", encoding="utf-8") as f:
+                    txt = f.read()
+                with open(os.path.join(dst, fn), "w", encoding="utf-8") as f:
+                    f.write(txt.replace("from 'three'", "from '%s'" % three))
+    with open(os.path.join(tmp, "package.json"), "w", encoding="utf-8") as f:
+        f.write('{"type": "module"}')
+    with open(os.path.join(tmp, "run.mjs"), "w", encoding="utf-8") as f:
+        f.write(RUN_JS.replace("import('three')", "import('%s')" % three))
+
+
+def clothes():
+    from sentient.items import clothing
+    return clothing.client_templates()
+
+
+def main():
+    t0 = time.time()
+    # chores.js imports nothing (CLIENT 0.2 #6: the Node tests and person.js take it raw)
+    with open(os.path.join(ROOT, "web", "js", "hollow", "chores.js"), "r", encoding="utf-8") as f:
+        src = f.read()
+    imports = [ln for ln in src.splitlines() if ln.lstrip().startswith("import ") or " from '" in ln and ln.lstrip().startswith("export ")]
+    check(not imports, "chores.js imports nothing (%s)" % imports[:3])
+    node = shutil.which("node")
+    if not node:
+        print("     (Node.js not installed: nothing to run)")
+        return 1 if FAILS else 0
+    tmp = tempfile.mkdtemp(prefix="hollow_chores_")
+    try:
+        write_modules(tmp)
+        with open(os.path.join(tmp, "in.json"), "w", encoding="utf-8") as f:
+            json.dump({"clothes": clothes(), "jobs": JOBS, "castes": CASTES}, f)
+        r = subprocess.run([node, os.path.join(tmp, "run.mjs"), os.path.join(tmp, "in.json")], capture_output=True, text=True, timeout=600, cwd=tmp)
+        try:
+            res = json.loads(r.stdout.strip().splitlines()[-1])
+        except (ValueError, IndexError):
+            check(False, "the browser code ran in Node (%s)" % (r.stderr.strip()[-2000:] or r.stdout.strip()[-2000:]))
+            return 1
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+    def bad(name):
+        v = res.get(name)
+        if isinstance(v, dict) and v.get("err"):
+            check(False, "%s ran (%s)" % (name, v["err"][:1500]))
+            return True
+        return v is None
+
+    # ---- A. chores.js alone
+    if not bad("unit"):
+        U = res["unit"]
+        check(len(U["styles"]) == 17 and U["styles"][0] == "tend" and set(U["styles"]) == {"tend", "valve", "lever", "thread", "reach_up", "low", "lift", "carry", "tap",
+              "probe", "crank", "scrape", "pour", "brace", "guide", "read", "watch"}, "the 17 styles of CLIENT 7.2 (%s)" % U["styles"])
+        check(U["reachIn"] and U["cycles"], "every reaching style is a style; every style has a cycle (0 for a still one), and only styles do")
+        check(U["tools"] == ["wand", "hook", "scraper", "canister", "crate"], "the hive's tools: wand, hook, scraper, canister and a crate of goods (%s)" % U["tools"])
+        missing = [j for j, s in U["jobs"].items() if s not in U["styles"]]
+        check(not missing and not U["jobsOwn"], "every canonical job of integration 2.4 (and ECONOMY 6.3's chores, the logistics' collect, haul and sort) has a style "
+              "(none missing: %s; %d jobs)" % (missing, len(U["jobs"])))
+        J = U["jobs"]
+        check(J["collect"] == "lift" and J["haul"] == "carry" and J["sort"] == "lift" and J["goods"] == "lift" and J["carry"] == "carry" and J["unjam"] == "lever"
+              and J["restart"] == "tap" and J["crack"] == "scrape" and J["inspect"] == "probe" and J["study"] == "read" and J["put"] == "guide" and J["cut"] == "reach_up",
+              "the jobs read as their work: collect/sort/goods lift, haul/carry carry, unjam pulls a lever, restart taps, crack scrapes, inspect probes, study reads, "
+              "put guides, cut reaches up (%s)" % {k: J[k] for k in ("collect", "haul", "sort", "goods", "unjam", "restart", "crack", "inspect", "study", "put", "cut")})
+        Rv = U["resolve"]
+        check(Rv == {"row": "lever", "tendRow": "reach_up", "none": "lift", "junk": "carry", "unknownJob": "tend", "tendUnknown": "tend", "proto": "tend", "objJob": "tend"},
+              "a row's own style wins; 'tend', none or junk means the job's own; an unknown job (or junk) today's work (%s)" % Rv)
+        Pp = U["props"]
+        check(Pp == {"cut": "hook", "inspect": "wand", "haul": "crate", "crack": "scraper", "nope": None}, "the jobs' own props (%s)" % Pp)
+
+    # ---- B. nothing made a call
+    if not bad("alloc"):
+        A = res["alloc"]
+        check(A["typed"] == 0 and A["typedStyles"] == 0, "chorePose makes no typed array in steady state, nor for each style's first call on a unit (%d, %d)"
+              % (A["typed"], A["typedStyles"]))
+        check(A["samples"] > 0 and 0 <= A["perCall"] <= 64, "chorePose makes next to nothing on the heap a call once optimised: %.1f bytes (%d clean samples; CLIENT 0.2 #3)"
+              % (A["perCall"], A["samples"]))
+
+    # ---- C. every style, every caste
+    if not bad("styles"):
+        Sx = res["styles"]
+        rows = Sx["rows"]
+        check(len(rows) == len(CASTES) * 18 and all(r["finite"] for r in rows), "every style for every caste (%d runs: 3 s at 30 fps after settling) finite (%s)"
+              % (len(rows), [(r["caste"], r["style"]) for r in rows if not r["finite"]][:5]))
+        far = []
+        for r in rows:
+            if not r["reach"]:
+                continue
+            if r["cyclic"]:
+                okR = r["cycBest"] and max(r["cycBest"]) <= 0.35
+            else:
+                okR = r["worstR"] <= 0.35
+            okL = (not r["two"]) or r["variant"] == "hook" or (r["bestL"] <= 0.35 if r["cyclic"] else r["worstL"] <= 0.35)
+            if not (okR and okL):
+                far.append((r["caste"], r["style"], r["variant"], r["worstR"], r["worstL"], r["cycBest"]))
+        check(not far, "the reaching styles bring the hand (or its tool's tip) within 0.35 m of the service point for every caste - both hands for the two-handed, "
+              "once a cycle for the cyclic - with the caste's hunch added after (%s)" % far[:6])
+        worst = max((r["worstR"] for r in rows if r["reach"] and not r["cyclic"]), default=0)
+        print("     (the worst steady reach over %d runs: %.3f m; tall Cantor %.2f m, squat Drone %.2f m)" % (len(rows), worst,
+              next(r["H"] for r in rows if r["caste"] == "cantor"), next(r["H"] for r in rows if r["caste"] == "drone")))
+        legs = [(r["caste"], r["style"], r["legs"], r["hipZ"]) for r in rows if r["legs"] > 0.02 or r["hipZ"] > 0.08]
+        check(not legs, "the legs together at every style: both legs alike (within 0.02 rad) and never swung out (|hipZ| <= 0.08) (%s)" % legs[:5])
+        noChore = [(r["caste"], r["style"]) for r in rows if r["chore"] != r["style"]]
+        check(not noChore, "the unit publishes the chore it works (this.chore: the style), for a device's frame to time its reaction to (%s)" % noChore[:5])
+        cyc = [(r["caste"], r["style"], r["nCycles"]) for r in rows if (r["cyc"] > 0 and r["cyc"] < 3.5 and r["nCycles"] < 2) or not r["kOk"]]
+        check(not cyc, "the cycle runs (k in 0..1, whole cycles counted) (%s)" % cyc[:5])
+        tools = {(r["style"], r["variant"]): r["props"] for r in rows if r["caste"] == "wright"}
+        check("wand" in tools[("probe", "own")] and "scraper" in tools[("scrape", "own")] and "canister" in tools[("pour", "own")] and "hook" in tools[("reach_up", "hook")]
+              and tools[("lever", "own")] == ["-"], "the styles' tools in the right hand (probe a wand, scrape a scraper, pour a canister, a row's hook; none for a lever) (%s)"
+              % {k[0] + ':' + k[1]: v for k, v in tools.items() if v != ["-"]})
+        rt = Sx["rate"]
+        check(rt["style"] == "lever" and abs(rt["cycles"] - rt["want"]) < 0.02, "the cycle advances at its rate - an unjam's lever pulled every 2.5 s (%s)" % rt)
+        af = Sx["after"]
+        check(af["chore"] is None and af["tool"] is None and af["held"] is None, "the work done: no chore published, nothing of it left in the hand (%s)" % af)
+        wk = Sx["walk"]
+        check(wk["style"] == "carry" and wk["swing"] > 0.25 and wk["tool"] == "crate", "a crate hauled on the move: carried before the chest on the gait's legs (%s)" % wk)
+
+    if not bad("props"):
+        Pr = res["props"]
+        check(Pr["probe"]["tool"] == "wand" and Pr["probe"]["mesh"] and Pr["probe"]["held"] is None, "a probe's wand made and put on the right grip (%s)" % Pr["probe"])
+        check(Pr["hook"]["tool"] == "hook" and Pr["hook"]["wandGone"] and Pr["hook"]["mesh"], "another tool replaces it on the grip (%s)" % Pr["hook"])
+        check(Pr["item"]["tool"] is None and Pr["item"]["held"] == "design_slate", "an item prop is held as items are (setHeld: heldKey), no tool with it (%s)" % Pr["item"])
+        check(Pr["haul"] == {"tool": "crate", "style": "carry"} and Pr["scrape"]["tool"] == "scraper" and Pr["pour"]["tool"] == "canister",
+              "a haul carries a crate; a scraper scrapes, a canister pours (%s %s %s)" % (Pr["haul"], Pr["scrape"], Pr["pour"]))
+        lf = Pr["lift"]
+        check(lf["shownAt"] and min(lf["shownAt"]) >= 0.3 and max(lf["shownAt"]) <= 0.95 and any(k < 0.3 for k in lf["hiddenAt"]),
+              "a lifted thing is in the hands from the grasp (k 0.3) to the setting down (k 0.95), not while it reaches for it (%s)" % lf)
+        check(Pr["snapHeld"] == {"held": "bread", "tool": None}, "a chore that names no prop shows what the snapshot holds (%s)" % Pr["snapHeld"])
+        check(Pr["sharedKept"], "the tools' geometry is shared: a model freed (or a tool changed) never frees it")
+
+    # ---- D. junk
+    if not bad("junk"):
+        J = res["junk"]
+        check(not J["thrown"] and not J["nonfinite"], "junk targets, styles, jobs, states and models never throw and stay finite (%s %s)" % (J["thrown"][:3], J["nonfinite"][:3]))
+
+    # ---- E. the registered kinds' rows
+    if not bad("kinds"):
+        K = res["kinds"]
+        check(not K["bad"], "every service row of every registered kind: a style of CHORE_STYLES, a point, a prop (%s)" % K["bad"][:5])
+        far = [r for r in K["reach"] if not r[4] or r[3] > 0.35]
+        check(not far, "each row worked in front of it, finite and reaching (%d kinds, %d rows) (%s)" % (K["kinds"], K["rows"], far[:5]))
+        print("     (%d registered kinds carry service tables today: %d rows; device packages add theirs, integration 2.4's jobs)" % (K["kinds"], K["rows"]))
+
+    # ---- F. fallbacks
+    if not bad("fallback"):
+        Fb = res["fallback"]
+        check(Fb["row"] and Fb["row"]["style"] == "lever" and Fb["unknown"] and Fb["unknown"]["style"] == "tap" and Fb["unknown"]["prop"] == "design_slate"
+              and Fb["proto"] and Fb["proto"]["style"] == "tap", "the hub's serviceTarget: a job's row, an unknown job (or __proto__) the kind's service._ (%s %s)"
+              % (Fb["row"], Fb["unknown"]))
+        check(Fb["noDefault"] and Fb["noDefault"]["style"] == "tend" and Fb["noDevice"] is None, "no service._: today's work at the device's middle; no device known: no target (%s %s)"
+              % (Fb["noDefault"], Fb["noDevice"]))
+        Rv = Fb["resolved"]
+        check(Rv == {"row": "lever", "unknown": "tap", "noDefault": "tend", "noDefaultJob": "lift"},
+              "what person.js then works: the row, the default, today's work for an unknown job - its own style for a known one (%s)" % Rv)
+        an = Fb["anchor"]
+        check(an["style"] == "lift" and an["best"] <= 0.35 and an["finite"], "a chore no device answers for (the hoard sorted at a gullet) works at its anchor - in its job's style (%s)" % an)
+        check(Fb["plain"]["chore"] is None and abs(Fb["plain"]["hipLX"] - Fb["plain"]["hipRX"]) < 0.01, "anim 'work' with no tend is today's work, legs together (%s)" % Fb["plain"])
+
+    # ---- G. the called walk
+    if not bad("called"):
+        Cw = res["called"]
+        pl, ca = Cw["plain"], Cw["called"]
+        check(all(v["finite"] for v in (pl, ca, Cw["stillPlain"], Cw["stillCalled"])), "the walks stay finite")
+        check(0.55 <= ca["swing"] / max(1e-6, pl["swing"]) <= 0.8 and ca["cadence"] > pl["cadence"] * 1.25,
+              "the called walk's steps are shorter (x 0.7: swing %.3f against %.3f) and quicker for the same pace (cadence %.2f against %.2f)"
+              % (ca["swing"], pl["swing"], ca["cadence"], pl["cadence"]))
+        check(ca["shZ"] <= 0.035 and ca["shZ"] < pl["shZ"] and ca["el"] <= 0.31, "her arms hang close to her sides (|shZ| %.3f against %.3f), barely bent (%.2f)"
+              % (ca["shZ"], pl["shZ"], ca["el"]))
+        check(ca["pitch"] > 0.15 and pl["pitch"] < 0.1 and abs(ca["lids"] - 0.6) < 0.02 and pl["lids"] > 0.9,
+              "her head bowed (%.2f against %.2f), her gaze unfocused - the lids at 0.6 (%.2f against %.2f)" % (ca["pitch"], pl["pitch"], ca["lids"], pl["lids"]))
+        check(Cw["stillCalled"]["pitch"] > 0.15 and abs(Cw["stillCalled"]["lids"] - 0.6) < 0.02 and Cw["stillDrift"] < 0.05,
+              "stopped on the way (an alarm): still bowed and half-lidded, no fidget (%s, drift %.3f)" % (Cw["stillCalled"], Cw["stillDrift"]))
+
+    # ---- H. the skirt
+    if not bad("skirt"):
+        Sk = res["skirt"]
+        rows = [r for r in Sk["rows"] if r["skirts"]]
+        under = [r for r in rows if r["lo"] is not None and (r["lo"] < r["ank"] - 0.005 or r["lo"] < min(0.0, r["ank"]) - 0.005)]
+        check(len(rows) >= 60 and not under, "a long skirt, a gown, a robe and a mini on every seat of SEATS (%s), standing and walking, at 1.50/1.67/1.85 m: never below "
+              "her soles' plane (0.5 cm) nor the floor (%d with skirts; %s)" % (",".join(Sk["seats"]), len(rows), under[:4]))
+        cap = [r for r in rows if r["where"] == "capsule" and r["cloth"] in ("long_skirt", "gown")]
+        print("     (the transit car's 0.11 m seat: the lowest hem %s m, her soles %s m)" % ([r["lo"] for r in cap], [r["ank"] for r in cap]))
+
+    # ---- I. the landmarks
+    if not bad("landmarks"):
+        Lm = res["landmarks"]
+        nr = Lm["near"]
+        # the nearest Heart 30 m off: 0.9 x (1 - 30/90) = 0.6; 72 bpm over ~9 s: ~10 beats; the nearest Lung 20 m: 0.5 x (1 - 20/60) = 0.333 at most (x its flow)
+        check(nr["heart"] == "h1" and nr["lung"] == "l1" and 9 <= nr["beats"] <= 12 and abs(nr["gain"] - 0.6) < 0.01,
+              "the nearest Heart of three beats at its tile's bpm, heard at 0.9 x (1 - d/90) (%s)" % nr)
+        check(nr["graphs"] == 1 and 0 < nr["breathG"] <= 0.334, "the nearest Lung's breath: one persistent graph (at most two landmark graphs in all), at most 0.5 x (1 - d/60) (%s)" % nr)
+        dk = Lm["decks"]
+        check(abs(dk["gain"] - 0.15) < 0.01 and dk["breathG"] <= 0.334 * 0.25 + 1e-6, "two deck boundaries between: each landmark halved twice (%s)" % dk)
+        check(Lm["stopped"]["beats"] == 0 and Lm["stopped"]["breathLive"] == 0, "the Heart stopped: silence (its absence is the alarm); the breath held: its graph let go (%s)"
+              % Lm["stopped"])
+        check(Lm["fxStop"]["beatsAfter"] == 0 and Lm["restarted"]["beats"] >= 2, "a hollow_heart stop silences it at once; the tile's beat resumes it (%s %s)"
+              % (Lm["fxStop"], Lm["restarted"]))
+        aw = Lm["away"]
+        check(aw["heart"] is None and aw["lung"] is None and not aw["breath"] and aw["liveNodes"] == 0 and aw["stopped"] == aw["graphs"],
+              "walking away past 220 m: nothing heard, every breath graph stopped and every node of it let go (%s)" % aw)
+        check(Lm["disposed"]["hadBreath"] and not Lm["disposed"]["breath"] and Lm["disposed"]["liveNodes"] == 0 and not Lm["quiet"]["breath"],
+              "disposed: the graph freed; without a sound card no graph is made (%s %s)" % (Lm["disposed"], Lm["quiet"]))
+
+    # ---- J. the effects
+    if not bad("effects"):
+        Ef = res["effects"]
+        check(not Ef["errors"] and not Ef["quiet"]["warned"] and not Ef["sound"]["warned"], "every hollow_* of CLIENT 8.2 and junk variants run without an error, with and "
+              "without a sound card (%s %s)" % (Ef["errors"][:3], Ef["sound"]["warned"][:2]))
+        check(Ef["quiet"]["left"] == 0 and Ef["sound"]["left"] == 0 and Ef["sound"]["nodes"] > 30, "and end; with a card they are heard (%d nodes)" % Ef["sound"]["nodes"])
+    check(not res.get("fails"), "nothing failed along the way (%s)" % (res.get("fails") or [])[:3])
+
+    print("\n%d checks failed" % len(FAILS) if FAILS else "\nall passed", "(%.1f s)" % (time.time() - t0))
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

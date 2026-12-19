@@ -433,10 +433,12 @@ class Skirt {
     }
     // the floor under her (a.floor: in the hips' frame, skin px - person.update passes her soles' plane): no ring passes
     // through it - what would hang below lies on it, the cloth carried out along the floor instead (front forward, back
-    // behind), never through it
+    // behind), never through it; the hips' roll (a.roll) dips one side of a ring toward the floor, so a ring keeps that
+    // much more above it
     if (Number.isFinite(a.floor)) {
-      const fl = a.floor + 0.3;
+      const sr = Math.abs(Math.sin(Number.isFinite(a.roll) ? a.roll : 0));
       for (const R of rings) {
+        const fl = a.floor + 0.3 + R.w * sr;
         if (R.y[0] < fl) { R.zf -= fl - R.y[0]; R.y[0] = fl; }
         if (R.y[1] < fl) { R.zb += fl - R.y[1]; R.y[1] = fl; }
       }
@@ -1358,7 +1360,7 @@ export class HumanModel {
       const soleL = -B.thighLen * Math.cos(c.hipLX) - B.shinLen * Math.cos(c.hipLX + c.knL);
       const soleR = -B.thighLen * Math.cos(c.hipRX) - B.shinLen * Math.cos(c.hipRX + c.knR);
       const floor = c.lie > 0.5 ? null : Math.min(soleL, soleR);
-      for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: c.lie, floor });
+      for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: c.lie, floor, roll: c.pelvisZ || 0 });
     }
     // ---- look-at with neck and head limits; the server turns the body when the target leaves the cone
     // pitch: positive bows the head (looks down). A device that holds the head (the memory loom's halo, the organ's

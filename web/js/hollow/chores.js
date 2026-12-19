@@ -91,8 +91,11 @@ export function resolveStyle(style, job) {
 // Z, X, Y; the elbow (upperArm - 1.5) below it; the grip (where a held thing hangs) at (0, -(lowerArm - 1.3), -0.3) in
 // the elbow's frame. The grip relative to the shoulder for turns (x, y, z) and an elbow bend e - into G[0..2]:
 //   w = (0, -A - L cos e + 0.3 sin e, -L sin e - 0.3 cos e); G = Rz(z) Rx(x) Ry(y) w
-const G = new Float64Array(3);
-function grip(A, L, x, y, z, e) {
+// (Every number goes in and out through module scratch - SA: [A, L, tx, ty, tz, result] - and the turns in their own
+// arrays: a number handed to a call V8 does not inline, or returned from one, is a new heap number every frame.)
+const G = new Float64Array(3), SA = new Float64Array(6);
+function grip(q) {
+  const A = SA[0], L = SA[1], x = q[0], y = q[1], z = q[2], e = q[3];
   const ce = Math.cos(e), se = Math.sin(e);
   const wy = -A - L * ce + 0.3 * se, wz = -L * se - 0.3 * ce;
   const cy = Math.cos(y), sy = Math.sin(y), cx = Math.cos(x), sx = Math.sin(x), cz = Math.cos(z), sz = Math.sin(z);
@@ -108,23 +111,27 @@ function grip(A, L, x, y, z, e) {
 // limits. Module scratch only.
 const MU2 = 0.09;                // the pull toward the style's angles: a radian off them costs as much as 0.3 px of reach
 const JM = new Float64Array(12), NM = new Float64Array(16), RV = new Float64Array(4), DQ = new Float64Array(4), Q1 = new Float64Array(4);
-function cost(q, q0, A, L, tx, ty, tz) {
-  grip(A, L, q[0], q[1], q[2], q[3]);
-  const r0 = tx - G[0], r1 = ty - G[1], r2 = tz - G[2];
+// the cost of turns q against q0 into SA[5]
+function cost(q, q0) {
+  grip(q);
+  const r0 = SA[2] - G[0], r1 = SA[3] - G[1], r2 = SA[4] - G[2];
   let c = r0 * r0 + r1 * r1 + r2 * r2;
   for (let j = 0; j < 4; j++) { const d = q[j] - q0[j]; c += MU2 * d * d; }
-  return c;
+  SA[5] = c;
 }
-function solve(q, q0, lo, hi, A, L, tx, ty, tz, iters) {
-  let lam = 0.3, c0 = cost(q, q0, A, L, tx, ty, tz);
+// the arm (SA: its lengths and target) solved from q (in place); the distance left into SA[5]
+function solve(q, q0, lo, hi, iters) {
+  const tx = SA[2], ty = SA[3], tz = SA[4];
+  cost(q, q0);
+  let lam = 0.3, c0 = SA[5];
   for (let it = 0; it < iters; it++) {
-    grip(A, L, q[0], q[1], q[2], q[3]);
+    grip(q);
     const r0 = tx - G[0], r1 = ty - G[1], r2 = tz - G[2];
     const g0 = G[0], g1 = G[1], g2 = G[2];
     for (let j = 0; j < 4; j++) {
       Q1[0] = q[0]; Q1[1] = q[1]; Q1[2] = q[2]; Q1[3] = q[3];
       Q1[j] += 1e-4;
-      grip(A, L, Q1[0], Q1[1], Q1[2], Q1[3]);
+      grip(Q1);
       JM[j] = (G[0] - g0) * 1e4; JM[4 + j] = (G[1] - g1) * 1e4; JM[8 + j] = (G[2] - g2) * 1e4;
     }
     for (let a = 0; a < 4; a++) {
@@ -146,26 +153,28 @@ function solve(q, q0, lo, hi, A, L, tx, ty, tz, iters) {
       DQ[r] = v / NM[r * 4 + r];
     }
     for (let j = 0; j < 4; j++) {
-      const v = q[j] + clamp(DQ[j], -0.5, 0.5);
+      const dq = DQ[j], v = q[j] + (dq > 0.5 ? 0.5 : dq < -0.5 ? -0.5 : dq);
       Q1[j] = v < lo[j] ? lo[j] : v > hi[j] ? hi[j] : v;
     }
-    const c1 = cost(Q1, q0, A, L, tx, ty, tz);
-    if (c1 < c0) { q[0] = Q1[0]; q[1] = Q1[1]; q[2] = Q1[2]; q[3] = Q1[3]; c0 = c1; lam = Math.max(0.02, lam * 0.4); }
+    cost(Q1, q0);
+    const c1 = SA[5];
+    if (c1 < c0) { q[0] = Q1[0]; q[1] = Q1[1]; q[2] = Q1[2]; q[3] = Q1[3]; c0 = c1; lam = lam * 0.4 > 0.02 ? lam * 0.4 : 0.02; }
     else lam *= 5;
   }
-  grip(A, L, q[0], q[1], q[2], q[3]);
+  grip(q);
   const r0 = tx - G[0], r1 = ty - G[1], r2 = tz - G[2];
-  return Math.sqrt(r0 * r0 + r1 * r1 + r2 * r2);
+  SA[5] = Math.sqrt(r0 * r0 + r1 * r1 + r2 * r2);
 }
 // a first guess in the arm's own plane (the law of cosines for the elbow, the shoulder swung to the point), the twist
 // and the spread the style's: where a cold arm starts
-function guess(q, q0, lo, hi, A, L, tx, ty, tz) {
-  const d = Math.max(1e-3, Math.hypot(tx, ty, tz)), b = Math.hypot(L, 0.3);
-  const ce = clamp((A * A + b * b - d * d) / (2 * A * b), -1, 1), ca = clamp((A * A + d * d - b * b) / (2 * A * d), -1, 1);
-  const pitch = Math.atan2(-tz, -ty);
-  q[0] = clamp(pitch - Math.acos(ca), lo[0], hi[0]);
+function guess(q, q0, lo, hi) {
+  const A = SA[0], L = SA[1], tx = SA[2], ty = SA[3], tz = SA[4];
+  const d = Math.max(1e-3, Math.sqrt(tx * tx + ty * ty + tz * tz)), b = Math.sqrt(L * L + 0.09);
+  const ce = Math.max(-1, Math.min(1, (A * A + b * b - d * d) / (2 * A * b))), ca = Math.max(-1, Math.min(1, (A * A + d * d - b * b) / (2 * A * d)));
+  const x = Math.atan2(-tz, -ty) - Math.acos(ca), e = Math.PI - Math.acos(ce);
+  q[0] = x < lo[0] ? lo[0] : x > hi[0] ? hi[0] : x;
   q[1] = q0[1]; q[2] = q0[2];
-  q[3] = clamp(Math.PI - Math.acos(ce), lo[3], hi[3]);
+  q[3] = e < lo[3] ? lo[3] : e > hi[3] ? hi[3] : e;
 }
 const QW = new Float64Array(4);
 
@@ -176,7 +185,8 @@ const LO_A = new Float64Array(4), HI_A = new Float64Array(4), Q0 = new Float64Ar
 
 // ------------------------------------------------------------------------------------------------- the pose
 // the hands' targets and the body's carriage for this frame, in the unit's frame (metres: fwd, up, side) - module scratch
-const H = { rf: 0, ru: 0, rs: 0, lf: 0, lu: 0, ls: 0, nR: 0, nL: 0, lean: 0, cy: 0, hip: 0, kn: 0, an: 0, hx: 0, hy: 0, chx: 0, show: true };
+const H = { rf: 0.5, ru: 0.5, rs: 0.5, lf: 0.5, lu: 0.5, ls: 0.5, nR: 0, nL: 0, lean: 0.5, cy: 0.5, hip: 0.5, kn: 0.5, an: 0.5, hx: 0.5, hy: 0.5, chx: 0.5,
+  show: true, k: 0.5, t: 0.5, f: 0.5, u: 0.5, sd: 0.5, Hh: 0.5 };          // (its numbers made fractions first: written in place)
 // the arms' own angles (the solver's pull, and the arm that does not reach): [x, y (in: + for the right arm), z (out: +
 // for the right arm), e]
 const ARM_REST = [0.12, 0.0, 0.04, 0.25];
@@ -196,10 +206,13 @@ function phaseOf(app) {
   return ((((sd * 0.6180339887 + 0.37) % 1) + 1) % 1) * TAU;
 }
 
-// the carriage and the hands of a style at cycle position k (t: seconds; the point at (f, u, sd); Hh the unit's height)
-function stylePose(style, k, t, f, u, sd, Hh, o) {
+// both hands at the point, w to either side (offset df forward, du up)
+function two(f, u, sd, w, df, du) { H.rf = f + df; H.ru = u + du; H.rs = sd + w; H.lf = f + df; H.lu = u + du; H.ls = sd - w; }
+// the carriage and the hands of a style at the cycle's place H.k (H.t: seconds; the point at (H.f, H.u, H.sd); H.Hh the
+// unit's height)
+function stylePose(style) {
+  const k = H.k, t = H.t, f = H.f, u = H.u, sd = H.sd, Hh = H.Hh;
   H.nR = 1; H.nL = 1; H.lean = 0.1; H.cy = 0; H.hip = 0; H.kn = 0; H.an = 0; H.hx = 0.3; H.hy = 0; H.chx = 0; H.show = true;
-  const two = (w, df, du) => { H.rf = f + df; H.ru = u + du; H.rs = sd + w; H.lf = f + df; H.lu = u + du; H.ls = sd - w; };
   const s2 = Math.sin(TAU * k);
   switch (style) {
     case 'valve': {
@@ -219,33 +232,33 @@ function stylePose(style, k, t, f, u, sd, Hh, o) {
     }
     case 'thread': {
       // fine work, the hands close together, each in turn (1.4 Hz), the head bent close over it
-      two(0.05, 0, 0);
+      two(f, u, sd, 0.05, 0, 0);
       H.ru += 0.016 * s2; H.lu -= 0.016 * s2; H.rf += 0.01 * Math.cos(TAU * k); H.lf -= 0.01 * Math.cos(TAU * k);
       H.lean = 0.18; H.hx = 0.45;
       break;
     }
     case 'reach_up': {
       // both hands up at the work, small adjustments (0.6 Hz), the head tipped back to it
-      two(0.09, 0, 0);
+      two(f, u, sd, 0.09, 0, 0);
       H.ru += 0.03 * s2; H.lu -= 0.03 * s2;
       H.lean = -0.05; H.hx = -0.35;
       break;
     }
     case 'low': {
       // a squat, knees together, the hands working at the floor (0.8 Hz)
-      two(0.09, 0, 0);
+      two(f, u, sd, 0.09, 0, 0);
       H.rf += 0.05 * s2; H.lf -= 0.05 * s2;
       H.hip = 1.65; H.kn = -2.2; H.an = 0.55; H.lean = 0.45; H.hx = 0.3;
       break;
     }
     case 'lift': {
-      // three seconds: bend to it and take it (the thing in the hands from the bottom of the bend), rise holding it before
-      // the chest, turn and set it down to the side - let go - and back
-      const A1 = 1 / 3, A2 = 2 / 3;
+      // three seconds: bend to it, take it (a moment at the bottom: the thing in the hands from there), rise holding it
+      // before the chest, turn and set it down to the side - let go - and back
+      const A0 = 0.26, A1 = 0.36, A2 = 2 / 3;
       const hf = 0.32, hu = 0.58 * Hh, df = 0.3, du = 0.5 * Hh, ds = -0.32;
       let pf, pu, ps, lean, cy;
       if (k < A1) {
-        const e = ease(k / A1);
+        const e = ease(k / A0);
         pf = df + (f - df) * e; pu = du + (u - du) * e; ps = ds + (sd - ds) * e;
         lean = 0.15 + 0.3 * e; cy = 0.5 * (1 - e);
         H.hip = 0.25 * e; H.kn = -0.45 * e;
@@ -306,7 +319,7 @@ function stylePose(style, k, t, f, u, sd, Hh, o) {
     }
     case 'brace': {
       // both hands planted on it, pushing (0.4 Hz)
-      two(0.17, 0, 0);
+      two(f, u, sd, 0.17, 0, 0);
       H.lean = 0.3 + 0.05 * s2; H.hip = 0.12; H.kn = -0.3; H.an = 0.1; H.hx = 0.15;
       break;
     }
@@ -318,7 +331,7 @@ function stylePose(style, k, t, f, u, sd, Hh, o) {
     }
     case 'read': {
       // the hands raised, palms to the glyphs (a hand's breadth off them), swaying (0.2 Hz); the head lifted to them
-      two(0.16, -0.12, 0);
+      two(f, u, sd, 0.16, -0.12, 0);
       H.rs += 0.03 * s2; H.ls += 0.03 * s2;
       H.lean = 0.0; H.hx = -0.15;
       break;
@@ -327,12 +340,12 @@ function stylePose(style, k, t, f, u, sd, Hh, o) {
       // standing guard, the head turned toward it
       H.nR = 0; H.nL = 0; H.lean = 0;
       H.hy = clamp(-Math.atan2(sd, Math.max(0.2, f)), -1.1, 1.1);
-      H.hx = clamp(Math.atan2(0.92 * Hh - u, Math.max(0.3, Math.hypot(f, sd))), -0.4, 0.5);
+      H.hx = clamp(Math.atan2(0.92 * Hh - u, Math.max(0.3, Math.sqrt(f * f + sd * sd))), -0.4, 0.5);
       break;
     }
     default: {
       // tend: today's work, at the point - both hands at it, busy in turn (a reach, a turn of the wrist, never a sweep)
-      two(0.1, 0, 0);
+      two(f, u, sd, 0.1, 0, 0);
       const a = Math.sin(t * 2.6), b = Math.sin(t * 2.6 + 2.1);
       H.rf += 0.03 * a; H.ru += 0.02 * b; H.lf += 0.03 * b; H.lu -= 0.02 * a;
       H.lean = 0.1; H.hx = 0.32;
@@ -344,11 +357,12 @@ function stylePose(style, k, t, f, u, sd, Hh, o) {
 // The chest's frame for the solver (skin pixels): its origin in the root's frame and its turn (the spine's tilt
 // sx, the chest's tilt cx and turn cy: XYZ Euler, as person.js sets them; pelvis level, no side bend)
 const FR = { ox: 0, oy: 0, oz: 0, c1: 1, s1: 0, cY: 1, sY: 0 };
-// a point (px, root frame) into the chest's frame, relative to the shoulder (shx, shy) -> TP
-const TP = new Float64Array(3);
-function toChest(px, py, pz, shx, shy) {
+// a point (px, root frame: TP[0..2]) into the chest's frame, relative to the shoulder (TP[3], TP[4]) -> TP[0..2]
+const TP = new Float64Array(5);
+function toChest() {
   // P_c = Ry(-cy) Rx(-(sx + cx)) (P - O)
-  const dx = px - FR.ox, dy = py - FR.oy, dz = pz - FR.oz;
+  const shx = TP[3], shy = TP[4];
+  const dx = TP[0] - FR.ox, dy = TP[1] - FR.oy, dz = TP[2] - FR.oz;
   const y1 = dy * FR.c1 + dz * FR.s1, z1 = -dy * FR.s1 + dz * FR.c1, x1 = dx;
   const x2 = x1 * FR.cY - z1 * FR.sY, z2 = x1 * FR.sY + z1 * FR.cY;
   TP[0] = x2 - shx; TP[1] = y1 - shy; TP[2] = z2;
@@ -356,7 +370,7 @@ function toChest(px, py, pz, shx, shy) {
 
 // the chore's state kept on `out` (made with the unit's first chore: growth, never in steady state)
 function stateOf(o) {
-  if (!o.qR) { o.qR = new Float64Array(4); o.qL = new Float64Array(4); o.warm = 0; o.was = ''; }
+  if (!o.qR) { o.qR = new Float64Array(4); o.qL = new Float64Array(4); o.warm = 0; o.was = ''; o.app = undefined; o.ph = 0.5; }
   return o;
 }
 
@@ -364,19 +378,24 @@ function stateOf(o) {
 // shoulder - from t0, forward for a point low or far, back (the caste's hunch straightened) for one high: the first
 // tilt that reaches, else the nearest. pivot: the spine's joint (height, metres); Ts: from it to the shoulder; L: the
 // arm's reach; (f, u, sd): the point, sx the shoulder's side
-function tiltFor(t0, f, u, sd, sx, pivot, Ts, L) {
-  const dist = (t) => Math.hypot(f - Ts * Math.sin(t), u - pivot - Ts * Math.cos(t), sd - sx);
-  if (dist(t0) <= L) return t0;
+// TI: [t0, f, u, sd, sx, pivot, Ts, L] in, the tilt out in TI[0]
+const TI = new Float64Array(8);
+function tiltFor() {
+  const t0 = TI[0], f = TI[1], u = TI[2], sd = TI[3], sx = TI[4], pivot = TI[5], Ts = TI[6], L = TI[7];
+  // (Math.hypot is a call that takes its numbers boxed: the squares written out)
+  const a0 = f - Ts * Math.sin(t0), b0 = u - pivot - Ts * Math.cos(t0), e0 = sd - sx;
+  const d0 = Math.sqrt(a0 * a0 + b0 * b0 + e0 * e0);
+  if (d0 <= L) return;
   const up = u > pivot + Ts * Math.cos(t0) && f < L * 0.9;
-  let best = t0, bd = dist(t0);
+  let best = t0, bd = d0;
   for (let i = 1; i <= 36; i++) {
     const t = up ? t0 - i * 0.04 : t0 + i * 0.04;
     if (t < -0.25 || t > 1.25) break;
-    const d = dist(t);
-    if (d <= L) return t;
+    const a = f - Ts * Math.sin(t), b = u - pivot - Ts * Math.cos(t), d = Math.sqrt(a * a + b * b + e0 * e0);
+    if (d <= L) { TI[0] = t; return; }
     if (d < bd) { bd = d; best = t; }
   }
-  return best;
+  TI[0] = best;
 }
 
 export function chorePose(m, p, s, T, dt, out) {
@@ -398,10 +417,12 @@ export function chorePose(m, p, s, T, dt, out) {
   // the point in the unit's frame (metres), bounded (a junk or far target: reach toward it)
   let f = T && fin(T.fwd) ? T.fwd : 0.6, u = T && fin(T.up) ? T.up : 0.55 * Hh, sd = T && fin(T.side) ? T.side : 0;
   f = clamp(f, 0.12, 3); u = clamp(u, -0.2, 1.7 * Hh); sd = clamp(sd, -1.5, 1.5);
-  // the cycle (its phase the unit's own)
+  // the cycle (its phase the unit's own: worked out once a unit)
+  if (o.app !== m.app) { o.app = m.app; o.ph = phaseOf(m.app) / TAU; }
   const cyc = CHORE_CYCLE[style] || 0, t = fin(m.t) ? m.t : 0;
-  if (cyc > 0) { const v = t / cyc + phaseOf(m.app) / TAU; o.n = Math.floor(v); o.k = v - o.n; }
-  stylePose(style, o.k, t, f, u, sd, Hh, o);
+  if (cyc > 0) { const v = t / cyc + o.ph; o.n = Math.floor(v); o.k = v - o.n; }
+  H.k = o.k; H.t = t; H.f = f; H.u = u; H.sd = sd; H.Hh = Hh;
+  stylePose(style);
   o.show = !!o.prop && H.show;
   const moving = !!(s && fin(s.speed) && s.speed > 0.25);
   // the reach of a long tool (its tip goes to the work: the forearm counted that much longer)
@@ -412,11 +433,19 @@ export function chorePose(m, p, s, T, dt, out) {
   const hipF = (moving ? 0 : H.hip) + hipA, knF = (moving ? 0 : H.kn) - knA;
   const ky = B.thighLen * Math.cos(hipF);
   const hipsY = Math.max(ky, ky + B.shinLen * Math.cos(hipF + knF));
+  if (tool > 0 && H.nL === 1) {
+    // a long tool held in both hands: the left on its shaft, below and behind the right (the tool's tip at the work)
+    const shH = (hipsY + B.hipsH + B.waistH + B.chestH - 1.5) * S;
+    const dx = H.rf, dy = H.ru - shH, dz = H.rs, d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, k = (tool + 0.12) / d;
+    H.lf = H.rf - dx * k; H.lu = H.ru - dy * k; H.ls = H.rs - dz * k - 0.06;
+  }
   let lean = H.lean;
   if (H.nR === 1 && !moving) {
     const pivot = (hipsY + B.hipsH) * S, Ts = (B.waistH + B.chestH - 1.5) * S;
     const L = (B.upperArm + B.lowerArm - 2.8) * S * 0.97 + tool;
-    lean = tiltFor(lean + tiltH, H.rf, H.ru, H.rs, (B.chestW / 2 + B.armW / 2) * S, pivot, Ts, L) - tiltH;
+    TI[0] = lean + tiltH; TI[1] = H.rf; TI[2] = H.ru; TI[3] = H.rs; TI[4] = (B.chestW / 2 + B.armW / 2) * S; TI[5] = pivot; TI[6] = Ts; TI[7] = L;
+    tiltFor();
+    lean = TI[0] - tiltH;
   }
   lean = clamp(lean, -0.6, 1.2);
   let cy = H.cy;
@@ -464,19 +493,22 @@ export function chorePose(m, p, s, T, dt, out) {
     }
     const Lf = R && mode === 1 ? Lf0 + tool / S : Lf0;
     // the target in the chest's frame, from this shoulder (px): the model faces -z, its right is +x
-    toChest(ts / S, tu / S, -tf / S, sg * shX0, shY);
+    TP[0] = ts / S; TP[1] = tu / S; TP[2] = -tf / S; TP[3] = sg * shX0; TP[4] = shY;
+    toChest();
+    SA[0] = A; SA[1] = Lf; SA[2] = TP[0]; SA[3] = TP[1]; SA[4] = TP[2];
     Q0[0] = nom[0]; Q0[1] = sg * nom[1]; Q0[2] = sg * nom[2]; Q0[3] = Math.max(elMin, nom[3]);
     const lo = R ? LO_R : LO_L, hi = R ? HI_R : HI_L;
     for (let j = 0; j < 4; j++) { LO_A[j] = lo[j]; HI_A[j] = hi[j]; }
     LO_A[3] = Math.max(LO_A[3], elMin);
     const fresh = cold || !fin(q[0]) || !fin(q[1]) || !fin(q[2]) || !fin(q[3]);
-    if (fresh) guess(q, Q0, LO_A, HI_A, A, Lf, TP[0], TP[1], TP[2]);
-    let e1 = solve(q, Q0, LO_A, HI_A, A, Lf, TP[0], TP[1], TP[2], fresh ? 16 : 6);
+    if (fresh) guess(q, Q0, LO_A, HI_A);
+    solve(q, Q0, LO_A, HI_A, fresh ? 16 : 6);
+    let e1 = SA[5];
     if (!fresh && e1 > 1.5) {
       // (the warm arm stuck far off - a point that jumped: start it again from the guess, and keep the better)
-      guess(QW, Q0, LO_A, HI_A, A, Lf, TP[0], TP[1], TP[2]);
-      const e2 = solve(QW, Q0, LO_A, HI_A, A, Lf, TP[0], TP[1], TP[2], 16);
-      if (e2 < e1) { q[0] = QW[0]; q[1] = QW[1]; q[2] = QW[2]; q[3] = QW[3]; e1 = e2; }
+      guess(QW, Q0, LO_A, HI_A);
+      solve(QW, Q0, LO_A, HI_A, 16);
+      if (SA[5] < e1) { q[0] = QW[0]; q[1] = QW[1]; q[2] = QW[2]; q[3] = QW[3]; e1 = SA[5]; }
     }
     const err = e1 * S;
     if (err > worst) worst = err;
