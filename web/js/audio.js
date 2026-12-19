@@ -10,6 +10,7 @@ export function landmarkGain(base, d, R, decks = 0) {
   return Math.max(0, base) * clamp(1 - d / R) * Math.pow(0.5, n);
 }
 const fin4 = (a, b, c, d) => Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c) && Number.isFinite(d);
+const loudOk = (g) => g > 0 && g < Infinity;                       // (a gain a sound card takes: positive and finite)
 export function deckGain(decks) {
   const n = Number.isFinite(decks) ? Math.max(0, Math.min(3, Math.round(decks))) : 0;
   return Math.pow(10, (-9 * n) / 20);
@@ -53,7 +54,7 @@ export class Audio {
 
   // (every primitive is silent - never a thrown error - for a value no sound card takes: a junk effect stays quiet)
   _burst(freq, dur, gain, q = 1, type = 'bandpass', delay = 0) {
-    if (!this.ctx || !(gain > 0) || !fin4(freq, dur, q, delay) || !(dur > 0)) return;
+    if (!this.ctx || !loudOk(gain) || !fin4(freq, dur, q, delay) || !(dur > 0)) return;
     const t = this.ctx.currentTime + delay;
     const src = this.ctx.createBufferSource();
     src.buffer = this.noise;
@@ -69,7 +70,7 @@ export class Audio {
   }
 
   _tone(freq, dur, gain, type = 'sine', slide = 0, delay = 0) {
-    if (!this.ctx || !(gain > 0) || !fin4(freq, dur, slide, delay) || !(dur > 0) || !(freq > 0)) return;
+    if (!this.ctx || !loudOk(gain) || !fin4(freq, dur, slide, delay) || !(dur > 0) || !(freq > 0)) return;
     const t = this.ctx.currentTime + delay;
     const o = this.ctx.createOscillator();
     o.type = type; o.frequency.setValueAtTime(freq, t);
@@ -142,7 +143,7 @@ export class Audio {
   // Two more primitives in the same style: noise through a filter whose centre glides (a sweep), and a voice - an
   // oscillator through a formant, with a slow attack and an optional vibrato (cents) on its pitch.
   _sweep(f0, f1, dur, gain, q = 2, type = 'bandpass', delay = 0) {
-    if (!this.ctx || !(gain > 0) || !fin4(f0, f1, dur, delay) || !Number.isFinite(q) || !(dur > 0)) return;
+    if (!this.ctx || !loudOk(gain) || !fin4(f0, f1, dur, delay) || !Number.isFinite(q) || !(dur > 0)) return;
     const t = this.ctx.currentTime + delay;
     const src = this.ctx.createBufferSource();
     src.buffer = this.noise;
@@ -159,7 +160,7 @@ export class Audio {
   }
 
   _voice(freq, dur, gain, { type = 'sawtooth', formant = 900, q = 6, attack = 0.05, slide = 0, delay = 0, vib = 0, vibHz = 5 } = {}) {
-    if (!this.ctx || !(gain > 0) || !fin4(freq, dur, formant, q) || !fin4(attack, slide, delay, vib) || !Number.isFinite(vibHz) || !(dur > 0) || !(freq > 0)) return;
+    if (!this.ctx || !loudOk(gain) || !fin4(freq, dur, formant, q) || !fin4(attack, slide, delay, vib) || !Number.isFinite(vibHz) || !(dur > 0) || !(freq > 0)) return;
     const c = this.ctx, t = c.currentTime + delay, end = t + dur;
     const o = c.createOscillator();
     o.type = type; o.frequency.setValueAtTime(freq, t);
@@ -312,7 +313,7 @@ export class Audio {
   // distance, the decks between: fx.js), the effects volume is applied by the primitives.
   // a breath let out slowly: filtered noise rising over `attack` s, then fading (a censer's exhale)
   _breathOut(freq, dur, gain, q, attack, delay = 0) {
-    if (!this.ctx) return;
+    if (!this.ctx || !loudOk(gain) || !fin4(freq, dur, q, attack) || !Number.isFinite(delay) || !(dur > 0)) return;
     const c = this.ctx, t = c.currentTime + delay, a = Math.min(attack, dur * 0.6);
     const src = c.createBufferSource();
     src.buffer = this.noise;

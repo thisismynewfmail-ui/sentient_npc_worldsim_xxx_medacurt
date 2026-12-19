@@ -693,6 +693,12 @@ try {
       const n0 = on ? au.ctx.made.nodes : 0;
       try { au[h](0.7, true); au[h](0.2, false); au[h](0.5, 2, 1.5); au[h](0, NaN, -1); } catch (e) { snd.errors.push(h + (on ? ' (card)' : ' (none)') + ': ' + e.message); }
       if (on) { snd.made[h] = au.ctx.made.nodes - n0; if (snd.made[h] === 0 && h !== 'hollowBreath') snd.silent.push(h); }
+      // a loudness no sound card takes (NaN, infinite, negative, a string): silent - nothing made, nothing thrown
+      if (on && h !== 'hollowBreath') {
+        const n1 = au.ctx.made.nodes;
+        try { au[h](NaN, NaN, NaN); au[h](Infinity, 1); au[h](-1, 1); au[h]('x', 'y'); } catch (e) { snd.errors.push(h + ' (junk loudness): ' + e.message); }
+        if (au.ctx.made.nodes !== n1) (snd.junkLoud = snd.junkLoud || []).push(h);
+      }
     }
     // the breath's graph: made with a card (and freed: every node let go once stopped), none without one
     try {
@@ -888,6 +894,9 @@ def main():
         check(not S["missing"] and not S["errors"] and S.get("nodes", 0) > 50, "every new sound plays with a sound card and is silent without one (%s %s)"
               % (S["missing"], S["errors"][:3]))
         check(not S["silent"], "each of CLIENT 8.3's helpers makes sound with a card - none silent (%s)" % S["silent"])
+        check(not S.get("junkLoud") and not [e for e in S["errors"] if "junk loudness" in e],
+              "every helper is silent for a loudness no sound card takes (NaN, infinite, negative, a string): nothing made, nothing thrown (%s)"
+              % (S.get("junkLoud") or [e for e in S["errors"] if "junk loudness" in e][:3]))
         check(S.get("breath") == 3, "the Lung's breath is one persistent graph (three nodes), stopped and freed twice harmlessly (%s)" % S.get("breath"))
     if res.get("gainsError"):
         check(False, "the landmark and deck gains ran (%s)" % res["gainsError"][:600])
