@@ -1516,6 +1516,9 @@ GIRLS = re.compile(r"\b(girls?|lass(es)?|maidens?)\b", re.I)
 STRIP = re.compile(r"\bstrip\w*", re.I)
 BIRTH = re.compile(r"child\s*birth|gave birth|giving birth|birthing|midwi|\bwith child\b|childbed", re.I)
 WET = re.compile(r"\b(wet|damp|soaked|dripping|clinging|sheen)\b", re.I)
+# a parent-child generation among the held (decisions.md: adults only; nothing refers to birth or offspring) - the held
+# women's new social and ambient words name kin as sisters, cousins, kin (verdict finding 9: "Mothers and daughters")
+GENERATION = re.compile(r"\b(daughters?|sons?|child(ren)?|bab(y|ies)|infants?|offspring|mothers?)\b", re.I)
 
 
 def sec_words():
@@ -1537,7 +1540,7 @@ def sec_words():
     texts += [w[7][0] for w in AMB.WORDS if w[7]] + [f[2] for w in AMB.WORDS for f in w[4]]
     texts += [CM._heard.__doc__ or "", CM._ambient.__doc__ or ""]
     for scan, name in ((SEXUAL, "sexual or reproductive"), (GIRLS, "girls"), (STRIP, "strip"), (BIRTH, "childbirth"),
-                       (WET, "wet")):
+                       (WET, "wet"), (GENERATION, "parent-child generation")):
         bad = [t for t in texts if t and scan.search(t)]
         check(not bad, "no %s word in the %d new strings (%s)" % (name, len(texts), bad[:3]))
     lines = [p for k in new for p in CL.LINES[k]]
