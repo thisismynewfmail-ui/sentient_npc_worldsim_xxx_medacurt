@@ -108,6 +108,8 @@ STANDINS = {
     "zx_yoke": dict(slots=1, deck=(3,), shed=None, needs_power=False, makes={"water": 5.0}),
     "zx_knitcharge": dict(slots=1, deck=(1,), shed=1, draw=0.05, makes={"charge": 0.5}),
     "zx_dimcharge": dict(slots=1, deck=(1,), shed=3, draw=0.05, makes={"charge": 0.5}),
+    "zx_tonecharge": dict(slots=1, deck=(3,), shed=None, needs_power=False, makes={"charge": 0.5}, mult=("tone",)),
+    "zx_tonesalt": dict(slots=1, deck=(3,), shed=None, needs_power=False, eats={"salt": 1.0}, mult=("tone",)),
 }
 COMFORT = ("zx_springward",)        # (a comfort kind's stand-in, as the Shelf Ward: its springs hold without power)
 _COMFORT0 = []
@@ -755,7 +757,7 @@ def sec_spring():
               "(why dark, prio 3): %s" % {dt: v["orders"] for dt, v in wv.items()})
 
 
-# ====================================================================== Z9 who is ordered where, and who keeps her place (c)
+# ================================================================ Z9 who is ordered where, and who keeps her place (c)
 def dry_order_case(dt):
     """A care kind's woman in the world (a cradle on deck 1), every deck dark since 1 s before the start and cells for
     about 4 s of the cradle's draw: the battery runs dry well inside the dark decks' grace (out at 11.5 s).  At beats of
@@ -799,7 +801,7 @@ def _num(v):
 
 @guarded
 def sec_orders():
-    print("-- Z9 past the care reserve: the Keeper's order at the dry time, every lit pen full, and who keeps her place")
+    print("-- Z9 past the care reserve: the Keeper's order at the dry time, every lit pen full, who keeps her place")
     grace = -1.0 + ECO.DARK_GRACE_H * GH
     got = {dt: dry_order_case(dt) for dt in (1.0, 20.0, 120.0)}
     ok = True
@@ -807,9 +809,9 @@ def sec_orders():
         ok = ok and dry is not None and dry < grace - 2.0 and out and len(orders) == 1 \
             and abs(orders[0][0] - dry) <= 0.15 and orders[0][2] == "dark" and orders[0][3] == 3 \
             and str(orders[0][1]).startswith("pen:") and orders[0][1][4:] in lit
-    check(ok, "Z9: a care kind's woman in the world on a dark deck whose cells run dry inside its grace (dry %s s in, the "
-              "grace out at %.1f s): set down out of the cold cradle with her Keeper's order to a lit pen at the dry time "
-              "itself - not at the grace's end - at beats of 1, 20 and 120 s (orders %s)"
+    check(ok, "Z9: a care kind's woman in the world on a dark deck whose cells run dry inside its grace (dry %s s in, "
+              "the grace out at %.1f s): set down out of the cold cradle with her Keeper's order to a lit pen at the dry "
+              "time itself - not at the grace's end - at beats of 1, 20 and 120 s (orders %s)"
           % (sorted(set(v[0] for v in got.values())), grace, {dt: v[1] for dt, v in got.items()}))
     cross = round(120.0 * math.log(0.9 / ECO.COMFORT_HEAT), 2)
     cv = {dt: spring_case(dt, cocoon=True) for dt in (1.0, 20.0, 120.0)}
@@ -825,8 +827,8 @@ def sec_orders():
     ok = all(len(v["orders"]) == 1 and v["orders"][0].get("why") == "dark" and v["orders"][0].get("prio") == 3
              and str(v["orders"][0].get("to", "")).startswith("pen:") and v["orders"][0]["to"][4:] in v["lit"]
              and v["where"].get("zw_world") != "held" for v in fv.values())
-    check(ok, "Z9: every pen at its room before the dark: the woman in the world set down out of the cold niche is still "
-              "ordered to a lit pen - past its room, warmth before the count (%s; rooms %s)"
+    check(ok, "Z9: every pen at its room before the dark: the woman in the world set down out of the cold niche is "
+              "still ordered to a lit pen - past its room, warmth before the count (%s; rooms %s)"
           % ({dt: [o.get("to") for o in v["orders"]] for dt, v in fv.items()}, fv[20.0]["rooms"]))
 
 
@@ -841,6 +843,12 @@ def eat_case(dt, mode):
         nid = d[1]["occ"][0]
         t0 = H.now()
         m = BG.move(H, hive, nid, d[2]["id"], why="z7", now=t0)
+        when = round(m["eta"] - t0, 2) if isinstance(m, dict) else None
+    elif mode == "leave":                               # (her tone weighs what the eater eats: x0.94)
+        H, hive, d = bare_hive([("zx_saltgen", 3, 0), ("zx_seat", 1, 0), ("zx_tonesalt", 3, 1)], lumen=30)
+        nid = d[2]["occ"][0]
+        t0 = H.now()
+        m = BG.move(H, hive, nid, d[1]["id"], why="z7", now=t0)
         when = round(m["eta"] - t0, 2) if isinstance(m, dict) else None
     else:
         H, hive, d = bare_hive([("zx_knitsalt", 1, 1)], lumen=0)
@@ -894,6 +902,14 @@ def sec_demand():
           "Z7: a woman moved into a salt eater (her ETA %.0f s on): the salt taken over 240 s is 3.0 a game hour for the "
           "%.0f s she was there - %.3f - at beats of 1, 20 and 120 s alike (%s): never charged from the beat's start"
           % (eta or -1, 240.0 - (eta or 0), want or -1, {dt: v[0] for dt, v in land.items()}))
+    lv = {dt: eat_case(dt, "leave") for dt in (1.0, 20.0, 120.0)}
+    eta = lv[1.0][1]
+    tone = ECO._tone_f("zx_tonesalt", {})
+    want = 1.0 * tone * (eta or 0.0) / GH                  # (1.0 salt a game hour: well within the 9 in store)
+    check(eta is not None and all(abs(v[0] - want) <= 1e-3 for v in lv.values()),
+          "Z7: the woman in a salt eater (its units by her tone, x%.2f) moved out (her ETA %.0f s on): it eats until "
+          "she goes, by her units - %.3f - at beats of 1, 20 and 120 s alike (%s): a place emptied within the beat eats "
+          "for her hours there by her own units" % (tone, eta or -1, want, {dt: v[0] for dt, v in lv.items()}))
     cross = 0.01 / ((ECO.BASE["small"] + 0.05) * GH / ECO.TAU_P) * GH       # (0.31 -> 0.30 at 0.1 pu short)
     want = 3.0 * cross / GH
     shed = {dt: eat_case(dt, "shed") for dt in (1.0, 20.0, 120.0)}
@@ -960,13 +976,14 @@ def sec_makes():
               "Z8: a woman moved into a maker of %s (her ETA %.0f s on): it makes %.1f a game hour for the %.0f s she "
               "was there - %.3f - at beats of 1, 20 and 120 s alike (%s): never from the beat's start"
               % (res, eta or -1, r, 240.0 - (eta or 0), want or -1, {dt: v[0] for dt, v in got.items()}))
-    lv = {dt: make_case(dt, "zx_charger", "charge", "leave") for dt in (1.0, 20.0, 120.0)}
+    lv = {dt: make_case(dt, "zx_tonecharge", "charge", "leave") for dt in (1.0, 20.0, 120.0)}
     eta = lv[1.0][1]
-    want = 0.5 * (eta or 0.0) / GH
+    tone = ECO._tone_f("zx_tonecharge", {})                 # (her tone factor: the place's per-head units)
+    want = 0.5 * tone * (eta or 0.0) / GH
     check(eta is not None and all(abs(v[0] - want) <= 1e-3 for v in lv.values()),
-          "Z8: the woman in a maker of charge moved out (her ETA %.0f s on): it makes until she goes - %.3f - at beats "
-          "of 1, 20 and 120 s alike (%s): a place emptied within the beat makes for her hours there"
-          % (eta or -1, want, {dt: v[0] for dt, v in lv.items()}))
+          "Z8: the woman in a maker of charge (its units by her tone, x%.2f) moved out (her ETA %.0f s on): it makes "
+          "until she goes, by her units - %.3f - at beats of 1, 20 and 120 s alike (%s): a place emptied within the beat "
+          "makes for her hours there" % (tone, eta or -1, want, {dt: v[0] for dt, v in lv.items()}))
     k = (ECO.BASE["small"] + 0.05) / ECO.TAU_P              # (the bank's fall a clock s: the base load and her draw)
     cross = 0.01 / k                                        # (0.31 -> 0.30: SHED)
     want_s = 0.5 * cross / GH * ((0.31 + 0.30) / 2.0 / 0.6)

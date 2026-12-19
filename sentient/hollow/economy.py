@@ -1219,21 +1219,31 @@ def made_over(H, hive, dev, sp, res, occ, h, win=None):
     if win is None or win.dtc <= 0:
         return _fin(r) * workers(H, hive, dev, sp, res, occ) * rate(hive, dev) * h
     did = dev["id"]
-    w = workers(H, hive, dev, sp, res, occ)
-    n_end = len(occ.get(did) or ()) if sp["slots"] else 0
     mode = _pf_mode(hive, sp)
-    if not sp["slots"] or (n_end == 0 and not win.flowed(did)):
+    if not sp["slots"] or (not occ.get(did) and not win.flowed(did)):
+        w = workers(H, hive, dev, sp, res, occ)
         if w <= 0:
             return 0.0                                  # (a fixture at its units while it runs; an empty place: none)
         return _fin(r) * w * _rest_rate(dev) * win.work_hours(did, deck_index(dev), 1, mode)
-    if n_end:
-        per = w / n_end
-    else:                                               # (everyone gone within the beat: their units as it began)
-        n0 = len(win.occ0.get(did) or ())
-        per = (workers(H, hive, dev, sp, res, win.occ0) / n0 if n0 else (1.0 if running(dev) else 0.0))
+    per, n_end = _per_head(H, hive, dev, sp, res, occ, win)
     if per <= 0:
         return 0.0
     return _fin(r) * per * _rest_rate(dev) * win.work_hours(did, deck_index(dev), n_end, mode)
+
+
+def _per_head(H, hive, dev, sp, res, occ, win):
+    """(a place's working units a head, its count) as the beat ends: workers() / how many it holds then - for a place
+    emptied within the beat, as the window began (win.occ0: each woman's own units, one whose move was still ahead
+    counted in it) - so a woman gone by the beat's end makes and eats by her own tone and grip for her hours there."""
+    did = dev["id"]
+    n_end = len(occ.get(did) or ())
+    if n_end:
+        return workers(H, hive, dev, sp, res, occ) / n_end, n_end
+    occ0 = win.occ0 if win is not None else {}
+    n0 = len(occ0.get(did) or ())
+    if n0:
+        return workers(H, hive, dev, sp, res, occ0) / n0, 0
+    return (1.0 if running(dev) else 0.0), 0
 
 
 # ====================================================================== power (2.5)
@@ -1506,6 +1516,7 @@ class _Window:
             dev = devices.get(did)                     #  the draws count them, each in her old place until her ETA)
             if dev is not None:
                 self._set_occ(dev)
+        self.occ0 = dict(self.occ)                     # (who was where as it began: the units of a woman gone by its end)
         # the devices, per deck
         tab = _tab(hive)
         self.decks = ([], [], [])                      # per deck: the powered holders (dev, sp, eff_shed) - FAILED's
@@ -1551,7 +1562,6 @@ class _Window:
         # at its clock times (work_hours: the settle's own makes over the hours a device worked and what power let it)
         self.ptl = ([], [], [])
         self._pfh = {}
-        self.occ0 = occ if isinstance(occ, dict) else {}    # (who was where as it began: for a woman gone by its end)
 
     # ---------------------------------------------------------------- who is where, what each deck draws
     def _n(self, dev):
@@ -2687,7 +2697,13 @@ def _demand(H, hive, occ, h, devs, win=None):
                     if busy is None:
                         es = eff_shed(hive, sp)
                         busy = win.busy_hours(dev["id"], deck_index(dev), n_end, es is not None and es <= 2, idles)
-                    q = _fin(r) * (n / n_end if n_end > 0 else 1.0) * busy
+                    if n_end > 0:
+                        per = n / n_end
+                    elif busy <= 0 or sp["care"] or not sp["slots"]:
+                        per = 1.0
+                    else:                               # (emptied within the beat: her units as it began)
+                        per = _per_head(H, hive, dev, sp, res, occ, win)[0]
+                    q = _fin(r) * per * busy
             add(res, q, bool(sp["care"]) or res in CARE_RES.get(dev.get("kind"), ()), dev)
     return out
 
