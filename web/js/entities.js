@@ -737,7 +737,9 @@ export class Entities {
     const unseen = !far && dist > 4 && this._frustum && !this._frustum.intersectsSphere(_sph.set(_v3.set(st.pos[0], st.pos[1] + 1, st.pos[2]), 1.4));
     if (far && frame % 3 !== (e.id.length % 3) && !fresh) return null;
     if (unseen && frame % 4 !== (e.id.length % 4) && !fresh) return null;
-    if (e._crowd && frame % 8 !== (e.id.length % 8)) return null;          // (hidden for the crowd: kept fresh, now and then)
+    // (hidden for the crowd: her model kept fresh now and then - her name tag and speech bubble placed every frame all the
+    // same, which a berth's crowd radius, 20 m + 4, leaves wanted out to 28 m)
+    if (e._crowd && frame % 8 !== (e.id.length % 8)) return st;
     const adt = Math.min(0.3, e.animDt);
     e.animDt = 0;
     const ctx = { worldPos: new THREE.Vector3(st.pos[0], st.pos[1], st.pos[2]), far, dist,

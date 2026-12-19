@@ -18,7 +18,9 @@ and entities.js's side of it), run in Node.js on the browser's own code (CLIENT 
     back at her snapshot's place when the device is not built; the kind's stand-ins ride its slot frames as well;
   * kicks and extras: a device's per-slot extras reach her composed hold (the snapshot's own fields win), a kick lasts
     KICK_S seconds with its age, the fasciculation is refused (audit E3), kickAt reaches the live and the stand-ins, the
-    arc's fx kicks the occupants of its device;
+    arc's fx kicks the occupants of its device, a capsule kicks its passenger 'launch' as it leaves and 'dock' as it
+    arrives (a reroute moves the arrival);
+  * a captive the crowd draws keeps her speech bubble every frame it is wanted (no flicker with her model's updates);
   * nothing is made per frame: once warm, 600 frames of 120 posing stand-ins of ten kinds make no THREE object and no typed
     array, and the JS heap grows by at most 4 bytes a figure a frame (what is left is V8's own for the many-kind pose path:
     a floor of one kind makes nothing); every figure is one InstancedMesh (one draw), at most 256 figures (more slots are
@@ -579,7 +581,53 @@ G('kicks', () => {
   hub.onFx({ kind: 'hollow_arc', pos: D.pos });
   for (let i = 0; i < 2; i++) frame();
   const arc = e._hold.kick;
-  return { extras, fascOk, joltOk, ka, afterDrop, nAt, standinKick, arc, kicks: PO.KICKS };
+  // a capsule with her in it (integration 3.5): 'launch' as it leaves; a reroute (from: null, G-17) launches nothing and
+  // moves its arrival; 'dock' when it arrives, dur seconds on (the conduits' 4..25 s); a trip of no length docks nobody
+  const steps = (n, stop) => { for (let i = 0; i < n; i++) { if (i % 6 === 0) snap(list); frame(); if (stop && stop()) return (i + 1) / 60; } return null; };
+  steps(200);                                                                 // (the arc's jolt gone)
+  const cap = {};
+  hub.onFx({ kind: 'hollow_capsule', id: 'cap1', from: 'st1', to: 'st2', dur: 6, cargo: 1, nid: 'k1' });
+  steps(1);
+  cap.launch = [e._hold.kick, +(+e._hold.ka).toFixed(2)];
+  steps(120);                                                                 // 2 s on: rerouted, 5 s to go from here
+  hub.onFx({ kind: 'hollow_capsule', id: 'cap1', from: null, to: 'st3', dur: 5, cargo: 1, nid: 'k1' });
+  steps(1);
+  cap.reroute = [e._hold.kick, +(+e._hold.ka).toFixed(2)];
+  cap.dockAt = steps(500, () => e._hold.kick === 'dock');
+  if (cap.dockAt !== null) cap.dockAt += 1 / 60;
+  steps(240);
+  hub.onFx({ kind: 'hollow_capsule', id: 'cap2', from: 'st1', to: 'st2', dur: 1, cargo: 1, nid: 'k1' });
+  cap.dock2 = steps(500, () => e._hold.kick === 'dock');
+  steps(240);
+  hub.onFx({ kind: 'hollow_capsule', id: 'cap3', from: 'st1', to: 'st2', dur: 'soon', cargo: 1, nid: 'k1' });
+  cap.dock3 = steps(1600, () => e._hold.kick === 'dock');
+  cap.docksLeft = hub._docks ? hub._docks.size : 0;
+  return { extras, fascOk, joltOk, ka, afterDrop, nAt, standinKick, arc, kicks: PO.KICKS, cap };
+});
+
+// ================================================================== N. a far captive's speech bubble
+// drawn by the crowd (her model hidden, posed every 8th frame), a captive who speaks keeps her bubble every frame it is
+// wanted: a berth's crowd radius is 20 m, bubbles show to 28 m - between 24 and 28 m the crowd draws her, and her bubble
+// must not flicker
+G('labels', () => {
+  NOW = 120;
+  const W = makeWorld({});
+  const { E, hub, cam, addDev, snap, frame } = W;
+  addDev('berth', [0, 60, -5], 0, ['b1']);
+  E.onApps({ b1: woman(515) });
+  const list = [{ id: 'b1', type: 'npc', p: [0.5, 60.12, -4.5], yaw: 0, anim: 'idle', pose: 'hold', hold: { k: 'berth', m: 'dream', at: [0, 60, -5], f: 0, s: 0 }, name: 'Bo' }];
+  cam.position.set(0.5, 61.5, -4.5 + 26); cam.lookAt(0.5, 60.5, -4.5);
+  for (let i = 0; i < 30; i++) { if (i % 6 === 0) snap(list); frame(); }
+  const e = E.map.get('b1');
+  E.say('b1', 'please, let me out', 'Bo');
+  let shown = 0, placed = 0, n = 0;
+  for (let i = 0; i < 48; i++) {
+    if (i % 6 === 0) snap(list);
+    frame(); n++;
+    if (e.bubble && e.bubble.style.display !== 'none') shown++;
+    if (e.bubble && e.bubbleFrame === E.frame - 1) placed++;
+  }
+  return { crowd: !!e._crowd, R: hub.crowdRadius(list[0].hold), dist: +e.dist.toFixed(2), n, shown, placed, drawn: hub.standins.drawn.get('0,60,-5:0') || null };
 });
 
 // ================================================================== I. nothing made per frame; one draw; the cap
@@ -1167,8 +1215,20 @@ def main():
         check(ka[0][0] == "jolt" and 0 <= ka[0][1] < 0.1 and ka[5][0] == "jolt" and ka[6][0] is None and all(ka[i][1] < ka[i + 1][1] for i in range(5)),
               "a kick lasts 3 s in her hold with its age, then goes (%s)" % ka)
         check(H["afterDrop"].get("u") is None and H["afterDrop"].get("tmp") == 0.5, "an extra the device drops is gone from her hold (%s)" % H["afterDrop"])
+        cp = H["cap"]
+        check(cp["launch"][0] == "launch" and cp["launch"][1] < 0.1 and cp["reroute"][0] == "launch" and cp["reroute"][1] > 1.9
+              and cp["dockAt"] is not None and 4.9 < cp["dockAt"] < 5.15 and cp["dock2"] is not None and 3.9 < cp["dock2"] < 4.15
+              and cp["dock3"] is None and cp["docksLeft"] == 0,
+              "a capsule with her in it: 'launch' as it leaves, a reroute launches nothing and moves its arrival, 'dock' when it arrives - dur "
+              "on, 4..25 s (integration 3.5); a trip of no length docks nobody (%s)" % cp)
         check(H["nAt"] == 2 and H["standinKick"] == ["start", "start"] and H["arc"] == "jolt",
               "kickAt reaches the live occupant and a device's stand-in; the arc's fx kicks its device's occupants (%s, %s, %s)" % (H["nAt"], H["standinKick"], H["arc"]))
+    # N. labels
+    N = part("labels")
+    if N:
+        check(N["crowd"] and N["drawn"] == "crowd" and N["R"] == 20 and N["n"] == 48 and N["shown"] == 48 and N["placed"] == 48,
+              "a captive the crowd draws (a berth at %.1f m: its crowd radius %s m + 4) keeps her speech bubble every frame it is wanted, never "
+              "flickering with her model's 8th-frame update (%d of %d frames shown, %d placed)" % (N["dist"], N["R"], N["shown"], N["n"], N["placed"]))
     # I. allocation, one draw, the cap
     I = part("alloc")
     if I:

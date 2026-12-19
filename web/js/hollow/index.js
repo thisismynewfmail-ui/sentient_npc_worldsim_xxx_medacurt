@@ -26,6 +26,7 @@ const H = 128;                                               // chunk height (wo
 // slot named), by a person (`nid`), or the hushed within hearing (the Carillon's peal)
 const FX_KICK = { hollow_arc: 'jolt', hollow_startle: 'start', hollow_strike: 'stutter', hollow_scream: 'scream' };
 const HEAR_BELL = 120;
+const TRIP_MIN = 4, TRIP_MAX = 25;                           // a capsule's trip, as the conduits draw it (CLIENT 3.9: dur clamped 4..25 s)
 
 export class Hollow {
   constructor(game) {
@@ -61,6 +62,9 @@ export class Hollow {
   }
 
   update(dt, camera) {
+    // the hub's clock: a capsule's passenger is kicked 'dock' when her trip ends (_fxKicks)
+    this._clock = (this._clock || 0) + (dt > 0 ? dt : 0);
+    if (this._docks && this._docks.size) { try { this._docks.forEach(this._dockDue); } catch (e) { this._fail('dock', e); } }
     const parts = this.parts;
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i];
@@ -265,7 +269,19 @@ export class Hollow {
     if (Object.prototype.hasOwnProperty.call(FX_KICK, m.kind) && okAt(m.pos)) {
       this.kickAt(m.pos, m.kind === 'hollow_startle' && Number.isFinite(+m.slot) ? +m.slot : null, FX_KICK[m.kind]);
     } else if (m.kind === 'hollow_heart' && m.what === 'shock' && okAt(m.pos)) this.kickAt(m.pos, null, 'beat');
-    else if (m.kind === 'hollow_capsule' && m.nid !== undefined && m.nid !== null) this.kick(m.nid, 'launch');
+    else if (m.kind === 'hollow_capsule' && m.nid !== undefined && m.nid !== null) {
+      // a capsule with her in it (integration 3.5: `launch`, `dock`): 'launch' as it leaves its station - a reroute re-sends
+      // the trip with from: null (G-17) and launches nothing - and 'dock' when it arrives, dur seconds on (the conduits'
+      // 4..25 s); one arrival a trip (its id), a reroute moving it. A trip whose length is not a number docks nobody.
+      if (m.from !== null && m.from !== undefined) this.kick(m.nid, 'launch');
+      const dur = typeof m.dur === 'number' ? m.dur : typeof m.dur === 'string' && m.dur.trim() ? Number(m.dur) : NaN;
+      const trip = m.id !== undefined && m.id !== null ? 'id:' + String(m.id) : 'nid:' + String(m.nid);
+      if (Number.isFinite(dur)) {
+        const D = this._docks || (this._docks = new Map());
+        if (!this._dockDue) this._dockDue = (v, k) => { if (this._clock >= v.at) { this._docks.delete(k); this.kick(v.nid, 'dock'); } };
+        D.set(trip, { nid: m.nid, at: (this._clock || 0) + Math.min(TRIP_MAX, Math.max(TRIP_MIN, dur)) });
+      } else if (this._docks) this._docks.delete(trip);
+    }
     else if (m.kind === 'hollow_peal' && okAt(m.pos)) {
       // the hushed within hearing turn toward the bells (a Carillon call: her snapshot's `called`)
       const E = this.game && this.game.entities;
