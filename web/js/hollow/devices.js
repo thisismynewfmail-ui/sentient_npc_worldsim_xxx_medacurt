@@ -25,7 +25,9 @@
 // Where a device is: chunk payloads carry its tile (onChunk), a 'blocks' edit brings a new one or breaks it (_onBlock),
 // live 'hdev_state' messages change it without a re-mesh (onState: the newer v wins, and the tile is written back into
 // the chunk so a reload of the payload never undoes it). The tile's `g` (static, from the server: integration 3.8, N-5b)
-// gives every slot's body frame (`sc`) and the model's origin (`ax`); without it the kind's own seats and the anchor do.
+// gives every slot's body frame (`sc`) and the model's origin (`ax`, the point of the model a kind names by its `origin`);
+// without it the kind's own seats and the anchor do. A kind may take its middle (`atOf`) and its geometry variant
+// (`variant`: the static body, its batch and its warm-up are per kind:variant) from `g` too (CLIENT 3.1).
 //
 // Made of modules beside it (CLIENT 0.5): biomech.js, the geometry kit; bmat.js, the shaders, the materials and the
 // canvas pictures; anchors.js, the import-free constants; kinds_common.js, the budget classes, defaults and helpers every
@@ -1097,6 +1099,9 @@ KIND.organ = {
 KIND.dynamo = {
   at: [0, -1.0, 0],
   low: -3.3,
+  // the point of the model (drawn about its axle cell) that the tile's g.ax names: integration 3.8 gives a kind of many
+  // places the centroid of their body frames - the three walkers', 3 m under the axle
+  origin: [0, -3, 0],
   tier: 'hero', far: true,
   seats: [[-0.9, -3, 0, 0], [0, -3, 0, 0], [0.9, -3, 0, 0]], pose: 'wheel', standin: { on: 'walk', off: 'sag', night: 'walk', mix: [['endure', 0.15]] },
   demo: { st: { spin: 0.6, n: 3 }, occ: 3 }, reads: ['spin', 'n', 'jam'],
@@ -1148,7 +1153,7 @@ KIND.dynamo = {
       uInnerC: rawCol(0.3, 1.0, 0.5), uInner: 0, uSeed: 3 };
     D._memb(v, v.membDv);
     const near = D._nearGroup(v, v.wheel);
-    for (const [mat, ro] of [[S.m.membB, 8], [S.m.membF, 9]]) { const m = D._mesh(D._kg('dynamo').memb.memb, mat, v.membDv, ro === 8 ? near : v.wheel); m.renderOrder = ro; }
+    for (const [mat, ro] of [[S.m.membB, 8], [S.m.membF, 9]]) { const m = D._mesh(D._kg(dev.kv).memb.memb, mat, v.membDv, ro === 8 ? near : v.wheel); m.renderOrder = ro; }
     // arcs: three at a time, each six short strokes of light, a new path every so often (fading in and out, never a flash)
     v.arcs = D._inst(S.g.unitCyl, S.m.glow, { uColor: dev.u.uGlowC, uI: 1 }, 32, v.att, true);   // (world space)
     v.arcT = [0.99, 0.74, 0.49, 0.24];
@@ -1622,6 +1627,7 @@ for (const k in KIND) {
   K._lod = lodOf(K);
   K._budget = budgetOf(K);
   if (!Array.isArray(K.at) || K.at.length < 3) K.at = ZERO3;
+  if (!Array.isArray(K.origin) || K.origin.length < 3 || !K.origin.slice(0, 3).every(Number.isFinite)) K.origin = ZERO3;
   if (!Number.isFinite(K.low)) K.low = 0;
   if (!Array.isArray(K.seats)) K.seats = [];
   if (!Array.isArray(K.beacons)) K.beacons = [];
@@ -1634,6 +1640,9 @@ for (const k in KIND) {
   if (K.seats.length && !K.standin) K.standin = STANDIN;
   if (typeof K.build !== 'function') K.build = () => {};
   if (typeof K.frame !== 'function') K.frame = () => {};
+  // its sound: the SOUNDING entry its sound.fn names, else its own (CLIENT 3.1: sound {r, fn})
+  const fn = K.sound && typeof K.sound.fn === 'string' && has(SOUNDING, K.sound.fn) ? K.sound.fn : (has(SOUNDING, k) ? k : null);
+  K._snd = fn ? SOUNDING[fn] : null;
 }
 export const DEVICE_KINDS = Object.keys(KIND);
 DEVICE_KINDS.forEach((k, i) => { KIND[k]._ki = i; });
@@ -1656,7 +1665,9 @@ export function kindMeta(kind) {
     demo: JSON.parse(JSON.stringify(K.demo)), view: K.view.slice(), detail: K.detail.slice(), cam: K.cam.slice(), budget: Object.assign({}, K._budget),
     carried: !!K.carried, span: K.span || null, batch: !!K.batch, far: !!K.far, beacons: K.beacons.length, reads: K.reads.slice(), pick: K.pick.map((b) => b.slice()),
     sound: K.sound ? Object.assign({}, K.sound) : (has(SOUNDING, kind) ? { r: SOUND_R } : null), standin: K.standin ? JSON.parse(JSON.stringify(K.standin)) : null,
-    stub: !!K.stub, v1: V1_KINDS.includes(kind), onFx: typeof K.onFx === 'function',
+    stub: !!K.stub, v1: V1_KINDS.includes(kind), onFx: typeof K.onFx === 'function', origin: K.origin.slice(0, 3),
+    atOf: typeof K.atOf === 'function', variant: typeof K.variant === 'function', hx: typeof K.hx === 'function', sig: typeof K.sig === 'function',
+    soundFn: K._snd ? (K.sound && typeof K.sound.fn === 'string' && has(SOUNDING, K.sound.fn) ? K.sound.fn : kind) : null,
   };
 }
 
@@ -1947,14 +1958,14 @@ export class DeviceVisuals {
     this.disposed = false;
     this._occ = new Map();             // anchor key -> the people held there (this frame: a list stamped with the frame)
     this._tend = new Map();            // anchor key -> the alien at work on it (this frame)
-    this._kgeo = {};                   // kind -> part -> material -> geometry (shared by every device of the kind)
+    this._kgeo = {};                   // kind:variant -> part -> material -> geometry (shared by every device of the kind and variant)
     this._kgeoFar = {};                // the same at the far quality
-    this._kgeoA = [];                  // _kgeo by kind number (the frame's look-up)
+    this._kvs = new Map();             // kind:variant -> {kind, variant} (what a key's geometry is merged from)
     this._batches = new Map();         // batch key -> KindBatch
     this._batchList = [];              // the same in an array (flushed every frame)
     this._bcount = Object.create(null); // batch key -> {cur, prev}: devices that could share it
     this._bq = [];                     // the build queue (reused)
-    this._warm = new Set();            // kinds to merge ahead of need
+    this._warm = new Set();            // kinds (kind:variant) to merge ahead of need
     this._v = Array.from({ length: 12 }, () => new THREE.Vector3());
     this._q = new THREE.Quaternion(); this._q2 = new THREE.Quaternion(); this._q3 = new THREE.Quaternion();
     this._m = new THREE.Matrix4(); this._bm = new THREE.Matrix4(); this._e = new THREE.Euler();
@@ -1965,7 +1976,8 @@ export class DeviceVisuals {
     this._f = { dt0: 0, dt: 0, t: 0, full: true, occ: NONE, cam: null, tier: 0, tend: null };
     this._lampDev = new Array(LAMPS).fill(null); this._lampT = 0; this._lampOut = { x: 0, y: 0, z: 0, want: 0, col: null };
     this._halo = { c: null, r: 0, up: null };
-    this.sig = { breath: 0, beat: 0, shock: 0 };
+    this.sig = { breath: 0, beat: 0, shock: 0 };   // the hub signals (CLIENT 3.3 step 1): the Lung's breath, the Heart's beat and shock
+    this._sigOut = { breath: NaN, beat: NaN };
     this.lodScale = 1; this._dtS = 1 / 60;
     this.stats = { builds: 0, merges: 0, frameBuilds: 0 };
     this.decks = null;                 // deck culling (WP-25: decks.js) - {update(cam), visible(dev), deckOf(dev), wellOf(dev)}
@@ -1981,8 +1993,8 @@ export class DeviceVisuals {
     this._beltEach = (bc) => { try { this._updateBeltChunk(bc, this._f, this._f.cam); } catch (err) { this._fail('belts', err); } };
     this._gulletEach = (gu) => { try { this._updateGullet(gu, this._f, this._f.cam); } catch (err) { this._fail('gullet', err); } };
     this._beltValEach = (bc, k, map) => {
-      const w = this.game.world, c = w && w.chunk && w.chunk(bc.cx, bc.cz);
-      if (!c || !c.ids) { this._freeBelts(bc); map.delete(k); } else if (bc.vis) this._lightAt(bc.mid[0], bc.mid[1], bc.mid[2], bc.light);
+      const w = this.game.world, c = w && w.chunks && typeof w.chunks.get === 'function' ? w.chunks.get(bc.key) : (w && w.chunk ? w.chunk(bc.cx, bc.cz) : null);
+      if (!c || !c.ids) { this._freeBelts(bc); map.delete(k); } else if (bc.vis) this._lightAt(Math.floor(bc.mid[0]), Math.floor(bc.mid[1]), Math.floor(bc.mid[2]), bc.light, c);
     };
     this._gulletValEach = (gu) => {
       const w = this.game.world, p = this.game.player, id = w.get(gu.pos[0], gu.pos[1], gu.pos[2]);
@@ -2095,19 +2107,21 @@ export class DeviceVisuals {
     if (s) s.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
   }
 
-  // the static geometry of a kind at full quality (q 1) or far (q < 1): both merged the first time either is needed - a
-  // device never makes geometry once it is built (the far part is ready when it first goes far)
-  _kg(kind, q = 1) {
-    if (!this._kgeo[kind]) this._mergeKind(kind);
-    return q < 1 ? this._kgeoFar[kind] : this._kgeo[kind];
+  // the static geometry of a kind (or kind:variant, a device's dev.kv) at full quality (q 1) or far (q < 1): both merged the
+  // first time either is needed - a device never makes geometry once it is built (the far part is ready when it first goes
+  // far); a variant's parts are the kind's parts(q, variant)
+  _kg(kv, q = 1) {
+    if (!this._kgeo[kv]) this._mergeKind(kv);
+    return q < 1 ? this._kgeoFar[kv] : this._kgeo[kv];
   }
-  _merged(kind) { return !!this._kgeo[kind]; }
-  _mergeKind(kind) {
+  _merged(kv) { return !!this._kgeo[kv]; }
+  _mergeKind(kv) {
+    const info = this._kvs.get(kv), kind = info ? info.kind : kv, variant = info ? info.variant : '';
     const K = KIND[kind], out = {}, far = {};
     const one = (q, into) => {
       QS = q;
       let parts;
-      try { parts = K.parts(q); } finally { QS = 1; }
+      try { parts = K.parts(q, variant); } finally { QS = 1; }
       for (const p in parts) {
         into[p] = {};
         const seen = [];
@@ -2122,12 +2136,11 @@ export class DeviceVisuals {
       }
     };
     one(1, out);
-    if (K.far) { try { one(FAR_Q, far); } catch (err) { this._fail('far ' + kind, err); } }
-    this._kgeo[kind] = out;
-    this._kgeoA[K._ki] = out;
-    this._kgeoFar[kind] = K.far ? far : out;
+    if (K.far) { try { one(FAR_Q, far); } catch (err) { this._fail('far ' + kv, err); } }
+    this._kgeo[kv] = out;
+    this._kgeoFar[kv] = K.far ? far : out;
     this.stats.merges++;
-    this._warm.delete(kind);
+    this._warm.delete(kv);
   }
 
   // ---------------------------------------------------------------------------------------------- where devices are
@@ -2146,7 +2159,8 @@ export class DeviceVisuals {
       ck: (p[0] >> 4) + ',' + (p[2] >> 4),
       ki: K._ki, lod0: K._lod, hero: K.tier === 'hero', low: K.low, kb: !!K.batch, kog: !!K.ownGlow, kfar: !!K.far,
       vg: null, va: null, vgd: null, vem: null, vemd: null, stS: null, gBroken: false, gDorm: false, gFault: false, gGr: -1,
-      kv: kind, acc: 0, shown: -1, patch: null, patchT: 0, snd: null, _beat: -1, _creak: -1, _clackT: 0 };
+      kv: kind, kg: null, khx: typeof K.hx === 'function', lck: ['', '', '', '', '', ''], lx: p[0], ly: p[1], lz: p[2],
+      acc: 0, shown: -1, patch: null, patchT: 0, snd: null, _beat: -1, _creak: -1, _clackT: 0 };
     dev.valT = this.time;
     this._place(dev);
     this._bkey(dev);
@@ -2154,19 +2168,33 @@ export class DeviceVisuals {
     this._list.push(dev);
     return dev;
   }
+  // its geometry key: the kind, or kind:variant when the kind has a variant (KIND.variant(dev), from tile.g: the palate's
+  // segment, a size) - its static geometry, its warm-up and its batch go by it
+  _kvOf(dev) {
+    const K = dev.K;
+    if (typeof K.variant !== 'function') return dev.kind;
+    let variant = '';
+    try { const r = K.variant(dev); variant = r === undefined || r === null ? '' : String(r); } catch (err) { this._fail('variant ' + dev.kind, err); }
+    if (!variant) return dev.kind;
+    const kv = dev.kind + ':' + variant;
+    if (!this._kvs.has(kv)) this._kvs.set(kv, { kind: dev.kind, variant });
+    return kv;
+  }
   // its batch key (the kind, its geometry variant, its deck) and the count of the devices that could share its batch
   _bkey(dev) {
-    const K = dev.K;
-    if (!K.batch) { dev.bkey = ''; dev.bc = null; return; }
-    let variant = '';
-    try { variant = typeof K.variant === 'function' ? String(K.variant(dev) || '') : ''; } catch (err) { variant = ''; }
-    dev.kv = variant ? dev.kind + ':' + variant : dev.kind;
-    dev.bkey = dev.kv + '|' + (dev.deck || 0);
+    const kv = this._kvOf(dev);
+    if (kv !== dev.kv) { dev.kv = kv; dev.kg = null; }
+    if (!dev.K.batch) { dev.bkey = ''; dev.bc = null; return; }
+    dev.bkey = kv + '|' + (dev.deck || 0);
     dev.bc = this._bcount[dev.bkey] || (this._bcount[dev.bkey] = { cur: 0, prev: 0, f: -1 });
   }
 
-  // its frame: facing (the tile's, else the block's meta), the yaw that turns local -z to face it, the model's origin (the
-  // anchor cell's floor centre, or the tile's g.ax from it) and its middle in the world
+  // its frame: facing (the tile's, else the block's meta), the yaw that turns local -z to face it, the model's origin and its
+  // middle in the world. The origin: the anchor cell's floor centre, or - when the tile carries g.ax (integration 3.8, N-5b:
+  // world axes, metres from that centre) - that point less the kind's `origin` turned to its facing (the point of its model
+  // that ax names: 0 for a kind drawn about its origin; the v1 dynamo, drawn about its axle cell, names its walkers'
+  // centroid). The middle: the kind's atOf(dev, out) (world: its middle when it depends on tile.g - the censer's swing, the
+  // carillon's ring, the lung's landing), else its `at`; distances, tiers, light, sound and effects go by it
   _place(dev) {
     const w = this.game.world;
     let f = dev.fSet ? dev.f : (w && w.getMeta ? w.getMeta(dev.pos[0], dev.pos[1], dev.pos[2]) & 3 : 0);
@@ -2175,18 +2203,40 @@ export class DeviceVisuals {
     dev.yaw = -dev.f * Math.PI / 2;
     dev.cos = Math.cos(dev.yaw); dev.sin = Math.sin(dev.yaw);
     dev.qInv.setFromAxisAngle(UP, dev.yaw).invert();
-    const ax = dev.g && Array.isArray(dev.g.ax) && dev.g.ax.length >= 3 && dev.g.ax.every((x) => Number.isFinite(x) && Math.abs(x) < 64) ? dev.g.ax : ZERO3;
-    dev.ox = dev.pos[0] + 0.5 + ax[0]; dev.oy = dev.pos[1] + ax[1]; dev.oz = dev.pos[2] + 0.5 + ax[2];
+    const g = dev.g, gax = g && Array.isArray(g.ax) && g.ax.length >= 3 ? g.ax : null;
+    let ax = 0, ay = 0, az = 0;
+    if (gax && Number.isFinite(gax[0]) && Number.isFinite(gax[1]) && Number.isFinite(gax[2]) && Math.abs(gax[0]) < 64 && Math.abs(gax[1]) < 64 && Math.abs(gax[2]) < 64) {
+      const o = dev.K.origin;
+      ax = gax[0] - (o[0] * dev.cos + o[2] * dev.sin); ay = gax[1] - o[1]; az = gax[2] - (-o[0] * dev.sin + o[2] * dev.cos);
+    }
+    dev.ox = dev.pos[0] + 0.5 + ax; dev.oy = dev.pos[1] + ay; dev.oz = dev.pos[2] + 0.5 + az;
     const at = dev.K.at;
     this._toWorld(dev, dev.mid.set(at[0], at[1], at[2]));
+    if (typeof dev.K.atOf === 'function') {
+      const P = this._v[11].copy(dev.mid);
+      try { dev.K.atOf(dev, P, this); } catch (err) { this._fail('atOf ' + dev.kind, err); P.copy(dev.mid); }
+      if (Number.isFinite(P.x) && Number.isFinite(P.y) && Number.isFinite(P.z) && Math.abs(P.x - dev.pos[0]) < 256 && Math.abs(P.y - dev.pos[1]) < 256
+        && Math.abs(P.z - dev.pos[2]) < 256) dev.mid.copy(P);
+    }
+    this._lightKeys(dev);
     if (dev.vis) { dev.vis.grp.rotation.y = dev.yaw; dev.vis.grp.position.set(dev.ox, dev.oy, dev.oz); }
     if (dev.bat) dev.bat.setMatrix(dev);
+  }
+  // the six cells its light is sampled at (round its middle) and the keys of their chunks, kept on the device: the light
+  // is read from the chunks' own arrays (world.lightAt makes a key string and an array every call)
+  _lightKeys(dev) {
+    const x = Math.floor(dev.mid.x), y = Math.floor(dev.mid.y), z = Math.floor(dev.mid.z);
+    dev.lx = x; dev.ly = y; dev.lz = z;
+    for (let i = 0; i < 6; i++) {
+      const k = ((x + LIGHT_OFF[i * 3]) >> 4) + ',' + ((z + LIGHT_OFF[i * 3 + 2]) >> 4);
+      if (dev.lck[i] !== k) dev.lck[i] = k;
+    }
   }
 
   _fromTile(dev, t) {
     dev.v = vOf(t);
     const f = Number(t.f);
-    const fSet = Number.isFinite(f), was = dev.f, wasAx = dev.g && dev.g.ax;
+    const fSet = Number.isFinite(f), was = dev.f, wasG = dev.g;
     dev.fSet = fSet;
     if (fSet) dev.f = ((Math.floor(f) % 4) + 4) % 4;
     dev.occ = Array.isArray(t.occ) ? t.occ.slice(0, SLOTS_MAX) : NONE;
@@ -2199,7 +2249,13 @@ export class DeviceVisuals {
     if (dev.patch) { if (this.time - dev.patchT < 0.8) dev.cfg = Object.assign({}, dev.cfg, dev.patch); else dev.patch = null; }
     dev.id = typeof t.dev === 'string' ? t.dev : null;
     this._looks(dev);
-    if (!fSet || dev.f !== was || (dev.g && dev.g.ax) !== wasAx) this._place(dev);
+    if (!fSet || dev.f !== was || dev.g !== wasG) this._place(dev);
+    // a new g may be a new variant (its static body, its batch): built again with that one
+    if (dev.g !== wasG && typeof dev.K.variant === 'function' && this._kvOf(dev) !== dev.kv) {
+      if (dev.bat) dev.bat.remove(dev);
+      if (dev.vis) this._freeVis(dev);
+      this._bkey(dev);
+    }
   }
 
   // the browser's copy of the tile, as a payload would carry it
@@ -2402,6 +2458,7 @@ export class DeviceVisuals {
     if (this.disposed || !m || typeof m.kind !== 'string' || !Array.isArray(m.pos) || m.pos.length < 3) return;
     const x = Number(m.pos[0]), y = Number(m.pos[1]), z = Number(m.pos[2]);
     if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) return;
+    if (m.kind === 'hollow_heart') this.sig.shock = 1;                    // (the hub signal: the Heart's shock, CLIENT 3.3)
     let best = null, bd = 16;
     const L = this._list;
     for (let i = 0; i < L.length; i++) {
@@ -2457,6 +2514,7 @@ export class DeviceVisuals {
     f.dt0 = Math.min(0.1, Math.max(0, dt)); f.dt = 0; f.t = this.time; f.full = true; f.occ = NONE; f.cam = cam; f.tier = 0; f.tend = null;
     this._frameRate(f);
     this._shared(cam);
+    try { this._signals(f); } catch (err) { this._fail('signals', err); }
     const adm = g.admin;
     this._cutY = adm && adm.cutAt ? fin(adm.cutAt(), Infinity) : Infinity;
     if (this.decks && this.decks.update) { try { this.decks.update(cam); } catch (err) { this._fail('decks', err); } }
@@ -2493,6 +2551,27 @@ export class DeviceVisuals {
     this._dtS += (dt - this._dtS) * 0.05;
     if (this._dtS > SLOW_DT) this.lodScale = Math.max(LOD_MIN, this.lodScale - 0.1 * dt);
     else if (this._dtS < SLOW_DT * 0.8) this.lodScale = Math.min(1, this.lodScale + 0.05 * dt);
+  }
+
+  // the hub signals (CLIENT 3.3 step 1) others read (the conduits, the living hall): sig.breath and sig.beat 0..1 from the
+  // nearest seen device whose kind gives them (KIND.sig(D, dev, out) writes out.breath and/or out.beat - the Lung's and the
+  // Heart's own phases; left NaN: none), each moved toward its source by at most 0.05 a frame (back to 0 with none near);
+  // sig.shock 1 on a hollow_heart effect, fading over a second
+  _signals(f) {
+    const S = this.sig, o = this._sigOut, L = this._list;
+    let br = NaN, bd = Infinity, bt = NaN, td = Infinity;
+    for (let i = 0; i < L.length; i++) {
+      const d = L[i], fn = d.K.sig;
+      if (typeof fn !== 'function' || !d.see) continue;
+      o.breath = NaN; o.beat = NaN;
+      try { fn(this, d, o); } catch (err) { this._fail('sig ' + d.kind, err); continue; }
+      if (Number.isFinite(o.breath) && d.dist < bd) { bd = d.dist; br = o.breath; }
+      if (Number.isFinite(o.beat) && d.dist < td) { td = d.dist; bt = o.beat; }
+    }
+    const wb = br === br ? cl(br, 0, 1) : 0, wt = bt === bt ? cl(bt, 0, 1) : 0;
+    S.breath += cl(wb - S.breath, -0.05, 0.05);
+    S.beat += cl(wt - S.beat, -0.05, 0.05);
+    S.shock = S.shock > f.dt0 ? S.shock - f.dt0 : 0;
   }
 
   // the world's light, fog and cutaway as the terrain has them this frame (one write for every material)
@@ -2581,7 +2660,7 @@ export class DeviceVisuals {
         if (dk !== dev.deck) { dev.deck = dk; if (dev.bat) dev.bat.remove(dev); this._bkey(dev); }
         dev.well = wl;
       }
-      if (dev.vis) this._light(dev, ch);
+      if (dev.vis) this._light(dev);
     }
     // (anchors nobody is held at any more: their lists let go)
     this._valT -= dt;
@@ -2593,8 +2672,8 @@ export class DeviceVisuals {
     this.gullets.forEach(this._gulletValEach);
   }
 
-  // the light at a cell (its six neighbours' best, as the terrain lights a face), into out [sky, block] 0..1
-  // (cells in the chunk `ch` are read from its light array: world.lightAt makes a key string and an array every call)
+  // the light at a cell (its six neighbours' best, as the terrain lights a face), into out [sky, block] 0..1 (the belts:
+  // cells in the chunk `ch` are read from its light array - world.lightAt makes a key string and an array every call)
   _lightAt(x, y, z, out, ch) {
     const w = this.game.world;
     if (!w || !w.lightAt) { out[0] = 1; out[1] = 0; return out; }
@@ -2613,7 +2692,27 @@ export class DeviceVisuals {
     out[0] = sky / 15; out[1] = blk / 15;
     return out;
   }
-  _light(dev, ch) { this._lightAt(Math.floor(dev.mid.x), Math.floor(dev.mid.y), Math.floor(dev.mid.z), dev.light, ch); }
+  // the light a device stands in: the six cells round its middle, each read from its chunk's light array (sky << 4 | block,
+  // as world.js keeps it) found by the key kept on the device (_lightKeys) - nothing made, whichever chunk a cell is in;
+  // world.lightAt only for a cell whose chunk has no light yet (not meshed) or one off the world's height
+  _light(dev) {
+    const w = this.game.world, out = dev.light;
+    if (!w || !w.lightAt) { out[0] = 1; out[1] = 0; return; }
+    const C = w.chunks && typeof w.chunks.get === 'function' ? w.chunks : null, keys = dev.lck;
+    let sky = 0, blk = 0;
+    for (let i = 0; i < 6; i++) {
+      const nx = dev.lx + LIGHT_OFF[i * 3], ny = dev.ly + LIGHT_OFF[i * 3 + 1], nz = dev.lz + LIGHT_OFF[i * 3 + 2];
+      const c = C !== null && ny >= 0 && ny < H ? C.get(keys[i]) : undefined, lit = c ? c.light : null;
+      if (lit && lit.length >= 16 * 16 * H) {
+        const v = lit[((((nx & 15) << 4) | (nz & 15)) * H) + ny], s = v >> 4, b = v & 15;
+        if (s > sky) sky = s; if (b > blk) blk = b;
+        continue;
+      }
+      const L = w.lightAt(nx, ny, nz);
+      if (L) { if (L[0] > sky) sky = L[0]; if (L[1] > blk) blk = L[1]; }
+    }
+    out[0] = sky / 15; out[1] = blk / 15;
+  }
 
   // the cutaway (F6) hides a device whole only when even its lowest part is above the cut (the shaders cut the rest)
   // (the cut read once a frame into _cutY by update: not asked of the admin for every device)
@@ -2649,13 +2748,15 @@ export class DeviceVisuals {
     const bc = dev.bc;
     if (bc) { if (bc.f !== this.frameN) { bc.f = this.frameN; bc.prev = bc.cur; bc.cur = 0; } if (t <= 1 && dev.see) bc.cur++; }
     // geometry merged ahead of need (within 160 m), the build queue (within `build`, seen)
-    if (d <= WARM_R && this._kgeoA[dev.ki] === undefined) this._warm.add(dev.kind);
+    if (d <= WARM_R && dev.kg === null) { const kg = this._kgeo[dev.kv]; if (kg) dev.kg = kg; else this._warm.add(dev.kv); }
     if (!dev.vis && dev.see && d <= L0.build && t <= 1) this._bq.push(dev);
   }
 
   // 2. builds (CLIENT 3.8): the nearest first, at most 6 a frame and at most 3 ms (at least one); a kind whose static
   // geometry is not merged yet counts double and is taken only as the frame's first build; one kind merged ahead of need
-  // on a fast frame (the largest by its triangles first)
+  // on a fast frame (the largest by its triangles first) - in a frame whose cold build merged its own kind, only when that
+  // left at least half of the 3 ms (so a frame never carries two costly merges: CLIENT 0.4's one merge a frame, where a
+  // merge costs; 11.1 #7's 47 kinds appearing at once still all built within 40 frames where merges are cheap)
   _builds(f) {
     const bq = this._bq;
     let n = 0, made = 0;
@@ -2667,7 +2768,7 @@ export class DeviceVisuals {
       const dev = bq[bi];
       bq[bi] = bq[bq.length - 1]; bq.length--;
       if (!this._blockOk(dev)) continue;
-      const cold = !this._kgeo[dev.kind];
+      const cold = !this._kgeo[dev.kv];
       if (cold && n > 0) continue;                                         // (next frame: a merge counts double)
       this._buildVis(dev);
       made++;
@@ -2677,10 +2778,10 @@ export class DeviceVisuals {
     }
     this.stats.frameBuilds = made;
     this.stats.builds += made;
-    // (one merge ahead of need on every fast frame, besides a cold build's own)
-    if (this._warm.size && f.dt0 < FAST_DT) {
+    // (one merge ahead of need on a fast frame - after a cold build's own merge only if it was cheap)
+    if (this._warm.size && f.dt0 < FAST_DT && (!this._coldBuilt || now() - t0 < BUILD_MS * 0.5)) {
       let best = null, bt = -1;
-      for (const k of this._warm) { const tr = KIND[k]._budget.tris; if (tr > bt) { bt = tr; best = k; } }
+      for (const k of this._warm) { const info = this._kvs.get(k), K = KIND[info ? info.kind : k], tr = K ? K._budget.tris : 0; if (tr > bt) { bt = tr; best = k; } }
       if (best) { try { this._mergeKind(best); } catch (err) { this._warm.delete(best); this._fail('merge ' + best, err); } }
     }
   }
@@ -2764,8 +2865,15 @@ export class DeviceVisuals {
     for (let s = 0; s < SLOTS_MAX; s++) slots[s] = null;
     for (let i = 0; i < f.occ.length; i++) { const e = f.occ[i], s = Math.floor(fin(e.last.hold.s, 0)); if (s >= 0 && s < SLOTS_MAX && !slots[s]) slots[s] = e; }
     dev.K.frame(this, dev, v, f);
+    if (dev.khx) this._hx(dev, v, f);
     if (dev.bat) dev.bat.set(dev);
     if (this.standins && this.standins.device) this.standins.device(this, dev, f);
+  }
+  // a kind's per-slot extras for her pose (CLIENT 3.1, 4.5: KIND.hx(D, dev, v, s, out) fills out = dev.hx[s] after its frame,
+  // for the live occupant and the stand-in alike - holdExtras hands them to entities.js; one reused object a seat)
+  _hx(dev, v, f) {
+    const H = dev.hx, K = dev.K;
+    for (let s = 0; s < H.length; s++) { try { K.hx(this, dev, v, s, H[s], f); } catch (err) { this._fail('hx ' + dev.kind, err); } }
   }
 
   // the generic states (CLIENT 6.0) of a new st, onto the record: broken, dormant, faulty, growing (gr, -1 when not sent)
@@ -2779,7 +2887,7 @@ export class DeviceVisuals {
   // the static parts at the tier's quality (the far part in L1, if the kind has one: a material it lacks is not drawn)
   // and the batched part hidden while the batch draws it
   _applyStatics(dev, v) {
-    const far = dev.shown === 1 && dev.K.far, kg = this._kg(dev.kind), kf = this._kgeoFar[dev.kind] || kg;
+    const far = dev.shown === 1 && dev.K.far, kg = this._kg(dev.kv), kf = this._kgeoFar[dev.kv] || kg;
     for (let i = 0; i < v.statics.length; i++) {
       const s = v.statics[i];
       const geo = far ? (kf[s.part] && kf[s.part][s.mat]) : (kg[s.part] && kg[s.part][s.mat]);
@@ -2803,7 +2911,7 @@ export class DeviceVisuals {
     const key = dev.bkey + '|' + part;
     let b = this._batches.get(key);
     if (!b) {
-      const geos = part === 'far' ? (this._kgeoFar[dev.kind] || {}).base : (this._kgeo[dev.kind] || {}).base;
+      const geos = part === 'far' ? (this._kgeoFar[dev.kv] || {}).base : (this._kgeo[dev.kv] || {}).base;
       if (!geos) return null;
       const lit = {};
       for (const mat in geos) if (LIT_FAM.has(mat) || mat === 'glow') lit[mat] = geos[mat];
@@ -2835,6 +2943,7 @@ export class DeviceVisuals {
     this.group.add(att);
     const v = dev.vis = { grp: g, att, own: [], statics: [], nears: [], membs: [], gdv: { uColor: dev.u.uGlowC, uI: 0 }, ember: null, emberDv: null };
     dev.vg = g; dev.va = att; dev.vgd = v.gdv;
+    if (dev.khx && !dev.hx) { dev.hx = []; for (let s = 0; s < Math.max(1, dev.K.seats.length); s++) dev.hx.push({}); }
     dev.acc = 0; dev.shown = -1;
     this._light(dev);
     this._own = v.own;                                                    // (what is made now is this device's own)
@@ -2853,7 +2962,7 @@ export class DeviceVisuals {
 
   // a kind's static part as meshes (shared geometry, shared materials; this device's values), recorded for the far model
   _static(dev, v, part, parent) {
-    const kg = this._kg(dev.kind)[part];
+    const kg = this._kg(dev.kv)[part];
     if (!kg) return;
     for (const mat in kg) {
       const material = mat === 'glow' ? this.S.m.glow : this.S.m[mat];
@@ -3286,7 +3395,7 @@ export class DeviceVisuals {
       let nn = 0, nl = 0;
       for (let i = 0; i < L.length; i++) {
         const d = L[i];
-        if (!d.vis || !d.see || !has(SOUNDING, d.kind)) continue;
+        if (!d.vis || !d.see || !d.K._snd) continue;
         const so = d.K.sound, r = so && Number.isFinite(so.r) ? so.r : SOUND_R;
         if (!(d.dist < r)) continue;
         const isL = !!(so && so.landmark), A = isL ? lm : near, AD = isL ? ld : nd, cap = isL ? LANDMARKS : SOUNDS, n = isL ? nl : nn;
@@ -3315,7 +3424,7 @@ export class DeviceVisuals {
       if (!d || !d.vis || this.devs.get(d.key) !== d) continue;
       const so = d.K.sound, r = so && Number.isFinite(so.r) ? so.r : SOUND_R;
       const k = cl(1 - d.dist / r, 0, 1) * vol * (0.3 + 0.7 * d.pw) * d.look.humK;
-      SOUNDING[d.kind](this, d, au, k, f);
+      d.K._snd(this, d, au, k, f);
     }
   }
   // the devices sounding now (the tests read it)

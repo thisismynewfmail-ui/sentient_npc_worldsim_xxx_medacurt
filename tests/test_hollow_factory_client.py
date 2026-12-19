@@ -69,16 +69,18 @@ SYNTH_KINDS = r"""
 import * as THREE from 'three';
 import { box, cyl, tube, torus } from './biomech.js';
 import { glowTo, pulsePhase, rowSeats, stubKind } from './kinds_common.js';
-// a batched far kind: a body of chitin, bone and a glow seam; a lamp, beacons, a sound and an effect of its own
+// a batched far kind: a body of chitin, bone and a glow seam; a lamp, beacons, a sound and an effect of its own; a geometry
+// variant from its tile's g.seg (CLIENT 3.1: the palate's segments) - the arch of a 'seg2' stands higher
 export const batchy = {
   tier: 'standard', batch: true, far: true, at: [0, 0.8, 0],
   seats: rowSeats(2, 0.8, 0.46, 0), pose: 'frame', reads: ['on', 'lvl'], demo: { st: { on: 1, lvl: 0.5 }, occ: 2 },
   beacons: [[0, 1.2, 0, 0.8, 'glow'], [0.4, 0.5, 0, 0.5, '#ff8040', (d) => 0.5 * d.glowK]],
   sound: { r: 16 }, budget: { draws: 4, drawsFar: 2, tris: 6000 },
-  parts(q) {
-    const far = q < 1, chitin = [], bone = [], glow = [];
+  variant(dev) { const s = dev.g && dev.g.seg; return s ? 'seg' + s : ''; },
+  parts(q, variant) {
+    const far = q < 1, chitin = [], bone = [], glow = [], top = variant === 'seg2' ? 1.6 : 1.2;
     chitin.push(cyl(0.5, 0.55, 0.3, 16, [0, 0.15, 0]));
-    bone.push(tube([[-0.5, 0.3, 0], [0, 1.2, 0], [0.5, 0.3, 0]], 0.05, 0.04, { radial: 8 }));
+    bone.push(tube([[-0.5, 0.3, 0], [0, top, 0], [0.5, 0.3, 0]], 0.05, 0.04, { radial: 8 }));
     if (!far) glow.push(torus(0.45, 0.01, [0, 0.31, 0], [Math.PI / 2, 0, 0], 4, 24));
     return { base: { chitin, bone, glow } };
   },
@@ -99,15 +101,21 @@ export function batchySound(D, d, au, k) {
   if (!d.snd) { const g = au.ctx.createGain(), o = au.ctx.createOscillator(); o.connect(g); g.connect(au.master); o.start(); d.snd = { gain: g, nodes: [o, g] }; }
   d.snd.gain.gain.setTargetAtTime(0.01 * k, au.ctx.currentTime, 0.2);
 }
-// a hero kind whose sound is a landmark (heard past the nearest three)
-export const landmark = Object.assign(stubKind('landmark', { shape: 'cube', tier: 'hero', slots: 0 }), { stub: false, sound: { r: 60, landmark: true } });
-// a carried kind: its slot moves round a ring (slotFrame), its live occupant placed by it
+// a hero kind whose sound is a landmark (heard past the nearest three); its middle from its tile's g.h when it has one (atOf,
+// world: the censer's swing, the carillon's ring), and the hub signals when its g asks (sig: the Lung's and the Heart's)
+export const landmark = Object.assign(stubKind('landmark', { shape: 'cube', tier: 'hero', slots: 0 }), { stub: false, sound: { r: 60, landmark: true },
+  atOf(dev, out) { const h = dev.g && dev.g.h; if (Array.isArray(h)) out.set(dev.pos[0] + 0.5 + h[0], dev.pos[1] + h[1], dev.pos[2] + 0.5 + h[2]); },
+  sig(D, dev, out) { const g = dev.g; if (g && g.sig) { out.breath = 0.9; out.beat = 0.3; } } });
+// a carried kind: its slot moves round a ring (slotFrame), its live occupant placed by it; per-slot extras for her pose (hx:
+// where she is round the ring, u 0..1, and her station); its sound the batched kind's (sound.fn)
 export const carrier = Object.assign(stubKind('carrier', { shape: 'carpet', tier: 'standard', slots: 2, pose: 'wheel' }), { stub: false, carried: true,
+  sound: { r: 16, fn: 'batchy' },
   slotFrame(D, dev, s, out) {
     const a = D.time * 0.5 + s * Math.PI;
     D._toWorld(dev, out.p.set(Math.sin(a) * 1.2, 0.06, -Math.cos(a) * 1.2));
     out.yaw = dev.yaw + Math.PI - a;
-  } });
+  },
+  hx(D, dev, v, s, out) { out.u = (D.time * 0.08 + s * 0.5) % 1; out.st = s + 1; } });
 """
 
 # the 33 new kinds as WP-31 will stub them (Appendix B: the anchor shape, its deck aggregator; CLIENT 6.0: tier, slots)
@@ -520,13 +528,14 @@ if (MODE === 'all') out.build = G(() => {
   const D = new DeviceVisuals(g, null);
   for (const c of w.chunks.values()) D.onChunk(c);
   const per = [], order = [];
-  let frames_ = 0;
+  let frames_ = 0, maxMerges = 0;
   const merges0 = D.stats.merges;
   for (let i = 0; i < 80; i++) {
     const builtBefore = new Set([...D.devs.values()].filter((d) => d.vis));
     const mergedBefore = new Set(ALL.filter((k) => D._merged(k)));
     const m0 = D.stats.merges;
     advance(1 / 60); D.update(1 / 60, cam);
+    maxMerges = Math.max(maxMerges, D.stats.merges - m0);
     const now = [...D.devs.values()].filter((d) => d.vis && !builtBefore.has(d));
     const left = [...D.devs.values()].filter((d) => !d.vis && d.dist <= d.K._lod.build);
     per.push(now.length);
@@ -540,8 +549,25 @@ if (MODE === 'all') out.build = G(() => {
     if (!left.length && i > 0) { frames_ = i + 1; break; }
   }
   const res = { devices: D.devs.size, built: [...D.devs.values()].filter((d) => d.vis).length, frames: frames_, maxPer: Math.max(...per), minPer: Math.min(...per.slice(0, Math.max(1, frames_ - 1))),
-    nearestFirst: order.every((o) => o.nearerLeft === 0), order: order.slice(0, 6), merges: D.stats.merges - merges0, errs: [...D._errs.keys()] };
+    nearestFirst: order.every((o) => o.nearerLeft === 0), order: order.slice(0, 6), merges: D.stats.merges - merges0, maxMerges, errs: [...D._errs.keys()] };
   D.dispose();
+  // where a merge costs (each takes 2.5 ms of the clock - a slow machine): never a cold build's merge and a warm-up merge in
+  // one frame (CLIENT 0.4: one static merge a frame), every device still built
+  const g2 = makeGame(), cam2 = g2.camera;
+  all.forEach((k, i) => place(g2, k, 4 + (i % side) * 3, 4 + Math.floor(i / side) * 3, { empty: true }));
+  cam2.position.copy(cam.position); cam2.quaternion.copy(cam.quaternion); cam2.updateMatrixWorld();
+  const D2 = new DeviceVisuals(g2, null), merge0 = D2._mergeKind;
+  D2._mergeKind = function (kv) { CLK[0] += 0.0025; return merge0.call(this, kv); };
+  for (const c of g2.world.chunks.values()) D2.onChunk(c);
+  let slowMax = 0, slowFrames = 0;
+  for (let i = 0; i < 200; i++) {
+    const m0 = D2.stats.merges;
+    advance(1 / 60); D2.update(1 / 60, cam2);
+    slowMax = Math.max(slowMax, D2.stats.merges - m0);
+    if ([...D2.devs.values()].every((d) => d.vis)) { slowFrames = i + 1; break; }
+  }
+  res.slow = { maxMerges: slowMax, frames: slowFrames, built: [...D2.devs.values()].filter((d) => d.vis).length, errs: [...D2._errs.keys()] };
+  D2.dispose();
   return res;
 });
 
@@ -770,6 +796,135 @@ if (MODE === 'all') out.carried = G(() => {
   return { okA, pA, okB, okC };
 });
 
+// ---------------------------------------------------------------------------------------------- N-5b: seats and origins
+// every holding v1 kind at every facing, once with the tile g the server makes for it (sc: its body frames; ax by 3.8's
+// rule - the dynamo's the centroid of its three walkers, 3 m under the axle) and once without: its model where it was
+// (the origin and the middle, from the anchor), its seats where the server holds her (the kind's own seats against g.sc:
+// the I-6 agreement); and the dynamo built both ways - its static body in the same place
+if (MODE === 'all') out.origins = G(() => {
+  const g = makeGame(), cases = {};
+  let i = 0;
+  for (const k of Object.keys(DATA.geo)) for (const f of [0, 1, 2, 3]) for (const withG of [false, true]) {
+    const x = 8 + (i % 16) * 8, z = 8 + Math.floor(i / 16) * 8; i++;
+    cases[k + ':' + f + ':' + withG] = place(g, k, x, z, { empty: true, tile: Object.assign({ f }, withG ? { g: DATA.geo[k][String(f)] } : {}) });
+  }
+  const D = new DeviceVisuals(g, null);
+  for (const c of g.world.chunks.values()) D.onChunk(c);
+  const rel = (d) => [d.ox - d.pos[0] - 0.5, d.oy - d.pos[1], d.oz - d.pos[2] - 0.5, d.mid.x - d.pos[0], d.mid.y - d.pos[1], d.mid.z - d.pos[2]];
+  const res = { n: 0, moved: [], seats: [], worstSeat: 0, worstYaw: 0, axUsed: [] };
+  const v = new THREE.Vector3(), w = new THREE.Vector3(), TAU2 = Math.PI * 2;
+  for (const k of Object.keys(DATA.geo)) for (const f of [0, 1, 2, 3]) {
+    const pa = cases[k + ':' + f + ':false'], pb = cases[k + ':' + f + ':true'];
+    const a = D.devAt(pa[0], pa[1], pa[2]), b = D.devAt(pb[0], pb[1], pb[2]);
+    res.n++;
+    const ra = rel(a), rb = rel(b), dm = Math.max(...ra.map((x, j) => Math.abs(x - rb[j])));
+    if (dm > 1e-6) res.moved.push(k + ' f' + f + ' ' + dm.toFixed(3) + ' m');
+    if (DATA.geo[k][String(f)].ax && f === 0) res.axUsed.push(k);
+    const sc = DATA.geo[k][String(f)].sc;
+    for (let s = 0; s < sc.length; s++) {
+      const yb = D.seatOf(b, s, v), ya = D.seatOf(a, s, w);
+      const dp = Math.hypot(v.x - b.pos[0] - (w.x - a.pos[0]), v.y - b.pos[1] - (w.y - a.pos[1]), v.z - b.pos[2] - (w.z - a.pos[2]));
+      const dy = Math.abs((((yb - ya) % TAU2) + TAU2 + Math.PI) % TAU2 - Math.PI);
+      res.worstSeat = Math.max(res.worstSeat, dp); res.worstYaw = Math.max(res.worstYaw, dy);
+      if (dp > 0.01 || dy > 0.01) res.seats.push(k + ' f' + f + ' s' + s + ' ' + dp.toFixed(3) + ' m ' + dy.toFixed(3) + ' rad');
+    }
+  }
+  res.errs = [...D._errs.keys()];
+  D.dispose();
+  // the dynamo built with and without WP-20's g: its static body (the stator, its coils) the same, from the anchor
+  const g2 = makeGame(), cam = g2.camera;
+  const pn = place(g2, 'dynamo', 8, 8, { empty: true }), pg = place(g2, 'dynamo', 24, 8, { empty: true, tile: { g: DATA.geo.dynamo['0'] } });
+  const D2 = new DeviceVisuals(g2, null);
+  for (const c of g2.world.chunks.values()) D2.onChunk(c);
+  cam.position.set(16.5, 47, 20); cam.lookAt(16.5, 48, 8.5); cam.updateMatrixWorld();
+  frames(D2, cam, 40);
+  const boxOf = (p) => {
+    const d = D2.devAt(p[0], p[1], p[2]), B = new THREE.Box3();
+    if (!d.vis) return null;
+    d.vis.grp.updateMatrixWorld(true);
+    for (const st of d.vis.statics) if (st.part === 'base') B.expandByObject(st.mesh);
+    return [B.min.x - p[0], B.min.y - p[1], B.min.z - p[2], B.max.x - p[0], B.max.y - p[1], B.max.z - p[2]].map((x) => +x.toFixed(3));
+  };
+  res.dynamo = { noG: boxOf(pn), withG: boxOf(pg), errs: [...D2._errs.keys()] };
+  D2.dispose();
+  return res;
+});
+
+// ---------------------------------------------------------------------------------------------- the KIND v2 contract
+// variant (the static body, its batch and its warm-up per kind:variant, from tile.g), atOf (the middle from tile.g), sig
+// (the hub signals), hx (per-slot extras for her pose) and sound.fn (another kind's sound) - on the synthetic kinds
+if (MODE === 'all') out.contract = G(() => {
+  const res = {};
+  {
+    const g = makeGame(), cam = g.camera;
+    const at = [place(g, 'batchy', 8, 8, { empty: true }), place(g, 'batchy', 11, 8, { empty: true }),
+      place(g, 'batchy', 14, 8, { empty: true, tile: { g: { seg: 2 } } }), place(g, 'batchy', 17, 8, { empty: true, tile: { g: { seg: 2 } } })];
+    const D = new DeviceVisuals(g, null);
+    const calls = [], K = kindDef('batchy'), parts0 = K.parts;
+    K.parts = function (q, variant) { calls.push((q < 1 ? 'far ' : '') + (variant || '-')); return parts0.call(this, q, variant); };
+    for (const c of g.world.chunks.values()) D.onChunk(c);
+    cam.position.set(12.5, 42, 14); cam.lookAt(12.5, 40.5, 8); cam.updateMatrixWorld();
+    frames(D, cam, 40);
+    const dv = (p) => D.devAt(p[0], p[1], p[2]);
+    const top = (kv) => { const geo = D._kgeo[kv] && D._kgeo[kv].base && D._kgeo[kv].base.bone; if (!geo) return null; geo.computeBoundingBox(); return +geo.boundingBox.max.y.toFixed(3); };
+    const batches = () => D._batchList.filter((b) => b.count > 0).map((b) => b.key + ' x' + b.count).sort();
+    const sameGeo = (d) => !!(d.bat && d.bat.meshes.every((m) => { const mat = m.name.split(' ').pop(); return D._kgeo[d.kv].base[mat] && m.geometry.attributes.position === D._kgeo[d.kv].base[mat].attributes.position; }));
+    res.variant = { kv: at.map((p) => dv(p).kv), tops: [top('batchy'), top('batchy:seg2')], batches: batches(), own: at.map((p) => sameGeo(dv(p))), calls: calls.slice().sort() };
+    // the first one's g becomes seg 2 (an hdev_state): it leaves its batch, is built again with the other geometry, and the
+    // one left alone draws itself
+    D.onState({ t: 'hdev_state', pos: at[0], tile: Object.assign(tileFor('batchy', { occ: [null], v: 5 }), { g: { seg: 2 } }) });
+    frames(D, cam, 30);
+    res.variant.after = { kv: dv(at[0]).kv, built: !!dv(at[0]).vis, bat: dv(at[0]).bat ? dv(at[0]).bat.key : null, lone: dv(at[1]).bat ? dv(at[1]).bat.key : null,
+      batches: batches(), own: sameGeo(dv(at[0])) };
+    K.parts = parts0;
+    res.variant.errs = [...D._errs.keys()];
+    D.dispose();
+  }
+  {
+    const g = makeGame(), cam = g.camera;
+    const p = place(g, 'landmark', 8, 8, { empty: true, tile: { g: { h: [0, 1, 40] } } });
+    const D = new DeviceVisuals(g, null);
+    for (const c of g.world.chunks.values()) D.onChunk(c);
+    const d = D.devAt(p[0], p[1], p[2]);
+    cam.position.set(p[0] + 0.5, p[1] + 1, p[2] + 42.5); cam.lookAt(p[0] + 0.5, p[1] + 1, p[2] + 40.5); cam.updateMatrixWorld();
+    frames(D, cam, 20);
+    res.atOf = { mid: [d.mid.x - p[0], d.mid.y - p[1], d.mid.z - p[2]].map((x) => +x.toFixed(2)), dist: +d.dist.toFixed(2), tier: d.tierN, built: !!d.vis,
+      lightAt: [d.lx - p[0], d.ly - p[1], d.lz - p[2]], errs: [...D._errs.keys()] };
+    D.dispose();
+  }
+  {
+    const g = makeGame(), cam = g.camera;
+    const p = place(g, 'landmark', 8, 8, { empty: true, tile: { g: { sig: 1 } } });
+    const D = new DeviceVisuals(g, null);
+    for (const c of g.world.chunks.values()) D.onChunk(c);
+    look(cam, D.devAt(p[0], p[1], p[2]).mid);
+    const seq = [];
+    frames(D, cam, 40, 1 / 60, () => seq.push(D.sig.breath));
+    const maxStep = seq.reduce((m, x, i) => Math.max(m, Math.abs(x - (i ? seq[i - 1] : 0))), 0);
+    D.onFx({ t: 'fx', kind: 'hollow_heart', pos: [p[0] + 0.5, p[1] + 1, p[2] + 0.5] });
+    const shock0 = D.sig.shock;
+    frames(D, cam, 70);
+    res.sig = { breath: +D.sig.breath.toFixed(3), beat: +D.sig.beat.toFixed(3), maxStep: +maxStep.toFixed(3), shock0, shockAfter: +D.sig.shock.toFixed(3), errs: [...D._errs.keys()] };
+    D.dispose();
+  }
+  {
+    const g = makeGame(), cam = g.camera;
+    const p = place(g, 'carrier', 8, 8);
+    const node = () => ({ connect() {}, disconnect() {}, start() {}, stop() {}, gain: { value: 1, setTargetAtTime() {} }, frequency: { value: 0 } });
+    g.audio = { ctx: { currentTime: 0, createOscillator: node, createGain: node }, master: node(), vol: { effects: 0.8 }, _burst() {}, _tone() {} };
+    const D = new DeviceVisuals(g, null);
+    for (const c of g.world.chunks.values()) D.onChunk(c);
+    const d = D.devAt(p[0], p[1], p[2]);
+    look(cam, d.mid, [1, 1.2, 3]);
+    frames(D, cam, 40);
+    const e0 = D.holdExtras({ at: p, s: 0 }), e1 = D.holdExtras({ at: p, s: 1 });
+    res.hx = { e0: e0 ? Object.assign({}, e0) : null, e1: e1 ? Object.assign({}, e1) : null, none: D.holdExtras({ at: [p[0], p[1], p[2] + 9], s: 0 }),
+      soundFn: kindMeta('carrier').soundFn || null, sounding: !!d.snd, loud: D._loud.map((x) => x.kind), errs: [...D._errs.keys()] };
+    D.dispose();
+  }
+  return res;
+});
+
 // ---------------------------------------------------------------------------------------------- people: person.js's women
 // (a third run beside the two: the residues against the game's own figures - person.js's HumanModel posed by poses.js, as
 // test_hollow_people.py's device part poses them - not against the skeleton above)
@@ -886,7 +1041,7 @@ def server_data():
         r = KS.spec(k)
         specs[k] = {"slots": int(r["slots"]), "pose": r["pose"] if r.get("holds") else None, "st": {key: v for key, v in (r.get("st") or {}).items()},
                     "live": bool(r["live"])}
-    return {"blocks": blocks, "specs": specs, "generic": list(KS.GENERIC_ST), "serverOnly": SERVER_ONLY,
+    return {"blocks": blocks, "specs": specs, "generic": list(KS.GENERIC_ST), "serverOnly": SERVER_ONLY, "geo": server_geometry(specs),
             "newSlots": {k: n for k, _, _, _, n in NEW_KINDS}, "synth": [k for k, _ in SYNTH],
             "classes": {"hero": {"draws": 14, "drawsFar": 4, "tris": 30000}, "standard": {"draws": 9, "drawsFar": 4, "tris": 14000},
                         "row": {"draws": 7, "drawsFar": 4, "tris": 8000}, "fixture": {"draws": 10, "drawsFar": 4, "tris": 14000}},
@@ -895,6 +1050,33 @@ def server_data():
                         "hollow_hold_noise", "hollow_free", "hollow_mark", "hollow_gem", "hollow_crack", "hollow_chord", "hollow_pulse", "hollow_crown",
                         "hollow_tether", "hollow_beam", "hollow_shed", "hollow_maw", "hollow_mask", "hollow_land", "hollow_hold", "hollow_gulp"],
             "cradle": CRADLE}
+
+
+def server_geometry(specs):
+    """The tile's static g the server makes for every holding v1 kind (integration 3.8, N-5b; WP-20's Devices.geometry): sc -
+    each slot's body frame (the kind's own body_at, as dev["body"] keeps it) less the anchor cell's floor centre, [dx, dy,
+    dz, yaw], world axes; ax - the centroid of sc for a kind of many places (no v1 kind has a hub, gut, spire or wheel
+    centre); for each facing f."""
+    from sentient.hollow import devices as HD
+    HD.load_kinds()
+    out = {}
+    for k, sp in specs.items():
+        K = HD.KINDS.get(k)
+        if not sp["live"] or not sp["slots"] or K is None:
+            continue
+        per = {}
+        for f in range(4):
+            dev = {"a": [0, 0, 0], "f": f, "kind": k}
+            sc = []
+            for s in range(sp["slots"]):
+                p, yaw = K.body_at(dev, s)
+                sc.append([round(p[0] - 0.5, 4), round(p[1], 4), round(p[2] - 0.5, 4), round(float(yaw), 4)])
+            g = {"sc": sc}
+            if len(sc) > 1:
+                g["ax"] = [round(sum(e[i] for e in sc) / len(sc), 4) for i in range(3)]
+            per[str(f)] = g
+        out[k] = per
+    return out
 
 
 # the Hush Cradle's numbers (devices.js): the rails' top, the canopy's rim, the two canopy posts, the bed's long edges, and
@@ -1175,6 +1357,10 @@ def judge(res):
         check(B["maxPer"] <= 6 and B["minPer"] >= 1, "at most 6 builds a frame and at least one while any wait (%d..%d)" % (B["minPer"], B["maxPer"]))
         check(B["nearestFirst"], "the nearest first: no device of a merged kind left nearer than the farthest built that frame (%s)" % B["order"])
         check(B["merges"] >= 47 and not B["errs"], "every kind merged once, ahead of need or for its first build (%d merges; %s)" % (B["merges"], B["errs"][:3]))
+        Sl = B["slow"]
+        check(Sl["maxMerges"] <= 1 and Sl["built"] == B["devices"] and Sl["frames"] > 0 and not Sl["errs"],
+              "... where a merge costs (2.5 ms each), never two in a frame - a cold build's merge and a warm-up merge (CLIENT 0.4) - and every device built "
+              "(%s; where merges are cheap at most %d a frame)" % (Sl, B["maxMerges"]))
 
     # 8. batches
     Bt = res["batches"]
@@ -1240,6 +1426,39 @@ def judge(res):
     Cr = res["carried"]
     if not bad("carried holds", Cr):
         check(Cr["okA"] and not Cr["okB"] and not Cr["okC"], "a carried kind's live occupant is placed by its slot frame (and nothing else is) (%s)" % Cr)
+    O = res.get("origins")
+    if O is not None and not bad("seats and origins from tile.g", O):
+        check(O["n"] == 40 and not O["moved"] and not O["errs"], "N-5b: every holding v1 kind at every facing drawn where it was when its tile carries the g "
+              "the server makes (sc its body frames; ax by integration 3.8's rule, for %s) - its origin and middle from the anchor unchanged (%d cases; moved %s; %s)"
+              % (O["axUsed"], O["n"], O["moved"][:4], O["errs"][:3]))
+        check(not O["seats"], "... its own seats where the server holds her (the kind's seats against g.sc, the I-6 agreement: worst %.4f m, %.4f rad; %s)"
+              % (O["worstSeat"], O["worstYaw"], O["seats"][:4]))
+        dn = O["dynamo"]
+        check(dn["noG"] is not None and dn["noG"] == dn["withG"] and not dn["errs"], "... the v1 dynamo built with WP-20's g: its static body where it is "
+              "without it (from the anchor %s; without %s)" % (dn["withG"], dn["noG"]))
+    Cn = res.get("contract")
+    if Cn is not None and not bad("the KIND v2 contract", Cn):
+        V = Cn["variant"]
+        check(V["kv"] == ["batchy", "batchy", "batchy:seg2", "batchy:seg2"] and None not in V["tops"] and V["tops"][1] > V["tops"][0] + 0.3
+              and V["batches"] == ["batchy:seg2|0|base x2", "batchy|0|base x2"] and all(V["own"]) and "seg2" in V["calls"] and "-" in V["calls"],
+              "variant (CLIENT 3.1): devices keyed kind:variant from their tile's g, each variant its own geometry (parts(q, variant)) and its own batch (%s)"
+              % {k: V[k] for k in ("kv", "tops", "batches", "own")})
+        A = V["after"]
+        check(A["kv"] == "batchy:seg2" and A["built"] and A["bat"] == "batchy:seg2|0|base" and A["lone"] is None and A["own"] and not V["errs"],
+              "... a device whose g turns to another variant leaves its batch and is built again with that variant's geometry; the one left alone draws "
+              "itself (%s; %s)" % (A, V["errs"][:3]))
+        T = Cn["atOf"]
+        check(T["mid"] == [0.5, 1, 40.5] and T["dist"] < 2.5 and T["tier"] == 0 and T["built"] and T["lightAt"] == [0, 1, 40] and not T["errs"],
+              "atOf: a kind's middle from its tile's g (40 m off its anchor) - its distance, tier and light go by it (%s)" % T)
+        Sg = Cn["sig"]
+        check(abs(Sg["breath"] - 0.9) < 1e-6 and abs(Sg["beat"] - 0.3) < 1e-6 and Sg["maxStep"] <= 0.05 + 1e-9 and Sg["shock0"] == 1 and Sg["shockAfter"] == 0
+              and not Sg["errs"], "the hub signals (CLIENT 3.3): breath and beat from the nearest kind that gives them, moved at most 0.05 a frame; the "
+              "Heart's shock on hollow_heart, gone in a second (%s)" % Sg)
+        X = Cn["hx"]
+        check(bool(X["e0"]) and bool(X["e1"]) and X["e0"].get("st") == 1 and X["e1"].get("st") == 2 and 0 <= X["e0"].get("u", -1) < 1 and X["none"] is None
+              and not X["errs"], "hx: a kind's per-slot extras for her pose, filled after its frame and handed out by holdExtras (%s; %s)" % (X["e0"], X["e1"]))
+        check(X.get("soundFn") == "batchy" and X["sounding"] and "carrier" in X["loud"], "sound.fn: a kind sounding through another kind's sound (%s)"
+              % {k: X.get(k) for k in ("soundFn", "sounding", "loud")})
 
 
 # the 14 kinds' tiers and budgets (devices.js) - the test asserts the measured numbers against them, and them against the
