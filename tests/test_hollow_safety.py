@@ -1398,13 +1398,46 @@ def floor_fuzz(s, H, hive):
     rng = random.Random(4242)
     intimate = [p for p, v in PARTS.items() if v[5]]
     kinds = [kd for kd in sorted(D.KINDS) if D.KINDS[kd].holds]
-    mgr = s.npcs
-    deaths, breaches, touched, ran, asked = [], [], [], 0, 0
+    deaths, breaches, touched = [], [], []
     eased = {}
     let_out = {}
+    # the floor's let-outs counted as they are said (H.log), not read back from H.events: that list keeps only the last
+    # manager.EVENTS_MAX happenings, so once it is full a slice from an earlier length is empty (the session clock's own
+    # lines - a session long over, set down beside her device - fill it within the first scale's runs)
+    said = []
+    real_log = H.log
+
+    def log(text, *a, **kw):
+        said.append(str(text))
+        return real_log(text, *a, **kw)
+    H.log = log
+    try:
+        _floor_runs(s, H, hive, kinds, rng, intimate, deaths, breaches, touched, eased, let_out, said)
+    finally:
+        H.__dict__.pop("log", None)
+    ran, asked = let_out.pop("_ran", 0), let_out.pop("_asked", 0)
+    print("     %d held updates over %d runs in %.1f s; let go to recovery: %s; eased: %s"
+          % (ran, 2 * len(PROFILES), time.time() - t0, let_out, {k: sorted(v) for k, v in eased.items()}))
+    check(not deaths and not any(k[0] == "hollow-death-in-device" for k in errors._notes if isinstance(k, tuple)),
+          "no death in a device, ever - every kind, every body, game days at 40x and 200x (%s)" % deaths[:5])
+    check(not breaches, "held in a working device, no vital ever past its hard mark: she was let go first (%s)" % breaches[:6])
+    check(let_out.get("normal", 0) == 0 and "normal" not in eased,
+          "from a normal body the floor never triggers, in any kind (let go %d, eased in %s)" % (let_out.get("normal", 0), sorted(eased.get("normal", ()))))
+    check(let_out.get("anaemic", 0) >= 2 and let_out.get("dehydrated", 0) >= 2 and let_out.get("all at once", 0) >= 4,
+          "from an extreme body the floor acts: anaemic, dehydrated, all at once let go to recovery (%s)" % let_out)
+    check(len(eased.get("pale", ())) >= 4 and {"loom", "dynamo"} <= eased.get("parched", set())
+          and let_out.get("pale", 0) == 0 and let_out.get("parched", 0) == 0 and asked >= 4,
+          "past a soft mark only: the procedure eased (pale: %s; parched: %s), the hive asked (%d orders), and nobody let go"
+          % (sorted(eased.get("pale", ())), sorted(eased.get("parched", ())), asked))
+    check(not touched, "no intimate part ever touched - pain or a sensation - in any kind (%s)" % touched[:5])
+
+
+def _floor_runs(s, H, hive, kinds, rng, intimate, deaths, breaches, touched, eased, let_out, said):
+    from sentient.hollow import devices as D
+    ran = asked = 0
     for scale, hours in ((40.0, 48.0), (200.0, 72.0)):
         for prof, pr in PROFILES.items():
-            ev0 = len(H.events)
+            ev0 = len(said)
             women = []
             for kd in kinds:
                 dev = _free_device(s, H, hive, kd)
@@ -1455,25 +1488,12 @@ def floor_fuzz(s, H, hive):
                     touched.append((prof, kd))
                 if n.d.get("ahold"):
                     H.devices.release(n, "admin")
-            let_out[prof] = let_out.get(prof, 0) + len([e for e in H.events[ev0:] if "was failing" in e.get("text", "")])
+            let_out[prof] = let_out.get(prof, 0) + len([t for t in said[ev0:] if "was failing" in t])
             mine = {n.id for _, n, _ in women}
             asked += len([o for o in hive.get("orders") or () if o.get("id") in mine and o.get("why") == "failing"])
             hive["orders"] = [o for o in hive.get("orders") or () if o.get("id") not in mine]
             s.clock.scale = 1.0
-    print("     %d held updates over %d runs in %.1f s; let go to recovery: %s; eased: %s"
-          % (ran, 2 * len(PROFILES), time.time() - t0, let_out, {k: sorted(v) for k, v in eased.items()}))
-    check(not deaths and not any(k[0] == "hollow-death-in-device" for k in errors._notes if isinstance(k, tuple)),
-          "no death in a device, ever - every kind, every body, game days at 40x and 200x (%s)" % deaths[:5])
-    check(not breaches, "held in a working device, no vital ever past its hard mark: she was let go first (%s)" % breaches[:6])
-    check(let_out.get("normal", 0) == 0 and "normal" not in eased,
-          "from a normal body the floor never triggers, in any kind (let go %d, eased in %s)" % (let_out.get("normal", 0), sorted(eased.get("normal", ()))))
-    check(let_out.get("anaemic", 0) >= 2 and let_out.get("dehydrated", 0) >= 2 and let_out.get("all at once", 0) >= 4,
-          "from an extreme body the floor acts: anaemic, dehydrated, all at once let go to recovery (%s)" % let_out)
-    check(len(eased.get("pale", ())) >= 4 and {"loom", "dynamo"} <= eased.get("parched", set())
-          and let_out.get("pale", 0) == 0 and let_out.get("parched", 0) == 0 and asked >= 4,
-          "past a soft mark only: the procedure eased (pale: %s; parched: %s), the hive asked (%d orders), and nobody let go"
-          % (sorted(eased.get("pale", ())), sorted(eased.get("parched", ())), asked))
-    check(not touched, "no intimate part ever touched - pain or a sensation - in any kind (%s)" % touched[:5])
+    let_out["_ran"], let_out["_asked"] = ran, asked
 
 
 def fed_workers(s, H, hive):
