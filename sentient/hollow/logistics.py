@@ -219,9 +219,9 @@ def _clean(lg, hive):
     tt = lg.get("tt") if isinstance(lg.get("tt"), dict) else {}
     lg["tt"] = {str(k): round(_fin(v), 3) for k, v in tt.items() if math.isfinite(_fin(v, float("nan")))}
     lg["sorted"] = max(0, int(_fin(lg.get("sorted"))))
-    for key in ("gems_q", "geodes_q"):
+    for key in ("gems_q", "geodes_q"):                  # (stones the game has, each at most UNITS_MAX)
         m = lg.get(key) if isinstance(lg.get(key), dict) else {}
-        lg[key] = {str(k): int(min(UNITS_MAX, _fin(v))) for k, v in m.items() if _fin(v) >= 1.0}
+        lg[key] = {k: int(min(UNITS_MAX, _fin(v))) for k, v in m.items() if _fin(v) >= 1.0 and _gem({"k": k})}
     sh = lg.get("shown") if isinstance(lg.get("shown"), list) else []
     lg["shown"] = [{str(k): int(min(UNITS_MAX, _fin(v))) for k, v in x.items() if _fin(v) >= 1.0}
                    if isinstance(x, dict) else {} for x in sh]

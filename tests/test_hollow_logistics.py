@@ -1051,7 +1051,7 @@ def sec_stale():
         H.logi.mirror(hive)
     after = ECO.lumen_total(hive)
     check(shown == 32 and got == 32 and after >= min(before, res) - 1e-9 and near(after, before)
-          and "lumen" not in eco["debt"] and near(eco["stats"]["looted_short"].get("lumen", 0.0), 32.0),
+          and "lumen" not in eco["debt"] and near(eco["stats"].get("looted_short", {}).get("lumen", 0.0), 32.0),
           "D3, a take racing care's draw within a tick: chest 1 open with 32 cells, care draws the battery under its "
           "reserve (%.2f), every cell taken - the battery stays %.2f (only care draws on the reserve), the 32 counted "
           "short" % (res, after))
@@ -1185,6 +1185,20 @@ def sec_stale():
     check(near(ECO.stock_of(hive, "plates"), p0 - 2) and near(eco["stats"]["looted"].get("plates", 0.0), 2.0)
           and len(al.calls) == 1,
           "two plates taken from the chest the player holds open: booked at the next pass (debited, looted, the alarm)")
+    # a take and the chest shut again within one tick: read once more at the next tick (booked at once)
+    H.s.tick_n = 30000
+    H.logi.step(0.05)
+    H.s.player.open = {"kind": "container", "pos": list(v[1])}
+    tick(H)
+    p1 = ECO.stock_of(hive, "plates")
+    t1 = tile_of(H, v[1])
+    slot = next(i for i, s in enumerate(t1["inv"]) if s and s["k"] == "chitin_plate")
+    t1["inv"][slot]["n"] -= 3
+    H.s.player.open = None
+    with Alarms():
+        tick(H)
+    check(near(ECO.stock_of(hive, "plates"), p1 - 3),
+          "three plates taken and the chest shut within a tick: booked at the next tick, not the next 5-second pass")
     # far from the Vault Hall nothing is written, even with the stocks changing
     H.s.player.open = None
     H.s.tick_n = 50000
@@ -1345,6 +1359,16 @@ def sec_junk():
     check(r["crates"] == L.CRATES_BEAT and r["launched"] == L.CRATES_BEAT // L.CAPSULE_CRATES and took < 0.5,
           "a game day's catch-up sends a capsule a ride, at most %d crates in one beat (%d capsules, %.3f s)"
           % (L.CRATES_BEAT, r["launched"], took))
+    H2, h2 = rig()
+    keys = sorted(k for k in I.ITEMS if k.startswith("gem_"))
+    h2["eco"]["logi"] = {"gems_q": dict({k: 1e300 for k in keys}, junk_key=5, gem_nothing=7)}
+    h2["eco"]["stock"]["gems"] = 0.0
+    t0 = time.time()
+    n_r = L.stock_items(h2, "gem_ruby")
+    took = time.time() - t0
+    check(took < 0.2 and n_r == 0 and L._mix(h2, "gems") == {} and lg_of(h2)["gems_q"] == {},
+          "a junk save with every stone at 1e300 and no gems left: cut to nothing at once (%d keys, %.3f s); keys that "
+          "are no stone dropped" % (len(keys), took))
     for val in (1e7, 1e300):
         H2, h2 = rig()
         h2["eco"]["logi"] = {"gems_q": {"gem_ruby": val, "gem_topaz": 3}}
