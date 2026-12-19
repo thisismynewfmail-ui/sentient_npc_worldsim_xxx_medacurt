@@ -19,6 +19,17 @@
       go to the warmth of a lit pen all the same (past its room) - none left loose on a dark deck
   Z4  plan WP-ECONZ (f): levels_msg's belt is logistics.belt_speed (0 under torque 0.3); needs() counts the goods in
       a gullet, on a belt and in a capsule (logistics.pipeline) in its 0.8 x pipe
+  Z5  SHED's way back up at DIM_BACK (the band's hysteresis): a deck held at 0.3 by its own band cycles between 0.3
+      and DIM_BACK at the same clock times at every beat size, a handful of events, no guard note
+  Z6  plan WP-ECONZ (c): past the care reserve a spring-held comfort ward on a dark deck lets its women go to warmth
+      once its halls are cold (the heat's crossing of COMFORT_HEAT, the cells' dry moment), warm halls keep them; in
+      the world she is set down with a Keeper's order to a lit pen
+  Z7  plan WP-ECONZ (a), the uses: the stocks' demand and the care draws (gel) over the hours each woman was where she
+      was and, for a powered kind, while its deck let it work: the same at beats of 1, 20 and 120 s
+  Z8  plan WP-ECONZ (a), the makes: what a maker adds to a stored line (charge, sap) or the cisterns (water) is over
+      the hours each woman worked it - one moved in late makes from her ETA, one moved out until it - and what her
+      deck's power let it do at each moment (a powered shed-1 maker idle from its deck's crossing into SHED, a shed-3
+      one at the bank / 0.6 as a DIM bank falls): the same made at beats of 1, 20 and 120 s
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_econz.py
 """
@@ -88,6 +99,11 @@ STANDINS = {
     "zx_saltgen": dict(slots=0, holds=False, deck=(3,), shed=None, makes={"power": 2.0}, needs_power=False),
     "zx_salter": dict(slots=1, deck=(3,), shed=None, needs_power=False, eats={"salt": 3.0}),
     "zx_knitsalt": dict(slots=1, deck=(1,), shed=1, draw=0.05, eats={"salt": 3.0}),
+    "zx_charger": dict(slots=1, deck=(3,), shed=None, needs_power=False, makes={"charge": 0.5}),
+    "zx_sapper": dict(slots=1, deck=(3,), shed=None, needs_power=False, makes={"sap": 0.5}),
+    "zx_yoke": dict(slots=1, deck=(3,), shed=None, needs_power=False, makes={"water": 5.0}),
+    "zx_knitcharge": dict(slots=1, deck=(1,), shed=1, draw=0.05, makes={"charge": 0.5}),
+    "zx_dimcharge": dict(slots=1, deck=(1,), shed=3, draw=0.05, makes={"charge": 0.5}),
 }
 COMFORT = ("zx_springward",)        # (a comfort kind's stand-in, as the Shelf Ward: its springs hold without power)
 _COMFORT0 = []
@@ -801,6 +817,79 @@ def sec_demand():
           % (cross, cross, want, {dt: v[0] for dt, v in shed.items()}))
 
 
+# ====================================================================== Z8 the settle's own makes over the beat (a)
+def make_case(dt, kind, res, mode):
+    """What a maker made of res (eco stats "made") over 240 clock s at beats of dt.  mode "land": a woman moved (a
+    pending move, her ETA ~199 s on) from a seat that makes nothing into the maker, which needs no power; "leave": the
+    woman in the maker moved to that seat (she makes until her ETA); "bank": the maker is powered, held on deck 1, whose
+    bank falls from 0.31 (shed 1: idle from the moment it crosses into SHED) or from 0.5 (shed 3: it works on, at the
+    bank / 0.6 as the bank falls), nothing generating and no cells.  Returns (made, her ETA in s from the start or
+    None)."""
+    if mode in ("land", "leave"):
+        land = mode == "land"
+        H, hive, d = bare_hive([("zx_saltgen", 3, 0), ("zx_seat", 1, 1 if land else 0), (kind, 3, 0 if land else 1)],
+                               lumen=30)
+        frm, to = (d[1], d[2]) if land else (d[2], d[1])
+        nid = frm["occ"][0]
+        t0 = H.now()
+        m = BG.move(H, hive, nid, to["id"], why="z8", now=t0)
+        when = round(m["eta"] - t0, 2) if isinstance(m, dict) else None
+    else:
+        H, hive, d = bare_hive([(kind, 1, 1)], lumen=0)
+        hive["eco"]["power"]["bank"] = [0.31 if kind == "zx_knitcharge" else 0.5, 1.0, 1.0]
+        hive["eco"]["power"]["lumen_f"] = 0.0
+        when = None
+    L = hive["eco"]["line"]
+    if res in L and res != "water":
+        L[res] = 0.0                                    # (room to fill: a stored line stops at 1)
+    hive["eco"]["water_u"] = 0.0                        # (room to fill: the cisterns' cap)
+    made0 = hive["eco"]["stats"]["made"].get(res, 0.0)
+    with Frozen():
+        left = 240.0
+        while left > 1e-9:
+            step = min(dt, left)
+            H.s.clock.t += step
+            beat2.run(H, hive, step, H.now())
+            left -= step
+    return round(hive["eco"]["stats"]["made"].get(res, 0.0) - made0, 4), when
+
+
+@guarded
+def sec_makes():
+    print("-- Z8 the settle's own makes over the beat being settled: who was where, what her deck's power let her do")
+    for kind, res, r in (("zx_charger", "charge", 0.5), ("zx_sapper", "sap", 0.5), ("zx_yoke", "water", 5.0)):
+        got = {dt: make_case(dt, kind, res, "land") for dt in (1.0, 20.0, 120.0)}
+        eta = got[1.0][1]
+        want = r * (240.0 - eta) / GH if eta is not None else None
+        check(want is not None and all(abs(v[0] - want) <= 1e-3 * max(1.0, r) for v in got.values()),
+              "Z8: a woman moved into a maker of %s (her ETA %.0f s on): it makes %.1f a game hour for the %.0f s she "
+              "was there - %.3f - at beats of 1, 20 and 120 s alike (%s): never from the beat's start"
+              % (res, eta or -1, r, 240.0 - (eta or 0), want or -1, {dt: v[0] for dt, v in got.items()}))
+    lv = {dt: make_case(dt, "zx_charger", "charge", "leave") for dt in (1.0, 20.0, 120.0)}
+    eta = lv[1.0][1]
+    want = 0.5 * (eta or 0.0) / GH
+    check(eta is not None and all(abs(v[0] - want) <= 1e-3 for v in lv.values()),
+          "Z8: the woman in a maker of charge moved out (her ETA %.0f s on): it makes until she goes - %.3f - at beats "
+          "of 1, 20 and 120 s alike (%s): a place emptied within the beat makes for her hours there"
+          % (eta or -1, want, {dt: v[0] for dt, v in lv.items()}))
+    k = (ECO.BASE["small"] + 0.05) / ECO.TAU_P              # (the bank's fall a clock s: the base load and her draw)
+    cross = 0.01 / k                                        # (0.31 -> 0.30: SHED)
+    want_s = 0.5 * cross / GH * ((0.31 + 0.30) / 2.0 / 0.6)
+    sh = {dt: make_case(dt, "zx_knitcharge", "charge", "bank") for dt in (1.0, 20.0, 120.0)}
+    check(all(abs(v[0] - want_s) <= 1e-3 for v in sh.values()),
+          "Z8: a powered shed-1 maker of charge on a deck falling into SHED %.1f s in: it makes until the crossing at "
+          "the bank / 0.6 - %.4f - at beats of 1, 20 and 120 s alike (%s): idle from the crossing, never by the beat's "
+          "end for all of it" % (cross, want_s, {dt: v[0] for dt, v in sh.items()}))
+    b1 = 0.5 - k * 240.0
+    want_d = 0.5 * 240.0 / GH * ((0.5 + b1) / 2.0 / 0.6)
+    dm = {dt: make_case(dt, "zx_dimcharge", "charge", "bank") for dt in (1.0, 20.0, 120.0)}
+    check(all(abs(v[0] - want_d) <= 1e-3 for v in dm.values()),
+          "Z8: a powered maker of charge on a deck whose bank falls through DIM from 0.5 to %.3f: it makes at the bank "
+          "/ 0.6 as it falls - %.4f - at beats of 1, 20 and 120 s alike (%s): the power factor over the beat, not the "
+          "end's"
+          % (b1, want_d, {dt: v[0] for dt, v in dm.items()}))
+
+
 # ====================================================================== Z4 the belts and the goods in transit (f)
 @guarded
 def sec_logi():
@@ -834,7 +923,7 @@ def main():
     nerr = len(errors._seen)
     register()
     try:
-        for sec in (sec_scope, sec_clock, sec_warmth, sec_shed, sec_spring, sec_demand, sec_logi):
+        for sec in (sec_scope, sec_clock, sec_warmth, sec_shed, sec_spring, sec_demand, sec_makes, sec_logi):
             sec()
     finally:
         forget()
