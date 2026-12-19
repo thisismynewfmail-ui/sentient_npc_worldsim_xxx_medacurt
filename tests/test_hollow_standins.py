@@ -821,7 +821,11 @@ G('tiles', () => {
   // a chunk payload: tile index i = ((x & 15) << 4 | (z & 15)) * 128 + y
   const tiles = {}; tiles[String(((5 << 4) | 9) * 128 + 61)] = { type: 'hdev', kind: 'frame', v: 2, lk: ['C'] };
   hub._chunkTiles({ cx: 2, cz: -1, tiles });
-  return { a, b, c, chunk: hub.tileLooks((2 * 16 + 5) + ',61,' + (-16 + 9)), kindDef: HUB.Hollow.prototype.kindDef.call(hub, 'frame') };
+  // the manager v2 (devices.js) offers its live KIND entries: a known kind gives its definition, an unknown one nothing
+  const kd = HUB.Hollow.prototype.kindDef.call(hub, 'frame');
+  return { a, b, c, chunk: hub.tileLooks((2 * 16 + 5) + ',61,' + (-16 + 9)),
+    kindDef: kd ? { pose: kd.pose, seats: Array.isArray(kd.seats) ? kd.seats.length : -1 } : null,
+    kindNope: HUB.Hollow.prototype.kindDef.call(hub, 'nope') };
 });
 
 // ================================================================== M. driven by the manager v2's hook
@@ -1310,8 +1314,10 @@ def main():
     # L. tiles
     T = part("tiles")
     if T:
-        check(T["a"] == {"lk": ["A", None], "g": {"sc": [[0, 0, 0, 0]]}} and T["b"] == ["B"] and T["c"] is None and T["chunk"] == ["C"] and T["kindDef"] is None,
-              "the hub keeps tiles' looks and seat frames, newest first, from states and chunk payloads; no kind definitions before the manager offers them (%s)" % T)
+        check(T["a"] == {"lk": ["A", None], "g": {"sc": [[0, 0, 0, 0]]}} and T["b"] == ["B"] and T["c"] is None and T["chunk"] == ["C"]
+              and T["kindDef"] == {"pose": "frame", "seats": 1} and T["kindNope"] is None,
+              "the hub keeps tiles' looks and seat frames, newest first, from states and chunk payloads; a kind's definition comes from "
+              "the manager v2 (the frame's: pose frame, one seat), an unknown kind has none (%s)" % T)
 
     # M. driven by the manager's hook
     M = part("managed")
