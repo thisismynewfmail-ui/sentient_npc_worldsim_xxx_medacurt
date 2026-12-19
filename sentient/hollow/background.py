@@ -156,13 +156,14 @@ def _v2(hive):
 _KINDS = []
 
 
-def _stepped():
-    """economy.stepped: is a device a power maker or a maker of cells (its turns are the ledger window's)?"""
+def _turned(hive):
+    """The ids of the devices whose turns the ledger's window takes (economy.stepped_ids: the power makers and the
+    makers of cells, from the economy's device table)."""
     try:
         from . import economy as ECO
-        return ECO.stepped
+        return ECO.stepped_ids(hive)
     except Exception:
-        return lambda dev: False
+        return ()
 
 
 def _kinds():
@@ -284,13 +285,13 @@ def cursor(H, hive, dtc, now):
         except Exception:
             errors.report("the Hollow (background): landing the moves", who=hive.get("id"))
         stop = _due(hive, now)
-        stepped = _stepped() if LAST.get(hive.get("id"), {}).get("turns") == _t(now) else (lambda dev: False)
+        turned = _turned(hive) if LAST.get(hive.get("id"), {}).get("turns") == _t(now) else ()
         for i in range(k):
             dev = devs.get(ids[(start + i) % n])
             if dev is None:
                 continue
             wt = _num(dev.get("wt"), -math.inf)
-            if wt < now - 1e-9 and not (stepped(dev) and now - wt < 2.0 * CURSOR_FULL - 1e-9):
+            if wt < now - 1e-9 and not (dev.get("id") in turned and now - wt < 2.0 * CURSOR_FULL - 1e-9):
                 work_one(H, hive, dev, now, stop)              # (one already worked to now - a place the economy let
             worked += 1                                        #  go - is passed over, and a power maker or a maker of
                                                                #  cells takes its turns in the ledger's window unless

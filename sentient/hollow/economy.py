@@ -19,7 +19,8 @@ the v1 code reads it (hive["power"]).
                                            (2.2, 2.6), stocks; beat: background.ready's record (the landings at their
                                            ETAs; "turns": the window takes the power makers' and cells' makers' turns)
     scope(hive), invalidate(hive)          the per-beat scope: the device table kept and read without walking the hive
-                                           (never stale: checked at every read), dropped after growth
+                                           (never stale: checked at every read), dropped after growth; forget() lets
+                                           every kept table go (a world unloaded - a dropped hive's goes by itself)
     stepped(dev)                           a power maker or a maker of cells (its turns are the ledger window's)
     level(hive, line, dev=None)            a line (a per-deck line at dev's deck); study(hive, key, sub) knowledge 0..1
     learn(hive, key, amount, sub=None)     a knowledge kind's gain (put() of a knowledge key comes here)
@@ -82,6 +83,7 @@ Rules that are this module's own (each written down where it is applied):
     device's share to one deck (a cut vein), line_zero@dev its whole share, both until a Wright's service.
 """
 import math
+import sys
 
 from ..core import errors
 from . import kindspec as K
@@ -430,6 +432,7 @@ class _Scope:
 _SCOPES = {}                        # id(hive) -> the open _Scope (a nested open shares the outer one)
 _TABS = {}                          # id(hive) -> (hive, _Tab): the device tables kept from beat to beat (_kept)
 TABS_MAX = 64                       # hives whose table is kept (the oldest forgotten first)
+_REFS = getattr(sys, "getrefcount", None)   # (CPython: a dropped hive's table is let go with it - _prune)
 
 
 class scope:
@@ -491,16 +494,35 @@ def _sc(hive):
 
 def _kept(hive):
     """The hive's device table kept from the last read, when it still holds (fresh and same: every device the record
-    it was built from), else a new one kept in its place."""
+    it was built from), else a new one kept in its place (the tables of hives nothing else holds let go: _prune)."""
     got = _TABS.get(id(hive))
     if got is not None and got[0] is hive and got[1].fresh(hive) and got[1].same():
         return got[1]
     tab = _Tab(hive)
     _TABS.pop(id(hive), None)
+    _prune()
     _TABS[id(hive)] = (hive, tab)
     while len(_TABS) > TABS_MAX:
         _TABS.pop(next(iter(_TABS)))
     return tab
+
+
+def _prune():
+    """The kept tables of hives nothing but this cache holds any more - a world unloaded or loaded anew, a test's hive
+    dropped - let go with them, whenever a table is built (CPython's reference count: the cache's entry, this loop's
+    name and the call's argument are the last three).  Without it a dropped hive and every record it holds would stay
+    in memory until TABS_MAX newer hives pushed it out."""
+    if _REFS is None:
+        return
+    for key, ent in list(_TABS.items()):
+        if _REFS(ent[0]) <= 3:
+            _TABS.pop(key, None)
+
+
+def forget():
+    """Every kept device table let go (a world unloaded: the manager may call it; the tables are rebuilt on the next
+    read)."""
+    _TABS.clear()
 
 
 def _tab(hive):
@@ -1267,6 +1289,12 @@ def stepped(dev):
     return sp is not None and _stepped_row(sp)
 
 
+def stepped_ids(hive):
+    """The ids of the hive's power makers and makers of cells (stepped): from the device table - the cursor's test of
+    which devices the ledger's window turns, without a row lookup a device."""
+    return {dev.get("id") for dev, sp, d in _tab(hive).stepped}
+
+
 def _work_to(H, hive, dev, t, t0=None, steps=None):
     """dev worked up to clock time t before something happens to it at t - background.work_to (its kind's work and its
     occupants out of the world with it), as the background works a place to a landing's ETA."""
@@ -1402,7 +1430,7 @@ class _Window:
         self.reserve = care_reserve(hive)
         # the heat line within the window (2.6, closed form): each deck's heat moves toward its target with TAU["heat"];
         # the comfort lamps of a deck's wards draw while it is under COMFORT_HEAT - switched at the crossing's time
-        self.hwant, self.hmade = _heat_want(H, hive, self.occ, self.t1)
+        self._heat_init()
         self.rel_next = [None, None, None]
         self.dark_due = [None, None, None]
         # what the window adds up
@@ -1476,20 +1504,70 @@ class _Window:
         else:
             self.occ.pop(dev.get("id"), None)
 
+    def _heat_init(self):
+        """The heat target's parts (2.6, _heat_want's sums, its holds read as the beat ends): what each heat consumer
+        needs, kept device by device - a change of who is where re-reads only the devices it touched (_rewant) - and
+        each deck's sum; the makers' heat is read whole each time (a few devices, their rates as the ledger stands)."""
+        tab = _tab(self.hive)
+        self.held_off = _shares_held(self.eco, self.t1)
+        self.hneed, self.hns = {}, [0.0, 0.0, 0.0]
+        for dev, sp, d in tab.heat:
+            x = self._need_of(dev, sp)
+            self.hneed[dev["id"]] = (d, sp, x)
+            self.hns[d] += x
+        self.hmk = {dev["id"] for dev, sp in tab.makers.get("heat", ())}
+        self.care_ids = {dev["id"] for dev, sp, d in tab.care}
+        self._hsum()
+
+    def _need_of(self, dev, sp):
+        """One heat consumer's need at the loop's clock (_heat_want's rule)."""
+        if dev.get("broken") or _idle_fixture(dev, sp):
+            return 0.0
+        if _comfort(sp):
+            n = len(self.occ.get(dev["id"]) or ()) if sp["slots"] else (1.0 if running(dev) else 0.0)
+        else:
+            n = workers(self.H, self.hive, dev, sp, "heat", self.occ)
+        return sp["heat"] * n
+
+    def _hsum(self):
+        """Each deck's heat target from the makers' heat (read now) and the consumers' kept needs (_heat_want's sums)."""
+        made_h = 0.0
+        for dev, sp in _tab(self.hive).makers.get("heat", ()):
+            if dev.get("broken") or _off(self.held_off, dev["id"], "heat"):
+                continue
+            r = sp["makes"].get("heat")
+            if isinstance(r, (int, float)):
+                made_h += _fin(r) * workers(self.H, self.hive, dev, sp, "heat", self.occ) * rate(self.hive, dev)
+        deliver = made_h * min(1.0, clamp(_fin(self.eco["line"]["flow"], 0.7)) / 0.6)
+        need = [max(0.0, x) for x in self.hns]
+        tot = sum(need)
+        self.hwant = [1.0 if need[d] <= 1e-12 else clamp(deliver / tot) for d in range(3)]
+        self.hmade = made_h
+
     def _rewant(self, devs):
         """Who is where read again for devs at the loop's clock (self.occ: the heat target's and RELEASE's order's), and
-        the heat target read again when one of them makes heat or needs it."""
+        the heat target read again when one of them makes heat or needs it (the needs of those it touched alone)."""
         for dev in devs:
             self._set_occ(dev)
-        tab = _tab(self.hive)
-        ids = {dev.get("id") for dev in devs}
-        if any(dv.get("id") in ids for dv, sp, d in tab.heat) or \
-                any(dv.get("id") in ids for dv, sp in tab.makers.get("heat", ())):
-            self.hwant, self.hmade = _heat_want(self.H, self.hive, self.occ, self.t)
+        hit = False
+        for dev in devs:
+            did = dev.get("id")
+            got = self.hneed.get(did)
+            if got is not None:
+                d, sp, old = got
+                x = self._need_of(dev, sp)
+                self.hneed[did] = (d, sp, x)
+                self.hns[d] += x - old
+                hit = True
+            elif did in self.hmk:
+                hit = True
+        if hit:
+            self._hsum()
 
     def _recount(self, devs):
         """The draws of the devices whose occupants changed, each deck's sums moved by what each now draws less what it
-        drew (the whole deck is counted again when its band or its dark state changes: _deck)."""
+        drew (the whole deck is counted again when its band or its dark state changes: _deck); the care reserve read
+        again when one of them is a care or comfort kind (what it covers)."""
         self._rewant(devs)
         for dev in devs:
             got = self.dent.get(dev.get("id"))
@@ -1501,7 +1579,8 @@ class _Window:
             self.need[d] += v[0] - old[0]
             self.care[d] += v[1] - old[1]
             self.dark[d] += v[2] - old[2]
-        self.reserve = care_reserve(self.hive)
+        if any(dev.get("id") in self.care_ids for dev in devs):
+            self.reserve = care_reserve(self.hive)
 
     def _gen(self):
         """(every power maker's generation, deck 3's) at the loop's clock: what its last turn left it making."""

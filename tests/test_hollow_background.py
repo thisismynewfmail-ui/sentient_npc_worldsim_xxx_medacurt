@@ -50,8 +50,9 @@
        a lit deck, nobody dead
   B6   the near beat of a large stand-in hive (the small plan's devices x3 and stand-in factory kinds: 267 devices, 110
        women, the player inside): <= 3 ms mean, <= 8 ms max; the cursor's slice <= 1 ms; the far beat (every device's
-       turn, the ledger with the power makers' turns inside, the v1 Cantor every other beat) <= 8 ms mean, <= 16 ms max
-       (twice ECONOMY 9.6's 4 ms, which is reported: a doubled cost is caught, a shared machine's load is not); the
+       turn, the ledger with the power makers' turns inside, the v1 Cantor every other beat) <= 8 ms mean, <= 12 ms max
+       (9.6's own max; the mean at twice 9.6's 4 ms, which is reported: a doubled cost is caught, a shared machine's
+       load is not); the
        remote tier's 120 s beat <= 16 ms mean, <= 24 ms max and less CPU a game hour than the far tier's - the beat
        thread's CPU time, best of three runs (the wall clock is reported too); and three such hives within 400 blocks,
        the player inside one (audit 3.4): the near beat <= 3 ms mean, <= 8 ms max, the others' far beats <= 12 ms max
@@ -1740,11 +1741,12 @@ def _b6(H, hive, ids, built):
           "included); the cursor's slice %.3f ms (<= 1); wall clock %.2f / %.2f ms; the ledger %.2f ms of it"
           % (near + (near_s,)))
     per_far, per_rm = fr[0] * GH / 20.0, rm[0] * GH / BG.EVERY["remote"]
-    check(fr[1] <= 16.0 and fr[0] <= 8.0,
-          "B6: its far beat (every device's turn, 20 clock s) %.2f ms mean, %.2f ms max of CPU (<= 8 / <= 16: twice "
-          "ECONOMY 9.6's 4 ms mean, which is reported - a doubled cost is caught, a shared machine's load is not; the "
-          "v1 Cantor's decision, every other far beat, is ~1 ms of it), the cursor %.2f ms, wall %.2f / %.2f ms; the "
-          "ledger %.2f ms of it (the power makers' and the cells' makers' turns inside)" % (fr + (fr_s,)))
+    check(fr[1] <= 12.0 and fr[0] <= 8.0,
+          "B6: its far beat (every device's turn, 20 clock s) %.2f ms mean, %.2f ms max of CPU (<= 8 / <= 12: ECONOMY "
+          "9.6's own 12 ms max; the mean at twice 9.6's 4 ms, which is reported - a doubled cost is caught, a shared "
+          "machine's load is not; the v1 Cantor's decision, every other far beat, is ~1 ms of it), the cursor %.2f ms, "
+          "wall %.2f / %.2f ms; the ledger %.2f ms of it (the power makers' and the cells' makers' turns inside)"
+          % (fr + (fr_s,)))
     check(rm[0] <= 16.0 and rm[1] <= 24.0 and per_rm < per_far,
           "B6: the remote tier's beat (ECONOMY 9.1's %g clock s; a held woman's device in 3 steps, the stepped devices "
           "in turns of 20 s) %.2f ms mean, %.2f ms max of CPU (<= 16 / <= 24), the cursor %.2f ms, wall %.2f / %.2f "

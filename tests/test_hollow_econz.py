@@ -132,6 +132,10 @@ def bare_hive(devs, lumen=12):
     return H, hive, out
 
 
+class _Mark:
+    """Something a weak reference can watch (a hive's dict cannot be watched itself)."""
+
+
 # ====================================================================== Z1 the scope never goes stale
 @guarded
 def sec_scope():
@@ -234,6 +238,37 @@ def sec_scope():
     check(a is not None and a is b and c is not b and any(dv["id"].endswith(":999") for dv, sp in c.devs),
           "Z1: the device table is kept from beat to beat while nothing changed (the same object over 3 far beats) and "
           "built again when a device is grown (the new berth in it)")
+    # the kept tables never keep a dropped hive alive (a world reloaded): let go when the next table is built; a hive
+    # still held keeps its table; forget() lets every one go
+    import gc
+    import weakref
+    live = HS.stand_h()                                     # (a hive the game still holds)
+    H4, hv4, d4 = bare_hive([("zx_gen", 3, 0), ("berth", 1, 1)])
+    with ECO.scope(hv4):
+        tab4 = ECO._tab(hv4)
+    gone = []
+    for k in range(4):
+        Hk, hk, dk = bare_hive([("zx_gen", 3, 0), ("berth", 1, 1), ("cradle", 2, 0)])
+        with Frozen():
+            Hk.s.clock.t += 20.0
+            ECO.settle(Hk, hk, 20.0, Hk.now())
+        mark = hk["_zmark"] = _Mark()                       # (a mark in each: freed with its hive)
+        gone.append(weakref.ref(mark))
+        del Hk, hk, dk, mark
+    gc.collect()
+    H5, hv5, d5 = bare_hive([("zx_gen", 3, 0), ("berth", 1, 1)])
+    with ECO.scope(hv5):
+        ECO._tab(hv5)                                       # (a new table built: the dropped hives' let go)
+    gc.collect()
+    freed = sum(1 for r in gone if r() is None)
+    kept4 = ECO._TABS.get(id(hv4), (None, None))
+    with ECO.scope(hv4):
+        same4 = ECO._tab(hv4) is tab4
+    ECO.forget()
+    check(freed == len(gone) and kept4[0] is hv4 and same4 and not ECO._TABS and live is not None,
+          "Z1: the kept device tables let a dropped hive go (%d of %d dropped hives' records freed once the next table "
+          "was built), keep a hive still held (its table the same object), and forget() lets every one go (%d kept "
+          "after it)" % (freed, len(gone), len(ECO._TABS)))
 
 
 # ====================================================================== Z2 the ledger's clock rules
