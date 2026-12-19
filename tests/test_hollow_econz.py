@@ -84,6 +84,9 @@ STANDINS = {
     "zx_dimgen": dict(slots=0, holds=False, deck=(3,), shed=None, makes={"power": 0.2615}, needs_power=False),
     "zx_knit": dict(slots=1, deck=(1,), shed=1, draw=0.04),
     "zx_springward": dict(slots=4, deck=(1,), shed=4, needs_power=False, heat=0.002, session={"kind": "hold"}),
+    "zx_saltgen": dict(slots=0, holds=False, deck=(3,), shed=None, makes={"power": 2.0}, needs_power=False),
+    "zx_salter": dict(slots=1, deck=(3,), shed=None, needs_power=False, eats={"salt": 3.0}),
+    "zx_knitsalt": dict(slots=1, deck=(1,), shed=1, draw=0.05, eats={"salt": 3.0}),
 }
 COMFORT = ("zx_springward",)        # (a comfort kind's stand-in, as the Shelf Ward: its springs hold without power)
 _COMFORT0 = []
@@ -635,6 +638,57 @@ def sec_spring():
               "(why dark, prio 3): %s" % {dt: v["orders"] for dt, v in wv.items()})
 
 
+# ====================================================================== Z7 the stocks' demand over the beat (a)
+def eat_case(dt, mode):
+    """The salt a stock eater takes over 240 clock s at beats of dt.  mode "land": a woman moved (a pending move, her
+    ETA 199 s on) from a seat that eats nothing into an eater that needs no power, the trunk full; mode "shed": a
+    powered shed-1 eater held on deck 1 whose bank falls from 0.31 (nothing generating, no cells): it idles from the
+    moment the deck crosses into SHED.  Returns (salt taken, her ETA or the crossing's clock time, s from the start)."""
+    if mode == "land":
+        H, hive, d = bare_hive([("zx_saltgen", 3, 0), ("zx_seat", 1, 1), ("zx_salter", 3, 0)], lumen=30)
+        nid = d[1]["occ"][0]
+        t0 = H.now()
+        m = BG.move(H, hive, nid, d[2]["id"], why="z7", now=t0)
+        when = round(m["eta"] - t0, 2) if isinstance(m, dict) else None
+    else:
+        H, hive, d = bare_hive([("zx_knitsalt", 1, 1)], lumen=0)
+        hive["eco"]["power"]["bank"] = [0.31, 1.0, 1.0]
+        hive["eco"]["power"]["lumen_f"] = 0.0
+        t0 = H.now()
+        when = None
+    hive["eco"]["stock"]["salt"] = 9.0                  # (under its cap of 10: nothing spilled)
+    with Frozen():
+        left = 240.0
+        while left > 1e-9:
+            step = min(dt, left)
+            H.s.clock.t += step
+            beat2.run(H, hive, step, H.now())
+            if mode == "shed" and when is None and hive["eco"]["power"]["band"][0] == "shed":
+                when = "shed"
+            left -= step
+    return round(9.0 - hive["eco"]["stock"]["salt"], 4), when
+
+
+@guarded
+def sec_demand():
+    print("-- Z7 the stocks' demand over the beat being settled: who was where, and while her deck let her work")
+    land = {dt: eat_case(dt, "land") for dt in (1.0, 20.0, 120.0)}
+    eta = land[1.0][1]
+    want = 3.0 * (240.0 - eta) / GH if eta is not None else None
+    check(want is not None and all(abs(v[0] - want) <= 1e-3 for v in land.values()),
+          "Z7: a woman moved into a salt eater (her ETA %.0f s on): the salt taken over 240 s is 3.0 a game hour for the "
+          "%.0f s she was there - %.3f - at beats of 1, 20 and 120 s alike (%s): never charged from the beat's start"
+          % (eta or -1, 240.0 - (eta or 0), want or -1, {dt: v[0] for dt, v in land.items()}))
+    cross = 0.01 / ((ECO.BASE["small"] + 0.05) * GH / ECO.TAU_P) * GH       # (0.31 -> 0.30 at 0.1 pu short)
+    want = 3.0 * cross / GH
+    shed = {dt: eat_case(dt, "shed") for dt in (1.0, 20.0, 120.0)}
+    check(all(v[1] == "shed" and abs(v[0] - want) <= 5e-3 for v in shed.values()),     # (5e-3: 0.08 s - the bank is
+          # published to 6 places each beat, and 1 s beats read it back 30 times before the crossing)
+          "Z7: a powered shed-1 salt eater on a deck falling into SHED %.1f s in: salt for those %.1f s alone - %.3f - "
+          "at beats of 1, 20 and 120 s alike (%s): idle from the crossing, not for the whole beat by its end"
+          % (cross, cross, want, {dt: v[0] for dt, v in shed.items()}))
+
+
 # ====================================================================== Z4 the belts and the goods in transit (f)
 @guarded
 def sec_logi():
@@ -668,7 +722,7 @@ def main():
     nerr = len(errors._seen)
     register()
     try:
-        for sec in (sec_scope, sec_clock, sec_warmth, sec_shed, sec_spring, sec_logi):
+        for sec in (sec_scope, sec_clock, sec_warmth, sec_shed, sec_spring, sec_demand, sec_logi):
             sec()
     finally:
         forget()

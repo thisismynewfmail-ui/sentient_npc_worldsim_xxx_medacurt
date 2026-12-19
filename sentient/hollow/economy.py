@@ -697,6 +697,29 @@ def held_counts(hive, occ):
     return held, fed, loose
 
 
+def _head_hours(hive, occ, h, win=None):
+    """(held, held in a fed kind, loose or penned) in woman-hours over the beat: the universal care draws' heads
+    (held_counts) for its h game hours - and, with the ledger's window, each place's occupant-hours (win.occ_hours: a
+    woman who came within the beat counts from her ETA, one let go or moved off from then), so a 120 s beat and a game
+    day in one step draw the gel and the drinking water a near beat draws (plan WP-ECONZ (a))."""
+    held, fed, loose = held_counts(hive, occ)
+    if win is None or not win.flows:
+        return held * h, fed * h, loose * h
+    devices = hive.get("devices") or {}
+    held_h = fed_h = 0.0
+    for did in set(occ) | set(win._flow_index()):
+        dev = devices.get(did)
+        if dev is None:
+            continue
+        sp = row(dev.get("kind"))
+        hrs = win.occ_hours(did, len(occ.get(did) or ()))
+        held_h += hrs
+        body = (sp or {}).get("body") or {}
+        if sp is not None and body.get("fed", True) and not body.get("stasis"):
+            fed_h += hrs
+    return held_h, fed_h, max(0.0, len(hive.get("captives") or ()) * h - held_h)
+
+
 # ====================================================================== stocks: reading and writing
 def lumen_total(hive):
     frac = _fin(((hive.get("eco") or {}).get("power") or {}).get("lumen_f"), 0.0)
@@ -1386,6 +1409,9 @@ class _Window:
         self.fed, self.want = [0.0] * 3, [0.0] * 3
         self.used = {"dark": 0.0, "dis_c": 0.0, "dis_o": 0.0, "charge": 0.0}
         self.dark_h = [0.0, 0.0, 0.0]
+        # each deck's band over the window (clock time, band, failed) from its start: what let a powered kind work when
+        # (busy_hours: the stocks' demand counts a device's hours while its deck let it work, as a near beat's would)
+        self.btl = [[(self.t0, self.band[d], self.failed[d])] for d in range(3)]
 
     # ---------------------------------------------------------------- who is where, what each deck draws
     def _n(self, dev):
@@ -1516,20 +1542,56 @@ class _Window:
             self.dry_t = None
         self._recount(touched)
 
-    def occ_hours(self, dev_id, n_end):
-        """A device's occupant-hours over the window: the n_end it holds as the window ends for the whole of it, less
-        each woman who came within it for the time before she came, plus each who went for the time she was still
-        there (landings, turns, releases and dark-deck moves at their clock times)."""
+    def _flow_index(self):
+        """{device id: [(clock time, +1/-1)]} of the window's flows (built once for as many flows as it has)."""
         by = self.__dict__.get("_by")
         if by is None or by[0] != len(self.flows):
             idx = {}
             for t, did, kind, dx in self.flows:
                 idx.setdefault(did, []).append((t, dx))
             by = self._by = (len(self.flows), idx)
+        return by[1]
+
+    def occ_hours(self, dev_id, n_end):
+        """A device's occupant-hours over the window: the n_end it holds as the window ends for the whole of it, less
+        each woman who came within it for the time before she came, plus each who went for the time she was still
+        there (landings, turns, releases and dark-deck moves at their clock times)."""
         s = n_end * self.dtc
-        for t, dx in by[1].get(dev_id, ()):
+        for t, dx in self._flow_index().get(dev_id, ()):
             s -= dx * clamp(_fin(t) - self.t0, 0.0, self.dtc)
         return max(0.0, s) / GAME_HOUR
+
+    def flowed(self, dev_id):
+        """Did anyone come to or go from the device within the window?"""
+        return dev_id in self._flow_index()
+
+    def busy_hours(self, dev_id, d, n_end, shed_idle=False, idles=True):
+        """dev's occupant-hours over the window while its deck let it work (power_factor's rule, at its clock times):
+        a powered kind (idles) works nothing on a dark deck, and nothing in SHED or RELEASE when its shed band is 2 or
+        less (shed_idle) - n(t) from the window's flows, the deck's band from its timeline (btl).  A kind that never
+        idles: its occupant-hours (occ_hours).  n_end 1 and no flows: a fixture's working hours."""
+        if not idles:
+            return self.occ_hours(dev_id, n_end)
+        t0, t1 = self.t0, self.t1
+        fl = self._flow_index().get(dev_id, ())
+        n = n_end - sum(dx for _, dx in fl)
+        ev = [(t, 0, not f and not (shed_idle and b in ("shed", "release"))) for t, b, f in self.btl[d]]
+        ev += [(t, 1, dx) for t, dx in fl]
+        ev.sort(key=lambda e: (e[0], e[1]))
+        s, cur, act = 0.0, t0, ev[0][2] if ev and ev[0][1] == 0 else True
+        for t, kind, v in ev:
+            t = t0 if t < t0 else t1 if t > t1 else t
+            if t > cur:
+                if act and n > 0:
+                    s += n * (t - cur)
+                cur = t
+            if kind == 0:
+                act = v
+            else:
+                n += v
+        if t1 > cur and act and n > 0:
+            s += n * (t1 - cur)
+        return s / GAME_HOUR
 
     # ---------------------------------------------------------------- the rates between two events
     def _rates(self):
@@ -1902,6 +1964,10 @@ class _Window:
                and t >= self.dark_due[d] - T_EPS]
         if due:
             self.dark_pass(due)
+        for d in range(3):                              # (each deck's band from now: the band timeline)
+            last = self.btl[d][-1]
+            if last[1] != self.band[d] or last[2] != self.failed[d]:
+                self.btl[d].append((t, self.band[d], self.failed[d]))
 
     def run(self):
         H = self.H
@@ -2037,7 +2103,14 @@ def lines_settle(H, hive, occ, h, now, devs=None, win=None):
     """The lines over h game hours: the instantaneous ones (torque, rhythm, flow, temper, nerve, calm, heat) recomputed
     from who works now and smoothed, the stored ones (sap, pneuma, charge, brine; water in cistern units) integrated -
     closed form for constant flows.  A line no built device makes stays at its founding value; a sabotage's hold keeps
-    a line at its floor."""
+    a line at its floor.  Over the beat being settled (win): the heat line in closed form within the window (its
+    target read again whenever someone comes to or goes from a heat maker or consumer, the comfort lamps switched at
+    its crossing); the drinking water, each process's water and the sap the held use over the hours each woman was
+    where she was (_head_hours, win.occ_hours).  The residue of a long beat (plan WP-ECONZ (a), reported): the other
+    instantaneous lines read their targets as the beat ends - who works where then, the bands then - and move toward
+    them from the beat's start, so a landing late in a 120 s beat moves torque, rhythm, flow, nerve or calm up to a tau
+    (20-60 s) early; a transient (the next beat's reading is the same at every beat size), and no live kind makes these
+    lines yet (WP-21's)."""
     eco = hive["eco"]
     L = eco["line"]
     devs = devs if devs is not None else _devs(hive)
@@ -2149,7 +2222,7 @@ def lines_settle(H, hive, occ, h, now, devs=None, win=None):
             L["heat"][d] = round(_smooth(_fin(L["heat"][d], 0.8), hwant[d], dtc, TAU["heat"]), 6)
         eco["heat_made"] = round(made_h, 6)
     # the stored lines: made - used, closed form (event uses are drawn when they happen: draw_line)
-    held = sum(len(v) for v in occ.values())
+    held = (_head_hours(hive, occ, h, win)[0] / h) if h > 0 else sum(len(v) for v in occ.values())
     for line in ("sap", "pneuma", "charge", "brine"):
         if line not in makers and not (line == "brine" and _strings(hive)):
             continue
@@ -2159,13 +2232,15 @@ def lines_settle(H, hive, occ, h, now, devs=None, win=None):
         m = out(line) if line in makers else 0.0
         L[line] = round(clamp(_fin(L[line], LINE0[line]) + (m - used) * h), 6)
         _stat(eco, "made", line, m * h)
-    _water(H, hive, occ, h, now, makers, devs)
+    _water(H, hive, occ, h, now, makers, devs, win)
     _apply_holds(hive, now)
 
 
-def _water(H, hive, occ, h, now, makers, devs):
+def _water(H, hive, occ, h, now, makers, devs, win=None):
     """The cisterns in units (2.2): the Yoke's beams fill them, drinking draws first and never stops (a debt when dry),
-    the processes draw what lies above the 15 % reserve in their order (the vines stop first).  Closed form."""
+    the processes draw what lies above the 15 % reserve in their order (the vines stop first).  Closed form.  win: the
+    ledger's window - the drinking and each process's water over the hours each woman was where she was (_head_hours,
+    win.occ_hours)."""
     eco = hive["eco"]
     if "water" not in makers:
         return
@@ -2176,18 +2251,22 @@ def _water(H, hive, occ, h, now, makers, devs):
         r = sp["makes"].get("water")
         if isinstance(r, (int, float)):
             inflow += _fin(r) * workers(H, hive, dev, sp, "water", occ) * rate(hive, dev) * h
-    held, fed, loose = held_counts(hive, occ)
-    drink = (DRINK[0] * held + DRINK[1] * loose) * h
+    held_h, fed_h, loose_h = _head_hours(hive, occ, h, win)
+    drink = DRINK[0] * held_h + DRINK[1] * loose_h
     wants = []
     for dev, sp in _tab(hive).water:
         r = sp["eats"].get("water")
         if dev.get("broken") or not isinstance(r, (int, float)) or r <= 0:
             continue
         n = workers(H, hive, dev, sp, "water", occ)
-        if n > 0:
+        q = _fin(r) * n * h
+        if win is not None and sp["slots"] and win.flowed(dev["id"]):
+            n_end = len(occ.get(dev["id"]) or ())
+            q = _fin(r) * (n / n_end if n_end else 1.0) * win.occ_hours(dev["id"], n_end)
+        if q > 0:
             kind = dev.get("kind")
             pri = WATER_ORDER.index(kind) if kind in WATER_ORDER else len(WATER_ORDER)
-            wants.append((-pri, str(dev["id"]), dev, _fin(r) * n * h))
+            wants.append((-pri, str(dev["id"]), dev, q))
     wants.sort(key=lambda x: (x[0], x[1]))
     free = max(0.0, u + inflow - drink - WATER_RESERVE * cap)
     served = 0.0
@@ -2273,9 +2352,13 @@ def _apply_holds(hive, now):
 
 
 # ====================================================================== stocks: demand and rationing (2.4.1, 2.10)
-def _demand(H, hive, occ, h, devs):
-    """res -> [care, other, [(dev, q, care?)]] over h game hours at full satisfaction."""
-    eco = hive["eco"]
+def _demand(H, hive, occ, h, devs, win=None):
+    """res -> [care, other, [(dev, q, care?)]] over h game hours at full satisfaction.  With the ledger's window (win)
+    each device's quantity is over the hours it worked within the beat being settled (plan WP-ECONZ (a)): its
+    occupant-hours (a woman who came in late counts from her ETA, one let go early until then) and, for a powered kind,
+    only while its deck let it work (win.busy_hours: power_factor's rule - a dark deck, SHED for a shed <= 2 kind - at
+    its clock times), at the per-head rate read as the beat ends (tone, grip, failing).  Without it: the beat's end for
+    all of it."""
     out = {}
 
     def add(res, q, care, dev=None):
@@ -2285,40 +2368,56 @@ def _demand(H, hive, occ, h, devs):
         e[0 if care else 1] += q
         if dev is not None:
             e[2].append((dev, q, care))
-    held, fed, loose = held_counts(hive, occ)
-    add("gel", GEL_FED * fed * h, True)
+    held_h, fed_h, loose_h = _head_hours(hive, occ, h, win)
+    add("gel", GEL_FED * fed_h, True)
     tab = _tab(hive)
     if _modelled(hive, "haem"):                           # perfusion: the flesh devices and the vines drink haem
         for dev, sp in tab.perfd:
             if not dev.get("broken"):
-                n = len(occ.get(dev["id"]) or ()) if sp["slots"] else (1.0 if running(dev) else 0.0)
-                add("haem", PERFUSE * n * h, False)
+                if sp["slots"]:
+                    n_end = len(occ.get(dev["id"]) or ())
+                    hrs = win.occ_hours(dev["id"], n_end) if win is not None else n_end * h
+                else:
+                    hrs = (1.0 if running(dev) else 0.0) * h
+                add("haem", PERFUSE * hrs, False)
     for dev, sp in tab.eat:                               # (the devices that eat a stock: the table's list)
         if dev.get("broken") or (not dev.get("pend") and _idle_fixture(dev, sp)):
             continue
-        idle = powered(sp) and power_factor(hive, dev, sp) <= 0.0 and not sp["care"]
+        idles = powered(sp) and not sp["care"]
+        idle = idles and power_factor(hive, dev, sp) <= 0.0
         pend = dev.get("pend") if isinstance(dev.get("pend"), dict) else {}
+        n_end = len(occ.get(dev["id"]) or ()) if sp["slots"] else 1.0
+        busy = None
         for res, r in sp["eats"].items():
             if res not in K.STOCKS or res in SELF_DRAWN or res == "water":
                 continue
             if res in pend:
                 q = _fin(pend[res]) * h
             else:
-                if not isinstance(r, (int, float)) or r <= 0 or idle:
+                if not isinstance(r, (int, float)) or r <= 0:
                     continue
                 n = workers(H, hive, dev, sp, res, occ)
                 if sp["care"]:
-                    n = len(occ.get(dev["id"]) or ()) if sp["slots"] else 1.0
-                q = _fin(r) * n * h
+                    n = n_end
+                if win is None:
+                    if idle:
+                        continue
+                    q = _fin(r) * n * h
+                else:
+                    if busy is None:
+                        es = eff_shed(hive, sp)
+                        busy = win.busy_hours(dev["id"], deck_index(dev), n_end, es is not None and es <= 2, idles)
+                    q = _fin(r) * (n / n_end if n_end > 0 else 1.0) * busy
             add(res, q, bool(sp["care"]) or res in CARE_RES.get(dev.get("kind"), ()), dev)
     return out
 
 
-def stocks_settle(H, hive, occ, h, now, devs):
+def stocks_settle(H, hive, occ, h, now, devs, win=None):
     """Ration each short stock (2.4.1 step 3): care first and in full (a debt for what the bank lacks), the rest shared
-    in proportion; non-care draws of lumen stop at the care reserve (D3).  Writes eco["share"] and each device's sat."""
+    in proportion; non-care draws of lumen stop at the care reserve (D3).  Writes eco["share"] and each device's sat.
+    win: the ledger's window - the demand over the hours each device worked within the beat (_demand)."""
     eco = hive["eco"]
-    dem = _demand(H, hive, occ, h, devs)
+    dem = _demand(H, hive, occ, h, devs, win)
     share = {}
     reserve = care_reserve(hive)
     for res, (care, other, per) in dem.items():
@@ -2383,9 +2482,11 @@ def settle(H, hive, dtc, now, beat=None):
     """One beat of a v2 hive's ledger (dtc clock seconds, at most a game day): tags expired and refreshed, power over the
     beat being settled in closed form within it (power_settle: its events at their clock times - background.ready's
     record `beat` gives who landed where and when; with "turns" in it the window also takes the power makers' and the
-    cells' makers' turns at their times), lines (the heat from the window), stocks rationed with care first, each
-    device's satisfaction and multiplier for rate(), the makes no v1 code makes over each place's occupant-hours, the
-    dark decks counted, the fallback flags published.  Returns a summary ("out": {nid: clock time} of the women a
+    cells' makers' turns at their times), lines (the heat from the window), stocks rationed with care first - each
+    device's demand, the gel and the drinking water over the hours each woman was where she was and, for a powered
+    kind, while its deck let it work (the window's flows and band timeline) -, each device's satisfaction and
+    multiplier for rate(), the makes no v1 code makes over each place's occupant-hours, the dark decks counted, the
+    fallback flags published.  Returns a summary ("out": {nid: clock time} of the women a
     release or a turn let out of a device within the beat).  A v1 hive: nothing (None)."""
     if not isinstance(hive, dict) or hive.get("gen") != 2:
         return None
@@ -2409,7 +2510,7 @@ def _settle(H, hive, eco, occ, devs, sc, h, now, beat=None):
         occ = occupancy(H, hive)                        # (who is where as the window ends: it let women go, moved them,
                                                         #  landed them, or a turn took one in - its own copy is its own)
     lines_settle(H, hive, occ, h, now, devs, win)
-    stocks_settle(H, hive, occ, h, now, devs)
+    stocks_settle(H, hive, occ, h, now, devs, win)
     sc.perf = None
     sc.perf = _perfusion(hive, occ)                     # (read once, after the rationing: step 4's multipliers)
     same = {}                                           # (kind, deck) -> the factors' product (mult(), once)
