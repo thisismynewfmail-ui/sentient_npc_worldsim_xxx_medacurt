@@ -814,6 +814,7 @@ def u10_decline():
     hive["eco"]["growth"]["queue"].append({"slot": "x", "kind": "frame", "t": H.now(), "paid": True, "paid_t": H.now(),
                                            "t0": None, "gr": 0.0, "gr_t": None, "by": None, "design": False,
                                            "flaw": None})
+    hive["orders"] = [{"id": ids[0], "to": dev_of(hive, "frame")["id"], "why": "test", "t": H.now(), "prio": 1}]
     H.s.npcs.index["wr0"]["alive"] = False
     run(H, hive, GH - 100.0, 50.0)
     still = not dec.get("failing") and not hive.get("dead")
@@ -821,6 +822,7 @@ def u10_decline():
     run(H, hive, 150.0, 50.0)
     women = ids + ["penned", "inworld", "stood", "crowned"]
     mgr = H.s.npcs
+    orders_gone = not hive.get("orders")
     in_dev = [d["id"] for d in hive["devices"].values() if any(d.get("occ") or ())]
     in_pen = [p["id"] for p in hive["pens"] if p.get("occ")]
     stages = {n: ((mgr.active[n].d if n in mgr.active else mgr.records.get(n) or {}).get("taken") or {}).get("stage")
@@ -842,6 +844,20 @@ def u10_decline():
           any("falters" in w for w in words) and not any("got away" in w for w in words) and hive.get("alarm") == 0.0,
           "U10 ... its devices off, its growth dropped; its log says why ('falters'), nobody is said to have got away "
           "yet and no alarm is raised (%s)" % words[-2:])
+    # the old beat still runs without a crew: its Cantor's staffing (or an order made before) puts one back out of
+    # the world - the next beat lets her go again, and an order made meanwhile is dropped
+    back = HS.hold_out(H, hive, dev_of(hive, "berth", occupied=False), ids[1])
+    hive["orders"] = [{"id": ids[2], "to": dev_of(hive, "frame")["id"], "why": "test", "t": H.now(), "prio": 1}]
+    held_back = ((mgr.index.get(ids[1]) or {}).get("taken") or {}).get("stage")
+    run(H, hive, 50.0, 50.0)
+    regone = back is None and held_back == "held" and not hive.get("orders") and \
+        ((mgr.index.get(ids[1]) or {}).get("taken") or {}).get("stage") == "loose" and \
+        not (mgr.records.get(ids[1]) or {}).get("ahold") and \
+        not any(ids[1] in (d.get("occ") or ()) for d in hive["devices"].values())
+    check(orders_gone and regone,
+          "U10 ... its Keepers' orders dropped (nobody to carry them out); one put back in a device out of the world (as "
+          "the old beat's Cantor still does without a crew) is let go again at the next beat, an order made meanwhile "
+          "dropped (put back %s, stage then %s)" % (back, held_back))
     # out of the world they walk out (their legs' time to before the gate), then are free; in it, on their own feet
     run(H, hive, 600.0, 50.0)
     off = [n for n in women if n not in mgr.active]
