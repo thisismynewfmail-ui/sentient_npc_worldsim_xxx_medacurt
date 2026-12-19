@@ -1361,8 +1361,14 @@ def w6_dormant(X):
           "W6 ... every woman let go (devices %s, pens %s, the stand %s) and every one of its seal-doors in the world "
           "fallen (%d of %d door cells still standing), their states slack" %
           (in_dev, in_pen, bool(nc.d.get("display")), len(standing), len(cells)))
-    # the player waits before its gate (whoever hails her walks out to her)
+    # the player waits before its gate (whoever hails her walks out to her) - where a woman walked out of the world is
+    # set down: a place a body can stand, out of its walls
+    from sentient.ai import nav as NAV
     spot = G._out_spot(H, h)
+    ok = NAV.node_ok(w, *(int(math.floor(v)) for v in spot))
+    check(bool(ok) and ok[1] >= NAV.STAND_H and abs(ok[0] - spot[1]) < 0.1 and not G._within(H, h, spot),
+          "W6 ... before its gate, where a woman walked out of the world stands: a place a body can stand, out of its "
+          "walls (%s: %s)" % ([round(v, 2) for v in spot], ok))
     X.s.player.pos = [spot[0], spot[1] + 0.1, spot[2]]
     t0 = s.clock.t
     freed, died = {}, {}
@@ -1394,7 +1400,6 @@ def w6_dormant(X):
     # the women still in it after W6_SECS: kept by their own minds (hiding, fleeing...), never by a door - the hive's
     # router plans each of them a captive's walk (no key) from where she stands below to before its gate, the plain
     # search one from its courtyard (no door to open on the way)
-    from sentient.ai import nav as NAV
     late = {}
     for nid in women:
         if nid in freed or nid in died:
