@@ -786,7 +786,19 @@ G('seats', () => {
   for (let i = 0; i < 3; i++) { NOW += 1 / 60; W3.cam.updateMatrixWorld(); W3.hub.update(1 / 60, W3.cam); }
   const crownOn = (F) => { const a = W3.hub.standins.crowd.mesh.instanceMatrix.array, o = (F.block * S.BOXES + 16) * 16; for (let i = 0; i < 16; i++) if (a[o + i] !== 0) return true; return false; };
   const loomF = W3.hub.standins.figureAt('0,60,-5', 0), frameF = W3.hub.standins.figureAt('3,60,-5', 0);
-  return { n: IN.seats.length, dyn, dynWalk, bad, sc1, sc2, looks: F1.look.seed, crowns: [!!loomF && crownOn(loomF), !!frameF && crownOn(frameF)] };
+  // a live woman at a loom drawn by the crowd (far): crowned while her snapshot has a crown, bare-headed once it was taken off
+  // in a release - her own crown, not the kind's (a stand-in's)
+  const W4 = makeWorld({});
+  W4.addDev('loom', [0, 60, -5], 0, ['lv']);
+  W4.E.onApps({ lv: woman(616) });
+  const lv = (crown) => [Object.assign({ id: 'lv', type: 'npc', p: [0.5, 60.625, -4.5], yaw: 0, anim: 'idle', pose: 'hold', hold: { k: 'loom', m: 'work', at: [0, 60, -5], f: 0, s: 0 }, name: 'Liv' }, crown ? { crown: [1, 0] } : {})];
+  W4.cam.position.set(0.5, 62, 40); W4.cam.lookAt(0.5, 61, -4.5);
+  const crownOn4 = () => { const F = W4.hub.standins.figureAt('0,60,-5', 0); if (!F) return null; const a = W4.hub.standins.crowd.mesh.instanceMatrix.array, o = (F.block * S.BOXES + 16) * 16; for (let i = 0; i < 16; i++) if (a[o + i] !== 0) return true; return false; };
+  for (let i = 0; i < 40; i++) { if (i % 6 === 0) W4.snap(lv(true)); W4.frame(); }
+  const liveCrown = { with: crownOn4(), drawn: W4.hub.standins.drawn.get('0,60,-5:0') || null };
+  for (let i = 0; i < 40; i++) { if (i % 6 === 0) W4.snap(lv(false)); W4.frame(); }
+  liveCrown.without = crownOn4();
+  return { n: IN.seats.length, dyn, dynWalk, bad, sc1, sc2, looks: F1.look.seed, crowns: [!!loomF && crownOn(loomF), !!frameF && crownOn(frameF)], liveCrown };
 });
 
 // ================================================================== L. the hub keeps tiles' looks and seat frames
@@ -1282,6 +1294,10 @@ def main():
         want2 = [4.5 + 1 * math.cos(-math.pi / 2) + (-0.3) * math.sin(-math.pi / 2), 60.5, -5.5 - 1 * math.sin(-math.pi / 2) + (-0.3) * math.cos(-math.pi / 2), -math.pi / 2 + math.pi / 2]
         check(all(abs(x - y) < 1e-5 for x, y in zip(a2, want2)), "a kind's own seats are turned by its facing (%s vs %s)" % (a2, want2))
         check(K["looks"] == 9 and K["crowns"] == [True, False], "the tile's look reaches the stand-in; the loom's stand-in wears its crown, the frame's does not (%s)" % K["crowns"])
+        lc = K["liveCrown"]
+        check(lc["drawn"] == "crowd" and lc["with"] is True and lc["without"] is False,
+              "a live woman at a loom drawn by the crowd wears a crown only while her own snapshot has one - bare-headed once it is taken off, "
+              "whatever the kind's stand-ins wear (%s)" % lc)
     # L. tiles
     T = part("tiles")
     if T:
