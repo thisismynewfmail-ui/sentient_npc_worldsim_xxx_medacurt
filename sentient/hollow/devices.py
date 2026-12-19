@@ -1447,11 +1447,13 @@ class Devices:
 
     @property
     def CM(self):
-        """captive_mind, imported late (it imports this module)."""
-        if self._cm is None:
-            from . import captive_mind
-            self._cm = captive_mind
-        return self._cm
+        """captive_mind, imported late (it imports this module) - looked up on every use, never kept on the instance: a
+        module is not state, and the game must stay deep-copyable and picklable after any release (audit 3.4; the
+        stand-in twins clone the whole game).  _cm: a stand-in's own mind module, if one was set."""
+        if self._cm is not None:
+            return self._cm
+        from . import captive_mind
+        return captive_mind
 
     def index_hive(self, hive):
         """(Re)build the lookups for one hive's devices."""
@@ -1539,11 +1541,28 @@ class Devices:
             out.append(dev)
         return out
 
-    def free_slot(self, dev):
-        for i, o in enumerate(dev.get("occ") or ()):
-            if not o:
+    def free_slot(self, dev, nid=None):
+        """The first free slot of a device for `nid` (or for anyone), else None.  A slot a pending move has reserved for
+        a woman out of the world (background 9.3: dev["res"][slot] = her id - the move keeps its slot until it lands at
+        its ETA) is no other hand's: not the Cantor's, a crown's walk, the vital floor's nor a put's; one reserved for
+        `nid` herself is hers first.  A reservation for a woman in the world (an order a Keeper carries out) holds
+        nobody back, as before - the Keeper bringing her finds the place by `nid`, a place in the world goes to whoever
+        brings someone first, and _put refuses a taken one."""
+        occ = dev.get("occ") or ()
+        res = dev.get("res") if isinstance(dev.get("res"), list) else ()
+        active = self.s.npcs.active
+        first = None
+        for i, o in enumerate(occ):
+            if o:
+                continue
+            r = res[i] if i < len(res) else None
+            if r is not None and nid is not None and r == nid:
                 return i
-        return None
+            if isinstance(r, str) and r not in active:
+                continue                            # (a pending move's place out of the world)
+            if first is None:
+                first = i
+        return first
 
     def occupants(self, dev):
         return [(i, o) for i, o in enumerate(dev.get("occ") or ()) if o]
@@ -1894,7 +1913,7 @@ class Devices:
             return self._notify(conn, "The device takes adult women only.")
         if not (getattr(k, "recovery", False) or getattr(k, "passage", False)) and failing(self.H, entry["id"]):
             return self._notify(conn, "Her body is failing: only a place of recovery would take her.")
-        slot = self.free_slot(dev)
+        slot = self.free_slot(dev, entry["id"])
         if slot is None:
             return self._notify(conn, "It has no free place for her.")
         # out of the canister and into the world first (as the Display Stand's field does), the framework's door
@@ -1952,7 +1971,7 @@ class Devices:
         mgr = self.s.npcs
         hive, dev = self.get(dev_id)
         if dev is not None and slot is None:
-            slot = self.free_slot(dev)
+            slot = self.free_slot(dev, n.id)
         why = self._refuse(n, hive, dev, slot)
         if why:
             return why
@@ -2011,7 +2030,7 @@ class Devices:
         try:
             hive, dev = self.get(dev_id)
             if dev is not None and slot is None:
-                slot = self.free_slot(dev)
+                slot = self.free_slot(dev, nid)
             sm = mgr.index.get(nid)
             if sm is None or not sm.get("alive"):
                 return "dead"
@@ -2114,7 +2133,7 @@ class Devices:
         (a new session there: F-1 - end_t, an end she keeps, never exceeded).  None or a refusal."""
         hive, dev = self.get(dev_id)
         if dev is not None and slot is None:
-            slot = self.free_slot(dev)
+            slot = self.free_slot(dev, n.id)
         old = n.d.get("ahold")
         if old and old.get("dev") == dev_id and old.get("slot") == slot:
             return None
@@ -2699,7 +2718,8 @@ class Devices:
     def _ask_done(self, hive, dev, nid, now, rec):
         """Ask the hive to move her on, her session over (cantor.ask "done") - at most every DONE_EVERY clock s (rec: her
         hold, or the index's taken: done_t), and only while no order or pending move of the hive's already moves her
-        (its own decision stands).  True when an order was given (out of the world: she was moved at once)."""
+        (its own decision stands), and only where the hive's Cantor hears it as a request (_done_heard).  True when the
+        Cantor took it (an order for a Keeper; in a v1 hive out of the world she was moved at once, its own way)."""
         if not nid or not isinstance(rec, dict) or now < _num(rec.get("done_t"), -1e18):
             return False
         rec["done_t"] = round(_num(now, 0.0) + DONE_EVERY, 1)
@@ -2712,10 +2732,25 @@ class Devices:
             return False
         try:
             from . import cantor as CANTOR
+            if not self._done_heard(CANTOR, hive, nid):
+                return False
             return bool(CANTOR.ask(H, hive, dev, nid, "done"))
         except Exception:
             errors.report("a Hollow device: asking the hive to move someone whose session is over", who=nid)
             return False
+
+    def _done_heard(self, CANTOR, hive, nid):
+        """May the session clock ask the hive "done" for her (integration F-1)?  In the world always: an order for a
+        Keeper, who comes and moves her (v1), or a request remembered for the Cantor's next decision (v2).  Out of the
+        world in a v1 hive too: the v1 Cantor moves an absent woman at once (cantor._order: nobody is there to see it),
+        as its own decisions do.  Out of the world in a factory hive only where its Cantor hears "done" as a request for
+        its next decision (the Cantor v2: cantor.ask_v2) - never through the v1 Cantor's floor ask, which would move
+        her at once to a place of its own random choosing, past the background's pending moves (a reserved slot, an
+        ETA from her legs, the beat's record I/O: background.move) and every cadence alike; the Cantor v2 also reads
+        her end from the index (taken.end_t), and the bound still sets her down HELD_BOUND past it."""
+        if nid in self.s.npcs.active or gen_of(hive) < 2:
+            return True
+        return callable(getattr(CANTOR, "ask_v2", None))
 
     def _bound_out(self, n, k, hive, dev, ah, now):
         """HELD_BOUND past her session's end and no move (audit F3): the restraints open, she is set down at the stand.
@@ -2741,6 +2776,9 @@ class Devices:
         k = KINDS.get((dev or {}).get("kind"))
         if k is None or getattr(k, "recovery", False):
             return None
+        if any(isinstance(m, dict) and m.get("id") == nid for m in (hive or {}).get("moves") or ()):
+            return "ended"                          # (a move is under way - its legs walked, it lands at its ETA: the
+                                                    #  bound is "with no move", audit F3; dropped, the bound comes next)
         if now >= end + HELD_BOUND:
             name = sm.get("name") or nid
             self.release_record(nid, "bound")
@@ -2751,6 +2789,38 @@ class Devices:
             return "bound"
         self._ask_done(hive, dev, nid, now, tk)
         return "ended"
+
+    def bounds_due(self, hive, t1):
+        """The session clock's bounds out of the world due by clock time t1 (audit F3): [(t, nid, dev id)] in time order,
+        t = her session's end + HELD_BOUND - every woman out of the world held in one of the hive's devices (no place of
+        recovery) whose session is that long over, with no move under way for her (a pending move: it lands at its
+        ETA).  For the beat's timeline (the background works her place up to t - her bg's own bound sets her down at
+        that very moment - before the devices' turns), so the bound falls at its clock time at every cadence; the bound
+        in her bg (session_out_bg, at the end of her place's turn) stays the rule's floor."""
+        out = []
+        try:
+            mgr = self.s.npcs
+            moving = {m.get("id") for m in (hive or {}).get("moves") or () if isinstance(m, dict)}
+            for dev in list(((hive or {}).get("devices") or {}).values()):
+                k = KINDS.get(dev.get("kind")) if isinstance(dev, dict) else None
+                if k is None or getattr(k, "recovery", False):
+                    continue
+                for nid in dev.get("occ") or ():
+                    if not isinstance(nid, str) or nid in mgr.active or nid in moving:
+                        continue
+                    tk = (mgr.index.get(nid) or {}).get("taken")
+                    if not isinstance(tk, dict) or tk.get("dev") != dev.get("id"):
+                        continue
+                    end = _num(tk.get("end_t"), None) if tk.get("end_t") is not None else None
+                    if end is None:
+                        continue
+                    t = end + HELD_BOUND
+                    if t <= _num(t1, -math.inf):
+                        out.append((t, nid, dev.get("id")))
+        except Exception:
+            errors.report("a Hollow device: the session clock's bounds due", who=(hive or {}).get("id"))
+        out.sort(key=lambda x: (x[0], x[1]))
+        return out
 
     def new_session(self, hive, dev, slot, med=None):
         """A kind starts a new session on its own clock (integration F-1: a reading done, another begun): her end set
@@ -2811,7 +2881,7 @@ class Devices:
                 if KINDS.get(kind) is not None and KINDS[kind].stasis and _f(hive.get("power", 1.0), 1.0) <= 0.05:
                     continue
                 cands = [d for d in self.devices_of(hive, kind) if not d.get("broken") and d.get("on", True)
-                         and self.free_slot(d) is not None]
+                         and self.free_slot(d, n.id) is not None]
                 cands.sort(key=lambda d: (d["a"][0] - a[0]) ** 2 + (d["a"][2] - a[2]) ** 2 + ((d["a"][1] - a[1]) * 2) ** 2)
                 for d2 in cands:
                     if self.transfer(n, d2["id"], None, None) is None:

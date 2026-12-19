@@ -3602,6 +3602,88 @@ def sec_clock():
 
 
 @guarded
+def sec_bg_clock():
+    """The session clock out of the world in a factory hive (WP-21a's repair: the background suite's regression): a slot
+    a pending move reserved for a woman out of the world is no other hand's (Devices.free_slot - hers first; an order's
+    slot for a woman in the world holds nobody back); her session's end asks the hive nothing out of the world while
+    only the v1 Cantor's floor ask is there (it would move her at once, past the background's pending moves), and asks
+    the Cantor v2 (ask_v2) when it is; the bound waits for a move under way and comes when it is dropped;
+    Devices.bounds_due lists the bounds by their clock time; the game stays deep-copyable after a release."""
+    import hollowstand as HS
+    from sentient.hollow import background as BG, cantor as CANTOR
+    TkRx, _rogue = _rx_kinds()
+    with _kinds_registered(TkRx):
+        H = HS.stand_h()
+        hive = HS.v2_hive(H, kinds=())
+        D = H.devices
+        dev = HS.device(H, hive, "tk_rx", deck=1, slots=2, i=801)
+        out1, out2 = HS.woman(H, "bg_o1", seed=3), HS.woman(H, "bg_o2", seed=4)
+        BG.reserve(dev, 0, out1.id)
+        f0 = (D.free_slot(dev), D.free_slot(dev, out1.id))
+        BG.reserve(dev, 1, out2.id)
+        f1 = (D.free_slot(dev), D.free_slot(dev, out2.id))
+        H.s.npcs.active[out2.id] = out2              # (she came into the world: her slot is an order's now)
+        f2 = D.free_slot(dev)
+        H.s.npcs.active.pop(out2.id, None)
+        BG.unreserve(dev)
+        check(f0 == (1, 0) and f1 == (None, 1) and f2 == 1,
+              "free_slot: a slot a pending move reserved out of the world is nobody else's (%s), the reserved woman's "
+              "first (%s); both reserved: none for another (%s); a woman in the world's order holds nobody back (%s)"
+              % (f0[0], f0[1], f1, f2))
+        # her session's end out of the world: the v1 Cantor is asked nothing in a factory hive (no ask_v2 here)
+        w = HS.woman(H, "bg_w", seed=5)
+        why = HS.hold_out(H, hive, dev, w, 0)
+        sm = H.s.npcs.index[w.id]
+        tk = sm["taken"]
+        asked = []
+        real_ask, had_v2 = CANTOR.ask, getattr(CANTOR, "ask_v2", None)
+        CANTOR.ask = lambda H_, hv_, d_, nid, why_="failing": asked.append((nid, why_)) or True
+        try:
+            if had_v2 is not None:
+                del CANTOR.ask_v2
+            tk["end_t"] = round(H.now() + 10.0, 1)
+            H.s.clock.t += 20.0
+            DV.KINDS["tk_rx"].bg(H, hive, dev, 0, w.id, sm, 20.0, H.now())
+            v1_asked = list(asked)
+            tk.pop("done_t", None)
+            CANTOR.ask_v2 = lambda *a, **k: True     # (the Cantor v2's ask: "done" remembered for its next decision)
+            H.s.clock.t += 1.0
+            DV.KINDS["tk_rx"].bg(H, hive, dev, 0, w.id, sm, 1.0, H.now())
+            v2_asked = [a for a in asked if a not in v1_asked]
+        finally:
+            CANTOR.ask = real_ask
+            if had_v2 is None:
+                CANTOR.__dict__.pop("ask_v2", None)
+            else:
+                CANTOR.ask_v2 = had_v2
+        check(why is None and v1_asked == [] and v2_asked == [(w.id, "done")] and dev["occ"][0] == w.id,
+              "out of the world in a factory hive her session's end asks the v1 Cantor nothing (its floor ask would "
+              "move her at once: %s), the Cantor v2 \"done\" (%s); she stays in her place, eased" % (v1_asked, v2_asked))
+        # the bound waits for a move under way, and comes when it is dropped
+        dev2 = HS.device(H, hive, "tk_rx", deck=1, slots=2, i=802)
+        hive["moves"] = [{"id": w.id, "to": dev2["id"], "slot": 0, "eta": round(H.now() + 500.0, 1), "prio": 1}]
+        H.s.clock.t = tk["end_t"] + DV.HELD_BOUND + 5.0
+        due_moving = D.bounds_due(hive, H.now())
+        DV.KINDS["tk_rx"].bg(H, hive, dev, 0, w.id, sm, 5.0, H.now())
+        held_moving = dev["occ"][0] == w.id
+        hive["moves"] = []
+        due = D.bounds_due(hive, H.now())
+        due_before = D.bounds_due(hive, tk["end_t"] + DV.HELD_BOUND - 0.5)
+        H.s.clock.t += 1.0
+        DV.KINDS["tk_rx"].bg(H, hive, dev, 0, w.id, sm, 1.0, H.now())
+        check(held_moving and due_moving == [] and due == [(tk["end_t"] + DV.HELD_BOUND, w.id, dev["id"])]
+              and due_before == [] and dev["occ"][0] is None and (sm.get("taken") or {}).get("stage") == "loose",
+              "the bound waits while a move is under way for her (held %s, none due %s), lists at her end + HELD_BOUND "
+              "once it is dropped (%s; none just before), and sets her down then" % (held_moving, due_moving, due))
+        try:
+            G = copy.deepcopy(H)
+            copied = G is not H and G.devices is not D
+        except Exception as e:
+            copied = "%s: %s" % (type(e).__name__, e)
+        check(copied is True, "after a release the game is still deep-copyable (no module kept on Devices): %s" % (copied,))
+
+
+@guarded
 def sec_menu():
     """The NPC menu's free_panel for a woman whose device lets her out by a sequence, and free_person's refusal of a
     direct free there ("Open her device's panel to free her."); a legacy kind frees from the menu as before; the alarm
@@ -4033,7 +4115,7 @@ def sec_world(seed=4242):
 SECTIONS = [sec_decl, sec_sources, sec_words, sec_sig, sec_budget, sec_offers, sec_refusals, sec_holds, sec_sequences, sec_locks,
             sec_dials, sec_monitor, sec_alarm, sec_overload, sec_break, sec_items, sec_find, sec_presets, sec_looks, sec_legacy,
             sec_phrases, sec_klines, sec_live, sec_text, sec_junk, sec_reload, sec_economy,
-            sec_door, sec_register, sec_rx, sec_clock, sec_menu]
+            sec_door, sec_register, sec_rx, sec_clock, sec_bg_clock, sec_menu]
 
 
 def main():
