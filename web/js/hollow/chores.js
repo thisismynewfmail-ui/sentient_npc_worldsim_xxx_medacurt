@@ -5,15 +5,19 @@
 //
 // While a chore runs the unit's snapshot carries tend {k, j, at} (the device's kind, the job, its anchor) and anim 'work';
 // the hub turns it into a service target (index.js serviceTarget: KIND[k].service[j], else the kind's service._, else the
-// device's middle) in the unit's own frame - T {style, fwd, up, side, prop}: metres forward of its feet, up from them, to
-// its right - and person.js poses it here every frame, before the caste's hunch (hollow/alien.js alienPosture) is added:
+// device's middle) in the unit's own frame - T {style, fwd, up, side, prop, row}: metres forward of its feet, up from them,
+// to its right; row true for a point a service row names, false for a fallback - and person.js poses it here every frame,
+// before the caste's hunch (hollow/alien.js alienPosture) is added:
 //
-//   chorePose(m, p, s, T, dt, out)   writes the joint targets into p (person.js smooths them) and fills out (the caller's,
+//   chorePose(m, p, s, T, dt, out, anc)   writes the joint targets into p (person.js smooths them) and fills out (the caller's,
 //       kept on the model): style (what it worked), lean (the torso's, in person.js's sense: < 0 bends forward), prop (in
 //       the right hand: an item key or one of CHORE_TOOLS) and show (whether it is in the hand this frame: a lifted thing
 //       is grasped at the bottom of the bend and let go when set down), k and n (where the chore's own cycle is, 0..1, and
 //       how many cycles are done - a device's frame times its reaction to them, CLIENT 7.4: the pawl lifts as the lever is
-//       pulled), reach (metres between the hands and where they were sent; NaN for a style that does not reach)
+//       pulled), reach (metres between the hands and where they were sent; NaN for a style that does not reach), named
+//       (whether a service row named the point: a device may react only to work at a named point). anc (optional, the
+//       caller's: {fwd, side}, metres in the unit's frame, NaN when unknown) is the middle of the chore's anchor cell,
+//       where a held woman sits in the v1 kinds: a point no row names is kept clear of it as of the point itself
 //   resolveStyle(style, job)         what a service row's style means for a job: a style of CHORE_STYLES as it is; 'tend',
 //       nothing or junk: the job's own (CHORE_JOBS), else 'tend' (today's work)
 //   jobStyle(job), jobProp(job)      integration 2.4's canonical jobs (ECONOMY 6.3's chores, N-10's actions, the v1 jobs
@@ -25,8 +29,20 @@
 // offsets, the shoulder's ZXY turn), with the torso's lean, the turn of the chest and the caste's hunch counted in: the
 // hands land on the service point for every caste, tall or squat. The legs stay together (no spread: both legs alike,
 // no sideways swing) - a squat for low work, a braced stance to push; a unit on the move (a crate carried) keeps its
-// gait's legs. No hand is ever sent to a captive's torso: a Keeper's guiding hand goes to the point its device's row
-// names (her forearm or her shoulder, CLIENT 7.2).
+// gait's legs.
+//
+// Where a hand goes (decisions.md, the coordinator's Dec 19 rule): only to a point a kind's service row names - a
+// valve, a slab, a feed port, a strap's buckle, her wrist or her shoulder for a guiding hand (CLIENT 7.2) - never into
+// the space a held woman fills. A point no row names (the hub's fallback, the device's middle; person.js's, the middle
+// of a chore's anchor cell) is never reached for: the work is done at arm's length in front of it, at least NEAR_FACE
+// short of it (a device's middle lies at least half a block inside its near face) and as far from the middle of the
+// chore's anchor cell (where a woman held in a v1 kind sits, perhaps between the unit and the middle), at the unit's
+// own working height - or, with no room for that in front of the unit, the unit watches. A guiding job (a hand to a
+// captive: put, take, round, keep, meet, wake, tonic) with no row is always watched. T.row says which a point is;
+// without it (a hub that does not mark its fallback) a point is a row's only when the target names a style of its own
+// or a prop, which the hub's fallback never does - so a fallback is never taken for a row (a row that names neither is
+// worked as a fallback until the hub marks it). A named point out of reach - FAR_OUT past what the arm reaches with the
+// torso leaning in: a unit not yet at its place, a point set too high - is watched too, never bowed to.
 //
 // Import-free, nothing made per call (CLIENT 0.2 #3, #6): the solver's scratch is module-level, the per-unit state lives
 // on `out` (its arrays made with the unit's first chore). Fail soft (0.2 #5): junk targets, styles and jobs fall back.
@@ -43,6 +59,7 @@ export const CHORE_STYLES = Object.freeze(['tend', 'valve', 'lever', 'thread', '
 // the styles whose hands go to the service point (the reach test's; a carry holds before the chest, a watch looks)
 export const REACH_STYLES = Object.freeze(['tend', 'valve', 'lever', 'thread', 'reach_up', 'low', 'lift', 'tap', 'probe', 'crank', 'scrape', 'pour',
   'brace', 'guide', 'read']);
+const REACH_SET = new Set(REACH_STYLES);
 // a cycle of each style, seconds (CLIENT 7.2's rates): a lever pulled every 2.5 s, a crank turned at 0.7 Hz, a stroke
 // of the scraper at 0.5 Hz, taps at most 1.6 a second; 0: a still style
 export const CHORE_CYCLE = Object.freeze({ tend: 2.4, valve: 2, lever: 2.5, thread: 1 / 1.4, reach_up: 1 / 0.6, low: 1.25, lift: 3, carry: 0, tap: 1.25,
@@ -55,6 +72,14 @@ const STYLE_TOOL = { probe: 'wand', scrape: 'scraper', pour: 'canister' };
 // the reach of a long tool past the grip (metres, along the forearm): its tip (the wand's glow, the hook's curl, the
 // scraper's edge) is what goes to the work
 const TOOL_LEN = { wand: 0.33, hook: 0.3, scraper: 0.25 };
+// A point no service row names (metres): the work is done at most WORK_ARM in front of the unit and at least NEAR_FACE
+// short of the point, along the way to it; with less than WORK_MIN of room there (or the point not ahead), it is watched
+export const NEAR_FACE = 0.5;
+const WORK_ARM = 0.5, WORK_MIN = 0.2;
+// a named point more than FAR_OUT past the arm's reach with the torso leaned in (metres) is watched; back to work when
+// it comes within FAR_BACK (the same rule both ways would flicker at the edge)
+export const FAR_OUT = 0.4;
+const FAR_BACK = 0.3;
 
 // ------------------------------------------------------------------------------------------------- the jobs
 // integration 2.4: tend.j is one of ECONOMY's jobs or N-10's action names; a kind's service table is keyed by them and an
@@ -370,7 +395,7 @@ function toChest() {
 
 // the chore's state kept on `out` (made with the unit's first chore: growth, never in steady state)
 function stateOf(o) {
-  if (!o.qR) { o.qR = new Float64Array(4); o.qL = new Float64Array(4); o.warm = 0; o.was = ''; o.app = undefined; o.ph = 0.5; }
+  if (!o.qR) { o.qR = new Float64Array(4); o.qL = new Float64Array(4); o.warm = 0; o.was = ''; o.app = undefined; o.ph = 0.5; o.far = false; o.res = ''; }
   return o;
 }
 
@@ -378,10 +403,11 @@ function stateOf(o) {
 // shoulder - from t0, forward for a point low or far, back (the caste's hunch straightened) for one high: the first
 // tilt that reaches, else the nearest. pivot: the spine's joint (height, metres); Ts: from it to the shoulder; L: the
 // arm's reach; (f, u, sd): the point, sx the shoulder's side
-// TI: [t0, f, u, sd, sx, pivot, Ts, L] in, the tilt out in TI[0]
-const TI = new Float64Array(8);
+// TI: [t0, f, u, sd, sx, pivot, Ts, L] in; the tilt out in TI[0], how far the point stays out of reach there in TI[8]
+const TI = new Float64Array(9);
 function tiltFor() {
   const t0 = TI[0], f = TI[1], u = TI[2], sd = TI[3], sx = TI[4], pivot = TI[5], Ts = TI[6], L = TI[7];
+  TI[8] = 0;
   // (Math.hypot is a call that takes its numbers boxed: the squares written out)
   const a0 = f - Ts * Math.sin(t0), b0 = u - pivot - Ts * Math.cos(t0), e0 = sd - sx;
   const d0 = Math.sqrt(a0 * a0 + b0 * b0 + e0 * e0);
@@ -395,44 +421,91 @@ function tiltFor() {
     if (d <= L) { TI[0] = t; return; }
     if (d < bd) { bd = d; best = t; }
   }
-  TI[0] = best;
+  TI[0] = best; TI[8] = bd - L;
 }
 
-export function chorePose(m, p, s, T, dt, out) {
+export function chorePose(m, p, s, T, dt, out, anc) {
   const o = out || {};
-  o.style = 'tend'; o.lean = 0; o.prop = null; o.show = false; o.k = 0; o.n = 0; o.reach = NaN;
+  o.style = 'tend'; o.lean = 0; o.prop = null; o.show = false; o.k = 0; o.n = 0; o.reach = NaN; o.named = false;
   if (!m || !m.B || !p) return o;
   stateOf(o);
   const B = m.B, S = fin(m.s) && m.s > 0 ? m.s : 0.055;
   const look = m.alien && typeof m.alien === 'object' ? m.alien : null;
   const hk = look && fin(look.hunch) ? clamp(look.hunch, 0, 1) : 0, al = !!look;   // (alienPosture adds its stance to every true form)
   const job = s && s.tend && typeof s.tend === 'object' && typeof s.tend.j === 'string' ? s.tend.j : null;
-  const rowStyle = T && typeof T.style === 'string' ? T.style : null;
-  const style = resolveStyle(rowStyle, job);
-  o.style = style;
+  const Tok = !!T && typeof T === 'object';
+  const rowStyle = Tok && typeof T.style === 'string' ? T.style : null;
+  let style = resolveStyle(rowStyle, job);
   // the prop: the row's, else the job's own when the style came from the job, else the style's tool
-  const fromJob = !(rowStyle && rowStyle !== 'tend' && STYLE_OK.has(rowStyle));
-  o.prop = T && typeof T.prop === 'string' && T.prop ? T.prop : (fromJob && jobProp(job)) || STYLE_TOOL[style] || null;
+  const ownStyle = !!rowStyle && rowStyle !== 'tend' && STYLE_OK.has(rowStyle);
+  const rowProp = Tok && typeof T.prop === 'string' && T.prop ? T.prop : null;
+  o.prop = rowProp || (!ownStyle && jobProp(job)) || STYLE_TOOL[style] || null;
+  // did a service row name the point? (T.row; without it, only a target that names its own style or a prop - which the
+  // hub's fallback never does: a fallback is never taken for a row)
+  const named = Tok && (T.row === true || (T.row !== false && (ownStyle || !!rowProp)));
+  o.named = named;
+  if (style !== o.res) { o.res = style; o.far = false; }               // (another chore: its reach judged afresh)
   const Hh = m.dims && fin(m.dims.H) ? m.dims.H : 1.8;
-  // the point in the unit's frame (metres), bounded (a junk or far target: reach toward it)
-  let f = T && fin(T.fwd) ? T.fwd : 0.6, u = T && fin(T.up) ? T.up : 0.55 * Hh, sd = T && fin(T.side) ? T.side : 0;
+  // the point in the unit's frame (metres), bounded (a junk target: watched, as a point no row names)
+  let f = Tok && fin(T.fwd) ? T.fwd : 0.6, u = Tok && fin(T.up) ? T.up : 0.55 * Hh, sd = Tok && fin(T.side) ? T.side : 0;
   f = clamp(f, 0.12, 3); u = clamp(u, -0.2, 1.7 * Hh); sd = clamp(sd, -1.5, 1.5);
+  if (!named && style !== 'watch' && style !== 'carry') {
+    // a point no row names: never reached for. A guiding job is watched; any other is worked at arm's length in front of
+    // the unit, at least NEAR_FACE short of the point along the way to it (outside the device's near face), at the
+    // unit's own working height (a low job at the floor, a high one above its head) - or watched, with no room for that
+    if (style === 'guide') style = 'watch';
+    else {
+      const dh = Math.sqrt(f * f + sd * sd), room = dh - NEAR_FACE;
+      let w = room < WORK_ARM ? room : WORK_ARM;
+      if (anc && typeof anc === 'object' && fin(anc.fwd) && fin(anc.side)) {
+        // ... and as far from the anchor cell's middle (a woman held between the unit and the device's middle - a loom's
+        // seat with its Keeper's place behind her): the first point along the way that comes within NEAR_FACE of it ends
+        // the reach; a unit already that near it only watches
+        const ux = f / dh, uz = sd / dh, b = anc.fwd * ux + anc.side * uz, c = anc.fwd * anc.fwd + anc.side * anc.side - NEAR_FACE * NEAR_FACE;
+        if (c <= 0) w = -1;
+        else if (b > 0 && b * b > c) { const w1 = b - Math.sqrt(b * b - c); if (w1 < w) w = w1; }
+      }
+      if (f < 0.25 || w < WORK_MIN) style = 'watch';
+      else {
+        const kk = w / dh;
+        f *= kk; sd *= kk;
+        u = style === 'low' ? (u < 0.3 ? u : 0.3) : style === 'reach_up' ? clamp(u, 0.95 * Hh, 1.15 * Hh) : clamp(u, 0.45 * Hh, 0.75 * Hh);
+      }
+    }
+  }
   // the cycle (its phase the unit's own: worked out once a unit)
   if (o.app !== m.app) { o.app = m.app; o.ph = phaseOf(m.app) / TAU; }
-  const cyc = CHORE_CYCLE[style] || 0, t = fin(m.t) ? m.t : 0;
-  if (cyc > 0) { const v = t / cyc + o.ph; o.n = Math.floor(v); o.k = v - o.n; }
-  H.k = o.k; H.t = t; H.f = f; H.u = u; H.sd = sd; H.Hh = Hh;
-  stylePose(style);
-  o.show = !!o.prop && H.show;
+  const t = fin(m.t) ? m.t : 0;
   const moving = !!(s && fin(s.speed) && s.speed > 0.25);
-  // the reach of a long tool (its tip goes to the work: the forearm counted that much longer)
-  const tool = H.nR === 1 && style !== 'pour' && style !== 'lift' && style !== 'carry' && has(TOOL_LEN, o.prop) ? TOOL_LEN[o.prop] : 0;
+  const hipA = al ? 0.04 + 0.2 * hk : 0, knA = al ? 0.08 + 0.25 * hk : 0, tiltH = al ? 0.18 + 0.6 * hk : 0;
+  const shX = (B.chestW / 2 + B.armW / 2) * S;
+  let tool = 0, hipsY = 0;
+  for (let pass = 0; pass < 2; pass++) {
+    o.k = 0; o.n = 0;
+    const cyc = CHORE_CYCLE[style] || 0;
+    if (cyc > 0) { const v = t / cyc + o.ph; o.n = Math.floor(v); o.k = v - o.n; }
+    H.k = o.k; H.t = t; H.f = f; H.u = u; H.sd = sd; H.Hh = Hh;
+    stylePose(style);
+    // the reach of a long tool (its tip goes to the work: the forearm counted that much longer)
+    tool = H.nR === 1 && style !== 'pour' && style !== 'lift' && style !== 'carry' && has(TOOL_LEN, o.prop) ? TOOL_LEN[o.prop] : 0;
+    // the hips' height as the legs stand (the caste's stance counted, added after by alienPosture)
+    const hipF = (moving ? 0 : H.hip) + hipA, knF = (moving ? 0 : H.kn) - knA;
+    const ky = B.thighLen * Math.cos(hipF);
+    hipsY = Math.max(ky, ky + B.shinLen * Math.cos(hipF + knF));
+    if (pass === 1 || moving || !REACH_SET.has(style) || H.nR !== 1) break;
+    // the point out of reach even with the torso leaned in as far as it goes (a unit not yet at its place, a point set
+    // too high): watched, never bowed to - judged on the point itself, not on the cycle's swing about it
+    TI[0] = H.lean + tiltH; TI[1] = f; TI[2] = u; TI[3] = sd; TI[4] = shX; TI[5] = (hipsY + B.hipsH) * S;
+    TI[6] = (B.waistH + B.chestH - 1.5) * S; TI[7] = (B.upperArm + B.lowerArm - 2.8) * S * 0.97 + tool;
+    tiltFor();
+    o.far = o.far ? TI[8] > FAR_BACK : TI[8] > FAR_OUT;
+    if (!o.far) break;
+    style = 'watch';
+  }
+  o.style = style;
+  o.show = !!o.prop && H.show;
   // ---- the carriage: the torso tilted (forward for a point low or far, straightened for one high) until the right hand
   // can reach it - the caste's hunch counted, added after by alienPosture
-  const hipA = al ? 0.04 + 0.2 * hk : 0, knA = al ? 0.08 + 0.25 * hk : 0, tiltH = al ? 0.18 + 0.6 * hk : 0;
-  const hipF = (moving ? 0 : H.hip) + hipA, knF = (moving ? 0 : H.kn) - knA;
-  const ky = B.thighLen * Math.cos(hipF);
-  const hipsY = Math.max(ky, ky + B.shinLen * Math.cos(hipF + knF));
   if (tool > 0 && H.nL === 1) {
     // a long tool held in both hands: the left on its shaft, below and behind the right (the tool's tip at the work)
     const shH = (hipsY + B.hipsH + B.waistH + B.chestH - 1.5) * S;
@@ -443,7 +516,7 @@ export function chorePose(m, p, s, T, dt, out) {
   if (H.nR === 1 && !moving) {
     const pivot = (hipsY + B.hipsH) * S, Ts = (B.waistH + B.chestH - 1.5) * S;
     const L = (B.upperArm + B.lowerArm - 2.8) * S * 0.97 + tool;
-    TI[0] = lean + tiltH; TI[1] = H.rf; TI[2] = H.ru; TI[3] = H.rs; TI[4] = (B.chestW / 2 + B.armW / 2) * S; TI[5] = pivot; TI[6] = Ts; TI[7] = L;
+    TI[0] = lean + tiltH; TI[1] = H.rf; TI[2] = H.ru; TI[3] = H.rs; TI[4] = shX; TI[5] = pivot; TI[6] = Ts; TI[7] = L;
     tiltFor();
     lean = TI[0] - tiltH;
   }

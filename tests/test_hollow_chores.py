@@ -160,7 +160,7 @@ G('styles', () => {
         const shoulder = (B.legLen + B.torsoH - 1.5) * S, arm = (B.upperArm + B.lowerArm - 2.8) * S;
         let pt = PTS[style];
         if (style === 'reach_up') pt = [0.35, shoulder + (variant === 'hook' ? 0.75 * arm + 0.22 : 0.75 * arm), 0.05];
-        const T = { style, fwd: pt[0], up: pt[1], side: pt[2], prop: variant === 'hook' ? 'hook' : null };
+        const T = { style, fwd: pt[0], up: pt[1], side: pt[2], prop: variant === 'hook' ? 'hook' : null, row: true };     // (a service row's point)
         const s = { anim: 'work', tend: { k: 'x', j: null, at: [0, 0, 0] }, tendT: T, yaw: 0, speed: 0 };
         const tgt = new THREE.Vector3(pt[2], pt[1], -pt[0]);
         const hr = V(), hl = V();
@@ -197,7 +197,7 @@ G('styles', () => {
   // the chore's cycle at its rate: k advances 1 / cycle a second (the device's reaction keeps time with it)
   {
     const m = new P.HumanModel(alienApp('wright'));
-    const s = { anim: 'work', tend: { k: 'x', j: 'unjam', at: [0, 0, 0] }, tendT: { style: null, fwd: 0.5, up: 1.0, side: 0, prop: null }, yaw: 0 };
+    const s = { anim: 'work', tend: { k: 'x', j: 'unjam', at: [0, 0, 0] }, tendT: { style: null, fwd: 0.5, up: 1.0, side: 0, prop: null, row: true }, yaw: 0 };
     m.update(1 / 30, s, { worldPos: V() });
     const k0 = m.chore.k + m.chore.n, t0 = m.t;
     for (let i = 0; i < 75; i++) m.update(1 / 30, s, { worldPos: V() });
@@ -284,7 +284,7 @@ G('kinds', () => {
       if (!okRow || !C.CHORE_STYLES.includes(row[0])) { R.bad.push([k, j, JSON.stringify(row)]); continue; }
       // worked in front of it by a Wright (the row's point 0.45 m ahead of its feet, at the row's height)
       const m = new P.HumanModel(alienApp('wright'));
-      const T = { style: row[0], fwd: 0.45, up: row[1][1], side: 0, prop: row[2] || null };
+      const T = { style: row[0], fwd: 0.45, up: row[1][1], side: 0, prop: row[2] || null, row: true };
       const s = { anim: 'work', tend: { k, j, at: [0, 0, 0] }, tendT: T, yaw: 0 };
       const tgt = new THREE.Vector3(0, row[1][1], -0.45), hr = V();
       let best = 9, ok = true;
@@ -315,14 +315,26 @@ G('fallback', () => {
   // the styles person.js then works: the row's, the default's, the job's own for a row that names none, today's work
   R.resolved = { row: C.resolveStyle(R.row && R.row.style, 'pull'), unknown: C.resolveStyle(R.unknown && R.unknown.style, 'zzz'),
     noDefault: C.resolveStyle(R.noDefault && R.noDefault.style, 'zzz'), noDefaultJob: C.resolveStyle(R.noDefault && R.noDefault.style, 'collect') };
-  // a chore no device answers for (a gullet, a vault: s.tend alone): the hands go to its anchor's middle
+  // a chore no device answers for (a gullet, a vault: s.tend alone): worked at the near face of its anchor cell - in front
+  // of it, never inside it (the cell may be a device's with a woman held in it) - at the unit's own working height
   const m = new P.HumanModel(alienApp('drone'));
   const wp = new THREE.Vector3(4.5, 60, 5.4);
   const at = [4, 60, 4];                                   // (the anchor cell's middle 0.9 m ahead of its feet, 0.5 m up - a gullet's mouth)
   const s = { anim: 'work', tend: { k: 'gullet', j: 'sort', at }, yaw: 0 };
-  let best = 9; const hr = V(), tgt = new THREE.Vector3(0, 0.5, -0.9);
-  for (let i = 0; i < 150; i++) { m.update(1 / 30, s, { worldPos: wp }); if (i > 45) { m.group.updateMatrixWorld(true); best = Math.min(best, handR(m, hr).distanceTo(tgt)); } }
-  R.anchor = { style: m.chore && m.chore.style, best: +best.toFixed(3), finite: curFinite(m) };
+  const Hd = m.dims.H, face = 0.9 - C.NEAR_FACE, wu = Math.min(Math.max(0.5, 0.45 * Hd), 0.75 * Hd);
+  let best = 9, deep = 0; const hr = V(), hl = V(), tgt = new THREE.Vector3(0, wu, -face);
+  for (let i = 0; i < 150; i++) {
+    m.update(1 / 30, s, { worldPos: wp });
+    if (i > 45) { m.group.updateMatrixWorld(true); handR(m, hr); handL(m, hl); best = Math.min(best, hr.distanceTo(tgt)); deep = Math.max(deep, -hr.z, -hl.z); }
+  }
+  R.anchor = { style: m.chore && m.chore.style, named: m.chore && m.chore.named, best: +best.toFixed(3), deep: +deep.toFixed(3), face: +face.toFixed(3), finite: curFinite(m) };
+  // which points a row named: the hub's mark (row), else a style of its own or a prop - never the hub's fallback ('tend', no prop)
+  const nm = (T, j = 'restart') => { const o = {}; C.chorePose({ B: m.B, s: m.s, dims: m.dims, alien: m.alien, app: m.app, t: 1 }, {}, { tend: { k: 'x', j, at: [0, 0, 0] } }, T, 1 / 30, o); return [o.named, o.style]; };
+  R.named = { fallback: nm({ style: 'tend', fwd: 0.9, up: 1.2, side: 0, prop: null }), marked: nm({ style: 'tend', fwd: 0.9, up: 1.2, side: 0, prop: null, row: true }),
+    ownStyle: nm({ style: 'lever', fwd: 0.6, up: 1.1, side: 0, prop: null }), prop: nm({ style: 'tend', fwd: 0.6, up: 1.1, side: 0, prop: 'canister' }),
+    unmarked: nm({ style: 'lever', fwd: 0.9, up: 1.1, side: 0, prop: 'wand', row: false }), guide: nm({ style: 'tend', fwd: 0.9, up: 1.2, side: 0, prop: null }, 'put'),
+    guideRow: nm({ style: 'guide', fwd: 0.5, up: 1.2, side: 0.2, prop: null }, 'put'), tooNear: nm({ style: 'tend', fwd: 0.6, up: 1.2, side: 0, prop: null }),
+    behind: nm({ style: 'tend', fwd: 0.12, up: 1.2, side: 1.2, prop: null }), junk: nm(null), junkObj: nm({ fwd: 'x' }) };
   // without a tend at all: today's generic work, no chore
   const m2 = new P.HumanModel(alienApp('wright'));
   for (let i = 0; i < 20; i++) m2.update(1 / 30, { anim: 'work', yaw: 0 }, { worldPos: V() });
@@ -507,6 +519,130 @@ G('effects', () => {
   return R;
 });
 
+// ================================================================== K. where a hand goes: a point no service row names is never reached for
+// (decisions.md, the coordinator's Dec 19 rule). Every registered kind that holds someone, a woman posed by its hold on
+// each of its seats; a unit facing the device's middle from all round it at three distances (never standing inside the
+// device's pick boxes, nor on her); the hub's own serviceTarget (no kind has a service table yet: every job falls back).
+// No hand, nor a long tool's tip, comes near her body (hips to chest to neck to head) - the guiding jobs watch, the rest
+// work at arm's length before the device's near face. Then with no device record at all (person.js's anchor fallback).
+G('boundary', () => {
+  const R = { kinds: [], cases: 0, worst: 9, worstAt: null, near: [], guide: [], skipped: 0, noRecord: { cases: 0, worst: 9, worstAt: null } };
+  const woman = (h) => ({ sex: 'f', age: 30, h, w: 60, fat: 0.22, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'bob' }, face: {}, outfit: {}, seed: 515, form: 'slim' });
+  const devs = new Map();
+  const hub = Object.create(HUB.Hollow.prototype);
+  Object.assign(hub, { game: {}, _errs: new Set(), devices: { devs, devAt: (x, y, z) => devs.get(x + ',' + y + ',' + z) || null }, _sv: new THREE.Vector3() });
+  // a job a style, each worked by its caste (the guiding jobs a Keeper's, the lifting a Drone's); everywhere round the
+  // device the three that reach farthest or swing widest: a wand's tip, a lift, a hook raised
+  const ALL_J = [['put', 'keeper'], ['round', 'keeper'], ['inspect', 'wright'], ['restart', 'wright'], ['crack', 'wright'], ['collect', 'drone'], ['unjam', 'wright'],
+    ['skin', 'wright'], ['study', 'cantor'], ['cut', 'wright'], ['water', 'drone'], ['turn', 'wright'], ['free_capsule', 'wright'], ['repair', 'wright'], ['goods', 'drone']];
+  const FAR_J = [['inspect', 'wright'], ['collect', 'drone'], ['cut', 'wright']];
+  const GUIDE = ['put', 'take', 'round', 'keep', 'meet', 'wake', 'tonic'];
+  const seg = (p, a, b) => { const ab = V().subVectors(b, a), t = Math.max(0, Math.min(1, V().subVectors(p, a).dot(ab) / Math.max(1e-9, ab.lengthSq())));
+    return p.distanceTo(a.clone().addScaledVector(ab, t)); };
+  const units = {};
+  const unit = (caste) => units[caste] || (units[caste] = new P.HumanModel(alienApp(caste)));
+  const hr = V(), hl = V();
+  const run = (caste, job, kind, dev, ux, uz, J, body, withRow) => {
+    const yaw = Math.atan2(-(dev.mid.x - ux), -(dev.mid.z - uz));          // (facing the device's middle: a model faces -z at yaw 0)
+    const k = unit(caste);
+    const e = { pos: [ux, 40, uz], obj: { rotation: { y: yaw } } };
+    const tend = { k: kind, j: job, at: dev.pos };
+    const T = withRow ? hub.serviceTarget(tend, e, {}) : null;
+    const s = { anim: 'work', tend, tendT: T, yaw, speed: 0 };
+    const kr = new THREE.Group(); kr.position.set(ux, 40, uz); kr.rotation.y = yaw; kr.add(k.group);
+    const wp = new THREE.Vector3(ux, 40, uz);
+    let best = 9;
+    for (let i = 0; i < 96; i++) {
+      k.update(1 / 30, s, { worldPos: wp });
+      if (i < 20) continue;
+      kr.updateMatrixWorld(true);
+      handR(k, hr); handL(k, hl);
+      best = Math.min(best, body(hr), body(hl));
+    }
+    kr.remove(k.group);
+    return { best, style: k.chore && k.chore.style };
+  };
+  const kinds = DV.DEVICE_KINDS.filter((kk) => { const M = DV.kindMeta(kk); return M && M.seats.length && !M.stub; });
+  R.kinds = kinds.slice();
+  for (const kind of kinds) {
+    const M = DV.kindMeta(kind);
+    devs.clear();
+    const dev = { key: '0,40,0', kind, pos: [0, 40, 0], f: 0, id: 'dK', mid: new THREE.Vector3(0.5 + M.at[0], 40 + M.at[1], 0.5 + M.at[2]) };
+    devs.set(dev.key, dev);
+    for (let si = 0; si < M.seats.length; si++) {
+      const seat = M.seats[si];
+      const w = new P.HumanModel(woman(1.67));
+      const hold = { k: M.pose || kind, m: 'endure', sg: 0, sa: 0, ey: 1, at: dev.pos, s: si };
+      const root = new THREE.Group(); root.position.set(0.5 + seat[0], 40 + seat[1], 0.5 + seat[2]); root.rotation.y = seat[3] || 0; root.add(w.group);
+      for (let i = 0; i < 45; i++) { w.update(1 / 30, { anim: 'idle', pose: 'hold', hold, yaw: 0 }, { worldPos: V() }); w.holdPlace(hold, 1 / 30); }
+      root.updateMatrixWorld(true);
+      const J = {}; for (const kk of ['hips', 'chest', 'neck', 'head']) J[kk] = w.j[kk].getWorldPosition(V());
+      const body = (p) => Math.min(seg(p, J.hips, J.chest), seg(p, J.chest, J.neck), seg(p, J.neck, J.head));
+      let front = true;
+      for (const rad of [0.9, 1.3, 1.8]) for (let a8 = 0; a8 < 8; a8++) {
+        const ang = a8 * Math.PI / 4, ux = dev.mid.x - Math.sin(ang) * rad, uz = dev.mid.z - Math.cos(ang) * rad;     // (a8 0: in front, -z)
+        const inBox = M.pick.some((b) => ux > b[0] + 0.5 - 0.05 && ux < b[3] + 0.5 + 0.05 && uz > b[2] + 0.5 - 0.05 && uz < b[5] + 0.5 + 0.05 && 40 + b[1] < 41.5 && 40 + b[4] > 40);
+        const onHer = ['hips', 'chest', 'head'].some((kk) => Math.hypot(ux - J[kk].x, uz - J[kk].z) < 0.5 && Math.abs(J[kk].y - 40.9) < 1.2);
+        if (inBox || onHer) { R.skipped++; continue; }
+        const jobs = front ? ALL_J : FAR_J;
+        front = false;
+        for (const [job, caste] of jobs) {
+          const r = run(caste, job, kind, dev, ux, uz, J, body, true);
+          R.cases++;
+          if (r.best < R.worst) { R.worst = r.best; R.worstAt = [kind, si, job, r.style, +rad.toFixed(1), a8]; }
+          if (r.best < 0.3) R.near.push([kind, si, job, r.style, rad, a8, +r.best.toFixed(3)]);
+          if (GUIDE.includes(job) && r.style !== 'watch') R.guide.push([kind, job, r.style]);
+        }
+        // the same with no device record: the anchor cell's middle (person.js), the farthest-reaching jobs
+        if (rad < 1.5) for (const [job, caste] of FAR_J) {
+          const r = run(caste, job, kind, dev, ux, uz, J, body, false);
+          R.noRecord.cases++;
+          if (r.best < R.noRecord.worst) { R.noRecord.worst = r.best; R.noRecord.worstAt = [kind, si, job, r.style, rad, a8]; }
+          if (r.best < 0.3) R.near.push(['(no record) ' + kind, si, job, r.style, rad, a8, +r.best.toFixed(3)]);
+        }
+      }
+      w.dispose();
+    }
+  }
+  for (const k in units) units[k].dispose();
+  R.worst = +R.worst.toFixed(3); R.noRecord.worst = +R.noRecord.worst.toFixed(3);
+  return R;
+});
+
+// ================================================================== L. a named point out of reach is watched, never bowed to (the verifier's P5)
+G('far', () => {
+  const R = { rows: [] };
+  for (const caste of ['wright', 'keeper', 'drone']) {
+    for (const [f, u] of [[0.6, 1.0], [1.8, 1.0], [2.5, 1.0], [3.5, 1.0], [1.2, 3.0], [0.6, -1.0]]) {
+      const m = new P.HumanModel(alienApp(caste));
+      const s = { anim: 'work', tend: { k: 'x', j: 'restart', at: [0, 0, 0] }, tendT: { style: 'tap', fwd: f, up: u, side: 0, prop: null, row: true }, yaw: 0, speed: 0 };
+      for (let i = 0; i < 60; i++) m.update(1 / 30, s, { worldPos: V() });
+      m.group.updateMatrixWorld(true);
+      const head = m.j.head.getWorldPosition(V()), hips = m.j.hips.getWorldPosition(V());
+      R.rows.push({ caste, f, u, style: m.chore.style, lean: +m.chore.lean.toFixed(3), torso: +Math.atan2(hips.z - head.z, head.y - hips.y).toFixed(3), pitch: +m.headPitch.toFixed(3) });
+      m.dispose();
+    }
+  }
+  // it comes back into reach (a unit arriving at its place): worked again - and the edge does not flicker: the point is
+  // worked again only once well within it (FAR_BACK) and given up only once well past it (FAR_OUT)
+  const m = new P.HumanModel(alienApp('wright'));
+  const T = { style: 'lever', fwd: 2.0, up: 1.0, side: 0, prop: null, row: true };
+  const s = { anim: 'work', tend: { k: 'x', j: 'unjam', at: [0, 0, 0] }, tendT: T, yaw: 0, speed: 0 };
+  const step = (f, n = 3) => { T.fwd = f; for (let i = 0; i < n; i++) m.update(1 / 30, s, { worldPos: V() }); return m.chore.style; };
+  let fIn = null, fOut = null;
+  for (let f = 2.0; f >= 0.5; f -= 0.01) if (step(f) === 'lever') { fIn = f; break; }
+  for (let f = 0.5; f <= 2.0; f += 0.01) if (step(f) === 'watch') { fOut = f; break; }
+  R.edge = { fIn: fIn === null ? null : +fIn.toFixed(2), fOut: fOut === null ? null : +fOut.toFixed(2) };
+  let flips = 0, last = null;
+  if (fIn !== null && fOut !== null) {
+    const mid = (fIn + fOut) / 2, amp = Math.max(0, (fOut - fIn) / 2 - 0.02);
+    for (let i = 0; i < 240; i++) { const st = step(mid + amp * Math.sin(i * 0.4), 1); if (last !== null && st !== last) flips++; last = st; }
+  }
+  R.flips = flips;
+  m.dispose();
+  return R;
+});
+
 out.fails = fails;
 console.log(JSON.stringify(out));
 """
@@ -674,7 +810,16 @@ def main():
         check(Rv == {"row": "lever", "unknown": "tap", "noDefault": "tend", "noDefaultJob": "lift"},
               "what person.js then works: the row, the default, today's work for an unknown job - its own style for a known one (%s)" % Rv)
         an = Fb["anchor"]
-        check(an["style"] == "lift" and an["best"] <= 0.35 and an["finite"], "a chore no device answers for (the hoard sorted at a gullet) works at its anchor - in its job's style (%s)" % an)
+        check(an["style"] == "lift" and an["named"] is False and an["best"] <= 0.35 and an["deep"] <= an["face"] + 0.05 and an["finite"],
+              "a chore no device answers for (the hoard sorted at a gullet) works in its job's style at the near face of its anchor cell - never "
+              "past it, the cell perhaps a device's with a woman held in it (%s)" % an)
+        Nm = Fb["named"]
+        check(Nm["fallback"] == [False, "tap"] and Nm["marked"] == [True, "tap"] and Nm["ownStyle"] == [True, "lever"] and Nm["prop"] == [True, "tap"]
+              and Nm["unmarked"][0] is False, "a service row's point: the hub's mark (row), else a style of its own or a prop - the hub's fallback ('tend', "
+              "no prop) never, and row false overrides both (%s)" % Nm)
+        check(Nm["guide"] == [False, "watch"] and Nm["guideRow"] == [True, "guide"] and Nm["tooNear"] == [False, "watch"] and Nm["behind"] == [False, "watch"]
+              and Nm["junk"][1] == "watch" and Nm["junkObj"][1] == "watch",
+              "a guiding job with no row watches (a row's guide still guides); no room before the near face, a point not ahead, junk: watched (%s)" % Nm)
         check(Fb["plain"]["chore"] is None and abs(Fb["plain"]["hipLX"] - Fb["plain"]["hipRX"]) < 0.01, "anim 'work' with no tend is today's work, legs together (%s)" % Fb["plain"])
 
     # ---- G. the called walk
@@ -728,6 +873,31 @@ def main():
         check(not Ef["errors"] and not Ef["quiet"]["warned"] and not Ef["sound"]["warned"], "every hollow_* of CLIENT 8.2 and junk variants run without an error, with and "
               "without a sound card (%s %s)" % (Ef["errors"][:3], Ef["sound"]["warned"][:2]))
         check(Ef["quiet"]["left"] == 0 and Ef["sound"]["left"] == 0 and Ef["sound"]["nodes"] > 30, "and end; with a card they are heard (%d nodes)" % Ef["sound"]["nodes"])
+    # ---- K. where a hand goes
+    if not bad("boundary"):
+        Bd = res["boundary"]
+        check(len(Bd["kinds"]) >= 10 and Bd["cases"] >= 300 and Bd["noRecord"]["cases"] >= 100,
+              "every kind that holds someone (%s), a woman on each seat, units all round it: %d cases through the hub's serviceTarget, %d with no device "
+              "record (%d placements inside a device or on her skipped)" % (",".join(Bd["kinds"]), Bd["cases"], Bd["noRecord"]["cases"], Bd["skipped"]))
+        check(not Bd["near"] and Bd["worst"] >= 0.3 and Bd["noRecord"]["worst"] >= 0.3,
+              "with no service row no hand nor tool tip ever comes within 0.3 m of a held woman's body (hips to chest to neck to head): worst %.3f m (%s), with "
+              "no device record %.3f m (%s) (%s)" % (Bd["worst"], Bd["worstAt"], Bd["noRecord"]["worst"], Bd["noRecord"]["worstAt"], Bd["near"][:4]))
+        check(not Bd["guide"], "a guiding job (put, round) at a device with no row for it is watched, never a hand to her (%s)" % Bd["guide"][:4])
+
+    # ---- L. out of reach
+    if not bad("far"):
+        Fr = res["far"]
+        near_ok = [r for r in Fr["rows"] if r["f"] == 0.6 and r["u"] == 1.0]
+        far_rows = [r for r in Fr["rows"] if r["f"] >= 1.8 or r["u"] >= 3.0 or r["u"] <= -1.0]
+        bow = [r for r in far_rows if r["style"] != "watch" or abs(r["lean"]) > 0.05]
+        check(all(r["style"] == "tap" for r in near_ok) and not bow,
+              "a named point within reach is worked; one far out of reach (1.8-3.5 m ahead, 3 m up, 1 m under the floor) is watched, the torso upright - never a bow into the "
+              "void (torso from upright %s against %s within reach) (%s)" % (sorted({r["torso"] for r in far_rows})[-1:], [r["torso"] for r in near_ok], bow[:3]))
+        ed = Fr["edge"]
+        check(ed["fIn"] is not None and ed["fOut"] is not None and ed["fOut"] - ed["fIn"] >= 0.05 and Fr["flips"] == 0,
+              "coming into reach it is worked again, and the edge does not flicker: back to work at %s m, given up past %s m, no flip within the band (%d)"
+              % (ed["fIn"], ed["fOut"], Fr["flips"]))
+
     check(not res.get("fails"), "nothing failed along the way (%s)" % (res.get("fails") or [])[:3])
 
     print("\n%d checks failed" % len(FAILS) if FAILS else "\nall passed", "(%.1f s)" % (time.time() - t0))

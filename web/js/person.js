@@ -502,7 +502,8 @@ export class HumanModel {
     // at work (hollow/chores.js): the chore's state (kept: nothing made a frame), published as this.chore while it runs;
     // the point at a chore's anchor where no device answers for it
     this._co = {}; this.chore = null; this._choreOn = false;
-    this._tT = { style: null, fwd: 0, up: 0, side: 0, prop: null };
+    this._tT = { style: null, fwd: 0, up: 0, side: 0, prop: null, row: false };
+    this._tA = { fwd: NaN, side: NaN };
     this.build(app);
   }
 
@@ -773,7 +774,8 @@ export class HumanModel {
 
   // where a chore's hands go, in the unit's own frame (metres: fwd, up, side): the hub's service target (entities.js
   // s.tendT), else - a place no device answers for (a gullet, a vault: the logistics' hands), or a device not loaded - the
-  // middle of the chore's anchor cell
+  // middle of the chore's anchor cell, a point no service row names (row false: chores.js works it at arm's length in
+  // front of the cell's near face, never inside it - the cell may be a device's with a woman held in it)
   _tendTarget(s, ctx) {
     const T = s.tendT;
     if (T && typeof T === 'object' && Number.isFinite(T.fwd) && Number.isFinite(T.up) && Number.isFinite(T.side)) return T;
@@ -786,7 +788,23 @@ export class HumanModel {
     o.fwd = -dx * Math.sin(yaw) - dz * Math.cos(yaw);                  // (a model faces -z at yaw 0)
     o.side = dx * Math.cos(yaw) - dz * Math.sin(yaw);
     o.up = Math.floor(ay) + 0.5 - wp.y;
-    o.style = null; o.prop = null;
+    o.style = null; o.prop = null; o.row = false;
+    return o;
+  }
+
+  // the middle of the chore's anchor cell in the unit's own frame (metres; NaN without one): where a woman held in a v1
+  // device sits - chores.js keeps a point no service row names as clear of it as of the point itself
+  _anchorOf(s, ctx) {
+    const o = this._tA;
+    o.fwd = NaN; o.side = NaN;
+    const td = s.tend, at = td && typeof td === 'object' ? td.at : null, wp = ctx && ctx.worldPos;
+    if (!Array.isArray(at) || at.length < 3 || !wp) return o;
+    const ax = Number(at[0]), az = Number(at[2]);
+    if (!Number.isFinite(ax) || !Number.isFinite(az)) return o;
+    const yaw = Number.isFinite(s.yaw) ? s.yaw : 0;
+    const dx = Math.floor(ax) + 0.5 - wp.x, dz = Math.floor(az) + 0.5 - wp.z;
+    o.fwd = -dx * Math.sin(yaw) - dz * Math.cos(yaw);                  // (a model faces -z at yaw 0)
+    o.side = dx * Math.cos(yaw) - dz * Math.sin(yaw);
     return o;
   }
 
@@ -1183,7 +1201,7 @@ export class HumanModel {
         if (tendT) {
           // at a device's service point, in its chore's own style (hollow/chores.js): the hands at the work, the legs
           // together, the prop in the hand; the caste's hunch is added below as for every true form
-          const co = chorePose(this, p, s, tendT, dt, this._co);
+          const co = chorePose(this, p, s, tendT, dt, this._co, this._anchorOf(s, ctx));
           lean = co.lean; choreOn = true;
           break;
         }
