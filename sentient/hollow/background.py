@@ -258,8 +258,7 @@ def cursor(H, hive, dtc, now):
     start = int(_num(hive.get("_cur"), 0.0)) % n
     _budget(hive, now)
     worked = 0
-    scope = _eco_scope(hive)
-    try:
+    with _eco_scope(hive):
         try:
             _land(H, hive, now)
         except Exception:
@@ -271,8 +270,6 @@ def cursor(H, hive, dtc, now):
                 continue
             work_one(H, hive, dev, now, stop)
             worked += 1
-    finally:
-        _eco_scope(hive, scope)
     hive["_cur"] = (start + k) % n
     if start + k >= n:
         _ORD.pop(hive.get("id"), None)              # (a round ended: the order is read again, growth included)
@@ -280,27 +277,25 @@ def cursor(H, hive, dtc, now):
     return worked
 
 
-def _eco_scope(hive, opened=None):
-    """The economy's settle-scoped cache (its device list, every stock's cap, what the hive makes) held over the
-    cursor's turn: a kind's ECO.put reads every stock's cap, and without the cache that walks every device of the hive
-    - at a far beat once for every device that makes something.  None of what it caches changes within a turn (a
-    device's stores, the kinds the hive makes).  opened: close the scope this call opened (economy._SCOPE, read
-    leniently: a ledger without it is simply not cached).  Returns the token to close it with."""
+class _NoScope:
+    def __enter__(self):
+        return None
+
+    def __exit__(self, *a):
+        return False
+
+
+def _eco_scope(hive):
+    """The economy's per-beat scope of the hive (economy.scope: its device table built once) held over the cursor's
+    turn: a kind's ECO.put reads every stock's cap and ECO.made a device's occupancy, and without the scope the caps
+    walk every device of the hive - at a far beat once for every device that makes something.  The scope checks its
+    table against the device set at every read and reads broken flags and occupancy live, so it never goes stale; an
+    open beat's scope (beat2) is shared."""
     try:
         from . import economy as ECO
-        sc = getattr(ECO, "_SCOPE", None)
-        if not isinstance(sc, dict):
-            return None
-        if opened is not None:
-            if opened:
-                sc.pop(id(hive), None)
-            return None
-        if id(hive) in sc:
-            return False
-        sc[id(hive)] = {"devs": ECO._devs(hive)}
-        return True
+        return ECO.scope(hive)
     except Exception:
-        return None
+        return _NoScope()
 
 
 def _her_clock(dev, slot, nid):
@@ -441,10 +436,9 @@ def _mend(H, hive, dev, slot, nid, sm, now):
 
 def occ_of(H, dev):
     """The economy's occupancy of one device ({dev id: [{slot, nid, med, ah, world, failing}]}) for a kind's work:
-    ECO.made(H, hive, dev, res, h, occ=occ_of(H, dev)).  economy.made without occ reads the whole hive's occupancy at
-    every call - at a far beat, once for every device that makes something."""
+    ECO.made(H, hive, dev, res, h, occ=occ_of(H, dev)) - economy.occ_of (made() reads it by itself without occ)."""
     from . import economy as ECO
-    return ECO.occupancy(H, {"devices": {dev.get("id"): dev}})
+    return ECO.occ_of(H, dev)
 
 
 def flush(H, hive, now):
@@ -453,15 +447,12 @@ def flush(H, hive, now):
     _start_clocks(devs, now, 0.0)
     stop = _due(hive, now)
     n = 0
-    scope = _eco_scope(hive)
-    try:
+    with _eco_scope(hive):
         for did in sorted(devs):
             dev = devs[did]
             if _num(dev.get("wt"), now) < now:
                 work_one(H, hive, dev, now, stop)
                 n += 1
-    finally:
-        _eco_scope(hive, scope)
     return n
 
 

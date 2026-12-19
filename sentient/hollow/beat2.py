@@ -55,6 +55,11 @@ def run(H, hive, dtc, now):
         return None
     dtc = max(0.0, min(float(dtc or 0.0), ECO.GAME_DAY))
     eco = ECO.ensure(hive)
+    with ECO.scope(hive):
+        return _run(H, hive, dtc, now, eco)
+
+
+def _run(H, hive, dtc, now, eco):
     nr = near(H, hive)
     from . import growth, background, ambient, social
     # 1. the ledger
@@ -65,8 +70,9 @@ def run(H, hive, dtc, now):
     hive["alarm"] = round(max(0.0, float(hive.get("alarm", 0.0) or 0.0) - dtc / ALARM_FADE), 4)
     # 3. the devices at work (the cursor slices them: WP-17; the stub works every device every beat)
     _guard("the devices", hive, background.cursor, H, hive, dtc, now)
-    # 4. growth, repair and decline
+    # 4. growth, repair and decline (it may grow, break or mend devices: the beat's scope reads the device set anew)
     _guard("growth", hive, growth.step, H, hive, dtc, now)
+    ECO.invalidate(hive)
     # 5. the missions over the land, the hive's people out of the world (v1)
     from . import cantor as CANTOR
     _guard("the missions", hive, CANTOR.advance, H, hive, dtc, now, nr)

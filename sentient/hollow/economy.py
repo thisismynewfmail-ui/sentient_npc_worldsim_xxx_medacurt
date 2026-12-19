@@ -283,7 +283,17 @@ def _sanitize(eco):
 
 
 # ====================================================================== rows and devices
-_ROWS = {}
+class _Rows(dict):
+    """The rows' cache (row()): its generation moves on every clear (a test that edits a KindSpec row clears it), so a
+    scope's device table built from the old rows is rebuilt."""
+    gen = 0
+
+    def clear(self):
+        super().clear()
+        self.gen += 1
+
+
+_ROWS = _Rows()
 _ROW_FIELDS = ("care", "draw", "idle", "needs_power", "shed", "makes", "eats", "stores", "heat", "mult", "tray",
                "slots", "holds", "crowned", "doctrine", "recovery", "session", "body", "distressing", "tier", "gen",
                "capacity")
@@ -303,20 +313,118 @@ def row(kind):
     return got
 
 
-_SCOPE = {}                         # id(hive) -> what one settle computes once (its device list, what the hive makes,
-                                    # its caps, perfusion after the rationing): valid only inside that settle
+# ====================================================================== the per-beat scope (plan WP-ECONZ (e))
+class _Tab:
+    """The hive's devices as the economy reads them many times a beat - every device with its row and deck, the ones
+    that bank a stock, make each resource, carry a care load or make power - built from the device set alone.  Valid
+    while that set stands: the same devices dict, as many devices, the rows unchanged (_fresh).  Nothing that changes
+    within a beat is kept here: occupancy, a device's broken flag, its shown state and the lines are read live."""
+    __slots__ = ("devices", "n", "gen", "rows", "devs", "ent", "stores", "makers", "care", "power", "kinds")
+
+    def __init__(self, hive):
+        devices = hive.get("devices") if isinstance(hive.get("devices"), dict) else {}
+        self.devices, self.n, self.gen, self.rows = devices, len(devices), _ROWS.gen, len(_ROWS)
+        self.devs, self.ent, self.stores, self.care, self.power = [], [], [], [], []
+        self.makers, self.kinds = {}, {}
+        for dev in devices.values():
+            sp = row(dev.get("kind"))
+            if sp is None:
+                continue
+            d = deck_index(dev)
+            self.devs.append((dev, sp))
+            self.ent.append((dev, sp, d))
+            self.kinds.setdefault(dev.get("kind"), []).append(dev)
+            if sp["stores"]:
+                self.stores.append((dev, sp))
+            for res in sp["makes"]:
+                if res != "_how":
+                    self.makers.setdefault(res, []).append((dev, sp))
+            if sp["care"] or _comfort(sp) or dev.get("kind") in CARE_RES:
+                self.care.append((dev, sp, d))
+            if isinstance(sp["makes"].get("power"), (int, float)):
+                self.power.append((dev, sp, d))
+        self.rows = len(_ROWS)
+
+    def fresh(self, hive):
+        return (hive.get("devices") is self.devices and len(self.devices) == self.n and _ROWS.gen == self.gen
+                and len(_ROWS) == self.rows)
+
+
+class _Scope:
+    """One open scope of a hive (scope()): its device table and what one settle keeps for itself."""
+    __slots__ = ("hive", "depth", "tab", "perf")
+
+    def __init__(self, hive):
+        self.hive, self.depth, self.tab, self.perf = hive, 0, None, None
+
+
+_SCOPES = {}                        # id(hive) -> the open _Scope (a nested open shares the outer one)
+
+
+class scope:
+    """The economy's per-beat scope of a hive (plan WP-ECONZ (e)): `with economy.scope(hive): ...` - beat2 holds it
+    over the whole beat, settle() and background's cursor over their own turn when called alone; an open inside an
+    open one shares it.  Within it the device table (_Tab: every device's row and deck, the devices that bank a stock,
+    make a resource, carry a care load or make power) is built once instead of at every call, so a kind's ECO.put
+    (caps), _modelled, the care reserve and the settle's passes stop walking the whole hive.  It can never go stale:
+    every read checks the table against the device set (the devices dict, its size, the rows' generation) and builds
+    it again when that changed; the broken flags, occupancy and state it filters by are read live at every use; and
+    invalidate(hive) drops it outright (beat2 after growth, which may grow or break devices).  Outside a scope every
+    reader builds what it needs itself, exactly as before."""
+    def __init__(self, hive):
+        self.hive = hive
+        self.sc = None
+
+    def __enter__(self):
+        hive = self.hive
+        if not isinstance(hive, dict):
+            return None
+        sc = _SCOPES.get(id(hive))
+        if sc is None or sc.hive is not hive:
+            sc = _SCOPES[id(hive)] = _Scope(hive)
+        sc.depth += 1
+        self.sc = sc
+        return sc
+
+    def __exit__(self, *a):
+        sc = self.sc
+        if sc is None:
+            return False
+        sc.depth -= 1
+        if sc.depth <= 0 and _SCOPES.get(id(sc.hive)) is sc:
+            _SCOPES.pop(id(sc.hive), None)
+        return False
+
+
+def invalidate(hive):
+    """The hive's open scope forgets its device table (and what a settle kept) - after anything that may grow, remove
+    or break devices within a beat (beat2: growth).  The table's own checks catch a new or a removed device anyway."""
+    sc = _SCOPES.get(id(hive)) if isinstance(hive, dict) else None
+    if sc is not None and sc.hive is hive:
+        sc.tab = None
+        sc.perf = None
+
+
+def _sc(hive):
+    sc = _SCOPES.get(id(hive))
+    return sc if sc is not None and sc.hive is hive else None
+
+
+def _tab(hive):
+    """The hive's device table: the open scope's (built again when the device set changed), else a fresh one."""
+    sc = _SCOPES.get(id(hive))
+    if sc is None or sc.hive is not hive:
+        return _Tab(hive)
+    tab = sc.tab
+    if tab is None or not tab.fresh(hive):
+        tab = sc.tab = _Tab(hive)
+        sc.perf = None
+    return tab
 
 
 def _devs(hive):
-    sc = _SCOPE.get(id(hive))
-    if sc is not None:
-        return sc["devs"]
-    out = []
-    for dev in (hive.get("devices") or {}).values():
-        sp = row(dev.get("kind"))
-        if sp is not None:
-            out.append((dev, sp))
-    return out
+    """Every device of the hive with its row: [(dev, row)]."""
+    return _tab(hive).devs
 
 
 def running(dev):
@@ -351,30 +459,42 @@ def _comfort(sp):
 
 
 # ====================================================================== occupancy
+def _occ_list(mgr, dev):
+    lst = []
+    for slot, nid in enumerate(dev.get("occ") or ()):
+        if not nid:
+            continue
+        n = mgr.active.get(nid) if mgr is not None else None
+        if n is not None:
+            med = n.d.get("med") or {}
+            ah = n.d.get("ahold") or {}
+            sm = mgr.index.get(nid) or {}
+            lst.append({"slot": slot, "nid": nid, "med": med, "ah": ah, "world": True,
+                        "failing": bool(ah.get("ease")) or bool(sm.get("failing"))})
+        else:
+            sm = mgr.index.get(nid) or {} if mgr is not None else {}
+            lst.append({"slot": slot, "nid": nid, "med": sm.get("med") or {}, "ah": None, "world": False,
+                        "failing": bool(sm.get("failing"))})
+    return lst
+
+
 def occupancy(H, hive):
     """{dev id: [{"slot", "nid", "med", "ah", "world", "failing"}]} from dev["occ"], her record in the world and the
     index mirror out of it.  H None (a pure test): only who is where."""
     mgr = getattr(getattr(H, "s", None), "npcs", None)
     out = {}
     for dev in (hive.get("devices") or {}).values():
-        lst = []
-        for slot, nid in enumerate(dev.get("occ") or ()):
-            if not nid:
-                continue
-            n = mgr.active.get(nid) if mgr is not None else None
-            if n is not None:
-                med = n.d.get("med") or {}
-                ah = n.d.get("ahold") or {}
-                sm = mgr.index.get(nid) or {}
-                lst.append({"slot": slot, "nid": nid, "med": med, "ah": ah, "world": True,
-                            "failing": bool(ah.get("ease")) or bool(sm.get("failing"))})
-            else:
-                sm = mgr.index.get(nid) or {} if mgr is not None else {}
-                lst.append({"slot": slot, "nid": nid, "med": sm.get("med") or {}, "ah": None, "world": False,
-                            "failing": bool(sm.get("failing"))})
+        lst = _occ_list(mgr, dev)
         if lst:
             out[dev["id"]] = lst
     return out
+
+
+def occ_of(H, dev):
+    """One device's occupancy as occupancy() reads it ({dev id: [entries]}) - what a kind's work passes to made(), and
+    what made() reads by itself: one device's occupants, never the whole hive's (plan WP-ECONZ (e))."""
+    lst = _occ_list(getattr(getattr(H, "s", None), "npcs", None), dev or {})
+    return {dev.get("id"): lst} if lst else {}
 
 
 def _tone_f(kind, med):
@@ -491,19 +611,15 @@ def stock_of(hive, res):
 
 
 def caps(hive):
-    """Every stock's cap: the base (the Vault Hall's 99 for the goods) plus what the built devices bank (stores)."""
-    sc = _SCOPE.get(id(hive))
-    if sc is not None and "caps" in sc:
-        return sc["caps"]
+    """Every stock's cap: the base (the Vault Hall's 99 for the goods) plus what the built devices bank (stores) -
+    the device table's banking devices only, each one's broken flag read now (a scope's caps never go stale)."""
     out = dict(BASE_CAP)
     out["water"] = WATER_CAP0
-    for dev, sp in _devs(hive):
+    for dev, sp in _tab(hive).stores:
         if dev.get("broken"):
             continue
         for res, n in sp["stores"].items():
             out[res] = out.get(res, 0.0) + _fin(n)
-    if sc is not None:
-        sc["caps"] = out
     return out
 
 
@@ -643,24 +759,27 @@ def reserve_of(hive, res):
     return 0.0
 
 
+def _held_n(dev):
+    return sum(1 for o in dev.get("occ") or () if o)
+
+
 def _care_rate(hive, res):
-    """The hive's care use of a stock a game hour, as its devices stand (no world needed)."""
-    occ = {dev["id"]: [{"failing": False, "med": {}}] * sum(1 for o in dev.get("occ") or () if o)
-           for dev in (hive.get("devices") or {}).values()}
+    """The hive's care use of a stock a game hour, as its devices stand (no world needed): gel for every woman held in
+    a fed kind, and what the care kinds (and a kind's CARE_RES) eat of res for whom they hold."""
     rate = 0.0
+    tab = _tab(hive)
     if res == "gel":
-        held = fed = 0
-        for dev, sp in _devs(hive):
-            n = len(occ.get(dev["id"]) or ())
+        fed = 0
+        for dev, sp in tab.devs:
             body = sp.get("body") or {}
-            if n and body.get("fed", True) and not body.get("stasis"):
-                fed += n
+            if body.get("fed", True) and not body.get("stasis"):
+                fed += _held_n(dev)
         rate += GEL_FED * fed
-    for dev, sp in _devs(hive):
+    for dev, sp, d in tab.care:
         r = sp["eats"].get(res)
         if not r or not (sp["care"] or res in CARE_RES.get(dev.get("kind"), ())):
             continue
-        n = len(occ.get(dev["id"]) or ()) if sp["slots"] else 1
+        n = _held_n(dev) if sp["slots"] else 1
         rate += _fin(r) * n
     return rate
 
@@ -741,9 +860,9 @@ def mult(hive, dev, sp=None, occ=None):
 def _perfusion(hive, occ=None):
     """clamp(S["haem"] / the flesh devices' two days of perfusion); 0.5 (a factor of 1.0) while no Orrery is built.
     Inside a settle it is read once, after the rationing (step 4: the multipliers)."""
-    sc = _SCOPE.get(id(hive))
-    if sc is not None and "perf" in sc:
-        return sc["perf"]
+    sc = _sc(hive)
+    if sc is not None and sc.perf is not None:
+        return sc.perf
     if not _modelled(hive, "haem"):
         v = 0.5
     else:
@@ -752,21 +871,14 @@ def _perfusion(hive, occ=None):
                    for dev in (hive.get("devices") or {}).values()}
         need = _haem_need_2d(hive, occ)
         v = 1.0 if need <= 0 else clamp(stock_of(hive, "haem") / need)
-    if sc is not None and sc.get("after_stocks"):
-        sc["perf"] = v
     return v
 
 
 def _modelled(hive, res):
-    """A resource some built device of the hive makes (else its line stays where the hive was founded)."""
-    sc = _SCOPE.get(id(hive))
-    if sc is not None:
-        made_set = sc.get("made")
-        if made_set is None:
-            made_set = sc["made"] = {r for dev, sp in sc["devs"] if not dev.get("broken") for r in sp["makes"]}
-        return res in made_set
-    for dev, sp in _devs(hive):
-        if not dev.get("broken") and res in sp["makes"]:
+    """A resource some built device of the hive makes (else its line stays where the hive was founded): the device
+    table's makers of res, each one's broken flag read now."""
+    for dev, sp in _tab(hive).makers.get(res, ()):
+        if not dev.get("broken"):
             return True
     return False
 
@@ -842,7 +954,7 @@ def made(H, hive, dev, res, h, occ=None):
     r = sp["makes"].get(res)
     if not isinstance(r, (int, float)) or r <= 0:
         return 0.0
-    occ = occ if occ is not None else occupancy(H, hive)
+    occ = occ if occ is not None else occ_of(H, dev)
     return _fin(r) * workers(H, hive, dev, sp, res, occ) * rate(hive, dev) * h
 
 
@@ -884,10 +996,9 @@ def _care_load(hive, worst=True, occ=None):
     as if the halls were cold - what the reserve must cover, D3)."""
     L = hive["eco"]["line"]
     care = [0.0, 0.0, 0.0]
-    for dev, sp in _devs(hive):
+    for dev, sp, d in _tab(hive).care:
         if dev.get("broken"):
             continue
-        d = deck_index(dev)
         n = (len(occ.get(dev["id"]) or ()) if occ is not None else sum(1 for o in dev.get("occ") or () if o))
         if sp["care"] and powered(sp):
             care[d] += sp["draw"] * n + sp["idle"]
@@ -1533,13 +1644,13 @@ def settle(H, hive, dtc, now):
     dtc = clamp(_fin(dtc), 0.0, GAME_DAY)
     h = dtc / GAME_HOUR
     now = _fin(now, _fin(eco.get("t"), 0.0))
-    occ = occupancy(H, hive)
-    devs = _devs(hive)
-    _SCOPE[id(hive)] = sc = {"devs": devs}
-    try:
-        return _settle(H, hive, eco, occ, devs, sc, h, now)
-    finally:
-        _SCOPE.pop(id(hive), None)
+    with scope(hive) as sc:
+        occ = occupancy(H, hive)
+        devs = _devs(hive)
+        try:
+            return _settle(H, hive, eco, occ, devs, sc, h, now)
+        finally:
+            sc.perf = None
 
 
 def _settle(H, hive, eco, occ, devs, sc, h, now):
@@ -1547,9 +1658,11 @@ def _settle(H, hive, eco, occ, devs, sc, h, now):
     power_settle(H, hive, occ, h, now, devs)
     lines_settle(H, hive, occ, h, now, devs)
     stocks_settle(H, hive, occ, h, now, devs)
-    sc["after_stocks"] = True
+    sc.perf = None
+    sc.perf = _perfusion(hive, occ)                     # (read once, after the rationing: step 4's multipliers)
     for dev, sp in devs:
         dev["mx"] = round(mult(hive, dev, sp, occ), 4)
+    sc.perf = None
     _adapt(H, hive, occ, h, devs)
     for res, cap in caps(hive).items():                 # (2.4.1 step 5: anything over its cap is spilled - counted)
         over = stock_of(hive, res) - cap
