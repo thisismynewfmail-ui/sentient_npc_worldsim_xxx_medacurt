@@ -24,8 +24,9 @@ A v1 hive's record is built from its single deck when a mind asks (record(): its
 economy_minds.md 1.2: the ambient channel applies wherever the kinds exist.
 
 Events to minds are pulled, not pushed: captive_mind.tick asks word() once a real second for a woman held in the world
-(nothing is told out of the world - no mind runs there) and applies the one word due, by WORDS' precedence, at most one
-every WORD_GAP real seconds a woman: its forced mode (when her kind has it), its feelings, hope, its line (amb.<word>,
+(nothing is told out of the world - no mind runs there), and a loose or penned woman's choices (captive_mind.candidates)
+ask loose_word() for the same record "for hope and fear only" (LOOSE: no forced mode, no line); each applies the one word
+due, by WORDS' precedence, at most one every WORD_GAP real seconds a woman: its forced mode (when her kind has it), its feelings, hope, its line (amb.<word>,
 or the spectacle kind's own sight.<kind> line from its klines module), a memory once.  An event is fresh within its
 window (clock s) or, at a fast clock, since her last look.  on_return(): a woman coming back into the world reads the
 last events she slept through - a stopped heart while she was away is a memory if she was awake to feel it, nothing
@@ -34,6 +35,7 @@ O(the hive's devices) once every SCAN_S clock s (the sights and the ward disquie
 
     update(H, hive, now), event(hive, key, now, deck=None), record(H, hive, dev=None, deck=None)
     word(H, n, hive, dev, kd, ah, cm, c, now) -> (word, row, extra) or None
+    loose_word(H, n, hive, cm, now) -> (word, row, None) or None     (a loose or penned woman: hope and fear only)
     on_return(H, n, hive, dev, away, now) -> True when she remembered something
 """
 import math
@@ -295,21 +297,67 @@ def word(H, n, hive, dev, kd, ah, cm, c, now):
     rec = record(H, hive, dev, now=now)
     if not rec:
         return None
+    wait, since = _look(H, cm, now)
+    if wait:
+        return None
+    deck = KS.deck_index(dev or {}) + 1
+    hall = (dev or {}).get("hall") or (dev or {}).get("room")
+    return _due(H, n, hive, rec, deck, hall, kd, ah, cm, now, since, None)
+
+
+LOOSE = ("heart_stop", "dark", "light", "strike", "scream", "bells")
+
+
+def loose_word(H, n, hive, cm, now):
+    """The one ambient word due for a loose or penned captive (economy_minds.md 7.5: she reads the same record "for hope
+    and fear only" - no forced mode, no line): (word, its row, None) or None, by the same precedence among LOOSE, at
+    most one every WORD_GAP real seconds; her deck from where she stands (a surface pen reads deck 1), her hall from the
+    plan's rooms (the bells in her hall or one it opens onto)."""
+    if not isinstance(hive, dict) or n is None:
+        return None
+    wait, since = _look(H, cm, now)
+    if wait:
+        return None
+    deck, hall = 1, None
+    try:
+        from . import economy as ECO
+        d = ECO.deck_of_pos(hive, n.pos)
+        deck = d + 1 if d is not None else 1
+    except Exception:
+        deck = 1
+    try:
+        from . import route as ROUTE
+        g = ROUTE.graph(H, hive)
+        hall = g.room_at(n.pos) if g is not None else None
+    except Exception:
+        hall = None
+    rec = record(H, hive, deck=deck, now=now)
+    if not rec:
+        return None
+    return _due(H, n, hive, rec, deck, hall, None, {}, cm, now, since, LOOSE)
+
+
+def _look(H, cm, now):
+    """Her last look brought to now (cm["amb_tk"]: a fast clock's ticks widen an event's window, never a long absence)
+    - (True while her last word is under WORD_GAP real seconds ago, the look-back in clock seconds)."""
     scale = _scale(H)
     last = _f(cm.get("amb_t"))
     look = _f(cm.get("amb_tk"), now - 1.0)
     cm["amb_tk"] = now
-    if last is not None and (now - last) / scale < WORD_GAP:
-        return None
-    since = min(max(0.0, now - look), 5.0 * scale) + 1.0      # (a fast clock's ticks - never a long absence's)
+    since = min(max(0.0, now - look), 5.0 * scale) + 1.0
+    return (last is not None and (now - last) / scale < WORD_GAP), since
+
+
+def _due(H, n, hive, rec, deck, hall, kd, ah, cm, now, since, only):
+    """The first word of WORDS (or of `only`) fresh on her deck's record and not yet hers, marked as hers."""
     seen = cm.get("amb_seen")
     if not isinstance(seen, dict):
         seen = cm["amb_seen"] = {}
-    deck = KS.deck_index(dev or {}) + 1
-    hall = (dev or {}).get("hall") or (dev or {}).get("room")
     got = None
     for w in WORDS:
         name = w[0]
+        if only is not None and name not in only:
+            continue
         win = w[1]
         t = None
         extra = None

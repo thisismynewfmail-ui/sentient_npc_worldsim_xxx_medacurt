@@ -3116,6 +3116,7 @@ def _candidates(br, ctx, n, out, add, sch):
     if hive.get("name") and not d.get("hollow_where"):
         d["hollow_where"] = hive["name"]
     _flush(H, n, cm, now)
+    _loose_ambient(H, n, hive, cm, now)
     for c_ in out:
         if c_[1] in _town_bound():
             c_[0] *= 0.08                                     # (her bed, her work, her well are a long way from here)
@@ -3244,6 +3245,37 @@ def _candidates(br, ctx, n, out, add, sch):
         sc = d.get("hollow_scar")
         if isinstance(sc, dict):
             sc["pk"] = round(max(float(sc.get("pk", 0.0) or 0.0), F), 3)
+
+
+def _loose_ambient(H, n, hive, cm, now):
+    """The factory as a loose or penned woman hears it (economy_minds.md 7.5: the same record as the held, "for hope and
+    fear only"): the one word due (ambient.loose_word - a stopped heart, the dark, the light back, a strike, a scream, the
+    bells near her) moves her fear and her hope - those who know of a strike feel hope, not fear - and a thought; no
+    forced mode and no line."""
+    try:
+        from . import ambient as AMB
+        got = AMB.loose_word(H, n, hive, cm, now)
+    except Exception:
+        errors.report("the Hollow: a loose captive hearing the factory", who=getattr(n, "id", None))
+        return
+    if not got:
+        return
+    name, row, extra = got
+    win, mode, secs, feels, dh, lkey, mem = row
+    knows = name == "strike" and _knows(H, n, hive, "strike")
+    med = n.d.get("med") or {}
+    try:
+        quell = clamp(float(med.get("hush", 0.0) or 0.0) * 0.8 + float(getattr(n.body, "sedation", 0.0) or 0.0))
+    except (TypeError, ValueError):
+        quell = 0.0
+    w = n.d.get("hollow_where")
+    for f in feels:
+        if f[0] not in ("fear", "anxiety") or knows:
+            continue                                          # (hope and fear only; those who know of it, hope)
+        n.mind.feel(f[0], f[1] * (1.0 - quell * 0.5), None, f[2], w, now)
+    cm["hope"] = clamp(_hopev(cm) + dh + (0.1 if knows else 0.0))
+    if lkey and "%" not in lkey:
+        _think(H, n, lkey, now)
 
 
 def _loose_hope(n, cm, tk, now):

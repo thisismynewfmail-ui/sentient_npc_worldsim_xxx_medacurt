@@ -632,6 +632,7 @@ def sec_ambient(seed):
     AMB.update(H, hive, H.now())
     check(eco["amb"][1].get("stop_t") == 12345.0, "what others write into the record is kept (the Cantor's stop_t)")
     sec_ambient_stale(seed)
+    sec_loose_ambient(seed)
     # precedence and one word per 20 real s, in the world
     frames = [d for d in hive["devices"].values() if d["kind"] == "frame" and d.get("deck", 1) == 1] or \
         [d for d in hive["devices"].values() if d["kind"] == "frame"]
@@ -794,6 +795,56 @@ def sec_ambient_stale(seed):
           "told as fresh (%s)" % sorted(nv.hollow_cm.get("amb_seen") or {}))
     v1["power"] = 1.0
     TEXTS.extend(harvest_texts(Hc))
+
+
+def _loose_dark(seed, where, dark):
+    """A loose (or penned) woman of a v1 hive through her choices (captive_mind.candidates, once a second): her hope and
+    fear moved by one more second - its power failing then, or not - (hope delta, fear delta, words heard, lines said)."""
+    H = fresh_cm_world(seed)
+    hive = H.hives["h1"]
+    hive["gen"] = 1
+    AMB._V1.pop(hive["id"], None)
+    n = CMT.person(H, "la-%s-%s" % (where, dark), random.Random(seed + 7))
+    n.d["taken"] = {"hive": "h1", "by": "a1", "t": H.now() - 3000, "how": "grab", "stage": where, "items": 0, "known": {}}
+    H.s.npcs.index[n.id]["taken"] = dict(n.d["taken"])
+    if where == "pen":
+        c = hive["pens"][0]["cells"][0]
+        n.pos = [c[0] + 0.5, c[1], c[2] + 0.5]
+        hive["pens"][0]["occ"] = [n.id]
+    else:
+        n.pos = [503.5, 64.0, 503.5]
+    n.percepts = []
+    ctx = H.s.npcs
+    ctx.s = H.s
+    ctx.is_night = lambda: False
+    ctx.weather_here = lambda m: {}
+    br = CMT.Brain(n)
+    for i in range(4):
+        H.s.clock.t += 1.0
+        CM.candidates(br, ctx, n, [], lambda *a_, **k_: None, None)
+    n.mind.emotions["fear"] = 0.1
+    h0 = n.hollow_cm.get("hope")
+    f0 = n.mind.emotions.get("fear", 0.0)
+    said0 = len([x for x in H.s.npcs.said if x[1] == n.id])
+    if dark:
+        hive["power"] = 0.0
+    H.s.clock.t += 1.0
+    CM.candidates(br, ctx, n, [], lambda *a_, **k_: None, None)
+    said = len([x for x in H.s.npcs.said if x[1] == n.id]) - said0
+    return (round(n.hollow_cm.get("hope") - h0, 3), round(n.mind.emotions.get("fear", 0.0) - f0, 3),
+            sorted(n.hollow_cm.get("amb_seen") or {}), said)
+
+
+def sec_loose_ambient(seed):
+    """(verdict finding 5) Loose and penned captives read the same record "for hope and fear only" (economy_minds.md 7.5):
+    the dark reaches a woman loose in the halls and one shut in a pen - no forced mode, no line."""
+    res = {}
+    for where in ("loose", "pen"):
+        res[where] = (_loose_dark(seed, where, True), _loose_dark(seed, where, False))
+    ok = all(d[0] - q[0] > 0.03 and d[1] - q[1] > 0.05 and "dark" in d[2] and d[3] == 0 and "dark" not in q[2]
+             for d, q in res.values())
+    check(ok, "the power failing reaches a woman loose in the halls and one in a pen: her hope and her fear rise, nothing "
+              "said (hope, fear, words, lines - dark vs none: %s)" % res)
 
 
 # ====================================================================== M6 - social life
