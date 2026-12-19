@@ -8,7 +8,7 @@
 //
 // The factory's effects (CLIENT 8.1-8.4; integration 3.5): the generic ones drawn here - a line vented (hollow_vent: a
 // puff of vapour coloured by what it carried, dry), a machine jammed (hollow_jam: a grinding stop, a puff of dust), a
-// device grown out of its husk (hollow_grow: the chitin husk cracking and falling away - audit A5: never a caul), a
+// device grown out of its husk (hollow_grow: the chitin husk cracking and falling away - audit A5: a chitin burl), a
 // governor overloaded (hollow_overload: sparks and smoke, no flash), a flask or vial taken (hollow_flask: a glint of
 // glass) - and the sound of every one of them, the device-bound ones too (a kind's onFx draws those: the arc, the peal,
 // the haze, the startle bell, the bobbin, the heart, the lung's strike, the scream, the sighting, the missing vial), a
@@ -563,7 +563,7 @@ export class HollowFx {
       this._sparks(at, 14, 0xffb868, 2.2, 0.35, [0, 0.6, 0], 1.0, 4, 0.04);
     } else if (k === 'hollow_grow' && at) {
       // the husk cracking open and falling away from the grown device: shards of chitin thrown off and tumbling down, a
-      // few crystalline glints, a ring of dust where they land (audit A5: a chitin burl or crystalline husk, never a caul)
+      // few crystalline glints, a ring of dust where they land (audit A5: a chitin burl or a crystalline husk, nothing else)
       const c = this._v[0].set(at.x, at.y + 0.5, at.z);
       this._shards(c, 34, 0.45);
       this._sparks(c, 12, 0xd8ffe8, 1.2, 0.8, [0, 0.8, 0], 1.0, 2, 0.04);
