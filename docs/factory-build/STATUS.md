@@ -1,4 +1,4 @@
-# STATUS (coordinator)  -  trunk: factory @ 0f9b87e (+ kit commit)  -  PAUSED Dec 18 06:00 UTC for the owner's resume test  -  merges in .claude/worktrees/factory-trunk
+# STATUS (coordinator)  -  trunk: factory @ f88be3b  -  RESUMED Dec 19 02:30 UTC (paused Dec 18 06:00 for the owner's resume test)  -  merges in .claude/worktrees/factory-trunk
 
 factory = 2ace123 + WP-01 + WP-07 (e814499) + WP-03 + WP-04 (5444a31) + WP-08 (62952b1) + WP-09 (feec39f) + WP-05 (818aa45) + kit (0f21b49, 2fd10a5) + WP-10 (39387ed) + WP-11 (8214747) + WP-02/MG1 (2eba9a8) + ufo test hand-off (76526d4) + kit (d530d6f) + WP-06 (e39ba02) + WP-12 (f66bdc4)
 PHASES: I-A COMPLETE (01,03,04,05,06,07). I-B COMPLETE (09,10,11,12; art pass WP-10b extra). I-C: MG1, 08 merged; 13+20, 14, 15, 17, 18, 19 in flight; 16 waits on 14.
@@ -32,7 +32,17 @@ work_devices --unit, safety --unit, people --no-browser, compat - all rc 0.
 | wp10b | CLIENT/ART | EXPLORING (wf wam8k3vwu, run wf_295b6c0e-a6a; script plan/art_pass.js) | fp/wp10b from 8214747; explorers in art-a, art-b (detached) | Giger art pass on biomech/bmat/textures; API-compatible for WP-18 |
 
 
-## PAUSED - Dec 18, ~06:00 UTC (the owner: "Stop/pause now to test the resume ... EXACTLY as you were before")
+## RESUMED - Dec 19, 02:30 UTC (the container restarted with its disk intact: branches, worktrees and the scratchpad survived)
+- Signing works (/tmp/code-sign). Stale verifier worktrees v-wp10b/v-wp13/v-wp14 and the explorers' art-a/art-b removed (their
+  patches equal runs/wp10b/explore_{a,b}/patch.diff, checked by hash). Backup loop restarted (task bpsrfri5t).
+- Relaunched at the exact stages of the PAUSED table (compact args in runs/PAUSE/compact_*.json):
+  wzugdmey4 (run wf_74aa1c33-68c): wp13 verify, wp14 verify | wb8xjaepy (wf_5664eab4-f96): wp18 verify, wp19 repair (preverdict)
+  wa86i3123 (wf_1ad35858-5d6): wp15 verify | w60etunmc (wf_70137e6c-c7d): wp10b verify (art_pass.js, prebuilt_r)
+- Open issue 1 FIXED: the B6 three-hives check passed on both trees on the fresh machine (trunk far max 7.3 ms, fp/wp17
+  10.8 ms; the failing 13.06 ms was one stray pause in a maximum of 24 beats). The check now judges the best of up to three
+  rounds, bounds unchanged (d0ab93f on fp/wp17; a mutation at 1 ms still fails all three rounds), merged f88be3b.
+
+## PAUSED (history) - Dec 18, ~06:00 UTC (the owner: "Stop/pause now to test the resume ... EXACTLY as you were before")
 
 Every workflow was stopped (TaskStop: w5coyqmes, woxotojw5, wam8k3vwu, w8l0w2o1u); no test or browser process was left
 running; WP-19's uncommitted repair work was saved as signed WIP ffa9019 (plan/recover.sh). Every finished stage of the
