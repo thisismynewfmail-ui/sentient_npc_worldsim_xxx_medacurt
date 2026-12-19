@@ -1615,6 +1615,8 @@ def _heard(H, n, kd, ah, rt, cm, c, ev, key, now):
                        tags=["hollow", kd or "device", ev])
         if mode and _force(rt, kd, mode, secs, now):
             _set_mode(H, n, kd, ah, rt, cm, mode, now, think=False)
+        if lkey and "%s" in lkey:
+            lkey = (lkey % LINE_KIND.get(kd, kd or "frame"), lkey % "frame")     # (the row's "%s.phrase": as _event)
         if lkey and not c["fog"] and _can_say(cm, now, EVENT_GAP):
             said = _say(H, n, _line(H, lkey, n, **_fmt(H, n, cm, ah)), now=now, cm=cm)
     _think(H, n, "%s.%s" % (ev, key), now)

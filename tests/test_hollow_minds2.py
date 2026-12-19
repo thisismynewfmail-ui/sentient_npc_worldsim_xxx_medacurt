@@ -478,6 +478,23 @@ def sec_events(seed):
     check("phrase_ev" not in n.d["ahold"] and h1 is not None and h1 > hope0,
           "a phrase is heard on her next tick: hope rises (%.3f -> %.3f), the event is consumed" % (hope0, h1))
     check(n.ahold_rt.get("cm") == "watch", "the kind's own phrase event forces its mode (%s)" % n.ahold_rt.get("cm"))
+    # a row written in the design's own pattern ("%s.phrase", economy_minds.md 7.1) speaks the kind's line (verdict
+    # finding 7), as _event formats it
+    row0 = CM.KEVENTS[(KIND, "phrase")]
+    CM.KEVENTS[(KIND, "phrase")] = (row0[0], row0[1], "%s.phrase", row0[3], row0[4])
+    try:
+        np_, dp_, kp_ = held(H, "ph-pat", KIND, 9003)
+        tick_n(H, np_, dp_, kp_, 3)
+        np_.hollow_cm["line_t"] = -1e9
+        s0 = len(H.s.npcs.said)
+        np_.d["ahold"]["phrase_ev"] = "help"
+        tick_n(H, np_, dp_, kp_, 1)
+        said_p = [x[2] for x in H.s.npcs.said[s0:] if x[1] == np_.id]
+    finally:
+        CM.KEVENTS[(KIND, "phrase")] = row0
+    mine = {t for p in CL.LINES["strand.phrase"] for t in p}
+    check(bool(said_p) and said_p[0] in mine,
+          "a phrase row keyed in the design's pattern ('%%s.phrase') speaks the kind's own line (%s)" % said_p)
     hive = H.hives["h1"]
     check(SOC.knows(H, n.id, "help", 0.5, hive) > 0, "'help is coming' is a help rumour to her (%s)" % SOC.knows(H, n.id, "help", 0, hive))
     gains = []
