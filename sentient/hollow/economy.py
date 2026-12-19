@@ -1172,7 +1172,11 @@ def rate(hive, dev, k=None):
 
 def made(H, hive, dev, res, h, occ=None):
     """What dev makes of res over h game hours at this beat's rate: its row's rate x its working units (per-worker
-    factors in) x rate(hive, dev).  A kind's work() puts it: ECO.put(hive, res, ECO.made(H, hive, dev, res, h))."""
+    factors in) x rate(hive, dev).  A kind's work() puts it: ECO.put(hive, res, ECO.made(H, hive, dev, res, h)).
+    rate() is the ledger as it stands when the device is worked: in a long beat the cursor works a device after the
+    ledger, so a span inside the beat reads the beat's end power factor (the settle's own makes read it at its clock
+    times: made_over).  A clock-time argument reading the ledger window's power timeline is the way for the v2 kinds
+    that put through here (routed: WP-21)."""
     sp = row(dev.get("kind"))
     if sp is None or not is_v2(hive) or h <= 0:
         return 0.0
