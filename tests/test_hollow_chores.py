@@ -763,6 +763,11 @@ G('far', () => {
     const was = m.chore.style;
     s.tend = { k: 'x', j: 'unjam', at: [7, 0, 7] };
     R.next = [was, step((fIn + fOut) / 2, 2)];
+    // another row of the same style at the same device (the point jumps): judged afresh as well
+    step(2.0, 5);
+    const was2 = m.chore.style;
+    T.up = 1.3;
+    R.jump = [was2, step((fIn + fOut) / 2, 2)];
   }
   m.dispose();
   return R;
@@ -1060,8 +1065,9 @@ def main():
         check(ed["fIn"] is not None and ed["fOut"] is not None and ed["fOut"] - ed["fIn"] >= 0.05 and Fr["flips"] == 0,
               "coming into reach it is worked again, and the edge does not flicker: back to work at %s m, given up past %s m, no flip within the band (%d)"
               % (ed["fIn"], ed["fOut"], Fr["flips"]))
-        check(Fr.get("next") == ["watch", "lever"], "the next chore (another device) is judged afresh: a point inside the band worked there after one given up (%s)"
-              % Fr.get("next"))
+        check(Fr.get("next") == ["watch", "lever"] and Fr.get("jump") == ["watch", "lever"],
+              "the next chore is judged afresh - at another device (%s), or another row at the same one (the point jumped: %s) - a point inside the band "
+              "worked there after one given up" % (Fr.get("next"), Fr.get("jump")))
 
     check(not res.get("fails"), "nothing failed along the way (%s)" % (res.get("fails") or [])[:3])
 
