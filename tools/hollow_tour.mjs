@@ -453,16 +453,18 @@ async function main() {
       return ok >= all - 2 && w.loading.size === 0;
     };
     // a clear spot for the camera (a head-and-shoulders box round the eye - 1 m below it to 0.2 m above, 0.4 m wide - by the
-    // game's own collision, physics.js), from p toward the look point t (up to 80 % of the way), then back from it (3 m); with
-    // ground, the eye put 1.62 above the floor found under the spot (4 m down, 2 m up). null: none.
-    window.__clear = async ({ p, t, ground }) => {
+    // game's own collision, physics.js), from p toward the look point t (up to `inward` of the way: 80 % for a hall, 40 % for
+    // a device framed by its cam - nearer would fill the frame with her), then back from it (3 m); with ground, the eye put
+    // 1.62 above the floor found under the spot (4 m down, 2 m up). null: none.
+    window.__isFree = async (p) => { const PH = await import('/js/physics.js'); return !PH.collides(g.world, p[0], p[1] - 1.0, p[2], 0.2, 1.2); };
+    window.__clear = async ({ p, t, ground, inward }) => {
       const PH = await import('/js/physics.js');
       const w = g.world;
       const solid = (x, y, z) => PH.blockBoxes(w, Math.floor(x), y, Math.floor(z)).length > 0;
       const free = (x, y, z) => !PH.collides(w, x, y - 1.0, z, 0.2, 1.2);
       const dx = t[0] - p[0], dz = t[2] - p[2], L = Math.hypot(dx, dz), ux = L > 1e-6 ? dx / L : 0, uz = L > 1e-6 ? dz / L : 0;
       const steps = [];
-      for (let d = 0; d <= L * 0.8 + 1e-9; d += 0.5) steps.push(d);
+      for (let d = 0; d <= L * (inward || 0.8) + 1e-9; d += 0.5) steps.push(d);
       for (let d = -0.5; d >= -3; d -= 0.5) steps.push(d);
       for (const d of steps) {
         const x = p[0] + ux * d, z = p[2] + uz * d;
@@ -548,7 +550,22 @@ async function main() {
   // a camera inside a wall sees through it: moved toward what it looks at (or on to the floor under it) until clear
   const clearCam = async (s, rec) => {
     if (!s.look) return;
-    const fix = await page.evaluate((o) => window.__clear(o), { p: s.pos, t: s.look, ground: !!s.ground });
+    // a device framed by its cam: inside a wall there, the other sides of the device are tried first (its two sides, then
+    // behind it), at the same distance and height
+    if (s.cam && s.dev && s.dev.a && !(await page.evaluate((p) => window.__isFree(p), s.pos))) {
+      for (const k of [1, 3, 2]) {
+        const v = facing(s.dev.a, ((s.dev.f | 0) + k) & 3, s.cam[0], s.cam[1], s.cam[2]);
+        if (await page.evaluate((p) => window.__isFree(p), v.pos)) {
+          Object.assign(s, { pos: v.pos, yaw: v.yaw, pitch: v.pitch, look: v.look });
+          rec.pos = v.pos.map((x) => +x.toFixed(2)); rec.yaw = +v.yaw.toFixed(3); rec.pitch = +v.pitch.toFixed(3);
+          rec.notes.push(k === 2 ? 'framed from behind (a wall where its front view would be)' : 'framed from its side (a wall where its front view would be)');
+          await page.evaluate((o) => window.__place(o), { p: s.pos, yaw: s.yaw, pitch: s.pitch });
+          await page.waitForFunction(() => window.__ready(), null, { timeout: 60000, polling: 500 }).catch(() => rec.notes.push('not every chunk meshed in time'));
+          return;
+        }
+      }
+    }
+    const fix = await page.evaluate((o) => window.__clear(o), { p: s.pos, t: s.look, ground: !!s.ground, inward: s.fixedAim ? 0.4 : 0.8 });
     if (!fix) { rec.notes.push('no clear spot for the camera here (inside the walls all the way in)'); return; }
     if (fix.moved <= 0.05) return;
     const v = s.fixedAim ? { pos: fix.pos, yaw: s.yaw, pitch: s.pitch } : aim(fix.pos, s.look);
