@@ -22,6 +22,13 @@
 // pose 'hold' and hold: hollow/poses.js) is posed by the device; the Thrall Crown (snapshot crown), the hive mark (mark)
 // and the tow tether's throat clamp (lead) are drawn on her (setCrown, setMark, setClamp; crownPoint, collarPoint and
 // gripPoint give tether.js its ends).
+//
+// The Hollow at work (CLIENT 7, hollow/chores.js): a unit whose snapshot says it tends a device (tend {k, j, at}, anim
+// 'work') is posed by its chore - the hub's service target (s.tendT, entities.js: where on the device and how) or, for a
+// place no device answers for (a gullet, a vault), a point at the chore's anchor - in the job's own style, with its prop
+// (an item, or one of the hive's tools: setTool), the legs together; the caste's hunch is added after. Its chore's state
+// (this.chore: the style, the cycle) is what a device's frame times its reaction to. A hushed woman walking a Carillon
+// call (s.called) walks dazed: shorter steps, arms close, the head bowed, the eyes half-lidded.
 import * as THREE from 'three';
 import { paintSkin, partLayout, boxFaces, AU } from './skin.js';
 import { FaceRig, AlienFace } from './face.js';
@@ -30,6 +37,7 @@ import { clamp, lerp, angleDiff, hexToRgb } from './util.js';
 import { displayPose } from './display_pose.js';
 import { alienLook, alienBody, alienPosture, isMaskApp, MaskTells, darkness, HOLLOW_GREEN } from './hollow/alien.js';
 import { holdPose, holdGroup, holdOf, holdSpeed } from './hollow/poses.js';
+import { chorePose, CHORE_TOOLS } from './hollow/chores.js';
 
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
@@ -240,6 +248,45 @@ function haloTexture() {
   t.isShared = true;
   return (GEAR.halo = t);
 }
+// The hive's tools a unit holds at its work (hollow/chores.js CHORE_TOOLS; CLIENT 7.1), each two shared geometries in
+// metres in the right grip's frame (the forearm runs down -y from it): its body and its glowing part. A bone rod 0.35 m
+// long with a glowing tip (the wand), a curved bone hook, a flat chitin blade on a short haft (the scraper), a ribbed
+// chitin canister 0.25 m long held upright across the fist, a ribbed crate of goods held before the body in both hands.
+const TOOL_SET = new Set(CHORE_TOOLS);
+const TOOL_COL = { wand: 0xd6cbb0, hook: 0xcfc3a6, scraper: 0x2b2731, canister: 0x2a2630, crate: 0x302a2c };
+function toolGeometry(name) {
+  const k = 'tool:' + name;
+  if (GEAR[k]) return GEAR[k];
+  const body = [], light = [];
+  const rot = (x, y, z, ax, ay = 0, az = 0) => at(x, y, z).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(ax, ay, az)));
+  if (name === 'wand') {
+    body.push({ s: [0.022, 0.36, 0.022], m: at(0, -0.14, 0) });
+    for (const y of [0.02, -0.1, -0.22]) body.push({ s: [0.032, 0.014, 0.032], m: at(0, y, 0) });           // knuckles of bone
+    light.push({ s: [0.03, 0.035, 0.03], m: at(0, -0.335, 0) }, { s: [0.012, 0.2, 0.012], m: at(0, -0.2, -0.012) });
+  } else if (name === 'hook') {
+    body.push({ s: [0.024, 0.3, 0.024], m: at(0, -0.12, 0) });
+    // the hook: three segments curling forward and back up
+    body.push({ s: [0.022, 0.07, 0.022], m: rot(0, -0.285, -0.022, -0.9) });
+    body.push({ s: [0.02, 0.07, 0.02], m: rot(0, -0.3, -0.075, Math.PI / 2) });
+    body.push({ s: [0.018, 0.06, 0.018], m: rot(0, -0.27, -0.11, 0.9 + Math.PI / 2) });
+    light.push({ s: [0.012, 0.012, 0.012], m: at(0, -0.245, -0.125) });
+  } else if (name === 'scraper') {
+    body.push({ s: [0.024, 0.13, 0.024], m: at(0, -0.04, 0) });
+    body.push({ s: [0.1, 0.15, 0.008], m: at(0, -0.18, -0.006) });
+    for (const y of [-0.13, -0.18, -0.23]) body.push({ s: [0.104, 0.008, 0.012], m: at(0, y, -0.006) });     // its ribs
+    light.push({ s: [0.104, 0.006, 0.01], m: at(0, -0.257, -0.006) });                                      // the honed edge
+  } else if (name === 'canister') {
+    body.push({ s: [0.085, 0.085, 0.25], m: at(0, -0.01, -0.04) });
+    for (const z of [-0.14, -0.06, 0.02, 0.07]) body.push({ s: [0.1, 0.1, 0.016], m: at(0, -0.01, z) });    // ribs round it
+    body.push({ s: [0.05, 0.05, 0.03], m: at(0, -0.01, -0.18) });                                           // its stopper
+    light.push({ s: [0.09, 0.09, 0.006], m: at(0, -0.01, -0.163) });                                        // a seam of the hive's light
+  } else {                                                                                                  // crate
+    body.push({ s: [0.36, 0.25, 0.27], m: at(-0.13, -0.04, -0.08) });
+    for (const x of [-0.27, -0.13, 0.01]) body.push({ s: [0.03, 0.27, 0.29], m: at(x, -0.04, -0.08) });
+    light.push({ s: [0.37, 0.006, 0.28], m: at(-0.13, 0.087, -0.08) });
+  }
+  return (GEAR[k] = [mergeBoxes(body), light.length ? mergeBoxes(light) : null]);
+}
 
 // ----------------------------------------------------------------------------- geometry
 const EPS = 0.004;     // keep UVs a hair inside their texels so nearest sampling never bleeds
@@ -384,6 +431,16 @@ class Skirt {
       const shinF = clamp(a.shin || 0, -1.6, 1.6);
       rings.push({ y: [rings[1].y[0] - rest * Math.cos(shinF * 0.5), by - rest], zf: Math.min(fz - (d2 - d1), fz - rest * Math.sin(Math.max(0, shinF)) * 0.6), zb: bz + (d2 - d1) * (1 - flat), w: w2 + spread * below * 0.5 });
     }
+    // the floor under her (a.floor: in the hips' frame, skin px - person.update passes her soles' plane): no ring passes
+    // through it - what would hang below lies on it, the cloth carried out along the floor instead (front forward, back
+    // behind), never through it
+    if (Number.isFinite(a.floor)) {
+      const fl = a.floor + 0.3;
+      for (const R of rings) {
+        if (R.y[0] < fl) { R.zf -= fl - R.y[0]; R.y[0] = fl; }
+        if (R.y[1] < fl) { R.zb += fl - R.y[1]; R.y[1] = fl; }
+      }
+    }
     // write the quads: faces right (+x), front (-z), left (-x), back (+z)
     const P = this.pos, N = this.nor;
     let q = 0;
@@ -439,6 +496,11 @@ export class HumanModel {
     this.eyeYaw = 0; this.eyePitch = 0;
     this.lightF = 1;
     this.heldKey = null; this.heldMesh = null;
+    this.toolKey = null; this.toolMesh = null;
+    // at work (hollow/chores.js): the chore's state (kept: nothing made a frame), published as this.chore while it runs;
+    // the point at a chore's anchor where no device answers for it
+    this._co = {}; this.chore = null; this._choreOn = false;
+    this._tT = { style: null, fwd: 0, up: 0, side: 0, prop: null };
     this.build(app);
   }
 
@@ -508,6 +570,8 @@ export class HumanModel {
   }
 
   build(app) {
+    if (this.toolMesh && this.gearMats) this._dropGear(this.toolMesh);       // (a tool's materials are the model's own)
+    this.toolMesh = null; this.toolKey = null;
     for (const ch of [...this.group.children]) this.group.remove(ch);
     this.app = app;
     const B = this.B = this._measure(app);
@@ -682,6 +746,46 @@ export class HumanModel {
     this._applyLight();
     this.heldKey = null;
     if (this.heldMesh) this.heldMesh = null;
+  }
+
+  // one of the hive's tools in the right hand (CHORE_TOOLS: wand, hook, scraper, canister, crate - its geometry shared, its
+  // materials the model's own, lit as the body is), or none
+  setTool(name) {
+    const k = name && TOOL_SET.has(name) ? name : null;
+    if (k === this.toolKey) return;
+    this.toolKey = k;
+    if (this.toolMesh) { this._dropGear(this.toolMesh); this.toolMesh = null; }
+    if (!k) return;
+    const [body, glow] = toolGeometry(k);
+    const g = new THREE.Group();
+    g.name = 'tool_' + k;
+    const mat = shadedMaterial({ color: TOOL_COL[k] });
+    this.gearMats.push(mat);
+    g.add(new THREE.Mesh(body, mat));
+    if (glow) g.add(new THREE.Mesh(glow, glowMaterial(HOLLOW_GREEN, 0.9)));
+    g.scale.setScalar(1 / this.s);
+    this.j.gripR.add(g);
+    this.toolMesh = g;
+    this._applyLight();
+  }
+
+  // where a chore's hands go, in the unit's own frame (metres: fwd, up, side): the hub's service target (entities.js
+  // s.tendT), else - a place no device answers for (a gullet, a vault: the logistics' hands), or a device not loaded - the
+  // middle of the chore's anchor cell
+  _tendTarget(s, ctx) {
+    const T = s.tendT;
+    if (T && typeof T === 'object' && Number.isFinite(T.fwd) && Number.isFinite(T.up) && Number.isFinite(T.side)) return T;
+    const td = s.tend, at = td && typeof td === 'object' ? td.at : null, wp = ctx && ctx.worldPos;
+    if (!Array.isArray(at) || at.length < 3 || !wp) return null;
+    const ax = Number(at[0]), ay = Number(at[1]), az = Number(at[2]);
+    if (!Number.isFinite(ax) || !Number.isFinite(ay) || !Number.isFinite(az)) return null;
+    const yaw = Number.isFinite(s.yaw) ? s.yaw : 0, o = this._tT;
+    const dx = Math.floor(ax) + 0.5 - wp.x, dz = Math.floor(az) + 0.5 - wp.z;
+    o.fwd = -dx * Math.sin(yaw) - dz * Math.cos(yaw);                  // (a model faces -z at yaw 0)
+    o.side = dx * Math.cos(yaw) - dz * Math.sin(yaw);
+    o.up = Math.floor(ay) + 0.5 - wp.y;
+    o.style = null; o.prop = null;
+    return o;
   }
 
   setHeld(k) {
@@ -971,8 +1075,13 @@ export class HumanModel {
     const speed = hold ? (holdSpeed(hold) ?? 0) : (s.speed || 0);
     const moving = speed > 0.25;
     const fem = B.fem, kid = 1 - B.grow;
-    const stride = this.dims.legLen * 1.15;
+    // a hushed woman walking a Carillon call (s.called, audit 2 #5): the dazed, obedient walk - shorter steps
+    const called = !!s.called && !hold && !s.disp && !s.dead && !s.uncon;
+    const stride = this.dims.legLen * 1.15 * (called ? 0.7 : 1);
     this.phase += dt * speed / Math.max(0.2, stride) * Math.PI;
+    // at work at a device (hollow/chores.js): where its hands go - the hub's service target, or the chore's anchor
+    const tendT = anim === 'work' && !hold && !s.disp && !s.dead && !s.sit && (s.tendT || s.tend) ? this._tendTarget(s, ctx) : null;
+    let choreOn = false;
     const p = {};
     const w = Math.sin(this.phase), wc = Math.cos(this.phase);
     let hipsY = B.legLen, lean = 0, bob = 0, spin = 0;
@@ -986,7 +1095,7 @@ export class HumanModel {
     p.shLY = 0; p.shRY = 0;
     p.hipLX = 0; p.hipRX = 0; p.knL = 0; p.knR = 0; p.anL = 0; p.anR = 0; p.hipLZ = 0; p.hipRZ = 0;
     p.headZ = 0; p.pelvisY = 0; p.pelvisZ = 0;
-    const still = !hold && !moving && !s.sit && !s.sleep && !s.dead && !s.uncon && (anim === 'idle' || anim === 'talk' || anim === 'stand_guard');
+    const still = !hold && !moving && !called && !s.sit && !s.sleep && !s.dead && !s.uncon && (anim === 'idle' || anim === 'talk' || anim === 'stand_guard');
     // ---- standing at rest: weight shifts (more hip for women), breathing, idle variety and small fidgets
     if (still) {
       const w8 = Math.sin(this.t * 0.35 + B.legLen * 3);
@@ -1021,11 +1130,11 @@ export class HumanModel {
     // ---- gaits
     if (moving && !s.sit && anim !== 'down' && anim !== 'sleep') {
       const run = speed > 3.2;
-      const A = run ? 0.78 : clamp(speed / 3, 0.22, 0.5);
+      const A = (run ? 0.78 : clamp(speed / 3, 0.22, 0.5)) * (called ? 0.7 : 1);
       p.hipLX = w * A; p.hipRX = -w * A;
       p.knL = -Math.max(0, -wc) * (run ? 1.3 : 0.8) - 0.05; p.knR = -Math.max(0, wc) * (run ? 1.3 : 0.8) - 0.05;
       p.anL = Math.max(0, w) * 0.2; p.anR = Math.max(0, -w) * 0.2;
-      const armA = A * (0.85 - fem * 0.3 + kid * 0.2);
+      const armA = A * (0.85 - fem * 0.3 + kid * 0.2) * (called ? 0.45 : 1);
       p.shLX = -w * armA; p.shRX = w * armA;
       p.elL = 0.2 + (run ? 0.9 : 0.15 + fem * 0.25) + Math.max(0, -w) * 0.3; p.elR = 0.2 + (run ? 0.9 : 0.15 + fem * 0.25) + Math.max(0, w) * 0.3;
       bob = Math.abs(wc) * px(run ? 0.04 : kid * 0.02);         // walking rises and falls through the planted legs
@@ -1040,6 +1149,13 @@ export class HumanModel {
         p.wrL = 0.25 * fem; p.wrR = 0.25 * fem;
       }
       if (B.masc > 0.5 && !run) { p.shLZ -= 0.04; p.shRZ += 0.04; }
+    }
+    // ---- the called walk (CLIENT 4.6): the arms hanging close to the sides, barely swinging, the head bowed, the gaze
+    // unfocused (the lids below) - walking or stopped, never a word on screen
+    if (called) {
+      p.shLZ = -0.03; p.shRZ = 0.03; p.wrL = 0; p.wrR = 0;
+      p.elL = Math.min(p.elL, 0.3); p.elR = Math.min(p.elR, 0.3);
+      p.headX = 0.25; p.pelvisY *= 0.5; p.chestY *= 0.5;
     }
     const swing = (fq, a) => Math.sin(this.t * fq) * a;
     // ---- activities
@@ -1062,6 +1178,13 @@ export class HumanModel {
       }
       case 'bend': lean = 1.1; p.shLX = 1.2; p.shRX = 1.2; p.elL = 0.3; p.elR = 0.3; p.knL = -0.15; p.knR = -0.15; break;
       case 'work': {
+        if (tendT) {
+          // at a device's service point, in its chore's own style (hollow/chores.js): the hands at the work, the legs
+          // together, the prop in the hand; the caste's hunch is added below as for every true form
+          const co = chorePose(this, p, s, tendT, dt, this._co);
+          lean = co.lean; choreOn = true;
+          break;
+        }
         // at work on a machine or at a bench (the Hollow tending a device, a rescuer working a captive free, a job with no
         // station of its own): standing, legs together, both hands forward at the work and busy in turn - a reach, a turn
         // of the wrist, never a sweep - the head bent to it
@@ -1146,6 +1269,7 @@ export class HumanModel {
       case 'crouch': case 'sneak': p.hipLX += 0.9; p.hipRX += 0.9; p.knL -= 1.5; p.knR -= 1.5; p.anL += 0.6; p.anR += 0.6; lean += 0.35; break;
       default: break;
     }
+    this._choreOn = choreOn;                        // (the feelings below leave a chore's hands at the work)
     // ---- held in one of the Hollow's devices: the device decides (out cold in a frame, she hangs in it - never lies down
     // but in a berth)
     if (hold) lieDown = 0;
@@ -1177,7 +1301,7 @@ export class HumanModel {
       if (fem > 0.5) { p.hipLZ = 0.06; p.hipRZ = -0.06; p.knL = -1.35; p.knR = -1.55; }
       if (anim === 'idle' || anim === 'sit') { p.shLX = 0.35; p.shRX = 0.35; p.elL = 0.75; p.elR = 0.75; if (fem > 0.5) { p.shLY = -0.35; p.shRY = 0.35; } }
     }
-    if (s.held && !s.dead && !fixed && !['hammer', 'chop', 'mine', 'saw', 'build', 'eat', 'drink', 'play_music', 'dance'].includes(anim) && !s.pose) {
+    if (s.held && !s.dead && !fixed && !choreOn && !['hammer', 'chop', 'mine', 'saw', 'build', 'eat', 'drink', 'play_music', 'dance'].includes(anim) && !s.pose) {
       p.elR = Math.max(p.elR, 0.7); p.shRX = Math.max(p.shRX, 0.25);
     }
     // ---- foot planting on steps and slabs (two-bone IK on each leg)
@@ -1228,7 +1352,13 @@ export class HumanModel {
       const fwd = Math.max(0, c.hipLX, c.hipRX), back = Math.max(0, -Math.min(c.hipLX, c.hipRX));
       const spread = Math.max(0, -(c.hipLZ || 0), c.hipRZ || 0);
       const shin = Math.max(c.hipLX + c.knL, c.hipRX + c.knR);
-      for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: c.lie });
+      // the floor she stands or sits over, in the hips' frame (skin px): her lower ankle's plane (where the feet-on-the-
+      // floor rule and the seated poses put it) - a long hem rests on it, never through it (on the transit car's 0.11 m
+      // seat a gown's back hem hung 12-22 cm through the floor; WP-19's measure and fix)
+      const soleL = -B.thighLen * Math.cos(c.hipLX) - B.shinLen * Math.cos(c.hipLX + c.knL);
+      const soleR = -B.thighLen * Math.cos(c.hipRX) - B.shinLen * Math.cos(c.hipRX + c.knR);
+      const floor = c.lie > 0.5 ? null : Math.min(soleL, soleR);
+      for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: c.lie, floor });
     }
     // ---- look-at with neck and head limits; the server turns the body when the target leaves the cone
     // pitch: positive bows the head (looks down). A device that holds the head (the memory loom's halo, the organ's
@@ -1258,7 +1388,7 @@ export class HumanModel {
     // (held in a field, the eyes follow the person's state too: squeezed shut enduring it, half-lidded hanging limp)
     // (a portrait sets the lids itself: half-lidded and tired, shut asleep - upright, not lying down)
     // (held in a device: the lids the server sends, or the mode's)
-    const lids = Number.isFinite(s.lids) ? clamp(s.lids) : s.disp && Number.isFinite(s.disp.ey) ? clamp(s.disp.ey) : ho ? clamp(ho.lids) : 1;
+    const lids = Number.isFinite(s.lids) ? clamp(s.lids) : s.disp && Number.isFinite(s.disp.ey) ? clamp(s.disp.ey) : ho ? clamp(ho.lids) : called ? 0.6 : 1;
     const shut = lids < 0.3 && !(s.sleep || s.dead || s.uncon);
     const closed = !!(s.sleep || s.dead || s.uncon || lids < 0.3);
     // blinking: a person's every few seconds; a Mask's (and a true form's) its own way - long stares, then a slow blink or
@@ -1294,7 +1424,12 @@ export class HumanModel {
       // (the figure turned on its side - curled in a cradle: hanging hair falls the way the ground is)
       if (this.holdTurn && !h.drift) h.piv.rotation.z = lerp(h.piv.rotation.z, -this.holdTurn.rz * 0.9, 1 - Math.exp(-dt * 5));
     }
-    this.setHeld(fixed ? null : s.held || null);
+    // ---- in the right hand: a chore's prop while it is in the hand (one of the hive's tools, or an item), else what the
+    // snapshot says it holds - never anything while held in a device or a field
+    const co = choreOn ? this._co : null;
+    const inHand = co && co.prop ? (co.show ? co.prop : null) : (fixed ? null : s.held || null);
+    if (inHand && TOOL_SET.has(inHand)) { this.setHeld(null); this.setTool(inHand); } else { this.setTool(null); this.setHeld(inHand); }
+    this.chore = co;                                // (a device's frame times its reaction to it: CLIENT 7.4)
     // ---- the Hollow's gear and looks: the crown, the hive mark, the throat clamp; the cloak and the glow; a Mask's glint
     this._gear(s, dt, ctx, ctx.far ? 0 : open);
   }
@@ -1303,7 +1438,7 @@ export class HumanModel {
   _emotionLayer(p, s, B, moving, set) {
     const [emo, xi] = s.em || [null, 0];
     const k = clamp(xi);
-    const free = !s.pose && !s.sit;                  // arms are free unless a pose or a seat already uses them
+    const free = !s.pose && !s.sit && !this._choreOn;   // arms are free unless a pose, a seat or a chore already uses them
     const t = this.t;
     if (s.cold > 0.4) {                               // shivering: a fast fine tremble, arms in when standing
       const sh = Math.sin(t * 34) * 0.03 * s.cold;
