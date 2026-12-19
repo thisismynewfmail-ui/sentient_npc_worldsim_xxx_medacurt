@@ -1277,7 +1277,7 @@ class _Window:
         self.pw = pw = eco["power"]
         L = eco["line"]
         self.mgr = getattr(getattr(H, "s", None), "npcs", None)
-        self.occ = occ
+        self.occ = dict(occ or {})                     # (who is where at the loop's clock: the window's own copy)
         self.t1 = _fin(now)
         self.dtc = max(0.0, _fin(h) * GAME_HOUR)
         self.t0 = self.t = self.t1 - self.dtc
@@ -1322,6 +1322,11 @@ class _Window:
             self.pin.setdefault(to, {})[nid] = eta
             if frm:
                 self.pout.setdefault(frm, {})[nid] = fl
+        devices = hive.get("devices") or {}
+        for did in set(self.pin) | set(self.pout):     # (the occupants the heat target and RELEASE's order read: as
+            dev = devices.get(did)                     #  the draws count them, each in her old place until her ETA)
+            if dev is not None:
+                self._set_occ(dev)
         # the devices, per deck
         tab = _tab(hive)
         self.decks = ([], [], [])                      # per deck: the powered holders (dev, sp, eff_shed) - FAILED's
@@ -1353,7 +1358,7 @@ class _Window:
         self.reserve = care_reserve(hive)
         # the heat line within the window (2.6, closed form): each deck's heat moves toward its target with TAU["heat"];
         # the comfort lamps of a deck's wards draw while it is under COMFORT_HEAT - switched at the crossing's time
-        self.hwant, self.hmade = _heat_want(H, hive, occ, self.t1)
+        self.hwant, self.hmade = _heat_want(H, hive, self.occ, self.t1)
         self.rel_next = [None, None, None]
         self.dark_due = [None, None, None]
         # what the window adds up
@@ -1406,18 +1411,33 @@ class _Window:
             dark += v[2]
         self.need[d], self.care[d], self.dark[d] = need, care, dark
 
+    def _set_occ(self, dev):
+        """dev's occupants at the loop's clock into self.occ, as _occ_list reads them: the arrivals still ahead taken
+        out, the departures still ahead put back (each counts in her old place until her ETA - as _n counts them)."""
+        lst = _occ_list(self.mgr, dev)
+        pin, pout = self.pin.get(dev.get("id")), self.pout.get(dev.get("id"))
+        if pin:
+            lst = [o for o in lst if o["nid"] not in pin]
+        if pout:
+            mgr = self.mgr
+            for nid, fl in pout.items():
+                sm = (mgr.index.get(nid) or {}) if mgr is not None else {}
+                lst.append({"slot": None, "nid": nid, "med": sm.get("med") or {}, "ah": None, "world": False,
+                            "failing": bool(fl)})
+        if lst:
+            self.occ[dev["id"]] = lst
+        else:
+            self.occ.pop(dev.get("id"), None)
+
     def _rewant(self, devs):
-        """The heat target read again when one of devs makes heat or needs it (who is where changed)."""
+        """Who is where read again for devs at the loop's clock (self.occ: the heat target's and RELEASE's order's), and
+        the heat target read again when one of them makes heat or needs it."""
+        for dev in devs:
+            self._set_occ(dev)
         tab = _tab(self.hive)
         ids = {dev.get("id") for dev in devs}
         if any(dv.get("id") in ids for dv, sp, d in tab.heat) or \
                 any(dv.get("id") in ids for dv, sp in tab.makers.get("heat", ())):
-            for dev in devs:
-                lst = _occ_list(self.mgr, dev)
-                if lst:
-                    self.occ[dev["id"]] = lst
-                else:
-                    self.occ.pop(dev.get("id"), None)
             self.hwant, self.hmade = _heat_want(self.H, self.hive, self.occ, self.t)
 
     def _recount(self, devs):
@@ -1571,9 +1591,7 @@ class _Window:
             tc = t + (self.cap_l - self.cells) / cr * GAME_HOUR
             if tc < best - T_EPS:
                 best, snap = tc, "full"
-        if snap is not None and best > self.t1:
-            snap = None                                 # (past the window's end: integrated to it, no snap)
-        return max(t, min(best, self.t1)), snap
+        return max(t, best), snap                       # (best <= t1: a snap only strictly before the window's end)
 
     def _cross(self, d):
         """When deck d's heat crosses COMFORT_HEAT on its way to its target (the comfort lamps switch), or None."""
@@ -1743,6 +1761,7 @@ class _Window:
             for d in range(3):
                 self._deck(d)
             self.reserve = care_reserve(self.hive)
+            self._rewant(list((self.hive.get("devices") or {}).values()))   # (who went where: the heat target too)
         return n
 
     def _fire(self, snap, r=None):
@@ -2328,7 +2347,9 @@ def settle(H, hive, dtc, now, beat=None):
 def _settle(H, hive, eco, occ, devs, sc, h, now, beat=None):
     _refresh_tags(hive, now, h)
     win = power_settle(H, hive, occ, h, now, devs, beat)
-    occ = occupancy(H, hive) if (win.out or win.moved or win.land) else occ   # (the window let women go or moved them)
+    if win.out or win.moved or win.land or win.flows:
+        occ = occupancy(H, hive)                        # (who is where as the window ends: it let women go, moved them,
+                                                        #  landed them, or a turn took one in - its own copy is its own)
     lines_settle(H, hive, occ, h, now, devs, win)
     stocks_settle(H, hive, occ, h, now, devs)
     sc.perf = None
