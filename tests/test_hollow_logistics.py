@@ -1242,6 +1242,76 @@ def sec_stale():
 
 
 @guarded
+def sec_reserve_rise():
+    """A care reserve that rises with no draw at all - two more women held in care kinds (the re-verifier's finding
+    A): chest 1's cells that now lie under the reserve are offered no longer.  The chest held open is written over at
+    the next tick (its window sent again) and a take is debited in full; a closed chest at the first tick it is held
+    open.  The reserves are worked out (a pass over the devices) only while a vault is held open."""
+    def setup():
+        H, hive = rig()
+        eco = hive["eco"]
+        ia = Interact(H)
+        HS.fill(H, hive, 2, kinds=("berth", "cradle"))
+        res0 = ECO.care_reserve(hive)
+        hive["lumen"], eco["power"]["lumen_f"] = int(math.floor(res0)) + 6, 0.0
+        hall(H, hive)
+        H.s.tick_n = 10000
+        H.logi.step(0.05)
+        return H, hive, eco, ia, res0
+    H, hive, eco, ia, res0 = setup()
+    v = [tuple(c) for c in hive["a"]["vaults"]]
+    shown0 = inv_count(tile_of(H, v[1]), "lumen_cell")
+    H.s.player.open = {"kind": "container", "pos": list(v[1])}
+    tick(H)
+    HS.fill(H, hive, 2, kinds=("berth", "cradle"), prefix="x")
+    res1, bat = ECO.care_reserve(hive), ECO.lumen_total(hive)
+    tick(H)
+    t1b = tile_of(H, v[1])
+    shown1 = inv_count(t1b, "lumen_cell")
+    got = take_all(t1b, "lumen_cell")
+    with Alarms():
+        tick(H)
+    after = ECO.lumen_total(hive)
+    check(res1 > res0 + 1.0 and shown0 == int(bat - res0) and shown1 == int(math.floor(bat - res1 + 1e-9)) > 0
+          and got == shown1 and near(bat - after, got) and after >= res1 - 1e-9 and len(ia.sent) == 1
+          and not eco["stats"].get("looted_short"),
+          "the care reserve rises %.2f -> %.2f (two more women in care) while chest 1 is held open with %d cells: at "
+          "the next tick it offers the %d above the new reserve (its window sent again); the %d taken are debited in "
+          "full (battery %.2f -> %.2f), nothing counted short" % (res0, res1, shown0, shown1, got, bat, after))
+    H, hive, eco, ia, res0 = setup()
+    HS.fill(H, hive, 2, kinds=("berth", "cradle"), prefix="x")
+    res1 = ECO.care_reserve(hive)
+    calls = [0]
+    real = ECO.reserve_of
+
+    def counted(h, r):
+        calls[0] += 1
+        return real(h, r)
+    ECO.reserve_of = counted
+    try:
+        tick(H, 5)
+        idle = calls[0]
+        stale = inv_count(tile_of(H, v[1]), "lumen_cell")
+        H.s.player.open = {"kind": "container", "pos": list(v[1])}
+        tick(H)
+        held = calls[0] - idle
+    finally:
+        ECO.reserve_of = real
+    opened = inv_count(tile_of(H, v[1]), "lumen_cell")
+    check(idle == 0 and held > 0 and opened == int(math.floor(ECO.lumen_total(hive) - res1 + 1e-9)) and len(ia.sent) == 1,
+          "the same rise with chest 1 closed: five ticks read no reserve (%d reads; still %d cells shown until it is "
+          "opened or the pass comes); held open, at its first tick it is written over to the %d above the reserve, "
+          "its window sent" % (idle, stale, opened))
+    # the cheap form keeps the reserve as it stood: a care draw on the cells of a closed chest 1 is seen at once
+    H, hive, eco, ia, res0 = setup()
+    ECO.draw(hive, "lumen", 2.5, care=True)
+    tick(H)
+    check(inv_count(tile_of(H, v[1]), "lumen_cell") == int(math.floor(ECO.lumen_total(hive) - res0 + 1e-9)) == 3,
+          "care draws 2.5 cells with chest 1 closed: at the next tick it offers only the 3 above the reserve (the "
+          "reserve as it stood at the last pass, no pass over the devices)")
+
+
+@guarded
 def sec_post():
     """One goods capsule in the tube at a time (the verifier's burst finding): a backlog at deck 2's gullet leaves a
     capsule a ride - one fx a capsule - and out of sight the closed form sends one a ride too."""
@@ -1507,8 +1577,9 @@ def main():
     t0 = time.time()
     from sentient.core import errors
     nerr = len(errors._seen)
-    for sec in (sec_v1, sec_trays, sec_belts, sec_gullets, sec_capsules, sec_mirror, sec_stale, sec_hoard, sec_api,
-                sec_v2_paths, sec_post, sec_sweeps, sec_journey, sec_junk_hoard, sec_junk, sec_junk_tile):
+    for sec in (sec_v1, sec_trays, sec_belts, sec_gullets, sec_capsules, sec_mirror, sec_stale, sec_reserve_rise,
+                sec_hoard, sec_api, sec_v2_paths, sec_post, sec_sweeps, sec_journey, sec_junk_hoard, sec_junk,
+                sec_junk_tile):
         sec()
     check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
     dt = time.time() - t0

@@ -41,10 +41,13 @@ audit's D3 and F1(1) (plan.md WP-15).  Products travel; nothing is credited befo
   the rest into the hoard).  A stock with a reserve shows only what lies above it and nothing while a care debt
   stands: lumen above the care reserve (audit D3: the loot gate economy.take_loot keeps too), salt and haem above
   theirs.  A vault broken open spills what it showed: that is taken too.
-* No chest ever offers more than the hive holds for it: when a stock it shows falls (or goes into a care debt) or the
-  hoard changes, the mirror runs at once, and a chest offering more than is there now is written over - the one the
-  player holds open too (its window sent again).  A take is debited only from what a non-care hand may take: the
-  reserves are care's (audit D3), so goods taken in the one tick a draw can race a take are counted
+* No chest offers more than a non-care hand may take: the mirror marks what each stock chest offers, and when what may
+  be taken falls under it (the stock fell, a care debt on it stands, its reserve rose - more women in care) or the
+  hoard changes, the mirror runs at once and a chest offering more than is there now is written over - the one the
+  player holds open too (its window sent again).  The reserves are worked out every tick only while the player holds
+  one of the hive's vaults open (the only chest a hand can take from before the next pass; the one just opened at its
+  first tick), the levels and debts every tick near the Vault Hall.  A take is debited only from what a non-care hand
+  may take: the reserves are care's (audit D3), so goods taken in the one tick a draw can race a take are counted
   (eco["stats"]["looted_short"]) and never come out of a reserve.
 * The hoard's router: hoard_route(hive, n_max) sorts the oldest unsorted items - food to S["food"], tools to
   S["tools"], medicine to S["medicine"], coins to hive["money"], the hive's own products to their stocks; valuables
@@ -469,12 +472,14 @@ def _debit(hive, res, amount):
     return got
 
 
-def _free(hive, res):
+def _free(hive, res, reserve=None):
     """What a non-care hand may take of a stock: above its reserve (lumen: the care reserve, audit D3; water, gel,
-    salt, haem theirs) and nothing while a care debt on it stands."""
+    salt, haem theirs) and nothing while a care debt on it stands.  reserve: the reserve as last worked out (the cheap
+    form: no pass over the devices)."""
     if _fin((hive["eco"].get("debt") or {}).get(res), 0.0) > 0:
         return 0.0
-    return max(0.0, ECO.stock_of(hive, res) - ECO.reserve_of(hive, res))
+    rv = ECO.reserve_of(hive, res) if reserve is None else reserve
+    return max(0.0, ECO.stock_of(hive, res) - rv)
 
 
 def _stat(hive, key, res, amount):
@@ -1200,9 +1205,10 @@ class Logistics:
                 try:
                     self._beat_due(hive)
                     # (the mirror at once when the open chest was changed - a take booked before the hive can draw
-                    # on goods the player holds -, or a chest may offer what is gone: the hoard changed, a stock fell)
+                    # on goods the player holds -, or a chest may offer more than is there for a non-care hand: the
+                    # hoard changed, a stock fell, went into a care debt or under a reserve that rose)
                     if self._near_hall(hive) and (self._open_changed(hive) or _st(hive).get("dirty")
-                                                  or self._dropped(hive)):
+                                                  or self._dropped(hive, full=self._held(hive) is not None)):
                         self._mir_near[hive.get("id")] = True
                         self.mirror(hive)
                 except Exception:
@@ -1616,30 +1622,28 @@ class Logistics:
                 errors.report("the Hollow: an open vault's window")
 
     def _mark(self, hive):
-        """The stocks the stock chests show, with their level and whether a care debt stands on them, as the mirror
-        leaves them: a fall (or a new debt) means a chest may offer what is gone (_dropped)."""
+        """What the stock chests offer of each stock (in the stock's units) as the mirror leaves them, with the stock's
+        reserve as it stood then: _dropped holds what a non-care hand may take now against it."""
         lg = _st(hive)
-        keys = set()
+        offer = {}
         for i in range(min(len(lg["shown"]), len(VAULT_LAYOUT))):
-            for s in lg["shown"][i]:
-                try:
-                    pr = product(json.loads(s))
-                except ValueError:
-                    continue
+            for s, n in lg["shown"][i].items():
+                pr = product(_sig_item(s))
                 if pr is not None and pr[0] in VAULT_LAYOUT[i]:
-                    keys.add(pr[0])
-        debt = hive["eco"].get("debt") or {}
-        self._marks[hive.get("id")] = {r: (ECO.stock_of(hive, r), _fin(debt.get(r)) > 0) for r in keys}
+                    offer[pr[0]] = offer.get(pr[0], 0.0) + n * pr[1]
+        self._marks[hive.get("id")] = {r: (n, ECO.reserve_of(hive, r)) for r, n in offer.items()}
+
+    def _held(self, hive):
+        """The cell of the hive's vault the player holds open, or None."""
+        op = self._open_chest()
+        return op if op is not None and op in self._geom(hive)[5] else None
 
     def _open_changed(self, hive):
         """Does the hive's vault the player holds open (or held open at the last tick) hold anything but what was last
         written there - a take or a gift not booked yet?  (Only that chest: the player changes no other between two
         passes; one chest read a tick while it is open.)"""
         hid = hive.get("id")
-        vset = self._geom(hive)[5]
-        op = self._open_chest()
-        if op not in vset:
-            op = None
+        op = self._held(hive)
         cells = [op] if op is not None else []
         last = self._opened.get(hid)
         if last is not None and last != op:
@@ -1652,15 +1656,18 @@ class Logistics:
                 return True
         return False
 
-    def _dropped(self, hive):
-        """Has a stock a chest shows fallen (or gone into a care debt) since the mirror's last pass?  (Cheap: a level
-        or two per stock shown, every tick near the Vault Hall.)  No pass yet: yes."""
+    def _dropped(self, hive, full=True):
+        """Does a stock chest offer more of a stock than a non-care hand may take of it now (_free: the stock fell, a
+        care debt on it stands, its reserve rose)?  full: with the reserves worked out now (lumen's care reserve,
+        salt's, haem's: a pass over the devices) - every tick while the player holds one of the hive's vaults open,
+        the only chest a hand can take from before the next pass (and the one just opened, at its first tick);
+        else with the reserves as they stood at the last pass (a level and a debt a stock: every tick near the Vault
+        Hall).  No pass yet: yes."""
         mk = self._marks.get(hive.get("id"))
         if mk is None:
             return True
-        debt = hive["eco"].get("debt") or {}
-        for r, (n0, d0) in mk.items():
-            if ECO.stock_of(hive, r) < n0 - 1e-9 or (not d0 and _fin(debt.get(r)) > 0):
+        for r, (n0, rv) in mk.items():
+            if _free(hive, r, None if full else rv) < n0 - 1e-9:
                 return True
         return False
 
