@@ -450,6 +450,39 @@ out.heap = G(() => {
   }
   return { perCall: Number.isFinite(best) ? +best.toFixed(3) : null };
 });
+// and on the living hall's frame: the network built, the levels known, sparks running, a capsule in flight and (second) a
+// pending move walking - its update makes nothing either
+const youngPer = (round) => {
+  const young = () => { for (const s of v8.getHeapSpaceStatistics()) if (s.space_name === 'new_space') return s.space_used_size; return 0; };
+  for (let i = 0; i < 20000; i++) round();
+  let best = Infinity;
+  for (let tries = 0; tries < 12; tries++) {
+    if (globalThis.gc) gc();
+    const a = young();
+    for (let i = 0; i < 2000; i++) round();
+    const b = young();
+    if (b >= a) best = Math.min(best, (b - a) / 2000);
+  }
+  return Number.isFinite(best) ? +best.toFixed(3) : null;
+};
+out.heapLive = G(() => {
+  at(20, 76.6, 25);
+  hub.onMsg({ t: 'hollow', kind: 'moves', hive: 'hs', list: [] });
+  frames(3);
+  C.buildNow();
+  const st = DECKS.plan('hs').stations;
+  hub.onFx({ kind: 'hollow_capsule', id: 'heapcap', from: st[0].dev, to: st[1].dev, dur: 25, cargo: 'goods', nid: 'n77' });
+  const round = () => C.update(1e-4, cam);
+  const r = { caps: C.caps.length };
+  r.noMoves = youngPer(round);
+  const t0 = env.clock.t;
+  hub.onMsg({ t: 'hollow', kind: 'moves', hive: 'hs', list: [{ nid: 'n78', lk: null, legs: [{ from: [8.5, 75, 12.5], to: [8.5, 75, 30.5], deck: 2, t0: t0 - 1, t1: t0 + 1e6 }] }] });
+  r.moves = youngPer(round);
+  r.walkers = C.walkers.size; r.capsAfter = C.caps.length;
+  hub.onMsg({ t: 'hollow', kind: 'moves', hive: 'hs', list: [] });
+  frames(2);
+  return r;
+});
 out.errsFinal = [...hub._errs];
 console.log(JSON.stringify(out));
 """
@@ -498,7 +531,7 @@ def main():
         with open(os.path.join(tmp, "run.mjs"), "w", encoding="utf-8") as f:
             f.write(RUN_JS)
         url = "file://" + tmp.replace("\\", "/")
-        r = subprocess.run([node, "--expose-gc", os.path.join(tmp, "run.mjs"), url], capture_output=True, text=True, timeout=240, cwd=tmp)
+        r = subprocess.run([node, "--expose-gc", "--no-concurrent-recompilation", os.path.join(tmp, "run.mjs"), url], capture_output=True, text=True, timeout=240, cwd=tmp)
         try:
             res = json.loads(r.stdout.strip().splitlines()[-1])
         except (ValueError, IndexError):
@@ -636,6 +669,14 @@ def judge(res):
     hp = res["heap"]
     if not bad("heap", hp):
         check(hp["perCall"] is not None and hp["perCall"] < 4, "the culling's frame makes nothing: its update, visible, hides and deckSeen (%s bytes a round)" % hp["perCall"])
+    hl = res["heapLive"]
+    if not bad("heapLive", hl):
+        check(hl["caps"] == 1 and hl["capsAfter"] == 1 and hl["walkers"] == 1, "the living hall's frame measured with a capsule in flight and a woman walking (%s)" % hl)
+        # (it makes no object, array or typed array; what V8 may still box of a number stays well inside CLIENT 0.4's budget
+        # of 256 bytes a frame for all the device visuals: about 1 byte a round is what it measures)
+        check(hl["noMoves"] is not None and hl["noMoves"] <= 96 and hl["moves"] is not None and hl["moves"] <= 96,
+              "the living hall's frame makes nothing but what V8 may box, within CLIENT 0.4's budget: the network, the levels, sparks, "
+              "a capsule (%s bytes a round), a pending move walking (%s; at most 96 of the 256)" % (hl["noMoves"], hl["moves"]))
     check(not res.get("errsFinal"), "no part of the hub failed (%s)" % res.get("errsFinal"))
     # the words
     words()

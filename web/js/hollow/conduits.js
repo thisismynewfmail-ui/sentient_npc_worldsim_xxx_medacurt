@@ -34,7 +34,7 @@ import { conduit, sweep, rootFlare, boneKnot, tendonWrap, boneClamp, webbing, me
 import { APPLY, CONDUIT_TYPES, FLUIDS, makeMaterials, makeUniforms, deviceTextures } from './bmat.js';
 import { Crowd, Figure, parseLook, crowdMaterial } from './standins.js';
 import { glyphWord, GLYPH_GAP } from './panel_math.js';
-import { deckAtY, junctions, inBox, boxDistXZ, DECK_NAMES } from './decks.js';
+import { deckAtY, junctions, inBox, DECK_NAMES } from './decks.js';
 
 const TAU = Math.PI * 2;
 const NEAR_R = 220;            // a hive's living hall, its conduits and its plaques are made within this of its extent
@@ -72,6 +72,11 @@ const RESIN = [[0.3, 0.16, 0.04], [0.72, 0.42, 0.1], [1, 0.82, 0.45], 0.18];    
 const fluidOf = (kind) => (kind === 'cistern' ? FLUIDS.water : kind === 'resin' ? RESIN : FLUIDS[kind] || FLUIDS.serum);
 // which levels key wakes each vein type's beads (a line standing still shows a dim, still vein)
 const BEADS_BY = { haem: 'haem', sap: 'sap', water: 'water', plasma: 'serum', heat: 'pw', power: 'pw' };
+// the levels' stocks by index (a hive's levels are kept in typed arrays: st[i] its value, kn[i] whether a message named it)
+const STOCKS = ['tq', 'sap', 'water', 'pneuma', 'haem', 'gel', 'serum', 'resin'];
+const STOCK_I = Object.fromEntries(STOCKS.map((k, i) => [k, i]));
+// (a scratch number handed to pathAtI: a frame passes no number to a call, which would box it)
+const _S = new Float64Array(2);
 
 const fin = (v) => typeof v === 'number' && v - v === 0;
 const num = (v, d) => (fin(v) ? v : d);
@@ -104,7 +109,14 @@ export function densePath(pts) {
 }
 // the point (and the unit tangent, when T is given) at s metres along a dense path; i0: where to start looking (a hint)
 export function pathAt(D, s, out, T, i0 = 0) {
+  _S[1] = s;
+  return pathAtI(D, _S, 1, out, T, i0);
+}
+// (the same with its metres read from arr[k]: the frame's way, which hands no number to a call - a number handed on is
+// boxed)
+export function pathAtI(D, arr, k, out, T, i0) {
   const c = D.cum, n = D.n, p = D.pts;
+  let s = arr[k];
   if (!(s > 0)) s = 0; else if (s > D.len) s = D.len;
   let i = i0 > 0 && i0 < n - 1 && c[i0] <= s ? i0 : 0;
   while (i < n - 2 && c[i + 1] < s) i++;
@@ -112,6 +124,25 @@ export function pathAt(D, s, out, T, i0 = 0) {
   out.set(p[a] + (p[b] - p[a]) * u, p[a + 1] + (p[b + 1] - p[a + 1]) * u, p[a + 2] + (p[b + 2] - p[a + 2]) * u);
   if (T) { T.set(p[b] - p[a], p[b + 1] - p[a + 1], p[b + 2] - p[a + 2]); const l = T.length(); if (l > 1e-9) T.multiplyScalar(1 / l); else T.set(0, 1, 0); }
   return i;
+}
+// (a matrix written outright into an instancer's array at o: point p, turn q, scale sc - objects handed on, no number)
+function composeInto(a, o, p, q, sc) {
+  const x = q.x, y = q.y, z = q.z, w = q.w, x2 = x + x, y2 = y + y, z2 = z + z;
+  const xx = x * x2, xy = x * y2, xz = x * z2, yy = y * y2, yz = y * z2, zz = z * z2, wx = w * x2, wy = w * y2, wz = w * z2;
+  const sx = sc.x, sy = sc.y, sz = sc.z;
+  a[o] = (1 - (yy + zz)) * sx; a[o + 1] = (xy + wz) * sx; a[o + 2] = (xz - wy) * sx; a[o + 3] = 0;
+  a[o + 4] = (xy - wz) * sy; a[o + 5] = (1 - (xx + zz)) * sy; a[o + 6] = (yz + wx) * sy; a[o + 7] = 0;
+  a[o + 8] = (xz + wy) * sz; a[o + 9] = (yz - wx) * sz; a[o + 10] = (1 - (xx + yy)) * sz; a[o + 11] = 0;
+  a[o + 12] = p.x; a[o + 13] = p.y; a[o + 14] = p.z; a[o + 15] = 1;
+}
+// (deckAtY for a point's object {y}: the frame's way, which hands no number to the call)
+function deckAtV(P, v) {
+  const y = v.y;
+  if (!P || !fin(y)) return -1;
+  if (y >= P.bound[0]) return 0;
+  const D = P.decks;
+  for (let i = 0; i < D.length; i++) if (y >= P.bound[D[i].id]) return D[i].id;
+  return D.length ? D[D.length - 1].id : 0;
 }
 const ptArr = (D, i) => [D.pts[i * 3], D.pts[i * 3 + 1], D.pts[i * 3 + 2]];
 
@@ -160,6 +191,7 @@ export function subPieces(pc, len) {
 class HiveNet {
   constructor(C, P) {
     this.C = C; this.P = P; this.id = P.id;
+    this._anchT = 0.25;                            // (till the buds' next look for their anchors)
     this.group = new THREE.Group();
     this.group.name = 'hollow-conduits:' + P.id;
     this.deckG = [0, 1, 2, 3].map((d) => { const g = new THREE.Group(); g.name = 'deck' + d; this.group.add(g); return g; });
@@ -387,7 +419,7 @@ class HiveNet {
     }
     const fl = fluidOf(t.kind), dv = { uLL: new THREE.Vector3(0, 0.7, 1), uC0: rawCol(...fl[0]), uC1: rawCol(...fl[1]), uC2: rawCol(...fl[2]), uLevel: 0, uSep: 0.35,
       uFlow: 0.25, uBub: 0.45, uI: fl[3] * 0.6, uMode: 2, uSeed: hashStr(t.id) % 97, uAlpha: 0.86 };
-    this.tanks.push({ t, deck: d, geo: mv(F.fluid), dv, mesh: null, level: 0, want: 0, key: TANK_LEVEL[t.kind] || null, known: false });
+    this.tanks.push({ t, deck: d, geo: mv(F.fluid), dv, mesh: null, level: 0, want: 0, key: TANK_LEVEL[t.kind] || null, ki: TANK_LEVEL[t.kind] ? STOCK_I[TANK_LEVEL[t.kind]] : -1, known: false });
   }
 
   // the plaques: a plate under each doorway's lintel, the named room's word in the glyph script on it, and its
@@ -474,17 +506,26 @@ class HiveNet {
       const d = src.deck < 0 ? 0 : src.deck, M = this.budMesh[d];
       if (!M || M.n >= M.burl.count) return false;
       const yaw = -(src.f & 3) * Math.PI / 2, back = 0.32;
-      b = { b: src, deck: d, slot: M.n++, gr: c01(gr), shown: c01(gr), crack: 0, glow: 0, seed: hashStr(src.id),
-        x: src.a[0] + 0.5 + Math.sin(yaw) * back, y: src.a[1], z: src.a[2] + 0.5 + Math.cos(yaw) * back, yaw, gone: false, fresh0: true };
+      b = { b: src, deck: d, slot: M.n++, gr: 0.5, shown: 0.5, crack: 0.5, glow: 0.5, seed: hashStr(src.id),
+        x: src.a[0] + 0.5 + Math.sin(yaw) * back, y: src.a[1], z: src.a[2] + 0.5 + Math.cos(yaw) * back, yaw, gone: false, fresh0: true, rnd: null };
+      b.gr = c01(gr); b.shown = b.gr; b.crack = 0; b.glow = 0;    // (made 0.5 first: the record's number slots are doubles)
+      const R = seeded(b.seed);
+      b.rnd = new Float32Array(19);                         // (its draws, made once: a frame that moves it makes nothing)
+      for (let k = 0; k < 19; k++) b.rnd[k] = R();
       M.list.push(b);
       this.buds.set(id, b);
     }
     b.gr = c01(gr);
     return true;
   }
-  _budsFrame(dt) {
+  _budsFrame() {
     if (!this.budMesh) return;
-    const w = this.C.game && this.C.game.world;
+    const dt = this.C._dt;
+    // (the anchors looked for twice a second: a world's cell read makes its chunk's key)
+    this._anchT -= dt;
+    const look = this._anchT <= 0;
+    if (look) this._anchT = 0.5;
+    const w = look && this.C.game ? this.C.game.world : null;
     for (let d = 0; d < 4; d++) {
       const M = this.budMesh[d];
       if (!M) continue;
@@ -493,11 +534,15 @@ class HiveNet {
         const b = M.list[i];
         // its cell now holds a device's anchor (the grown device): the bud is gone
         if (!b.gone && w && w.get && this.C.isAnchor(w.get(b.b.a[0], b.b.a[1], b.b.a[2]))) b.gone = true;
-        const want = b.gone ? 0 : b.gr;
+        // (worked out here, no call: shown eased toward gr, the crack a smoothstep from 0.82, the glow toward it 0.04 a frame)
+        // (on: 0 or 1, multiplied in - a number chosen by ?: against a constant can be boxed)
+        const on = b.gone ? 0 : 1;
         const was = b.shown, wc = b.crack, wg = b.glow;
-        b.shown += Math.max(-0.4 * dt, Math.min(0.25 * dt, want - b.shown));
-        b.crack = b.gone ? 0 : sstep(0.82, 1.0, b.shown);
-        b.glow = toward(b.glow, b.gone ? 0 : 0.85 * b.crack, 0.04);
+        const dv = b.gr * on - b.shown, lo = -0.4 * dt, hi = 0.25 * dt;
+        b.shown += Math.max(lo, Math.min(hi, dv));
+        const cu = Math.max(0, Math.min(1, (b.shown - 0.82) / 0.18));
+        b.crack = on * cu * cu * (3 - 2 * cu);
+        b.glow += Math.max(-0.04, Math.min(0.04, 0.85 * b.crack * on - b.glow));
         if (b.shown === was && b.crack === wc && b.glow === wg && !b.fresh0) continue;
         b.fresh0 = false;
         this._budSet(M, b);
@@ -510,27 +555,27 @@ class HiveNet {
   // one bud's instances: a dormant knot (0.2 m) thickening into a burl up to 0.8 m across, its shards growing from 0.12
   // to 0.85 m and leaning out along their seams as it cracks; a gone bud is scaled to nothing
   _budSet(M, b) {
-    const g = b.gone && b.shown <= 0.001, sz = g ? 0 : 0.2 + 0.6 * b.shown, R = seeded(b.seed);
-    _q.setFromAxisAngle(_up, b.yaw + R() * TAU);
+    const g = b.gone && b.shown <= 0.001, sz = g ? 0 : 0.2 + 0.6 * b.shown, r = b.rnd;
+    _q.setFromAxisAngle(_up, b.yaw + r[0] * TAU);
     _m.compose(_v0.set(b.x, b.y, b.z), _q, _s.set(sz * 0.55, sz * 0.62, sz * 0.55));
     M.burl.setMatrixAt(b.slot, _m);
     for (let k = 0; k < 6; k++) {
-      const a = (k + R() * 0.5) / 6 * TAU, tilt = 0.35 + 0.25 * R() + 0.55 * b.crack, len = g ? 0 : (0.12 + 0.73 * b.shown) * (0.75 + 0.5 * R());
+      const a = (k + r[1 + k * 3] * 0.5) / 6 * TAU, tilt = 0.35 + 0.25 * r[2 + k * 3] + 0.55 * b.crack, len = g ? 0 : (0.12 + 0.73 * b.shown) * (0.75 + 0.5 * r[3 + k * 3]);
       _v1.set(Math.cos(a), 0, Math.sin(a));
       _v2.crossVectors(_up, _v1).normalize();
       _q.setFromAxisAngle(_v2, tilt);
       const rx = sz * 0.36 * (1 + 0.25 * b.crack);
       _m.compose(_v0.set(b.x + _v1.x * rx, b.y + sz * 0.12, b.z + _v1.z * rx), _q, _s.set(len * 0.42, len, len * 0.42));
       M.shard.setMatrixAt(b.slot * 6 + k, _m);
-      _col.setRGB(0.75 + 0.25 * b.crack, 1, 0.85);
-      M.shard.setColorAt(b.slot * 6 + k, _col);
+      const sc = M.shard.instanceColor.array, os = (b.slot * 6 + k) * 3;
+      sc[os] = 0.75 + 0.25 * b.crack; sc[os + 1] = 1; sc[os + 2] = 0.85;
     }
     // the seams' glow: a soft pool of the hive's green inside the cracking husk (eased: the light rule)
     _q.identity();
     _m.compose(_v0.set(b.x, b.y + sz * 0.5, b.z), _q, _s.set(sz * 1.3, sz * 1.3, sz * 1.3));
     M.glow.setMatrixAt(b.slot, _m);
-    _col.setRGB(b.glow, b.glow, b.glow);
-    M.glow.setColorAt(b.slot, _col);
+    const gc = M.glow.instanceColor.array, og = b.slot * 3;
+    gc[og] = b.glow; gc[og + 1] = b.glow; gc[og + 2] = b.glow;
   }
 
   // ---------------------------------------------------------------------------------------------- the plaques
@@ -714,6 +759,12 @@ function fromHere(path, p) {
 const nearestIdx = (D, s) => { let i = 0; while (i < D.n - 1 && D.cum[i + 1] <= s) i++; return i < D.n - 1 && s - D.cum[i] > D.cum[i + 1] - s ? i + 1 : i; };
 
 // ------------------------------------------------------------------------------------------------- the hub part
+// (the distance across the land from a point to a plan's extent [x0, z0, x1, z1], its cells inclusive; nothing made)
+function extDist(e, x, z) {
+  const dx = x < e[0] ? e[0] - x : x > e[2] + 1 ? x - e[2] - 1 : 0, dz = z < e[1] ? e[1] - z : z > e[3] + 1 ? z - e[3] - 1 : 0;
+  return Math.sqrt(dx * dx + dz * dz);
+}
+
 export class Conduits {
   constructor(game, hub, opts = {}) {
     this.game = game;
@@ -736,10 +787,12 @@ export class Conduits {
     this.inTransit = new Set();        // nids riding a capsule now
     this.live = { box: [0, 0, 0, 0], y: [0, 0, 0, 0], on: 0, breath: 0, beat: 0, pw: [1, 1, 1], pwCam: 1, hive: null };
     this._anchor = null;
-    this._prevBeat = 0; this._fire = false;
+    this._prevBeat = 0.5; this._prevBeat = 0; this._fire = false;   // (a double slot from the start)
     this._tq = this.m.vein && this.m.vein.uniforms && this.m.vein.uniforms.uTq ? this.m.vein.uniforms.uTq.value : null;
     this._tq0 = this._tq ? this._tq.map((v) => v.z) : null;
     this._activity = [0, 0, 0, 0]; this._actT = 0;
+    this._camL = [0.3, 0.6]; this._camLT = 0; this._dt = 0; this._now = 0; this._clkT = NaN; this._clkAt = NaN; this._clk0 = 0;   // (the world's light at the camera, read 4 times a second)
+    this._live1 = new Set();           // (the walkers seen this frame: kept, cleared each frame)
   }
 
   _fail(where, e) {
@@ -795,9 +848,15 @@ export class Conduits {
   onLevels(m) {
     const id = typeof m.hive === 'string' || typeof m.hive === 'number' ? String(m.hive) : null;
     if (!id) return;
-    const L = this.levels.get(id) || { pw: [1, 1, 1], band: [0, 0, 0], tq: 0, sap: 0, water: 0, pneuma: 0, haem: 0, gel: 0, serum: 0, resin: 0, known: {} };
+    const L = this.levels.get(id) || { pw: new Float64Array([1, 1, 1]), tq: 0, sap: 0, water: 0, pneuma: 0, haem: 0, gel: 0, serum: 0, resin: 0, known: {},
+      st: new Float64Array(STOCKS.length), kn: new Uint8Array(STOCKS.length), bead: new Float64Array(CONDUIT_TYPES.length).fill(1) };
     if (Array.isArray(m.pw)) for (let i = 0; i < 3; i++) if (fin(m.pw[i])) L.pw[i] = c01(m.pw[i]);
-    for (const k of ['tq', 'sap', 'water', 'pneuma', 'haem', 'gel', 'serum', 'resin']) if (fin(m[k])) { L[k] = c01(m[k]); L.known[k] = 1; }
+    for (let i = 0; i < STOCKS.length; i++) { const k = STOCKS[i]; if (fin(m[k])) { L[k] = c01(m[k]); L.known[k] = 1; L.st[i] = L[k]; L.kn[i] = 1; } }
+    // how much each vein type's line runs (its beads' strength): its stock, or the decks' power (heat and power lines)
+    for (let k = 0; k < CONDUIT_TYPES.length; k++) {
+      const by = BEADS_BY[CONDUIT_TYPES[k]];
+      L.bead[k] = !by ? 1 : by === 'pw' ? (L.pw[0] + L.pw[1] + L.pw[2]) / 3 : (L.known[by] ? L[by] : 1);
+    }
     this.levels.set(id, L);
   }
   // a growth's progress in a slot (P-1: every 0.05 step)
@@ -825,7 +884,7 @@ export class Conduits {
       }
       if (legs.length) list.push({ nid: String(e.nid), lk: typeof e.lk === 'string' ? e.lk : null, legs });
     }
-    this.moves.set(id, { list, at: this.time });
+    this.moves.set(id, { hive: id, list, at: this.time });
   }
 
   // ---------------------------------------------------------------------------------------------- effects
@@ -871,36 +930,40 @@ export class Conduits {
 
   // ---------------------------------------------------------------------------------------------- the frame
   update(dt, camera) {
-    const d0 = fin(dt) && dt > 0 ? Math.min(0.1, dt) : 0;
+    const d0 = Math.min(0.1, Math.max(0, fin(dt) ? dt : 0));
     this.time += d0;
     const cam = camera && camera.position ? camera : (this.game && this.game.camera);
     const p = cam && cam.position;
     if (!p) return;
-    const sig = this.hub && this.hub.devices && this.hub.devices.sig, beat = sig ? c01(sig.beat) : 0;
+    const sig = this.hub && this.hub.devices && this.hub.devices.sig, b0 = sig && fin(sig.beat) ? sig.beat : 0;
+    const beat = Math.max(0, Math.min(1, b0));
     this._fire = beat > 0.6 && this._prevBeat <= 0.6;          // (the Heart's beat rising: a front out along the veins)
     this._prevBeat = beat;
-    try { this._nets(d0, p); } catch (e) { this._fail('nets', e); }
-    try { this._live(d0, p); } catch (e) { this._fail('living hall', e); }
+    this._camLT -= d0;
+    this._dt = d0;                                             // (the parts read the step here: a number handed to a call is boxed)
+    try { this._nets(p); } catch (e) { this._fail('nets', e); }
+    try { this._live(p); } catch (e) { this._fail('living hall', e); }
     try { this._beads(); } catch (e) { this._fail('beads', e); }
     for (const net of this.nets.values()) {
       if (!net.built) continue;
-      try { this._show(net, d0, p); } catch (e) { this._fail('show', e); }
-      try { net._budsFrame(d0); } catch (e) { this._fail('buds', e); }
-      try { this._tanks(net, d0); } catch (e) { this._fail('tanks', e); }
-      try { this._sparks(net, d0); } catch (e) { this._fail('sparks', e); }
-      try { this._shafts(net, d0); } catch (e) { this._fail('shafts', e); }
+      try { this._show(net, p); } catch (e) { this._fail('show', e); }
+      try { net._budsFrame(); } catch (e) { this._fail('buds', e); }
+      try { this._tanks(net); } catch (e) { this._fail('tanks', e); }
+      try { this._sparks(net); } catch (e) { this._fail('sparks', e); }
+      try { this._shafts(net); } catch (e) { this._fail('shafts', e); }
     }
-    try { this._caps(d0); } catch (e) { this._fail('capsules', e); }
-    try { this._walk(d0, p); } catch (e) { this._fail('moves', e); }
+    try { this._caps(); } catch (e) { this._fail('capsules', e); }
+    try { this._walk(p); } catch (e) { this._fail('moves', e); }
   }
 
   // every planned hive near: its network made (a few milliseconds a frame), kept while near, let go when far
-  _nets(dt, p) {
+  _nets(p) {
+    const dt = this._dt;
     const D = this.hub && this.hub.decks;
     if (!D || !D.list) return;
     let budget = BUILD_MS;
     for (const P of D.list) {
-      const dist = boxDistXZ([P.ext[0], 0, P.ext[1], P.ext[2], 0, P.ext[3]], p.x, p.z);
+      const dist = extDist(P.ext, p.x, p.z);
       let net = this.nets.get(P.id);
       if (net && net.P !== P) { net.dispose(); this.nets.delete(P.id); net = null; }
       if (!net && dist <= NEAR_R) { net = new HiveNet(this, P); this.nets.set(P.id, net); }
@@ -913,7 +976,7 @@ export class Conduits {
         budget -= now() - t0;
       }
     }
-    for (const [id, net] of this.nets) if (!D.plans.has(id)) { net.dispose(); this.nets.delete(id); }
+    for (const net of this.nets.values()) if (!D.plans.has(net.P.id)) { net.dispose(); this.nets.delete(net.P.id); }
   }
   // build every network near now, whatever it costs (tests, the tour)
   buildNow() {
@@ -924,7 +987,8 @@ export class Conduits {
 
   // a network's decks shown as the camera sees them (decks.js: seenIn), the light they stand in, the power, the breath and
   // the beat's front
-  _show(net, dt, p) {
+  _show(net, p) {
+    const dt = this._dt;
     const D = this.hub.decks, P = net.P, L = this.levels.get(P.id), sig = this.hub.devices && this.hub.devices.sig;
     const breath = sig ? c01(sig.breath) : 0;
     // a beat (the Heart's, rising past 0.6): a new front out along the veins (the one still running fades first)
@@ -937,8 +1001,8 @@ export class Conduits {
         const pw = d >= 1 && L ? L.pw[d - 1] : 1;
         lit.uLL.z = toward(lit.uLL.z, pw, 0.02);
         if (D && D.cur === P && D.deck === d && this.game.world && this.game.world.lightAt) {
-          const W = this.game.world.lightAt(p.x, p.y, p.z);
-          lit.uLL.x = toward(lit.uLL.x, c01(W[0] / 15), 0.02); lit.uLL.y = toward(lit.uLL.y, c01(W[1] / 15), 0.02);
+          if (this._camLT <= 0) { const W = this.game.world.lightAt(p.x, p.y, p.z); this._camL[0] = c01(W[0] / 15); this._camL[1] = c01(W[1] / 15); this._camLT = 0.25; }
+          lit.uLL.x = toward(lit.uLL.x, this._camL[0], 0.02); lit.uLL.y = toward(lit.uLL.y, this._camL[1], 0.02);
         }
       }
       const dv = net.coreDv[d];
@@ -960,19 +1024,17 @@ export class Conduits {
     if (!tq || !t0) return;
     const D = this.hub && this.hub.decks, P = D && D.cur, L = P ? this.levels.get(P.id) : null;
     for (let k = 0; k < CONDUIT_TYPES.length && k < tq.length; k++) {
-      const by = BEADS_BY[CONDUIT_TYPES[k]];
-      let a = 1;
-      if (L && by) a = by === 'pw' ? (L.pw[0] + L.pw[1] + L.pw[2]) / 3 : (L.known[by] ? L[by] : 1);
+      const a = L ? L.bead[k] : 1;
       tq[k].z = toward(tq[k].z, t0[k] * (0.15 + 0.85 * c01(a)), 0.02);
     }
   }
 
   // the world's living hall (world.js): the nearest planned hive within 220 m - its box and heights, the breath, the beat,
   // the power of each deck - every value moved at most 0.02 a frame
-  _live(dt, p) {
+  _live(p) {
     const w = this.game && this.game.world, sh = w && w.materials && w.materials.shared, D = this.hub && this.hub.decks, Lv = this.live;
     let best = null, bd = NEAR_R;
-    if (D && D.list) for (const P of D.list) { const d = boxDistXZ([P.ext[0], 0, P.ext[1], P.ext[2], 0, P.ext[3]], p.x, p.z); if (d <= bd) { bd = d; best = P; } }
+    if (D && D.list) for (const P of D.list) { const d = extDist(P.ext, p.x, p.z); if (d <= bd) { bd = d; best = P; } }
     const sig = this.hub && this.hub.devices && this.hub.devices.sig;
     if (best && best !== Lv.hive) {
       // a new hive: its box is set while the effect is off (the old one faded out first)
@@ -1012,10 +1074,11 @@ export class Conduits {
 
   // the tanks: each fluid eased toward the hive's level of its stock (0.08 a second; unknown until a levels message
   // names it: drawn three quarters full, still)
-  _tanks(net, dt) {
+  _tanks(net) {
+    const dt = this._dt;
     const L = this.levels.get(net.P.id);
     for (const tk of net.tanks) {
-      if (tk.key && L && L.known[tk.key]) { tk.want = L[tk.key]; tk.known = true; } else if (!tk.known) tk.want = 0.75;
+      if (tk.ki >= 0 && L && L.kn[tk.ki]) { tk.want = L.st[tk.ki]; tk.known = true; } else if (!tk.known) tk.want = 0.75;
       const was = tk.level;
       tk.level += Math.max(-0.08 * dt, Math.min(0.08 * dt, tk.want - tk.level));
       tk.dv.uLevel = 0.04 + 0.92 * tk.level;
@@ -1025,7 +1088,8 @@ export class Conduits {
 
   // the sparks: spawned at the nerve runs' dais end (their first point) at 0.4 + 1.6 x the deck's Hollow at work a second,
   // at most SPARKS a deck, each travelling the run at 6 m/s, its strength ramped in and out over 0.2 s
-  _sparks(net, dt) {
+  _sparks(net) {
+    const dt = this._dt;
     const S = net.spark;
     if (!S || !net.nerve.length) return;
     this._actT -= dt;
@@ -1037,7 +1101,7 @@ export class Conduits {
       S.acc -= 1;
       const ri = (Math.random() * net.nerve.length) | 0, run = net.nerve[ri];
       _v0.set(run.D.pts[0], run.D.pts[1], run.D.pts[2]);
-      const dk = deckAtY(net.P, _v0.y);
+      const dk = deckAtV(net.P, _v0);
       if (dk < 1 || S.n[dk] >= SPARKS) continue;
       for (let i = 0; i < cap; i++) if (S.age[i] <= 0) { S.run[i] = ri; S.s[i] = 0; S.age[i] = 1e-6; S.dir[i] = 1; break; }
     }
@@ -1050,15 +1114,16 @@ export class Conduits {
       S.s[i] += SPARK_V * dt; S.age[i] += dt;
       const left = run.D.len - S.s[i];
       if (left <= 0) { S.age[i] = 0; continue; }
-      pathAt(run.D, S.s[i], _v0);
-      const d = deckAtY(net.P, _v0.y), M = d >= 1 ? net.sparkMesh[d] : null;
+      pathAtI(run.D, S.s, i, _v0, null, 0);
+      const d = deckAtV(net.P, _v0), M = d >= 1 ? net.sparkMesh[d] : null;
       if (!M || S.n[d] >= SPARKS || (D && !D.seenIn(net.P, d))) continue;
       const k = Math.min(1, S.age[i] / 0.2, left / (SPARK_V * 0.2));
       const j = S.n[d]++;
-      _m.makeTranslation(_v0.x, _v0.y - run.r * 0.4, _v0.z);
-      M.setMatrixAt(j, _m);
-      _col.setRGB(k * 0.9, k * 0.95, k);
-      M.setColorAt(j, _col);
+      // (its matrix and colour written outright: a frame hands no number to a call)
+      const a = M.instanceMatrix.array, o = j * 16, ca = M.instanceColor.array, oc = j * 3;
+      a[o] = 1; a[o + 1] = 0; a[o + 2] = 0; a[o + 3] = 0; a[o + 4] = 0; a[o + 5] = 1; a[o + 6] = 0; a[o + 7] = 0;
+      a[o + 8] = 0; a[o + 9] = 0; a[o + 10] = 1; a[o + 11] = 0; a[o + 12] = _v0.x; a[o + 13] = _v0.y - run.r * 0.4; a[o + 14] = _v0.z; a[o + 15] = 1;
+      ca[oc] = k * 0.9; ca[oc + 1] = k * 0.95; ca[oc + 2] = k;
       M.count = j + 1;
     }
     for (let d = 1; d < 4; d++) { const M = net.sparkMesh[d]; if (M && M.count) { M.instanceMatrix.needsUpdate = true; if (M.instanceColor) M.instanceColor.needsUpdate = true; } }
@@ -1076,7 +1141,8 @@ export class Conduits {
     }
   }
   // the line shafts turn with the line's torque (levels.tq), eased
-  _shafts(net, dt) {
+  _shafts(net) {
+    const dt = this._dt;
     const L = this.levels.get(net.P.id), w = 1.6 * (L ? L.tq : 0);
     for (const s of net.shafts) {
       s.w = s.w === undefined ? w : s.w + (w - s.w) * Math.min(1, dt * 1.5);
@@ -1089,7 +1155,7 @@ export class Conduits {
   }
 
   // ---------------------------------------------------------------------------------------------- capsules
-  _caps(dt) {
+  _caps() {
     if (!this.caps.length && !this.capMesh) return;
     if (!this.capMesh) this._capMake();
     const M = this.capMesh, D = this.hub && this.hub.decks;
@@ -1103,22 +1169,26 @@ export class Conduits {
         if (c.nid) this.inTransit.delete(c.nid);
       }
     }
-    for (const c of this.caps) {
-      const s = capPos(c, this.time, _v0, _v1);
-      const d = deckAtY(c.net.P, _v0.y);
+    for (let ci = 0; ci < this.caps.length; ci++) {
+      const c = this.caps[ci];
+      const s = ease((this.time - c.t0) / c.dur) * c.path.len;
+      _S[0] = s;
+      c.i = pathAtI(c.path, _S, 0, _v0, _v1, c.i);
+      const d = deckAtV(c.net.P, _v0);
       if (D && !D.seenIn(c.net.P, d < 0 ? 0 : d)) continue;
       // the car along the tube
       _q.setFromUnitVectors(_zf, _v1);
       const sc = Math.max(0.3, (TYPE.trachea.r * 0.7) / 0.85);
-      _m.compose(_v0, _q, _s.set(sc, sc, sc));
-      M.car.setMatrixAt(n, _m);
+      _s.x = sc; _s.y = sc; _s.z = sc;
+      composeInto(M.car.instanceMatrix.array, n * 16, _v0, _q, _s);
       // the bulge: a ring of membrane round the tube at the car, swelling as it passes, the ring contracting ahead of it
-      const run = c.net.runs.find((r) => r.type === 'trachea'), R = run ? run.r : TYPE.trachea.r;
+      let R = c.net.trR;
+      if (R === undefined) { R = TYPE.trachea.r; for (let k = 0; k < c.net.runs.length; k++) if (c.net.runs[k].type === 'trachea') { R = c.net.runs[k].r; break; } c.net.trR = R; }
       const sw = 1.18 + 0.06 * Math.sin(this.time * 6 + s * 0.8);
-      _m.compose(_v0, _q, _s.set(R * sw, R * sw, 1.6));
-      M.band.setMatrixAt(n, _m);
-      _col.setRGB(1, 0.72, 0.35);
-      M.band.setColorAt(n, _col);
+      _s.x = R * sw; _s.y = R * sw; _s.z = 1.6;
+      composeInto(M.band.instanceMatrix.array, n * 16, _v0, _q, _s);
+      const bc = M.band.instanceColor.array;
+      bc[n * 3] = 1; bc[n * 3 + 1] = 0.72; bc[n * 3 + 2] = 0.35;
       n++;
     }
     M.car.count = n; M.band.count = n;
@@ -1144,32 +1214,44 @@ export class Conduits {
   // each woman of the moves message on her current leg on the player's deck: a crowd figure walking from its start to its
   // end over its time - along the deck's floor (a path found on the loaded blocks), or straight on a stair - from the
   // server's game clock as the browser keeps it (env.clock); she arrives when the server says and is gone after
-  _walk(dt, p) {
-    const now = this._gameNow();
+  _walk(p) {
+    if (!this.moves.size && !this.walkers.size) return;
+    const has = this._gameNow();
     const D = this.hub && this.hub.decks;
-    const live = new Set();
-    if (now !== null) {
-      for (const [hid, mv] of this.moves) {
-        const P = D && D.plan ? D.plan(hid) : null;
-        for (const e of mv.list) {
-          const lg = e.legs.find((x) => now >= x.t0 && now < x.t1);
+    const live = this._live1;
+    live.clear();
+    if (has) {
+      const now = this._now;
+      for (const mv of this.moves.values()) {
+        const P = D && D.plan ? D.plan(mv.hive) : null;
+        for (let i = 0; i < mv.list.length; i++) {
+          const e = mv.list[i];
+          let lg = null;
+          for (let j = 0; j < e.legs.length; j++) { const x = e.legs[j]; if (now >= x.t0 && now < x.t1) { lg = x; break; } }
           if (!lg) continue;
           live.add(e.nid);
           let w = this.walkers.get(e.nid);
           if (!w) { w = this._walker(e); if (!w) continue; this.walkers.set(e.nid, w); }
           if (w.leg !== lg) { w.leg = lg; w.path = legPath(this.game.world, lg); }
-          this._walkFrame(w, lg, now, dt, P);
+          this._walkFrame(w, lg, P);
         }
       }
     }
-    for (const [nid, w] of this.walkers) if (!live.has(nid)) { this._unwalk(w); this.walkers.delete(nid); }
+    for (const w of this.walkers.values()) if (!live.has(w.nid)) { this._unwalk(w); this.walkers.delete(w.nid); }
     if (this.walkCrowd) this.walkCrowd.flush();
   }
+  // the server's game clock as the browser keeps it, into this._now (false: no clock)
   _gameNow() {
     const env = this.game && this.game.env, c = env && env.clock;
-    if (!c || !fin(c.t)) return null;
-    const at = fin(env.clockAt) ? env.clockAt : null, sc = c.paused ? 0 : num(c.scale, 1);
-    return at === null ? c.t : c.t + Math.max(0, (now() - at) / 1000) * sc;
+    if (!c || !fin(c.t)) return false;
+    // the clock's last word kept against this hall's own time (the frame reads no wall clock: a read makes a number)
+    if (c.t !== this._clkT || env.clockAt !== this._clkAt) {
+      this._clkT = c.t; this._clkAt = env.clockAt;
+      this._clk0 = this.time - (fin(env.clockAt) ? Math.max(0, (now() - env.clockAt) / 1000) : 0);
+    }
+    const sc = c.paused ? 0 : num(c.scale, 1);
+    this._now = c.t + Math.max(0, this.time - this._clk0) * sc;
+    return true;
   }
   _walker(e) {
     if (!this.walkCrowd) {
@@ -1182,25 +1264,32 @@ export class Conduits {
     const F = new Figure(), look = parseLook(e.lk, 'move:' + e.nid);
     F.reset(look, 0);
     this.walkCrowd.setLook(b, look, false, 0);
-    return { b, F, hold: { k: 'wheel', m: 'walk', sg: 0, sa: 0, ey: NaN, at: null, f: 0, s: 0, sp: 1.1, kick: null, ka: -1 }, leg: null, path: null, nid: e.nid };
+    return { b, F, hold: { k: 'wheel', m: 'walk', sg: 0, sa: 0, ey: NaN, at: null, f: 0, s: 0, sp: 1.1, kick: null, ka: -1 }, leg: null, path: null, nid: e.nid, lt: 0, sky: 0.2, blk: 0.6 };
   }
   _unwalk(w) { if (this.walkCrowd && w.b >= 0) this.walkCrowd.release(w.b); w.b = -1; }
-  _walkFrame(w, lg, now, dt, P) {
-    const path = w.path, D = this.hub && this.hub.decks;
-    const u = (now - lg.t0) / Math.max(1e-3, lg.t1 - lg.t0), s = c01(u) * path.len;
-    pathAt(path, s, _v0, _v1);
-    const hidden = D && D.hides ? D.hides(_v0.x, _v0.y, _v0.z) : false;
+  _walkFrame(w, lg, P) {
+    const path = w.path, D = this.hub && this.hub.decks, dt = this._dt;
+    const u = (this._now - lg.t0) / Math.max(1e-3, lg.t1 - lg.t0);
+    _S[0] = c01(u) * path.len;
+    pathAtI(path, _S, 0, _v0, _v1, 0);
+    const hidden = D && D.hidesV ? D.hidesV(_v0) : false;
     const F = w.F;
     w.hold.sp = Math.min(2.4, Math.max(0.3, path.len / Math.max(0.5, lg.t1 - lg.t0)));
-    F.world.makeRotationY(Math.atan2(-_v1.x, -_v1.z));
-    F.world.setPosition(_v0.x, _v0.y, _v0.z);
+    // (her matrix written outright: turned to face along the path, standing at its point)
+    const yaw = Math.atan2(-_v1.x, -_v1.z), cy = Math.cos(yaw), sy = Math.sin(yaw), e = F.world.elements;
+    e[0] = cy; e[1] = 0; e[2] = -sy; e[3] = 0; e[4] = 0; e[5] = 1; e[6] = 0; e[7] = 0;
+    e[8] = sy; e[9] = 0; e[10] = cy; e[11] = 0; e[12] = _v0.x; e[13] = _v0.y; e[14] = _v0.z; e[15] = 1;
     F.stepDt = dt;
     F.poseStep(w.hold);
     // on a deck the camera does not see: her figure let go (drawn by nobody); seen again: a figure taken again
     if (hidden) { if (w.b >= 0) { this.walkCrowd.release(w.b); w.b = -1; } return; }
     if (w.b < 0) { w.b = this.walkCrowd.alloc(); if (w.b < 0) return; this.walkCrowd.setLook(w.b, F.look, false, 0); }
-    const L = this.game.world && this.game.world.lightAt ? this.game.world.lightAt(_v0.x, _v0.y + 1, _v0.z) : null;
-    F.sky = L ? c01(L[0] / 15) : 0.2; F.blk = L ? c01(L[1] / 15) : 0.6;
+    w.lt -= dt;
+    if (w.lt <= 0) {                                       // (the light she walks in, read 4 times a second)
+      const L = this.game.world && this.game.world.lightAt ? this.game.world.lightAt(_v0.x, _v0.y + 1, _v0.z) : null;
+      w.sky = L ? c01(L[0] / 15) : 0.2; w.blk = L ? c01(L[1] / 15) : 0.6; w.lt = 0.25;
+    }
+    F.sky = w.sky; F.blk = w.blk;
     this.walkCrowd.setLight(w.b, F);
     this.walkCrowd.setBody(w.b, F);
   }

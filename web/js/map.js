@@ -752,11 +752,21 @@ export class MapWindow {
         g.beginPath(); g.arc(cx, cy, Math.max(2, rr), 0, Math.PI * 2); g.stroke();
         continue;
       }
+      if (e.kind === 'mezzanine') continue;            // (a catwalk over a hall: drawn over the halls, below)
       g.fillStyle = e.kind === 'quarters' ? 'rgba(46,40,26,0.95)' : e.kind === 'landing' ? 'rgba(20,52,34,0.95)' : 'rgba(16,44,28,0.95)';
       g.fillRect(x, y, ww, hh2);
       g.strokeStyle = e.kind === 'hall' ? 'rgba(93,255,138,0.75)' : 'rgba(93,255,138,0.4)'; g.lineWidth = 1;
       g.strokeRect(x + 0.5, y + 0.5, ww - 1, hh2 - 1);
     }
+    // the catwalks: a dashed outline over the hall they run above
+    g.strokeStyle = 'rgba(160,255,190,0.55)'; g.lineWidth = 1; g.setLineDash([3, 3]);
+    for (const e of L.halls) {
+      if (e.kind !== 'mezzanine') continue;
+      const [x, y, ww, hh2] = R(e.r);
+      g.fillStyle = 'rgba(40,90,60,0.35)'; g.fillRect(x, y, ww, hh2);
+      g.strokeRect(x + 0.5, y + 0.5, ww - 1, hh2 - 1);
+    }
+    g.setLineDash([]);
     // the stair runs: hatched, the deck each leads to written beside it
     for (const st of L.stairs) {
       const [x, y, ww, hh2] = R(st.r);
@@ -790,10 +800,18 @@ export class MapWindow {
     }
     // the halls' names, close up (the big ones first; none that would run off its hall)
     if (sc >= 1.1) {
+      const taken = [];                                   // (the names drawn so far: none drawn over another)
+      g.font = '11px Georgia, serif';
       for (const e of L.halls) {
         const [x, y, ww, hh2] = R(e.r);
         if (e.kind === 'throat' || ww < 48 || hh2 < 14) continue;
-        drawLabel(g, e.name.replace(/^The /, ''), x + ww / 2, y + hh2 / 2 + 4, { font: '11px Georgia, serif', color: '#b9f5cc' });
+        const name = e.name.replace(/^The /, '');
+        const mt = g.measureText ? g.measureText(name) : null, tw = (mt && mt.width) || name.length * 6;
+        const cx = x + ww / 2, cy = y + hh2 / 2 + (e.kind === 'mezzanine' ? 16 : 4);
+        const box = [cx - tw / 2 - 3, cy - 11, cx + tw / 2 + 3, cy + 3];
+        if (taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) continue;
+        taken.push(box);
+        drawLabel(g, name, cx, cy, { font: e.kind === 'mezzanine' ? 'italic 10px Georgia, serif' : '11px Georgia, serif', color: '#b9f5cc' });
       }
     }
     drawLabel(g, DECK_NAMES[deck] + ' - deck ' + deck, (x0 + x1) / 2, z0 - 8, { font: 'bold 12px Georgia, serif', color: '#c4ffd6' });

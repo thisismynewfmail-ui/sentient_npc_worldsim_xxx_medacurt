@@ -29,6 +29,7 @@ const DECK_HYST = 2.5;        // the camera keeps its deck while within this of 
 const SURF_BAND = 2;          // the camera is on the surface from this below the surface's height up
 
 const fin = (v) => typeof v === 'number' && v - v === 0;
+const _hv = { x: 0.5, y: 0.5, z: 0.5 };          // (hides' point, handed on to hidesV)
 const num = (v, d) => (fin(v) ? v : d);
 const str = (v, n = 64) => (typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' && fin(v) ? String(v) : '');
 const deckN = (v) => (fin(v) && v >= 0 && v <= 3 && Math.floor(v) === v ? v : -1);
@@ -344,13 +345,34 @@ export class Decks {
   // and not in a well it sees (or, in a hive the camera is not in, below its surface)
   hides(x, y, z) {
     if (this.free || !fin(x) || !fin(y) || !fin(z)) return false;
-    const P = this.planAt(x, z, 1);
+    _hv.x = x; _hv.y = y; _hv.z = z;
+    return this.hidesV(_hv);
+  }
+  // the same for a point's object {x, y, z} (a frame's way: no number handed to the call)
+  hidesV(v) {
+    if (!v) return false;
+    const x = v.x, y = v.y, z = v.z;                    // (no default through a ?: - that boxes the number)
+    if (this.free || !fin(x) || !fin(y) || !fin(z)) return false;
+    // (the plan, the deck and the wells worked out here: a frame's call hands on no number)
+    const L = this.list;
+    let P = null, bd = Infinity;
+    for (let i = 0; i < L.length; i++) {
+      const e = L[i].ext;
+      if (x < e[0] - 1 || x > e[2] + 2 || z < e[1] - 1 || z > e[3] + 2) continue;
+      const mx = (e[0] + e[2]) / 2 - x, mz = (e[1] + e[3]) / 2 - z, dd = mx * mx + mz * mz;
+      if (dd < bd) { bd = dd; P = L[i]; }
+    }
     if (!P) return false;
-    const by = y + 0.9, d = deckAtY(P, by);
+    const by = y + 0.9, Dk = P.decks;
+    let d = 0;
+    if (by < P.bound[0]) { d = Dk.length ? Dk[Dk.length - 1].id : 0; for (let i = 0; i < Dk.length; i++) if (by >= P.bound[Dk[i].id]) { d = Dk[i].id; break; } }
     if (P !== this.cur) return d !== 0;
     if (this.see[d] === 1) return false;
     const W = P.wells;
-    for (let i = 0; i < W.length; i++) if (W[i].seen === true && inBox(W[i].box, x, by, z, 0.5, 0.5)) return false;
+    for (let i = 0; i < W.length; i++) {
+      const b = W[i].box;
+      if (W[i].seen === true && x >= b[0] - 0.5 && x <= b[3] + 1.5 && z >= b[2] - 0.5 && z <= b[5] + 1.5 && by >= b[1] - 0.5 && by <= b[4] + 1.5) return false;
+    }
     return true;
   }
   visibleAt(x, y, z) { return !this.hides(x, y, z); }
