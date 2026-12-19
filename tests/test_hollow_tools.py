@@ -150,7 +150,9 @@ def main():
         # the Python they spawn: PYTHONDONTWRITEBYTECODE=1 python3 -B, never -I
         for t in TOOLS:
             src = open(os.path.join(ROOT, "tools", t + ".mjs"), encoding="utf-8").read()
-            calls = re.findall(r"spawn(?:Sync)?\(\s*'python3'\s*,\s*\[([^\]]*)\]\s*,\s*\{([^\n]*)", src)
+            # (each call's argument list, and its options object - read over the next lines, up to 400 characters)
+            calls = [(m.group(1), src[m.end():m.end() + 400])
+                     for m in re.finditer(r"spawn(?:Sync)?\(\s*'python3'\s*,\s*\[([^\]]*)\]", src)]
             ok = bool(calls) and all(a.strip().startswith("'-B'") and "PYTHONDONTWRITEBYTECODE: '1'" in o and "'-I'" not in a
                                      for a, o in calls)
             check(ok, "%s spawns Python as PYTHONDONTWRITEBYTECODE=1 python3 -B, never -I (%d call(s))" % (t, len(calls)))
