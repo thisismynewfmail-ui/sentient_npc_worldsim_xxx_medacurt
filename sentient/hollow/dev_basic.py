@@ -1,10 +1,38 @@
 """The fourteen device kinds' bones: what each is called, how many it holds, where it holds a body and how (docs/hollow.md,
 "hold.k kinds and poses").  The procedures - what each does to the body held in it and what it makes - are in the
 dev_<kind>.py modules, which subclass these and register over them (devices.load_kinds imports this module first).
+
+What a kind is - its label, noun and describe, its pose and slots, where it touches her, how she is freed, its power,
+whether it feeds her, freezes her or mends her, its verbs - is declared once, in its KindSpec row
+(sentient/hollow/kspec/<kind>.py, validated by kindspec.py: economy_minds.md 4.1).  from_spec copies the row onto the
+bones class, so the class attributes are a cache of the row and nothing here repeats a value; what stays here is where
+each kind holds a body (body_at).  tests/test_hollow_registry.py (R-2) proves every registered kind - the bones and the
+dev_<kind>.py classes over them - agrees with its row.
 """
+import copy
 import math
 
+from . import kindspec as KS
 from .devices import Kind, register, yaw_of, DIRS
+
+# the class attributes a row gives (economy_minds.md 4.1's list, with passage and harsh): the row's own field ...
+ROW_ATTRS = ("label", "noun", "describe", "pose", "slots", "free_label", "free_s", "draw", "holds", "capacity",
+             "recovery", "verbs", "needs_power", "med_drift", "passage", "harsh")
+# ... and its body's (a kind that holds nobody has no body: those keep the class's own - a fixture is fed nothing)
+BODY_ATTRS = ("touches", "warmth", "exertion", "fed", "stasis", "conscious_floor")
+
+
+def from_spec(cls):
+    """Class decorator: the kind's attributes copied from its KindSpec row (kindspec.spec(cls.kind): a KeyError for a
+    kind without one - never silently the defaults).  Copies, so a class attribute changed later never moves the row."""
+    row = KS.spec(cls.kind)
+    for a in ROW_ATTRS:
+        setattr(cls, a, copy.deepcopy(row[a]))
+    body = row["body"]
+    if body is not None:
+        for a in BODY_ATTRS:
+            setattr(cls, a, copy.deepcopy(body[a]))
+    return cls
 
 
 def _c(dev):
@@ -20,19 +48,11 @@ def _h(n):
 
 
 @register
+@from_spec
 class Berth(Kind):
+    """The Transport Rack's stasis berth: the hive's store, her clock stopped (stasis); the vital floor's second place
+    for a failing woman (its recovery row)."""
     kind = "berth"
-    label = "Transport Rack - stasis berth"
-    noun = "the stasis pod"
-    describe = "A coffin pod of ribbed resin under a fogged green lid: the hive's store. Nothing in it ages, heals or wears."
-    pose = "berth"
-    touches = (("l_forearm", "pressure", 0.3), ("r_forearm", "pressure", 0.3), ("l_shin", "pressure", 0.25),
-               ("r_shin", "pressure", 0.25), ("head", "pressure", 0.2))     # resin bands, the breathing mask
-    free_label = "Open the pod"
-    free_s = 3.0
-    stasis = True
-    recovery = True                     # (the vital floor's second place for a failing woman: her clock stops here)
-    draw = 0.01
 
     def body_at(self, dev, slot, n=None):
         cx, ay, cz = _c(dev)
@@ -43,49 +63,24 @@ class Berth(Kind):
 
 
 @register
+@from_spec
 class Frame(Kind):
+    """The Harvest Frame: upright, held on the anchor's centre (Kind.body_at)."""
     kind = "frame"
-    label = "Harvest Frame"
-    noun = "the harvest frame"
-    describe = "An upright ribcage of black chitin; two barbed lines draw plasma up into the Lumen Gland, where it sets into gems."
-    pose = "frame"
-    touches = (("l_forearm", "pain", 0.35), ("r_forearm", "pain", 0.35), ("l_hand", "pressure", 0.4), ("r_hand", "pressure", 0.4),
-               ("back", "pressure", 0.3), ("l_foot", "pressure", 0.3), ("r_foot", "pressure", 0.3))   # barbs, cuffs, the rest
-    free_label = "Unclamp her"
-    free_s = 2.5
-    draw = 0.02
 
 
 @register
+@from_spec
 class Cocoon(Kind):
+    """The Lithic Cocoon: upright in its shell (Kind.body_at); it holds without power (its row's needs_power)."""
     kind = "cocoon"
-    label = "Lithic Cocoon"
-    noun = "the cocoon"
-    describe = "A shell of amber resin rooted by tendrils; it leaches minerals from her bones and grows geodes on its skin."
-    pose = "cocoon"
-    touches = (("back", "pressure", 0.5), ("l_upper_arm", "pressure", 0.4), ("r_upper_arm", "pressure", 0.4),
-               ("l_thigh", "pressure", 0.4), ("r_thigh", "pressure", 0.4), ("neck", "pressure", 0.35), ("abdomen", "cold", 0.3))
-    free_label = "Cut her out"
-    free_s = 8.0
-    draw = 0.005
-    needs_power = False
-    warmth = 1.2
 
 
 @register
+@from_spec
 class Loom(Kind):
+    """The Labor Loom: a crowned worker seated at its bench."""
     kind = "loom"
-    label = "Labor Loom"
-    noun = "the labour loom"
-    describe = "A bench of fused bone; graft sleeves of tendrils move a crowned worker's hands to make the hive's parts."
-    pose = "loom"
-    touches = (("l_forearm", "grab", 0.45), ("r_forearm", "grab", 0.45), ("l_hand", "grab", 0.5), ("r_hand", "grab", 0.5),
-               ("neck", "pain", 0.25))                                    # the graft sleeves; the crown's cables at the nape
-    free_label = "Draw her arms free"
-    free_s = 3.0
-    fed = False
-    draw = 0.005
-    exertion = 0.3
 
     def body_at(self, dev, slot, n=None):
         cx, ay, cz = _c(dev)
@@ -93,18 +88,10 @@ class Loom(Kind):
 
 
 @register
+@from_spec
 class Memory(Kind):
+    """The Memory Loom: reclined in its chair, the halo's filaments resting on her hair (nothing pierces her)."""
     kind = "memory"
-    label = "Memory Loom"
-    noun = "the memory loom"
-    describe = ("A reclined chair of bone under a halo of fine contact filaments resting on her hair: it reads out what she knows"
-                " - her town, her roads, her people.")
-    pose = "memory"
-    # the halo's filaments resting on her hair (nothing pierces her: no needle, no pain), her arms along the chair's rests
-    touches = (("head", "pressure", 0.1), ("l_forearm", "pressure", 0.1), ("r_forearm", "pressure", 0.1))
-    free_label = "Lift the halo"
-    free_s = 2.0
-    draw = 0.03
 
     def body_at(self, dev, slot, n=None):
         cx, ay, cz = _c(dev)
@@ -112,17 +99,11 @@ class Memory(Kind):
 
 
 @register
+@from_spec
 class Cradle(Kind):
+    """The Hush Cradle: the hive's recovery station, the vital floor's first place for a failing woman (its recovery
+    row); it hangs below its anchor."""
     kind = "cradle"
-    label = "Hush Cradle"
-    noun = "the hush cradle"
-    describe = "A membrane chrysalis hanging on fleshy cords; its sweet vapour sedates, and the drained and the hurt recover in it."
-    pose = "cradle"
-    touches = (("back", "pressure", 0.2), ("l_upper_arm", "cold", 0.2), ("l_thigh", "pressure", 0.2))   # the wet membrane
-    free_label = "Cut her down"
-    free_s = 3.0
-    recovery = True                     # (the hive's recovery station: the vital floor's first place for a failing woman)
-    draw = 0.005
 
     def body_at(self, dev, slot, n=None):
         cx, ay, cz = _c(dev)
@@ -130,30 +111,17 @@ class Cradle(Kind):
 
 
 @register
+@from_spec
 class Organ(Kind):
+    """The Choir Organ's alcove: upright against its plate (Kind.body_at)."""
     kind = "organ"
-    label = "Choir Organ - alcove"
-    noun = "the choir organ"
-    describe = "An alcove fused to pipes of bone; a resonator at her throat makes her hum, and her voice carries the hive's will."
-    pose = "organ"
-    touches = (("back", "pressure", 0.5), ("neck", "pressure", 0.45), ("neck", "pain", 0.3))   # the plate, the resonator sac
-    free_label = "Unfasten her"
-    free_s = 4.0
 
 
 @register
+@from_spec
 class Dynamo(Kind):
+    """The Lumen Dynamo: three crowned walkers turning the wheel, on the blueprint's walker cells under the axle."""
     kind = "dynamo"
-    label = "Lumen Dynamo"
-    noun = "the dynamo wheel"
-    describe = "A great wheel of ribs and membrane; crowned walkers turn it step after step, and its coil powers the hive."
-    pose = "wheel"
-    touches = (("l_foot", "pain", 0.35), ("r_foot", "pain", 0.35), ("l_shin", "pressure", 0.3), ("r_shin", "pressure", 0.3))
-    slots = 3
-    free_label = "Step her off the wheel"
-    free_s = 2.0
-    fed = False
-    exertion = 0.55
 
     def body_at(self, dev, slot, n=None):
         f = int(dev.get("f", 0)) & 3
@@ -168,75 +136,49 @@ class Dynamo(Kind):
 
 
 @register
+@from_spec
 class Maw(Kind):
+    """The Sorting Maw: a way through (its row's passage), at her hands only and lightly - her pockets emptied into its
+    tray, the band closed round her left wrist (Kind.body_at: standing in the arch)."""
     kind = "maw"
-    label = "Sorting Maw"
-    noun = "the sorting maw"
-    describe = ("An arch of fused ribs like a jaw: what is in her pockets goes into its tray, a pale light scans her, and a band of"
-                " black chitin closes round her left wrist - the hive's tally of her.")
-    pose = "maw"
-    # at her hands only, and lightly: her pockets emptied into the tray, the band closed round her left wrist (painless)
-    touches = (("l_hand", "pressure", 0.2), ("r_hand", "pressure", 0.15))
-    capacity = False
-    passage = True                      # (a way through, not a place to work: a failing body is let through - its ease)
-    free_label = "Pull her out"
-    free_s = 1.5
-    draw = 0.01
 
 
 @register
+@from_spec
 class Echo(Kind):
+    """The Echo Cistern: seated upright on a low bone seat under the bell, the plate at the side of her jaw - never the
+    throat, nothing at the mouth (Kind.body_at)."""
     kind = "echo"
-    label = "Echo Cistern"
-    noun = "the echo cistern"
-    describe = ("A bell of dark glass over a woman seated upright on a low bone seat; a resonator plate rests at the side of her"
-                " jaw: it makes her speak, and keeps her voice.")
-    pose = "echo"
-    touches = (("head", "pressure", 0.1),)      # the resonator plate at the side of her jaw - never the throat, nothing at the mouth
-    free_label = "Lift the bell"
-    free_s = 2.5
-    draw = 0.01
 
 
 class _Fixture(Kind):
+    """A kind that holds nobody (its row: holds False, no slots, no body): fed nothing, and its panel offers nothing."""
     holds = False
     capacity = False
     slots = 0
     fed = False
-    verbs = {}                          # (it holds nobody: its panel offers nothing)
+    verbs = {}
 
 
 @register
+@from_spec
 class Vine(_Fixture):
     kind = "vine"
-    label = "Nutrient Vine"
-    noun = "the nutrient vine"
-    describe = "A glistening vine weeping grey-green gel over a chitin basin: what the hive's captives eat."
-    pose = "vine"
 
 
 @register
+@from_spec
 class SkinVat(_Fixture):
     kind = "skinvat"
-    label = "Skin Vat"
-    noun = "the skin vat"
-    describe = "A vat of cloudy fluid where a human face is grown for a Mask."
-    pose = "skinvat"
 
 
 @register
+@from_spec
 class Rest(_Fixture):
     kind = "rest"
-    label = "Rest Niche"
-    noun = "the rest niche"
-    describe = "A ribbed niche where one of the Hollow stands still and mends."
-    pose = "rest"
 
 
 @register
+@from_spec
 class Nexus(_Fixture):
     kind = "nexus"
-    label = "The Cantor's Dais"
-    noun = "the dais"
-    describe = "A ring of glyphs that glow when the Cantor speaks for the hive."
-    pose = "nexus"

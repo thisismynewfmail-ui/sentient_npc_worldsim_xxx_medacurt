@@ -29,5 +29,13 @@ for id in $ids; do
     [ "$(stat -c %s "$f")" -le 400000 ] && cp "$f" "$K/runs/$id/"
   done
 done
+# the latest pause's record and relaunch arguments, and the launch notes of the next packages
+if [ -d "$F/runs/PAUSE2" ]; then
+  cp "$F/runs/PAUSE2/README.md" "$K/PAUSE2.md"
+  mkdir -p "$K/pause2"; cp "$F/runs/PAUSE2/"*.json "$K/pause2/" 2>/dev/null || true
+fi
+if [ -d "$F/runs/launch" ]; then
+  mkdir -p "$K/kit/launch"; cp "$F/runs/launch/"*.py "$F/runs/launch/"*.json "$K/kit/launch/" 2>/dev/null || true
+fi
 find "$K" -name '*.pyc' -delete; find "$K" -name __pycache__ -type d -empty -delete
 echo "kit synced into $K: $(find "$K" -type f | wc -l) files, $(du -sh "$K" | cut -f1); packages: $ids"

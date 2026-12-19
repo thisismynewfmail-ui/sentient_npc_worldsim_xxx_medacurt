@@ -6,7 +6,10 @@ needs, never from a script:
 1. stock - who is drained, broken, hoarse or spent is rotated to a Hush Cradle; who has rested goes where the doctrine
    wants stock; the pens are emptied into free stations; the unread are sent to the Memory Loom, a voice is taken for the
    lures.  An order for someone in the world is left for a Keeper (hive["orders"], carried out live by alien_mind.py); an
-   order for someone out of the world is carried out at once (nobody is there to see it).
+   order for someone out of the world is carried out at once (nobody is there to see it).  Which kinds these are, and
+   when she is moved, is the KindSpec registry's (kindspec.py: each kind's v1 exit rules, the recovery kinds, the
+   doctrine's wants, the stores, the staffed kinds and their gates - economy_minds.md 4.5); the decisions are v1's,
+   unchanged (tests/test_hollow_registry.py R-11 runs them against a frozen copy of the v1 code).
 2. missions - with no town known, Seekers go out (they find whatever town comes into their sight first: usually the
    nearest, not always); with towns known and room in the hive, a ship (night, enough reach, a Pilot), a Reaper's raid
    (night) or a Mask's lure (any evening, a quiet town); never more than the hive can spare.
@@ -23,7 +26,8 @@ from ..core import errors
 from ..core.rng import clamp, hash64
 from ..life.memory import GAME_HOUR, GAME_DAY
 from . import target_ok, is_hollow
-from .devices import KINDS, RECOVERY, failing
+from . import kindspec as KS
+from .devices import KINDS, failing
 
 SEEK_SPEED = 1.1           # blocks per clock second over the land (a Seeker's lope, stopping often to look and listen)
 SEEK_FAR = 520.0           # ... and never farther out than this from its hive on one trip
@@ -117,10 +121,11 @@ def _order(H, hive, nid, to_dev, why):
     """Move someone to a device: at once if she is out of the world, else an order for a Keeper."""
     mgr = H.s.npcs
     n = mgr.active.get(nid)
-    if n is not None and n.d.get("crown") and not n.d.get("ahold") and to_dev["kind"] in ("loom", "dynamo", "vine"):
+    feeders = KS.kinds_with_hook("serve")         # (the Nutrient Vine: the crown walks her to eat there)
+    if n is not None and n.d.get("crown") and not n.d.get("ahold") and to_dev["kind"] in KS.CROWNED + feeders:
         try:
             from . import holds as HOLDS
-            HOLDS.crown_task(H, n, {"k": "vine" if to_dev["kind"] == "vine" else "device", "dev": to_dev["id"]})
+            HOLDS.crown_task(H, n, {"k": "vine" if to_dev["kind"] in feeders else "device", "dev": to_dev["id"]})
             return                                  # (the crown walks her there itself)
         except Exception:
             errors.report("the Cantor: a crowned worker's task", who=nid)
@@ -150,8 +155,10 @@ def ask(H, hive, dev, nid, why="failing"):
     else a free berth - by an order for a Keeper (she is in the world), in place of any other order for her.  Asked again
     every 30 clock s while it lasts: an order already given for it stands (only its time is renewed) while its place is
     still there to take her or a Keeper is already bringing her - never dropped from under a Keeper on its way, never
-    sent somewhere else.  False when no place is free: the Cantor's own decisions keep trying (_stock: "failing")."""
-    if dev.get("kind") in RECOVERY:
+    sent somewhere else.  False when no place is free: the Cantor's own decisions keep trying (_stock: "failing").
+    The recovery kinds are the registry's (kindspec.recovery_for: v1 the Hush Cradle, then the berth)."""
+    rec = KS.recovery_for(None, 1)
+    if dev.get("kind") in rec:
         return False
     orders = hive.setdefault("orders", [])
     mine = [o for o in orders if isinstance(o, dict) and o.get("id") == nid]
@@ -159,12 +166,12 @@ def ask(H, hive, dev, nid, why="failing"):
         if o.get("why") != why:
             continue
         hv, d2 = H.devices.get(str(o.get("to") or ""))
-        usable = d2 is not None and d2["kind"] in RECOVERY and not d2.get("broken") and d2.get("on", True)
+        usable = d2 is not None and d2["kind"] in rec and not d2.get("broken") and d2.get("on", True)
         claimed = bool(o.get("by")) and H.now() - float(o.get("bt", 0.0) or 0.0) < 90.0
         if usable and (claimed or H.devices.free_slot(d2) is not None):
             o["t"] = round(H.now(), 1)
             return True
-    dest = _free_dev(H, hive, [k for k in RECOVERY if k != dev.get("kind")], avoid=dev.get("id"))
+    dest = _free_dev(H, hive, [k for k in rec if k != dev.get("kind")], avoid=dev.get("id"))
     if dest is None:
         return False
     hive["orders"] = [o for o in orders if not (isinstance(o, dict) and o.get("id") == nid)]
@@ -172,13 +179,46 @@ def ask(H, hive, dev, nid, why="failing"):
     return True
 
 
-DOCTRINE_WANTS = {
-    "harvest": ("frame", "cocoon", "frame", "organ", "memory", "loom", "berth"),
-    "labor": ("loom", "dynamo", "frame", "organ", "memory", "berth"),
-    "archive": ("memory", "echo", "frame", "organ", "berth"),
-    "transport": ("berth", "frame", "organ", "memory", "loom"),
-    "choir": ("organ", "frame", "memory", "cradle", "berth"),
-}
+def _num(v, d=0.0):
+    """A finite number, else d (a junk med field reads as its default, as the registry's rules read it)."""
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return d
+    return v if math.isfinite(v) else d
+
+
+def _wants(hive):
+    """Where the hive wants its rested stock (kindspec.doctrine_wants, v1: the doctrine's kinds, a kind twice tried
+    twice), else the store (kindspec.store_kinds: the berth) - v1's DOCTRINE_WANTS.get(doctrine, ("berth",))."""
+    return KS.resolve_to(("@wants",) + KS.store_kinds(1), hive.get("doctrine"), 1)
+
+
+def exit_of(H, kind, nid, sm, n, med, ah, doctrine, rng, now=None):
+    """Where the Cantor moves one occupant of a `kind` device, and why: (to_kinds, why), or (None, None) - her body
+    failing first (the framework's: to recovery, never to more work; the berth only stops her clock, a Hush Cradle
+    mends her; in a recovery kind that mends, she stays until clear), then the kind's v1 exit rules in order (the
+    registry's: kindspec.exit_rules(kind, gen=1) - the drained, the leached, the voiceless, the spent, the rested, the
+    read, a voice kept, the store's draw, which rolls rng exactly as v1 did).  sm: her index mirror; n: her NPC in the
+    world, else None; med: her med (the record's in the world, the index's out of it); ah: her hold."""
+    rec = KS.recovery_for(None, 1)
+    fail = failing(H, nid)                       # (the vital floor's: in the world her body, out of it its flag)
+    if (ah.get("ease") or fail) and kind not in rec:
+        return rec, "failing"                    # (her body is failing: to recovery, never to more work)
+    if fail:
+        better = rec[:rec.index(kind)] if kind in rec else ()
+        # (a berth only stops her clock: a Hush Cradle mends her; in a cradle, mending: not rested, not moved, until clear)
+        return (better, "failing") if better else (None, None)
+    if kind not in KS.SPECS:
+        return None, None                        # (a kind without a row - a test's own: nobody is moved out of it)
+    ctx = {"med": med, "idx": sm.get("taken") or {}, "rng": rng, "now": now,
+           # (read - by the index, or by her record while she is in the world: the Memory Loom's exit)
+           "taken": (n.d.get("taken") or {}) if n is not None else None,
+           "ah": ah}
+    for rule, to, why in KS.exit_rules(kind, 1):
+        if KS.compile_rule(rule)(ctx):
+            return KS.resolve_to(to, doctrine, 1), why
+    return None, None
 
 
 def _orders(H, hive, now):
@@ -212,7 +252,8 @@ def _orders(H, hive, now):
 def _stock(H, hive, now, rng):
     mgr = H.s.npcs
     _orders(H, hive, now)
-    # who is where
+    # who is where: each occupant against her kind's exits (the registry's v1 rules, her failing body first)
+    doctrine = hive.get("doctrine")
     for dev in list((hive.get("devices") or {}).values()):
         kind = dev["kind"]
         for slot, nid in H.devices.occupants(dev):
@@ -220,38 +261,7 @@ def _stock(H, hive, now, rng):
             n = mgr.active.get(nid)
             med = (n.d.get("med") if n is not None else sm.get("med")) or {}
             ah = (n.d.get("ahold") if n is not None else None) or {}
-            since = float(ah.get("t", now)) if ah else float((sm.get("taken") or {}).get("t0", now) or now)
-            to = None
-            why = None
-            fail = failing(H, nid)                       # (the vital floor's: in the world her body, out of it its flag)
-            if (ah.get("ease") or fail) and kind not in RECOVERY:
-                to, why = RECOVERY, "failing"            # (her body is failing: to recovery, never to more work)
-            elif fail and kind == "berth":
-                to, why = ("cradle",), "failing"         # (the berth only stops her clock: a Hush Cradle mends her)
-            elif fail:
-                pass                                     # (in a cradle, mending: not rested, not moved, until clear)
-            elif kind == "frame" and med.get("plasma", 0.0) >= 0.55:
-                to, why = ("cradle", "berth"), "drained"
-            elif kind == "cocoon" and med.get("bone", 1.0) <= 0.72:
-                to, why = ("cradle", "berth"), "leached"
-            elif kind == "organ" and med.get("hoarse", 0.0) >= 0.85:
-                to, why = ("cradle", "berth"), "voiceless"
-            elif kind in ("loom", "dynamo") and med.get("strain", 0.0) >= 0.85:
-                to, why = ("cradle", "berth"), "spent"
-            elif kind == "cradle" and med.get("plasma", 0.0) < 0.12 and med.get("bone", 1.0) > 0.85 and med.get("strain", 0.0) < 0.2 \
-                    and med.get("hoarse", 0.0) < 0.3 and med.get("hush", 0.0) >= 0.35:
-                to, why = DOCTRINE_WANTS.get(hive.get("doctrine"), ("berth",)), "rested"
-            elif kind == "memory" and ((sm.get("taken") or {}).get("read")
-                                       or (n is not None and (n.d.get("taken") or {}).get("read"))):
-                # (read - by the index, or by her record while she is in the world: only out of the Memory Loom, never
-                #  out of whatever other device a read woman happens to be in)
-                to, why = DOCTRINE_WANTS.get(hive.get("doctrine"), ("berth",)), "read"
-            elif kind == "echo" and med.get("voice"):
-                to, why = DOCTRINE_WANTS.get(hive.get("doctrine"), ("berth",)), "voice kept"
-            elif kind == "berth" and rng.random() < 0.15:
-                # the racks are the store: now and then someone is taken out for work, the unread first
-                read = (sm.get("taken") or {}).get("read")
-                to, why = (("memory",) if not read else DOCTRINE_WANTS.get(hive.get("doctrine"), ("frame",))), "needed"
+            to, why = exit_of(H, kind, nid, sm, n, med, ah, doctrine, rng, now)
             if to:
                 dest = _free_dev(H, hive, [k for k in to if k != kind] or to, avoid=dev["id"])
                 if dest is not None:
@@ -265,21 +275,18 @@ def _stock(H, hive, now, rng):
                 continue
             if nid in mgr.active or rng.random() > 0.3:
                 continue
-            # (failing - the floor's flag: only to a Hush Cradle, never to a station)
-            dest = _free_dev(H, hive, ("cradle",) if failing(H, nid) else DOCTRINE_WANTS.get(hive.get("doctrine"), ("berth",)))
+            # (failing - the floor's flag: only to a recovery kind that mends her - a Hush Cradle -, never to a station)
+            dest = _free_dev(H, hive, KS.mend_kinds(1) if failing(H, nid) else _wants(hive))
             if dest is not None and H.devices.put_record(nid, dest["id"], None, by=hive.get("cantor"), how="keeper") is None:
                 pen["occ"].remove(nid)
 
 
 def _staff(H, hive, now, rng):
     """The wheel must turn: while the hive needs power, every empty walker slot of a dynamo is filled with a rested woman
-    (from a berth, a cradle she has recovered in, or a pen); a labour hive keeps its looms worked the same way."""
-    mgr = H.s.npcs
-    want = []
-    if hive.get("power", 1.0) < 0.95 or hive.get("lumen", 0) < 8:
-        want.append("dynamo")
-    if hive.get("doctrine") == "labor" or rng.random() < 0.25:
-        want.append("loom")
+    (from a berth, a cradle she has recovered in, or a pen); a labour hive keeps its looms worked the same way.  The
+    kinds and when each is staffed: the registry's (kindspec.staff_v1 - the wheel while power or lumen is short, the
+    looms in a labour hive or on a roll, drawn as v1 drew it)."""
+    want = KS.staff_v1(hive, rng)
     for kind in want:
         for dev in H.devices.devices_of(hive, kind):
             if dev.get("broken") or (dev.get("st") or {}).get("jam"):
@@ -295,22 +302,25 @@ def _staff(H, hive, now, rng):
 
 def _rested(H, hive):
     """A woman fit to work: out of the world (the world's are moved by Keepers), in a berth, a recovered cradle or a pen,
-    not drained, not spent, not failing (the vital floor's flag)."""
+    not drained, not spent, not failing (the vital floor's flag).  Where she is looked for, best first, and her limits
+    are the registry's (kindspec.staff_sources - the stores, then the menders; kindspec.rested(med, ("staff",)) - the
+    staffed kinds' entry gates)."""
     mgr = H.s.npcs
+    src = KS.staff_sources(1)
     best = None
     for dev in (hive.get("devices") or {}).values():
-        if dev["kind"] not in ("berth", "cradle"):
+        if dev["kind"] not in src:
             continue
         for slot, nid in H.devices.occupants(dev):
             if nid in mgr.active:
                 continue
             sm = mgr.index.get(nid) or {}
             med = sm.get("med") or {}
-            if med.get("plasma", 0.0) > 0.25 or med.get("strain", 0.0) > 0.3 or med.get("bone", 1.0) < 0.8:
-                continue
+            if not KS.rested(med, ("staff",)):
+                continue                            # (drained, spent or leached)
             if sm.get("failing"):
                 continue                            # (the vital floor's flag: not fit for work until she is clear)
-            score = (0 if dev["kind"] == "berth" else 1) + med.get("strain", 0.0)
+            score = src.index(dev["kind"]) + _num(med.get("strain", 0.0) if isinstance(med, dict) else 0.0)
             if best is None or score < best[0]:
                 best = (score, nid)
     if best is None:

@@ -30,6 +30,9 @@ factory as it will be once every kind has its block).  For each:
   l  the walk per deck, printed
   m  integration K-1: the Somnarium's rows 2 / 3 / 5 (labour +1), caps 2 / 4 / 6 and no growth slot of its own; a large
      labour hive's sixth row stand reached, with a way back
+  n  PD-1 (the coordinator's decision): every plan - every size, every doctrine, both seeds - builds every one of the 33
+     new kinds at least once (size and doctrine change the counts, never which kinds exist), and the table says so for
+     every size x doctrine
 
 Seed 77 differs from seed 1234 only in dressing (the lining's flesh, the gallery's taste, the spawn shuffle): its grid is
 checked to be seed 1234's but for flesh/carapace/bone (so every walk proof holds for it) and its own points walked.
@@ -164,6 +167,9 @@ def check_static(plan, tag, today_grid, today_cells):
     for k in T.NEW_KINDS:
         n_slots = built[k] + sum(1 for al in plan["alcoves"] if al["spec"] and al["spec"]["kind"] == k)
         check(n_slots <= T.cap(k, size), "more slots of a kind than its cap", "%s %s" % (tag, k))
+    # n  PD-1: every one of the 33 new kinds built in this plan, whatever its size and doctrine
+    missing = [k for k in T.NEW_KINDS if built[k] < 1]
+    check(len(set(T.NEW_KINDS)) == 33 and not missing, "PD-1: a new kind this plan does not build", "%s %s" % (tag, missing))
     keep = set(T.KEEPING)
     cap = sum(int(d["slots"]) for d in devs if d["kind"] in keep)
     check(cap == plan["capacity"] and cap > 0, "capacity doesn't match the devices", "%s %d %d" % (tag, cap, plan["capacity"]))
@@ -748,7 +754,9 @@ def run_pair(size, doctrine, quick=False):
               "; ".join("rot %d %.3fs %d chunks %d runs %.1f MB, worst chunk %.2f ms (its runs %.3f ms, %d cells)"
                         % (r, t, n, nr, m / 1e6, w[0] * 1000, w[1] * 1000, w[2]) for (r, t, n, nr, m, w) in figs)))
     by = info["full"].get("by", {})
-    row = (tag, tb, len(p["devices"]), len(p["alcoves"]), p["capacity"], len(info["today"].get("R", ())),
+    new33 = sum(1 for k in T.NEW_KINDS if p["counts"].get(k, 0) >= 1)
+    check(q["counts"] == p["counts"], "PD-1: seed 77's plan builds other counts than seed 1234's", tag)
+    row = (tag, tb, len(p["devices"]), new33, len(p["alcoves"]), p["capacity"], len(info["today"].get("R", ())),
            len(info["full"].get("R", ())), info["full"].get("nav_s", 0), info["full"].get("wc_s", 0),
            [by.get(k, 0) for k in range(4)], p["stats"]["cells"])
     return dict(FAILS), dict(EXAMPLES), row
@@ -780,12 +788,18 @@ def main():
         fails.update(f)
         for k, v in ex.items():
             examples.setdefault(k, v)
-        print("ok   %-17s build %.2fs  %3d devices  %2d growth slots  capacity %3d  walked today %5d full %5d "
-              "(nav %.2fs, walkcheck %.2fs)  per deck %s  %d cells" % row)
+        print("ok   %-17s build %.2fs  %3d devices (%d of the 33 new kinds)  %2d growth slots  capacity %3d  walked today "
+              "%5d full %5d (nav %.2fs, walkcheck %.2fs)  per deck %s  %d cells" % row)
     FAILS.clear()
     EXAMPLES.clear()
     FAILS.update(fails)
     EXAMPLES.update(examples)
+    # n  PD-1 in the table itself: every size x doctrine builds every one of the 33 new kinds at least once
+    gaps = [(sz, d, k) for sz in T.SIZES for d in DOCTRINES for k in T.NEW_KINDS if T.count(k, sz, d) < 1]
+    check(len(T.NEW_KINDS) == 33 and not gaps, "PD-1: the table leaves a new kind out of a size and doctrine", str(gaps[:4]))
+    if not gaps:
+        print("ok   PD-1: the table builds every one of the 33 new kinds in every size x doctrine (%d x %d); the plans above "
+              "each built all 33" % (len(T.SIZES), len(DOCTRINES)))
     # unknown arguments fall back; blocks=False is the same meta without the grid
     h = G2.build_hive2(9, "nonsense", "huge", blocks=False)
     check(h["doctrine"] == "harvest" and h["size"] == "medium" and h["grid"] is None, "unknown doctrine/size not defaulted", "")

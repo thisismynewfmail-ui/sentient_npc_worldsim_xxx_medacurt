@@ -1,5 +1,8 @@
 # The factory build: how it is run, and how to resume it after a pause
 
+> **Latest pause: Dec 19 ~04:35 UTC, for the owner's testing.** The stopped jobs, their relaunch arguments and what was
+> in flight are in `runs/PAUSE2/README.md` (in the repo: `docs/factory-build/PAUSE2.md`). Steps 1-3 below are unchanged.
+
 The Hollow's underground factory (33 new device kinds, the three-deck generator v2 and its framework) is built
 package by package from the committed design set in `docs/factory-design/` (binding: `design/decisions.md`; the work
 plan: `design/plan.md`). This folder is the build's resume kit: everything a coordinator needs to pick the work up in
