@@ -1498,8 +1498,8 @@ def judge(res):
 
 # the 14 kinds' tiers and budgets (devices.js) - the test asserts the measured numbers against them, and them against the
 # class (section 1 checks every kind's declared budget there too). The cocoon's (WP-V1IMG): its v1 pod was a lathe of
-# ~2,600 triangles; the open back-shell that replaced it (towers, spine, crest, tracks, roots - ~7,900 in its batch) and
-# its four fitted bands, geodes and veins (~4,300 of its own, three draws) measure ~12,200 near, inside its class (14k)
+# ~2,600 triangles; the open back-shell that replaced it (towers, spine, crest, tracks, roots - ~8,200 in its batch) and
+# its four fitted bands, geodes and veins (~4,300 of its own, three draws) measure ~12,500 near, inside its class (14k)
 TIER = {"berth": "row", "frame": "standard", "cocoon": "standard", "loom": "standard", "memory": "hero", "cradle": "standard", "organ": "hero",
         "dynamo": "hero", "maw": "hero", "echo": "standard", "vine": "fixture", "skinvat": "fixture", "rest": "row", "nexus": "fixture"}
 BUDGETS = {"berth": {"draws": 7, "drawsFar": 2, "tris": 7000}, "frame": {"draws": 7, "drawsFar": 2, "tris": 9000},
