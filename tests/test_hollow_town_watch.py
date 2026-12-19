@@ -1018,11 +1018,13 @@ def court_cells(hive, n, inside=None):
 
 
 def young_folk(n, exclude=()):
-    """n people in the world to act the parts (no one of the Hollow, held, in the party, on a chain or in a field)."""
+    """n people in the world to act the parts (no one of the Hollow, held, in the party, on a chain or in a field - nor
+    out on an expedition: the explorers bring their own back into the world beside their leader, sim/explorers.py)."""
     mgr = X.s.npcs
     return [o for o in mgr.active.values() if o.alive and not o.d.get("species") and not o.d.get("taken") and
             not o.d.get("party") and not o.d.get("collar") and not o.d.get("display") and not o.d.get("ahold") and
-            not (mgr.index.get(o.id) or {}).get("ax") and o.age >= 12 and o.id not in exclude][:n]
+            not o.d.get("exp") and not (mgr.index.get(o.id) or {}).get("ax") and not (mgr.index.get(o.id) or {}).get("exp")
+            and o.age >= 12 and o.id not in exclude][:n]
 
 
 def actors(n, most=600):
@@ -1704,7 +1706,7 @@ def sec_minor_reload():
               hive["name"], saved_in, len(out0), round(_d(fk[1], spot), 1) if fk else None,
               round(_d(ff[1], spot), 1) if ff else None, went[k15.id][:2], went[f15.id][:2]))
     sm30 = mgr.index.get(a30.id) or {}
-    rec30 = {k: sm30.get(k) for k in ("state", "ax", "taken", "pos", "pos_valid", "sex", "alive", "resume")}
+    rec30 = {k: sm30.get(k) for k in ("state", "ax", "taken", "pos", "pos_valid", "sex", "alive", "resume", "exp", "loc")}
     check(fa is not None and _d(fa[1], saved_at[a30.id]) <= 2.0, "... the one of 30 (a man) comes back where he was saved "
           "(%s m; first in the world at tick %s; in the world now %s; his record: %s) - the rule moves no one grown" % (
               round(_d(fa[1], saved_at[a30.id]), 1) if fa else None, fa[0] if fa else None, a30.id in mgr.active, rec30))
