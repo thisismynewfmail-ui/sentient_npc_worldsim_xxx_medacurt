@@ -732,13 +732,24 @@ G('moods', () => {
     for (let sd = 0; sd < N; sd++) { const seed = sd * 7919 + 13; if (S.standinMode(T, true, false, seed, t) !== S.standinMode(T, true, false, seed, t + 0.5)) n++; }
     worstTogether = Math.max(worstTogether, n);
   }
+  // ... nor in step where their choices last as long: 60 seeds of one period (47 s) - CLIENT 4.3.5 offsets each epoch by the
+  // seed (seed % 61), so a row of women whose choices last the same time still never change together
+  const MANY = { on: 'endure', off: 'endure', mix: ['endure', 'watch', 'listen', 'despair', 'doze', 'sag', 'calm', 'haze', 'slump', 'drift'].map((m) => [m, 0.1]) };
+  let samePeriodTogether = 0;
+  const samePeriods = new Set();
+  for (let j = 0; j < 60; j++) samePeriods.add(S.moodPeriod(50 * j + 7));
+  for (let t = 0; t < 300; t += 0.5) {
+    let n = 0;
+    for (let j = 0; j < 60; j++) { const seed = 50 * j + 7; if (S.standinMode(MANY, true, false, seed, t) !== S.standinMode(MANY, true, false, seed, t + 0.5)) n++; }
+    samePeriodTogether = Math.max(samePeriodTogether, n);
+  }
   let nightDoze = 0;
   for (let sd = 0; sd < N; sd++) if (S.standinMode(null, true, true, sd * 31 + 5, 77) === 'doze') nightDoze++;
   const off = S.standinMode({ on: 'work', off: 'slump', mix: [] }, false, false, 5, 10);
   const junk = [S.standinMode({ on: 'zzz', off: 'zzz', mix: [['__proto__', 1]] }, true, false, 5, 10), S.standinMode(7, true, false, NaN, NaN),
     S.standinMode({ on: 'walk', off: 'walk', mix: 'x' }, true, false, 5, 10)];
   const periods = [0, 1, 49, 50, 99999].map(S.moodPeriod);
-  return { changesOff, det, counts, N, worstTogether, nightDoze, off, junk, periods };
+  return { changesOff, det, counts, N, worstTogether, samePeriodTogether, samePeriods: [...samePeriods], nightDoze, off, junk, periods };
 });
 
 // ================================================================== K. the v1 stand-ins' seats against the server's body_at
@@ -1250,6 +1261,9 @@ def main():
     if J:
         check(J["det"] and J["changesOff"] == 0, "a stand-in's mood is the same for the same moment and changes only every 40-90 s (%d women changed sooner)" % J["changesOff"])
         check(J["worstTogether"] <= J["N"] * 0.1, "staggered: at most %d of %d women change their mood within the same half second" % (J["worstTogether"], J["N"]))
+        check(J["samePeriods"] == [47] and J["samePeriodTogether"] <= 6,
+              "... even women whose choices last the same time (60 seeds of one 47 s period): each epoch offset by her seed, at most %d of them "
+              "change within the same half second" % J["samePeriodTogether"])
         c = J["counts"]
         check(0.08 < c.get("despair", 0) / J["N"] < 0.22 and 0.04 < c.get("listen", 0) / J["N"] < 0.16 and c.get("endure", 0) > J["N"] * 0.6,
               "the default table's mix is honoured (despair 15 %%, listen 10 %%, endure the rest: %s)" % c)

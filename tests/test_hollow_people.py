@@ -1096,9 +1096,11 @@ const KICK_AGES = [0, 0.05, 0.12, 0.3, 0.8, 1.6, 2.9];
 const TIMES = [0, 0.37, 1.3, 2.9, 7.7, 15.1, 33.3];
 const modes = Object.keys(PO.MODES).concat(['rage', 'zzz', '__proto__', 'constructor']);
 // a pose's sweep: every mode x sg, sa x (no kick + every kick x ages) x moments; for the jolt, the same moment without it
+// (lying is allowed hold by hold - only where holdLying says that very hold lies; turning her on her side only for a pose
+// that curls: the cradle, or a registered pose that declares `curl`)
 function sweep(k, opts = {}) {
   const m = new P.HumanModel(woman), g = {}, R = { n: 0, bad: [], sag: [], fascSame: true };
-  const lyingOk = PO.holdLying({ k, m: 'doze' }) || PO.holdLying({ k, m: 'endure' }) || opts.lyingOk, curl = !!opts.curl;
+  const def = PO.poseDef(k), curl = !!opts.curl || !!(def && def.curl);
   const kicks = [null].concat(PO.KICKS);
   for (const mode of modes) for (const sg of [0, 1]) for (const sa of [0, 1]) for (const t of TIMES) for (const kick of kicks) {
     for (const ka of kick ? KICK_AGES : [-1]) {
@@ -1107,7 +1109,7 @@ function sweep(k, opts = {}) {
       const p = base(), o = PO.holdPose(m, p, null, hold, 1 / 30);
       PO.holdGroupMath(m, hold, g);
       R.n++;
-      const lying = PO.holdLying(hold) || lyingOk;
+      const lying = PO.holdLying(hold) || !!opts.lyingOk;
       const why = outside(p, o, g, lying, curl || lying);
       if (why.length && R.bad.length < 8) R.bad.push([k, mode, sg, sa, t, kick, ka, why.join(' ')]);
       if (kick === 'jolt') {
@@ -1126,6 +1128,13 @@ function sweep(k, opts = {}) {
   }
   return R;
 }
+// one mode of a pose at rest: is she drawn lying where that hold does not declare it? (G9's lying rule, hold by hold)
+function sweep1(k, mode) {
+  const m = new P.HumanModel(woman), g = {};
+  const hold = { k, m: mode, sg: 0, sa: 0, s: 1 }, p = base(), o = PO.holdPose(m, p, null, hold, 1 / 30);
+  PO.holdGroupMath(m, hold, g);
+  return outside(p, o, g, PO.holdLying(hold), false).includes('lying');
+}
 try {
   const D = ['berth', 'frame', 'cocoon', 'loom', 'memory', 'cradle', 'organ', 'wheel', 'maw', 'echo'];
   out.builtin = {};
@@ -1142,13 +1151,29 @@ try {
     lying: (h) => h.m !== 'watch' });
   const walker = reg('zz_walk', { pose(p, o, C) { PO.walkLegs(p, C.m, 0.3); PO.arms(p, 0.08); o.follow = true; }, speed: 0.6 });
   const pacer = reg('zz_pace', { pose(p, o, C) { PO.walkLegs(p, C.m, 0.3); PO.arms(p, 0.08); o.follow = true; }, speed: (h) => (h.sat ? 0 : 0.9) });
+  // lying declared only by mode (dozing, enduring) but drawn lying in every mode; curled on her side by its own group turn,
+  // declared (curl) and not lying - G9 judges each hold by what that hold declares
+  const lieSome = reg('zz_lie_some', { pose(p, o) { PO.lieBack(p, o); }, lying: (h) => h.m === 'doze' || h.m === 'endure' });
+  const curler = reg('zz_curl', { pose(p, o, C) {
+    p.hipLX = 2.0; p.hipRX = 1.9; p.knL = -2.3; p.knR = -2.35; p.anL = -0.3; p.anR = -0.3; p.hipLZ = 0; p.hipRZ = 0;
+    p.shLX = 1.25; p.shRX = 1.25; p.shLY = -0.45; p.shRY = 0.45; p.shLZ = 0.1; p.shRZ = -0.1; p.elL = 1.45; p.elR = 1.45;
+    p.spineX = (p.spineX || 0) - 0.3; p.chestX = (p.chestX || 0) - 0.3; p.pelvisY = 0; p.pelvisZ = 0; p.spineZ = 0; p.chestY = 0;
+    o.hipsY = C.B.legLen * 0.45; o.look = false; o.headLying = true; },
+    curl: true, group(mm, h, g) { g.rz = 1.45; g.pivot = (mm.B ? mm.B.legLen * 0.45 : 6) * (mm.s || 0.055); } });
+  const curlUndeclared = reg('zz_curl_undeclared', { pose(p, o) { PO.stand(p); PO.arms(p, 0.08); o.follow = true; },
+    group(mm, h, g) { g.rz = 1.45; g.pivot = 0.3; } });
   const thrower = reg('zz_throw', { pose() { throw new Error('a broken pose module'); } });
   const nanner = reg('zz_nan', { pose(p) { p.shLX = NaN; p.knL = Infinity; } });
   const refused = [reg('berth', { pose() {} }), reg('Zz-bad', { pose() {} }), reg('zz_good', { pose() {} }), reg('zz_none', {}), reg('zz_good', null)];
-  out.registry = { good, spread, lies, sags, bed, walker, pacer, thrower, nanner, refused, kinds: PO.holdKinds(), registered: PO.registeredPoses(),
+  out.registry = { good, spread, lies, sags, bed, walker, pacer, thrower, nanner, lieSome, curler, curlUndeclared, refused, kinds: PO.holdKinds(), registered: PO.registeredPoses(),
     builtinsFirst: PO.HOLD_KINDS.slice(0, 12), errors: PO.POSE_ERRORS.slice() };
   out.reg = {};
-  for (const k of ['zz_good', 'zz_spread', 'zz_lies', 'zz_sags', 'zz_bed', 'zz_walk']) out.reg[k] = sweep(k);
+  for (const k of ['zz_good', 'zz_spread', 'zz_lies', 'zz_sags', 'zz_bed', 'zz_walk', 'zz_lie_some', 'zz_curl', 'zz_curl_undeclared']) out.reg[k] = sweep(k);
+  // the lying faults of zz_lie_some, by mode: never in the two modes it declares, in every other
+  const ls = new Set(), lsOk = new Set();
+  for (const mode of modes) { const r = sweep1('zz_lie_some', mode); (r ? ls : lsOk).add(mode); }
+  out.lieSomeModes = { lying: [...ls].length, ok: [...lsOk].sort() };
+  out.modes = modes;
   // a broken pose: standing still, finite, the error kept
   const m = new P.HumanModel(woman);
   const broken = {};
@@ -1290,6 +1315,14 @@ def registry_checks(res):
     check(not G["zz_good"]["bad"] and not G["zz_good"]["sag"] and not G["zz_bed"]["bad"] and not G["zz_walk"]["bad"],
           "G9 over the registry: a registered couch pose (with a flinch at the jolt), a bed by mode and a walker stay inside the envelope (%s)"
           % ([G[k]["bad"][:1] for k in ("zz_good", "zz_bed", "zz_walk")]))
+    ls = res["lieSomeModes"]
+    lb = [x for x in G["zz_lie_some"]["bad"] if "lying" in x[-1]]
+    check(lb and ls["ok"] == ["doze", "endure"] and ls["lying"] == len(res["modes"]) - 2,
+          "G9 judges lying hold by hold: a pose that declares lying only dozing or enduring but lies in every mode is caught in the %d others, "
+          "never in those two (%s)" % (ls["lying"], ls["ok"]))
+    check(not G["zz_curl"]["bad"] and any("on her side" in x[-1] for x in G["zz_curl_undeclared"]["bad"]),
+          "a registered pose that declares `curl` may turn her on her side (its group turn) without lying; one that does not declare it is "
+          "caught (%s, %d caught)" % (G["zz_curl"]["bad"][:1], len(G["zz_curl_undeclared"]["bad"])))
     sp = [x for x in G["zz_spread"]["bad"] if "legs apart" in x[-1]]
     li = [x for x in G["zz_lies"]["bad"] if "lying" in x[-1]]
     sg = G["zz_sags"]["sag"]
