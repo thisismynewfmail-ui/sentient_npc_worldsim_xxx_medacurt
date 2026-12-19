@@ -64,6 +64,7 @@ Rules that are this module's own (each written down where it is applied):
 """
 import math
 
+from ..core import errors
 from . import kindspec as K
 
 GAME_HOUR = K.GAME_HOUR
@@ -1041,170 +1042,636 @@ def _log(H, hive, text):
         pass
 
 
-def power_settle(H, hive, occ, h, now, devs=None):
-    """The decks' banks over h game hours (2.5): what each deck needs (base, draws, the comfort lamps), what the trunk
-    brings (the walkers and the strings x T), the battery (proportional, rate-capped - but never past the care reserve
-    for anything but care), care first, the bands, a dark deck's care from the cells (D3)."""
-    eco = hive["eco"]
-    pw = eco["power"]
-    L = eco["line"]
-    devs = devs if devs is not None else _devs(hive)
-    size = hive.get("size") if hive.get("size") in BASE else "medium"
-    failed = pw["failed"]
-    need = [0.0 if failed[d] else BASE[size] for d in range(3)]
-    care = [0.0, 0.0, 0.0]
-    dark = [0.0, 0.0, 0.0]          # a dark deck's care (the care kinds, the comfort lamps): from the cells
-    gen = gen3 = 0.0
-    for dev, sp in devs:
-        if dev.get("broken"):
-            continue
-        d = deck_index(dev)
-        if isinstance(sp["makes"].get("power"), (int, float)):
-            k = _kind(dev.get("kind"))
-            fn = getattr(k, "eco_power", None) if k is not None else None
+RELEASE_EVERY = 1.0                 # clock s: a deck in RELEASE lets one device go this often - 2.5's "one device a beat"
+                                    # at the near cadence (9.1), a rate in clock time: the same at every beat size
+T_EPS = 1e-6                        # clock s: events this close together are one
+STEPS_MAX = 4000                    # events one window may take (a guard: a window takes a handful)
+BAND_LO = {"full": 0.6, "dim": 0.3, "shed": 0.15, "release": FAIL_AT}         # a lit band's floor ...
+BAND_HI = {"full": 1.0, "dim": 0.6, "shed": 0.3, "release": 0.15}             # ... and its ceiling (full: the bank's)
+BAND_DOWN = {"full": "dim", "dim": "shed", "shed": "release", "release": "failed"}
+BAND_UP = {"dim": "full", "shed": "dim", "release": "shed"}
+
+
+def power_of(H, hive, dev, occ=None):
+    """dev's generation now, in pu (2.5): its kind's own answer (Kind.eco_power(hive, dev, occ_list): a String's closed
+    cells) or its row's makes x its working units (the Dynamo's walkers on their feet, per-worker factors in) x its
+    multiplier.  0 for a kind that makes no power and for a broken device."""
+    sp = row(dev.get("kind"))
+    if sp is None or dev.get("broken") or not isinstance(sp["makes"].get("power"), (int, float)):
+        return 0.0
+    if occ is None:
+        occ = occ_of(H, dev)
+    k = _kind(dev.get("kind"))
+    fn = getattr(k, "eco_power", None) if k is not None else None
+    g = None
+    if fn is not None:
+        try:
+            g = fn(hive, dev, occ.get(dev["id"]) or ())
+        except Exception:
             g = None
-            if fn is not None:
+    if g is None:
+        g = _fin(sp["makes"]["power"]) * workers(H, hive, dev, sp, "power", occ) * _fin(dev.get("mx"), 1.0)
+    return max(0.0, _fin(g))
+
+
+def _work_to(H, hive, dev, t, t0=None):
+    """dev worked up to clock time t before something happens to it at t - background.work_to (its kind's work and its
+    occupants out of the world with it), as the background works a place to a landing's ETA."""
+    try:
+        from . import background as BG
+    except Exception:
+        return False
+    try:
+        return BG.work_to(H, hive, dev, t, t0)
+    except Exception:
+        errors.report("the Hollow (economy): a device worked to its time", who=dev.get("id"))
+        return False
+
+
+def _failing_of(mgr, nid):
+    if mgr is None:
+        return False
+    n = mgr.active.get(nid)
+    sm = mgr.index.get(nid) or {}
+    if n is not None:
+        return bool((n.d.get("ahold") or {}).get("ease")) or bool(sm.get("failing"))
+    return bool(sm.get("failing"))
+
+
+class _Window:
+    """The decks' power over one beat, event by event, in closed form between events (ECONOMY 2.5 read over the beat
+    being settled; plan WP-ECONZ (a)-(d)).  Between two events every rate is constant - each deck's need and care (its
+    devices' draws for whom they hold, the comfort lamps), the trunk's supply (the power makers' generation over the
+    step background.ready noted, x T), the battery's discharge (care from every cell, the rest rate-capped and above
+    the care reserve), care-first allocation, the surplus - so the banks and the cells move linearly and the next
+    event's time is exact: a bank crossing a band (SHED idles its shed <= 2 kinds, RELEASE starts letting go, FAILED),
+    the free cells or every cell running out, a landing (who is where changes at its ETA), a step of the generation,
+    a dark deck lit again (the wheel's own climb to UNFAIL, the trunk TRUNK_BACK_H after deck 3 stood lit and the deck
+    dark), the next RELEASE device (one every RELEASE_EVERY), a dark deck's grace over (DARK_GRACE_H).  Each release
+    and each dark-deck move happens at its time with its places worked to it (background.work_to / put_at), as a
+    landing's places are worked to its ETA.  So a 120 s beat and a game day in one step take the same decisions at the
+    same clock times as one-second beats."""
+
+    def __init__(self, H, hive, occ, h, now, beat=None):
+        self.H, self.hive = H, hive
+        eco = self.eco = hive["eco"]
+        self.pw = pw = eco["power"]
+        L = eco["line"]
+        self.mgr = getattr(getattr(H, "s", None), "npcs", None)
+        self.occ = occ
+        self.t1 = _fin(now)
+        self.dtc = max(0.0, _fin(h) * GAME_HOUR)
+        self.t0 = self.t = self.t1 - self.dtc
+        size = hive.get("size") if hive.get("size") in BASE else "medium"
+        self.base = BASE[size]
+        self.heat = [_fin(L["heat"][d], 0.8) for d in range(3)]
+        self.T = TRUNK[0] + TRUNK[1] * clamp(_fin(L["brine"], 0.6))
+        self.nstr = _strings(hive)
+        self.cap_o = DIS_BASE + DIS_STRING * self.nstr
+        self.w = _wants_deck_w(hive)
+        self.cap_l = cap_of(hive, "lumen")
+        self.failed = [bool(x) for x in pw["failed"]]
+        self.bank = [clamp(_fin(b, 1.0)) for b in pw["bank"]]
+        for d in range(2):
+            if self.failed[d]:
+                self.bank[d] = min(self.bank[d], FAIL_AT - 1e-3)   # (dark: never past 0.05 by itself; deck 3: below)
+        self.fail_t = list(pw["fail_t"])
+        self.lit_t = list(pw["lit_t"])
+        self.rel_t = list(pw["rel_t"])
+        self.band = ["failed" if self.failed[d] else band_of(self.bank[d]) for d in range(3)]
+        self.cells = lumen_total(hive)
+        self.out = {}                                  # nid -> clock time a release let her out of a device
+        self.moved = 0
+        self.flows = []                                # (clock time, kind, +1/-1): who came and went within the beat
+        bt = beat if isinstance(beat, dict) else {}
+        # who is where over the window: the occupancy now (the beat's landings done) with each landing still ahead
+        # of the loop's clock undone - she counts in her old place until her ETA, in her new one after it
+        self.land = []
+        for e in bt.get("land") or ():
+            try:
+                eta, frm, to, nid, fl = _fin(e[0]), e[1], e[2], e[3], bool(e[4])
+            except (TypeError, IndexError):
+                continue
+            if self.t0 < eta <= self.t1 + T_EPS and isinstance(to, str) and isinstance(nid, str):
+                self.land.append((eta, frm if isinstance(frm, str) else None, to, nid, fl))
+        self.land.sort(key=lambda x: x[0])
+        self.li = 0
+        self.pin, self.pout = {}, {}
+        for eta, frm, to, nid, fl in self.land:
+            self.pin.setdefault(to, {})[nid] = eta
+            if frm:
+                self.pout.setdefault(frm, {})[nid] = fl
+        # the devices, per deck
+        tab = _tab(hive)
+        self.decks = ([], [], [])
+        self.where = {}
+        for dev, sp, d in tab.ent:
+            if dev.get("broken"):
+                continue
+            self.decks[d].append((dev, sp, eff_shed(hive, sp), _comfort(sp), powered(sp)))
+            self.where[dev["id"]] = d
+        self.cx = {}                                   # device id -> its (need, care, dark) now
+        self.need, self.care, self.dark = [0.0] * 3, [0.0] * 3, [0.0] * 3
+        for d in range(3):
+            self._deck(d)
+        # the generation over the window: each power maker's steps (background.ready), else its value now
+        self.gen = []
+        marks = set()
+        steps = bt.get("gen") if isinstance(bt.get("gen"), dict) else {}
+        for dev, sp, d in tab.power:
+            if dev.get("broken"):
+                continue
+            st = []
+            for x in steps.get(dev["id"]) or ():
                 try:
-                    g = fn(hive, dev, occ.get(dev["id"]) or ())
-                except Exception:
-                    g = None
-            if g is None:
-                g = _fin(sp["makes"]["power"]) * workers(H, hive, dev, sp, "power", occ) * _fin(dev.get("mx"), 1.0)
-            gen += max(0.0, _fin(g))
-            if d == 2:
-                gen3 += max(0.0, _fin(g))
-        lst = occ.get(dev["id"]) or ()
-        n = len(lst)
-        # the comfort lamps (2.6): a comfort kind's floor lamps keep whom it holds warm when the halls are cold - care
-        backup = sp["heat"] * n if (_comfort(sp) and n and _fin(L["heat"][d], 0.8) < COMFORT_HEAT) else 0.0
+                    a, b, g = _fin(x[0]), _fin(x[1]), max(0.0, _fin(x[2]))
+                except (TypeError, IndexError):
+                    continue
+                if b > a:
+                    st.append((a, b, g))
+            if not st:
+                st = [(self.t0, self.t1, power_of(H, hive, dev, occ))]
+            st.sort()
+            self.gen.append((d, st))
+            for a, b, g in st:
+                for x in (a, b):
+                    if self.t0 + T_EPS < x < self.t1 - T_EPS:
+                        marks.add(x)
+        self.marks = sorted(marks)
+        self.reserve = care_reserve(hive)
+        self.rel_next = [None, None, None]
+        self.dark_due = [None, None, None]
+        # what the window adds up
+        self.fed, self.want = [0.0] * 3, [0.0] * 3
+        self.used = {"dark": 0.0, "dis_c": 0.0, "dis_o": 0.0, "charge": 0.0}
+        self.dark_h = [0.0, 0.0, 0.0]
+
+    # ---------------------------------------------------------------- who is where, what each deck draws
+    def _n(self, dev):
+        """(everyone, those not failing) she holds at the loop's clock: dev["occ"] less the arrivals still ahead, with
+        the departures still ahead put back."""
+        n = nw = 0
+        pin = self.pin.get(dev["id"])
+        for nid in dev.get("occ") or ():
+            if not nid or (pin and nid in pin):
+                continue
+            n += 1
+            if not _failing_of(self.mgr, nid):
+                nw += 1
+        pout = self.pout.get(dev["id"])
+        if pout:
+            for nid, fl in pout.items():
+                n += 1
+                nw += 0 if fl else 1
+        return n, nw
+
+    def _x(self, e, d):
+        dev, sp, es, comf, pwd = e
+        n, nw = self._n(dev)
+        backup = sp["heat"] * n if (comf and n and self.heat[d] < COMFORT_HEAT) else 0.0
         x = 0.0
-        if powered(sp):
-            es = eff_shed(hive, sp)
+        if pwd:
             if sp["care"]:
-                x = sp["draw"] * n + sp["idle"]         # (care draws for everyone it holds, eased or not)
-            elif failed[d] or (pw["band"][d] in ("shed", "release") and es is not None and es <= 2):
-                x = 0.0                                 # (idle this beat: it draws nothing)
+                x = sp["draw"] * n + sp["idle"]          # (care draws for everyone it holds, eased or not)
+            elif self.failed[d] or (self.band[d] in ("shed", "release") and es is not None and es <= 2):
+                x = 0.0                                  # (idle: it draws nothing)
             elif not sp["slots"]:
                 x = (sp["draw"] if running(dev) else 0.0) + sp["idle"]
             else:
-                x = sp["draw"] * sum(1 for o in lst if not o["failing"]) * (1.0 if running(dev) else 0.0) + sp["idle"]
-        if failed[d]:
-            dark[d] += (x if sp["care"] else 0.0) + backup
-            continue
-        need[d] += x + backup
-        care[d] += (x if sp["care"] else 0.0) + backup
-    T = TRUNK[0] + TRUNK[1] * clamp(_fin(L["brine"], 0.6))
-    trunk = not failed[2]                   # (the trunk runs through the engine deck: dark, it carries nothing)
-    supply = gen * T if trunk else 0.0
-    reserve = care_reserve(hive)
-    # 1. a dark deck's care, first and from every cell (the reserve is care's)
-    dark_tot = sum(dark)
-    dark_f = 1.0
-    if dark_tot > 0 and h > 0:
-        want_c = dark_tot * h / CELL_E
-        got = min(lumen_total(hive), want_c)
-        _set_lumen(hive, lumen_total(hive) - got)
-        _stat(eco, "used", "lumen", got)
-        dark_f = got / want_c if want_c > 0 else 1.0
-    # 2. the lit decks: the trunk, then the battery
-    tot = sum(need)
-    care_tot = sum(care)
-    lack = tot - supply
-    dis = dis_c = dis_o = 0.0
-    if lack > 1e-12 and h > 0:
-        cells = lumen_total(hive)
-        care_lack = max(0.0, min(lack, care_tot - supply))
-        dis_c = min(care_lack, cells * CELL_E / h)
-        free = max(0.0, cells - dis_c * h / CELL_E - reserve)
-        dis_o = min(lack - care_lack, DIS_BASE + DIS_STRING * _strings(hive), free * CELL_E / h)
-        dis_o = max(0.0, dis_o)
-        dis = dis_c + dis_o
-        _set_lumen(hive, cells - dis * h / CELL_E)
-        _stat(eco, "used", "lumen", dis * h / CELL_E)
-    avail = supply + dis
-    alloc = care_first(avail, need, care, _wants_deck_w(hive))
-    surplus = max(0.0, avail - sum(alloc))
-    if surplus > 1e-12 and _strings(hive) and h > 0:
-        put(hive, "lumen", surplus * h * CHG_EFF / CELL_E)
-    k = h * GAME_HOUR / TAU_P
-    for d in range(3):
-        if failed[d]:
-            continue
-        pw["bank"][d] = round(clamp(pw["bank"][d] + (alloc[d] - need[d] + surplus / 3.0) * k), 6)
-    for d in range(3):
-        if failed[d]:
-            pw["care_f"][d] = round(dark_f, 4)
-        else:
-            pw["care_f"][d] = round(clamp(alloc[d] / care[d]) if care[d] > 1e-12 else 1.0, 4)
-        pw["need"][d] = round(need[d] if not failed[d] else dark[d], 6)
-        pw["care"][d] = round(care[d] if not failed[d] else dark[d], 6)
-    pw["gen"] = round(gen, 6)
-    pw["supply"] = round(supply, 6)
-    pw["dis"] = round(dis, 6)
-    pw["dis_c"] = round(dis_c, 6)                       # (care's share of it: from every cell, not rate-capped - D3)
-    pw["reserve"] = round(reserve, 4)
-    _bands(H, hive, gen3, dark, h, now, occ)
-    hive["power"] = round(sum(pw["bank"]) / 3.0, 4)
+                x = sp["draw"] * nw * (1.0 if running(dev) else 0.0) + sp["idle"]
+        c = (x if sp["care"] else 0.0) + backup
+        return (0.0, 0.0, c) if self.failed[d] else (x + backup, c, 0.0)
+
+    def _deck(self, d):
+        need, care, dark = (0.0 if self.failed[d] else self.base), 0.0, 0.0
+        for e in self.decks[d]:
+            v = self.cx[e[0]["id"]] = self._x(e, d)
+            need += v[0]
+            care += v[1]
+            dark += v[2]
+        self.need[d], self.care[d], self.dark[d] = need, care, dark
+
+    def _recount(self, devs):
+        for d in {self.where.get(dev.get("id")) for dev in devs} - {None}:
+            self._deck(d)
+        self.reserve = care_reserve(self.hive)
+
+    def _gen(self):
+        """(every power maker's generation, deck 3's) at the loop's clock: the step it falls in."""
+        g = g3 = 0.0
+        t = self.t
+        for d, st in self.gen:
+            v = st[0][2]
+            for a, b, x in st:
+                if a - T_EPS <= t < b - T_EPS:
+                    v = x
+                    break
+                if t >= b - T_EPS:
+                    v = x                                # (past its last step: as it ended)
+            g += v
+            if d == 2:
+                g3 += v
+        return g, g3
+
+    # ---------------------------------------------------------------- the rates between two events
+    def _rates(self):
+        g, g3 = self._gen()
+        supply = g * self.T if not self.failed[2] else 0.0    # (the trunk runs through the engine deck)
+        have = self.cells > 1e-9
+        dark_r = sum(self.dark) if have else 0.0               # (a dark deck's care, first and from every cell)
+        tot, care_tot = sum(self.need), sum(self.care)
+        lack = tot - supply
+        dis_c = dis_o = 0.0
+        if lack > 1e-12:
+            care_lack = max(0.0, min(lack, care_tot - supply))
+            dis_c = care_lack if have else 0.0                 # (care from every cell, not rate-capped: D3)
+            if self.cells - self.reserve > 1e-9:
+                dis_o = max(0.0, min(lack - care_lack, self.cap_o))
+        avail = supply + dis_c + dis_o
+        alloc = care_first(avail, self.need, self.care, self.w)
+        surplus = max(0.0, avail - sum(alloc))
+        charge = surplus * CHG_EFF if (self.nstr and surplus > 1e-12 and self.cells < self.cap_l - 1e-9) else 0.0
+        k = GAME_HOUR / TAU_P
+        slope = [0.0, 0.0, 0.0]
+        for d in range(3):
+            if not self.failed[d]:
+                s = (alloc[d] - self.need[d] + surplus / 3.0) * k
+                slope[d] = 0.0 if (s > 0 and self.bank[d] >= 1.0 - 1e-12) else s
+        climb = 0.0
+        if self.failed[2]:
+            c = g3 - (self.base + self.dark[2])
+            if c > 0:
+                climb = c * k
+        return {"g": g, "supply": supply, "dark_r": dark_r, "dis_c": dis_c, "dis_o": dis_o, "alloc": alloc,
+                "surplus": surplus, "charge": charge, "cell": (charge - dark_r - dis_c - dis_o) / CELL_E,
+                "slope": slope, "climb": climb, "have": have}
+
+    def _next(self, r):
+        """The clock time of the next event after the loop's clock (t1 at most), and whether it is the cells' (free
+        ones out, every one out) - those snap the cells exactly."""
+        t = self.t
+        best, snap = self.t1, None
+        if self.li < len(self.land):
+            best = min(best, self.land[self.li][0])
+        for x in self.marks:
+            if x > t + T_EPS:
+                best = min(best, x)
+                break
+        for d in range(3):
+            b = self.bank[d]
+            if self.failed[d]:
+                if d == 2 and r["climb"] > 0:
+                    best = min(best, t + max(0.0, UNFAIL - b) / r["climb"] * GAME_HOUR)
+                elif d < 2 and not self.failed[2]:
+                    best = min(best, max(t, self._trunk_t(d)))
+                continue
+            s = r["slope"][d]
+            if s < -1e-15:
+                best = min(best, t + max(0.0, b - BAND_LO[self.band[d]]) / -s * GAME_HOUR)
+            elif s > 1e-15 and b < 1.0 - 1e-12:
+                best = min(best, t + max(0.0, BAND_HI[self.band[d]] - b) / s * GAME_HOUR)
+        cr = r["cell"]
+        if cr < -1e-15:
+            free = self.cells - self.reserve
+            if r["dis_o"] > 0 and free > 1e-9:
+                tf = t + free / -cr * GAME_HOUR
+                if tf < best - T_EPS:
+                    best, snap = tf, "free"
+            if self.cells > 1e-9:
+                te = t + self.cells / -cr * GAME_HOUR
+                if te < best - T_EPS:
+                    best, snap = te, "empty"
+        elif cr > 1e-15 and self.cells < self.cap_l - 1e-9:
+            tc = t + (self.cap_l - self.cells) / cr * GAME_HOUR
+            if tc < best - T_EPS:
+                best, snap = tc, "full"
+        for d in range(3):
+            if self.rel_next[d] is not None and not self.failed[d] and self.band[d] == "release":
+                best = min(best, max(t, self.rel_next[d]))
+            if self.failed[d] and self.dark_due[d] is not None and self.dark_due[d] > t + T_EPS:
+                best = min(best, self.dark_due[d])
+        return max(t, min(best, self.t1)), snap
+
+    def _trunk_t(self, d):
+        """When dark deck d (1 or 2) is lit again through the trunk: deck 3 stood lit TRUNK_BACK_H and d dark as long."""
+        th = TRUNK_BACK_H * GAME_HOUR
+        return max(_fin(self.lit_t[2], self.t0), _fin(self.fail_t[d], self.t0)) + th
+
+    def _advance(self, t2, r, snap):
+        hh = max(0.0, t2 - self.t) / GAME_HOUR
+        if hh > 0:
+            for d in range(3):
+                if not self.failed[d]:
+                    self.bank[d] = clamp(self.bank[d] + r["slope"][d] * hh)
+                    if self.care[d] > 1e-12:
+                        self.want[d] += self.care[d] * hh
+                        self.fed[d] += min(self.care[d], r["alloc"][d]) * hh
+                else:
+                    self.dark_h[d] += hh
+                    if d == 2 and r["climb"] > 0:
+                        self.bank[2] = clamp(self.bank[2] + r["climb"] * hh)
+                    if self.dark[d] > 1e-12:
+                        self.want[d] += self.dark[d] * hh
+                        self.fed[d] += (self.dark[d] if r["have"] else 0.0) * hh
+            self.cells = max(0.0, min(max(self.cap_l, self.cells), self.cells + r["cell"] * hh))
+            self.used["dark"] += r["dark_r"] * hh / CELL_E
+            self.used["dis_c"] += r["dis_c"] * hh / CELL_E
+            self.used["dis_o"] += r["dis_o"] * hh / CELL_E
+            self.used["charge"] += r["charge"] * hh / CELL_E
+        if snap == "free":
+            self.cells = min(self.cells, self.reserve)
+        elif snap == "empty":
+            self.cells = 0.0
+        elif snap == "full":
+            self.cells = max(self.cells, self.cap_l)
+        self.t = t2
+
+    # ---------------------------------------------------------------- what happens at an event
+    def _publish(self):
+        """The ledger's state at the loop's clock, where a device worked up to it reads its power (rate, band)."""
+        pw = self.pw
+        for d in range(3):
+            pw["bank"][d] = round(self.bank[d], 6)
+            pw["band"][d] = self.band[d]
+            pw["failed"][d] = self.failed[d]
+            pw["fail_t"][d] = self.fail_t[d]
+            pw["lit_t"][d] = self.lit_t[d]
+            pw["rel_t"][d] = self.rel_t[d]
+        _set_lumen(self.hive, self.cells)
+        self.hive["power"] = round(sum(self.bank) / 3.0, 4)
+
+    def let_go(self, devs, why="power"):
+        """Every woman in devs let go at the loop's clock: each device worked up to it first, then the framework's power
+        release (Devices.power_fail: in the world set down, out of it her record).  Returns how many."""
+        H, hive = self.H, self.hive
+        devs = [dev for dev in devs if any(dev.get("occ") or ())]
+        if not devs or H is None or getattr(H, "devices", None) is None:
+            return 0
+        self._publish()
+        for dev in devs:
+            _work_to(H, hive, dev, self.t, self.t0)
+        held = [(dev, nid) for dev in devs for nid in dev.get("occ") or () if nid]
+        try:
+            H.devices.power_fail(hive, devs)
+        except Exception:
+            errors.report("the Hollow (economy): a release", who=hive.get("id"))
+        n = 0
+        for dev, nid in held:
+            if nid not in (dev.get("occ") or ()):
+                self.out[nid] = round(self.t, 3)
+                self.flows.append((self.t, dev.get("kind"), -1))
+                n += 1
+        self._recount(devs)
+        return n
+
+    def _holders(self, d, care_too):
+        """The devices on deck d that let their women go when it goes dark: powered holders (v1's power_fail), never a
+        kind that makes or needs no power (shed None: the wheel walks on) and - while the reserve lasts - never a care
+        kind (D3)."""
+        out = []
+        for dev, sp, es, comf, pwd in self.decks[d]:
+            if not sp["holds"] or not sp["needs_power"] or sp["shed"] is None:
+                continue
+            if sp["care"] and not care_too:
+                continue
+            if any(dev.get("occ") or ()):
+                out.append(dev)
+        return out
+
+    def fail(self, d):
+        """Deck d goes dark at the loop's clock: its powered holders let go (its care kinds kept on the reserve), its care
+        drawn from the cells from now, its women moved off it DARK_GRACE_H from now (audit D3)."""
+        self.failed[d] = True
+        self.fail_t[d] = round(self.t, 1)
+        self.band[d] = "failed"
+        self.bank[d] = min(self.bank[d], FAIL_AT - 1e-3)
+        self.rel_next[d] = None
+        self.dark_due[d] = self.t + DARK_GRACE_H * GAME_HOUR
+        _log(self.H, self.hive, "The power failed on deck %d of %s." % (d + 1, self.hive.get("name", "the hive")))
+        self._deck(d)
+        self.let_go(self._holders(d, care_too=False))
+
+    def unfail(self, d, why):
+        self.failed[d] = False
+        self.fail_t[d] = None
+        self.lit_t[d] = round(self.t, 1)
+        self.dark_due[d] = None
+        self.band[d] = band_of(self.bank[d])
+        self.rel_next[d] = self.t if self.band[d] == "release" else None
+        _log(self.H, self.hive, "Deck %d of %s has power again (%s)." % (d + 1, self.hive.get("name", "the hive"), why))
+        self._deck(d)
+
+    def release_one(self, d):
+        """RELEASE (2.5, 2.5.2): one device of deck d lets its women go - by the kind's own shed, the lowest first (shed
+        <= 4; the care kinds, the spring-held and the kinds that need no power hold); the doctrine's own WANTS kinds last
+        within their band; then the device whose women are nearest their own exit (the earliest session end, ah.end_t),
+        then the one whose woman came latest.  Returns the device's id or None."""
+        best = None
+        for dev, sp, es, comf, pwd in self.decks[d]:
+            if not sp["holds"] or not sp["needs_power"] or sp["care"]:
+                continue
+            s = sp["shed"]
+            if s is None or s > 4 or not any(dev.get("occ") or ()):
+                continue
+            wants = 1 if (es or 0) > s else 0
+            lst = self.occ.get(dev["id"]) or ()
+            ends = [_fin((o["ah"] or {}).get("end_t"), 1e18) for o in lst]
+            came = [_fin((o["ah"] or {}).get("t"), 0.0) for o in lst]
+            key = (s, wants, min(ends or [1e18]), -max(came or [0.0]), str(dev.get("id")))
+            if best is None or key < best[0]:
+                best = (key, dev)
+        if best is None:
+            return None
+        dev = best[1]
+        self.rel_t[d] = round(self.t, 1)
+        if not self.let_go([dev]):
+            return None
+        noun = (K.SPECS.get(dev.get("kind")) or {}).get("noun") or "a device"
+        _log(self.H, self.hive, "Deck %d of %s browned out: %s let its people go." % (d + 1, self.hive.get("name",
+                                                                                                         "the hive"),
+                                                                                       noun))
+        return dev["id"]
+
+    def dark_pass(self, decks):
+        """The dark decks' women moved off them at the loop's clock (audit D3; _dark_pass)."""
+        if not decks:
+            return 0
+        self._publish()
+        fed = [self.cells > 1e-9 or self.dark[d] <= 1e-12 for d in range(3)]
+        n = _dark_pass(self.H, self.hive, self.t, decks, fed, self.failed, self.t0, self.out, self.flows)
+        if n:
+            self.moved += n
+            for d in range(3):
+                self._deck(d)
+            self.reserve = care_reserve(self.hive)
+        return n
+
+    def _fire(self, snap, r=None):
+        """Everything due at the loop's clock, in order: landings, decks lit again, bands crossed (a deck dark at once),
+        the cells out (the care kinds of a dark deck let go), RELEASE's next device, the dark decks' moves.  r: the
+        rates the clock moved by (which way each bank was going: a bank at its band's floor going down crosses it)."""
+        t = self.t
+        touched = []
+        while self.li < len(self.land) and self.land[self.li][0] <= t + T_EPS:
+            eta, frm, to, nid, fl = self.land[self.li]
+            self.li += 1
+            self.pin.get(to, {}).pop(nid, None)
+            if frm:
+                self.pout.get(frm, {}).pop(nid, None)
+            devices = self.hive.get("devices") or {}
+            dv, d0 = devices.get(to), (devices.get(frm) if frm else None)
+            touched += [x for x in (dv, d0) if x is not None]
+            if dv is not None:
+                self.flows.append((eta, dv.get("kind"), 1))
+            if d0 is not None:
+                self.flows.append((eta, d0.get("kind"), -1))
+        if touched:
+            self._recount(touched)
+        darkened = []
+        for d in range(3):
+            if self.failed[d]:
+                if d == 2 and self.bank[2] >= UNFAIL - 1e-9 and r is not None and r["climb"] > 0:
+                    self.bank[2] = max(self.bank[2], UNFAIL)
+                    self.unfail(2, "the wheel's walkers lifted it")
+                elif d < 2 and not self.failed[2] and t >= self._trunk_t(d) - T_EPS:
+                    self.bank[d] = max(self.bank[d], UNFAIL)
+                    self.unfail(d, "the trunk carried the engine deck's power back")
+        for d in range(3):
+            if self.failed[d]:
+                continue
+            b = self.bank[d]
+            s = r["slope"][d] if r is not None else 0.0
+            nb = self.band[d]
+            while True:                                 # (a bank at its band's floor going down, or at its ceiling
+                if s < 0 and b <= BAND_LO[nb] + 1e-9:   #  going up, has crossed into the next band)
+                    nb = BAND_DOWN[nb]
+                    if nb == "failed":
+                        break
+                    b = min(b, BAND_LO[BAND_UP[nb]] - 1e-12)
+                elif s > 0 and nb in BAND_UP and b >= BAND_HI[nb] - 1e-9:
+                    nb = BAND_UP[nb]
+                    b = max(b, BAND_LO[nb])
+                else:
+                    break
+            if nb == "failed" or self.bank[d] < FAIL_AT:
+                self.fail(d)
+                darkened.append(d)
+                continue
+            self.bank[d] = b
+            if nb != self.band[d]:
+                shed_was = self.band[d] in ("shed", "release")
+                self.band[d] = nb
+                if shed_was != (nb in ("shed", "release")):
+                    self._deck(d)
+                if nb == "release":
+                    last = _fin(self.rel_t[d], -1e18)
+                    self.rel_next[d] = max(t, last + RELEASE_EVERY)
+                else:
+                    self.rel_next[d] = None
+        if self.cells <= 1e-9:
+            for d in range(3):
+                if self.failed[d] and self.dark[d] > 1e-12:
+                    if self.let_go(self._holders(d, care_too=True)):
+                        darkened.append(d)
+        for d in range(3):
+            if not self.failed[d] and self.band[d] == "release" and self.rel_next[d] is not None \
+                    and self.rel_next[d] <= t + T_EPS:
+                got = self.release_one(d)
+                self.rel_next[d] = (t + RELEASE_EVERY) if got is not None else None
+        due = [d for d in range(3) if self.failed[d] and self.dark_due[d] is not None
+               and t >= self.dark_due[d] - T_EPS]
+        if due:
+            self.dark_pass(due)
+
+    def run(self):
+        H = self.H
+        # the window's start: a deck already under 0.05 goes dark now; a dark deck lets go of anyone a powered holder
+        # took in meanwhile (and, the cells out, its care kinds too); RELEASE's next device is due; the dark decks'
+        # grace counted from when each went dark
+        for d in range(3):
+            if not self.failed[d] and self.bank[d] < FAIL_AT:
+                self.fail(d)
+        for d in range(3):
+            if self.failed[d]:
+                self.dark_due[d] = _fin(self.fail_t[d], self.t0) + DARK_GRACE_H * GAME_HOUR
+                self.let_go(self._holders(d, care_too=False))
+                if self.cells <= 1e-9 and self.dark[d] > 1e-12:
+                    self.let_go(self._holders(d, care_too=True))
+            elif self.band[d] == "release":
+                self.rel_next[d] = max(self.t0, _fin(self.rel_t[d], -1e18) + RELEASE_EVERY)
+        r0 = self._rates()
+        if self.failed[2] and r0["climb"] <= 0:
+            self.bank[2] = min(self.bank[2], FAIL_AT - 1e-3)   # (deck 3 dark and the wheel not climbing: pinned)
+        self._fire(None, r0)
+        n = 0
+        while True:
+            r = self._rates()
+            t2, snap = self._next(r)
+            last = t2 >= self.t1 - T_EPS
+            self._advance(self.t1 if last else t2, r, snap)
+            self._fire(snap, r)                         # (what falls due at the window's end is the window's too)
+            n += 1
+            if last:
+                break
+            if n >= STEPS_MAX:
+                errors.note(("hollow-power-steps", self.hive.get("id")),
+                            "[hollow] the power ledger of %s took %d events in one beat" % (self.hive.get("id"), n))
+                r = self._rates()
+                self._advance(self.t1, r, None)
+                self._fire(None, r)
+                break
+        self.final = self._rates()
+        return self
 
 
-def _bands(H, hive, gen3, dark, h, now, occ=None):
-    """The bands after the banks moved: a deck crossing under 0.05 goes dark (its powered holders let go, the care kinds
-    kept on the reserve); a dark deck lights again by a black start (black_start), by the wheel's own climb (deck 3:
-    its walkers make more than its need) or - decks 1 and 2 - once deck 3 has stood lit TRUNK_BACK_H; in RELEASE one
-    device a beat lets its women go, lowest shed first (2.5.2)."""
+def power_settle(H, hive, occ, h, now, devs=None, beat=None):
+    """The decks' banks over the beat being settled (2.5), in closed form within it (_Window: every band crossing,
+    a deck going dark or lit, the battery's free cells and every cell running out, RELEASE's devices, a dark deck's
+    moves, at their clock times within the beat; the occupancy and the power makers' generation over the beat from
+    background.ready's record `beat`, else as they stand).  Returns the window (its releases' times: .out)."""
     eco = hive["eco"]
     pw = eco["power"]
-    size = hive.get("size") if hive.get("size") in BASE else "medium"
-    k = h * GAME_HOUR / TAU_P
+    win = _Window(H, hive, occ, h, now, beat).run()
+    r = win.final
+    hh = max(1e-12, win.dtc / GAME_HOUR)
+    win._publish()
     for d in range(3):
-        if pw["failed"][d]:
-            if d == 2:
-                climb = gen3 - (BASE[size] + dark[2])
-                if climb > 0:
-                    pw["bank"][2] = round(clamp(pw["bank"][2] + climb * k), 6)
-                    if pw["bank"][2] >= UNFAIL:
-                        _unfail(H, hive, 2, now, "the wheel's walkers lifted it")
-                        continue
-                else:
-                    pw["bank"][2] = min(pw["bank"][2], FAIL_AT - 1e-3)
-            else:
-                lit3 = not pw["failed"][2] and _fin(now) - _fin(pw["lit_t"][2], 0.0) >= TRUNK_BACK_H * GAME_HOUR
-                dark_for = _fin(now) - _fin(pw["fail_t"][d], _fin(now))
-                if lit3 and dark_for >= TRUNK_BACK_H * GAME_HOUR:
-                    pw["bank"][d] = max(pw["bank"][d], UNFAIL)
-                    _unfail(H, hive, d, now, "the trunk carried the engine deck's power back")
-                    continue
-                pw["bank"][d] = min(pw["bank"][d], FAIL_AT - 1e-3)
-            pw["band"][d] = "failed"
-            # (dark all along: a powered holder lets go of anyone put in it meanwhile; once the reserve is spent even
-            #  the care kinds let go)
-            _release_deck(H, hive, d, care_too=pw["care_f"][d] < 0.999)
+        pw["care_f"][d] = round(clamp(win.fed[d] / win.want[d]) if win.want[d] > 1e-12 else 1.0, 4)
+        pw["need"][d] = round(win.dark[d] if win.failed[d] else win.need[d], 6)
+        pw["care"][d] = round(win.dark[d] if win.failed[d] else win.care[d], 6)
+    _stat(eco, "used", "lumen", win.used["dark"] + win.used["dis_c"] + win.used["dis_o"])
+    if win.used["charge"] > 0:
+        _stat(eco, "made", "lumen", win.used["charge"])
+    pw["gen"] = round(r["g"], 6)
+    pw["supply"] = round(r["supply"], 6)
+    pw["dis"] = round((win.used["dis_c"] + win.used["dis_o"]) * CELL_E / hh, 6) if win.dtc > 0 else 0.0
+    pw["dis_c"] = round(win.used["dis_c"] * CELL_E / hh, 6) if win.dtc > 0 else 0.0
+    pw["reserve"] = round(win.reserve, 4)
+    pw["dark_h"] = [round(x, 4) for x in win.dark_h]
+    hive["power"] = round(sum(pw["bank"]) / 3.0, 4)
+    _held_hours(hive, win)
+    return win
+
+
+def _held_hours(hive, win):
+    """eco["stats"]["held"][kind] += the game hours women were held in that kind over the window, exactly: everyone
+    held as it ends for the whole window, less each one who came within it for the time before she came, plus each
+    one who went for the time she was still there (landings, releases, dark-deck moves at their clock times) - the
+    staffing per line a beat of any size counts alike (ECONOMY 9.5's B-EQ; the harness's staffing)."""
+    st = hive["eco"]["stats"].setdefault("held", {})
+    h = win.dtc / GAME_HOUR
+    acc = {}
+    if h > 0:
+        for dev, sp in _devs(hive):
+            n = sum(1 for o in dev.get("occ") or () if o)
+            if n:
+                acc[dev.get("kind")] = acc.get(dev.get("kind"), 0.0) + n * h
+    for t, kind, dx in win.flows:
+        if kind is None:
             continue
-        if pw["bank"][d] < FAIL_AT:
-            _fail(H, hive, d, now)
-            continue
-        pw["band"][d] = band_of(pw["bank"][d])
-        if pw["band"][d] == "release":
-            _release_one(H, hive, d, now, occ)
-
-
-def _fail(H, hive, d, now):
-    pw = hive["eco"]["power"]
-    pw["failed"][d] = True
-    pw["fail_t"][d] = round(_fin(now), 1)
-    pw["band"][d] = "failed"
-    pw["bank"][d] = min(pw["bank"][d], FAIL_AT - 1e-3)
-    _log(H, hive, "The power failed on deck %d of %s." % (d + 1, hive.get("name", "the hive")))
-    _release_deck(H, hive, d, care_too=False)
-
-
-def _unfail(H, hive, d, now, why):
-    pw = hive["eco"]["power"]
-    pw["failed"][d] = False
-    pw["fail_t"][d] = None
-    pw["lit_t"][d] = round(_fin(now), 1)
-    pw["band"][d] = band_of(pw["bank"][d])
-    _log(H, hive, "Deck %d of %s has power again (%s)." % (d + 1, hive.get("name", "the hive"), why))
+        acc[kind] = acc.get(kind, 0.0) - dx * max(0.0, min(win.dtc, _fin(t) - win.t0)) / GAME_HOUR
+    for kind, v in acc.items():
+        st[kind] = round(st.get(kind, 0.0) + max(0.0, v), 6)
 
 
 def black_start(hive, deck, now, by=None, H=None):
@@ -1223,69 +1690,12 @@ def black_start(hive, deck, now, by=None, H=None):
         return False
     draw_line(hive, "charge", BLACK_CHARGE)
     pw["bank"][d] = max(pw["bank"][d], BLACK_BANK)
-    _unfail(H, hive, d, now, "a black start")
+    pw["failed"][d] = False
+    pw["fail_t"][d] = None
+    pw["lit_t"][d] = round(_fin(now), 1)
+    pw["band"][d] = band_of(pw["bank"][d])
+    _log(H, hive, "Deck %d of %s has power again (%s)." % (d + 1, hive.get("name", "the hive"), "a black start"))
     return True
-
-
-def _holders(hive, d, care_too):
-    """The devices on deck d that let their women go when it goes dark: powered holders (v1's power_fail semantics),
-    never a kind that makes or needs no power (shed None: the wheel walks on) and - while the reserve lasts - never a
-    care kind (D3)."""
-    out = []
-    for dev, sp in _devs(hive):
-        if deck_index(dev) != d or not sp["holds"] or not sp["needs_power"] or sp["shed"] is None:
-            continue
-        if sp["care"] and not care_too:
-            continue
-        if any(dev.get("occ") or ()):
-            out.append(dev)
-    return out
-
-
-def _release_deck(H, hive, d, care_too):
-    devs = _holders(hive, d, care_too)
-    if not devs or H is None or getattr(H, "devices", None) is None:
-        return 0
-    n = sum(1 for dev in devs for o in dev.get("occ") or () if o)
-    try:
-        H.devices.power_fail(hive, devs)
-    except Exception:
-        pass
-    return n
-
-
-def _release_one(H, hive, d, now, occ=None):
-    """RELEASE (2.5, 2.5.2): one device of deck d a beat lets its women go - by the kind's own shed, the lowest first
-    (shed <= 4; the care kinds, the spring-held and the kinds that need no power hold).  The doctrine's own WANTS kinds
-    "shed last within their band": the doctrine orders the band, it never keeps a kind's women working through a
-    brown-out.  Then the device whose women are nearest their own exit (the earliest session end, ah.end_t) first,
-    then the one whose woman came latest."""
-    occ = occ if occ is not None else occupancy(H, hive)
-    best = None
-    for dev, sp in _devs(hive):
-        if deck_index(dev) != d or not sp["holds"] or not sp["needs_power"] or sp["care"]:
-            continue
-        s = sp["shed"]
-        if s is None or s > 4 or not any(dev.get("occ") or ()):
-            continue
-        wants = 1 if (eff_shed(hive, sp) or 0) > s else 0
-        lst = occ.get(dev["id"]) or ()
-        ends = [_fin((o["ah"] or {}).get("end_t"), 1e18) for o in lst]
-        came = [_fin((o["ah"] or {}).get("t"), 0.0) for o in lst]
-        key = (s, wants, min(ends or [1e18]), -max(came or [0.0]), str(dev.get("id")))
-        if best is None or key < best[0]:
-            best = (key, dev)
-    if best is None or H is None or getattr(H, "devices", None) is None:
-        return None
-    dev = best[1]
-    try:
-        H.devices.power_fail(hive, [dev])
-    except Exception:
-        return None
-    hive["eco"]["power"]["rel_t"][d] = round(_fin(now), 1)
-    noun = (K.SPECS.get(dev.get("kind")) or {}).get("noun") or "a device"
-    _log(H, hive, "Deck %d of %s browned out: %s let its people go." % (d + 1, hive.get("name", "the hive"), noun))
-    return dev["id"]
 
 
 # ====================================================================== lines (2.2, 2.6)
@@ -1634,10 +2044,13 @@ def _adapt(H, hive, occ, h, devs):
 
 
 # ====================================================================== the settle (2.4.1)
-def settle(H, hive, dtc, now):
-    """One beat of a v2 hive's ledger (dtc clock seconds, at most a game day): tags expired and refreshed, power, lines,
-    stocks rationed with care first, each device's satisfaction and multiplier for rate(), the makes no v1 code makes,
-    the dark decks counted, the fallback flags published.  Returns a summary.  A v1 hive: nothing (None)."""
+def settle(H, hive, dtc, now, beat=None):
+    """One beat of a v2 hive's ledger (dtc clock seconds, at most a game day): tags expired and refreshed, power over the
+    beat being settled in closed form within it (power_settle: its events at their clock times - background.ready's
+    record `beat` gives who was where and what the power makers made over it), lines, stocks rationed with care first,
+    each device's satisfaction and multiplier for rate(), the makes no v1 code makes, the dark decks counted, the
+    fallback flags published.  Returns a summary ("out": {nid: clock time} of the women a release let out of a device
+    within the beat).  A v1 hive: nothing (None)."""
     if not isinstance(hive, dict) or hive.get("gen") != 2:
         return None
     eco = ensure(hive)
@@ -1648,14 +2061,15 @@ def settle(H, hive, dtc, now):
         occ = occupancy(H, hive)
         devs = _devs(hive)
         try:
-            return _settle(H, hive, eco, occ, devs, sc, h, now)
+            return _settle(H, hive, eco, occ, devs, sc, h, now, beat)
         finally:
             sc.perf = None
 
 
-def _settle(H, hive, eco, occ, devs, sc, h, now):
+def _settle(H, hive, eco, occ, devs, sc, h, now, beat=None):
     _refresh_tags(hive, now, h)
-    power_settle(H, hive, occ, h, now, devs)
+    win = power_settle(H, hive, occ, h, now, devs, beat)
+    occ = occupancy(H, hive) if (win.out or win.moved or win.land) else occ   # (the window let women go or moved them)
     lines_settle(H, hive, occ, h, now, devs)
     stocks_settle(H, hive, occ, h, now, devs)
     sc.perf = None
@@ -1675,10 +2089,11 @@ def _settle(H, hive, eco, occ, devs, sc, h, now):
     pw = eco["power"]
     dec = eco["decline"]
     for d in range(3):
-        dec["dark_t"][d] = round(dec["dark_t"][d] + h, 4) if pw["failed"][d] else 0.0
+        dec["dark_t"][d] = round(dec["dark_t"][d] + win.dark_h[d], 4) if pw["failed"][d] else 0.0
     eco["fb"] = _fallbacks(hive, now)
     eco["t"] = round(now, 1)
-    return {"h": h, "bank": list(pw["bank"]), "band": list(pw["band"]), "gen": pw["gen"], "debt": dict(eco["debt"])}
+    return {"h": h, "bank": list(pw["bank"]), "band": list(pw["band"]), "gen": pw["gen"], "debt": dict(eco["debt"]),
+            "out": dict(win.out)}
 
 
 # ====================================================================== reading: lines, the need vector, the view
@@ -1885,42 +2300,70 @@ def deck_of_pos(hive, pos):
     return None
 
 
-def dark_moves(H, hive, now):
-    """A deck dark DARK_GRACE_H or longer (audit D3: all within 1 gh): every woman held on it, in its pens or set down
-    loose on it goes to a free place on a lit deck by _dest_kinds - a failing woman to recovery, anyone else to the
-    kind she is in (a berth to a berth) or a ward (a store), never a recovery kind she does not need - out of the world
-    at once (put_record), in the world by a Keeper's order (prio 3, why "dark").  The failing go first, then those held
-    in a device (who have nowhere else), the care kinds' last (they are kept warm on the reserve).  With no place free
-    a woman loose or penned there goes to a pen on a lit deck; one held in a device keeps her place, its care running
-    on the reserve, until one frees.  Returns how many were moved or ordered."""
-    if not is_v2(hive) or H is None or getattr(H, "devices", None) is None:
-        return 0
-    pw = hive["eco"]["power"]
-    dark = [d for d in range(3)
-            if pw["failed"][d] and _fin(now) - _fin(pw["fail_t"][d], _fin(now)) >= DARK_GRACE_H * GAME_HOUR]
-    if not dark:
-        return 0
-    mgr = H.s.npcs
-    wards = _ward_kinds()
-    orders = hive.setdefault("orders", [])
-    ordered = {o.get("id") for o in orders if isinstance(o, dict)}
-    moved = 0
+def _free_places(hive, failed, wards):
+    """{kind: [[device, [free slots]]]} - the ward and recovery places on lit decks a dark deck's woman may take: up,
+    running, the slot empty and kept for nobody's pending move (background's reservations)."""
     free = {}
     for dev, sp in _devs(hive):
         d = deck_index(dev)
-        if d in dark or pw["failed"][d] or dev.get("broken") or dev.get("kind") not in wards or not running(dev):
+        if failed[d] or dev.get("broken") or dev.get("kind") not in wards or not running(dev):
             continue
-        slots = [i for i, o in enumerate(dev.get("occ") or ()) if not o]
+        res = dev.get("res") if isinstance(dev.get("res"), list) else ()
+        slots = [i for i, o in enumerate(dev.get("occ") or ()) if not o and not (i < len(res) and res[i])]
         if slots:
-            free.setdefault(dev["kind"], []).append([dev, len(slots)])
+            free.setdefault(dev["kind"], []).append([dev, slots])
+    return free
+
+
+def _put_at(H, hive, nid, dev, slot, t, t0=None):
+    """Her move out of the world at clock time t, both places worked to it (background.put_at)."""
+    try:
+        from . import background as BG
+        return BG.put_at(H, hive, nid, dev, slot, t, by=hive.get("cantor"), how="keeper", t0=t0)
+    except Exception:
+        errors.report("the Hollow (economy): a dark deck's move", who=nid)
+        return "error"
+
+
+def _dark_pass(H, hive, t, decks, fed, failed, t0=None, out=None, flows=None):
+    """The women of the dark decks `decks` (0..2) moved off them at clock time t (audit D3: within 1 gh of the deck
+    going dark at every beat size - the settle's window runs this DARK_GRACE_H after it went dark, at that time).  Each
+    goes to a free place on a lit deck by _dest_kinds - a failing woman to recovery, anyone else to the kind she is in
+    (a berth to a berth) or a ward (a store), never a recovery kind she does not need - out of the world at once, both
+    places worked to t (background.put_at, as a landing's are), in the world by a Keeper's order (prio 3, why "dark").
+    The failing go first, then those held in a device, the care kinds' last.  With no place free: a woman loose or
+    penned there goes to a pen on a lit deck; one held in a device keeps her place while its deck's care is fed (warm on
+    the reserve) until one frees - but once the reserve is spent (fed[d] False) a woman in a care kind is let out of
+    the cold device, out of the world to a pen on a lit deck (set down beside it when every lit pen is full: plan
+    WP-ECONZ (c), no woman stays in an unpowered care device on a dark deck), in the world set down for the Keepers.
+    The walkers of a kind that makes power keep their place unless failing: the wheel needs no power and its climb is
+    the deck's way back (2.5).  out: {nid: t} of the women let out of a device (the beat's drift counts from then);
+    flows: [(t, kind, +1/-1)] who came and went (the window's held hours).  Returns how many were moved, ordered or
+    let out."""
+    if not is_v2(hive) or H is None or getattr(H, "devices", None) is None or not decks:
+        return 0
+    mgr = H.s.npcs
+    dark = set(decks)
+    all_dark = [d for d in range(3) if failed[d]]
+    wards = _ward_kinds()
+    orders = hive.get("orders")
+    if not isinstance(orders, list):
+        orders = hive["orders"] = []
+    ordered = {o.get("id") for o in orders if isinstance(o, dict)}
+    moved = 0
+    free = _free_places(hive, failed, wards)
     who = []
     for dev, sp in _devs(hive):
-        if deck_index(dev) in dark:
-            for slot, nid in enumerate(dev.get("occ") or ()):
-                if nid:
-                    who.append((nid, dev, sp))
+        if deck_index(dev) not in dark:
+            continue
+        maker = isinstance(sp["makes"].get("power"), (int, float))
+        for slot, nid in enumerate(dev.get("occ") or ()):
+            if nid and not (maker and not (mgr.index.get(nid) or {}).get("failing")):
+                who.append((nid, dev, sp))
     penned = set()
     for pen in hive.get("pens") or ():
+        if not isinstance(pen, dict):
+            continue
         try:
             pd = int(pen.get("deck", 1)) - 1
         except (TypeError, ValueError):
@@ -1950,40 +2393,83 @@ def dark_moves(H, hive, now):
         dest = None
         for kind in want:
             for ent in free.get(kind, ()):
-                if ent[1] > 0:
+                if ent[1]:
                     dest = ent
                     break
             if dest is not None:
                 break
         if dest is None:
-            # no place free: a woman loose or penned on the dark deck goes to a pen on a lit deck (out of the world);
-            # one held in a device keeps her place, its care running on the reserve, until one frees
-            if dev is not None or nid in mgr.active:
+            if dev is not None:
+                d0 = deck_index(dev)
+                if fed[d0] or not sp.get("care"):
+                    continue                            # (warm on the reserve, or a kind that keeps her: until one frees)
+                # the reserve spent: out of the cold care device - to a lit pen, else set down beside it
+                if nid in mgr.active:
+                    H.devices.release(mgr.active[nid], "power")
+                    moved += 1
+                    continue
+                _work_to(H, hive, dev, t, t0)
+                H.devices.release_record(nid, "power")
+                if nid in (dev.get("occ") or ()):
+                    continue
+                if out is not None:
+                    out[nid] = round(t, 3)
+                if flows is not None:
+                    flows.append((t, dev.get("kind"), -1))
+                moved += 1
+                pen = _lit_pen(hive, all_dark)
+                if pen is not None:
+                    H.pen_put_record(hive, pen, nid)
                 continue
-            pen = _lit_pen(hive, dark)
-            was = [p for p in hive.get("pens") or () if nid in (p.get("occ") or ())]
+            if nid in mgr.active:
+                continue
+            pen = _lit_pen(hive, all_dark)
+            was = [p for p in hive.get("pens") or () if isinstance(p, dict) and nid in (p.get("occ") or ())]
             if pen is not None and H.pen_put_record(hive, pen, nid):
                 for p in was:
                     if p is not pen and nid in p["occ"]:
                         p["occ"].remove(nid)
                 moved += 1
             continue
-        to = dest[0]
+        to, slots = dest
+        slot = slots[0]
         if nid in mgr.active:
-            orders.append({"id": nid, "to": to["id"], "why": "dark", "t": round(_fin(now), 1), "prio": 3})
+            orders.append({"id": nid, "to": to["id"], "why": "dark", "t": round(_fin(t), 1), "prio": 3})
             ordered.add(nid)
-            dest[1] -= 1
+            slots.pop(0)
             moved += 1
             continue
-        if H.devices.put_record(nid, to["id"], None, by=hive.get("cantor"), how="keeper") is None:
+        if _put_at(H, hive, nid, to, slot, t, t0) is None:
             if dev is None:
                 _out_of_pen(hive, nid)
-            dest[1] -= 1
+            elif flows is not None:
+                flows.append((t, dev.get("kind"), -1))
+            if flows is not None:
+                flows.append((t, to.get("kind"), 1))
+            slots.pop(0)
             moved += 1
     if moved:
         _log(H, hive, "%d of the dark deck's people were moved to the lit decks of %s." % (moved,
                                                                                          hive.get("name", "the hive")))
     return moved
+
+
+def dark_moves(H, hive, now):
+    """A deck dark DARK_GRACE_H or longer (audit D3: all within 1 gh): its women moved off it at `now` (_dark_pass) -
+    what the settle's window has not moved at its own clock times yet (a woman set down there since, one the hive put
+    back there).  Returns how many were moved, ordered or let out."""
+    if not is_v2(hive) or H is None or getattr(H, "devices", None) is None:
+        return 0
+    pw = hive["eco"]["power"]
+    now = _fin(now)
+    failed = [bool(x) for x in pw["failed"]]
+    decks = [d for d in range(3)
+             if failed[d] and now - _fin(pw["fail_t"][d], now) >= DARK_GRACE_H * GAME_HOUR - T_EPS]
+    if not decks:
+        return 0
+    cells = lumen_total(hive)
+    fed = [cells > 1e-9 or _fin(pw["care"][d], 0.0) <= 1e-12 for d in range(3)]
+    return _dark_pass(H, hive, now, decks, fed, failed)
 
 
 def _lit_pen(hive, dark):

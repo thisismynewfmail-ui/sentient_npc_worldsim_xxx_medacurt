@@ -2,7 +2,9 @@
 design's order.  A v1 hive (no "gen", or gen 1) keeps manager's own beat, untouched; run() refuses one.
 
     run(H, hive, dtc, now)   one beat over dtc clock seconds (at most a game day):
-      1  economy.settle (the ledger: power per deck, the lines, the stocks rationed with care first) and
+      1  background.ready (the moves due land at their ETAs, the power makers worked through the beat), then
+         economy.settle over the beat being settled (power per deck in closed form within the beat - every band
+         crossing, release and dark-deck move at its clock time -, the lines, the stocks rationed with care first) and
          economy.dark_moves (a dark deck's women to the other decks' wards, audit D3)
       2  reach (v1's formula, the Organ's voices weighed by the chord's factors) and the alarm's decay (v1)
       3  the devices at work through background.cursor (each device's work; occupants out of the world: their kind's bg)
@@ -62,8 +64,12 @@ def run(H, hive, dtc, now):
 def _run(H, hive, dtc, now, eco):
     nr = near(H, hive)
     from . import growth, background, ambient, social
-    # 1. the ledger
-    summary = _guard("the ledger", hive, ECO.settle, H, hive, dtc, now)
+    # 1. the ledger over the beat being settled: the moves due land at their ETAs and the power makers are worked
+    #    through the beat first (background.ready), so the settle reads who was where and what was made over the beat;
+    #    its own events (a band crossed, a deck dark or lit again, RELEASE's devices, the reserve spent, a dark deck's
+    #    moves) happen at their clock times within it, each place worked to that time
+    rec = _guard("the beat's timeline", hive, background.ready, H, hive, dtc, now)
+    summary = _guard("the ledger", hive, ECO.settle, H, hive, dtc, now, rec)
     _guard("the dark decks", hive, ECO.dark_moves, H, hive, now)
     # 2. reach and the alarm
     _guard("reach", hive, reach, H, hive, dtc)
@@ -92,7 +98,7 @@ def _run(H, hive, dtc, now, eco):
         eco["gal_t"] = round(float(now), 1)
         from . import gallery as GAL
         _guard("the gallery", hive, GAL.stock, H, hive)
-    _guard("drift and escapes", hive, drift_and_escapes, H, hive, dtc, now)
+    _guard("drift and escapes", hive, drift_and_escapes, H, hive, dtc, now, (summary or {}).get("out"))
     return summary
 
 
@@ -112,12 +118,14 @@ def reach(H, hive, dtc):
     hive["reach"] = round(r + (want - r) * min(1.0, dtc / REACH_TAU), 4)
 
 
-def drift_and_escapes(H, hive, dtc, now):
+def drift_and_escapes(H, hive, dtc, now, since=None):
     """v1's step 8 (manager._hive_beat), for a v2 hive: a body outside the devices that move it themselves mends and
-    forgets (dev_cradle.drift); a captive loose far enough from her hive is free."""
+    forgets (dev_cradle.drift); a captive loose far enough from her hive is free.  since: {nid: clock time} of the
+    women the settle let out of a device within the beat - her device worked her until then, so she drifts from then."""
     from . import devices as D
     mgr = H.s.npcs
-    hours = dtc / GAME_HOUR
+    beat_h = dtc / GAME_HOUR
+    since = since if isinstance(since, dict) else {}
     try:
         from . import dev_cradle as DCR
     except Exception:
@@ -127,6 +135,12 @@ def drift_and_escapes(H, hive, dtc, now):
         if sm is None or not sm.get("alive"):
             hive["captives"].remove(nid)
             continue
+        hours = beat_h
+        if nid in since:
+            try:
+                hours = max(0.0, min(beat_h, (float(now) - float(since[nid])) / GAME_HOUR))
+            except (TypeError, ValueError):
+                hours = beat_h
         if DCR is not None and hours > 0:
             try:
                 n = mgr.active.get(nid)
