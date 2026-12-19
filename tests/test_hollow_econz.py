@@ -179,6 +179,17 @@ def sec_scope():
         t3 = ECO._tab(hive)
         deck_ok = any(dv is berth for dv, sp in t3.deck[1]) and not any(dv is berth for dv, sp in t3.deck[0])
     berth["deck"] = 1
+    # ... and so with a record in the set that has no deck (a save's junk: same() checks record by record then)
+    hive["devices"]["h1:zjunk"] = {"id": "h1:zjunk", "kind": "zx_nosuchkind"}
+    with ECO.scope(hive):
+        tj = ECO._tab(hive)
+    berth["deck"] = 2
+    with ECO.scope(hive):
+        tk = ECO._tab(hive)
+        junk_ok = tj.kd is None and tk is not tj and any(dv is berth for dv, sp in tk.deck[1])
+    berth["deck"] = 1
+    del hive["devices"]["h1:zjunk"]
+    deck_ok = deck_ok and junk_ok
     check(t2 is not t1 and rec_ok and abs(cap_new - cap0) < 1e-9 and t3 is not t2 and deck_ok and draws1 >= 2,
           "Z1: a record replaced under its id between beats - the table built again on the new record (its broken flag "
           "read: cap %.1f); a device's deck changed - built again, the device on its new deck" % cap_new)
