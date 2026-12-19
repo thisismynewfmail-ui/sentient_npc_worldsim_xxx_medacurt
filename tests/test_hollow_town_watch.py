@@ -124,13 +124,13 @@ def open_spot(near, rmin=3):
     return None
 
 
-def ground_spot(x, z, r=8):
-    """A place to stand on the open ground about (x, z) - nothing overhead, a way to walk off (nav.nearest_ground), its
-    chunks loaded first - as [x, y, z], or None."""
+def ground_spot(x, z, r=8, y_ref=None):
+    """A place to stand on the open ground about (x, z) - nothing overhead, a way to walk off (nav.nearest_ground; level
+    with y_ref first, when given), its chunks loaded first - as [x, y, z], or None."""
     from sentient.ai import nav
     w = X.s.world
     load_around(w, x, z, 1)
-    c = nav.nearest_ground(w, x, z, radius=r)
+    c = nav.nearest_ground(w, x, z, y_ref=y_ref, radius=r)
     if c is None:
         return None
     sf = nav.surface(w, *c)
@@ -684,10 +684,30 @@ def sec_minors():
     check(not went_in and math.dist((young.pos[0], young.pos[2]), (spot[0], spot[2])) <= RT.WAIT_R / 2.0,
           "... far behind (%.0f m, on the ground at %s), she catches up out of sight to the gate spot only (%.1f m from it, "
           "never inside)" % (d_far, [round(c_, 1) for c_ in far], math.dist((young.pos[0], young.pos[2]), (spot[0], spot[2]))))
-    # the player comes out: she follows again
+    # the player comes out - onto the open ground some 24 m beyond the gate spot, a place she can walk up to from where
+    # she waits (nothing overhead, a way off it, and a way there the game's own path search finds - the land out here
+    # has ledges a walker cannot get down, short of which she would stand however much she followed): she follows again
     from sentient.ai import nav
-    oc = nav.nearest_standable(s.world, int(spot[0] + ux * 24.0), int(spot[1]), int(spot[2] + uz * 24.0), 8)
-    out = [oc[0] + 0.5, oc[1] + 0.01, oc[2] + 0.5] if oc else [spot[0] + ux * 24.0, spot[1], spot[2] + uz * 24.0]
+    out = None
+    for (da, dr) in ((0.0, 24.0), (0.35, 24.0), (-0.35, 24.0), (0.0, 20.0), (0.7, 22.0), (-0.7, 22.0), (0.0, 28.0)):
+        ca, sa = math.cos(da), math.sin(da)
+        vx, vz = ux * ca - uz * sa, ux * sa + uz * ca
+        q = ground_spot(spot[0] + vx * dr, spot[2] + vz * dr, y_ref=spot[1])
+        if q is None or RT.minor_hive(H, q) is not None:
+            continue
+        ps = nav.PathSearch(s.world, (int(math.floor(spot[0])), int(math.floor(spot[1] + 0.05)), int(math.floor(spot[2]))),
+                            (int(math.floor(q[0])), int(math.floor(q[1] + 0.05)), int(math.floor(q[2]))), max_nodes=4000,
+                            near=2.0)
+        n_ps = 0
+        while not ps.done and n_ps < 20:
+            ps.step(400)
+            n_ps += 1
+        if ps.result and len(ps.result) <= 2.0 * math.dist((spot[0], spot[2]), (q[0], q[2])) + 6:
+            out = q
+            break
+    if out is None:
+        oc = nav.nearest_standable(s.world, int(spot[0] + ux * 24.0), int(spot[1]), int(spot[2] + uz * 24.0), 8)
+        out = [oc[0] + 0.5, oc[1] + 0.01, oc[2] + 0.5] if oc else [spot[0] + ux * 24.0, spot[1], spot[2] + uz * 24.0]
     p.pos = list(out)
     set_hour(10.0)
     free = H.follow_hold(young, p.pos) is None
@@ -718,9 +738,10 @@ def sec_minors():
     br = mgr.brains.get(young.id)
     act_name = br.current.name if br is not None and br.current is not None else None
     check(free and d_end < 8.0 and fol and not went_in,
-          "the player out of the hive's reach again: nothing holds her (%s) and she follows (%.1f m from the player after %d "
-          "ticks; Follow on %d of them; doing: %s at %s; never in the hive: %s)" % (
-              free, d_end, n_t, len(fol), act_name, [round(c_, 1) for c_ in young.pos], went_in[:2]))
+          "the player out of the hive's reach again (at %s): nothing holds her (%s) and she follows (%.1f m from the player "
+          "after %d ticks; Follow on %d of them; doing: %s at %s; never in the hive: %s)" % (
+              [round(c_, 1) for c_ in p.pos], free, d_end, n_t, len(fol), act_name, [round(c_, 1) for c_ in young.pos],
+              went_in[:2]))
     p.party = [x for x in p.party if x != young.id]
     young.d["party"] = False
 
@@ -1333,12 +1354,7 @@ def sec_birth_clear():
     from sentient.ai import nav, actions as A
     hive = X.minor_hive or H.nearest_hive(p.pos[0], p.pos[2])
     load_around(s.world, hive["x"], hive["z"], 4)
-    spot = RT.gate_spot(H, hive)
     set_hour(10.0)
-    ux, uz = spot[0] - (hive["x"] + 0.5), spot[2] - (hive["z"] + 0.5)
-    un = math.hypot(ux, uz) or 1.0
-    ux, uz = ux / un, uz / un
-    go_ = hive["a"].get("gate_out") or [hive["x"], hive["y"] + 1, hive["z"]]
 
     def find(test, around, r0=0, r1=10):
         for r in range(r0, r1):
@@ -1352,12 +1368,59 @@ def sec_birth_clear():
                         return q
         return None
     court = court_cells(hive, 1)
-    q_pad = find(lambda q: not H.inside(hive, q, 0.0) and H.inside(hive, q, RT.MINOR_PAD - 2.0),
-                 [go_[0] + 0.5 + ux * 2.0, go_[1], go_[2] + 0.5 + uz * 2.0])
-    q_out = find(lambda q: RT.minor_hive(H, q) is None and not H.inside(hive, q, RT.MINOR_PAD + 3.0),
-                 [spot[0] + ux * 6.0, spot[1], spot[2] + uz * 6.0])
-    q_pl = find(lambda q: RT.minor_hive(H, q) is None and q_out is not None and
-                math.dist((q[0], q[2]), (q_out[0], q_out[2])) >= 5.0, [spot[0] + ux * 12.0, spot[1], spot[2] + uz * 12.0])
+
+    def gspot(x, z, r=2):
+        c = nav.nearest_ground(s.world, x, z, radius=r)
+        if c is None:
+            return None
+        sf = nav.surface(s.world, *c)
+        return [c[0] + 0.5, (sf if sf is not None else c[1]) + 0.01, c[2] + 0.5]
+
+    def pad_walk():
+        """A place in the hive's pad on the open ground outside its walls (never the gate's sunken approach) and one
+        clear of it beyond, a short walk apart on the open land - the game's own path search finds the way: (pad, out)."""
+        cx, cz = hive["x"] + 0.5, hive["z"] + 0.5
+        for k in range(16):
+            a = k * math.pi / 8 + 0.2
+            dx, dz = math.cos(a), math.sin(a)
+            r_out = None
+            for r in range(6, 160):
+                x, z = cx + dx * r, cz + dz * r
+                top = s.world.surface_y(int(math.floor(x)), int(math.floor(z)))
+                if top is None:
+                    break
+                if not H.inside(hive, [x, top + 1.0, z], 0.0):
+                    r_out = r
+                    break
+            if r_out is None:
+                continue
+            qp = gspot(cx + dx * (r_out + 3), cz + dz * (r_out + 3))
+            if qp is None or H.inside(hive, qp, 0.0) or not H.inside(hive, qp, RT.MINOR_PAD - 2.0):
+                continue
+            qo = None
+            for r2 in range(r_out + 9, r_out + 22):
+                q2 = gspot(cx + dx * r2, cz + dz * r2)
+                if q2 is not None and RT.minor_hive(H, q2) is None and not H.inside(hive, q2, RT.MINOR_PAD + 2.0):
+                    qo = q2
+                    break
+            if qo is None:
+                continue
+            ps = nav.PathSearch(s.world, (int(qp[0]), int(math.floor(qp[1] + 0.05)), int(qp[2])),
+                                (int(qo[0]), int(math.floor(qo[1] + 0.05)), int(qo[2])), max_nodes=3000, near=1.2)
+            n_ps = 0
+            while not ps.done and n_ps < 20:
+                ps.step(400)
+                n_ps += 1
+            if ps.result and len(ps.result) <= 2.0 * math.dist((qp[0], qp[2]), (qo[0], qo[2])) + 4:
+                return qp, qo
+        return None, None
+    q_pad, q_out = pad_walk()
+    q_pl = None
+    if q_pad is not None:                               # (the player beyond her way out, out of it)
+        wx, wz = q_out[0] - q_pad[0], q_out[2] - q_pad[2]
+        wn = math.hypot(wx, wz) or 1.0
+        q_pl = find(lambda q: RT.minor_hive(H, q) is None and math.dist((q[0], q[2]), (q_out[0], q_out[2])) >= 5.0,
+                    [q_out[0] + wx / wn * 8.0, q_out[1], q_out[2] + wz / wn * 8.0])
     mom, k = None, 0
     while k <= 600:
         mom = next((o for o in young_folk(400) if o.sex == "f" and not o.sleeping), None)
@@ -1366,11 +1429,12 @@ def sec_birth_clear():
         ticks(20)
         k += 20
     if not check(court and None not in (q_pad, q_out, q_pl) and mom is not None,
-                 "a woman in the world and places by %s: in its courtyard, in its pad outside the walls, clear beyond its "
-                 "gate spot (%s; %s %s %s)" % (hive["name"], getattr(mom, "id", None), court[:1], q_pad, q_out)):
+                 "a woman in the world and places by %s: in its courtyard, in its pad on the open ground outside the walls, "
+                 "clear of it beyond, a short walk away (%s; %s %s %s)" % (hive["name"], getattr(mom, "id", None), court[:1],
+                                                                           q_pad, q_out)):
         return
     p_was = list(p.pos)
-    p.pos = [q_pl[0], q_pl[1] - 0.01, q_pl[2]]                   # (the player outside, beyond the gate spot)
+    p.pos = [q_pl[0], q_pl[1] - 0.01, q_pl[2]]                   # (the player outside, beyond her way out)
     if mom.age < 18.0 or mom.age > 45.0:
         set_age(mom, 28.0)
     mom.body.pregnant = None
@@ -1384,8 +1448,8 @@ def sec_birth_clear():
     hk = (mom.d.get("home") or {}).get("key") if isinstance(mom.d.get("home"), dict) else mom.d.get("home")
     e_ = s.townreg.by_key.get(hk) if hk else None
     t_ = s.town_by_id.get(mom.town) or {}
-    home = [(e_["x0"] + e_["x1"]) / 2.0, e_["y"], (e_["z0"] + e_["z1"]) / 2.0] if e_ else [t_.get("x", spot[0]), 64,
-                                                                                         t_.get("z", spot[2])]
+    home = [(e_["x0"] + e_["x1"]) / 2.0, e_["y"], (e_["z0"] + e_["z1"]) / 2.0] if e_ else [t_.get("x", q_out[0]), 64,
+                                                                                         t_.get("z", q_out[2])]
     load_around(s.world, home[0], home[2], 1)
     births, qlog, seen = [], [], []
     real_birth, real_send, q0 = mgr._birth, s._send_entities, mgr.birth_q
@@ -1482,10 +1546,10 @@ def sec_birth_clear():
                 ticks(1)
                 break
         check(pad_all and saw2 and not born(births[k1:]) and not queued(qlog[q1:]) and bool(mom.body.pregnant) and not free,
-              "... nor in its pad outside the walls (%.1f m from the gate; in the pad all along %s; a look there %s; queued: "
-              "%s; births: %d)" % (math.dist((mom.pos[0], mom.pos[2]), (go_[0] + 0.5, go_[2] + 0.5)), pad_all, saw2,
-                                   queued(qlog[q1:])[:2], len(born(births[k1:]))))
-        # (3) she walks clear (her own walk, from the pad out past the gate spot): the child comes at the first look after,
+              "... nor in its pad outside the walls (at %s, on the open ground; in the pad all along %s; a look there %s; "
+              "queued: %s; births: %d)" % ([round(v, 1) for v in q_pad], pad_all, saw2, queued(qlog[q1:])[:2],
+                                           len(born(births[k1:]))))
+        # (3) she walks clear (her own walk, from the pad out onto the open land): the child comes at the first look after,
         # and in that very tick stands beside her, clear of every hive and pad
         k2 = len(births)
         got, n_e, path, acts = None, 0, [], {}
@@ -1498,6 +1562,8 @@ def sec_birth_clear():
             mom.situ = None
             mom.d.pop("captive", None)
             mgr.captives.discard(mom.id)
+            mom.body.cold_stress = 0.0                  # (a winter's day: no stop to warm herself on the way)
+            mom.body.temp = max(mom.body.temp, 36.8)
             cur = mgr.brains[mom.id].current if mgr.brains.get(mom.id) else None
             acts[getattr(cur, "name", None)] = acts.get(getattr(cur, "name", None), 0) + 1
             if (n_e % 10 == 0 and (cur is None or cur.name != "goto") and RT.minor_hive(H, mom.pos) is not None) or n_e == 0:
