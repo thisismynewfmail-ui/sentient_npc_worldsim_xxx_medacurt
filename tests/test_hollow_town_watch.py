@@ -1019,12 +1019,22 @@ def court_cells(hive, n, inside=None):
 
 def young_folk(n, exclude=()):
     """n people in the world to act the parts (no one of the Hollow, held, in the party, on a chain or in a field - nor
-    out on an expedition: the explorers bring their own back into the world beside their leader, sim/explorers.py)."""
+    anyone the explorers have or may take along: an expedition's people, out or still mustering, follow its leader and
+    are caught up to him out of sight, and come back into the world beside him - sim/explorers.py, ai/journey.py)."""
     mgr = X.s.npcs
+    ex = getattr(X.s, "explorers", None)
+
+    def theirs(o):
+        sm = mgr.index.get(o.id) or {}
+        if o.d.get("exp") or sm.get("exp"):
+            return True
+        try:
+            return ex is not None and (ex.expedition_of(o.id) is not None or ex.is_explorer(o.id))
+        except Exception:
+            return False
     return [o for o in mgr.active.values() if o.alive and not o.d.get("species") and not o.d.get("taken") and
             not o.d.get("party") and not o.d.get("collar") and not o.d.get("display") and not o.d.get("ahold") and
-            not o.d.get("exp") and not (mgr.index.get(o.id) or {}).get("ax") and not (mgr.index.get(o.id) or {}).get("exp")
-            and o.age >= 12 and o.id not in exclude][:n]
+            not (mgr.index.get(o.id) or {}).get("ax") and not theirs(o) and o.age >= 12 and o.id not in exclude][:n]
 
 
 def actors(n, most=600):
@@ -1307,11 +1317,11 @@ def sec_minor_founded():
           bool(H.inside(hv, end[a30.id], 0.0)) and _d(end[a30.id], stood[a30.id]) <= 1.5 and not seen,
           "audit C1: %s (%s) grows round them - at the end of that very tick the wanderer of 15 who stood where its compound "
           "rose, the one of 15 in its pad outside the walls and the follower of 17.99 stand at its gate spot (%.1f, %.1f, "
-          "%.1f m from it; clear of the hive and its pad: %s); the browsers never see them in it or its pad (%s); the one of "
-          "30 is left where he stood (%.1f m; inside %s)" % (
+          "%.1f m from it; clear of the hive and its pad: %s; at %s); the browsers never see them in it or its pad (%s); "
+          "the one of 30 is left where he stood (%.1f m; inside %s)" % (
               hv["id"], hv["name"], _d(end[w15.id], spot), _d(end[p15.id], spot), _d(end[f1799.id], spot),
-              [RT.minor_hive(H, end[o.id]) is None for o in young], seen[:2], _d(end[a30.id], stood[a30.id]),
-              bool(H.inside(hv, end[a30.id], 0.0))))
+              [RT.minor_hive(H, end[o.id]) is None for o in young], [[round(c_, 1) for c_ in end[o.id]] for o in young],
+              seen[:2], _d(end[a30.id], stood[a30.id]), bool(H.inside(hv, end[a30.id], 0.0))))
     check(not any(went.values()) and not any(bad_goal.values()),
           "... and in the next 200 ticks never in the hive (%s), never a walk of theirs aimed into it or its pad (%s)" % (
               [went[o.id][:1] for o in young], [bad_goal[o.id][:1] for o in young]))
