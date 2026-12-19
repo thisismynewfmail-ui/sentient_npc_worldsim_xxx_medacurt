@@ -21,14 +21,22 @@ with beacons, a lamp, a sound and onFx; a landmark; a carried kind):
   6. tiers at each kind's radii with 2 m of hysteresis, beacons only toward and in the beacon tier, the fallback LOD step
      (lodScale) shrinking the hero kinds' radii while frames are slow and growing them back;
   7. building: 47 kinds x 4 devices appearing at once - at most 6 builds a frame and at least one, the nearest first, a
-     cold kind only as a frame's first build, a merge ahead of need on fast frames, all built within 40 frames;
+     cold kind only as a frame's first build, a merge ahead of need on fast frames, all built within 40 frames; and
+     where every merge costs 2.5 ms of the clock, never two merges in one frame;
   8. batches: 30 berths and 14 rest niches - one InstancedMesh per material per part per deck, every device's row its own
      through random adds and removes, growth doubling once; a lone device draws itself;
  12. effects and sound: every hollow_* effect and junk ones through onFx without an error (a kind's kick within the light
      rule); the nearest three sounding devices and up to two landmarks; walking away stops and lets go of every node;
+  + N-5b: every holding v1 kind at every facing with the tile g the server makes (sc from its body_at, ax by integration
+    3.8's rule) drawn where it is without it, its seats the server's body frames; the KIND v2 contract on the synthetic
+    kinds - variant (geometry, batch and warm-up per kind:variant), atOf, sig (the hub signals), hx, sound.fn;
   + the residues: the Hush Cradle open (one membrane, the canopy over the head end only, its rim above her, the sides open
-    between the rails and the rim, the bed under the underside measured from person.js's women of 1.50-1.92 m) - audit A3;
-    the Memory Loom's halo clear of the head and the hair of women 1.50-1.92 m, head upright or tilted, following it.
+    between the rails and the rim) - audit A3; the Memory Loom's halo clear of the head and the hair of women 1.50-1.92 m,
+    head upright or tilted, following it;
+  + a third run beside the two ('people'): the residues against person.js's HumanModel posed by poses.js, as
+    test_hollow_people.py poses it - the Memory Loom with women of 1.50-1.92 m put into looms already built (nothing of
+    it in her head, entering or settled), the Hush Cradle with women of 1.50-1.92 m laid in it (the bed under her at rest
+    and while she is laid on it, the canopy's rim 0.2 m over her, nothing of her through it).
 
     python tests/test_hollow_factory_client.py
 """
