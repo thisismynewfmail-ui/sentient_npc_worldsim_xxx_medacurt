@@ -26,11 +26,15 @@
     courtyard, are at its gate spot after one tick; one of 30 is left where he was put;
   * a hive founded round people: a wanderer of 15 where its compound rises, one of 15 in its pad, a follower of 17.99 -
     at its gate spot at the end of the very tick it grows (the browsers never see them in it), never in it after; one of
-    30 left where he stood; a girl of 15 out of the world whose last place is in its courtyard comes into the world at its
-    gate spot (NPCManager.activate);
+    30 left where he stood; a girl of 15 out of the world (of any town) whose last place is in its courtyard comes into
+    the world at its gate spot (NPCManager.activate);
+  * no one born in a hive or its pad (decisions): a woman whose pregnancy is due has no birth while she stands in a hive's
+    courtyard, nor in its pad outside the walls - a birth queued for her there waits too, her pregnancy back on her -;
+    once she walks clear the child comes, beside her, clear of every hive and pad in that very tick (never seen in one by
+    the browsers); npcs._birth itself never sets a child at a mother's place in a hive (where activate put her instead);
   * the town watch is saved and loaded;
   * an old save with a townsgirl and a follower of 15 in a hive's courtyard: after the reload both come into the world at
-    its gate spot and are never in it; one of 30 comes back where he was saved; no error in the game loop.
+    its gate spot and are never in it; one of 30 (a man) comes back where he was saved; no error in the game loop.
 
     python tests/test_hollow_town_watch.py [seed] [--keep]
 
@@ -118,6 +122,19 @@ def open_spot(near, rmin=3):
             if cell and nav.open_above(w, *cell) and s.townreg.room_at(cell[0] + 0.5, cell[1], cell[2] + 0.5)[1] is None:
                 return [cell[0] + 0.5, nav.surface(w, *cell) + 0.01, cell[2] + 0.5]
     return None
+
+
+def ground_spot(x, z, r=8):
+    """A place to stand on the open ground about (x, z) - nothing overhead, a way to walk off (nav.nearest_ground), its
+    chunks loaded first - as [x, y, z], or None."""
+    from sentient.ai import nav
+    w = X.s.world
+    load_around(w, x, z, 1)
+    c = nav.nearest_ground(w, x, z, radius=r)
+    if c is None:
+        return None
+    sf = nav.surface(w, *c)
+    return [c[0] + 0.5, (sf if sf is not None else c[1]) + 0.01, c[2] + 0.5]
 
 
 def cands(n):
@@ -649,12 +666,24 @@ def sec_minors():
           "... calm, she follows (Follow on %d of 300 ticks) no farther than her hold: never a goal in the hive or its pad "
           "(%s), never in it (%s) nor within its pad (%s); %.1f m from the gate spot" % (
               len(fol), bad_goal[:2], went_in[:2], in_pad[:2], math.dist((young.pos[0], young.pos[2]), (spot[0], spot[2]))))
-    # far off with the player inside: the catch-up brings her to the gate spot, never in
-    young.pos = [spot[0] + 220.0, spot[1], spot[2] + 40.0]
+    # far off with the player inside: the catch-up brings her to the gate spot, never in - set down far behind on a place
+    # to stand on the open ground (never a raw point in the land: shut in a block's width of it, she would believe herself
+    # trapped and call for help instead of following - the situation module's enclosure look)
+    far = None
+    for (fx, fz) in ((220.0, 40.0), (220.0, -40.0), (-220.0, 40.0), (40.0, 220.0), (-40.0, -220.0)):
+        q = ground_spot(spot[0] + fx, spot[2] + fz)
+        if q is not None and RT.minor_hive(H, q) is None:
+            far = q
+            break
+    if not check(far is not None, "a place to stand on the open ground some 224 m behind the gate spot (%s)" % far):
+        return
+    young.pos = list(far)
+    young.vel = [0.0, 0.0, 0.0]
+    d_far = math.dist((far[0], far[2]), (spot[0], spot[2]))
     ticks(60, watch)
     check(not went_in and math.dist((young.pos[0], young.pos[2]), (spot[0], spot[2])) <= RT.WAIT_R / 2.0,
-          "... far behind (224 m), she catches up out of sight to the gate spot only (%.1f m from it, never inside)" %
-          math.dist((young.pos[0], young.pos[2]), (spot[0], spot[2])))
+          "... far behind (%.0f m, on the ground at %s), she catches up out of sight to the gate spot only (%.1f m from it, "
+          "never inside)" % (d_far, [round(c_, 1) for c_ in far], math.dist((young.pos[0], young.pos[2]), (spot[0], spot[2]))))
     # the player comes out: she follows again
     from sentient.ai import nav
     oc = nav.nearest_standable(s.world, int(spot[0] + ux * 24.0), int(spot[1]), int(spot[2] + uz * 24.0), 8)
@@ -662,16 +691,25 @@ def sec_minors():
     p.pos = list(out)
     set_hour(10.0)
     free = H.follow_hold(young, p.pos) is None
-    # held as steady as the calm phase above (her fear down on every tick, her commitment to follow kept): what is checked
-    # is that nothing holds her back any more and that she comes after the player, not what a fright near the walls or the
-    # load on the machine makes of one fixed instant
+    # held as steady as the calm phase above (her fear down on every tick, her commitment to follow kept) - and her belief
+    # that she is shut in cleared on every tick too (the land round the player's spot out here is a hollow the enclosure
+    # look counts as a small room with gaps: that is the situation module's, not the minors' rule): what is checked is that
+    # nothing holds her back any more and that she comes after the player, not what a fright near the walls, a hollow in
+    # the land or the load on the machine makes of one fixed instant
     fol.clear()
     went_in.clear()
     young.d["follow_commit"] = s.clock.t + 120.0
+
+    def unshut():
+        young.situ = None                                   # (the situation module's per-person state: a fresh look)
+        young.d.pop("captive", None)                        # (the belief she carries: shut in, by whom, how long)
+        mgr.captives.discard(young.id)
+    unshut()
     d_end, n_t, near_run = 99.0, 0, 0
     for i in range(1200):
         X.s._tick(0.05)
         calm(i)
+        unshut()
         n_t = i + 1
         d_end = math.dist((young.pos[0], young.pos[2]), (p.pos[0], p.pos[2]))
         near_run = near_run + 1 if d_end < 8.0 else 0
@@ -970,17 +1008,55 @@ def actors(n, most=600):
     return folk
 
 
-def away_one(tid, exclude=()):
-    """Someone of the town out of the world (alive, nobody's, not travelling, not in a capsule), or None."""
-    mgr = X.s.npcs
-    for nid, sm in mgr.index.items():
-        if nid in mgr.active or nid in exclude or not sm.get("alive") or sm.get("town") != tid or sm.get("ax"):
-            continue
-        if sm.get("party") or sm.get("exp") or sm.get("state") in ("capsule", "dead") or sm.get("travel"):
-            continue
-        if (sm.get("loc") or {}).get("kind") == "travel" or mgr.load_record(nid) is None:
-            continue
-        return nid
+def to_start_town():
+    """The player back in the start town by day (its people come into the world about him)."""
+    from sentient.ai import nav
+    s, p = X.s, X.s.player
+    t0 = s.town_by_id[s.meta["start_town"]]
+    p.pos = [t0["x"] + 0.5, float(t0.get("h", 64) or 64) + 1.01, t0["z"] + 0.5]
+    load_around(s.world, t0["x"], t0["z"], 3)
+    c0 = nav.nearest_standable(s.world, int(t0["x"]), int(t0.get("h", 64) or 64) + 1, int(t0["z"]), 8)
+    if c0:
+        p.pos = [c0[0] + 0.5, c0[1] + 0.01, c0[2] + 0.5]
+    p.vel = [0.0, 0.0, 0.0]
+    set_hour(10.0)
+
+
+def actors_and_man(n, most=600):
+    """n people to act the parts and a man besides them (a grown control the Hollow never takes: target_ok), the world
+    ticked on a little (at most `most` ticks) while fewer are about: (folk, man or None)."""
+    k = 0
+    while True:
+        pool = young_folk(400)
+        man = next((o for o in pool if o.sex == "m"), None)
+        folk = [o for o in pool if o is not man][:n]
+        if (man is not None and len(folk) >= n) or k >= most:
+            return folk, man
+        ticks(20)
+        k += 20
+
+
+def away_one(tid=None, exclude=()):
+    """Someone out of the world (alive, nobody's - not the Hollow's, not in the party, not held in a field or on a chain -,
+    not travelling, not in a capsule, not away on an expedition): of the town tid, or (tid None) of any town, the towns
+    farthest from the player first - where no activation pass reaches her, whatever her background life makes of her
+    record meanwhile.  None if there is nobody."""
+    s, mgr = X.s, X.s.npcs
+    px, pz = s.player.pos[0], s.player.pos[2]
+    towns = [t for t in s.towns if not t.get("destroyed") and (tid is None or t["id"] == tid)]
+    towns.sort(key=lambda t: -math.hypot(t["x"] - px, t["z"] - pz))
+    for t in towns:
+        for nid in list(mgr.by_town.get(t["id"], [])):
+            sm = mgr.index.get(nid)
+            if sm is None or nid in mgr.active or nid in exclude or not sm.get("alive") or sm.get("ax"):
+                continue
+            if sm.get("party") or sm.get("exp") or sm.get("state") in ("capsule", "dead") or sm.get("travel"):
+                continue
+            if sm.get("pinned") or sm.get("resume") or sm.get("display") or sm.get("species"):
+                continue
+            if (sm.get("loc") or {}).get("kind") == "travel" or mgr.load_record(nid) is None:
+                continue
+            return nid
     return None
 
 
@@ -1126,7 +1202,9 @@ def sec_minor_founded():
         if q_pad is not None:
             break
     folk = actors(4)
-    oow = away_one(tid, exclude={o.id for o in folk})
+    # the girl out of the world: from any town's records, the farthest town first (the start town's people may all be in
+    # the world by now - the player stands in it)
+    oow = away_one(exclude={o.id for o in folk})
     if not check(len(folk) >= 4 and oow is not None and None not in (q_in, q_in2, q_in3, q_pad),
                  "four people in the world and one out of it, three places where its compound will rise and one in its pad "
                  "outside the walls (%d, %s; %s %s %s %s)" % (len(folk), oow, q_in, q_in2, q_in3, q_pad)):
@@ -1135,9 +1213,9 @@ def sec_minor_founded():
     for o, age in ((w15, 15.0), (p15, 15.0), (f1799, 17.99), (a30, 30.0)):
         set_age(o, age)
     join_party(f1799)
-    smo = mgr.index.get(oow)
-    smo["age"] = 15.0                               # (out of the world, far off: her place is set below)
-    smo["pos"], smo["pos_valid"] = [st["x"] + 600.0, st["y"] + 1.0, st["z"] + 600.0], True
+    smo = mgr.index.get(oow)                         # (out of the world, far off: her age and her place are set below,
+    #                                                   just before she is brought in - her town's background life may
+    #                                                   write her record meanwhile)
     young = (w15, p15, f1799)
     put = {w15.id: q_in, p15.id: q_pad, f1799.id: q_in2, a30.id: q_in3}
     for o in (w15, p15, f1799, a30):
@@ -1213,15 +1291,268 @@ def sec_minor_founded():
     court = court_cells(hv, 1)
     on = None
     if court:
+        smo = mgr.index.get(oow) or smo
+        smo["age"] = 15.0
         smo["pos"], smo["pos_valid"] = list(court[0]), True
         on = mgr.activate(oow)
-    check(court and on is not None and RT.minor_hive(H, on.pos) is None and _d(on.pos, spot) <= 4.0,
-          "a girl of 15 out of the world whose last place is in %s's courtyard (%s) comes into the world at its gate spot "
-          "(NPCManager.activate, before any tick: %s, %.1f m from it, clear %s)" % (
-              hv["name"], court[0] if court else None, [round(c_, 1) for c_ in on.pos] if on is not None else None,
-              _d(on.pos, spot) if on is not None else -1.0, on is not None and RT.minor_hive(H, on.pos) is None))
+    check(court and on is not None and on.age < 18.0 and RT.minor_hive(H, on.pos) is None and _d(on.pos, spot) <= 4.0,
+          "a girl of 15 out of the world (%s of %s) whose last place is in %s's courtyard (%s) comes into the world at its "
+          "gate spot (NPCManager.activate, before any tick: %s, %.1f m from it, clear %s; her age %s)" % (
+              oow, (smo or {}).get("town"), hv["name"], court[0] if court else None,
+              [round(c_, 1) for c_ in on.pos] if on is not None else None, _d(on.pos, spot) if on is not None else -1.0,
+              on is not None and RT.minor_hive(H, on.pos) is None, round(on.age, 2) if on is not None else None))
     join_party(f1799, False)
     X.founded = hv
+
+
+def look_ahead(t, n=200):
+    """Ticks (of 0.05 s) from the clock at t until the NPC manager's next five-second look at the body
+    (npcs._update_npc: a due pregnancy is looked at then), or None."""
+    for k in range(1, n + 1):
+        t2 = t + 0.05 * k
+        if int(t2) % 5 == 0 and int(t2 - 0.05) % 5 != 0:
+            return k
+    return None
+
+
+def looked(t):
+    """Was there a five-second look at the body in the tick that left the clock at t?"""
+    return int(t) % 5 == 0 and int(t - 0.05) % 5 != 0
+
+
+def sec_birth_clear():
+    """Decisions (no pregnancy and no birth anywhere in the Hollow; the post-check's N3): a woman whose pregnancy is due,
+    standing in a hive's courtyard, then in its pad outside the walls, has no birth there - a birth queued for her while
+    she stands in the courtyard (as a journey's end before a hive's gate or her background life would queue one) waits as
+    well, her pregnancy back on her (npcs._birth_held), and the five-second look leaves it on her (npcs.birth_waits, never
+    even queued); once she walks clear the child comes, and in that very tick stands beside her, clear of every hive and
+    pad (the browsers never see a newborn in one).  And npcs._birth itself, called for a mother standing in the courtyard,
+    never sets the child at her place there: the child stays where NPCManager.activate put her."""
+    s, H, mgr, p = X.s, X.H, X.s.npcs, X.s.player
+    from sentient.hollow import route as RT
+    from sentient.ai import nav, actions as A
+    hive = X.minor_hive or H.nearest_hive(p.pos[0], p.pos[2])
+    load_around(s.world, hive["x"], hive["z"], 4)
+    spot = RT.gate_spot(H, hive)
+    set_hour(10.0)
+    ux, uz = spot[0] - (hive["x"] + 0.5), spot[2] - (hive["z"] + 0.5)
+    un = math.hypot(ux, uz) or 1.0
+    ux, uz = ux / un, uz / un
+    go_ = hive["a"].get("gate_out") or [hive["x"], hive["y"] + 1, hive["z"]]
+
+    def find(test, around, r0=0, r1=10):
+        for r in range(r0, r1):
+            for k in range(16):
+                a = k * math.pi / 8
+                c = nav.nearest_standable(s.world, int(math.floor(around[0] + math.cos(a) * r)), int(math.floor(around[1])),
+                                          int(math.floor(around[2] + math.sin(a) * r)), 2)
+                if c:
+                    q = [c[0] + 0.5, c[1] + 0.02, c[2] + 0.5]
+                    if test(q):
+                        return q
+        return None
+    court = court_cells(hive, 1)
+    q_pad = find(lambda q: not H.inside(hive, q, 0.0) and H.inside(hive, q, RT.MINOR_PAD - 2.0),
+                 [go_[0] + 0.5 + ux * 2.0, go_[1], go_[2] + 0.5 + uz * 2.0])
+    q_out = find(lambda q: RT.minor_hive(H, q) is None and not H.inside(hive, q, RT.MINOR_PAD + 3.0),
+                 [spot[0] + ux * 6.0, spot[1], spot[2] + uz * 6.0])
+    q_pl = find(lambda q: RT.minor_hive(H, q) is None and q_out is not None and
+                math.dist((q[0], q[2]), (q_out[0], q_out[2])) >= 5.0, [spot[0] + ux * 12.0, spot[1], spot[2] + uz * 12.0])
+    mom, k = None, 0
+    while k <= 600:
+        mom = next((o for o in young_folk(400) if o.sex == "f" and not o.sleeping), None)
+        if mom is not None:
+            break
+        ticks(20)
+        k += 20
+    if not check(court and None not in (q_pad, q_out, q_pl) and mom is not None,
+                 "a woman in the world and places by %s: in its courtyard, in its pad outside the walls, clear beyond its "
+                 "gate spot (%s; %s %s %s)" % (hive["name"], getattr(mom, "id", None), court[:1], q_pad, q_out)):
+        return
+    p_was = list(p.pos)
+    p.pos = [q_pl[0], q_pl[1] - 0.01, q_pl[2]]                   # (the player outside, beyond the gate spot)
+    if mom.age < 18.0 or mom.age > 45.0:
+        set_age(mom, 28.0)
+    mom.body.pregnant = None
+    br = mgr.brains.get(mom.id)
+    if br is not None and br.current is not None:
+        br.finish(mgr, interrupted=True)
+    mom.sleeping = False
+    mom.sitting = None
+    mom.pos, mom.vel = list(q_out), [0.0, 0.0, 0.0]
+    # where the child will come into the world (NPCManager.activate: her home - its chunks loaded, so that she does)
+    hk = (mom.d.get("home") or {}).get("key") if isinstance(mom.d.get("home"), dict) else mom.d.get("home")
+    e_ = s.townreg.by_key.get(hk) if hk else None
+    t_ = s.town_by_id.get(mom.town) or {}
+    home = [(e_["x0"] + e_["x1"]) / 2.0, e_["y"], (e_["z0"] + e_["z1"]) / 2.0] if e_ else [t_.get("x", spot[0]), 64,
+                                                                                         t_.get("z", spot[2])]
+    load_around(s.world, home[0], home[2], 1)
+    births, qlog, seen = [], [], []
+    real_birth, real_send, q0 = mgr._birth, s._send_entities, mgr.birth_q
+
+    class _Q(list):                                     # (the birth queue, every entry it is given noted)
+        def append(self, ev):
+            qlog.append((X.s.tick_n, ev.get("mother")))
+            list.append(self, ev)
+
+    def birth(ev):
+        m_ = mgr.active.get(ev.get("mother"))
+        before = set(mgr.index)
+        at = list(m_.pos) if m_ is not None else None
+        r_ = real_birth(ev)
+        births.append({"tick": X.s.tick_n, "mother": ev.get("mother"), "at": at,
+                       "new": [nid for nid in mgr.index if nid not in before]})
+        return r_
+
+    def send():
+        for b_ in births:
+            for nid in b_["new"]:
+                c_ = mgr.active.get(nid)
+                if c_ is not None and RT.minor_hive(H, c_.pos) is not None:
+                    seen.append((X.s.tick_n, nid, [round(v, 1) for v in c_.pos]))
+        return real_send()
+    mgr._birth, s._send_entities, mgr.birth_q = birth, send, _Q(q0)
+    free = []                                           # (ticks on which anyone took her, held her, carried her off)
+
+    def stand(q):
+        mom.pos, mom.vel = list(q), [0.0, 0.0, 0.0]
+        mom.sleeping = False
+        mom.sitting = None
+
+    def free_check():
+        if not mom.alive or mom.d.get("ahold") or mom.d.get("taken") or mom.d.get("beam") or mom.d.get("tether") or \
+                mom.id not in mgr.active:
+            free.append(X.s.tick_n)
+
+    def born(lst):                                      # (her births, of those noted)
+        return [b_ for b_ in lst if b_["mother"] == mom.id]
+
+    def queued(lst):                                    # (her entries of the birth queue, of those noted)
+        return [x_ for x_ in lst if x_[1] == mom.id]
+    try:
+        # wait (outside, nothing due) until the next five-second look is a few ticks off - after the tick that queues her
+        # birth, before she has stood there long: her time in the courtyard short, as a woman walking in there is the
+        # hive's to take (target_ok; never one with child - that is another package's rule)
+        n_w = 0
+        while not (3 <= (look_ahead(s.clock.t) or 99) <= 6) and n_w < 220:
+            ticks(1)
+            n_w += 1
+        # (1) in the courtyard, a birth queued for her (a journey's end before a hive's gate, her background life's): it
+        # waits - her pregnancy goes back on her, due - and the five-second look leaves it on her
+        k0 = len(births)
+        stand(court[0])
+        in_court = bool(H.inside(hive, mom.pos, 0.0))
+        t_q = s.clock.t
+        mgr.birth_q.append({"mother": mom.id, "father": None, "t": t_q})      # (as sim/travel.py's arrival queues one)
+        q_mark = len(qlog)
+        stand(court[0])
+        ticks(1)
+        back = dict(mom.body.pregnant or {})
+        held1 = not born(births[k0:]) and bool(back) and float(back.get("due", 1e18)) <= s.clock.t
+        saw, n_c, inside_all = False, 0, True
+        while n_c < 12:
+            stand(court[0])
+            ticks(1)
+            free_check()
+            n_c += 1
+            inside_all = inside_all and bool(H.inside(hive, mom.pos, 0.0))
+            if looked(s.clock.t):
+                saw = True
+                ticks(1)
+                free_check()
+                break
+        check(in_court and inside_all and held1 and saw and not born(births[k0:]) and not queued(qlog[q_mark:]) and
+              bool(mom.body.pregnant) and not free,
+              "decisions: a birth queued for a woman standing in %s's courtyard (inside %s) waits - no birth, her pregnancy "
+              "back on her, due (%s) - and the five-second look while she stands there (%s) leaves it on her, never even "
+              "queued (queued again: %s; births: %s; free all along: %s)" % (
+                  hive["name"], in_court and inside_all, back.get("due") is not None, saw, queued(qlog[q_mark:])[:2],
+                  len(born(births[k0:])), not free))
+        # (2) in its pad, outside the walls: no birth either, the look leaving it on her
+        k1, q1 = len(births), len(qlog)
+        saw2, n_p, pad_all = False, 0, True
+        while n_p < 130:
+            stand(q_pad)
+            ticks(1)
+            free_check()
+            n_p += 1
+            pad_all = pad_all and RT.minor_hive(H, mom.pos) is hive and not H.inside(hive, mom.pos, 0.0)
+            if looked(s.clock.t):
+                saw2 = True
+                ticks(1)
+                break
+        check(pad_all and saw2 and not born(births[k1:]) and not queued(qlog[q1:]) and bool(mom.body.pregnant) and not free,
+              "... nor in its pad outside the walls (%.1f m from the gate; in the pad all along %s; a look there %s; queued: "
+              "%s; births: %d)" % (math.dist((mom.pos[0], mom.pos[2]), (go_[0] + 0.5, go_[2] + 0.5)), pad_all, saw2,
+                                   queued(qlog[q1:])[:2], len(born(births[k1:]))))
+        # (3) she walks clear (her own walk, from the pad out past the gate spot): the child comes at the first look after,
+        # and in that very tick stands beside her, clear of every hive and pad
+        k2 = len(births)
+        got, n_e, path, acts = None, 0, [], {}
+        while n_e < 700 and got is None:
+            # (held steady on her way, as the other sections hold their walkers: her fright at the hive's walls and a
+            # belief that she is shut in by its gate cleared, so that her walk is her own GoTo - what is checked here is
+            # where the child comes, not what a fright makes of her)
+            mom.mind.emotions["fear"] = 0.0
+            (mom.d.get("hw") or {}).pop("fear", None)
+            mom.situ = None
+            mom.d.pop("captive", None)
+            mgr.captives.discard(mom.id)
+            cur = mgr.brains[mom.id].current if mgr.brains.get(mom.id) else None
+            acts[getattr(cur, "name", None)] = acts.get(getattr(cur, "name", None), 0) + 1
+            if (n_e % 10 == 0 and (cur is None or cur.name != "goto") and RT.minor_hive(H, mom.pos) is not None) or n_e == 0:
+                br_ = mgr.brains.get(mom.id)
+                if br_ is not None:
+                    br_.switch(A.GoTo(pos=[int(q_out[0]), int(q_out[1]), int(q_out[2])], label="on her way"), mgr)
+            if look_ahead(s.clock.t, 2) is not None:
+                # (the tick of the next look: her home's chunks in the world - far from the player they are let go every
+                # 200 ticks - so that the child is brought into the world at all, NPCManager.activate)
+                load_around(s.world, home[0], home[2], 1)
+            ticks(1)
+            free_check()
+            n_e += 1
+            path.append(RT.minor_hive(H, mom.pos) is None)
+            for b_ in born(births[k2:]):
+                got = b_
+        kid = mgr.active.get(got["new"][0]) if got and got["new"] else None
+        n_clear = 0
+        for c_ in reversed(path):
+            if not c_:
+                break
+            n_clear += 1
+        check(got is not None and got["at"] is not None and RT.minor_hive(H, got["at"]) is None and kid is not None and
+              RT.minor_hive(H, kid.pos) is None and math.dist((kid.pos[0], kid.pos[2]), (mom.pos[0], mom.pos[2])) <= 1.5 and
+              not seen and not free,
+              "... once she walks clear the child comes (after %d ticks, %d of them clear; she clear then: %s) and in that very "
+              "tick stands beside her (%.1f m), clear of every hive and pad (%s); the browsers never see a newborn in one (%s; "
+              "her actions on the way: %s; she at %s)"
+              % (n_e, n_clear, got is not None and got["at"] is not None and RT.minor_hive(H, got["at"]) is None,
+                 math.dist((kid.pos[0], kid.pos[2]), (mom.pos[0], mom.pos[2])) if kid is not None else -1.0,
+                 [round(v, 1) for v in kid.pos] if kid is not None else None, seen[:2],
+                 sorted(acts.items(), key=lambda kv: -kv[1])[:4], [round(v, 1) for v in mom.pos]))
+        # (4) npcs._birth itself, for a mother standing in the courtyard (whatever queued it): the child is never set at
+        # her place there - she stays where NPCManager.activate put her (her home here: clear)
+        load_around(s.world, home[0], home[2], 1)
+        stand(court[0])
+        k3 = len(births)
+        mgr._birth({"mother": mom.id, "father": None, "t": s.clock.t})
+        b3 = born(births[k3:])
+        kid3 = mgr.active.get(b3[0]["new"][0]) if b3 and b3[0]["new"] else None
+        check(kid3 is not None and RT.minor_hive(H, kid3.pos) is None and
+              math.dist((kid3.pos[0], kid3.pos[2]), (mom.pos[0], mom.pos[2])) > 2.0,
+              "... and npcs._birth for a mother standing in the courtyard never sets the child at her place there: the "
+              "child stays where NPCManager.activate put her (%s, %.0f m off; clear %s)" % (
+                  [round(v, 1) for v in kid3.pos] if kid3 is not None else None,
+                  math.dist((kid3.pos[0], kid3.pos[2]), (mom.pos[0], mom.pos[2])) if kid3 is not None else -1.0,
+                  kid3 is not None and RT.minor_hive(H, kid3.pos) is None))
+    finally:
+        del mgr._birth
+        del s._send_entities
+        mgr.birth_q = list(mgr.birth_q)
+        if mom.id in mgr.active:
+            stand(q_out)                                # (out of the courtyard again)
+        mom.body.pregnant = None
+        p.pos = list(p_was)                             # (the player back where the section found him: by the town)
 
 
 def sec_minor_reload():
@@ -1233,13 +1564,21 @@ def sec_minor_reload():
     from sentient.hollow import route as RT
     from sentient.ai import nav
     hive = X.minor_hive or H.nearest_hive(p.pos[0], p.pos[2])
+    # the grown control is a man: a woman of 30 left standing in a hive's courtyard across a save is the hive's to take
+    # (target_ok), and then not back where she was saved - which is the hive's rule, not the minors'.  The actors: people
+    # about the player - else from the start town by day, where its people are
+    folk, man = actors_and_man(2, most=0)
+    if len(folk) < 2 or man is None:
+        to_start_town()
+        folk, man = actors_and_man(2)
     load_around(s.world, hive["x"], hive["z"], 4)
-    folk = actors(3)
     cells = court_cells(hive, 3)
-    if not check(len(folk) >= 3 and len(cells) >= 3, "three people and three places in %s's courtyard (%d, %d)" % (
-            hive["name"], len(folk), len(cells))):
+    if not check(len(folk) >= 2 and man is not None and len(cells) >= 3,
+                 "two people, a grown man and three places in %s's courtyard (%d, %s, %d)" % (
+                     hive["name"], len(folk), getattr(man, "id", None), len(cells))):
         return
-    k15, f15, a30 = folk
+    k15, f15 = folk
+    a30 = man
     for o, age in ((k15, 15.0), (f15, 15.0), (a30, 30.0)):
         set_age(o, age)
     join_party(f15)
@@ -1292,8 +1631,11 @@ def sec_minor_reload():
           "hive in 400 ticks (%s, %s)" % (
               hive["name"], saved_in, len(out0), round(_d(fk[1], spot), 1) if fk else None,
               round(_d(ff[1], spot), 1) if ff else None, went[k15.id][:2], went[f15.id][:2]))
-    check(fa is not None and _d(fa[1], saved_at[a30.id]) <= 2.0, "... the one of 30 comes back where he was saved (%s m) - "
-          "the rule moves no one grown" % (round(_d(fa[1], saved_at[a30.id]), 1) if fa else None))
+    sm30 = mgr.index.get(a30.id) or {}
+    rec30 = {k: sm30.get(k) for k in ("state", "ax", "taken", "pos", "pos_valid", "sex", "alive", "resume")}
+    check(fa is not None and _d(fa[1], saved_at[a30.id]) <= 2.0, "... the one of 30 (a man) comes back where he was saved "
+          "(%s m; first in the world at tick %s; in the world now %s; his record: %s) - the rule moves no one grown" % (
+              round(_d(fa[1], saved_at[a30.id]), 1) if fa else None, fa[0] if fa else None, a30.id in mgr.active, rec30))
 
 
 def sec_persist():
@@ -1313,7 +1655,8 @@ SECTIONS = [("one of them in the street", sec_true_form), ("a Mask by night", se
             ("fast travel to a hive: young followers wait at its gate", sec_minor_travel),
             ("a call for help from a hive: no minor goes in", sec_minor_noise),
             ("set down in a hive's courtyard: the backstop alone", sec_minor_out),
-            ("a hive founded round the young", sec_minor_founded), ("saved and loaded", sec_persist),
+            ("a hive founded round the young", sec_minor_founded),
+            ("no one born in a hive or its pad", sec_birth_clear), ("saved and loaded", sec_persist),
             ("an old save with the young in a hive, reloaded", sec_minor_reload)]
 
 
