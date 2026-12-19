@@ -39,8 +39,9 @@ Mind's-Eye Lathe appends them), "need": {res: the bottleneck's memory}, "need_t"
 (the panel's summary), "plan_t", "cur" (the slices' cursor), "ev" (the devices bearing an event, looked at every
 beat), "since" (growth keeps the hive's time from here), "wear_t" (the last beat worked)}; eco["decline"] = {"dark_t"
 (economy.py's), "t", "idle_t", "low_t", "crew", "nocrew_t", "heart_t", "hungry", "stumble", "leaderless", "failing"
-(the clock time its crew-less fall began), "out" ({nid: when her walk out of the world ends}), "fell" (the seal-doors
-it let fall: [{"cell", "meta"}]), "dormant", "dormant_t", "why"}; hive["grown"] is the one list of grown devices
+(the clock time its crew-less fall began), "out" ({nid: when her walk out of the world ends}), "led" ({nid: when an
+open pen last started her for the gate}), "fell" (the seal-doors it let fall: [{"cell", "meta"}]), "dormant",
+"dormant_t", "why"}; hive["grown"] is the one list of grown devices
 (N-17: manager.grow_device appends to it; the cap counts it, and CAP_GROW the queue's entries of a kind with it).
 
 Rules that are this module's own (each written down where it is applied):
@@ -56,9 +57,10 @@ Rules that are this module's own (each written down where it is applied):
     IDLE_DAYS - both only once its crew was seen (a record that never had a unit, a stand-in hive, never falls
     silent).  Holding women, it fails first: its machines stop and let go of every woman (a device, a pen, a gallery
     stand, a cord, a crown), its seal-doors fall from their frames, and each walks out - the captive mind's way to
-    the gate in the world (free once out of its walls: nobody is left to bring her back), her legs' time out of it
-    (free before its gate).  It falls silent (dead: the beat skips it) only when none is left - a hive whose beat no
-    longer runs never holds a woman.  No release is told as an escape: "got away" is logged once, when she does.
+    the gate in the world (free once out of its walls: nobody is left to bring her back; one standing in a pen whose
+    door fell runs for the gate), her legs' time out of it (free before its gate, set down where a body can stand).
+    It falls silent (dead: the beat skips it) only when none is left - a hive whose beat no longer runs never holds a
+    woman.  No release is told as an escape: "got away" is logged once, when she does.
 A bud is a chitin burl or a crystalline husk over the alcove that thickens as the growth runs and cracks open when the
 device is there (audit A5) - the browser draws it (WP-25) from the plan message's buds and the bud messages.
 """
@@ -1553,6 +1555,7 @@ def _silent(H, hive, now, why):
     dec["why"] = why
     dec.pop("failing", None)
     dec.pop("out", None)
+    dec.pop("led", None)
     hive["dead"] = True
     hive["eco"]["growth"]["queue"] = []
     _log(H, hive, "%s fell silent: dormant (%s)." % (_hname(hive, True), why))
@@ -1569,6 +1572,7 @@ def _stir(H, hive, now, dec):
     fell = dec.pop("fell", None) or []
     dec.pop("failing", None)
     dec.pop("out", None)
+    dec.pop("led", None)
     dec["nocrew_t"] = 0.0
     for st in (hive.get("doors") or {}).values():
         if isinstance(st, dict) and st.pop("fell", None):
@@ -1742,18 +1746,38 @@ WALK_OUT = {"key": True, "slack_ok": True, "capsule": False}    # (every door of
 
 
 def _out_spot(H, hive):
-    """Where a woman walking out of a failing hive is once out of it: before its gate, clear of its walls (the router's
-    gate spot), else the gate's outside, else south of the compound."""
+    """Where a woman walking out of a failing hive stands once out of it - always a place a body can stand: before its
+    gate, clear of its walls (the router's gate spot) where its land is in the world and she can stand there, else the
+    ground nearest it (nav.nearest_ground); out of the world (nothing to stand on known there) the gate's own outside,
+    a floor of the hive's plan (before the gate: never up in the air nor in the ground); else south of the compound."""
+    w = getattr(getattr(H, "s", None), "world", None)
+    p = None
     try:
         from . import route as RT
         p = RT.gate_spot(H, hive)
-        if p:
-            return [float(p[0]), float(p[1]), float(p[2])]
     except Exception:
-        pass
+        p = None
+    if p and w is not None and isinstance(getattr(w, "chunks", None), dict):
+        try:
+            from ..ai import nav as NAV
+            x, y, z = (int(math.floor(float(v))) for v in p)
+            if (x >> 4, z >> 4) in w.chunks:
+                ok = NAV.node_ok(w, x, y, z)
+                if ok and ok[1] >= NAV.STAND_H:
+                    return [x + 0.5, float(ok[0]) + 0.02, z + 0.5]
+                c = NAV.nearest_ground(w, float(p[0]), float(p[2]), y_ref=y, radius=8)
+                if c is not None:
+                    sy = NAV.surface(w, c[0], c[1], c[2])
+                    q = [c[0] + 0.5, float(sy if sy is not None else c[1]) + 0.02, c[2] + 0.5]
+                    if not _within(H, hive, q):
+                        return q
+        except Exception:
+            errors.report("the Hollow (growth): the ground before a failing hive's gate", who=hive.get("id"))
     a = hive.get("a") or {}
     c = _cell(a.get("gate_out"))
     if c is None:
+        if p:
+            return [float(p[0]), float(p[1]), float(p[2])]
         c = [int(hive.get("x", 0)), int(hive.get("y", 64)) + 1, int(hive.get("z", 0)) - int(hive.get("half", 34)) - 4]
     return [c[0] + 0.5, c[1] + 0.01, c[2] + 0.5]
 
@@ -1807,6 +1831,8 @@ def _walk_out(H, hive, now, dec):
             out.pop(nid, None)
             if not _within(H, hive, n.pos):
                 _set_free(H, hive, nid)
+            else:
+                _from_pen(H, hive, n, now, dec)
             continue
         sm = mgr.index.get(nid) or {}
         pos = sm.get("pos") if sm.get("pos_valid") else None
@@ -1832,6 +1858,52 @@ def _walk_out(H, hive, now, dec):
     for nid in list(out):
         if nid not in women:
             out.pop(nid, None)
+    led = dec.get("led")
+    if isinstance(led, dict):
+        for nid in list(led):
+            if nid not in women:
+                led.pop(nid, None)
+
+
+LEAD_EVERY = 30.0       # clock s between two of a woman's runs from an open pen (her own mind may choose otherwise)
+
+
+def _from_pen(H, hive, n, now, dec):
+    """She stands in one of the failing hive's pens in the world and its seal-door has fallen: the open door is her way
+    out - she runs for the gate (the captive mind's own HollowEscape: out through the fallen doors, then on as anyone
+    escaping does).  The captive mind reads a woman standing in a pen's cells as penned and looks for no way out of it
+    (a living hive's pens never stand open), so the fallen door is what starts her; at most once every LEAD_EVERY, and
+    never while she is already on her way."""
+    try:
+        pen = H.pen_at(hive, n.pos)
+    except Exception:
+        pen = None
+    door = _cell((pen or {}).get("door"))
+    w = getattr(getattr(H, "s", None), "world", None)
+    if door is None or w is None:
+        return False
+    try:
+        bid = B.bid("hollow_door")
+        if w.get(door[0], door[1], door[2]) == bid or w.get(door[0], door[1] + 1, door[2]) == bid:
+            return False                                # (its door still stands: shut in, the way she was)
+    except Exception:
+        return False
+    led = dec.get("led")
+    if not isinstance(led, dict):
+        led = dec["led"] = {}
+    if now - _fin(led.get(n.id), -1e9) < LEAD_EVERY:
+        return False
+    mgr = H.s.npcs
+    br = (getattr(mgr, "brains", None) or {}).get(n.id)
+    if br is None or getattr(getattr(br, "current", None), "name", None) in ("hollow_escape", "escape"):
+        return False
+    led[n.id] = round(now, 1)
+    try:
+        from . import captive_mind as CM
+        return bool(br.switch(CM.HollowEscape(mode="away"), mgr))
+    except Exception:
+        errors.report("the Hollow (growth): a woman out of an open pen", who=n.id)
+        return False
 
 
 def _set_free(H, hive, nid):
@@ -1882,6 +1954,6 @@ def view(hive):
         "regrowing": sorted(d["id"] for d in devs if isinstance(d.get("regrow"), dict)),
         "walls": len(g.get("walls") or ()),
         "grown": len(hive.get("grown") or ()), "cap": CAP.get(hive.get("size"), CAP["medium"]),
-        "decline": {k: v for k, v in dec.items() if k not in ("out", "fell")},
+        "decline": {k: v for k, v in dec.items() if k not in ("out", "fell", "led")},
         "women_out": len(dec.get("out") or {}) if isinstance(dec.get("out"), dict) else 0,
     }
