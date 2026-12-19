@@ -39,6 +39,7 @@ from ..ai import display_mind as DM          # the NPC Display Stand: the held p
 from ..ai import display_lines as DL
 from ..ai import trauma as TR                # lasting harm from a Display Stand's field: kindness eases it
 from ..hollow import hooks as HOLLOW         # the Hollow (sentient/hollow/): its people and its captives
+from ..hollow import ADULT                   # (its minors' rules: audit C1)
 COLLAR_KEYS = ("npc_collar", "hollow_tether")   # the NPC Collar, and the Hollow's Tow Tether in the player's hand (works alike)
 from . import background as BG
 from ..persist import writer
@@ -1017,7 +1018,18 @@ class NPCManager:
                 n = self.active[nid]
                 if n.d.get("party") and nid in p.party:
                     # followers who fell far behind (fast travel, teleport, falling) catch up out of sight - not one of the
-                    # Hollow while the player is hidden from it (creative mode: it stays where it is, as one told to wait)
+                    # Hollow while the player is hidden from it (creative mode: it stays where it is, as one told to wait);
+                    # one under 18 never into a hive: with the player inside one she waits at its gate (audit C1(c)) and
+                    # is brought there only from far off
+                    hold = self.follow_hold(n, p.pos) if not n.d.get("party_wait") and n.alive else None
+                    if hold is not None:
+                        if math.dist(n.pos, hold) > 48 and not HOLLOW.player_hidden(s, n):
+                            self.teleport_near(n, hold)
+                            n.vel = [0.0, 0.0, 0.0]
+                            br = self.brains.get(nid)
+                            if br and br.current:
+                                br.finish(self, interrupted=True)
+                        continue
                     if not n.d.get("party_wait") and n.alive and math.dist(n.pos, p.pos) > 48 and not HOLLOW.player_hidden(s, n):
                         ang = self.rng.uniform(0, math.tau)
                         self.teleport_near(n, (p.pos[0] - math.sin(p.yaw) * -4 + math.cos(ang) * 2, p.pos[1],
@@ -1039,6 +1051,10 @@ class NPCManager:
             if now - self.light_t > 5:
                 self.light_cache = {}
                 self.light_t = now
+        try:
+            self._minors_out(s.player)          # (audit C1(c): a young follower never stands in a hive - every tick)
+        except Exception:
+            errors.report("a young follower kept out of a hive")
         gh = dt * s.clock.scale / 50.0
         # path planning shares a node budget per tick (searches continue over the next ticks), and the update
         # order rotates so nobody waits behind the same people every tick
@@ -5214,9 +5230,60 @@ class NPCManager:
         if sm is not None:
             sm["loc"] = {"kind": "travel", "key": None}
 
+    def follow_hold(self, n, pos):
+        """Audit C1(c) (sentient/hollow): where a follower under 18 waits instead of following toward pos - None when she
+        may follow (grown, no hive there)."""
+        H = getattr(self.s, "hollow", None)
+        return H.follow_hold(n, pos) if H is not None and getattr(H, "hives", None) else None
+
+    def minor_refused(self, n, goal):
+        """Audit C1 (sentient/hollow; decisions: no one under 18 is ever routed into a hive): is `n` under 18 and the cell
+        `goal` inside one of the Hollow's living hives, 8 blocks round it?  Then no walk there at all - ai/actions.py
+        Action.go asks before every walk (one already inside may still walk out)."""
+        if getattr(n, "age", ADULT) >= ADULT:
+            return False
+        H = getattr(self.s, "hollow", None)
+        return H.minor_refused(n, goal) if H is not None and getattr(H, "hives", None) else False
+
+    YOUNG_JUMP = 2.0         # (m in one tick) a follower under 18 who moved farther was set down, not walking (_minors_out)
+
+    def _minors_out(self, p):
+        """Audit C1(c) (sentient/hollow): the player's followers under 18 are never in one of the Hollow's hives, however
+        they got there, and never set down within its pad - fast travel puts its companions beside the player, before a
+        hive's very gate (sim/travel.py), a catch-up, a hive founded round one, an old save: she is put at once at the
+        hive's gate spot (HollowManager.minor_out), where she waits.  Every tick, before anyone acts and before anything is
+        sent (the party is a handful; a cheap distance test first); `placed` is a move of more than YOUNG_JUMP since the
+        last tick, or her first tick here."""
+        last = getattr(self, "_young_at", None) or {}
+        now_at = {}
+        self._young_at = now_at
+        H = getattr(self.s, "hollow", None)
+        if H is None or not getattr(H, "hives", None) or not p.party:
+            return
+        for nid in list(p.party):
+            n = self.active.get(nid)
+            if n is None or not n.alive or not n.d.get("party") or n.age >= ADULT or n.d.get("display"):
+                continue
+            was = last.get(nid)
+            placed = was is None or math.hypot(n.pos[0] - was[0], n.pos[2] - was[1]) > self.YOUNG_JUMP
+            spot = H.minor_out(n, placed)
+            if spot is not None:
+                self.teleport_near(n, spot)
+                n.vel = [0.0, 0.0, 0.0]
+                br = self.brains.get(nid)
+                if br is not None and br.current is not None:
+                    br.finish(self, interrupted=True)
+            now_at[nid] = (n.pos[0], n.pos[2])
+
     def teleport_near(self, n, pos, ground=False):
         """Put someone at the nearest place to stand by pos (out of sight: catching up).  ground: only on the ground
-        itself, never up a tree or in the water (nav.on_ground) - out in the wild, after an expedition's leader."""
+        itself, never up a tree or in the water (nav.on_ground) - out in the wild, after an expedition's leader.  Never
+        anyone under 18 inside one of the Hollow's hives: she is put before its gate instead (audit C1)."""
+        H = getattr(self.s, "hollow", None)
+        if H is not None and getattr(H, "hives", None):
+            alt = H.minor_place(n, pos)
+            if alt is not None:
+                pos = alt
         cell = nav.nearest_standable(self.s.world, int(pos[0]), int(pos[1]), int(pos[2]), 3, ground=ground)
         if cell:
             n.pos = [cell[0] + 0.5, cell[1] + 0.02, cell[2] + 0.5]
@@ -6215,6 +6282,31 @@ class NPCManager:
             n.d["app_v"] = n.d.get("app_v", 0) + 1
             self.s.app.broadcast({"t": "npc_look", "id": n.id, "app": n.appearance()})
             self._perceive(n, now)
+        elif op == "take_everything":
+            # F6: everything they carry and everything they wear comes off and goes into the player's pack (the
+            # player's own inventory window is open below the panel; this is the fast way to empty a person)
+            p = self.s.player
+            moved = 0
+            for i, s in enumerate(n.inv.slots):
+                if s:
+                    left = p.inv.add(s)               # add copies; the leftover (None: all of it fitted) stays with her
+                    n.inv.slots[i] = left
+                    moved += s["n"] - (left["n"] if left else 0)
+            for slot in list(n.outfit.keys()):
+                it = n.outfit[slot]
+                if it:
+                    left = p.inv.add(it)
+                    n.outfit[slot] = left
+                    moved += it["n"] - (left["n"] if left else 0)
+                    if left is None:
+                        del n.outfit[slot]
+            if moved:
+                n.d["app_v"] = n.d.get("app_v", 0) + 1
+                self.s.app.broadcast({"t": "npc_look", "id": n.id, "app": n.appearance()})
+                n.mind.feel("surprise", 0.6, p.id, "everything I had is gone - they took it all", None, now)
+                self.say(n, "Hey! That was all mine!")
+                self._perceive(n, now)
+            self.s.push_inventory(conn)
         elif op == "give_item":
             k = msg.get("item")
             if I.get(k):

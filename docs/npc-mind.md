@@ -351,7 +351,12 @@ body) on the plate, more than 16 m. The body is the field's, the mind goes on:
   (`fl` 1, a burst of `sg`), fear and anger and a `strain_up` line, blamed on the captor when they saw it (and remembered
   when it hurt a lot); eased cuffs are relief (thanks or bitterness by temperament); a faster spin, a raised height for the
   acrophobic, a new colour, glare, a stronger pulse, the waist band, a lifted or lowered veil each have their feeling and
-  line. A change nobody was seen making is uncanny ("the light changed by itself").
+  line; the Shock interval has its own (raised: fear and anger and a line - the current is coming and they know who set
+  it; lowered: relief). A change nobody was seen making is uncanny ("the light changed by itself").
+* **The current** (the panel's Shock setting, `display_cfg.SHOCK_S`): while it is raised, a jolt lands on the interval
+  (`sim/display.py`, real seconds, the first one an interval after the setting is raised) - a `pain` sensation the mind
+  feels like any other (`on_touch`: the jerk `sj` 1, a cry, the captor blamed hard when they saw them at the controls, a
+  bump to the trauma ledger); the browser poses the jump (`sj` in the snapshot) and throws sparks at every cuff.
 * **Captivity** (`ai/situation.py`): the field is a cue of its own (0.6 + 0.1 x felt strain, constant while held), the
   time held wears hope down, the strain and spin add to how frantic they are (`n.disp_press`), and the realisation is the
   field's ("I'm a prisoner... on display like some kind of trophy!"; memory "I was imprisoned in a column of light and put

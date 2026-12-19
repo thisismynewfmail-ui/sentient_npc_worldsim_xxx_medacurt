@@ -28,6 +28,7 @@ SPEC = {
     "slack":  ("f", 0.0, 1.0, 0.40, 2),           # how far the cuffs let limbs move
     "waist":  ("b", False),                       # an energy band at the waist
     "cuffs":  ("e", ("ring", "band"), "ring"),    # cuff style
+    "shock":  ("e", ("0s", "1s", "2s", "3s", "5s", "10s"), "0s"),   # a jolt of current through the occupant on this interval ("0s" off)
     "color":  ("c", "#63e6ff"),                   # energy colour: cuffs, tethers, rings, plate glow
     "field":  ("c", "#63e6ff"),                   # field colour: the column
     "glow":   ("f", 0.0, 1.0, 0.70, 2),
@@ -80,6 +81,8 @@ ENTER_POSE = {"arm": 0.15, "leg": 0.05, "hip": 5.0, "tilt": 0.0}    # limbs star
 LEG_RAD = 0.50            # hip abduction at leg 1 (the envelope)
 HIP_RANGE, TILT_MAX = (-20.0, 45.0), 20.0
 PULSE_MAX = 2.0           # Hz; the swell is +/-22 %, never a strobe
+SHOCK_S = {"0s": 0.0, "1s": 1.0, "2s": 2.0, "3s": 3.0, "5s": 5.0, "10s": 10.0}   # the Shock interval, real seconds ("0s" off)
+SHOCK_INTENSITY = 1.0     # the jolt's stimulus to the nervous system (the chest: the current's way in)
 KO_S = (12.0, 30.0)       # seconds out cold after a knock-out blow while held
 # body proportions for the room check (fractions of the body height H): shoulder height, arm length, shoulder
 # half-width, leg length, hip half-width
@@ -152,7 +155,7 @@ def clean_cfg(raw, base=None):
 
 def hive_clamp(cfg):
     """(cfg, clamped_keys): a clean cfg with its pose kept inside the gallery's neutral envelope (HIVE_ENVELOPE; no
-    waist band) - what a Hollow's stand holds, whoever set it.  The look and the motion are left as they are."""
+    waist band, no shock) - what a Hollow's stand holds, whoever set it.  The look and the motion are left as they are."""
     out = dict(cfg)
     moved = []
     for k, (lo, hi) in HIVE_ENVELOPE.items():
@@ -165,6 +168,9 @@ def hive_clamp(cfg):
     if out.get("waist") is not False:
         out["waist"] = False
         moved.append("waist")
+    if out.get("shock", "0s") != "0s":                # a Hollow's stand never jolts its occupant (the Hollow's boundary: no
+        out["shock"] = "0s"                           # control there starts harm) - a stand the Hollow took over included
+        moved.append("shock")
     return out, moved
 
 

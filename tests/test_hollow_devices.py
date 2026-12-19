@@ -2,13 +2,15 @@
 browser's own code with a stand-in world, stand-in people (a skeleton of joints like person.js's) and a small stand-in
 page with a fake clock:
 
-  * every device kind builds (empty, and with someone held whose joints the cuffs, sleeves, masks and the cocoon's
-    opening follow), animates and disposes without an error; every hdev_<kind> block of the registry has a kind;
+  * every device kind builds (empty, and with someone held at each of its seats, whose joints the cuffs, sleeves, masks
+    and the cocoon's opening follow - the kinds on a grid by their widths, in the shown states they declare: kindMeta's
+    demo), animates and disposes without an error; every hdev_<kind> block of the registry has a kind;
   * a live hdev_state is taken only if its v is not older than what this browser has, and is written back into the
     chunk's tiles; a chunk payload older than the live state never undoes it;
   * unknown kinds are ignored (a state, a tile on the wrong block, a block this browser cannot draw);
-  * a broken block forgets its device (and frees its visuals); far devices are hidden, then freed; the F6 cutaway
-    hides them; belts get one tread per chunk that runs with the hive's power and stops without it;
+  * a broken block forgets its device (and frees its visuals); far devices are hidden past their kind's own far radius,
+    then freed past its free radius (kindMeta's); the F6 cutaway hides them; belts get one tread per chunk that runs with
+    the hive's power and stops without it;
   * no new material or geometry is made while devices animate, and no glow changes by more than 0.25 in a frame
     (the photosensitivity rule) - also as the hive's power fails and returns;
   * the panel shows a full and an empty spec (condition, actions enabled or disabled with the reason, settings) and
@@ -109,7 +111,7 @@ globalThis.document = { createElement: (t) => new El(t), createTextNode: (t) => 
 
 const ROOTDIR = process.argv[2];
 const THREE = await import(process.argv[3]);
-const { DeviceVisuals, DEVICE_KINDS } = await import(ROOTDIR + '/js/hollow/devices.js');
+const { DeviceVisuals, DEVICE_KINDS, kindMeta } = await import(ROOTDIR + '/js/hollow/devices.js');
 const { devicePanel } = await import(ROOTDIR + '/js/hollow/devpanel.js');
 const reg = JSON.parse(fs.readFileSync(new URL(ROOTDIR + '/reg.json'), 'utf8'));
 const out = {};
@@ -148,9 +150,28 @@ function makeGame() {
     on(ev, fn) { (handlers[ev] = handlers[ev] || []).push(fn); return () => {}; }, emit(ev, x) { for (const fn of handlers[ev] || []) fn(x); }, sent };
   return game;
 }
-const ST = { berth: { fog: 0.7, on: 1 }, frame: { gem: 0.6, gk: 'gem_emerald', flow: 0.8, on: 1 }, cocoon: { grow: 0.7, cr: 7 }, cradle: { on: 1 },
-  organ: { hum: 0.75, n: 3, brk: 0.4 }, dynamo: { spin: 0.6, n: 3 }, maw: { busy: 1 }, echo: { on: 1 }, memory: { on: 1, img: ['town', 'face', 'nonsense'] },
-  vine: { pods: 0.8 }, skinvat: { grow: 0.6 }, rest: {}, nexus: {}, loom: { on: 1 } };
+// the shown states each kind declares (CLIENT 6.34: the gallery's and the tour's tables live in the kinds: kindMeta.demo)
+const ST = Object.fromEntries(DEVICE_KINDS.map((k) => [k, (kindMeta(k).demo || {}).st || {}]));
+// the kinds on a grid by their widths (8 a row, rows as deep as their widest kind), all within the full detail of a camera
+// in its middle: a kind's footprint from its pick boxes and its seats
+const footprint = (k) => {
+  const M = kindMeta(k);
+  let w = 1.5, d = 1.5;
+  for (const b of M.pick) { w = Math.max(w, Math.abs(b[0]), Math.abs(b[3])); d = Math.max(d, Math.abs(b[2]), Math.abs(b[5])); }
+  for (const s of M.seats) { w = Math.max(w, Math.abs(s[0]) + 0.6); d = Math.max(d, Math.abs(s[2]) + 0.6); }
+  return [Math.ceil(2 * w + 1), Math.ceil(2 * d + 1)];
+};
+function gridOf(kinds, x0, z0) {
+  const at = {}, PER = 8;
+  let z = z0;
+  for (let r = 0; r * PER < kinds.length; r++) {
+    const row = kinds.slice(r * PER, r * PER + PER), deep = Math.max(...row.map((k) => footprint(k)[1]));
+    let x = x0;
+    for (const k of row) { const [w] = footprint(k); at[k] = [x + Math.floor(w / 2), z + Math.floor(deep / 2)]; x += w; }
+    z += deep;
+  }
+  return at;
+}
 const tileFor = (kind, v = 1, extra = {}) => Object.assign({ type: 'hdev', kind, dev: 'h1:' + kind + ':1', v, f: 1, occ: ['n_' + kind], pw: 0.9, st: ST[kind] || {}, cfg: { glow: '#5dff8a', fog: 0.5 } }, extra);
 // a person's skeleton as person.js builds it (skin pixels under a scaled root), enough for joints to be read
 function personModel(H = 1.7) {
@@ -191,17 +212,21 @@ try {
   const regKinds = reg.blocks.filter((b) => b && /^hdev_/.test(b.name)).map((b) => b.name.slice(5));
   out.kinds = { list: DEVICE_KINDS, missing: regKinds.filter((k) => !DEVICE_KINDS.includes(k)) };
   const g = makeGame(), w = g.world;
-  const placed = [];
-  DEVICE_KINDS.forEach((k, i) => {
-    const x = 2 + i * 3, z = 4, y = k === 'cradle' || k === 'vine' ? 50 : 40;
+  const placed = [], GRID = gridOf(DEVICE_KINDS, 2, 2), GRID2 = gridOf(DEVICE_KINDS, 2, 60);
+  DEVICE_KINDS.forEach((k) => {
+    const [x, z] = GRID[k], y = k === 'cradle' || k === 'vine' ? 50 : 40;
     for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) w.put(x + dx, 39, z + dz, idOf('hollow_deck'));
     w.put(x, y, z, idOf('hdev_' + k), 1, tileFor(k));
     placed.push([k, x, y, z]);
-    const hold = k === 'dynamo' ? [0, 1, 2] : [0];
-    for (const s of hold) addPerson(g, 'n_' + k + (s ? s : ''), [x, y, z], s, [x + 0.5, k === 'cradle' ? y - 3.6 : k === 'dynamo' ? y - 2.9 : y + 0.06, z + 0.5]);
+    const seats = kindMeta(k).seats;
+    for (let s = 0; s < seats.length; s++) {
+      // (her place: the kind's seat, turned with the device's facing f 1 - local -z faces east)
+      const st = seats[s], ox = -st[2], oz = st[0];
+      addPerson(g, 'n_' + k + (s ? s : ''), [x, y, z], s, [x + 0.5 + ox, y + st[1], z + 0.5 + oz]);
+    }
   });
-  // and the same kinds empty, far along
-  DEVICE_KINDS.forEach((k, i) => { w.put(2 + i * 3, 40, 30, idOf('hdev_' + k), 0, tileFor(k, 1, { occ: [null], st: {} })); });
+  // and the same kinds empty, farther along
+  DEVICE_KINDS.forEach((k) => { const [x, z] = GRID2[k]; w.put(x, 40, z, idOf('hdev_' + k), 0, tileFor(k, 1, { occ: [null], st: {} })); });
   const D = new DeviceVisuals(g, null);
   for (const c of w.chunks.values()) D.onChunk(c);
   const cam = g.camera;
@@ -209,8 +234,8 @@ try {
   for (const [k, x, y, z] of placed) {
     cam.position.set(x + 0.5, y + 1.6, z + 4); cam.lookAt(x + 0.5, y + 1, z + 0.5); cam.updateMatrixWorld();
     frames(D, cam, 40);
-    const d = D.devAt(x, y, z), de = D.devAt(x, 40, 30);
-    cam.position.set(x + 0.5, 41.6, 34); cam.updateMatrixWorld();
+    const [ex, ez] = GRID2[k], d = D.devAt(x, y, z), de = D.devAt(ex, 40, ez);
+    cam.position.set(ex + 0.5, 41.6, ez + 4); cam.updateMatrixWorld();
     frames(D, cam, 20);
     built[k] = { full: !!(d && d.vis), empty: !!(de && de.vis), meshes: d && d.vis ? d.vis.grp.children.length + d.vis.att.children.length : 0 };
   }
@@ -226,7 +251,7 @@ try {
   out.cuff = { visible: fd.vis.cuffs.visible, off: +p.distanceTo(wrist).toFixed(4), raised: Math.max(...pe.model.lights) };
   // the cocoon leaves her face open (the opening at her head), and an empty one stands split open
   const co = placed.find((pp) => pp[0] === 'cocoon');
-  const cd = D.devAt(co[1], co[2], co[3]), ce = D.devAt(co[1], 40, 30);
+  const cd = D.devAt(co[1], co[2], co[3]), ce = D.devAt(GRID2.cocoon[0], 40, GRID2.cocoon[1]);
   const head = g.entities.map.get('n_cocoon').model.j.head.getWorldPosition(new THREE.Vector3());
   out.cocoon = { face: cd.vis.resDv.uFace.toArray().map((v) => +v.toFixed(3)), head: head.toArray().map((v) => +v.toFixed(3)), crystals: cd.vis.crystals.count,
     emptyHole: ce && ce.vis ? ce.vis.resDv.uHole.toArray() : null };
@@ -253,7 +278,8 @@ try {
     if (key) { const dd = Math.abs(ref[key] - prev[i]); if (dd > maxD) { maxD = dd; worst = name; } prev[i] = ref[key]; }
     else { for (let k = 0; k < ref.length; k++) { const dd = Math.abs(ref[k] - prev[i][k]); if (dd > maxD) { maxD = dd; worst = name; } } prev[i].set(ref); }
   });
-  cam.position.set(20, 44, 12); cam.lookAt(20, 40, 4); cam.updateMatrixWorld();
+  const gx = placed.reduce((a, p) => a + p[1], 0) / placed.length, gz = placed.reduce((a, p) => a + p[3], 0) / placed.length;
+  cam.position.set(gx, 44, gz + 8); cam.lookAt(gx, 40, gz); cam.updateMatrixWorld();
   for (let r = 0; r < 4; r++) {
     for (const d of D.devs.values()) { d.pw = r % 2 ? 1 : 0.05; d.st = Object.assign({}, d.st, { hum: r % 2, flow: r % 2, busy: r % 2, on: r % 2, grow: r % 2 }); }
     frames(D, cam, 90, 1 / 60, sample);
@@ -314,10 +340,11 @@ try {
   const nd = D.devAt(5, 41, 5);
   frames(D, cam, 5);
   const near = !!nd.vis;
-  cam.position.set(5, 41, 79); cam.updateMatrixWorld();              // (past 72 m: hidden, kept)
+  const NL = kindMeta('nexus').lod;
+  cam.position.set(5.5, 41.8, 5.5 + (NL.any + NL.free) / 2 + 1); cam.updateMatrixWorld();   // (past its far radius: hidden, kept)
   frames(D, cam, 300);
   const hidden = nd.vis ? !nd.vis.grp.visible : false;
-  cam.position.set(5, 41, 100); cam.updateMatrixWorld();             // (past 80 m for 3 s: freed)
+  cam.position.set(5.5, 41.8, 5.5 + NL.free + 12); cam.updateMatrixWorld();                // (past its free radius for 3 s: freed)
   frames(D, cam, 200);
   const freed = !nd.vis;
   cam.position.set(6, 43, 10); cam.updateMatrixWorld();
@@ -606,7 +633,8 @@ def main():
         check(res["goneByState"], "a state with no tile forgets the device")
         lo = res["lod"]
         check(lo == {"near": True, "hidden": True, "freed": True, "again": True, "cut": True},
-              "far devices are hidden, then freed, built again when near; the F6 cutaway hides them (%s)" % lo)
+              "far devices are hidden past their kind's far radius, then freed past its free radius, built again when near; the F6 "
+              "cutaway hides them (%s)" % lo)
         bl = res["belts"]
         check(bl["n0"] == 4 and bl["n1"] == 3, "a chunk's belts are one tread, read again when one is broken (%s)" % bl)
         check(bl["moved"] > 1.0 and abs(bl["stopped"]) < 0.01, "the tread runs at the belts' pace with power and stops without it (%s)" % bl)

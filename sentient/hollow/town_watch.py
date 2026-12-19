@@ -44,7 +44,7 @@ from ..ai import actions as A
 from ..ai import nav
 from ..ai import perception as P
 from ..life.memory import GAME_HOUR, GAME_DAY
-from . import is_hollow, masked
+from . import is_hollow, masked, ADULT
 from . import route as ROUTE
 
 LEVELS = ("unknown", "rumour", "known")
@@ -63,6 +63,8 @@ TEAR_K = 0.03                      # a guard grappling a Mask tears this much of
 LURE_TASKS = ("lure", "lure_lead", "stalk", "follow", "watch_woman", "court")
 LURE_CUE_MAX = 0.01                # a Mask seen leading a woman off (pc["luring"]): the most that adds to suspicion's rate
 MISSING_KEEP = 6 * GAME_DAY        # a missing entry who came home is forgotten after this
+MINOR_MARGIN = 24.0                # (audit C1(a)) a searcher under ADULT keeps this far past every hive's extent and reach
+MINOR_STEP = 6.0                   # ... her search drawn back toward her town in steps of this until it is clear
 FALLBACK = {
     "w_alien_terror": "What - what is that thing?!", "guard_alien": "Hollow! To arms!", "w_ufo": "Lights in the sky - look!",
     "w_beam": "She's going up into the light!", "w_abduction": "They took {name}!", "w_suspicion": "There's something wrong with that stranger.",
@@ -86,7 +88,42 @@ def _ground_y(s, x, z):
 
 
 def _guard(n):
-    return n.profession in ("guard", "soldier") and n.age >= 16
+    """A guard or a soldier - grown: the watch's fights, pursuits, watches on the dark and rescues are for adults only
+    (audit C1(a): every intent that can lead into a hive's extent needs ADULT; a guard of 17.9 shelters with the rest)."""
+    return n.profession in ("guard", "soldier") and _adult(n)
+
+
+def _adult(n):
+    try:
+        return float(getattr(n, "age", 0.0)) >= ADULT
+    except (TypeError, ValueError):
+        return False
+
+
+def minor_clear(H, pos, margin=MINOR_MARGIN):
+    """Is pos clear of every living hive - outside its extent (its record's bounding box over every deck, or a v1 core's
+    bounds) and its reach, plus the margin, horizontally?  (Audit C1(a): younger kin search only in town and on roads
+    outside a hive's extent plus a margin.)  In doubt: not clear."""
+    try:
+        x, z = float(pos[0]), float(pos[2])
+    except (TypeError, ValueError, IndexError, KeyError):
+        return False
+    for hive in list((getattr(H, "hives", None) or {}).values()):
+        if not isinstance(hive, dict) or hive.get("dead"):
+            continue
+        try:
+            b = hive.get("extent") or hive.get("bounds")
+            if b:
+                dx = max(float(b[0]) - x, 0.0, x - (float(b[2]) + 1.0))
+                dz = max(float(b[1]) - z, 0.0, z - (float(b[3]) + 1.0))
+                if math.hypot(dx, dz) <= margin:
+                    return False
+            reach = float(H.reach_of(hive)) if hasattr(H, "reach_of") else float(hive.get("r") or 44.0)
+            if math.hypot(x - float(hive["x"]), z - float(hive["z"])) <= reach + margin:
+                return False
+        except (TypeError, ValueError, KeyError):
+            return False
+    return True
 
 
 def _held(d):
@@ -437,6 +474,28 @@ class TownWatch:
             return [_r(x), _r(_ground_y(self.s, x, z) + 1.0), _r(z)]
         return list(p)
 
+    def minor_spot(self, tid, p):
+        """Where someone under ADULT may look for her (audit C1(a)): `p` if it is clear of every hive (minor_clear), else
+        the first point clear of them on the way from `p` back to the middle of her town (MINOR_STEP at a time) - the
+        town's own streets and the roads out of it - or None when not even the town is (she stays home)."""
+        H = self.H
+        if p is not None and minor_clear(H, p):
+            return list(p)
+        t = self.s.town_by_id.get(tid)
+        if t is None:
+            return None
+        if p is None:
+            p = [t["x"], 0.0, t["z"]]
+        d = math.hypot(p[0] - t["x"], p[2] - t["z"])
+        k = int(d // MINOR_STEP) + 1
+        for i in range(1, k + 1):
+            f = max(0.0, 1.0 - i * MINOR_STEP / d) if d > 0 else 0.0
+            x, z = t["x"] + (p[0] - t["x"]) * f, t["z"] + (p[2] - t["z"]) * f
+            q = [_r(x), _r(_ground_y(self.s, x, z) + 1.0), _r(z)]
+            if minor_clear(H, q):
+                return q
+        return None
+
     def _tell(self, n, tid, vid, now):
         m = self._entry(tid, vid)
         if m is None or n.id in (m.get("kin_told") or []):
@@ -460,9 +519,12 @@ class TownWatch:
         kin = hw.setdefault("kin", {})
         kin[vid] = {"t": _r(now), "name": name}
         searched = old and now - float(m.get("t", now)) > 2 * GAME_DAY       # (days ago: the searching was done long since)
-        if n.age >= 12 and not searched:
+        spot = self._search_pos(tid, m)
+        if not _adult(n):
+            spot = self.minor_spot(tid, spot)        # (audit C1(a): in town and on the roads, clear of every hive)
+        if n.age >= 12 and not searched and spot is not None:
             n.mind.intents.add("hollow_search", 0.5 if old else 0.95, now, target=vid,
-                               data={"pos": self._search_pos(tid, m), "name": name, "tid": tid}, ttl=GAME_DAY * 3)
+                               data={"pos": spot, "name": name, "tid": tid}, ttl=GAME_DAY * 3)
             if not old and not m.get("seen"):
                 self._say(n, self.line("kin_missing", n, name=name))
         n.mind.think(now, "%s... where are you?" % name)
@@ -711,10 +773,11 @@ class TownWatch:
             self._interrupt(n)
 
     def _go_fight(self, n, aid):
-        """A guard (or a soldier, a hunter with a weapon) goes for it: a revealed alien is a hostile like a beast."""
+        """A guard (or a soldier, a hunter with a weapon, a woman's own family) goes for it: a revealed alien is a hostile
+        like a beast.  Never anyone under ADULT: a fight with one of them can lead into its hive (audit C1(a))."""
         mgr = self.s.npcs
         br = mgr.brains.get(n.id)
-        if br is None or n.body.health() < 0.4 or aid not in mgr.active:
+        if br is None or n.body.health() < 0.4 or aid not in mgr.active or not _adult(n):
             return
         cur = br.current
         if cur is not None and cur.name == "fight" and getattr(cur, "target", cur.kw.get("target")) == aid:
@@ -975,7 +1038,8 @@ class TownWatch:
             if n.age >= 10 and by:
                 n.mind.intents.add("report", 0.6, now, target=by, data={"crime": "kidnapping", "pos": pos, "victim": vid},
                                    ttl=GAME_DAY)
-            if (close or _guard(n)) and courage > 0.5 and n.age >= 16 and kind not in ("tether", "crown"):
+            if (close or _guard(n)) and courage > 0.5 and _adult(n) and kind not in ("tether", "crown"):
+                # (a rescue leads to the device she is held in, wherever it stands: never anyone under ADULT - audit C1(a))
                 n.mind.intents.add("hollow_rescue", 0.9 if close else 0.6, now, target=vid, data={"kind": kind}, ttl=GAME_DAY)
             if tid and m is not None and not m.get("held_seen"):
                 m["held_seen"] = _r(now)
@@ -1121,7 +1185,7 @@ class TownWatch:
                 self._c_grief(ctx, n, add, hw, now, sch)
         its = n.mind.intents.items
         if its:
-            for it in its:
+            for it in list(its):                        # (a copy: a candidate may drop its intent - _c_rescue)
                 k = it.get("kind")
                 if k == "hollow_search":
                     self._c_search(ctx, n, add, it, sch)
@@ -1207,9 +1271,17 @@ class TownWatch:
         data = it.get("data") or {}
         if not data.get("pos"):
             return
+        if not _adult(n) and not minor_clear(self.H, data["pos"]):
+            spot = self.minor_spot(data.get("tid") or n.town, data["pos"])    # (an older intent, a hive grown since)
+            if spot is None:
+                return
+            data["pos"] = spot
         add(0.55 + 0.7 * w, HollowSearch, "I have to find %s" % (data.get("name") or "her"), intent=it)
 
     def _c_rescue(self, ctx, n, add, it, hw):
+        if not _adult(n):
+            n.mind.intents.drop(it)                     # (an older save's, or one of 17 who has the intent: never - C1(a))
+            return
         v = ctx.npc(it.get("target"))
         if v is None or not v.alive or not v.d.get("ahold"):
             return
@@ -1337,16 +1409,23 @@ class HollowSearch(ROUTE.LegWalk, A.Action):
         self.center = data.get("pos")
         if not self.center:
             return False
+        H = getattr(ctx.s, "hollow", None)
+        if not _adult(npc) and H is not None and not minor_clear(H, self.center):
+            return False                                # (audit C1(a): a search under ADULT only clear of every hive)
         self.dur = random.uniform(70.0, 130.0)
         self.next_call = random.uniform(1.0, 4.0)
         return self._next(npc, ctx)
 
     def _next(self, npc, ctx):
         c = self.center
+        H = getattr(ctx.s, "hollow", None)
+        young = not _adult(npc)
         for _ in range(4):
             a = random.uniform(0.0, math.tau)
             r = random.uniform(2.0, 14.0)
             goal = nav.nearest_standable(ctx.world, int(c[0] + math.cos(a) * r), int(c[1]), int(c[2] + math.sin(a) * r), 4)
+            if goal and young and H is not None and not minor_clear(H, goal):
+                continue                                # (audit C1(a): under ADULT, never toward a hive's extent)
             if goal and self.go_route(npc, ctx, goal, near=1.5, who={"key": False, "slack_ok": True, "capsule": False},
                                       fallback_nodes=5000):
                 return True
@@ -1428,8 +1507,8 @@ class HollowFree(ROUTE.LegWalk, A.Action):
         H = getattr(ctx.s, "hollow", None)
         v = ctx.npc(self.kw.get("target"))
         ah = (v.d.get("ahold") if v is not None else None) or {}
-        if H is None or not ah:
-            return False
+        if H is None or not ah or not _adult(npc):
+            return False                                # (never a child near a device: audit C1(a))
         hive, dev = H.devices.get(ah.get("dev"))
         if dev is None:
             return False

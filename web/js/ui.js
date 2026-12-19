@@ -370,10 +370,12 @@ export class UI {
   }
 
   // every frame: nothing left floating that belongs to something no longer there (a tooltip whose slot was redrawn
-  // under the mouse never gets its mouseleave; a drag whose window closed never gets its mouseup)
+  // under the mouse never gets its mouseleave; a drag whose window closed never gets its mouseup). The guard asks the
+  // drag's own root - a window OR a panel (the F6 panel is a panel, not a window, and its slots rebuild on every
+  // poll, so the slot element itself is not the thing to watch)
   tick() {
     if (!this.tooltip.classList.contains('hidden') && (!this._tipSrc || !this._tipSrc.isConnected)) this.hideTip();
-    if (this.drag && !this.windows.length) this.cancelDrag();
+    if (this.drag && this.drag.root && !this.drag.root.isConnected) this.cancelDrag();
   }
 
   cancelDrag() {
@@ -882,7 +884,7 @@ export class UI {
       if (e.shiftKey && e.button === 0) { this.game.link.send({ t: 'inv', op: 'quick', a: addr }); return; }
       if (opts.onclick && e.button === 0 && opts.clickOnly) { opts.onclick(e); return; }
       const n = e.button === 2 ? Math.ceil(item.n / 2) : null;
-      this.drag = { addr, n, item };
+      this.drag = { addr, n, item, root: el.closest('.win') || el.closest('.panel') };   // (the tick guard watches root: a window OR a panel - the F6 panel is not a window, and drags there must survive)
       this.dragIcon.classList.remove('hidden');
       this.dragIcon.firstChild.style.backgroundImage = `url(${itemIcon(item)})`;
       this.dragIcon.lastChild.textContent = (n || item.n) > 1 ? (n || item.n) : '';

@@ -446,7 +446,7 @@ def cage_blame(mgr, n):
     H = H_of(mgr)
     if H is None or not H.hives:
         return None
-    hive = H.hive_at(n.pos, r=60.0)
+    hive = H.hive_at(n.pos, pad=16.0)                 # (the hive's reach + 16: v1 44 + 16 = 60, v2 its farthest hall's + 16)
     if hive is None:
         return None
     tk = n.d.get("taken") or {}

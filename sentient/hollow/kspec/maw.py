@@ -1,11 +1,12 @@
-"""KindSpec row: the Sorting Maw (sentient/hollow/kindspec.py; v1 values from dev_basic.Maw, dev_maw and the v1 tables;
-the v2 hive's from economy_minds.md R1-R8 and integration.md 2.1-2.3).  Plain data.
+"""KindSpec row: the Sorting Maw (sentient/hollow/kindspec.py; the v1 values as dev_maw and the v1 tables had them; the
+v2 hive's from economy_minds.md R1-R8 and integration.md 2.1-2.3).  Plain data.
 
-The describe and touches are the decided ones, word for word as WP-08 gives them to dev_basic.Maw (WP-13 syncs):
-decisions.md "The v1 Maw: a removable band, never a burned mark" (errata D-5, which overrides integration F-13's fading
-glyph) and audit A2 and D5 - she empties her pockets into its tray, no feelers on her body, her hands only, at pressure
-0.2 or less, and a removable band closes round her left wrist in every hive, v1 included: nothing marks her skin.  Every
-other value is today's."""
+The describe and touches are the decided ones (WP-08): decisions.md "The v1 Maw: a removable band, never a burned
+mark" (errata D-5, which overrides integration F-13's fading glyph) and audit A2 and D5 - she empties her pockets into its
+tray, no feelers on her body, her hands only, at pressure 0.2 or less, and a removable band closes round her left wrist in
+every hive, v1 included: nothing marks her skin.  This row is where they live: dev_basic.Maw takes its label, noun,
+describe, touches, passage and the rest from it (dev_basic.from_spec, WP-13); dev_maw keeps the arch's phases (search,
+scan, band) and the one door that bands a record.  Every other value is v1's."""
 
 ROW = dict(
     key="maw", name="Sorting Maw", label="Sorting Maw", noun="the sorting maw",

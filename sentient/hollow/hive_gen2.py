@@ -32,8 +32,9 @@ SIZES = T.SIZES
 KIND_SHAPE = T.KIND_SHAPE
 DECKS2 = HB.DECKS2
 Y_MIN2, Y_MAX2 = HB.Y_MIN2, HB.Y_MAX2
-# every defined cell of a plan lies in this box (x0, z0, x1, z1) - its extent (measured) with a margin of one
-EXTENT_BOX = {"small": (-20, -18, 79, 74), "medium": (-29, -22, 88, 82), "large": (-34, -22, 88, 82)}
+# every defined cell of a plan lies in this box (x0, z0, x1, z1) - its extent (measured) with a margin of one.  (A small
+# hive's reaches z -19 since it builds all 33 new kinds - the Wrights' Studio and its Mind's-Eye Lathe on deck 3: PD-1.)
+EXTENT_BOX = {"small": (-20, -20, 79, 74), "medium": (-29, -22, 88, 82), "large": (-34, -22, 88, 82)}
 GATE = {"doors": [[x, 1, 1] for x in V1.GATE_X], "outside": [29, 1, -1], "inside": [29, 1, 3]}
 
 
@@ -104,14 +105,23 @@ def materialize(plan, cells):
 
 
 # ------------------------------------------------------------------------------------------------------- the build
+def grown_spec(al, kind):
+    """The device a dedicated growth shell takes when `kind` grows there (layout.md 13.3): one slot of the kind at the
+    shell's anchor - its only part -, facing as the shell faces, standing at its stand.  (_grow builds it at a rebuild from
+    the seed and manager.grow_device when the growth completes: one spec, the same either way.)"""
+    return {"id": al["id"], "kind": kind, "deck": al["deck"], "a": list(al["a"]), "f": al["f"], "slots": T.slots(kind),
+            "stand": list(al["stand"]), "room": al["hall"], "hall": al["hall"], "fp": list(al["fp"]),
+            "parts": [list(al["a"]) + ["hdev_" + kind, al["f"]]]}
+
+
 def _grow(h, grown):
     """Devices grown in growth slots since the hive was founded (hive["grown"]): a slot's own spec becomes a device; a
-    dedicated shell takes a one-slot device of the grown kind at its anchor."""
+    dedicated shell takes a one-slot device of the grown kind at its anchor.  A slot named twice grows once."""
     if not grown:
         return
     by = {al["id"]: al for al in h.alcoves}
     for g_ in grown:
-        al = by.get((g_ or {}).get("slot"))
+        al = by.pop((g_ or {}).get("slot"), None)
         if al is None:
             continue
         if al["spec"] is not None:
@@ -120,9 +130,7 @@ def _grow(h, grown):
             kind = g_.get("kind")
             if kind not in al["kinds"]:
                 continue
-            spec = {"id": al["id"], "kind": kind, "deck": al["deck"], "a": list(al["a"]), "f": al["f"], "slots": T.slots(kind),
-                    "stand": list(al["stand"]), "room": al["hall"], "hall": al["hall"], "fp": list(al["fp"]),
-                    "parts": [list(al["a"]) + ["hdev_" + kind, al["f"]]]}
+            spec = grown_spec(al, kind)
             h.dcell[tuple(al["a"])] = al["id"]
             h.specs.append(spec)
         h.alcoves.remove(al)
