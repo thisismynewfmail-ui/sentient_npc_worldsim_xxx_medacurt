@@ -3218,6 +3218,19 @@ def _rx_kinds():
             if n is not None:
                 n.body.blood -= 300.0                   # (a kind's bug: it takes instead of giving back)
             return 0.0
+
+    class TkRxRogueFree(TkRx):
+        kind = "tk_rx_rogue_free"
+        noun = "the rogue latch"
+
+        def on_free(self, H, hive, dev, slot, nid, n, by, how):
+            _RxLog.calls.append(("on_free", nid, how))
+            if n is not None:                           # (a kind's bug in its leftovers: a parting jolt)
+                n.body.blood -= 200.0
+                DV.ache(n.body, "head", 0.6, add=True)
+                n.body.effects.append(["sedation", 0.5, 90.0])
+                n.body.consciousness = 0.3
+    _rx_kinds.rogue_free = TkRxRogueFree
     return TkRx, TkRxRogue
 
 
@@ -3403,10 +3416,11 @@ def sec_rx():
     then its on_free; her body no worse after the release than before it (I-RX) - a rogue give_back that takes is put
     back; out of the world give_back runs with her record; death gives nothing back."""
     TkRx, TkRxRogue = _rx_kinds()
-    with _kinds_registered(TkRx, TkRxRogue):
+    TkRxRogueFree = _rx_kinds.rogue_free
+    with _kinds_registered(TkRx, TkRxRogue, TkRxRogueFree):
         hows = ("freed", "rescued", "admin", "power", "gone", "escape", "floor", "bound", "transfer", "death")
         rows = []
-        for kind in ("tk_rx", "tk_rx_rogue"):
+        for kind in ("tk_rx", "tk_rx_rogue", "tk_rx_rogue_free"):
             for how in hows:
                 r = Rig(kinds=(), fill=False)
                 H, D, hive = r.H, r.D, r.hive
@@ -3430,7 +3444,18 @@ def sec_rx():
                     D._let_out(n, DV.KINDS[kind], hive, dev, ah, "blood", now, lethal=True)
                 elif how == "bound":
                     ah["end_t"] = round(now - DV.HELD_BOUND - 5.0, 1)
-                    _held_steps(H, n, 1.0, 3)
+                    real_rel = D.release
+
+                    def rel(n_, why_, *a_, **kw_):
+                        marks.append(DV.body_mark(n_.body))   # (her body as the bound lets her go)
+                        return real_rel(n_, why_, *a_, **kw_)
+                    marks = []
+                    D.release = rel
+                    try:
+                        _held_steps(H, n, 1.0, 3)
+                    finally:
+                        del D.release
+                    b0 = marks[0] if marks else b0
                 elif how == "transfer":
                     D.transfer(n, dev2["id"], 0)
                 elif how == "death":
@@ -3442,7 +3467,8 @@ def sec_rx():
                 gb = [c for c in _RxLog.calls if c[0] == "give_back" and c[1] == n.id]
                 of = [c for c in _RxLog.calls if c[0] == "on_free" and c[1] == n.id]
                 order = [c[0] for c in _RxLog.calls if c[1] == n.id]
-                worse = [] if how == "death" else [k_ for k_ in ("blood",) if n.body.blood < blood0 - 1e-6]
+                worse = [] if how == "death" else DV.body_worse(b0, n.body)   # (every field: vitals, wounds, pain,
+                                                                               #  timed effects, consciousness)
                 rows.append((kind, how, out, len(gb), len(of), order[:2], round(n.body.blood - blood0, 1), worse,
                              DV.body_mark(n.body) is not None and b0 is not None))
         bad = []
@@ -3457,11 +3483,17 @@ def sec_rx():
             elif worse:
                 bad.append((kind, how, "worse %s (%+.1f ml)" % (worse, dblood)))
         check(not bad, "I-RX: give_back then on_free on every way out but death (%s), death gives nothing back; her body "
-              "no worse after the release - the drawer's 150 ml returned, the rogue's taking put back (%s)"
+              "no worse after the release in any field (devices.body_worse: vitals, wounds, pain, timed effects, "
+              "consciousness) - the drawer's 150 ml returned, the rogue's taking and the rogue latch's parting jolt "
+              "(blood, head pain, sedation, consciousness) put back (%s)"
               % (", ".join(hows[:-1]), bad[:4] or [(k_, h_, d_) for k_, h_, _, _, _, _, d_, _, _ in rows
                                                 if h_ in ("freed", "bound")]))
-        g = [k_ for k_ in DV.GUARDED if "tk_rx_rogue" in str(k_)] if isinstance(DV.GUARDED, dict) else []
-        check(g, "I-RX: the rogue's give_back counted in devices.GUARDED, the kind's bug (%s)" % g[:2])
+        g = [k_ for k_ in DV.GUARDED if "tk_rx_rogue" in str(k_[0])] if isinstance(DV.GUARDED, dict) else []
+        gf = sorted(set(k_[2] for k_ in DV.GUARDED if str(k_[0]) == "tk_rx_rogue_free")) \
+            if isinstance(DV.GUARDED, dict) else []
+        check(g and {"blood", "pain", "sedation", "consciousness"} <= set(gf),
+              "I-RX: the rogue's give_back and the rogue latch's on_free counted in devices.GUARDED, the kinds' bugs "
+              "(%s; the latch's: %s)" % (g[:2], gf))
         # out of the world: release_record runs give_back (with her record) and on_free
         r = Rig(kinds=(), fill=False)
         H, D, hive = r.H, r.D, r.hive
@@ -3475,6 +3507,42 @@ def sec_rx():
         check(why is None and dev["occ"][0] is None and [c[0] for c in calls] == ["give_back", "on_free"]
               and calls[0][2] == 90.0 and calls[0][3] is False,
               "I-RX out of the world: release_record gives back (90 ml, her record) then on_free (%s, %s)" % (why, calls))
+    # a crowned worker freed through her loom's or her wheel's release (decisions.md, Dec 19, WP-21a's amendment):
+    # the crown comes off with her quietly - inert, into the player's pack, her belief let go - and no field of her
+    # body is worse: no head pain, no sedation, no faint, no crown's scar; the alarm the release's own (0.35, once)
+    import hollowstand as HS
+    rows = []
+    for kind in ("loom", "dynamo"):
+        H = HS.stand_h()
+        if not hasattr(H.s.npcs, "entity_pos"):
+            H.s.npcs.entity_pos = lambda nid: None      # (the stand-in's people: where the hive's minds look)
+        hive = HS.v2_hive(H, kinds=())
+        dev = HS.device(H, hive, kind, deck=3 if kind == "dynamo" else 1, i=901)
+        w = HS.woman(H, "rx_cr_%s" % kind, seed=7)
+        a_ = dev["a"]
+        w.pos = [a_[0] + 0.5, a_[1], a_[2] - 0.5]
+        H.s.npcs.active[w.id] = w
+        why = H.devices.put(w, dev["id"], 0, by="a1", how="crown")
+        crowned = bool(w.d.get("crown"))
+        cap = w.d.setdefault("captive", {})
+        cap["b"] = 0.95
+        hive["alarm"] = 0.0
+        m0 = DV.body_mark(w.body)
+        told = []
+        H.on_freed = lambda hv, nid, by, dv=None, level=0.35: told.append((nid, level)) or \
+            AL.raise_alarm(H, hv, "freed", level, by, nid=nid)
+        H.devices.free_slot_by(hive, dev, 0, H.s.player.id, Conn("rxc"))
+        pack = H.s.player.inv
+        inv = json.dumps(pack.to_json() if hasattr(pack, "to_json") else getattr(pack, "slots", []), default=str)
+        sc = w.d.get("hollow_scar") or {}
+        rows.append((kind, why, crowned, dev["occ"][0] is None, bool(w.d.get("crown")), DV.body_worse(m0, w.body),
+                     "thrall_crown" in inv, round(float(hive.get("alarm", 0.0)), 3), len(told),
+                     "crown" in (sc.get("kinds") or []), round(float(cap.get("b", 1.0)), 2)))
+    bad = [r_ for r_ in rows if not (r_[1] is None and r_[2] and r_[3] and not r_[4] and not r_[5] and r_[6]
+                                     and abs(r_[7] - 0.35) < 1e-6 and r_[8] == 1 and not r_[9] and r_[10] <= 0.45)]
+    check(not bad, "I-RX, a crowned worker freed through her loom's and her wheel's release: the crown off with her "
+          "quietly (into the player's pack, her belief let go), her body no worse in any field, no crown's scar, the "
+          "alarm the release's own 0.35 once (%s)" % (bad or rows))
 
 
 @guarded
@@ -3681,6 +3749,66 @@ def sec_bg_clock():
         except Exception as e:
             copied = "%s: %s" % (type(e).__name__, e)
         check(copied is True, "after a release the game is still deep-copyable (no module kept on Devices): %s" % (copied,))
+    # a crowned worker at the bound (audit F3, verdict finding 4): the restraints open - the crown comes off with her,
+    # quietly (holds "bound": no prise, no scar, no alarm) - so nothing walks her straight back into a new shift; her
+    # body no worse.  In the world and out of it.
+    from sentient.hollow import holds as HOLDS
+    rows = []
+    for kind in ("loom", "dynamo"):
+        H = HS.stand_h()
+        if not hasattr(H.s.npcs, "entity_pos"):
+            H.s.npcs.entity_pos = lambda nid: None
+        hive = HS.v2_hive(H, kinds=())
+        dev = HS.device(H, hive, kind, deck=3 if kind == "dynamo" else 1, i=901)
+        w = HS.woman(H, "cb_%s" % kind, seed=5)
+        a_ = dev["a"]
+        w.pos = [a_[0] + 0.5, a_[1], a_[2] - 0.5]
+        H.s.npcs.active[w.id] = w
+        why = H.devices.put(w, dev["id"], 0, by="a1", how="crown")
+        ah = w.d.get("ahold") or {}
+        shift = round(float(ah.get("end_t", 0.0)) - H.now(), 1)
+        hive["alarm"] = 0.0
+        real_ask, real_rel = CANTOR.ask, H.devices.release
+        marks = []
+
+        def rel(n_, why_, *a_, **kw_):
+            if why_ == "bound":
+                marks.append(DV.body_mark(n_.body))       # (her body as the bound lets her go)
+            return real_rel(n_, why_, *a_, **kw_)
+        CANTOR.ask = lambda *a_, **k_: False             # (nobody comes for her)
+        H.devices.release = rel
+        try:
+            ah["end_t"] = round(H.now() + 1.0, 1)
+            for _i in range(int(DV.HELD_BOUND) + 6):
+                if not w.d.get("ahold"):
+                    break
+                _held_steps(H, w, 1.0, 1)
+        finally:
+            CANTOR.ask = real_ask
+            del H.devices.release
+        m0 = marks[0] if marks else None
+        put_again = H.devices.put(w, dev["id"], 0, by="a1", how="crown") if w.d.get("crown") else "no crown to walk her"
+        if w.d.get("ahold"):
+            H.devices.release(w, "admin")
+        sc = w.d.get("hollow_scar") or {}
+        # out of the world: the record's crown comes off with the bound too
+        m = HS.woman(H, "cbo_%s" % kind, seed=6)
+        HS.hold_out(H, hive, dev, m, 0)
+        rec = H.s.npcs.records.get(m.id) or {}
+        crowned_out = bool(rec.get("crown"))
+        sm = H.s.npcs.index[m.id]
+        sm["taken"]["end_t"] = round(H.now() - DV.HELD_BOUND - 1.0, 1)
+        DV.KINDS[kind].bg(H, hive, dev, 0, m.id, sm, 1.0, H.now())
+        rec = H.s.npcs.records.get(m.id) or {}
+        rows.append((kind, why, shift, w.d.get("ahold") is None, bool(w.d.get("crown")), put_again,
+                     DV.body_worse(m0, w.body) if m0 is not None else ["no mark"], "crown" in (sc.get("kinds") or []),
+                     round(float(hive.get("alarm", 0.0)), 3), crowned_out, dev["occ"][0] is None, bool(rec.get("crown"))))
+    bad = [r_ for r_ in rows if not (r_[1] is None and r_[2] == 8.0 * GH and r_[3] and not r_[4]
+                                     and r_[5] == "no crown to walk her" and not r_[6] and not r_[7] and r_[8] == 0.0
+                                     and r_[9] and r_[10] and not r_[11])]
+    check(not bad, "the bound of a crowned worker's 8 gh shift: set down with the crown off quietly - nothing walks her "
+          "back into a new shift, her body no worse, no crown's scar, no alarm; out of the world the record's crown off "
+          "too (%s)" % (bad or rows))
 
 
 @guarded
@@ -3749,8 +3877,31 @@ def sec_menu():
     H3.s.player.gamemode = "creative"
     a0 = r3.hive["alarm"]
     nz = len(H3.s.npcs.noises)
+    f0 = int((r3.hive.get("stats") or {}).get("freed", 0))
     D3.free_slot_by(r3.hive, dw, 5, H3.s.player.id, Conn("cr"))
-    check(r3.hive["alarm"] == a0 and len(H3.s.npcs.noises) == nz, "creative mode: a free raises nothing, no noise")
+    check(r3.hive["alarm"] == a0 and len(H3.s.npcs.noises) == nz
+          and int((r3.hive.get("stats") or {}).get("freed", 0)) == f0,
+          "creative mode: a free raises nothing, no noise, no count")
+    # holds' own rescue alarm (a crown prised off or a cord broken by a rescuer away from any device) goes through
+    # the same door: 0.35 and a count in survival, nothing at all for the hidden player (decisions.md, Dec 19)
+    from sentient.hollow import holds as HOLDS
+    lv3 = []
+    AL.raise_alarm = spy
+    try:
+        del lv[:]
+        r3.hive["alarm"] = 0.0
+        f1 = int((r3.hive.get("stats") or {}).get("freed", 0))
+        HOLDS._alarm(H3, r3.hive, "w_x", H3.s.player.id, "a Thrall Crown")
+        cr_ = (r3.hive["alarm"], int((r3.hive.get("stats") or {}).get("freed", 0)) - f1, list(lv))
+        H3.s.player.gamemode = "survival"
+        HOLDS._alarm(H3, r3.hive, "w_x", H3.s.player.id, "a Thrall Crown")
+        lv3 = list(lv)
+        sv_ = (round(r3.hive["alarm"], 3), int((r3.hive.get("stats") or {}).get("freed", 0)) - f1)
+    finally:
+        AL.raise_alarm = real
+    check(cr_ == (0.0, 0, []) and sv_ == (0.35, 1) and lv3 == [0.35],
+          "holds._alarm through the one door: creative nothing (%s), survival 0.35 and a count through raise_alarm "
+          "(%s, %s)" % (cr_, sv_, lv3))
     # the player's own presets: saved with player.json, cleaned at the load
     from sentient.sim.player import Player as RealPlayer
     p = RealPlayer()
@@ -3978,7 +4129,7 @@ def _w_release(app, s, H, hive):
                 path.append("%s:%s" % (first, (r_ or {}).get("code")))
                 _w_ticks(s, 20)
         freed0 = int((hive.get("stats") or {}).get("freed", 0))
-        b_before, vit_before = None, None
+        b_before = None
         for _ in range(40):
             if dev["occ"][slot] != nid:
                 break
@@ -3999,7 +4150,6 @@ def _w_release(app, s, H, hive):
             n = s.npcs.active.get(nid)
             if pick[0] == "free" or pick == ("free", slot):
                 b_before = DV.body_mark(n.body) if n is not None else None
-                vit_before = (float(n.body.blood), dict(DV.vital_needs(n.body))) if n is not None else None
             r_ = _w_act(s, c, ws, dev, pick[0], pick[1], ent[pick])
             path.append("%s:%s" % (pick[0], (r_ or {}).get("code")))
             if not (r_ or {}).get("ok"):
@@ -4010,11 +4160,9 @@ def _w_release(app, s, H, hive):
         alive = bool(n.body.alive) if n is not None else bool(sm.get("alive", True))
         held = bool(n.d.get("ahold")) if n is not None else bool(((sm.get("taken") or {}).get("dev")))
         worse = []
-        if n is not None and vit_before is not None:
-            if float(n.body.blood) < vit_before[0] - 1e-6:
-                worse.append("blood")
-            now_need = DV.vital_needs(n.body)
-            worse += [v for v, x in vit_before[1].items() if now_need.get(v, 0.0) > x + 1e-6]
+        if n is not None and b_before is not None:
+            worse = DV.body_worse(b_before, n.body)      # (I-RX on every field: vitals, wounds, pain, timed effects,
+                                                         #  consciousness - a crowned worker's crown off with her too)
         freed = int((hive.get("stats") or {}).get("freed", 0)) - freed0
         rows.append((kd, path, out, alive, held, worse, freed, "in the world" if n is not None else "out of it"))
         if not (out and alive and not held and not worse and freed >= 1):

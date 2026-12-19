@@ -729,36 +729,51 @@ def main():
         sv, cr = (pair.get("survival") or ("?", {}))[1], (pair.get("creative") or ("?", {}))[1]
         ss, sf, cs, cf = sv.get("sabotage") or {}, sv.get("free") or {}, cr.get("sabotage") or {}, cr.get("free") or {}
         check(ss.get("ok") and ss.get("record") and (ss.get("alarm", 0) > 0 or ss.get("heard")) and sf.get("ok")
-              and sf.get("out") and sf.get("alarm", 0) >= 0.35 - 1e-9 and "freed" in (sf.get("told") or ()),
+              and sf.get("out") and abs(sf.get("alarm", 0) - 0.35) <= 0.005 and (sf.get("told") or []).count("freed") == 1,
               "I-ALARM survival control: a sabotage through the panel is recorded and raises the alarm or is heard; a free "
-              "through it raises the hive's alarm 0.35 and tells its minds (%s: %s)" % (pair.get("survival", ("?",))[0], sv))
+              "through it raises the hive's alarm 0.35 once for one woman and tells its minds once - a crowned worker's "
+              "crown comes off with her release raising nothing of its own (%s: %s)" % (pair.get("survival", ("?",))[0], sv))
         check(cs.get("ok") and not cs.get("record") and cs.get("alarm") == 0.0 and not cs.get("told")
               and not cs.get("heard") and cf.get("ok") and cf.get("out") and cf.get("alarm") == 0.0
               and not cf.get("told") and not cf.get("heard"),
               "I-ALARM creative: the same sabotage and free work - and raise no level, tell no mind, leave no record, make "
               "no noise (%s: %s)" % (pair.get("creative", ("?",))[0], cr))
-        # a crowned worker freed through her device's panel in creative mode: the crown is prised off with her
-        # (devices._release -> holds.crown_off), and holds' own rescue alarm (holds._alarm: +0.35 written straight into
-        # the hive, its freed count again) is not the one door's - reported, not failed here: holds.py is WP-23's
+        # a crowned worker freed through her device's panel in creative mode: the crown comes off with her release,
+        # quietly (devices._release -> holds.crown_off "released": inert, her belief gone, no prise and no alarm of its
+        # own) - nothing raised, counted or told, her body no worse (audit D4's extended I-RX)
         crowned = next((d_ for d_ in sorted(H.devices.devices_of(hive), key=lambda d: d["id"])
                         if d_["kind"] in DVC.CROWNED and d_["id"] not in used and d_.get("stand")
                         and any(d_.get("occ") or ())), None)
+        check(crowned is not None, "creative: a loom or a wheel of the hive with a crowned worker on it")
         if crowned is not None:
             slot_ = next(i for i, o in enumerate(crowned["occ"]) if o)
+            nid_ = crowned["occ"][slot_]
+            n_ = mgr.active.get(nid_)
+            if n_ is not None and not n_.d.get("crown"):
+                from sentient.hollow import holds as HLD
+                HLD.crown_on(H, n_, hive, "a1")
+            had_ = bool(n_ is not None and n_.d.get("crown"))
+            m_ = DVC.body_mark(n_.body) if n_ is not None else None
             p.pos = stand_at(crowned["stand"])
             s._handle(conn, {"t": "hdev_open", "pos": list(crowned["a"]), "focus": slot_, "tab": "held"})
             hive["alarm"] = 0.0
             f0 = int((hive.get("stats") or {}).get("freed", 0))
-            r_ = panel_act(crowned, "free", slot_, offers_now().get(("free", slot_)))
-            ticks(2)
+            AM.on_alarm = on_alarm_spy
+            del told[:]
+            try:
+                r_ = panel_act(crowned, "free", slot_, offers_now().get(("free", slot_)))
+                ticks(2)
+            finally:
+                AM.on_alarm = real_on_alarm
             s._handle(conn, {"t": "hdev_close", "pos": list(crowned["a"])})
             lv_ = round(float(hive.get("alarm", 0.0)), 3)
-            print("%s I-ALARM creative, a crowned worker freed through the %s's panel (%s): the hive's alarm %.2f, its freed "
-                  "count +%d%s" % ("ok  " if lv_ == 0.0 else "PEND", crowned["kind"], (r_ or {}).get("code"), lv_,
-                                   int((hive.get("stats") or {}).get("freed", 0)) - f0,
-                                   "" if lv_ == 0.0 else " - holds._alarm, the crown's own rescue alarm, writes the level "
-                                   "past the one door (holds.py, WP-23: route it through alarm.raise_alarm and skip it "
-                                   "when the crown comes off with a device's release, already raised there)"), flush=True)
+            df_ = int((hive.get("stats") or {}).get("freed", 0)) - f0
+            worse_ = DVC.body_worse(m_, n_.body) if n_ is not None else ["not in the world"]
+            check(had_ and (r_ or {}).get("ok") and crowned["occ"][slot_] != nid_ and not n_.d.get("crown")
+                  and lv_ == 0.0 and df_ == 0 and not told and not worse_,
+                  "I-ALARM creative, a crowned worker freed through the %s's panel (%s): the crown off with her quietly - "
+                  "the hive's alarm %.2f, its freed count %+d, minds told %s, her body worse in %s"
+                  % (crowned["kind"], (r_ or {}).get("code"), lv_, df_, told, worse_))
 
         # ================================================================ 10. capsules, and the Display Stand (it still takes one)
         def doing(o):

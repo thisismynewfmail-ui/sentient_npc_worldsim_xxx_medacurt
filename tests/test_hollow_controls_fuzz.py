@@ -29,7 +29,8 @@ included -, a goal walk with movers, a ten-place ward), so every rule is exercis
               the hive reaches her freedom;
   S2 I-PREFIX: every prefix of every release sequence leaves her no worse than before its first step;
   S3 I-TRAP for the v1 Lumen Dynamo (audit F6): its jam is not a trap - the release stays open on a jammed drum:
-     jammed with three walkers in it, every walker is offered her free and is let out (her crown prised off);
+     jammed with three walkers in it, every walker is offered her free and is let out (her crown off with her,
+     quietly), her body no worse in any field (devices.body_worse);
   S4 I-CARE, widened (audit F1(5), D3): every verb of every class of every live kind, in a stand-in v2 hive full of
      captives (held and penned), against its twin (WP-05's hivetwin) over the effect's full window - and again with
      a FAILED deck: no captive anywhere worse, never more held hours or women;
@@ -143,8 +144,8 @@ def tire(n, rng):
 
 
 def stand_fix(H):
-    """What the stand-in's people manager lacks and the castes' minds read on an alarm (a crown prised off at a
-    release asks where she is): nobody is anywhere in a stand-in (no world)."""
+    """What the stand-in's people manager lacks and the castes' minds read on an alarm (a release's alarm asks
+    where she is): nobody is anywhere in a stand-in (no world)."""
     if not hasattr(H.s.npcs, "entity_pos"):
         H.s.npcs.entity_pos = lambda nid: None
     return H
@@ -239,7 +240,8 @@ def body_need(b):
 
 
 def body_worse(a, b):
-    """Is body b worse than a (any vital's need higher, a part hurt or bleeding more, dead)?"""
+    """Is body b worse than a (any vital's need higher, a part hurt or bleeding more, dead)?  I-MS's reading of every
+    place across a verb; a release (I-RX) is judged on every field by devices.body_worse."""
     if a is None or b is None:
         return []
     out = []
@@ -690,14 +692,14 @@ def walk(kind, seed, steps=STEPS, stats=None):
                 if pl is not None and pl < len(dev["occ"] or ()) and dev["occ"][pl]:
                     rel = dev["occ"][pl]
                 n_rel = H.s.npcs.active.get(rel) if rel else None
-                b0 = body_need(n_rel.body) if n_rel is not None else None
+                b0 = DV.body_mark(n_rel.body) if n_rel is not None else None    # (I-RX: every field of her body)
                 res = act(W, conn, dev, v, pl, ao, arg, step)
                 m1 = measure(W)
                 freed = [nid for nid in m0.get(dev["id"], {}).get("occ", ()) if nid and nid not in dev["occ"]]
                 for b_ in i_ms(m0, m1, freed):
                     bad.append("I-MS: %s %r at %s -> %s: %s" % (kind, v, pl, (res or {}).get("code"), b_))
                 if freed and n_rel is not None and rel in freed:
-                    for w_ in body_worse(b0, body_need(n_rel.body)):
+                    for w_ in DV.body_worse(b0, n_rel.body):      # (vitals, wounds, pain, timed effects, consciousness)
                         bad.append("I-RX: %s released by %r: %s" % (rel, v, w_))
                 stats["verb"] += 1
                 stats["ok" if (res or {}).get("ok") else "refused"] += 1
@@ -813,16 +815,17 @@ def sec_dynamo_trap():
             continue
         ent = view(W, conn, dev, slot, "held")
         n = H.s.npcs.active.get(nid)
-        b0 = body_need(n.body) if n is not None else None
+        b0 = DV.body_mark(n.body) if n is not None else None
         rr = act(W, conn, dev, "free", slot, ent.get(("free", slot)), None, 10 + slot)
         out = dev["occ"][slot] is None
-        worse = body_worse(b0, body_need(n.body)) if n is not None else []
+        worse = DV.body_worse(b0, n.body) if n is not None else []     # (every field: the crown comes off too)
         crown = bool(n is not None and n.d.get("crown"))
         outs.append((nid, ("free", slot) in ent, (rr or {}).get("code"), out, worse, crown))
     check(len(outs) == 3 and all(o[1] and o[3] and not o[4] for o in outs),
           "on the jammed drum every walker is offered her free and let out, her body no worse: %s" % outs)
     check(all(not o[5] for o in outs if H.s.npcs.active.get(o[0]) is not None),
-          "... and the crown is prised off with her release (it would only walk her back)")
+          "... and the crown comes off with her release, quietly - no head pain, no sedation, no faint (else it "
+          "would only walk her back)")
 
 
 # ====================================================================== S4: I-CARE (the twin), widened

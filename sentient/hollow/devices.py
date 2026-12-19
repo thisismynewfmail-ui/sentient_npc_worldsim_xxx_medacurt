@@ -226,6 +226,11 @@ MONOTONE = PANEL.MONOTONE                           # (kind, verb) -> acts the m
 EXPOSURE = PM.EXPOSURE                              # the exposure components (CONTROLS 3.4)
 HELD_BOUND = PANEL.HELD_BOUND                       # audit F3: at end_t + this with no move the restraints open
 DONE_EVERY = 30.0                                   # clock s between two "done" asks for a woman past her session's end
+# the releases that take the crown off a loom's or a wheel's worker with her, and holds' quiet reason for each (decisions
+# .md, Dec 19, WP-21a's amendment): freed through her device (the player's panel, a rescuer's pull) - "released"; set down
+# at the stand by the session clock's bound (audit F3: the restraints open) - "bound".  Either way the crown comes off
+# inert and her belief goes, with no prise: no head pain, no sedation, no scar, no alarm of its own.
+CROWN_OFF_WITH = {"freed": "released", "rescued": "released", "bound": "bound"}
 
 
 def metal_tool(item):
@@ -907,18 +912,86 @@ def lethal_step(b, step, exertion=0.0):
 # else; a player's verb may not make any vital worse at all; and neither may ever wound (open or worsen a bleeding, harm a
 # part or an organ, poison her, make her drunk) or kill: whatever it did past that is put back at once, counted in GUARDED
 # and said once per kind and hook (errors.note: the kind's bug).
+FX_WORSE = ("sedation", "hallucinogen", "paralysis")     # the timed effects a release or a player's verb may never raise
+
+
+def _fx_levels(b):
+    """{effect: its level} of a body's timed effects among FX_WORSE (Body.tick's rule: the strongest one running), with
+    the body's own levels of them as it last read them."""
+    out = {"sedation": _f(getattr(b, "sedation", 0.0)), "hallucinogen": _f(getattr(b, "hallucination", 0.0)),
+           "paralysis": _f(getattr(b, "paralysis", 0.0))}
+    for e in getattr(b, "effects", None) or ():
+        if isinstance(e, (list, tuple)) and len(e) >= 3 and e[0] in FX_WORSE and _f(e[2]) > 0.0:
+            out[e[0]] = max(out[e[0]], _f(e[1]))
+    return out
+
+
 def body_mark(b):
-    """What hold_marks compares a body to: the floor's vitals as the body keeps them, and its wounds."""
+    """What hold_marks compares a body to: the floor's vitals as the body keeps them, its wounds - and, for a release
+    and a player's verb (hold_marks hard=False: audit D4's extended I-RX), each part's pain, the harmful timed effects'
+    levels and her consciousness."""
     try:
+        parts = getattr(b, "parts", None) or {}
         return {"blood": _f(b.blood), "dehyd": _f(b.dehyd), "starve": _f(b.starve), "spo2": _f(b.spo2, 98.0),
                 "temp": _f(b.temp, 37.0), "toxin": _f(getattr(b, "toxin", 0.0)), "bac": _f(getattr(b, "bac", 0.0)),
                 "organs": {k: _f(v, 1.0) for k, v in (getattr(b, "organs", None) or {}).items()},
                 "parts": {k: (_f(p.get("hp")), _f(p.get("bleed")), bool(p.get("frac")), _f(p.get("burn")), _f(p.get("infect")))
-                          for k, p in (getattr(b, "parts", None) or {}).items() if isinstance(p, dict)},
+                          for k, p in parts.items() if isinstance(p, dict)},
+                "pain": {k: _f(p.get("pain")) for k, p in parts.items() if isinstance(p, dict)},
+                "pain_all": _f(getattr(b, "pain", 0.0)), "fx": _fx_levels(b),
                 "alive": bool(b.alive), "cause": b.cause_of_death, "conscious": _f(b.consciousness, 1.0),
                 "unconscious": bool(b.unconscious)}
     except Exception:
         return None
+
+
+def body_worse(m, b):
+    """What is worse in body b than in its mark m (body_mark, taken before) on a release's and a player's verb's scale
+    (audit D4's extended I-RX: no body field worse after a release than before it): a floor vital's need, a wound (a
+    part's hit points, bleeding, a bone, a burn, an infection; an organ), poison or drink, a part's pain, a harmful
+    timed effect's level (FX_WORSE), consciousness, death.  [] when nothing is; the one definition the framework holds
+    a release to (hold_marks hard=False) and the suites judge by."""
+    if m is None or b is None:
+        return []
+    try:
+        now = body_mark(b)
+        if now is None:
+            return []
+    except Exception:
+        return []
+    eps = 1e-6
+    out = []
+    bmax = max(1.0, _f(b.blood_max, 1.0))
+    if now["blood"] < m["blood"] - eps * bmax:
+        out.append("blood")
+    for k, what in (("dehyd", "water"), ("starve", "food"), ("toxin", "toxin"), ("bac", "drink")):
+        if now[k] > m[k] + eps:
+            out.append(what)
+    if now["spo2"] < m["spo2"] - eps:
+        out.append("air")
+    if abs(now["temp"] - 37.0) > abs(m["temp"] - 37.0) + eps:
+        out.append("temperature")
+    if any(now["organs"].get(k, 1.0) < v - eps for k, v in m["organs"].items()):
+        out.append("organ")
+    for k, (hp, bleed, frac, burn, infect) in m["parts"].items():
+        p2 = now["parts"].get(k)
+        if p2 is None:
+            continue
+        if p2[0] < hp - eps or (p2[2] and not frac) or p2[3] > burn + eps or p2[4] > infect + eps:
+            out.append("%s hurt" % k)
+        if p2[1] > bleed + eps:
+            out.append("%s bleeding" % k)
+    for k, was in (m.get("pain") or {}).items():
+        if now["pain"].get(k, was) > was + eps:
+            out.append("%s pain" % k)
+    for k, was in (m.get("fx") or {}).items():
+        if now["fx"].get(k, 0.0) > was + eps:
+            out.append(k)
+    if now["conscious"] < m["conscious"] - eps or (now["unconscious"] and not m["unconscious"]):
+        out.append("consciousness")
+    if m["alive"] and not now["alive"]:
+        out.append("dead")
+    return out
 
 
 def hold_marks(b, m, hard=True):
@@ -991,6 +1064,42 @@ def hold_marks(b, m, hard=True):
                 p["bleed"] = bleed
                 if "bleeding" not in out:
                     out.append("bleeding")
+        if not hard:
+            # a release and a player's verb (audit D4's extended I-RX): no part's pain raised, no harmful timed effect
+            # stronger than it ran (a new one taken off), her consciousness not lowered - a kind's own hooks keep the
+            # pain and the faints their procedures cause (the floor watches those)
+            for k, was in (m.get("pain") or {}).items():
+                p = parts.get(k)
+                if isinstance(p, dict) and _f(p.get("pain")) > was + eps:
+                    p["pain"] = was
+                    if "pain" not in out:
+                        out.append("pain")
+            if _f(getattr(b, "pain", 0.0)) > _f(m.get("pain_all"), 0.0) + eps and hasattr(b, "pain"):
+                b.pain = _f(m.get("pain_all"), 0.0)
+            fx0 = m.get("fx") or {}
+            effs = getattr(b, "effects", None)
+            if isinstance(effs, list):
+                keep = []
+                for e in effs:
+                    if isinstance(e, list) and len(e) >= 3 and e[0] in FX_WORSE:
+                        top = _f(fx0.get(e[0]), 0.0)
+                        if _f(e[1]) > top + eps:
+                            if e[0] not in out:
+                                out.append(e[0])
+                            if top <= eps:
+                                continue            # (one it did not have: taken off)
+                            e[1] = top
+                    keep.append(e)
+                effs[:] = keep
+            for k, attr in (("sedation", "sedation"), ("hallucinogen", "hallucination"), ("paralysis", "paralysis")):
+                if hasattr(b, attr) and _f(getattr(b, attr)) > _f(fx0.get(k), 0.0) + eps:
+                    setattr(b, attr, _f(fx0.get(k), 0.0))
+                    if k not in out:
+                        out.append(k)
+            if b.alive and (_f(b.consciousness, 1.0) < m["conscious"] - eps or (b.unconscious and not m["unconscious"])):
+                b.consciousness = max(_f(b.consciousness, 1.0), m["conscious"])
+                b.unconscious = bool(b.unconscious and m["unconscious"])
+                out.append("consciousness")
         if m["alive"] and not b.alive:
             b.alive = True
             b.cause_of_death = m["cause"]
@@ -2271,6 +2380,7 @@ class Devices:
 
     def _release(self, n, why, by, conn, spot):
         mgr = self.s.npcs
+        m0 = body_mark(n.body) if why != "death" and getattr(n, "alive", True) else None
         ah = self._let_go(n, why, by)
         if ah is None:
             return
@@ -2290,13 +2400,19 @@ class Devices:
         except Exception:
             pass
         n.d["placed"] = {"t": round(self._now(), 1), "by": ah.get("by"), "how": "hollow", "from": ah.get("at")}
-        if ah.get("kind") in CROWNED and why in ("freed", "rescued") and n.d.get("crown"):
-            # freed from the loom or the wheel: the crown is prised off too, or it would only walk her back to work
+        if ah.get("kind") in CROWNED and why in CROWN_OFF_WITH and n.d.get("crown"):
+            # freed from the loom or the wheel, or set down at its stand by the session clock's bound: the crown comes
+            # off with her, quietly (holds' "released" / "bound": inert, her belief gone - no prise, no alarm of its own)
+            # - else it would only walk her straight back to work
             try:
                 from . import holds as HOLDS
-                HOLDS.crown_off(self.H, n, why="prised", by=by, conn=conn)
+                HOLDS.crown_off(self.H, n, why=CROWN_OFF_WITH[why], by=by, conn=conn)
             except Exception:
-                errors.report("a Hollow device: the crown prised off with her release", who=n.id)
+                errors.report("a Hollow device: the crown off with her release", who=n.id)
+        if m0 is not None:
+            put = hold_marks(n.body, m0, hard=False)       # (the whole release, its crown included: I-RX, audit D4)
+            if put:
+                _guarded_note(ah.get("kind") or "?", "release:%s" % why, put, n.id)
         if why != "death":
             try:
                 self.CM.on_release(self.H, n, ah, why, by)
@@ -2334,13 +2450,14 @@ class Devices:
                 if mine:
                     self._leftovers(hive, dev, s, nid, None, by, why)
                 self.touch(dev)
-            if ah.get("kind") in CROWNED and why in ("freed", "rescued") and rec.get("crown"):
-                # freed from the loom or the wheel out of sight: the crown is prised off too, as in the world (_release)
+            if ah.get("kind") in CROWNED and why in CROWN_OFF_WITH and rec.get("crown"):
+                # freed from the loom or the wheel out of sight, or set down by the bound: the crown comes off quietly
+                # with her, as in the world (_release)
                 try:
                     from . import holds as HOLDS
-                    HOLDS.crown_off_record(self.H, rec, why="prised", by=by, conn=conn)
+                    HOLDS.crown_off_record(self.H, rec, why=CROWN_OFF_WITH[why], by=by, conn=conn)
                 except Exception:
-                    errors.report("a Hollow device: the crown prised off with her release (background)", who=nid)
+                    errors.report("a Hollow device: the crown off with her release (background)", who=nid)
             spot = (dev or {}).get("stand") or ah.get("at")
             if spot:
                 rec["pos"] = [spot[0] + 0.5, spot[1] + 0.01, spot[2] + 0.5] if isinstance(spot[0], int) else list(spot)

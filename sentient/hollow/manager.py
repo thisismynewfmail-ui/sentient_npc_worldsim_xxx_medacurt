@@ -1288,7 +1288,15 @@ class HollowManager:
     def on_freed(self, hive, nid, by, dev=None, level=FREED_ALARM):
         """Someone let out of one of the hive's devices (Devices.free_slot_by): the hive's alarm through the one door
         (alarm.raise_alarm, integration F-5: freed 0.35 - a mass release's later women 0.10 each, CONTROLS 3.7 - one
-        on_alarm("freed") a woman; nothing raised or heard for the player in creative mode, F-6), the count and the log."""
+        on_alarm("freed") a woman; nothing raised or heard for the player in creative mode, F-6), the count and the log.
+        For the player hidden from the Hollow (creative mode) nothing at all - no level, no count, no line - as holds'
+        own rescue alarm (holds._alarm): she is simply gone from the device."""
+        try:
+            from . import alarm as AL
+            if AL.hidden(self, by):
+                return
+        except Exception:
+            errors.report("the Hollow: the alarm")
         hive.setdefault("stats", {})["freed"] = hive["stats"].get("freed", 0) + 1
         k = KINDS.get(dev["kind"]) if dev else None
         self.log("%s was freed from %s." % (self.name_of(nid), (k.noun if k is not None else "a pen")), hive["id"])
