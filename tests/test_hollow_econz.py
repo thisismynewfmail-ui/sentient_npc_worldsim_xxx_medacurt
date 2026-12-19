@@ -83,17 +83,24 @@ STANDINS = {
     "zx_seat": dict(slots=1, deck=(1,), shed=None, needs_power=False),
     "zx_dimgen": dict(slots=0, holds=False, deck=(3,), shed=None, makes={"power": 0.2615}, needs_power=False),
     "zx_knit": dict(slots=1, deck=(1,), shed=1, draw=0.04),
+    "zx_springward": dict(slots=4, deck=(1,), shed=4, needs_power=False, heat=0.002, session={"kind": "hold"}),
 }
+COMFORT = ("zx_springward",)        # (a comfort kind's stand-in, as the Shelf Ward: its springs hold without power)
+_COMFORT0 = []
 
 
 def register():
     for key, row in STANDINS.items():
         HS.standin_kind(key, **row)
+    _COMFORT0[:] = [ECO.COMFORT_KINDS]
+    ECO.COMFORT_KINDS = tuple(ECO.COMFORT_KINDS) + COMFORT
 
 
 def forget():
     for key in STANDINS:
         HS.forget_kind(key)
+    if _COMFORT0:
+        ECO.COMFORT_KINDS = _COMFORT0.pop()
 
 
 def plan_hive(n=0, kinds=None, seed=5):
@@ -534,6 +541,100 @@ def sec_shed():
              {dt: (v["bank"], v["range"]) for dt, v in got.items()}))
 
 
+# ====================================================================== Z6 a spring-held comfort ward past the reserve (c)
+def spring_case(dt, warm=False, world=False, secs=2.0 * GH, heat0=0.9, dark_s=GH):
+    """A comfort kind that holds without power (the Shelf Ward's springs: power_fail never opens it) with three women on
+    deck 1, every deck dark for a game hour already, the cells dry, each deck's heat 0.9 and nothing making heat - so the
+    halls cool toward 0 and cross COMFORT_HEAT at 120 ln(0.9 / 0.7) = 30.2 s; warm: a furnace that needs no power keeps
+    them warm (its worker held on deck 2); world: one of the three in the world.  At beats of dt: when each woman was
+    let out (the settle's "out"), where each is at the end, the orders for the one in the world."""
+    H, hive, d = bare_hive([("zx_springward", 1, 3 - (1 if world else 0)), ("zx_furnace", 2, 1 if warm else 0)], lumen=0)
+    ward = d[0]
+    if world:
+        w = HS.woman(H, "zw_world", seed=7700)
+        H.s.npcs.active[w.id] = w
+        HS.hold_in(H, hive, ward, w, 2)
+    who = [o for o in ward["occ"] if o]
+    pw = hive["eco"]["power"]
+    t0 = H.now()
+    pw["failed"] = [True, True, True]
+    pw["fail_t"] = [round(t0 - dark_s, 1)] * 3
+    pw["bank"] = [0.04, 0.04, 0.04]
+    pw["lumen_f"] = 0.0
+    hive["eco"]["line"]["heat"] = [heat0] * 3
+    outs = {}
+    with Frozen():
+        left = secs
+        while left > 1e-9:
+            step = min(dt, left)
+            H.s.clock.t += step
+            sm = beat2.run(H, hive, step, H.now()) or {}
+            for nid, t in (sm.get("out") or {}).items():
+                outs.setdefault(nid, round(t - t0, 2))
+            left -= step
+    lit = {p["id"] for p in hive["pens"] if int(p.get("deck", 1)) - 1 < 0}     # (the surface pens: always lit)
+    where = {}
+    for nid in who:
+        tk = (H.s.npcs.index.get(nid) or {}).get("taken") or {}
+        where[nid] = ("held" if nid in (ward["occ"] or ()) else "lit pen" if tk.get("pen") in lit else
+                      tk.get("stage") or "?")
+    orders = [o for o in hive.get("orders") or () if o.get("id") == "zw_world"]
+    return {"out": outs, "where": where, "orders": orders, "lit": lit,
+            "heat": [round(x, 4) for x in hive["eco"]["line"]["heat"]]}
+
+
+@guarded
+def sec_spring():
+    print("-- Z6 past the care reserve a spring-held comfort ward lets its women go to warmth once its halls are cold")
+    cross = round(120.0 * math.log(0.9 / ECO.COMFORT_HEAT), 2)
+    got = {dt: spring_case(dt, secs=DAY if dt >= DAY else 2.0 * GH) for dt in (1.0, 20.0, 120.0, DAY)}
+    ok = all(len(v["out"]) == 3 and all(abs(t - cross) <= 0.05 for t in v["out"].values())
+             and all(x == "lit pen" for x in v["where"].values()) for v in got.values())
+    check(ok, "Z6: every deck dark, the cells dry, the halls cooling: the spring-held ward's women let out the moment the "
+              "heat crosses %.1f (%.2f s in) - at beats of 1, 20 and 120 s and in one beat of a game day (%s) - and "
+              "every one in a lit pen (%s): none left in an unpowered comfort place on a cold dark deck"
+          % (ECO.COMFORT_HEAT, cross, {dt: sorted(set(v["out"].values())) for dt, v in got.items()},
+             {dt: sorted(set(v["where"].values())) for dt, v in got.items()}))
+    warm = {dt: spring_case(dt, warm=True) for dt in (20.0, 120.0)}
+    check(all(not v["out"] and all(x == "held" for x in v["where"].values()) and min(v["heat"]) >= ECO.COMFORT_HEAT
+              for v in warm.values()),
+          "Z6: the same dark hive with its halls kept warm (a furnace that needs no power, heat %s): the ward keeps its "
+          "women past the reserve - the comfort rule is warmth, and they have it (%s)"
+          % ({dt: v["heat"] for dt, v in warm.items()}, {dt: sorted(set(v["where"].values())) for dt, v in warm.items()}))
+    # the halls cold inside the dark decks' grace (dark 1 s before, the heat at 0.72: 0.7 crossed 3.4 s in, the grace out
+    # at 11.5 s): let out at the crossing - the window's own let-out, not the grace's end - and in a lit pen after it
+    c2 = round(120.0 * math.log(0.72 / ECO.COMFORT_HEAT), 2)
+    gv = {dt: spring_case(dt, heat0=0.72, dark_s=1.0) for dt in (1.0, 20.0, 120.0)}
+    check(all(len(v["out"]) == 3 and all(abs(t - c2) <= 0.05 for t in v["out"].values())
+              and all(x == "lit pen" for x in v["where"].values()) for v in gv.values()),
+          "Z6: the halls cold inside the dark decks' grace (0.7 crossed %.2f s in, the grace out at %.1f s): let out at "
+          "the crossing at beats of 1, 20 and 120 s (%s), in a lit pen once the grace is out (%s)"
+          % (c2, -1.0 + ECO.DARK_GRACE_H * GH, {dt: sorted(set(v["out"].values())) for dt, v in gv.items()},
+             {dt: sorted(set(v["where"].values())) for dt, v in gv.items()}))
+    # the dark decks' pass by itself (beat2's dark_moves after the settle): a woman still held in the cold spring-held
+    # ward past the reserve is let out to a lit pen; warm halls, or cells still there for its lamps, keep her
+    res = {}
+    for case, heat, lumen in (("cold, dry", 0.2, 0), ("warm, dry", 0.9, 0), ("cold, cells", 0.2, 3)):
+        H, hive, d = bare_hive([("zx_springward", 1, 2)], lumen=lumen)
+        pw = hive["eco"]["power"]
+        pw["failed"] = [True, True, True]
+        pw["fail_t"] = [round(H.now() - GH, 1)] * 3
+        pw["bank"], pw["lumen_f"] = [0.04] * 3, 0.0
+        pw["care"] = [0.004, 0.0, 0.0]              # (the dark deck's care load as the settle published it)
+        hive["eco"]["line"]["heat"] = [heat] * 3
+        ECO.dark_moves(H, hive, H.now())
+        res[case] = sum(1 for o in d[0]["occ"] if o)
+    check(res == {"cold, dry": 0, "warm, dry": 2, "cold, cells": 2},
+          "Z6: the dark decks' pass by itself lets a cold spring-held ward's women out past the reserve and keeps them "
+          "while its halls are warm or its lamps have cells (held after it: %s)" % res)
+    wv = {dt: spring_case(dt, world=True) for dt in (20.0, 120.0)}
+    ok = all(len(v["orders"]) == 1 and v["orders"][0].get("why") == "dark" and v["orders"][0].get("prio") == 3
+             and str(v["orders"][0].get("to", "")).startswith("pen:") and v["orders"][0]["to"][4:] in v["lit"]
+             and v["where"].get("zw_world") != "held" for v in wv.values())
+    check(ok, "Z6: the one of them in the world is set down out of the cold niche with a Keeper's order to a lit pen "
+              "(why dark, prio 3): %s" % {dt: v["orders"] for dt, v in wv.items()})
+
+
 # ====================================================================== Z4 the belts and the goods in transit (f)
 @guarded
 def sec_logi():
@@ -567,7 +668,7 @@ def main():
     nerr = len(errors._seen)
     register()
     try:
-        for sec in (sec_scope, sec_clock, sec_warmth, sec_shed, sec_logi):
+        for sec in (sec_scope, sec_clock, sec_warmth, sec_shed, sec_spring, sec_logi):
             sec()
     finally:
         forget()

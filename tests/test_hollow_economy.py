@@ -1292,10 +1292,17 @@ def sec_d3():
           "spring-held ward kept their women, every ward warm on the reserve all along (care fed %.3f at worst; "
           "%.2f of %.2f cells left)" % (len(warm), min(warm), ECO.lumen_total(hive), reserve + 1))
     hive["lumen"], pw["lumen_f"] = 0, 0.0
+    ward_women = [o for o in ward["occ"] if o]
     H.s.clock.t += GH
     ECO.settle(H, hive, GH, H.now())
-    check(min(pw["care_f"]) < 0.5 and not any(cr1["occ"]) and not any(be["occ"]) and any(ward["occ"]),
-          "D3: the reserve spent, the powered care kinds let go at last (v1's semantics); the spring-held ward holds")
+    lit_pens = {p["id"] for p in hive["pens"] if int(p.get("deck", 1)) - 1 < 0}     # (the surface pens: always lit)
+    stages = [((H.s.npcs.index.get(n) or {}).get("taken") or {}) for n in ward_women]
+    check(not any(cr1["occ"]) and not any(be["occ"]) and not any(ward["occ"]) and max(pw["care"]) <= 1e-9
+          and len(ward_women) == 2 and all(tk.get("stage") == "pen" and tk.get("pen") in lit_pens for tk in stages),
+          "D3: the reserve spent, the powered care kinds let go at last (v1's semantics) - and the spring-held ward's "
+          "women too, its halls cold with no cell left for its lamps (audit D3, plan WP-ECONZ (c)): none left in a cold "
+          "care or comfort place on a dark deck (the dark decks' care load %s), each in a lit pen (%s)"
+          % (pw["care"], [tk.get("pen") for tk in stages]))
     KS.SPECS["sx_gen"]["makes"]["power"] = 0.4
     ECO._ROWS.clear()
     # a dark deck's women moved to the other decks' wards within 1 gh: a berth's to a berth, never a healthy woman to

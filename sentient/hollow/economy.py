@@ -66,8 +66,10 @@ Rules that are this module's own (each written down where it is applied):
     clock seconds (2.5's "one device a beat" at the near cadence, a rate in clock time); a dark deck's women are
     moved DARK_GRACE_H after it went dark, decks 1 and 2 light again through the trunk TRUNK_BACK_H after deck 3 and
     they stood so - every one of them at its clock time within the beat, the same at every beat size;
-  * once the care reserve is spent no woman stays in a care device of a dark deck: she goes to a ward or a pen of a
-    lit deck - the emptiest lit pen even past its room (warmth, never the cold);
+  * once the care reserve is spent no woman stays in a care device of a dark deck, nor in a comfort kind's while its
+    halls are cold (under COMFORT_HEAT: the Shelf Ward's springs hold her without power, the lamps the cells ran were
+    her warmth): she goes to a ward or a pen of a lit deck - the emptiest lit pen even past its room (warmth, never the
+    cold); in the world she is set down with a Keeper's order to a lit pen (why "dark", prio 3);
   * the makes no v1 code makes yet (the vine's gel, the cradle's resin) are put by the settle until the kind's module
     declares eco_puts; v1 fixtures work by V1_ACTIVE (the skin vat while a face grows, a rest niche while one mends);
   * an attribution tag (F1(1)) keeps every effect standing behind it and lives while any of them stands: its device
@@ -1676,9 +1678,11 @@ class _Window:
         _set_lumen(self.hive, self.cells)
         self.hive["power"] = round(sum(self.bank) / 3.0, 4)
 
-    def let_go(self, devs, why="power"):
+    def let_go(self, devs, why="power", order=False):
         """Every woman in devs let go at the loop's clock: each device worked up to it first, then the framework's power
-        release (Devices.power_fail: in the world set down, out of it her record).  Returns how many."""
+        release (Devices.power_fail: in the world set down, out of it her record).  order: past the care reserve on a
+        dark deck - a woman in the world set down is given a Keeper's order to a lit pen at once (_pen_order; out of the
+        world the dark decks' pass takes her there).  Returns how many."""
         H, hive = self.H, self.hive
         devs = [dev for dev in devs if any(dev.get("occ") or ())]
         if not devs or H is None or getattr(H, "devices", None) is None:
@@ -1692,11 +1696,14 @@ class _Window:
         except Exception:
             errors.report("the Hollow (economy): a release", who=hive.get("id"))
         n = 0
+        mgr = self.mgr
         for dev, nid in held:
             if nid not in (dev.get("occ") or ()):
                 self.out[nid] = round(self.t, 3)
                 self.flows.append((self.t, dev.get("id"), dev.get("kind"), -1))
                 n += 1
+                if order and mgr is not None and nid in mgr.active:
+                    _pen_order(hive, nid, self.t, [d for d in range(3) if self.failed[d]])
         self._recount(devs)
         return n
 
@@ -1768,13 +1775,41 @@ class _Window:
                                                                                        noun))
         return dev["id"]
 
+    def let_out_cold(self, d):
+        """Past the reserve on dark deck d whose halls are cold (the cells dry, its heat under COMFORT_HEAT): every woman
+        held in a comfort kind that holds without power (the Shelf Ward's springs - power_fail never opens it) let out
+        at the loop's clock, its place worked up to it first.  Her warmth was the floor lamps the cells ran (2.6, audit
+        D3: "the spring-held niches keep their women in a cooling dark deck"); a cold niche on a dark deck is no place
+        to wait (plan WP-ECONZ (c)).  Out of the world her record is let out beside it - the dark decks' pass takes her
+        to a ward or a lit pen (at once once the grace is out); in the world she is set down with a Keeper's order to a
+        lit pen (_cold_out).  Returns how many."""
+        H, hive = self.H, self.hive
+        if H is None or getattr(H, "devices", None) is None:
+            return 0
+        devs = [dev for dev, sp in _tab(hive).deck[d]
+                if sp["holds"] and not sp["needs_power"] and _comfort(sp) and any(dev.get("occ") or ())]
+        if not devs:
+            return 0
+        self._publish()
+        n = 0
+        for dev in devs:
+            _work_to(H, hive, dev, self.t, self.t0)
+            for nid in [x for x in dev.get("occ") or () if x]:
+                if _cold_out(H, hive, dev, nid, self.t, self.failed):
+                    self.out[nid] = round(self.t, 3)
+                    self.flows.append((self.t, dev.get("id"), dev.get("kind"), -1))
+                    n += 1
+        if n:
+            self._recount(devs)
+        return n
+
     def dark_pass(self, decks):
         """The dark decks' women moved off them at the loop's clock (audit D3; _dark_pass)."""
         if not decks:
             return 0
         self._publish()
         fed = [self.cells > 1e-9 or self.dark[d] <= 1e-12 for d in range(3)]
-        n = _dark_pass(self.H, self.hive, self.t, decks, fed, self.failed, self.t0, self.out, self.flows)
+        n = _dark_pass(self.H, self.hive, self.t, decks, fed, self.failed, self.t0, self.out, self.flows, self.cold)
         if n:
             self.moved += n
             for d in range(3):
@@ -1854,8 +1889,10 @@ class _Window:
         if self.cells <= 1e-9:
             for d in range(3):
                 if self.failed[d] and self.dark[d] > 1e-12:
-                    if self.let_go(self._holders(d, care_too=True)):
+                    if self.let_go(self._holders(d, care_too=True), order=True):
                         darkened.append(d)
+                    if self.cold[d]:
+                        self.let_out_cold(d)            # (a spring-held ward's women: no lamp left for its warmth)
         for d in range(3):
             if not self.failed[d] and self.band[d] == "release" and self.rel_next[d] is not None \
                     and self.rel_next[d] <= t + T_EPS:
@@ -1879,7 +1916,9 @@ class _Window:
                 self.dark_due[d] = _fin(self.fail_t[d], self.t0) + DARK_GRACE_H * GAME_HOUR
                 self.let_go(self._holders(d, care_too=False))
                 if self.cells <= 1e-9 and self.dark[d] > 1e-12:
-                    self.let_go(self._holders(d, care_too=True))
+                    self.let_go(self._holders(d, care_too=True), order=True)
+                    if self.cold[d]:
+                        self.let_out_cold(d)
             elif self.band[d] == "release":
                 self.rel_next[d] = max(self.t0, _fin(self.rel_t[d], -1e18) + RELEASE_EVERY)
         r0 = self._rates()
@@ -2663,22 +2702,24 @@ def _put_at(H, hive, nid, dev, slot, t, t0=None):
         return "error"
 
 
-def _dark_pass(H, hive, t, decks, fed, failed, t0=None, out=None, flows=None):
+def _dark_pass(H, hive, t, decks, fed, failed, t0=None, out=None, flows=None, cold=None):
     """The women of the dark decks `decks` (0..2) moved off them at clock time t (audit D3: within 1 gh of the deck
     going dark at every beat size - the settle's window runs this DARK_GRACE_H after it went dark, at that time).  Each
     goes to a free place on a lit deck by _dest_kinds - a failing woman to recovery, anyone else to the kind she is in
     (a berth to a berth) or a ward (a store), never a recovery kind she does not need - out of the world at once, both
     places worked to t (background.put_at, as a landing's are), in the world by a Keeper's order (prio 3, why "dark").
     The failing go first, then those held in a device, the care kinds' last.  With no place free: a woman loose or
-    penned there goes to a pen on a lit deck; one held in a device keeps her place while its deck's care is fed (warm on
-    the reserve) until one frees - but once the reserve is spent (fed[d] False) a woman in a care kind is let out of
-    the cold device, out of the world to a pen on a lit deck (the emptiest lit pen even past its room: warmth, never the
-    cold - plan WP-ECONZ (c), no woman stays in an unpowered care device on a dark deck), in the world set down for the
-    Keepers; the loose and penned there go to a lit pen past its room too (a dark hall is cold).
-    The walkers of a kind that makes power keep their place unless failing: the wheel needs no power and its climb is
-    the deck's way back (2.5).  out: {nid: t} of the women let out of a device (the beat's drift counts from then);
-    flows: [(t, device id, kind, +1/-1)] who came and went (the window's occupant-hours).  Returns how many were moved, ordered or
-    let out."""
+    penned there goes to a pen on a lit deck (in the world a Keeper's order to it: _pen_order); one held in a device
+    keeps her place while its deck's care is fed (warm on the reserve) until one frees - but once the reserve is spent
+    (fed[d] False) a woman in a care kind, or in a comfort kind while the deck is cold (cold[d]: its heat under
+    COMFORT_HEAT - the Shelf Ward's springs hold her without power, its lamps were her warmth), is let out of the cold
+    device (_cold_out): out of the world to a pen on a lit deck (the emptiest lit pen even past its room: warmth, never
+    the cold - plan WP-ECONZ (c), no woman stays in an unpowered care or comfort device on a dark deck), in the world
+    set down with a Keeper's order to a lit pen; the loose and penned there go to a lit pen past its room too (a dark
+    hall is cold).  The walkers of a kind that makes power keep their place unless failing: the wheel needs no power
+    and its climb is the deck's way back (2.5).  out: {nid: t} of the women let out of a device (the beat's drift counts
+    from then); flows: [(t, device id, kind, +1/-1)] who came and went (the window's occupant-hours); cold: each deck's
+    halls under COMFORT_HEAT (None: every deck's).  Returns how many were moved, ordered or let out."""
     if not is_v2(hive) or H is None or getattr(H, "devices", None) is None or not decks:
         return 0
     mgr = H.s.npcs
@@ -2740,16 +2781,16 @@ def _dark_pass(H, hive, t, decks, fed, failed, t0=None, out=None, flows=None):
         if dest is None:
             if dev is not None:
                 d0 = deck_index(dev)
-                if fed[d0] or not sp.get("care"):
+                if fed[d0] or not (sp.get("care") or (_comfort(sp) and (cold is None or cold[d0]))):
                     continue                            # (warm on the reserve, or a kind that keeps her: until one frees)
-                # the reserve spent: out of the cold care device - to a lit pen, else set down beside it
+                # the reserve spent: out of the cold care or comfort device - to a lit pen, else set down beside it
                 if nid in mgr.active:
-                    H.devices.release(mgr.active[nid], "power")
-                    moved += 1
+                    if _cold_out(H, hive, dev, nid, t, failed):
+                        ordered.add(nid)
+                        moved += 1
                     continue
                 _work_to(H, hive, dev, t, t0)
-                H.devices.release_record(nid, "power")
-                if nid in (dev.get("occ") or ()):
+                if not _cold_out(H, hive, dev, nid, t, failed):
                     continue
                 if out is not None:
                     out[nid] = round(t, 3)
@@ -2760,7 +2801,10 @@ def _dark_pass(H, hive, t, decks, fed, failed, t0=None, out=None, flows=None):
                 if pen is not None:
                     H.pen_put_record(hive, pen, nid)
                 continue
-            if nid in mgr.active:
+            if nid in mgr.active:                       # (in the world: a Keeper's order to a lit pen)
+                if _pen_order(hive, nid, t, all_dark) is not None:
+                    ordered.add(nid)
+                    moved += 1
                 continue
             pen = _lit_pen(hive, all_dark, full_ok=True)       # (a dark hall is cold: a lit pen, crowded or not)
             was = [p for p in hive.get("pens") or () if isinstance(p, dict) and nid in (p.get("occ") or ())]
@@ -2808,7 +2852,46 @@ def dark_moves(H, hive, now):
         return 0
     cells = lumen_total(hive)
     fed = [cells > 1e-9 or _fin(pw["care"][d], 0.0) <= 1e-12 for d in range(3)]
-    return _dark_pass(H, hive, now, decks, fed, failed)
+    heat = hive["eco"]["line"]["heat"]
+    cold = [_fin(heat[d], 0.8) < COMFORT_HEAT for d in range(3)]
+    return _dark_pass(H, hive, now, decks, fed, failed, cold=cold)
+
+
+def _cold_out(H, hive, dev, nid, t, failed):
+    """One woman out of a cold place on a dark deck past the care reserve - a care kind's, or a comfort kind's whose
+    warmth was the lamps the cells ran (plan WP-ECONZ (c); audit D3): in the world set down beside it ("power") with a
+    Keeper's order to the emptiest lit pen (_pen_order); out of the world her record let out beside it (release_record:
+    the dark decks' pass takes her on to a ward or a lit pen).  The caller works the device up to t first.  True when
+    she is out of the device."""
+    mgr = H.s.npcs
+    if nid in mgr.active:
+        H.devices.release(mgr.active[nid], "power")
+        if nid not in (dev.get("occ") or ()):
+            _pen_order(hive, nid, t, [d for d in range(3) if failed[d]])
+    else:
+        H.devices.release_record(nid, "power")
+    return nid not in (dev.get("occ") or ())
+
+
+def _pen_order(hive, nid, t, dark):
+    """A Keeper's order to the emptiest lit pen (even past its room) for a woman in the world loose, penned or set down on
+    a dark deck (audit D3: warmth, never the cold): {id, to: "pen:<id>", why "dark", prio 3}, replacing a lower-prio
+    order for her (5.8), never one of hers at prio 3 (a failing woman's to recovery).  None when there is no lit pen or
+    such an order stands.  (The Keeper leads her to another pen with room when that one is full: alien_actions.)"""
+    pen = _lit_pen(hive, dark, full_ok=True)
+    if pen is None:
+        return None
+    orders = hive.get("orders")
+    if not isinstance(orders, list):
+        orders = hive["orders"] = []
+    mine = [o for o in orders if isinstance(o, dict) and o.get("id") == nid]
+    if any(_fin(o.get("prio"), 1.0) >= 3 for o in mine):
+        return None
+    for o in mine:
+        orders.remove(o)
+    o = {"id": nid, "to": "pen:%s" % pen["id"], "why": "dark", "t": round(_fin(t), 1), "prio": 3}
+    orders.append(o)
+    return o
 
 
 def _lit_pen(hive, dark, full_ok=False):
