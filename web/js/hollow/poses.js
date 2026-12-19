@@ -215,8 +215,6 @@ export function walkLegs(p, m, A, lift = 0.7) {
 export function restArms(p, fwd = 0.3, out = 0.1, el = 1.25) {
   p.shLX = fwd; p.shRX = fwd; p.shLY = 0; p.shRY = 0; p.shLZ = -out; p.shRZ = out; p.elL = el; p.elR = el;
 }
-// the loom's hands driven on against her will: a jerk instead of a swing (no function made per call)
-function jerkOf(w, resist) { return resist ? Math.sign(w) * Math.pow(Math.abs(w), 0.3) : w; }
 
 // ------------------------------------------------------------------------------------------------- the registry
 // registerPose(name, def): a hold kind's pose from its own module (plan 0.3). def:
@@ -233,6 +231,9 @@ function jerkOf(w, resist) { return resist ? Math.sign(w) * Math.pow(Math.abs(w)
 //                        wears the open-mouthed face either (standins.js faceOf)
 //   checks(T)            the pose's numeric checks for the people suite: [[ok, what], ...] (T: the suite's toolkit)
 // Names are hold kinds (`hold.k`, [a-z_]+); a built-in kind or a name taken by another pose is refused (false).
+// (Nothing made per call, CLIENT 0.2 #3: a pose is posed for a few of a frame's figures, too few for the optimiser to inline
+// a helper it calls - and a number computed in the pose and passed to a helper, or a number a helper returns, is boxed
+// then. Pass the helpers constants, or write the arithmetic out, as the built-in cases do.)
 const REG = new Map();                                       // (a Map: looked up without making anything)
 export const POSE_ERRORS = [];
 export function registerPose(name, def) {
@@ -340,8 +341,11 @@ export function holdPose(m, p, s, hold, dt, out) {
       let amp = 0.16;
       if (resist) amp *= 0.35 + 0.65 * Math.max(0, Math.sin(t * 0.9 + ph));
       if (hold.m === 'slump' || hold.m === 'despair') amp *= 0.6;
-      p.elL = 0.7 + amp * jerkOf(a, resist); p.elR = 0.7 + amp * jerkOf(b, resist);
-      p.shLX += amp * 0.25 * jerkOf(b, resist); p.shRX += amp * 0.25 * jerkOf(a, resist);
+      // (driven on against her will: a jerk instead of a swing - written out, not a helper: a case taken by a few of a
+      // frame's figures is too rare for the optimiser to inline a helper into, and every number passed to one is boxed)
+      const ja = resist ? Math.sign(a) * Math.pow(Math.abs(a), 0.3) : a, jb = resist ? Math.sign(b) * Math.pow(Math.abs(b), 0.3) : b;
+      p.elL = 0.7 + amp * ja; p.elR = 0.7 + amp * jb;
+      p.shLX += amp * 0.25 * jb; p.shRX += amp * 0.25 * ja;
       p.spineX -= 0.12; p.chestX -= 0.06;
       p.headX = (p.headX || 0) + 0.3;
       break;
@@ -561,15 +565,26 @@ export function holdGroup(m, hold, dt) {
 // along by a beam, a sling or a conveyor must not walk on air). The wheel's, and each registered pose's `speed`.
 // holdSpeedTo writes it into out[0] and says whether she walks (a caller in a frame's hot path gets no number back:
 // nothing boxed); holdSpeed returns it.
+// (every check written out - no helper called with a number: a walker is a few of a frame's figures, too few for the
+// optimiser to inline a helper into these branches, and a number passed to one is boxed: CLIENT 0.2 #3)
 export function holdSpeedTo(hold, m, out) {
   if (!hold || typeof hold !== 'object') return false;
-  if (hold.k === 'wheel') { const v = hold.sp; out[0] = fin(v) ? (v < 0 ? 0 : v > 3 ? 3 : v) : 1.1; return true; }
+  if (hold.k === 'wheel') {
+    out[0] = 1.1;
+    const v = hold.sp;
+    if (typeof v === 'number' && v - v === 0) out[0] = v < 0 ? 0 : v > 3 ? 3 : v;
+    return true;
+  }
   const def = REG.has(hold.k) ? REG.get(hold.k) : null;
   if (!def || def.speed === undefined || def.speed === null) return false;
   let v = null;
   if (typeof def.speed === 'function') { try { v = def.speed(hold, m); } catch (e) { v = null; } }
-  else v = fin(hold.sp) ? hold.sp : def.speed;
-  if (!fin(v)) return false;
+  else {
+    const sp = hold.sp;
+    if (typeof sp === 'number' && sp - sp === 0) { out[0] = sp < 0 ? 0 : sp > 3 ? 3 : sp; return true; }
+    v = def.speed;
+  }
+  if (!(typeof v === 'number' && v - v === 0)) return false;
   out[0] = v < 0 ? 0 : v > 3 ? 3 : v;
   return true;
 }

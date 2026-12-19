@@ -22,8 +22,8 @@ and entities.js's side of it), run in Node.js on the browser's own code (CLIENT 
     arrives (a reroute moves the arrival);
   * a captive the crowd draws keeps her speech bubble every frame it is wanted (no flicker with her model's updates);
   * nothing is made per frame: once warm, 600 frames of 120 posing stand-ins of ten kinds make no THREE object and no typed
-    array, and the JS heap grows by at most 4 bytes a figure a frame (what is left is V8's own for the many-kind pose path:
-    a floor of one kind makes nothing); every figure is one InstancedMesh (one draw), at most 256 figures (more slots are
+    array, and the JS heap grows by at most 96 bytes a frame for all of them (well within CLIENT 0.4's 256 for the whole
+    device frame), driven either way; every figure is one InstancedMesh (one draw), at most 256 figures (more slots are
     refused, never thrown);
   * stand-ins' moods: deterministic, a new choice only every 40-90 s, staggered, the tables' mix honoured, night moods;
   * seats: the 14 v1 kinds' stand-in seats from their tile-less fallback agree with where the server seats them (I-6: 0.02 m,
@@ -649,15 +649,18 @@ G('alloc', () => {
   const med = (a) => { const s = a.slice().sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : 0; };
   const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0);
   // the frames in runs of 50 between two readings of the young generation (a run with a scavenge in it is not counted):
-  // bytes made a frame, the measurement's own taken off
-  const measure = (step) => {
+  // bytes made a frame, the measurement's own taken off - and, for a driver of the test's own (the manager's hook), the
+  // driver's own frames with the crowd's calls left out, measured alike, so what is left is the crowd's
+  const measure = (step, own) => {
     for (let i = 0; i < 2400; i++) step();             // (warm: the JIT has compiled the frame, as it has in a game after a few seconds)
+    if (own) for (let i = 0; i < 600; i++) own();
     const c0 = THREE.COUNT.n, t0 = TA.n;
     const deltas = [], base = [];
     let sink = 0;
     for (let k = 0; k < 12; k++) {
       const a0 = space();
-      for (let i = 0; i < 50; i++) sink += i;              // (the measurement itself, with nothing in it)
+      if (own) for (let i = 0; i < 50; i++) own();         // (the driver alone)
+      else for (let i = 0; i < 50; i++) sink += i;         // (the measurement itself, with nothing in it)
       const b0 = space();
       if (b0 >= a0) base.push((b0 - a0) / 50);
       const a = space();
@@ -683,15 +686,17 @@ G('alloc', () => {
   W3.hub.devices = FD;
   W3.hub._wireStandins();
   const S3 = W3.hub.standins, f3 = { dt0: 1 / 60, dt: 0.5, t: 0.5, cam: W3.cam };
+  const D3 = { call: true };
   const each3 = (dev) => {
     dev._acc += f3.dt0;
     if (dev._far && (FD.frameN + (dev._sd & 3)) % 3) return;
     f3.dt = dev._acc; dev._acc = 0.5 - 0.5;
-    S3.device(FD, dev, f3);
+    if (D3.call) S3.device(FD, dev, f3);
   };
-  const m3 = measure(() => { FD.frameN++; f3.t += f3.dt0; W3.devs.forEach(each3); S3.flush(FD); W3.hub.update(1 / 60, W3.cam); });
+  const frame3 = () => { FD.frameN++; f3.t += f3.dt0; W3.devs.forEach(each3); if (D3.call) S3.flush(FD); W3.hub.update(1 / 60, W3.cam); };
+  const m3 = measure(() => { D3.call = true; frame3(); }, () => { D3.call = false; frame3(); D3.call = true; });
   const managed = { figs: S3.figs.size, median: m3.median, perFrame: m3.perFrame, samples: m3.samples, threeMade: m3.threeMade, arrays: m3.arrays,
-    errors: S3.errors, managed: S3.managed };
+    errors: S3.errors, managed: S3.managed, own: m3.base };
   // the cap: a crowd of 4 figures and 6 occupied slots - four drawn, no error
   const W2 = makeWorld({});
   W2.hub.standins.dispose();
@@ -1257,14 +1262,18 @@ def main():
     if I:
         check(I["figs"] >= 100, "a factory floor of stand-ins: %d figures posing" % I["figs"])
         check(I["threeMade"] == 0 and I["arrays"] == 0, "600 frames make no THREE object (%d) and no typed array (%d)" % (I["threeMade"], I["arrays"]))
-        check(I["median"] <= 4 * I["figs"] and I["perFrame"] <= 8 * I["figs"] and I["samples"] >= 300,
-              "the JS heap grows by at most 4 bytes a posing figure a frame once warm: %.0f bytes a frame for %d figures of ten kinds (median; "
-              "%.0f mean; %d frames measured; the measurement's own %.0f taken off)" % (I["median"], I["figs"], I["perFrame"], I["samples"], I["base"]))
+        # CLIENT 0.4 / 11.1 #4: 256 bytes a frame for the whole of DeviceVisuals.update - the crowd's 120 figures of ten kinds take
+        # at most 96 of it (median; 160 on average). (A process that runs nothing else measures about 2 bytes a frame either way;
+        # this suite, after its other sections, a little more: the many objects it made earlier leave some property loads generic)
+        check(I["median"] <= 96 and I["perFrame"] <= 160 and I["samples"] >= 300,
+              "the JS heap grows by at most 96 bytes a frame for a floor of %d posing figures of ten kinds once warm - well within CLIENT 0.4's "
+              "256 for the whole device frame: %.0f bytes a frame (median; %.0f mean; %d frames measured; the measurement's own %.0f taken off)"
+              % (I["figs"], I["median"], I["perFrame"], I["samples"], I["base"]))
         mg = I["managed"]
         check(mg["managed"] and mg["figs"] == I["figs"] and mg["threeMade"] == 0 and mg["arrays"] == 0 and not mg["errors"]
-              and mg["median"] <= 4 * mg["figs"] and mg["perFrame"] <= 8 * mg["figs"] and mg["samples"] >= 300,
-              "driven by a manager's hook (half the floor far, posed every third frame): %.0f bytes a frame for %d figures (median; %.0f mean), "
-              "no THREE object, no typed array" % (mg["median"], mg["figs"], mg["perFrame"]))
+              and mg["median"] <= 96 and mg["perFrame"] <= 160 and mg["samples"] >= 300,
+              "driven by a manager's hook (half the floor far, posed every third frame): %.0f bytes a frame for %d figures (median; %.0f mean; "
+              "the test's own driver, %.0f, taken off), no THREE object, no typed array" % (mg["median"], mg["figs"], mg["perFrame"], mg["own"]))
         check(I["oneMesh"] and I["meshesInScene"] == 1 and I["count"] == I["high"] * I["boxes"] and I["cap"] == 256,
               "every figure is one InstancedMesh: one draw (%d boxes drawn, %d meshes in the scene; at most %d figures)" % (I["count"], I["meshesInScene"], I["cap"]))
         check(I["capFigs"] == 4 and I["capErr"] is None, "more occupied slots than the crowd holds: as many as fit are drawn, never an error (%s, %s)" % (I["capFigs"], I["capErr"]))
