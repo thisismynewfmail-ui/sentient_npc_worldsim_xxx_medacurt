@@ -625,11 +625,21 @@ async function main() {
         // the first of the kind's occupied devices near here whose places the crowd draws as stand-ins (her not in the
         // snapshot); the camera moves to it if it is not the one planned
         await sleep(2000);
-        const pick = await page.evaluate((cands) => {
-          for (const c of cands) { const q = window.__devPeople(c.a); if (q.built && q.standin + q.crowd > 0) return c; }
+        const got = await page.evaluate((cands) => {
+          for (const c of cands) { const q = window.__devPeople(c.a); if (q.built && q.standin + q.crowd > 0) return { c, standin: q.standin, crowd: q.crowd }; }
           return null;
         }, s.cands);
-        if (pick && pick.id !== s.dev.id) await reaim(s, rec, pick);
+        const pick = got && got.c;
+        if (pick && got.standin > 0 && pick.id !== s.dev.id) await reaim(s, rec, pick);
+        else if (pick && got.standin === 0) {
+          // (drawn by the crowd because she is far - past its radius: the camera stays where it is and turns to her; nearer,
+          // her live model would take over from the figure)
+          const v = aim(s.pos, [pick.a[0] + 0.5, pick.a[1] + 1, pick.a[2] + 0.5]);
+          Object.assign(s, { yaw: v.yaw, pitch: v.pitch, dev: pick });
+          rec.yaw = +v.yaw.toFixed(3); rec.pitch = +v.pitch.toFixed(3);
+          rec.notes.push(`${pick.id} drawn by the crowd from here (far): the camera turned to it`);
+          await page.evaluate((q) => window.__place(q), { p: s.pos, yaw: s.yaw, pitch: s.pitch });
+        }
         rec.kind = s.kind; rec.dev = (pick || s.dev).id;
         if (!pick) {
           // (the server brings the hive's people within 72 m of the player into the world, up to 88: below that cap every
