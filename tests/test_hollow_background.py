@@ -930,9 +930,11 @@ def sec_b3():
     expect(over == 0, "B3: the whole beat's record I/O within (4, 4) - at most %s a beat, %d of %d beats over: the "
            "kinds' own bg hooks inside the cursor's turn read and write records directly (the memory loom's and the "
            "echo's _finish_record, the Maw's intake, the skin vat's finish) and the v1 Cantor's out-of-world moves are "
-           "instant put_records (the stand-in's Cantor is held off here)" % (mw, over, len(whole)),
+           "instant put_records (the stand-in's Cantor is held off here); the ledger window's power releases and dark "
+           "decks' moves (none in this lit hive) read and write records at their clock times too (economy's rules: "
+           "care and safety events, bounded by RELEASE_EVERY and the dark decks' women)" % (mw, over, len(whole)),
            "WP-21 (the kinds' bg record I/O through background.io), WP-22 (out-of-world moves through background.move "
-           "within background.io_moves)")
+           "within background.io_moves; the window's releases and moves within the cap or a recorded exception - Z3)")
     # the allocator's bg budget a decision (5.10)
     P = H.s.player
     budgets = []

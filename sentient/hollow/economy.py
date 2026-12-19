@@ -71,6 +71,11 @@ Rules that are this module's own (each written down where it is applied):
     halls are cold (under COMFORT_HEAT: the Shelf Ward's springs hold her without power, the lamps the cells ran were
     her warmth): she goes to a ward or a pen of a lit deck - the emptiest lit pen even past its room (warmth, never the
     cold); in the world she is set down with a Keeper's order to a lit pen (why "dark", prio 3);
+  * the window's releases and the dark decks' moves read and write the women's records directly, at their clock times
+    (Devices.power_fail / release_record, background.put_at) - care and safety events, outside background.io's
+    per-beat cap (ECONOMY 9.3): bounded by RELEASE_EVERY (one device a clock second while a deck stays in RELEASE),
+    by each holder of a deck gone dark and by the women on the dark decks (each moved once); the same I/O at every beat
+    size in clock time, more of it in one long beat (routed to WP-22 / Z3: the queue would move them to a later beat);
   * the makes no v1 code makes yet (the vine's gel, the cradle's resin) are put by the settle until the kind's module
     declares eco_puts; v1 fixtures work by V1_ACTIVE (the skin vat while a face grows, a rest niche while one mends);
   * an attribution tag (F1(1)) keeps every effect standing behind it and lives while any of them stands: its device
@@ -83,6 +88,7 @@ Rules that are this module's own (each written down where it is applied):
     device's share to one deck (a cut vein), line_zero@dev its whole share, both until a Wright's service.
 """
 import math
+import operator
 import sys
 
 from ..core import errors
@@ -346,7 +352,7 @@ class _Tab:
     are read live at every use - except the stocks' caps (_caps), kept with the broken flags they were built on."""
     __slots__ = ("devices", "n", "gen", "rows", "devs", "ent", "stores", "makers", "care", "power", "kinds",
                  "stepped", "ids", "deck", "draw", "eat", "eats", "heat", "mxd", "perfd", "water", "capfp", "capd",
-                 "wants")
+                 "wants", "vals", "kind_of", "deck_of", "kd")
 
     def __init__(self, hive):
         devices = hive.get("devices") if isinstance(hive.get("devices"), dict) else {}
@@ -397,6 +403,13 @@ class _Tab:
                 if "perfusion" in sp["mult"]:
                     self.perfd.append((dev, sp))
         self.rows = tuple((k, id(K.SPECS.get(k))) for k in {kd for _, _, kd, _ in self.ids})
+        self.vals = [dev for _, dev, _, _ in self.ids]             # (same(): the records, their kinds and decks, in
+        self.kind_of = [kd for _, _, kd, _ in self.ids]            #  the devices dict's order)
+        self.deck_of = [dk for _, _, _, dk in self.ids]
+        try:                                                       # (every record a dict with its kind and deck:
+            self.kd = list(map(_KIND_DECK, self.vals))             #  same() compares them in one C pass)
+        except (KeyError, TypeError, AttributeError):
+            self.kd = None
 
     def fresh(self, hive):
         """The same devices dict, as many devices, the rows as they were (none cleared - a test's edit -, none of the
@@ -410,15 +423,26 @@ class _Tab:
         return True
 
     def same(self):
-        """Every device still the record the table was built from, of the kind and on the deck it had (a record
-        replaced under its id, a device removed, a kind or a deck changed: the table is built again)."""
-        devices = self.devices
-        for did, dev, kind, deck in self.ids:
-            if devices.get(did) is not dev:
+        """Every device still the record the table was built from, in the same order, of the kind and on the deck it
+        had (a record replaced under its id, a device removed or added, a kind or a deck changed: the table is built
+        again).  One pass of the C loops over the device set (operator's identity and equality maps): O(N), but a few
+        nanoseconds a device - outside a scope every read of the kept table pays it (a caller that reads the ledger
+        many times in a round holds economy.scope: beat2, the cursor, the settle and flush do)."""
+        devices, vals = self.devices, self.vals
+        if len(devices) != len(vals) or not all(map(operator.is_, devices.values(), vals)):
+            return False
+        if self.kd is not None:
+            try:
+                return list(map(_KIND_DECK, vals)) == self.kd
+            except (KeyError, TypeError, AttributeError):
                 return False
+        for dev, kind, deck in zip(vals, self.kind_of, self.deck_of):
             if kind is not None and (dev.get("kind") != kind or dev.get("deck") != deck):
                 return False
         return True
+
+
+_KIND_DECK = operator.itemgetter("kind", "deck")
 
 
 class _Scope:
@@ -445,7 +469,10 @@ class scope:
     rows of its kinds) and builds it again when that changed; the broken flags, occupancy and state it filters by are
     read live at every use (the caps with the broken flags they were built on); and invalidate(hive) lets the scope's
     table go (beat2 after growth, which may grow, replace or break devices): the next read checks it whole again.
-    Outside a scope every read checks the kept table whole."""
+    Outside a scope every read checks the kept table whole (_Tab.same: one C pass over the device set, ~30 us at 600
+    devices - O(N), a few nanoseconds a device; an O(1) check needs a device-set generation from the device framework
+    - Devices.make / remove / a record replaced -, or the world's device round held in a scope: routed to WP-21 and
+    WP-30)."""
     def __init__(self, hive):
         self.hive = hive
         self.sc = None
@@ -1340,8 +1367,13 @@ class _Window:
     again (the wheel's own climb to UNFAIL, the trunk TRUNK_BACK_H after deck 3 stood lit and the deck dark), the next
     RELEASE device (one every RELEASE_EVERY), a dark deck's grace over (DARK_GRACE_H), a deck's heat crossing
     COMFORT_HEAT (its comfort lamps switched).  Each release and each dark-deck move happens at its time with its
-    places worked to it (background.work_to / put_at), as a landing's places are worked to its ETA.  So a 120 s beat
-    and a game day in one step take the same decisions at the same clock times as one-second beats."""
+    places worked to it (background.work_to / put_at), as a landing's places are worked to its ETA.  So a 20 s and a
+    120 s beat take a near beat's decisions at its clock times (D6's 3-day hive: every deck dark and lit at the same
+    clock time at 20 and 120 s).  A game day in one step keeps every clock rule at its time and the care rules (D6:
+    nobody unfed, the same places at the end), but its power timeline is approximate: its stepped devices' turns at
+    most background.TURNS_MAX in the step (every 100 s), every other device in at most SUB_MAX steps, satisfaction,
+    multipliers and the lines read once in it (the verifier's probe: deck 1 first dark at 65.0 gh in one-day steps,
+    56.6 gh at 20 and 120 s)."""
 
     def __init__(self, H, hive, occ, h, now, beat=None):
         self.H, self.hive = H, hive

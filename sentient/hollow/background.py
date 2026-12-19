@@ -6,8 +6,9 @@ since it was last worked (dev["wt"]), every occupant out of the world over the t
 the ledger settles over the beat's dtc (economy.settle), and a move out of the world takes the time its legs take.
 So a hive the player comes back to has lived its days - its stocks, its machines, the women's bodies and their moves -
 and nothing is frozen or faked.  The tiers change how often and how much at once, not what happens: the suite runs
-one hive near, far and remote and compares them along the day and over the design's 3-day B-EQ horizon - at
-ECONOMY 9.1's cadences (1 / 20 / 120 clock s) and in one-day steps, the care rules included: before its ledger the beat
+one hive near, far and remote and compares them along the day and over the design's 3-day B-EQ horizon at ECONOMY
+9.1's cadences (1 / 20 / 120 clock s), and D6's care rules in one-day steps too (a one-day step's power timeline is
+approximate: economy._Window): before its ledger the beat
 lands its due moves (ready()), and the ledger settles the beat in closed form within it, each of its events at its
 clock time with its places worked to it (work_to, put_at) and the power makers' and the cells' makers' turns taken
 inside it at their own cadence (turn_steps; this module's cursor passes over them).  Nothing here touches a body
@@ -106,8 +107,10 @@ EVERY_DESIGN = {"near": 1.0, "far": 20.0, "remote": 120.0}      # ECONOMY 9.1's 
 # being settled (ready() lands the due moves and works the power makers first), and its per-beat rules are clock
 # rules - a band crossed, a deck dark or lit again (TRUNK_BACK_H, the wheel's climb), RELEASE's next device
 # (economy.RELEASE_EVERY), the reserve spent, a dark deck's moves (DARK_GRACE_H) - each at its time within the beat
-# with its places worked to it.  So a 120 s beat and a one-day step take the near beat's decisions at the near beat's
-# clock times (tests/test_hollow_background.py EQ, B-EQ, D6).
+# with its places worked to it.  So a 20 s and a 120 s beat take the near beat's decisions at the near beat's clock
+# times (tests/test_hollow_background.py EQ, B-EQ, D6); a one-day step keeps every clock rule and the care rules (D6)
+# with an approximate power timeline (its stepped devices' turns at most TURNS_MAX in the step, the other devices in
+# at most SUB_MAX steps, satisfaction and multipliers read once - economy._Window).
 EVERY = dict(EVERY_DESIGN)                                       # clock s between two beats (near: ~1 real s)
 CANTOR_AT = {"near": 30.0, "far": 40.0, "remote": 120.0}        # clock s between two decisions at those cadences
 CURSOR_FULL = 20.0              # clock s: every device worked at least this often (9.2)
