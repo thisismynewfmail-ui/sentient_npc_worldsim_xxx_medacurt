@@ -749,7 +749,10 @@ async function main() {
   const flagged = tour.shots.filter((r) => r.flagged);
   gate(flagged.length === 0 ? true : 'flag', `shots over ${FLAG_DRAWS} draws or ${FLAG_TRIS / 1e6} M triangles: ${flagged.length}${flagged.length ? ' (' + flagged.map((r) => `${r.name} ${r.draws}/${Math.round(r.tris / 1000)}k`).join(', ') + ')' : ''}`);
   const kindShots = tour.shots.filter((r) => r.group === 'kinds' && !r.error);
-  if (kindShots.length) gate(null, `kinds with the occupant live: ${kindShots.filter((r) => r.live).length} of ${kindShots.length}${kindShots.some((r) => !r.live) ? ' (stand-in: ' + kindShots.filter((r) => !r.live).map((r) => r.kind).join(', ') + ')' : ''}`);
+  if (kindShots.length) {
+    const empty = kindShots.filter((r) => !r.live && !r.activate), notLive = kindShots.filter((r) => !r.live && r.activate);
+    gate(null, `kinds with the occupant live: ${kindShots.filter((r) => r.live).length} of ${kindShots.length}${empty.length ? '; empty at the shot (none of the kind held anyone): ' + empty.map((r) => r.kind).join(', ') : ''}${notLive.length ? '; not live in 20 s: ' + notLive.map((r) => r.kind).join(', ') : ''}`);
+  }
   const standShots = tour.shots.filter((r) => r.group === 'standins' && !r.error);
   const judged = standShots.filter((r) => !r.allLive);
   if (standShots.length && judged.length) gate(judged.every((r) => r.people && (r.people.standin + r.people.crowd) > 0), `stand-in shots showing crowd figures: ${judged.filter((r) => r.people && (r.people.standin + r.people.crowd) > 0).length} of ${judged.length}${judged.length < standShots.length ? ` (${standShots.length - judged.length} not judged: every occupant near was live)` : ''}`);
