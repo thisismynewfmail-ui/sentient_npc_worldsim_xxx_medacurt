@@ -1076,8 +1076,9 @@ def main():
             ws.sent.clear()
             s._handle(conn, {"t": "hdev_open", "pos": frame["a"]})
             op = [m for m in ws.sent if m.get("t") == "hdev_open"]
-            okp = bool(op) and op[-1]["kind"] == frame["kind"] and any((o or {}).get("id") == woman for o in op[-1]["occ"]) and \
-                any(a["a"] == "free" for a in op[-1]["actions"])
+            vals = (op[-1].get("vals") or {}) if op else {}
+            okp = bool(op) and op[-1]["kind"] == frame["kind"] and op[-1].get("pv") == 2 and \
+                (vals.get("h.who") or {}).get("name") == nw.name and (vals.get("a.free") or {}).get("en") is True
             check(okp, "the device panel shows her and offers to free her")
             slot = next(i for i, o in enumerate(frame["occ"]) if o == woman)
             s._handle(conn, {"t": "hdev_act", "pos": frame["a"], "a": "free", "slot": slot})

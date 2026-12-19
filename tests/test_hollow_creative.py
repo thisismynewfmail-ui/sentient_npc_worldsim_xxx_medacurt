@@ -753,22 +753,34 @@ def main():
                 from sentient.hollow import holds as HLD
                 HLD.crown_on(H, n_, hive, "a1")
             had_ = bool(n_ is not None and n_.d.get("crown"))
-            m_ = DVC.body_mark(n_.body) if n_ is not None else None
             p.pos = stand_at(crowned["stand"])
             s._handle(conn, {"t": "hdev_open", "pos": list(crowned["a"]), "focus": slot_, "tab": "held"})
             hive["alarm"] = 0.0
             f0 = int((hive.get("stats") or {}).get("freed", 0))
             AM.on_alarm = on_alarm_spy
             del told[:]
+            real_rel_, worse_ = H.devices.release, ["no release"]
+
+            def rel_(n2, why2, *a2, **kw2):
+                # (her body as the release finds it and as it leaves her: the rule is about the release itself - the
+                #  device's own work while the free is held down, and the world after, are not the release's)
+                m2 = DVC.body_mark(n2.body) if n2 is n_ else None
+                out2 = real_rel_(n2, why2, *a2, **kw2)
+                if m2 is not None:
+                    worse_[:] = DVC.body_worse(m2, n2.body)
+                return out2
+            H.devices.release = rel_
             try:
                 r_ = panel_act(crowned, "free", slot_, offers_now().get(("free", slot_)))
                 ticks(2)
             finally:
                 AM.on_alarm = real_on_alarm
+                H.devices.__dict__.pop("release", None)
             s._handle(conn, {"t": "hdev_close", "pos": list(crowned["a"])})
             lv_ = round(float(hive.get("alarm", 0.0)), 3)
             df_ = int((hive.get("stats") or {}).get("freed", 0)) - f0
-            worse_ = DVC.body_worse(m_, n_.body) if n_ is not None else ["not in the world"]
+            if n_ is None:
+                worse_ = ["not in the world"]
             check(had_ and (r_ or {}).get("ok") and crowned["occ"][slot_] != nid_ and not n_.d.get("crown")
                   and lv_ == 0.0 and df_ == 0 and not told and not worse_,
                   "I-ALARM creative, a crowned worker freed through the %s's panel (%s): the crown off with her quietly - "

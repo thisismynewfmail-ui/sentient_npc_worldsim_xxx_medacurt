@@ -48,12 +48,16 @@ the legacy adapter.
   * the panel wired into devices.py (WP-21): the seven messages through the manager's door and Devices.on_message,
     Devices.step / push / send_panel / open_panel reaching the engine, wave 0's verb_refusal keeping its first three
     steps on the v2 offers; register (a table compiled, a bad one refused, a v1 verb named for harm made the hive's,
-    every kind's own bg held to the session clock); I-RX through every way out (give_back then on_free; death gives
-    nothing back; a rogue give_back put back; out of the world with her record); the session clock (end_t set by put
-    and put_record, mirrored; lower_end only lowers; no verb raises it; the ease and the "done" ask at it, every 30 s;
-    the bound half a game hour past it, her order kept; out of the world the bg only up to it; the row's session_s);
-    the NPC menu's free_panel and free_person's refusal; the alarm door (0.35, a mass release's 0.10, creative
-    nothing); the player's own presets through player.json.
+    every kind's bg - its own, an unregistered base's, Kind's no-op - held to the session clock); I-RX through every
+    way out (give_back then on_free; death gives nothing back; a rogue give_back or on_free put back; out of the world
+    with her record; a crowned worker's crown off with her release, quietly); the session clock (end_t set by put and
+    put_record, mirrored; lower_end only lowers; no verb raises it; the ease and the "done" ask at it, every 30 s; the
+    bound half a game hour past it, her order kept, a crowned worker's crown off with it; out of the world the bg only
+    up to it, no v1 floor ask in a factory hive, the bound waiting for a pending move, reserved slots kept; the row's
+    session_s); audit F4's eased goal session (a Memory Loom reading cut at its end counts as read: session_done once,
+    one set of gaps, in and out of the world); the NPC menu's free_panel and free_person's refusal; the alarm door
+    (0.35, a mass release's 0.10, creative nothing - holds' crown alarm through it too); the player's own presets
+    through player.json.
 
     --world (adds a live world, ~5 min): a large v2 hive founded in a real world (this suite's stand-in kinds out of
     the registry meanwhile: the hive as the game grows it); every device's panel opened through the session's door
@@ -3382,10 +3386,55 @@ def sec_register():
         inner = getattr(bg, "__wrapped__", None)
         check(getattr(bg, "_session", False) and callable(inner) and not getattr(inner, "_session", False),
               "register: the kind's own bg held to the session clock (devices._session_bg, wrapped once)")
-        check(all(getattr(type(DV.KINDS[kd]).__dict__.get("bg"), "_session", True) for kd in DV.KINDS),
-              "register: every registered kind's own bg is held to the session clock")
+        # a bg inherited from a base that was never registered (a family's shared procedure), and Kind's own no-op:
+        # held all the same - her procedure stops at her end, then the bound (verdict finding 8)
+        class _FamilyBase(DV.Kind):
+            slots = 1
+
+            def session_s(self, H, hive, dev, slot, med):
+                return 1.0 * GH
+
+            def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
+                sm.setdefault("med", {})["ran"] = round(sm["med"].get("ran", 0.0) + dtc, 3)
+
+        class TkChild(_FamilyBase):
+            kind = "tk_reg_child"
+
+        class TkPlain(DV.Kind):
+            kind = "tk_reg_plain"
+            slots = 1
+
+            def session_s(self, H, hive, dev, slot, med):
+                return 1.0 * GH
+        DV.register(TkChild)
+        DV.register(TkPlain)
+        outs = []
+        for kd in ("tk_reg_child", "tk_reg_plain"):
+            sm = {"taken": {"dev": "d1", "slot": 0, "end_t": 100.0, "stage": "held"}, "med": {}}
+            seen = []
+
+            class _D:
+                def session_out_bg(self, hive, dev, slot, nid, sm_, now):
+                    seen.append(round(now, 1))
+
+            class _H:
+                devices = _D()
+            DV.KINDS[kd].bg(_H(), {"id": "h"}, {"id": "d1", "kind": kd, "occ": ["w1"], "slots": 1}, 0, "w1", sm,
+                            400.0, 400.0)
+            outs.append((kd, getattr(type(DV.KINDS[kd]).__dict__.get("bg"), "_session", False),
+                         sm["med"].get("ran"), seen))
+        check(outs[0][1:] == (True, 100.0, [400.0]) and outs[1][1:] == (True, None, [400.0])
+              and not getattr(DV.Kind.__dict__.get("bg"), "_session", False) and not hasattr(_FamilyBase.bg, "_session"),
+              "register: a bg inherited from an unregistered base runs only up to her end (100 of 400 s) and Kind's own "
+              "no-op is held too - the session's end then judged out of the world (%s); Kind and the base untouched"
+              % (outs,))
+        game = [kd for kd in DV.KINDS if type(DV.KINDS[kd]).__module__.startswith("sentient.")]
+        loose = [kd for kd in game if not getattr(type(DV.KINDS[kd]).bg, "_session", False)]
+        check(len(game) >= 14 and not loose,
+              "register: every one of the game's %d registered kinds' bg (its own, inherited or Kind's) is held to the "
+              "session clock (%s; this suite's stand-ins enter KINDS directly)" % (len(game), loose or "all"))
     finally:
-        for kd in ("tk_reg_good", "tk_reg_bad", "tk_reg_v1"):
+        for kd in ("tk_reg_good", "tk_reg_bad", "tk_reg_v1", "tk_reg_child", "tk_reg_plain"):
             DV.KINDS.pop(kd, None)
 
 
@@ -3809,6 +3858,124 @@ def sec_bg_clock():
     check(not bad, "the bound of a crowned worker's 8 gh shift: set down with the crown off quietly - nothing walks her "
           "back into a new shift, her body no worse, no crown's scar, no alarm; out of the world the record's crown off "
           "too (%s)" % (bad or rows))
+
+
+@guarded
+def sec_goal_session():
+    """Audit F4's second half (verdict finding 7): an eased goal session counts as complete for scheduling.  A v1 Memory
+    Loom reading slower than its row's game hour (the hive's power low) is eased at her session's end: Kind.session_done
+    once - her record and the index marked read, so the v1 Cantor's exit rule moves her on ("read") and the berth's never
+    sends her back for the rest; no threshold past the end; one set of memory gaps, when she leaves the chair.  Out of
+    the world the same, the thresholds the reading passed taken from her record then.  The mark is her place's own: a new
+    place's mirror and a kind's new session drop it, a return to the world keeps it (session_done never twice).  The Echo
+    Cistern marks nothing: its goal (her voice kept) would hand the Masks her voice - WP-21b's exit rule."""
+    import hollowstand as HS
+    from sentient.hollow import cantor as CANTOR
+    k = DV.KINDS["memory"]
+    real_sd = type(k).session_done
+    calls = []
+
+    def spy(self, H_, hive_, dev_, slot_, nid_, n_, sm_, now_):
+        calls.append((nid_, n_ is not None))
+        return real_sd(self, H_, hive_, dev_, slot_, nid_, n_, sm_, now_)
+
+    def kin(H_, n_, sis):
+        n_.d["town"] = "t1"
+        n_.d["family"] = {"siblings": [sis]}
+        H_.s.npcs._write(n_.d)
+        H_.s.npcs.index[n_.id]["town"] = "t1"
+        H_.s.npcs.index[sis] = {"id": sis, "name": "Ana Sister", "first": "Ana", "sex": "f", "age": 27.0,
+                                "alive": True, "town": "t1"}
+    real_ask = CANTOR.ask
+    type(k).session_done = spy
+    CANTOR.ask = lambda *a_, **k_: False                # (nobody comes for her: the bound sets her down)
+    try:
+        H = HS.stand_h()
+        if not hasattr(H.s.npcs, "entity_pos"):
+            H.s.npcs.entity_pos = lambda nid: None
+        hive = HS.v2_hive(H, kinds=())
+        hive["power"] = 0.15                            # (the filaments at three quarters of their pace)
+        dev = HS.device(H, hive, "memory", deck=1, i=901)
+        w = HS.woman(H, "goal_in", seed=5)
+        kin(H, w, "goal_sis1")
+        w.pos = [dev["a"][0] + 0.5, dev["a"][1], dev["a"][2] - 0.5]
+        H.s.npcs.active[w.id] = w
+        why = H.devices.put(w, dev["id"], 0, by="a1")
+        ah = w.d.get("ahold") or {}
+        end = _num_t(ah.get("end_t"))
+        mid = None
+        while w.d.get("ahold") is not None and H.now() < end + 2.0 * DV.HELD_BOUND:
+            ah["shield"] = 0.0                          # (her will held still: the reading's pace is the power's)
+            H.s.tick_n += 1
+            H.s.clock.t += 0.5
+            H.devices.update_held(w, 0.5, 0.01, H.now())
+            if mid is None and H.now() >= end + 5.0:
+                s_ = (dev.get("sess") or [None])[0] or {}
+                sm = H.s.npcs.index.get(w.id) or {}
+                to, why_x = CANTOR.exit_of(H, "memory", w.id, sm, w, w.d.get("med") or {}, ah, hive.get("doctrine"),
+                                           random.Random(1), H.now())
+                mid = {"p": s_.get("p"), "k": s_.get("k"), "done": s_.get("done"), "sdone": ah.get("sdone"),
+                       "read": (w.d.get("taken") or {}).get("read"), "idx": (sm.get("taken") or {}).get("read"),
+                       "idx_sdone": (sm.get("taken") or {}).get("sdone"), "exit": why_x,
+                       "gaps": len((w.d.get("med") or {}).get("memgap") or [])}
+        mid = mid or {}
+        gaps = (w.d.get("med") or {}).get("memgap") or []
+        check(why is None and end > 0 and mid.get("p") is not None and 0.65 <= mid["p"] < 1.0 and mid.get("k") == 3
+              and mid.get("done") and mid.get("read") is True and mid.get("idx") is True and mid.get("exit") == "read"
+              and mid.get("sdone") is not None and mid.get("idx_sdone") is not None and calls == [(w.id, True)],
+              "an eased Memory Loom reading counts as read: session_done once at her end (%s), her record and the index "
+              "read, the Cantor's exit 'read' - three of four thresholds taken, none past the end (%s)" % (calls, mid))
+        check(mid.get("gaps") == 0 and w.d.get("ahold") is None and [g.get("who") for g in gaps] == ["goal_sis1"],
+              "... one set of memory gaps, as she leaves the chair: none at her end (%s), the name it took when the bound "
+              "set her down (%s)" % (mid.get("gaps"), [g.get("who") for g in gaps]))
+        # out of the world: the thresholds passed taken from her record at the end, read on the record and the index
+        del calls[:]
+        H2 = HS.stand_h()
+        hive2 = HS.v2_hive(H2, kinds=())
+        hive2["power"] = 0.15
+        dev2 = HS.device(H2, hive2, "memory", deck=1, i=902)
+        m = HS.woman(H2, "goal_out", seed=6)
+        kin(H2, m, "goal_sis2")
+        why2 = HS.hold_out(H2, hive2, dev2, m, 0)
+        sm2 = H2.s.npcs.index[m.id]
+        tk2 = sm2["taken"]
+        end2 = _num_t(tk2.get("end_t"))
+        while H2.now() < end2 + 10.0:
+            H2.s.clock.t += 5.0
+            k.bg(H2, hive2, dev2, 0, m.id, sm2, 5.0, H2.now())
+        s2 = (dev2.get("sess") or [None])[0] or {}
+        rec2 = H2.s.npcs.records.get(m.id) or {}
+        known2 = sorted(((hive2.get("known") or {}).keys()))
+        check(why2 is None and s2.get("done") and s2.get("k") == 2 and 0.40 <= float(s2.get("p", 0)) < 0.65
+              and tk2.get("read") is True and (rec2.get("taken") or {}).get("read") is True
+              and tk2.get("sdone") is not None and calls == [(m.id, False)] and not (hive2.get("lures") or {}),
+              "out of the world the same: session_done once (%s), her record and the index read, the two thresholds "
+              "its pace passed taken from her record (k %s at p %s; no kin read: %s; known %s)"
+              % (calls, s2.get("k"), s2.get("p"), sorted((hive2.get("lures") or {}).keys()), known2))
+        # the mark is her place's own
+        e_new = H2.devices.new_session(hive2, dev2, 0)
+        kept_new = "sdone" in tk2
+        mir = DV._taken_mirror({"taken": dict(tk2, sdone=5.0)}, {}, hive2["id"], "held", dev="h1:frame:1", slot=0)
+        ah3 = {"dev": dev2["id"], "slot": 0, "end_t": 6000.0, "t": 5000.0}
+        sm2["taken"]["sdone"] = 5010.0
+        DV.session_end(H2.devices, hive2, dev2, 0, ah3, H2.now(), m.id)
+        check(e_new is not None and not kept_new and "sdone" not in mir and ah3.get("sdone") == 5010.0,
+              "the mark is her place's own: a kind's new session drops it (kept: %s), a new place's mirror never carries "
+              "it, back in the world her hold takes it from the index (session_done never twice: %s)"
+              % (kept_new, ah3.get("sdone")))
+    finally:
+        type(k).session_done = real_sd
+        CANTOR.ask = real_ask
+    check(type(DV.KINDS["echo"]).session_done is DV.Kind.session_done,
+          "the Echo Cistern marks no goal at an eased session: its goal (med.voice) would hand the Masks her voice - "
+          "the exit rule for an eased echo session is WP-21b's (its row)")
+
+
+def _num_t(v):
+    try:
+        return float(v)
+    except (TypeError, ValueError):
+        return 0.0
 
 
 @guarded
@@ -4263,7 +4430,7 @@ def sec_world(seed=4242):
 SECTIONS = [sec_decl, sec_sources, sec_words, sec_sig, sec_budget, sec_offers, sec_refusals, sec_holds, sec_sequences, sec_locks,
             sec_dials, sec_monitor, sec_alarm, sec_overload, sec_break, sec_items, sec_find, sec_presets, sec_looks, sec_legacy,
             sec_phrases, sec_klines, sec_live, sec_text, sec_junk, sec_reload, sec_economy,
-            sec_door, sec_register, sec_rx, sec_clock, sec_bg_clock, sec_menu]
+            sec_door, sec_register, sec_rx, sec_clock, sec_bg_clock, sec_goal_session, sec_menu]
 
 
 def main():

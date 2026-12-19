@@ -138,7 +138,9 @@ def register(cls):
     - and is said once (a kind's bug: name a player's verb for what it does to the device, as halt, jam).  "Named for
     harm" is panel.harm_name(verb, class) for a kind with a table (CONTROLS' own device parts - a release's lock, clamp
     and seal; a sabotage's seal, drain and bleed - are the only such names it may use) and wave 0's harm_word for a v1
-    kind without one.  Its bg is held to her session's end (_session_bg: F-1, the session clock out of the world)."""
+    kind without one.  Its bg - its own, one it inherits from a base that was never registered, or Kind's own no-op - is
+    held to her session's end (_session_bg: F-1, the session clock out of the world: her end, the ask, the bound),
+    wrapped once on the registered class."""
     if getattr(cls, "controls", None) is not None:
         PANEL.compile_controls(cls)                     # (raises on a bad table: the kind is refused at registration)
         judge = lambda v, c: PANEL.harm_name(v, c)      # noqa: E731
@@ -154,9 +156,9 @@ def register(cls):
         errors.note(("hollow-verb-declared", getattr(cls, "kind", "?")),
                     "[hollow] %s declares %s as a player's verb - named for harm: made the hive's own (never offered)"
                     % (getattr(cls, "kind", "?"), ", ".join(bad)))
-    own_bg = cls.__dict__.get("bg")
-    if callable(own_bg) and not getattr(own_bg, "_session", False):
-        cls.bg = _session_bg(own_bg)
+    rb = getattr(cls, "bg", None)                   # (its own, an unregistered base's, or Kind's no-op: every one)
+    if callable(rb) and not getattr(rb, "_session", False):
+        cls.bg = _session_bg(rb)                    # (on this class only: Kind itself is never changed)
     KINDS[cls.kind] = cls()
     return cls
 
@@ -634,6 +636,8 @@ def session_end(D, hive, dev, slot, ah, now, nid=None):
         sm = None
     tk = (sm or {}).get("taken") if isinstance((sm or {}).get("taken"), dict) else None
     mine = tk is not None and tk.get("dev") == ah.get("dev") and tk.get("slot", ah.get("slot")) == ah.get("slot")
+    if mine and tk.get("sdone") is not None and ah.get("sdone") is None:
+        ah["sdone"] = tk["sdone"]                # (her session's end already met out of the world: session_done once)
     if ah.get("end_t") is not None:
         if mine and tk.get("end_t") is not None and _num(tk["end_t"], None) is not None \
                 and _num(tk["end_t"], 0.0) < _num(ah["end_t"], math.inf):
@@ -720,7 +724,7 @@ def _taken_mirror(sm, rec, hid, stage, **kw):
         v = (rec.get("taken") or {}).get(k) if isinstance(rec, dict) else None
         if v is not None and k not in tk:
             tk[k] = v
-    for k in ("dev", "slot", "pen", "stand", "end_t", "done_t"):
+    for k in ("dev", "slot", "pen", "stand", "end_t", "done_t", "sdone"):
         tk.pop(k, None)                         # (a place's own: her session's end belongs to the place she is in)
     tk.update({"hive": hid, "stage": stage})
     tk.update({k: v for k, v in kw.items() if not (k == "end_t" and v is None)})
@@ -1470,6 +1474,14 @@ class Kind:
     def exit_t(self, H, hive, dev, slot, n, sm):
         """A goal session's projected finish (audit F4: the clock time it will end at the hive's rate), or None - the
         panel measures her exposure up to the sooner of it and her session's end."""
+        return None
+
+    def session_done(self, H, hive, dev, slot, nid, n, sm, now):
+        """Her session's end on the clock (integration F-1), once, as the framework eases her - in the world (n) and out
+        of it (n None; sm her index mirror).  Audit F4: a goal session eased before its goal counts as complete for
+        scheduling - a goal kind marks its goal met here (what it took so far is all the hive learns: less confidence,
+        as F-10), so the hive moves her on and never runs the procedure on her again for the part not done.  Never a
+        harm: the framework holds her body to its mark round it.  Default: nothing."""
         return None
 
     def lamp(self, H, hive, dev):
@@ -2283,7 +2295,7 @@ class Devices:
             tk = sm.get("taken")
             if isinstance(tk, dict):
                 tk = dict(tk)
-                for key in ("dev", "slot", "end_t", "done_t"):
+                for key in ("dev", "slot", "end_t", "done_t", "sdone"):
                     tk.pop(key, None)               # (her place's own, her session's end with it)
                 tk["stage"] = "loose"
                 sm["taken"] = tk
@@ -2482,7 +2494,7 @@ class Devices:
             tk = sm.get("taken")
             if isinstance(tk, dict):
                 tk = dict(tk)
-                for key in ("dev", "slot", "end_t", "done_t"):
+                for key in ("dev", "slot", "end_t", "done_t", "sdone"):
                     tk.pop(key, None)
                 tk["stage"] = "loose"
                 sm["taken"] = tk
@@ -2827,10 +2839,35 @@ class Devices:
             ah["end_t"] = round(end, 1)              # (an end that is no time: her session is over now)
         if now < end:
             return None, None
+        if ah.get("sdone") is None:
+            ah["sdone"] = round(_num(now, 0.0), 1)
+            self._session_done(k, hive, dev, ah.get("slot"), getattr(n, "id", None), n, now)
         if now >= end + HELD_BOUND:
             return "bound", end
         self._ask_done(hive, dev, getattr(n, "id", None), now, ah)
         return "ended", end
+
+    def _session_done(self, k, hive, dev, slot, nid, n, now):
+        """The kind's session_done once at her session's end (audit F4), the mirror marked (taken.sdone) - her body
+        held to its mark round it (a goal met is never a harm), a kind's error reported."""
+        if k is None or not nid:
+            return
+        sm = self.s.npcs.index.get(nid)
+        tk = (sm or {}).get("taken")
+        if isinstance(tk, dict) and tk.get("sdone") is None and tk.get("dev") in (None, (dev or {}).get("id")):
+            tk["sdone"] = round(_num(now, 0.0), 1)      # (her own place's mirror only - an older save's names none -
+                                                        #  never another place's: out of the world it is the once)
+        b = getattr(n, "body", None) if n is not None else None
+        m = body_mark(b) if b is not None else None
+        try:
+            k.session_done(self.H, hive, dev, slot, nid, n, sm, now)
+        except Exception:
+            errors.report("a Hollow device: a session's end", who=nid)
+        finally:
+            if m is not None:
+                put = hold_marks(b, m, hard=False)
+                if put:
+                    _guarded_note(getattr(k, "kind", "?"), "session_done", put, nid)
 
     def _ask_done(self, hive, dev, nid, now, rec):
         """Ask the hive to move her on, her session over (cantor.ask "done") - at most every DONE_EVERY clock s (rec: her
@@ -2893,6 +2930,8 @@ class Devices:
         k = KINDS.get((dev or {}).get("kind"))
         if k is None or getattr(k, "recovery", False):
             return None
+        if tk.get("sdone") is None:
+            self._session_done(k, hive, dev, slot, nid, None, now)      # (once, at her session's end: audit F4)
         if any(isinstance(m, dict) and m.get("id") == nid for m in (hive or {}).get("moves") or ()):
             return "ended"                          # (a move is under way - its legs walked, it lands at its ETA: the
                                                     #  bound is "with no move", audit F3; dropped, the bound comes next)
@@ -2957,6 +2996,7 @@ class Devices:
             else:
                 ah["end_t"] = e
             ah.pop("done_t", None)
+            ah.pop("sdone", None)
         sm = self.s.npcs.index.get(nid) or {}
         tk = sm.get("taken") if isinstance(sm.get("taken"), dict) else None
         if tk is not None and tk.get("dev") == dev.get("id"):
@@ -2965,6 +3005,7 @@ class Devices:
             else:
                 tk["end_t"] = e
             tk.pop("done_t", None)
+            tk.pop("sdone", None)
         return e
 
     def _ask_rotation(self, hive, dev, n, vital):

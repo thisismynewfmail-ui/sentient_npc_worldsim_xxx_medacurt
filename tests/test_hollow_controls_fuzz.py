@@ -152,15 +152,21 @@ def stand_fix(H):
 
 
 def hold_with_clock(H, hive, dev, n, slot, in_world=True):
-    """Held as the framework holds her - her session's clock started (F-1: devices.end_now) and mirrored."""
+    """Held as the framework holds her - her session's clock started (F-1: devices.end_now) and mirrored - and the
+    device pushed as a put pushes it (Devices._put: touch now; put_record: dirty until the next push, before any act
+    can follow): every panel open on it is offered afresh with her in it, never the offers made while it was empty
+    (the walk's stale I-TRAP of FUZZ_SEED=12345, verdict finding 5)."""
     if in_world:
         ah = HS.hold_in(H, hive, dev, n, slot)
         e = DV.end_now(H, hive, dev, slot, n.d.get("med"), H.now())
         if e is not None:
             ah["end_t"] = e
             H.s.npcs.index[n.id]["taken"]["end_t"] = e
-        return ah
-    return HS.hold_out(H, hive, dev, n, slot)
+        out = ah
+    else:
+        out = HS.hold_out(H, hive, dev, n, slot)
+    H.devices.touch(dev, now=True)
+    return out
 
 
 class Walker:
