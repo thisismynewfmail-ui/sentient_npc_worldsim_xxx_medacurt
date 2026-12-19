@@ -373,7 +373,7 @@ if (MODE === 'all') out.every = G(() => {
 });
 
 // ---------------------------------------------------------------------------------------------- 4/5. no allocation, the light rule
-out.steady = G(() => {
+if (MODE !== 'people') out.steady = G(() => {
   const g = makeGame(), w = g.world, D = new DeviceVisuals(g, null), cam = g.camera;
   const GR = gridOf(ALL, 4, 4);
   const pl = {};
@@ -769,6 +769,99 @@ if (MODE === 'all') out.carried = G(() => {
   D.dispose();
   return { okA, pA, okB, okC };
 });
+
+// ---------------------------------------------------------------------------------------------- people: person.js's women
+// (a third run beside the two: the residues against the game's own figures - person.js's HumanModel posed by poses.js, as
+// test_hollow_people.py's device part poses them - not against the skeleton above)
+if (MODE === 'people') {
+  class Ctx2D { constructor(c) { this.c = c; }
+    getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+    createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
+    putImageData() {} fillRect() {} drawImage() {} }
+  const LENIENT = { get: (t, k) => (k in t ? t[k] : () => {}) };
+  class Canvas { constructor() { this.width = 1; this.height = 1; } getContext() { return this._g || (this._g = new Proxy(new Ctx2D(this), LENIENT)); } }
+  globalThis.ImageData = class { constructor(d, w, h) { this.data = d; this.width = w; this.height = h; } };
+  globalThis.document = { createElement: () => new Canvas() };
+  const PM = await import(JS + '/person.js');
+  const WOMAN = { sex: 'f', age: 28, h: 1.67, w: 60, fat: 0.24, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' },
+    face: { hips: 0.4, bust: 0.2 }, outfit: {}, seed: 909, form: 'slim' };
+  const HEIGHTS = [1.5, 1.6, 1.67, 1.72, 1.8, 1.85, 1.92];
+  let nid = 0;
+  const woman = (game, h, at, kind, mode, pos, extra) => {
+    const model = new PM.HumanModel(Object.assign({}, WOMAN, { h })), obj = new THREE.Group();
+    obj.add(model.group); obj.position.set(pos[0], pos[1], pos[2]);
+    game.scene.add(obj);
+    const e = { id: 'w' + (nid++), model, obj, last: { name: 'Mara', hold: Object.assign({ k: kind, m: mode, at, s: 0, f: 0, sg: 0.3, sa: 0.2 }, extra || {}) } };
+    game.entities.map.set(e.id, e);
+    return e;
+  };
+  // posed as entities.js poses them (and placed by holdPlace where the pose lays her down), then the devices, then the
+  // world matrices for the measures
+  const step = (game, D, cam, people, n, each, place = false) => {
+    for (let i = 0; i < n; i++) {
+      for (const e of people) {
+        e.model.update(1 / 60, { anim: 'idle', pose: 'hold', expr: ['scared', 0.5], hold: e.last.hold }, { worldPos: e.obj.position, dist: 6 });
+        if (place) e.model.holdPlace(e.last.hold, 1 / 60);
+      }
+      advance(1 / 60); D.update(1 / 60, cam); game.scene.updateMatrixWorld(true);
+      if (each) each(i);
+    }
+  };
+  // every solid part of a device (its own meshes and what follows her) inside her head box (the head's frame, skin pixels:
+  // x and z within 4, y within 0..8) deeper than 0.6 px - test_hollow_people.py's graze: the hair's layer is 0.25 px and a
+  // box head's top corners reach a ring resting on the hair; a finger, a stalk or a needle goes deeper
+  const HI = new THREE.Matrix4(), MX = new THREE.Matrix4(), IM = new THREE.Matrix4(), VV = new THREE.Vector3();
+  const shown = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  const solidsOf = (D, dev) => {
+    const set = new Set(['chitin', 'bone', 'flesh', 'metal', 'sinew', 'resin'].map((k) => D.S.m[k])), L = [];
+    for (const root of [dev.vis.grp, dev.vis.att]) root.traverse((o) => { if (o.isMesh && set.has(o.material)) L.push(o); });
+    return L;
+  };
+  const intoHead = (D, e, dev, meshes, r) => {
+    HI.copy(e.model.j.head.matrixWorld).invert();
+    for (const o of meshes) {
+      if (!shown(o)) continue;
+      const pos = o.geometry.attributes.position, cnt = o.isInstancedMesh ? o.count : 1;
+      for (let q = 0; q < cnt; q++) {
+        if (o.isInstancedMesh) { o.getMatrixAt(q, IM); MX.multiplyMatrices(HI, o.matrixWorld).multiply(IM); } else MX.multiplyMatrices(HI, o.matrixWorld);
+        let n = 0;
+        for (let k = 0; k < pos.count; k++) {
+          VV.fromBufferAttribute(pos, k).applyMatrix4(MX);
+          const d = Math.min(4 - Math.abs(VV.x), VV.y, 8 - VV.y, 4 - Math.abs(VV.z));
+          if (d > r.deep) { r.deep = d; r.what = o === dev.vis.halo ? 'halo' : (o.isInstancedMesh ? 'instanced ' : '') + (o.material === D.S.m.bone ? 'bone' : o.material === D.S.m.chitin ? 'chitin' : 'solid'); }
+          if (d > 0.6) n++;
+        }
+        if (n) r.n += n;
+      }
+    }
+  };
+  // the Memory Loom: women of 1.50-1.92 m put into looms already built and running (the usual case in play: the halo comes
+  // from its rest over the empty chair) - entering and settled, in a turning, a thrashing and a bowed mode
+  out.memoryReal = G(() => {
+    const g = makeGame(), cam = g.camera, cases = [];
+    for (const h of HEIGHTS) for (const mode of ['relive', 'panic', 'despair']) cases.push({ h, mode, at: place(g, 'memory', 8 + cases.length * 4, 8, { empty: true }) });
+    const D = new DeviceVisuals(g, null);
+    for (const c of g.world.chunks.values()) D.onChunk(c);
+    const mid = 8 + cases.length * 2;
+    cam.position.set(mid, 43, 18); cam.lookAt(mid, 41, 8); cam.updateMatrixWorld();
+    const people = [];
+    step(g, D, cam, people, 60);                                            // (built and running, nobody in them: the halos at rest)
+    for (const c of cases) {
+      const [x, y, z] = c.at, dev = D.devAt(x, y, z);
+      c.dev = dev; c.built = !!dev.vis; c.meshes = dev.vis ? solidsOf(D, dev) : [];
+      c.e = woman(g, c.h, [x, y, z], 'memory', c.mode, [x + 0.5, y + 0.5, z + 0.5]);
+      people.push(c.e);
+      c.enter = { n: 0, deep: -9, what: '' }; c.settled = { n: 0, deep: -9, what: '' };
+    }
+    step(g, D, cam, people, 50, () => { for (const c of cases) if (c.built) intoHead(D, c.e, c.dev, c.meshes, c.enter); });
+    step(g, D, cam, people, 40, (i) => { if (i % 2) return; for (const c of cases) if (c.built) intoHead(D, c.e, c.dev, c.meshes, c.settled); });
+    const res = cases.map((c) => { const hw = D.haloOf(c.at); return { h: c.h, mode: c.mode, built: c.built, tier: c.dev.tierN,
+      enter: [c.enter.n, +c.enter.deep.toFixed(2), c.enter.what], settled: [c.settled.n, +c.settled.deep.toFixed(2), c.settled.what], haloR: hw ? +hw.r.toFixed(3) : null }; });
+    const errs = [...D._errs.keys()];
+    D.dispose();
+    return { cases: res, errs };
+  });
+}
 console.log(JSON.stringify(out));
 """
 
@@ -925,11 +1018,11 @@ def main():
         # (--expose-gc for the heap's windows; V8's tier-up early - after 100 calls, not 3000 - so that the steady state of
         # 4 is reached in a second: the optimised code is the code V8 makes anyway; and in the heap run its optimising done
         # in step with the script, not on a thread beside it, so that the state reached - and the bytes measured - are the
-        # same on every run). Both runs at once.
+        # same on every run). The three runs at once: all, heap and people (the residues against person.js's women).
         flags = ["--expose-gc", "--invocation-count-for-turbofan=100", "--invocation-count-for-maglev=50", "--minimum-invocations-after-ic-update=10"]
         url = "file://" + tmp.replace("\\", "/")
         procs = {mode: subprocess.Popen([node] + flags + (["--no-concurrent-recompilation"] if mode == "heap" else []) + [os.path.join(tmp, "run.mjs"), url, mode],
-                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=tmp) for mode in ("all", "heap")}
+                                        stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=tmp) for mode in ("all", "heap", "people")}
         outs = {}
         for mode, pr in procs.items():
             try:
@@ -944,6 +1037,7 @@ def main():
                 return 1
         res = outs["all"]
         res["heap"] = outs["heap"].get("steady")
+        res["people"] = outs["people"]
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     judge(res)
@@ -1127,6 +1221,22 @@ def judge(res):
         check(not badh, "the Memory Loom's halo clears the head and the hair of women 1.50-1.92 m, head upright or tilted (%s)" % badh[:3])
         check(all(6.2 <= x["minR"] and x["maxR"] <= 7.6 and 7.5 <= x["minY"] <= 9.2 for x in Hl),
               "... a ring just over her crown, sized from her head (%s)" % ", ".join("%.2f m %.2f" % (x["h"], x["radiusM"]) for x in Hl if x["tilt"] == 0))
+    # the residues against person.js's women (the people run)
+    M = (res.get("people") or {}).get("memoryReal")
+    if M is None:
+        check(False, "the Memory Loom with person.js's women ran (nothing came back)")
+    elif not bad("the Memory Loom with person.js's women", M):
+        cs = M["cases"]
+        unbuilt = [c for c in cs if not c["built"] or c["tier"] != 0 or c["haloR"] is None]
+        check(len(cs) == 21 and not unbuilt and not M["errs"], "the Memory Loom with person.js's women of 1.50-1.92 m (posed by poses.js): 21 looms "
+              "built near and their halos fitted (%s; %s)" % (unbuilt[:2], M["errs"][:3]))
+        ins = [c for c in cs if c["enter"][0] or c["settled"][0]]
+        near = max(cs, key=lambda c: max(c["enter"][1], c["settled"][1]))
+        check(not ins, "... nothing of it in her head when she is put into a loom already built - the halo coming down from its rest over "
+              "every head and narrowing onto hers, then settled: the stalk, the knuckle, the arms, the halo, the lens; relive, panic, despair "
+              "(%d of %d cases deeper than 0.6 px: %s; the nearest %.2f px into the box: %.2f m %s, %s)"
+              % (len(ins), len(cs), [(c["h"], c["mode"], c["enter"], c["settled"]) for c in ins[:3]], max(near["enter"][1], near["settled"][1]), near["h"],
+                 near["mode"], near["enter"][2] if near["enter"][1] >= near["settled"][1] else near["settled"][2]))
     Cr = res["carried"]
     if not bad("carried holds", Cr):
         check(Cr["okA"] and not Cr["okB"] and not Cr["okC"], "a carried kind's live occupant is placed by its slot frame (and nothing else is) (%s)" % Cr)
