@@ -10,7 +10,10 @@
       TRUNK_BACK_H after deck 3 and they stood so, at the same clock time in beats of 1, 20 and 120 s and in one beat
       of a game day; a deck gone dark mid-beat has its women moved DARK_GRACE_H after, at the same clock time at
       every beat size; the care kinds let go the moment the battery runs dry (its clock time the same at 20 s, 120 s
-      and one-day beats)
+      and one-day beats) - and so within a dark deck's grace too (the cells dry before DARK_GRACE_H is out: let go
+      then, in a lit pen once the grace is out); the heat line follows who works where at her ETA (a woman landing
+      in a heat maker mid-beat, or leaving it: the deck's heat the same at beats of 1, 20 and 120 s) and where the
+      dark deck's moves took its women (a care kind's women to the free cradles of a lit deck at the grace's end)
   Z3  plan WP-ECONZ (c): past the care reserve, with every lit pen full, the women let out of the cold care devices
       go to the warmth of a lit pen all the same (past its room) - none left loose on a dark deck
   Z4  plan WP-ECONZ (f): levels_msg's belt is logistics.belt_speed (0 under torque 0.3); needs() counts the goods in
@@ -75,6 +78,9 @@ STANDINS = {
     "zx_gen": dict(slots=0, holds=False, deck=(3,), shed=None, makes={"power": 0.4}, needs_power=False),
     "zx_store": dict(slots=1, deck=(2,), shed=3, draw=0.01, makes={"haem": 0.5}, stores={"haem": 7.0}),
     "zx_heavy": dict(slots=2, deck=(2,), shed=4, draw=0.5),
+    "zx_furnace": dict(slots=1, deck=(2,), shed=None, needs_power=False, makes={"heat": 0.8}),
+    "zx_warm": dict(slots=1, deck=(2,), shed=None, needs_power=False, heat=0.5),
+    "zx_seat": dict(slots=1, deck=(1,), shed=None, needs_power=False),
 }
 
 
@@ -297,6 +303,79 @@ def dry_case(dt):
     return (round(dry - t0, 1) if dry is not None else None), lets, len(care0)
 
 
+def grace_dry_case(dt):
+    """Every deck dark since 1 s before the start and cells for about 4 s of the care kinds' draw (so the battery runs
+    dry well inside DARK_GRACE_H): when it ran dry, when each care kind's woman was let out (the settle's "out") and
+    where each is a game hour on, at beats of dt."""
+    H, hive, ids = plan_hive(n=18, kinds=("cradle", "berth", "frame"))
+    pw = hive["eco"]["power"]
+    t0 = H.now()
+    pw["failed"] = [True, True, True]
+    pw["fail_t"] = [round(t0 - 1.0, 1)] * 3
+    pw["bank"] = [0.04, 0.04, 0.04]
+    ECO._set_lumen(hive, ECO.care_reserve(hive) * 4.0 / (ECO.RESERVE_H * GH))
+    care0 = {o for dv in hive["devices"].values() if (ECO.row(dv["kind"]) or {}).get("care") for o in dv["occ"] if o}
+    lit = {p["id"] for p in hive["pens"] if int(p.get("deck", 1)) - 1 < 0}     # (the surface pens: always lit)
+    outs, dry = {}, None
+    with Frozen():
+        left = 1.0 * GH
+        while left > 1e-9:
+            step = min(dt, left)
+            H.s.clock.t += step
+            sm = beat2.run(H, hive, step, H.now()) or {}
+            for nid, t in (sm.get("out") or {}).items():
+                outs.setdefault(nid, t)
+            if dry is None and pw.get("dry_t") is not None:
+                dry = pw["dry_t"]
+            left -= step
+    mgr = H.s.npcs
+    warm = sum(1 for nid in care0 if ((mgr.index.get(nid) or {}).get("taken") or {}).get("stage") == "pen"
+               and ((mgr.index.get(nid) or {}).get("taken") or {}).get("pen") in lit)
+    lets = sorted(round(outs[n] - t0, 2) for n in care0 if n in outs)
+    return (round(dry - t0, 2) if dry is not None else None), lets, len(care0), warm
+
+
+def cradle_case(dt):
+    """Deck 2 going dark seconds in with two women in its cradle (a comfort kind: its warmth wanted), the care reserve
+    in the cells, two free cradles on deck 1: where the women are a game hour on and each deck's heat then, at beats
+    of dt (the dark deck's moves at the grace's end change who wants the warmth where)."""
+    H, hive, d = bare_hive([("cradle", 2, 2), ("cradle", 1, 0), ("cradle", 1, 0)], lumen=0)
+    pw = hive["eco"]["power"]
+    pw["bank"] = [1.0, 0.0515, 1.0]
+    ECO._set_lumen(hive, math.ceil(ECO.care_reserve(hive)))
+    who = [o for o in d[0]["occ"] if o]
+    with Frozen():
+        left = 1.0 * GH
+        while left > 1e-9:
+            step = min(dt, left)
+            H.s.clock.t += step
+            beat2.run(H, hive, step, H.now())
+            left -= step
+    moved = sum(1 for nid in who if any(nid in (dv["occ"] or ()) for dv in (d[1], d[2])))
+    return moved, [round(x, 5) for x in hive["eco"]["line"]["heat"]], pw["failed"][1]
+
+
+def heat_case(dt, leave=False):
+    """A woman landing in deck 2's heat maker 30 s in (leave: leaving it for deck 1 then), its heat wanted by a worked
+    device beside it: deck 2's heat 120 s on, at beats of dt - and whether her move landed."""
+    H, hive, d = bare_hive([("zx_furnace", 2, 1 if leave else 0), ("zx_warm", 2, 1), ("zx_seat", 1, 0 if leave else 1)])
+    fur, warm, seat = d
+    nid = next(o for o in (fur if leave else seat)["occ"] if o)
+    t0 = H.now()
+    m = BG.move(H, hive, nid, (seat if leave else fur)["id"], why="z2", now=t0)
+    if not isinstance(m, dict):
+        return None, m
+    m["eta"] = round(t0 + 30.0, 1)
+    with Frozen():
+        left = 120.0
+        while left > 1e-9:
+            step = min(dt, left)
+            H.s.clock.t += step
+            beat2.run(H, hive, step, H.now())
+            left -= step
+    return round(hive["eco"]["line"]["heat"][1], 5), nid in ((seat if leave else fur)["occ"] or ())
+
+
 @guarded
 def sec_clock():
     print("-- Z2 the ledger's clock rules within a beat: the trunk, a dark deck's grace, the battery run dry")
@@ -322,6 +401,30 @@ def sec_clock():
     check(ok, "Z2: the battery runs dry at the same clock time in beats of 20 and 120 s and of a game day (%s s) and the "
               "care kinds' %d women are let out that moment (%s)"
           % ({dt: v[0] for dt, v in r.items()}, r[20.0][2], {dt: (v[1][:1] + v[1][-1:]) for dt, v in r.items()}))
+    q = {dt: grace_dry_case(dt) for dt in (1.0, 20.0, GH)}
+    grace = -1.0 + ECO.DARK_GRACE_H * GH
+    q1 = q[1.0][0]
+    ok = q1 is not None and q1 < grace - 2.0 and all(
+        v[0] is not None and abs(v[0] - q1) <= 0.05 and v[2] >= 10 and len(v[1]) == v[2]
+        and all(abs(t - v[0]) <= 0.05 for t in v[1]) and v[3] == v[2] for v in q.values())
+    check(ok, "Z2: the battery run dry inside the dark decks' grace (at %s s, the grace out at %.1f s): the care kinds' "
+              "women let out that moment, not at the grace's end, at beats of 1 and 20 s and in one beat of the game "
+              "hour (let out at %s), all in a lit pen once the grace is out (%s of %s)"
+          % ({dt: v[0] for dt, v in q.items()}, grace, {dt: sorted(set(v[1])) for dt, v in q.items()},
+             {dt: v[3] for dt, v in q.items()}, q1 is not None and q[1.0][2]))
+    for leave in (False, True):
+        hv = {dt: heat_case(dt, leave) for dt in (1.0, 20.0, 120.0)}
+        h1 = hv[1.0][0]
+        ok = h1 is not None and all(v[0] is not None and v[1] is True and abs(v[0] - h1) <= 2e-4 for v in hv.values())
+        check(ok, "Z2: a woman %s deck 2's heat maker 30 s in: the deck's heat 120 s on the same at beats of 1, 20 and "
+                  "120 s - the heat target read at her ETA, never from the beat's start (%s)"
+              % ("leaving" if leave else "landing in", hv))
+    cv = {dt: cradle_case(dt) for dt in (1.0, 20.0, 120.0)}
+    c1 = cv[1.0][1]
+    ok = all(v[0] == 2 and v[2] is True and all(abs(a - b) <= 2e-3 for a, b in zip(v[1], c1)) for v in cv.values())
+    check(ok, "Z2: deck 2 dark, its cradle's two women moved to deck 1's free cradles at the grace's end: each deck's heat a "
+              "game hour on the same at beats of 1, 20 and in one beat of the game hour - the heat target read again "
+              "after the dark deck's moves (moved, heat per deck: %s)" % {dt: v[:2] for dt, v in cv.items()})
 
 
 # ====================================================================== Z3 warmth past the reserve

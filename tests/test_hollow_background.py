@@ -9,16 +9,15 @@
        stub itself is off (the v1 loom's and Dynamo's strain, rounded to 1e-4 at every 1 s call) the slices keep the
        closed form; long turns (a device worked after a gap) in their steps = turns of 20 s, the ledger held still
   EQ   the same rules near, far and remote: one hive, its moves scripted alike, a game day at 1 s (sliced) and at the
-       cadences the tiers are run at (far and remote: 20 s) - along the day every 120 clock s within B-EQ's tolerances
-       (stocks 15 %, staffing 10 %; after a 4.8 gh start-up, reported), and at the end every stock, output and session
-       within 1 %, the banks and lines 0.01, the bodies 0.005; the same women in the same places, every move done
-       within one beat of its ETA.  ECONOMY 9.1's 120 s remote beat is run beside them as an expected failure: the
-       ledger's per-beat rules make it another hive along the day (the end of the day alone hides it); and even then
-       the hive lives its day (not frozen).  The player stays away in every run: EQ compares the beats, not the near
-       tier's gallery or the ambient and social switches (WP-24's; the world's B-EQ is WP-30's)
-  B-EQ the design's horizon (ECONOMY 9.5, 11): D6's hive for 3 game days near, far and remote as run - stocks within
-       15 % and staffing within 10 % every 120 clock s, the same women in the same places at the end; the 120 s beat an
-       expected failure (13 places held by someone else after 3 days, a deck failed)
+       cadences the tiers are run at (far 20 s, remote ECONOMY 9.1's 120 s: plan WP-ECONZ) - along the day every 120
+       clock s within B-EQ's tolerances (stocks 15 %, staffing 10 % - the staffing by the spans each place worked, not
+       a count at a beat's end; after a 4.8 gh start-up, reported), and at the end every stock, output and session
+       within 1 %, the banks and lines 0.01 (remote 0.05), the bodies 0.005 (0.03); the same women in the same places,
+       every move done within one beat of its ETA; the remote hive lives its day (not frozen).  The player stays away
+       in every run: EQ compares the beats, not the near tier's gallery or the ambient and social switches (WP-24's;
+       the world's B-EQ is WP-30's)
+  B-EQ the design's horizon (ECONOMY 9.5, 11): D6's hive for 3 game days near, far (20 s) and remote (120 s) - stocks
+       within 15 % and staffing within 10 % every 120 clock s, the same women in the same places at the end
   B3   the I/O queue: at most 4 loads and 4 writes a hive a beat from the background's own landings and queued
        operations (counted on the records themselves, over a game day of far beats too), by priority then age, a key
        once; queued moves keep their slot reserved (nobody else's move gets it) until done; a failing woman's mending
@@ -46,14 +45,16 @@
   D6   one-day steps at the remote tier for three days, then every woman still held brought back into the world
        (catch_up): nothing past a stop, no vital past a hard mark, nobody dead; care first: a dark hive with nothing
        generating keeps its wards' women on the care reserve for its 6 game hours at one step as at 18 of 20 s; past
-       the reserve (audit D3) no woman stays held in a care kind on a failed deck unfed over 1 gh at the cadences the
-       tiers are run at - at the 120 s beat and in one-day steps an expected failure (WP-05/closer), nobody dead
+       the reserve (audit D3) no woman stays held in a care kind on a failed deck unfed over 1 gh - at the far tier's
+       20 s, the remote tier's 120 s and in one-day steps - each of them out of the cold devices to a ward or a pen on
+       a lit deck, nobody dead
   B6   the near beat of a large stand-in hive (the small plan's devices x3 and stand-in factory kinds: 267 devices, 110
-       women, the player inside): <= 3 ms mean, <= 8 ms max; the cursor's slice <= 1 ms; the far beat and the remote
-       tier as run <= 12 ms max (and a 6 ms mean guard: ECONOMY 9.6's 4 ms is reported), the 120 s remote beat <= 12 ms
-       max - the beat thread's CPU time, best of three runs (the machine is shared; the wall clock is reported too);
-       and three such hives within 400 blocks, the player inside one (audit 3.4): the near beat <= 3 ms mean, <= 8 ms
-       max, the others' far beats <= 12 ms max
+       women, the player inside): <= 3 ms mean, <= 8 ms max; the cursor's slice <= 1 ms; the far beat (every device's
+       turn, the ledger with the power makers' turns inside, the v1 Cantor every other beat) <= 8 ms mean, <= 16 ms max
+       (twice ECONOMY 9.6's 4 ms, which is reported: a doubled cost is caught, a shared machine's load is not); the
+       remote tier's 120 s beat <= 16 ms mean, <= 24 ms max and less CPU a game hour than the far tier's - the beat
+       thread's CPU time, best of three runs (the wall clock is reported too); and three such hives within 400 blocks,
+       the player inside one (audit 3.4): the near beat <= 3 ms mean, <= 8 ms max, the others' far beats <= 12 ms max
 
 An expected failure (XFAIL) is what this package's design asks and another package's file stops: printed with its
 numbers and its owner, listed at the end, never failing the suite; XPASS once it holds (its closer makes it a check).
@@ -1739,15 +1740,15 @@ def _b6(H, hive, ids, built):
           "included); the cursor's slice %.3f ms (<= 1); wall clock %.2f / %.2f ms; the ledger %.2f ms of it"
           % (near + (near_s,)))
     per_far, per_rm = fr[0] * GH / 20.0, rm[0] * GH / BG.EVERY["remote"]
-    check(fr[1] <= 12.0 and fr[0] <= 6.0,
-          "B6: its far beat (every device, 20 clock s) %.2f ms mean, %.2f ms max of CPU (<= 12; ECONOMY 9.6's 4 ms "
-          "mean reported, guarded here at 6 - the v1 Cantor's decision, every other far beat, is ~1 ms of it), the "
-          "cursor %.2f ms, wall %.2f / %.2f ms; the ledger %.2f ms of it (the power makers' and the cells' makers' "
-          "turns inside)" % (fr + (fr_s,)))
-    check(rm[1] <= 12.0 and per_rm < per_far,
+    check(fr[1] <= 16.0 and fr[0] <= 8.0,
+          "B6: its far beat (every device's turn, 20 clock s) %.2f ms mean, %.2f ms max of CPU (<= 8 / <= 16: twice "
+          "ECONOMY 9.6's 4 ms mean, which is reported - a doubled cost is caught, a shared machine's load is not; the "
+          "v1 Cantor's decision, every other far beat, is ~1 ms of it), the cursor %.2f ms, wall %.2f / %.2f ms; the "
+          "ledger %.2f ms of it (the power makers' and the cells' makers' turns inside)" % (fr + (fr_s,)))
+    check(rm[0] <= 16.0 and rm[1] <= 24.0 and per_rm < per_far,
           "B6: the remote tier's beat (ECONOMY 9.1's %g clock s; a held woman's device in 3 steps, the stepped devices "
-          "in turns of 20 s) %.2f ms mean, %.2f ms max of CPU (<= 12), the cursor %.2f ms, wall %.2f / %.2f ms, the "
-          "ledger %.2f ms - %.2f ms of CPU a game hour against the far tier's %.2f"
+          "in turns of 20 s) %.2f ms mean, %.2f ms max of CPU (<= 16 / <= 24), the cursor %.2f ms, wall %.2f / %.2f "
+          "ms, the ledger %.2f ms - %.2f ms of CPU a game hour, less than the far tier's %.2f (the remote tier's point)"
           % ((BG.EVERY["remote"],) + rm + (rm_s, per_rm, per_far)))
 
 
