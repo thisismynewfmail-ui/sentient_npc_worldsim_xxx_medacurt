@@ -24,8 +24,10 @@ and entities.js's side of it), run in Node.js on the browser's own code (CLIENT 
     a floor of one kind makes nothing); every figure is one InstancedMesh (one draw), at most 256 figures (more slots are
     refused, never thrown);
   * stand-ins' moods: deterministic, a new choice only every 40-90 s, staggered, the tables' mix honoured, night moods;
-  * seats: the 14 v1 kinds' stand-in seats from their tile-less fallback agree with the server's own body_at (I-6: 0.02 m,
-    0.02 rad) for every facing and slot; tile.g.sc and a kind's seats win; the loom's and dynamo's stand-ins wear a crown;
+  * seats: the 14 v1 kinds' stand-in seats from their tile-less fallback agree with where the server seats them (I-6: 0.02 m,
+    0.02 rad) for every facing and slot - its body_at, and for the dynamo the walker cells of real v1 blueprints (hive_gen
+    through Devices.make, every size and rotation); tile.g.sc and a kind's seats win; the loom's and dynamo's stand-ins wear
+    a crown;
   * every v1 stand-in kind poses in every mode without a non-finite joint, standing ones about as tall as their look;
   * the hub keeps a tile's looks and seat frames (lk, g) from chunk payloads and device states, newest first.
 
@@ -681,12 +683,14 @@ G('moods', () => {
 G('seats', () => {
   const bad = [];
   const out4 = [0, 0, 0, 0];
-  for (const [kind, a, f, slot, H, want] of IN.seats) {
+  let dyn = 0, dynWalk = 0;
+  for (const [kind, a, f, slot, H, want, walk] of IN.seats) {
     const spec = S.standinSpec(kind, null);
     const got = spec.seat(a, f, slot, H, out4);
     const dyaw = Math.abs(Math.atan2(Math.sin(got[3] - want[3]), Math.cos(got[3] - want[3])));
     const d = Math.hypot(got[0] - want[0], got[1] - want[1], got[2] - want[2]);
     if ((d > 0.02 || dyaw > 0.02) && bad.length < 8) bad.push([kind, f, slot, H, got.slice(), want]);
+    if (kind === 'dynamo') { dyn++; if (walk) dynWalk++; }
   }
   // tile.g.sc wins, then a kind's own seats (local, turned by the facing)
   const W = makeWorld({ zz_seated: { pose: 'frame', seats: [[1, 0.5, -0.3, Math.PI / 2]] } });
@@ -709,7 +713,7 @@ G('seats', () => {
   for (let i = 0; i < 3; i++) { NOW += 1 / 60; W3.cam.updateMatrixWorld(); W3.hub.update(1 / 60, W3.cam); }
   const crownOn = (F) => { const a = W3.hub.standins.crowd.mesh.instanceMatrix.array, o = (F.block * S.BOXES + 16) * 16; for (let i = 0; i < 16; i++) if (a[o + i] !== 0) return true; return false; };
   const loomF = W3.hub.standins.figureAt('0,60,-5', 0), frameF = W3.hub.standins.figureAt('3,60,-5', 0);
-  return { n: IN.seats.length, bad, sc1, sc2, looks: F1.look.seed, crowns: [!!loomF && crownOn(loomF), !!frameF && crownOn(frameF)] };
+  return { n: IN.seats.length, dyn, dynWalk, bad, sc1, sc2, looks: F1.look.seed, crowns: [!!loomF && crownOn(loomF), !!frameF && crownOn(frameF)] };
 });
 
 // ================================================================== L. the hub keeps tiles' looks and seat frames
@@ -921,8 +925,11 @@ def make_people(n):
 
 
 def server_seats():
-    """The server's own seats (Kind.body_at) for the 14 v1 kinds' holding slots: every facing, every slot, three heights."""
-    from sentient.hollow import devices as D
+    """The server's own seats for the 14 v1 kinds' holding slots: every facing, every slot, three heights (Kind.body_at) -
+    and the dynamo's where the server really seats its walkers: on the walker cells of real v1 blueprints (hive_gen, every
+    size, through Devices.make in every rotation - body_at's `walk` branch; every generated dynamo has them)."""
+    from sentient.hollow import devices as D, hive_gen
+    from sentient.build.blueprint import rotate_xz
     D.load_kinds()
 
     class N:
@@ -930,13 +937,30 @@ def server_seats():
             self.phen = {"height": h}
     rows = []
     a = [10, 60, 20]
-    for kind, slots in (("berth", 1), ("frame", 1), ("cocoon", 1), ("loom", 1), ("memory", 1), ("cradle", 1), ("organ", 1), ("dynamo", 3),
+    for kind, slots in (("berth", 1), ("frame", 1), ("cocoon", 1), ("loom", 1), ("memory", 1), ("cradle", 1), ("organ", 1),
                         ("maw", 1), ("echo", 1)):
         for f in range(4):
             for slot in range(slots):
                 for h in ((1.5, 1.67, 1.85) if kind == "berth" else (1.67,)):
                     p, yaw = D.KINDS[kind].body_at({"a": list(a), "f": f, "kind": kind, "id": "t"}, slot, N(h))
-                    rows.append([kind, a, f, slot, h, [p[0], p[1], p[2], yaw]])
+                    rows.append([kind, a, f, slot, h, [p[0], p[1], p[2], yaw], False])
+
+    class Hive:
+        def _now(self):
+            return 0.0
+    for size in ("small", "medium", "large"):
+        plan = hive_gen.build_hive(7, "harvest", size)
+        w, d = plan["w"], plan["d"]
+        for rot in range(4):
+            def to_world(x, y, z, rot=rot):
+                rx, rz = rotate_xz(x, z, w, d, rot)
+                return 1000 + rx, 40 + y, 2000 + rz
+            for spec in plan["devices"]:
+                if spec.get("kind") != "dynamo":
+                    continue
+                dev = D.Devices.make(Hive(), {"id": "h"}, spec, to_world, rot)
+                for slot, b in enumerate(dev["body"]):
+                    rows.append(["dynamo", list(dev["a"]), dev["f"], slot, 1.67, list(b), bool(dev.get("walk"))])
     return rows
 
 
@@ -1069,9 +1093,17 @@ def main():
         print("     sources by phase: %s" % E["log"])
         check(E["s2"].get("crowd", 0) == 30, "in the snapshot before her look has come: the crowd, from her live hold (%s)" % E["s2"])
         check(E["s3"].get("live", 0) == 40, "her look came: her model, built and posed in the same frame, takes over with no frame without her (%s)" % E["s3"])
-        check(E["s4"].get("crowd", 0) >= 35 and E["s5"].get("crowd", 0) == 40 and E["s6b"].get("live", 0) == 20,
-              "past her kind's crowd radius + 4 m the crowd draws her; between the radius and +4 m it still does (hysteresis); within the radius her model "
-              "again (R %s m: far %s, between %s, near %s)" % (E["R"], E["s4"], E["s5"], E["s6b"]))
+        check(E["s3b"].get("live", 0) == 40 and E["s4"].get("crowd", 0) >= 35 and E["s5"].get("crowd", 0) == 40 and E["s6b"].get("live", 0) == 20,
+              "hysteresis both ways: backing away to between her kind's crowd radius and +4 m her model still draws her; past the radius + 4 m the "
+              "crowd does; back between, still the crowd; within the radius her model again (R %s m: between from near %s, far %s, between from far %s, "
+              "near %s)" % (E["R"], E["s3b"], E["s4"], E["s5"], E["s6b"]))
+        fr = E["free"]
+        check(all(fr[k] and fr[k]["frames"] == 20 and fr[k]["ok"] == 20 for k in ("near", "far", "back")),
+              "slung behind an alien or lifted in a harrow-ship's beam (holds with no device: nothing the crowd draws) her own model draws her near, "
+              "at 40 m and near again - never hidden for the crowd; a woman whose device's tile has not caught up with her snapshot yet is drawn by "
+              "exactly one figure all the while (near %s, far %s, back %s)" % (fr["near"], fr["far"], fr["back"]))
+        check(fr["far"] and fr["far"]["lagCrowd"] and fr["far"]["lagDrawn"] == "crowd" and fr["near"] and fr["near"]["lagLive"] and fr["back"]["lagLive"],
+              "... far, the crowd draws her in the slot her snapshot names though the tile lists nobody there; near, her model (far %s)" % fr["far"])
         check(E["s7"].get("standin", 0) == 30 and E["s8"].get("null", 0) == 20, "gone from the snapshot: the tile's stand-in; the slot empty: nothing (%s, %s)" % (E["s7"], E["s8"]))
         h = E["hidden"]
         check(h["deck"] and h["unbuilt"] and h["shown"], "a hidden deck's device and an unbuilt device pose no stand-ins; a shown one does (%s)" % h)
@@ -1127,8 +1159,10 @@ def main():
     # K. seats
     K = part("seats")
     if K:
-        check(K["n"] >= 50 and not K["bad"], "the 14 v1 kinds' stand-in seats agree with the server's own body_at for every facing, slot and height (%d seats; %s)"
-              % (K["n"], K["bad"][:3] or "all within 2 cm and 0.02 rad"))
+        check(K["n"] >= 60 and K["dyn"] >= 36 and K["dynWalk"] == K["dyn"] and not K["bad"],
+              "the 14 v1 kinds' stand-in seats agree with where the server seats them for every facing, slot and height - body_at, and the "
+              "dynamo's walkers on their blueprint's walker cells (hive_gen in every size through Devices.make in every rotation: %d of its "
+              "seats, %d on walker cells) - %d seats; %s" % (K["dyn"], K["dynWalk"], K["n"], K["bad"][:3] or "all within 2 cm and 0.02 rad"))
         a1, a2 = K["sc1"], K["sc2"]
         check(all(abs(x - y) < 1e-5 for x, y in zip(a1, [0.75, 60.3, -5.9, 1.0])), "the tile's seat frames (g.sc) win (%s)" % a1)
         want2 = [4.5 + 1 * math.cos(-math.pi / 2) + (-0.3) * math.sin(-math.pi / 2), 60.5, -5.5 - 1 * math.sin(-math.pi / 2) + (-0.3) * math.cos(-math.pi / 2), -math.pi / 2 + math.pi / 2]

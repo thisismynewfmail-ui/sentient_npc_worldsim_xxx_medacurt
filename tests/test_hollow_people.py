@@ -1156,6 +1156,40 @@ try {
     broken[k] = { finite: finite(p, o), lie: o.lie, follow: o.follow, shLZ: p.shLZ, hipLX: p.hipLX }; }
   out.broken = broken;
   out.brokenErrors = PO.POSE_ERRORS.slice();
+  // a pose that bends her, turns her head and sets her carriage, then breaks - it throws, writes NaN into a joint, or NaN
+  // into its carriage: nothing it wrote is kept. She is drawn exactly as a pose that broke before writing anything
+  // (zz_throw), inside G9, and the figure is not turned (its recline, its group) while the pose stays broken
+  const bend = (p, o) => {
+    p.spineX = -1.2; p.chestX = -0.4; p.chestZ = 0.3; p.chestY = 0.4; p.spineZ = 0.3; p.headX = 1.18; p.headY = 1.0; p.headZ = 0.5; p.neckX = 0.4;
+    p.pelvisY = 0.3; p.pelvisZ = 0.2; p.shLX = 2.0; p.shLY = -1.2; p.shRZ = 0.6; p.elL = 2.0; p.knL = -2.0; p.hipLX = 1.6; p.hipLZ = -0.4; p.anR = 0.9; p.wrL = 0.7;
+    o.lean = 0.5; o.lie = 1; o.spin = 2; o.follow = false; o.look = false; o.headLying = true; o.lids = 0; o.noBlink = true; o.talk = 1; o.hipsY = 3;
+    PO.face(o, 'scared', 1); PO.gaze(o, 0.9, 0.9);
+  };
+  reg('zz_bend_throw', { pose(p, o) { bend(p, o); throw new Error('bent, then broken'); }, recline: 0.5 });
+  reg('zz_bend_nan', { pose(p, o) { bend(p, o); p.hipRX = NaN; }, group(mm, h, g) { g.rz = 1.4; g.pivot = 0.5; } });
+  reg('zz_bend_carriage', { pose(p, o) { bend(p, o); o.hipsY = NaN; }, recline: 0.3 });
+  const JKEYS = ['chestX', 'spineX', 'spineZ', 'chestY', 'chestZ', 'shLX', 'shLY', 'shLZ', 'shRX', 'shRY', 'shRZ', 'elL', 'elR', 'wrL', 'wrR', 'hipLX', 'hipRX',
+    'hipLZ', 'hipRZ', 'knL', 'knR', 'anL', 'anR', 'pelvisY', 'pelvisZ', 'headX', 'headY', 'headZ', 'neckX'];
+  const snapP = (p) => JKEYS.map((k) => (typeof p[k] === 'number' ? +p[k].toFixed(9) : String(p[k])));
+  const snapO = (o) => [o.hipsY, o.lean, o.lie, o.spin, o.follow, o.look, o.headLying, o.lids, o.noBlink, o.talk, o.expr ? o.expr.join(':') : null, o.gaze ? o.gaze.join(':') : null];
+  const bent = {};
+  for (const mode of ['endure', 'panic', 'doze', 'talk', 'zzz']) for (const t of [0.4, 7.7]) {
+    const mr = new P.HumanModel(woman); mr.t = t;
+    const pr = base(), orf = PO.holdPose(mr, pr, null, { k: 'zz_throw', m: mode, s: 1 }, 1 / 30);
+    const ref = JSON.stringify([snapP(pr), snapO(orf)]);
+    for (const k of ['zz_bend_throw', 'zz_bend_nan', 'zz_bend_carriage']) {
+      const mm = new P.HumanModel(woman); mm.t = t;
+      const hold = { k, m: mode, s: 1 }, p = base(), o = PO.holdPose(mm, p, null, hold, 1 / 30), g = {};
+      PO.holdGroupMath(mm, hold, g);
+      const why = outside(p, o, g, false, false);
+      const r = bent[k] || (bent[k] = { n: 0, diff: [], out: [], turn: [] });
+      r.n++;
+      if (JSON.stringify([snapP(p), snapO(o)]) !== ref && r.diff.length < 2) r.diff.push([mode, t, { spineX: p.spineX, chestX: p.chestX, headX: p.headX, headY: p.headY, lean: o.lean, lie: o.lie }]);
+      if (why.length && r.out.length < 2) r.out.push([mode, t, why.join(' ')]);
+      if ((g.rx !== 0 || g.rz !== 0 || g.pivot !== 0) && r.turn.length < 2) r.turn.push([mode, t, g.rx, g.rz, g.pivot]);
+    }
+  }
+  out.bent = bent;
   // the registered pose's own checks, through the suite's toolkit
   const T = { pose: (hold, secs = 2) => { const mm = new P.HumanModel(woman); for (let i = 0; i < secs * 30; i++) { mm.update(1 / 30, { anim: 'idle', pose: 'hold', hold }, {}); mm.holdPlace(hold, 1 / 30); }
     return { gx: mm.group.rotation.x, gz: mm.group.rotation.z, lie: mm.cur.lie || 0 }; } };
@@ -1264,6 +1298,11 @@ def registry_checks(res):
     b = res["broken"]
     check(all(v["finite"] and v["lie"] == 0 and v["follow"] for v in b.values()) and any("zz_throw" in e for e in res["brokenErrors"]),
           "a pose module that throws or writes NaN leaves her standing still, every value finite; the error is kept (%s)" % b)
+    bt = res["bent"]
+    check(sorted(bt) == ["zz_bend_carriage", "zz_bend_nan", "zz_bend_throw"] and all(v["n"] == 10 and not v["diff"] and not v["out"] and not v["turn"] for v in bt.values()),
+          "a pose module that bends her, turns her head and sets her carriage before it breaks (a throw, NaN in a joint, NaN in its carriage) "
+          "keeps nothing of it: she is drawn exactly as a pose that broke before writing anything, inside G9, the figure not turned (its "
+          "recline or group off while it is broken) - 5 modes x 2 moments each (%s)" % {k: (v["diff"] or v["out"] or v["turn"] or "same") for k, v in bt.items()})
     ck = res["checks"]
     check(ck.get("zz_good") and all(c[0] for c in ck["zz_good"]), "a registered pose's own checks run through the suite (%s)" % ck)
     g = res["group"]
