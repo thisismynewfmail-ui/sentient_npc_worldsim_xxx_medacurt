@@ -1,9 +1,11 @@
 """Growth, repair and decline of a v2 hive (plan.md WP-16; economy_minds.md 3 with integration N-7, N-17, P-1, G-19, 3.5
-and R6's chore rows; audit A5): the stand-ins (no world, < 5 s) and one small world (~20 s).
+and R6's chore rows; audit A5): the stand-ins (no world, < 5 s) and one world (W1-W5 ~20 s; W6 walks a failing hive's
+women out for real, a minute or two more).
 
   U1  wear: (0.3 + 0.7 x activity) x (1 + 0.5 x (1 - rhythm)) / (12 x 24) a game hour, x2 on a deck failed a game day;
       closed form - one game day in one beat = 24 beats of 50 s = 1200 beats of 1 s, sliced (every fault, repair, break
-      and regrowth at the same moment, the same materials spent); the slices look at every device at least every 20 s
+      and regrowth at the same moment, the same materials spent); the slices look at every device at least every 20 s;
+      one clot-silk for two repairs due seconds apart: the one due first, whatever the beats
   U2  a fault: at wear 1 (the exact moment inside the beat), shown on the tile (st.fault), economy.mult x0.5 (within its
       0.6..1.4 clamp), a repair chore open; no second fault while one stands
   U3  repair: unseen (another deck than the player's, or far) with a Wright and the materials, 1 gh after the fault -
@@ -16,18 +18,23 @@ and R6's chore rows; audit A5): the stand-ins (no world, < 5 s) and one small wo
   U5  regrowth: unseen 2 gh after the break, bloom 1 + clot-silk 2; st.gr 0 -> 1 over half a game day; then new (on,
       wear 0, upgrades and flaw gone, its state fresh, the anchor put back by place_blocks); a v1 hive stays broken
   U6  the plan: the persistent bottleneck over the remembered needs; live kinds only (a non-live kind's alcove never
-      grows); the cap len(hive["grown"]) 4/6/8; 2 a kind; the queue 2; a design names any growable kind, the hive's own
-      plan only built kinds at x1.5 plates and silk; nothing it cannot hold the materials of (the bloom cap) - a wait
+      grows); the cap len(hive["grown"]) 4/6/8; 2 a kind, grown and queued counted; the queue 2; a design names any
+      growable kind, the hive's own plan only built kinds at x1.5 plates and silk; nothing it cannot hold the materials
+      of (the bloom cap) - a wait
   U7  the growth queue: paid all at once, the grow chore 4 gh after (unseen), a game day of work while the hive has a
       Wright, the bud steps (send_bud), manager.grow_device at the end, the hollow_grow effect for a browser near; the
-      queue's shape is what manager.plan_msg's buds read ({slot, gr}); closed form over the beat's length
+      queue's shape is what manager.plan_msg's buds read ({slot, gr}); closed form over the beat's length; materials
+      short at one beat and there at the next: paid at that beat's end
   U8  upgrades: a design and a plate, dev["up"] + 1 (2 at most), output x1.1 a step where the row names it; a spoiled
       design's flaw: the device faults 2-5 game days later and the designer's note counts it
   U9  walls: a broken hive block remembered (a seal-door's two halves; never a device anchor, never the hive's own
       edit; 64 at most), mended unseen 2 gh after with a plate through place_blocks, never onto a person
-  U10 decline and dormancy: the decline flags; no units an hour after the crew was seen, or no captives and nothing at
-      work 3 game days -> dormant: every woman let go and freed first (in a device in and out of the world, in a pen),
-      the devices off, the hive dead, the beat does nothing more; a record that never had a crew never falls silent
+  U10 decline and dormancy: the decline flags; no units an hour after the crew was seen -> the hive fails: every woman
+      let go of what held her (a device in and out of the world, a pen - out of the world she steps out of its fallen
+      door -, a gallery stand through s.displays, a crown), devices off, no escape told and no alarm yet; out of the
+      world each walks out (her legs' time to before the gate) and is free there, in the world each is free once out
+      of its walls; silent (dead) only after the last; its crew back while it fails: it stirs; no captives and nothing
+      at work 3 game days -> silent at once; a record that never had a crew never falls silent
   U11 junk: junk records healed (the queue, the walls, NaN clocks and wear); a v1 hive is never touched; NaN and negative
       beats; the chores' specs for the chore index (WP-23) agree with the effects
   W1  a growth of a v1 kind into a growth slot in a loaded chunk: the record, its blocks and tile at once, the bud steps
@@ -36,7 +43,12 @@ and R6's chore rows; audit A5): the stand-ins (no world, < 5 s) and one small wo
   W3  regrowth in the world: the player breaks a device's anchor; unseen, the hive regrows it - the anchor back as a
       tracked write with a Wright's cause, the record new, its tile pushed
   W4  a wall the player broke is remembered and mended unseen with a Wright's cause
-  W5  a device breaking under a woman in the world: let go, a Keeper's order for her (prio 3); dormancy frees the rest
+  W5  a device breaking under a woman in the world: let go, a Keeper's order for her (prio 3)
+  W6  its crew dead with women in it in the world (a pen, a deck-3 device, a gallery stand), by day, the player before
+      its gate: it fails - every woman let go, every seal-door in the world fallen - the three (and most of the rest)
+      walk out on their own feet and are free out of its walls within W6_SECS, nobody dies; any still in it then is
+      kept by her own mind (grieving, hiding...), never by a door - a captive's walk out exists from where she is - and
+      it is still failing; set down before its gate she is free, and with the last it falls silent, its marker greyed
 
     python tests/test_hollow_growth.py [--unit | --world] [seed] [--keep]
 
@@ -263,9 +275,9 @@ def u1_wear():
         for off in (1.0, 3.0, 7.0):
             races.append((order, off, race(2 * GH, off, order), race(1.0, off, order)))
     bad = [r for r in races if not (r[2] == r[3] == (False, True))]
-    check(not bad, "U1 one clot-silk, two unseen repairs due seconds apart: the one due first is mended, in one beat of "
-          "2 gh and in 1 s beats alike - the materials go by the chores' order, not the slices' (%d cases, differing %s)" %
-          (len(races), bad[:2]))
+    check(not bad, "U1 one clot-silk, two unseen repairs due seconds apart: the one due first is mended, in one beat "
+          "of 2 gh and in 1 s beats alike - the materials go by the chores' order, not the slices' (%d cases, "
+          "differing %s)" % (len(races), bad[:2]))
     nf = sum(1 for v in a[0].values() if v[3] is not None)
     waiting = len(a[2])
     check(not diff and a[1] == b[1] == c[1] and nf >= 4 and waiting >= 2,
@@ -523,8 +535,8 @@ def u6_plan():
     run(H, hive, 4 * GH + DAY + 200.0, 50.0)
     looms = sum(1 for x in hive["grown"] if x.get("kind") == "loom")
     check(picks[0] == "loom" and queued.count("loom") == 1 and looms == G.CAP_GROW,
-          "U6 one loom grown and one queued: the next is no loom (plans %s, queued %s; %d looms grown a day on, cap %d)" %
-          (picks, queued, looms, G.CAP_GROW))
+          "U6 one loom grown and one queued: the next is no loom (plans %s, queued %s; %d looms grown a day on, "
+          "cap %d)" % (picks, queued, looms, G.CAP_GROW))
     # without a design: only kinds built, x1.5 plates and silk; with one: the design's cost and any growable kind
     c_own, c_des = G._cost(hive, False), G._cost(hive, True)
     check(c_own == {"bloom": 3, "plates": 9, "silk": 3, "core": 1} and
@@ -1132,7 +1144,8 @@ def w2_saved(X):
     kind = al["spec"]["kind"]
     bid = B.HOLLOW_DEVICE[kind]
     key = (wa[0] >> 4, wa[2] >> 4)
-    load_round(s, wa[0], wa[2], r=0)
+    above(X, wa)                                       # (the player over it while it loads: the ticks waiting for the
+    load_round(s, wa[0], wa[2], r=0)                   # stamper never drop it as too far from her - any world seed)
     for _ in range(400):
         if not H.stamper.queue:
             break
@@ -1257,26 +1270,206 @@ def w5_women(X):
           o[0]["why"] == "broken", "W5 %s broke under %s in the world: let go there, a Keeper's order for her (%s; in the "
           "world held %s, broken %s, held after %s)" % (dev["id"], nid, o[:1], inw, dev.get("broken"),
                                                         (n.d.get("ahold") if n is not None else None)))
-    # dormancy: the crew gone - every woman freed first
-    caps = list(H.captives_of(h))
+
+
+W6_SECS = 300.0                 # world seconds the women of a failing hive have to walk out of it (deck 3 to the gate:
+                                # ~2 minutes on their own feet)
+
+
+def w6_dormant(X):
+    """Its crew dies with women in it, in the world (one shut in a pen, one in a deck-3 device, one on a gallery stand,
+    the rest wherever they are): the hive fails - every woman let go, every seal-door in the world fallen - and they
+    walk out on their own feet (the captive mind's way to the gate); out of its walls each is free; whoever is still in
+    it after W6_SECS stays by her own mind with a way out open to her; it falls silent only after the last."""
+    s, H, h, w = X.s, X.H, X.h, X.s.world
+    mgr = s.npcs
+    from sentient.hollow import gallery as GAL
+    from sentient.hollow import route as ROUTE
+    held = [(d, nid) for d in sorted(h["devices"].values(), key=lambda d: d["id"])
+            for slot, nid in H.devices.occupants(d) if nid not in mgr.active]
+    pens = [p for p in h.get("pens") or () if p.get("cells") and p.get("door")]
+    stands = [tuple(int(v) for v in c) for c in h.get("stands") or ()]
+    if not check(len(held) >= 3 and pens and stands, "W6 women held out of the world (%d), pens (%d), stands (%d)" %
+                 (len(held), len(pens), len(stands))):
+        return
+    # by day, nothing of the night about (a night stalker in its courtyard frightens women - and kills them - where
+    # nothing of the hive does: the world's danger, not this section's; at night they curl up till morning): from
+    # 07:00-10:00 as it is, else the next 08:00 - the walk ends by 17:00
+    from sentient.sim import clock as CLK
+    if not 7.0 <= s.clock.hour < 10.0:
+        df = s.clock.day_float
+        eight = math.floor(df) + 1.0 / 3.0
+        s.clock.t = ((eight if eight >= df else eight + 1.0) - 0.25) * CLK.DAY_SECONDS
+    for c in list((getattr(getattr(s, "creatures", None), "items", None) or {}).values()):
+        if getattr(c, "transient", False) and getattr(c, "temper", None) in ("undead", "hostile"):
+            c.left = True                              # (gone off out of the world at its next step)
+    # A: shut in a pen, in the world
+    pen = pens[0]
+    dev_a, nid_a = held[0]
+    H.devices.release_record(nid_a, "transfer")
+    H.pen_put_record(h, pen, nid_a)
+    c0 = pen["cells"][0]
+    X.s.player.pos = [c0[0] + 6.5, float(c0[1]) + 0.1, c0[2] + 0.5]
+    load_round(s, c0[0], c0[2], r=2)
+    ticks(s, 5)
+    na = H.activate(nid_a)
+    # B: in a device on deck 3, in the world
+    dev_b, nid_b = next(((d, n) for d, n in held[1:] if int(d.get("deck", 1) or 1) == 3), held[1])
+    load_round(s, dev_b["a"][0], dev_b["a"][2], r=1)
+    nb = H.activate(nid_b)
+    # C: on a gallery stand, in the world (as a Keeper sets her there)
+    dev_c, nid_c = next((d, n) for d, n in held[2:] if n != nid_b)
+    load_round(s, stands[0][0], stands[0][2], r=1)
+    load_round(s, dev_c["a"][0], dev_c["a"][2], r=1)
+    nc = H.activate(nid_c)
+    ticks(s, 3)
+    placed = None
+    if nc is not None:
+        placed, _why = GAL.place(H, h, nc, stands[0], (H.units_of(h, "wright") or H.units_of(h))[0])
+    ticks(s, 3)
+    set_up = na is not None and nb is not None and nc is not None and placed is not None and \
+        bool(nc.d.get("display")) and H.pen_at(h, na.pos) is pen
+    # the player in the courtyard (every deck below out of her sight); the crew seen, then dead
+    X.s.player.pos = [h["x"] + 0.5, float(h["y"]) + 2.0, h["z"] + 0.5]
+    load_round(s, h["x"], h["z"], r=4)
+    ticks(s, 10)
+    beat(X, 30.0, 1)
+    women = list(H.captives_of(h))
     for u in list(h.get("units") or ()):
+        n = mgr.active.get(u)
+        if n is not None:
+            mgr._death(n, "test")
         if u in mgr.index:
             mgr.index[u]["alive"] = False
     X.ws.sent.clear()
+    said = []                                          # (the manager keeps only its last 60 log lines)
+    real_log = H.log
+    H.log = lambda text, hive=None, kind="hollow": (said.append(text), real_log(text, hive, kind))[1]
     beat(X, GH + 60.0, 3)
-    still = [c for c in caps if (mgr.index.get(c) or {}).get("taken")]
+    dec = h["eco"]["decline"]
+    door = B.bid("hollow_door")
+    cells = [c for c in G._door_cells(h) if (c[0] >> 4, c[2] >> 4) in w.chunks]
+    standing = [c for c in cells if w.get(*c) == door]
+    sap = [d["id"] for d in (h.get("a") or {}).get("doors") or ()]
+    slack = all(((h.get("doors") or {}).get(i) or {}).get("slack") for i in sap)
     in_dev = [d["id"] for d in h["devices"].values() if any(d.get("occ") or ())]
+    in_pen = [p["id"] for p in h["pens"] if p.get("occ")]
+    check(set_up and dec.get("failing") is not None and not h.get("dead") and len(women) >= 3,
+          "W6 its crew dead an hour, %d women in it (one in a pen, one in %s on deck %s, one on a stand - all three in "
+          "the world): it fails, not silent while they are in it" % (len(women), dev_b["id"], dev_b.get("deck")))
+    check(not in_dev and not in_pen and not nc.d.get("display") and cells and not standing and slack,
+          "W6 ... every woman let go (devices %s, pens %s, the stand %s) and every one of its seal-doors in the world "
+          "fallen (%d of %d door cells still standing), their states slack" %
+          (in_dev, in_pen, bool(nc.d.get("display")), len(standing), len(cells)))
+    # the player waits before its gate (whoever hails her walks out to her)
+    spot = G._out_spot(H, h)
+    X.s.player.pos = [spot[0], spot[1] + 0.1, spot[2]]
+    t0 = s.clock.t
+    freed, died = {}, {}
+
+    def watch():
+        # free: no longer the hive's (H.escaped took her off its captives); dead: and what of
+        for nid in women:
+            if nid in freed or nid in died:
+                continue
+            if not (mgr.index.get(nid) or {}).get("alive"):
+                o = mgr.active.get(nid)
+                died[nid] = (round(s.clock.t - t0), getattr(getattr(o, "body", None), "cause_of_death", None))
+            elif nid not in (h.get("captives") or ()):
+                freed[nid] = round(s.clock.t - t0)
+    while s.clock.t - t0 < W6_SECS and len(freed) + len(died) < len(women):
+        ticks(s, 20)
+        G.step(H, h, 1.0, s.clock.t)
+        watch()
+    abc = {k: freed.get(v) for k, v in (("pen", nid_a), ("deck 3", nid_b), ("stand", nid_c))}
+    why = {}
+    for nid in freed:
+        rec = mgr.active[nid].d if nid in mgr.active else mgr.load_record(nid) or {}
+        r = (rec.get("was_taken") or {}).get("why")
+        why[r] = why.get(r, 0) + 1
+    for nid, (t, cause) in sorted(died.items()):
+        b = getattr(mgr.active.get(nid), "body", None)
+        print("     W6 %s died %s s in: %s (%s)" % (nid, t, cause, {k: round(float(getattr(b, k, 0) or 0), 2) for k in (
+            "hunger", "thirst", "starve", "dehyd", "temp", "spo2", "blood_loss")} if b is not None else None), flush=True)
+    # the women still in it after W6_SECS: kept by their own minds (hiding, fleeing...), never by a door - the hive's
+    # router plans each of them a captive's walk (no key) from where she stands below to before its gate, the plain
+    # search one from its courtyard (no door to open on the way)
+    from sentient.ai import nav as NAV
+    late = {}
+    for nid in women:
+        if nid in freed or nid in died:
+            continue
+        o = mgr.active.get(nid)
+        sm = mgr.index.get(nid) or {}
+        pos = list(o.pos) if o is not None else sm.get("pos")
+        way = None
+        goal = [int(math.floor(v)) for v in spot]
+        try:
+            way = ROUTE.plan_route(H, h, pos, goal, dict(ROUTE.CAPTIVE, age=o.age if o is not None else 30)) or \
+                NAV.find_path(w, [int(math.floor(v)) for v in pos], goal, max_nodes=40000, near=2.0,
+                              can_open_doors=False)
+        except Exception:
+            traceback.print_exc()
+        cur = getattr(mgr.brains.get(nid), "current", None)
+        thr = getattr(cur, "threat", None) or (getattr(cur, "kw", None) or {}).get("threat")
+        late[nid] = (getattr(cur, "name", None), way is not None, [round(v) for v in pos] if pos else None,
+                     (mgr.name_of(thr) if thr in mgr.index else
+                      getattr(getattr(getattr(s, "creatures", None), "get", lambda _x: None)(thr), "species", thr))
+                     if thr is not None else None, (H.pen_at(h, pos) or {}).get("id") if pos else None)
+    # (free out of its walls - "dormant" - or, one already far off, by the beat's own 140 m - "escaped")
+    check(all(v is not None for v in abc.values()) and set(why) <= {"dormant", "escaped"} and why.get("dormant", 0) >= 3,
+          "W6 ... each walked out on her own feet and was free out of its walls - from the pen, from deck 3, from the "
+          "stand at %s s; %d of %d women free within %.0f s (%s)" % (abc, len(freed), len(women), W6_SECS, why))
+    check(not died, "W6 ... none of them died (%s)" % died)
+    check(len(freed) * 3 >= len(women) * 2 and all(v[1] for v in late.values()) and
+          (not late or (dec.get("failing") is not None and not h.get("dead"))),
+          "W6 ... the rest free to go: each still in it has a way out, a captive's walk to its gate with no door between "
+          "(%s: doing, a way out, at, from, in a pen) - and the hive is still failing while one is" % (late,))
+    check(not any(v[4] for v in late.values()),
+          "W6 ... none of them left standing in a pen whose door fell (an open pen is no pen: she runs for the gate) - %s"
+          % ([(k, v[4]) for k, v in late.items() if v[4]],))
+    # the last of them set down before its gate (as anyone carried out of it): the next beat frees her; with the last it
+    # falls silent
+    for nid in late:
+        o = mgr.active.get(nid)
+        if o is not None:
+            mgr.teleport_near(o, spot)
+        else:
+            sm = mgr.index.get(nid) or {}
+            sm["pos"], sm["pos_valid"] = list(spot), True
+    ticks(s, 2)
+    G.step(H, h, 1.0, s.clock.t)
+    watch()
+    if not h.get("dead"):
+        for nid in G._women(H, h):
+            sm = mgr.index.get(nid) or {}
+            print("     W6 still its own: %s (counted at first %s, in the world %s, taken %s, ax %s, at %s)" %
+                  (nid, nid in women, nid in mgr.active, sm.get("taken"), sm.get("ax"), sm.get("pos")), flush=True)
+        print("     W6 its log since: %s" % [x for x in said if "got away" not in x], flush=True)
+    del H.log
+    for nid in late:
+        if nid not in freed and nid not in died:
+            o = mgr.active.get(nid)
+            pos = list(o.pos) if o is not None else (mgr.index.get(nid) or {}).get("pos")
+            print("     W6 %s set down at %s (the spot %s): within its walls %s, a captive %s" %
+                  (nid, [round(v, 1) for v in pos or ()], [round(v, 1) for v in spot], G._within(H, h, pos),
+                   nid in (h.get("captives") or ())), flush=True)
     hl = [m for m in X.ws.of("hollow", "hives")]
     alive = [x.get("alive") for m in hl[-1:] for x in m.get("list") or () if x.get("id") == h["id"]]
-    check(h.get("dead") and not still and not in_dev and len(caps) > 0,
-          "W5 its crew gone: the hive fell silent, its %d women let go and freed first (still taken %d, devices held %d)" %
-          (len(caps), len(still), len(in_dev)))
-    check(alive == [False] and not any(d.get("on") for d in h["devices"].values()),
-          "W5 ... its devices off, its marker greyed on the map (alive %s)" % alive)
+    check(len(freed) + len(died) == len(women) and h.get("dead") and dec.get("dormant") and dec.get("failing") is None
+          and not any(d.get("on") for d in h["devices"].values()) and alive == [False],
+          "W6 ... with the last of them out of its walls (%d set down there) it fell silent - dead %s, its devices off, "
+          "its marker greyed (alive %s; %d hive lists sent)" % (len(late), h.get("dead"), alive, len(hl)))
+    got = sum(1 for x in said if "got away" in x)
+    first = next((i for i, x in enumerate(said) if "falters" in x), None)
+    check(got == len(freed) and first is not None and all("got away" not in x for x in said[:first]),
+          "W6 ... each got away once in its log (%d of %d), after the failing was told (line %s)" %
+          (got, len(freed), first))
 
 
 WORLD = (("W1 a growth in a loaded chunk", w1_loaded), ("W2 a growth in a saved chunk", w2_saved),
-         ("W3 regrowth", w3_regrow), ("W4 a wall", w4_wall), ("W5 women", w5_women))
+         ("W3 regrowth", w3_regrow), ("W4 a wall", w4_wall), ("W5 women", w5_women),
+         ("W6 dormancy in the world", w6_dormant))
 
 
 def world(seed, keep=False):
@@ -1325,7 +1518,8 @@ def world(seed, keep=False):
                 traceback.print_exc()
                 check(False, "%s: the checks ran to the end" % name)
         check(not errors.counts(), "no error in the game loop or growth (%s)" % (errors.counts(),))
-        check(time.time() - t0 < 60.0, "the world sections in %.0f s" % (time.time() - t0))
+        check(time.time() - t0 < 240.0, "the world sections in %.0f s (< 240 s: W6 walks the women out for real)" %
+              (time.time() - t0))
     finally:
         try:
             if app is not None:
