@@ -1011,14 +1011,15 @@ def sec_journey():
 
 
 class Interact:
-    """The game's interact as the mirror sees it: the open container's message sent to a client (recorded)."""
+    """The game's interact as the mirror sees it: the open container's message sent to a connection (its id recorded);
+    one connection that joined the game (app.clients: {"id", "player", ...} as app.connect makes them)."""
     def __init__(self, H):
         self.sent = []
         H.s.interact = self
-        H.s.app.clients = ["conn"]
+        H.s.app.clients = [{"id": 1, "player": "p", "joined": 1.0}]
 
     def _send_container(self, conn):
-        self.sent.append(conn)
+        self.sent.append(conn["id"])
 
 
 def take_all(t, key=None):
@@ -1087,7 +1088,7 @@ def sec_stale():
     t1b = tile_of(H, v[1])
     got = take_all(t1b, "lumen_cell")
     tick(H)
-    check(shown == 32 and t1b is not t1 and got == 0 and ia.sent == ["conn"] and near(ECO.lumen_total(hive), before)
+    check(shown == 32 and t1b is not t1 and got == 0 and ia.sent == [1] and near(ECO.lumen_total(hive), before)
           and not eco["stats"].get("looted_short"),
           "care draws the battery under its reserve while chest 1 is open: at the next tick the open chest shows no "
           "cell and its window is sent again - nothing of the reserve can be taken")
@@ -1108,7 +1109,7 @@ def sec_stale():
     t1b = tile_of(H, v[1])
     got = take_all(t1b, "chitin_plate")
     tick(H)
-    check(shown == 10 and got == 1 and near(ECO.stock_of(hive, "plates"), 0.0) and ia.sent == ["conn"]
+    check(shown == 10 and got == 1 and near(ECO.stock_of(hive, "plates"), 0.0) and ia.sent == [1]
           and near(eco["stats"]["looted"].get("plates", 0.0), 1.0) and not eco["stats"].get("looted_short"),
           "chest 1 open with 10 plates, the hive uses 9: at the next tick the open chest shows the 1 left (its window "
           "sent again); the player takes it - debited 1, nothing made from nothing")
@@ -1239,6 +1240,27 @@ def sec_stale():
     stones = sum(int(s["n"]) for s in tile_of(H, v[0])["inv"] if s and s["k"].startswith("gem_") and not s.get("geode"))
     check(stones == 0 and L.take(hive, "gems", 2, "core") == 0 and near(ECO.stock_of(hive, "gems"), 5.0),
           "a care debt on the gems: chest 0 shows no stone and take(gems) gives none")
+    # the open chest's window goes to the connection that holds it (the re-verifier's finding C): never to a socket
+    # that did not join (the menu); only to the opener once p.open names it (interact's hand-off)
+    H, hive = rig()
+    eco = hive["eco"]
+    ia = Interact(H)
+    H.s.app.clients = [{"id": 1, "player": "p"}, {"id": 2, "player": "p"}, {"id": 3, "player": None}]
+    eco["stock"]["plates"] = 10.0
+    hall(H, hive)
+    H.s.tick_n = 10000
+    H.logi.step(0.05)
+    H.s.player.open = {"kind": "container", "pos": list(v[1])}
+    tick(H)
+    ECO.draw(hive, "plates", 9.0)
+    tick(H)
+    joined = list(ia.sent)
+    H.s.player.open = {"kind": "container", "pos": list(v[1]), "conn": 2}
+    ECO.draw(hive, "plates", 1.0)
+    tick(H)
+    check(joined == [1, 2] and ia.sent[len(joined):] == [2],
+          "the open chest written over: its window goes to the joined tabs, never to the menu's socket (%s); once "
+          "p.open names the opener, to it alone (%s)" % (joined, ia.sent[len(joined):]))
 
 
 @guarded

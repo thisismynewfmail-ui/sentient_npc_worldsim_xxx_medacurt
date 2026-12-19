@@ -1670,13 +1670,22 @@ class Logistics:
         return missing
 
     def _show_open(self):
-        """The chest the player holds open was written (it offered what the hive no longer holds): the player's
-        window is sent what it holds now - the game's own container message (interact), as after every item moved."""
+        """The chest the player holds open was written over (it offered more than a non-care hand may take): the
+        player's window is sent what it holds now - the game's own container message (interact), as after every item
+        moved - to the connection that holds it: the one p.open names (p.open["conn"], the connection's id - interact
+        recording the opener there is a hand-off), else every connection that joined the game, never a socket that
+        did not (a menu tab: no window of its own to refresh)."""
         ia = getattr(self.s, "interact", None)
         send = getattr(ia, "_send_container", None)
         if send is None:
             return
+        op = getattr(self.s.player, "open", None)
+        want = op.get("conn") if isinstance(op, dict) else None
         for c in list(getattr(self.s.app, "clients", None) or ()):
+            if not isinstance(c, dict) or c.get("player") is None:
+                continue                            # (never joined: the menu)
+            if want is not None and c.get("id") != want:
+                continue                            # (another tab: it did not open this chest)
             try:
                 send(c)
             except Exception:
