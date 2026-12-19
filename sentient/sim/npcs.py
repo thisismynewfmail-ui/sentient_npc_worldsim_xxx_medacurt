@@ -40,6 +40,7 @@ from ..ai import display_lines as DL
 from ..ai import trauma as TR                # lasting harm from a Display Stand's field: kindness eases it
 from ..hollow import hooks as HOLLOW         # the Hollow (sentient/hollow/): its people and its captives
 from ..hollow import ADULT                   # (its minors' rules: audit C1)
+from ..hollow import route as HROUTE         # (where a hive and its pad lie: no one under 18 there, no one born there)
 COLLAR_KEYS = ("npc_collar", "hollow_tether")   # the NPC Collar, and the Hollow's Tow Tether in the player's hand (works alike)
 from . import background as BG
 from ..persist import writer
@@ -1095,6 +1096,8 @@ class NPCManager:
             self._populate_step()
         while self.birth_q:
             ev = self.birth_q.pop(0)
+            if self._birth_held(ev):
+                continue                        # (her mother stands in one of the Hollow's hives or its pad: it waits)
             self._birth(ev)
 
     def _install_hooks(self):
@@ -1224,8 +1227,10 @@ class NPCManager:
             ctx_flags = self._need_ctx(n)
             n.mind.tick_needs(5 * self.s.clock.scale / 50.0, ctx_flags)
             n.mind.intents.tick(now, 5 * self.s.clock.scale / 50.0)
-            if n.body.pregnant and now >= n.body.pregnant.get("due", 1e18):
-                self.birth_q.append({"mother": n.id, "father": n.body.pregnant.get("father"), "t": now})
+            if n.body.pregnant and now >= n.body.pregnant.get("due", 1e18) and not self.birth_waits(n):
+                # (due, and she stands clear of every hive of the Hollow and its pad: else it waits on her, as it is)
+                self.birth_q.append({"mother": n.id, "father": n.body.pregnant.get("father"), "t": now,
+                                     "preg": dict(n.body.pregnant)})
                 n.body.pregnant = None
         if n.body.unconscious:
             n.anim = "unconscious"
@@ -5551,8 +5556,58 @@ class NPCManager:
             m = self.active[mrec["id"]]
             self.activate(nid)
             c = self.active.get(nid)
-            if c:
-                c.pos = list(m.pos)
+            if c and self.clear_of_hives(m.pos):
+                c.pos = list(m.pos)             # (beside her mother - never at a place in one of the Hollow's hives or
+                #                                  its pad: there she stays where activate put her, which keeps anyone
+                #                                  under 18 out of one - audit C1)
+
+    # ------------------------------------------------------------------ no one born in the Hollow
+    def hive_or_pad(self, pos):
+        """The living hive of the Hollow whose compound, halls or pad (route.MINOR_PAD round them) hold pos, or None - a
+        circle per hive first (HollowManager.minor_zones, the test _minors_out makes), so a place far from every hive
+        costs a comparison a hive."""
+        H = getattr(self.s, "hollow", None)
+        if H is None or not getattr(H, "hives", None) or pos is None:
+            return None
+        x, z = float(pos[0]), float(pos[2])
+        for (_hid, zx, zz, zr) in H.minor_zones():
+            if (x - zx) * (x - zx) + (z - zz) * (z - zz) <= zr * zr:
+                return HROUTE.minor_hive(H, pos)
+        return None
+
+    def clear_of_hives(self, pos):
+        """Is pos clear of every hive of the Hollow and its pad?  In doubt: no."""
+        try:
+            return self.hive_or_pad(pos) is None
+        except Exception:
+            errors.report("a place kept clear of the Hollow")
+            return False
+
+    def birth_waits(self, n):
+        """Decisions (no pregnancy and no birth anywhere in the Hollow): no one is born in one of its hives or its pad - a
+        due pregnancy waits while its mother stands in a hive or within route.MINOR_PAD round it (anyone, captive or
+        not: one held in a device never comes due there at all, devices.update_held) and comes once she is clear, at the
+        next look at it (every 5 s, _update_npc)."""
+        return not self.clear_of_hives(n.pos)
+
+    def _birth_held(self, ev):
+        """A birth queued for a mother in the world who stands in one of the Hollow's hives or its pad - one due on the
+        road and come at a journey's end before a hive's gate (sim/travel.py), one of her background life's for a woman
+        come into the world since, a step into the pad in the very tick - waits as a due pregnancy does (birth_waits):
+        her pregnancy goes back on her as it was, due, and comes once she is clear.  True when it was held."""
+        m = self.active.get(ev.get("mother"))
+        if m is None or not m.alive or not self.birth_waits(m):
+            return False
+        if not m.body.pregnant:
+            bp = ev.get("preg")
+            if not isinstance(bp, dict):
+                due = float(ev.get("t", self.s.clock.t))
+                bp = {"father": ev.get("father"), "t0": due - self.s.clock.months_to_seconds(9), "due": due}
+            m.body.pregnant = dict(bp)
+        sm = self.index.get(m.id)
+        if sm is not None:
+            sm["preg"] = m.body.pregnant
+        return True
 
     # ================================================================== background simulation
     BG_SPAN = 2400.0          # game seconds one background job covers at most (background.simulate_town's limit)
