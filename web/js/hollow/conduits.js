@@ -1062,7 +1062,7 @@ export class Conduits {
     this._tq = this.m.vein && this.m.vein.uniforms && this.m.vein.uniforms.uTq ? this.m.vein.uniforms.uTq.value : null;
     this._tq0 = this._tq ? this._tq.map((v) => v.z) : null;
     this._activity = [0, 0, 0, 0]; this._actT = 0;
-    this._camL = [0.3, 0.6]; this._camLT = 0; this._capLL = new THREE.Vector3(0.3, 0.6, 1); this._dt = 0; this._now = 0; this._clkT = NaN; this._clkAt = NaN; this._clk0 = 0;   // (the world's light at the camera, read 4 times a second)
+    this._camL = [0.3, 0.6]; this._camLT = 0; this._capLL = new THREE.Vector3(0.3, 0.6, 1); this._capN = new Int32Array(4); this._dt = 0; this._now = 0; this._clkT = NaN; this._clkAt = NaN; this._clk0 = 0;   // (the world's light at the camera, read 4 times a second)
     this._live1 = new Set();           // (the walkers seen this frame: kept, cleared each frame)
     this._mats = {};                   // its own matte materials (matte(name)), disposed with it
     try { budShape(); } catch (e) { this._fail('bud shape', e); }   // (the buds' shape, once a page: made here, not in a frame)
@@ -1450,8 +1450,9 @@ export class Conduits {
   _caps() {
     if (!this.caps.length && !this.capMesh) return;
     if (!this.capMesh) this._capMake();
-    const M = this.capMesh, D = this.hub && this.hub.decks;
+    const M = this.capMesh, D = this.hub && this.hub.decks, nb = this._capN;
     let n = 0;
+    nb.fill(0);
     for (let i = this.caps.length - 1; i >= 0; i--) {
       const c = this.caps[i], el = this.time - c.t0;
       // arrived: her trip is over (she steps out at the station); the car gone a moment later (a reroute may still come)
@@ -1474,13 +1475,18 @@ export class Conduits {
       composeInto(M.car.instanceMatrix.array, n * 16, _v0, _q, _s);
       // the swell: the tube's own ribbed cartilage round the car as it passes - out to clear the car where the tube is
       // narrower than it (CAR_FIT), a little past the tube where it is not (the passage seen) - its rings working slowly
+      // drawn with the tube it swells out of - the swell of the car's deck, lit by that deck's light and power as the deck's
+      // own tubes are (not by the camera's: a tube on a deck seen from another one keeps its deck's light)
       const R = c.path.rad ? c.path.rad[c.i] : TRACH_MIN, sw = Math.max(R * 1.1, CAR_FIT) * (1.01 + 0.01 * Math.sin(this.time * 4 + s * 0.8));
+      const dd = d < 0 ? 0 : d, B = M.bands[dd], lit = c.net.litDv[dd];
+      B.userData.dv.uLL = lit ? lit.uLL : this._capLL;
       _s.x = sw; _s.y = sw; _s.z = 1;
-      composeInto(M.band.instanceMatrix.array, n * 16, _v0, _q, _s);
+      composeInto(B.instanceMatrix.array, nb[dd] * 16, _v0, _q, _s);
+      nb[dd]++;
       n++;
     }
-    M.car.count = n; M.band.count = n;
-    M.car.instanceMatrix.needsUpdate = true; M.band.instanceMatrix.needsUpdate = true;
+    M.car.count = n; M.car.instanceMatrix.needsUpdate = true;
+    for (let k = 0; k < 4; k++) { const B = M.bands[k]; B.count = nb[k]; if (nb[k]) B.instanceMatrix.needsUpdate = true; }
     // (lit as the hall at the camera is: the light read there, moved 0.02 a frame)
     const LL = this._capLL;
     LL.x += Math.max(-0.02, Math.min(0.02, this._camL[0] - LL.x)); LL.y += Math.max(-0.02, Math.min(0.02, this._camL[1] - LL.y));
@@ -1502,10 +1508,13 @@ export class Conduits {
     const band = fixAttr(latheX(prof, { seg: 22, q: 1 }).rotateX(Math.PI / 2));
     // the car (amber chitin, unlit) inside the tube; round it the tube's own cartilage swelling, matte, lit only as the hall
     // is (never from inside: no glow on either)
+    // (one swell draw a deck - the surface and the three decks - each lit as its deck's tubes are; they share the ring's
+    // geometry and the matte material)
     const amber = { uLL: this._capLL, uGlowC: rawCol(1, 0.62, 0.2), uGlowI: 0, uFloorY: -1e4 };
-    const swell = { uLL: this._capLL, uGlowC: rawCol(0.5, 0.6, 0.55), uGlowI: 0, uFloorY: -1e4 };
-    this.capMesh = { car: this.inst(shell, S.chitin, amber, CAPS, this.group, false), band: this.inst(band, this.matte('swell'), swell, CAPS, this.group, false) };
-    this.capMesh.car.count = 0; this.capMesh.band.count = 0;
+    const bands = [0, 1, 2, 3].map(() => this.inst(band, this.matte('swell'), { uLL: this._capLL, uGlowC: rawCol(0.5, 0.6, 0.55), uGlowI: 0, uFloorY: -1e4 }, CAPS, this.group, false));
+    this.capMesh = { car: this.inst(shell, S.chitin, amber, CAPS, this.group, false), bands };
+    this.capMesh.car.count = 0;
+    for (const B of bands) B.count = 0;
   }
   // whether a woman rides a capsule now (entities.js hides her own model meanwhile)
   riding(nid) { return nid !== undefined && nid !== null && this.inTransit.has(String(nid)); }
@@ -1600,7 +1609,7 @@ export class Conduits {
     for (const net of this.nets.values()) net.dispose();
     this.nets.clear();
     if (this.walkCrowd) this.walkCrowd.dispose();
-    if (this.capMesh) { this.capMesh.car.geometry.dispose(); this.capMesh.band.geometry.dispose(); }
+    if (this.capMesh) { this.capMesh.car.geometry.dispose(); this.capMesh.bands[0].geometry.dispose(); }
     for (const k in this._mats) this._mats[k].dispose();
     this._mats = {};
     if (this.group.parent) this.group.parent.remove(this.group);

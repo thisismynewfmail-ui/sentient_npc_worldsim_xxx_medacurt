@@ -313,11 +313,15 @@ out.conduits = G(() => {
     if (C.capMesh) {
       const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), p4 = new THREE.Vector3(), s4 = new THREE.Vector3();
       C.capMesh.car.getMatrixAt(0, m4); m4.decompose(p4, q4, s4); const carS = [s4.x, s4.y, s4.z].map((v) => +v.toFixed(4));
-      C.capMesh.band.getMatrixAt(0, m4); m4.decompose(p4, q4, s4); const bandS = +s4.x.toFixed(3);
-      const bg = C.capMesh.band.geometry; bg.computeBoundingBox();
+      // (the swell drawn on the deck of the tube it rides: one swell draw a deck, each lit as that deck's tubes are)
+      const BS = C.capMesh.bands || [C.capMesh.band], SW = BS.find((b) => b.count > 0) || BS[0];
+      SW.getMatrixAt(0, m4); m4.decompose(p4, q4, s4); const bandS = +s4.x.toFixed(3);
+      const bg = SW.geometry; bg.computeBoundingBox();
       let endR = 0; const bp = bg.attributes.position; for (let i = 0; i < bp.count; i++) if (Math.abs(bp.getZ(i)) > 1.5) endR = Math.max(endR, Math.hypot(bp.getX(i), bp.getY(i)));
+      const cv = new THREE.Vector3(); CD.capPos(cap, C.time, cv); const cd = Math.max(0, DK.deckAtY(net.P, cv.y)), cl = net.litDv[cd];
       r.car = { scale: carS, dims: C.carDims.map((v) => +v.toFixed(2)), band: bandS, rHere: +cap.path.rad[cap.i].toFixed(2), bandLen: +(bg.boundingBox.max.z - bg.boundingBox.min.z).toFixed(2),
-        endR: +endR.toFixed(3), glow: [C.capMesh.car.userData.dv.uGlowI, C.capMesh.band.userData.dv.uGlowI], bandMat: C.capMesh.band.material.name };
+        endR: +endR.toFixed(3), glow: [C.capMesh.car.userData.dv.uGlowI, SW.userData.dv.uGlowI], bandMat: SW.material.name,
+        light: { deck: cd, swellDeck: BS.indexOf(SW), tubes: !!cl && SW.userData.dv.uLL === cl.uLL } };
     }
     // a reroute (from null) at half way: on from where it is now
     const here = new THREE.Vector3(); CD.capPos(cap, C.time, here);
@@ -791,6 +795,9 @@ def judge(res):
               "the car in transit at its one size (2.3 m, as docked), the tube's cartilage swelling past it (%s)" % car)
         check(car.get("bandLen", 0) >= 2.6 and car.get("endR", 1) * 0.98 < 0.7 and car.get("glow") == [0, 0] and car.get("bandMat") == "hollow-matte-swell",
               "the swell long enough to clear the car, its ends inside the tube, matte, nothing on it or the car lit (%s)" % car)
+        lt = car.get("light") or {}
+        check(lt.get("tubes") is True and lt.get("swellDeck") == lt.get("deck"),
+              "the swell lit as the tube it swells out of: its deck's light and power, not the camera's (%s)" % lt)
         check(k.get("reroute", {}).get("jump", 9) < 0.05 and k["reroute"]["dur"] == 8, "a reroute moves it on from where it is (%s)" % k.get("reroute"))
         check(k["riding"] and not k.get("ridingAfter", True), "a captive riding is hidden while it rides, shown again after (%s, %s)" % (k["riding"], k.get("ridingAfter")))
         check(k["clamp"] == [4, 25], "a trip's length clamped to 4..25 s (%s)" % k["clamp"])
