@@ -1312,6 +1312,137 @@ def sec_reserve_rise():
 
 
 @guarded
+def sec_owed():
+    """The one tick a draw can race a take (the re-verifier's finding B): a chest written in a tick's logistics step,
+    the hive's beat drawing after it, the next tick's messages opening the chest, taking everything and shutting it.
+    The take is debited at once only from what a non-care hand may take; what it outran is owed and paid out of the
+    stock's free goods as they come - no chest offers that stock meanwhile, take() and stock_items count without it.
+    Nothing is made from nothing, however often a scripted client races; with Logistics.after_beat right after the
+    beat (WP-30's call) the race never happens."""
+    def setup():
+        H, hive = rig()
+        hive["eco"]["stock"]["plates"] = 10.0
+        Interact(H)
+        hall(H, hive)
+        H.s.tick_n = 10000
+        H.logi.step(0.05)                                  # (the pass: chest 1 offers the 10 plates)
+        return H, hive, hive["eco"], [tuple(c) for c in hive["a"]["vaults"]]
+
+    def batch(H, v):                                      # (one tick's messages: open, take every plate, shut)
+        H.s.player.open = {"kind": "container", "pos": list(v[1])}
+        got = take_all(tile_of(H, v[1]), "chitin_plate")
+        H.s.player.open = None
+        return got
+    H, hive, eco, v = setup()
+    shown = inv_count(tile_of(H, v[1]), "chitin_plate")
+    ECO.draw(hive, "plates", 9.0)                         # (the hive's beat, after the tick's logistics step)
+    got = batch(H, v)
+    with Alarms():
+        tick(H)
+    lg, st = lg_of(hive), eco["stats"]
+    owed1 = dict(lg["owed"])
+    check(shown == 10 and got == 10 and near(ECO.stock_of(hive, "plates"), 0.0) and owed1 == {"plates": 9.0}
+          and near(st["looted"]["plates"], 10.0) and near(st["looted_short"]["plates"], 9.0)
+          and inv_count(tile_of(H, v[1]), "chitin_plate") == 0,
+          "the race: chest 1 written with 10 plates, the beat draws 9 after the step, the next tick's messages take "
+          "all 10 - 1 debited at once, the 9 it outran owed (%s), nothing offered" % owed1)
+    ECO.put(hive, "plates", 4.0)
+    early = (L.take(hive, "plates", 4, "use"), L.stock_items(hive, "plates"), L.stock_items(hive, "chitin_plate"))
+    H.logi.beat(hive, H.now() + 1.0)
+    mid = (dict(lg["owed"]), ECO.stock_of(hive, "plates"))
+    ECO.put(hive, "plates", 12.0)
+    H.logi.beat(hive, H.now() + 2.0)
+    H.s.tick_n += 100
+    H.logi.step(0.05)
+    check(early == (0, 0, 0) and mid == ({"plates": 5.0}, 0.0) and lg["owed"] == {}
+          and near(ECO.stock_of(hive, "plates"), 7.0) and near(st["looted_paid"]["plates"], 9.0)
+          and inv_count(tile_of(H, v[1]), "chitin_plate") == 7,
+          "what is owed comes first: 4 plates made - nobody can take them (take 0, stock_items 0) and the beat pays "
+          "them (5 still owed); 12 more - the 5 paid, chest 1 offers the 7 left: 10 + 16 made - 9 used - 10 taken = 7")
+    # the hand-off's tick order: Logistics.after_beat right after the beat writes the chest over before the next take
+    H, hive, eco, v = setup()
+    ECO.draw(hive, "plates", 9.0)
+    ran = H.logi.after_beat(hive)
+    got = batch(H, v)
+    with Alarms():
+        tick(H)
+        H.s.tick_n += 100                                  # (a chest never held open at a tick: booked at the pass)
+        H.logi.step(0.05)
+    check(ran is True and got == 1 and near(ECO.stock_of(hive, "plates"), 0.0) and lg_of(hive)["owed"] == {}
+          and not eco["stats"].get("looted_short") and near(eco["stats"]["looted"]["plates"], 1.0),
+          "with after_beat right after the beat (WP-30's call) chest 1 offers the 1 plate left before the next "
+          "tick's messages: 1 taken, 1 debited, nothing owed")
+
+    # a scripted client opening, taking all and shutting every tick, the beat's draws on the pass ticks
+    def scripted(after):
+        H, hive = rig()
+        eco = hive["eco"]
+        Interact(H)
+        v = [tuple(c) for c in hive["a"]["vaults"]]
+        eco["stock"]["plates"] = 20.0
+        hall(H, hive)
+        H.s.tick_n = 10000
+        taken, peak = 0, 0.0
+        with Alarms():
+            for i in range(1000):
+                H.s.tick_n += 1
+                taken += batch(H, v)
+                H.logi.step(0.05)
+                if i % 20 == 0:
+                    ECO.draw(hive, "plates", 3.0)          # (consumption above production)
+                    if after:
+                        H.logi.after_beat(hive)
+                if i % 7 == 3:
+                    ECO.put(hive, "plates", 20.0 / 7.0)
+                peak = max(peak, _fin_owed(hive))
+            for i in range(300):                           # (the client stops; production goes on)
+                H.s.tick_n += 1
+                H.logi.step(0.05)
+                if i % 7 == 3:
+                    ECO.put(hive, "plates", 20.0 / 7.0)
+        st = eco["stats"]
+        g = lambda k: st.get(k, {}).get("plates", 0.0)    # noqa: E731
+        return taken, g("looted"), g("looted_short"), g("looted_paid"), _fin_owed(hive), peak
+    a, b = scripted(False), scripted(True)
+    check(a[2] > 0 and near(a[0], a[1]) and near(a[2], a[3]) and a[4] == 0.0 and a[5] <= 32
+          and near(b[0], b[1]) and b[2] == 0.0,
+          "a scripted client racing every pass for 50 s: %d plates taken, every one booked; %.1f outran a draw - "
+          "all paid back (%.1f), none still owed, never more than %.0f owed at once - nothing made from nothing; with "
+          "after_beat: %d taken, none outran" % (a[0], a[2], a[3], a[5], b[0]))
+    # D3 under what is owed: lumen owed is paid only above the care reserve
+    H, hive = rig()
+    eco = hive["eco"]
+    v = [tuple(c) for c in hive["a"]["vaults"]]
+    HS.fill(H, hive, 6, kinds=("berth", "cradle"))
+    res = ECO.care_reserve(hive)
+    hive["lumen"], eco["power"]["lumen_f"] = int(math.floor(res)) + 40, 0.0
+    hall(H, hive)
+    H.logi.mirror(hive)
+    H.s.player.open = {"kind": "container", "pos": list(v[1])}
+    ECO.draw(hive, "lumen", ECO.lumen_total(hive) - (res - 0.5), care=True)
+    got = take_all(tile_of(H, v[1]), "lumen_cell")
+    with Alarms():
+        H.logi.mirror(hive)
+    o1, b1 = dict(lg_of(hive)["owed"]), ECO.lumen_total(hive)
+    ECO.put(hive, "lumen", 20.0)
+    H.logi.beat(hive, H.now() + 1.0)
+    o2, b2 = dict(lg_of(hive)["owed"]), ECO.lumen_total(hive)
+    ECO.put(hive, "lumen", 20.0)
+    H.logi.beat(hive, H.now() + 2.0)
+    b3 = ECO.lumen_total(hive)
+    check(got == 32 and o1 == {"lumen": 32.0} and near(b1, res - 0.5) and near(b2, res) and near(o2["lumen"], 12.5)
+          and near(b3, res + 7.5) and lg_of(hive)["owed"] == {} and "lumen" not in eco["debt"],
+          "D3 with lumen owed: 32 cells taken in the tick care drew the battery under its reserve - all owed, the "
+          "battery stays %.2f; 20 cells charged: the %.2f above the reserve paid, the battery back at the reserve "
+          "(%.2f still owed); 20 more: the rest paid, the battery %.2f = the reserve + 7.5"
+          % (b1, b1 + 20.0 - b2, o2.get("lumen", 0.0), b3))
+
+
+def _fin_owed(hive):
+    return float(L._st(hive)["owed"].get("plates", 0.0))
+
+
+@guarded
 def sec_post():
     """One goods capsule in the tube at a time (the verifier's burst finding): a backlog at deck 2's gullet leaves a
     capsule a ride - one fx a capsule - and out of sight the closed form sends one a ride too."""
@@ -1445,6 +1576,10 @@ def sec_junk():
           and lg["gems_q"] == {"gem_topaz": 2} and lg["sorted"] == 0 and isinstance(blob, str),
           "a junk save (NaN, Infinity, wrong types) is made sane: the good capsule unloads, nothing raises, the state "
           "saves as plain JSON")
+    hive["eco"]["logi"] = {"owed": {"plates": float("nan"), "nope": 3, "silk": -2, "gems": 2.0, "salt": 1e300,
+                                    "resin": "x"}}
+    check(lg_of(hive)["owed"] == {"gems": 2.0, "salt": L.UNITS_MAX},
+          "a junk save's owed goods: only stocks, finite, positive, at most %g (%s)" % (L.UNITS_MAX, lg_of(hive)["owed"]))
     hive["eco"]["logi"] = {"gullet": [{}, {"n": {"plates": 1e12}, "q": [{"k": "rope", "n": 1e15}]}, {}], "t": H.now()}
     t0 = time.time()
     r = H.logi.beat(hive, H.now() + 1.0)
@@ -1578,7 +1713,7 @@ def main():
     from sentient.core import errors
     nerr = len(errors._seen)
     for sec in (sec_v1, sec_trays, sec_belts, sec_gullets, sec_capsules, sec_mirror, sec_stale, sec_reserve_rise,
-                sec_hoard, sec_api, sec_v2_paths, sec_post, sec_sweeps, sec_journey, sec_junk_hoard, sec_junk,
+                sec_owed, sec_hoard, sec_api, sec_v2_paths, sec_post, sec_sweeps, sec_journey, sec_junk_hoard, sec_junk,
                 sec_junk_tile):
         sec()
     check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
