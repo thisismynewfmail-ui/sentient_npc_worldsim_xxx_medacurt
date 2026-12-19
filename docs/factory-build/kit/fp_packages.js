@@ -5,6 +5,8 @@ export const meta = {
     { title: 'Build', detail: 'one builder per package in its worktree' },
     { title: 'Verify', detail: 'one adversarial verifier per package, never its builder' },
     { title: 'Repair', detail: 'only for packages with findings' },
+    { title: 'Re-verify', detail: 'a second, independent verifier checks every finding is fixed at the root and the repair broke nothing' },
+    { title: 'Repair 2', detail: 'only when the re-verifier still finds something' },
   ],
 }
 
@@ -23,7 +25,7 @@ function rules(p) {
 ## Who you are and where you work
 Package: ${p.title} (plan.md: find its section with grep -n "^### ${p.title.split(' ')[0]}" ${PLAN} or the heading text "${p.title}").
 Worktree: ${wt(p)} on branch ${br(p)} (created from ${BASE} at ${p.base_sha || 'its tip'}). Work ONLY there. The main checkout ${REPO} and every other worktree are other people's: read-only for you. Never push. Never rebase or edit another branch.
-${p.resume ? '\n## RESUME (binding)\nA previous builder of this package was cut off by a usage limit part-way through. Its work is committed on ' + br(p) + ': ' + p.resume + '. Start by reading those commits (git log ' + BASE + '..HEAD; git show) and ' + F + '/runs/' + p.id + '/ (its notes and logs). Review that work critically - keep what is right, fix what is wrong, finish everything that is missing - do not start over and do not duplicate it.\n' : ''}${p.extra ? '\n## Coordinator notes for this package (binding)\n' + p.extra + '\n' : ''}
+${p.resume ? '\n## RESUME (binding)\nA previous agent of this package (its builder, verifier or repairer) was stopped part-way through - by a usage limit, a container restart or the owner pausing the build. Its work is committed on ' + br(p) + ': ' + p.resume + '. Start by reading those commits (git log ' + BASE + '..HEAD; git show) and ' + F + '/runs/' + p.id + '/ (its notes, reports and logs). Review that work critically - keep what is right, fix what is wrong, finish everything that is missing - do not start over and do not duplicate it.\n' : ''}${p.extra ? '\n## Coordinator notes for this package (binding)\n' + p.extra + '\n' : ''}
 ## Read first (in this order)
 1. ${PLAN}: your package's section; sections 0, 0.1-0.4, 4 and 5 (ground rules, roles, per-kind file layout, the live flag, verification, running constraints); section 9 (the audit findings mapped to your package); Appendix A if you touch a hot file; Appendix C (hrun, owncheck).
 2. ${F}/design/decisions.md (binding: the content boundaries override everything, including the plan).
@@ -95,12 +97,43 @@ ${JSON.stringify(v || {}, null, 1)}
 Before you return, also write your structured report as JSON (exactly the object you return) to ${F}/runs/${p.id}/repair_report.json.
 Return the structured report (commits are your new ones; in notes: each finding and what you did).`, { label: 'repair ' + p.id, phase: 'Repair', schema: REPORT })
 
+const reverify = (p, b, v, r) => agent(`You are the SECOND adversarial verifier of one work package of the Hollow factory: the package was built, verified (the verdict below, with findings) and repaired (the repair report below). You are neither its builder, its first verifier nor its repairer. Your job: establish, with evidence, whether EVERY finding is now fixed at the root - not papered over, not fixed only in a test, not moved elsewhere - and whether the repair itself broke anything, weakened a content boundary, left its file list, or made a test weaker. Do not fix anything.
+${rules(p).replace(/Worktree: [^\n]*\n/, `Your own worktree: create a fresh detached one: git -C ${REPO} worktree add --detach ${REPO}/.claude/worktrees/rv-${p.id} ${br(p)} (remove it when done: git -C ${REPO} worktree remove --force ${REPO}/.claude/worktrees/rv-${p.id}). The package's branch is ${br(p)}; never commit to it.\n`)}
+## The first verifier's verdict
+${JSON.stringify(v || {}, null, 1)}
+## The repair report
+${JSON.stringify(r || {}, null, 1)}
+## How to re-verify
+- For each finding: re-run the first verifier's probe (they are under ${F}/runs/${p.id}/verify/) and the repairer's proof on the branch head; then attack the fix from another side the repairer did not test (another input, size, height, facing, timing, save/restore, tier, a mutation of the guard). A finding the repairer declined must be judged on its merits.
+- Read every repair commit in full (the commits the repair report lists; git show). Signatures (git cat-file -p <sha> | grep -c '^gpgsig'), attribution lines, owncheck against ${F}/runs/${p.id}/allow.txt.
+- Re-run the package's acceptance suites through hrun (as ${p.id}-rv); a failing suite also on the base (${BASE}) to tell a regression from a pre-existing failure; an intermittent failure: run it at least three times and find the condition that fails.
+- Content boundaries (decisions.md) as for any verifier.
+Write ${F}/runs/${p.id}/reverdict.md and, before you return, the structured verdict as JSON (exactly the object you return) to ${F}/runs/${p.id}/reverdict.json. PASS only if every finding is fixed and nothing new is wrong; otherwise FAIL with findings (bug / boundary / minor), each with evidence and the fix.`, { label: 're-verify ' + p.id, phase: 'Re-verify', schema: VERDICT })
+
+const repair2 = (p, b, v, r, rv) => agent(`You REPAIR one work package of the Hollow factory a SECOND time: it was verified, repaired, and an independent re-verifier still found the problems below. Confirm each re-verifier finding first (it can be wrong: say why with evidence and leave it); fix the real ones at the root on the package's own branch; prove each fix (a check that fails before and passes after, a mutation of the guard that turns it red); re-run the acceptance suites through hrun; update report.md; commit signed.
+${rules(p)}
+## The first verifier's verdict
+${JSON.stringify(v || {}, null, 1)}
+## The first repair report
+${JSON.stringify(r || {}, null, 1)}
+## The re-verifier's verdict (your work list)
+${JSON.stringify(rv || {}, null, 1)}
+Before you return, also write your structured report as JSON (exactly the object you return) to ${F}/runs/${p.id}/repair2_report.json.
+Return the structured report (commits are your new ones; in notes: each re-verifier finding and what you did).`, { label: 'repair2 ' + p.id, phase: 'Repair 2', schema: REPORT })
+
 const out = await pipeline(PKGS,
   (p) => p.prebuilt ? Promise.resolve(p.prebuilt) : build(p),
-  (b, p) => (p.verify === 'none') ? { b, v: null, skipped: 'verification skipped by the coordinator' }
+  (b, p) => p.preverdict ? { b, v: p.preverdict, reused: 'verdict from an earlier run (the repair was stopped part-way)' }
+    : (p.verify === 'none') ? { b, v: null, skipped: 'verification skipped by the coordinator' }
     : verify(p, b).then((v) => ({ b, v }), (e) => ({ b, v: null, verr: String(e) })),
   (bv, p) => (bv.v && bv.v.verdict === 'FAIL' && (bv.v.findings || []).length)
     ? repair(p, bv.b, bv.v).then((r) => ({ ...bv, r }), (e) => ({ ...bv, r: null, rerr: String(e) }))
     : bv,
+  (bvr, p) => (bvr.r && p.reverify !== 'none')
+    ? reverify(p, bvr.b, bvr.v, bvr.r).then((rv) => ({ ...bvr, rv }), (e) => ({ ...bvr, rv: null, rverr: String(e) }))
+    : bvr,
+  (x, p) => (x.rv && x.rv.verdict === 'FAIL' && (x.rv.findings || []).length)
+    ? repair2(p, x.b, x.v, x.r, x.rv).then((r2) => ({ ...x, r2 }), (e) => ({ ...x, r2: null, r2err: String(e) }))
+    : x,
 )
 return PKGS.map((p, i) => ({ id: p.id, ...(out[i] || { lost: true }) }))

@@ -93,6 +93,14 @@ def _count(kind, size, doctrine):
     return min(COUNTS[kind][SIZES.index(size)] + PLUS.get(doctrine, {}).get(kind, 0), CAP[kind])
 
 
+# the display settings a v1 gallery's stands were frozen with (v1's output is pinned - tests/test_hive_v1_pin.py: an old
+# save re-stamps its hives from build_hive at every load): a setting display_cfg gains later (the Shock interval) is not
+# written onto them; the stand fills its default in wherever a stand's cfg lacks it (display.py reads every cfg through
+# clean_cfg).  Generator v2 is not frozen: its stands take every current setting (gallery_cfg).
+V1_GALLERY_KEYS = ("rot", "face", "sway", "height", "bob", "tilt", "arm", "leg", "hip", "slack", "waist", "cuffs", "color",
+                   "field", "glow", "veil", "pulse", "sparks", "hum", "scan", "light")
+
+
 def gallery_cfg(seed):
     """The display settings a hive keeps its gallery at (a cleaned display_cfg dict, the same on every stand it builds;
     seeded by the hive's seed alone, so its size and doctrine never change its taste)."""
@@ -107,6 +115,12 @@ def gallery_cfg(seed):
            "veil": round(rng.uniform(0.3, 0.65), 2), "pulse": round(rng.uniform(0.15, 0.4), 2), "sparks": round(rng.uniform(0.0, 0.2), 2),
            "hum": round(rng.uniform(0.1, 0.3), 2), "scan": True, "light": round(rng.uniform(0.3, 0.5), 2)}
     return DC.clean_cfg(raw)[0]
+
+
+def gallery_cfg_v1(seed):
+    """gallery_cfg as v1 builds it: the keys v1 was frozen with (V1_GALLERY_KEYS)."""
+    cfg = gallery_cfg(seed)
+    return {k: cfg[k] for k in V1_GALLERY_KEYS if k in cfg}
 
 
 class _Hive:
@@ -531,7 +545,7 @@ class _Hive:
             self.put(x, -9, z, LAMP)
 
     def gallery(self):
-        cfg = gallery_cfg(self.seed)
+        cfg = gallery_cfg_v1(self.seed)                # (v1's frozen settings: V1_GALLERY_KEYS)
         y = -14
         for (x, z) in STAND_XZ[:_count("stand", self.size, self.doctrine)]:
             did = self._next("stand")

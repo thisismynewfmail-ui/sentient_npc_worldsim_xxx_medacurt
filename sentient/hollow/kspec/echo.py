@@ -1,10 +1,11 @@
-"""KindSpec row: the Echo Cistern (sentient/hollow/kindspec.py; v1 values from dev_basic.Echo, dev_echo and the v1 tables
-of cantor; the v2 hive's from economy_minds.md R1-R8 and integration.md 2.1-2.3).  Plain data.
+"""KindSpec row: the Echo Cistern (sentient/hollow/kindspec.py; the v1 values as dev_echo and the v1 tables of cantor had
+them; the v2 hive's from economy_minds.md R1-R8 and integration.md 2.1-2.3).  Plain data.
 
-The describe, touches and posture are the decided ones, the describe and touches word for word as WP-08 gives them to
-dev_basic.Echo (WP-13 syncs): decisions.md "she sits upright on a bone bench ... a resonator plate rests at the jaw line
-(never the throat, nothing in or at the mouth)" (errata D-2) and audit A1/E1 - no kneeling, touches at most head
-pressure 0.1.  Every other value is today's."""
+The describe, touches and posture are the decided ones (WP-08): decisions.md "she sits upright on a bone bench ... a
+resonator plate rests at the jaw line (never the throat, nothing in or at the mouth)" (errata D-2) and audit A1/E1 - no
+kneeling, touches at most head pressure 0.1.  This row is where they live: dev_basic.Echo takes its label, noun,
+describe, pose, touches and the rest from it (dev_basic.from_spec, WP-13), and the seated posture is what the held
+woman's flags read (kindspec.flags: she sits).  Every other value is v1's."""
 
 ROW = dict(
     key="echo", name="Echo Cistern", label="Echo Cistern", noun="the echo cistern",

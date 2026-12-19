@@ -25,6 +25,7 @@ from ..life.memory import GAME_DAY
 from ..sim import display_cfg as DC
 from ..world import blocks as B
 from . import target_ok
+from . import kindspec as KS
 
 TASTES = (            # (name, field colours, energy colours)
     ("violet", ("#8a5cff", "#9b6dff", "#7d4fe8"), ("#c9b0ff", "#a884ff")),
@@ -98,17 +99,16 @@ def variation(hive, cell):
 
 
 def _rested(n):
-    """Fit to be shown: not drained, strained, voiceless or leached, awake and whole - and not failing (the vital floor's
-    flag, or a body past a soft mark: devices.failing; a stand's field would only keep her so)."""
+    """Fit to be shown: not drained, strained, voiceless or leached (the registry's mark: kindspec.rested(med, ("show",))),
+    awake and whole - and not failing (the vital floor's flag, or a body past a soft mark: devices.failing; a stand's
+    field would only keep her so)."""
     med = n.d.get("med") or {}
     b = n.body
     try:
         from .devices import vital_level
         if n.d.get("failing") or vital_level(b)[0] >= 1:
             return False
-        return (float(med.get("plasma", 0.0) or 0.0) < 0.2 and float(med.get("strain", 0.0) or 0.0) < 0.3
-                and float(med.get("hoarse", 0.0) or 0.0) < 0.5 and float(med.get("bone", 1.0) or 1.0) > 0.8
-                and not b.unconscious and b.health() > 0.6)
+        return KS.rested(med, ("show",)) and not b.unconscious and b.health() > 0.6
     except (TypeError, ValueError):
         return False
 
@@ -151,8 +151,8 @@ def tidy(H, hive):
 
 
 def stock(H, hive):
-    """While the hive is in the world: for each empty stand, a rested captive in the world - from a stasis berth or a pen,
-    an adult woman, not crowned - and an order for a Keeper or a Wright to carry her there ({"id", "to": "stand:x,y,z",
+    """While the hive is in the world: for each empty stand, a rested captive in the world - from the hive's store (the
+    registry's: kindspec.store_kinds - a stasis berth) or a pen, an adult woman, not crowned - and an order for a Keeper or a Wright to carry her there ({"id", "to": "stand:x,y,z",
     "why": "gallery", "t"} in hive["orders"]; alien_mind carries it out, then calls place).  Returns the new orders."""
     try:
         tidy(H, hive)
@@ -189,6 +189,8 @@ def _stock(H, hive):
     if not empty:
         return out
     mgr = s.npcs
+    from .devices import gen_of
+    stores = KS.store_kinds(gen_of(hive))
     cands = []
     for nid in hive.get("captives") or ():
         n = mgr.active.get(nid)
@@ -199,7 +201,7 @@ def _stock(H, hive):
             continue
         ah = d.get("ahold")
         stage = (d.get("taken") or {}).get("stage")
-        if not ((isinstance(ah, dict) and ah.get("kind") == "berth") or (not ah and stage == "pen")):
+        if not ((isinstance(ah, dict) and ah.get("kind") in stores) or (not ah and stage == "pen")):
             continue
         if _rested(n):
             cands.append(n)

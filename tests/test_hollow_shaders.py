@@ -7,8 +7,10 @@ serving web/ as the galleries do, every device program compiled and drawn:
     veins, glyph bands and plaques, haze, corona, filaments, the crowd's boxes, points);
   * no shader fails to compile or link, gl.getError() is 0 after every phase, and every device material and variant
     makes at most 32 programs in all;
-  * each part covers pixels where it is drawn; a glyph plaque draws its own token (two tokens, two pictures); a vessel's
-    fluid shows nothing above its level; a coral shows only what has grown; a stand-in's face darkens her head's front;
+  * every kind covers pixels near (its group shown against hidden), its draws and triangles printed; each part covers
+    pixels where it is drawn; a glyph plaque draws its own token (two tokens, two pictures); a vessel's fluid shows
+    nothing above its level; a coral shows only what has grown; a stand-in's face darkens her head's front; a vein's
+    travelling front keeps the light rule whatever it is asked (its strength and width clamped in the shader);
   * the world's terrain shader with the living-hall uniforms is WP-25's (world.js): skipped here by name.
 
     python tests/test_hollow_shaders.py             (~ 40 s; Node.js and Playwright's Chromium, else a skip line)
@@ -78,16 +80,32 @@ export async function run(reg) {
   try {
     D = new DeviceVisuals(game, null);
     for (const c of chunks.values()) D.onChunk(c);
-    const kinds = {};
+    // each kind near, drawn with its group shown and then hidden (CLIENT 11.2): the pixels it covers, its draws and triangles
+    const kinds = {}, kpix = {}, pa = new Uint8Array(320 * 240 * 4), pb = new Uint8Array(320 * 240 * 4);
     for (const [k, x, y, z] of placed) {
       kinds[k] = 0;
       for (const [dist, el] of [[4, 1.6], [40, 6]]) {
         camera.position.set(x + 0.5 + dist * 0.5, y + el, z + dist); camera.lookAt(x + 0.5, y + 1, z + 0.5); camera.updateMatrixWorld();
         for (let f = 0; f < 4; f++) { D.update(1 / 30, camera); renderer.render(scene, camera); }
-        if (dist === 4) { const d = D.devAt(x, y, z); kinds[k] = d && d.vis ? d.vis.grp.children.length : 0; }
+        if (dist !== 4) continue;
+        const d = D.devAt(x, y, z);
+        kinds[k] = d && d.vis ? d.vis.grp.children.length : 0;
+        if (!d || !d.vis) continue;
+        renderer.render(scene, camera);
+        const shown = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
+        gl.readPixels(0, 0, 320, 240, gl.RGBA, gl.UNSIGNED_BYTE, pa);
+        d.vis.grp.visible = false;
+        renderer.render(scene, camera);
+        const hidden = { calls: renderer.info.render.calls, tris: renderer.info.render.triangles };
+        gl.readPixels(0, 0, 320, 240, gl.RGBA, gl.UNSIGNED_BYTE, pb);
+        d.vis.grp.visible = true;
+        let n = 0;
+        for (let i = 0; i < pa.length; i += 4) if (Math.abs(pa[i] - pb[i]) + Math.abs(pa[i + 1] - pb[i + 1]) + Math.abs(pa[i + 2] - pb[i + 2]) > 6) n++;
+        kpix[k] = { px: n, draws: shown.calls - hidden.calls, tris: shown.tris - hidden.tris };
       }
     }
     out.kinds = kinds;
+    out.kindPix = kpix;
     out.kindErrs = [...D._errs.keys()];
   } catch (e) { out.kindsFatal = String(e.stack || e).slice(0, 900); }
   glErr('kinds');
@@ -161,8 +179,8 @@ export async function run(reg) {
     sparSkin: () => one(B.spar([0, 0, 0], [0.2, 1.2, 0]), 'bone+SKIN', skinDv()),
     coralGrow: () => one(B.coral({}), 'bone+GROW', lit({ uGrow: 1 })),
     cable: () => one(B.cable(S, { r: 0.05 }), 'sinew', lit()),
-    veinCore: () => one(B.sweep(S, 0.05, { aT: 'metres' }), 'vein', { uColor: green, uI: 0.8, uSpeed: 0.5, uSpacing: 0.6, uWidth: 0.3, uAmp: 0.4, uFront: 0.5, uFrontW: 0.4, uFrontI: 0.5, uTyped: 0 }),
-    veinTyped: () => one(B.sweep(S, 0.05, { aT: 'metres', aK: 3 }), 'vein', { uI: 0.8, uTyped: 1, uFront: -10, uFrontW: 1, uFrontI: 0 }),
+    veinCore: () => one(B.sweep(S, 0.05, { aT: 'metres' }), 'vein', { uColor: green, uI: 0.8, uSpeed: 0.5, uSpacing: 0.6, uWidth: 0.3, uAmp: 0.4, uFront: 0.5, uFrontW: 0.4, uInner: 0.5, uTyped: 0 }),
+    veinTyped: () => one(B.sweep(S, 0.05, { aT: 'metres', aK: 3 }), 'vein', { uI: 0.8, uTyped: 1, uFront: -10, uFrontW: 1, uInner: 0 }),
     glyphBand: () => one(B.glyphBand(0.5, 0.25, { cells: 12 }), 'glyph', M.setWord(glyphDv(), glyphLine('stutter', [58]))),
     glyphFloor: () => one(B.glyphBand(0.5, 0.25, { cells: 12, flat: true }), 'glyph', glyphDv()),
     glyphPlaques: () => one(new THREE.PlaneGeometry(0.3, 0.3), 'glyph', glyphDv({ uCells: 1 }), 'instc'),
@@ -184,6 +202,27 @@ export async function run(reg) {
     crowd: () => one(crowdGeo(0), 'crowd', {}, 'inst'),
     points: () => one(ptsGeo(), 'pts', { uColor: white, uI: 1, uSize: 0.3 }, 'points'),
     imp: () => one(ptsGeo(), 'imp', { uColor: white, uI: 1, uSize: 0.3 }, 'points'),
+    // the forms (WP-10b): each drawn with the material it is made for
+    conduit: () => one(B.conduit(S, 0.08, { flare: [0.6, 0] }).sheath, 'cart', lit()),
+    conduitMemb: () => one(B.conduit(S, 0.08).sheath, 'membF', mb()),
+    conduitPeri: () => one(B.conduit(S, 0.06, { collarEvery: 0 }).sheath, 'flesh+PERI', lit({ uBT: 1.2, uBT2: -1, uBA: 0.02, uBW: 0.2 })),
+    collars: () => one(B.conduit(S, 0.08).collars, 'bone', lit()),
+    longBone: () => one(B.longBone([0, 0, 0], [0.2, 1.2, 0]), 'bone', lit()),
+    rootFlare: () => one(B.rootFlare([0, 0, 0], [0, 1, 0], 0.1), 'bone', lit()),
+    spineDiscs: () => one(B.spineColumn([[0, 0, 0], [0, 1.2, 0]]).discs, 'cart', lit()),
+    flaskGlass: () => one(B.flask({}).glass, 'glassF', gls),
+    flaskFluid: () => one(B.flask({}).fluid, 'fluid', fl('ichor')),
+    flaskClaws: () => one(B.flask({}).claws, 'bone', lit()),
+    spinePiston: () => one(B.spinePiston({}).sleeve, 'bone', lit()),
+    spinePistonBody: () => one(B.spinePiston({}).body, 'chitin', lit()),
+    spinePistonFeed: () => one(B.spinePiston({}).feed, 'cart', lit()),
+    ribBellows: () => one(B.ribBellows({}).pleats, 'flesh+BREATHE', lit({ uPh: 1, uAmp: 0.02, uK: 6 })),
+    ribBellowsStraps: () => one(B.ribBellows({}).straps, 'sinew', lit()),
+    plateX: () => one(B.plateX(0.6, 0.4).plate, 'chitin', lit()),
+    cableBundle: () => one(B.cableBundle(S).strands, 'sinew', lit()),
+    webbing: () => one(B.webbing([[0, 1, 0], [1, 1.2, 0]], [[0, 1, 1], [1, 1.2, 1]]), 'membF+BREATHE', mb()),
+    carapace: () => one(B.carapace(S, 0.1, { n: 8 }), 'chitin', lit()),
+    irisScales: () => one(B.iris({ style: 'scale' }).blade, 'chitin', lit(), 'inst'),
   };
   const box = new THREE.Box3(), sph = new THREE.Sphere(), pix = new Uint8Array(96 * 96 * 4);
   const cover = (obj, az = 0.7, el = 0.35) => {
@@ -220,8 +259,24 @@ export async function run(reg) {
     const cg = B.coral({});
     const grown = cover(one(cg, 'bone+GROW', lit({ uGrow: 1 }))).n, young = cover(one(cg, 'bone+GROW', lit({ uGrow: 0.3 }))).n;
     out.grow = { grown, young };
+    const vein = (o) => cover(one(B.sweep([[0, 0, 0], [1.2, 0, 0]], 0.05, { aT: 'metres' }), 'vein', Object.assign({ uColor: green, uI: 0.3, uSpeed: 0, uSpacing: 0.6, uWidth: 0.3, uAmp: 0, uFront: 0.6, uFrontW: 0.4, uInner: 1, uTyped: 0 }, o)), 0, 0);
+    const vMax = vein({}), vHuge = vein({ uInner: 50, uFrontW: 10 }), vNone = vein({ uInner: 0 });
+    let vDiff = 0;
+    for (let i = 0; i < vMax.copy.length; i++) vDiff = Math.max(vDiff, Math.abs(vMax.copy[i] - vHuge.copy[i]));
+    out.front = { max: vMax.sum, huge: vHuge.sum, none: vNone.sum, diff: vDiff };
     const face = (k) => { const o = one(crowdGeo(k), 'crowd', {}, 'inst'); o.count = 1; o.setMatrixAt(0, new THREE.Matrix4()); return cover(o, 0, 0).sum; };
     out.face = { plain: face(-1), afraid: face(3) };
+    // the shared sheen and grade (WP-10b repair, finding 4): one frame of stepSheen / stepTone (0.05) changes a lit part a
+    // little, the step down to 0 as little as any other (nothing switches at the cheap level), the whole way a lot
+    const Us = m.bone.uniforms;
+    if (Us.uSheen && Us.uTone) {
+      const sp = () => one(B.sac({ r: [0.3, 0.4, 0.3], lobes: [[1.2, 0.5, 0.2, 0.4]] }), 'bone', lit());
+      const shot = (sh, tn) => { Us.uSheen.value = sh; Us.uTone.value = tn; return cover(sp()).copy; };
+      const dd = (a, b) => { let mx = 0, sum = 0, n = 0; for (let i = 0; i < a.length; i += 4) { const v = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])); mx = Math.max(mx, v); sum += v; n++; } return [mx, +(sum / n).toFixed(3)]; };
+      const s1 = shot(1, 0.4), s95 = shot(0.95, 0.4), s05 = shot(0.05, 0.4), s0 = shot(0, 0.4), t35 = shot(1, 0.35);
+      Us.uSheen.value = 1; Us.uTone.value = 0.4;
+      out.sheen = { step1: dd(s1, s95), step0: dd(s05, s0), full: dd(s1, s0), tone: dd(s1, t35) };
+    }
   } catch (e) { out.behaviourFatal = String(e.stack || e).slice(0, 900); }
   glErr('behaviour');
   out.programs = renderer.info.programs.length;
@@ -337,6 +392,12 @@ def main():
     kinds = res.get("kinds") or {}
     check(not res.get("kindsFatal") and len(kinds) >= 14 and all(v > 0 for v in kinds.values()) and not res.get("kindErrs"),
           "the 14 kinds of today build and draw through materials v2, near and far (%s)" % (res.get("kindsFatal") or res.get("kindErrs") or kinds))
+    kp = res.get("kindPix") or {}
+    dark = {k: v for k, v in kp.items() if v["px"] < 200 or v["draws"] <= 0 or v["tris"] <= 0}
+    check(len(kp) >= 14 and not dark, "every kind covers pixels near: its group shown against hidden changes the picture (CLIENT 11.2; %s)"
+          % (dark or "least %d px" % min(v["px"] for v in kp.values())))
+    print("     per kind near (pixels covered of 320 x 240, draws, triangles): %s"
+          % ", ".join("%s %d/%d/%d" % (k, v["px"], v["draws"], v["tris"]) for k, v in sorted(kp.items())))
     check(not res.get("warmFatal") and res.get("warm", 0) >= 28, "the warm-up scene of every program form compiles with compileAsync (%s objects%s)"
           % (res.get("warm"), "; " + res["warmFatal"] if res.get("warmFatal") else ""))
 
@@ -358,6 +419,14 @@ def main():
         check(0 < gr["young"] < gr["grown"] * 0.8, "a coral shows only what has grown (%s)" % gr)
         fc = res["face"]
         check(fc["afraid"] < fc["plain"], "a stand-in's face darkens the front of her head (%s)" % fc)
+        sh = res.get("sheen") or {}
+        check(sh and sh["full"][1] > 4 * max(sh["step1"][1], sh["step0"][1], 0.05) and sh["step1"][0] <= 24 and sh["step0"][0] <= 24 and sh["tone"][0] <= 24,
+              "the shared sheen and grade never switch a lit surface: one stepper frame (0.05) changes a bone sac by at most 24 of 255 a "
+              "channel - the step down to the cheap level too - while the whole way changes it far more (max, mean: %s)" % sh)
+        fr = res.get("front") or {}
+        check(fr.get("diff", 99) <= 1 and fr.get("max", 0) > fr.get("none", 0),
+              "a vein's travelling front keeps the light rule whatever it is asked: 50 strong and 10 m wide draws as 1 strong and 0.4 m "
+              "wide, and it shows (pixel sums %s)" % fr)
     print("     (skipped by name: the world's terrain shader with the living-hall uniforms - WP-25's world.js)")
     print("\n%s in %.0f s" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
     return 1 if FAILS else 0

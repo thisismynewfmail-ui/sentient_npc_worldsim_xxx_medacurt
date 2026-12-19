@@ -419,7 +419,10 @@ def test_memory():
         d2["body"] = NPC(dict(d2)).body.to_json()
         blood2 = d2["body"]["blood"]
     s.npcs.records["cap2"] = json.loads(json.dumps(d2))
-    sm2 = index_of(d2, ax="captive", taken={"hive": "h1", "stage": "held", "dev": dev2["id"], "slot": 0})
+    # (her session's clock out of the world, F-1: a session long enough for a whole reading at the background's pace -
+    #  her will still holding a little back, BG_SHIELD - the kind's bg runs only up to its end)
+    sm2 = index_of(d2, ax="captive", taken={"hive": "h1", "stage": "held", "dev": dev2["id"], "slot": 0,
+                                            "end_t": round(H.now() + 2.0 * GAME_HOUR, 1)})
     s.npcs.index["cap2"] = sm2
     dev2["occ"][0] = "cap2"
     for oid in want:
@@ -439,6 +442,27 @@ def test_memory():
     check(abs(blood2 - rec["body"]["blood"]) < 1e-6 and rec["body"]["parts"]["head"]["pain"] <= head2 + 1e-9,
           "memory (background): no nosebleed and no headache in her record")
     check(rec["med"].get("strain") == 0.1, "memory (background): her record keeps the index's med")
+    # ---- out of the world, her session's end comes first (F-1): the reading stops there, nothing more is taken
+    dev4 = dev_rec(hive, "memory", 4)
+    d4 = craft("cap4", 14, "Ivy")
+    d4["taken"] = {"hive": "h1", "stage": "held"}
+    d4["med"] = {"memgap": []}
+    if not isinstance(d4.get("body"), dict):
+        d4["body"] = NPC(dict(d4)).body.to_json()
+    s.npcs.records["cap4"] = json.loads(json.dumps(d4))
+    sm4 = index_of(d4, ax="captive", taken={"hive": "h1", "stage": "held", "dev": dev4["id"], "slot": 0,
+                                            "end_t": round(H.now() + 0.5 * GAME_HOUR, 1)})
+    s.npcs.index["cap4"] = sm4
+    dev4["occ"][0] = "cap4"
+    s.npcs.loads = 0
+    t4 = H.now()
+    H.s.clock.t += GAME_DAY
+    K.bg(H, hive, dev4, 0, "cap4", sm4, GAME_DAY, H.now())
+    p4 = float((dev4.get("sess") or [{}])[0].get("p", 0.0)) if dev4.get("sess") and dev4["sess"][0] else 0.0
+    want4 = 0.5 * (1.0 - M.SHIELD_K * M.BG_SHIELD) / M.READ_H
+    check(abs(p4 - want4) < 1e-3 and s.npcs.loads == 0 and not (sm4["taken"].get("read")),
+          "memory (background): a game day out of sight, her half-hour session ends first - the reading stops at its end "
+          "(%.3f of the reading, %.3f wanted), her record never read, nothing more taken" % (p4, want4))
 
 
 def test_maw():
@@ -993,12 +1017,17 @@ def smoke(seed):
             sd = dyn["stand"]
             p.pos = [sd[0] + 0.5, sd[1] + 0.01, sd[2] + 0.5]
             sent0 = len(ws.out)
-            s._handle(conn, {"t": "hdev_open", "pos": dyn["a"]})
+            # (panel v2: the v1 dynamo through the legacy adapter - its jam a device-level verb on the Tamper tab)
+            s._handle(conn, {"t": "hdev_open", "pos": dyn["a"], "tab": "tamper"})
             panel = [m for m in ws.out[sent0:] if m.get("t") == "hdev_open"]
-            check(panel and any(x["a"] == "jam" and x["enabled"] for x in panel[-1]["actions"]),
+            tamper = [t for t in (panel[-1].get("tabs") or ()) if t.get("id") == "tamper"] if panel else []
+            check(panel and panel[-1].get("pv") == 2 and tamper
+                  and any(w.get("a") == "jam" for w in tamper[0].get("kids") or ())
+                  and ((panel[-1].get("vals") or {}).get("a.jam") or {}).get("en") is True,
                   "dynamo: the player's panel offers 'Jam the axle'")
-            s._handle(conn, {"t": "hdev_act", "pos": dyn["a"], "a": "jam", "slot": 0})
+            s._handle(conn, {"t": "hdev_act", "pos": dyn["a"], "a": "jam", "slot": None})
             check(dyn["st"].get("jam") is True and dyn["st"].get("spin") == 0.0, "dynamo: jammed from the panel - the wheel stops dead")
+            s._handle(conn, {"t": "hdev_act", "pos": dyn["a"], "a": "unjam", "slot": None})
             s._handle(conn, {"t": "hdev_act", "pos": dyn["a"], "a": "unjam", "slot": 0})
             check(dyn["st"].get("jam") is True, "dynamo: the panel cannot restart it")
             for i in range(40):
@@ -1011,9 +1040,11 @@ def smoke(seed):
             sd = loom["stand"]
             p.pos = [sd[0] + 0.5, sd[1] + 0.01, sd[2] + 0.5]
             sent0 = len(ws.out)
-            s._handle(conn, {"t": "hdev_open", "pos": loom["a"]})
+            slot_l = next(i for i, o in enumerate(loom["occ"]) if o)
+            s._handle(conn, {"t": "hdev_open", "pos": loom["a"], "focus": slot_l, "tab": "held"})
             panel = [m for m in ws.out[sent0:] if m.get("t") == "hdev_open"]
-            vit = ((panel[-1]["occ"][0] or {}).get("vit") or {}) if panel else {}
+            vit = sorted(r.get("k") for r in ((panel[-1].get("vals") or {}).get("legacy.vit") or ()) if isinstance(r, dict)) \
+                if panel else []
             check("strain" in vit and "made" in vit and "crowned" in panel[-1].get("describe", ""),
                   "loom: its panel shows her strain and the parts made, and says she stays crowned %s" % vit)
             s._handle(conn, {"t": "hdev_close", "pos": loom["a"]})

@@ -1,0 +1,142 @@
+{
+ "verdict": "FAIL",
+ "findings": [
+  {
+   "kind": "bug",
+   "problem": "Memory Loom residue only half met: the halo still passes through the heads of women >= 1.72 m when it eases from its rest place, and settled, the fixed stalk and knuckle sit inside the top-back of a 1.92 m woman's head. The routed residue was: clears every height 1.50-1.92 m.",
+   "evidence": "verify/p2b_halo_real.py (person.js HumanModel posed by poses.js, the head-box test test_hollow_people uses): put into a loom already built (the usual case), the halo moves from HALO_C (1.62 m, r 0.30) into her head box: 1.72 m 3-4 frames 0.35 px; 1.80 m 5 frames 1.05 px; 1.85 m 6-7 frames 1.48 px; 1.92 m 8 frames (0.27 s at 30 fps) 1.8-1.9 px, about 11 cm, past the people test's 0.6 px graze tolerance for 2-4 frames. verify/p2d_memory_solids.py and p2e_memory_who.py: settled at 1.92 m the bone stalk (over her head to the knuckle at 1.93-1.98 m) and the chitin knuckle/arms are inside her head box every frame: 0.67 px relive, 0.61 engaged (0.26 px at 1.85 m). test_hollow_factory_client checks only the halo mesh, settled, with her there from the first frame (ea = 1 snaps it). The people test checks only 1.50 and 1.67 m.",
+   "fix": "Rest the halo where it clears every seated head (above the tallest hair top, r >= 0.42 m), or ease the radius first or come in from above, so it never moves down through her head. Raise or reroute the stalk and knuckle so they clear a 1.92 m head, or place them from her head as the ring is placed. Add test cases for a woman put in after the loom is built and for every solid part, 1.50-1.92 m."
+  },
+  {
+   "kind": "bug",
+   "problem": "N-5b model origins: devices.js applies tile.g.ax to the model origin, but the v1 dynamo's model is authored at its anchor. As soon as WP-20's tiles arrive, the dynamo is drawn 3 m too low.",
+   "evidence": "Run in the fp/wp13 worktree, WP-20's Devices.geometry gives the v1 dynamo g = {sc: [[-0.9,-3,0,0],[0,-3,0,0],[0.9,-3,0,0]], ax: [0,-3,0]} (integration 3.8: the centroid of sc for a kind of many places). verify/p6_ax.mjs: with that g the dynamo's box is y 43.65-51.35 instead of 46.65-54.35 (anchor 50). Its model seats are at y 44 while the walkers stand at 47 (body_at, g.sc). No test feeds a tile g.",
+   "fix": "Author the dynamo about the walkers' centroid (move its parts, at, seats, pick and beacons by +3 m), or give the 14 kinds a declared origin that the manager subtracts from ax (or agree with WP-20 to omit ax for them). Test every kind with the g that WP-20's geometry() produces (sc from body_at, ax by the 3.8 rule)."
+  },
+  {
+   "kind": "bug",
+   "problem": "KIND v2 contract (CLIENT 3.1) incomplete: atOf(dev, out) is never called, and variant(dev) is read before the tile's g arrives and never selects a geometry. The palate's segments and the censer's, carillon's and lung's middles (taken from tile.g) depend on these, and device packages may not edit devices.js.",
+   "evidence": "verify/p3_contract.mjs: atOf is ignored. dev.mid, distance, tier, sound and onFx routing all use K.at (a landmark measured 42 m away when its atOf middle is 2 m from the camera). _bkey runs in _track before _fromTile sets dev.g, and again only on a deck change. Devices with g.seg 0 and 2 are all keyed 'batchy:0|0', in one batch. _mergeKind calls K.parts(q) with no variant (two calls: q 1 and q 0.45). _kg, _static, _applyStatics, _batch and _warm all key by kind. D.sig (3.3 step 1) is declared and never written.",
+   "fix": "Call K.atOf in _place after _fromTile (into dev.mid). Re-run _bkey when g changes. Merge geometry per kind:variant (K.parts(q, variant)) and key statics, batches and warm-up by dev.kv. Add synthetic variant and atOf kinds to test_hollow_factory_client."
+  },
+  {
+   "kind": "minor",
+   "problem": "The heap acceptance (<= 256 B a frame) holds only under deviation 1's protocol, and the test world hides one real per-frame allocation path.",
+   "evidence": "verify/p1_heap.mjs: the design's protocol (120 warm frames, default V8) gives 50 554 B/frame. The builder's warm-up with default flags gives 8 963 B/frame. Default V8 reaches the steady state only after about 65 s of frames (1.27 KB/frame at 60 s, then 144 B/frame). With Looks flips inside the measured windows: 277 B/frame. verify/p1s_heap_reallight2.mjs: with a world.js-like lightAt (an array and a key string per call; chunks carrying light arrays, as in the game), the builder's own protocol gives 303 B/frame for 56 devices. _validate -> _lightAt calls world.lightAt for every neighbour cell in another chunk, and that cost grows with the number of tracked devices. The test's lightAt returns one constant.",
+   "fix": "Coordinator to decide on deviation 1, with a doc delta amending CLIENT 11.1 #4. In _lightAt, read neighbour chunks' light arrays directly (cache the chunk references). Make the test world's chunks and lightAt behave like world.js."
+  },
+  {
+   "kind": "minor",
+   "problem": "Hush Cradle: the canopy's rim is lower than the shoulder of the tallest women. The code comment and the test constant assume she lies lower than she does.",
+   "evidence": "verify/p7b_canopy.py: the rim is at -2.772 m. Her upper shoulder at the head end reaches -2.734 (1.92 m), -2.847 (1.67) and -2.924 (1.50). Nothing touches her: the membrane is never crossed, the rim tube stays >= 0.16 m away and the posts >= 0.11 m, and her figure stays in view. But for tall women the hood comes down around the shoulder. canopyGeo's comment ('never below 0.2 m over her highest point') and the test's herTop = -2.95 are wrong for women over about 1.5 m, so the 'nothing over the bed' check stops 0.2 m short.",
+   "fix": "Raise the canopy so the rim sits >= 0.2 m above -2.73, or justify it. Take herTop from measured women in the test."
+  },
+  {
+   "kind": "minor",
+   "problem": "Picking (CLIENT 3.12) cannot be reached: nothing calls DeviceVisuals.pickDevice, and report.md and doc_delta.md do not mention the gap.",
+   "evidence": "grep over web/js on this branch and fp/wp19: index.js has no hub.pickDevice, and player.js's use path never calls it. No package owns player.js.",
+   "fix": "Write the missing link into doc_delta.md: hub.pickDevice(ray, 7) forwarding to the devices, and player.js's use path calling it when the block raycast hits nothing interactive within 6 m. Assign player.js to a package."
+  },
+  {
+   "kind": "minor",
+   "problem": "Build budget: a cold build's merge and the warm-up merge can both run in the same frame. CLIENT 0.4 allows one static merge a frame, on fast frames. this._coldBuilt is set and never read.",
+   "evidence": "devices.js _builds: _coldBuilt is assigned at two places, and nothing reads it. The warm-up merge checks only _warm.size and f.dt0 < FAST_DT.",
+   "fix": "Skip the warm-up merge in a frame where _coldBuilt is set, or list the behaviour as a deviation."
+  },
+  {
+   "kind": "minor",
+   "problem": "Test fidelity: the cradle's bed-under-her check compares against a frozen table from a scratch probe that was never committed, and the static-vertex check is weaker than CLIENT 0.4.",
+   "evidence": "UNDER05 in tests/test_hollow_factory_client.py cannot see a change to poses.js or person.js, and WP-19 is rewriting poses.js. Measured live today it agrees: >= 9.6 mm under every woman (verify/p7_cradle_real.py). The vertex check `r['staticVerts'] > cls[0] or r['farVerts'] > max(cls[1], 0.45 * staticVerts) and TIER[k] != 'hero'` skips hero far parts and allows max(6k, 0.45 x static). All kinds are within 0.4 today (verify/p5_verts.mjs).",
+   "fix": "Measure her underside live from HumanModel + poses.js. Parenthesise the vertex check and use the 6k far limit."
+  },
+  {
+   "kind": "minor",
+   "problem": "doc_delta.md is missing several items.",
+   "evidence": "The decks hook is listed as {update, visible, deckOf, wellOf}, but _batchSeen also calls deckSeen. The contract changes are not written down: KIND.hx is never called (kinds fill dev.hx in their frame), and sound.fn is not supported (SOUNDING is keyed by kind). The cradle wording seams miss dev_basic.py's free_label 'Cut her down' (a hanging image, cf. audit A8) and its touches comment 'the wet membrane'.",
+   "fix": "Add these to doc_delta.md for the closer and coordinator."
+  }
+ ],
+ "checked_ok": [
+  "9 of 9 commits signed, each with the attribution trailers. owncheck --base factory: CLEAN (8 files). Merges cleanly into the factory tip 5cd005b; since the builder's merge, factory changed only WP-17 and docs, nothing under web/. No .pyc. The verifier worktree stayed clean.",
+  "test_hollow_factory_client.py ALL OK in 2.0 s, the same numbers as the builder: heap 224.1 B/frame, light 0.2034, 188 devices built in 36 frames, 47 merges, frame() <= 0.0129 ms.",
+  "test_hollow_devices.py ALL OK. test_hollow_shaders.py ALL OK (31 programs). test_hollow_people.py full with browser: 0 failures. test_hud.py full: the game page loads the whole client, 0 failures, no console or page errors.",
+  "words, biomech, ufo_client, panel_client, hud --no-browser and registry suites: rc 0.",
+  "Manager code read in full: tiers with 2 m hysteresis each way; beacons fading in over 18 m inside `any` (no pop at L1/L2); KindBatch O(1) swap-remove and doubling; BATCH_MIN; builds nearest first, <= 6 a frame, 3 ms, cold kind only as the first build; freeing after 3 s / 20 s; sound to the nearest 3 plus 2 landmarks in fixed arrays; onFx to the nearest kind within 4 m; lodScale with a 17.6-22 ms band.",
+  "LOOKS_COMMON field names and defaults are exactly panel.py's. A default value keeps the kind's palette. The haze stays within the device's own.",
+  "Junk tiles, states, Looks, API arguments and proto keys: no throw, no error, no NaN (p4_junk.mjs, p4b_nan.mjs).",
+  "Every kind's static base and far part are within CLIENT 0.4 (largest: dynamo 13 970 / far 4 158). Near and far draws and triangles are within class.",
+  "Audit A3: the Hush Cradle is open. The membrane is only the canopy over the head end, the sides are open and her whole figure is visible (gallery2/cradle.png read). The bed lies under every woman of 1.50-1.92 m, measured live at >= 9.6 mm. Its modes are kept.",
+  "The Memory Loom halo mesh itself is clear of the head at every height once settled.",
+  "The aggregators list the 33 kinds by deck as CLIENT 6.x does. kinds_common.js has the helpers and stubKind, imports neither three nor devices.js, and a v1 kind is never replaced.",
+  "The berth seat deviation matches dev_basic body_at (0.5 - 0.22 H, yaw PI).",
+  "WP-19's hub (fp/wp19) uses kindDef, dev.hx and D.standins exactly as offered.",
+  "Content: no sexual or reproductive words and no model names in added strings. The sheets read (cradle, memory, cocoon, berth, contact sheets) show clothed women in neutral poses."
+ ],
+ "tests": [
+  {
+   "name": "hrun wp18-v light tests/test_hollow_factory_client.py",
+   "result": "ALL OK, 2.0 s (heap 224.1 B/frame, light max 0.2034, 56/56 built, 188 in 36 frames)"
+  },
+  {
+   "name": "hrun wp18-v light tests/test_hollow_devices.py",
+   "result": "ALL OK (57 checks)"
+  },
+  {
+   "name": "hrun wp18-v browser tests/test_hollow_shaders.py",
+   "result": "ALL OK, 31 programs (<= 32), least 657 px"
+  },
+  {
+   "name": "hrun wp18-v browser tests/test_hollow_people.py (full)",
+   "result": "0 failures (103 ok)"
+  },
+  {
+   "name": "hrun wp18-v browser tests/test_hud.py (full, game page)",
+   "result": "0 failures (77 ok), 414 s"
+  },
+  {
+   "name": "hrun wp18-v light words, biomech, people --no-browser, ufo_client, panel_client, hud --no-browser, registry",
+   "result": "all rc 0"
+  },
+  {
+   "name": "owncheck --base factory; merge --no-commit into factory 5cd005b; signatures",
+   "result": "CLEAN 8 files; clean merge; 9/9 signed"
+  },
+  {
+   "name": "verify/p1_heap.mjs (heap protocols)",
+   "result": "builder 224.1; design 50554; default-flag warm-up 8963; 3600 warm 1270 then 144; +Looks 277 B/frame"
+  },
+  {
+   "name": "verify/p1s_heap_reallight2.mjs (world.js-like lightAt)",
+   "result": "303 B/frame (> 256)"
+  },
+  {
+   "name": "verify/p2b_halo_real.py (halo while she is put in)",
+   "result": "inside her head for >= 1.72 m, up to 8 frames / 1.9 px at 1.92 m; settled clear"
+  },
+  {
+   "name": "verify/p2d_memory_solids.py, p2e_memory_who.py",
+   "result": "settled 1.92 m: stalk/knuckle 0.67 px inside the head (relive)"
+  },
+  {
+   "name": "verify/p3_contract.mjs (variant, atOf)",
+   "result": "variant key from an empty g, one geometry for all variants; atOf never called"
+  },
+  {
+   "name": "verify/p4_junk.mjs, p4b_nan.mjs",
+   "result": "no throw, no error, no NaN"
+  },
+  {
+   "name": "verify/p5_verts.mjs",
+   "result": "all kinds within 0.4 vertex budgets"
+  },
+  {
+   "name": "verify/p6_ax.mjs (WP-20 g on the v1 dynamo)",
+   "result": "model 3 m low (box 43.65-51.35 vs 46.65-54.35)"
+  },
+  {
+   "name": "verify/p7_cradle_real.py, p7b_canopy.py",
+   "result": "bed >= 9.6 mm under every woman; canopy rim -2.772 below the 1.92 m shoulder -2.734, nothing touches"
+  }
+ ],
+ "notes": "Fresh detached worktree .claude/worktrees/v-wp18 at fp/wp18 a58e6ee. Factory tip is 5cd005b; fp/wp10b is not merged, so no merge was needed. All probes and scripts are in runs/wp18/verify (probe_harness.py reuses the test's own Node tree; p2b-p2e, p7 and p7b use person.js HumanModel as test_hollow_people does). Work log: verify/verdict_worklog.md. Finding 2 shows up only once fp/wp13 (WP-20) merges. It is filed against WP-18 because WP-18 owns the client side of N-5b and integration 3.8 states the ax rule. A release case (the halo at rest inside the head of a woman of >= 1.67 m standing at the seat) is not filed: _set_down puts her on a standable cell, not at the chair. update(NaN) permanently makes D.time NaN, but v1 did the same (this.time += dt) and game.js passes a finite dt. For the coordinator, outside this package's scope: the v1 cocoon (an amber resin shell round her with a face opening, standing split open when empty) and the skin vat (a human-shaped husk in a fluid vat) are unchanged v1 imagery worth a look against the A3/A4 gate. The cradle reads as an open cradle but is plain beside the quality bar. Gallery: I read the builder's sheets (out/wp18/gallery, gallery2) and did not regenerate them; the LOD sheets are too dark and small to judge whether impostors read as the device. Heavy server suites were not run: the package changes only client files and two Node tests."
+}

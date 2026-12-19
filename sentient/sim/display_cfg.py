@@ -155,7 +155,7 @@ def clean_cfg(raw, base=None):
 
 def hive_clamp(cfg):
     """(cfg, clamped_keys): a clean cfg with its pose kept inside the gallery's neutral envelope (HIVE_ENVELOPE; no
-    waist band) - what a Hollow's stand holds, whoever set it.  The look and the motion are left as they are."""
+    waist band, no shock) - what a Hollow's stand holds, whoever set it.  The look and the motion are left as they are."""
     out = dict(cfg)
     moved = []
     for k, (lo, hi) in HIVE_ENVELOPE.items():
@@ -168,6 +168,9 @@ def hive_clamp(cfg):
     if out.get("waist") is not False:
         out["waist"] = False
         moved.append("waist")
+    if out.get("shock", "0s") != "0s":                # a Hollow's stand never jolts its occupant (the Hollow's boundary: no
+        out["shock"] = "0s"                           # control there starts harm) - a stand the Hollow took over included
+        moved.append("shock")
     return out, moved
 
 

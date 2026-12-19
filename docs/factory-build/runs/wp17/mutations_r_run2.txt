@@ -1,0 +1,10 @@
+# hrun wp17 heavy 900 :: python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp17/mutate_r.py /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp17 /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp17/mut_r M13,M18,V20,V22,V24,V32
+# cwd /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp17  root /home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp17  start 2026-12-18T05:32:33+00:00
+M13 no steps on a long turn                                        rc=1  1 FAIL  FAIL B2: long turns in their steps (120 s turns in 3 steps) = six turns of 20 s each, the ledger held still - 
+M18 the old place not worked to the ETA before the landing         rc=1  1 FAIL  FAIL B4c: the places' own work across the landings - the one moved into worked to 5 s with the one woman it he
+V20 a woman no longer the hive's still lands                       rc=0  0 FAIL  -- NOT CAUGHT --
+V22 a failing woman's fallbacks not limited to recovery            rc=1  1 FAIL  FAIL B6: three large stand-in hives within 400 blocks (their far tiers overlap), the player inside the first (
+V24 a broken device accepted as a landing                          rc=0  0 FAIL  -- NOT CAUGHT --
+V32 the old place released before the ETA (moves land at planning) rc=0  0 FAIL  -- NOT CAUGHT --
+caught 3 of 6
+# rc=0  102s

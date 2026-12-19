@@ -200,10 +200,11 @@ def main():
 
         # ---------------------------------------------------------------- 3. the panel's free lets the first one out
         ws.sent.clear()
-        s._handle(conn, {"t": "hdev_open", "pos": list(dev["a"])})
+        s._handle(conn, {"t": "hdev_open", "pos": list(dev["a"]), "focus": slot, "tab": "held"})
         op = [m for m in ws.sent if m.get("t") == "hdev_open"]
-        check(bool(op) and any(a["a"] == "free" and a.get("slot") == slot for a in op[-1]["actions"]),
-              "the panel offers to free her")
+        off = H.devices.offers.get(id(conn))             # (panel v2: the offers of the view it sent - her place, Held)
+        check(bool(op) and op[-1].get("pv") == 2 and ("free", slot) in getattr(off, "entries", {})
+              and ((op[-1].get("vals") or {}).get("a.free") or {}).get("en") is True, "the panel offers to free her")
         s._handle(conn, {"t": "hdev_act", "pos": list(dev["a"]), "a": "free", "slot": slot})
         check(not w1.d.get("ahold") and dev["occ"][slot] is None, "freed: out of the device, which is empty again")
 

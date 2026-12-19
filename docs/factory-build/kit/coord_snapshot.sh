@@ -1,0 +1,36 @@
+#!/bin/bash
+# coord_snapshot.sh <out_dir> - the coordinator's scratchpad state worth keeping (reports, verdicts, journal results, scripts,
+# probes), without logs, images or staged copies of the tree. Pushed to claude/bold-tesla-5qkxg2-wip/coord at a pause.
+set -eu
+S=${HRUN_S:-/tmp/claude-0/s/700943689241/scratchpad}; F=$S/factory; OUT=$1
+WJ=/root/.claude/projects/-home-user-sentient-npc-worldsim-xxx-medacurt/eba8d5bd-8fd0-59b8-a1fc-407a4e7c172f/subagents/workflows
+rm -rf "$OUT"; mkdir -p "$OUT/factory"
+EXT='.*\.(md|json|jsonl|txt|patch|diff|py|mjs|js|sh|csv)$'
+cd "$F"
+{
+  find runs -maxdepth 1 -type f
+  find runs -mindepth 2 -maxdepth 2 -type f
+  find runs -mindepth 3 -maxdepth 3 -type f -regextype posix-extended \
+       -regex 'runs/[^/]+/(verify|repair|tools|director|explore_a|explore_b|mutations?)/[^/]+' 
+  find runs/PAUSE -type f
+  find plan -type f ! -path 'plan/plan_gen/*'
+  find design/tools -type f
+} | sort -u | grep -E "$EXT|/hrun$|/STATUS.md$|backup.log$" | grep -v '__pycache__' | while read -r f; do
+  [ "$(stat -c %s "$f")" -le 1048576 ] || continue
+  mkdir -p "$OUT/factory/$(dirname "$f")"; cp "$f" "$OUT/factory/$f"
+done
+mkdir -p "$OUT/factory/runs/PAUSE/journals"
+for r in wf_2a4c52be-d5a wf_1c731085-0c2 wf_295b6c0e-a6a wf_06155184-2e5; do
+  [ -f "$WJ/$r/journal.jsonl" ] && cp "$WJ/$r/journal.jsonl" "$OUT/factory/runs/PAUSE/journals/$r.jsonl"
+done
+[ -d "$S/coord" ] && { mkdir -p "$OUT/probes"; cp "$S"/coord/*.py "$S"/coord/*.mjs "$OUT/probes/" 2>/dev/null || true; }
+cat > "$OUT/README.md" <<'TXT'
+# The factory build's coordinator state (snapshot)
+
+Restore with: copy factory/ over the scratchpad's factory/ folder (/tmp/claude-0/s/700943689241/scratchpad/factory/, or
+whatever the session's scratchpad is, symlinked to that path), after docs/factory-build/README.md's steps 1-3. It holds
+every package's reports, verdicts and doc deltas (runs/<id>/), the finished stages of the workflows stopped at the pause
+(runs/<id>/journal_<stage>.json, runs/PAUSE/), the scripts (plan/), and the design tools. Logs, pictures and staged copies
+of the tree are left out.
+TXT
+echo "snapshot: $(find "$OUT" -type f | wc -l) files, $(du -sh "$OUT" | cut -f1)"

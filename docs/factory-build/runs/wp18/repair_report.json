@@ -1,0 +1,59 @@
+{
+ "commits": [
+  "90c3e0c devices.js: the Memory Loom clears every head 1.50-1.92 m entering and settled (verifier finding 1)",
+  "09f2ea3 devices.js: the KIND v2 contract whole - origin for g.ax, atOf, variants, sig, hx, sound.fn; one costly merge a frame (findings 2, 3, 7; device light of 4)",
+  "0d3d5ca test_hollow_factory_client: the stand-in world keeps light as world.js does (finding 4)",
+  "2b322dd Hush Cradle: the canopy over her, the bed under her while she is laid on it; the bed measured live (findings 5, 8)",
+  "0bece4f Merge factory into fp/wp18 (WP-17/17b, WP-15, WP-10b's art pass, docs)",
+  "8577a03 test_hollow_factory_client: the costly-merge build run takes one device of each kind",
+  "cb25d26 devices.js: the unused kind number gone; the decks hook's comment names deckSeen",
+  "a4710d8 test_hollow_factory_client: the docstring names the checks the repair added",
+  "3bf8f86 Merge factory into fp/wp18 (WP-19 people v2; docs)"
+ ],
+ "summary": "All nine findings were confirmed with the verifier's own probes. The three bugs and five of the minor findings are fixed at the root in devices.js and test_hollow_factory_client.py. Finding 6 (picking has no caller) is written up as a seam, because index.js belongs to WP-19 and player.js has no owner. Each fix has a check that fails on the builder's a58e6ee and passes now. (1) Memory Loom: when nobody is held, the halo now rests above every seated head and is wider than any target ring, so it comes down onto her head and narrows to it. The stalk climbs behind her head and arches high over it to a raised knuckle. Results: 0 of 84 probe cases (7 heights x 12 modes) inside the head, down from 36; the verifier's p2b and p2d report 0 frames inside. (2) N-5b: a kind may declare `origin`, the point of its model that the tile's g.ax names; the v1 dynamo declares [0,-3,0]. With WP-20's g it no longer drops 3 m (p6: withG == noG), and the seats of all 10 holding v1 kinds equal g.sc at every facing. (3) KIND v2 contract: atOf (a world middle), variant (geometry, batch and warm-up keyed by kind:variant, rebuilt when g changes), D.sig, KIND.hx called per seat, and sound.fn. (4) A device's light is now read from its chunks' light arrays, and the test world allocates in lightAt as world.js does: the old code measured 334.6 B/frame, the new code 224.1. (5) The canopy is 0.26 m higher; its rim sits 0.22 m over the tallest woman's highest point. (7) A warm-up merge follows a cold build's merge only when that merge was cheap; where each merge costs 2.5 ms there is never more than one merge a frame. (8) The bed is measured live with person.js's women (UNDER05 is gone), and the vertex check is parenthesised. (9) doc_delta.md is rewritten. The new live cradle test also found a lie-down glitch outside the verdict: she went up to 2.8 cm into the bed while being laid in. The cradle now follows her turn only once she is down, and the pad gives while she is laid on it. factory was merged twice (WP-17/15/10b, then WP-19) without conflicts, and every suite was rerun on the merged tree. One WP-19 standins check now fails: it assumed devices.js has no kindDef (note 13). owncheck is CLEAN (8 files) and all commits are signed.",
+ "acceptance": [
+  {
+   "name": "hrun wp18 light tests/test_hollow_factory_client.py (merged tree 3bf8f86)",
+   "result": "ALL OK: heap 224.1 B/frame (10 windows, worst 229); light rule 0.20; 188 devices built in 36 frames; at most 1 merge a frame where merges cost (47 devices, 47 frames); N-5b 40 cases unchanged, seats = g.sc (0.0000 m); variant/atOf/sig/hx/sound.fn; people run: Memory Loom 0/21 cases (nearest 0.51 px outside the head box), cradle rest >= 11.7 mm, lie-down >= 7.0 mm, rim 0.22 m over her; 2.5-3.1 s quiet, 4.6 s under load"
+  },
+  {
+   "name": "hrun wp18 light tests/test_hollow_devices.py",
+   "result": "ALL OK"
+  },
+  {
+   "name": "hrun wp18 browser tests/test_hollow_shaders.py (merged tree 3bf8f86)",
+   "result": "ALL OK, 31 programs (<= 32); also ALL OK on 8577a03 (WP-10b's art pass in)"
+  },
+  {
+   "name": "hrun wp18 browser tests/test_hollow_people.py (full, merged tree 3bf8f86 with WP-19's poses v2 and test)",
+   "result": "0 failures (Memory Loom 1.67 m and 1.50 m: 0 vertices deeper than 0.6 px; Sorting Maw 0.36 m; echo); also 0 failures on 8577a03"
+  },
+  {
+   "name": "words, biomech, people --no-browser, ufo_client, panel_client, hud --no-browser, registry (merged tree)",
+   "result": "all rc 0"
+  },
+  {
+   "name": "tests/test_hollow_standins.py (WP-19's, merged tree)",
+   "result": "1 check red: L 'tiles' expects hub.kindDef('frame') null; fails identically with a58e6ee (kindDef export) - doc_delta note 13, not this package's file"
+  },
+  {
+   "name": "verifier probes rerun (runs/wp18/repair)",
+   "result": "p2b 0 frames inside (worst -0.58 px); p2d 0; p6 withG == noG (box 46.65-54.35); p3 (adapted to kind:variant keys) variants keyed/merged/batched apart, atOf mid z 340.5 dist 2; p1s world.js-like light 224.1 B/frame (was 303); p7b bed >= 11 mm"
+  },
+  {
+   "name": "proofs against a58e6ee's devices.js / mutations",
+   "result": "Memory Loom check FAIL (9/21, 2.26 px); 10 contract/N-5b/merge checks FAIL; heap with world.js-like light 334.6 B FAIL; old canopy: open-sides (89 vertices) and rim FAIL; old rock without the give: lie-down -28.4 mm FAIL"
+  },
+  {
+   "name": "gallery (gallery18.mjs, hrun browser) memory, cradle, dynamo",
+   "result": "read: memory - stalk behind and high over her head, three arms to the halo round her crown, halo level at 2.04 m when empty; cradle - open, she lies curled in full view, canopy high over the head end, sides open; dynamo unchanged; no browser errors"
+  },
+  {
+   "name": "owncheck --base factory; signatures; merge",
+   "result": "CLEAN (8 files); every commit signed with the trailers; factory (29d15fa) is an ancestor of fp/wp18"
+  }
+ ],
+ "deviations": "1 (builder's, unchanged): the heap protocol (900 warm frames, early tier-up, no concurrent recompilation). doc_delta has the CLIENT 11.1 #4 text for the coordinator. New: (a) builds: a warm-up merge may follow a cold build's merge in one frame only when that merge took under half the 3 ms budget. 11.1 #7's 188 devices of 47 cold kinds in 40 frames needs this; a strict one-merge rule needs >= 47 frames. Where merges cost, one a frame holds. (b) the KIND v2 contract gains `origin`, and atOf writes a world point (doc_delta CLIENT 3.1 amendment). (c) the cradle's pad gives 4.5 cm while she is laid onto it, compensating holdGroup's tip (WP-19's poses.js; doc_delta note 8). (d) the Memory Loom is taller: knuckle 2.27 m, cloud 2.66 m, halo rest 2.04 m. The cradle's canopy is 0.26 m higher.",
+ "blocked": "Nothing in this package. Outside it: finding 6's two links need owners (index.js is WP-19's; player.js has none), and test_hollow_standins.py's L 'tiles' check needs a one-line update when fp/wp18 merges (doc_delta notes 6, 13).",
+ "notes": "Findings: 1 BUG Memory Loom - CONFIRMED (memprobe: 36/84 inside, 1.92 m entering 1.97 px; knuckle/arms 0.65-0.91 px). FIXED in 90c3e0c: halo rest [0,2.04,0.4] r 0.42, stalk behind and over the head, knuckle [0,2.27,0.36], arms front plus two back-sides, cloud [0,2.66,0.22]; components written one by one (heap 224 B). New people run in the test: fails old (9/21, 2.26 px), passes new (0/21). 2 BUG N-5b - CONFIRMED (p6; fp/wp13 gives every multi-slot kind ax = centroid of sc). FIXED in 09f2ea3: K.origin subtracted from g.ax; dynamo origin [0,-3,0]. New test: 10 holding v1 kinds x 4 facings with the server's g; the old code moves the dynamo 3.000 m. 3 BUG KIND v2 - CONFIRMED (p3). FIXED in 09f2ea3: atOf in _place; variant keys geometry/warm-up/batch; re-key and rebuild on a new g; D.sig; KIND.hx per seat after the frame; sound.fn. New contract section on synthetic kinds; fails on the old code. 4 MINOR heap - CONFIRMED (_validate -> world.lightAt for neighbour chunks). FIXED: device light read from chunk light arrays by keys kept on the device (09f2ea3); world.js-like test world (0d3d5ca): old 334.6 B FAIL, new 224.1. Deviation 1 left to the coordinator (doc delta text written). 5 MINOR canopy - CONFIRMED (rim -2.772 under the -2.734 shoulder). FIXED in 2b322dd: CAN_C y -3.08, rim -2.512 (0.22 m over the live -2.737); cradleCanopy() for tests; herTop -2.72 is checked live. Also fixed from the new live test: the lie-down glitch (rock blend, 30/s follow, pad give). 6 MINOR picking - CONFIRMED (no caller). Not fixable here (index.js is WP-19's, player.js has no owner): doc_delta note 6 gives the hub method and the player.js use-path code. 7 MINOR builds - CONFIRMED. FIXED in 09f2ea3: _coldBuilt read (time-bounded warm-up), deviation (a); proof: costly-merge build run max 1 merge a frame (old: 2). 8 MINOR test fidelity - CONFIRMED. FIXED in 2b322dd: UNDER05 removed, bed measured live (24 cradles, person.js women); vertex check parenthesised with the 6k far limit for every class. 9 MINOR doc_delta - CONFIRMED. FIXED: doc_delta.md rewritten (deckSeen, contract additions, cradle wording incl. 'Cut her down' and 'the wet membrane', 11.1 #4 and 0.4 texts, notes 6-13). Files: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/report.md (repair section appended), /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/doc_delta.md, /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/repair_worklog.md, probes in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/repair/, pictures in /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp18/repair/gallery/."
+}

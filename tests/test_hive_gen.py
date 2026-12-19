@@ -392,7 +392,10 @@ def check_static(hive, tag):
                         check(not nav.block_boxes(w, x + dx, yy, z + dz), "a block at body height beside a display stand",
                               "%s %s" % (tag, (x + dx, yy, z + dz)))
         cfg = hive["tiles"][(x, y, z)]["cfg"]
-        check(DC.clean_cfg(cfg)[0] == cfg, "a display cfg that isn't clean", "%s %s" % (tag, cfg))
+        # (v1 is frozen: its stands hold the settings it was frozen with - HG.V1_GALLERY_KEYS - each clean; a setting the
+        #  display stand gained later, the Shock interval, is left to the stand's own default)
+        check(set(cfg) == set(HG.V1_GALLERY_KEYS) and {k: v for k, v in DC.clean_cfg(cfg)[0].items() if k in cfg} == cfg,
+              "a display cfg that isn't clean", "%s %s" % (tag, cfg))
         check(cfg["arm"] <= 0.25 and cfg["leg"] <= 0.1 and cfg["tilt"] == 0 and 0 <= cfg["hip"] <= 10 and cfg["scan"],
               "a display cfg that isn't a neutral, scanned pose", "%s %s" % (tag, cfg))
         check(DC.strain(cfg)[0] < 0.15, "a display cfg that strains the body", "%s %s" % (tag, DC.strain(cfg)))

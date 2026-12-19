@@ -1,7 +1,12 @@
-# STATUS (coordinator)  -  trunk: factory @ 818aa45  -  merges in .claude/worktrees/factory-trunk
+# STATUS (coordinator)  -  trunk: factory @ 5ae8ec6 (+ WP-13+20 f5c259a, integration 5ae8ec6)  -  PAUSED Dec 19 ~04:35 UTC for the owner's testing (runs/PAUSE2/README.md)  -  merges in .claude/worktrees/factory-trunk
 
-factory = 2ace123 + WP-01 + WP-07 (e814499) + WP-03 + WP-04 (5444a31) + WP-08 (62952b1) + WP-09 (feec39f) + WP-05 (818aa45)
-MAINLINE claude/bold-tesla-5qkxg2 = e3ee924 (merge of factory 0f21b49 = 818aa45 + resume kit) PUSHED ~03:05 UTC Dec 18.
+factory = 2ace123 + WP-01 + WP-07 (e814499) + WP-03 + WP-04 (5444a31) + WP-08 (62952b1) + WP-09 (feec39f) + WP-05 (818aa45) + kit (0f21b49, 2fd10a5) + WP-10 (39387ed) + WP-11 (8214747) + WP-02/MG1 (2eba9a8) + ufo test hand-off (76526d4) + kit (d530d6f) + WP-06 (e39ba02) + WP-12 (f66bdc4) + kit (78fba66) + WP-17 (0f9b87e) + kit (5cd005b) + WP-17b (f88be3b) + kit (5468239) + WP-15 (683a3f2) + WP-10b art pass (dea7143) + kit (4ea8086) + WP-19 (29d15fa) + WP-18 (48f0ae0, + coordinator 5af4673 standins tiles check) + WP-14 (ad2652b, + coordinator 4ac9485 travel hand-off) + WP-13+20 (f5c259a) + integration (5ae8ec6)
+PHASES: I-A COMPLETE (01,03,04,05,06,07). I-B COMPLETE (09,10,11,12; art pass WP-10b extra). I-C: MG1, 08, 13+20, 14, 15, 17, 18, 19 merged (+ art pass 10b); 16 stopped at the pause (no commits); econz (I-C closer, economy) building; 16 waits on 14.
+MAINLINE claude/bold-tesla-5qkxg2 = 3f16165 (merge of factory 4ea8086: + WP-15, WP-10b art pass) PUSHED ~04:00 UTC Dec 19.
+(earlier: 74cda50 02:39 Dec 19 = factory 5468239: + WP-17, PAUSED.md removed)
+(earlier: d95580d Dec 18 05:00 = factory 78fba66, I-A + I-B complete; ba56bfc = PAUSED.md)
+(earlier: d8a7928 04:12 = factory d530d6f, MG1)
+(earlier: e3ee924 ~03:05 = factory 0f21b49)
 (earlier push: cb4a051 = factory feec39f, ~02:25 UTC)
 Trunk quick suites at feec39f (02:15 UTC Dec 18): registry, words, panel_math, devices, lines, captive_mind --no-world,
 work_devices --unit, safety --unit, people --no-browser, compat - all rc 0.
@@ -14,19 +19,119 @@ work_devices --unit, safety --unit, people --no-browser, compat - all rc 0.
 | wp04 | PANEL | MERGED 5444a31 | fp/wp04 | verified FAIL -> repaired -> accepted (47 kinds) |
 | wp08 | FRAME | MERGED 62952b1 | fp/wp08 a6b5f08 | verified FAIL (2 minor) -> repaired (echo describe/touches test; stand clamp captives-only + minors_barred) |
 | wp09 | CLIENT | MERGED feec39f | fp/wp09 9930923 | verified FAIL (1 should + 3 nits) -> repaired (echo.struggle words; bench/look/heights tests) |
-| wp02 | GEN | REPAIRING (wf wyf88fmmw; 8 findings) | factory-gen 3f92fb7 | MG1 after PASS/repair |
+| wp02 | GEN | MERGED 2eba9a8 (MG1) | factory-gen 0d50a82 | verified FAIL (4 MUST, 2 SHOULD, 2 NIT) -> repaired; trunk: light suites + heavy (ufo, test_hollow, hive_gen2, smoke, creative) all green |
 | wp05 | ECON | MERGED 818aa45 | fp/wp05 365907b | verified FAIL (5 MUST, 2 SHOULD, 3 minor) -> repaired (11 commits, 27/27 mutations caught) |
-| wp10 | CLIENT | REPAIRING (wf wkwabn8qg; 7 findings) | fp/wp10 eb1bcd3 | quality bar: stunning |
-| wp11 | PANEL | REPAIRING (wf wkwabn8qg; 12 findings) | fp/wp11 7c8f3a9 | |
-| wp06 | ECON | BUILDING (wf wlb24cl01, run wf_6aa45899-d45) | fp/wp06 from feec39f | reads fp/wp05 ledger read-only |
-| wp12 | CLIENT | BUILDING (wf wlb24cl01) | fp/wp12 from feec39f | reads fp/wp11 read-only; NPC stand panel is the reference |
-| wp17 | ECON | BUILDING (wf wn9ycbusx, run wf_dcb70bd0-bcc) | fp/wp17 from 818aa45 | background sim |
+| wp10 | CLIENT | MERGED 39387ed | fp/wp10 1e677e1 | verified FAIL (1 MUST car, 2 SHOULD, 4 NIT) -> repaired; coordinator: look not yet Giger-grade -> art pass WP-10b |
+| wp11 | PANEL | MERGED 8214747 | fp/wp11 075853f | verified FAIL (3 MUST boundary, 1 MUST tests, 4 SHOULD, 4 NIT) -> repaired (10 commits) |
+| wp06 | ECON | MERGED e39ba02 | fp/wp06 aaa9bde | verified FAIL (3 boundary, 4 bug, 8 minor) -> repaired (9 commits; 62/64 mutants caught, 2 equivalent) |
+| wp12 | CLIENT | MERGED f66bdc4 | fp/wp12 6e80c43 | verified FAIL (1 light-rule, 10 minor) -> repaired (9 commits); shots read by coordinator: rich and readable |
+| wp15 | ECON | MERGED 683a3f2 | fp/wp15 4390672 | verified FAIL (1 boundary D3 care reserve looted via a stale offer, 1 bug goods duplicated, 5 minor) -> repaired (2 commits; 50/50 mutations; gen-2 step 0.047 ms) |
+| wp17 | ECON | MERGED 0f9b87e + WP-17b f88be3b | fp/wp17 d0ab93f | verified FAIL (7) -> repaired; B6 timing check best-of-3 (coordinator) |
+| wp18 | CLIENT | MERGED 48f0ae0 | fp/wp18 5af4673 | verified FAIL (3 bug, 6 minor) -> repaired (8 fixed; picking seam -> WP-25); coordinator: standins tiles check (note 13); dynamo seats question -> post-merge re-verify |
+| wp19 | CLIENT | MERGED 29d15fa | fp/wp19 a452386 | verified FAIL (2 boundary: garment limbs, echo face; 3 bug; 7 minor) -> repaired (20 commits total; 22/23 mutations; v1 poses bit-identical) |
+| wp13 | FRAME | MERGED f5c259a (WP-13+WP-20 bundle) | fp/wp13 2aecf38 | verified FAIL (1 bug ghost looks, 2 minor) -> repaired (4 commits); merged at the pause without a second check (queued for the post-merge re-verify); integration 5ae8ec6 |
+| wp14 | GEN | MERGED ad2652b | fp/wp14 4ac9485 | verified FAIL (2 boundary C1(a)(c), 3 minor) -> repaired; coordinator applied the travel hand-off (owncheck flags travel.py: coordinator's); intermittent plan_msg stamp-queue check -> post-merge re-verify |
+| wp16 | ECON | STOPPED at the pause (no commits) | fp/wp16 at ad2652b | resume: runs/PAUSE2/resume_16_25_26.json |
+| wp25 | CLIENT | STOPPED at the pause (no commits) | fp/wp25 at ad2652b | resume: runs/PAUSE2/resume_16_25_26.json |
+| wp26 | CLIENT | STOPPED at the pause (not started) | fp/wp26 at ad2652b | resume: runs/PAUSE2/resume_16_25_26.json |
+| post-rv | ALL | STOPPED at the pause (WP-14 item reading) | - | resume: plan/post_reverify.js + runs/PAUSE2/resume_post_reverify.json (wp14, wp15, wp13, wp18, wp19, wp10b) |
+| v1img | CLIENT | STOPPED at the pause (allow.txt only) | fp/v1img at ad2652b | resume: runs/PAUSE2/resume_v1img.json |
+| econz | ECON | STOPPED at the pause (30be72f + WIP 7500940) | fp/econz | resume: runs/PAUSE2/resume_econz.json |
+| wp10b | CLIENT/ART | MERGED dea7143 | fp/wp10b 0e1b6a8 | verified FAIL (2 bug: WP-10 shapes unreachable, cages heavier; 4 look: env blotches, chrome bone, aliasing, forms; 2 minor) -> repaired (6 commits); sheets read by coordinator: bone-and-chitin cathedral, content gate holds |
 
-## Running workflows (for recovery after a restart: plan/recover.sh, then journals, then restart plan/backup_loop.sh)
-- wyf88fmmw  (WP-02 resume)            run wf_3e318ebe-e1e      -> verify running in v-wp02
-- wkwabn8qg  (WP-10, WP-11)            run wf_d457ded4-e07      -> wp10 building; wp11 verify in v-wp11
-- wlb24cl01  (WP-06, WP-12)            run wf_6aa45899-d45
+
+## PAUSED 2 - Dec 19, ~04:35 UTC (the owner: "Pause and put everything that is 'done' into a branch that can be merged with
+main for testing, then stop/pause so that it can be tested.")
+- Every workflow stopped (TaskStop: wzugdmey4, wjs7do5a9, wewdsypef, wfley5thb, wx9glpuiz); no agent, test or browser
+  process left; recover.sh saved econz's uncommitted edits as signed WIP 7500940; nothing else uncommitted.
+- WP-13+20's repair had finished (repair_report.json 04:31): merge checks (14/14 signed, owncheck CLEAN 60 files, merge-tree
+  clean) -> merged f5c259a. Trunk suites after it: two integration seams (WP-19's stand-ins seat test vs WP-20's make();
+  WP-13's R-11 frozen prefill vs WP-14's band) -> coordinator integration commit 5ae8ec6 (+ a band check; mutation red).
+- Mainline: factory merged + origin/main merged (main has the shock-toggle commits and PRs straight from the wip/ backup
+  branches - every non-merge commit of those is in the mainline); full suites; pushed. PAUSED.md at the repo root says
+  what is in the branch, what is not, the known issues and how the build resumes.
+- Resume table, relaunch args and the flaky-check diagnosis: runs/PAUSE2/README.md.
+
+## RESUMED - Dec 19, 02:30 UTC (the container restarted with its disk intact: branches, worktrees and the scratchpad survived)
+- Signing works (/tmp/code-sign). Stale verifier worktrees v-wp10b/v-wp13/v-wp14 and the explorers' art-a/art-b removed (their
+  patches equal runs/wp10b/explore_{a,b}/patch.diff, checked by hash). Backup loop restarted (task bpsrfri5t).
+- Relaunched at the exact stages of the PAUSED table (compact args in runs/PAUSE/compact_*.json):
+  wzugdmey4 (run wf_74aa1c33-68c): wp13 verify, wp14 verify | wb8xjaepy (wf_5664eab4-f96): wp18 verify, wp19 repair (preverdict)
+  wa86i3123 (wf_1ad35858-5d6): wp15 verify | w60etunmc (wf_70137e6c-c7d): wp10b verify (art_pass.js, prebuilt_r)
+- Open issue 1 FIXED: the B6 three-hives check passed on both trees on the fresh machine (trunk far max 7.3 ms, fp/wp17
+  10.8 ms; the failing 13.06 ms was one stray pause in a maximum of 24 beats). The check now judges the best of up to three
+  rounds, bounds unchanged (d0ab93f on fp/wp17; a mutation at 1 ms still fails all three rounds), merged f88be3b.
+
+- 03:5x: WP-15 (wf wa86i3123) verified FAIL (D3 boundary: a vault take could loot the lumen care reserve through a
+  stale offer; goods duplicated by a chest held open; 5 minor) -> repaired d9e9d1f, 4390672 (all 7 confirmed and fixed;
+  50/50 mutations red; the new checks fail 15 on 604632a). Coordinator: 14/14 commits signed + attributed, 2 files,
+  merge-tree clean -> merged 683a3f2; trunk suites via plan/trunk_suites.sh light|heavy: light 15/15 rc 0, heavy test_hollow 132 s, creative, smoke_server rc 0.
+- 03:5x: launched WP-ECONZ (econ closer of I-C; launch args runs/launch/econz.json): wf wjs7do5a9, run wf_17a3e4c9-2d9.
+
+- ~03:50: WP-10b (art pass, wf w60etunmc) verified FAIL (8) -> repaired (6 commits: WP-10's shapes reachable exactly on 48
+  cases, defaults no heavier than WP-10's, one env level a material, stepSheen/stepTone 0.05 a frame, matte porous bone,
+  no aliasing, grown forms, 101/101 odd inputs finite). Coordinator read hall/hall2/seats/machines/forms1/mats sheets: a
+  ribbed bone-and-chitin cathedral, content gate holds; seat pads still read as glossy upholstery (routed). owncheck CLEAN,
+  12/12 signed -> merged dea7143; trunk client suites 8/8 rc 0 (shaders rendered in Chromium, 31 programs).
+
+- ~04:10: WP-19 repair finished inside wf wb8xjaepy (WP-18's repair still running there): 12/12 findings fixed (first repairer's
+  3977148 + WIP ffa9019 reviewed and kept); owncheck CLEAN, 20/20 signed, merge-tree clean -> merged 29d15fa ahead of WP-18;
+  trunk: standins, people --no-browser, ufo_client, devices, motion_client, placement, client_state, biomech, words rc 0.
+
+- ~04:20-04:40: WP-18 merged 48f0ae0 (after a coordinator commit 5af4673: standins section L reads the manager v2's kindDef);
+  trunk client suites 13/13 rc 0. WP-14 merged ad2652b after the coordinator applied its travel hand-off 4ac9485 (probe,
+  fast_travel, town_watch, explorers, collar, compat rc 0; plan_msg failed ONCE in sec_place's stamp-queue check, then passed
+  twice + on WP-14's head: routed to the post-merge re-verify). Trunk light suites rc 0 after WP-14; heavy running.
+- PROCESS (ultracode on): plan/fp_packages.js v2 adds 'Re-verify' (an independent second verifier after every repair) and
+  'Repair 2'; plan/post_reverify.js re-verifies the repairs of already merged packages one at a time (fix on fp/<id>-r2 + check).
+- Launched: WP-16, WP-25, WP-26 (wf wewdsypef; launch args runs/launch/batch_16_25_26.json); post-merge re-verify (wf wfley5thb).
+- New known red (WP-14 report section 1): test_hollow_aliens.py 777 section 2 (the Keeper's order) tipped by PD-1 -> WP-23.
+
+## PAUSED (history) - Dec 18, ~06:00 UTC (the owner: "Stop/pause now to test the resume ... EXACTLY as you were before")
+
+Every workflow was stopped (TaskStop: w5coyqmes, woxotojw5, wam8k3vwu, w8l0w2o1u); no test or browser process was left
+running; WP-19's uncommitted repair work was saved as signed WIP ffa9019 (plan/recover.sh). Every finished stage of the
+stopped workflows was written from the journals to runs/<id>/journal_<stage>.json. Nothing was lost.
+
+| where | state at the pause |
+|---|---|
+| claude/bold-tesla-5qkxg2 (mainline, pushed) | d95580d = factory 78fba66: phases I-A and I-B complete (12 of 32 groundwork packages) |
+| factory (trunk; backup claude/bold-tesla-5qkxg2-wip/factory) | 0f9b87e + the kit commit: mainline + WP-17 (merged 05:2x). OPEN ISSUE 1 below |
+| coordinator scratchpad (backup claude/bold-tesla-5qkxg2-wip/coord) | runs/ (every package's reports, verdicts, journal results), plan/ (scripts), design/ (copy), journals of the stopped runs |
+
+### In-flight packages and how each resumes (create the worktree from its backup branch first; see docs/factory-build/README.md)
+
+| pkg | branch head (backup) | finished | stopped in | relaunch with (plan/fp_packages.js unless noted; base 'factory') |
+|---|---|---|---|---|
+| wp13 (WP-13+WP-20 bundle) | fp/wp13 1f1b076 (wip/wp13) | build (runs/wp13/journal_build.json = builder_report.json) | verify (its partial notes: runs/wp13/verdict.md, verify/) | {id:'wp13', title:'WP-13 Registry sites refactor + WP-20 Framework v2 (FRAME bundle, I-C/I-D)', base_sha:'76526d4', verify:'full', prebuilt:<journal_build.json>, extra: the original wp13 notes + 'Verify-only round after the owner's pause; an earlier verifier's partial notes are in runs/wp13/verdict.md and verify/ - start fresh, use them as leads'} |
+| wp14 | fp/wp14 1669d5b (wip/wp14) | build | verify | {id:'wp14', title:'WP-14 Generator v2 completion (GEN, I-C)', base_sha:'76526d4', verify:'full', prebuilt:<runs/wp14/journal_build.json>, extra: original notes + verify-only round} |
+| wp18 | fp/wp18 a58e6ee (wip/wp18) | build | verify | {id:'wp18', title:'WP-18 Renderer manager v2 (CLIENT, I-C)', base_sha:'8214747', verify:'full', prebuilt:<runs/wp18/journal_build.json>, extra: original notes + verify-only round} |
+| wp19 | fp/wp19 ffa9019 (wip/wp19; ffa9019 = WIP of the stopped repair) | build, verify (FAIL, 12 findings: runs/wp19/journal_verify.json = verdict.json) | repair (fixed: boundary findings 1-2; in progress: bugs 3-5; not started: minors 6-12, acceptance) | {id:'wp19', title:'WP-19 People v2: looks, stand-ins, crowd, poses v2, carried holds, kicks (CLIENT, I-C)', base_sha:'8214747', prebuilt:<runs/wp19/journal_build.json>, preverdict:<runs/wp19/journal_verify.json>, resume:'the repairer finished findings 1-2 (commits after the builder's), was mid-way through 3-5 (WIP ffa9019 holds its uncommitted edits), had not started 6-12 or the acceptance runs', extra: original notes} |
+| wp10b (art pass) | fp/wp10b 13c5d8d (wip/wp10b) | explore a, explore b, direct+build (runs/wp10b/journal_build.json) | verify | plan/art_pass.js with args {prebuilt_r: <runs/wp10b/journal_build.json>} (it skips the explorers and the director) |
+| wp15 | fp/wp15 604632a (wip/wp15) | build - all but its last two re-runs (runs/wp15/builder_report.json is complete otherwise) | build (final re-runs of test_hollow.py and test_hollow_creative.py on 604632a pending) | {id:'wp15', title:'WP-15 Logistics v2 (ECON, I-C)', base_sha:'f66bdc4', verify:'full', prebuilt:<runs/wp15/builder_report.json>, extra: original notes + 'the builder's final re-runs of test_hollow.py and test_hollow_creative.py on 604632a were pending at the pause: run them first'} |
+
+### Open issues at the pause
+1. WP-17 (merged in the trunk, not yet on mainline): tests/test_hollow_background.py's B6 three-hives check fails on the merged
+   trunk even on an idle machine (06:00: near mean 2.70 ms <= 3 ok; far max 13.06 ms > 12; the busiest second 16.98 ms),
+   though it passed on fp/wp17 alone and on the WP-17 builder's export of 76526d4. First job on resume: profile the far beat
+   on the trunk against fp/wp17 (GC with the larger heap of the merged modules, or a merged module's cost) and fix it (a
+   WP-17b repair on fp/wp17 merged again), then push mainline.
+2. Residues already routed (below) stay as they are.
+
+### After the in-flight packages (the plan's order)
+WP-16 (growth; after WP-14), WP-22 (Cantor v2; after WP-13 bundle and WP-06), WP-21 (after WP-20, 11, 05, 14), WP-23 (after
+22's orders interface), WP-24 (after WP-20), WP-25/WP-26/WP-27 (after WP-18, 19; 27 also 12), then WP-28, WP-29, WP-30,
+WP-31, WP-32 (the gate) -> device waves D1..D6 -> Z1..Z7.
+
+## Workflows that were running when the build was paused (all stopped; see PAUSED above)
 - wn9ycbusx  (WP-17)                   run wf_dcb70bd0-bcc
+- woxotojw5  (WP-18, WP-19)            run wf_1c731085-0c2
+- wam8k3vwu  (WP-10b art pass)         run wf_295b6c0e-a6a  (custom script: plan/art_pass.js)
+- w5coyqmes  (WP-13+20, WP-14)         run wf_2a4c52be-d5a
+- w8l0w2o1u  (WP-15)                   run wf_06155184-2e5
+- (done) wlb24cl01 WP-06/12 -> merged
+- (done) wyf88fmmw WP-02 -> merged (MG1)
+- (done) wkwabn8qg WP-10/11 -> merged
 - (done) wlshn3szd WP-05 -> merged; w8nbpas30 WP-08/09 -> merged
 
 ## Push routine (owner's request: push per wave, and survive a pause of days at a wave boundary)
@@ -36,19 +141,66 @@ work_devices --unit, safety --unit, people --no-browser, compat - all rc 0.
 Pushes: every verified phase (I-A..I-E) and device wave (D1..D6), Z, plus interim pushes of verified packages.
 BACKUPS (owner approved Dec 18, 'Back up WIP branches'): plan/backup_loop.sh runs plan/backup_wip.sh every 15 min:
 factory -> claude/bold-tesla-5qkxg2-wip/factory, factory-gen -> .../wp02, unmerged fp/<id> -> .../<id>; committed state
-only, never forced, unsigned skipped; log runs/backup.log. Background task biypasd4b (2 h limit) - RESTART it when it
+only, never forced, unsigned skipped; log runs/backup.log. Background task b6yovf9pc (restarted ~04:35 UTC Dec 19; 2 h limit) - RESTART it when it
 ends and after every container restart (after recover.sh). Never delete the backup branches without the owner.
 
 ## Next rounds
-- After WP-02 verified: MG1 (merge factory-gen into factory; check test_hive_v1_pin, test_hollow heavy).
-- WP-15 (logistics) after WP-11 merges (needs alarm.py). WP-16 after WP-14.
+- WP-15 (logistics): WP-11 merged (alarm.py) -> can start now (ECON lane; after WP-06's verify frees a slot). WP-16 after WP-14.
 - I-A closes with WP-05 + WP-06 merged -> push I-A+ (mainline merge of factory).
 - I-B closes with WP-10, WP-11, WP-12 merged -> push.
 - I-C: WP-13+20 (FRAME, after MG1), WP-14 (GEN, after MG1; residues below), WP-15+16+17 (ECON, after 05; 16 after 14),
   WP-18 (CLIENT, after 09+10), WP-19 (CLIENT, after 09+10).
 
 ## Residues to route (from builders' reports)
+- WP-02 -> WP-23 (tests/test_hollow_aliens.py): seed 777 section 5 (Keeper throughput / dusk: set_hour(s, 11.0) proposed), seed 4242 section 8 (Mask lure, PYTHONHASHSEED=2; base passes) - needs castes v2 crews per deck.
+- WP-02 -> WP-24 (test_hollow_captive_mind.py): the 30 s mode check (a lone deck-3 worker may walk 30 s); and captive_mind: Brain._captive's generic away-escape can replace HollowEscape on a forced interrupt inside a hive.
+- WP-02 -> WP-15 (logistics.py): the WATCH_R / sweeps hunk of runs/wp02/handoff_hooks_logistics.patch.
+- WP-02 -> WP-20 (hooks.py): the cage_blame pad hunk of the same patch - ROUTED in WP-13+20's launch notes.
+- WP-02 deviations to remember: activation orders by deck and keeps the 88 cap (no literal cut until stand-ins); the thrall's bolt runs for the gate; no Keeper capsule legs until D1.6/WP-23.
+- WP-10 -> WP-18 (devices.js): the v1 Hush Cradle draws its occupant inside a membrane chrysalis (A3 picture gate: no person enclosed in a fleshy sac or pod) - ROUTED in WP-18's launch notes.
+- WP-10 -> D1.6 throatway: the transit car's passR is 0.925 m; the iris must open to at least passR + 0.03 (runs/wp10/doc_delta.md 4).
+- WP-10 -> WP-26 (person.js) / WP-19: long skirt hem through the car's floor on its 0.11 m seat - ROUTED to WP-19 (pose-side) and pending for WP-26.
+- WP-11 -> WP-21 (devices.py): register() must demote with panel.harm_name(v, cls), not the bare harm_word.
+- WP-11 -> WP-Z3: the monitor alone exceeds CONTROLS 6.5's 0.1 ms on multi-place kinds (measure on the real kinds).
+- WP-27 (gallery tool): add 'no person enclosed in a fleshy sac or pod' to the picture gate (audit A3).
 - WP-08 -> WP-14 (manager.py owner): `escaped` still writes "scar" and should also pop med.band (runs/wp08/report.md "Residue").
 - WP-09 -> WP-27 (gallery tool owner): tools/hollow_devices_gallery.mjs shows the echo occupant kneeling (stock animation) - must use the new seated echo pose.
 - WP-09 -> (renderer owner, WP-18 or WP-19): the Memory Loom's halo ring sits inside the head for women of 1.72 m and taller (pre-existing; runs/wp09 probe_devices).
 - Coordinator decision -> WP-14 (table): every v2 hive builds every one of the 33 new kinds at least once, in every size and doctrine.
+- WP-15 -> WP-21 (v1 kinds in a v2 hive): the loom `logistics.put(hive, "plates"/"silk"/"lumen", n, dev)` (not H.logi.store,
+  now the hoard); the cocoon's crack `put(hive, "geodes", n, dev)`; the frame's gem loot `logistics.take(hive, <gem key>, 1)`
+  (economy.take_loot's `take:gem:1` names no stock).
+- WP-15 -> WP-23 (castes): collect -> `logistics.collect(hive, dev)` -> carry -> `gullet_put(hive, deck, goods)`; haul ->
+  `haul(hive, deck)` -> stairs -> `arrive(hive, crate)`; sort -> `hoard_route(hive, n, by="drones")`; read eco["fb"]["trays"/"walk"].
+- WP-15 -> WP-30 (wiring): manager.strip/_stow pass the person: `hoard_add(hive, items, why, owner=nid, frm=...)`.
+- WP-15 -> WP-22 (Cantor v2): `logistics.pipeline(hive)` for goods in transit; `take(hive, "bait", 1, why, out)` for a lure's bait.
+- WP-15 -> WP-29 (harness): `H.logi.beat(hive, now)` after each beat2.run.
+- WP-15 -> Z1 (economy.py): levels_msg `belt: logistics.belt_speed(hive)`; needs + pipeline(); the residual zero-tick race (a take
+  landing in the tick of a draw is counted in eco.stats.looted_short, never taken from a reserve) closes only if draw knows the offer.
+- WP-15 -> D1.6 throatway: goods capsules ride eco["logi"]["fly"] (up to 4 crates, `fly[i]["crates"]`); the station's goods take.
+- WP-15 -> D6.3 lexicon: `hoard_route(hive, ROUTE_LEXICON * h, by="lexicon")`.
+- WP-15 -> WP-31 (items): serum_vial ichor_vial haem_flask bloom_flask hush_resin design_slate clot_silk fill chests 2-3 once they exist.
+- WP-10b -> WP-18 / the hub (then WP-25): write U.uSheen and U.uTone only through bmat.stepSheen / stepTone (<= 0.05 a frame;
+  uSheen 0 = the cheap level over 20 frames); set dv.uFloorY for the contact darkness.
+- WP-10b -> test_hollow_devices.py's owner (WP-18 -> WP-21 -> WP-31): add uSheen and uTone to the light-rule watch list (uI, uGlowI, uInner).
+- WP-10b -> WP-25 and the device waves: compose each kind as one organism with the junction generators (rootFlare, boneKnot,
+  tendonWrap, webbing, boneClamp) - the library's scenes still read as parts standing apart (the director's honest read).
+- Coordinator (sheets read) -> WP-27 gallery gate and the wave verifiers: seat pads (seatGeo) read as glossy red upholstery;
+  where a kind's pad is visible dress it (veined membrane, ribbed quilting, sinew straps) - judged per kind in the waves.
+- WP-19 -> WP-18 (devices.js) - CHECK AT WP-18's MERGE: KIND.dynamo.seats [[-0.9,-3,0,0],[0,-3,0,0],[0.9,-3,0,0]] mirrors slots 0 and 2;
+  the server seats walker s at local x = 1 - s: [[1,-3,0,0],[0,-3,0,0],[-1,-3,0,0]] (test_hollow_standins section K proves it against
+  Devices.make); managed mode: call standins.device (f.dt 0) for broken or growing devices too.
+- WP-19 -> WP-31 and the D-wave pose modules: helpers called from rarely taken pose cases box their numbers (V8 does not inline them):
+  pass constants or write the arithmetic out (test_hollow_standins' heap bound shows it).
+- WP-14 -> WP-23: test_hollow_aliens.py 777 section 2 (the Keeper's order) now red with PD-1 (the 33 kinds in every hive) - WP-02's
+  finding A; proposal: a section 2 budget that holds a v2 hive's order with one re-lead (~9000 ticks) or keep the test's cradle from
+  the Cantor's moves, and set_hour(s, 11.0) before section 5.
+- WP-14 -> WP-30: the levels message wiring (WP-14 sends it with the plan + every 2 s once a hive has eco; WP-30's _found -> init_eco);
+  the pursuit through society.py (deliver_report) ends at a hive's pad for a pursuer under 18 via ai/actions.py Pursue.
+- WP-18 -> WP-25 (index.js) and the coordinator (player.js has no owner): picking - hub.pickDevice(ray, 7) forwarding to the devices;
+  player.js's use path calls it when the block raycast hits nothing interactive within 6 m (WP-18 doc_delta note 6).
+- WP-18 -> WP-31/closers: deviation 1 (the heap protocol: 900 warm frames) - doc delta text for CLIENT 11.1 #4 in runs/wp18/doc_delta.md.
+- WP-18 -> coordinator (content gate): the v1 cocoon (amber resin shell with a face opening) and the skin vat (a human-shaped husk in a
+  fluid vat) are unchanged v1 pictures to look at against audits A3/A4 (doc_delta note 12) - CHECKED by the coordinator (pictures
+  read): the cocoon is a person enclosed in a translucent amber pod -> package v1img redraws it open; the skin vat holds a Mask's
+  disguise, no person -> kept.

@@ -4452,7 +4452,7 @@ P.hdev_side = (t, kind) => {
 // names the layer each material reads by its index here, and the tests check the order):
 export const BIO_LAYERS = Object.freeze(['bio_chitin', 'bio_bone', 'bio_flesh', 'bio_resin', 'bio_memb', 'bio_sinew', 'bio_cart',
   'bio_scale', 'bio_coral', 'bio_glyph0', 'bio_glyph1', 'bio_glyph2', 'bio_glyph3', 'bio_face0', 'bio_face1', 'bio_face2', 'bio_face3',
-  'bio_vein', 'bio_conduit', 'bio_noise']);
+  'bio_vein', 'bio_conduit', 'bio_noise', 'bio_env']);
 // The glyph script's layers (CONTROLS 2.13, integration P-6: the strokes are web/js/hollow/panel_math.js's GLYPHS, handed in
 // by bmat.js - this file imports nothing of the Hollow). A composite glyph overlays a top, a middle and a bottom zone glyph
 // on a 5 x 5 grid (y down), and each zone keeps to its own rows, so each of the 18 zone glyphs is painted alone into a
@@ -4466,11 +4466,22 @@ export const GLYPH_TEX = Object.freeze({ U: 5.5, MX: 5, MY: 5.25, SPREAD: 4.5, S
 const BIO_DARK = C('#0a0405');
 // a layer a lit material multiplies into its own colour (the shader takes base * tex * 2.2): its mean brightness made
 // 0.45, keeping `chroma` of its own hue (the material's colour is the material's; the layer brings its relief and grain)
+// The alpha of a detail layer is its height (0 deepest .. 255 highest): the painter's own (t.h, 0..1) where it left one,
+// else the painting's brightness smoothed (the wall painters light their reliefs, so what is bright stands up) - the lit
+// shader takes its relief and its crevices from it
 function bioDetail(t, chroma = 0.35, contrast = 1) {
   const d = t.d, L = new Float32Array(N);
   let mean = 0;
   for (let k = 0; k < N; k++) { const i = k * 4; L[k] = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114; mean += L[k]; }
   mean /= N;
+  let hgt = t.h;
+  if (!hgt) {
+    const bl = blur(L, 1);
+    let lo = 1e9, hi = -1e9;
+    for (let k = 0; k < N; k++) { lo = Math.min(lo, bl[k]); hi = Math.max(hi, bl[k]); }
+    hgt = new Float32Array(N);
+    for (let k = 0; k < N; k++) hgt[k] = (bl[k] - lo) / Math.max(1, hi - lo);
+  }
   const lc = new Float32Array(N);                                       // (contrast < 1: the painting's relief kept, its banding softened)
   for (let k = 0; k < N; k++) lc[k] = mean + (L[k] - mean) * contrast;
   let g = (0.45 * 255) / Math.max(10, mean);
@@ -4482,7 +4493,7 @@ function bioDetail(t, chroma = 0.35, contrast = 1) {
   for (let k = 0; k < N; k++) {
     const i = k * 4, l = L[k];
     for (let c = 0; c < 3; c++) d[i + c] = (lc[k] + (d[i + c] - l) * chroma) * g;
-    d[i + 3] = 255;
+    d[i + 3] = Math.round(clamp(hgt[k]) * 255);
   }
   return t;
 }
@@ -4509,14 +4520,17 @@ function bioSinew(t) {
   }
   return t;
 }
-// cartilage: pale rings every 8 px (around a tube: its v runs along it), bluish in the grooves between them
+// cartilage: pearly blue-white and smooth, its fibres faint and running along the part, a soft mottle going pink where
+// it thins - no rings of its own (the forms make them: ribTube, conduit, the spine's discs); its height a gentle swell
 function bioCart(t) {
-  const r = t.r, f = fbm(r, 3, 3), fine = vnoise(r, 16);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const k = y * S + x, ph = (((y + (f[k] - 0.5) * 1.6) / 8) % 1 + 1) % 1, ring = Math.sin(ph * Math.PI);
-    const c = mixc(mixc(C('#7d8a96'), HBONE[5], smooth(ring)), HBONE[7], Math.max(0, ring - 0.85) * 4);
-    t.px(x, y, mul(c, 0.86 + fine[k] * 0.26));
+  const r = t.r, f = fbm(r, 3, 3), fib = vnoise(r, 16, 2, 0.25), fine = vnoise(r, 16);
+  const h = new Float32Array(N);
+  for (let k = 0; k < N; k++) {
+    h[k] = clamp(0.55 + (f[k] - 0.5) * 0.55 + (fib[k] - 0.5) * 0.2 + (fine[k] - 0.5) * 0.06);
+    const c = mixc(mixc(C('#8794a0'), C('#dde3e4'), smooth(h[k])), C('#c8a2aa'), clamp((0.48 - f[k]) * 1.4) * 0.4);
+    t.px(k & W, k >> 5, c);
   }
+  t.h = h;
   return t;
 }
 // scales: rounded chitin scales overlapping in rows, every other row shifted half a scale, each lit along its lower rim
@@ -4541,6 +4555,127 @@ function bioCoral(t) {
     const y = k >> 5;
     t.px(k & W, y, mixc(C('#fff4ea'), C('#e8b8b0'), y / S), sh.m[k] ? 255 : 170);
   }
+  return t;
+}
+// ---- the lit layers the devices wear (WP-10b): colour and height only, no light painted in - the shader lights them
+// (a relief from the height, crevices dark, ridges polished, the hall mirrored in what is glossy). t.h: the height 0..1
+//
+// bone as it grows: fine lamellae along the part (v runs along every part), a little wavy; pores in loose clusters;
+// hairline cracks running with the grain; tobacco staining in every pit and crack and in soft clouds - no bands
+function bioBone(t) {
+  const r = t.r, cloud = fbm(r, 2, 3), fib = vnoise(r, 8, 2, 0.25), fib2 = vnoise(r, 16, 2, 0.25), grain = vnoise(r, 16), por = fbm(r, 4, 2);
+  const h = new Float32Array(N), st = new Float32Array(N);
+  for (let k = 0; k < N; k++) {
+    h[k] = 0.62 + (fib[k] - 0.5) * 0.26 + (fib2[k] - 0.5) * 0.14 + (grain[k] - 0.5) * 0.05 + Math.sin(((k & W) / S) * Math.PI * 6 + cloud[k] * 1.5) * 0.07;   // (shallow flutes along it)
+    st[k] = clamp((cloud[k] - 0.42) * 1.4) * 0.55;
+  }
+  for (let i = 0; i < 30; i++) {                                         // pores: fine pits, thicker where `por` runs high
+    const x = r.int(0, W), y = r.int(0, W);
+    if (por[y * S + x] < 0.5 && r() < 0.8) continue;
+    const big = r() < 0.15;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const m = Math.abs(dx) + Math.abs(dy), w = m === 0 ? 1 : big ? (m === 1 ? 0.35 : 0.1) : 0;
+      if (!w) continue;
+      const k = ((y + dy) & W) * S + ((x + dx) & W);
+      h[k] -= 0.3 * w; st[k] = Math.max(st[k], 0.6 * w);
+    }
+  }
+  for (let c = 0; c < 3; c++) {                                          // hairline cracks along the grain (faint: they tile)
+    let x = r() * S, y = r() * S, a = Math.PI / 2 + (r() - 0.5) * 0.6 + (r() < 0.5 ? Math.PI : 0);
+    const len = 4 + r.int(0, 8);
+    for (let s2 = 0; s2 < len; s2++) {
+      const k = (Math.floor(y) & W) * S + (Math.floor(x) & W);
+      h[k] -= 0.14; st[k] = Math.max(st[k], 0.38);
+      x += Math.cos(a) * 0.9; y += Math.sin(a) * 0.9; a += (r() - 0.5) * 0.55;
+    }
+  }
+  const IVORY = C('#f3ead4'), BONE = C('#d2c29d'), TOBACCO = C('#8c6838'), DEEP = C('#4c3420');
+  for (let k = 0; k < N; k++) {
+    const hk = clamp(h[k]);
+    let c = mixc(BONE, IVORY, smooth(clamp((hk - 0.45) / 0.35)));
+    c = mixc(c, TOBACCO, clamp(st[k]) * 0.75);
+    if (st[k] > 0.75) c = mixc(c, DEEP, (st[k] - 0.75) * 1.2);
+    t.px(k & W, k >> 5, c);
+    h[k] = hk;
+  }
+  t.h = h;
+  return t;
+}
+// chitin as the devices wear it: black lacquer in fine soft ribs round the part (v runs along it: a ring every 4 px),
+// every fourth a deeper segment seam, the ribs wandering a little, swelling and thinning (the shader lights it wet and
+// gives a seam's depth the device's glow here and there)
+function bioChitin(t) {
+  const r = t.r, f = fbm(r, 3, 3), fine = vnoise(r, 16), wob = vnoise(r, 4, 1, 1);
+  const h = new Float32Array(N);
+  for (let k = 0; k < N; k++) {
+    const x = k & W, y = k >> 5, yy = y + (wob[k] - 0.5) * 2.2 + Math.sin((x / S) * Math.PI * 2) * 0.6;
+    const ph = (((yy / 4) % 1) + 1) % 1, seg = Math.floor(yy / 4) & 3;
+    const rib = Math.sin(ph * Math.PI);
+    const deep = seg === 0 && ph < 0.22;
+    h[k] = deep ? 0.05 : 0.38 + rib * 0.36 + (f[k] - 0.5) * 0.1 + (fine[k] - 0.5) * 0.03;
+    t.px(x, y, deep ? CHITIN[0] : gloss(CHITIN, 0.17 + rib * 0.08 + (f[k] - 0.5) * 0.1 + (fine[k] - 0.5) * 0.04));
+  }
+  t.h = h;
+  return t;
+}
+// flesh as the devices wear it: living tissue in long swollen bundles along the part (v), fibres running with them, veins
+// over them and soft creases between - never a pavement of round lobes (WP-10b repair: on a large wall those read as
+// cobbles) - without the glints the wall paints in (the shader lights it wet), with the bundles' own height
+function bioFlesh(t) {
+  const r = t.r, w = worley(r, 4, 1.0, 1, 0.42, 2), w2 = worley(r, 7, 1.0, 1, 0.55, 4), f = fbm(r, 3, 4), fine = vnoise(r, 16), fib = vnoise(r, 16, 1, 0.25);
+  const h = new Float32Array(N), v = new Float32Array(N);
+  for (let k = 0; k < N; k++) h[k] = Math.max(1 - smooth(w.f1[k] / 8), 0.7 * (1 - smooth(w2.f1[k] / 4.5))) * 0.6 + f[k] * 0.3 + (fib[k] - 0.5) * 0.3;   // bundles of two sizes, fibred
+  const lit = relief(h, { light: 1.8, shadow: 0.35, cavity: 0.9, len: 2 });
+  for (let k = 0; k < N; k++) v[k] = 0.44 + (f[k] - 0.5) * 0.3 + lit[k] * 0.45 + (fine[k] - 0.5) * 0.04 + (fib[k] - 0.5) * 0.08 - (w.f2[k] - w.f1[k] < 1.1 ? 0.12 : 0);
+  t.mapc(v, FLESH, 0.35);
+  const vein = branches(r, { n: 3, len: 24, wiggle: 0.55, fork: 0.1 });
+  for (let k = 0; k < N; k++) {
+    if (!vein.m[k]) continue;
+    const x = k & W, y = k >> 5;
+    t.px(x, y, mixc(C('#1a0c2a'), C('#3a1c4c'), fine[k]));
+    h[k] += 0.12;
+  }
+  let lo = 1e9, hi = -1e9;
+  for (let k = 0; k < N; k++) { if (w.f2[k] - w.f1[k] < 1.1) h[k] -= 0.1; lo = Math.min(lo, h[k]); hi = Math.max(hi, h[k]); }
+  for (let k = 0; k < N; k++) h[k] = (h[k] - lo) / Math.max(1e-6, hi - lo);
+  t.h = h;
+  return t;
+}
+// the hall round a device, as its glossy surfaces mirror it: a picture of every bearing (x, all the way round) and height
+// (y: straight down at 0 .. straight up at 31, linear in the height of the direction). A black floor with the faint green
+// ring of a glyph band; the red flesh walls glowing low, lobed, a hotter glow here and there; pale ribs of bone arching
+// up into the dark between them; lumen lamps hanging green-white among the ribs. Painted at half strength (the shader
+// doubles it), so a lamp's reflection may be brighter than white; blurred a pixel, it tiles round (x wraps)
+function bioEnv(t) {
+  const r = t.r, f = fbm(r, 4, 3), lobe = worley(r, 6, 0.9), fine = vnoise(r, 16);
+  const R3 = new Float32Array(N), G3 = new Float32Array(N), B3 = new Float32Array(N);
+  const lamps = [];
+  for (let i = 0; i < 5; i++) lamps.push([((i + 0.5 + (r() - 0.5) * 0.5) * S) / 5, 21 + r() * 6, i === 2 ? 1 : 0]);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const k = y * S + x, ey = ((y + 0.5) / S) * 2 - 1;
+    let c;
+    if (ey < -0.1) {                                                     // the floor
+      const ring = Math.exp(-(((ey + 0.32) / 0.09) ** 2)) * (0.5 + 0.5 * fine[k]);
+      c = mixc([4, 7, 6], [10, 16, 13], f[k] * 0.7);
+      c = mixc(c, mul(HGREEN, 0.32), ring * 0.55);
+    } else if (ey < 0.36) {                                              // the flesh walls, low and red
+      const lb = 1 - smooth(lobe.f1[k] / 6), glow = Math.exp(-(((ey - 0.06) / 0.2) ** 2));
+      c = mixc([26, 4, 7], [70, 12, 16], clamp(lb * 0.7 + f[k] * 0.4) * (0.55 + 0.45 * glow));
+      if (lobe.f2[k] - lobe.f1[k] < 1.2) c = mul(c, 0.55);
+    } else {                                                             // ribs of bone over the dark
+      const rib = Math.max(0, Math.cos(((x + 0.5) / S) * Math.PI * 2 * 8 + Math.sin(ey * 3) * 0.6));
+      const up = clamp((ey - 0.36) / 0.6);
+      c = mixc([3, 5, 5], [44, 46, 38], smooth(clamp((rib - 0.35) / 0.5)) * (1 - up * 0.55));
+    }
+    R3[k] = c[0]; G3[k] = c[1]; B3[k] = c[2];
+  }
+  for (const [lx, ly, cold] of lamps) for (let y = 0; y < S; y++) for (let dx = -4; dx <= 4; dx++) {   // the lamps
+    const x = Math.floor(lx) + dx, k = y * S + (x & W), d2 = (x + 0.5 - lx) ** 2 + ((y + 0.5 - ly) * 1.3) ** 2;
+    const g = Math.exp(-d2 / 2.2) * 1.0 + Math.exp(-d2 / 9) * 0.25, col = cold ? [200, 225, 255] : [120, 255, 160];
+    R3[k] += col[0] * g; G3[k] += col[1] * g; B3[k] += col[2] * g;
+  }
+  const br = blur(R3, 1), bg = blur(G3, 1), bb = blur(B3, 1);
+  for (let k = 0; k < N; k++) t.px(k & W, k >> 5, [Math.min(255, br[k]), Math.min(255, bg[k]), Math.min(255, bb[k])], 255);
   return t;
 }
 // the distance (grid units) from a point to one of CONTROLS 2.13's strokes: a polyline, {ring: [x, y, r]} or {dot: [x, y, r]}
@@ -4619,9 +4754,9 @@ export function bioLayers(o = {}) {
   const data = new Uint8Array(N * 4 * count), g = o.glyphs && o.glyphs.top && o.glyphs.mid && o.glyphs.bot ? o.glyphs : null;
   const tex = (name) => new Tex(rng('bio:' + name));
   const put = (name, t) => data.set(t.d, index.get(name) * N * 4);
-  put('bio_chitin', bioDetail(P.hollow_carapace(tex('bio_chitin')), 0.45, 0.75));
-  put('bio_bone', bioDetail(P.hollow_bone(tex('bio_bone')), 0.35, 0.5));
-  put('bio_flesh', bioDetail(P.hollow_flesh(tex('bio_flesh')), 0.3, 0.6));
+  put('bio_chitin', bioDetail(bioChitin(tex('bio_chitin')), 0.45, 0.8));
+  put('bio_bone', bioDetail(bioBone(tex('bio_bone')), 0.6, 0.85));
+  put('bio_flesh', bioDetail(bioFlesh(tex('bio_flesh')), 0.3, 0.6));
   put('bio_resin', bioDetail(P.hollow_resin(tex('bio_resin')), 0.4, 0.8));
   put('bio_memb', bioMemb(tex('bio_memb')));
   put('bio_sinew', bioDetail(bioSinew(tex('bio_sinew')), 0.35, 0.8));
@@ -4640,6 +4775,7 @@ export function bioLayers(o = {}) {
   put('bio_vein', bioDetail(vein, 0.6, 0.7));
   put('bio_conduit', bioDetail(P.hollow_conduit(tex('bio_conduit')), 0.5, 0.8));
   put('bio_noise', bioNoise(tex('bio_noise')));
+  put('bio_env', bioEnv(tex('bio_env')));
   return { names, index, data, count, size: S, glyph: GLYPH_TEX };
 }
 

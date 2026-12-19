@@ -409,8 +409,10 @@ export function ribTube(path, r, o = {}) {
   return sweep(path, (t) => base(t) * (1 + amp * ring(t)), Object.assign({}, o, { nseg: o.nseg || nr * per, ts: undefined, aW: o.aW || ((t) => 1 - ring(t)) }));
 }
 // one vertebra standing on +y: a waisted body, the neural ring behind it (the foramen along y), the spinous process
-// reaching back (+z) and down, two transverse processes to the sides; aK 0
+// reaching back (+z) and down, two transverse processes to the sides; aK 0. (WP-10b: the default is vertebraX's - rims,
+// a bladed spinous process, tubercles, articular processes; o.style 'v1' makes WP-10's)
 export function vertebra(o = {}) {
+  if (o.style !== 'v1') return vertebraX(o);
   const q = o.q === undefined ? 1 : o.q, r = o.r || 0.09, h = o.h || 0.07, proc = o.proc || 0.12, trans = o.trans || 0.1;
   const body = latheX([[0, -h / 2], [r * 0.82, -h / 2], [r * 0.97, -h * 0.4], [r * 0.84, 0], [r * 0.97, h * 0.4], [r * 0.82, h / 2], [0, h / 2]], { seg: 12, q });
   const ringR = r * 0.52, tubeR = r * 0.15, cz = r * 0.86 + ringR;
@@ -421,7 +423,8 @@ export function vertebra(o = {}) {
   return mergeX([body, ring, spine, ...sides].map((g) => withAttr(withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0), 'aR', 0)));
 }
 // vertebrae along a path, each turned to the path's frame (its +y the path's way, its back - +z - toward o.back's side),
-// scaled by scale(t), aK its index; aT its place along the path
+// scaled by scale(t), aK its index; aT its place along the path. o.vert: options for each vertebra (vertebra's); o.style
+// 'v1' (WP-10b): WP-10's vertebrae (the same as vert: {style: 'v1'})
 export function vertebralArch(path, o = {}) {
   const q = o.q === undefined ? 1 : o.q, pitch = o.pitch || 0.16, scale = o.scale || (() => 1);
   const len = new THREE.CatmullRomCurve3(path.map(V3), false, 'centripetal').getLength();
@@ -431,7 +434,7 @@ export function vertebralArch(path, o = {}) {
   const n = st.length, ts = st.map((v) => (n === 1 ? 0.5 : v / st[n - 1]));
   const F = frames(path, ts, { up: o.back || [0, 0, 1], roll: o.roll || 0 });
   const sMid = Math.max(0.05, scale(0.5)), r = (o.vert && o.vert.r) || 0.09;
-  const proto = vertebra(Object.assign({ q, r, h: Math.min(r * 1.4, Math.max(r * 0.45, 0.62 * pitch / sMid)), proc: r * 1.5, trans: r * 1.25 }, o.vert || {}));
+  const proto = vertebra(Object.assign({ q, r, h: Math.min(r * 1.4, Math.max(r * 0.45, 0.62 * pitch / sMid)), proc: r * 1.5, trans: r * 1.25 }, o.style === 'v1' ? { style: 'v1' } : {}, o.vert || {}));
   const list = [], m = new THREE.Matrix4(), S = new THREE.Vector3();
   for (let i = 0; i < n; i++) {
     const g = proto.clone(), s = scale(ts[i]);
@@ -448,10 +451,13 @@ export function vertebralArch(path, o = {}) {
 // a ribcage: n pairs of ribs swept from a spine round an elliptical section w x d, each leaving a front gap of `open`
 // radians and flaring outward toward its tip; barrel-shaped (the middle ribs widest), each sloping down toward the front;
 // axis 'z' lays it on its back (the spine along z on the floor's side, the ribs rising round a trough or over a bed).
-// Bone: one geometry (ribs aK = rib index, the spine's vertebrae after them)
+// Bone: one geometry (ribs aK = rib index, the spine's vertebrae after them). WP-10b: each rib is a ribBand - broad, flat,
+// twisting, keeled, its head knobbed at the spine - on a spine of the new vertebrae, no heavier than WP-10's cage at
+// either quality (a band's rings follow its shape, not its length). o.style 'tube' (or 'v1') makes WP-10's cage exactly:
+// round-sectioned ribs on WP-10's vertebrae; o.vert: options for the spine's vertebrae (vertebra's)
 export function ribCage(o = {}) {
-  const q = o.q === undefined ? 1 : o.q, h = o.h || 1.8, w = o.w || 1.0, d = o.d || 0.8, n = o.n || 6;
-  const open = o.open === undefined ? 0.9 : o.open, r0 = o.r0 || 0.045, r1 = o.r1 || 0.014, flare = o.flare === undefined ? 0.25 : o.flare;
+  const q = o.q === undefined ? 1 : o.q, h = pos(o.h, 1.8), w = pos(o.w, 1.0), d = pos(o.d, 0.8), n = Math.min(64, pos(o.n, 6)), v1 = o.style === 'tube' || o.style === 'v1';
+  const open = num(o.open, 0.9), r0 = pos(o.r0, 0.045), r1 = pos(o.r1, 0.014), flare = num(o.flare, 0.25);
   const rnd = seeded(o.seed || 1), list = [], m = Math.max(5, qn(10, q, 5));
   for (let i = 0; i < n; i++) {
     const u = (i + 0.5) / n, y = 0.06 * h + u * h * 0.88, barrel = 0.66 + 0.34 * Math.sin(Math.PI * Math.min(1, u * 1.15));
@@ -465,12 +471,14 @@ export function ribCage(o = {}) {
         pts.push([sx * Math.sin(ph) * wi * fl, y + drop * 0.18 * Math.sin(Math.min(1, f * 2.5) * Math.PI) - drop * Math.pow(f, 1.6), Math.cos(ph) * di * fl]);
       }
       pts.unshift([0, y + 0.01, di + 0.02]);
-      list.push(sweep(pts, (t) => r0 + (r1 - r0) * Math.pow(t, 0.8), { profile: FLAT(0.58), radial: 6, segs: 10, cap: true, aK: i, q, up: [0, 1, 0] }));
+      if (!v1) list.push(ribBand(pts, r0 * 1.75, { k: 0.3, head: 1.0, tip: Math.max(0.2, r1 / r0 * 0.8), keel: 0.3, keelSide: sx, up: [0, 1, 0], aK: i, q, segs: 8, radial: 8, twist: 0.45 * sx }));
+      else list.push(sweep(pts, (t) => r0 + (r1 - r0) * Math.pow(t, 0.8), { profile: FLAT(0.58), radial: 6, segs: 10, cap: true, aK: i, q, up: [0, 1, 0] }));
     }
   }
   if (o.sternum) list.push(sweep([[0, 0.1 * h, -d / 2 * 0.86], [0, 0.55 * h, -d / 2 * 0.95], [0, 0.92 * h, -d / 2 * 0.8]], r0 * 0.8, { profile: FLAT(0.4), radial: 6, cap: true, q, aK: n }));
   if (o.spine !== false) {
-    const sp = vertebralArch([[0, 0, d / 2 + 0.02], [0, h / 2, d / 2 + 0.05], [0, h, d / 2 + 0.02]], { pitch: Math.max(0.1, r0 * 3.4), scale: () => r0 / 0.045 * 0.9, q, back: [0, 0, 1] });
+    const vert = Object.assign(v1 ? { style: 'v1' } : {}, o.vert || {});
+    const sp = vertebralArch([[0, 0, d / 2 + 0.02], [0, h / 2, d / 2 + 0.05], [0, h, d / 2 + 0.02]], { pitch: Math.max(0.1, r0 * 3.4), scale: () => r0 / 0.045 * 0.9, q, back: [0, 0, 1], vert });
     const k = sp.attributes.aK.array;
     for (let i = 0; i < k.length; i++) k[i] += n + 1;
     list.push(sp);
@@ -483,7 +491,8 @@ export function ribCage(o = {}) {
 // aT the height fraction (0 bottom), aW 1 free and 0 at a pinch or the top stalk, aR the distance from the axis over the
 // widest radius. With o.veins > 0 it returns {sac, veins}: thin tubes wandering over it (seeded), for a lit overlay
 export function sac(o = {}) {
-  const q = o.q === undefined ? 1 : o.q, R = o.r || [0.3, 0.4, 0.3], c = o.c || [0, 0, 0], lobes = o.lobes || [], pinch = o.pinch || [];
+  const q = o.q === undefined ? 1 : o.q, R0 = o.r && o.r.length >= 3 ? o.r : [0.3, 0.4, 0.3], c = o.c || [0, 0, 0], lobes = o.lobes || [], pinch = o.pinch || [];
+  const R = [0, 1, 2].map((k) => Math.max(0, num(R0[k], 0.3)));          // (a zero or junk size: a point, never NaN)
   const seg = qn(o.seg || 20, q, 6), ring = qn(o.ring || 14, q, 5), stalk = o.stalk === undefined ? 0.12 : o.stalk;
   const mod = (pol, az) => {
     let m = 1;
@@ -502,7 +511,7 @@ export function sac(o = {}) {
     return out;
   };
   const a = acc('aT', 'aW', 'aR', 'aK'), p = new THREE.Vector3(), pa = new THREE.Vector3(), pb = new THREE.Vector3(), pc = new THREE.Vector3(), pd = new THREE.Vector3(), n = new THREE.Vector3();
-  const rmax = Math.max(R[0], R[2]), perim = TAU * (R[0] + R[2]) / 2;
+  const rmax = Math.max(R[0], R[2], 1e-6), perim = TAU * (R[0] + R[2]) / 2;
   for (let i = 0; i <= ring; i++) {
     const pol = i / ring * Math.PI, hf = 1 - pol / Math.PI;
     let w = stalk > 0 ? sstep(0, stalk, pol / Math.PI) : 1;
@@ -534,7 +543,7 @@ export function sac(o = {}) {
   return { sac: g, veins: mergeX(list) };
 }
 // a piston: {body (a ribbed cylinder from y 0 to len, collared), rod (y 0 .. stroke + 0.1: a moving group lifts it), gasket
-// (a soft ring where the rod goes in, at the body's top)}
+// (a soft ring where the rod goes in, at the body's top)}. (WP-10's plain machine: the factory's kinds use spinePiston)
 export function piston(o = {}) {
   const q = o.q === undefined ? 1 : o.q, r = o.r || 0.12, len = o.len || 0.6, stroke = o.stroke === undefined ? 0.3 : o.stroke;
   const parts = [ribTube([[0, 0, 0], [0, len, 0]], r, { ribs: 9, ribAmp: 0.06, radial: 12, q, cap: true })];
@@ -548,7 +557,7 @@ export function piston(o = {}) {
   return { body, rod, gasket };
 }
 // a bellows: an accordion of `folds` soft folds (radius between r0 and r1) from y 0 to h; aT the height fraction, aW 1 on
-// the folds' outer crests (squash it by scaling its group; BREATHE ripples it)
+// the folds' outer crests (squash it by scaling its group; BREATHE ripples it). (The factory's kinds use ribBellows)
 export function bellowsGeo(o = {}) {
   const q = o.q === undefined ? 1 : o.q, r0 = o.r0 || 0.3, r1 = o.r1 || 0.42, h = o.h || 0.6, folds = o.folds || 7, per = Math.max(3, qn(4, q, 3));
   const prof = [[0, 0], [r0 * 0.9, 0]];
@@ -557,12 +566,13 @@ export function bellowsGeo(o = {}) {
   return latheX(prof, { seg: o.seg || 22, q, aW: (f) => sstep(0.04, 0.12, f) * (1 - sstep(0.88, 0.96, f)) });
 }
 // a glass vessel from a profile [[r, y], ...] (bottom to top, open at the top): {glass, fluid (the same, inset by the wall
-// and closed: aT its height fraction - the fluid shader keeps what is under its level), cap (a ring at the neck, or null)}
+// and closed: aT its height fraction - the fluid shader keeps what is under its level), cap (a ring at the neck, or null)}.
+// (A plain bottle: the factory's kinds use flask, or give vessel a lobed profile and grow it into bone)
 export function vessel(o = {}) {
   const q = o.q === undefined ? 1 : o.q, wall = o.wall === undefined ? 0.012 : o.wall, seg = o.seg || 20;
   const prof = o.profile || [[0, 0], [0.05, 0.002], [0.075, 0.03], [0.08, 0.2], [0.065, 0.26], [0.03, 0.3], [0.026, 0.345]];
   const glass = latheX(prof[0][0] > 0 ? [[0, prof[0][1]], ...prof] : prof, { seg, q });
-  const top = prof[prof.length - 1][1] - (o.neck || 0);
+  const top = Math.max(prof[Math.min(1, prof.length - 1)][1], prof[prof.length - 1][1] - Math.max(0, num(o.neck, 0)));   // (a neck deeper than the vessel keeps its bottom)
   const inner = prof.filter((p) => p[1] <= top).map((p) => [Math.max(0, p[0] - wall), p[1] + (p[1] === prof[0][1] ? wall : 0)]);
   if (inner[0][0] > 0) inner.unshift([0, inner[0][1]]);
   inner.push([inner[inner.length - 1][0], inner[inner.length - 1][1]], [0, inner[inner.length - 1][1]]);
@@ -670,7 +680,7 @@ export function plates(path, o = {}) {
   return mergeX(list);
 }
 // a long bone from a to b: radius r swelling to r * ends in rounded heads at both ends, `knobs` small seeded bumps along
-// the shaft and the faint bow of a real bone; aT along it
+// the shaft and the faint bow of a real bone; aT along it. (A plain tube of bone: the factory's kinds use longBone)
 export function spar(a, b, o = {}) {
   const q = o.q === undefined ? 1 : o.q, r = o.r || 0.035, ends = o.ends || 1.7, rnd = seeded(o.seed || 5);
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[1], d[2]) || 1e-3;
@@ -741,50 +751,113 @@ export function lamp(o = {}) {
   if (stalk > 0) parts.push(spar([0, r * 1.3, 0], [0, r * 1.3 + stalk, 0], { r: r * 0.16, ends: 1.5, knobs: 1, q }));
   return { bulb, core, cage: mergeX(parts.map((g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0))) };
 }
-// a transit car (audit A4: an opaque car, a hatch that slides along its side - no seam splits, no shell is clear):
-// {shell (a ribbed chitin hull along z, its right side open where the hatch closes), hatch (the panel over that opening:
-// slide it back along +z to open), pad (the padded seat inside: upright, the knees drawn up), rim (the opening's frame)}
+// The Throatways' transit car (audit A4; errata 5.3, 6.31): a carrier in the trachea - an opaque ribbed chitin hull,
+// round in section so its hatch can slide round it, blunt at both ends with a thick sealing ring near each (a pneumatic
+// carrier's), two bone runners under it for the cradle, and inside a ribbed floor and a low padded seat where she sits
+// upright, her knees up. No seam splits and nothing of it is clear. It is sized from the people it carries (person.js's
+// figures, measured): the tallest captive (1.85 m) sitting upright reaches 1.30 m above the seat, 1.46 m with a top bun,
+// her hanging arms 0.45 m to each side - the cabin keeps 3 cm round every captive of 1.50 - 1.85 m (the test seats them).
+// Frame: along z, the nose at -z; x 0 and y dims.axis[1] its axis; y 0 its belly line (the runners and ribs dip 3 cm
+// under it). Returns {shell (the hull, its right side (+x) open where the hatch closes), hatch (the panel over the
+// opening, built round the car's axis: put it at dims.axis and turn its rotation.z from 0 to dims.slide to open - it
+// slides up round the hull over the roof), pad (the seat's cushions), frame (bone: the opening's frame, the hatch's two
+// rails, the floor, the runners, the seat's tray and struts), dims {R (the cabin's radius), len, axis, seat ([x, y, z,
+// yaw]: her origin, facing -z), floor (the floor's top), opening {z: [z0, z1], y: [y0, y1]}, slide, passR (the farthest
+// any part reaches from the axis, the hatch slid open too: what a tube or an iris must clear)}}
+export const CAR = Object.freeze({ R: 0.85, len: 2.3, seatZ: 0.12, hatchZ: [-0.52, 0.48], hatchA: 0.98, floorHalf: 0.33 });
 export function capsule(o = {}) {
-  const q = o.q === undefined ? 1 : o.q, len = o.len || 1.9, r = o.r || 0.48, seg = qn(28, q, 10), radial = qn(28, q, 12);
-  const hz = o.hatch || [-0.42, 0.42], ha = o.hatchA || 0.62;                 // the opening: z range, and half its angle round +x
-  const rad = (t) => { const z = (t - 0.5) * len, e = Math.min(1, Math.abs(z) / (len / 2)); return r * Math.sqrt(Math.max(0.0004, 1 - Math.pow(e, 3.2))) * (1 + 0.045 * Math.pow(Math.max(0, Math.cos(t * len * TAU / 0.24)), 6)); };
-  const hull = (rOff, keep) => {
-    const a = acc('aT', 'aW', 'aK'), rows = seg + 1;
-    for (let i = 0; i <= seg; i++) {
-      const t = i / seg, z = (t - 0.5) * len, rr = rad(t) * rOff, t0 = Math.max(0, t - 1e-3), t1 = Math.min(1, t + 1e-3), dr = (rad(t1) - rad(t0)) * rOff / ((t1 - t0) * len);
-      for (let j = 0; j <= radial; j++) {
-        const ang = j / radial * TAU, cx = Math.cos(ang), cy = Math.sin(ang) * 1.08;
-        const nl = Math.hypot(cx, cy / 1.08 / 1.08, dr) || 1;
-        a.pos.push(cx * rr, cy * rr + r, z); a.nor.push(cx / nl, cy / 1.08 / 1.08 / nl, -dr / nl); a.uv.push(ang * r, t * len); a.aT.push(t); a.aW.push(0); a.aK.push(0);
+  const q = o.q === undefined ? 1 : o.q;
+  const R = num(o.r, CAR.R) >= 0.5 ? num(o.r, CAR.R) : CAR.R, len = Math.max(1.4, num(o.len, CAR.len)), L = len / 2, ay = R;
+  const hz0 = clamp(num(o.hatch && o.hatch[0], CAR.hatchZ[0]), -L * 0.7, 0), hz1 = clamp(num(o.hatch && o.hatch[1], CAR.hatchZ[1]), 0.1, L * 0.7);
+  const ha = clamp(num(o.hatchA, CAR.hatchA), 0.4, 1.3), slide = 2 * ha + 0.12, sz = clamp(num(o.seatZ, CAR.seatZ), hz0 + 0.2, hz1 - 0.1);
+  const fy = R - Math.sqrt(R * R - CAR.floorHalf * CAR.floorHalf) + 0.012;              // the floor's top: 0.66 m wide
+  const pitch = 0.26, seal = L - 0.4;
+  // the radius along z: a blunt carrier (a superellipse of power 4), its chitin bands every `pitch`, the two seals
+  const prof = (z) => { const e = Math.min(1, Math.abs(z) / L); return Math.pow(Math.max(0, 1 - e * e * e * e), 0.25); };
+  const band = (z) => 1 + 0.03 * Math.pow(Math.max(0, Math.cos(z / pitch * TAU)), 6) + 0.075 * Math.exp(-(((Math.abs(z) - seal) / 0.05) ** 2));
+  const rad = (z) => R * prof(z) * band(z);
+  // rings along z (the bands sampled 3.5 a pitch, the domes closing in finer steps, the opening's ends exact) and angles
+  // round it from -PI (the left side, the seam) to PI, the opening's edges at +/-ha exact; no sliver beside an exact one
+  const near = (arr, v, d) => arr.some((u) => Math.abs(u - v) < d);
+  const Z = [hz0, hz1];
+  const nb = qn(Math.round(len * 0.86 / pitch * 3.5), q, 10);
+  for (let i = 0; i <= nb; i++) { const z = -L * 0.86 + 1.72 * L * i / nb; if (!near(Z, z, 0.025)) Z.push(z); }
+  for (const e of q >= 0.7 ? [0.9, 0.94, 0.97, 0.99, 1] : [0.92, 0.97, 1]) { Z.push(-L * e); Z.push(L * e); }
+  Z.sort((a, b) => a - b);
+  const radial = qn(28, q, 12), Ang = [-ha, ha];
+  for (let j = 0; j <= radial; j++) { const a = -Math.PI + TAU * j / radial; if (!near(Ang, a, 0.05)) Ang.push(a); }
+  Ang.sort((a, b) => a - b);
+  const nA = Ang.length;
+  const surf = (scale, oy) => {                       // the hull's grid at `scale` times its radius, its axis at y = oy
+    const a = acc('aT', 'aW', 'aK');
+    for (const z of Z) {
+      const r = rad(z) * scale, dr = (rad(Math.min(L, z + 1e-3)) - rad(Math.max(-L, z - 1e-3))) * scale / 2e-3;
+      for (const ang of Ang) {
+        const c = Math.cos(ang), s = Math.sin(ang), nl = Math.hypot(1, dr) || 1;
+        a.pos.push(c * r, oy + s * r, z); a.nor.push(c / nl, s / nl, -dr / nl);
+        a.uv.push((ang + Math.PI) * R, z + L); a.aT.push((z + L) / len); a.aW.push(0); a.aK.push(0);
       }
     }
-    for (let i = 0; i < seg; i++) for (let j = 0; j < radial; j++) {
-      const zc = ((i + 0.5) / seg - 0.5) * len, ac = (j + 0.5) / radial * TAU, aa = Math.abs(Math.atan2(Math.sin(ac), Math.cos(ac)));
-      const inHatch = zc > hz[0] && zc < hz[1] && aa < ha;
-      if (inHatch !== keep) continue;
-      const v = i * (radial + 1) + j, w = v + radial + 1;
-      a.idx.push(v, v + 1, w, w, v + 1, w + 1);
-    }
-    void rows;
-    return toGeo(a, true);
+    return a;
   };
-  const shell = hull(1, false), hatch = hull(1.025, true);
-  const rimPts = [];
-  for (let k = 0; k <= 24; k++) {
-    const f = k / 24, per = f * 4, side = Math.floor(per) % 4, u = per - Math.floor(per);
-    let z, ang;
-    if (side === 0) { z = hz[0] + (hz[1] - hz[0]) * u; ang = -ha; } else if (side === 1) { z = hz[1]; ang = -ha + 2 * ha * u; }
-    else if (side === 2) { z = hz[1] - (hz[1] - hz[0]) * u; ang = ha; } else { z = hz[0]; ang = ha - 2 * ha * u; }
-    const rr = rad(z / len + 0.5) * 1.01;
-    rimPts.push([Math.cos(ang) * rr, Math.sin(ang) * 1.08 * rr + r, z]);
+  const sh = surf(1, ay), hp = surf(1.025, 0);
+  for (let i = 0; i + 1 < Z.length; i++) for (let j = 0; j + 1 < nA; j++) {
+    const zc = (Z[i] + Z[i + 1]) / 2, ac = (Ang[j] + Ang[j + 1]) / 2, v = i * nA + j, w = v + nA;
+    (zc > hz0 && zc < hz1 && Math.abs(ac) < ha ? hp : sh).idx.push(v, v + 1, w, w, v + 1, w + 1);
   }
-  const rim = sweep(rimPts, 0.018, { closed: true, radial: 5, nseg: qn(40, q, 16), q });
-  const pad = seatGeo('capsule', { q }).pad;
-  return { shell, hatch, pad, rim };
+  // a closed loop round the opening at `scale` times the hull's radius about an axis at y = oy
+  const loop = (scale, oy, n) => {
+    const pts = [];
+    for (let k = 0; k < n; k++) {
+      const per = k / n * 4, side = Math.floor(per), u = per - side;
+      let z, ang;
+      if (side === 0) { z = hz0 + (hz1 - hz0) * u; ang = -ha; } else if (side === 1) { z = hz1; ang = -ha + 2 * ha * u; }
+      else if (side === 2) { z = hz1 - (hz1 - hz0) * u; ang = ha; } else { z = hz0; ang = ha - 2 * ha * u; }
+      const rr = rad(z) * scale;
+      pts.push([Math.cos(ang) * rr, oy + Math.sin(ang) * rr, z]);
+    }
+    return pts;
+  };
+  const nl = qn(32, q, 12);
+  const shell = toGeo(sh, true);
+  const hatch = mergeX([toGeo(hp, true), sweep(loop(1.03, 0, nl), 0.014, { closed: true, radial: 4, nseg: qn(36, q, 12), q })].map((g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0)));
+  const frame = [sweep(loop(1.012, ay, nl), 0.024, { closed: true, radial: 5, nseg: qn(40, q, 14), q, profile: FLAT(0.75) })];
+  // the hatch's rails: two arcs just past the opening's ends, over the way it slides (round the roof to the far side)
+  for (const z of [hz0 - 0.035, hz1 + 0.035]) frame.push(sweep(pathArc([0, ay, z], rad(z) * 1.05, -ha - 0.1, ha + slide + 0.1, qn(20, q, 8), 'z'), 0.016, { radial: 4, nseg: qn(26, q, 10), cap: true, q }));
+  // the floor: two stringers along it and ribbed slats across, its top at fy (the hull curves up beside it)
+  const fz0 = -0.66, fz1 = 0.6, half = (z) => Math.sqrt(Math.max(0, (R * prof(z)) ** 2 - (ay - fy + 0.012) ** 2)) - 0.012;
+  for (const sx of [-1, 1]) frame.push(sweep([[sx * 0.18, fy - 0.03, fz0], [sx * 0.18, fy - 0.034, (fz0 + fz1) / 2], [sx * 0.18, fy - 0.03, fz1]], 0.02, { radial: 5, nseg: qn(8, q, 3), cap: true, q, knot: 0.3 }));
+  const ns = qn(7, q, 4);
+  for (let i = 0; i < ns; i++) {
+    const z = fz0 + 0.06 + (fz1 - fz0 - 0.12) * i / (ns - 1), hw = half(z);
+    frame.push(sweep([[-hw, fy - 0.007, z], [0, fy - 0.01, z], [hw, fy - 0.007, z]], 0.012, { radial: 4, nseg: qn(4, q, 2), cap: true, q, profile: FLAT(0.55), up: [0, 0, 1], aK: i }));
+  }
+  // the runners under the belly, for the cradle's arms
+  // (a sled's runners: they follow the belly and curl up with it at both ends)
+  for (const sx of [-1, 1]) {
+    const pts = [];
+    for (let i = 0; i <= 8; i++) { const z = -(L - 0.3) + 2 * (L - 0.3) * i / 8; pts.push([sx * 0.26, ay - Math.sqrt(Math.max(0, (R * prof(z)) ** 2 - 0.0676)) - 0.016, z]); }
+    frame.push(sweep(pts, (u) => 0.03 * (1 - 0.35 * Math.pow(Math.abs(2 * u - 1), 6)), { radial: 6, nseg: qn(18, q, 6), cap: true, knot: 0.34, q }));
+  }
+  // the seat, low on the floor (SEAT_DEFS.capsule): she sits upright, her knees up, her feet on the floor
+  const seat = seatGeo('capsule', { q, seed: 17 });
+  frame.push(seat.frame.translate(0, fy, sz));
+  const norm = (g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0);
+  const out = { shell, hatch, pad: seat.pad.translate(0, fy, sz), frame: mergeX(frame.map(norm)) };
+  // the farthest any part reaches from the axis, the hatch at rest and slid open (round the axis: the same distances)
+  let passR = 0;
+  for (const [g, oy] of [[out.shell, ay], [out.frame, ay], [out.hatch, 0]]) {
+    const p = g.attributes.position.array;
+    for (let i = 0; i < p.length; i += 3) passR = Math.max(passR, Math.hypot(p[i], p[i + 1] - oy));
+  }
+  const sa = Math.sin(ha);
+  out.dims = { R, len, axis: [0, ay, 0], seat: [0, fy + SEAT_DEFS.capsule.h, sz, 0], floor: fy, opening: { z: [hz0, hz1], y: [ay - R * sa, ay + R * sa] }, slide, passR: +passR.toFixed(4) };
+  return out;
 }
 // an iris: {blade (one curved blade from the ring toward the middle: instance it `blades` times and turn each to dilate),
-// ring (the frame it closes in)}
+// ring (the frame it closes in)}; o.style 'scale' (WP-10b): irisScales' overlapping chitin scales in a knuckled ring
 export function iris(o = {}) {
+  if (o.style === 'scale') return irisScales(o);
   const q = o.q === undefined ? 1 : o.q, R = o.R || 0.75, nb = o.blades || 9, th = o.th || 0.03, a = acc('aT', 'aW', 'aK');
   const nu = qn(8, q, 3), span = TAU / nb * 1.9;
   for (const top of [1, 0]) {
@@ -803,18 +876,22 @@ export function iris(o = {}) {
 // The seats of the holding kinds, shaped so the seat's surface is exactly where the pose puts her origin (CLIENT 5.2's
 // SEATS: o.h the surface's height, o.back the back's angle from vertical, o.arm [height, x] the rests; the defaults are
 // that table's). The seat's middle is the origin's x, z; she faces -z, her back to +z. Returns {frame (bone/chitin),
-// pad (the soft cushion), back (a separate geometry when the back tilts: the couch's, hinged at the hip line, its origin
-// on the hinge - or null)}. The membrane sling is never a seat (audit A3: the heart's chamber seats her on a couch).
+// pad (the soft cushions), back (when the back tilts - the couch's: its bone, hinged at the hip line, its origin on the
+// hinge - or null), backPad (that back's cushion, on the same hinge, for the pad's material - or null), hinge}. The membrane sling is never a seat
+// (audit A3: the heart's chamber seats her on a couch). The transit car's seat is low (audit A4, errata 5.3): its surface
+// 0.11 m above the car's floor, so she sits upright with her knees up, her feet on the floor. o.style 'v1' (WP-10b): WP-10's
+// frames exactly (its vertebrae in the spined backs, its round ribs in the trough; the art pass's are the default).
 export const SEAT_DEFS = Object.freeze({
   chair: { h: 0.46, back: 0.08, arm: [0.66, 0.3] }, throne: { h: 0.62, back: 0.06, arm: [0.82, 0.32], tall: 1.6, spine: true },
   stool: { h: 0.48 }, bench: { h: 0.46, len: 1.6 }, seatN: { h: 0.48, back: 0.02, arm: [0.55, 0.34], spine: true },
   couch: { h: 0.55, back: 0.17, arm: [0.7, 0.33], hinge: true }, deep: { h: 0.42, back: 0.45, arm: [0.62, 0.34], tall: 1.2 },
-  bed: { h: 0.62, lying: true }, trough: { h: 0.5, lying: true }, board: { h: 0.62, lying: true, raise: 0.35 }, capsule: { h: 0.42, back: 0.12, tall: 0.42, w: 0.46, d: 0.42 },
+  bed: { h: 0.62, lying: true }, trough: { h: 0.5, lying: true }, board: { h: 0.62, lying: true, raise: 0.35 },
+  capsule: { h: 0.11, back: 0.1, tall: 0.62, w: 0.5, d: 0.44, low: true },
 });
 export function seatGeo(type, o = {}) {
-  const def = SEAT_DEFS[type] || SEAT_DEFS.couch, q = o.q === undefined ? 1 : o.q, rnd = seeded(o.seed || 9);
-  const h = o.h === undefined ? def.h : o.h, bk = o.back === undefined ? (def.back || 0) : o.back, arm = o.arm || def.arm;
-  const W = o.w || def.w || 0.52, D = o.d || def.d || 0.5, frame = [], pad = [], backs = [];
+  const def = SEAT_DEFS[type] || SEAT_DEFS.couch, q = o.q === undefined ? 1 : o.q, rnd = seeded(o.seed || 9), v1 = o.style === 'v1' || o.style === 'tube';
+  const h = num(o.h, def.h), bk = num(o.back, def.back || 0), arm = Array.isArray(o.arm) && o.arm.length > 1 ? [num(o.arm[0], 0.6), num(o.arm[1], 0.3)] : def.arm;
+  const W = pos(o.w, def.w || 0.52), D = pos(o.d, def.d || 0.5), frame = [], pad = [], backs = [];
   // a leg: a knuckled bone curving out from under the seat to a splayed foot
   const leg = (x, z, top) => {
     const sx = Math.sign(x) || 1, sz = Math.sign(z) || 1, k = 0.018 + rnd() * 0.012;
@@ -827,9 +904,9 @@ export function seatGeo(type, o = {}) {
     pad.push(g.translate(cx, cy, cz));
   };
   if (def.lying) {
-    const L = o.len || 1.95, y = h;
+    const L = pos(o.len, 1.95), y = h;
     if (type === 'trough') {
-      frame.push(ribCage({ h: L, w: 0.72, d: 0.5, n: 8, open: 1.7, r0: 0.04, r1: 0.016, axis: 'z', flare: 0.35, seed: o.seed || 4, q }).translate(0, y - 0.36, 0));
+      frame.push(ribCage({ h: L, w: 0.72, d: 0.5, n: 8, open: 1.7, r0: 0.04, r1: 0.016, axis: 'z', flare: 0.35, seed: o.seed || 4, q, style: v1 ? 'tube' : undefined }).translate(0, y - 0.36, 0));
       for (const z of [-L * 0.36, L * 0.36]) { leg(-0.22, z, y - 0.3); leg(0.22, z, y - 0.3); }
       cushion(0, y - 0.03, 0, 0.5, L * 0.92, 0.08);
     } else {
@@ -843,8 +920,21 @@ export function seatGeo(type, o = {}) {
       cushion(0, y - 0.01, 0, W * 0.9, L * 0.82, 0.07);
       cushion(0, y + 0.04 + (def.raise ? 0.3 : 0), L * 0.4, W * 0.55, 0.22, 0.1);
     }
+  } else if (def.low) {
+    // a low padded seat standing on the floor (the transit car's): a ribbed bone tray, the cushion on it with its top at
+    // h, a padded back on two bone struts and ribs, leaning back by bk; she sits upright on it, her knees up
+    const nr = Math.max(2, Math.round(4 * q)), t = Math.max(0.04, h - 0.035), lite = { radial: 5, nseg: qn(4, q, 2), cap: true, q };
+    for (let i = 0; i <= nr; i++) { const x = -W / 2 + W * i / nr; frame.push(sweep([[x, 0.03, -D / 2], [x, 0.016, 0], [x, 0.03, D / 2]], 0.013, Object.assign({ aK: i }, lite))); }
+    for (const sz of [-1, 1]) frame.push(sweep([[-W / 2 - 0.02, 0.028, sz * D / 2], [0, 0.024, sz * D / 2], [W / 2 + 0.02, 0.028, sz * D / 2]], 0.019, Object.assign({ knot: 0.25 }, lite)));
+    cushion(0, 0.035 + t / 2, 0, W * 0.96, D * 0.94, t);
+    const tall = pos(o.tall, def.tall), bz = D / 2 - 0.01, y0 = h - 0.02, at = (f, dz = 0) => [y0 + f * tall * Math.cos(bk) - dz * Math.sin(bk), bz + f * tall * Math.sin(bk) + dz * Math.cos(bk)];
+    for (const sx of [-1, 1]) { const b = at(0, 0.03), m = at(0.5, 0.045), tp = at(1.02, 0.03); frame.push(sweep([[sx * W * 0.47, 0.03, b[1]], [sx * W * 0.45, m[0], m[1]], [sx * W * 0.42, tp[0], tp[1]]], (u) => 0.022 * (1.15 - 0.3 * u), Object.assign({}, lite, { nseg: qn(8, q, 3), knot: 0.22 }))); }
+    const nb = Math.max(2, Math.round(3 * q));
+    for (let i = 1; i <= nb; i++) { const p = at(0.1 + 0.88 * i / nb, 0.05); frame.push(sweep([[-W * 0.44, p[0], p[1]], [0, p[0] - 0.012, p[1] + 0.03], [W * 0.44, p[0], p[1]]], 0.012, Object.assign({ aK: i }, lite))); }
+    const bp = sac({ r: [W * 0.42, tall * 0.47, 0.05], seg: 16, ring: 10, stalk: 0, sq: [0.35, 0.45], q }).translate(0, tall * 0.5, -0.02);
+    pad.push(bp.applyMatrix4(new THREE.Matrix4().makeRotationX(bk)).translate(0, y0, bz));
   } else {
-    const legs = type === 'stool' ? 3 : 4, len = type === 'bench' ? (o.len || def.len) : W;
+    const legs = type === 'stool' ? 3 : 4, len = type === 'bench' ? pos(o.len, def.len) : W;
     if (type === 'stool') for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5; leg(Math.cos(a) * W * 0.36, Math.sin(a) * W * 0.36, h - 0.04); }
     else for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) leg(sx * len * 0.44, sz * D * 0.4, h - 0.04);
     void legs;
@@ -855,7 +945,7 @@ export function seatGeo(type, o = {}) {
     cushion(0, h - 0.02, 0, len * 0.94, D * 0.92, 0.06);
     if (type === 'bench' && o.stretcher !== false) frame.push(spar([-len / 2, 0.12, -0.55], [len / 2, 0.12, -0.55], { r: 0.026, ends: 1.4, q }));
     if (type !== 'stool' && type !== 'bench') {
-      const tall = o.tall || def.tall || 0.75, bz = D / 2 - 0.02, back = [], hingeY = h - 0.04;
+      const tall = pos(o.tall, def.tall || 0.75), bz = D / 2 - 0.02, back = [], hingeY = h - 0.04;
       const by = (f) => [0, f * tall * Math.cos(bk), f * tall * Math.sin(bk)];
       for (const sx of [-1, 1]) { const top = by(1); back.push(spar([sx * W * 0.44, 0, 0], [sx * W * (type === 'throne' ? 0.36 : 0.42), top[1], top[2]], { r: 0.03, ends: 1.5, knobs: 2, seed: 5 + sx, q })); }
       const nb = Math.max(3, Math.round((type === 'throne' || type === 'deep' ? 9 : 6) * q));
@@ -863,27 +953,23 @@ export function seatGeo(type, o = {}) {
         const f = 0.12 + 0.86 * i / nb, p = by(f), cw = W * 0.44 * (type === 'throne' ? 1 - 0.18 * f : 1), dip = type === 'throne' || type === 'deep' ? 0.06 : 0.035;
         back.push(sweep([[-cw, p[1], p[2]], [0, p[1] - 0.015, p[2] + dip], [cw, p[1], p[2]]], 0.015, { radial: 5, segs: 8, cap: true, q, aK: i }));
       }
-      if (def.spine) back.push(vertebralArch([[0, 0.02, 0.05], [0, tall * 0.5, 0.075], [0, tall * 1.04, 0.04]], { pitch: 0.1, scale: (t) => 0.62 - 0.22 * t, q: q * 0.7 }));
+      if (def.spine) back.push(vertebralArch([[0, 0.02, 0.05], [0, tall * 0.5, 0.075], [0, tall * 1.04, 0.04]], { pitch: 0.1, scale: (t) => 0.62 - 0.22 * t, q: q * 0.7, style: v1 ? 'v1' : undefined }));
       const backPad = sac({ r: [W * 0.4, tall * 0.42, 0.045], seg: 16, ring: 10, stalk: 0, sq: [0.35, 0.45], q }).translate(0, tall * 0.5, -0.03);
       backPad.applyMatrix4(new THREE.Matrix4().makeRotationX(bk));
       const backGeo = mergeX(back.map((g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0)));
-      if (def.hinge) {                                  // the couch's back pivots on the hinge: its origin there
-        backGeo.translate(0, 0, 0);
-        backs.push(backGeo, backPad);
-      } else frame.push(backGeo.translate(0, hingeY, bz)), pad.push(backPad.translate(0, hingeY, bz));
+      // the couch's back pivots on the hinge, its origin there: its bone and its cushion kept apart (two materials, one
+      // pivot); a fixed back joins the frame and the cushions
+      if (def.hinge) backs.push(backGeo, backPad);
+      else { frame.push(backGeo.translate(0, hingeY, bz)); pad.push(backPad.translate(0, hingeY, bz)); }
       if (arm) for (const sx of [-1, 1]) {
         frame.push(spar([sx * arm[1], arm[0], -D * 0.42], [sx * arm[1], arm[0], D * 0.4], { r: 0.026, ends: 1.6, knobs: 1, q }));
         frame.push(spar([sx * arm[1], h - 0.06, -D * 0.38], [sx * arm[1], arm[0], -D * 0.36], { r: 0.02, ends: 1.4, q }));
       }
-      if (def.hinge) {
-        const pivot = new THREE.Matrix4().makeTranslation(0, hingeY, bz);
-        void pivot;
-      }
     }
   }
   const norm = (g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0);
-  const back = backs.length ? mergeX(backs.map(norm)) : null;
-  return { frame: mergeX(frame.map(norm)), pad: mergeX(pad.map(norm)), back, hinge: def.hinge ? [0, h - 0.04, D / 2 - 0.02] : null };
+  return { frame: mergeX(frame.map(norm)), pad: mergeX(pad.map(norm)), back: backs[0] ? norm(backs[0]) : null, backPad: backs[1] ? norm(backs[1]) : null,
+    hinge: def.hinge ? [0, h - 0.04, D / 2 - 0.02] : null };
 }
 // fine threads: camera-agnostic crossed ribbons (two quads a segment, square to each other) along each path; aT along
 // it, aW to its end (sway), aK the path's index
@@ -1035,8 +1121,13 @@ export function ribbonStrips(n, seg = 12) {
         const p0 = Math.max(0, p - 1) * 3, p1 = Math.min(seg, p + 1) * 3, x = pts[p * 3], y = pts[p * 3 + 1], z = pts[p * 3 + 2];
         let tx = pts[p1] - pts[p0], ty = pts[p1 + 1] - pts[p0 + 1], tz = pts[p1 + 2] - pts[p0 + 2];
         const vx = cam ? cam.x - x : 0, vy = cam ? cam.y - y : 1, vz = cam ? cam.z - z : 0;
-        let sx = ty * vz - tz * vy, sy = tz * vx - tx * vz, sz = tx * vy - ty * vx;
-        const l = Math.hypot(sx, sy, sz) || 1, ww = width * 0.5 * (p === 0 || p === seg ? 0.35 : 1);
+        let sx = ty * vz - tz * vy, sy = tz * vx - tx * vz, sz = tx * vy - ty * vx, l = Math.hypot(sx, sy, sz);
+        if (!(l > 1e-9)) {                         // no camera on an upright ribbon, or seen along its length: across x (or z)
+          const tl = Math.hypot(tx, ty, tz);
+          if (!(tl > 1e-9)) { sx = 1; sy = 0; sz = 0; } else if (Math.abs(tx) < 0.9 * tl) { sx = 0; sy = tz; sz = -ty; } else { sx = ty; sy = -tx; sz = 0; }
+          l = Math.hypot(sx, sy, sz) || 1;
+        }
+        const ww = width * 0.5 * (p === 0 || p === seg ? 0.35 : 1);
         sx = sx / l * ww; sy = sy / l * ww; sz = sz / l * ww; void tx;
         for (let s = 0; s < 2; s++) {
           const v = (o + p * 2 + s) * 3, sg = s ? 1 : -1;
@@ -1084,29 +1175,733 @@ export function armChain(nSeg = 2, len = 1, o = {}) {
   for (let i = 0; i < nSeg; i++) lens[i] = len / nSeg * (1 - 0.12 * (i - (nSeg - 1) / 2) / Math.max(1, nSeg - 1));
   return { seg: spar([0, 0, 0], [0, 1, 0], { r: o.r || 0.05, ends: 1.5, knobs: 1, bow: 0.015, q }), knuckle: sac({ r: [0.07, 0.07, 0.07], seg: 10, ring: 7, stalk: 0, q }), lens };
 }
-// n seats of one type side by side along x, `pitch` apart (centred on the origin): {frame, pad}
+// n seats of one type side by side along x, `pitch` apart (centred on the origin): {frame (bone), pad (every cushion)};
+// a hinged back is laid at its rest angle, its bone in frame and its cushion in pad
 export function seatRow(type, n, pitch, o = {}) {
   const frame = [], pad = [];
   for (let i = 0; i < n; i++) {
     const s = seatGeo(type, Object.assign({}, o, { seed: (o.seed || 1) + i })), x = (i - (n - 1) / 2) * pitch;
     frame.push(s.frame.translate(x, 0, 0)); pad.push(s.pad.translate(x, 0, 0));
     if (s.back) frame.push(s.back.translate(x, s.hinge[1], s.hinge[2]));
+    if (s.backPad) pad.push(s.backPad.translate(x, s.hinge[1], s.hinge[2]));
   }
   return { frame: mergeX(frame), pad: mergeX(pad) };
 }
 // a ribbed arch over a way (a door, a hull, a canopy): `depth` deep along z, `span` across x, `rise` high - ribs curving
-// up from the floor on both sides to meet under a spine of vertebrae along the top (the keystone); bone, aK the rib
+// up from the floor on both sides to meet under a spine of vertebrae along the top (the keystone); bone, aK the rib.
+// o.style 'band' (WP-10b): band ribs on rooted feet; 'v1': WP-10's arch exactly (its vertebrae in the keystone)
 export function ribArch(span, rise, depth, o = {}) {
   const q = o.q === undefined ? 1 : o.q, n = o.n || Math.max(2, Math.round(depth / 0.32) + 1), r0 = o.r0 || 0.06, r1 = o.r1 || 0.035, list = [];
   for (let i = 0; i < n; i++) {
     const z = -depth / 2 + depth * (n === 1 ? 0.5 : i / (n - 1)), pts = [];
     for (let k = 0; k <= 12; k++) { const a = Math.PI * k / 12; pts.push([-Math.cos(a) * span / 2 * (1 + 0.06 * Math.sin(a)), Math.pow(Math.sin(a), 0.8) * rise, z]); }
-    list.push(sweep(pts, (t) => r1 + (r0 - r1) * Math.abs(1 - 2 * t), { profile: FLAT(0.7), radial: 6, segs: 10, cap: true, aK: i, q, up: [0, 0, 1] }));
+    if (o.style === 'band') {
+      list.push(ribBand(pts, r0 * 1.15, { k: 0.42, keel: 0.3, keelSide: 1, up: [0, 0, 1], aK: i, q, segs: 10, radial: 8, twist: 0, width: (t) => r1 / r0 + (1 - r1 / r0) * Math.abs(1 - 2 * t) ** 1.5 }));
+      if (isHero(q)) for (const sx of [-1, 1]) list.push(rootFlare([sx * span / 2, 0, z], [0, 1, 0], r0 * 0.75, { q, seed: 7 + i * 3 + sx, h: r0 * 2.2, roots: 2, seg: 10, nv: 5 }));
+    } else list.push(sweep(pts, (t) => r1 + (r0 - r1) * Math.abs(1 - 2 * t), { profile: FLAT(0.7), radial: 6, segs: 10, cap: true, aK: i, q, up: [0, 0, 1] }));
   }
-  const keystone = vertebralArch([[0, rise + 0.02, -depth / 2 - 0.08], [0, rise + 0.05, 0], [0, rise + 0.02, depth / 2 + 0.08]], { pitch: 0.2, scale: () => r0 / 0.06 * 0.72, back: [0, 1, 0], q });
+  const keystone = vertebralArch([[0, rise + 0.02, -depth / 2 - 0.08], [0, rise + 0.05, 0], [0, rise + 0.02, depth / 2 + 0.08]], { pitch: 0.2, scale: () => r0 / 0.06 * 0.72, back: [0, 1, 0], q, style: o.style === 'v1' ? 'v1' : undefined });
   const kk = keystone.attributes.aK.array;
   for (let i = 0; i < kk.length; i++) kk[i] += n;
   list.push(keystone);
   for (const sx of [-1, 1]) list.push(spar([sx * span / 2, 0.04, -depth / 2 - 0.05], [sx * span / 2, 0.04, depth / 2 + 0.05], { r: r0 * 0.7, ends: 1.4, knobs: 3, q, seed: 3 + sx }));
   return mergeX(list.map((g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aR', 0)));
+}
+
+// ================================================================================================= the forms (WP-10b)
+// The art pass's vocabulary over the generators above, so a kind's model reads as one grown organism: bone that is bone
+// (condyles, a crest turning along the shaft, its grain running lengthwise), conduits that breathe (cartilage rings, the
+// soft wall swelling in segments between vertebral collars, flutes along it, flares where they grow into what they meet),
+// junctions that fuse a part into the next (root flares, tendon wraps, bone clamps, knots), vessels held in claws, pistons
+// whose rods are stacks of vertebrae in sleeves of ribs, bellows bound by ribs, plates studded with knuckles. Hero detail
+// (processes, studs, roots, flutes) only at the near quality (q >= 0.7): the far quality keeps the silhouette, cheaply.
+const isHero = (q) => (q === undefined ? 1 : q) >= 0.7;
+const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));                    // an angle into -PI..PI
+const bumpA = (a, c, w) => { const d = wrapA(a - c) / w; return Math.exp(-d * d); };   // a bump round a section, at c, w wide
+const nAttr = (g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0);
+// fail-soft inputs (CLIENT 0.2 #5): a size that is not a positive number takes its default; a count is a whole number in
+// range; a point is three finite numbers; a path has finite points, and with fewer than two of them, or none apart,
+// becomes a stub 1 mm long up +y from its first point - a junk request draws next to nothing, never throws or makes NaN
+const pos = (v, d) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : d);
+const cnt = (v, d, lo, hi) => clampI(Math.round(typeof v === 'number' && Number.isFinite(v) ? v : d), lo, hi);
+const fin3 = (p, d = [0, 0, 0]) => (Array.isArray(p) ? [num(p[0], d[0]), num(p[1], d[1]), num(p[2], d[2])] : d.slice());
+function solidPath(path) {
+  const P = [];
+  if (Array.isArray(path)) for (const p of path) if (Array.isArray(p)) P.push(fin3(p));
+  if (!P.length) P.push([0, 0, 0]);
+  let L = 0;
+  for (let i = 1; i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]);
+  return P.length < 2 || L < 1e-6 ? [P[0], [P[0][0], P[0][1] + 1e-3, P[0][2]]] : P;
+}
+// the length of a smooth path (as the sweep measures it)
+export function pathLength(path, closed = false) { return new THREE.CatmullRomCurve3(openClosed(solidPath(path), closed).map(V3), !!closed, 'centripetal').getLength(); }
+// A tube whose radius changes round its section as well as along it: rad(t, a, s) is the radius at the length fraction t
+// (s the same in metres) and the angle a round the section (0..2PI from the frame's normal toward its binormal). Normals
+// come from the surface itself (central differences over the grid), so crests, flutes, heads and pinches light as they
+// are shaped. o: ts | nseg | segs (rings a metre, 12), radial (8), minRadial, cap, closed, up, roll, twist (radians a
+// metre), aT ('frac' | 'metres'), aW ((t, a) => weight, 1), aK, grain ('along': u runs along the part and v round it -
+// the texture turned a quarter; by default u runs round and v along, as the sweep's, which the bio layers are painted
+// for: bone's lamellae and fibres run along v)
+export function tubeGrid(path, rad, o = {}) {
+  const q = o.q === undefined ? 1 : o.q, closed = !!o.closed;
+  path = openClosed(solidPath(path), closed);
+  const curve = new THREE.CatmullRomCurve3(path.map(V3), closed, 'centripetal'), len = Math.max(1e-6, curve.getLength());
+  let ts = o.ts;
+  if (!ts) {
+    const nseg = o.nseg ? Math.max(1, Math.round(o.nseg)) : clampI(Math.round(len * (o.segs || 12) * q), 4, o.maxSegs || 160);
+    ts = [];
+    for (let i = 0; i <= nseg; i++) ts.push(i / nseg);
+  }
+  const F = frames(path, ts, { closed, up: o.up, roll: o.roll, curve });
+  const radial = Math.max(3, qn(o.radial || 8, q, o.minRadial || 4)), nr = ts.length, nc = radial + 1, tw = o.twist || 0;
+  const P = new Float32Array(nr * nc * 3);
+  let rsum = 0, rn = 0;
+  for (let i = 0; i < nr; i++) {
+    const t = ts[i], s = t * len, C = F.P[i], N = F.N[i], B = F.B[i];
+    for (let j = 0; j < nc; j++) {
+      const a = (j % radial) / radial * TAU, r = Math.max(0, num(rad(t, a, s), 0)), aa = a + tw * s, c = Math.cos(aa), sn = Math.sin(aa), k = (i * nc + j) * 3;
+      P[k] = C.x + (N.x * c + B.x * sn) * r; P[k + 1] = C.y + (N.y * c + B.y * sn) * r; P[k + 2] = C.z + (N.z * c + B.z * sn) * r;
+      rsum += r; rn++;
+    }
+  }
+  const meanR = Math.max(1e-4, rsum / Math.max(1, rn)), circ = TAU * meanR, circQ = Math.max(0.05, Math.round(circ / 0.05) * 0.05);
+  const a = acc('aT', 'aW', 'aK'), metres = o.aT === 'metres', along = o.grain === 'along', k0 = o.aK || 0;
+  const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), dA = new THREE.Vector3(), dT = new THREE.Vector3(), n = new THREE.Vector3();
+  const at = (i, j, out) => { const k = (i * nc + j) * 3; return out.set(P[k], P[k + 1], P[k + 2]); };
+  for (let i = 0; i < nr; i++) {
+    const t = ts[i], s = t * len, ip = i > 0 ? i - 1 : (closed ? nr - 2 : 0), inx = i < nr - 1 ? i + 1 : (closed ? 1 : nr - 1);
+    for (let j = 0; j < nc; j++) {
+      const jp = j > 0 ? j - 1 : radial - 1, jn = j < radial ? j + 1 : 1;
+      dA.subVectors(at(i, jn, p1), at(i, jp, p0));
+      dT.subVectors(at(inx, j, p1), at(ip, j, p0));
+      n.crossVectors(dA, dT);
+      if (dA.lengthSq() < 1e-12 || n.lengthSq() < 1e-16) {                      // a point (a tip): out from the path, or along it
+        n.subVectors(at(i, j, p0), F.P[i]);
+        if (n.lengthSq() < 1e-12) n.copy(F.T[i]).multiplyScalar(i === 0 && !closed ? -1 : 1);
+      }
+      n.normalize();
+      at(i, j, p0);
+      const f = j / radial, ang = (j % radial) / radial * TAU;
+      a.pos.push(p0.x, p0.y, p0.z); a.nor.push(n.x, n.y, n.z);
+      if (along) a.uv.push(s, f * circQ); else a.uv.push(f * circ, s);
+      a.aT.push(metres ? s : t); a.aW.push(o.aW ? clamp(num(o.aW(t, ang, s), 1)) : 1); a.aK.push(k0);
+    }
+  }
+  gridIdx(a, 0, nr, radial);
+  if (o.cap && !closed) {
+    for (const [i, sg] of [[0, -1], [nr - 1, 1]]) {
+      const C = F.P[i], T = F.T[i], c0 = a.pos.length / 3, s = ts[i] * len;
+      a.pos.push(C.x, C.y, C.z); a.nor.push(T.x * sg, T.y * sg, T.z * sg); a.uv.push(0, 0); a.aT.push(metres ? s : ts[i]); a.aW.push(0); a.aK.push(k0);
+      for (let j = 0; j < nc; j++) {
+        at(i, j, p0);
+        a.pos.push(p0.x, p0.y, p0.z); a.nor.push(T.x * sg, T.y * sg, T.z * sg); a.uv.push(p0.x - C.x + p0.z - C.z, p0.y - C.y); a.aT.push(metres ? s : ts[i]); a.aW.push(0); a.aK.push(k0);
+      }
+      for (let j = 0; j < radial; j++) { if (sg > 0) a.idx.push(c0, c0 + 1 + j, c0 + 2 + j); else a.idx.push(c0, c0 + 2 + j, c0 + 1 + j); }
+    }
+  }
+  return toGeo(a);
+}
+// a point, tangent and frame at the length fraction t of a path ({P, T, N, B} as THREE vectors)
+export function frameAt(path, t, o = {}) { const F = frames(solidPath(path), [clamp(num(t, 0.5))], o); return { P: F.P[0], T: F.T[0], N: F.N[0], B: F.B[0], len: F.len }; }
+
+// A long bone of the Hollow's own (never a human's): a bowed shaft whose section is a rounded triangle with a crest that
+// turns along it, swelling at each end into a pair of condyles (the head wide across, a notch between its two knobs),
+// tuberosities on the shaft; uv as the sweep's (v along it, the way bone's grain runs in bio_bone). o: r (0.035), ends
+// (1.7: the heads over the shaft), crest (0.16), twist (0.7 rad end to end), condyles (0.32), knobs (2), bow (0.025),
+// seed, aK, grain (tubeGrid's)
+export function longBone(a, b, o = {}) {
+  const q = o.q === undefined ? 1 : o.q, r = pos(o.r, 0.035), ends = pos(o.ends, 1.7), rnd = seeded(o.seed || 5);
+  a = fin3(a); b = fin3(b);
+  if (Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) < 1e-4) b = [a[0], a[1] + 1e-3, a[2]];
+  const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[1], d[2]) || 1e-3;
+  const side = Math.abs(d[1]) / L < 0.9 ? [0, 1, 0] : [1, 0, 0], bow = (o.bow === undefined ? 0.025 : o.bow) * L * (rnd() < 0.5 ? -1 : 1);
+  const mid = [a[0] + d[0] / 2 + side[0] * bow, a[1] + d[1] / 2 + side[1] * bow, a[2] + d[2] / 2 + side[2] * bow];
+  const R = r * ends, e = Math.min(0.42, R * 1.25 / L), crest = o.crest === undefined ? 0.16 : o.crest, twist = o.twist === undefined ? 0.7 : o.twist;
+  const cond = o.condyles === undefined ? 0.32 : o.condyles, c0 = rnd() * TAU, knobs = [];
+  for (let i = 0; i < (o.knobs === undefined ? 2 : o.knobs); i++) knobs.push([0.22 + rnd() * 0.56, 0.1 + rnd() * 0.14, rnd() * TAU]);
+  const rad = (t, ang) => {
+    const ac = c0 + twist * t, x = Math.min(t, 1 - t), end = t < 0.5 ? -1 : 1;
+    let v;
+    if (x < e) { const u = (e - x) / e; v = R * Math.sqrt(Math.max(0, 1 - u * u)) * (0.86 + 0.14 * Math.sqrt(Math.max(0, 1 - u))); }
+    else v = r + (R - r) * (Math.exp(-((t / (e * 2.2)) ** 2)) + Math.exp(-(((1 - t) / (e * 2.2)) ** 2)));
+    const hw = Math.exp(-((x / (e * 1.5)) ** 2));                              // 1 at the heads, 0 along the shaft
+    const ca = ac + Math.PI / 2 + 0.25 * end;
+    v *= 1 + hw * cond * Math.cos(2 * (ang - ca)) - hw * 0.12 * bumpA(ang, ca + Math.PI / 2, 0.35) * (x < e ? 1 : 0.4);   // the condyles and the notch between
+    v *= 1 + (1 - hw) * (crest * bumpA(ang, ac, 0.42) - 0.05 * Math.cos(3 * (ang - ac)));                                // the crest; a rounded triangle
+    for (const k of knobs) v += r * k[1] * Math.exp(-(((t - k[0]) / 0.035) ** 2)) * bumpA(ang, k[2], 0.6);
+    return v;
+  };
+  const ts = [0, e * 0.06, e * 0.2, e * 0.4, e * 0.65, e], mids = qn(o.segs || 9, q, 3);
+  for (let i = 1; i < mids; i++) ts.push(e + (1 - 2 * e) * i / mids);
+  ts.push(1 - e, 1 - e * 0.65, 1 - e * 0.4, 1 - e * 0.2, 1 - e * 0.06, 1);
+  return tubeGrid([a, mid, b], rad, { ts, radial: o.radial || 10, minRadial: 6, q, aK: o.aK || 0, grain: o.grain, aW: () => 0 });
+}
+
+// A conduit or hose that reads as grown: cartilage rings (o.ribs a metre), the soft wall between them swelling in segments
+// between vertebral collars and pinched where a collar grips it, flutes along it (o.flutes, near only), and flares at
+// its ends where it grows into what it meets (o.flare: [start, end], how much wider; over o.flareLen metres). Returns
+// {sheath, collars}: the sheath (any lit or membrane material; aT in metres along it, aW 1 on the soft wall and 0 on the
+// rings, the pinches and the flares), the collars (bone, or null with o.collarEvery 0): a vertebral ring round the hose
+// every o.collarEvery metres, with o.spines processes (near only). r a number or r(t). Seeded (o.seed) and uneven by o.jitter
+// (0.35; 0 is regular): the collars' places, each segment's swell and a slow wander of the radius.
+export function conduit(path, r, o = {}) {
+  const q = o.q === undefined ? 1 : o.q, hero = isHero(q);
+  path = solidPath(path);
+  const L = Math.max(1e-6, pathLength(path, o.closed)), r0 = Math.max(0, num(r, 0.05)), base = typeof r === 'function' ? (t) => Math.max(0, num(r(t), 0)) : () => r0;
+  const ribs = Math.max(0, num(o.ribs, 9)), ribAmp = num(o.ribAmp, 0.2), sharp = pos(o.ribSharp, 10);
+  const every = num(o.collarEvery, 0.9), nCol = every > 0 ? Math.min(64, Math.max(1, Math.round(L / every))) : 0;
+  const bulge = num(o.bulge, 0.2), pinch = num(o.pinch, 0.22);
+  const nfl = hero ? cnt(o.flutes, 7, 0, 16) : 0, flAmp = num(o.fluteAmp, 0.07);
+  const fl = Array.isArray(o.flare) ? [num(o.flare[0], 0), num(o.flare[1], 0)] : [0, 0], fLen = pos(o.flareLen, Math.max(0.12, base(0) * 3));
+  // grown, not extruded (o.jitter, 0.35; seeded): the collars set unevenly, each segment swelling its own amount, the
+  // radius wandering slowly along the run
+  const jit = clamp(num(o.jitter, 0.35)), rj = seeded((o.seed || 3) * 7 + 1), sw = [], wp = [rj() * TAU, rj() * TAU];
+  const nr = Math.max(1, Math.round(L * ribs)), cs = [];
+  for (let k = 0; k < nCol; k++) cs.push(clamp(((k + 0.5) + (rj() - 0.5) * 0.7 * jit) / nCol) * L);
+  for (let k = 0; k <= nCol; k++) sw.push(1 + (rj() - 0.5) * 1.2 * jit);
+  const half = nCol ? L / nCol / 2 : 1;
+  const segK = (s) => { let k = 0; for (const c of cs) if (s > c) k++; return sw[k] || 1; };
+  const seg = (s) => { if (!nCol) return 1; let dm = Infinity; for (const c of cs) dm = Math.min(dm, Math.abs(s - c)); return Math.min(1, dm / half); };
+  const wander = (s) => 1 + jit * 0.16 * (Math.sin(s * 2.3 + wp[0]) * 0.6 + Math.sin(s * 5.1 + wp[1]) * 0.4);
+  const ring = (s) => (ribs > 0 ? Math.pow(Math.max(0, Math.cos(TAU * s / L * nr)), sharp) : 0);
+  const flare = (s) => fl[0] * Math.pow(Math.max(0, 1 - s / fLen), 2.4) + fl[1] * Math.pow(Math.max(0, 1 - (L - s) / fLen), 2.4);
+  const rad = (t, ang, s) => {
+    const g = seg(s), rg = ring(s);
+    let v = base(t) * wander(s) * (1 + ribAmp * rg) * (1 + bulge * segK(s) * Math.pow(Math.sin(Math.PI / 2 * g), 1.4) * (1 - 0.6 * rg) - pinch * Math.pow(1 - g, 6));
+    if (nfl) v *= 1 + flAmp * (Math.pow(0.5 + 0.5 * Math.cos(nfl * ang), 3) - 0.3) * (1 - rg);
+    return v * (1 + flare(s));
+  };
+  const per = Math.max(2, Math.round(3 * q)), radial = nfl ? Math.max(o.radial || 0, nfl * 3) : (o.radial || 8);
+  const sheath = tubeGrid(path, rad, { nseg: Math.max(4, ribs > 0 ? nr * per : Math.round(L * 14 * q)), radial, minRadial: 6, q: nfl ? 1 : q, closed: o.closed, up: o.up, aT: 'metres', aK: o.aK || 0,
+    cap: o.cap, grain: o.grain, aW: (t, ang, s) => (1 - ring(s)) * Math.min(1, seg(s) * 3) * (1 - Math.min(1, flare(s) * 3)) });
+  let collars = null;
+  if (nCol) {
+    const list = [];
+    cs.forEach((c, k) => { const t = c / L, rr = base(t) * wander(c) * (1 + ribAmp) * (1 - pinch * 0.7); list.push(collarAt(path, t, rr, { q, spines: o.spines, seed: (o.seed || 3) + k * 7, aK: k, closed: o.closed, up: o.up, w: o.collarW })); });
+    collars = mergeX(list);
+  }
+  return { sheath, collars };
+}
+// A vertebral collar round a tube at the length fraction t of its path (r the tube's radius there): a thick ring of bone,
+// flattened along the tube, with a ridge round it and o.spines processes (near only: 3 - a spinous and two transverse -
+// angled back along the tube), and knobs where they leave it. aK o.aK. o.w (its width along the tube, r * 0.7)
+export function collarAt(path, t, r, o = {}) {
+  r = pos(r, 0.05);
+  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), f = frameAt(path, t, { closed: o.closed, up: o.up }), rnd = seeded(o.seed || 3);
+  const w = o.w || r * 0.8, th = Math.max(0.006, r * 0.26), R = r + th * 0.7, nseg = qn(22, q, 8), a0 = o.a0 === undefined ? rnd() * TAU : o.a0;
+  const dirA = (a) => { const c = Math.cos(a), s = Math.sin(a); return [f.N.x * c + f.B.x * s, f.N.y * c + f.B.y * s, f.N.z * c + f.B.z * s]; };
+  const up = [f.T.x, f.T.y, f.T.z], at = (d, k, back = 0) => [f.P.x + d[0] * k - up[0] * back, f.P.y + d[1] * k - up[1] * back, f.P.z + d[2] * k - up[2] * back];
+  // the neural ring: thicker on the body's side (the vertebral body swelling under the hose), a lip round its rims
+  const ringPts = [];
+  for (let i = 0; i < nseg; i++) { const a = i / nseg * TAU, d = dirA(a), k = R + th * 0.9 * bumpA(a, a0 + Math.PI, 0.9); ringPts.push(at(d, k)); }
+  const lip = (u) => [Math.cos(u) * (1 + 0.16 * Math.pow(Math.abs(Math.cos(u)), 8)), (w / th / 2) * Math.sin(u) * (1 - 0.2 * Math.pow(Math.sin(u), 8))];
+  const parts = [sweep(ringPts, (u) => th * (1 + 0.55 * bumpA(u * TAU, a0 + Math.PI, 0.8)), { closed: true, profile: hero ? lip : FLAT(w / th / 2), radial: hero ? 10 : 6, nseg, q: 1, up })];
+  if (hero) {
+    // a spinous process: a blade swept back along the hose; two transverse processes, knobbed at their tips
+    const ns = cnt(o.spines, 3, 0, 8);
+    for (let k = 0; k < ns; k++) {
+      const a = a0 + (k === 0 ? 0 : (k % 2 ? 1 : -1) * (1.75 + 0.25 * rnd())), d = dirA(a), len = r * (k === 0 ? 1.9 : 1.2) * (0.85 + 0.3 * rnd()), back = len * (k === 0 ? 0.85 : 0.35);
+      const pts = [at(d, R * 0.92), at(d, R + len * 0.45, back * 0.25), at(d, R + len * 0.85, back * 0.7), at(d, R + len, back)];
+      const tip = k === 0 ? (u) => th * (1.5 - 1.42 * Math.pow(u, 0.9)) : (u) => th * (1.05 - 0.55 * u + 0.5 * Math.exp(-(((u - 1) / 0.14) ** 2)));
+      parts.push(sweep(pts, tip, { radial: 6, nseg: qn(6, q, 3), cap: true, q, profile: FLAT(k === 0 ? 0.42 : 0.7), up }));
+    }
+  }
+  return mergeX(parts.map((g) => withAttr(nAttr(g), 'aK', o.aK || 0)));
+}
+// Where a tube grows into a surface: a flared fillet from the tube's radius r (at height o.h over the surface) to
+// r * o.spread at its foot, its lip splitting into o.roots roots that crawl out over the surface (near only), tapering,
+// seeded. at: the point on the surface under the tube's centre line; n: the surface's normal (the tube leaves along it).
+// One geometry for the tube's own material (aW 0: it never breathes). o: h (r * 3), spread (2.2), roots (5), seg (20), nv (9)
+export function rootFlare(at, n, r, o = {}) {
+  at = fin3(at); n = fin3(n); r = pos(r, 0.05);
+  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), rnd = seeded(o.seed || 21);
+  const h = o.h || r * 3, spread = o.spread || 2.2, R = r * spread, nRoot = hero ? (o.roots === undefined ? 5 : o.roots) : 0, prof = [], nv = qn(o.nv || 9, q, 4);
+  for (let i = 0; i <= nv; i++) { const f = i / nv; prof.push([r + (R - r) * Math.pow(f, 2.4), h * (1 - f)]); }
+  const parts = [latheX(prof.reverse(), { seg: qn(o.seg || 20, q, 8), q: 1, aK: 0 })];
+  for (let k = 0; k < nRoot; k++) {
+    // a buttress: rising out of the flare's lip, arching a little, then gripping down onto the surface and tapering out
+    const a = (k + 0.3 + rnd() * 0.4) / nRoot * TAU, len = r * (2.6 + rnd() * 2.2), sw = (rnd() - 0.5) * 0.7, pts = [];
+    for (let i = 0; i <= 6; i++) {
+      const f = i / 6, aa = a + sw * f * f, rr = R * 0.55 + len * f, y = h * 0.42 * Math.pow(1 - f, 1.6) + r * 0.18 * Math.sin(Math.PI * Math.min(1, f * 1.4)) + r * 0.04;
+      pts.push([Math.cos(aa) * rr, y, Math.sin(aa) * rr]);
+    }
+    parts.push(sweep(pts, (u) => r * (0.62 - 0.5 * Math.pow(u, 0.65)) * (1 + 0.22 * Math.exp(-(((u - 0.45) / 0.08) ** 2))), { radial: 6, nseg: qn(9, q, 3), cap: true, q, profile: FLAT(0.6), up: [0, 1, 0] }));
+  }
+  const g = mergeX(parts.map(nAttr)), dir = new THREE.Vector3(n[0], n[1], n[2]);
+  if (dir.lengthSq() < 1e-9) dir.set(0, 1, 0);
+  g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, dir.normalize())).translate(at[0], at[1], at[2]);
+  return g;
+}
+// A tendon bound round a tube: a flat band wound o.turns times round the path between the fractions t0 and t1, over a
+// tube of radius r (sinew); aK o.aK
+export function tendonWrap(path, t0, t1, r, o = {}) {
+  path = solidPath(path); t0 = clamp(num(t0, 0)); t1 = clamp(num(t1, 1)); r = pos(r, 0.05);
+  const q = o.q === undefined ? 1 : o.q, turns = Math.min(40, pos(o.turns, 3)), th = pos(o.th, Math.max(0.003, r * 0.1)), w = pos(o.w, r * 0.32);
+  const n = qn(Math.round(turns * 12), q, 8), ts = [];
+  for (let i = 0; i <= n; i++) ts.push(t0 + (t1 - t0) * i / n);
+  const F = frames(path, ts, { closed: o.closed, up: o.up }), pts = [], a0 = o.a0 || 0, rr = r + th * 0.9;
+  for (let i = 0; i <= n; i++) { const a = a0 + turns * TAU * i / n, c = Math.cos(a), s = Math.sin(a), P = F.P[i], N = F.N[i], B = F.B[i]; pts.push([P.x + (N.x * c + B.x * s) * rr, P.y + (N.y * c + B.y * s) * rr, P.z + (N.z * c + B.z * s) * rr]); }
+  return sweep(pts, w, { profile: FLAT(th / w), radial: 6, nseg: n, cap: true, q: 1, up: [F.T[0].x, F.T[0].y, F.T[0].z], aK: o.aK || 0 });
+}
+// A clamp of bone round a tube at the length fraction t (r the tube's radius): a thick band, two lugs on its sides with a
+// pin through them; o.to: a point it is braced to (a strut of bone from its lug). aK o.aK
+export function boneClamp(path, t, r, o = {}) {
+  r = pos(r, 0.05);
+  const q = o.q === undefined ? 1 : o.q, f = frameAt(path, t, { closed: o.closed, up: o.up }), th = Math.max(0.006, r * 0.24), w = pos(o.w, r * 0.9), R = r + th * 0.8;
+  const nseg = qn(18, q, 8), pts = [], up = [f.T.x, f.T.y, f.T.z];
+  for (let i = 0; i < nseg; i++) { const a = i / nseg * TAU, c = Math.cos(a), s = Math.sin(a); pts.push([f.P.x + (f.N.x * c + f.B.x * s) * R, f.P.y + (f.N.y * c + f.B.y * s) * R, f.P.z + (f.N.z * c + f.B.z * s) * R]); }
+  const parts = [sweep(pts, th, { closed: true, profile: FLAT(w / th / 2), radial: 6, nseg, q: 1, up })];
+  for (const sg of [-1, 1]) {
+    const dir = [f.B.x * sg, f.B.y * sg, f.B.z * sg], P0 = [f.P.x + dir[0] * R, f.P.y + dir[1] * R, f.P.z + dir[2] * R], P1 = [P0[0] + dir[0] * th * 2.6, P0[1] + dir[1] * th * 2.6, P0[2] + dir[2] * th * 2.6];
+    parts.push(sweep([P0, P1], (u) => th * (1.25 - 0.3 * u), { radial: 6, nseg: 2, cap: true, q, profile: FLAT(0.55), up }));
+    if (isHero(q)) parts.push(sweep([[P1[0] - up[0] * w * 0.75, P1[1] - up[1] * w * 0.75, P1[2] - up[2] * w * 0.75], [P1[0] + up[0] * w * 0.75, P1[1] + up[1] * w * 0.75, P1[2] + up[2] * w * 0.75]], th * 0.45, { radial: 5, nseg: 1, cap: true, q }));
+  }
+  if (Array.isArray(o.to)) { const P0 = [f.P.x + f.B.x * (R + th * 2), f.P.y + f.B.y * (R + th * 2), f.P.z + f.B.z * (R + th * 2)]; parts.push(longBone(P0, fin3(o.to, P0), { r: th * 0.9, ends: 1.6, knobs: 1, q, seed: o.seed || 4 })); }
+  return mergeX(parts.map((g) => withAttr(nAttr(g), 'aK', o.aK || 0)));
+}
+// A knot of bone where parts meet (a lumpy growth that fuses them): a sac of radius r with seeded lobes, at `at`
+export function boneKnot(at, r, o = {}) {
+  at = fin3(at); r = pos(r, 0.05);
+  const q = o.q === undefined ? 1 : o.q, rnd = seeded(o.seed || 31), lobes = [];
+  for (let i = 0; i < cnt(o.lobes || 6, 6, 1, 16); i++) lobes.push([0.4 + rnd() * 2.3, rnd() * TAU, 0.18 + rnd() * 0.22, 0.4 + rnd() * 0.3]);
+  return nAttr(sac({ r: [r * (o.sx || 1), r * (o.sy || 0.85), r * (o.sz || 1)], c: at, lobes, stalk: 0, seg: 14, ring: 9, q }));
+}
+// A vertebra of the Hollow's (vertebra's default since WP-10b; same frame and options: on +y, its back +z, the foramen
+// along y): a waisted body with a lip at each rim (near only), a neural ring taller than it is thick, a long spinous
+// process raking back and down to a point as a blade, transverse processes ending in tubercles, and (near, with
+// o.artic: spineColumn's) the articular processes over and under the ring that lock a column together. No heavier than
+// WP-10's vertebra at any quality (so no spine, cage, arch or seat built of it is). aK 0
+function vertebraX(o = {}) {
+  const q = o.q === undefined ? 1 : o.q, r = pos(o.r, 0.09), h = pos(o.h, 0.07), proc = pos(o.proc, 0.12), trans = pos(o.trans, 0.1), hero = isHero(q);
+  const body = latheX(hero ? [[0, -h / 2], [r * 0.84, -h / 2], [r, -h * 0.42], [r * 0.95, -h * 0.3], [r * 0.8, 0], [r * 0.95, h * 0.3], [r, h * 0.42], [r * 0.84, h / 2], [0, h / 2]]
+    : [[0, -h / 2], [r * 0.86, -h / 2], [r, -h * 0.36], [r * 0.8, 0], [r, h * 0.36], [r * 0.86, h / 2], [0, h / 2]], { seg: hero ? 11 : 4, q });
+  const ringR = r * 0.5, cz = r * 0.84 + ringR;
+  const ring = sweep(pathArc([0, 0, cz], ringR, 0, TAU, 12), r * 0.16, { closed: true, radial: 5, nseg: qn(9, q, 6), q, profile: FLAT(0.62) });
+  const spine = sweep([[0, h * 0.2, cz + ringR * 0.75], [0, -h * 0.05, cz + ringR + proc * 0.45], [0, -h * 0.6, cz + ringR + proc * 0.9], [0, -h * 1.25, cz + ringR + proc * 1.12]],
+    (t) => r * (0.27 - 0.245 * Math.pow(t, 0.85)), { radial: 5, nseg: qn(4, q, 2), cap: true, q, profile: FLAT(0.42), up: [0, 1, 0] });
+  const sides = [-1, 1].map((sx) => sweep([[sx * r * 0.6, h * 0.08, r * 0.74], [sx * (r + trans * 0.5), h * 0.16, r * 0.86], [sx * (r + trans), -h * 0.06, r * 1.02]],
+    (t) => r * (0.19 - 0.08 * t + 0.08 * Math.exp(-(((t - 1) / 0.16) ** 2))), { radial: 5, nseg: qn(3, q, 2), cap: true, q, profile: FLAT(0.65) }));
+  const parts = [body, ring, spine, ...sides];
+  if (hero && o.artic) for (const sy of [-1, 1]) for (const sx of [-1, 1]) parts.push(sweep([[sx * ringR * 0.62, sy * h * 0.18, cz - ringR * 0.25], [sx * ringR * 0.72, sy * h * 0.66, cz - ringR * 0.05]], (t) => r * (0.1 - 0.055 * t), { radial: 3, nseg: 1, cap: true, q }));
+  return mergeX(parts.map((g) => withAttr(withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0), 'aR', 0)));
+}
+// A spine as a column or a stalk: vertebralArch's vertebrae (same path and options), discs between them (o.discs: their
+// radius over the vertebra's body, 0.86) and a ligament down their backs binding the spinous processes:
+// {bone, discs (cartilage or flesh; aK the disc's index), ligament (sinew)}
+export function spineColumn(path, o = {}) {
+  path = solidPath(path);
+  const sc0 = typeof o.scale === 'function' ? o.scale : () => 1, scale = (t) => Math.max(0.05, num(sc0(t), 1));
+  const q = o.q === undefined ? 1 : o.q, pitch = pos(o.pitch, 0.16), r = pos(o.vert && o.vert.r, 0.09);
+  const bone = vertebralArch(path, Object.assign({}, o, { pitch, scale, vert: Object.assign({ artic: true }, o.vert || {}, { r }) }));
+  const len = pathLength(path), st = [0];
+  while (st.length < 400) { const last = st[st.length - 1], nx = last + pitch * Math.max(0.05, scale(Math.min(1, last / len))); if (nx > len + pitch * 0.3) break; st.push(nx); }
+  const n = st.length, ts = st.map((v) => (n === 1 ? 0.5 : v / st[n - 1]));
+  const sMid = Math.max(0.05, scale(0.5)), h = Math.min(r * 1.4, Math.max(r * 0.45, 0.62 * pitch / sMid));
+  const mids = [];
+  for (let i = 0; i + 1 < n; i++) mids.push((ts[i] + ts[i + 1]) / 2);
+  const F = mids.length ? frames(path, mids, { up: o.back || [0, 0, 1], roll: o.roll || 0 }) : null, discs = [], m = new THREE.Matrix4(), S = new THREE.Vector3();
+  const dr = pos(o.discs, 0.86);
+  for (let i = 0; i < mids.length; i++) {
+    const s = scale(mids[i]), gap = Math.max(0.004, (st[i + 1] - st[i]) - h * s * 0.92);
+    const g = latheX([[0, -gap / 2], [r * dr * 0.92, -gap / 2], [r * dr, 0], [r * dr * 0.92, gap / 2], [0, gap / 2]], { seg: 12, q, aK: i });
+    const X = new THREE.Vector3().crossVectors(F.T[i], F.N[i]);
+    m.makeBasis(X, F.T[i], F.N[i]).scale(S.set(s, 1, s)).setPosition(F.P[i]);
+    discs.push(g.applyMatrix4(m));
+  }
+  // the ligament: along the backs, through the roots of the spinous processes
+  const lig = [], LT = []; for (let i = 0; i <= 24; i++) LT.push(i / 24);
+  const FL = frames(path, LT, { up: o.back || [0, 0, 1], roll: o.roll || 0 });
+  for (let i = 0; i <= 24; i++) { const s = scale(LT[i]), off = r * (0.84 + 1.0 + 0.2) * s; lig.push([FL.P[i].x + FL.N[i].x * off, FL.P[i].y + FL.N[i].y * off, FL.P[i].z + FL.N[i].z * off]); }
+  const ligament = sweep(lig, (t) => r * 0.11 * scale(t), { radial: 5, segs: 10, q, cap: true });
+  return { bone, discs: discs.length ? mergeX(discs) : null, ligament };
+}
+// A rib, or any band of bone that should read as one: a flattened section (its broad face square to o.up's side, thin
+// across it), a knob of a head at its start, broadest a third along, tapering to its tip, a keel along its outer face,
+// a slight twist; uv as the sweep's (v along it). path as sweep's; w its broadest half-width. o: k (thickness over width, 0.34), head
+// (1.3), tip (its width over w at the tip, 0.3), keel (0.25), keelSide (+1 or -1: which face carries it), twist (rad end
+// to end, 0.35), up, radial (8; 4 at the far quality: the band's edges and faces), segs (rings a metre, 14) up to maxSegs
+// rings in all (24: the band's shape is smooth, so a long rib needs no more rings than a short one), packed toward the
+// head near (its knob), aK, width ((t) => its width over w along it, instead of a rib's)
+export function ribBand(path, w, o = {}) {
+  path = solidPath(path); w = pos(w, 0.04);
+  const q = o.q === undefined ? 1 : o.q, k = Math.min(1, pos(o.k, 0.34)), head = Math.max(0, num(o.head, 1.3)), tipW = Math.max(0.01, num(o.tip, 0.3));
+  const keel = num(o.keel, 0.25), side = o.keelSide === 1 ? 1 : -1, L = Math.max(1e-3, pathLength(path)), hero = isHero(q);
+  const width = typeof o.width === 'function' ? (t) => w * Math.max(0.01, num(o.width(t), 1)) : (t) => w * ((0.66 + 0.34 * Math.sin(Math.PI * Math.min(1, t * 1.5 + 0.1))) * (1 - (1 - tipW) * sstep(0.45, 1, t)) + (head - 0.66) * Math.exp(-((t / 0.045) ** 2)));
+  const rad = (t, a) => {
+    const kk = k + (1 - k) * Math.exp(-((t / 0.05) ** 2)), c = Math.cos(a), sn = Math.sin(a);
+    return width(t) * (1 / Math.sqrt(c * c + (sn / kk) ** 2) + keel * kk * bumpA(a, side * Math.PI / 2, 0.32));
+  };
+  const nr = clampI(Math.round(Math.min(L * (o.segs || 14), o.maxSegs || 24) * q * (hero ? 1 : 0.8)), hero ? 4 : 3, 160), ts = [];
+  for (let i = 0; i <= nr; i++) { const u = i / nr; ts.push(hero ? u - 0.5 * u * Math.pow(1 - u, 4) : u); }   // (near: rings twice as close at the head)
+  return tubeGrid(path, rad, { ts, radial: cnt(o.radial, 8, 4, 32), minRadial: hero ? 6 : 4, q, cap: true, up: o.up, twist: num(o.twist, 0.35) / L, grain: o.grain, aK: o.aK || 0, aW: () => 0 });
+}
+// A vessel that is not a bottle: a lobed, leaning glass body blown long into a tapering neck, standing in a socket of
+// bone, gripped by knuckled claws that climb its belly and close on a bone ferrule round the neck, the neck rising into a
+// banded chitin sleeve (a valve housing: no dome, no stem, no cross-bar), a ribbed feed tube grown out of the sleeve's top
+// and curling down along the body into the socket's roots (an alembic grown into its stand, never a bottle, a lantern or
+// a grenade): {glass (one sheet, open at its neck: draw both passes), fluid (inset by the wall and closed; aT its height
+// fraction - the fluid shader's level), cap (chitin: the sleeve and its lip), claws (bone: the socket, the claws and the
+// ferrule), tubes (cartilage: the feed tubes, or null), dims {h (the sleeve's top), r, top [x, y, z] (the sleeve's top,
+// where a hanging flask hangs from), feeds [[x, y, z]...] (where each tube ends)}}.
+// o: h (0.5: the glass's height), r (0.13), neck (0.26: its radius over r), lean (0.07 m at the top), lobes (3), lobeAmp
+// (0.12), rings (3 faint glass ribs), ringAmp (0.035), twist (1.1 rad: the lobes turn up the body), claws (3), tubes (1;
+// 0 none), drop (a number: the tubes fall away that far below the neck instead - to a floor or a manifold), reach (0.45 m:
+// how far out a falling tube lands), wall (0.008), fill (0.86), seed
+export function flask(o = {}) {
+  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), rnd = seeded(o.seed || 41);
+  const H = pos(o.h, 0.5), R = pos(o.r, 0.13), nk = clamp(num(o.neck, 0.26), 0.08, 1), lean = num(o.lean, 0.07);
+  const nl = cnt(o.lobes, 3, 0, 12), la = num(o.lobeAmp, 0.12), nrg = cnt(o.rings, 3, 0, 24), ra = num(o.ringAmp, 0.035);
+  const tw = num(o.twist, 1.1), a0 = rnd() * TAU, wall = Math.min(pos(o.wall, 0.008), R * nk * 0.5), sock = H * 0.09, fill = clamp(pos(o.fill, 0.86), 0.05, 0.97);
+  // the profile (height fraction, radius over R): a round belly to 0.6, the shoulder, a long neck tapering to the top
+  const PR = [[0, 0.0], [0.035, 0.52], [0.12, 0.86], [0.28, 1.0], [0.46, 0.94], [0.6, 0.66], [0.7, nk * 1.45], [0.84, nk * 1.08], [1.0, nk]];
+  const prof = (f) => { for (let i = 0; i + 1 < PR.length; i++) if (f <= PR[i + 1][0]) { const u = (f - PR[i][0]) / (PR[i + 1][0] - PR[i][0]), sm = i === 0 ? Math.sqrt(u * (2 - u)) : u * u * (3 - 2 * u); return PR[i][1] + (PR[i + 1][1] - PR[i][1]) * sm; } return PR[PR.length - 1][1]; };
+  const ringF = (f) => (f < 0.56 && f > 0.07 ? Math.pow(Math.max(0, Math.cos(TAU * (f - 0.07) * nrg / 0.49)), 6) : 0);
+  const bodyR = (f, a) => prof(f) * R * (1 + la * Math.sin(Math.PI * Math.min(1, f / 0.66)) * Math.cos(nl * (a - a0 - tw * f)) + ra * ringF(f));
+  const axis = (f) => [lean * f * f * Math.cos(a0), sock + f * H, lean * f * f * Math.sin(a0)];
+  const axisPath = (f0, f1) => { const out = []; for (let i = 0; i <= 6; i++) out.push(axis(f0 + (f1 - f0) * i / 6)); return out; };
+  const rowsF = (f0, f1, n) => { const out = []; for (let i = 0; i <= n; i++) { const u = i / n; out.push(u * u * (3 - 2 * u) * 0.25 + u * 0.75); } return out.map((u) => f0 + (f1 - f0) * u); };
+  // (tubeGrid measures its t along the axis: the lean is gentle, so t is the height fraction to within a percent)
+  const nRows = qn(32, q, 12), seg = qn(o.seg || 20, q, 8);
+  const glass = tubeGrid(axisPath(0, 1), (t, a) => bodyR(t, a), { ts: rowsF(0, 1, nRows), radial: seg, minRadial: 8, q: 1, up: [1, 0, 0], aW: () => 0 });
+  const f0 = Math.min(0.2, wall / H * 1.5), f1 = Math.min(0.97, fill);
+  const fluid = tubeGrid(axisPath(f0, f1), (t, a) => Math.max(0, bodyR(f0 + (f1 - f0) * t, a) - wall), { ts: rowsF(0, 1, Math.max(8, Math.round(nRows * 0.8))), radial: seg, minRadial: 8, q: 1, up: [1, 0, 0], cap: true });
+  // the socket (a cup of bone, rooted), the claws and the ferrule round the neck
+  const parts = [latheX([[R * 0.2, -0.004], [R * 0.86, -0.004], [R * 0.98, sock * 0.4], [R * 0.82, sock * 0.95], [R * 0.6, sock * 1.15], [R * 0.42, sock * 0.95]], { seg: qn(22, q, 8), q: 1 })];
+  parts.push(rootFlare([0, 0, 0], [0, 1, 0], R * 0.62, { q, seed: (o.seed || 41) + 3, h: sock * 0.6, spread: 1.45, roots: 4, seg: 16, nv: 4 }));
+  const nr = nk * R, fF = 0.76, AF = axis(fF), rF = prof(fF) * R;
+  const nc = cnt(o.claws, 3, 0, 8);
+  for (let k = 0; k < nc; k++) {
+    const ac = a0 + (k + 0.5) / nc * TAU + (rnd() - 0.5) * 0.3, ca = Math.cos(ac), sa = Math.sin(ac), cr = R * 0.1, pts = [];
+    const at = (f, rr) => { const A = axis(f); return [A[0] + ca * rr, A[1], A[2] + sa * rr]; };
+    pts.push([ca * R * 0.8, sock * 0.75, sa * R * 0.8]);
+    for (const f of [0.05, 0.2, 0.38, 0.52, 0.63]) pts.push(at(f, bodyR(f, ac) + cr * 1.1));
+    pts.push(at(0.7, prof(0.7) * R + cr * 1.6));
+    pts.push(at(fF - 0.015, rF + cr * 1.9));
+    parts.push(sweep(pts, (u) => cr * (1.2 - 0.5 * u) * (1 + 0.3 * Math.exp(-(((u - 0.36) / 0.05) ** 2)) + 0.3 * Math.exp(-(((u - 0.68) / 0.05) ** 2))), { radial: 7, segs: 34, cap: true, q, profile: FLAT(0.72), up: [ca, 0, sa] }));
+    if (hero) parts.push(nAttr(sac({ r: [cr * 1.25, cr * 1.1, cr * 1.25], c: at(0.38, bodyR(0.38, ac) + cr * 1.5), lobes: [[1.0, ac, 0.3, 0.5], [2.2, ac + 2, 0.25, 0.5]], stalk: 0, seg: 9, ring: 6, q })));
+  }
+  // the ferrule: a thick band of bone round the neck where the claws close, a lip at its rims, knuckles on it (near)
+  const fer = latheX([[rF * 1.0, -0.022], [rF * 1.32, -0.018], [rF * 1.42, -0.004], [rF * 1.3, 0.006], [rF * 1.42, 0.016], [rF * 1.3, 0.028], [rF * 1.02, 0.032]], { seg: qn(18, q, 8), q: 1 }).translate(AF[0], AF[1], AF[2]);
+  parts.push(fer);
+  if (hero) parts.push(knuckles(pathArc([AF[0], AF[1] + 0.005, AF[2]], rF * 1.42, 0, TAU, 24), { closed: true, r: rF * 0.14, pitch: rF * 0.9, out: [0, 1, 0], q, seed: (o.seed || 41) + 9 }));
+  const claws = mergeX(parts.map((g) => withAttr(nAttr(g), 'aR', 0)));
+  // the sleeve: chitin bands over the neck's top, tapering up, a flat lip with the bore (a valve housing, cut flat)
+  const T1 = axis(1), sl0 = 0.9, sTop = T1[1] + H * 0.045;
+  const sleeve = carapace([axis(sl0), axis(0.96), [T1[0], sTop, T1[2]]], (t) => nr * (1.45 - 0.25 * t), { n: 2, flare: 0.24, keel: 0.08, radial: 12, q, up: [1, 0, 0] });
+  const lip = latheX([[nr * 0.55, sTop + 0.004], [nr * 1.22, sTop + 0.002], [nr * 1.28, sTop - 0.012], [nr * 1.16, sTop - 0.02]], { seg: qn(16, q, 8), q: 1 }).translate(T1[0], 0, T1[2]);
+  // a ring of chitin scales clasping the sleeve's foot, raking up and out (an insect's joint, never a thread)
+  const scales = plates(pathArc([AF[0], AF[1] + 0.03, AF[2]], rF * 1.25, 0, TAU, 16), { closed: true, n: hero ? 7 : 5, w: rF * 0.95, len: H * 0.11, curl: -0.3, th: rF * 0.08, q, up: [0, 1, 0] });
+  const cap = mergeX([sleeve, lip, scales].map(nAttr));
+  let tubes = null;
+  const nt = cnt(o.tubes, 1, 0, 6), feeds = [], drop = typeof o.drop === 'number' && Number.isFinite(o.drop) ? o.drop : null;
+  if (nt > 0) {
+    const tl = [];
+    for (let k = 0; k < nt; k++) {
+      const a = a0 + 0.9 + k * TAU / nt + (rnd() - 0.5) * 0.4, c = Math.cos(a), sn = Math.sin(a), tr = nr * 0.3;
+      const b = [T1[0] + c * nr * 0.3, sTop, T1[2] + sn * nr * 0.3];
+      let P;
+      if (drop === null) {
+        // out of the sleeve's top, over in a short arc, down along the body (clear of its widest lobe) into the socket's roots
+        const off = (f, extra) => { const A = axis(f); const rr = R * (1 + la) * prof(Math.min(f, 0.6) < 0.28 ? 0.28 : f) + extra; return [A[0] + c * rr, A[1], A[2] + sn * rr]; };
+        const e = [c * R * 1.25, 0.01, sn * R * 1.25];
+        P = [b, [b[0] + c * nr * 1.2, sTop + H * 0.07, b[2] + sn * nr * 1.2], off(0.86, tr * 3.2 + nr * 0.6), off(0.6, tr * 3), off(0.28, tr * 2.6), off(0.08, tr * 2.4), e];
+        feeds.push(e);
+      } else {
+        const reach = pos(o.reach, 0.45) * (0.8 + 0.4 * rnd()), yEnd = sTop - drop, e = [b[0] + c * reach, yEnd, b[2] + sn * reach];
+        P = [b, [b[0] + c * 0.06, b[1] + 0.03, b[2] + sn * 0.06], [b[0] + c * reach * 0.45, b[1] - (b[1] - yEnd) * 0.25, b[2] + sn * reach * 0.45], [b[0] + c * reach * 0.85, b[1] - (b[1] - yEnd) * 0.75, b[2] + sn * reach * 0.85], e];
+        feeds.push(e);
+      }
+      tl.push(ribTube(P, tr, { ribs: 18, ribAmp: 0.24, radial: 6, q: q * 0.75 }));
+    }
+    tubes = mergeX(tl);
+  }
+  return { glass, fluid, cap, claws, tubes, dims: { h: sTop + 0.004, r: R, top: [T1[0], sTop + 0.004, T1[2]], feeds } };
+}
+// A piston of the Hollow's: a cylinder of overlapping chitin bands (a carapace, lipped, on a stepped foot, a collar at its
+// mouth) held by two clamps of bone with lugs and gripped by a few ribs that grow from a spine down its back (+z) and
+// curl round it - the bands showing between them - its rod a stack of vertebrae (waisted bodies with rims, transverse
+// processes and a spinous blade toward the back: it slides as one group - lift it by its group) entering through a
+// gasket of chitin scales, and a ribbed feed hose grown out of its foot along the floor and down into it (+x):
+// {body (chitin: the bands, the foot, the collar), sleeve (bone: the spine, the ribs, the clamps, the hose's collars),
+// rod (bone: y 0 .. stroke + 0.1), gasket (chitin), feed (cartilage: the hose's sheath, or null with o.feed false)}.
+// o as piston's: r (0.12), len (0.6), stroke (0.3); ribs (pairs, 2), bands (one per 8 cm), feed, reach (0.55 m: where
+// the hose dives)
+export function spinePiston(o = {}) {
+  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), r = pos(o.r, 0.12), len = Math.max(0.25, pos(o.len, 0.6)), stroke = Math.max(0, num(o.stroke, 0.3));
+  const y0 = 0.09, y1 = len - 0.05, nb = cnt(o.bands || Math.max(3, Math.round((y1 - y0) / 0.08)), 3, 2, 40);
+  const foot = latheX([[0, 0], [r * 1.55, 0], [r * 1.6, 0.022], [r * 1.36, 0.045], [r * 1.12, 0.068], [r * 1.03, y0 + 0.012]], { seg: 22, q });
+  const mouth = latheX([[r * 1.04, y1 - 0.012], [r * 1.22, y1 + 0.004], [r * 1.27, y1 + 0.034], [r * 0.66, y1 + 0.058], [r * 0.5, y1 + 0.05]], { seg: 22, q });
+  const bands = carapace([[0, y0, 0], [0, (y0 + y1) / 2, 0], [0, y1, 0]], (t) => r * (1 - 0.05 * Math.sin(Math.PI * t)), { n: nb, flare: 0.13, keel: 0.05, radial: 18, q, up: [0, 0, 1] });
+  const body = mergeX([foot, mouth, bands].map(nAttr));
+  const sl = [vertebralArch([[0, 0.05, r * 1.5], [0, len / 2, r * 1.6], [0, len - 0.02, r * 1.5]], { pitch: Math.max(0.09, r * 0.95), scale: () => r / 0.09 * 0.62, back: [0, 0, 1], q: q * 0.6 })];
+  const nRib = cnt(o.ribs, 2, 0, 8);
+  for (let i = 0; i < nRib; i++) {
+    const y = y0 + (y1 - y0) * (i + 0.62) / (nRib + 0.24);
+    for (const sx of [-1, 1]) {
+      const pts = [];
+      for (let k = 0; k <= 9; k++) { const f = k / 9, a = Math.PI / 2 + sx * (0.12 + f * (Math.PI - 0.7)), rr = r * (1.2 + 0.32 * Math.pow(1 - f, 4)); pts.push([Math.cos(a) * rr, y + 0.035 * (1 - f) - 0.03 * f * f, Math.sin(a) * rr]); }
+      sl.push(ribBand(pts, r * 0.2, { k: 0.42, up: [0, 1, 0], head: 1.3, tip: 0.32, keel: 0.3, keelSide: sx, segs: 36, radial: 7, q, aK: i }));
+    }
+  }
+  const axis = [[0, 0, 0], [0, len, 0]];
+  for (const t of [(y0 + 0.04) / len, (y1 - 0.045) / len]) sl.push(boneClamp(axis, t, r * 1.12, { q, up: [0, 0, 1], w: r * 0.5 }));
+  let feed = null;
+  if (o.feed !== false) {
+    const reach = pos(o.reach, 0.55), hr = r * 0.3;
+    const c = conduit([[r * 0.8, 0.045, 0], [r * 1.9, 0.06, 0.02], [reach * 0.62, hr * 1.05, 0.06], [reach, -hr * 0.4, 0.1]], hr, { q, collarEvery: 0.28, flare: [0, 0.9], ribs: 14, spines: 2, up: [0, 1, 0], seed: 5 });
+    feed = c.sheath;
+    if (c.collars) sl.push(c.collars);
+  }
+  const sleeve = mergeX(sl.map((g) => withAttr(nAttr(g), 'aR', 0)));
+  const nv = Math.max(2, Math.round((stroke + 0.1) / (r * 0.62))), hv = (stroke + 0.1) / nv, rl = [];
+  for (let i = 0; i < nv; i++) {
+    const rr = r * 0.36, b = i * hv;
+    rl.push(latheX([[rr * 0.55, b], [rr * 0.9, b + hv * 0.04], [rr * 1.05, b + hv * 0.14], [rr * 0.82, b + hv * 0.5], [rr * 1.05, b + hv * 0.8], [rr * 0.9, b + hv * 0.9], [rr * 0.55, b + hv * 0.94], [rr * 0.62, b + hv]], { seg: 12, q, aK: i }));
+    if (!hero) continue;
+    for (const sx of [-1, 1]) rl.push(sweep([[sx * rr * 0.85, b + hv * 0.55, 0], [sx * rr * 1.3, b + hv * 0.44, rr * 0.2], [sx * rr * 1.45, b + hv * 0.24, rr * 0.4]], (u) => rr * (0.26 - 0.2 * u), { radial: 4, nseg: 2, cap: true, q, aK: i, profile: FLAT(0.6) }));
+    rl.push(sweep([[0, b + hv * 0.62, rr * 0.82], [0, b + hv * 0.4, rr * 1.25], [0, b + hv * 0.12, rr * 1.5]], (u) => rr * (0.3 - 0.25 * u), { radial: 4, nseg: 2, cap: true, q, aK: i, profile: FLAT(0.42), up: [1, 0, 0] }));
+  }
+  const rod = mergeX(rl.map(nAttr));
+  const gasket = plates(pathArc([0, y1 + 0.06, 0], r * 0.5, 0, TAU, 16), { closed: true, n: 9, w: r * 0.36, len: r * 0.46, curl: 0.9, th: r * 0.05, q });
+  return { body, sleeve, rod, gasket, feed };
+}
+// Bellows bound by ribs and strapped: soft pleats of flesh folded like an accordion between two plates of chitin (crisp
+// crests and valleys; aT the height fraction, aW 1 on the pleats and less under the straps - BREATHE ripples them,
+// scaling the group squashes them), lashed by flat straps of sinew running over the pleats from plate to plate - each
+// strap draws the crests in toward their valleys, so the folds swell between the straps like quilting - a rib in each
+// valley growing from a spine up its back (+z) and curling round it to the front, knuckles round the plates' rims:
+// {pleats (flesh), ribs (bone), caps (chitin), straps (sinew, or null with o.straps 0)}. o: r0 (0.3: the valleys), r1
+// (0.42: the crests), h (0.6), folds (7), straps (5, spaced round it clear of the spine: one runs down the front),
+// pinch (0.4: how far a strap draws a crest toward its valley)
+export function ribBellows(o = {}) {
+  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), r0 = pos(o.r0, 0.3), r1 = Math.max(r0 + 0.01, pos(o.r1, 0.42)), h = pos(o.h, 0.6), folds = cnt(o.folds || 7, 7, 1, 40), per = Math.max(2, qn(4, q, 2));
+  const ns = cnt(o.straps, 5, 0, 16), pinch = clamp(num(o.pinch, 0.4)), sa = [], sw = 0.3;
+  for (let k = 0; k < ns; k++) sa.push((k + 0.5) / ns * TAU);                    // (the angle from the back (+z) toward +x)
+  const pin = (a) => { let m = 0; for (const c of sa) m = Math.max(m, bumpA(a, c, sw)); return m; };
+  const tri = (t) => { const u = t * folds - Math.floor(t * folds); return 1 - Math.abs(2 * u - 1); };
+  const rad = (t, a) => r0 + (r1 - r0) * tri(t) * (1 - pinch * pin(a));
+  const ts = [];
+  for (let k = 0; k < folds; k++) for (let i = 0; i < 2 * per; i++) ts.push((k + i / (2 * per)) / folds);
+  ts.push(1);
+  const pleats = tubeGrid([[0, 0, 0], [0, h / 2, 0], [0, h, 0]], rad, { ts, radial: qn(40, q, 16), minRadial: 12, q: 1, up: [0, 0, 1],
+    aW: (t, a) => sstep(0.03, 0.1, t) * (1 - sstep(0.9, 0.97, t)) * (1 - 0.8 * pin(a)) });
+  const rb = [], th = Math.max(0.008, (r1 - r0) * 0.3), sz = r1 + th * 2.2;
+  rb.push(vertebralArch([[0, 0.02, sz], [0, h / 2, sz + 0.01], [0, h - 0.02, sz]], { pitch: h / folds / 0.55, scale: () => 0.55, back: [0, 0, 1], q: q * 0.5 }));
+  for (let k = 1; k < folds; k++) {
+    const y = k / folds * h;
+    for (const sx of [-1, 1]) {
+      const pts = [];
+      for (let i = 0; i <= 10; i++) { const f = i / 10, a = Math.PI / 2 + sx * (0.08 + f * (Math.PI - 0.45)), rr = (f < 0.12 ? sz - (sz - r0 - th * 0.8) * f / 0.12 : r0 + th * 0.8); pts.push([Math.cos(a) * rr, y + 0.02 * Math.sin(Math.PI * f), Math.sin(a) * rr]); }
+      rb.push(ribBand(pts, th * 1.5, { k: 0.5, up: [0, 1, 0], head: 1.2, tip: 0.4, keel: 0.25, keelSide: sx, segs: 18, radial: 7, q, aK: k }));
+    }
+  }
+  const ribs = mergeX(rb.map((g) => withAttr(nAttr(g), 'aR', 0)));
+  const cp = [latheX([[0, h], [r1 * 1.12, h], [r1 * 1.16, h + 0.025], [r1 * 0.98, h + 0.045], [r0 * 0.6, h + 0.06], [0, h + 0.065]], { seg: 24, q }),
+    latheX([[0, -0.065], [r0 * 0.6, -0.06], [r1 * 0.98, -0.045], [r1 * 1.16, -0.025], [r1 * 1.12, 0], [0, 0]], { seg: 24, q })];
+  if (hero) for (const [y, up] of [[h + 0.03, 1], [-0.03, -1]]) cp.push(knuckles(pathArc([0, y, 0], r1 * 1.06, 0, TAU, 48), { closed: true, r: (r1 - r0) * 0.16, pitch: r1 * 1.06 * TAU / 12, out: [0, up, 0], q, seg: 6 }));
+  const caps = mergeX(cp.map(nAttr));
+  let straps = null;
+  if (ns > 0) {
+    const st = Math.max(0.004, (r1 - r0) * 0.06), w = r1 * 0.085, n = folds * 4, list = [];
+    sa.forEach((a, k) => {
+      const ca = Math.sin(a), cz = Math.cos(a), pts = [];                        // (round y from +z toward +x: x = sin, z = cos)
+      for (let j = 0; j <= n; j++) { const t = j / n, rr = rad(t, a) + st; pts.push([ca * rr, -0.02 + (h + 0.04) * t, cz * rr]); }
+      list.push(sweep(pts, w, { profile: FLAT(st / w), radial: 6, nseg: qn(n, q, folds * 2), cap: true, q: 1, up: [cz, 0, -ca], aK: k }));
+    });
+    straps = mergeX(list.map(nAttr));
+  }
+  return { pleats, ribs, caps, straps };
+}
+// A strip of knuckles along a path (a greeble that thickens an edge, a seam or a rim): bony knobs grown out of the surface
+// toward o.out's side - never a row of identical pegs: seeded, each a squat waisted lump of its own size (o.jitter, 0.45:
+// how much sizes and spacing wander), sunk into the surface to a different depth, leaning a little, some of them fused
+// with the next into one long ridge-knot (o.fuse, 0.22: the share fused), the large ones (near only) raking a short
+// process back; aK the knob's index. o: r (0.03), pitch (r * 2.3), out ([0, 1, 0]), seg (9), seed
+export function knuckles(path, o = {}) {
+  path = solidPath(path);
+  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), r = pos(o.r, 0.03), pitch = Math.max(r * 0.5, pos(o.pitch, r * 2.3)), L = pathLength(path, o.closed);
+  const jit = clamp(num(o.jitter, 0.45)), fuse = clamp(num(o.fuse, 0.22)), rnd = seeded(o.seed || 61);
+  // the knobs' places: a pitch that wanders, a fused pair taking one long place
+  const place = [];
+  let s = o.closed ? 0 : pitch * (0.35 + 0.3 * rnd());
+  for (let i = 0; s < L - (o.closed ? pitch * 0.5 : pitch * 0.25) && place.length < 400; i++) {
+    const fused = rnd() < fuse, big = (i % 2 === 0) !== (rnd() < jit * 0.4);
+    const sz = r * (big ? 1 : 0.66) * (1 + (rnd() - 0.5) * jit * 1.1);
+    place.push([s / Math.max(1e-6, L), sz, fused, rnd(), rnd()]);
+    s += pitch * (fused ? 1.7 : 1) * (1 + (rnd() - 0.5) * jit * 1.2);
+  }
+  if (!place.length) place.push([0.5, r, false, 0.5, 0.5]);
+  const F = frames(path, place.map((p) => (o.closed ? p[0] % 1 : clamp(p[0]))), { up: o.out || [0, 1, 0], closed: o.closed }), list = [], m = new THREE.Matrix4(), Z = new THREE.Vector3();
+  for (let i = 0; i < place.length; i++) {
+    const [, sz, fused, a, b] = place[i], hh = sz * (0.62 + 0.25 * a);
+    // a tubercle: a mound turned about the surface's normal, its foot flaring down into the surface (no seam between),
+    // stretched along the path - a fused one into a long ridge-knot; the large ones (near) rake a short process back
+    let g = latheX([[sz * 1.2, -sz * 0.35], [sz * 1.02, -sz * 0.05], [sz * 0.86, hh * 0.38], [sz * 0.56, hh * 0.78], [sz * 0.22, hh * 0.97], [0, hh]], { seg: o.seg || 9, q, aK: i });
+    if (hero && sz > r * 0.85) g = mergeX([g, sweep([[0, hh * 0.7, 0], [-sz * (0.7 + 0.5 * b), hh * (1.15 + 0.3 * a), 0]], (u) => sz * (0.3 - 0.26 * u), { radial: 4, nseg: 1, cap: true, q, aK: i })]);
+    // columns: x along the path, y out of the surface, z across; leaning a little about the path; sunk a little
+    Z.crossVectors(F.T[i], F.N[i]);
+    m.makeBasis(F.T[i], F.N[i], Z).multiply(new THREE.Matrix4().makeScale(fused ? 2.3 : 1.35, 1, 1)).multiply(new THREE.Matrix4().makeRotationX((a - 0.5) * 0.6 * jit));
+    const sink = -sz * (0.05 + 0.25 * b * jit);
+    m.setPosition(F.P[i].x + F.N[i].x * sink, F.P[i].y + F.N[i].y * sink, F.P[i].z + F.N[i].z * sink);
+    list.push(g.applyMatrix4(m));
+  }
+  return mergeX(list.map(nAttr));
+}
+// A plate of chitin (a panel w x h in the xy plane, its face toward +z, its back at z = -th): a raised rim with a bevel,
+// seams across it (o.seams [nx, ny]), a low dome, a slab under it: {plate, studs (bone knuckles at its corners and along
+// its edges, near only - or null)}. o: th (0.03), bevel (0.04), seams ([2, 1]), dome (0.012)
+export function plateX(w, h, o = {}) {
+  w = Math.max(1e-3, num(w, 0.6)); h = Math.max(1e-3, num(h, 0.4));
+  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), th = pos(o.th, 0.03), bev = Math.min(pos(o.bevel, 0.04), Math.min(w, h) * 0.45), dome = num(o.dome, 0.012);
+  const sm = Array.isArray(o.seams) ? [cnt(o.seams[0], 2, 0, 16), cnt(o.seams[1], 1, 0, 16)] : [2, 1];
+  const nu = qn(Math.max(6, Math.round(w / 0.04)), q, 4), nv = qn(Math.max(6, Math.round(h / 0.04)), q, 4);
+  const z = (x, y) => {
+    const e = Math.min(x + w / 2, w / 2 - x, y + h / 2, h / 2 - y), u = (x + w / 2) / w, v = (y + h / 2) / h;
+    let k = th * (0.25 + 0.75 * sstep(0, bev, e)) + th * 0.25 * Math.exp(-(((e - bev * 1.1) / (bev * 0.3)) ** 2));     // the bevel and a rim ridge inside it
+    for (let i = 1; i < sm[0] + 1; i++) k -= th * 0.35 * Math.exp(-((((u - i / (sm[0] + 1)) * w) / 0.006) ** 2));
+    for (let i = 1; i < sm[1] + 1; i++) k -= th * 0.35 * Math.exp(-((((v - i / (sm[1] + 1)) * h) / 0.006) ** 2));
+    return k + dome * Math.sin(Math.PI * u) * Math.sin(Math.PI * v);
+  };
+  const a = acc('aT', 'aW', 'aK'), e = 1e-3;
+  for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
+    const x = -w / 2 + w * i / nu, y = -h / 2 + h * j / nv, zz = z(x, y), dx = (z(x + e, y) - z(x - e, y)) / (2 * e), dy = (z(x, y + e) - z(x, y - e)) / (2 * e), l = Math.hypot(dx, dy, 1);
+    a.pos.push(x, y, zz); a.nor.push(-dx / l, -dy / l, 1 / l); a.uv.push(x + w / 2, y + h / 2); a.aT.push(0); a.aW.push(0); a.aK.push(0);
+  }
+  for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const v0 = j * (nu + 1) + i, v1 = v0 + nu + 1; a.idx.push(v0, v0 + 1, v1, v1, v0 + 1, v1 + 1); }
+  const top = toGeo(a);
+  const slab = box(w, h, th * 0.25 + 0.002, [0, 0, th * 0.125 - 0.001 - th * 0.12]);
+  const plate = mergeX([top, nAttr(slab)].map(nAttr));
+  let studs = null;
+  if (hero) {
+    const sr = Math.min(w, h) * 0.06, list = [];
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) list.push(boneKnot([sx * (w / 2 - bev * 0.6), sy * (h / 2 - bev * 0.6), th * 0.6], sr, { seed: 5 + sx * 2 + sy, lobes: 4, sy: 1, sz: 0.7 }));
+    list.push(knuckles([[-w / 2 + bev * 1.6, -h / 2 + bev * 0.55, th * 0.7], [w / 2 - bev * 1.6, -h / 2 + bev * 0.55, th * 0.7]], { r: sr * 0.55, out: [0, 0, 1], q }));
+    list.push(knuckles([[-w / 2 + bev * 1.6, h / 2 - bev * 0.55, th * 0.7], [w / 2 - bev * 1.6, h / 2 - bev * 0.55, th * 0.7]], { r: sr * 0.55, out: [0, 0, 1], q }));
+    studs = mergeX(list.map(nAttr));
+  }
+  return { plate, studs };
+}
+// A bundle of cords laid together along a path, turning slowly round each other, bound by tendon wraps every o.bindEvery
+// metres and clamped in bone every o.clampEvery metres (o.to(t) -> a point to brace that clamp to, or null): {strands
+// (sinew; aT metres along, aK the cord), binds (sinew, or null), clamps (bone, or null)}. o: n (5), r (the bundle's radius,
+// 0.07), twist (turns a metre, 0.2), bindEvery (0.6), clampEvery (1.5)
+export function cableBundle(path, o = {}) {
+  path = solidPath(path);
+  const q = o.q === undefined ? 1 : o.q, n = cnt(o.n || 5, 5, 1, 24), Rb = pos(o.r, 0.07), rc = Rb * (n <= 3 ? 0.5 : n <= 5 ? 0.42 : 0.34), off = Rb - rc, tw = num(o.twist, 0.2);
+  const L = pathLength(path, o.closed), rnd = seeded(o.seed || 51), ns = clampI(Math.round(L * 12 * q), 6, 300), ts = [];
+  for (let i = 0; i <= ns; i++) ts.push(i / ns);
+  const F = frames(path, ts, { up: o.up, closed: o.closed }), cl = [];
+  for (let k = 0; k < n; k++) {
+    const ph = k / n * TAU, rk = rc * (0.8 + 0.4 * rnd()), ok = off * (k === 0 && n > 4 ? 0.1 : 1), pts = [];
+    for (let i = 0; i <= ns; i++) { const a = ph + tw * TAU * ts[i] * L, c = Math.cos(a), s = Math.sin(a), P = F.P[i], N = F.N[i], B = F.B[i]; pts.push([P.x + (N.x * c + B.x * s) * ok, P.y + (N.y * c + B.y * s) * ok, P.z + (N.z * c + B.z * s) * ok]); }
+    cl.push(sweep(pts, rk, { nseg: ns, radial: 6, aT: 'metres', aK: k, cap: true, q, closed: o.closed }));
+  }
+  const strands = mergeX(cl), bl = [], kl = [], be = num(o.bindEvery, 0.6), ce = num(o.clampEvery, 1.5);
+  if (be > 0) for (let s = be / 2; s < L; s += be) { const t = s / L; bl.push(tendonWrap(path, Math.max(0, t - 0.02 / L * 3), Math.min(1, t + 0.02 / L * 3), Rb, { turns: 2.5, q, a0: rnd() * TAU })); }
+  if (ce > 0) for (let s = ce / 2; s < L; s += ce) { const t = s / L; kl.push(boneClamp(path, t, Rb * 1.02, { q, to: o.to ? o.to(t) : null, seed: Math.round(s * 10) })); }
+  return { strands, binds: bl.length ? mergeX(bl) : null, clamps: kl.length ? mergeX(kl) : null };
+}
+// An iris of overlapping chitin scales (iris({style: 'scale'}); the same frame and instancing as iris's): each blade a
+// thick curved scale, domed across, a keel down its middle, its leading edge raised so each rides over the next as they
+// turn (a camera's aperture, all edges and plates); the ring a heavy bone band with a lip, knuckles round its face (near
+// only). {blade, ring}
+function irisScales(o = {}) {
+  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), R = pos(o.R, 0.75), nb = cnt(o.blades || 9, 9, 2, 64), th = pos(o.th, 0.03), a = acc('aT', 'aW', 'aK');
+  const nu = qn(10, q, 4), nj = hero ? 6 : 3, span = TAU / nb * 2.1;
+  const S = (f, j, top) => {
+    const ang = f * span, ww = j / nj, rr = R * (1 - 0.93 * f) * (0.8 + 0.2 * ww) + ww * R * 0.1;
+    const y = (top ? th / 2 : -th / 2) + th * (1.6 * Math.sin(Math.PI * ww) * (1 - 0.5 * f) + 0.9 * Math.exp(-(((ww - 0.5) / 0.1) ** 2)) * (1 - f) * (top ? 1 : 0.3) + 2.2 * ww * (1 - 0.6 * f));
+    return [Math.cos(ang - f * 0.62) * rr, y, Math.sin(ang - f * 0.62) * rr];
+  };
+  for (const top of [1, 0]) {
+    const base = a.pos.length / 3;
+    for (let i = 0; i <= nu; i++) for (let j = 0; j <= nj; j++) {
+      const f = i / nu, p = S(f, j, top), pu = S(Math.min(1, f + 0.01), j, top), pm = S(Math.max(0, f - 0.01), j, top), pj = S(f, Math.min(nj, j + 0.05), top), pk = S(f, Math.max(0, j - 0.05), top);
+      const du = [pu[0] - pm[0], pu[1] - pm[1], pu[2] - pm[2]], dj = [pj[0] - pk[0], pj[1] - pk[1], pj[2] - pk[2]];
+      let nx = du[1] * dj[2] - du[2] * dj[1], ny = du[2] * dj[0] - du[0] * dj[2], nz = du[0] * dj[1] - du[1] * dj[0];
+      const l = Math.hypot(nx, ny, nz) || 1, sg = (ny / l > 0 ? 1 : -1) * (top ? 1 : -1);
+      a.pos.push(...p); a.nor.push(nx / l * sg, ny / l * sg, nz / l * sg); a.uv.push(f * R, j / nj * R * 0.3); a.aT.push(f); a.aW.push(f); a.aK.push(0);
+    }
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nj; j++) { const v = base + i * (nj + 1) + j, w = v + nj + 1; if (top) a.idx.push(v, w, v + 1, w, w + 1, v + 1); else a.idx.push(v, v + 1, w, w, v + 1, w + 1); }
+  }
+  // the scale's edges, top sheet to bottom: round its outline
+  const per = [];
+  for (let j = 0; j <= nj; j++) per.push([0, j]);
+  for (let i = 1; i <= nu; i++) per.push([i, nj]);
+  for (let j = nj - 1; j >= 0; j--) per.push([nu, j]);
+  for (let i = nu - 1; i >= 1; i--) per.push([i, 0]);
+  const rb = a.pos.length / 3;
+  per.forEach(([i, j], k) => {
+    const pt = S(i / nu, j, 1), pb = S(i / nu, j, 0), [i2, j2] = per[(k + 1) % per.length], [i0, j0] = per[(k - 1 + per.length) % per.length];
+    const n1 = S(i2 / nu, j2, 1), n0 = S(i0 / nu, j0, 1), tx = n1[0] - n0[0], tz = n1[2] - n0[2], l = Math.hypot(tx, tz) || 1;
+    for (const p of [pt, pb]) { a.pos.push(...p); a.nor.push(tz / l, 0, -tx / l); a.uv.push(k / per.length * R * 2, p === pt ? 0 : th); a.aT.push(i / nu); a.aW.push(i / nu); a.aK.push(0); }
+  });
+  for (let k = 0; k < per.length; k++) { const v0 = rb + k * 2, v1 = rb + ((k + 1) % per.length) * 2; a.idx.push(v0, v0 + 1, v1, v1, v0 + 1, v1 + 1); }
+  const blade = toGeo(a);
+  // (the rim's normals may face in or out by the outline's turn: flip the rim's triangles where they disagree)
+  { const p = blade.attributes.position, n = blade.attributes.normal, ix = blade.index.array, e1 = new THREE.Vector3(), e2 = new THREE.Vector3(), A = new THREE.Vector3(), B2 = new THREE.Vector3(), C = new THREE.Vector3(), fn = new THREE.Vector3(), vn = new THREE.Vector3();
+    for (let t = 0; t < ix.length; t += 3) {
+      A.fromBufferAttribute(p, ix[t]); B2.fromBufferAttribute(p, ix[t + 1]); C.fromBufferAttribute(p, ix[t + 2]);
+      fn.crossVectors(e1.subVectors(B2, A), e2.subVectors(C, A));
+      vn.fromBufferAttribute(n, ix[t]).add(e1.fromBufferAttribute(n, ix[t + 1])).add(e2.fromBufferAttribute(n, ix[t + 2]));
+      if (fn.dot(vn) < 0) { const x = ix[t + 1]; ix[t + 1] = ix[t + 2]; ix[t + 2] = x; }
+    } }
+  const ringL = [sweep(pathArc([0, 0, 0], R * 1.03, 0, TAU, 36), th * 2.1, { closed: true, radial: 8, nseg: qn(42, q, 16), q, profile: (u) => [Math.cos(u) * (1 + 0.2 * Math.pow(Math.max(0, Math.sin(u)), 6)), 0.62 * Math.sin(u)] }),
+    sweep(pathArc([0, 0, 0], R * 1.16, 0, TAU, 36), th * 1.1, { closed: true, radial: 6, nseg: qn(42, q, 16), q, profile: FLAT(0.8) })];
+  if (hero) ringL.push(knuckles(pathArc([0, th * 1.1, 0], R * 1.1, 0, TAU, 48), { closed: true, r: th * 0.95, pitch: R * 0.21, out: [0, 1, 0], q, seg: 7 }));
+  return { blade, ring: mergeX(ringL.map((g) => withAttr(nAttr(g), 'aR', 0))) };
+}
+// A web of membrane stretched between two paths (between ribs, from a conduit to a wall, across a claw): rows from path a
+// to path b, sagging o.sag metres toward o.sagDir ([0, -1, 0]) at its middle, its span scalloped where it is drawn tight
+// between o.tie points (o.ties: how many along it, 0); aT along the paths (0..1), aW 1 in the middle of the span and 0 at
+// both edges (BREATHE billows it), aR the place across the span (-1 at a .. 1 at b). Draw it with a membrane material
+// (both passes) or flesh. o: nu (16), nv (6), flip (its front the other side: by default a web from a toward b, both
+// running left to right as seen from above, faces up)
+export function webbing(a, b, o = {}) {
+  a = solidPath(a); b = solidPath(b);
+  const q = o.q === undefined ? 1 : o.q, nu = qn(cnt(o.nu || 16, 16, 1, 256), q, 4), nv = qn(cnt(o.nv || 6, 6, 1, 64), q, 3), sag = num(o.sag, 0.08), sd = fin3(o.sagDir, [0, -1, 0]), ties = cnt(o.ties, 0, 0, 64);
+  const ca = new THREE.CatmullRomCurve3(a.map(V3), false, 'centripetal'), cb = new THREE.CatmullRomCurve3(b.map(V3), false, 'centripetal');
+  const P = [], A = new THREE.Vector3(), Bp = new THREE.Vector3();
+  for (let i = 0; i <= nu; i++) {
+    const u = i / nu, row = [], tie = ties > 0 ? Math.pow(Math.abs(Math.sin(Math.PI * u * ties)), 0.7) : 1;
+    ca.getPointAt(u, A); cb.getPointAt(u, Bp);
+    for (let j = 0; j <= nv; j++) {
+      const v = j / nv, k = sag * Math.sin(Math.PI * v) * (0.35 + 0.65 * tie);
+      row.push([A.x + (Bp.x - A.x) * v + sd[0] * k, A.y + (Bp.y - A.y) * v + sd[1] * k, A.z + (Bp.z - A.z) * v + sd[2] * k]);
+    }
+    P.push(row);
+  }
+  const acc2 = acc('aT', 'aW', 'aR', 'aK'), d1 = new THREE.Vector3(), d2 = new THREE.Vector3(), n = new THREE.Vector3();
+  const lenU = ca.getLength();
+  for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) {
+    const i0 = Math.max(0, i - 1), i1 = Math.min(nu, i + 1), j0 = Math.max(0, j - 1), j1 = Math.min(nv, j + 1);
+    d1.set(P[i1][j][0] - P[i0][j][0], P[i1][j][1] - P[i0][j][1], P[i1][j][2] - P[i0][j][2]);
+    d2.set(P[i][j1][0] - P[i][j0][0], P[i][j1][1] - P[i][j0][1], P[i][j1][2] - P[i][j0][2]);
+    n.crossVectors(d2, d1); if (n.lengthSq() < 1e-14) n.set(0, 1, 0); n.normalize();
+    if (o.flip) n.negate();
+    const p = P[i][j];
+    acc2.pos.push(p[0], p[1], p[2]); acc2.nor.push(n.x, n.y, n.z); acc2.uv.push(i / nu * lenU, j / nv * Math.hypot(P[i][nv][0] - P[i][0][0], P[i][nv][1] - P[i][0][1], P[i][nv][2] - P[i][0][2]));
+    acc2.aT.push(i / nu); acc2.aW.push(Math.sin(Math.PI * j / nv)); acc2.aR.push(j / nv * 2 - 1); acc2.aK.push(o.aK || 0);
+  }
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const v = i * (nv + 1) + j, w = v + nv + 1; if (o.flip) acc2.idx.push(v, w, v + 1, v + 1, w, w + 1); else acc2.idx.push(v, v + 1, w, v + 1, w + 1, w); }
+  return toGeo(acc2);
+}
+// A carapace of chitin bands along a path (an insect's armoured segments, a tail, a housing): o.n bands, each a short
+// ring flaring toward its back edge so it rides over the next, a ridge round its lip and a keel down its back (o.keel);
+// r a number or r(t). Open at the ends: give it a body or a part to close. aK the band's index, aT along the path
+export function carapace(path, r, o = {}) {
+  path = solidPath(path);
+  const q = o.q === undefined ? 1 : o.q, curve = new THREE.CatmullRomCurve3(path.map(V3), false, 'centripetal'), L = curve.getLength();
+  const n = cnt(o.n || Math.max(2, Math.round(L / 0.12)), 2, 1, 96), ov = num(o.overlap, 0.35), r0 = Math.max(0, num(r, 0.1));
+  const base = typeof r === 'function' ? (t) => Math.max(0, num(r(t), 0)) : () => r0, flare = num(o.flare, 0.16), keel = num(o.keel, 0.12), list = [], P = new THREE.Vector3();
+  for (let k = 0; k < n; k++) {
+    const t0 = k / n, t1 = Math.min(1, (k + 1 + ov) / n), nr = qn(7, q, 3), sub = [];
+    for (let i = 0; i <= 6; i++) { curve.getPointAt(t0 + (t1 - t0) * i / 6, P); sub.push([P.x, P.y, P.z]); }
+    const rad = (u, a) => {
+      const t = t0 + (t1 - t0) * u, lip = Math.exp(-(((u - 0.92) / 0.06) ** 2));
+      return base(t) * (1 + flare * u * u + 0.05 * lip + keel * bumpA(a, o.keelA === undefined ? 0 : o.keelA, 0.3) * Math.sin(Math.PI * Math.min(1, u * 1.1)));
+    };
+    list.push(tubeGrid(sub, rad, { nseg: nr, radial: o.radial || 14, minRadial: 8, q, up: o.up, aK: k, aW: () => 0 }));
+  }
+  return mergeX(list);
 }

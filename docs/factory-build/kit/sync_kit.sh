@@ -10,7 +10,7 @@ K=$T/docs/factory-build
 mkdir -p "$K/kit/bin" "$K/kit/plan" "$K/kit/design_tools" "$K/runs"
 cp "$F/plan/RESUME.md" "$K/README.md"
 cp "$F/runs/STATUS.md" "$K/STATUS.md"
-cp "$F/plan/fp_packages.js" "$F/plan/recover.sh" "$F/plan/sync_kit.sh" "$F/plan/backup_wip.sh" "$F/plan/backup_loop.sh" "$K/kit/"
+cp "$F/plan/"*.js "$F/plan/"*.sh "$K/kit/"
 cp "$F/plan/bin/hrun" "$F/plan/bin/owncheck.py" "$K/kit/bin/"
 for d in audit tools proto_amended; do
   rm -rf "$K/kit/plan/$d"; mkdir -p "$K/kit/plan/$d"
@@ -29,5 +29,13 @@ for id in $ids; do
     [ "$(stat -c %s "$f")" -le 400000 ] && cp "$f" "$K/runs/$id/"
   done
 done
+# the latest pause's record and relaunch arguments, and the launch notes of the next packages
+if [ -d "$F/runs/PAUSE2" ]; then
+  cp "$F/runs/PAUSE2/README.md" "$K/PAUSE2.md"
+  mkdir -p "$K/pause2"; cp "$F/runs/PAUSE2/"*.json "$K/pause2/" 2>/dev/null || true
+fi
+if [ -d "$F/runs/launch" ]; then
+  mkdir -p "$K/kit/launch"; cp "$F/runs/launch/"*.py "$F/runs/launch/"*.json "$K/kit/launch/" 2>/dev/null || true
+fi
 find "$K" -name '*.pyc' -delete; find "$K" -name __pycache__ -type d -empty -delete
 echo "kit synced into $K: $(find "$K" -type f | wc -l) files, $(du -sh "$K" | cut -f1); packages: $ids"

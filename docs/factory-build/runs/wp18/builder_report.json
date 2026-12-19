@@ -1,0 +1,47 @@
+{
+ "package": "WP-18",
+ "branch": "fp/wp18",
+ "worktree": "/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-wp18",
+ "base": "8214747 (factory 78fba66 merged in at f0d08aa)",
+ "commits": [
+  "851dab7",
+  "50b4ea0",
+  "a63d452",
+  "35f5dca",
+  "d6d1452",
+  "f0d08aa (merge factory)",
+  "bce718a",
+  "c898a15",
+  "a58e6ee"
+ ],
+ "summary": "Renderer manager v2 (CLIENT 3) in devices.js: KIND v2 on the 14 kinds (tiers, per-kind LOD radii with 2 m hysteresis, far models, batches, beacons, seats/poses from the server, budgets, reads, onFx, lamps), kindMeta/kindDef, the empty deck aggregators and kinds_common (stubKind, tier tables, glowStep/pulseStep); cross-device batches, impostor beacons, build budget and warm-up, picking, fx dispatch, Looks, fallback LOD step; a frame that makes nothing (224 B/frame measured); the Hush Cradle redrawn as an open cradle (A3) and the Memory Loom halo sized from her head; test_hollow_factory_client.py (new, 44 checks, 2.6 s) and test_hollow_devices.py (grid, kindMeta).",
+ "acceptance": [
+  {
+   "name": "test_hollow_factory_client.py",
+   "result": "ALL OK (44 checks, 2.6 s < 4 s; 0 THREE/0 typed arrays; heap 224.1 B/frame; glows <= 0.203/frame; tiers; 188 builds in 36 frames <= 6/frame nearest first; batches; budgets)"
+  },
+  {
+   "name": "test_hollow_devices.py",
+   "result": "ALL OK"
+  },
+  {
+   "name": "test_hollow_shaders.py (browser)",
+   "result": "ALL OK (31 programs <= 32)"
+  },
+  {
+   "name": "gallery of the 14 kinds read",
+   "result": "done: out/wp18/gallery and gallery2 (faithful copy, holdPlace), lod sheets"
+  },
+  {
+   "name": "test_hollow_words / biomech / people --no-browser / ufo_client / panel_client",
+   "result": "all rc 0"
+  },
+  {
+   "name": "owncheck (base factory)",
+   "result": "CLEAN (8 files)"
+  }
+ ],
+ "deviations": "Heap measured after a 900-frame warm-up with V8 tier-up after 100 calls and synchronous recompilation, on the plain three in a second Node run, over power+state flips (11.1 #4's list); memory tier hero (14 draws); berth seat from the server's body_at; cradle not batched (rocks with her); BATCH_MIN 2; hub's own flex-tube setter on biomech's geometry; pulseStep/glowStep added; test_hollow_devices LOD at kindMeta radii.",
+ "blocked": "",
+ "notes": "Seams for others in doc_delta.md: tether.js memory needles should hang from hub.devices.haloOf(hold.at); cradle wording (chrysalis/membrane) in dev_basic.py, dev_cradle.py, devpanel.js DESC, textures.js, anchors.js comment, docs/hollow.md; tools/hollow_devices_gallery.mjs stale for v2; WP-10b: biomech flexTubes.set allocates, setHex substrings, stepLamp numbers; WP-25 decks hook and WP-19 standins hook shapes; WP-31 aggregator pattern and allocation rules."
+}

@@ -20,9 +20,9 @@
 // nothing is made per frame.
 import * as THREE from 'three';
 import { TAU, HIVE_GLOW } from './anchors.js';
-import { rawCol, hexCol, seeded, toward } from './biomech.js';
+import { rawCol, hexCol, seeded, toward, c01 } from './biomech.js';
 import { GLYPHS, glyphStrokes } from './panel_math.js';
-import { bioLayers, GLYPH_TEX } from '../textures.js';
+import { bioLayers, GLYPH_TEX, BIO_LAYERS } from '../textures.js';
 
 // ------------------------------------------------------------------------------------------------- shaders
 export const GL_COMMON = /* glsl */`
@@ -53,7 +53,20 @@ vec3 worldLightW(vec3 N, vec3 ll, float wrap) {
   float direct = clamp(skyF * uDaylight * 1.2, 0.0, 1.0);
   return light * mix(0.78 + 0.22 * mix(N.y, 1.0, wrap * 0.6), 1.0, direct * 0.85);
 }
-vec3 worldLight(vec3 N, vec3 ll) { return worldLightW(N, ll, 0.0); }`;
+vec3 worldLight(vec3 N, vec3 ll) { return worldLightW(N, ll, 0.0); }
+// the hall's grade (uTone 0..1, shared; 0.4 unless the hub writes it - the factory's look): toward a cold, dark, nearly
+// monochrome steel - colour kept only where it is strong (flesh keeps a little of its red); the device's own lights and
+// glyphs are drawn by programs that never call it, so the status colours stay whole
+uniform float uTone;
+vec3 tone(vec3 c) {
+  if (uTone <= 0.0) return c;
+  float l = dot(c, vec3(0.3, 0.56, 0.14));
+  float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+  float warm = clamp((c.r - max(c.g, c.b)) * 5.0, 0.0, 1.0);
+  vec3 g = mix(vec3(l), c, 0.1 + 0.28 * smoothstep(0.08, 0.5, sat) + 0.4 * warm) * vec3(0.86, 0.97, 1.04);
+  g *= 0.62 + 0.38 * smoothstep(0.0, 0.35, l);
+  return mix(c, g, clamp(uTone, 0.0, 1.0));
+}`;
 // the six Vigils nearest the camera (the hub writes uLamps: xyz and strength, uLampC: colour): their light on a surface,
 // stronger on the faces turned to them, and their glints (gloss) added into `glint`
 export const GL_LAMPS = /* glsl */`
@@ -72,6 +85,26 @@ vec3 lampLight(vec3 p, vec3 N, vec3 V, float gloss, inout vec3 glint) {
   }
   return s;
 }
+// lampLight, also gathering into thru the lamps' light reaching the surface from behind (one loop for both), each glint
+// with a crisp core antialiased by aw (how much a highlight's cosine changes across the pixel: one fwidth for all six) -
+// the core fading out where the pixel spans more of the highlight than it can draw (small or far curved forms: no
+// sparkle, no crawling) - and weighted by crisp (0 on a rough surface: no glassy core on matte bone)
+vec3 lampLightT(vec3 p, vec3 N, vec3 V, float gloss, float aw, float crisp, inout vec3 glint, inout vec3 thru) {
+  vec3 s = vec3(0.0);
+  float core = (1.0 - smoothstep(0.018, 0.075, aw)) * crisp;
+  for (int i = 0; i < 6; i++) {
+    vec3 d = uLamps[i].xyz - p;
+    float dd = max(dot(d, d), 1e-4);
+    float k = uLamps[i].w * 0.9 / (1.0 + dd * 0.35);
+    vec3 L = d * inversesqrt(dd);
+    float nl = dot(N, L);
+    s += uLampC[i] * k * (0.45 + 0.55 * max(0.0, nl));
+    thru += uLampC[i] * k * max(0.0, -nl);
+    float h = max(0.0, dot(N, normalize(L + V)));
+    glint += uLampC[i] * k * (smoothstep(0.975 - aw, 0.996 + aw, h) * 1.1 * core + pow(h, 64.0) * 0.8 * (0.35 + 0.65 * core) + 0.15 * pow(h, 10.0)) * gloss;
+  }
+  return s;
+}
 // the lamps' light coming through a thin surface from behind it (membranes glow where a lamp stands beyond them)
 vec3 lampThrough(vec3 p, vec3 N) {
   vec3 s = vec3(0.0);
@@ -83,8 +116,28 @@ vec3 lampThrough(vec3 p, vec3 N) {
   return s;
 }`;
 // the bio texture array (bioLayers, textures.js): every lit device material samples this one texture
+export const ENV_LAYER = BIO_LAYERS.indexOf('bio_env');
 export const GL_BIO = /* glsl */`
 uniform sampler2DArray uBio;`;
+// WP-10b: the hall as a glossy surface mirrors it (after GL_COMMON and GL_BIO): the bio_env layer - every bearing round,
+// straight down to straight up - blurred by lod (0 sharp .. 5 the hall's mean; a whole level, one fetch, so a caller
+// passes a level that is the same all over a surface - a material's own, never one that varies with the pixel: a level
+// stepping across a surface paints hard-edged blotches), painted at half strength. uSheen (shared, 0..1) scales it, and
+// at 0 skips it - the cheap level: no reflection read, and the lit surfaces skip their curvature, the hive's veins and the
+// bone's age (LIT_FRAG), each of them scaled by uSheen on the way, so easing it (stepSheen) never switches anything at once
+export const GL_ENV = /* glsl */`
+uniform float uSheen;
+vec3 envAt(vec3 R, float lod) {
+  if (uSheen <= 0.0) return vec3(0.0);
+  vec2 e = vec2(atan(R.z, R.x) * 0.159155 + 0.5, clamp(0.5 + 0.5 * R.y, 0.02, 0.98));
+  return textureLod(uBio, vec3(e, ${ENV_LAYER.toFixed(1)}), clamp(floor(lod + 0.5), 0.0, 5.0)).rgb * (2.0 * min(uSheen, 1.0));
+}
+// the same under the open sky: as much of the sky's own gradient as the sky reaches the surface (sky: 0 in a hall)
+vec3 envSky(vec3 R, float lod, float sky) {
+  vec3 e = envAt(R, lod);
+  if (sky > 0.002) e = mix(e, (R.y > 0.0 ? mix(uFogColor, uAmbColor * 1.4 + uSunColor * 0.3, R.y) : uAmbColor * 0.25) * min(max(uSheen, 0.0), 1.0), clamp(sky, 0.0, 1.0));
+  return e;
+}`;
 // VERT2 (CLIENT 2.3): the vertex program of every device material, plus optional attributes and deformations by define.
 // Without a define it is the v1 program exactly.
 export const VERT2 = /* glsl */`
@@ -129,7 +182,7 @@ void main() {
   vR = aR;
 #endif
 #ifdef SKIN
-  mat4 bm = uBones[int(aK + 0.5)];
+  mat4 bm = uBones[clamp(int(aK + 0.5), 0, 23)];   // (24 pieces at most: a part keyed past 23 moves with the last)
   p = bm * p;
   n = mat3(bm) * n;
 #endif
@@ -194,9 +247,12 @@ in vec3 vGC;
 export const LIT_FRAG = /* glsl */`${FRAG_IN}
 ${FRAG_T}
 ${GL_BIO}
+${GL_ENV}
 ${GL_LAMPS}
 uniform vec3 uBase, uLL, uGlowC;
 uniform float uPat, uRib, uGloss, uGlowI, uLayer, uTexS, uTexK, uBump, uWrap, uIri;
+uniform vec4 uSurf;
+uniform float uFloorY;
 #ifdef GROW
 uniform float uGrow;
 #endif
@@ -213,49 +269,84 @@ void main() {
   vec3 LL = uLL, GC = uGlowC;
   float GI = uGlowI;
 #endif
-  vec3 N = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+  vec3 Ng = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
   vec3 V = normalize(cameraPosition - vWorld);
   vec3 base = uBase * vCol;
-  // the wall's own painting, tiled uTexS a metre, over the procedural base, and a relief from its brightness
+  // the wall's own painting, tiled uTexS a metre, over the procedural base (colour), its alpha the height: a relief
   vec4 tx = texture(uBio, vec3(vUv * uTexS, uLayer));
-  float lum = dot(tx.rgb, vec3(0.299, 0.587, 0.114));
+  float hgt = tx.a;
   base = mix(base, base * tx.rgb * 2.2, uTexK);
   vec3 dpx = dFdx(vWorld), dpy = dFdy(vWorld);
-  vec3 r1 = cross(dpy, N), r2 = cross(N, dpx);
+  vec3 r1 = cross(dpy, Ng), r2 = cross(Ng, dpx);
   float det = dot(dpx, r1);
-  vec3 grad = sign(det) * (dFdx(lum) * r1 + dFdy(lum) * r2);
-  N = normalize(abs(det) * N - uBump * 0.012 * grad);
+  vec3 grad = sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2);
+  // (the relief fades where a texel of the painting is smaller than about two pixels: there its slope is noise - a
+  // glittering crosshatch on fine strands and ribs - and the mipmapped colour already carries it)
+  float tpp = length(fwidth(vUv * uTexS)) * 32.0;                    // texels of the painting a pixel spans
+  vec3 N = normalize(abs(det) * Ng - uBump * 0.012 * (1.0 - smoothstep(0.3, 0.9, tpp)) * grad);
+  // the form's own curvature, from how its normal turns across the pixel (per metre: > 0 a ridge or an edge, < 0 a crease),
+  // and the hive's veins in the world's own space, running on from part to part (what touches looks grown together) -
+  // both skipped at the cheap level (uSheen 0) and scaled by uSheen on the way there (no switch); the curvature is
+  // estimated a pixel quad at a time, so where the normal turns fast across the pixel (small curved forms, far detail)
+  // it is noise - a checker in the highlights - and fades out
+  float near = 1.0 - smoothstep(10.0, 28.0, length(vWorld - cameraPosition));   // (far off, a pixel spans too much of the form)
+  float ks = clamp(uSheen, 0.0, 1.0), curv = 0.0, vnet = 0.0;
+  if (uSheen > 0.0) {
+    curv = dot(dFdx(Ng), dpx) / max(dot(dpx, dpx), 1e-12) + dot(dFdy(Ng), dpy) / max(dot(dpy, dpy), 1e-12);
+    curv *= ks * (1.0 - smoothstep(0.12, 0.45, length(fwidth(Ng))));
+    float wv = 1.0 - abs(cNoise(vec2(vWorld.x * 3.1 + vWorld.z * 2.3, vWorld.y * 3.3 + vWorld.z * 0.7)) * 2.0 - 1.0);
+    float wv2 = 1.0 - abs(cNoise(vec2(vWorld.z * 3.7 - vWorld.x * 1.9, vWorld.y * 2.9 - vWorld.x * 0.8) + 11.0) * 2.0 - 1.0);
+    vnet = pow(max(wv, wv2 * 0.92), 30.0) * near * ks;
+  }
+  float crease = smoothstep(-0.5, -9.0, curv) * near, ridge = smoothstep(5.0, 30.0, curv) * near;
+  float cav = 1.0 - smoothstep(0.06, 0.5, hgt);                       // the painting's crevices
   float n = cNoise(vWorld.xz * 9.0 + vWorld.y * 7.0) * 0.6 + cNoise(vec2(vWorld.z, vWorld.y) * 23.0 + 1.3) * 0.4;
   float t = fract(vUv.y * uRib);
   float plate = smoothstep(0.0, 0.2, t) * smoothstep(1.0, 0.8, t);     // 1 on a rib, 0 in the groove between
-  float sh = 1.0, seam = 0.0, gloss = uGloss;
-  if (uPat < 0.5) {                                                  // chitin
-    sh = 0.5 + 0.5 * plate;
+  float sh = 1.0, seam = 0.0, gloss = uGloss, rough = uSurf.y, envK = 1.0;
+  if (uPat < 0.5) {                                                  // chitin: black plates, oily, a seam's depth lit green
     base *= 0.8 + 0.4 * n;
-    seam = (1.0 - smoothstep(0.0, 0.05, min(t, 1.0 - t))) * smoothstep(0.42, 0.62, n);
-    gloss *= 0.35 + 0.65 * plate;
-  } else if (uPat < 1.5) {                                           // bone: fine ribs, pores, yellowing in the grooves
-    sh = 0.72 + 0.28 * plate;
-    base = mix(base * vec3(0.86, 0.8, 0.62), base, plate);
-    base *= 1.0 - 0.35 * smoothstep(0.72, 0.8, cNoise(vWorld.xz * 61.0 + vWorld.y * 47.0));
-    base *= 0.9 + 0.2 * n;
-  } else if (uPat < 2.5) {                                           // flesh: raised veins, glistening
+    seam = max((1.0 - smoothstep(0.02, 0.08, hgt)) * smoothstep(0.5, 0.7, n) * 0.7, vnet * vnet * 0.22);   // and the hive's veins, faintly lit
+    base *= 1.0 - 0.55 * vnet;
+    gloss *= 0.55 + 0.45 * smoothstep(0.1, 0.5, hgt);
+    rough *= 0.7 + 1.1 * cav;
+  } else if (uPat < 1.5) {                                           // bone: ivory where it stands and is worn, tobacco where it sinks
+    float age = 0.3, trail = 0.0;
+    if (uSheen > 0.0) {
+      age = mix(0.3, smoothstep(0.4, 0.8, cNoise(vWorld.xz * 1.7 + vWorld.y * 1.3 + 3.1) * 0.65 + cNoise(vWorld.zy * 4.3 - 1.7) * 0.35), ks);
+      trail = smoothstep(0.55, 0.85, cNoise(vec2((vWorld.x + vWorld.z) * 9.0, vWorld.y * 0.9 + 7.0))) * near * ks;   // grime run down it
+    }
+    float stain = clamp(cav * 0.7 + crease * 0.85 + (0.55 - n) * 0.35 + age * 0.6 + trail * 0.35, 0.0, 1.0);
+    float pore = 0.0;
+    if (uSheen > 0.0) pore = smoothstep(0.35, 0.75, cNoise(vWorld.xz * 17.0 + vWorld.y * 15.0) * 0.6 + cav * 0.6) * near * ks;   // porous, matte patches
+    base *= mix(vec3(0.98, 0.93, 0.8), vec3(0.52, 0.37, 0.2), stain);
+    base = mix(base, base * vec3(0.5, 0.3, 0.24), vnet * vnet * 0.4);                 // (the hive's veins faint on bone)
+    base *= (1.0 + 0.12 * ridge) * (1.0 - 0.12 * pore);
+    // matte: bone is no metal - it shines only where it is worn smooth (its ridges), dull in its pits and stains
+    gloss *= (0.4 + 1.1 * ridge + 0.3 * (1.0 - cav) + 0.25 * trail) * (1.0 - 0.6 * stain) * (1.0 - 0.5 * pore);
+    rough = mix(rough, rough * 0.6, ridge) + 0.2 * pore;
+    envK = 0.45 * (1.0 - 0.75 * stain) * (1.0 - 0.6 * pore) + 0.25 * ridge;
+    cav *= 0.6;
+  } else if (uPat < 2.5) {                                           // flesh: raised veins, glistening on the lobes, dark in the creases
     float v1 = 1.0 - abs(cNoise(vec2(vWorld.x + vWorld.z, vWorld.y) * 6.0) * 2.0 - 1.0);
     float v2 = 1.0 - abs(cNoise(vec2(vWorld.z - vWorld.x, vWorld.y) * 11.0 + 5.0) * 2.0 - 1.0);
     float vein = pow(max(v1, v2 * 0.9), 7.0);
-    base = mix(base * (0.8 + 0.3 * n), base * vec3(1.5, 0.6, 0.75), vein);
-    sh = 0.85 + 0.15 * vein;
-  } else if (uPat < 3.5) {                                           // black metal: plates and scratches
+    base = mix(base * (0.8 + 0.3 * n), base * vec3(1.35, 0.55, 0.8), vein * 0.7);
+    gloss *= 0.5 + 0.9 * smoothstep(0.35, 0.75, hgt);
+    rough *= 0.6 + 1.0 * cav;
+  } else if (uPat < 3.5) {                                           // gunmetal: plates and scratches
     vec2 g = fract(vUv * 5.0);
     float edge = min(min(g.x, 1.0 - g.x), min(g.y, 1.0 - g.y));
     sh = 0.75 + 0.25 * smoothstep(0.0, 0.06, edge);
     base *= 0.85 + 0.3 * n;
     seam = (1.0 - smoothstep(0.0, 0.025, edge)) * 0.35 * smoothstep(0.5, 0.7, n);
+    rough *= 0.7 + 0.6 * n;
   } else if (uPat < 4.5) {                                           // sinew: twisted glistening strands
-    float s = fract(vUv.y * uRib + vUv.x * 5.0);
-    float strand = smoothstep(0.0, 0.25, s) * smoothstep(1.0, 0.7, s);
+    float sa = vUv.y * uRib + vUv.x * 5.0, s = fract(sa);
+    float strand = mix(0.6, smoothstep(0.0, 0.25, s) * smoothstep(1.0, 0.7, s), 1.0 - smoothstep(0.08, 0.3, fwidth(sa)));    // (strands finer than a few pixels: their mean, no sparkle)
     sh = 0.55 + 0.45 * strand;
     base *= 0.85 + 0.3 * n;
+    gloss *= 0.6 + 0.6 * strand;
   } else if (uPat < 5.5) {                                           // a throat: rings closing inward, dark at its heart
     float r = length(vUv - 0.5) * 2.0;
     float ring = 0.5 + 0.5 * sin(r * 30.0 + uTime * 1.4);
@@ -263,26 +354,46 @@ void main() {
   } else if (uPat < 6.5) {                                           // amber resin: ribbed, glowing a little of itself
     sh = 0.7 + 0.3 * plate;
     base *= 0.85 + 0.3 * n;
-  } else {                                                           // cartilage: pale rings
-    sh = 0.8 + 0.2 * plate;
-    base *= 0.92 + 0.16 * n;
+  } else {                                                           // cartilage: pearly, light passing through (its rings are its form's)
+    base *= (0.92 + 0.16 * n) * mix(vec3(1.0, 0.8, 0.8), vec3(0.94, 1.0, 1.06), smoothstep(0.3, 0.7, hgt));
+    base = mix(base, base * vec3(1.0, 0.5, 0.52), vnet * 0.5);
+    gloss *= 1.1 + 0.6 * smoothstep(0.4, 0.8, hgt);
   }
-  vec3 glint = vec3(0.0);
-  vec3 light = worldLightW(N, LL, uWrap) + lampLight(vWorld, N, V, gloss, glint);
-  float ll = dot(light, vec3(0.3, 0.5, 0.2));
+  // the crevices darken by the painting's cavities only: the curvature comes a triangle at a time, so on a fine form
+  // (flutes, ribs, knobs) a crease from it would come out in blocks - it only ages bone and polishes its ridges
+  float occ = 1.0 - uSurf.z * clamp(cav * 0.5, 0.0, 0.85);
+  occ *= 1.0 - 0.55 * (1.0 - smoothstep(0.0, 0.5, vWorld.y - uFloorY)) * (1.0 - smoothstep(0.4, 0.9, Ng.y));   // dark where it meets its floor
   vec3 L = normalize(vec3(0.3, 1.0, 0.25));
-  float spec = pow(max(0.0, dot(N, normalize(L + V))), 34.0) * gloss;
-  float fres = 1.0 - max(0.0, dot(N, V));
+  float nh = max(0.0, dot(N, normalize(L + V))), ro = clamp(rough, 0.0, 1.0);
+  // a crisp highlight's edge a pixel wide, however wide the pixel is; where the pixel spans more of the highlight than it
+  // can draw (small or far curved forms) the core fades to the broad sheen instead of sparkling; rough surfaces get none
+  float aw = fwidth(nh) * 1.5, crisp = 1.0 - smoothstep(0.35, 0.7, ro);
+  vec3 glint = vec3(0.0), thru = vec3(0.0);
+  float hemi = 0.5 + 0.5 * smoothstep(-0.85, 0.7, N.y);               // what faces down gets less of the hall's light
+  vec3 light = worldLightW(N, LL, uWrap) * hemi + lampLightT(vWorld, N, V, gloss, aw, crisp, glint, thru);
+  float ll = dot(light, vec3(0.3, 0.5, 0.2));
+  float nv = max(0.0, dot(N, V)), fres = 1.0 - nv;
+  float spec = (pow(nh, 34.0) + smoothstep(0.962 - aw, 0.99 + aw, nh) * 0.7 * crisp * (1.0 - smoothstep(0.012, 0.05, aw))) * gloss;   // a broad sheen and a crisp, glassy highlight in it
   float rim = pow(fres, 3.0) * gloss * 0.3;
-  vec3 col = base * sh * light + (spec + rim) * (light * 0.9 + vec3(0.03, 0.04, 0.035)) + glint;
+  // the hall in the surface: mirrored by what is glossy, blurred by the material's roughness (one level for the whole
+  // material, a level over the 32-pixel picture's own blockiness: no level boundary on any surface, so no blotches), its
+  // strength following the pixel's roughness smoothly, stronger toward grazing (Schlick)
+  float F = uSurf.x + (1.0 - uSurf.x) * pow(fres, 5.0);
+  vec3 film = vec3(1.0);
+  if (uIri > 0.0) film = mix(vec3(1.0), 0.6 + 0.6 * cos(6.2832 * (vec3(0.0, 0.13, 0.27) + fres * 1.2 + n * 0.35)), clamp(uIri * 1.6, 0.0, 1.0));   // (gunmetal: a narrow band of hues)
+  vec3 env = envSky(reflect(-V, N), floor(1.0 + uSurf.y * 4.0), pow(LL.x, 1.7) * uDaylight) * F * (1.0 - 0.5 * ro) * (0.3 + 0.7 * clamp(ll * 1.5, 0.0, 1.0)) * envK;
+  vec3 col = base * sh * light * occ + ((spec + rim) * (light * 0.9 + vec3(0.03, 0.04, 0.035)) + glint) * film * mix(1.0, occ, 0.7) + env * film * occ;
   col += uWrap * 0.35 * fres * fres * vec3(0.9, 0.25, 0.2) * base * 2.0 * (0.2 + ll);
-  col += uIri * fres * fres * mix(vec3(0.1, 0.5, 0.35), vec3(0.45, 0.25, 0.6), 0.5 + 0.5 * sin(fres * 9.0 + lum * 3.0)) * (0.15 + ll);
+  col += uSurf.w * thru * base * vec3(1.3, 0.75, 0.65) * (0.6 + 0.4 * fres);       // light through thin tissue from behind
+  if (uPat > 0.5 && uPat < 1.5) col = mix(col, vec3(dot(col, vec3(0.3, 0.56, 0.14))) * vec3(1.08, 1.0, 0.84), 0.3);    // bone stays ivory under green light
   if (uPat > 5.5 && uPat < 6.5) col += base * 0.16 * (0.5 + 0.5 * LL.z);
   if (uPat > 6.5) col += vec3(0.55, 0.65, 0.7) * fres * fres * 0.18 * (0.3 + ll);
-  col += GC * (seam * GI + pow(fres, 3.0) * 0.16 * pow(LL.y, 1.5) * (0.3 + 0.7 * LL.z));
+  if (uPat > 1.5 && uPat < 2.5) col += vec3(0.3, 0.72, 0.6) * pow(fres, 4.0) * 0.22 * (0.35 + ll);    // cold light on warm flesh
 #ifdef GROW
   col = mix(col, vec3(0.9, 0.86, 0.78) * (0.25 + light), tip * 0.5);
 #endif
+  col = uPat > 0.5 && uPat < 1.5 ? mix(col, tone(col), 0.5) : tone(col);   // (the grade takes the surface, never the device's own glow; bone keeps its ivory)
+  col += GC * (seam * GI + (pow(fres, 3.0) * 0.12 + pow(fres, 6.0) * 0.3) * pow(LL.y, 1.5) * (0.3 + 0.7 * LL.z) * (0.6 + 0.4 * hemi));
   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
   fragColor = vec4(col, 1.0);
 }`;
@@ -311,11 +422,12 @@ void main() {
     k *= 0.8 + 0.17 * sin(vT * 12.0 - uTime * 2.0);
 #endif
   } else if (uSoft > 1.5) {
-    float a = atan(c.y, c.x);
+    float a = atan(c.y, c.x), q = clamp(1.0 - r, 0.0, 1.0);
     float st = cNoise(vec2(a * 4.0 + 7.0, r * 3.0 - uTime * 0.25)) * 0.5 + 0.5;
-    k *= pow(clamp(1.0 - r, 0.0, 1.0), 1.2) * (0.45 + 0.55 * st);
+    k *= pow(q, 1.5) * (0.5 + 0.35 * st) + exp(-r * r * 9.0) * 0.45 * q;     // a hot heart in a soft, faintly streaked halo
   } else if (uSoft > 0.5) {
-    k *= pow(clamp(1.0 - r, 0.0, 1.0), 1.7);
+    float q = clamp(1.0 - r, 0.0, 1.0);
+    k *= pow(q, 2.4) * 0.6 + exp(-r * r * 16.0) * 0.55 * q;
   }
   k *= 1.0 - fogAmt(length(vWorld - cameraPosition)) * 0.92;
   fragColor = vec4(C * vCol * k, 1.0);
@@ -323,9 +435,11 @@ void main() {
 // glass: lids, the bell, vessels - smoky, a fresnel sheen, glints of the lamps; mist drifting inside (world space: no
 // seams). One program for both passes: uSide 0 keeps the far faces (drawn first), 1 the near ones
 export const GLASS_FRAG = /* glsl */`${FRAG_IN}
+${GL_BIO}
+${GL_ENV}
 ${GL_LAMPS}
 uniform vec3 uLL, uTint, uMistC;
-uniform float uAlpha, uMist, uSide;
+uniform float uAlpha, uMist, uSide, uEtch;
 void main() {
   if (vWorld.y > uCut) discard;
   if ((uSide < 0.5) == gl_FrontFacing) discard;
@@ -339,9 +453,25 @@ void main() {
   float mist = uMist * smoothstep(0.28, 0.78, n);
   vec3 L = normalize(vec3(0.3, 1.0, 0.25));
   float spec = pow(max(0.0, dot(N, normalize(L + V))), 60.0);
-  vec3 col = uTint * (0.3 + light * 0.8) + vec3(0.55, 0.72, 0.64) * fres * (0.1 + light * 0.6) + spec * (0.12 + light) + glint * 1.2;
+  // the hall mirrored in the glass (Schlick), and the glass's thickness catching the light along its silhouette
+  float nv = abs(dot(N, V)), F = 0.04 + 0.96 * pow(1.0 - nv, 5.0), edge = smoothstep(0.7, 0.97, 1.0 - nv);
+  vec3 env = envSky(reflect(-V, N), 0.5, pow(uLL.x, 1.7) * uDaylight) * F * (0.45 + 0.55 * clamp(dot(light, vec3(0.3, 0.5, 0.2)) * 1.5, 0.0, 1.0));
+  vec3 col = uTint * (0.3 + light * 0.8) + vec3(0.55, 0.72, 0.64) * fres * (0.1 + light * 0.6) + spec * (0.12 + light) + glint * 1.2 + env * 1.2;
+  col += vec3(0.6, 0.75, 0.68) * edge * (0.08 + 0.4 * light);
+  // a vessel's etching (uEtch, per device; 0 none): a graduated scale up one side - a fine line every 2.5 cm across a
+  // narrow window, every fourth reaching farther, and the scale's spine - frosted into the glass
+  float etch = 0.0;
+  if (uEtch > 0.0) {
+    float ea = abs(atan(vObj.z, vObj.x) + 1.9), tick = vObj.y * 40.0;
+    float major = 1.0 - step(0.5, mod(floor(tick + 0.5), 4.0));
+    float win = 1.0 - smoothstep(0.16 + 0.14 * major, 0.2 + 0.14 * major, ea);
+    float spine = 1.0 - smoothstep(0.004, 0.012, ea * length(vObj.xz));
+    etch = max(smoothstep(0.38, 0.47, abs(fract(tick) - 0.5)) * win, spine * 0.6) * clamp(uEtch, 0.0, 1.0);
+  }
+  col += vec3(0.72, 0.86, 0.8) * etch * (0.18 + 0.6 * light);
   col = mix(col, uMistC * (0.55 + 0.45 * light), clamp(mist, 0.0, 1.0));
-  float a = clamp(uAlpha + fres * 0.38 + mist * 0.55 + spec * 0.4 + dot(glint, vec3(0.33)) * 0.5, 0.0, 0.97) * (uSide < 0.5 ? 0.6 : 1.0);
+  float a = clamp(uAlpha + fres * 0.38 + mist * 0.55 + spec * 0.4 + dot(glint, vec3(0.33)) * 0.5 + dot(env, vec3(0.3, 0.5, 0.2)) * 0.9 + edge * 0.3 + etch * 0.5, 0.0, 0.97) * (uSide < 0.5 ? 0.6 : 1.0);
+  col = tone(col);
   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
   fragColor = vec4(col, a);
 }`;
@@ -350,6 +480,7 @@ void main() {
 export const MEMB_FRAG = /* glsl */`${FRAG_IN}
 ${FRAG_T}
 ${GL_BIO}
+${GL_ENV}
 ${GL_LAMPS}
 uniform vec3 uLL, uTint, uVeinC, uInnerC;
 uniform float uAlpha, uVein, uInner, uSide, uSeed;
@@ -366,15 +497,19 @@ void main() {
   float capil = texture(uBio, vec3(vUv * 2.2 + uSeed * 0.37, 4.0)).a;
   vein = max(vein, capil * 0.6 * step(0.001, uVein));
   float n = cNoise(vec2(p.x * 3.0 + p.y, p.z * 3.0 - p.y) + uSeed);
-  vec3 glint = vec3(0.0);
-  vec3 light = worldLightW(N, uLL, 0.4) + lampLight(vWorld, N, V, 0.6, glint);
+  vec3 glint = vec3(0.0), thru = vec3(0.0);
+  vec3 light = worldLightW(N, uLL, 0.4) + lampLightT(vWorld, N, V, 0.6, 0.01, 1.0, glint, thru);
   vec3 col = uTint * (light * 0.9 + 0.05) * (0.8 + 0.4 * n);
-  col += uInnerC * uInner * (1.0 - fres * 0.75);
-  col += lampThrough(vWorld, N) * uTint * vec3(1.0, 0.62, 0.5) * 0.55 * (1.0 - fres * 0.6);
+  vec3 inner = uInnerC * uInner * (1.0 - fres * 0.75);                   // its own light (added after the grade)
+  col += thru * uTint * vec3(1.0, 0.58, 0.45) * 0.75 * (1.0 - fres * 0.6);
   col = mix(col, uVeinC * (0.35 + 0.65 * uVein) + uVeinC * light * 0.3, vein * 0.85);
-  col = mix(col, col * 0.35, vein * clamp(uInner, 0.0, 1.0) * 0.5);
-  col += glint * 0.8;
-  float a = clamp(uAlpha * (0.6 + 0.4 * fres) + vein * 0.2 + dot(glint, vec3(0.3)), 0.0, 0.98) * (uSide < 0.5 ? 0.7 : 1.0);
+  float back = clamp(uInner + dot(thru, vec3(0.33)) * 1.2, 0.0, 1.0);            // lit from within or behind: the veins dark on it
+  col = mix(col, col * 0.3, vein * back * 0.6);
+  float F = 0.03 + 0.97 * pow(1.0 - abs(dot(N, V)), 5.0);
+  vec3 env = envSky(reflect(-V, N), 1.0, pow(uLL.x, 1.7) * uDaylight) * F * (0.4 + 0.6 * clamp(dot(light, vec3(0.3, 0.5, 0.2)) * 1.5, 0.0, 1.0));
+  col += glint * 0.8 + env;
+  float a = clamp(uAlpha * (0.6 + 0.4 * fres) + vein * 0.2 + dot(glint, vec3(0.3)) + dot(env, vec3(0.3, 0.5, 0.2)) * 0.8, 0.0, 0.98) * (uSide < 0.5 ? 0.7 : 1.0);
+  col = tone(col) + inner * (1.0 - vein * 0.85) * (1.0 - vein * back * 0.6);
   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
   fragColor = vec4(col, a);
 }`;
@@ -398,6 +533,8 @@ void main() {
 // amber resin round a cocoon's occupant: an opening for her face (uFace), mineral veins creeping with the growth; one
 // program for both passes (uSide)
 export const RESIN_FRAG = /* glsl */`${FRAG_IN}
+${GL_BIO}
+${GL_ENV}
 ${GL_LAMPS}
 uniform vec3 uLL, uHole, uVeinC;
 uniform vec4 uFace;
@@ -427,7 +564,9 @@ void main() {
   vec3 col = amber * (light * 0.85 + 0.14 * uI) + spec * (0.1 + light * 0.8) + vec3(1.0, 0.75, 0.35) * fres * 0.12 * uI + glint;
   col = mix(col, uVeinC * (0.5 + 0.5 * uI), vein * 0.8);
   col = mix(col, amber * 0.28 * (light + 0.1), lip * 0.7);
+  col += envSky(reflect(-V, N), 0.5, pow(uLL.x, 1.7) * uDaylight) * (0.05 + 0.95 * pow(1.0 - abs(dot(N, V)), 5.0)) * (1.0 - lip);
   float a = clamp(0.78 + fres * 0.2 + vein * 0.2 + lip * 0.2, 0.0, 0.98) * (uSide < 0.5 ? 0.75 : 1.0);
+  col = tone(col);
   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
   fragColor = vec4(col, a);
 }`;
@@ -446,6 +585,7 @@ void main() {
   vec3 L = normalize(vec3(0.3, 1.0, 0.25));
   float spec = pow(max(0.0, dot(N, normalize(L + V))), 24.0);
   vec3 col = c * (0.15 + 0.85 * light) * facet + c * 0.45 * uI + spec * (0.2 + light) * 0.8;
+  col = mix(col, tone(col), 0.5);
   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
   fragColor = vec4(col, 1.0);
 }`;
@@ -467,7 +607,7 @@ void main() {
   float cx = abs(vUv.x - 0.5);
   float ch = fract(vUv.y - uScroll);
   float chev = (1.0 - smoothstep(0.012, 0.03, abs(ch - 0.62 + cx * 0.9))) * (1.0 - smoothstep(0.17, 0.19, cx));
-  vec3 col = base * light + spec * (light * 0.8 + 0.02) + uGlowC * chev * uGlowI;
+  vec3 col = tone(base * light + spec * (light * 0.8 + 0.02)) + uGlowC * chev * uGlowI;
   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
   fragColor = vec4(col, 1.0);
 }`;
@@ -520,6 +660,8 @@ void main() {
 // seen through more of itself; a thin glass rim of its own, so a vessel's contents or a ring is one draw
 export const FLUID_FRAG = /* glsl */`${FRAG_IN}
 ${FRAG_T}
+${GL_BIO}
+${GL_ENV}
 ${GL_LAMPS}
 uniform vec3 uLL, uC0, uC1, uC2;
 uniform float uLevel, uSep, uFlow, uBub, uI, uMode, uSeed, uAlpha;
@@ -550,18 +692,24 @@ void main() {
   c *= mix(1.2, 0.82, nv);
   vec3 glint = vec3(0.0);
   vec3 light = worldLight(N, uLL) + lampLight(vWorld, N, V, 1.0, glint);
-  vec3 col = c * (0.22 + 0.78 * light) + c * uI * 0.55 + vec3(0.55, 0.7, 0.62) * fres * (0.12 + light * 0.5) + men * 0.2 + glint;
+  vec3 col = c * (0.22 + 0.78 * light) + vec3(0.55, 0.7, 0.62) * fres * (0.12 + light * 0.5) + men * 0.2 + glint;
+  vec3 env = envSky(reflect(-V, N), 0.6, pow(uLL.x, 1.7) * uDaylight) * (0.04 + 0.96 * pow(1.0 - nv, 5.0));
+  col += env;
+  col = mix(col, tone(col), 0.5) + c * uI * 0.55;                       // (its own glow kept out of the grade)
   col = mix(col, uFogColor, fogAmt(length(vWorld - cameraPosition)));
-  fragColor = vec4(col, clamp(uAlpha + fres * 0.3 + bub * 0.2, 0.0, 0.97));
+  fragColor = vec4(col, clamp(uAlpha + fres * 0.3 + bub * 0.2 + dot(env, vec3(0.3, 0.5, 0.2)) * 0.5, 0.0, 0.97));
 }`;
-// VEIN_FRAG (CLIENT 2.4, 3.9): the glowing core of a cable or a conduit: a base glow, soft beads riding along it (aT in
-// metres) and one travelling front (the Heart's beat, a phrase, a relay's scream). A conduit's core (uTyped 1) takes its
-// type's colour and beads from uTp/uTq by aK. The light rule is kept here whatever a caller asks: beads at most 0.4 m
-// wide, passing a point at most twice a second, swelling at most 45 % of the base
+// VEIN_FRAG (CLIENT 2.4, 3.9): the glowing core of a cable or a conduit: a base glow (uI), soft beads riding along it (aT
+// in metres) and one travelling front (the Heart's beat, a phrase, a relay's scream) at uFront metres, uFrontW wide, of
+// strength uInner. A conduit's core (uTyped 1) takes its type's colour and beads from uTp/uTq by aK. The light rule is kept
+// here whatever a caller asks: beads at most 0.4 m wide, passing a point at most twice a second, swelling at most 45 % of
+// the base; the front a soft bead too - at most 0.4 m wide and of strength at most 1. Both strengths are watched glows
+// (CLIENT 0.2 #2 watches uI, uGlowI and uInner: the front's is named uInner so the light-rule test sees it - CLIENT
+// 2.4's uFrontI), so a caller moves them at most 0.2 a frame; the shader cannot, having no memory
 export const VEIN_FRAG = /* glsl */`${FRAG_IN}
 ${FRAG_T}
 uniform vec3 uColor;
-uniform float uI, uSpeed, uSpacing, uWidth, uAmp, uFront, uFrontW, uFrontI, uTyped;
+uniform float uI, uSpeed, uSpacing, uWidth, uAmp, uFront, uFrontW, uInner, uTyped;
 uniform vec4 uTp[12];
 uniform vec4 uTq[12];
 void main() {
@@ -571,7 +719,7 @@ void main() {
   T = vT; K = vK;
 #endif
   vec3 col = uColor;
-  float spd = uSpeed, sp = uSpacing, wd = uWidth, amp = uAmp, fi = uFrontI;
+  float spd = uSpeed, sp = uSpacing, wd = uWidth, amp = uAmp, fi = uInner;
   if (uTyped > 0.5) {
     int k = int(clamp(K + 0.5, 0.0, 11.0));
     col = uTp[k].rgb; spd = uTp[k].a; sp = uTq[k].x; wd = uTq[k].y; amp = uTq[k].z; fi *= uTq[k].w;
@@ -580,11 +728,12 @@ void main() {
   wd = clamp(wd, 0.02, 0.4);
   amp = clamp(amp, 0.0, 0.45);
   spd = clamp(spd, -2.0 * sp, 2.0 * sp);
+  fi = clamp(fi, 0.0, 1.0);
   float x = T - uTime * spd;
   float ph = x - sp * floor(x / sp);
   float d = min(ph, sp - ph) / (wd * 0.5);
   float bead = exp(-d * d);
-  float f = (T - uFront) / max(uFrontW, 0.05);
+  float f = (T - uFront) / clamp(uFrontW, 0.05, 0.4);
   float front = fi * exp(-f * f);
   vec3 V = normalize(cameraPosition - vWorld);
   float core = pow(abs(dot(normalize(vN), V)), 0.6);
@@ -741,7 +890,8 @@ export const FLUIDS = Object.freeze({
   lumen: [[0.36, 1.0, 0.54], [0.7, 1.0, 0.8], [1, 1, 1], 0.6],
 });
 // the conduits' cores (CLIENT 3.9), in the order their aK names them: [core colour, bead speed m/s, spacing m, width m,
-// contrast, front strength] - the types without beads have contrast 0; the shader keeps the light rule over any of these
+// contrast, front strength (times uInner)] - the types without beads have contrast 0; the shader keeps the light rule
+// over any of these
 export const CONDUITS = Object.freeze({
   haem: ['#c0102a', 0.6, 3.0, 0.5, 0.35, 1], plasma: ['#ffc860', 0.5, 2.6, 0.4, 0.3, 0], ichor: ['#9effc8', 0.3, 2.2, 0.3, 0.3, 0],
   sap: ['#ff9a1e', 0.8, 1.6, 0.6, 0.4, 1], heat: ['#ff5a1a', 0, 2.0, 0.4, 0.15, 1], water: ['#5ac8ff', 0.4, 2.4, 0.4, 0.25, 0],
@@ -754,13 +904,20 @@ export const CONDUIT_TYPES = Object.freeze(Object.keys(CONDUITS));
 // more from behind: their parts are closed)
 export const LIT = Object.freeze({
   chitin: [0, [0.06, 0.07, 0.065], 9, 1.0, 0, 2.0, 0.35, 0.6, 0, 0.12],          // CHITIN[2]
-  bone: [1, [0.8, 0.76, 0.66], 20, 0.32, 1, 3.0, 0.4, 0.5, 0.15, 0],             // HBONE[3] (a polished sheen: uGloss 0.32)
-  flesh: [2, [0.38, 0.12, 0.17], 6, 0.55, 2, 1.5, 0.4, 0.35, 0.5, 0],           // FLESH[6]
+  bone: [1, [0.8, 0.76, 0.66], 20, 0.32, 1, 3.0, 0.5, 0.5, 0.15, 0],             // HBONE[3] (a polished sheen: uGloss 0.32)
+  flesh: [2, [0.38, 0.12, 0.17], 6, 0.8, 2, 1.5, 0.4, 0.35, 0.5, 0],            // FLESH[6] (glistening: uGloss 0.8)
   metal: [3, [0.085, 0.095, 0.1], 4, 0.6, 18, 2.0, 0.3, 0.4, 0, 0.04],          // CHITIN[1], cooled
   sinew: [4, [0.27, 0.29, 0.25], 7, 1.2, 5, 4.0, 0.4, 0.5, 0.2, 0.05],          // CHITIN[5]
   throat: [5, [0.32, 0.1, 0.13], 1, 0.6, 2, 1.5, 0.25, 0.2, 0.4, 0],            // FLESH[5]
   resin: [6, [0.5, 0.3, 0.09], 9, 0.7, 3, 2.0, 0.4, 0.3, 0.3, 0],               // AMBER[3]
   cart: [7, [0.62, 0.66, 0.68], 6, 0.45, 6, 2.5, 0.5, 0.3, 0.4, 0],             // HBONE[5], cooled
+});
+// WP-10b: each lit material's surface as the hall's light finds it (uSurf): [F0 - how much of the hall it mirrors seen
+// face on (it mirrors all of it at grazing), rough - 0 a mirror .. 1 a blur (also how much it mirrors), crease - how
+// dark its crevices and creases go, through - light passing through it from behind (cartilage, flesh)]
+export const SURF = Object.freeze({
+  chitin: [0.1, 0.15, 0.8, 0], bone: [0.02, 0.72, 0.9, 0.06], flesh: [0.03, 0.2, 1.0, 0.3], metal: [0.38, 0.28, 0.6, 0],
+  sinew: [0.04, 0.24, 0.7, 0.1], throat: [0.03, 0.3, 0.8, 0.2], resin: [0.05, 0.12, 0.5, 0.3], cart: [0.035, 0.32, 0.6, 0.45],
 });
 
 // ------------------------------------------------------------------------------------------------- the shared uniforms
@@ -773,22 +930,44 @@ export function makeUniforms() {
   return { uTime: { value: 0 }, uDaylight: { value: 1 }, uMinLight: { value: 0.05 }, uFogNear: { value: 60 }, uFogFar: { value: 110 },
     uHaze: { value: 0.002 }, uCut: { value: 9999 }, uAmbColor: { value: rawCol(0.5, 0.55, 0.62) }, uSunColor: { value: rawCol(0.6, 0.57, 0.52) },
     uSunDir: { value: new THREE.Vector3(0.3, 0.9, 0.2).normalize() }, uFogColor: { value: rawCol(0.6, 0.7, 0.8) }, uPx: { value: 500 },
-    uBio: { value: null }, uLamps: { value: lamps, ids: new Array(LAMPS).fill(null) }, uLampC: { value: lampC } };
+    uBio: { value: null }, uLamps: { value: lamps, ids: new Array(LAMPS).fill(null) }, uLampC: { value: lampC }, uTone: { value: 0.4 }, uSheen: { value: 1 } };
 }
 // one frame of lamp slot i toward the Vigil `id` at (x, y, z) shining `want` (0..1) in colour col (a THREE.Color or
 // null): a lamp is a watched glow, so its strength moves at most 0.2 a frame; a slot changing lamps fades out where it
-// was before it moves to the new one and fades in. Nothing is made.
+// was before it moves to the new one and fades in. Nothing is made. Fail-soft (CLIENT 0.2 #5): every lit surface reads
+// these six values, so nothing a tile sends may break them - a strength that is not a number in 0..1 counts as 0
+// (NaN, infinities, strings, undefined), a lamp with no finite place fades its slot out as if emptied, a colour that is
+// not a finite THREE.Color is ignored, and a slot holding a bad value (from anywhere) is set back to dark.
 export function stepLamp(U, i, id, x, y, z, want, col = null) {
-  const L = U.uLamps, v = L.value[i];
-  if (!v) return;
+  const L = U && U.uLamps, v = L && L.value ? L.value[i] : null;
+  if (!v || !v.isVector4) return;
+  if (!Number.isFinite(v.w) || !Number.isFinite(v.x) || !Number.isFinite(v.y) || !Number.isFinite(v.z)) v.set(0, -1e4, 0, 0);
+  if (id === undefined || !Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) id = null;
   if (L.ids[i] !== id) {
     if (v.w > 0) { v.w = toward(v.w, 0, 0.2); return; }
     L.ids[i] = id;
   }
   if (id === null) { v.w = toward(v.w, 0, 0.2); return; }
-  v.x = x; v.y = y; v.z = z; v.w = toward(v.w, Math.max(0, Math.min(1, want)), 0.2);
-  if (col) U.uLampC.value[i].copy(col);
+  v.x = x; v.y = y; v.z = z; v.w = toward(v.w, c01(want), 0.2);
+  const c = U.uLampC && U.uLampC.value ? U.uLampC.value[i] : null;
+  if (c && col && col.isColor && Number.isFinite(col.r) && Number.isFinite(col.g) && Number.isFinite(col.b)) c.copy(col);
 }
+
+// the hall's grade and the cheap level (the shared U.uTone and U.uSheen) change every lit surface at once, so the hub moves
+// them only through these (CLIENT 0.2 #2: a large lit surface never changes faster than the pulse rule): at most
+// SURF_STEP a frame toward want (0..1; junk counts as the default - 0.4 for the grade, 1 for the full surface), a whole
+// change spread over 20 frames - never a switch, whether a hall's grade is eased outdoors or a frame-time governor picks
+// the cheap level; a value poisoned from outside is set back to the default. Nothing is made.
+export const SURF_STEP = 0.05;
+function stepShared(U, key, want, d) {
+  const u = U && U[key];
+  if (!u || typeof u !== 'object') return;
+  if (typeof u.value !== 'number' || !Number.isFinite(u.value)) u.value = d;
+  u.value = toward(clamp01(u.value), c01(want, d), SURF_STEP);
+}
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+export function stepTone(U, want) { stepShared(U, 'uTone', want, 0.4); }
+export function stepSheen(U, want) { stepShared(U, 'uSheen', want, 1); }
 
 // ------------------------------------------------------------------------------------------------- the materials
 // how each material was made, so a variant (mv) is made the same way with its defines - never a clone, which would
@@ -842,15 +1021,16 @@ export function makeMaterials(U, tex) {
   const ll = () => new THREE.Vector3(1, 0, 1);
   for (const name in LIT) {
     const [pat, base, rib, gloss, layer, texS, texK, bump, wrap, iri] = LIT[name];
-    m[name] = mk(LIT_FRAG, { uLL: ll(), uGlowC: hexCol(HIVE_GLOW), uGlowI: 0 }, { family: 'lit', side: THREE.DoubleSide, fixed: {
+    m[name] = mk(LIT_FRAG, { uLL: ll(), uGlowC: hexCol(HIVE_GLOW), uGlowI: 0, uFloorY: -1e4 }, { family: 'lit', side: THREE.DoubleSide, fixed: {
       uBase: { value: rawCol(...base) }, uPat: { value: pat }, uRib: { value: rib }, uGloss: { value: gloss }, uLayer: { value: layer },
-      uTexS: { value: texS }, uTexK: { value: texK }, uBump: { value: bump }, uWrap: { value: wrap }, uIri: { value: iri } } });
+      uTexS: { value: texS }, uTexK: { value: texK }, uBump: { value: bump }, uWrap: { value: wrap }, uIri: { value: iri },
+      uSurf: { value: new THREE.Vector4(...(SURF[name] || [0.04, 0.4, 0.7, 0])) } } });
   }
   const add = { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false };
   const glow = (soft) => mk(GLOW_FRAG, { uColor: hexCol(HIVE_GLOW), uI: 0 },
     Object.assign({ family: 'glow', fixed: { uSoft: { value: soft } }, side: THREE.DoubleSide, defines: { USE_T: '' } }, add));
   m.glow = glow(0); m.glowSoft = glow(1); m.corona = glow(2); m.filament = glow(3); m.haze = glow(4);
-  const glassPer = () => ({ uLL: ll(), uTint: rawCol(0.05, 0.15, 0.1), uAlpha: 0.2, uMistC: rawCol(1, 0.6, 0.2), uMist: 0 });
+  const glassPer = () => ({ uLL: ll(), uTint: rawCol(0.05, 0.15, 0.1), uAlpha: 0.2, uMistC: rawCol(1, 0.6, 0.2), uMist: 0, uEtch: 0 });
   m.glassB = mk(GLASS_FRAG, glassPer(), { fixed: { uSide: { value: 0 } }, transparent: true, side: THREE.DoubleSide });
   m.glassF = mk(GLASS_FRAG, glassPer(), { fixed: { uSide: { value: 1 } }, transparent: true, side: THREE.DoubleSide });
   const membPer = () => ({ uLL: ll(), uTint: rawCol(0.5, 0.5, 0.45), uAlpha: 0.6, uVeinC: rawCol(0.5, 0.1, 0.1), uVein: 0.5, uInnerC: rawCol(1, 1, 1), uInner: 0, uSeed: 0 });
@@ -872,7 +1052,7 @@ export function makeMaterials(U, tex) {
     uI: 0, uMode: 0, uSeed: 0, uAlpha: 0.78 }, { family: 'fluid', transparent: true, depthWrite: false, side: THREE.DoubleSide, defines: { USE_T: '', USE_R: '' } });
   const tp = [], tq = [];
   for (const k of CONDUIT_TYPES) { const c = CONDUITS[k], col = hexCol(c[0]); tp.push(new THREE.Vector4(col.r, col.g, col.b, c[1])); tq.push(new THREE.Vector4(c[2], c[3], c[4], c[5])); }
-  m.vein = mk(VEIN_FRAG, { uColor: hexCol(HIVE_GLOW), uI: 0, uSpeed: 0.5, uSpacing: 2.5, uWidth: 0.3, uAmp: 0.3, uFront: -1e3, uFrontW: 0.6, uFrontI: 0, uTyped: 0 },
+  m.vein = mk(VEIN_FRAG, { uColor: hexCol(HIVE_GLOW), uI: 0, uSpeed: 0.5, uSpacing: 2.5, uWidth: 0.3, uAmp: 0.3, uFront: -1e3, uFrontW: 0.4, uInner: 0, uTyped: 0 },
     Object.assign({ fixed: { uTp: { value: tp }, uTq: { value: tq } }, side: THREE.DoubleSide, defines: { USE_T: '' } }, add));
   const word = [];
   for (let i = 0; i < 6; i++) word.push(new THREE.Vector4());

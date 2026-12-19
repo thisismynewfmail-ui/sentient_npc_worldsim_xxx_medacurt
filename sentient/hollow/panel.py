@@ -79,6 +79,7 @@ FUSE_S = 5.0                  # clock s of the overload's fuse
 OV_FOUND = 0.05               # an open governor housing found by the hive's service
 OVERLOAD_ALARM = 0.15
 OVERRIDE_ALARM = 0.05
+MASS_ALARM = 0.10             # each woman after the first of a mass release (CONTROLS 3.7: 0.35 + 0.10 (n - 1))
 HELD_BOUND = 0.5 * PM.GAME_HOUR   # F3: at end_t + this with no move the restraints open (the framework's bound)
 LOCK_TRIES, LOCK_OUT_S = 3, 30.0
 LABEL_MAX, TIP_MAX, ID_MAX = 40, 140, 24
@@ -2880,7 +2881,9 @@ def legacy_controls(k, H=None, hive=None, dev=None):
             # some other way: a v1 verb named for harm is never offered)
             keep.append((x["a"], str(x.get("label") or x["a"])[:LABEL_MAX], classes[x["a"]]))
     try:
-        fields = k.fields(H, hive, dev) or [] if dev is not None else []
+        # (no device - the player's saved presets cleaned at a load: the kind's fields as a blank record reads them, so
+        #  a preset's own keys are kept, never dropped for want of a device)
+        fields = k.fields(H, hive, dev if dev is not None else {"cfg": {}, "st": {}}) or []
     except Exception:
         fields = []
     fkey = tuple((f.get("k"), f.get("type"), str(f.get("label")), f.get("min"), f.get("max"), f.get("step"))
@@ -3926,9 +3929,11 @@ def _effect(D, conn, c, vb, a, place, arg):
         if not D.free_slot_by(hive, dev, place, by, conn):
             return "nothing", None, None
     elif vb.fx == "free_all":
+        # (a mass release: every occupant freed, the alarm 0.35 + 0.10 (n - 1) - the first woman's the single release's,
+        #  every later one's MASS_ALARM - one on_alarm("freed") a woman, through the one door: CONTROLS 3.7, 3.9)
         n = 0
         for i, o in enumerate(list(dev.get("occ") or ())):
-            if o and D.free_slot_by(hive, dev, i, by, conn):
+            if o and D.free_slot_by(hive, dev, i, by, conn, level=None if n == 0 else MASS_ALARM):
                 n += 1
         if not n:
             return "nothing", None, None
