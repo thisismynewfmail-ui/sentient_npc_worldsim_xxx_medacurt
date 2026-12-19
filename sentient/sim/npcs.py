@@ -39,6 +39,7 @@ from ..ai import display_mind as DM          # the NPC Display Stand: the held p
 from ..ai import display_lines as DL
 from ..ai import trauma as TR                # lasting harm from a Display Stand's field: kindness eases it
 from ..hollow import hooks as HOLLOW         # the Hollow (sentient/hollow/): its people and its captives
+from ..hollow import ADULT                   # (its minors' rules: audit C1)
 COLLAR_KEYS = ("npc_collar", "hollow_tether")   # the NPC Collar, and the Hollow's Tow Tether in the player's hand (works alike)
 from . import background as BG
 from ..persist import writer
@@ -1050,6 +1051,10 @@ class NPCManager:
             if now - self.light_t > 5:
                 self.light_cache = {}
                 self.light_t = now
+        try:
+            self._minors_out(s.player)          # (audit C1(c): a young follower never stands in a hive - every tick)
+        except Exception:
+            errors.report("a young follower kept out of a hive")
         gh = dt * s.clock.scale / 50.0
         # path planning shares a node budget per tick (searches continue over the next ticks), and the update
         # order rotates so nobody waits behind the same people every tick
@@ -5230,6 +5235,45 @@ class NPCManager:
         may follow (grown, no hive there)."""
         H = getattr(self.s, "hollow", None)
         return H.follow_hold(n, pos) if H is not None and getattr(H, "hives", None) else None
+
+    def minor_refused(self, n, goal):
+        """Audit C1 (sentient/hollow; decisions: no one under 18 is ever routed into a hive): is `n` under 18 and the cell
+        `goal` inside one of the Hollow's living hives, 8 blocks round it?  Then no walk there at all - ai/actions.py
+        Action.go asks before every walk (one already inside may still walk out)."""
+        if getattr(n, "age", ADULT) >= ADULT:
+            return False
+        H = getattr(self.s, "hollow", None)
+        return H.minor_refused(n, goal) if H is not None and getattr(H, "hives", None) else False
+
+    YOUNG_JUMP = 2.0         # (m in one tick) a follower under 18 who moved farther was set down, not walking (_minors_out)
+
+    def _minors_out(self, p):
+        """Audit C1(c) (sentient/hollow): the player's followers under 18 are never in one of the Hollow's hives, however
+        they got there, and never set down within its pad - fast travel puts its companions beside the player, before a
+        hive's very gate (sim/travel.py), a catch-up, a hive founded round one, an old save: she is put at once at the
+        hive's gate spot (HollowManager.minor_out), where she waits.  Every tick, before anyone acts and before anything is
+        sent (the party is a handful; a cheap distance test first); `placed` is a move of more than YOUNG_JUMP since the
+        last tick, or her first tick here."""
+        last = getattr(self, "_young_at", None) or {}
+        now_at = {}
+        self._young_at = now_at
+        H = getattr(self.s, "hollow", None)
+        if H is None or not getattr(H, "hives", None) or not p.party:
+            return
+        for nid in list(p.party):
+            n = self.active.get(nid)
+            if n is None or not n.alive or not n.d.get("party") or n.age >= ADULT or n.d.get("display"):
+                continue
+            was = last.get(nid)
+            placed = was is None or math.hypot(n.pos[0] - was[0], n.pos[2] - was[1]) > self.YOUNG_JUMP
+            spot = H.minor_out(n, placed)
+            if spot is not None:
+                self.teleport_near(n, spot)
+                n.vel = [0.0, 0.0, 0.0]
+                br = self.brains.get(nid)
+                if br is not None and br.current is not None:
+                    br.finish(self, interrupted=True)
+            now_at[nid] = (n.pos[0], n.pos[2])
 
     def teleport_near(self, n, pos, ground=False):
         """Put someone at the nearest place to stand by pos (out of sight: catching up).  ground: only on the ground

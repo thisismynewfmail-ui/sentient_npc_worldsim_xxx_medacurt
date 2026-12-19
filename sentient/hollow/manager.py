@@ -233,6 +233,40 @@ class HollowManager:
             errors.report("the Hollow: where a young person is put down", who=getattr(n, "id", None))
             return None
 
+    def minor_out(self, n, placed=False):
+        """Audit C1(c): where one of the player's followers under ADULT must be put at once, or None - the hive's gate spot
+        when she stands in the hive itself (its compound, a hall), or when she was set down (placed: not walked - fast
+        travel's arrival beside the player before a hive's very gate, a catch-up, a hive founded round her, her first tick
+        in the world) anywhere within MINOR_PAD round it.  One who walks through the pad's edge on her own way (no walk of a
+        minor's ever aims into it: minor_refused) is left to walk on."""
+        try:
+            if not ROUTE._young(n):
+                return None
+            h = ROUTE.minor_hive(self, n.pos)
+            if h is None:
+                return None
+            if placed or self.inside(h, n.pos, 0.0):
+                return ROUTE.gate_spot(self, h)
+            return None
+        except Exception:
+            errors.report("the Hollow: a young follower kept out of a hive", who=getattr(n, "id", None))
+            return None
+
+    def minor_refused(self, n, goal):
+        """Audit C1 (decisions: no one under 18 is ever routed into a hive - curious townsfolk too): is `n` under ADULT
+        and the cell `goal` inside a living hive (its compound, a hall on any deck) or MINOR_PAD round it?  Every walk of
+        the generic actions asks (ai/actions.py Action.go through npcs.NPCManager.minor_refused: a noise heard from a
+        hive's courtyard, a scream for a young guard, a wander, a flight) - no walk there at all; one already inside may
+        still walk out (a goal outside).  In doubt: refused."""
+        try:
+            if not ROUTE._young(n) or goal is None:
+                return False
+            gw = (float(goal[0]) + 0.5, float(goal[1]), float(goal[2]) + 0.5)
+            return ROUTE.minor_hive(self, gw) is not None
+        except Exception:
+            errors.report("the Hollow: a young walker's goal", who=getattr(n, "id", None))
+            return True
+
     def deck_of(self, hive, pos):
         """0 the surface, 1-3 a v2 hive's decks below (by height; a v1 hive's deck below is 1)."""
         return ROUTE.deck_of(hive, pos)
