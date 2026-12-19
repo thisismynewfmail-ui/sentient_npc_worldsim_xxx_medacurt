@@ -265,7 +265,7 @@ class HiveNet {
       seed, jitter: 0.35, bulge: run.type === 'heat' ? 0.28 : 0.18, flare: [0, 0] });
     A[T.m].push(c.sheath);
     if (c.collars) A.chitin.push(c.collars);
-    if (joint) A.chitin.push(withAttr(collarAt(pc.pts, 0, run.r * 1.28, { q, seed: seed + 1, aK: 0 }), 'aR', 0));
+    if (joint) A.chitin.push(withAttr(collarAt(pc.pts, 0, run.r * 0.98, { q, seed: seed + 1, aK: 0 }), 'aR', 0));   // (the run's own collars' size)
     if (!T.core) return;
     // the vein: a thin glowing vessel along the sheath's belly (or its outer side where the run climbs), aT the metres
     // from the run's root at the column
@@ -791,7 +791,7 @@ export class Conduits {
     this._tq = this.m.vein && this.m.vein.uniforms && this.m.vein.uniforms.uTq ? this.m.vein.uniforms.uTq.value : null;
     this._tq0 = this._tq ? this._tq.map((v) => v.z) : null;
     this._activity = [0, 0, 0, 0]; this._actT = 0;
-    this._camL = [0.3, 0.6]; this._camLT = 0; this._dt = 0; this._now = 0; this._clkT = NaN; this._clkAt = NaN; this._clk0 = 0;   // (the world's light at the camera, read 4 times a second)
+    this._camL = [0.3, 0.6]; this._camLT = 0; this._capLL = new THREE.Vector3(0.3, 0.6, 1); this._dt = 0; this._now = 0; this._clkT = NaN; this._clkAt = NaN; this._clk0 = 0;   // (the world's light at the camera, read 4 times a second)
     this._live1 = new Set();           // (the walkers seen this frame: kept, cleared each frame)
   }
 
@@ -1184,16 +1184,16 @@ export class Conduits {
       // the bulge: a ring of membrane round the tube at the car, swelling as it passes, the ring contracting ahead of it
       let R = c.net.trR;
       if (R === undefined) { R = TYPE.trachea.r; for (let k = 0; k < c.net.runs.length; k++) if (c.net.runs[k].type === 'trachea') { R = c.net.runs[k].r; break; } c.net.trR = R; }
-      const sw = 1.18 + 0.06 * Math.sin(this.time * 6 + s * 0.8);
+      const sw = 1.3 + 0.05 * Math.sin(this.time * 6 + s * 0.8);
       _s.x = R * sw; _s.y = R * sw; _s.z = 1.6;
       composeInto(M.band.instanceMatrix.array, n * 16, _v0, _q, _s);
-      const bc = M.band.instanceColor.array;
-      bc[n * 3] = 1; bc[n * 3 + 1] = 0.72; bc[n * 3 + 2] = 0.35;
       n++;
     }
     M.car.count = n; M.band.count = n;
     M.car.instanceMatrix.needsUpdate = true; M.band.instanceMatrix.needsUpdate = true;
-    if (M.band.instanceColor) M.band.instanceColor.needsUpdate = true;
+    // (lit as the hall at the camera is: the light read there, moved 0.02 a frame)
+    const LL = this._capLL;
+    LL.x += Math.max(-0.02, Math.min(0.02, this._camL[0] - LL.x)); LL.y += Math.max(-0.02, Math.min(0.02, this._camL[1] - LL.y));
   }
   _capMake() {
     const S = this.m, car = carGeo({ q: 0.6 });
@@ -1202,9 +1202,11 @@ export class Conduits {
     const bb = shell.boundingBox;
     shell.translate(-(bb.min.x + bb.max.x) / 2, -(bb.min.y + bb.max.y) / 2, -(bb.min.z + bb.max.z) / 2);   // (its axis through the origin)
     const band = fixAttr(latheX([[1.0, -0.8], [1.08, -0.5], [1.14, -0.1], [1.16, 0], [1.14, 0.1], [1.08, 0.5], [1.0, 0.8]], { seg: 18, q: 1 }).rotateX(Math.PI / 2));
-    const amber = { uLL: new THREE.Vector3(0.1, 0.8, 1), uGlowC: rawCol(1, 0.62, 0.2), uGlowI: 0.5, uFloorY: -1e4 };
-    const memb = { uLL: amber.uLL, uTint: rawCol(0.6, 0.42, 0.32), uAlpha: 0.5, uVeinC: rawCol(0.55, 0.12, 0.1), uVein: 0.6, uInnerC: rawCol(1, 0.7, 0.35), uInner: 0.35, uSeed: 3 };
-    this.capMesh = { car: this.inst(shell, S.chitin, amber, CAPS, this.group, false), band: this.inst(band, S.membF, memb, CAPS, this.group, true) };
+    // the car (amber chitin, a faint warmth of its own) inside the tube; round the tube at it, the tube's own cartilage
+    // swelling - the peristaltic bulge, lit as the tube is (no light of its own: a travelling light would be a bead)
+    const amber = { uLL: this._capLL, uGlowC: rawCol(1, 0.62, 0.2), uGlowI: 0.15, uFloorY: -1e4 };
+    const swell = { uLL: this._capLL, uGlowC: rawCol(1, 0.62, 0.2), uGlowI: 0, uFloorY: -1e4 };
+    this.capMesh = { car: this.inst(shell, S.chitin, amber, CAPS, this.group, false), band: this.inst(band, S.cart, swell, CAPS, this.group, false) };
     this.capMesh.car.count = 0; this.capMesh.band.count = 0;
   }
   // whether a woman rides a capsule now (entities.js hides her own model meanwhile)
