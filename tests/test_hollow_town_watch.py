@@ -649,11 +649,16 @@ def sec_minors():
     goal_in.clear()
     young.d["follow_commit"] = s.clock.t + 60.0
 
+    acts = {}
+
     def calm(i):
         young.mind.emotions["fear"] = 0.0
         (young.d.get("hw") or {}).pop("fear", None)
         young.sleeping = False
+        young.body.cold_stress = 0.0                    # (a winter's day: no going off to warm herself either)
+        young.body.temp = max(young.body.temp, 36.8)
         cur = mgr.brains[young.id].current if mgr.brains.get(young.id) else None
+        acts[getattr(cur, "name", None)] = acts.get(getattr(cur, "name", None), 0) + 1
         if cur is not None and cur.name == "follow":
             fol.append(i)
         g_ = getattr(cur, "goal", None) if cur is not None else None
@@ -718,6 +723,7 @@ def sec_minors():
     # the land or the load on the machine makes of one fixed instant
     fol.clear()
     went_in.clear()
+    acts.clear()
     young.d["follow_commit"] = s.clock.t + 120.0
 
     def unshut():
@@ -739,9 +745,9 @@ def sec_minors():
     act_name = br.current.name if br is not None and br.current is not None else None
     check(free and d_end < 8.0 and fol and not went_in,
           "the player out of the hive's reach again (at %s): nothing holds her (%s) and she follows (%.1f m from the player "
-          "after %d ticks; Follow on %d of them; doing: %s at %s; never in the hive: %s)" % (
+          "after %d ticks; Follow on %d of them; doing: %s at %s; her actions: %s; never in the hive: %s)" % (
               [round(c_, 1) for c_ in p.pos], free, d_end, n_t, len(fol), act_name, [round(c_, 1) for c_ in young.pos],
-              went_in[:2]))
+              sorted(acts.items(), key=lambda kv: -kv[1])[:4], went_in[:2]))
     p.party = [x for x in p.party if x != young.id]
     young.d["party"] = False
 
