@@ -27,7 +27,8 @@ placed or freed in the same call (never left alone in a broken machine or a sile
 The records.  A device: dev["wear"] 0..1, dev["fault"]/["fault_t"], dev["broken"]/["broken_t"], dev["regrow"] ({"t0",
 "by"}: a regrowth under way; st.gr its progress on the tile - N-7), dev["up"] 0..2, dev["flaw"] ({"t", "by"}),
 dev["ch_t"] ({job: clock time the chore opened}).  The hive: eco["growth"] = {"queue": [{"slot", "kind", "t", "paid",
-"paid_t", "t0", "gr", "gr_t", "by", "design", "flaw"}] (at most QUEUE_MAX; "slot" and "gr" are what manager.plan_msg's
+"paid_t", "t0", "w_s", "gr", "gr_t", "by", "design", "flaw"}] (at most QUEUE_MAX; w_s: clock s of work done, gr =
+w_s / a game day; "slot" and "gr" are what manager.plan_msg's
 buds and send_bud read - ECONOMY 3.2's "alc" and "prog" renamed), "up": [{"dev", "kind", "t", "by"}] (an upgrade
 planned), "walls": [{"cell", "bid", "meta", "t"}] (at most WALLS_MAX), "flaws": [{"by", "t"}] (designs a designer
 spoiled - the Mind's-Eye Lathe appends them), "need": {res: the bottleneck's memory}, "need_t", "plan" (the panel's
@@ -157,7 +158,13 @@ def _g(hive):
     for k in ("queue", "up", "walls", "flaws"):
         if not isinstance(g.get(k), list):
             g[k] = []
-    g["queue"] = [e for e in g["queue"] if isinstance(e, dict) and e.get("slot")][:QUEUE_MAX]
+    g["queue"] = [e for e in g["queue"] if isinstance(e, dict) and isinstance(e.get("slot"), str)][:QUEUE_MAX]
+    for e in g["queue"]:
+        e["gr"] = _clamp(_fin(e.get("gr"), 0.0))
+        e["w_s"] = max(0.0, _fin(e.get("w_s"), 0.0))
+        for k in ("t", "paid_t", "t0", "gr_t"):
+            if e.get(k) is not None and _time(e.get(k)) is None:
+                e[k] = None
     g["up"] = [e for e in g["up"] if isinstance(e, dict) and e.get("dev")][:1]
     g["walls"] = [w for w in g["walls"] if isinstance(w, dict) and _cell(w.get("cell")) is not None][-WALLS_MAX:]
     if not isinstance(g.get("need"), dict):
@@ -546,7 +553,7 @@ def _devices_step(ctx, devs=None):
             w = w if type(w) is float and 0.0 <= w <= 1.0 else _clamp(_fin(w, 0.0))
             if w + r * (now - lt) / GAME_HOUR < 1.0 - EPS:
                 if now > lt:
-                    dev["wear"] = round(w + r * (now - lt) / GAME_HOUR, 6)
+                    dev["wear"] = round(w + r * (now - lt) / GAME_HOUR, 9)
                 dev["gt"] = now
                 continue
             if ECO.row(dev.get("kind")) is None:
@@ -633,7 +640,7 @@ def _accrue(ctx, dev, a, b):
     if b <= a or dev.get("broken") or dev.get("fault"):
         return
     w = _clamp(_fin(dev.get("wear"), 0.0) + _rate(ctx, dev) * (b - a) / GAME_HOUR)
-    dev["wear"] = round(w, 6)
+    dev["wear"] = round(w, 9)
 
 
 def _apply(ctx, dev, what, t):
@@ -1211,8 +1218,7 @@ def _queue_step(ctx):
     for e in list(g["queue"]):
         al = _alcove(pm, e["slot"])
         if pm is not None and al is None:
-            if any(isinstance(x, dict) and x.get("slot") == e["slot"] for x in hive.get("grown") or ()):
-                g["queue"].remove(e)                # (grown already, some other way)
+            g["queue"].remove(e)                    # (grown already, some other way - or no such slot: a junk entry)
             continue
         if not e.get("paid"):
             design = _whole(hive, "designs") >= 1
@@ -1235,15 +1241,16 @@ def _queue_step(ctx):
                 continue
             grow_start(H, hive, None, ctx["wr"], slot=e["slot"], when=max(due, ctx["t0"]))
         if ctx["wr"] is not None:
-            since = max(_fin(e.get("gr_t"), _fin(e["t0"])), ctx["t0"])
-            e["gr"] = round(_fin(e.get("gr"), 0.0) + max(0.0, now - since) / (GROW_DAYS * GAME_DAY), 6)
+            since = max(_fin(e.get("gr_t"), _fin(e["t0"])), _fin(e["t0"]), ctx["t0"])
+            e["w_s"] = round(max(0.0, _fin(e.get("w_s"), 0.0)) + max(0.0, now - since), 3)
             e["gr_t"] = round(now, 3)
+        e["gr"] = round(min(1.0, _fin(e.get("w_s"), 0.0) / (GROW_DAYS * GAME_DAY)), 6)
         if hasattr(H, "send_bud"):
             try:
                 H.send_bud(hive, e["slot"], min(1.0, e["gr"]))
             except Exception:
                 errors.report("the Hollow (growth): a bud message", who=hive.get("id"))
-        if e["gr"] >= 1.0 and al is not None:
+        if _fin(e.get("w_s"), 0.0) >= GROW_DAYS * GAME_DAY - EPS and al is not None:
             _grow_now(ctx, e, al, pm)
 
 
@@ -1259,6 +1266,7 @@ def grow_start(H, hive, dev=None, by=None, now=None, slot=None, when=None):
             continue
         e["t0"] = round(t, 3)
         e["gr_t"] = round(t, 3)
+        e["w_s"] = 0.0
         e["by"] = by
         _log(H, hive, "A chitin burl starts to thicken over an alcove of %s, where %s %s grows." % (
             _hname(hive), "a" if _built(hive, e["kind"]) == 0 else "another", _kname(e["kind"])))
@@ -1274,7 +1282,7 @@ def _grow_now(ctx, e, al, pm):
     a, cells = _alcove_world(hive, pm, al)
     if not _clear(H, cells) or not hasattr(H, "grow_device"):
         return False
-    done = _fin(e.get("gr_t"), now) - (e["gr"] - 1.0) * GROW_DAYS * GAME_DAY
+    done = _fin(e.get("gr_t"), now) - (_fin(e.get("w_s"), 0.0) - GROW_DAYS * GAME_DAY)
     dev = H.grow_device(hive, e["slot"], e.get("kind"), by=e.get("by") or ctx["wr"])
     if dev is None:
         if any(isinstance(x, dict) and x.get("slot") == e["slot"] for x in hive.get("grown") or ()):
@@ -1300,7 +1308,7 @@ def _take_flaw(hive, now):
     """The flaw a spent design carries (a designer's spoiled design: eco["growth"]["flaws"], oldest first): {"by": her,
     "d": U(2, 5) game days} - the device built or upgraded from it faults that long after it is (3.3).  None for a sound
     design (none spoiled waiting)."""
-    g = hive["eco"]["growth"]
+    g = _g(hive)
     while g["flaws"]:
         f = g["flaws"].pop(0)
         if isinstance(f, dict) and f.get("by"):
@@ -1321,11 +1329,11 @@ def upgrade(H, hive, dev, by=None, now=None):
     if not _v2(hive) or not isinstance(dev, dict) or dev.get("broken") or int(_fin(dev.get("up"), 0)) >= UP_MAX:
         return False
     t = _fin(now, _now(H))
+    g = _g(hive)
     dev["up"] = int(_fin(dev.get("up"), 0)) + 1
     fl = _take_flaw(hive, t)
     if fl is not None:
         dev["flaw"] = _flaw_at(fl, t)
-    g = _g(hive)
     g["up"] = [u for u in g["up"] if u.get("dev") != dev.get("id")]
     _stat(hive, "upgrades")
     _touch(H, dev)

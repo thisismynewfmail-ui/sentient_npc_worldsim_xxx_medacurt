@@ -1,0 +1,817 @@
+"""Growth, repair and decline of a v2 hive (plan.md WP-16; economy_minds.md 3 with integration N-7, N-17, P-1, G-19, 3.5
+and R6's chore rows; audit A5): the stand-ins (no world, < 5 s) and one small world (~20 s).
+
+  U1  wear: (0.3 + 0.7 x activity) x (1 + 0.5 x (1 - rhythm)) / (12 x 24) a game hour, x2 on a deck failed a game day;
+      closed form - one game day in one beat = 24 beats of 50 s = 1200 beats of 1 s, sliced (every fault, repair, break
+      and regrowth at the same moment, the same materials spent); the slices look at every device at least every 20 s
+  U2  a fault: at wear 1 (the exact moment inside the beat), shown on the tile (st.fault), economy.mult x0.5 (within its
+      0.6..1.4 clamp), a repair chore open; no second fault while one stands
+  U3  repair: unseen (another deck than the player's, or far) with a Wright and the materials, 1 gh after the fault -
+      clot-silk 1 + plates 1 (+ a gem for the glass and coil kinds, + neural silk for the neural), all or nothing; wear
+      back to 0; never in the player's sight (the world's Wright's chore), never without a Wright, waiting while the
+      materials are short and done at once when they come
+  U4  broken: a fault left 2 game days breaks the device (off, st.broken); a woman in it is let go and placed at once -
+      out of the world into a free place of her kind, a failing one to recovery, none free to a pen; in the world with
+      a Keeper's order (prio 3) - never left in a broken machine
+  U5  regrowth: unseen 2 gh after the break, bloom 1 + clot-silk 2; st.gr 0 -> 1 over half a game day; then new (on,
+      wear 0, upgrades and flaw gone, its state fresh, the anchor put back by place_blocks); a v1 hive stays broken
+  U6  the plan: the persistent bottleneck over the remembered needs; live kinds only (a non-live kind's alcove never
+      grows); the cap len(hive["grown"]) 4/6/8; 2 a kind; the queue 2; a design names any growable kind, the hive's own
+      plan only built kinds at x1.5 plates and silk; nothing it cannot hold the materials of (the bloom cap) - a wait
+  U7  the growth queue: paid all at once, the grow chore 4 gh after (unseen), a game day of work while the hive has a
+      Wright, the bud steps (send_bud), manager.grow_device at the end, the hollow_grow effect for a browser near; the
+      queue's shape is what manager.plan_msg's buds read ({slot, gr}); closed form over the beat's length
+  U8  upgrades: a design and a plate, dev["up"] + 1 (2 at most), output x1.1 a step where the row names it; a spoiled
+      design's flaw: the device faults 2-5 game days later and the designer's note counts it
+  U9  walls: a broken hive block remembered (a seal-door's two halves; never a device anchor, never the hive's own
+      edit; 64 at most), mended unseen 2 gh after with a plate through place_blocks, never onto a person
+  U10 decline and dormancy: the decline flags; no units an hour after the crew was seen, or no captives and nothing at
+      work 3 game days -> dormant: every woman let go and freed first (in a device in and out of the world, in a pen),
+      the devices off, the hive dead, the beat does nothing more; a record that never had a crew never falls silent
+  U11 junk: junk records healed (the queue, the walls, NaN clocks and wear); a v1 hive is never touched; NaN and negative
+      beats; the chores' specs for the chore index (WP-23) agree with the effects
+  W1  a growth of a v1 kind into a growth slot in a loaded chunk: the record, its blocks and tile at once, the bud steps
+      to a browser on 0.05 steps, the hollow_grow effect, the slot no longer a bud in the plan message
+  W2  ... into a saved chunk not loaded: the writes queued (hive["edits"]) and made when the chunk loads
+  W3  regrowth in the world: the player breaks a device's anchor; unseen, the hive regrows it - the anchor back as a
+      tracked write with a Wright's cause, the record new, its tile pushed
+  W4  a wall the player broke is remembered and mended unseen with a Wright's cause
+  W5  a device breaking under a woman in the world: let go, a Keeper's order for her (prio 3); dormancy frees the rest
+
+    python tests/test_hollow_growth.py [--unit | --world] [seed] [--keep]
+
+Python is run as PYTHONDONTWRITEBYTECODE=1 python3 -B (never -I); the world goes in a fresh temporary folder (TMPDIR).
+"""
+import copy
+import json
+import math
+import os
+import random
+import shutil
+import sys
+import tempfile
+import time
+import traceback
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+sys.dont_write_bytecode = True
+
+FAILS = []
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what, flush=True)
+    if not ok:
+        FAILS.append(what)
+    return ok
+
+
+import hollowstand as HS                                    # noqa: E402
+from sentient.hollow import growth as G                      # noqa: E402
+from sentient.hollow import economy as ECO                   # noqa: E402
+from sentient.hollow import kindspec as K                    # noqa: E402
+from sentient.hollow import hive_gen2 as G2                  # noqa: E402
+from sentient.hollow import stamp as ST                      # noqa: E402
+from sentient.world import blocks as B                       # noqa: E402
+
+GH, DAY = K.GAME_HOUR, K.GAME_DAY
+FAR = [4000.5, 61.0, 4000.5]                                 # (the stand-in player: far from every hive - unseen)
+_PLAN = {}
+
+
+# ====================================================================== the stand-ins
+def small_plan():
+    """A real small plan (build_hive2, trimmed as the fixture is) - its growth slots carry their specs."""
+    if "p" not in _PLAN:
+        _PLAN["p"] = HS.trim_plan(G2.build_hive2(7, "labor", "small"))
+    return copy.deepcopy(_PLAN["p"])
+
+
+def stand(wrights=2, women=0, kinds=("frame", "berth"), plan=None, seed=1):
+    """A stand-in H and a v2 hive (the fixture plan, or `plan`) with `wrights` Wrights and `women` held out of the
+    world; H.plans holds its plan, H.grow_device / place_blocks / send_bud are the record-only stand-ins below."""
+    H = HS.stand_h()
+    hive = HS.v2_hive(H, plan=plan)
+    H.plans = {hive["id"]: plan if plan is not None else HS.load_plan()}
+    for i in range(wrights):
+        add_unit(H, hive, "wr%d" % i, "wright")
+    ids = HS.fill(H, hive, women, kinds=kinds, seed=seed) if women else []
+    H.writes, H.buds = [], []
+    H.place_blocks = lambda hv, writes, by=None: H.writes.extend([dict(w, by=by) for w in writes]) or \
+        {"now": len(writes), "queued": 0, "stamp": 0}
+    H.send_bud = lambda hv, aid, gr: H.buds.append((aid, round(gr, 4)))
+    H.grow_device = lambda hv, slot, kind=None, by=None: grow_device(H, hv, slot, kind, by)
+    H.broadcast_hives = lambda: None
+    return H, hive, ids
+
+
+def add_unit(H, hive, nid, caste):
+    H.s.npcs.index[nid] = {"id": nid, "alive": True, "hcaste": caste, "ax": "unit"}
+    hive["units"].append(nid)
+
+
+def grow_device(H, hive, slot, kind=None, by=None):
+    """manager.grow_device's record part (its validation, hive["grown"], the plan meta, Devices.make, index_hive): the
+    world suite runs the real one."""
+    if hive.get("gen") != 2 or hive.get("dead"):
+        return None
+    pm = H.plans.get(hive["id"])
+    if any(isinstance(g, dict) and g.get("slot") == slot for g in hive.get("grown") or ()):
+        return None
+    al = next((a for a in pm.get("alcoves") or () if a.get("id") == slot), None)
+    if al is None:
+        return None
+    if al.get("spec") is not None:
+        if kind not in (None, al["spec"]["kind"]):
+            return None
+        spec, kind = al["spec"], al["spec"]["kind"]
+    else:
+        if kind not in (al.get("kinds") or ()):
+            return None
+        spec = G2.grown_spec(al, kind)
+    from sentient.hollow.devices import KINDS
+    if kind not in KINDS or B.HOLLOW_DEVICE.get(kind) is None:
+        return None
+    hive.setdefault("grown", []).append({"slot": slot, "kind": kind, "t": round(H.now(), 1)})
+    pm["alcoves"] = [a for a in pm["alcoves"] if a is not al]
+    pm.setdefault("devices", []).append(spec)
+    to_world, rot = ST.transform(hive, pm)
+    dev = H.devices.make(hive, spec, to_world, rot)
+    hive["devices"][dev["id"]] = dev
+    H.devices.index_hive(hive)
+    H.grown_by = getattr(H, "grown_by", []) + [by]
+    return dev
+
+
+def run(H, hive, secs, step=50.0):
+    t = 0.0
+    while t < secs - 1e-9:
+        d = min(step, secs - t)
+        H.s.clock.t += d
+        t += d
+        G.step(H, hive, d, H.now())
+
+
+def dev_of(hive, kind, i=0, occupied=None):
+    ds = sorted((d for d in hive["devices"].values() if d["kind"] == kind and
+                 (occupied is None or bool(any(d.get("occ") or ())) == occupied)), key=lambda d: d["id"])
+    return ds[i] if len(ds) > i else None
+
+
+def bloom_store(H, hive):
+    """A stand-in Root Bloom's store (bloom 3 more in the cap): the factory's bloom kind is not live yet."""
+    if "gb_bloom" not in K.SPECS:
+        HS.standin_kind("gb_bloom", stores={"bloom": 3.0}, slots=0, holds=False)
+    return HS.device(H, hive, "gb_bloom", deck=2)
+
+
+def events(H):
+    return [e["text"] for e in H.events]
+
+
+# ====================================================================== U1 wear and the closed form
+def u1_wear():
+    H, hive, ids = stand(women=2)
+    G.step(H, hive, 1.0, H.now())                          # (growth starts keeping the hive's time)
+    idle = dev_of(hive, "berth", occupied=False)
+    held = next(d for d in hive["devices"].values() if any(d.get("occ") or ()))
+    idle["wear"], held["wear"] = 0.0, 0.0
+    w0 = {d["id"]: d.get("wear", 0.0) for d in (idle, held)}
+    run(H, hive, GH, 10.0)
+    G.flush(H, hive, H.now())
+    rh = ECO.level(hive, "rhythm")
+    want_idle = 0.3 * (1 + 0.5 * (1 - rh)) / (12 * 24)
+    want_held = 1.0 * (1 + 0.5 * (1 - rh)) / (12 * 24)
+    got_i = idle["wear"] - w0[idle["id"]]
+    got_h = held["wear"] - w0[held["id"]]
+    check(abs(got_i - want_idle) < 1e-5 and abs(got_h - want_held) < 1e-5,
+          "U1 wear a game hour: idle %.6f (want %.6f), held %.6f (want %.6f; rhythm %.2f)" %
+          (got_i, want_idle, got_h, want_held, rh))
+    # a deck failed a game day wears x2
+    d = K.deck_index(idle)
+    hive["eco"]["decline"]["dark_t"][d] = 30.0
+    a = idle["wear"]
+    run(H, hive, GH, 10.0)
+    G.flush(H, hive, H.now())
+    check(abs((idle["wear"] - a) - 2 * want_idle) < 1e-5, "U1 on a deck dark a game day: x2 (%.6f)" % (idle["wear"] - a))
+    hive["eco"]["decline"]["dark_t"][d] = 0.0
+    # the slices: a near beat looks at ceil(N / 20) devices, every device within 20 clock s
+    n = len(hive["devices"])
+    seen = {}
+    for i in range(40):
+        H.s.clock.t += 1.0
+        before = {k: v.get("gt") for k, v in hive["devices"].items()}
+        G.step(H, hive, 1.0, H.now())
+        looked = [k for k, v in hive["devices"].items() if v.get("gt") != before[k]]
+        for k in looked:
+            seen.setdefault(k, []).append(H.now())
+        if i == 5:
+            per = len(looked)
+    gaps = [b - a for ts in seen.values() for a, b in zip(ts, ts[1:])]
+    check(per == int(math.ceil(n / 20.0)) and len(seen) == n and max(gaps) <= 20.0 + 1e-6,
+          "U1 slices: %d of %d devices a 1 s beat, every device looked at, the longest gap %.0f s (<= 20)" %
+          (per, n, max(gaps)))
+
+    # the closed form: one beat of a game day = 24 x 50 s = 1200 x 1 s (sliced)
+    def day(step):
+        H, hive, ids = stand(wrights=1, women=4)
+        devs = sorted(hive["devices"].values(), key=lambda d: d["id"])
+        for i, d in enumerate(devs[:14]):
+            d["wear"] = 0.955 + 0.0035 * i             # (eight faults spread over the day: more than the clot-silk)
+        loom = dev_of(hive, "loom", 2)
+        loom["broken"], loom["broken_t"], loom["on"] = True, H.now(), False
+        G.step(H, hive, 0.5, H.now() + 0.5)
+        H.s.clock.t += 0.5
+        run(H, hive, DAY, step)
+        G.flush(H, hive, H.now())
+        snap = {d["id"]: (d.get("wear", 0.0), bool(d.get("fault")), d.get("fault_t"), d.get("rep_t"),
+                          bool(d.get("broken")), d.get("t")) for d in hive["devices"].values()}
+        st = {r: round(ECO.stock_of(hive, r), 6) for r in ("clotsilk", "plates", "bloom", "gems", "silk")}
+        return snap, st, G.view(hive)["faults"]
+
+    def same(x, y):
+        """Two devices' days alike: the wear within 1e-6, every moment within a millisecond, the flags equal."""
+        if (x[1], x[4]) != (y[1], y[4]) or abs(x[0] - y[0]) > 1e-6:
+            return False
+        return all((p is None) == (q is None) and (p is None or abs(p - q) < 1e-3) for p, q in zip(x[2:], y[2:])
+                   if not isinstance(p, bool))
+    a, b, c = day(DAY), day(50.0), day(1.0)
+    diff = [k for k in a[0] if not (same(a[0][k], b[0][k]) and same(a[0][k], c[0][k]))]
+    nf = sum(1 for v in a[0].values() if v[3] is not None)
+    waiting = len(a[2])
+    check(not diff and a[1] == b[1] == c[1] and nf >= 4 and waiting >= 2,
+          "U1 closed form: one beat of a game day = 24 x 50 s = 1200 x 1 s - every device's wear, fault, repair and "
+          "regrowth moments alike (%d repaired, %d still waiting for clot-silk, %d differ: %s), the materials left %s" %
+          (nf, waiting, len(diff), [(k, a[0][k], b[0][k], c[0][k]) for k in diff[:2]], a[1]))
+
+
+# ====================================================================== U2-U3 faults and repairs
+def u2_fault():
+    H, hive, ids = stand(wrights=0, women=1, kinds=("frame",))
+    frame = next(d for d in hive["devices"].values() if d["kind"] == "frame" and any(d.get("occ") or ()))
+    m0 = ECO.mult(hive, frame)
+    frame["wear"] = 0.999
+    rate = G._rate({"rhythm": ECO.level(hive, "rhythm"), "dark": set()}, frame)
+    t0 = H.now()
+    run(H, hive, 2 * GH, 50.0)
+    want_t = t0 + 0.001 / rate * GH
+    m1 = ECO.mult(hive, frame)
+    tile = H.devices.state(hive, frame)
+    check(frame.get("fault") and abs(frame["fault_t"] - want_t) < 0.01 and frame["wear"] == 1.0,
+          "U2 the frame faults at wear 1, at the moment it crossed (%.2f, want %.2f)" % (frame.get("fault_t", -1), want_t))
+    check(tile["st"].get("fault") == 1, "U2 shown on the tile: st.fault 1 (%s)" % tile["st"])
+    check(abs(m1 - max(0.6, 0.5 * m0)) < 1e-6, "U2 economy.mult x0.5 within its 0.6..1.4 clamp (%.3f -> %.3f)" % (m0, m1))
+    check((frame.get("ch_t") or {}).get("repair") == frame["fault_t"], "U2 a repair chore open from the fault (%s)" %
+          frame.get("ch_t"))
+    ft = frame["fault_t"]
+    run(H, hive, 2 * GH, 50.0)
+    check(frame["fault_t"] == ft and G.view(hive)["faults"] == [frame["id"]], "U2 no second fault while one stands")
+    return frame
+
+
+def u3_repair():
+    # unseen, a Wright, the materials: 1 gh after the fault; the materials taken all at once
+    H, hive, ids = stand(wrights=1, women=0)
+    loom = dev_of(hive, "loom")
+    loom["wear"] = 1.0 - 1e-9
+    s0 = {r: ECO.stock_of(hive, r) for r in ("clotsilk", "plates", "gems", "silk")}
+    run(H, hive, 10.0, 10.0)
+    ft = loom.get("fault_t")
+    run(H, hive, 2 * GH, 10.0)
+    s1 = {r: ECO.stock_of(hive, r) for r in s0}
+    check(ft is not None and loom.get("rep_t") == round(ft + GH, 3) and not loom.get("fault") and loom["wear"] < 0.01,
+          "U3 repaired unseen 1 gh after the fault (fault %s, repair %s), the wear back to 0 (%.4f)" %
+          (ft, loom.get("rep_t"), loom["wear"]))
+    check(s0["clotsilk"] - s1["clotsilk"] == 1 and s0["plates"] - s1["plates"] == 1 and s0["gems"] == s1["gems"]
+          and s0["silk"] == s1["silk"], "U3 ... clot-silk 1 and a chitin plate 1 taken (%s -> %s)" % (s0, s1))
+    check(G.needs_of("repair", {"kind": "dynamo"}) == {"clotsilk": 1, "plates": 1, "gems": 1} and
+          G.needs_of("repair", {"kind": "memory"}) == {"clotsilk": 1, "plates": 1, "silk": 1} and
+          G.needs_of("repair", {"kind": "vigil"}) == {"clotsilk": 1, "plates": 1, "gems": 1, "silk": 1} and
+          G.needs_of("regrow") == {"bloom": 1, "clotsilk": 2} and G.needs_of("wall") == {"plates": 1} and
+          G.needs_of("apply") == {"designs": 1, "plates": 1} and G.needs_of("grow") == {},
+          "U3 the chores' materials (R6): repair + a gem (glass, coil) + neural silk (neural); regrow, wall, apply, grow")
+    dyn = dev_of(hive, "dynamo")
+    if dyn is not None:
+        g0 = ECO.stock_of(hive, "gems")
+        dyn["wear"] = 1.0 - 1e-9
+        run(H, hive, 2 * GH, 50.0)
+        check(not dyn.get("fault") and dyn.get("rep_t") and g0 - ECO.stock_of(hive, "gems") == 1,
+              "U3 the dynamo's repair takes a gem too (%s -> %s)" % (g0, ECO.stock_of(hive, "gems")))
+    # in the player's sight (same deck, near): the hive's own hand waits - the world's Wright's chore
+    H, hive, ids = stand(wrights=1)
+    loom = dev_of(hive, "loom")
+    H.s.player.pos = [loom["a"][0] + 2.5, loom["a"][1] + 0.1, loom["a"][2] + 0.5]
+    loom["wear"] = 1.0 - 1e-9
+    run(H, hive, 3 * GH, 50.0)
+    seen_wait = loom.get("fault") and not loom.get("rep_t")
+    H.s.player.pos = [loom["a"][0] + 2.5, loom["a"][1] + 30.0, loom["a"][2] + 0.5]    # (right above it: another deck)
+    run(H, hive, 100.0, 50.0)
+    check(seen_wait and not loom.get("fault") and loom.get("rep_t") is not None,
+          "U3 never in the player's sight (3 gh near on its deck: still faulted); from another deck right above it, done")
+    # no Wright: never; materials short: waits, done at once when they come (stamped at that beat)
+    H, hive, ids = stand(wrights=0)
+    loom = dev_of(hive, "loom")
+    loom["wear"] = 1.0 - 1e-9
+    run(H, hive, 3 * GH, 50.0)
+    check(loom.get("fault") and not loom.get("rep_t"), "U3 no Wright in the hive: no unseen repair")
+    H, hive, ids = stand(wrights=1)
+    loom = dev_of(hive, "loom")
+    hive["eco"]["stock"]["clotsilk"] = 0.0
+    loom["wear"] = 1.0 - 1e-9
+    p0 = ECO.stock_of(hive, "plates")
+    run(H, hive, 3 * GH, 50.0)
+    p1 = ECO.stock_of(hive, "plates")
+    waited = loom.get("fault") and not loom.get("rep_t") and p1 == p0
+    hive["eco"]["stock"]["clotsilk"] = 3.0
+    t_back = H.now()
+    run(H, hive, 50.0, 50.0)
+    check(waited and not loom.get("fault") and loom.get("rep_t") == round(t_back, 3) and
+          p1 - ECO.stock_of(hive, "plates") == 1,
+          "U3 clot-silk short: the fault waits, nothing taken (plates %s -> %s), mended in the beat the clot-silk came "
+          "(%s, at %s)" % (p0, p1, loom.get("rep_t"), t_back))
+    # the effect called by the chore index (WP-23's chores.do): True only on a fault
+    H, hive, ids = stand()
+    loom = dev_of(hive, "loom")
+    ok0 = G.repair(H, hive, loom, "wr0")
+    loom["fault"], loom["fault_t"] = True, H.now()
+    ok1 = G.repair(H, hive, loom, "wr0")
+    check(not ok0 and ok1 and not loom["fault"] and loom["wear"] == 0.0, "U3 repair(): False with no fault, True on one")
+
+
+# ====================================================================== U4-U5 broken, regrowth
+def u4_broken():
+    H, hive, ids = stand(wrights=0, women=3, kinds=("frame",))
+    frames = sorted((d for d in hive["devices"].values() if d["kind"] == "frame"), key=lambda d: d["id"])
+    a = next(d for d in frames if any(d.get("occ") or ()))
+    nid = next(o for o in a["occ"] if o)
+    a["wear"] = 1.0 - 1e-9
+    run(H, hive, 50.0, 50.0)
+    ft = a["fault_t"]
+    run(H, hive, 2 * DAY + 100.0, 300.0)
+    tile = H.devices.state(hive, a)
+    where = (H.s.npcs.index[nid].get("taken") or {}).get("dev")
+    check(a.get("broken") and abs(a["broken_t"] - (ft + 2 * DAY)) < 1e-3 and a.get("on") is False and
+          tile["st"].get("broken") == 1, "U4 a fault left two game days breaks it (fault %.1f, broken %.1f), off, st.broken" %
+          (ft, a.get("broken_t", -1)))
+    check(not any(a.get("occ") or ()) and where not in (None, a["id"]) and
+          hive["devices"][where]["kind"] == "frame", "U4 its woman let go and placed at once in another frame (%s)" % where)
+    # a failing woman goes to recovery; none free -> a pen
+    H, hive, ids = stand(wrights=0, women=1, kinds=("frame",))
+    a = next(d for d in hive["devices"].values() if d["kind"] == "frame" and any(d.get("occ") or ()))
+    nid = next(o for o in a["occ"] if o)
+    H.s.npcs.index[nid]["failing"] = True
+    a["fault"], a["fault_t"] = True, H.now() - 2 * DAY + 10.0
+    run(H, hive, 50.0, 50.0)
+    where = (H.s.npcs.index[nid].get("taken") or {}).get("dev")
+    check(a.get("broken") and where and hive["devices"][where]["kind"] in K.mend_kinds(2),
+          "U4 a failing woman to recovery (%s)" % (hive["devices"].get(where) or {}).get("kind"))
+    H, hive, ids = stand(wrights=0, women=1, kinds=("frame",))
+    a = next(d for d in hive["devices"].values() if d["kind"] == "frame" and any(d.get("occ") or ()))
+    nid = next(o for o in a["occ"] if o)
+    for d in hive["devices"].values():
+        if d is not a and d["kind"] in ("frame", "berth"):
+            d["on"] = False
+    a["fault"], a["fault_t"] = True, H.now() - 2 * DAY + 10.0
+    run(H, hive, 50.0, 50.0)
+    pens = [p["id"] for p in hive["pens"] if nid in p["occ"]]
+    check(a.get("broken") and pens and (H.s.npcs.index[nid].get("taken") or {}).get("stage") == "pen",
+          "U4 no place free: a pen (%s)" % pens)
+    # in the world: let go there, a Keeper's order for her (prio 3, why broken)
+    H, hive, ids = stand(wrights=0)
+    a = dev_of(hive, "frame")
+    n = HS.woman(H, "wi", seed=3)
+    HS.hold_in(H, hive, a, n, 0)
+    a["fault"], a["fault_t"] = True, H.now() - 2 * DAY + 10.0
+    run(H, hive, 50.0, 50.0)
+    o = [x for x in hive.get("orders") or () if x.get("id") == "wi"]
+    check(a.get("broken") and not n.d.get("ahold") and o and o[0]["prio"] == 3 and o[0]["why"] == "broken" and
+          o[0]["to"] != a["id"], "U4 a woman in the world: let go there and a Keeper's order for her (%s)" % o)
+
+
+def u5_regrow():
+    H, hive, ids = stand(wrights=1)
+    loom = dev_of(hive, "loom")
+    loom["up"] = 2
+    loom["flaw"] = {"t": H.now() + 9 * DAY, "by": "x"}
+    loom["broken"], loom["broken_t"], loom["on"] = True, H.now(), False
+    b0, c0 = ECO.stock_of(hive, "bloom"), ECO.stock_of(hive, "clotsilk")
+    t0 = H.now()
+    run(H, hive, 2 * GH + 0.25 * DAY, 50.0)
+    mid = (loom.get("st") or {}).get("gr")
+    rg = dict(loom.get("regrow") or {})
+    check(rg.get("t0") == round(t0 + 2 * GH, 3) and abs((mid or 0) - 0.5) < 0.01 and
+          b0 - ECO.stock_of(hive, "bloom") == 1 and c0 - ECO.stock_of(hive, "clotsilk") == 2,
+          "U5 regrowth started unseen 2 gh after the break (%s), bloom 1 + clot-silk 2 taken; st.gr %.3f half way" %
+          (rg.get("t0"), mid or -1))
+    run(H, hive, 0.25 * DAY + 100.0, 50.0)
+    st = loom.get("st") or {}
+    check(not loom.get("broken") and loom.get("on") and loom.get("wear", 1) < 0.01 and loom.get("up") == 0 and
+          "flaw" not in loom and "gr" not in st and loom.get("t") == round(t0 + 2 * GH + 0.5 * DAY, 3),
+          "U5 new at %.1f (want %.1f): on, wear %.4f, up %s, flaw gone, its state fresh (%s)" %
+          (loom.get("t", -1), t0 + 2 * GH + 0.5 * DAY, loom.get("wear", -1), loom.get("up"), sorted(st)))
+    anchors = [w for w in H.writes if w["cell"] == loom["a"] and w["bid"] == B.HOLLOW_DEVICE["loom"]]
+    check(anchors and anchors[-1]["tile"] is None and anchors[-1]["by"] == "wr0",
+          "U5 its anchor put back through place_blocks, a Wright's cause (%s)" % anchors[-1:])
+    # a v1 hive keeps broken forever
+    H1 = HS.stand_h()
+    h1 = HS.v1_hive(H1)
+    d1 = HS.device(H1, h1, "loom")
+    d1["broken"] = True
+    snap = json.dumps(h1, sort_keys=True)
+    for i in range(30):
+        H1.s.clock.t += 600.0
+        G.step(H1, h1, 600.0, H1.now())
+    check(json.dumps(h1, sort_keys=True) == snap, "U5 a v1 hive: step touches nothing (broken forever)")
+
+
+# ====================================================================== U6-U7 the plan and the growth queue
+def u6_plan():
+    plan = small_plan()
+    H, hive, ids = stand(plan=plan, women=4)
+    g = G._g(hive)
+    hive["eco"]["stock"].update({"bloom": 3.0, "plates": 30.0, "silk": 10.0, "gems": 5.0})
+    g["need"] = {"gems": 0.9, "lumen": 0.8, "plates": 0.7, "silk": 0.7, "geodes": 0.2}
+    e = G.plan(H, hive, H.now())
+    check(e is None and (g.get("plan") or {}).get("what") == "wait" and not g["queue"] and not g["can"],
+          "U6 the bloom cap under three (no Root Bloom): no growth planned - '%s'" % (g.get("plan") or {}).get("text"))
+    bloom_store(H, hive)
+    e = G.plan(H, hive, H.now())
+    al = next((a for a in plan["alcoves"] if a["id"] == (e or {}).get("slot")), None)
+    check(e is not None and al is not None and e["kind"] in ("loom", "frame") and K.live(e["kind"]) and g["can"],
+          "U6 with a Root Bloom's store: the bottleneck's kind queued - %s in %s ('%s')" %
+          ((e or {}).get("kind"), (e or {}).get("slot"), (g.get("plan") or {}).get("text")))
+    check(set(e) >= {"slot", "kind", "t", "paid", "gr"} and e["gr"] == 0.0,
+          "U6 the queue entry carries the slot and gr manager.plan_msg's buds read (%s)" % sorted(e))
+    from sentient.hollow.manager import HollowManager
+    e["gr"] = 0.37
+    prog = HollowManager._growth_progress(hive)
+    e["gr"] = 0.0
+    check(prog.get(e["slot"]) == 0.35, "U6 ... and the plan message reads its progress (%s)" % prog)
+    e2 = G.plan(H, hive, H.now())
+    e3 = G.plan(H, hive, H.now())
+    check(e2 is not None and e3 is None and len(g["queue"]) == 2, "U6 at most two queued (%d)" % len(g["queue"]))
+    # live kinds only: a non-live kind's alcove is never queued (every shell here takes only factory kinds)
+    shells = [a for a in plan["alcoves"] if a.get("spec") is None]
+    check(shells and all(not K.live(k) for a in shells for k in a["kinds"]) and
+          all(q["slot"] not in {a["id"] for a in shells} for q in g["queue"]),
+          "U6 a non-live kind is never grown (%d shells of factory kinds left alone)" % len(shells))
+    # a live alcove kind made non-live is never planned either
+    H, hive, ids = stand(plan=small_plan(), women=4)
+    g = G._g(hive)
+    bloom_store(H, hive)
+    hive["eco"]["stock"].update({"bloom": 3.0, "plates": 30.0, "silk": 10.0, "gems": 5.0})
+    g["need"] = {"gems": 0.9, "lumen": 0.8, "plates": 0.7, "silk": 0.7, "geodes": 0.9}
+    saved = {k: K.SPECS[k] for k in ("frame", "loom", "cocoon")}
+    try:
+        for k in saved:
+            K.SPECS[k] = dict(saved[k], live=False)
+        e = G.plan(H, hive, H.now())
+    finally:
+        K.SPECS.update(saved)
+    check(e is None and not g["queue"], "U6 the same alcoves with their kinds not live: nothing planned")
+    # the cap: len(hive["grown"]), 4 in a small hive; CAP_GROW 2 a kind
+    H, hive, ids = stand(plan=small_plan(), women=4)
+    g = G._g(hive)
+    bloom_store(H, hive)
+    hive["eco"]["stock"].update({"bloom": 3.0, "plates": 30.0, "silk": 10.0, "gems": 5.0})
+    g["need"] = {"gems": 0.9, "lumen": 0.8, "plates": 0.7, "silk": 0.7}
+    hive["grown"] = [{"slot": "x%d" % i, "kind": "berth", "t": 0} for i in range(4)]
+    e = G.plan(H, hive, H.now())
+    check(e is None and G.CAP["small"] == 4 and (G.CAP["medium"], G.CAP["large"]) == (6, 8),
+          "U6 the cap: 4 grown in a small hive - nothing more (4/6/8)")
+    hive["grown"] = [{"slot": "y%d" % i, "kind": "loom", "t": 0} for i in range(2)]
+    e = G.plan(H, hive, H.now())
+    check(e is not None and e["kind"] != "loom", "U6 two looms grown already: the next is no loom (%s)" % (e or {}).get("kind"))
+    # without a design: only kinds built, x1.5 plates and silk; with one: the design's cost and any growable kind
+    c_own, c_des = G._cost(hive, False), G._cost(hive, True)
+    check(c_own == {"bloom": 3, "plates": 9, "silk": 3, "core": 1} and
+          c_des == {"bloom": 3, "plates": 6, "silk": 2, "core": 1, "designs": 1},
+          "U6 the costs: the hive's own plan %s, with a design %s" % (c_own, c_des))
+    # under the bottleneck's threshold: nothing
+    H, hive, ids = stand(plan=small_plan(), women=4)
+    g = G._g(hive)
+    bloom_store(H, hive)
+    g["need"] = {"gems": 0.1, "lumen": 0.1, "plates": 0.1, "silk": 0.1}
+    check(G.plan(H, hive, H.now()) is None, "U6 needs under the threshold (%.2f): no growth" % G.BOTTLENECK)
+
+
+def u7_queue():
+    plan = small_plan()
+    H, hive, ids = stand(plan=plan, women=4)
+    g = G._g(hive)
+    bloom_store(H, hive)
+    hive["eco"]["stock"].update({"bloom": 3.0, "plates": 30.0, "silk": 10.0, "gems": 5.0, "designs": 0.0})
+    g["need"] = {"gems": 0.9, "lumen": 0.8, "plates": 0.7, "silk": 0.7}
+    e = G.plan(H, hive, H.now())
+    slot, kind = e["slot"], e["kind"]
+    s0 = {r: ECO.stock_of(hive, r) for r in ("bloom", "plates", "silk", "gems")}
+    t0 = H.now()
+    run(H, hive, 50.0, 50.0)
+    s1 = {r: ECO.stock_of(hive, r) for r in s0}
+    check(e["paid"] and {r: s0[r] - s1[r] for r in s0} == {"bloom": 3, "plates": 9, "silk": 3, "gems": 1},
+          "U7 paid all at once (the hive's own plan): %s" % {r: s0[r] - s1[r] for r in s0})
+    run(H, hive, 4 * GH, 50.0)
+    check(e.get("t0") is not None and abs(e["t0"] - (e["paid_t"] + 4 * GH)) < 1e-6 and e.get("by") == "wr0",
+          "U7 the grow chore 4 gh after the payment, the hive's Wright (%s at %s, paid %s)" %
+          (e.get("by"), e.get("t0"), e.get("paid_t")))
+    n_dev = len(hive["devices"])
+    run(H, hive, DAY + 100.0, 50.0)
+    grown = [x for x in hive.get("grown") or () if x.get("slot") == slot]
+    newdev = hive["devices"].get("%s:%s" % (hive["id"], slot))
+    steps = sorted({round(math.floor(gr / 0.05 + 1e-9) * 0.05, 2) for a, gr in H.buds if a == slot})
+    check(grown and newdev is not None and newdev["kind"] == kind and len(hive["devices"]) == n_dev + 1 and
+          all(q["slot"] != slot for q in g["queue"]),
+          "U7 a game day of work later: grown (%s, %s) - the record made, the entry gone" % (slot, kind))
+    check(steps == [round(k * 0.05, 2) for k in range(21)], "U7 the bud steps reach send_bud: %d of 21 (%s .. %s)" %
+          (len(steps), steps[:2], steps[-2:]))
+    check(newdev is not None and abs(newdev["t"] - (e["t0"] + DAY)) < 1e-3 and newdev.get("gt") == H.now(),
+          "U7 the device from the moment it was done (%.1f, want %.1f), worn from then" %
+          ((newdev or {}).get("t", -1), e["t0"] + DAY))
+    # the effect for a browser near: the player within 128 m of the alcove (on another deck: the growth unseen)
+    plan = small_plan()
+    H, hive, ids = stand(plan=plan, women=4)
+    g = G._g(hive)
+    bloom_store(H, hive)
+    hive["eco"]["stock"].update({"bloom": 3.0, "plates": 30.0, "silk": 10.0, "gems": 5.0})
+    al = next(a for a in plan["alcoves"] if (a.get("spec") or {}).get("kind") == "frame")
+    to_world, rot = ST.transform(hive, plan)
+    wa = list(to_world(*al["a"]))
+    H.s.player.pos = [wa[0] + 3.5, wa[1] + 20.0, wa[2] + 0.5]
+    g["queue"].append({"slot": al["id"], "kind": "frame", "t": H.now(), "paid": False, "paid_t": None, "t0": None,
+                       "gr": 0.0, "gr_t": None, "by": None, "design": False, "flaw": None})
+    H.s.app.sent.clear()
+    run(H, hive, 4 * GH + DAY + 100.0, 50.0)
+    fx = [m for m in H.s.app.sent if m.get("t") == "fx" and m.get("kind") == "hollow_grow"]
+    check(fx and fx[0]["k"] == "frame" and fx[0]["pos"] == [wa[0] + 0.5, wa[1] + 0.5, wa[2] + 0.5] and
+          fx[0]["regrow"] is False, "U7 the hollow_grow effect for a browser near (%s)" % fx[:1])
+    words = " ".join(events(H)).lower()
+    check("burl" in words and "husk" in words and "caul" not in words, "U7 the bud is a chitin burl and a husk that "
+          "cracks open in the hive's log (audit A5)")
+    # nobody walled in: someone standing in the slot - the growth waits, done when it is clear
+    plan = small_plan()
+    H, hive, ids = stand(plan=plan, women=4)
+    g = G._g(hive)
+    bloom_store(H, hive)
+    hive["eco"]["stock"].update({"bloom": 3.0, "plates": 30.0, "silk": 10.0, "gems": 5.0})
+    al = next(a for a in plan["alcoves"] if (a.get("spec") or {}).get("kind") == "loom")
+    to_world, rot = ST.transform(hive, plan)
+    wa = list(to_world(*al["a"]))
+    n = HS.woman(H, "stand_in", seed=5)
+    n.pos = [wa[0] + 0.5, wa[1] + 0.05, wa[2] + 0.5]
+    H.s.npcs.active["stand_in"] = n
+    g["queue"].append({"slot": al["id"], "kind": "loom", "t": H.now(), "paid": False, "paid_t": None, "t0": None,
+                       "gr": 0.0, "gr_t": None, "by": None, "design": False, "flaw": None})
+    run(H, hive, 4 * GH + DAY + 100.0, 50.0)
+    blocked = not any(x.get("slot") == al["id"] for x in hive.get("grown") or ())
+    H.s.npcs.active.pop("stand_in", None)
+    run(H, hive, 100.0, 50.0)
+    check(blocked and any(x.get("slot") == al["id"] for x in hive.get("grown") or ()),
+          "U7 someone standing in the slot: the growth waits (done once it is clear)")
+
+    # closed form: the growth's moments the same whatever the beats
+    def grow(step):
+        plan = small_plan()
+        H, hive, ids = stand(plan=plan, women=4)
+        g = G._g(hive)
+        bloom_store(H, hive)
+        hive["eco"]["stock"].update({"bloom": 3.0, "plates": 30.0, "silk": 10.0, "gems": 5.0})
+        al = next(a for a in plan["alcoves"] if (a.get("spec") or {}).get("kind") == "loom")
+        g["queue"].append({"slot": al["id"], "kind": "loom", "t": H.now(), "paid": False, "paid_t": None, "t0": None,
+                           "gr": 0.0, "gr_t": None, "by": None, "design": False, "flaw": None})
+        run(H, hive, 2 * DAY, step)
+        G.flush(H, hive, H.now())
+        d = hive["devices"].get("%s:%s" % (hive["id"], al["id"]))
+        return d and (d["t"], round(d.get("wear", 0), 6))
+    a, b, c = grow(DAY), grow(50.0), grow(2.0)
+    check(a and a == b == c, "U7 closed form: the grown device's making moment and wear - one-day beats %s, 50 s %s, "
+          "2 s %s" % (a, b, c))
+
+
+# ====================================================================== U8 upgrades and flaws
+def u8_upgrade():
+    H, hive, ids = stand(women=4)
+    g = G._g(hive)
+    hive["eco"]["stock"]["designs"] = 2.0
+    loom = dev_of(hive, "loom")
+    g["flaws"].append({"by": "w0", "t": H.now()})
+    g["up"].append({"dev": loom["id"], "kind": "loom", "t": H.now(), "by": None})
+    p0 = ECO.stock_of(hive, "plates")
+    t0 = H.now()
+    run(H, hive, 2 * GH + 50.0, 50.0)
+    fl = loom.get("flaw") or {}
+    check(loom.get("up") == 1 and ECO.stock_of(hive, "designs") == 1.0 and p0 - ECO.stock_of(hive, "plates") == 1 and
+          not g["up"], "U8 an upgrade unseen 2 gh after it was planned: up 1, a design and a plate taken")
+    check(fl.get("by") == "w0" and 2 * DAY <= fl["t"] - (t0 + 2 * GH) <= 5 * DAY + 1,
+          "U8 the spoiled design's flaw on the device: due %.2f game days on" % ((fl.get("t", 0) - t0 - 2 * GH) / DAY))
+    # the flaw surfaces as a fault at its time; her note counts it (the Cantor's history, 5.11)
+    for d in hive["devices"].values():
+        if d is not loom:
+            d["wear"] = 0.0
+    run(H, hive, fl["t"] - H.now() + 20.0, 600.0)
+    check(loom.get("fault") and loom.get("fault_t") == round(fl["t"], 3) and "flaw" not in loom and
+          (hive["notes"].get("w0") or {}).get("flaw") == 1,
+          "U8 the flaw surfaced as a fault at its time (%s, due %s), her note counts it (%s)" %
+          (loom.get("fault_t"), fl.get("t"), hive["notes"].get("w0")))
+    # the effect: 2 at most; output x1.1 a step where the row names the upgrade (economy.mult)
+    H, hive, ids = stand()
+    loom = dev_of(hive, "loom")
+    r = [G.upgrade(H, hive, loom, "wr0") for _ in range(3)]
+    check(r == [True, True, False] and loom["up"] == 2, "U8 upgrade(): twice, not a third time (%s)" % r)
+    sp = dict(ECO.row("loom"))
+    sp["mult"] = ("upgrade",)
+    loom["fault"] = False
+    m = ECO.mult(hive, loom, sp)
+    check(abs(m - 1.2) < 1e-9, "U8 two upgrades: x1.2 in economy.mult where the row names the upgrade (%.3f)" % m)
+    # the plan upgrades the bottleneck's busiest device when its kind cannot grow
+    H, hive, ids = stand(women=4)
+    g = G._g(hive)
+    hive["eco"]["stock"]["designs"] = 1.0
+    g["need"] = {"plates": 0.9, "silk": 0.9, "lumen": 0.9}
+    H.plans[hive["id"]] = dict(H.plans[hive["id"]], alcoves=[])
+    u = G.plan(H, hive, H.now())
+    check(u is not None and "dev" in u and hive["devices"][u["dev"]]["kind"] == "loom" and (g.get("plan") or {}).get(
+        "what") == "upgrade", "U8 no alcove for the bottleneck's kind, a design waiting: its busiest device is upgraded "
+          "(%s)" % (u or {}).get("dev"))
+
+
+# ====================================================================== U9 walls
+def u9_walls():
+    H, hive, ids = stand(wrights=1)
+    bone, door = B.bid("hollow_bone"), B.bid("hollow_door")
+    x, y, z = hive["x"] + 5, hive["y"] - 14, hive["z"] + 5
+    r1 = G.on_block_broken(H, x, y, z, bone, 0, None, ("player", "p"), hive=hive)
+    r2 = G.on_block_broken(H, x + 1, y, z, B.HOLLOW_DEVICE["frame"], 0, None, ("player", "p"), hive=hive)
+    r3 = G.on_block_broken(H, x + 2, y + 1, z, door, 16 | 2, None, ("player", "p"), hive=hive)
+    r4 = G.on_block_broken(H, x + 3, y, z, bone, 0, None, ("hollow", "x"), hive=hive)
+    r5 = G.on_block_broken(H, x + 4, y, z, B.bid("stone"), 0, None, ("player", "p"), hive=hive)
+    walls = hive["eco"]["growth"]["walls"]
+    cells = sorted(tuple(w["cell"]) for w in walls)
+    check(r1 and not r2 and r3 and not r4 and not r5 and cells == sorted([(x, y, z), (x + 2, y + 1, z), (x + 2, y, z)]) and
+          {(w["cell"][1], w["meta"]) for w in walls if w["bid"] == door} == {(y + 1, 18), (y, 2)},
+          "U9 remembered: a bone wall, both halves of a seal-door; never a device anchor, the hive's own edit, stone")
+    p0 = ECO.stock_of(hive, "plates")
+    run(H, hive, 2 * GH - 60.0, 50.0)
+    early = len(H.writes)
+    run(H, hive, 120.0, 50.0)
+    put = sorted(tuple(w["cell"]) for w in H.writes)
+    check(early == 0 and put == cells and p0 - ECO.stock_of(hive, "plates") == 3 and not walls and
+          all(w["by"] == "wr0" for w in H.writes), "U9 mended unseen 2 gh after: through place_blocks, a plate each, a "
+          "Wright's cause (%d writes)" % len(H.writes))
+    # never onto a person; at most 64 remembered
+    H, hive, ids = stand(wrights=1)
+    G.on_block_broken(H, x, y, z, bone, 0, None, ("player", "p"), hive=hive)
+    H.s.player.pos = [x + 0.5, y + 0.05, z + 0.5]
+    H.s.player.pos[0] += 200.0                         # (far, so unseen ...)
+    n = HS.woman(H, "inwall", seed=2)
+    n.pos = [x + 0.5, y + 0.05, z + 0.5]                # (... but someone stands in the cell)
+    H.s.npcs.active["inwall"] = n
+    run(H, hive, 3 * GH, 50.0)
+    waited = not H.writes
+    H.s.npcs.active.pop("inwall", None)
+    run(H, hive, 60.0, 60.0)
+    check(waited and len(H.writes) == 1, "U9 someone in the cell: it waits; mended once the cell is clear")
+    for i in range(80):
+        G.on_block_broken(H, x + i, y + 5, z, bone, 0, None, ("player", "p"), hive=hive)
+    walls = hive["eco"]["growth"]["walls"]
+    check(len(walls) == 64 and walls[-1]["cell"][0] == x + 79, "U9 at most 64 remembered, the oldest forgotten (%d)" %
+          len(walls))
+    H2, h2, _ = stand(wrights=1)
+    G.on_block_broken(H2, x, y, z, bone, 0, None, ("player", "p"), hive=h2)
+    h2["eco"]["stock"]["plates"] = 0.0
+    run(H2, h2, 3 * GH, 50.0)
+    check(not H2.writes and len(h2["eco"]["growth"]["walls"]) == 1, "U9 no plate: the wall waits")
+    check(G.wall(H2, h2, None, "wr0") and len(H2.writes) == 1, "U9 wall(): the chore's effect puts the oldest back")
+
+
+# ====================================================================== U10 decline and dormancy
+def u10_decline():
+    H, hive, ids = stand(wrights=1, women=6, kinds=("frame", "berth"))
+    penned = HS.woman(H, "penned", seed=7)
+    H.mark_taken(H.s.npcs.records["penned"], hive, "a1", how="raid", stage="pen")
+    H.pen_put_record(hive, H.pen_for(hive), "penned")
+    inw = HS.woman(H, "inworld", seed=8)
+    HS.hold_in(H, hive, dev_of(hive, "berth", occupied=False), inw, 0)
+    run(H, hive, 100.0, 50.0)
+    dec = hive["eco"]["decline"]
+    check(dec.get("crew") and not dec.get("dormant") and dec.get("leaderless"),
+          "U10 the crew seen; a Wright and no Cantor or Keeper: leaderless %s" % dec.get("leaderless"))
+    H.s.npcs.index["wr0"]["alive"] = False
+    run(H, hive, GH - 100.0, 50.0)
+    still = not hive.get("dead")
+    run(H, hive, 150.0, 50.0)
+    women = ids + ["penned", "inworld"]
+    held = [n for n in women if H.s.npcs.index[n].get("taken")]
+    in_dev = [d["id"] for d in hive["devices"].values() if any(d.get("occ") or ())]
+    in_pen = [p["id"] for p in hive["pens"] if p.get("occ")]
+    freed = [n for n in women if ((H.s.npcs.records.get(n) or {}).get("was_taken") or
+                                  (inw.d.get("was_taken") if n == "inworld" else None) or {}).get("why") == "dormant"]
+    check(still and hive.get("dead") and dec.get("dormant") and dec.get("why") == "no units",
+          "U10 no units: an hour after the crew is gone the hive falls silent (%s)" % dec.get("why"))
+    check(not held and not in_dev and not in_pen and len(freed) == len(women) and not inw.d.get("ahold"),
+          "U10 ... every woman let go and freed first - in devices in and out of the world, in a pen (%d of %d freed; "
+          "held %s, devices %s, pens %s)" % (len(freed), len(women), held, in_dev, in_pen))
+    check(not any(d.get("on") for d in hive["devices"].values()) and not hive["captives"],
+          "U10 ... its devices off, no captive left")
+    snap = json.dumps(hive, sort_keys=True)
+    run(H, hive, 2 * DAY, 600.0)
+    check(json.dumps(hive, sort_keys=True) == snap, "U10 a dormant hive: the beat does nothing more")
+    # no captives and nothing at work for 3 game days
+    H, hive, ids = stand(wrights=1)
+    run(H, hive, 3 * DAY - 60.0, 600.0)
+    alive = not hive.get("dead")
+    run(H, hive, 120.0, 60.0)
+    check(alive and hive.get("dead") and hive["eco"]["decline"]["why"] == "no captives and nothing at work",
+          "U10 no captives and nothing at work 3 game days: dormant (%s)" % hive["eco"]["decline"].get("why"))
+    # a record that never had a crew (a stand-in) never falls silent; captives under 10 % 3 days: hungry
+    H, hive, ids = stand(wrights=0, women=1)
+    run(H, hive, 4 * DAY, 600.0)
+    check(not hive.get("dead") and hive["eco"]["decline"]["hungry"],
+          "U10 never a crew: never silent; one captive in %d places 3 days: the takings speed up (hungry)" %
+          H.capacity_of(hive))
+
+
+# ====================================================================== U11 junk, v1, the chores' specs
+def u11_junk():
+    H, hive, ids = stand(wrights=1)
+    g = hive["eco"]["growth"]
+    g.update({"queue": [None, {"x": 1}, {"slot": "grow:none", "gr": float("nan")}, "junk"], "walls": [None, {"cell": "x"}],
+              "up": ["x"], "flaws": None, "need": [], "wear_t": float("nan"), "plan_t": "x", "need_t": float("inf")})
+    loom = dev_of(hive, "loom")
+    loom["wear"], loom["gt"] = float("nan"), "junk"
+    err0 = len(H.events)
+    try:
+        run(H, hive, 200.0, 50.0)
+        G.step(H, hive, float("nan"), H.now())
+        G.step(H, hive, -5.0, H.now())
+        G.step(H, hive, 1e9, H.now() + 1.0)
+        ok = True
+    except Exception:
+        traceback.print_exc()
+        ok = False
+    check(ok and g["queue"] == [] and g["walls"] == [] and isinstance(g["need"], dict) and 0.0 <= loom["wear"] <= 1.0,
+          "U11 junk healed: the queue %s, the walls %s, NaN wear %.4f, junk clocks" % (g["queue"], g["walls"], loom["wear"]))
+    # a v1 hive: nothing; view {} for it
+    H1 = HS.stand_h()
+    h1 = HS.v1_hive(H1)
+    HS.device(H1, h1, "frame")
+    snap = json.dumps(h1, sort_keys=True)
+    G.step(H1, h1, 600.0, H1.now() + 600.0)
+    G.flush(H1, h1)
+    check(json.dumps(h1, sort_keys=True) == snap and G.view(h1) == {} and
+          not G.on_block_broken(H1, 0, 50, 0, B.bid("hollow_bone"), 0, None, ("player", "p"), hive=h1),
+          "U11 a v1 hive: step, flush and on_block_broken change nothing; view {}")
+    # the ChoreSpecs for the chore index (WP-23): each fn is this module's effect, its needs are needs_of's
+    ok = all(callable(getattr(G, c["fn"], None)) and c["needs"] == G.needs_of(job) and c["unseen_h"] == G.UNSEEN_H[job]
+             and c["caste"] == ("wright",) for job, c in G.CHORES.items())
+    check(ok and set(G.CHORES) == {"repair", "regrow", "grow", "wall", "apply"} and
+          G.CHORES["repair"]["when"] == [["dev.fault", "==", True]] and G.CHORES["regrow"]["when"] == [["dev.broken", "==", True]],
+          "U11 the chores' specs (R6, G-19): repair, regrow, grow, wall, apply - their effects and materials")
+    for c in G.CHORES.values():
+        if c["when"]:
+            K.compile_rule(c["when"])
+    check(True, "U11 the chores' when clauses compile in the registry's DSL")
+
+
+UNIT = (("U1 wear", u1_wear), ("U2 fault", u2_fault), ("U3 repair", u3_repair), ("U4 broken", u4_broken),
+        ("U5 regrowth", u5_regrow), ("U6 the plan", u6_plan), ("U7 the growth queue", u7_queue),
+        ("U8 upgrades", u8_upgrade), ("U9 walls", u9_walls), ("U10 decline", u10_decline), ("U11 junk", u11_junk))
+
+
+def unit():
+    t0 = time.time()
+    for name, fn in UNIT:
+        print("-- " + name, flush=True)
+        try:
+            fn()
+        except Exception:
+            traceback.print_exc()
+            check(False, "%s: the checks ran to the end" % name)
+    dt = time.time() - t0
+    check(dt < 5.0, "the stand-in sections in %.2f s (< 5 s)" % dt)
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    seed = int(args[0]) if args else 4242
+    t0 = time.time()
+    if "--world" not in sys.argv:
+        unit()
+    if "--unit" not in sys.argv:
+        world(seed, keep="--keep" in sys.argv)
+    print("%s in %.0fs" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
+    for f in FAILS:
+        print("  FAILED: " + f)
+    return 1 if FAILS else 0
+
+
+def world(seed, keep=False):
+    """The world sections (W1-W5) - see the module's docstring."""
+    print("-- the world sections come next", flush=True)
+
+
+if __name__ == "__main__":                 # (required: the world's process pools import this file again)
+    import multiprocessing
+    multiprocessing.freeze_support()
+    sys.exit(main())
