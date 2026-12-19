@@ -6,6 +6,19 @@
 // dissonance (hollow_chord), an alien's screech (hollow_screech), a geode cracking off (hollow_crack), a crown's pulse
 // (hollow_pulse) and a harrow-ship touching down (hollow_land).
 //
+// The factory's effects (CLIENT 8.1-8.4; integration 3.5): the generic ones drawn here - a line vented (hollow_vent: a
+// puff of vapour coloured by what it carried, dry), a machine jammed (hollow_jam: a grinding stop, a puff of dust), a
+// device grown out of its husk (hollow_grow: the chitin husk cracking and falling away - audit A5: never a caul), a
+// governor overloaded (hollow_overload: sparks and smoke, no flash), a flask or vial taken (hollow_flask: a glint of
+// glass) - and the sound of every one of them, the device-bound ones too (a kind's onFx draws those: the arc, the peal,
+// the haze, the startle bell, the bobbin, the heart, the lung's strike, the scream, the sighting, the missing vial), a
+// capsule's rush and the stations' irises (hollow_capsule: the conduits draw the trip), a noisy hold's rising whine at
+// the device (hollow_hold_noise). On a deck the camera cannot see (the hub's hides) nothing is drawn and it is heard 9 dB
+// quieter a deck boundary. And the factory's two landmarks, heard on every deck of the nearest v2 hive within 220 m,
+// independent of the devices' nearest three: the Heart's beat (one beat a beat of its tile's bpm; silent when it stops:
+// its absence is the alarm) and the Lung's breath (one persistent graph following its phase; silent while it is held),
+// each halved a deck boundary.
+//
 // Light rule (display.js's): nothing strobes. Flashes rise and fall once, eased, over at least 0.45 s; pulses are at
 // most 2 Hz and +/-22 %; no brightness is ever picked at random per frame.
 //
@@ -15,6 +28,7 @@
 import * as THREE from 'three';
 import { clamp } from '../util.js';
 import { T, topHeight } from '../shapes.js';
+import { landmarkGain, deckGain } from '../audio.js';
 
 export const TAU = Math.PI * 2;
 export const GREEN = 0x5dff8a;
@@ -276,7 +290,20 @@ void main() {
 const SPARKS = 360;
 const SOFT = 240;
 const HEAR = { hollow_strip: 40, hollow_shed: 45, hollow_mask: 14, hollow_gem: 36, hollow_beam: 150, hollow_stun: 45, hollow_mark: 18,
-  hollow_chord: 90, hollow_screech: 140, hollow_crack: 45, hollow_pulse: 30, hollow_land: 120 };
+  hollow_chord: 90, hollow_screech: 140, hollow_crack: 45, hollow_pulse: 30, hollow_land: 120,
+  // the factory's (CLIENT 8.2's HEAR column; the overload's bang and a noisy hold's 32 m as CONTROLS has them)
+  hollow_arc: 80, hollow_peal: 120, hollow_haze: 30, hollow_startle: 30, hollow_capsule: 40, hollow_bobbin: 16, hollow_flask: 16, hollow_heart: 200,
+  hollow_strike: 60, hollow_scream: 90, hollow_seen: 20, hollow_missing: 25, hollow_vent: 40, hollow_jam: 40, hollow_grow: 30, hollow_overload: 60,
+  hollow_hold_noise: 32 };
+// a vented line's vapour by what it carried (sap amber, pneuma clear, heat ember, air pale; else a haze): rgb, alpha
+const VENT = { sap: [0.86, 0.62, 0.24, 0.5], pneuma: [0.8, 0.85, 0.9, 0.28], heat: [0.95, 0.5, 0.24, 0.42], air: [0.9, 0.92, 0.94, 0.26] };
+const VENT_HAZE = [0.62, 0.62, 0.68, 0.38];
+// a flask's glint by what it holds (haem, bloom, ichor, serum)
+const FLASK = { haem: 0xb03040, bloom: 0xc8d870, ichor: 0x60e090, serum: 0xf0dc90 };
+// a noisy hold's whine: how long it rises (the hold's seconds: CONTROLS 3.6's governor push 3 s, its housing 1 s)
+const WHINE_S = { ov_push: 3, ov_open: 1 };
+const LM_R = 220;               // the landmarks: heard from the nearest v2 hive within this (CLIENT 8.4)
+const LM_PICK = 0.5;            // ... the nearest Heart and Lung looked for again this often (s)
 // gems by the words in their item key: a colour and the chime's pitch
 const GEMS = [['diamond', 0xe8fbff, 1.26], ['emerald', 0x3dff8a, 0.94], ['sapphire', 0x4a86ff, 0.89], ['ruby', 0xff3355, 0.84],
   ['amethyst', 0xb36bff, 1.12], ['topaz', 0xffc94a, 1.06], ['garnet', 0xd0284a, 0.8], ['citrine', 0xffd84a, 1.02], ['opal', 0xd8f4ff, 1.18],
@@ -286,6 +313,9 @@ function gemLook(k) {
   for (const g of GEMS) if (s.includes(g[0])) return g;
   return ['?', 0xeaf6ff, 1.0];
 }
+// the factory's effects (CLIENT 8.2, integration 3.5): fx.js draws the generic ones and sounds every one
+const FACTORY = new Set(['hollow_arc', 'hollow_peal', 'hollow_haze', 'hollow_startle', 'hollow_capsule', 'hollow_bobbin', 'hollow_flask', 'hollow_heart',
+  'hollow_strike', 'hollow_scream', 'hollow_seen', 'hollow_missing', 'hollow_vent', 'hollow_jam', 'hollow_grow', 'hollow_overload', 'hollow_hold_noise']);
 
 export class HollowFx {
   constructor(game, hub) {
@@ -300,6 +330,8 @@ export class HollowFx {
     this.group.name = 'hollow-fx';
     if (game && game.scene) game.scene.add(this.group);
     this._v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+    // the landmarks (CLIENT 8.4): the nearest Heart and Lung, the beat's phase, the breath's graph and phase
+    this.lm = { heart: null, lung: null, pickT: 0, ph: 0, stopped: 0, breath: null, bph: 0, lv: -1, lk: null };
   }
 
   // the shared pieces, made with the first effect
@@ -395,12 +427,16 @@ export class HollowFx {
     const e = this._ent(m.id);
     const at = this._vec(m.pos, new THREE.Vector3()) || (e && e.pos ? new THREE.Vector3(e.pos[0], e.pos[1], e.pos[2]) : null);
     const d = at ? this._dist(at) : 0;
-    const loud = this._loud(k, d);
-    // far off (or cut away), heard but not drawn
-    if ((at && (d > (k === 'hollow_land' ? 260 : 120) || this._cut(at.y))) && k !== 'hollow_beam') {
+    let loud = this._loud(k, d);
+    // on a deck the camera cannot see (the hub's deck culling): heard 9 dB quieter a deck boundary, not drawn
+    const hid = at && k !== 'hollow_beam' && k !== 'hollow_land' ? this._hidden(at) : 0;
+    if (hid) loud *= deckGain(hid);
+    // far off (or cut away, or on a hidden deck), heard but not drawn
+    if ((at && (d > (k === 'hollow_land' ? 260 : 120) || this._cut(at.y) || hid)) && k !== 'hollow_beam') {
       this._sound(k, m, loud, d);
       return;
     }
+    if (FACTORY.has(k)) { this._factory(k, m, at, loud, snd, au); return; }
     if (k === 'hollow_strip') {
       // a shimmer over her and sparks pulled from her hands, hips and chest toward whoever touched her
       if (!at) return;
@@ -480,12 +516,186 @@ export class HollowFx {
   _sound(k, m, loud, d) {
     const au = this.game.audio;
     if (!au || !au.ctx) return;
+    if (FACTORY.has(k)) { this._factorySound(k, m, loud, au); return; }
     const f = { hollow_strip: 'hollowStrip', hollow_shed: 'hollowShed', hollow_mask: 'hollowMask', hollow_stun: 'hollowStun', hollow_mark: 'hollowMark',
       hollow_crack: 'hollowCrack', hollow_pulse: 'hollowPulse', hollow_land: 'hollowLand' }[k];
     if (k === 'hollow_gem' && au.hollowGem) au.hollowGem(loud, gemLook(m.k)[2]);
     else if (k === 'hollow_chord' && au.hollowChord) au.hollowChord(loud, Number.isFinite(m.n) ? m.n : 3, !!m.broken);
     else if (k === 'hollow_screech' && au.hollowScreech) au.hollowScreech(loud, Math.min(0.5, d / 343));
     else if (f && au[f]) au[f](loud);
+  }
+
+  // ------------------------------------------------------------------------------------- the factory's effects
+  // the deck boundaries between the camera and a point it cannot see (0: it is seen, or no plan says otherwise)
+  _hidden(p) {
+    const h = this.hub;
+    if (!h || typeof h.hides !== 'function') return 0;
+    let hid = false;
+    try { hid = !!h.hides(p.x, p.y, p.z); } catch (err) { hid = false; }
+    if (!hid) return 0;
+    let n = 1;
+    try { n = typeof h.deckSteps === 'function' ? Math.max(1, Math.round(+h.deckSteps(p.x, p.y, p.z) || 1)) : 1; } catch (err) { n = 1; }
+    return Math.min(3, n);
+  }
+  // a device's place by its id (a capsule's stations: from, to) - its middle as the manager knows it, or null
+  _devAt(id, out) {
+    const D = this.hub && this.hub.devices;
+    if (id === null || id === undefined || !D || !D.devs || typeof D.devs.values !== 'function') return null;
+    const key = String(id);
+    for (const dv of D.devs.values()) {
+      if (!dv || dv.id !== key) continue;
+      if (dv.mid && Number.isFinite(dv.mid.x)) return out.copy(dv.mid);
+      if (Array.isArray(dv.pos)) return out.set(dv.pos[0] + 0.5, dv.pos[1] + 0.5, dv.pos[2] + 0.5);
+    }
+    return null;
+  }
+  // a factory effect near enough to be seen: what fx.js draws of it, and its sound
+  _factory(k, m, at, loud, snd, au) {
+    if (k === 'hollow_vent' && at) {
+      // a puff of vapour from the vented line, coloured by what it carried (dry: it rises, spreads and is gone); heat
+      // throws a few embers up with it
+      const c = VENT[m.k] || VENT_HAZE;
+      this._puff(at, 26, c, c[3], 1.0);
+      if (m.k === 'heat') this._sparks(at, 10, 0xff9a48, 0.9, 1.1, [0, 1, 0], 0.7, -0.5, 0.035, 1.2);
+    } else if (k === 'hollow_jam' && at) {
+      // the grinding stop: a puff of bone dust low round the works, sparks off the teeth
+      this._dust(at, 16, 0.35, 0.8, 1.6, [0.44, 0.4, 0.36], true, 0.4, 0.12, 0.7);
+      this._sparks(at, 14, 0xffb868, 2.2, 0.35, [0, 0.6, 0], 1.0, 4, 0.04);
+    } else if (k === 'hollow_grow' && at) {
+      // the husk cracking open and falling away from the grown device: shards of chitin thrown off and tumbling down, a
+      // few crystalline glints, a ring of dust where they land (audit A5: a chitin burl or crystalline husk, never a caul)
+      const c = this._v[0].set(at.x, at.y + 0.5, at.z);
+      this._shards(c, 34, 0.45);
+      this._sparks(c, 12, 0xd8ffe8, 1.2, 0.8, [0, 0.8, 0], 1.0, 2, 0.04);
+      this._dust(at, 10, 0.6, 0.6, 1.8, [0.36, 0.34, 0.32], true, 0.35, 0.15, 0.8);
+    } else if (k === 'hollow_overload' && at) {
+      // the governor gives: sparks bursting off the housing and sputtering after, smoke curling up - no flash
+      this._sparks(at, 44, 0xffe2a8, 3.0, 0.7, null, 1, 5, 0.05);
+      this._sparks(at, 16, 0xc8e4ff, 2.4, 0.5, [0, 1, 0], 1, 4, 0.04);
+      this._add({ kind: 'sputter', at: at.clone(), dur: 1.2, rate: 38, color: 0xffd090 });
+      this._puff(at, 14, [0.2, 0.2, 0.22], 0.5, 0.7);
+    } else if (k === 'hollow_flask' && at) {
+      // a flask or vial lifted away: a glint of glass, drifting up and gone
+      this._sparks(at, 6, FLASK[m.k] || 0xe8f4f0, 0.35, 0.6, [0, 1, 0], 0.5, -0.4, 0.03, 2.5);
+    }
+    if (snd) this._factorySound(k, m, loud, au);
+  }
+  // the sound of a factory effect (once: a kind's onFx draws, never sounds)
+  _factorySound(k, m, loud, au) {
+    if (!au || !au.ctx) return;
+    const call = (fn, ...a) => { if (typeof au[fn] === 'function') au[fn](loud, ...a); };
+    switch (k) {
+      case 'hollow_arc': call('hollowArc'); break;
+      case 'hollow_peal': {
+        // the striker's sequence: a strike every 0.45 s (at most 12)
+        const seq = Array.isArray(m.seq) ? m.seq : [0];
+        let n = 0;
+        for (const tb of seq) { if (n >= 12) break; if (typeof au.hollowPeal === 'function') au.hollowPeal(loud, Number.isFinite(+tb) ? +tb : 0, n * 0.45); n++; }
+        break;
+      }
+      case 'hollow_haze': call('hollowExhale'); break;
+      case 'hollow_startle': call('hollowBell', 0.8); break;
+      case 'hollow_bobbin': call('hollowClink', true); break;
+      case 'hollow_flask': call('hollowGlass'); break;
+      case 'hollow_heart':
+        if (m.what === 'stop') { call('hollowSink'); this.lm.stopped = 1.5; }
+        else if (m.what === 'shock') call('hollowBeat', 1.6);
+        else if (m.what === 'restart') { this.lm.stopped = 0; call('hollowBeat', 1); }
+        break;
+      case 'hollow_strike': call('hollowGasp'); break;
+      case 'hollow_scream': call('hollowShriek'); break;
+      case 'hollow_seen': call('hollowChime', 1.4); break;
+      case 'hollow_missing': call('hollowChime', 0.7); break;
+      case 'hollow_vent': call('hollowHiss', 1.5); break;
+      case 'hollow_jam': call('hollowGrind'); break;
+      case 'hollow_grow': call('hollowCreak'); break;
+      case 'hollow_overload': call('hollowShriek'); call('hollowCrackle'); break;
+      case 'hollow_hold_noise': {
+        const nz = Number.isFinite(+m.noise) ? clamp(+m.noise) : 0.5;
+        if (typeof au.hollowWhine === 'function') au.hollowWhine(loud * (0.4 + 0.6 * nz), WHINE_S[m.a] || 2);
+        break;
+      }
+      case 'hollow_capsule': {
+        // the rush as it leaves its station, the station's iris; the far station's iris as it arrives (dur on)
+        const dur = Number.isFinite(+m.dur) ? clamp(+m.dur, 4, 25) : 8, v = this._v[3];
+        const a = m.from !== null && m.from !== undefined ? this._devAt(m.from, v) : null;
+        if (a) {
+          const la = this._loud(k, this._dist(a)) * deckGain(this._hidden(a));
+          if (typeof au.hollowWhoosh === 'function') au.hollowWhoosh(la, dur);
+          if (typeof au.hollowIris === 'function') au.hollowIris(la);
+        }
+        const b = this._devAt(m.to, v);
+        if (b) {
+          const lb = this._loud(k, this._dist(b)) * deckGain(this._hidden(b));
+          if (typeof au.hollowIris === 'function') au.hollowIris(lb, dur);
+        }
+        break;
+      }
+      default: break;
+    }
+  }
+
+  // ------------------------------------------------------------------------------------- the landmarks (CLIENT 8.4)
+  // The Heart and the Lung of the nearest v2 hive within 220 m, heard on every deck (two graphs at most, beside the
+  // devices' nearest three): the nearest device record of each kind looked for twice a second (the manager keeps a
+  // record of every device it was told of, its visuals built or not); the Heart a beat a beat of its tile's bpm (40..140)
+  // at 0.9 x (1 - d / 90), the Lung's breath following its tile's phase (ph at the push, per seconds a breath) at 0.5 x
+  // (1 - d / 60) - d the distance to the column's axis (the horizontal, and the height beyond 18 m), each halved a deck
+  // boundary between it and the camera. A stopped Heart is silent (its absence is the alarm); a held breath too. lm.ph is
+  // the beat's phase (0 at a beat: a Heart's kind may draw its contraction from it, so the eye and the ear agree).
+  _landmarks(dt, cam) {
+    const L = this.lm, au = this.game.audio;
+    if (!au || !au.ctx || !cam) { this._lmQuiet(); return; }
+    L.pickT -= dt;
+    if (L.pickT <= 0) {
+      L.pickT = LM_PICK;
+      L.heart = null; L.lung = null;
+      const D = this.hub && this.hub.devices;
+      if (D && D.devs && typeof D.devs.values === 'function') {
+        let hd = LM_R, ld = LM_R;
+        const p = cam.position;
+        for (const dv of D.devs.values()) {
+          if (!dv || (dv.kind !== 'inmost' && dv.kind !== 'lung') || !Array.isArray(dv.pos)) continue;
+          const dd = Math.hypot(dv.pos[0] + 0.5 - p.x, dv.pos[1] + 0.5 - p.y, dv.pos[2] + 0.5 - p.z);
+          if (dv.kind === 'inmost' && dd < hd) { hd = dd; L.heart = dv; }
+          else if (dv.kind === 'lung' && dd < ld) { ld = dd; L.lung = dv; }
+        }
+      }
+    }
+    // the Heart
+    const H = L.heart, hs = H && H.st && typeof H.st === 'object' ? H.st : null;
+    L.stopped = L.stopped > 0 ? L.stopped - dt : 0;
+    if (H && hs && !hs.stop && !(L.stopped > 0) && H.pw !== 0) {
+      const bpm = Number.isFinite(+hs.bpm) && +hs.bpm > 0 ? clamp(+hs.bpm, 40, 140) : 60;
+      L.ph += dt * bpm / 60;
+      if (L.ph >= 1) {
+        L.ph -= Math.floor(L.ph);
+        const g = landmarkGain(0.9, this._axisDist(H, cam), 90, this._deckOf(H));
+        if (g > 0.002 && typeof au.hollowBeat === 'function') au.hollowBeat(g, Number.isFinite(+hs.fl) ? 0.7 + 0.6 * clamp(+hs.fl) : 1);
+      }
+    } else L.ph = 0;
+    // the Lung
+    const U = L.lung, us = U && U.st && typeof U.st === 'object' ? U.st : null;
+    const gl = U && us && !us.still && U.pw !== 0 ? landmarkGain(0.5, this._axisDist(U, cam), 60, this._deckOf(U)) : 0;
+    if (gl > 0.002) {
+      const per = Number.isFinite(+us.per) && +us.per > 0 ? clamp(+us.per, 4, 20) : 9;
+      if (L.lv !== U.v || L.lk !== U.key) { L.lv = U.v; L.lk = U.key; L.bph = Number.isFinite(+us.ph) ? clamp(+us.ph) : 0; }
+      else L.bph = (L.bph + dt / per) % 1;
+      if (!L.breath && typeof au.hollowBreath === 'function') L.breath = au.hollowBreath(0);
+      if (L.breath) L.breath.set(gl, L.bph);
+    } else if (L.breath) { L.breath.stop(); L.breath = null; }
+  }
+  _lmQuiet() { const L = this.lm; if (L.breath) { L.breath.stop(); L.breath = null; } L.heart = null; L.lung = null; L.pickT = 0; }
+  // the distance to a landmark's axis (the column through it): across, and up or down beyond 18 m
+  _axisDist(dv, cam) {
+    const p = cam.position, x = dv.pos[0] + 0.5, y = dv.pos[1] + 0.5, z = dv.pos[2] + 0.5;
+    return Math.hypot(Math.hypot(x - p.x, z - p.z), Math.max(0, Math.abs(y - p.y) - 18));
+  }
+  // the deck boundaries between a device and the camera (the hub's plan; 0 without one)
+  _deckOf(dv) {
+    const h = this.hub;
+    if (!h || typeof h.deckSteps !== 'function') return 0;
+    try { return Math.max(0, Math.min(3, Math.round(+h.deckSteps(dv.pos[0] + 0.5, dv.pos[1] + 0.5, dv.pos[2] + 0.5) || 0))); } catch (err) { return 0; }
   }
 
   // the alien nearest her (within 4 m) whose touch this was - or nobody
@@ -577,7 +787,9 @@ export class HollowFx {
   }
 
   update(dt, camera) {
-    if (this.disposed || !this.S) return;
+    if (this.disposed) return;
+    try { this._landmarks(Math.min(0.25, Math.max(0, dt || 0)), camera || camOf(this.game)); } catch (err) { this._fail('landmarks', err); }
+    if (!this.S) return;
     this.time += dt;
     const cam = camera || camOf(this.game);
     const S = this.S;
@@ -659,6 +871,10 @@ export class HollowFx {
       f.mesh.scale.set(r, r, r);
       f.mesh.visible = true;
       f.mat.opacity = 0.45 * bump(k) * fade(v[0]);
+    } else if (f.kind === 'sputter') {
+      // sparks still spitting off a broken governor, fewer and fewer
+      f.acc = (f.acc || 0) + dt * f.rate * (1 - k) * (1 - k);
+      while (f.acc >= 1) { f.acc -= 1; this._sparks(f.at, 1, f.color, 1.8, 0.4, [0, 0.4, 0], 1.1, 5, 0.035); }
     } else if (f.kind === 'arc') {
       this._arc(f, k, cam);
     } else if (f.kind === 'mark') {
@@ -816,6 +1032,43 @@ export class HollowFx {
     S.live = Math.max(S.live, 1);
   }
 
+  // a puff of vapour (or smoke) out of a vent: rising, spreading, thinning away (rgb, its alpha, how hard it jets)
+  _puff(p, n, rgb, alpha = 0.45, jet = 1) {
+    const S = this.S.soft;
+    for (let q = 0; q < n; q++) {
+      const i = this._softSlot();
+      const a = Math.random() * TAU, r = Math.random() * 0.12;
+      S.pos[i * 3] = p.x + Math.cos(a) * r; S.pos[i * 3 + 1] = p.y + Math.random() * 0.1; S.pos[i * 3 + 2] = p.z + Math.sin(a) * r;
+      const sp = (0.3 + Math.random() * 0.7) * jet;
+      S.vel[i * 3] = Math.cos(a) * sp * 0.6; S.vel[i * 3 + 1] = (0.6 + Math.random() * 0.9) * jet; S.vel[i * 3 + 2] = Math.sin(a) * sp * 0.6;
+      S.max[i] = S.life[i] = 1.4 + Math.random() * 1.1;
+      S.grav[i] = -0.25; S.drag[i] = 1.4;
+      const t = 0.9 + Math.random() * 0.2;
+      S.rgba[i * 4] = rgb[0] * t; S.rgba[i * 4 + 1] = rgb[1] * t; S.rgba[i * 4 + 2] = rgb[2] * t; S.rgba[i * 4 + 3] = alpha;
+      S.s0[i] = 0.12; S.s1[i] = 0.7 + Math.random() * 0.5;
+      S.shape[i] = 0; S.rot[i] = 0; S.spin[i] = 0;
+    }
+    S.live = Math.max(S.live, 1);
+  }
+  // shards of a cracked husk: dark chitin plates thrown off a sphere of radius r, tumbling as they fall
+  _shards(p, n, r) {
+    const S = this.S.soft;
+    for (let q = 0; q < n; q++) {
+      const i = this._softSlot();
+      const a = Math.random() * TAU, el = Math.random() * 1.2 - 0.2, ce = Math.cos(el);
+      S.pos[i * 3] = p.x + Math.cos(a) * ce * r; S.pos[i * 3 + 1] = p.y + Math.sin(el) * r; S.pos[i * 3 + 2] = p.z + Math.sin(a) * ce * r;
+      const sp = 0.7 + Math.random() * 1.3;
+      S.vel[i * 3] = Math.cos(a) * ce * sp; S.vel[i * 3 + 1] = 0.5 + Math.random() * 1.0; S.vel[i * 3 + 2] = Math.sin(a) * ce * sp;
+      S.max[i] = S.life[i] = 1.2 + Math.random() * 1.0;
+      S.grav[i] = 3.2; S.drag[i] = 1.6;
+      const dk = 0.08 + Math.random() * 0.07;
+      S.rgba[i * 4] = dk; S.rgba[i * 4 + 1] = dk * 1.05; S.rgba[i * 4 + 2] = dk * 0.95; S.rgba[i * 4 + 3] = 0.95;
+      S.s0[i] = S.s1[i] = 0.06 + Math.random() * 0.09;
+      S.shape[i] = 1; S.rot[i] = Math.random() * TAU; S.spin[i] = (Math.random() - 0.5) * 8;
+    }
+    S.live = Math.max(S.live, 1);
+  }
+
   _softSlot() { const S = this.S.soft, i = S.next; S.next = (S.next + 1) % SOFT; return i; }
 
   _updateSoft(dt) {
@@ -854,6 +1107,7 @@ export class HollowFx {
   dispose() {
     if (this.disposed) return;
     this.disposed = true;
+    this._lmQuiet();
     for (const f of [...this.fx]) this._end(f);
     if (this.group.parent) this.group.parent.remove(this.group);
     this.group.clear();

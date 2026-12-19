@@ -23,7 +23,17 @@ hang on (web/js/chain.js), run in Node.js on the browser's own code with a stand
     bench along the keel; a crowned woman whose device has no socket gets none; the v1 loom's and dynamo's sockets are
     where they always were; a woman the crowd draws far off (her model hidden) has her ropes hidden with it;
   * every effect runs without an error with and without a sound card (the fake card refuses what a browser refuses),
-    and ends; a flash and the lash's arc never change by more than 0.25 a frame.
+    and ends; a flash and the lash's arc never change by more than 0.25 a frame;
+  * the factory's effects (CLIENT 8.2, integration 3.5; plan WP-26): every kind - the generic ones fx.js draws (a vented
+    line's vapour by what it carried, a jam's dust and grinding sparks, a husk cracking off a grown device, an
+    overload's sparks and smoke with no flash, a flask's glint) and the device-bound ones it only sounds (arc, peal,
+    haze, startle, bobbin, heart, strike, scream, seen, missing), a capsule's rush and irises at the stations it
+    finds by id, a noisy hold's whine - with junk fields (no pos, NaN, strings, unknown k and what, a sequence of junk)
+    runs without an error, with and without a sound card, and ends; each is heard (a sound helper called for it); none
+    draws a flash, and their rings change by at most 0.25 a frame; an effect on a deck the hub hides is heard, quieter,
+    and not drawn;
+  * every sound helper of CLIENT 8.3 (and the hold's whine, the breath's graph) exists, plays with a sound card and is
+    silent without one; the landmark and deck gains are the formulas of 8.1 and 8.4.
 
     python tests/test_hollow_ufo_client.py
 """
@@ -431,6 +441,9 @@ function mockGame(on) {
   return { scene, camera, world, entities: ents, audio: audio(on), admin: null, env: { daylight: 1 } };
 }
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+// CLIENT 8.3's helpers (and a noisy hold's whine, the breath's graph)
+const HELPERS = ['hollowBeat', 'hollowBreath', 'hollowPeal', 'hollowRatchet', 'hollowArc', 'hollowWhoosh', 'hollowIris', 'hollowGulp', 'hollowDrum', 'hollowHiss',
+  'hollowChime', 'hollowCrackle', 'hollowShriek', 'hollowGlass', 'hollowGrind', 'hollowExhale', 'hollowBell', 'hollowSink', 'hollowGasp', 'hollowCreak', 'hollowWhine'];
 
 // ================================================================== the ship
 try {
@@ -572,11 +585,34 @@ try {
 } catch (e) { out.tethersError = String(e && e.stack || e); }
 
 // ================================================================== every effect, with and without sound
+// the factory's effects (CLIENT 8.2, integration 3.5) at a place near the camera, and their junk
+const FACTORY_FX = (G) => [
+  { kind: 'hollow_vent', pos: [0.4, G + 1, 0], k: 'sap' }, { kind: 'hollow_vent', pos: [0.4, G + 1, 0], k: 'pneuma' }, { kind: 'hollow_vent', pos: [0.4, G + 1, 0], k: 'heat' },
+  { kind: 'hollow_vent', pos: [0.4, G + 1, 0], k: 'air' }, { kind: 'hollow_jam', pos: [0, G + 0.5, 1] }, { kind: 'hollow_grow', pos: [1, G, 1], kind2: 'lung' },
+  { kind: 'hollow_overload', pos: [0, G + 1, 0.5] }, { kind: 'hollow_flask', pos: [0, G + 1, 0], k: 'haem' }, { kind: 'hollow_flask', pos: [0, G + 1, 0], k: 'serum' },
+  { kind: 'hollow_missing', pos: [0, G + 1.4, 0] }, { kind: 'hollow_hold_noise', pos: [0, G + 1, 0], a: 'ov_push', noise: 0.9 }, { kind: 'hollow_hold_noise', pos: [0, G + 1, 0], a: 'prise', noise: 0.4 },
+  { kind: 'hollow_arc', pos: [0, G + 2, 0] }, { kind: 'hollow_peal', pos: [0, G + 3, 0], seq: [0, 3, 5, 7], pat: 'fold' }, { kind: 'hollow_haze', pos: [0, G + 2, 0], on: 1 },
+  { kind: 'hollow_haze', pos: [0, G + 2, 0], on: 0 }, { kind: 'hollow_startle', pos: [0, G + 1, 0], slot: 2 }, { kind: 'hollow_bobbin', pos: [0, G + 1, 0] },
+  { kind: 'hollow_heart', pos: [0, G + 2, 0], what: 'stop' }, { kind: 'hollow_heart', pos: [0, G + 2, 0], what: 'shock' }, { kind: 'hollow_heart', pos: [0, G + 2, 0], what: 'restart' },
+  { kind: 'hollow_heart', pos: [0, G + 2, 0], what: 'handover' }, { kind: 'hollow_strike', pos: [0, G + 2, 0] }, { kind: 'hollow_scream', pos: [0, G + 1, 0], deck: 2 },
+  { kind: 'hollow_seen', pos: [0, G + 1.5, 0] }, { kind: 'hollow_capsule', id: 'cap1', from: 'st1', to: 'st2', dur: 9, cargo: 'goods', nid: null },
+  { kind: 'hollow_capsule', id: 'cap1', from: null, to: 'st2', dur: 6, cargo: 'goods', nid: 'c1' }];
+const FACTORY_JUNK = (G) => [
+  { kind: 'hollow_vent' }, { kind: 'hollow_vent', pos: [NaN, G, 0], k: 7 }, { kind: 'hollow_vent', pos: [0, G + 1, 0], k: 'nonsense' }, { kind: 'hollow_jam', pos: 'here' },
+  { kind: 'hollow_grow', pos: [0, G, 0], kind2: null }, { kind: 'hollow_grow', pos: [1e9, 0, 0] }, { kind: 'hollow_overload', pos: [0, null, 0] }, { kind: 'hollow_flask', pos: [0, G + 1, 0], k: { x: 1 } },
+  { kind: 'hollow_hold_noise', pos: [0, G + 1, 0], noise: 'loud' }, { kind: 'hollow_hold_noise', pos: [0, G + 1, 0], a: null, noise: NaN }, { kind: 'hollow_peal', pos: [0, G + 3, 0], seq: 'abc' },
+  { kind: 'hollow_peal', pos: [0, G + 3, 0], seq: [NaN, null, 'x', 1e9, -1e9, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] }, { kind: 'hollow_heart', pos: [0, G + 2, 0], what: 7 },
+  { kind: 'hollow_capsule', id: null, from: 3, to: {}, dur: 'soon' }, { kind: 'hollow_capsule', from: 'nowhere', to: 'nowhere', dur: NaN }, { kind: 'hollow_capsule' },
+  { kind: 'hollow_missing', pos: [0, G, -900] }, { kind: 'hollow_scream', pos: [0, G + 1, -300], deck: 'x' }, { kind: 'hollow_arc', pos: null }];
 try {
   const { HollowFx } = await import('./js/hollow/fx.js');
   const res = {};
   for (const on of [false, true]) {
-    const g = mockGame(on), hub = {};
+    const g = mockGame(on);
+    // the hub's device records (a capsule's two stations, by id) - the manager's devs map, its records' id and middle
+    const devs = new Map([['10,60,0', { id: 'st1', pos: [10, G, 0], mid: new THREE.Vector3(10.5, G + 0.5, 0.5), kind: 'throatway', st: {} }],
+      ['-6,60,4', { id: 'st2', pos: [-6, G, 4], mid: new THREE.Vector3(-5.5, G + 0.5, 4.5), kind: 'throatway', st: {} }]]);
+    const hub = { devices: { devs } };
     const F = new HollowFx(g, hub);
     const E = g.entities.map;
     E.set('c1', mockPerson('c1', 0, G, 0, 0, { crown: [1, 1] }, g.scene));
@@ -589,10 +625,45 @@ try {
       { kind: 'hollow_mark', id: 'c1' }, { kind: 'hollow_chord', pos: [0, G, 0], n: 4, broken: 0 }, { kind: 'hollow_chord', pos: [0, G, 0], n: 2, broken: 1 },
       { kind: 'hollow_screech', id: 'a1', pos: [0.9, G, -0.6] }, { kind: 'hollow_crack', pos: [0, G + 1, 0] }, { kind: 'hollow_pulse', id: 'c1' },
       { kind: 'hollow_land', ufo: 'u1', pos: [0, G, 0] }, { kind: 'hollow_land', ufo: 'nope' }, { kind: 'hollow_strip', id: 'gone' }, { kind: 'hollow_mark', id: 'gone' },
-      { kind: 'hollow_gem', pos: [0, G + 1, -400], k: 'ruby' }, { kind: 'hollow_nonsense' }, { kind: 7 }, null];
+      { kind: 'hollow_gem', pos: [0, G + 1, -400], k: 'ruby' }, { kind: 'hollow_nonsense' }, { kind: 7 }, null,
+      // the factory's (plan WP-26), each also with junk fields
+      ...FACTORY_FX(G), ...FACTORY_JUNK(G)];
     const before = fails.length;
-    for (const m of kinds) { F.onFx(m); for (let i = 0; i < 3; i++) { tick(1 / 60); F.update(1 / 60, g.camera); } }
+    // every factory effect heard: a sound helper called for each (counted on the card, spied by name)
+    const heard = {};
+    if (on) for (const h of Object.getOwnPropertyNames(Audio.prototype).filter((n) => /^hollow[A-Z]/.test(n))) {
+      const f = g.audio[h]; g.audio[h] = function (...a) { heard[h] = (heard[h] || 0) + 1; return f.apply(this, a); };
+    }
+    const heardBy = {};
+    for (const m of kinds) {
+      const n0 = Object.values(heard).reduce((a, b) => a + b, 0), f0 = F.fx.length;
+      F.onFx(m);
+      const flash = F.fx.slice(f0).some((f) => f.kind === 'flash');
+      if (m && typeof m.kind === 'string' && FACTORY_FX(G).some((x) => x.kind === m.kind) && m.pos !== undefined || (m && m.kind === 'hollow_capsule')) {
+        const k = m.kind;
+        heardBy[k] = heardBy[k] || { heard: 0, flash: 0 };
+        heardBy[k].heard += Object.values(heard).reduce((a, b) => a + b, 0) - n0;
+        if (flash) heardBy[k].flash++;
+      }
+      for (let i = 0; i < 3; i++) { tick(1 / 60); F.update(1 / 60, g.camera); }
+    }
     const running = F.fx.length;
+    // the factory's rings and sparks within the light rule: a jam, a husk, an overload at their own pace
+    let maxRing = 0;
+    { const f0 = F.fx.length;
+      F.onFx({ kind: 'hollow_overload', pos: [0, G + 1, 0.5] }); F.onFx({ kind: 'hollow_grow', pos: [1, G, 1] }); F.onFx({ kind: 'hollow_jam', pos: [0, G + 0.5, 1] });
+      const mine = F.fx.slice(f0), prev = new Map();
+      for (let i = 0; i < 200; i++) {
+        tick(1 / 60); F.update(1 / 60, g.camera);
+        for (const f of mine) if (f.mat) { maxRing = Math.max(maxRing, Math.abs(f.mat.opacity - (prev.get(f) || 0))); prev.set(f, f.mat.opacity); }
+      } }
+    // on a deck the camera cannot see (the hub's deck culling): heard 9 dB a boundary quieter, not drawn
+    let hidden = null;
+    { hub.hides = (x, y, z) => y < G - 5; hub.deckSteps = () => 2;
+      const f0 = F.fx.length, sp0 = F.S ? F.S.sp.next : 0, so0 = F.S ? F.S.soft.next : 0, n0 = Object.values(heard).reduce((a, b) => a + b, 0);
+      F.onFx({ kind: 'hollow_overload', pos: [0, G - 12, 0] }); F.onFx({ kind: 'hollow_vent', pos: [0, G - 12, 0], k: 'sap' });
+      hidden = { drawn: F.fx.length - f0 + ((F.S ? F.S.sp.next : 0) - sp0) + ((F.S ? F.S.soft.next : 0) - so0), heard: Object.values(heard).reduce((a, b) => a + b, 0) - n0 };
+      delete hub.hides; delete hub.deckSteps; }
     // a flash and the lash's arc at their own pace: never more than 0.25 a frame (sampled at 60 frames a second)
     F.onFx({ kind: 'hollow_gem', pos: [0, G + 1, 0], k: 'diamond' });
     F.onFx({ kind: 'hollow_stun', id: 'c1', by: 'a1' });
@@ -609,16 +680,27 @@ try {
     F.dispose();
     for (let i = 0; i < 40; i++) tick(0.05);
     res[on ? 'sound' : 'quiet'] = { errors: fails.slice(before), running, left, maxD, sparksLive, osc: on ? g.audio.ctx.made.osc : 0, nodes: on ? g.audio.ctx.made.nodes : 0,
-      after: F.group.children.length, inScene: !!F.group.parent };
+      after: F.group.children.length, inScene: !!F.group.parent, heardBy, maxRing, hidden };
   }
   out.fx = res;
   // every new sound alone, with a card and without one
   const helpers = ['hollowSweep', 'hollowClink', 'hollowStrip', 'hollowShed', 'hollowMask', 'hollowGem', 'hollowStun', 'hollowMark', 'hollowChord', 'hollowScreech',
-    'hollowCrack', 'hollowPulse', 'hollowLand'];
-  const snd = { missing: helpers.filter((h) => typeof Audio.prototype[h] !== 'function'), errors: [] };
+    'hollowCrack', 'hollowPulse', 'hollowLand', ...HELPERS];
+  const snd = { missing: helpers.filter((h) => typeof Audio.prototype[h] !== 'function'), errors: [], silent: [], made: {} };
   for (const on of [false, true]) {
     const au = audio(on);
-    for (const h of helpers) { try { au[h](0.7, true); au[h](0.2, false); } catch (e) { snd.errors.push(h + (on ? ' (card)' : ' (none)') + ': ' + e.message); } }
+    for (const h of helpers) {
+      const n0 = on ? au.ctx.made.nodes : 0;
+      try { au[h](0.7, true); au[h](0.2, false); au[h](0.5, 2, 1.5); au[h](0, NaN, -1); } catch (e) { snd.errors.push(h + (on ? ' (card)' : ' (none)') + ': ' + e.message); }
+      if (on) { snd.made[h] = au.ctx.made.nodes - n0; if (snd.made[h] === 0 && h !== 'hollowBreath') snd.silent.push(h); }
+    }
+    // the breath's graph: made with a card (and freed: every node let go once stopped), none without one
+    try {
+      const b = au.hollowBreath(0.4);
+      if (on && !b) snd.errors.push('no breath graph with a card');
+      if (!on && b) snd.errors.push('a breath graph without a card');
+      if (b) { b.set(0.5, 0.2); b.set(0.5, 0.7); b.set(NaN, 0.3); b.set(0.5, Infinity); b.stop(); b.stop(); b.set(0.5, 0.1); snd.breath = b.nodes.length; }
+    } catch (e) { snd.errors.push('breath: ' + e.message); }
     try { const hum = au.hollowHum(1.02); if (on && !hum) snd.errors.push('no hum with a card'); if (!on && hum) snd.errors.push('a hum without a card'); if (hum) { hum.set(0.05); hum.set(NaN); hum.stop(); hum.stop(); } } catch (e) { snd.errors.push('hum: ' + e.message); }
     try { au._sweep(100, 2000, 1, 0.2); au._voice(220, 1, 0.1, { vib: 5 }); } catch (e) { snd.errors.push('primitives: ' + e.message); }
     if (on) snd.nodes = au.ctx.made.nodes;
@@ -626,6 +708,14 @@ try {
   for (let i = 0; i < 40; i++) tick(0.05);
   out.sounds = snd;
 } catch (e) { out.fxError = String(e && e.stack || e); }
+
+// the landmark and deck gains (CLIENT 8.4: base x (1 - d / R) x 0.5 a deck; CLIENT 8.1: -9 dB a deck)
+try {
+  const A = await import('./js/audio.js');
+  out.gains = { heart0: A.landmarkGain(0.9, 0, 90, 0), heart45: A.landmarkGain(0.9, 45, 90, 0), heart45d2: A.landmarkGain(0.9, 45, 90, 2), lung70: A.landmarkGain(0.5, 70, 60, 0),
+    junk: [A.landmarkGain(NaN, 1, 90, 0), A.landmarkGain(0.9, 1, 0, 0), A.landmarkGain(0.9, NaN, 90, 0), A.landmarkGain(0.9, 10, 90, 'x')], deck0: A.deckGain(0), deck1: A.deckGain(1),
+    deck2: A.deckGain(2), deckJunk: A.deckGain(NaN) };
+} catch (e) { out.gainsError = String(e && e.stack || e); }
 
 out.fails = fails;
 _warn(JSON.stringify(out));
@@ -782,9 +872,33 @@ def main():
                   % (F["left"], F["after"]) + tag)
             check(F["maxD"] <= 0.25, "a flash and the lash's arc never change by more than 0.25 a frame (%.3f)" % F["maxD"] + tag)
         check(res["fx"]["sound"]["osc"] > 20, "the effects are heard (%d oscillators)" % res["fx"]["sound"]["osc"])
+        HB = res["fx"]["sound"]["heardBy"]
+        want = ["hollow_vent", "hollow_jam", "hollow_grow", "hollow_overload", "hollow_flask", "hollow_missing", "hollow_hold_noise", "hollow_arc", "hollow_peal",
+                "hollow_haze", "hollow_startle", "hollow_bobbin", "hollow_heart", "hollow_strike", "hollow_scream", "hollow_seen", "hollow_capsule"]
+        check(all(HB.get(k, {}).get("heard", 0) > 0 for k in want), "every factory effect is heard - a sound helper called for each (%s)"
+              % {k: HB.get(k, {}).get("heard", 0) for k in want})
+        check(not any(HB.get(k, {}).get("flash", 0) for k in want), "no factory effect draws a flash (the overload's sparks and smoke: CONTROLS 3.6) (%s)"
+              % {k: v["flash"] for k, v in HB.items() if v.get("flash")})
+        for mode in ("quiet", "sound"):
+            F = res["fx"][mode]
+            check(F["maxRing"] <= 0.25, "the factory's rings change by at most 0.25 a frame (%.3f, %s)" % (F["maxRing"], mode))
+        hd = res["fx"]["sound"]["hidden"]
+        check(hd and hd["drawn"] == 0 and hd["heard"] > 0, "an effect on a deck the camera cannot see is heard and not drawn (%s)" % hd)
         S = res["sounds"]
         check(not S["missing"] and not S["errors"] and S.get("nodes", 0) > 50, "every new sound plays with a sound card and is silent without one (%s %s)"
               % (S["missing"], S["errors"][:3]))
+        check(not S["silent"], "each of CLIENT 8.3's helpers makes sound with a card - none silent (%s)" % S["silent"])
+        check(S.get("breath") == 3, "the Lung's breath is one persistent graph (three nodes), stopped and freed twice harmlessly (%s)" % S.get("breath"))
+    if res.get("gainsError"):
+        check(False, "the landmark and deck gains ran (%s)" % res["gainsError"][:600])
+    else:
+        Gn = res["gains"]
+        near = lambda a, b: abs(a - b) < 1e-9
+        check(near(Gn["heart0"], 0.9) and near(Gn["heart45"], 0.45) and near(Gn["heart45d2"], 0.1125) and near(Gn["lung70"], 0.0),
+              "the landmarks' loudness is base x (1 - d / R) x 0.5 a deck boundary (CLIENT 8.4) (%s)" % Gn)
+        check(Gn["junk"] == [0, 0, 0, Gn["junk"][3]] and abs(Gn["junk"][3] - 0.8) < 1e-9 and near(Gn["deck0"], 1.0) and abs(Gn["deck1"] - 0.35481) < 1e-4
+              and abs(Gn["deck2"] - 0.12589) < 1e-4 and near(Gn["deckJunk"], 1.0),
+              "junk gives no landmark (a junk deck count none); an effect is 9 dB quieter a deck boundary (CLIENT 8.1) (%s)" % Gn)
     check(not res.get("fails"), "nothing failed along the way (%s)" % (res.get("fails") or [])[:3])
 
     print("\n%d checks failed" % len(FAILS) if FAILS else "\nall passed", "(%.1f s)" % (time.time() - t0))

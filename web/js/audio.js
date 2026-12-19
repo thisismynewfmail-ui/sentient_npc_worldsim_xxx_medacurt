@@ -1,6 +1,20 @@
 // Procedural sound: everything is synthesised (noise bursts, filtered tones), no audio files.
 import { strHash, clamp } from './util.js';
 
+// The factory's two landmarks (CLIENT 8.4: the Heart, the Lung) and its effects through the decks: a landmark heard at
+// base x (1 - d / R) and halved for every deck boundary between it and the camera; an effect on a deck the camera cannot
+// see is heard 9 dB quieter a boundary (CLIENT 8.1)
+export function landmarkGain(base, d, R, decks = 0) {
+  if (!Number.isFinite(base) || !Number.isFinite(d) || !(R > 0)) return 0;
+  const n = Number.isFinite(decks) ? Math.max(0, Math.min(3, Math.round(decks))) : 0;
+  return Math.max(0, base) * clamp(1 - d / R) * Math.pow(0.5, n);
+}
+const fin4 = (a, b, c, d) => Number.isFinite(a) && Number.isFinite(b) && Number.isFinite(c) && Number.isFinite(d);
+export function deckGain(decks) {
+  const n = Number.isFinite(decks) ? Math.max(0, Math.min(3, Math.round(decks))) : 0;
+  return Math.pow(10, (-9 * n) / 20);
+}
+
 const MAT = {
   stone: [1800, 0.08, 0.5], wood: [700, 0.09, 0.6], dirt: [400, 0.1, 0.5], grass: [900, 0.1, 0.35], sand: [2600, 0.12, 0.3], gravel: [1500, 0.12, 0.5],
   metal: [2600, 0.12, 0.7], glass: [3400, 0.15, 0.5], cloth: [600, 0.08, 0.25], leaves: [2200, 0.1, 0.3], snow: [1200, 0.12, 0.25], plant: [1800, 0.07, 0.25],
@@ -37,8 +51,9 @@ export class Audio {
     } catch (e) { return false; }
   }
 
+  // (every primitive is silent - never a thrown error - for a value no sound card takes: a junk effect stays quiet)
   _burst(freq, dur, gain, q = 1, type = 'bandpass', delay = 0) {
-    if (!this.ctx) return;
+    if (!this.ctx || !(gain > 0) || !fin4(freq, dur, q, delay) || !(dur > 0)) return;
     const t = this.ctx.currentTime + delay;
     const src = this.ctx.createBufferSource();
     src.buffer = this.noise;
@@ -54,7 +69,7 @@ export class Audio {
   }
 
   _tone(freq, dur, gain, type = 'sine', slide = 0, delay = 0) {
-    if (!this.ctx) return;
+    if (!this.ctx || !(gain > 0) || !fin4(freq, dur, slide, delay) || !(dur > 0) || !(freq > 0)) return;
     const t = this.ctx.currentTime + delay;
     const o = this.ctx.createOscillator();
     o.type = type; o.frequency.setValueAtTime(freq, t);
@@ -127,7 +142,7 @@ export class Audio {
   // Two more primitives in the same style: noise through a filter whose centre glides (a sweep), and a voice - an
   // oscillator through a formant, with a slow attack and an optional vibrato (cents) on its pitch.
   _sweep(f0, f1, dur, gain, q = 2, type = 'bandpass', delay = 0) {
-    if (!this.ctx) return;
+    if (!this.ctx || !(gain > 0) || !fin4(f0, f1, dur, delay) || !Number.isFinite(q) || !(dur > 0)) return;
     const t = this.ctx.currentTime + delay;
     const src = this.ctx.createBufferSource();
     src.buffer = this.noise;
@@ -144,7 +159,7 @@ export class Audio {
   }
 
   _voice(freq, dur, gain, { type = 'sawtooth', formant = 900, q = 6, attack = 0.05, slide = 0, delay = 0, vib = 0, vibHz = 5 } = {}) {
-    if (!this.ctx) return;
+    if (!this.ctx || !(gain > 0) || !fin4(freq, dur, formant, q) || !fin4(attack, slide, delay, vib) || !Number.isFinite(vibHz) || !(dur > 0) || !(freq > 0)) return;
     const c = this.ctx, t = c.currentTime + delay, end = t + dur;
     const o = c.createOscillator();
     o.type = type; o.frequency.setValueAtTime(freq, t);
@@ -289,6 +304,176 @@ export class Audio {
     this._burst(90, 0.8, 0.5 * loud, 0.5, 'lowpass');
     this._tone(48, 0.9, 0.22 * loud, 'sine', 0.6);
     this._sweep(3000, 600, 1.2, 0.08 * loud, 1.2, 'bandpass', 0.15);
+  }
+
+  // ------------------------------------------------------------------ the factory (CLIENT 8.3, hollow/fx.js)
+  // The machines' voices, procedural on the primitives above: they hum, breathe, creak, ring, hiss - never a human voice
+  // (the women's voices are the server's lines). Each is silent without a sound card; loud 0..1 is the caller's (its
+  // distance, the decks between: fx.js), the effects volume is applied by the primitives.
+  // a breath let out slowly: filtered noise rising over `attack` s, then fading (a censer's exhale)
+  _breathOut(freq, dur, gain, q, attack, delay = 0) {
+    if (!this.ctx) return;
+    const c = this.ctx, t = c.currentTime + delay, a = Math.min(attack, dur * 0.6);
+    const src = c.createBufferSource();
+    src.buffer = this.noise;
+    const f = c.createBiquadFilter();
+    f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain * this.vol.effects, t + a);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+    src.connect(f); f.connect(g); g.connect(this.master);
+    src.start(t, Math.random()); src.stop(t + dur + 0.05);
+  }
+  // the Heart's beat: a lub and, 0.18 s on, a softer dub (strength: a shock's beat is stronger)
+  hollowBeat(loud = 1, strength = 1) {
+    const g = 0.12 * loud * (Number.isFinite(strength) ? Math.max(0, Math.min(2, strength)) : 1);
+    if (!(g > 0)) return;
+    this._tone(55, 0.11, g);
+    this._burst(120, 0.08, g * 0.5, 2, 'lowpass');
+    this._tone(46, 0.14, g * 0.8, 'sine', 0, 0.18);
+  }
+  // the Lung's breath (a landmark, CLIENT 8.4): one persistent graph - noise through a band at 520 Hz, its gain the flow
+  // of air through the breath (loudest mid-inhale and mid-exhale, silent at the turns), the band rising 10 % on the
+  // inhale. set(loud, phase 0..1: inhale to 0.45, exhale after) every frame; stop() fades it and lets every node go.
+  // null without a sound card. (gain and nodes: devices.js's _stopSound frees it the same way.)
+  hollowBreath(loud = 0) {
+    if (!this.ctx || !this.master) return null;
+    const c = this.ctx;
+    const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = this.noise; src.loop = true;
+    bp.type = 'bandpass'; bp.frequency.value = 520; bp.Q.value = 0.7;
+    g.gain.value = 0;
+    src.connect(bp); bp.connect(g); g.connect(this.master);
+    src.start();
+    let gone = false;
+    const nodes = [src, bp, g];
+    const h = {
+      gain: g, nodes,
+      set: (ld, phase) => {
+        if (gone || !Number.isFinite(ld) || !Number.isFinite(phase)) return;
+        const ph = ((phase % 1) + 1) % 1, inhale = ph < 0.45;
+        const flow = inhale ? Math.sin(Math.PI * ph / 0.45) : 0.8 * Math.sin(Math.PI * (ph - 0.45) / 0.55);
+        const t = c.currentTime;
+        g.gain.setTargetAtTime(clamp(ld, 0, 1) * 0.09 * Math.max(0, flow) * this.vol.effects, t, 0.08);
+        bp.frequency.setTargetAtTime(520 * (inhale ? 1 + 0.1 * ph / 0.45 : 1.1 - 0.1 * (ph - 0.45) / 0.55), t, 0.1);
+      },
+      stop: () => {
+        if (gone) return;
+        gone = true;
+        try { g.gain.setTargetAtTime(0, c.currentTime, 0.12); } catch (e) { /* closed */ }
+        setTimeout(() => {
+          try { src.stop(); } catch (e) { /* stopped */ }
+          for (const n of nodes) { try { n.disconnect(); } catch (e) { /* gone */ } }
+        }, 700);
+      },
+    };
+    if (loud > 0) h.set(loud, 0.2);
+    return h;
+  }
+  // a tubular bell of the Carillon: four partials of an alien scale (f = 196 x 2^(0.9 i / 12)), a soft strike
+  hollowPeal(loud = 1, i = 0, delay = 0) {
+    const n = Number.isFinite(i) ? Math.max(-24, Math.min(24, i)) : 0, f = 196 * Math.pow(2, (n / 12) * 0.9), dl = Math.max(0, delay || 0);
+    const R = [1, 2.76, 5.40, 8.93], Gn = [1, 0.5, 0.25, 0.12], Dc = [3.0, 2.0, 1.2, 0.8];
+    for (let k = 0; k < 4; k++) this._tone(f * R[k], Dc[k], 0.05 * loud * Gn[k], 'sine', 0, dl);
+    this._burst(2600, 0.05, 0.035 * loud, 1.5, 'bandpass', dl);
+  }
+  // a ratchet's tooth: a dry click and a knock under it
+  hollowRatchet(loud = 1) {
+    this._burst(1400, 0.03, 0.08 * loud, 5);
+    this._burst(300, 0.06, 0.06 * loud, 2, 'lowpass', 0.01);
+  }
+  // the Spark Gallery's discharge: a tearing sweep down, a thud, a fizz after
+  hollowArc(loud = 1) {
+    this._sweep(4200, 600, 0.35, 0.2 * loud, 1.5);
+    this._burst(180, 0.6, 0.18 * loud, 0.7, 'lowpass');
+    this._burst(6000, 0.9, 0.03 * loud, 0.5, 'highpass', 0.2);
+  }
+  // a capsule through the throat: a rush rising as it leaves, falling as it slows at the far end (dur s on)
+  hollowWhoosh(loud = 1, dur = 8) {
+    const d = Number.isFinite(dur) ? Math.max(1, Math.min(30, dur)) : 8;
+    this._sweep(300, 1200, Math.min(1.2, d / 4), 0.08 * loud, 1.2);
+    this._sweep(1200, 200, 0.8, 0.05 * loud, 1.2, 'bandpass', Math.max(0, d - 0.8));
+  }
+  // a station's iris opening or closing: nine dry clicks 0.15 s apart (delay: when, from now)
+  hollowIris(loud = 1, delay = 0) {
+    const dl = Math.max(0, delay || 0);
+    for (let k = 0; k < 9; k++) this._burst(2200, 0.025, 0.03 * loud, 6, 'bandpass', dl + k * 0.15);
+  }
+  // a gulp of the gut (the Palate), a gullet swallowing
+  hollowGulp(loud = 1) {
+    this._sweep(180, 60, 0.25, 0.1 * loud, 3, 'lowpass');
+    this._burst(400, 0.12, 0.04 * loud, 2);
+  }
+  // the Galley's drum: one boom a stroke
+  hollowDrum(loud = 1) {
+    this._tone(72, 0.35, 0.14 * loud, 'sine', 0.55);
+    this._burst(140, 0.25, 0.06 * loud, 1, 'lowpass');
+  }
+  // a line vented: a dry hiss (no splash in it: nothing is wet)
+  hollowHiss(loud = 1, dur = 1.5) {
+    this._burst(5200, Number.isFinite(dur) ? Math.max(0.1, Math.min(6, dur)) : 1.5, 0.04 * loud, 0.6, 'highpass');
+  }
+  // a glassy chime (p its pitch): a sighting relayed (1.4), a missing woman (0.7)
+  hollowChime(loud = 1, p = 1) {
+    const q = Number.isFinite(p) && p > 0 ? Math.min(4, p) : 1;
+    this._tone(1320 * q, 1.2, 0.03 * loud, 'sine');
+    this._tone(1980 * q, 0.9, 0.015 * loud, 'triangle');
+  }
+  // three electric crackles within a tenth of a second (their pitch at random: a sound, never a light)
+  hollowCrackle(loud = 1) {
+    for (let k = 0; k < 3; k++) this._burst(3000 + Math.random() * 2000, 0.02, 0.03 * loud, 4, 'bandpass', Math.random() * 0.1);
+  }
+  // an electrical shriek, rising (a relay's scream, an overload's governor giving): no vowel in it - not a human voice
+  hollowShriek(loud = 1) {
+    this._voice(220, 1.8, 0.06 * loud, { type: 'sawtooth', formant: 2400, q: 3, slide: 2.2 });
+    this.hollowCrackle(loud);
+  }
+  // a flask or a vial taken: a glassy ring and a tick
+  hollowGlass(loud = 1) {
+    this._tone(2400, 0.5, 0.03 * loud);
+    this._burst(3500, 0.08, 0.02 * loud, 3);
+  }
+  // a machine jammed: a grinding stop
+  hollowGrind(loud = 1) {
+    this._burst(800, 0.9, 0.07 * loud, 0.8);
+    this._sweep(500, 120, 0.9, 0.04 * loud, 2);
+  }
+  // the Censer's long exhale, coming up slowly
+  hollowExhale(loud = 1) {
+    this._breathOut(700, 2.2, 0.05 * loud, 0.6, 0.4);
+  }
+  // the startle bell (the Carousel): the Carillon's first two partials, high and short
+  hollowBell(loud = 1, p = 1) {
+    const q = Number.isFinite(p) && p > 0 ? Math.min(4, p) : 1;
+    this._tone(880 * q, 1.2, 0.05 * loud, 'sine');
+    this._tone(880 * q * 2.76, 0.9, 0.025 * loud, 'sine');
+    this._burst(3000, 0.04, 0.03 * loud, 1.5);
+  }
+  // the Heart stopping: a low tone falling away
+  hollowSink(loud = 1) {
+    this._tone(60, 2.5, 0.12 * loud, 'sine', 0.5);
+  }
+  // the Lung's sacs faltering: a broken breath, twice (the sacs', not a woman's)
+  hollowGasp(loud = 1) {
+    this._burst(450, 0.25, 0.06 * loud, 1.2);
+    this._burst(450, 0.25, 0.06 * loud, 1.2, 'bandpass', 0.3);
+  }
+  // a husk cracking as a device grows out of it (and the resin's creak, longer than the cocoon's): a long strained
+  // creak, a low groan under it, two dry cracks
+  hollowCreak(loud = 1) {
+    this._burst(260 + Math.random() * 120, 1.2, 0.05 * loud, 9, 'bandpass');
+    this._tone(70 + Math.random() * 25, 1.1, 0.02 * loud, 'triangle', 0.85);
+    this._burst(1900, 0.05, 0.05 * loud, 2, 'bandpass', 0.45);
+    this._burst(1300, 0.06, 0.04 * loud, 2, 'bandpass', 0.8);
+  }
+  // a noisy hold at a device (a crown prised, a governor pushed past its stop: CONTROLS 2.8, 3.6): a whine of strained
+  // mechanism rising over dur s, a ratchet's teeth giving under it
+  hollowWhine(loud = 1, dur = 2) {
+    const d = Number.isFinite(dur) ? Math.max(0.4, Math.min(6, dur)) : 2;
+    this._sweep(240, 1800, d, 0.05 * loud, 4);
+    this._voice(110, d, 0.025 * loud, { type: 'sawtooth', formant: 1500, q: 5, attack: d * 0.5, slide: 3 });
+    for (let k = 0; k < 4; k++) this._burst(1400, 0.03, 0.04 * loud, 5, 'bandpass', (k + 1) * d / 5);
   }
 
   _ambience() {
