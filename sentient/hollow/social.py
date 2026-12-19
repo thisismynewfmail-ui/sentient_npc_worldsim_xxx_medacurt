@@ -31,9 +31,10 @@ Transmission in the world: once a real second, from captive_mind.tick, for a wom
 NEIGHBOURS): for each rumour she knows at s >= KNOW_PASS, p = P_WORLD x openness x (0.5 + tie) x (1 - 0.8 quell) a real
 second (openness: the speaker's; quell: the listener's haze and drugs); the listener's s = max(s, 0.6 x the speaker's);
 the line it was passed with goes into Devices.say at the speaker's device (integration G-9: the panels' whisper logs).
-In the background (bg, each beat of a near or far hive: background.social_mode; a remote hive's social life is frozen):
-for each device group with an adjacency (the kind's row, social.adjacent: a row of devices within range, a ring, a tier
-- knock codes the whole tier at x0.3 -, a pair, a string, a trunk) and each pen, every pair (both awake; in a near hive
+In the background (bg, each beat of a near or far hive: background.social_mode; a remote hive's social life is frozen;
+a near hive's one-second beats are gathered into one pass every STEP_S clock seconds - all of it closed form): for each
+device group with an adjacency (the kind's row, social.adjacent: a row of devices within range, a ring, a tier - knock
+codes the whole tier at x0.3 -, a pair, a string, a trunk) and each pen, every pair (both awake; in a near hive
 not both in the world - their minds do it) grows its tie and passes each rumour with q = 1 - exp(-0.6 x tie x h), drawn
 from random.Random(hash64(hive seed, "soc", beat)), so the unwatched hive whispers too.  A v1 hive has no v2 beat: the
 minds in the world step it every V1_STEP clock seconds (maybe_step), and with nobody in the world it rests.
@@ -75,6 +76,8 @@ TIES_MAX = 12                   # ties a captive (the strongest kept)
 KNOW_MAX = 8                    # rumours she knows (the strongest kept)
 RUM_MAX = 32                    # rumours a hive (the oldest dropped)
 PLANS_MAX = 8                   # plans a hive
+STEP_S = 5.0                    # clock s: the background pass (pairs, fades, plans) runs at most this often, its seconds
+                                # gathered - closed form, so a near hive's one-second beats come to what one pass gives
 PLAN_M = 4                      # members a plan
 TIE_GROW = 0.02                 # a game hour together: w += (1 - w)(1 - exp(-0.02 h))
 TIE_FADE = 0.01                 # a game day apart
@@ -204,7 +207,7 @@ def _cap(d, n, extra=()):
 
 
 def _set_tie(s, other, w, now):
-    s["ties"][other] = round(_clamp(w), 4)
+    s["ties"][other] = round(_clamp(w), 6)                # (six places: a second's growth, a pass's fade, kept)
     s["tt"][other] = round(now, 1)
     _cap(s["ties"], TIES_MAX, (s["tt"],))
 
@@ -227,7 +230,7 @@ def bond(H, a, b, amount, now):
 def _know(s, rid, val, now):
     k = s["know"]
     if val > _f(k.get(rid), 0.0):
-        k[rid] = round(_clamp(val), 4)
+        k[rid] = round(_clamp(val), 6)
     s["kt"][rid] = round(now, 1)
     _cap(k, KNOW_MAX, (s["kt"],))
 
@@ -706,8 +709,13 @@ def bg(H, hive, dtc, now):
         mode = "bg"
     if mode == "off":
         return None
-    dtc = max(0.0, min(_f(dtc, 0.0), GAME_DAY))
-    return _step(H, hive, dtc, now, mode)
+    sh = ensure(hive)
+    acc = _f(sh.get("acc"), 0.0) + max(0.0, _f(dtc, 0.0))
+    if acc < STEP_S:
+        sh["acc"] = round(acc, 3)                          # (a near beat of a second: gathered, stepped every STEP_S)
+        return None
+    sh["acc"] = 0.0
+    return _step(H, hive, min(acc, GAME_DAY), now, mode)
 
 
 def _place_nid(hive, place):
@@ -859,7 +867,7 @@ def _step(H, hive, dtc, now, mode):
                     s["ties"].pop(oid, None)
                     s["tt"].pop(oid, None)
                 else:
-                    s["ties"][oid] = round(w, 4)
+                    s["ties"][oid] = round(w, 6)
                     s["tt"][oid] = round(now, 1)
         for rid in list(s["know"]):
             if rid not in sh["rum"]:
@@ -872,7 +880,7 @@ def _step(H, hive, dtc, now, mode):
                 s["know"].pop(rid, None)
                 s["kt"].pop(rid, None)
             else:
-                s["know"][rid] = round(v, 4)
+                s["know"][rid] = round(v, 6)
                 s["kt"][rid] = round(now, 1)
     # 4. the plans
     try:

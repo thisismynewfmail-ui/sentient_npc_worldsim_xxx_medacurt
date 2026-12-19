@@ -25,7 +25,8 @@ every WORD_GAP real seconds a woman: its forced mode (when her kind has it), its
 or the spectacle kind's own sight.<kind> line from its klines module), a memory once.  An event is fresh within its
 window (clock s) or, at a fast clock, since her last look.  on_return(): a woman coming back into the world reads the
 last events she slept through - a stopped heart while she was away is a memory if she was awake to feel it, nothing
-else.  Cost: a dict read a mind a second; update() is O(the hive's devices) a near beat.
+else.  Cost: a dict read a mind a second; update() is O(the hive's decks and its adding kinds) a near beat, and
+O(the hive's devices) once every SCAN_S clock s (the sights and the ward disquiet - and at once when its devices change).
 
     update(H, hive, now), event(hive, key, now, deck=None), record(H, hive, dev=None, deck=None)
     word(H, n, hive, dev, kd, ah, cm, c, now) -> (word, row, extra) or None
@@ -56,9 +57,11 @@ WORDS = (
 )
 ROW = {w[0]: w[1:] for w in WORDS}
 BRAVE = 0.6                     # courage at or over this: the dark is watched, not panicked at
+SCAN_S = 5.0                    # clock s between two scans of a deck's devices (the sights, the ward disquiet); the band,
+                                # the alarm, the shift and the kinds' own amb hooks are brought up every near beat
 KEEP = ("stop_t", "strike_t", "scream_t", "bpm", "steady", "breath", "stutter_t", "bell", "haze", "murmur")
 _V1 = {}                        # hive id -> a v1 hive's record (runtime: built when a mind asks)
-_DECKS = {}                     # hive id -> (key, {deck: [dev ids]}) the devices by deck (runtime cache)
+_DECKS = {}                     # hive id -> [key, {deck: [dev ids]}, {deck: [ids of kinds that add]}, last scan] (runtime)
 
 
 def _f(v, d=None):
@@ -91,16 +94,22 @@ def _recs(hive):
 
 
 def _by_deck(hive):
+    """The hive's devices by deck, those whose kind adds to its deck's record, and the time of the last scan (cached
+    until the devices change: a new cache scans at once)."""
     devs = hive.get("devices") or {}
     key = (id(devs), len(devs))
     got = _DECKS.get(hive.get("id"))
     if got is not None and got[0] == key:
-        return got[1]
+        return got
     out = {1: [], 2: [], 3: []}
+    adds = {1: [], 2: [], 3: []}
     for did in sorted(devs):
-        out[KS.deck_index(devs[did]) + 1].append(did)
-    _DECKS[hive.get("id")] = (key, out)
-    return out
+        d = KS.deck_index(devs[did]) + 1
+        out[d].append(did)
+        if ((KS.SPECS.get(devs[did].get("kind")) or {}).get("amb") or {}).get("adds"):
+            adds[d].append(did)
+    got = _DECKS[hive.get("id")] = [key, out, adds, None]
+    return got
 
 
 def update(H, hive, now):
@@ -122,7 +131,11 @@ def update(H, hive, now):
     sh = eco.get("shift") if isinstance(eco.get("shift"), dict) else {}
     alarm = round(max(0.0, min(1.0, _f(hive.get("alarm"), 0.0))), 3)
     devs = hive.get("devices") or {}
-    by = _by_deck(hive)
+    cache = _by_deck(hive)
+    by, adds = cache[1], cache[2]
+    scan = cache[3] is None or now - cache[3] >= SCAN_S or now < cache[3]
+    if scan:
+        cache[3] = now
     for d in (1, 2, 3):
         rec = amb[d - 1]
         b = bands[d - 1] if d - 1 < len(bands) and bands[d - 1] in KS.BANDS else "full"
@@ -139,34 +152,34 @@ def update(H, hive, now):
             if rec.get("shift_n") is not None:
                 rec["shift_t"] = round(now, 1)
             rec["shift_n"] = n
-        sights = {}
-        dq = 0.0
-        for did in by.get(d, ()):
+        if scan:
+            sights = {}
+            dq = 0.0
+            for did in by.get(d, ()):
+                dev = devs.get(did)
+                if dev is None:
+                    continue
+                st = dev.get("st") if isinstance(dev.get("st"), dict) else {}
+                q = _f(st.get("dq"), 0.0)
+                if q > dq:
+                    dq = q
+                a = (KS.SPECS.get(dev.get("kind")) or {}).get("amb") or {}
+                if a.get("sight") and any(dev.get("occ") or ()) and dev.get("on", True) and not dev.get("broken"):
+                    hall = dev.get("hall") or dev.get("room")
+                    lst = sights.setdefault(hall, [])
+                    if dev["kind"] not in lst:
+                        lst.append(dev["kind"])
+            rec["sights"] = sights
+            rec["disquiet"] = round(min(1.0, dq), 3)
+        for did in adds.get(d, ()):
             dev = devs.get(did)
-            if dev is None:
-                continue
-            row = KS.SPECS.get(dev.get("kind")) or {}
-            st = dev.get("st") if isinstance(dev.get("st"), dict) else {}
-            q = _f(st.get("dq"), 0.0)
-            if q > dq:
-                dq = q
-            a = row.get("amb") or {}
-            working = any(dev.get("occ") or ()) and dev.get("on", True) and not dev.get("broken")
-            if a.get("sight") and working:
-                hall = dev.get("hall") or dev.get("room")
-                lst = sights.setdefault(hall, [])
-                if dev["kind"] not in lst:
-                    lst.append(dev["kind"])
-            if a.get("adds"):
-                k = D.KINDS.get(dev.get("kind"))
-                fn = getattr(k, "amb", None) if k is not None else None
-                if callable(fn):
-                    try:
-                        fn(H, hive, dev, rec, now)
-                    except Exception:
-                        errors.report("the Hollow: a kind's ambient record (%s)" % dev.get("kind"), who=hive.get("id"))
-        rec["sights"] = sights
-        rec["disquiet"] = round(min(1.0, dq), 3)
+            k = D.KINDS.get(dev.get("kind")) if dev is not None else None
+            fn = getattr(k, "amb", None) if k is not None else None
+            if callable(fn):
+                try:
+                    fn(H, hive, dev, rec, now)
+                except Exception:
+                    errors.report("the Hollow: a kind's ambient record (%s)" % dev.get("kind"), who=hive.get("id"))
     return amb
 
 

@@ -53,6 +53,7 @@ from sentient.hollow import kindspec as KS                  # noqa: E402
 from sentient.hollow import social as SOC                   # noqa: E402
 from sentient.hollow import ambient as AMB                  # noqa: E402
 from sentient.hollow import devices as D                    # noqa: E402
+from sentient.hollow import background as BG                # noqa: E402
 
 FAILS = []
 GH = KS.GAME_HOUR
@@ -757,6 +758,22 @@ def sec_social(seed):
     f2 = SOC.soc_of(H2, ids2[0])["ties"].get(ids2[1], 0.0)
     check(abs(f1 - 0.49) < 1e-3 and abs(f2 - 0.49) < 1e-3, "apart, a tie fades 0.01 a game day: 0.5 -> %.4f in one step of a "
           "day, %.4f in twenty-four of an hour" % (f1, f2))
+    # ... and near, a game day of one-second beats (gathered into passes of a few seconds) loses none of it
+    H3, hive3, dev3, ids3 = ring_world(2, seed)
+    s3 = SOC.soc_of(H3, ids3[0])
+    s3["ties"][ids3[1]] = 0.5
+    s3["tt"][ids3[1]] = H3.now()
+    for d in hive3["devices"].values():
+        if d["kind"] == KIND:
+            d["occ"][1] = None
+    SOC._GROUPS.clear()
+    near3 = BG.social_mode(H3, hive3)
+    t = H3.now()
+    for i in range(int(DAY)):
+        t += 1.0
+        SOC.bg(H3, hive3, 1.0, t)
+    f3 = s3["ties"].get(ids3[1], 0.0)
+    check(near3 == "full" and abs(f3 - 0.49) < 1e-3, "near (%s), a game day of one-second beats: 0.5 -> %.4f" % (near3, f3))
     # seeding: kin and townswomen held here
     H, hive, dev, ids = ring_world(3, seed)
     idx = H.s.npcs.index
