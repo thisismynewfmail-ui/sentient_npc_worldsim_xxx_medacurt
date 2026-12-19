@@ -182,19 +182,88 @@ def looks_written(seed):
           % len(made))
     H.devices.release_record("lw2", "admin")
     check(berth["looks"][0] is None, "release_record: cleared")
-    # a place filled elsewhere (a restore writes occ itself): the tile takes the cached look; a slot with nobody: None
+    # a place filled elsewhere (a restore writes occ itself): the tile takes the cached look
     berth["occ"][0] = "lw2"
     berth["looks"] = [None]
     check(H.devices.state(hive, berth)["lk"] == [rec_look] and berth["looks"][0] == rec_look,
           "a place filled where no look was written: the index's cached look, written on the way")
+    # ... and freed by a bare write (a restore's, a fallback's): no look for nobody, on the tile or in the record
     berth["occ"][0] = None
-    berth["looks"][0] = None
+    check(H.devices.state(hive, berth)["lk"] == [None] and berth["looks"][0] is None,
+          "a place freed by a bare occ write: lk null, and the record's look cleared on the way (3.8)")
+    # put_record from one device to another: the old place's look goes, the new place's is written
+    r3 = H.devices.put_record("lw2", berth["id"], 0, by="a1")
+    r4 = H.devices.put_record("lw2", frame["id"], 0, by="a1")
+    check(r3 is None and r4 is None and berth["occ"][0] is None and berth["looks"][0] is None and
+          H.devices.state(hive, berth)["lk"] == [None] and frame["looks"][0] == rec_look and
+          H.devices.state(hive, frame)["lk"] == [rec_look],
+          "put_record from one device to another: cleared at the old place, written at the new")
+    H.devices.release_record("lw2", "admin")
     # a woman who dies out of the world: work() frees her place and her look
     H.devices.put_record("lw2", berth["id"], 0, by="a1")
     H.s.npcs.index["lw2"]["alive"] = False
     H.devices.work(hive, 1.0, H.now())
     check(berth["occ"][0] is None and berth["looks"][0] is None, "a place freed by the device's work: its look cleared")
+    # the ways out written outside the framework go through Devices._leftovers, which takes her look off the place:
+    # the manager's _heal at every load (a dead woman, a record gone) ...
+    from sentient.hollow.manager import HollowManager
+    for j, gone in enumerate((False, True)):
+        nid = "lw%d" % (3 + j)
+        HS.woman(H, nid, seed=seed + 3 + j)
+        H.devices.put_record(nid, berth["id"], 0, by="a1")
+        had = berth["looks"][0]
+        if gone:
+            H.s.npcs.index.pop(nid)
+        else:
+            H.s.npcs.index[nid]["alive"] = False
+        HollowManager._heal(H)
+        check(bool(had) and berth["occ"][0] is None and berth["looks"][0] is None and
+              H.devices.state(hive, berth)["lk"] == [None],
+              "the manager's _heal frees the place of a %s: her look goes with her"
+              % ("record gone" if gone else "dead woman"))
+    # ... never another woman's look (only a free place's, or the leaver's own)
+    HS.woman(H, "lw5", seed=seed + 5)
+    H.devices.put_record("lw5", berth["id"], 0, by="a1")
+    look5 = berth["looks"][0]
+    H.devices._leftovers(hive, berth, 0, "lw_other", None, None, "gone")
+    check(bool(look5) and berth["occ"][0] == "lw5" and berth["looks"][0] == look5,
+          "Devices._leftovers for someone else never clears the look of the woman in the place")
+    # ... and the background cursor (background.work_one: WP-17's, once merged) frees a dead woman's place the same way
+    from sentient.hollow import background as BG
+    if hasattr(BG, "work_one"):
+        H.s.npcs.index["lw5"]["alive"] = False
+        berth["wt"] = H.now() - 10.0
+        BG.work_one(H, hive, berth, H.now())
+        check(berth["occ"][0] is None and berth["looks"][0] is None and H.devices.state(hive, berth)["lk"] == [None],
+              "the background cursor frees a dead woman's place: her look goes with her")
+    else:
+        H.devices.release_record("lw5", "admin")
+        print("skip the background cursor's way out (background.work_one is WP-17's: not on this tree)")
+    # in the world: her first touch writes her live look on a place filled without one (an older save's hold, a
+    # restore, the manager's activation: occ written by hand) and caches it; a stale look is replaced
+    w = live(H, HS.woman(H, "lw6", seed=seed + 6))
+    HS.hold_in(H, hive, frame, w, 0)
+    frame.pop("looks", None)
+    H.s.npcs.index["lw6"].pop("hl", None)
+    wl = D.look_of(w)
+    H.devices._update_held(w, 0.1, H.now())
+    check(bool(wl) and frame["looks"][0] == wl and H.devices.state(hive, frame)["lk"] == [wl] and
+          H.s.npcs.index["lw6"].get("hl") == wl,
+          "her first touch in the world writes her live look on a place held without one, and caches it (sm['hl'])")
+    w.ahold_rt = None                               # (back in the world: a first touch again)
+    frame["looks"][0] = rec_look                    # (a look cached for her before: her clothes since changed)
+    H.devices._update_held(w, 0.1, H.now())
+    check(frame["looks"][0] == wl, "... and replaces a stale look with her live one")
+    # a place her hold names, found empty (a bare write lost it), is hers again at her next update - with her look
+    frame["occ"][0] = None
+    H.devices.state(hive, frame)
+    lost = frame["looks"][0] is None
+    H.devices._update_held(w, 0.1, H.now())
+    check(lost and frame["occ"][0] == "lw6" and frame["looks"][0] == wl and H.devices.state(hive, frame)["lk"] == [wl],
+          "a place her hold names, found empty, is re-occupied with her look")
+    H.devices.release(w, "admin")
     # junk: a malformed look is never written
+    frame["looks"][0] = rec_look
     D.Devices._look_slot(frame, 0, "a:zz")
     check(frame["looks"][0] is None, "a malformed look is never written (None)")
 

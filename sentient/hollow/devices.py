@@ -1464,8 +1464,9 @@ class Devices:
         return t
 
     def state(self, hive, dev):
-        """The whole tile v2 (integration 3.8): tile()'s fields plus lk (a look a place, G-1) and g (the static
-        geometry: sc, ax, var and CLIENT I-3's fields)."""
+        """The whole tile v2 (integration 3.8): tile()'s fields plus lk (a look a place, G-1: null for a free place - a
+        look a bare write left on one is cleared here) and g (the static geometry: sc, ax, var and CLIENT I-3's
+        fields)."""
         on = dev.get("on", True)
         try:
             pw = round(clamp(_eco().power_at(hive, dev)), 2) if on else 0.0
@@ -1480,11 +1481,14 @@ class Devices:
         lk = dev.get("looks") if isinstance(dev.get("looks"), list) else []
         idx = getattr(getattr(self.s, "npcs", None), "index", None) or {}
         for i, nid in enumerate(occ):
-            if nid and not (i < len(lk) and isinstance(lk[i], str)):
+            has = i < len(lk) and isinstance(lk[i], str)
+            if nid and not has:
                 hl = (idx.get(nid) or {}).get("hl")
                 if isinstance(hl, str) and LOOK_RE.match(hl):
                     self._look_slot(dev, i, hl)              # (a place filled where no look was written: the cache)
                     lk = dev["looks"]
+            elif not nid and has:
+                lk[i] = None                                 # (a place freed by a bare write: nobody's look on it)
         g = dev.get("g")
         if not isinstance(g, dict):
             g = self.geometry(hive, dev)
@@ -1492,7 +1496,8 @@ class Devices:
             g = dict(g, chute=self._chute(hive, dev))
         return {"type": "hdev", "kind": dev["kind"], "dev": dev["id"], "v": int(dev.get("v", 1)), "f": int(dev.get("f", 0)),
                 "occ": occ, "pw": pw, "st": st, "cfg": dict(dev.get("cfg") or {}),
-                "lk": [lk[i] if i < len(lk) and isinstance(lk[i], str) else None for i in range(len(occ))], "g": g}
+                "lk": [lk[i] if occ[i] and i < len(lk) and isinstance(lk[i], str) else None for i in range(len(occ))],
+                "g": g}
 
     @staticmethod
     def _chute(hive, dev):
@@ -1719,7 +1724,6 @@ class Devices:
                 h2, d2 = self.get(old.get("dev"))
                 if d2 is not None and 0 <= old.get("slot", -1) < len(d2["occ"]) and d2["occ"][old["slot"]] == nid:
                     d2["occ"][old["slot"]] = None
-                    self._look_slot(d2, old["slot"], None)
                     self._leftovers(h2, d2, old["slot"], nid, None, by, "transfer")    # (moved on: the old one's leftovers)
                     self.touch(d2)
             items, money = self.H.strip_record(rec)
@@ -1827,7 +1831,6 @@ class Devices:
             if mine and dev["occ"][s] == n.id:
                 dev["occ"][s] = None
             if mine:
-                self._look_slot(dev, s, None)                       # (her look leaves with her: G-1)
                 self._leftovers(hive, dev, s, n.id, n, by, why)     # (never another woman's place: hers only)
             self.touch(dev, now=True)
         sm = self.s.npcs.index.get(n.id)
@@ -1859,7 +1862,15 @@ class Devices:
 
     def _leftovers(self, hive, dev, slot, nid, n, by, how):
         """The kind's on_free for her place - on every way out of a device, in the world (n) and out of it (n None: her
-        record is not loaded), a transfer too.  Never raises."""
+        record is not loaded), a transfer too.  Her look leaves the place with her first (G-1: cleared at every
+        release - the ways out written outside the framework call this too: the manager's _heal at a load, the
+        background cursor), never another woman's.  Never raises."""
+        try:
+            occ = (dev or {}).get("occ") or ()
+            if isinstance(slot, int) and 0 <= slot < len(occ) and (not occ[slot] or occ[slot] == nid):
+                self._look_slot(dev, slot, None)
+        except Exception:
+            errors.report("a Hollow device: a freed place's look", who=nid)
         k = KINDS.get((dev or {}).get("kind"))
         if k is None:
             return
@@ -1942,7 +1953,6 @@ class Devices:
                 if mine and dev["occ"][s] == nid:
                     dev["occ"][s] = None
                 if mine:
-                    self._look_slot(dev, s, None)
                     self._leftovers(hive, dev, s, nid, None, by, why)
                 self.touch(dev)
             if ah.get("kind") in CROWNED and why in ("freed", "rescued") and rec.get("crown"):
@@ -2060,6 +2070,13 @@ class Devices:
         self.held.add(n.id)
         if not rt["first"]:
             rt["first"] = True
+            # (her look on her place from her live appearance - a place filled without one: an older save's hold, a
+            #  restore, the manager's activation; or a stale cache - written, and cached in sm["hl"]: G-1)
+            look = self._look_live(n)
+            lk = dev.get("looks")
+            if look and not (isinstance(lk, list) and ah["slot"] < len(lk) and lk[ah["slot"]] == look):
+                self._look_slot(dev, ah["slot"], look)
+                self.touch(dev)
             session_end(self, hive, dev, ah.get("slot", 0), ah, now, n.id)   # (an older save's hold: end_t, never 0)
             away = now - float(ah.get("last", now))
             if away > GAME_HOUR * 0.5:
@@ -2396,7 +2413,6 @@ class Devices:
                 sm = mgr.index.get(nid)
                 if sm is None or not sm.get("alive"):
                     dev["occ"][slot] = None              # (died, or the record is gone: the place is free)
-                    self._look_slot(dev, slot, None)
                     self._leftovers(hive, dev, slot, nid, None, None, "death" if sm is not None else "gone")
                     self.touch(dev)
                     continue
