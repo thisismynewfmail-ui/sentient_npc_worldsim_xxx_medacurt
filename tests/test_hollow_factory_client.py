@@ -178,7 +178,9 @@ const reg = { blocks: DATA.blocks };
 const out = {};
 const G = (fn) => { try { return fn(); } catch (e) { return { err: String(e.stack || e).slice(0, 1500) }; } };
 const idOf = (n) => reg.blocks.findIndex((b) => b && b.name === n);
-// ---- a stand-in world
+// ---- a stand-in world (as world.js keeps it: chunks by 'cx,cz' with their ids, meta, tiles and light - sky << 4 | block -
+// and a lightAt that makes a key string and an array every call, as world.lightAt does: a renderer calling it in a frame
+// shows in the heap)
 const H = 128;
 const idx = (x, y, z) => ((((x & 15) << 4) | (z & 15)) * H) + y;
 function makeWorld() {
@@ -186,11 +188,24 @@ function makeWorld() {
   const w = {
     chunks, listeners: [],
     chunk(cx, cz) { return chunks.get(cx + ',' + cz); },
-    ensure(x, z) { const k = (x >> 4) + ',' + (z >> 4); if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(16 * 16 * H), meta: new Uint8Array(16 * 16 * H), tiles: {} }); return chunks.get(k); },
+    ensure(x, z) {
+      const k = (x >> 4) + ',' + (z >> 4);
+      if (!chunks.has(k)) chunks.set(k, { cx: x >> 4, cz: z >> 4, ids: new Uint16Array(16 * 16 * H), meta: new Uint8Array(16 * 16 * H), tiles: {},
+        light: new Uint8Array(16 * 16 * H).fill((LIGHT[0] << 4) | LIGHT[1]) });
+      return chunks.get(k);
+    },
     get(x, y, z) { const c = chunks.get((x >> 4) + ',' + (z >> 4)); return c ? c.ids[idx(x, y, z)] : -1; },
     getMeta(x, y, z) { const c = chunks.get((x >> 4) + ',' + (z >> 4)); return c ? c.meta[idx(x, y, z)] : 0; },
     getTile(x, y, z) { const c = chunks.get((x >> 4) + ',' + (z >> 4)); return c ? c.tiles[String(idx(x, y, z))] || null : null; },
-    lightAt() { return LIGHT; },
+    lightAt(x, y, z) {
+      x = Math.floor(x); y = Math.floor(y); z = Math.floor(z);
+      if (y >= H) return [15, 0];
+      if (y < 0) return [0, 0];
+      const c = chunks.get((x >> 4) + ',' + (z >> 4));
+      if (!c || !c.light) return [15, 0];
+      const v = c.light[idx(x, y, z)];
+      return [v >> 4, v & 15];
+    },
     put(x, y, z, id, meta = 0, tile = null) { const c = w.ensure(x, z), i = idx(x, y, z); c.ids[i] = id; c.meta[i] = meta; if (tile) c.tiles[String(i)] = tile; return c; },
     set(x, y, z, id, meta = 0, tile = null) {
       const c = w.ensure(x, z), i = idx(x, y, z), old = c.ids[i];
