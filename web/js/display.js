@@ -530,22 +530,25 @@ export class DisplayFields {
       st.cuffSpeeds = cuffs.slice(0, 4).map((c) => c.speed || 0);
       st.lastCuffs = cuffs.slice(0, 4).map((c) => c.pos.toArray());
     }
-    // the flare: the snapshot's, the fastest cuff's, the effects' - decaying at 1.5 a second
+    // the flare: the snapshot's, the shock jerk's, the fastest cuff's, the effects' - decaying at 1.5 a second
+    const sjHeld = held ? DP.c01(disp.sj) : 0;
     const prevFlare = st.flare;
-    const want = Math.max(held ? DP.c01(disp.fl) : 0, fast / 3, st.fxFlare || 0);
+    const want = Math.max(held ? DP.c01(disp.fl) : 0, sjHeld, fast / 3, st.fxFlare || 0);
     st.flare = Math.max(want, st.flare - 1.5 * dt);
     st.fxFlare = Math.max(0, (st.fxFlare || 0) - 1.5 * dt);
     if (st.flare >= 0.6 && prevFlare < 0.6 && now - st.crackT > 0.25 && dist < 24) {
       st.crackT = now;
       this._crackle(dist, 1);
     }
-    // sparks where a cuff jerks (or a flinch)
+    // sparks where a cuff jerks (or a flinch); the shock's rising edge throws sparks at every cuff it holds
     if (cuffs && held) {
       const flinch = DP.c01(disp.fl) - (st.lastFl || 0) > 0.35;
+      const shocked = sjHeld - (st.lastSj || 0) > 0.5;
+      st.lastSj = sjHeld;
       for (let i = 0; i < 4; i++) {
-        if (((cuffs[i].speed || 0) > 1.2 || (flinch && i === (fastI < 0 ? 0 : fastI))) && now - st.sparkT[i] > 0.25) {
+        if (((cuffs[i].speed || 0) > 1.2 || (flinch && i === (fastI < 0 ? 0 : fastI)) || shocked) && now - st.sparkT[i] > 0.25) {
           st.sparkT[i] = now;
-          this._emitSparks(cuffs[i].pos, 6 + Math.floor(Math.random() * 7), cfg.color, 1.6, 0.3);
+          this._emitSparks(cuffs[i].pos, shocked ? 10 + Math.floor(Math.random() * 8) : 6 + Math.floor(Math.random() * 7), cfg.color, shocked ? 2.2 : 1.6, 0.3);
         }
       }
     }

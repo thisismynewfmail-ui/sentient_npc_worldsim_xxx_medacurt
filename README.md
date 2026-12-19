@@ -78,7 +78,9 @@ kept as a spot): click one and the map takes you to it with its travel panel ope
 **Creative mode (F4)** keeps your hunger, thirst, stamina, health and the rest full. In creative mode, look at
 someone and press **J** to draw them into a capsule - it goes into the canister on the right of the screen (up
 to six) - choose one with **Page Up / Page Down** and press J again while looking at a spot to set them down
-there, like placing a block. They come out dazed, with no idea how they got there - and someone who finds
+there, like placing a block. J at an NPC Display Stand puts them in its field, and J at any of the Hollow's devices
+that hold people (docs/hollow.md) puts them in a free place in it - the device takes them exactly as its own
+keepers would, and gives them up the same way. They come out dazed, with no idea how they got there - and someone who finds
 themselves set down somewhere strange (more so among strangers dressed exactly like them, or shut in) starts
 to wonder whether they are being held.
 
@@ -130,7 +132,8 @@ and guards come to pry the plate and free them. Let go (the panel's Release, the
 they react as who they are - flee, rage, sink to their knees, thank or scorn - remember it, report it and carry it.
 J on the floating person takes them back into a capsule. Right-click (or E) the plate for its **settings**, live for
 every browser: rotation speed and direction, facing (Face me), sway, float height, bob, tilt; arm and leg spread, the
-ankle cuffs' position (the hip bend they cause), cuff slack, a waist band, ring or band cuffs; energy and field colour,
+ankle cuffs' position (the hip bend they cause), cuff slack, a waist band, ring or band cuffs, a Shock interval (a jolt
+of current through them every 1 to 10 seconds, Off by default); energy and field colour,
 glow, veil, pulse, sparks, hum, scan lines and light; a live Comfort meter (the same strain the person feels), built-in
 and your own presets, Reset and Release. A low ceiling lowers them and close walls draw their limbs in. It is a
 sci-fi restraint for frightened captives: it takes adults only, the body shows as it is and clothes can be changed,

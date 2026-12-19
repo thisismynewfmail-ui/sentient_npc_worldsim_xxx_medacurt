@@ -583,19 +583,30 @@ class Interact:
                 return ("c", tile["inv"], i) if tile is not None and 0 <= i < len(tile["inv"]) else None
             if kind == "o":
                 return ("o", p.outfit, k) if k in C.SLOTS else None
+            if kind == "n":
+                # the F6 panel: a slot of an active NPC's inventory ("n:<npc id>:<slot>") - the fourth field is the
+                # person, for the reaction below
+                nid, _, ks = k.partition(":")
+                n = self.s.npcs.active.get(nid)
+                i = int(ks)
+                return ("n", n.inv.slots, i, n) if n is not None and 0 <= i < n.inv.size else None
+            if kind == "p":
+                nid, _, slot = k.partition(":")
+                n = self.s.npcs.active.get(nid)
+                return ("p", n.outfit, slot, n) if n is not None and slot in C.SLOTS else None
         except (TypeError, ValueError):
             return None
         return None
 
     @staticmethod
     def _get(ref):
-        kind, cont, k = ref
-        return cont.get(k) if kind == "o" else cont[k]
+        kind, cont, k = ref[:3]
+        return cont.get(k) if kind in ("o", "p") else cont[k]
 
     @staticmethod
     def _set(ref, v):
-        kind, cont, k = ref
-        if kind == "o":
+        kind, cont, k = ref[:3]
+        if kind in ("o", "p"):
             if v is None:
                 cont.pop(k, None)
             else:
@@ -607,7 +618,7 @@ class Interact:
     def _accepts(ref, item):
         if item is None:
             return True
-        if ref[0] == "o":
+        if ref[0] in ("o", "p"):
             return item["k"].startswith("cloth:") and item.get("slot") == ref[2]
         return True
 
@@ -631,12 +642,14 @@ class Interact:
             take = min(take, _maxs(part))
             part["n"] = take
             self._set(rb, part)
+            self._npc_notice([(ra, part, "out"), (rb, part, "in")])
         elif same_kind(dst, part):
             take = min(take, _maxs(dst) - dst["n"])
             if take <= 0:
                 return False
             dst["n"] += take
             part["n"] = take
+            self._npc_notice([(ra, part, "out"), (rb, part, "in")])
         else:
             if take != src["n"] or not self._accepts(ra, dst):
                 return False
@@ -644,6 +657,7 @@ class Interact:
             self._set(ra, dst)
             self._after_xfer(ra, rb, src)
             self._after_xfer(rb, ra, dst)
+            self._npc_notice([(ra, src, "out"), (rb, src, "in"), (rb, dst, "out"), (ra, dst, "in")])
             return True
         src["n"] -= take
         if src["n"] <= 0:
@@ -662,6 +676,38 @@ class Interact:
                 self.s.npcs.witness_theft(p.id, owner, item, (pos[0] + 0.5, pos[1], pos[2] + 0.5))
         if "o" in (ra[0], rb[0]):
             self.s.app.broadcast({"t": "player_look", "outfit": self.s.player.outfit})
+
+    def _npc_notice(self, moves):
+        """The F6 panel's side of a drag: an NPC whose pocket or body something moved out of ('out') or into ('in')
+        notices - the person reacts, and the browsers hear about a garment going on or off their body.
+        moves: [(ref, item, 'out'|'in')], refs from _ref (the n:/p: kinds carry the person as a fourth field)."""
+        now = self.s.npcs.now()
+        saw = False
+        for ref, item, way in moves:
+            n = ref[3] if len(ref) > 3 else None
+            if n is None or not item:
+                continue
+            nm = _iname(item).lower()
+            if not nm:
+                continue
+            if ref[0] == "p":
+                if way == "out":
+                    n.mind.feel("surprise", 0.5, self.s.player.id, "my %s vanished off my body" % nm, None, now)
+                    self.s.npcs.say(n, self.s.npcs.rng.choice(
+                        ["Hey - that was mine!", "What are you doing with my things?", "I felt that - my %s went." % nm]))
+                else:
+                    n.mind.feel("surprise", 0.4, self.s.player.id, "I'm suddenly wearing %s" % nm, None, now)
+                self.s.app.broadcast({"t": "npc_look", "id": n.id, "app": n.appearance()})
+            else:
+                n.mind.feel("surprise", 0.3, self.s.player.id,
+                            "my %s moved to or from their hands" % nm if way == "out" else "someone put %s in my pockets" % nm,
+                            None, now)
+            saw = True
+        if saw:
+            for ref, item, way in moves:
+                n = ref[3] if len(ref) > 3 else None
+                if n is not None:
+                    self.s.npcs._perceive(n, now)
 
     def _insert(self, lst, idxs, item):
         item = dict(item)
@@ -708,6 +754,7 @@ class Interact:
         moved["n"] = src["n"] - (left["n"] if left else 0)
         self._set(ra, left)
         if moved["n"] > 0:
+            self._npc_notice([(ra, moved, "out")])
             self._after_xfer(ra, ("i", p.inv.slots, 0) if ra[0] != "i" else ("c", None, 0), moved)
 
     def grid_return(self):
@@ -741,6 +788,7 @@ class Interact:
                         part["n"] = int(n)
                         it["n"] -= int(n)
                     self._after_xfer(ra, ("i", None, 0), part)
+                    self._npc_notice([(ra, part, "out")])
                     self.s._throw(part)
         self.s.push_inventory(conn)
         if self.s.player.open and self.s.player.open.get("kind") == "container":

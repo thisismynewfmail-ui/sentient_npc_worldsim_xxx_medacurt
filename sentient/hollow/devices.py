@@ -1611,6 +1611,74 @@ class Devices:
         return look
 
     # ------------------------------------------------------------------ putting someone in
+    REFUSALS = {"not an adult woman": "The device takes adult women only.",
+                "failing": "Her body is failing: only a place of recovery would take her.",
+                "full": "It has no free place for her.",
+                "taken": "Somebody else holds that place.",
+                "held elsewhere": "She's held elsewhere.",
+                "dead": "Nobody in that capsule any more.",
+                "it holds nobody": "It holds nobody.",
+                "no such device": "There's no device there.",
+                "error": "It wouldn't take her - try again."}
+
+    def place_from_capsule(self, conn, cell, nid=None):
+        """J at one of the Hollow's devices with a capsule chosen (Session._m_capsule op "hdev", creative only):
+        that person into a free place in it - or a notice saying why not, the person staying in the canister.
+        The caller sends the canister after.  Past the checks this is the framework's own door (put_record)."""
+        try:
+            return self._place_from_capsule(conn, cell, nid)
+        except Exception:
+            errors.report("putting someone into a Hollow device")
+            return None
+
+    def _place_from_capsule(self, conn, cell, nid):
+        p = self.s.player
+        mgr = self.s.npcs
+        hive, dev = self.at(cell)
+        if dev is None:
+            return self._notify(conn, "There's no device there.")
+        k = KINDS.get(dev["kind"])
+        if k is None or not k.holds:
+            return self._notify(conn, "It holds nobody.")
+        a = dev["a"]
+        if math.dist((a[0] + 0.5, a[1] + 0.5, a[2] + 0.5), p.pos) > USE_R + 1.0:
+            return self._notify(conn, "Step closer to it.")
+        if not p.capsules:
+            return self._notify(conn, "Your canister is empty: catch someone with J first.")
+        entry = next((c for c in p.capsules if c.get("id") == nid), None) if nid else None
+        entry = entry or p.capsules[-1]
+        sm = mgr.index.get(entry.get("id"))
+        if sm is None or not sm.get("alive"):
+            if entry in p.capsules:
+                p.capsules.remove(entry)                  # that entry, not the last one
+            return self._notify(conn, "Nobody in that capsule any more.")
+        if not target_ok(sm.get("sex"), sm.get("age")):
+            return self._notify(conn, "The device takes adult women only.")
+        if not (getattr(k, "recovery", False) or getattr(k, "passage", False)) and failing(self.H, entry["id"]):
+            return self._notify(conn, "Her body is failing: only a place of recovery would take her.")
+        slot = self.free_slot(dev)
+        if slot is None:
+            return self._notify(conn, "It has no free place for her.")
+        # out of the canister and into the world first (as the Display Stand's field does), the framework's door
+        # taking her from there: never in the world and the canister both, and a refusal before the world has her
+        # never empties the canister
+        sm["state"] = "background"
+        n = mgr.activate(entry["id"], at=[a[0] + 0.5, a[1], a[2] + 0.5])
+        if n is None:
+            sm["state"] = "capsule"
+            return self._notify(conn, "Couldn't bring them out here - try again.")
+        if entry in p.capsules:
+            p.capsules.remove(entry)                      # in the world now: out of the canister at once
+        n.d.pop("capsule", None)                          # the framework's door reads it as "held elsewhere" (as _take does)
+        why = self.put(n, dev["id"], slot, by=p.id, how="capsule")
+        if why:
+            return self._notify(conn, self.REFUSALS.get(why, "It wouldn't take her - try again."))
+        self._notify(conn, "%s is in %s." % (n.d.get("first", n.name), k.noun), "system")
+        return n
+
+    def _notify(self, conn, text, kind="info"):
+        self.s.send(conn, {"t": "notify", "kind": kind, "text": text})
+
     def put(self, n, dev_id, slot=None, by=None, how="keeper", quiet=False):
         """Put a person who is in the world into a device (slot, or the first free one).  Returns None on success or a
         refusal (a short reason).  Moving someone from another device goes through transfer()."""
