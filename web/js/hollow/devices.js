@@ -430,65 +430,101 @@ KIND.frame = {
 };
 
 // --- cocoon: the Lithic Cocoon (no pod round her: the coordinator's content-gate decision on WP-18's note 12, audit A3/A4).
-// An upright back-shell of ribbed amber resin and chitin behind her, rooted to the floor by its tendrils, rising at its
-// sides into two shoulder towers and up its back into a spine of vertebrae that ends in a crown of chitin spurs above and
-// behind her head; open behind her neck. She stands against it in the open, her front and her face free and clothed, held
-// by flat resin bands that grow out of the segmented chitin tracks on its flanks: one low round her hips, one round her
-// shins, and a clamp round each upper arm from the towers - each fitted to her (her live model's own geometry, a
-// stand-in's boxes), never through her, never across her chest. Empty, the bands lie retracted in the tracks. The geodes
-// bud from the flanks, the towers and the crown and grow with st.grow and st.cr; the mineral the resin draws from her
-// bones creeps up the shell in pale veins as they grow; a crack dims its light for a moment.
-const CO_W = 0.36;              // the flanks' tracks: their half-width at her hips and shins ...
-const CO_ZT = 0.17;             // ... and depth (where the bands come out of the shell)
-const CO_ZC = 0.235;            // the shell's inner face at its middle (behind her back, clear of the broadest hips)
-const CO_TH = 0.11;             // the shell's thickness
+// An upright back-shell of ribbed amber resin and chitin behind her, a deep U open at its front and rooted to the floor by
+// its tendrils: low behind her legs (a long skirt's flare stands clear in front of it), rising at its sides into two
+// shoulder towers beyond her arms, its lips turned forward outside her. Its spine climbs out of the low middle and arches
+// back behind her head - clear of it however she tips it back or turns it, and of her hair however it swings - its ribs
+// reaching out to the towers, and it ends in a crown of chitin spurs above and behind her head. She stands in the open in
+// front of it, her front and her face free and clothed, held by flat resin bands that grow out of the segmented chitin
+// tracks on its lips: one low round her hips, one round her shins, and a clamp round each upper arm from the towers -
+// each fitted to her (her live model's own geometry, a stand-in's boxes), never through her, never across her chest.
+// Nothing of its static body comes near her, her clothes or her hair, at any height, build, mode or feeling her snapshot
+// carries (the people suite measures it against person.js's figures and the crowd's). Empty, the bands lie retracted in the
+// tracks. The geodes bud from the flanks, the towers and the crown and grow with st.grow and st.cr; the mineral the resin
+// draws from her bones creeps over the shell and up the spine in pale veins as they grow; a crack dims its light for a
+// moment.
+const CO_NOTCH = 0.72;          // the shell's top at its middle: under the lowest a braid or a tail swings behind her
 const CO_TOP = 1.88;            // the towers' tops (above the tallest woman's shoulders, beside her head)
-const CO_NOTCH = 1.06;          // the shell's top at its middle: open behind her neck and head
-const CO_TZ = 0.19;             // how deep an arm clamp leaves its tower
+const CO_TH = 0.11;             // the shell's thickness
+const CO_ZE = 0.2;              // the depth of its lips, where its inner face has turned forward outside her
+const CO_TZ = CO_ZE + 0.024;    // the depth of the tracks running up the lips (the bands grow out of them)
 const coSS = (a, b, x) => { const t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-// the outline: as wide as her hips' tracks below, widening above the waist into the shoulder towers that frame her arms;
-// the notch between the towers wide enough for any woman's head turning (1.50-1.92 m, every mode), the towers' tops
-// rounded down into it (a tall woman's head rolling in a panic sweeps its top corners outward: they keep clear of the
-// towers, hair and all)
-const coHalfW = (y) => 0.37 + 0.1 * coSS(0.85, 1.45, y);
+// the outline's half-width: at its foot outside the widest hem, with room for the lips to turn forward round it; narrowing
+// to the hips; widening above into the towers beyond the broadest arms
+const coHalfW = (y) => 0.585 - 0.085 * coSS(0.05, 0.72, y) + 0.13 * coSS(0.72, 1.12, y) - 0.02 * coSS(1.5, 1.86, y);
+// where she can be (every woman 1.50-1.92 m, slim to the broadest, a long skirt's or a dress's flare, her arms and
+// shoulders, with the body language her snapshot carries - measured on person.js's figures): how far to each side the
+// inner face stands flat behind her before it turns forward to the lips, and how far back it stands (behind a hem's
+// flare below; above, behind her shoulders and arms and the tails or braids that swing back from the sides of a bowed head)
+const coClearW = (y) => 0.565 - 0.2 * y + (0.02 + 0.2 * y) * coSS(0.75, 1.1, y);
+const coBack = (y) => { const a = 0.455 - 0.196 * y, d = a - 0.39; return 0.5 * (a + 0.39 + Math.sqrt(d * d + 0.0009)); };
+// the inner face (toward her) and the outer face
+const coZin = (x, y) => { const b = coBack(y); return b - (b - CO_ZE) * coSS(coClearW(y), coHalfW(y), Math.abs(x)); };
+const coZout = (x, y) => { const u = x / coHalfW(y); return coZin(x, y) + CO_TH + 0.04 * (1 - Math.min(1, u * u)); };
+// the notch between the towers: the shell's top at |x|. Its walls lean out as they rise - clear of a head turning or tipped
+// back and of a tail or a braid swinging behind her, at every height; the towers' tops rounded, lower at their outer edges
+const CO_WALL = [[0, CO_NOTCH], [0.2, CO_NOTCH], [0.225, 0.8], [0.245, 0.9], [0.27, 1.0], [0.29, 1.12], [0.31, 1.25], [0.33, 1.34],
+  [0.355, 1.42], [0.38, 1.52], [0.405, 1.6], [0.43, 1.68], [0.45, 1.76], [0.47, 1.83], [0.5, 1.87], [0.53, CO_TOP], [0.57, CO_TOP],
+  [0.61, 1.84], [0.66, 1.74]];
 const coTop = (x) => {
-  const a = Math.abs(x);
-  return CO_NOTCH + (CO_TOP - CO_NOTCH) * coSS(0.25, 0.35, a) - 0.18 * coSS(0.25, 0.3, a) * (1 - coSS(0.31, 0.43, a)) - 0.08 * coSS(0.41, 0.48, a);
+  const a = Math.abs(x), W = CO_WALL;
+  for (let i = 1; i < W.length; i++) if (a <= W[i][0]) { const p = W[i - 1], q = W[i]; return p[1] + (q[1] - p[1]) * (a - p[0]) / (q[0] - p[0]); }
+  return W[W.length - 1][1];
 };
 // where a tower's inner wall stands at height y (the notch's half-width there)
-const coWallX = (y) => { let a = 0.25, b = 0.41; for (let i = 0; i < 24; i++) { const m = 0.5 * (a + b); if (coTop(m) < y) a = m; else b = m; } return b; };
-const coZin = (x, y) => CO_ZC + 0.04 * (1 - coSS(0, 0.36, y)) - (CO_ZC - CO_ZT) * Math.min(1, (x / 0.37) * (x / 0.37));
-const coZout = (x, y) => coZin(x, y) + CO_TH + 0.05 * (1 - Math.min(1, (x / 0.37) * (x / 0.37)));
-// the spine's path up the shell's back and on behind her head to the crest (a 1.92 m woman's head tipped back reaches
-// 0.42 m behind her: the spine stands clear of it)
-const CO_SPINE = [[0, 0.28, 0.43], [0, 0.72, 0.425], [0, 1.08, 0.45], [0, 1.45, 0.51], [0, 1.96, 0.535]];
-const CO_CROWN = [0, 1.98, 0.535];
+const coWallX = (y) => { let a = 0.2, b = 0.53; for (let i = 0; i < 26; i++) { const m = 0.5 * (a + b); if (coTop(m) < y) a = m; else b = m; } return b; };
+// the spine's path: up the low middle's back, out of it at the notch and arching back behind her head (a 1.92 m woman's
+// head tipped back in fear reaches 0.61 m behind her; a bowed head swings a braid or a tail 0.54 m back), to the crest
+const CO_SPINE = [[0, 0.24, 0.6], [0, 0.55, 0.555], [0, 0.8, 0.575], [0, 1.0, 0.645], [0, 1.15, 0.685], [0, 1.4, 0.72], [0, 1.65, 0.755],
+  [0, 1.86, 0.77], [0, 2.0, 0.745]];
+const CO_CROWN = [0, 2.04, 0.725];
+// the spine path's depth at height y (its centre line, piecewise straight between its points)
+const coSpineZ = (y) => {
+  const P = CO_SPINE;
+  if (y <= P[0][1]) return P[0][2];
+  for (let i = 1; i < P.length; i++) if (y <= P[i][1]) { const a = P[i - 1], b = P[i]; return a[2] + (b[2] - a[2]) * (y - a[1]) / (b[1] - a[1]); }
+  return P[P.length - 1][2];
+};
+// the spine's ribs out to the towers' backs (behind her head and hair: bowed backward, never nearer her than the spine)
+const CO_COSTAE = [[1.22, 0.36, 1.16], [1.55, 0.44, 1.49], [1.86, 0.52, 1.8]];
 // the crest: seven chitin spurs fanned from the spine's end above and behind her head [dx, dy, dz] of each tip
 const CO_SPURS = [[-0.52, 0.2, 0.06], [-0.4, 0.38, 0.03], [-0.2, 0.5, 0.0], [0, 0.56, -0.02], [0.2, 0.5, 0.0], [0.4, 0.38, 0.03], [0.52, 0.2, 0.06]];
-// the towers' horns: on from the tracks' tops, up, out and back (never over her head)
-const coHorn = (s) => [[s * 0.49, CO_TOP - 0.08, 0.19], [s * 0.52, CO_TOP + 0.06, 0.22], [s * 0.6, CO_TOP + 0.17, 0.3], [s * 0.66, CO_TOP + 0.2, 0.42], [s * 0.67, CO_TOP + 0.14, 0.5]];
-// the geodes' nine sites [x, y, z, out x, out y, out z]: the flanks (outside her, behind her back), the towers' tops and
-// the crest (seeded order: a cocoon's clusters bud where its own seed says)
-const CO_SITES = [[-0.4, 0.44, 0.25, -1, 0.15, 0.25], [0.4, 0.52, 0.25, 1, 0.15, 0.25], [-0.43, 1.04, 0.24, -1, 0.25, 0.2],
-  [0.44, 1.12, 0.24, 1, 0.25, 0.2], [-0.44, CO_TOP - 0.06, 0.25, -0.55, 0.85, 0.1], [0.44, CO_TOP - 0.06, 0.25, 0.55, 0.85, 0.1],
-  [0, 2.05, 0.55, 0, 1, 0.15], [-0.13, 2.04, 0.54, -0.6, 0.75, 0], [0.14, 2.05, 0.55, 0.6, 0.75, 0.05]];
-// the pale veins of drawn mineral (bone, revealed with the growth: aT 0 at their roots .. 1 at the geodes)
+// the towers' horns: on from the tracks' tops, up, out and back (far outside her head)
+const coHorn = (s) => [[s * 0.636, 1.72, CO_TZ], [s * 0.645, 1.86, 0.26], [s * 0.67, 1.98, 0.34], [s * 0.7, 2.03, 0.46], [s * 0.71, 1.97, 0.55]];
+// the geodes' nine sites [x, y, z, out x, out y, out z]: the low flanks and the towers' flanks (on the outer face, budding
+// outward and back), the towers' tops and the crest (seeded order: a cocoon's clusters bud where its own seed says)
+const coSite = (x, y, ox, oy, oz) => [x, y, coZout(x, y) + 0.005, ox, oy, oz];
+const CO_SITES = [coSite(-0.49, 0.4, -0.75, 0.2, 0.6), coSite(0.49, 0.48, 0.75, 0.2, 0.6), coSite(-0.6, 1.08, -1, 0.25, 0.4),
+  coSite(0.6, 1.16, 1, 0.25, 0.4), [-0.55, CO_TOP + 0.01, 0.45, -0.45, 0.9, 0.15], [0.55, CO_TOP + 0.01, 0.45, 0.45, 0.9, 0.15],
+  [0, 2.11, 0.765, 0, 1, 0.15], [-0.13, 2.09, 0.75, -0.6, 0.75, 0], [0.14, 2.1, 0.76, 0.6, 0.75, 0.05]];
+// the pale veins of drawn mineral (bone, revealed with the growth: aT 0 at their roots .. 1 at the geodes): over the
+// inner face up the low flanks and the towers, and over the low middle and up the spine's front to the crest
+// (a point [x, y] on the inner face, or [x, y, 's'] on the spine's front)
+const coVein = (pts) => pts.map((p) => [p[0], p[1], p[2] === 's' ? coSpineZ(p[1]) - 0.062 : coZin(p[0], p[1]) + 0.004]);
 const CO_VEINS = [
-  [[-0.3, 0.16, 0.2], [-0.34, 0.45, 0.19], [-0.37, 0.8, 0.19], [-0.42, 1.06, 0.2], [-0.42, 1.45, 0.19], [-0.43, CO_TOP - 0.1, 0.2]],
-  [[0.3, 0.2, 0.2], [0.34, 0.52, 0.19], [0.37, 0.86, 0.19], [0.42, 1.12, 0.2], [0.42, 1.5, 0.19], [0.43, CO_TOP - 0.1, 0.2]],
-  [[-0.12, 0.34, 0.235], [-0.08, 0.7, 0.237], [-0.04, 0.98, 0.25], [0, 1.08, 0.36], [-0.02, 1.5, 0.47], [-0.1, 2.02, 0.52]],
-  [[0.12, 0.4, 0.235], [0.1, 0.74, 0.237], [0.05, 1.0, 0.25], [0.02, 1.1, 0.37], [0.03, 1.6, 0.48], [0.12, 2.03, 0.53]],
+  coVein([[-0.45, 0.14], [-0.47, 0.4], [-0.5, 0.68], [-0.555, 0.98], [-0.57, 1.33], [-0.56, 1.72]]),
+  coVein([[0.43, 0.18], [0.46, 0.45], [0.5, 0.74], [0.56, 1.04], [0.57, 1.4], [0.56, 1.76]]),
+  coVein([[-0.14, 0.3], [-0.1, 0.55], [-0.045, 0.7], [-0.02, 0.8, 's'], [-0.03, 1.2, 's'], [-0.05, 1.65, 's'], [-0.09, 1.98, 's']]),
+  coVein([[0.13, 0.36], [0.09, 0.6], [0.04, 0.705], [0.02, 0.82, 's'], [0.03, 1.4, 's'], [0.05, 1.8, 's'], [0.1, 2.0, 's']]),
 ];
-// the sheet's columns across (fractions of its half-width): close where the notch's walls rise into the towers
-const CO_U = [-1, -0.92, -0.84, -0.77, -0.72, -0.68, -0.62, -0.54, -0.4, -0.2, 0, 0.2, 0.4, 0.54, 0.62, 0.68, 0.72, 0.77, 0.84, 0.92, 1];
-const CO_UF = [-1, -0.84, -0.72, -0.62, -0.4, 0, 0.4, 0.62, 0.72, 0.84, 1];
+// the sheet's columns across (fractions of its half-width): close where the notch's walls rise into the towers and where
+// the lips turn forward
+const CO_U = [-1, -0.96, -0.91, -0.86, -0.8, -0.74, -0.68, -0.62, -0.56, -0.5, -0.45, -0.415, -0.39, -0.2, 0,
+  0.2, 0.39, 0.415, 0.45, 0.5, 0.56, 0.62, 0.68, 0.74, 0.8, 0.86, 0.91, 0.96, 1];
+const CO_UF = [-1, -0.94, -0.86, -0.76, -0.66, -0.56, -0.47, -0.415, -0.39, -0.2, 0, 0.2, 0.39, 0.415, 0.47, 0.56, 0.66, 0.76, 0.86, 0.94, 1];
+// the top of the sheet's column u: the height where it meets the outline (y = coTop(u * coHalfW(y)))
+function coColTop(u) {
+  let a = 0, b = 2.2;
+  for (let i = 0; i < 40; i++) { const m = 0.5 * (a + b); if (coTop(u * coHalfW(m)) > m) a = m; else b = m; }
+  return 0.5 * (a + b);
+}
 // a thick curved sheet of the shell: its inner face (toward her), its outer face, its sides and its notched top; uv in
 // metres (the resin's ribs run across it, one every 0.11 m of height)
 function cocoonShellGeo(q = 1) {
-  const U = q < 1 ? CO_UF : CO_U, nu = U.length - 1, nv = Math.max(6, Math.round(20 * q)), pos = [], uv = [], idx = [];
+  const U = q < 1 ? CO_UF : CO_U, nu = U.length - 1, nv = Math.max(6, Math.round(16 * q)), pos = [], uv = [], idx = [];
+  const tops = U.map(coColTop);
   const at = (i, v, outer) => {
-    let x = U[i] * 0.37, y = v * coTop(x);
-    x = U[i] * coHalfW(y); y = v * coTop(x); x = U[i] * coHalfW(y); y = v * coTop(x);
+    const y = v * tops[i], x = U[i] * coHalfW(y);
     return [x, y, outer ? coZout(x, y) : coZin(x, y)];
   };
   const sheet = (outer) => {
@@ -681,8 +717,8 @@ function coPath(Bd, b) {
   if (b < 2) {
     // from the left track (the hip band) or the right one (the shin band): out along the flank, forward down her side,
     // across her front, back up the other side into the other track
-    const L = x0 - off, R = x1 + off, xa = Math.min(-CO_W, L), xb = Math.max(CO_W, R);
-    const za = Math.min(CO_ZT + 0.06, Math.max(CO_ZT, z1 + off)), zs = za - Math.min(0.09, 0.45 * (za - F - r));
+    const tw = coHalfW(Bd.y[b]) + 0.014, L = x0 - off, R = x1 + off, xa = Math.min(-tw, L), xb = Math.max(tw, R);
+    const za = CO_TZ, zs = za - Math.min(0.09, 0.45 * (za - F - r));
     const n = CO_DENSE;   // 0..9 bezier, 10..17 side, 18..23 corner, 24..39 front, 40..45 corner, 46..53 side, 54..63 bezier
     if (b === 0) {
       coBez(Bd, b, 0, 9, xa, za, L, za, L, zs); coBez(Bd, b, 10, 17, L, zs - (zs - F - r) / 8, L, (zs + F + r) / 2, L, F + r);
@@ -698,7 +734,7 @@ function coPath(Bd, b) {
   } else {
     // from its tower: forward round the outside of her upper arm, across its front, inward to a tip clear of her chest
     const s = b === 2 ? -1 : 1, O = s > 0 ? x1 + off : x0 - off, I = s * Bd.xin;
-    const xr = s * Math.min(0.5, Math.max(coHalfW(Bd.y[b]) - 0.005, s * O)), zr = CO_TZ, zs = zr - Math.min(0.08, 0.45 * (zr - F - r));
+    const xr = s * Math.max(coHalfW(Bd.y[b]) + 0.002, s * O), zr = CO_TZ, zs = zr - Math.min(0.08, 0.45 * (zr - F - r));
     const n = CO_DENSE;   // 0..15 bezier, 16..27 side, 28..35 corner, 36..63 front to the tip
     coBez(Bd, b, 0, 15, xr, zr, O, zr, O, zs);
     coBez(Bd, b, 16, 27, O, zs - (zs - F - r) / 12, O, (zs + F + r) / 2, O, F + r);
@@ -851,55 +887,62 @@ KIND.cocoon = {
   seats: [[0, 0.0625, 0, 0]], pose: 'cocoon', standin: { on: 'endure', off: 'endure', night: 'doze', mix: [['claustro', 0.2], ['despair', 0.1]] },
   demo: { st: { grow: 0.7, cr: 7 }, occ: 1 }, reads: ['grow', 'cr'],
   view: [1.15, 3.9, 0.1, 0.55, 2.4], detail: [0, 1.0, 0.02, 2.0, 0.35, 0.1], cam: [4.4, 1.6, -0.1],
-  beacons: [[0, 1.2, 0.3, 1.0, BEACON.resin, (d) => (0.4 + 0.5 * d.sm.grow) * d.glowK], [0, 2.15, 0.55, 0.6, BEACON.resin, (d) => 0.5 * d.sm.grow * d.glowK]],
-  pick: [[-0.6, 0, -0.36, 0.6, 2.56, 0.64]],
-  budget: { draws: 4, drawsFar: 2, tris: 13000 },
+  beacons: [[0, 1.0, 0.42, 1.0, BEACON.resin, (d) => (0.4 + 0.5 * d.sm.grow) * d.glowK], [0, 2.2, 0.76, 0.6, BEACON.resin, (d) => 0.5 * d.sm.grow * d.glowK]],
+  pick: [[-0.7, 0, -0.4, 0.7, 2.62, 0.92]],
+  budget: { draws: 4, drawsFar: 2, tris: 13500 },
   parts(q) {
     const far = q < 1, hero = q >= 0.7;
     const resin = [], chitin = [], bone = [], cart = far ? bone : [], sinew = far ? chitin : [], glow = [];
-    // the back-shell: one thick sheet of ribbed resin behind her, widening into its towers, its foot on the floor
+    // the back-shell: one thick sheet of ribbed resin behind her, a U open at its front, its foot on the floor
     resin.push(cocoonShellGeo(q));
-    // ribs of chitin round its back, wrapping the flanks' edges (the shell's bones, holding the resin); above the notch one
-    // round each tower
+    // ribs of chitin round its back, clasping its lips (the shell's bones, holding the resin): three round the low middle,
+    // three round each tower
     const rib = (y, x0, x1, endL, endR) => {
       const pts = [];
-      if (endL) pts.push([x0 + 0.03, y + 0.01, CO_ZT - 0.006], [x0 - 0.016, y + 0.006, CO_ZT + 0.03]);
+      if (endL) pts.push([x0 + 0.03, y + 0.01, coZin(x0 + 0.03, y) - 0.006], [x0 - 0.016, y + 0.006, CO_ZE + 0.03]);
       for (let k = 0; k <= 8; k++) { const x = x0 + (x1 - x0) * k / 8; pts.push(coOn(x, y - 0.012 * Math.sin(k / 8 * Math.PI), 0.012)); }
-      if (endR) pts.push([x1 + 0.016, y + 0.006, CO_ZT + 0.03], [x1 - 0.03, y + 0.01, CO_ZT - 0.006]);
-      chitin.push(sweep(pts, (t) => 0.034 * (0.78 + 0.22 * Math.sin(Math.PI * t)), { profile: FLAT(0.32), up: [0, 1, 0], radial: hero ? 7 : 4, segs: hero ? 12 : 5, q }));
+      if (endR) pts.push([x1 + 0.016, y + 0.006, CO_ZE + 0.03], [x1 - 0.03, y + 0.01, coZin(x1 - 0.03, y) - 0.006]);
+      chitin.push(sweep(pts, (t) => 0.034 * (0.78 + 0.22 * Math.sin(Math.PI * t)), { profile: FLAT(0.32), up: [0, 1, 0], radial: hero ? 6 : 4, segs: hero ? 10 : 5, cap: true, q }));
     };
-    for (const y of [0.34, 0.64, 0.94]) rib(y, -coHalfW(y), coHalfW(y), true, true);
-    for (const y of [1.3, 1.62]) for (const s of [-1, 1]) { const w = coHalfW(y), x0 = coWallX(y) + 0.012; rib(y, s < 0 ? -w : x0, s < 0 ? -x0 : w, s < 0, s > 0); }
-    // the tracks: a knuckled chitin conduit up each flank's front edge (the bands' roots in it), running on into the
-    // tower's horn; a seam of the hive's light in the groove beside it
+    for (const y of [0.2, 0.42, 0.62]) rib(y, -coHalfW(y), coHalfW(y), true, true);
+    for (const y of far ? [1.1, 1.55] : [1.05, 1.35, 1.62]) for (const s of [-1, 1]) { const w = coHalfW(y), x0 = coWallX(y) + 0.012; rib(y, s < 0 ? -w : x0, s < 0 ? -x0 : w, s < 0, s > 0); }
+    // the tracks: a knuckled chitin conduit up each lip (the bands' roots in it), running on into the tower's horn; a seam
+    // of the hive's light in the groove beside it, on the inner face
     for (const s of [-1, 1]) {
       const pts = [];
-      for (let k = 0; k <= 10; k++) { const y = 0.05 + (CO_TOP - 0.13) * k / 10; pts.push([s * (coHalfW(y) + 0.014), y, CO_ZT + 0.024]); }
-      chitin.push(tube(pts, 0.029, 0.025, { radial: 8, knot: 0.11, cap: true }));
+      for (let k = 0; k <= 10; k++) { const y = 0.05 + 1.67 * k / 10; pts.push([s * (coHalfW(y) + 0.014), y, CO_TZ]); }
+      chitin.push(tube(pts, 0.029, 0.025, { radial: 7, knot: 0.11, cap: true }));
       chitin.push(sweep(coHorn(s), (t) => 0.028 * (1 - 0.82 * Math.pow(t, 0.9)), { radial: hero ? 8 : 5, segs: hero ? 12 : 5, cap: true, q, knot: hero ? 0.09 : 0 }));
-      if (!far) glow.push(tube(pts.map((p) => [p[0] - s * 0.026, p[1], p[2] - 0.022]), 0.0045, 0.0045, { radial: 4 }));
+      if (!far) glow.push(tube(pts.map((p) => { const x = p[0] - s * 0.026; return [x, p[1], coZin(x, p[1]) - 0.003]; }), 0.0045, 0.0045, { radial: 3, cap: true }));
       // the tower's crest: a knot of bone where the track turns into the horn
-      bone.push(boneKnot([s * 0.47, CO_TOP - 0.07, 0.2], 0.05, { seed: s > 0 ? 7 : 9, lobes: 5, q: q * 0.6 }));
-      // the foot: the flank's root flaring into the floor
-      chitin.push(rootFlare([s * 0.4, 0, 0.27], [0, 1, 0], 0.07, { h: 0.22, spread: 2.4, roots: 0, seg: 12, nv: 6, q }));
+      bone.push(boneKnot([s * 0.625, 1.75, 0.25], 0.05, { seed: s > 0 ? 7 : 9, lobes: 5, q: q * 0.6 }));
+      // the foot: the low middle's root flaring into the floor behind her
+      chitin.push(rootFlare([s * 0.3, 0, 0.53], [0, 1, 0], 0.07, { h: 0.22, spread: 2.4, roots: 0, seg: 12, nv: 6, q }));
       // spines down the tower's outer edge, raking back (the shell's own dorsal row)
-      for (let k = 0; k < (far ? 2 : 5); k++) {
-        const y = 0.95 + 0.17 * k * (far ? 2 : 1), w = coHalfW(y), z = CO_ZT + 0.07, len = 0.09 + 0.03 * Math.sin(k * 1.7);
+      for (let k = 0; k < (far ? 2 : 4); k++) {
+        const y = 0.95 + 0.21 * k * (far ? 2 : 1), w = coHalfW(y), z = CO_ZE + 0.07, len = 0.09 + 0.03 * Math.sin(k * 1.7);
         chitin.push(sweep([[s * (w + 0.02), y, z], [s * (w + 0.06), y + 0.02, z + len * 0.6], [s * (w + 0.08), y + 0.035, z + len]], (t) => 0.016 * (1 - 0.85 * t),
           { radial: hero ? 5 : 3, segs: hero ? 4 : 2, cap: true, q }));
       }
     }
-    // the spine: a cartilage core in rings, vertebrae of bone along it, a ligament of sinew down their backs; where it
-    // leaves the shell behind her neck a flat plate of bone welds it to the notch's floor and a clamp collars it (no
-    // round knob at its root: seen through the empty notch it must read as a joint, not a bulb), clamped again where it
-    // rises free
-    cart.push(ribTube(CO_SPINE, (t) => 0.066 * (1 - 0.3 * t), { ribs: 7, ribAmp: 0.16, radial: hero ? 6 : 4, q }));
-    bone.push(vertebralArch(CO_SPINE, { pitch: 0.22, vert: { r: 0.08 }, scale: (t) => 1.12 - 0.35 * t, back: [0, 0, 1], q: Math.min(q, 0.6) }));
+    // the spine: a cartilage core in rings, vertebrae of bone along it (their processes raking back, away from her), a
+    // ligament of sinew down their backs; where it leaves the low middle at the notch a flat plate of bone welds it to the
+    // notch's floor (seen through the open notch it reads as a joint, not a bulb), clamped where it rises free and again
+    // higher (the clamps' lugs to its sides)
+    cart.push(ribTube(CO_SPINE, (t) => 0.066 * (1 - 0.3 * t), { ribs: 7, ribAmp: 0.16, radial: hero ? 6 : 4, q, cap: true }));
+    bone.push(vertebralArch(CO_SPINE, { pitch: 0.3, vert: { r: 0.078 }, scale: (t) => 1.1 - 0.35 * t, back: [0, 0, 1], q: Math.min(q, 0.6) }));
     sinew.push(sweep(CO_SPINE.map((p) => [p[0], p[1], p[2] + 0.11]), 0.012, { radial: 4, segs: hero ? 10 : 4, cap: true, q }));
-    bone.push(boneKnot([0, CO_NOTCH + 0.005, 0.4], 0.075, { seed: 13, lobes: 7, sx: 2.0, sy: 0.4, sz: 1.2, q: q * 0.7 }));
-    if (!far) bone.push(boneClamp(CO_SPINE, 0.53, 0.058, { q }));
-    bone.push(boneClamp(CO_SPINE, 0.7, 0.048, { q }));
-    if (hero) sinew.push(tendonWrap(CO_SPINE, 0.08, 0.2, 0.058, { turns: 3, q }));
+    bone.push(boneKnot([0, CO_NOTCH + 0.005, 0.53], 0.075, { seed: 13, lobes: 7, sx: 2.0, sy: 0.4, sz: 1.2, q: q * 0.7 }));
+    if (!far) bone.push(boneClamp(CO_SPINE, 0.32, 0.06, { q: Math.min(q, 0.6), up: [0, 0, 1] }));
+    bone.push(boneClamp(CO_SPINE, 0.62, 0.05, { q: Math.min(q, 0.6), up: [0, 0, 1] }));
+    if (hero) sinew.push(tendonWrap(CO_SPINE, 0.06, 0.16, 0.06, { turns: 2, q }));
+    // its ribs: out from it to the towers' backs, bowed backward behind her head and hair, knotted where they weld on
+    for (const [ys, xt, yt] of CO_COSTAE) for (const s of [-1, 1]) {
+      const zs = coSpineZ(ys), zt = coZout(s * xt, yt) + 0.012;
+      const pts = [[s * 0.03, ys, zs + 0.02], [s * 0.14, ys - 0.004, zs + 0.004], [s * (0.3 * xt + 0.12), ys - 0.02, zs - 0.03], [s * (xt - 0.07), yt + 0.012, zt + 0.06], [s * xt, yt, zt]];
+      bone.push(sweep(pts, (t) => 0.024 * (1 - 0.35 * t), { profile: FLAT(0.45), up: [0, 1, 0], radial: hero ? 6 : 4, segs: hero ? 10 : 4, cap: true, q }));
+      if (!far) bone.push(boneKnot([s * xt, yt, zt - 0.004], 0.03, { seed: 40 + Math.round(ys * 10) + (s > 0 ? 1 : 0), lobes: 4, sx: 1.2, sy: 1.4, sz: 0.7, q: q * 0.35 }));
+    }
     // the crest: the spine's end splayed into seven chitin spurs fanned above and behind her head, a web of cartilage
     // between their roots, a plate of bone where they meet (flat: no knob)
     bone.push(boneKnot(CO_CROWN, 0.06, { seed: 21, lobes: 6, sx: 1.7, sy: 0.6, sz: 0.7, q: q * 0.7 }));
@@ -913,10 +956,11 @@ KIND.cocoon = {
       const a = spur[k], b = spur[k + 1], cut = (p) => [p[0][0], p[0][1], p[0][2]], mid = (p) => [p[0][0] + (p[1][0] - p[0][0]) * 0.9, p[0][1] + (p[1][1] - p[0][1]) * 0.9, p[0][2] + (p[1][2] - p[0][2]) * 0.9];
       cart.push(webbing([cut(a), mid(a)], [cut(b), mid(b)], { nu: 5, nv: 3, sag: 0.025, sagDir: [0, -0.3, 1] }));
     }
-    // the floor: tendrils from the shell's foot gripping the deck round it (never under her feet)
+    // the floor: tendrils from the low middle's foot gripping the deck round it, behind and beside her (never under her feet
+    // or a hem)
     for (let k = 0; k < (far ? 3 : 6); k++) {
       const a = Math.PI * (0.08 + 0.84 * k / ((far ? 3 : 6) - 1)), r0 = 0.3, ca = -Math.cos(a), sa = Math.sin(a);
-      const pts = [[ca * r0 * 0.9, 0.05, 0.3 + sa * 0.06], [ca * (r0 + 0.2), 0.03, 0.32 + sa * 0.18], [ca * (r0 + 0.42), 0.012, 0.3 + sa * 0.34], [ca * (r0 + 0.55), 0.004, 0.28 + sa * 0.44]];
+      const pts = [[ca * r0 * 0.9, 0.05, 0.47 + sa * 0.06], [ca * (r0 + 0.2), 0.03, 0.49 + sa * 0.18], [ca * (r0 + 0.42), 0.012, 0.47 + sa * 0.34], [ca * (r0 + 0.55), 0.004, 0.45 + sa * 0.44]];
       (k % 2 ? sinew : chitin).push(sweep(pts, (t) => 0.034 * (1 - 0.8 * t), { radial: hero ? 6 : 4, segs: hero ? 8 : 4, cap: true, q, up: [0, 1, 0] }));
     }
     return { base: { resin, chitin, bone, cart, sinew, glow } };
