@@ -27,6 +27,12 @@ the page's canvas - and, where Playwright is installed, in headless Chromium to 
     same clock, within 2 cm at 12 joints for every v1 stand-in pose and mood at three heights;
   * the Sorting Maw keeps every solid part of it clear of her body (no feeler on her: audit A2), and nothing of the
     Memory Loom is inside her head (no needle: audit D4);
+  * the Lithic Cocoon (WP-V1IMG, the content gate: no pod round her): built round women of 1.50, 1.67 and 1.92 m - slim,
+    broad, in a long skirt, in a long dress - at every facing, its resin bands (hips, shins, both upper arms) reach round
+    her and never pass through her (G9: her surface sampled 6 mm apart, every mesh, never inside a band's solid), lie at
+    her joints' heights, keep off her chest, and round a stand-in (the crowd's figure) never enter its boxes; nothing of
+    its static body stands in front of her middle (no shell round her); nothing of it is inside her head in any mode;
+    an empty cocoon draws its bands back into its tracks;
   * the device panel (devpanel.js) says what she is doing in the echo, the Maw and the Memory Loom in the server's words
     (captive_mind.WORDS) for every mode of hers, looked up by the mode her snapshot carries (the echo's rage as 'struggle');
   * the gear: the Thrall Crown (crownPoint at the nape), the hive mark, the throat clamp (collarPoint at the throat,
