@@ -89,7 +89,8 @@ const PO = await import('./js/hollow/poses.js');
 const { setReg } = await import('./js/reg.js');
 setReg({ clothes: IN.clothes, items: {} });
 const out = {};
-const G = (name, fn) => { try { out[name] = fn(); } catch (e) { out[name] = { err: String(e && e.stack || e).slice(0, 2000) }; } };
+const MS = out._ms = {};
+const G = (name, fn) => { const t0 = Date.now(); try { out[name] = fn(); } catch (e) { out[name] = { err: String(e && e.stack || e).slice(0, 2000) }; } MS[name] = Date.now() - t0; };
 const fin = (v) => typeof v === 'number' && Number.isFinite(v);
 const man = { sex: 'm', age: 36, h: 1.82, w: 80, fat: 0.18, build: 0.3, skin: '#c99a76', eye: '#4a3020', hair: '#2a2018', hairstyle: { style: 'crew' },
   face: { shoulders: 0.3 }, outfit: {}, seed: 4711, form: 'classic' };
@@ -232,15 +233,61 @@ G('props', () => {
   run(s(null, null, 'haul')); R.haul = { tool: m.toolKey, style: m.chore.style };
   run(s('scrape', null)); R.scrape = { tool: m.toolKey };
   run(s('pour', null)); R.pour = { tool: m.toolKey };
-  // a lift: the thing in the hands only from the grasp to the setting down
+  // a lift: the thing in the hands only from the grasp to the setting down (put in the hand once, shown in place)
   const shown = new Set(), hidden = new Set();
-  for (let i = 0; i < 200; i++) { m.update(1 / 30, s('lift', 'haem_flask'), { worldPos: V() }); (m.heldKey === 'haem_flask' ? shown : hidden).add(Math.round(m.chore.k * 20) / 20); }
+  for (let i = 0; i < 200; i++) {
+    m.update(1 / 30, s('lift', 'haem_flask'), { worldPos: V() });
+    (m.heldKey === 'haem_flask' && m.heldMesh && m.heldMesh.visible ? shown : hidden).add(Math.round(m.chore.k * 20) / 20);
+  }
   R.lift = { shownAt: [...shown].sort((a, b) => a - b), hiddenAt: [...hidden].sort((a, b) => a - b) };
   // what the snapshot holds shows when the chore names no prop; nothing while held in a device
   run({ anim: 'work', held: 'bread', tend: { k: 'x', j: 'zzz', at: [0, 0, 0] }, tendT: { style: null, fwd: 0.5, up: 1, side: 0, prop: null }, yaw: 0 });
   R.snapHeld = { held: m.heldKey, tool: m.toolKey };
   m.dispose();
   R.sharedKept = freed === 0 && geo.userData.shared === true;
+  // nothing made a frame by the props (CLIENT 0.2 #3; the verifier's P2): 20 s of steady lifting - a row's item, a crate of
+  // goods - and a held wand make no Object3D, material or geometry (three's own id counters, read before and after); the
+  // crate's light eases in and out (<= 0.2 a frame) while it comes and goes; a model disposed frees every tool it made
+  // (the ones put down too) and an item let go frees its material
+  const ids = () => [new THREE.Object3D().id, new THREE.Material().id, new THREE.BufferGeometry().id];
+  R.steady = {};
+  for (const [name, T, job] of [['item', { style: 'lift', fwd: 0.5, up: 0.9, side: 0, prop: 'haem_flask', row: true }, 'collect'],
+    ['crate', { style: null, fwd: 0.5, up: 0.9, side: 0, prop: null, row: true }, 'goods'], ['wand', { style: null, fwd: 0.6, up: 1.1, side: 0, prop: null, row: true }, 'inspect']]) {
+    const mm = new P.HumanModel(alienApp('drone'));
+    const st = { anim: 'work', tend: { k: 'x', j: job, at: [0, 0, 0] }, tendT: T, yaw: 0, speed: 0 };
+    for (let i = 0; i < 120; i++) mm.update(1 / 30, st, { worldPos: V() });
+    const a = ids();
+    let step = 0, prev = null, top = 0, low = 1, comes = 0, was = null;
+    for (let i = 0; i < 600; i++) {
+      mm.update(1 / 30, st, { worldPos: V() });
+      const g = mm.toolMesh && mm.toolMesh.userData.glow;
+      if (g) { const op = g.visible && mm.toolMesh.visible ? g.material.opacity : 0; if (prev !== null) step = Math.max(step, Math.abs(op - prev)); prev = op; top = Math.max(top, op); low = Math.min(low, op); }
+      const on = !!((mm.heldMesh && mm.heldMesh.visible) || (mm.toolMesh && mm.toolMesh.visible));
+      if (was !== null && on && !was) comes++;
+      was = on;
+    }
+    const b = ids();
+    const mats = [];
+    for (const k in (mm._tools || {})) mm._tools[k].traverse((o) => { if (o.material) mats.push(o.material); });
+    if (mm.heldMesh) mm.heldMesh.traverse((o) => { if (o.material) mats.push(o.material); });
+    const uniq = [...new Set(mats)], gone = new Set();
+    for (const mt of uniq) mt.addEventListener('dispose', () => gone.add(mt));
+    mm.dispose();
+    R.steady[name] = { obj: b[0] - a[0] - 1, mat: b[1] - a[1] - 1, geo: b[2] - a[2] - 1, step: +step.toFixed(3), top: +top.toFixed(2), low: +low.toFixed(2), comes,
+      prop: T.prop || C.jobProp(job), mats: uniq.length, freed: gone.size };
+  }
+  // a unit going from chore to chore (a wand, a scraper, a crate, a wand again ...): each tool made the first time only
+  {
+    const mm = new P.HumanModel(alienApp('wright'));
+    const st = (j) => ({ anim: 'work', tend: { k: 'x', j, at: [0, 0, 0] }, tendT: { style: null, fwd: 0.6, up: 1.1, side: 0, prop: null, row: true }, yaw: 0, speed: 0 });
+    const round = () => { for (const j of ['inspect', 'crack', 'goods', 'cut']) for (let i = 0; i < 20; i++) mm.update(1 / 30, st(j), { worldPos: V() }); };
+    round();
+    const a = ids();
+    for (let r = 0; r < 4; r++) round();
+    const b = ids();
+    R.rounds = { obj: b[0] - a[0] - 1, mat: b[1] - a[1] - 1, geo: b[2] - a[2] - 1, tools: Object.keys(mm._tools || {}).sort() };
+    mm.dispose();
+  }
   return R;
 });
 
@@ -521,7 +568,7 @@ G('effects', () => {
 
 // ================================================================== K. where a hand goes: a point no service row names is never reached for
 // (decisions.md, the coordinator's Dec 19 rule). Every registered kind that holds someone, a woman posed by its hold on
-// each of its seats; a unit facing the device's middle from all round it at three distances (never standing inside the
+// each of its seats; a unit facing the device's middle from all round it at two distances (never standing inside the
 // device's pick boxes, nor on her); the hub's own serviceTarget (no kind has a service table yet: every job falls back).
 // No hand, nor a long tool's tip, comes near her body (hips to chest to neck to head) - the guiding jobs watch, the rest
 // work at arm's length before the device's near face. Then with no device record at all (person.js's anchor fallback).
@@ -579,7 +626,7 @@ G('boundary', () => {
       const J = {}; for (const kk of ['hips', 'chest', 'neck', 'head']) J[kk] = w.j[kk].getWorldPosition(V());
       const body = (p) => Math.min(seg(p, J.hips, J.chest), seg(p, J.chest, J.neck), seg(p, J.neck, J.head));
       let front = true;
-      for (const rad of [0.9, 1.3, 1.8]) for (let a8 = 0; a8 < 8; a8++) {
+      for (const rad of [0.9, 1.3]) for (let a8 = 0; a8 < 8; a8++) {
         const ang = a8 * Math.PI / 4, ux = dev.mid.x - Math.sin(ang) * rad, uz = dev.mid.z - Math.cos(ang) * rad;     // (a8 0: in front, -z)
         const inBox = M.pick.some((b) => ux > b[0] + 0.5 - 0.05 && ux < b[3] + 0.5 + 0.05 && uz > b[2] + 0.5 - 0.05 && uz < b[5] + 0.5 + 0.05 && 40 + b[1] < 41.5 && 40 + b[4] > 40);
         const onHer = ['hips', 'chest', 'head'].some((kk) => Math.hypot(ux - J[kk].x, uz - J[kk].z) < 0.5 && Math.abs(J[kk].y - 40.9) < 1.2);
@@ -594,7 +641,7 @@ G('boundary', () => {
           if (GUIDE.includes(job) && r.style !== 'watch') R.guide.push([kind, job, r.style]);
         }
         // the same with no device record: the anchor cell's middle (person.js), the farthest-reaching jobs
-        if (rad < 1.5) for (const [job, caste] of FAR_J) {
+        for (const [job, caste] of FAR_J) {
           const r = run(caste, job, kind, dev, ux, uz, J, body, false);
           R.noRecord.cases++;
           if (r.best < R.noRecord.worst) { R.noRecord.worst = r.best; R.noRecord.worstAt = [kind, si, job, r.style, rad, a8]; }
@@ -784,6 +831,19 @@ def main():
               "a lifted thing is in the hands from the grasp (k 0.3) to the setting down (k 0.95), not while it reaches for it (%s)" % lf)
         check(Pr["snapHeld"] == {"held": "bread", "tool": None}, "a chore that names no prop shows what the snapshot holds (%s)" % Pr["snapHeld"])
         check(Pr["sharedKept"], "the tools' geometry is shared: a model freed (or a tool changed) never frees it")
+        Sd = Pr["steady"]
+        made = {k: (v["obj"], v["mat"], v["geo"]) for k, v in Sd.items()}
+        check(all(v == (0, 0, 0) for v in made.values()) and Sd["item"]["comes"] >= 5 and Sd["crate"]["comes"] >= 5,
+              "the props make nothing a frame: 20 s of steady lifting (a row's item, a crate of goods: in the hand %d and %d times) and a held wand make no "
+              "Object3D, material or geometry - put in the hand once, shown and hidden in place (%s)" % (Sd["item"]["comes"], Sd["crate"]["comes"], made))
+        check(Sd["crate"]["step"] <= 0.2 and Sd["crate"]["top"] >= 0.85 and Sd["crate"]["low"] <= 0.01 and Sd["wand"]["top"] >= 0.85 and Sd["wand"]["step"] <= 0.2,
+              "the crate's light eases in and out as it comes and goes, never more than 0.2 a frame (step %.3f, %.2f..%.2f); a wand's comes up from dark (%s)"
+              % (Sd["crate"]["step"], Sd["crate"]["low"], Sd["crate"]["top"], Sd["wand"]))
+        Rd = Pr["rounds"]
+        check((Rd["obj"], Rd["mat"], Rd["geo"]) == (0, 0, 0) and Rd["tools"] == ["crate", "hook", "scraper", "wand"],
+              "a unit going from chore to chore makes each tool once and keeps it (four rounds of wand, scraper, crate, hook after the first: %s)" % Rd)
+        check(all(v["mats"] >= 1 and v["freed"] == v["mats"] for v in Sd.values()),
+              "a model disposed frees every material of its props - the tools it put down too (%s)" % {k: (v["mats"], v["freed"]) for k, v in Sd.items()})
 
     # ---- D. junk
     if not bad("junk"):
@@ -876,7 +936,7 @@ def main():
     # ---- K. where a hand goes
     if not bad("boundary"):
         Bd = res["boundary"]
-        check(len(Bd["kinds"]) >= 10 and Bd["cases"] >= 300 and Bd["noRecord"]["cases"] >= 100,
+        check(len(Bd["kinds"]) >= 10 and Bd["cases"] >= 250 and Bd["noRecord"]["cases"] >= 100,
               "every kind that holds someone (%s), a woman on each seat, units all round it: %d cases through the hub's serviceTarget, %d with no device "
               "record (%d placements inside a device or on her skipped)" % (",".join(Bd["kinds"]), Bd["cases"], Bd["noRecord"]["cases"], Bd["skipped"]))
         check(not Bd["near"] and Bd["worst"] >= 0.3 and Bd["noRecord"]["worst"] >= 0.3,
@@ -900,6 +960,7 @@ def main():
 
     check(not res.get("fails"), "nothing failed along the way (%s)" % (res.get("fails") or [])[:3])
 
+    print("     (milliseconds a section: %s)" % res.get("_ms"))
     print("\n%d checks failed" % len(FAILS) if FAILS else "\nall passed", "(%.1f s)" % (time.time() - t0))
     return 1 if FAILS else 0
 

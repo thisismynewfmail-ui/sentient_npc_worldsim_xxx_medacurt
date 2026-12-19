@@ -254,6 +254,7 @@ function haloTexture() {
 // chitin canister 0.25 m long held upright across the fist, a ribbed crate of goods held before the body in both hands.
 const TOOL_SET = new Set(CHORE_TOOLS);
 const TOOL_COL = { wand: 0xd6cbb0, hook: 0xcfc3a6, scraper: 0x2b2731, canister: 0x2a2630, crate: 0x302a2c };
+const GLOW_TOOL = 0.9;          // a tool's glowing part at full light
 function toolGeometry(name) {
   const k = 'tool:' + name;
   if (GEAR[k]) return GEAR[k];
@@ -563,6 +564,8 @@ export class HumanModel {
   }
 
   dispose() {
+    this._dropTools();                              // (every tool made, the ones put down too: they are not in the group)
+    this.toolMesh = null; this.toolKey = null;
     this.group.traverse((o) => {
       if (o.geometry && !o.geometry.userData.shared) o.geometry.dispose();
       if (o.material) { const ms = Array.isArray(o.material) ? o.material : [o.material]; for (const m of ms) { if (m.map && !m.map.isShared) m.map.dispose(); m.dispose(); } }
@@ -573,7 +576,7 @@ export class HumanModel {
   }
 
   build(app) {
-    if (this.toolMesh && this.gearMats) this._dropGear(this.toolMesh);       // (a tool's materials are the model's own)
+    this._dropTools();                              // (a tool's materials are the model's own; its scale this build's)
     this.toolMesh = null; this.toolKey = null;
     for (const ch of [...this.group.children]) this.group.remove(ch);
     this.app = app;
@@ -751,25 +754,57 @@ export class HumanModel {
     if (this.heldMesh) this.heldMesh = null;
   }
 
-  // one of the hive's tools in the right hand (CHORE_TOOLS: wand, hook, scraper, canister, crate - its geometry shared, its
-  // materials the model's own, lit as the body is), or none
+  // one of the hive's tools in the right hand (CHORE_TOOLS: wand, hook, scraper, canister, crate), or none. A tool is made
+  // once a model, the first time it is wanted (its geometry shared, its materials the model's own, lit as the body is), and
+  // kept when put down: a chore that takes a thing up and sets it down every few seconds makes nothing (CLIENT 0.2 #3).
+  // Its glowing part comes up from dark (_propShow eases it: the light rule)
   setTool(name) {
     const k = name && TOOL_SET.has(name) ? name : null;
     if (k === this.toolKey) return;
     this.toolKey = k;
-    if (this.toolMesh) { this._dropGear(this.toolMesh); this.toolMesh = null; }
+    if (this.toolMesh) { if (this.toolMesh.parent) this.toolMesh.parent.remove(this.toolMesh); this.toolMesh = null; }
     if (!k) return;
-    const [body, glow] = toolGeometry(k);
-    const g = new THREE.Group();
-    g.name = 'tool_' + k;
-    const mat = shadedMaterial({ color: TOOL_COL[k] });
-    this.gearMats.push(mat);
-    g.add(new THREE.Mesh(body, mat));
-    if (glow) g.add(new THREE.Mesh(glow, glowMaterial(HOLLOW_GREEN, 0.9)));
-    g.scale.setScalar(1 / this.s);
+    const T = this._tools || (this._tools = {});
+    let g = T[k];
+    if (!g) {
+      const [body, glow] = toolGeometry(k);
+      g = new THREE.Group();
+      g.name = 'tool_' + k;
+      const mat = shadedMaterial({ color: TOOL_COL[k] });
+      this.gearMats.push(mat);
+      g.add(new THREE.Mesh(body, mat));
+      if (glow) { const gm = new THREE.Mesh(glow, glowMaterial(HOLLOW_GREEN, 0)); gm.name = 'tool_glow'; g.add(gm); g.userData.glow = gm; }
+      g.scale.setScalar(1 / this.s);
+      T[k] = g;
+      this._applyLight();
+    }
+    const gl = g.userData.glow;
+    if (gl) { gl.material.opacity = 0; gl.visible = false; }
+    g.visible = true;
     this.j.gripR.add(g);
     this.toolMesh = g;
-    this._applyLight();
+  }
+  // every tool the model made, let go (the model rebuilt or disposed)
+  _dropTools() {
+    const T = this._tools;
+    this._tools = null;
+    if (!T) return;
+    if (!this.gearMats) this.gearMats = [];
+    for (const k in T) this._dropGear(T[k]);
+  }
+  // the chore's prop shown from the grasp to the setting down (CLIENT 7.1) - in place: nothing made or freed - and a tool's
+  // glowing part eased up and down, never more than 0.2 a frame (its body stays in the hand until the light is out)
+  _propShow(show, dt) {
+    if (this.heldMesh) this.heldMesh.visible = show;
+    const g = this.toolMesh;
+    if (!g) return;
+    const gl = g.userData.glow;
+    if (!gl) { g.visible = show; return; }
+    const m = gl.material, step = Math.min(0.2, Math.max(0, dt) * 4.5);
+    const want = show ? GLOW_TOOL : 0, op = m.opacity;
+    m.opacity = op < want ? Math.min(want, op + step) : Math.max(want, op - step);
+    gl.visible = m.opacity > 0.002;
+    g.visible = show || gl.visible;
   }
 
   // where a chore's hands go, in the unit's own frame (metres: fwd, up, side): the hub's service target (entities.js
@@ -811,7 +846,8 @@ export class HumanModel {
   setHeld(k) {
     if (k === this.heldKey) return;
     this.heldKey = k;
-    if (this.heldMesh) { this.heldMesh.parent && this.heldMesh.parent.remove(this.heldMesh); this.heldMesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this.heldMesh = null; }
+    // (its geometries and its material are its own; the texture is the item's shared one)
+    if (this.heldMesh) { this.heldMesh.parent && this.heldMesh.parent.remove(this.heldMesh); this.heldMesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.heldMesh = null; }
     if (!k) return;
     const m = makeItemMesh({ k, n: 1 }, this.dims.H * 0.26);
     m.scale.setScalar(1 / this.s);
@@ -1444,11 +1480,13 @@ export class HumanModel {
       // (the figure turned on its side - curled in a cradle: hanging hair falls the way the ground is)
       if (this.holdTurn && !h.drift) h.piv.rotation.z = lerp(h.piv.rotation.z, -this.holdTurn.rz * 0.9, 1 - Math.exp(-dt * 5));
     }
-    // ---- in the right hand: a chore's prop while it is in the hand (one of the hive's tools, or an item), else what the
-    // snapshot says it holds - never anything while held in a device or a field
+    // ---- in the right hand: a chore's prop (one of the hive's tools, or an item) - put in the hand when the chore's prop
+    // changes and shown from the grasp to the setting down (_propShow: in place, nothing made) - else what the snapshot says
+    // it holds; never anything while held in a device or a field
     const co = choreOn ? this._co : null;
-    const inHand = co && co.prop ? (co.show ? co.prop : null) : (fixed ? null : s.held || null);
+    const inHand = co && co.prop ? co.prop : (fixed ? null : s.held || null);
     if (inHand && TOOL_SET.has(inHand)) { this.setHeld(null); this.setTool(inHand); } else { this.setTool(null); this.setHeld(inHand); }
+    this._propShow(co && co.prop ? !!co.show : true, dt);
     this.chore = co;                                // (a device's frame times its reaction to it: CLIENT 7.4)
     // ---- the Hollow's gear and looks: the crown, the hive mark, the throat clamp; the cloak and the glow; a Mask's glint
     this._gear(s, dt, ctx, ctx.far ? 0 : open);
