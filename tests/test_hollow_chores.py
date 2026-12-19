@@ -557,6 +557,61 @@ G('landmarks', () => {
   return R;
 });
 
+// ================================================================== I2. the landmarks follow the device: the handover, the eased breath, one owner
+// (the verifier's findings 3 and 6): a Heart in a handover (ho) idles at 40 bpm, an eased Lung (ease) breathes x1.3 slower
+// (CLIENT 6.20, 6.12); a kind that sounds its own landmark (KIND.sound.landmark: devices.js's landmark slots) is let do so
+// while the manager sounds that device - fx.js stays quiet, its phase and its one graph kept - and fx.js's comes back the
+// moment the manager lets it go; a kind that does not declare one is never yielded to (its own sound is ambient)
+G('landmarks2', () => {
+  const au = new Audio({});
+  au.ctx = fakeCard(); au.master = au.ctx.createGain(); au.noise = au.ctx.createBuffer(1, 10, 44100);
+  const beats = [];
+  let br = null, made = 0;
+  const beat0 = au.hollowBeat.bind(au), breath0 = au.hollowBreath.bind(au);
+  au.hollowBeat = (g, k) => { beats.push(NOW); return beat0(g, k); };
+  au.hollowBreath = (g) => { const h = breath0(g); if (h) { made++; br = h; const set = h.set; h.lastG = 0; h.lastPh = 0; h.set = (gg, ph) => { h.lastG = gg; h.lastPh = ph; return set(gg, ph); }; } return h; };
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1.6, 0.05, 1200);
+  camera.position.set(0, 40.5, 0);
+  const devs = new Map();
+  const rec = (key, kind, pos, st) => { const d = { key, kind, K: null, pos, st, pw: 1, v: 1, vis: null }; devs.set(key, d); return d; };
+  const H = rec('h1', 'inmost', [20, 40, 0], { bpm: 120, fl: 0.5 }), U = rec('l1', 'lung', [0, 40, 20], { ph: 0, per: 10 });
+  const D = { devs, _loudA: [null, null, null, null, null], _loudN: 0 };
+  const F = new HollowFx({ scene, camera, audio: au, admin: null, env: { daylight: 1 } }, { devices: D });
+  const step = (secs) => { for (let i = 0; i < Math.round(secs * 60); i++) { tick(1 / 60); au.ctx.currentTime += 1 / 60; camera.updateMatrixWorld(); F.update(1 / 60, camera); } };
+  const rate = (secs) => { const b0 = beats.length; step(secs); return +((beats.length - b0) / secs * 60).toFixed(1); };
+  const breathRate = (secs) => { const p0 = br ? br.lastPh : 0; step(secs); return +((((br ? br.lastPh : 0) - p0) % 1 + 1) % 1 / secs).toFixed(4); };
+  const R = {};
+  step(1);
+  R.bpm = rate(12);
+  H.st = { bpm: 120, fl: 0.5, ho: 1 }; step(1);
+  R.hoBpm = rate(12);
+  H.st = { bpm: 120, fl: 0.5 };
+  R.breathRate = breathRate(4);
+  U.st = { ph: 0, per: 10, ease: 1 }; step(0.5);
+  R.easedRate = breathRate(4);
+  U.st = { ph: 0, per: 10 };
+  // its kind declares the landmark and the manager sounds the device: fx.js quiet (no beat; the breath's one graph kept silent)
+  H.K = { sound: { landmark: true, r: 90 } }; U.K = { sound: { landmark: true, r: 18 } };
+  D._loudA[0] = H; D._loudA[1] = U; D._loudN = 2;
+  step(0.5);
+  const m0 = made;
+  R.yieldBpm = rate(5); R.yieldBreath = br ? br.lastG : -1; R.graphKept = !!F.lm.breath;
+  // the manager lets them go (out of its radius, the visuals gone): fx.js's back, the same graph
+  D._loudN = 0;
+  step(0.5);
+  R.backBpm = rate(5); R.backBreath = br ? +br.lastG.toFixed(4) : -1; R.graphsMade = made - m0;
+  // only the one in the manager's list is yielded: the Heart sounded by its kind, the Lung not
+  D._loudA[0] = H; D._loudN = 1;
+  step(0.5);
+  R.oneBpm = rate(5); R.oneBreath = br ? +br.lastG.toFixed(4) : -1;
+  // a kind with an ambient sound of its own (no landmark declared), sounded by the manager: never yielded to
+  H.K = { sound: { r: 18 } }; U.K = { sound: { r: 18 } }; D._loudA[0] = H; D._loudA[1] = U; D._loudN = 2;
+  step(0.5);
+  R.ambientBpm = rate(5); R.ambientBreath = br ? +br.lastG.toFixed(4) : -1;
+  F.dispose();
+  return R;
+});
+
 // ================================================================== J. every effect of CLIENT 8.2 and junk, with and without a card
 G('effects', () => {
   const R = { errors: [] };
@@ -741,6 +796,12 @@ def main():
         src = f.read()
     imports = [ln for ln in src.splitlines() if ln.lstrip().startswith("import ") or " from '" in ln and ln.lstrip().startswith("export ")]
     check(not imports, "chores.js imports nothing (%s)" % imports[:3])
+    # fx.js lets a kind that sounds its own landmark do so while the device manager sounds it: it reads the manager's list of
+    # the devices it sounds (devices.js _sounds: this._loudA[0..this._loudN)) - both must still be kept there
+    with open(os.path.join(ROOT, "web", "js", "hollow", "devices.js"), "r", encoding="utf-8") as f:
+        dsrc = f.read()
+    check("this._loudA = " in dsrc and "this._loudN = " in dsrc and "so.landmark" in dsrc,
+          "devices.js still keeps the list of the devices it sounds (_loudA, _loudN) and its landmark slots (sound.landmark): fx.js's one-owner rule reads them")
     node = shutil.which("node")
     if not node:
         print("     (Node.js not installed: nothing to run)")
@@ -946,6 +1007,20 @@ def main():
               "walking away past 220 m: nothing heard, every breath graph stopped and every node of it let go (%s)" % aw)
         check(Lm["disposed"]["hadBreath"] and not Lm["disposed"]["breath"] and Lm["disposed"]["liveNodes"] == 0 and not Lm["quiet"]["breath"],
               "disposed: the graph freed; without a sound card no graph is made (%s %s)" % (Lm["disposed"], Lm["quiet"]))
+
+    if not bad("landmarks2"):
+        L2 = res["landmarks2"]
+        check(abs(L2["bpm"] - 120) <= 10 and abs(L2["hoBpm"] - 40) <= 6, "a Heart in a handover (ho) idles on its own slow beat: %.0f bpm against its tile's %.0f (CLIENT 6.20)"
+              % (L2["hoBpm"], L2["bpm"]))
+        ratio = L2["breathRate"] / max(1e-9, L2["easedRate"])
+        check(abs(L2["breathRate"] - 0.1) <= 0.01 and abs(ratio - 1.3) <= 0.06, "an eased Lung (ease) breathes 1.3 times slower: %.4f of a breath a second against %.4f "
+              "(x%.2f; CLIENT 6.12)" % (L2["easedRate"], L2["breathRate"], ratio))
+        check(L2["yieldBpm"] == 0 and L2["yieldBreath"] == 0 and L2["graphKept"] and L2["backBpm"] >= 96 and L2["backBreath"] > 0 and L2["graphsMade"] == 0,
+              "one owner a landmark: while the manager sounds a kind's own landmark (sound.landmark) fx.js is quiet (%s bpm, breath %s, its one graph kept), and "
+              "back at once when the manager lets it go (%s bpm, breath %s, no new graph)" % (L2["yieldBpm"], L2["yieldBreath"], L2["backBpm"], L2["backBreath"]))
+        check(L2["oneBpm"] == 0 and L2["oneBreath"] > 0 and L2["ambientBpm"] >= 96 and L2["ambientBreath"] > 0,
+              "only the device the manager sounds as its landmark is yielded to (the Heart's %s bpm, the Lung's breath %s); a kind with only an ambient sound of "
+              "its own never (%s bpm, breath %s)" % (L2["oneBpm"], L2["oneBreath"], L2["ambientBpm"], L2["ambientBreath"]))
 
     # ---- J. the effects
     if not bad("effects"):
