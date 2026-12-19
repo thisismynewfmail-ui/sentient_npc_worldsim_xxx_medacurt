@@ -23,7 +23,7 @@ function rules(p) {
 ## Who you are and where you work
 Package: ${p.title} (plan.md: find its section with grep -n "^### ${p.title.split(' ')[0]}" ${PLAN} or the heading text "${p.title}").
 Worktree: ${wt(p)} on branch ${br(p)} (created from ${BASE} at ${p.base_sha || 'its tip'}). Work ONLY there. The main checkout ${REPO} and every other worktree are other people's: read-only for you. Never push. Never rebase or edit another branch.
-${p.resume ? '\n## RESUME (binding)\nA previous builder of this package was cut off by a usage limit part-way through. Its work is committed on ' + br(p) + ': ' + p.resume + '. Start by reading those commits (git log ' + BASE + '..HEAD; git show) and ' + F + '/runs/' + p.id + '/ (its notes and logs). Review that work critically - keep what is right, fix what is wrong, finish everything that is missing - do not start over and do not duplicate it.\n' : ''}${p.extra ? '\n## Coordinator notes for this package (binding)\n' + p.extra + '\n' : ''}
+${p.resume ? '\n## RESUME (binding)\nA previous agent of this package (its builder, verifier or repairer) was stopped part-way through - by a usage limit, a container restart or the owner pausing the build. Its work is committed on ' + br(p) + ': ' + p.resume + '. Start by reading those commits (git log ' + BASE + '..HEAD; git show) and ' + F + '/runs/' + p.id + '/ (its notes, reports and logs). Review that work critically - keep what is right, fix what is wrong, finish everything that is missing - do not start over and do not duplicate it.\n' : ''}${p.extra ? '\n## Coordinator notes for this package (binding)\n' + p.extra + '\n' : ''}
 ## Read first (in this order)
 1. ${PLAN}: your package's section; sections 0, 0.1-0.4, 4 and 5 (ground rules, roles, per-kind file layout, the live flag, verification, running constraints); section 9 (the audit findings mapped to your package); Appendix A if you touch a hot file; Appendix C (hrun, owncheck).
 2. ${F}/design/decisions.md (binding: the content boundaries override everything, including the plan).
@@ -97,7 +97,8 @@ Return the structured report (commits are your new ones; in notes: each finding 
 
 const out = await pipeline(PKGS,
   (p) => p.prebuilt ? Promise.resolve(p.prebuilt) : build(p),
-  (b, p) => (p.verify === 'none') ? { b, v: null, skipped: 'verification skipped by the coordinator' }
+  (b, p) => p.preverdict ? { b, v: p.preverdict, reused: 'verdict from an earlier run (the repair was stopped part-way)' }
+    : (p.verify === 'none') ? { b, v: null, skipped: 'verification skipped by the coordinator' }
     : verify(p, b).then((v) => ({ b, v }), (e) => ({ b, v: null, verr: String(e) })),
   (bv, p) => (bv.v && bv.v.verdict === 'FAIL' && (bv.v.findings || []).length)
     ? repair(p, bv.b, bv.v).then((r) => ({ ...bv, r }), (e) => ({ ...bv, r: null, rerr: String(e) }))

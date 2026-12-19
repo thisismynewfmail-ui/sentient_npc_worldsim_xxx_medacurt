@@ -160,18 +160,26 @@ Worktree ${REPO}/.claude/worktrees/fp-wp10b on branch fp/wp10b; your files are t
 ${JSON.stringify(r || {}, null, 1)}
 ## The verdict
 ${JSON.stringify(v || {}, null, 1)}
-Write ${RUNS}/repair_report.json (exactly the object you return). Return the structured report (commits are your new ones; notes: each finding and what you did).`, { label: 'repair wp10b', phase: 'Repair', schema: REPORT })
+${(typeof args === 'object' && args && args.resume_note) ? '## RESUME (binding)\n' + args.resume_note + '\n' : ''}Write ${RUNS}/repair_report.json (exactly the object you return). Return the structured report (commits are your new ones; notes: each finding and what you did).`, { label: 'repair wp10b', phase: 'Repair', schema: REPORT })
 
-phase('Explore')
-const [a, b] = await parallel([
-  () => explorer('a', REPO + '/.claude/worktrees/art-a', FOCUS_A),
-  () => explorer('b', REPO + '/.claude/worktrees/art-b', FOCUS_B),
-])
-log('explorers done: A ' + (a ? 'ok' : 'missing') + ', B ' + (b ? 'ok' : 'missing'))
-phase('Integrate')
-const r = await DIRECTOR(a, b)
+// Resume (args): {prebuilt_r} skips the explorers and the director (their results are in runs/wp10b/); {preverdict} also
+// skips the verifier and goes straight to the repair; {resume_note} is added to the repair's prompt.
+const A = (typeof args === 'object' && args) || {}
+let a = null, b = null, r = A.prebuilt_r || null
+if (!r) {
+  phase('Explore')
+  ;[a, b] = await parallel([
+    () => explorer('a', REPO + '/.claude/worktrees/art-a', FOCUS_A),
+    () => explorer('b', REPO + '/.claude/worktrees/art-b', FOCUS_B),
+  ])
+  log('explorers done: A ' + (a ? 'ok' : 'missing') + ', B ' + (b ? 'ok' : 'missing'))
+  phase('Integrate')
+  r = await DIRECTOR(a, b)
+} else {
+  log('resumed: the explorers and the director finished in an earlier run (runs/wp10b/)')
+}
 phase('Verify')
-const v = await VERIFY(r).catch((e) => ({ verdict: 'ERROR', findings: [], checked_ok: [], tests: [], notes: String(e) }))
+const v = A.preverdict || await VERIFY(r).catch((e) => ({ verdict: 'ERROR', findings: [], checked_ok: [], tests: [], notes: String(e) }))
 let rep = null
 if (v && v.verdict === 'FAIL' && (v.findings || []).length) {
   phase('Repair')
