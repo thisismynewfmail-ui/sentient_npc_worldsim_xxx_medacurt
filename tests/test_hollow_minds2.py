@@ -680,6 +680,11 @@ def sec_ambient(seed):
     n.hollow_cm["amb_t"] = None
     got = AMB.word(H, n, hive, dev, "frame", n.d["ahold"], n.hollow_cm, {}, H.now() + 100)
     check(got is None or got[0] != "sight", "not twice (%s)" % (got,))
+    sd["occ"][1] = None                                      # (her neighbour let go: the ring stands idle)
+    H.s.clock.t += 5.0
+    AMB.update(H, hive, H.now())
+    check(KIND not in (eco["amb"][deck - 1].get("sights") or {}).get(hall, ()), "standing idle, within a few seconds it is out "
+          "of the record's sights again (%s)" % (eco["amb"][deck - 1].get("sights"),))
     # a v1 hive's record: its power as a band
     Hc = fresh_cm_world(seed)
     v1 = Hc.hives["h1"]
