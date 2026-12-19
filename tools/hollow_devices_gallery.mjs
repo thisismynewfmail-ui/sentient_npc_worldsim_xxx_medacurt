@@ -1166,7 +1166,8 @@ async function main() {
       try { compare.push(comparePng(path.join(out, f), prev, report.layouts[f])); } catch (e) { compare.push({ file: f, error: e.message, flagged: [] }); }
     }
     fs.writeFileSync(path.join(out, 'compare.json'), JSON.stringify(compare, null, 1));
-    console.log('compare: ' + compare.filter((c) => c.flagged && c.flagged.length).map((c) => c.file + ' (' + c.flagged.length + ')').join(' ') || 'compare: nothing moved');
+    const moved = compare.filter((c) => c.flagged && c.flagged.length);
+    console.log(`compare: ${compare.length} pictures against ${COMPARE}: ` + (moved.length ? moved.map((c) => c.file + ' (' + c.flagged.length + ')').join(' ') : 'nothing moved (no cell over 10 bits)'));
   }
   let tree = '?';
   try { tree = spawnSync('git', ['-C', ROOT, 'rev-parse', '--short', 'HEAD'], { encoding: 'utf8' }).stdout.trim() || '?'; } catch (e) { /* no git */ }
