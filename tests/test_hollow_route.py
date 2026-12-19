@@ -19,6 +19,9 @@
     with its own small budget, as ever; stands on two decks never are (farther, she goes leg by leg: LegWalk.go_short);
   * audit C1(b): a 17.9-year-old walker gets no route to any stand below the surface (an 18-year-old gets every one), no
     plain search in its place (minor_refused: the gate's inside too), and one already inside only the way out;
+  * audit C1(c): a follower under 18 never follows into the hive - with the one she follows inside (a hall on any deck, the
+    courtyard) she stops where she stands when that is just outside, or waits at the gate spot (clear of the hive and
+    MINOR_PAD round it) when she is far off or already too near; 18.0 follows; nobody waits for one outside;
   * the cache: the same question answered from it; a door's state changing clears it; a leg failing three times marks
     its pair of segments bad for a while (then routes go round it, or there is none);
   * ECONOMY's adapter (legs): walks merged per deck, flights as stairs, times from the paces; route_time.
@@ -207,6 +210,38 @@ def run_plan(size, doctrine, quick=False):
     inside_legs = [lg.cell for o in out_ if o for lg in o if RT.inside(H, hive, lg.cell, 0.0)]
     check(all(o and not RT.inside(H, hive, o[-1].cell, RT.MINOR_PAD) for o in out_) and inside_legs,
           "%s: ... a way out that ends outside the hive's reach (+%.0f)" % (tag, RT.MINOR_PAD))
+    # -- audit C1(c): the player's followers under 18 stop at the gate and wait ---------------------------------------------
+    hive["a"] = {"gate_out": list(gate_out)}
+
+    class _P:
+        pass
+
+    def person(age, pos):
+        o = _P()
+        o.id, o.age, o.pos = "f%.1f" % age, age, [float(pos[0]), float(pos[1]), float(pos[2])]
+        return o
+    spot = RT.gate_spot(H, hive)
+    targets = [(st[0] + 0.5, st[1], st[2] + 0.5) for st in deep3[:2]] + \
+        [(st[0] + 0.5, st[1], st[2] + 0.5) for (k_, st, did) in below if RT.deck_of(hive, st) in (1, 2)][:4] + \
+        [(gate_in[0] + 0.5, gate_in[1], gate_in[2] + 0.5)]
+    near_f = person(15.0, (gate_out[0] + 0.5, gate_out[1], gate_out[2] - 14.5))       # (just outside, behind the player)
+    far_f = person(17.9, (gate_out[0] + 0.5, gate_out[1], gate_out[2] - 140.5))
+    in_f = person(16.0, (gate_in[0] + 0.5, gate_in[1], gate_in[2] + 0.5))              # (already in the courtyard)
+    grown_f = person(18.0, near_f.pos)
+    near_ok = all(RT.follow_hold(H, near_f, t) == near_f.pos for t in targets)
+    far_ok_ = all(RT.follow_hold(H, far_f, t) == spot for t in targets)
+    in_ok = all(RT.follow_hold(H, in_f, t) == spot for t in targets)
+    grown_ok = all(RT.follow_hold(H, grown_f, t) is None for t in targets)
+    out_ok = RT.follow_hold(H, near_f, gfar) is None and RT.follow_hold(H, far_f, gfar) is None
+    clear = RT.minor_hive(H, spot) is None and not RT.inside(H, hive, spot, RT.MINOR_PAD) and \
+        math.dist((spot[0], spot[2]), (gate_out[0] + 0.5, gate_out[2] + 0.5)) <= RT.MINOR_PAD + 6.0
+    check(len(targets) >= 4 and near_ok and far_ok_ and in_ok and grown_ok and out_ok and clear,
+          "%s: audit C1(c) - with the one she follows inside the hive (%d places: halls on every deck, the courtyard) a "
+          "follower under 18 just outside stops where she stands (%s), one far off (17.9) or already within MINOR_PAD of it "
+          "waits at the gate spot (%s, %s) - clear of the hive and its pad, %.1f m out from the gate (%s); 18.0 follows (%s); "
+          "with the player 40 m out nobody waits (%s)" % (tag, len(targets), near_ok, far_ok_, in_ok,
+                                                        math.dist((spot[0], spot[2]), (gate_out[0] + 0.5, gate_out[2] + 0.5)),
+                                                        clear, grown_ok, out_ok))
     # -- escapes: the doors slack, then shut ------------------------------------------------------------------------------
     deep = [(k_, st, did) for (k_, st, did) in stands if RT.deck_of(hive, st) == 3]
     hive["doors"] = {d["id"]: {"slack": True} for d in plan["doors"] if d.get("sap")}

@@ -5,25 +5,24 @@
                                   plus GROW empty slots (growth alcoves); a hall fills its first `count` slots in its fixed
                                   order and the rest stay empty bays for the hive to grow into
 
-Every new kind is built in some hive; every large hive builds all 33 new kinds and the 14 old ones.  A doctrine's PLUS
-applies to medium and large hives only (for the old kinds too: v2 is one rule).
+Every v2 hive builds every one of the 33 new kinds at least once, in every size and every doctrine (the coordinator's
+decision on plan.md PD-1: the owner asked for at least 30 new devices, and a factory one visits must show them): size
+and doctrine change how many of a kind a hive builds (BASE by size, a doctrine's PLUS), never which kinds it has.  Every
+hive builds the 14 old kinds too.  A doctrine's PLUS applies to medium and large hives only (for the old kinds too: v2 is
+one rule).
 """
 SIZES = ("small", "medium", "large")
 DOCTRINES = ("harvest", "labor", "archive", "transport", "choir")
 
 TIER_A = ("throatway", "vigil", "lung", "inmost", "carousel", "tally", "shelfward", "censer", "ignition", "orrery",
           "spinneret", "thorn", "bellows", "bloom", "orchard", "arbour", "galvanic", "stepmill", "galley", "yoke", "palate",
-          "somnarium")                                                       # every hive
-TIER_B = ("carillon", "drover", "lavage", "ganglion")                       # medium and large; a small hive if named
-TIER_C = ("murmur", "consoler", "lattice", "mimic", "lexicon", "mindseye", "mirrorhands")   # named (medium), all (large)
-NEW_KINDS = TIER_A + TIER_B + TIER_C
+          "somnarium")
+TIER_B = ("carillon", "drover", "lavage", "ganglion")
+TIER_C = ("murmur", "consoler", "lattice", "mimic", "lexicon", "mindseye", "mirrorhands")
+NEW_KINDS = TIER_A + TIER_B + TIER_C            # (the selection's tiers: every hive builds all three since PD-1's decision)
 # the kinds v1 hives have (their blocks and device kinds exist since v1); berth and rest are counted by their own rules
 OLD_KINDS = ("berth", "frame", "cocoon", "loom", "memory", "cradle", "organ", "dynamo", "maw", "vine", "echo", "skinvat",
              "rest", "nexus")
-# a doctrine's own kinds: a medium hive builds tier C's named kinds, a small one tier B and C's first two named
-NAMES = {"harvest": ("lavage", "consoler", "murmur", "mindseye"), "labor": ("drover", "mirrorhands", "mindseye", "murmur"),
-         "archive": ("lattice", "mimic", "lexicon", "mindseye", "mirrorhands"),
-         "transport": ("carillon", "lexicon", "mimic", "consoler"), "choir": ("murmur", "ganglion", "consoler", "lattice")}
 BASE = {
     # tier A
     "throatway": (4, 6, 8), "vigil": (6, 10, 14), "lung": (1, 1, 1), "inmost": (1, 1, 1), "carousel": (1, 1, 1),
@@ -84,15 +83,8 @@ def slots(kind):
 
 
 def builds(kind, size, doctrine):
-    """Does a hive of this size and doctrine build the kind at all?"""
-    if kind in TIER_B:
-        return size != "small" or kind in NAMES[doctrine][:2]
-    if kind in TIER_C:
-        if size == "large":
-            return True
-        if size == "medium":
-            return kind in NAMES[doctrine]
-        return kind in NAMES[doctrine][:2]
+    """Does a hive of this size and doctrine build the kind at all?  Every kind of the table, in every hive: the 33 new
+    kinds in every size and doctrine (PD-1's decision; before it a small hive built 24 of them and a medium one 29-31)."""
     return kind in BASE
 
 
