@@ -5,9 +5,10 @@
 //
 // While a chore runs the unit's snapshot carries tend {k, j, at} (the device's kind, the job, its anchor) and anim 'work';
 // the hub turns it into a service target (index.js serviceTarget: KIND[k].service[j], else the kind's service._, else the
-// device's middle) in the unit's own frame - T {style, fwd, up, side, prop, row}: metres forward of its feet, up from them,
-// to its right; row true for a point a service row names, false for a fallback - and person.js poses it here every frame,
-// before the caste's hunch (hollow/alien.js alienPosture) is added:
+// device's middle) in the unit's own frame - T {style, fwd, up, side, prop, row, face}: metres forward of its feet, up from
+// them, to its right; row true for a point a service row names, false for a fallback; face (optional, for a fallback) how
+// far short of the point the device's near face lies on the way to it - and person.js poses it here every frame, before
+// the caste's hunch (hollow/alien.js alienPosture) is added:
 //
 //   chorePose(m, p, s, T, dt, out, anc)   writes the joint targets into p (person.js smooths them) and fills out (the caller's,
 //       kept on the model): style (what it worked), lean (the torso's, in person.js's sense: < 0 bends forward), prop (in
@@ -34,11 +35,14 @@
 // Where a hand goes (decisions.md, the coordinator's Dec 19 rule): only to a point a kind's service row names - a
 // valve, a slab, a feed port, a strap's buckle, her wrist or her shoulder for a guiding hand (CLIENT 7.2) - never into
 // the space a held woman fills. A point no row names (the hub's fallback, the device's middle; person.js's, the middle
-// of a chore's anchor cell) is never reached for: the work is done at arm's length in front of it, at least NEAR_FACE
-// short of it (a device's middle lies at least half a block inside its near face) and as far from the middle of the
-// chore's anchor cell (where a woman held in a v1 kind sits, perhaps between the unit and the middle), at the unit's
-// own working height - or, with no room for that in front of the unit, the unit watches. A guiding job (a hand to a
-// captive: put, take, round, keep, meet, wake, tonic) with no row is always watched. T.row says which a point is;
+// of a chore's anchor cell) is never reached for: the work is done at arm's length in front of the device's near face
+// (T.face short of the point; FACE_GAP more, so a style's swing and a tool's tip stay outside it) and as far from the
+// middle of the chore's anchor cell (where a woman held in a v1 kind sits, perhaps between the unit and the middle;
+// NEAR_FACE + FACE_GAP), at the unit's own working height - or, with no room for that in front of the unit, the unit
+// watches. A point whose near face the target does not give is watched: the hub's fallback (a device's middle - the
+// device may hold someone, and its extent is the hub's to know); person.js's anchor fallback gives its cell's (NEAR_FACE,
+// half a block). A guiding job (a hand to a captive: put, take, round, keep, meet, wake, tonic) with no row is always
+// watched. T.row says which a point is;
 // without it (a hub that does not mark its fallback) a point is a row's only when the target names a style of its own
 // or a prop, which the hub's fallback never does - so a fallback is never taken for a row (a row that names neither is
 // worked as a fallback until the hub marks it). A named point out of reach - FAR_OUT past what the arm reaches with the
@@ -72,9 +76,13 @@ const STYLE_TOOL = { probe: 'wand', scrape: 'scraper', pour: 'canister' };
 // the reach of a long tool past the grip (metres, along the forearm): its tip (the wand's glow, the hook's curl, the
 // scraper's edge) is what goes to the work
 const TOOL_LEN = { wand: 0.33, hook: 0.3, scraper: 0.25 };
-// A point no service row names (metres): the work is done at most WORK_ARM in front of the unit and at least NEAR_FACE
-// short of the point, along the way to it; with less than WORK_MIN of room there (or the point not ahead), it is watched
-export const NEAR_FACE = 0.5;
+// A point no service row names (metres): the work is done at most WORK_ARM in front of the unit and at least its face
+// (T.face: the device's near face) + FACE_GAP short of the point, along the way to it, and NEAR_FACE + FACE_GAP from the
+// middle of the chore's anchor cell; with less than WORK_MIN of room there (or the point not ahead, or no face given), it
+// is watched. NEAR_FACE: the near face of a block about its middle (person.js's anchor fallback gives it as its face).
+// FACE_GAP: past the furthest a hand gets beyond its point - a style's swing (a crank's 0.07) and the hand itself past where it
+// is sent (the grip lies beyond the wrist; a long tool's tip a little past its point)
+export const NEAR_FACE = 0.5, FACE_GAP = 0.15;
 const WORK_ARM = 0.5, WORK_MIN = 0.2;
 // a named point more than FAR_OUT past the arm's reach with the torso leaned in (metres) is watched; back to work when
 // it comes within FAR_BACK (the same rule both ways would flicker at the edge)
@@ -211,7 +219,8 @@ const LO_A = new Float64Array(4), HI_A = new Float64Array(4), Q0 = new Float64Ar
 // ------------------------------------------------------------------------------------------------- the pose
 // the hands' targets and the body's carriage for this frame, in the unit's frame (metres: fwd, up, side) - module scratch
 const H = { rf: 0.5, ru: 0.5, rs: 0.5, lf: 0.5, lu: 0.5, ls: 0.5, nR: 0, nL: 0, lean: 0.5, cy: 0.5, hip: 0.5, kn: 0.5, an: 0.5, hx: 0.5, hy: 0.5, chx: 0.5,
-  show: true, k: 0.5, t: 0.5, f: 0.5, u: 0.5, sd: 0.5, Hh: 0.5 };          // (its numbers made fractions first: written in place)
+  show: true, k: 0.5, t: 0.5, f: 0.5, u: 0.5, sd: 0.5, Hh: 0.5, cap: 0.5 };   // (its numbers made fractions first: written in place)
+// (H.cap: the furthest forward a hand may go - the point itself for a point no row names, else no limit)
 // the arms' own angles (the solver's pull, and the arm that does not reach): [x, y (in: + for the right arm), z (out: +
 // for the right arm), e]
 const ARM_REST = [0.12, 0.0, 0.04, 0.25];
@@ -279,8 +288,9 @@ function stylePose(style) {
     case 'lift': {
       // three seconds: bend to it, take it (a moment at the bottom: the thing in the hands from there), rise holding it
       // before the chest, turn and set it down to the side - let go - and back
-      const A0 = 0.26, A1 = 0.36, A2 = 2 / 3;
-      const hf = 0.32, hu = 0.58 * Hh, df = 0.3, du = 0.5 * Hh, ds = -0.32;
+      // (for a point no row names nothing goes past the point, nor out to the side: it is lifted and set back down there)
+      const A0 = 0.26, A1 = 0.36, A2 = 2 / 3, cap = H.cap;
+      const hf = cap < 0.32 ? cap : 0.32, hu = 0.58 * Hh, df = cap < 0.3 ? cap : 0.3, du = 0.5 * Hh, ds = cap < 9 ? 0 : -0.32;
       let pf, pu, ps, lean, cy;
       if (k < A1) {
         const e = ease(k / A0);
@@ -458,18 +468,20 @@ export function chorePose(m, p, s, T, dt, out, anc) {
   }
   o.pt[0] = f; o.pt[1] = u; o.pt[2] = sd;
   if (!named && style !== 'watch' && style !== 'carry') {
-    // a point no row names: never reached for. A guiding job is watched; any other is worked at arm's length in front of
-    // the unit, at least NEAR_FACE short of the point along the way to it (outside the device's near face), at the
-    // unit's own working height (a low job at the floor, a high one above its head) - or watched, with no room for that
-    if (style === 'guide') style = 'watch';
+    // a point no row names: never reached for. A guiding job is watched, and so is a point whose near face the target
+    // does not give (the hub's fallback: a device's middle, the device perhaps holding someone); any other is worked at
+    // arm's length in front of the unit, short of the device's near face (T.face) by FACE_GAP along the way to it, at
+    // the unit's own working height (a low job at the floor, a high one above its head) - or watched, with no room for that
+    const face = Tok && fin(T.face) && T.face >= 0 ? (T.face < 3 ? T.face : 3) : -1;
+    if (style === 'guide' || face < 0) style = 'watch';
     else {
-      const dh = Math.sqrt(f * f + sd * sd), room = dh - NEAR_FACE;
+      const dh = Math.sqrt(f * f + sd * sd), room = dh - face - FACE_GAP, ar = NEAR_FACE + FACE_GAP;
       let w = room < WORK_ARM ? room : WORK_ARM;
       if (anc && typeof anc === 'object' && fin(anc.fwd) && fin(anc.side)) {
         // ... and as far from the anchor cell's middle (a woman held between the unit and the device's middle - a loom's
-        // seat with its Keeper's place behind her): the first point along the way that comes within NEAR_FACE of it ends
-        // the reach; a unit already that near it only watches
-        const ux = f / dh, uz = sd / dh, b = anc.fwd * ux + anc.side * uz, c = anc.fwd * anc.fwd + anc.side * anc.side - NEAR_FACE * NEAR_FACE;
+        // seat with its Keeper's place behind her): the first point along the way that comes within NEAR_FACE + FACE_GAP
+        // of it ends the reach; a unit already that near it only watches
+        const ux = f / dh, uz = sd / dh, b = anc.fwd * ux + anc.side * uz, c = anc.fwd * anc.fwd + anc.side * anc.side - ar * ar;
         if (c <= 0) w = -1;
         else if (b > 0 && b * b > c) { const w1 = b - Math.sqrt(b * b - c); if (w1 < w) w = w1; }
       }
@@ -492,7 +504,7 @@ export function chorePose(m, p, s, T, dt, out, anc) {
     o.k = 0; o.n = 0;
     const cyc = CHORE_CYCLE[style] || 0;
     if (cyc > 0) { const v = t / cyc + o.ph; o.n = Math.floor(v); o.k = v - o.n; }
-    H.k = o.k; H.t = t; H.f = f; H.u = u; H.sd = sd; H.Hh = Hh;
+    H.k = o.k; H.t = t; H.f = f; H.u = u; H.sd = sd; H.Hh = Hh; H.cap = named ? 9 : f;
     stylePose(style);
     // the reach of a long tool (its tip goes to the work: the forearm counted that much longer)
     tool = H.nR === 1 && style !== 'pour' && style !== 'lift' && style !== 'carry' && has(TOOL_LEN, o.prop) ? TOOL_LEN[o.prop] : 0;

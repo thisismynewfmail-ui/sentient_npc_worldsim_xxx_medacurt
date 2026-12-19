@@ -37,7 +37,7 @@ import { clamp, lerp, angleDiff, hexToRgb } from './util.js';
 import { displayPose } from './display_pose.js';
 import { alienLook, alienBody, alienPosture, isMaskApp, MaskTells, darkness, HOLLOW_GREEN } from './hollow/alien.js';
 import { holdPose, holdGroup, holdOf, holdSpeed, holdLying } from './hollow/poses.js';
-import { chorePose, CHORE_TOOLS } from './hollow/chores.js';
+import { chorePose, CHORE_TOOLS, NEAR_FACE } from './hollow/chores.js';
 
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
@@ -503,7 +503,7 @@ export class HumanModel {
     // at work (hollow/chores.js): the chore's state (kept: nothing made a frame), published as this.chore while it runs;
     // the point at a chore's anchor where no device answers for it
     this._co = {}; this.chore = null; this._choreOn = false;
-    this._tT = { style: null, fwd: 0, up: 0, side: 0, prop: null, row: false };
+    this._tT = { style: null, fwd: 0, up: 0, side: 0, prop: null, row: false, face: NEAR_FACE };
     this._tA = { fwd: NaN, side: NaN };
     this.build(app);
   }
@@ -810,7 +810,8 @@ export class HumanModel {
   // where a chore's hands go, in the unit's own frame (metres: fwd, up, side): the hub's service target (entities.js
   // s.tendT), else - a place no device answers for (a gullet, a vault: the logistics' hands), or a device not loaded - the
   // middle of the chore's anchor cell, a point no service row names (row false: chores.js works it at arm's length in
-  // front of the cell's near face, never inside it - the cell may be a device's with a woman held in it)
+  // front of the cell's near face, half a block short of it - face NEAR_FACE -, never inside it: the cell may be a
+  // device's with a woman held in it)
   _tendTarget(s, ctx) {
     const T = s.tendT;
     if (T && typeof T === 'object' && Number.isFinite(T.fwd) && Number.isFinite(T.up) && Number.isFinite(T.side)) return T;
@@ -823,7 +824,7 @@ export class HumanModel {
     o.fwd = -dx * Math.sin(yaw) - dz * Math.cos(yaw);                  // (a model faces -z at yaw 0)
     o.side = dx * Math.cos(yaw) - dz * Math.sin(yaw);
     o.up = Math.floor(ay) + 0.5 - wp.y;
-    o.style = null; o.prop = null; o.row = false;
+    o.style = null; o.prop = null; o.row = false; o.face = NEAR_FACE;
     return o;
   }
 

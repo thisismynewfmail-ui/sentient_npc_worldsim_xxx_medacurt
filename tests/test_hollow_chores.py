@@ -15,8 +15,12 @@ person.js, hollow/index.js, hollow/fx.js, audio.js, hollow/poses.js) with a stan
   * every service row of every registered kind (KIND.service): a style of CHORE_STYLES, a point, a prop; worked by the
     right caste in front of it, finite and reaching;
   * junk targets, styles and jobs never throw and stay finite; unknown jobs fall back - the hub's serviceTarget
-    (index.js) takes the kind's row, else its service._, else today's work at the device's middle; a chore whose device
-    no record knows (a gullet, a vault) works at its anchor;
+    (index.js) takes the kind's row, else its service._, else the device's middle; a chore whose device no record knows
+    (a gullet, a vault) works in front of its anchor cell's near face;
+  * where a hand goes (decisions.md, Dec 19): a point no service row names is never reached for - a guiding job watches,
+    the hub's fallback (the device's middle, no near face given) is watched, a point whose near face is given is worked
+    at arm's length in front of it; every kind that holds someone, all round it: no hand nor tool tip within 0.3 m of
+    her body, none over the device's footprint;
   * the called walk (audit 2 #5, CLIENT 4.6): shorter steps (x 0.7), the arms close to the sides and barely swinging,
     the head bowed, the lids at 0.6; standing called, no fidget; a walk without the call unchanged;
   * the long skirt (WP-19's measure, person.js's fix): on every seat of SEATS and standing, a long skirt's and a gown's
@@ -362,26 +366,32 @@ G('fallback', () => {
   // the styles person.js then works: the row's, the default's, the job's own for a row that names none, today's work
   R.resolved = { row: C.resolveStyle(R.row && R.row.style, 'pull'), unknown: C.resolveStyle(R.unknown && R.unknown.style, 'zzz'),
     noDefault: C.resolveStyle(R.noDefault && R.noDefault.style, 'zzz'), noDefaultJob: C.resolveStyle(R.noDefault && R.noDefault.style, 'collect') };
-  // a chore no device answers for (a gullet, a vault: s.tend alone): worked at the near face of its anchor cell - in front
-  // of it, never inside it (the cell may be a device's with a woman held in it) - at the unit's own working height
+  // a chore no device answers for (a gullet, a vault: s.tend alone): worked in front of the near face of its anchor cell
+  // (FACE_GAP before it), never inside it (the cell may be a device's with a woman held in it) - at the unit's own
+  // working height
   const m = new P.HumanModel(alienApp('drone'));
   const wp = new THREE.Vector3(4.5, 60, 5.4);
   const at = [4, 60, 4];                                   // (the anchor cell's middle 0.9 m ahead of its feet, 0.5 m up - a gullet's mouth)
   const s = { anim: 'work', tend: { k: 'gullet', j: 'sort', at }, yaw: 0 };
   const Hd = m.dims.H, face = 0.9 - C.NEAR_FACE, wu = Math.min(Math.max(0.5, 0.45 * Hd), 0.75 * Hd);
-  let best = 9, deep = 0; const hr = V(), hl = V(), tgt = new THREE.Vector3(0, wu, -face);
+  let best = 9, deep = 0; const hr = V(), hl = V(), tgt = new THREE.Vector3(0, wu, -(face - C.FACE_GAP));
   for (let i = 0; i < 150; i++) {
     m.update(1 / 30, s, { worldPos: wp });
     if (i > 45) { m.group.updateMatrixWorld(true); handR(m, hr); handL(m, hl); best = Math.min(best, hr.distanceTo(tgt)); deep = Math.max(deep, -hr.z, -hl.z); }
   }
-  R.anchor = { style: m.chore && m.chore.style, named: m.chore && m.chore.named, best: +best.toFixed(3), deep: +deep.toFixed(3), face: +face.toFixed(3), finite: curFinite(m) };
-  // which points a row named: the hub's mark (row), else a style of its own or a prop - never the hub's fallback ('tend', no prop)
+  R.anchor = { style: m.chore && m.chore.style, named: m.chore && m.chore.named, best: +best.toFixed(3), deep: +deep.toFixed(3), face: +face.toFixed(3), finite: curFinite(m),
+    T: (() => { const t = m._tendTarget(s, { worldPos: wp }); return t ? { row: t.row, face: t.face } : null; })() };
+  // which points a row named: the hub's mark (row), else a style of its own or a prop - never the hub's fallback ('tend', no
+  // prop); a point no row names worked only in front of a near face the target gives (T.face), else watched
   const nm = (T, j = 'restart') => { const o = {}; C.chorePose({ B: m.B, s: m.s, dims: m.dims, alien: m.alien, app: m.app, t: 1 }, {}, { tend: { k: 'x', j, at: [0, 0, 0] } }, T, 1 / 30, o); return [o.named, o.style]; };
   R.named = { fallback: nm({ style: 'tend', fwd: 0.9, up: 1.2, side: 0, prop: null }), marked: nm({ style: 'tend', fwd: 0.9, up: 1.2, side: 0, prop: null, row: true }),
     ownStyle: nm({ style: 'lever', fwd: 0.6, up: 1.1, side: 0, prop: null }), prop: nm({ style: 'tend', fwd: 0.6, up: 1.1, side: 0, prop: 'canister' }),
     unmarked: nm({ style: 'lever', fwd: 0.9, up: 1.1, side: 0, prop: 'wand', row: false }), guide: nm({ style: 'tend', fwd: 0.9, up: 1.2, side: 0, prop: null }, 'put'),
-    guideRow: nm({ style: 'guide', fwd: 0.5, up: 1.2, side: 0.2, prop: null }, 'put'), tooNear: nm({ style: 'tend', fwd: 0.6, up: 1.2, side: 0, prop: null }),
-    behind: nm({ style: 'tend', fwd: 0.12, up: 1.2, side: 1.2, prop: null }), junk: nm(null), junkObj: nm({ fwd: 'x' }) };
+    guideRow: nm({ style: 'guide', fwd: 0.5, up: 1.2, side: 0.2, prop: null }, 'put'), tooNear: nm({ style: 'tend', fwd: 0.6, up: 1.2, side: 0, prop: null, face: 0.5 }),
+    behind: nm({ style: 'tend', fwd: 0.12, up: 1.2, side: 1.2, prop: null, face: 0.5 }), junk: nm(null), junkObj: nm({ fwd: 'x' }),
+    face: nm({ style: 'tend', fwd: 0.9, up: 1.2, side: 0, prop: null, face: 0.3 }), faceUnmarked: nm({ style: 'lever', fwd: 0.9, up: 1.1, side: 0, prop: 'wand', row: false, face: 0.3 }),
+    faceJunk: nm({ style: 'tend', fwd: 0.9, up: 1.2, side: 0, prop: null, face: 'x' }), faceNeg: nm({ style: 'tend', fwd: 0.9, up: 1.2, side: 0, prop: null, face: -0.3 }),
+    guideFace: nm({ style: 'tend', fwd: 0.9, up: 1.2, side: 0, prop: null, face: 0.3 }, 'put') };
   // without a tend at all: today's generic work, no chore
   const m2 = new P.HumanModel(alienApp('wright'));
   for (let i = 0; i < 20; i++) m2.update(1 / 30, { anim: 'work', yaw: 0 }, { worldPos: V() });
@@ -639,11 +649,15 @@ G('effects', () => {
 // ================================================================== K. where a hand goes: a point no service row names is never reached for
 // (decisions.md, the coordinator's Dec 19 rule). Every registered kind that holds someone, a woman posed by its hold on
 // each of its seats; a unit facing the device's middle from all round it at two distances (never standing inside the
-// device's pick boxes, nor on her); the hub's own serviceTarget (no kind has a service table yet: every job falls back).
-// No hand, nor a long tool's tip, comes near her body (hips to chest to neck to head) - the guiding jobs watch, the rest
-// work at arm's length before the device's near face. Then with no device record at all (person.js's anchor fallback).
+// device's pick boxes, nor on her). Three ways: (1) the hub's own serviceTarget - no kind has a service table yet, every
+// job falls back to the device's middle with no near face given: every one watched; (2) the same target with the near
+// face of the device's pick boxes on the unit's way to its middle given as T.face (what a hub that knows the extent would
+// give; the contract chores.js keeps): worked at arm's length in front of that face - no hand nor a long tool's tip ever
+// over the device's footprint - or watched; (3) no device record at all (person.js's anchor fallback: its cell's near
+// face). No hand nor tool tip comes near her body (hips to chest to neck to head); the guiding jobs always watch.
 G('boundary', () => {
-  const R = { kinds: [], cases: 0, worst: 9, worstAt: null, near: [], guide: [], skipped: 0, noRecord: { cases: 0, worst: 9, worstAt: null } };
+  const R = { kinds: [], cases: 0, worst: 9, worstAt: null, notWatched: [], named: 0, near: [], guide: [], skipped: 0,
+    face: { cases: 0, worked: 0, worst: 9, worstAt: null, inside: [], over: 0 }, noRecord: { cases: 0, worst: 9, worstAt: null } };
   const woman = (h) => ({ sex: 'f', age: 30, h, w: 60, fat: 0.22, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'bob' }, face: {}, outfit: {}, seed: 515, form: 'slim' });
   const devs = new Map();
   const hub = Object.create(HUB.Hollow.prototype);
@@ -656,28 +670,53 @@ G('boundary', () => {
   const GUIDE = ['put', 'take', 'round', 'keep', 'meet', 'wake', 'tonic'];
   const seg = (p, a, b) => { const ab = V().subVectors(b, a), t = Math.max(0, Math.min(1, V().subVectors(p, a).dot(ab) / Math.max(1e-9, ab.lengthSq())));
     return p.distanceTo(a.clone().addScaledVector(ab, t)); };
+  // the device's pick boxes that stand in a unit's band (0-1.5 m up; the device at [0, 40, 0], its frame unturned: its
+  // origin the anchor cell's middle) - the near face on the level way from (ux, uz) to the middle, metres short of it
+  const BAND = (b) => b[1] < 1.5 && b[4] > 0;
+  const faceOf = (M, ux, uz, mx, mz) => {
+    const dx = mx - ux, dz = mz - uz, L = Math.hypot(dx, dz);
+    let te = Infinity;
+    for (const b of M.pick) {
+      if (!BAND(b)) continue;
+      let t0 = -Infinity, t1 = Infinity, ok = true;
+      for (const [p0, d, lo, hi] of [[ux, dx, 0.5 + b[0], 0.5 + b[3]], [uz, dz, 0.5 + b[2], 0.5 + b[5]]]) {
+        if (Math.abs(d) < 1e-9) { if (p0 < lo || p0 > hi) ok = false; continue; }
+        const ta = (lo - p0) / d, tb = (hi - p0) / d;
+        t0 = Math.max(t0, Math.min(ta, tb)); t1 = Math.min(t1, Math.max(ta, tb));
+      }
+      if (ok && t0 <= t1 && t1 >= 0 && t0 <= 1) te = Math.min(te, Math.max(0, t0));
+    }
+    return te === Infinity ? 0 : (1 - te) * L;
+  };
+  // how far a point is over the device's footprint (metres in from its nearest edge; 0 outside it)
+  const overDevice = (M, p) => { let d = 0; for (const b of M.pick) { if (!BAND(b)) continue;
+    const m = Math.min(p.x - 0.5 - b[0], 0.5 + b[3] - p.x, p.z - 0.5 - b[2], 0.5 + b[5] - p.z); if (m > d) d = m; } return d; };
   const units = {};
   const unit = (caste) => units[caste] || (units[caste] = new P.HumanModel(alienApp(caste)));
   const hr = V(), hl = V();
-  const run = (caste, job, kind, dev, ux, uz, J, body, withRow) => {
+  // mode: 'hub' (serviceTarget as it is), 'face' (... with its near face), 'none' (no device record)
+  const run = (caste, job, kind, dev, M, ux, uz, body, mode) => {
     const yaw = Math.atan2(-(dev.mid.x - ux), -(dev.mid.z - uz));          // (facing the device's middle: a model faces -z at yaw 0)
     const k = unit(caste);
     const e = { pos: [ux, 40, uz], obj: { rotation: { y: yaw } } };
     const tend = { k: kind, j: job, at: dev.pos };
-    const T = withRow ? hub.serviceTarget(tend, e, {}) : null;
+    const T = mode === 'none' ? null : hub.serviceTarget(tend, e, {});
+    if (T && mode === 'face') T.face = faceOf(M, ux, uz, dev.mid.x, dev.mid.z);
     const s = { anim: 'work', tend, tendT: T, yaw, speed: 0 };
     const kr = new THREE.Group(); kr.position.set(ux, 40, uz); kr.rotation.y = yaw; kr.add(k.group);
     const wp = new THREE.Vector3(ux, 40, uz);
-    let best = 9;
-    for (let i = 0; i < 96; i++) {
+    let best = 9, over = 0;
+    const frames = mode === 'hub' ? 30 : 96;                                // (watched from the first frame)
+    for (let i = 0; i < frames; i++) {
       k.update(1 / 30, s, { worldPos: wp });
       if (i < 20) continue;
       kr.updateMatrixWorld(true);
       handR(k, hr); handL(k, hl);
       best = Math.min(best, body(hr), body(hl));
+      over = Math.max(over, overDevice(M, hr), overDevice(M, hl));
     }
     kr.remove(k.group);
-    return { best, style: k.chore && k.chore.style };
+    return { best, over, style: k.chore && k.chore.style, named: !!(k.chore && k.chore.named) };
   };
   const kinds = DV.DEVICE_KINDS.filter((kk) => { const M = DV.kindMeta(kk); return M && M.seats.length && !M.stub; });
   R.kinds = kinds.slice();
@@ -703,16 +742,31 @@ G('boundary', () => {
         if (inBox || onHer) { R.skipped++; continue; }
         const jobs = front ? ALL_J : FAR_J;
         front = false;
+        const at = [kind, si, null, null, +rad.toFixed(1), a8];
         for (const [job, caste] of jobs) {
-          const r = run(caste, job, kind, dev, ux, uz, J, body, true);
+          // (1) as the hub gives it today: no row, no near face - watched
+          const r = run(caste, job, kind, dev, M, ux, uz, body, 'hub');
           R.cases++;
+          if (r.named) R.named++;
+          else if (r.style !== 'watch') R.notWatched.push([kind, si, job, r.style, rad, a8]);
           if (r.best < R.worst) { R.worst = r.best; R.worstAt = [kind, si, job, r.style, +rad.toFixed(1), a8]; }
           if (r.best < 0.3) R.near.push([kind, si, job, r.style, rad, a8, +r.best.toFixed(3)]);
           if (GUIDE.includes(job) && r.style !== 'watch') R.guide.push([kind, job, r.style]);
+          // (2) with the device's near face given: in front of it, or watched
+          const q = run(caste, job, kind, dev, M, ux, uz, body, 'face');
+          R.face.cases++;
+          if (q.style !== 'watch') R.face.worked++;
+          if (q.best < R.face.worst) { R.face.worst = q.best; R.face.worstAt = [kind, si, job, q.style, +rad.toFixed(1), a8]; }
+          if (q.best < 0.3) R.near.push(['(face) ' + kind, si, job, q.style, rad, a8, +q.best.toFixed(3)]);
+          // (a hand at the face of a box met slantwise - the gap is kept along the unit's way - may lie a few cm over its
+          // edge; a unit watching from close by keeps its hands by it)
+          R.face.over = Math.max(R.face.over, q.style !== 'watch' ? q.over : 0);
+          if (q.over > 0.05 && q.style !== 'watch') R.face.inside.push([kind, si, job, q.style, rad, a8, +q.over.toFixed(3)]);
+          if (GUIDE.includes(job) && q.style !== 'watch') R.guide.push(['(face) ' + kind, job, q.style]);
         }
-        // the same with no device record: the anchor cell's middle (person.js), the farthest-reaching jobs, from near
+        // (3) no device record: the anchor cell's middle (person.js) and its near face, the farthest-reaching jobs, from near
         if (rad < 1) for (const [job, caste] of FAR_J) {
-          const r = run(caste, job, kind, dev, ux, uz, J, body, false);
+          const r = run(caste, job, kind, dev, M, ux, uz, body, 'none');
           R.noRecord.cases++;
           if (r.best < R.noRecord.worst) { R.noRecord.worst = r.best; R.noRecord.worstAt = [kind, si, job, r.style, rad, a8]; }
           if (r.best < 0.3) R.near.push(['(no record) ' + kind, si, job, r.style, rad, a8, +r.best.toFixed(3)]);
@@ -722,7 +776,7 @@ G('boundary', () => {
     }
   }
   for (const k in units) units[k].dispose();
-  R.worst = +R.worst.toFixed(3); R.noRecord.worst = +R.noRecord.worst.toFixed(3);
+  R.worst = +R.worst.toFixed(3); R.face.worst = +R.face.worst.toFixed(3); R.face.over = +R.face.over.toFixed(3); R.noRecord.worst = +R.noRecord.worst.toFixed(3);
   return R;
 });
 
@@ -959,13 +1013,17 @@ def main():
         check(Rv == {"row": "lever", "unknown": "tap", "noDefault": "tend", "noDefaultJob": "lift"},
               "what person.js then works: the row, the default, today's work for an unknown job - its own style for a known one (%s)" % Rv)
         an = Fb["anchor"]
-        check(an["style"] == "lift" and an["named"] is False and an["best"] <= 0.35 and an["deep"] <= an["face"] + 0.05 and an["finite"],
-              "a chore no device answers for (the hoard sorted at a gullet) works in its job's style at the near face of its anchor cell - never "
-              "past it, the cell perhaps a device's with a woman held in it (%s)" % an)
+        check(an["style"] == "lift" and an["named"] is False and an["best"] <= 0.35 and an["deep"] <= an["face"] and an["finite"]
+              and an["T"] == {"row": False, "face": 0.5},
+              "a chore no device answers for (the hoard sorted at a gullet) works in its job's style in front of the near face of its anchor cell "
+              "(person.js gives it: half a block) - never past it, the cell perhaps a device's with a woman held in it (%s)" % an)
         Nm = Fb["named"]
-        check(Nm["fallback"] == [False, "tap"] and Nm["marked"] == [True, "tap"] and Nm["ownStyle"] == [True, "lever"] and Nm["prop"] == [True, "tap"]
-              and Nm["unmarked"][0] is False, "a service row's point: the hub's mark (row), else a style of its own or a prop - the hub's fallback ('tend', "
-              "no prop) never, and row false overrides both (%s)" % Nm)
+        check(Nm["fallback"] == [False, "watch"] and Nm["marked"] == [True, "tap"] and Nm["ownStyle"] == [True, "lever"] and Nm["prop"] == [True, "tap"]
+              and Nm["unmarked"] == [False, "watch"], "a service row's point: the hub's mark (row), else a style of its own or a prop - the hub's fallback "
+              "('tend', no prop) never, and row false overrides both; a point no row names with no near face given is watched (%s)" % Nm)
+        check(Nm["face"] == [False, "tap"] and Nm["faceUnmarked"] == [False, "lever"] and Nm["faceJunk"] == [False, "watch"] and Nm["faceNeg"] == [False, "watch"]
+              and Nm["guideFace"] == [False, "watch"],
+              "given its near face, a point no row names is worked in front of it (a junk or negative face: watched; a guiding job: watched) (%s)" % Nm)
         check(Nm["guide"] == [False, "watch"] and Nm["guideRow"] == [True, "guide"] and Nm["tooNear"] == [False, "watch"] and Nm["behind"] == [False, "watch"]
               and Nm["junk"][1] == "watch" and Nm["junkObj"][1] == "watch",
               "a guiding job with no row watches (a row's guide still guides); no room before the near face, a point not ahead, junk: watched (%s)" % Nm)
@@ -1044,12 +1102,21 @@ def main():
     # ---- K. where a hand goes
     if not bad("boundary"):
         Bd = res["boundary"]
-        check(len(Bd["kinds"]) >= 10 and Bd["cases"] >= 250 and Bd["noRecord"]["cases"] >= 90,
-              "every kind that holds someone (%s), a woman on each seat, units all round it: %d cases through the hub's serviceTarget, %d with no device "
-              "record (%d placements inside a device or on her skipped)" % (",".join(Bd["kinds"]), Bd["cases"], Bd["noRecord"]["cases"], Bd["skipped"]))
-        check(not Bd["near"] and Bd["worst"] >= 0.3 and Bd["noRecord"]["worst"] >= 0.3,
-              "with no service row no hand nor tool tip ever comes within 0.3 m of a held woman's body (hips to chest to neck to head): worst %.3f m (%s), with "
-              "no device record %.3f m (%s) (%s)" % (Bd["worst"], Bd["worstAt"], Bd["noRecord"]["worst"], Bd["noRecord"]["worstAt"], Bd["near"][:4]))
+        Fc = Bd["face"]
+        check(len(Bd["kinds"]) >= 10 and Bd["cases"] >= 250 and Fc["cases"] >= 250 and Bd["noRecord"]["cases"] >= 90,
+              "every kind that holds someone (%s), a woman on each seat, units all round it: %d cases through the hub's serviceTarget, as many with the "
+              "device's near face given, %d with no device record (%d placements inside a device or on her skipped)"
+              % (",".join(Bd["kinds"]), Bd["cases"], Bd["noRecord"]["cases"], Bd["skipped"]))
+        check(not Bd["notWatched"] and Bd["named"] == 0,
+              "the hub's fallback (no row, the device's middle) with no near face given is watched - every job, every caste, all round (%d named; %s)"
+              % (Bd["named"], Bd["notWatched"][:4]))
+        check(Fc["worked"] >= 100 and not Fc["inside"],
+              "given the device's near face, a job is worked at arm's length in front of it (%d of %d cases) - no hand nor tool tip over the device's "
+              "footprint (at most %.3f m over an edge met slantwise; 0.05 allowed) - or watched (%s)" % (Fc["worked"], Fc["cases"], Fc["over"], Fc["inside"][:6]))
+        check(not Bd["near"] and Bd["worst"] >= 0.3 and Fc["worst"] >= 0.3 and Bd["noRecord"]["worst"] >= 0.3,
+              "with no service row no hand nor tool tip ever comes within 0.3 m of a held woman's body (hips to chest to neck to head): worst %.3f m as the "
+              "hub gives it (%s), %.3f m before the near face (%s), %.3f m with no device record (%s) (%s)"
+              % (Bd["worst"], Bd["worstAt"], Fc["worst"], Fc["worstAt"], Bd["noRecord"]["worst"], Bd["noRecord"]["worstAt"], Bd["near"][:4]))
         check(not Bd["guide"], "a guiding job (put, round) at a device with no row for it is watched, never a hand to her (%s)" % Bd["guide"][:4])
 
     # ---- L. out of reach
