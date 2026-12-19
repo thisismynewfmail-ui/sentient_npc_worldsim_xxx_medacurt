@@ -1378,7 +1378,7 @@ export class Conduits {
     }
   }
 
-  // the sparks: spawned at the nerve runs' dais end (their first point) at 0.4 + 1.6 x the deck's Hollow at work a second,
+  // the sparks: set off from the nerve runs' dais end (their first point) at 0.4 + 1.6 x the deck's Hollow at work a second,
   // at most SPARKS a deck, each travelling the run at 6 m/s, its strength ramped in and out over 0.2 s
   _sparks(net) {
     const dt = this._dt;
@@ -1387,7 +1387,7 @@ export class Conduits {
     this._actT -= dt;
     if (this._actT <= 0) { this._actT = 0.5; this._countWork(net); }
     const D = this.hub.decks, act = this._activity, cap = SPARKS * 4;
-    // spawning
+    // new sparks set off
     S.acc += dt * (0.4 + 1.6 * Math.min(1, (act[1] + act[2] + act[3]) / 4));
     while (S.acc >= 1) {
       S.acc -= 1;
