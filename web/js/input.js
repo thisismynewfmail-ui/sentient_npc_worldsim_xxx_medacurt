@@ -4,7 +4,7 @@ import { Emitter } from './util.js';
 export const ACTION_LABELS = {
   forward: 'Move forward', back: 'Move back', left: 'Strafe left', right: 'Strafe right', jump: 'Jump / swim up', sprint: 'Sprint',
   crouch: 'Crouch / sneak', interact: 'Interact (talk, open, use)', attack: 'Attack / break', use: 'Use item / place', inventory: 'Inventory',
-  drop: 'Drop item', map: 'World map', chat: 'Chat / speak', inspect_npc: 'Inspect NPC (F2)', admin: 'Admin view (F6)', debug: 'Debug overlay (F7)', npc_debug: 'Full NPC debug (F10)',
+  drop: 'Drop item', map: 'World map', chat: 'Chat / speak', inspect_npc: 'Inspect NPC (F2)', admin: 'Admin view (F6)', debug: 'Debug overlay (F7)', npc_debug: 'Full NPC debug (F10)', touch_zones: 'Highlight body touch zones (F1)',
   creative: 'Creative mode (F4)', capsule: 'Capsule: catch / set down a person (creative)',
   capsule_prev: 'Capsules: select the one above (creative)', capsule_next: 'Capsules: select the one below (creative)',
   waypoint_show: 'Waypoint: show / hide its marker', waypoint_tp: 'Waypoint: go back to it',
