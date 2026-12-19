@@ -144,13 +144,36 @@ def main():
         raw = [d for h in hives0.values() for d in h["devices"].values()]
         fresh = [k for k in ("looks", "proc", "p", "locks", "sab", "g") if any(k in d for d in raw)]
         check(not fresh or fresh == ["proc"], "the old records carry none of the framework v2 records (%s)" % (fresh or "none"))
-        pub_ok = all(set(D.published(d)) <= (D.shown_keys(d["kind"]) or set(d.get("st") or {})) for d in devs)
+        # every key an old record keeps in st is one its row publishes (the M0 save keeps no private st key): its tile
+        # shows the record's st whole, key for key, with fault/broken from the record - nothing the v1 browser read lost
+        st_bad = []
+        for d in devs:
+            keys = D.shown_keys(d["kind"])
+            want = dict(d.get("st") or {})
+            want.update({k: 1 for k in ("fault", "broken") if d.get(k)})
+            t = H.devices.tile(H.hives[H.devices.where[d["id"]]], d)
+            if keys is None or not set(d.get("st") or {}) <= keys or t["st"] != want:
+                st_bad.append(d["id"])
         tiles_ok = all(set(H.devices.tile(H.hives[H.devices.where[d["id"]]], d)) ==
                        {"type", "kind", "dev", "v", "f", "occ", "pw", "st", "cfg"} for d in devs)
         geo = [H.devices.state(H.hives[H.devices.where[d["id"]]], d)["g"] for d in devs]
-        check(pub_ok and tiles_ok and all(isinstance(g.get("sc"), list) and len(g["sc"]) == len(d.get("body") or ())
-                                          for g, d in zip(geo, devs)),
-              "an old record's tile is read as it is (published keys only) and its geometry made from its bodies")
+        check(not st_bad and tiles_ok and all(isinstance(g.get("sc"), list) and len(g["sc"]) == len(d.get("body") or ())
+                                              for g, d in zip(geo, devs)),
+              "an old record's tile is read as it is - its st whole (every key it keeps is published: %d records), the "
+              "tile's fields - and its geometry made from its bodies (%s)" % (len(devs), st_bad[:3] or "all"))
+        # ... and a private key an older record kept in st (planted on a real old record): never shown, read in both
+        # places, moved to proc on the first write - the record's published keys untouched
+        fr0 = next(d for d in devs if d["kind"] == "frame")
+        st0 = dict(fr0["st"])
+        fr0["st"]["old_pend"] = 0.7
+        hv0 = H.hives[H.devices.where[fr0["id"]]]
+        hidden = "old_pend" not in H.devices.tile(hv0, fr0)["st"] and D.private(fr0, "old_pend") == 0.7
+        D.set_private(fr0, "old_pend", 0.9)
+        check(hidden and fr0["st"] == st0 and fr0["proc"].get("old_pend") == 0.9 and H.devices.tile(hv0, fr0)["st"] ==
+              dict(st0, **{k: 1 for k in ("fault", "broken") if fr0.get(k)}),
+              "an older record's private st key: hidden from the tile, read in both places, moved to proc on the first "
+              "write (the frame's own proc kept: %s)" % sorted(fr0["proc"]))
+        fr0["proc"].pop("old_pend", None)
         # -- nobody is rotated by the load; the session end set on the first touch, never 0 ---------------------------
         for _ in range(200):
             s._tick(0.05)
@@ -164,6 +187,23 @@ def main():
         check(live and all(e is not None and e > load_t for _, e in capped),
               "the held women in the world: a session end on their first touch, ahead of the load - never 0 (%d live, %d "
               "with a time cap: %s)" % (len(live), len(capped), [round(e - load_t, 1) for _, e in capped][:6]))
+        # -- the looks (G-1): her first touch in the world writes her live look on her place, cached (sm["hl"]) -------
+        nolook = []
+        for n in live:
+            ah = n.d["ahold"]
+            hv, dv = H.devices.get(ah.get("dev"))
+            want, slot = D.look_of(n), ah.get("slot", 0)
+            lk = dv.get("looks") if isinstance(dv.get("looks"), list) else []
+            if not (want and slot < len(lk) and lk[slot] == want and H.devices.state(hv, dv)["lk"][slot] == want and
+                    (mgr.index.get(n.id) or {}).get("hl") == want and len(lk) == len(dv["occ"])):
+                nolook.append(n.id)
+        check(live and not nolook,
+              "every held woman of the old save in the world: her look on her place after her first touch - the record "
+              "migrated (looks a slot), the tile's lk, the cache sm['hl'] (%d of %d; %s)"
+              % (len(live) - len(nolook), len(live), nolook[:4] or "all"))
+        ghost = [(d["id"], i) for d in devs for i, x in enumerate(H.devices.state(H.hives[H.devices.where[d["id"]]], d)["lk"])
+                 if x and not d["occ"][i]]
+        check(not ghost, "no free place shows a look (%s)" % (ghost[:3] or "none"))
         let_go = [nid for nid in held0 if not (mgr.load_record(nid) or {}).get("ahold")]
         check(len(let_go) <= max(1, len(held0) // 10),
               "nobody is rotated by the load: after 10 s %d of %d held women let go (only the Cantor's own decisions may "
@@ -180,26 +220,32 @@ def main():
         check(rec is not None and not glows and "mark" not in e and ((d.get("med") or {}).get("mark") in ("scar", None)),
               "the old scar reads faded: no glow, no snapshot mark (%s, %s)" % ("in the world" if n else "out of it",
                                                                                 (d.get("med") or {}).get("mark")))
-        # -- the first write: a put writes the looks of the place ------------------------------------------------------
-        fr = None
+        # -- a transfer into an old record never written (no looks yet): its looks made a slot, hers written, her old
+        #    place's cleared ------------------------------------------------------------------------------------------
+        cands = []
         for h in H.hives.values():
             for dv in h["devices"].values():
                 k = D.KINDS.get(dv["kind"])
                 if k is not None and k.holds and not k.stasis and dv.get("on", True) and not dv.get("broken") and \
                         H.devices.free_slot(dv) is not None and dv["kind"] in ("cradle", "berth", "memory", "frame"):
-                    fr = (h, dv)
-                    break
-            if fr:
-                break
-        who = next((n for n in mgr.active.values() if n.d.get("ahold") and n.id in held0), None)
+                    cands.append((("looks" in dv), dv["id"], h, dv))
+        cands.sort(key=lambda c: (c[0], c[1]))
+        fr = cands[0][2:] if cands else None
+        who = next((n for n in mgr.active.values() if n.d.get("ahold") and n.id in held0 and
+                    (not fr or n.d["ahold"].get("dev") != fr[1]["id"])), None)
         if fr and who is not None:
             h, dv = fr
             had = "looks" in dv
+            ah0 = dict(who.d["ahold"])
+            hv_old, d_old = H.devices.get(ah0.get("dev"))
             why = H.devices.transfer(who, dv["id"], None, by=h.get("cantor"))
             look = (dv.get("looks") or [None] * 9)[dv["occ"].index(who.id)] if who.id in dv["occ"] else None
+            old_lk = (d_old.get("looks") or [None] * 9)[ah0.get("slot", 0)]
             check(why is None and not had and isinstance(dv.get("looks"), list) and len(dv["looks"]) == len(dv["occ"]) and
-                  bool(look) and D.LOOK_RE.match(look),
-                  "the first write migrates the record: a transfer into an old record writes its looks (%s)" % look)
+                  look == D.look_of(who) and bool(look) and D.LOOK_RE.match(look) and d_old["occ"][ah0["slot"]] is None
+                  and old_lk is None and H.devices.state(hv_old, d_old)["lk"][ah0["slot"]] is None,
+                  "a transfer into an old record never written: its looks made a slot and hers written (%s); her old "
+                  "place's cleared" % look)
         else:
             check(False, "a free old device and a live held woman to move (%s, %s)" % (bool(fr), who is not None))
         moved_back = [nid for nid in held0 if (mgr.load_record(nid) or {}).get("ahold", {}).get("hive") not in H.hives
