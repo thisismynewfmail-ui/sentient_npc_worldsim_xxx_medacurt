@@ -701,6 +701,13 @@ def sec_mirror():
     check(near(ECO.stock_of(hive, "gems"), g0 + 3) and len(hive["vault_q"]) == q0 + 1 and al.calls == []
           and L._mix(hive, "gems").get("gem_sapphire") == 3,
           "a chest with old contents and no record: its stones join the gems (mix kept), the hammer the hoard; no alarm")
+    H.logi.mirror(hive)
+    g1 = ECO.stock_of(hive, "gems")
+    got = take_all(tile_of(H, v[0]), "gem_sapphire")
+    with Alarms():
+        H.logi.mirror(hive)
+    check(got == 3 and near(ECO.stock_of(hive, "gems"), g1 - 3) and L._mix(hive, "gems").get("gem_sapphire") is None,
+          "the three sapphires chest 0 shows, taken: the gems -3 and the sapphires gone from the mix by their key")
     # nothing is written far from the Vault Hall; the first pass after the player left reconciles once
     H.logi.mirror(hive)
     t0 = tile_of(H, v[0])
