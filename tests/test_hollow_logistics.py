@@ -467,13 +467,14 @@ def sec_capsules():
         now = H.now()
         r = H.logi.beat(hive, now)
         pipe = L.pipeline(hive)
-        check(r["launched"] == 3 and L.made_here(hive, "pneuma") and near(eco["line"]["pneuma"], 0.6 - 3 * 0.004)
-              and len(lg["fly"]) == 3 and all(c["eta"] == round(now + 8.0, 3) for c in lg["fly"])
-              and L._empty(lg["gullet"][1]) and [round(L._units(c["goods"]), 3) for c in lg["fly"]] == [6.0, 6.0, 2.0]
+        check(r["launched"] == 1 and r["crates"] == 3 and L.made_here(hive, "pneuma")
+              and near(eco["line"]["pneuma"], 0.6 - 3 * 0.004)
+              and len(lg["fly"]) == 1 and lg["fly"][0]["eta"] == round(now + 8.0, 3) and lg["fly"][0]["crates"] == 3
+              and L._empty(lg["gullet"][1]) and round(L._units(lg["fly"][0]["goods"]), 3) == 14.0
               and near(ECO.stock_of(hive, "plates"), p0) and near(pipe.get("plates", 0.0), 8.0)
               and pipe.get("gems") == 2.0,
-              "a Lung built, pneuma 0.6: 14 units leave deck 2's gullet in 3 crates (6, 6, 2), 0.004 pneuma each, "
-              "riding 8 s; nothing banked yet, all in the pipeline (%s)" % pipe)
+              "a Lung built, pneuma 0.6: 14 units leave deck 2's gullet in one goods capsule of 3 crates (6, 6, 2), "
+              "0.004 pneuma a crate, riding 8 s; nothing banked yet, all in the pipeline (%s)" % pipe)
     finally:
         for d in [k for k, dv in hive["devices"].items() if dv["kind"] == "sx_lung"]:
             del hive["devices"][d]
@@ -482,7 +483,7 @@ def sec_capsules():
     r = H.logi.beat(hive, now + 7.0)
     mid = (r["arrived"], ECO.stock_of(hive, "plates"))
     r = H.logi.beat(hive, now + 8.0)
-    check(mid == (0, p0) and r["arrived"] == 3 and near(ECO.stock_of(hive, "plates"), p0 + 8.0)
+    check(mid == (0, p0) and r["arrived"] == 1 and near(ECO.stock_of(hive, "plates"), p0 + 8.0)
           and sum(int(s.get("n", 1)) for s in hive["vault_q"] if s["k"] == "rope") == rp0 + 4
           and L._mix(hive, "gems").get("gem_ruby") == 2 and lg["fly"] == [],
           "after their ride the crates are home: plates +8 into the stock, the rope into the hoard, the rubies into "
@@ -527,9 +528,10 @@ def sec_capsules():
     f2 = [m for m in fx if m.get("from") == "h1:throatway:3"]
     f3 = [m for m in fx if m.get("from") == "h1:throatway:4"]
     check(len(f2) == 1 and f2[0]["to"] == "h1:throatway:2" and f2[0]["cargo"] == "goods" and f2[0]["dur"] == 8.0
-          and f2[0]["nid"] is None and len(f3) == 1 and f3[0]["dur"] == 14.0 and len(fx) == 2,
+          and f2[0]["nid"] is None and len(f3) == 1 and f3[0]["dur"] == 13.0 and len(fx) == 2,
           "a goods capsule's launch is seen near the Spine: fx hollow_capsule from each deck's station to the Fold's "
-          "(deck 2: 8 s, deck 3: 14 s) %s" % (fx,))
+          "for the rest of its ride (deck 2: 8 s; deck 3's crates waited for pneuma, so theirs left as the beat began: "
+          "13 of its 14 s still to ride) %s" % (fx,))
 
 
 # ====================================================================== L5 the Vault Hall mirror
@@ -753,23 +755,42 @@ def sec_hoard():
     lg = lg_of(hive)
     left = [s["k"] for s in hive["vault_q"]]
     gained = {k: round(ECO.stock_of(hive, k) - stock0[k], 6) for k in stock0}
-    check(gained == {"food": 2.0, "tools": 1.0, "medicine": 2.0, "plates": 2.0, "gems": 1.0}
-          and near(hive["money"], 7.5) and left == ["arsenic", "ring_gold", "book"] and lg["sorted"] == 3
-          and L._mix(hive, "gems").get("gem_ruby") == 1,
+    check(gained == {"food": 2.0, "tools": 1.0, "medicine": 2.0, "plates": 2.0, "gems": 0.0}
+          and near(hive["money"], 7.5) and left == ["arsenic", "ring_gold", "gem_ruby", "book"] and lg["sorted"] == 4
+          and L._mix(hive, "gems").get("gem_ruby") is None,
           "the router: bread to food, the pickaxe to tools, the bandage and the salve to medicine, the purse's 7.5 coins "
-          "to the purse, the plates and the ruby to their stocks; the poison, the ring (bait) and the book stay, sorted "
-          "(%s, %s)" % (gained, left))
-    check(len(rt) == 7 and all(r.get("owner") == "t9" and r.get("from") == "raid" for r in rt)
+          "to the purse, the plates to their stock; the poison, the ring and the ruby (a person's valuables: bait, by "
+          "their identity) and the book stay, sorted (%s, %s)" % (gained, left))
+    check(len(rt) == 6 and all(r.get("owner") == "t9" and r.get("from") == "raid" for r in rt)
           and eco["stats"]["routed"][-1]["k"] == rt[-1]["k"],
           "every routed thing is remembered by identity (owner t9, from raid) in eco['stats']['routed']")
     out = []
-    check(L.stock_items(hive, "bait") == 1 and L.take(hive, "bait", 1, "lure", out) == 1 and out[0]["k"] == "ring_gold"
-          and out[0]["owner"] == "t9" and L.stock_items(hive, "bait") == 0 and lg["sorted"] == 2,
-          "the bait: the sorted ring leaves the hoard for a lure with its identity")
+    check(L.stock_items(hive, "bait") == 2 and L.take(hive, "bait", 1, "lure", out) == 1 and out[0]["k"] == "ring_gold"
+          and out[0]["owner"] == "t9" and L.stock_items(hive, "bait") == 1 and lg["sorted"] == 3,
+          "the bait: the sorted ring leaves the hoard for a lure with its identity (the ruby still waits as bait)")
+    gem_t = {"k": "gem_ruby", "n": 1, "owner": "w3", "from": "strip"}
+    check(L.klass(gem_t) == "bait" and L.product(gem_t) is None and L.klass(I.make("gem_ruby", 1)) == "product"
+          and L.klass(dict(I.make("ring_gold", 1), owner="w3")) == "bait",
+          "a stone taken from a person (owner or from) is a valuable - bait, kept by its identity; an untagged one is "
+          "the hive's own product")
     L.hoard_add(hive, [I.make("bread", 5), I.make("bandage", 4)], "raid")
     rt = L.hoard_route(hive, 3)
-    check(sum(r["n"] for r in rt) == 3 and [(s["k"], s["n"]) for s in hive["vault_q"][2:]] == [("bread", 2), ("bandage", 4)],
+    check(sum(r["n"] for r in rt) == 3
+          and [(s["k"], s["n"]) for s in hive["vault_q"][3:]] == [("bread", 2), ("bandage", 4)],
           "the router's budget: 3 items a call, the rest of the stack left unsorted")
+    hive["vault_q"] = [I.make("ring_gold", 1), I.make("bread", 2)]
+    lg["sorted"] = 0
+    r1 = L.hoard_route(hive, 1)
+    r2 = L.hoard_route(hive, 1)
+    check(r1 == [] and lg["sorted"] >= 1 and [r["k"] for r in r2] == ["bread"] and r2[0]["n"] == 1,
+          "the router's budget is spent on the stacks it keeps too: a ring looked at uses the call, the bread waits")
+    I.ITEMS["sx_tonic"] = {"key": "sx_tonic", "name": "Tonic", "cat": "potion", "stack": 16, "value": 5, "weight": 0.2,
+                           "tags": ["potion"], "potion": {"effects": [["heal", 5, 0], ["poison", 0.5, 0]]}}
+    try:
+        check(L.klass(I.make("sx_tonic", 1)) is None and L.klass(I.make("healing_salve", 1)) == "medicine",
+              "a potion that heals but poisons too is no medicine (it stays, sorted); the salve is")
+    finally:
+        I.ITEMS.pop("sx_tonic", None)
     st = eco.setdefault("stats", {})
     st["routed"] = [{"k": "x"}] * 70
     L.hoard_add(hive, [I.make("bread", 1)], "raid")
@@ -976,6 +997,298 @@ def sec_journey():
     check(inv_count(t0, "gem_sapphire") == 2, "and the Vault Hall's first chest shows the two sapphires")
 
 
+class Interact:
+    """The game's interact as the mirror sees it: the open container's message sent to a client (recorded)."""
+    def __init__(self, H):
+        self.sent = []
+        H.s.interact = self
+        H.s.app.clients = ["conn"]
+
+    def _send_container(self, conn):
+        self.sent.append(conn)
+
+
+def take_all(t, key=None):
+    """The player takes every stack the chest shows (of `key`): how many items."""
+    got = 0
+    for i, s in enumerate(t["inv"]):
+        if s and (key is None or s["k"] == key):
+            got += int(s["n"])
+            t["inv"][i] = None
+    return got
+
+
+def tick(H, n=1):
+    """n ticks of the logistics step (within one 5-second pass: only the at-once mirror can run)."""
+    for _ in range(n):
+        H.s.tick_n += 1
+        H.logi.step(0.05)
+
+
+@guarded
+def sec_stale():
+    """No chest ever offers what the hive no longer holds (the verifier's D3 and conservation findings): a stock a
+    chest shows falls -> the mirror at once, the open chest written over and its window sent again; a take is debited
+    only above the reserves; a gift is not shown twice; reconcile by identity, router-moved goods, the open chest's
+    take, far-away writes."""
+    # D3, the one tick a draw can race a take: chest 1 open with a full stack of cells, care draws the battery under
+    # its reserve, every cell taken before the next tick - the take is debited only above the reserve
+    H, hive = rig()
+    eco = hive["eco"]
+    v = [tuple(c) for c in hive["a"]["vaults"]]
+    HS.fill(H, hive, 6, kinds=("berth", "cradle"))
+    res = ECO.care_reserve(hive)
+    hive["lumen"], eco["power"]["lumen_f"] = int(math.floor(res)) + 40, 0.0
+    hall(H, hive)
+    H.logi.mirror(hive)
+    t1 = tile_of(H, v[1])
+    shown = inv_count(t1, "lumen_cell")
+    H.s.player.open = {"kind": "container", "pos": list(v[1])}
+    ECO.draw(hive, "lumen", ECO.lumen_total(hive) - (res - 0.5), care=True)
+    before = ECO.lumen_total(hive)
+    got = take_all(t1, "lumen_cell")
+    with Alarms():
+        H.logi.mirror(hive)
+    after = ECO.lumen_total(hive)
+    check(shown == 32 and got == 32 and after >= min(before, res) - 1e-9 and near(after, before)
+          and "lumen" not in eco["debt"] and near(eco["stats"]["looted_short"].get("lumen", 0.0), 32.0),
+          "D3, a take racing care's draw within a tick: chest 1 open with 32 cells, care draws the battery under its "
+          "reserve (%.2f), every cell taken - the battery stays %.2f (only care draws on the reserve), the 32 counted "
+          "short" % (res, after))
+    # ... and with the ticks between (the game): the open chest is written over at once, its window sent again
+    H, hive = rig()
+    eco = hive["eco"]
+    ia = Interact(H)
+    HS.fill(H, hive, 6, kinds=("berth", "cradle"))
+    res = ECO.care_reserve(hive)
+    hive["lumen"], eco["power"]["lumen_f"] = int(math.floor(res)) + 40, 0.0
+    hall(H, hive)
+    H.s.tick_n = 10000
+    H.logi.step(0.05)
+    t1 = tile_of(H, v[1])
+    shown = inv_count(t1, "lumen_cell")
+    H.s.player.open = {"kind": "container", "pos": list(v[1])}
+    ECO.draw(hive, "lumen", ECO.lumen_total(hive) - (res - 0.5), care=True)
+    before = ECO.lumen_total(hive)
+    tick(H)
+    t1b = tile_of(H, v[1])
+    got = take_all(t1b, "lumen_cell")
+    tick(H)
+    check(shown == 32 and t1b is not t1 and got == 0 and ia.sent == ["conn"] and near(ECO.lumen_total(hive), before)
+          and not eco["stats"].get("looted_short"),
+          "care draws the battery under its reserve while chest 1 is open: at the next tick the open chest shows no "
+          "cell and its window is sent again - nothing of the reserve can be taken")
+    # conservation (the verifier's P-C): chest 1 open with 10 plates, the hive uses 9 meanwhile, the player takes
+    # everything shown - debited exactly what was taken, nothing made from nothing
+    H, hive = rig()
+    eco = hive["eco"]
+    ia = Interact(H)
+    eco["stock"]["plates"] = 10.0
+    hall(H, hive)
+    H.s.tick_n = 10000
+    H.logi.step(0.05)
+    t1 = tile_of(H, v[1])
+    shown = inv_count(t1, "chitin_plate")
+    H.s.player.open = {"kind": "container", "pos": list(v[1])}
+    ECO.draw(hive, "plates", 9.0)
+    tick(H)
+    t1b = tile_of(H, v[1])
+    got = take_all(t1b, "chitin_plate")
+    tick(H)
+    check(shown == 10 and got == 1 and near(ECO.stock_of(hive, "plates"), 0.0) and ia.sent == ["conn"]
+          and near(eco["stats"]["looted"].get("plates", 0.0), 1.0) and not eco["stats"].get("looted_short"),
+          "chest 1 open with 10 plates, the hive uses 9: at the next tick the open chest shows the 1 left (its window "
+          "sent again); the player takes it - debited 1, nothing made from nothing")
+    # a chest not held open: a stock it shows falls between two 5-second passes -> written at the next tick
+    ns = len(ia.sent)
+    H.s.player.open = None
+    eco["stock"]["plates"] = 30.0
+    tick(H, 3)
+    still = inv_count(tile_of(H, v[1]), "chitin_plate")
+    H.s.tick_n += 100                                     # (the 5-second pass: a risen stock waits for it)
+    H.logi.step(0.05)
+    nw = len(H.s.world.writes)
+    w30 = inv_count(tile_of(H, v[1]), "chitin_plate")
+    ECO.draw(hive, "plates", 20.0)
+    tick(H)
+    check(still == 0 and w30 == 30 and inv_count(tile_of(H, v[1]), "chitin_plate") == 10
+          and len(H.s.world.writes) > nw and len(ia.sent) == ns,
+          "a stock that rose waits for the 5-second pass (%d, then %d plates shown); one that fell is written at the "
+          "next tick: the hive uses 20 of 30, chest 1 shows 10 (no window to send: none is open)" % (still, w30))
+    # a gift is not shown twice (in the chest it was put into and in the hoard's chest it joined)
+    H, hive = rig()
+    hive["vault_q"] = []
+    hall(H, hive)
+    H.logi.mirror(hive)
+    t3 = tile_of(H, v[3])
+    t3["inv"][[i for i, s in enumerate(t3["inv"]) if s is None][0]] = I.make("necklace", 1)
+    with Alarms():
+        H.logi.mirror(hive)
+    where = [inv_count(tile_of(H, c), "necklace") for c in v]
+    got = sum(take_all(tile_of(H, c), "necklace") for c in v)
+    with Alarms():
+        H.logi.mirror(hive)
+    check(sum(where) == 1 and where[3] == 0 and got == 1 and L.stock_items(hive, "necklace") == 0,
+          "a necklace put into chest 3 joins the hoard and is shown once, in the hoard's chest (%s): taking every one "
+          "shown takes one" % where)
+    # reconcile by identity: a's ring and b's ring; the player takes b's -> the hoard keeps a's
+    H, hive = rig()
+    hive["vault_q"] = [dict(I.make("ring_gold", 1), owner="a"), dict(I.make("ring_gold", 1), owner="b")]
+    hall(H, hive)
+    H.logi.mirror(hive)
+    t4 = tile_of(H, v[4])
+    for i, s in enumerate(t4["inv"]):
+        if s and s.get("owner") == "b":
+            t4["inv"][i] = None
+    with Alarms():
+        H.logi.mirror(hive)
+    check([s.get("owner") for s in hive["vault_q"]] == ["a"],
+          "two rings of one key, a's and b's: the player takes b's - the hoard keeps a's (by identity)")
+    # goods the router moved between the write and the take (the same tick): debited from where they went
+    H, hive = rig()
+    hive["vault_q"] = [I.make("bread", 5)]
+    hall(H, hive)
+    H.logi.mirror(hive)
+    f0 = ECO.stock_of(hive, "food")
+    L.hoard_route(hive, 10)
+    f1 = ECO.stock_of(hive, "food")
+    got = take_all(tile_of(H, v[4]), "bread")
+    with Alarms():
+        H.logi.mirror(hive)
+    check(near(f1, f0 + 5) and got == 5 and near(ECO.stock_of(hive, "food"), f0),
+          "the router banks the 5 bread a hoard chest shows, the player takes them in that tick: the food is debited "
+          "(never twice the goods)")
+    # a product lying in the hoard (a v1 kind's delivery) taken from a hoard chest comes out of the hoard
+    H, hive = rig()
+    hive["vault_q"] = []
+    H.logi.store(hive, [I.make("chitin_plate", 3)])
+    hall(H, hive)
+    H.logi.mirror(hive)
+    p0 = ECO.stock_of(hive, "plates")
+    got = take_all(tile_of(H, v[4]), "chitin_plate")
+    with Alarms():
+        H.logi.mirror(hive)
+    check(got == 3 and hive["vault_q"] == [] and near(ECO.stock_of(hive, "plates"), p0),
+          "three plates lying in the hoard, taken from its chest: out of the hoard, the plates stock untouched")
+    # the open chest is still read: a take from it is booked at the next pass (only writing waits)
+    H, hive = rig()
+    eco = hive["eco"]
+    hall(H, hive)
+    H.logi.mirror(hive)
+    H.s.player.open = {"kind": "container", "pos": list(v[1])}
+    p0 = ECO.stock_of(hive, "plates")
+    t1 = tile_of(H, v[1])
+    slot = next(i for i, s in enumerate(t1["inv"]) if s and s["k"] == "chitin_plate")
+    t1["inv"][slot]["n"] -= 2
+    with Alarms() as al:
+        H.logi.mirror(hive)
+    check(near(ECO.stock_of(hive, "plates"), p0 - 2) and near(eco["stats"]["looted"].get("plates", 0.0), 2.0)
+          and len(al.calls) == 1,
+          "two plates taken from the chest the player holds open: booked at the next pass (debited, looted, the alarm)")
+    # far from the Vault Hall nothing is written, even with the stocks changing
+    H.s.player.open = None
+    H.s.tick_n = 50000
+    H.logi.step(0.05)
+    H.s.player.pos = list(FAR)
+    H.s.tick_n += 100
+    H.logi.step(0.05)                                     # (the leaving pass: reads only)
+    nw = len(H.s.world.writes)
+    eco["stock"]["plates"] = ECO.stock_of(hive, "plates") + 7
+    eco["stock"]["salt"] = max(0.0, ECO.stock_of(hive, "salt") - 3)
+    hive.setdefault("vault_q", []).append(I.make("rope", 2))
+    for _ in range(4):
+        H.s.tick_n += 100
+        H.logi.step(0.05)
+    check(len(H.s.world.writes) == nw,
+          "the player far from the Vault Hall: the stocks and the hoard change, no chest is written (%d writes)"
+          % (len(H.s.world.writes) - nw))
+    # a care debt hides the stones
+    H, hive = rig()
+    eco = hive["eco"]
+    eco["stock"]["gems"] = 5.0
+    eco["debt"]["gems"] = 0.5
+    hall(H, hive)
+    H.logi.mirror(hive)
+    stones = sum(int(s["n"]) for s in tile_of(H, v[0])["inv"] if s and s["k"].startswith("gem_") and not s.get("geode"))
+    check(stones == 0 and L.take(hive, "gems", 2, "core") == 0 and near(ECO.stock_of(hive, "gems"), 5.0),
+          "a care debt on the gems: chest 0 shows no stone and take(gems) gives none")
+
+
+@guarded
+def sec_post():
+    """One goods capsule in the tube at a time (the verifier's burst finding): a backlog at deck 2's gullet leaves a
+    capsule a ride - one fx a capsule - and out of sight the closed form sends one a ride too."""
+    HS.standin_kind("sx_pump", slots=4, deck=(1,), makes={"pneuma": 0.042}, draw=0.004)
+    try:
+        H, hive = rig()
+        HS.device(H, hive, "sx_pump", deck=1)
+        eco = hive["eco"]
+        lg = lg_of(hive)
+        eco["line"]["pneuma"] = 1.0
+        st = {s["name"]: s for s in hive["a"]["stations"]}
+        dock = st["spine_d2"]["dock"]
+        H.s.player.pos = [dock[0] + 2.0, dock[1], dock[2]]
+        L.gullet_put(hive, 2, {"n": {"plates": 3000.0}, "q": []})
+        H.s.app.sent.clear()
+        now = H.now()
+        r0 = H.logi.beat(hive, now)
+        fx0 = [m for m in H.s.app.sent if m.get("kind") == "hollow_capsule"]
+        r1 = H.logi.beat(hive, now + 1.0)
+        r8 = H.logi.beat(hive, now + 8.0)
+        fx8 = [m for m in H.s.app.sent if m.get("kind") == "hollow_capsule"]
+        check(r0["launched"] == 1 and r0["crates"] == L.CAPSULE_CRATES and len(fx0) == 1 and fx0[0]["dur"] == 8.0
+              and r1["launched"] == 0 and r8["arrived"] == 1 and r8["launched"] == 1 and len(fx8) == 2
+              and near(lg["gullet"][1]["n"]["plates"], 3000.0 - 2 * L.CAPSULE_CRATES * L.CRATE_N)
+              and near(eco["line"]["pneuma"], 1.0 - 2 * L.CAPSULE_CRATES * L.CRATE_PNEUMA),
+              "3000 plates wait at deck 2's gullet: one goods capsule (%d crates, one fx) leaves, the next only when "
+              "it is up 8 s later - one capsule in the tube" % L.CAPSULE_CRATES)
+        H.s.player.pos = list(FAR)
+        r = H.logi.beat(hive, now + 8.0 + 90.0)
+        check(r["arrived"] == 1 and r["launched"] == 11 and r["crates"] == 11 * L.CAPSULE_CRATES,
+              "out of sight a 90 s beat sends a capsule a ride, closed form (%d capsules)" % r["launched"])
+    finally:
+        HS.forget_kind("sx_pump")
+
+
+@guarded
+def sec_sweeps():
+    """A gen-2 hive's step (the verifier's step-cost finding): the sweeps are worked out once (static plan data) and
+    the items on its lines are gathered in one pass (no ents.near a line a tick) - the same items as the sweeps."""
+    import random
+    H, hive = rig()
+    watch(H)
+    calls = {"sweeps": 0, "near": 0}
+    real_sw, real_near = H.logi.sweeps, H.s.entities.near
+
+    def sw(h):
+        calls["sweeps"] += 1
+        return real_sw(h)
+
+    def nr(pos, r):
+        calls["near"] += 1
+        return real_near(pos, r)
+    H.logi.sweeps, H.s.entities.near = sw, nr
+    rnd = random.Random(11)
+    for _ in range(300):
+        H.s.entities.drop(I.make("rope", 1), (rnd.uniform(-20, 110), rnd.uniform(20, 70), rnd.uniform(-40, 60)))
+    cells = hive["a"]["belts"] + [g["a"] for g in hive["a"]["gullets"]]
+    for _ in range(40):
+        c = rnd.choice(cells)
+        H.s.entities.drop(I.make("rope", 1), (c[0] + rnd.uniform(-6, 7), c[1] + rnd.uniform(-3, 5),
+                                              c[2] + rnd.uniform(-6, 7)))
+    geo = H.logi._geom(hive)
+    want = set()
+    for ctr, rad in real_sw(hive):
+        want |= {e.id for e in real_near(ctr, rad)}
+    got = {e.id for e in H.logi._gather(H.s.entities, geo)}
+    for _ in range(40):
+        H.s.tick_n += 1
+        H.logi.step(0.05)
+    check(got == want and calls["sweeps"] == 1 and calls["near"] == 0,
+          "a gen-2 hive's step: sweeps worked out once in 40 ticks (%d), the line items gathered in one pass (%d "
+          "ents.near calls), the same %d items as the sweeps find" % (calls["sweeps"], calls["near"], len(want)))
+
+
 @guarded
 def sec_junk_hoard():
     H, hive = rig()
@@ -1021,17 +1334,47 @@ def sec_junk():
     took = time.time() - t0
     lg = lg_of(hive)
     left = lg["gullet"][1]["n"].get("plates", 0.0)
-    check(r["launched"] == L.CRATES_BEAT and took < 0.5 and 0 < left <= L.UNITS_MAX,
-          "absurd counts in a save are bounded (%g plates left) and a beat sends at most %d crates (%.3f s)"
-          % (left, L.CRATES_BEAT, took))
+    check(r["launched"] == 1 and r["crates"] == L.CAPSULE_CRATES and took < 0.5 and 0 < left <= L.UNITS_MAX,
+          "absurd counts in a save are bounded (%g plates left); a beat sends one capsule (%d crates) up the tube "
+          "(%.3f s)" % (left, r["crates"], took))
+    hive["eco"]["logi"] = {"gullet": [{}, {"n": {"plates": 1e12}, "q": []}, {}], "t": H.now() - 5000.0,
+                           "gwait": [None, H.now() - 5000.0, None], "post": [None, "x", None]}
+    t0 = time.time()
+    r = H.logi.beat(hive, H.now())
+    took = time.time() - t0
+    check(r["crates"] == L.CRATES_BEAT and r["launched"] == L.CRATES_BEAT // L.CAPSULE_CRATES and took < 0.5,
+          "a game day's catch-up sends a capsule a ride, at most %d crates in one beat (%d capsules, %.3f s)"
+          % (L.CRATES_BEAT, r["launched"], took))
+    for val in (1e7, 1e300):
+        H2, h2 = rig()
+        h2["eco"]["logi"] = {"gems_q": {"gem_ruby": val, "gem_topaz": 3}}
+        h2["eco"]["stock"]["gems"] = 9.0
+        hall(H2, h2)
+        t0 = time.time()
+        n_r = L.stock_items(h2, "gem_ruby")
+        H2.logi.mirror(h2)
+        took = time.time() - t0
+        mix = L._mix(h2, "gems")
+        check(took < 0.2 and n_r == 6 and mix == {"gem_ruby": 6, "gem_topaz": 3},
+              "a junk save's stones' mix (ruby x %g) costs nothing and is cut to the stock, the commonest first (%s, "
+              "%.3f s)" % (val, mix, took))
+    H3, h3 = rig()
+    h3["vault_q"] = []
+    t0 = time.time()
+    n_in = L.hoard_add(h3, [{"k": "rope", "n": 1e9}, {"k": "ring_gold", "n": 1e9}], "raid")
+    took = time.time() - t0
+    check(took < 0.2 and len(h3["vault_q"]) == L.Q_MAX and all(s["k"] == "ring_gold" for s in h3["vault_q"])
+          and n_in <= 2 * L.Q_MAX * 64,
+          "hoard_add of a caller's absurd count: at most %d stacks of it (the oldest past that lost), no hang "
+          "(%.3f s)" % (L.Q_MAX, took))
 
 
 def main():
     t0 = time.time()
     from sentient.core import errors
     nerr = len(errors._seen)
-    for sec in (sec_v1, sec_trays, sec_belts, sec_gullets, sec_capsules, sec_mirror, sec_hoard, sec_api, sec_v2_paths,
-                sec_journey, sec_junk_hoard, sec_junk):
+    for sec in (sec_v1, sec_trays, sec_belts, sec_gullets, sec_capsules, sec_mirror, sec_stale, sec_hoard, sec_api,
+                sec_v2_paths, sec_post, sec_sweeps, sec_journey, sec_junk_hoard, sec_junk):
         sec()
     check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
     dt = time.time() - t0

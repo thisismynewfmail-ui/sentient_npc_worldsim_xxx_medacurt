@@ -26,10 +26,11 @@ audit's D3 and F1(1) (plan.md WP-15).  Products travel; nothing is credited befo
   3, v1's).
 * Belts by torque: (0.4 + 1.0 x torque) blocks a second x (0.9 + 0.1 x rhythm); they stand under torque 0.3.
 * Gullets, one a deck (plan["gullets"]).  Deck 1's is in the Vault Hall: what reaches it is home.  Decks 2 and 3 send
-  their goods up the Spine in goods capsules while pneuma >= 0.3 - 0.004 pneuma a crate of CRATE_N units, TRIP_S clock
-  seconds a ride (fx hollow_capsule between the deck's Spine station and the Fold's).  Under 0.3 the crates wait at the
-  gullet (eco["fb"]["walk"]) and Drones carry them by the stairs, a crate a trip (haul() at the gullet, arrive() at the
-  Vault Hall) - out of sight HAUL_GH game hours a round trip a Drone.
+  their goods up the Spine in goods capsules while pneuma >= 0.3 - one capsule a TRIP_S ride from each deck's station
+  (one in the tube at a time, fx hollow_capsule between the deck's Spine station and the Fold's), up to CAPSULE_CRATES
+  crates of CRATE_N units, 0.004 pneuma a crate.  Under 0.3 the crates wait at the gullet (eco["fb"]["walk"]) and
+  Drones carry them by the stairs, a crate a trip (haul() at the gullet, arrive() at the Vault Hall) - out of sight
+  HAUL_GH game hours a round trip a Drone.
 * The Vault Hall mirror, every MIRROR_EVERY real seconds while the player is within MIRROR_R of the vaults: each chest
   shows its share of VAULT_LAYOUT (stock chests, then the hoard oldest first) and is written only while it holds just
   what was last written there (tile["mir"]).  A chest holding anything else is reconciled instead: a stack missing was
@@ -40,9 +41,15 @@ audit's D3 and F1(1) (plan.md WP-15).  Products travel; nothing is credited befo
   the rest into the hoard).  A stock with a reserve shows only what lies above it and nothing while a care debt
   stands: lumen above the care reserve (audit D3: the loot gate economy.take_loot keeps too), salt and haem above
   theirs.  A vault broken open spills what it showed: that is taken too.
+* No chest ever offers more than the hive holds for it: when a stock it shows falls (or goes into a care debt) or the
+  hoard changes, the mirror runs at once, and a chest offering more than is there now is written over - the one the
+  player holds open too (its window sent again).  A take is debited only from what a non-care hand may take: the
+  reserves are care's (audit D3), so goods taken in the one tick a draw can race a take are counted
+  (eco["stats"]["looted_short"]) and never come out of a reserve.
 * The hoard's router: hoard_route(hive, n_max) sorts the oldest unsorted items - food to S["food"], tools to
   S["tools"], medicine to S["medicine"], coins to hive["money"], the hive's own products to their stocks; valuables
-  stay, sorted, as the Masks' lure bait (take(hive, "bait", ...)); every routed identity is kept in
+  (gems taken from people among them: a stone with an owner or a "from") stay, sorted, as the Masks' lure bait
+  (take(hive, "bait", ...)); every routed identity is kept in
   eco["stats"]["routed"] (the last ROUTED_MAX).  A working Lexicon Well routes ROUTE_LEXICON a game hour (its device
   calls hoard_route); without one the Drones' sort routes ROUTE_DRONES a game hour (out of sight: here, in the beat).
 
@@ -82,7 +89,8 @@ BELT_V = (0.4, 1.0)            # a running belt: (0.4 + 1.0 x torque) blocks a s
 RHYTHM_V = (0.9, 0.1)          # ... x (0.9 + 0.1 x rhythm)
 PNEUMA_RUN = 0.3               # pneuma the goods capsules ride at (under it the crates wait at the gullets)
 CRATE_PNEUMA = 0.004           # the goods post's pneuma a crate
-CRATE_N = 6                    # units of goods a crate holds (a capsule's load, a Drone's trip)
+CRATE_N = 6                    # units of goods a crate holds (a Drone's trip)
+CAPSULE_CRATES = 4             # crates a goods capsule carries up the Spine at most (one capsule in the tube a deck)
 TRAY_H = 2.0                   # game hours a tray waits before it empties by itself out of sight ...
 TRAY_H_KIND = {"loom": 3.0}    # ... (a loom's v1 3 gh, kept)
 TRIP_S = (0.0, 8.0, 14.0)      # clock seconds a goods capsule rides up the Spine from deck 1 (none), 2, 3
@@ -95,7 +103,7 @@ ROUTE_LEXICON = 10.0           # hoard items a game hour the Lexicon Well routes
 ROUTE_DRONES = 3.0             # ... the Drones' sort at the Vault Hall without one (no study)
 ROUTED_MAX = 64                # routed identities kept (a looted Lexicon tray can give a person's thing back)
 BEAT_NEAR, BEAT_FAR = 1.0, 10.0    # clock seconds between two logistics beats: the player watching, not
-CRATES_BEAT = 200              # crates a gullet sends up in one beat at most (the rest go at the next)
+CRATES_BEAT = 200              # crates a gullet sends up in one beat at most (a long beat's catch-up; the rest go next)
 UNITS_MAX = 100000.0           # a count or a stack in transit is never more than this (a junk save made sane)
 CHEST_SLOTS = 27
 RIDE_D2 = 36.0                 # a belt cell this near a device (squared, height twice) carries its goods visibly
@@ -190,9 +198,10 @@ def _clean(lg, hive):
                 v[i] = _bundle_fix(v[i])
         else:
             lg[key] = [_bundle_ok(v[i]) if isinstance(v, list) and i < len(v) else _bundle() for i in range(3)]
-    v = lg.get("line_t")
-    lg["line_t"] = [(round(_fin(v[i]), 3) if isinstance(v, list) and i < len(v) and v[i] is not None
-                     and math.isfinite(_fin(v[i], float("nan"))) else None) for i in range(3)]
+    for key in ("line_t", "post", "gwait"):
+        v = lg.get(key)
+        lg[key] = [(round(_fin(v[i]), 3) if isinstance(v, list) and i < len(v) and v[i] is not None
+                    and math.isfinite(_fin(v[i], float("nan"))) else None) for i in range(3)]
     v = lg.get("haul")
     lg["haul"] = [max(0.0, _fin(v[i])) if isinstance(v, list) and i < len(v) else 0.0 for i in range(3)]
     lg["sort"] = max(0.0, _fin(lg.get("sort")))
@@ -203,6 +212,7 @@ def _clean(lg, hive):
             c["id"] = int(_fin(c.get("id")))
             c["d"] = max(1, min(3, int(_fin(c.get("d"), 2))))
             c["eta"] = round(_fin(c["eta"]), 3)
+            c["crates"] = max(1, min(CRATES_BEAT, int(_fin(c.get("crates"), 1))))
             c["goods"] = _bundle_fix(c.get("goods"))
             keep.append(c)
     lg["fly"] = keep
@@ -211,10 +221,10 @@ def _clean(lg, hive):
     lg["sorted"] = max(0, int(_fin(lg.get("sorted"))))
     for key in ("gems_q", "geodes_q"):
         m = lg.get(key) if isinstance(lg.get(key), dict) else {}
-        lg[key] = {str(k): int(_fin(v)) for k, v in m.items() if int(_fin(v)) > 0}
+        lg[key] = {str(k): int(min(UNITS_MAX, _fin(v))) for k, v in m.items() if _fin(v) >= 1.0}
     sh = lg.get("shown") if isinstance(lg.get("shown"), list) else []
-    lg["shown"] = [{str(k): int(_fin(v)) for k, v in x.items() if int(_fin(v)) > 0} if isinstance(x, dict) else {}
-                   for x in sh]
+    lg["shown"] = [{str(k): int(min(UNITS_MAX, _fin(v))) for k, v in x.items() if _fin(v) >= 1.0}
+                   if isinstance(x, dict) else {} for x in sh]
     lg["seq"] = max(0, int(_fin(lg.get("seq"))))
     return lg
 
@@ -226,7 +236,8 @@ def _st(hive):
     tt     {dev id: since when its tray held a whole unit}   haul [3] / sort: out-of-sight work in progress
     sorted how many of the hoard's oldest stacks the router has looked at (the rest are unsorted)
     gems_q / geodes_q  {gem key: n}: the stones' mix          shown [chests]: {sig: n} last written to each vault
-    seq    the capsules' ids"""
+    seq    the capsules' ids      post [3] when each deck's last goods capsule left   gwait [3] since when goods wait
+                                                                                      at each deck's gullet"""
     eco = hive["eco"]
     lg = eco.get("logi")
     if not (isinstance(lg, dict) and _CLEAN.get(id(lg)) is lg):
@@ -318,10 +329,13 @@ def _gem(it):
 
 def product(it):
     """(stock, units an item) for the hive's own products - gems by their key ("geodes" for a stone flagged geode) -
-    else None."""
+    else None.  A stone taken from a person (it carries an "owner" or a "from") is not the hive's product but a
+    valuable the hoard keeps by its identity: the Masks' lure bait (economy_minds.md 2.8; integration O-4)."""
     if not isinstance(it, dict):
         return None
     if _gem(it):
+        if it.get("owner") is not None or it.get("from") is not None:
+            return None
         return ("geodes" if it.get("geode") else "gems", 1.0)
     return PRODUCT.get(it.get("k"))
 
@@ -360,25 +374,49 @@ def _mix(hive, res):
     lg = _st(hive)
     key = "gems_q" if res == "gems" else "geodes_q"
     m = lg[key]
-    have = int(math.floor(ECO.stock_of(hive, res) + 1e-9))
+    have = int(math.floor(min(UNITS_MAX, ECO.stock_of(hive, res)) + 1e-9))
     tot = sum(m.values())
-    while tot > have and m:
-        k = max(m, key=lambda x: (m[x], x))           # (the commonest goes first)
-        m[k] -= 1
-        tot -= 1
-        if m[k] <= 0:
-            m.pop(k)
+    if tot > have:
+        _level(m, tot - have)                       # (the commonest goes first)
+        tot = sum(m.values())
     out = dict(m)
     if have > tot:
         out[GEM0] = out.get(GEM0, 0) + (have - tot)
     return out
 
 
+def _level(m, k):
+    """k stones out of the mix m (in place), one at a time from the commonest key (ties: the last key first) - in
+    closed form: every key above a level L cut down to L, then the rest one each from the last keys at L.  (A junk
+    save's huge counts cost no more than a few passes over the keys.)"""
+    tot = sum(m.values())
+    if k >= tot:
+        m.clear()
+        return
+    if k <= 0:
+        return
+    lo, hi = 1, max(m.values())                     # the smallest level L that takes no more than k
+    while lo < hi:
+        mid = (lo + hi) // 2
+        if sum(c - mid for c in m.values() if c > mid) <= k:
+            hi = mid
+        else:
+            lo = mid + 1
+    rest = k - sum(c - lo for c in m.values() if c > lo)
+    at = sorted((x for x in m if m[x] >= lo), reverse=True)
+    for x in at:
+        m[x] = lo
+    for x in at[:rest]:
+        m[x] -= 1
+    for x in [x for x in m if m[x] <= 0]:
+        m.pop(x)
+
+
 def _mix_add(hive, res, key, n):
     lg = _st(hive)
     m = lg["gems_q" if res == "gems" else "geodes_q"]
     if n > 0:
-        m[key] = m.get(key, 0) + int(n)
+        m[key] = int(min(UNITS_MAX, m.get(key, 0) + int(n)))
 
 
 def _mix_take(hive, res, key, n):
@@ -399,14 +437,15 @@ def _bank(hive, res, amount):
 
 
 def _debit(hive, res, amount):
-    """Out of a stock for goods really taken out of a chest: first what lies above the reserve (a non-care draw),
-    then - only when the stock moved since the chest was written - the rest of what was there (no debt: it was)."""
+    """Out of a stock for goods really taken out of a chest: only what a non-care hand may take - what lies above the
+    reserve, nothing while a care debt stands.  The reserves are care's alone (audit D3: only care draws on the lumen
+    care reserve; CONTROLS 3.8 salt, haem, gel, water), so a take never reaches under one.  A chest never goes on
+    offering more than that (the mirror takes a stale offer back at once, the open chest too), so what could not be
+    debited is a take that raced a draw within a tick: counted in eco["stats"]["looted_short"].  Returns what was
+    debited."""
     got = ECO.draw(hive, res, amount)
-    rest = amount - got
-    if rest > 1e-9:
-        more = min(rest, ECO.stock_of(hive, res))
-        if more > 1e-9:
-            got += ECO.draw(hive, res, more, care=True)     # (care=True reaches under the reserve; never a debt here)
+    if amount - got > 1e-9:
+        _stat(hive, "looted_short", res, amount - got)
     return got
 
 
@@ -452,13 +491,14 @@ def hoard_add(hive, items, why="haul", owner=None, frm=None):
         if not isinstance(it, dict) or not isinstance(it.get("k"), str) or int(_fin(it.get("n"), 1)) <= 0:
             continue
         it = dict(it)
-        it["n"] = int(_fin(it.get("n"), 1))
+        maxs = I.stack_size(it["k"])
+        # (a caller's junk count made sane: never more than Q_MAX stacks of it - the oldest past that are lost anyway)
+        it["n"] = int(min(_fin(it.get("n"), 1), UNITS_MAX, Q_MAX * max(1, maxs)))
         if owner is not None and "owner" not in it:
             it["owner"] = owner
         if frm is not None and "from" not in it:
             it["from"] = frm
         n_in += it["n"]
-        maxs = I.stack_size(it["k"])
         if maxs > 1:
             for s in q:
                 if isinstance(s, dict) and isinstance(s.get("k"), str) and same_kind(s, it) \
@@ -899,6 +939,9 @@ class Logistics:
         self._t1 = -1e9
         self._loot_t = {}               # hid -> real time of the last loot alarm raised (at most one in LOOT_EVERY)
         self._mir_near = {}             # hid -> was the player near the Vault Hall at the last mirror pass
+        self._marks = {}                # hid -> {stock a chest shows: (its level, a care debt on it) at the last pass}
+        self._opened = {}               # hid -> the hive's vault the player held open at the last tick (or None)
+        self._geo = {}                  # hid -> _geom(): sweeps, their box, the Vault Hall's middle, the vault cells
 
     def to_json(self):
         return {}
@@ -984,6 +1027,52 @@ class Logistics:
             if p:
                 out.append(((p[0] + 0.5, p[1] + 0.5, p[2] + 0.5), 3.0))
         return out or [((hive["x"], hive["y"], hive["z"]), 60.0)]
+
+    def _geom(self, hive):
+        """(key, sweeps, the box round them all, the sweeps with their radii squared, the Vault Hall's middle, the
+        vault cells) - the hive's static plan data, worked out once (again only when its plan lists or its place
+        change)."""
+        a = hive.get("a") or {}
+        lines, gul, vs = a.get("belt_lines"), a.get("gullets"), a.get("vaults")
+        key = (id(a), id(lines), len(lines or ()), id(gul), len(gul or ()), id(vs), len(vs or ()),
+               hive.get("x"), hive.get("y"), hive.get("z"))
+        g = self._geo.get(hive.get("id"))
+        if g is not None and g[0] == key:
+            return g
+        sw = self.sweeps(hive)
+        box = tuple(min(c[k] - r for c, r in sw) for k in range(3)) + tuple(max(c[k] + r for c, r in sw)
+                                                                          for k in range(3))
+        cells = frozenset((int(c[0]), int(c[1]), int(c[2])) for c in vs or () if c)
+        g = (key, sw, box, tuple((c, r * r) for c, r in sw), self._hall(hive), cells)
+        if len(self._geo) > 256:
+            self._geo.clear()
+        self._geo[hive.get("id")] = g
+        return g
+
+    def _gather(self, ents, geo):
+        """The item entities inside any of the hive's sweeps: one pass over them with the box round every sweep
+        first (most entities are far from the lines: one test each), no sort."""
+        sw = geo[1]
+        items = getattr(ents, "items", None)
+        if not isinstance(items, dict):
+            seen = {}
+            for ctr, rad in sw:
+                for e in ents.near(ctr, rad):
+                    seen[e.id] = e
+            return list(seen.values())
+        x0, y0, z0, x1, y1, z1 = geo[2]
+        sw2 = geo[3]
+        out = []
+        for e in items.values():
+            p = e.pos
+            px, py, pz = p[0], p[1], p[2]
+            if px < x0 or px > x1 or pz < z0 or pz > z1 or py < y0 or py > y1:
+                continue
+            for (cx, cy, cz), r2 in sw2:
+                if (px - cx) ** 2 + (py - cy) ** 2 + (pz - cz) ** 2 <= r2:
+                    out.append(e)
+                    break
+        return out
 
     def _watched(self, hive, pad=0.0):
         """Is the player near enough to watch the hive's goods travel (its watch radius, + pad)?"""
@@ -1079,7 +1168,10 @@ class Logistics:
             if v2:
                 try:
                     self._beat_due(hive)
-                    if _st(hive).get("dirty") and self._near_hall(hive):
+                    # (the mirror at once when the open chest was changed - a take booked before the hive can draw
+                    # on goods the player holds -, or a chest may offer what is gone: the hoard changed, a stock fell)
+                    if self._near_hall(hive) and (self._open_changed(hive) or _st(hive).get("dirty")
+                                                  or self._dropped(hive)):
                         self._mir_near[hive.get("id")] = True
                         self.mirror(hive)
                 except Exception:
@@ -1089,16 +1181,12 @@ class Logistics:
             a = hive.get("a") or {}
             g = a.get("gullet")
             speed = belt_speed(hive) if v2 else BELT_SPEED
-            sw = self.sweeps(hive)
-            found = sw[0] if len(sw) == 1 else None
-            if found is not None:
-                lst = ents.near(found[0], found[1])
+            geo = self._geom(hive)
+            sw = geo[1]
+            if len(sw) == 1:
+                lst = ents.near(sw[0][0], sw[0][1])     # (v1: the one 60 m sweep round the centre, as it always was)
             else:
-                seen = {}
-                for ctr, rad in sw:
-                    for e in ents.near(ctr, rad):
-                        seen[e.id] = e
-                lst = list(seen.values())
+                lst = self._gather(ents, geo)
             for e in lst:
                 x, y, z = int(math.floor(e.pos[0])), int(math.floor(e.pos[1] - 0.05)), int(math.floor(e.pos[2]))
                 bid = w.get(x, y, z)
@@ -1149,9 +1237,9 @@ class Logistics:
     def beat(self, hive, now=None):
         """One logistics beat of a v2 hive, closed form over the clock time since the last: capsules unloaded at the
         Vault Hall; trays and standing belts emptied into their gullets (the belts running, or out of sight after
-        TRAY_H); deck 1's gullet home; the others' crates up the Spine while pneuma lasts, else by the Drones' stairs
-        out of sight; the Drones' sort out of sight without a working Lexicon Well; belt items left out of sight
-        delivered.  Returns a summary (None for a v1 hive)."""
+        TRAY_H); deck 1's gullet home; the others' crates up the Spine while pneuma lasts (_post: a capsule a ride),
+        else by the Drones' stairs out of sight; the Drones' sort out of sight without a working Lexicon Well; belt
+        items left out of sight delivered.  Returns a summary (None for a v1 hive)."""
         if not is_v2(hive):
             return None
         H = self.H
@@ -1162,7 +1250,7 @@ class Logistics:
         h = dtc / GAME_HOUR
         watched = self._watched(hive)
         runs = ECO.level(hive, "torque") >= BELT_RUN
-        out = {"arrived": 0, "trays": 0, "launched": 0, "hauled": 0, "routed": 0}
+        out = {"arrived": 0, "trays": 0, "launched": 0, "crates": 0, "hauled": 0, "routed": 0}
         # 1. capsules at the Vault Hall
         left = []
         for c in lg["fly"]:
@@ -1223,21 +1311,15 @@ class Logistics:
             if _empty(b):
                 lg["gullet"][d] = _bundle()
                 lg["haul"][d] = 0.0
+                lg["gwait"][d] = None
                 continue
+            if lg["gwait"][d] is None:
+                lg["gwait"][d] = round(now, 3)       # (goods seen waiting here from this beat on)
             if ECO.level(hive, "pneuma") >= PNEUMA_RUN:
                 lg["haul"][d] = 0.0
                 if lung is None:
                     lung = made_here(hive, "pneuma")
-                sent = 0
-                while not _empty(b) and ECO.level(hive, "pneuma") >= PNEUMA_RUN and sent < CRATES_BEAT:
-                    if lung and ECO.draw_line(hive, "pneuma", CRATE_PNEUMA) < CRATE_PNEUMA - 1e-9:
-                        break
-                    sent += 1
-                    crate = _split(b, CRATE_N)
-                    lg["seq"] += 1
-                    lg["fly"].append({"id": lg["seq"], "d": d + 1, "eta": round(now + TRIP_S[d], 3), "goods": crate})
-                    out["launched"] += 1
-                    self._capsule_fx(hive, d + 1, lg["seq"], crate)
+                self._post(hive, lg, d, b, now, now - dtc, lung, out)
                 continue
             if watched:
                 continue                            # (the Drones' haul is a chore the player can see: the castes')
@@ -1311,8 +1393,42 @@ class Logistics:
             else:
                 self._line_add(hive, d - 1, goods)
 
-    def _capsule_fx(self, hive, deck, cid, crate):
-        """A goods capsule leaving deck `deck`'s Spine station for the Fold's (integration 3.5 hollow_capsule)."""
+    def _post(self, hive, lg, d, b, now, t0, lung, out):
+        """Deck d+1's goods post (d 1 or 2): one goods capsule in the tube at a time - the next leaves its Spine
+        station when the last is up (TRIP_S), never before the goods were seen waiting or before the beat began (t0)
+        - each with up to CAPSULE_CRATES crates of the gullet's goods, CRATE_PNEUMA a crate where a Lung is built.
+        Closed form over the beat: a long beat sends the capsules it held (at most CRATES_BEAT crates; those already
+        up land at the next beat), and only a capsule still riding is seen (fx, for the rest of its ride)."""
+        trip = TRIP_S[d]
+        last, gw = lg["post"][d], lg["gwait"][d]
+        t = max(t0, gw if gw is not None and gw <= now else now)
+        if last is not None and last <= now:                # (a clock set back forgets the post's last launch)
+            t = max(t, last + trip)
+        crates = 0
+        while t <= now + 1e-9 and not _empty(b) and crates < CRATES_BEAT:
+            load = _bundle()
+            k = 0
+            while k < CAPSULE_CRATES and not _empty(b) and ECO.level(hive, "pneuma") >= PNEUMA_RUN:
+                if lung and ECO.draw_line(hive, "pneuma", CRATE_PNEUMA) < CRATE_PNEUMA - 1e-9:
+                    break
+                _merge(load, _split(b, CRATE_N))
+                k += 1
+            if not k:
+                break
+            crates += k
+            lg["seq"] += 1
+            eta = round(t + trip, 3)
+            lg["fly"].append({"id": lg["seq"], "d": d + 1, "eta": eta, "crates": k, "goods": load})
+            lg["post"][d] = round(t, 3)
+            out["launched"] += 1
+            out["crates"] += k
+            if eta > now + 1e-9:
+                self._capsule_fx(hive, d + 1, lg["seq"], round(eta - now, 3))
+            t += trip
+
+    def _capsule_fx(self, hive, deck, cid, dur):
+        """A goods capsule riding from deck `deck`'s Spine station to the Fold's for `dur` more seconds (integration
+        3.5 hollow_capsule)."""
         try:
             sts = {st.get("name"): st for st in (hive.get("a") or {}).get("stations") or () if isinstance(st, dict)}
             frm = sts.get("spine_d%d" % deck)
@@ -1322,7 +1438,7 @@ class Logistics:
             from .dev_cradle import fx
             p = frm["dock"]
             fx(self.H, {"t": "fx", "kind": "hollow_capsule", "id": "goods:%s:%d" % (hive.get("id"), cid),
-                        "from": frm.get("dev"), "to": to.get("dev"), "dur": TRIP_S[deck - 1], "cargo": "goods",
+                        "from": frm.get("dev"), "to": to.get("dev"), "dur": dur, "cargo": "goods",
                         "nid": None}, [p[0] + 0.5, p[1] + 1.0, p[2] + 0.5])
         except Exception:
             errors.report("the Hollow: a goods capsule's effect", who=hive.get("id"))
@@ -1338,7 +1454,7 @@ class Logistics:
         return (g[0] + 0.5, g[1], g[2] + 0.5) if g else None
 
     def _near_hall(self, hive):
-        c = self._hall(hive)
+        c = self._geom(hive)[4]
         if c is None:
             return False
         try:
@@ -1356,6 +1472,7 @@ class Logistics:
             self.mirror(hive)
         elif self._mir_near.pop(hid, False):
             self.reconcile(hive)
+            self._marks.pop(hid, None)              # (back near the Vault Hall: the mirror runs at once)
 
     def reconcile(self, hive):
         """The vault chests read against what was last written there - differences only (nothing is written but the
@@ -1373,10 +1490,14 @@ class Logistics:
 
     def mirror(self, hive, write=True):
         """The Vault Hall mirror (economy_minds.md 2.8): every vault chest, in the stable order of a["vaults"], shows
-        its share of VAULT_LAYOUT.  A chest holding just what was last written is written when that differs (never the
-        one the player has open); a chest holding anything else is reconciled (_book) and its record moved to what it
-        holds - written at the next pass.  A vault no longer standing spilled what it last showed.  Returns how many
-        items were found missing.  A v1 hive: 0."""
+        its share of VAULT_LAYOUT.  Every chest is read first: one holding anything but what was last written there is
+        reconciled (_book) and its record moved to what it holds.  Then a chest holding just what was last written is
+        written when that differs from its share (not the one the player has open), and a chest the player changed
+        stays as it is until the next pass - unless a chest offers more of something than the hive holds for it now
+        (a stock fell, the hoard changed, a gift now banked or shown in the hoard's chest): that one is written at
+        once, the one held open too (the player's window is sent what it holds now).  So no chest ever offers what is
+        gone.  A vault no longer standing spilled what it last showed.  Returns how many items were found missing.  A
+        v1 hive: 0."""
         if not is_v2(hive):
             return 0
         w = self.s.world
@@ -1387,7 +1508,7 @@ class Logistics:
             lg["shown"].append({})
         opened = self._open_chest()
         missing = 0
-        steady = []                                 # (index, cell, tile, what it holds): as last written
+        seen = []                                   # (index, cell, tile, what it holds, held just as last written)
         # 1. every chest read against its record first (a take or a gift changes the stocks the others show)
         for i, c in enumerate(vaults):
             if not c:
@@ -1412,32 +1533,100 @@ class Logistics:
                 nt = dict(t)
                 nt["mir"] = _mir_list(cur)
                 w.update_tile(x, y, z, nt, notify=False)
-                continue                            # (written at the next pass: what the player did stays a pass)
-            steady.append((i, (x, y, z), t, cur))
+                seen.append((i, (x, y, z), nt, cur, False))
+                continue
+            seen.append((i, (x, y, z), t, cur, True))
         if not write:
             return missing
-        # 2. the chests as last written show the stocks and the hoard as they are now (never the one held open)
+        # 2. what each chest should show now: written where it held just what was last written (not the one held
+        #    open), and - wherever it is - where it offers more of something than its share (a stale offer)
         rows = chest_rows(hive, len(vaults))
-        for i, cell, t, cur in steady:
-            if cell == opened:
-                continue
+        for i, cell, t, cur, steady in seen:
             want = rows[i]
             ws = _sigs(want)
             if ws == cur:
                 continue
+            over = any(n > ws.get(s, 0) for s, n in cur.items())
+            if not over and (not steady or cell == opened):
+                continue                            # (what the player did stays a pass; the open chest offers no more)
             nt = dict(t)
             nt["inv"] = [dict(it) for it in want[:CHEST_SLOTS]] + [None] * max(0, CHEST_SLOTS - len(want))
             nt["mir"] = _mir_list(ws)
             nt.setdefault("owner", None)
             w.update_tile(cell[0], cell[1], cell[2], nt, notify=False)
             lg["shown"][i] = dict(ws)
+            if cell == opened:
+                self._show_open()
+        self._mark(hive)
         return missing
+
+    def _show_open(self):
+        """The chest the player holds open was written (it offered what the hive no longer holds): the player's
+        window is sent what it holds now - the game's own container message (interact), as after every item moved."""
+        ia = getattr(self.s, "interact", None)
+        send = getattr(ia, "_send_container", None)
+        if send is None:
+            return
+        for c in list(getattr(self.s.app, "clients", None) or ()):
+            try:
+                send(c)
+            except Exception:
+                errors.report("the Hollow: an open vault's window")
+
+    def _mark(self, hive):
+        """The stocks the stock chests show, with their level and whether a care debt stands on them, as the mirror
+        leaves them: a fall (or a new debt) means a chest may offer what is gone (_dropped)."""
+        lg = _st(hive)
+        keys = set()
+        for i in range(min(len(lg["shown"]), len(VAULT_LAYOUT))):
+            for s in lg["shown"][i]:
+                try:
+                    pr = product(json.loads(s))
+                except ValueError:
+                    continue
+                if pr is not None and pr[0] in VAULT_LAYOUT[i]:
+                    keys.add(pr[0])
+        debt = hive["eco"].get("debt") or {}
+        self._marks[hive.get("id")] = {r: (ECO.stock_of(hive, r), _fin(debt.get(r)) > 0) for r in keys}
+
+    def _open_changed(self, hive):
+        """Does the hive's vault the player holds open (or held open at the last tick) hold anything but what was last
+        written there - a take or a gift not booked yet?  (Only that chest: the player changes no other between two
+        passes; one chest read a tick while it is open.)"""
+        hid = hive.get("id")
+        vset = self._geom(hive)[5]
+        op = self._open_chest()
+        if op not in vset:
+            op = None
+        cells = [op] if op is not None else []
+        last = self._opened.get(hid)
+        if last is not None and last != op:
+            cells.append(last)                      # (closed since the last tick: read once more)
+        self._opened[hid] = op
+        w = self.s.world
+        for c in cells:
+            t = w.get_tile(c[0], c[1], c[2])
+            if isinstance(t, dict) and isinstance(t.get("inv"), list) and _sigs(t["inv"]) != _mir_of(t):
+                return True
+        return False
+
+    def _dropped(self, hive):
+        """Has a stock a chest shows fallen (or gone into a care debt) since the mirror's last pass?  (Cheap: a level
+        or two per stock shown, every tick near the Vault Hall.)  No pass yet: yes."""
+        mk = self._marks.get(hive.get("id"))
+        if mk is None:
+            return True
+        debt = hive["eco"].get("debt") or {}
+        for r, (n0, d0) in mk.items():
+            if ECO.stock_of(hive, r) < n0 - 1e-9 or (not d0 and _fin(debt.get(r)) > 0):
+                return True
+        return False
 
     def _book(self, hive, i, cell, cur, mir):
         """A chest's differences from what was last written there: a stack missing was taken by the player - from the
-        stock that chest shows it for (above the reserve first), else from the hoard by identity (or, the router
-        having moved it since, from where it went); the alarm (at most one in LOOT_EVERY real s) and the tags.  What
-        was put in is the hive's.  Returns how many items were taken."""
+        stock that chest shows it for (only above its reserve: _debit), else from the hoard by identity (or, the
+        router having moved it since, from where it went); the alarm (at most one in LOOT_EVERY real s) and the tags.
+        What was put in is the hive's.  Returns how many items were taken."""
         now = _fin(self.H.now(), _fin(hive["eco"].get("t")))
         try:
             by = self.s.player.id
@@ -1455,9 +1644,9 @@ class Logistics:
             if res is not None:
                 unit = pr[1]
                 before = ECO.stock_of(hive, res)
-                _debit(hive, res, n * unit)
+                got = _debit(hive, res, n * unit)
                 if res in ("gems", "geodes"):
-                    _mix_take(hive, res, it["k"], n)
+                    _mix_take(hive, res, it["k"], int(round(got / unit)))
                 _stat(hive, "looted", res, n * unit)
                 _tag_loot(hive, res, by, before, now)
             else:
