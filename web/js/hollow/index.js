@@ -8,7 +8,8 @@
 // openPanel(m) for 'hdev_open', closePanel(m) for 'hdev_close', rejoin() after a reconnect, onFx(m) for every 'hollow_*'
 // fx, onMsg(m) for 'hollow' messages, dispose() on stop.
 // entities.js asks: kick routing (kick, kickAt), the device's extras for a hold (holdExtras), where a carried hold's slot
-// is (carriedFrame), a kind's crowd radius (crowdRadius), where and how an alien works at a device (serviceTarget).
+// is (carriedFrame), whether the crowd would draw a hold and a kind's crowd radius (crowdDraws, crowdRadius), where and
+// how an alien works at a device (serviceTarget).
 // Every part runs in its own try/catch: one failing never stops the frame or the others.
 import * as THREE from 'three';
 import * as DV from './devices.js';
@@ -322,5 +323,6 @@ export class Hollow {
     this.parts = [];
     try { if (this._offChunk) this._offChunk(); } catch (e) { this._fail('dispose tiles', e); }
     this._tiles.clear();
+    if (this._docks) this._docks.clear();
   }
 }
