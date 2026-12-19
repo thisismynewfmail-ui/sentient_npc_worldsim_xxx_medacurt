@@ -458,13 +458,26 @@ export function chorePose(m, p, s, T, dt, out) {
   }
   p.pelvisY = 0; p.pelvisZ = 0; p.spineZ = 0; p.chestZ = 0; p.chestY = cy;
   if (H.chx) p.chestX = (fin(p.chestX) ? p.chestX : 0) + H.chx;
-  p.headX = H.hx; if (H.hy) p.headY = H.hy;
+  if (H.hy) p.headY = H.hy;
   // the chest's frame as drawn after the hunch (the hips' height: person.js keeps the lower foot on the ground)
   const sx = o.lean * 0.6 + (fin(p.spineX) ? p.spineX : 0) - (al ? 0.12 + 0.32 * hk : 0);
   const cx = o.lean * 0.4 + (fin(p.chestX) ? p.chestX : 0) - (al ? 0.06 + 0.28 * hk : 0);
   const c0 = Math.cos(sx), s0 = Math.sin(sx), tot = sx + cx;
   FR.ox = 0; FR.oy = hipsY + B.hipsH + B.waistH * c0; FR.oz = B.waistH * s0;
   FR.c1 = Math.cos(tot); FR.s1 = Math.sin(tot); FR.cY = Math.cos(cy); FR.sY = Math.sin(cy);
+  // ---- the head: its eyes on the work (the hands' point - the right hand's, between both hands' for the two-handed),
+  // the torso's tilt and the caste's raised head (alienPosture: -(0.1 + 0.45 hunch)) counted; a style's own bias on top
+  // (a thread looked at close, a glyph read from a little off); a still style (watch) the head its own way
+  if (H.nR === 1 || H.nL === 1) {
+    const two2 = H.nR === 1 && H.nL === 1 && style !== 'lever' && style !== 'crank' && style !== 'scrape';
+    const wf = two2 ? (H.rf + H.lf) * 0.5 : H.rf, wu = two2 ? (H.ru + H.lu) * 0.5 : H.ru, ws = two2 ? (H.rs + H.ls) * 0.5 : H.rs;
+    const fwdT = -(sx + cx), eyeL = (B.waistH + B.chestH + (fin(B.neckH) ? B.neckH : 0) + 4 * (fin(B.headK) ? B.headK : 1)) * S;
+    const eF = eyeL * Math.sin(fwdT), eU = (hipsY + B.hipsH) * S + eyeL * Math.cos(fwdT);
+    const want = Math.atan2(eU - wu, Math.max(0.15, Math.sqrt((wf - eF) * (wf - eF) + ws * ws)));
+    const bias = style === 'thread' ? 0.12 : style === 'read' ? -0.05 : 0;
+    p.headX = clamp(want - fwdT + bias + (al ? 0.1 + 0.45 * hk : 0), -0.5, 0.75);
+    p.headY = clamp(-Math.atan2(ws, Math.max(0.2, wf)) - cy, -0.8, 0.8);
+  } else p.headX = H.hx + (al ? 0.1 + 0.45 * hk : 0);
   // ---- the arms
   const A = B.upperArm - 1.5, Lf0 = B.lowerArm - 1.3, shY = B.chestH - 1.5, shX0 = B.chestW / 2 + B.armW / 2;
   const elMin = al ? 0.28 + 0.2 * hk : 0.02, hX = al ? 0.06 + 0.2 * hk : 0, hZ = al ? 0.08 : 0;
