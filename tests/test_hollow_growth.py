@@ -1288,8 +1288,8 @@ def w5_women(X):
                                                         (n.d.get("ahold") if n is not None else None)))
 
 
-W6_SECS = 300.0                 # world seconds the women of a failing hive have to walk out of it (deck 3 to the gate:
-                                # ~2 minutes on their own feet)
+W6_SECS = 420.0                 # world seconds the women of a failing hive have to walk out of it (deck 3 to the gate:
+                                # ~2 minutes on their own feet, 1.5-2.7 minutes seen; the loop ends with the last)
 
 
 def w6_dormant(X):
@@ -1310,12 +1310,12 @@ def w6_dormant(X):
         return
     # by day, nothing of the night about (a night stalker in its courtyard frightens women - and kills them - where
     # nothing of the hive does: the world's danger, not this section's; at night they curl up till morning): from
-    # 07:00-10:00 as it is, else the next 08:00 - the walk ends by 17:00
+    # the next 06:00 (night is 18:15-05:45) - with W6_SECS the walk ends by 17:30
     from sentient.sim import clock as CLK
-    if not 7.0 <= s.clock.hour < 10.0:
+    if not 6.0 <= s.clock.hour < 6.5:
         df = s.clock.day_float
-        eight = math.floor(df) + 1.0 / 3.0
-        s.clock.t = ((eight if eight >= df else eight + 1.0) - 0.25) * CLK.DAY_SECONDS
+        six = math.floor(df) + 0.25
+        s.clock.t = ((six if six >= df else six + 1.0) - 0.25) * CLK.DAY_SECONDS
     for c in list((getattr(getattr(s, "creatures", None), "items", None) or {}).values()):
         if getattr(c, "transient", False) and getattr(c, "temper", None) in ("undead", "hostile"):
             c.left = True                              # (gone off out of the world at its next step)
