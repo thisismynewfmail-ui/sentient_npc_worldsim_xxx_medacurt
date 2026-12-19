@@ -18,8 +18,9 @@ the page's canvas - and, where Playwright is installed, in headless Chromium to 
     and the resonator plate rests at the side of her jaw, clear of her throat and her mouth;
   * poses v2 (plan WP-19): G9 over every device pose and every registered one x the 32 modes x struggle and sag 0 or 1 x
     every kick at several ages, the figure's turn included; the arc's jolt never sags (audit E3) and no fasciculation
-    moves anyone; poses registered here prove the guard (legs apart, lying undeclared, a sag at the jolt are caught; a
-    pose that throws or writes NaN leaves her standing still); holdGroupMath (a recline about the seated hips, the
+    moves anyone; poses registered here prove the guard (legs apart, lying undeclared - judged hold by hold -, on her side
+    without a declared `curl`, a sag at the jolt are caught; a pose that throws or writes NaN leaves her standing still,
+    keeping nothing it wrote before it broke, its turn off); holdGroupMath (a recline about the seated hips, the
     device's rc winning, exact zeros after), holdLying, holdSpeed and HOLD_KINDS through the registry; a registered
     pose's own checks; SEATS the same table as biomech's SEAT_DEFS (no hammock; the car's low seat);
   * the crowd agreement (CLIENT 11.3): a live woman and her crowd figure (standins.js), posed by the same hold from the
