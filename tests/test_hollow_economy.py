@@ -27,6 +27,7 @@
 """
 import copy
 import json
+import re
 import math
 import os
 import random
@@ -1621,7 +1622,8 @@ def sec_record():
           % seen)
     rec = json.loads(json.dumps(hive))
     check(rec["eco"] == hive["eco"], "the v2 record is plain JSON (it saves and loads as it is)")
-    junk = json.loads(json.dumps(hive["eco"]).replace("0.9", "NaN", 3))
+    junk = json.loads(re.sub(r"(?<![\d.])0\.9\d*(?![\d.])", "NaN", json.dumps(hive["eco"]), count=3))  # (whole
+    #                                                                       numbers 0.9.. made NaN, wherever they are)
     junk["power"]["bank"] = [float("nan"), float("inf"), -3.0]
     junk["line"]["heat"] = [float("nan"), 2.0, 0.5]
     junk["stock"]["gel"] = float("-inf")

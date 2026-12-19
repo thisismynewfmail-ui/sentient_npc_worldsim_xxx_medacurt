@@ -316,42 +316,88 @@ def row(kind):
 
 # ====================================================================== the per-beat scope (plan WP-ECONZ (e))
 class _Tab:
-    """The hive's devices as the economy reads them many times a beat - every device with its row and deck, the ones
-    that bank a stock, make each resource, carry a care load or make power - built from the device set alone.  Valid
-    while that set stands: the same devices dict, as many devices, the rows unchanged (_fresh).  Nothing that changes
-    within a beat is kept here: occupancy, a device's broken flag, its shown state and the lines are read live."""
+    """The hive's devices as the economy reads them many times a beat - every device with its row and deck, and the
+    ones each pass reads: that bank a stock, make each resource, carry a care load, make power, take their turns in
+    the ledger's window, draw on their deck, eat a stock, need heat, name a multiplier - built from the device set
+    alone.  Valid while that set stands (fresh: the same devices dict, as many devices, the rows unchanged; same: every
+    device still the record it was built from, of its kind); kept from beat to beat (_kept, which checks both).
+    Nothing that changes within a beat is kept here: occupancy, a device's broken flag, its shown state and the lines
+    are read live at every use - except the stocks' caps (_caps), kept with the broken flags they were built on."""
     __slots__ = ("devices", "n", "gen", "rows", "devs", "ent", "stores", "makers", "care", "power", "kinds",
-                 "stepped")
+                 "stepped", "ids", "deck", "draw", "eat", "eats", "heat", "mxd", "perfd", "water", "capfp", "capd",
+                 "wants")
 
     def __init__(self, hive):
         devices = hive.get("devices") if isinstance(hive.get("devices"), dict) else {}
-        self.devices, self.n, self.gen, self.rows = devices, len(devices), _ROWS.gen, len(_ROWS)
+        self.devices, self.n, self.gen = devices, len(devices), _ROWS.gen
         self.devs, self.ent, self.stores, self.care, self.power, self.stepped = [], [], [], [], [], []
+        self.ids, self.eat, self.eats, self.heat, self.mxd, self.perfd, self.water = [], [], [], [], [], [], []
+        self.deck, self.draw = ([], [], []), ([], [], [])
         self.makers, self.kinds = {}, {}
-        for dev in devices.values():
+        self.capfp = self.capd = None
+        self.wants = {}                                # doctrine -> the decks' WANTS weights (_wants_deck_w)
+        for did, dev in devices.items():
+            if not isinstance(dev, dict):
+                self.ids.append((did, dev, None, None))
+                continue
+            self.ids.append((did, dev, dev.get("kind"), dev.get("deck")))
             sp = row(dev.get("kind"))
             if sp is None:
                 continue
             d = deck_index(dev)
             self.devs.append((dev, sp))
             self.ent.append((dev, sp, d))
+            self.deck[d].append((dev, sp))
             self.kinds.setdefault(dev.get("kind"), []).append(dev)
             if sp["stores"]:
                 self.stores.append((dev, sp))
             for res in sp["makes"]:
                 if res != "_how":
                     self.makers.setdefault(res, []).append((dev, sp))
-            if sp["care"] or _comfort(sp) or dev.get("kind") in CARE_RES:
+            comf = _comfort(sp)
+            if sp["care"] or comf or dev.get("kind") in CARE_RES:
                 self.care.append((dev, sp, d))
+            if powered(sp) or comf:
+                self.draw[d].append((dev, sp, comf, powered(sp)))
             if isinstance(sp["makes"].get("power"), (int, float)):
                 self.power.append((dev, sp, d))
             if _stepped_row(sp):
                 self.stepped.append((dev, sp, d))
-        self.rows = len(_ROWS)
+            if sp["eats"]:
+                self.eats.append((dev, sp))
+                if any(res in K.STOCKS and res not in SELF_DRAWN and res != "water" for res in sp["eats"]):
+                    self.eat.append((dev, sp))
+                if isinstance(sp["eats"].get("water"), (int, float)) and sp["eats"]["water"] > 0:
+                    self.water.append((dev, sp))
+            if sp["heat"] > 0:
+                self.heat.append((dev, sp, d))
+            if sp["mult"]:
+                self.mxd.append((dev, sp))
+                if "perfusion" in sp["mult"]:
+                    self.perfd.append((dev, sp))
+        self.rows = tuple((k, id(K.SPECS.get(k))) for k in {kd for _, _, kd, _ in self.ids})
 
     def fresh(self, hive):
-        return (hive.get("devices") is self.devices and len(self.devices) == self.n and _ROWS.gen == self.gen
-                and len(_ROWS) == self.rows)
+        """The same devices dict, as many devices, the rows as they were (none cleared - a test's edit -, none of the
+        hive's kinds added, replaced or taken away in the registry)."""
+        if hive.get("devices") is not self.devices or len(self.devices) != self.n or _ROWS.gen != self.gen:
+            return False
+        specs = K.SPECS
+        for k, rid in self.rows:
+            if id(specs.get(k)) != rid:
+                return False
+        return True
+
+    def same(self):
+        """Every device still the record the table was built from, of the kind and on the deck it had (a record
+        replaced under its id, a device removed, a kind or a deck changed: the table is built again)."""
+        devices = self.devices
+        for did, dev, kind, deck in self.ids:
+            if devices.get(did) is not dev:
+                return False
+            if kind is not None and (dev.get("kind") != kind or dev.get("deck") != deck):
+                return False
+        return True
 
 
 class _Scope:
@@ -363,18 +409,21 @@ class _Scope:
 
 
 _SCOPES = {}                        # id(hive) -> the open _Scope (a nested open shares the outer one)
+_TABS = {}                          # id(hive) -> (hive, _Tab): the device tables kept from beat to beat (_kept)
+TABS_MAX = 64                       # hives whose table is kept (the oldest forgotten first)
 
 
 class scope:
     """The economy's per-beat scope of a hive (plan WP-ECONZ (e)): `with economy.scope(hive): ...` - beat2 holds it
     over the whole beat, settle() and background's cursor over their own turn when called alone; an open inside an
-    open one shares it.  Within it the device table (_Tab: every device's row and deck, the devices that bank a stock,
-    make a resource, carry a care load or make power) is built once instead of at every call, so a kind's ECO.put
-    (caps), _modelled, the care reserve and the settle's passes stop walking the whole hive.  It can never go stale:
-    every read checks the table against the device set (the devices dict, its size, the rows' generation) and builds
-    it again when that changed; the broken flags, occupancy and state it filters by are read live at every use; and
-    invalidate(hive) drops it outright (beat2 after growth, which may grow or break devices).  Outside a scope every
-    reader builds what it needs itself, exactly as before."""
+    open one shares it.  Within it the device table (_Tab) is read without walking the hive, so a kind's ECO.put (the
+    caps), _modelled, the care reserve and the settle's passes stop walking every device.  It can never go stale: a
+    scope's first read takes the table kept from the last beat only when every device is still the record it was built
+    from (_kept: fresh and same), every later read checks it against the device set (the devices dict, its size, the
+    rows of its kinds) and builds it again when that changed; the broken flags, occupancy and state it filters by are
+    read live at every use (the caps with the broken flags they were built on); and invalidate(hive) lets the scope's
+    table go (beat2 after growth, which may grow, replace or break devices): the next read checks it whole again.
+    Outside a scope every read checks the kept table whole."""
     def __init__(self, hive):
         self.hive = hive
         self.sc = None
@@ -400,13 +449,20 @@ class scope:
         return False
 
 
-def invalidate(hive):
-    """The hive's open scope forgets its device table (and what a settle kept) - after anything that may grow, remove
-    or break devices within a beat (beat2: growth).  The table's own checks catch a new or a removed device anyway."""
-    sc = _SCOPES.get(id(hive)) if isinstance(hive, dict) else None
+def invalidate(hive, forget=False):
+    """After anything that may grow, remove, replace or break devices within a beat (beat2: growth): the hive's open
+    scope lets its device table go (and what a settle kept), so the next read checks the kept table whole (fresh and
+    same: every device the record it was built from) and builds it again if anything changed.  forget: the kept table
+    is dropped too (the next read builds a new one)."""
+    if not isinstance(hive, dict):
+        return
+    sc = _SCOPES.get(id(hive))
     if sc is not None and sc.hive is hive:
         sc.tab = None
         sc.perf = None
+    got = _TABS.get(id(hive))
+    if forget and got is not None and got[0] is hive:
+        _TABS.pop(id(hive), None)
 
 
 def _sc(hive):
@@ -414,15 +470,31 @@ def _sc(hive):
     return sc if sc is not None and sc.hive is hive else None
 
 
+def _kept(hive):
+    """The hive's device table kept from the last read, when it still holds (fresh and same: every device the record
+    it was built from), else a new one kept in its place."""
+    got = _TABS.get(id(hive))
+    if got is not None and got[0] is hive and got[1].fresh(hive) and got[1].same():
+        return got[1]
+    tab = _Tab(hive)
+    _TABS.pop(id(hive), None)
+    _TABS[id(hive)] = (hive, tab)
+    while len(_TABS) > TABS_MAX:
+        _TABS.pop(next(iter(_TABS)))
+    return tab
+
+
 def _tab(hive):
-    """The hive's device table: the open scope's (built again when the device set changed), else a fresh one."""
+    """The hive's device table: the open scope's (checked against the device set at every read, the kept one checked
+    whole at the scope's first read), else the kept one checked whole."""
     sc = _SCOPES.get(id(hive))
     if sc is None or sc.hive is not hive:
-        return _Tab(hive)
+        return _kept(hive)
     tab = sc.tab
-    if tab is None or not tab.fresh(hive):
-        tab = sc.tab = _Tab(hive)
-        sc.perf = None
+    if tab is not None and hive.get("devices") is tab.devices and len(tab.devices) == tab.n and _ROWS.gen == tab.gen:
+        return tab                                      # (within a scope the registry stands: the set is checked)
+    tab = sc.tab = _kept(hive)
+    sc.perf = None
     return tab
 
 
@@ -527,6 +599,18 @@ V1_ACTIVE = {"skinvat": lambda dev: 1.0 if dev.get("mask") else 0.0,
              "nexus": lambda dev: 0.0}
 
 
+def _idle_fixture(dev, sp):
+    """A slot-less v1 fixture its V1_ACTIVE rule finds idle (a rest niche nobody mends in) and no kind hook would
+    answer for: it works no units (workers() would say 0) - the settle's passes skip it."""
+    if sp["slots"]:
+        return False
+    fn1 = V1_ACTIVE.get(dev.get("kind"))
+    if fn1 is None or fn1(dev):
+        return False
+    k = _kind(dev.get("kind"))
+    return k is None or getattr(k, "eco_units", None) is None
+
+
 def workers(H, hive, dev, sp, res, occ):
     """The device's working units for a resource it makes or eats, each weighed by the per-worker factors its mult
     names (tone, grip: 2.7, inside the output sum).  A fixture (no slots) counts 1 while it runs; a kind module may
@@ -563,20 +647,27 @@ def workers(H, hive, dev, sp, res, occ):
     return total
 
 
+_KINDS_REF = []
+
+
 def _kind(kind):
-    try:
-        from . import devices as D
-    except Exception:
-        return None
-    return D.KINDS.get(kind)
+    """The kind's module object (devices.KINDS), the registry fetched once."""
+    if not _KINDS_REF:
+        try:
+            from . import devices as D
+        except Exception:
+            return None
+        _KINDS_REF.append(D.KINDS)
+    return _KINDS_REF[0].get(kind)
 
 
 def held_counts(hive, occ):
     """(held, held in a fed kind, loose or penned): the universal care draws' heads (2.4.1)."""
     held = fed = 0
-    for dev in (hive.get("devices") or {}).values():
-        lst = occ.get(dev["id"]) or ()
-        if not lst:
+    devices = hive.get("devices") or {}
+    for did, lst in occ.items():
+        dev = devices.get(did)
+        if not lst or dev is None:
             continue
         sp = row(dev.get("kind"))
         held += len(lst)
@@ -614,21 +705,32 @@ def stock_of(hive, res):
     return _fin((eco.get("stock") or {}).get(res), 0.0)
 
 
-def caps(hive):
-    """Every stock's cap: the base (the Vault Hall's 99 for the goods) plus what the built devices bank (stores) -
-    the device table's banking devices only, each one's broken flag read now (a scope's caps never go stale)."""
+def _caps(hive):
+    """Every stock's cap (read-only: the table keeps it): the base (the Vault Hall's 99 for the goods) plus what the
+    built devices bank (stores) - the device table's banking devices only, kept with their broken flags and built again
+    when one changed (a cap never goes stale)."""
+    tab = _tab(hive)
+    fp = tuple(bool(dev.get("broken")) for dev, sp in tab.stores)
+    if tab.capd is not None and tab.capfp == fp:
+        return tab.capd
     out = dict(BASE_CAP)
     out["water"] = WATER_CAP0
-    for dev, sp in _tab(hive).stores:
-        if dev.get("broken"):
+    for (dev, sp), broken in zip(tab.stores, fp):
+        if broken:
             continue
         for res, n in sp["stores"].items():
             out[res] = out.get(res, 0.0) + _fin(n)
+    tab.capfp, tab.capd = fp, out
     return out
 
 
+def caps(hive):
+    """Every stock's cap (_caps), a dict of the caller's own."""
+    return dict(_caps(hive))
+
+
 def cap_of(hive, res):
-    return caps(hive).get(res, 99.0)
+    return _caps(hive).get(res, 99.0)
 
 
 def _stat(eco, key, res, amount):
@@ -836,9 +938,17 @@ def mult(hive, dev, sp=None, occ=None):
     sp = sp or row(dev.get("kind"))
     if sp is None or not is_v2(hive):
         return 1.0
+    m = _mult_raw(hive, dev, sp, occ, deck_index(dev))
+    if dev.get("fault"):
+        m *= 0.5
+    return clamp(m, 0.6, 1.4)
+
+
+def _mult_raw(hive, dev, sp, occ, d):
+    """The product of the factors dev's row names, before a fault and the clamp (the same for every device of a kind on
+    a deck but for "upgrade": _settle reads it once a kind and deck)."""
     eco = hive["eco"]
     L = eco["line"]
-    d = deck_index(dev)
     m = 1.0
     for f in sp["mult"]:
         if f == "rhythm":
@@ -856,9 +966,7 @@ def mult(hive, dev, sp=None, occ=None):
             m *= 0.8 + 0.2 * clamp(_fin(L["calm"][d], 0.3))
         elif f == "heat":
             m *= 0.6 + 0.4 * clamp(_fin(L["heat"][d], 0.8))
-    if dev.get("fault"):
-        m *= 0.5
-    return clamp(m, 0.6, 1.4)
+    return m
 
 
 def _perfusion(hive, occ=None):
@@ -1020,20 +1128,25 @@ def care_reserve(hive):
 
 
 def _strings(hive):
-    return sum(1 for dev in (hive.get("devices") or {}).values()
-               if dev.get("kind") == "galvanic" and not dev.get("broken"))
+    return sum(1 for dev in _tab(hive).kinds.get("galvanic", ()) if not dev.get("broken"))
 
 
 def _wants_deck_w(hive):
-    """w[d]: 1.2 on the deck holding most of the doctrine's WANTS kinds, 1.0 elsewhere (2.5)."""
-    cnt = [0, 0, 0]
+    """w[d]: 1.2 on the deck holding most of the doctrine's WANTS kinds, 1.0 elsewhere (2.5) - from the device table
+    (kept with it, a doctrine at a time)."""
+    tab = _tab(hive)
     doc = hive.get("doctrine")
-    for dev, sp in _devs(hive):
+    got = tab.wants.get(doc)
+    if got is not None:
+        return list(got)
+    cnt = [0, 0, 0]
+    for dev, sp, d in tab.ent:
         if _fin(((sp["doctrine"] or {}).get("wants") or {}).get(doc), 1.0) > 1.0:
-            cnt[deck_index(dev)] += 1
+            cnt[d] += 1
     w = [1.0, 1.0, 1.0]
     if max(cnt) > 0:
         w[cnt.index(max(cnt))] = 1.2
+    tab.wants[doc] = tuple(w)
     return w
 
 
@@ -1152,7 +1265,8 @@ class _Window:
         self.t0 = self.t = self.t1 - self.dtc
         size = hive.get("size") if hive.get("size") in BASE else "medium"
         self.base = BASE[size]
-        self.heat = [_fin(L["heat"][d], 0.8) for d in range(3)]
+        self.heat = [clamp(_fin(L["heat"][d], 0.8)) for d in range(3)]   # (each deck's heat at the loop's clock)
+        self.cold = [self.heat[d] < COMFORT_HEAT for d in range(3)]     # (its comfort lamps on: under COMFORT_HEAT)
         self.T = TRUNK[0] + TRUNK[1] * clamp(_fin(L["brine"], 0.6))
         self.nstr = _strings(hive)
         self.cap_o = DIS_BASE + DIS_STRING * self.nstr
@@ -1168,6 +1282,7 @@ class _Window:
         self.rel_t = list(pw["rel_t"])
         self.band = ["failed" if self.failed[d] else band_of(self.bank[d]) for d in range(3)]
         self.cells = lumen_total(hive)
+        self.dry_t = _fin(pw.get("dry_t"), None) if self.cells <= 1e-9 else None   # (the cells dry since, while they are)
         self.out = {}                                  # nid -> clock time a release let her out of a device
         self.moved = 0
         self.flows = []                                # (clock time, device id, kind, +1/-1): who came and went
@@ -1191,13 +1306,18 @@ class _Window:
                 self.pout.setdefault(frm, {})[nid] = fl
         # the devices, per deck
         tab = _tab(hive)
-        self.decks = ([], [], [])
-        self.where = {}
-        for dev, sp, d in tab.ent:
-            if dev.get("broken"):
-                continue
-            self.decks[d].append((dev, sp, eff_shed(hive, sp), _comfort(sp), powered(sp)))
-            self.where[dev["id"]] = d
+        self.decks = ([], [], [])                      # per deck: the powered holders (dev, sp, eff_shed) - FAILED's
+        self.draws = ([], [], [])                      # and RELEASE's; the devices that draw on the deck (dev, sp,
+        self.dent = {}                                 # eff_shed, comfort, powered), each by its id (dent)
+        for d in range(3):
+            for dev, sp in tab.deck[d]:
+                if sp["holds"] and sp["needs_power"] and not dev.get("broken"):
+                    self.decks[d].append((dev, sp, eff_shed(hive, sp)))
+            for dev, sp, comf, pwd in tab.draw[d]:
+                if not dev.get("broken"):
+                    e = (dev, sp, eff_shed(hive, sp), comf, pwd)
+                    self.draws[d].append(e)
+                    self.dent[dev["id"]] = (e, d)
         self.cx = {}                                   # device id -> its (need, care, dark) now
         self.need, self.care, self.dark = [0.0] * 3, [0.0] * 3, [0.0] * 3
         for d in range(3):
@@ -1213,6 +1333,9 @@ class _Window:
             times = _turn_steps(H, hive, dev, self.t1, self.t0) if turns else []
             self.steppers.append([dev, d, times, power_of(H, hive, dev)])
         self.reserve = care_reserve(hive)
+        # the heat line within the window (2.6, closed form): each deck's heat moves toward its target with TAU["heat"];
+        # the comfort lamps of a deck's wards draw while it is under COMFORT_HEAT - switched at the crossing's time
+        self.hwant, self.hmade = _heat_want(H, hive, occ, self.t1)
         self.rel_next = [None, None, None]
         self.dark_due = [None, None, None]
         # what the window adds up
@@ -1242,7 +1365,7 @@ class _Window:
     def _x(self, e, d):
         dev, sp, es, comf, pwd = e
         n, nw = self._n(dev)
-        backup = sp["heat"] * n if (comf and n and self.heat[d] < COMFORT_HEAT) else 0.0
+        backup = sp["heat"] * n if (comf and n and self.cold[d]) else 0.0
         x = 0.0
         if pwd:
             if sp["care"]:
@@ -1258,16 +1381,41 @@ class _Window:
 
     def _deck(self, d):
         need, care, dark = (0.0 if self.failed[d] else self.base), 0.0, 0.0
-        for e in self.decks[d]:
+        for e in self.draws[d]:
             v = self.cx[e[0]["id"]] = self._x(e, d)
             need += v[0]
             care += v[1]
             dark += v[2]
         self.need[d], self.care[d], self.dark[d] = need, care, dark
 
+    def _rewant(self, devs):
+        """The heat target read again when one of devs makes heat or needs it (who is where changed)."""
+        tab = _tab(self.hive)
+        ids = {dev.get("id") for dev in devs}
+        if any(dv.get("id") in ids for dv, sp, d in tab.heat) or \
+                any(dv.get("id") in ids for dv, sp in tab.makers.get("heat", ())):
+            for dev in devs:
+                lst = _occ_list(self.mgr, dev)
+                if lst:
+                    self.occ[dev["id"]] = lst
+                else:
+                    self.occ.pop(dev.get("id"), None)
+            self.hwant, self.hmade = _heat_want(self.H, self.hive, self.occ, self.t)
+
     def _recount(self, devs):
-        for d in {self.where.get(dev.get("id")) for dev in devs} - {None}:
-            self._deck(d)
+        """The draws of the devices whose occupants changed, each deck's sums moved by what each now draws less what it
+        drew (the whole deck is counted again when its band or its dark state changes: _deck)."""
+        self._rewant(devs)
+        for dev in devs:
+            got = self.dent.get(dev.get("id"))
+            if got is None:
+                continue
+            e, d = got
+            old = self.cx.get(dev["id"], (0.0, 0.0, 0.0))
+            v = self.cx[dev["id"]] = self._x(e, d)
+            self.need[d] += v[0] - old[0]
+            self.care[d] += v[1] - old[1]
+            self.dark[d] += v[2] - old[2]
         self.reserve = care_reserve(self.hive)
 
     def _gen(self):
@@ -1305,6 +1453,8 @@ class _Window:
                 self.flows.append((t, dev.get("id"), dev.get("kind"), 1))
             touched.append(dev)
         self.cells = lumen_total(self.hive)
+        if self.cells > 1e-9:
+            self.dry_t = None
         self._recount(touched)
 
     def occ_hours(self, dev_id, n_end):
@@ -1378,6 +1528,16 @@ class _Window:
                 best = min(best, t + max(0.0, b - BAND_LO[self.band[d]]) / -s * GAME_HOUR)
             elif s > 1e-15 and b < 1.0 - 1e-12:
                 best = min(best, t + max(0.0, BAND_HI[self.band[d]] - b) / s * GAME_HOUR)
+        for d in range(3):
+            if self.rel_next[d] is not None and not self.failed[d] and self.band[d] == "release":
+                best = min(best, max(t, self.rel_next[d]))
+            if self.failed[d] and self.dark_due[d] is not None and self.dark_due[d] > t + T_EPS:
+                best = min(best, self.dark_due[d])
+            tx = self._cross(d)
+            if tx is not None:
+                best = min(best, tx)
+        # the cells' own events last: a snap (the free cells or every cell out, the pile full) only when it comes
+        # strictly before every other event - else the clock stops at that one and the cells are integrated to it
         cr = r["cell"]
         if cr < -1e-15:
             free = self.cells - self.reserve
@@ -1393,12 +1553,19 @@ class _Window:
             tc = t + (self.cap_l - self.cells) / cr * GAME_HOUR
             if tc < best - T_EPS:
                 best, snap = tc, "full"
-        for d in range(3):
-            if self.rel_next[d] is not None and not self.failed[d] and self.band[d] == "release":
-                best = min(best, max(t, self.rel_next[d]))
-            if self.failed[d] and self.dark_due[d] is not None and self.dark_due[d] > t + T_EPS:
-                best = min(best, self.dark_due[d])
+        if snap is not None and best > self.t1:
+            snap = None                                 # (past the window's end: integrated to it, no snap)
         return max(t, min(best, self.t1)), snap
+
+    def _cross(self, d):
+        """When deck d's heat crosses COMFORT_HEAT on its way to its target (the comfort lamps switch), or None."""
+        h, w = self.heat[d], self.hwant[d]
+        if self.cold[d] == (w < COMFORT_HEAT):
+            return None                                 # (already on the side it is going to)
+        a, b = h - w, COMFORT_HEAT - w
+        if abs(b) < 1e-12 or a / b <= 1.0:
+            return self.t
+        return self.t + TAU["heat"] * math.log(a / b)
 
     def _trunk_t(self, d):
         """When dark deck d (1 or 2) is lit again through the trunk: deck 3 stood lit TRUNK_BACK_H and d dark as long."""
@@ -1407,6 +1574,10 @@ class _Window:
 
     def _advance(self, t2, r, snap):
         hh = max(0.0, t2 - self.t) / GAME_HOUR
+        if t2 > self.t:
+            f = math.exp(-(t2 - self.t) / TAU["heat"])
+            for d in range(3):
+                self.heat[d] = self.hwant[d] + (self.heat[d] - self.hwant[d]) * f
         if hh > 0:
             for d in range(3):
                 if not self.failed[d]:
@@ -1430,6 +1601,8 @@ class _Window:
             self.cells = min(self.cells, self.reserve)
         elif snap == "empty":
             self.cells = 0.0
+            if self.dry_t is None:
+                self.dry_t = t2                         # (the battery ran dry: care runs on the trunk alone from now)
         elif snap == "full":
             self.cells = max(self.cells, self.cap_l)
         self.t = t2
@@ -1477,8 +1650,8 @@ class _Window:
         kind that makes or needs no power (shed None: the wheel walks on) and - while the reserve lasts - never a care
         kind (D3)."""
         out = []
-        for dev, sp, es, comf, pwd in self.decks[d]:
-            if not sp["holds"] or not sp["needs_power"] or sp["shed"] is None:
+        for dev, sp, es in self.decks[d]:
+            if sp["shed"] is None:
                 continue
             if sp["care"] and not care_too:
                 continue
@@ -1515,8 +1688,8 @@ class _Window:
         within their band; then the device whose women are nearest their own exit (the earliest session end, ah.end_t),
         then the one whose woman came latest.  Returns the device's id or None."""
         best = None
-        for dev, sp, es, comf, pwd in self.decks[d]:
-            if not sp["holds"] or not sp["needs_power"] or sp["care"]:
+        for dev, sp, es in self.decks[d]:
+            if sp["care"]:
                 continue
             s = sp["shed"]
             if s is None or s > 4 or not any(dev.get("occ") or ()):
@@ -1575,6 +1748,11 @@ class _Window:
                 self.flows.append((eta, d0.get("id"), d0.get("kind"), -1))
         if touched:
             self._recount(touched)
+        for d in range(3):
+            tx = self._cross(d)
+            if tx is not None and tx <= t + T_EPS:
+                self.cold[d] = self.hwant[d] < COMFORT_HEAT
+                self._deck(d)                           # (the comfort lamps on or off from now)
         darkened = []
         for d in range(3):
             if self.failed[d]:
@@ -1697,6 +1875,7 @@ def power_settle(H, hive, occ, h, now, devs=None, beat=None):
     pw["dis_c"] = round(win.used["dis_c"] * CELL_E / hh, 6) if win.dtc > 0 else 0.0
     pw["reserve"] = round(win.reserve, 4)
     pw["dark_h"] = [round(x, 4) for x in win.dark_h]
+    pw["dry_t"] = round(win.dry_t, 3) if (win.dry_t is not None and win.cells <= 1e-9) else None
     hive["power"] = round(sum(pw["bank"]) / 3.0, 4)
     return win
 
@@ -1726,11 +1905,40 @@ def black_start(hive, deck, now, by=None, H=None):
 
 
 # ====================================================================== lines (2.2, 2.6)
+def _heat_want(H, hive, occ, now):
+    """Each deck's heat target as the hive stands (2.6): what labour and fevers make, delivered by the Heart's flow,
+    shared by need - ([want per deck], made).  The heat line moves toward it with TAU["heat"] (the window's closed
+    form within the beat, lines_settle's over a beat settled alone)."""
+    eco = hive["eco"]
+    L = eco["line"]
+    tab = _tab(hive)
+    held_off = _shares_held(eco, now)
+    made_h = 0.0
+    for dev, sp in tab.makers.get("heat", ()):
+        if dev.get("broken") or _off(held_off, dev["id"], "heat"):
+            continue
+        r = sp["makes"].get("heat")
+        if isinstance(r, (int, float)):
+            made_h += _fin(r) * workers(H, hive, dev, sp, "heat", occ) * rate(hive, dev)
+    deliver = made_h * min(1.0, clamp(_fin(L["flow"], 0.7)) / 0.6)
+    hneed = [0.0, 0.0, 0.0]
+    for dev, sp, d in tab.heat:
+        if dev.get("broken") or _idle_fixture(dev, sp):
+            continue
+        if _comfort(sp):
+            n = len(occ.get(dev["id"]) or ()) if sp["slots"] else (1.0 if running(dev) else 0.0)
+        else:
+            n = workers(H, hive, dev, sp, "heat", occ)
+        hneed[d] += sp["heat"] * n
+    tot = sum(hneed)
+    return [1.0 if hneed[d] <= 1e-12 else clamp(deliver / tot) for d in range(3)], made_h
+
+
 def _smooth(x, want, dtc, tau):
     return x + (want - x) * (1.0 - math.exp(-max(0.0, dtc) / tau))
 
 
-def lines_settle(H, hive, occ, h, now, devs=None):
+def lines_settle(H, hive, occ, h, now, devs=None, win=None):
     """The lines over h game hours: the instantaneous ones (torque, rhythm, flow, temper, nerve, calm, heat) recomputed
     from who works now and smoothed, the stored ones (sap, pneuma, charge, brine; water in cistern units) integrated -
     closed form for constant flows.  A line no built device makes stays at its founding value; a sabotage's hold keeps
@@ -1741,13 +1949,12 @@ def lines_settle(H, hive, occ, h, now, devs=None):
     dtc = h * GAME_HOUR
     alarm = clamp(_fin(hive.get("alarm"), 0.0))
     held_off = _shares_held(eco, now)
+    tab = _tab(hive)
     makers = {}
-    for dev, sp in devs:
-        if dev.get("broken"):
-            continue
-        for res in sp["makes"]:
-            if res != "_how":
-                makers.setdefault(res, []).append((dev, sp))
+    for res, lst in tab.makers.items():                 # (the table's makers of each resource, the broken read now)
+        up = [(dev, sp) for dev, sp in lst if not dev.get("broken")]
+        if up:
+            makers[res] = up
 
     def out(res):
         tot = 0.0
@@ -1835,24 +2042,17 @@ def lines_settle(H, hive, occ, h, now, devs=None):
                     want[d] += v
         for d in range(3):
             L["calm"][d] = round(_smooth(_fin(L["calm"][d], 0.3), clamp(want[d]), dtc, TAU["calm"]), 6)
-    # heat[d] (2.6): made by labour and fevers, delivered by the Heart's flow, shared by need
-    made_h = out("heat") if "heat" in makers else 0.0
-    deliver = made_h * min(1.0, clamp(_fin(L["flow"], 0.7)) / 0.6)
-    hneed = [0.0, 0.0, 0.0]
-    for dev, sp in devs:
-        if dev.get("broken") or sp["heat"] <= 0:
-            continue
-        d = deck_index(dev)
-        if _comfort(sp):
-            n = len(occ.get(dev["id"]) or ()) if sp["slots"] else (1.0 if running(dev) else 0.0)
-        else:
-            n = workers(H, hive, dev, sp, "heat", occ)
-        hneed[d] += sp["heat"] * n
-    tot = sum(hneed)
-    for d in range(3):
-        want = 1.0 if hneed[d] <= 1e-12 else clamp(deliver / tot)
-        L["heat"][d] = round(_smooth(_fin(L["heat"][d], 0.8), want, dtc, TAU["heat"]), 6)
-    eco["heat_made"] = round(made_h, 6)
+    # heat[d] (2.6): made by labour and fevers, delivered by the Heart's flow, shared by need - over the beat by the
+    # window (its closed form, the comfort lamps switched at their crossing), else toward the target as it stands
+    if win is not None and win.dtc > 0:
+        for d in range(3):
+            L["heat"][d] = round(clamp(win.heat[d]), 6)
+        eco["heat_made"] = round(win.hmade, 6)
+    else:
+        hwant, made_h = _heat_want(H, hive, occ, now)
+        for d in range(3):
+            L["heat"][d] = round(_smooth(_fin(L["heat"][d], 0.8), hwant[d], dtc, TAU["heat"]), 6)
+        eco["heat_made"] = round(made_h, 6)
     # the stored lines: made - used, closed form (event uses are drawn when they happen: draw_line)
     held = sum(len(v) for v in occ.values())
     for line in ("sap", "pneuma", "charge", "brine"):
@@ -1884,7 +2084,7 @@ def _water(H, hive, occ, h, now, makers, devs):
     held, fed, loose = held_counts(hive, occ)
     drink = (DRINK[0] * held + DRINK[1] * loose) * h
     wants = []
-    for dev, sp in devs:
+    for dev, sp in _tab(hive).water:
         r = sp["eats"].get("water")
         if dev.get("broken") or not isinstance(r, (int, float)) or r <= 0:
             continue
@@ -1992,13 +2192,14 @@ def _demand(H, hive, occ, h, devs):
             e[2].append((dev, q, care))
     held, fed, loose = held_counts(hive, occ)
     add("gel", GEL_FED * fed * h, True)
+    tab = _tab(hive)
     if _modelled(hive, "haem"):                           # perfusion: the flesh devices and the vines drink haem
-        for dev, sp in devs:
-            if "perfusion" in sp["mult"] and not dev.get("broken"):
+        for dev, sp in tab.perfd:
+            if not dev.get("broken"):
                 n = len(occ.get(dev["id"]) or ()) if sp["slots"] else (1.0 if running(dev) else 0.0)
                 add("haem", PERFUSE * n * h, False)
-    for dev, sp in devs:
-        if dev.get("broken"):
+    for dev, sp in tab.eat:                               # (the devices that eat a stock: the table's list)
+        if dev.get("broken") or (not dev.get("pend") and _idle_fixture(dev, sp)):
             continue
         idle = powered(sp) and power_factor(hive, dev, sp) <= 0.0 and not sp["care"]
         pend = dev.get("pend") if isinstance(dev.get("pend"), dict) else {}
@@ -2038,6 +2239,10 @@ def stocks_settle(H, hive, occ, h, now, devs):
         share[res] = round(s, 4)
     eco["share"] = share
     for dev, sp in devs:
+        if not sp["eats"]:
+            if dev.get("sat"):
+                dev["sat"] = {}                         # (eats nothing: no satisfaction to keep)
+            continue
         sat = dev.get("sat") if isinstance(dev.get("sat"), dict) else {}
         new = {}
         for res, r in sp["eats"].items():
@@ -2105,15 +2310,30 @@ def _settle(H, hive, eco, occ, devs, sc, h, now, beat=None):
     _refresh_tags(hive, now, h)
     win = power_settle(H, hive, occ, h, now, devs, beat)
     occ = occupancy(H, hive) if (win.out or win.moved or win.land) else occ   # (the window let women go or moved them)
-    lines_settle(H, hive, occ, h, now, devs)
+    lines_settle(H, hive, occ, h, now, devs, win)
     stocks_settle(H, hive, occ, h, now, devs)
     sc.perf = None
     sc.perf = _perfusion(hive, occ)                     # (read once, after the rationing: step 4's multipliers)
-    for dev, sp in devs:
-        dev["mx"] = round(mult(hive, dev, sp, occ), 4)
+    same = {}                                           # (kind, deck) -> the factors' product (mult(), once)
+    for dev, sp, d in _tab(hive).ent:
+        if sp["mult"]:
+            if "upgrade" in sp["mult"]:
+                m = _mult_raw(hive, dev, sp, occ, d)
+            else:
+                key = (dev.get("kind"), d)
+                m = same.get(key)
+                if m is None:
+                    m = same[key] = _mult_raw(hive, dev, sp, occ, d)
+        elif not dev.get("fault"):
+            if dev.get("mx") != 1.0:
+                dev["mx"] = 1.0                         # (names no factor and no fault: 1.0, mult()'s answer)
+            continue
+        else:
+            m = 1.0
+        dev["mx"] = round(clamp(m * (0.5 if dev.get("fault") else 1.0), 0.6, 1.4), 4)
     sc.perf = None
     _adapt(H, hive, occ, h, devs, win)
-    for res, cap in caps(hive).items():                 # (2.4.1 step 5: anything over its cap is spilled - counted)
+    for res, cap in _caps(hive).items():                # (2.4.1 step 5: anything over its cap is spilled - counted)
         over = stock_of(hive, res) - cap
         if over > 1e-9 and res not in ("lumen", "water"):
             eco["stock"][res] = round(cap, 6)
