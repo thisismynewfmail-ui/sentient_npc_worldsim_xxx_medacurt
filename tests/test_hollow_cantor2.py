@@ -1660,6 +1660,9 @@ def a8_courses():
           % [(m.nid, m.why) for m in mv])
     none = snap(ws, bl, needs={"bloom": 0.0})
     check(not [a for a in _apps(none)[0] if a.get("why") == "tonic"], "A8 no tonic while the hive needs no bloom")
+    one = snap(ws, [dev("bloom1", "bloom"), dev("shelf1", "shelfward", free=8)], needs={"bloom": 0.6})
+    check(not [a for a in _apps(one)[0] if a.get("why") == "tonic"],
+          "A8 one bed and one woman mobilising already: no second tonic (no more mobilising than the bed cycles)")
     co = [dev("cons1", "consoler", deck=2), dev("orrery1", "orrery", free=0), dev("shelf1", "shelfward", free=8)]
     ws = [woman("f1", mind={"fear": 0.8}, deck=2, st="sess", kind="orrery", dev="orrery1"),
           woman("f2", mind={"fear": 0.3}, deck=2), woman("f3", mind={"fear": 0.9}, deck=2, world=False, body=None)]
@@ -1909,11 +1912,13 @@ def w_dispatch_moves():
     hive["eco"]["stock"]["gems"] = 0.0                   # (the frames wanted: gems short)
     hive["eco"]["stock"]["geodes"] = 0.0
     before = {nid: (H.s.npcs.index[nid].get("taken") or {}).get("dev") for nid in ids}
+    for i in range(5):
+        BG.io(H, hive, ("w22", i), lambda: None, loads=1, writes=1, prio=1)    # (the queue's waiting work)
     budget = BG.io_moves(H, hive)
     snap = _decide(C, H, hive)
     pend = [m for m in hive.get("moves") or () if isinstance(m, dict)]
     still = all((H.s.npcs.index[m["id"]].get("taken") or {}).get("dev") == before.get(m["id"]) for m in pend)
-    check(snap is not None and pend and len(pend) <= budget and still
+    check(snap is not None and pend and len(pend) <= budget < 6 and still
           and all(m.get("eta", 0) > H.now() and m.get("why", "").startswith("need:") for m in pend),
           "out of the world: %d pending moves (budget %d = background.io_moves), each with an ETA from her legs, "
           "every woman still in her old place - never an instant put (%r)"
@@ -1993,8 +1998,14 @@ def w_heart():
         _decide(C, H, hive)
         check(C.heart_flow(hive, hd, H.now()) is None and "stop_t" not in cs["heart"][hd["id"]],
               "A8 a new heart beats: her own flow, the stop over")
-        # a handover: the outgoing woman's release arranged, the heart empty a moment - idle 0.25 for 60 s, no stop
-        cs["heart"][hd["id"]]["released"] = H.now()
+        # a handover: the outgoing woman's release carried out by the Cantor (marks the heart), the heart empty a
+        # moment - idle 0.25 for 60 s, no stop
+        s_h = C.snapshot(H, hive, H.now(), cs)
+        rest_dev, rslot = _free_place(H, hive, "berth")
+        C._carry_out(H, hive, cs, s_h, [A.Move("hN", rest_dev["id"], "berth", "handover", 3, (), "world", None)],
+                     H.now())
+        check(cs["heart"][hd["id"]].get("released") is not None,
+              "A8 the handover's release carried out marks the heart (its empty moment is no stop)")
         hd["occ"][0] = None
         stumble0 = hive["eco"].get("stumble_t")
         _decide(C, H, hive)
@@ -2045,6 +2056,12 @@ def w_orders():
     check(oc and oc[0].get("after") == fr["id"] and oc[0].get("call") and cs["after"].get("wc", {}).get("dev") == fr["id"]
           and c.get("call"),
           "A9 after and call ride on the order (%r)" % oc)
+    # a rest answer already reached is spent: she rests in a holding place - the ask dropped, no move for it
+    cs["ask"]["w1"] = "replaced"
+    s3 = C.snapshot(H, hive, H.now(), cs)
+    c3 = next(x for x in s3["cands"] if x["nid"] == "w1")
+    check(c3.get("ask") is None and "w1" not in cs["ask"],
+          "5.11 an answer's rest already reached (she holds in a berth): the ask is spent, no move for it")
     # staleness
     now = H.now()
     hive["orders"] = [{"id": "wd", "to": "q", "why": "need:frame", "t": now - 25 * GH, "prio": 1},
