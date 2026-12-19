@@ -457,7 +457,16 @@ async function main() {
     // game's own collision, physics.js), from p toward the look point t (up to `inward` of the way: 80 % for a hall, 40 % for
     // a device framed by its cam - nearer would fill the frame with her), then back from it (3 m); with ground, the eye put
     // 1.62 above the floor found under the spot (4 m down, 2 m up). null: none.
-    window.__isFree = async (p) => { const PH = await import('/js/physics.js'); return !PH.collides(g.world, p[0], p[1] - 1.0, p[2], 0.2, 1.2); };
+    // (a camera spot for a device: clear of blocks, and of the people and other devices standing round it - a loom's side
+    // in a row of looms is the next worker's head)
+    window.__isFree = async (p, skip) => {
+      const PH = await import('/js/physics.js');
+      if (PH.collides(g.world, p[0], p[1] - 1.0, p[2], 0.2, 1.2)) return false;
+      for (const e of g.entities.map.values()) { const q = e.obj && e.obj.position; if (q && Math.hypot(q.x - p[0], q.z - p[2]) < 1.2 && Math.abs(q.y + 1 - p[1]) < 1.6) return false; }
+      const D = g.hollow && g.hollow.devices;
+      for (const d of (D && D._list) || []) { if (d.key === skip || !d.vis || !Number.isFinite(d.ox)) continue; if (Math.hypot(d.ox - p[0], d.oz - p[2]) < 1.2 && Math.abs(d.oy + 1 - p[1]) < 2.2) return false; }
+      return true;
+    };
     window.__clear = async ({ p, t, ground, inward }) => {
       const PH = await import('/js/physics.js');
       const w = g.world;
@@ -573,10 +582,11 @@ async function main() {
     }
     // a device framed by its cam: inside a wall there, the other sides of the device are tried first (its two sides, then
     // behind it), at the same distance and height
-    if (s.cam && s.dev && s.dev.a && !(await page.evaluate((p) => window.__isFree(p), s.pos))) {
+    const devKey = s.dev && s.dev.a ? s.dev.a.join(',') : null;
+    if (s.cam && s.dev && s.dev.a && !(await page.evaluate(([p, k]) => window.__isFree(p, k), [s.pos, devKey]))) {
       for (const k of [1, 3, 2]) {
         const v = facing(s.dev.a, ((s.dev.f | 0) + k) & 3, s.cam[0], s.cam[1], s.cam[2], s.origin);
-        if (await page.evaluate((p) => window.__isFree(p), v.pos)) {
+        if (await page.evaluate(([p, kk]) => window.__isFree(p, kk), [v.pos, devKey])) {
           Object.assign(s, { pos: v.pos, yaw: v.yaw, pitch: v.pitch, look: v.look });
           rec.pos = v.pos.map((x) => +x.toFixed(2)); rec.yaw = +v.yaw.toFixed(3); rec.pitch = +v.pitch.toFixed(3);
           rec.notes.push(k === 2 ? 'framed from behind (a wall where its front view would be)' : 'framed from its side (a wall where its front view would be)');
