@@ -550,7 +550,11 @@ class Travel:
         kind = dest["kind"]
         x, z = dest["x"], dest["z"]
         y = dest.get("y")
-        tg = {"kind": kind, "x": x, "y": y if y is not None else self._map_ground(x, z), "z": z, "face": [x, z]}
+        if y is None:
+            y = self._map_ground(x, z)
+        elif kind == "marker":
+            y = max(y, self._map_ground(x, z))      # (a marker on a hive's deck: the journey ends on the land above it)
+        tg = {"kind": kind, "x": x, "y": y, "z": z, "face": [x, z]}
         if kind == "site":
             tg["label"] = "at %s" % dest["name"]
         elif kind == "hive":
@@ -612,15 +616,28 @@ class Travel:
             self.s.player.map_view = v
 
     def set_marker(self, msg):
-        """A right-click on the map: the marker there - or, with one already set, gone (clear)."""
+        """A right-click on the map: the marker there - or, with one already set, gone (clear).  Its y is the land's
+        height there - unless the browser sends a deck's height for a place in one of the Hollow's v2 hives, below its
+        surface (the per-deck map layer, audit 2 #10), kept so the browser can show that deck; a journey to the marker
+        still ends on the land above it (_wild_target)."""
         s = self.s
         p = s.player
-        mk = None if msg.get("clear") else clean_marker({"x": msg.get("x"), "z": msg.get("z"), "y": 0})
+        mk = None if msg.get("clear") else clean_marker({"x": msg.get("x"), "z": msg.get("z"), "y": msg.get("y")})
         if mk is not None:
             size = s.wm.size
             mk["x"] = round(max(0.5, min(size - 0.5, mk["x"])), 1)
             mk["z"] = round(max(0.5, min(size - 0.5, mk["z"])), 1)
-            mk["y"] = self._map_ground(mk["x"], mk["z"])
+            deck_y, ground = mk.get("y"), self._map_ground(mk["x"], mk["z"])
+            mk["y"] = ground
+            H = getattr(s, "hollow", None)
+            if deck_y is not None and deck_y < ground and H is not None:
+                try:
+                    at = (mk["x"], float(deck_y), mk["z"])
+                    hv = H.hive_at(at)
+                    if hv is not None and int(hv.get("gen", 1) or 1) >= 2 and H.deck_of(hv, at) >= 1:
+                        mk["y"] = int(deck_y)              # (a deck of a v2 hive: the map shows that deck)
+                except Exception:
+                    errors.report("the map marker on a hive's deck")
         p.marker = mk
         s.app.broadcast({"t": "marker", "marker": mk})
 
@@ -1968,10 +1985,13 @@ class Travel:
         comp = job["comp"]
         people = list(comp["come"]) + ([comp["chain"]] if comp["chain"] is not None else [])
         spots = self._spots_near(p.pos, len(people) + len(comp["pets"]))
+        H = getattr(s, "hollow", None)
         k = 0
         for n in people:
             at = spots[k] if k < len(spots) else None
             k += 1
+            if at is not None and H is not None and getattr(H, "hives", None) and H.minor_place(n, at) is not None:
+                at = None                              # (under 18: never set down in a hive - its gate spot: audit C1(c))
             if at is None:
                 s.npcs.teleport_near(n, p.pos)
             else:
@@ -1994,6 +2014,9 @@ class Travel:
             sm = s.npcs.index.get(nid)
             if sm is not None and sm.get("alive"):
                 sm["pos"] = [round(p.pos[0] + 1.5, 2), round(p.pos[1], 2), round(p.pos[2] + 1.5, 2)]
+                alt = H.minor_place(sm, sm["pos"]) if H is not None and getattr(H, "hives", None) else None
+                if alt is not None:
+                    sm["pos"] = [round(v, 2) for v in alt]     # (under 18: before the hive's gate - audit C1(c))
                 sm["pos_valid"] = True
                 sm["loc"] = {"kind": "party", "key": None}
                 sm.pop("travel", None)
