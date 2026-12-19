@@ -13,6 +13,8 @@ cd "$F"
   find runs -mindepth 3 -maxdepth 3 -type f -regextype posix-extended \
        -regex 'runs/[^/]+/(verify|repair|tools|director|explore_a|explore_b|mutations?)/[^/]+' 
   find runs/PAUSE -type f
+  [ -d runs/PAUSE2 ] && find runs/PAUSE2 -type f
+  [ -d runs/launch ] && find runs/launch -type f
   find plan -type f ! -path 'plan/plan_gen/*'
   find design/tools -type f
 } | sort -u | grep -E "$EXT|/hrun$|/STATUS.md$|backup.log$" | grep -v '__pycache__' | while read -r f; do
@@ -20,7 +22,7 @@ cd "$F"
   mkdir -p "$OUT/factory/$(dirname "$f")"; cp "$f" "$OUT/factory/$f"
 done
 mkdir -p "$OUT/factory/runs/PAUSE/journals"
-for r in wf_2a4c52be-d5a wf_1c731085-0c2 wf_295b6c0e-a6a wf_06155184-2e5; do
+for r in wf_2a4c52be-d5a wf_1c731085-0c2 wf_295b6c0e-a6a wf_06155184-2e5 wf_74aa1c33-68c wf_17a3e4c9-2d9 wf_351969b6-2b9 wf_66dea553-cab wf_f265e4cc-5ed wf_1ad35858-5d6 wf_70137e6c-c7d wf_5664eab4-f96; do
   [ -f "$WJ/$r/journal.jsonl" ] && cp "$WJ/$r/journal.jsonl" "$OUT/factory/runs/PAUSE/journals/$r.jsonl"
 done
 [ -d "$S/coord" ] && { mkdir -p "$OUT/probes"; cp "$S"/coord/*.py "$S"/coord/*.mjs "$OUT/probes/" 2>/dev/null || true; }

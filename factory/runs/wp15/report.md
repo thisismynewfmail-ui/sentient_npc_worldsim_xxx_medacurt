@@ -1,4 +1,68 @@
-# WP-15 Logistics v2 (ECON, I-C) - builder's report
+# WP-15 Logistics v2 (ECON, I-C) - builder's report (with the repair round on top)
+
+## Repair round (after the verifier's FAIL, Dec 19) - STATUS: REPAIRED (all 7 findings fixed; acceptance green)
+
+Repair agent on `fp/wp15` (from 604632a).  Commits (both signed, both ending with the two attribution lines):
+`d9e9d1f` (the seven findings + their checks), `4390672` (a take and a shut chest within one tick; junk stones' keys).
+Files: `sentient/hollow/logistics.py`, `tests/test_hollow_logistics.py` only (owncheck CLEAN, 2 files).  Scratch:
+`runs/wp15/repair/` (mutate2.py, sections.py, probe_gift_twice.py), `out/wp15/` (base604, basef66, merged,
+before_after copies).
+
+### First: the post-pause reruns on 604632a (the coordinator's binding note)
+
+Run on a `git archive 604632a` copy (out/wp15/base604) so the worktree could be edited meanwhile: test_hollow.py rc 0
+ALL OK in 144 s (log 031326_26315_test_hollow.log); test_hollow_creative.py rc 0, all checks passed (35 s; log
+032214_30886).  (The verifier's own reruns on 604632a: both rc 0.)
+
+### The findings: confirmed, fixed at the root, proved
+
+| # | finding | confirmed? (evidence on 604632a) | fix | proof (fails before, passes after) |
+|---|---|---|---|---|
+| 1 | BOUNDARY D3: a vault take loots the lumen care reserve | YES - verify/probe_d3_full.py: reserve 7.20, 32 cells shown, chest open, care draws to 6.70, all taken -> battery 0.00; probe_d3.py: 3.00 and (not open, inside the 5-s window) 0.50 cell of the reserve | `_debit` takes only what a non-care hand may (economy.draw non-care: above the reserve, nothing in a care debt) - the care=True fallback is gone; what a take racing a draw within a tick could not debit is counted in `eco["stats"]["looted_short"]`.  Plus the stale-offer fix (2): the mirror runs at once when a shown stock falls, and the open chest is written over when it offers more than is free (its window sent again) | new checks "D3, a take racing care's draw within a tick" (battery stays 6.70; 32 counted short) and "care draws the battery under its reserve while chest 1 is open: at the next tick the open chest shows no cell and its window is sent again"; both FAIL on 604632a's code (battery 0.00; chest not written), pass now.  Probes now: probe_d3_full 6.70 -> 6.70; probe_d3 0.00 cells from the reserve in all three cases.  Mutations R1 (the care fallback back), R2, R3, R5 red |
+| 2 | BUG: the stale offer duplicates goods | YES - probe_mirror P-C: 10 plates shown in the open chest, the hive draws 9, all 10 taken -> debited 1, 9 made from nothing.  Also found by the repair: a gift is shown twice (left in the chest it was put into AND written into the hoard's chest the same pass) - both taken, one booked (repair/probe_gift_twice.py: "DUPLICATED") | Every pass now writes over any chest that offers more of something than its share now - the open one too (`_show_open`: interact's own container message to each client) - and the mirror runs at once (not at the next 5-s pass) when a stock a chest shows falls or goes into a care debt (`_mark`/`_dropped`), when the hoard changes (dirty, as before) or when the open chest (or the one shut since the last tick) was changed (`_open_changed`: the take booked before the hive can draw on goods the player already holds) | new checks: "chest 1 open with 10 plates, the hive uses 9: at the next tick the open chest shows the 1 left (its window sent again); the player takes it - debited 1, nothing made from nothing"; "a stock that rose waits ... one that fell is written at the next tick"; "a necklace put into chest 3 ... shown once"; "three plates taken and the chest shut within a tick: booked at the next tick" - the first four FAIL on 604632a's code.  probe_gift_twice now "ok".  Mutations R2, R3, R4, R13 red.  NOTE: the verifier's P-C itself still prints "9 made from nothing": it takes in the same tick as the draw (no step between) - the one-tick race left, counted (looted_short 9), never from a reserve |
+| 3 | MINOR: test gaps (8 of the verifier's 18 mutations pass) | YES - rerun of vmutate.py's list: V1, V8, V11, V13, V14, V15, V17, V18 not caught | one check each: two same-key rings, the player takes b's -> the hoard keeps a's (V1); the router banks shown bread, the take in that tick debits the food (V8); a potion that heals and poisons is no medicine (V11, a temporary item def); plates lying in the hoard taken from its chest come out of the hoard (V13); a kept ring spends the router's call (V14); far away, stocks and hoard changed, 0 writes (V15); a care debt on gems hides the stones and take gives none (V17); a take from the open chest booked at the next pass (V18) | repair/mutate2.py: all 50 mutations red - the builder's 19 (M13/M17/M19 patterns moved to the repaired code), the verifier's 18 (V7 moved), the repair's 13 (R1-R13); each V* caught by its new check (log 033534_4680_mutate2.log; a run capped at 2 GB of memory, see notes) |
+| 4 | MINOR: junk saves hang (gems_q, hoard_add) | YES - probe_junk: gems_q ruby 1e7 2.1 s, 1e300 hangs; hoard_add of 1e9 ropes hangs (the mutation of it grew to 13.6 GB before the kernel stopped it) | `_clean` keeps only stones the game has, each <= UNITS_MAX; `_mix` cuts the mix in closed form (`_level`: the old one-at-a-time rule exactly - equal on 20000 random mixes, out/wp15/repair/level_eq.py); `_mix_add` clamped; `hoard_add` clamps n to min(UNITS_MAX, Q_MAX x stack) (never more than Q_MAX stacks of one item) | probe_junk now: every case 0.000 s (hoard_add 1e9 -> 25600 = 400 stacks).  New checks: every stone at 1e300 with no gems left (cut to nothing at once, junk keys dropped); ruby 1e7 / 1e300 cut to the stock; hoard_add 1e9 -> 400 stacks.  Mutations R11 (hoard_add unbounded), R12 (the loop back) red |
+| 5 | MINOR: a person's gem banked as a product | YES - klass({k: gem_ruby, owner: w3, from: strip}) == "product" on 604632a | `product()`: a stone with an `owner` or a `from` is not the hive's product -> klass "bait", kept by identity (2.8 lists gems with the valuables the hoard keeps as bait; O-4); an untagged stone stays the hive's product (frames, cocoons, store() of a v1 kind's delivery) | the router check now: the raid's ruby (owner t9) stays as bait beside the ring, stock_items(bait) 2; new check "a stone taken from a person ... bait; an untagged one is the hive's own product" - FAILs on 604632a.  Mutation R6 red.  Deviation 7 amended |
+| 6 | MINOR: 200 capsules + 200 fx in one beat | YES - P-G: 3000 plates waiting, pneuma 1.0 -> 200 crates and 200 hollow_capsule fx at once | `_post`: one goods capsule in a deck's tube at a time - the next leaves its station when the last is up (TRIP_S), never before the goods were seen waiting (`gwait`) or before the beat began; up to CAPSULE_CRATES 4 crates a capsule (0.004 pneuma a crate, as before); one fx a capsule, only while it still rides (`dur` = the rest of its ride); closed form over long beats (a capsule a ride; at most 200 crates a beat's catch-up).  State `post`/`gwait` saved and made sane | P-G now: 1 capsule (4 crates), 1 fx.  New checks: "3000 plates wait at deck 2's gullet: one goods capsule ... the next only when it is up 8 s later"; "out of sight a 90 s beat sends a capsule a ride (11 capsules)"; "a game day's catch-up ... at most 200 crates (50 capsules)" - FAIL on 604632a.  Mutations R7, R8, M19 red |
+| 7 | MINOR: gen-2 step x3.6 the base | YES - probe_steptime: gen-2 0.604 ms (604632a) vs 0.166 ms (f66bdc4) | `_geom`: the sweeps, the box round them, the Vault Hall's middle and the vault cells worked out once a hive (static plan data; again only when the plan lists or the place change); `_gather`: the line items found in one pass over the item entities, a box test first, no sort (the v1 single 60 m sweep keeps ents.near) | probe_steptime now: gen-2 0.047 ms a step (x3.5 faster than the base, x13 than 604632a), v1 0.166-0.188 ms (base 0.168-0.174).  New check: sweeps worked out once in 40 ticks, 0 ents.near calls, the same 46 items the sweeps find.  Mutations R9, R10 red |
+
+### What changed in the builder's deviations (see the list below, marked "repair")
+
+2 kept (lumen cells in chest 1: v1's loom parts are cells, plates and silk) and made airtight by 1 and 2; 7 amended
+(CAPSULE_CRATES 4, one capsule in the tube; a person's stone is bait); 10 amended (the open chest is written when it
+offers more than the hive holds, its window sent again); 12 replaced (never under a reserve; the one-tick race counted).
+
+### Acceptance and the suites (hrun; logs in runs/wp15/logs/)
+
+| command | result |
+|---|---|
+| `hrun wp15 light 120 tests/test_hollow_logistics.py` (4390672) | rc 0, ALL OK, 109 checks, 0.4 s (< 3 s; log 034208_8738_test_hollow_logistics.log) |
+| `hrun wp15 heavy 1500 tests/test_hollow.py` (4390672) | rc 0, ALL OK in 128 s (105 checks; log 033650_5673) |
+| `hrun wp15 heavy 900 tests/test_hollow_creative.py` (4390672) | rc 0, all checks passed (85 checks, 35 s; log 033903_7136) |
+| light: test_hollow_economy, hivetwin --self-test, test_hollow_words, test_hollow_registry, test_hive_v1_pin, tools/hollow_economy.py --size small --doctrine labor --days 1 (4390672) | all rc 0 |
+| the would-be merge with factory 5468239: `git merge-tree` clean (tree cdb52c2); in that tree: test_hollow_logistics, test_hollow_economy, test_hollow_background, test_hollow_words, test_hollow_registry, test_hive_v1_pin, hivetwin --self-test | all rc 0 |
+| `hrun wp15 light 1800 runs/wp15/repair/mutate2.py <worktree> out/wp15/mut2` | 50 of 50 red (M1-M19, V1-V18, R1-R13) |
+| the new checks against 604632a's logistics.py (repair/sections.py in out/wp15/before_after/old) | 15 FAIL (capsules 3, router/bait 4, junk 1, post 1, stale 5, sweeps 1) |
+| verifier probes rerun (verify/*.py) | probe_d3_full / probe_d3: nothing from the reserve; probe_mirror: P-A, P-B, P-D right, P-G 1 capsule 1 fx, P-C the zero-tick race counted; probe_junk all 0.000 s; probe_reload unchanged (PASS); probe_steptime 0.047 ms |
+| `owncheck.py --base f66bdc4 --head fp/wp15` | CLEAN (2 files) |
+
+### Notes
+
+* The one race left: a take landing in the same tick as a draw that leaves the chest offering more than is there (the
+  manager's beat runs after the tick's logistics step; a take message can arrive before the next step).  Such a take is
+  debited only from what a non-care hand may take and the rest counted in `eco["stats"]["looted_short"]`: the reserve is
+  never touched, and the window is one tick (it was the whole time a chest stayed open, or 5 s for any other chest).
+  Closing it fully needs the draw side to know the offer (economy.py, WP-05's file).
+* The verifier's P-C probe models exactly that zero-tick race (no step between the draw and the take), so it still
+  prints "9 made from nothing"; the suite's ticked version shows nothing made from nothing.
+* Memory: the first run of mutate2 let R11 (hoard_add unbounded) grow to 13.6 GB before the kernel's OOM killer stopped
+  that one process (dmesg: python3 pid 3957, the mutation's own run); mutate2 now caps every mutation run at 2 GB
+  (RLIMIT_AS), a MemoryError counting as red.
+* test_hollow_aliens.py was not rerun (not in this package's acceptance; its known reds are WP-23's/pre-existing): with
+  finding 7 fixed a gen-2 hive's step is now cheaper than on the base, so the timing concern the verifier raised for the
+  wave gate is gone.
+* Hand-offs unchanged from the builder's list, plus: D1.6 throatway - a goods capsule now carries up to 4 crates
+  (`fly[i]["crates"]`); its `goods: take the capsule's crate` can split one crate off `goods`.
 
 Status: BUILT; light acceptance green on the final commit; the final heavy reruns are filled in below as they land.
 
@@ -33,8 +97,9 @@ hand-off geometry (watch_r, sweeps).  A factory hive with its ledger (`economy.i
 * **Gullets per deck**: deck 1's is in the Vault Hall (home at once); a gullet block swallows into its deck's gullet
   (`_gullet_deck` by the plan's gullets); every deck's gullet is swept too (items thrown onto deck 1's, far from any
   belt line, are swallowed - beyond the hand-off, which swept only the lines).
-* **Goods capsules by pneuma**: while pneuma >= 0.3 crates of CRATE_N 6 units leave decks 2 and 3 (at most 200 a beat),
-  0.004 pneuma each where a Lung is built (`economy.draw_line`; with no pneuma maker the line holds its founding value,
+* **Goods capsules by pneuma** (as repaired: one capsule in a deck's tube at a time, the next leaving when the last is
+  up, each with up to CAPSULE_CRATES 4 crates; one fx a capsule): while pneuma >= 0.3 crates of CRATE_N 6 units leave
+  decks 2 and 3 (a long beat's catch-up at most 200 crates), 0.004 pneuma each where a Lung is built (`economy.draw_line`; with no pneuma maker the line holds its founding value,
   economy.py's rule, and the goods post rides on it without wearing it down), riding TRIP_S 8 / 14 clock s
   (`eco["logi"]["fly"]`, saved), unloaded at the Vault Hall on arrival (`arrive`: counts to their stocks, things to
   theirs or the hoard); fx `hollow_capsule` (cargo "goods") from the deck's Spine station to the Fold's within 128 m.
@@ -55,7 +120,11 @@ hand-off geometry (watch_r, sweeps).  A factory hive with its ledger (`economy.i
   are written with `chest_rows` (`VAULT_LAYOUT`: 0 gems by the mix + geodes flagged `geode: 1`; 1 plates, silk, lumen
   cells above the care reserve; 2 serum, ichor, haem, bloom; 3 salt, resin, designs, clotsilk; 4.. the hoard oldest
   first).  Reserves: lumen above `care_reserve` (audit D3), salt/haem/gel/water above `reserve_of`, nothing while a care
-  debt stands.  The chest the player has open is never written.  A vault broken open spilled what it showed: taken.
+  debt stands.  (Repair:) no chest ever offers what the hive no longer holds - when a stock a chest shows falls, the
+  hoard changes or the open chest was changed, the mirror runs at once and a chest offering more than its share is
+  written over, the open one too (its window sent again through interact's container message); otherwise the open
+  chest is not written.  A take is debited only above the reserve (looted_short counts a take racing a draw within a
+  tick).  A vault broken open spilled what it showed: taken.
   Old contents with no record (a chest filled before its ledger) become the hive's goods (no alarm).
 * **The hoard** (`hive["vault_q"]`): `store()` in a v2 hive feeds it (2.8: "v1 store() becomes hoard_add" - strips,
   hauls, a v1 kind's delivery); `hoard_add(hive, items, why, owner=None, frm=None)` keeps identity (owner, from), merges
@@ -131,6 +200,9 @@ as before.
    "stocks shown as integration 3.6's items" (`lumen_cell` is one) and "the lumen loot gate shared with the economy's
    care reserve (D3)": only the cells above `care_reserve` are shown, so the Vault Hall's lumen loot is gated as
    `take_loot`'s is.  Geodes are shown as gem items flagged `geode: 1` (3.6: "gem_* (geodes large)"; no geode item).
+   (Repair: kept - v1's loom parts are cells, plates and silk - and made airtight: a take is debited only above the
+   reserve and a stale offer is taken back at once, so the cells shown never reach care's reserve; see the repair
+   round.)
 3. **The belts stand under torque 0.3** (speed 0): the speed formula's 0.4 is a running belt's; ECONOMY 2.2 and E6 say
    "< 0.3: belts stop (Drones carry trays)".
 4. **The logistics beat is driven by `Logistics.step`** (a beat every clock second while watched, every 10 out of sight;
@@ -144,25 +216,29 @@ as before.
 6. **The goods post draws pneuma only where a built device makes it**: economy.py holds a line nobody makes at its
    founding value (kinds come online wave by wave), but an event draw still takes from it - without this every
    factory's pneuma would run down to a drought before the Choir Lung (D1) exists.
-7. **Values the design leaves open**: CRATE_N 6 units a crate (at most 200 crates a beat); TRIP_S 8 / 14 clock s
+7. **Values the design leaves open**: CRATE_N 6 units a crate; (repair) CAPSULE_CRATES 4 crates a goods capsule, one
+   capsule in a deck's tube at a time (a long beat's catch-up at most 200 crates); TRIP_S 8 / 14 clock s
    (inside the Throatway's 5-20); HAUL_GH 2 / 3 gh a Drone's round trip; the router counts items (5 bread = 5 of its
    budget); the classes: medicine = cat medical or a potion with a healing effect and no poison, bait = valuables, gems,
    jewelry, relics (never a hive item), money = items tagged money (a purse's `coins`); the router also banks the
-   hive's own products it finds in the hoard (2.8's list has food, tools, medicine, coins, bait).
+   hive's own products it finds in the hoard (2.8's list has food, tools, medicine, coins, bait).  (Repair:) a stone
+   that carries an `owner` or a `from` was taken from a person: a valuable kept by its identity as bait (2.8 lists gems
+   with the bait), never banked as the hive's product; an untagged stone is the hive's.
 8. **The goods capsule's fx is sent by logistics** (the Throatway is not live until D1.6).
 9. **The mirror reads every chest before writing any** (2.8's per-chest order is write-if-unchanged, then reconcile):
    per chest the same, but a take or a gift in one chest is reflected by the others in the same pass.  It also runs at
    once while the player is near when hoard items leave by another hand (the 5-second pass stays the regular one), so
    a chest does not go on showing what is gone.
-10. **The chest the player has open is never written** (it is still reconciled): the browser shows an open container
-    from its last `container` message; writing under it would put other goods behind the slots the player sees.
+10. **The chest the player has open is not written** (it is still reconciled - at once, a take booked before the hive
+    can draw on goods the player holds) **unless it offers more than the hive holds** (repair): then it is written over
+    and the player's window is sent again through interact's own container message, so it never offers what is gone.
 11. **A vault broken open**: what it last showed is booked as taken (`break_block` spills a container's inv; the design
     is silent, conservation is not).
-12. **Reconcile debits what was really taken**: above the reserve first; only when the stock moved since the write, the
-    rest of what is there with no debt (`economy.draw(care=True)` capped at the stock - care=True only lets the draw
-    reach under the reserve).  Hoard things the router moved on since the write are debited from where they went.  What
-    cannot be undone: a consumer's draw between a write and a take larger than what is left (at most 5 s of
-    consumption; the open chest only while it stays open).
+12. **Reconcile debits only what a non-care hand may take** (repair; the builder's care=True fallback reached under the
+    reserve - audit D3): above the reserve, nothing in a care debt.  Hoard things the router moved on since the write
+    are debited from where they went.  What cannot be undone: a take racing a draw within one tick (the draw lands
+    after the tick's logistics step, the take before the next): counted in `eco["stats"]["looted_short"]`, never taken
+    from a reserve.
 13. **Player-put food goes straight into `S["food"]`** (2.8: "food into the gut's queue"); hauled food goes through the
     router.
 14. **New API beyond 2.8's list**: `collect`, `gullet_put`, `haul`, `arrive`, `pipeline`, `belt_speed`, `made_here`,

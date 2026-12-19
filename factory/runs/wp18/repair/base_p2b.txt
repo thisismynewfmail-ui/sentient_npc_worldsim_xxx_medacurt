@@ -1,0 +1,1 @@
+wp18 p2b_halo_real rc=0 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp18/logs/031420_26831_p2b_halo_real.log

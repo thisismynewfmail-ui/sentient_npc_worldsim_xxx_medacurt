@@ -1,5 +1,8 @@
 # WP-13 + WP-20 doc delta (for the I-C/I-D closer; plan 4.6)
 
+(Amended by the repair round of Dec 19: the looks' clearing and first-touch rules, the two suites' rows; the
+pre-repair text is kept at runs/wp13/repair/doc_delta.before_repair.md.)
+
 Target files: `docs/hollow.md`, `docs/testing.md`. Anchors are headings of those files at factory 76526d4.
 
 ## WP-13 (registry sites)
@@ -39,7 +42,8 @@ short, the looms in a labour hive or on a roll); `_rested` looks in `kindspec.st
 "`cage_blame` (situation: who shut her in): inside a hive's reach + 16 m (a v1 hive 60 m) the hive is blamed, never the
 player."
 
-### docs/testing.md - the `test_hollow_registry.py` row (replace its description's tail)
+### docs/testing.md - the `test_hollow_registry.py` row (replace its description's tail; the repair adds "gallery._rested
+itself at the show marks against its v1 form")
 
 Add: "R-1 (the anchor blocks are the rows'), R-2 exact (every registered kind equals its row; dev_basic repeats no row
 value; `from_spec` follows a row), R-10 (`devices.CROWNED`, the stock kinds of `Devices.capacity`,
@@ -60,8 +64,12 @@ hives (seeded, on the stand-in H): the live `cantor._stock`/`_staff`, `manager.f
 the published keys - the row's `st` and the generic `on`, `fault`, `broken`, `gr`, `clue` - with `fault: 1`/`broken: 1`
 from the record; a kind's private process lives in `dev["proc"]` (an older record's private st key is read in both places
 and moved on the first write, never shown). `lk` is each place's look (CLIENT 4.1's `a:SKIN:HAIR:HL:TOP:SL:BOT:BK:SHOE:H:B:SEED`,
-from clothing and hair colours, height and build only), written at every put, put_record and transfer, cleared at every
-release, cached in the index mirror (`sm["hl"]`) so a put out of the world loads no record. `g` is the static geometry set
+from clothing and hair colours, height and build only; null for a free place), written at every put, put_record and
+transfer, cached in the index mirror (`sm["hl"]`) so a put out of the world loads no record, and cleared on every way out
+of a place - the framework's releases, the manager's heal at a load, the background cursor (all through
+`Devices._leftovers`, never another woman's), and a bare `occ` write (state() clears it). A woman whose place was filled
+without a look (an old save's hold, a restore, the manager's activation) gets her live look at her first touch in the
+world (a stale one is replaced); out of the world, the manager's taking and prefill write `sm["hl"]` (WP-30/WP-14). `g` is the static geometry set
 at `Devices.make`: `sc` every slot's body frame minus the anchor cell's floor centre, `ax` the model's origin (the spec's
 hub, gut, spire or wheel centre, else the centroid of `sc` for a kind of many places), `var`, and CLIENT I-3's fields
 (censer `h`, carillon `c`, lung `land`/`R`, heart `win`, spark `sp`, palate `seg`/`chute`, lavage `len`).
@@ -91,5 +99,5 @@ faded (tests/test_hollow_saves.py on `tests/data/save_v1/`, a save made at M0)."
 
 ### docs/testing.md - add rows after `test_hollow_registry.py`
 
-| `python tests/test_hollow_framework2.py [seed]` | ~1 s | framework v2 with no world: the looks' grammar on crafted appearances and nothing but colours, hair, height and build; looks written at put, put_record and transfer, cleared at every release, cached in sm["hl"], published as lk (state(); on every tile with TILE_V2); tile.g.sc within 1 mm of body_at minus the anchor for every slot of a generator-v2 hive at four turns, spec v2 moved as the anchor is, ax and CLIENT I-3's fields; pw per deck (deck 0 reads deck 1), st published with fault/broken, 16 places at most; the kind's temperature band; Devices.at on a console and an hpart socket; hold.k a slot; the records and the runtime state; stepped == dev_cradle.shown; an older save's session end; cage_blame's reach + 16 m |
-| `python tests/test_hollow_saves.py` | ~12 s | an old save (tests/data/save_v1/, made at M0 = 2ace123 by a scratch script: a v1 hive with held women and a scar) loads with today's code: the v1 hive restores as v1, held women keep their places, nobody is rotated by the load (session ends set on first touch, never 0), the scar reads faded, records migrate on their first write |
+| `python tests/test_hollow_framework2.py [seed]` | ~1 s | framework v2 with no world: the looks' grammar on crafted appearances and nothing but colours, hair, height and build; looks written at put, put_record and transfer, cleared on every way out (releases, put_record's move, work(), the manager's _heal, the background cursor when present, a bare occ write) and never another woman's, cached in sm["hl"], written at a held woman's first touch (missing or stale) and at a re-occupation, published as lk for an occupied place (state(); on every tile with TILE_V2); a stand-in kind's bodies on its slot cells; tile.g.sc within 1 mm of body_at minus the anchor for every slot of a generator-v2 hive at four turns, spec v2 moved as the anchor is, ax and CLIENT I-3's fields; pw per deck (deck 0 reads deck 1), st published with fault/broken, 16 places at most; the kind's temperature band; Devices.at on a console and an hpart socket; hold.k a slot; the records and the runtime state; stepped == dev_cradle.shown; an older save's session end; update_held's flags and a faint's anim from the row's posture in the hive's generator (through _update_held); the vital floor's let-out by the hive's generator (a v2 berth takes no air); cage_blame's reach + 16 m |
+| `python tests/test_hollow_saves.py` | ~12 s | an old save (tests/data/save_v1/, made at M0 = 2ace123 by a scratch script: a v1 hive with held women and a scar) loads with today's code: the v1 hive restores as v1, held women keep their places, nobody is rotated by the load (session ends set on first touch, never 0), the scar reads faded, records migrate on their first write (every held woman in the world gets her look at her first touch; no free place shows one; an old record's st is shown whole; a planted private key is hidden and moved) |

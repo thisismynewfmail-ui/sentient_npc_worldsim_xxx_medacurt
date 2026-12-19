@@ -145,7 +145,8 @@ test's cradle kept from the Cantor's moves, and `set_hour(s, 11.0)` before secti
   gate spot (`gate_spot`: the gate's outside drawn out from the hive's centre until clear of inside + MINOR_PAD + 1.5, on
   the land where loaded, cached). `Follow.step` uses it as her target (she walks there and waits); the party catch-up
   brings a held follower to the gate spot only from beyond 48 m; `teleport_near` puts a minor at the gate spot instead
-  of inside a hive (covers the Follow action's own catch-up, journeys and fast travel's companions).
+  of inside a hive (covers the Follow action's own catch-up and the party's; NOT fast travel's companions, which
+  sim/travel.py sets down directly - corrected in the repair round, section 6: `npcs._minors_out` and the handoff patch).
 
 ## 3. Deviations from the plan, with reasons
 
@@ -214,3 +215,130 @@ See the table in section 1 (four mutations, each red: C1(c), PD-1, C1(a), the Ma
 * The test_hollow_town_watch follower checks allow her own fright: near the walls a young follower may hide or shelter
   (the generic brain) - what is checked is that her following never aims inside the hive's pad (follow_hold) and that she
   is never inside the hive itself (its compound or a hall).
+
+## 6. Repair round (Dec 19): the verifier's five findings
+
+Repair commits on `fp/wp14` (each signed, both attribution lines): `7b7d116` (findings 1, 2, 4: C1), `8226e14` (finding 5:
+G-19), `dc27a8c` (a load-dependent flake of this package's own band check, found by the acceptance runs). Finding 3 is not
+WP-14's to fix as the files stand (sim/travel.py is in no package's list): a ready patch is handed to the coordinator.
+Every finding was confirmed first: code read at `1669d5b`, the verifier's probe logs at the same commit, and the new
+checks run on the pre-repair code (tree `out/wp14/repair/before` = `git archive 1669d5b` + the new tests).
+
+### 6.1 Findings, what was done, and the proof
+
+1. **C1(c) fast travel (boundary) - confirmed, fixed.** `sim/travel.py` `_place_companions` sets `n.pos` straight onto
+   `_spots_near(p.pos)` (`teleport_near` only when the spots run out); at a hive the player arrives before the gate, so a
+   follower of 15 lands in the gate's recess (pad 0). Fix inside WP-14's files: `npcs._minors_out` runs every tick after
+   the 1 Hz block and before anyone acts (before the Hollow's step and `_send_entities`): a party member under 18 who
+   stands in a hive itself, or was set down (moved more than `YOUNG_JUMP` = 2 m since the last tick, or her first tick
+   here) within its pad, is put at its gate spot (`HollowManager.minor_out`). A first version snapped back anyone in the
+   pad while the player stood in one; the run `034700_11768` showed it trapping her at the gate (her way home ran along
+   the wall: 5 snaps in 200 ticks), so a follower walking through the pad's edge on her own way is left alone (no walk of
+   a minor's aims into it - finding 2). The root (travel's own placement) is in `handoff_travel.patch` (finding 3 below);
+   with the backstop alone, travel's write of her position stands for the rest of the arrival tick only, in which no
+   world system runs (the travel tick returns early) and nothing is sent. Report section 2's sentence and doc_delta item 3
+   are corrected. Proof: `sec_minor_travel` (test_hollow_town_watch): fast travel with followers of 15 and 17 and one of
+   30 - pre-repair tree RED (`035233_16074`: 10.0 / 9.2 m from the gate spot, the 15-year-old at [991.5, 55.0, 304.5]
+   inside the hive with 'sleep'), repaired GREEN (`034941_13169`, `035529_17373`: at the gate spot from the first tick,
+   never seen by the Hollow's step or the browsers in the hive or its pad, never in the hive for 200 ticks, never a goal
+   in it or its pad; the one of 30 beside the player); mutation M1 (`_minors_out` off, tree mutA) RED (`035529_17347`).
+2. **C1(a) noises (boundary) - confirmed, fixed.** `ai/brain.py` offers Investigate to guards by profession and to the
+   curious with no age test, and `Action.go` had no minors' rule (only `LegWalk.go_route` had `route.minor_refused`).
+   `Action.go` (WP-14's ai/actions.py) now asks the context (`NPCManager.minor_refused` -> `HollowManager.minor_refused`:
+   under 18 and the goal inside a living hive + MINOR_PAD, a cheap distance test first) and refuses the walk; a long
+   trip's waypoint is refused the same way; one already inside may still walk out. Covers Investigate, Wander, Hide,
+   Flee, Follow, Pursue - every generic walk. Proof: `sec_minor_noise`: calls for help from the courtyard, the gate
+   broken; a curious girl of 15 and a guard of 17 at the gate spot - pre-repair RED (`035233_16074`: Investigate starts
+   for both, inside on 363 and 242 of 500 ticks), repaired GREEN (offered Investigate 23 and 24 times, never inside, no
+   goal in the hive or its pad; the grown one inside on 394 ticks: the rule bars no one grown); M2 (`_minor_barred` off,
+   tree mutB) RED (`035620_18138`).
+3. **audit 2 #10's server part (minor) - confirmed not done; blocked on the files (plan defect).** `sim/travel.py`
+   `set_marker` overwrites the browser's `y` with the land's height. The file is in no package's list (WP-14's and
+   WP-25's Files lines omit it), so it is not edited here (plan 0.1 rule 2). Ready for the coordinator:
+   `runs/wp14/handoff_travel.patch` (applies cleanly to `fp/wp14` and to the factory tip `4ea8086`, where travel.py is
+   identical): `set_marker` keeps a finite `y` the browser sends for a place in a living v2 hive below its surface
+   (`hive_at` + `deck_of >= 1`), else the land's height; `_wild_target` ends a journey to such a marker on the land; and
+   `_place_companions` sends a companion under 18 whose spot is in a hive or its pad through `teleport_near` (the gate
+   spot), the out-of-world party members too - the root of finding 1. Checked in a patched tree by
+   `out/wp14/repair/probe/probe_travel_patch.py`: ALL OK (6.3). Whoever takes travel.py: apply the patch, add the probe's
+   checks to a suite of the file's owner (or test_fast_travel), and the docs line for the marker's deck.
+4. **Three guards without a test (minor) - confirmed, tests added.** (a) `teleport_near`'s redirect: asked for a
+   courtyard cell, one of 15 lands at the gate spot (0.0 m, clear of the pad), a grown one where asked - M3 (tree mutC)
+   RED (13.0 m from the gate spot, in the pad); (b) `_tell`'s own pull-back: with `_search_pos` giving the hive's gate for
+   two calls, the kin of 15's intent is drawn back toward her town (clear), a grown kin's stays - M4 (tree mutA) RED;
+   (c) the Follow action under the hold: from just before the gate its walk aims at the gate spot (0.0 m) - M5 (tree
+   mutC) RED (goal None: it went after the player and the walk was refused); and calm (fear held down) the brain's Follow
+   ran on 293 of 300 ticks, never a goal in the hive or its pad, never in it nor within its pad.
+5. **Growth's block path races (minor) - confirmed, fixed.** (a) `place_blocks` -> `_stamp_first`: a loaded chunk still
+   waiting for a published list (in the Stamper's queue, untouched, the hive's structure not in it) is stamped before the
+   tracked write; (b) `_on_chunk` returns at once for a chunk no longer loaded, and an entry leaves `hive["edits"]` only
+   once written or held (`_write_block`: 1 / 0 / -1); a write outside the world's height is skipped. Proof (test_hollow_
+   plan_msg sec_place): the gone-chunk hook keeps the write and the next load makes it; place_blocks into a loaded,
+   queued, unstamped chunk stamps it first (the hive's block in place: 455 where the land had 2) - pre-repair RED
+   (`035512_17113`: 0 kept, block 0; the hive's block missing: 2), repaired GREEN (`034344_9856`, `035911_19738`), M6+M7
+   (tree mutD) RED (`035754_18879`).
+
+Also fixed (found by the acceptance runs): test_hollow_plan_msg's band check read the founding's seeded captives out of
+the world, and on a loaded machine (three suites in parallel) all 21 of them had come into the world first - "(0)" in
+three of four runs, the pre-repair tree included. Two go back out first when fewer than two are out (`dc27a8c`;
+`035911_19738`: "2 of 21; 2 sent back out of the world first").
+
+### 6.2 Deviations and limits
+
+* sim/travel.py not edited (finding 3; finding 1's root): the patch waits for the coordinator's routing.
+* A young follower walking along a hive's outer wall on her own way (home, away) is not barred from the 8 blocks round
+  it: only goals and waypoints are (as C1(b)'s plain-search rule); `sec_minor_travel` counts those ticks (149 of 200 for
+  the girl walking home along the wall in `034941_13169`). A path cost round the pad for minors is possible later if the
+  coordinator wants the margin kept on passing walks too.
+* The fast-travel and noise checks hold the scenario steady where the generic brain would wander off it (follow
+  commitment after the road; fear held down for the curious girl, as the verifier's probe set it).
+
+### 6.3 Runs (hrun wp14; logs in runs/wp14/logs; chains `out/wp14/repair/chain_repair1..3.sh`)
+
+**Fails before, passes after** (the new checks; pre-repair tree `out/wp14/repair/before` = `git archive 1669d5b` + the
+final tests):
+
+| suite | pre-repair tree | repaired branch |
+|---|---|---|
+| test_hollow_town_watch | FAIL 4 (`035233_16074`): the two fast-travel checks (10.0 / 9.2 m from the gate spot; the 15-year-old inside the hive at [991.5, 55.0, 304.5]), the noise rule (Investigate starts for 15 and 17), the noise run (inside on 363 and 242 ticks) | ALL OK (`034941_13169`, `035529_17373`, ~50 s) |
+| test_hollow_plan_msg | FAIL 3 (`035512_17113`): the gone-chunk write lost (0 kept), the waiting chunk never stamped (block 2), and the band flake (below) | ALL OK (`034344_9856`; final `035911_19738`, 17 s) |
+
+**Mutations** (scratch trees `out/wp14/repair/mutA..mutD` = HEAD with the guard commented out; never the worktree):
+
+| tree | guard(s) off | result |
+|---|---|---|
+| mutA | M1 `npcs._minors_out` (finding 1) + M4 `_tell`'s `minor_spot` (finding 4b) | RED x3 (`035529_17347`): both fast-travel checks; the `_tell` check (the place at the gate kept: clear False) |
+| mutB | M2 `Action._minor_barred` (finding 2) | RED x2 (`035620_18138`): Investigate starts for 15 and 17; the girl inside on 407 ticks |
+| mutC | M3 `teleport_near`'s redirect (4a) + M5 the Follow action's hold (4c) | RED x4 (`035703_18636`): teleport_near 13.0 m from the gate spot, in the pad; the Follow walk's goal None (it went after the player); with both off she was teleported into the courtyard (calm phase, catch-up) |
+| mutD | M6 `_stamp_first` + M7 `_on_chunk` keeping unwritten entries (finding 5) | RED x2 (`035754_18879`): the gone chunk's write lost; the waiting chunk unstamped |
+
+**Acceptance (plan WP-14) on the repaired branch** - all through hrun from the worktree:
+
+| command | result |
+|---|---|
+| `hrun wp14 heavy 1800 tests/test_hollow_plan_msg.py` | ALL OK, 17 s (`035911_19738`; "2 of 21; 2 sent back out of the world first") |
+| `hrun wp14 heavy 1800 tests/test_hollow_town_watch.py` | ALL OK, 50 s (`035529_17373`; also `034941_13169`) |
+| `hrun wp14 light 300 tests/test_hollow_route.py` | ok, 8 s (`035235_16138`) |
+| `hrun wp14 heavy 1800 tests/test_hive_gen2.py` | all v2 blueprint checks passed, 30 plans, 56 s of test (`035725_18752`) |
+| `hrun wp14 heavy 2400 tests/test_hollow.py` | ALL OK (`040351_21965`) |
+| `hrun wp14 heavy 1800 tests/test_hollow_creative.py` | ok (`040923_23722`) |
+| `hrun wp14 light 300 tests/test_hive_v1_pin.py` | ok (`035233_16095`) |
+
+**Touched suites** (npcs.py's party loop and every walk's context, ai/actions.py's `Action.go` for every walker):
+smoke_server (`035516_17257`), test_fast_travel (`035625_18376`), test_collar (`040050_20697`), test_explorers
+(`040116_20944`), test_captivity (`040144_21474`), test_town_safety (`040215_21629`), test_npc_life (`040409_22263`),
+test_npc_awareness (`040516_22432`), test_hollow_holds (`040540_22522`), test_hollow_ufo (`040630_22931`),
+test_hollow_safety (`040714_23081`), test_hollow_work_devices (`040833_23459`), test_hollow_body_devices
+(`040855_23567`) - all rc 0; light: words, lines, registry, economy, safety --unit, work_devices --unit,
+captive_mind --no-world, panel_math, site2 - all rc 0. Known reds, not this package's (as on the factory tip):
+test_hollow_captive_mind's 30 s mode check (`040810_23364`, WP-24: one captive in a cocoon kept 'endure');
+test_hollow_aliens 777 section 2 x3 (`040921_23691`, the Keeper's order - WP-02 finding A / WP-23, the verifier's base
+run `031022_24854` red in the same sections; section 10 passed this time).
+
+**The handoff patch** checked in a patched tree (`out/wp14/repair/travelcheck` = HEAD + `handoff_travel.patch`):
+`probe_travel_patch.py` ALL OK (`040017_20293`): right after the journey, before any tick, the follower of 15 at the
+gate spot (0.0 m, not in the hive or its pad); a marker on deck 2 of the v2 hive keeps y 29 (the land 54); far from a
+hive, above the land or without a height -> the land's height; a journey to the deck marker aims at the land (54).
+
+**Mechanical**: owncheck CLEAN (12 files, base 76526d4); every commit 76526d4..HEAD signed (gpgsig) with both attribution
+lines; no `.pyc`; worktree clean; `git merge-tree` with the factory tip `29d15fa` clean.

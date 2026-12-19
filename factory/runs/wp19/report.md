@@ -253,30 +253,148 @@ hub's people calls and the composed hold are listed in doc_delta.md section 2.
   140-200 cm; looks from adult appearances), neutral poses (G9), no pose that reads as sexual; tether.js's memory
   filaments rest on the hair (nothing pierces her).
 
-## Repair round 1 (after the verifier's FAIL, verdict.md) - IN PROGRESS
+## Repair round 1 (after the verifier's FAIL, verdict.md) - DONE
 
-Repairer on `fp/wp19` (from e1b3bea). Every finding is confirmed first against the branch with the verifier's own probes
-(`runs/wp19/verify/`, run through `hrun wp19 light`), then fixed at the root with a check that fails before and passes after.
+Two repairers on `fp/wp19`, one after the other: the first (Dec 18) confirmed findings 1-5 with the verifier's probes,
+fixed 1, 2 and 10 (`3977148`) and was part-way through 3-5 when the owner paused the build (its edits saved as the WIP
+`ffa9019`); the second (Dec 19, resumed) reviewed both commits, kept them (they were right), finished 3-5, fixed 6-12
+and ran the acceptance. Every finding was confirmed before it was fixed, and every fix has a check that is red on the
+code as it was before it (a scratch copy of the worktree with the old code put back: `out/wp19/repair/mutate_r.py` with
+`muts_step1.py` .. `muts_step9.py`, run through `hrun wp19 light`; 23 mutations, 22 caught, the one partial regression noted under 7).
 
-Confirmation (05:47-05:55, at e1b3bea):
+### Findings, what was done, and the proof
 
-| # | finding | confirmed? | evidence (this branch) |
-|---|---|---|---|
-| 1 | garment rule only on boxes 3-5 | CONFIRMED | p1_garment.mjs: skin e2b896 in trousers e0b694 -> hips a1837c (144 from skin) but thighs/shins e0b694 (6); skin-toned long dress -> arms and legs 5 from skin; skin-toned long sleeves -> chest 4a3033 but arms 8f5c3e (6) |
-| 2 | echo stand-ins with the open-mouthed face | CONFIRMED | p4_echo_face.mjs: seed 1003 in `silence` and 1007 in `speak` wear face layer 3 (textures.js bioFace k 3: wide eyes, a filled ellipse at the mouth) |
-| 3 | sling/beam holds vanish past 32 m | CONFIRMED (code) | hooks.py 307/311: neither hold has `at`; entities.js sets `_crowd` for any hold (crowdRadius falls back to 28); standins `_addOne` indexes only holds with `at` |
-| 4 | broken registered pose keeps finite writes | CONFIRMED | p5_throw.mjs: spineX -1.2, chestX -0.4 (sum -1.6; G9 limit -0.75), headX 1.18, headY 1.0 after a throw; the same after a NaN |
-| 5 | dynamo tile-less seats mirrored | CONFIRMED | p2_rows.json (hive_gen blueprints through Devices.make): slot s at (s - 1) m along DIRS[(f + 3) & 3], y a - 3; V1_STANDINS follows body_at's no-walk branch (+-0.9 along DIRS[(f + 1) & 3]) |
+| # | kind | finding (verdict.md) | confirmed? | fixed in | proof (red before -> green after) |
+|---|---|---|---|---|---|
+| 1 | boundary | the garment rule moved only boxes 3-5: a skin-toned garment's sleeves, thighs and shins kept the raw colour (briefs or a leotard over bare limbs) | CONFIRMED (p1_garment.mjs) | `3977148` (first repairer; reviewed: right) | section C: every garment box is the garment's drawn colour, >= 96 from skin (31,816 parts over 2,000 looks) + the verifier's three outfits in the GPU buffers; red at e1b3bea; the crowd sheet re-rendered and read (below) |
+| 2 | boundary | a quarter of the Echo's stand-ins wore the open-mouthed face (seed % 4), even in silence; faces ignored the mode | CONFIRMED (p4_echo_face.mjs) | `3977148` (reviewed: right) | section F: faceOf over every kind x 32 modes x lids, the echo never face 3, closed eyes under lids 0.42; the buffers through all 32 modes; a live echo captive drawn by the crowd; re-rendered and read |
+| 3 | bug | a woman slung behind an alien or in a harrow-ship's beam vanished past 32 m (her model hidden for a crowd that cannot draw holds without a device) | CONFIRMED (code: hooks.py holds without `at`; entities.js hid any far hold) | WIP `ffa9019` (hub.crowdDraws; the crowd draws a live woman in the slot her snapshot names even before the tile lists her) + `f55d0d9` (completed: not at a device the manager v2 hides either - far tier, hidden deck, cutaway; a hide() hands her back to her model in the same frame) | section E: sling and beam near / 40 m / near, a lagging tile (muts_step1 F3a, F3b); section M: a hidden then shown far device, one figure every frame through both hand-overs (muts_step2 F3c, F3d) |
+| 4 | bug | a registered pose that broke kept the finite values it wrote first (a forward bend past G9, a turned head) | CONFIRMED (p5_throw.mjs: spineX + chestX -1.6) | WIP `ffa9019` (reviewed: right - every joint back to neutral, the carriage and face reset, the mode head at the plain factor, the pose's turn off while broken: `poseBroken`) | test_hollow_people: poses that bend, turn the head and set the carriage, then throw / NaN a joint / NaN the carriage, drawn exactly as a pose that broke before writing anything, inside G9, no turn (muts_step1 F4, F4b) |
+| 5 | bug | the v1 dynamo's tile-less stand-in seats mirrored slots 0 and 2 (body_at's no-walk branch; every generated dynamo has walker cells) | CONFIRMED (p2_rows.json); also checked on the v2 generator (factory's hive2/deck3.py: the same walk3 cells) | WIP `ffa9019` (slot s at (s - 1) m along DIRS[(f + 3) & 3], 3 m under the axle) + `5468432` (the test) | section K against Devices.make on hive_gen blueprints in every size and rotation (36 seats, all on walker cells; muts_step1 F5) |
+| 6 | minor | a carried kind's stand-ins never rode their device (no slotFrame) | CONFIRMED (code) | `b6e4d04` | section G: a carried synthetic kind's stand-ins at their moving slot frames every pose step, 0.00000 m (muts_step3: 2.3 m off without) |
+| 7 | minor (decision) | the crowd alone over CLIENT 0.4's 256 B/frame | CONFIRMED and ROOT-CAUSED - no decision needed | `db34ae7` | not polymorphism: a floor of any 6 kinds measured 0, of 7+ ~390-460 B/frame - each kind's case then falls under V8's minimum inlining frequency (15 %), and two helpers called with computed numbers in those cases (the loom's jerkOf, the wheel's fin(hold.sp) in holdSpeedTo) box them. Written out: the floor 434 -> 2 B/frame in a clean process (both drivers); section I now bounds the whole floor at 96 B/frame (16 and 66 measured in the suite after its other sections) instead of 4 B a figure; the old code red at 304 / 322 (muts_step9). The fin-only partial regression stays under the bound in the suite (measured on its own with the floor probe: +120 B/frame) |
+| 8 | minor | test gaps: hysteresis only from far; v1 crown sockets unpinned; G9's lyingOk and no `curl`; faces and limb colours | CONFIRMED (the verifier's mutations m5, m10, m13, m14 missed; reading of sweep()) | `5468432` (hysteresis from near), `c4db084` (loom and dynamo sockets pinned to the base code's points), `4b3a03f` (G9 lying hold by hold; the registry's curl; also the missed m15: moods of one period offset by seed), `3977148` (faces, limbs) | muts_step1 F8, muts_step4 (3 socket mutations), muts_step6 (2 harness mutations), muts_step7 (m15: 56 of 60 together without the offset) |
+| 9 | minor | feed tubes and crown cables drawn to a hidden, stale model while the crowd draws her | CONFIRMED (code) | `c4db084` (hidden while e._crowd, as out of range) | test_hollow_ufo_client: ropes hidden while the crowd draws her, back with her model (muts_step4 F9) |
+| 10 | minor | a live crowd figure at a loom or dynamo always crowned | CONFIRMED (code) | `3977148` (reviewed: right) + `4e133b3` (its test, missing until now) | section K: a live loom woman at 40 m crowned with her snapshot's crown, bare-headed after (muts_step8) |
+| 11 | minor | hollow_capsule routed only 'launch'; integration 3.5's 'dock' never produced | CONFIRMED (code) | `6042c6b` | section H: launch, a reroute (from: null) launching nothing and moving the arrival, dock dur s on (4..25 s clamp), junk dur docks nobody (muts_step5: 3 mutations) |
+| 12 | minor | a crowd captive's speech bubble flickered between her crowd radius + 4 and 28 m | CONFIRMED (code: _step returned null 7 frames in 8) | `6042c6b` | section N: a speaking berth captive at 26 m, 48 of 48 frames with her bubble (6 of 48 before) |
 
-Fixed so far:
+### Commits of the repair (all signed, attribution lines on each)
 
-* **1 + 2 (and 10)** - commit `3977148`. standins.js `boxColours` works out the drawn garment colours once and uses
-  them on every box CLIENT 4.2 draws in TOP or BOT (sleeves by SL incl. the part above the split, thighs, shins by BK);
-  `faceOf(kind, mode, lids)` picks the head's face layer from her state (closed eyes under lids 0.42, afraid only in
-  panic/terror/claustro/break, uneasy in the hard modes), never the afraid face for the echo or a registered pose with
-  `shut` (poses.js registry doc); `Crowd.setFace` rewrites the face alone on a mode change. A live crowd figure is
-  crowned only by her own snapshot's crown (finding 10). Proof: the new checks FAIL on e1b3bea's standins.js (log
-  `out/wp19/repair/failbefore_f1f2.log`: 3 garment-limb checks fail - closest garment part 0 from skin - and the
-  faces section cannot run) and PASS after (`hrun wp19 light tests/test_hollow_standins.py` rc 0: 31,816 garment parts
-  over 2,000 looks, closest 96; echo faces in 32 modes x 8 seeds never 3). The verifier's probes after: p4 echo faces
-  all 0 in silence/speak; p1 limbs 118-368 from skin.
+| sha | what |
+|---|---|
+| `3977148` | (first repairer) garments drawn whole, faces from her state (findings 1, 2), live crown (10) |
+| `ffa9019` | (first repairer's WIP, saved at the pause) crowdDraws, the lagging-tile slots, the broken-pose reset, the dynamo seats |
+| `5468432` | the tests that prove the WIP: findings 3, 4, 5 and the hysteresis from near |
+| `f55d0d9` | finding 3 completed: not at a device the manager hides; the same-frame hand-back |
+| `b6e4d04` | finding 6: carried stand-ins ride their slot frames |
+| `c4db084` | findings 9 and 8: ropes hidden with the hidden model; v1 crown sockets pinned |
+| `6042c6b` | findings 11 and 12: the dock kick; the crowd captive's labels every frame |
+| `4b3a03f` | finding 8: G9 lying per hold and the registry's curl; moods offset by seed |
+| `4e133b3` | finding 10's test |
+| `db34ae7` | finding 7: no number boxed in a rarely taken pose branch; heap bounds at the CLIENT budget |
+| `5f7052f` | the hub's dispose lets go of pending capsule arrivals; its header names crowdDraws |
+| `a452386` | test_hollow_people's docstring names the added checks |
+
+### Acceptance and related suites (through hrun; logs in `runs/wp19/logs/`) - at `db34ae7`, and the light ones again at the final head `5f7052f` (its only change: the hub's dispose clears pending arrivals; standins 031602, ufo_client 031604, devices 031606, motion_client/placement/client_state/biomech/words 0317xx, people --no-browser 031722: all rc 0)
+
+| command | rc | result |
+|---|---|---|
+| `hrun wp19 light 600 tests/test_hollow_standins.py` | 0 | 69 ok, 0 failed (030921): every check above, the heap at 16 B/frame standalone and 66 B/frame through the hook (bound 96) |
+| `hrun wp19 browser 1500 tests/test_hollow_people.py` | 0 | 122 ok, 0 failures, the Chromium compiles included (031308); G9 over the registry 715,680 targets none outside, the echo's own G9, the crowd agreement (worst within 2 cm), holdGroup back to exact zeros, lying per hold and curl, the broken poses |
+| `hrun wp19 light 400 tests/test_hollow_people.py --no-browser` | 0 | 120 ok (030944) |
+| `hrun wp19 light 600 tests/test_hollow_ufo_client.py` | 0 | 51 ok (030923): crown cables incl. the pinned v1 sockets, ropes hidden for the crowd |
+| `hrun wp19 light 600 tests/test_hollow_devices.py` | 0 | 57 ok (030924) |
+| `hrun wp19 light 600 tests/test_motion_client.py`, `test_placement.py`, `test_client_state.py` | 0 | 27, 53, 15 ok (they load entities.js flat: it still imports nothing from hollow/) |
+| `hrun wp19 light 600 tests/test_hollow_biomech.py` | 0 | 33 ok (loads person.js -> poses.js) |
+| `hrun wp19 light 600 tests/test_hollow_words.py` | 0 | 19 ok |
+| the verifier's probes again (`runs/wp19/verify/`, hrun light) | 0 | p2_dynamo_seats: 0 of 24 off (was 16); p5_throw: nothing of the bend kept (spineX 0, chestX 0, headX 0.28 = the mode's); p6_sling: sling and beam models visible far, not crowd; (p1 garments, p4 echo faces: the first repairer's reruns, limbs 118-368 from skin, echo faces 0) |
+| `owncheck.py --base 8214747 --head fp/wp19 --allow runs/wp19/allow.txt` | 0 | CLEAN (9 files) |
+| `git merge-tree --write-tree factory fp/wp19` | 0 | clean against the factory tip 5468239 |
+
+### The v1 holds unchanged by the repair
+
+`out/wp19/repair/same/cmp.mjs` (hrun light) poses every built-in hold kind x the 32 modes and one unknown x struggle 0,
+0.5, 1 x sag 0, 1 x 5 moments x no kick, jolt, start with poses.js as the builder left it (e1b3bea) and as it is now:
+1,247,400 values compared, 0 differ; the wheel's pace the same for every `sp` (junk, negative, real, past 3). So the
+holds sheets the builder and the verifier read stand for this head too (only the registry's broken-pose branch and
+the inlined arithmetic changed); the full people suite in Chromium is green at it.
+
+### Pictures read (re-verification of findings 1 and 2)
+
+`out/wp19/repair/sheet/crowd_sheet.mjs` (hrun wp19 browser, rc 0, no page errors) draws crowd figures through the real
+look -> colours -> face path (`F.faceNow()` for each hold, `Crowd.setLook(..., face)`):
+* `out/wp19/repair/sheet/crowd_a.png` - the verifier's five figures: (1) skin e2b896 in trousers e0b694 of her own tone:
+  the trousers drawn in one muted mauve-grey from the hips to the ankles - trousers, not bare legs; (2) a long dress and
+  long sleeves of her own skin tone: the whole garment, sleeves and legs included, one darker shade apart from her face;
+  (3) dark skin, short purple sleeves (the upper arm purple above the split, bare forearms), trousers close to her skin
+  drawn lighter - trousers; eyes closed in `endure` (lids 0.15); (4, 5) the Echo's stand-ins seated, in silence: the face
+  at rest, the mouth a closed line. Faces worked out: frame/endure 2, echo/silence 0.
+* `out/wp19/repair/sheet/crowd_b.png` - faces by mode: the Echo in panic, terror and struggle wears the uneasy face (a
+  closed, wavering mouth), speaking the face at rest - never the open mouth; a frame woman in panic the afraid face, dozing
+  eyes closed, watching at rest. Every figure clothed (torso, waist, hips in garment colours; bare only what the table
+  leaves bare: forearms under short sleeves, shins under a knee-length skirt), poses neutral (standing, seated).
+
+And the people gallery at the final code (`tools/hollow_people_gallery.mjs --only holds,cradle --zoom 0.8`, hrun wp19
+browser, rc 0, console clean; `out/wp19/repair/gallery/hollow_holds.png`, read in four parts `holds_part1-4.png`, and
+`hollow_cradle.png`): the berth lying supine in the pod, the frame upright with the wrists a little out (endure,
+struggle, sag), the cocoon's crossed arms, the loom seated with the forearms forward and crowned (work, resist), the
+memory chair reclined, the cradle curled on her side, the organ standing with the head back, the wheel walking in place
+and crowned, the Maw standing, the echo seated in her robe with her hands in her lap, the beam and the sling floating -
+every woman clothed, every pose neutral, nothing that reads as sexual, no gore; a junk mode harmless. As the builder's
+and the verifier's sheets (the poses' numbers are unchanged, above).
+
+### Residue for other packages (added by the repair)
+
+* **WP-18 (devices.js)**: `KIND.dynamo.seats` = `[[-0.9, -3, 0, 0], [0, -3, 0, 0], [0.9, -3, 0, 0]]` mirrors slots 0 and 2 and
+  spaces them 0.9 m; the server (v1 hive_gen and the v2 deck3 alike) seats the walkers on the blueprint's walker cells,
+  slot s at local x = 1 - s: `[[1, -3, 0, 0], [0, -3, 0, 0], [-1, -3, 0, 0]]` (checked: with devices.js's facing turn,
+  that is exactly standins.js's tile-less seat, which section K proves against Devices.make). Once WP-18 merges, its seats
+  win over the v1 table until WP-20's `g.sc` arrives, so this needs fixing there.
+* **WP-18 (devices.js), managed mode**: the crowd now draws a live woman only at a device the manager has not hidden
+  (`Standins.drawsAt`); `_updateDev` hides a device past its far tier, on a hidden deck or under the cutaway, and her
+  model then draws her. The builder's note stands: call `standins.device` (f.dt 0) for broken or growing devices too, so
+  a woman who arrives at one far off is drawn by the crowd rather than by her model at that distance.
+* **Pose modules (WP-31 and the D-wave)**: a pose is posed for a few of a frame's figures - too few for V8 to inline the
+  helpers it calls; a computed number passed to a helper (or returned by one) is boxed. Pass helpers constants or write
+  the arithmetic out (poses.js's registry comment says so). test_hollow_standins' heap bound will show it.
+
+### Deviations of the repair
+
+1. The heap bound (finding 7) is the whole floor's 96 B/frame (median; 160 mean), not CLIENT 0.4's 256 for the whole
+   device frame: the crowd measures 2 B/frame in a clean process, 16 / 66 in the suite after its other sections (some
+   property loads stay generic there; stable over 7 runs); the bound leaves the rest of the 256 to the manager. It is a
+   steady state, as CLIENT 0.4 means it ("once warm"): in a clean process the floor allocates 325 B/frame after 300
+   frames, 96 after 1,200 and 2 from 2,400 on, while V8 tiers the pose code up; run before the suite's other sections,
+   section I's own 2,400-frame warm-up does not get there (1,074 B/frame) - so the section keeps its place.
+2. Finding 3 went one step past the verifier's fix (a device record): under the manager v2's hook the crowd draws nobody
+   at a device the manager hides, so crowdDraws also asks `Standins.drawsAt(key)`; the same-frame hand-back in hide()
+   writes her entity's `_crowd`/`_shown` and shows her model (standins.js reads those flags already).
+4. No other file was touched; owncheck CLEAN (9 files); the branch merges cleanly into the factory tip (5468239).
+
+### Resumed round (Dec 19) - progress log
+
+* 02:35 - reviewed 3977148 and ffa9019; at ffa9019 test_hollow_standins has 1 failure (section K still compares the
+  dynamo against body_at's no-walk branch: the WIP's seat change is right, the test is next).
+* 02:44 - `5468432`: the tests that prove the WIP's fixes of findings 3, 4, 5 and the hysteresis coming from near (8);
+  each red with the old code put back on a scratch copy (`out/wp19/repair/mutate_r.py` + `muts_step1.py`: 6 caught, 0
+  missed), green now.
+* 02:46 - `f55d0d9`: finding 3 completed - the crowd takes a far captive only where it draws (not at a device the manager
+  v2 hides: far tier, hidden deck, cutaway); a hide() hands her back to her model the same frame. Section M proves it
+  (`muts_step2.py`: 2 caught).
+* 02:50 - `b6e4d04`: finding 6 - a carried kind's stand-ins ride its slot frames (section G; `muts_step3.py`: caught).
+* 02:51 - `c4db084`: finding 9 - ropes hidden while the crowd draws her; finding 8 - the v1 loom/dynamo crown sockets
+  pinned (test_hollow_ufo_client; `muts_step4.py`: 4 caught).
+* 02:53 - `6042c6b`: finding 11 - the capsule's 'dock' kick at the trip's end (reroute moves it, 4..25 s clamp); finding
+  12 - a crowd captive's labels placed every frame (sections H and N; `muts_step5.py`: 4 caught). Light suites green:
+  standins, people --no-browser, ufo_client, devices, motion_client, placement, client_state.
+* 02:55 - `4b3a03f`: finding 8 - G9 lying per hold and the registry's curl (people); moods offset by seed (standins); `muts_step6.py` 2 caught, `muts_step7.py` 1 caught.
+* 02:55 - `4e133b3`: finding 10 proved (a live crowd figure's crown is her own; `muts_step8.py` caught).
+* 03:09 - `db34ae7`: finding 7 FIXED at the root (helper calls boxing doubles in rarely taken cases: the loom's jerkOf, the wheel's fin(sp)); floor 434 -> 2 B/frame in a clean process; section I bounds 96 B/frame both drivers (16 / 66 measured in the suite); `muts_step9.py`: the old code caught (304/322).
+* 03:13 - acceptance at the head: standins (light), people (browser, full: Chromium compiles), ufo_client, devices,
+  motion_client, placement, client_state, biomech, words - all rc 0; the verifier's probes p2, p5, p6 pass; the crowd
+  sheet (`out/wp19/repair/sheet/crowd_a.png`, `crowd_b.png`) rendered under the browser lock and read.
+* 03:16 - `5f7052f`: the hub's dispose clears pending capsule arrivals; owncheck CLEAN; merge-tree against factory
+  5468239 clean; the v1 poses bit-identical to the builder's (1,247,400 values).
+* 03:23 - the people gallery's holds and cradle sheets rendered at the final code (hrun browser, rc 0, console clean)
+  and read: all clothed and neutral. Report and repair_report.json final.

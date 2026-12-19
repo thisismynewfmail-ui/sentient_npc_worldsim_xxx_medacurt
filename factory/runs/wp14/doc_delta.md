@@ -75,7 +75,10 @@ these bullets:
   the writes at once as tracked edits with the cause `("npc", by)` (a Wright of the hive for an unseen chore); a chunk
   not loaded but saved (never stamped again) gets them queued in `hive["edits"]` (at most 256), made by the manager's
   chunk hook when it loads - after the stamp's safety net, before the devices push their tiles; a chunk never saved
-  needs nothing.
+  needs nothing. A loaded chunk still waiting for its stamp (the Stamper's queue: a hive founded beside the player, one
+  restored from the worker) is stamped before the write (a tracked write marks a chunk touched, and the stamp passes a
+  touched chunk by); a queued write leaves the queue only once it is made or the world holds it (a chunk dropped again
+  before its hook ran keeps its writes for the next load).
 * **The consoles map** (integration N-4, G-15): `hive["consoles"]` lists, for every device in the record, its console
   sockets (`plan["consoles"]`) as `"x,y,z"` world cells -> the device's id; made at founding, filled for an older v2
   save at load, extended by `grow_device`. Every console in today's plans belongs to a new kind (Lung, Heart, Throatway,
@@ -109,8 +112,15 @@ Anchor: the bullet `* **Never a minor inside** (audit C1(b)): ...`. **Old**:
   stop short of a hive (C1(c), `route.follow_hold`): with the one she follows inside it (8 blocks round it), she stops
   where she stands when that is just outside (within 48 m of the gate spot), else she waits at the gate spot
   (`route.gate_spot`: before the gate, clear of the hive and 8 blocks round it); the party's catch-up brings her only
-  there and only from far off, and `npcs.teleport_near` never puts anyone under 18 inside a hive (fast travel's
-  companions, the Follow action's own catch-up); she follows again once the player comes out.
+  there and only from far off, and `npcs.teleport_near` never puts anyone under 18 inside a hive (the Follow action's
+  own catch-up, the party's); she follows again once the player comes out. However she got there - fast travel sets
+  its companions down beside the player, before a hive's very gate (`sim/travel.py`); a hive founded round her; an old
+  save - a follower under 18 standing in a hive, or set down (not walked) within 8 blocks of it, is put at its gate
+  spot at once, every tick before anyone acts or anything is sent (`npcs._minors_out`, `HollowManager.minor_out`). And
+  no walk of anyone under 18 aims into a hive or 8 blocks round it, whatever the action - every walk of the generic
+  brain asks (`ai/actions.py` `Action.go`, `HollowManager.minor_refused`: a curious girl after a call for help from a
+  hive's courtyard, a young guard running to a scream, a wander, a flight; one already inside may walk out); a way
+  past along the walls, outside them, is not barred.
 ```
 
 ### 4. The Maw's band at her release (WP-08's residue in manager.py)
@@ -136,7 +146,7 @@ save's Maw set fades within three game days of her release, and no scar is ever 
 ### 5. New row after the row of `test_hollow_route.py`
 
 ```
-| `python tests/test_hollow_plan_msg.py [seed] [--keep]` | ~25 s | generator v2's completion on the server (WP-14; layout.md 13.3 and 20.6, integration P-1/3.3, N-4, N-17, G-14, G-15, G-19, PD-1): a founded v2 hive's plan message - every field in world coordinates (decks, wells, portals with the decks they join, halls with their names, runs, stations whose `s` reaches each dock, tanks, buds), its size printed; sent on join and within 220 m, once; never for a v1 hive; every one of the 33 new kinds in the founded hive; the consoles map; `grow_device` into free growth slots of v1 kinds - record, blocks, tile - in a loaded chunk, a saved chunk not loaded (queued, made by `_on_chunk`) and a chunk never saved (its stamp: equal to a plan rebuilt with `grown`), refused for a v1 hive, an unknown slot, a wrong kind, a kind with no device, a slot grown already; `place_blocks` to a loaded chunk (tracked, the Wright's cause) and to an unloaded one; `bud` on 0.05 steps; a queued growth in the buds; the levels message after the plan; the tools API (the key, 403 without it, through the HTTP server; `hollow_admin hive_found {size, doctrine}`, a socket that never joined refused); the Maw's band (the seeded captives and the intake banded, never marked; `escaped` takes the band off, writes no scar, an older glyph fades within three game days); no error in the game loop |
+| `python tests/test_hollow_plan_msg.py [seed] [--keep]` | ~25 s | generator v2's completion on the server (WP-14; layout.md 13.3 and 20.6, integration P-1/3.3, N-4, N-17, G-14, G-15, G-19, PD-1): a founded v2 hive's plan message - every field in world coordinates (decks, wells, portals with the decks they join, halls with their names, runs, stations whose `s` reaches each dock, tanks, buds), its size printed; sent on join and within 220 m, once; never for a v1 hive; every one of the 33 new kinds in the founded hive; the consoles map; `grow_device` into free growth slots of v1 kinds - record, blocks, tile - in a loaded chunk, a saved chunk not loaded (queued, made by `_on_chunk`) and a chunk never saved (its stamp: equal to a plan rebuilt with `grown`), refused for a v1 hive, an unknown slot, a wrong kind, a kind with no device, a slot grown already; `place_blocks` to a loaded chunk (tracked, the Wright's cause) and to an unloaded one, a queued write kept when its chunk is gone again before its hook runs, a loaded chunk still waiting for its stamp stamped before the write; `bud` on 0.05 steps; a queued growth in the buds; the levels message after the plan; the tools API (the key, 403 without it, through the HTTP server; `hollow_admin hive_found {size, doctrine}`, a socket that never joined refused); the Maw's band (the seeded captives and the intake banded, never marked; `escaped` takes the band off, writes no scar, an older glyph fades within three game days); no error in the game loop |
 ```
 
 ### 6. Row `test_hollow_route.py`: **old** fragment
@@ -172,7 +182,7 @@ high alert at night - the curfew, women making for home, a guard on the town's e
 (one line in the file: `... none by day; the town watch saved and loaded as it was; ...`) **new** fragment
 
 ```
-high alert at night - the curfew, women making for home, a guard on the town's edge, none by day; adults only, everywhere a hive touches (audit C1): a guard of 17.9 who sees a held woman takes no rescue intent (18.0 does), a minor's old rescue intent dropped and her rescue never started, a minor never sent at one of them (a grown guard goes for it), a pursuit of 17.9 ending at the hive's pad, a kin of 15 searching only clear of every hive's extent and reach + 24 m (her intent, every goal, every step), a follower of 15 waiting at the gate of the hive the player walks into (never inside; a catch-up only to the gate) and following again once the player is out; the town watch saved
+high alert at night - the curfew, women making for home, a guard on the town's edge, none by day; adults only, everywhere a hive touches (audit C1): a guard of 17.9 who sees a held woman takes no rescue intent (18.0 does), a minor's old rescue intent dropped and her rescue never started, a minor never sent at one of them (a grown guard goes for it), a pursuit of 17.9 ending at the hive's pad, a kin of 15 searching only clear of every hive's extent and reach + 24 m (her intent - `_tell`'s own pull-back too -, every goal, every step), `npcs.teleport_near` never setting one of 15 down in a hive, a follower of 15 waiting at the gate of the hive the player walks into (never inside, never a walk aimed into it or its pad, the Follow action aiming at her hold, calm or afraid; a catch-up only to the gate) and following again once the player is out; fast travel to a hive with followers of 15 and 17 - at its gate spot from the first tick, never seen inside by the Hollow's step or the browsers, never in the hive for 200 ticks (one of 30 beside the player); calls for help from a hive's courtyard with its gate broken - a curious girl of 15 and a guard of 17 offered Investigate, never inside (the rule bars no one grown); the town watch saved
 ```
 
-and its time `~25 s` -> `~45 s`.
+and its time `~25 s` -> `~55 s`.

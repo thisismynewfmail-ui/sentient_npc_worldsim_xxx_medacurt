@@ -1,4 +1,4 @@
-# WP-15 doc delta (plan 4.6) - for the phase closer; nothing here is applied by the builder
+# WP-15 doc delta (plan 4.6) - for the phase closer; nothing here is applied by the builder (updated by the repair round, Dec 19)
 
 Branch `fp/wp15`.  Two shared docs: `docs/hollow.md` (three edits) and `docs/testing.md` (one row).  WP-05's delta adds
 rows after the `logistics.py` row and a subsection "The factory's ledger (economy.py, beat2.py)"; these edits are meant
@@ -26,7 +26,8 @@ Add one sentence at the end of that paragraph:
 
 ```
 A v2 hive's goods capsules send `hollow_capsule {id: "goods:<hive>:<n>", from, to, dur, cargo: "goods", nid: null}`
-(from deck 2's or deck 3's Spine station to the Fold's; 8 or 14 s) to a browser within 128 m.
+(from deck 2's or deck 3's Spine station to the Fold's; `dur` the rest of its 8 or 14 s ride; one capsule in a deck's tube
+at a time) to a browser within 128 m.
 ```
 
 ### 1c. A new subsection (anchor: under `## Server internals`, after `### The factory's ledger (economy.py, beat2.py) - v2
@@ -52,8 +53,9 @@ for real, and nothing is credited before it arrives:
   themselves out of sight after 2 game hours (a loom's 3).
 * **Belts** run at (0.4 + 1.0 x torque) x (0.9 + 0.1 x rhythm) blocks a second and stand under torque 0.3.
 * **Gullets**, one a deck.  Deck 1's is in the Vault Hall: what reaches it is home.  Decks 2 and 3 send their goods up
-  the Spine in goods capsules while pneuma >= 0.3 (0.004 pneuma a crate of 6 units once a Lung is built - before that
-  pneuma holds its founding value -, at most 200 crates a beat, 8 or 14 clock s a ride).  Under 0.3
+  the Spine in goods capsules while pneuma >= 0.3: one capsule in a deck's tube at a time, the next leaving when the
+  last is up (8 or 14 clock s a ride), each with up to 4 crates of 6 units, 0.004 pneuma a crate once a Lung is built
+  (before that pneuma holds its founding value).  Under 0.3
   the crates wait and the Drones carry them by the stairs, a crate a trip (`haul` at the gullet, `arrive` at the Vault
   Hall); out of sight a Drone's round trip takes 2 game hours from deck 2, 3 from deck 3.  A frame's gem lands on the
   belt beside it when the player watches; out of sight the belt carries it to the gullet (or it waits on a standing
@@ -63,17 +65,21 @@ for real, and nothing is credited before it arrives:
   chests still as last written are written with their share of `VAULT_LAYOUT`: chest 0 the gems (by the mix the frames
   made) and geodes (large stones, `geode: 1`), 1 the plates, silk and the lumen cells above the care reserve, 2 the
   vials and flasks, 3 salt, resin, slates and bobbins, 4.. the hoard oldest first.  A stock with a reserve shows only
-  what lies above it and nothing while a care debt stands (lumen: the care reserve, audit D3).  The chest the player
-  has open is never written.  A chest that changed was looted or given to: what is missing is debited from the stock it
-  showed (or from the hoard by identity), counted in `eco["stats"]["looted"]`, tagged to the player (the attribution
-  tags), and the hive finds it - `alarm.raise_alarm(H, hive, "loot", 0.03, by=player, pos=chest)`, at most once in 30
+  what lies above it and nothing while a care debt stands (lumen: the care reserve, audit D3).  No chest ever offers
+  what the hive no longer holds: when a stock a chest shows falls (or goes into a care debt), when the hoard changes or
+  when the chest the player holds open was changed, the mirror runs at once, and a chest offering more of something
+  than its share is written over - the open one too, its window sent again (otherwise the open chest is not written).
+  A chest that changed was looted or given to: what is missing is debited from the stock it showed - only above its
+  reserve, which is care's alone (a take racing a draw within a tick is counted in `eco["stats"]["looted_short"]`) -
+  or from the hoard by identity, counted in `eco["stats"]["looted"]`, tagged to the player (the attribution tags), and
+  the hive finds it - `alarm.raise_alarm(H, hive, "loot", 0.03, by=player, pos=chest)`, at most once in 30
   real s, nothing in creative mode; what the player put in becomes the hive's (food into the gut's queue, its products
   into their stocks, the rest into the hoard).  A vault broken open spilled what it showed: that is taken too.  Far from
   the Vault Hall nothing is read or written (one last reading as the player leaves).
 * **The hoard's router** (`hoard_route`): food to `S["food"]`, tools to `S["tools"]`, medicine (bandages, splints,
-  potions that heal) to `S["medicine"]`, coins to the purse, the hive's own products (plates, silk, cells, stones) to
-  their stocks; valuables stay as
-  the Masks' lure bait (`take(hive, "bait", 1, why, out)`), everything else stays, sorted.  Each routed thing is
+  potions that heal and do not poison) to `S["medicine"]`, coins to the purse, the hive's own products (plates, silk,
+  cells, stones) to their stocks; valuables - a stone taken from a person (it carries an owner or a "from") among them -
+  stay as the Masks' lure bait (`take(hive, "bait", 1, why, out)`), everything else stays, sorted.  Each routed thing is
   remembered by identity (`eco["stats"]["routed"]`, the last 64).  A working Lexicon Well routes 10 a game hour; without
   one the Drones sort 3 a game hour out of sight.
 * **The vault-read API**: `stock_items(hive, key)`, `take(hive, key, n, why, out=None)` (stocks above their reserve and
@@ -92,5 +98,5 @@ delta, after the row for `tests/test_hollow_route.py`)
 New row:
 
 ```
-| `python tests/test_hollow_logistics.py` | ~1 s | logistics v2 on stand-ins (economy_minds.md 2.8, 11 E8): a v1 hive's store, flush, drop_on_line, belts at 1.1 b/s and gullet unchanged, a gen-2 hive without its ledger on WP-02's geometry; trays up to TRAY_MAX (the spill counted, fluids by vein), the belts carrying whole units within the beat, standing under torque 0.3 (TRAY_H out of sight, a loom's 3 gh), collect; belt speed (0.4 + torque) x (0.9 + 0.1 rhythm); a gullet a deck, deck 1's home at once; goods capsules by pneuma (0.004 a crate of 6 once a Lung is built, home after the ride, the Drones' stairs out of sight only, haul and arrive, the capsule's fx, at most 200 crates a beat); a frame's gem's whole journey to the Vault Hall's chest at the line shaft's speed; the Vault Hall mirror (written only as last written, a taken stack debited, counted, tagged and raised once in 30 real s - none in creative mode -, gifts, the care reserve's gate, a care debt, the open chest, a broken vault, old contents migrating, stale chests refreshed at once); store into the hoard and the hoard (identity, FIFO, 400) with its router; the vault-read API; the pipeline; the sweep-up; junk saves |
+| `python tests/test_hollow_logistics.py` | ~1 s | logistics v2 on stand-ins (economy_minds.md 2.8, 11 E8): a v1 hive's store, flush, drop_on_line, belts at 1.1 b/s and gullet unchanged, a gen-2 hive without its ledger on WP-02's geometry; trays up to TRAY_MAX (the spill counted, fluids by vein), the belts carrying whole units within the beat, standing under torque 0.3 (TRAY_H out of sight, a loom's 3 gh), collect; belt speed (0.4 + torque) x (0.9 + 0.1 rhythm); a gullet a deck, deck 1's home at once; goods capsules by pneuma (one in a deck's tube at a time, up to 4 crates of 6, 0.004 a crate once a Lung is built, home after the ride, the Drones' stairs out of sight only, haul and arrive, one fx a capsule, a long beat's catch-up at most 200 crates); a frame's gem's whole journey to the Vault Hall's chest at the line shaft's speed; the Vault Hall mirror (written only as last written, a taken stack debited, counted, tagged and raised once in 30 real s - none in creative mode -, gifts, the care reserve's gate, a care debt, the open chest, a broken vault, old contents migrating, stale chests refreshed at once); no chest offering what is gone (the D3 race - a take never under the care reserve -, the open chest written over with its window sent again, a fallen stock written at the next tick, a gift shown once, a take and a shut chest within a tick); store into the hoard and the hoard (identity, FIFO, 400) with its router (a person's stone is bait); the vault-read API; the pipeline; the sweep-up; the one-pass gather of a gen-2 hive's line items; junk saves |
 ```
