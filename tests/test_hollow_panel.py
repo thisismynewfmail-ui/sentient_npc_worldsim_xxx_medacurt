@@ -1,6 +1,7 @@
 """The device panel v2's engine on stand-ins (plan WP-11; CONTROLS 7.1's engine checks; integration 3.4; audit F1(1),
 F3, F4, D3, 2 #4): sentient/hollow/panel.py, panel_text.py and alarm.py driven through their messages on a stand-in
-hive with real people (life/npc.py) and the real Devices, before devices.py routes the panel to them (WP-21).
+hive with real people (life/npc.py) and the real Devices - and, since WP-21 routes the panel through devices.py, that
+integration (the door, the session clock, the RX rule, the alarm door) and a live large hive (--world).
 
 The stand-in kinds: CONTROLS 2.15's Haem Orrery (its table as the design writes it, a stand-in procedure: the draw, the
 bowl, the lines, the session clock and an honest exposure), a synthetic laboratory kind with every widget type, every
@@ -43,9 +44,27 @@ the legacy adapter.
   * the legacy adapter: every v1 kind gets a v2 panel from its hooks, offers only what actions() offers, its verbs
     work through the engine with wave 0's guard kept;
   * phrases and taps (her next tick's event, the cooldown, the hourly cap, out of the world), the klines loader,
-    the live diffs and the panel's life (open, focus, refresh on a new sig, close).
+    the live diffs and the panel's life (open, focus, refresh on a new sig, close);
+  * the panel wired into devices.py (WP-21): the seven messages through the manager's door and Devices.on_message,
+    Devices.step / push / send_panel / open_panel reaching the engine, wave 0's verb_refusal keeping its first three
+    steps on the v2 offers; register (a table compiled, a bad one refused, a v1 verb named for harm made the hive's,
+    every kind's own bg held to the session clock); I-RX through every way out (give_back then on_free; death gives
+    nothing back; a rogue give_back put back; out of the world with her record); the session clock (end_t set by put
+    and put_record, mirrored; lower_end only lowers; no verb raises it; the ease and the "done" ask at it, every 30 s;
+    the bound half a game hour past it, her order kept; out of the world the bg only up to it; the row's session_s);
+    the NPC menu's free_panel and free_person's refusal; the alarm door (0.35, a mass release's 0.10, creative
+    nothing); the player's own presets through player.json.
 
-    python tests/test_hollow_panel.py --unit     (the sections above; --world is WP-21's)
+    --world (adds a live world, ~5 min): a large v2 hive founded in a real world (this suite's stand-in kinds out of
+    the registry meanwhile: the hive as the game grows it); every device's panel opened through the session's door
+    and kept open for 30 real s of the world's ticks (in groups the player can reach at once, its tabs and places
+    cycled): none closed under the player, every spec <= 16 KB, the live diffs arriving; one release end to end per
+    holding kind through the real door - a release sequence's steps in order where the kind has one, the frame halted
+    and the v1 Dynamo's drum jammed first (audit F6) - out, alive, let go, her body no worse; manager.debug()'s counters;
+    nothing undone by the monitor; no error in the game loop.
+
+    python tests/test_hollow_panel.py --unit     (the stand-in sections; < 10 s)
+    python tests/test_hollow_panel.py --world    (the stand-in sections, then the live hive; `world` alone: just it)
     python tests/test_hollow_panel.py --sig      (prints the stand-in kinds' signatures: the cross-process check)
 """
 import collections
@@ -242,6 +261,7 @@ def fake_h():
         pen_capacity = getattr(HollowManager, "pen_capacity", None)
         pen_for = getattr(HollowManager, "pen_for", None)
         first_station = getattr(HollowManager, "first_station", None)
+        PANEL_MESSAGES = getattr(HollowManager, "PANEL_MESSAGES", ())
 
         def __init__(self):
             self.s = S()
@@ -267,9 +287,9 @@ def fake_h():
         def deposit(self, hive, items, money=0.0, why="haul"):
             self.logi.store(hive, items)
 
-        def on_freed(self, hive, nid, by, dev=None):
+        def on_freed(self, hive, nid, by, dev=None, level=0.35):
             self.freed.append((nid, by))
-            AL.raise_alarm(self, hive, "freed", 0.35, by, nid=nid)
+            AL.raise_alarm(self, hive, "freed", level, by, nid=nid)
 
         def town(self, tid):
             return None
@@ -3133,24 +3153,909 @@ def sec_reload():
     check(dc2.get("broken"), "reload: an overload's fuse burning at the save ends after the load")
 
 
+# ====================================================================== WP-21: the panel wired into devices.py
+def _mgr(name):
+    """A HollowManager method run on the stand-in manager (the method's own code on the stand-in's state)."""
+    from sentient.hollow.manager import HollowManager
+    f = getattr(HollowManager, name)
+    return lambda H, *a, **kw: f(H, *a, **kw)
+
+
+class _RxLog:
+    calls = []
+
+
+def _rx_kinds():
+    """Two stand-in kinds for the RX rule and the session clock: a drawer that keeps some of her blood in its bowl while
+    she is in it and gives it back by its give_back (a session of two game hours: its session_s hook), and a rogue
+    whose give_back takes blood instead (the framework holds it to the marks)."""
+    class TkRx(DV.Kind):
+        kind = "tk_rx"
+        label = "Test Drawer"
+        noun = "the test drawer"
+        slots = 2
+        verbs = {"free": "release"}
+        eased = []
+
+        def st0(self, dev):
+            return {"bowl": [0.0] * int(dev.get("slots", 1) or 1)}
+
+        def session_s(self, H, hive, dev, slot, med):
+            return 2.0 * GH
+
+        def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+            ml = min(0.2 * dtc, max(0.0, n.body.blood - 0.85 * n.body.blood_max))
+            n.body.blood -= ml
+            dev["st"]["bowl"][slot] += ml
+            return []
+
+        def ease(self, H, hive, dev, slot, n, ah, dtc, now):
+            TkRx.eased.append((n.id, round(dtc, 2)))
+            return []
+
+        def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
+            sm.setdefault("med", {})
+            sm["med"]["rx_bg"] = round(sm["med"].get("rx_bg", 0.0) + dtc, 3)
+            return None
+
+        def give_back(self, H, hive, dev, slot, nid, n):
+            ml = dev["st"]["bowl"][slot]
+            dev["st"]["bowl"][slot] = 0.0
+            _RxLog.calls.append(("give_back", nid, round(ml, 3), n is not None))
+            if n is not None:
+                n.body.blood = min(n.body.blood_max, n.body.blood + ml)
+            return ml
+
+        def on_free(self, H, hive, dev, slot, nid, n, by, how):
+            _RxLog.calls.append(("on_free", nid, how))
+
+    class TkRxRogue(TkRx):
+        kind = "tk_rx_rogue"
+        noun = "the rogue drawer"
+
+        def give_back(self, H, hive, dev, slot, nid, n):
+            _RxLog.calls.append(("give_back", nid, 0.0, n is not None))
+            if n is not None:
+                n.body.blood -= 300.0                   # (a kind's bug: it takes instead of giving back)
+            return 0.0
+    return TkRx, TkRxRogue
+
+
+class _kinds_registered:
+    """Test kinds registered through devices.register for the length of a section, then taken out again."""
+
+    def __init__(self, *classes):
+        self.classes = classes
+
+    def __enter__(self):
+        for c in self.classes:
+            DV.register(c)
+        return self
+
+    def __exit__(self, *a):
+        for c in self.classes:
+            DV.KINDS.pop(c.kind, None)
+        return False
+
+
+@guarded
+def sec_door():
+    """The seven panel messages through the manager's door and Devices.on_message; Devices.step, push and send_panel
+    reach the engine; wave 0's verb_refusal keeps its first three steps, read from the v2 offers."""
+    from sentient.hollow.manager import HollowManager
+    want = ("hdev_open", "hdev_focus", "hdev_act", "hdev_cfg", "hdev_preset", "hdev_find", "hdev_close")
+    check(tuple(HollowManager.PANEL_MESSAGES) == want and set(want) <= set(P.PANEL_MESSAGES),
+          "the door: the manager passes the seven panel messages on to devices (%s)" % (HollowManager.PANEL_MESSAGES,))
+    r = Rig()
+    H, D = r.H, r.D
+    on = _mgr("on_message")
+    dev = r.dev["orrery"]
+    r.near(dev)
+    conn = Conn("door")
+
+    def via(**m):
+        n0 = len(H.s.sent)
+        on(H, conn, m)
+        return [x for c, x in H.s.sent[n0:] if c is conn]
+    got = via(t="hdev_open", pos=list(dev["a"]), focus=0, tab="held")
+    op = [x for x in got if x.get("t") == "hdev_open"]
+    off = D.offers.get(id(conn))
+    check(op and op[-1].get("pv") == P.PV and op[-1].get("sig") == P.struct(P.compiled("orrery"), 1, None).sig
+          and isinstance(off, P.Offer) and off.anchor == tuple(dev["a"]),
+          "hdev_open through the manager: the v2 spec (pv %d, the table's sig), its offers kept" % P.PV)
+    via(t="hdev_focus", pos=list(dev["a"]), slot=0, tab="machine")
+    off2 = D.offers.get(id(conn))
+    check(isinstance(off2, P.Offer) and off2.tab == "machine",
+          "hdev_focus through the manager: the view moved to the Machine tab (%s)" % getattr(off2, "tab", None))
+    got = via(t="hdev_act", pos=list(dev["a"]), a="pump_harder", slot=0, rid=11)
+    res = [x for x in got if x.get("t") == "hdev_result"]
+    check(res and res[-1].get("rid") == 11 and not res[-1].get("ok") and res[-1].get("code") == "refused",
+          "hdev_act through the manager: an undeclared verb answered refused (%s)" % (res[-1].get("code") if res else None))
+    via(t="hdev_cfg", pos=list(dev["a"]), cfg={"ring": "#203040"}, final=True)
+    check(dev["cfg"].get("ring") == "#203040", "hdev_cfg through the manager: the cosmetic set (%s)" % dev["cfg"])
+    got = via(t="hdev_preset", pos=list(dev["a"]), op="save", name="Door")
+    check(any(x.get("t") == "hdev_presets" for x in got)
+          and "Door" in ((getattr(H.s.player, "hdev_presets", None) or {}).get("orrery") or {}),
+          "hdev_preset through the manager: saved among the player's own presets")
+    dc = r.dev["tk_census"]
+    r.near(dc)
+    via(t="hdev_open", pos=list(dc["a"]), tab="find")
+    got = via(t="hdev_find", pos=list(dc["a"]), q="Ad", by="name", page=0, rid=12)
+    check(any(x.get("t") == "hdev_found" and x.get("rid") == 12 for x in got), "hdev_find through the manager: answered")
+    via(t="hdev_close", pos=list(dc["a"]))
+    check(id(conn) not in D.panels, "hdev_close through the manager: the panel closed")
+    # Devices.step paces the engine's live tick; push and send_panel reach it
+    r.near(dev)
+    via(t="hdev_open", pos=list(dev["a"]), focus=0, tab="held")
+    _place_st(dev, 0)["bowl_ml"] = 120.0
+    clear(H)
+    H.s.tick_n += 20
+    D.step(0.05)
+    check(msgs(H, conn, "hdev_live"), "Devices.step runs the panel's live tick: the changed bowl goes out (hdev_live)")
+    _place_st(dev, 0)["bowl_ml"] = 80.0
+    clear(H)
+    D.push(dev["id"])
+    check(msgs(H, conn, "hdev_live"), "Devices.push reaches the open panel at once (panel.on_push)")
+    clear(H)
+    D.send_panel(conn, dev["a"])
+    sp = last(H, conn, "hdev_open")
+    check(sp is not None and sp.get("pv") == P.PV, "Devices.send_panel sends the v2 panel again (panel.send_open)")
+    clear(H)
+    D.open_panel(conn, dev["a"], focus=0, tab="held")
+    check(last(H, conn, "hdev_open") is not None and D.panel_spec(r.hive, dev).get("pv") == P.PV,
+          "Devices.open_panel and panel_spec: the engine's spec (pv %d)" % P.PV)
+    # wave 0's verb_refusal: its first three steps on the v2 offers
+    k = DV.KINDS["orrery"]
+    c2 = Conn("vr")
+    why = [D.verb_refusal(c2, dev, k, "pump_harder", 0), D.verb_refusal(c2, dev, k, "clamp", 0)]
+    r.near(dev)
+    open_panel(H, c2, dev, focus=0, tab="machine")
+    why.append(D.verb_refusal(c2, dev, k, "clamp", 0))
+    open_panel(H, c2, dev, focus=0, tab="held")
+    why.append(D.verb_refusal(c2, dev, k, "clamp", 0))
+    check(why == ["not a declared player's verb", "no panel of this device open", "not offered", None],
+          "verb_refusal keeps wave 0's first three steps on the v2 offers: not declared, no panel, not offered (another "
+          "tab's) - then passed on to the engine (%s)" % why)
+
+
+@guarded
+def sec_register():
+    """devices.register (CONTROLS 6.1): a table compiled at registration, a bad one refused (the kind not registered); a
+    v1 kind's player's verb named for harm demoted to the hive's own; the kind's own bg held to the session clock."""
+    from sentient.hollow import panel as PP
+
+    class TkGood(DV.Kind):
+        kind = "tk_reg_good"
+        slots = 1
+
+        def do_hush(self, H, hive, dev, slot, arg, by, conn):
+            return None
+    TkGood.controls = PP.Controls(tabs={"held": [PP.Wd.note("n", "Note", src="st.x")]},
+                                  verbs=[PP.Verb("hush", "care", on="slot", label="Hush her")])
+
+    class TkBad(DV.Kind):
+        kind = "tk_reg_bad"
+        slots = 1
+    TkBad.controls = PP.Controls(tabs={"held": [PP.Wd.note("n", "Note", src="st.x")]},
+                                 verbs=[PP.Verb("drain_more", "care", on="slot", label="More")])
+
+    class TkV1(DV.Kind):
+        kind = "tk_reg_v1"
+        slots = 1
+        verbs = {"free": "release", "pump_harder": "care", "halt": "sabotage", "look": "info"}
+
+        def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
+            return None
+    try:
+        DV.register(TkGood)
+        kg = DV.KINDS.get("tk_reg_good")
+        check(kg is not None and P.compiled("tk_reg_good") is not None and kg.verbs.get("hush") == "care",
+              "register: a v2 table compiled at registration, the kind's verbs derived from it (%s)"
+              % (getattr(kg, "verbs", None),))
+        bad = None
+        try:
+            DV.register(TkBad)
+        except P.TableError as e:
+            bad = str(e)
+        check(bad and "drain_more" in bad and "tk_reg_bad" not in DV.KINDS,
+              "register: a table with a player's verb named for harm is refused, the kind not registered (%s)"
+              % (bad or "")[:90])
+        DV.register(TkV1)
+        kv = DV.KINDS["tk_reg_v1"]
+        check(kv.verbs.get("pump_harder") == DV.HIVE_VERB and kv.verbs.get("free") == "release"
+              and kv.verbs.get("halt") == "sabotage",
+              "register: a v1 kind's player's verb named for harm becomes the hive's own (%s)" % kv.verbs)
+        bg = type(kv).__dict__.get("bg")
+        inner = getattr(bg, "__wrapped__", None)
+        check(getattr(bg, "_session", False) and callable(inner) and not getattr(inner, "_session", False),
+              "register: the kind's own bg held to the session clock (devices._session_bg, wrapped once)")
+        check(all(getattr(type(DV.KINDS[kd]).__dict__.get("bg"), "_session", True) for kd in DV.KINDS),
+              "register: every registered kind's own bg is held to the session clock")
+    finally:
+        for kd in ("tk_reg_good", "tk_reg_bad", "tk_reg_v1"):
+            DV.KINDS.pop(kd, None)
+
+
+def _out_of_world(H, hive, dev, n, slot):
+    """Held out of the world (her record and the index only), as put_record leaves her."""
+    d = json.loads(json.dumps(n.d))
+    H.s.npcs.active.pop(n.id, None)
+    H.s.npcs.records[n.id] = d
+    why = H.devices.put_record(n.id, dev["id"], slot, by="u1")
+    return why
+
+
+def _held_steps(H, n, secs, steps=1):
+    """The held update as the game runs it: the full update every other tick (devices.update_held's halves), so two
+    ticks a step of `secs` clock s - as long as she is held."""
+    for _ in range(steps):
+        for _half in range(2):
+            if not n.d.get("ahold"):
+                return
+            H.s.tick_n += 1
+            H.s.clock.t += secs / 2.0
+            H.devices.update_held(n, secs / 2.0, secs / 100.0, H.now())
+
+
+@guarded
+def sec_rx():
+    """The RX rule (integration F-2, audit D4): on every way out of a device but death the kind's give_back runs first,
+    then its on_free; her body no worse after the release than before it (I-RX) - a rogue give_back that takes is put
+    back; out of the world give_back runs with her record; death gives nothing back."""
+    TkRx, TkRxRogue = _rx_kinds()
+    with _kinds_registered(TkRx, TkRxRogue):
+        hows = ("freed", "rescued", "admin", "power", "gone", "escape", "floor", "bound", "transfer", "death")
+        rows = []
+        for kind in ("tk_rx", "tk_rx_rogue"):
+            for how in hows:
+                r = Rig(kinds=(), fill=False)
+                H, D, hive = r.H, r.D, r.hive
+                dev = a_device(H, hive, kind, i=1, slots=2)
+                dev2 = a_device(H, hive, kind, i=2, slots=2, a=[12, 60, 0])
+                n = a_woman(H, "w_%s_%s" % (kind, how))
+                n.next_perceive = 1e18                  # (held still: the stand-in perceives nothing)
+                ah = put_in(H, hive, dev, n, 0)
+                n.body.blood -= 150.0
+                dev["st"]["bowl"][0] = 150.0
+                r.near(dev)
+                b0 = DV.body_mark(n.body)
+                blood0 = n.body.blood
+                _RxLog.calls[:] = []
+                now = H.now()
+                if how == "freed":
+                    D.free_slot_by(hive, dev, 0, H.s.player.id, Conn("rx"))
+                elif how == "rescued":
+                    D.free_slot_by(hive, dev, 0, "n_rescuer")
+                elif how == "floor":
+                    D._let_out(n, DV.KINDS[kind], hive, dev, ah, "blood", now, lethal=True)
+                elif how == "bound":
+                    ah["end_t"] = round(now - DV.HELD_BOUND - 5.0, 1)
+                    _held_steps(H, n, 1.0, 3)
+                elif how == "transfer":
+                    D.transfer(n, dev2["id"], 0)
+                elif how == "death":
+                    n.body.alive = False
+                    D.release(n, "death")
+                else:
+                    D.release(n, how)
+                out = not (dev["occ"][0] == n.id)
+                gb = [c for c in _RxLog.calls if c[0] == "give_back" and c[1] == n.id]
+                of = [c for c in _RxLog.calls if c[0] == "on_free" and c[1] == n.id]
+                order = [c[0] for c in _RxLog.calls if c[1] == n.id]
+                worse = [] if how == "death" else [k_ for k_ in ("blood",) if n.body.blood < blood0 - 1e-6]
+                rows.append((kind, how, out, len(gb), len(of), order[:2], round(n.body.blood - blood0, 1), worse,
+                             DV.body_mark(n.body) is not None and b0 is not None))
+        bad = []
+        for kind, how, out, ngb, nof, order, dblood, worse, _ in rows:
+            if not out:
+                bad.append((kind, how, "not out"))
+            elif how == "death":
+                if ngb != 0 or nof != 1:
+                    bad.append((kind, how, "death: give_back %d, on_free %d" % (ngb, nof)))
+            elif ngb != 1 or nof != 1 or order != ["give_back", "on_free"]:
+                bad.append((kind, how, "give_back %d, on_free %d, order %s" % (ngb, nof, order)))
+            elif worse:
+                bad.append((kind, how, "worse %s (%+.1f ml)" % (worse, dblood)))
+        check(not bad, "I-RX: give_back then on_free on every way out but death (%s), death gives nothing back; her body "
+              "no worse after the release - the drawer's 150 ml returned, the rogue's taking put back (%s)"
+              % (", ".join(hows[:-1]), bad[:4] or [(k_, h_, d_) for k_, h_, _, _, _, _, d_, _, _ in rows
+                                                if h_ in ("freed", "bound")]))
+        g = [k_ for k_ in DV.GUARDED if "tk_rx_rogue" in str(k_)] if isinstance(DV.GUARDED, dict) else []
+        check(g, "I-RX: the rogue's give_back counted in devices.GUARDED, the kind's bug (%s)" % g[:2])
+        # out of the world: release_record runs give_back (with her record) and on_free
+        r = Rig(kinds=(), fill=False)
+        H, D, hive = r.H, r.D, r.hive
+        dev = a_device(H, hive, "tk_rx", i=1, slots=2)
+        n = a_woman(H, "w_rx_out")
+        why = _out_of_world(H, hive, dev, n, 0)
+        dev["st"]["bowl"][0] = 90.0
+        _RxLog.calls[:] = []
+        D.release_record(n.id, "admin")
+        calls = [c for c in _RxLog.calls if c[1] == n.id]
+        check(why is None and dev["occ"][0] is None and [c[0] for c in calls] == ["give_back", "on_free"]
+              and calls[0][2] == 90.0 and calls[0][3] is False,
+              "I-RX out of the world: release_record gives back (90 ml, her record) then on_free (%s, %s)" % (why, calls))
+
+
+@guarded
+def sec_clock():
+    """The session clock (integration F-1, audit F3, F4): end_t set by put and put_record (the kind's session_s hook;
+    Kind's default reads its row), mirrored in the index's taken record; never raised by a verb (lower_end only lowers);
+    at end_t the kind eases and the hive is asked ("done"); HELD_BOUND past it with no move she is set down at the
+    stand, her order kept; out of the world the kind's bg runs only up to her end."""
+    from sentient.hollow import cantor as CANTOR
+    TkRx, _rogue = _rx_kinds()
+    with _kinds_registered(TkRx):
+        r = Rig(kinds=(), fill=False)
+        H, D, hive = r.H, r.D, r.hive
+        dev = a_device(H, hive, "tk_rx", i=1, slots=2)
+        n = a_woman(H, "w_clk_in")
+        n.next_perceive = 1e18                          # (held still: the stand-in perceives nothing)
+        H.s.npcs.active[n.id] = n
+        n.pos = [dev["a"][0] + 0.5, dev["a"][1], dev["a"][2] - 0.5]
+        now = H.now()
+        why = D.put(n, dev["id"], 0, by="u1")
+        ah = n.d.get("ahold") or {}
+        tk = (H.s.npcs.index.get(n.id) or {}).get("taken") or {}
+        check(why is None and ah.get("end_t") == round(now + 2.0 * GH, 1) and tk.get("end_t") == ah.get("end_t"),
+              "put: her session's end is now + the kind's session_s, mirrored in the index (%s, %s, %s)"
+              % (why, ah.get("end_t"), tk.get("end_t")))
+        m = a_woman(H, "w_clk_out")
+        why2 = _out_of_world(H, hive, dev, m, 1)
+        rec = H.s.npcs.records.get(m.id) or {}
+        tk2 = (H.s.npcs.index.get(m.id) or {}).get("taken") or {}
+        check(why2 is None and (rec.get("ahold") or {}).get("end_t") == round(H.now() + 2.0 * GH, 1)
+              and tk2.get("end_t") == (rec.get("ahold") or {}).get("end_t"),
+              "put_record: the same end on her record's hold and the index (%s, %s)" % (why2, tk2.get("end_t")))
+        e0 = ah["end_t"]
+        DV.lower_end(H, n.id, e0 + 500.0)
+        hi = ah["end_t"]
+        DV.lower_end(H, n.id, e0 - 10.0)
+        check(hi == e0 and ah["end_t"] == round(e0 - 10.0, 1) and tk.get("end_t") == ah["end_t"],
+              "lower_end only ever lowers her end (asked later: kept %s; sooner: %s, the index too)" % (hi, ah["end_t"]))
+        # a verb never raises it: every verb the Orrery offers her place (its dial at its limit and back included),
+        # acted in turn until none is left - her end the same or sooner after each
+        ro = Rig(kinds=("orrery",))
+        do_ = ro.dev["orrery"]
+        wo = ro.women[("orrery", 0)]
+        aho = wo.d["ahold"]
+        ro.near(do_)
+        conn = Conn("clk")
+        ends, acted = [aho["end_t"]], []
+        for _round in range(6):
+            for tab in P.struct(P.compiled("orrery"), 1, None).tabs:
+                open_panel(ro.H, conn, do_, focus=0, tab=tab)
+                off = offers(ro.H, conn)
+                for (v, pl), ao in sorted((off.entries if isinstance(off, P.Offer) else {}).items(), key=str):
+                    if v in ("free", "override") or wo.d.get("ahold") is not aho:
+                        continue
+                    args = [None]
+                    if ao.kind == "dials":
+                        args = [[p_, d_[0]] for p_, d_ in sorted(ao.data.items())]
+                    for arg in args:
+                        msg_ = {"t": "hdev_act", "pos": list(do_["a"]), "a": v, "slot": pl, "rid": 1}
+                        if arg is not None:
+                            msg_["arg"] = arg
+                        if ao.hold > 0:
+                            go(ro.H, conn, ph="down", **msg_)
+                            real_advance(ro.H, ao.hold + 0.2)
+                            msg_ = {k_: v_ for k_, v_ in msg_.items() if k_ != "arg"}
+                            msg_["ph"] = "up"
+                        res = go(ro.H, conn, **msg_)
+                        if res is not None and res.get("ok"):
+                            acted.append(v)
+                        ends.append(aho.get("end_t"))
+        check(len(set(acted)) >= 3 and all(e is not None and e <= ends[0] + 1e-6 for e in ends),
+              "no verb raises her session's end: %d acts of %s on the Orrery, her end %s -> %s"
+              % (len(acted), sorted(set(acted)), ends[0], ends[-1]))
+        # at end_t: the kind's ease, the hive asked "done" (an order for a Keeper)
+        asked = []
+        real_ask = CANTOR.ask
+
+        def ask(H_, hive_, dev_, nid, why_):
+            asked.append((nid, why_))
+            return True
+        CANTOR.ask = ask
+        try:
+            ah["end_t"] = round(H.now() + 2.0, 1)
+            TkRx.eased[:] = []
+            _held_steps(H, n, 1.0, 5)
+            check(n.d.get("ahold") is ah and (n.id, "done") in asked and TkRx.eased,
+                  "at her session's end the kind eases her and the hive is asked to move her on (%s; eased %s)"
+                  % (asked[:2], TkRx.eased[:2]))
+            n_asks = len(asked)
+            _held_steps(H, n, 1.0, 5)
+            check(len(asked) == n_asks, "asked again only after DONE_EVERY clock s (%d asks in 5 s)" % (len(asked) - n_asks))
+            hive["orders"].append({"id": n.id, "to": "elsewhere", "why": "done", "t": H.now()})
+            H.s.clock.t = ah["end_t"] + DV.HELD_BOUND
+            _held_steps(H, n, 1.0, 2)
+            at = n.pos
+            st = dev["stand"]
+            check(n.d.get("ahold") is None and dev["occ"][0] is None
+                  and math.dist((at[0], at[2]), (st[0] + 0.5, st[2] + 0.5)) < 2.5
+                  and any(o.get("id") == n.id for o in hive["orders"]),
+                  "HELD_BOUND past her end with no move: let go at the device's stand, her order kept (audit F3) (%s)"
+                  % ([round(v, 1) for v in at],))
+            # out of the world: the bg runs only up to her end, then the hive is asked
+            sm = H.s.npcs.index[m.id]
+            tk2 = sm["taken"]
+            sm.setdefault("med", {})["rx_bg"] = 0.0
+            tk2["end_t"] = round(H.now() + 30.0, 1)
+            del asked[:]
+            H.s.clock.t += 40.0
+            DV.KINDS["tk_rx"].bg(H, hive, dev, 1, m.id, sm, 40.0, H.now())
+            check(abs(sm["med"]["rx_bg"] - 30.0) < 1e-6 and (m.id, "done") in asked and dev["occ"][1] == m.id,
+                  "out of the world her bg runs only up to her session's end (30 of 40 s), the hive asked (%s, %s)"
+                  % (sm["med"]["rx_bg"], asked[:1]))
+            H.s.clock.t = tk2["end_t"] + DV.HELD_BOUND + 1.0
+            DV.KINDS["tk_rx"].bg(H, hive, dev, 1, m.id, sm, 1.0, H.now())
+            check(dev["occ"][1] is None and not (H.s.npcs.records.get(m.id) or {}).get("ahold"),
+                  "... and HELD_BOUND past it, let go at the stand out of the world too (release_record 'bound')")
+        finally:
+            CANTOR.ask = real_ask
+        # Kind's default session_s reads the row: a v1 Echo Cistern's session is its row's game hour
+        r2 = Rig(kinds=(), fill=False)
+        de = a_device(r2.H, r2.hive, "echo", i=1, slots=1)
+        check(DV.session_s(r2.H, r2.hive, de, 0) == DV.row_session_s("echo", r2.hive) == 1.0 * GH
+              and DV.session_s(r2.H, r2.hive, a_device(r2.H, r2.hive, "berth", i=2, slots=1), 0) is None,
+              "the default session_s reads the kind's row: an Echo Cistern's game hour, a berth's hold none")
+
+
+@guarded
+def sec_menu():
+    """The NPC menu's free_panel for a woman whose device lets her out by a sequence, and free_person's refusal of a
+    direct free there ("Open her device's panel to free her."); a legacy kind frees from the menu as before; the alarm
+    door (manager.on_freed -> raise_alarm 0.35, a mass release's later women 0.10 each); the player's own presets saved
+    and cleaned with player.json."""
+    from sentient.hollow import hooks as HK
+    r = Rig(kinds=("orrery",))
+    H, D, hive = r.H, r.D, r.hive
+    dev = r.dev["orrery"]
+    n = r.women[("orrery", 0)]
+    r.near(dev)
+    check(DV.sequence_release("orrery") and not DV.sequence_release("frame") and not DV.sequence_release("nope"),
+          "sequence_release: the Orrery (a release sequence on her place) yes; a v1 kind through the adapter, junk no")
+    entries, labels = HK.menu(H, n)
+    fp = labels.get("free_panel") or {}
+    check("free" in entries and fp.get("slot") == 0 and fp.get("pos") == [int(v) for v in dev["a"]],
+          "the menu's free carries free_panel {slot, pos} for a sequence kind (%s)" % fp)
+    conn = Conn("menu")
+    clear(H)
+    _mgr("free_person")(H, n, H.s.player.id, conn)
+    note = [m for m in msgs(H, conn, "notify")]
+    check(dev["occ"][0] == n.id and note and note[-1]["text"] == "Open her device's panel to free her.",
+          "free_person refuses a sequence kind's direct free and says why (%s)" % (note[-1]["text"] if note else None))
+    _mgr("free_person")(H, n, "n_rescuer", None)
+    check(dev["occ"][0] is None, "a rescuer's pull (not the player's) still frees her (the RX rule makes it safe)")
+    r2 = Rig(kinds=(), fill=False)
+    df = a_device(r2.H, r2.hive, "frame", i=1, slots=1)
+    w = a_woman(r2.H, "w_menu_frame")
+    put_in(r2.H, r2.hive, df, w, 0)
+    entries2, labels2 = HK.menu(r2.H, w)
+    r2.near(df)
+    _mgr("free_person")(r2.H, w, r2.H.s.player.id, Conn("m2"))
+    check("free_panel" not in labels2 and df["occ"][0] is None,
+          "a legacy kind: no free_panel, the menu's free frees her as before")
+    # the alarm door: one woman 0.35, a mass release 0.35 + 0.10 (n - 1); creative mode: nothing
+    r3 = Rig(kinds=("tk_ward",))
+    H3 = r3.H
+    H3.on_freed = lambda hive, nid, by, dev=None, level=0.35: _mgr("on_freed")(H3, hive, nid, by, dev, level)
+    H3.name_of = lambda nid: nid
+    dw = r3.dev["tk_ward"]
+    full = sum(1 for o in dw["occ"] if o)
+    r3.hive["alarm"] = 0.0
+    r3.near(dw)
+    D3 = r3.D
+    D3.free_slot_by(r3.hive, dw, 0, H3.s.player.id, Conn("one"))
+    one = r3.hive["alarm"]
+    r3.hive["alarm"] = 0.0
+    lv = []
+    real = AL.raise_alarm
+
+    def spy(H_, hive_, why, level, by=None, **kw):
+        lv.append(round(level, 3))
+        return real(H_, hive_, why, level, by, **kw)
+    AL.raise_alarm = spy
+    try:
+        for i in range(1, min(4, full)):
+            D3.free_slot_by(r3.hive, dw, i, H3.s.player.id, Conn("mass"), level=None if i == 1 else P.MASS_ALARM)
+    finally:
+        AL.raise_alarm = real
+    check(abs(one - 0.35) < 1e-9 and lv[:3] == [0.35, P.MASS_ALARM, P.MASS_ALARM],
+          "manager.on_freed raises through the one door: 0.35 a woman, each later one of a mass release %.2f (%s, %s)"
+          % (P.MASS_ALARM, one, lv))
+    H3.s.player.gamemode = "creative"
+    a0 = r3.hive["alarm"]
+    nz = len(H3.s.npcs.noises)
+    D3.free_slot_by(r3.hive, dw, 5, H3.s.player.id, Conn("cr"))
+    check(r3.hive["alarm"] == a0 and len(H3.s.npcs.noises) == nz, "creative mode: a free raises nothing, no noise")
+    # the player's own presets: saved with player.json, cleaned at the load
+    from sentient.sim.player import Player as RealPlayer
+    p = RealPlayer()
+    p.hdev_presets = {"orrery": {"Mine": {"ring": "#6a2030"}, "Hive": {"ring": "#000000"}}, "no_such_kind": {"X": {}},
+                      "frame": "junk"}
+    d = json.loads(json.dumps(p.to_json()))
+    p2 = RealPlayer.from_json(d)
+    check(p2.hdev_presets.get("orrery", {}).get("Mine", {}).get("ring") == "#6a2030" and "Hive" not in p2.hdev_presets.get(
+        "orrery", {}) and "no_such_kind" not in p2.hdev_presets and "frame" not in p2.hdev_presets
+        and RealPlayer.from_json({k: v for k, v in d.items() if k != "hdev_presets"}).hdev_presets == {},
+        "the player's presets round-trip player.json, cleaned (built-in names, unknown kinds, junk dropped; an older "
+        "save has none): %s" % p2.hdev_presets)
+
+
+# ====================================================================== --world: a live large v2 hive (WP-21)
+class _WS:
+    """A browser's socket: what the server sends it (the world's chatter left out)."""
+
+    def __init__(self):
+        self.out = []
+
+    def send_json(self, m):
+        self.out.append(m)
+        if len(self.out) > 4000:
+            del self.out[:2000]
+
+    def send_text(self, t):
+        if t.startswith(('{"t":"ents"', '{"t":"hud"', '{"t":"chunk', '{"t":"npcs"')):
+            return
+        try:
+            self.send_json(json.loads(t))
+        except ValueError:
+            pass
+
+    def of(self, t):
+        return [m for m in self.out if isinstance(m, dict) and m.get("t") == t]
+
+
+def _w_ticks(s, n):
+    for _ in range(n):
+        s._tick(0.05)
+
+
+def _w_load(s, x0, z0, x1, z1, wait=60):
+    """The chunks over a box of the world loaded (the hive's extent: its decks, its people)."""
+    w = s.world
+    keys = [(cx, cz) for cx in range((int(x0) >> 4) - 1, (int(x1) >> 4) + 2)
+            for cz in range((int(z0) >> 4) - 1, (int(z1) >> 4) + 2)]
+    for cx, cz in keys:
+        w.request(cx, cz)
+    for cx, cz in keys:
+        w.wait_chunk(cx, cz, wait)
+    return len(keys)
+
+
+def _w_spot(dev):
+    st = dev.get("stand") or dev["a"]
+    return [st[0] + 0.5, st[1] + 0.01, st[2] + 0.5]
+
+
+def _w_groups(devs, r=6.2):
+    """The hive's devices in groups the player can keep open at once: every device of a group within r m of the
+    group's spot (a device's stand, where the player stands) - so within reach to open (OPEN_R) and to stay open
+    (PANEL_R).  Greedy: the stand that reaches the most devices still left, first."""
+    left = sorted(devs, key=lambda d: (int(d.get("deck", 1) or 1), d["a"][1], d["a"][0], d["a"][2], d["id"]))
+    spots = [_w_spot(d) for d in left]
+
+    def reach(spot, pool):
+        return [d for d in pool if math.dist(spot, (d["a"][0] + 0.5, d["a"][1] + 0.5, d["a"][2] + 0.5)) <= r]
+    out = []
+    while left:
+        best, grp = None, []
+        for spot in spots:
+            g = reach(spot, left)
+            if len(g) > len(grp):
+                best, grp = spot, g
+        if not grp:                                     # (a device no stand reaches: its own stand, alone)
+            best, grp = _w_spot(left[0]), [left[0]]
+        out.append((best, grp))
+        left = [d for d in left if d not in grp]
+    return out
+
+
+def _w_new_conn(app):
+    ws = _WS()
+    return app.connect(ws), ws
+
+
+def _w_panels(app, s, H, hive):
+    """Every device of the hive opens through the real door (session -> manager -> devices -> the engine) and lives 30
+    real s of the world's ticks with its panel open - its tabs and places cycled - without an error: no panel closed
+    under the player, every spec <= 16 KB."""
+    D = H.devices
+    p = s.player
+    devs = sorted(hive["devices"].values(), key=lambda d: d["id"])
+    groups = _w_groups(devs)
+    t0 = time.time()
+    opened, big, closed, lives, unopened, tabs_seen = 0, [], [], 0, [], 0
+    sizes = []
+    for spot, grp in groups:
+        p.pos = list(spot)
+        p.vel = [0.0, 0.0, 0.0]
+        conns = []
+        for dev in grp:
+            c, ws = _w_new_conn(app)
+            s._handle(c, {"t": "hdev_open", "pos": list(dev["a"])})
+            op = ws.of("hdev_open")
+            if not op or op[-1].get("pv") != P.PV or not isinstance(D.offers.get(id(c)), P.Offer):
+                unopened.append((dev["id"], [m.get("t") for m in ws.out][-3:]))
+                app.disconnect(c)
+                continue
+            opened += 1
+            n_ = len(json.dumps(op[-1], separators=(",", ":")))
+            sizes.append(n_)
+            if n_ > 16384:
+                big.append((dev["id"], n_))
+            tabs = [t_["id"] for t_ in op[-1].get("tabs") or () if isinstance(t_, dict) and t_.get("id")]
+            places = [i for i, o in enumerate(dev.get("occ") or ()) if o] or [None]
+            conns.append((c, ws, dev, tabs or [None], places))
+        for i in range(600):                            # (30 real s of the world, every panel of the group open)
+            if i % 60 == 30:
+                for j, (c, ws, dev, tabs, places) in enumerate(conns):
+                    tab = tabs[(i // 60 + j) % len(tabs)]
+                    pl = places[(i // 60) % len(places)]
+                    m = {"t": "hdev_focus", "pos": list(dev["a"]), "slot": pl}
+                    if tab is not None:
+                        m["tab"] = tab
+                    s._handle(c, m)
+                    tabs_seen += 1
+            p.pos = list(spot)
+            p.vel = [0.0, 0.0, 0.0]
+            s._tick(0.05)
+        for c, ws, dev, tabs, places in conns:
+            if id(c) not in D.panels or ws.of("hdev_close"):
+                closed.append(dev["id"])
+            lives += len(ws.of("hdev_live"))
+            s._handle(c, {"t": "hdev_close", "pos": list(dev["a"])})
+            app.disconnect(c)
+    print("     %d devices in %d groups, %d panels opened; %d live updates; %d views moved; specs %d-%d bytes; %.0f s"
+          % (len(devs), len(groups), opened, lives, tabs_seen, min(sizes or [0]), max(sizes or [0]), time.time() - t0))
+    check(opened == len(devs) and not unopened, "every device of the large hive opens through the real door: %d of %d "
+          "(the session -> manager -> devices -> the engine; %s)" % (opened, len(devs), unopened[:3]))
+    check(not closed, "every panel lives 30 real s of the world's ticks open, its tabs and places cycled - none closed "
+          "under the player (%s)" % closed[:4])
+    check(not big, "every spec <= 16 KB with the hive's people in it (largest %d bytes; %s)" % (max(sizes or [0]), big[:3]))
+    check(lives > 0, "the live diffs reach the browsers (%d hdev_live)" % lives)
+
+
+def _w_woman_in(s, H, hive, dev, slot, rng):
+    """A new adult woman of the world put into a place (by the hive's Cantor, as a Keeper's intake)."""
+    from sentient.life.npc import make_npc
+    mgr = s.npcs
+    nid = mgr.new_id()
+    d = make_npc(rng, nid, None, s.hist, sex="f", age=rng.uniform(22, 45))
+    st = _w_spot(dev)
+    d["pos"] = list(st)
+    mgr._register(d)
+    mgr._write(d)
+    n = mgr.activate(nid, at=list(st))
+    if n is None:
+        return None
+    why = H.devices.put(n, dev["id"], slot, by=hive.get("cantor"), how="intake" if dev["kind"] == "maw" else "keeper")
+    return n if why is None else None
+
+
+def _w_act(s, c, ws, dev, verb, slot, ao):
+    """One act through the real door as the browser sends it: a tap, or down - the hold's time - up."""
+    m = {"t": "hdev_act", "pos": list(dev["a"]), "a": verb, "slot": slot, "rid": len(ws.out) + 1}
+    if ao is not None and ao.kind == "dials":
+        p_, d_ = sorted(ao.data.items())[0]
+        m["arg"] = [p_, d_[1]]
+    if ao is not None and ao.hold > 0:
+        s._handle(c, dict(m, ph="down"))
+        _w_ticks(s, int(math.ceil(ao.hold / 0.05)) + 2)
+        m["ph"] = "up"
+    s._handle(c, m)
+    res = ws.of("hdev_result")
+    return res[-1] if res else None
+
+
+def _w_release(app, s, H, hive):
+    """One release end to end per holding kind of the hive, through the real door: its release sequence's steps in
+    order (a v2 table: the offered steps on her place, waits between them - the Orrery, the Endless Stair, a Galvanic
+    bridge, the Censer cap, a Tally's Mark when their tables are registered), the legacy adapter's free for a v1 kind -
+    the frame halted and the Dynamo's drum jammed first (audit F6: the release stays open on a jammed drum).  She is out,
+    alive, her body no worse than before the act that freed her (I-RX), the hive's freed count and alarm raised."""
+    D = H.devices
+    p = s.player
+    rng = random.Random(4242)
+    kinds = sorted({d["kind"] for d in hive["devices"].values()})
+    rows, bad = [], []
+    for kd in kinds:
+        k = DV.KINDS.get(kd)
+        if k is None or not getattr(k, "holds", True):
+            continue
+        devs = sorted([d for d in hive["devices"].values() if d["kind"] == kd and not d.get("broken")
+                       and d.get("on", True)], key=lambda d: (-sum(1 for o in d["occ"] if o), d["id"]))
+        if not devs:
+            continue
+        dev = devs[0]
+        p.pos = _w_spot(dev)
+        p.vel = [0.0, 0.0, 0.0]
+        slot = next((i for i, o in enumerate(dev["occ"]) if o), None)
+        if slot is None:
+            slot = D.free_slot(dev)
+            if slot is None or _w_woman_in(s, H, hive, dev, slot, rng) is None:
+                bad.append((kd, "nobody to free and nobody could be put in"))
+                continue
+        nid = dev["occ"][slot]
+        c, ws = _w_new_conn(app)
+        Kk, C = P.kind_of(dev, H, hive)
+        steps = []
+        for sq in C.seqs.values():
+            if sq.cls == "release" and sq.on == "slot":
+                steps = [st.v for st in sq.steps if not st.auto and st.v]
+                break
+        path = []
+        first = {"frame": "halt", "dynamo": "jam"}.get(kd) if C.legacy else None
+        if first:
+            s._handle(c, {"t": "hdev_open", "pos": list(dev["a"]), "focus": slot, "tab": "tamper"})
+            off = D.offers.get(id(c))
+            ao = (off.entries if isinstance(off, P.Offer) else {}).get((first, None))
+            if ao is not None:
+                r_ = _w_act(s, c, ws, dev, first, None, ao)
+                path.append("%s:%s" % (first, (r_ or {}).get("code")))
+                _w_ticks(s, 20)
+        freed0 = int((hive.get("stats") or {}).get("freed", 0))
+        b_before, vit_before = None, None
+        for _ in range(40):
+            if dev["occ"][slot] != nid:
+                break
+            s._handle(c, {"t": "hdev_open", "pos": list(dev["a"]), "focus": slot, "tab": "held"})
+            off = D.offers.get(id(c))
+            ent = off.entries if isinstance(off, P.Offer) else {}
+            pick = None
+            for v in ["free"] + steps:
+                if (v, slot) in ent:
+                    pick = (v, slot)
+                    break
+                if (v, None) in ent and v in steps:
+                    pick = (v, None)
+                    break
+            if pick is None:
+                _w_ticks(s, 20)
+                continue
+            n = s.npcs.active.get(nid)
+            if pick[0] == "free" or pick == ("free", slot):
+                b_before = DV.body_mark(n.body) if n is not None else None
+                vit_before = (float(n.body.blood), dict(DV.vital_needs(n.body))) if n is not None else None
+            r_ = _w_act(s, c, ws, dev, pick[0], pick[1], ent[pick])
+            path.append("%s:%s" % (pick[0], (r_ or {}).get("code")))
+            if not (r_ or {}).get("ok"):
+                _w_ticks(s, 20)
+        out = dev["occ"][slot] != nid
+        n = s.npcs.active.get(nid)
+        sm = s.npcs.index.get(nid) or {}
+        alive = bool(n.body.alive) if n is not None else bool(sm.get("alive", True))
+        held = bool(n.d.get("ahold")) if n is not None else bool(((sm.get("taken") or {}).get("dev")))
+        worse = []
+        if n is not None and vit_before is not None:
+            if float(n.body.blood) < vit_before[0] - 1e-6:
+                worse.append("blood")
+            now_need = DV.vital_needs(n.body)
+            worse += [v for v, x in vit_before[1].items() if now_need.get(v, 0.0) > x + 1e-6]
+        freed = int((hive.get("stats") or {}).get("freed", 0)) - freed0
+        rows.append((kd, path, out, alive, held, worse, freed, "in the world" if n is not None else "out of it"))
+        if not (out and alive and not held and not worse and freed >= 1):
+            bad.append((kd, path, out, alive, held, worse, freed))
+        s._handle(c, {"t": "hdev_close", "pos": list(dev["a"])})
+        app.disconnect(c)
+    print("     releases: %s" % [(r_[0], r_[1], r_[7]) for r_ in rows])
+    check(rows and not bad, "one release end to end per holding kind of the hive (%d kinds), through the real door: out, "
+          "alive, let go, her body no worse than before the act that freed her, the hive told (%s)" % (len(rows), bad[:3]))
+    fams = [kd for kd in kinds if DV.sequence_release(kd)]
+    print("     release sequences among the hive's kinds: %s (CONTROLS 7.1's families - the Orrery, the Endless Stair, a "
+          "Galvanic bridge, the Censer cap, a Tally's Mark - run here when their tables are registered: WP-21b, D1-D5)"
+          % (fams or "none yet"))
+
+
+def sec_world(seed=4242):
+    """--world: a live large v2 hive in a real world (WP-21's acceptance): every device opens and lives 30 real s
+    without an error; one release end to end per holding kind; the manager's debug counters; no error in the loop."""
+    from sentient.app import App
+    from sentient.core import errors
+    from sentient.persist import writer
+    print("-- --world: a large v2 hive in a live world, its panels through the real door", flush=True)
+    data = tempfile.mkdtemp(prefix="hollow_panel_")
+    app = None
+    t0 = time.time()
+    stand_ins = {}
+    try:
+        app = App(ROOT, data)
+        app.settings["llm"]["enabled"] = False
+        app.settings.setdefault("gameplay", {})["autosave_minutes"] = 0
+        ok, _d = app.new_world({"name": "Panels", "seed": seed, "size": 2048, "party": False,
+                                "world": {"hollow": "off"}})
+        while not (app.job.get("done") or app.job.get("error")):
+            time.sleep(0.2)
+        if not check(ok and not app.job.get("error"), "a world (%s)" % (app.job.get("error")
+                                                                         or "%.0f s" % (time.time() - t0))):
+            return
+        s = app.session
+        s.stop()
+        c0, ws0 = _w_new_conn(app)
+        s._handle(c0, {"t": "join", "mature": True})
+        H = s.hollow
+        p = s.player
+        p.body.immortal = True
+        p.gamemode = "survival"
+        _w_load(s, p.pos[0] - 32, p.pos[2] - 32, p.pos[0] + 32, p.pos[2] + 32)
+        _w_ticks(s, 40)
+        hive = None
+        towns = sorted([t for t in s.towns if not t.get("destroyed")],
+                       key=lambda t: math.hypot(t["x"] - p.pos[0], t["z"] - p.pos[2]))
+        # (the game's own kinds only: this suite's stand-ins - the Orrery among them - leave the registry while the
+        #  world runs, or the founding would place them with no block of their own: the hive as the game grows it)
+        from sentient.hollow import kindspec as KS
+        live = set(KS.live_kinds())
+        stand_ins.update({kd: DV.KINDS.pop(kd) for kd in list(DV.KINDS) if kd not in live})
+        t1 = time.time()
+        for i, t in enumerate(towns):                    # (a large hive needs room: the first town that has it)
+            hive = H.found_hive(t, random.Random(seed + i), "harvest", "large")
+            if hive is not None:
+                break
+        if not check(hive is not None and int(hive.get("gen", 1) or 1) == 2 and hive.get("size") == "large",
+                     "a large v2 hive founded (%s, %.0f s)" % ((hive or {}).get("id"), time.time() - t1)):
+            return
+        ext = hive.get("extent") or [hive["x"] - 48, hive["z"] - 48, hive["x"] + 48, hive["z"] + 48]
+        nchunks = _w_load(s, ext[0], ext[1], ext[2], ext[3])
+        p.pos = _w_spot(sorted(hive["devices"].values(), key=lambda d: d["id"])[0])
+        _w_ticks(s, 60)
+        kinds = collections.Counter(d["kind"] for d in hive["devices"].values())
+        held = sum(1 for d in hive["devices"].values() for o in d.get("occ") or () if o)
+        print("     %s: %d devices of %d kinds (%s), %d held, %d chunks loaded" % (hive["id"], len(hive["devices"]),
+              len(kinds), dict(sorted(kinds.items())), held, nchunks))
+        e0 = dict(errors.counts())
+        m0 = sum(P.MONOTONE.values())
+        _w_panels(app, s, H, hive)
+        _w_release(app, s, H, hive)
+        dbg = H.debug()
+        check(isinstance(dbg.get("refused"), dict) and isinstance(dbg.get("monotone"), dict)
+              and "total" in dbg["refused"] and dbg["monotone"]["total"] == sum(P.MONOTONE.values()),
+              "manager.debug() shows the guard's REFUSED and the monitor's MONOTONE (%s refused, %s undone)"
+              % ((dbg.get("refused") or {}).get("total"), (dbg.get("monotone") or {}).get("total")))
+        check(sum(P.MONOTONE.values()) == m0, "the monitor undid nothing in the live hive (MONOTONE %d -> %d)"
+              % (m0, sum(P.MONOTONE.values())))
+        e1 = {k_: v for k_, v in errors.counts().items() if v != e0.get(k_, 0)}
+        check(not e1, "no error in the game loop over the world's run (%s)" % (e1,))
+    finally:
+        try:
+            if app is not None:
+                app.unload()
+        except Exception:
+            import traceback
+            traceback.print_exc()
+        writer.flush()
+        shutil.rmtree(data, ignore_errors=True)
+        DV.KINDS.update(stand_ins)
+    print("     [world %.0f s]" % (time.time() - t0), flush=True)
+
+
 SECTIONS = [sec_decl, sec_sources, sec_words, sec_sig, sec_budget, sec_offers, sec_refusals, sec_holds, sec_sequences, sec_locks,
             sec_dials, sec_monitor, sec_alarm, sec_overload, sec_break, sec_items, sec_find, sec_presets, sec_looks, sec_legacy,
-            sec_phrases, sec_klines, sec_live, sec_text, sec_junk, sec_reload, sec_economy]
+            sec_phrases, sec_klines, sec_live, sec_text, sec_junk, sec_reload, sec_economy,
+            sec_door, sec_register, sec_rx, sec_clock, sec_menu]
 
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     only = set(args)
-    if "--world" in sys.argv:
-        print("skip --world: the live-hive sections are WP-21's (the panel wired into devices.py)")
     for sec in SECTIONS:
         if only and sec.__name__ not in only and sec.__name__[4:] not in only:
             continue
         sec()
+    if "--world" in sys.argv and (not only or "world" in only or "sec_world" in only):
+        try:
+            sec_world(int(os.environ.get("PANEL_WORLD_SEED", "4242")))
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            check(False, "the --world sections ran (%s: %s)" % (type(e).__name__, e))
     print("%d checks failed in %.1f s" % (len(FAILS), time.time() - T0) if FAILS else
           "all checks passed in %.1f s" % (time.time() - T0))
     sys.exit(1 if FAILS else 0)
 
 
-if __name__ == "__main__":
+if __name__ == "__main__":               # (required: the world's process pools import this file again)
+    import multiprocessing
+    multiprocessing.freeze_support()
     main()
