@@ -231,6 +231,20 @@ def metal_tool(item):
     return isinstance(key, str) and PANEL._is_metal(key)
 
 
+def sequence_release(kind):
+    """Does this kind let a woman out by a sequence (CONTROLS 3.7: a release sequence on her place in its v2 table)?
+    Then her NPC menu's "free" opens the device's panel on her place (hooks.menu: free_panel) and manager.free_person
+    refuses a direct free.  A kind without a table (the legacy adapter's free, a click) never does; rescuers keep
+    free_slot_by either way (the RX rule makes their pull safe)."""
+    k = KINDS.get(kind) if isinstance(kind, str) else kind
+    try:
+        C = PANEL.compiled(k) if k is not None else None
+    except Exception:
+        return False
+    return bool(C is not None and not C.legacy and any(
+        sq.cls == "release" and sq.on == "slot" for sq in C.seqs.values()))
+
+
 def kind_of(k):
     return KINDS.get(k)
 
