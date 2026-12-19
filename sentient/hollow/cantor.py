@@ -674,7 +674,8 @@ def _pick_victim(H, t, lone=True, rnd=None):
 # moves out - in the world an order for a Keeper (5.8), out of it a pending move through the background
 # (background.move, within background.io_moves: never an instant put) - then the missions (5.9).  Its own record is
 # hive["eco"]["cantor"] (saved, bounded): the last decision, the moves it made (mv: nid -> [clock, kind]), the asks
-# waiting (ask), the prep seats' next devices (after), the Hearts (heart), the view of the last decision (view).
+# waiting (ask), the prep seats' next devices (after), the Hearts (heart), each woman's last draw (draw: nid -> clock),
+# the view of the last decision (view).
 #
 # Rules that are this half's own (each written down where it is applied):
 #   * decisions per unit of time (WP-17's finding): every rate a decision rolls is a rate a clock second, scaled by the
@@ -685,14 +686,18 @@ def _pick_victim(H, t, lone=True, rnd=None):
 #     flow 0.1 until a new heart beats - and the new heart is chosen at the next decision through the full gate only;
 #   * the Cantor's own session clock: a session's end is the framework's ah["end_t"] (F-1) when it is there, else her
 #     put time plus the kind's cap_h (the same rule F-1 states) - a session past its end is a finished one;
-#   * the draw clock: her med.draw_t, or the start of the last draw session this Cantor put her in, whichever is later
-#     (audit D6: a draw kind that forgot to stamp it still counts);
+#   * the draw clock (audit D6): her med.draw_t, or the Cantor's own draw record of her (eco["cantor"]["draw"]: a move
+#     into or out of a draw kind and every decision that sees her in one), whichever is later - kept apart from its
+#     other moves (the next move of her never overwrites it) and dropped only when she leaves the hive, so a draw kind
+#     that forgot to stamp draw_t still counts for the whole day;
 #   * a woman with a move standing (an order, a pending move) is not moved again for a need; only a higher prio
 #     replaces it (5.8);
 #   * notes (5.11) only lower fit, bar a kind for days, part a pair or send her to rest (F2, alloc.ANSWERS); they are
 #     dropped when she leaves the hive;
 #   * the wounded aliens mend more slowly when ichor is short, and the ichor target never rises with wounds (F1(6),
-#     PD-2's default): mend_rate() is the factor, the economy's ichor target reads no wound.
+#     PD-2's default): mend_rate() is the factor, the economy's ichor target reads no wound, and mend() draws only the
+#     ichor the hive has no use for (above the level where it would want more: its need and the ichor maker's identity
+#     floor) - wounds never raise what the hive wants of the women.
 V2_STEP = 30.0                  # clock s: the span the per-time rates are written for (one v1 decision, CANTOR_EVERY)
 STUMBLE_H = 1.0                 # a heart stop: the Cantor's decisions x1.2 slower for this many game hours
 STUMBLE_X = 1.2
@@ -735,6 +740,7 @@ RAID_FOOD_KEYS = ("bread", "rye_bread", "cheddar", "cooked_beef", "cooked_pork",
 MEND_FAST, MEND_SLOW = 1.6, 1.0     # 2.3: a wounded unit mends x1.6 with ichor, x1.0 when it is short
 MEND_ICHOR = 10.0               # ichor a mend-hour (x2 blighted)
 MEND_BLIGHT = 0.5
+NEED_FULL = 0.9                 # the economy's: a stock at 90 % of its cap needs nothing (economy.needs, ECONOMY 5.2)
 VERDICTS = (                    # G-18: the hive's verdict on her, fixed phrases (word-scanned), worst first
     ("collude", "barred from the reckoning ring for now"),
     ("scream", "kept from the knot"),
@@ -770,9 +776,13 @@ def _cs(hive):
     cs = eco.get("cantor")
     if not isinstance(cs, dict):
         cs = eco["cantor"] = {}
-    for k in ("mv", "heart", "ask", "after", "view"):
+    for k in ("mv", "heart", "ask", "after", "view", "draw"):
         if not isinstance(cs.get(k), dict):
             cs[k] = {}
+    for did in [d for d, h in cs["heart"].items() if not isinstance(h, dict)]:
+        cs["heart"].pop(did, None)                  # (a junk Heart entry in a saved record: read as none)
+    for nid in [n for n, t in cs["draw"].items() if not isinstance(n, str) or _fnum(t) is None]:
+        cs["draw"].pop(nid, None)
     if _fnum(cs.get("t")) is None:
         cs["t"] = None
     if _fnum(cs.get("dc")) is None:
@@ -862,10 +872,13 @@ def _housekeep(H, hive, cs, now):
     if isinstance(notes, dict):
         for nid in [n for n in notes if not keep(n)]:
             notes.pop(nid, None)
-    for key in ("mv", "ask", "after"):
+    for key in ("mv", "ask", "after", "draw"):
         rec = cs[key]
         for nid in [n for n in rec if not keep(n)]:
             rec.pop(nid, None)
+    from . import alloc as A
+    for nid in [n for n, t in cs["draw"].items() if now - _fnum(t, now) > (A.DRAW_GAP_H + 1.0) * GAME_HOUR]:
+        cs["draw"].pop(nid, None)                   # (a draw over a day ago bars nothing any more)
     if len(cs["mv"]) > MV_MAX:
         for nid in sorted(cs["mv"], key=lambda n: _fnum((cs["mv"][n] or [0])[0], 0.0))[:len(cs["mv"]) - MV_MAX]:
             cs["mv"].pop(nid, None)
@@ -967,11 +980,20 @@ def _cand(H, hive, cs, plan, nid, sm, where, pen, now, roster_of, standing, grou
     since = _fnum((ah or {}).get("t")) if world else None
     if since is None:
         since = mv_t if (mv_t is not None and mv_k == kind) else taken_t
-    # the draw clock (D6): her stamp, or the start of the last draw session this Cantor put her in
+    # the draw clock (D6): her stamp (med.draw_t) or the Cantor's own record of her last draw (cs["draw"]: kept apart
+    # from its other moves - the next move of her never overwrites it - and dropped only when she leaves the hive),
+    # whichever is later.  The record is the Cantor's move of her into a draw kind (_carry_out) and every decision
+    # that sees her in one: then her draw is now (the clock runs from her draw's end, as a device stamping as it draws)
+    rec_t = _fnum(cs["draw"].get(nid))
+    if kd is not None and kd.draw:
+        rec_t = now if rec_t is None else max(rec_t, now)
+        cs["draw"][nid] = round(rec_t, 1)
     if mv_k is not None and mv_k in plan.kinds and plan.kinds[mv_k].draw and mv_t is not None:
+        rec_t = mv_t if rec_t is None else max(rec_t, mv_t)
+    if rec_t is not None:
         dt0 = _fnum(med.get("draw_t"))
-        if dt0 is None or mv_t > dt0:
-            med["draw_t"] = mv_t
+        if dt0 is None or rec_t > dt0:
+            med["draw_t"] = rec_t
     c = {"nid": nid, "sex": sm.get("sex"), "age": sm.get("age"), "alive": bool(sm.get("alive")), "med": med,
          "body": n.body if world else None, "mind": (getattr(getattr(n, "mind", None), "emotions", None) or {})
          if world else None, "ah": ah, "ledger": (hive.get("ledger") or {}).get(nid),
@@ -1605,7 +1627,9 @@ def _carry_out(H, hive, cs, snap, moves, now):
     ("not ours": target_ok failed - the framework's G4 makes it unreachable) is let go.  The appointments' `after`
     rides on the order and is remembered for the prep seat.  Returns the nids moved."""
     from . import background as BG
+    from . import alloc as A
     mgr = H.s.npcs
+    plan = A.plan_of(None)
     apps = {(a.get("nid"), a.get("why")): a for a in snap.get("appointments") or () if isinstance(a, dict)}
     by_nid = {c.get("nid"): c for c in snap.get("cands") or ()}
     moved = set()
@@ -1624,6 +1648,8 @@ def _carry_out(H, hive, cs, snap, moves, now):
                 continue
             if m.via is None and m.dest == c.get("dev"):
                 cs["mv"][nid] = [round(now, 1), m.kind]          # (her session renewed where she is)
+                if m.kind in plan.kinds and plan.kinds[m.kind].draw:
+                    cs["draw"][nid] = round(max(now, _fnum(cs["draw"].get(nid), now)), 1)
                 moved.add(nid)
                 continue
             ap = apps.get((nid, m.why)) or {}
@@ -1643,6 +1669,10 @@ def _carry_out(H, hive, cs, snap, moves, now):
                 t = _fnum(got.get("eta"), now) if isinstance(got, dict) else now
                 cs["mv"][nid] = [round(t, 1), m.kind]
                 cs["ask"].pop(nid, None)
+                if (m.kind in plan.kinds and plan.kinds[m.kind].draw) or \
+                        (c.get("kind") in plan.kinds and plan.kinds[c["kind"]].draw):
+                    # (D6: her draw clock - moved into a draw kind, or out of one: there until the move lands)
+                    cs["draw"][nid] = round(max(t, _fnum(cs["draw"].get(nid), t)), 1)
                 if m.why == "handover" and c.get("dev") is not None and c.get("dev") in cs["heart"]:
                     cs["heart"][c["dev"]]["released"] = round(now, 1)     # (a handover: the empty heart is no stop)
                 if ap.get("after"):
@@ -1931,43 +1961,105 @@ def heart_released(hive, dev, nid, now):
 
 
 # ---------------------------------------------------------------------- the aliens' mending (2.3, F1(6))
-def mend_rate(hive, unit=None, now=None):
-    """How fast a wounded unit of the hive mends (economy_minds.md 2.3 with the audit's F1(6), PD-2's default):
-    x1.6 with ichor above its reserve, x1.0 when ichor is short; x0.5 while blighted (a mission without a dose); x (0.6
-    + 0.4 heat) at its deck in a v2 hive.  A v1 hive mends as it always has (1.0).  The ichor target never rises with
-    wounds - the economy's target reads none.  unit: its index mirror or record (blight: {"until": clock})."""
-    if not _v2(hive):
-        return 1.0
+# F1(6), PD-2's default (decisions.md: "wounded aliens mend slower when ichor is short; the ichor target never rises
+# with wounds"): the point of the default is the audit's chain (d) - combat must never raise what the hive wants of the
+# women (the Bellows' sessions).  A fixed target is not enough: mending that drew the stock under it would raise the
+# need all the same.  So a wound mends fast only on ichor the hive has no use for - the surplus above the level at
+# which it would want more (_ichor_floor) - and a hive without that surplus is "short": it mends x1.0 and draws nothing.
+def _ichor_floor(hive):
+    """The ichor level mending never draws under (F1(6)): below it the hive would want more of the women's ichor.  The
+    economy needs ichor under its target (or under 90 % of the cap when that is lower: at either the need is 0); in a
+    doctrine whose own kind makes ichor, that kind wants at least 0.3 while the stock is under 90 % of the cap (alloc's
+    identity floor) - so with the stock at or above that line, the line is the floor (a draw never turns the floor on);
+    never under the ichor's reserve.  None when the target cannot be read: nothing is drawn (fail closed)."""
     from . import economy as ECO
-    now = _fnum(now, _fnum(hive["eco"].get("t"), 0.0))
-    s = ECO.stock_of(hive, "ichor")
-    short = s <= ECO.reserve_of(hive, "ichor") + MEND_ICHOR * 1e-3 or s < MEND_ICHOR
-    f = MEND_SLOW if short else MEND_FAST
-    hv = (unit or {}).get("hollow") if isinstance(unit, dict) else None
-    bl = (hv or {}).get("blight") if isinstance(hv, dict) else (unit or {}).get("blight") if isinstance(unit, dict) else None
-    if isinstance(bl, dict) and _fnum(bl.get("until"), -1e18) > now:
-        f *= MEND_BLIGHT
+    from . import alloc as A
+    try:
+        T = _fnum(ECO._targets(hive, {}).get("ichor"))      # (the ichor target reads no wound and no occupancy)
+        cap = _fnum(ECO.cap_of(hive, "ichor"))
+        s = _fnum(ECO.stock_of(hive, "ichor"), 0.0)
+        reserve = _fnum(ECO.reserve_of(hive, "ichor"), 0.0)
+    except Exception:
+        return None
+    if T is None or cap is None or cap <= 0.0:
+        return None
+    lo = min(T, NEED_FULL * cap)
+    doctrine = hive.get("doctrine")
+    if s >= A.FLOOR_FILL * cap and isinstance(doctrine, str):
+        plan = A.plan_of(None)
+        if any(plan.kinds[k].main == "ichor" and _fnum(plan.kinds[k].dw.get(doctrine), 1.0) > 1.0
+               for k in plan.order):
+            lo = max(lo, A.FLOOR_FILL * cap)
+    return max(lo, reserve)
+
+
+def _ichor_surplus(hive):
+    """The ichor mending may take now (F1(6)): what lies above _ichor_floor - none while a debt on ichor stands or the
+    floor cannot be read."""
+    from . import economy as ECO
+    floor = _ichor_floor(hive)
+    if floor is None or _fnum(((hive.get("eco") or {}).get("debt") or {}).get("ichor"), 0.0) > 0.0:
+        return 0.0
+    return max(0.0, _fnum(ECO.stock_of(hive, "ichor"), 0.0) - floor)
+
+
+def _blighted(unit, now):
+    """Is the unit blighted now (a mission home without a dose, 2.3): {"until": clock} in its record's hollow or its
+    index mirror."""
+    if not isinstance(unit, dict):
+        return False
+    hv = unit.get("hollow")
+    for bl in ((hv.get("blight") if isinstance(hv, dict) else None), unit.get("blight")):
+        if isinstance(bl, dict) and _fnum(bl.get("until"), -1e18) > now:
+            return True
+    return False
+
+
+def _mend_x(hive, unit, now):
+    """The mending factor's parts other than the ichor: x0.5 blighted, x (0.6 + 0.4 heat) at its deck."""
+    f = MEND_BLIGHT if _blighted(unit, now) else 1.0
     heat = ((hive["eco"].get("line") or {}).get("heat") or [0.8] * 3)
     deck = int(_fnum((unit or {}).get("deck"), 1.0)) if isinstance(unit, dict) else 1
     hd = _fnum(heat[max(1, min(3, deck)) - 1] if isinstance(heat, list) and len(heat) >= 3 else 0.8, 0.8)
-    return round(f * (0.6 + 0.4 * max(0.0, min(1.0, hd))), 4)
+    return f * (0.6 + 0.4 * max(0.0, min(1.0, hd)))
 
 
-def mend(H, hive, unit, secs):
+def mend_rate(hive, unit=None, now=None):
+    """How fast a wounded unit of the hive mends now (economy_minds.md 2.3 with the audit's F1(6), PD-2's default):
+    x1.6 while the hive holds ichor it has no use for (above _ichor_floor), x1.0 when it is short (at or under it);
+    x0.5 while blighted (a mission without a dose); x (0.6 + 0.4 heat) at its deck in a v2 hive.  A v1 hive mends as
+    it always has (1.0).  The ichor target never rises with wounds - the economy's target reads none.  unit: its index
+    mirror or record (blight: {"until": clock})."""
+    if not _v2(hive):
+        return 1.0
+    now = _fnum(now, _fnum(hive["eco"].get("t"), 0.0))
+    f = MEND_FAST if _ichor_surplus(hive) > 1e-9 else MEND_SLOW
+    return round(f * _mend_x(hive, unit, now), 4)
+
+
+def mend(H, hive, unit, secs, now=None):
     """A wounded unit's mending over secs clock s in a v2 hive (the castes' HollowRest and the activation's mending
-    call this, WP-23): the factor mend_rate() and the ichor it draws (10 ml a mend-hour, x2 blighted - never under the
-    ichor's reserve: a short hive mends slower, it never takes care's share).  Returns the factor."""
-    f = mend_rate(hive, unit)
-    if _v2(hive) and secs > 0 and f > MEND_SLOW * 0.6 + 1e-9:
-        from . import economy as ECO
-        hv = (unit or {}).get("hollow") if isinstance(unit, dict) else None
-        bl = (hv or {}).get("blight") if isinstance(hv, dict) else None
-        ml = MEND_ICHOR * secs / GAME_HOUR * (2.0 if isinstance(bl, dict) else 1.0)
+    call this, WP-23): 10 ml of ichor a mend-hour (x2 blighted), drawn only from the surplus above _ichor_floor - so
+    wounds never lower the ichor under what the hive wants and never raise its need or the Bellows' want (F1(6)).  The
+    part of the span the surplus covers mends x1.6, the rest x1.0 (short: nothing drawn); x0.5 blighted and the deck's
+    heat as mend_rate.  Returns the span's mean factor."""
+    if not _v2(hive):
+        return 1.0
+    now = _fnum(now, _fnum(H.now(), _fnum(hive["eco"].get("t"), 0.0)))
+    secs = _fnum(secs, 0.0)
+    if secs <= 0.0:
+        return mend_rate(hive, unit, now)
+    from . import economy as ECO
+    want = MEND_ICHOR * secs / GAME_HOUR * (2.0 if _blighted(unit, now) else 1.0)
+    got = 0.0
+    free = _ichor_surplus(hive)
+    if free > 1e-9:
         try:
-            ECO.draw(hive, "ichor", ml)
+            got = _fnum(ECO.draw(hive, "ichor", min(want, free)), 0.0)
         except Exception:
-            pass
-    return f
+            got = 0.0
+    share = max(0.0, min(1.0, got / want)) if want > 0.0 else 0.0
+    return round((MEND_SLOW + (MEND_FAST - MEND_SLOW) * share) * _mend_x(hive, unit, now), 4)
 
 
 # ---------------------------------------------------------------------- the view and the verdict (5.12, G-18)

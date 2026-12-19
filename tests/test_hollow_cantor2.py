@@ -2397,28 +2397,120 @@ def w_mend_f16():
     t1 = ECO._targets(hive, ECO.occupancy(H, hive)).get("ichor")
     n1 = ECO.needs(H, hive).get("ichor")
     v1n = C.needs_of(H, hive, H.now()).get("ichor")
-    forget_live("sx_ichor")
     check(n0 is not None and n0 > 0 and t0 == t1 and n0 == n1 and v0 == v1n,
           "F1(6) six gravely wounded units: the ichor target (%r -> %r) and need (%r -> %r, the Cantor's %r -> %r) "
           "unchanged - no combat link to the women" % (t0, t1, n0, n1, v0, v1n))
+    units = [H.s.npcs.index["uW%d" % i] for i in range(6)]
+
+    def wanted():
+        s = C.snapshot(H, hive, H.now())
+        return s["needs"].get("ichor"), A.wants(s["needs"], s).get("sx_ichor")
+    # the mending itself (as HollowRest calls it): at the target nothing is drawn - wounds mend x1.0 and the need and
+    # the ichor maker's want stay as a hive without wounds has them (the audit's chain (d) cut: F1(6))
+    hive["eco"]["stock"]["ichor"] = float(t0)
+    base = wanted()
+    rates = [C.mend(H, hive, u, 4 * GH) for u in units]
+    s_at = ECO.stock_of(hive, "ichor")
+    check(abs(s_at - t0) < 1e-9 and all(abs(r - 1.0) < 1e-9 for r in rates) and wanted() == base,
+          "F1(6) six wounded units mending 4 gh each with the ichor at its target: nothing drawn (%.1f -> %.1f), each "
+          "x1.0 (%r), the ichor need and the ichor maker's want as without wounds (%r -> %r)"
+          % (t0, s_at, sorted(set(rates)), base, wanted()))
+    # a surplus above the target: drawn only down to the target - the span the surplus covers mends x1.6, the rest x1.0
+    hive["eco"]["stock"]["ichor"] = float(t0) + 15.0
+    base = wanted()
+    r6 = [C.mend(H, hive, u, 4 * GH) for u in units]
+    s_sur = ECO.stock_of(hive, "ichor")
+    check(abs(s_sur - t0) < 1e-6 and abs(r6[0] - (1.0 + 0.6 * 15.0 / 40.0)) < 1e-4 and all(abs(r - 1.0) < 1e-9
+                                                                                         for r in r6[1:])
+          and wanted() == base,
+          "F1(6) a surplus of 15 above the target: drawn to the target and no further (%.2f), the first unit x%.3f "
+          "(15 of its 40 ml), the rest x1.0 (%r); the need and the want unchanged (%r -> %r)"
+          % (s_sur, r6[0], r6[1:], base, wanted()))
+    hive["eco"]["stock"]["ichor"] = 300.0
+    full = C.mend(H, hive, units[0], 1 * GH)
+    bl = dict(units[1], blight={"until": H.now() + GH})
+    s0 = ECO.stock_of(hive, "ichor")
+    fb = C.mend(H, hive, bl, 1 * GH)
+    check(abs(full - 1.6) < 1e-9 and abs(fb - 0.8) < 1e-9 and abs(s0 - ECO.stock_of(hive, "ichor") - 20.0) < 1e-6,
+          "F1(6) ichor plenty: x1.6 (%.2f); blighted x0.5 and 20 ml a mend-hour (%.2f, %.1f ml)"
+          % (full, fb, s0 - ECO.stock_of(hive, "ichor")))
+    forget_live("sx_ichor")
+    # a doctrine whose own kind makes ichor (the identity floor: its want >= 0.3 while the stock is under 90 % of the
+    # cap): with the stock above that line mending never draws it under the line - the floor never turned on by wounds
+    live_kind("sx_ichor", slots=1, holds=True, capacity=True, deck=(2,), makes={"ichor": 35.0},
+              session={"kind": "session", "cap_h": 8.0}, body=dict(HEART_ROW["body"]),
+              doctrine={"wants": {hive.get("doctrine"): 1.3}, "gate": None})
+    A._PLANS.pop(None, None)                             # (the same key and live flags: the compiled rows refreshed)
+    hive["eco"]["stock"]["ichor"] = 285.0
+    base = wanted()
+    for u in units:
+        C.mend(H, hive, u, 4 * GH)
+    s_id = ECO.stock_of(hive, "ichor")
+    after = wanted()
+    forget_live("sx_ichor")
+    A._PLANS.pop(None, None)
+    check(abs(s_id - 0.9 * ECO.cap_of(hive, "ichor")) < 1e-6 and base[1] == 0.0 and after == base,
+          "F1(6) the doctrine's own ichor maker at 95 %% of the cap: mending stops at 90 %% (%.1f), its want stays "
+          "%r (%r)" % (s_id, base, after))
 
 
 @guarded
 def w_draw_clock():
-    """Audit D6 in the hive: the Cantor's own record of the draw session it put her in counts as her draw clock when
-    the device did not stamp med.draw_t - the frame refuses her for 24 gh."""
+    """Audit D6 in the hive: no live draw kind stamps med.draw_t yet (the frame's stamp is WP-21's), so the Cantor's own
+    draw record (cs["draw"]) is her draw clock - set when it moves her into a draw kind and whenever a decision sees
+    her in one, kept apart from its other moves (the next move of her - to rest - never overwrites it), dropped when
+    she leaves the hive.  The chain: drawn at the frame, moved to rest, offered the frame again inside 24 gh - refused;
+    after 24 gh - taken."""
+    from sentient.hollow import background as BG
     HS, H, hive, ids = _world(4)
     cs = C._cs(hive)
     nid = ids[0]
-    cs["mv"][nid] = [round(H.now() - 5 * GH, 1), "frame"]
-    s = C.snapshot(H, hive, H.now(), cs)
-    c = next(x for x in s["cands"] if x["nid"] == nid)
+    sm = H.s.npcs.index[nid]
+
+    def land(secs):
+        for _ in range(int(secs // 20.0)):
+            H.s.clock.t += 20.0
+            BG.cursor(H, hive, 20.0, H.now())
+
+    def offered():
+        s = C.snapshot(H, hive, H.now(), cs)
+        c = next(x for x in s["cands"] if x["nid"] == nid)
+        return c, A.fit(c, "frame", s)
+    fr, _ = _free_place(H, hive, "frame")
+    C._carry_out(H, hive, cs, C.snapshot(H, hive, H.now(), cs),
+                 [A.Move(nid, fr["id"], "frame", "need:frame", 1, ("frame",), "bg", None)], H.now())
+    t_move = (cs.get("draw") or {}).get(nid)
+    land(400.0)
+    at_frame = (sm.get("taken") or {}).get("dev") == fr["id"]
+    offered()                                            # (a decision sees her in the frame: her draw is now)
+    t_seen = (cs.get("draw") or {}).get(nid)
+    land(2 * GH)
+    bd, _ = _free_place(H, hive, "berth")
+    C._carry_out(H, hive, cs, C.snapshot(H, hive, H.now(), cs),
+                 [A.Move(nid, bd["id"], "berth", "drained", 2, ("berth",), "bg", None)], H.now())
+    land(400.0)
+    at_rest = (sm.get("taken") or {}).get("dev") == bd["id"]
+    t_rec = (cs.get("draw") or {}).get(nid) or t_seen or H.now()    # (the move out of the frame: she was there until it landed)
+    sm["med"]["plasma"], sm["med"]["hb"] = 0.05, 0.02    # (her blood back under the frame's gate: a cradle's ~14 gh)
+    H.s.clock.t = t_rec + 14 * GH
+    c, f14 = offered()
+    s14 = C.snapshot(H, hive, H.now(), cs)
     free = dict(c, med=dict(c["med"], draw_t=None))
-    s2 = dict(s, cands=[x for x in s["cands"] if x["nid"] != nid])
-    check(abs(c["med"].get("draw_t", 0) - (H.now() - 5 * GH)) < 1 and A.fit(c, "frame", s) == 0.0
-          and A.fit(free, "frame", s2) > 0.0,
-          "D6 the Cantor's record of her last draw session is her draw clock (5 gh ago): the frame refuses her (and "
-          "takes her without it: fit %.3f)" % A.fit(free, "frame", s2))
+    f_free = A.fit(free, "frame", dict(s14, cands=[x for x in s14["cands"] if x["nid"] != nid]))
+    check(t_move is not None and at_frame and at_rest and (cs["mv"].get(nid) or [0, None])[1] == "berth"
+          and (t_seen or 0) >= t_move and t_rec >= t_seen and abs(c["med"].get("draw_t", -1) - t_rec) < 1e-6 and f14 == 0.0
+          and f_free > 0.0,
+          "D6 drawn at the frame (the move recorded her draw at %r, the decision seeing her there at %r, her move out "
+          "at %r), moved to rest (the Cantor's last move of her: %r) - 14 gh later her draw clock still reads it: the "
+          "frame refuses her (fit %.3f; without the clock %.3f)" % (t_move, t_seen, t_rec, cs["mv"].get(nid), f14,
+                                                                   f_free))
+    H.s.clock.t = t_rec + 24.5 * GH
+    c, f25 = offered()
+    check(f25 > 0.0, "D6 24 gh after her draw the frame may take her again (fit %.3f)" % f25)
+    # dropped when she leaves the hive (5.11's rule for the hive's records of her)
+    hive["captives"] = [x for x in hive["captives"] if x != nid]
+    C._housekeep(H, hive, cs, H.now())
+    check(nid not in (cs.get("draw") or {}), "D6 her draw record is dropped when she is no longer the hive's")
 
 
 def main():
