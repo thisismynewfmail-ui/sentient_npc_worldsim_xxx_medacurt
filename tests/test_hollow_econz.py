@@ -33,7 +33,8 @@
   Z8  plan WP-ECONZ (a), the makes: what a maker adds to a stored line (charge, sap) or the cisterns (water) is over
       the hours each woman worked it - one moved in late makes from her ETA, one moved out until it - and what her
       deck's power let it do at each moment (a powered shed-1 maker idle from its deck's crossing into SHED, a shed-3
-      one at the bank / 0.6 as a DIM bank falls): the same made at beats of 1, 20 and 120 s
+      one at the bank / 0.6 as a DIM bank falls; a cradle - a care kind - by its care fed, until its cells ran dry):
+      the same made at beats of 1, 20 and 120 s
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_econz.py
 """
@@ -965,6 +966,31 @@ def make_case(dt, kind, res, mode):
     return round(hive["eco"]["stats"]["made"].get(res, 0.0) - made0, 4), when
 
 
+def cradle_make_case(dt, secs_cells=100.0):
+    """A woman held in a cradle (a care kind: it works as its care is fed) on deck 1 whose bank stands at 0.9 with
+    nothing generating, and cells for secs_cells clock s of the cradle's care draw (None: plenty): the resin it made
+    (eco stats "made") over 240 clock s at beats of dt, and when the cells ran dry (s from the start)."""
+    H, hive, d = bare_hive([("cradle", 1, 1)], lumen=0)
+    pw = hive["eco"]["power"]
+    pw["bank"] = [0.9, 0.9, 0.9]
+    pw["lumen_f"] = 0.0
+    sp = ECO.row("cradle")
+    ECO._set_lumen(hive, 20.0 if secs_cells is None else (sp["draw"] + sp["idle"]) * (secs_cells / GH) / ECO.CELL_E)
+    made0 = hive["eco"]["stats"]["made"].get("resin", 0.0)
+    t0 = H.now()
+    dry = None
+    with Frozen():
+        left = 240.0
+        while left > 1e-9:
+            step = min(dt, left)
+            H.s.clock.t += step
+            beat2.run(H, hive, step, H.now())
+            if dry is None and pw.get("dry_t") is not None:
+                dry = round(pw["dry_t"] - t0, 2)
+            left -= step
+    return round(hive["eco"]["stats"]["made"].get("resin", 0.0) - made0, 5), dry
+
+
 @guarded
 def sec_makes():
     print("-- Z8 the settle's own makes over the beat being settled: who was where, what her deck's power let her do")
@@ -992,6 +1018,16 @@ def sec_makes():
           "Z8: a powered shed-1 maker of charge on a deck falling into SHED %.1f s in: it makes until the crossing at "
           "the bank / 0.6 - %.4f - at beats of 1, 20 and 120 s alike (%s): idle from the crossing, never by the beat's "
           "end for all of it" % (cross, want_s, {dt: v[0] for dt, v in sh.items()}))
+    full = cradle_make_case(20.0, None)[0]                 # (its care fed all along: the resin of 240 s)
+    cv = {dt: cradle_make_case(dt) for dt in (1.0, 20.0, 120.0)}
+    t_dry = cv[1.0][1]
+    want_c = full * (t_dry or 0.0) / 240.0
+    check(t_dry is not None and full > 0 and all(v[1] is not None and abs(v[1] - t_dry) <= 0.1
+                                                 and abs(v[0] - want_c) <= 2e-4 for v in cv.values()),
+          "Z8: a cradle (a care kind: it works as its care is fed) on a lit deck with nothing generating and cells for "
+          "%.0f s of its care: resin for those seconds alone - %.4f of %.4f for 240 s fed - at beats of 1, 20 and 120 s "
+          "alike (%s): a care kind's make by its care fed at its clock times, not by its bank"
+          % (t_dry or -1, want_c, full, {dt: v for dt, v in cv.items()}))
     b1 = 0.5 - k * 240.0
     want_d = 0.5 * 240.0 / GH * ((0.5 + b1) / 2.0 / 0.6)
     dm = {dt: make_case(dt, "zx_dimcharge", "charge", "bank") for dt in (1.0, 20.0, 120.0)}
