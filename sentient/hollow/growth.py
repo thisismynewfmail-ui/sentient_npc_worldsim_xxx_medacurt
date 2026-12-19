@@ -1503,9 +1503,10 @@ def _go_dormant(H, hive, now, why):
 
 def _fail(H, hive, now, why):
     """The crew is gone: the hive fails.  Its machines stop (devices off), the work it had planned is dropped (no
-    Wright to do it), every woman it holds is let go of whatever held her (_let_go_all: a device, a gallery stand, a
-    cord, a crown, a pen) and its seal-doors fall from their frames (_unseal).  The women are loose in it now - it is
-    alive but crewless (dec["failing"]) until the last of them has walked out."""
+    Wright to do it) and so are its Keepers' orders (no Keeper), every woman it holds is let go of whatever held her
+    (_let_go_all: a device, a gallery stand, a cord, a crown, a pen) and its seal-doors fall from their frames
+    (_unseal).  The women are loose in it now - it is alive but crewless (dec["failing"]) until the last of them has
+    walked out."""
     dec = _dec(hive)
     dec["failing"] = round(now, 1)
     dec["why"] = why
@@ -1513,6 +1514,7 @@ def _fail(H, hive, now, why):
     g = _g(hive)
     g["queue"] = []
     g["up"] = []
+    _no_orders(hive)
     for dev in (hive.get("devices") or {}).values():
         dev["on"] = False
         _touch(H, dev)
@@ -1524,10 +1526,11 @@ def _fail(H, hive, now, why):
 
 
 def _failing_step(H, hive, now, dec):
-    """A beat of a failing hive: nothing in it is worked, grown or mended any more.  Anyone the world puts back in its
-    holds is let go again, every seal-door a chunk brings into the world falls, its women leave it (_walk_out: free out
-    of its walls; out of the world, walked out) and it raises no alarm (nobody is left to raise one).  When none of its
-    women is left it falls silent; if its crew is somehow back, it stirs again (_stir)."""
+    """A beat of a failing hive: nothing in it is worked, grown or mended any more.  Its Keepers' orders are dropped
+    again and anyone put back in its holds is let go again (the old beat's Cantor and background still run without a
+    crew), every seal-door a chunk brings into the world falls, its women leave it (_walk_out: free out of its walls;
+    out of the world, walked out) and it raises no alarm (nobody is left to raise one).  When none of its women is left
+    it falls silent; if its crew is somehow back, it stirs again (_stir)."""
     try:
         units = H.units_of(hive)
     except Exception:
@@ -1535,7 +1538,8 @@ def _failing_step(H, hive, now, dec):
     if units:
         _stir(H, hive, now, dec)
         return
-    _let_go_all(H, hive, now, world_only=True)
+    _no_orders(hive)
+    _let_go_all(H, hive, now, recheck=True)
     _unseal(H, hive)
     _walk_out(H, hive, now, dec)
     hive["alarm"] = 0.0
@@ -1556,6 +1560,7 @@ def _silent(H, hive, now, why):
     dec.pop("failing", None)
     dec.pop("out", None)
     dec.pop("led", None)
+    _no_orders(hive)
     hive["dead"] = True
     hive["eco"]["growth"]["queue"] = []
     _log(H, hive, "%s fell silent: dormant (%s)." % (_hname(hive, True), why))
@@ -1588,9 +1593,11 @@ def _stir(H, hive, now, dec):
     _log(H, hive, "%s stirs again: its crew is back." % _hname(hive, True))
 
 
-def _let_go_all(H, hive, now, world_only=False):
-    """Every woman of a failing hive let go of whatever holds her - in the world and out of it (world_only: the world's
-    only, a beat's check): a device (release "power": its machines went dead), a gallery stand (the stands' own
+def _let_go_all(H, hive, now, recheck=False):
+    """Every woman of a failing hive let go of whatever holds her - in the world and out of it (recheck: a beat's
+    check - everyone in the world, and out of it only one the index shows held again, put back by something of the
+    old beat that still runs without a crew: the v1 Cantor's staffing, a Keeper's order made before the crew died): a
+    device (release "power": its machines went dead), a gallery stand (the stands' own
     release, "gone"), a cord (tether_off "holder_dead": the cord falls slack), a crown (crown_off "power": no chord, it
     goes slack) and a pen (its door has fallen: out of the world she steps out of it).  Each stays the hive's loose
     captive (taken, stage "loose") until she is out of it: the captive mind takes her to the gate through its fallen
@@ -1604,7 +1611,7 @@ def _let_go_all(H, hive, now, world_only=False):
         if sm is None or not sm.get("alive"):
             continue
         n = mgr.active.get(nid)
-        if n is None and world_only:
+        if n is None and recheck and not _held_again(sm):
             continue
         try:
             if n is not None:
@@ -1641,6 +1648,20 @@ def _let_go_all(H, hive, now, world_only=False):
             mgr._write(rec)
         except Exception:
             errors.report("the Hollow (growth): a woman let go by a failing hive", who=nid)
+
+
+def _held_again(sm):
+    """Out of the world, does the index show her held (a device, a pen, a stand - not loose) or pinned?"""
+    tk = sm.get("taken")
+    return bool(sm.get("pinned")) or (isinstance(tk, dict) and tk.get("stage") not in (None, "loose"))
+
+
+def _no_orders(hive, nid=None):
+    """A failing hive's Keepers' orders are dropped - nobody is left to carry them out (the old beat's background
+    would otherwise do it out of the world: put a woman back into a device, a free one too) - all, or only hers."""
+    orders = hive.get("orders")
+    if isinstance(orders, list):
+        orders[:] = [o for o in orders if nid is not None and not (isinstance(o, dict) and o.get("id") == nid)]
 
 
 def _unpen(hive, nid):
@@ -1907,6 +1928,7 @@ def _from_pen(H, hive, n, now, dec):
 
 
 def _set_free(H, hive, nid):
+    _no_orders(hive, nid)
     try:
         H.escaped(nid, hive, why="dormant")
     except Exception:
