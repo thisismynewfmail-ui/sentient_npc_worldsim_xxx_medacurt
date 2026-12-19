@@ -960,6 +960,30 @@ def young_folk(n, exclude=()):
             not (mgr.index.get(o.id) or {}).get("ax") and o.age >= 12 and o.id not in exclude][:n]
 
 
+def actors(n, most=600):
+    """young_folk(n), the world ticked on a little (at most `most` ticks) while fewer are about."""
+    folk, k = young_folk(n), 0
+    while len(folk) < n and k < most:
+        ticks(20)
+        k += 20
+        folk = young_folk(n)
+    return folk
+
+
+def away_one(tid, exclude=()):
+    """Someone of the town out of the world (alive, nobody's, not travelling, not in a capsule), or None."""
+    mgr = X.s.npcs
+    for nid, sm in mgr.index.items():
+        if nid in mgr.active or nid in exclude or not sm.get("alive") or sm.get("town") != tid or sm.get("ax"):
+            continue
+        if sm.get("party") or sm.get("exp") or sm.get("state") in ("capsule", "dead") or sm.get("travel"):
+            continue
+        if (sm.get("loc") or {}).get("kind") == "travel" or mgr.load_record(nid) is None:
+            continue
+        return nid
+    return None
+
+
 def set_age(o, age):
     o.age = age
     (X.s.npcs.index.get(o.id) or {})["age"] = age
@@ -983,7 +1007,7 @@ def sec_minor_out():
     hive = X.minor_hive or H.nearest_hive(p.pos[0], p.pos[2])
     load_around(s.world, hive["x"], hive["z"], 4)
     spot = RT.gate_spot(H, hive)
-    folk = young_folk(3)
+    folk = actors(3)
     cells = court_cells(hive, 3)
     if not check(len(folk) >= 3 and len(cells) >= 3, "three people and three places in %s's courtyard (%d, %d)" % (
             hive["name"], len(folk), len(cells))):
@@ -1101,17 +1125,18 @@ def sec_minor_founded():
         q_pad = find(lambda q: not g.inside(q, 0.0) and g.inside(q, RT.MINOR_PAD - 2.0), g.world(lc), 0, 4)
         if q_pad is not None:
             break
-    folk = young_folk(5)
-    if not check(len(folk) >= 5 and None not in (q_in, q_in2, q_in3, q_pad),
-                 "five people, three places where its compound will rise and one in its pad outside the walls (%d; %s %s %s %s)"
-                 % (len(folk), q_in, q_in2, q_in3, q_pad)):
+    folk = actors(4)
+    oow = away_one(tid, exclude={o.id for o in folk})
+    if not check(len(folk) >= 4 and oow is not None and None not in (q_in, q_in2, q_in3, q_pad),
+                 "four people in the world and one out of it, three places where its compound will rise and one in its pad "
+                 "outside the walls (%d, %s; %s %s %s %s)" % (len(folk), oow, q_in, q_in2, q_in3, q_pad)):
         return
-    w15, p15, f1799, a30, oow = folk
-    for o, age in ((w15, 15.0), (p15, 15.0), (f1799, 17.99), (a30, 30.0), (oow, 15.0)):
+    w15, p15, f1799, a30 = folk
+    for o, age in ((w15, 15.0), (p15, 15.0), (f1799, 17.99), (a30, 30.0)):
         set_age(o, age)
     join_party(f1799)
-    mgr.release(oow.id)                              # (out of the world, far off: her place is set below)
-    smo = mgr.index.get(oow.id)
+    smo = mgr.index.get(oow)
+    smo["age"] = 15.0                               # (out of the world, far off: her place is set below)
     smo["pos"], smo["pos_valid"] = [st["x"] + 600.0, st["y"] + 1.0, st["z"] + 600.0], True
     young = (w15, p15, f1799)
     put = {w15.id: q_in, p15.id: q_pad, f1799.id: q_in2, a30.id: q_in3}
@@ -1189,7 +1214,7 @@ def sec_minor_founded():
     on = None
     if court:
         smo["pos"], smo["pos_valid"] = list(court[0]), True
-        on = mgr.activate(oow.id)
+        on = mgr.activate(oow)
     check(court and on is not None and RT.minor_hive(H, on.pos) is None and _d(on.pos, spot) <= 4.0,
           "a girl of 15 out of the world whose last place is in %s's courtyard (%s) comes into the world at its gate spot "
           "(NPCManager.activate, before any tick: %s, %.1f m from it, clear %s)" % (
@@ -1209,7 +1234,7 @@ def sec_minor_reload():
     from sentient.ai import nav
     hive = X.minor_hive or H.nearest_hive(p.pos[0], p.pos[2])
     load_around(s.world, hive["x"], hive["z"], 4)
-    folk = young_folk(3)
+    folk = actors(3)
     cells = court_cells(hive, 3)
     if not check(len(folk) >= 3 and len(cells) >= 3, "three people and three places in %s's courtyard (%d, %d)" % (
             hive["name"], len(folk), len(cells))):
