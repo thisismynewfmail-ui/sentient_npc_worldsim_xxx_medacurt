@@ -797,6 +797,14 @@ class NPCManager:
         pos = list(at) if at is not None else (list(sm["pos"]) if exact else self._spawn_pos(sm))
         if pos is None:
             return None
+        H = getattr(self.s, "hollow", None)
+        if H is not None and getattr(H, "hives", None):
+            # never anyone under 18 brought into the world in one of the Hollow's hives or within its pad (audit C1): her
+            # last place, a caller's, her background life's - an old save, a hive grown round her while she was away -
+            # gives way to the hive's gate spot (nothing resumed there: she was not lying or sitting at it)
+            alt = H.minor_place({"age": sm.get("age") if sm.get("age") is not None else d.get("age")}, pos)
+            if alt is not None:
+                pos, exact = list(alt), False
         cx, cz = int(pos[0]) >> 4, int(pos[2]) >> 4
         if self.s.world.get_chunk(cx, cz) is None:
             self.s.world.request(cx, cz)
@@ -5245,34 +5253,53 @@ class NPCManager:
         H = getattr(self.s, "hollow", None)
         return H.minor_refused(n, goal) if H is not None and getattr(H, "hives", None) else False
 
-    YOUNG_JUMP = 2.0         # (m in one tick) a follower under 18 who moved farther was set down, not walking (_minors_out)
+    YOUNG_JUMP = 2.0         # (m in one tick) someone under 18 who moved farther was set down, not walking (_minors_out)
 
-    def _minors_out(self, p):
-        """Audit C1(c) (sentient/hollow): the player's followers under 18 are never in one of the Hollow's hives, however
-        they got there, and never set down within its pad - fast travel puts its companions beside the player, before a
-        hive's very gate (sim/travel.py), a catch-up, a hive founded round one, an old save: she is put at once at the
-        hive's gate spot (HollowManager.minor_out), where she waits.  Every tick, before anyone acts and before anything is
-        sent (the party is a handful; a cheap distance test first); `placed` is a move of more than YOUNG_JUMP since the
-        last tick, or her first tick here."""
+    def _minors_out(self, p=None):
+        """Audit C1 (sentient/hollow; decisions: adults only, everywhere a hive touches): no one under 18 in the world ever
+        stands in one of the Hollow's hives, however she got there, nor is set down within its pad - the player's follower
+        fast travel puts beside him before a hive's very gate (sim/travel.py), a catch-up, a drag, a townsgirl or a
+        wanderer a hive is founded round (a hive new since the last look counts everyone young within its pad as set
+        down), her first tick in the world (an old save, her last place, a capsule): she is put at once at the hive's
+        gate spot (HollowManager.minor_out), where a follower waits.  Every tick, before anyone acts and before anything
+        is sent, and at once when a hive is founded (HollowManager.step) - everyone under ADULT in the world, the party or
+        not (a cheap distance test first: the hives are few); `placed` is a move of more than YOUNG_JUMP since the last
+        look, or her first look here.  One who walks through a pad's edge on her own way is left to walk on (no walk of a
+        minor's aims into it: minor_refused).  The held and the displayed keep their own rules (never anyone under 18:
+        target_ok, the field's and the collar's age rules).  p: unused (kept for older callers)."""
         last = getattr(self, "_young_at", None) or {}
         now_at = {}
         self._young_at = now_at
         H = getattr(self.s, "hollow", None)
-        if H is None or not getattr(H, "hives", None) or not p.party:
+        if H is None or not getattr(H, "hives", None):
+            self._young_hives = set()
             return
-        for nid in list(p.party):
-            n = self.active.get(nid)
-            if n is None or not n.alive or not n.d.get("party") or n.age >= ADULT or n.d.get("display"):
+        zones = H.minor_zones()                         # [(hive id, x, z, r)]: where minor_out can answer at all
+        seen = getattr(self, "_young_hives", None)
+        ids = {z[0] for z in zones}
+        fresh = ids - seen if seen is not None else ids     # (founded since the last look: round whoever stood there)
+        self._young_hives = ids
+        for nid, n in list(self.active.items()):
+            if not n.alive or n.age >= ADULT or n.d.get("display") or n.d.get("ahold"):
+                continue
+            x, z = n.pos[0], n.pos[2]
+            now_at[nid] = (x, z)
+            near = [hid for (hid, zx, zz, zr) in zones if (x - zx) * (x - zx) + (z - zz) * (z - zz) <= zr * zr]
+            if not near:
                 continue
             was = last.get(nid)
-            placed = was is None or math.hypot(n.pos[0] - was[0], n.pos[2] - was[1]) > self.YOUNG_JUMP
+            placed = (was is None or math.hypot(x - was[0], z - was[1]) > self.YOUNG_JUMP or
+                      any(hid in fresh for hid in near))
             spot = H.minor_out(n, placed)
-            if spot is not None:
-                self.teleport_near(n, spot)
-                n.vel = [0.0, 0.0, 0.0]
-                br = self.brains.get(nid)
-                if br is not None and br.current is not None:
-                    br.finish(self, interrupted=True)
+            if spot is None:
+                continue
+            br = self.brains.get(nid)
+            if br is not None and br.current is not None:
+                br.finish(self, interrupted=True)       # (first: a sleeper's own stop puts her back by her bed)
+            n.sleeping = False
+            n.sitting = None
+            self.teleport_near(n, spot)
+            n.vel = [0.0, 0.0, 0.0]
             now_at[nid] = (n.pos[0], n.pos[2])
 
     def teleport_near(self, n, pos, ground=False):
