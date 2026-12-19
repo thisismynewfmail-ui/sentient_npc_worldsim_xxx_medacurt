@@ -1,0 +1,412 @@
+"""The economy closer of phase I-C (plan WP-ECONZ) on stand-ins: no world, a few seconds.
+
+  Z1  the per-beat scope (economy.scope) and the device table kept from beat to beat never go stale: a device grown
+      within an open scope is read at once (its banks in the caps, its make in _modelled), one broken within it drops
+      out at once (the caps kept with the broken flags they were built on), a record replaced under its id, a device's
+      kind or deck changed, a registry row replaced or the rows cleared all build the table again, invalidate() makes
+      the next read check it whole; occupancy is read live (made() inside a scope follows a woman put in); and the
+      kept table is the same object beat after beat while nothing changed (what the scope saves)
+  Z2  the ledger's clock rules within a beat (plan WP-ECONZ (b), (d)): decks 1 and 2 lit again through the trunk
+      TRUNK_BACK_H after deck 3 and they stood so, at the same clock time in beats of 1, 20 and 120 s and in one beat
+      of a game day; a deck gone dark mid-beat has its women moved DARK_GRACE_H after, at the same clock time at
+      every beat size; the care kinds let go the moment the battery runs dry (its clock time the same at 20 s, 120 s
+      and one-day beats)
+  Z3  plan WP-ECONZ (c): past the care reserve, with every lit pen full, the women let out of the cold care devices
+      go to the warmth of a lit pen all the same (past its room) - none left loose on a dark deck
+  Z4  plan WP-ECONZ (f): levels_msg's belt is logistics.belt_speed (0 under torque 0.3); needs() counts the goods in
+      a gullet, on a belt and in a capsule (logistics.pipeline) in its 0.8 x pipe
+
+    PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_econz.py
+"""
+import copy
+import math
+import os
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+sys.dont_write_bytecode = True
+
+import hollowstand as HS                                    # noqa: E402
+from sentient.hollow import background as BG               # noqa: E402
+from sentient.hollow import beat2                          # noqa: E402
+from sentient.hollow import cantor as CANTOR               # noqa: E402
+from sentient.hollow import economy as ECO                 # noqa: E402
+from sentient.hollow import kindspec as KS                 # noqa: E402
+
+FAILS = []
+GH = ECO.GAME_HOUR
+DAY = ECO.GAME_DAY
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what)
+    if not ok:
+        FAILS.append(what)
+    return ok
+
+
+def guarded(fn):
+    def run(*a, **kw):
+        try:
+            return fn(*a, **kw)
+        except Exception as e:
+            import traceback
+            traceback.print_exc()
+            check(False, "%s ran (%s: %s)" % (fn.__name__, type(e).__name__, e))
+    run.__name__ = fn.__name__
+    return run
+
+
+class Frozen:
+    """The v1 Cantor's decisions held off (its dice would move women: the ledger's own rules are under test)."""
+    def __enter__(self):
+        self.saved = CANTOR.decide
+        CANTOR.decide = lambda *a, **kw: None
+        return self
+
+    def __exit__(self, *a):
+        CANTOR.decide = self.saved
+
+
+STANDINS = {
+    "zx_gen": dict(slots=0, holds=False, deck=(3,), shed=None, makes={"power": 0.4}, needs_power=False),
+    "zx_store": dict(slots=1, deck=(2,), shed=3, draw=0.01, makes={"haem": 0.5}, stores={"haem": 7.0}),
+    "zx_heavy": dict(slots=2, deck=(2,), shed=4, draw=0.5),
+}
+
+
+def register():
+    for key, row in STANDINS.items():
+        HS.standin_kind(key, **row)
+
+
+def forget():
+    for key in STANDINS:
+        HS.forget_kind(key)
+
+
+def plan_hive(n=0, kinds=None, seed=5):
+    """The plan's small hive (its v1-kind devices, its pens) with n women held out of the world in `kinds`."""
+    H = HS.stand_h()
+    hive = HS.v2_hive(H)
+    ids = HS.fill(H, hive, n, seed=seed, kinds=kinds or HS.FILL_ORDER) if n else []
+    return H, hive, ids
+
+
+def bare_hive(devs, lumen=12):
+    """A v2 hive with only the devices named: [(kind, deck, women held)] -> (H, hive, [devices])."""
+    from sentient.hollow import devices as D
+    H = HS.stand_h()
+    hive = HS.v2_hive(H, kinds=[])
+    hive["size"], hive["doctrine"], hive["lumen"] = "small", "labor", lumen
+    out, k = [], 0
+    for i, (kind, deck, n) in enumerate(devs):
+        kd = D.KINDS.get(kind)
+        dev = HS.device(H, hive, kind, deck=deck, i=100 + i, slots=max(n, kd.slots if kd is not None else 1))
+        for s in range(n):
+            w = HS.woman(H, "z%d_%d" % (i, k), seed=7000 + k)
+            assert HS.hold_out(H, hive, dev, w, s) is None
+            k += 1
+        out.append(dev)
+    return H, hive, out
+
+
+# ====================================================================== Z1 the scope never goes stale
+@guarded
+def sec_scope():
+    print("-- Z1 the per-beat scope and the kept device table never go stale")
+    H, hive, d = bare_hive([("zx_gen", 3, 0), ("berth", 1, 1), ("cradle", 2, 0)])
+    # a device grown within an open scope: its banks in the caps and its make in _modelled at once
+    with ECO.scope(hive):
+        cap0 = ECO.cap_of(hive, "haem")
+        made0 = ECO._modelled(hive, "haem")
+        dev = HS.device(H, hive, "zx_store", deck=2, i=300)
+        cap1 = ECO.cap_of(hive, "haem")
+        made1 = ECO._modelled(hive, "haem")
+        # ... and broken within it: out of the caps and the makers at once (the caps kept with the broken flags)
+        dev["broken"] = True
+        cap2 = ECO.cap_of(hive, "haem")
+        made2 = ECO._modelled(hive, "haem")
+        dev["broken"] = False
+        cap3 = ECO.cap_of(hive, "haem")
+    check(abs(cap1 - cap0 - 7.0) < 1e-9 and not made0 and made1 and abs(cap2 - cap0) < 1e-9 and not made2
+          and abs(cap3 - cap1) < 1e-9,
+          "Z1: a device grown within an open scope is read at once (haem cap %.1f -> %.1f, made here %s -> %s); broken "
+          "within it, out at once (cap %.1f, made %s), mended, back (%.1f)" % (cap0, cap1, made0, made1, cap2, made2,
+                                                                               cap3))
+    # a record replaced under its id, a kind changed, a deck changed, between two scopes: the table built again
+    with ECO.scope(hive):
+        t1 = ECO._tab(hive)
+        draws1 = sum(len(x) for x in t1.draw)
+    old = hive["devices"][dev["id"]]
+    new = copy.deepcopy(old)
+    new["stores_note"] = "replaced"
+    hive["devices"][dev["id"]] = new
+    with ECO.scope(hive):
+        t2 = ECO._tab(hive)
+        rec_ok = any(dv is new for dv, sp in t2.devs) and not any(dv is old for dv, sp in t2.devs)
+        new["broken"] = True
+        cap_new = ECO.cap_of(hive, "haem")
+        new["broken"] = False
+    berth = d[1]
+    berth["deck"] = 2
+    with ECO.scope(hive):
+        t3 = ECO._tab(hive)
+        deck_ok = any(dv is berth for dv, sp in t3.deck[1]) and not any(dv is berth for dv, sp in t3.deck[0])
+    berth["deck"] = 1
+    check(t2 is not t1 and rec_ok and abs(cap_new - cap0) < 1e-9 and t3 is not t2 and deck_ok and draws1 >= 2,
+          "Z1: a record replaced under its id between beats - the table built again on the new record (its broken flag "
+          "read: cap %.1f); a device's deck changed - built again, the device on its new deck" % cap_new)
+    # a registry row replaced, the rows cleared: the table and the caps built again
+    with ECO.scope(hive):
+        t4 = ECO._tab(hive)
+        c4 = ECO.cap_of(hive, "haem")
+    saved = KS.SPECS["zx_store"]
+    KS.SPECS["zx_store"] = dict(saved, stores={"haem": 11.0})
+    try:
+        with ECO.scope(hive):
+            t5 = ECO._tab(hive)
+            c5 = ECO.cap_of(hive, "haem")
+    finally:
+        KS.SPECS["zx_store"] = saved
+    ECO._ROWS.clear()
+    with ECO.scope(hive):
+        t6 = ECO._tab(hive)
+        c6 = ECO.cap_of(hive, "haem")
+    check(t5 is not t4 and abs(c5 - c4 - 4.0) < 1e-9 and t6 is not t5 and abs(c6 - c4) < 1e-9,
+          "Z1: a registry row replaced (the stand-in's banks 7 -> 11: cap %.1f -> %.1f), and back with the rows cleared "
+          "(%.1f): the table built again each time" % (c4, c5, c6))
+    # invalidate() within a scope: the next read checks the kept table whole (a record replaced inside the beat)
+    with ECO.scope(hive):
+        t7 = ECO._tab(hive)
+        rep = copy.deepcopy(hive["devices"][berth["id"]])
+        hive["devices"][berth["id"]] = rep
+        same_before = ECO._tab(hive) is t7                  # (within a scope only the device set is checked ...)
+        ECO.invalidate(hive)
+        t8 = ECO._tab(hive)                                 # (... invalidate: checked whole, built again)
+        rep_ok = any(dv is rep for dv, sp in t8.devs)
+    check(same_before and t8 is not t7 and rep_ok,
+          "Z1: invalidate() within a scope (beat2 after growth) makes the next read check the kept table whole - a "
+          "record replaced inside the beat is read")
+    # occupancy is read live: made() inside a scope follows a woman put in
+    H2, hive2, d2 = bare_hive([("zx_gen", 3, 0), ("zx_store", 2, 0)])
+    st = d2[1]
+    hive2["eco"]["stock"]["haem"] = 0.0
+    with ECO.scope(hive2):
+        m0 = ECO.made(H2, hive2, st, "haem", 1.0)
+        w = HS.woman(H2, "zz1", seed=77)
+        HS.hold_out(H2, hive2, st, w, 0)
+        m1 = ECO.made(H2, hive2, st, "haem", 1.0)
+    check(m0 == 0.0 and m1 > 0.4,
+          "Z1: occupancy is read live inside a scope - made() of an empty press %.2f, with a woman put in %.2f" % (m0,
+                                                                                                                  m1))
+    # the kept table: the same object beat after beat while nothing changed; a new one after a device is grown
+    H3, hive3, ids3 = plan_hive(n=10)
+    with Frozen():
+        HS.run(H3, hive3, 60.0, dt=20.0)
+        a = ECO._TABS.get(id(hive3), (None, None))[1]
+        HS.run(H3, hive3, 60.0, dt=20.0)
+        b = ECO._TABS.get(id(hive3), (None, None))[1]
+        HS.device(H3, hive3, "berth", deck=1, i=999)
+        HS.run(H3, hive3, 20.0, dt=20.0)
+        c = ECO._TABS.get(id(hive3), (None, None))[1]
+    check(a is not None and a is b and c is not b and any(dv["id"].endswith(":999") for dv, sp in c.devs),
+          "Z1: the device table is kept from beat to beat while nothing changed (the same object over 3 far beats) and "
+          "built again when a device is grown (the new berth in it)")
+
+
+# ====================================================================== Z2 the ledger's clock rules
+def trunk_case(dt, secs=2.0 * GH):
+    """Decks 1 and 2 dark since 10 s before the start, deck 3 lit 20 s before it (its generator runs): when each is
+    lit again, at beats of dt."""
+    H, hive, d = bare_hive([("zx_gen", 3, 0), ("berth", 1, 0), ("cradle", 2, 0)], lumen=30)
+    pw = hive["eco"]["power"]
+    t0 = H.now()
+    pw["failed"] = [True, True, False]
+    pw["fail_t"] = [round(t0 - 10.0, 1), round(t0 - 10.0, 1), None]
+    pw["lit_t"] = [0.0, 0.0, round(t0 - 20.0, 1)]
+    pw["bank"] = [0.04, 0.04, 0.9]
+    with Frozen():
+        left = secs
+        while left > 1e-9:
+            step = min(dt, left)
+            H.s.clock.t += step
+            beat2.run(H, hive, step, H.now())
+            left -= step
+    return [None if pw["failed"][i] else round(pw["lit_t"][i] - t0, 1) for i in range(2)]
+
+
+def grace_case(dt):
+    """Deck 2 going dark seconds in (nothing generating, no cells, its bank at 0.0515) with two women in its berth and
+    two free berths on deck 1, lit (its bank full): when the deck went dark and when each woman was moved (background.put_at
+    at its clock time), at beats of dt."""
+    H, hive, d = bare_hive([("berth", 2, 2), ("berth", 1, 0), ("berth", 1, 0)], lumen=0)
+    pw = hive["eco"]["power"]
+    pw["bank"] = [1.0, 0.0515, 1.0]
+    t0 = H.now()
+    who = [o for o in d[0]["occ"] if o]
+    puts = {}
+    saved = BG.put_at
+
+    def put_at(H_, hive_, nid, dev, slot, t, *a, **kw):
+        why = saved(H_, hive_, nid, dev, slot, t, *a, **kw)
+        if why is None and dev in (d[1], d[2]):
+            puts.setdefault(nid, round(t - t0, 2))      # (her move at its clock time: background.put_at)
+        return why
+    BG.put_at = put_at
+    try:
+        with Frozen():
+            left = 1.0 * GH
+            while left > 1e-9:
+                step = min(dt, left)
+                H.s.clock.t += step
+                beat2.run(H, hive, step, H.now())
+                left -= step
+    finally:
+        BG.put_at = saved
+    fail = pw["fail_t"][1]
+    moved = {nid: puts.get(nid) for nid in who if any(nid in (dv["occ"] or ()) for dv in (d[1], d[2]))}
+    return (round(fail - t0, 2) if fail is not None else None), moved
+
+
+def dry_case(dt):
+    """D6's dark hive (decks failing at once, the reserve plus a cell): when the cells ran dry and when the care kinds'
+    women were let out (the settle's "out"), at beats of dt."""
+    H, hive, ids = plan_hive(n=18, kinds=("cradle", "berth", "frame"))
+    hive["eco"]["power"]["bank"] = [0.06, 0.06, 0.06]
+    hive["lumen"] = int(math.ceil(ECO.care_reserve(hive))) + 1
+    hive["eco"]["power"]["lumen_f"] = 0.0
+    care0 = {o for dv in hive["devices"].values() if (ECO.row(dv["kind"]) or {}).get("care") for o in dv["occ"] if o}
+    t0 = H.now()
+    outs, dry = {}, None
+    with Frozen():
+        left = 8.0 * GH
+        while left > 1e-9:
+            step = min(dt, left)
+            H.s.clock.t += step
+            sm = beat2.run(H, hive, step, H.now()) or {}
+            for nid, t in (sm.get("out") or {}).items():
+                outs.setdefault(nid, t)
+            if dry is None and hive["eco"]["power"].get("dry_t") is not None:
+                dry = hive["eco"]["power"]["dry_t"]
+            left -= step
+    lets = sorted(round(outs[n] - t0, 1) for n in care0 if n in outs)
+    return (round(dry - t0, 1) if dry is not None else None), lets, len(care0)
+
+
+@guarded
+def sec_clock():
+    print("-- Z2 the ledger's clock rules within a beat: the trunk, a dark deck's grace, the battery run dry")
+    got = {dt: trunk_case(dt) for dt in (1.0, 20.0, 120.0, DAY)}
+    want = round(-10.0 + ECO.TRUNK_BACK_H * GH, 1)
+    check(all(v == [want, want] for v in got.values()),
+          "Z2: decks 1 and 2 lit again through the trunk TRUNK_BACK_H after deck 3 and they stood so - at %.1f s in "
+          "beats of 1, 20 and 120 s and in one beat of a game day (%s)" % (want, got))
+    g = {dt: grace_case(dt) for dt in (1.0, 20.0, 120.0)}
+    fails = {dt: v[0] for dt, v in g.items()}
+    ok = all(v[0] is not None for v in g.values())
+    if ok:
+        f1 = g[1.0][0]
+        ok = all(abs(v[0] - f1) <= 0.05 for v in g.values()) and all(
+            len(v[1]) == 2 and all(t is not None and abs(t - (v[0] + ECO.DARK_GRACE_H * GH)) <= 0.05
+                                   for t in v[1].values()) for v in g.values())
+    check(ok, "Z2: deck 2 dark mid-beat and its two women moved to deck 1's berths DARK_GRACE_H after, at the same clock "
+              "times in beats of 1, 20 and 120 s (dark at %s s; moved at %s)" % (fails, {dt: v[1] for dt, v in g.items()}))
+    r = {dt: dry_case(dt) for dt in (20.0, 120.0, DAY)}
+    d20 = r[20.0][0]
+    ok = d20 is not None and all(v[0] is not None and abs(v[0] - d20) <= 1.0 for v in r.values()) and all(
+        len(v[1]) == v[2] and v[1] and all(abs(t - v[0]) <= 1.0 for t in v[1]) for v in r.values())
+    check(ok, "Z2: the battery runs dry at the same clock time in beats of 20 and 120 s and of a game day (%s s) and the "
+              "care kinds' %d women are let out that moment (%s)"
+          % ({dt: v[0] for dt, v in r.items()}, r[20.0][2], {dt: (v[1][:1] + v[1][-1:]) for dt, v in r.items()}))
+
+
+# ====================================================================== Z3 warmth past the reserve
+@guarded
+def sec_warmth():
+    print("-- Z3 past the care reserve, every lit pen full: the women to the warmth of a lit pen all the same")
+    H, hive, ids = plan_hive(n=18, kinds=("cradle", "berth", "frame"))
+    from sentient.hollow import pen_room
+    lit = [p for p in hive["pens"] if int(p.get("deck", 1)) - 1 < 0]        # (the surface pens: always lit)
+    k = 0
+    for pen in hive["pens"]:
+        while len(pen["occ"]) < pen_room(pen):
+            pen["occ"].append("filler%d" % k)                 # (every pen full before the dark)
+            k += 1
+    hive["eco"]["power"]["bank"] = [0.06, 0.06, 0.06]
+    hive["lumen"] = int(math.ceil(ECO.care_reserve(hive))) + 1
+    hive["eco"]["power"]["lumen_f"] = 0.0
+    care0 = {o for dv in hive["devices"].values() if (ECO.row(dv["kind"]) or {}).get("care") for o in dv["occ"] if o}
+    with Frozen():
+        HS.run(H, hive, 9.0 * GH, dt=120.0)
+    mgr = H.s.npcs
+    where = {}
+    for nid in care0:
+        tk = (mgr.index.get(nid) or {}).get("taken") or {}
+        if tk.get("stage") == "pen":
+            pen = next((p for p in hive["pens"] if p["id"] == tk.get("pen")), None)
+            where[nid] = "lit pen" if pen in lit else "dark pen"
+        elif tk.get("dev"):
+            where[nid] = "held"
+        else:
+            where[nid] = tk.get("stage") or "?"
+    over = max(len(p["occ"]) - pen_room(p) for p in lit)
+    check(len(care0) >= 10 and all(v == "lit pen" for v in where.values()) and over > 0,
+          "Z3: once the reserve was spent the care kinds' %d women went to a lit pen though every pen was full (the "
+          "fullest lit pen %d past its room) - %s" % (len(care0), over,
+                                                     sorted(set(where.values()))))
+
+
+# ====================================================================== Z4 the belts and the goods in transit (f)
+@guarded
+def sec_logi():
+    print("-- Z4 the belts' speed in the levels message; the goods in transit in the need vector")
+    from sentient.hollow import logistics as LG
+    H, hive, d = bare_hive([("zx_gen", 3, 0), ("berth", 1, 1)])
+    L = hive["eco"]["line"]
+    got = []
+    for tq, rh in ((0.8, 0.6), (0.31, 1.0), (0.29, 1.0)):
+        L["torque"], L["rhythm"] = tq, rh
+        got.append((tq, rh, ECO.levels_msg(hive)["belt"], round(LG.belt_speed(hive), 3)))
+    check(all(abs(b - s) <= 0.025 + 1e-9 for _, _, b, s in got) and got[2][2] == 0.0 and got[0][2] > got[1][2] > 0.0,
+          "Z4: levels_msg's belt follows logistics.belt_speed - torque with the Lung's rhythm, 0 under torque 0.3 - "
+          "(torque, rhythm, belt, belt_speed) %s" % got)
+    H2, hive2, ids2 = plan_hive(n=6)
+    hive2["eco"]["stock"]["plates"] = 0.0
+    n0 = ECO.needs(H2, hive2).get("plates")
+    lg = LG._st(hive2)
+    lg["gullet"][1]["n"]["plates"] = 4.0
+    n1 = ECO.needs(H2, hive2).get("plates")
+    T = ECO._targets(hive2, ECO.occupancy(H2, hive2))["plates"]
+    check(n0 is not None and n1 is not None and abs((n0 - n1) - 0.8 * 4.0 / T) < 1e-3,
+          "Z4: goods waiting in a gullet count in the need vector's pipe (plates need %.3f -> %.3f: 0.8 x 4 of a "
+          "target of %.1f)" % (n0, n1, T))
+
+
+# ====================================================================== main
+def main():
+    t0 = time.time()
+    from sentient.core import errors
+    nerr = len(errors._seen)
+    register()
+    try:
+        for sec in (sec_scope, sec_clock, sec_warmth, sec_logi):
+            sec()
+    finally:
+        forget()
+    check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
+    dt = time.time() - t0
+    check(dt < 20.0, "the suite ran in %.2f s (< 20 s)" % dt)
+    if FAILS:
+        print("\n%d FAILED" % len(FAILS))
+        for f in FAILS:
+            print("  - " + f)
+        sys.exit(1)
+    print("\nALL OK")
+
+
+if __name__ == "__main__":
+    main()
