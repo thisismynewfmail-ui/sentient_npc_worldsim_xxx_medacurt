@@ -773,6 +773,19 @@ def sec_hoard():
           and L.klass(dict(I.make("ring_gold", 1), owner="w3")) == "bait",
           "a stone taken from a person (owner or from) is a valuable - bait, kept by its identity; an untagged one is "
           "the hive's own product")
+    # a stone that carries only a "from" (a raid's haul, nobody's name on it) is a person's too (finding D)
+    gem_f = {"k": "gem_topaz", "n": 1, "from": "raid"}
+    H2, h2 = rig()
+    h2["vault_q"] = [I.make("bread", 1)]
+    g0 = ECO.stock_of(h2, "gems")
+    L.hoard_add(h2, [I.make("gem_topaz", 2)], "raid", frm="raid")
+    rt_f = L.hoard_route(h2, 10)
+    check(L.klass(gem_f) == "bait" and L.product(gem_f) is None and [r["k"] for r in rt_f] == ["bread"]
+          and near(ECO.stock_of(h2, "gems"), g0) and L._mix(h2, "gems").get("gem_topaz") is None
+          and h2["vault_q"] == [dict(I.make("gem_topaz", 2), **{"from": "raid"})] and L.stock_items(h2, "bait") == 2
+          and lg_of(h2)["sorted"] == 1,
+          "a stone with only a 'from' (no owner) is bait too: the router banks the bread and keeps the two topazes "
+          "by their identity, sorted, the gems stock untouched")
     L.hoard_add(hive, [I.make("bread", 5), I.make("bandage", 4)], "raid")
     rt = L.hoard_route(hive, 3)
     check(sum(r["n"] for r in rt) == 3
@@ -1260,6 +1273,26 @@ def sec_post():
         r = H.logi.beat(hive, now + 8.0 + 90.0)
         check(r["arrived"] == 1 and r["launched"] == 11 and r["crates"] == 11 * L.CAPSULE_CRATES,
               "out of sight a 90 s beat sends a capsule a ride, closed form (%d capsules)" % r["launched"])
+        # a long beat while the player watches the station (a lag, a load): only a capsule still riding is seen - at
+        # most one fx a deck, for the rest of its ride (the re-verifier's finding D: the burst back on a long beat)
+        seen = []
+        for span in (8.0, 60.0, 400.0):
+            H, hive = rig()
+            HS.device(H, hive, "sx_pump", deck=1)
+            hive["eco"]["line"]["pneuma"] = 1.0
+            H.s.player.pos = [dock[0] + 2.0, dock[1], dock[2]]
+            L.gullet_put(hive, 2, {"n": {"plates": 3000.0}, "q": []})
+            now = H.now()
+            H.logi.beat(hive, now)
+            H.s.app.sent.clear()
+            r = H.logi.beat(hive, now + span)
+            fx = [m for m in H.s.app.sent if m.get("kind") == "hollow_capsule"]
+            riding = [c for c in lg_of(hive)["fly"] if c["eta"] > now + span]
+            seen.append((r["launched"], [m["dur"] for m in fx], [round(c["eta"] - now - span, 3) for c in riding]))
+        check([s[1] for s in seen] == [[8.0], [4.0], []] and all(s[1] == s[2] for s in seen)
+              and seen[1][0] == 7 and seen[2][0] > 7,
+              "a watched beat of 8, 60, 400 s: one fx for the one capsule still riding, its dur the rest of its ride, "
+              "none for the capsules already up (launched, durs, rides left: %s)" % (seen,))
     finally:
         HS.forget_kind("sx_pump")
 
