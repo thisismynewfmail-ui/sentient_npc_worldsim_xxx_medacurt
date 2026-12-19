@@ -14,13 +14,17 @@ G-19, PD-1), no browser:
     hive["grown"] compiles to) - and is refused for a slot grown already, a kind the slot does not take, a kind with no
     device, a v1 hive; place_blocks to a loaded chunk (tracked, the cause ("npc", a Wright)) and to an unloaded one (then
     _on_chunk); a queued write whose chunk is gone again when its hook runs stays queued for the next load; a loaded
-    chunk still waiting for its stamp (the Stamper's queue) is stamped before the hive's write;
+    chunk still waiting for its stamp (the Stamper's queue) is stamped before the hive's write (a block the stamp does
+    not lay there), and then holds every published cell read last-wins - a write of what the stamp laid is nothing to do;
   * bud: send_bud on 0.05 steps from a fake growth (one message a step crossed, the first included); nothing for a v1 hive;
   * the tools API: GET /api/hollow/plan and /api/hollow/activate answer the admin (the session's key, kept in the
     world's folder) and refuse others (403) - through the real HTTP server too; hollow_admin hive_found {size, doctrine}
     from a joined browser founds that hive, and from a socket that never joined is refused;
   * the Maw's band (WP-08's residue in manager.py): escaped takes the band off and never writes a scar, an older glyph
-    fades within three game days; the out-of-world intake and the founding's seeded captives are banded, never marked.
+    fades within three game days; the out-of-world intake and the founding's seeded captives are banded, never marked;
+  * the map marker (audit 2 #10's server part, sim/travel.py): one sent with a deck's height inside a v2 hive keeps it,
+    every other gets the land's height (far off, above the land, without a height, in a v1 hive); a journey to the deck
+    marker aims at the land above it and ends there.
 
     python tests/test_hollow_plan_msg.py [seed] [--keep]
 
@@ -517,11 +521,15 @@ def sec_place(X):
     def world_of(idx):
         col, y_ = divmod(idx, CH)
         return (k5[0] * 16 + (col >> 4), y_, k5[1] * 16 + (col & 15))
-    fin = {}
+    fin, fmeta = {}, {}
     for (i_, b_, m_) in pub[k5].cells:              # (the stamp's cells come last, the last one for a cell wins)
-        fin[i_] = b_
+        fin[i_], fmeta[i_] = b_, m_ & 255
     solid = [i_ for i_ in sorted(fin) if fin[i_]]
-    i_a = next((i_ for i_ in solid if w.get(*world_of(i_)) != fin[i_]), solid[0])     # (a cell the stamp changes)
+
+    def doorish(b_):
+        return "door" in B.block_name(b_)            # (a door's meta is its state: the hive opens and shuts them)
+    i_a = next((i_ for i_ in solid if w.get(*world_of(i_)) != fin[i_] and not doorish(fin[i_])),
+               next((i_ for i_ in solid if w.get(*world_of(i_)) != fin[i_]), solid[0]))     # (a cell the stamp changes)
     a5, ba5 = world_of(i_a), fin[i_a]
     # the written cell: another of the stamp's cells, and a block it does not put there - the stamp comes first, so a write
     # of the very block it lays would rightly find it already there (now 0: _write_block's "the world holds it")
@@ -540,14 +548,16 @@ def sec_place(X):
           "%s is there (%s; before: %s) - then the write (%s, over the stamp's %s: %s)" % (
               k5, waiting, list(a5), w.get(*a5), before, wb, fin[i_b], w.get(*b5)))
     # the stamp lays a chunk's cells as its published list reads, the last one for a cell winning (what growth's writes
-    # build on): every cell of it but the one just written holds the published block; and a write of the block the stamp
-    # already laid is nothing to do
-    off = [(list(world_of(i_)), b_, w.get(*world_of(i_))) for i_, b_ in sorted(fin.items())
-           if i_ != i_b and w.get(*world_of(i_)) != b_]
-    r6 = H.place_blocks(h, [{"cell": list(a5), "bid": ba5, "meta": 0, "tile": None}], by="wright-z")
+    # build on): every cell of it but the one just written holds the published block and its meta; and a write of the
+    # block (and meta) the stamp already laid is nothing to do
+    off = [(list(world_of(i_)), (b_, fmeta[i_]), (w.get(*world_of(i_)), w.get_meta(*world_of(i_))))
+           for i_, b_ in sorted(fin.items())
+           if i_ != i_b and (w.get(*world_of(i_)) != b_ or (not doorish(b_) and w.get_meta(*world_of(i_)) != fmeta[i_]))]
+    r6 = H.place_blocks(h, [{"cell": list(a5), "bid": ba5, "meta": fmeta[i_a], "tile": None}], by="wright-z")
     check(not off and r6 == {"now": 0, "queued": 0, "stamp": 0},
-          "... the stamped chunk holds its published cells, the last one for a cell winning (%d of %d differ: %s); a write of "
-          "the block the stamp laid finds it there (%s)" % (len(off), len(fin) - 1, off[:3], r6))
+          "... the stamped chunk holds its published cells and their metas, the last one for a cell winning (%d of %d "
+          "differ: %s); a write of the block and meta the stamp laid finds them there (%s)" % (
+              len(off), len(fin) - 1, off[:3], r6))
 
 
 def sec_bud(X):
