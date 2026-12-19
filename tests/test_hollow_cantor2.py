@@ -2668,6 +2668,38 @@ def w_mend_f16():
     check(abs(full - 1.6) < 1e-9 and abs(fb - 0.8) < 1e-9 and abs(s0 - ECO.stock_of(hive, "ichor") - 20.0) < 1e-6,
           "F1(6) ichor plenty: x1.6 (%.2f); blighted x0.5 and 20 ml a mend-hour (%.2f, %.1f ml)"
           % (full, fb, s0 - ECO.stock_of(hive, "ichor")))
+    # a debt on ichor standing (care's draws owed): nothing for mending, whatever the stock - care's share first
+    hive["eco"]["stock"]["ichor"] = float(t0) + 15.0
+    debt0 = dict(hive["eco"].get("debt") or {})
+    hive["eco"].setdefault("debt", {})["ichor"] = 3.0
+    rate_debt = C.mend_rate(hive, units[0])
+    r_debt = C.mend(H, hive, units[0], 4 * GH)
+    s_debt = ECO.stock_of(hive, "ichor")
+    hive["eco"]["debt"] = debt0
+    rate_free = C.mend_rate(hive, units[0])
+    check(abs(rate_debt - 1.0) < 1e-9 and abs(r_debt - 1.0) < 1e-9 and abs(s_debt - (t0 + 15.0)) < 1e-9
+          and abs(rate_free - 1.6) < 1e-9,
+          "F1(6) a debt on ichor standing: nothing drawn for mending even above the target (%.1f -> %.1f), x%.2f, "
+          "its rate x%.2f (x%.2f once the debt is paid)" % (t0 + 15.0, s_debt, r_debt, rate_debt, rate_free))
+    # a target above 90 % of the cap (three Blooms and no ichor tank: 280 against 300): the needs read 0 from 90 % of
+    # the cap, so mending may draw the stock down to that line - and no further (here the cap lowered to the target)
+    cap0 = ECO.BASE_CAP["ichor"]
+    try:
+        ECO.BASE_CAP["ichor"] = float(t0)
+        hive["eco"]["stock"]["ichor"] = float(t0)
+        base = wanted()
+        r_nf = C.mend(H, hive, units[0], 4 * GH)
+        s_nf = ECO.stock_of(hive, "ichor")
+        after = wanted()
+        r_nf2 = C.mend(H, hive, units[0], 4 * GH)
+        s_nf2 = ECO.stock_of(hive, "ichor")
+    finally:
+        ECO.BASE_CAP["ichor"] = cap0
+    check(abs(s_nf - 0.9 * t0) < 1e-6 and abs(r_nf - (1.0 + 0.6 * 0.1 * t0 / 40.0)) < 1e-6 and base[0] == 0.0
+          and after == base and abs(r_nf2 - 1.0) < 1e-9 and abs(s_nf2 - s_nf) < 1e-9,
+          "F1(6) the ichor target at the cap (%.0f): mending draws down to 90 %% of the cap (%.2f), x%.3f, then nothing "
+          "(x%.2f, %.2f); the need and the ichor maker's want unchanged (%r -> %r)"
+          % (t0, s_nf, r_nf, r_nf2, s_nf2, base, after))
     forget_live("sx_ichor")
     # a doctrine whose own kind makes ichor (the identity floor: its want >= 0.3 while the stock is under 90 % of the
     # cap): with the stock above that line mending never draws it under the line - the floor never turned on by wounds
@@ -2716,15 +2748,24 @@ def w_draw_clock():
     t_move = (cs.get("draw") or {}).get(nid)
     land(400.0)
     at_frame = (sm.get("taken") or {}).get("dev") == fr["id"]
+    t_look = round(H.now(), 1)
     offered()                                            # (a decision sees her in the frame: her draw is now)
     t_seen = (cs.get("draw") or {}).get(nid)
     land(2 * GH)
     bd, _ = _free_place(H, hive, "berth")
+    t_out = round(H.now(), 1)
     C._carry_out(H, hive, cs, C.snapshot(H, hive, H.now(), cs),
                  [A.Move(nid, bd["id"], "berth", "drained", 2, ("berth",), "bg", None)], H.now())
+    m_out = BG.pending(hive, nid)
+    eta_out = _num0((m_out or {}).get("eta"))
     land(400.0)
     at_rest = (sm.get("taken") or {}).get("dev") == bd["id"]
     t_rec = (cs.get("draw") or {}).get(nid) or t_seen or H.now()    # (the move out of the frame: she was there until it landed)
+    check(t_seen == t_look and t_look > (t_move or 0) and m_out is not None and eta_out > t_out
+          and abs(t_rec - round(eta_out, 1)) < 1e-6,
+          "D6 her draw record follows her draw: the decision seeing her in the frame sets it to its own time (%r, the "
+          "move in %r); her move out sets it to the move's landing (%r, carried out at %r): she is drawn until she "
+          "leaves" % (t_seen, t_move, t_rec, t_out))
     sm["med"]["plasma"], sm["med"]["hb"] = 0.05, 0.02    # (her blood back under the frame's gate: a cradle's ~14 gh)
     H.s.clock.t = t_rec + 14 * GH
     c, f14 = offered()
@@ -3029,6 +3070,32 @@ def w_lure_refund():
 
 
 @guarded
+def w_after_spent():
+    """5.8's after plan: carrying out a prep seat (an appointment with `after`) remembers the device she was prepared
+    for; the next move of her carried out without one - the after booking itself, or her exit taking her on - spends
+    it (a plan left behind would book her back there the next time she sat at a Consoler, for nothing)."""
+    from sentient.hollow import background as BG
+    HS, H, hive, ids = _world(4)
+    cs = C._cs(hive)
+    nid = ids[0]
+    fr, _ = _free_place(H, hive, "frame")
+    bd, _ = _free_place(H, hive, "berth")
+    s = C.snapshot(H, hive, H.now(), cs)
+    s["appointments"] = [{"nid": nid, "dev": bd["id"], "why": "prep", "prio": 3, "after": fr["id"], "gate": []}]
+    C._carry_out(H, hive, cs, s, [A.Move(nid, bd["id"], "berth", "prep", 3, ("berth",), "bg", None)], H.now())
+    kept = dict(cs["after"].get(nid) or {})
+    for _ in range(int(400.0 // 20.0)):
+        H.s.clock.t += 20.0
+        BG.cursor(H, hive, 20.0, H.now())
+    cr, _ = _free_place(H, hive, "cradle")
+    C._carry_out(H, hive, cs, C.snapshot(H, hive, H.now(), cs),
+                 [A.Move(nid, cr["id"], "cradle", "done", 2, ("cradle",), "bg", None)], H.now())
+    check(kept.get("dev") == fr["id"] and BG.pending(hive, nid) is not None and nid not in cs["after"],
+          "5.8: a prep seat carried out remembers her next device (%r); her next move carried out without one spends "
+          "it (after %r)" % (kept.get("dev"), cs["after"].get(nid)))
+
+
+@guarded
 def w_junk_heart():
     """Finding 11: a junk Heart entry in a saved record is read as none - heart_flow answers and the decisions go
     on (the allocation ran: its view is written)."""
@@ -3153,6 +3220,7 @@ def main():
         w_heart_oow()
         w_shift_wait()
         w_lure_refund()
+        w_after_spent()
         w_junk_heart()
         w_scope()
         dw = time.time() - t1
