@@ -120,17 +120,17 @@ export const ENV_LAYER = BIO_LAYERS.indexOf('bio_env');
 export const GL_BIO = /* glsl */`
 uniform sampler2DArray uBio;`;
 // WP-10b: the hall as a glossy surface mirrors it (after GL_COMMON and GL_BIO): the bio_env layer - every bearing round,
-// straight down to straight up - blurred by lod (0 sharp .. 5 the hall's mean; the fractional level, the two nearest
-// blended by the array's trilinear filter, so a surface whose roughness varies never jumps a level in hard-edged
-// blotches), painted at half strength. uSheen (shared, 0..1) scales it, and at 0 skips it - the cheap level: no
-// reflection read, and the lit surfaces skip their curvature, the hive's veins and the bone's age (LIT_FRAG), each of
-// them scaled by uSheen on the way, so easing it (stepSheen) never switches anything at once
+// straight down to straight up - blurred by lod (0 sharp .. 5 the hall's mean; a whole level, one fetch, so a caller
+// passes a level that is the same all over a surface - a material's own, never one that varies with the pixel: a level
+// stepping across a surface paints hard-edged blotches), painted at half strength. uSheen (shared, 0..1) scales it, and
+// at 0 skips it - the cheap level: no reflection read, and the lit surfaces skip their curvature, the hive's veins and the
+// bone's age (LIT_FRAG), each of them scaled by uSheen on the way, so easing it (stepSheen) never switches anything at once
 export const GL_ENV = /* glsl */`
 uniform float uSheen;
 vec3 envAt(vec3 R, float lod) {
   if (uSheen <= 0.0) return vec3(0.0);
   vec2 e = vec2(atan(R.z, R.x) * 0.159155 + 0.5, clamp(0.5 + 0.5 * R.y, 0.02, 0.98));
-  return textureLod(uBio, vec3(e, ${ENV_LAYER.toFixed(1)}), clamp(lod, 0.0, 5.0)).rgb * (2.0 * min(uSheen, 1.0));
+  return textureLod(uBio, vec3(e, ${ENV_LAYER.toFixed(1)}), clamp(floor(lod + 0.5), 0.0, 5.0)).rgb * (2.0 * min(uSheen, 1.0));
 }
 // the same under the open sky: as much of the sky's own gradient as the sky reaches the surface (sky: 0 in a hall)
 vec3 envSky(vec3 R, float lod, float sky) {
@@ -375,11 +375,13 @@ void main() {
   float nv = max(0.0, dot(N, V)), fres = 1.0 - nv;
   float spec = (pow(nh, 34.0) + smoothstep(0.962 - aw, 0.99 + aw, nh) * 0.7 * crisp * (1.0 - smoothstep(0.012, 0.05, aw))) * gloss;   // a broad sheen and a crisp, glassy highlight in it
   float rim = pow(fres, 3.0) * gloss * 0.3;
-  // the hall in the surface: mirrored by what is glossy, blurred by its roughness, stronger toward grazing (Schlick)
+  // the hall in the surface: mirrored by what is glossy, blurred by the material's roughness (one level for the whole
+  // material, a level over the 32-pixel picture's own blockiness: no level boundary on any surface, so no blotches), its
+  // strength following the pixel's roughness smoothly, stronger toward grazing (Schlick)
   float F = uSurf.x + (1.0 - uSurf.x) * pow(fres, 5.0);
   vec3 film = vec3(1.0);
   if (uIri > 0.0) film = mix(vec3(1.0), 0.6 + 0.6 * cos(6.2832 * (vec3(0.0, 0.13, 0.27) + fres * 1.2 + n * 0.35)), clamp(uIri * 1.6, 0.0, 1.0));   // (gunmetal: a narrow band of hues)
-  vec3 env = envSky(reflect(-V, N), 1.0 + ro * 4.0, pow(LL.x, 1.7) * uDaylight) * F * (1.0 - 0.5 * ro) * (0.3 + 0.7 * clamp(ll * 1.5, 0.0, 1.0)) * envK;
+  vec3 env = envSky(reflect(-V, N), floor(1.0 + uSurf.y * 4.0), pow(LL.x, 1.7) * uDaylight) * F * (1.0 - 0.5 * ro) * (0.3 + 0.7 * clamp(ll * 1.5, 0.0, 1.0)) * envK;
   vec3 col = base * sh * light * occ + ((spec + rim) * (light * 0.9 + vec3(0.03, 0.04, 0.035)) + glint) * film * mix(1.0, occ, 0.7) + env * film * occ;
   col += uWrap * 0.35 * fres * fres * vec3(0.9, 0.25, 0.2) * base * 2.0 * (0.2 + ll);
   col += uSurf.w * thru * base * vec3(1.3, 0.75, 0.65) * (0.6 + 0.4 * fres);       // light through thin tissue from behind

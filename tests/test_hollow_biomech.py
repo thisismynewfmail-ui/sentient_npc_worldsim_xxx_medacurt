@@ -598,7 +598,7 @@ out.mats = G(() => {
 // ---------------------------------------------------------------------------------------------- 7. the shared grade and sheen
 // (WP-10b repair, finding 4) uTone and uSheen change every lit surface at once: the hub moves them only through stepTone
 // and stepSheen, at most SURF_STEP a frame, junk wants counting as the default and a poisoned value set back; the shaders
-// read the reflection at its fractional level (no whole-level jumps) and scale uSheen's terms (no switch at 0)
+// read the reflection at one level a material (no level boundary on a surface) and scale uSheen's terms (no switch at 0)
 out.surf = G(() => {
   const U = M.makeUniforms(), seq = [];
   let jump = 0, prev = U.uSheen.value;
@@ -612,7 +612,7 @@ out.surf = G(() => {
   U.uTone.value = NaN; M.stepTone(U, 0.4); const healed = U.uTone.value === 0.4;
   let quiet = true; try { M.stepSheen(null, 0); M.stepSheen({}, 0); M.stepTone({ uTone: null }, 0); } catch (e) { quiet = false; }
   return { step: M.SURF_STEP, jump: +jump.toFixed(4), sheenFrames, toneJump: +tj.toFixed(4), toneTop, junkOk: junk.every(Boolean), healed, quiet,
-    fracLod: !/floor\(lod/.test(M.GL_ENV) && /textureLod\(uBio, vec3\(e, [0-9.]+\), clamp\(lod/.test(M.GL_ENV),
+    fracLod: /envSky\(reflect\(-V, N\), floor\(1\.0 \+ uSurf\.y \* 4\.0\)/.test(M.LIT_FRAG) && !/envSky\(reflect\(-V, N\), [^,]*\bro\b/.test(M.LIT_FRAG),
     scaled: /curv \*= ks/.test(M.LIT_FRAG) && /near \* ks;/.test(M.LIT_FRAG) && /mix\(0\.3, smoothstep/.test(M.LIT_FRAG) };
 });
 console.log(JSON.stringify(out));
@@ -842,7 +842,7 @@ def main():
           "the shared grade and sheen keep the light rule: stepSheen and stepTone move them at most 0.05 a frame (the cheap level reached "
           "over 20 frames, never switched), junk wants count as the default, a poisoned value is set back, no uniforms no throw (%s)" % su)
     check(not su.get("err") and su.get("fracLod") and su.get("scaled"),
-          "the mirrored hall is read at its fractional level (the array's trilinear filter blends two: no whole-level blotches) and the "
+          "the mirrored hall is read at one level a material (from its base roughness, never the pixel's: no level boundary, no blotches) and the "
           "lit shader scales its curvature, veins and bone age by uSheen (no switch as it reaches 0) (%s)" % {k: su.get(k) for k in ("fracLod", "scaled")})
     print("\n%s in %.1fs" % ("ALL OK" if not FAILS else "%d FAILED" % len(FAILS), time.time() - t0))
     return 1 if FAILS else 0
