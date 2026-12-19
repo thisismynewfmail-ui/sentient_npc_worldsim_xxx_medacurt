@@ -57,6 +57,11 @@ from sentient.hollow import devices as D                    # noqa: E402
 FAILS = []
 GH = KS.GAME_HOUR
 DAY = KS.GAME_DAY
+# the design's numbers (economy_minds.md 7.5, 7.6, Appendix A): the checks hold the code to these, not to its own constants
+D_TIE_GROW, D_TIE_FADE, D_TIE_KIN, D_TIE_TOWN = 0.02, 0.01, 0.8, 0.3
+D_Q_BG, D_P_WORLD, D_CONTAGION = 0.6, 0.05, 0.4
+D_TIES_MAX, D_KNOW_MAX, D_RUM_MAX, D_PLANS_MAX = 12, 8, 32, 8
+D_WORD_GAP = 20.0
 TEXTS = []                      # every string to scan (M7)
 
 
@@ -296,6 +301,20 @@ def sec_tables():
           and CM.BODY_TEXT.get(KIND) == "body_text" and KIND in CM.MINDS)
     check(ok, "a MindSpec kind's tables built from its row: modes, its own SPEC rows shown as documented hold.m, its class, "
               "events, will flag, words, hooks")
+    c0 = {"F": 0.2, "Ag": 0.3, "S": 0.1, "quell": 0.0, "tired": 0.1, "con": 1.0, "night": False, "fel": [], "outgoing": 0.5,
+          "kind": 0.5, "will": 0.6, "courage": 0.4}
+    d0 = {"resist": 0.5, "panic": 0.1, "plead": -1.0, "call": 0.1, "endure": 0.33, "watch": 0.2, "despair": -1.0, "weak": 0.1,
+          "numb": 0.0}
+    sc0 = CM._kind_scores(KIND, c0, d0, {}, 0.0)
+    want_f = 0.5 * 0.7 + 0.6 * 0.3 + 0.4 * 0.2 - 0.25
+    orig_scores = Strand.scores
+    Strand.scores = lambda self, c, d, cm, now: {"falter": float("nan"), "endure": "junk", "watch": 0.77}
+    sc1 = CM._kind_scores(KIND, c0, d0, {}, 0.0)
+    Strand.scores = orig_scores
+    check(abs(sc0["falter"] - want_f) < 1e-9 and abs(sc0["endure"] - 0.33) < 1e-9 and set(sc0) == set(MIND["modes"])
+          and sc1["watch"] == 0.77 and sc1["falter"] == CM._generic_scores(KIND, c0, d0)["falter"],
+          "its Kind's scores hook scores its modes (falter %.3f = 0.7 resist + 0.3 will + 0.2 courage - 0.25), the drives by "
+          "hold.m the rest, and a score that is no number is not taken" % sc0["falter"])
     ok = ("strand.bell" in CL.LINES and "sight.strand" in CL.LINES and CM.P_DEVICE.get("strand", "").startswith("You sit")
           and CM.WORDS.get((KIND, "endure")) == "enduring the ring" and CM.PAINS.get("strand", "").startswith("the rails"))
     check(ok, "the klines loader merged the kind's text module: LINES, THOUGHTS, PERSONA (P_DEVICE), WORDS, PAINS")
@@ -605,8 +624,8 @@ def sec_ambient(seed):
     words = [w for t, w in seen]
     gaps = [b[0] - a[0] for a, b in zip(seen, seen[1:])]
     check(words[:1] == ["heart_stop"], "a stopped heart comes before the dark (precedence: %s)" % words[:3])
-    check("dark" in words and all(g >= AMB.WORD_GAP - 1e-6 for g in gaps),
-          "then the dark, one word at most every %d real s (%s, gaps %s)" % (AMB.WORD_GAP, words, gaps))
+    check("dark" in words and gaps and all(g >= D_WORD_GAP - 1e-6 for g in gaps),
+          "then the dark, one word at most every %d real s (%s, gaps %s)" % (D_WORD_GAP, words, gaps))
     check(n.ahold_rt.get("cm") in CM.KIND_MODES["frame"], "her mind runs on (%s)" % n.ahold_rt.get("cm"))
     # the brave watch the dark, the timid panic (the synthetic kind has both modes)
     strand_kind()
@@ -712,7 +731,7 @@ def sec_social(seed):
         t += GH
         SOC.bg(H2, hive2, GH, t)
     w_many = SOC.tie(H2, ids2[0], ids2[1])
-    want = 1.0 - math.exp(-SOC.TIE_GROW * 10.0)
+    want = 1.0 - math.exp(-D_TIE_GROW * 10.0)
     check(abs(w_one - want) < 1e-3 and abs(w_many - want) < 1e-3,
           "a tie grows w += (1 - w)(1 - exp(-0.02 h)): ten game hours in one step %.4f, in ten %.4f (closed form %.4f)"
           % (w_one, w_many, want))
@@ -746,8 +765,8 @@ def sec_social(seed):
     for x in ids:
         (idx[x].get("soc") or {}).pop("seed", None)
     SOC.on_enter(H, ids[0], hive, dev)
-    check(abs(SOC.tie(H, ids[0], ids[1]) - SOC.TIE_KIN) < 1e-9 and abs(SOC.tie(H, ids[0], ids[2]) - SOC.TIE_TOWN) < 1e-9,
-          "ties seeded at her intake: kin held here %.1f, a woman of her town %.1f, both ways" % (SOC.TIE_KIN, SOC.TIE_TOWN))
+    check(abs(SOC.tie(H, ids[0], ids[1]) - D_TIE_KIN) < 1e-9 and abs(SOC.tie(H, ids[0], ids[2]) - D_TIE_TOWN) < 1e-9,
+          "ties seeded at her intake: kin held here %.1f, a woman of her town %.1f, both ways" % (D_TIE_KIN, D_TIE_TOWN))
     # rumours in the background: the q formula
     passes, total = 0, 0
     tie_w, h = 0.5, 1.0
@@ -765,8 +784,8 @@ def sec_social(seed):
         total += 1
         passes += 1 if SOC.knows(Hx, xs[1], "help", 0.01, hv) > 0 else 0
     # (the tie grows during the beat too: q is drawn on the tie after its growth)
-    wt = tie_w + (1 - tie_w) * (1 - math.exp(-SOC.TIE_GROW * h))
-    q = 1.0 - math.exp(-SOC.Q_BG * wt * h)
+    wt = tie_w + (1 - tie_w) * (1 - math.exp(-D_TIE_GROW * h))
+    q = 1.0 - math.exp(-D_Q_BG * wt * h)
     frac = passes / float(total)
     sd = math.sqrt(q * (1 - q) / total)
     check(abs(frac - q) <= 3.5 * sd + 0.01, "in the background a pair passes a rumour with q = 1 - exp(-0.6 tie h): %.3f of 300 "
@@ -799,12 +818,11 @@ def sec_social(seed):
         H.s.clock.t += 1.0
         for x in lst:
             SOC.soc_of(H, x)["know"].pop(rid, None)          # (each second a fresh chance to pass, as the rate is read)
-            exp_n += SOC.p_whisper(op, SOC.tie(H, sp, x), SOC._quell(act[x]))
+            exp_n += D_P_WORLD * op * (0.5 + SOC.tie(H, sp, x)) * (1.0 - 0.8 * SOC._quell(act[x]))
         SOC.held_tick(H, spk, hive, dev, KIND, spk.d["ahold"], rt, cm, c, H.now(), rng=rng)
     got = sh.get("said", 0) - said0
     check(abs(got - exp_n) <= 0.2 * exp_n, "in the world a whisper passes at p = 0.05 x openness x (0.5 + tie) x (1 - 0.8 quell) a "
           "real second: %d passes in 2,000 s to three listeners (expected %.0f)" % (got, exp_n))
-    q_dev = D.KINDS  # (noqa)
     log = list(H.devices.say.get(dev["id"]) or ())
     check(log and all(e.get("key", "").startswith("soc.") for e in log) and len(log) <= D.SAY_MAX,
           "each in-world whisper is kept in the device's log for its panel, bounded (G-9: %d entries, %s)"
@@ -822,9 +840,13 @@ def sec_social(seed):
     for i in range(40):
         SOC._set_tie(s, "x%d" % i, 0.1 + i * 0.01, H.now())
     sh = SOC.ensure(hive)
-    check(len(sh["rum"]) <= SOC.RUM_MAX and len(s["know"]) <= SOC.KNOW_MAX and len(s["ties"]) <= SOC.TIES_MAX,
-          "the caps hold: %d rumours (<= %d), she knows %d (<= %d), %d ties (<= %d)"
-          % (len(sh["rum"]), SOC.RUM_MAX, len(s["know"]), SOC.KNOW_MAX, len(s["ties"]), SOC.TIES_MAX))
+    joined = [SOC._join(sh, "r_cap", ("a%d" % i, "b%d" % i), 1, H.now(), H, hive) for i in range(12)]
+    n_plans = len(sh["plans"])
+    SOC.bg(H, hive, GH, H.now() + GH)                       # (and a background pass keeps them; a plan without its rumour falls away)
+    check(len(sh["rum"]) == D_RUM_MAX and len(s["know"]) == D_KNOW_MAX and len(s["ties"]) == D_TIES_MAX
+          and n_plans == D_PLANS_MAX and joined[D_PLANS_MAX:] == [None] * (12 - D_PLANS_MAX),
+          "the caps hold: %d rumours (%d), she knows %d (%d), %d ties (%d); 12 pairs plan and %d plans form (%d)"
+          % (len(sh["rum"]), D_RUM_MAX, len(s["know"]), D_KNOW_MAX, len(s["ties"]), D_TIES_MAX, n_plans, D_PLANS_MAX))
     # a plan forms, ripens, waits for its window, is offered, dissolves when a member is moved
     H, hive, dev, ids = ring_world(3, seed)
     a, b, c3 = ids
@@ -920,9 +942,9 @@ def sec_social(seed):
     SOC.soc_of(Hc, n2.id)["res"] = ["falter", Hc.now()]
     c_ = {"fel": [(n2.id, 1.2, False, False)], "hope": 0.5}
     ctxs = SOC.context(Hc, n1, Hc.hives["h1"], d1, KIND, c_, Hc.now())
-    check(abs(ctxs["boost"].get("falter", 0) - SOC.CONTAGION * 0.8) < 1e-9 and ctxs["nres"] == 1.0,
+    check(abs(ctxs["boost"].get("falter", 0) - D_CONTAGION * 0.8) < 1e-9 and ctxs["nres"] == 1.0,
           "a neighbour's stand: her falter + %.2f (0.4 x tie 0.8), her neighbours' share standing 1.0 (%s)"
-          % (SOC.CONTAGION * 0.8, ctxs))
+          % (D_CONTAGION * 0.8, ctxs))
     SOC.soc_of(Hc, n2.id)["res"] = ["falter", Hc.now() - 61.0]
     ctxs = SOC.context(Hc, n1, Hc.hives["h1"], d1, KIND, c_, Hc.now())
     check(not ctxs["boost"], "a minute later it has passed (%s)" % ctxs["boost"])
