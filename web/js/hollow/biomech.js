@@ -456,8 +456,8 @@ export function vertebralArch(path, o = {}) {
 // either quality (a band's rings follow its shape, not its length). o.style 'tube' (or 'v1') makes WP-10's cage exactly:
 // round-sectioned ribs on WP-10's vertebrae; o.vert: options for the spine's vertebrae (vertebra's)
 export function ribCage(o = {}) {
-  const q = o.q === undefined ? 1 : o.q, h = o.h || 1.8, w = o.w || 1.0, d = o.d || 0.8, n = o.n || 6, v1 = o.style === 'tube' || o.style === 'v1';
-  const open = o.open === undefined ? 0.9 : o.open, r0 = o.r0 || 0.045, r1 = o.r1 || 0.014, flare = o.flare === undefined ? 0.25 : o.flare;
+  const q = o.q === undefined ? 1 : o.q, h = pos(o.h, 1.8), w = pos(o.w, 1.0), d = pos(o.d, 0.8), n = Math.min(64, pos(o.n, 6)), v1 = o.style === 'tube' || o.style === 'v1';
+  const open = num(o.open, 0.9), r0 = pos(o.r0, 0.045), r1 = pos(o.r1, 0.014), flare = num(o.flare, 0.25);
   const rnd = seeded(o.seed || 1), list = [], m = Math.max(5, qn(10, q, 5));
   for (let i = 0; i < n; i++) {
     const u = (i + 0.5) / n, y = 0.06 * h + u * h * 0.88, barrel = 0.66 + 0.34 * Math.sin(Math.PI * Math.min(1, u * 1.15));
@@ -889,8 +889,8 @@ export const SEAT_DEFS = Object.freeze({
 });
 export function seatGeo(type, o = {}) {
   const def = SEAT_DEFS[type] || SEAT_DEFS.couch, q = o.q === undefined ? 1 : o.q, rnd = seeded(o.seed || 9), v1 = o.style === 'v1' || o.style === 'tube';
-  const h = o.h === undefined ? def.h : o.h, bk = o.back === undefined ? (def.back || 0) : o.back, arm = o.arm || def.arm;
-  const W = o.w || def.w || 0.52, D = o.d || def.d || 0.5, frame = [], pad = [], backs = [];
+  const h = num(o.h, def.h), bk = num(o.back, def.back || 0), arm = Array.isArray(o.arm) && o.arm.length > 1 ? [num(o.arm[0], 0.6), num(o.arm[1], 0.3)] : def.arm;
+  const W = pos(o.w, def.w || 0.52), D = pos(o.d, def.d || 0.5), frame = [], pad = [], backs = [];
   // a leg: a knuckled bone curving out from under the seat to a splayed foot
   const leg = (x, z, top) => {
     const sx = Math.sign(x) || 1, sz = Math.sign(z) || 1, k = 0.018 + rnd() * 0.012;
@@ -903,7 +903,7 @@ export function seatGeo(type, o = {}) {
     pad.push(g.translate(cx, cy, cz));
   };
   if (def.lying) {
-    const L = o.len || 1.95, y = h;
+    const L = pos(o.len, 1.95), y = h;
     if (type === 'trough') {
       frame.push(ribCage({ h: L, w: 0.72, d: 0.5, n: 8, open: 1.7, r0: 0.04, r1: 0.016, axis: 'z', flare: 0.35, seed: o.seed || 4, q, style: v1 ? 'tube' : undefined }).translate(0, y - 0.36, 0));
       for (const z of [-L * 0.36, L * 0.36]) { leg(-0.22, z, y - 0.3); leg(0.22, z, y - 0.3); }
@@ -926,14 +926,14 @@ export function seatGeo(type, o = {}) {
     for (let i = 0; i <= nr; i++) { const x = -W / 2 + W * i / nr; frame.push(sweep([[x, 0.03, -D / 2], [x, 0.016, 0], [x, 0.03, D / 2]], 0.013, Object.assign({ aK: i }, lite))); }
     for (const sz of [-1, 1]) frame.push(sweep([[-W / 2 - 0.02, 0.028, sz * D / 2], [0, 0.024, sz * D / 2], [W / 2 + 0.02, 0.028, sz * D / 2]], 0.019, Object.assign({ knot: 0.25 }, lite)));
     cushion(0, 0.035 + t / 2, 0, W * 0.96, D * 0.94, t);
-    const tall = o.tall || def.tall, bz = D / 2 - 0.01, y0 = h - 0.02, at = (f, dz = 0) => [y0 + f * tall * Math.cos(bk) - dz * Math.sin(bk), bz + f * tall * Math.sin(bk) + dz * Math.cos(bk)];
+    const tall = pos(o.tall, def.tall), bz = D / 2 - 0.01, y0 = h - 0.02, at = (f, dz = 0) => [y0 + f * tall * Math.cos(bk) - dz * Math.sin(bk), bz + f * tall * Math.sin(bk) + dz * Math.cos(bk)];
     for (const sx of [-1, 1]) { const b = at(0, 0.03), m = at(0.5, 0.045), tp = at(1.02, 0.03); frame.push(sweep([[sx * W * 0.47, 0.03, b[1]], [sx * W * 0.45, m[0], m[1]], [sx * W * 0.42, tp[0], tp[1]]], (u) => 0.022 * (1.15 - 0.3 * u), Object.assign({}, lite, { nseg: qn(8, q, 3), knot: 0.22 }))); }
     const nb = Math.max(2, Math.round(3 * q));
     for (let i = 1; i <= nb; i++) { const p = at(0.1 + 0.88 * i / nb, 0.05); frame.push(sweep([[-W * 0.44, p[0], p[1]], [0, p[0] - 0.012, p[1] + 0.03], [W * 0.44, p[0], p[1]]], 0.012, Object.assign({ aK: i }, lite))); }
     const bp = sac({ r: [W * 0.42, tall * 0.47, 0.05], seg: 16, ring: 10, stalk: 0, sq: [0.35, 0.45], q }).translate(0, tall * 0.5, -0.02);
     pad.push(bp.applyMatrix4(new THREE.Matrix4().makeRotationX(bk)).translate(0, y0, bz));
   } else {
-    const legs = type === 'stool' ? 3 : 4, len = type === 'bench' ? (o.len || def.len) : W;
+    const legs = type === 'stool' ? 3 : 4, len = type === 'bench' ? pos(o.len, def.len) : W;
     if (type === 'stool') for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5; leg(Math.cos(a) * W * 0.36, Math.sin(a) * W * 0.36, h - 0.04); }
     else for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) leg(sx * len * 0.44, sz * D * 0.4, h - 0.04);
     void legs;
@@ -944,7 +944,7 @@ export function seatGeo(type, o = {}) {
     cushion(0, h - 0.02, 0, len * 0.94, D * 0.92, 0.06);
     if (type === 'bench' && o.stretcher !== false) frame.push(spar([-len / 2, 0.12, -0.55], [len / 2, 0.12, -0.55], { r: 0.026, ends: 1.4, q }));
     if (type !== 'stool' && type !== 'bench') {
-      const tall = o.tall || def.tall || 0.75, bz = D / 2 - 0.02, back = [], hingeY = h - 0.04;
+      const tall = pos(o.tall, def.tall || 0.75), bz = D / 2 - 0.02, back = [], hingeY = h - 0.04;
       const by = (f) => [0, f * tall * Math.cos(bk), f * tall * Math.sin(bk)];
       for (const sx of [-1, 1]) { const top = by(1); back.push(spar([sx * W * 0.44, 0, 0], [sx * W * (type === 'throne' ? 0.36 : 0.42), top[1], top[2]], { r: 0.03, ends: 1.5, knobs: 2, seed: 5 + sx, q })); }
       const nb = Math.max(3, Math.round((type === 'throne' || type === 'deep' ? 9 : 6) * q));
@@ -1218,8 +1218,22 @@ const isHero = (q) => (q === undefined ? 1 : q) >= 0.7;
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));                    // an angle into -PI..PI
 const bumpA = (a, c, w) => { const d = wrapA(a - c) / w; return Math.exp(-d * d); };   // a bump round a section, at c, w wide
 const nAttr = (g) => withAttr(withAttr(withAttr(g, 'aT', 0), 'aW', 0), 'aK', 0);
+// fail-soft inputs (CLIENT 0.2 #5): a size that is not a positive number takes its default; a count is a whole number in
+// range; a point is three finite numbers; a path has finite points, and with fewer than two of them, or none apart,
+// becomes a stub 1 mm long up +y from its first point - a junk request draws next to nothing, never throws or makes NaN
+const pos = (v, d) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : d);
+const cnt = (v, d, lo, hi) => clampI(Math.round(typeof v === 'number' && Number.isFinite(v) ? v : d), lo, hi);
+const fin3 = (p, d = [0, 0, 0]) => (Array.isArray(p) ? [num(p[0], d[0]), num(p[1], d[1]), num(p[2], d[2])] : d.slice());
+function solidPath(path) {
+  const P = [];
+  if (Array.isArray(path)) for (const p of path) if (Array.isArray(p)) P.push(fin3(p));
+  if (!P.length) P.push([0, 0, 0]);
+  let L = 0;
+  for (let i = 1; i < P.length; i++) L += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]);
+  return P.length < 2 || L < 1e-6 ? [P[0], [P[0][0], P[0][1] + 1e-3, P[0][2]]] : P;
+}
 // the length of a smooth path (as the sweep measures it)
-export function pathLength(path, closed = false) { return new THREE.CatmullRomCurve3(openClosed(path, closed).map(V3), !!closed, 'centripetal').getLength(); }
+export function pathLength(path, closed = false) { return new THREE.CatmullRomCurve3(openClosed(solidPath(path), closed).map(V3), !!closed, 'centripetal').getLength(); }
 // A tube whose radius changes round its section as well as along it: rad(t, a, s) is the radius at the length fraction t
 // (s the same in metres) and the angle a round the section (0..2PI from the frame's normal toward its binormal). Normals
 // come from the surface itself (central differences over the grid), so crests, flutes, heads and pinches light as they
@@ -1229,7 +1243,7 @@ export function pathLength(path, closed = false) { return new THREE.CatmullRomCu
 // for: bone's lamellae and fibres run along v)
 export function tubeGrid(path, rad, o = {}) {
   const q = o.q === undefined ? 1 : o.q, closed = !!o.closed;
-  path = openClosed(path, closed);
+  path = openClosed(solidPath(path), closed);
   const curve = new THREE.CatmullRomCurve3(path.map(V3), closed, 'centripetal'), len = Math.max(1e-6, curve.getLength());
   let ts = o.ts;
   if (!ts) {
@@ -1287,7 +1301,7 @@ export function tubeGrid(path, rad, o = {}) {
   return toGeo(a);
 }
 // a point, tangent and frame at the length fraction t of a path ({P, T, N, B} as THREE vectors)
-export function frameAt(path, t, o = {}) { const F = frames(path, [clamp(t)], o); return { P: F.P[0], T: F.T[0], N: F.N[0], B: F.B[0], len: F.len }; }
+export function frameAt(path, t, o = {}) { const F = frames(solidPath(path), [clamp(num(t, 0.5))], o); return { P: F.P[0], T: F.T[0], N: F.N[0], B: F.B[0], len: F.len }; }
 
 // A long bone of the Hollow's own (never a human's): a bowed shaft whose section is a rounded triangle with a crest that
 // turns along it, swelling at each end into a pair of condyles (the head wide across, a notch between its two knobs),
@@ -1295,7 +1309,9 @@ export function frameAt(path, t, o = {}) { const F = frames(path, [clamp(t)], o)
 // (1.7: the heads over the shaft), crest (0.16), twist (0.7 rad end to end), condyles (0.32), knobs (2), bow (0.025),
 // seed, aK, grain (tubeGrid's)
 export function longBone(a, b, o = {}) {
-  const q = o.q === undefined ? 1 : o.q, r = o.r || 0.035, ends = o.ends || 1.7, rnd = seeded(o.seed || 5);
+  const q = o.q === undefined ? 1 : o.q, r = pos(o.r, 0.035), ends = pos(o.ends, 1.7), rnd = seeded(o.seed || 5);
+  a = fin3(a); b = fin3(b);
+  if (Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) < 1e-4) b = [a[0], a[1] + 1e-3, a[2]];
   const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(d[0], d[1], d[2]) || 1e-3;
   const side = Math.abs(d[1]) / L < 0.9 ? [0, 1, 0] : [1, 0, 0], bow = (o.bow === undefined ? 0.025 : o.bow) * L * (rnd() < 0.5 ? -1 : 1);
   const mid = [a[0] + d[0] / 2 + side[0] * bow, a[1] + d[1] / 2 + side[1] * bow, a[2] + d[2] / 2 + side[2] * bow];
@@ -1328,12 +1344,13 @@ export function longBone(a, b, o = {}) {
 // every o.collarEvery metres, with o.spines processes (near only). r a number or r(t).
 export function conduit(path, r, o = {}) {
   const q = o.q === undefined ? 1 : o.q, hero = isHero(q);
-  const L = pathLength(path, o.closed), base = typeof r === 'function' ? r : () => r;
-  const ribs = o.ribs === undefined ? 9 : o.ribs, ribAmp = o.ribAmp === undefined ? 0.2 : o.ribAmp, sharp = o.ribSharp || 10;
-  const every = o.collarEvery === undefined ? 0.9 : o.collarEvery, nCol = every > 0 ? Math.max(1, Math.round(L / every)) : 0;
-  const bulge = o.bulge === undefined ? 0.2 : o.bulge, pinch = o.pinch === undefined ? 0.22 : o.pinch;
-  const nfl = hero ? (o.flutes === undefined ? 7 : o.flutes) : 0, flAmp = o.fluteAmp === undefined ? 0.07 : o.fluteAmp;
-  const fl = o.flare || [0, 0], fLen = o.flareLen || Math.max(0.12, base(0) * 3);
+  path = solidPath(path);
+  const L = Math.max(1e-6, pathLength(path, o.closed)), r0 = Math.max(0, num(r, 0.05)), base = typeof r === 'function' ? (t) => Math.max(0, num(r(t), 0)) : () => r0;
+  const ribs = Math.max(0, num(o.ribs, 9)), ribAmp = num(o.ribAmp, 0.2), sharp = pos(o.ribSharp, 10);
+  const every = num(o.collarEvery, 0.9), nCol = every > 0 ? Math.min(64, Math.max(1, Math.round(L / every))) : 0;
+  const bulge = num(o.bulge, 0.2), pinch = num(o.pinch, 0.22);
+  const nfl = hero ? cnt(o.flutes, 7, 0, 16) : 0, flAmp = num(o.fluteAmp, 0.07);
+  const fl = Array.isArray(o.flare) ? [num(o.flare[0], 0), num(o.flare[1], 0)] : [0, 0], fLen = pos(o.flareLen, Math.max(0.12, base(0) * 3));
   const nr = Math.max(1, Math.round(L * ribs)), cs = [];
   for (let k = 0; k < nCol; k++) cs.push((k + 0.5) / nCol * L);
   const half = nCol ? L / nCol / 2 : 1;
@@ -1361,6 +1378,7 @@ export function conduit(path, r, o = {}) {
 // flattened along the tube, with a ridge round it and o.spines processes (near only: 3 - a spinous and two transverse -
 // angled back along the tube), and knobs where they leave it. aK o.aK. o.w (its width along the tube, r * 0.7)
 export function collarAt(path, t, r, o = {}) {
+  r = pos(r, 0.05);
   const q = o.q === undefined ? 1 : o.q, hero = isHero(q), f = frameAt(path, t, { closed: o.closed, up: o.up }), rnd = seeded(o.seed || 3);
   const w = o.w || r * 0.8, th = Math.max(0.006, r * 0.26), R = r + th * 0.7, nseg = qn(22, q, 8), a0 = o.a0 === undefined ? rnd() * TAU : o.a0;
   const dirA = (a) => { const c = Math.cos(a), s = Math.sin(a); return [f.N.x * c + f.B.x * s, f.N.y * c + f.B.y * s, f.N.z * c + f.B.z * s]; };
@@ -1372,7 +1390,7 @@ export function collarAt(path, t, r, o = {}) {
   const parts = [sweep(ringPts, (u) => th * (1 + 0.55 * bumpA(u * TAU, a0 + Math.PI, 0.8)), { closed: true, profile: hero ? lip : FLAT(w / th / 2), radial: hero ? 10 : 6, nseg, q: 1, up })];
   if (hero) {
     // a spinous process: a blade swept back along the hose; two transverse processes, knobbed at their tips
-    const ns = o.spines === undefined ? 3 : o.spines;
+    const ns = cnt(o.spines, 3, 0, 8);
     for (let k = 0; k < ns; k++) {
       const a = a0 + (k === 0 ? 0 : (k % 2 ? 1 : -1) * (1.75 + 0.25 * rnd())), d = dirA(a), len = r * (k === 0 ? 1.9 : 1.2) * (0.85 + 0.3 * rnd()), back = len * (k === 0 ? 0.85 : 0.35);
       const pts = [at(d, R * 0.92), at(d, R + len * 0.45, back * 0.25), at(d, R + len * 0.85, back * 0.7), at(d, R + len, back)];
@@ -1387,6 +1405,7 @@ export function collarAt(path, t, r, o = {}) {
 // seeded. at: the point on the surface under the tube's centre line; n: the surface's normal (the tube leaves along it).
 // One geometry for the tube's own material (aW 0: it never breathes). o: h (r * 3), spread (2.2), roots (5), seg (20), nv (9)
 export function rootFlare(at, n, r, o = {}) {
+  at = fin3(at); n = fin3(n); r = pos(r, 0.05);
   const q = o.q === undefined ? 1 : o.q, hero = isHero(q), rnd = seeded(o.seed || 21);
   const h = o.h || r * 3, spread = o.spread || 2.2, R = r * spread, nRoot = hero ? (o.roots === undefined ? 5 : o.roots) : 0, prof = [], nv = qn(o.nv || 9, q, 4);
   for (let i = 0; i <= nv; i++) { const f = i / nv; prof.push([r + (R - r) * Math.pow(f, 2.4), h * (1 - f)]); }
@@ -1408,7 +1427,8 @@ export function rootFlare(at, n, r, o = {}) {
 // A tendon bound round a tube: a flat band wound o.turns times round the path between the fractions t0 and t1, over a
 // tube of radius r (sinew); aK o.aK
 export function tendonWrap(path, t0, t1, r, o = {}) {
-  const q = o.q === undefined ? 1 : o.q, turns = o.turns || 3, th = o.th || Math.max(0.003, r * 0.1), w = o.w || r * 0.32;
+  path = solidPath(path); t0 = clamp(num(t0, 0)); t1 = clamp(num(t1, 1)); r = pos(r, 0.05);
+  const q = o.q === undefined ? 1 : o.q, turns = Math.min(40, pos(o.turns, 3)), th = pos(o.th, Math.max(0.003, r * 0.1)), w = pos(o.w, r * 0.32);
   const n = qn(Math.round(turns * 12), q, 8), ts = [];
   for (let i = 0; i <= n; i++) ts.push(t0 + (t1 - t0) * i / n);
   const F = frames(path, ts, { closed: o.closed, up: o.up }), pts = [], a0 = o.a0 || 0, rr = r + th * 0.9;
@@ -1418,7 +1438,8 @@ export function tendonWrap(path, t0, t1, r, o = {}) {
 // A clamp of bone round a tube at the length fraction t (r the tube's radius): a thick band, two lugs on its sides with a
 // pin through them; o.to: a point it is braced to (a strut of bone from its lug). aK o.aK
 export function boneClamp(path, t, r, o = {}) {
-  const q = o.q === undefined ? 1 : o.q, f = frameAt(path, t, { closed: o.closed, up: o.up }), th = Math.max(0.006, r * 0.24), w = o.w || r * 0.9, R = r + th * 0.8;
+  r = pos(r, 0.05);
+  const q = o.q === undefined ? 1 : o.q, f = frameAt(path, t, { closed: o.closed, up: o.up }), th = Math.max(0.006, r * 0.24), w = pos(o.w, r * 0.9), R = r + th * 0.8;
   const nseg = qn(18, q, 8), pts = [], up = [f.T.x, f.T.y, f.T.z];
   for (let i = 0; i < nseg; i++) { const a = i / nseg * TAU, c = Math.cos(a), s = Math.sin(a); pts.push([f.P.x + (f.N.x * c + f.B.x * s) * R, f.P.y + (f.N.y * c + f.B.y * s) * R, f.P.z + (f.N.z * c + f.B.z * s) * R]); }
   const parts = [sweep(pts, th, { closed: true, profile: FLAT(w / th / 2), radial: 6, nseg, q: 1, up })];
@@ -1427,13 +1448,14 @@ export function boneClamp(path, t, r, o = {}) {
     parts.push(sweep([P0, P1], (u) => th * (1.25 - 0.3 * u), { radial: 6, nseg: 2, cap: true, q, profile: FLAT(0.55), up }));
     if (isHero(q)) parts.push(sweep([[P1[0] - up[0] * w * 0.75, P1[1] - up[1] * w * 0.75, P1[2] - up[2] * w * 0.75], [P1[0] + up[0] * w * 0.75, P1[1] + up[1] * w * 0.75, P1[2] + up[2] * w * 0.75]], th * 0.45, { radial: 5, nseg: 1, cap: true, q }));
   }
-  if (o.to) { const P0 = [f.P.x + f.B.x * (R + th * 2), f.P.y + f.B.y * (R + th * 2), f.P.z + f.B.z * (R + th * 2)]; parts.push(longBone(P0, o.to, { r: th * 0.9, ends: 1.6, knobs: 1, q, seed: o.seed || 4 })); }
+  if (Array.isArray(o.to)) { const P0 = [f.P.x + f.B.x * (R + th * 2), f.P.y + f.B.y * (R + th * 2), f.P.z + f.B.z * (R + th * 2)]; parts.push(longBone(P0, fin3(o.to, P0), { r: th * 0.9, ends: 1.6, knobs: 1, q, seed: o.seed || 4 })); }
   return mergeX(parts.map((g) => withAttr(nAttr(g), 'aK', o.aK || 0)));
 }
 // A knot of bone where parts meet (a lumpy growth that fuses them): a sac of radius r with seeded lobes, at `at`
 export function boneKnot(at, r, o = {}) {
+  at = fin3(at); r = pos(r, 0.05);
   const q = o.q === undefined ? 1 : o.q, rnd = seeded(o.seed || 31), lobes = [];
-  for (let i = 0; i < (o.lobes || 6); i++) lobes.push([0.4 + rnd() * 2.3, rnd() * TAU, 0.18 + rnd() * 0.22, 0.4 + rnd() * 0.3]);
+  for (let i = 0; i < cnt(o.lobes || 6, 6, 1, 16); i++) lobes.push([0.4 + rnd() * 2.3, rnd() * TAU, 0.18 + rnd() * 0.22, 0.4 + rnd() * 0.3]);
   return nAttr(sac({ r: [r * (o.sx || 1), r * (o.sy || 0.85), r * (o.sz || 1)], c: at, lobes, stalk: 0, seg: 14, ring: 9, q }));
 }
 // A vertebra of the Hollow's (vertebra's default since WP-10b; same frame and options: on +y, its back +z, the foramen
@@ -1442,7 +1464,7 @@ export function boneKnot(at, r, o = {}) {
 // o.artic: spineColumn's) the articular processes over and under the ring that lock a column together. No heavier than
 // WP-10's vertebra at any quality (so no spine, cage, arch or seat built of it is). aK 0
 function vertebraX(o = {}) {
-  const q = o.q === undefined ? 1 : o.q, r = o.r || 0.09, h = o.h || 0.07, proc = o.proc || 0.12, trans = o.trans || 0.1, hero = isHero(q);
+  const q = o.q === undefined ? 1 : o.q, r = pos(o.r, 0.09), h = pos(o.h, 0.07), proc = pos(o.proc, 0.12), trans = pos(o.trans, 0.1), hero = isHero(q);
   const body = latheX(hero ? [[0, -h / 2], [r * 0.84, -h / 2], [r, -h * 0.42], [r * 0.95, -h * 0.3], [r * 0.8, 0], [r * 0.95, h * 0.3], [r, h * 0.42], [r * 0.84, h / 2], [0, h / 2]]
     : [[0, -h / 2], [r * 0.86, -h / 2], [r, -h * 0.36], [r * 0.8, 0], [r, h * 0.36], [r * 0.86, h / 2], [0, h / 2]], { seg: hero ? 11 : 4, q });
   const ringR = r * 0.5, cz = r * 0.84 + ringR;
@@ -1459,8 +1481,10 @@ function vertebraX(o = {}) {
 // radius over the vertebra's body, 0.86) and a ligament down their backs binding the spinous processes:
 // {bone, discs (cartilage or flesh; aK the disc's index), ligament (sinew)}
 export function spineColumn(path, o = {}) {
-  const q = o.q === undefined ? 1 : o.q, pitch = o.pitch || 0.16, scale = o.scale || (() => 1), r = (o.vert && o.vert.r) || 0.09;
-  const bone = vertebralArch(path, Object.assign({}, o, { vert: Object.assign({ artic: true }, o.vert || {}) }));
+  path = solidPath(path);
+  const sc0 = typeof o.scale === 'function' ? o.scale : () => 1, scale = (t) => Math.max(0.05, num(sc0(t), 1));
+  const q = o.q === undefined ? 1 : o.q, pitch = pos(o.pitch, 0.16), r = pos(o.vert && o.vert.r, 0.09);
+  const bone = vertebralArch(path, Object.assign({}, o, { pitch, scale, vert: Object.assign({ artic: true }, o.vert || {}, { r }) }));
   const len = pathLength(path), st = [0];
   while (st.length < 400) { const last = st[st.length - 1], nx = last + pitch * Math.max(0.05, scale(Math.min(1, last / len))); if (nx > len + pitch * 0.3) break; st.push(nx); }
   const n = st.length, ts = st.map((v) => (n === 1 ? 0.5 : v / st[n - 1]));
@@ -1468,7 +1492,7 @@ export function spineColumn(path, o = {}) {
   const mids = [];
   for (let i = 0; i + 1 < n; i++) mids.push((ts[i] + ts[i + 1]) / 2);
   const F = mids.length ? frames(path, mids, { up: o.back || [0, 0, 1], roll: o.roll || 0 }) : null, discs = [], m = new THREE.Matrix4(), S = new THREE.Vector3();
-  const dr = o.discs === undefined ? 0.86 : o.discs;
+  const dr = pos(o.discs, 0.86);
   for (let i = 0; i < mids.length; i++) {
     const s = scale(mids[i]), gap = Math.max(0.004, (st[i + 1] - st[i]) - h * s * 0.92);
     const g = latheX([[0, -gap / 2], [r * dr * 0.92, -gap / 2], [r * dr, 0], [r * dr * 0.92, gap / 2], [0, gap / 2]], { seg: 12, q, aK: i });
@@ -1491,8 +1515,9 @@ export function spineColumn(path, o = {}) {
 // rings in all (24: the band's shape is smooth, so a long rib needs no more rings than a short one), packed toward the
 // head near (its knob), aK, width ((t) => its width over w along it, instead of a rib's)
 export function ribBand(path, w, o = {}) {
-  const q = o.q === undefined ? 1 : o.q, k = o.k || 0.34, head = o.head === undefined ? 1.3 : o.head, tipW = o.tip === undefined ? 0.3 : o.tip;
-  const keel = o.keel === undefined ? 0.25 : o.keel, side = o.keelSide || -1, L = Math.max(1e-3, pathLength(path)), hero = isHero(q);
+  path = solidPath(path); w = pos(w, 0.04);
+  const q = o.q === undefined ? 1 : o.q, k = Math.min(1, pos(o.k, 0.34)), head = Math.max(0, num(o.head, 1.3)), tipW = Math.max(0.01, num(o.tip, 0.3));
+  const keel = num(o.keel, 0.25), side = o.keelSide === 1 ? 1 : -1, L = Math.max(1e-3, pathLength(path)), hero = isHero(q);
   const width = typeof o.width === 'function' ? (t) => w * Math.max(0.01, num(o.width(t), 1)) : (t) => w * ((0.66 + 0.34 * Math.sin(Math.PI * Math.min(1, t * 1.5 + 0.1))) * (1 - (1 - tipW) * sstep(0.45, 1, t)) + (head - 0.66) * Math.exp(-((t / 0.045) ** 2)));
   const rad = (t, a) => {
     const kk = k + (1 - k) * Math.exp(-((t / 0.05) ** 2)), c = Math.cos(a), sn = Math.sin(a);
@@ -1500,7 +1525,7 @@ export function ribBand(path, w, o = {}) {
   };
   const nr = clampI(Math.round(Math.min(L * (o.segs || 14), o.maxSegs || 24) * q * (hero ? 1 : 0.8)), hero ? 4 : 3, 160), ts = [];
   for (let i = 0; i <= nr; i++) { const u = i / nr; ts.push(hero ? u - 0.5 * u * Math.pow(1 - u, 4) : u); }   // (near: rings twice as close at the head)
-  return tubeGrid(path, rad, { ts, radial: o.radial || 8, minRadial: hero ? 6 : 4, q, cap: true, up: o.up, twist: (o.twist === undefined ? 0.35 : o.twist) / L, grain: o.grain, aK: o.aK || 0, aW: () => 0 });
+  return tubeGrid(path, rad, { ts, radial: cnt(o.radial, 8, 4, 32), minRadial: hero ? 6 : 4, q, cap: true, up: o.up, twist: num(o.twist, 0.35) / L, grain: o.grain, aK: o.aK || 0, aW: () => 0 });
 }
 // A vessel that is not a bottle: a ribbed, leaning, lobed glass body standing in a socket of bone, gripped by knuckled
 // claws that climb its sides and hook into a vertebral collar at its neck, a valve fitting of chitin over the collar, feed
@@ -1514,9 +1539,9 @@ export function ribBand(path, w, o = {}) {
 // (how far the tubes fall: to the floor, y 0), reach (0.45 m: how far out they land), wall (0.008), fill (0.86), seed
 export function flask(o = {}) {
   const q = o.q === undefined ? 1 : o.q, hero = isHero(q), rnd = seeded(o.seed || 41);
-  const H = o.h || 0.5, R = o.r || 0.13, nk = o.neck === undefined ? 0.3 : o.neck, lean = o.lean === undefined ? 0.07 : o.lean;
-  const nl = o.lobes === undefined ? 3 : o.lobes, la = o.lobeAmp === undefined ? 0.14 : o.lobeAmp, nrg = o.rings === undefined ? 6 : o.rings, ra = o.ringAmp === undefined ? 0.06 : o.ringAmp;
-  const tw = o.twist === undefined ? 0.7 : o.twist, a0 = rnd() * TAU, wall = o.wall || 0.008, sock = H * 0.09, fill = o.fill || 0.86;
+  const H = pos(o.h, 0.5), R = pos(o.r, 0.13), nk = clamp(num(o.neck, 0.3), 0.08, 1), lean = num(o.lean, 0.07);
+  const nl = cnt(o.lobes, 3, 0, 12), la = num(o.lobeAmp, 0.14), nrg = cnt(o.rings, 6, 0, 24), ra = num(o.ringAmp, 0.06);
+  const tw = num(o.twist, 0.7), a0 = rnd() * TAU, wall = Math.min(pos(o.wall, 0.008), R * nk * 0.5), sock = H * 0.09, fill = clamp(pos(o.fill, 0.86), 0.05, 0.97);
   const PR = [[0, 0.0], [0.035, 0.5], [0.13, 0.84], [0.34, 1.0], [0.56, 0.96], [0.72, 0.7], [0.83, nk * 1.08], [0.92, nk], [1.0, nk * 1.04]];
   const prof = (f) => { for (let i = 0; i + 1 < PR.length; i++) if (f <= PR[i + 1][0]) { const u = (f - PR[i][0]) / (PR[i + 1][0] - PR[i][0]), sm = i === 0 ? Math.sqrt(u * (2 - u)) : u * u * (3 - 2 * u); return PR[i][1] + (PR[i + 1][1] - PR[i][1]) * sm; } return PR[PR.length - 1][1]; };
   const ringF = (f) => (f < 0.76 && f > 0.07 ? Math.pow(Math.max(0, Math.cos(TAU * (f - 0.07) * nrg / 0.69)), 6) : 0);
@@ -1533,7 +1558,7 @@ export function flask(o = {}) {
   const parts = [latheX([[R * 0.2, -0.004], [R * 0.86, -0.004], [R * 0.98, sock * 0.4], [R * 0.82, sock * 0.95], [R * 0.6, sock * 1.15], [R * 0.42, sock * 0.95]], { seg: qn(22, q, 8), q: 1 })];
   parts.push(rootFlare([0, 0, 0], [0, 1, 0], R * 0.62, { q, seed: (o.seed || 41) + 3, h: sock * 0.6, spread: 1.45, roots: 4, seg: 16, nv: 4 }));
   const T1 = axis(1), nr = nk * R, cy = T1[1], neckPath = axisPath(0.8, 1);
-  const nc = o.claws === undefined ? 3 : o.claws;
+  const nc = cnt(o.claws, 3, 0, 8);
   for (let k = 0; k < nc; k++) {
     const ac = a0 + (k + 0.5) / nc * TAU + (rnd() - 0.5) * 0.3, ca = Math.cos(ac), sa = Math.sin(ac), cr = R * 0.1, pts = [];
     const at = (f, rr) => { const A = axis(f); return [A[0] + ca * rr, A[1], A[2] + sa * rr]; };
@@ -1552,11 +1577,11 @@ export function flask(o = {}) {
   const cap = mergeX([latheX(stem.flatMap((p, i) => (i > 0 && i < stem.length - 1 ? [p, p] : [p])), { seg: qn(12, q, 6), q: 1 }),
     sweep([[-nr * 1.35, vh * 0.62, 0], [nr * 1.35, vh * 0.62, 0]], nr * 0.14, { radial: 6, nseg: 2, cap: true, q, profile: FLAT(0.7) })].map(nAttr)).rotateY(a0).translate(T1[0], cy + 0.018, T1[2]);
   let tubes = null;
-  const nt = o.tubes === undefined ? 2 : o.tubes, feeds = [];
+  const nt = cnt(o.tubes, 2, 0, 6), feeds = [];
   if (nt > 0) {
     const tl = [];
     for (let k = 0; k < nt; k++) {
-      const a = a0 + 0.9 + k * TAU / nt + (rnd() - 0.5) * 0.5, c = Math.cos(a), sn = Math.sin(a), tr = nr * 0.32, reach = (o.reach || 0.45) * (0.8 + 0.4 * rnd()), yEnd = o.drop === undefined ? 0.02 : cy - o.drop;
+      const a = a0 + 0.9 + k * TAU / nt + (rnd() - 0.5) * 0.5, c = Math.cos(a), sn = Math.sin(a), tr = nr * 0.32, reach = pos(o.reach, 0.45) * (0.8 + 0.4 * rnd()), yEnd = typeof o.drop === 'number' && Number.isFinite(o.drop) ? cy - o.drop : 0.02;
       const b = [T1[0] + c * nr * 1.1, cy - 0.01, T1[2] + sn * nr * 1.1];
       const e = [b[0] + c * reach, yEnd, b[2] + sn * reach];
       feeds.push(e);
@@ -1576,14 +1601,14 @@ export function flask(o = {}) {
 // o as piston's: r (0.12), len (0.6), stroke (0.3); ribs (pairs, 2), bands (one per 8 cm), feed, reach (0.55 m: where
 // the hose dives)
 export function spinePiston(o = {}) {
-  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), r = o.r || 0.12, len = o.len || 0.6, stroke = o.stroke === undefined ? 0.3 : o.stroke;
-  const y0 = 0.09, y1 = len - 0.05, nb = o.bands || Math.max(3, Math.round((y1 - y0) / 0.08));
+  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), r = pos(o.r, 0.12), len = Math.max(0.25, pos(o.len, 0.6)), stroke = Math.max(0, num(o.stroke, 0.3));
+  const y0 = 0.09, y1 = len - 0.05, nb = cnt(o.bands || Math.max(3, Math.round((y1 - y0) / 0.08)), 3, 2, 40);
   const foot = latheX([[0, 0], [r * 1.55, 0], [r * 1.6, 0.022], [r * 1.36, 0.045], [r * 1.12, 0.068], [r * 1.03, y0 + 0.012]], { seg: 22, q });
   const mouth = latheX([[r * 1.04, y1 - 0.012], [r * 1.22, y1 + 0.004], [r * 1.27, y1 + 0.034], [r * 0.66, y1 + 0.058], [r * 0.5, y1 + 0.05]], { seg: 22, q });
   const bands = carapace([[0, y0, 0], [0, (y0 + y1) / 2, 0], [0, y1, 0]], (t) => r * (1 - 0.05 * Math.sin(Math.PI * t)), { n: nb, flare: 0.13, keel: 0.05, radial: 18, q, up: [0, 0, 1] });
   const body = mergeX([foot, mouth, bands].map(nAttr));
   const sl = [vertebralArch([[0, 0.05, r * 1.5], [0, len / 2, r * 1.6], [0, len - 0.02, r * 1.5]], { pitch: Math.max(0.09, r * 0.95), scale: () => r / 0.09 * 0.62, back: [0, 0, 1], q: q * 0.6 })];
-  const nRib = o.ribs === undefined ? 2 : o.ribs;
+  const nRib = cnt(o.ribs, 2, 0, 8);
   for (let i = 0; i < nRib; i++) {
     const y = y0 + (y1 - y0) * (i + 0.62) / (nRib + 0.24);
     for (const sx of [-1, 1]) {
@@ -1596,7 +1621,7 @@ export function spinePiston(o = {}) {
   for (const t of [(y0 + 0.04) / len, (y1 - 0.045) / len]) sl.push(boneClamp(axis, t, r * 1.12, { q, up: [0, 0, 1], w: r * 0.5 }));
   let feed = null;
   if (o.feed !== false) {
-    const reach = o.reach || 0.55, hr = r * 0.3;
+    const reach = pos(o.reach, 0.55), hr = r * 0.3;
     const c = conduit([[r * 0.8, 0.045, 0], [r * 1.9, 0.06, 0.02], [reach * 0.62, hr * 1.05, 0.06], [reach, -hr * 0.4, 0.1]], hr, { q, collarEvery: 0.28, flare: [0, 0.9], ribs: 14, spines: 2, up: [0, 1, 0], seed: 5 });
     feed = c.sheath;
     if (c.collars) sl.push(c.collars);
@@ -1623,8 +1648,8 @@ export function spinePiston(o = {}) {
 // (0.42: the crests), h (0.6), folds (7), straps (5, spaced round it clear of the spine: one runs down the front),
 // pinch (0.4: how far a strap draws a crest toward its valley)
 export function ribBellows(o = {}) {
-  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), r0 = o.r0 || 0.3, r1 = o.r1 || 0.42, h = o.h || 0.6, folds = o.folds || 7, per = Math.max(2, qn(4, q, 2));
-  const ns = o.straps === undefined ? 5 : o.straps, pinch = o.pinch === undefined ? 0.4 : o.pinch, sa = [], sw = 0.3;
+  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), r0 = pos(o.r0, 0.3), r1 = Math.max(r0 + 0.01, pos(o.r1, 0.42)), h = pos(o.h, 0.6), folds = cnt(o.folds || 7, 7, 1, 40), per = Math.max(2, qn(4, q, 2));
+  const ns = cnt(o.straps, 5, 0, 16), pinch = clamp(num(o.pinch, 0.4)), sa = [], sw = 0.3;
   for (let k = 0; k < ns; k++) sa.push((k + 0.5) / ns * TAU);                    // (the angle from the back (+z) toward +x)
   const pin = (a) => { let m = 0; for (const c of sa) m = Math.max(m, bumpA(a, c, sw)); return m; };
   const tri = (t) => { const u = t * folds - Math.floor(t * folds); return 1 - Math.abs(2 * u - 1); };
@@ -1665,7 +1690,8 @@ export function ribBellows(o = {}) {
 // each a squat waisted disc across the path sitting on the surface toward o.out's side, with (near only) a short process
 // raking back from each large one; aK the knob's index. o: r (0.03), pitch (r * 2.3), out ([0, 1, 0]), seg (9)
 export function knuckles(path, o = {}) {
-  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), r = o.r || 0.03, pitch = o.pitch || r * 2.3, L = pathLength(path, o.closed);
+  path = solidPath(path);
+  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), r = pos(o.r, 0.03), pitch = Math.max(r * 0.5, pos(o.pitch, r * 2.3)), L = pathLength(path, o.closed);
   const n = Math.max(1, Math.floor(L / pitch)), ts = [];
   for (let i = 0; i < n; i++) ts.push(o.closed ? i / n : (i + 0.5) / n);
   const F = frames(path, ts, { up: o.out || [0, 1, 0], closed: o.closed }), list = [], m = new THREE.Matrix4();
@@ -1683,7 +1709,9 @@ export function knuckles(path, o = {}) {
 // seams across it (o.seams [nx, ny]), a low dome, a slab under it: {plate, studs (bone knuckles at its corners and along
 // its edges, near only - or null)}. o: th (0.03), bevel (0.04), seams ([2, 1]), dome (0.012)
 export function plateX(w, h, o = {}) {
-  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), th = o.th || 0.03, bev = o.bevel || 0.04, sm = o.seams || [2, 1], dome = o.dome === undefined ? 0.012 : o.dome;
+  w = Math.max(1e-3, num(w, 0.6)); h = Math.max(1e-3, num(h, 0.4));
+  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), th = pos(o.th, 0.03), bev = Math.min(pos(o.bevel, 0.04), Math.min(w, h) * 0.45), dome = num(o.dome, 0.012);
+  const sm = Array.isArray(o.seams) ? [cnt(o.seams[0], 2, 0, 16), cnt(o.seams[1], 1, 0, 16)] : [2, 1];
   const nu = qn(Math.max(6, Math.round(w / 0.04)), q, 4), nv = qn(Math.max(6, Math.round(h / 0.04)), q, 4);
   const z = (x, y) => {
     const e = Math.min(x + w / 2, w / 2 - x, y + h / 2, h / 2 - y), u = (x + w / 2) / w, v = (y + h / 2) / h;
@@ -1716,7 +1744,8 @@ export function plateX(w, h, o = {}) {
 // (sinew; aT metres along, aK the cord), binds (sinew, or null), clamps (bone, or null)}. o: n (5), r (the bundle's radius,
 // 0.07), twist (turns a metre, 0.2), bindEvery (0.6), clampEvery (1.5)
 export function cableBundle(path, o = {}) {
-  const q = o.q === undefined ? 1 : o.q, n = o.n || 5, Rb = o.r || 0.07, rc = Rb * (n <= 3 ? 0.5 : n <= 5 ? 0.42 : 0.34), off = Rb - rc, tw = o.twist === undefined ? 0.2 : o.twist;
+  path = solidPath(path);
+  const q = o.q === undefined ? 1 : o.q, n = cnt(o.n || 5, 5, 1, 24), Rb = pos(o.r, 0.07), rc = Rb * (n <= 3 ? 0.5 : n <= 5 ? 0.42 : 0.34), off = Rb - rc, tw = num(o.twist, 0.2);
   const L = pathLength(path, o.closed), rnd = seeded(o.seed || 51), ns = clampI(Math.round(L * 12 * q), 6, 300), ts = [];
   for (let i = 0; i <= ns; i++) ts.push(i / ns);
   const F = frames(path, ts, { up: o.up, closed: o.closed }), cl = [];
@@ -1725,7 +1754,7 @@ export function cableBundle(path, o = {}) {
     for (let i = 0; i <= ns; i++) { const a = ph + tw * TAU * ts[i] * L, c = Math.cos(a), s = Math.sin(a), P = F.P[i], N = F.N[i], B = F.B[i]; pts.push([P.x + (N.x * c + B.x * s) * ok, P.y + (N.y * c + B.y * s) * ok, P.z + (N.z * c + B.z * s) * ok]); }
     cl.push(sweep(pts, rk, { nseg: ns, radial: 6, aT: 'metres', aK: k, cap: true, q, closed: o.closed }));
   }
-  const strands = mergeX(cl), bl = [], kl = [], be = o.bindEvery === undefined ? 0.6 : o.bindEvery, ce = o.clampEvery === undefined ? 1.5 : o.clampEvery;
+  const strands = mergeX(cl), bl = [], kl = [], be = num(o.bindEvery, 0.6), ce = num(o.clampEvery, 1.5);
   if (be > 0) for (let s = be / 2; s < L; s += be) { const t = s / L; bl.push(tendonWrap(path, Math.max(0, t - 0.02 / L * 3), Math.min(1, t + 0.02 / L * 3), Rb, { turns: 2.5, q, a0: rnd() * TAU })); }
   if (ce > 0) for (let s = ce / 2; s < L; s += ce) { const t = s / L; kl.push(boneClamp(path, t, Rb * 1.02, { q, to: o.to ? o.to(t) : null, seed: Math.round(s * 10) })); }
   return { strands, binds: bl.length ? mergeX(bl) : null, clamps: kl.length ? mergeX(kl) : null };
@@ -1735,7 +1764,7 @@ export function cableBundle(path, o = {}) {
 // turn (a camera's aperture, all edges and plates); the ring a heavy bone band with a lip, knuckles round its face (near
 // only). {blade, ring}
 function irisScales(o = {}) {
-  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), R = o.R || 0.75, nb = o.blades || 9, th = o.th || 0.03, a = acc('aT', 'aW', 'aK');
+  const q = o.q === undefined ? 1 : o.q, hero = isHero(q), R = pos(o.R, 0.75), nb = cnt(o.blades || 9, 9, 2, 64), th = pos(o.th, 0.03), a = acc('aT', 'aW', 'aK');
   const nu = qn(10, q, 4), nj = hero ? 6 : 3, span = TAU / nb * 2.1;
   const S = (f, j, top) => {
     const ang = f * span, ww = j / nj, rr = R * (1 - 0.93 * f) * (0.8 + 0.2 * ww) + ww * R * 0.1;
@@ -1787,7 +1816,8 @@ function irisScales(o = {}) {
 // (both passes) or flesh. o: nu (16), nv (6), flip (its front the other side: by default a web from a toward b, both
 // running left to right as seen from above, faces up)
 export function webbing(a, b, o = {}) {
-  const q = o.q === undefined ? 1 : o.q, nu = qn(o.nu || 16, q, 4), nv = qn(o.nv || 6, q, 3), sag = o.sag === undefined ? 0.08 : o.sag, sd = o.sagDir || [0, -1, 0], ties = o.ties || 0;
+  a = solidPath(a); b = solidPath(b);
+  const q = o.q === undefined ? 1 : o.q, nu = qn(cnt(o.nu || 16, 16, 1, 256), q, 4), nv = qn(cnt(o.nv || 6, 6, 1, 64), q, 3), sag = num(o.sag, 0.08), sd = fin3(o.sagDir, [0, -1, 0]), ties = cnt(o.ties, 0, 0, 64);
   const ca = new THREE.CatmullRomCurve3(a.map(V3), false, 'centripetal'), cb = new THREE.CatmullRomCurve3(b.map(V3), false, 'centripetal');
   const P = [], A = new THREE.Vector3(), Bp = new THREE.Vector3();
   for (let i = 0; i <= nu; i++) {
@@ -1818,9 +1848,10 @@ export function webbing(a, b, o = {}) {
 // ring flaring toward its back edge so it rides over the next, a ridge round its lip and a keel down its back (o.keel);
 // r a number or r(t). Open at the ends: give it a body or a part to close. aK the band's index, aT along the path
 export function carapace(path, r, o = {}) {
+  path = solidPath(path);
   const q = o.q === undefined ? 1 : o.q, curve = new THREE.CatmullRomCurve3(path.map(V3), false, 'centripetal'), L = curve.getLength();
-  const n = o.n || Math.max(2, Math.round(L / 0.12)), ov = o.overlap === undefined ? 0.35 : o.overlap;
-  const base = typeof r === 'function' ? r : () => r, flare = o.flare === undefined ? 0.16 : o.flare, keel = o.keel === undefined ? 0.12 : o.keel, list = [], P = new THREE.Vector3();
+  const n = cnt(o.n || Math.max(2, Math.round(L / 0.12)), 2, 1, 96), ov = num(o.overlap, 0.35), r0 = Math.max(0, num(r, 0.1));
+  const base = typeof r === 'function' ? (t) => Math.max(0, num(r(t), 0)) : () => r0, flare = num(o.flare, 0.16), keel = num(o.keel, 0.12), list = [], P = new THREE.Vector3();
   for (let k = 0; k < n; k++) {
     const t0 = k / n, t1 = Math.min(1, (k + 1 + ov) / n), nr = qn(7, q, 3), sub = [];
     for (let i = 0; i <= 6; i++) { curve.getPointAt(t0 + (t1 - t0) * i / 6, P); sub.push([P.x, P.y, P.z]); }

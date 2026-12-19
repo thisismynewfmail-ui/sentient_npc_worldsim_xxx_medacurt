@@ -439,6 +439,37 @@ out.edges = G(() => {
   const wid = (i, pt) => Math.hypot(p[(i * 10 + pt * 2) * 3] - p[(i * 10 + pt * 2 + 1) * 3], p[(i * 10 + pt * 2) * 3 + 1] - p[(i * 10 + pt * 2 + 1) * 3 + 1], p[(i * 10 + pt * 2) * 3 + 2] - p[(i * 10 + pt * 2 + 1) * 3 + 2]);
   r.ribbonNoCam = +wid(0, 2).toFixed(4); r.ribbonAlong = +wid(1, 2).toFixed(4);
   r.skinClamped = /uBones\[clamp\(int\(aK \+ 0\.5\), 0, 23\)\]/.test(M.VERT2);
+  // the art pass's forms fed junk (WP-10b repair, finding 8): paths of no length, one point, none or a NaN point, sizes of
+  // 0, NaN, negative or a string - each makes finite geometry (or numbers) and never throws
+  const Pz = [[0, 0, 0], [0, 0, 0]], P1 = [[0, 0, 0]], P0 = [], Pn = [[0, 0, 0], [NaN, 1, 0], [0, 2, 0]], J = 'x', S3 = [[0, 0, 0], [0.5, 0.6, 0.2], [1.0, 0.3, -0.4]];
+  const odd = {};
+  for (const [pn, P] of Object.entries({ Pz, P1, P0, Pn })) Object.assign(odd, {
+    ['tubeGrid ' + pn]: () => B.tubeGrid(P, () => 0.05, { cap: true }), ['conduit ' + pn]: () => B.conduit(P, 0.08), ['collarAt ' + pn]: () => B.collarAt(P, 0.5, 0.08),
+    ['tendonWrap ' + pn]: () => B.tendonWrap(P, 0.2, 0.4, 0.08), ['boneClamp ' + pn]: () => B.boneClamp(P, 0.5, 0.08, { to: [0, 1, 0] }), ['spineColumn ' + pn]: () => B.spineColumn(P),
+    ['ribBand ' + pn]: () => B.ribBand(P, 0.04), ['knuckles ' + pn]: () => B.knuckles(P), ['cableBundle ' + pn]: () => B.cableBundle(P), ['carapace ' + pn]: () => B.carapace(P, 0.1),
+    ['webbing ' + pn]: () => B.webbing(P, S3), ['frameAt ' + pn]: () => { const f = B.frameAt(P, 0.5); return [f.P.x, f.T.y, f.N.z, f.B.x]; }, ['pathLength ' + pn]: () => [B.pathLength(P)],
+  });
+  Object.assign(odd, {
+    'longBone same': () => B.longBone([1, 1, 1], [1, 1, 1]), 'longBone NaN': () => B.longBone([0, 0, 0], [NaN, 1, 0]), 'rootFlare 0': () => B.rootFlare([0, 0, 0], [0, 0, 0], 0),
+    'rootFlare NaN': () => B.rootFlare([NaN, 0, 0], [0, 1, NaN], NaN), 'boneKnot NaN': () => B.boneKnot([NaN, 0, 0], NaN), 'tendonWrap junk': () => B.tendonWrap(S3, NaN, J, NaN, { turns: J }),
+    'collarAt junk': () => B.collarAt(S3, NaN, NaN, { spines: J }), 'boneClamp junk': () => B.boneClamp(S3, J, NaN, { to: [NaN, 0, 0] }), 'conduit r NaN': () => B.conduit(S3, NaN, { collarEvery: J, ribs: J, flare: [NaN, J] }),
+    'conduit r(t) NaN': () => B.conduit(S3, () => NaN), 'ribBand junk': () => B.ribBand(S3, NaN, { k: J, head: NaN, tip: J, twist: NaN, width: () => NaN }),
+    'spineColumn junk': () => B.spineColumn(S3, { pitch: -1, scale: () => NaN, discs: J }), 'flask junk': () => B.flask({ h: J, r: -0.1, neck: -1, lean: NaN, lobes: J, claws: -2, tubes: J, fill: 5, wall: 9 }),
+    'spinePiston 0': () => B.spinePiston({ r: 0, len: 0, stroke: -1, ribs: J }), 'ribBellows junk': () => B.ribBellows({ r0: 0.5, r1: 0.2, h: -1, folds: -3, straps: J, pinch: NaN }),
+    'knuckles junk': () => B.knuckles(S3, { r: -0.03, pitch: -1 }), 'plateX 0.5 0': () => B.plateX(0.5, 0), 'plateX junk': () => B.plateX(NaN, J, { th: NaN, bevel: J, seams: [J, -1] }),
+    'cableBundle junk': () => B.cableBundle(S3, { n: J, r: NaN, twist: NaN, bindEvery: -1, clampEvery: J }), 'webbing junk': () => B.webbing(S3, S3, { nu: J, nv: NaN, sag: NaN, ties: J }),
+    'carapace junk': () => B.carapace(S3, NaN, { n: J, flare: NaN, keel: J }), 'iris scale junk': () => B.iris({ style: 'scale', R: NaN, blades: J, th: NaN }),
+    'ribCage junk': () => B.ribCage({ h: NaN, r0: NaN, r1: J, n: J }), 'vertebra junk': () => B.vertebra({ r: NaN, h: J }), 'seatGeo junk': () => B.seatGeo('throne', { h: NaN, w: J, tall: J }),
+  });
+  const oddBad = {};
+  for (const [k, f] of Object.entries(odd)) {
+    try {
+      const v = f(), gs = Array.isArray(v) ? null : (v && v.isBufferGeometry ? [v] : Object.values(v || {}).filter((x) => x && x.isBufferGeometry));
+      if (!gs) { if (!v.every(Number.isFinite)) oddBad[k] = 'not finite'; continue; }
+      if (!gs.length || !gs.every(fin)) oddBad[k] = 'not finite';
+    } catch (e) { oddBad[k] = 'throws: ' + String(e.message || e).slice(0, 80); }
+  }
+  r.forms = { n: Object.keys(odd).length, bad: oddBad };
   return r;
 });
 
@@ -727,6 +758,10 @@ def main():
           and ed.get("ribbonAlong", 0) > 0.09 and ed.get("skinClamped"),
           "odd inputs stay finite: a sac of size 0 or junk, a vessel whose neck is deeper than itself, a ribbon with no camera standing "
           "upright or seen along its length (its width kept), SKIN's bone index clamped to the 24 bones (%s)" % ed)
+    fo = ed.get("forms") or {}
+    check(not ed.get("err") and fo.get("n", 0) >= 75 and not fo.get("bad"),
+          "the art pass's forms fail soft (CLIENT 0.2 #5): fed paths of no length, one point, none or a NaN point, and sizes of 0, NaN, "
+          "negative or a string, every one of %s cases makes finite geometry and none throws (%s)" % (fo.get("n"), fo.get("bad") or "all finite"))
 
     # 4. nothing made per frame
     al = res["alloc"]
