@@ -704,6 +704,29 @@ def eat_case(dt, mode):
     return round(9.0 - hive["eco"]["stock"]["salt"], 4), when
 
 
+def gel_case(dt):
+    """A woman held in a frame (a powered, fed kind) on deck 1 whose bank falls from 0.16 into RELEASE (nothing
+    generating, no cells), 240 clock s at beats of dt: the gel used (the care draw of the held in a fed kind) and when
+    RELEASE let her go (clock s from the start)."""
+    H, hive, d = bare_hive([("frame", 1, 1)], lumen=0)
+    hive["eco"]["power"]["bank"] = [0.16, 1.0, 1.0]
+    hive["eco"]["power"]["lumen_f"] = 0.0
+    hive["eco"]["stock"]["gel"] = 8.0
+    used0 = hive["eco"]["stats"]["used"].get("gel", 0.0)
+    t0 = H.now()
+    when = None
+    with Frozen():
+        left = 240.0
+        while left > 1e-9:
+            step = min(dt, left)
+            H.s.clock.t += step
+            sm = beat2.run(H, hive, step, H.now()) or {}
+            for nid, t in (sm.get("out") or {}).items():
+                when = round(t - t0, 2) if when is None else when
+            left -= step
+    return round(hive["eco"]["stats"]["used"].get("gel", 0.0) - used0, 5), when
+
+
 @guarded
 def sec_demand():
     print("-- Z7 the stocks' demand over the beat being settled: who was where, and while her deck let her work")
@@ -717,6 +740,14 @@ def sec_demand():
     cross = 0.01 / ((ECO.BASE["small"] + 0.05) * GH / ECO.TAU_P) * GH       # (0.31 -> 0.30 at 0.1 pu short)
     want = 3.0 * cross / GH
     shed = {dt: eat_case(dt, "shed") for dt in (1.0, 20.0, 120.0)}
+    gel = {dt: gel_case(dt) for dt in (1.0, 20.0, 120.0)}
+    t_rel = gel[1.0][1]
+    want_g = ECO.GEL_FED * (t_rel or 0.0) / GH
+    check(t_rel is not None and all(v[1] is not None and abs(v[1] - t_rel) <= 0.1 and abs(v[0] - want_g) <= 2e-4
+                                    for v in gel.values()),
+          "Z7: a woman held in a fed kind let go by RELEASE %.2f s in: the gel her care drew is hers for those seconds "
+          "alone - %.4f - at beats of 1, 20 and 120 s alike (%s): the care draws' heads over the beat, not at its end"
+          % (t_rel or -1, want_g, {dt: v for dt, v in gel.items()}))
     check(all(v[1] == "shed" and abs(v[0] - want) <= 5e-3 for v in shed.values()),     # (5e-3: 0.08 s - the bank is
           # published to 6 places each beat, and 1 s beats read it back 30 times before the crossing)
           "Z7: a powered shed-1 salt eater on a deck falling into SHED %.1f s in: salt for those %.1f s alone - %.3f - "
