@@ -926,9 +926,27 @@ def a7_shift():
         r4 = A.rosters(snap(w4, d4, levels={"line": {"sap": 0.2}}, shift={"n": n, "roster": {"galley": g4}},
                             doctrine="labor", movers=mv_), random.Random(1))
         vias = sorted((m.nid, m.why, m.via) for m in r4["moves"])
-        check(vias == [("a1", "to work", "world"), ("b1", "to sleep", "world"), ("o1", "to sleep", "bg")],
-              "A7 the shift's orders go with their mover named, budget %r (a Keeper, the background) (%r)"
-              % (mv_, vias))
+        wait = sorted((m.nid, m.why, m.via) for m in r4["wait"])
+        bg = mv_["bg"] > 0
+        check(vias == [("a1", "to work", "world"), ("b1", "to sleep", "world")] + ([("o1", "to sleep", "bg")] if bg
+                                                                                   else [])
+              and wait == ([] if bg else [("o1", "to sleep", "bg")]),
+              "A7 the shift's orders go with their mover named, budget %r: in the world a Keeper's order even past "
+              "the budget; out of the world a pending move only within the background's (else it waits) (%r / "
+              "waiting %r)" % (mv_, vias, wait))
+    # out of the world the rosters stay within background.io_moves (the routed requirement; the verifier's P18)
+    w5 = [woman("c%d" % i, roster="galley", group="sleep", st="sess", kind="galley", dev="gal1", world=False,
+                body=None, mind=None, med={"strain": 0.5}) for i in range(5)]
+    g5 = [[], [], []]
+    g5[(n - 1) % 3] = ["c%d" % i for i in range(5)]
+    r5 = A.rosters(snap(w5, [dev("gal1", "galley", free=6), dev("som1", "somnarium", free=4),
+                             dev("shelf1", "shelfward", free=10)], levels={"line": {"sap": 0.2}},
+                        shift={"n": n, "roster": {"galley": g5}}, doctrine="labor",
+                        movers={"world": 0, "calls": 0, "bg": 1}), random.Random(3))
+    check(len(r5["moves"]) == 1 and r5["moves"][0].via == "bg" and len(r5["wait"]) == 4
+          and len({m.nid for m in r5["moves"] + r5["wait"]}) == 5,
+          "A7 a shift change out of the world with a background budget of 1: one pending move now, the other four "
+          "wait for the next decisions (%r / %r)" % ([m.nid for m in r5["moves"]], [m.nid for m in r5["wait"]]))
 
 
 # ====================================================================== A11 notes and answers; F-10 the ledger
@@ -1522,7 +1540,7 @@ def a8_heart():
                              "woman through all of it passes; a stale or unconfident nerve, a minor, a man never (%r)"
                              % passing)
     aps, cs = _apps(s)
-    check(aps == [{"nid": "hg", "kind": "consoler", "why": "prep", "prio": 3, "after": "heart1"}]
+    check(aps == [{"nid": "hg", "kind": "consoler", "why": "prep", "prio": 3, "after": "heart1", "gate": []}]
           and cs["heart"]["heart1"].get("next") == "hg",
           "A8 the next heart chosen 1 gh before the cap (the heart's end in 0.5 gh): the one through the full gate, to "
           "a Consoler's prep seat first (prio 3, after = the heart) (%r)" % aps)
@@ -1588,6 +1606,197 @@ def a8_heart():
     check([(m.nid, m.kind, m.why) for m in mx] == [("ex", "shelfward", "probe")],
           "F1(3) / 5.7 an exit whose row names the Heart and the Yoke: neither taken (one woman never fills them), she "
           "rests (%r)" % [(m.nid, m.kind, m.why) for m in mx])
+
+
+@guarded
+def r_booked():
+    """A booking never holds her past her session (the verifier's finding 3): an appointment defers her exits - it
+    does not drop them - so when it is not carried out (no place, her gate, min_h, the budget) her exit takes her; a
+    prep seat's next device that would refuse her lapses (and after AFTER_TRIES bookings that never took her); a
+    plan carried out is spent."""
+    cons = dev("cons1", "consoler", free=0)
+    shelf = dev("shelf1", "shelfward", free=5)
+    calm = dict(st="sess", kind="consoler", dev="cons1", deck=1, since=NOW - 3 * GH, end_t=NOW - 1 * GH,
+                mind={"fear": 0.1})
+    for label, fr, w in (("a full frame", dev("fr1", "frame", free=0), woman("wa", **calm)),
+                         ("a frame her plasma refuses", dev("fr1", "frame", free=1),
+                          woman("wa", med={"plasma": 0.3}, **calm))):
+        cs = _cs0()
+        cs["after"]["wa"] = {"dev": "fr1", "why": "after", "t": NOW - 3 * GH}
+        s = snap([w], [cons, fr, shelf])
+        D = A._Decision(s, NOW, random.Random(1))
+        s["appointments"] = C.specials(s, cs, NOW, random.Random(1), D=D)
+        mv = [(m.nid, m.dest, m.why) for m in A.allocate(s, NOW, random.Random(1), D=D) if m.nid == "wa"]
+        check(mv == [("wa", "shelf1", "calmer")] and "wa" not in cs["after"],
+              "finding 3: booked back to %s past her Consoler session's end - the plan lapses and her own exit takes "
+              "her (%r; plan %r)" % (label, mv, cs["after"].get("wa")))
+    # a booking the allocator cannot carry out still defers, never drops, her exit (the deferral itself, in alloc)
+    fr = dev("fr1", "frame", free=1)
+    w = woman("wb", med={"plasma": 0.3}, **calm)
+    s = snap([w], [cons, fr, shelf], appointments=[{"nid": "wb", "dev": "fr1", "why": "after", "prio": 2}])
+    mv = [(m.nid, m.dest, m.why) for m in run(s) if m.nid == "wb"]
+    check(mv == [("wb", "shelf1", "calmer")],
+          "finding 3: an appointment refused at step 1 (her gate) - her deferred exit runs after it (%r)" % mv)
+    # a booking carried out: her exit is not used, she goes where she was booked
+    w = woman("wc", **calm)
+    s = snap([w], [cons, dev("fr1", "frame", free=1), shelf],
+             appointments=[{"nid": "wc", "dev": "fr1", "why": "after", "prio": 2}])
+    mv = [(m.nid, m.dest, m.why) for m in run(s) if m.nid == "wc"]
+    check(mv == [("wc", "fr1", "after")], "finding 3: a booking carried out takes the place of her exit (%r)" % mv)
+    # the swap's outgoing woman is booked too: her own 'done' exit waits for the swap (the Heart's handover, a tag)
+    hdev = dev("heart1", "inmost", free=0)
+    out = woman("ho", st="sess", kind="inmost", dev="heart1", deck=2, end_t=NOW - 5.0, since=NOW - 12 * GH)
+    s = snap([out, woman("hg")], [hdev, shelf], tags={"deck:3": {"until": NOW + GH, "by": "player"}},
+             appointments=[{"nid": "hg", "dev": "heart1", "why": "handover", "prio": 3, "swap": "ho",
+                            "swap_why": "handover"}])
+    got = sorted((m.nid, m.why) for m in run(s))
+    check(got == [("hg", "handover"), ("ho", "handover")],
+          "finding 5(c): under a tag the outgoing heart's 'done' exit waits for the handover's swap (%r)" % got)
+    # a plan booked AFTER_TRIES times without taking her (here: no Keeper free) lapses
+    cs = _cs0()
+    cs["after"]["wd"] = {"dev": "fr1", "why": "after", "t": NOW - 3 * GH}
+    w = woman("wd", st="sess", kind="consoler", dev="cons1", deck=1, since=NOW - 1 * GH, end_t=NOW + GH,
+              mind={"fear": 0.1})
+    booked = 0
+    for i in range(C.AFTER_TRIES + 2):
+        s = snap([dict(w)], [cons, dev("fr1", "frame", free=1), shelf], movers={"world": 0, "calls": 0, "bg": 0},
+                 now=NOW + 30.0 * i)
+        aps, cs = _apps(s, cs, now=NOW + 30.0 * i)
+        booked += len([a for a in aps if a["nid"] == "wd"])
+    check(booked == C.AFTER_TRIES and "wd" not in cs["after"],
+          "finding 3: a prep seat's plan booked %d times without taking her lapses (booked %d)"
+          % (C.AFTER_TRIES, booked))
+
+
+@guarded
+def r_heart_gate():
+    """The Heart's one gate (finding 4): the next heart is chosen and kept by exactly the gate allocate holds
+    (alloc.heart_fit: heart_ok and the Heart row's entry) - a woman through heart_ok but not the row is never chosen;
+    out of the world the row's body clauses give way to heart_ok's out-of-world reading.  heart_ok closed on junk
+    (finding 14).  The prep seat carried out (finding 7)."""
+    hdev, shelf = dev("heart1", "inmost", free=1), dev("shelf1", "shelfward", free=8)
+    hA = woman("hA", body={"energy": 0.65}, med={"strain": 0.1}, ledger={"g": {"nerve": 0.95, "c": 1.0}})
+    hB = woman("hB", ledger={"g": {"nerve": 0.6, "c": 1.0}})
+    s = snap([hA, hB], [hdev, shelf])
+    plan = A.plan_of(MODEL)
+    D = A._Decision(s, NOW, random.Random(1))
+    kd = plan.kinds["inmost"]
+    aps, cs = _apps(s)
+    mv = [(m.nid, m.dest) for m in run(dict(s, appointments=aps)) if m.dest == "heart1"]
+    check(A.heart_ok(hA, s) and not A.heart_fit(D, kd, D.by_nid["hA"]) and A.heart_fit(D, kd, D.by_nid["hB"])
+          and cs["heart"]["heart1"].get("next") == "hB" and mv == [("hB", "heart1")],
+          "finding 4: hA passes heart_ok but not the Heart's row (energy 0.65 <= 0.7), hB both - hB is chosen and "
+          "carried into the vacant Heart at once (next %r, moves %r)" % (cs["heart"]["heart1"].get("next"), mv))
+    cs2 = _cs0()
+    cs2["heart"]["heart1"] = {"next": "hA", "chosen_t": NOW - 30.0}
+    aps2, cs2 = _apps(s, cs2)
+    check(cs2["heart"]["heart1"].get("next") == "hB",
+          "finding 4: a next heart the row now refuses is not kept (%r)" % cs2["heart"]["heart1"])
+    oow = woman("hN", world=False, body=None, mind=None, kind="berth", dev="b1", deck=1, st="hold")
+    s3 = snap([oow], [hdev, shelf, dev("b1", "berth", free=0)])
+    D3 = A._Decision(s3, NOW, random.Random(1))
+    c3 = D3.by_nid["hN"]
+    aps3, cs3 = _apps(s3)
+    mv3 = [(m.nid, m.dest, m.via) for m in run(dict(s3, appointments=aps3)) if m.dest == "heart1"]
+    check(not A._work_ok(D3, kd, c3, D3.ctx(c3)) and A.heart_fit(D3, kd, c3) and mv3 == [("hN", "heart1", "bg")],
+          "finding 4: out of the world the row's body clauses give way to heart_ok's reading - the Heart refilled in "
+          "an unwatched hive (%r)" % mv3)
+    strained = dict(oow, nid="hS", med=dict(oow["med"], strain=0.35))
+    unfed = dict(oow, nid="hC", kind="loom", dev="lm1")
+    failing = dict(oow, nid="hF", ask="failing:energy")
+    check(not any(A.heart_ok(x, s3) for x in (strained, unfed, failing)),
+          "F1(3) out of the world still closed: strained 0.35, held where she is not fed (a loom), failing - all "
+          "refused (%r)" % [A.heart_ok(x, s3) for x in (strained, unfed, failing)])
+    base = woman("hj")
+    junk = {"body {}": dict(base, body={}), "energy NaN": dict(base, body=dict(base["body"], energy=float("nan"))),
+            "strain NaN": dict(base, med=dict(base["med"], strain=float("nan"))),
+            "strain 'x'": dict(base, med=dict(base["med"], strain="x")),
+            "held_h NaN": dict(base, held_h=float("nan")), "no held_h": {k: v for k, v in base.items()
+                                                                         if k != "held_h"}}
+    passing = [k for k, c in junk.items() if A.heart_ok(c, s)]
+    nostrain = dict(base, med={k: v for k, v in base["med"].items() if k != "strain"})
+    check(not passing and A.heart_ok(base, s) and A.heart_ok(nostrain, s),
+          "finding 14: heart_ok closed on a missing or junk body field, a junk strain, an unknown held time (passing "
+          "%r); a med record never strained reads strain 0 (%r)" % (passing, A.heart_ok(nostrain, s)))
+    # the prep seat (5.7) carried out: its own gate - the Consoler's entry is for the frantic
+    out = woman("ho", st="sess", kind="inmost", dev="heart1", deck=2, end_t=NOW + 0.5 * GH, since=NOW - 11.5 * GH)
+    s4 = snap([out, woman("hg")], [dev("heart1", "inmost", free=0), dev("cons1", "consoler"), shelf])
+    aps4, cs4 = _apps(s4)
+    mv4 = [(m.nid, m.dest, m.why, m.prio) for m in run(dict(s4, appointments=aps4)) if m.nid == "hg"]
+    check(mv4 == [("hg", "cons1", "prep", 3)] and aps4 and aps4[0].get("gate") == [],
+          "finding 7: the next heart's prep seat is carried out (calm: fear 0.2 under the Consoler's 0.6) (%r)" % mv4)
+
+
+@guarded
+def r_rolls():
+    """Decisions per unit of time (WP-17's finding, routed; the verifier's finding 6): a row's roll is a chance a
+    CANTOR_EVERY - with the time since the last decision in the snapshot (dt), the berth's 'needed' exit (roll < 0.15)
+    fires for the same share of women a game hour whether the hive decides every 30, 40 or 120 clock s; a '>' roll is
+    a chance too; without dt nothing is scaled (the row's chance as written, the same draws)."""
+    k = A._TimedRng(random.Random(1), 120.0).k
+    grid = [(i + 0.5) / 20000.0 for i in range(20000)]
+    share = sum(1 for u in grid if 1.0 - (1.0 - u) ** k < 0.15) / float(len(grid))
+    check(abs(share - (1.0 - 0.85 ** 4)) < 1e-3, "rolls: a 120-s decision's draw is under 0.15 with the chance of 4 "
+                                                 "30-s decisions (%.4f vs %.4f)" % (share, 1.0 - 0.85 ** 4))
+    flip = A._roll_lt([["roll", ">", 0.85], ["med.plasma", ">", 0.2], {"any": [[["roll", ">=", 0.9]]]}])
+    check(flip == [["roll", "<", 0.15], ["med.plasma", ">", 0.2], {"any": [[["roll", "<=", 0.1]]]}],
+          "rolls: a '>' roll written as the chance it is ('<' 1 - q), other clauses kept (%r)" % flip)
+
+    def hour_share(every, trials=600):
+        fired = 0
+        for t in range(trials):
+            hit = False
+            for d in range(int(round(240.0 / every))):     # (240 clock s: whole numbers of 30-, 40- and 120-s steps)
+                now = NOW + d * every
+                w = woman("w%d" % t, st="hold", kind="berth", dev="b%d" % t, deck=1, world=False, body=None,
+                          mind=None, idx={"read": False}, moved_t=NOW - 99999)
+                s = snap([w], [dev("b%d" % t, "berth", free=0), dev("mem1", "memory", deck=1)], now=now, dt=every)
+                if any(e[3] == "needed" for e in A.exits(s, random.Random(t * 1000 + d), now)):
+                    hit = True
+                    break
+            fired += hit
+        return fired / float(trials)
+    shares = {e: hour_share(e) for e in (30.0, 40.0, 120.0)}
+    want = 1.0 - 0.85 ** (240.0 / 30.0)
+    check(all(abs(v - want) < 0.06 for v in shares.values()),
+          "rolls: the berth's 'needed' exit over 240 clock s (4.8 game hours) at 30 / 40 / 120 s decisions: %s (each "
+          "%.2f expected - the same rule watched or not)" % (", ".join("%.2f" % shares[e] for e in sorted(shares)),
+                                                              want))
+    w = woman("wz", st="hold", kind="berth", dev="b0", deck=1, idx={"read": False})
+    s0 = snap([w], [dev("b0", "berth", free=0), dev("mem1", "memory", deck=1)])
+    same = all(A.exits(s0, random.Random(i), NOW) == A.exits(dict(s0, dt=A.CANTOR_EVERY), random.Random(i), NOW)
+               for i in range(40))
+    check(same, "rolls: without dt (or dt = CANTOR_EVERY) the row's chance as written, the same draws")
+
+
+@guarded
+def r_standing():
+    """A move standing for her is kept (5.8): only a strictly higher priority replaces it - the same move made again
+    every decision reset her Keeper's order or pushed her pending move's ETA back so that she never landed (a failing
+    woman out of the world never reached recovery)."""
+    cr = dev("cr1", "cradle", deck=1)
+    fl = woman("wf", st="hold", kind="shelfward", dev="shelf1", deck=1, ask="failing:energy")
+    out = []
+    for p in (None, 1, 2, 3):
+        c = dict(fl, appt=p is not None, appt_p=p) if p is not None else dict(fl)
+        mv = [(m.nid, m.why, m.prio) for m in run(snap([c], [cr, dev("shelf1", "shelfward")]))]
+        out.append((p, mv))
+    check([bool(m) for p, m in out] == [True, True, True, False],
+          "standing: the floor's ask (prio 3) replaces a standing move of prio 1-2, never one of prio 3 (%r)" % out)
+    dn = woman("wd", st="sess", kind="orrery", dev="o1", end_t=NOW - 60.0, since=NOW - 5 * GH)
+    got = [bool(run(snap([dict(dn, appt=True, appt_p=p)], [dev("o1", "orrery", free=0), dev("shelf1", "shelfward")])))
+           for p in (1, 2)]
+    check(got == [True, False], "standing: her session's 'done' (prio 2) replaces a need move (prio 1) and never a "
+                                "standing prio-2 move (%r)" % got)
+    hdev, shelf = dev("heart1", "inmost", free=0), dev("shelf1", "shelfward", free=8)
+    ho = woman("ho", st="sess", kind="inmost", dev="heart1", deck=2, end_t=NOW - 5.0, since=NOW - 12 * GH, appt=True,
+               appt_p=3)
+    ap = [{"nid": "hg", "dev": "heart1", "why": "handover", "prio": 3, "swap": "ho", "swap_why": "handover"}]
+    mv = run(snap([ho, woman("hg")], [hdev, shelf], appointments=ap))
+    mv2 = run(snap([dict(ho, appt=False, appt_p=None), woman("hg")], [hdev, shelf], appointments=ap))
+    check(not mv and sorted(m.nid for m in mv2) == ["hg", "ho"],
+          "standing: a swap whose outgoing woman's departure stands is not made again (the incoming waits for the "
+          "place) - without it the swap goes (%r / %r)" % ([m.nid for m in mv], [m.nid for m in mv2]))
 
 
 @guarded
@@ -2006,8 +2215,10 @@ def w_dispatch_moves():
     hive["eco"]["stock"]["gems"] = 0.0                   # (the frames wanted: gems short)
     hive["eco"]["stock"]["geodes"] = 0.0
     before = {nid: (H.s.npcs.index[nid].get("taken") or {}).get("dev") for nid in ids}
-    for i in range(5):
-        BG.io(H, hive, ("w22", i), lambda: None, loads=1, writes=1, prio=1)    # (the queue's waiting work)
+    t = BG.tier(H, hive)                                 # (the queue's waiting work: a budget of 3 left, whatever
+    per = max(1, int(round(BG.CANTOR_AT[t] / BG.EVERY[t])))     # the tier's cadence - 40/20 s here, 120/120 s on the
+    for i in range(max(0, BG.IO_WRITES * per - 3)):              # I-C closer's remote tier)
+        BG.io(H, hive, ("w22", i), lambda: None, loads=1, writes=1, prio=1)
     budget = BG.io_moves(H, hive)
     snap = _decide(C, H, hive)
     pend = [m for m in hive.get("moves") or () if isinstance(m, dict)]
@@ -2538,6 +2749,10 @@ def main():
     view_movers()
     junk(seed)
     a8_heart()
+    r_booked()
+    r_heart_gate()
+    r_rolls()
+    r_standing()
     a8_pairs()
     a8_courses()
     d6_chain()
