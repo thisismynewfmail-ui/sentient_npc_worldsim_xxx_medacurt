@@ -36,7 +36,7 @@ import { makeItemMesh } from './itemmesh.js';
 import { clamp, lerp, angleDiff, hexToRgb } from './util.js';
 import { displayPose } from './display_pose.js';
 import { alienLook, alienBody, alienPosture, isMaskApp, MaskTells, darkness, HOLLOW_GREEN } from './hollow/alien.js';
-import { holdPose, holdGroup, holdOf, holdSpeed } from './hollow/poses.js';
+import { holdPose, holdGroup, holdOf, holdSpeed, holdLying } from './hollow/poses.js';
 import { chorePose, CHORE_TOOLS } from './hollow/chores.js';
 
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
@@ -1413,7 +1413,11 @@ export class HumanModel {
       // seat a gown's back hem hung 12-22 cm through the floor; WP-19's measure and fix)
       const soleL = -B.thighLen * Math.cos(c.hipLX) - B.shinLen * Math.cos(c.hipLX + c.knL);
       const soleR = -B.thighLen * Math.cos(c.hipRX) - B.shinLen * Math.cos(c.hipRX + c.knR);
-      const floor = c.lie > 0.5 ? null : Math.min(soleL, soleR);
+      // (no floor in her hips' frame when she lies, or a device turns the whole of her - on her side in the Hush Cradle,
+      // holdGroup's rz 1.45: the plane under her soles would be sideways, and the cloth carried along it flared out)
+      const ht = this.holdTurn;
+      const turned = !!hold && (holdLying(hold) || !!(ht && (Math.abs(ht.rz) > 0.5 || Math.abs(ht.rx) > 0.5)));
+      const floor = c.lie > 0.5 || turned ? null : Math.min(soleL, soleR);
       for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: c.lie, floor, roll: c.pelvisZ || 0 });
     }
     // ---- look-at with neck and head limits; the server turns the body when the target leaves the cone
