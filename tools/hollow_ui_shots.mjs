@@ -1,9 +1,11 @@
 // Screenshots of the Hollow in the interface (docs/hollow.md), from the browser's own modules and a made-up world - no game
 // server: Playwright serves web/ itself and answers the API (route mocks), so this runs before the Hollow's server side does.
 //
-//   node tools/hollow_ui_shots.mjs [out_dir]          (Playwright must resolve: NODE_PATH; out_dir defaults to .hollow_shots)
+//   node tools/hollow_ui_shots.mjs [<out dir> | --out <dir>] [--only map,f6,menu,atlas,items,panels] [--no-fixtures] [--dry-run]
 //
-// Writes (and prints any page error or console error - none expected - and the messages the page sent):
+// The out dir is outside the repository (CLIENT 10.1: one inside is refused with exit 2; none given:
+// os.tmpdir()/hollow_ui_shots, printed). Writes (and prints any page error or console error - none expected - and the
+// messages the page sent):
 //   hollow_map.png          the map: two alien hives (one you have been inside), a harrow-ship lifting someone in its beam,
 //                           one crossing the sky with its tooltip, the info line
 //   hollow_map_key.png      the key's places tab, the hive row hovered (every hive glows); hollow_map_life.png: the ship row
@@ -14,6 +16,14 @@
 //   hollow_npc_menu.png     a held captive's menu with the server's own labels (Open the pod, Device)
 //   hollow_atlas.png        every texture of the Hollow's blocks - flat and tiled 2 x 2 - and each block's item icon
 //   hollow_items.png        the item sprites, the new icons, a 'hollow' notice and the compass with its hive marks
+//   panel_<kind>_<state>.png and panels_<kind>.png   the panel sheet (CONTROLS 7.4): every registered kind's device panel
+//                           v2 from the engine's own spec (sentient/hollow/panel.py spec - a kind without a controls table
+//                           through its legacy adapter) on a stand-in hive (tests/hollowstand.py) with a woman held in
+//                           every place: each tab, the device empty, a failing woman (the vital floor eased her), and -
+//                           where the panel has them - a running step of a sequence and a locked-out glyph lock (those two
+//                           values set in the browser over the real structure). The panel suite's stand-in kinds
+//                           (tests/test_hollow_panel.py's Rig: orrery, tk_lab, tk_walk, tk_census, tk_ward - every widget
+//                           type) come too, marked as fixtures (--no-fixtures leaves them out). panels.json lists them.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -82,6 +92,83 @@ print(json.dumps({"blocks": B.client_registry(), "stations": st, "items": I.clie
 const py = spawnSync('python3', ['-B', '-c', PY], { cwd: ROOT, env: Object.assign({}, process.env, { PYTHONDONTWRITEBYTECODE: '1' }), maxBuffer: 64 << 20 });
 if (py.status !== 0) { console.error(String(py.stderr)); process.exit(1); }
 const REG = String(py.stdout);
+
+// ---------------------------------------------------------------------------------------------- the panel sheet's specs
+// Every registered kind's panel v2 from the engine (panel.spec), on a stand-in hive with a woman held in every place: one
+// spec per tab, the empty device, a failing woman; then the panel suite's fixture kinds (optional).
+const ONLY = flags.only ? String(flags.only).split(',') : null;
+const want = (g) => !ONLY || ONLY.includes(g);
+const PANEL_PY = String.raw`
+import json, os, sys, traceback
+ROOT = sys.argv[1]
+FIX = sys.argv[2] == "1"
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+sys.dont_write_bytecode = True
+out = {"kinds": [], "notes": []}
+def last_line():
+    return traceback.format_exc(limit=3).strip().splitlines()[-1]
+def shots_of(P, H, hive, dev, Dv, kind, label, fixture, held=None, empty=None):
+    m0 = P.spec(H, hive, dev, None, D=Dv)
+    tabs = [t.get("id") for t in m0.get("tabs") or []]
+    e = {"kind": kind, "label": label, "fixture": fixture, "tabs": tabs, "shots": []}
+    for t in tabs:
+        e["shots"].append({"state": t, "spec": P.spec(H, hive, dev, None, tab=t, D=Dv)})
+    if empty is not None:
+        e["shots"].append({"state": "empty", "spec": P.spec(H, hive, empty, None, D=Dv)})
+    if held:
+        held[0].d["ahold"]["ease"] = "blood loss"
+        try:
+            e["shots"].append({"state": "failing", "spec": P.spec(H, hive, dev, None, tab="held", D=Dv)})
+        finally:
+            held[0].d["ahold"].pop("ease", None)
+    return e
+try:
+    import hollowstand as HS
+    from sentient.hollow import devices as D, kindspec as KS, panel as P
+    H = HS.stand_h()
+    hive = HS.v1_hive(H)
+    for i, k in enumerate(sorted(KS.SPECS)):
+        if k not in D.KINDS:
+            out["notes"].append("%s: no server implementation on this tree - no panel" % k)
+            continue
+        try:
+            dev = HS.device(H, hive, k)
+            empty = HS.device(H, hive, k)
+            held = []
+            for s in range(int(dev.get("slots") or 0)):
+                w = HS.woman(H, "w_%s_%d" % (k, s), seed=300 + 5 * i + s, age=25.0 + (i + s) % 17)
+                HS.hold_in(H, hive, dev, w, s)
+                held.append(w)
+            out["kinds"].append(shots_of(P, H, hive, dev, H.devices, k, KS.SPECS[k].get("label") or k, False, held, empty))
+        except Exception:
+            out["notes"].append("%s: its panel failed: %s" % (k, last_line()))
+except Exception:
+    out["notes"].append("the stand-in hive failed: %s" % last_line())
+if FIX:
+    try:
+        import test_hollow_panel as TP
+        from sentient.hollow import panel as P
+        R = TP.Rig(kinds=("orrery", "tk_lab", "tk_walk", "tk_census", "tk_ward"))
+        for kd, dev in R.dev.items():
+            try:
+                R.near(dev)
+                out["kinds"].append(shots_of(P, R.H, R.hive, dev, R.D, kd, kd + " (the panel suite's fixture)", True))
+            except Exception:
+                out["notes"].append("fixture %s: %s" % (kd, last_line()))
+    except Exception:
+        out["notes"].append("the panel suite's fixture kinds (tests/test_hollow_panel.py Rig): %s" % last_line())
+print(json.dumps(out))
+`;
+function panelSpecs() {
+  const r = spawnSync('python3', ['-B', '-c', PANEL_PY, ROOT, flags['no-fixtures'] ? '0' : '1'], { cwd: ROOT, encoding: 'utf8', maxBuffer: 256 << 20,
+    env: Object.assign({}, process.env, { PYTHONDONTWRITEBYTECODE: '1' }) });
+  if (r.status !== 0) throw new Error('the panel specs failed:\n' + r.stderr);
+  return JSON.parse(r.stdout);
+}
+const PANEL_PAGE = `<!DOCTYPE html><html><head><meta charset="utf-8"><link rel="stylesheet" href="/css/style.css">
+<style>html,body{overflow:hidden;margin:0;background:#0b0d0c} #bg{position:fixed;inset:0;background:radial-gradient(ellipse at 30% 40%,#24302a 0%,#0d1210 55%,#050706 100%)} #ui{position:fixed;inset:0}</style>
+</head><body><div id="bg"></div><div id="ui"></div></body></html>`;
 
 // ---------------------------------------------------------------------------------------------- the made-up world
 const SIZE = 2048;
@@ -351,9 +438,11 @@ await page.route('**/*', async (route) => {
 const shot = (name) => page.screenshot({ path: path.join(OUT, name + '.png') });
 const report = {};
 try {
+  if (!['map', 'f6', 'menu', 'atlas', 'items'].some(want)) throw new Error('__skip__');
   await page.goto('http://hollow.shots/');
   await page.waitForFunction(() => window.__ready, null, { timeout: 60000 });
   const S = (fn, arg) => page.evaluate(fn, arg);
+  if (want('map')) {
   report.map = await S(() => window.__shots.map());
   const [ux, uy] = await S(() => window.__shots.ufoAt('u2'));
   await page.mouse.move(ux, uy);
@@ -371,24 +460,133 @@ try {
   report.travel = await S(() => window.__shots.hive('hive:h2'));
   await shot('hollow_map_travel');
   await S(() => window.__shots.closeMap());
+  }
+  if (want('f6')) {
   report.f6on = await S(() => window.__shots.f6(true));
   await shot('hollow_f6_on');
   report.f6off = await S(() => window.__shots.f6(false));
   await shot('hollow_f6_off');
   await S(() => window.__shots.closeF6());
+  }
+  if (want('menu')) {
   report.menu = await S(() => window.__shots.npcMenu());
   await shot('hollow_npc_menu');
   await S(() => window.__shots.closeMenu());
+  }
+  if (want('atlas')) {
   report.atlas = await S(() => window.__shots.atlas());
   await page.setViewportSize({ width: 1280, height: 1640 });
   await shot('hollow_atlas');
+  await page.setViewportSize({ width: 1280, height: 760 });
+  }
+  if (want('items')) {
   report.items = await S(() => window.__shots.items());
   await page.setViewportSize({ width: 1280, height: 720 });
   await page.waitForTimeout(900);                     // (the notices' spring in)
   await shot('hollow_items');
+  }
   report.sent = await S(() => window.__sent);
 } catch (e) {
-  report.fatal = String(e.stack || e);
+  if (e.message !== '__skip__') report.fatal = String(e.stack || e);
+}
+// ---------------------------------------------------------------------------------------------- the panel sheet (CONTROLS 7.4)
+if (want('panels') && !report.fatal) {
+  try {
+    const SP = panelSpecs();
+    report.panels = { kinds: [], notes: SP.notes };
+    for (const n of SP.notes) console.log('note: ' + n);
+    const pp = await browser.newPage({ viewport: { width: 900, height: 1180 } });
+    pp.on('console', (m) => { if ((m.type() === 'error' || m.type() === 'warning') && !/GL Driver Message/.test(m.text())) errors.push('panels ' + m.type() + ': ' + m.text()); });
+    pp.on('pageerror', (e) => errors.push('panels pageerror: ' + String(e.stack || e)));
+    await pp.route('**/*', async (route) => {
+      const u = new URL(route.request().url());
+      if (u.pathname === '/' || u.pathname === '/panels.html') return route.fulfill({ status: 200, contentType: 'text/html', body: PANEL_PAGE });
+      const file = path.join(ROOT, 'web', path.normalize(u.pathname).replace(/^([/\\])+/, ''));
+      if (!file.startsWith(path.join(ROOT, 'web')) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return route.fulfill({ status: 404, body: 'no such file' });
+      return route.fulfill({ status: 200, contentType: TYPES[path.extname(file)] || 'application/octet-stream', body: fs.readFileSync(file) });
+    });
+    await pp.goto('http://hollow.panels/panels.html');
+    await pp.evaluate(async () => {
+      const icons = await import('/js/icons.js');
+      icons.installIcons();
+      const DP = await import('/js/hollow/devpanel.js');
+      const sent = [];
+      const game = { link: { send: (m) => sent.push(m) }, player: { pos: [0, 0, 0], dead: false }, world: { get: () => -1 }, reg: { blocks: {}, items: {} },
+        ui: { win: null, find() { return this.win; }, close(w) { this.win = null; if (w && w.obj) w.obj.dispose(); }, top() { return this.win; } },
+        entities: { map: new Map() }, hollow: { devices: { preview() {} } }, audio: null, settings: { graphics: {}, gameplay: {}, controls: { keys: {} } } };
+      let P = null;
+      const ui = document.getElementById('ui');
+      const frames = (n) => new Promise((ok) => { let i = 0; const f = () => { if (P && P.tick) P.tick(1 / 60); if (++i >= n) ok(); else requestAnimationFrame(f); }; requestAnimationFrame(f); });
+      const widgetsOf = (m) => {
+        const out = [];
+        const walk = (w, tab) => { if (!w || typeof w !== 'object') return; out.push([w, tab]); for (const k of w.kids || []) walk(k, tab); };
+        for (const t of m.tabs || []) for (const w of t.kids || []) walk(w, t.id);
+        return out;
+      };
+      window.__panel = async (m, state) => {
+        while (ui.firstChild) ui.removeChild(ui.firstChild);
+        if (P && P.dispose) P.dispose();
+        game.player.pos = [m.pos[0] + 0.5, m.pos[1] + 1, m.pos[2] + 1.5];
+        P = DP.devicePanel(game, m);
+        P.el.classList.add('win');
+        ui.appendChild(P.el);
+        game.ui.win = { kind: 'hdev', obj: P, el: P.el };
+        const res = { pv: m.pv === 2 ? 2 : 1, set: null };
+        if (m.pv === 2 && m.tab && P.setTab) P.setTab(m.tab);
+        if (state === 'step' || state === 'lockout') {
+          const W = widgetsOf(m), w = W.find(([x]) => x.type === (state === 'step' ? 'seq' : 'lock'));
+          if (!w) return Object.assign(res, { none: true });
+          if (w[1] && P.setTab) P.setTab(w[1]);
+          const steps = w[0].steps || w[0].kids || [];
+          const v = state === 'step' ? { st: steps.map((x, i) => (i === 0 ? ['done', null, 1] : i === 1 ? ['run', null, 0.45] : ['locked', 'An earlier step first.', 0])) }
+            : { clue: [1, 2, 0], st: 'out', t0: null, tries: 3, until: 30 };
+          P.onLive({ pos: P.pos, sig: P.sig, focus: 0, tab: w[1], rt: 60, v: 2, vals: { [w[0].w]: v } });
+          const wd = P.widgets && P.widgets[w[0].w];
+          if (wd && wd.el) wd.el.scrollIntoView({ block: 'center' });
+          res.set = w[0].w;
+        }
+        await frames(30);
+        const r = P.el.getBoundingClientRect();
+        return Object.assign(res, { x: r.left, y: r.top, w: r.width, h: r.height });
+      };
+    });
+    for (const K of SP.kinds) {
+      const done = [];
+      const states = K.shots.map((x) => [x.state, x.spec]);
+      // a running step and a locked-out lock, over the occupied device's first spec, where the panel has them
+      const base = (K.shots.find((x) => x.state === 'held') || K.shots[0] || {}).spec;
+      if (base) { states.push(['step', base]); states.push(['lockout', base]); }
+      for (const [state, spec] of states) {
+        const r = await pp.evaluate(([m, st]) => window.__panel(m, st), [spec, state]);
+        if (r.none) continue;
+        const clip = { x: Math.max(0, r.x - 8), y: Math.max(0, r.y - 8), width: Math.min(900, r.w + 16), height: Math.min(1180, r.h + 16) };
+        const file = path.join(OUT, `panel_${K.kind}_${state}.png`);
+        await pp.screenshot({ path: file, clip });
+        done.push({ state, file: path.basename(file), pv: r.pv, set: r.set, size: [Math.round(r.w), Math.round(r.h)] });
+      }
+      report.panels.kinds.push({ kind: K.kind, label: K.label, fixture: K.fixture, tabs: K.tabs, shots: done });
+      console.log(`panels ${K.kind}${K.fixture ? ' (fixture)' : ''}: ${done.map((d) => d.state).join(' ')}`);
+    }
+    // a contact sheet per kind (every tab and state side by side, its label under each)
+    const sheetPage = await browser.newPage({ viewport: { width: 800, height: 600 } });
+    for (const K of report.panels.kinds) {
+      const imgs = K.shots.map((d) => ({ label: d.state + (d.set ? ' (' + d.set + ', set in the browser)' : ''), url: 'data:image/png;base64,' + fs.readFileSync(path.join(OUT, d.file)).toString('base64') }));
+      const png = await sheetPage.evaluate(async ({ imgs, title }) => {
+        const load = (u) => new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = bad; im.src = u; });
+        const ims = await Promise.all(imgs.map((x) => load(x.url)));
+        const cw = Math.max(...ims.map((i) => i.width)), ch = Math.max(...ims.map((i) => i.height)), cols = Math.min(4, ims.length), rows = Math.ceil(ims.length / cols);
+        const c = document.createElement('canvas'); c.width = cw * cols; c.height = (ch + 20) * rows + 26;
+        const g = c.getContext('2d'); g.fillStyle = '#0b0d0c'; g.fillRect(0, 0, c.width, c.height);
+        g.fillStyle = '#e8dcc0'; g.font = '15px sans-serif'; g.fillText(title, 8, 18);
+        ims.forEach((im, i) => { const x = (i % cols) * cw, y = 26 + Math.floor(i / cols) * (ch + 20); g.drawImage(im, x, y); g.fillStyle = '#b8ad92'; g.font = '12px monospace'; g.fillText(imgs[i].label, x + 6, y + ch + 14); });
+        return c.toDataURL('image/png');
+      }, { imgs, title: K.kind + ' - ' + K.label + (K.fixture ? '' : ' (stand-in hive, the engine\'s spec)') });
+      fs.writeFileSync(path.join(OUT, 'panels_' + K.kind + '.png'), Buffer.from(png.split(',')[1], 'base64'));
+    }
+    fs.writeFileSync(path.join(OUT, 'panels.json'), JSON.stringify(report.panels, null, 1));
+    await sheetPage.close();
+    await pp.close();
+  } catch (e) { report.fatal = String(e.stack || e); }
 }
 report.asked = [...new Set(asked)];
 report.errors = errors;
