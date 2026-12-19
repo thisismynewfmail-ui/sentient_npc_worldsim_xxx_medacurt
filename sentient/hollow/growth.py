@@ -12,6 +12,7 @@ placed or freed in the same call (never left alone in a broken machine or a sile
     step(H, hive, dtc, now)             one beat: wear, faults, repairs, breaks, regrowth, walls, the bottleneck's
                                         memory, the daily plan, the growth queue (payment, the grow chore, progress,
                                         the bud messages, completion), upgrades, decline and dormancy
+    flush(H, hive, now=None)            every device's wear and chores brought up to now (a reader, the tests)
     repair(H, hive, dev, by, now=None)  the repair chore's effect (R6: clot-silk 1, plates 1, + a gem or neural silk)
     regrow_start(H, hive, dev, by, now=None)    the regrow chore's effect (bloom 1, clot-silk 2): 0.5 game day then
     grow_start(H, hive, dev, by, now=None, slot=None)   the grow chore's effect: a paid growth starts (1 game day)
@@ -83,7 +84,8 @@ HEART_DAY_H = 24.0              # a Heart left empty this long: the hive stumble
 WALLS_MAX = 64                  # broken walls remembered
 WALLS_BEAT = 8                  # walls mended unseen in one beat at most
 NEED_TAU = 1.5 * GAME_DAY       # the bottleneck's memory: 3 game days (an exponential mean of age 1.5 days)
-NEED_EVERY = GAME_HOUR          # the needs sampled at most once a game hour (the vector is not free)
+NEED_EVERY = 3.0 * GAME_HOUR    # the needs sampled at most once in 3 game hours (the vector costs ~1.5 ms on a large
+                                # hive; 8 samples a game day are plenty for a memory of 3 days)
 PLAN_EVERY = GAME_DAY           # the plan made once a game day (the Cantor's cadence for it, 3.2)
 BOTTLENECK = 0.25               # a persistent need under this is no bottleneck: nothing grows for it
 STALE_DAYS = 3.0                # an unpaid growth older than this is planned again
@@ -92,6 +94,11 @@ GROW_COST = {"bloom": 3, "plates": 6, "silk": 2, "core": 1}     # + 1 design; "c
 UNSEEN_R = 80.0                 # a place this far from the player is out of her sight (dev_cradle.UNSEEN_R)
 FX_R = 128.0                    # effects for a browser within this (integration 3.5)
 EPS = 1e-6                      # clock s: an event this close to the beat's end falls inside it (any beat length)
+GROW_FULL = 20.0                # clock s: every device looked at at least this often (background.CURSOR_FULL's slice)
+DECLINE_EVERY = 20.0            # clock s between two looks at the hive's decline (the time between summed)
+_PER_GH = 1.0 / (WEAR_DAYS * 24.0)
+_ORD = {}                       # hive id -> ((n, id(devices)), [device ids sorted], devices): the slices' stable order
+_HEALED = {}                    # id(eco["growth"]) -> it: a growth record healed already (runtime only)
 # the chores (R6 with G-19's wall): game hours open before the hive does one unseen; the materials each takes
 UNSEEN_H = {"repair": 1.0, "regrow": 2.0, "grow": 4.0, "wall": 2.0, "apply": 2.0}
 DUR = {"repair": 6.0, "regrow": 20.0, "grow": 20.0, "wall": 8.0, "apply": 10.0}       # clock s of a Wright in the world
@@ -139,9 +146,12 @@ def _v2(hive):
 
 
 def _g(hive):
-    """eco["growth"] with every key this module keeps (an older or a junk record healed in place)."""
+    """eco["growth"] with every key this module keeps (an older or a junk record healed in place, once a record: the
+    module keeps the shapes it wrote)."""
     eco = hive["eco"]
     g = eco.get("growth")
+    if isinstance(g, dict) and _HEALED.get(id(g)) is g:
+        return g
     if not isinstance(g, dict):
         g = eco["growth"] = {}
     for k in ("queue", "up", "walls", "flaws"):
@@ -156,6 +166,9 @@ def _g(hive):
         if k in g and _time(g[k]) is None:
             g.pop(k, None)                          # (a junk clock: started again)
     g.setdefault("plan", None)
+    if len(_HEALED) > 512:
+        _HEALED.clear()
+    _HEALED[id(g)] = g
     return g
 
 
@@ -371,13 +384,13 @@ def step(H, hive, dtc, now):
     g["wear_t"] = round(now, 3)
     if now - t0 <= 1e-9:
         return None
-    pv = _view(H, hive)
-    wrs = _wrights(H, hive)
-    ctx = {"H": H, "hive": hive, "t0": t0, "now": now, "pv": pv, "wr": wrs[0] if wrs else None,
-           "rhythm": ECO.level(hive, "rhythm"), "dark": _dark_decks(hive)}
+    if _time(g.get("since")) is None or g["since"] > now:
+        g["since"] = round(t0, 3)                   # (growth keeps this hive's time from here: nothing before it)
+    ctx = _ctx(H, hive, t0, now)
     _guard("the devices' wear and repair", hive, _devices_step, ctx)
     _guard("walls", hive, _walls_step, ctx)
-    _guard("the bottleneck's memory", hive, _sample_needs, H, hive, now)
+    if g.get("can", True):
+        _guard("the bottleneck's memory", hive, _sample_needs, H, hive, now)
     pt = _time(g.get("plan_t"))
     if pt is None:
         g["plan_t"] = round(now, 1)                 # (the first plan a game day after the first beat: needs remembered)
@@ -388,6 +401,24 @@ def step(H, hive, dtc, now):
     _guard("upgrades", hive, _upgrade_step, ctx)
     _guard("decline", hive, _decline_step, ctx, dec)
     return None
+
+
+def _ctx(H, hive, t0, now):
+    wrs = _wrights(H, hive)
+    return {"H": H, "hive": hive, "t0": t0, "now": now, "pv": _view(H, hive), "wr": wrs[0] if wrs else None,
+            "rhythm": ECO.level(hive, "rhythm"), "dark": _dark_decks(hive), "since": _time(hive["eco"]["growth"].get(
+                "since"))}
+
+
+def flush(H, hive, now=None):
+    """Every device of the hive brought up to now (its wear and its chores to the moment, nothing else of the beat):
+    for a reader that wants the whole hive at once, and the tests (as background.flush)."""
+    if not isinstance(hive, dict) or hive.get("gen") != 2 or not _v2(hive):
+        return
+    now = _fin(now, _now(H))
+    _g(hive)
+    ctx = _ctx(H, hive, now, now)
+    _devices_step(ctx, list((hive.get("devices") or {}).values()))
 
 
 def _guard(what, hive, fn, *args):
@@ -423,8 +454,17 @@ def _activity(dev):
 def _rate(ctx, dev):
     """Wear a game hour (3.1): (0.3 + 0.7 x activity) x (1 + 0.5 x (1 - rhythm)) / (WEAR_DAYS x 24), x2 on a deck
     failed for a game day."""
-    r = (WEAR_IDLE + (1.0 - WEAR_IDLE) * _activity(dev)) * (1.0 + 0.5 * (1.0 - ctx["rhythm"])) / (WEAR_DAYS * 24.0)
-    if K.deck_index(dev) in ctx["dark"]:
+    return _rate_f(dev, 1.0 + 0.5 * (1.0 - ctx["rhythm"]), ctx["dark"])
+
+
+def _rate_f(dev, rhythm_f, dark):
+    occ = dev.get("occ")
+    if type(occ) is list and occ:
+        act = sum(1 for o in occ if o) / float(len(occ))
+    else:
+        act = _activity(dev)
+    r = (WEAR_IDLE + (1.0 - WEAR_IDLE) * act) * rhythm_f * _PER_GH
+    if dark and K.deck_index(dev) in dark:
         r *= DARK_WEAR
     return r
 
@@ -448,22 +488,71 @@ def _closed(dev, job):
             dev.pop("ch_t", None)
 
 
+def _slice(hive, dtc, g):
+    """The devices this beat looks at (as background.cursor slices them): ceil(N x dtc / GROW_FULL) in the stable
+    order of their ids from the hive's growth cursor - every device at least every GROW_FULL clock s, all of them at a
+    beat that long or longer (every far and remote beat, every one-day step)."""
+    devs = hive.get("devices") or {}
+    key = (len(devs), id(devs))
+    o = _ORD.get(hive.get("id"))
+    if o is None or o[0] != key or o[2] is not devs:
+        o = _ORD[hive.get("id")] = (key, sorted(devs), devs)
+        if len(_ORD) > 256:
+            _ORD.clear()
+            _ORD[hive.get("id")] = o
+    ids = o[1]
+    n = len(ids)
+    if n == 0:
+        return []
+    k = n if dtc >= GROW_FULL else min(n, int(math.ceil(n * dtc / GROW_FULL)))
+    if k >= n:
+        g["cur"] = 0
+        return ids
+    c = int(_fin(g.get("cur"), 0)) % n
+    g["cur"] = (c + k) % n
+    return ids[c:c + k] + (ids[:c + k - n] if c + k > n else [])
+
+
 def _devices_step(ctx, devs=None):
-    """Every device over the beat [t0, now], its events in time order across the hive (one queue): wear runs until a
-    device faults (or a design's flaw surfaces); an unseen fault is repaired UNSEEN_H after it opened when a Wright and
-    the materials are there, else it breaks BREAK_DAYS after the fault; an unseen broken device is regrown (started
-    UNSEEN_H after it broke, done REGROW_DAYS later) and runs new from that moment.  In time order, the materials go to
-    whichever chore came due first - the same whatever the beat's length.  devs: only these (a device grown this beat)."""
+    """The beat's devices (a slice: _slice), each over its own time since growth last looked at it (dev["gt"]) and its
+    events in time order across them (one queue): wear runs until a device faults (or a design's flaw surfaces); an
+    unseen fault is repaired UNSEEN_H after it opened when a Wright and the materials are there, else it breaks
+    BREAK_DAYS after the fault; an unseen broken device is regrown (started UNSEEN_H after it broke, done REGROW_DAYS
+    later) and runs new from that moment.  In time order the materials go to whichever chore came due first.  devs:
+    only these (a device grown this beat)."""
     hive, t0, now = ctx["hive"], ctx["t0"], ctx["now"]
     allv = hive.get("devices") or {}
-    ids = sorted(allv) if devs is None else [d["id"] for d in devs]
+    ids = _slice(hive, now - t0, hive["eco"]["growth"]) if devs is None else [d["id"] for d in devs]
     heap, clock, seq = [], {}, 0
     ctx.setdefault("blocked", set())
+    rhythm_f = 1.0 + 0.5 * (1.0 - ctx["rhythm"])
+    dark = ctx["dark"]
     for did in ids:
         dev = allv.get(did)
-        if not isinstance(dev, dict) or ECO.row(dev.get("kind")) is None:
+        if not isinstance(dev, dict):
             continue
-        lt = max(t0, _fin(dev.get("t"), t0))
+        lt = dev.get("gt")
+        if type(lt) is not float or not lt <= now:
+            lt = _time(lt)
+            if lt is None or lt > now:
+                # (looked at for the first time: from its making, or from when growth began keeping the hive's time)
+                since = ctx.get("since")
+                since = t0 if since is None else since
+                lt = min(now, max(since, _fin(dev.get("t"), since)))
+        if not (dev.get("broken") or dev.get("fault") or dev.get("flaw")):
+            # (the fast path: in working order and no event in its time - most devices, most beats)
+            r = _rate_f(dev, rhythm_f, dark)
+            w = dev.get("wear")
+            w = w if type(w) is float and 0.0 <= w <= 1.0 else _clamp(_fin(w, 0.0))
+            if w + r * (now - lt) / GAME_HOUR < 1.0 - EPS:
+                if now > lt:
+                    dev["wear"] = round(w + r * (now - lt) / GAME_HOUR, 6)
+                dev["gt"] = now
+                continue
+            if ECO.row(dev.get("kind")) is None:
+                continue
+        elif ECO.row(dev.get("kind")) is None:
+            continue
         clock[did] = lt
         ev = _next(ctx, dev, lt)
         if ev is not None and ev[0] <= now + EPS:
@@ -471,6 +560,7 @@ def _devices_step(ctx, devs=None):
             seq += 1
         else:
             _accrue(ctx, dev, lt, now)
+            dev["gt"] = now
     n = 0
     while heap and n < 4 * len(ids) + 8:
         n += 1
@@ -485,14 +575,15 @@ def _devices_step(ctx, devs=None):
             ev = _next(ctx, dev, te)
         except Exception:
             errors.report("the Hollow (growth): a device's wear and repair", who=did)
+            dev["gt"] = now
             continue
         if ev is not None and ev[0] <= now + EPS:
             heapq.heappush(heap, (min(max(ev[0], te), now), seq, did, ev[1]))
             seq += 1
         else:
             _accrue(ctx, dev, te, now)
-            clock[did] = now
-    for did in ids:                                 # (a regrowth's progress on its tile, as the beat ends)
+            dev["gt"] = now
+    for did in clock:                               # (a regrowth's progress on its tile, as the beat ends)
         dev = allv.get(did)
         rg = dev.get("regrow") if isinstance(dev, dict) else None
         if isinstance(rg, dict) and _time(rg.get("t0")) is not None:
@@ -623,6 +714,7 @@ def repair(H, hive, dev, by=None, now=None, when=None):
     dev.pop("fault_t", None)
     dev["wear"] = 0.0
     dev["rep_t"] = round(t, 3)
+    dev["gt"] = round(t, 3)                         # (it wears again from now)
     _closed(dev, "repair")
     _stat(hive, "repairs")
     _touch(H, dev)
@@ -774,6 +866,7 @@ def _renew(ctx, dev, t):
     dev["wear"] = 0.0
     dev["up"] = 0
     dev["t"] = round(t, 3)
+    dev["gt"] = round(t, 3)
     dev["proc"] = {}
     k = _kinds().get(dev.get("kind"))
     try:
@@ -1003,6 +1096,7 @@ def plan(H, hive, now=None):
     g = _g(hive)
     g["queue"] = [e for e in g["queue"] if e.get("paid") or now - _fin(e.get("t"), now) < STALE_DAYS * GAME_DAY]
     pm = _plan_meta(H, hive)
+    g["can"] = _plannable(hive, pm)                 # (the bottleneck's memory is kept only while a plan could follow)
     design = _whole(hive, "designs") >= 1
     best = None                                     # (score, kind order, alcove id, kind, alcove)
     queued = {e["slot"] for e in g["queue"]}
@@ -1047,6 +1141,24 @@ def plan(H, hive, now=None):
                          "score": round(top[0], 3), "text": "next: the %s upgraded" % _kname(dev["kind"]).lower()}
             return u
     return None
+
+
+def _plannable(hive, pm):
+    """Could a plan follow at all: a design waits (an upgrade, a named growth), or the hive is under its cap, can hold
+    a growth's materials and has a free alcove of a kind it may grow."""
+    if _whole(hive, "designs") >= 1:
+        return True
+    g = hive["eco"]["growth"]
+    if len(hive.get("grown") or ()) + len(g["queue"]) >= CAP.get(hive.get("size"), CAP["medium"]):
+        return False
+    if not (_holds(hive, _cost(hive, False)) or _holds(hive, _cost(hive, True))):
+        return False
+    for al in (pm or {}).get("alcoves") or ():
+        spec = al.get("spec")
+        for kind in ([spec.get("kind")] if isinstance(spec, dict) else list(al.get("kinds") or ())):
+            if _growable(kind) and _grown_of(hive, kind) < CAP_GROW and _built(hive, kind):
+                return True
+    return False
 
 
 def _bottleneck_kind(hive):
@@ -1170,6 +1282,7 @@ def _grow_now(ctx, e, al, pm):
         return False
     g["queue"][:] = [x for x in g["queue"] if x is not e]
     dev["t"] = round(min(now, max(ctx["t0"], done)), 3)
+    dev["gt"] = dev["t"]
     dev.setdefault("wear", 0.0)
     fl = e.get("flaw")
     if isinstance(fl, dict) and fl.get("by"):
@@ -1257,7 +1370,12 @@ def _decline_step(ctx, dec):
     stumble: a Heart left empty a game day; leaderless: no Cantor and no Keeper to succeed it) - and dormancy: no units
     an hour after its crew was seen, or no captives and nothing at work for IDLE_DAYS."""
     H, hive, now = ctx["H"], ctx["hive"], ctx["now"]
-    h = (now - ctx["t0"]) / GAME_HOUR
+    last = _time(dec.get("t"))
+    if last is not None and 0.0 <= now - last < DECLINE_EVERY:
+        return
+    since = last if last is not None and ctx["t0"] - GAME_DAY <= last <= now else ctx["t0"]
+    h = (now - since) / GAME_HOUR
+    dec["t"] = round(now, 3)
     try:
         units = H.units_of(hive)
     except Exception:
@@ -1270,8 +1388,8 @@ def _decline_step(ctx, dec):
         dec["crew"] = True
     dec["nocrew_t"] = round(dec["nocrew_t"] + h, 4) if (dec.get("crew") and not units) else 0.0
     devs = list((hive.get("devices") or {}).values())
-    busy = any(_working(d) for d in devs)
-    dec["idle_t"] = round(dec["idle_t"] + h, 4) if (dec.get("crew") and not caps and not busy) else 0.0
+    idle = bool(dec.get("crew")) and not caps and not any(_working(d) for d in devs)
+    dec["idle_t"] = round(dec["idle_t"] + h, 4) if idle else 0.0
     try:
         capacity = int(H.capacity_of(hive))
     except Exception:
