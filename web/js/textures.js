@@ -4618,14 +4618,15 @@ function bioChitin(t) {
   t.h = h;
   return t;
 }
-// flesh as the devices wear it: the wall's own living tissue (P.hollow_flesh: swollen lobes, veins, the creases between)
-// without the glints the wall paints in - the shader lights it wet - and with the lobes' own height
+// flesh as the devices wear it: living tissue in long swollen bundles along the part (v), fibres running with them, veins
+// over them and soft creases between - never a pavement of round lobes (WP-10b repair: on a large wall those read as
+// cobbles) - without the glints the wall paints in (the shader lights it wet), with the bundles' own height
 function bioFlesh(t) {
-  const r = t.r, w = worley(r, 3, 1.0), w2 = worley(r, 6, 1.0), f = fbm(r, 3, 4), fine = vnoise(r, 16);
+  const r = t.r, w = worley(r, 4, 1.0, 1, 0.42, 2), w2 = worley(r, 7, 1.0, 1, 0.55, 4), f = fbm(r, 3, 4), fine = vnoise(r, 16), fib = vnoise(r, 16, 1, 0.25);
   const h = new Float32Array(N), v = new Float32Array(N);
-  for (let k = 0; k < N; k++) h[k] = Math.max(1 - smooth(w.f1[k] / 8), 0.75 * (1 - smooth(w2.f1[k] / 4.5))) * 0.7 + f[k] * 0.4;   // lobes of two sizes
+  for (let k = 0; k < N; k++) h[k] = Math.max(1 - smooth(w.f1[k] / 8), 0.7 * (1 - smooth(w2.f1[k] / 4.5))) * 0.6 + f[k] * 0.3 + (fib[k] - 0.5) * 0.3;   // bundles of two sizes, fibred
   const lit = relief(h, { light: 1.8, shadow: 0.35, cavity: 0.9, len: 2 });
-  for (let k = 0; k < N; k++) v[k] = 0.44 + (f[k] - 0.5) * 0.3 + lit[k] * 0.45 + (fine[k] - 0.5) * 0.06 - (w.f2[k] - w.f1[k] < 1.6 ? 0.2 : 0);
+  for (let k = 0; k < N; k++) v[k] = 0.44 + (f[k] - 0.5) * 0.3 + lit[k] * 0.45 + (fine[k] - 0.5) * 0.04 + (fib[k] - 0.5) * 0.08 - (w.f2[k] - w.f1[k] < 1.1 ? 0.12 : 0);
   t.mapc(v, FLESH, 0.35);
   const vein = branches(r, { n: 3, len: 24, wiggle: 0.55, fork: 0.1 });
   for (let k = 0; k < N; k++) {
@@ -4635,7 +4636,7 @@ function bioFlesh(t) {
     h[k] += 0.12;
   }
   let lo = 1e9, hi = -1e9;
-  for (let k = 0; k < N; k++) { if (w.f2[k] - w.f1[k] < 1.6) h[k] -= 0.15; lo = Math.min(lo, h[k]); hi = Math.max(hi, h[k]); }
+  for (let k = 0; k < N; k++) { if (w.f2[k] - w.f1[k] < 1.1) h[k] -= 0.1; lo = Math.min(lo, h[k]); hi = Math.max(hi, h[k]); }
   for (let k = 0; k < N; k++) h[k] = (h[k] - lo) / Math.max(1e-6, hi - lo);
   t.h = h;
   return t;
