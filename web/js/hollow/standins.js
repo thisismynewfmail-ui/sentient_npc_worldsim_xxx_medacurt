@@ -676,6 +676,7 @@ export class Standins {
     this.disposed = false;
     this._dt = 0; this._dtDev = -1; this._cam = null; this._stale = 0; this._devsNow = null;
     this.managed = false;                    // (driven by the manager's hook: device, hide, flush)
+    this._hid = new Set();                   // anchor keys of the devices the manager hides now (managed: drawn by nobody)
     this._mFrame = -1;
     this._bind();
   }
@@ -763,6 +764,7 @@ export class Standins {
   }
   device(D, dev, f) {
     if (this.disposed || !dev) return;
+    if (this._hid.size && this._hid.has(dev.key)) this._hid.delete(dev.key);
     this._frameOf(D, f);
     this._dtDev = f && f.dt > 0 ? Math.min(0.3, f.dt) : this._dt;
     try { this._device(dev); } catch (err) { this.errors++; if (this.errors < 5) console.warn('hollow stand-ins:', err); }
@@ -770,9 +772,23 @@ export class Standins {
   }
   hide(D, dev) {
     if (this.disposed || !dev || typeof dev.key !== 'string') return;
+    if (!this._hid.has(dev.key)) {
+      this._hid.add(dev.key);
+      // a live woman the crowd was drawing at a device the manager now hides goes back to her model this very frame (from
+      // the next, entities.js keeps her model: hub.crowdDraws says the crowd cannot draw her here) - never a frame without her
+      const live = this._occ.get(dev.key);
+      if (live) {
+        for (let s = 0; s < live.length; s++) {
+          const e = live[s];
+          if (e && e._crowd && e.model) { e._crowd = false; e._shown = true; if (e.model.group) e.model.group.visible = true; }
+        }
+      }
+    }
     this._clearDev(dev.key, true);
     this._forgetDev(dev.key);                         // (hidden every frame: after the first, one lookup)
   }
+  // whether the crowd draws the occupants of the device at this anchor key (managed: not while the manager hides it)
+  drawsAt(key) { return !this.disposed && !(this.managed && this._hid.has(key)); }
   flush(D) {
     if (this.disposed) return;
     this._frameOf(D, null);

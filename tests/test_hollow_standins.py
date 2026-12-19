@@ -821,6 +821,28 @@ G('managed', () => {
   const gone1 = { x: S.drawn.has(X.key + ':0'), y: S.drawn.has(Y.key + ':0') };
   run(130, 'removed');
   const gone2 = { x: S.drawn.has(X.key + ':0'), y: S.drawn.has(Y.key + ':0'), yKeys: S._keys.has(Y.key) };
+  // a live woman at a far device the manager hides (past its far tier, on a hidden deck): her own model draws her - never
+  // hidden for a crowd that draws nobody there; shown again, the crowd takes her: one figure every frame, hand-overs included
+  const Hf = addDev('frame', [0, 60, -45], 0, ['n9'], { seed: 1 });
+  const n9 = { id: 'n9', type: 'npc', p: [0.5, 60.0625, -44.5], yaw: 0, anim: 'idle', pose: 'hold', hold: { k: 'frame', m: 'endure', sg: 0, sa: 0, at: [0, 60, -45], f: 0, s: 0 }, name: 'Nia' };
+  E.onApps({ n9: woman(999) });
+  const hf = { shown: {}, hidden: {}, back: {}, zero: [], two: [] };
+  const runH = (n, tag) => {
+    for (let i = 0; i < n; i++) {
+      if (i % 6 === 0) snap([n1, n9]);
+      frameM(); frames++;
+      const e9 = E.map.get('n9'), F9 = S.figureAt(Hf.key, 0);
+      const live = !!(e9 && e9.model && e9.model.group.visible && e9.model.group.parent && e9.obj.visible !== false), crowd = !!(F9 && blockOn(S.crowd, F9.block));
+      if (e9 && !live && !crowd && hf.zero.length < 5) hf.zero.push([tag, i]);
+      if (live && crowd && hf.two.length < 5) hf.two.push([tag, i]);
+      if (i >= n - 10) { const src = live ? 'live' : crowd ? 'crowd' : 'none'; hf[tag][src] = (hf[tag][src] || 0) + 1; }
+    }
+  };
+  runH(40, 'shown');
+  tierOf(Hf).tier = 'hidden';
+  runH(30, 'hidden');
+  tierOf(Hf).tier = 0;
+  runH(30, 'back');
   // frames with no shown device: flush alone moves the crowd's frame on
   flushOnly = true;
   const fr0 = S.frame;
@@ -829,7 +851,7 @@ G('managed', () => {
   flushOnly = false;
   run(3, 'after');
   return { wired, managedFlag: S.managed, hook: FD.standins === S, plainWired, plainManaged: plain.hub.standins.managed, viol, errors: S.errors,
-    frames, advanced: S.frame - frame0, timeGone: S.time - time0, callsA, nA, callsB, nB, liveA, hid, back, frozen, gone1, gone2, flushFrames };
+    frames, advanced: S.frame - frame0, timeGone: S.time - time0, callsA, nA, callsB, nB, liveA, hid, back, frozen, gone1, gone2, flushFrames, hf };
 });
 
 console.log(JSON.stringify(out));
@@ -1192,6 +1214,10 @@ def main():
               "hide(): the device's figures go at once and its slots are drawn by nobody; shown again, its stand-in is back (%s, %s)" % (h, M["back"]))
         fz = M["frozen"]
         check(fz["same"] and fz["n"] == 0 and fz["drawn"] == "standin", "a broken device the manager skips keeps its stand-in as it was, unposed, for 200 frames (%s)" % fz)
+        hf = M["hf"]
+        check(not hf["zero"] and not hf["two"] and hf["shown"].get("crowd") == 10 and hf["hidden"].get("live") == 10 and hf["back"].get("crowd") == 10,
+              "a live woman at a far device the manager hides (past its far tier, a hidden deck) is drawn by her own model - never hidden for a "
+              "crowd that draws nobody there; shown again, the crowd takes her: one figure every frame, the hand-overs included (%s)" % hf)
         g1, g2 = M["gone1"], M["gone2"]
         check(not g1["x"] and g1["y"] and not g2["x"] and not g2["y"] and not g2["yKeys"],
               "a device removed with hide() lets its stand-in go at once; one gone from the manager's map without a word, after two seconds (%s, %s)" % (g1, g2))
