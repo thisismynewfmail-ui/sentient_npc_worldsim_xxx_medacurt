@@ -172,7 +172,7 @@ const THREE = await import(ROOTDIR + (MODE === 'all' ? '/three_counted.mjs' : '/
 const JS = ROOTDIR + (MODE === 'all' ? '/js' : '/jsp');
 const DV = await import(JS + '/hollow/devices.js');
 const PO = await import(JS + '/hollow/poses.js');
-const { DeviceVisuals, DEVICE_KINDS, kindMeta, kindDef, soundKinds, cradleBedTop } = DV;
+const { DeviceVisuals, DEVICE_KINDS, kindMeta, kindDef, soundKinds, cradleBedTop, cradleCanopy } = DV;
 const DATA = JSON.parse(fs.readFileSync(new URL(ROOTDIR + '/data.json'), 'utf8'));
 const reg = { blocks: DATA.blocks };
 const out = {};
@@ -375,7 +375,7 @@ if (MODE === 'all') out.every = G(() => {
     let sv = 0, fv = 0;
     for (const m in kg.base || {}) sv += kg.base[m].attributes.position.count;
     for (const p in kf) for (const m in kf[p]) fv += kf[p][m].attributes.position.count;
-    r.staticVerts = sv; r.farVerts = fv;
+    r.staticVerts = sv; r.farVerts = fv; r.far = M.far;
     // far (L1): between full and any
     const L = M.lod;
     look(cam, d.mid, [(L.full + L.any) / 2, 1, 0]); frames(D, cam, 20);
@@ -724,7 +724,7 @@ if (MODE === 'all') out.cradle = G(() => {
   const membInfo = { meshes: membs.length, minY: Math.min(...mp.map((p) => p[1])), maxX: Math.max(...mp.map((p) => p[0])) };
   // the open sides: between the rails' top (+ 4 cm) and the canopy's rim (- 3 cm), outside the bed's long edges, nothing
   // solid but the two canopy posts (thin: within 6 cm of their line) and the cords
-  const rimY = DATA.cradle.rimY, posts = DATA.cradle.posts;
+  const CC = cradleCanopy(), rimY = CC.rimY, posts = CC.posts;
   const dseg = (p, a, b) => { const ab = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], ap = [p[0] - a[0], p[1] - a[1], p[2] - a[2]];
     const t = Math.max(0, Math.min(1, (ab[0] * ap[0] + ab[1] * ap[1] + ab[2] * ap[2]) / (ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2)));
     return Math.hypot(ap[0] - ab[0] * t, ap[1] - ab[1] * t, ap[2] - ab[2] * t); };
@@ -738,18 +738,13 @@ if (MODE === 'all') out.cradle = G(() => {
     if (s.flex) continue;
     inSide++;
   }
-  // over the bed, between the rails' top and her highest point: no solid at all (she is in view from every side)
+  // over the bed, between the rails' top and her highest point (person.js's women, measured live in the people run, which
+  // checks they stay under DATA.cradle.herTop): no solid at all (she is in view from every side)
   let overBed = 0;
   for (const s of solids) for (const p of s.pts) {
     if (s.flex) continue;
     if (p[2] <= DATA.cradle.bedZ[0] + 0.02 || p[2] >= DATA.cradle.bedZ[1] - 0.02 || p[0] < -1.2 || p[0] > 0.4) continue;
     if (p[1] > railAt(p[0]) && p[1] < DATA.cradle.herTop) { if (!posts.some(([a, b]) => dseg(p, a, b) < 0.06)) overBed++; }
-  }
-  // the bed under her: the underside of person.js's women of 1.50-1.92 m in the cradle pose (measured; data below)
-  let worst = 9, worstAt = null;
-  for (const [bx, bz, low] of DATA.cradle.under) for (const dx of [-0.025, 0, 0.025]) for (const dz of [-0.025, 0, 0.025]) {
-    const top = cradleBedTop(bx + dx, bz + dz);
-    if (low - top < worst) { worst = low - top; worstAt = [+(bx + dx).toFixed(3), +(bz + dz).toFixed(3), low, +top.toFixed(4)]; }
   }
   // the rock: the cradle turns with her (holdGroup's turn, less the lie) when she is held
   const g2 = makeGame(), D2 = new DeviceVisuals(g2, null);
@@ -759,7 +754,7 @@ if (MODE === 'all') out.cradle = G(() => {
   e2.model.holdTurn = { rx: 0.03, rz: 1.45 - 0.04 };
   look(g2.camera, d2.mid, [2.5, 0.5, 3]); frames(D2, g2.camera, 90);
   const rock = { rx: +d2.vis.rock.rotation.x.toFixed(3), rz: +d2.vis.rock.rotation.z.toFixed(3) };
-  const res = { memb: membInfo, sideVerts: sideN, inSide, overBed, bedWorst: +worst.toFixed(4), worstAt, rock, errs: [...D._errs.keys(), ...D2._errs.keys()] };
+  const res = { memb: membInfo, rimY, sideVerts: sideN, inSide, overBed, rock, errs: [...D._errs.keys(), ...D2._errs.keys()] };
   D.dispose(); D2.dispose();
   return res;
 });
@@ -1031,6 +1026,59 @@ if (MODE === 'people') {
     D.dispose();
     return { cases: res, errs };
   });
+  // the Hush Cradle: women of 1.50-1.92 m curled in the cradle pose (drift, doze, struggle, wake), laid down by holdPlace as
+  // entities.js lays them; measured in the cradle's own frame (its rocking part's: she rocks with it) - the bed's top under
+  // every vertex of her (the gap: while she is laid onto it, the pad giving, and at rest), her highest point at the head
+  // end against the canopy's rim, nothing of her through the canopy
+  out.cradleReal = G(() => {
+    const g = makeGame(), cam = g.camera, cases = [], CC = cradleCanopy();
+    for (const h of [1.5, 1.6, 1.67, 1.75, 1.85, 1.92]) for (const mode of ['drift', 'doze', 'struggle', 'wake']) {
+      const n = cases.length, at = place(g, 'cradle', 8 + (n % 12) * 4, 8 + Math.floor(n / 12) * 8, { empty: true });
+      cases.push({ h, mode, at });
+    }
+    const people = [];
+    for (const c of cases) {
+      const [x, y, z] = c.at;
+      c.e = woman(g, c.h, [x, y, z], 'cradle', c.mode, [x + 0.5, y - 3.6, z + 0.5], { sg: c.mode === 'struggle' ? 0.8 : 0.2, sa: 0.3 });
+      people.push(c.e);
+      Object.assign(c, { gap: 9, gapAt: null, below: 0, gapL: 9, belowL: 0, top: -9, thru: 0, n: 0 });
+    }
+    const D = new DeviceVisuals(g, null);
+    for (const ch of g.world.chunks.values()) D.onChunk(ch);
+    cam.position.set(30, 40, 26); cam.lookAt(30, 46.4, 12); cam.updateMatrixWorld();
+    const inv = new THREE.Matrix4(), M = new THREE.Matrix4(), V = new THREE.Vector3(), cc = CC.c;
+    step(g, D, cam, people, 240, (i) => {
+      const rest = i >= 120;                                               // (laid down in her first second; at rest from 2 s)
+      if (rest ? i % 6 : i % 2) return;
+      for (const c of cases) {
+        const dev = D.devAt(c.at[0], c.at[1], c.at[2]);
+        if (!dev.vis) continue;
+        const give = dev.vis.pad ? dev.vis.pad.position.y : 0;
+        inv.copy(dev.vis.rockIn.matrixWorld).invert();
+        c.e.model.group.traverse((o) => {
+          if (!o.isMesh || !o.visible || !o.geometry || !o.geometry.attributes.position) return;
+          M.multiplyMatrices(inv, o.matrixWorld);
+          const pos = o.geometry.attributes.position;
+          for (let k = 0; k < pos.count; k++) {
+            V.fromBufferAttribute(pos, k).applyMatrix4(M);
+            c.n++;
+            if (V.x < -1.22 || V.x > 0.42 || V.z < -0.88 || V.z > 0.38) continue;
+            const gap = V.y - cradleBedTop(V.x, V.z) - give;
+            if (!rest) { if (gap < c.gapL) c.gapL = gap; if (gap < 0) c.belowL++; continue; }
+            if (gap < c.gap) { c.gap = gap; c.gapAt = [+V.x.toFixed(3), +V.y.toFixed(3), +V.z.toFixed(3)]; }
+            if (gap < 0) c.below++;
+            if (V.x < -0.4 && V.y > c.top) c.top = V.y;
+            if (V.x <= cc[0] && V.y > CC.rimY && Math.hypot(V.x - cc[0], V.y - cc[1], V.z - cc[2]) > CC.r) c.thru++;
+          }
+        });
+      }
+    }, true);
+    const res = cases.map((c) => ({ h: c.h, mode: c.mode, built: !!D.devAt(c.at[0], c.at[1], c.at[2]).vis, n: c.n, gapMm: +(c.gap * 1000).toFixed(1), gapAt: c.gapAt,
+      below: c.below, gapLMm: +(c.gapL * 1000).toFixed(1), belowL: c.belowL, top: +c.top.toFixed(3), thru: c.thru }));
+    const errs = [...D._errs.keys()];
+    D.dispose();
+    return { cases: res, rimY: +CC.rimY.toFixed(3), errs };
+  });
 }
 console.log(JSON.stringify(out));
 """
@@ -1094,64 +1142,11 @@ def server_geometry(specs):
     return out
 
 
-# the Hush Cradle's numbers (devices.js): the rails' top, the canopy's rim, the two canopy posts, the bed's long edges, and
-# the underside of her body in the cradle pose - person.js's women of 1.50, 1.60, 1.67, 1.75, 1.85 and 1.92 m posed by
-# poses.js (drift, doze, struggle), each 5 cm bin's lowest point in the cradle's rest frame (WP-18's probe: her rock
-# taken out), the deepest of them per bin: [x, z, lowest y] (UNDER05 below)
-CRADLE = {
-    "rimY": -2.78, "bedZ": [-0.9, 0.4], "herTop": -2.95,
-    "posts": [[[-0.72, -2.77, 0.426], [-0.64, -3.49, 0.46]], [[-0.72, -2.77, -0.866], [-0.64, -3.49, -0.96]]],
-    "under": [],
-}
-
-
-def load_under():
-    """The probe's underside bins (generated by WP-18's probe and copied here: tests/data would need an owner): each 5 cm
-    bin of the cradle's rest frame that her body passes over, its lowest point over all the heights and modes, in mm."""
-    return [[x / 1000, z / 1000, y / 1000] for x, z, y in UNDER05]
-
-
-UNDER05 = [
-        [-1150, -600, -3427], [-1150, -550, -3429], [-1100, -650, -3409], [-1100, -600, -3459], [-1100, -550, -3434], [-1050, -600, -3427], [-1050, -550, -3463], [-1050, -500, -3428],
-        [-1000, -600, -3417], [-1000, -550, -3474], [-1000, -500, -3458], [-950, -600, -2932], [-950, -550, -3464], [-950, -500, -3465], [-950, -450, -3447], [-950, -100, -3437],
-        [-950, -50, -3401], [-900, -550, -3439], [-900, -500, -3448], [-900, -450, -3476], [-900, -200, -3253], [-900, -150, -3437], [-900, -100, -3470], [-900, -50, -3414],
-        [-850, -550, -2996], [-850, -500, -3450], [-850, -450, -3480], [-850, -400, -3424], [-850, -200, -3272], [-850, -150, -3442], [-850, -100, -3474], [-850, -50, -3434],
-        [-850, 150, -3604], [-800, -500, -3032], [-800, -450, -3067], [-800, -250, -3557], [-800, -200, -3261], [-800, -150, -3453], [-800, -100, -3488], [-800, -50, -3442],
-        [-800, 100, -3555], [-800, 150, -3608], [-800, 200, -3591], [-800, 250, -3544], [-750, -450, -3523], [-750, -250, -3561], [-750, -200, -3364], [-750, -150, -3464],
-        [-750, -100, -3492], [-750, -50, -3461], [-750, 100, -3564], [-750, 150, -3617], [-750, 200, -3601], [-750, 250, -3539], [-750, 300, -3475], [-700, -800, -3517],
-        [-700, -750, -3482], [-700, -600, -3474], [-700, -500, -3503], [-700, -450, -3522], [-700, -250, -3563], [-700, -200, -3563], [-700, -150, -3471], [-700, -100, -3497],
-        [-700, -50, -3473], [-700, 100, -3618], [-700, 150, -3621], [-700, 200, -3607], [-700, 250, -3555], [-650, -850, -3441], [-650, -800, -3504], [-650, -750, -3508],
-        [-650, -700, -3470], [-650, -600, -3475], [-650, -550, -3482], [-650, -500, -3509], [-650, -450, -3522], [-650, -400, -3530], [-650, -300, -3524], [-650, -250, -3524],
-        [-650, -200, -3566], [-650, -150, -3451], [-650, -100, -3457], [-650, -50, -3670], [-650, 50, -3576], [-650, 100, -3634], [-650, 150, -3635], [-650, 200, -3584],
-        [-650, 250, -3538], [-600, -850, -3453], [-600, -800, -3496], [-600, -750, -3518], [-600, -700, -3529], [-600, -650, -3512], [-600, -600, -2956], [-600, -550, -3487],
-        [-600, -500, -3552], [-600, -450, -3520], [-600, -400, -3571], [-600, -350, -3537], [-600, -300, -3526], [-600, -250, -3531], [-600, -200, -3567], [-600, -150, -3421],
-        [-600, -100, -3466], [-600, -50, -3664], [-600, 0, -3485], [-600, 50, -3588], [-600, 100, -3634], [-600, 150, -3632], [-600, 200, -3586], [-600, 250, -3509],
-        [-550, -850, -2978], [-550, -800, -3000], [-550, -750, -3480], [-550, -700, -3513], [-550, -650, -3532], [-550, -600, -3532], [-550, -550, -3518], [-550, -500, -3537],
-        [-550, -450, -3556], [-550, -400, -3572], [-550, -350, -3573], [-550, -300, -3637], [-550, -250, -3536], [-550, -200, -3537], [-550, -150, -3432], [-550, -100, -3102],
-        [-550, -50, -3661], [-550, 0, -3496], [-550, 50, -3633], [-550, 100, -3631], [-550, 150, -3613], [-550, 200, -3566], [-500, -800, -2958], [-500, -750, -3500],
-        [-500, -700, -3491], [-500, -650, -3506], [-500, -600, -3480], [-500, -550, -3008], [-500, -500, -3583], [-500, -450, -3582], [-500, -400, -3561], [-500, -350, -3575],
-        [-500, -300, -3637], [-500, -250, -3636], [-500, -200, -3541], [-500, -150, -3130], [-500, -50, -3655], [-500, 0, -3505], [-500, 50, -3625], [-500, 100, -3626],
-        [-500, 150, -3582], [-500, 200, -3502], [-450, -750, -3505], [-450, -700, -3510], [-450, -650, -3504], [-450, -600, -3138], [-450, -550, -2956], [-450, -500, -3584],
-        [-450, -450, -3585], [-450, -400, -3577], [-450, -350, -3539], [-450, -300, -3577], [-450, -250, -3632], [-450, -200, -3678], [-450, -50, -2898], [-450, 0, -3511],
-        [-450, 50, -3482], [-450, 100, -3458], [-400, -750, -2970], [-400, -700, -3329], [-400, -650, -3518], [-400, -600, -3522], [-400, -550, -3588], [-400, -500, -3579],
-        [-400, -450, -3585], [-400, -400, -3587], [-400, -350, -3580], [-400, -300, -3550], [-400, -250, -3615], [-400, -200, -3671], [-400, -150, -3665], [-400, -50, -2942],
-        [-400, 0, -3490], [-400, 50, -3490], [-400, 100, -3455], [-350, -700, -3004], [-350, -650, -3337], [-350, -600, -3523], [-350, -550, -3588], [-350, -500, -3589],
-        [-350, -450, -3589], [-350, -400, -3493], [-350, -350, -3497], [-350, -300, -3696], [-350, -250, -3668], [-350, -200, -3488], [-350, -150, -3661], [-350, -100, -3513],
-        [-350, 0, -3130], [-350, 50, -3489], [-350, 100, -3028], [-300, -600, -3221], [-300, -550, -3389], [-300, -500, -3412], [-300, -450, -3590], [-300, -400, -3668],
-        [-300, -350, -3673], [-300, -300, -3511], [-300, -250, -3687], [-300, -200, -3517], [-300, -150, -3525], [-300, -100, -3519], [-300, 50, -3472], [-300, 100, -3452],
-        [-300, 150, -3499], [-250, -500, -2975], [-250, -450, -3141], [-250, -400, -3662], [-250, -350, -3695], [-250, -300, -3682], [-250, -250, -3675], [-250, -200, -3531],
-        [-250, -150, -3508], [-250, -100, -3516], [-250, 100, -3516], [-250, 150, -3512], [-200, -450, -3515], [-200, -400, -3188], [-200, -350, -3489], [-200, -300, -3683],
-        [-200, -250, -3533], [-200, -200, -3524], [-200, -150, -3530], [-200, -100, -3537], [-200, 100, -3521], [-200, 150, -3537], [-150, -450, -3498], [-150, -400, -3526],
-        [-150, -350, -3531], [-150, -300, -3521], [-150, -250, -3537], [-150, -200, -3347], [-150, -150, -3514], [-150, -100, -3543], [-150, 100, -3536], [-150, 150, -3543],
-        [-100, -500, -3520], [-100, -450, -3530], [-100, -400, -3537], [-100, -350, -3525], [-100, -300, -3053], [-100, -250, -3131], [-100, -200, -3142], [-100, -150, -3143],
-        [-100, -100, -3157], [-100, 50, -3537], [-100, 100, -3548], [-100, 150, -3117], [-50, -500, -3273], [-50, -450, -3305], [-50, -400, -3544], [-50, -350, -3551],
-        [-50, -300, -3554], [-50, -250, -3529], [-50, -200, -3533], [-50, -100, -3545], [-50, 50, -3346], [-50, 100, -3545], [-50, 150, -3542], [0, -500, -3038],
-        [0, -450, -3093], [0, -400, -3294], [0, -350, -3335], [0, -300, -3352], [0, -250, -3541], [0, -200, -3547], [0, -150, -3552], [0, -100, -3561],
-        [0, 100, -3548], [0, 150, -3561], [50, -400, -3029], [50, -350, -3106], [50, -300, -3137], [50, -250, -3313], [50, -200, -3343], [50, -150, -3027],
-        [50, -100, -3135], [50, 100, -3115], [50, 150, -3135], [100, -100, -3562], [100, 0, -3571], [150, -300, -3550], [150, -250, -3569], [150, -100, -3555],
-        [150, -50, -3355], [150, 0, -3338], [200, -350, -3560], [200, -300, -3566], [200, -250, -3378], [200, -200, -3351], [200, -100, -3076], [200, -50, -3091],
-        [200, 0, -3025], [250, -350, -3316], [250, -300, -3326], [250, -250, -3349], [300, -300, -3075], [300, -250, -3103],
-]
+# the Hush Cradle's numbers (devices.js gives the canopy's: cradleCanopy): the bed's long edges, and her highest point at the
+# head end - the shoulder of person.js's tallest woman (1.92 m) curled in the cradle pose reaches -2.734 m in the cradle's
+# frame; the people run measures every woman of 1.50-1.92 m live and fails if one rises above this, the all run's "nothing
+# over the bed" check reaches up to it
+CRADLE = {"bedZ": [-0.9, 0.4], "herTop": -2.72}
 
 
 def main():
@@ -1160,7 +1155,6 @@ def main():
     if not node:
         print("     (Node.js not installed: nothing to run)")
         return 0
-    CRADLE["under"] = load_under()
     try:
         data = server_data()
     except Exception as e:                       # (the server's tables are needed: the registry sync is half the point)
@@ -1307,7 +1301,9 @@ def judge(res):
             if near_t and far_t > 0.4 * near_t + 1:
                 tris.append("%s far %d of near %d" % (k, far_t, near_t))
             cls = CLASS_VERTS[TIER[k]]
-            if r["staticVerts"] > cls[0] or r["farVerts"] > max(cls[1], 0.45 * r["staticVerts"]) and TIER[k] != "hero":
+            # (CLIENT 0.4: the merged base within 20k, a hero's 32k; its far part - every static part at the far quality -
+            # within 6k, whatever the class)
+            if r["staticVerts"] > cls[0] or (r["far"] and r["farVerts"] > cls[1]):
                 verts.append("%s %d / far %d" % (k, r["staticVerts"], r["farVerts"]))
             fm = (res.get("heap") or {}).get("frameMs", {}).get(k)
             if fm is not None and fm > 0.05:
@@ -1317,7 +1313,7 @@ def judge(res):
         check(not over, "every kind near (occupied, with her attachments) within its budget - a batched kind's own draws, its body the batch's (%s)" % over[:5])
         check(not farbad, "every kind far within its far draws (<= 4, <= 2 of its own when batched) (%s)" % farbad[:5])
         check(not tris, "the far model's triangles at most 40 %% of the near ones (%s)" % tris[:5])
-        check(not verts, "static vertices within the class (20k, hero 32k), the far part's small (%s)" % verts[:5])
+        check(not verts, "static vertices within the class (20k, hero 32k), the far part within 6k (%s)" % verts[:5])
         check(not slow and (res.get("heap") or {}).get("frameMs"), "frame() at most 0.05 ms a device (mean over 600 frames of the warm scene) (%s)" % slow[:5])
         check(not impbad, "in the beacon tier a kind draws only its beacons (%s)" % impbad)
         print("     near / far (draws, triangles; batched: + the batch's): %s" % ", ".join(
@@ -1407,13 +1403,11 @@ def judge(res):
     C = res["cradle"]
     if not bad("the cradle", C):
         m = C["memb"]
-        check(m["meshes"] <= 2 and m["minY"] >= CRADLE["rimY"] - 0.01 and m["maxX"] <= -0.72 + 1e-3,
-              "the Hush Cradle's only membrane is its canopy: over the head end only, its rim at %.2f m - above her (audit A3: no sac round her) (%s)" % (CRADLE["rimY"], m))
+        check(m["meshes"] <= 2 and m["minY"] >= C["rimY"] - 0.01 and m["maxX"] <= -0.72 + 1e-3,
+              "the Hush Cradle's only membrane is its canopy: over the head end only, its rim at %.2f m - above her (audit A3: no sac round her) (%s)" % (C["rimY"], m))
         check(C["inSide"] == 0 and C["sideVerts"] > 0 and C["overBed"] == 0,
-              "its sides are open: nothing solid between the rails and the canopy's rim but its two posts and the cords, nothing over the bed (%d of %d; %d)"
-              % (C["inSide"], C["sideVerts"], C["overBed"]))
-        check(C["bedWorst"] >= 0.009, "the bed lies under her: at least 9 mm below the underside of every woman of 1.50-1.92 m in the cradle pose, over "
-              "every 5 cm bin she passes over (%.4f m at %s)" % (C["bedWorst"], C["worstAt"]))
+              "its sides are open: nothing solid between the rails and the canopy's rim but its two posts and the cords, nothing over the bed up to her "
+              "highest point (%.2f m) (%d of %d; %d)" % (CRADLE["herTop"], C["inSide"], C["sideVerts"], C["overBed"]))
         check(abs(C["rock"]["rx"] - 0.03) < 0.005 and abs(C["rock"]["rz"] + 0.04) < 0.005 and not C["errs"],
               "the cradle rocks with her (holdGroup's turn less the lie) (%s; %s)" % (C["rock"], C["errs"][:3]))
     Hl = res["halo"]
@@ -1438,6 +1432,24 @@ def judge(res):
               "(%d of %d cases deeper than 0.6 px: %s; the nearest %.2f px into the box: %.2f m %s, %s)"
               % (len(ins), len(cs), [(c["h"], c["mode"], c["enter"], c["settled"]) for c in ins[:3]], max(near["enter"][1], near["settled"][1]), near["h"],
                  near["mode"], near["enter"][2] if near["enter"][1] >= near["settled"][1] else near["settled"][2]))
+    R = (res.get("people") or {}).get("cradleReal")
+    if R is None:
+        check(False, "the Hush Cradle with person.js's women ran (nothing came back)")
+    elif not bad("the Hush Cradle with person.js's women", R):
+        cs = R["cases"]
+        unbuilt = [c for c in cs if not c["built"] or c["n"] < 1000]
+        check(len(cs) == 24 and not unbuilt and not R["errs"], "the Hush Cradle with person.js's women of 1.50-1.92 m curled in the cradle pose (drift, doze, "
+              "struggle, wake), laid down as entities.js lays them: 24 cradles built (%s; %s)" % (unbuilt[:2], R["errs"][:3]))
+        lo = min(cs, key=lambda c: c["gapMm"])
+        check(lo["gapMm"] >= 9 and not any(c["below"] for c in cs), "... the bed lies under her, measured live: at rest at least 9 mm under every vertex of every "
+              "woman over it, none below it (the least %.1f mm: %.2f m %s at %s)" % (lo["gapMm"], lo["h"], lo["mode"], lo["gapAt"]))
+        ll = min(cs, key=lambda c: c["gapLMm"])
+        check(ll["gapLMm"] > 0 and not any(c["belowL"] for c in cs), "... and while she is laid onto it (holdGroup's tip onto her side; the pad giving under her) "
+              "nothing of her goes into it (the least %.1f mm: %.2f m %s)" % (ll["gapLMm"], ll["h"], ll["mode"]))
+        hi = max(cs, key=lambda c: c["top"])
+        check(hi["top"] <= CRADLE["herTop"] and R["rimY"] >= hi["top"] + 0.2 and not any(c["thru"] for c in cs),
+              "... the canopy's rim at least 0.2 m over her highest point at the head end (rim %.3f m, her highest %.3f m: %.2f m %s), nothing of her through "
+              "the canopy (%d)" % (R["rimY"], hi["top"], hi["h"], hi["mode"], sum(c["thru"] for c in cs)))
     Cr = res["carried"]
     if not bad("carried holds", Cr):
         check(Cr["okA"] and not Cr["okB"] and not Cr["okC"], "a carried kind's live occupant is placed by its slot frame (and nothing else is) (%s)" % Cr)

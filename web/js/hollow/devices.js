@@ -891,8 +891,11 @@ function cradleBedGeo(q = 1) {
   return g;
 }
 // the canopy over the head end: a cap of a sphere (centre CAN_C, radius CAN_R) from its crown down to CAN_T rad, over the
-// head-end half only - it never reaches below 0.2 m over her highest point, and leaves both sides open
-const CAN_C = [-0.72, -3.34, -0.22], CAN_R = 0.86, CAN_T = 0.85;
+// head-end half only, both sides open - its rim (-2.51 m) a little over 0.2 m above her highest point there (the shoulder
+// of a 1.92 m woman curled on her side reaches -2.73 m, a 1.50 m woman's -2.92 m: person.js's women in the cradle pose,
+// measured live by test_hollow_factory_client), so the hood stays over her and never comes down round her
+const CAN_C = [-0.72, -3.08, -0.22], CAN_R = 0.86, CAN_T = 0.85;
+const CAN_RIM = CAN_C[1] + CAN_R * Math.cos(CAN_T);
 function canopyGeo(q = 1) {
   const g = new THREE.SphereGeometry(CAN_R, Math.max(8, Math.round(22 * q)), Math.max(4, Math.round(9 * q)), -Math.PI / 2, Math.PI, 0, CAN_T);
   g.translate(CAN_C[0], CAN_C[1], CAN_C[2]);
@@ -900,6 +903,17 @@ function canopyGeo(q = 1) {
 }
 // a point of the cap at bearing psi across the half (0 the +z side, PI/2 the head end, PI the -z side) and th from its crown
 const canopyAt = (psi, th, out) => out.set(CAN_C[0] - CAN_R * Math.sin(th) * Math.sin(psi), CAN_C[1] + CAN_R * Math.cos(th), CAN_C[2] + CAN_R * Math.sin(th) * Math.cos(psi));
+// the canopy's numbers for the tests: its sphere, its rim's height, and the two posts it stands on (rim to rail, as parts
+// lays them: [[top], [foot]])
+export function cradleCanopy() {
+  const P = new THREE.Vector3(), posts = [];
+  for (const s of [-1, 1]) {
+    canopyAt(s < 0 ? 0 : Math.PI, CAN_T, P);
+    const zr = s < 0 ? BED_Z[1] + 0.06 : BED_Z[0] - 0.06;
+    posts.push([[P.x, P.y, P.z], [P.x + 0.08, cradleBedTop(P.x, zr) + 0.075, zr]]);
+  }
+  return { c: CAN_C.slice(), r: CAN_R, t: CAN_T, rimY: CAN_RIM, posts };
+}
 KIND.cradle = {
   at: [0, -3.3, 0],
   low: -3.9,
@@ -907,8 +921,8 @@ KIND.cradle = {
   seats: [[0, CRADLE_Y, 0, 0]], pose: 'cradle', standin: { on: 'drift', off: 'watch', night: 'drift', mix: [['doze', 0.25]] },
   demo: { st: { on: 1, pulse: 0.55 }, occ: 1 }, reads: ['on', 'pulse'],
   view: [-3.1, 5.2, 0.12, 0.55, 2.4], detail: [-0.35, -3.25, 0, 2.4, 0.4, 0.25], cam: [4.5, 1.2, -0.1],
-  beacons: [[-0.6, -3.0, -0.2, 1.1, BEACON.lavender, (d) => (0.25 + 0.75 * d.sm.pulse) * d.glowK], [0.1, -3.45, -0.25, 0.7, BEACON.lavender, (d) => 0.6 * d.sm.pulse * d.glowK]],
-  pick: [[-1.3, -3.92, -0.98, 0.5, -2.5, 0.48], [-0.12, -2.6, -0.12, 0.12, 0, 0.12]],
+  beacons: [[-0.6, CAN_C[1] + 0.34, -0.2, 1.1, BEACON.lavender, (d) => (0.25 + 0.75 * d.sm.pulse) * d.glowK], [0.1, -3.45, -0.25, 0.7, BEACON.lavender, (d) => 0.6 * d.sm.pulse * d.glowK]],
+  pick: [[-1.3, -3.92, -0.98, 0.5, CAN_C[1] + CAN_R + 0.04, 0.48], [-0.12, CAN_C[1] + CAN_R, -0.12, 0.12, 0, 0.12]],
   budget: { draws: 8, drawsFar: 4, tris: 12000 },
   parts(q) {
     const far = q < 1;
@@ -966,6 +980,9 @@ KIND.cradle = {
     v.rockIn.position.set(0, -(CRADLE_Y + 0.29), 0);
     v.rock.add(v.rockIn);
     D._static(dev, v, 'rock', v.rockIn);
+    // (the padded bed: its own mesh near - it gives under her as she is laid onto it)
+    v.pad = null;
+    for (let i = 0; i < v.statics.length; i++) if (v.statics[i].part === 'rock' && v.statics[i].mat === 'flesh') v.pad = v.statics[i].mesh;
     const near = D._nearGroup(v, v.rockIn);
     // the canopy's membrane, lit lavender from within, and the soft light it throws down on her
     v.mDv = { uLL: dev.u.uLL, uTint: rawCol(0.36, 0.33, 0.42), uAlpha: 0.55, uVeinC: rawCol(0.62, 0.48, 0.82), uVein: 0.45,
@@ -990,14 +1007,29 @@ KIND.cradle = {
   },
   frame(D, dev, v, f) {
     const st = dev.st, sm = dev.sm, e = f.occ[0], on = (st.on !== false && st.on !== 0);
-    // the rock: hers when she is held and posed (holdGroup's turn, less the lie), else its own slow sway (the same law)
+    // the rock: its own slow sway (holdGroup's law) while nobody lies on it, hers once she does (holdGroup's turn, less the
+    // lie: the bed then turns with her exactly, so the gap under her holds) - blended by how far down she is, so the bed
+    // never tilts under a woman still being laid onto it (her turn rises from 0 to the lie over a second), and followed
+    // closely once she is down (a lag would let the swaying bed rise into her: 30/s then, 4/s on its own)
     const m = D._model(e), ht = m && m.holdTurn;
-    let rx, rz;
-    if (ht && Number.isFinite(ht.rx) && Number.isFinite(ht.rz)) { rx = ht.rx; rz = ht.rz - CRADLE_RZ; v.rock.position.y = CRADLE_Y + (m.B ? m.B.legLen * 0.45 : 6) * (m.s || 0.055); }
-    else { const t = f.t + dev.seed % 17; rx = Math.sin(t * 0.3 + 1) * 0.04; rz = Math.sin(t * 0.45) * 0.05; v.rock.position.y = CRADLE_Y + 0.29; }
-    const ea = 1 - Math.exp(-f.dt * 4);
+    const tt = f.t + dev.seed % 17;
+    let rx = Math.sin(tt * 0.3 + 1) * 0.04, rz = Math.sin(tt * 0.45) * 0.05, w = 0;
+    if (ht && Number.isFinite(ht.rx) && Number.isFinite(ht.rz)) {
+      w = cl((ht.rz - CRADLE_RZ + 0.3) / 0.25, 0, 1);                      // (0 until 1.15 rad of her lie, 1 from 1.40)
+      rx += (ht.rx - rx) * w; rz += (ht.rz - CRADLE_RZ - rz) * w;
+      v.rock.position.y = CRADLE_Y + (m.B ? m.B.legLen * 0.45 : 6) * (m.s || 0.055);
+    } else v.rock.position.y = CRADLE_Y + 0.29;
+    const ea = 1 - Math.exp(-f.dt * (4 + 26 * w));
     v.rk.rx += (cl(rx, -0.12, 0.12) - v.rk.rx) * ea; v.rk.rz += (cl(rz, -0.15, 0.15) - v.rk.rz) * ea;
     v.rock.rotation.x = v.rk.rx; v.rock.rotation.z = v.rk.rz;
+    // the bed gives as she is laid onto it and fills again under her: while her turn passes 45-95 % of the lie (holdGroup's
+    // tip from upright onto her side), her curled body sweeps up to 3.3 cm lower than it rests - the pad sinks 4.5 cm then
+    if (v.pad) {
+      const u = ht && Number.isFinite(ht.rz) ? ht.rz / CRADLE_RZ : 1;
+      let a = (u - 0.45) / 0.15, b = (u - 0.85) / 0.1;
+      a = a < 0 ? 0 : a > 1 ? 1 : a * a * (3 - 2 * a); b = b < 0 ? 0 : b > 1 ? 1 : b * b * (3 - 2 * b);
+      v.pad.position.y = -0.045 * a * (1 - b);
+    }
     v.rockIn.position.y = -v.rock.position.y;
     // the cords: from the root to where the rocking cradle holds them now
     v.rock.updateMatrix(); v.rockIn.updateMatrix();
