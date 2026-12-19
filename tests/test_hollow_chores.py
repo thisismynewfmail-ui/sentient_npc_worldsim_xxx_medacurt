@@ -756,6 +756,14 @@ G('far', () => {
     for (let i = 0; i < 240; i++) { const st = step(mid + amp * Math.sin(i * 0.4), 1); if (last !== null && st !== last) flips++; last = st; }
   }
   R.flips = flips;
+  // another chore (the same style at another device): its reach judged afresh, not by the last one's - given up out of
+  // reach at one, then a point inside the band at the next is worked
+  if (fIn !== null && fOut !== null) {
+    step(2.0, 5);
+    const was = m.chore.style;
+    s.tend = { k: 'x', j: 'unjam', at: [7, 0, 7] };
+    R.next = [was, step((fIn + fOut) / 2, 2)];
+  }
   m.dispose();
   return R;
 });
@@ -1052,6 +1060,8 @@ def main():
         check(ed["fIn"] is not None and ed["fOut"] is not None and ed["fOut"] - ed["fIn"] >= 0.05 and Fr["flips"] == 0,
               "coming into reach it is worked again, and the edge does not flicker: back to work at %s m, given up past %s m, no flip within the band (%d)"
               % (ed["fIn"], ed["fOut"], Fr["flips"]))
+        check(Fr.get("next") == ["watch", "lever"], "the next chore (another device) is judged afresh: a point inside the band worked there after one given up (%s)"
+              % Fr.get("next"))
 
     check(not res.get("fails"), "nothing failed along the way (%s)" % (res.get("fails") or [])[:3])
 

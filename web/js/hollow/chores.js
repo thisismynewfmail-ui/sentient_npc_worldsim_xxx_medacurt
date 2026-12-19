@@ -395,7 +395,7 @@ function toChest() {
 
 // the chore's state kept on `out` (made with the unit's first chore: growth, never in steady state)
 function stateOf(o) {
-  if (!o.qR) { o.qR = new Float64Array(4); o.qL = new Float64Array(4); o.warm = 0; o.was = ''; o.app = undefined; o.ph = 0.5; o.far = false; o.res = ''; }
+  if (!o.qR) { o.qR = new Float64Array(4); o.qL = new Float64Array(4); o.warm = 0; o.was = ''; o.app = undefined; o.ph = 0.5; o.far = false; o.res = ''; o.at = new Float64Array(3); }
   return o;
 }
 
@@ -444,7 +444,10 @@ export function chorePose(m, p, s, T, dt, out, anc) {
   // hub's fallback never does: a fallback is never taken for a row)
   const named = Tok && (T.row === true || (T.row !== false && (ownStyle || !!rowProp)));
   o.named = named;
-  if (style !== o.res) { o.res = style; o.far = false; }               // (another chore: its reach judged afresh)
+  // (another chore - another style, or the same at another anchor: its reach judged afresh)
+  const at = s && s.tend && typeof s.tend === 'object' && Array.isArray(s.tend.at) ? s.tend.at : null;
+  const ax = at && fin(at[0]) ? at[0] : 0, ay = at && fin(at[1]) ? at[1] : 0, az = at && fin(at[2]) ? at[2] : 0;
+  if (style !== o.res || ax !== o.at[0] || ay !== o.at[1] || az !== o.at[2]) { o.res = style; o.at[0] = ax; o.at[1] = ay; o.at[2] = az; o.far = false; }
   const Hh = m.dims && fin(m.dims.H) ? m.dims.H : 1.8;
   // the point in the unit's frame (metres), bounded (a junk target: watched, as a point no row names)
   let f = Tok && fin(T.fwd) ? T.fwd : 0.6, u = Tok && fin(T.up) ? T.up : 0.55 * Hh, sd = Tok && fin(T.side) ? T.side : 0;
