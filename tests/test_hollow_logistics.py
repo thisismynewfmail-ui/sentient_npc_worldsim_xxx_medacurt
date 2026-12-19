@@ -1393,12 +1393,89 @@ def sec_junk():
           "(%.3f s)" % (L.Q_MAX, took))
 
 
+@guarded
+def sec_junk_tile():
+    """A vault tile's own record (tile["mir"], saved with the world) holding junk - a sig that is no JSON or no item's,
+    a count that is no count, a record that is no list - never wedges the mirror (the re-verifier's finding E): the
+    record is taken as what the chest holds - nothing booked (read as never written, the goods the chest mirrors
+    would be banked a second time) - and put right, and every other chest is mirrored as before."""
+    from sentient.core import errors
+    rope = L._sig(I.make("rope", 1))
+    entries = (["not json", 3], ["[1, 2]", 2], ['{"n": 1}', 1], ['"str"', 1], ["null", 1], ['{"k":"rope","n":2}', 2],
+               ['{ "k": "rope" }', 1], [5, 1], [rope, 0], [rope, "x"], [rope, float("nan")], [rope, 1e9])
+    records = ("x", {"a": 1}, 7)
+    cases = ([(2, "add", e) for e in entries] + [(2, "set", r) for r in records]
+             + [(1, "add", ["not json", 3]), (1, "add", [rope, -2]), (1, "set", "x"),
+                (1, "set", [['{ "k": "chitin_plate" }', 10]])])     # (chest 1's own plates under a sig written otherwise)
+    bad = []
+    for ci, how, junk in cases:
+        H, hive = rig()
+        eco = hive["eco"]
+        v = [tuple(c) for c in hive["a"]["vaults"]]
+        eco["stock"]["plates"] = 10.0
+        hall(H, hive)
+        H.s.tick_n = 10000
+        H.logi.step(0.05)
+        t = tile_of(H, v[ci])
+        t["mir"] = (list(t.get("mir") or []) + [junk]) if how == "add" else junk
+        eco["stock"]["plates"] = 15.0                     # (a stock rose: chest 1 wants writing at the pass)
+        n0, st0 = len(errors._seen), dict(eco["stock"])
+        with Alarms() as al:
+            try:
+                H.logi.mirror(hive)
+                H.logi.mirror(hive)
+                err = None
+            except Exception as e:
+                err = "%s: %s" % (type(e).__name__, e)
+        tb = tile_of(H, v[ci])
+        ok = (err is None and len(errors._seen) == n0 and L._mir_of(tb) == L._sigs(tb["inv"]) and al.calls == []
+              and eco["stock"] == st0 and not eco.get("stats", {}).get("looted")
+              and inv_count(tile_of(H, v[1]), "chitin_plate") == 15)
+        if not ok:
+            bad.append((ci, junk, err, eco["stock"].get("plates")))
+    check(not bad, "a junk record in a vault tile (%d kinds, in chest 2 and in chest 1 over its 10 plates) never wedges "
+                   "the mirror: nothing booked or raised, no goods banked twice, the record put right and chest 1 "
+                   "written with the 15 plates (%s)" % (len(cases), bad[:2]))
+    # the chest the player holds open with a junk record: put right at the next tick, not at the next pass
+    H, hive = rig()
+    v = [tuple(c) for c in hive["a"]["vaults"]]
+    hall(H, hive)
+    H.s.tick_n = 10000
+    H.logi.step(0.05)
+    H.s.player.open = {"kind": "container", "pos": list(v[1])}
+    tick(H)
+    tile_of(H, v[1])["mir"] = "junk"
+    tick(H)
+    check(L._mir_of(tile_of(H, v[1])) == L._sigs(tile_of(H, v[1])["inv"]),
+          "a junk record in the chest the player holds open is put right at the next tick")
+    # a junk save's shown record: a sig that names no item is dropped, a broken vault's spill books the rest
+    H, hive = rig()
+    hive["eco"]["logi"] = {"shown": [{}, {"not json": 3, "[1]": 1, rope: 2}]}
+    lg = lg_of(hive)
+    check(lg["shown"][1] == {rope: 2}, "a junk save's shown record keeps only what names an item (%s)" % lg["shown"])
+    H, hive = rig()
+    v = [tuple(c) for c in hive["a"]["vaults"]]
+    hall(H, hive)
+    H.logi.mirror(hive)
+    lg = lg_of(hive)
+    lg["shown"][2] = {"not json": 3}
+    H.s.world.blocks[v[2]] = 0
+    n0 = len(errors._seen)
+    try:
+        H.logi.mirror(hive)
+        err = None
+    except Exception as e:
+        err = "%s: %s" % (type(e).__name__, e)
+    check(err is None and len(errors._seen) == n0 and lg["shown"][2] == {},
+          "a broken vault whose shown record names no item spills nothing to book and raises nothing (%s)" % err)
+
+
 def main():
     t0 = time.time()
     from sentient.core import errors
     nerr = len(errors._seen)
     for sec in (sec_v1, sec_trays, sec_belts, sec_gullets, sec_capsules, sec_mirror, sec_stale, sec_hoard, sec_api,
-                sec_v2_paths, sec_post, sec_sweeps, sec_journey, sec_junk_hoard, sec_junk):
+                sec_v2_paths, sec_post, sec_sweeps, sec_journey, sec_junk_hoard, sec_junk, sec_junk_tile):
         sec()
     check(len(errors._seen) == nerr, "nothing went wrong (%s)" % list(errors._seen)[nerr:][:2])
     dt = time.time() - t0

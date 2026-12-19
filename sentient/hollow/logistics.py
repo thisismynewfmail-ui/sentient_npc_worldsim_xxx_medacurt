@@ -223,7 +223,7 @@ def _clean(lg, hive):
         m = lg.get(key) if isinstance(lg.get(key), dict) else {}
         lg[key] = {k: int(min(UNITS_MAX, _fin(v))) for k, v in m.items() if _fin(v) >= 1.0 and _gem({"k": k})}
     sh = lg.get("shown") if isinstance(lg.get("shown"), list) else []
-    lg["shown"] = [{str(k): int(min(UNITS_MAX, _fin(v))) for k, v in x.items() if _fin(v) >= 1.0}
+    lg["shown"] = [{k: int(min(UNITS_MAX, _fin(v))) for k, v in x.items() if _fin(v) >= 1.0 and _sig_item(k) is not None}
                    if isinstance(x, dict) else {} for x in sh]
     lg["seq"] = max(0, int(_fin(lg.get("seq"))))
     return lg
@@ -307,8 +307,28 @@ def _sig(it):
     return json.dumps({k: v for k, v in it.items() if k != "n"}, sort_keys=True, separators=(",", ":"))
 
 
+def _sig_item(s):
+    """The item a sig names (everything but its count), or None for a string that is not one _sig writes (a junk
+    save: no JSON, JSON that is no item - a list, a string, null, a dict without a key -, an item written otherwise)."""
+    if not isinstance(s, str):
+        return None
+    try:
+        it = json.loads(s)
+    except ValueError:
+        return None
+    if not isinstance(it, dict) or not isinstance(it.get("k"), str) or "n" in it:
+        return None
+    try:
+        return it if _sig(it) == s else None
+    except (TypeError, ValueError):
+        return None
+
+
 def _unsig(s, n):
-    it = json.loads(s)
+    """The item a sig names with its count, or None for a sig that names no item (a junk save)."""
+    it = _sig_item(s)
+    if it is None:
+        return None
     it["n"] = int(n)
     return it
 
@@ -920,11 +940,22 @@ def chest_rows(hive, n):
 
 
 def _mir_of(t):
+    """What the mirror last wrote into a vault chest (tile["mir"]: [[sig, n]] as _mir_list writes it) as {sig: n}: {}
+    for a chest it never wrote (no record: old contents, the hive's once read); None for a record that is not one the
+    mirror writes (a junk save - its sigs are read where a difference needs them: mirror)."""
     m = t.get("mir") if isinstance(t, dict) else None
+    if m is None:
+        return {}
+    if not isinstance(m, (list, tuple)):
+        return None
     out = {}
-    for e in m or ():
-        if isinstance(e, (list, tuple)) and len(e) == 2 and isinstance(e[0], str) and int(_fin(e[1])) > 0:
-            out[e[0]] = out.get(e[0], 0) + int(_fin(e[1]))
+    for e in m:
+        if not (isinstance(e, (list, tuple)) and len(e) == 2 and isinstance(e[0], str)):
+            return None
+        n = _fin(e[1])
+        if not 1.0 <= n <= UNITS_MAX:
+            return None
+        out[e[0]] = out.get(e[0], 0) + int(n)
     return out
 
 
@@ -1527,7 +1558,18 @@ class Logistics:
                 t = {"type": "chest", "inv": [None] * CHEST_SLOTS, "owner": None, "plot": "hive:%s" % hive.get("id")}
             cur = _sigs(t["inv"])
             mir = _mir_of(t)
+            if mir is not None and cur != mir and any(_sig_item(s) is None for s, k in mir.items() if k != cur.get(s)):
+                mir = None                          # (a sig that names no item: a junk record)
             lg["shown"][i] = dict(cur)
+            if mir is None:
+                # a record that is not one the mirror writes (a junk save) is taken as what the chest holds: nothing
+                # is booked (read as never written, the goods it mirrors would be banked a second time), the record
+                # is put right and the chest is mirrored as one held just as last written
+                nt = dict(t)
+                nt["mir"] = _mir_list(cur)
+                w.update_tile(x, y, z, nt, notify=False)
+                seen.append((i, (x, y, z), nt, cur, True))
+                continue
             if cur != mir:
                 missing += self._book(hive, i, (x, y, z), cur, mir)
                 nt = dict(t)
@@ -1639,6 +1681,8 @@ class Logistics:
             if n <= 0:
                 continue
             it = _unsig(s, n)
+            if it is None:
+                continue                            # (a sig that names no item: a junk save's - nothing to book)
             pr = product(it)
             res = pr[0] if pr is not None and pr[0] in keys else None
             if res is not None:
@@ -1657,7 +1701,8 @@ class Logistics:
                 _stat(hive, "looted", "hoard", n)
                 _tag_loot(hive, "hoard", by, None, now)
             taken += n
-        put_in = [_unsig(s, k - mir.get(s, 0)) for s, k in sorted(cur.items()) if k > mir.get(s, 0)]
+        put_in = [it for it in (_unsig(s, k - mir.get(s, 0)) for s, k in sorted(cur.items()) if k > mir.get(s, 0))
+                  if it is not None]
         if put_in:
             _receive(hive, put_in, "vault", gut=True)
         if taken:
