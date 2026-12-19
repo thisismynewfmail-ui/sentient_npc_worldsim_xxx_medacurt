@@ -1545,7 +1545,7 @@ class _Window:
         for dev, sp, d in tab.stepped:
             times = _turn_steps(H, hive, dev, self.t1, self.t0) if turns else []
             self.steppers.append([dev, d, times, power_of(H, hive, dev)])
-        self.reserve = care_reserve(hive)
+        self.reserve = self._reserve()
         # the heat line within the window (2.6, closed form): each deck's heat moves toward its target with TAU["heat"];
         # the comfort lamps of a deck's wards draw while it is under COMFORT_HEAT - switched at the crossing's time
         self._heat_init()
@@ -1702,7 +1702,13 @@ class _Window:
             self.care[d] += v[1] - old[1]
             self.dark[d] += v[2] - old[2]
         if any(dev.get("id") in self.care_ids for dev in devs):
-            self.reserve = care_reserve(self.hive)
+            self.reserve = self._reserve()
+
+    def _reserve(self):
+        """The care reserve at the loop's clock (care_reserve, audit D3) from the window's own record of who is where:
+        a woman whose move is still ahead counts in her old place until her ETA, as the draws count her - so the
+        battery's other discharge stops at the reserve her care adds from the moment she is there."""
+        return RESERVE_H * sum(_care_load(self.hive, worst=True, occ=self.occ)) / CELL_E
 
     def _gen(self):
         """(every power maker's generation, deck 3's) at the loop's clock: what its last turn left it making."""
@@ -2149,8 +2155,8 @@ class _Window:
             self.moved += n
             for d in range(3):
                 self._deck(d)
-            self.reserve = care_reserve(self.hive)
             self._rewant(list((self.hive.get("devices") or {}).values()))   # (who went where: the heat target too)
+            self.reserve = self._reserve()
         return n
 
     def _fire(self, snap, r=None):

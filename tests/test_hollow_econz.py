@@ -28,6 +28,9 @@
       inside its grace gets her Keeper's order to a lit pen at the dry time itself; past the reserve a Cocoon (a growth
       kind that holds without power - neither care nor comfort) keeps its woman while the spring-held ward beside it
       lets go; every pen at its room, the woman in the world is still ordered to a lit pen
+  Z10 audit D3 within the beat: the care reserve the window keeps follows who is where at each moment - a woman moved
+      into a care place counts from her ETA, so the battery's other discharge stops at the reserve her care adds then
+      (the cells left the same at beats of 1, 20 and 120 s, whether they reach the reserve before she comes or after)
   Z7  plan WP-ECONZ (a), the uses: the stocks' demand and the care draws (gel) over the hours each woman was where she
       was and, for a powered kind, while its deck let it work: the same at beats of 1, 20 and 120 s
   Z8  plan WP-ECONZ (a), the makes: what a maker adds to a stored line (charge, sap) or the cisterns (water) is over
@@ -833,6 +836,42 @@ def sec_orders():
           % ({dt: [o.get("to") for o in v["orders"]] for dt, v in fv.items()}, fv[20.0]["rooms"]))
 
 
+# ====================================================================== Z10 the care reserve as the window stands (D3)
+def reserve_case(dt, cells):
+    """A woman moved (a pending move, her ETA ~163 s on) from a seat into an empty cradle (a care kind: its care load
+    is what the reserve keeps) on a hive drawing its free cells for a non-care deficit (a heavy draw on deck 2, nothing
+    generating), `cells` in the battery: the cells after 240 clock s at beats of dt, her ETA (s from the start), the
+    reserve as the beat ends."""
+    H, hive, d = bare_hive([("zx_seat", 1, 1), ("cradle", 2, 0), ("zx_heavy", 2, 1)], lumen=0)
+    nid = d[0]["occ"][0]
+    hive["eco"]["power"]["lumen_f"] = 0.0
+    ECO._set_lumen(hive, cells)
+    t0 = H.now()
+    m = BG.move(H, hive, nid, d[1]["id"], why="z10", now=t0)
+    eta = round(m["eta"] - t0, 2) if isinstance(m, dict) else None
+    with Frozen():
+        left = 240.0
+        while left > 1e-9:
+            step = min(dt, left)
+            H.s.clock.t += step
+            beat2.run(H, hive, step, H.now())
+            left -= step
+    return round(ECO.lumen_total(hive), 4), eta, round(hive["eco"]["power"]["reserve"], 4), nid in (d[1]["occ"] or ())
+
+
+@guarded
+def sec_reserve():
+    print("-- Z10 the care reserve as the window stands: her care counts from the moment she is in the care place")
+    got = {c: {dt: reserve_case(dt, c) for dt in (1.0, 20.0, 120.0)} for c in (7.0, 9.5)}
+    ok = all(all(v[3] and v[1] is not None for v in g.values()) and max(v[0] for v in g.values()) -
+             min(v[0] for v in g.values()) <= 2e-3 and min(v[2] for v in g.values()) > 0.5 for g in got.values())
+    check(ok, "Z10: a woman moved into an empty cradle (her ETA %s s on) while the battery's free cells feed a non-care "
+              "deficit: the other discharge stops at the reserve her care adds from her ETA, not from the beat's start "
+              "and not never - the cells left after 240 s the same at beats of 1, 20 and 120 s, from 7 cells (they "
+              "reach the reserve before she comes) and from 9.5 (after): %s"
+          % (got[7.0][1.0][1], {c: {dt: v[0] for dt, v in g.items()} for c, g in got.items()}))
+
+
 # ====================================================================== Z7 the stocks' demand over the beat (a)
 def eat_case(dt, mode):
     """The salt a stock eater takes over 240 clock s at beats of dt.  mode "land": a woman moved (a pending move, her
@@ -1071,8 +1110,8 @@ def main():
     nerr = len(errors._seen)
     register()
     try:
-        for sec in (sec_scope, sec_clock, sec_warmth, sec_shed, sec_spring, sec_orders, sec_demand, sec_makes,
-                    sec_logi):
+        for sec in (sec_scope, sec_clock, sec_warmth, sec_shed, sec_spring, sec_orders, sec_reserve, sec_demand,
+                    sec_makes, sec_logi):
             sec()
     finally:
         forget()
