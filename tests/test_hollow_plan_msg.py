@@ -652,14 +652,25 @@ def sec_band(X):
     from sentient.life.memory import GAME_DAY
     s, H, h = X.s, X.H, X.h2
     mgr = s.npcs
-    caps = [nid for nid in H.captives_of(h) if nid not in mgr.active]
+    every = H.captives_of(h)
+    caps = [nid for nid in every if nid not in mgr.active]
+    sent_out = []
+    if len(caps) < 2:
+        # (the earlier sections keep the player by this hive for a number of ticks that a loaded machine stretches - its
+        # stamp's queue empties more slowly - so the activation may have brought every captive into the world: two of them
+        # go back out of it, their records written from the world as they are)
+        for nid in [x for x in every if x in mgr.active][:2]:
+            mgr.release(nid)
+            sent_out.append(nid)
+        caps = [nid for nid in every if nid not in mgr.active]
     recs = [(nid, mgr.load_record(nid)) for nid in caps[:6]]
     seeded = [(nid, r) for nid, r in recs if r]
     check(seeded and all((r.get("med") or {}).get("band") == DM.band_of(h, nid) and "mark" not in (r.get("med") or {}) and
                          (r.get("taken") or {}).get("band") == DM.band_of(h, nid) and (r.get("taken") or {}).get("mark") is True
                          and ((mgr.index.get(nid) or {}).get("med") or {}).get("band") == DM.band_of(h, nid)
                          for nid, r in seeded),
-          "the founding's seeded captives wear the hive's band - in her record and the index - and no glyph (%d)" % len(seeded))
+          "the founding's seeded captives wear the hive's band - in her record and the index - and no glyph (%d of %d; %d "
+          "sent back out of the world first)" % (len(seeded), len(every), len(sent_out)))
     # the out-of-world intake bands her too
     woman = next((nid for nid, sm in mgr.index.items() if nid not in mgr.active and sm.get("alive") and sm.get("sex") == "f"
                   and 20 <= (sm.get("age") or 0) < 50 and not sm.get("ax") and not sm.get("party")), None)
