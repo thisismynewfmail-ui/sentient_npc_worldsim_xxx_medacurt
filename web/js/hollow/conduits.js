@@ -696,28 +696,30 @@ function hashStr(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.l
 
 // ------------------------------------------------------------------------------------------------- the trachea graph
 // The capsules' ways: the trachea runs' dense paths as one graph - its nodes every dense point, joined along each run and
-// across where a run's end lies within 1.5 m of another's point. tripPath(net, from, to) -> a dense path between two
-// stations (their run and metres along it) along the shortest way, or null.
-function graphOf(net) {
+// across where a run's end lies within 1.5 m of another run: to that run's nearest point, for EVERY such run (two
+// branches that meet the Spine at one point join each other and the Spine both - the generator ends the Intake's and the
+// Works' branches on the same point of the column). tripPath(net, from, to) -> a dense path between two stations (their
+// run and metres along it) along the shortest way, or null.
+export function graphOf(net) {
   if (net.graph) return net.graph;
-  const runs = net.runs.filter((r) => r.type === 'trachea'), base = [], pts = [];
+  const runs = net.runs.filter((r) => r.type === 'trachea'), base = [], pts = [], rad = [];
   let n = 0;
-  for (const r of runs) { base.push(n); for (let i = 0; i < r.D.n; i++) pts.push(ptArr(r.D, i)); n += r.D.n; }
+  for (const r of runs) { base.push(n); for (let i = 0; i < r.D.n; i++) { pts.push(ptArr(r.D, i)); rad.push(radAt(r, r.D.cum[i])); } n += r.D.n; }
   const adj = Array.from({ length: n }, () => []);
   const link = (a, b) => { const w = Math.hypot(pts[a][0] - pts[b][0], pts[a][1] - pts[b][1], pts[a][2] - pts[b][2]); adj[a].push(b, w); adj[b].push(a, w); };
   runs.forEach((r, k) => { for (let i = 0; i + 1 < r.D.n; i++) link(base[k] + i, base[k] + i + 1); });
   runs.forEach((r, k) => {
     for (const e of [0, r.D.n - 1]) {
       const a = base[k] + e;
-      let best = -1, bd = 2.25;
       runs.forEach((o, m) => {
         if (m === k) return;
+        let best = -1, bd = 2.25;
         for (let i = 0; i < o.D.n; i++) { const b = base[m] + i, dx = pts[b][0] - pts[a][0], dy = pts[b][1] - pts[a][1], dz = pts[b][2] - pts[a][2], d = dx * dx + dy * dy + dz * dz; if (d < bd) { bd = d; best = b; } }
+        if (best >= 0) link(a, best);
       });
-      if (best >= 0) link(a, best);
     }
   });
-  net.graph = { runs, base, pts, adj, n };
+  net.graph = { runs, base, pts, adj, n, rad: Float32Array.from(rad) };
   return net.graph;
 }
 export function tripPath(net, from, to) {
@@ -746,6 +748,13 @@ export function tripPath(net, from, to) {
   const pts = new Float32Array(chain.length * 3), cum = new Float32Array(chain.length);
   chain.forEach((p, i) => { pts[i * 3] = p[0]; pts[i * 3 + 1] = p[1]; pts[i * 3 + 2] = p[2]; if (i) cum[i] = cum[i - 1] + Math.hypot(p[0] - chain[i - 1][0], p[1] - chain[i - 1][1], p[2] - chain[i - 1][2]); });
   return { pts, cum, n: chain.length, len: cum[chain.length - 1] };
+}
+// the tube's radius s metres along a run (a trachea's stretches each have their own, run.rads: [s0, s1, r, ...] as it was
+// built), else the run's own
+export function radAt(run, s) {
+  const R = run && run.rads;
+  if (R && R.length >= 3) { for (let i = 0; i + 2 < R.length; i += 3) if (s <= R[i + 1] + 1e-6) return R[i + 2]; return R[R.length - 1]; }
+  return run && fin(run.r) ? run.r : TYPE.trachea.r;
 }
 // a path begun exactly at a point (a rerouted capsule's place now: it moves on from there, never jumping to a node)
 function fromHere(path, p) {

@@ -3,12 +3,21 @@
 // read leniently into a clean plan, and the deck culling every Hollow part asks:
 //
 //   * the camera's hive (the plan whose extent, grown by 8 m, holds the camera) and deck (0 the surface, 1-3 the decks;
-//     2.5 m of hysteresis at a deck's band), the decks it sees (its own; both decks of a stair run whose box, grown by
-//     3 m, holds it) and the wells it sees down or up (the Vital Column, the Bell-Well, the Paddock's light-shaft, the
-//     Spark spire: from inside a well's box grown by 2 m, from a deck the well lists within 9 m of its box, from the
-//     surface within 9 m of a well whose top reaches it);
+//     CLIENT 3.7's hysteresis: the deck it was on kept within 2.5 m of that deck's band - but never once the eye stands in
+//     another deck's own space, at or above the floor of the deck over it or under the ceiling of the deck below it: only
+//     the slab between two decks keeps the deck it came from, so a crouched eye stepping off a stair is on the new deck),
+//     the decks it sees (its own; both decks of a stair run whose box, grown by 3 m, holds it) and the wells it sees down
+//     or up (the Vital Column, the Bell-Well, the Paddock's light-shaft, the Spark spire: from inside a well's box grown
+//     by 2 m, from a deck the well lists within 9 m of its box, from the surface within 9 m of a well whose top reaches
+//     it);
 //   * visible(dev) for the device manager (devices.js: D.decks), deckOf(dev), wellOf(dev), deckSeen(deck) for its batches;
-//   * hides(x, y, z) / visibleAt(x, y, z) for the people (entities.js), the hub and its parts.
+//     a device is in a well when its anchor is in the well's box (grown by 3 m across, 1 m up and down) - or, for a kind
+//     that spans a well (KIND.span, CLIENT 3.1: the Drover's Ring under the Paddock's light-shaft, the Spark Gallery under
+//     its spire), when its anchor, its model's origin or its middle stands under the well's footprint (grown by 4.5 m) on
+//     a deck the well lists, anywhere from that deck's floor up to the well's top;
+//   * hides(x, y, z) / visibleAt(x, y, z) for the people (entities.js), the hub and its parts: a person is in a seen well
+//     inside its box (grown by 0.5 m), or below it down to the floor of the decks it lists within 4.5 m of its footprint
+//     (what is seen down a shaft from its top: the Drover's walkers round the light-shaft's foot).
 //
 // Nothing is culled without a plan (a v1 hive: a device of no planned hive is never hidden) or under the overseer camera
 // (F6: the cutaway decides there). A planned hive the camera is not in shows only its surface: its decks are under land
@@ -25,6 +34,8 @@ const PORTAL_PAD = 3;         // a stair run shows both its decks from inside it
 const WELL_IN = 2;            // a well is seen from inside its box grown by this
 const WELL_NEAR = 9;          // ... or from a deck it lists (or the surface it reaches) within this of its box, across
 const WELL_DEV = 3;           // a device belongs to a well when its anchor is inside the well's box grown by this, across
+const WELL_REACH = 4.5;       // below a well's box (down to its decks' floors): a span device or a person within this of
+                              // its footprint is in it (the floor seen down a 2 m shaft from its top reaches about so far)
 const DECK_HYST = 2.5;        // the camera keeps its deck while within this of the deck's band
 const SURF_BAND = 2;          // the camera is on the surface from this below the surface's height up
 
@@ -64,22 +75,30 @@ export function cleanPlan(m) {
   for (const d of (Array.isArray(m.decks) ? m.decks : []).slice(0, 8)) {
     const k = d && deckN(d.id);
     if (!(k >= 1) || P.byDeck[k] || !fin(d.y0) || !fin(d.y1)) continue;
-    const dk = { id: k, y0: Math.min(d.y0, d.y1), y1: Math.max(d.y0, d.y1), name: DECK_NAMES[k] };
+    const dk = { id: k, y0: Math.min(d.y0, d.y1), y1: Math.max(d.y0, d.y1), name: DECK_NAMES[k], up: null, lo: null };
     P.decks.push(dk); P.byDeck[k] = dk;
   }
   P.decks.sort((a, b) => b.y0 - a.y0);                       // (top down)
   // each deck's lower bound (a y at or above it, and below the deck over it, is on it): halfway between its floor and
-  // the ceiling of the deck under it; the surface from SURF_BAND under the surface's height
+  // the ceiling of the deck under it; the surface from SURF_BAND under the surface's height. Each deck knows the decks
+  // over and under it (the camera's hysteresis never keeps a deck once the eye stands in one of theirs)
   for (let i = 0; i < P.decks.length; i++) {
     const d = P.decks[i], lower = P.decks[i + 1];
     P.bound[d.id] = lower ? (d.y0 + lower.y1 + 1) / 2 : -Infinity;
+    d.up = i > 0 ? P.decks[i - 1] : null; d.lo = lower || null;
     if (d.y0 < P.low) P.low = d.y0;
   }
   P.bound[0] = m.surf - SURF_BAND;
   const deckList = (a) => { const f = [0, 0, 0, 0]; if (Array.isArray(a)) for (const v of a.slice(0, 8)) { const k = deckN(v); if (k >= 0) f[k] = 1; } return f; };
   for (const w of (Array.isArray(m.wells) ? m.wells : []).slice(0, MAX.wells)) {
     const box = w && cleanBox(w.box), wid = w && str(w.id, 32);
-    if (box && wid) P.wells.push({ id: wid, box, decks: deckList(w.decks), seen: false });
+    if (!box || !wid) continue;
+    // its reach: down to the floor of the lowest deck it lists (the Paddock's light-shaft and the spire shaft run from
+    // deck 1's ceiling to the surface - what stands on deck 1's floor under them is seen down them)
+    const decks = deckList(w.decks);
+    let lo = box[1];
+    for (let k = 1; k <= 3; k++) if (decks[k] && P.byDeck[k] && P.byDeck[k].y0 - 1 < lo) lo = P.byDeck[k].y0 - 1;
+    P.wells.push({ id: wid, box, decks, lo, seen: false });
   }
   for (const p of (Array.isArray(m.portals) ? m.portals : []).slice(0, MAX.portals)) {
     const box = p && cleanBox(p.box), a = p && deckN(p.a), b = p && deckN(p.b);
@@ -206,6 +225,25 @@ export function deckLayer(P, deck) {
   return L;
 }
 
+// The well a device of a kind that spans one (KIND.span: 'well' or 'column', CLIENT 3.1) is drawn through: of the wells
+// that list its deck, the nearest whose footprint, grown by WELL_REACH, holds its anchor, its model's origin (the tile's
+// g.ax: the Drover's hub under the light-shaft, the Spark Gallery's spire foot - devices.js keeps it as ox, oz) or its
+// middle (mid), the device standing anywhere from that deck's floor up to the well's top; or null
+export function spanWell(P, deck, dev, x, y, z) {
+  if (!P || !(deck >= 0 && deck <= 3)) return null;
+  let best = null, bd = Infinity;
+  const mid = dev && dev.mid, ox = dev && fin(dev.ox) ? dev.ox : NaN, oz = dev && fin(dev.oz) ? dev.oz : NaN;
+  for (const w of P.wells) {
+    const b = w.box;
+    if (!w.decks[deck] || y < w.lo - 0.5 || y > b[4] + 2) continue;
+    let d = boxDistXZ(b, x, z);
+    if (ox === ox && oz === oz) d = Math.min(d, boxDistXZ(b, ox, oz));
+    if (mid && fin(mid.x) && fin(mid.z)) d = Math.min(d, boxDistXZ(b, mid.x, mid.z));
+    if (d <= WELL_REACH && d < bd) { bd = d; best = w; }
+  }
+  return best;
+}
+
 // ------------------------------------------------------------------------------------------------- the culling
 export class Decks {
   constructor(game, hub) {
@@ -276,10 +314,16 @@ export class Decks {
     const P = this.planAt(x, z, EXT_PAD);
     if (P !== this.cur) { this.cur = P; this.deck = -1; }
     if (!P) return;
-    // the camera's deck (kept while it stays within DECK_HYST of its band)
+    // the camera's deck (CLIENT 3.7: kept while y0 - 2.5 <= y <= y1 + 2.5 - but never once the eye stands in another
+    // deck's own space: at or above the floor of the deck over it, under the ceiling of the deck below it, under the top
+    // deck's ceiling for the surface. Only the slab between two decks keeps the deck it came from: a crouched eye that
+    // steps off a stair onto a deck is on that deck)
     let d = this.deck;
-    if (d === 0) { if (y < P.bound[0] - DECK_HYST) d = -1; }
-    else if (d >= 1) { const D = P.byDeck[d]; if (!D || y < D.y0 - DECK_HYST || y > D.y1 + 1 + DECK_HYST || y >= P.bound[0] + 0.5) d = -1; }
+    if (d === 0) { const T = P.decks.length ? P.decks[0] : null; if (y < P.bound[0] - DECK_HYST || (T !== null && y < T.y1 + 1)) d = -1; }
+    else if (d >= 1) {
+      const D = P.byDeck[d];
+      if (!D || y < D.y0 - DECK_HYST || y > D.y1 + DECK_HYST || y >= P.bound[0] + 0.5 || (D.up !== null && y >= D.up.y0) || (D.lo !== null && y < D.lo.y1 + 1)) d = -1;
+    }
     if (d < 0) d = deckAtY(P, y);
     this.deck = d;
     see[d] = 1;
@@ -299,11 +343,13 @@ export class Decks {
     }
   }
 
-  // a device's plan, deck and well (kept on its record, read again when the plans change): -1 for a device of no planned
-  // hive (never culled - N-1's null, as a number the manager keeps)
+  // a device's plan, deck and well (kept on its record, read again when the plans change - and, for a kind that spans a
+  // well, when its tile's geometry or facing moves its model): -1 for a device of no planned hive (never culled - N-1's
+  // null, as a number the manager keeps)
   _dev(dev) {
-    if (dev._dkV === this.version) return;
-    dev._dkV = this.version;
+    const K = dev.K, span = !!(K && K.span);
+    if (dev._dkV === this.version && (!span || (dev._dkG === dev.g && dev._dkF === dev.f))) return;
+    dev._dkV = this.version; dev._dkG = dev.g; dev._dkF = dev.f;
     const pos = dev.pos;
     let P = null, dk = -1, wl = null;
     if (Array.isArray(pos) && fin(pos[0]) && fin(pos[1]) && fin(pos[2])) {
@@ -312,6 +358,7 @@ export class Decks {
       if (P) {
         dk = deckAtY(P, y);
         for (const w of P.wells) if (inBox(w.box, x, y, z, WELL_DEV, 1)) { wl = w; break; }
+        if (!wl && span && dk >= 0) wl = spanWell(P, dk, dev, x, y, z);
       }
     }
     dev._dkP = P; dev._dk = dk; dev._dkW = wl;
@@ -368,10 +415,15 @@ export class Decks {
     if (by < P.bound[0]) { d = Dk.length ? Dk[Dk.length - 1].id : 0; for (let i = 0; i < Dk.length; i++) if (by >= P.bound[Dk[i].id]) { d = Dk[i].id; break; } }
     if (P !== this.cur) return d !== 0;
     if (this.see[d] === 1) return false;
+    // in a well the camera sees: inside its box (grown by 0.5 m), or below it down to the floor of the decks it lists
+    // within WELL_REACH of its footprint (what is seen down the shaft from its top)
     const W = P.wells;
     for (let i = 0; i < W.length; i++) {
-      const b = W[i].box;
-      if (W[i].seen === true && x >= b[0] - 0.5 && x <= b[3] + 1.5 && z >= b[2] - 0.5 && z <= b[5] + 1.5 && by >= b[1] - 0.5 && by <= b[4] + 1.5) return false;
+      const w = W[i], b = w.box;
+      if (w.seen !== true || by > b[4] + 1.5 || by < w.lo - 0.5) continue;
+      // (two tests written out: a margin chosen by ?: would be a number made on the heap)
+      if (by >= b[1] - 0.5) { if (x >= b[0] - 0.5 && x <= b[3] + 1.5 && z >= b[2] - 0.5 && z <= b[5] + 1.5) return false; }
+      else if (x >= b[0] - WELL_REACH && x <= b[3] + 1 + WELL_REACH && z >= b[2] - WELL_REACH && z <= b[5] + 1 + WELL_REACH) return false;
     }
     return true;
   }

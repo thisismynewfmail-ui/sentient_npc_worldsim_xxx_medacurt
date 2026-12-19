@@ -108,6 +108,9 @@ function planMsg(extra = {}) {
     runs: [
       { id: 'spine', type: 'trachea', deck: 1, decks: [1, 2, 3], r: 0.45, pts: [[55.5, 93.5, 30.5], [45.5, 93.5, 30.5], [40.5, 93.5, 39.5], [40.5, 82.5, 39.5], [40.5, 71.5, 39.5]] },
       { id: 'br2', type: 'trachea', deck: 2, decks: [2], r: 0.45, pts: [[20.5, 80.5, 10.5], [40.5, 80.5, 10.5], [40.5, 80.5, 39.5]] },
+      // (a second branch ending on the very point of the Spine br2 ends on - as the generator ends the Intake's and the
+      // Works' branches: each must join the Spine, not only the other)
+      { id: 'br2b', type: 'trachea', deck: 2, decks: [2], r: 0.45, pts: [[20.5, 80.5, 34.5], [30.5, 80.5, 39.5], [40.5, 80.5, 39.5]] },
       { id: 'ganglion', type: 'nerve', deck: 2, decks: [1, 2, 3], r: 0.15, pts: [[10.5, 81.5, 40.5], [36.5, 81.5, 40.5], [36.5, 92.5, 40.5], [36.5, 70.5, 40.5]] },
       { id: 'haem', type: 'haem', deck: 2, decks: [2], r: 0.2, pts: [[10.5, 82.5, 20.5], [30.5, 82.5, 20.5], [38.5, 82.5, 38.5]] },
       { id: 'line_shaft', type: 'shaft', deck: 3, decks: [1, 2, 3], r: 0.25, pts: [[10.5, 70.5, 50.5], [37.5, 70.5, 50.5], [37.5, 92.5, 50.5]] },
@@ -117,10 +120,29 @@ function planMsg(extra = {}) {
       { id: 'optic_v', type: 'optic', deck: 1, decks: [1], r: 0.1, pts: [[20.5, 91.5, 50.5], [36.5, 91.5, 44.5]] },
       { id: 'conduit', type: 'power', deck: 3, decks: [3], r: 0.2, pts: [[70.5, 71.5, 30.5], [44.5, 71.5, 36.5]] },
       { id: 'water', type: 'water', deck: 3, decks: [3], r: 0.3, pts: [[5.5, 71.5, 70.5], [35.5, 71.5, 44.5]] }],
-    stations: [{ dev: 'hs:throatway:1', run: 'spine', s: 0 }, { dev: 'hs:throatway:2', run: 'spine', s: 40.6 }, { dev: 'hs:throatway:3', run: 'br2', s: 0 }],
+    stations: [{ dev: 'hs:throatway:1', run: 'spine', s: 0 }, { dev: 'hs:throatway:2', run: 'spine', s: 40.6 }, { dev: 'hs:throatway:3', run: 'br2', s: 0 },
+      { dev: 'hs:throatway:4', run: 'br2b', s: 0 }],
     tanks: [{ id: 'tank:cistern', kind: 'cistern', deck: 3, box: [6, 64, 40, 7, 66, 41] }, { id: 'tank:haem', kind: 'haem', deck: 2, box: [6, 75, 40, 7, 77, 41] }],
     buds: [{ id: 'grow:frame:1', a: [25, 75, 60], f: 1, deck: 2, kinds: ['frame'], gr: 0 }, { id: 'grow:berth:1', a: [25, 86, 60], f: 0, deck: 1, kinds: ['berth'], gr: 0 }] }, extra);
 }
+// ---- a real plan, recorded: hive_gen2.build_hive2(77, 'transport', 'medium') + HollowManager.plan_msg at (2000, 72, 3000),
+// rot 0 - its decks, stair runs, wells, trachea runs and stations as the server sends them (the two hub branches end on one
+// point of the Spine; the light-shaft and the spire shaft run from deck 1's ceiling to the surface). Its Drover's Ring:
+// anchor [2000, 58, 3013], hub (its model's origin) under the light-shaft at (2000.5, 3020.5); its Spark Gallery: anchor
+// [1996, 58, 2980], the spire's foot (its origin) at (1998.5, 2982.5)
+const REAL = {"hive":"rt","kind":"plan","gen":2,"rot":0,"ext":[1942,2949,2057,3051],"surf":72,"decks":[{"id":1,"y0":58,"y1":68},{"id":2,"y0":47,"y1":56},{"id":3,"y0":36,"y1":45}],
+  "portals":[{"id":"ramp","box":[2014,59,3000,2025,76,3008],"a":0,"b":1},{"id":"masks_stair","box":[2008,58,2974,2014,76,2987],"a":0,"b":1},{"id":"stair_d1d2_w","box":[1983,47,3004,1989,61,3015],"a":1,"b":2},
+    {"id":"stair_d1d2_se","box":[2028,47,3018,2034,61,3029],"a":1,"b":2},{"id":"stair_d2d3_w","box":[1983,36,3004,1989,50,3015],"a":2,"b":3},{"id":"stair_d2d3_se","box":[2028,36,3018,2034,50,3029],"a":2,"b":3}],
+  "runs":[{"id":"spine","type":"trachea","deck":0,"r":0.45,"pts":[[2024.5,69.5,2994.5],[2024.5,63.5,2994.5],[2016.5,66.5,2995.5],[2010.5,66.5,2999.5],[2008.5,62.5,2999.5],[2002.83,62.5,2997.17],[2002.83,51.5,2997.17],[2002.83,40.5,2997.17]]},
+    {"id":"branch_recovery","type":"trachea","deck":2,"r":0.45,"pts":[[1994.5,52.5,3032.5],[1999.5,51.5,3029.5],[1999.5,50.5,3016.5],[1999.5,55.5,3007.5],[2002.83,51.5,2997.17]]},
+    {"id":"branch_hub_blood","type":"trachea","deck":1,"r":0.45,"pts":[[2013.5,64.5,3025.5],[2018.5,62.5,3012.5],[2008.5,63.5,3006.5],[2008.5,62.5,2999.5],[2002.83,62.5,2997.17]]},
+    {"id":"branch_hub_works","type":"trachea","deck":1,"r":0.45,"pts":[[2023.5,64.5,3025.5],[2018.5,62.5,3012.5],[2008.5,63.5,3006.5],[2008.5,62.5,2999.5],[2002.83,62.5,2997.17]]},
+    {"id":"branch_coil","type":"trachea","deck":3,"r":0.45,"pts":[[2032.5,43.5,3004.5],[2030.5,39.5,2999.5],[2016.5,39.5,2999.5],[2002.83,40.5,2997.17]]},
+    {"id":"chute","type":"trachea","deck":1,"r":0.45,"pts":[[2026.5,63.5,2980.5],[2026.5,61.5,2980.5]]}],
+  "stations":[{"dev":"hv:throatway:1","run":"spine","s":0.0},{"dev":"hv:throatway:2","run":"spine","s":6.0},{"dev":"hv:throatway:3","run":"spine","s":47.42},{"dev":"hv:throatway:4","run":"spine","s":54.42},
+    {"dev":"hv:throatway:5","run":"branch_recovery","s":1.35},{"dev":"hv:throatway:6","run":"branch_hub_blood","s":0.0},{"dev":"hv:throatway:7","run":"branch_hub_works","s":0.0},{"dev":"hv:throatway:8","run":"branch_coil","s":4.47}],
+  "wells":[{"id":"column","box":[1995,36,2995,2004,68,3004],"decks":[1,2,3]},{"id":"light","box":[1999,67,3019,2000,71,3020],"decks":[1]},{"id":"bell","box":[1969,58,2994,1979,66,3006],"decks":[1]},
+    {"id":"spire","box":[1997,67,2981,1999,71,2983],"decks":[0,1]}]};
 const tileFor = (kind) => ({ type: 'hdev', kind, dev: 'hs:' + kind + ':1', v: 1, f: 0, occ: [], pw: 0.9, st: {}, cfg: { glow: '#5dff8a' } });
 const game = makeGame(), w = game.world;
 // floors and devices: a berth on deck 1, a frame on deck 2, a loom on deck 3, an organ in the column on deck 3, a maw on the
@@ -176,6 +198,70 @@ out.cull = G(() => {
   step(e1, [21, 86, 21]); game.admin.camOn = true; game.admin.camera = cam; frames(2); e1.obj.visible = false;   // (the cutaway hid her)
   step(e1, [21, 86, 21]); r.entAdmin = { visible: e1.obj.visible, hid: !!e1._deckHid };
   game.admin.camOn = false;
+  return r;
+});
+
+// ---------------------------------------------------------------- 1b. stairs, wells and the trachea's ways, synthetic and real
+// (pure Decks instances: the camera walked up and down the stair runs standing (eye 1.62, player.js EYE) and crouched
+// (1.27, EYE_CROUCH); the devices of kinds that span a well seen down it from the surface; every pair of stations joined)
+out.stairs = G(() => {
+  const r = {};
+  const D2 = new DK.Decks({ admin: { camOn: false } }, null);
+  const c2 = { position: { x: 0, y: 0, z: 0 } };
+  const go = (x, y, z) => { c2.position.x = x; c2.position.y = y; c2.position.z = z; D2.update(c2); return { deck: D2.deck, see: [...D2.see] }; };
+  // from a hall of the lower deck into the stair run, up, out onto the upper deck's hall; then back down the same way
+  const climb = (P, lo, hi, pt, xzLo, xzHi, eye) => {
+    D2.cur = null; D2.deck = -1;
+    const px = (pt.box[0] + pt.box[3] + 1) / 2, pz = (pt.box[2] + pt.box[5] + 1) / 2;
+    go(xzLo[0], P.byDeck[lo].y0 + eye, xzLo[1]); go(px, P.byDeck[lo].y0 + eye, pz); go(px, P.byDeck[hi].y0 + eye, pz);
+    const up = go(xzHi[0], P.byDeck[hi].y0 + eye, xzHi[1]);
+    go(px, P.byDeck[hi].y0 + eye, pz); go(px, P.byDeck[lo].y0 + eye, pz);
+    const down = go(xzLo[0], P.byDeck[lo].y0 + eye, xzLo[1]);
+    return [lo + '>' + hi + '@' + eye, up.deck, up.see.join(''), down.deck, down.see.join('')];
+  };
+  const PS = D2.onPlan(planMsg({ hive: 'hst' })), st12 = PS.portals.find((p) => p.id === 'stair12');
+  r.synClimbs = [1.62, 1.27].map((eye) => climb(PS, 2, 1, st12, [17.5, 17.5], [17.5, 17.5], eye));
+  // the slab between decks 2 and 1 (y 85..86) keeps the deck the camera came from; above it deck 1, under it deck 2
+  D2.cur = null; D2.deck = -1;
+  r.slab = [go(17.5, 80, 17.5).deck, go(17.5, 85.5, 17.5).deck, go(17.5, 86.2, 17.5).deck, go(17.5, 85.5, 17.5).deck, go(17.5, 84.9, 17.5).deck];
+  D2.forget('hst');
+  const PR = D2.onPlan(REAL), far = [1960, 2960];
+  r.realClimbs = [];
+  for (const eye of [1.62, 1.27]) {
+    r.realClimbs.push(climb(PR, 2, 1, PR.portals.find((p) => p.id === 'stair_d1d2_w'), far, far, eye));
+    r.realClimbs.push(climb(PR, 3, 2, PR.portals.find((p) => p.id === 'stair_d2d3_w'), far, far, eye));
+    r.realClimbs.push(climb(PR, 2, 1, PR.portals.find((p) => p.id === 'stair_d1d2_se'), far, far, eye));
+  }
+  // wells: on the surface beside the light-shaft's top (the Paddock's grate), then beside the spire shaft's top
+  const span = (pos, ox, oz, my) => ({ pos, K: { span: 'well' }, g: {}, f: 0, ox, oz, mid: { x: ox, y: my, z: oz } });
+  const drover = span([2000, 58, 3013], 2000.5, 3020.5, 60.2), plain = { pos: [2000, 58, 3013], K: {}, g: {}, f: 0 };
+  const deck2 = span([2000, 47, 3019], 2000.5, 3020.5, 49.2), wide = span([2012, 58, 3032], 2012.5, 3032.5, 60.2);
+  const ignition = span([1996, 58, 2980], 1998.5, 2982.5, 60.5);
+  go(1960, 73.62, 2960);
+  r.surfaceAway = { deck: D2.deck, drover: D2.visible(drover), wells: PR.wells.filter((w) => w.seen).map((w) => w.id) };
+  go(2002.5, 73.62, 3020);
+  r.grate = { deck: D2.deck, wells: PR.wells.filter((w) => w.seen).map((w) => w.id), drover: D2.visible(drover), droverWell: D2.wellOf(drover), plain: D2.visible(plain),
+    deck2: D2.visible(deck2), wide: D2.visible(wide), walker: D2.hides(2003, 58, 3020), beyond: D2.hides(2010, 58, 3020), deck1Batches: D2.deckSeen(1) };
+  go(2001.5, 73.62, 2982);
+  r.spire = { wells: PR.wells.filter((w) => w.seen).map((w) => w.id), ignition: D2.visible(ignition), ignitionWell: D2.wellOf(ignition), drover: D2.visible(drover) };
+  // the trachea's ways: every pair of stations joined, on the synthetic plan (two branches ending on one point of the
+  // Spine) and on the real one (the Intake's and the Works' branches likewise)
+  const routes = (P) => {
+    const runs = P.runs.filter((x) => x.type === 'trachea').map((x) => ({ id: x.id, type: x.type, r: x.r, D: CD.densePath(x.pts) }));
+    const net = { runs, P };
+    let ok = 0, all = 0, ms = 0;
+    const miss = [];
+    for (const a of P.stations) for (const b of P.stations) {
+      if (a === b) continue;
+      all++;
+      const t0 = performance.now(), path = CD.tripPath(net, a.dev, b.dev);
+      ms = Math.max(ms, performance.now() - t0);
+      if (path && path.len > 0) ok++; else miss.push(a.dev + '>' + b.dev);
+    }
+    return { ok, all, miss: miss.slice(0, 6), maxMs: +ms.toFixed(1) };
+  };
+  r.routesSyn = routes(DK.cleanPlan(planMsg({ hive: 'hsr' })));
+  r.routesReal = routes(DK.cleanPlan(REAL));
   return r;
 });
 
@@ -578,6 +664,29 @@ def judge(res):
         check(c["ent1"] == {"visible": False, "hid": True} and c["ent2"] == {"visible": True, "hid": False},
               "entities.js draws nobody on a hidden deck and shows her again once seen (%s, %s)" % (c["ent1"], c["ent2"]))
         check(c["entAdmin"] == {"visible": False, "hid": False}, "under the overseer camera the cutaway keeps its say over who shows (%s)" % c["entAdmin"])
+    # 1b. stairs, wells, the trachea's ways
+    s = res["stairs"]
+    if not bad("stairs and wells", s):
+        want = lambda c: c[1] == int(c[0][2]) and c[2] == "".join("1" if k == int(c[0][2]) else "0" for k in range(4)) \
+            and c[3] == int(c[0][0]) and c[4] == "".join("1" if k == int(c[0][0]) else "0" for k in range(4))
+        check(all(want(c) for c in s["synClimbs"]),
+              "up a stair run and out onto the deck above, standing or crouched, the camera is on that deck (and back down on the one below; %s)" % s["synClimbs"])
+        check(s["slab"] == [2, 2, 1, 1, 2], "only the slab between two decks keeps the deck the camera came from (%s)" % s["slab"])
+        check(len(s["realClimbs"]) == 6 and all(want(c) for c in s["realClimbs"]),
+              "the same on a real plan's stair runs (decks 2 > 1 and 3 > 2, both eye heights: %s)" % s["realClimbs"])
+        su, gr, sp = s["surfaceAway"], s["grate"], s["spire"]
+        check(su["deck"] == 0 and not su["drover"] and not su["wells"], "on the surface away from the shafts nothing below is drawn (%s)" % su)
+        check(gr["deck"] == 0 and "light" in gr["wells"] and gr["drover"] and gr["droverWell"] == "light" and gr["deck1Batches"],
+              "on the surface at the Paddock's grate the Drover's Ring (a kind that spans the light-shaft, anchored 7 m off it) is drawn (%s)" % gr)
+        check(not gr["plain"] and not gr["deck2"] and not gr["wide"],
+              "a device of no span at the same anchor, a span device on a deck the shaft does not list, one 9 m off its footprint: not drawn (%s)" % gr)
+        check(not gr["walker"] and gr["beyond"], "a woman walking 3 m from the shaft's foot is seen down it, one 9 m off is not (%s)" % gr)
+        check("spire" in sp["wells"] and sp["ignition"] and sp["ignitionWell"] == "spire" and not sp["drover"],
+              "at the spire shaft's top the Spark Gallery (its spire up the shaft) is drawn, the Drover's Ring is not (%s)" % sp)
+        rs, rr = s["routesSyn"], s["routesReal"]
+        check(rs["ok"] == rs["all"] == 12, "every pair of the synthetic plan's stations is joined, two branches ending on one point of the Spine (%s)" % rs)
+        check(rr["ok"] == rr["all"] == 56 and rr["maxMs"] < 60,
+              "every pair of a real plan's 8 stations is joined: the Intake's and the Works' branches meet the Spine at one point (%s)" % rr)
     # 2. conduits
     k = res["conduits"]
     if not bad("conduits", k):
