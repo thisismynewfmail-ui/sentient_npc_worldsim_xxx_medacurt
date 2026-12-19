@@ -26,6 +26,13 @@ no game, under 3 s.
   L7  the vault-read API: stock_items and take (reserves, care debts, the commonest stones first, items by identity)
   L8  a v2 hive's store and drop_on_line; the standing belt's goods; the pipeline (in transit, never drawable); the
       hive's items left on a belt out of sight delivered; a junk save made sane; the timing
+  L9  no chest offers more than a non-care hand may take: stale offers written over at once (the open chest too, its
+      window to the joined tabs or the opener alone), a care reserve that rises with the chest held open or opened
+      later (sec_reserve_rise); what a take outran owed and paid out of the stock's free goods - the race in the
+      game's tick order, the same with after_beat, a scripted client racing every pass, lumen owed paid only above
+      the care reserve (sec_owed); a watched long beat's fx; a stone with only a "from" is bait
+  L10 junk vault records (tile["mir"]) and junk shown records never wedge the mirror nor bank goods twice
+      (sec_junk_tile)
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_logistics.py
 """
