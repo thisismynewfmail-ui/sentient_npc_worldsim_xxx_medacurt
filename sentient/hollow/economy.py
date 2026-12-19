@@ -1183,6 +1183,25 @@ BAND_LO = {"full": 0.6, "dim": 0.3, "shed": 0.15, "release": FAIL_AT}         # 
 BAND_HI = {"full": 1.0, "dim": 0.6, "shed": 0.3, "release": 0.15}             # ... and its ceiling (full: the bank's)
 BAND_DOWN = {"full": "dim", "dim": "shed", "shed": "release", "release": "failed"}
 BAND_UP = {"dim": "full", "shed": "dim", "release": "shed"}
+# SHED's way back up (a hysteresis): a deck that fell under 0.3 lights its shed kinds again only once its bank is back
+# at DIM_BACK.  SHED idles the shed <= 2 kinds, so the band itself lifts the bank: with the trunk's supply between the
+# deck's need in SHED and in DIM (the brown-out SHED exists to reach) a deck turned back to DIM at 0.3 would cross 0.3
+# down and up again without end (the slope's sign flipped by the band at the boundary - no closed form, and a per-beat
+# band would toggle once a beat, the beat's own rhythm).  With the margin the shed kinds stop at 0.3 and start again at
+# DIM_BACK - a cycle whose period is the hive's (its slopes), the same at every beat size, a handful of events a game
+# hour.  The other boundaries need none: no other band changes what a deck draws (RELEASE's releases only lower it,
+# FAILED is left by UNFAIL, the trunk or a black start).
+DIM_BACK = 0.32
+BAND_UPAT = {"full": 1.0, "dim": 0.6, "shed": DIM_BACK, "release": 0.15}        # a lit band's way up (full: the cap)
+
+
+def held_band(band, bank):
+    """A lit deck's band from its bank (band_of), with SHED's way back up: a deck in SHED or RELEASE stays in SHED
+    until its bank is back at DIM_BACK (the hysteresis above) - a deck's band is its state, read at a window's start."""
+    b = band_of(bank)
+    if b == "dim" and band in ("shed", "release") and bank < DIM_BACK - 1e-9:
+        return "shed"
+    return b
 
 
 def power_of(H, hive, dev, occ=None):
@@ -1298,7 +1317,7 @@ class _Window:
         self.fail_t = list(pw["fail_t"])
         self.lit_t = list(pw["lit_t"])
         self.rel_t = list(pw["rel_t"])
-        self.band = ["failed" if self.failed[d] else band_of(self.bank[d]) for d in range(3)]
+        self.band = ["failed" if self.failed[d] else held_band(pw["band"][d], self.bank[d]) for d in range(3)]
         self.cells = lumen_total(hive)
         self.dry_t = _fin(pw.get("dry_t"), None) if self.cells <= 1e-9 else None   # (the cells dry since, while they are)
         self.out = {}                                  # nid -> clock time a release let her out of a device
@@ -1565,7 +1584,7 @@ class _Window:
             if s < -1e-15:
                 best = min(best, t + max(0.0, b - BAND_LO[self.band[d]]) / -s * GAME_HOUR)
             elif s > 1e-15 and b < 1.0 - 1e-12:
-                best = min(best, t + max(0.0, BAND_HI[self.band[d]] - b) / s * GAME_HOUR)
+                best = min(best, t + max(0.0, BAND_UPAT[self.band[d]] - b) / s * GAME_HOUR)
         for d in range(3):
             if self.rel_next[d] is not None and not self.failed[d] and self.band[d] == "release":
                 best = min(best, max(t, self.rel_next[d]))
@@ -1811,7 +1830,7 @@ class _Window:
                     if nb == "failed":
                         break
                     b = min(b, BAND_LO[BAND_UP[nb]] - 1e-12)
-                elif s > 0 and nb in BAND_UP and b >= BAND_HI[nb] - 1e-9:
+                elif s > 0 and nb in BAND_UP and b >= BAND_UPAT[nb] - 1e-9:     # (SHED's way up: DIM_BACK)
                     nb = BAND_UP[nb]
                     b = max(b, BAND_LO[nb])
                 else:

@@ -81,6 +81,8 @@ STANDINS = {
     "zx_furnace": dict(slots=1, deck=(2,), shed=None, needs_power=False, makes={"heat": 0.8}),
     "zx_warm": dict(slots=1, deck=(2,), shed=None, needs_power=False, heat=0.5),
     "zx_seat": dict(slots=1, deck=(1,), shed=None, needs_power=False),
+    "zx_dimgen": dict(slots=0, holds=False, deck=(3,), shed=None, makes={"power": 0.2615}, needs_power=False),
+    "zx_knit": dict(slots=1, deck=(1,), shed=1, draw=0.04),
 }
 
 
@@ -463,6 +465,75 @@ def sec_warmth():
                                                      sorted(set(where.values()))))
 
 
+# ====================================================================== Z5 SHED's way back up (the band's hysteresis)
+def shed_case(dt, secs=12.0 * GH):
+    """A deck whose supply lies between its need in SHED and in DIM - the trunk's 0.25 pu (a stand-in generator on deck
+    3) against deck 1's 0.05 + five shed-1 knitters' 0.2 in DIM (0.05 in SHED: they idle) and the other decks' 0.05
+    each -, no cells, deck 1's bank just over 0.3, at beats of dt: the ledger window's events, deck 1's band changes
+    (clock time, band), its bank's range once it first reached 0.3, the banks at the end, whether the window's event
+    guard noted anything."""
+    from sentient.core import errors
+    H, hive, d = bare_hive([("zx_dimgen", 3, 0)] + [("zx_knit", 1, 1)] * 5, lumen=0)
+    pw = hive["eco"]["power"]
+    pw["bank"] = [0.305, 1.0, 1.0]
+    pw["lumen_f"] = 0.0
+    t0 = H.now()
+    fires, changes, rng, notes = [0], [], [9.0, -9.0], []
+    saved_fire, saved_note = ECO._Window._fire, errors.note
+
+    def fire(self, *a, **kw):
+        fires[0] += 1
+        was = self.band[0]
+        got = saved_fire(self, *a, **kw)
+        if self.band[0] != was:
+            changes.append((round(self.t - t0, 2), self.band[0]))
+        if changes:
+            rng[0], rng[1] = min(rng[0], self.bank[0]), max(rng[1], self.bank[0])
+        return got
+
+    def note(key, text, *a, **kw):
+        notes.append(text)
+        return saved_note(key, text, *a, **kw)
+    ECO._Window._fire, errors.note = fire, note
+    beats = 0
+    try:
+        with Frozen():
+            left = secs
+            while left > 1e-9:
+                step = min(dt, left)
+                H.s.clock.t += step
+                beat2.run(H, hive, step, H.now())
+                beats += 1
+                left -= step
+    finally:
+        ECO._Window._fire, errors.note = saved_fire, saved_note
+    return {"beats": beats, "events": fires[0], "changes": changes, "range": [round(x, 6) for x in rng],
+            "bank": [round(b, 5) for b in pw["bank"]], "band": list(pw["band"]), "notes": notes}
+
+
+@guarded
+def sec_shed():
+    print("-- Z5 SHED's way back up: a deck at the SHED/DIM boundary, its supply between the two needs")
+    got = {dt: shed_case(dt) for dt in (1.0, 20.0, 120.0)}
+    c1 = got[1.0]["changes"]
+    same = all(len(v["changes"]) == len(c1) and all(a[1] == b[1] and abs(a[0] - b[0]) <= 0.5
+                                                    for a, b in zip(v["changes"], c1)) for v in got.values())
+    bounded = all(v["events"] <= 3 * v["beats"] + 2 * len(v["changes"]) + 4 for v in got.values())
+    cycle = len(c1) >= 3 and [b for _, b in c1[:3]] == ["shed", "dim", "shed"]
+    band_ok = all(ECO.BAND_LO["dim"] - 1e-6 <= v["range"][0] and v["range"][1] <= ECO.DIM_BACK + 1e-6
+                  for v in got.values())
+    ends = all(all(abs(a - b) <= 2e-4 for a, b in zip(v["bank"], got[1.0]["bank"])) and v["band"] == got[1.0]["band"]
+               for v in got.values())
+    check(same and bounded and cycle and band_ok and ends and not any(v["notes"] for v in got.values()),
+          "Z5: a deck held at 0.3 by its own band (SHED idles its knitters and the bank climbs, DIM runs them and it "
+          "falls) cycles between 0.3 and DIM_BACK %.2f - its shed kinds stopped at 0.3, started again at %.2f - at the "
+          "same clock times in beats of 1, 20 and 120 s (%s), a bounded number of window events (%s for %s beats), "
+          "no guard note, the same banks at the end (%s)"
+          % (ECO.DIM_BACK, ECO.DIM_BACK, {dt: v["changes"][:4] for dt, v in got.items()},
+             {dt: v["events"] for dt, v in got.items()}, {dt: v["beats"] for dt, v in got.items()},
+             {dt: (v["bank"], v["range"]) for dt, v in got.items()}))
+
+
 # ====================================================================== Z4 the belts and the goods in transit (f)
 @guarded
 def sec_logi():
@@ -496,7 +567,7 @@ def main():
     nerr = len(errors._seen)
     register()
     try:
-        for sec in (sec_scope, sec_clock, sec_warmth, sec_logi):
+        for sec in (sec_scope, sec_clock, sec_warmth, sec_shed, sec_logi):
             sec()
     finally:
         forget()
