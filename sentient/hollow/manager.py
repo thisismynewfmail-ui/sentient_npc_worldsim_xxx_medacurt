@@ -1979,7 +1979,9 @@ class HollowManager:
         tracked World.set writes with the cause ("npc", by) (by: the Wright's id; for an unseen chore any Wright of the
         hive - _wright_of); a chunk not loaded but saved (touched: never stamped again) gets them queued in hive["edits"]
         (at most EDITS_MAX; the oldest go first), applied by _on_chunk when it loads, before the devices push their tiles;
-        a chunk never saved needs nothing (the stamp of a grown device is published with it: grow_device).  Returns
+        a chunk never saved needs nothing (the stamp of a grown device is published with it: grow_device).  A loaded chunk
+        still waiting for its stamp (Stamper.queue: a hive founded beside the player, one restored from the worker) is
+        stamped first - a tracked write marks a chunk touched, and the stamp passes a touched chunk by for good.  Returns
         {"now": n, "queued": n, "stamp": n}."""
         w = self.s.world
         by = by or self._wright_of(hive)
@@ -1991,10 +1993,13 @@ class HollowManager:
                 bid, meta = int(e["bid"]), int(e.get("meta", 0) or 0)
             except (KeyError, TypeError, ValueError):
                 continue
+            if not 1 <= y < CHUNK_H:
+                continue                                # (no block there to place: World.set refuses it)
             tile = e.get("tile")
             key = (x >> 4, z >> 4)
             if key in w.chunks:
-                if self._write_block(x, y, z, bid, meta, tile, by):
+                self._stamp_first(key)
+                if self._write_block(x, y, z, bid, meta, tile, by) > 0:
                     out["now"] += 1
                 continue
             path = w._chunk_path(key[0], key[1])
@@ -2008,18 +2013,43 @@ class HollowManager:
             del q[:len(q) - EDITS_MAX]
         return out
 
+    def _stamp_first(self, key):
+        """A loaded chunk still waiting for a hive's stamp (in Stamper.queue, or any published list not yet in it) gets it
+        now, before a hive's own tracked write marks it touched (place_blocks)."""
+        st = self.stamper
+        try:
+            lst = st.by_chunk.get(key)
+            if not lst:
+                return
+            c = self.s.world.chunks.get(key)
+            if c is None or getattr(c, "touched", False):
+                return
+            if all(("hive:" + e.hid) in (c.structures or ()) for e in lst):
+                return
+            if key in st.queue:
+                st.queue.remove(key)
+            st.stamp_loaded([key])
+        except Exception:
+            errors.report("the Hollow: a waiting chunk stamped before a hive's write")
+
     def _write_block(self, x, y, z, bid, meta, tile, by):
-        """One block of a hive's own placed in a loaded chunk (tracked: the chunk is saved with it).  True if written."""
+        """One block of a hive's own placed in a loaded chunk (tracked: the chunk is saved with it).  1: written now; 0: the
+        world holds it already; -1: not written (its chunk is not loaded)."""
         w = self.s.world
+        if (x >> 4, z >> 4) not in w.chunks:
+            return -1
         if w.get(x, y, z) == bid and w.get_meta(x, y, z) == meta and (tile is None or w.get_tile(x, y, z) == tile):
-            return False
-        return bool(w.set(x, y, z, bid, meta, ("npc", by), tile=dict(tile) if tile else None))
+            return 0
+        return 1 if w.set(x, y, z, bid, meta, ("npc", by), tile=dict(tile) if tile else None) else -1
 
     def _on_chunk(self, ch):
         """A chunk arrived (the game thread; after the stamp's safety net, before the devices push their tiles): the block
         writes a hive queued for it while it was not loaded (place_blocks) are made - each only where the world does not
-        hold it already (a chunk generated afresh has them from its stamp)."""
+        hold it already (a chunk generated afresh has them from its stamp).  An entry leaves the queue only once it is
+        made or the world holds it: a chunk dropped again before its hook ran keeps its writes for its next load."""
         key = (ch.cx, ch.cz)
+        if key not in self.s.world.chunks:
+            return
         for hive in list(self.hives.values()):
             q = hive.get("edits")
             if not q:
@@ -2027,14 +2057,19 @@ class HollowManager:
             mine = [e for e in q if (int(e["cell"][0]) >> 4, int(e["cell"][2]) >> 4) == key]
             if not mine:
                 continue
-            hive["edits"] = [e for e in q if (int(e["cell"][0]) >> 4, int(e["cell"][2]) >> 4) != key]
+            left = []
             for e in mine:
                 try:
                     x, y, z = (int(v) for v in e["cell"])
-                    self._write_block(x, y, z, int(e["bid"]), int(e.get("meta", 0) or 0), e.get("tile"),
-                                      e.get("by") or self._wright_of(hive))
+                    r = self._write_block(x, y, z, int(e["bid"]), int(e.get("meta", 0) or 0), e.get("tile"),
+                                          e.get("by") or self._wright_of(hive))
                 except Exception:
                     errors.report("the Hollow: a queued block write", who=hive.get("id"))
+                    continue                            # (a broken entry: reported once, not kept to fail again)
+                if r < 0:
+                    left.append(e)
+            done = set(map(id, mine)) - set(map(id, left))
+            hive["edits"] = [e for e in hive.get("edits") or () if id(e) not in done]
 
     def grow_device(self, hive, alcove_id, kind=None, by=None):
         """A device grown in one of a v2 hive's growth slots (layout.md 13.3; integration N-17, G-19) - growth (ECONOMY

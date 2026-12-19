@@ -13,7 +13,8 @@ G-19, PD-1), no browser:
     chunk never saved, from its stamp (published with the grown device, the same writes a plan rebuilt with
     hive["grown"] compiles to) - and is refused for a slot grown already, a kind the slot does not take, a kind with no
     device, a v1 hive; place_blocks to a loaded chunk (tracked, the cause ("npc", a Wright)) and to an unloaded one (then
-    _on_chunk);
+    _on_chunk); a queued write whose chunk is gone again when its hook runs stays queued for the next load; a loaded
+    chunk still waiting for its stamp (the Stamper's queue) is stamped before the hive's write;
   * bud: send_bud on 0.05 steps from a fake growth (one message a step crossed, the first included); nothing for a v1 hive;
   * the tools API: GET /api/hollow/plan and /api/hollow/activate answer the admin (the session's key, kept in the
     world's folder) and refuse others (403) - through the real HTTP server too; hollow_admin hive_found {size, doctrine}
@@ -474,6 +475,64 @@ def sec_place(X):
     hits = [x for x in seen if x[0] == cell2]
     check(w.get(*cell2) == bone and hits and hits[-1][2] == ("npc", "wright-x") and
           not [e for e in h["edits"] if tuple(e["cell"]) == cell2], "... made when it loads, by _on_chunk, with its cause")
+    # the chunk hook for a chunk dropped again before the hook ran: its queued writes wait for its next load (never lost)
+    unload(w, key)
+    cell4 = (cell[0], cell[1] + 2, cell[2])
+    r4 = H.place_blocks(h, [{"cell": list(cell4), "bid": bone, "meta": 0, "tile": None}], by="wright-y")
+
+    class _Gone:
+        cx, cz = key
+    H._on_chunk(_Gone())
+    kept = [e for e in h["edits"] if tuple(e["cell"]) == cell4]
+    load_round(s, cell[0], cell[2], r=0)
+    ticks(s, 3)
+    check(r4["queued"] == 1 and kept and w.get(*cell4) == bone and not [e for e in h["edits"] if tuple(e["cell"]) == cell4],
+          "a queued write whose chunk is gone again when its hook runs stays queued (%d kept), and is made at the next load "
+          "(block %s)" % (len(kept), w.get(*cell4)))
+    # a loaded chunk still waiting for its stamp (a hive founded beside the player, one restored from the worker - the
+    # Stamper's queue): the hive's write stamps it first - a tracked write marks a chunk touched, and the stamp passes a
+    # touched chunk by for good
+    from sentient.world.chunk import H as CH
+    hid = h["id"]
+    pub = H.stamper.hives.get(hid) or {}
+    pk = (int(math.floor(s.player.pos[0])) >> 4, int(math.floor(s.player.pos[2])) >> 4)
+    cand = [k for k in sorted(pub) if k not in w.chunks and not saved(w, k) and k != pk and
+            len([c_ for c_ in pub[k].cells if c_[1]]) >= 2]
+    if not check(cand, "a chunk of %s's stamp neither loaded nor saved, with blocks of the hive in it (%d)" % (hid, len(cand))):
+        return
+    k5 = cand[len(cand) // 2]
+    held = [f for f in w.prepare if f == H.stamper._prepare]
+    for f in held:
+        w.prepare.remove(f)
+    try:
+        w.request(*k5)
+        w.wait_chunk(k5[0], k5[1], 60)
+    finally:
+        for f in held:
+            w.prepare.insert(0, f)
+    c5 = w.chunks.get(k5)
+    H.stamper.queue_loaded([k5])
+    waiting = c5 is not None and ("hive:" + hid) not in (c5.structures or ()) and not c5.touched and k5 in H.stamper.queue
+
+    def world_of(idx):
+        col, y_ = divmod(idx, CH)
+        return (k5[0] * 16 + (col >> 4), y_, k5[1] * 16 + (col & 15))
+    fin = {}
+    for (i_, b_, m_) in pub[k5].cells:              # (the stamp's cells come last, the last one for a cell wins)
+        fin[i_] = b_
+    solid = [i_ for i_ in sorted(fin) if fin[i_]]
+    i_a = next((i_ for i_ in solid if w.get(*world_of(i_)) != fin[i_]), solid[0])     # (a cell the stamp changes)
+    a5, ba5 = world_of(i_a), fin[i_a]
+    i_b = next((i_ for i_ in reversed(solid) if i_ != i_a and fin[i_] != bone), solid[-1])
+    b5 = world_of(i_b)
+    before = w.get(*a5)
+    r5 = H.place_blocks(h, [{"cell": list(b5), "bid": bone, "meta": 0, "tile": None}], by="wright-z")
+    ticks(s, 3)
+    c5b = w.chunks.get(k5)
+    check(waiting and before != ba5 and r5["now"] == 1 and c5b is not None and ("hive:" + hid) in (c5b.structures or ()) and
+          w.get(*a5) == ba5 and w.get(*b5) == bone and k5 not in H.stamper.queue,
+          "place_blocks into a loaded chunk still waiting for its stamp (%s, queued %s): stamped first - the hive's block at "
+          "%s is there (%s; before: %s) - then the write (%s)" % (k5, waiting, list(a5), w.get(*a5), before, w.get(*b5)))
 
 
 def sec_bud(X):
