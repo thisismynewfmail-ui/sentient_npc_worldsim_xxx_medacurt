@@ -5,7 +5,8 @@
       out at once (the caps kept with the broken flags they were built on), a record replaced under its id, a device's
       kind or deck changed, a registry row replaced or the rows cleared all build the table again, invalidate() makes
       the next read check it whole; occupancy is read live (made() inside a scope follows a woman put in); and the
-      kept table is the same object beat after beat while nothing changed (what the scope saves)
+      kept table is the same object beat after beat while nothing changed (what the scope saves); the kept tables let
+      a dropped hive go, and a hive held once - as manager.hives holds each - keeps its table while another's is built
   Z2  the ledger's clock rules within a beat (plan WP-ECONZ (b), (d)): decks 1 and 2 lit again through the trunk
       TRUNK_BACK_H after deck 3 and they stood so, at the same clock time in beats of 1, 20 and 120 s and in one beat
       of a game day; a deck gone dark mid-beat has its women moved DARK_GRACE_H after, at the same clock time at
@@ -280,6 +281,40 @@ def sec_scope():
           "Z1: the kept device tables let a dropped hive go (%d of %d dropped hives' records freed once the next table "
           "was built), keep a hive still held (its table the same object), and forget() lets every one go (%d kept "
           "after it)" % (freed, len(gone), len(ECO._TABS)))
+    held_once_case()
+
+
+def held_once_case():
+    """Two hives held by nothing but their world's hive table - one reference each, as manager.hives holds every hive
+    (and logistics' step loops over it without a list) - read in turn outside a scope (a kind's put, a panel's loot):
+    each keeps its device table while the other's is built and read (no table built again, no hive's table thrown
+    away for being held once)."""
+    Hw = HS.stand_h()
+    HS.v2_hive(Hw, hid="h1", at=(0, 60, 0))
+    HS.v2_hive(Hw, hid="h2", at=(2000, 60, 0))
+    ids = {hid: id(Hw.hives[hid]) for hid in ("h1", "h2")}
+    builds = [0]
+    init0 = ECO._Tab.__init__
+
+    def counted(self, hive):
+        builds[0] += 1
+        return init0(self, hive)
+    ECO._Tab.__init__ = counted
+    first, same = {}, True
+    try:
+        for i in range(4):
+            for hid in ("h1", "h2"):
+                ECO.cap_of(Hw.hives[hid], "salt")               # (the hive named only for the call: one reference)
+                tab = ECO._TABS.get(ids[hid], (None, None))[1]
+                first.setdefault(hid, tab)
+                same = same and tab is not None and tab is first[hid]
+    finally:
+        ECO._Tab.__init__ = init0
+    other = ECO._TABS.get(ids["h1"], (None, None))[1]
+    check(builds[0] == 2 and same and other is first["h1"],
+          "Z1: two hives held once each (as manager.hives holds them), read in turn outside a scope: %d device tables "
+          "built in 8 reads (one each) - neither hive's table thrown away for being held by its world alone" % builds[0])
+    ECO.forget()
 
 
 # ====================================================================== Z2 the ledger's clock rules

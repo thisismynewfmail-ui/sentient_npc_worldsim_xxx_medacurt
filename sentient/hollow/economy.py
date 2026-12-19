@@ -457,6 +457,7 @@ _SCOPES = {}                        # id(hive) -> the open _Scope (a nested open
 _TABS = {}                          # id(hive) -> (hive, _Tab): the device tables kept from beat to beat (_kept)
 TABS_MAX = 64                       # hives whose table is kept (the oldest forgotten first)
 _REFS = getattr(sys, "getrefcount", None)   # (CPython: a dropped hive's table is let go with it - _prune)
+_PROBE = object()                   # (_prune's probe entry: the count of a hive only the cache holds, measured)
 
 
 class scope:
@@ -536,19 +537,31 @@ def _kept(hive):
 
 def _prune():
     """The kept tables of hives nothing but this cache holds any more - a world unloaded or loaded anew, a test's hive
-    dropped - let go with them, whenever a table is built (CPython's reference count: the cache's entry, this loop's
-    name and the call's argument are the last three).  Without it a dropped hive and every record it holds would stay
-    in memory until TABS_MAX newer hives pushed it out."""
+    dropped - let go with them, whenever a table is built.  CPython's reference count, read in one loop for every kept
+    hive and for a probe first (a fresh dict that only an entry shaped like the cache's holds): a hive whose count is no
+    more than the probe's is held by the cache alone, so the threshold is measured, never assumed (the loop's and the
+    call's own references are the probe's too, however this interpreter counts them) - and a hive held once more, as
+    manager.hives holds each one, keeps its table.  Without it a dropped hive and every record it holds would stay in
+    memory until TABS_MAX newer hives pushed it out.  A hive something else still holds is not dropped: background's
+    I/O queue and budget (_IOQ, _BUD) keep each hive beat2 has beaten until background lets them go (routed: WP-17 /
+    WP-30, with economy.forget() at a world's unload)."""
     if _REFS is None:
         return
-    for key, ent in list(_TABS.items()):
-        if _REFS(ent[0]) <= 3:
+    ents = [(_PROBE, ({}, None))]
+    ents.extend(_TABS.items())
+    base = None
+    for key, ent in ents:
+        n = _REFS(ent[0])
+        if key is _PROBE:
+            base = n
+        elif n <= base:
             _TABS.pop(key, None)
 
 
 def forget():
     """Every kept device table let go (a world unloaded: the manager may call it; the tables are rebuilt on the next
-    read)."""
+    read).  The hives beat2 has beaten stay in memory while background's I/O queue and budget (_IOQ, _BUD) hold them:
+    a world's unload clears those too (routed: WP-17 / WP-30)."""
     _TABS.clear()
 
 
