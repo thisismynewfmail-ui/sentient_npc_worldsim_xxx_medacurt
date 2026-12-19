@@ -75,7 +75,7 @@ BREAK_DAYS = 2.0                # a fault left this long breaks the device
 REGROW_DAYS = 0.5               # a regrowth's work in the device once the Wright started it
 GROW_DAYS = 1.0                 # a growth's work at the alcove while the hive has a Wright
 CAP = {"small": 4, "medium": 6, "large": 8}     # grown devices a hive (len(hive["grown"]): N-17)
-CAP_GROW = 2                    # grown devices of one kind
+CAP_GROW = 2                    # grown devices of one kind (grown and queued: _grown_of)
 QUEUE_MAX = 2                   # growths queued at once
 UP_MAX = 2                      # upgrades a device (x1.1 each)
 FLAW_DAYS = (2.0, 5.0)          # a flawed design's device faults U(2, 5) game days after it is built or upgraded
@@ -170,6 +170,7 @@ def _g(hive):
                 e[k] = None
     g["up"] = [e for e in g["up"] if isinstance(e, dict) and e.get("dev")][:1]
     g["walls"] = [w for w in g["walls"] if isinstance(w, dict) and _cell(w.get("cell")) is not None][-WALLS_MAX:]
+    g["ev"] = sorted({d for d in _ev_list(g)})
     if not isinstance(g.get("need"), dict):
         g["need"] = {}
     for k in ("wear_t", "need_t", "plan_t"):
@@ -395,6 +396,10 @@ def step(H, hive, dtc, now):
     g["wear_t"] = round(now, 3)
     if now - t0 <= 1e-9:
         return None
+    if dec.get("failing") is not None:
+        # (a failing hive: its crew dead, its women walking out - nothing else of growth's runs in it)
+        _guard("a failing hive", hive, _failing_step, H, hive, now, dec)
+        return None
     if _time(g.get("since")) is None or g["since"] > now:
         g["since"] = round(t0, 3)                   # (growth keeps this hive's time from here: nothing before it)
     ctx = _ctx(H, hive, t0, now)
@@ -524,17 +529,33 @@ def _slice(hive, dtc, g):
     return ids[c:c + k] + (ids[:c + k - n] if c + k > n else [])
 
 
+def _ev_list(g):
+    """The ids of the devices bearing an event (g["ev"]: faulted, broken or regrowing, or a flaw waiting)."""
+    v = g.get("ev")
+    return [d for d in v if isinstance(d, str)] if isinstance(v, list) else []
+
+
 def _devices_step(ctx, devs=None):
-    """The beat's devices (a slice: _slice), each over its own time since growth last looked at it (dev["gt"]) and its
-    events in time order across them (one queue): wear runs until a device faults (or a design's flaw surfaces); an
-    unseen fault is repaired UNSEEN_H after it opened when a Wright and the materials are there, else it breaks
-    BREAK_DAYS after the fault; an unseen broken device is regrown (started UNSEEN_H after it broke, done REGROW_DAYS
-    later) and runs new from that moment.  In time order the materials go to whichever chore came due first.  devs:
-    only these (a device grown this beat)."""
+    """The beat's devices - a slice (_slice) and every device bearing an event (g["ev"]: faulted, broken, regrowing or
+    a flaw waiting - few), each over its own time since growth last looked at it (dev["gt"]) - and their events in time
+    order across them (one queue): wear runs until a device faults (or a design's flaw surfaces); an unseen fault is
+    repaired UNSEEN_H after it opened when a Wright and the materials are there, else it breaks BREAK_DAYS after the
+    fault; an unseen broken device is regrown (started UNSEEN_H after it broke, done REGROW_DAYS later) and runs new
+    from that moment.  The slices find a device's fault within GROW_FULL of its moment, before its repair can come due
+    (an hour later); from then on it is in the queue every beat - so the materials go to whichever chore came due first,
+    whatever the beats' lengths.  devs: only these (a device grown this beat)."""
     hive, t0, now = ctx["hive"], ctx["t0"], ctx["now"]
     allv = hive.get("devices") or {}
-    ids = _slice(hive, now - t0, hive["eco"]["growth"]) if devs is None else [d["id"] for d in devs]
-    heap, clock, seq = [], {}, 0
+    g = hive["eco"]["growth"]
+    if devs is None:
+        ids = _slice(hive, now - t0, g)
+        evs = [d for d in _ev_list(g) if d in allv]
+        if evs:
+            have = set(ids)
+            ids = ids + [d for d in evs if d not in have]
+    else:
+        ids = [d["id"] for d in devs]
+    heap, clock = [], {}
     ctx.setdefault("blocked", set())
     rhythm_f = 1.0 + 0.5 * (1.0 - ctx["rhythm"])
     dark = ctx["dark"]
@@ -567,15 +588,14 @@ def _devices_step(ctx, devs=None):
         clock[did] = lt
         ev = _next(ctx, dev, lt)
         if ev is not None and ev[0] <= now + EPS:
-            heapq.heappush(heap, (min(ev[0], now), seq, did, ev[1]))
-            seq += 1
+            heapq.heappush(heap, (min(ev[0], now), did, ev[1]))   # (one event a device at a time: (time, id) orders)
         else:
             _accrue(ctx, dev, lt, now)
             dev["gt"] = now
     n = 0
     while heap and n < 4 * len(ids) + 8:
         n += 1
-        te, _s, did, what = heapq.heappop(heap)
+        te, did, what = heapq.heappop(heap)
         dev = allv.get(did)
         if not isinstance(dev, dict):
             continue
@@ -589,8 +609,7 @@ def _devices_step(ctx, devs=None):
             dev["gt"] = now
             continue
         if ev is not None and ev[0] <= now + EPS:
-            heapq.heappush(heap, (min(max(ev[0], te), now), seq, did, ev[1]))
-            seq += 1
+            heapq.heappush(heap, (min(max(ev[0], te), now), did, ev[1]))
         else:
             _accrue(ctx, dev, te, now)
             dev["gt"] = now
@@ -599,6 +618,17 @@ def _devices_step(ctx, devs=None):
         rg = dev.get("regrow") if isinstance(dev, dict) else None
         if isinstance(rg, dict) and _time(rg.get("t0")) is not None:
             _show_gr(ctx["H"], dev, (now - _time(rg["t0"])) / (REGROW_DAYS * GAME_DAY))
+    was = set(_ev_list(g))                          # (who bears an event now: looked at every beat until it is sound)
+    ev = set(was)
+    for did in ids:
+        dev = allv.get(did)
+        if isinstance(dev, dict) and (dev.get("fault") or dev.get("broken") or dev.get("flaw")):
+            ev.add(did)
+        else:
+            ev.discard(did)
+    ev = {d for d in ev if d in allv}
+    if ev != was or not isinstance(g.get("ev"), list):
+        g["ev"] = sorted(ev)
 
 
 def _next(ctx, dev, t):
@@ -1092,16 +1122,20 @@ def _nth(hive, kind):
 
 
 def _grown_of(hive, kind):
-    return sum(1 for x in hive.get("grown") or () if isinstance(x, dict) and x.get("kind") == kind)
+    """The devices of a kind grown here and those of it queued to grow (CAP_GROW counts both: a growth queued is one
+    the hive has committed to)."""
+    q = ((hive.get("eco") or {}).get("growth") or {}).get("queue") or ()
+    return (sum(1 for x in hive.get("grown") or () if isinstance(x, dict) and x.get("kind") == kind) +
+            sum(1 for e in q if isinstance(e, dict) and e.get("kind") == kind))
 
 
 def plan(H, hive, now=None):
     """What grows next (3.2; the Cantor's daily plan): the alcove and kind with the highest persistent bottleneck -
-    live kinds an alcove can take, fewer than CAP_GROW grown of the kind, the hive under its cap - with a design in
-    stock any such kind (the design names it), without one only kinds the hive has built already (its own plan, x1.5
-    plates and silk); queued while the hive can hold the materials and the queue has room.  When the bottleneck's kind
-    cannot grow and a design waits, the device of that kind with the most use is upgraded instead (3.3).  Unpaid
-    entries older than STALE_DAYS are planned again.  Returns the new queue entry or upgrade, or None."""
+    live kinds an alcove can take, fewer than CAP_GROW grown or queued of the kind, the hive under its cap - with a
+    design in stock any such kind (the design names it), without one only kinds the hive has built already (its own
+    plan, x1.5 plates and silk); queued while the hive can hold the materials and the queue has room.  When the
+    bottleneck's kind cannot grow and a design waits, the device of that kind with the most use is upgraded instead
+    (3.3).  Unpaid entries older than STALE_DAYS are planned again.  Returns the new queue entry or upgrade, or None."""
     if not _v2(hive):
         return None
     now = _fin(now, _now(H))
@@ -1228,12 +1262,17 @@ def _queue_step(ctx):
         if not e.get("paid"):
             design = _whole(hive, "designs") >= 1
             if not design and not _built(hive, e.get("kind")):
+                e["short"] = True
                 continue                            # (a design named a kind the hive has not built: it waits for one)
             cost = _cost(hive, design)
             if not _afford(hive, cost):
+                e["short"] = True
                 continue
             _pay(hive, cost, "growth")
-            e["paid"], e["paid_t"], e["design"] = True, round(max(ctx["t0"], _fin(e.get("t"), ctx["t0"])), 3), design
+            # (found short at an earlier look: what it waited for came within this beat - when, the beat cannot tell -
+            # so it is paid at the beat's end, never before the materials were there; else from when it was queued)
+            paid = now if e.pop("short", False) else max(ctx["t0"], min(now, _fin(e.get("t"), ctx["t0"])))
+            e["paid"], e["paid_t"], e["design"] = True, round(paid, 3), design
             if design:
                 e["flaw"] = _take_flaw(hive, now)
             _stat(hive, "paid")
@@ -1434,28 +1473,70 @@ def _decline_step(ctx, dec):
         _go_dormant(H, hive, now, why)
 
 
+def _women(H, hive):
+    """The living women the hive still counts as its own (its captives)."""
+    try:
+        return list(H.captives_of(hive))
+    except Exception:
+        return list(hive.get("captives") or ())
+
+
 def _go_dormant(H, hive, now, why):
-    """The hive falls silent (3.4): every woman it holds let go and freed first (out of every device, pen and stand -
-    never left in a hive whose beat no longer runs), then hive["dead"] = True, its devices off, its marker greyed."""
-    mgr = H.s.npcs
-    disp = getattr(H.s, "display", None)
-    for nid in list(hive.get("captives") or ()):
-        try:
-            n = mgr.active.get(nid)
-            d = n.d if n is not None else (mgr.load_record(nid) or {})
-            if d.get("ahold"):
-                if n is not None:
-                    H.devices.release(n, "gone")
-                else:
-                    H.devices.release_record(nid, "gone")
-            if d.get("display") and disp is not None:
-                if n is not None:
-                    disp.release(n, "gone")
-                else:
-                    disp.release_record(nid, "gone")
-            H.escaped(nid, hive, why="dormant")
-        except Exception:
-            errors.report("the Hollow (growth): a woman let go as her hive fell silent", who=nid)
+    """The hive goes dormant (3.4).  With nobody of its own left in it, it falls silent at once (_silent).  Holding
+    women, it fails first (_fail): it lets go of every one of them, its seal-doors fall open and each walks out (the
+    captive mind's way to the gate in the world, _walk_out's out of it); it falls silent once the last has gone - a
+    hive whose beat no longer runs never keeps a woman inside it."""
+    if _women(H, hive):
+        _fail(H, hive, now, why)
+    else:
+        _silent(H, hive, now, why)
+
+
+def _fail(H, hive, now, why):
+    """The crew is gone: the hive fails.  Its machines stop (devices off), the work it had planned is dropped (no
+    Wright to do it), every woman it holds is let go of whatever held her (_let_go_all: a device, a gallery stand, a
+    cord, a crown, a pen) and its seal-doors fall from their frames (_unseal).  The women are loose in it now - it is
+    alive but crewless (dec["failing"]) until the last of them has walked out."""
+    dec = _dec(hive)
+    dec["failing"] = round(now, 1)
+    dec["why"] = why
+    dec["out"] = {}
+    g = _g(hive)
+    g["queue"] = []
+    g["up"] = []
+    for dev in (hive.get("devices") or {}).values():
+        dev["on"] = False
+        _touch(H, dev)
+    _log(H, hive, "%s falters: its crew is dead, its machines go still and let go of everyone they held, and its "
+                  "seal-doors sag and fall from their frames." % _hname(hive, True))
+    _let_go_all(H, hive, now)
+    _unseal(H, hive)
+    hive["alarm"] = 0.0
+
+
+def _failing_step(H, hive, now, dec):
+    """A beat of a failing hive: nothing in it is worked, grown or mended any more.  Anyone the world puts back in its
+    holds is let go again, every seal-door a chunk brings into the world falls, its women leave it (_walk_out: free out
+    of its walls; out of the world, walked out) and it raises no alarm (nobody is left to raise one).  When none of its
+    women is left it falls silent; if its crew is somehow back, it stirs again (_stir)."""
+    try:
+        units = H.units_of(hive)
+    except Exception:
+        units = []
+    if units:
+        _stir(H, hive, now, dec)
+        return
+    _let_go_all(H, hive, now, world_only=True)
+    _unseal(H, hive)
+    _walk_out(H, hive, now, dec)
+    hive["alarm"] = 0.0
+    if not _women(H, hive):
+        _silent(H, hive, now, dec.get("why") or "no units")
+
+
+def _silent(H, hive, now, why):
+    """The hive falls silent: hive["dead"] = True (the beat skips it from now on), its devices off, its queue empty, its
+    marker greyed on the map.  Only ever with none of its women left in it (_go_dormant, _failing_step)."""
     for dev in (hive.get("devices") or {}).values():
         dev["on"] = False
         _touch(H, dev)
@@ -1463,6 +1544,8 @@ def _go_dormant(H, hive, now, why):
     dec["dormant"] = True
     dec["dormant_t"] = round(now, 1)
     dec["why"] = why
+    dec.pop("failing", None)
+    dec.pop("out", None)
     hive["dead"] = True
     hive["eco"]["growth"]["queue"] = []
     _log(H, hive, "%s fell silent: dormant (%s)." % (_hname(hive, True), why))
@@ -1470,6 +1553,305 @@ def _go_dormant(H, hive, now, why):
         H.broadcast_hives()
     except Exception:
         pass
+
+
+def _stir(H, hive, now, dec):
+    """Units of the hive alive again in a failing hive (none is ever revived by the game; an admin's): it is no longer
+    failing - the doors it let fall are walls to mend (its Wrights put them back, G-19), its women stay loose (its
+    Keepers' to find)."""
+    fell = dec.pop("fell", None) or []
+    dec.pop("failing", None)
+    dec.pop("out", None)
+    dec["nocrew_t"] = 0.0
+    for st in (hive.get("doors") or {}).values():
+        if isinstance(st, dict) and st.pop("fell", None):
+            st.pop("slack", None)
+    g = _g(hive)
+    have = {tuple(w["cell"]) for w in g["walls"]}
+    for f in fell:
+        c = _cell((f or {}).get("cell"))
+        if c is not None and tuple(c) not in have:
+            g["walls"].append({"cell": c, "bid": B.bid("hollow_door"), "meta": int(_fin(f.get("meta"), 0)),
+                               "t": round(now, 1)})
+    del g["walls"][:max(0, len(g["walls"]) - WALLS_MAX)]
+    _log(H, hive, "%s stirs again: its crew is back." % _hname(hive, True))
+
+
+def _let_go_all(H, hive, now, world_only=False):
+    """Every woman of a failing hive let go of whatever holds her - in the world and out of it (world_only: the world's
+    only, a beat's check): a device (release "power": its machines went dead), a gallery stand (the stands' own
+    release, "gone"), a cord (tether_off "holder_dead": the cord falls slack), a crown (crown_off "power": no chord, it
+    goes slack) and a pen (its door has fallen: out of the world she steps out of it).  Each stays the hive's loose
+    captive (taken, stage "loose") until she is out of it: the captive mind takes her to the gate through its fallen
+    doors (the router reads her hive from her record) and the beat frees her once she is far enough (ESCAPED_R) - out
+    of the world, _walk_out walks her out."""
+    mgr = H.s.npcs
+    disp = getattr(H.s, "displays", None)
+    from . import holds as HOLDS
+    for nid in list(hive.get("captives") or ()):
+        sm = mgr.index.get(nid)
+        if sm is None or not sm.get("alive"):
+            continue
+        n = mgr.active.get(nid)
+        if n is None and world_only:
+            continue
+        try:
+            if n is not None:
+                if n.d.get("ahold"):
+                    H.devices.release(n, "power")
+                if n.d.get("display") and disp is not None:
+                    disp.release(n, "gone")
+                if n.d.get("tether"):
+                    HOLDS.tether_off(H, n, "holder_dead")
+                if n.d.get("crown"):
+                    HOLDS.crown_off(H, n, "power")
+                _unpen(hive, nid)
+                _loose(n.d, sm)
+                continue
+            rec = mgr.load_record(nid) or {}
+            if rec.get("ahold"):
+                H.devices.release_record(nid, "power")
+            if rec.get("display") and disp is not None:
+                disp.release_record(nid, "gone")
+            rec = mgr.load_record(nid)
+            if not isinstance(rec, dict):
+                continue
+            if rec.get("crown"):
+                HOLDS.crown_off_record(H, rec, "power")
+            rec.pop("tether", None)                 # (a cord out of the world: its holder is dead - escaped's way)
+            pen = _unpen(hive, nid)
+            out = _cell((pen or {}).get("outside"))
+            if out is not None:
+                pos = [out[0] + 0.5, out[1] + 0.01, out[2] + 0.5]       # (out of the world: out of its fallen door)
+                rec["pos"] = pos
+                sm["pos"] = list(pos)
+                sm["pos_valid"] = True
+            _loose(rec, sm)
+            mgr._write(rec)
+        except Exception:
+            errors.report("the Hollow (growth): a woman let go by a failing hive", who=nid)
+
+
+def _unpen(hive, nid):
+    """She is in no pen of the hive any more (its door has fallen): the pen she was in, or None."""
+    was = None
+    for p in hive.get("pens") or ():
+        occ = p.get("occ")
+        if isinstance(occ, list) and nid in occ:
+            occ.remove(nid)
+            was = p
+    return was
+
+
+def _loose(d, sm):
+    """Her abduction record (and the index's): loose in the hive - no device, stand or pen holds her."""
+    for rec in (d, sm):
+        tk = rec.get("taken") if isinstance(rec, dict) else None
+        if not isinstance(tk, dict):
+            continue
+        tk = dict(tk)
+        tk["stage"] = "loose"
+        for k in ("dev", "slot", "stand", "pen"):
+            tk.pop(k, None)
+        rec["taken"] = tk
+    if isinstance(sm, dict):
+        sm.pop("pinned", None)
+
+
+def _door_cells(hive):
+    """Every cell of the hive's seal-doors (both halves): the gate's, the pens', the halls' sap doors
+    (hive["a"]["doors"], its gate doors and its pens' doors: the lower halves recorded, the upper over each)."""
+    a = hive.get("a") or {}
+    out = []
+    seen = set()
+    lows = [c for d in a.get("doors") or () if isinstance(d, dict) for c in d.get("cells") or ()]
+    lows += list(a.get("gate_doors") or ())
+    lows += [p.get("door") for p in hive.get("pens") or () if isinstance(p, dict)]
+    for c in lows:
+        c = _cell(c)
+        if c is None:
+            continue
+        for cc in ((c[0], c[1], c[2]), (c[0], c[1] + 1, c[2])):
+            if cc not in seen:
+                seen.add(cc)
+                out.append(cc)
+    return out
+
+
+def _unseal(H, hive):
+    """The failing hive's seal-doors fall from their frames - the gate's, the pens' and the halls' - wherever their
+    chunks are in the world (a chunk loaded later: the next beat's; out of the world nobody walks through them).
+    Through manager.place_blocks, a tracked write the hive itself answers for, so a chunk is saved with its doors gone.
+    Each door's state is slack from then on (the warden leaves it be; a captive may force a sap door still standing in
+    a chunk not in the world) and the routes are planned afresh.  Returns the number of door blocks that fell."""
+    w = getattr(getattr(H, "s", None), "world", None)
+    chunks = getattr(w, "chunks", None)
+    if w is None or not isinstance(chunks, dict) or not hasattr(H, "place_blocks"):
+        return 0
+    door = B.bid("hollow_door")
+    dec = _dec(hive)
+    fell = dec.get("fell")
+    if not isinstance(fell, list):
+        fell = dec["fell"] = []
+    writes = []
+    for (x, y, z) in _door_cells(hive):
+        if (x >> 4, z >> 4) not in chunks:
+            continue
+        try:
+            if w.get(x, y, z) != door:
+                continue
+            meta = int(w.get_meta(x, y, z) or 0)
+        except Exception:
+            continue
+        writes.append({"cell": [x, y, z], "bid": 0, "meta": 0, "tile": None})
+        if len(fell) < 4 * WALLS_MAX:
+            fell.append({"cell": [x, y, z], "meta": meta | B.DOOR_LOCKED})
+    state = hive.setdefault("doors", {}) if isinstance(hive.get("doors", {}), dict) else None
+    if state is not None:
+        for d in (hive.get("a") or {}).get("doors") or ():
+            did = (d or {}).get("id")
+            if did:
+                st = state.get(did) if isinstance(state.get(did), dict) else {}
+                if not st.get("slack"):
+                    st["slack"] = True
+                    st["fell"] = True
+                state[did] = st
+    if not writes:
+        return 0
+    try:
+        H.place_blocks(hive, writes, hive.get("id"))
+    except Exception:
+        errors.report("the Hollow (growth): a failing hive's seal-doors", who=hive.get("id"))
+        return 0
+    try:
+        from . import route as RT
+        RT.doors_changed(H, hive)
+    except Exception:
+        pass
+    return len(writes)
+
+
+WALK_OUT = {"key": True, "slack_ok": True, "capsule": False}    # (every door of a failing hive is open to her: walking)
+
+
+def _out_spot(H, hive):
+    """Where a woman walking out of a failing hive is once out of it: before its gate, clear of its walls (the router's
+    gate spot), else the gate's outside, else south of the compound."""
+    try:
+        from . import route as RT
+        p = RT.gate_spot(H, hive)
+        if p:
+            return [float(p[0]), float(p[1]), float(p[2])]
+    except Exception:
+        pass
+    a = hive.get("a") or {}
+    c = _cell(a.get("gate_out"))
+    if c is None:
+        c = [int(hive.get("x", 0)), int(hive.get("y", 64)) + 1, int(hive.get("z", 0)) - int(hive.get("half", 34)) - 4]
+    return [c[0] + 0.5, c[1] + 0.01, c[2] + 0.5]
+
+
+def _walk_s(H, hive, frm, to):
+    """The clock seconds of a walk out of a failing hive from frm to to: the router's legs at a walking pace through its
+    fallen doors, else (no plan, no way found) one and a half times the way there, a climb counted three times."""
+    try:
+        from . import route as RT
+        t = RT.route_time(H, hive, frm, [int(math.floor(v)) for v in to], who=WALK_OUT)
+        if t is not None and math.isfinite(t) and t > 0:
+            return float(t)
+    except Exception:
+        pass
+    try:
+        hd = math.hypot(float(to[0]) - float(frm[0]), float(to[2]) - float(frm[2]))
+        dy = abs(float(to[1]) - float(frm[1]))
+    except (TypeError, ValueError, IndexError):
+        hd, dy = 60.0, 20.0
+    return (1.5 * hd + 3.0 * dy) / 1.35
+
+
+def _within(H, hive, pos):
+    """Is pos within the hive's walls (H.inside with the captive mind's pad: its compound or a hall on any deck)?  In
+    doubt - no position, no answer - within."""
+    if not isinstance(pos, (list, tuple)) or len(pos) != 3:
+        return True
+    try:
+        return bool(H.inside(hive, pos, 3.0))
+    except Exception:
+        return True
+
+
+def _walk_out(H, hive, now, dec):
+    """The women of a failing hive leave it.  Out of its walls - on her own feet in the world, or set down there - she
+    is free at once (H.escaped "dormant": the band off her wrist, the town watch told she is on her way home): nobody of
+    the hive is left to bring her back, so its 140 m is no longer the measure.  In the world inside its walls she walks
+    (the captive mind's way to the gate through its fallen doors).  Out of the world she walks out the way ECONOMY 9.4
+    walks anyone out of it - her walk takes its legs' time (_walk_s) from where she is to before the gate, and then she
+    stands there, free; one who comes into the world first walks on in it, one who leaves it again starts afresh from
+    where she is."""
+    mgr = H.s.npcs
+    out = dec.get("out")
+    if not isinstance(out, dict):
+        out = dec["out"] = {}
+    spot = None
+    women = _women(H, hive)
+    for nid in women:
+        n = mgr.active.get(nid)
+        if n is not None:
+            out.pop(nid, None)
+            if not _within(H, hive, n.pos):
+                _set_free(H, hive, nid)
+            continue
+        sm = mgr.index.get(nid) or {}
+        pos = sm.get("pos") if sm.get("pos_valid") else None
+        if isinstance(pos, (list, tuple)) and len(pos) == 3 and not _within(H, hive, pos):
+            _set_free(H, hive, nid)                   # (set down out of its walls, or carried off far from it)
+            out.pop(nid, None)
+            continue
+        eta = _time(out.get(nid))
+        if eta is None:
+            spot = spot or _out_spot(H, hive)
+            frm = pos if isinstance(pos, (list, tuple)) and len(pos) == 3 else [hive.get("x", 0), hive.get("y", 64),
+                                                                               hive.get("z", 0)]
+            out[nid] = round(now + _walk_s(H, hive, frm, spot), 1)
+            continue
+        if now + EPS < eta:
+            continue
+        spot = spot or _out_spot(H, hive)
+        try:
+            _walked_out(H, hive, nid, spot)
+        except Exception:
+            errors.report("the Hollow (growth): a woman walking out of a failing hive", who=nid)
+        out.pop(nid, None)
+    for nid in list(out):
+        if nid not in women:
+            out.pop(nid, None)
+
+
+def _set_free(H, hive, nid):
+    try:
+        H.escaped(nid, hive, why="dormant")
+    except Exception:
+        errors.report("the Hollow (growth): a woman freed from a failing hive", who=nid)
+
+
+def _walked_out(H, hive, nid, spot):
+    """She is out of the failing hive, before its gate: her record there, then free (H.escaped "dormant" - the band off
+    her wrist, the town watch told she is on her way home)."""
+    mgr = H.s.npcs
+    sm = mgr.index.get(nid)
+    rec = mgr.load_record(nid)
+    if sm is None or not isinstance(rec, dict):
+        return
+    pos = [round(float(spot[0]), 2), round(float(spot[1]), 2), round(float(spot[2]), 2)]
+    rec["pos"] = pos
+    mgr._write(rec)
+    sm["pos"] = list(pos)
+    sm["pos_valid"] = True
+    try:
+        mgr._note_loose(nid, pos)
+    except Exception:
+        pass
+    _set_free(H, hive, nid)
 
 
 # ====================================================================== reading

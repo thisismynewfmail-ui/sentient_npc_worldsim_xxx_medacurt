@@ -686,44 +686,149 @@ def u9_walls():
 
 
 # ====================================================================== U10 decline and dormancy
+class FakeStands:
+    """The session's gallery stands (s.displays) as far as a failing hive's letting go uses them."""
+
+    def __init__(self, H):
+        self.H, self.released = H, []
+
+    def release(self, n, why, by=None, conn=None, col=None):
+        self.released.append((n.id, why))
+        n.d.pop("display", None)
+        (self.H.s.npcs.index.get(n.id) or {}).pop("display", None)
+        return True
+
+    def release_record(self, nid, why, cell=None):
+        self.released.append((nid, why))
+        rec = self.H.s.npcs.records.get(nid) or {}
+        rec.pop("display", None)
+        (self.H.s.npcs.index.get(nid) or {}).pop("display", None)
+        return True
+
+
+def walls_of(hive, r=40.0):
+    """A stand-in H.inside: within r of the hive's centre (horizontally)."""
+    return lambda hv, pos, pad=0.0: math.hypot(pos[0] - hv["x"], pos[2] - hv["z"]) <= r + pad
+
+
 def u10_decline():
     H, hive, ids = stand(wrights=1, women=6, kinds=("frame", "berth"))
+    H.s.displays = FakeStands(H)
+    H.inside = walls_of(hive, 90.0)
     penned = HS.woman(H, "penned", seed=7)
     H.mark_taken(H.s.npcs.records["penned"], hive, "a1", how="raid", stage="pen")
-    H.pen_put_record(hive, H.pen_for(hive), "penned")
+    pen = H.pen_for(hive)
+    c0 = pen["cells"][0]
+    pen["door"], pen["outside"] = [c0[0], c0[1], c0[2] - 1], [c0[0], c0[1], c0[2] - 2]    # (the fixture's pens: none)
+    H.pen_put_record(hive, pen, "penned")
     inw = HS.woman(H, "inworld", seed=8)
     HS.hold_in(H, hive, dev_of(hive, "berth", occupied=False), inw, 0)
+    stood = HS.woman(H, "stood", seed=9)                 # (on one of its gallery stands, in the world)
+    H.mark_taken(stood.d, hive, "a1", how="raid", stage="gallery")
+    stood.d["display"] = {"at": [hive["x"] + 3, hive["y"], hive["z"] + 3], "by": "a1", "t": H.now()}
+    H.s.npcs.index["stood"].update({"ax": "captive", "taken": dict(stood.d["taken"])})
+    H.s.npcs.active["stood"] = stood
+    stood.pos = [hive["x"] + 3.5, hive["y"] + 0.1, hive["z"] + 3.5]
+    inw.pos = [hive["x"] + 6.5, hive["y"] - 13.9, hive["z"] + 6.5]
+    crowned = HS.woman(H, "crowned", seed=10)            # (loose under a crown, in the world)
+    H.mark_taken(crowned.d, hive, "a1", how="raid", stage="loose")
+    crowned.d["crown"] = {"by": "a1", "will": 0.2, "grip": 0.8, "t": H.now()}
+    H.s.npcs.index["crowned"].update({"ax": "captive", "taken": dict(crowned.d["taken"])})
+    H.s.npcs.active["crowned"] = crowned
+    crowned.pos = [hive["x"] + 8.5, hive["y"] + 0.1, hive["z"] + 2.5]
     run(H, hive, 100.0, 50.0)
     dec = hive["eco"]["decline"]
     check(dec.get("crew") and not dec.get("dormant") and dec.get("leaderless"),
           "U10 the crew seen; a Wright and no Cantor or Keeper: leaderless %s" % dec.get("leaderless"))
+    hive["eco"]["growth"]["queue"].append({"slot": "x", "kind": "frame", "t": H.now(), "paid": True, "paid_t": H.now(),
+                                           "t0": None, "gr": 0.0, "gr_t": None, "by": None, "design": False,
+                                           "flaw": None})
     H.s.npcs.index["wr0"]["alive"] = False
     run(H, hive, GH - 100.0, 50.0)
-    still = not hive.get("dead")
+    still = not dec.get("failing") and not hive.get("dead")
+    ev0 = len(H.events)
     run(H, hive, 150.0, 50.0)
-    women = ids + ["penned", "inworld"]
-    held = [n for n in women if H.s.npcs.index[n].get("taken")]
+    women = ids + ["penned", "inworld", "stood", "crowned"]
+    mgr = H.s.npcs
     in_dev = [d["id"] for d in hive["devices"].values() if any(d.get("occ") or ())]
     in_pen = [p["id"] for p in hive["pens"] if p.get("occ")]
-    freed = [n for n in women if ((H.s.npcs.records.get(n) or {}).get("was_taken") or
-                                  (inw.d.get("was_taken") if n == "inworld" else None) or {}).get("why") == "dormant"]
-    check(still and hive.get("dead") and dec.get("dormant") and dec.get("why") == "no units",
-          "U10 no units: an hour after the crew is gone the hive falls silent (%s)" % dec.get("why"))
-    check(not held and not in_dev and not in_pen and len(freed) == len(women) and not inw.d.get("ahold"),
-          "U10 ... every woman let go and freed first - in devices in and out of the world, in a pen (%d of %d freed; "
-          "held %s, devices %s, pens %s)" % (len(freed), len(women), held, in_dev, in_pen))
-    check(not any(d.get("on") for d in hive["devices"].values()) and not hive["captives"],
-          "U10 ... its devices off, no captive left")
+    stages = {n: ((mgr.active[n].d if n in mgr.active else mgr.records.get(n) or {}).get("taken") or {}).get("stage")
+              for n in women}
+    check(still and dec.get("failing") is not None and not hive.get("dead") and not dec.get("dormant"),
+          "U10 no units an hour after the crew was seen: the hive fails - not silent while its women are in it")
+    check(not in_dev and not in_pen and set(stages.values()) == {"loose"} and not inw.d.get("ahold") and
+          ("stood", "gone") in H.s.displays.released and not stood.d.get("display") and not crowned.d.get("crown"),
+          "U10 ... every woman let go of what held her - devices in and out of the world, a pen, a gallery stand "
+          "(s.displays), a crown - each loose in it (stages %s; devices %s, pens %s, stands %s)" %
+          (sorted(set(stages.values())), in_dev, in_pen, H.s.displays.released))
+    out = (mgr.records.get("penned") or {}).get("pos")
+    po = pen.get("outside")
+    check(out and po and [int(math.floor(out[0])), int(math.floor(out[1])), int(math.floor(out[2]))] == list(po),
+          "U10 ... out of the world the penned woman stands outside her pen's fallen door (%s, the door's outside %s)" %
+          (out, po))
+    words = [e["text"] for e in H.events[ev0:]]
+    check(not any(d.get("on") for d in hive["devices"].values()) and not hive["eco"]["growth"]["queue"] and
+          any("falters" in w for w in words) and not any("got away" in w for w in words) and hive.get("alarm") == 0.0,
+          "U10 ... its devices off, its growth dropped; its log says why ('falters'), nobody is said to have got away "
+          "yet and no alarm is raised (%s)" % words[-2:])
+    # out of the world they walk out (their legs' time to before the gate), then are free; in it, on their own feet
+    run(H, hive, 600.0, 50.0)
+    off = [n for n in women if n not in mgr.active]
+    gone = [n for n in off if not (mgr.index.get(n) or {}).get("taken") and
+            ((mgr.records.get(n) or {}).get("was_taken") or {}).get("why") == "dormant"]
+    spot = G._out_spot(H, hive)
+    at = [n for n in gone if (mgr.records.get(n) or {}).get("pos") == [round(v, 2) for v in spot]]
+    inside = [n for n in women if n in mgr.active and (mgr.index.get(n) or {}).get("taken")]
+    check(len(gone) == len(off) and len(at) == len(off) and sorted(inside) == ["crowned", "inworld", "stood"] and
+          not hive.get("dead"),
+          "U10 ... out of the world each walks out and is free before its gate (%d of %d); the three in the world, "
+          "inside its walls, are still its loose captives - and it is not silent while they are in it" %
+          (len(gone), len(off)))
+    for n in ("inworld", "stood"):
+        mgr.active[n].pos = [hive["x"] + 130.5, hive["y"] + 0.1, hive["z"] + 0.5]   # (out of its walls on her feet)
+    run(H, hive, 50.0, 50.0)
+    part = not hive.get("dead") and not (mgr.index.get("inworld") or {}).get("taken") and \
+        (mgr.index.get("crowned") or {}).get("taken")
+    mgr.active["crowned"].pos = [hive["x"] - 130.5, hive["y"] + 0.1, hive["z"] + 0.5]
+    run(H, hive, 50.0, 50.0)
+    lost = hive["stats"].get("lost", 0)
+    got = sum(1 for e in H.events if "got away" in e["text"])
+    check(part and hive.get("dead") and dec.get("dormant") and dec.get("why") == "no units" and not hive["captives"] and
+          not H.captives_of(hive),
+          "U10 ... out of its walls a woman in the world is free (nobody of it is left to bring her back); with the "
+          "last one gone it falls silent (%s)" % dec.get("why"))
+    check(lost == len(women) and got == len(women) and hive.get("alarm") == 0.0,
+          "U10 ... each counted lost and said to have got away once, when she did (%d lost, %d lines), no alarm" %
+          (lost, got))
     snap = json.dumps(hive, sort_keys=True)
     run(H, hive, 2 * DAY, 600.0)
     check(json.dumps(hive, sort_keys=True) == snap, "U10 a dormant hive: the beat does nothing more")
-    # no captives and nothing at work for 3 game days
+    # the crew back (an admin's) while it fails: it stirs - no longer failing, the doors it let fall to mend
+    H, hive, ids = stand(wrights=1, women=2)
+    H.inside = walls_of(hive, 90.0)
+    run(H, hive, 100.0, 50.0)
+    H.s.npcs.index["wr0"]["alive"] = False
+    run(H, hive, GH + 100.0, 50.0)
+    dec = hive["eco"]["decline"]
+    failing = dec.get("failing") is not None
+    dec["fell"] = [{"cell": [hive["x"] + 1, hive["y"] - 14, hive["z"] + 1], "meta": 34}]
+    hive["doors"] = {"door:1": {"slack": True, "fell": True}, "door:2": {"slack": True}}
+    H.s.npcs.index["wr0"]["alive"] = True
+    run(H, hive, 50.0, 50.0)
+    walls = hive["eco"]["growth"]["walls"]
+    check(failing and dec.get("failing") is None and not hive.get("dead") and
+          [w["cell"] for w in walls] == [[hive["x"] + 1, hive["y"] - 14, hive["z"] + 1]] and
+          walls[0]["bid"] == B.bid("hollow_door") and hive["doors"] == {"door:1": {}, "door:2": {"slack": True}},
+          "U10 its crew back while it fails: it stirs - no longer failing, the seal-doors it let fall walls to mend, "
+          "only the slack it gave them taken back")
+    # no captives and nothing at work for 3 game days: silent at once (nobody to let go)
     H, hive, ids = stand(wrights=1)
     run(H, hive, 3 * DAY - 60.0, 600.0)
     alive = not hive.get("dead")
     run(H, hive, 120.0, 60.0)
-    check(alive and hive.get("dead") and hive["eco"]["decline"]["why"] == "no captives and nothing at work",
-          "U10 no captives and nothing at work 3 game days: dormant (%s)" % hive["eco"]["decline"].get("why"))
+    check(alive and hive.get("dead") and hive["eco"]["decline"]["why"] == "no captives and nothing at work" and
+          hive["eco"]["decline"].get("failing") is None,
+          "U10 no captives and nothing at work 3 game days: dormant at once (%s)" % hive["eco"]["decline"].get("why"))
     # a record that never had a crew (a stand-in) never falls silent - not even empty and idle; captives under 10 %
     # of its places for 3 days: hungry
     H, hive, ids = stand(wrights=0)
