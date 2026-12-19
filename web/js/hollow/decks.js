@@ -288,7 +288,11 @@ export class Decks {
     for (let i = 0; i < W.length; i++) {
       const w = W[i], b = w.box;
       let on = inBox(b, x, y, z, WELL_IN, WELL_IN);
-      if (!on && (w.decks[d] || (d === 0 && b[4] + 1 >= P.surf - 3))) on = boxDistXZ(b, x, z) <= WELL_NEAR;
+      if (!on && (w.decks[d] || (d === 0 && b[4] + 1 >= P.surf - 3))) {
+        // (the distance across written out: a number a call returned would be made on the heap)
+        const dx = x < b[0] ? b[0] - x : x > b[3] + 1 ? x - b[3] - 1 : 0, dz = z < b[2] ? b[2] - z : z > b[5] + 1 ? z - b[5] - 1 : 0;
+        on = dx * dx + dz * dz <= WELL_NEAR * WELL_NEAR;
+      }
       w.seen = on;
       if (on) for (let k = 0; k < 4; k++) if (w.decks[k]) wd[k] = 1;
     }

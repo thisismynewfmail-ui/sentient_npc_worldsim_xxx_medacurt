@@ -475,7 +475,7 @@ class HiveNet {
       if (!M || M.n >= M.burl.count) return false;
       const yaw = -(src.f & 3) * Math.PI / 2, back = 0.32;
       b = { b: src, deck: d, slot: M.n++, gr: c01(gr), shown: c01(gr), crack: 0, glow: 0, seed: hashStr(src.id),
-        x: src.a[0] + 0.5 + Math.sin(yaw) * back, y: src.a[1], z: src.a[2] + 0.5 + Math.cos(yaw) * back, yaw, gone: false };
+        x: src.a[0] + 0.5 + Math.sin(yaw) * back, y: src.a[1], z: src.a[2] + 0.5 + Math.cos(yaw) * back, yaw, gone: false, fresh0: true };
       M.list.push(b);
       this.buds.set(id, b);
     }
@@ -702,6 +702,15 @@ export function tripPath(net, from, to) {
   chain.forEach((p, i) => { pts[i * 3] = p[0]; pts[i * 3 + 1] = p[1]; pts[i * 3 + 2] = p[2]; if (i) cum[i] = cum[i - 1] + Math.hypot(p[0] - chain[i - 1][0], p[1] - chain[i - 1][1], p[2] - chain[i - 1][2]); });
   return { pts, cum, n: chain.length, len: cum[chain.length - 1] };
 }
+// a path begun exactly at a point (a rerouted capsule's place now: it moves on from there, never jumping to a node)
+function fromHere(path, p) {
+  const d = Math.hypot(path.pts[0] - p.x, path.pts[1] - p.y, path.pts[2] - p.z);
+  if (d < 1e-3) return path;
+  const n = path.n + 1, pts = new Float32Array(n * 3), cum = new Float32Array(n);
+  pts[0] = p.x; pts[1] = p.y; pts[2] = p.z; pts.set(path.pts, 3);
+  for (let i = 1; i < n; i++) cum[i] = path.cum[i - 1] + d;
+  return { pts, cum, n, len: cum[n - 1] };
+}
 const nearestIdx = (D, s) => { let i = 0; while (i < D.n - 1 && D.cum[i + 1] <= s) i++; return i < D.n - 1 && s - D.cum[i] > D.cum[i + 1] - s ? i + 1 : i; };
 
 // ------------------------------------------------------------------------------------------------- the hub part
@@ -839,12 +848,14 @@ export class Conduits {
     let path = null;
     if ((m.from === null || m.from === undefined) && old) {
       // a reroute: from the capsule's place now to the new station
-      const G = graphOf(net), here = capPos(old, this.time, _v3), st = net.P.stations.find((s) => s.dev === m.to);
+      const G = graphOf(net), here = _v3, st = net.P.stations.find((s) => s.dev === m.to);
+      capPos(old, this.time, here);
       let best = -1, bd = Infinity;
       for (let i = 0; i < G.n; i++) { const p = G.pts[i], d = (p[0] - here.x) ** 2 + (p[1] - here.y) ** 2 + (p[2] - here.z) ** 2; if (d < bd) { bd = d; best = i; } }
       if (best >= 0 && st) {
         let ri = 0; while (ri + 1 < G.runs.length && G.base[ri + 1] <= best) ri++;
         path = tripPath(net, { run: G.runs[ri].id, s: G.runs[ri].D.cum[best - G.base[ri]] }, st);
+        if (path) path = fromHere(path, here);
       }
     } else if (typeof m.from === 'string') path = tripPath(net, m.from, m.to);
     if (!path) return;
@@ -1084,8 +1095,10 @@ export class Conduits {
     const M = this.capMesh, D = this.hub && this.hub.decks;
     let n = 0;
     for (let i = this.caps.length - 1; i >= 0; i--) {
-      const c = this.caps[i], u = (this.time - c.t0) / c.dur;
-      if (u >= 1 + 0.5 / c.dur || !c.net || !this.nets.has(c.net.id)) {
+      const c = this.caps[i], el = this.time - c.t0;
+      // arrived: her trip is over (she steps out at the station); the car gone a moment later (a reroute may still come)
+      if (el >= c.dur && c.nid) this.inTransit.delete(c.nid);
+      if (el >= c.dur + 0.25 || !c.net || !this.nets.has(c.net.id)) {
         this.caps.splice(i, 1);
         if (c.nid) this.inTransit.delete(c.nid);
       }
