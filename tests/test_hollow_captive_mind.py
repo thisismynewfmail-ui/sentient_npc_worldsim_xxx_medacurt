@@ -23,7 +23,9 @@ then in a real one:
     older save glows while she is theirs and fades within three game days of her release, and an old "scar" reads as
     faded - she is never told of a scar;
   * a captive loose in a hive or in a pen: the gel refused, then eaten; comfort for the woman beside her; the gate;
-  * a smoke world near a hive: 600 ticks, every held captive changes modes, no errors, the cost per held person.
+  * a smoke world near a hive: 600 ticks, every held captive's mind chooses within them and every one changes modes (in
+    the 30 s, or within 90 s more for a mode her mind kept choosing - a crowned walker may walk on), no errors, the cost
+    per held person.
 
     python tests/test_hollow_captive_mind.py [--no-world] [seed]
 """
@@ -1087,22 +1089,49 @@ def sec_world(seed):
                     cost["t"] += time.perf_counter() - t0
             setattr(CM, name, timed)
         modes = {n.id: set() for n in held}
+        chose = {n.id: 0 for n in held}                 # her mind's choices: each new mode, and each one kept (re-chosen)
+        last = {n.id: None for n in held}
         hms = set()
         e0 = dict(errors.counts())
+
+        def look(group):
+            for n in group:
+                rt = getattr(n, "ahold_rt", None) or {}
+                if n.d.get("ahold") and rt.get("cm"):
+                    modes[n.id].add(rt["cm"])
+                    hms.add(rt.get("mode"))
+                    key = (rt.get("cm"), rt.get("re"))
+                    if last[n.id] is not None and key != last[n.id]:
+                        chose[n.id] += 1
+                    last[n.id] = key
         try:
             for i in range(600):
                 s._tick(0.05)
-                for n in held:
-                    rt = getattr(n, "ahold_rt", None) or {}
-                    if n.d.get("ahold") and rt.get("cm"):
-                        modes[n.id].add(rt["cm"])
-                        hms.add(rt.get("mode"))
+                look(held)
         finally:
             for name, f in orig.items():
                 setattr(CM, name, f)
         awake = [n for n in held if n.d.get("ahold") and not n.body.unconscious and n.alive]
-        stuck = [(n.name, n.d["ahold"]["kind"], sorted(modes[n.id])) for n in awake if len(modes[n.id]) < 2]
-        check(awake and not stuck, "every held captive changes modes in 30 s (%d awake; unchanged: %s)" % (len(awake), stuck[:4]))
+        # (a mind that runs chooses within 30 s - a new mode, or the one she is in chosen again when its time is up; a
+        #  mode holds 6-20 s and may be kept while it clearly leads, each time with a wider lead needed: so a crowned
+        #  walker whose crown grips may walk on past 30 s, by her own choosing.  Every held captive must show her mind
+        #  choosing in 30 s, and every one must change modes - in the 30 s, or within 90 s more for one whose mode her
+        #  mind kept choosing: the design's own horizon, never a frozen mind)
+        dead = [(n.name, n.d["ahold"]["kind"], sorted(modes[n.id])) for n in awake if chose[n.id] == 0 and len(modes[n.id]) < 2]
+        check(awake and not dead, "every held captive's mind chooses within 30 s (%d awake; none chose: %s)" % (len(awake), dead[:4]))
+        late = [n for n in awake if len(modes[n.id]) < 2]
+        slow = [(n.name, n.d["ahold"]["kind"], sorted(modes[n.id])) for n in late]
+        extra = 0
+        while late and extra < 1800:
+            s._tick(0.05)
+            extra += 1
+            look(late)
+            late = [n for n in late if len(modes[n.id]) < 2 and n.d.get("ahold") and n.alive and not n.body.unconscious]
+        stuck = [(n.name, n.d["ahold"]["kind"], sorted(modes[n.id])) for n in late]
+        if slow:
+            print("     kept a mode past 30 s by her own choosing: %s (changed within %.0f s more)" % (slow[:4], extra * 0.05))
+        check(awake and not stuck, "every held captive changes modes - in 30 s, or within 90 s more for a mode her mind kept "
+              "choosing (%d awake; %d past 30 s; unchanged: %s)" % (len(awake), len(slow), stuck[:4]))
         check({m for m in hms if m} <= DOC_MODES, "every hold.m sent is one of the documented modes (%s)" % sorted(hms - DOC_MODES - {None}))
         ms = cost["t"] / max(1, len(held)) / 600.0 * 1000.0
         print("     the captive mind: %.4f ms per held person per tick (%d held)" % (ms, len(held)))

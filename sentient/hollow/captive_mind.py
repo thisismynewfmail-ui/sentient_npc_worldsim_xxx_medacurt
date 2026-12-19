@@ -56,7 +56,7 @@ The factory's minds (economy_minds.md 7; plan.md WP-24):
              one who went first.  Social life never moves a body by itself and never reaches the hive's answers (F2).
   phrases    the player's fixed words and taps (panel_text.PHRASES, TAPS; integration G-11): heard on her next tick
              as the event word phrase or tap, their effect by key from PHRASE_FX and TAP_FX, each key's force halved
-             for every time it was heard in the last game hour; "help is coming" is a help rumour, a tap may pass on
+             for every time it was heard in the last HEARD_H game hours; "help is coming" is a help rumour, a tap may pass on
              along the trunk as a strike's sign.
   after      the lasting harm counts only the distressing kinds she was held in (the row's distressing flag: never the
              Lavage, the Drover, the Orchard, the Somnarium or the Consoler - audit D8) and fades by half every
@@ -356,7 +356,7 @@ _HM_DRIVE = {"struggle": "resist", "resist": "resist", "break": "resist", "defia
 # ====================================================================== the player's words and taps (integration G-11)
 # panel_text.PHRASES / TAPS: the verb sets ah["phrase_ev"] / ah["tap_ev"] = key, read on her next tick as the event word
 # "phrase" / "tap".  CONTROLS 2.14's numbers.  The mind's own caps: each key's force halves for every time she heard it
-# in the last game hour (the same words again and again carry less), a phrase's will is a while's courage (at most
+# in the last HEARD_H game hours (the same words again and again carry less), a phrase's will is a while's courage (at most
 # WILL_BOOST, fading WILL_FADE a game hour), the calm the Heart's "breathe" lends lasts CALM_S, and nothing passes its
 # bounds (hope and feelings 0..1).
 PHRASE_FX = {"help": {"hope": 0.15}, "hold": {"fear": -0.10}, "name": {"will": 0.05}, "look": {"hope": 0.15},
@@ -364,6 +364,7 @@ PHRASE_FX = {"help": {"hope": 0.15}, "hold": {"fear": -0.10}, "name": {"will": 0
 TAP_FX = {"hope": {"hope": 0.10}, "together": {"hope": 0.10}, "wait": {"hope": 0.10}}
 HELP_WORDS = ("help", "look")           # the phrases that are a help rumour (economy_minds.md 7.6)
 TAP_STRIKE_P = 0.3                      # a tap passes on along the trunk as a strike's sign with this chance (G-11)
+HEARD_H = 4.0                           # game hours a phrase or a tap she heard still dulls the next of the same
 WILL_BOOST = 0.15
 WILL_FADE = 0.05
 CALM_S = 60.0
@@ -1123,7 +1124,7 @@ def _generic_scores(kd, c, d):
         elif dr == "faint":
             v = (d["weak"] - 0.9) if c["con"] < 0.5 else -1.0
         elif dr == "weak":
-            v = d["weak"] * 1.1 - 0.45
+            v = d["weak"] + c["tired"] * 0.8 - 0.45          # (worn out: weak, or tired to the bone)
         elif dr == "talk":
             rng = 3.0
             try:
@@ -1557,7 +1558,7 @@ def _event(H, n, kd, ah, rt, cm, c, ev, now):
 def _heard(H, n, kd, ah, rt, cm, c, ev, key, now):
     """The player's fixed words (ev "phrase") or a tap on the plate (ev "tap") reaching her on her tick (integration
     G-11; panel_text.PHRASES, TAPS): the effect by key from PHRASE_FX / TAP_FX, halved for each time she heard the same
-    key in the last game hour, softened by the haze; the kind's own event row for the word, when it has one (its forced
+    key in the last HEARD_H game hours, softened by the haze; the kind's own event row for the word, when it has one (its forced
     mode, its line - consoler.phrase, inmost.phrase, ganglion.tap -, its feelings, a memory once), else a thought.  The
     words "help is coming" and "your people are looking for you" are a help rumour to her; a tap may pass on along the
     trunk as a strike's sign (social.py).  True when she spoke."""
@@ -1567,7 +1568,7 @@ def _heard(H, n, kd, ah, rt, cm, c, ev, key, now):
     heard = cm.get("heard")
     if not isinstance(heard, list):
         heard = cm["heard"] = []
-    heard[:] = [h for h in heard if isinstance(h, list) and len(h) == 3 and now - h[0] < GAME_HOUR][-12:]
+    heard[:] = [h for h in heard if isinstance(h, list) and len(h) == 3 and now - h[0] < HEARD_H * GAME_HOUR][-12:]
     rep = sum(1 for h in heard if h[1] == ev and h[2] == key)
     heard.append([now, ev, key])
     f = 0.5 ** rep * (1.0 - c["quell"] * 0.5)

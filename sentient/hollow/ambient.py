@@ -255,7 +255,7 @@ def word(H, n, hive, dev, kd, ah, cm, c, now):
     cm["amb_tk"] = now
     if last is not None and (now - last) / scale < WORD_GAP:
         return None
-    since = max(0.0, now - look) + 1.0
+    since = min(max(0.0, now - look), 5.0 * scale) + 1.0      # (a fast clock's ticks - never a long absence's)
     seen = cm.get("amb_seen")
     if not isinstance(seen, dict):
         seen = cm["amb_seen"] = {}
@@ -347,13 +347,10 @@ def on_return(H, n, hive, dev, away, now):
     if ((row.get("body") or {}).get("stasis")):
         return False
     try:
-        ah = n.d.get("ahold") or {}
-        fl = ah.get("fl") if isinstance(ah.get("fl"), list) else None
-        key = "amb_ret:%d" % int(t)
-        if fl is not None and key in fl:
-            return False
-        if fl is not None:
-            fl.append(key)
+        from . import captive_mind as CM
+        ah = n.d.get("ahold")
+        if isinstance(ah, dict) and not CM._flag(ah, "amb_ret:%d" % int(t)):
+            return False                                   # (that one she has remembered already)
         n.mind.remember(now, "hollow", "While I was held, the great beat in the walls of their hive stopped, and started again",
                         None, [round(v) for v in n.pos], -0.4, 0.6, tags=["hollow", "heart_stop"])
         return True
