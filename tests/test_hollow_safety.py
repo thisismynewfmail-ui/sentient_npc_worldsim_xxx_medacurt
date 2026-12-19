@@ -512,9 +512,10 @@ def sec_release():
         rec = H.s.npcs.records["r2"]
         check(("loom", "r2", False, "freed") in calls and loom["prog"][0] == 0.0, "... the loom's leftovers ran (%s)" % calls)
         check(not rec.get("crown") and len(H.s.player.inv.slots) == inv0 + 1 and H.s.player.inv.slots[-1].get("k") == "thrall_crown"
-              and "crown" in ((rec.get("hollow_scar") or {}).get("kinds") or ()),
-              "... and the crown is prised off as in the world: the inert crown in the player's pack, its scar in her record (%s)"
-              % (rec.get("crown"),))
+              and "crown" not in ((rec.get("hollow_scar") or {}).get("kinds") or ()),
+              "... and the crown comes off with her release as in the world, quietly (holds 'released': no prise): the inert "
+              "crown in the player's pack, no crown's scar in her record (%s, scar kinds %s)"
+              % (rec.get("crown"), (rec.get("hollow_scar") or {}).get("kinds")))
         # out of the world: released (the device gone) from the Echo Cistern - its session cleared
         c = a_woman(H, "r3", 13)
         out_of_world(H, hive, echo, c)
