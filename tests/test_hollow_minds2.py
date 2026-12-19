@@ -1175,6 +1175,40 @@ def sec_social(seed):
     TEXTS.extend(harvest_texts(Hc))
     sec_pens(seed)
     sec_plan_window(seed)
+    sec_remote(seed)
+
+
+def sec_remote(seed):
+    """(verdict finding 8; routed item 3) A remote hive's social life is frozen (background.social_mode "off",
+    economy_minds.md 9.1: "rumours and plans frozen"): over the same game hours that move a far hive's ties, knowing,
+    rumours and plans, nothing of a remote hive's moves."""
+    got = {}
+    for where, dx in (("remote", BG.FAR_R + 4000.0), ("far", 400.0)):
+        H, hive, dev, ids = ring_world(3, seed)
+        a, b = ids[0], ids[1]
+        for x, y in ((a, b), (b, a)):
+            s = SOC.soc_of(H, x)
+            s["ties"][y] = 0.7
+            s["tt"][y] = H.now()
+            s["seed"] = 1.0
+        rid = SOC.learn(H, hive, a, "door", at=[hive["x"] + 3, hive["y"] - 14, hive["z"]], s=0.9)
+        SOC._know(SOC.soc_of(H, b), rid, 0.8, H.now())
+        SOC.learn(H, hive, a, "help", s=0.9)
+        H.s.player.pos = [hive["x"] + dx, 60.0, hive["z"]]
+        mode = BG.social_mode(H, hive)
+
+        def snap():
+            return json.dumps({"soc": [H.s.npcs.index[x].get("soc") for x in ids], "social": hive.get("social")},
+                              sort_keys=True, default=str)
+        before = snap()
+        t = H.now()
+        for i in range(4):
+            t += 2 * GH
+            SOC.bg(H, hive, 2 * GH, t)
+        got[where] = (mode, before == snap(), len(SOC.ensure(hive)["plans"]))
+    check(got["remote"][:2] == ("off", True) and got["far"][0] == "bg" and not got["far"][1] and got["far"][2] >= 1,
+          "a remote hive's social life is frozen - ties, knowing, rumours and plans as they were over eight game hours "
+          "that formed a plan far away (%s)" % got)
 
 
 def sec_plan_window(seed):
