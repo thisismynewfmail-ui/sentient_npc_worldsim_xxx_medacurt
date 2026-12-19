@@ -15,7 +15,8 @@
 //    never a needle, nothing in her head).
 //
 // Each rope lives in this module's own map (person id + kind; game.js's collar chains are never drawn twice: a person
-// with a collar is theirs), is updated in its own try/catch and is freed when its snapshot field is gone or it has been
+// with a collar is theirs), is hidden while the crowd draws her (entities.js's e._crowd: her model hidden far off), is
+// updated in its own try/catch and is freed when its snapshot field is gone or it has been
 // out of range for a few seconds; past half its range it is simulated only every third frame.
 import * as THREE from 'three';
 import { Chain } from '../chain.js';
@@ -195,7 +196,9 @@ export class Tethers {
     const m = e.model;
     const adm = this.game.admin;
     const cut = !!(adm && adm.cutAt && e.pos && e.pos[1] >= adm.cutAt() + 0.5);
-    if (d > RANGE[it.kind] || !m || !m.j || !m.B || (e.obj && e.obj.visible === false) || cut) {
+    // (her ropes hang on her model's joints: while the crowd draws her far off - e._crowd, her model hidden and posed only
+    // now and then - they are hidden with it, as out of range)
+    if (d > RANGE[it.kind] || !m || !m.j || !m.B || (e.obj && e.obj.visible === false) || cut || e._crowd) {
       it.far += dt;
       this._hide(it);
       return;
