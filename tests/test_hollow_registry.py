@@ -1078,6 +1078,22 @@ def _r11_state(H, hives):
     return json.loads(json.dumps(out, sort_keys=True, default=str))
 
 
+def _r11_unmark(state):
+    """A _r11_state without the captives' identification fields - med.band/mark and taken.band/mark in the index and the
+    records - which WP-14 changed on purpose (a pre-filled captive is banded, as the Maw bands, never marked)."""
+    out = json.loads(json.dumps(state))
+    for part in ("index", "records"):
+        for rec in (out.get(part) or {}).values():
+            if not isinstance(rec, dict):
+                continue
+            for key in ("med", "taken"):
+                d = rec.get(key)
+                if isinstance(d, dict):
+                    d.pop("band", None)
+                    d.pop("mark", None)
+    return out
+
+
 @guarded
 def r11_world(seed):
     """R-11 (economy_minds.md 4.6): the registry-driven sites against the frozen v1 code on 12 recorded fixture hives."""
@@ -1129,7 +1145,7 @@ def r11_world(seed):
     check(not bad and n_fs > 100, "R-11: manager.first_station == the frozen v1 first_station for %d records (%s)"
           % (n_fs, bad[:2] or "every one"))
     # manager._prefill (WP-30 moves its favourites to kindspec.prefill_fav)
-    bad = []
+    bad, unbanded = [], []
     for j in range(2):
         Hp = HS.stand_h()
         Hp.s.towns = [{"id": "t%d" % k, "name": "Town %d" % k, "culture": "hearth", "x": 300.0 * (k + 1), "z": 40.0 * k,
@@ -1165,11 +1181,22 @@ def r11_world(seed):
         Hq.s.npcs._register = register_q
         fx._prefill(Hq, Hq.hives[hive["id"]], random.Random(seed + j), None)
         a, b = _r11_state(Hp, [Hp.hives[hive["id"]]]), _r11_state(Hq, [Hq.hives[hive["id"]]])
+        # WP-14 bands a pre-filled captive (dev_maw.band_record: med.band and taken.band, the Maw's band - WP-08's residue,
+        # 'never a glyph') where v1 set med.mark/taken.mark: the decisions R-11 freezes - who, where, which place - are
+        # compared without those identification fields, and every pre-filled captive is checked to wear her band
+        for nid, sm in a["index"].items():
+            if (sm.get("taken") or {}).get("hive") == hive["id"]:
+                med = sm.get("med") or {}
+                if not med.get("band") or med.get("mark"):
+                    unbanded.append((hive["id"], nid, med.get("band"), med.get("mark")))
+        a, b = _r11_unmark(a), _r11_unmark(b)
         held = sum(1 for d in Hp.hives[hive["id"]]["devices"].values() for o in d["occ"] if o)
         if a != b or held < 3:
             bad.append((hive["id"], held, [k for k in a if a[k] != b[k]]))
     check(not bad, "R-11: manager._prefill == the frozen v1 _prefill on 2 seeded hives - the same women in the same places "
           "(%s)" % (bad or "identical"))
+    check(not unbanded, "R-11: every pre-filled captive wears the Maw's band (med.band), never v1's mark (%s)"
+          % (unbanded[:3] or "all banded"))
     check(time.time() - t0 < 1.5, "R-11's fixture hives run in under 1.5 s (%.2f s)" % (time.time() - t0))
 
 

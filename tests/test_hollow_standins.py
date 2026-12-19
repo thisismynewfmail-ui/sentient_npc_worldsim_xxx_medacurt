@@ -1062,8 +1062,15 @@ def server_seats():
                     rows.append([kind, a, f, slot, h, [p[0], p[1], p[2], yaw], False])
 
     class Hive:
+        # (a stand-in for Devices as make() uses it: the clock, framework v2's spec copy - WP-20 - and the tile's g, which
+        # this section does not read - it proves the body frames make() writes, dev["body"])
+        _spec_v2 = staticmethod(D.Devices._spec_v2)
+
         def _now(self):
             return 0.0
+
+        def geometry(self, hive, dev):
+            return {}
     for size in ("small", "medium", "large"):
         plan = hive_gen.build_hive(7, "harvest", size)
         w, d = plan["w"], plan["d"]
