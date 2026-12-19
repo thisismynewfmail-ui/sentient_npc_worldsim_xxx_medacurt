@@ -751,9 +751,16 @@ def _head_hours(hive, occ, h, win=None):
     (held_counts) for its h game hours - and, with the ledger's window, each place's occupant-hours (win.occ_hours: a
     woman who came within the beat counts from her ETA, one let go or moved off from then), so a 120 s beat and a game
     day in one step draw the gel and the drinking water a near beat draws (plan WP-ECONZ (a))."""
+    if win is not None:
+        got = win.__dict__.get("_hh")
+        if got is not None and got[0] is occ and got[1] == h and got[2] == len(win.flows):
+            return got[3]                               # (the settle reads it three times: the gel, the water, the sap)
     held, fed, loose = held_counts(hive, occ)
     if win is None or not win.flows:
-        return held * h, fed * h, loose * h
+        out = (held * h, fed * h, loose * h)
+        if win is not None:
+            win._hh = (occ, h, len(win.flows), out)
+        return out
     devices = hive.get("devices") or {}
     held_h = fed_h = 0.0
     for did in set(occ) | set(win._flow_index()):
@@ -766,7 +773,9 @@ def _head_hours(hive, occ, h, win=None):
         body = (sp or {}).get("body") or {}
         if sp is not None and body.get("fed", True) and not body.get("stasis"):
             fed_h += hrs
-    return held_h, fed_h, max(0.0, len(hive.get("captives") or ()) * h - held_h)
+    out = (held_h, fed_h, max(0.0, len(hive.get("captives") or ()) * h - held_h))
+    win._hh = (occ, h, len(win.flows), out)
+    return out
 
 
 # ====================================================================== stocks: reading and writing
@@ -1685,6 +1694,10 @@ class _Window:
             return self.occ_hours(dev_id, n_end)
         t0, t1 = self.t0, self.t1
         fl = self._flow_index().get(dev_id, ())
+        tl = self.btl[d]
+        if not fl and len(tl) == 1:                     # (nobody came or went, the band stood: the whole window or none)
+            b, f = tl[0][1], tl[0][2]
+            return n_end * self.dtc / GAME_HOUR if not f and not (shed_idle and b in ("shed", "release")) else 0.0
         n = n_end - sum(dx for _, dx in fl)
         ev = [(t, 0, not f and not (shed_idle and b in ("shed", "release"))) for t, b, f in self.btl[d]]
         ev += [(t, 1, dx) for t, dx in fl]
