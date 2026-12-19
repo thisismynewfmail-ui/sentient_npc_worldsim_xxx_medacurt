@@ -85,7 +85,11 @@ MIND = {
                         ("A bell rang behind me while I was held on the ring", -0.5, 0.6)),
                "lancet": ("endure", 3.0, "strand.lancet", [("disgust", 0.08, "the lancet")], None),
                "phrase": ("watch", 4.0, "strand.phrase", [("hope", 0.1, "a voice from outside")], None),
-               "tap": ("watch", 2.0, "strand.tap", [("hope", 0.1, "a tap on the plate")], None)},
+               "tap": ("watch", 2.0, "strand.tap", [("hope", 0.1, "a tap on the plate")], None),
+               # events whose forced mode is not one of the kind's own (the design's rows: the Consoler's phrase ->
+               # watch, the Thorn's fever -> sag): one with a shared SPEC row, one only a documented hold.m
+               "voice": ("listen", 6.0, "strand.voice", [("sadness", 0.2, "a voice I knew")], None),
+               "ache": ("sag", 5.0, "strand.ache", [("fear", 0.1, "the ache in my wrists")], None)},
     "will": {"falter": "falter"},
     "reads": {"falter": "the grade it measures x (1 - 0.35 falter)"},
     "readers": {"falter": "Strand.tick"},
@@ -93,7 +97,8 @@ MIND = {
     "context": ("tone", "hb"),
     "words": {"falter": "faltering on purpose", "whisper": "whispering to the woman beside her"},
     "pains": "strand", "persona": "strand", "body_text": "body_text",
-    "lines": ("enter", "endure", "falter", "whisper", "watch", "slump", "despair", "panic", "bell", "lancet", "phrase", "tap"),
+    "lines": ("enter", "endure", "falter", "whisper", "watch", "slump", "despair", "panic", "bell", "lancet", "phrase", "tap",
+              "voice", "ache"),
 }
 FALTER_K = 0.35
 FALTER_BG = 0.15
@@ -142,6 +147,14 @@ KLINES_SRC = '''LINES = {
                       ("A voice from outside. A real voice.", "A voice from outside - a real one."),
                       ("Say it again. Please say it again.", "Say it again - please, say it again."),
                       ("I heard you. I heard you.", "I heard you. Gods, I heard you.")],
+    "strand.voice": [("That voice - I know that voice.", "That voice - gods, I know that voice."),
+                     ("Someone's singing. Like at home.", "Someone's singing - like at home, damn them."),
+                     ("Is that you? Is that really you?", "Is that you? Is it really you?"),
+                     ("Don't stop. Please, keep talking.", "Don't stop - please, keep talking.")],
+    "strand.ache": [("My wrists ache. Breathe through it.", "My wrists ache - breathe through it, damn it."),
+                    ("Everything aches. Let me sag a moment.", "Everything aches. Let me sag a bloody moment."),
+                    ("The rails bite. Hold on.", "The rails bite. Hold on, curse them."),
+                    ("Just an ache. It passes.", "Just an ache. It bloody passes.")],
     "strand.tap": [("Taps. Someone's tapping.", "Taps - someone's tapping."),
                    ("Long, short, long. I know that.", "Long, short, long - I know that one."),
                    ("Someone out there is with us.", "Someone out there is with us."),
@@ -427,7 +440,29 @@ def sec_events(seed):
             if len(mems) != 1:
                 bad.append((ev, "memory once", len(mems)))
     check(not bad, "the MindSpec kind's own events force their modes, their feelings, their lines, a memory once (%s)"
-          % (bad or "bell, lancet"))
+          % (bad or "bell, lancet, voice, ache"))
+    # an event row's mode that is not one of the kind's own (verdict finding 3): forced for the event's seconds, shown by
+    # its documented hold.m (a shared SPEC row's, or the documented mode's own name), no routine line of its own, then
+    # her own modes again
+    shown, after, quiet = {}, {}, {}
+    for ev in ("voice", "ache"):
+        row = MIND["events"][ev]
+        n, dev, k = held(H, "evx-" + ev, KIND, CMT.stable("evx/" + ev))
+        tick_n(H, n, dev, k, 3)
+        tick_n(H, n, dev, k, 1, events={0: [ev]})
+        rt = n.ahold_rt
+        shown[ev] = (rt.get("cm"), rt.get("mode"))
+        rt2 = dict(rt, next_line=0.0)
+        cm2 = dict(n.hollow_cm, line_t=-1e9)
+        said0 = len(H.s.npcs.said)
+        quiet[ev] = (CM._mode_line(H, n, KIND, n.d["ahold"], rt2, cm2, {"fog": False, "F": 0.2}, H.now()) is False
+                     and len(H.s.npcs.said) == said0)
+        tick_n(H, n, dev, k, int(row[1]) + 2)
+        after[ev] = n.ahold_rt.get("cm")
+    check(shown == {"voice": ("listen", "listen"), "ache": ("sag", "sag")} and all(quiet.values())
+          and all(m in MIND["modes"] for m in after.values()),
+          "an event's mode outside the kind's own is forced and shown by its documented hold.m (%s), says no routine "
+          "line of its own (%s), and then her own modes again (%s)" % (shown, quiet, after))
     # v1 events still work through the overlay (a v1 kind never reads another kind's words)
     n, dev, k = held(H, "ev-gem", "frame", 9001)
     tick_n(H, n, dev, k, 3)

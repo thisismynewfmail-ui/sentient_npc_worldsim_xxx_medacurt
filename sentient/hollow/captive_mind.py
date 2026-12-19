@@ -335,6 +335,8 @@ V1_KIND_MODES = dict(KIND_MODES)        # the v1 kinds' modes as this module has
 KSPEC = {}                              # (kind, mode) -> a SPEC row of a MindSpec kind's own mode (its hold.m documented)
 KCLASS = {}                             # (kind, mode) -> "resisting" | "urgent" | "quiet" (the row's class)
 KEVENTS = {}                            # (kind, event) -> an EVENTS row of a MindSpec kind (its own words before EVENTS')
+EV_MODES = {}                           # kind -> the modes its events force that are not its own (the Consoler's phrase ->
+                                        # watch): shown by their documented hold.m for the event's seconds, then hers again
 # (flag, mode, kind): what a resisting mode writes into her hold for the device to read - the v1 kinds' five first
 _WILL = [("resist", "resist", "loom"), ("shield", "shield", "memory"), ("break", "break", "organ"),
          ("silence", "silence", "echo"), ("resist", "resist", "dynamo")]
@@ -427,14 +429,18 @@ def load_minds(kinds=None):
         hm = m.get("hm") or {}
         rows = m.get("spec") or {}
         evs = m.get("events") or {}
-        ev_modes = tuple(e[0] for e in evs.values() if e and e[0] and e[0] not in modes)
+        ev_modes = tuple(sorted({e[0] for e in evs.values() if e and e[0] and e[0] not in modes}))
+        EV_MODES[k] = ev_modes
         for mode in modes + ev_modes:
             base = SPEC.get(mode)
-            h = hm.get(mode) or (base[0] if base else "endure")
+            # a mode named as one of the 32 documented modes (the design's event rows: "fever (sag 10)") is shown as
+            # itself unless the row's hm says otherwise; a mode of no documented name, as endure
+            h = hm.get(mode) or (base[0] if base else (mode if mode in KS.DOC_MODES else "endure"))
             if mode in rows:
                 KSPEC[(k, mode)] = (h,) + tuple(rows[mode])
             elif base is None:
-                KSPEC[(k, mode)] = (h,) + tuple(SPEC["endure"][1:])
+                like = next((r for r in SPEC.values() if r[0] == h), SPEC["endure"])     # (the signs of its hold.m)
+                KSPEC[(k, mode)] = (h,) + tuple(like[1:])
             else:
                 KSPEC.pop((k, mode), None)
                 if hm.get(mode):
@@ -477,7 +483,7 @@ def unload_mind(k):
         WORDS.pop(key, None)
     _WILL[:] = [w for w in _WILL if w[2] != k]
     WILL_OF.pop(k, None)
-    for t in (SCORERS, BODY_TEXT, PAIN_KEY, PERSONA_KEY, WALKS, LINE_KIND):
+    for t in (SCORERS, BODY_TEXT, PAIN_KEY, PERSONA_KEY, WALKS, LINE_KIND, EV_MODES):
         t.pop(k, None)
     MINDS = tuple(x for x in MINDS if x != k)
 
@@ -1289,9 +1295,16 @@ def _set_mode(H, n, kd, ah, rt, cm, m, now, think=True):
         _think(H, n, "despair" if m == "despair" and random.random() < 0.3 else _mode_key(kd, m), now, **_fmt(H, n, cm, ah))
 
 
+def _forceable(kd, m):
+    """May an event force mode m on her in this kind?  One of the kind's own modes, talk or limp - or a mode one of a
+    MindSpec kind's own events names (EV_MODES: the Consoler's phrase -> watch, the Thorn's reaction -> panic), shown by
+    its documented hold.m (KSPEC, HM_OVER or the shared SPEC) for the event's seconds."""
+    return m in _modes(kd) or m in ("talk", "limp") or m in EV_MODES.get(kd, ())
+
+
 def _force(rt, kd, m, secs, now):
-    """An event forces a mode for a while (when the device has it)."""
-    if m in _modes(kd) or m in ("talk", "limp"):
+    """An event forces a mode for a while (when the device has it, or its own event row names it)."""
+    if _forceable(kd, m):
         rt["force"] = [m, now + secs]
         return True
     return False
@@ -1765,7 +1778,7 @@ def _pick_mode(H, n, kd, ah, rt, cm, c, now):
     rt["F0"] = c["F"]
     f = rt.get("force")
     if f:
-        if now < f[1] and f[0] in _modes(kd):
+        if now < f[1] and _forceable(kd, f[0]):
             if rt.get("cm") != f[0]:
                 _set_mode(H, n, kd, ah, rt, cm, f[0], now)
             return
@@ -1818,6 +1831,8 @@ def _mode_line(H, n, kd, ah, rt, cm, c, now):
     spec = KSPEC.get((kd, m)) or SPEC.get(m)
     if spec is None or not spec[4] or now < rt.get("next_line", 0.0):
         return False
+    if m in EV_MODES.get(kd, ()):
+        return False                                          # (an event's mode for its seconds: the event's line speaks)
     if c["fog"] and m != "muffled":
         rt["next_line"] = now + 3.0
         return False
