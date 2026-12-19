@@ -320,12 +320,13 @@ class _Tab:
     that bank a stock, make each resource, carry a care load or make power - built from the device set alone.  Valid
     while that set stands: the same devices dict, as many devices, the rows unchanged (_fresh).  Nothing that changes
     within a beat is kept here: occupancy, a device's broken flag, its shown state and the lines are read live."""
-    __slots__ = ("devices", "n", "gen", "rows", "devs", "ent", "stores", "makers", "care", "power", "kinds")
+    __slots__ = ("devices", "n", "gen", "rows", "devs", "ent", "stores", "makers", "care", "power", "kinds",
+                 "stepped")
 
     def __init__(self, hive):
         devices = hive.get("devices") if isinstance(hive.get("devices"), dict) else {}
         self.devices, self.n, self.gen, self.rows = devices, len(devices), _ROWS.gen, len(_ROWS)
-        self.devs, self.ent, self.stores, self.care, self.power = [], [], [], [], []
+        self.devs, self.ent, self.stores, self.care, self.power, self.stepped = [], [], [], [], [], []
         self.makers, self.kinds = {}, {}
         for dev in devices.values():
             sp = row(dev.get("kind"))
@@ -344,6 +345,8 @@ class _Tab:
                 self.care.append((dev, sp, d))
             if isinstance(sp["makes"].get("power"), (int, float)):
                 self.power.append((dev, sp, d))
+            if _stepped_row(sp):
+                self.stepped.append((dev, sp, d))
         self.rows = len(_ROWS)
 
     def fresh(self, hive):
@@ -1074,7 +1077,23 @@ def power_of(H, hive, dev, occ=None):
     return max(0.0, _fin(g))
 
 
-def _work_to(H, hive, dev, t, t0=None):
+def _stepped_row(sp):
+    mk = sp["makes"]
+    if isinstance(mk.get("power"), (int, float)):
+        return True
+    return isinstance(mk.get("lumen"), (int, float)) and "lumen" not in (sp["tray"] or {})
+
+
+def stepped(dev):
+    """A power maker or a maker of cells - its row makes power, or lumen it banks itself (not into a tray: a loom's
+    parts ride the belts): its turns are taken inside the ledger's window at their clock times (background.turn_steps),
+    so the window reads the generation and the cells made over the beat being settled, each turn with the ledger as it
+    stands then (plan WP-ECONZ (a)); the cursor passes over it."""
+    sp = row((dev or {}).get("kind")) if isinstance(dev, dict) else None
+    return sp is not None and _stepped_row(sp)
+
+
+def _work_to(H, hive, dev, t, t0=None, steps=None):
     """dev worked up to clock time t before something happens to it at t - background.work_to (its kind's work and its
     occupants out of the world with it), as the background works a place to a landing's ETA."""
     try:
@@ -1082,10 +1101,19 @@ def _work_to(H, hive, dev, t, t0=None):
     except Exception:
         return False
     try:
-        return BG.work_to(H, hive, dev, t, t0)
+        return BG.work_to(H, hive, dev, t, t0, steps=steps)
     except Exception:
         errors.report("the Hollow (economy): a device worked to its time", who=dev.get("id"))
         return False
+
+
+def _turn_steps(H, hive, dev, t1, t0):
+    try:
+        from . import background as BG
+        return BG.turn_steps(H, hive, dev, t1, t0)
+    except Exception:
+        errors.report("the Hollow (economy): a device's turns", who=dev.get("id"))
+        return []
 
 
 def _failing_of(mgr, nid):
@@ -1174,30 +1202,16 @@ class _Window:
         self.need, self.care, self.dark = [0.0] * 3, [0.0] * 3, [0.0] * 3
         for d in range(3):
             self._deck(d)
-        # the generation over the window: each power maker's steps (background.ready), else its value now
-        self.gen = []
-        marks = set()
-        steps = bt.get("gen") if isinstance(bt.get("gen"), dict) else {}
-        for dev, sp, d in tab.power:
-            if dev.get("broken"):
-                continue
-            st = []
-            for x in steps.get(dev["id"]) or ():
-                try:
-                    a, b, g = _fin(x[0]), _fin(x[1]), max(0.0, _fin(x[2]))
-                except (TypeError, IndexError):
-                    continue
-                if b > a:
-                    st.append((a, b, g))
-            if not st:
-                st = [(self.t0, self.t1, power_of(H, hive, dev, occ))]
-            st.sort()
-            self.gen.append((d, st))
-            for a, b, g in st:
-                for x in (a, b):
-                    if self.t0 + T_EPS < x < self.t1 - T_EPS:
-                        marks.add(x)
-        self.marks = sorted(marks)
+        # the power makers and the makers of cells: their turns at their clock times within the window (turn_steps:
+        # the turn as the cursor takes it, when it is due), each with the ledger as it stands then; between two turns
+        # a power maker makes what its last turn left it making (what a near beat's ledger reads between two slices)
+        # (only in a beat whose timeline background.ready laid out - "turns" - so a ledger settled alone, a test's or
+        # a tool's, works no device)
+        self.steppers = []                             # [dev, deck, [turn ends ahead], generation now]
+        turns = bool(bt.get("turns")) and H is not None
+        for dev, sp, d in tab.stepped:
+            times = _turn_steps(H, hive, dev, self.t1, self.t0) if turns else []
+            self.steppers.append([dev, d, times, power_of(H, hive, dev)])
         self.reserve = care_reserve(hive)
         self.rel_next = [None, None, None]
         self.dark_due = [None, None, None]
@@ -1257,21 +1271,41 @@ class _Window:
         self.reserve = care_reserve(self.hive)
 
     def _gen(self):
-        """(every power maker's generation, deck 3's) at the loop's clock: the step it falls in."""
+        """(every power maker's generation, deck 3's) at the loop's clock: what its last turn left it making."""
         g = g3 = 0.0
-        t = self.t
-        for d, st in self.gen:
-            v = st[0][2]
-            for a, b, x in st:
-                if a - T_EPS <= t < b - T_EPS:
-                    v = x
-                    break
-                if t >= b - T_EPS:
-                    v = x                                # (past its last step: as it ended)
+        for e in self.steppers:
+            v = e[3]
             g += v
-            if d == 2:
+            if e[1] == 2:
                 g3 += v
         return g, g3
+
+    def _turns(self):
+        """The power makers' and the cells' makers' turns that fall at the loop's clock: the ledger published as it
+        stands, each worked up to now (its kind's work and its occupants out of the world), then read back - what it
+        makes from now, the cells it made (a gem's cell into the battery at its time), whoever its turn let go."""
+        t = self.t
+        due = [e for e in self.steppers if e[2] and e[2][0] <= t + T_EPS]
+        if not due:
+            return
+        self._publish()
+        touched = []
+        for e in due:
+            dev = e[0]
+            e[2].pop(0)
+            before = [nid for nid in dev.get("occ") or () if nid]
+            _work_to(self.H, self.hive, dev, t, self.t0, steps=1)
+            e[3] = power_of(self.H, self.hive, dev)
+            after = set(nid for nid in dev.get("occ") or () if nid)
+            for nid in before:
+                if nid not in after:
+                    self.out[nid] = round(t, 3)
+                    self.flows.append((t, dev.get("kind"), -1))
+            for nid in after.difference(before):
+                self.flows.append((t, dev.get("kind"), 1))
+            touched.append(dev)
+        self.cells = lumen_total(self.hive)
+        self._recount(touched)
 
     # ---------------------------------------------------------------- the rates between two events
     def _rates(self):
@@ -1313,10 +1347,9 @@ class _Window:
         best, snap = self.t1, None
         if self.li < len(self.land):
             best = min(best, self.land[self.li][0])
-        for x in self.marks:
-            if x > t + T_EPS:
-                best = min(best, x)
-                break
+        for e in self.steppers:
+            if e[2]:
+                best = min(best, max(t, e[2][0]))
         for d in range(3):
             b = self.bank[d]
             if self.failed[d]:
@@ -1408,9 +1441,9 @@ class _Window:
         if not devs or H is None or getattr(H, "devices", None) is None:
             return 0
         self._publish()
-        for dev in devs:
-            _work_to(H, hive, dev, self.t, self.t0)
-        held = [(dev, nid) for dev in devs for nid in dev.get("occ") or () if nid]
+        held = [(dev, nid) for dev in devs for nid in dev.get("occ") or () if nid]   # (before the work: a device
+        for dev in devs:                                                            #  worked to t may let her go
+            _work_to(H, hive, dev, self.t, self.t0)                                 #  itself - she is out all the same)
         try:
             H.devices.power_fail(hive, devs)
         except Exception:
@@ -1568,6 +1601,7 @@ class _Window:
                     self.rel_next[d] = max(t, last + RELEASE_EVERY)
                 else:
                     self.rel_next[d] = None
+        self._turns()                                   # (the turns due now, with the bands as they stand now)
         if self.cells <= 1e-9:
             for d in range(3):
                 if self.failed[d] and self.dark[d] > 1e-12:

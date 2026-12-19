@@ -182,14 +182,18 @@ class Frozen:
 
 
 class Stub:
-    """WP-05's stub cursor: every device every beat (Devices.work) - the reference of B2."""
+    """WP-05's stub cursor: every device every beat (Devices.work) - the reference of B2 - with no beat timeline
+    around the ledger (the stub's beat had none: background.ready's landings, and the turns the ledger's window takes
+    for the power makers and the makers of cells, would work those a second time and start the device clocks the stub
+    never moves)."""
     def __enter__(self):
-        self.saved = BG.cursor
+        self.saved = BG.cursor, BG.ready
         BG.cursor = lambda H, hive, dtc, now: H.devices.work(hive, dtc, now)
+        BG.ready = lambda H, hive, dtc, now: None
         return self
 
     def __exit__(self, *a):
-        BG.cursor = self.saved
+        BG.cursor, BG.ready = self.saved
 
 
 class Meter:
@@ -390,13 +394,12 @@ def sec_b1():
         return (k[-1] - k[0]) / (len(k) - 1)
     spacing = {t: spacing_at(BG.every(t)) for t in BG.TIERS}
     design = {t: spacing_at(BG.EVERY_DESIGN[t]) for t in BG.TIERS}
-    check(BG.EVERY_DESIGN == {"near": 1.0, "far": 20.0, "remote": 120.0}
-          and BG.EVERY == dict(BG.EVERY_DESIGN, remote=BG.EVERY["far"])
+    check(BG.EVERY_DESIGN == {"near": 1.0, "far": 20.0, "remote": 120.0} and BG.EVERY == BG.EVERY_DESIGN
           and all(abs(spacing[t] - BG.CANTOR_AT[t]) < 1e-9 for t in BG.TIERS)
           and [design[t] for t in BG.TIERS] == [30.0, 40.0, 120.0],
-          "B1: a beat every %s clock s near / far / remote as run, and beat2's Cantor then decides every %s clock s; "
-          "ECONOMY 9.1's table 1 / 20 / 120 (decisions %s) - the remote tier beats at the far cadence until the "
-          "economy's per-beat rules are step-size independent (EQ, B-EQ, D6 below)"
+          "B1: a beat every %s clock s near / far / remote as run, and beat2's Cantor then decides every %s clock s - "
+          "ECONOMY 9.1's table 1 / 20 / 120 (decisions %s): the ledger settles a beat in closed form within it, so the "
+          "remote tier beats at the design's cadence (EQ, B-EQ, D6 below)"
           % (" / ".join("%g" % BG.EVERY[t] for t in BG.TIERS), " / ".join("%g" % spacing[t] for t in BG.TIERS),
              " / ".join("%g" % design[t] for t in BG.TIERS)))
     sw = []
@@ -1493,12 +1496,14 @@ def sec_d6():
     for nid, did in held:
         H.s.npcs.active.pop(nid, None)
     alive = all(H.s.npcs.index[nid].get("alive") for nid in ids)
-    loose = sum(1 for nid in ids if (H.s.npcs.index[nid].get("taken") or {}).get("stage") == "loose")
-    check(tier == "remote" and len(held) + loose == 30 and len(held) >= 14 and alive and not bad,
+    stage = [(H.s.npcs.index[nid].get("taken") or {}).get("stage") for nid in ids]
+    loose, penned = stage.count("loose"), stage.count("pen")
+    check(tier == "remote" and len(held) + loose + penned == 30 and len(held) >= 5 and alive and not bad,
           "D6: three one-day steps at the remote tier, then the %d women still held brought back into the world "
-          "(catch_up; %d were set down when their deck went dark): nobody dead, no vital past a hard mark, the frame's "
-          "women at or under its stop (%.2f blood lost), every body value in range (%s)"
-          % (len(held), loose, STOP_LOSS, bad[:3]))
+          "(catch_up; %d were set down when their deck went dark or a brown-out let them go, %d moved to a pen on a lit "
+          "deck once the care reserve was spent): nobody dead, no vital past a hard mark, the frame's women at or under "
+          "its stop (%.2f blood lost), every body value in range (%s)"
+          % (len(held), loose, penned, STOP_LOSS, bad[:3]))
     # care first at every step: nothing generating, the decks failing - the wards' women kept on the care reserve for
     # its N game hours at one 6 gh step as at 18 steps of 20 s; the frames' women set down; nobody dead
     out = []
