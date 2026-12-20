@@ -308,6 +308,8 @@ class Interact:
             return
         if name == "display_stand":
             return self.s.displays.open_menu(conn, x, y, z)        # the NPC Display Stand's settings panel (sim/display.py)
+        if name == "breeder":
+            return self.s.breeders.open_menu(conn, x, y, z)        # the Breeder's control panel (sim/breeder.py)
         if "hollow_device" in B.BLOCKS[bid]["tags"] and getattr(self.s, "hollow", None) is not None:
             return self.s.hollow.devices.open_panel(conn, (x, y, z))   # a Hollow device's panel (sentient/hollow/devices.py)
         if B.IS_STATION[bid]:

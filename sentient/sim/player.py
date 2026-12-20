@@ -157,6 +157,7 @@ class Player:
         self.display_presets = {}  # the player's own NPC Display Stand presets: {name: cfg} (sim/display.py; at most 12)
         self.hdev_presets = {}     # the player's own presets for the Hollow's device panels: {kind: {name: cfg}} (hollow/panel.py)
         self.granted_stand = False  # an older save was just given its Display Stand: the session says so on join; never saved
+        self.granted_breeder = False  # ... and the same for the Breeder (sim/breeder.py); never saved
 
     def starter_kit(self, culture, rng):
         add = self.inv.add
@@ -177,6 +178,7 @@ class Player:
         self.give_collar()
         self.give_waypoint()
         self.give_display_stand()
+        self.give_breeder()
         tags = {"practical": 0.8, "outdoorsy": 0.7, "casual": 0.4}
         self.outfit = C.make_outfit(rng, rng.choice("mf"), tags, None, culture, 2, "spring", False, quality_bias=-0.8)
 
@@ -208,6 +210,18 @@ class Player:
             return False
         if self.inv.add(I.make("b:display_stand", 1)) is None:
             self.kit = max(getattr(self, "kit", 1), 4)
+            return True
+        return False
+
+    def give_breeder(self):
+        """The Breeder (sim/breeder.py): the player's machine, one to start with - into the first free slot.  kit 5 only
+        once it is really there: with a full pack nothing is given, and it is tried again at the next load.  Returns True
+        when one was given now."""
+        if any(it and it.get("k") == "b:breeder" for it in self.inv.slots):
+            self.kit = max(getattr(self, "kit", 1), 5)
+            return False
+        if self.inv.add(I.make("b:breeder", 1)) is None:
+            self.kit = max(getattr(self, "kit", 1), 5)
             return True
         return False
 
@@ -309,6 +323,8 @@ class Player:
             p.give_waypoint()                # ... and from before waypoints: one of those too
         if getattr(p, "kit", 1) < 4 and p.give_display_stand():
             p.granted_stand = True           # ... and from before the Display Stand: one, once (the session says so on join)
+        if getattr(p, "kit", 1) < 5 and p.give_breeder():
+            p.granted_breeder = True         # ... and from before the Breeder: one, once (the session says so on join)
         return p
 
     def hud(self):

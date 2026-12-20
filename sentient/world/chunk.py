@@ -52,6 +52,10 @@ def client_tile(t, culture=None):
         # never edited, but a copy costs nothing here)
         return {"type": ty, "v": int(t.get("v") or 0), "occ": t.get("occ"), "name": t.get("name"),
                 "since": t.get("since"), "cool": t.get("cool") or 0, "cfg": dict(t.get("cfg") or {})}
+    if ty == "breeder":
+        # the Breeder machine (sim/breeder.py): its version, who is in each slot, its settings (cfg copied, same rule)
+        return {"type": ty, "v": int(t.get("v") or 0), "male": t.get("male"), "female": t.get("female"),
+                "name": t.get("name"), "by": t.get("by"), "cfg": dict(t.get("cfg") or {})}
     if ty == "hdev":
         # a Hollow device (hollow/devices.py Devices.tile): exactly the tile the devices push in hdev_state, so a browser
         # that loads the chunk draws the device as it is (its state, occupants, power and looks), not empty
