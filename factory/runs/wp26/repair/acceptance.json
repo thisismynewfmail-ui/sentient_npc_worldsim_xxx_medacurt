@@ -1,0 +1,42 @@
+[
+ {
+  "name": "tests/test_hollow_chores.py (hrun light, head 98707d5)",
+  "result": "rc=0, 71 ok, 0 FAIL, 4 s (log 124024; at ab714a4 68 ok, stable over 3 more runs). New sections: K where a hand goes (492 cases as the hub gives them, all watched; 492 with the near face given, 269 worked in front of it, at most 0.013-0.045 m over a slantwise footprint edge across runs; 177 with no device record; nearest hand or tool tip 0.448 m from her body; every guiding job watches), L out of reach (watched, edge 1.24/1.35 m, no flicker, judged afresh per device and row), I2 landmarks (40 bpm handover, ease x1.30, one owner), C2 props (0 Object3D/material/geometry over 20 s, glow step 0.150, dispose frees all), H cradle hem (0.341/0.424 m)"
+ },
+ {
+  "name": "tests/test_hollow_ufo_client.py (hrun light, head 98707d5)",
+  "result": "rc=0, 61 ok, 0 FAIL (log 123825)"
+ },
+ {
+  "name": "tests/test_hollow_people.py with the browser half (hrun browser, head 98707d5)",
+  "result": "{PEOPLE}"
+ },
+ {
+  "name": "tests/test_hollow_people.py --no-browser (hrun light, head 98707d5)",
+  "result": "rc=0, 120 ok, 0 FAIL (log 123811)"
+ },
+ {
+  "name": "chores sheets read (scratch renderer out/wp26/repair/tools/repair_sheets.mjs; WP-27's gallery not merged)",
+  "result": "{SHEETS}"
+ },
+ {
+  "name": "related suites (hrun light, head 98707d5)",
+  "result": "rc=0 each: standins 69 ok, factory_client 59, devices 57, biomech 41, client_state 15, words 19, motion_client 27, placement 53, labels 17, panel_client 122, hud --no-browser 29"
+ },
+ {
+  "name": "tests/test_culture_clothing.py (hrun heavy, head 98707d5)",
+  "result": "{CLOTHING}"
+ },
+ {
+  "name": "mutations (scratch copies, runs/wp26/repair/mutate.py)",
+  "result": "13 of 13 turn their checks red: M1 all points named (5 red, worst 0.001 m), M2 anchor clearance off (loom 0.206 m), M3 prop chosen by show (24 Object3Ds, glow step 0.750), M4 tool cache off (48 Object3Ds), M5 cradle clamp back (0.577 m), M6 handover off (120 bpm), M7 ease off (x1.00), M8 landmark yield off (2 red), M9 anchor-keyed reset off, M10 jump reset off, M11 a missing near face taken as 0.5 m (3 red), M12 the rowless lift's limit off (0.161 m over the footprint), M13 FACE_GAP 0 (2 red). A fourteenth (the anchor fallback's face set per call) is equivalent: the target object is created with it"
+ },
+ {
+  "name": "verifier's probes rerun on the repaired head",
+  "result": "P1 at 98707d5: all 135 cases watch, nearest 0.456 m (0.405 m at ab714a4; 0.001 m and 46/135 within 6 cm at 6c686ba); P2 0 grip adds (was 6-7 groups); P3 cradle 0.340/0.424 m (branch 0.578/0.676, base 0.341/0.424), 1728 other rows identical; P4 named: all builder-reached points reached but one borderline (0.403 m shortfall), the rest cold-start variance shared with the builder's code; P5 out-of-reach points watched upright; P6 cost unchanged (best of 3: chorePose 4.7-5.0 us, update with a chore 15.8 vs 17.3 us)"
+ },
+ {
+  "name": "owncheck --repo --base 380301b --head fp/wp26 --allow allow.txt; signatures; merge",
+  "result": "CLEAN (6 files, all in allow.txt); all 13 commits since 380301b carry gpgsig; attribution lines exact; no .pyc; worktree clean; git merge-tree with factory 3756b6c: clean"
+ }
+]

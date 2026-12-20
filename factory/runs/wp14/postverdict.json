@@ -1,0 +1,109 @@
+{
+ "verdict": "FAIL",
+ "findings": [
+  {
+   "kind": "boundary",
+   "problem": "Audit C1 / decisions ('adults only, everywhere a hive touches ... minors' rules in routing and activation too'; boundary 3) is closed only for the player's followers. npcs._minors_out (sentient/sim/npcs.py:5250-5277) moves only p.party members with d['party']. NPCManager.activate (npcs.py:786) has no minors' rule: WP-02's _minor_inside covers only the Hollow's own activation of its units and captives (manager.activation_order / activate, manager.py:1663, :1693). Nothing else ever moves anyone under 18 out of a hive. So a minor who is not in the party is left standing inside a hive whenever (i) a hive is founded over her (F6 'Hive here' has no town spacing; a rolled or UFO founding can land on a wanderer), (ii) the NPC manager brings her into the world at her exact last place inside a hive, or (iii) an old save holds her inside (before WP-14 minors could walk in through a broken gate; the first verdict's finding 2). The repair's docstrings name 'a hive founded round one, an old save', but handle them only for followers.",
+   "evidence": "out/wp14-rv/probe/probe_c1.py, seed 777, log runs/wp14-rv/logs/063222_7179_probe_c1.log (same S1 result in 062958_6756). S1: an F6 hive h3 (the Ribbed Mound, small, harvest) founded through H.found_hive(at=...) 190 m from Port Westgate's centre (town r 52) on top of four people. The party followers of 15 and 17.99 were put at the gate spot on the first tick and were inside on 0 of 1200 ticks. The townsgirl of 15, not in the party, was inside on 1200 of 1200 ticks; at the end she is hiding at [543.5, 103.4, 979.3] in the courtyard behind the shut seal-doors. A girl of 15 out of the world whose last place was set in the courtyard was activated by NPCManager.activate at [542.5, 103.4, 956.5], inside, and stayed inside on 100 of 100 ticks. S4: save and reload with a townsgirl of 15 in the Singing Ossuary's courtyard (as an old save would hold her). After the reload the NPC manager's own activation brings her in inside, and she is inside on 282 of 300 ticks (at the end [950.1, 55.5, 331.9]). The party follower saved beside her is out from the first tick, and the one waiting at the gate spot stays clear.",
+   "fix": "In WP-14's own npcs.py and manager.py: (1) extend the backstop to every active person under ADULT, not just the party. Use the same cheap per-hive distance test, every tick or at 1 Hz. Anyone standing in a hive itself (pad 0), or set down within MINOR_PAD, goes to its gate spot (H.minor_out). Also run it when a founding stamps its chunks (FoundJob._grow / stamp_loaded). (2) In NPCManager.activate, for someone under ADULT, a place inside a hive plus MINOR_PAD (at, the exact last place, or the background's spawn) goes through H.minor_place, which gives the gate spot. (3) Tests: an F6 hive founded on a townsgirl of 15 (out within a tick, never inside after); a girl of 15 out of the world whose last place is in the courtyard, brought into the world clear; an old save holding one inside, reloaded clear."
+  },
+  {
+   "kind": "minor",
+   "problem": "Coordinator focus 2: test_hollow_plan_msg sec_place's check 'place_blocks into a loaded chunk still waiting for its stamp' fails intermittently because of a defect in the test, not because of a Stamper inconsistency. tests/test_hollow_plan_msg.py:526 picks the written cell as next((i for i in reversed(solid) if i != i_a and fin[i] != bone), solid[-1]). When the chosen chunk has no second solid cell whose published block differs from bone, it falls back to solid[-1], which is a bone cell. After _stamp_first the world already holds bone there, so place_blocks reports now=0 (_write_block's correct 0, 'the world holds it already') and the check fails. The chunk is cand[len(cand)//2], taken over the stamp's chunks that are neither loaded nor saved at that moment. With 4 or 5 candidates that is (80, 94), three hdev_vine cells, which passes; with 9 or 11 it is (80, 95), which fails every time. How many candidates there are depends on the asynchronous chunk loading.",
+   "evidence": "13 runs on the trunk, 5 FAIL. Every failure picked (80, 95) with 9 or 11 candidates (runs/wp14-rv/logs/062025_3977, 062227_4925, 064853_12311, 065513_14516, 065609_14936); every pass picked (80, 94) with 4 or 5. The hash seed does not decide it: PYTHONHASHSEED=2 failed twice and passed once, PYTHONHASHSEED=1 passed twice and failed once. out/wp14-rv/probe/probe_place_flake.py (062320_5332) runs the suite's own world and sections. (A) Applying the published lists with Stamper.apply agrees with the published cells read last-wins in all 55 chunks of the stamp: 0 cells differ, and no chunk holds two hives' lists. (B) The only chunk where i_b falls back is (80, 95): 2 solid cells, hollow_bone 453 at [1285, 59, 1534] and hdev_cradle 476 at [1285, 58, 1534]. (C) The suite's own flow: on (80, 95), i_a is the cradle, i_b is the bone cell, fin[i_b] is 453, the world after _stamp_first is 453, and r5 is {now 0, queued 0, stamp 0}. On (80, 94), fin[i_b] is 480, the world is 480, and r5 is now 1.",
+   "fix": "Follow-up branch, test only. Pick i_b only among cells whose published block differs from the block written: skip candidate chunks that have no such cell, or write a block that differs from fin[i_b] (for example hollow_resin when fin[i_b] is bone). Choose the chunk independently of load timing, for example the first candidate in sorted order that has such a cell. The Stamper and place_blocks need no change, and WP-16's growth can rely on the stamp's last-wins order."
+  },
+  {
+   "kind": "minor",
+   "problem": "Test coverage lost at the merge. With the coordinator's 4ac9485, a follower under 18 is kept out of the hive by two guards: fast travel's own placement (_place_companions, and the out-of-world party member's sm['pos'], travel.py:1993 and :2017) and the per-tick backstop npcs._minors_out. Either guard alone does the job, so sec_minor_travel cannot tell them apart, and removing either one leaves every suite green. The repairer's mutation M1 (_minors_out off turns the suite red) was run before the hand-off existed and no longer holds. The out-of-world member's guard and the marker's deck y (audit 2 #10, the first verdict's finding 3) are in no suite: test_map_creative tests the marker on the land only, and probe_travel_patch.py is a scratch probe. _minors_out is the only protection for a follower who has a hive founded round her or is saved inside one, and it has no test.",
+   "evidence": "Scratch tree out/wp14-rv/mutE (travel.py's companion guard disabled with 'if False and ...', and the out-of-world guard replaced by alt = None): test_hollow_town_watch ALL OK (runs/wp14-rv/logs/064033_9071). out/wp14-rv/mutF (npcs._minors_out returns at once): ALL OK (runs/wp14-rv/logs/064131_9473). Both report 'at its gate spot from the first tick (0.0 m, 0.1 m)'.",
+   "fix": "Add tests that prove each guard on its own. (a) In sec_minor_travel, read the young companions' places right after s.travel.finish_now(), before any world tick, and add a party member of 15 out of the world whose sm['pos'] must come out clear. (b) A check of _minors_out without travel: a party follower of 15 put in the courtyard is at the gate spot after one tick. (c) Move probe_travel_patch's marker checks into test_fast_travel or test_map_creative: a deck y kept inside a v2 hive below the surface, the land's height elsewhere, and a journey to it ending on the land."
+  },
+  {
+   "kind": "minor",
+   "problem": "A pre-existing flake in WP-14's own acceptance suite: test_hollow_town_watch sec_minors' last check, 'the player out of the hive's reach again: nothing holds her (True) and she follows (< 8 m)'. The phase is not held steady. The final 600 ticks clear her fear once and then leave her brain free, whereas the calm phase before it holds fear down on every tick. Her brain draws from random.Random(hash(npc.id)) (ai/brain.py:59) and from the unseeded global random (74 calls in ai/actions.py).",
+   "evidence": "It failed once in 10 suite runs on the trunk, at 13.4 m (runs/wp14-rv/logs/062102_4332), the first heavy run after the container restart while the other packages' builders were starting. The same check failed once in the builder's development runs, at 20.3 m (runs/wp14/logs/045529_22744, Dec 18), so the repair did not introduce it. The trigger could not be pinned down. Six runs under PYTHONHASHSEED 1-6 were all OK (064950_12834 ... 065415_14283). 18 instrumented repetitions of the phase (out/wp14-rv/probe/probe_follow_flake.py: 063559_7907, 063725_8377, 063850_8638) always ended at 6.1-6.2 m, with Follow on every tick, no refused walk, no teleport, and fear at most 0.13. It is most likely load-dependent.",
+   "fix": "Hold the phase as the calm phase does (fear down on every tick of the final 600 ticks), and print her current action and position in the failure message. Alternatively, check that she is Following and within WAIT_R rather than within 8 m after a fixed 600 ticks."
+  }
+ ],
+ "checked_ok": [
+  "First verdict's finding 1 (boundary, fast travel): fixed at the root by 4ac9485. _place_companions sends a companion under 18 whose spot is in a hive or its pad through teleport_near (to the gate spot), and moves the out-of-world member's sm['pos'] to the gate. The backstop npcs._minors_out runs every tick before anyone acts. The first verifier's probe_travel_minor on the trunk (064227_9705): the follower of 15 arrives at the gate spot [1001.5, 57.02, 304.5], 0.0 m from it, in neither the hive nor its pad, and is never inside in 400 ticks. The repairer's probe_travel_patch (064321_10096): ALL OK.",
+  "First verdict's finding 2 (boundary, noise): fixed. Action.go and the long-trip waypoint ask ctx.minor_refused. The first verifier's probe_minor_noise --open on the trunk (064254_9895): the girl of 15 and the guard of 17 never investigate and are inside on 0 ticks. sec_minor_noise is green in every run.",
+  "First verdict's finding 3 (marker y, audit 2 #10): implemented by 4ac9485, read in full. set_marker keeps a finite y below the land inside a gen-2 hive at deck >= 1, and _wild_target ends the journey on the land. probe_travel_patch: y 29 is kept (deck 2); far off, above the land, or with no y, the land's height is used; the journey aims at the land. No suite covers it (finding 3 above).",
+  "First verdict's finding 4 (tests): the teleport_near redirect, _tell's pull-back with a stubbed _search_pos, the Follow action under the hold, and the calm follower are all checked and green on the trunk.",
+  "First verdict's finding 5 (growth's block path): fixed in the code, 8226e14 read in full. _stamp_first stamps a waiting loaded chunk before the tracked write. _write_block returns 1/0/-1, and World.set fails only for y or an unloaded chunk, so -1 means exactly 'not loaded'. _on_chunk returns early for a chunk that is gone and keeps an entry until it is written or held; writes outside the world's height are skipped. The stamp is consistent: probe (A), 55 chunks, 0 cells differ.",
+  "Coordinator focus 1 (C1), held under attack: fast travel to a visited hive with a party of 15, 16, 17.99, 17.999 and 30 plus a member of 15 out of the world (S3: none seen by the Hollow's step or the browsers in the hive or its pad, none inside in 200 ticks, the out-of-world member clear); party followers of 15 and 17.99 when a hive is founded on them (S1: out on the first tick); a party follower saved in the courtyard and reloaded (S4: out from the first tick); a follower waiting at the gate spot through a save and reload; Investigate with the gate broken; teleport_near, Follow, the party catch-up, Pursue and HollowSearch/_tell read in full. A follower of 17.999 who ages past 18 during the run is correctly no longer barred.",
+  "The repair's deviation 2 (a young walker may pass along a hive's outer wall inside MINOR_PAD) is judged acceptable on its merits. She is outside the walls and no walk of hers aims there. In the first verifier's probe she walks along the pad for about 350 ticks (fetch_food, then flee) and is never inside.",
+  "Coordinator focus 3 (growth API and plan message): grow_device, _stamp_more (the stamp published before the write), place_blocks/_stamp_first, send_bud (0.05 steps) and plan_msg (buds drop grown slots; 27 518 bytes; never sent for v1) are consistent with one another. The contracts WP-16 and WP-25 must keep: eco['growth']['queue'] entries {slot|alcove, gr}; a growable kind must be in devices.KINDS and have a block in HOLLOW_DEVICE; the len(hive['grown']) cap is the caller's.",
+  "Mechanical: the 17 commits in 76526d4..fp/wp14 are all signed and all end with both attribution lines. No .pyc. The repair commits stay inside allow.txt; the only file outside it is sim/travel.py in 4ac9485, applied by the coordinator and identical to runs/wp14/handoff_travel.patch. On the trunk, WP-14's files are byte-identical to fp/wp14. Since the merge only npcs.py has changed (main's F6 take_everything op, not WP-14's).",
+  "Tests not weakened: the town-watch checks were tightened (goal_in added). dc27a8c's band check reads the founding's seeded records directly in 3 of 5 runs, and two records written from the world after a release in the other 2; in both cases the band is checked and the glyph is checked absent.",
+  "Content boundaries: the repair and the hand-off add no string a player sees, and the word scan of their diff is clean (nothing sexual or reproductive, no 'caul', 'pod', 'sac' or 'strip'). No clothing, pose or player-verb change. No minor is ever a target (target_ok everywhere)."
+ ],
+ "tests": [
+  {
+   "name": "tests/test_hollow_plan_msg.py",
+   "result": "13 runs: 8 ALL OK, 5 FAIL. The only failing check is sec_place's 'waiting for its stamp', always on chunk (80, 95) (062025_3977, 062227_4925, 064853_12311, 065513_14516, 065609_14936); see the second minor finding. Everything else is green: plan message 27 518 bytes, grow_device x3, place_blocks loaded/queued/gone, buds, API, band."
+  },
+  {
+   "name": "tests/test_hollow_town_watch.py",
+   "result": "10 runs: 9 ALL OK (062339_5478, 062435_5715, 062527_5912, and PYTHONHASHSEED 1-6: 064950_12834 ... 065415_14283), 1 FAIL in the follower's last check (062102_4332, the pre-existing flake). The C1 checks are green in every run."
+  },
+  {
+   "name": "tests/test_hollow_route.py",
+   "result": "ok (062155_4698)"
+  },
+  {
+   "name": "tests/test_hive_v1_pin.py",
+   "result": "ok (062204_4744)"
+  },
+  {
+   "name": "tests/test_hive_gen2.py",
+   "result": "all v2 blueprint checks passed, 30 plans (064337_10189)"
+  },
+  {
+   "name": "tests/test_hollow.py",
+   "result": "ALL OK, 147 s (064435_10391)"
+  },
+  {
+   "name": "tests/test_hollow_creative.py",
+   "result": "ok (064702_11305)"
+  },
+  {
+   "name": "tests/test_fast_travel.py",
+   "result": "ok (064741_11774)"
+  },
+  {
+   "name": "tests/smoke_server.py",
+   "result": "ok (064816_12005)"
+  },
+  {
+   "name": "first verifier's probe_travel_minor.py (trunk)",
+   "result": "fixed: the follower of 15 at the gate spot on arrival, never inside (064227_9705)"
+  },
+  {
+   "name": "first verifier's probe_minor_noise.py --open (trunk)",
+   "result": "fixed: 15 and 17 never investigate, inside on 0 ticks (064254_9895)"
+  },
+  {
+   "name": "repairer's probe_travel_patch.py (trunk)",
+   "result": "ALL OK (064321_10096)"
+  },
+  {
+   "name": "rv probe_c1.py (C1 attack: S1 founding on people, S3 party travel, S4 save/reload)",
+   "result": "3 FAIL, all for minors who are not followers (boundary finding); every party-follower case OK (063222_7179, 062958_6756)"
+  },
+  {
+   "name": "rv probe_place_flake.py",
+   "result": "Stamper consistent across 55 chunks; the failure is the test's fallback on chunk (80, 95) (062320_5332)"
+  },
+  {
+   "name": "rv probe_follow_flake.py x3 (18 repetitions)",
+   "result": "18 of 18 fine, 6.1-6.2 m (063559_7907, 063725_8377, 063850_8638)"
+  },
+  {
+   "name": "rv mutations mutE / mutF (test_hollow_town_watch)",
+   "result": "both ALL OK (064033_9071, 064131_9473): neither fast-travel guard is proved on its own"
+  }
+ ],
+ "notes": "Re-verified the trunk factory 380301b (WP-14 merged at ad2652b; WP-14's files byte-identical to fp/wp14 4ac9485) on a fresh detached worktree, .claude/worktrees/rv-wp14, removed at the end. Every run went through hrun as wp14-rv, one heavy run at a time; logs are in runs/wp14-rv/logs and probes, scratch trees and notes in out/wp14-rv/. All five findings of the first verdict are fixed at the root. The verdict is FAIL for four reasons. (1) A boundary gap the repair left open: minors who are not the player's followers are never moved out of a hive (a hive founded over them, the NPC manager's activation at an exact last place, an old save); the fix fits inside WP-14's own npcs.py and manager.py. (2) Coordinator focus 2: the intermittent sec_place check is a test defect (its fallback picks a cell the stamp already makes bone), not a Stamper inconsistency, so the fix is to the test only. (3) After the travel hand-off was merged, neither fast-travel guard is proved by any test, and the hand-off's marker and out-of-world parts have none. (4) A rare, pre-existing flake in the follower's last check. Robustness notes for the growth API (no findings): grow_device changes hive['grown'] and the plan before Devices.make, so a raise there would leave the slot marked grown with no record; _stamp_more silently does nothing when no stamp is published (unreachable today); send_bud does not check the alcove id; set_marker keeps any integer deck y below the land inside a v2 hive (cosmetic). Known reds not run here: test_hollow_aliens (WP-23) and captive_mind's 30 s check (WP-24)."
+}

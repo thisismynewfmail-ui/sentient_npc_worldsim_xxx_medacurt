@@ -1,4 +1,4 @@
-# WP-15 doc delta (plan 4.6) - for the phase closer; nothing here is applied by the builder (updated by the repair round, Dec 19)
+# WP-15 doc delta (plan 4.6) - for the phase closer; nothing here is applied by the builder (updated by the repair round and the post-merge fix, Dec 19)
 
 Branch `fp/wp15`.  Two shared docs: `docs/hollow.md` (three edits) and `docs/testing.md` (one row).  WP-05's delta adds
 rows after the `logistics.py` row and a subsection "The factory's ledger (economy.py, beat2.py)"; these edits are meant
@@ -65,17 +65,24 @@ for real, and nothing is credited before it arrives:
   chests still as last written are written with their share of `VAULT_LAYOUT`: chest 0 the gems (by the mix the frames
   made) and geodes (large stones, `geode: 1`), 1 the plates, silk and the lumen cells above the care reserve, 2 the
   vials and flasks, 3 salt, resin, slates and bobbins, 4.. the hoard oldest first.  A stock with a reserve shows only
-  what lies above it and nothing while a care debt stands (lumen: the care reserve, audit D3).  No chest ever offers
-  what the hive no longer holds: when a stock a chest shows falls (or goes into a care debt), when the hoard changes or
-  when the chest the player holds open was changed, the mirror runs at once, and a chest offering more of something
-  than its share is written over - the open one too, its window sent again (otherwise the open chest is not written).
-  A chest that changed was looted or given to: what is missing is debited from the stock it showed - only above its
-  reserve, which is care's alone (a take racing a draw within a tick is counted in `eco["stats"]["looted_short"]`) -
-  or from the hoard by identity, counted in `eco["stats"]["looted"]`, tagged to the player (the attribution tags), and
-  the hive finds it - `alarm.raise_alarm(H, hive, "loot", 0.03, by=player, pos=chest)`, at most once in 30
-  real s, nothing in creative mode; what the player put in becomes the hive's (food into the gut's queue, its products
-  into their stocks, the rest into the hoard).  A vault broken open spilled what it showed: that is taken too.  Far from
-  the Vault Hall nothing is read or written (one last reading as the player leaves).
+  what lies above it and nothing while a care debt stands (lumen: the care reserve, audit D3).  No chest offers more
+  than a non-care hand may take: the mirror runs at once when what may be taken of a stock falls under what its chest
+  offers (the stock fell, a care debt on it stands, its reserve rose - more women in care; the reserves are worked out
+  every tick while the player holds one of the hive's vaults open, and at the first tick of one just opened), when the
+  hoard changes or when the chest the player holds open was changed, and a chest offering more of something than its
+  share is written over - the open one too, its window sent again to the connection that holds it (otherwise the open
+  chest is not written).  A chest that changed was looted or given to: what is missing is debited from the stock it
+  showed - at once only what a non-care hand may take, the reserves being care's alone; what a take outran (a draw
+  landing between the chest's write and the take's booking) is owed (`eco["logi"]["owed"]`, counted in
+  `eco["stats"]["looted_short"]`) and paid out of the stock's free goods as they come (`eco["stats"]["looted_paid"]`)
+  before that stock is offered again, so nothing is made from nothing - or from the hoard by identity, counted in
+  `eco["stats"]["looted"]`, tagged to the player (the attribution tags), and the hive finds it -
+  `alarm.raise_alarm(H, hive, "loot", 0.03, by=player, pos=chest)`, at most once in 30 real s, nothing in creative
+  mode; what the player put in becomes the hive's (food into the gut's queue, its products into their stocks, the rest
+  into the hoard).  A vault broken open spilled what it showed: that is taken too.  A chest record that is not one the
+  mirror writes (a junk save) is taken as what the chest holds - nothing booked - and put right.  Far from the Vault
+  Hall nothing is read or written (one last reading as the player leaves).  `Logistics.after_beat(hive)`, called right
+  after a hive's beat, pays what is owed and writes a stale chest over at once, so the beat's draws never race a take.
 * **The hoard's router** (`hoard_route`): food to `S["food"]`, tools to `S["tools"]`, medicine (bandages, splints,
   potions that heal and do not poison) to `S["medicine"]`, coins to the purse, the hive's own products (plates, silk,
   cells, stones) to their stocks; valuables - a stone taken from a person (it carries an owner or a "from") among them -
@@ -87,7 +94,8 @@ for real, and nothing is credited before it arrives:
   `collect`, `gullet_put`, `haul`, `arrive`, `pipeline`, `belt_speed`, `made_here`, `chest_rows`;
   `Logistics.beat(hive, now)` and
   `.mirror(hive)` / `.reconcile(hive)` (run by `Logistics.step` - a beat every clock second while watched, every 10 out
-  of sight; the mirror on its own 5-second pass).  The state is `hive["eco"]["logi"]` (saved with the hive).
+  of sight; the mirror on its own 5-second pass); `.after_beat(hive)` right after a hive's beat.  The state is
+  `hive["eco"]["logi"]` (saved with the hive; `owed` among it).
 ```
 
 ## 2. `docs/testing.md`
@@ -98,5 +106,5 @@ delta, after the row for `tests/test_hollow_route.py`)
 New row:
 
 ```
-| `python tests/test_hollow_logistics.py` | ~1 s | logistics v2 on stand-ins (economy_minds.md 2.8, 11 E8): a v1 hive's store, flush, drop_on_line, belts at 1.1 b/s and gullet unchanged, a gen-2 hive without its ledger on WP-02's geometry; trays up to TRAY_MAX (the spill counted, fluids by vein), the belts carrying whole units within the beat, standing under torque 0.3 (TRAY_H out of sight, a loom's 3 gh), collect; belt speed (0.4 + torque) x (0.9 + 0.1 rhythm); a gullet a deck, deck 1's home at once; goods capsules by pneuma (one in a deck's tube at a time, up to 4 crates of 6, 0.004 a crate once a Lung is built, home after the ride, the Drones' stairs out of sight only, haul and arrive, one fx a capsule, a long beat's catch-up at most 200 crates); a frame's gem's whole journey to the Vault Hall's chest at the line shaft's speed; the Vault Hall mirror (written only as last written, a taken stack debited, counted, tagged and raised once in 30 real s - none in creative mode -, gifts, the care reserve's gate, a care debt, the open chest, a broken vault, old contents migrating, stale chests refreshed at once); no chest offering what is gone (the D3 race - a take never under the care reserve -, the open chest written over with its window sent again, a fallen stock written at the next tick, a gift shown once, a take and a shut chest within a tick); store into the hoard and the hoard (identity, FIFO, 400) with its router (a person's stone is bait); the vault-read API; the pipeline; the sweep-up; the one-pass gather of a gen-2 hive's line items; junk saves |
+| `python tests/test_hollow_logistics.py` | ~1 s | logistics v2 on stand-ins (economy_minds.md 2.8, 11 E8): a v1 hive's store, flush, drop_on_line, belts at 1.1 b/s and gullet unchanged, a gen-2 hive without its ledger on WP-02's geometry; trays up to TRAY_MAX (the spill counted, fluids by vein), the belts carrying whole units within the beat, standing under torque 0.3 (TRAY_H out of sight, a loom's 3 gh), collect; belt speed (0.4 + torque) x (0.9 + 0.1 rhythm); a gullet a deck, deck 1's home at once; goods capsules by pneuma (one in a deck's tube at a time, up to 4 crates of 6, 0.004 a crate once a Lung is built, home after the ride, the Drones' stairs out of sight only, haul and arrive, one fx a capsule, a long beat's catch-up at most 200 crates); a frame's gem's whole journey to the Vault Hall's chest at the line shaft's speed; the Vault Hall mirror (written only as last written, a taken stack debited, counted, tagged and raised once in 30 real s - none in creative mode -, gifts, the care reserve's gate, a care debt, the open chest, a broken vault, old contents migrating, stale chests refreshed at once, taken stones leaving the mix); no chest offering more than a non-care hand may take (the D3 race - a take never under the care reserve -, the open chest written over with its window sent to the joined tabs or the opener alone, a fallen stock written at the next tick, a care reserve that rises with the chest held open or opened later, a gift shown once, a take and a shut chest within a tick); what a take outran owed and paid (the race in the game's tick order, the same with after_beat, a scripted client racing every pass, lumen owed paid only above the care reserve); store into the hoard and the hoard (identity, FIFO, 400) with its router (a person's stone is bait, an owner or a "from"); the vault-read API; the pipeline; the sweep-up; the one-pass gather of a gen-2 hive's line items; a watched long beat's fx; junk saves and junk vault records |
 ```

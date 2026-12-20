@@ -1,0 +1,89 @@
+{
+ "base": "fp/wp14-r2",
+ "packages": [
+  {
+   "id": "wp14r3",
+   "title": "WP-14 post-merge fix 2: the town-watch flakes and births clear of hives",
+   "base_sha": "8b5c1c3",
+   "verify": "full",
+   "extra": "THERE IS NO PLAN SECTION FOR THIS PACKAGE: the second post-merge fix of WP-14 (the coordinator's re-verification of merged repairs). fp/wp14-r2 (5 commits on factory 380301b: C1 adults-only for everyone in the world, the sec_place test fix, each guard proved alone) was checked: its C1 code is right; four things remain. Read first: runs/wp14/postcheck.md and postcheck.json, then runs/wp14/postverdict.md and runs/wp14/postfix_report.json, and the checker's probes in out/wp14-cf/probe (cf_flake_diag, cf_flakeC, cf_c1_attack). Your branch fp/wp14r3 starts at fp/wp14-r2's head 8b5c1c3 (not factory): owncheck --base 380301b (factory) with an allow.txt of WP-14's files (runs/wp14/allow.txt) - you edit only tests/test_hollow_town_watch.py and sentient/sim/npcs.py (tests/test_hollow_plan_msg.py only if a check there needs it). Do: (1) postcheck finding 1 (test only): sec_minors' last check - put her 'far behind' on a standable cell (nav.nearest_standable or npcs.teleport_near), never a raw coordinate; in the final phase clear her captivity state on every tick as the phase clears fear (young.situ = None; young.d.pop('captive', None)), or choose an 'out' spot whose flood fill reaches situation.CAP; (2) finding 2 (test only): sec_minor_founded takes its girl out of the world from any town's records (or actors(5) and npcs.release() the fifth as bfc9224 did); keep the precondition loud; (3) finding 3 (test only): the grown control in sec_minor_reload is a man (sex == 'm'); print his index record's state (state, ax, taken, pos) in the failure message; (4) finding 4 (boundary, sentient/sim/npcs.py) with decisions.md's new 'No pregnancy and no birth anywhere in the Hollow' (read it): a due pregnancy waits while its mother stands in a hive or its pad (the same per-hive circle test _minors_out uses; anyone, captive or not) and comes once she is clear; _birth never sets the child at a mother's place inside a hive or its pad (leave her where activate put her, which already redirects); tests in test_hollow_town_watch: a due mother standing in a courtyard gives no birth while she stands there, then once she walks clear the child appears clear of every hive and pad in that very tick. The rest of that decision (never taking a pregnant woman; the old-save let-go) is another package's: do not do it. Acceptance: tests/test_hollow_town_watch.py green 10 times in a row (PYTHONHASHSEED 1-5, 7, 11, 13 and unset twice; through hrun heavy, one at a time), tests/test_hollow_plan_msg.py, tests/test_hollow.py, tests/test_npc_life.py (births), tests/test_hollow_route.py, tests/test_hollow_creative.py, tests/smoke_server.py; mutation proofs for the two new guards (the birth wait, the child's place). Commit signed; append a 'Post-merge fix 2' section to runs/wp14/report.md and write runs/wp14r3/report.md. Known reds that are NOT yours (compare with the factory tip at your base before reporting a failure): test_hollow_aliens.py seed 777 sections 2 and 5 and seed 4242 section 8 with some hash seeds (WP-23; 777 section 2, the Keeper's order, tipped by the coordinator's every-kind-in-every-hive decision - runs/wp14/report.md section 1), test_hollow_captive_mind.py's 30 s mode check (WP-24); test_hollow_plan_msg.py's sec_place stamp-queue check (intermittent, under re-verification); test_display_stand.py's guard and wall checks under load (seen on the base too; its browser half crashes in this container for lack of memory on every tree); test_hollow_capsule_place.py (main's own test: fails on main itself). Other packages build in parallel on their own branches: edit only your files. Containers here restart (the disk survives): commit each working step at once (signed), keep runs/wp14r3/report.md current as you go. Heavy world suites through hrun heavy (two lanes, machine-wide) and browser runs one at a time under the browser lock (software WebGL here is slow and memory-hungry); never run more than one heavy suite at a time yourself. Emergence matters (the owner: 'ALL BEHAVIORS MUST BE EMERGENT AND ALL FINE-TUNED TO BE PERFECTLY ORGANIC AND EMERGENT AND DYNAMIC AND SYNERGISTIC ... SENTIENT MEANS SENTIENT'): causes visible and chained, nothing scripted, teleported or faked. Content boundaries (decisions.md) override everything. COORDINATOR UPDATE (pause 3, resumed after the weekly usage limit): factory now holds the economy closer fp/econz (e5e65e2), the coordinator's Dec 19 decisions (84707c1; words allow-list 1a6ce4f) and WP-15's post-merge fix (3756b6c) - judge merge checks against factory as it is now, not 380301b. decisions.md (read it again) has new binding entries: the Throatway car and trachea, growth buds, where a unit's hand goes, no pregnancy and no birth in the Hollow, and WP-21a's ownership amendment for holds.py.",
+   "prebuilt": {
+    "commits": [
+     "1ac61a2 npcs: no birth in one of the Hollow's hives or its pad; a child never set at a mother's place in one",
+     "56095b9 test_hollow_town_watch: the three flakes fixed at their cause; no one born in a hive or its pad",
+     "3e94925 test_hollow_town_watch: the follower's way out and the mother's walk clear are walks the land allows",
+     "ac9d026 test_hollow_town_watch: the follower held from the cold too; her actions printed",
+     "ff7df47 test_hollow_town_watch: no one out on an expedition acts a part",
+     "3878d96 test_hollow_town_watch: no one an expedition has, or is mustering, acts a part",
+     "de54ee0 test_hollow_town_watch: actors stand where they are put; a fright at the gate cut short"
+    ],
+    "summary": "WP-14 post-merge fix 2 on fp/wp14r3 (from 8b5c1c3; 7 signed commits, files: sentient/sim/npcs.py and tests/test_hollow_town_watch.py only; owncheck vs 380301b CLEAN). Boundary (npcs.py, 1ac61a2) per decisions 'No pregnancy and no birth anywhere in the Hollow': a due pregnancy waits while its mother stands in a hive or its pad (the per-hive circle of minor_zones, then route.minor_hive; anyone, held or free) and comes at the five-second look once she is clear (birth_waits in _update_npc); a birth already queued for a mother standing there (travel.py's arrival, a background merge) is held and her pregnancy put back (_birth_held); _birth sets the child beside her mother only where that is clear, else where activate put her. New section sec_birth_clear: no birth in the courtyard or the pad; once she walks clear the child comes beside her, clear of every hive and pad, that very tick; _birth for a mother inside leaves the child where activate put her. Tests (findings 1-3): far behind on open ground and her shut-in belief cleared each tick; the girl out of the world from any town's records; the reload's grown control a man with his record printed. The branch's own runs found four more flake causes, each found before fixing and fixed at the root: a ledge short of the player's spot (now a spot the path search reaches), the cold, an expedition's member acting a part (N2), and - found with a probe in de54ee0 - the founding section ending its actors' actions after placing them (a sitting's stop put a girl back on her bench in town; stand_at ends first, then places) and the follower's fright at the Hollow's own about the gate (cut short with the brain's cooldown). 3878d96 rested on a wrong reading of the founding failure; de54ee0 undoes its guild-wide part. Acceptance on de54ee0 all green: town_watch 10/10, plan_msg, test_hollow, npc_life, npc_states, route, creative, smoke_server, words; the base code fails exactly the new section (FAIL 4); mutations of the look wait, the queue hold and the child's place each go red only where their guard works.",
+    "acceptance": [
+     {
+      "name": "tests/test_hollow_town_watch.py x10 (PYTHONHASHSEED 1-5, 7, 11, 13, unset x2; hrun heavy, one at a time) on de54ee0",
+      "result": "PASS 10/10: 114317_24860, 114439_25411, 114557_26446, 114714_27853, 114828_28204, 114958_29240, 115123_30457, 115256_31233, 115418_31852, 115538_32506 - ALL OK, 72-92 s"
+     },
+     {
+      "name": "tests/test_hollow_plan_msg.py",
+      "result": "PASS: 120422_4486 ALL OK 18 s"
+     },
+     {
+      "name": "tests/test_hollow.py",
+      "result": "PASS: 120658_6101 ALL OK 149 s"
+     },
+     {
+      "name": "tests/test_npc_life.py",
+      "result": "PASS: 120549_5347 ALL OK 68 s"
+     },
+     {
+      "name": "tests/test_npc_states.py (base game's pregnancy and birth)",
+      "result": "PASS: 120931_7662 ALL OK 33 s ('and in time the baby comes (1 children)')"
+     },
+     {
+      "name": "tests/test_hollow_route.py",
+      "result": "PASS: 120441_4618 ALL OK 8 s"
+     },
+     {
+      "name": "tests/test_hollow_creative.py",
+      "result": "PASS: 120448_4709 all checks passed 44 s"
+     },
+     {
+      "name": "tests/smoke_server.py",
+      "result": "PASS: 120535_5177 all good 14 s"
+     },
+     {
+      "name": "tests/test_hollow_words.py (light)",
+      "result": "PASS: 120444_4662 rc 0"
+     },
+     {
+      "name": "fails before: base code 8b5c1c3 + the final test",
+      "result": "FAIL 4 as expected (120301_4066): exactly the new birth section's four checks; 91 others green"
+     },
+     {
+      "name": "mutation MW1_look (the wait at the five-second look off)",
+      "result": "RED x2 as expected (115835_450): queued in the courtyard and the pad"
+     },
+     {
+      "name": "mutation MW2_queue (the queue's hold off)",
+      "result": "RED x3 as expected (115957_3007): a birth in the courtyard, nothing left for the pad and walk-out"
+     },
+     {
+      "name": "mutation MP_place (the child's place guard off)",
+      "result": "RED x1 as expected (120136_3683): the child at her mother's place inside"
+     },
+     {
+      "name": "owncheck --base 380301b --allow runs/wp14r3/allow.txt",
+      "result": "CLEAN (4 files of WP-14's list; this fix's own diff from 8b5c1c3: npcs.py, test_hollow_town_watch.py)"
+     },
+     {
+      "name": "signatures and attribution",
+      "result": "all 7 commits carry gpgsig and end with both attribution lines"
+     }
+    ],
+    "deviations": "(1) Finding 1's out spot chosen by reachability (the first of seven open-ground spots 20-28 m out that nav.PathSearch reaches from the gate spot) instead of a spot whose flood fill reaches CAP - a ledge left her 6-7 m short however much she followed; captivity is also cleared every tick as told. (2) The follower's last phase also holds off the cold (ac9d026) and cuts a fright at the Hollow's own about the gate short with the brain's own cooldown (de54ee0) - causes the branch's runs showed; the check's substance (follow_hold releases her, she follows, never in the hive) is unchanged. (3) Every section's actors: no one an expedition has (ff7df47) and everyone set down stands where put (stand_at, de54ee0) - test-only. (4) The birth wait also at the queue (_birth_held) for births queued by travel.py/background paths. (5) Extra suites: test_npc_states and the base-tree run. (6) 3878d96 kept in history though its reading was wrong; de54ee0 undoes its guild-wide exclusion and says so.",
+    "blocked": "",
+    "notes": "Reports: runs/wp14r3/report.md (full account, runs, probe, mutations, deviations, notes), runs/wp14r3/doc_delta.md (testing.md town-watch row fragments, ~90 s; npc-mind.md F6 paragraph; nothing for docs/hollow.md by decision), and section '8. Post-merge fix 2' appended to runs/wp14/report.md. N2's cause (an expedition member brought in beside its leader) is read from evidence, not caught by a probe; every run since ff7df47 has the man back within 0.2 m. The follower's fright at the gate is the world working (a girl of 15 waiting a dozen metres from the Hollow's own) - if a waiting follower should keep her nerve or wait farther out, that is a design rule of its own. Untouched as told: never taking a pregnant woman, the old-save let-go. Base-game race not changed: a background birth merged for a mother who came into the world meanwhile can double out of hives (in a hive the hold keeps one). travel.py unchanged; its queued birth is held at the queue before a hive's gate. Worktree clean at de54ee0, no .pyc."
+   }
+  }
+ ]
+}

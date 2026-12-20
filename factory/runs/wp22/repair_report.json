@@ -1,0 +1,64 @@
+{
+ "commits": [
+  "ea832c7d628636ceee55fcfd3426bbe1bb2951a3",
+  "5e301a72728d6030eeeb3f504d753ff6f1ceeedf",
+  "08938023c12f6bd357431cd79e1883e9377e9374",
+  "2a5def5a8d671a8a2eec5ed8e8e3405ca31aeb2a",
+  "47b2c7cccc001f481e6c5b05f87ee8d5a410c43d",
+  "da99dbb70a2ebad9e738597d7df938968aa9c869"
+ ],
+ "summary": "WP-22 repaired on fp/wp22: 6 new signed commits, only the 3 allowed files changed (owncheck CLEAN, v1 Cantor unchanged: R-11 identical). The verifier's 21 probes reproduced all 15 findings on 0984b7c. 13 findings are fixed at the root, each with a check that fails on the old code and passes now. Finding 8 is mitigated: the out-of-world handover goes in turn; making both moves at once needs background.move, which is WP-17's file. Finding 13 is a hand-off to WP-23. Probing also found the root defect behind finding 8: a move already standing for a woman was issued again at every decision. A new standing-move rule fixes it. All acceptance suites are green through hrun: cantor2 (351 ok), test_hollow, holds, registry, words, economy, logistics, background. All 111 mutants are caught (106 on the first run; 47b2c7c and da99dbb closed the other 5). fp/econz has since been merged into factory. A scratch merge of da99dbb with factory 1a6ce4f merges clean and every light suite passes on it. report.md has the full disposition.",
+ "acceptance": [
+  {
+   "name": "tests/test_hollow_cantor2.py (light)",
+   "result": "rc 0, 351 ok, 0 FAIL in 2.7 s on da99dbb. A12 decision with the special allocations: 2.58 ms (no Somnarium) and 2.33 ms (Somnarium), limit 3 ms; real registry 0.87 ms. --pure: rc 0 in 2.2 s."
+  },
+  {
+   "name": "tests/test_hollow.py (heavy)",
+   "result": "rc 0, ALL OK in 131 s (105 ok)."
+  },
+  {
+   "name": "tests/test_hollow_holds.py (heavy)",
+   "result": "rc 0, ALL OK in 50 s (52 ok); the sling check is in range."
+  },
+  {
+   "name": "tests/test_hollow_registry.py",
+   "result": "rc 0. R-11 identical: 12 fixture hives (18 orders, 48 puts), 828 first_station records, _prefill. The 4.5 scan finds no kind named in cantor.py."
+  },
+  {
+   "name": "tests/test_hollow_words.py",
+   "result": "rc 0"
+  },
+  {
+   "name": "tests/test_hollow_economy.py / tests/test_hollow_logistics.py",
+   "result": "ALL OK / ALL OK"
+  },
+  {
+   "name": "tests/test_hollow_background.py",
+   "result": "ALL OK in 17.6 s. The same 5 XFAIL as before (EQ, B-EQ, B3, D6 x2), no XPASS. B6 near beat 2.56 ms mean, 5.96 ms max."
+  },
+  {
+   "name": "scratch merge fp/wp22 da99dbb + factory 1a6ce4f (fp/econz merged; git merge-tree, tree f2e44df)",
+   "result": "Merges clean: no file in common. On the merged tree: cantor2 351 ok, 0 FAIL; words rc 0; registry R-11 identical; economy, econz, logistics and background ALL OK."
+  },
+  {
+   "name": "verifier probes rerun (run_all.sh on the worktree)",
+   "result": "21 probes ok: P1, P1b, P2, P3, P4, P5, P6, P7, P10 x3, P11, P12(tag), P13(exit), P13(floor), P14, P16, P16b, P16c, P16d, P17, P18, P19. 7 BAD, each explained in the notes: P7b, P8, P9, P12(exit), P15, P20, P21."
+  },
+  {
+   "name": "mutation testing (mutate2.py, 111 mutants)",
+   "result": "First run: 106 caught, 5 survived. Final run on da99dbb: 111 caught, 0 survived, 0 refused (183 s, heavy lane)."
+  },
+  {
+   "name": "owncheck --base 380301b --head fp/wp22",
+   "result": "CLEAN (3 files: alloc.py, cantor.py, tests/test_hollow_cantor2.py)"
+  },
+  {
+   "name": "signatures / tree",
+   "result": "All 6 repair commits carry gpgsig and end with the two attribution lines. Worktree clean, no .pyc."
+  }
+ ],
+ "deviations": "(1) Finding 8: out of the world the Heart handover is made in turn, not as one chained swap. The outgoing woman's pending move is made once and counts as an arranged departure, so there is no stop. The next heart moves once the Heart is empty. Reserving a slot whose occupant has a pending move out is background.move's job (WP-17). Probes P9 and P21 stay BAD by their literal test. (2) Finding 5(d): if the outgoing heart's session ends while the next heart is still on her way to her prep seat, she leaves at her end ('done', released, no stop) and the next heart refills the empty Heart later. She is not held past her end, which would be finding 3's F3 problem. P15 flags any 'done' and stays BAD. (3) New standing-move rule (5.8): a woman with a pending move or order is not planned again. Only a strictly higher priority replaces that move, and her exits at or below its priority are skipped (a failing woman's prio-3 exit still runs). (4) Finding 6: the time scaling applies to every roll clause the decision draws (exits, entries, stops); a rule's p keeps its meaning at the 30 s step. P20 calls alloc without dt, so it stays BAD by construction. (5) P8 stays BAD only because it reads the hoard without routing the vault queue; with hoard_route added the bait is back and money goes 7 -> 10 (out/wp22/repair/x_p8.py). (6) P12(exit) removes her with no Cantor order, which is a real cut; the verifier marked it superseded by P13.",
+ "blocked": "Nothing blocked. Hand-offs (other packages' files, nothing edited): WP-21 dev_frame/devices to stamp med.draw_t as a draw kind draws (D6, P7b). WP-17 background.move to reserve a slot whose occupant has a pending move out, so the out-of-world handover becomes one chained swap (finding 8). WP-23 to call cantor._home_v2 from alien_actions.mission_home for a v2 mission, honour m['false'] in the live raid and lure (finding 13), and call cantor.mend from HollowRest (F1(6)). nopreg package (decisions.md, Dec 19): cantor._pick_victim, the out-of-world raid/lure pick (v1 code the v2 missions reuse), checks only target_ok. It must also refuse the index's preg, there or in H.abduct_record. cantor.py is WP-22's file, so this follows the merge or the coordinator's routing.",
+ "notes": "Per finding (P = verifier probe): 1 BOUNDARY F1(6): confirmed (P19: stock 100 -> 0, ichor need 0 -> 1). Fixed in ea832c7. mend/mend_rate draw only the surplus above _ichor_floor, the higher of the reserve and the lower of target and 90% of cap. The floor rises to 90% of cap when the doctrine's own ichor maker's identity floor would turn on. Nothing is drawn under an ichor debt or when the target cannot be read; when short, x1.0 and nothing drawn. Proved by w_mend_f16: at target, surplus, plenty, blighted, doctrine maker, debt, and three Blooms (target 280 vs cap 300). On 0984b7c the same check showed stock 100 -> 0 and the maker's want 0 -> 0.715. P19 ok. 2 BOUNDARY D6: confirmed (P7). Fixed in ea832c7 and 47b2c7c: the Cantor keeps its own cs['draw'][nid], set by a move into a draw kind, by each decision that sees her in one, and by her move out (at landing). It is independent of mv, dropped when she leaves the hive, and read as the later of it and med.draw_t. Proved by w_draw_clock: refused 14 gh later at rest (fit 0 vs 0.396 without the clock), taken after 24.5 gh; fails on 0984b7c. P7 ok; P7b (the device stamp) goes to WP-21. 3 BUG booked exits: confirmed (P1, P1b, P2). Fixed in 5e301a7: a booked woman's exits (nid, swap or pair) are deferred and run after step 1 if she was not moved. _plan_after lapses when the device is gone or full, her gate refuses, or after 4 tries. Proved by r_booked; P1, P1b, P2 ok. 4 BUG Heart predicate: confirmed (P6, P14). Fixed in 5e301a7: one gate, alloc.heart_fit (heart_ok + the row's entry with body/mind waived out of the world + stops on her own context + bars), used by the pool, the kept next, _heart_pick_ok and _appointments. Proved by r_heart_gate and w_heart_oow (refilled out of the world); P6, P14 ok. 5 BUG false stops: confirmed (P12 tag, P13, P15). Fixed in 5e301a7 and 2a5def5: any move of the Heart's woman that the Cantor carries out sets released; a lapsed release is cleared; the outgoing woman of a swap is booked; handover also under a tag; heart_stop kept for uncommanded cuts. Proved by w_heart_stops: (a)-(d) no stop, (e) a cut is a stop, lapsed then cut is a stop. P12(tag), P13 ok; P15 and P12(exit) explained in deviations. 6 BUG per-decision rolls: confirmed (P20). Fixed in 5e301a7 and 2a5def5: the snapshot carries dt; _TimedRng draws u' = 1-(1-u)^(30/dt); roll > and >= are normalised. Proved by r_rolls (same share per game hour at 30, 40 and 120 s) and by w_dispatch_moves checking that dt is handed over. 7 BUG prep seat: confirmed (P3). Fixed in 5e301a7: the prep appointment has its own gate []. Proved by a8_heart and w_heart_stops(d); P3 carried out. 8 MINOR out-of-world swap: confirmed (P9, P21), plus the root defect (standing moves re-issued, out/wp22/repair/x_reissue.py). Mitigated in 5e301a7 and 0893802 by the standing-move rule and the in-turn handover. Proved by w_standing and w_heart_oow. The rest goes to WP-17. 9 MINOR shift past io_moves: confirmed (P18). Fixed in 5e301a7 and 2a5def5: the rosters make moves past the bg budget wait; cs['shq'] drains within the budget; _shift_post takes the shift's places and movers off the snapshot. Proved by A7 and w_shift_wait; P18 ok. 10 MINOR lure refund: confirmed (P8). Fixed in 5e301a7: _bait_back returns the bait with its identity (gems to stock) and the coins, once. Proved by w_lure_refund. 11 MINOR junk Heart entry: confirmed (P16d, P17). Fixed in 5e301a7: _cs drops non-dict entries and cleans draw. Proved by w_junk_heart; P16d, P17 ok. 12 MINOR econz merge: confirmed. Fixed in 5e301a7 and 0893802: economy.scope(hive) is used where it exists; the dispatch test queues relative to the budget. Proved by w_scope. Since fixing, fp/econz merged into factory; the merged tree is green, and da99dbb made the 90%-of-cap check independent of the economy's cap cache. 13 MINOR in-world mission returns: confirmed by reading alien_actions (not WP-22's file); handed off to WP-23. 14 MINOR heart_ok fails open: confirmed (P4). Fixed in 5e301a7: missing or non-finite fields now refuse. Proved by r_heart_gate; P4 ok. 15 MINOR A12: confirmed (probe6: 2.90 ms). Fixed in 0893802: A12 times the special allocations plus allocate on one _Decision (2.58 / 2.33 ms), and _plan_hearts is cheaper. Content: the repair adds no player-facing text; adults only (target_ok on every pick); nothing about pregnancy or birth in either file. Reports: runs/wp22/report.md (repair section) and runs/wp22/doc_delta.md (updated)."
+}

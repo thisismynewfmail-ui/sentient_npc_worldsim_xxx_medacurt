@@ -34,6 +34,10 @@ if [ -d "$F/runs/PAUSE2" ]; then
   cp "$F/runs/PAUSE2/README.md" "$K/PAUSE2.md"
   mkdir -p "$K/pause2"; cp "$F/runs/PAUSE2/"*.json "$K/pause2/" 2>/dev/null || true
 fi
+if [ -d "$F/runs/PAUSE3" ]; then
+  cp "$F/runs/PAUSE3/README.md" "$K/PAUSE3.md"
+  mkdir -p "$K/pause3"; cp "$F/runs/PAUSE3/"*.json "$K/pause3/" 2>/dev/null || true
+fi
 if [ -d "$F/runs/launch" ]; then
   mkdir -p "$K/kit/launch"; cp "$F/runs/launch/"*.py "$F/runs/launch/"*.json "$K/kit/launch/" 2>/dev/null || true
 fi

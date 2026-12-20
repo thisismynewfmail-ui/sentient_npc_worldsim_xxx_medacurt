@@ -1,0 +1,1 @@
+      if (anc && typeof anc === 'object' && fin(anc.fwd) && fin(anc.side)) {

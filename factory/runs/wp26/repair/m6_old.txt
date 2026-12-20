@@ -1,0 +1,1 @@
+      const bpm = hs.ho ? HO_BPM : Number.isFinite(+hs.bpm)

@@ -342,3 +342,219 @@ hive, above the land or without a height -> the land's height; a journey to the 
 
 **Mechanical**: owncheck CLEAN (12 files, base 76526d4); every commit 76526d4..HEAD signed (gpgsig) with both attribution
 lines; no `.pyc`; worktree clean; `git merge-tree` with the factory tip `29d15fa` clean.
+
+## 7. Post-merge fix (Dec 19): the re-verifier's four findings (branch `fp/wp14-r2`)
+
+Branch `fp/wp14-r2` (worktree `.claude/worktrees/fp-wp14-r2`) from the trunk `factory` at 380301b (WP-14 merged at ad2652b,
+the travel hand-off 4ac9485 in it). Every run through `plan/bin/hrun wp14-r2 ...`; logs in `runs/wp14-r2/logs/`; probes,
+chains, the pristine trunk tree and the mutation trees in `out/wp14-rv/fix/` (`notes.md` has the running log). Commits
+(each signed, both attribution lines; only files of `allow.txt`): `489ee6d` (finding 1, the code), `bfc9224` (the town
+watch suite: finding 1's checks, finding 3 (a)/(b), finding 4), `7016b02` (the plan message suite: finding 2, finding 3
+(c)), `ecd2798` (the plan message suite: the last-wins check reads metas - a defect of my own first version, found by
+running the new test on the trunk's code), `8b5c1c3` (the town watch suite: the new sections wait for their actors - a
+run found three where five were wanted).
+
+### 7.1 The findings, each confirmed first
+
+1. **Boundary: minors who are not the player's followers are never moved out of a hive - CONFIRMED, FIXED.**
+   Confirmed by reading (`npcs._minors_out` looked at `p.party` only; `NPCManager.activate` had no minors' rule) and by the
+   re-verifier's own probe run again on the trunk's code (`probe_c1.py`, `070939_20947`): the townsgirl of 15 an F6 hive is
+   founded round is inside on 1200 of 1200 ticks; a girl of 15 out of the world whose last place is in the courtyard comes
+   into the world inside and stays (100 of 100); after a save and reload the townsgirl saved in a courtyard is inside on 282
+   of 300 ticks - exactly the re-verifier's numbers. Fix (`489ee6d`, WP-14's `sim/npcs.py` and `hollow/manager.py`):
+   * `npcs._minors_out` now looks at everyone under ADULT in the world, the party or not (the held - `ahold` - and the
+     displayed keep their own rules: none of them can be under 18, target_ok and the field's and the collar's age rules).
+     A cheap circle per living hive first (`HollowManager.minor_zones`: its reach + MINOR_PAD + 31 m, the same bound
+     `route.minor_hive` uses), so a town's children far from every hive cost a tuple and a comparison. `placed` is as
+     before (a move of more than 2 m since the last look, or her first look) - and a hive new since the last look counts
+     everyone young within its pad as set down (it was founded round her). The brain's action is finished *before* she is
+     moved (a sleeper's own stop puts her back by her bed - `Sleep.stop`), then `sleeping`/`sitting` are cleared and she is
+     put at the hive's gate spot (`H.minor_out` -> `route.gate_spot`).
+   * `HollowManager.step`: when a founding job grows a hive in the tick (`_found_step`/`_jobs_step`), `_minors_clear()`
+     calls `npcs._minors_out()` at once - before the rest of the Hollow's step, the stamp queue's chunks, and the browsers
+     see anyone there; `found_hive` (the job run to its end: tests, tools) does the same.
+   * `NPCManager.activate`: for someone under ADULT, a place in a hive or its pad - her exact last place, a caller's `at`,
+     her background life's spawn - goes through `H.minor_place` and becomes the hive's gate spot; `exact` is dropped, so
+     nothing she was doing there (lying, sitting) is resumed at the gate.
+   Proof: new sections of `test_hollow_town_watch.py` (`bfc9224`, `8b5c1c3`) - `sec_minor_out` (the backstop alone: a
+   follower and a townsgirl of 15 set down in the Singing Ossuary's courtyard are at its gate spot after one tick, one of 30
+   left), `sec_minor_founded` (an F6 hive grown round a wanderer of 15 where its compound rises, one of 15 in its pad
+   outside the walls, a follower of 17.99 and one of 30: the young at its gate spot at the end of the very tick it grows,
+   never seen in it or its pad by the browsers, never in it in 200 ticks; then a girl of 15 out of the world whose last
+   place is in its courtyard brought into the world at its gate spot by `NPCManager.activate` before any tick) and
+   `sec_minor_reload` (an old save with a townsgirl and a follower of 15 in a courtyard: after the reload both come into
+   the world at the gate spot and are never inside in 400 ticks; one of 30 back where he was saved). **Fails before**:
+   the trunk's code with the new tests (`out/wp14-rv/fix/before` = `git archive 380301b` + the tests) FAIL 6
+   (`072705_27588`: the townsgirl 13.1 m from the gate spot in the courtyard; all three young of the founding still in it
+   or its pad at the end of that tick and seen by the browsers, the wanderer inside after; the activation inside, 12.2 m
+   from the gate spot; the reloaded townsgirl inside); **passes after** (`072408_26905`, and the runs in 7.3). The
+   re-verifier's probe on the fixed branch: ALL OK (`073609_30964`: S1 the townsgirl never inside, the activation clear;
+   S3 the party travel clear; S4 the reload clear). **Mutations** (scratch copies of the branch, `out/wp14-rv/fix/mut/`,
+   built by `mkmut.py`; never the worktree), each red only where its guard is the one at work:
+
+   | tree | guard(s) off | `test_hollow_town_watch.py` |
+   |---|---|---|
+   | T1 | mA `NPCManager.activate`'s redirect + mD travel's companion guard (`sim/travel.py`, finding 3) | RED x2 (`072856_28765`): the girl brought into the world in the courtyard (12.2 m from the gate spot); the companions set down in the pad (10.0 / 9.2 m) - everything else green: the backstop covers both at the first tick |
+   | T2 | mC the founding tick's clearing + mE travel's out-of-world guard | RED x2 (`073013_29002`): the young still in the new hive or its pad at the end of its founding tick, seen by the browsers; the member out of the world turning up 7.5 m from the gate spot, in the pad |
+   | T3 | mB `_minors_out` the party's only again (the trunk's rule) | RED x4 (`073127_29468`): the townsgirl left in the courtyard; the wanderer and the one in the pad left at the founding (the follower moved) - the reload stays green (the activation's redirect) |
+   | T4 | mG a hive new since the last look does not count its pad as set down | RED x1 (`073239_29823`): the one of 15 in the pad outside the walls left there |
+   | T5 | mF `_minors_out` off | RED x4 (`073355_30121`) |
+
+2. **The intermittent sec_place check is a test defect, not a Stamper inconsistency - CONFIRMED (the re-verifier is right),
+   FIXED in the test.** The re-verifier's probe run again (`071040_21507`): the Stamper's apply agrees with the published
+   cells read last-wins in all 55 chunks (0 differ, no chunk with two hives' lists); the only chunk where the old choice
+   fell back is (80, 95) - two solid cells, bone 453 over a Hush Cradle 476: the cell chosen was the bone one, the stamp laid
+   bone there first (`_stamp_first`), and place_blocks rightly found it (`{now 0, queued 0, stamp 0}`, `_write_block`'s 0 =
+   "the world holds it"); (80, 94) passes. Which chunk the old test took depended on how many were still unloaded
+   (`cand[len(cand)//2]`). The Stamper's own order (`stamp.apply`: columns, blight, runs, then the cells in list order, so
+   the last one for a cell wins) is the published order - WP-16's growth can rely on it. Fix (`7016b02`, `ecd2798`): the
+   chunk is the first candidate in order; the written cell is another of the stamp's cells and the block written always
+   differs from the stamp's there (bone, or resin over bone); two checks added - the stamped chunk holds every published
+   cell read last-wins, block and meta (doors' meta excepted: the hive opens and shuts them), and a write of the block and
+   meta the stamp laid finds them there (now 0). My first version of the second check wrote meta 0 - running the new test
+   on the trunk's code caught it (`072837_28601`, chunk (76, 92) whose cell has a meta) and `ecd2798` writes the stamp's
+   meta. Proof: `probe_place_all.py --new` (`073501_30605`) makes the fixed choice in **every** candidate chunk of that
+   run, (80, 95) included: 13 of 13 written (now 1; (80, 95) gets resin 455 over the stamp's bone 453), every stamped chunk
+   holding its published cells last-wins; the old choice on (80, 95) is the probe (C) run above (now 0). The suite: ALL OK
+   in four runs of the final test on the branch (7.3) and on the trunk's code (`074355_924`, chunk (76, 92)) - the fix is
+   the test's, so the trunk passes it too. (No published list of this hive repeats a
+   cell with another block - `probe_place_all` reports none - so a first-wins Stamper would lay the same chunks; the new
+   check guards that the stamped chunk is exactly its published cells, which is what growth builds on.)
+
+3. **Each fast-travel guard and the backstop unproved on their own; the marker untested - CONFIRMED (the re-verifier's
+   mutE/mutF: both ALL OK on the trunk), FIXED.** (a) `sec_minor_travel` reads the companions' places right after
+   `s.travel.finish_now()`, before any world tick - travel's own placing (`_place_companions`) alone: the followers of 15
+   and 17 at the gate spot (0.0 m), the one of 30 beside the player - and a party member of 15 out of the world whose
+   record's place must turn up clear (it does: at the gate spot), then never inside once brought into the world. (b) The
+   backstop alone: `sec_minor_out` (above) - a follower of 15 set down in the courtyard at the gate spot after one tick, no
+   journey involved. Mutation proof in the table above: T1's mD and T2's mE turn the before-any-tick check red while the
+   first-tick check stays green (the backstop), T5 turns the backstop's checks red while the travel checks stay green.
+   (c) The marker: `test_fast_travel.py` and `test_map_creative.py` are not WP-14's files (allow.txt), so the checks went
+   into `test_hollow_plan_msg.py` (`sec_marker`, the last section): a marker sent with a deck's height inside the v2 hive
+   keeps it and the browsers are told (y 53 on deck 2, the land 79); far off, above the land, without a height, and below
+   the land in the v1 hive each get the land's height; a journey to the deck marker aims at the land (target y 79) and ends
+   on it (78.0, 30 m from the marker) - creative mode, the only mode that travels to a marker.
+
+4. **The follower's last check - a pre-existing, load-dependent flake - CONFIRMED in the logs, made robust.** The old phase
+   cleared her fear once and sampled one instant after 600 ticks (13.4 m in the re-verifier's `062102_4332`, 20.3 m in the
+   builder's `045529_22744`). Now the phase is held as the calm phase is (fear down, not asleep, on every tick; her
+   commitment to follow renewed), and the check waits until she has been within 8 m for 40 ticks on end (at most 1200),
+   printing her action and place when it fails. The trigger could not be pinned down, as the re-verifier found:
+   `probe_follow_scare.py` (`073538_30810`) put frights in on purpose (fear 0.95 at ticks 20, 220, 420) - the old phase
+   still ended at 6.2 m (so a fright is not it), the new one at 6.1 m after 210 ticks, the new window without the hold at
+   0.6 m (she fled for 296 ticks and came back); the change is to the test only, the follower's behaviour is the game's.
+   Its runs on the branch: five, 6.1 m after 208 ticks each (7.3).
+
+### 7.2 The travel hand-off (4ac9485) reviewed as part of the package
+
+`_place_companions`: a companion under 18 whose ring spot is in a hive or its pad goes through `teleport_near(n, p.pos)`,
+which itself sends her to the gate spot when the player's place is in one (else beside the player, clear); her age is
+read before `_settle_companions` ages the party by the journey (17.999 -> 18.008 is sent to the gate once, harmlessly);
+the party member out of the world has her record's place moved to the gate spot (`minor_place` reads the index's age).
+`set_marker` keeps a finite `y` below the land only inside a gen-2 hive at deck >= 1 (`clean_marker` drops non-numbers);
+`_wild_target` ends a marker journey on the land. Correct, and now each part has a test (7.1-3). One cosmetic remainder for
+travel.py's owner: any integer deck `y` below the land inside a v2 hive is kept (`y = -1000` would show deck 3) - a clamp to
+the deepest deck's floor would tidy it; nothing walks or arrives there.
+
+### 7.3 Runs on the final code (`8b5c1c3`; `hrun wp14-r2`)
+
+The code under test (`sentient/sim/npcs.py`, `sentient/hollow/manager.py`) is the same from `489ee6d` to `8b5c1c3`; later
+commits touched the two test files only. Logs in `runs/wp14-r2/logs/`.
+
+| suite | result |
+|---|---|
+| `test_hollow_plan_msg.py` (acceptance) | ALL OK x4 on the final test (`073749_31728`, `074416_1085`, `081811_15563` PYTHONHASHSEED=2, `081838_15738` PYTHONHASHSEED=1; chunks (76, 93) / (76, 92); 20-27 s) - and ALL OK on the trunk's code (`074355_924`) |
+| `test_hollow_town_watch.py` (acceptance) | ALL OK x5 (`072408_26905`, `075108_3073`, `080542_9209`, `081533_14113` PYTHONHASHSEED=1, `081655_14956` PYTHONHASHSEED=2; 72-82 s; the follower's last phase 6.1 m after 208 ticks every time); FAIL 1 once (`074545_1882`, the founding section found three actors where it wanted five - fixed by `8b5c1c3`); on the trunk's code FAIL 6, exactly the new boundary checks (`072705_27588`, `081350_13221`) |
+| `test_hollow_route.py` | ALL OK, 9 s (`074517_1516`) |
+| `test_hive_gen2.py` | all v2 blueprint checks passed, 30 plans, 65 s (`074651_2100`) |
+| `test_hollow.py` | ALL OK, 145 s (`074756_2282`) |
+| `test_hollow_creative.py` | all checks passed, 41 s (`075025_2910`) |
+| `test_hive_v1_pin.py` | 34 pinned digests match (`074526_1593`) |
+| light: words, lines, registry, economy, panel_math, site2, safety --unit, work_devices --unit | all rc 0 (`074528_1626` .. `074545_1852`) |
+| touched (the activation and the backstop for every walker; the founding tick): smoke_server, test_fast_travel, test_collar, test_explorers, test_captivity, test_npc_life, test_npc_awareness, test_hollow_holds, test_hollow_ufo, test_hollow_safety, test_hollow_work_devices, test_hollow_body_devices, test_hollow_saves, test_map_creative, test_creative, test_hive_gen, test_hollow_captive_mind | all rc 0 (`075220_3518` .. `080517_9081`; captive_mind's 30 s check passed this time) |
+| `test_town_safety.py` | rc 0 twice (`081859_15869`; and the trunk's tree `082103_16263`), its raider scene red twice on the branch (`075459_4654`: no cry, so no shelter and no guard; `082311_16869`: no cry) - not this change: the suite's world has one hive, 454 m from Domona, whose minors' circle (104 m) reaches none of the town's people (`probe_waste_hives.py`, `082803_19145`), and neither guard draws on a random number |
+| `test_hollow_aliens.py` | 4242: ALL OK (`081049_10619`). 777: FAIL 3 in section 2, the Keeper's order (`080704_9465`); the trunk's tree FAIL 2 in section 5, the screech (`082525_17731`) - the two sides of the known race (WP-02 finding A/B, WP-23's: when section 2 is slow it fails, when quick section 5 starts at dusk and fails); a second 777 run on the branch ALL OK (`083042_20260`) |
+| probes | `probe_c1.py` (the re-verifier's): trunk 3 FAIL (`070939_20947`), branch ALL OK (`073609_30964`); `probe_place_all.py --new` 13 of 13 chunks written (`073501_30605`), `--old` 6 of 6 (`073521_30711`, (80, 95) not a candidate that run - its old choice is `071040_21507`'s now 0); `probe_follow_scare.py` (`073538_30810`); `probe_minors_cost2.py` (`083003_19956`): `_minors_out` 3.7 us a call in a town, 5.0 by a hive's gate, 38.5 us with ten young people placed round a hive (each asked), none of them moved |
+| mechanical | owncheck CLEAN (4 files: npcs.py, manager.py, the two test files; base `factory` 380301b); 5 commits, each signed (`gpgsig`) and ending with both attribution lines; no `.pyc`; worktree clean; `factory` is an ancestor of the branch (it merges as a fast-forward) |
+
+### 7.4 Deviations and notes
+
+* The marker's checks are in `test_hollow_plan_msg.py`, not `test_fast_travel.py`/`test_map_creative.py` (not in WP-14's
+  `allow.txt`); a copy there is the coordinator's to route if wanted.
+* The founding test holds WP-02's `FoundJob` at its site (`job._record` replaced for the hold, F6 "Hive here" ground tried
+  ring by ring as the re-verifier's probe does) - white-box on `found.py`'s phase names, which it does not edit.
+* Where a minor is put: the hive's gate spot for everyone, as the re-verifier proposed (clear of the hive and its pad by
+  construction, a place she can walk home from; no walk of hers aims back in). A girl walking through a pad's edge on her
+  own way is still left to walk on (the accepted deviation 2 of the first repair).
+* A hive just founded counts everyone under 18 within its pad as set down (the coordinator: never "left standing in a hive
+  or its pad"); before, only the party's followers inside it were moved, at the next tick.
+* Finding 4's trigger stays unknown; the test now tolerates a transient (a fright, a failed path) instead of sampling one
+  instant.
+* Growth API (coordinator focus 3): read again, unchanged - the re-verifier's robustness notes (grow_device marks the slot
+  grown before `Devices.make`; `_stamp_more` silent without a published stamp; `send_bud` does not check the alcove id)
+  are not defects today and WP-16 builds on the present behaviour; left as they are. The new last-wins check documents the
+  stamp order growth's writes rely on.
+* Seen while reading, not changed: a captive's paused pregnancy can come due after her release while she is loose in a
+  hive (base game, beyond WP-14); a newborn would now be put at the gate spot by the backstop rather than left inside.
+* `doc_delta.md` updated for the I-C closer: item 3 (the minors' rule: everyone under 18, the founding tick, the
+  activation's redirect, fast travel's own placing), item 5 (the plan message row: the stamp's cells read last-wins, the
+  marker section) and item 8 (the town watch row: the new sections; its time ~75 s).
+
+## 8. Post-merge fix 2 (Dec 19): the town-watch flakes and births clear of hives (branch `fp/wp14r3`)
+
+The coordinator's check of the post-merge fix (`runs/wp14/postcheck.md`: FAIL, 1 boundary, 3 minor) found the C1 code of
+`fp/wp14-r2` right and four things left. Branch `fp/wp14r3` from `fp/wp14-r2`'s head `8b5c1c3` (worktree
+`.claude/worktrees/fp-wp14r3`); every run through `plan/bin/hrun wp14r3`, one heavy run at a time; logs in
+`runs/wp14r3/logs/`; the full account in `runs/wp14r3/report.md`. Commits (each signed, both attribution lines; only files
+of `allow.txt` - `sentient/sim/npcs.py` and `tests/test_hollow_town_watch.py`): `1ac61a2` (npcs.py), `56095b9`, `3e94925`,
+`ac9d026`, `ff7df47`, `3878d96`, `de54ee0` (the town watch suite). owncheck against `factory` 380301b: CLEAN.
+
+1. **Finding 4 (test only), `sec_minors`' last check.** The checker's cause (far behind at a raw coordinate in the land,
+   where a situation look made her "trapped"; the land round the player's "out" spot a hollow the enclosure look counts
+   as a small room) - fixed: far behind is a place to stand on the open ground, and her shut-in belief is cleared on every
+   tick of the final phase as her fear is. The branch's own runs then showed three more causes, each fixed at its root:
+   the player's old spot lay beyond a ledge she could not get down (now open ground the game's own path search reaches
+   from where she waits); on a winter's day she went off to warm herself (the cold held off, as her fear is); and at the
+   gate spot, a dozen metres from the Hollow's own about the gate, she took fright and ran (the town watch's sight of
+   them raises her fear within the tick, and Flee is never dropped half-way) - the fright is now cut short, with the
+   brain's own cooldown. The check still proves what it did: `follow_hold` releases her, she comes after the player on
+   Follow, she is never in the hive.
+2. **N1 (test only), `sec_minor_founded`.** The girl out of the world comes from any town's records, the farthest town
+   first (`away_one`), her age and last place set just before `NPCManager.activate`; the precondition stays loud. And a
+   failure of the same section found in this branch's runs: the section set its actors' places and then ended what they
+   were doing - the end of a sitting puts a sitter back at the seat's stand spot, so a girl of 15 was back on her bench
+   in town (137-140 m off) when the hive grew. A probe printed the jump's stack. `stand_at` ends what someone is doing
+   first (as `_minors_out` does), then sets the place, in every section that sets someone down.
+3. **N2 (test only), `sec_minor_reload`.** The grown control is a man (a woman left in a courtyard across a save is the
+   hive's to take); his index record (state, ax, taken, pos, pos_valid, sex, alive, resume, exp, loc) is printed in the
+   failure message. With a man N2 came back once more - 46 m off, his index place by the Ossuary and `pos_valid` False,
+   the way `sim/explorers.py` brings an expedition's member in beside its leader (read from that evidence; no probe caught
+   it in the act): no one an expedition has, out or mustering, acts a part now, and in every run since the man is back
+   where he was saved.
+4. **N3 and the decision "No pregnancy and no birth anywhere in the Hollow" (boundary, `sim/npcs.py`, `1ac61a2`).** A due
+   pregnancy waits while its mother stands in a hive or within `MINOR_PAD` of it - anyone, held or free - and comes at the
+   five-second look once she is clear (`birth_waits` in `_update_npc`: the pregnancy stays on her); a birth queued for a
+   mother standing there by another path (`sim/travel.py`'s arrival before a hive's gate, a background life's birth for a
+   woman come into the world since, a step into the pad in the very tick) waits the same way, her pregnancy put back on
+   her (`_birth_held` at the queue); `_birth` sets the child beside her mother only where that place is clear (else where
+   `activate` put her). The per-hive circle first (`HollowManager.minor_zones`, as `_minors_out`), then
+   `route.minor_hive`. Never taking a pregnant woman and the old save's let-go are another package's and untouched. New
+   section `sec_birth_clear`: a due mother in the Singing Ossuary's courtyard has no birth while there, nor in its pad
+   outside the walls; once she walks clear the child comes beside her, clear of every hive and pad, in that very tick;
+   `_birth` for a mother in the courtyard leaves the child where `activate` put her.
+
+**Acceptance on `de54ee0`:** `test_hollow_town_watch.py` ten in a row green (PYTHONHASHSEED 1-5, 7, 11, 13, unset twice;
+72-92 s; the follower with the player after 145-190 ticks, every founding young at the gate spot, 0.0 m);
+`test_hollow_plan_msg.py`, `test_hollow.py`, `test_npc_life.py`, `test_npc_states.py` (the base game's pregnancy and
+birth), `test_hollow_route.py`, `test_hollow_creative.py`, `smoke_server.py` and the words suite all green. **Fails
+before:** the base code with the final test FAIL 4, exactly the new section (`120301_4066`). **Mutations** (scratch
+trees, never the worktree): the wait at the look off - RED x2 (queued in the courtyard and the pad; the queue's hold
+still stops the birth); the wait at the queue off - RED x3 (a birth in the courtyard); the child's place off - RED x1
+(the child at her mother's place inside); everything else green in each.
+
+* Seen while reading, not changed (beyond this package): a birth from a town's background life merged for a mother who came
+  into the world meanwhile, while her body still carries the pregnancy, can be born twice (once from the event, once at
+  her own look); in a hive or its pad the hold now keeps only her own pregnancy.
+* `runs/wp14r3/doc_delta.md` for the I-C closer (on top of WP-14's own): the town watch row of `docs/testing.md` (three
+  fragments, its time ~90 s) and `docs/npc-mind.md`'s F6 paragraph (the birth never in a hive or within 8 blocks of it);
+  nothing for `docs/hollow.md` (decisions: no Hollow text refers to pregnancy or birth).

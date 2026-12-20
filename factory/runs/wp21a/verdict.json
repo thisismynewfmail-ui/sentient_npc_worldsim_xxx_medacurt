@@ -1,0 +1,141 @@
+{
+ "verdict": "FAIL",
+ "findings": [
+  {
+   "kind": "bug",
+   "problem": "test_hollow_background.py (WP-17's suite, in plan 4.3's light wave gate; not run by the builder) regresses from green on the base to 9-10 deterministic failures on fp/wp21a. Root cause: the session clock's out-of-world 'done' (devices._session_bg -> Devices.session_out_bg -> _ask_done -> cantor.ask(..., 'done')) reaches the v1 Cantor's floor ask, which treats 'done' as 'to recovery' and moves a woman out of the world at once (cantor._order -> put_record(nid, to, None)), picking the destination with random.shuffle (_free_dev) and the slot with Devices.free_slot, which ignores background reservations (dev['res']) and WP-17's I/O budget and bypasses the frozen Cantor. Also B2: the v2 loom's 8 gh shift now stops its strain (test expectation to restate).",
+   "evidence": "Branch logs runs/wp21a-v/logs/095420_31494 and 095746_914: 10 FAIL (B2 loom closed form 0.3009 vs 0.5000, EQ along the day x2, EQ end of day, EQ same women 32.2%, sec_eq TypeError, B4, sec_b4 TypeError, RL junk, B6 timing). Base 380301b: 095505_31888 rc 0 / 0 FAIL, rerun 095807_989 only B6 timing. Scratch merge fp/wp21a+fp/wp22: 101330_8472 still 7 functional FAILs (B2, sec_b2 'cannot pickle module', EQ end/same women, sec_eq, sec_b4 IndexError, D6); fp/wp22 alone 101402_9068: timing only. Probe runs/wp21a/verify/p01b_bg_b4.py(.out): at +61 s 'put_record w20 h1:cradle:800' although its only slot was reserved for w27 (res ['w27'] -> None); w27's move dropped at its ETA, she stays in h1:berth:1.",
+   "fix": "Keep the session clock's 'done' from making instant v1-Cantor moves in the background: ask only where the Cantor treats 'done' as a request for its next decision (WP-22's ask_v2) or route an out-of-world move through background.move (reserved slot, I/O budget); make Devices.free_slot honour background.reserved (dev['res']). Re-run test_hollow_background.py on the branch and merged with fp/wp22 until only load-timing checks can fail; hand B2's intended expectation change (8 gh shift) to WP-17's owner/the coordinator as an exact patch, as done for test_hollow.py."
+  },
+  {
+   "kind": "boundary",
+   "problem": "Freeing a crowned worker (loom, dynamo) through her device's panel leaves her body worse: Devices._release calls holds.crown_off(why='prised', by=player) after _let_go, outside the RX guard; the prise adds head pain 0.55, sedation 0.4 for 60 s and hollow_scar ~0.5. Audit D4's extended I-RX ('no body field is worse after a release than before it') is not met, and no test can see it: hold_marks covers only blood/water/food/air/temperature/toxin/wounds; the fuzz's body_worse (I-RX, S3 - which frees three crowned walkers and passes), sec_rx and --world's release check compare blood and floor vitals only.",
+   "evidence": "Probe runs/wp21a/verify/p02_crown_free.py(.out): loom and dynamo, survival and creative, free through Devices.on_message: head_pain 0.0 -> 0.55, effects [['sedation', 0.4, 60.0]] added, scar None -> 0.495; code ok, she is out, crown in the player's pack.",
+   "fix": "On a device's release take the crown off without the prise's convulsion (a quiet reason in holds.crown_off that still gives the inert crown and lets her belief go - WP-23's file: coordinator routing/amendment), or hold her whole body (part pain, effects, consciousness) to its pre-release mark after the crown step; extend hold_marks/body_worse, sec_rx, fuzz S3 and --world's release check to part pain, sedation/effects and consciousness."
+  },
+  {
+   "kind": "boundary",
+   "problem": "Creative mode (F-6, I-ALARM): freeing a crowned worker through her panel raises the hive's alarm 0.35 and its freed count (holds._alarm writes hive['alarm'] past alarm.raise_alarm). The creative suite's I-ALARM pass deliberately picks a device whose free prises no crown and prints PEND for the crowned case instead of failing; its survival control accepts alarm >= 0.35 while observing 0.70 (one woman, two alarms, two 'freed' minds calls). The doc delta claims nothing is raised in creative mode.",
+   "evidence": "p02_crown_free.out creative rows: alarm 0.35, freed_count_delta 1. test_hollow_creative log runs/wp21a-v/logs/100711_5491 line 43 (survival free alarm 0.7, told ['freed','freed']) and line 45 'PEND I-ALARM creative, a crowned worker freed ... alarm 0.35, its freed count +2'.",
+   "fix": "Route holds._alarm through alarm.raise_alarm and skip it (and its freed count) when the crown comes off with a device's release (WP-23 or a coordinator amendment, as the builder proposed); until fixed the creative check must FAIL, not PEND; the survival control must require exactly 0.35 for one woman."
+  },
+  {
+   "kind": "bug",
+   "problem": "The F3 bound holds nothing for crowned workers: at end_t + 0.5 gh _bound_out releases her ('bound') with the crown still on (_release prises it only for freed/rescued); the crown's _assign immediately walks her back to the same device and the crowned walk's Devices.put starts a fresh session - 8 gh shifts separated by a 25-clock-second pause instead of 'the restraints open and she is set down at the stand'.",
+   "evidence": "Probe runs/wp21a/verify/p05_crown_bound.py(.out): loom and dynamo (v2, 8 gh = 400 s): bound at 426/425 s, crown_on_after_bound true, crown task {'k': 'device', 'dev': 'h1:loom:901'} (the same device), put again None (ok), new_end_s 400.",
+   "fix": "At the bound take the crown off quietly (a QUIET reason) or set its task to stand idle (holds.crown_task(H, n, {'k': 'idle', ...}, hold=...)) until the hive moves her (her order kept); add a sec_clock case for a crowned kind."
+  },
+  {
+   "kind": "bug",
+   "problem": "The controls fuzz fails on other seeds: with FUZZ_SEED=12345, tk_lab's walks report 'I-TRAP: trap stop bleed offered with someone on it'. The walk's 'fill' lever puts a woman in through hollowstand.hold_in without the push a real Devices.put makes (touch(dev, now=True) -> panel.on_push), so the browser's offers are stale ones made while the device was empty (the engine re-checks the trap at receipt). The seed rotates by date (plan 5.6), so the default run will go red on some days.",
+   "evidence": "runs/wp21a-v/logs/100529_4758 (FUZZ_SEED=12345: 1 FAILED) and 100631_5266 (tk_lab alone, reproduced); probe runs/wp21a/verify/p08_trap_seed.py: the same 60 walks fail 2x as the fuzz runs them, 0x with a touch(now) after each fill.",
+   "fix": "Fill through Devices.put/put_record (or touch the device after the fill), or judge I-TRAP on offers computed afresh; run the fuzz over a spread of FUZZ_SEEDs before handing back."
+  },
+  {
+   "kind": "bug",
+   "problem": "tests/test_hollow.py, a WP-21 acceptance suite, is red on the branch: KeyError 'occ' at line 1079 (the v1 panel read) aborts the suite there, so everything after it does not run. The file is WP-08's, outside the builder's list (a plan defect, correctly reported by the builder).",
+   "evidence": "runs/wp21a-v/logs/101603_10823: 'KeyError: occ' at tests/test_hollow.py:1079, 1 FAILED in 43 s. With runs/wp21a/test_hollow_panel_check.patch applied to a scratch export of the branch: 102840_14878 rc 0, ALL OK in 159 s.",
+   "fix": "Coordinator: amend the ownership or apply the builder's 2-line patch at merge, before WP-21a lands on factory."
+  },
+  {
+   "kind": "minor",
+   "problem": "F4's second half ('an eased goal session counts as complete for scheduling') has no framework hook although the coordinator assigned F4 to WP-21a; the builder deferred it to WP-21b. Meanwhile F-1 cuts the v1 Memory Loom and Echo Cistern at their 1 gh row caps (READ_H is 1 gh only unshielded at full power) and nothing marks the eased reading done, so the v1 exit rule ('read') and the doctrine's wants still see a reading to do - the repeat session audit F4 warns of.",
+   "evidence": "Probe runs/wp21a/verify/p09_memory_goal.py(.out): bound at 75 s (cap 50 s + 25 s), taken.read None, index read None. kindspec.exit_rules('memory', 1) = only when idx.read/taken.read.",
+   "fix": "Add a framework hook at the session's end (e.g. Kind.session_done, default none; memory/echo mark their goal) or keep goal kinds off the row cap until their session_s/exit_t land; state it in report.md's WP-21b list if deferred by coordinator decision."
+  },
+  {
+   "kind": "minor",
+   "problem": "devices.register wraps only a bg defined in the registered class's own __dict__; a kind whose bg is inherited from an unregistered base escapes the out-of-world session clock. sec_register's 'every registered kind's own bg is held' passes vacuously for such kinds.",
+   "evidence": "Probe runs/wp21a/verify/p07_bg_inherit.py(.out): inherited bg ran 400 s against a 100 s end (bg_wrapped false); the own-bg twin stopped at 100 s.",
+   "fix": "Wrap the resolved bg (getattr(cls, 'bg') unless it is Kind.bg or already wrapped) and test an inherited one."
+  },
+  {
+   "kind": "minor",
+   "problem": "The RX guard's on_free half is untested: removing the hold_marks guard after the hooks in Devices._leftovers leaves sec_rx green, because the rogue kind only harms in give_back, which Devices.give_back guards by itself.",
+   "evidence": "Mutation runner runs/wp21a/verify/mutate.py: M6 -> rc 0, 0 FAIL (M1-M5, M7, M8 each turn their section red).",
+   "fix": "Add a rogue on_free that worsens her body to sec_rx."
+  },
+  {
+   "kind": "minor",
+   "problem": "doc_delta.md overstates: 'with the player in creative mode nothing is raised, heard, told ... or recorded' and 'no body field worse after a release than before it' are untrue for crowned workers today.",
+   "evidence": "runs/wp21a/doc_delta.md section 4 vs findings 2 and 3.",
+   "fix": "Fix the code (findings 2, 3) or qualify the text."
+  }
+ ],
+ "checked_ok": [
+  "8 commits, all signed (gpgsig), all ending with the two attribution lines; base 380301b is the factory tip (fast-forward)",
+  "owncheck CLEAN (14 files) against runs/wp21a/allow.txt; dev_frame/dev_dynamo touched only for the alarm door; no .pyc",
+  "no boundary word in any added string or the doc delta",
+  "junk-message probe p06_junk.py: 25,740 junk messages a kind x 6 kinds through Devices.on_message - no exception, no kind effect reached, no error, no record changed",
+  "panel --world: 133 devices of a large v2 hive opened through the real door, 30 real s each (34 groups, 2,204 live updates, specs 3,367-4,911 B), 10 releases end to end",
+  "session clock: end_t at put/put_record mirrored, lower_end only lowers, ease + one 'done' ask at the end, bound at end + 0.5 gh in and out of the world, cradle/berth/rest/frame exempt, lazy end for older saves (test_hollow_saves)",
+  "mutations: removing give_back in _leftovers, the in-world bound, the alarm door in on_freed, the bg clip, free_person's refusal, end_t at put or lower_end's only-lower each turns test_hollow_panel red",
+  "player hdev_presets: player.json round trip cleaned (8 a kind, built-ins and unknown kinds dropped)",
+  "manager PANEL_MESSAGES routing, free_person refusal only for the player, hooks.menu free_panel, debug() REFUSED/MONOTONE",
+  "dynamo jam not a trap with the release open on a jammed drum (fuzz S3), F-4 validator, F-8 on the stand-in up-dials, I-CARE own effect incl. FAILED decks; hive-answer PENDINGs are F1(2)/(3), WP-22's",
+  "capsule_place 'pinned exactly' and aliens seed 777 section 2 fail identically on the base; plan_msg sec_place is the known intermittent red"
+ ],
+ "tests": [
+  {
+   "name": "test_hollow_panel.py --unit",
+   "result": "rc 0 (3 s)"
+  },
+  {
+   "name": "test_hollow_panel.py --world",
+   "result": "rc 0, 262.6 s"
+  },
+  {
+   "name": "test_hollow_controls_fuzz.py (today's seed)",
+   "result": "rc 0, ALL OK 45 s, 2 PEND (WP-22)"
+  },
+  {
+   "name": "test_hollow_controls_fuzz.py FUZZ_SEED=12345",
+   "result": "rc 1: I-TRAP tk_lab 'bleed' (stale offer after the walk's fill)"
+  },
+  {
+   "name": "test_hollow_controls_fuzz.py --full FUZZ_N=6",
+   "result": "rc 0, 7.6 s, 4 PEND (WP-22)"
+  },
+  {
+   "name": "test_hollow_safety.py / --unit",
+   "result": "rc 0 (55 s, 20,096 junk verbs) / rc 0"
+  },
+  {
+   "name": "test_hollow_creative.py",
+   "result": "rc 0 with PEND (crowned free in creative raises 0.35)"
+  },
+  {
+   "name": "test_hollow_body_devices.py / test_hollow_work_devices.py",
+   "result": "rc 0 / rc 0"
+  },
+  {
+   "name": "test_hollow.py",
+   "result": "rc 1 (KeyError 'occ' line 1079); patched scratch copy rc 0, 159 s"
+  },
+  {
+   "name": "test_hollow_background.py",
+   "result": "branch rc 1, 10 FAIL (x2); base rc 0 / 1 timing FAIL; +fp/wp22 rc 1, 10 FAIL; fp/wp22 alone timing only"
+  },
+  {
+   "name": "test_hollow_capsule_place.py",
+   "result": "1 FAIL 'pinned exactly' on branch and base"
+  },
+  {
+   "name": "test_hollow_aliens.py",
+   "result": "3 FAIL seed 777 section 2 on branch and base (known red)"
+  },
+  {
+   "name": "test_hollow_plan_msg.py",
+   "result": "1 FAIL sec_place stamp-queue (known intermittent red)"
+  },
+  {
+   "name": "test_hollow_framework2/saves/holds/captive_mind/town_watch",
+   "result": "rc 0 each"
+  },
+  {
+   "name": "light/Node: registry, words, devices, panel_client, panel_math, hive_v1_pin, economy, cantor2, logistics, lines, people --no-browser, ufo_client, factory_client, standins, biomech",
+   "result": "rc 0 each"
+  }
+ ],
+ "notes": "Verified fp/wp21a at 57a0ec7 on a fresh detached worktree (.claude/worktrees/v-wp21a) against base 380301b (.claude/worktrees/v-wp21a-base); all runs through hrun as wp21a-v (logs in runs/wp21a-v/logs/), probes and outputs in runs/wp21a/verify/, full write-up in runs/wp21a/verdict.md. Must-fix for the builder: findings 1, 4, 5 (and 7-10 as minors). Findings 2 and 3 need holds.py (WP-23's lock) or a coordinator amendment for the fix itself, but WP-21a's tests must stop passing them (extend I-RX comparisons; creative check must fail, not PEND). Finding 6 is the coordinator's (apply the builder's test_hollow.py patch; verified green). The I-CARE hive-answer PENDINGs (berth/loom/cradle free, frame halt) are WP-22's F1(2)/(3) and are routed; WP-21b's list in report.md should add the crowned release path (findings 2-4) and the goal-session completion (finding 7)."
+}

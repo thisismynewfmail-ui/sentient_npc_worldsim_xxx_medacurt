@@ -126,10 +126,12 @@ const out = await pipeline(PKGS,
   (b, p) => p.preverdict ? { b, v: p.preverdict, reused: 'verdict from an earlier run (the repair was stopped part-way)' }
     : (p.verify === 'none') ? { b, v: null, skipped: 'verification skipped by the coordinator' }
     : verify(p, b).then((v) => ({ b, v }), (e) => ({ b, v: null, verr: String(e) })),
-  (bv, p) => (bv.v && bv.v.verdict === 'FAIL' && (bv.v.findings || []).length)
+  (bv, p) => p.prerepair ? { ...bv, r: p.prerepair, reusedRepair: 'repair report from an earlier run' }
+    : (bv.v && bv.v.verdict === 'FAIL' && (bv.v.findings || []).length)
     ? repair(p, bv.b, bv.v).then((r) => ({ ...bv, r }), (e) => ({ ...bv, r: null, rerr: String(e) }))
     : bv,
-  (bvr, p) => (bvr.r && p.reverify !== 'none')
+  (bvr, p) => p.prereverdict ? { ...bvr, rv: p.prereverdict, reusedReverdict: 'second verdict from an earlier run' }
+    : (bvr.r && p.reverify !== 'none')
     ? reverify(p, bvr.b, bvr.v, bvr.r).then((rv) => ({ ...bvr, rv }), (e) => ({ ...bvr, rv: null, rverr: String(e) }))
     : bvr,
   (x, p) => (x.rv && x.rv.verdict === 'FAIL' && (x.rv.findings || []).length)

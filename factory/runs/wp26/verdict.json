@@ -1,0 +1,115 @@
+{
+ "verdict": "FAIL",
+ "findings": [
+  {
+   "kind": "boundary",
+   "problem": "With no service row for the job, a unit's hand or long tool's tip is sent to the device's middle, which on a holding kind is the held woman's chest or abdomen. No registered kind carries a service table (the suite's section E: 0 kinds, 0 rows), no package gives the 14 v1 kinds one, and integration N-10/G-2 send tend for put/take/inspect at every device and for the v1 chores restart/crack/collect. chorePose (web/js/hollow/chores.js) reaches whatever point it is given; index.js:234 serviceTarget's fallback is dev.mid = KIND.at (frame [0,1.3,0] over her standing seat, cocoon [0,1.0,0], echo [0,1.0,0] over the seated echo, nexus [0,0.8,0]); person.js:777-790 _tendTarget (no device record) aims 0.5 m over the anchor cell, a seated occupant's lap. The claim in chores.js:28, the report and the doc delta ('No hand is ever sent to a captive's torso ... never to a torso') holds only where a row names a forearm or shoulder point. Latent until WP-23 sends tend, then on every v1 frame, cocoon and echo in every hive.",
+   "evidence": "Probe P1 (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/verify/p1_fallback_torso.mjs, output /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp26-v/p1.json): real HumanModels, the real Hollow.prototype.serviceTarget, a Keeper/Wright 0.9 m in front of the device facing it, the occupant posed by her hold; distance from the right hand (or tool tip) to her torso's centre line (hips-chest-neck joints), 1.67 m woman: frame put/take (guide) 0.042/0.036 m at y 1.29 m (her chest; chest joint 1.00 m); frame inspect wand tip 0.002 m (inside her chest at 1.30 m); frame restart (tap) 0.041 m; cocoon put/take 0.027/0.028 m at 1.0 m (lower chest/abdomen; abdomen for 1.85 m); cocoon inspect wand 0.001 m, crack scraper strokes 0.018 m; echo (seated) put 0.026 m, crack 0.015 m at her chest; nexus inspect 0.002 m at her abdomen. 46 of 135 cases within 6 cm of her torso axis. Against CLIENT 7.2 (guide: never her torso), CLIENT 0.2 #1 (never the chest front, pelvis) and decisions boundaries 1 and 4.",
+   "fix": "Never aim a hand or tool at a device's middle (or an anchor cell) that no row names: a fallback target gets generic in-front work at arm's length that never passes the device's near face, and the captive-facing job styles (guide for put/take/round/keep/meet/wake/tonic; probe and scrape on a holding kind) become watch (or a point outside the occupant) unless a row names the point. Mark the fallback explicitly (serviceTarget o.row = false: index.js is WP-19's file, route via the coordinator) instead of guessing from style 'tend'. Route to the coordinator: CLIENT 7.3 'the 14' rows (frame restart -> the gland's port, cocoon crack -> the shell's outer face, loom collect -> the tray, skinvat skin -> the vat, dynamo unjam -> the stator) and a safe service._ for every holding kind (devices.js). Add a test: for each holding kind with an occupant posed by her hold, put/take/inspect/restart/crack/collect never bring a hand or tool tip within ~0.15 m of her chest or pelvis. Correct the chores.js comment and the doc delta's sentence."
+  },
+  {
+   "kind": "bug",
+   "problem": "The lift chore rebuilds its prop every 3 s cycle in steady state: person.js:1431-1434 calls setHeld(null)/setHeld(k) or setTool(null)/setTool('crate') each time chorePose's show flips (chores.js:277, H.show = k > 0.3 && k < 0.95). setHeld -> makeItemMesh makes a Group, a MeshLambertMaterial (never disposed by setHeld, which frees only geometries), 3 meshes and 3 geometries; setTool makes a Group, 2 meshes, a shadedMaterial and a glowMaterial. The crate's additive seam (0.37 x 0.28 m, opacity 0.9) also appears and vanishes in one frame each cycle, a 0.9 step against the light rule's 0.2 a frame. collect (WP-15's commonest chore) and goods both lift.",
+   "evidence": "Probe P2 (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/verify/p2_prop_churn.mjs, /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp26-v/p2.json), one Drone, 600 frames (20 s) of steady work: collect with a row item (haem_flask) 7 Groups, 7 materials, 21 geometries added to the grip; goods (crate) 7 Groups, 14 materials; a held wand (inspect) 0. CLIENT 0.2 #3 (no new THREE object in a per-frame path, never in steady state; 11.1 #4 counts 0 over 600 frames with people moving) and CLIENT 7.1 (props 'built once per name ... attached to the right grip'). The suite's allocation check measures chorePose alone.",
+   "fix": "Build the chore's prop once when the chore's prop changes and toggle its visible flag with show (or keep the thing shown for the whole chore); fade a tool's glow in and out at <= 0.2 a frame; cache the tool materials on the model (disposed with it); add a THREE-construction count over person.update with a lifting unit (item and crate) to test_hollow_chores.py."
+  },
+  {
+   "kind": "minor",
+   "problem": "The landmarks ignore the Lung's ease and the Heart's handover: fx.js:668-682 reads only bpm/stop/fl and ph/per/still. CLIENT 6.12: ease makes the breath's period x1.3; 6.20: during ho the heart idles on its own slow beat (40 bpm). What is heard then disagrees with the device drawn.",
+   "evidence": "web/js/hollow/fx.js _landmarks: no read of hs.ho or us.ease (grep); integration 2.2 lists both tile keys (lung: ph, per, rh, pn, mask, still, ease, stut; inmost: bpm, fl, tp, ho, stop, bleed).",
+   "fix": "bpm = hs.ho ? 40 : bpm; per *= us.ease ? 1.3 : 1; extend the landmark test with both."
+  },
+  {
+   "kind": "minor",
+   "problem": "The skirt floor clamp runs in the Hush Cradle's sideways frame: person.js:1362 skips it only for c.lie > 0.5, but the cradle lays her on her side through the group turn (holdGroupMath rz 1.45; holdLying true) with cur.lie 0, so the 'floor' is sideways and a gown flares out front and back.",
+   "evidence": "Probe P3 (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/verify/p3_skirt_poses.mjs; base vs branch over the 12 built-in holds x 24 modes x long skirt/gown x 3 heights; out/wp26-v/p3_base.json, p3_branch.json): cradle gown back reach z 0.323 -> 0.577 m (past the bed's back edge BED_Z 0.40), front -0.406 -> -0.672 m; no other hold moved outward; no hem raised above the knees anywhere.",
+   "fix": "Skip the clamp when holdLying(hold) or the hold's group turn exceeds ~0.5 rad; add the cradle to the hem test."
+  },
+  {
+   "kind": "minor",
+   "problem": "An unreachable target makes the unit bow about 50 degrees into the void: chorePose's tilt search (tiltFor) always takes the nearest tilt up to 1.25 rad toward the point, so the fallback middle of a big kind, or a unit not yet at its place, reads as a broken pose.",
+   "evidence": "Probe P5 (/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/verify/p5_far_target.mjs, out/wp26-v/p5.json): a point 1.8-3.5 m ahead at 1 m height: torso 0.86-0.88 rad from upright, hands 0.85-2.0 m short (Wright and Keeper).",
+   "fix": "Past ~0.4 m beyond reach keep the style's stance (no tilt search) and work at arm's length toward the point, or watch it."
+  },
+  {
+   "kind": "minor",
+   "problem": "Two owners of 'at most two landmark graphs': devices.js already keeps two landmark slots for kinds whose KIND.sound.landmark is set (devices.js:63, 3432) and fx.js adds its own Heart and Lung graphs. CLIENT 8.5 marks inmost '(landmark)' and lung '18 (+ landmark)', so a D1 package that follows it beats twice and runs up to four landmark graphs; nothing guards or tests the combination (only the report's residue warns).",
+   "evidence": "devices.js _sounds: isL = so.landmark, cap LANDMARKS = 2; fx.js _landmarks picks inmost/lung records independently; test_hollow_chores.py counts fx.js's graphs only.",
+   "fix": "fx.js yields to (or devices.js skips) a kind that declares sound.landmark (hub.kindDef), and the landmark test counts both mechanisms."
+  },
+  {
+   "kind": "minor",
+   "problem": "The report's residue tells device packages to read f.tend[i].model.chore, but devices.js passes f.tend as one entity (_tendOf returns l[0]), not an array: kinds must read f.tend.model.chore, and only the first unit at a device is seen.",
+   "evidence": "web/js/hollow/devices.js:2657 (_tendOf returns l[0]) and :2894 (f.tend = this._tendOf(dev.key)); runs/wp26/report.md residue 3 and builder_report.json notes (c).",
+   "fix": "Correct the residue and say it in the doc delta (f.tend is the first unit at the device; model.chore on it) so D1-D6 do not code against an array."
+  }
+ ],
+ "checked_ok": [
+  "6 commits on 380301b (still factory's head: fast-forward), each signed (gpgsig 1), attribution lines exact; owncheck CLEAN (6 files in the plan's list); no .pyc; worktree clean",
+  "Acceptance reruns via hrun (wp26-v): test_hollow_chores.py rc=0 (50 ok), test_hollow_ufo_client.py rc=0 (61 ok), test_hollow_people.py rc=0 with the browser half (122 ok, 0 failures; programs compile in headless Chromium) and --no-browser rc=0",
+  "Suites loading the changed modules all rc=0: standins 69, factory_client 59, devices 57, biomech 41, client_state 15, words 19, motion_client, placement, culture_clothing, labels, panel_client, hud --no-browser",
+  "Scratch merge of fp/wp25 (hub.hides/deckSteps) into the branch: chores, ufo_client, decks, factory_client, standins rc=0 (aborted and removed)",
+  "Mutations: skirt clamp off, called stride off, hunch not counted, hidden-deck rule off each turn their check red; restored green",
+  "Reach over 2376 grid points (P4): within 0.35 m at fwd <= 0.75 m and 0.5-1.7 m high except the squat style at high points and out-of-span points",
+  "Skirt over every built-in hold x mode (P3): no hem raised above the knees; echo/loom/memory gowns no longer 13 cm below the soles; car seat 14-52 mm above the floor; WP-19's diff adopted and bettered",
+  "Called walk (audit 2 #5): stride x0.7 with cadence up, arms close, head bowed 0.25, lids 0.6 unless the server sends lids, breathing kept, no fidgets",
+  "fx/audio: every factory fx sounded once, none flashes, deck rule -9 dB a boundary, junk never throws; the 20 helpers of 8.3 match their recipes, no vowel formants or human voice; primitive guards leave valid calls unchanged",
+  "Content scan of every added line (rule lists, caul/womb, strip, wetness, extra list): only code names; builder's sheets read (aliens only; the called woman and the car seat clothed, knees together)",
+  "chores.js import-free; WP-27's people gallery uses CHORE_STYLES/CHORE_JOBS/jobStyle/jobProp, which match"
+ ],
+ "tests": [
+  {
+   "name": "tests/test_hollow_chores.py (hrun light, wp26-v)",
+   "result": "rc=0, 50 ok, 0 FAIL (2.4 s)"
+  },
+  {
+   "name": "tests/test_hollow_ufo_client.py (hrun light)",
+   "result": "rc=0, 61 ok"
+  },
+  {
+   "name": "tests/test_hollow_people.py with the browser half (hrun browser)",
+   "result": "rc=0, 122 ok, 0 failures (980 s wall incl. lock wait)"
+  },
+  {
+   "name": "tests/test_hollow_people.py --no-browser",
+   "result": "rc=0, 0 failures"
+  },
+  {
+   "name": "related light suites",
+   "result": "rc=0: standins 69, factory_client 59, devices 57, biomech 41, client_state 15, words 19, motion_client, placement, culture_clothing (129 s), labels, panel_client, hud --no-browser"
+  },
+  {
+   "name": "scratch merge with fp/wp25",
+   "result": "rc=0: chores, ufo_client, decks, factory_client, standins"
+  },
+  {
+   "name": "mutations M1-M4 (scratch copy)",
+   "result": "each turns its check red (hem, called gait, reach, hidden deck); restored all green"
+  },
+  {
+   "name": "probe P1 fallback hand vs occupant torso",
+   "result": "FAIL: hand/tool within 0.001-0.042 m of the occupant's torso axis at frame, cocoon, echo, nexus (46/135 cases < 6 cm)"
+  },
+  {
+   "name": "probe P2 prop churn over 600 frames",
+   "result": "FAIL: collect item 7 Groups/7 materials/21 geometries; goods crate 7 Groups/14 materials; wand 0"
+  },
+  {
+   "name": "probe P3 skirt over every hold (base vs branch)",
+   "result": "no ride-up; fixes echo/loom/memory; cradle gown flares 0.26 m front and back"
+  },
+  {
+   "name": "probe P4 reach grid",
+   "result": "holds at usual working points; fails only squat-at-height and out-of-span"
+  },
+  {
+   "name": "probe P5 far target",
+   "result": "torso bows 0.86-0.88 rad toward unreachable points"
+  },
+  {
+   "name": "probe P6 cost",
+   "result": "chorePose ~5 us a call; person.update 27 us with a chore vs 14 us generic"
+  }
+ ],
+ "notes": "Verdict file: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/verdict.md. Probes: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26/verify/ (harness.py + p1..p6 .mjs); outputs /tmp/claude-0/s/700943689241/scratchpad/factory/out/wp26-v/; logs /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp26-v/logs/. For the coordinator (not WP-26's to fix): the plan gives WP-26 'the device reactions from f.tend' but not devices.js, so the reactions and CLIENT 7.1's glow ring at a tended point are unowned (builder's deviation 6); thorn refill (2.4 m) and ganglion ground (2.6 m) are out of a Wright's reach (D4/D5 rows must lower them); collect with no row prop lifts nothing (cosmetic until rows name each kind's item); pre-existing: person.js's positive lean tilts the torso back. Finding 1's fix touches index.js (WP-19) and devices.js rows (WP-18): the WP-26 side (chorePose/person.js never reaching into an unnamed middle, guide -> watch) can land now; the rest needs the coordinator. WP-27's chores sheet is on fp/wp27 (not merged); the builder's scratch sheets were read instead. Worktree v-wp26 removed."
+}

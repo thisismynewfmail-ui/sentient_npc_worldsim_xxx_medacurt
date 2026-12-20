@@ -279,3 +279,159 @@ as before.
   few lumen cells to a stand-in's battery flips it (see `b3c4a7b`).
 * Known residual reds not this package's (compare with factory f66bdc4): test_hollow_aliens.py seed 777 section 5 and
   seed 4242 section 8 with some hash seeds (WP-23), test_hollow_captive_mind.py's 30 s mode check (WP-24).
+
+## Post-merge fix (after the re-verifier's FAIL on five minors, Dec 19) - STATUS: FIXED (all five; acceptance green)
+
+Branch `fp/wp15-r2` from the trunk `factory` at 380301b (it holds the merge 683a3f2), worktree
+`.claude/worktrees/fp-wp15-r2`, every run through `hrun wp15-r2` (logs `runs/wp15-r2/logs/`), probes and notes under
+`out/wp15-rv/postfix/`.  Only the package's two files, no .pyc; seven commits, every one signed (gpgsig) and ending with the two
+attribution lines:
+
+| commit | what |
+|---|---|
+| 8ec02f3 | E: a junk vault record never wedges the mirror |
+| 10a9456 | D: checks for the repair's two untested guards (the watched long beat's fx, the from-only stone) |
+| 292e519 | A: no chest offers cells a risen care reserve holds |
+| 6764f5c | B: what a take outran is owed and paid, never made; `Logistics.after_beat` |
+| 42a5aaa | C: the open vault's window to the tab that holds it |
+| 47a2816 | a check that taken stones leave the gems' mix (a ported old mutation was green) |
+| 283076d | the suite's header names its new sections (L9, L10) |
+
+### First: every finding confirmed on the trunk, before any edit
+
+| finding | the re-verifier's probe on 380301b | result |
+|---|---|---|
+| A reserve rise | rv1 (log 102743_16677) | CONFIRMED: reserve 2.40 -> 7.20, the open chest still offers 5 cells after 1, 10, 90 ticks; 5 taken -> 0.80 debited, 4.20 short.  (Its `open=False` rows take from a chest never held open at a tick: booked only at the next pass - see B.) |
+| B one-tick race | rv9 (102800_16806) | CONFIRMED: 259.3 plates from nothing in 105 races / 600 s (phase 0, make 1, use 3); 0-2 otherwise.  My judgment differs from the re-verifier's: it can be closed inside logistics.py for every stock (below). |
+| C `_show_open` | rv3 (102744_16702) | CONFIRMED: the window to tabA, tabB and the menu tab, and again with tab A's `close` queued. |
+| D untested guards | rv7 (102803_16842) | CONFIRMED: RM1 and RM10 not caught (RM2, RM3, RM6 too). |
+| E junk tile record | rv5 (102744_16724) | CONFIRMED: `not json`, `[1, 2]`, `"str"`, `null` -> mirror raises every time; chest 1 stuck at 10 plates of 15.  The suggested handling ("a bad record counts as not written: its contents become the hive's") is wrong for a mirrored chest: pf_e_unwritten - chest 1 shows the 10 plates of a stock of 10, its record read as not written -> the stock 20 (the mirrored goods banked twice).  Fixed the other way (below). |
+
+### The fixes, each proved (a check red before and green after; its guard mutated red)
+
+* **A (292e519).** `_mark` records what each stock chest *offers* of a stock (in its units) with the stock's reserve
+  as it stood; `_dropped` holds `_free` (what a non-care hand may take: above the reserve, nothing in a care debt, not
+  owed) against it - a stock fall, a new debt and a reserve rise all count.  The reserves (O(devices): lumen's care
+  reserve, salt's, haem's) are worked out every tick only while the player holds one of the hive's vaults open (the
+  only chest a hand can take from before the next pass; the one just opened at its first tick); otherwise the cheap
+  form (the reserve as marked: a level, a debt, what is owed).  A fall that leaves a capped offer valid (100 plates, a
+  stack of 32 shown) no longer re-runs the mirror.  Checks `sec_reserve_rise`: the reserve rises 2.40 -> 4.80 with
+  chest 1 held open - at the next tick it offers the 3 cells above it, the window sent again, the 3 taken debited in
+  full, nothing short; the same rise with the chest closed reads no reserve in five ticks and is written over at the
+  first tick the chest is held open; a care draw on a closed chest's cells is seen at once by the cheap form.  Before
+  (logistics.py at 10a9456): 2 FAIL; after: green; PA1-PA3 red.  rv1 now: the open chest offers 0 after the rise,
+  conserved.  pf_rv1_closed (rv1's `open=False`: the 5 cells taken in one batch, never held open at a tick): booked at
+  the pass - 0.80 debited above the new reserve, 4.2 owed, paid as cells are charged above the reserve; made from
+  nothing 0.00; the battery never under the reserve.
+* **B (6764f5c) - closed inside logistics.py for every stock.**  `_debit` takes at once only what a non-care hand may
+  take; what the take outran (the beat's draw between the chest's write and the take's booking, a panel verb in the
+  same batch, a chest opened and shut within one batch) is **owed** (`eco["logi"]["owed"]`, still counted in
+  `looted_short`) and `_settle` pays it out of the stock's free goods as they come - a non-care draw, so never under a
+  reserve and never in a care debt (D3) - at every beat and in the mirror before it writes (`eco["stats"]
+  ["looted_paid"]`).  `_free`, `take()`, `stock_items` and the gems' mix count without what is owed, so no chest offers
+  a stock while it is owed: at most one race is outstanding a stock, and a scripted client gains nothing it could not
+  take from the next production anyway.  Saved with the hive, made sane from a junk save.  `Logistics.after_beat(hive)`
+  (for WP-30 to call right after the beat) pays what is owed and writes a stale chest over at once (the open one too),
+  so the beat's draws never race a take at all - which also covers the beat's takes of hoard things, which have an
+  identity and cannot be owed.  Checks `sec_owed`: the race in the game's tick order - 1 of 10 plates debited at once,
+  9 owed, nothing offered, `take`/`stock_items` 0, paid as plates are made (10 + 16 made - 9 used - 10 taken = 7
+  left); the same with `after_beat` - 1 taken, nothing owed; a scripted client racing every pass for 50 s - every take
+  booked, everything it outran paid back, never more than 3 owed at once; D3 - lumen owed is paid only above the care
+  reserve.  PB1-PB8 red.  pf_rv9_owed (rv9's worst case, 600 s + 100 s of production): trunk 259.3 plates made from
+  nothing; now 0 (12.4 outran a draw, 12.4 paid back); with `after_beat` none outran.
+* **C (42a5aaa).** `_show_open` sends the window only to connections that joined the game (`conn["player"]` set by the
+  join) and, when `p.open` names its opener (`p.open["conn"]`, the connection's id), to that one alone.  Check: two
+  joined tabs and a menu socket - the joined tabs only; once `p.open` names tab 2, it alone.  Before: 1 FAIL ([1, 2,
+  3]); PC1-PC3 red (PC3 is the re-verifier's RM6).  pf_rv3_show_open: trunk tabA, tabB, menu; now tabA, tabB, and
+  tabA alone once `p.open` names it.  The last step (a second joined tab, a rewrite racing the player's own `close`)
+  needs interact.py to record the opener: hand-off below.
+* **D (10a9456).** The code was right; the checks were missing.  `sec_post`: a watched long beat of 8, 60, 400 s - one
+  fx for the one capsule still riding (dur 8.0, 4.0: the rest of its ride), none when all are up.  `sec_hoard`: a
+  stone with only a `from` (a raid's haul, no owner) is bait, kept by its identity, the gems stock untouched.  PD1
+  (= RM1) and PD2 (= RM10) red.
+* **E (8ec02f3).** `_mir_of` reads only records the mirror writes (None otherwise); a sig in a difference that names no
+  item (`_sig_item`: JSON of a dict with a string `k`, written as `_sig` writes it) marks the record junk too.  A junk
+  record is **taken as what the chest holds** - nothing booked, the record put right, the chest mirrored as one held as
+  last written - not read as never written (that banks the mirrored goods twice).  `_unsig` returns None for a junk sig
+  and `_book` skips it (a broken vault's spill); a junk save's shown record keeps only sigs that name an item.  Check
+  `sec_junk_tile`: 19 junk records (in chest 2, and in chest 1 over its own plates - a sig written otherwise, a count
+  that is no count, a record that is no list) - nothing booked or raised, no goods banked twice, the record put right,
+  chest 1 written with the 15 plates; the open chest's junk record put right at the next tick; a broken vault with a
+  junk shown record.  Before (trunk): 3 FAIL (the third a JSONDecodeError); PE1-PE5 red.  rv5 now: every case "mirror
+  ok; record fixed; chest 1 shows 15 plates".
+* **47a2816.** Porting the old guard mutations whose lines this fix moved left one green: the mix forgetting the
+  stones the player takes.  Check: the three sapphires chest 0 shows, taken - gems -3, the sapphires gone from the mix
+  by their key.  Now red.
+
+### The coordinator's focus
+
+1. **D3 holds as a hard boundary.**  Every take path debits only through `ECO.draw(..., care=False)` (above the
+   reserve, nothing in a care debt) and what is owed is paid the same way.  The re-verifier's RV2 fuzz, unchanged, on
+   the fixed code (300 seeds x 400 ops: care draws into debts, non-care draws, banking, reserve rises, chests open /
+   closed / reopened, takes and gifts, take-and-shut and open-another in a tick, JSON save/restore with a fresh
+   `Logistics` mid-offer, passes): **0 D3 violations, nothing counted short** (it found 5.07 lumen before).  My
+   pf_d3_fuzz (the same plus `after_beat` after half the draws, beats with the clock moving, a draw in the same batch
+   as a take; invariants per logistics step, beat and after_beat, and a ledger balance at the end): **300 seeds, 0 D3
+   violations, 0 goods made from nothing** (outran a draw: plates 28.1, salt 16.6, silk 26.4, lumen 3.0 - paid back
+   26.9, 11.9, 25.7, 0 - still owed at the end 1.2, 4.7, 0.7, 3.0: waiting for free stock, never from a reserve).
+   Several connections act on the one player and the one `p.open` (no new path); a restore mid-offer keeps what is
+   owed (saved with the hive) and the first tick near the hall re-runs the mirror (no marks).
+2. **Conservation: closable inside logistics.py alone - for every stock.**  The deferred debit above makes "no goods
+   from nothing" an invariant for stocks, whatever the tick order and however often a scripted client races (each
+   race is paid back before the stock is offered again; at most one outstanding).  What logistics alone cannot close:
+   a **hoard thing by identity** that another hand takes in the same tick a chest still offers it (a bait take for a
+   lure) - it cannot be owed.  No caller takes from the hoard on the trunk today; the tick order closes it for the
+   beat's takes (`after_beat`, WP-30) and a take booked at take time for a panel verb in the same batch of messages
+   (hand-offs below).
+3. **`_show_open`**: fixed for the menu socket and ready for the opener (above); the rest is interact.py's.
+4. **The goods post's closed form and the backlog cap**: unchanged (rv4 and rv8 re-run on the fixed code: no
+   overlapping rides, no early arrival, at most one fx a deck a beat, <= 200 crates a beat, reload and clock-back
+   safe); the watched long beat is now a check.  The re-verifier's observation (on a long beat deck 2 takes the
+   pneuma headroom first, deck 3's crates wait or go by the Drones' stairs) stands as an observation: goods are delayed,
+   never lost or made.
+
+### Acceptance and the suites (hrun wp15-r2)
+
+| suite | result |
+|---|---|
+| tests/test_hollow_logistics.py (light) x4: default, PYTHONHASHSEED 1, 77, 4242 | rc 0, ALL OK, 126 checks, 0.68-0.71 s (logs 110455_4655, 110503_4813, 110504_4846, 110505_4890) |
+| tests/test_hollow.py (heavy) | rc 0, ALL OK, 105 checks, 141 s run (456 s with the wait for a lane; log 110127_2553) |
+| tests/test_hollow_creative.py (heavy) | rc 0, all checks passed, 85 checks, 40 s run (log 110903_6671) |
+| test_hollow_economy, test_hollow_words, test_hollow_registry, test_hive_v1_pin, test_hollow_background, hivetwin --self-test, tools/hollow_economy.py --size small --doctrine labor --days 1 --out out/wp15-rv/postfix/harness | rc 0 each (105744 .. 105827) |
+| the trunk moved while this ran (econz merged, e5e65e2; trunk 1a6ce4f): a scratch merge of fp/wp15-r2 into it | clean (only the two files); on the merged tree logistics ALL OK 126, economy rc 0, words rc 0, pf_d3_fuzz 40 seeds 0 violations 0 gaps; scratch worktree removed |
+| mutations | mine 21 (PE1-5, PD1-2, PA1-3, PB1-8, PC1-3): 21 red; the repair's mutate2.py: 46 of 46 applicable red, its 4 moved lines (M3, M4, R1, R3) ported: red; the re-verifier's rv7: 6 of 6 applicable red, RM3, RM4, RM9 ported: red (RM2 is PX-M4's: `_dropped` reads the debt through `_free`) |
+
+Cost (pf_step_cost, rv10's set-up - hoard 400, 300 entities, a shown stock drawn every second): no vault held open
+0.113 ms mean (79 devices) / 0.119 ms (316); a vault held open 0.155 / 0.273 ms (the reserves every tick: O(devices),
+only while a window is open); the trunk 0.191 / 0.262 and 0.163 / 0.146 (it re-ran the mirror on every fall).
+
+### Hand-offs (outside WP-15's files)
+
+* **WP-30 (wiring, manager.py)**: call `self.logi.after_beat(hive)` right after a hive's beat in `HollowManager.step`
+  (after `_hive_beat` / `beat2.run`), every beat (cheap: it pays what is owed; it mirrors only near the Vault Hall).
+  Its world test (test_hollow_factory_world.py): the player at the Vault Hall, a scripted open-take-shut in the tick
+  after a beat that draws a stock chest 1 shows - `eco["stats"]["looted_short"]` stays empty with the call and is not
+  (though paid back, `looted_paid`) without it: the test that fails while the beat runs after `logi.step` without
+  `after_beat`.
+* **interact.py** (no package of the plan lists it; the coordinator routes it): `open_container` records the opener
+  - `p.open = {"kind": "container", "pos": [x, y, z], "conn": conn["id"]}`; logistics already sends the refreshed
+  window to that connection alone.  And, so a window the player just closed is not re-opened by a refresh racing the
+  `close`: `_send_container(conn, refresh=True)` marking the message, and game.js (WP-12's file, a closer) refreshing
+  only an open window on a refresh, never opening one.
+* **The D-waves** whose panel verbs draw a stock a vault chest shows (economy.take_loot, panel draws): nothing needed
+  for conservation (a vault take in the same batch is owed and paid).  A verb that takes hoard things by identity
+  should go through `logistics.take` (the hoard); to rule out the same-batch double of a thing with an identity, WP-30
+  can book vault takes at take time (an interact hook for the hive's containers).
+
+### Deviations from the re-verifier's suggested fixes (each with its reason)
+
+* **B**: suggested "not closable cleanly in logistics.py; hand-offs and a test that fails while the beat runs after
+  logi.step".  Closed in logistics.py for every stock (the deferred debit is neither of the two hacks it names - it
+  takes nothing back from the player and hooks nothing into the session; it books the take in full against the
+  stock's next free goods), plus `after_beat` with its stand-in check of the tick order and the WP-30 hand-off for the
+  world test (manager.py is not WP-15's).
+* **E**: suggested "a bad record counts as not written: its contents become the hive's" - that banks a mirrored
+  chest's goods a second time (pf_e_unwritten); a junk record is taken as the chest's contents instead.
+* **A**: suggested "once a tick or on the manager's beat"; the reserves are worked out every tick only while a vault is
+  held open (the only chest a hand can take from), the cheap form otherwise - a closed chest's stale offer waits for
+  its opening tick or the pass, and a scripted take that outruns it is owed and paid (pf_rv1_closed).
