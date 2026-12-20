@@ -149,6 +149,12 @@ class Breeders:
     def _yaw(self, cell, tile=None):
         return -math.radians(self._facing(cell, tile))
 
+    def _yaw_right(self, cell, tile=None):
+        """The yaw that faces the machine's right (the woman in the frame: her back to the male at the centre, her
+        crotch out).  The model's forward at yaw y is (-sin y, -cos y); the machine's right is (cos f, -sin f)."""
+        face = math.radians(self._facing(cell, tile))
+        return math.atan2(-math.cos(face), math.sin(face))
+
     def _slot_spot(self, cell, slot, tile=None):
         """Where a body's feet go for a slot: the man on the plate top (inside the canister), the woman on the ground
         of her frame cell."""
@@ -532,7 +538,8 @@ class Breeders:
         d = {"at": list(stand), "cell": list(cell), "by": by, "t": round(now, 1), "how": how,
              "from": caught.get("from"), "town": caught.get("town"), "role": slot,
              "pos": [round(v, 3) for v in spot],
-             "yaw": round(self._yaw(cell, tile), 3), "preg0": 0.0, "peak": 0.0, "flags": []}
+             "yaw": round(self._yaw_right(cell, tile) if slot == "female" else self._yaw(cell, tile), 3),
+             "preg0": 0.0, "peak": 0.0, "flags": []}
         n.d["breeder"] = d
         n.yaw = d["yaw"]
         n.anim = "idle"
@@ -737,8 +744,14 @@ class Breeders:
             return
         n.pos = [pos[0], pos[1], pos[2]]
         # the machine holds them facing its front (the Display Stand pins its own held yaw the same way, display.py);
-        # without this her conscious mind turns her in the frame
-        n.yaw = d.get("yaw", n.yaw)
+        # without this her conscious mind turns her in the frame.  The woman in the frame faces the machine's right -
+        # her back to the male at the centre - so hers is recomputed from the machine (old records keep the old yaw)
+        if d.get("role") == "female":
+            cell = cell_of(d)
+            if cell is not None:
+                n.yaw = self._yaw_right(cell)
+        else:
+            n.yaw = d.get("yaw", n.yaw)
         n.vel = [0.0, 0.0, 0.0]
         n.on_ground = True
         n.fall_start = None
