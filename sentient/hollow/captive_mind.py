@@ -3670,9 +3670,6 @@ class HollowEscape(ROUTE.LegWalk, A.Escape):
         self.gate = goal is not None
         if not self.gate:
             return A.Escape._away(self, npc, ctx)
-        if pgoal and not getattr(self, "plan_on", False):
-            self.plan_on = True
-            self._plan_started(npc, ctx)
         self.at_plan = bool(pgoal)
         self.mode = "away"
         self.label = "running for the door they planned" if pgoal else "running for the gate"
@@ -3681,6 +3678,16 @@ class HollowEscape(ROUTE.LegWalk, A.Escape):
         self.cur = None
         self.mover = self.search = None
         self.said = False
+        ok = self._go_for(npc, ctx, goal)
+        if ok and pgoal and not getattr(self, "plan_on", False):
+            # (she goes first once her way is found: a start that finds none leaves no leader, and the plan's window
+            #  closes again after PLAN_OPEN_S for the next to wait for)
+            self.plan_on = True
+            self._plan_started(npc, ctx)
+        return ok
+
+    def _go_for(self, npc, ctx, goal):
+        """On her way to goal (the plan's door or the gate): leg by leg through a v2 hive's decks, else a plain walk."""
         H = _H(ctx)
         hive = _hive(H, npc) if H is not None else None
         if hive is not None and int(hive.get("gen", 1) or 1) >= 2:
