@@ -925,23 +925,24 @@ KIND.cocoon = {
           { radial: hero ? 5 : 3, segs: hero ? 4 : 2, cap: true, q }));
       }
     }
-    // the spine: a cartilage core in rings, vertebrae of bone along it (their processes raking back, away from her), a
-    // ligament of sinew down their backs; where it leaves the low middle at the notch a flat plate of bone welds it to the
-    // notch's floor (seen through the open notch it reads as a joint, not a bulb), clamped where it rises free and again
-    // higher (the clamps' lugs to its sides)
-    cart.push(ribTube(CO_SPINE, (t) => 0.066 * (1 - 0.3 * t), { ribs: 7, ribAmp: 0.16, radial: hero ? 6 : 4, q, cap: true }));
-    bone.push(vertebralArch(CO_SPINE, { pitch: 0.3, vert: { r: 0.078 }, scale: (t) => 1.1 - 0.35 * t, back: [0, 0, 1], q: Math.min(q, 0.6) }));
+    // the spine: a dark ringed core of chitin threaded through vertebrae of bone (their processes raking back, away from
+    // her; the vertebrae, not the core, are what the eye reads), a ligament of sinew down their backs; where it leaves the
+    // low middle at the notch a flat plate of bone welds it to the notch's floor (seen through the open notch it reads as a
+    // joint, not a bulb), clamped where it rises free and again higher (the clamps' lugs to its sides)
+    chitin.push(ribTube(CO_SPINE, (t) => 0.048 * (1 - 0.3 * t), { ribs: 7, ribAmp: 0.16, radial: hero ? 6 : 4, q, cap: true }));
+    bone.push(vertebralArch(CO_SPINE, { pitch: 0.28, vert: { r: 0.086 }, scale: (t) => 1.1 - 0.35 * t, back: [0, 0, 1], q: Math.min(q, 0.6) }));
     sinew.push(sweep(CO_SPINE.map((p) => [p[0], p[1], p[2] + 0.11]), 0.012, { radial: 4, segs: hero ? 10 : 4, cap: true, q }));
     bone.push(boneKnot([0, CO_NOTCH + 0.005, 0.53], 0.075, { seed: 13, lobes: 7, sx: 2.0, sy: 0.4, sz: 1.2, q: q * 0.7 }));
     if (!far) bone.push(boneClamp(CO_SPINE, 0.32, 0.06, { q: Math.min(q, 0.6), up: [0, 0, 1] }));
     bone.push(boneClamp(CO_SPINE, 0.62, 0.05, { q: Math.min(q, 0.6), up: [0, 0, 1] }));
     if (hero) sinew.push(tendonWrap(CO_SPINE, 0.06, 0.16, 0.06, { turns: 2, q }));
-    // its ribs: out from it to the towers' backs, bowed backward behind her head and hair, knotted where they weld on
+    // its ribs: flat bands of bone leaving the spine's sides, drooping and bowing back behind her head and hair as a
+    // ribcage's do, curving forward at last into the towers' backs and grown into them
     for (const [ys, xt, yt] of CO_COSTAE) for (const s of [-1, 1]) {
-      const zs = coSpineZ(ys), zt = coZout(s * xt, yt) + 0.012;
-      const pts = [[s * 0.03, ys, zs + 0.02], [s * 0.14, ys - 0.004, zs + 0.004], [s * (0.3 * xt + 0.12), ys - 0.02, zs - 0.03], [s * (xt - 0.07), yt + 0.012, zt + 0.06], [s * xt, yt, zt]];
-      bone.push(sweep(pts, (t) => 0.024 * (1 - 0.35 * t), { profile: FLAT(0.45), up: [0, 1, 0], radial: hero ? 6 : 4, segs: hero ? 10 : 4, cap: true, q }));
-      if (!far) bone.push(boneKnot([s * xt, yt, zt - 0.004], 0.03, { seed: 40 + Math.round(ys * 10) + (s > 0 ? 1 : 0), lobes: 4, sx: 1.2, sy: 1.4, sz: 0.7, q: q * 0.35 }));
+      const zs = coSpineZ(ys), zt = coZout(s * xt, yt);
+      const pts = [[s * 0.05, ys, zs], [s * 0.16, ys - 0.025, zs + 0.035], [s * 0.55 * xt, ys - 0.07, zs + 0.02], [s * (xt - 0.05), yt - 0.02, zt + 0.05],
+        [s * (xt + 0.02), yt - 0.03, zt - 0.02]];
+      bone.push(sweep(pts, (t) => 0.022 * (1 - 0.45 * t), { profile: FLAT(0.42), up: [0, 1, 0], radial: hero ? 6 : 4, segs: hero ? 12 : 4, cap: true, q }));
     }
     // the crest: the spine's end splayed into seven chitin spurs fanned above and behind her head, a web of cartilage
     // between their roots, a plate of bone where they meet (flat: no knob)
