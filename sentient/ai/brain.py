@@ -635,6 +635,8 @@ class Brain:
         n = self.npc
         if n.d.get("display") and not getattr(act, "display_ok", False):
             return False                      # held in a field: nothing pulls them out of it (sim/display.py)
+        if n.d.get("breeder") and not getattr(act, "breeder_ok", False):
+            return False                      # held in the Breeder machine: only the machine's own action (sim/breeder.py)
         if not HOLLOW.switch_ok(n, act):
             return False                      # held by the Hollow: only the hold's own actions (hollow/hooks.py)
         if self.current is not None:

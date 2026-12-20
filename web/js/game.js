@@ -20,6 +20,8 @@ import { SignBoards } from './signs.js';
 import { signEditor } from './signedit.js';
 import { DisplayFields } from './display.js';
 import { displayMenu } from './displaymenu.js';
+import { BreederMachines } from './breeder.js';
+import { breederMenu } from './breedermenu.js';
 import { matureAck } from './mature.js';
 import { Hollow } from './hollow/index.js';
 import { freePanel } from './hollow/devpanel.js';
@@ -67,6 +69,7 @@ export class Game extends Emitter {
     this.travel = new TravelOverlay(this);
     this.beacon = new MarkerBeacon(this);         // the map marker in the world and on the compass (beacon.js)
     this.displays = new DisplayFields(this);      // NPC Display Stands: their fields, cuffs, glow and effects (display.js)
+    this.breeders = new BreederMachines(this);    // the Breeder machine: its canister, frame and accent light (breeder.js)
     this.hollow = new Hollow(this);               // the Hollow: devices, harrow-ships, tethers, effects (hollow/index.js)
     this._bindActions();
     this._bindMessages();
@@ -122,6 +125,7 @@ export class Game extends Emitter {
       () => { for (const c of (this.chains || new Map()).values()) c.dispose(); this.chains = new Map(); this.leash = null; for (const id of [...(this.hooks || new Map()).keys()]) this._hookMesh(id, null); },
       () => { if (this._wpm) { this.scene.remove(this._wpm.grp); this._wpm.label.remove(); this._wpm.tex.dispose(); this._wpm = null; } this.waypoint = null; },
       () => { if (this.displays) this.displays.dispose(); this.displays = null; },
+      () => { if (this.breeders) this.breeders.dispose(); this.breeders = null; },
       () => { if (this.hollow) this.hollow.dispose(); this.hollow = null; },
       () => this.world.dispose(),
       () => this.travel && this.travel.dispose(),
@@ -263,6 +267,12 @@ export class Game extends Emitter {
     });
     on('display_state', (m) => { if (this.displays) this.displays.onState(m); const w = this.ui.find('display'); if (w && w.obj) w.obj.onState(m); });
     on('display_presets', (m) => { const w = this.ui.find('display'); if (w && w.obj) w.obj.onPresets(m.list); });
+    // the Breeder: its control panel (docked on the right, the world still seen) and its live state (breedermenu.js)
+    on('breeder_open', (m) => {
+      const w = this.ui.find('breeder');
+      if (w && w.obj && w.obj.samePos(m.pos)) w.obj.refresh(m); else this.openWin(breederMenu(this, m), { sticky: true, dim: false });
+    });
+    on('breeder_state', (m) => { if (this.breeders) this.breeders.onState(m); });
     // the Hollow (hollow/index.js): a device's live state, its panel, and the faction's own messages
     on('hdev_state', (m) => { if (this.hollow) this.hollow.onDeviceState(m); });
     on('hdev_open', (m) => { if (this.hollow) this.hollow.openPanel(m); });
@@ -337,6 +347,18 @@ export class Game extends Emitter {
         this.link.send({ t: 'capsule', op: 'display', x: hit.x, y: hit.y, z: hit.z, id: sel ? sel.id : null });
       } else if (occ) this.link.send({ t: 'capsule', op: 'capture', id: occ });
       else this.ui.notify('system', 'Catch someone with J first - then J at the stand puts them in its field.');
+      return;
+    }
+    // the Breeder, same gesture: the machine under the crosshair (the slot their sex fits: the man the canister, the
+    // woman the frame; sim/breeder.py place_from_capsule)
+    if (hit && this.breeders && hit.id === this.breeders.blockId) {
+      const st = this.breeders.machineAt(hit.x, hit.y, hit.z);
+      const occ = (st && (st.male || st.female)) || null;
+      if (this.capsules && this.capsules.length) {
+        const sel = this.capsules[this.capSel ?? this.capsules.length - 1];
+        this.link.send({ t: 'capsule', op: 'breeder', x: hit.x, y: hit.y, z: hit.z, id: sel ? sel.id : null });
+      } else if (occ) this.link.send({ t: 'capsule', op: 'capture', id: occ });
+      else this.ui.notify('system', 'Catch someone with J first - then J at the machine puts them in the slot their sex fits.');
       return;
     }
     // the Hollow's devices, same gesture: the device under the crosshair (the person in it is the crosshair's first,
@@ -649,6 +671,7 @@ export class Game extends Emitter {
     this.entities.update(dt, view);
     this._chains(dt);
     if (this.displays) this.displays.update(dt);     // (after the people are posed: the cuffs follow their joints)
+    if (this.breeders) this.breeders.update(dt);     // (the frame's accent and the canister's lid follow the machine)
     if (this.hollow) this.hollow.update(dt, view);   // (after the people: tethers, tubes and sleeves follow their joints)
     this._waypointMarker();
     if (this.beacon) this.beacon.update(dt);

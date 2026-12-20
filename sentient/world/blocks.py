@@ -659,6 +659,14 @@ DISPLAY_STAND = _add("display_stand", "NPC Display Stand", shape="plate", **{"pa
                      hardness=3.0, tool="pickaxe", mat="metal", light=6, color=(60, 200, 230),
                      tags=["alien", "device", "display", "metal"], value=20)
 
+# The Breeder: a large placeable machine that makes babies (sim/breeder.py) - a male NPC sealed in a canister, a female
+# held in a frame on the outside right.  A player-only device, nothing to do with the Hollow.  The plate is its footprint;
+# web/js/breeder.js draws the machine (the glass canister, the frame) on top.  Appended: ids above never move.
+BREEDER = _add("breeder", "Breeder", shape="plate", **{"pass": "opaque"},
+               tex={"top": "breeder_top", "side": "breeder_side", "bottom": "breeder_side", "front": "breeder_emit"},
+               hardness=3.0, tool="pickaxe", mat="metal", light=6, color=(255, 93, 143),
+               tags=["device", "breeder", "metal", "machine"], value=40)
+
 # --------------------------------------------------------------------------
 # Generation 3 (the world revamp): the materials and furnishings of the new cultural architecture
 # (sentient/build/structures).  Only existing shapes, so the browser and the server collide alike without new code.

@@ -547,6 +547,7 @@ export class Player {
     if (b.shape === 'crop' && (t.meta & 7) >= 7) return true;
     if (b.name === 'statue' || b.name === 'well' || b.name === 'fountain') return true;
     if (b.name === 'display_stand') return true;        // the NPC Display Stand: its settings panel (displaymenu.js)
+    if (b.name === 'breeder') return true;              // the Breeder machine: its control panel (breedermenu.js)
     if (b.tags && b.tags.includes('hollow_device')) return true;   // a device of the Hollow: its panel (hollow/devpanel.js)
     return false;
   }

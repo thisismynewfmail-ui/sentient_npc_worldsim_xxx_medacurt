@@ -667,7 +667,8 @@ export class Entities {
     const world = this.game.world;
     this._modelFor(e);
     const st = this._place(e, rdt, now);
-    if (st.s && st.s.disp && this.game.displays) this.game.displays.place(e, st, rdt);   // held in a Display Stand's field (display.js)
+    if (st.s && st.s.breed && this.game.breeders) this.game.breeders.place(e, st, rdt);   // held in the Breeder's frame (breeder.js)
+    else if (st.s && st.s.disp && this.game.displays) this.game.displays.place(e, st, rdt);   // held in a Display Stand's field (display.js)
     // held in one of the Hollow's devices: the figure turned where its pose needs it (on its side in the cradle, reclined
     // in the sling: hollow/poses.js through the model) - and put back once the hold ends
     const raw = holdOf(st.s), hub = this.game.hollow;

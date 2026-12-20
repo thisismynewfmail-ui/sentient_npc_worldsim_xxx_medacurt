@@ -191,6 +191,10 @@ class Session:
         from .display import DisplayStands
         self.displays = DisplayStands(self)
         self.subsystems.append(self.displays)
+        # the Breeder: the player's machine that makes babies (see sim/breeder.py) - player-only, nothing to do with the Hollow
+        from .breeder import Breeders
+        self.breeders = Breeders(self)
+        self.subsystems.append(self.breeders)
         # the Hollow: alien hives near the towns, their people, their machines, their ships (see sentient/hollow/)
         from ..hollow.manager import HollowManager
         self.hollow = HollowManager(self)
@@ -630,6 +634,13 @@ class Session:
             except (KeyError, TypeError, ValueError, OverflowError):
                 return
             self.displays.place_from_capsule(conn, cell, msg.get("id"))
+        elif op == "breeder":
+            # J at the Breeder: the chosen capsule's person into the slot their sex fits (sim/breeder.py)
+            try:
+                cell = (int(msg["x"]), int(msg["y"]), int(msg["z"]))
+            except (KeyError, TypeError, ValueError, OverflowError):
+                return
+            self.breeders.place_from_capsule(conn, cell, msg.get("id"))
         elif op == "hdev":
             # J at one of the Hollow's devices: the chosen capsule's person into a free slot (hollow/devices.py)
             try:
@@ -949,6 +960,8 @@ class Session:
                 tile["by"] = actor[1]                     # theirs to write on (interact.py sign_write)
         if bid == B.DISPLAY_STAND and getattr(self, "displays", None) is not None:
             tile = self.displays.new_tile(actor, x, y, z)    # its settings, facing whoever put it there (sim/display.py)
+        if bid == B.BREEDER and getattr(self, "breeders", None) is not None:
+            tile = self.breeders.new_tile(actor, x, y, z)    # its settings, facing whoever put it there (sim/breeder.py)
         if B.SHAPE[bid] == "crop":
             meta = 0
         self._knock_out(x, y, z, cur, bid)
@@ -1000,6 +1013,9 @@ class Session:
                                            "station": tile.get("station")})
         elif tile and tile.get("type") == "display" and bid == B.DISPLAY_STAND:
             # an NPC Display Stand (only on the stand itself: a block set over one keeps its old tile until cleared)
+            self.outbox_blocks[-1].append(self.world.client_tile(tile))
+        elif tile and tile.get("type") == "breeder" and bid == B.BREEDER:
+            # the Breeder machine (only on the machine itself: a block set over one keeps its old tile until cleared)
             self.outbox_blocks[-1].append(self.world.client_tile(tile))
         elif tile and tile.get("type") == "hdev" and bid in B.DEVICE_KIND:
             # a Hollow device (only on its own anchor block): drawn as it is, not empty until its next state push

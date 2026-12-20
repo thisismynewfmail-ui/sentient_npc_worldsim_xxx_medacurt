@@ -3170,6 +3170,34 @@ class Displayed(Action):
         return "run"
 
 
+@register
+class BreederHeld(Action):
+    """Held in the Breeder machine (sim/breeder.py): the man sealed in the canister, the woman in the frame on the
+    outside right.  It never moves the body (the machine pins them; the subsystem drives the mind, the feelings, the
+    lines and the cycle), and it ends only when they are let go."""
+    name = "breeder_held"
+    label = "held in the machine"
+    group = "safety"
+    interruptible = False
+    breeder_ok = True
+
+    def start(self, npc, ctx):
+        if not npc.d.get("breeder"):
+            return False
+        npc.vel = [0.0, 0.0, 0.0]
+        npc.sitting = None
+        npc.sleeping = False
+        npc.anim = "idle"
+        self.first = bool(self.kw.get("first"))
+        return True
+
+    def step(self, npc, ctx, dt):
+        if not npc.d.get("breeder"):
+            return "done"
+        self.t += dt
+        return "run"
+
+
 def _cell_of(p):
     return (int(math.floor(p[0])), int(math.floor(p[1] + 0.05)), int(math.floor(p[2])))
 

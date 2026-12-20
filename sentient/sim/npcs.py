@@ -574,7 +574,7 @@ class NPCManager:
         sm["pos_valid"] = True
         # held (on a chain, or shut in and knowing it): nobody walks them home while the player is away
         st = getattr(n, "situ", None) or {}
-        held = bool(n.d.get("collar")) or bool(n.d.get("display")) or \
+        held = bool(n.d.get("collar")) or bool(n.d.get("display")) or bool(n.d.get("breeder")) or \
             ((n.d.get("captive") or {}).get("b", 0) >= 0.3 and st.get("encl") is not None) or HOLLOW.pinned(n)
         if held:
             sm["pinned"] = True
@@ -584,6 +584,10 @@ class NPCManager:
             sm["display"] = list(n.d["display"]["at"])      # held in a Display Stand's field: where (sim/display.py)
         else:
             sm.pop("display", None)
+        if n.d.get("breeder"):
+            sm["breeder"] = list(n.d["breeder"]["at"])      # held in the Breeder machine: where (sim/breeder.py)
+        else:
+            sm.pop("breeder", None)
         self._note_loose(n.id, sm["pos"])
 
     def _note_loose(self, nid, pos):
@@ -624,7 +628,7 @@ class NPCManager:
                 n.yaw = ctx["yaw"]
             return
         if ctx.get("act") in ("follow", "work", "vend", "patrol", "hide", "warm_up", "socialize", "travel", "disoriented", "leashed",
-                              "displayed") + HOLLOW.resumable():
+                              "displayed", "breeder_held") + HOLLOW.resumable():
             br.switch(act, self)
 
 
@@ -1169,6 +1173,8 @@ class NPCManager:
             return
         if n.d.get("display") and getattr(self.s, "displays", None) is not None:
             return self.s.displays.update_held(n, dt, gh, now)     # held in a Display Stand's field (sim/display.py)
+        if n.d.get("breeder") and getattr(self.s, "breeders", None) is not None:
+            return self.s.breeders.update_held(n, dt, gh, now)     # held in the Breeder machine (sim/breeder.py)
         if n.d.get("ahold") and getattr(self.s, "hollow", None) is not None:
             return self.s.hollow.devices.update_held(n, dt, gh, now)    # held in a Hollow device (hollow/devices.py)
         if (n.d.get("beam") or (n.d.get("tether") or {}).get("sling")) and getattr(self.s, "hollow", None) is not None:
@@ -5755,6 +5761,13 @@ class NPCManager:
                 out[-1]["pose"] = "display"
                 if dsp["st"] > 0.3:
                     out[-1]["pain"] = max(out[-1].get("pain", 0.0), dsp["st"])
+            # held in the Breeder machine (sim/breeder.py): the woman in the frame rides the same pose pipeline (the
+            # frame's fixed pose: legs spread and bent, hips forward, leaning back so her crotch faces out).  The man
+            # in the canister just stands (no pose block).
+            if n.alive and n.d.get("breeder") and n.d["breeder"].get("role") == "female" and getattr(self.s, "breeders", None) is not None:
+                out[-1]["disp"] = self.s.breeders.snap(n)
+                out[-1]["breed"] = True
+                out[-1]["pose"] = "display"
             if n.d.get("species") or n.d.get("ahold") or n.d.get("tether") or n.d.get("crown") or n.d.get("beam") or n.d.get("med"):
                 try:
                     HOLLOW.snapshot(self, n, out[-1])      # the Hollow: true forms, holds, tethers, crowns, the hive's mark

@@ -54,6 +54,10 @@ for _k, _label, _prof, _store, _col, _motif in B.STATION_DEFS:
 _ds = ITEMS["b:display_stand"]
 _ds.update({"stack": 1, "value": 20.0, "weight": 6.0})
 _ds["tags"] = _ds["tags"] + [t for t in ("restraint", "alien") if t not in _ds["tags"]]
+# the Breeder (sim/breeder.py): one to a stack, a heavy machine, priced like the machine it is; the player's device
+_br = ITEMS["b:breeder"]
+_br.update({"stack": 1, "value": 40.0, "weight": 14.0})
+_br["tags"] = _br["tags"] + [t for t in ("restraint", "machine") if t not in _br["tags"]]
 
 # ---------------------------------------------------------------------------
 # raw materials
