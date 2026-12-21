@@ -187,6 +187,21 @@ async function main() {
     await page.waitForFunction((cells) => cells.every(([x, y, z]) => window.__boot.game.world.get(x, y, z) === 0), wallCells(cx + 3), { timeout: 30000, polling: 250 });
     r = await speakAt(east, -Math.PI / 2, 'in_the_open');
     check(r.inView && r.bubble && r.tag, 'in the open (the stone wall dug away): the speech bubble and the name tag show ' + JSON.stringify(r));
+    // ---- the Speech bubbles toggle (Settings > Gameplay & seasons): it hides ONLY the bubble, never the name tag
+    await G(() => window.__boot.game.openSettings());
+    await page.locator('.tab', { hasText: 'Gameplay' }).click();
+    const bubRow = page.locator('.set-row', { hasText: 'Speech bubbles' });
+    check(await bubRow.count() === 1, 'the Speech bubbles toggle is in the Gameplay tab');
+    const bubBox = bubRow.locator('input[type=checkbox]');
+    check(await bubBox.isChecked() === true, 'the toggle starts checked (on by default)');
+    await bubBox.click();                                       // turn it OFF through the real checkbox
+    await page.waitForFunction(() => window.__boot.game.settings.gameplay.show_bubbles === false, null, { timeout: 15000, polling: 200 });
+    r = await speakAt(east, -Math.PI / 2, 'bubbles_off');
+    check(r.inView && r.tag && !r.bubble, 'toggle off: no speech bubble, but the name tag still shows ' + JSON.stringify(r));
+    await bubBox.click();                                       // back ON through the real checkbox (restore)
+    await page.waitForFunction(() => window.__boot.game.settings.gameplay.show_bubbles === true, null, { timeout: 15000, polling: 200 });
+    r = await speakAt(east, -Math.PI / 2, 'bubbles_on');
+    check(r.inView && r.bubble && r.tag, 'toggle back on: the speech bubble shows again ' + JSON.stringify(r));
 
     // ---- animals and other creatures carry no name tag (watched for a while: they wander, flee and attack)
     const kinds = ['cow', 'pig', 'deer', 'wolf', 'rad_hound', 'skeleton'];

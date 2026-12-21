@@ -31,7 +31,7 @@ DEFAULT_SETTINGS = {
                  "npc_detail": "high", "max_fps": 0, "pixel_ratio": 1.0, "fog": True},
     "gameplay": {"aging": True, "bright_night": False, "time_scale": 1.0, "season_lock": None, "season": None,
                  "difficulty": "normal", "autosave_minutes": 5, "show_thoughts": True, "subtitles": True, "gore": True,
-                 "romance": True, "show_names": True, "skinny": False, "grave_zombies": False,
+                 "romance": True, "show_names": True, "show_bubbles": True, "skinny": False, "grave_zombies": False,
                  "strong_language": True,        # (18+, ai/rating.py): rougher words and rawer distress, once the notice is accepted
                  "appearance": {"sex": "m", "skin": "#e6bc98", "hair": "#3a2a1a", "style": "crew", "eye": "#4a6a8a", "facial": "none", "form": None}},
     "audio": {"master": 0.8, "music": 0.5, "effects": 0.8, "voices": 0.8},
