@@ -98,7 +98,12 @@ exotic, a person's tags - flashy, gothic, punk...), how it goes with their outfi
 palette against their clothes), value to the greedy, and their people's taste for its maker (`CULTURE_TASTE`), against
 aversion (the gentle, the pious, a phobia of the very thing that hurt them). Children under 16 never want a gun; under 12
 nothing but a stick. The brain turns appeal into `PickUp` (a weapon lying in view, a body's - `loot_target`) and `BuyAt`
-(a gunsmith, an armoury, a pawnshop); the reasons are spoken (`want_line`).
+(a gunsmith, an armoury, a pawnshop); the reasons are spoken (`want_line`). Nobody loots in the thick of danger: a death
+before their eyes sends people running (and someone who was just hurt by a kind of weapon may now want none at all), so
+it is later, the panic past, that the greedy, the desperate and the hard come back for what lies by a body - everything
+the dead carried falls scattered round them (`_death`). A full pack is no bar: the least of what they carry (nothing they
+treasure, wear or fight with) is set down to make room (`npc_pickup`). A gun they can't work and don't need is little
+use to anyone but the greedy (who see its price).
 
 ### Damage types and wounds
 

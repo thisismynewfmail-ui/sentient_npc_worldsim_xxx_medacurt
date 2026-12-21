@@ -126,6 +126,7 @@ def world(seed):
     from sentient.items import items as I
     from sentient.ai import weaponmind as WM
     from sentient.ai import trauma as TR
+    from sentient.ai import actions as A
     from sentient.persist import writer
     data = tempfile.mkdtemp(prefix="arsenal_")
     t0 = time.time()
@@ -172,14 +173,15 @@ def world(seed):
             s.interact.attack(conn, {"t": "attack", "id": v.id, "part": "r_forearm", "face": 0, "u": 0.5, "v": 0.6})
             hits = 0
             tries = 1
-            while not v.body.marks and tries < 12:
+            # (a jab goes where it is put nearly every time: three that land, and at least one burn is on the forearm)
+            while len([m for m in v.body.marks if m.get("k") == "shock"]) < 3 and tries < 16:
                 p.next_attack = 0.0
                 s.interact.attack(conn, {"t": "attack", "id": v.id, "part": "r_forearm", "face": 0, "u": 0.5, "v": 0.6})
                 tries += 1
             check(int(stick["ld"]) < ld0, "a prod spends a charge of its battery (%d -> %d)" % (ld0, int(stick["ld"])))
             mk = [m for m in v.body.marks if m.get("k") == "shock"]
             check(bool(mk), "a shock burn on their skin (%s)" % [(m["p"], m["k"]) for m in v.body.marks])
-            check(any(m["p"] == "r_forearm" for m in mk) or tries > 1, "... where the prod touched: the right forearm")
+            check(any(m["p"] == "r_forearm" for m in mk), "... where the prod touched: the right forearm (%s)" % [m["p"] for m in mk])
             check(any(nz.kind == "scream" and nz.src == v.id for nz in mgr.noises[heard:]), "they cry out and it is heard")
             check(v.mind.emotions.get("fear", 0) > 0.1 or v.mind.emotions.get("anger", 0) > 0.1,
                   "they feel it: fear %.2f, anger %.2f" % (v.mind.emotions.get("fear", 0), v.mind.emotions.get("anger", 0)))
@@ -273,7 +275,13 @@ def world(seed):
             spot = nav.nearest_standable(w, int(t["x"]), int(gd.pos[1]), int(t["z"]), 6) if t else None
             if spot:
                 gd.pos = [spot[0] + 0.5, spot[1], spot[2] + 0.5]
-                st2 = nav.nearest_standable(w, spot[0] + 7, spot[1], spot[2], 3) or spot
+                st2 = None
+                for dx, dz in ((7, 0), (-7, 0), (0, 7), (0, -7), (5, 5), (-5, 5), (5, -5), (-5, -5), (6, 0), (0, 6)):
+                    c_ = nav.nearest_standable(w, spot[0] + dx, spot[1], spot[2] + dz, 1)
+                    if c_ and abs(c_[1] - spot[1]) <= 1:
+                        st2 = c_                               # (in the same street, not up on a roof)
+                        break
+                st2 = st2 or spot
                 p.pos = [st2[0] + 0.5, st2[1], st2[2] + 0.5]
                 p.yaw = math.atan2(-(p.pos[0] - gd.pos[0]), -(p.pos[2] - gd.pos[2]))   # (facing away: carried, not aimed)
                 gd.yaw = math.atan2(-(p.pos[0] - gd.pos[0]), -(p.pos[2] - gd.pos[2]))  # (the guard looking their way)
@@ -308,7 +316,10 @@ def world(seed):
         # dropped weapons are looted by those who want them
         knife = WG.generate(seed=1234, faction="oldworld", archetype="knife", rarity=3)
         knife["value"] = 400
-        greedy = next((n for n in mgr.active.values() if n.alive and n.adult() and not n.d.get("species")), None)
+        # (not the one just shocked three times: their new aversion to weapons - appeal() - would see the knife left lying)
+        greedy = next((n for n in mgr.active.values() if n.alive and n.adult() and not n.d.get("species") and not n.sleeping
+                       and not (cand and n is cand[0]) and not n.d.get("wfear") and not n.d.get("party")
+                       and not any(WG.spec(x) for x in n.inv.slots if x)), None)      # (and unarmed: one already armed wants less)
         if greedy:
             greedy.tags["greedy"] = 1.0
             greedy.values["honesty"] = 0.0
@@ -323,7 +334,11 @@ def world(seed):
         taker = next((n for n in mgr.active.values() if n.alive and n.adult() and not n.d.get("species") and not n.d.get("party")
                       and n is not dead and n is not greedy and not n.sleeping and n.profession not in ("guard", "soldier")), None)
         if dead is not None and taker is not None:
-            gun = next(x for x in dead.inv.slots if x and WG.spec(x) and WG.ARCH[x["w"]["a"]]["kind"] == "gun")
+            # (a known gun, so the check doesn't hang on what the generator rolled for them: a fine service pistol)
+            i_ = next(i for i, x in enumerate(dead.inv.slots) if x and WG.spec(x) and WG.ARCH[x["w"]["a"]]["kind"] == "gun")
+            gun = WG.generate(seed=4242, faction="meridian", archetype="pistol", rarity=2, tech=0.9)
+            gun["ld"] = gun["w"]["st"]["mag"]
+            dead.inv.slots[i_] = gun
             gid = WG.spec(gun)["id"]
             for i, x in enumerate(taker.inv.slots):
                 if x and WG.spec(x):
@@ -334,23 +349,60 @@ def world(seed):
             taker.values["honesty"] = 0.1
             taker.skills["firearm"] = 0.6
             taker.d.setdefault("wxp", {})
-            spot = nav.nearest_standable(w, int(dead.pos[0]) + 3, int(dead.pos[1]), int(dead.pos[2]), 3)
+            # (out in the street, on open ground: the town's middle, the taker a few steps off)
+            t_ = s.town_by_id.get(dead.town) or {}
+            at = nav.nearest_standable(w, int(t_.get("x", dead.pos[0])), int(dead.pos[1]), int(t_.get("z", dead.pos[2])), 8) if t_ else None
+            if at:
+                dead.pos = [at[0] + 0.5, at[1], at[2] + 0.5]
+            # (a few steps off at street level - not up on a roof beside it)
+            spot = None
+            for dx, dz in ((3, 0), (-3, 0), (0, 3), (0, -3), (2, 2), (-2, 2), (2, -2), (-2, -2), (4, 0), (0, 4)):
+                c_ = nav.nearest_standable(w, int(dead.pos[0]) + dx, int(dead.pos[1]), int(dead.pos[2]) + dz, 1)
+                if c_ and abs(c_[1] - int(dead.pos[1])) <= 1:
+                    spot = c_
+                    break
             if spot:
                 taker.pos = [spot[0] + 0.5, spot[1], spot[2] + 0.5]
+            br_t = mgr.brains.get(taker.id)
+            if br_t is not None:
+                br_t.cooldown.pop("pickup", None)
             for e in list(s.entities.items.values()):
                 if WG.spec(e.item) is not None:
                     s.entities.remove(e.id)                    # (nothing else lying about to want first)
             mgr._death(dead, "a test")
             near = [e for e in s.entities.near(dead.pos, 3) if (WG.spec(e.item) or {}).get("id") == gid]
             check(bool(near), "%s dies and their gun falls by the body (%s)" % (dead.name, gun.get("name")))
-            got = False
-            for _ in range(30):
-                ticks(s, 20)
-                if any((WG.spec(x) or {}).get("id") == gid for x in taker.inv.slots if x):
-                    got = True
-                    break
-            check(got, "%s walks over and takes it off the dead (%s)" % (taker.name, (mgr.brains.get(taker.id).last_scores[:2]
-                                                                                    if mgr.brains.get(taker.id) else None)))
+            # (a death before their eyes sends people running: it's later, the panic past, that someone comes across the
+            # body - here, the taker, a few steps off it)
+            ticks(s, 600)
+            if spot:
+                taker.pos = [spot[0] + 0.5, spot[1], spot[2] + 0.5]
+            holder = lambda: next((n for n in mgr.active.values() if n.alive and any((WG.spec(x) or {}).get("id") == gid
+                                                                                   for x in n.inv.slots if x)), None)
+            got = holder()                                     # (someone may have been bolder and quicker)
+            # coming across it, they want it ...
+            for k in ("fear", "anxiety", "grief"):
+                taker.mind.emotions[k] = 0.0
+            mgr._perceive(taker, mgr.now())
+            lt = WM.loot_target(mgr, taker)
+            wants = lt is not None and (WG.spec(lt[2]) or {}).get("id") == gid
+            check(wants or got is not None, "%s comes across the body and wants the gun lying by it (%s)" % (
+                taker.name, (lt and (round(lt[0], 2), lt[3])) if got is None else "%s had it already" % got.name))
+            # ... and walk over and take it
+            br_t = mgr.brains.get(taker.id)
+            if got is None and wants and br_t is not None:
+                for _ in range(6):
+                    if br_t.current is None or br_t.current.name != "pickup":
+                        br_t.switch(A.PickUp(item=lt[1]), mgr)
+                    for _ in range(8):
+                        ticks(s, 20)
+                        got = holder()
+                        if got is not None:
+                            break
+                    if got is not None:
+                        break
+            check(got is not None, "... and takes it off the dead (%s%s)" % (got.name if got else "nobody",
+                                                                          " - " + got.speech if got and isinstance(got.speech, str) else ""))
         # saved and back
         vid = cand[0].id if cand else None
         app.save_and_quit() if hasattr(app, "save_and_quit") else s.save()

@@ -310,9 +310,26 @@ export class Arsenal {
 
   // the world position of an anchor on someone's weapon (their muzzle, their prongs), or null
   _anchorOf(id, name) {
+    const g = this.game;
+    if (id === 'player' || id === (g.playerId || 'player')) return this._myAnchor(name);
     const e = this._entity(id);
     if (!e || !e.model || !e.model.weaponAnchor) return null;
     return e.model.weaponAnchor(name);
+  }
+
+  // an anchor of your own weapon (first person) as a point in the world: where it shows on the screen, a little way out
+  // along that line of sight - so a prod's current leaves its prongs on the screen and runs into whoever it touched
+  _myAnchor(name) {
+    const p = this.game.player;
+    const vm = p && p.wvm;
+    if (!vm || !vm.visible || !p.vmCam || !p.camera) return null;
+    const v = vm.anchorView(name);
+    if (!v) return null;
+    const ndc = v.clone().project(p.vmCam);
+    const cam = p.camera;
+    const pt = new THREE.Vector3(ndc.x, ndc.y, 0.5).unproject(cam);
+    const dir = pt.sub(cam.position).normalize();
+    return cam.position.clone().addScaledVector(dir, Math.min(0.9, Math.max(0.35, v.length())));
   }
 
   _distTo(p) { const q = this.game.player.pos; return p ? Math.hypot(p[0] - q[0], p[2] - q[2]) : 0; }
@@ -349,7 +366,8 @@ export class Arsenal {
       const d = this._distTo(e ? e.pos : null);
       if (m.dt === 'shock' && !m.flat) {
         // the prongs crackle (and, on a hit, the current leaps into them: onHit draws that)
-        const A = this._anchorOf(m.by, 'prongA'), B = this._anchorOf(m.by, 'prongB');
+        // (your own prod's prongs crackle in your hands already: the first-person view draws that)
+        const A = me ? null : this._anchorOf(m.by, 'prongA'), B = me ? null : this._anchorOf(m.by, 'prongB');
         if (A && B) this.arc(A, B, { color: '#bfe8ff', dur: 0.35, n: 2, glow: 0.25, follow: () => { const a = this._anchorOf(m.by, 'prongA'), b = this._anchorOf(m.by, 'prongB'); return a && b ? [a, b] : null; } });
         weaponSound(g.audio, m.hit ? 'shock_hit' : 'shock', d);
       } else weaponSound(g.audio, m.a === 'whip' ? 'whip' : 'swing', d);

@@ -142,7 +142,7 @@ async function main() {
     console.log('prod:', JSON.stringify(r));
     console.log('placed:', JSON.stringify(await page.evaluate((id) => { const g = window.__boot.game, e = g.entities.map.get(id);
       return e ? { npc: e.pos.map((v) => +v.toFixed(2)), me: g.player.pos.map((v) => +v.toFixed(2)), anim: e.last.anim } : null; }, npc.id)));
-    await sleep(160);
+    await sleep(70);
     await shot('02_prod_contact');
     await sleep(350);
     await shot('03_prod_reaction');

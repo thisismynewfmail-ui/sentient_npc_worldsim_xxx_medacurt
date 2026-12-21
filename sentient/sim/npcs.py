@@ -4329,6 +4329,22 @@ class NPCManager:
         e = self.s.entities.items.get(eid)
         if not e:
             return False
+        if WG.spec(e.item) is not None and None not in n.inv.slots:
+            # a weapon they wanted enough to walk over for, and a full pack: the least of what they carry (nothing they
+            # treasure, wear or fight with) is set down to make room for it
+            worst = None
+            for i, s_ in enumerate(n.inv.slots):
+                d_ = I.get(s_["k"]) if s_ else None
+                if not s_ or s_.get("fav") or WG.spec(s_) is not None or (d_ or {}).get("cat") in ("weapon", "valuable") or s_["k"].startswith("cloth:"):
+                    continue
+                v = float((d_ or {}).get("value", 1.0)) * int(s_.get("n", 1) or 1)
+                if worst is None or v < worst[0]:
+                    worst = (v, i)
+            if worst is not None:
+                out = n.inv.slots[worst[1]]
+                n.inv.slots[worst[1]] = None
+                n.inv._touch()
+                self.s.entities.drop(out, (n.pos[0], n.pos[1] + 0.4, n.pos[2]), owner=n.id)
         left = n.inv.add(e.item)
         if left is not None:
             return False
@@ -5694,7 +5710,10 @@ class NPCManager:
         heir = heirs[0] if heirs else None
         for s in n.inv.slots:
             if s:
-                self.s.entities.drop(s, (n.pos[0], n.pos[1] + 0.5, n.pos[2]), owner=heir)
+                # (scattered a little round the body as they fell, not all on the one spot it lies on)
+                a_ = self.rng.uniform(0.0, math.tau)
+                r_ = self.rng.uniform(0.35, 0.75)
+                self.s.entities.drop(s, (n.pos[0] + math.cos(a_) * r_, n.pos[1] + 0.5, n.pos[2] + math.sin(a_) * r_), owner=heir)
         n.inv.slots = [None] * n.inv.size
         if heirs:
             share = n.wallet / len(heirs)
