@@ -255,6 +255,56 @@ def world(seed):
                 check(ok and any((WG.spec(x) or {}).get("id") == wid for x in p.inv.slots if x), "bought: the very weapon, spec and all (%s)" % txt)
         else:
             print("     (no gunsmith in this world's towns)")
+        # a gun out in the street: a guard covers whoever carries it until it is put away
+        gd = next((n for n in mgr.active.values() if n.profession in ("guard", "soldier") and n.alive and not n.sleeping
+                   and n.town and not n.d.get("species") and not n.d.get("party")), None)
+        if gd is None:
+            # (every guard here is along with the player: someone else is sworn in for this)
+            gd = next((n for n in mgr.active.values() if n.alive and n.adult() and not n.sleeping and n.town and not n.d.get("species")
+                       and not n.d.get("party") and n.profession not in ("guard", "soldier")), None)
+            if gd is not None:
+                gd.d["profession"] = "guard"
+                gd.stats["courage"] = 0.9
+                pist = WG.generate(seed=4321, faction="meridian", archetype="pistol", tech=0.9)
+                pist["ld"] = pist["w"]["st"]["mag"]
+                gd.inv.add(pist)
+        if gd:
+            t = s.town_by_id.get(gd.town)
+            spot = nav.nearest_standable(w, int(t["x"]), int(gd.pos[1]), int(t["z"]), 6) if t else None
+            if spot:
+                gd.pos = [spot[0] + 0.5, spot[1], spot[2] + 0.5]
+                st2 = nav.nearest_standable(w, spot[0] + 7, spot[1], spot[2], 3) or spot
+                p.pos = [st2[0] + 0.5, st2[1], st2[2] + 0.5]
+                p.yaw = math.atan2(-(p.pos[0] - gd.pos[0]), -(p.pos[2] - gd.pos[2]))   # (facing away: carried, not aimed)
+                gd.yaw = math.atan2(-(p.pos[0] - gd.pos[0]), -(p.pos[2] - gd.pos[2]))  # (the guard looking their way)
+                # (a quiet street: nothing else going on, the guard calm)
+                mgr.noises.clear()
+                for k in ("fear", "anxiety"):
+                    gd.mind.emotions[k] = 0.0
+                gun = WG.generate(seed=777, faction="meridian", archetype="pistol", rarity=1)
+                p.inv.slots[3] = gun
+                p.hotbar = 3
+                p.weapon_drawn = True
+                covered = False
+                for _ in range(10):
+                    ticks(s, 20)
+                    br = mgr.brains.get(gd.id)
+                    if br and br.current is not None and br.current.name == "brandish" and br.current.target == p.id:
+                        covered = True
+                        break
+                check(covered and gd.wdrawn and WG.spec(mgr._held_inst(gd)) is not None,
+                      "%s (%s) covers the player walking the street with a gun out (%s)" % (gd.name, gd.profession,
+                                                                                    (mgr._held_inst(gd) or {}).get("name")))
+                p.weapon_drawn = False
+                for _ in range(8):
+                    ticks(s, 20)
+                    br = mgr.brains.get(gd.id)
+                    if not (br and br.current is not None and br.current.name == "brandish"):
+                        break
+                br = mgr.brains.get(gd.id)
+                check(not (br and br.current is not None and br.current.name == "brandish"),
+                      "... and lowers it once it is put away (%s)" % ((gd.speech or {}).get("text") if isinstance(gd.speech, dict) else gd.speech))
+                p.inv.slots[3] = None
         # dropped weapons are looted by those who want them
         knife = WG.generate(seed=1234, faction="oldworld", archetype="knife", rarity=3)
         knife["value"] = 400

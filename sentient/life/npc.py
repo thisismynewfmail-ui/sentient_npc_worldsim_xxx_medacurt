@@ -328,9 +328,13 @@ def make_npc(rng, nid, town, hist, sex=None, age=None, last=None, profession=Non
 
 def _starting_items(rng, inv, d, wt, town=None):
     prof = d.get("profession")
-    # weapons: the procedural arsenal, by trade, people, temper and purse - most people carry none (ai/weaponmind.py)
+    # weapons: the procedural arsenal, by trade, people, temper and purse - most people carry none (ai/weaponmind.py).
+    # Drawn from a stream of their own (seeded by who they are), so the rest of a person comes out draw for draw as it
+    # would without the arsenal
     from ..ai import weaponmind as WM
-    arms = WM.starting_weapons(random.Random(rng.getrandbits(32)), inv, d, town)
+    from ..core.rng import hash64
+    arms_rng = random.Random(hash64(str(d.get("id") or ""), str((town or {}).get("id") or ""), "arms"))
+    arms = WM.starting_weapons(arms_rng, inv, d, town)
     if prof in ("hunter",) and not any(WM.WG.ARCH.get(a["w"]["a"], {}).get("kind") in ("gun", "energy") for a in arms):
         inv.add(I.make("bow"))
         inv.add(I.make("arrow", 16))
@@ -349,8 +353,14 @@ def _starting_items(rng, inv, d, wt, town=None):
     inv.add(I.make(rng.choice(["bread", "apple", "cheddar", "rye_bread", "berries"]), rng.randint(1, 3)))
     if rng.random() < 0.3:
         inv.add(I.make(rng.choice(["ale", "wine", "water_flask", "tea", "coffee"])))
-    if d.get("tags", {}).get("aggressive", 0) > 0.6 and rng.random() < 0.25 and not arms and d.get("age", 30) >= 16:
-        inv.add(I.make("brass_knuckles"))
+    if d.get("tags", {}).get("aggressive", 0) > 0.6 and rng.random() < 0.4:
+        # a hothead's something for trouble (a blade or a club becomes a weapon of the arsenal when they wake:
+        # weaponmind.upgrade_npc) - not for a child, nor for someone already armed
+        pick = rng.choice(["dagger", "club", "brass_knuckles", "switchblade" if d["culture"] in ("meridian", "ashen") else "dagger"])
+        if not arms and d.get("age", 30) >= 16:
+            it = I.make(pick)
+            inv.add(WM.WG.upgrade_legacy(it, d["culture"], float((town or {}).get("tech", 0.45)), seed=arms_rng.getrandbits(32)) or it)
+    d["wv"] = 1                                        # (born into the arsenal: nothing to upgrade when they wake)
     # a few have a treasured keepsake: a favourite stick, a special rock, a locket...
     if rng.random() < 0.18:
         fav = rng.choice([("stick", "favourite stick"), ("pebble", "lucky stone"), ("pendant", "mother's locket"),

@@ -686,6 +686,16 @@ def pick_archetype(rng, fk, tech=0.5, kinds=None, exclude=()):
 
 
 # --------------------------------------------------------------------------------------------- generation
+def _roots(words):
+    """The stems of a name's words (their first four letters), to keep a name from saying the same thing twice."""
+    out = set()
+    for part in str(words or "").lower().replace("'s", "").replace("-", " ").split():
+        part = part.strip("'")
+        if len(part) >= 4:
+            out.add(part[:4])
+    return out
+
+
 def generate(seed=None, faction=None, archetype=None, rarity=None, tech=None, culture=None, luck=0.0, rng=None, kinds=None,
              name=None, quality=None):
     """One weapon instance (an item dict).  Everything not given is rolled from the seed (or rng): the same seed and
@@ -869,6 +879,14 @@ def generate(seed=None, faction=None, archetype=None, rarity=None, tech=None, cu
         pre = R.choice(F["pre"]) if r >= 1 or R.random() < 0.35 else None
         if el and R.random() < 0.6:
             pre = ELEMENTS[el]["name"]
+        # never the same root twice in a name ("Widow's Widowmaker", "Choir-Tuned Choir-Spike")
+        if _roots(model) & _roots(noun):
+            alts = [x for x in A["nouns"] if not (_roots(model) & _roots(x))]
+            if alts:
+                noun = R.choice(alts)
+        if pre and _roots(pre) & (_roots(model) | _roots(noun)):
+            alts = [x for x in F["pre"] if not (_roots(x) & (_roots(model) | _roots(noun)))]
+            pre = R.choice(alts) if alts else None
         nm = " ".join([w for w in (pre, model, noun) if w])
         fl = None
     if name:
@@ -908,6 +926,30 @@ def _apply_mod(st, mod):
 
 
 # --------------------------------------------------------------------------------------------- the Shock Stick
+# One fixed weapon per archetype - the look a base key wears where there is no weapon instance to show (the creative
+# palette, a recipe's output): each by the maker that best stands for it, at a fine rarity.
+DEMO_MAKERS = {"pistol": "meridian", "revolver": "oldworld", "smg": "foundry", "rifle": "meridian", "sniper": "hollow",
+               "shotgun": "oldworld", "blunderbuss": "oldworld", "minigun": "foundry", "railgun": "proto", "raygun": "hollow",
+               "plasma": "neon", "projector": "proto", "knife": "scrap", "sword": "relic", "machete": "scrap", "axe": "scrap",
+               "spear": "scrap", "club": "oldworld", "mace": "relic", "baton": "meridian", "whip": "oldworld"}
+_DEMOS = None
+
+
+def demo_specs():
+    """{"wpn_<archetype>": spec} - deterministic, made once."""
+    global _DEMOS
+    if _DEMOS is None:
+        out = {}
+        for a in ARCH:
+            if a == "shockstick":
+                out["wpn_" + a] = make_shock_stick(seed=7)["w"]
+                continue
+            f = DEMO_MAKERS.get(a) or "meridian"
+            out["wpn_" + a] = generate(seed=hash64("demo", a) & 0xFFFFFFFF, faction=f, archetype=a, rarity=2, tech=0.95)["w"]
+        _DEMOS = out
+    return _DEMOS
+
+
 def make_shock_stick(seed=None, rng=None):
     """The player's Shock Stick (starter kit 6): a Consortium livestock prod - a hazard-banded handle with the trigger and
     the battery, a long insulated shaft, a copper coil and two steel prongs at the tip.  A common foundry shockstick with

@@ -756,8 +756,10 @@ def sees_weapon(mgr, n, holder_id, inst, aimed, now):
         m.think(now, random.choice(["Not that thing. Not again.", "Keep it away from me...", "My skin crawls just looking at it."]))
         return thr
     if aimed or thr > 0.5:
-        m.feel("fear", thr * (1.1 - courage * 0.6) * (0.6 if not aimed else 1.0), holder_id, "%s is pointing %s at me" % (who, desc) if aimed
-               else "%s has %s out" % (who, desc), None, now)
+        # (those whose trade is weapons - a guard, a soldier, a hunter - are steadier at the sight of one)
+        trade = 0.45 if n.profession in ("guard", "soldier") else 0.7 if n.profession in ("hunter", "gunsmith") else 1.0
+        m.feel("fear", thr * (1.1 - courage * 0.6) * (0.6 if not aimed else 1.0) * trade, holder_id, "%s is pointing %s at me" % (who, desc)
+               if aimed else "%s has %s out" % (who, desc), None, now)
     elif w and EXOTIC.get(w.get("f"), 0) > 0.3 and familiarity(n, w) < 0.2 and n.tags.get("curious", 0) > 0.3:
         m.feel("curiosity", 0.25, holder_id, "what is that thing %s is carrying?" % who, None, now)
     return thr
