@@ -320,19 +320,18 @@ def make_npc(rng, nid, town, hist, sex=None, age=None, last=None, profession=Non
     if culture in C.OWN_DRESS:
         d["dress_v"] = C.DRESS_V
     inv = Inventory(24)
-    _starting_items(rng, inv, d, wt)
+    _starting_items(rng, inv, d, wt, town)
     d["inv"] = inv.to_json()
     d["backstory"] = backstory(rng, d, town, hist)
     return d
 
 
-def _starting_items(rng, inv, d, wt):
+def _starting_items(rng, inv, d, wt, town=None):
     prof = d.get("profession")
-    if prof in ("guard", "soldier"):
-        inv.add(I.make("short_sword") if d["culture"] not in ("meridian",) else I.make("revolver"))
-        if d["culture"] == "meridian":
-            inv.add(I.make("cartridge", 12))
-    if prof in ("hunter",):
+    # weapons: the procedural arsenal, by trade, people, temper and purse - most people carry none (ai/weaponmind.py)
+    from ..ai import weaponmind as WM
+    arms = WM.starting_weapons(random.Random(rng.getrandbits(32)), inv, d, town)
+    if prof in ("hunter",) and not any(WM.WG.ARCH.get(a["w"]["a"], {}).get("kind") in ("gun", "energy") for a in arms):
         inv.add(I.make("bow"))
         inv.add(I.make("arrow", 16))
     if prof in ("farmer",):
@@ -350,8 +349,8 @@ def _starting_items(rng, inv, d, wt):
     inv.add(I.make(rng.choice(["bread", "apple", "cheddar", "rye_bread", "berries"]), rng.randint(1, 3)))
     if rng.random() < 0.3:
         inv.add(I.make(rng.choice(["ale", "wine", "water_flask", "tea", "coffee"])))
-    if d.get("tags", {}).get("aggressive", 0) > 0.6 and rng.random() < 0.4:
-        inv.add(I.make(rng.choice(["dagger", "club", "brass_knuckles", "switchblade" if d["culture"] in ("meridian", "ashen") else "dagger"])))
+    if d.get("tags", {}).get("aggressive", 0) > 0.6 and rng.random() < 0.25 and not arms and d.get("age", 30) >= 16:
+        inv.add(I.make("brass_knuckles"))
     # a few have a treasured keepsake: a favourite stick, a special rock, a locket...
     if rng.random() < 0.18:
         fav = rng.choice([("stick", "favourite stick"), ("pebble", "lucky stone"), ("pendant", "mother's locket"),

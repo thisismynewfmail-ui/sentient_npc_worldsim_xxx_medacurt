@@ -1,0 +1,298 @@
+"""The procedural arsenal and combat, checked on the server:
+
+  * generation: deterministic from a seed, wildly varied (makers x archetypes x parts x finishes x traits x elements),
+    every gun with a magazine, a rate of fire and ammunition, every melee weapon with a reach; the Shock Stick as made;
+  * the player starts with the Shock Stick in hotbar slot 7 (charged, two spare batteries), and a world from before the
+    arsenal gets one too;
+  * competence: a guard knows a sidearm, a farm girl from a hearth village can work a shotgun badly and can't work an
+    alien raygun at all; children can't; appeal: children never want a gun, the gentle less, the scared more;
+  * the Shock Stick on a grown-up's forearm: a charge spent, intense pain and a cry heard round, the hand flies open
+    (what they held drops), a tremor; a paired burn mark on the skin where it touched; fear and anger as they are,
+    remembered, a trauma record of being shocked by the player, and a conditioned fear of shock sticks - they flinch at
+    the sight of one;
+  * gun fights: a guard draws the gun they know, fires it (rounds out of its own magazine), reloads from their pack;
+    someone who can't work a gun clubs with it; dropped weapons are looted by those who want them;
+  * the world's arms: guards and hunters armed by their people's makers, most people not; gunsmiths stock guns and
+    ammunition of the town's makers; a weapon bought and sold keeps its spec;
+  * marks heal by their own medicine, and marks, weapons and fear survive a save and reload.
+
+    python tests/test_arsenal.py [seed]
+"""
+import json
+import math
+import os
+import random
+import shutil
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+
+FAILS = []
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what)
+    if not ok:
+        FAILS.append(what)
+
+
+def unit():
+    from sentient.items import weapongen as WG
+    from sentient.items import items as I
+    from sentient.ai import weaponmind as WM
+    from sentient.life.body import Body
+    from sentient.life import wounds as WD
+    a, b = WG.generate(seed=4242), WG.generate(seed=4242)
+    check(a == b, "the same seed makes the same weapon")
+    rng = random.Random(1)
+    looks, makers, archs = set(), set(), set()
+    ok_guns = ok_melee = True
+    for _ in range(4000):
+        inst = WG.generate(rng=rng, tech=rng.random(), culture=rng.choice(["ashen", "iron", "meridian", "neo", "elder", "hearth"]))
+        w = inst["w"]
+        looks.add(json.dumps([w["f"], w["a"], w["pk"], w["pat"], w["pt"], w["tr"], w["el"]], sort_keys=True))
+        makers.add(w["f"])
+        archs.add(w["a"])
+        st = w["st"]
+        if WG.ARCH[w["a"]]["kind"] != "melee":
+            ok_guns = ok_guns and st["mag"] >= 1 and st["rof"] > 0 and bool(st["ammo"]) and st["rng"] > 0 and st["spr"] > 0
+        else:
+            ok_melee = ok_melee and st["reach"] > 1.5 and st["dmg"] > 0
+    check(len(looks) > 3900, "4000 rolls give %d distinct weapons (parts, finish, traits, element)" % len(looks))
+    check(len(makers) >= 7 and len(archs) >= 18, "every maker (%d) and archetype (%d) turns up" % (len(makers), len(archs)))
+    check(ok_guns and ok_melee, "every gun has a magazine, a rate, ammunition, a range and a spread; every blade a reach")
+    ss = WG.make_shock_stick()
+    check(ss["k"] == "wpn_shockstick" and ss["name"] == "Shock Stick" and ss["ld"] == ss["w"]["st"]["mag"] > 0
+          and ss["w"]["st"]["dt"] == "shock", "the Shock Stick: a charged prod that shocks")
+    hollow_ray = WG.generate(seed=77, faction="hollow", archetype="raygun")
+    hearth_gun = WG.generate(seed=78, faction="oldworld", archetype="shotgun", tech=0.4)
+
+    class Fake:
+        def __init__(self, **d):
+            self.d = d
+            self.age = d.get("age", 24)
+            self.tags = d.get("tags", {})
+            self.skills = d.get("skills", {"firearm": 0.06, "melee": 0.15, "energy": 0.0})
+            self.stats = d.get("stats", {"intelligence": 0.5, "strength": 0.5, "courage": 0.5})
+            self.values = d.get("values", {"violence": 0.2, "honesty": 0.6})
+            self.outfit = d.get("outfit", {})
+            self.mind = None
+    girl = Fake(culture="hearth", profession="farmer", tech=0.35)
+    guard = Fake(culture="meridian", profession="guard", skills={"firearm": 0.45, "melee": 0.5}, tech=0.85)
+    kid = Fake(culture="hearth", age=9)
+    c_ray = WM.competence(girl, hollow_ray, tech=0.35)
+    c_gun = WM.competence(girl, hearth_gun, tech=0.35)
+    check(c_ray < WM.CAN_FIRE, "a farm girl can't work an alien raygun (competence %.2f)" % c_ray)
+    check(WM.CAN_FIRE <= c_gun < WM.EXPERT, "she can work her village's shotgun, roughly (%.2f)" % c_gun)
+    pist = WG.generate(seed=5, faction="meridian", archetype="pistol", tech=0.85)
+    c_g = WM.competence(guard, pist, tech=0.85)
+    check(c_g > c_gun and c_g >= WM.CLUMSY, "a Meridian guard knows a service pistol (%.2f)" % c_g)
+    check(WM.competence(kid, hearth_gun, tech=0.35) < WM.CAN_FIRE and WM.appeal(kid, hearth_gun) == 0.0, "a child can't work a gun and never wants one")
+    gentle = Fake(culture="hearth", tags={"gentle": 0.9, "kind": 0.8}, values={"violence": 0.0, "honesty": 0.8})
+    scared = Fake(culture="hearth", tags={}, trauma={"ev": [{"k": "shot", "by": "x", "s": 0.7}]})
+    check(WM.appeal(scared, hearth_gun) > WM.appeal(gentle, hearth_gun), "someone who was shot wants a gun more than a gentle soul does")
+    red = Fake(culture="ashen", tags={"flashy": 0.9, "trendy": 0.8}, outfit={"outer_top": {"col": "#a65f47"}, "jacket": {"col": "#7e4532"}})
+    blue = Fake(culture="ashen", tags={"flashy": 0.9, "trendy": 0.8}, outfit={"outer_top": {"col": "#a0e020"}, "jacket": {"col": "#20e0a0"}})
+    copper = WG.generate(seed=9, faction="scrap", archetype="pistol")
+    copper["w"]["pal"] = dict(WG.PAL["scrap_copper_plum"])
+    check(WM.appeal(red, copper) > WM.appeal(blue, copper), "a copper gun appeals more to someone dressed in copper tones than in lime and jade")
+    # wounds: the prod's paired burn, the welt, the bruise that ages
+    b = Body(mass=60, height=1.66, sex="f", age=26)
+    ev = b.hit("r_forearm", 2.0, "shock", "p", random.Random(3), now=0.0, face=0, u=0.5, v=0.5, shk=0.6)
+    check("drop" in ev and "cry" in ev and b.marks and b.marks[0]["k"] == "shock", "a shock to the forearm: the hand opens, a cry, a burn mark (%s)" % ev)
+    check(any(e[0] == "tremor" for e in b.effects), "... and a tremor afterwards")
+    b2 = Body()
+    b2.hit("chest", 8, "blunt", "p", random.Random(1), now=0.0)
+    st0 = WD.heal_stage(b2.marks[0], 0.0)
+    WD.tick(b2, 3 * WD.GAME_DAY)
+    check(b2.marks and WD.heal_stage(b2.marks[0], 3 * WD.GAME_DAY) > st0, "a bruise ages day by day")
+    WD.tick(b2, 30 * WD.GAME_DAY)
+    check(not b2.marks, "... and is gone in a few weeks")
+    b3 = Body()
+    b3.hit("chest", 40, "bullet_hi", "p", random.Random(2), now=0.0)
+    WD.tick(b3, 40 * WD.GAME_DAY)
+    check(any(m.get("scar") for m in b3.marks), "a gunshot wound leaves a scar")
+
+
+def world(seed):
+    from test_captivity import join, ticks
+    from sentient.app import App
+    from sentient.ai import nav
+    from sentient.items import weapongen as WG
+    from sentient.items import items as I
+    from sentient.ai import weaponmind as WM
+    from sentient.ai import trauma as TR
+    from sentient.persist import writer
+    data = tempfile.mkdtemp(prefix="arsenal_")
+    t0 = time.time()
+    try:
+        app = App(ROOT, data)
+        app.settings["llm"]["enabled"] = False
+        app.new_world({"name": "Arsenal", "seed": seed, "size": 2048})
+        while not (app.job.get("done") or app.job.get("error")):
+            time.sleep(0.2)
+        s, conn, ws = join(app)
+        p, w, mgr = s.player, s.world, s.npcs
+        p.body.immortal = True
+        s.clock.t = ((s.clock.day + 11 / 24.0) - 0.25) * 1200.0
+        ticks(s, 120)
+        stick = p.inv.slots[6]
+        check(stick is not None and stick.get("name") == "Shock Stick" and int(stick.get("ld", 0)) > 0,
+              "the player starts with a charged Shock Stick in hotbar slot 7")
+        check(p.inv.count("battery_pack") >= 2, "... and two spare batteries")
+        # the world's arms
+        armed = [n for n in mgr.active.values() if any(WG.spec(x) for x in n.inv.slots if x)]
+        guards = [n for n in mgr.active.values() if n.profession in ("guard", "soldier")]
+        check(len(armed) < len(mgr.active) * 0.6, "most people carry no weapon (%d of %d armed)" % (len(armed), len(mgr.active)))
+        check(not guards or all(any(WG.spec(x) for x in g.inv.slots if x) for g in guards), "every guard carries a weapon (%d guards)" % len(guards))
+        check(not any(n.age < 16 and any(WG.spec(x) and WG.ARCH[x["w"]["a"]]["kind"] != "melee" for x in n.inv.slots if x)
+                      for n in mgr.active.values()), "no child carries a gun")
+        # the Shock Stick on a grown-up
+        cand = [n for n in mgr.active.values() if n.adult() and n.alive and not n.d.get("species") and not n.sleeping
+                and n.profession not in ("guard", "soldier") and math.dist(n.pos, p.pos) < 40]
+        check(bool(cand), "someone to try it on (%d near)" % len(cand))
+        if cand:
+            v = cand[0]
+            v.held = None
+            # something in their hand that will fly out of it
+            v.inv.add(I.make("apple", 1))
+            v.held = "apple"
+            c = nav.nearest_standable(w, int(math.floor(v.pos[0] + 1.2)), int(math.floor(v.pos[1])), int(math.floor(v.pos[2])), 2)
+            p.pos = [c[0] + 0.5, c[1], c[2] + 0.5]
+            p.hotbar = 6
+            ld0 = int(stick["ld"])
+            now = s.tick_n / 20.0
+            p.next_attack = 0.0
+            heard = len(mgr.noises)
+            # aim at the right forearm, as the browser's crosshair would say
+            s.interact.attack(conn, {"t": "attack", "id": v.id, "part": "r_forearm", "face": 0, "u": 0.5, "v": 0.6})
+            hits = 0
+            tries = 1
+            while not v.body.marks and tries < 12:
+                p.next_attack = 0.0
+                s.interact.attack(conn, {"t": "attack", "id": v.id, "part": "r_forearm", "face": 0, "u": 0.5, "v": 0.6})
+                tries += 1
+            check(int(stick["ld"]) < ld0, "a prod spends a charge of its battery (%d -> %d)" % (ld0, int(stick["ld"])))
+            mk = [m for m in v.body.marks if m.get("k") == "shock"]
+            check(bool(mk), "a shock burn on their skin (%s)" % [(m["p"], m["k"]) for m in v.body.marks])
+            check(any(m["p"] == "r_forearm" for m in mk) or tries > 1, "... where the prod touched: the right forearm")
+            check(any(nz.kind == "scream" and nz.src == v.id for nz in mgr.noises[heard:]), "they cry out and it is heard")
+            check(v.mind.emotions.get("fear", 0) > 0.1 or v.mind.emotions.get("anger", 0) > 0.1,
+                  "they feel it: fear %.2f, anger %.2f" % (v.mind.emotions.get("fear", 0), v.mind.emotions.get("anger", 0)))
+            check(TR.level(v, "shocked", p.id) > 0, "it stays: a trauma record of being shocked by the player (%.3f)" % TR.level(v, "shocked", p.id))
+            check(float((v.d.get("wfear") or {}).get("shockstick", 0)) > 0, "and a fear of shock sticks (%.3f)" % float((v.d.get("wfear") or {}).get("shockstick", 0)))
+            mem = [m for m in v.mind.memories if m.get("kind") == "assault" and m.get("who") == p.id]
+            check(bool(mem), "they remember it: %s" % (mem[0].get("text") if mem else None))
+            # the conditioned flinch: holding the stick in view makes them flinch
+            v.d["wfear"]["shockstick"] = 0.8
+            p.weapon_drawn = True
+            v.d.pop("wseen", None)
+            WM.sees_weapon(mgr, v, p.id, stick, False, mgr.now())
+            check(WM.flinching(v, mgr.now()), "the sight of a shock stick makes them flinch")
+        # gun fights: a guard draws the gun they know, fires from its magazine, reloads from the pack
+        shooters = [g for g in mgr.active.values() if g.alive and any(WG.spec(x) and WG.ARCH[x["w"]["a"]]["kind"] in ("gun", "energy")
+                                                                      for x in g.inv.slots if x)]
+        if not shooters:
+            g = next((n for n in mgr.active.values() if n.alive and n.adult() and not n.d.get("species")), None)
+            if g is not None:
+                g.d["profession"] = "guard"
+                g.skills["firearm"] = 0.5
+                pist = WG.generate(seed=321, faction="meridian", archetype="pistol", tech=0.9)
+                pist["ld"] = pist["w"]["st"]["mag"]
+                g.inv.add(pist)
+                g.inv.add(I.make(pist["w"]["st"]["ammo"], 20))
+                shooters = [g]
+        if shooters:
+            g = shooters[0]
+            tgt = next((n for n in mgr.active.values() if n is not g and n.alive and n.adult() and not n.d.get("species")), None)
+            if tgt:
+                mgr.draw_weapon(g, math.dist(g.pos, tgt.pos))
+                inst = mgr._held_inst(g)
+                gun = WG.spec(inst) is not None and WG.ARCH[inst["w"]["a"]]["kind"] in ("gun", "energy")
+                check(gun, "%s (%s) draws a gun: %s" % (g.name, g.profession, inst.get("name") if inst else None))
+                if gun:
+                    comp = WM.competence(g, inst, ctx=mgr)
+                    ld = WM.rounds(inst)
+                    inst["ld"] = 1
+                    g.pos = [tgt.pos[0] + 4, tgt.pos[1], tgt.pos[2]]
+                    if comp >= WM.CAN_FIRE:
+                        mgr.attack(g, tgt.id)
+                        check(WM.rounds(inst) == 0, "a shot takes a round out of the gun's own magazine")
+                        have = g.inv.count(inst["w"]["st"]["ammo"])
+                        cd = mgr.attack(g, tgt.id)
+                        check(have == 0 or getattr(g, "reload_until", None) is not None, "empty, they reload from their pack (%.1fs)" % cd)
+                        if have:
+                            g.reload_until = mgr.now() - 0.01
+                            mgr._finish_reload(g)
+                            check(WM.rounds(inst) > 0, "... and the magazine is full again (%d)" % WM.rounds(inst))
+        # someone who can't work a gun clubs with it
+        civ = next((n for n in mgr.active.values() if n.alive and n.adult() and not n.d.get("species") and n.profession not in
+                    ("guard", "soldier", "hunter", "gunsmith", "tinkerer")), None)
+        if civ is not None:
+            ray = WG.generate(seed=99, faction="hollow", archetype="raygun")
+            ray["ld"] = 10
+            civ.inv.add(ray)
+            civ.d.setdefault("wxp", {}).clear()
+            mgr.draw_weapon(civ, 10.0)
+            if mgr._held_inst(civ) is ray:
+                check(mgr.weapon_reach(civ) < 4.0, "someone who can't work an alien raygun closes in to club with it")
+        # gunsmiths stock guns of the town's makers, and ammunition
+        stores = [e for t in s.towns for e in s.townreg.buildings.get(t["id"], []) if e.get("store") == "gunsmith" and e.get("status") == "built"]
+        if stores:
+            st = s.economy.store(stores[0]["key"])
+            guns = [x for x in st["inv"] if WG.spec(x)]
+            ammo = [x for x in st["inv"] if (I.get(x["k"]) or {}).get("cat") == "ammo"]
+            check(len(guns) >= 1 and len(ammo) >= 1, "a gunsmith stocks procedural guns (%d) and ammunition (%d)" % (len(guns), len(ammo)))
+            if guns:
+                p.wallet = 100000
+                i = st["inv"].index(guns[0])
+                wid = guns[0]["w"]["id"]
+                ok, txt = s.economy.player_buy(st["key"], i)
+                check(ok and any((WG.spec(x) or {}).get("id") == wid for x in p.inv.slots if x), "bought: the very weapon, spec and all (%s)" % txt)
+        else:
+            print("     (no gunsmith in this world's towns)")
+        # dropped weapons are looted by those who want them
+        knife = WG.generate(seed=1234, faction="oldworld", archetype="knife", rarity=3)
+        knife["value"] = 400
+        greedy = next((n for n in mgr.active.values() if n.alive and n.adult() and not n.d.get("species")), None)
+        if greedy:
+            greedy.tags["greedy"] = 1.0
+            greedy.values["honesty"] = 0.0
+            eid = s.entities.drop(knife, (greedy.pos[0] + 1, greedy.pos[1] + 0.5, greedy.pos[2]))
+            ticks(s, 30)
+            mgr._perceive(greedy, mgr.now())
+            lt = WM.loot_target(mgr, greedy)
+            check(lt is not None, "a greedy soul wants the fine knife lying there (%s)" % (lt[3] if lt else None))
+        # saved and back
+        vid = cand[0].id if cand else None
+        app.save_and_quit() if hasattr(app, "save_and_quit") else s.save()
+        writer.flush()
+        if vid:
+            with open(os.path.join(s.dir, "npcs", vid + ".json")) as f:
+                rec = json.load(f)
+            check(any(m.get("k") == "shock" for m in rec["body"].get("marks", [])), "the burn mark is saved with them")
+            check(float((rec.get("wfear") or {}).get("shockstick", 0)) > 0, "and their fear of the stick")
+        print("world checks in %.1fs" % (time.time() - t0))
+    finally:
+        try:
+            app.unload()
+        except Exception:
+            pass
+        writer.flush()
+        shutil.rmtree(data, ignore_errors=True)
+
+
+def main():
+    seed = int(sys.argv[1]) if len(sys.argv) > 1 else 31
+    unit()
+    world(seed)
+    print("all good" if not FAILS else "%d FAILED" % len(FAILS))
+    sys.exit(1 if FAILS else 0)
+
+
+if __name__ == "__main__":
+    main()

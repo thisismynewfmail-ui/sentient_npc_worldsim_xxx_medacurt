@@ -214,6 +214,7 @@ class Action:
         npc.sitting = None
         npc.sleeping = False
         npc.look = None                # whoever they were looking at for this, they stop (no gaze left following anyone)
+        npc.wdrawn = False             # a weapon drawn for it goes back in its holster (ai/weaponmind.py, sim/npcs.py draw_weapon)
 
     def describe(self):
         return self.label
@@ -2270,6 +2271,11 @@ class Shelter(Action):
 
 @register
 class Fight(Action):
+    """Go after someone - with whatever they carry, used the way it is used.  A gun: get within its range and a clear line
+    of sight, stop, aim (quickly for a practised hand, slowly and wildly for someone who barely knows the thing), fire at
+    its rate, reload from their pack when the magazine runs dry (ai/weaponmind.py: the magazine is the weapon's own),
+    take out something else when there's nothing left to load.  A blade, a club, a prod, a whip: close in and strike.
+    Someone who can't work the gun they hold closes in and clubs with it.  They break off when badly hurt or too afraid."""
     name = "fight"
     label = "fighting"
     group = "combat"
@@ -2279,9 +2285,28 @@ class Fight(Action):
         self.target = self.kw.get("target")
         self.cool = 0.0
         self.repath = 0.0
-        ctx.draw_weapon(npc)
+        self.aim = 0.0
+        self.lost = 0.0
+        tp = ctx.known_pos(npc, self.target, 12.0) if hasattr(ctx, "known_pos") and self.target else None
+        dist = math.dist(tp, npc.pos) if tp else None
+        try:
+            ctx.draw_weapon(npc, dist)
+        except TypeError:
+            ctx.draw_weapon(npc)
         ctx.shout(npc, random.choice(["You'll regret this!", "That's it!", "Come here!", "Enough!"]), "shout")
         return bool(self.target)
+
+    def _aim_time(self, npc, ctx):
+        """How long they take to bring it to bear: practice and nerve."""
+        comp = 0.6
+        try:
+            from . import weaponmind as WM
+            inst = ctx._held_inst(npc) if hasattr(ctx, "_held_inst") else None
+            comp = WM.competence(npc, inst, ctx=ctx) if inst else 0.6
+        except Exception:
+            pass
+        fear = npc.mind.emotions.get("fear", 0.0)
+        return max(0.15, 1.25 - comp * 1.1 + fear * 0.4)
 
     def step(self, npc, ctx, dt):
         tp = ctx.known_pos(npc, self.target, 12.0) if hasattr(ctx, "known_pos") else ctx.entity_pos(self.target)
@@ -2289,9 +2314,44 @@ class Fight(Action):
             return "done"                          # out of sight long enough: lost them
         d = math.hypot(tp[0] - npc.pos[0], tp[2] - npc.pos[2])
         reach = ctx.weapon_reach(npc)
+        ranged = reach > 4.0
         npc.look = ("ent", self.target)
         self.cool -= dt
-        if d > reach * 0.9:
+        now = ctx.now() if hasattr(ctx, "now") else self.t
+        if npc.held and not getattr(npc, "wdrawn", False):
+            npc.wdrawn = True
+        rl = getattr(npc, "reload_until", None)
+        reloading = rl is not None and now < rl
+        visible = any(pc.get("id") == self.target for pc in (npc.percepts or ()))
+        if ranged:
+            # a gun: within range with a clear line, then stand and shoot
+            if d > reach * 0.95 or not visible:
+                self.aim = 0.0
+                self.repath -= dt
+                if (self.mover is None and self.search is None) or self.repath <= 0:
+                    self.repath = 1.2
+                    cell = (int(math.floor(tp[0])), int(math.floor(tp[1] + 0.05)), int(math.floor(tp[2])))
+                    if not self.go(npc, ctx, cell, near=min(reach * 0.5, 8.0), run=True, max_nodes=1500):
+                        self.lost += 1.2
+                        if self.lost > 6.0:
+                            return "fail"
+                self.move(npc, ctx, dt)
+                npc.anim = "reload" if reloading else "run"
+            else:
+                self.mover = None
+                npc.vel[0] = npc.vel[2] = 0.0
+                dx, dz = tp[0] - npc.pos[0], tp[2] - npc.pos[2]
+                npc.yaw = math.atan2(-dx, -dz)
+                if reloading:
+                    npc.anim = "reload"
+                    self.aim = 0.0
+                else:
+                    npc.anim = "aim"
+                    self.aim += dt
+                    if self.cool <= 0 and self.aim >= self._aim_time(npc, ctx):
+                        self.cool = ctx.attack(npc, self.target)
+            npc.aim_t = self.aim
+        elif d > reach * 0.9:
             self.repath -= dt
             if (self.mover is None and self.search is None) or self.repath <= 0:
                 self.repath = 1.0
@@ -2306,7 +2366,7 @@ class Fight(Action):
             dx, dz = tp[0] - npc.pos[0], tp[2] - npc.pos[2]
             npc.yaw = math.atan2(-dx, -dz)
             npc.anim = "fight_stance"
-            if self.cool <= 0:
+            if self.cool <= 0 and not reloading:
                 self.cool = ctx.attack(npc, self.target)
         # morale: break off when hurt or terrified
         if npc.body.health() < 0.35 or npc.mind.emotions.get("fear", 0) > npc.stats.get("courage", 0.5) + 0.3:
@@ -2315,6 +2375,10 @@ class Fight(Action):
             return "done"
         self.t += dt
         return "run"
+
+    def stop(self, npc, ctx):
+        super().stop(npc, ctx)
+        npc.aim_t = 0.0                            # (the weapon goes back in its holster: Action.stop)
 
 
 @register

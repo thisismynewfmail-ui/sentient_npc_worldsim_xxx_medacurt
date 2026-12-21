@@ -42,7 +42,7 @@ STORE_GOODS = {
     "brewery": ["ale", "beer", "stout", "mead", "cider", "wine", "white_wine", "mushroom_wine", "whiskey", "moonshine"],
     "tavern": ["ale", "beer", "wine", "mushroom_wine", "whiskey", "mead", "stew", "bread", "goblet", "glass_goblet", "cards", "dice"],
     "smithy": ["iron_pickaxe", "iron_axe", "iron_shovel", "iron_hoe", "iron_knife", "iron_hammer", "nails", "iron_ingot", "copper_pickaxe",
-               "bronze_axe", "dagger", "short_sword", "iron_sickle", "bucket"],
+               "bronze_axe", "@blades", "@blades", "iron_sickle", "bucket"],
     "carpentry": ["b:planks_oak", "b:planks_pine", "b:chest", "b:chair", "b:table", "b:door_wood", "b:fence_oak", "stick", "b:ladder",
                   "b:barrel", "toy_horse", "wooden_shield"],
     "weavery": ["cloth_linen", "cloth_cotton", "cloth_wool", "cloth_canvas", "thread", "wool", "rope", "b:wool_white", "b:carpet_red"],
@@ -64,22 +64,23 @@ STORE_GOODS = {
     "mill": ["flour", "sugar", "animal_feed", "wheat", "barley"],
     "masonry": ["b:stone_bricks", "b:cobblestone", "b:marble", "b:sandstone_bricks", "b:bricks", "b:stone_wall", "b:slab_stone",
                 "b:stairs_stone", "plaster_mix", "mortar", "b:gravestone"],
-    "gunsmith": ["flintlock_pistol", "musket", "revolver", "rifle", "shotgun", "lead_shot", "cartridge", "shell", "gunpowder"],
-    "machine_shop": ["gear", "spring", "clockwork", "pipe_section", "wire", "b:pipe", "b:gear_block", "compass", "spyglass", "lockpick"],
+    "gunsmith": ["@guns", "@guns", "@guns", "@guns", "@ammo", "@ammo", "@ammo", "casing_brass", "primer", "bullet_lead", "gunpowder"],
+    "machine_shop": ["gear", "spring", "clockwork", "pipe_section", "wire", "b:pipe", "b:gear_block", "compass", "spyglass", "lockpick",
+                     "@prods", "battery_pack", "cell_core"],
     "pawnshop": ["@pawn"],
     "clinic": ["bandage", "healing_salve", "laudanum", "splint", "tourniquet", "antidote", "smelling_salts"],
     "temple": ["candle", "book", "b:candle"],
     "library": ["book", "map_scroll", "paper", "ink"],
     "barbershop": ["soap", "perfume", "makeup_kit"],
-    "armory": ["@armor", "wooden_shield", "short_sword", "long_sword", "mace", "spear", "war_axe"],
+    "armory": ["@armor", "wooden_shield", "@melee", "@melee", "@melee", "@melee"],
     "bowyer": ["bow", "arrow", "crossbow", "bolt", "fishing_rod"],
     "seed_store": ["seed_wheat", "seed_carrot", "seed_potato", "seed_flax", "seed_cabbage", "seed_grape", "seed_hops", "seed_cotton",
                    "seed_barley", "seed_tomato", "seed_coffee", "seed_tobacco", "@flower_seeds", "sapling_oak", "sapling_birch",
                    "sapling_pine", "animal_feed", "iron_hoe", "bucket"],
     "lumber_yard": ["b:log_oak", "b:log_birch", "b:log_pine", "b:planks_oak", "b:planks_pine", "stick", "charcoal"],
     "florist": ["@flowers", "bouquet", "wreath", "b:potted_plant", "@flower_seeds"],
-    "stables": ["saddle", "leash", "animal_feed", "b:hay_bale"],
-    "hunting_lodge": ["raw_venison", "raw_rabbit", "hide", "fur", "bow", "arrow", "feather", "bone"],
+    "stables": ["saddle", "leash", "animal_feed", "b:hay_bale", "@prods", "battery_pack"],
+    "hunting_lodge": ["raw_venison", "raw_rabbit", "hide", "fur", "bow", "arrow", "feather", "bone", "@hunting", "@ammo"],
     "wool_farm": ["wool", "raw_mutton", "milk", "cloth_wool", "thread"],
     "music_hall": ["lute", "fiddle", "flute", "drum", "note"],
     "builders_guild": ["b:planks_oak", "b:bricks", "b:stone_bricks", "b:glass", "b:door_wood", "b:plaster_white", "nails", "b:roof_red",
@@ -98,14 +99,14 @@ STORE_GOODS = {
     "arcade": ["arcade_token", "juice", "bottled_tea", "cards", "dice"],
     "museum": ["museum_ticket", "book", "map_scroll", "glyph_tablet"],
     "explorers_lodge": ["map_scroll", "compass", "spyglass", "field_journal", "expedition_pack", "b:bedroll", "rope", "torch",
-                        "water_flask", "ration", "bandage", "b:campfire"],
+                        "water_flask", "ration", "bandage", "b:campfire", "@blades", "@sidearm"],
 }
 STALL_GOODS = {"grocer_stall": "greengrocer", "butcher_block": "butchery", "fishmonger_table": "fish_market", "florist_bench": "florist",
                "cheese_press": "creamery", "bakery_oven": "bakery", "general_counter": "general_store", "pawn_counter": "pawnshop",
                "gunsmith_bench": "gunsmith"}
-PAWN_POOL = ["shiv", "switchblade", "brass_knuckles", "dagger", "club", "crowbar", "stolen_watch", "stolen_jewelry", "ring_silver",
+PAWN_POOL = ["@pawnarms", "@pawnarms", "@pawnarms", "brass_knuckles", "crowbar", "stolen_watch", "stolen_jewelry", "ring_silver",
              "necklace", "pocket_watch", "lute", "fiddle", "cards", "dice", "lockpick", "contraband", "forged_papers", "iron_axe",
-             "compass", "spyglass", "perfume", "smartphone", "briefcase", "revolver", "unmarked_pistol", "cartridge", "lead_shot"]
+             "compass", "spyglass", "perfume", "smartphone", "briefcase", "@ammo"]
 SECTOR = {"bakery": "food", "butchery": "food", "greengrocer": "food", "fish_market": "food", "creamery": "food", "eatery": "food",
           "brewery": "drink", "tavern": "drink", "smithy": "metal", "gunsmith": "arms", "armory": "arms", "machine_shop": "industry",
           "glassworks": "industry", "jeweler": "luxury", "boutique": "luxury", "clothier": "textile", "weavery": "textile",
@@ -261,8 +262,9 @@ class Economy:
                 continue
             if g == "@pawn":
                 k = rng.choice(PAWN_POOL)
-                if "firearm" in (I.get(k) or {}).get("tags", []) and t.get("tech", 0.4) < 0.55:
-                    k = rng.choice(["dagger", "shiv", "brass_knuckles", "club"])
+                if k.startswith("@"):
+                    out += self._arsenal(st, rng, k, t, tier)
+                    continue
                 inst = I.make(k, 1 if I.stack_size(k) == 1 else rng.randint(1, 6))
                 out.append(inst)
                 if rng.random() < 0.3:
@@ -271,6 +273,9 @@ class Economy:
                                  t.get("culture", "hearth"), 1)
                     if key:
                         out.append(C.garment(key, rng, rng.randint(3, 5)))
+                continue
+            if g in ("@guns", "@melee", "@blades", "@prods", "@ammo", "@hunting", "@sidearm", "@pawnarms"):
+                out += self._arsenal(st, rng, g, t, tier)
                 continue
             if g == "@armor":
                 for key in ("chainmail", "helmet", "combat_boots", "leather_vest"):
@@ -291,6 +296,63 @@ class Economy:
             if (I.get(g) or {}).get("cat") in ("tool", "weapon") and tier <= 1 and rng.random() < 0.5:
                 inst["d"] = int(inst.get("d", 100) * rng.uniform(0.4, 0.8))  # second-hand tools in poor shops
             out.append(inst)
+        return out
+
+    def _arsenal(self, st, rng, g, t, tier):
+        """The procedural arsenal on a shop's shelves (items/weapongen.py): what the town's own people make, at what its
+        technology allows, finer the finer the shop (tier and station tier shift the rarity); ammunition that fits what is
+        sold and what is carried hereabouts; a pawnshop's are second-hand and from anywhere."""
+        from ..items import weapongen as WG
+        culture = t.get("culture", "hearth")
+        try:
+            tech = float(self.s.townreg.tech_of(t)) if t else 0.45
+        except Exception:
+            tech = float(t.get("tech", 0.45))
+        luck = min(1.0, max(0.0, (tier - 1) * 0.18 + (self._station_tier(st) - 1) * 0.15))
+        seed = rng.getrandbits(32)
+        if g == "@ammo":
+            # rounds for the guns this town's makers build, and the common calibres
+            makers = WG.culture_makers(culture)
+            fk = WG._wpick(rng, makers)
+            ak = WG.pick_archetype(rng, fk, tech, kinds={"gun", "energy"}) or "pistol"
+            sample = WG.generate(seed=seed, faction=fk, archetype=ak, tech=tech)
+            ammo = sample["w"]["st"].get("ammo") or "ammo_pistol"
+            return [I.make(ammo, rng.randint(8, 30) if ammo not in ("cell_energy", "lumen_cell", "rail_slug", "battery_pack") else rng.randint(2, 6))]
+        kinds = {"@guns": {"gun", "energy"}, "@melee": {"melee"}, "@blades": {"melee"}, "@hunting": {"gun"}, "@sidearm": {"gun", "energy"},
+                 "@prods": None, "@pawnarms": None}[g]
+        arch = None
+        if g == "@prods":
+            arch = rng.choice(["shockstick", "shockstick", "baton", "whip"])
+        elif g == "@blades":
+            arch = rng.choice(["knife", "knife", "machete", "sword", "axe"])
+        elif g == "@hunting":
+            arch = rng.choice(["rifle", "shotgun", "sniper", "knife"]) if tech > 0.45 else rng.choice(["blunderbuss", "knife", "spear"])
+        elif g == "@sidearm":
+            arch = "pistol" if tech > 0.42 else "knife"
+        if g == "@pawnarms":
+            # anything, from anywhere, used: what people sold to make ends meet
+            fk = WG.pick_faction(rng, culture, tech + 0.15, allow_alien=rng.random() < 0.03)
+            inst = WG.generate(seed=seed, faction=fk, tech=tech, luck=luck * 0.5)
+            inst["d"] = max(1, int(inst["d"] * rng.uniform(0.3, 0.85)))
+            inst["value"] = round(inst["value"] * 0.75, 2)
+            inst["ld"] = 0 if WG.ARCH.get(inst["w"]["a"], {}).get("kind") != "melee" else inst.get("ld", 0)
+            return [inst]
+        makers = WG.culture_makers(culture)
+        cand = {f: w for f, w in makers.items() if (arch is None or arch in WG.FACTIONS[f]["arch"]) and WG.FACTIONS[f]["tech"] <= tech + 0.25}
+        if not cand:
+            cand = {f: 1.0 for f, F in WG.FACTIONS.items() if f != "hollow" and (arch is None or arch in F["arch"]) and F["tech"] <= tech + 0.25}
+        if not cand:
+            cand = {"oldworld": 1.0}
+        fk = WG._wpick(rng, cand)
+        if arch is None:
+            arch = WG.pick_archetype(rng, fk, tech, kinds=kinds)
+        if arch is None or arch not in WG.FACTIONS[fk]["arch"]:
+            arch = WG.pick_archetype(rng, fk, tech) or "knife"
+        inst = WG.generate(seed=seed, faction=fk, archetype=arch, tech=tech, luck=luck)
+        out = [inst]
+        st_ = inst["w"]["st"]
+        if st_.get("ammo") and WG.ARCH.get(arch, {}).get("kind") != "melee" and rng.random() < 0.6:
+            out.append(I.make(st_["ammo"], max(2, min(I.stack_size(st_["ammo"]), int(st_.get("mag", 6)) * 2))))
         return out
 
     def _station_tier(self, st):
@@ -333,6 +395,13 @@ class Economy:
         goods = STORE_GOODS.get(st["type"], [])
         cats = set()
         for g in goods:
+            if g in ("@guns", "@melee", "@blades", "@prods", "@hunting", "@sidearm", "@pawnarms"):
+                cats.add("weapon")
+                cats.add("ammo")
+                continue
+            if g == "@ammo":
+                cats.add("ammo")
+                continue
             if g.startswith("@"):
                 cats.add("cloth" if g in ("@garments", "@armor") else "flower")
                 continue
@@ -464,6 +533,8 @@ class Economy:
             return False
         if want == "clothes":
             return self._npc_buy_clothes(npc, st)
+        if want == "weapon":
+            return self._npc_buy_weapon(npc, st)
         tid = st["tid"]
         best = None
         for i, inst in enumerate(st["inv"]):
@@ -503,6 +574,53 @@ class Economy:
         st["sold"] += 1
         self._pay_owner(st, price * 0.35)
         self._flow(tid, part["k"], supply=-1, demand=1)
+        return True
+
+    def _npc_buy_weapon(self, npc, st):
+        """Someone who wants a weapon (to feel safe, to hunt, to look the part) buys the one they like best among what they
+        can afford (ai/weaponmind.py appeal: protection, use, coolness, how it goes with what they wear), and rounds for it."""
+        from ..items import weapongen as WG
+        from ..ai import weaponmind as WM
+        tid = st["tid"]
+        markup = TIER_MARKUP[min(4, st["tier"])]
+        best = None
+        for i, inst in enumerate(st["inv"]):
+            if WG.spec(inst) is None:
+                continue
+            price = self.price(tid, inst) * markup
+            if price > npc.wallet * 0.8:
+                continue
+            a = WM.appeal(npc, inst, None)
+            if a > 0.1 and (best is None or a - price / 1500.0 > best[0]):
+                best = (a - price / 1500.0, i, price)
+        if best is None:
+            return False
+        _, i, price = best
+        inst = st["inv"].pop(i)
+        if npc.inv.add(inst) is not None:
+            st["inv"].insert(i, inst)
+            return False
+        npc.wallet = npc.wallet - price
+        st["cash"] += price
+        st["sold"] += 1
+        self._pay_owner(st, price * 0.35)
+        self._flow(tid, inst["k"], supply=-1, demand=1)
+        ammo = inst["w"]["st"].get("ammo")
+        if ammo:
+            for j, a2 in enumerate(st["inv"]):
+                if a2.get("k") == ammo:
+                    n = min(a2["n"], max(4, int(inst["w"]["st"].get("mag", 6)) * 2))
+                    cost = self.price(tid, a2) * markup * n
+                    if cost <= npc.wallet:
+                        part = dict(a2)
+                        part["n"] = n
+                        if npc.inv.add(part) is None:
+                            a2["n"] -= n
+                            if a2["n"] <= 0:
+                                st["inv"].pop(j)
+                            npc.wallet = npc.wallet - cost
+                            st["cash"] += cost
+                    break
         return True
 
     def _npc_buy_clothes(self, npc, st):

@@ -2,12 +2,13 @@
 sight of whoever did it, unease near the device), sleep (nightmares) and the LLM persona - and eased by time and by
 kindness from others.
 
-It is fed ONLY by the NPC Display Stand: exposure while someone is held in a field (ai/display_mind.py, every second)
-and add() when they are let go (display_mind.on_release, or sim/display.py release_record for someone let go while
-in the background).  The API is general - a kind, who did it, a severity - so other forms of captivity could plug in
-later (KINDS names them), but the collar, the chain on a hook, being locked in and the capsule do not feed it, and
-their own speech and behaviour are untouched.  Everything here acts only above thresholds and only for someone with
-a record, so nobody who was never held in a field is affected at all.
+It is fed by the NPC Display Stand - exposure while someone is held in a field (ai/display_mind.py, every second) and
+add() when they are let go (display_mind.on_release, or sim/display.py release_record for someone let go while in the
+background) - and by violence: every blow, shot, cut, burn, lash or shock someone takes adds to a record of that kind
+by whoever did it (ai/weaponmind.py on_hit: shocked, whipped, shot, burned, cut, stabbed, beaten), its cue the weapon
+that did it.  The API is general - a kind, who did it, a severity; the collar, the chain on a hook, being locked in and
+the capsule do not feed it, and their own speech and behaviour are untouched.  Everything here acts only above
+thresholds and only for someone with a record, so nobody who was never held in a field or hurt is affected at all.
 
     n.d["trauma"] = {"ev": [{"k": kind, "by": id, "s": 0..0.95, "t": last change, "t0": first, "cue": str, "open": bool}]
                      (<= 8, the strongest kept), "fl": {by: last flashback t}, "nm": last nightmare t,
@@ -22,12 +23,15 @@ from . import actions as A
 from . import display_lines as DL
 
 KINDS = {"display": "the light", "collar": "the collar", "chained": "the chain on the wall", "locked": "being locked in",
-         "capsule": "the dark"}
+         "capsule": "the dark", "shocked": "the shocks", "whipped": "the whip", "shot": "the gunshot", "burned": "the burning",
+         "cut": "the blade", "stabbed": "the knife", "beaten": "the beating", "hurt": "what they did"}
 # what was done to them, as the persona tells it (and as they think of whoever did it)
 DID = {"display": "held you in a column of light on a metal stand", "collar": "kept you on a chain", "chained": "kept you chained to a wall",
-       "locked": "locked you in", "capsule": "pulled you into the dark"}
+       "locked": "locked you in", "capsule": "pulled you into the dark", "shocked": "shocked you", "whipped": "whipped you",
+       "shot": "shot you", "burned": "burned you", "cut": "cut you", "stabbed": "stabbed you", "beaten": "beat you", "hurt": "hurt you"}
 THEY_DID = {"display": "held me in that column of light", "collar": "put the collar on me", "chained": "chained me to the wall",
-            "locked": "locked me in", "capsule": "pulled me into the dark"}
+            "locked": "locked me in", "capsule": "pulled me into the dark", "shocked": "shocked me", "whipped": "whipped me",
+            "shot": "shot me", "burned": "burned me", "cut": "cut me", "stabbed": "stabbed me", "beaten": "beat me", "hurt": "hurt me"}
 HALF = 72 * GAME_HOUR                     # a trauma halves in about three game days with nothing helping
 MAX_EV = 8
 CAP = 0.95

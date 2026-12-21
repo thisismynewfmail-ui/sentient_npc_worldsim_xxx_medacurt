@@ -115,6 +115,9 @@ class ItemEntity:
     def snapshot(self):
         d = {"id": self.id, "type": "item", "k": self.item["k"], "n": self.item["n"], "p": [round(c, 2) for c in self.pos],
              "col": self.item.get("col"), "q": self.item.get("q")}
+        if isinstance(self.item.get("w"), dict):
+            from ..items import weapongen as WG
+            d["wid"] = WG.remember(self.item)          # a dropped weapon: the browser draws its own model (and asks its spec)
         if not self.rest:
             # in flight or sliding: its velocity (blocks/s; gravity GRAV pulls vy down) so the browser can carry it
             # smoothly between snapshots instead of drawing straight chords and holding it in the air
