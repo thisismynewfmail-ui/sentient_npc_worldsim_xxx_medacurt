@@ -2389,6 +2389,7 @@ class Brandish(Action):
     name = "brandish"
     label = "holding a weapon on someone"
     group = "combat"
+    interruptible = False                  # (a gun held on someone isn't lowered for a passing thought; a blow ends it)
 
     def start(self, npc, ctx):
         self.target = self.kw.get("target")
@@ -2405,7 +2406,7 @@ class Brandish(Action):
     def step(self, npc, ctx, dt):
         self.t += dt
         tp = ctx.entity_pos(self.target)
-        if tp is None or self.t > self.secs:
+        if tp is None or self.t > self.secs or npc.body.health() < 0.5 or npc.body.unconscious:
             return "done"
         npc.vel[0] = npc.vel[2] = 0.0
         dx, dz = tp[0] - npc.pos[0], tp[2] - npc.pos[2]

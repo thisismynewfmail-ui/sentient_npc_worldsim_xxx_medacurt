@@ -841,15 +841,17 @@ ARCH.whip = (K) => {
   // the handle, braided; the thong a chain of segments (named lash) that hangs and cracks
   handle(K, -8, 8, 1.5, 'w', 'wrap');
   K.c(-10, -8, -1.8, 1.8, 1.8, 'a');
-  const segs = 12;
-  let x = 8, y = 0, a = -0.15;
+  // (a thong about a metre long, tapering from a thumb's thickness to the fall; at rest it lies coiled)
+  const segs = 16;
+  let x = 8, y = 0, a = -0.2;
   for (let i = 0; i < segs; i++) {
-    const r = Math.max(0.35, 1.1 - i * 0.07);
-    const L = 3.2;
+    const r = Math.max(0.55, 1.7 - i * 0.075);
+    const L = 6;
     const nx = x + Math.cos(a) * L, ny = y + Math.sin(a) * L;
+    K.at('l' + i, x, y);
     K.box(Math.min(x, nx) - 0.2, Math.min(y, ny) - r, -r, Math.max(x, nx) + 0.2, Math.max(y, ny) + r, r, 'w', { name: 'lash' + i, st: 'wrap' });
     x = nx; y = ny;
-    a -= 0.26;                                  // curling down and back under itself
+    a -= 0.42 + i * 0.012;                      // coiling down and back under itself, a little tighter toward the fall
   }
   K.at('tip', x, y);
 };
@@ -1051,23 +1053,92 @@ export function buildWeapon(spec, opts = {}) {
     group.add(piv);
     parts[name] = piv;
   }
+  // a whip's thong: a chain, each segment turning about its own start and carrying the rest of the thong with it
+  let lash = null;
+  if (A.anchors.l0) {
+    lash = [];
+    let prev = null, prevAt = [0, 0, 0];
+    for (let i = 0; parts['lash' + i] && A.anchors['l' + i]; i++) {
+      const piv = parts['lash' + i];
+      const at = A.anchors['l' + i];
+      const next = A.anchors['l' + (i + 1)] || A.anchors.tip;
+      piv.children[0].position.set(-at[0], -at[1], -(at[2] || 0));
+      if (prev) { group.remove(piv); prev.add(piv); }
+      piv.position.set(at[0] - prevAt[0], at[1] - prevAt[1], (at[2] || 0) - (prevAt[2] || 0));
+      piv.userData.home = piv.position.clone();
+      piv.userData.dir = new THREE.Vector3(next[0] - at[0], next[1] - at[1], (next[2] || 0) - (at[2] || 0)).normalize();
+      lash.push(piv);
+      prev = piv; prevAt = at;
+    }
+  }
   const anchors = {};
   for (const [k, v] of Object.entries(A.anchors)) {
+    if (lash && /^l\d+$/.test(k)) continue;
     const o = new THREE.Object3D();
     o.name = 'anchor:' + k;
     o.position.set(v[0], v[1], v[2]);
-    group.add(o);
+    // the tip of a whip rides on the end of its thong
+    if (k === 'tip' && lash) { const L = A.anchors['l' + (lash.length - 1)]; o.position.set(v[0] - L[0], v[1] - L[1], (v[2] || 0) - (L[2] || 0)); lash[lash.length - 1].add(o); }
+    else group.add(o);
     anchors[k] = o;
   }
   const length = A.bbox.max.x - A.bbox.min.x;
   return {
-    group, parts, anchors, asset: A, material: mat, length, spec,
+    group, parts, anchors, asset: A, material: mat, length, spec, lash,
     dispose() {
       if (group.parent) group.parent.remove(group);
       mat.dispose();
       releaseAsset(A);
     },
   };
+}
+
+// Pose a whip's thong (buildWeapon's .lash): each segment hangs from the one before it, falling toward `down` (the
+// world's down, in the frame the weapon's scene is drawn in) - limp leather, turning down within a hand's breadth of the
+// handle - and swaying a little. Through a crack (crack 0..1, or -1; `fwd` the way the blow goes): the thong trails back
+// over the shoulder on the wind-up, then a loop rolls out along it from the handle to the tip, laying each segment out
+// ahead in turn - the tip last, fastest (the crack) - and then it falls.
+const _lq = new THREE.Quaternion(), _ld = new THREE.Vector3(), _lp = new THREE.Vector3(), _lx = new THREE.Vector3();
+const _lf = new THREE.Vector3(), _lb = new THREE.Vector3(), _ls = new THREE.Vector3(), _ll = new THREE.Vector3();
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+export function poseLash(w, t, crack = -1, down = null, fwd = null) {
+  const L = w && w.lash;
+  if (!L || !L.length) return;
+  const dn = down ? _lx.copy(down).normalize() : _lx.set(0, -1, 0);
+  const g0 = w.group;
+  g0.updateWorldMatrix(true, false);
+  // the handle's direction (the weapon's +X)
+  g0.getWorldQuaternion(_lq);
+  const prev = _lp.set(1, 0, 0).applyQuaternion(_lq).normalize();
+  let back = null, strike = null;
+  if (crack >= 0) {
+    const fw = _lf.copy(fwd || prev).normalize();
+    back = _lb.copy(fw).multiplyScalar(-0.7).addScaledVector(dn, -0.75).normalize();
+    strike = _ls.copy(fw).addScaledVector(dn, 0.12).normalize();
+  }
+  const n = L.length;
+  for (let i = 0; i < n; i++) {
+    const piv = L[i];
+    const k = (i + 1) / n;
+    const d = _ld.copy(prev).lerp(dn, 0.38 + 0.3 * k).normalize();
+    d.x += Math.sin(t * 2.1 + i * 0.55) * 0.07 * k;
+    d.z += Math.cos(t * 1.7 + i * 0.45) * 0.07 * k;
+    d.normalize();
+    if (crack >= 0) {
+      const wind = crack < 0.38 ? Math.sin(clamp(crack / 0.3) * Math.PI / 2) : 1;
+      const roll = clamp((crack - 0.34) * 4.2 - k * 0.9);
+      const fall = clamp((crack - 0.82) / 0.18);
+      d.lerp(back, wind * (1 - roll) * (1 - fall) * (0.5 + 0.5 * k)).normalize();
+      d.lerp(strike, roll * (1 - fall)).normalize();
+    }
+    d.lerp(prev, 0.25).normalize();
+    // into the frame of the segment's parent, then the turn from its rest direction onto it
+    piv.parent.updateWorldMatrix(true, false);
+    piv.parent.getWorldQuaternion(_lq);
+    const local = _ll.copy(d).applyQuaternion(_lq.invert());
+    piv.quaternion.setFromUnitVectors(piv.userData.dir, local);
+    prev.copy(d);
+  }
 }
 
 // the faces of a built weapon as flat records (the icon painter projects them: wicon.js)

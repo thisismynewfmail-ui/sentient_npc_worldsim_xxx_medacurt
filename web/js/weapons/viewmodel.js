@@ -12,7 +12,7 @@
 //   the shock stick: a jab, the current crackling between its prongs (and into whoever it touched).
 // Model space -> view space: the weapon's +X (muzzle) is the view's -Z; the arms are boxes from off-screen to the hand.
 import * as THREE from 'three';
-import { buildWeapon } from './wmodel.js';
+import { buildWeapon, poseLash } from './wmodel.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -98,7 +98,7 @@ export class WeaponViewmodel {
     this.draw = 0;
     this.melee = !spec.st.rng;
     this.twoHand = ['rifle', 'sniper', 'shotgun', 'blunderbuss', 'minigun', 'railgun', 'plasma', 'projector', 'smg', 'spear', 'axe'].includes(spec.a);
-    if (spec.a === 'whip') this.lash = Object.keys(this.w.parts).filter((k) => k.startsWith('lash')).sort((a, b) => +a.slice(4) - +b.slice(4)).map((k) => this.w.parts[k]);
+    this.lash = this.w.lash || null;
     this.anim = { kind: 'draw', t: 0, dur: 0.35 };
   }
 
@@ -291,22 +291,19 @@ export class WeaponViewmodel {
       if (part) part.position.x = part.userData.home.x - back * (this.w.parts.slide ? 4 : 6);
       if (k >= 1) this.slideT = undefined;
     }
-    // a whip's thong: a lazy sway, or following through a crack
-    if (this.lash) {
-      const crack = A && A.kind === 'swing' && A.style === 'whip' ? A.t / A.dur : -1;
-      this.lash.forEach((seg, i) => {
-        const k = (i + 1) / this.lash.length;
-        let a = Math.sin(this.t * 2 + i * 0.6) * 0.04 * k;
-        if (crack >= 0) a += Math.sin(clamp(crack * 1.6 - k * 0.5) * Math.PI) * 0.5 * k;
-        seg.rotation.z = a;
-      });
-    }
     this.holder.position.copy(pos);
     this.holder.rotation.copy(rot);
     // the draw: up from below
     if (A && A.kind === 'draw') { this.holder.position.y -= (1 - ease(clamp(A.t / A.dur))) * 0.35; this.holder.rotation.x -= (1 - ease(clamp(A.t / A.dur))) * 0.8; }
     this.w.group.position.set(0, 0, 0);
     this._arms();
+    // a whip's thong hangs from the handle under its own weight (the world's down, seen from where they look), sways,
+    // and follows through a crack
+    if (this.lash) {
+      const crack = A && A.kind === 'swing' && A.style === 'whip' ? clamp(A.t / A.dur) : -1;
+      const p = s.pitch || 0;
+      poseLash(this.w, this.t, crack, V(0, -Math.cos(p), Math.sin(p)), V(0, -0.05, -1));
+    }
     // effects
     for (let i = this.fx.length - 1; i >= 0; i--) {
       const e = this.fx[i];
@@ -329,7 +326,7 @@ export class WeaponViewmodel {
         rot.y += -0.9 * k * dir; rot.z += 0.6 * k * dir; rot.x += 0.2;
       } else if (st === 'chop') {
         // up overhead, then down hard
-        const k = f < 0.35 ? ease(f / 0.35) : 1 - ease((f - 0.35) / 0.4);
+        const k = f < 0.35 ? ease(f / 0.35) : 1 - ease(clamp((f - 0.35) / 0.4));
         pos.y += 0.16 * k; pos.z += 0.05 * k;
         rot.x += 1.1 * k - (f > 0.35 && f < 0.75 ? 0.5 * Math.sin((f - 0.35) / 0.4 * Math.PI) : 0);
       } else if (st === 'thrust' || st === 'jab') {
@@ -339,8 +336,9 @@ export class WeaponViewmodel {
         rot.x -= 0.1 * k;
       } else if (st === 'whip') {
         // the arm comes up and back, then snaps forward and down
-        const k = f < 0.35 ? ease(f / 0.35) : 1 - ease((f - 0.35) / 0.25);
-        pos.y += 0.12 * clamp(k, -1, 1); pos.z += 0.06 * k;
+        // (snapping down a little past where it started, and back)
+        const k = f < 0.35 ? ease(f / 0.35) : f < 0.6 ? 1 - 1.3 * ease((f - 0.35) / 0.25) : -0.3 * (1 - ease((f - 0.6) / 0.4));
+        pos.y += 0.12 * k; pos.z += 0.06 * k;
         rot.x += 0.9 * k;
       }
       return;

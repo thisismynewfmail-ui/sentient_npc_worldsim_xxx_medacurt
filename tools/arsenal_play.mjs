@@ -60,7 +60,8 @@ async function main() {
   await page.waitForFunction(() => window.__boot.game && window.__boot.game.player && window.__boot.game.player.ready, null, { timeout: 120000 });
   await page.evaluate(() => { const g = window.__boot.game; g.link.send({ t: 'creative', on: true }); g.link.send({ t: 'chat', text: '/time 11' }); });
   await sleep(2500);
-  const shot = async (name) => { const f = path.join(out, name + '.png'); await page.screenshot({ path: f, timeout: 240000 }); console.log('wrote', f); };
+  const closeWins = async () => { await sleep(500); await page.evaluate(() => { const g = window.__boot.game; if (g.ui.closeAll) g.ui.closeAll(); }); };
+  const shot = async (name) => { await page.evaluate(() => { const g = window.__boot.game; if (g.ui.closeAll && name !== '30_inventory') g.ui.closeAll(); }).catch(() => {}); const f = path.join(out, name + '.png'); await page.screenshot({ path: f, timeout: 240000 }); console.log('wrote', f); };
   const waitChunks = async () => page.waitForFunction(() => {
     const g = window.__boot.game, w = g.world;
     const [cx, cz] = [Math.floor(g.player.pos[0]) >> 4, Math.floor(g.player.pos[2]) >> 4];
@@ -95,7 +96,9 @@ async function main() {
   if (npc) {
     // bring them to us, then stand facing them at prod's length
     await page.evaluate((id) => window.__boot.game.link.send({ t: 'npc_admin', id, op: 'teleport_player' }), npc.id);
-    await sleep(1500);
+    await closeWins();
+    // hold them there: something to look at in their hand (a lantern), standing still a while (Brandish with nothing drawn)
+    await sleep(1000);
     await page.evaluate((id) => {
       const g = window.__boot.game, e = g.entities.map.get(id);
       if (!e) return;
@@ -146,45 +149,38 @@ async function main() {
     await sleep(1500);
     await shot('05_prod_burn_mark');
   }
-  // ---- 3. people holding the arsenal (each given one, drawn and held on us)
+  // ---- 3. people holding the arsenal: each given a weapon, drawn and held on us - one at a time, close up
   const people = await page.evaluate(() => {
     const g = window.__boot.game, out = [];
     for (const e of g.entities.map.values()) if (e.last && e.last.type === 'npc' && !e.last.dead && (e.last.age || 30) >= 20 && e.model) out.push(e.id);
-    return out.slice(1, 7);
+    return out.slice(1, 9);
   });
-  const kinds = [['rifle', 'meridian'], ['pistol', 'scrap'], ['minigun', 'foundry'], ['sword', 'relic'], ['shotgun', 'oldworld'], ['raygun', 'hollow']];
-  const lineup = [];
+  const kinds = [['rifle', 'meridian'], ['pistol', 'scrap'], ['minigun', 'foundry'], ['sword', 'relic'], ['shotgun', 'oldworld'], ['raygun', 'hollow'],
+    ['shockstick', 'foundry'], ['sniper', 'hollow']];
   for (let i = 0; i < people.length && i < kinds.length; i++) {
-    await page.evaluate(({ id, a, f }) => window.__boot.game.link.send({ t: 'npc_admin', id, op: 'arm', arch: a, faction: f, aim: true, secs: 120 }), { id: people[i], a: kinds[i][0], f: kinds[i][1] });
-    lineup.push(people[i]);
-  }
-  // line them up in front of us, a few metres apart
-  await page.evaluate(() => { const g = window.__boot.game; g.player.noclip = false; g.player.fly = false; });
-  for (let i = 0; i < lineup.length; i++) {
-    await page.evaluate((id) => window.__boot.game.link.send({ t: 'npc_admin', id, op: 'teleport_player' }), lineup[i]);
-    await sleep(250);
-  }
-  await sleep(3000);
-  const holds = await page.evaluate((ids) => {
-    const g = window.__boot.game;
-    return ids.map((id) => { const e = g.entities.map.get(id); return e ? { id, hw: e.last.hw, hol: e.last.hol, anim: e.last.anim, wst: e.last.wst, armed: !!(e.model && e.model.arms && e.model.arms.w) } : { id, gone: true }; });
-  }, lineup);
-  console.log('holds:', JSON.stringify(holds));
-  for (let i = 0; i < lineup.length; i++) {
-    const ok = await page.evaluate(({ id, i }) => {
+    const id = people[i];
+    await page.evaluate(() => { const g = window.__boot.game; g.player.noclip = false; g.player.fly = false; });
+    await page.evaluate((id) => window.__boot.game.link.send({ t: 'npc_admin', id, op: 'teleport_player' }), id);
+    await sleep(400);
+    await page.evaluate(({ id, a, f }) => window.__boot.game.link.send({ t: 'npc_admin', id, op: 'arm', arch: a, faction: f, aim: true, secs: 60 }), { id, a: kinds[i][0], f: kinds[i][1] });
+    await closeWins();
+    await sleep(1800);
+    const info = await page.evaluate(({ id }) => {
       const g = window.__boot.game, e = g.entities.map.get(id), p = g.player;
-      if (!e) return false;
+      if (!e) return null;
       p.noclip = true; p.fly = true;
-      const yaw = (e.last.yaw || 0) + 0.7;
-      p.setPos([e.pos[0] - Math.sin(yaw) * 3.2, e.pos[1] + 0.35, e.pos[2] - Math.cos(yaw) * 3.2]);
+      // three-quarter from their front right, a little above
+      const yaw = (e.last.yaw || 0) - 0.75;
+      const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      p.setPos([e.pos[0] + fx * 2.6, e.pos[1] + 0.25, e.pos[2] + fz * 2.6]);
       p.vel = [0, 0, 0];
       p.yaw = Math.atan2(-(e.pos[0] - p.pos[0]), -(e.pos[2] - p.pos[2]));
-      p.pitch = -0.08;
-      void i;
-      return true;
-    }, { id: lineup[i], i });
-    if (!ok) continue;
-    await sleep(1600);
+      p.pitch = -0.1;
+      p.renderViewmodel = () => {};
+      return { hw: e.last.hw, anim: e.last.anim, wst: e.last.wst, armed: !!(e.model && e.model.arms && e.model.arms.w) };
+    }, { id });
+    console.log('hold', kinds[i].join('/'), JSON.stringify(info));
+    await sleep(1400);
     await shot('10_hold_' + kinds[i][0] + '_' + kinds[i][1]);
   }
   // ---- 4. your own guns: a rifle aimed down the sights, a shotgun fired, a reload
@@ -199,15 +195,11 @@ async function main() {
       const g = window.__boot.game, p = g.player;
       p.renderViewmodel = Object.getPrototypeOf(p).renderViewmodel;
       p.noclip = false; p.fly = false;
-      // the newest weapon into hand
+      // the newest weapon into hand (into the hotbar's first slot)
       let idx = -1;
-      g.inv.slots.forEach((s, i) => { if (s && s.w && s.w.a !== 'shockstick' && s.w.a !== 'knife') idx = i; });
-      if (idx >= 0 && idx > 8) {
-        // (into the hotbar: swap it with slot 1)
-        g.link.send({ t: 'inv', op: 'xfer', a: idx, b: 0 });
-        idx = 0;
-      }
-      if (idx >= 0) g.selectHotbar(idx);
+      g.inv.slots.forEach((s, i) => { if (s && s.w && s.w.a !== 'shockstick' && s.w.a !== 'knife' && i !== 0) idx = i; });
+      if (idx > 0) g.link.send({ t: 'inv', op: 'xfer', a: 'i:' + idx, b: 'i:0' });
+      g.selectHotbar(0);
       p.pitch = 0.02;
     });
     await sleep(1500);
@@ -231,8 +223,17 @@ async function main() {
   }
   // ---- 5. the inventory: the icons and a weapon's card
   await page.evaluate(() => { const g = window.__boot.game; g.player.renderViewmodel = () => {}; g.input.unlock && g.input.unlock(); });
-  await page.keyboard.press('Tab');
+  await page.evaluate(() => { const g = window.__boot.game; g.input.emit('action', 'inventory', {}); });
   await sleep(1200);
+  // a weapon's card: hover the shock stick's slot
+  await page.evaluate(() => {
+    const g = window.__boot.game;
+    const it = g.inv.slots.find((s) => s && s.w && s.w.a === 'shockstick');
+    if (it) g.ui.showTip(it, undefined, document.body);
+    const t = document.getElementById('tooltip');
+    if (t) { t.style.left = '900px'; t.style.top = '120px'; }
+  });
+  await sleep(400);
   await shot('30_inventory');
   const errs = [...new Set(errors)].filter((e) => !/favicon|AudioContext|THREE.WebGLRenderer: Context Lost/.test(e));
   if (errs.length) console.log('browser messages:\n  ' + errs.slice(0, 30).join('\n  '));
