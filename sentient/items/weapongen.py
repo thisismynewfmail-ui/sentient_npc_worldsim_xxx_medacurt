@@ -54,7 +54,7 @@ PAL = {
                    "d": _r("#120c0a", "#1b130f", "#2a201b", "#3a2e27"),
                    "m": _r("#2d2723", "#433831", "#52463e", "#68564b", "#86705f"),
                    "w": _r("#1f110a", "#301c14", "#42261a", "#53301f"),
-                   "a": _r("#a44c1f", "#d05818", "#e8783a"), "g": None},
+                   "a": _r("#a44c1f", "#d05818", "#e8783a"), "g": None, "fr": ["s", "p"]},
     # (concept_rifle_scrap_00): black iron split by glowing slag
     "scrap_molten": {"p": _r("#120e0c", "#1a1310", "#241b18", "#302a27", "#3b3531", "#584e48"),
                      "s": _r("#1a1310", "#241b18", "#2e2420", "#3b3531"),
@@ -159,7 +159,7 @@ PAL = {
                     "w": _r("#463d2b", "#564b33", "#62573a"),
                     "a": _r("#a89d68", "#d8b048", "#f0d070"), "g": "#7ad8e8"},
     # Hollow Bioforge (concept_pistol_alien_00, concept_railgun_alien_00, concept_sniper_alien_00)
-    "hollow_crimson": {"p": _r("#1d0a0a", "#290c0b", "#3a1110", "#4f1d19", "#6a2a20", "#723824", "#8a4a30"),
+    "hollow_crimson": {"p": _r("#1d0909", "#2a0d0c", "#3c1312", "#4f1a19", "#5e1f1e", "#702626", "#7e2e2c"),
                        "s": _r("#161412", "#1e1b19", "#292624", "#36322f"),
                        "d": _r("#0e0c0b", "#161412", "#1e1b19", "#292624"),
                        "m": _r("#161412", "#292624", "#3a3634", "#4a4644"),
@@ -634,14 +634,20 @@ def _roll(rng, lo_hi, q=0.5):
     return lo + (hi - lo) * min(1.0, t)
 
 
+# a maker's own way with one archetype (on top of FACTION_PART_BIAS): the Consortium's trench gun on its drum
+# (concept_tomygun_00, concept_steampunk_00)
+MAKER_ARCH_PART_BIAS = {("foundry", "smg"): {"mag": {"drum": 6.0, "pan": 0.5}}}
+
+
 def _part(rng, fk, ak, slot):
     pool = (ARCH_PARTS.get(ak) or {}).get(slot)
     if not pool:
         return None
     bias = (FACTION_PART_BIAS.get(fk) or {}).get(slot) or {}
+    ab = (MAKER_ARCH_PART_BIAS.get((fk, ak)) or {}).get(slot) or {}
     w = {}
     for p in pool:
-        w[p] = w.get(p, 0.0) + bias.get(p, 1.0)
+        w[p] = w.get(p, 0.0) + bias.get(p, 1.0) * ab.get(p, 1.0)
     if sum(w.values()) <= 0:
         return pool[0]
     return _wpick(rng, w)
@@ -697,7 +703,7 @@ def _roots(words):
 
 
 def generate(seed=None, faction=None, archetype=None, rarity=None, tech=None, culture=None, luck=0.0, rng=None, kinds=None,
-             name=None, quality=None):
+             name=None, quality=None, palette=None):
     """One weapon instance (an item dict).  Everything not given is rolled from the seed (or rng): the same seed and
     arguments always give the same weapon."""
     if seed is None:
@@ -714,6 +720,8 @@ def generate(seed=None, faction=None, archetype=None, rarity=None, tech=None, cu
     r = max(0, min(4, r))
     q = quality if quality is not None else (r / 4.0) * 0.7 + R.random() * 0.3
     pal_key = _wpick(R, ARCH_PALS.get((fk, ak), F["pals"]))
+    if palette in PAL:
+        pal_key = palette                       # (forced: the gallery's look-alikes of the concept art)
     pal = PAL[pal_key]
     kind = A["kind"]
     # ---- parts

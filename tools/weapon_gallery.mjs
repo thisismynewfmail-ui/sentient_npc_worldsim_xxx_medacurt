@@ -34,12 +34,44 @@ import json, random, sys
 sys.path.insert(0, ${JSON.stringify(ROOT)})
 from sentient.items import weapongen as WG
 set_, seed = ${JSON.stringify(set)}, ${seed}
+CONCEPT = [
+    ("concept_blunderbust_00.png", "scrap", "blunderbuss", "scrap_bare", {}),
+    ("concept_experiment_00.png", "proto", "projector", "proto_teal", {}),
+    ("concept_minigun_00.png", "foundry", "minigun", "foundry_copper", {}),
+    ("concept_pistol_alien_00.png", "hollow", "raygun", "hollow_crimson", {}),
+    ("concept_pistol_scrap_00.png", "scrap", "pistol", "scrap_rust", {}),
+    ("concept_pistol_scrap_01.png", "scrap", "pistol", "scrap_bare", {}),
+    ("concept_railgun_alien_00.png", "hollow", "railgun", "hollow_teal", {}),
+    ("concept_rifle_00.png", "oldworld", "rifle", "old_walnut_iron", {}),
+    ("concept_rifle_01.png", "foundry", "rifle", "foundry_copper", {"sgt": "scope"}),
+    ("concept_rifle_scrap_00.png", "scrap", "rifle", "scrap_molten", {}),
+    ("concept_shotgun_scrap_00.png", "scrap", "shotgun", "scrap_copper_plum", {"sgt": "scope"}),
+    ("concept_sniper_alien_00.png", "hollow", "sniper", "hollow_magenta", {}),
+    ("concept_spear_scrap_00.png", "scrap", "spear", "scrap_bare", {}),
+    ("concept_special_shotgun_00.png", "oldworld", "shotgun", "old_black_brass", {}),
+    ("concept_steampunk_00.png", "foundry", "smg", "foundry_copper", {}),
+    ("concept_tomygun_00.png", "foundry", "smg", "old_walnut_iron", {}),
+]
 rng = random.Random(seed)
 out = []
 if set_ == 'makers':
     for fk, F in WG.FACTIONS.items():
         for ak in F['arch']:
             out.append(WG.generate(seed=rng.getrandbits(32), faction=fk, archetype=ak, tech=0.95, rarity=rng.choice([0, 1, 2, 3]))['w'])
+elif set_ == 'concept':
+    # each concept image beside its nearest look-alike: (image, maker, archetype, palette, parts forced)
+    for img, fk, ak, pk, pt in CONCEPT:
+        best = None
+        for i in range(400):
+            w = WG.generate(seed=rng.getrandbits(32), faction=fk, archetype=ak, tech=0.95, rarity=2, palette=pk)['w']
+            score = sum(1 for k, v in (pt or {}).items() if (w.get('pt') or {}).get(k) == v)
+            if best is None or score > best[0]:
+                best = (score, w)
+            if score == len(pt or {}):
+                break
+        w = best[1]
+        w['_img'] = img
+        out.append(w)
 elif set_ == 'shock':
     out.append(WG.make_shock_stick()['w'])
     for fk in ('foundry', 'meridian', 'neon', 'scrap', 'proto', 'hollow'):
@@ -65,6 +97,84 @@ async function main() {
   await page.addInitScript(() => { try { localStorage.setItem('sentient_mature_ok', '1'); } catch (e) { /* private mode */ } });
   await page.goto(base + '/');
   await page.waitForFunction(() => window.__boot && window.__boot.menu, null, { timeout: 120000 });
+  if (set === 'concept') {
+    const imgs = {};
+    for (const sp of specs) imgs[sp._img] = 'data:image/png;base64,' + fs.readFileSync(path.join(ROOT, 'weapon_concept_images', sp._img)).toString('base64');
+    const per = 8;
+    for (let pg = 0; pg * per < specs.length; pg++) {
+      const chunk = specs.slice(pg * per, pg * per + per);
+      const prof = await page.evaluate(async ({ chunk, imgs, W, H }) => {
+        const THREE = await import('three');
+        const M = await import('/js/weapons/wmodel.js');
+        const profiles = [];
+        document.body.innerHTML = '';
+        document.body.style.margin = '0';
+        document.body.style.background = '#2c2e34';
+        const canvas = document.createElement('canvas');
+        canvas.width = W; canvas.height = H;
+        canvas.style.cssText = 'position:absolute;left:0;top:0';
+        document.body.appendChild(canvas);
+        const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, alpha: true });
+        renderer.setScissorTest(true);
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        const cw = Math.floor(W / 4), ch = Math.floor(H / 4);
+        for (let i = 0; i < chunk.length; i++) {
+          const spec = chunk[i];
+          const col = (i % 2) * 2, row = Math.floor(i / 2);
+          const ix = col * cw, rx = (col + 1) * cw, cy = row * ch;
+          const im = document.createElement('img');
+          im.src = imgs[spec._img];
+          im.style.cssText = `position:absolute;left:${ix + 6}px;top:${cy + 16}px;max-width:${cw - 12}px;max-height:${ch - 22}px;image-rendering:pixelated`;
+          document.body.appendChild(im);
+          const scene = new THREE.Scene();
+          scene.background = new THREE.Color(0x2c2e34);
+          scene.add(new THREE.AmbientLight(0xffffff, 1.05));
+          const dl = new THREE.DirectionalLight(0xffffff, 1.35); dl.position.set(-0.4, 1.4, 1.2); scene.add(dl);
+          const w = M.buildWeapon(spec);
+          scene.add(w.group);
+          const bb = w.asset.bbox;
+          const len = Math.max(bb.max.x - bb.min.x, (bb.max.y - bb.min.y) * 2.2);
+          const cam = new THREE.PerspectiveCamera(20, cw / ch, 1, 4000);
+          const mid = new THREE.Vector3((bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, 0);
+          const dist = len * 2.05;
+          cam.position.set(mid.x + dist * 0.12, mid.y + dist * 0.16, dist * 0.98);
+          cam.lookAt(mid);
+          renderer.setViewport(rx, H - cy - ch, cw, ch);
+          renderer.setScissor(rx, H - cy - ch, cw, ch);
+          renderer.render(scene, cam);
+          // the silhouette from the side, as for the concept images: length over height, and the height at ten stations
+          {
+            const bx = w.asset.boxes;
+            let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+            for (const b of bx) { x0 = Math.min(x0, b.a[0]); x1 = Math.max(x1, b.b[0]); y0 = Math.min(y0, b.a[1]); y1 = Math.max(y1, b.b[1]); }
+            const L = x1 - x0, st = [];
+            for (let k = 0; k < 10; k++) {
+              const x = x0 + (k + 0.5) * L / 10;
+              let lo = Infinity, hi = -Infinity;
+              for (const b of bx) if (b.a[0] <= x && b.b[0] >= x) { lo = Math.min(lo, b.a[1]); hi = Math.max(hi, b.b[1]); }
+              st.push(hi > lo ? +((hi - lo) / L).toFixed(2) : 0);
+            }
+            profiles.push(`${spec._img.padEnd(34)} L:H ${(L / (y1 - y0)).toFixed(2)}  profile [${st.join(', ')}]  (L ${L.toFixed(0)})`);
+          }
+          w.dispose();
+          const lab = document.createElement('div');
+          lab.style.cssText = `position:absolute;left:${ix + 6}px;top:${cy + 2}px;font:11px monospace;color:#ddd;text-shadow:0 1px 0 #000`;
+          lab.textContent = `${spec._img.replace('.png', '')}  ->  ${spec.f}/${spec.a} ${spec.pk} ${spec.pat}`;
+          document.body.appendChild(lab);
+        }
+        return profiles;
+      }, { chunk, imgs, W, H });
+      for (const l of prof) console.log('  ours: ' + l);
+      await sleep(600);
+      const file = path.join(out, `gallery_concept_${pg + 1}.png`);
+      await page.screenshot({ path: file });
+      console.log('wrote', file);
+    }
+    if (errors.length) console.log('browser errors:\n' + errors.slice(0, 20).join('\n'));
+    await browser.close();
+    stop();
+    process.exit(0);
+  }
   const cols = 6, rows = 4, per = cols * rows;
   for (let pg = 0; pg * per < specs.length; pg++) {
     const chunk = specs.slice(pg * per, pg * per + per);

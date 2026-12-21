@@ -44,6 +44,9 @@ export class Ramps {
     this.r.c = ((pal && pal.c) || (pal && pal.a) || ['#8a4424', '#b85c30', '#d0703c', '#e88a4a']).map(hexToRgb);
     this.r.b = ((pal && pal.b) || ['#5a6068', '#7a8088', '#9aa0a8', '#b8bec6', '#d4d8de', '#eef0f4']).map(hexToRgb);
     this.glow = pal && pal.g ? hexToRgb(pal.g) : [120, 220, 255];
+    // which ramps a framed panel takes (the frame, the panel) where the palette says otherwise than primary round
+    // secondary: a rust scrapper's orange edging round a dark plate (concept_pistol_scrap_00)
+    this.fr = pal && Array.isArray(pal.fr) && pal.fr.length === 2 ? pal.fr : null;
   }
   // a colour from ramp k at step i (float steps: between two colours)
   at(k, i) {
@@ -136,8 +139,10 @@ export function paintFace(D, W, ox, oy, f, R, G) {
         // a frame of the primary round a panel of the secondary (inset one or two texels), the panel's own bevel inverted
         const b = Math.max(1, Math.min(2, Math.floor(Math.min(w, h) / 5)));
         const inX = x >= b && x < w - b, inY = y >= b && y < h - b;
+        const swap = R.fr && mat === 'p' && (f.mat2 || 's') === 's';
+        if (swap && !(inX && inY)) k = R.fr[0];
         if (inX && inY) {
-          k = f.mat2 || 's';
+          k = swap ? R.fr[1] : (f.mat2 || 's');
           const nK = R.n(k);
           let s = nK * 0.5 - 0.3;
           if (y === b || x === b) s -= 1.1;                       // the recess: the panel's top-left edge in shadow
@@ -235,6 +240,14 @@ export function paintFace(D, W, ox, oy, f, R, G) {
         const facet = (cx < 0 ? 1 : 0) + (cy < 0 ? 2 : 0);
         k = 'a';
         base = R.n('a') * [0.85, 0.55, 0.95, 0.35][facet] + (Math.abs(cx) + Math.abs(cy) < 0.18 ? 1 : 0);
+      }
+      if (st === 'diamonds') {
+        // worked brass: a lattice of raised diamonds, each lit on its upper left (concept_special_shotgun_00's muzzle cap)
+        const u = (x + 0.5) / 3, v = (y + 0.5) / 3;
+        const du = Math.abs((u % 1) - 0.5), dv = Math.abs((v % 1) - 0.5);
+        const inD = du + dv < 0.42;
+        k = 'a';
+        base = inD ? R.n('a') * ((u % 1) < 0.5 && (v % 1) < 0.5 ? 0.95 : 0.7) : R.n('a') * 0.25;
       }
       if (st === 'buttons') {
         // the prototype's grid of red buttons
