@@ -100,10 +100,35 @@ async function main() {
       console.log('wrote', f, '-', spec.nm);
     }
   }
+  // the Shock Stick, mid-jab, its current crackling between the prongs and leaping ahead
+  const shock = JSON.parse(execFileSync('python3', ['-c', `
+import json, sys
+sys.path.insert(0, ${JSON.stringify(ROOT)})
+from sentient.items import weapongen as WG
+print(json.dumps(WG.make_shock_stick()["w"]))
+`], { encoding: 'utf8' }));
+  await page.evaluate(async ({ spec }) => {
+    const { renderer, scene, cam, vm, THREE } = window.__vm;
+    const glow = document.createElement('canvas'); glow.width = glow.height = 32;
+    const g = glow.getContext('2d'); const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 32, 32);
+    vm.arsenal.glowTex = new THREE.CanvasTexture(glow);
+    vm.set({ k: 'wpn_shockstick', w: spec, ld: 24 });
+    for (let i = 0; i < 40; i++) vm.update({ dt: 1 / 60, moving: false, sprint: false, crouch: false, ads: false, drawn: true, lookDX: 0, lookDY: 0, bobPhase: 0, pitch: 0 });
+    vm.prod(true);
+    for (let i = 0; i < 9; i++) vm.update({ dt: 1 / 60, moving: false, sprint: false, crouch: false, ads: false, drawn: true, lookDX: 0, lookDY: 0, bobPhase: 0, pitch: 0 });
+    renderer.render(scene, cam);
+  }, { spec: shock });
+  await sleep(150);
+  await page.screenshot({ path: path.join(out, 'vm_shockstick_jab.png') });
+  console.log('wrote', path.join(out, 'vm_shockstick_jab.png'));
   if (errors.length) console.log('browser messages:\n  ' + [...new Set(errors)].slice(0, 20).join('\n  '));
   await browser.close();
+  // (the server saves as it goes down: its folder is taken away once it has)
+  const gone = new Promise((r) => { srv.once('exit', r); setTimeout(r, 15000); });
   stop();
-  fs.rmSync(data, { recursive: true, force: true });
+  await gone;
+  fs.rmSync(data, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
   process.exit(0);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

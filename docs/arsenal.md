@@ -156,7 +156,9 @@ with the attack; the server checks them (range, line of sight) and resolves them
 The spec cache asks for unknown ids (`wspec`); snapshots carry `hw` (the weapon in hand), `hol` (up to two holstered),
 `wst`, `ko` (knocked down), `fl` (a flinch), `mk`/`mkv` (marks, sent when they change). Effects arrive as `fx` messages
 (`shot`, `melee`, `arc`, `reload`, `jam`, `drop_held`) and blows as `hit` (`{id, by, part, r, sev, dt, dir, ev}`); the
-player's own weapon state as `reload`, `ammo`, `jam`, `dry`.
+player's own weapon state as `reload`, `ammo`, `jam`, `dry`. Whatever glows is drawn twice (`deepOf`): its hue, deep and
+saturated, painted over the scene, and the light added on top - light alone is white against a bright wall, and a
+weapon's projectile colour would be lost by day.
 
 Models are boxes on a grid of units (`WEAPON_TEXELS_PER_SKIN_PX` = 5 to a skin pixel), each face painted in the style of
 the concept images (`weapon_concept_images/`) at `TEXEL_DENSITY` texels a unit (0.62: the art's chunky pixels, measured

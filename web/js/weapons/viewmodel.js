@@ -13,6 +13,7 @@
 // Model space -> view space: the weapon's +X (muzzle) is the view's -Z; the arms are boxes from off-screen to the hand.
 import * as THREE from 'three';
 import { buildWeapon, poseLash } from './wmodel.js';
+import { deepOf } from './index.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -217,8 +218,15 @@ export class WeaponViewmodel {
     sp.scale.setScalar(size / this.scale);
     sp.material.rotation = Math.random() * Math.PI;
     sp.position.set(2, 0, 0);
+    // its colour painted under the light (index.js deepOf: light added to a bright scene is only white)
+    const under = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.arsenal.starTex, color: deepOf(col || 0xffd890), depthWrite: false, depthTest: false,
+      transparent: true, opacity: 0.9 }));
+    under.scale.setScalar(1.45);
+    under.material.rotation = sp.material.rotation + 0.4;
+    under.renderOrder = 8; sp.renderOrder = 9;
+    sp.add(under);
     anchor.add(sp);
-    this.fx.push({ obj: sp, t: 0, dur: 0.055, update: (f) => { sp.material.opacity = 1 - f; } });
+    this.fx.push({ obj: sp, t: 0, dur: 0.055, update: (f) => { sp.material.opacity = 1 - f; under.material.opacity = 0.9 * (1 - f * 0.6); } });
   }
 
   _vmCasing(kind) {
@@ -238,14 +246,19 @@ export class WeaponViewmodel {
     const z = this.zap;
     if (!z || !this.w) return;
     z.t += dt;
-    if (z.t > z.dur) { this.zap = null; if (this._arcObj) { this.root.remove(this._arcObj); this._arcObj.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); this._arcObj = null; } return; }
+    if (z.t > z.dur) {
+      this.zap = null;
+      if (this._arcObj) { this.root.remove(this._arcObj); this._arcObj.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this._arcObj = null; }
+      return;
+    }
     const A = this.anchorView('prongA', V()), B = this.anchorView('prongB', V());
     if (!A || !B) return;
     if (!this._arcObj) {
       this._arcObj = new THREE.Group();
       this._arcMat = new THREE.LineBasicMaterial({ color: 0xbfe8ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
       this._arcMat2 = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
-      for (let i = 0; i < 3; i++) {
+      // (two between the prongs, the bolt that leaps ahead, two forks off it)
+      for (let i = 0; i < 5; i++) {
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(10 * 3), 3));
         const l = new THREE.Line(geo, i === 0 ? this._arcMat2 : this._arcMat);
@@ -256,6 +269,24 @@ export class WeaponViewmodel {
       this._glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.arsenal.glowTex, color: 0x9ad8ff, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true }));
       this._glow.scale.setScalar(0.09);
       this._arcObj.add(this._glow);
+      // the arcs' bodies: glowing beads along each (a line is only a pixel wide) - the crackle between the prongs small,
+      // the bolt that leaps into them bigger - over an aura of deep blue, so the current reads on bright sand and sky
+      // as well as in the dark (light added to a bright wall is only white)
+      const layer = (n, size, col, blending, order) => {
+        const bg = new THREE.BufferGeometry();
+        bg.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(n * 3), 3));
+        const pts = new THREE.Points(bg, new THREE.PointsMaterial({ map: this.arsenal.glowTex, color: col, size, sizeAttenuation: true,
+          transparent: true, blending, depthWrite: false, depthTest: false }));
+        pts.frustumCulled = false;
+        pts.renderOrder = order;
+        this._arcObj.add(pts);
+        return pts;
+      };
+      this._beads = [
+        { aura: layer(56, 0.026, 0x1d6bff, THREE.NormalBlending, 8), core: layer(56, 0.012, 0xcfeeff, THREE.AdditiveBlending, 11), arcs: [0, 1], per: 3 },
+        { aura: layer(109, 0.07, 0x1d6bff, THREE.NormalBlending, 8), core: layer(109, 0.03, 0xcfeeff, THREE.AdditiveBlending, 11), arcs: [2], per: 12 },
+        { aura: layer(74, 0.04, 0x1d6bff, THREE.NormalBlending, 8), core: layer(74, 0.015, 0xcfeeff, THREE.AdditiveBlending, 11), arcs: [3, 4], per: 4 },
+      ];
       this.root.add(this._arcObj);
     }
     const mid = A.clone().add(B).multiplyScalar(0.5);
@@ -263,11 +294,22 @@ export class WeaponViewmodel {
     lines.forEach((l, i) => {
       // two arcs dance between the prongs; with a hit, the third leaps ahead into the target
       const P = l.geometry.attributes.position.array;
-      const from = i === 2 && z.hit ? mid : A, to = i === 2 && z.hit ? mid.clone().add(V(0, 0, -0.18 - Math.random() * 0.06)) : B;
+      // (what it touched is under the crosshair, a little beyond the prongs)
+      const leap = i === 2 && z.hit, fork = i > 2 && z.hit;
+      let from = A, to = B;
+      if (leap) { from = mid; to = z.target || V((Math.random() - 0.5) * 0.05, -0.03 + (Math.random() - 0.5) * 0.05, Math.min(-1.05, mid.z - 0.25)); }
+      if (fork) {
+        // off the bolt somewhere along its middle, a hand's breadth out to one side and on
+        const Q = lines[2].geometry.attributes.position.array, q = 2 + Math.floor(Math.random() * 5);
+        from = V(Q[q * 3], Q[q * 3 + 1], Q[q * 3 + 2]);
+        const a = Math.random() * Math.PI * 2, r = 0.05 + Math.random() * 0.07;
+        to = from.clone().add(V(Math.cos(a) * r, Math.sin(a) * r, -0.06));
+      }
+      const jag = leap ? 0.06 : 0.03;
       for (let k = 0; k < 10; k++) {
         const f = k / 9, env = Math.sin(f * Math.PI);
-        P[k * 3] = lerp(from.x, to.x, f) + (Math.random() - 0.5) * 0.03 * env;
-        P[k * 3 + 1] = lerp(from.y, to.y, f) + (Math.random() - 0.5) * 0.03 * env;
+        P[k * 3] = lerp(from.x, to.x, f) + (Math.random() - 0.5) * jag * env;
+        P[k * 3 + 1] = lerp(from.y, to.y, f) + (Math.random() - 0.5) * jag * env;
         P[k * 3 + 2] = lerp(from.z, to.z, f) + (Math.random() - 0.5) * 0.03 * env;
       }
       l.geometry.attributes.position.needsUpdate = true;
@@ -275,6 +317,25 @@ export class WeaponViewmodel {
     this._glow.position.copy(mid);
     this._glow.scale.setScalar(0.06 + Math.random() * 0.05);
     const k = 1 - z.t / z.dur;
+    // the beads: three to a segment along each arc
+    for (const L of this._beads) {
+      const CA = L.core.geometry.attributes.position.array, AA = L.aura.geometry.attributes.position.array;
+      let bi = 0;
+      for (const li of L.arcs) {
+        const P = lines[li].geometry.attributes.position.array;
+        for (let j = 0; j <= 9 * L.per; j++, bi++) {
+          const u = j / L.per, i0 = Math.min(9, Math.floor(u)), i1 = Math.min(9, i0 + 1), t = u - i0;
+          for (let c = 0; c < 3; c++) CA[bi * 3 + c] = AA[bi * 3 + c] = P[i0 * 3 + c] * (1 - t) + P[i1 * 3 + c] * t;
+        }
+      }
+      L.core.geometry.attributes.position.needsUpdate = L.aura.geometry.attributes.position.needsUpdate = true;
+      const flick = 0.75 + Math.random() * 0.25;
+      L.core.material.opacity = flick * (0.4 + 0.6 * k);
+      L.aura.material.opacity = 0.5 * flick * (0.3 + 0.7 * k);
+      // (the bolt is there only while it touches someone)
+      L.core.visible = L.aura.visible = L.arcs[0] < 2 || !!z.hit;
+    }
+    lines.forEach((l, i) => { l.visible = i < 2 || !!z.hit; });
     this._arcMat.opacity = 0.9 * (0.5 + 0.5 * k);
     this._arcMat2.opacity = 1 * (0.5 + 0.5 * k);
   }

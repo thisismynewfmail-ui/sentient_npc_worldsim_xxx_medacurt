@@ -9,6 +9,17 @@ import { buildWeapon } from './wmodel.js';
 const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
 const hex = (c, d = 0xffe0a0) => { try { return new THREE.Color(c || d); } catch (e) { return new THREE.Color(d); } };
 
+// Light that is only added to what is behind it is white against a bright wall and its colour is lost. So every glowing
+// thing here has two layers: a body of its hue, deep and saturated, painted over the scene - and the light added on top.
+export function deepOf(col) {
+  const c = new THREE.Color(col), h = {};
+  c.getHSL(h, THREE.SRGBColorSpace);
+  return c.setHSL(h.h, 1, 0.5, THREE.SRGBColorSpace);
+}
+const hotOf = (col) => new THREE.Color(col).lerp(new THREE.Color(1, 1, 1), 0.65);
+const paint = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+const light = (color, opacity = 1) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: THREE.AdditiveBlending });
+
 // ------------------------------------------------------------------------------------------------- shared sprites
 function radialTexture(inner = 'rgba(255,255,255,1)', mid = 'rgba(255,255,255,0.45)') {
   const c = document.createElement('canvas');
@@ -36,6 +47,26 @@ function starTexture() {
   return t;
 }
 
+// a puff of smoke in the world's own blocky pixels: ragged at the edge, paler where the light is on it
+function puffTexture() {
+  const N = 16, c = document.createElement('canvas');
+  c.width = c.height = N;
+  const g = c.getContext('2d');
+  let h = 7;
+  const rnd = () => { h = (h * 1103515245 + 12345) & 0x7fffffff; return h / 0x7fffffff; };
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const d = Math.hypot(x - 7.5, y - 7.5) / 8 + (rnd() - 0.5) * 0.28;
+    if (d > 0.95) continue;
+    const v = Math.round(255 - y * 5 - rnd() * 22);
+    g.fillStyle = `rgba(${v},${v},${v},${d > 0.75 ? 0.35 : d > 0.5 ? 0.65 : 0.9})`;
+    g.fillRect(x, y, 1, 1);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export class Arsenal {
   constructor(game) {
     this.game = game;
@@ -47,7 +78,7 @@ export class Arsenal {
     this.group.name = 'arsenal-fx';
     this.glowTex = radialTexture();
     this.starTex = starTexture();
-    this.smokeTex = radialTexture('rgba(255,255,255,0.8)', 'rgba(255,255,255,0.35)');
+    this.smokeTex = puffTexture();
     this.listeners = new Set();      // models waiting for a spec (they rebuild when it arrives)
   }
 
@@ -128,93 +159,137 @@ export class Arsenal {
     if (!(dist > 0.05)) return;
     const col = hex(opt.color, 0xffe0a0);
     const dir = b.clone().sub(a).normalize();
+    const deep = deepOf(col), hot = hotOf(col);
+    // a box `w` thick along the path, from the muzzle to `far` of the way (1: all of it)
+    const rod = (w, mat, order) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, w, 1), mat);
+      m.renderOrder = order;
+      m.lookAt(dir);
+      return m;
+    };
+    const lay = (m, from0, far) => { const L = Math.max(0.001, dist * (far - from0)); m.scale.z = L; m.position.copy(a).addScaledVector(dir, dist * from0 + L / 2); };
     if (opt.beam) {
       // a beam: a column of light from muzzle to target (a projector, a railgun's slug leaving a trail), wavering
-      const g = new THREE.BoxGeometry(0.05, 0.05, dist);
-      const m = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
-      const mesh = new THREE.Mesh(g, m);
-      mesh.position.copy(a).add(b).multiplyScalar(0.5);
-      mesh.lookAt(b);
-      const halo = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.16, dist), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.3,
-        blending: THREE.AdditiveBlending, depthWrite: false }));
-      mesh.add(halo);
-      this._add({ obj: mesh, t: 0, dur: opt.dur || 0.28, update: (f) => { m.opacity = 0.9 * (1 - f); halo.material.opacity = 0.3 * (1 - f); mesh.scale.x = mesh.scale.y = 1 + Math.sin(f * 40) * 0.25; } });
+      const grp = new THREE.Group();
+      const body = rod(0.085, paint(deep, 0.85), 2), core = rod(0.04, light(hot, 1), 4), halo = rod(0.18, paint(deep, 0.28), 1);
+      for (const m of [body, core, halo]) { lay(m, 0, 1); grp.add(m); }
+      this._add({ obj: grp, t: 0, dur: opt.dur || 0.28, update: (f) => {
+        const k = 1 - f, wob = 1 + Math.sin(f * 40) * 0.25;
+        body.material.opacity = 0.85 * k; core.material.opacity = k; halo.material.opacity = 0.28 * k;
+        body.scale.x = body.scale.y = wob; core.scale.x = core.scale.y = 1 / wob; halo.scale.x = halo.scale.y = wob;
+      } });
       if (opt.spiral) this.spiral(a, b, col);
       return;
     }
+    // a bolt (energy: slow enough to see, a blocky slug of its colour with a white heart, a glow round it) or a tracer (a
+    // bullet: a quick thin streak) - and the line it drew through the air, which lingers a moment after it has gone
     const speed = opt.speed || (opt.energy ? 70 : 320);
-    const len = opt.energy ? 0.7 : Math.min(2.2, 0.6 + dist * 0.04);
-    const w = opt.energy ? 0.07 : 0.022;
-    const g = new THREE.BoxGeometry(w, w, len);
-    const m = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
-    const mesh = new THREE.Mesh(g, m);
-    mesh.lookAt(dir);
+    const len = Math.min(opt.energy ? 0.7 : Math.min(2.2, 0.6 + dist * 0.04), dist);
     const grp = new THREE.Group();
-    grp.add(mesh);
+    const body = rod(opt.energy ? 0.12 : 0.036, paint(deep, 0.95), 2), core = rod(opt.energy ? 0.055 : 0.02, light(hot, 1), 4);
+    const trail = rod(opt.energy ? 0.05 : 0.014, paint(opt.energy ? deep : 0xfff2d0, 0.45), 1);
+    grp.add(trail, body, core);
+    let glowA = null, glowB = null;
     if (opt.energy) {
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
-      sp.scale.setScalar(0.45);
-      grp.add(sp);
+      glowA = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: deep, depthWrite: false, transparent: true, opacity: 0.7 }));
+      glowB = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+      glowA.scale.setScalar(0.5); glowB.scale.setScalar(0.4);
+      glowA.renderOrder = 1; glowB.renderOrder = 3;
+      grp.add(glowA, glowB);
     }
-    const dur = Math.max(0.05, dist / speed);
-    grp.position.copy(a);
-    this._add({ obj: grp, t: 0, dur, update: (f) => { grp.position.copy(a).addScaledVector(dir, dist * f); m.opacity = 1 - f * 0.3; } });
-    if (opt.onArrive) setTimeout(opt.onArrive, dur * 1000);
+    const fly = Math.max(0.05, dist / speed), linger = opt.energy ? 0.16 : 0.09;
+    const half = len / dist;
+    const step = (t) => {
+      const f = Math.min(1, t / fly), head = Math.min(1, half + f * (1 - half)), tail = Math.max(0, head - half);
+      const flying = t < fly;
+      body.visible = core.visible = flying;
+      if (glowA) glowA.visible = glowB.visible = flying;
+      if (flying) {
+        lay(body, tail, head); lay(core, tail + half * 0.12, head - half * 0.05);
+        if (glowA) { glowA.position.copy(a).addScaledVector(dir, dist * (tail + half * 0.6)); glowB.position.copy(glowA.position); }
+      }
+      lay(trail, 0, Math.max(0.002, flying ? tail : 1));
+      trail.material.opacity = 0.45 * (flying ? 1 : Math.max(0, 1 - (t - fly) / linger));
+    };
+    step(0);
+    const dur = fly + linger;
+    this._add({ obj: grp, t: 0, dur, update: (f) => step(f * dur) });
+    if (opt.onArrive) setTimeout(opt.onArrive, fly * 1000);
   }
 
   spiral(a, b, col) {
-    // the railgun's corkscrew of ionised air along the slug's path
-    const pts = [];
+    // the railgun's corkscrew of ionised air along the slug's path: beads of it, thinning as they go
     const dir = b.clone().sub(a);
     const L = dir.length();
     dir.normalize();
     const side = new THREE.Vector3(0, 1, 0).cross(dir).normalize();
+    if (side.lengthSq() < 0.01) side.set(1, 0, 0);
     const up = dir.clone().cross(side).normalize();
-    for (let i = 0; i <= 80; i++) {
-      const f = i / 80, ang = f * L * 4.0;
-      pts.push(a.clone().addScaledVector(dir, L * f).addScaledVector(side, Math.cos(ang) * 0.12).addScaledVector(up, Math.sin(ang) * 0.12));
+    const n = Math.min(420, Math.max(60, Math.round(L * 26)));
+    const P = new Float32Array(n * 3), p = new THREE.Vector3();
+    for (let i = 0; i < n; i++) {
+      const f = i / (n - 1), ang = f * L * 4.0;
+      p.copy(a).addScaledVector(dir, L * f).addScaledVector(side, Math.cos(ang) * 0.12).addScaledVector(up, Math.sin(ang) * 0.12);
+      P[i * 3] = p.x; P[i * 3 + 1] = p.y; P[i * 3 + 2] = p.z;
     }
-    const geo = new THREE.BufferGeometry().setFromPoints(pts);
-    const mat = new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false });
-    this._add({ obj: new THREE.Line(geo, mat), t: 0, dur: 0.9, update: (f) => { mat.opacity = 0.8 * (1 - f); } });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    const under = new THREE.Points(geo, new THREE.PointsMaterial({ map: this.glowTex, color: deepOf(col), size: 0.11, transparent: true, opacity: 0.6, depthWrite: false }));
+    const over = new THREE.Points(geo, new THREE.PointsMaterial({ map: this.glowTex, color: hotOf(col), size: 0.05, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+    under.renderOrder = 1; over.renderOrder = 3;
+    under.frustumCulled = over.frustumCulled = false;
+    const grp = new THREE.Group();
+    grp.add(under, over);
+    this._add({ obj: grp, t: 0, dur: 0.9, update: (f) => { under.material.opacity = 0.6 * (1 - f); over.material.opacity = 0.9 * (1 - f); under.material.size = 0.11 + f * 0.05; } });
   }
 
   // jagged electric arcs between two points, re-struck every frame (a prod's prongs, the current into a body, a chain-arc)
   arc(a, b, opt = {}) {
     const A = a.isVector3 ? a.clone() : new THREE.Vector3(...a), Bv = b.isVector3 ? b.clone() : new THREE.Vector3(...b);
-    const col = hex(opt.color, 0x9ad8ff);
-    const n = opt.n || 2;
-    const lines = [];
+    const col = hex(opt.color, 0x9ad8ff), deep = deepOf(col), hot = hotOf(col);
+    const n = Math.min(4, opt.n || 2), segs = opt.segs || 9, jag = opt.jag || 0.06;
     const grp = new THREE.Group();
-    const segs = opt.segs || 9;
-    for (let k = 0; k < n; k++) {
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array((segs + 1) * 3), 3));
-      const mat = new THREE.LineBasicMaterial({ color: k === 0 ? new THREE.Color(1, 1, 1) : col, transparent: true, opacity: 1,
-        blending: THREE.AdditiveBlending, depthWrite: false });
-      const line = new THREE.Line(geo, mat);
-      line.frustumCulled = false;
-      grp.add(line);
-      lines.push(line);
-    }
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
     glow.scale.setScalar(opt.glow || 0.35);
+    glow.renderOrder = 4;
     grp.add(glow);
-    const jag = opt.jag || 0.06;
+    // (a line is a pixel wide whatever the screen: strands are drawn as beads of light, which keep their size in the world,
+    // as many as it takes for them to run together)
+    const strands = [];
+    for (let k = 0; k < n; k++) {
+      const size = (opt.bead || 0.065) * (k ? 0.45 : 1);
+      const per = Math.max(3, Math.min(16, Math.ceil(A.distanceTo(Bv) * 1.35 / segs / (size * 0.42))));
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array((segs * per + 1) * 3), 3));
+      const mk = (color, sz, opacity, blending, order) => {
+        const pts = new THREE.Points(geo, new THREE.PointsMaterial({ map: this.glowTex, color, size: sz, sizeAttenuation: true, transparent: true, opacity, blending, depthWrite: false }));
+        pts.frustumCulled = false;
+        pts.renderOrder = order;
+        grp.add(pts);
+        return pts;
+      };
+      strands.push({ geo, per, knots: new Float32Array((segs + 1) * 3), aura: mk(deep, size * 2.1, 0.7, THREE.NormalBlending, 2), core: mk(hot, size, 1, THREE.AdditiveBlending, 3), k });
+    }
+    const d = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(), p = new THREE.Vector3();
     const restrike = () => {
-      const d = Bv.clone().sub(A);
+      d.copy(Bv).sub(A);
       const L = d.length() || 0.001;
-      const side = new THREE.Vector3(0, 1, 0).cross(d).normalize();
-      if (side.lengthSq() < 0.01) side.set(1, 0, 0);
-      const up = d.clone().cross(side).normalize();
-      for (const line of lines) {
-        const arr = line.geometry.attributes.position.array;
+      side.set(0, 1, 0).cross(d);
+      if (side.lengthSq() < 1e-4 * L * L) side.set(1, 0, 0);
+      side.normalize();
+      up.copy(d).cross(side).normalize();
+      for (const S of strands) {
+        const K = S.knots, P = S.geo.attributes.position.array, wide = jag * L * 2 * (S.k ? 1.5 : 1);
         for (let i = 0; i <= segs; i++) {
           const f = i / segs, env = Math.sin(f * Math.PI);
-          const p = A.clone().addScaledVector(d, f).addScaledVector(side, (Math.random() - 0.5) * jag * L * 2 * env).addScaledVector(up, (Math.random() - 0.5) * jag * L * 2 * env);
-          arr[i * 3] = p.x; arr[i * 3 + 1] = p.y; arr[i * 3 + 2] = p.z;
+          p.copy(A).addScaledVector(d, f).addScaledVector(side, (Math.random() - 0.5) * wide * env).addScaledVector(up, (Math.random() - 0.5) * wide * env);
+          K[i * 3] = p.x; K[i * 3 + 1] = p.y; K[i * 3 + 2] = p.z;
         }
-        line.geometry.attributes.position.needsUpdate = true;
+        for (let j = 0; j <= segs * S.per; j++) {
+          const u = j / S.per, i0 = Math.min(segs, Math.floor(u)), i1 = Math.min(segs, i0 + 1), t = u - i0;
+          for (let c = 0; c < 3; c++) P[j * 3 + c] = K[i0 * 3 + c] * (1 - t) + K[i1 * 3 + c] * t;
+        }
+        S.geo.attributes.position.needsUpdate = true;
       }
       glow.position.copy(Bv);
     };
@@ -224,7 +299,8 @@ export class Arsenal {
     return this._add({ obj: grp, t: 0, dur: opt.dur || 0.22, update: (f, dt) => {
       acc += dt;
       if (acc > 0.03) { acc = 0; if (opt.follow) { const r = opt.follow(); if (r) { A.copy(r[0]); Bv.copy(r[1]); } } restrike(); }
-      for (const l of lines) l.material.opacity = 1 - f * 0.6;
+      const flick = 0.8 + Math.random() * 0.2;
+      for (const S of strands) { S.core.material.opacity = flick * (1 - f * 0.6); S.aura.material.opacity = 0.7 * flick * (1 - f * 0.7); }
       glow.material.opacity = 1 - f;
     } });
   }
@@ -236,19 +312,24 @@ export class Arsenal {
     sp.scale.setScalar(size);
     sp.material.rotation = Math.random() * Math.PI;
     sp.position.set(...(pos.isVector3 ? pos.toArray() : pos));
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.6 }));
-    halo.scale.setScalar(size * 2.4);
-    sp.add(halo);
-    halo.scale.setScalar(2.4);
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex, color: col, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.4 }));
+    halo.scale.setScalar(2.1);
+    // (the star's own colour, painted: a bigger star under it, turned a little)
+    const under = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.starTex, color: deepOf(col), depthWrite: false, transparent: true, opacity: 0.9 }));
+    under.scale.setScalar(1.45);
+    under.material.rotation = sp.material.rotation + 0.4;
+    under.renderOrder = 1; halo.renderOrder = 2; sp.renderOrder = 3;
+    sp.add(halo, under);
     if (opt.parent) { opt.parent.add(sp); sp.position.set(0, 0, 0); }
-    this._add({ obj: sp, t: 0, dur: opt.dur || 0.06, update: (f) => { sp.material.opacity = 1 - f; halo.material.opacity = 0.6 * (1 - f); } });
+    this._add({ obj: sp, t: 0, dur: opt.dur || 0.06, update: (f) => { sp.material.opacity = 1 - f; halo.material.opacity = 0.4 * (1 - f); under.material.opacity = 0.9 * (1 - f * 0.6); } });
   }
 
   smoke(pos, opt = {}) {
     // a cloud of black-powder smoke: grows, rises, drifts, thins
     const n = opt.n || 5;
     for (let i = 0; i < n; i++) {
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.smokeTex, color: new THREE.Color(0.85, 0.85, 0.82), transparent: true, opacity: 0.55, depthWrite: false }));
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.smokeTex, color: new THREE.Color().setHSL(0.09, 0.05, 0.66 + Math.random() * 0.14, THREE.SRGBColorSpace), transparent: true, opacity: 0.7, depthWrite: false,
+        rotation: Math.floor(Math.random() * 4) * Math.PI / 2 }));
       const p = new THREE.Vector3(...pos);
       const v = new THREE.Vector3((Math.random() - 0.5) * 0.5, 0.25 + Math.random() * 0.35, (Math.random() - 0.5) * 0.5);
       if (opt.dir) v.addScaledVector(new THREE.Vector3(...opt.dir), 1.2 + Math.random());
@@ -267,6 +348,7 @@ export class Arsenal {
     const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 1, blending: opt.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
       depthWrite: !opt.additive });
     const world = this.game.world;
+    let left = n;                        // (the pieces share a shape and a colour: let go with the last of them to land)
     for (let i = 0; i < n; i++) {
       const m = new THREE.Mesh(geo, mat);
       m.position.set(...pos);
@@ -274,7 +356,7 @@ export class Arsenal {
       if (opt.dir) v.addScaledVector(new THREE.Vector3(...opt.dir), (opt.push || 2.5) * (0.6 + Math.random() * 0.8));
       const spin = new THREE.Vector3(Math.random() * 12, Math.random() * 12, Math.random() * 12);
       let rest = false;
-      this._add({ obj: m, t: 0, dur: (opt.life || 0.6) * (0.6 + Math.random() * 0.8), dispose: () => { if (i === n - 1) { geo.dispose(); mat.dispose(); } },
+      this._add({ obj: m, t: 0, dur: (opt.life || 0.6) * (0.6 + Math.random() * 0.8), dispose: () => { if (--left <= 0) { geo.dispose(); mat.dispose(); } },
         update: (f, dt) => {
           if (rest) { mat.opacity = Math.min(mat.opacity, 1 - f); return; }
           v.y -= (opt.grav ?? 9.8) * dt;
@@ -303,7 +385,12 @@ export class Arsenal {
     this.debris(pos, { n: Math.round(3 + amount * 4), color: 0xa01010, size: 0.06, dir, push: 1.2, speed: 0.6, life: 1.2 });
   }
 
-  sparks(pos, dir, col = 0xffd070, n = 10) { this.debris(pos, { n, color: col, size: 0.03, dir, push: 1.5, speed: 3.2, life: 0.4, additive: true, grav: 6 }); }
+  sparks(pos, dir, col = 0xffd070, n = 10) {
+    // (unlit, so they burn as bright by night; half in the colour, half in it deep, so they show by day)
+    const o = { size: 0.032, dir, push: 1.5, speed: 3.2, life: 0.4, grav: 6 };
+    this.debris(pos, { ...o, n: Math.ceil(n / 2), color: col });
+    this.debris(pos, { ...o, n: Math.floor(n / 2), color: deepOf(col) });
+  }
 
   // ---------------------------------------------------------------------------------------------- the server's events
   _entity(id) { return id ? this.game.entities.map.get(id) : null; }
@@ -356,7 +443,7 @@ export class Arsenal {
       if (m.smoke) this.smoke(from, { n: 6, size: 0.6, dir: [(m.to[0] - from[0]) * 0.05, 0, (m.to[2] - from[2]) * 0.05] });
       const ej = this._anchorOf(m.by, 'eject');
       if (ej && !energy && m.a !== 'revolver' && m.a !== 'blunderbuss') this.casing(ej.toArray(), [(Math.random() - 0.5), 0.6, (Math.random() - 0.5)], m.a === 'shotgun' ? 'shell' : 'brass');
-      if (!m.hit) { const d = [m.to[0] - from[0], m.to[1] - from[1], m.to[2] - from[2]]; this.sparks(m.to, d.map((v) => -v * 0.1), 0xffd070, 6); }
+      if (!m.hit) { const d = [m.to[0] - from[0], m.to[1] - from[1], m.to[2] - from[2]]; this.sparks(m.to, d.map((v) => -v * 0.1), energy ? (m.pc || 0xbfa0ff) : 0xffd070, 6); }
       weaponSound(g.audio, shotSoundKind(m.a, m.dt, m.beam), this._distTo(from));
       return;
     }

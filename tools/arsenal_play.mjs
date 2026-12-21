@@ -6,7 +6,8 @@
 //     sword, a prod - their hands on the grips, and others holstered on hips and backs;
 //   * your own guns: a rifle aimed down its sights, a shotgun fired, reloading.
 //
-//   node tools/arsenal_play.mjs [--port 8798] [--out <dir>] [--seed 31] [--keep]
+//   node tools/arsenal_play.mjs [--port 8798] [--out <dir>] [--seed 31] [--keep] [--only held,prod,holds,fp,inventory]
+// (--only: just those scenes - they stand on their own, so several can run at once, each on its own --port)
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -26,6 +27,8 @@ fs.mkdirSync(out, { recursive: true });
 const base = `http://127.0.0.1:${port}`;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const W = 1280, H = 720;
+const only = typeof args.only === 'string' ? args.only.split(',') : null;
+const want = (scene) => !only || only.includes(scene);
 
 async function api(p, body) {
   const r = await fetch(base + '/api/' + p, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {});
@@ -94,9 +97,9 @@ async function main() {
   }, home);
   await sleep(1500);
   await page.evaluate(() => { const ui = document.getElementById('ui'); if (ui) ui.style.visibility = 'visible'; });
-  await shot('01_shock_stick_held');
+  if (want('held')) await shot('01_shock_stick_held');
   // ---- 2. a person to prod: the nearest grown-up, brought in front of us
-  const npc = await page.evaluate(() => {
+  const npc = !want('prod') ? null : await page.evaluate(() => {
     const g = window.__boot.game;
     let best = null;
     for (const e of g.entities.map.values()) {
@@ -106,7 +109,7 @@ async function main() {
     }
     return best;
   });
-  console.log('target:', JSON.stringify(npc));
+  if (want('prod')) console.log('target:', JSON.stringify(npc));
   if (npc) {
     // bring them to us (out in the open where we stand), hold them there facing us (F6's Hold still), and stand at a
     // prod's length looking at them
@@ -181,7 +184,7 @@ async function main() {
   await goHome();
   await sleep(800);
   // ---- 3. people holding the arsenal: each given a weapon, drawn and held on us - one at a time, close up
-  const people = await page.evaluate(() => {
+  const people = !want('holds') ? [] : await page.evaluate(() => {
     const g = window.__boot.game, out = [];
     for (const e of g.entities.map.values()) if (e.last && e.last.type === 'npc' && !e.last.dead && (e.last.age || 30) >= 20 && e.model) out.push(e.id);
     return out.slice(1, 9);
@@ -193,7 +196,7 @@ async function main() {
     await goHome();
     await page.evaluate((id) => window.__boot.game.link.send({ t: 'npc_admin', id, op: 'teleport_player' }), id);
     await sleep(400);
-    await page.evaluate(({ id, a, f }) => window.__boot.game.link.send({ t: 'npc_admin', id, op: 'arm', arch: a, faction: f, aim: true, secs: 60 }), { id, a: kinds[i][0], f: kinds[i][1] });
+    await page.evaluate(({ id, a, f }) => window.__boot.game.link.send({ t: 'npc_admin', id, op: 'arm', arch: a, faction: f, aim: true, secs: 14 }), { id, a: kinds[i][0], f: kinds[i][1] });
     await closeWins();
     await sleep(1800);
     const info = await page.evaluate(({ id }) => {
@@ -213,10 +216,30 @@ async function main() {
     console.log('hold', kinds[i].join('/'), JSON.stringify(info));
     await sleep(1400);
     await shot('10_hold_' + kinds[i][0] + '_' + kinds[i][1]);
+    // ... and firing: the shot as the server tells it, the effects stopped a fiftieth of a second in to be looked at
+    if (info && info.hw && !['sword', 'shockstick'].includes(kinds[i][0])) {
+      const fired = await page.evaluate(({ id }) => {
+        const g = window.__boot.game, e = g.entities.map.get(id), A = g.arsenal;
+        const sp = e && A.get(e.last.hw);
+        if (!sp) return null;
+        const yaw = e.last.yaw || 0, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+        A.onFx({ t: 'fx', kind: 'shot', by: id, w: sp.id, a: sp.a, pc: sp.pc, dt: sp.st.dt, pel: sp.st.pel || 1, el: sp.el, beam: sp.st.beam, smoke: sp.st.smoke,
+          from: [e.pos[0], e.pos[1] + 1.4, e.pos[2]], to: [e.pos[0] + fx * 9 + fz * 1.5, e.pos[1] + 1.3, e.pos[2] + fz * 9 - fx * 1.5], hit: true });
+        const go = A.update;
+        go.call(A, 0.02);
+        A.update = () => {};
+        window.__thaw = () => { A.update = go; };
+        return { fx: A.fx.length, dt: sp.st.dt, pc: sp.pc };
+      }, { id });
+      console.log('  fires', JSON.stringify(fired));
+      if (fired) { await sleep(250); await shot('11_fire_' + kinds[i][0] + '_' + kinds[i][1]); await page.evaluate(() => window.__thaw && window.__thaw()); }
+    }
+    // (off they go: the next has the street to themselves)
+    await page.evaluate(({ id }) => { const g = window.__boot.game; g.link.send({ t: 'npc_admin', id, op: 'command', text: 'go home' }); }, { id });
   }
   await goHome();
   // ---- 4. your own guns: a rifle aimed down the sights, a shotgun fired, a reload
-  for (const [a, f, name] of [['rifle', 'meridian', '20_fp_rifle_ads'], ['shotgun', 'scrap', '21_fp_shotgun_fire'], ['pistol', 'neon', '22_fp_pistol_reload']]) {
+  for (const [a, f, name] of !want('fp') ? [] : [['rifle', 'meridian', '20_fp_rifle_ads'], ['shotgun', 'scrap', '21_fp_shotgun_fire'], ['pistol', 'neon', '22_fp_pistol_reload']]) {
     await page.evaluate(({ a, f }) => {
       const g = window.__boot.game;
       g.link.send({ t: 'admin', op: 'give', k: 'wpn_' + a });
@@ -254,6 +277,7 @@ async function main() {
     }
   }
   // ---- 5. the inventory: the icons and a weapon's card
+  if (want('inventory')) {
   await page.evaluate(() => { const g = window.__boot.game; g.player.renderViewmodel = () => {}; g.input.unlock && g.input.unlock(); });
   await page.evaluate(() => { const g = window.__boot.game; g.input.emit('action', 'inventory', {}); });
   await sleep(1200);
@@ -267,11 +291,15 @@ async function main() {
   });
   await sleep(400);
   await shot('30_inventory');
+  }
   const errs = [...new Set(errors)].filter((e) => !/favicon|AudioContext|THREE.WebGLRenderer: Context Lost/.test(e));
   if (errs.length) console.log('browser messages:\n  ' + errs.slice(0, 30).join('\n  '));
   await browser.close();
+  // (the server saves as it goes down: its folder is taken away once it has)
+  const gone = new Promise((r) => { srv.once('exit', r); setTimeout(r, 15000); });
   stop();
-  if (!args.keep && !args.data) fs.rmSync(data, { recursive: true, force: true });
+  await gone;
+  if (!args.keep && !args.data) fs.rmSync(data, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
   process.exit(0);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

@@ -198,8 +198,11 @@ async function main() {
   }
   if (errors.length) console.log('browser messages:\n  ' + [...new Set(errors)].slice(0, 20).join('\n  '));
   await browser.close();
+  // (the server saves as it goes down: its folder is taken away once it has)
+  const gone = new Promise((r) => { srv.once('exit', r); setTimeout(r, 15000); });
   stop();
-  fs.rmSync(data, { recursive: true, force: true });
+  await gone;
+  fs.rmSync(data, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
   process.exit(0);
 }
 main().catch((e) => { console.error(e); process.exit(1); });
