@@ -6705,7 +6705,12 @@ class NPCManager:
                 n.d.setdefault("wxp", {})[inst["w"]["a"]] = 40
             br = self.brains.get(n.id)
             if br is not None and msg.get("aim", True):
-                br.switch(A.Brandish(target=self.s.player.id, secs=float(msg.get("secs", 60)), say=False), self)
+                br.switch(A.Brandish(target=self.s.player.id, secs=float(msg.get("secs", 60)), say=False), self, unpin=True)
+        elif op == "hold_still":
+            # F6 / the harnesses: they stay where they stand, facing the player, for a while
+            br = self.brains.get(n.id)
+            if br is not None:
+                br.switch(A.Stay(face=self.s.player.id, secs=float(msg.get("secs", 30))), self)
         elif op == "command":
             text = str(msg.get("text", ""))[:300]
             n.mind.feel("surprise", 0.2, None, "a voice in my head said: %s" % text, None, now)

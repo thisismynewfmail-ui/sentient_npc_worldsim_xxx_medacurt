@@ -257,9 +257,16 @@ def _apply_hits(res, hits, w, st, spec, attacker, target, dist, now, rng):
 
 def _melee(res, w, d, st, spec, inst, attacker, target, skill, comp, st_a, ts, darkness, aim, aim_part, face, now, rng):
     """A blow struck at arm's length (or a prod's jab)."""
-    chance = 0.5 + skill * 0.35 + st_a.get("agility", 0.5) * 0.1 - ts.get("agility", 0.5) * 0.18
+    # someone standing still and not on guard hardly slips a blow (their agility counts for little); a thrust at arm's
+    # length - a prod, a knife, a spear, a baton's jab - is harder to slip than a wide swing
+    still = not target.get("moving") and not target.get("defending")
+    chance = 0.5 + skill * 0.35 + st_a.get("agility", 0.5) * 0.1 - ts.get("agility", 0.5) * (0.06 if still else 0.18)
+    if spec and spec.get("a") in ("shockstick", "knife", "spear", "baton"):
+        chance += 0.1
+    if still:
+        chance += 0.12
     chance -= darkness * 0.25
-    chance *= 0.6 + 0.4 * comp
+    chance *= 0.8 + 0.2 * comp                            # (a blade or a prod asks less knowing than a gun does)
     if target.get("unconscious") or target.get("asleep"):
         chance = 0.98
     if target.get("defending"):

@@ -46,7 +46,8 @@ at any prod) afterwards.
 
 | key | |
 |---|---|
-| `id` | the seed as eight hex digits - the weapon's identity, used by the browser to ask for the spec |
+| `id` | eight hex digits from the seed and everything forced on the roll (maker, archetype, rarity, technology, name) - the weapon's identity: the browser asks for the spec by it and caches its model under it |
+| `s` | the seed |
 | `f`, `a`, `r` | maker, archetype, rarity (0 common .. 4 legendary) |
 | `pal`, `pk`, `pat`, `wr` | palette ramps (`p s d m w a g`, plus `c` coils and `b` blade), its key, the finish pattern, wear |
 | `pt` | parts: barrel, muzzle, magazine, stock, grip, sight, under-barrel, extras - each a variant the model builder draws |
@@ -133,10 +134,15 @@ witnesses, the dead. A guard who sees someone walking their town's streets with 
 with `holstered`: their own weapon drawn and on them, "Put that away!") until it is put away ("Good. Keep it that way."),
 never their own party or a fellow guard.
 
+A person told to hold still (F6's **Hold still**, the harnesses: `Stay`) stays where they stand facing the player for
+half a minute - pinned: nothing they decide, nor a blow, takes them out of it - so a reaction or a mark can be watched.
+
 ### The player
 
 Left mouse fires (held: automatic weapons keep firing at their rate) or strikes; right mouse aims down the sights; R
-reloads; H draws or holsters. The browser casts the shot itself - one ray per pellet through the weapon's spread cone
+reloads; H draws or holsters. Aimed, iron sights are looked over; an optic (its own part, `optic`) is put out of the way
+and its reticle drawn instead - a red dot, a holographic ring, a crystal's diamond, in the weapon's glow where it has
+one - and a scope fills the view, black past its glass, its crosshair ruled with mil dots, at its zoom. The browser casts the shot itself - one ray per pellet through the weapon's spread cone
 from the eye, against the people models (`person.partAt`: which body part, which face of it, where) - and sends the hits
 with the attack; the server checks them (range, line of sight) and resolves them as for anyone.
 

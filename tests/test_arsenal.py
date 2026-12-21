@@ -317,6 +317,40 @@ def world(seed):
             mgr._perceive(greedy, mgr.now())
             lt = WM.loot_target(mgr, greedy)
             check(lt is not None, "a greedy soul wants the fine knife lying there (%s)" % (lt[3] if lt else None))
+        # off the dead: someone armed dies, their gun falls by the body, and someone who wants it walks over and takes it
+        dead = next((n for n in mgr.active.values() if n.alive and n.adult() and not n.d.get("species") and not n.d.get("party")
+                     and any(WG.spec(x) and WG.ARCH[x["w"]["a"]]["kind"] == "gun" for x in n.inv.slots if x)), None)
+        taker = next((n for n in mgr.active.values() if n.alive and n.adult() and not n.d.get("species") and not n.d.get("party")
+                      and n is not dead and n is not greedy and not n.sleeping and n.profession not in ("guard", "soldier")), None)
+        if dead is not None and taker is not None:
+            gun = next(x for x in dead.inv.slots if x and WG.spec(x) and WG.ARCH[x["w"]["a"]]["kind"] == "gun")
+            gid = WG.spec(gun)["id"]
+            for i, x in enumerate(taker.inv.slots):
+                if x and WG.spec(x):
+                    taker.inv.slots[i] = None                   # (empty-handed: it is worth having)
+            # (someone who knows guns, and is not above taking a dead man's: a gun they can't work is little use to them -
+            # appeal() - and the honest leave the dead's things to their heirs)
+            taker.tags["greedy"] = 0.8
+            taker.values["honesty"] = 0.1
+            taker.skills["firearm"] = 0.6
+            taker.d.setdefault("wxp", {})
+            spot = nav.nearest_standable(w, int(dead.pos[0]) + 3, int(dead.pos[1]), int(dead.pos[2]), 3)
+            if spot:
+                taker.pos = [spot[0] + 0.5, spot[1], spot[2] + 0.5]
+            for e in list(s.entities.items.values()):
+                if WG.spec(e.item) is not None:
+                    s.entities.remove(e.id)                    # (nothing else lying about to want first)
+            mgr._death(dead, "a test")
+            near = [e for e in s.entities.near(dead.pos, 3) if (WG.spec(e.item) or {}).get("id") == gid]
+            check(bool(near), "%s dies and their gun falls by the body (%s)" % (dead.name, gun.get("name")))
+            got = False
+            for _ in range(30):
+                ticks(s, 20)
+                if any((WG.spec(x) or {}).get("id") == gid for x in taker.inv.slots if x):
+                    got = True
+                    break
+            check(got, "%s walks over and takes it off the dead (%s)" % (taker.name, (mgr.brains.get(taker.id).last_scores[:2]
+                                                                                    if mgr.brains.get(taker.id) else None)))
         # saved and back
         vid = cand[0].id if cand else None
         app.save_and_quit() if hasattr(app, "save_and_quit") else s.save()

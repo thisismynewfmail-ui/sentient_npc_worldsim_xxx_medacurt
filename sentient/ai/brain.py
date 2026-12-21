@@ -635,6 +635,8 @@ class Brain:
         self.last_scores = [(round(c[0], 3), c[1].name, c[2]) for c in cands[:8]]
         best = cands[0]
         cur = self.current
+        if cur is not None and getattr(cur, "pinned", False):
+            return cur                          # (held still from F6 or a harness: Stay)
         if cur is not None and force:
             # an interrupt (a scream, a gunshot, a blow): only something urgent replaces an action that can't be
             # dropped, and only something clearly better replaces one that can
@@ -662,8 +664,10 @@ class Brain:
             self.cooldown[cls.name] = ctx.now() + 20
         return None
 
-    def switch(self, act, ctx):
+    def switch(self, act, ctx, unpin=False):
         n = self.npc
+        if self.current is not None and getattr(self.current, "pinned", False) and not unpin and type(act) is not type(self.current):
+            return False                      # held still (F6, the harnesses: Stay) - only the admin takes them out of it
         if n.d.get("display") and not getattr(act, "display_ok", False):
             return False                      # held in a field: nothing pulls them out of it (sim/display.py)
         if n.d.get("breeder") and not getattr(act, "breeder_ok", False):

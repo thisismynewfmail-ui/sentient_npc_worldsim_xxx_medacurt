@@ -2433,6 +2433,34 @@ class Brandish(Action):
 
 
 @register
+class Stay(Action):
+    """Held where they stand for a while, facing someone (F6's "Hold still", the browser harnesses): nothing they decide
+    takes them out of it (pinned), though a faint or death still does."""
+    name = "stay"
+    label = "standing still"
+    group = "leisure"
+    interruptible = False
+    pinned = True
+
+    def start(self, npc, ctx):
+        self.secs = float(self.kw.get("secs", 30.0))
+        self.face = self.kw.get("face")
+        return True
+
+    def step(self, npc, ctx, dt):
+        self.t += dt
+        if self.t > self.secs or npc.body.unconscious:
+            return "done"
+        npc.vel[0] = npc.vel[2] = 0.0
+        tp = ctx.entity_pos(self.face) if self.face else None
+        if tp:
+            npc.yaw = math.atan2(-(tp[0] - npc.pos[0]), -(tp[2] - npc.pos[2]))
+            npc.look = ("ent", self.face)
+        npc.anim = "idle"
+        return "run"
+
+
+@register
 class Investigate(Action):
     name = "investigate"
     label = "checking a noise"

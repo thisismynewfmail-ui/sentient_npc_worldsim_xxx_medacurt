@@ -891,7 +891,10 @@ def generate(seed=None, faction=None, archetype=None, rarity=None, tech=None, cu
         fl = None
     if name:
         nm = name
-    w = {"v": GEN_VERSION, "id": "%08x" % seed, "s": seed, "f": fk, "a": ak, "r": r, "lv": round(tech, 3),
+    # the weapon's identity (how the browser asks for it and caches its model): its seed and everything that was forced on
+    # the roll - the same seed made by another maker, as another archetype or rarity, is another weapon
+    wid = "%08x" % (hash64(seed, fk, ak, r, round(tech, 2), nm) & 0xFFFFFFFF)
+    w = {"v": GEN_VERSION, "id": wid, "s": seed, "f": fk, "a": ak, "r": r, "lv": round(tech, 3),
          "pal": {k: v for k, v in pal.items()}, "pk": pal_key, "pt": pt, "pat": pat, "wr": wear, "sz": sz, "el": el, "tr": traits,
          "pc": pc, "gl": glow, "st": st, "nm": nm, "mf": F["name"], "fl": fl, "len": round(_roll(R, (lo_len, hi_len), 0.5) * sz, 1)}
     value = A["val"] * F["stat"].get("val", 1.0) * RARITY_VAL[r] * (0.85 + 0.3 * q)
