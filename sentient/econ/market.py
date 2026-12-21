@@ -99,7 +99,7 @@ STORE_GOODS = {
     "arcade": ["arcade_token", "juice", "bottled_tea", "cards", "dice"],
     "museum": ["museum_ticket", "book", "map_scroll", "glyph_tablet"],
     "explorers_lodge": ["map_scroll", "compass", "spyglass", "field_journal", "expedition_pack", "b:bedroll", "rope", "torch",
-                        "water_flask", "ration", "bandage", "b:campfire", "@blades", "@sidearm"],
+                        "water_flask", "ration", "bandage", "b:campfire", "@blades", "@sidearm", "@finds"],
 }
 STALL_GOODS = {"grocer_stall": "greengrocer", "butcher_block": "butchery", "fishmonger_table": "fish_market", "florist_bench": "florist",
                "cheese_press": "creamery", "bakery_oven": "bakery", "general_counter": "general_store", "pawn_counter": "pawnshop",
@@ -274,7 +274,7 @@ class Economy:
                     if key:
                         out.append(C.garment(key, rng, rng.randint(3, 5)))
                 continue
-            if g in ("@guns", "@melee", "@blades", "@prods", "@ammo", "@hunting", "@sidearm", "@pawnarms"):
+            if g in ("@guns", "@melee", "@blades", "@prods", "@ammo", "@hunting", "@sidearm", "@pawnarms", "@finds"):
                 out += self._arsenal(st, rng, g, t, tier)
                 continue
             if g == "@armor":
@@ -318,6 +318,18 @@ class Economy:
             sample = WG.generate(seed=seed, faction=fk, archetype=ak, tech=tech)
             ammo = sample["w"]["st"].get("ammo") or "ammo_pistol"
             return [I.make(ammo, rng.randint(8, 30) if ammo not in ("cell_energy", "lumen_cell", "rail_slug", "battery_pack") else rng.randint(2, 6))]
+        if g == "@finds":
+            # an explorers' lodge: now and then a find brought back from the far places - a relic of the Keepers, a
+            # prototype of the Lattice, something of the Hollow's - worn, unloaded, nobody here quite sure how it works
+            if rng.random() > 0.45:
+                return []
+            fk = WG._wpick(rng, {"relic": 0.45, "proto": 0.3, "hollow": 0.25})
+            inst = WG.generate(seed=seed, faction=fk, tech=max(tech, 0.85), luck=0.3)
+            inst["d"] = max(1, int(inst["d"] * rng.uniform(0.35, 0.8)))
+            inst["value"] = round(inst["value"] * 1.15, 2)
+            if WG.ARCH.get(inst["w"]["a"], {}).get("kind") != "melee":
+                inst["ld"] = 0
+            return [inst]
         kinds = {"@guns": {"gun", "energy"}, "@melee": {"melee"}, "@blades": {"melee"}, "@hunting": {"gun"}, "@sidearm": {"gun", "energy"},
                  "@prods": None, "@pawnarms": None}[g]
         arch = None
@@ -395,7 +407,7 @@ class Economy:
         goods = STORE_GOODS.get(st["type"], [])
         cats = set()
         for g in goods:
-            if g in ("@guns", "@melee", "@blades", "@prods", "@hunting", "@sidearm", "@pawnarms"):
+            if g in ("@guns", "@melee", "@blades", "@prods", "@hunting", "@sidearm", "@pawnarms", "@finds"):
                 cats.add("weapon")
                 cats.add("ammo")
                 continue

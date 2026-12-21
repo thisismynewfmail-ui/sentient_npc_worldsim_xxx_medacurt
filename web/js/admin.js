@@ -370,6 +370,7 @@ export class Admin {
     this.ufoRow = h('div', { class: 'adm-ufo' }, h('div', { class: 'row', style: { flexWrap: 'wrap' } }, this.ufoBtn), this.ufoWhy);
     b.appendChild(h('div', { class: 'row', style: { flexWrap: 'wrap', marginTop: '8px' } },
       h('button', { class: 'btn small', onclick: () => send('heal') }, icon('heal'), 'Heal'), h('button', { class: 'btn small', onclick: () => send('teleport_player') }, icon('portal'), 'Bring to me'),
+      h('button', { class: 'btn small', title: 'They stay where they stand, facing you, for half a minute', onclick: () => send('hold_still', { secs: 30 }) }, icon('pause'), 'Hold still'),
       h('button', { class: 'btn small', onclick: () => { const e = g.entities.map.get(d.id); if (e && e.pos) this.focus.set(e.pos[0], e.pos[1] + 1, e.pos[2]); } }, icon('target'), 'Focus'),
       h('button', { class: 'btn small danger', onclick: async () => { if (await uiConfirm('Kill ' + d.name + '? They die, and the world goes on without them.', { title: 'Kill', ok: 'Kill', okIcon: 'skull', danger: true, icon: 'skull' })) send('kill'); } }, icon('skull'), 'Kill')));
     b.appendChild(this.ufoRow);

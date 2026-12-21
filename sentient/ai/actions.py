@@ -2394,13 +2394,19 @@ class Brandish(Action):
     def start(self, npc, ctx):
         self.target = self.kw.get("target")
         self.secs = float(self.kw.get("secs", 20.0))
+        self.down_t = 0.0                  # (how long the one they cover has had it put away: holstered=True)
         tp = ctx.entity_pos(self.target) if self.target else None
         try:
             ctx.draw_weapon(npc, math.dist(tp, npc.pos) if tp else None)
         except TypeError:
             ctx.draw_weapon(npc)
         if npc.held and self.kw.get("say", True):
-            ctx.shout(npc, random.choice(["Don't move!", "Stay right there!", "Easy now.", "Back off!"]), "shout")
+            if self.kw.get("holstered"):
+                lines = ["Put that away!", "Weapon down - now!", "Holster it. Slowly.", "Not in this town. Put it away.",
+                         "You heard me - put it away!"]
+            else:
+                lines = ["Don't move!", "Stay right there!", "Easy now.", "Back off!"]
+            ctx.shout(npc, random.choice(lines), "shout")
         return bool(self.target)
 
     def step(self, npc, ctx, dt):
@@ -2408,6 +2414,13 @@ class Brandish(Action):
         tp = ctx.entity_pos(self.target)
         if tp is None or self.t > self.secs or npc.body.health() < 0.5 or npc.body.unconscious:
             return "done"
+        if self.kw.get("holstered") and hasattr(ctx, "_weapon_of"):
+            # put away and kept away a moment: lowered, with a word
+            self.down_t = self.down_t + dt if ctx._weapon_of(self.target) is None else 0.0
+            if self.down_t > 2.2:
+                ctx.say(npc, random.choice(["Good. Keep it that way.", "Thank you. Move along.", "Smart choice.",
+                                            "Keep it holstered while you're here."]))
+                return "done"
         npc.vel[0] = npc.vel[2] = 0.0
         dx, dz = tp[0] - npc.pos[0], tp[2] - npc.pos[2]
         npc.yaw = math.atan2(-dx, -dz)
@@ -2416,6 +2429,34 @@ class Brandish(Action):
         reach = ctx.weapon_reach(npc)
         npc.anim = "aim" if reach > 4.0 else "fight_stance"
         npc.aim_t = self.t
+        return "run"
+
+
+@register
+class Stay(Action):
+    """Held where they stand for a while, facing someone (F6's "Hold still", the browser harnesses): nothing they decide
+    takes them out of it (pinned), though a faint or death still does."""
+    name = "stay"
+    label = "standing still"
+    group = "leisure"
+    interruptible = False
+    pinned = True
+
+    def start(self, npc, ctx):
+        self.secs = float(self.kw.get("secs", 30.0))
+        self.face = self.kw.get("face")
+        return True
+
+    def step(self, npc, ctx, dt):
+        self.t += dt
+        if self.t > self.secs or npc.body.unconscious:
+            return "done"
+        npc.vel[0] = npc.vel[2] = 0.0
+        tp = ctx.entity_pos(self.face) if self.face else None
+        if tp:
+            npc.yaw = math.atan2(-(tp[0] - npc.pos[0]), -(tp[2] - npc.pos[2]))
+            npc.look = ("ent", self.face)
+        npc.anim = "idle"
         return "run"
 
 

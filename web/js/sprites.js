@@ -7,7 +7,7 @@ const S = 16;
 let REG = null, TEX = null;
 const cache = new Map();
 
-export function initSprites(reg, tex) { REG = reg; TEX = tex; cache.clear(); }
+export function initSprites(reg, tex) { REG = reg; TEX = tex; cache.clear(); if (reg && reg.weapon_demos) setDemoSpecs(reg.weapon_demos); }
 
 class Pix {
   constructor() {
@@ -436,6 +436,7 @@ export function itemCanvas(inst) {
   if (!inst) return null;
   const k = inst.k;
   if (inst.w && inst.w.st) { try { return weaponIconCanvas(inst.w); } catch (e) { /* the sprite below */ } }
+  if (k.startsWith('wpn_') && DEMO.has(k)) { try { return weaponIconCanvas(DEMO.get(k)); } catch (e) { /* the sprite below */ } }
   const d = REG && REG.items[k];
   if (k.startsWith('cloth:')) { const img = new Image(); img.src = clothIcon(inst); return img; }
   if (d && d.sprite && d.sprite.t === 'block') return blockIcon(d.sprite.b);

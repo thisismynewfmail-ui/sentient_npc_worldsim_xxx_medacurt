@@ -206,16 +206,16 @@ function sight(K, xr, xf, y) {
   switch (s) {
     case 'iron': K.c(xf - 1.5, xf, y, y + 2, 0.6, 'd'); K.c(xr, xr + 2, y, y + 1.6, 1.4, 'd'); K.at('sight', xr + 1, y + 1.4); break;
     case 'dot': {
-      K.c(xr, xr + 6, y, y + 4, 2, 'd', { st: 'metal' });
-      K.box(xr + 5.5, y + 1, -1, xr + 6.2, y + 3, 1, 'g', { st: 'lens' });
+      K.c(xr, xr + 6, y, y + 4, 2, 'd', { st: 'metal', name: 'optic' });
+      K.box(xr + 5.5, y + 1, -1, xr + 6.2, y + 3, 1, 'g', { st: 'lens', name: 'optic' });
       K.at('sight', xr + 3, y + 2.5);
       break;
     }
     case 'scope': {
       const L = 18 + Math.floor(K.r() * 6);
-      K.c(xr, xr + L, y + 3, y + 8, 2.5, 'd', { st: 'metal' });
-      K.c(xr - 1, xr + 3, y + 2.5, y + 8.5, 3, 'd');
-      K.c(xr + L - 3, xr + L + 1, y + 2.5, y + 8.5, 3, 'd', { faces: { px: 'lens' } });
+      K.c(xr, xr + L, y + 3, y + 8, 2.5, 'd', { st: 'metal', name: 'optic' });
+      K.c(xr - 1, xr + 3, y + 2.5, y + 8.5, 3, 'd', { name: 'optic' });
+      K.c(xr + L - 3, xr + L + 1, y + 2.5, y + 8.5, 3, 'd', { faces: { px: 'lens' }, name: 'optic' });
       K.c(xr + 5, xr + 7, y, y + 3, 1.2, 'm');
       K.c(xr + L - 8, xr + L - 6, y, y + 3, 1.2, 'm');
       K.c(xr + L * 0.4, xr + L * 0.4 + 3, y + 8, y + 10, 1.2, 'm');
@@ -224,15 +224,15 @@ function sight(K, xr, xf, y) {
     }
     case 'holo': {
       K.c(xr, xr + 7, y, y + 1.5, 2.2, 'd');
-      K.c(xr + 1, xr + 2, y + 1.5, y + 6, 2.2, 'd');
-      K.box(xr + 5, y + 1.5, -2, xr + 5.6, y + 5.5, 2, 'g', { st: 'glow' });
-      K.c(xr + 5.6, xr + 6.6, y + 1.5, y + 6, 2.2, 'd');
+      K.c(xr + 1, xr + 2, y + 1.5, y + 6, 2.2, 'd', { name: 'optic' });
+      K.box(xr + 5, y + 1.5, -2, xr + 5.6, y + 5.5, 2, 'g', { st: 'glow', name: 'optic' });
+      K.c(xr + 5.6, xr + 6.6, y + 1.5, y + 6, 2.2, 'd', { name: 'optic' });
       K.at('sight', xr + 3, y + 3.5);
       break;
     }
     case 'crystal': {
       K.c(xr, xr + 6, y, y + 2, 1.6, 'a', { st: 'metal' });
-      K.c(xr + 1.5, xr + 4.5, y + 2, y + 5, 1.5, 'g', { st: 'crystal_glow' });
+      K.c(xr + 1.5, xr + 4.5, y + 2, y + 5, 1.5, 'g', { st: 'crystal_glow', name: 'optic' });
       K.at('sight', xr + 3, y + 3.5);
       break;
     }

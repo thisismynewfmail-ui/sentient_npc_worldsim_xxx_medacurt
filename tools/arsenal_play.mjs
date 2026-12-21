@@ -61,7 +61,13 @@ async function main() {
   await page.evaluate(() => { const g = window.__boot.game; g.link.send({ t: 'creative', on: true }); g.link.send({ t: 'chat', text: '/time 11' }); });
   await sleep(2500);
   const closeWins = async () => { await sleep(500); await page.evaluate(() => { const g = window.__boot.game; if (g.ui.closeAll) g.ui.closeAll(); }); };
-  const shot = async (name) => { await page.evaluate(() => { const g = window.__boot.game; if (g.ui.closeAll && name !== '30_inventory') g.ui.closeAll(); }).catch(() => {}); const f = path.join(out, name + '.png'); await page.screenshot({ path: f, timeout: 240000 }); console.log('wrote', f); };
+  const shot = async (name) => {
+    // (every window shut first - but the inventory's own shot)
+    await page.evaluate((nm) => { const g = window.__boot.game; if (g.ui.closeAll && nm !== '30_inventory') g.ui.closeAll(); }, name).catch(() => {});
+    const f = path.join(out, name + '.png');
+    await page.screenshot({ path: f, timeout: 240000 });
+    console.log('wrote', f);
+  };
   const waitChunks = async () => page.waitForFunction(() => {
     const g = window.__boot.game, w = g.world;
     const [cx, cz] = [Math.floor(g.player.pos[0]) >> 4, Math.floor(g.player.pos[2]) >> 4];
@@ -78,6 +84,14 @@ async function main() {
     return it ? { k: it.k, name: it.name, ld: it.ld, a: it.w && it.w.a } : null;
   });
   console.log('hotbar 7:', JSON.stringify(kit));
+  // where we stand (out in the street): every later scene starts from here
+  const home = await page.evaluate(() => { const p = window.__boot.game.player; return { pos: p.pos.slice(), yaw: p.yaw }; });
+  const goHome = () => page.evaluate((h) => {
+    const p = window.__boot.game.player;
+    p.noclip = false; p.fly = false;
+    p.setPos(h.pos); p.yaw = h.yaw; p.pitch = 0;
+    p.renderViewmodel = Object.getPrototypeOf(p).renderViewmodel;
+  }, home);
   await sleep(1500);
   await page.evaluate(() => { const ui = document.getElementById('ui'); if (ui) ui.style.visibility = 'visible'; });
   await shot('01_shock_stick_held');
@@ -94,21 +108,27 @@ async function main() {
   });
   console.log('target:', JSON.stringify(npc));
   if (npc) {
-    // bring them to us, then stand facing them at prod's length
+    // bring them to us (out in the open where we stand), hold them there facing us (F6's Hold still), and stand at a
+    // prod's length looking at them
     await page.evaluate((id) => window.__boot.game.link.send({ t: 'npc_admin', id, op: 'teleport_player' }), npc.id);
+    await sleep(600);
+    await page.evaluate((id) => window.__boot.game.link.send({ t: 'npc_admin', id, op: 'hold_still', secs: 90 }), npc.id);
     await closeWins();
-    // hold them there: something to look at in their hand (a lantern), standing still a while (Brandish with nothing drawn)
-    await sleep(1000);
+    await sleep(1500);
     await page.evaluate((id) => {
       const g = window.__boot.game, e = g.entities.map.get(id);
       if (!e) return;
       const p = g.player;
       const dx = e.pos[0] - p.pos[0], dz = e.pos[2] - p.pos[2];
+      const d = Math.hypot(dx, dz) || 1;
+      // a prod's length off (1.6 blocks), square on
+      p.setPos([e.pos[0] - dx / d * 1.6, p.pos[1], e.pos[2] - dz / d * 1.6]);
+      p.vel = [0, 0, 0];
       p.yaw = Math.atan2(-dx, -dz);
-      p.pitch = -0.12;
+      p.pitch = -0.18;
     }, npc.id);
-    await sleep(1200);
-    // the jab: through the player's own input path, aimed at their right forearm
+    await sleep(1500);
+    // the jab: through the player's own input path, aimed at their right hand (bare, as a forearm in a sleeve isn't)
     const r = await page.evaluate((id) => {
       const g = window.__boot.game, p = g.player, e = g.entities.map.get(id);
       if (!e) return 'gone';
@@ -116,10 +136,12 @@ async function main() {
       const held = p.heldItem();
       p.wvm.prod(true);
       const part = e.model && e.model.partAt ? e.model.partAt(p.camera.position.clone(), new (p.camera.position.constructor)(e.pos[0] - p.camera.position.x, e.pos[1] + 1.1 - p.camera.position.y, e.pos[2] - p.camera.position.z).normalize()) : null;
-      g.link.send({ t: 'attack', id, part: 'r_forearm', face: 0, u: 0.5, v: 0.6, aim: [e.pos[0], e.pos[1] + 1.2, e.pos[2]] });
+      g.link.send({ t: 'attack', id, part: 'r_hand', face: 0, u: 0.5, v: 0.5, aim: [e.pos[0], e.pos[1] + 0.8, e.pos[2]] });
       return { held: held && held.name, ld: held && held.ld, part };
     }, npc.id);
     console.log('prod:', JSON.stringify(r));
+    console.log('placed:', JSON.stringify(await page.evaluate((id) => { const g = window.__boot.game, e = g.entities.map.get(id);
+      return e ? { npc: e.pos.map((v) => +v.toFixed(2)), me: g.player.pos.map((v) => +v.toFixed(2)), anim: e.last.anim } : null; }, npc.id)));
     await sleep(160);
     await shot('02_prod_contact');
     await sleep(350);
@@ -136,19 +158,28 @@ async function main() {
       if (!e) return null;
       p.noclip = true; p.fly = true;
       const yaw = e.last.yaw || 0;
-      // in front of them, a little to their right, looking at the right forearm
+      // in front of them and a little to their right, the eye level with the right hand, looking straight at it (where
+      // the model's own hand is: partPoint)
       const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
-      p.setPos([e.pos[0] + fx * 1.3 + rx * 0.6, e.pos[1] - 0.25, e.pos[2] + fz * 1.3 + rz * 0.6]);
+      const hp = e.model.partPoint ? e.model.partPoint('r_hand') : null;
+      const at = hp ? [hp.x, hp.y, hp.z] : [e.pos[0] + rx * 0.35, e.pos[1] + 0.8, e.pos[2] + rz * 0.35];
+      const eye = (p.camera.position.y - p.pos[1]) || 1.6;
+      const cam = [at[0] + fx * 1.15 + rx * 0.55, at[1] + 0.45, at[2] + fz * 1.15 + rz * 0.55];   // (a little high: the arm's top and front)
+      p.setPos([cam[0], cam[1] - eye, cam[2]]);
       p.vel = [0, 0, 0];
-      p.yaw = Math.atan2(-(e.pos[0] + rx * 0.3 - p.pos[0]), -(e.pos[2] + rz * 0.3 - p.pos[2]));
-      p.pitch = -0.15;
+      p.yaw = Math.atan2(-(at[0] - cam[0]), -(at[2] - cam[2]));
+      p.pitch = Math.atan2(at[1] - cam[1], Math.hypot(at[0] - cam[0], at[2] - cam[2]));
       g.player.renderViewmodel = () => {};
-      return { mk: e.last.mk, mkv: e.last.mkv, anim: e.last.anim, fl: e.last.fl };
+      const m = e.model, sk = m && m.skin;
+      return { mk: e.last.mk, mkv: e.last.mkv, anim: e.last.anim, fl: e.last.fl, key: m && m._marksKey,
+               skin: sk ? { canvas: !!sk.canvas, under: !!sk.under, clean: !!sk.clean, tex: !!sk.texture } : null };
     }, npc.id);
     console.log('marks:', JSON.stringify(mk));
     await sleep(1500);
     await shot('05_prod_burn_mark');
   }
+  await goHome();
+  await sleep(800);
   // ---- 3. people holding the arsenal: each given a weapon, drawn and held on us - one at a time, close up
   const people = await page.evaluate(() => {
     const g = window.__boot.game, out = [];
@@ -159,7 +190,7 @@ async function main() {
     ['shockstick', 'foundry'], ['sniper', 'hollow']];
   for (let i = 0; i < people.length && i < kinds.length; i++) {
     const id = people[i];
-    await page.evaluate(() => { const g = window.__boot.game; g.player.noclip = false; g.player.fly = false; });
+    await goHome();
     await page.evaluate((id) => window.__boot.game.link.send({ t: 'npc_admin', id, op: 'teleport_player' }), id);
     await sleep(400);
     await page.evaluate(({ id, a, f }) => window.__boot.game.link.send({ t: 'npc_admin', id, op: 'arm', arch: a, faction: f, aim: true, secs: 60 }), { id, a: kinds[i][0], f: kinds[i][1] });
@@ -183,6 +214,7 @@ async function main() {
     await sleep(1400);
     await shot('10_hold_' + kinds[i][0] + '_' + kinds[i][1]);
   }
+  await goHome();
   // ---- 4. your own guns: a rifle aimed down the sights, a shotgun fired, a reload
   for (const [a, f, name] of [['rifle', 'meridian', '20_fp_rifle_ads'], ['shotgun', 'scrap', '21_fp_shotgun_fire'], ['pistol', 'neon', '22_fp_pistol_reload']]) {
     await page.evaluate(({ a, f }) => {

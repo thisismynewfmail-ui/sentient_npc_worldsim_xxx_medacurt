@@ -30,6 +30,26 @@ const HOLD = {
   mace: [0.0085, V(0.27, -0.29, -0.42)], baton: [0.009, V(0.27, -0.29, -0.42)], whip: [0.0095, V(0.26, -0.27, -0.42)],
   shockstick: [0.0074, V(0.22, -0.25, -0.38)],
 };
+// the reticle seen through an optic (the optic's own boxes are hidden while aimed through: the back of a sight shows
+// nothing): a red dot, a holographic ring, a crystal's diamond, the Hollow's eye; a scope fills the view, black past its
+// glass, its crosshair ruled with mil dots
+const MILS = [-30, -20, -10, 10, 20, 30];
+const RETICLE = {
+  dot: (c) => `<svg viewBox="-20 -20 40 40" width="40" height="40"><circle r="4.8" fill="${c}" opacity=".22"/><circle r="2.1" fill="${c}"/></svg>`,
+  holo: (c) => `<svg viewBox="-30 -30 60 60" width="64" height="64"><circle r="17" fill="none" stroke="${c}" stroke-width="1.5" opacity=".9"/>`
+    + `<path d="M0 -17v5M0 17v-5M-17 0h5M17 0h-5" stroke="${c}" stroke-width="1.5"/><circle r="1.7" fill="${c}"/></svg>`,
+  crystal: (c) => `<svg viewBox="-30 -30 60 60" width="60" height="60"><path d="M0 -12L8 0L0 12L-8 0Z" fill="none" stroke="${c}" stroke-width="1.4"/>`
+    + `<path d="M0 -20v4M0 20v-4" stroke="${c}" stroke-width="1.2" opacity=".7"/><circle r="1.5" fill="${c}"/></svg>`,
+  eye: (c) => `<svg viewBox="-30 -30 60 60" width="64" height="64"><ellipse rx="15" ry="7" fill="none" stroke="${c}" stroke-width="1.4"/>`
+    + `<ellipse rx="3" ry="5.5" fill="${c}" opacity=".85"/></svg>`,
+  scope: (c) => `<div class="scope-glass"><svg viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid meet">`
+    + `<path d="M-100 0H-5M5 0H100M0 -100V-5M0 5V100" stroke="#0b0b0b" stroke-width="0.9"/>`
+    + `<path d="M-100 0H-42M42 0H100M0 42V100" stroke="#0b0b0b" stroke-width="3.2"/>`
+    + MILS.map((x) => `<circle cx="${x}" cy="0" r="1.15" fill="#0b0b0b"/><circle cx="0" cy="${x}" r="1.15" fill="#0b0b0b"/>`).join('')
+    + `<circle r="1.25" fill="${c}"/></svg></div>`,
+};
+const RETICLE_COL = { dot: '#ff3b2e', holo: '#ff4d3a', crystal: '#7fffd4', eye: '#5dff8a', scope: '#ff3b2e' };
+
 const MELEE_PITCH = { knife: 0.15, sword: 0.75, machete: 0.6, axe: 0.75, club: 0.7, mace: 0.75, baton: 0.65, whip: 0.2, spear: 0.05, shockstick: 0.04 };
 
 export class WeaponViewmodel {
@@ -81,6 +101,7 @@ export class WeaponViewmodel {
     this.fx = [];
     this.anim = null;
     this.lash = null;
+    this._reticle(null);
     if (!key) { this.visible = false; this.holder.visible = false; for (const a of Object.values(this.arms)) a.g.visible = false; return; }
     const spec = inst.w;
     this.spec = spec;
@@ -99,7 +120,35 @@ export class WeaponViewmodel {
     this.melee = !spec.st.rng;
     this.twoHand = ['rifle', 'sniper', 'shotgun', 'blunderbuss', 'minigun', 'railgun', 'plasma', 'projector', 'smg', 'spear', 'axe'].includes(spec.a);
     this.lash = this.w.lash || null;
+    // an optic (its own part): the reticle it shows, in its glow where it has one
+    this.optic = this.w.parts.optic || null;
+    this.sightKind = (spec.pt && spec.pt.sgt) || 'iron';
+    const glowy = spec.gl && ['neon', 'relic', 'hollow', 'proto'].includes(spec.f);
+    this.retCol = glowy ? spec.gl : (RETICLE_COL[this.sightKind] || '#ff3b2e');
     this.anim = { kind: 'draw', t: 0, dur: 0.35 };
+  }
+
+  // the reticle overlay (a DOM layer beside the crosshair, which it stands in for while shown)
+  _reticle(kind) {
+    let el = this.retEl;
+    if (!kind && !el) return;
+    if (typeof document === 'undefined') return;
+    const ch = document.getElementById('crosshair');
+    if (!el) {
+      el = this.retEl = document.createElement('div');
+      el.id = 'ads-reticle';
+      ((ch && ch.parentNode) || document.body).appendChild(el);
+    }
+    if (ch) ch.style.visibility = kind ? 'hidden' : '';
+    if (!kind) { el.style.display = 'none'; return; }
+    const key = kind + this.retCol;
+    if (el.dataset.k !== key) {
+      el.dataset.k = key;
+      el.className = 'ads-' + kind;
+      el.style.color = this.retCol;
+      el.innerHTML = RETICLE[kind](this.retCol);
+    }
+    el.style.display = 'block';
   }
 
   // the muzzle (or the prod's tip) in view space
@@ -297,6 +346,13 @@ export class WeaponViewmodel {
     if (A && A.kind === 'draw') { this.holder.position.y -= (1 - ease(clamp(A.t / A.dur))) * 0.35; this.holder.rotation.x -= (1 - ease(clamp(A.t / A.dur))) * 0.8; }
     this.w.group.position.set(0, 0, 0);
     this._arms();
+    // aimed through an optic: the optic out of the way and its reticle drawn; through a scope the scope is all there is
+    const thru = !!this.optic && this.adsF > 0.72 && !(A && (A.kind === 'reload' || A.kind === 'jam'));
+    if (this.optic) this.optic.visible = !thru;
+    const scoped = thru && this.sightKind === 'scope';
+    this.holder.visible = this.visible && !scoped;
+    if (scoped) for (const a of Object.values(this.arms)) a.g.visible = false;
+    this._reticle(thru && RETICLE[this.sightKind] ? this.sightKind : null);
     // a whip's thong hangs from the handle under its own weight (the world's down, seen from where they look), sways,
     // and follows through a crack
     if (this.lash) {

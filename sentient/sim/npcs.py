@@ -1753,10 +1753,14 @@ class NPCManager:
                     "loved": r.get("romance", 0) > 0.4 or r.get("like", 0) > 0.6}
         hw = self._held_inst(o) if getattr(o, "wdrawn", False) and o.held else None
         hw = hw if WG.spec(hw) is not None else None
+        ob = self.brains.get(tid)
+        covering = hw is not None and ob is not None and ob.current is not None and ob.current.name == "brandish" \
+            and getattr(ob.current, "target", None) == n.id
         pc = {"kind": "person", "id": tid, "name": o.d["first"], "pos": tpos, "dist": dist, "immodest": o.modesty_exposure(),
-              "public": self.privacy_of(o) in ("outdoors", "public"), "armed": bool(o.combat), "hostile_rep": False, "age": o.age,
-              "collared": (o.d.get("collar") or {}).get("by"), "displayed": (o.d.get("display") or {}).get("by"),
-              "wid": (WG.spec(hw) or {}).get("id") if hw is not None else None, "aimed": bool(o.combat == n.id and hw is not None)}
+              "public": self.privacy_of(o) in ("outdoors", "public"), "armed": bool(o.combat) or hw is not None, "hostile_rep": False,
+              "age": o.age, "collared": (o.d.get("collar") or {}).get("by"), "displayed": (o.d.get("display") or {}).get("by"),
+              "wid": (WG.spec(hw) or {}).get("id") if hw is not None else None,
+              "aimed": bool(hw is not None and (o.combat == n.id or covering))}
         if o.d.get("species") or o.d.get("ahold") or o.d.get("tether") or o.d.get("crown") or o.d.get("taken"):
             HOLLOW.percept(self, n, o, pc)          # one of the Hollow, or someone they hold (hollow/hooks.py)
         return pc
@@ -5218,6 +5222,40 @@ class NPCManager:
             n.hw = None                            # (dropped, given away, sold, stolen)
         return {"k": n.held} if n.held else None
 
+    def armed_stranger(self, n):
+        """(id, aiming, distance) of whoever this guard can see in the streets of their own town with a weapon out - not a
+        fellow guard, not someone already fighting (that is a fight, not this), not kin or a friend, not someone another
+        guard is already covering - or None."""
+        if not n.town or self.privacy_of(n) not in ("outdoors", "public"):
+            return None
+        t = self.s.townreg.town_at(n.pos[0], n.pos[2])
+        if not t or t.get("id") != n.town:
+            return None
+        covered = set()
+        for oid, br in self.brains.items():
+            if oid != n.id and br.current is not None and br.current.name == "brandish":
+                covered.add(getattr(br.current, "target", None))
+        best = None
+        p = self.s.player
+        for pc in n.percepts:
+            if pc.get("kind") not in ("person", "weapon_aimed") or not pc.get("wid") or pc.get("dist", 99) > 22:
+                continue
+            oid = pc["id"]
+            if oid in covered:
+                continue
+            o = self.active.get(oid)
+            if o is not None and (o.profession in ("guard", "soldier") or o.combat or o.age < 14):
+                continue
+            rel = n.mind.rel.get(oid, {})
+            if rel.get("kin") or rel.get("like", 0) > 0.55:
+                continue
+            if n.d.get("party") and (oid == p.id or (o is not None and o.d.get("party"))):
+                continue                            # (their own party: the one they follow, the others along with them)
+            aiming = pc.get("kind") == "weapon_aimed" or bool(pc.get("aimed")) or (oid == p.id and bool(getattr(p, "aiming", False)))
+            if best is None or (aiming, -pc["dist"]) > (best[1], -best[2]):
+                best = (oid, aiming, pc["dist"])
+        return best
+
     def _weapon_of(self, eid):
         """The weapon instance someone has out (the player's held item, an NPC's drawn weapon), or None."""
         p = self.s.player
@@ -6667,7 +6705,12 @@ class NPCManager:
                 n.d.setdefault("wxp", {})[inst["w"]["a"]] = 40
             br = self.brains.get(n.id)
             if br is not None and msg.get("aim", True):
-                br.switch(A.Brandish(target=self.s.player.id, secs=float(msg.get("secs", 60)), say=False), self)
+                br.switch(A.Brandish(target=self.s.player.id, secs=float(msg.get("secs", 60)), say=False), self, unpin=True)
+        elif op == "hold_still":
+            # F6 / the harnesses: they stay where they stand, facing the player, for a while
+            br = self.brains.get(n.id)
+            if br is not None:
+                br.switch(A.Stay(face=self.s.player.id, secs=float(msg.get("secs", 30))), self)
         elif op == "command":
             text = str(msg.get("text", ""))[:300]
             n.mind.feel("surprise", 0.2, None, "a voice in my head said: %s" % text, None, now)

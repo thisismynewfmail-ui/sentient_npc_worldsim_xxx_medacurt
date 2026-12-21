@@ -164,6 +164,17 @@ class Brain:
                 where = ctx.known_pos(n, near_beast[0], 60.0)     # cried out about, or the bell: the guards turn out
                 if where:
                     add(1.45, A.Investigate, "%s - where?" % ctx.name_of(near_beast[0]).capitalize(), pos=where)
+        # someone in the streets with a weapon out (the arsenal): a guard on duty covers them - their own weapon drawn and on
+        # them, an order to put it away - and lowers it once it is (ai/actions.py Brandish)
+        if n.profession in ("guard", "soldier") and n.age >= 18 and not n.sleeping and b.health() > 0.5 and not scared \
+                and not near_beast and hasattr(ctx, "armed_stranger"):
+            try:
+                cov = ctx.armed_stranger(n)
+            except Exception:
+                cov = None
+            if cov:
+                add(1.55 + (0.35 if cov[1] else 0.0), A.Brandish, "%s has a weapon out" % ctx.name_of(cov[0]), target=cov[0],
+                    secs=16.0 + courage * 8.0, holstered=True)
         if shelter:
             add(1.7 + fear, A.Shelter, "%s about - I have to get inside" % ctx.name_of(near_beast[0]).capitalize(),
                 threat=near_beast[0])
@@ -624,6 +635,8 @@ class Brain:
         self.last_scores = [(round(c[0], 3), c[1].name, c[2]) for c in cands[:8]]
         best = cands[0]
         cur = self.current
+        if cur is not None and getattr(cur, "pinned", False):
+            return cur                          # (held still from F6 or a harness: Stay)
         if cur is not None and force:
             # an interrupt (a scream, a gunshot, a blow): only something urgent replaces an action that can't be
             # dropped, and only something clearly better replaces one that can
@@ -651,8 +664,10 @@ class Brain:
             self.cooldown[cls.name] = ctx.now() + 20
         return None
 
-    def switch(self, act, ctx):
+    def switch(self, act, ctx, unpin=False):
         n = self.npc
+        if self.current is not None and getattr(self.current, "pinned", False) and not unpin and type(act) is not type(self.current):
+            return False                      # held still (F6, the harnesses: Stay) - only the admin takes them out of it
         if n.d.get("display") and not getattr(act, "display_ok", False):
             return False                      # held in a field: nothing pulls them out of it (sim/display.py)
         if n.d.get("breeder") and not getattr(act, "breeder_ok", False):
