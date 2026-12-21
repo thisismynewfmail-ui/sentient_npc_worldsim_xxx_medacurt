@@ -806,7 +806,7 @@ export class Entities {
     if (s.type !== 'npc' || !e.obj.visible) return;            // (the admin cutaway hides people above the cut)
     const sp = this.speech.get(e.id);
     const wantTag = dist < TAG_DIST && !s.dead && this.game.settings.gameplay.show_names !== false;
-    const wantBubble = !!sp && dist < BUBBLE_DIST;
+    const wantBubble = !!sp && dist < BUBBLE_DIST && this.game.settings.gameplay.show_bubbles !== false;
     if (!wantTag && !wantBubble) return;
     const { v, w2, h2, now } = lc;
     // (over the head as the model stands: one of the Hollow stands taller than the man its look was grown from)
