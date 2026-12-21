@@ -153,8 +153,11 @@ The spec cache asks for unknown ids (`wspec`); snapshots carry `hw` (the weapon 
 (`shot`, `melee`, `arc`, `reload`, `jam`, `drop_held`) and blows as `hit` (`{id, by, part, r, sev, dt, dir, ev}`); the
 player's own weapon state as `reload`, `ammo`, `jam`, `dry`.
 
-Models are boxes on a grid of texels (`WEAPON_TEXELS_PER_SKIN_PX` = 5 to a skin pixel), each face painted in the style of
-the concept images (`weapon_concept_images/`), all faces packed into one atlas per weapon with a glow map. Moving parts
+Models are boxes on a grid of units (`WEAPON_TEXELS_PER_SKIN_PX` = 5 to a skin pixel), each face painted in the style of
+the concept images (`weapon_concept_images/`) at `TEXEL_DENSITY` texels a unit (0.62: the art's chunky pixels, measured
+from the images), all faces packed into one atlas per weapon with a glow map. The builders' proportions follow the art:
+`node tools/weapon_gallery.mjs --set concept` sets each image beside its look-alike and measures both silhouettes. A
+palette may say which ramps a framed panel takes (`fr`: the rust scrapper's orange edging round dark plate). Moving parts
 are their own pivots (`mag`, `slide`, `bolt`, `drum`, `cyl`, `prongs`, `trigger`); a whip's thong is a chain (`lash`,
 posed each frame by `poseLash`: it hangs, sways, trails back on the wind-up and rolls out to the crack). Anchors (`grip`,
 `fore`, `stock`, `sight`, `muzzle`, `magwell`, `tip`) place hands, flashes and effects.
