@@ -765,7 +765,7 @@ export class Player {
       this.wvm.setColors(this.armMesh.material.color, this.sleeveMesh.material.color, this.sleeveMesh.visible);
       const ld = this._lastLook || [0, 0];
       this.wvm.update({ dt, moving: Math.hypot(this.vel[0], this.vel[2]) > 0.5 && this.onGround, sprint: this.sprint, crouch: this.crouch,
-        ads: this.ads, drawn: this.drawn !== false, lookDX: ld[0], lookDY: ld[1], bobPhase: this.bobPhase });
+        ads: this.ads, drawn: this.drawn !== false, lookDX: ld[0], lookDY: ld[1], bobPhase: this.bobPhase, pitch: this.pitch });
     }
     const key = held && !arsenal ? held.k + (held.col || '') : null;
     if (key !== this.heldKey) {

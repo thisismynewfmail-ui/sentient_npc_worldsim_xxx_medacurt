@@ -22,7 +22,7 @@
 // them; electricity locks the muscles (the arm it touched rigid and shaking, the hand open; to the body, the back arching,
 // everything rigid and trembling) and leaves a tremor; a lash or a burn makes them jerk away and clutch at it.
 import * as THREE from 'three';
-import { buildWeapon, WEAPON_TEXELS_PER_SKIN_PX } from './wmodel.js';
+import { buildWeapon, poseLash, WEAPON_TEXELS_PER_SKIN_PX } from './wmodel.js';
 
 let ARS = null;
 export function setArsenal(a) { ARS = a; }
@@ -32,6 +32,20 @@ const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vecto
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 const LONG = new Set(['rifle', 'sniper', 'shotgun', 'blunderbuss', 'railgun', 'plasma']);
+// a weapon in the fist: across it (+X out of the front of the fist: a blade up when the forearm is raised) or along the
+// forearm (+X on out past the knuckles: a prod or a spear levelled, a blade in the line of a swing or a thrust)
+const Q_ACROSS = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI / 2, 0));
+const Q_ALONG = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(1, 0, 0)));
+// the right arm on guard (shoulder Euler 'ZXY' x y z - x raises the arm forward, y swings it across to the left, z out to
+// the side - and the elbow's bend): a blade or a club up before them; a prod or a spear levelled
+const GUARD_ACROSS = [0.95, 0.25, 0.12, 0.75], GUARD_ALONG = [1.3, 0.12, 0.1, 0.25];
+// swings, between the guard and back: [f, shoulder x, y, z, elbow]
+const SWING_KEYS = {
+  slash: [[0.3, 1.9, -0.6, 0.6, 1.1], [0.5, 1.15, 0.95, 0.05, 0.2]],          // wound up high on the right, swept across and down
+  chop: [[0.38, 2.9, 0.1, 0.15, 1.5], [0.58, 0.55, 0.1, 0.1, 0.2]],           // up over the head, brought down hard
+  thrust: [[0.28, 0.95, 0.05, 0.1, 1.7], [0.48, 1.45, 0.08, 0.05, 0.02]],     // drawn back, driven out
+  whip: [[0.35, 2.8, 0.1, 0.25, 1.3], [0.58, 0.8, 0.1, 0.2, 0.3]],            // up and back, then thrown forward and down
+};
 const HEAVY = new Set(['minigun', 'projector']);
 const PISTOL = new Set(['pistol', 'revolver', 'raygun', 'smg']);
 
@@ -117,12 +131,12 @@ export class NpcArms {
     this.hold = LONG.has(a) ? 'long' : HEAVY.has(a) ? 'heavy' : PISTOL.has(a) ? (a === 'smg' ? 'pistol2' : 'pistol') : 'hand';
     const j = this.m.j;
     if (this.hold === 'hand') {
-      // in the fist: its +X out of the front of the fist, its top toward the elbow
       j.gripR.add(this.w.group);
-      this.w.group.rotation.set(0, Math.PI / 2, 0);
       this.w.group.position.set(0, 0, 0);
+      this.along = a === 'shockstick' || a === 'spear';
+      this.w.group.quaternion.copy(this.along ? Q_ALONG : Q_ACROSS);
     } else j.chest.add(this.w.group);
-    this.lash = a === 'whip' ? Object.keys(this.w.parts).filter((k) => k.startsWith('lash')).sort((x, y) => +x.slice(4) - +y.slice(4)).map((k) => this.w.parts[k]) : null;
+    this.lash = this.w.lash || null;
   }
 
   _setHolsters(list) {
@@ -151,19 +165,32 @@ export class NpcArms {
       const c = w.asset.bbox;
       g.position.x += ((c.min.x + c.max.x) / 2) * K * Math.cos(0.95) * 0.6;
     } else if (a === 'spear') {
+      // upright across the back, the head up over the right shoulder, the butt behind the left knee
       j.chest.add(g);
-      g.position.set(-1.2, -2, B.chestD / 2 + 1.0);
-      g.rotation.set(0, Math.PI, -Math.PI / 2 + 0.12);
+      const X = new THREE.Vector3(0.2, 1, 0.06).normalize(), Y = new THREE.Vector3(0, 0, 1);
+      _m.makeBasis(X, Y, new THREE.Vector3().crossVectors(X, Y));
+      g.quaternion.setFromRotationMatrix(_m);
+      g.position.set(-0.4, B.chestH * 0.2, B.chestD / 2 + 0.9);
     } else if (PISTOL.has(a) || a === 'shockstick') {
       // a holster on the right hip: muzzle down, grip up and back
       j.hips.add(g);
       g.position.set(B.hipsW / 2 + 0.9, B.hipsH * 0.55, 0.4);
       g.rotation.set(0, 0, -Math.PI / 2 + 0.12);
-    } else {
-      // a blade, a club, a baton, a whip: at the left hip, hanging down and back
+    } else if (a === 'whip') {
+      // coiled, hung on the left hip
       j.hips.add(g);
-      g.position.set(-(B.hipsW / 2 + 0.8), B.hipsH * 0.6, 0.2);
-      g.rotation.set(0, Math.PI, -Math.PI / 2 - 0.35);
+      const X = new THREE.Vector3(0, -0.35, -1).normalize(), Y = new THREE.Vector3(-1, 0, 0);
+      _m.makeBasis(X, Y, new THREE.Vector3().crossVectors(X, Y));
+      g.quaternion.setFromRotationMatrix(_m);
+      g.position.set(-(B.hipsW / 2 + 0.7), B.hipsH * 0.4, 0.4);
+    } else {
+      // a blade, a club, a baton: at the left hip, the hilt up and forward, hanging down and back (a scabbard's angle)
+      j.hips.add(g);
+      const X = new THREE.Vector3(-0.08, -0.78, 0.62).normalize(), Y = new THREE.Vector3(0, 0.62, 0.78).normalize();
+      Y.addScaledVector(X, -Y.dot(X)).normalize();
+      _m.makeBasis(X, Y, new THREE.Vector3().crossVectors(X, Y));
+      g.quaternion.setFromRotationMatrix(_m);
+      g.position.set(-(B.hipsW / 2 + 0.7), B.hipsH * 0.45, -0.6);
     }
     void i;
   }
@@ -212,6 +239,12 @@ export class NpcArms {
       else this._gun(dt, s);
     }
     this._reactions(dt, s);
+    // a whip's thong hangs from the handle (after everything else has moved the arm), sways, and follows through a crack
+    if (this.w && this.lash) {
+      this.m.group.updateMatrixWorld(true);
+      const fwd = _v.set(0, 0, -1).applyQuaternion(this.m.group.getWorldQuaternion(_q));
+      poseLash(this.w, this.t, this.swing && this.swing.style === 'whip' ? clamp(this.swing.t / this.swing.dur) : -1, null, fwd);
+    }
   }
 
   // where they are aiming, in the chest's frame (or null: at the ready)
@@ -240,7 +273,7 @@ export class NpcArms {
     const cW = B.chestW, cH = B.chestH, cD = B.chestD;
     let grip, dir;
     if (this.hold === 'long') {
-      const stockAt = new THREE.Vector3(cW / 2 - 1.2, cH - 2.2, -cD / 2 - 0.6);
+      const stockAt = new THREE.Vector3(cW / 2 - 0.2, cH - 1.7, -cD / 2 + 0.2);
       if (aiming) dir = aimT.clone().sub(stockAt).normalize();
       else if (awk) dir = new THREE.Vector3(Math.sin(this.t * 1.3) * 0.25, -0.05 + Math.sin(this.t * 0.9) * 0.1, -1).normalize();
       else dir = new THREE.Vector3(-0.35, -0.55, -0.75).normalize();
@@ -292,7 +325,7 @@ export class NpcArms {
     }
     // the right arm onto the grip
     const gripLocal = w.anchors.grip.position.clone().applyMatrix4(w.group.matrix);
-    solveArm(j.shoulderR, j.elbowR, B, gripLocal, new THREE.Vector3(1, -1, 0.3));
+    solveArm(j.shoulderR, j.elbowR, B, gripLocal, this.hold === 'long' ? new THREE.Vector3(1, -0.45, 0.55) : new THREE.Vector3(1, -1, 0.3));
     // the left hand: the foregrip (slid back along the weapon to where the arm can reach), the magazine while reloading,
     // or (a pistol at the ready) hanging free
     const SL = j.shoulderL.position;
@@ -320,43 +353,34 @@ export class NpcArms {
     const j = this.m.j;
     const w = this.w;
     if (this.dropT >= 0) { this.dropT += dt; if (this.dropT > 0.6) this.dropT = -1; }
-    // a swing: the arm's own path, played over the pose
+    // a swing: the arm's own path, keyframed from where the arm was (the guard, on guard) and back to it
     const sw = this.swing;
+    const guard = s.anim === 'fight_stance' || s.anim === 'aim';
+    const G = this.along ? GUARD_ALONG : GUARD_ACROSS;
     if (sw) {
       const f = clamp(sw.t / sw.dur);
       const sh = j.shoulderR, el = j.elbowR;
-      if (sw.style === 'slash') {
-        const k = f < 0.3 ? ease(f / 0.3) : 1 - ease((f - 0.3) / 0.7);
-        sh.rotation.set(1.3 + 0.4 * k, 0.9 * (f < 0.3 ? k : 1 - 2 * ease((f - 0.3) / 0.7) * 1) , 0.5 * k + 0.05, 'ZXY');
-        el.rotation.x = 0.6 + 0.6 * (1 - k);
-      } else if (sw.style === 'chop') {
-        const up = f < 0.4 ? ease(f / 0.4) : 1 - ease((f - 0.4) / 0.45);
-        sh.rotation.set(0.6 + 2.2 * up, 0.15, 0.1, 'ZXY');
-        el.rotation.x = 0.3 + 0.6 * up;
-      } else if (sw.style === 'thrust') {
-        const out = f < 0.3 ? -ease(f / 0.3) * 0.3 : f < 0.55 ? -0.3 + ease((f - 0.3) / 0.25) * 1.3 : 1 - ease((f - 0.55) / 0.45);
-        sh.rotation.set(1.2 + 0.35 * out, 0.1, 0.05, 'ZXY');
-        el.rotation.x = Math.max(0.05, 1.5 - 1.45 * clamp(out, 0, 1));
-      } else if (sw.style === 'whip') {
-        const k = f < 0.35 ? ease(f / 0.35) : 1 - ease((f - 0.35) / 0.3);
-        sh.rotation.set(0.8 + 2.0 * k, 0.1, 0.25, 'ZXY');
-        el.rotation.x = 0.4 + 0.8 * k;
-      }
+      if (!sw.base) sw.base = guard ? G : [sh.rotation.x, sh.rotation.y, sh.rotation.z, el.rotation.x];
+      const keys = [[0, ...sw.base], ...SWING_KEYS[sw.style], [1, ...sw.base]];
+      let i = 0;
+      while (i < keys.length - 2 && f > keys[i + 1][0]) i++;
+      const a = keys[i], b = keys[i + 1];
+      const u = ease(clamp((f - a[0]) / (b[0] - a[0])));
+      sh.rotation.set(a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u, a[3] + (b[3] - a[3]) * u, 'ZXY');
+      el.rotation.x = a[4] + (b[4] - a[4]) * u;
     }
-    // a whip's thong hangs and sways, and follows through a crack
-    if (this.lash) {
-      const crack = sw && sw.style === 'whip' ? sw.t / sw.dur : -1;
-      this.lash.forEach((seg, i) => {
-        const k = (i + 1) / this.lash.length;
-        let a = Math.sin(this.t * 2.2 + i * 0.5) * 0.06 * k;
-        if (crack >= 0) a += Math.sin(clamp(crack * 1.6 - k * 0.5) * Math.PI) * 0.6 * k;
-        seg.rotation.z = a;
-      });
+    // through a swing the weapon comes into the line of the forearm (a slash sweeps the blade, a chop brings it down
+    // edge first, a stab drives the point) and settles back into the fist after
+    if (w) {
+      const f = sw ? clamp(sw.t / sw.dur) : 0;
+      const tilt = sw ? (f < 0.25 ? ease(f / 0.25) : f < 0.75 ? 1 : 1 - ease((f - 0.75) / 0.25)) : 0;
+      w.group.quaternion.slerpQuaternions(this.along ? Q_ALONG : Q_ACROSS, Q_ALONG, this.along ? 0 : tilt * 0.9);
     }
-    // the prod: its prongs ready, held forward at the side
-    if (!sw && (s.anim === 'fight_stance' || s.anim === 'aim') && this.spec && this.spec.a === 'shockstick') {
-      j.shoulderR.rotation.set(1.25, 0.15, 0.08, 'ZXY');
-      j.elbowR.rotation.x = 0.55;
+    // on guard: the forearm forward - a prod or a spear levelled at them, a blade or a club up before them; at rest the
+    // arm hangs and the weapon with it
+    if (guard) {
+      if (!sw) { j.shoulderR.rotation.set(G[0], G[1], G[2], 'ZXY'); j.elbowR.rotation.x = G[3]; }
+      if (!this.along) { j.shoulderL.rotation.set(0.75, -0.35, -0.1, 'ZXY'); j.elbowL.rotation.x = 1.3; }
     }
     void w;
   }
@@ -382,7 +406,11 @@ export class NpcArms {
           j.chest.rotation.x -= 0.15 * k; break;
         case 'double':
           j.spine.rotation.x += 0.55 * k; j.chest.rotation.x += 0.35 * k; j.head.rotation.x += 0.3 * k;
-          if (!this.w) { j.shoulderL.rotation.x += 0.9 * k; j.shoulderR.rotation.x += 0.9 * k; j.elbowL.rotation.x += 1.2 * k; j.elbowR.rotation.x += 1.2 * k; }
+          j.kneeL.rotation.x -= 0.35 * k; j.kneeR.rotation.x -= 0.35 * k; j.hips.position.y -= 0.8 * k;
+          if (!this.w) {
+            // both hands to the belly: the forearms across it
+            for (const sd of ['L', 'R']) { const x = sd === 'L' ? -1 : 1; j['shoulder' + sd].rotation.set(0.35 * k + j['shoulder' + sd].rotation.x * (1 - k), x * 0.65 * k, -x * 0.05, 'ZXY'); j['elbow' + sd].rotation.x = j['elbow' + sd].rotation.x * (1 - k) + 1.55 * k; }
+          }
           break;
         case 'stagger':
           j.spine.rotation.x -= 0.35 * k; j.chest.rotation.x -= 0.2 * k; j.head.rotation.x -= 0.2 * k; break;
@@ -405,7 +433,8 @@ export class NpcArms {
         case 'spasm_arm': {
           // the current through the arm: it locks out rigid, the hand open, shaking
           const sh = j['shoulder' + side], el = j['elbow' + side];
-          sh.rotation.z += sx * 0.7 * env; sh.rotation.x -= 0.4 * env; sh.rotation.x += shake; el.rotation.x = el.rotation.x * (1 - env) + (0.15 + shake) * env;
+          sh.rotation.z += sx * 1.05 * env; sh.rotation.x -= 0.55 * env; sh.rotation.x += shake; el.rotation.x = el.rotation.x * (1 - env) + (0.08 + shake) * env;
+          j.chest.rotation.z -= sx * 0.12 * env; j.chest.rotation.y += sx * 0.2 * env;
           j.chest.rotation.x -= 0.2 * env; j.head.rotation.x -= 0.25 * env; j.head.rotation.z += shake * 0.5;
           break;
         }
