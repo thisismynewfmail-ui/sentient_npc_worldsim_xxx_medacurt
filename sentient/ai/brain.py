@@ -26,6 +26,7 @@ from . import situation as SIT
 from . import journey as JOURNEY          # explorers v2: expedition actions and their candidates
 from . import display_mind as DM          # the NPC Display Stand: witnesses of a held person, rescuers (sim/display.py)
 from . import trauma as TR                # lasting harm from being held in a field: keeping away from whoever did it
+from . import weaponmind as WM            # the arsenal in people's lives: a weapon they want, one to buy when they feel unsafe
 from ..hollow import hooks as HOLLOW      # the Hollow (sentient/hollow/): its people, and those it holds
 
 GROUPS = ["sleep", "eat", "drink", "hygiene", "work", "shop", "social", "leisure", "dress", "safety", "curiosity", "chores",
@@ -223,6 +224,25 @@ class Brain:
         # once held in a Display Stand's field, and it still haunts them: keep away from the one who did it (ai/trauma.py)
         if n.d.get("trauma"):
             TR.candidates(ctx, n, add)
+        # the arsenal (ai/weaponmind.py): a weapon lying in view that they want - dropped, or by a body (looting the dead is
+        # for the greedy, the desperate and the hard; the honest leave others' things alone) - or, feeling unsafe since
+        # something was done to them, a weapon to buy.  Never in the thick of danger, never a child and a gun
+        if not threat and not shelter and fear < 0.5 and not n.sleeping:
+            try:
+                lt = WM.loot_target(ctx, n)
+                if lt:
+                    score, eid, inst, reasons = lt
+                    add(0.55 + min(1.0, score) * 0.9, A.PickUp, WM.want_line(n, inst, reasons), item=eid)
+                elif n.age >= 18 and n.wallet > 60 and not sch["working"] and not sch["night"]:
+                    need = WM.protection_need(n)
+                    armed = any(WM.WG.spec(s_) is not None for s_ in n.inv.slots if s_)
+                    if need > 0.45 and not armed and WM.aversion(n) < 0.4:
+                        vend = ctx.find_vendor(n, "weapon")
+                        if vend:
+                            add(0.35 + need * 0.6, A.BuyAt, "I need something to protect myself", anchor=vend[1], building=vend[0],
+                                want="weapon")
+            except Exception:
+                pass
         # underdressed and minding it: they keep away from people (no company, chats, visits, outings or curiosity)
         exposed = n.modesty_exposure() > 0.25 and n.values.get("modesty", 0.5) > 0.25
         noise = None if exposed else ctx.recent_noise(n)

@@ -108,6 +108,11 @@ class Body:
         # bone mineral density, 0.6..1 (1 = sound): leached by the Hollow's Lithic Cocoon (hollow/dev_cocoon.py); bones
         # break more easily below 1, and it comes back by itself at about 0.05 a game day
         self.bone = 1.0
+        # lasting marks on the skin - bruises, welts, cuts, burns, a prod's paired burns, gunshot wounds, scars
+        # (life/wounds.py: made by hit(), aged by wounds.tick, drawn by web/js/weapons/marks.js); mark_v counts changes
+        self.marks = []
+        self.mark_v = 0
+        self.last_react = None         # what the last blow made the body do (life/wounds.py apply: the browser plays it)
 
     # ------------------------------------------------------------------
     def bone_density(self):
@@ -144,6 +149,7 @@ class Body:
                     legs -= 0.3
                 legs -= (1 - p["hp"] / p["max"]) * 0.15
         m = legs * (1 - self.pain * 0.4) * (1 - min(0.6, self.bac * 1.5)) * (0.55 + 0.45 * self.stamina) * (1 - self.paralysis)
+        m *= 1.0 - 0.45 * self._effect("chill") - 0.25 * self._effect("concussion")
         if self.consciousness < 0.5:
             m *= 0.2
         return max(0.0, min(1.25, m * (1 + self.stimulant * 0.15)))
@@ -155,7 +161,19 @@ class Body:
                 p = self.parts["%s_%s" % (side, part)]
                 if p["frac"]:
                     hands -= 0.25
-        return max(0.1, hands * (1 - self.pain * 0.3) * (1 - min(0.7, self.bac * 2)))
+        return max(0.1, hands * (1 - self.pain * 0.3) * (1 - min(0.7, self.bac * 2)) * (1 - 0.45 * self._effect("tremor"))
+                   * (1 - 0.3 * self._effect("chill")))
+
+    def _effect(self, name):
+        """The strongest running timed effect of this name (0 when none)."""
+        best = 0.0
+        for e in self.effects:
+            if e and e[0] == name:
+                try:
+                    best = max(best, float(e[1]))
+                except (TypeError, ValueError):
+                    pass
+        return min(1.0, best)
 
     # ------------------------------------------------------------------
     def sense(self, part, kind, intensity, source=None, data=None):
@@ -176,13 +194,20 @@ class Body:
         return sum(p["bleed"] for p in self.parts.values() if not p["dressed"]) + \
             sum(p["bleed"] * 0.3 for p in self.parts.values() if p["dressed"])
 
-    def hit(self, part=None, dmg=10.0, dtype="blunt", source=None, rng=None, armor=0.0):
-        """Apply an injury.  Returns a list of event strings."""
+    CLASSIC = ("blunt", "cut", "pierce", "firearm", "fall", "burn", "bite")
+
+    def hit(self, part=None, dmg=10.0, dtype="blunt", source=None, rng=None, armor=0.0, now=None, face=0, u=None, v=None, ang=None,
+            shk=None, bleed_k=1.0, stun=0.0, pen=0.0):
+        """Apply an injury.  Returns a list of event strings.  The kinds of harm of life/wounds.py (bullets of every calibre,
+        pellets, plasma, electricity, the whip, cold, corrosion, the Hollow's lash, a fist, a chop) go to wounds.apply;
+        the classic ones are handled here as they always were.  Either way the blow leaves its mark on the skin
+        (face/u/v: where, now: when) and self.last_react says what the body does."""
         rng = rng or random
         if not self.alive:
             return []
         if self.god:
             self.sense(part or "chest", "impact", min(1.0, dmg / 30.0), source)
+            self.last_react = {"r": "flinch", "sev": 0.1, "dt": dtype, "dmg": 0.0, "arm": 0.0}
             return ["shrug"]
         if part is None:
             r = rng.random() * sum(HIT_WEIGHTS.values())
@@ -192,6 +217,15 @@ class Body:
                     part = k
                     break
             part = part or "chest"
+        if part not in self.parts:
+            part = "chest"
+        if dtype not in self.CLASSIC:
+            from . import wounds as WD
+            ev, react = WD.apply(self, part, dmg, dtype, source, rng, armor, now, face, u, v, ang, shk, bleed_k, stun, pen)
+            self.last_react = react
+            if self.immortal:
+                self._immortal_floor()
+            return ev
         p = self.parts[part]
         mult = {"blunt": 1.0, "cut": 1.0, "pierce": 1.1, "firearm": 1.35, "fall": 1.0, "burn": 0.8, "bite": 1.0}.get(dtype, 1.0)
         dmg = max(0.0, dmg * mult * (1 - armor))
@@ -226,6 +260,13 @@ class Body:
         if part == "head" and dmg > 12 and rng.random() < 0.45 and not self.immortal:
             self.consciousness = min(self.consciousness, 0.25)
             ev.append("knockout")
+        if now is not None:
+            from . import wounds as WD
+            WD.mark_for_classic(self, part, dmg, dtype, source, now, rng, face, u, v, ang)
+        react = "head_snap" if part == "head" else "double" if part in ("abdomen", "pelvis") else \
+            "arm_hit" if "arm" in part or "hand" in part else "leg_hit" if part[2:] in ("thigh", "shin", "foot") else "flinch"
+        self.last_react = {"r": react, "sev": round(min(1.0, dmg / max(1.0, p["max"] * 0.6)), 3), "dt": dtype, "dmg": round(dmg, 2),
+                           "arm": round(armor, 2)}
         if self.immortal:
             self._immortal_floor()
         self._check_death()
@@ -370,6 +411,10 @@ class Body:
     def full_heal(self):
         for p in self.parts.values():
             p.update({"hp": p["max"], "bleed": 0.0, "frac": False, "pain": 0.0, "infect": 0.0, "burn": 0.0})
+            p.pop("welts", None)
+        if getattr(self, "marks", None):
+            self.marks = [m for m in self.marks if isinstance(m, dict) and m.get("scar")]
+            self.mark_v = int(getattr(self, "mark_v", 0) or 0) + 1
         for o in self.organs:
             self.organs[o] = 1.0
         self.blood = self.blood_max
@@ -406,6 +451,9 @@ class Body:
                     hall = max(hall, e[1])
                 elif e[0] == "paralysis":
                     par = max(par, e[1])
+                elif e[0] == "concussion":
+                    # a concussion: queasy, a little dazed, slow to think
+                    self.nausea = min(1.0, self.nausea + e[1] * 0.004 * dt)
                 elif e[0] == "pain":
                     pass
         self.effects = keep
@@ -593,7 +641,7 @@ class Body:
                                            "spo2", "temp", "consciousness", "pain", "nausea", "bac", "toxin", "toxin_kind", "sedation",
                                            "stimulant", "adrenaline", "stamina", "energy", "hunger", "thirst", "bladder", "hygiene",
                                            "wet", "alive", "cause_of_death", "pregnant", "effects", "immune", "god", "breath",
-                                           "dehyd", "starve", "collapsed", "immortal", "bone")}
+                                           "dehyd", "starve", "collapsed", "immortal", "bone", "marks", "mark_v")}
         d["parts"] = self.parts
         d["organs"] = self.organs
         return d
