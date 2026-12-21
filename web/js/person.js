@@ -38,6 +38,8 @@ import { displayPose } from './display_pose.js';
 import { alienLook, alienBody, alienPosture, isMaskApp, MaskTells, darkness, HOLLOW_GREEN } from './hollow/alien.js';
 import { holdPose, holdGroup, holdOf, holdSpeed, holdLying } from './hollow/poses.js';
 import { chorePose, CHORE_TOOLS, NEAR_FACE } from './hollow/chores.js';
+import { NpcArms } from './weapons/npcweapon.js';            // weapons in hand and holstered, hit reactions (weapons/)
+import { paintMarks } from './weapons/marks.js';            // bruises, welts, burns, wounds and scars on the skin
 
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
@@ -484,6 +486,13 @@ function seedPhase(app, salt = 0) {
   return (((sd * 0.6180339887 + salt) % 1) + 1) % 1 * Math.PI * 2;
 }
 
+// a mesh of the body (by joint) and the body part it is, for aimed shots (partAt) - and back (partPoint)
+const JOINT_PART = { head: 'head', chest: 'chest', spine: 'abdomen', hips: 'pelvis', shoulderL: 'l_upper_arm', shoulderR: 'r_upper_arm',
+  elbowL: 'l_forearm', elbowR: 'r_forearm', hipL: 'l_thigh', hipR: 'r_thigh', kneeL: 'l_shin', kneeR: 'r_shin' };
+const PART_JOINT = { head: 'head', neck: 'head', chest: 'chest', back: 'chest', abdomen: 'spine', pelvis: 'hips', buttocks: 'hips',
+  l_upper_arm: 'shoulderL', r_upper_arm: 'shoulderR', l_forearm: 'elbowL', r_forearm: 'elbowR', l_hand: 'elbowL', r_hand: 'elbowR',
+  l_thigh: 'hipL', r_thigh: 'hipR', l_shin: 'kneeL', r_shin: 'kneeR', l_foot: 'kneeL', r_foot: 'kneeR' };
+
 // ----------------------------------------------------------------------------- the person
 export class HumanModel {
   constructor(app, opts = {}) {
@@ -500,6 +509,7 @@ export class HumanModel {
     this.lightF = 1;
     this.heldKey = null; this.heldMesh = null;
     this.toolKey = null; this.toolMesh = null;
+    this.arms = null;                 // the arsenal: the weapon in their hands, those holstered, how they take a blow
     // at work (hollow/chores.js): the chore's state (kept: nothing made a frame), published as this.chore while it runs;
     // the point at a chore's anchor where no device answers for it
     this._co = {}; this.chore = null; this._choreOn = false;
@@ -564,6 +574,7 @@ export class HumanModel {
   }
 
   dispose() {
+    if (this.arms) { this.arms.dispose(); this.arms = null; }
     this._dropTools();                              // (every tool made, the ones put down too: they are not in the group)
     this.toolMesh = null; this.toolKey = null;
     this.group.traverse((o) => {
@@ -752,6 +763,10 @@ export class HumanModel {
     this._applyLight();
     this.heldKey = null;
     if (this.heldMesh) this.heldMesh = null;
+    // the arsenal's state is rebuilt with the body (the weapon finds its new hands next frame); marks are painted again
+    if (this.arms) this.arms.dispose();
+    this.arms = new NpcArms(this);
+    this._marksKey = null;
   }
 
   // one of the hive's tools in the right hand (CHORE_TOOLS: wand, hook, scraper, canister, crate), or none. A tool is made
@@ -1321,7 +1336,7 @@ export class HumanModel {
       case 'sulk': p.shLX = 0.42; p.shRX = 0.42; p.shLY = -1.25; p.shRY = 1.25; p.elL = 1.95; p.elR = 1.85; p.headX = 0.25; p.headZ = 0.12;
         p.pelvisZ = 0.06; p.knR = -0.3; p.anR = 0.2; break;
       case 'phone': p.shRX = 1.0; p.shRY = 0.9; p.shRZ = 0.35; p.elR = 2.5; p.headZ = 0.12; p.shLX = 0.15; p.elL = 0.5; break;
-      case 'faint': case 'down': case 'unconscious': case 'dead': lieDown = 1; break;
+      case 'faint': case 'down': case 'unconscious': case 'dead': case 'knockdown': lieDown = 1; break;
       case 'sleep': lieDown = s.sit ? 0 : 1; break;
       case 'crouch': case 'sneak': p.hipLX += 0.9; p.hipRX += 0.9; p.knL -= 1.5; p.knR -= 1.5; p.anL += 0.6; p.anR += 0.6; lean += 0.35; break;
       default: break;
@@ -1489,12 +1504,81 @@ export class HumanModel {
     // changes and shown from the grasp to the setting down (_propShow: in place, nothing made) - else what the snapshot says
     // it holds; never anything while held in a device or a field
     const co = choreOn ? this._co : null;
-    const inHand = co && co.prop ? co.prop : (fixed ? null : s.held || null);
+    const inHand = co && co.prop ? co.prop : (fixed || s.hw ? null : s.held || null);
     if (inHand && TOOL_SET.has(inHand)) { this.setHeld(null); this.setTool(inHand); } else { this.setTool(null); this.setHeld(inHand); }
     this._propShow(co && co.prop ? !!co.show : true, dt);
     this.chore = co;                                // (a device's frame times its reaction to it: CLIENT 7.4)
     // ---- the Hollow's gear and looks: the crown, the hive mark, the throat clamp; the cloak and the glow; a Mask's glint
     this._gear(s, dt, ctx, ctx.far ? 0 : open);
+    // ---- the arsenal: the weapon in their hands (the arms solved onto it), those holstered, a blow's reaction
+    if (this.arms && (s.hw || s.hol || this.arms.w || this.arms.hol.size || this.arms.reacts.length || this.arms.tremor > 0 || this.arms.swing)) {
+      try { this.arms.update(dt, s); } catch (e) { if (!this._armsErr) { this._armsErr = 1; console.warn('weapon pose', e); } }
+    }
+    // ---- marks on the skin (repainted only when they changed)
+    if (s.mkv !== undefined && s.mk) this.setMarks(s.mk, s.mkv);
+    else if (s.mkv === undefined && this._marksKey) this.setMarks([], null);
+  }
+
+  // ------------------------------------------------------------------ the arsenal's hooks (weapons/)
+  react(r, part, dir, sev, dt, ev) { if (this.arms) this.arms.react(r, part, dir, sev, dt, ev); }
+  weaponKick(rec) { if (this.arms) this.arms.kickWeapon(rec); }
+  weaponSwing(a, dt) { if (this.arms) this.arms.startSwing(a, dt); }
+  weaponReload(time) { if (this.arms) this.arms.startReload(time); }
+  weaponDrop() { if (this.arms) this.arms.dropped(); }
+  weaponAnchor(name) { return this.arms ? this.arms.anchor(name) : null; }
+
+  // marks on the skin: painted over the clean skin (kept the first time), on bare skin only
+  setMarks(list, v) {
+    const key = v === null ? null : JSON.stringify(list);
+    if (key === this._marksKey) return;
+    this._marksKey = key;
+    const sk = this.skin;
+    if (!sk || !sk.canvas || !sk.texture) return;
+    const g = sk.canvas.getContext('2d');
+    if (!sk.clean) sk.clean = g.getImageData(0, 0, sk.canvas.width, sk.canvas.height);
+    const img = new ImageData(new Uint8ClampedArray(sk.clean.data), sk.canvas.width, sk.canvas.height);
+    try { paintMarks(img.data, sk.under, sk.canvas.width, list || [], this.B.slimTex, (this.app && this.app.seed) || 1); } catch (e) { console.warn('marks', e); }
+    g.putImageData(img, 0, 0);
+    sk.texture.needsUpdate = true;
+  }
+
+  // the body part under a ray from the eye (an aimed shot, a prod): {part, face, u, v} or null
+  partAt(origin, dir) {
+    if (!this.meshes) return null;
+    const rc = this._rc || (this._rc = new THREE.Raycaster());
+    rc.set(origin, dir);
+    rc.far = 300;
+    this.group.updateMatrixWorld(true);
+    const list = Object.entries(this.meshes).filter(([k]) => JOINT_PART[k]).map(([, m]) => m);
+    const hit = rc.intersectObjects(list, false)[0];
+    if (!hit) return null;
+    const joint = Object.keys(this.meshes).find((k) => this.meshes[k] === hit.object);
+    let part = JOINT_PART[joint];
+    const loc = hit.object.worldToLocal(hit.point.clone());
+    const bb = hit.object.geometry.boundingBox || (hit.object.geometry.computeBoundingBox(), hit.object.geometry.boundingBox);
+    const n = hit.face ? hit.face.normal : new THREE.Vector3(0, 0, -1);
+    const face = n.z < -0.5 ? 0 : n.z > 0.5 ? 1 : n.x > 0.5 ? 3 : n.x < -0.5 ? 2 : 0;
+    let v = (bb.max.y - loc.y) / Math.max(0.01, bb.max.y - bb.min.y);
+    let u = face === 0 ? (bb.max.x - loc.x) / (bb.max.x - bb.min.x) : face === 1 ? (loc.x - bb.min.x) / (bb.max.x - bb.min.x)
+      : face === 3 ? (bb.max.z - loc.z) / (bb.max.z - bb.min.z) : (loc.z - bb.min.z) / (bb.max.z - bb.min.z);
+    if (joint === 'elbowL' || joint === 'elbowR') { if (v > 0.66) { part = joint === 'elbowL' ? 'l_hand' : 'r_hand'; v = (v - 0.66) / 0.34; } else v /= 0.66; }
+    if (joint === 'kneeL' || joint === 'kneeR') { if (v > 0.84) { part = joint === 'kneeL' ? 'l_foot' : 'r_foot'; v = (v - 0.84) / 0.16; } else v /= 0.84; }
+    if (joint === 'head' && v > 0.92) part = 'neck';
+    if (face === 1 && (joint === 'chest' || joint === 'spine')) part = 'back';
+    if (face === 1 && joint === 'hips') part = 'buttocks';
+    return { part, face, u: Math.round(clamp(u) * 100) / 100, v: Math.round(clamp(v) * 100) / 100 };
+  }
+
+  // the middle of a body part, in the world (where a blow's effects go)
+  partPoint(part) {
+    const jn = PART_JOINT[part] || 'chest';
+    const m = this.meshes && this.meshes[jn];
+    if (!m) return null;
+    this.group.updateMatrixWorld(true);
+    const bb = m.geometry.boundingBox || (m.geometry.computeBoundingBox(), m.geometry.boundingBox);
+    const c = bb.getCenter(new THREE.Vector3());
+    if (part.endsWith('hand')) c.y = bb.min.y + 1; else if (part.endsWith('foot')) c.y = bb.min.y + 0.5;
+    return c.applyMatrix4(m.matrixWorld);
   }
 
   // emotional body language. s.em = [strongest feeling, intensity], s.cold = cold stress, s.pain = pain

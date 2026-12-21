@@ -389,6 +389,7 @@ h3::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 50
 #vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(8, 5, 2, .6) 100%); }
 #damageflash { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 38%, rgba(170, 20, 10, .6)); opacity: 0; transition: opacity .5s; }
 #blackout { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 1.5s; }
+#hurt-flash { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .18s; }
 #underwater { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 30%, rgba(40, 110, 150, .28), rgba(12, 46, 80, .5)); opacity: 0; transition: opacity .3s; }
 
 /* -- the crosshair: four short brass ticks and a dot; green on a person, rust-red and turned on something hostile */

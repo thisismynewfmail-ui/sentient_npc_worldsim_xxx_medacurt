@@ -160,6 +160,12 @@ def resolve(attacker, target, rng=None, aim_part=None, distance=1.5, world=None,
                 res.update({"hit": False, "why": "no line of fire"})
                 return res
         n_proj = max(1, int(w.get("pellets", 1) or 1))
+        if aim and aim.get("hits"):
+            # the player's shot: the browser cast each projectile's ray through the cone and saw where it met the body -
+            # those are the hits (at most the weapon's projectiles); the skill already went into the cone they flew in
+            hits = list(aim["hits"])[:n_proj]
+            res["pellets"] = len(hits)
+            return _apply_hits(res, hits, w, st, spec, attacker, target, distance, now, rng)
         spread = st.get("ads" if attacker.get("aiming") else "spr", 2.0 if not spec else 2.0)
         if not spec:
             spread = 3.0 if w.get("pellets") else 1.6
@@ -208,6 +214,14 @@ def resolve(attacker, target, rng=None, aim_part=None, distance=1.5, world=None,
             res.update({"hit": False, "why": "missed"})
             return res
         res["pellets"] = len(hits)
+        return _apply_hits(res, hits, w, st, spec, attacker, target, dist, now, rng)
+    return _melee(res, w, d, st, spec, inst, attacker, target, skill, comp, st_a, ts, darkness, aim, aim_part, face, now, rng)
+
+
+def _apply_hits(res, hits, w, st, spec, attacker, target, dist, now, rng):
+    """Each projectile that met the body: its wound where it met (and an element's extra harm)."""
+    if True:
+        rng_eff = st.get("rng", w.get("reach", 40))
         body = target["body"]
         events, total = [], 0.0
         reacts = []
@@ -239,7 +253,10 @@ def resolve(attacker, target, rng=None, aim_part=None, distance=1.5, world=None,
                     "armor": round(armor_for(target.get("outfit"), hits[0][0]), 2), "react": main.get("r"), "sev": main.get("sev", 0.3),
                     "u": hits[0][1], "v": hits[0][2], "face": hits[0][3]})
         return res
-    # ---------------------------------------------------------------- melee
+
+
+def _melee(res, w, d, st, spec, inst, attacker, target, skill, comp, st_a, ts, darkness, aim, aim_part, face, now, rng):
+    """A blow struck at arm's length (or a prod's jab)."""
     chance = 0.5 + skill * 0.35 + st_a.get("agility", 0.5) * 0.1 - ts.get("agility", 0.5) * 0.18
     chance -= darkness * 0.25
     chance *= 0.6 + 0.4 * comp

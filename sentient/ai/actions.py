@@ -2382,6 +2382,43 @@ class Fight(Action):
 
 
 @register
+class Brandish(Action):
+    """Weapon out, held on someone without using it: a guard covering a stranger who drew a gun in the street, someone
+    warning off whoever is coming at them.  The weapon is drawn and aimed (a long gun shouldered, a pistol out in both
+    hands, a blade raised), they face the target and hold it for a while, then lower it."""
+    name = "brandish"
+    label = "holding a weapon on someone"
+    group = "combat"
+
+    def start(self, npc, ctx):
+        self.target = self.kw.get("target")
+        self.secs = float(self.kw.get("secs", 20.0))
+        tp = ctx.entity_pos(self.target) if self.target else None
+        try:
+            ctx.draw_weapon(npc, math.dist(tp, npc.pos) if tp else None)
+        except TypeError:
+            ctx.draw_weapon(npc)
+        if npc.held and self.kw.get("say", True):
+            ctx.shout(npc, random.choice(["Don't move!", "Stay right there!", "Easy now.", "Back off!"]), "shout")
+        return bool(self.target)
+
+    def step(self, npc, ctx, dt):
+        self.t += dt
+        tp = ctx.entity_pos(self.target)
+        if tp is None or self.t > self.secs:
+            return "done"
+        npc.vel[0] = npc.vel[2] = 0.0
+        dx, dz = tp[0] - npc.pos[0], tp[2] - npc.pos[2]
+        npc.yaw = math.atan2(-dx, -dz)
+        npc.look = ("ent", self.target)
+        npc.wdrawn = bool(npc.held)
+        reach = ctx.weapon_reach(npc)
+        npc.anim = "aim" if reach > 4.0 else "fight_stance"
+        npc.aim_t = self.t
+        return "run"
+
+
+@register
 class Investigate(Action):
     name = "investigate"
     label = "checking a noise"
