@@ -1538,7 +1538,17 @@ class Interact:
             u, v = float(msg.get("u", 0.5)), float(msg.get("v", 0.5))
         except (TypeError, ValueError):
             face, u, v = 0, 0.5, 0.5
-        return {"part": part, "face": max(0, min(3, face)), "u": clamp(u, 0.0, 1.0), "v": clamp(v, 0.0, 1.0)}
+        out = {"part": part, "face": max(0, min(3, face)), "u": clamp(u, 0.0, 1.0), "v": clamp(v, 0.0, 1.0)}
+        hits = []
+        for h in (msg.get("hits") or [])[:32]:
+            try:
+                if h[0] in BODY_PARTS:
+                    hits.append((h[0], clamp(float(h[2]), 0.0, 1.0), clamp(float(h[3]), 0.0, 1.0), max(0, min(3, int(h[1])))))
+            except (TypeError, ValueError, IndexError):
+                continue
+        if hits:
+            out["hits"] = hits
+        return out
 
     def _attack_arsenal(self, conn, msg, held, now):
         """A shot, a burst round, a swing, a prod - with a weapon of the arsenal: its magazine (on the weapon itself: "ld"),

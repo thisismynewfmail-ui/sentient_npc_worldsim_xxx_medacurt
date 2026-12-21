@@ -6649,6 +6649,25 @@ class NPCManager:
             n.mind.feel("surprise", 0.8, None, "I was somewhere else a moment ago", None, now)
             n.d["placed"] = {"t": now, "by": None if HOLLOW.player_hidden(self.s, n) else p.id, "how": "hand"}
             SIT.mark(n)
+        elif op == "arm":
+            # F6 / the harness: a weapon of the arsenal for them (an archetype, a maker), drawn - and held on the player
+            arch, fk = msg.get("arch"), msg.get("faction")
+            if arch in WG.ARCH or fk in WG.FACTIONS:
+                t = self.s.town_by_id.get(n.town) or {}
+                inst = WG.generate(seed=self.rng.getrandbits(32), faction=fk if fk in WG.FACTIONS else None,
+                                   archetype=arch if arch in WG.ARCH else None, culture=t.get("culture"), tech=0.95,
+                                   rarity=msg.get("rarity"))
+                st_ = inst["w"]["st"]
+                if st_.get("ammo") and WG.ARCH[inst["w"]["a"]]["kind"] != "melee":
+                    inst["ld"] = st_["mag"]
+                    n.inv.add(I.make(st_["ammo"], min(I.stack_size(st_["ammo"]), st_["mag"] * 3)))
+                if n.inv.add(inst) is not None:
+                    n.inv.slots[n.inv.size - 1] = inst
+                n.skills[st_.get("skill", "firearm")] = max(n.skills.get(st_.get("skill", "firearm"), 0.1), 0.6)
+                n.d.setdefault("wxp", {})[inst["w"]["a"]] = 40
+            br = self.brains.get(n.id)
+            if br is not None and msg.get("aim", True):
+                br.switch(A.Brandish(target=self.s.player.id, secs=float(msg.get("secs", 60)), say=False), self)
         elif op == "command":
             text = str(msg.get("text", ""))[:300]
             n.mind.feel("surprise", 0.2, None, "a voice in my head said: %s" % text, None, now)

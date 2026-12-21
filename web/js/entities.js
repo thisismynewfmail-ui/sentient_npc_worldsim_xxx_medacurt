@@ -357,6 +357,14 @@ export class Entities {
     } else if (s.type === 'creature') {
       e.model = new CreatureModel(s);
       e.obj.add(e.model.group);
+    } else if (s.type === 'item' && s.wid && this.game.arsenal) {
+      // a weapon of the arsenal lying on the ground: its own voxel model (its spec asked for, the model made once it comes)
+      const spec = this.game.arsenal.get(s.wid);
+      if (!spec) { e.modelFail = performance.now() / 1000 - 4.6; return; }
+      const m = this.game.arsenal.worldModel(spec, 0.62);
+      e.model = { group: m, update: () => {}, dispose: () => { const w = m.userData.weapon; if (w) w.dispose(); },
+        setLight: (f) => { const w = m.userData.weapon; if (w) w.material.color.setScalar(f); } };
+      e.obj.add(m);
     } else if (s.type === 'item') {
       const m = makeItemMesh({ k: s.k, n: s.n, col: s.col }, 0.38);
       e.model = { group: m, update: () => {}, dispose: () => { m.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }, setLight: (f) => { m.traverse((o) => { if (o.material && o.material.color) o.material.color.setScalar(f); }); } };
@@ -760,6 +768,7 @@ export class Entities {
     const wheel = hold && hold.k === 'wheel' ? (Number.isFinite(hold.sp) ? hold.sp : 1.1) : null;
     const tendT = s.tend && hub && hub.serviceTarget ? hub.serviceTarget(s.tend, e, e._tendT || (e._tendT = {})) : null;
     e.model.update(adt, Object.assign({}, s, { speed: wheel ?? e.speed, yaw: st.yaw, speech: this.speech.has(e.id) ? 1 : 0 },
+      s.fl ? { flinch: 1 } : null,
       hold ? { hold } : null, tendT ? { tendT } : null), ctx);
     if (hold && !e._crowd) { e._shown = true; if (e.model.group) e.model.group.visible = true; }
     return st;

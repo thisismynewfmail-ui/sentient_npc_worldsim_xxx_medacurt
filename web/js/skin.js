@@ -204,6 +204,8 @@ export function paintSkin(app, B) {
   ctx.hat = o.hat ? templ(o.hat) : null;
   ctx.hatStyle = ctx.hat ? (ctx.hat.shape.style || 'cap') : null;
   underskin(ctx);
+  // the bare body before anything is painted over it: where marks may show (weapons/marks.js - only on bare skin)
+  const under = new Uint8ClampedArray(P.d);
   hairBase(ctx);
   faceBase(ctx);
   // base layer: underwear and hosiery
@@ -230,7 +232,7 @@ export function paintSkin(app, B) {
   texture.magFilter = THREE.NearestFilter;
   texture.minFilter = THREE.NearestFilter;
   texture.generateMipmaps = false;
-  return { canvas, texture, pieces: ctx.pieces, info: ctx.info, layout: L };
+  return { canvas, texture, pieces: ctx.pieces, info: ctx.info, layout: L, under };
 }
 
 export function templ(inst) { return inst && REG && REG.clothes ? REG.clothes[String(inst.k || '').split(':')[1]] || null : null; }

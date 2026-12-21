@@ -214,13 +214,15 @@ PAL = {
                    "d": _r("#161110", "#1a1b1b", "#232323", "#2c2f2e"),
                    "m": _r("#2c2f2e", "#364141", "#4d5e5d", "#768886"),
                    "w": _r("#31160f", "#42201a", "#53291c"),
-                   "a": _r("#801010", "#b01818", "#e02828", "#ff5050"), "g": "#ff3a30"},
+                   "a": _r("#801010", "#b01818", "#e02828", "#ff5050"), "g": "#ff3a30",
+                   "c": _r("#6a3a20", "#8a4424", "#b85c30", "#d0703c", "#e88a4a")},
     "proto_hazard": {"p": _r("#5a4a14", "#7a6418", "#9a7e1c", "#b89822", "#d4b030"),
                      "s": _r("#161616", "#1e1e1e", "#2a2a2a", "#363636"),
                      "d": _r("#101010", "#161616", "#1e1e1e"),
                      "m": _r("#2c2f2e", "#364141", "#4d5e5d", "#768886"),
                      "w": _r("#31160f", "#42201a", "#53291c"),
-                     "a": _r("#801010", "#b01818", "#e02828", "#ff5050"), "g": "#7af0ff"},
+                     "a": _r("#801010", "#b01818", "#e02828", "#ff5050"), "g": "#7af0ff",
+                     "c": _r("#6a3a20", "#8a4424", "#b85c30", "#d0703c", "#e88a4a")},
 }
 
 # --------------------------------------------------------------------------------------------- makers
@@ -233,7 +235,7 @@ FACTIONS = {
         "cultures": {"ashen": 1.0, "iron": 0.12, "frost": 0.08, "hearth": 0.04, "meridian": 0.05},
         "arch": {"pistol": 1.0, "revolver": 0.45, "smg": 0.9, "rifle": 0.8, "shotgun": 1.0, "minigun": 0.22, "blunderbuss": 0.35,
                  "knife": 0.7, "machete": 1.0, "spear": 0.8, "club": 1.0, "axe": 0.6, "mace": 0.4, "whip": 0.35, "shockstick": 0.3},
-        "pals": {"scrap_copper_plum": 1.0, "scrap_rust": 0.9, "scrap_molten": 0.25, "scrap_bare": 0.5},
+        "pals": {"scrap_copper_plum": 2.0, "scrap_rust": 0.8, "scrap_molten": 0.22, "scrap_bare": 0.45},
         "stat": {"dmg": 1.12, "spr": 1.35, "jam": 0.03, "wt": 1.15, "rl": 1.1, "mag": 0.9, "val": 0.62, "dur": 0.7, "rec": 1.3},
         "cpr": 0.2, "tech": 0.45, "el": {"fire": 0.5, "toxin": 0.3, "shock": 0.2}, "el_p": 0.12,
         "pc": ["#ffb050", "#ff8a3a", "#ffd070"],
@@ -599,6 +601,13 @@ FACTION_PART_BIAS = {
                  "grp": {"wood": 5}, "mag": {"tube": 2, "drum": 0, "pan": 0}, "und": {"light": 0, "rail": 0}},
     "proto": {"bar": {"coil": 3}, "mz": {"coil_tip": 2, "prong": 2}},
 }
+# a maker's archetype that has its own look in the concept art: its palettes (weights) instead of the maker's general ones
+ARCH_PALS = {("foundry", "minigun"): {"foundry_copper": 1.0, "foundry_steam": 0.6}, ("foundry", "smg"): {"foundry_blued": 1.0, "foundry_copper": 0.5},
+             ("hollow", "railgun"): {"hollow_teal": 1.0}, ("hollow", "sniper"): {"hollow_magenta": 1.0, "hollow_teal": 0.25},
+             ("hollow", "raygun"): {"hollow_crimson": 1.0, "hollow_bone": 0.3}, ("proto", "projector"): {"proto_teal": 1.0, "proto_hazard": 0.4},
+             ("oldworld", "blunderbuss"): {"old_walnut_iron": 1.0, "old_black_brass": 0.4}, ("oldworld", "shotgun"): {"old_black_brass": 1.0,
+             "old_walnut_iron": 0.6}, ("scrap", "spear"): {"scrap_bare": 1.0, "scrap_rust": 0.4}, ("meridian", "rifle"): {"meridian_service": 1.0,
+             "meridian_copper": 0.6, "meridian_polymer": 0.5, "meridian_desert": 0.3}}
 PATTERNS = ["plain", "rust", "molten", "hazard", "tape", "riveted", "engraved", "soot", "camo", "two_tone", "worn", "circuit",
             "lacquer", "glyph", "veins", "chitin", "grain", "lab"]
 
@@ -694,7 +703,7 @@ def generate(seed=None, faction=None, archetype=None, rarity=None, tech=None, cu
     r = int(rarity) if rarity is not None else rarity_roll(R, luck)
     r = max(0, min(4, r))
     q = quality if quality is not None else (r / 4.0) * 0.7 + R.random() * 0.3
-    pal_key = _wpick(R, F["pals"])
+    pal_key = _wpick(R, ARCH_PALS.get((fk, ak), F["pals"]))
     pal = PAL[pal_key]
     kind = A["kind"]
     # ---- parts
