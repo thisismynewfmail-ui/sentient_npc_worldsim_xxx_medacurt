@@ -39,11 +39,11 @@ export function emblem(K, x, y, z, r, mat, st = 'crystal', t = 0.8, o = {}) { bo
 
 // a square tube turned on its edge and opened on all four sides: a rail along each edge, a ring at each end
 export function cage(K, x0, x1, y, r, mat = 'd', o = {}) {
-  const w = o.rail || 1.6, ring = o.ring || 1.9, q = r * S45 - w / 2;
+  const w = o.rail || 1.6, ring = o.ring || 1.9, q = r * S45 - w / 2, tone = o.tone || 0;
   for (const a of [1, -1]) for (const b of [1, -1]) {
-    K.box(x0 + 0.2, y + a * q - w / 2, b * q - w / 2, x1 - 0.2, y + a * q + w / 2, b * q + w / 2, mat, { rot: TURN, piv: [(x0 + x1) / 2, y, 0], long: 'x' });
+    K.box(x0 + 0.2, y + a * q - w / 2, b * q - w / 2, x1 - 0.2, y + a * q + w / 2, b * q + w / 2, mat, { rot: TURN, piv: [(x0 + x1) / 2, y, 0], long: 'x', tone });
   }
-  K.dia(x0, x0 + ring, y, r, mat); K.dia(x1 - ring, x1, y, r, mat, o.end || {});
+  K.dia(x0, x0 + ring, y, r, mat, { tone }); K.dia(x1 - (o.front || ring), x1, y, r, mat, { tone, ...(o.end || {}) });
   if (o.mid) K.dia((x0 + x1) / 2 - 0.9, (x0 + x1) / 2 + 0.9, y, r, mat);
 }
 
@@ -95,7 +95,7 @@ export function barrel(K, x0, x1, y, r, o = {}) {
       K.dia(x0 + (x1 - x0) * 0.6, x0 + (x1 - x0) * 0.6 + 2.6, y, r + 1.9, L.band);
       return { x: x1, y, r: r + 1.1 };
     default:
-      K.dia(x0, x1, y, r, m, BORE);
+      K.dia(x0, x1, y, r, m, { ...BORE, tone: o.tone || 0 });
       if (x1 - x0 > 20 && !o.plain) K.dia(x0 + (x1 - x0) * 0.62, x0 + (x1 - x0) * 0.62 + 2.2, y, r + 0.8, L.band);
       return { x: x1, y, r };
   }
@@ -265,7 +265,7 @@ export function grip(K, x, y, kind, len = 13, o = {}) {
   const st = o.st ? o.st : mat === 'w' ? 'grain' : g === 'wrapped' ? 'wrap' : g === 'chitin' ? 'chitin' : steel ? 'metal' : 'grip';
   const edge = o.edge || ((K.f === 'scrap' && L.cap === 'p') || steel ? 'p' : 'd');
   const t = { rot: [0, 0, rake], piv: [x, y, 0], long: 'y' }, w = o.w === undefined ? 3 : o.w, hz = o.hz || 2.6;
-  K.box(x - 3, y - len, -hz, x + w, y + 1, hz, mat, { st, ...t });
+  K.box(x - 3, y - len, -hz, x + w, y + 1, hz, mat, { st, calm: o.calm, ...t });
   K.box(x - 4.4, y - len + 0.4, -hz + 0.3, x - 2.8, y + 0.4, hz - 0.3, edge, t);              // the strap down its back
   K.box(x - 4.5, y - len - 1.9, -hz - 0.15, x + w + 0.12, y - len + 0.4, hz + 0.15, edge, { ...t, long: 'x' });   // its foot
   K.at('grip', 0, 0, 0);
@@ -285,6 +285,15 @@ export function triggerGuard(K, x, y, mat) {
 }
 
 // ------------------------------------------------------------------------------------------------- sights
+// a slab of a thing off some machine, on a foot, two bolts standing behind it (concept_shotgun_scrap_00): xp where the first of those
+// stands, xe the slab's front end, y the top of what it is all on.  (Out of the way of an eye put to it: all of it the 'optic')
+export function slabSight(K, xp, xe, y, hz = 2.35) {
+  const g = Math.min(8.3, (xe - xp) * 0.22), a = xp + g + 1, o = { name: 'optic', tone: 0.8 }, f = (x) => Math.min(y, K.top(x, y)) - 0.2;
+  K.c(xp - 1.8, a + 4.2, f(xp), y + 1.35, 1.7, 'd', { long: 'x', tone: 0.6 }); K.c(a + 4.8, xe - 3.5, f(xe - 6), y + 2.4, 1.9, 'd', { long: 'x', tone: 0.4 });
+  for (const q of [xp, xp + g]) { K.c(q, q + 2.5, y + 1.2, y + 5.9, 0.9, 'd', o); K.c(q - 0.9, q + 3.4, y + 5.75, y + 7.2, 1.5, 'd', o); K.c(q - 0.4, q + 2.9, y + 7.1, y + 9, 1.1, 'd', o); }
+  K.c(a, xe, y + 2.25, y + 6.45, hz, 'd', { ...o, long: 'x', faces: { nx: 'lens' } });
+  K.at('sight', a, y + 4.4);
+}
 export function sight(K, xr, xf, y) {
   let s = K.pt.sgt || 'iron';
   const L = roles(K), pan = !!K.anchors.pan;
@@ -315,25 +324,20 @@ export function sight(K, xr, xf, y) {
       break;
     }
     case 'scope': {
-      const l = 17 + Math.floor(K.r() * 5);
+      const l = 17 + Math.floor(K.r() * 3);
       const t = Math.min(y, K.top(xr + 5, y)), t2 = Math.min(y, K.top(xr + l - 6, y));
       if (K.f === 'scrap' && K.spec.pk !== 'scrap_bare') {
-        // a slab of a thing off some machine, on a block, two bolts standing behind it (concept_shotgun_scrap_00)
-        const x = xr + 4;
-        K.c(x + 3, x + l + 3, t, y + 1.8, 1.8, 'd'); K.c(x, x + l + 6, y + 1.8, y + 6, 3.1, 'd', { name: 'optic', st: 'metal', long: 'x', faces: { px: 'lens' } });
-        for (const q of [xr - 3.4, xr + 1.8]) { K.c(q, q + 1.6, Math.min(t, y), y + 4.6, 0.8, 'd'); K.c(q - 0.7, q + 2.3, y + 4.4, y + 5.8, 1.4, 'd'); }
-        K.at('sight', xr + 4, y + 3.8);
+        slabSight(K, xr - 1.6, xr + l + 9, y);
         break;
       }
-      // a tube on its edge between two bells, ringed, a turret on it (concept_rifle_01)
-      const cy = y + 5, m = K.f === 'foundry' || K.f === 'meridian' ? 'm' : 'd';
-      K.dia(xr + 2, xr + l - 3, cy, 3.1, m, { name: 'optic', st: 'metal' });
-      K.dia(xr - 1, xr + 2.4, cy, 3.9, m, { name: 'optic' });
-      hollow(K, xr + l - 5.6, xr + l + 0.6, cy, 4.4, 0.9, m, { name: 'optic', floor: 'lens' });
-      K.dia(xr + l * 0.42, xr + l * 0.42 + 2.2, cy, 3.8, m === 'm' ? 'd' : 'm', { name: 'optic' });
-      K.c(xr + l * 0.42 - 0.3, xr + l * 0.42 + 2.5, cy + 2.4, cy + 5, 1.2, 'd', { name: 'optic' });
-      K.c(xr + 1, xr + l - 2, Math.min(t, t2, y), y + 0.9, 1.8, 'd');
-      K.c(xr + 3.4, xr + 5.8, y, cy - 1, 1.3, 'd'); if (!pan) K.c(xr + l - 8, xr + l - 5.6, y, cy - 1, 1.3, 'd');
+      // all of it on its edge: an eyepiece ringed at its back, a waist with a turret on it, a bell open in front with a dark bar along
+      // its top; one post under the waist, on a rail (concept_rifle_01)
+      const cy = y + 5.3, m = K.f === 'foundry' || K.f === 'meridian' ? 'm' : 'd', w = m === 'm' ? 'd' : 'm', O = { name: 'optic', long: 'x' };
+      K.dia(xr - 1, xr + 1.2, cy, 3.7, w, { ...O, faces: { nx: 'lens' } }); K.dia(xr + 1, xr + 5.2, cy, 3.5, m, O); K.dia(xr + 5, xr + l - 6.4, cy, 3.1, w, { ...O, tone: 1 });
+      hollow(K, xr + l - 6.6, xr + l + 1, cy, 4.35, 0.9, m, { name: 'optic', floor: 'lens' });
+      K.c(xr + 6.5, xr + 10.2, cy + 2, cy + 5, 1.1, w, O); K.c(xr + l - 5.8, xr + l + 0.7, cy + 3.2, cy + 4.6, 1, w, O);
+      K.c(xr + 4.2, xr + l - 0.4, Math.min(t, t2, y), y + 1, 1.8, 'd', { long: 'x' });
+      K.c(xr + 5.1, xr + 9, y, cy - 1.4, 1.4, 'd', { tone: 0.6 }); if (!pan && l > 18) K.c(xr + l - 5, xr + l - 2.4, y, cy - 1.8, 1.3, 'd');
       K.at('sight', xr + 2, cy);
       break;
     }
@@ -390,7 +394,7 @@ export function under(K, x0, x1, y, len = 1, o = {}) {
       K.c(px - 1.9, px + 1.9, lo - 2.3, at + 0.4, 1.5, 'm', { tone: 0.4 });
       if (K.bottom(px - 9, y) > lo + 1.6) { K.dia(px - 12, px + 4, lo + 0.4, 1.5, 'd'); K.dia(px - 7.6, px - 5.4, lo + 0.4, 2.6, 'd'); }
       const l = o.l || 38 * len;
-      K.c(px + 1.4, px + 1.6 + l, lo, lo + 2.2, 0.6, m, st); K.c(px + 1.4, px - 2.6 + l, lo - 2.2, lo + 0.1, 0.55, m, { ...st, tone: -0.9 });
+      K.c(px + 1.4, px + 1.6 + l, lo, lo + 2.2, 0.6, m, { ...st, tone: m === 'b' ? -0.5 : 0 }); K.c(px + 1.4, px - 2.2 + l, lo - 2.2, lo + 0.1, 0.55, m, { ...st, tone: m === 'b' ? -1.6 : -0.9 });
       K.at('tip', px + 1.6 + l, lo + 1);
       break;
     }

@@ -36,7 +36,7 @@ export function feedOf(spec, parts = {}) {
 // rounds that go in by hand: between which moments of it
 const BY = { tube: [0.12, 0.82], cylinder: [0.2, 0.83], break: [0.24, 0.78] };
 // how many trips the hand makes for n rounds
-export function trips(feed, n) { return !BY[feed] ? 0 : Math.max(1, Math.min(feed === 'break' ? 2 : 6, Math.round(n || 1))); }
+export function trips(feed, n) { return !BY[feed] ? 0 : Math.max(1, Math.min(feed === 'break' ? 4 : 6, Math.round(n || 1))); }
 // how many are in by then
 export function loaded(feed, f, n) {
   const by = BY[feed];

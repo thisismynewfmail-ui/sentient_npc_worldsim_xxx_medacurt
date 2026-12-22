@@ -61,7 +61,7 @@ PAL = {
                    "s": _r("#561a10", "#6a2117", "#7f2c08", "#8f3a14", "#a24a1a", "#bf602c", "#dc8040"),
                    "d": _r("#141110", "#1b1816", "#24201d", "#2e2926", "#3b3430"),
                    "m": _r("#262321", "#322b28", "#423936", "#524842", "#655a52", "#7c7067"),
-                   "w": _r("#18110d", "#1f1510", "#271912", "#301d15", "#3a251a", "#46301f"),
+                   "w": _r("#18100d", "#1c1510", "#231914", "#281c15", "#2e2119", "#37281f", "#42311f"),
                    "a": _r("#a44c1f", "#d05818", "#e8783a"), "l": _r("#33261e", "#49372d", "#5c4a3f", "#74584a", "#867365", "#a5836f", "#bd9a86"),
                    "g": None, "fr": ["s", "p"]},
     # (concept_rifle_scrap_00): black iron split by glowing slag
@@ -69,23 +69,24 @@ PAL = {
                      "s": _r("#1a1715", "#24201d", "#302b28", "#3f3a37"),
                      "d": _r("#110f0e", "#181513", "#211d1b", "#2a2522", "#35302c"),
                      "m": _r("#24201d", "#302b28", "#3f3a37", "#4c4741", "#5b5350", "#766c67"),
-                     "w": _r("#1c100b", "#26130e", "#2d1711", "#371a14", "#3e1d16", "#4a2118"),
+                     "w": _r("#1c100a", "#22130d", "#2e1610", "#351812", "#3d1c16", "#432019", "#4c2420"),
                      "a": _r("#5e0a02", "#7f0a00", "#a02a08", "#c85a18"), "l": _r("#2c2724", "#37312d", "#3f3a37", "#4c4741", "#5b5350", "#665d58", "#766c67"),
                      "g": "#ff5a1a"},
     # (concept_spear_scrap_00): bare scavenged steel and bone
     "scrap_bare": {"p": _r("#1a1715", "#201c19", "#26221f", "#2e2622", "#3a312c", "#453932", "#56473f"),
                    "s": _r("#26221f", "#322b27", "#453932", "#56473f", "#6a5a50"),
                    "d": _r("#110f0e", "#181513", "#201c19", "#2a2521", "#352e2a"),
-                   "m": _r("#302a26", "#3c3632", "#4d4946", "#5e5956", "#746f6b", "#8d8783"),
-                   "w": _r("#1b110d", "#281711", "#371f17", "#442720", "#56332a"),
+                   "m": _r("#25221f", "#342e28", "#433b37", "#4c4340", "#61554f", "#76675e", "#8a7b72"),
+                   "w": _r("#1c100d", "#251511", "#2b1910", "#341f16", "#3a241a", "#40281c", "#4a3022"),
                    "a": _r("#605148", "#8a7a6a", "#b0a090"), "l": _r("#33261e", "#49372d", "#5c4a3f", "#6e5a4d", "#85705f", "#a08473", "#bd9a86"),
+                   "b": _r("#2a2726", "#383433", "#46403d", "#555050", "#67625e", "#7b7875", "#928c86"),
                    "g": None},
     # Consortium Foundry (concept_minigun_00, concept_steampunk_00): tan copper, black iron, oxblood wood
     "foundry_copper": {"p": _r("#5c2a20", "#6e372d", "#7b4231", "#85503a", "#8f6040", "#9b7146", "#b98550", "#f2ba72"),
                        "s": _r("#2e2722", "#44403d", "#504843", "#62554e", "#746d68", "#8d8680"),
                        "d": _r("#131110", "#1a1715", "#221e1b", "#2c2723", "#38322d"),
                        "m": _r("#201c18", "#2a2521", "#35302c", "#453c37", "#584c44", "#6c6058"),
-                       "w": _r("#1c0c08", "#2a120c", "#371810", "#461f16", "#58291c", "#6a3424"),
+                       "w": _r("#160a07", "#210e0a", "#2b130d", "#351b13", "#41231a", "#4e2c20", "#5e382a"),
                        "a": _r("#91683e", "#c28a53", "#fdcc7c"), "l": _r("#221f1d", "#332e2b", "#44403d", "#574f4a", "#6c645f", "#847d77", "#a09890"),
                        "b": _r("#1e1717", "#2a2122", "#352e30", "#453f43", "#565057", "#6a636a", "#7f787e"),
                        "g": None},
@@ -100,7 +101,7 @@ PAL = {
                       "s": _r("#201c19", "#2a2625", "#37312f", "#4b4440"),
                       "d": _r("#0f0e0d", "#161312", "#1e1b1a", "#272321", "#322c29", "#3f3835"),
                       "m": _r("#201c19", "#2e2a28", "#3e3835", "#504741", "#665a52"),
-                      "w": _r("#170f0c", "#22120e", "#2d1711", "#391e16", "#4a281c"),
+                      "w": _r("#19100d", "#251310", "#2b1910", "#311c13", "#372219", "#40281c", "#4a3023"),
                       "a": _r("#5e5048", "#8a7a6e", "#a89888"), "l": _r("#1e1a18", "#2a2523", "#38312d", "#4a4039", "#5c5048", "#71635a", "#88796f"),
                       "g": None},
     # Meridian Arms (concept_rifle_00, concept_rifle_01): service gunmetal, dark red wood, copper accents
@@ -230,10 +231,10 @@ PAL = {
     # Prototype (concept_experiment_00): teal instrument steel, a leather pack, a grid of red buttons
     "proto_teal": {"p": _r("#232828", "#2c3333", "#384444", "#445656", "#566969", "#6d8585", "#8fafaf"),
                    "s": _r("#1e0e0a", "#2b160e", "#351b13", "#3f2319", "#502d21", "#683d2b"),
-                   "d": _r("#161110", "#1a1b1b", "#232323", "#2c2f2e"),
-                   "m": _r("#2c2f2e", "#364141", "#4d5e5d", "#768886"),
-                   "w": _r("#31160f", "#42201a", "#53291c"),
-                   "a": _r("#4a0808", "#6e0c0c", "#8e1212", "#ae1e1e", "#c83636"), "g": "#ff3a30",
+                   "d": _r("#0f1010", "#151818", "#1c1d1d", "#232424", "#2c2e2e", "#373838"),
+                   "m": _r("#1c1c1c", "#282828", "#343434", "#444444", "#585858", "#6e6e6e", "#8a8a8a"),
+                   "w": _r("#31160f", "#42201a", "#53291c"), "l": _r("#3a322e", "#4c433a", "#64554c", "#705e55", "#8e796d", "#978273", "#a8968a"),
+                   "a": _r("#2b0707", "#3a0a0a", "#4a0c0c", "#6a1919", "#861f1f", "#a83232"), "g": "#ff3a30",
                    "c": _r("#5c3a1a", "#7a5228", "#96683a", "#b08040", "#cfa058")},
     "proto_hazard": {"p": _r("#5a4a14", "#7a6418", "#9a7e1c", "#b89822", "#d4b030"),
                      "s": _r("#161616", "#1e1e1e", "#2a2a2a", "#363636"),
@@ -689,12 +690,13 @@ MAKER_ARCH_STAT = {
 
 
 def breaks_open(w):
-    """A double gun, or one great barrel: no magazine - broken open at the breech, a shell for each barrel (the browser draws
-    and loads it so: web/js/weapons/wmodel.js shotgun, reload.js).  How many shells it holds, or 0."""
+    """A double gun, or the old world's great one with four barrels in two pairs (concept_special_shotgun_00): no magazine -
+    broken open at the breech, a shell for each barrel (the browser draws and loads it so: web/js/weapons/guns.js
+    doubleShotgun, reload.js).  How many shells it holds, or 0."""
     pt = w.get("pt") or {}
     if w.get("a") != "shotgun" or pt.get("mag") not in ("tube", "none") or not (pt.get("bar") == "twin" or w.get("f") == "oldworld"):
         return 0
-    return 1 if w.get("f") == "oldworld" and w.get("pk") == "old_black_brass" else 2
+    return 4 if w.get("f") == "oldworld" and w.get("pk") == "old_black_brass" else 2
 
 
 def _part(rng, fk, ak, slot):
@@ -908,8 +910,8 @@ def generate(seed=None, faction=None, archetype=None, rarity=None, tech=None, cu
         st["mag"] = holds
         if ak == "shotgun":
             # broken open and shut again: quicker than a tube filled shell by shell - and full loads for the few it holds
-            st["rl"] *= 0.45 if holds == 1 else 0.62
-            st["dmg"] *= 1.7 if holds == 1 else 1.15
+            st["rl"] *= 0.62 if holds == 2 else 0.95
+            st["dmg"] *= 1.15 if holds == 2 else 0.95
     if el:
         E = ELEMENTS[el]
         st["el"] = el

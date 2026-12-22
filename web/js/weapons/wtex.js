@@ -106,9 +106,9 @@ function slag(f, w, h, den, ny) {
     const X = at(x, y, 0), Y = at(x, y, 1) + (Math.abs(ny) > 0.9 ? ny * Math.min(y + 0.5, h - y - 0.5) / den : 0), row = Math.floor(Y * den);
     let d = 9, i = 0, wide = 1;
     if (f.run) {
-      // along it: from its upper edge behind down toward its foot in front
+      // along it: from its upper edge at one place down to its foot at another (how far along each is: 0 its back end)
       const u = (X - lo) / (hi - lo || 1), top = Math.max(A[1], D[1]), foot = Math.min(A[1], D[1]);
-      if (u > f.run[0] && u < f.run[1]) { i = 99; d = (top - 1 / den - (top - foot - 1.6 / den) * (u - f.run[0]) / (f.run[1] - f.run[0]) + (hrand(Math.floor(X * den / 2), 4, ws, 45) - 0.5) / den - Y) * den; wide = 1.7; d = Math.abs(d); }
+      if (u > Math.min(f.run[0], f.run[1]) && u < Math.max(f.run[0], f.run[1])) { i = 99; d = (top - 1 / den - (top - foot - 1.6 / den) * (u - f.run[0]) / (f.run[1] - f.run[0]) + (hrand(Math.floor(X * den / 2), 4, ws, 45) - 0.5) / den - Y) * den; wide = 1.05; d = Math.abs(d); }
     } else for (let k = Math.floor((X - 20) / every); k <= Math.ceil((X + 20) / every); k++) {
       if (hrand(k, 5, ws, 43) < 0.14) continue;
       const dir = hrand(k, 3, ws, 46) < 0.72 ? -1 : 0.7, c = (k + 0.15 + hrand(k, 1, ws, 44) * 0.7) * every + dir * (0.35 + 0.35 * hrand(k, 2, ws, 47)) * (Y - 12) + (hrand(row >> 1, k, ws, 48) - 0.5) * 2.4 / den;
@@ -127,7 +127,7 @@ function slag(f, w, h, den, ny) {
 //     t0, t1 (how high its top and bottom rows are in the piece: 1..0), long (which axis of the face the piece runs along), den
 //     (texels a unit), P (its corners on the weapon), seed, bs (its solid's own seed: what runs round a corner), ws (the
 //     weapon's: what runs from one piece to the next), wear, pat, calm (how much its texels stray: 1), marks, tone (all of it a
-//     shade up or down: +1, -0.5), run (slag that runs along it, not down),
+//     shade up or down: +1, -0.5), even (how little darker it is at its foot than its top: 0..1), run (slag that runs along it, not down),
 //     glow, rivets, rust, tape (a turn of it round this
 //     piece), tag (a label on it)}
 export function paintFace(D, W, ox, oy, f, R, G) {
@@ -173,7 +173,7 @@ export function paintFace(D, W, ox, oy, f, R, G) {
     else if (ny < -0.9) s = 0.06 + along * 0.5;
     else {
       const t = h > 1 ? t0 + (t1 - t0) * (y + 0.5) / h : (t0 + t1) / 2;
-      s = 0.45 + (t - 0.5) * (warm ? Math.max(WARM, DEPTH[k] || 0) : DEPTH[k] || 0.4) + ny * SLOPE + along - (nx > 0.6 ? 0.07 : 0);
+      s = 0.45 + (t - 0.5) * (warm ? Math.max(WARM, DEPTH[k] || 0) : DEPTH[k] || 0.4) * (1 - (f.even || 0)) + ny * SLOPE + along - (nx > 0.6 ? 0.07 : 0);
       if (h > 2) { if (y === 0) s += 0.03; if (y === h - 1) s -= 0.06; }
       if (warm) s = Math.min(s, ny > 0.3 ? 0.86 : 0.76);          // (the palest of it is for what faces the sky)
     }
@@ -189,8 +189,9 @@ export function paintFace(D, W, ox, oy, f, R, G) {
     let c = R.at(k, Math.round(clamp(s, 0, R.n(k) - 1) * 2) / 2);
     // a run a touch redder, or a touch greyer, than the one beside it - copper: redder, or nearer to ochre
     if (R.tint[k]) {
-      const f = k === 'm' || k === 'l' && !R.own.l ? 0.5 : k === 'l' ? 1.3 : 1;                 // (bare iron hardly; a scrapper's scoured can, a good deal)
-      if (q < 0.3) c = [c[0] * (1 + 0.03 * f), c[1] * (1 - 0.04 * f), c[2] * (1 - 0.07 * f)];
+      const f = k === 'm' || k === 'l' ? 0.5 : 1;                 // (bare iron hardly; a scrapper's scoured can runs from pink to khaki)
+      if (k === 'l' && R.own.l && R.r.l[5][0] > R.r.l[5][2] * 1.3) c = q < 0.34 ? [c[0] * 1.03, c[1] * 0.95, c[2] * 1.02] : q > 0.66 ? [c[0] * 0.97, c[1] * 1.03, c[2]] : c;
+      else if (q < 0.3) c = [c[0] * (1 + 0.03 * f), c[1] * (1 - 0.04 * f), c[2] * (1 - 0.07 * f)];
       else if (q > 0.72) c = R.warm[k] ? [c[0] * 0.98, c[1] * 1.06, c[2] * 0.98] : [c[0] * (1 - 0.02 * f), c[1], c[2] * (1 + 0.05 * f)];
     }
     return c;
@@ -262,14 +263,15 @@ export function paintFace(D, W, ox, oy, f, R, G) {
           continue;
         }
       }
-      if ((st === 'vent' || st === 'slots') && Math.abs(ny) < 0.9 && nx < 0.6) {
+      if ((st === 'vent' || st === 'slots' || st === 'slotted') && Math.abs(ny) < 0.9 && nx < 0.6) {
         // openings cut through its sides, upright and as wide as the metal left between them.  vent: all of its height;
         // slots: a texel wide, in the middle rows of what is turned to the light - its top edge and the ridge below run on unbroken,
-        // some of them not cut right through (concept_shotgun_scrap_00, concept_sniper_alien_00)
+        // some of them not cut right through (concept_sniper_alien_00); slotted: those too that are turned to the ground
+        // (concept_shotgun_scrap_00)
         const a = alongX ? x : y, c = alongX ? y : x, L = alongX ? w : h, A = alongX ? h : w;
-        if (st === 'slots') {
+        if (st !== 'vent') {
           const lo = A > 2 ? 1 : 0, hi = A > 4 ? Math.floor(A / 2) : A > 2 ? A - 2 : A - 1;
-          if (c >= lo && c <= hi && a > 0 && a < L - 1 && a % 2 === 1 && !(ny < -0.3 && A > 2)) { set(x, y, paint('d', hrand(a, c, seed, 26) < 0.72 ? 0.3 : R.n('d') * 0.5, x, y, 0.4)); continue; }
+          if (c >= lo && c <= hi && a > 0 && a < L - 1 && a % 2 === 1 && (st === 'slotted' || !(ny < -0.3 && A > 2))) { set(x, y, ny < -0.3 ? mulc(R.at('d', 0), 0.72) : paint('d', hrand(a, c, seed, 26) < 0.72 ? 0.3 : R.n('d') * 0.5, x, y, 0.4)); continue; }
         } else {
           const q = Math.max(1, Math.round(den * 2.4)), lo = A > 3 ? 1 : 0, i = a - q;
           if (c >= lo && c <= A - 1 - lo && i >= 0 && a < L - q) {
@@ -277,6 +279,11 @@ export function paintFace(D, W, ox, oy, f, R, G) {
             if (i % q === q - 1) { set(x, y, paint(k, lit(k, y) + 0.5, x, y, 0.8)); continue; }
           }
         }
+      }
+      if (st === 'pad') {
+        // a black pad let into a plate, its edge worn ragged: the plate, greys, near black, black (concept_experiment_00)
+        const q = Math.min(x, y, w - 1 - x, h - 1 - y), r = hrand(x, y, seed, 33), n = R.n('d') - 1;
+        if (q > 1 || (q === 1 && r > 0.3) || (q === 0 && r > 0.93)) { set(x, y, paint('d', q < 2 ? n * 0.78 : q === 2 && r > 0.66 ? n * 0.3 : 0, x, y, q < 2 ? 1 : 0.2)); continue; }
       }
       if (st === 'pair') {
         // a plate with two mouths in it, side by side along its longer way (concept_special_shotgun_00's worked brass)
@@ -391,8 +398,9 @@ export function paintFace(D, W, ox, oy, f, R, G) {
       }
       if (st === 'screen') {
         if (x > 0 && y > 0 && x < w - 1 && y < h - 1) {
-          const l = 0.45 + 0.4 * (1 - (x + y) / (w + h)) * (hrand(x, y, seed, 31) > 0.75 ? 1.25 : 0.8);
-          const col = mixc([36, 44, 44], [168, 182, 178], l);
+          // pale at its heart, dim toward its edges, a brown stain of age here and there round them (concept_experiment_00)
+          const q = Math.max(Math.abs((x + 0.5) / w - 0.5), Math.abs((y + 0.5) / h - 0.5)) * 2, r = hrand(x, y, seed, 31);
+          const v = 134 - 78 * q * q + (r - 0.5) * 22, col = q > 0.5 && r > 0.66 ? [v * 1.12, v * 0.94, v * 0.8] : [v, v, v];
           set(x, y, col, mulc(col, 0.35));
           continue;
         }
