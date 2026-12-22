@@ -27,6 +27,7 @@ from . import journey as JOURNEY          # explorers v2: expedition actions and
 from . import display_mind as DM          # the NPC Display Stand: witnesses of a held person, rescuers (sim/display.py)
 from . import trauma as TR                # lasting harm from being held in a field: keeping away from whoever did it
 from . import weaponmind as WM            # the arsenal in people's lives: a weapon they want, one to buy when they feel unsafe
+from . import gunpoint as GP              # ... a weapon held on them (it answers that itself: no plain running from it here)
 from ..hollow import hooks as HOLLOW      # the Hollow (sentient/hollow/): its people, and those it holds
 
 GROUPS = ["sleep", "eat", "drink", "hygiene", "work", "shop", "social", "leisure", "dress", "safety", "curiosity", "chores",
@@ -153,7 +154,7 @@ class Brain:
                 and fear < 0.75 + n.stats.get("courage", 0.5) * 0.4:
             # a rat or a scorpion is chased off with a boot, not fled from
             add(1.7, A.Fight, "Shoo! Get away!", target=threat)
-        elif threat and fear > 0.35 and not (can_shelter and ctx.is_creature(threat)):
+        elif threat and fear > 0.35 and not (can_shelter and ctx.is_creature(threat)) and not GP.handled(n, threat):
             if scared:
                 add(1.6 + fear, A.Flee, "I'm scared of %s" % ctx.name_of(threat), threat=threat)
         if protector:

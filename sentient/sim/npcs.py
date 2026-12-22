@@ -39,6 +39,7 @@ from ..ai import display_mind as DM          # the NPC Display Stand: the held p
 from ..ai import display_lines as DL
 from ..ai import trauma as TR                # lasting harm from a Display Stand's field: kindness eases it
 from ..ai import weaponmind as WM            # the arsenal in people's lives: competence, taste, the aftermath of a blow
+from ..ai import gunpoint as GP              # ... and seen from the other end: held on them, on someone else, heard, carried
 from ..items import weapongen as WG          # the procedural arsenal (every gun, blade, prod and whip)
 from ..life import wounds as WD              # wounds and the marks they leave
 from . import struck as STRUCK               # what a blow does to what someone was doing: reeling, down, on fire, what is left
@@ -1072,6 +1073,10 @@ class NPCManager:
         # order rotates so nobody waits behind the same people every tick
         self.path_left = PATH_BUDGET
         self.situ_left = SITU_BUDGET
+        try:
+            GP.tick(self, dt, now)              # who has a weapon out, and on whom (ai/gunpoint.py)
+        except Exception:
+            errors.report("the arsenal: weapons held on people")
         items = list(self.active.items())
         if items:
             k = self.s.tick_n % len(items)
@@ -1232,6 +1237,8 @@ class NPCManager:
                 WD.tick(n.body, now)              # bruises colour and fade, burns scab, cuts scar (life/wounds.py)
             if n.d.get("wfear"):
                 WM.tick_fear(n, now)              # the flinch at a prod's sight fades with the days
+            if n.combat:
+                GP.lapse(self, n, now)            # a fight is over some time
             self.outgrow(n)                       # grown out of their clothes (a newborn's at two)?  A few lookups, mostly
             ctx_flags = self._need_ctx(n)
             n.mind.tick_needs(5 * self.s.clock.scale / 50.0, ctx_flags)
@@ -1312,6 +1319,8 @@ class NPCManager:
                 br.decide(self, force=bool(br.interrupt))
                 br.interrupt = None
             br.step(self, dt)
+            if getattr(n, "gp_want", None) is not None:
+                GP.wants(self, n, now)             # (a weapon drawn, laid down, run from: what they had settled on)
         if br.current is None or (br.current and br.current.mover is None and br.current.name not in ("sleep", "sit")):
             # gravity when standing still
             if not n.sitting and not n.sleeping and getattr(n, "clinging", False):
@@ -1335,6 +1344,7 @@ class NPCManager:
             n.expression = face
         elif getattr(n.body, "cold_stress", 0) > 0.7 and n.expression[1] < 0.4:
             n.expression = ("uneasy", 0.6)
+        n.expression = GP.face(n, now) or n.expression
         # ducking when the ceiling is low
         c = (int(math.floor(n.pos[0])), int(math.floor(n.pos[1] + 0.05)), int(math.floor(n.pos[2])))
         s_ = n.pos[1]
@@ -1525,7 +1535,9 @@ class NPCManager:
                 inst = self._weapon_of(pc["id"])
                 if inst is not None:
                     try:
-                        WM.sees_weapon(self, n, pc["id"], inst, pc.get("kind") == "weapon_aimed" or pc.get("aimed"), now)
+                        # (one that is on them: how frightened they are of it is ai/gunpoint.py's)
+                        WM.sees_weapon(self, n, pc["id"], inst, (pc.get("kind") == "weapon_aimed" or pc.get("aimed")) and not GP.handled(n, pc["id"]), now)
+                        GP.seen_with(self, n, pc, inst, now)
                     except Exception:
                         errors.report("the arsenal: seeing a weapon", who=n.id)
         for pc in seen:
@@ -1542,7 +1554,7 @@ class NPCManager:
                     errors.report("seeing someone in a Display Stand", who=n.id)
         # hearing: directional, louder for the anxious and at night
         sens = 1.0 + n.tags.get("anxious", 0) * 0.4 + n.mind.stress * 0.5 + (0.35 if self.s.clock.is_night() else 0.0) + keen
-        heard = []
+        heard, shots = [], []
         for nz in self.noises:
             if nz.src == n.id or now - nz.t > 3.0 or (hide_p and (nz.src == p.id or (nz.data or {}).get("by") == p.id)):
                 continue                            # (its own, stale - or, creative mode, the player's, a door they moved
@@ -1553,10 +1565,13 @@ class NPCManager:
                 if nz.src and lvl > 0.2 and not (lkp.get(nz.src) and lkp[nz.src][2] and now - lkp[nz.src][1] < 2.0):
                     lkp[nz.src] = ([round(nz.pos[0], 2), round(nz.pos[1], 2), round(nz.pos[2], 2)], now, False)
                 if nz.kind in ("gunshot", "explosion"):
-                    n.mind.feel("fear", 0.35 * lvl * (1.2 - n.stats.get("courage", 0.5)), nz.src, "I heard a %s" % nz.kind, None, now)
-                    br = self.brains.get(n.id)
-                    if br:
-                        br.interrupt = "noise"
+                    if n.d.get("species"):
+                        n.mind.feel("fear", 0.35 * lvl * (1.2 - n.stats.get("courage", 0.5)), nz.src, "I heard a %s" % nz.kind, None, now)
+                        br = self.brains.get(n.id)
+                        if br:
+                            br.interrupt = "noise"
+                    elif self._fresh_call(n, nz):
+                        shots.append((lvl, nz.t, nz))      # (each is heard once: ai/gunpoint.py bang)
                 elif nz.kind in ("scream", "help"):
                     # someone screaming (or calling for help) is in trouble, not the trouble: the fear has no face, only a
                     # place.  A call for help is one call: it frightens - and turns heads - once, not on every look round
@@ -1586,6 +1601,12 @@ class NPCManager:
                     n.look = ("pos", (nz.pos[0], nz.pos[1] + 1.5, nz.pos[2]))
                     n.look_t = now
         n.heard = heard[-6:]
+        if shots:
+            top = max(shots, key=lambda x: x[:2])
+            try:
+                GP.bang(self, n, top[2], top[0], now, len(shots))
+            except Exception:
+                errors.report("the arsenal: a shot heard", who=n.id)
         # self-awareness: what am I wearing, where am I, and whose eyes are on me?  Shame comes from being
         # seen - by anyone, other people as much as the player - not merely from being out of doors
         expo = n.modesty_exposure()
@@ -1751,8 +1772,11 @@ class NPCManager:
             return pc
         if tid == self.s.player.id:
             p = self.s.player
-            aimed = False
-            if p.armed() > 0 and p.weapon_drawn:
+            aimed, far = False, 0.0
+            if not n.d.get("species"):
+                far = GP.on_me(n, p.id)                    # (the line of it, how long it has been there, what they make of it)
+                aimed = far > 0.0
+            elif p.armed() > 0 and p.weapon_drawn:
                 fx, fz = -math.sin(p.yaw), -math.cos(p.yaw)
                 dx, dz = n.pos[0] - p.pos[0], n.pos[2] - p.pos[2]
                 d = math.hypot(dx, dz) or 1
@@ -1760,7 +1784,7 @@ class NPCManager:
             held = p.held()
             wid = (WG.spec(held) or {}).get("id") if p.weapon_drawn and held else None
             if aimed:
-                return {"kind": "weapon_aimed", "id": p.id, "name": p.name, "pos": tpos, "dist": dist, "wid": wid}
+                return {"kind": "weapon_aimed", "id": p.id, "name": p.name, "pos": tpos, "dist": dist, "wid": wid, "f": round(far, 2)}
             tid_town = self.s.townreg.town_at(n.pos[0], n.pos[2])
             st = p.standing(tid_town["id"]) if tid_town else "stranger"
             return {"kind": "person", "id": p.id, "name": p.name, "pos": tpos, "dist": dist, "immodest": p.modesty(),
@@ -1874,15 +1898,14 @@ class NPCManager:
                 # a guard who saw it with their own eyes acts at once
                 self.brains[n.id].switch(A.Fight(target=culprit), self)
                 if culprit == self.s.player.id:
-                    fine = {"theft": 25.0, "assault": 60.0, "murder": 400.0, "kidnapping": 150.0}.get(crime, 30.0)
-                    self.s.player.bounty = round(getattr(self.s.player, "bounty", 0.0) + fine, 1)
+                    SOCIETY.fine(self, crime, now, victim)
         if culprit == self.s.player.id and seen_by:
             # a reputation only suffers as far as people actually saw it (and later, as far as the story travels)
             town = self.s.townreg.town_at(pos[0], pos[2])
-            tag = {"theft": "thief", "assault": "thug", "murder": "murderer", "kidnapping": "kidnapper"}.get(crime, "enemy")
+            tag = {"theft": "thief", "assault": "thug", "murder": "murderer", "kidnapping": "kidnapper", "robbery": "robber"}.get(crime, "enemy")
             k = min(1.0, 0.35 + 0.15 * len(seen_by))
             self.s.player.add_rep([town["id"] if town else None, (town or {}).get("civ")],
-                                  {"theft": -4, "assault": -8, "murder": -30, "kidnapping": -14}.get(crime, -5) * k, tag, 0.2 * k)
+                                  {"theft": -4, "assault": -8, "murder": -30, "kidnapping": -14, "robbery": -9}.get(crime, -5) * k, tag, 0.2 * k)
 
     def witness_theft(self, thief, owner, item, pos):
         self.witness(pos, "theft", thief, owner)
@@ -2342,6 +2365,18 @@ class NPCManager:
     # -- society helpers used by actions (see ai/society.py) ---------------------------------
     def npc(self, nid):
         return self.active.get(nid)
+
+    # -- a weapon on someone (ai/gunpoint.py), as the actions ask about it ----------------------------------
+    def gp_over(self, n, foe):
+        """In a fight: do they give up - or let the other, who has?  (Then gp_want says what they do instead.)"""
+        now = self.now()
+        return GP.gives_up(n, self, foe, now) or GP.spares(n, self, foe, now)
+
+    def gp_covering(self, n, act, tp, dt):
+        return GP.covering(n, self, act, tp, dt, self.now())
+
+    def crime_deed(self, crime, victim=None, teller=None):
+        return SOCIETY.deed(self, crime, victim, teller)
 
     def has_phone(self, n):
         return SOCIETY.has_phone(n)
@@ -4970,8 +5005,8 @@ class NPCManager:
         elif topic == "report":
             it = speaker.mind.intents.top("report")
             crime = (it.get("data") or {}).get("crime", "do something terrible")
-            self.say(speaker, "Guard, I saw %s %s." % (self.name_of(it.get("target")),
-                                                       "- he's one of the Hollow" if crime == "hollow" else crime))
+            self.say(speaker, "Guard, I saw %s %s." % (self.name_of(it.get("target")), "- he's one of the Hollow" if crime == "hollow" else
+                                                       SOCIETY.deed(self, crime, (it.get("data") or {}).get("victim"), speaker.id)))
             SOCIETY.deliver_report(self, speaker, listener, it, now)
             react = None
         elif topic == "trade":
@@ -5048,6 +5083,8 @@ class NPCManager:
             if conn is not None:
                 self.s.send(conn, {"t": "notify", "kind": "info", "text": "%s doesn't notice you." % self.name_of(n.id)})
             return
+        if GP.hears(self, n, text, conn, self.now()):
+            return                                  # (a weapon on them: an order, or an answer from where they stand)
         why = self.wont_stop_for_player(n)
         if why in ("hide", "flee", "busy"):
             # running or hiding: a word over the shoulder, no conversation, no stopping
@@ -5290,6 +5327,8 @@ class NPCManager:
             if n.d.get("party") and (oid == p.id or (o is not None and o.d.get("party"))):
                 continue                            # (their own party: the one they follow, the others along with them)
             aiming = pc.get("kind") == "weapon_aimed" or bool(pc.get("aimed")) or (oid == p.id and bool(getattr(p, "aiming", False)))
+            if not aiming and not GP.alarming(self, oid, n):
+                continue                            # (a blade or a prod in the hand, on nobody: an eye kept on them, no more)
             if best is None or (aiming, -pc["dist"]) > (best[1], -best[2]):
                 best = (oid, aiming, pc["dist"])
         return best
@@ -5337,6 +5376,7 @@ class NPCManager:
         n.anim = "reload"
         self.s.app.broadcast({"t": "fx", "kind": "reload", "id": n.id, "w": spec["id"], "time": round(rl, 2),
                               "n": min(int(st.get("mag") or 1) - WM.rounds(inst), WM.ammo_for(n, inst))})
+        GP.opening(self, n.id, "reload", rl, now)
         return rl
 
     def _drop_held(self, n, why="drop"):
@@ -5424,6 +5464,7 @@ class NPCManager:
                             self.say(an, self.rng.choice(["Reloading!", "Cover me!", "Come on, come on...", "Hold on -"]))
                         return rl + 0.15
                     # dry, and nothing to load: something else, or bare hands
+                    GP.opening(self, an.id, "dry", 2.0, now)
                     self.draw_weapon(an, dist, kinds={"melee"})
                     if not an.speech:
                         self.say(an, self.rng.choice(["I'm out!", "Out of ammo!", "Empty!"]))
@@ -5432,6 +5473,7 @@ class NPCManager:
                     an.reload_until = now + 1.6
                     an.reload_dur = 1.6
                     self.s.app.broadcast({"t": "fx", "kind": "jam", "id": an.id, "w": spec["id"]})
+                    GP.opening(self, an.id, "jam", 1.6, now)
                     if not an.speech:
                         self.say(an, self.rng.choice(["Jammed!", "Piece of junk!", "Damn it - it's stuck!"]))
                     return 1.8
@@ -5477,7 +5519,10 @@ class NPCManager:
                                   "to": to, "hit": bool(res.get("hit")), "by": a["id"], "tid": target_id, "w": spec["id"] if spec else None,
                                   "pc": (spec or {}).get("pc"), "dt": res.get("dt"), "pel": int(st.get("pel", 1) or 1), "a": (spec or {}).get("a"),
                                   "el": res.get("el"), "beam": bool(st.get("beam")), "smoke": bool(st.get("smoke")), "part": res.get("part")})
+            if noise > 0.2:
+                GP.shot(self, a["id"], eye, to, target_id if res.get("hit") else None, now)      # (close by others on its way)
         else:
+            GP.swung(self, a["id"], now)
             self.hear_noise(a["pos"], 0.7 if res.get("dt") != "shock" else 0.55, "fight", a["id"])
             self.s.app.broadcast({"t": "fx", "kind": "melee", "by": a["id"], "tid": target_id, "hit": bool(res.get("hit")),
                                   "w": spec["id"] if spec else None, "a": (spec or {}).get("a"), "dt": res.get("dt"), "part": res.get("part"),
@@ -5492,6 +5537,7 @@ class NPCManager:
             if spec is not None and ranged:
                 res["pc"] = spec.get("pc")
             STRUCK.land(self, target_id, a["id"], res, now, (dx / dl, dz / dl))
+            GP.hurt(self, a["id"], target_id, (spec or {}).get("a"), now)
             # a chain-arc: the current leaps to whoever stands closest
             if res.get("arc") and tn is not None:
                 near = [o for o in self.active.values() if o is not tn and o.id != a["id"] and o.alive and math.dist(o.pos, tpos) < 2.2]
@@ -6146,6 +6192,10 @@ class NPCManager:
             o["fi"] = round(min(1.0, float(n.d["fire"].get("k", 0.5))), 2)
         if WM.flinching(n, now):
             o["fl"] = 1
+        if n.alive and getattr(n, "wp", None) is not None:
+            wp = GP.snap(n, now)
+            if wp is not None:
+                o["wp"] = wp
         b = n.body
         if getattr(b, "marks", None):
             mv = int(getattr(b, "mark_v", 0) or 0)
@@ -6383,6 +6433,13 @@ class NPCManager:
                                    "store": None, "thought": n.mind.thoughts[-1][1] if n.mind.thoughts else None,
                                    "log": n.d.get("chat_log", [])[-40:], "unaware": True})
                 return True
+            gm = GP.menu(self, n)
+            if gm is not None:
+                # the player has a weapon on them: what they can be told to do (ai/gunpoint.py)
+                self.s.send(conn, {"t": "npc_menu", "id": n.id, "name": n.name, "menu": gm[0], "labels": gm[1], "rel": self.rel_view(n),
+                                   "emotions": n.mind.dominant(4), "mood": n.mind.mood(), "activity": n.d.get("activity"), "store": None,
+                                   "thought": n.mind.thoughts[-1][1] if n.mind.thoughts else None, "log": n.d.get("chat_log", [])[-40:]})
+                return True
             why = self.wont_stop_for_player(n)
             if why:
                 # hiding, running, fighting, scared or ashamed: the player comes second
@@ -6521,6 +6578,13 @@ class NPCManager:
                                    if n.d.get("ahold") else "Not while they hold her."})
                 return
         elif a in ("free", "device"):
+            return
+        if isinstance(a, str) and a.startswith("gp_"):
+            GP.order(self, n, a[3:], now, conn)        # told what to do at the point of a weapon
+            self.s.send(conn, {"t": "npc_rel", "id": n.id, "rel": self.rel_view(n), "emotions": n.mind.dominant(4)})
+            return
+        if GP.holding(self, n, p.id) and a in ("compliment", "flirt", "ask_follow", "hug", "touch_arm", "touch", "trade"):
+            self.s.send(conn, {"t": "notify", "kind": "info", "text": "Not with a weapon on them."})
             return
         if not hid and not self.wont_stop_for_player(n):
             self.engaged[n.id] = now + 12

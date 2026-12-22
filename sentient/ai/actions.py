@@ -466,9 +466,12 @@ class ReportCrime(Action):
         if not getattr(self, "spoke", False):
             self.spoke = True
             self.talk_t = self.t
-            crime = (self.it.get("data") or {}).get("crime", "do something terrible")
+            data = self.it.get("data") or {}
+            crime = data.get("crime", "do something terrible")
             if crime == "hollow":
                 crime = "- he isn't what he seems. He's one of the Hollow"     # (sentient/hollow/town_watch.py: a Mask seen through)
+            elif hasattr(ctx, "crime_deed"):
+                crime = ctx.crime_deed(crime, data.get("victim"), npc.id)       # ("hold a weapon on Mira")
             ctx.say(npc, "Guard! %s - I saw %s %s." % (random.choice(["Please, listen", "Excuse me", "You need to hear this"]),
                                                         ctx.name_of(self.it.get("target")), crime))
         elif self.t - self.talk_t > 3.0:
@@ -2368,6 +2371,9 @@ class Fight(Action):
             npc.anim = "fight_stance"
             if self.cool <= 0 and not reloading:
                 self.cool = ctx.attack(npc, self.target)
+        # enough: their own weapon down and their hands up (or, for the other side of it, letting someone who has done that be)
+        if hasattr(ctx, "gp_over") and ctx.gp_over(npc, self.target):
+            return "done"
         # morale: break off when hurt or terrified
         if npc.body.health() < 0.35 or npc.mind.emotions.get("fear", 0) > npc.stats.get("courage", 0.5) + 0.3:
             return "fail"
@@ -2422,6 +2428,8 @@ class Brandish(Action):
                                             "Keep it holstered while you're here."]))
                 return "done"
         npc.vel[0] = npc.vel[2] = 0.0
+        if hasattr(ctx, "gp_covering") and ctx.gp_covering(npc, self, tp, dt) is not None:
+            return "done"                      # (said again, a step closer; and in the end they do what they said they would)
         dx, dz = tp[0] - npc.pos[0], tp[2] - npc.pos[2]
         npc.yaw = math.atan2(-dx, -dz)
         npc.look = ("ent", self.target)

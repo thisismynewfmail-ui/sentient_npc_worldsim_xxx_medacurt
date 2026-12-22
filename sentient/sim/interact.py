@@ -35,6 +35,7 @@ from ..persist import writer
 from ..life.genome import Genome, random_flower, flower_phenotype
 from ..hollow import player_hidden          # creative mode (F4): the player is not there for the Hollow (hollow/__init__.py)
 from ..items import weapongen as WG         # the procedural arsenal: magazines, rates of fire, jams (items/weapongen.py)
+from ..ai import gunpoint as GP             # ... and what those it is held on, or goes close by, make of it (ai/gunpoint.py)
 from ..life.body import PARTS as BODY_PARTS
 
 WATER = B.bid("water")
@@ -1569,6 +1570,7 @@ class Interact:
             if self.rng.random() < float(st.get("jam", 0.0)) * (1.5 - comp):
                 p.next_attack = now + 1.3
                 self._send(conn, {"t": "jam", "w": w["id"], "time": 1.3})
+                GP.opening(self.s.npcs, p.id, "jam", 1.3, self.s.clock.t)
                 self._notify(conn, "combat", "Jammed! Clearing it...")
                 return
             held["ld"] = int(held.get("ld", 0)) - 1
@@ -1590,9 +1592,13 @@ class Interact:
             to = msg.get("aim") or [eye[0] - math.sin(p.yaw) * 40, eye[1] + math.sin(p.pitch) * 40, eye[2] - math.cos(p.yaw) * 40]
             noise = float(st.get("noise", 1.0))
             self.s.npcs.hear_noise(p.pos, noise, "gunshot" if noise > 0.45 else "twang", p.id)
+            if noise > 0.2 and isinstance(to, (list, tuple)) and len(to) == 3:
+                GP.shot(self.s.npcs, p.id, eye, to, None, self.s.clock.t)       # (whoever it went close by knows it)
             self.s.app.broadcast({"t": "fx", "kind": "shot", "from": eye, "to": to, "hit": False, "by": p.id, "w": w["id"], "pc": w.get("pc"),
                                   "dt": st.get("dt"), "pel": int(st.get("pel", 1) or 1), "a": w.get("a"), "beam": bool(st.get("beam")),
                                   "smoke": bool(st.get("smoke")), "world": True})
+        elif not hit_someone:
+            GP.swung(self.s.npcs, p.id, self.s.clock.t)
         p.next_attack = now + max(0.05, cd * (0.92 if ranged else 1.0))
         if held.get("d") is not None and (ranged or hit_someone):
             held["d"] = int(held["d"]) - 1
@@ -1629,6 +1635,7 @@ class Interact:
             self._notify(conn, "combat", "Out of %s." % WG.ammo_name(ammo))
             p.next_attack = now + 0.4
             self._send(conn, {"t": "dry", "w": w["id"]})
+            GP.opening(self.s.npcs, p.id, "dry", 4.0, self.s.clock.t)
             return
         # (a cartridge is a shot; an energy cell is several; a battery pack charges a prod to the full: weapongen.fill)
         used, take = WG.fill(held, have)
@@ -1638,6 +1645,7 @@ class Interact:
         p.reload_until = now + rl
         p.next_attack = max(p.next_attack, now + rl)
         self._send(conn, {"t": "reload", "k": held["k"], "n": take, "time": round(rl, 2), "w": w["id"], "ld": held["ld"], "a": w.get("a")})
+        GP.opening(self.s.npcs, p.id, "reload", rl, self.s.clock.t)
         self.s.push_inventory(conn)
 
     def _shot_fx(self, msg, wpn):
