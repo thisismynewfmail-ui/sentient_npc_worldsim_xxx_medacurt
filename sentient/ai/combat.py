@@ -289,16 +289,18 @@ def _melee(res, w, d, st, spec, inst, attacker, target, skill, comp, st_a, ts, d
         res.update({"hit": False, "why": "parried" if r < cat else "dodged" if r < cat + slp else "missed"})
         return res
     part = aim_part or (aim or {}).get("part")
-    # where the crosshair was: a prod or a blade at arm's length goes nearly where it is put; a wild swing less so
-    keep = 0.35 + skill * 0.5
     if aim and aim.get("part"):
-        keep = (0.82 if spec and spec.get("a") in ("shockstick", "knife", "baton", "spear") else 0.66) + skill * 0.25
-    if aim and aim.get("near") and part is not None:
-        # (somebody who had drawn it back for that place: there, or close by)
-        if rng.random() > 0.5 + skill * 0.42:
+        # somebody had drawn it back for that place: there, or close by. Or it is where the player's crosshair was: a prod's or a
+        # blade's point goes where it is put on somebody who stands still, a swing nearly so - and wide of it is beside it, not
+        # anywhere on them
+        if aim.get("near"):
+            keep = 0.5 + skill * 0.42
+        else:
+            keep = (0.88 if spec and spec.get("a") in ("shockstick", "knife", "baton", "spear") else 0.74) + skill * 0.2 + (0.12 if still else 0.0)
+        if rng.random() > keep:
             from ..ai import melee as ML
             part = ML.beside(part, rng)
-    elif part is None or rng.random() > keep:
+    elif part is None or rng.random() > 0.35 + skill * 0.5:
         part = None
     if attacker.get("parts"):
         part = rng.choice(attacker["parts"])              # small things only reach legs and feet

@@ -430,6 +430,159 @@ const POSES = {
     if (!O.moving && !O.busy) { P.knL -= 0.42 * k; P.knR -= 0.42 * k; P.hipLX += 0.22 * k; P.hipRX += 0.22 * k; P.anL += 0.2 * k; P.anR += 0.2 * k; }
     return 0.08 * k;
   },
+  // ---- with somebody who has been hurt (ai/aftermath.py): the body of it.  The hands are put where they belong, on the other
+  // one's body, once both have been posed (aid.js); what is said of the arms here is the way there, and what an arm with
+  // nothing to do does
+  rouse(t, f, s) {
+    // on their knees by them: shaken by the shoulders, then a hand to the cheek, a look round for anybody - and again
+    const k = smooth(t / 0.5), c = t % 3.1, j = c < 1.7 ? sin(O.T * 27) : 0, look = smooth((c - 2.5) / 0.2) * (1 - smooth((c - 2.95) / 0.15));
+    O.amp = 0.3;
+    kneel2(k, 0.72); arm(s, [1.15, 0.05, 0.08, 0.4], 0.05 * j); arm(-s, [1.15, 0.05, 0.08, 0.4], 0.05 * j);
+    P.headX = mix(-0.12, -0.62, look); P.headY = 0.9 * s * look; P.headZ = 0.08 * sin(O.T * 2.1); P.chestY += 0.02 * j;
+    return (0.86 + 0.015 * j) * k;
+  },
+  kneelby(t, f, s) {
+    // a hand on them, the other on their own knee
+    const k = smooth(t / 0.55), w = sin(O.T * 0.9 + O.v * 6), look = gate(O.T * 0.55 + O.v * 6, 1.6);
+    O.amp = 0.4;
+    kneel2(k, 0.62 + 0.3 * O.v);
+    arm(s, [1.15, 0.05, 0.08, 0.4]); arm(-s, O.v < 0.45 ? [0.72, 0.25, 0.02, 0.75] : [0.5, 0.15, 0.02, 0.7]);
+    P.headX = mix(-0.14, -0.6, look); P.headY = -0.8 * s * look; P.headZ = 0.12 * w; P.chestY -= 0.1 * s;
+    return (0.72 + 0.03 * w) * k;
+  },
+  letsee(t, f, s) {
+    // bent to it, the head on one side, then on the other
+    const w = sin(O.T * 1.15 + O.v * 6);
+    O.amp = 0.4;
+    arm(s, [0.95, 0.35, 0.02, 1.0]); arm(-s, [0.85, 0.35, 0.05, 1.15]);
+    P.headZ = 0.18 * w; P.chestY += 0.05 * w;
+    return down(s, t, 0.4 + 0.05 * w) + 0.03 * w;
+  },
+  press(t, f, s) {
+    // over it with their weight on their hands
+    const k = smooth(t / 0.45), b = sin(O.T * 2.4);
+    O.amp = 0.5;
+    kneel2(k, 0.66); arm(s, [1.3, 0.22, -0.02, 0.12]); arm(-s, [1.3, 0.22, -0.02, 0.12]);
+    P.headX = mix(-0.2, -0.5, gate(O.T * 0.7 + O.v * 6, 0.9)); P.headZ = 0.07 * sin(O.T * 1.3);
+    return (0.92 + 0.035 * b) * k;
+  },
+  staunch(t, f, s) {
+    // the same, on somebody who is standing (or down on a knee before them, if it is a leg)
+    const b = sin(O.T * 2.4);
+    O.amp = 0.5;
+    arm(s, [1.0, 0.4, -0.02, 0.8]); arm(-s, [0.95, 0.4, 0, 0.9]);
+    P.headZ = 0.1 * sin(O.T * 0.9) * s;
+    return down(s, t, 0.32 + 0.03 * b) + 0.025 * b;
+  },
+  bind(t, f, s) {
+    // winding it round, pulled tight every so often
+    const k = smooth(t / 0.45), a = t * 5.2, tug = tight(t);
+    O.amp = 0.3;
+    kneel2(k, 0.72);
+    arm(s, [1.0, 0.3, 0.02, 0.8], 0.06 * sin(a)); arm(-s, [1.0, 0.3, 0.02, 0.8]);
+    P.headX = -0.08; P.headZ = 0.1 * sin(O.T * 0.8); P.chestY += (0.06 * sin(a) - 0.14 * tug) * s;
+    return (0.78 - 0.05 * tug) * k;
+  },
+  dress(t, f, s) {
+    const a = t * 6.6, tug = tight(t);
+    O.amp = 0.3;
+    arm(s, [0.95, 0.35, 0.02, 1.0], 0.06 * sin(a)); arm(-s, [0.9, 0.35, 0.05, 1.1]);
+    P.headZ = 0.1 * sin(O.T * 0.8); P.chestY += (0.05 * sin(a) - 0.14 * tug) * s;
+    return down(s, t, 0.36) - 0.04 * tug;
+  },
+  rub(t, f, s) {
+    // some warmth into it, or some feeling
+    const b = sin(O.T * 12.5);
+    O.amp = 0;
+    arm(s, [1.0, 0.25, 0.02, 0.9], 0.09 * b); arm(-s, [1.0, 0.25, 0.02, 0.9], -0.09 * b);
+    P.headZ = 0.08 * sin(O.T * 1.4); P.chestY += 0.05 * b;
+    return down(s, t, 0.32 - 0.24 * gate(O.T * 1.1 + O.v * 6, 0.8)) + 0.01 * b;
+  },
+  chafe(t, f, s) {
+    // the same, on somebody lying down
+    const k = smooth(t / 0.45), b = sin(O.T * 12.5);
+    O.amp = 0;
+    kneel2(k, 0.72); arm(s, [1.15, 0.2, 0, 0.5], 0.08 * b); arm(-s, [1.15, 0.2, 0, 0.5], -0.08 * b);
+    P.headX = -0.1 - 0.35 * gate(O.T * 1.1 + O.v * 6, 0.8); P.headZ = 0.08 * sin(O.T * 1.4); P.chestY += 0.05 * b;
+    return (0.8 + 0.012 * b) * k;
+  },
+  steadying(t, f, s) {
+    // by the shoulder and the arm, and looking them in the face
+    const w = sin(O.T * 1.3);
+    O.amp = 0.2;
+    arm(s, [1.25, 0.1, 0.1, 0.6]); arm(-s, [1.0, 0.1, 0.12, 0.8]); leg(s, 0.14, 0.18, 0.04, 0.03); leg(-s, -0.06, 0.1, 0.04, 0.03);
+    P.headX = 0.1 + 0.08 * max(0, sin(O.T * 3.4)) * gate(O.T * 0.8); P.headZ = 0.14 * w; P.pelvisZ += 0.02 * w;
+    return 0.09;
+  },
+  helpup(t, f, s) {
+    // a hand down to them - and a pull, leaning back into it
+    const d = smooth(t / 0.35) * (1 - smooth((t - 0.75) / 0.85)), pull = smooth((t - 0.7) / 0.3) * (1 - smooth((t - 1.35) / 0.4));
+    O.quick = 1.4; O.amp = 0.2;
+    legs(0.75 * d + 0.1, 1.15 * d + 0.18, 0.4 * d + 0.08, 0.07);
+    arm(s, [1.25, 0.05, 0.08, 0.35], 0, 0.5 * pull); arm(-s, [0.85, 0.1, 0.12, 0.8]);
+    P.headX = 0.32 * d + 0.06; P.chestX -= 0.1 * pull;
+    return mix(0.05, 0.62, d) - 0.2 * pull;
+  },
+  holdhand(t, f, s) {
+    // their hand in both of theirs
+    const k = smooth(t / 0.55), r = sin(O.T * 1.2);
+    O.amp = 0.5;
+    kneel2(k, 0.82); arm(s, [0.9, 0.55, 0, 1.0]); arm(-s, [0.9, 0.55, 0, 1.0]);
+    P.headX = 0.1 + 0.05 * r; P.headZ = 0.15 * s + 0.05 * r;
+    return (0.48 + 0.04 * r) * k;
+  },
+  pulse(t, f, s) {
+    // two fingers to the neck, and listening: not a breath of their own
+    const k = smooth(t / 0.55), l = smooth((t - 0.7) / 0.4) * (1 - smooth((t - 2.9) / 0.4));
+    O.amp = 0;
+    kneel2(k, 0.7); arm(s, [1.2, 0.1, 0.06, 0.35]); arm(-s, [1.15, 0.15, 0.05, 0.45]);
+    P.headX = mix(-0.1, -0.2, l); P.headZ = -0.38 * s * l; P.headY = 0.35 * s * l;
+    return (0.9 + 0.08 * l) * k;
+  },
+  bowed(t, f, s) {
+    const k = smooth(t / 0.7);
+    O.amp = 0;
+    armMix(s, HANG, [0.4, 0.86, 0.02, 1.02], k); armMix(-s, HANG, [0.38, 0.86, 0.02, 1.06], k); legs(0.02, 0.05, 0.02, 0.01);
+    P.headX = 0.62 * k; P.chestX += 0.05 * k + 0.02 * sin(O.T * 1.1);
+    return 0.05 * k;
+  },
+  // ---- and the one it is done to
+  holdout(t, f, s) {
+    // the arm held out for it, the other hand gripping it above the place; the face turned away - then they have to look
+    const k = smooth(t / 0.45), away = 1 - gate(O.T * 0.8 + O.v * 6, -0.3), w = 0.035 * sin(O.T * 17) * smooth(1 - t / 6);
+    O.amp = 0.8;
+    armMix(s, HANG, [0.98, 0.12, 0.1, 0.62], k, w); armMix(-s, HANG, [0.5, 1.12, 0.02, 1.5], k);
+    leg(s, -0.06, 0.1, 0.04, 0.03); leg(-s, 0.1, 0.18, 0.06, 0.03);
+    P.headY = -0.7 * s * away * k; P.headX = mix(0.34, 0.05, away) * k; P.headZ = -0.12 * s * away * k; P.chestY -= 0.1 * s * k;
+    return 0.02;
+  },
+  beheld(t, f, s) {
+    // standing still for it: what is in the way held out of it
+    const k = smooth(t / 0.4), p = O.part || 'chest', w = sin(O.T * 1.1 + O.v * 6), away = gate(O.T * 0.75 + O.v * 6, 0.4);
+    O.amp = 0.8;
+    if (/thigh|shin|foot/.test(p)) {
+      // (the weight on the other leg, a hand on the shoulder of whoever is down there)
+      const q = p[0] === 'l' ? -1 : 1;
+      if (/thigh/.test(p)) leg(q, 0.3 * k, 0.32 * k, 0.05 * k, 0.05); else leg(q, 0.98 * k, 0.72 * k, 0.12 * k, 0.03);          // (a foot, or a shin, put up on their knee)
+      leg(-q, -0.05, 0.08, 0.02, 0.02); P.pelvisZ += 0.07 * q * k;
+      arm(-q, [0.85, 0.1, 0.1, 0.3]); arm(q, [0.35, -0.2, 0.3, 0.8]); P.headX = mix(0.52, 0.05, away); P.headY = -0.4 * q * away;
+      return 0.12 * k;
+    }
+    if (p === 'head' || p === 'neck') {
+      // the chin up, or the head held over; the hands do not know where to go
+      arm(s, [0.42, 0.15, 0.1, 1.25], 0.05 * w); arm(-s, [0.38, 0.15, 0.12, 1.15], -0.05 * w); legs(0.05, 0.12, 0.05, 0.03);
+      P.headX = -0.14 * k; P.headZ = 0.14 * s * k; P.chestX -= 0.03;
+      return -0.03;
+    }
+    if (p === 'back' || p === 'buttocks') {
+      arm(s, HEART); arm(-s, [0.55, 0.5, 0.05, 1.4]); legs(0.1, 0.22, 0.1, 0.03); P.headY = 0.95 * s * k; P.headX = 0.12; P.chestY += 0.16 * s;
+      return 0.1 * k;
+    }
+    if (p === 'pelvis') { arm(s, [0.5, 0.75, 0.05, 1.2]); arm(-s, [0.1, -0.2, 0.4, 0.7]); } else { arm(s, [0.18, -0.3, 0.72, 0.95]); arm(-s, [0.1, -0.25, 0.68, 0.8]); }
+    legs(0.05, 0.14, 0.06, 0.04);
+    P.headX = mix(0.5, -0.12, away) * k; P.headY = 0.4 * s * away * k; P.chestX -= 0.06 * k;
+    return -0.04 * k;
+  },
   disapprove(t, f, s) {
     O.amp = 0;
     if (O.v < 0.6) { arm(s, CROSS); arm(-s, CROSS, 0, -0.08); } else { arm(s, HIP); arm(-s, HANG); }
@@ -443,14 +596,26 @@ const POSES = {
     return 0.05;
   },
 };
+// how somebody gets down to where another one is hurt who is still standing: on their feet for an arm or the chest, on their
+// knees and sat back for a leg (head: how far they look down to it).  Returns how far that has them lean
+function down(s, t, head) {
+  const p = O.part || '', k = smooth(t / 0.5);
+  if (/shin|foot/.test(p)) { kneel2(k, 0.92); O.low = true; P.headX = head - 0.3; return 0.42 * k; }
+  if (/pelvis|buttocks|thigh/.test(p)) { kneel2(k, 0.78); O.low = true; P.headX = head - 0.1; return 0.2 * k; }
+  leg(s, 0.14, 0.24, 0.08, 0.04); leg(-s, -0.02, 0.14, 0.08, 0.04); P.headX = p === 'head' || p === 'neck' ? 0.04 : head;
+  return p === 'head' || p === 'neck' ? 0.02 : 0.1;
+}
+// (a bandage: wound, and every so often pulled tight)
+export const tight = (t) => { const c = t % 2.7; return smooth((c - 2.15) / 0.16) * (1 - smooth((c - 2.45) / 0.2)); };
 const PATS = [[0.6, 0.98, 0, 1.9], [0.36, 1.08, 0.05, 1.36], [0.05, 0.9, 0.2, 1.15], [0.45, 0.12, 0.05, 0.32], [0.9, 1.15, 0, 2.08]];
 export const WEAPON_POSES = Object.keys(POSES).concat(['flat', 'dive']);
 
 // o: {T their own clock, t seconds in it, f how frightened, s the side that leads (1 right, -1 left), v their own way of it (0..1), kid, old (0..1),
-// moving, busy (at something with their hands: the head and the back only)}; written back: dy (px), quick (how fast the body
-// follows), prop (something in the right hand). Returns how far they lean.
+// moving, busy (at something with their hands: the head and the back only), part (where somebody is hurt: the poses of those who
+// see to it)}; written back: dy (px), quick (how fast the body follows), prop (something in the right hand), low (down on a knee).
+// Returns how far they lean.
 export function weaponPose(p, name, o) {
-  o.dy = 0; o.quick = 1; o.amp = 1; o.prop = null;
+  o.dy = 0; o.quick = 1; o.amp = 1; o.prop = null; o.low = false;
   const fn = POSES[name];
   if (!fn) return 0;
   P = p; O = o;

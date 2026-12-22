@@ -54,7 +54,8 @@ BESIDE = {"head": ("neck", "head", "l_upper_arm", "r_upper_arm"), "neck": ("head
           "abdomen": ("chest", "l_forearm", "r_forearm", "pelvis"), "l_upper_arm": ("chest", "l_forearm"), "r_upper_arm": ("chest", "r_forearm"),
           "l_forearm": ("l_upper_arm", "abdomen", "l_hand"), "r_forearm": ("r_upper_arm", "abdomen", "r_hand"), "l_hand": ("l_forearm", "l_thigh"),
           "r_hand": ("r_forearm", "r_thigh"), "pelvis": ("abdomen", "l_thigh", "r_thigh"), "l_thigh": ("pelvis", "l_shin", "r_thigh"),
-          "r_thigh": ("pelvis", "r_shin", "l_thigh"), "l_shin": ("l_thigh", "l_foot"), "r_shin": ("r_thigh", "r_foot"), "back": ("l_upper_arm", "r_upper_arm", "buttocks"),
+          "r_thigh": ("pelvis", "r_shin", "l_thigh"), "l_shin": ("l_thigh", "l_foot"), "r_shin": ("r_thigh", "r_foot"),
+          "l_foot": ("l_shin",), "r_foot": ("r_shin",), "back": ("l_upper_arm", "r_upper_arm", "buttocks"),
           "buttocks": ("back", "l_thigh", "r_thigh")}
 
 

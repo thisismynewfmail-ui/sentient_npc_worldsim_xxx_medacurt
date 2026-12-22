@@ -458,6 +458,9 @@ def heard_of(mgr, crime, victim, pos, now, secs=900.0):
     had = mgr.__dict__.setdefault("crimes_heard", {})
     k = (crime, victim, tuple(round(v) for v in pos) if pos else None)
     old = now - had.get(k, -1e9) < secs
+    if not old and victim and pos:
+        # (told by somebody who stood a few steps off, or by the one it was done to, who has moved since: the same one)
+        old = any(c == crime and v == victim and q is not None and now - t < 120.0 and math.dist(q, pos) < 12.0 for (c, v, q), t in had.items())
     had[k] = now
     if len(had) > 48:
         for x in sorted(had, key=had.get)[:24]:

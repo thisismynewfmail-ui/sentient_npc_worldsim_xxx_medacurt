@@ -43,6 +43,7 @@ from ..ai import gunpoint as GP              # ... and seen from the other end: 
 from ..ai import law as LAW                  # what a guard does about it: told to stop, covered, fined, run after - or shot at
 from ..ai import melee as ML                 # ... and at arm's length: the blow drawn back, and what the other does about it
 from ..ai import handling as HD              # ... and when it is not being used on anybody: looked over, cleaned, shown, handed on
+from ..ai import aftermath as AF             # ... and what others do for whoever it has been used on
 from ..items import weapongen as WG          # the procedural arsenal (every gun, blade, prod and whip)
 from ..life import wounds as WD              # wounds and the marks they leave
 from . import struck as STRUCK               # what a blow does to what someone was doing: reeling, down, on fire, what is left
@@ -2406,6 +2407,12 @@ class NPCManager:
         return GP.covering(n, self, act, tp, dt, self.now())
 
     # -- ... and a weapon on nobody (ai/handling.py)
+    def af_come(self, n, act, dt):
+        return AF.come(self, n, act, dt)
+
+    def af_about(self, n, act):
+        AF.about(self, n, act)
+
     def hd_pause(self, n, secs):
         return HD.pause(self, n, secs)
 
