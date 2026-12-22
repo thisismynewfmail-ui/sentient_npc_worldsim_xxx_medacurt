@@ -239,7 +239,7 @@ def _holders(mgr, now):
 class Under:
     """Someone with a weapon on them, and what they make of it."""
     __slots__ = ("h", "aim", "d", "dwell", "t0", "last", "off", "f", "F", "nerve", "know", "dead", "mean", "wf", "peak", "next", "resp", "resp_t", "shots",
-                 "blind", "los", "los_t", "harm", "like", "kin", "times", "poke", "order", "refused", "react", "robbed", "wins", "slow", "did", "mild", "said")
+                 "blind", "los", "los_t", "harm", "like", "kin", "times", "poke", "order", "refused", "react", "robbed", "wins", "slow", "did", "mild", "said", "was")
 
     def __init__(self, h, now, n):
         self.h, self.aim, self.d, self.dwell, self.t0, self.last, self.off = h, 0, 9.0, 0.0, now, now, 0.0
@@ -248,6 +248,7 @@ class Under:
         self.next, self.resp, self.resp_t, self.shots, self.blind = 0.0, False, -1e9, 0, False
         self.los, self.los_t, self.harm, self.like, self.kin, self.times = True, 0.0, 0, 0.0, None, 0
         self.poke, self.order, self.refused, self.robbed, self.wins = None, None, 0, False, 0
+        self.was = None                               # (what they were in the middle of when it was put on them: a fight, running)
         self.did, self.mild, self.said = False, 0.0, 0         # (have they answered it at all; when they say something about it again)
         # how quickly they take it in: the trained at once, the old, the drunk and the dreamy later
         self.react = clamp(0.32 + random.uniform(0.0, 0.22) + (0.16 if n.age > 65 else 0.0) + min(0.5, n.body.bac * 2.5)
@@ -394,6 +395,10 @@ def _held(mgr, n, h, aim, d, dt, now):
         appraise(mgr, n, g, now)
     if g.resp:
         return
+    br = mgr.brains.get(n.id)
+    if br is not None and br.current is not None and br.current.name in ("fight", "brandish"):
+        g.resp, g.did, g.resp_t = True, True, now      # (weapon against weapon, or fists: no time for looks and remarks)
+        return
     if aim == 1 and 0.45 < g.dwell < 0.45 + dt * 1.5 and g.f > 0.12 and d < 7.0:
         overlay(n, "wary", 1.6, g.f, now)              # (an eye on it, a little away from it: is that...?)
     if g.dwell >= (g.react if aim == 2 else g.slow + g.react) + (0.7 if g.blind else 0.0):
@@ -434,6 +439,11 @@ def _keep(mgr, n, now):
         return
     if g.resp:
         if cur in ("fight", "brandish", "flee", "shelter") and g.off < 8.0:
+            g.was = cur
+            return
+        if g.was in ("fight", "brandish") and g.aim > 0 and g.off < 0.5 and _can(n):
+            g.was = None                               # (out of the fight, and it is still on them)
+            respond(mgr, n, now)
             return
         if g.off > 5.0 or not g.h.out:
             close(mgr, n, now)
@@ -859,6 +869,8 @@ class AtGunpoint(A.Action):
         g.kin = _kin_here(ctx, npc, g.h)
         npc.mind.feel("surprise", 0.35, g.h.id, "%s has a weapon on me" % ctx.name_of(g.h.id), None, now)
         m = self.kw.get("mode")
+        if m is None and g.blind and now - getattr(npc, "struck_t", -1e9) < 3.0:
+            m = "cower" if child(npc) else random.choice(["run", "run", "flat"])      # (hit from behind: no standing there for more)
         if m is None:
             m = "blind" if g.blind and not child(npc) else "freeze" if g.f > 0.3 and random.random() < 0.75 else choose(ctx, npc, g, now)
             if m == "freeze":
@@ -1703,7 +1715,8 @@ def bang(mgr, n, nz, lvl, now, count=1):
     h = mgr.gp_h.get(nz.src)
     if h is not None and _aware(n, nz.src) >= 0.5:
         learn_of(n, h.arch, 0.7)
-    br.interrupt = "noise"
+    if cur is None or cur.name not in ("fight", "brandish"):
+        br.interrupt = "noise"
     if n.sleeping or nz.src == n.id or (cur is not None and (getattr(cur, "pinned", False) or cur.group in ("combat", "safety"))):
         if cur is not None and cur.name in ("flee", "bystander") and lvl > 0.5:
             overlay(n, "jolt", 0.8, 0.8, now)
@@ -1848,6 +1861,15 @@ def _given_up(mgr, v):
 
 def spares(n, mgr, foe, now):
     """Whoever they are fighting has given up: do they let them?"""
+    if getattr(n, "gp_law", None) == foe:
+        # a guard who opened fire because a weapon would not be put away: it is put away now
+        h = _state(mgr).get(foe)
+        if h is not None and h.out:
+            n.gp_low = now
+        elif now - getattr(n, "gp_low", now) > 0.9:
+            n.gp_law, n.gp_want = None, ("law", foe)
+            return True
+        return False
     v = mgr.active.get(foe)
     if v is None or n.d.get("species") or v.held or not (now < getattr(v, "gp_yield", 0.0) or _given_up(mgr, v)):
         return False
@@ -1875,7 +1897,15 @@ def wants(mgr, n, now):
         br.switch(A.Brandish(target=x, secs=random.uniform(18.0, 30.0), say=False, standoff=True), mgr)
         n.combat = None if n.combat is True else n.combat
     elif what == "fight":
+        n.combat = x
         br.switch(A.Fight(target=x), mgr)
+    elif what == "shoot":                              # (a guard: it was said three times, or somebody was about to be shot)
+        n.combat, n.gp_law, n.gp_low = x, x, now
+        br.switch(A.Fight(target=x), mgr)
+    elif what == "law":
+        n.combat = None
+        br.switch(A.Brandish(target=x, secs=random.uniform(6.0, 9.0), say=False, holstered=True), mgr)
+        mgr.shout(n, random.choice(LAW_DOWN), "shout")
     elif what == "report":
         br.switch(A.ReportCrime(intent=x), mgr)
     elif what == "back":
@@ -1918,6 +1948,8 @@ def _toward(h, n):
     return d < 30.0 and (dx * -math.sin(h.yaw) + dz * -math.cos(h.yaw)) / d > 0.985
 
 
+LAW_DOWN = ["Hands where I can see them! Don't move!", "Hold your fire - they've put it down!", "That's it. Leave it there. Easy.",
+            "Keep it down. Keep your hands out.", "Now stay exactly where you are."]
 GUARD_AGAIN = (["I said put it away!", "Did you not hear me? Weapon away!", "I won't ask again!"],
                ["Last warning!", "Drop it, or I use this!", "Last chance. Put it down!"],
                ["That's a fine. Keep it up and it'll be a cell.", "You're making this worse for yourself."])
@@ -1978,14 +2010,14 @@ def covering(n, mgr, act, tp, dt, now):
     if kw.get("holstered") and out:
         on_somebody = menacing(mgr, h, n)
         if hot and on_somebody:
-            n.gp_want = ("fight", tid)
+            n.gp_want = ("shoot", tid)
             return "done"
         if now >= act.warn_t:
             act.warn, act.warn_t = act.warn + 1, now + random.uniform(3.4, 5.0)
             mgr.shout(n, random.choice(GUARD_AGAIN[min(act.warn, 3) - 1]), "shout")
             if act.warn >= 3:
                 if on_somebody:
-                    n.gp_want = ("fight", tid)
+                    n.gp_want = ("shoot", tid)
                     return "done"
                 if tid == mgr.s.player.id:
                     SOCIETY.fine(mgr, SOCIETY.DRAWN, now)

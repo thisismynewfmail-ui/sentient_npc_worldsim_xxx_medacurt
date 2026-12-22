@@ -40,7 +40,7 @@ import { holdPose, holdGroup, holdOf, holdSpeed, holdLying } from './hollow/pose
 import { chorePose, CHORE_TOOLS, NEAR_FACE } from './hollow/chores.js';
 import { NpcArms } from './weapons/npcweapon.js';            // weapons in hand and holstered (weapons/)
 import { BodyReact, skinAt } from './weapons/reactions.js';  // how their body takes a blow, and what is left of it after
-import { Fall } from './weapons/fall.js';                    // going down, lying there, getting up again
+import { Fall, rayJoints } from './weapons/fall.js';                    // going down, lying there, getting up again
 import { ablazePose, weaponPose, pronePose } from './weapons/poses.js';            // what else a body does about weapons
 import { paintMarks } from './weapons/marks.js';            // bruises, welts, burns, wounds and scars on the skin
 import { Gait, legTo } from './gait.js';                    // the walk: the feet planted under them whichever way they go
@@ -411,7 +411,7 @@ class Skirt {
     this.mesh.frustumCulled = false;
     this.update({});
   }
-  // a: { fwd, back, spread } leg angles (radians), sit 0..1, lie 0..1 (lying on the back: the skirt lies flat behind the
+  // a: { fwd, back, spread } leg angles (radians), lap: whether bent thighs carry it, sit 0..1, lie 0..1 (lying on the back: the skirt lies flat behind the
   // legs rather than flaring down through the bed)
   update(a) {
     const p = this.p, B = this.B;
@@ -443,7 +443,7 @@ class Skirt {
       const mix = (A, C, k) => ({ y: [lerp(A.y[0], C.y[0], k), lerp(A.y[1], C.y[1], k)], zf: lerp(A.zf, C.zf, k), zb: lerp(A.zb, C.zb, k), w: lerp(A.w, C.w, k) });
       const over = mix(R0, K, 1 - this.kr / (p.topY + thigh)), under = mix(K, H, this.kr / Math.max(this.kr, rest));
       // the thighs up: over the top of them, round the front of the knees, and down (as much of it as there is left)
-      const th = clamp(a.fwd || 0, 0, 2.5), bent = smooth01((th - 0.7) / 0.45) * (1 - flat);
+      const th = clamp(a.fwd || 0, 0, 2.5), bent = a.lap ? smooth01((th - 0.7) / 0.45) * (1 - flat) : 0;
       if (bent > 0) {
         const sg = clamp(a.shin || 0, -2.2, 1.2), sT = Math.sin(th), cT = Math.cos(th), sS = Math.sin(sg), cS = Math.cos(sg), g = legHalf + 0.15;
         const ay = -(thigh + g * 0.8) * cT + g * sT, az = -(thigh + g * 0.8) * sT - g * cT;       // (past the end of the thigh)
@@ -1580,7 +1580,7 @@ export class HumanModel {
       const ht = this.holdTurn;
       const turned = !!hold && (holdLying(hold) || !!(ht && (Math.abs(ht.rz) > 0.5 || Math.abs(ht.rx) > 0.5)));
       const flat = fd ? F.flat : Math.max(c.lie, W.turn), floor = flat > 0.5 || turned || fd ? null : Math.min(soleL, soleR);
-      for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: flat, floor, roll: c.pelvisZ || 0 });
+      for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: flat, floor, roll: c.pelvisZ || 0, lap: !turned });
     }
     // ---- look-at with neck and head limits; the server turns the body when the target leaves the cone
     // pitch: positive bows the head (looks down). A device that holds the head (the memory loom's halo, the organ's
@@ -1738,6 +1738,9 @@ export class HumanModel {
   }
 
   // the body part under a ray from the eye (an aimed shot, a prod): {part, face, u, v} or null
+  // how far along a ray their own limbs are, however bent (somebody down on the ground: entities.js pick), or null
+  rayBody(origin, dir, max) { return rayJoints(this, origin, dir, max); }
+
   partAt(origin, dir) {
     if (!this.meshes) return null;
     const rc = this._rc || (this._rc = new THREE.Raycaster());

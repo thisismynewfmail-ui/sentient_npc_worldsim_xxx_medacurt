@@ -2374,8 +2374,9 @@ class Fight(Action):
         # enough: their own weapon down and their hands up (or, for the other side of it, letting someone who has done that be)
         if hasattr(ctx, "gp_over") and ctx.gp_over(npc, self.target):
             return "done"
-        # morale: break off when hurt or terrified
-        if npc.body.health() < 0.35 or npc.mind.emotions.get("fear", 0) > npc.stats.get("courage", 0.5) + 0.3:
+        # morale: break off when hurt or terrified (somebody with nowhere to run fights on, however frightened)
+        if npc.body.health() < 0.35 or (npc.mind.emotions.get("fear", 0) > npc.stats.get("courage", 0.5) + 0.3
+                                        and not (self.kw.get("cornered") and self.t < 10.0)):
             return "fail"
         if self.t > 60:
             return "done"

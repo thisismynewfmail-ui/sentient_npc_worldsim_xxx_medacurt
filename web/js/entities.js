@@ -17,7 +17,6 @@ import { HumanModel, CreatureModel, makeItemMesh } from './models.js';
 import { h, clamp, lerp, lerpAngle, titleCase } from './util.js';
 import { topHeight, T } from './shapes.js';
 import { lineClear } from './sight.js';
-import { rayJoints } from './weapons/fall.js';
 import { overlaps, inLiquid } from './physics.js';
 
 // Snapshots carry the server tick; positions are interpolated on the server's clock (not on packet
@@ -943,7 +942,7 @@ export class Entities {
       const fell = e.model && e.model.fall && e.model.fall.on ? e.model.fall : null;
       // (and face down on the ground because somebody told them to, or a shot went by: the same)
       const prone = !fell && e.model && e.model.wpS && e.model.wpS.prone > 0.3;
-      const t = fell ? fell.ray(origin, dir, maxDist) : prone ? rayJoints(e.model, origin, dir, maxDist) : rayCapsule(origin, dir, e.pos, hgt, rad, lying);
+      const t = fell ? fell.ray(origin, dir, maxDist) : prone ? e.model.rayBody(origin, dir, maxDist) : rayCapsule(origin, dir, e.pos, hgt, rad, lying);
       if (t !== null && t <= maxDist && (!best || t < best.t)) best = { e, t };
     }
     return best;

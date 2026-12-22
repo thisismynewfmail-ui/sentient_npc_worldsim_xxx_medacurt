@@ -1555,6 +1555,8 @@ class NPCManager:
         # hearing: directional, louder for the anxious and at night
         sens = 1.0 + n.tags.get("anxious", 0) * 0.4 + n.mind.stress * 0.5 + (0.35 if self.s.clock.is_night() else 0.0) + keen
         heard, shots = [], []
+        cur = self.brains[n.id].current if n.id in self.brains else None
+        foe = getattr(cur, "target", None) if cur is not None and cur.name in ("fight", "brandish") else None
         for nz in self.noises:
             if nz.src == n.id or now - nz.t > 3.0 or (hide_p and (nz.src == p.id or (nz.data or {}).get("by") == p.id)):
                 continue                            # (its own, stale - or, creative mode, the player's, a door they moved
@@ -1577,14 +1579,15 @@ class NPCManager:
                     # place.  A call for help is one call: it frightens - and turns heads - once, not on every look round
                     # for the seconds it hangs in the air; calls come again every few seconds for as long as someone is
                     # shut in, and heard eight times over each they left a whole neighbourhood too frightened to move
-                    fresh = nz.kind != "help" or self._fresh_call(n, nz)
+                    # (nor does the cry of the very one they are fighting frighten them, or anybody's turn them from it)
+                    fresh = (nz.kind != "help" or self._fresh_call(n, nz)) and (foe is None or nz.src != foe)
                     if fresh:
                         n.mind.feel("fear", 0.18 * lvl * (1.2 - n.stats.get("courage", 0.5)), None,
                                     "someone screamed" if nz.kind == "scream" else "someone was calling for help", nz.pos, now)
                     if nz.kind == "help" and nz.src:
                         n.d.setdefault("help_heard", {})[nz.src] = [round(nz.pos[0], 1), round(nz.pos[1], 1), round(nz.pos[2], 1), now]
                     br = self.brains.get(n.id)
-                    if fresh and br and lvl > 0.25:
+                    if fresh and br and lvl > 0.25 and foe is None:
                         br.interrupt = "noise"
                 elif nz.kind == "alarm" and lvl > 0.08:
                     self._heard_alarm(n, nz, lvl, now)   # "Rad hounds! Get inside!": where the danger is, and a fright
@@ -1844,7 +1847,12 @@ class NPCManager:
                 pass                                   # bitten on the way in (or a guard in the fight): keep at it
             elif beast and not n.sleeping and not self.indoors(n) and self.shelter_spot(n, src) is not None:
                 br.switch(A.Shelter(threat=src), self)   # bitten in town: indoors, the door shut behind them
-            elif n.mind.emotions.get("anger", 0) > n.stats.get("self_control", 0.5) and n.stats.get("courage", 0.5) > 0.4:
+            elif cur == "fight" and br.current.target == src and n.body.health() >= 0.35:
+                pass                                   # (in the thick of it: whether it is enough is for Fight to say)
+            elif cur == "flee" and br.current.threat == src and now - br.started_t < 6.0:
+                pass                                   # (running already)
+            elif n.mind.emotions.get("anger", 0) > n.stats.get("self_control", 0.5) and n.stats.get("courage", 0.5) > 0.4 \
+                    and n.mind.emotions.get("fear", 0) <= n.stats.get("courage", 0.5) + 0.3 and n.body.health() >= 0.35:
                 br.switch(A.Fight(target=src), self)
             else:
                 br.switch(A.Flee(threat=src), self)
@@ -2123,8 +2131,12 @@ class NPCManager:
                 best = pc["id"]
             if pc["kind"] == "person" and pc.get("armed") and n.mind.rel.get(pc["id"], {}).get("like", 0) < -0.3:
                 best = best or pc["id"]
-        if n.combat:
+        if n.combat and n.combat is not True:
             return n.combat
+        if n.combat:                                   # (a weapon out, nobody named: whoever they have it out for)
+            cur = self.brains[n.id].current if n.id in self.brains else None
+            if cur is not None and cur.name in ("fight", "brandish") and getattr(cur, "target", None):
+                return cur.target
         fear_src = n.mind.sources.get("fear") or []
         for s in reversed(fear_src):
             src = s.get("src")
@@ -5422,7 +5434,7 @@ class NPCManager:
                     "pos": n.pos, "name": n.d["first"], "unconscious": n.body.unconscious, "asleep": n.sleeping, "yaw": n.yaw,
                     "crouch": n.crouch, "height": (n.phen or {}).get("height", 1.7), "comp": comp,
                     "moving": math.hypot(n.vel[0], n.vel[2]) > 0.8, "aiming": getattr(n, "aim_t", 0.0) > 0.6,
-                    "shake": max(0.0, fear - 0.4) * 0.8 + n.body._effect("tremor") * 0.8}
+                    "shake": max(0.0, fear - 0.4) * 0.8 + n.body._effect("tremor") * 0.8, "wob": WM.wobble(n, inst, comp, fear)}
         c = self.s.creatures.get(eid)
         if c:
             return c.combatant()
@@ -5564,6 +5576,8 @@ class NPCManager:
                     self.witness(tn.pos, "murder", a["id"], target_id)
             elif a["id"] == self.s.player.id and tn:
                 self.witness(tn.pos, "assault", a["id"], target_id)
+        if ranged and an is not None and spec is not None:
+            return WM.rhythm(an, inst, a.get("comp", 0.5), dist, self.rng)
         return res.get("cooldown", 1.0)
 
     # -- party, travel, misc ------------------------------------------------------------
