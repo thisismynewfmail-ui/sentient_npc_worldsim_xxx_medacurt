@@ -5,15 +5,18 @@
 //   the sight's own zoom; the draw;
 //   a shot: the kick (back and up by the weapon's recoil), the slide or the bolt travelling back, the flash at the
 //   muzzle, the casing out of the ejection port, a minigun's barrels spinning;
-//   the reload, by how the weapon feeds: a box magazine (out, a fresh one in, a slap, the charging handle), a drum,
-//   a revolver's cylinder (swung out, emptied, loaded round by round), a tube (shells pushed in one by one, the pump),
-//   a muzzle-loader (powder, ball and the ramrod), an energy cell, a belt box, a prod's battery;
+//   the reload, by how the weapon feeds (reload.js): a box magazine (out, a fresh one in, a slap, the charging handle), a
+//   drum, a revolver's cylinder (swung out, emptied, loaded round by round), a tube (shells pushed in one by one, the pump),
+//   a double gun (broken open, a shell for each barrel), a muzzle-loader (powder, ball and the ramrod), an energy cell, a
+//   belt box, a prod's battery;
 //   melee: a slash, an overhead chop, a thrust, the crack of a whip (its thong following through, segment by segment);
 //   the shock stick: a jab, the current crackling between its prongs (and into whoever it touched).
 // Model space -> view space: the weapon's +X (muzzle) is the view's -Z; the arms are boxes from off-screen to the hand.
 import * as THREE from 'three';
 import { buildWeapon, poseLash } from './wmodel.js';
 import { deepOf } from './index.js';
+import { ammoSpec, ammoMesh } from './ammo.js';
+import { feedOf, reloadAt, reloadSounds, trips } from './reload.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -50,6 +53,12 @@ const RETICLE = {
     + `<circle r="1.25" fill="${c}"/></svg></div>`,
 };
 const RETICLE_COL = { dot: '#ff3b2e', holo: '#ff4d3a', crystal: '#7fffd4', eye: '#5dff8a', scope: '#ff3b2e' };
+
+// where on a magazine the hand takes it, by feed (else by its size: _grab)
+const A_GRAB = { battery: 0, cell: -4 };
+const A_MOUTH = new Set(['mouth']);
+// a round's nose (its model's +Y) along the barrel (+X)
+const Q_NOSE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2);
 
 const MELEE_PITCH = { knife: 0.15, sword: 0.75, machete: 0.6, axe: 0.75, club: 0.7, mace: 0.75, baton: 0.65, whip: 0.2, spear: 0.05, shockstick: 0.04 };
 
@@ -102,6 +111,7 @@ export class WeaponViewmodel {
     this.fx = [];
     this.anim = null;
     this.lash = null;
+    this._prop(null);
     this._reticle(null);
     if (!key) { this.visible = false; this.holder.visible = false; for (const a of Object.values(this.arms)) a.g.visible = false; return; }
     const spec = inst.w;
@@ -121,6 +131,8 @@ export class WeaponViewmodel {
     this.melee = !spec.st.rng;
     this.twoHand = ['rifle', 'sniper', 'shotgun', 'blunderbuss', 'minigun', 'railgun', 'plasma', 'projector', 'smg', 'spear', 'axe'].includes(spec.a);
     this.lash = this.w.lash || null;
+    this.magWay = this.w.anchors.pan ? 1 : -1;       // (a pan sits on top and lifts off; the rest drop out below)
+    this.R = {};
     // an optic (its own part): the reticle it shows, in its glow where it has one
     this.optic = this.w.parts.optic || null;
     this.sightKind = (spec.pt && spec.pt.sgt) || 'iron';
@@ -176,8 +188,13 @@ export class WeaponViewmodel {
     if (st.casing && this.w && this.w.anchors.eject) this._vmCasing(st.casing);
   }
 
-  reload(time, kind) {
-    this.anim = { kind: 'reload', feed: kind || this._feed(), t: 0, dur: Math.max(0.4, time || 2), dropped: false, inserted: false, sounds: {} };
+  // time: how long it takes; n: how many rounds go in (those loaded by hand)
+  reload(time, kind, n) {
+    if (!this.w) return;
+    this._prop(null);
+    this._settle();
+    this.slideT = undefined;
+    this.anim = { kind: 'reload', feed: kind || feedOf(this.spec, this.w.parts), n: n || this.spec.st.mag || 5, t: 0, dur: Math.max(0.4, time || 2) };
   }
 
   jam() { this.anim = { kind: 'jam', t: 0, dur: 1.2 }; }
@@ -190,18 +207,6 @@ export class WeaponViewmodel {
   prod(hit, targetView) {
     this.anim = { kind: 'swing', style: 'jab', t: 0, dur: 0.42 };
     this.zap = { t: 0, dur: hit ? 0.55 : 0.32, hit, target: targetView || null };
-  }
-
-  _feed() {
-    const pt = (this.spec && this.spec.pt) || {};
-    if (this.arch === 'shockstick') return 'battery';
-    if (this.arch === 'blunderbuss' || (this.spec.f === 'oldworld' && this.arch === 'pistol' && !this.w.parts.mag)) return 'muzzle';
-    if (this.arch === 'revolver') return 'cylinder';
-    if (pt.mag === 'tube' || (this.arch === 'shotgun' && !this.w.parts.mag)) return 'tube';
-    if (pt.mag === 'belt' || this.arch === 'minigun') return 'belt';
-    if (pt.mag === 'cell' || pt.mag === 'canister') return 'cell';
-    if (pt.mag === 'drum' || pt.mag === 'pan') return 'drum';
-    return 'mag';
   }
 
   _swingKind() {
@@ -229,15 +234,15 @@ export class WeaponViewmodel {
     this.fx.push({ obj: sp, t: 0, dur: 0.055, update: (f) => { sp.material.opacity = 1 - f; under.material.opacity = 0.9 * (1 - f * 0.6); } });
   }
 
-  _vmCasing(kind) {
-    const e = this.w.anchors.eject;
+  _vmCasing(kind, from = 'eject', vel = null) {
+    const e = this.w.anchors[from] || this.w.anchors.eject || this.w.anchors.grip;
     const p = new THREE.Vector3();
     e.getWorldPosition(p);
     const col = kind === 'shell' ? 0xb02a20 : 0xd0a848;
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, kind === 'shell' ? 0.05 : 0.03), new THREE.MeshLambertMaterial({ color: col }));
     m.position.copy(p);
     this.root.add(m);
-    const v = V(0.9 + Math.random() * 0.4, 0.9 + Math.random() * 0.5, 0.15 + Math.random() * 0.2);
+    const v = vel || V(0.9 + Math.random() * 0.4, 0.9 + Math.random() * 0.5, 0.15 + Math.random() * 0.2);
     const spin = V(Math.random() * 20, Math.random() * 20, 0);
     this.fx.push({ obj: m, t: 0, dur: 0.6, update: (f, dt) => { v.y -= 6 * dt; m.position.addScaledVector(v, dt); m.rotation.x += spin.x * dt; m.rotation.y += spin.y * dt; } });
   }
@@ -390,7 +395,7 @@ export class WeaponViewmodel {
       A.t += dt;
       const f = clamp(A.t / A.dur);
       this._animate(A, f, pos, rot, dt);
-      if (A.t >= A.dur) this.anim = null;
+      if (A.t >= A.dur) { if (A.kind === 'reload') this._settle(); this.anim = null; }
     }
     // the slide / bolt travelling back on a shot
     if (this.slideT !== undefined) {
@@ -468,48 +473,56 @@ export class WeaponViewmodel {
       return;
     }
     if (A.kind !== 'reload') return;
-    // the reload: the weapon tipped to show its feed; the left hand does the work (its target is set in _arms)
-    const tilt = Math.sin(clamp(f * 1.25) * Math.PI);
+    // the reload (what happens when is reload.js's): the weapon turned to show its feed; the other hand does the work (_arms)
     const feed = A.feed;
-    rot.z += (feed === 'cylinder' ? 0.9 : feed === 'muzzle' ? 0 : 0.5) * tilt;
-    rot.x += (feed === 'muzzle' ? 1.2 : 0.25) * tilt;
-    pos.y += 0.05 * tilt;
-    pos.x -= 0.04 * tilt;
-    const mag = w.parts.mag;
-    if (mag) {
-      // out (dropping), gone, a fresh one coming up, in
-      const home = mag.userData.home;
-      if (f < 0.22) mag.position.set(home.x, home.y - ease(f / 0.22) * 14, home.z);
-      else if (f < 0.45) mag.position.set(home.x, home.y - 40, home.z);
-      else if (f < 0.75) mag.position.set(home.x, home.y - (1 - ease((f - 0.45) / 0.3)) * 18, home.z);
-      else mag.position.copy(home);
-      if (f > 0.12 && !A.sounds.out) { A.sounds.out = 1; this.onSound && this.onSound(feed === 'battery' ? 'battery' : 'mag_out'); }
-      if (f > 0.75 && !A.sounds.in) { A.sounds.in = 1; this.onSound && this.onSound(feed === 'battery' ? 'battery' : 'mag_in'); }
+    const R = reloadAt(feed, f, A.n, !!w.parts.mag, this.R);
+    for (const k of reloadSounds(feed, A.f0 ?? -1, f, A.n)) {
+      if (k === 'test') { this.zap = { t: 0, dur: 0.24, hit: false, target: null }; if (this.onSound) this.onSound('shock'); continue; }   // (the trigger touched, to see the prongs crackle)
+      if (this.onSound) this.onSound(k);
+      if (k === 'empties') for (let i = 0; i < trips(feed, A.n); i++) this._vmCasing(feed === 'break' ? 'shell' : 'brass', feed === 'break' ? 'magwell' : 'cylAxis', feed === 'break' ? V(0.25 + Math.random() * 0.3, 1.1 + Math.random() * 0.4, 0.9 + Math.random() * 0.3) : V(-0.35 + Math.random() * 0.3, 0.1, 0.1));
     }
-    if (feed === 'cylinder' && w.parts.cyl) {
-      w.parts.cyl.position.z = w.parts.cyl.userData.home.z + Math.sin(clamp((f - 0.1) / 0.8) * Math.PI) * 4;
-      w.parts.cyl.rotation.x = f * Math.PI * 4;
-      const n = Math.floor(f * 6);
-      if (n !== A.lastN) { A.lastN = n; if (n > 0 && n < 6) this.onSound && this.onSound('shell_in'); }
+    A.f0 = f;
+    const t = R.tip, pist = feed === 'mag' && !this.twoHand;
+    if (feed === 'battery') {
+      // a prod's battery is in its butt, by the hand: the prod turned across you, butt to the other hand
+      rot.y -= 1.05 * t; rot.x += 0.18 * t; rot.z += 0.12 * t;
+      pos.x -= 0.05 * t; pos.y += 0.09 * t; pos.z -= 0.07 * t;
+    } else if (feed === 'break') {
+      // the stock tucked under the arm, the barrels dropped, the open chambers looking up at you
+      rot.x += 0.24 * t; rot.z -= 0.16 * t;
+      pos.x -= 0.07 * t; pos.y += 0.02 * t; pos.z -= 0.04 * t;
+    } else {
+      // rolled toward the other hand, as one does, so the well is open to it and in view (a pistol, whose magazine goes in at
+      // the foot of its grip, held up as well)
+      rot.z += (feed === 'cylinder' ? -0.45 : pist ? -0.6 : -0.42) * t;
+      rot.x += (pist ? 0.5 : 0.25) * t;
+      pos.y += (pist ? 0.15 : feed === 'cylinder' ? 0.07 : 0.05) * t;
+      pos.x -= (pist ? 0.07 : 0.04) * t;
     }
-    if (feed === 'tube') {
-      const n = Math.floor(f * 5);
-      if (n !== A.lastN) { A.lastN = n; if (n > 0 && n < 5) this.onSound && this.onSound('shell_in'); }
-      if (w.parts.pump && f > 0.85) w.parts.pump.position.x = w.parts.pump.userData.home.x - Math.sin((f - 0.85) / 0.15 * Math.PI) * 6;
-      if (f > 0.85 && !A.sounds.pump) { A.sounds.pump = 1; this.onSound && this.onSound('pump'); }
+    // stood on its butt to load at the muzzle: the mouth of it before you
+    if (R.up) { rot.x += 1.12 * R.up; pos.x -= 0.12 * R.up; pos.y -= (this.twoHand ? 0.2 : 0.06) * R.up; pos.z -= 0.1 * R.up; }
+    const P = w.parts;
+    if (P.mag) {
+      const home = P.mag.userData.home;
+      P.mag.visible = !R.gone;
+      if (R.has !== 'mag') P.mag.position.set(home.x, home.y + this.magWay * R.drop, home.z);       // (in the hand: _arms puts it there)
     }
-    if (feed === 'muzzle') {
-      const n = Math.floor(f * 4);
-      if (n !== A.lastN) { A.lastN = n; this.onSound && this.onSound(n % 2 ? 'shell_in' : 'mag_in'); }
-    }
-    if ((feed === 'mag' || feed === 'drum') && f > 0.82 && !A.sounds.bolt) {
-      A.sounds.bolt = 1;
-      this.onSound && this.onSound('bolt');
-      const part = w.parts.bolt || w.parts.slide;
-      if (part) part.position.x = part.userData.home.x - 5;
-    }
-    if (f > 0.9) { const part = w.parts.bolt || w.parts.slide; if (part) part.position.lerp(part.userData.home, 0.5); }
+    if (P.cyl) { P.cyl.position.z = P.cyl.userData.home.z - R.out * 6.5; P.cyl.rotation.x = R.turn; }
+    if (P.brk) P.brk.rotation.z = -0.62 * R.open;
+    if (P.rod) P.rod.visible = R.has !== 'rod';
+    const act = feed === 'tube' ? P.pump : P.bolt || P.slide;
+    if (act) act.position.x = act.userData.home.x - R.rack * (feed === 'tube' ? 6 : 5);
     void dt;
+  }
+
+  // every moving part back where it belongs (a reload done, or cut short)
+  _settle() {
+    if (!this.w) return;
+    for (const p of Object.values(this.w.parts)) {
+      if (!p.userData.home || (this.w.lash && this.w.lash.includes(p))) continue;
+      p.position.copy(p.userData.home); p.visible = true;
+      if (p !== this.w.parts.drum) p.rotation.set(0, 0, 0);
+    }
   }
 
   // the arms: boxes from off-screen to the hands on the weapon's grip and foregrip (the left hand at the magwell and
@@ -519,27 +532,77 @@ export class WeaponViewmodel {
     this.root.updateMatrixWorld(true);
     const R = new THREE.Vector3(), L = new THREE.Vector3();
     w.anchors.grip.getWorldPosition(R);
-    let fore = w.anchors.fore ? w.anchors.fore.getWorldPosition(new THREE.Vector3()) : null;
+    const fa = w.anchors.foreFP || w.anchors.fore;
+    let fore = fa ? fa.getWorldPosition(new THREE.Vector3()) : null;
     const A = this.anim;
-    if (A && A.kind === 'reload') {
-      // the left hand: to the feed, away for a fresh one, back
-      const f = A.t / A.dur;
-      const well = (w.anchors.magwell || w.anchors.grip).getWorldPosition(new THREE.Vector3());
-      const away = V(-0.12, -0.5, -0.1);
-      if (f < 0.2) fore = (fore || well).clone().lerp(well, ease(f / 0.2));
-      else if (f < 0.45) fore = well.clone().lerp(away, ease((f - 0.2) / 0.25));
-      else if (f < 0.75) fore = away.clone().lerp(well, ease((f - 0.45) / 0.3));
-      else fore = well.clone().lerp(fore || well, ease((f - 0.75) / 0.25));
-    }
-    if (!this.twoHand && !(A && A.kind === 'reload') && !(this.melee)) {
-      // a pistol: the support hand cupped under and behind the firing hand
-      fore = R.clone().add(V(-0.045, -0.035, 0.03));
+    // (a pistol's other hand rests cupped under and behind the firing hand)
+    if (!this.twoHand && !this.melee) fore = R.clone().add(V(-0.045, -0.035, 0.03));
+    // (a one-handed prod's other hand is down out of sight until it is needed)
+    if (this.melee && !this.twoHand) fore = A && A.kind === 'reload' ? V(-0.3, -0.62, -0.18) : null;
+    const rl = A && A.kind === 'reload' ? this.R : null;
+    if (rl) {
+      const a = this._place(rl.a, rl, fore), b = rl.b === rl.a ? a : this._place(rl.b, rl, fore);
+      fore = a.clone().lerp(b, rl.u);
+      // the magazine in the hand goes where the hand goes
+      const mag = w.parts.mag;
+      if (rl.has === 'mag' && mag) { mag.position.copy(w.group.worldToLocal(fore.clone())); mag.position.y -= this._grab(); }
     }
     this._placeArm(this.arms.R, R, V(0.18, -0.34, 0.32));
-    if (fore && !this.melee) this._placeArm(this.arms.L, fore, V(-0.2, -0.36, 0.3));
+    // (busy at a feed, the forearm comes in from the side and below, not from beside the eye: the work stays in view)
+    if (fore && (!this.melee || (A && A.kind === 'reload'))) this._placeArm(this.arms.L, fore, A && A.kind === 'reload' ? V(-0.27, -0.36, 0.13) : V(-0.2, -0.36, 0.3));
     else this.arms.L.g.visible = false;
     if (this.melee && (this.twoHand || this.arch === 'spear') && fore) this._placeArm(this.arms.L, fore, V(-0.2, -0.36, 0.3));
+    // what that hand is bringing: the round, the powder, the ball, the ramrod, the cell
+    const has = rl && fore ? rl.has : null;
+    this._prop(has === 'round' ? (A.feed === 'cylinder' ? 'one:round' : 'one:shell') : has === 'powder' || has === 'rod' ? 'one:' + has
+      : has === 'load' ? this.spec.st.ammo : null, fore, has, rl);
     L.set(0, 0, 0);
+  }
+
+  // where the other hand goes, by reload.js's names for the places, in view space
+  _place(name, R, rest) {
+    const w = this.w, A = w.anchors, G = w.group;
+    const well = () => (A.magwell || A.fore || A.grip).getWorldPosition(new THREE.Vector3());
+    if (name === 'belt') return V(-0.12, -0.42, -0.2);
+    if (name === 'well') return well();
+    if (name === 'mouth') {
+      // (what is poured in is held beside the muzzle; the rod right over it)
+      const m = (A.muzzle || A.tip || A.grip).position;
+      return G.localToWorld(V(m.x + R.lift, m.y, m.z)).add(R.has === 'rod' ? V(0, 0, 0) : V(-0.07, 0, 0));
+    }
+    if (name === 'mag') {
+      const mag = w.parts.mag;
+      if (!mag) return well();
+      const h = mag.userData.home;
+      return G.localToWorld(V(h.x, h.y + this.magWay * (Math.min(14, R.drop) - Math.min(0, R.lift)) + this._grab(), h.z));
+    }
+    return rest ? rest.clone() : this.melee ? V(-0.3, -0.62, -0.18) : well();
+  }
+
+  // where on the magazine it is held (texels up or down from the well)
+  _grab() { return A_GRAB[this.anim && this.anim.feed] ?? (this.magWay * (this.twoHand ? 7 : 1.5)); }
+
+  // the ammunition in the left hand (ammo.js), at `at` in view space - or none.  A round and the ramrod point the way the
+  // barrel does; the powder horn is tipped over the muzzle to pour
+  _prop(k, at, has, R) {
+    if (k && !ammoSpec(k)) k = null;
+    if (this.propKey !== k) {
+      if (this.propObj) { this.root.remove(this.propObj); this.propObj.userData.free(); this.propObj = null; }
+      this.propKey = k;
+      if (k) {
+        this.propObj = ammoMesh(k, { 'one:shell': 0.062, 'one:round': 0.046, 'one:rod': 47 * this.scale, 'one:powder': 0.12, lead_shot: 0.08 }[k] || 0.1);
+        this.root.add(this.propObj);
+      }
+    }
+    const o = this.propObj;
+    if (!o || !at) return;
+    o.position.copy(at);
+    if (has === 'round' || has === 'rod') {
+      this.w.group.getWorldQuaternion(o.quaternion).multiply(Q_NOSE);
+      if (has === 'round') o.position.add(V(0.02, 0.045, -0.01));
+    } else if (has === 'powder') { o.position.add(V(0.03, 0.035, 0.03)); o.rotation.set(0, 0.4, 0.25 - 2.3 * R.pour); }
+    else if (A_MOUTH.has(R.a) || A_MOUTH.has(R.b)) { o.position.add(V(0.03, 0.03, 0.03)); o.rotation.set(0.5, 0.5, -0.9 * (R.b === 'mouth' ? R.u : 0)); }       // (the shot pouch, tipped over the muzzle)
+    else { o.position.add(V(0.03, 0.055, 0.01)); o.rotation.set(0.35, 0.5, 0.2); }
   }
 
   _placeArm(arm, hand, back) {

@@ -401,8 +401,16 @@ def world(seed):
                             break
                     if got is not None:
                         break
-            check(got is not None, "... and takes it off the dead (%s%s)" % (got.name if got else "nobody",
-                                                                          " - " + got.speech if got and isinstance(got.speech, str) else ""))
+            why = ""
+            if got is None:
+                it_ = [e for e in s.entities.items.values() if (WG.spec(e.item) or {}).get("id") == gid]
+                cur_ = br_t.current if br_t else None
+                why = "; %s doing %s (%s), at %s, the gun at %s, %s, fear %.2f, threat %s" % (
+                    taker.name, cur_ and cur_.name, taker.debug.get("action_error") or taker.anim, [round(v, 1) for v in taker.pos],
+                    [round(v, 1) for v in it_[0].pos] if it_ else "?", "asleep" if taker.sleeping else "awake",
+                    taker.mind.emotions.get("fear", 0), mgr.threat_of(taker))
+            check(got is not None, "... and takes it off the dead (%s%s%s)" % (got.name if got else "nobody",
+                                                                            " - " + got.speech if got and isinstance(got.speech, str) else "", why))
         # saved and back
         vid = cand[0].id if cand else None
         app.save_and_quit() if hasattr(app, "save_and_quit") else s.save()

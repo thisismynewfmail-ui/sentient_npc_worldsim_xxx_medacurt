@@ -46,9 +46,9 @@ async function main() {
     canvas.width = W; canvas.height = H;
     canvas.style.cssText = 'position:absolute;left:0;top:0';
     document.body.appendChild(canvas);
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true });
+    const sheet = canvas.getContext('2d');
+    const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.setScissorTest(true);
     const bg = document.createElement('canvas'); bg.width = 64; bg.height = 40;
     const g = bg.getContext('2d');
     for (const [x, sky, wall, sand] of [[0, '#8fb6d8', '#e9e2d4', '#e0c78e'], [32, '#0b1020', '#1c1a1e', '#17140f']]) {
@@ -74,6 +74,8 @@ async function main() {
       ['blood', (F) => { for (const x of [-0.8, 0.8]) F.blood([x, 0, 0], [0.4, 0.1, 0], 0.9); }, 0.1],
     ];
     const cols = 4, rows = Math.ceil(list.length / cols), cw = Math.floor(W / cols), ch = Math.floor(H / rows);
+    // (a renderer the size of one cell, each cell copied out: points are sized by the whole canvas, not by a viewport in it)
+    renderer.setSize(cw, ch, false);
     const said = [];
     list.forEach(([label, make, t], i) => {
       const scene = new THREE.Scene();
@@ -86,8 +88,8 @@ async function main() {
       const cam = new THREE.PerspectiveCamera(40, cw / ch, 0.05, 50);
       cam.position.set(0, 0, 3.1);
       const x = (i % cols) * cw, y = Math.floor(i / cols) * ch;
-      renderer.setViewport(x, H - y - ch, cw, ch); renderer.setScissor(x, H - y - ch, cw, ch);
       renderer.render(scene, cam);
+      sheet.drawImage(renderer.domElement, x, y);
       const lab = document.createElement('div');
       lab.style.cssText = `position:absolute;left:${x + 6}px;top:${y + 4}px;font:12px monospace;color:#fff;background:rgba(0,0,0,.6);padding:1px 4px`;
       lab.textContent = label;

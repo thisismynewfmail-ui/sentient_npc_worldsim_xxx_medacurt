@@ -770,7 +770,7 @@ export class Player {
     const key = held && !arsenal ? held.k + (held.col || '') : null;
     if (key !== this.heldKey) {
       this.heldKey = key;
-      for (const ch of [...this.heldRoot.children]) { this.heldRoot.remove(ch); ch.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
+      for (const ch of [...this.heldRoot.children]) { this.heldRoot.remove(ch); if (ch.userData.free) ch.userData.free(); else ch.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
       if (held) {
         const m = makeItemMesh(held, 0.22);
         const d = this.game.reg.items[held.k];

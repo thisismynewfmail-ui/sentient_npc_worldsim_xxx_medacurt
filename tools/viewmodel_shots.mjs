@@ -2,7 +2,11 @@
 // hip and aimed down: iron sights looked over, a red dot, a holographic ring, a crystal, the Hollow's eye seen through
 // (the optic out of the way, its reticle drawn), a scope's full picture - and where the hands sit.
 //
-//   node tools/viewmodel_shots.mjs [--port 8796] [--out <dir>]
+// With --set strip instead: every archetype's animations as strips of frames (at rest, firing or striking, reloading -
+// each kind of feed its own way), and a sheet of icons: every weapon, every ammunition, every component.
+//
+//   node tools/viewmodel_shots.mjs [--set sights|strip] [--one <archetype>] [--port 8796] [--out <dir>]
+// (--one, with strip: one archetype close up, eight frames of its shot or blow and eight of its reload)
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -36,7 +40,7 @@ for a, f, sg in want:
         if (w.get("pt") or {}).get("sgt") == sg:
             out.append(w)
             break
-print(json.dumps(out))
+print(json.dumps(out if ${JSON.stringify(args.set || 'sights')} != "strip" else list(WG.demo_specs().values())))
 `;
 const specs = JSON.parse(execFileSync('python3', ['-c', py], { encoding: 'utf8' }));
 
@@ -84,6 +88,104 @@ async function main() {
     const vm = new VM.WeaponViewmodel(root, stub);
     window.__vm = { THREE, renderer, scene, cam, vm };
   }, { W, H });
+  if (args.set === 'strip') {
+    const one = typeof args.one === 'string' ? args.one : null;
+    if (one) specs.splice(0, specs.length, ...specs.filter((x) => x.a === one));
+    const COLS = one ? 4 : 8, CW = one ? 448 : 224, CH = one ? 252 : 126, per = one ? 4 : 11;
+    await page.setViewportSize({ width: COLS * CW, height: per * CH });
+    for (let pg = 0; pg * per < specs.length; pg++) {
+      const said = await page.evaluate(({ chunk, COLS, CW, CH, per, one }) => {
+        const { THREE, scene, cam, vm } = window.__vm;
+        const said = [];
+        for (const el of [...document.body.children]) if (el.tagName !== 'LINK' && el.tagName !== 'STYLE') el.remove();
+        const canvas = document.createElement('canvas');
+        canvas.width = COLS * CW; canvas.height = per * CH;
+        canvas.style.cssText = 'position:absolute;left:0;top:0';
+        document.body.appendChild(canvas);
+        const sheet = canvas.getContext('2d');
+        // (a renderer the size of one cell, each cell copied out: points are sized by the whole canvas, not by a viewport in it)
+        const R = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+        R.outputColorSpace = THREE.SRGBColorSpace;
+        R.setSize(CW, CH, false);
+        const tex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); const q = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+          q.addColorStop(0, '#fff'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 32, 32); return new THREE.CanvasTexture(c); })();
+        vm.arsenal.glowTex = vm.arsenal.starTex = tex;
+        cam.aspect = CW / CH; cam.updateProjectionMatrix();
+        const step = (t) => { const n = Math.max(1, Math.round(t * 120)); for (let i = 0; i < n; i++) vm.update({ dt: t / n, moving: false, sprint: false, crouch: false, ads: false, drawn: true, lookDX: 0, lookDY: 0, bobPhase: 0, pitch: 0 }); };
+        chunk.forEach((spec, line0) => {
+          let line = 0;
+          const shoot = (col, label) => {
+            const row = one ? line : line0;
+            R.render(scene, cam);
+            sheet.drawImage(R.domElement, col * CW, row * CH);
+            const d = document.createElement('div');
+            d.style.cssText = `position:absolute;left:${col * CW + 3}px;top:${row * CH + 2}px;font:10px monospace;color:#fff;background:rgba(0,0,0,.55);padding:0 3px`;
+            d.textContent = label;
+            document.body.appendChild(d);
+          };
+          const fresh = () => { vm.set(null); vm.set({ k: 'wpn_' + spec.a, w: spec, ld: 8 }); step(1.2); };
+          try {
+            if (one) {
+              // eight frames of what it does, eight of its reload
+              fresh();
+              if (spec.a === 'shockstick') vm.prod(true); else if (spec.st.rng) vm.fire({ rec: spec.st.rec, energy: spec.st.skill === 'energy', beam: spec.st.beam, casing: 'brass' }); else vm.swing();
+              const d = vm.anim && vm.anim.kind !== 'draw' ? vm.anim.dur : 0.32;
+              for (let i = 0; i < 8; i++) { line = i >> 2; step(d * (i ? 1 / 8 : 1 / 16)); shoot(i & 3, `${Math.round((i + 0.5) * 12.5)}% of the act`); }
+              if (spec.st.ammo) { fresh(); vm.reload(2.0); for (let i = 0; i < 8; i++) { line = 2 + (i >> 2); step(2 * (i ? 1 / 8 : 1 / 16)); shoot(i & 3, `reload ${Math.round((i + 0.5) * 12.5)}%`); } }
+              return;
+            }
+            fresh(); shoot(0, spec.f + ' ' + spec.a);
+            if (spec.a === 'shockstick') { vm.prod(true); step(0.08); shoot(1, 'jab .08'); step(0.12); shoot(2, 'jab .20'); step(0.12); shoot(3, 'jab .32'); }
+            else if (spec.st.rng) { const e = { rec: spec.st.rec, energy: spec.st.skill === 'energy', beam: spec.st.beam, casing: spec.a === 'shotgun' ? 'shell' : 'brass' };
+              vm.fire(e); step(0.02); shoot(1, 'shot .02'); step(0.05); shoot(2, 'shot .07'); step(0.12); shoot(3, 'shot .19'); }
+            else { vm.swing(); const d = vm.anim.dur, k = vm.anim.style; step(d * 0.18); shoot(1, k + ' 18%'); step(d * 0.24); shoot(2, '42%'); step(d * 0.23); shoot(3, '65%'); }
+            if (spec.st.rng || spec.a === 'shockstick') {
+              fresh();
+              vm.reload(2.0);
+              const f = vm._feed();
+              step(0.4); shoot(4, f + ' 20%'); step(0.36); shoot(5, '38%'); step(0.44); shoot(6, '60%'); step(0.5); shoot(7, '85%');
+            } else if (spec.a !== 'whip') { fresh(); vm.swing(); step(vm.anim.dur * 0.3); shoot(4, 'again 30%'); step(vm.anim.dur * 0.25); shoot(5, '55%'); }
+            else { fresh(); vm.swing(); let d = vm.anim.dur; step(d * 0.5); shoot(4, 'crack 50%'); step(d * 0.12); shoot(5, '62%'); step(d * 0.13); shoot(6, '75%'); step(d * 0.15); shoot(7, '90%'); }
+          } catch (e) { said.push(spec.a + ': ' + e + ' ' + (e.stack || '').split('\n')[1]); }
+        });
+        return said;
+      }, { chunk: specs.slice(pg * per, pg * per + per), COLS, CW, CH, per, one });
+      await sleep(150);
+      const f = path.join(out, one ? `vm_strip_${one}.png` : `vm_strip_${pg + 1}.png`);
+      await page.screenshot({ path: f });
+      console.log('wrote', f, said.join('; '));
+    }
+    // the icons: each weapon's, the ammunition's, the components'
+    const reg = await (await fetch(base + '/api/registry')).json();
+    await page.setViewportSize({ width: 1200, height: 620 });
+    await page.evaluate(async ({ reg }) => {
+      const S = await import('/js/sprites.js');
+      S.initSprites(reg, null);
+      for (const el of [...document.body.children]) if (el.tagName !== 'LINK' && el.tagName !== 'STYLE') el.remove();
+      document.body.style.background = '#2a2c33';
+      const keys = Object.entries(reg.items).filter(([k, d]) => k.startsWith('wpn_') || (d.tags || []).some((t) => t === 'ammo' || t === 'component') || d.cat === 'ammo'
+        || (d.tags || []).includes('ammo_part') || ['cartridge', 'shell', 'lead_shot', 'arrow', 'gunpowder', 'lumen_cell'].includes(k)).map(([k]) => k);
+      keys.forEach((k, i) => {
+        const x = (i % 10) * 118 + 12, y = Math.floor(i / 10) * 118 + 8;
+        const d = document.createElement('div');
+        d.style.cssText = `position:absolute;left:${x}px;top:${y}px;width:88px;height:88px;background:#1c1e23 center/80px 80px no-repeat url(${S.itemIcon({ k, n: 1 })});image-rendering:pixelated;border:1px solid #555`;
+        const t = document.createElement('div');
+        t.style.cssText = `position:absolute;left:${x}px;top:${y + 92}px;font:10px monospace;color:#ddd`;
+        t.textContent = k;
+        document.body.append(d, t);
+      });
+    }, { reg });
+    await sleep(300);
+    await page.screenshot({ path: path.join(out, 'icons.png') });
+    console.log('wrote', path.join(out, 'icons.png'));
+    if (errors.length) console.log('browser messages:\n  ' + [...new Set(errors)].slice(0, 12).join('\n  '));
+    await browser.close();
+    const gone = new Promise((r) => { srv.once('exit', r); setTimeout(r, 8000); });
+    stop();
+    await gone;
+    fs.rmSync(data, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
+    process.exit(0);
+  }
   const sheets = [];
   for (const spec of specs) {
     for (const ads of [false, true]) {

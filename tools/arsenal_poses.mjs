@@ -4,7 +4,9 @@
 // awkward hold, the reload, the holsters - and how the body takes a blow (the arm a prod touched locked out and shaking,
 // the whole body seized, a doubled-over belly blow, a snapped head, a buckled leg) - and the marks a blow leaves.
 //
-//   node tools/arsenal_poses.mjs [--port 8799] [--out <dir>]
+// And their reloads, moment by moment, for each way a weapon feeds (web/js/weapons/reload.js).
+//
+//   node tools/arsenal_poses.mjs [--port 8799] [--out <dir>] [--only holds,reactions,reloads]
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -45,6 +47,20 @@ for key, f, a in (("rifle", "meridian", "rifle"), ("pistol", "scrap", "pistol"),
                   ("axe", "scrap", "axe"), ("club", "oldworld", "club")):
     W[key] = WG.generate(seed=rng.getrandbits(32), faction=f, archetype=a, tech=0.95, rarity=2)["w"]
 W["prod"] = WG.make_shock_stick()["w"]
+# ... and one that feeds each way there is (a double gun, a tube, a flintlock...)
+def find(f, a, ok, tries=400):
+    for _ in range(tries):
+        w = WG.generate(seed=rng.getrandbits(32), faction=f, archetype=a, tech=0.95, rarity=2)["w"]
+        if ok(w):
+            return w
+    return w
+W["revolver"] = find("oldworld", "revolver", lambda w: True)
+W["double"] = find("oldworld", "shotgun", lambda w: WG.breaks_open(w))
+W["tube"] = find("scrap", "shotgun", lambda w: not WG.breaks_open(w) and w["pt"]["mag"] in ("tube", "none"))
+W["blunderbuss"] = find("oldworld", "blunderbuss", lambda w: True)
+W["flintlock"] = find("oldworld", "pistol", lambda w: True)
+W["pan"] = find("foundry", "rifle", lambda w: w["pt"]["mag"] == "pan")
+W["belt"] = find("foundry", "minigun", lambda w: w["pt"]["mag"] == "belt")
 # marks: a prod's burns on a forearm and the chest, a welt across the back, a bruise, a gunshot wound, a burn
 b = Body()
 r2 = random.Random(2)
@@ -92,6 +108,11 @@ const POSES = [
   ['club guard', 'club', { anim: 'fight_stance' }, -0.6],
   ['spear levelled', 'spear', { anim: 'fight_stance' }, -1.0],
 ];
+const RELOADS = [];
+for (const [wk, name, yaw] of [['rifle', 'rifle', 0.75], ['pistol', 'pistol', 0.6], ['revolver', 'revolver', 0.6], ['double', 'double gun', 0.75], ['tube', 'tube shotgun', 0.75],
+  ['blunderbuss', 'blunderbuss', 0.5], ['flintlock', 'flintlock', 0.5], ['raygun', 'raygun', 0.6], ['prod', 'shock stick', 0.4], ['pan', 'pan rifle', 0.75]]) {
+  for (const f of [0.12, 0.26, 0.4, 0.55, 0.68, 0.84]) RELOADS.push([`${name} ${Math.round(f * 100)}%`, wk, f, yaw]);
+}
 const REACTS = [
   ['prod to the arm: locked, shaking', 'spasm_arm', 'r_forearm', 'shock', 0.22],
   ['prod to the body: seized', 'convulse', 'chest', 'shock', 0.25],
@@ -118,7 +139,9 @@ async function main() {
   await page.addInitScript(() => { try { localStorage.setItem('sentient_mature_ok', '1'); } catch (e) { /* private mode */ } });
   await page.goto(base + '/');
   await page.waitForFunction(() => window.__boot && window.__boot.menu, null, { timeout: 120000 });
-  for (const [set, list, cols] of [['holds', POSES, 6], ['reactions', REACTS, 4]]) {
+  const only = args.only ? String(args.only).split(',') : null;
+  for (const [set, list, cols] of [['holds', POSES, 6], ['reactions', REACTS, 4], ['reloads', RELOADS, 12]]) {
+    if (only && !only.includes(set)) continue;
     await page.evaluate(async ({ D, reg, list, set, W, H, cols }) => {
       const THREE = await import('three');
       const M = await import('/js/models.js');
@@ -145,7 +168,7 @@ async function main() {
         scene.background = new THREE.Color(0x3f434d);
         scene.add(new THREE.AmbientLight(0xffffff, 0.9));
         const dl = new THREE.DirectionalLight(0xffffff, 1.0); dl.position.set(-1, 2, 1.5); scene.add(dl);
-        const app = D.apps[i % D.apps.length];
+        const app = D.apps[(set === 'reloads' ? Math.floor(i / 6) : i) % D.apps.length];       // (a reload: one person all through it)
         const m = new M.HumanModel(app);
         scene.add(m.group);
         // a target out in front of them, at chest height (their aim)
@@ -157,6 +180,16 @@ async function main() {
           snap = Object.assign({ anim: 'idle', yaw: 0, look, speed: 0, held: wk ? 'wpn_' + wk : null, hw: wk ? byKey(wk) : null }, extra);
           if (extra.hol) snap.hol = extra.hol.map(byKey);
           camYaw = yawOff;
+          void label;
+        } else if (set === 'reloads') {
+          // the reload, played up to `f` of the way through (3 s of it)
+          const [label, wk, f, yawOff] = L;
+          snap = { anim: 'idle', yaw: 0, look, speed: 0, held: 'wpn_' + wk, hw: byKey(wk) };
+          camYaw = yawOff;
+          for (let t = 0; t < 1; t += 1 / 30) m.update(1 / 30, snap, { worldPos: new THREE.Vector3(0, 0, 0) });
+          m.weaponReload(3, D.weapons[wk].st.mag, null);
+          snap = Object.assign(snap, { anim: 'reload', wst: ['rl', 3, 3] });
+          for (let t = 0; t < 3 * f; t += 1 / 60) { snap.wst = ['rl', 3, 3 - t]; m.update(1 / 60, snap, { worldPos: new THREE.Vector3(0, 0, 0) }); }
           void label;
         } else {
           const [label, r, part, dt, at] = L;
@@ -177,11 +210,11 @@ async function main() {
         if (set === 'reactions' && !L[1]) for (let t = 0; t < 0.2; t += 1 / 30) m.update(1 / 30, snap, { worldPos: new THREE.Vector3(0, 0, 0) });
         m.setLight(1.0, 0);
         const cam = new THREE.PerspectiveCamera(30, cw / ch, 0.05, 100);
-        const r0 = 5.6;
+        const r0 = set === 'reloads' ? 4.6 : 5.6;
         // (looking a little ahead of them, so a levelled weapon is in the picture as well as the person holding it)
         const ahead = set === 'holds' && L[1] ? 0.45 : 0;
         cam.position.set(Math.sin(camYaw) * r0, 1.35, -Math.cos(camYaw) * r0 - ahead);
-        cam.lookAt(0, 0.95, -ahead);
+        cam.lookAt(0, set === 'reloads' ? 1.15 : 0.95, set === 'reloads' ? -0.35 : -ahead);
         renderer.setViewport((i % cols) * cw, H - Math.floor(i / cols) * ch - ch, cw, ch);
         renderer.setScissor((i % cols) * cw, H - Math.floor(i / cols) * ch - ch, cw, ch);
         renderer.render(scene, cam);

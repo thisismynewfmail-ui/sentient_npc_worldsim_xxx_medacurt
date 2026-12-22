@@ -234,13 +234,13 @@ export class Arsenal {
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    const under = new THREE.Points(geo, new THREE.PointsMaterial({ map: this.glowTex, color: deepOf(col), size: 0.11, transparent: true, opacity: 0.6, depthWrite: false }));
-    const over = new THREE.Points(geo, new THREE.PointsMaterial({ map: this.glowTex, color: hotOf(col), size: 0.05, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
+    const under = new THREE.Points(geo, new THREE.PointsMaterial({ map: this.glowTex, color: deepOf(col), size: 0.24, transparent: true, opacity: 0.6, depthWrite: false }));
+    const over = new THREE.Points(geo, new THREE.PointsMaterial({ map: this.glowTex, color: hotOf(col), size: 0.1, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending }));
     under.renderOrder = 1; over.renderOrder = 3;
     under.frustumCulled = over.frustumCulled = false;
     const grp = new THREE.Group();
     grp.add(under, over);
-    this._add({ obj: grp, t: 0, dur: 0.9, update: (f) => { under.material.opacity = 0.6 * (1 - f); over.material.opacity = 0.9 * (1 - f); under.material.size = 0.11 + f * 0.05; } });
+    this._add({ obj: grp, t: 0, dur: 0.9, update: (f) => { under.material.opacity = 0.6 * (1 - f); over.material.opacity = 0.9 * (1 - f); under.material.size = 0.24 + f * 0.14; } });
   }
 
   // jagged electric arcs between two points, re-struck every frame (a prod's prongs, the current into a body, a chain-arc)
@@ -257,8 +257,8 @@ export class Arsenal {
     // as many as it takes for them to run together)
     const strands = [];
     for (let k = 0; k < n; k++) {
-      const size = (opt.bead || 0.065) * (k ? 0.45 : 1);
-      const per = Math.max(3, Math.min(16, Math.ceil(A.distanceTo(Bv) * 1.35 / segs / (size * 0.42))));
+      const size = (opt.bead || 0.11) * (k ? 0.5 : 1);
+      const per = Math.max(3, Math.min(16, Math.ceil(A.distanceTo(Bv) * 1.35 / segs / (size * 0.3))));
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array((segs * per + 1) * 3), 3));
       const mk = (color, sz, opacity, blending, order) => {
@@ -268,7 +268,7 @@ export class Arsenal {
         grp.add(pts);
         return pts;
       };
-      strands.push({ geo, per, knots: new Float32Array((segs + 1) * 3), aura: mk(deep, size * 2.1, 0.7, THREE.NormalBlending, 2), core: mk(hot, size, 1, THREE.AdditiveBlending, 3), k });
+      strands.push({ geo, per, knots: new Float32Array((segs + 1) * 3), aura: mk(deep, size * 2.7, 0.75, THREE.NormalBlending, 2), core: mk(hot, size, 1, THREE.AdditiveBlending, 3), k });
     }
     const d = new THREE.Vector3(), side = new THREE.Vector3(), up = new THREE.Vector3(), p = new THREE.Vector3();
     const restrike = () => {
@@ -463,10 +463,13 @@ export class Arsenal {
     if (m.kind === 'arc') { this.arc(m.from, m.to, { color: '#bfe8ff', dur: 0.4, n: 3, jag: 0.1, glow: 0.4 }); weaponSound(g.audio, 'shock_hit', this._distTo(m.from)); return; }
     if (m.kind === 'reload') {
       const e = this._entity(m.id);
-      if (e && e.model && e.model.weaponReload) e.model.weaponReload(m.time || 2);
-      const d = this._distTo(e ? e.pos : null);
-      weaponSound(g.audio, 'mag_out', d);
-      setTimeout(() => weaponSound(g.audio, 'mag_in', d), (m.time || 2) * 700);
+      // (each click of it as it happens - reload.js - from wherever they are by then; the spent cases flung out)
+      if (e && e.model && e.model.weaponReload) {
+        e.model.weaponReload(m.time || 2, m.n, (k, at, n) => {
+          weaponSound(g.audio, k, this._distTo(e.pos));
+          if (k === 'empties' && at) for (let i = 0; i < n; i++) this.casing(at.toArray(), [(Math.random() - 0.5) * 0.8, 0.25, (Math.random() - 0.5) * 0.8], (this.get(m.w) || {}).a === 'shotgun' ? 'shell' : 'brass');
+        });
+      } else weaponSound(g.audio, 'mag_in', this._distTo(e ? e.pos : null));
       return;
     }
     if (m.kind === 'jam') { const e = this._entity(m.id); weaponSound(g.audio, 'jam', this._distTo(e ? e.pos : null)); return; }
@@ -579,6 +582,11 @@ export function weaponSound(audio, kind, dist = 0, opt = {}) {
     case 'shell_in': B(1500, 0.05, 0.3, 3, 'bandpass'); break;
     case 'pump': B(900, 0.07, 0.5, 2, 'bandpass'); B(1500, 0.06, 0.45, 2, 'bandpass', 0.15); break;
     case 'battery': B(1200, 0.05, 0.35, 3, 'bandpass'); T(880, 0.25, 0.08, 'sine', 1.6, 0.1); break;
+    // loading by hand: a cylinder or a breech snapped home; spent cases ringing on the ground; powder poured; the ramrod
+    case 'snap': B(1300, 0.05, 0.6, 2, 'bandpass'); B(2800, 0.03, 0.35, 4, 'bandpass', 0.03); break;
+    case 'empties': for (let i = 0; i < 4; i++) T(3000 + Math.random() * 1600, 0.09, 0.07, 'sine', 0.85, 0.12 + i * 0.05 + Math.random() * 0.04); B(1800, 0.05, 0.25, 3, 'bandpass'); break;
+    case 'powder': B(5200, 0.3, 0.12, 0.8, 'highpass'); break;
+    case 'rod': B(2400, 0.12, 0.1, 1.5, 'bandpass'); B(420, 0.07, 0.4, 1.5, 'lowpass', 0.1); break;
     case 'spinup': T(140, 0.7, 0.2, 'sawtooth', 2.5); break;
     default: B(1200, 0.2, 0.6, 0.6, 'lowpass'); break;
   }

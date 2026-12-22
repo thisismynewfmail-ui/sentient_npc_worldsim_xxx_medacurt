@@ -259,7 +259,7 @@ for _a, _n, _c1, _c2, _v, _tg in (("ammo_pistol", "Pistol Rounds", "#c89a40", "#
                                   ("ammo_rifle", "Rifle Rounds", "#d0a040", "#4a4a50", 1.6, "brass"),
                                   ("ammo_heavy", "Heavy Rounds", "#b88a30", "#3a3a40", 3.2, "brass"),
                                   ("ammo_scrap", "Scrap Slugs", "#7e4532", "#4a4a50", 0.5, "scrap"),
-                                  ("cell_energy", "Energy Cell", "#90774e", "#9a5cff", 4.0, "energy"),
+                                  ("cell_energy", "Energy Cell", "#90774e", "#9a5cff", 7.0, "energy"),
                                   ("rail_slug", "Rail Slug", "#636d5d", "#26949b", 6.0, "metal"),
                                   ("battery_pack", "Shock Battery", "#2a2a2e", "#e0b830", 3.0, "electrical")):
     item(_a, _n, "ammo", value=_v, sprite=spr("ammo" if _tg in ("brass", "scrap", "metal") else "coil", _c1, _c2), tags=["ammo", _tg])
