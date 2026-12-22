@@ -1216,6 +1216,8 @@ class NPCManager:
             if e == "faint":
                 self.say(n, None)
                 n.anim = "faint"
+            if e == "wake" and n.alive:
+                STRUCK.came_round(self, n, now)
             if e == "vomit":
                 n.anim = "vomit"
                 self.s.app.broadcast({"t": "fx", "kind": "vomit", "id": n.id})
@@ -1237,18 +1239,23 @@ class NPCManager:
             if n.body.pregnant and now >= n.body.pregnant.get("due", 1e18):
                 self.birth_q.append({"mother": n.id, "father": n.body.pregnant.get("father"), "t": now})
                 n.body.pregnant = None
+        if n.d.get("fire") and STRUCK.burning(self, n, dt, now):
+            self._feel_all(n, now)
+            return
         if n.body.unconscious:
             n.anim = "unconscious"
             n.vel[0] = n.vel[2] = 0.0
             p, v, og, _ = nav.move_entity(self.s.world, n.pos, n.vel, dt)
             n.pos, n.vel, n.on_ground = p, v, og
-            return
-        if n.d.get("fire") and STRUCK.burning(self, n, dt, now):
-            self._feel_all(n, now)
+            if not n.sleeping:
+                STRUCK.goes_down(n, now)
+                STRUCK.settle(self, n, dt, now)
             return
         if n.pose == "ablaze":
             n.pose = None
         kd = n.d.get("kd")
+        if kd is None and getattr(n, "fell_t", None) is not None:
+            n.fell_t = None                           # (on their feet again)
         if kd is not None:
             # knocked down (a leg shot out, the current through them, a blow): on the ground for a few seconds, then up
             if now < float(kd):
@@ -1256,6 +1263,7 @@ class NPCManager:
                 n.vel[0] = n.vel[2] = 0.0
                 p, v, og, _ = nav.move_entity(self.s.world, n.pos, n.vel, dt)
                 n.pos, n.vel, n.on_ground = p, v, og
+                STRUCK.settle(self, n, dt, now)
                 self._feel_all(n, now)
                 return
             n.d.pop("kd", None)
@@ -5677,6 +5685,7 @@ class NPCManager:
                 pass
         if lying:
             n.pos = lying                          # died in bed: the body stays in the bed
+        STRUCK.goes_down(n, self.now())        # (which way - already lying there, the way they lie)
         n.state = "dead"
         n.body.alive = False
         n.body.cause_of_death = cause
@@ -5699,7 +5708,7 @@ class NPCManager:
             p.party.remove(n.id)
         n.d["party"] = False
         now = self.now()
-        n.d["corpse"] = {"t": round(now, 1), "pos": [round(v, 3) for v in n.pos], "yaw": round(n.yaw, 3)}
+        n.d["corpse"] = {"t": round(now, 1), "pos": [round(v, 3) for v in n.pos], "yaw": round(n.yaw, 3), "way": n.fell}
         sm = self.index.get(n.id)
         if sm:
             sm["alive"] = False
@@ -5743,6 +5752,8 @@ class NPCManager:
         b = self.s.world.get(int(math.floor(n.pos[0])), int(math.floor(n.pos[1] - 0.3)), int(math.floor(n.pos[2])))
         if b and B.FURNITURE[b] == "bed":
             on_bed = True
+        if on_bed != bool(c.get("bed")):
+            c["bed"] = on_bed
         if not on_bed:
             n.vel[0] = n.vel[2] = 0.0
             n.vel[1] = max(-20.0, n.vel[1] - 20.0 * dt)
@@ -5750,9 +5761,12 @@ class NPCManager:
             n.pos, n.vel, n.on_ground = pos, v, og
             if og:
                 n.vel[1] = 0.0
+            STRUCK.settle(self, n, dt, now)
         c["pos"] = [round(v, 3) for v in n.pos]
         days = (now - c.get("t", now)) / SOCIETY.GAME_DAY
         n.rot = max(0.0, min(1.0, days / self.CORPSE_GREY))
+        if n.d.get("fire"):
+            STRUCK.smoulder(n, dt)
         if days >= self.CORPSE_GONE:
             self._remove_corpse(n)
 

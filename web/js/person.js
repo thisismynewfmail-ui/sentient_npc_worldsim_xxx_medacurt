@@ -40,6 +40,8 @@ import { holdPose, holdGroup, holdOf, holdSpeed, holdLying } from './hollow/pose
 import { chorePose, CHORE_TOOLS, NEAR_FACE } from './hollow/chores.js';
 import { NpcArms } from './weapons/npcweapon.js';            // weapons in hand and holstered (weapons/)
 import { BodyReact, skinAt } from './weapons/reactions.js';  // how their body takes a blow, and what is left of it after
+import { Fall } from './weapons/fall.js';                    // going down, lying there, getting up again
+import { ablazePose } from './weapons/poses.js';            // what else a body does about weapons
 import { paintMarks } from './weapons/marks.js';            // bruises, welts, burns, wounds and scars on the skin
 import { Gait, legTo } from './gait.js';                    // the walk: the feet planted under them whichever way they go
 
@@ -482,6 +484,9 @@ class Skirt {
   }
 }
 
+// what the server calls the ways of being on the ground
+const DOWN_ANIMS = new Set(['knockdown', 'faint', 'unconscious', 'dead', 'down']);
+const ABLAZE = ['scream', 1];
 // the legs' joints, as the pose targets name them (the walk is laid over them after the smoothing)
 const LEG_KEYS = ['hipLX', 'hipRX', 'hipLZ', 'hipRZ', 'knL', 'knR', 'anL', 'anR'], LEG_OUT = [0, 0, 0];
 
@@ -518,6 +523,7 @@ export class HumanModel {
     this.toolKey = null; this.toolMesh = null;
     this.arms = null;                 // the arsenal: the weapon in their hands, those holstered
     this.rx = null;                   // ... and how they take a blow (weapons/reactions.js)
+    this.fall = null;                 // ... and go down, and get up (weapons/fall.js)
     // at work (hollow/chores.js): the chore's state (kept: nothing made a frame), published as this.chore while it runs;
     // the point at a chore's anchor where no device answers for it
     this._co = {}; this.chore = null; this._choreOn = false;
@@ -775,6 +781,8 @@ export class HumanModel {
     if (this.arms) this.arms.dispose();
     this.arms = new NpcArms(this);
     if (!this.rx) this.rx = new BodyReact(this);         // (a change of clothes doesn't cut short what a blow has started)
+    if (!this.fall) this.fall = new Fall(this);
+    this._drawn = false;
     this._marksKey = null;
   }
 
@@ -1154,10 +1162,13 @@ export class HumanModel {
     this.t += dt;
     const B = this.B, S = this.s;
     const px = (m) => m / S;                         // metres to skin pixels
-    const anim = s.dead || s.uncon ? 'down' : (s.anim || 'idle');
     // held in one of the Hollow's devices: only the wheel walks (in place, at its step speed); a body carried along by a
     // beam, a sling or a belt never walks on air
     const hold = s.disp ? null : holdOf(s);
+    // knocked down, out cold, dead: the body falls and lies as it falls (weapons/fall.js; nobody held, nobody in a bed). The
+    // pose below is then the one they get up into
+    const F = this.fall, fd = !!F && (F.on || !!s.dn) && !hold && !s.disp ? F.update(dt, s, ctx) : (F && F.stop(), false);
+    const anim = fd ? (s.dead || s.uncon || !s.anim || DOWN_ANIMS.has(s.anim) ? 'idle' : s.anim) : s.dead || s.uncon ? 'down' : (s.anim || 'idle');
     const speed = hold ? (holdSpeed(hold) ?? 0) : (s.speed || 0);
     const moving = speed > 0.25;
     const fem = B.fem, kid = 1 - B.grow;
@@ -1384,6 +1395,7 @@ export class HumanModel {
     if (hold) lieDown = 0;
     // ---- poses (server-chosen or idle) - never on the dead, who lie straight and still
     if (!s.dead) this._pose(p, s.pose, B);
+    if (s.fi && !s.dead && !hold && !s.disp && !fd && !lieDown) lean += ablazePose(p, this.t, seedPhase(this.app, 0.37));
     else { p.shLZ = -0.25; p.shRZ = 0.25; p.elL = 0.2; p.elR = 0.25; p.headZ = 0.25; p.knL = -0.1; p.knR = -0.05; }
     // ---- everything up to here speaks of the torso as people do: a positive lean, spineX or chestX bows it forward. The
     // joints turn the other way about (positive tips the torso back - the sense the Hollow's poses, the chores and the
@@ -1493,9 +1505,10 @@ export class HumanModel {
     // ---- a blow, and what is left of one: the back, the pelvis, the legs under it (weapons/reactions.js; the head, the
     // face and the hands further down). Held in a device, lying or dead, a body only jerks
     const rx = this.rx && (this.rx.live || s.bd) ? this.rx : null;
-    const own = !fixed && c.lie < 0.35 && !s.dead && !s.uncon && !s.sleep;
-    if (rx) { rx.step(dt, s, own); rx.body(s, c, gw, own && !s.sit && anim !== 'jump'); }
+    const own = !fixed && !fd && c.lie < 0.35 && !s.dead && !s.uncon && !s.sleep;
+    if (rx) { rx.step(dt, s, own); if (!fd) rx.body(s, c, gw, own && !s.sit && anim !== 'jump'); }
     else if (this.rx) this.rx.rest();
+    if (fd) F.body(c);
     // ---- skirts follow the legs
     if (this.skirts.length) {
       const fwd = Math.max(0, c.hipLX, c.hipRX), back = Math.max(0, -Math.min(c.hipLX, c.hipRX));
@@ -1510,8 +1523,8 @@ export class HumanModel {
       // holdGroup's rz 1.45: the plane under her soles would be sideways, and the cloth carried along it flared out)
       const ht = this.holdTurn;
       const turned = !!hold && (holdLying(hold) || !!(ht && (Math.abs(ht.rz) > 0.5 || Math.abs(ht.rx) > 0.5)));
-      const floor = c.lie > 0.5 || turned ? null : Math.min(soleL, soleR);
-      for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: c.lie, floor, roll: c.pelvisZ || 0 });
+      const flat = fd ? F.flat : c.lie, floor = flat > 0.5 || turned || fd ? null : Math.min(soleL, soleR);
+      for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: flat, floor, roll: c.pelvisZ || 0 });
     }
     // ---- look-at with neck and head limits; the server turns the body when the target leaves the cone
     // pitch: positive bows the head (looks down). A device that holds the head (the memory loom's halo, the organ's
@@ -1538,14 +1551,14 @@ export class HumanModel {
     this.headPitch = lerp(this.headPitch, hp, 1 - Math.exp(-dt * 6));
     j.neck.rotation.set(-this.headPitch * 0.35 + (c.neckX || 0), this.headYaw * 0.4, 0);     // (neckX: tipped back further)
     j.head.rotation.set(-this.headPitch * 0.65, this.headYaw * 0.6, (c.headZ || 0) + Math.sin(this.t * 0.7) * 0.015);
-    if (rx) rx.head();
+    if (fd) F.head(); else if (rx) rx.head();
     // eyes: what the head can't turn to, the eyes follow (iris moves a texel left/right, up/down); a device may move them
     const ey = clamp(tyaw - hy, -0.5, 0.5), ep = clamp(tpitch - hp, -0.4, 0.4);
     const gz = ho && ho.gaze;
     this.eyeYaw = lerp(this.eyeYaw, (gz ? gz[0] * 0.22 : ey) + Math.sin(this.t * 0.37) * 0.05, 1 - Math.exp(-dt * 18));
     this.eyePitch = lerp(this.eyePitch, gz ? gz[1] * 0.22 : ep, 1 - Math.exp(-dt * 18));
     // ---- face: blinking, expression, talking
-    const [en, ei] = (ho && ho.expr) || (rx && own && rx.face()) || s.expr || ['neutral', 0];
+    const [en, ei] = (ho && ho.expr) || (fd && F.face()) || (rx && own && rx.face()) || (s.fi && !hold && !s.dead && !s.uncon ? ABLAZE : s.expr) || ['neutral', 0];
     // (held in a field, the eyes follow the person's state too: squeezed shut enduring it, half-lidded hanging limp)
     // (a portrait sets the lids itself: half-lidded and tired, shut asleep - upright, not lying down)
     // (held in a device: the lids the server sends, or the mode's)
@@ -1585,6 +1598,7 @@ export class HumanModel {
       const wob = Math.sin(this.t * (moving ? 6 : 1.6) + h.k) * (moving ? 0.07 : 0.025) * h.sway + (h.drift ? Math.sin(this.t * 0.8 + h.k) * h.drift : 0);
       let at;
       if (fixed) at = (h.cape ? 0.2 : 0) + wob - (c.lean || 0) * 0.5;               // (held: as her device was fitted)
+      else if (fd) at = F.hang(h.piv.parent === j.head, h.side);                      // (down on the ground: whichever way that is)
       else {
         const stream = (h.cape ? 0.1 + clamp(speed * 0.12, 0, 0.7) * Math.max(0, ahead) : clamp(speed * 0.07, 0, 0.35) * h.sway * Math.max(0, ahead));
         at = clamp(-(h.piv.parent === j.head ? nape : back) * 0.9, -1.1, h.side ? 0.5 : 0.05) - stream + wob;
@@ -1609,9 +1623,10 @@ export class HumanModel {
     try {
       const A = this.arms, up = A && (s.hw || s.hol || A.w || A.hol.size || A.swing);
       if (up) A.update(dt, s);
-      if (rx) rx.hands(!!(A && A.w));
+      if (fd) { F.arms(); if (A && A.w) A.loose(F.w); } else if (rx) rx.hands(!!(A && A.w));
       if (up) A.finish();
     } catch (e) { if (!this._armsErr) { this._armsErr = 1; console.warn('weapon pose', e); } }
+    this._drawn = true;
     // ---- marks on the skin (repainted only when they changed)
     if (s.mkv !== undefined && s.mk) this.setMarks(s.mk, s.mkv);
     else if (s.mkv === undefined && this._marksKey) this.setMarks([], null);
@@ -1621,7 +1636,12 @@ export class HumanModel {
   // a blow: what the body did (r), where, which way it went (the world's x and z), how hard, what kind of harm (dt), what
   // came of it (ev); o: {f, u, v (where on the part), g (how well they bear it), a (with what), n (how many at once)}
   // - where on their skin it landed: {part, f, u, v}
-  react(r, part, dir, sev, dt, ev, o) { return this.rx ? this.rx.hit({ ...o, r, part, dir, sev, dt, ev }) : null; }
+  react(r, part, dir, sev, dt, ev, o) {
+    if (!this.rx) return null;
+    const at = this.rx.hit({ ...o, r, part, dir, sev, dt, ev });
+    if (at && this.fall) this.fall.hit({ ...at, dir, sev, dt, a: o && o.a, g: o && o.g });      // (if it puts them down: weapons/fall.js)
+    return at;
+  }
   // such a place as a point in the world (and which way is out of the skin there)
   skinPoint(q, out = new THREE.Vector3(), n = null) {
     if (!this.j) return null;

@@ -262,9 +262,15 @@ class Body:
             ev.append("knockout")
         if now is not None:
             WD.mark_for_classic(self, part, dmg, dtype, source, now, rng, face, u, v, ang)
-        react = WD.by_force(self, part, dmg, dtype, ev, rng) if dtype != "burn" else "recoil"
-        if dtype in ("cut", "pierce", "bite", "burn") and dmg > 6 and rng.random() < 0.6:
-            ev.append("cry")
+        # (what the body does about it: a blow struck in the world, at a time - now -, like the mark it leaves; harm that is
+        # worked out some other way is only the harm)
+        react = "recoil" if dtype == "burn" else "head_snap" if part == "head" else "double" if part in ("abdomen", "pelvis") else \
+            "arm_hit" if "arm" in part or "hand" in part else "leg_hit" if part[2:] in ("thigh", "shin", "foot") else "flinch"
+        if now is not None:
+            if dtype != "burn":
+                react = WD.by_force(self, part, dmg, dtype, ev, rng)
+            if dtype in ("cut", "pierce", "bite", "burn") and dmg > 6 and rng.random() < 0.6:
+                ev.append("cry")
         # (how hard it is felt: the harm for the size of the part, or - a board across the ribs - the plain hurt of it)
         self.last_react = {"r": react, "sev": round(min(1.0, max(dmg / max(1.0, p["max"] * 0.6), 0.1 + dmg / 22.0 if dmg > 0.3 else 0.05)), 3),
                            "dt": dtype, "dmg": round(dmg, 2), "arm": round(armor, 2)}

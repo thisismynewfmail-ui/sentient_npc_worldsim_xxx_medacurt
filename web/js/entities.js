@@ -17,6 +17,8 @@ import { HumanModel, CreatureModel, makeItemMesh } from './models.js';
 import { h, clamp, lerp, lerpAngle, titleCase } from './util.js';
 import { topHeight, T } from './shapes.js';
 import { lineClear } from './sight.js';
+import { overlaps, inLiquid } from './physics.js';
+import { Ablaze } from './weapons/ablaze.js';
 
 // Snapshots carry the server tick; positions are interpolated on the server's clock (not on packet
 // arrival times, which bunch up when the network or the browser hiccups). A render clock runs a
@@ -727,7 +729,9 @@ export class Entities {
     const L = world.lightAt(st.pos[0], st.pos[1] + 1.0, st.pos[2]);
     const sky = Math.pow(L[0] / 15, 1.6) * (0.12 + daylight * 0.98), blk = Math.pow(L[1] / 15, 1.5);
     const torch = blk > 0.05 ? clamp(blk / (blk + sky * 1.3 + 0.05)) : 0;     // share of the light from lamps and fires
-    e.model.setLight && e.model.setLight(clamp(Math.max(sky * 1.12, blk * 0.95, bright ? 0.5 : 0.06), 0.06, 1.15), torch);
+    // (on fire, they light themselves)
+    const fire = st.s && st.s.fi ? Ablaze.glow(st.s.fi, now) : 0;
+    e.model.setLight && e.model.setLight(clamp(Math.max(sky * 1.12, blk * 0.95, bright ? 0.5 : 0.06) + fire * 0.35, 0.06, 1.2), Math.max(torch, fire));
     if (e.model.setRot) e.model.setRot(e.last && e.last.dead ? (e.last.rot || 0) : 0);
     if (e.model.setPregnancy) e.model.setPregnancy(e.last && e.last.preg ? e.last.preg : 0);
     if (e.model.setCollar) e.model.setCollar(!!(e.last && e.last.collar));
@@ -757,6 +761,9 @@ export class Entities {
     const adt = Math.min(0.3, e.animDt);
     e.animDt = 0;
     const ctx = { worldPos: new THREE.Vector3(st.pos[0], st.pos[1], st.pos[2]), far, dist,
+      // (somebody going down: what they fall on, the water they fall in, the sound of it - weapons/fall.js)
+      boxes: (x0, y0, z0, x1, y1, z1) => overlaps(world, x0, y0, z0, x1, y1, z1), wet: (x, y, z) => inLiquid(world, x, y, z) > 0,
+      thud: (k, p) => { if (this.game.arsenal) this.game.arsenal.thud(k, p, dist); },
       ground: (side) => {
         // height of the ground under one foot relative to the body's feet
         const fx = st.pos[0] + Math.cos(st.yaw) * side * 0.12, fz = st.pos[2] - Math.sin(st.yaw) * side * 0.12;
@@ -776,6 +783,7 @@ export class Entities {
       s.fl ? { flinch: 1 } : null,
       hold ? { hold } : null, tendT ? { tendT } : null), ctx);
     if (hold && !e._crowd) { e._shown = true; if (e.model.group) e.model.group.visible = true; }
+    if (s.fi && s.type === 'npc' && this.game.arsenal) this.game.arsenal.ablaze.burn(e.id, e.model, s.fi, dist);
     return st;
   }
 
@@ -826,6 +834,8 @@ export class Entities {
     // (over the head as the model stands: one of the Hollow stands taller than the man its look was grown from)
     const hgt = e.model && e.model.dims ? e.model.dims.H : this.apps.get(e.id)?.h || 1.7;
     v.set(st.pos[0], st.pos[1] + hgt + 0.35, st.pos[2]);
+    // (down on the ground: over the head where it lies)
+    if (e.model && e.model.fall && e.model.fall.on) { e.model.j.head.getWorldPosition(v); v.y += 0.5; }
     v.project(lc.camera);
     if (!(v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2)) return;
     const seen = this._seen(e, st, lc);
@@ -928,8 +938,10 @@ export class Entities {
       // frame, she still stands)
       const hold = holdOf(s), hub = this.game.hollow;
       const lying = !s.disp && (hold ? (hub && hub.holdLying ? hub.holdLying(hold) : hold.k === 'berth' || hold.k === 'cradle')
-        : !!(s.dead || s.uncon || s.sleep || s.anim === 'faint' || s.anim === 'unconscious' || (s.type === 'creature' && s.anim === 'sleep')));
-      const t = rayCapsule(origin, dir, e.pos, hgt, rad, lying);
+        : !!(s.dead || s.uncon || s.sleep || s.anim === 'faint' || s.anim === 'unconscious' || s.anim === 'knockdown' || (s.type === 'creature' && s.anim === 'sleep')));
+      // (fallen: their own limbs, however they lie)
+      const fell = e.model && e.model.fall && e.model.fall.on ? e.model.fall : null;
+      const t = fell ? fell.ray(origin, dir, maxDist) : rayCapsule(origin, dir, e.pos, hgt, rad, lying);
       if (t !== null && t <= maxDist && (!best || t < best.t)) best = { e, t };
     }
     return best;

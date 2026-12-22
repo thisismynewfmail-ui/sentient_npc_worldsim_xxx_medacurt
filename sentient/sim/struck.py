@@ -19,7 +19,7 @@ import math
 from ..ai import nav
 from ..ai import weaponmind as WM
 from ..core import errors
-from ..core.rng import clamp
+from ..core.rng import clamp, hash64
 from ..hollow import hooks as HOLLOW
 
 # how long a blow has them (seconds: at the least, and more by how hard), and how far it drives a body back (m, at its hardest)
@@ -83,6 +83,8 @@ def land(mgr, tid, by, res, now, d=(0.0, 0.0), via=False):
                  ("a", res.get("warch")), ("pc", res.get("pc"))):
         if v is not None:
             msg[k] = v
+    if n is not None and math.hypot(d[0], d[1]) > 0.1:
+        n.way = (now, _heading(d[0], d[1]))              # (if they go down, this way)
     s.app.broadcast(msg)
     if n is not None and "cry" in ev:
         mgr.hear_noise(n.pos, 0.8, "scream", tid)       # a scream: heard, and someone may come
@@ -140,10 +142,56 @@ def reel(mgr, n, now, dt, part, sev, g, d):
 
 def down(mgr, n, now, secs):
     """Off their feet for so long."""
+    if n.d.get("kd") is None:
+        goes_down(n, now)
+        n.down_t = now
     n.d["kd"] = round(max(float(n.d.get("kd") or 0.0), now + secs), 2)
-    n.down_t = now
     n.sitting = None
     n.crouch = False
+
+
+def goes_down(n, now):
+    """Off their feet from now, which way (nothing new to someone lying there already)."""
+    if getattr(n, "fell_t", None) is not None:
+        return
+    n.fell = falling(n, now)
+    n.fell_t = now
+
+
+FALL_S, FALL_M = 0.6, 0.5       # going down they end up so far (m, for someone 1.75 m tall) the way they fell, in so long (s)
+
+
+def settle(mgr, n, dt, now):
+    """Going down: the place they are at goes with the body (fall.js throws it that way), as far as there is room."""
+    t, a = getattr(n, "fell_t", None), getattr(n, "fell", None)
+    if t is None or a is None or not 0.0 <= now - t < FALL_S:
+        return
+    v = FALL_M / FALL_S * min(1.15, (n.phen or {}).get("height", 1.7) / 1.75)
+    p, _, og, _ = nav.move_entity(mgr.s.world, n.pos, [-math.sin(a) * v, n.vel[1], -math.cos(a) * v], dt)
+    n.pos = p
+
+
+def _heading(dx, dz):
+    return round(math.atan2(-dx, -dz), 2)
+
+
+def falling(n, now):
+    """Which way they go down (a heading in the world): the way the blow went, the way they were running; else any way at
+    all, but the same one each time it is asked."""
+    t, a = getattr(n, "way", None) or (-9.0, 0.0)
+    if 0.0 <= now - t < 1.5:
+        return a
+    if math.hypot(n.vel[0], n.vel[2]) > 1.5:
+        return _heading(n.vel[0], n.vel[2])
+    return round((hash64(n.id, "fall", int(now // 30)) % 628) / 100.0 - 3.14, 2)
+
+
+def came_round(mgr, n, now):
+    """Out cold, and coming to: on the ground still, the head swimming, and up in their own time."""
+    if n.sitting or n.sleeping or n.d.get("display") or n.d.get("breeder") or n.d.get("ahold") or n.d.get("beam") or n.d.get("tether"):
+        return
+    n.body.effects.append(["dazed", 0.7, 12.0])
+    down(mgr, n, now, mgr.rng.uniform(2.6, 3.8))
 
 
 def _moved(mgr, n, dt):
@@ -201,6 +249,14 @@ def set_alight(n, now, sev, part, by=None):
 def put_out(n):
     n.d.pop("fire", None)
     n.fire_go = None
+
+
+def smoulder(n, dt):
+    """What burns on the dead burns out."""
+    f = n.d["fire"]
+    f["k"] = round(float(f.get("k", 0.5)) - dt * 0.09, 4)
+    if f["k"] <= 0.05:
+        n.d.pop("fire", None)
 
 
 def _water_near(world, n, r=9):
@@ -348,17 +404,16 @@ def lasting(n, now):
 
 def lying(n, now):
     """Down on the ground, for the browser (web/js/weapons/fall.js): [how - 1 knocked down, 2 out cold, 3 dead -, for how
-    long already, how long still (-1: nobody knows)], or None."""
+    long already, how long still (-1: nobody knows), which way they went], or None - in a bed, nobody has fallen."""
     if not n.alive:
         c = n.d.get("corpse") or {}
-        return [3, round(max(0.0, now - float(c.get("t", now))), 1), -1]
+        if c.get("bed"):
+            return None
+        return [3, round(min(99.0, max(0.0, now - float(c.get("t", now)))), 1), -1, c.get("way", 0.0)]
+    kd, t0 = n.d.get("kd"), getattr(n, "fell_t", None)
+    long = round(min(99.0, max(0.0, now - t0)), 1) if t0 is not None else 9.0
     if n.body.unconscious:
-        if getattr(n, "out_t", None) is None:
-            n.out_t = now
-        return [2, round(max(0.0, now - n.out_t), 1), -1]
-    n.out_t = None
-    kd = n.d.get("kd")
+        return None if n.sleeping else [2, long, -1, getattr(n, "fell", None) or 0.0]
     if kd is not None and now < float(kd):
-        t0 = getattr(n, "down_t", None)
-        return [1, round(max(0.0, now - t0), 1) if t0 is not None else 9.0, round(float(kd) - now, 1)]
+        return [1, long, round(float(kd) - now, 1), getattr(n, "fell", None) or 0.0]
     return None
