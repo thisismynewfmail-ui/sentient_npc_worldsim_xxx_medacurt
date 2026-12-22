@@ -42,7 +42,7 @@ export class Ablaze {
   }
 
   // the light of it on them: a flutter between so much and so much
-  static glow(k, t) { return clamp(k) * (0.62 + 0.2 * Math.sin(t * 11) + 0.12 * Math.sin(t * 17.3 + 1)); }
+  glow(k, t = this.t) { return clamp(k) * (0.62 + 0.2 * Math.sin(t * 11) + 0.12 * Math.sin(t * 17.3 + 1)); }
 
   _mesh() {
     const g = new THREE.BoxGeometry(1, 1, 1);

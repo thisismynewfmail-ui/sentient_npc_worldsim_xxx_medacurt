@@ -1395,8 +1395,8 @@ export class HumanModel {
     if (hold) lieDown = 0;
     // ---- poses (server-chosen or idle) - never on the dead, who lie straight and still
     if (!s.dead) this._pose(p, s.pose, B);
-    if (s.fi && !s.dead && !hold && !s.disp && !fd && !lieDown) lean += ablazePose(p, this.t, seedPhase(this.app, 0.37));
     else { p.shLZ = -0.25; p.shRZ = 0.25; p.elL = 0.2; p.elR = 0.25; p.headZ = 0.25; p.knL = -0.1; p.knR = -0.05; }
+    if (s.fi && !s.dead && !hold && !s.disp && !fd && !lieDown) lean += ablazePose(p, this.t, seedPhase(this.app, 0.37));
     // ---- everything up to here speaks of the torso as people do: a positive lean, spineX or chestX bows it forward. The
     // joints turn the other way about (positive tips the torso back - the sense the Hollow's poses, the chores and the
     // Display Stand's are written in), so it is turned over here, once; the feelings and the flinch below, written the

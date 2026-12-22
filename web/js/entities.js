@@ -18,7 +18,6 @@ import { h, clamp, lerp, lerpAngle, titleCase } from './util.js';
 import { topHeight, T } from './shapes.js';
 import { lineClear } from './sight.js';
 import { overlaps, inLiquid } from './physics.js';
-import { Ablaze } from './weapons/ablaze.js';
 
 // Snapshots carry the server tick; positions are interpolated on the server's clock (not on packet
 // arrival times, which bunch up when the network or the browser hiccups). A render clock runs a
@@ -730,7 +729,7 @@ export class Entities {
     const sky = Math.pow(L[0] / 15, 1.6) * (0.12 + daylight * 0.98), blk = Math.pow(L[1] / 15, 1.5);
     const torch = blk > 0.05 ? clamp(blk / (blk + sky * 1.3 + 0.05)) : 0;     // share of the light from lamps and fires
     // (on fire, they light themselves)
-    const fire = st.s && st.s.fi ? Ablaze.glow(st.s.fi, now) : 0;
+    const fire = st.s && st.s.fi && this.game.arsenal ? this.game.arsenal.ablaze.glow(st.s.fi) : 0;
     e.model.setLight && e.model.setLight(clamp(Math.max(sky * 1.12, blk * 0.95, bright ? 0.5 : 0.06) + fire * 0.35, 0.06, 1.2), Math.max(torch, fire));
     if (e.model.setRot) e.model.setRot(e.last && e.last.dead ? (e.last.rot || 0) : 0);
     if (e.model.setPregnancy) e.model.setPregnancy(e.last && e.last.preg ? e.last.preg : 0);
