@@ -746,7 +746,14 @@ export class Player {
     // a shot's kick to the view, easing back
     this.camKick = (this.camKick || 0) * Math.exp(-dt * 9);
     this.camKickYaw = (this.camKickYaw || 0) * Math.exp(-dt * 9);
+    // a blow: the view knocked the way it went and coming back; a current shakes it for as long as it runs (weapons/impact.js)
+    const jl = this.jolt, jo = jl && jl.step(dt) ? jl.o : null;
+    if (jo) { pitch += jo[0]; yaw += jo[1]; roll += jo[2]; }
     cam.rotation.set(pitch + this.camKick, yaw + this.camKickYaw, roll, 'YXZ');
+    if (jo || this._vmJolt) {
+      this._vmJolt = !!jo;
+      if (jo) { this.vmRoot.position.set(jo[1] * 0.5, jo[0] * 0.55, Math.abs(jo[0]) * 0.2); this.vmRoot.rotation.set(jo[0] * 0.5, jo[1] * 0.4, jo[2] * 0.8); } else { this.vmRoot.position.set(0, 0, 0); this.vmRoot.rotation.set(0, 0, 0); }
+    }
     let fov = set.fov || 90;
     if (this.sprint) fov *= 1.08;
     if (this.zoomed) fov /= 3;

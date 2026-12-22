@@ -1,5 +1,5 @@
 // People and their weapons (third person): how a weapon sits in someone's hands, on their hip or across their back,
-// how it moves when they use it, and how their body takes a blow.
+// and how it moves when they use it.
 //
 // Holding (posed after the body's own animation, every frame - web/js/person.js calls update last):
 //   * a long gun (rifle, sniper, shotgun, blunderbuss, railgun, plasma) is placed against the right shoulder and pointed
@@ -19,14 +19,15 @@
 //     ramrod in the other hand (ammo.js).
 // Carrying: weapons not in hand are holstered - a pistol on the right hip, a blade on the left, a long gun slung across
 // the back, a spear upright on the back, a prod at the hip.
-// A blow (arsenal onHit -> react): what the body does depends on where it landed and what did it - the head snaps
-// away, a blow to the belly doubles them over, an arm struck flies back and is clutched, a leg buckles, a shot rocks
-// them; electricity locks the muscles (the arm it touched rigid and shaking, the hand open; to the body, the back arching,
-// everything rigid and trembling) and leaves a tremor; a lash or a burn makes them jerk away and clutch at it.
+// How a body takes a blow is reactions.js (and moves.js, the library of what it does): it knocks the aim off (rx.gun) and
+// takes the other hand off the gun to where it hurts.
 import * as THREE from 'three';
 import { buildWeapon, poseLash, WEAPON_TEXELS_PER_SKIN_PX } from './wmodel.js';
 import { feedOf, reloadAt, reloadSounds, trips } from './reload.js';
 import { ammoSpec, ammoMesh } from './ammo.js';
+import { solveArm } from './ik.js';
+
+export { solveArm };
 
 let ARS = null;
 export function setArsenal(a) { ARS = a; }
@@ -44,7 +45,7 @@ const Q_ACROSS = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI 
 const Q_ALONG = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -1, 0), new THREE.Vector3(0, 0, -1), new THREE.Vector3(1, 0, 0)));
 // the right arm on guard (shoulder Euler 'ZXY' x y z - x raises the arm forward, y swings it across to the left, z out to
 // the side - and the elbow's bend): a blade or a club up before them; a prod or a spear levelled
-const GUARD_ACROSS = [0.95, 0.25, 0.12, 0.75], GUARD_ALONG = [1.3, 0.12, 0.1, 0.25];
+const GUARD_ACROSS = [0.95, 0.25, 0.12, 0.75], GUARD_ALONG = [1.3, 0.12, 0.1, 0.25], GUARD_DOWN = [0.3, 0.05, 0.3, 0.35];
 // swings, between the guard and back: [f, shoulder x, y, z, elbow]
 const SWING_KEYS = {
   slash: [[0.3, 1.9, -0.6, 0.6, 1.1], [0.5, 1.15, 0.95, 0.05, 0.2]],          // wound up high on the right, swept across and down
@@ -60,46 +61,6 @@ function weaponMaterial(A) {
   return new THREE.MeshLambertMaterial({ map: A.tex, emissiveMap: A.gtex || null, emissive: A.gtex ? new THREE.Color(1, 1, 1) : new THREE.Color(0, 0, 0) });
 }
 
-// ------------------------------------------------------------------------------------------------- two-bone IK
-// Turn a shoulder and bend its elbow so the grip point of the arm lands on `target` (in the shoulder's parent frame).
-// pole: which way the elbow points.  Sets shoulder.quaternion and elbow.rotation.x.  Returns how far short it fell.
-export function solveArm(shoulder, elbow, B, target, pole) {
-  const S = shoulder.position;
-  const L1 = Math.max(0.5, B.upperArm - 1.5);
-  const fy = B.lowerArm - 1.3, fz = 0.3;
-  const L2 = Math.hypot(fy, fz);
-  const alpha = Math.atan2(fz, fy);                    // the fist sits a little in front of the forearm's line
-  const d = _v.copy(target).sub(S);
-  let D = d.length();
-  const short = Math.max(0, D - (L1 + L2 - 0.05));
-  D = clamp(D, Math.abs(L1 - L2) + 0.05, L1 + L2 - 0.05);
-  const dh = d.normalize();
-  // the elbow's interior angle, and the angle at the shoulder between the reach and the upper arm
-  const cosE = clamp((L1 * L1 + L2 * L2 - D * D) / (2 * L1 * L2), -1, 1);
-  const interior = Math.acos(cosE);
-  const cosB = clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1);
-  const beta = Math.acos(cosB);
-  // the bend plane: from the reach toward the pole
-  const p = _v2.copy(pole).addScaledVector(dh, -_v2.copy(pole).dot(dh));
-  if (p.lengthSq() < 1e-6) p.set(0, -1, 0).addScaledVector(dh, -dh.y);
-  p.normalize();
-  const u = _v3.copy(dh).multiplyScalar(Math.cos(beta)).addScaledVector(p, Math.sin(beta)).normalize();   // shoulder -> elbow
-  // where the forearm goes from the elbow, to find the plane's normal
-  const E = S.clone().addScaledVector(u, L1);
-  const f = target.clone().sub(E).normalize();
-  // the upper arm's frame: -Y along the arm, -Z toward where the forearm bends, X the hinge
-  const yl = u.clone().negate();
-  let zl = f.clone().addScaledVector(u, -f.dot(u));
-  if (zl.lengthSq() < 1e-6) zl = p.clone();
-  zl.normalize().negate();
-  const xl = new THREE.Vector3().crossVectors(yl, zl).normalize();
-  zl.crossVectors(xl, yl).normalize();
-  _m.makeBasis(xl, yl, zl);
-  shoulder.quaternion.setFromRotationMatrix(_m);
-  elbow.rotation.set(Math.max(0, Math.PI - interior - alpha), 0, 0);
-  return short;
-}
-
 // ------------------------------------------------------------------------------------------------- the person's arms
 export class NpcArms {
   constructor(model) {
@@ -111,8 +72,6 @@ export class NpcArms {
     this.reload = null;                     // {t, dur, n (rounds that go in), sound(name, where, how many)}
     this.R = {};                            // ... and where in it they are (reload.js)
     this.prop = null; this.propKey = null;  // what the other hand is bringing to the gun
-    this.reacts = [];                       // [{r, part, dir, sev, dt, t, dur}]
-    this.tremor = 0;
     this.t = 0;
     this.dropT = -1;
   }
@@ -215,13 +174,6 @@ export class NpcArms {
   }
   startReload(time, n, sound) { this.reload = { t: 0, dur: Math.max(0.5, time), n, sound }; }
   dropped() { this.dropT = 0; }
-  react(r, part, dir, sev, dt, ev) {
-    const dur = r === 'convulse' ? 0.9 + sev * 0.8 : r === 'spasm_arm' ? 1.1 : r === 'double' ? 1.2 : r === 'arm_hit' ? 1.4 : r === 'leg_hit' || r === 'buckle' ? 1.0 : 0.55;
-    this.reacts.push({ r, part: part || 'chest', dir: dir || [0, 0], sev: clamp(sev || 0.3), dt, t: 0, dur });
-    if (this.reacts.length > 4) this.reacts.shift();
-    if (dt === 'shock' || dt === 'neural') this.tremor = Math.max(this.tremor, 3 + sev * 6);
-    void ev;
-  }
 
   // the world position of one of the drawn weapon's anchors
   anchor(name) {
@@ -254,14 +206,16 @@ export class NpcArms {
       }
       if (rl.t >= rl.dur || out || !this.w || !this.feed) { this.reload = null; this._prop(null); this._settle(); }
     }
-    this.tremor = Math.max(0, this.tremor - dt);
     if (this.w) {
       this.w.material.color.setScalar(clamp(m.lightF, 0.08, 1.15));
       if (this.hold === 'hand') this._inHand(dt, s);
       else this._gun(dt, s);
     }
-    this._reactions(dt, s);
-    // a whip's thong hangs from the handle (after everything else has moved the arm), sways, and follows through a crack
+  }
+
+  // the last of it, once everything has moved the arms (a blow's reaction too: reactions.js): a whip's thong hangs from
+  // the handle, sways, and follows through a crack
+  finish() {
     if (this.w && this.lash) {
       this.m.group.updateMatrixWorld(true);
       const fwd = _v.set(0, 0, -1).applyQuaternion(this.m.group.getWorldQuaternion(_q));
@@ -324,6 +278,13 @@ export class NpcArms {
       const up = new THREE.Vector3(-0.1, 1, -0.16).normalize();
       const at = new THREE.Vector3(0.6, this.hold === 'long' ? cH - 3.2 : cH - 0.6, -cD / 2 - 4).addScaledVector(up, -mz.x * K);
       grip.lerp(at, R.up); dir.lerp(up, R.up).normalize();
+    }
+    // struck: the muzzle thrown off whatever it was on, and sagging as they fold over the hurt
+    const hit = m.rx ? m.rx.gun : 0;
+    if (hit > 0.01) {
+      const k = hit * 0.85, wob = Math.sin(this.t * 11) * 0.12 * hit;
+      dir.lerp(new THREE.Vector3(-0.3 + wob, -0.72, -0.62).normalize(), k).normalize();
+      grip.lerp(this.hold === 'long' ? new THREE.Vector3(cW / 2 - 0.4, cH - 5.4, -cD / 2 - 2.6) : new THREE.Vector3(cW / 2 + 0.4, cH - 8, -cD / 2 - 2.2), k * 0.85);
     }
     // the kick: back along the weapon, the muzzle up
     const kick = this.kick;
@@ -506,92 +467,13 @@ export class NpcArms {
     }
     // on guard: the forearm forward - a prod or a spear levelled at them, a blade or a club up before them; at rest the
     // arm hangs and the weapon with it
+    // (struck, the guard drops: the arm sinks with what is in it, the point going down)
     if (guard) {
-      if (!sw) { j.shoulderR.rotation.set(G[0], G[1], G[2], 'ZXY'); j.elbowR.rotation.x = G[3]; }
+      const hit = this.m.rx ? this.m.rx.gun : 0, dn = (a, i) => a + (GUARD_DOWN[i] - a) * hit * 0.9;
+      if (!sw) { j.shoulderR.rotation.set(dn(G[0], 0), dn(G[1], 1), dn(G[2], 2), 'ZXY'); j.elbowR.rotation.x = dn(G[3], 3); }
       if (!this.along) { j.shoulderL.rotation.set(0.75, -0.35, -0.1, 'ZXY'); j.elbowL.rotation.x = 1.3; }
+      if (hit > 0.02 && w && !sw) w.group.quaternion.slerpQuaternions(this.along ? Q_ALONG : Q_ACROSS, Q_ALONG, this.along ? 0 : hit * 0.7);
     }
     void w;
-  }
-
-  _reactions(dt, s) {
-    const j = this.m.j;
-    if (!this.reacts.length && this.tremor <= 0) return;
-    for (let i = this.reacts.length - 1; i >= 0; i--) {
-      const R = this.reacts[i];
-      R.t += dt;
-      const f = R.t / R.dur;
-      if (f >= 1) { this.reacts.splice(i, 1); continue; }
-      // a hard, fast onset and a slower return
-      const env = f < 0.08 ? f / 0.08 : Math.pow(1 - (f - 0.08) / 0.92, 1.5);
-      const k = env * (0.4 + 0.6 * R.sev);
-      const side = R.part && R.part.startsWith('l_') ? 'L' : 'R';
-      const sx = side === 'L' ? -1 : 1;
-      const hard = R.dt === 'shock' || R.dt === 'neural';
-      const shake = hard ? Math.sin(this.t * 58) * 0.1 * env + Math.sin(this.t * 41) * 0.06 * env : 0;
-      switch (R.r) {
-        case 'head_snap':
-          j.head.rotation.y += (R.dir[0] >= 0 ? -1 : 1) * 0.6 * k; j.head.rotation.z += 0.3 * k; j.neck.rotation.x -= 0.25 * k;
-          j.chest.rotation.x -= 0.15 * k; break;
-        case 'double':
-          j.spine.rotation.x += 0.55 * k; j.chest.rotation.x += 0.35 * k; j.head.rotation.x += 0.3 * k;
-          j.kneeL.rotation.x -= 0.35 * k; j.kneeR.rotation.x -= 0.35 * k; j.hips.position.y -= 0.8 * k;
-          if (!this.w) {
-            // both hands to the belly: the forearms across it
-            for (const sd of ['L', 'R']) { const x = sd === 'L' ? -1 : 1; j['shoulder' + sd].rotation.set(0.35 * k + j['shoulder' + sd].rotation.x * (1 - k), x * 0.65 * k, -x * 0.05, 'ZXY'); j['elbow' + sd].rotation.x = j['elbow' + sd].rotation.x * (1 - k) + 1.55 * k; }
-          }
-          break;
-        case 'stagger':
-          j.spine.rotation.x -= 0.35 * k; j.chest.rotation.x -= 0.2 * k; j.head.rotation.x -= 0.2 * k; break;
-        case 'arm_hit': {
-          const sh = j['shoulder' + side], el = j['elbow' + side];
-          const fling = f < 0.35 ? k : 0;
-          sh.rotation.x -= 1.0 * fling; sh.rotation.z += sx * 0.5 * fling;
-          if (f > 0.25 && !this.w) {
-            // the other hand comes to clutch it
-            const o = side === 'L' ? 'R' : 'L';
-            j['shoulder' + o].rotation.x += 0.9 * env; j['shoulder' + o].rotation.y += -sx * 0.6 * env; j['elbow' + o].rotation.x += 1.5 * env;
-          }
-          j.chest.rotation.y += sx * 0.25 * k; el.rotation.x *= 1 - 0.5 * fling;
-          break;
-        }
-        case 'leg_hit': case 'buckle':
-          j['knee' + side].rotation.x -= 1.1 * k; j['hip' + side].rotation.x += 0.5 * k; j.hips.position.y -= 1.6 * k; j.spine.rotation.x += 0.25 * k;
-          if (hard) j['hip' + side].rotation.z += shake;
-          break;
-        case 'spasm_arm': {
-          // the current through the arm: it locks out rigid, the hand open, shaking
-          const sh = j['shoulder' + side], el = j['elbow' + side];
-          sh.rotation.z += sx * 1.05 * env; sh.rotation.x -= 0.55 * env; sh.rotation.x += shake; el.rotation.x = el.rotation.x * (1 - env) + (0.08 + shake) * env;
-          j.chest.rotation.z -= sx * 0.12 * env; j.chest.rotation.y += sx * 0.2 * env;
-          j.chest.rotation.x -= 0.2 * env; j.head.rotation.x -= 0.25 * env; j.head.rotation.z += shake * 0.5;
-          break;
-        }
-        case 'convulse':
-          // through the body: everything rigid, the back arching, the head thrown back, trembling
-          j.spine.rotation.x -= 0.45 * env + shake * 0.4; j.chest.rotation.x -= 0.3 * env; j.head.rotation.x -= 0.45 * env; j.neck.rotation.x -= 0.2 * env;
-          for (const sd of ['L', 'R']) {
-            const x = sd === 'L' ? -1 : 1;
-            j['shoulder' + sd].rotation.z += x * 0.45 * env + shake; j['elbow' + sd].rotation.x = j['elbow' + sd].rotation.x * (1 - env) + 0.35 * env;
-            j['knee' + sd].rotation.x *= 1 - env * 0.8;
-          }
-          break;
-        case 'recoil':
-          j.spine.rotation.x -= 0.25 * k; j.chest.rotation.y += (R.dir[0] >= 0 ? 1 : -1) * 0.35 * k; j.head.rotation.x -= 0.2 * k;
-          if (!this.w) { const o = side === 'L' ? 'R' : 'L'; j['shoulder' + o].rotation.x += 0.8 * env; j['elbow' + o].rotation.x += 1.3 * env; }
-          break;
-        default:
-          j.chest.rotation.x -= 0.3 * k; j.head.rotation.x -= 0.25 * k;
-          j.shoulderL.rotation.z -= 0.15 * k; j.shoulderR.rotation.z += 0.15 * k;
-          break;
-      }
-    }
-    // the tremor a shock leaves: a fine shaking in the shoulders, the hands, the head
-    if (this.tremor > 0) {
-      const a = Math.min(1, this.tremor / 4) * 0.035;
-      j.shoulderL.rotation.x += Math.sin(this.t * 37) * a; j.shoulderR.rotation.x += Math.sin(this.t * 43 + 1) * a;
-      j.elbowL.rotation.x += Math.sin(this.t * 51) * a; j.elbowR.rotation.x += Math.sin(this.t * 47 + 2) * a;
-      j.head.rotation.z += Math.sin(this.t * 29) * a * 0.5;
-    }
-    void s;
   }
 }
