@@ -641,14 +641,16 @@ export class Arsenal {
 
   // sick - a blow to the head, a poison, the gut (life/body.py) -: two or three heaves of it, bent over, the last of them dry
   sick(id) {
-    const n = 2 + (Math.random() < 0.6 ? 1 : 0);
-    let at = 0.1;
-    for (let i = 0; i < n; i++, at += 0.55 + Math.random() * 0.25) this._later(at, () => {
+    const when = [0.42 + Math.random() * 0.15], n = 2 + (Math.random() < 0.6 ? 1 : 0);
+    while (when.length < n) when.push(when[when.length - 1] + 0.62 + Math.random() * 0.3);
+    // (somebody held in a pose, seated, or on the ground already keeps to it)
+    const M0 = (this._entity(id) || {}).model, s0 = (this._entity(id) || {}).last;
+    if (M0 && M0.rx && M0.rx.retch && s0 && !s0.dead && !s0.pose && !s0.sit && !s0.dn && !s0.uncon && !s0.sleep) M0.rx.retch(when);
+    for (let i = 0; i < n; i++) this._later(when[i], () => {
       const e = this._entity(id), M = e && e.model, s = e && e.last;
       if (!M || !M.skinPoint || !s || s.dead) return;
       const d = this._distTo(e.pos), k = 1 - i * 0.3;
-      // (somebody held in a pose, seated, or on the ground already keeps to it)
-      if (M.rx && M.rx.kick && !s.pose && !s.sit && !s.dn && !s.uncon && !s.sleep) { M.rx.kick('bow', 0.55 * k); M.rx.kick('nod', 0.3 * k); M.rx.kick('hy', -2.2 * k); M.rx.kick('shrug', 0.7 * k); M.rx.kick('aLx', 0.3 * k); M.rx.kick('aRx', 0.3 * k); }
+      if (M.rx && M.rx.kick && !s.pose && !s.sit && !s.dn && !s.uncon && !s.sleep) { M.rx.kick('bow', 0.1 * k); M.rx.kick('nod', 0.12 * k); M.rx.kick('shrug', 0.25 * k); }
       if (d < 40) weaponSound(this.game.audio, 'retch', d, { k });
       const p = d < 40 && k > 0.5 && this.gore() ? M.skinPoint({ part: 'head', f: 0, u: 0.5, v: 0.22 }) : null;
       if (!p) return;

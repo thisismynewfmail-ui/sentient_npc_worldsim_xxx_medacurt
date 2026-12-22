@@ -326,6 +326,28 @@ export class BodyReact {
     this.n++;
   }
 
+  // sick to their stomach: bent over it at each of these moments (seconds from now), a hand to the mouth, then to the belly,
+  // the other on a knee; and the mouth wiped after. What holds a weapon goes on holding it
+  retch(at) {
+    this.t = this.m.t;
+    const n = this._rnd() < 0.5 ? -1 : 1, e = at[at.length - 1] + 0.45, T = e + 1.7, armed = !!(this.m.arms && this.m.arms.w);
+    const c = { bow: [], nod: [], hy: [], shrug: [], hz: [], wl: [0.05, 1, e + 0.9, 0.8, T - 0.1, 0] };
+    at.forEach((t, i) => {
+      const k = 1 - i * 0.18, a = Math.max(0.05, t - 0.24), put = (q, x, v) => c[q].push(x, v);
+      put('bow', a, 0.2 + 0.2 * Math.min(1, i)); put('nod', a, i ? 0.1 : -0.05); put('shrug', a, 0.5 * k); put('hy', a, -0.6 - Math.min(1, i));
+      put('bow', t + 0.04, 0.74 * k); put('nod', t, 0.42 * k); put('shrug', t + 0.02, 0.95 * k); put('hy', t + 0.05, -2.8 * k); put('hz', t + 0.05, 1.5 * k);
+      put('bow', t + 0.3, 0.52 * k); put('nod', t + 0.28, 0.2); put('shrug', t + 0.3, 0.3); put('hy', t + 0.32, -2 * k);
+    });
+    c.bow.push(e + 0.7, 0.16); c.nod.push(e + 0.7, 0.14); c.hy.push(e + 0.7, -0.6); c.hz.push(e + 0.6, 0.4);
+    const P = { T, c, face: [[0, 'pain'], [at[0] - 0.1, 'winded'], [e, 'pain']],
+      n: [[0.03, 'mouth', null, 0.13], [Math.max(0.2, at[0] - 0.2), 'belly', 'press', 0.18], [e + 0.3, 'mouth', null, 0.3], [e + 1.05, null]], f: [[Math.max(0.05, at[0] - 0.15), 'knee', null, 0.22], [e + 0.45, null]] };
+    for (const p of this.progs) p.out = true;
+    if (armed) { if (n > 0) P.n = []; else P.f = []; }
+    this.progs.push({ P, t: 0, w: 1, q: { n, s: 0.4, g: 0.3, part: 'abdomen', f: 0, u: 0.5, v: 0.5, cls: 'blunt', armed, ev: [] }, amp: 1 });
+    if (this.progs.length > 3) this.progs.shift();
+    this.n++;
+  }
+
   // ---------------------------------------------------------------------------------------------- per frame
   // the springs, the moves, the aftermath: one step (before any of the hooks below). free: on their own feet or seated -
   // held in a device, or lying, a body only jerks as it is struck

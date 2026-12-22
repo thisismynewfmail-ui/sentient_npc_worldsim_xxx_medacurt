@@ -34,7 +34,7 @@ at any prod) afterwards.
 | `sentient/sim/npcs.py` | `draw_weapon`, `attack` (the whole pipeline for NPCs and the player's blows), `armed_stranger`, reloads, `witness`, the snapshot fields (`_snap_arms`), `wspec`, the admin op `arm` |
 | `sentient/sim/interact.py` | the player's attacks (`_attack_arsenal`), reloads, the `weapon` message |
 | `sentient/sim/player.py` | the Shock Stick in new worlds and old saves (`give_shock_stick`, `granted_shock`) |
-| `sentient/econ/market.py` | weapons on shelves (`_arsenal`: `@guns @melee @blades @prods @hunting @sidearm @pawnarms @finds @ammo`), NPCs buying |
+| `sentient/econ/market.py` | weapons on shelves (`_arsenal`: `@guns @melee @blades @prods @hunting @sidearm @pawnarms @finds @ammo`; `MODERN_GOODS`, `_rounds`), what a shop offers for yours (`store_view`), people buying |
 
 In the browser, all in `web/js/weapons/`:
 
@@ -107,6 +107,21 @@ the Ashen, the rough, the rich who want something fine to show - and no child ev
 person's id, so the rest of a person comes out exactly as it would without the arsenal (`life/npc.py _starting_items`).
 People from older saves are upgraded once when they wake (`upgrade_npc`, flag `wv`): their old fixed weapons become
 procedural ones of their people's make.
+
+### Shops
+
+A gunsmith, an armoury, a smithy, a machine shop, the stables, the lodges and a pawnshop each keep the arsenal's goods that suit
+them (`STORE_GOODS`, the entries with an `@`), made by the makers of the town's own people at what its technology allows, finer the
+finer the shop. Where people know how to make guns an armoury and a bowyer sell them too, and a village store keeps cartridges
+(`MODERN_GOODS`); a gunsmith of its own is a thing of the big cities. Whatever is on the shelves, what goes into it is on them as well (`_rounds`) - except at a pawnshop, where things lie
+as they were brought in, and for what only the Hollow make. A new weapon is empty (the Shock Stick is the exception). Its price
+follows its rarity, its kind and its maker, flattened toward the top (some 10,000 for the finest); worn, it is worth less
+(`items.value_of`). The shop window shows, against each thing in your own pack, what this shop would really give for it (`offers`).
+
+Whoever is behind the counter is part of it (`handling.py`): a piece of the stock in their hands between customers, one held up as
+you come in (`pitch`), and what you buy handed over with a word that fits it and you (`sold`: that it is empty and they have the
+rounds, that it is an odd thing and wants care) - then they turn back to the counter. People buy the same way: `BuyAt` goes for
+what they can work and pay for, and takes rounds along.
 
 ### Competence
 
@@ -245,7 +260,7 @@ The spec cache asks for unknown ids (`wspec`). A snapshot carries, of the arsena
 | `fi`, `fl` | on fire, how much of them; a flinch |
 | `mk`, `mkv` | the marks on the skin, sent when they change |
 
-Effects arrive as `fx` messages (`npc_wind`, `shot`, `melee`, `arc`, `reload`, `jam`, `drop_held`, `slam`, `doused`, `purse`) and
+Effects arrive as `fx` messages (`npc_wind`, `shot`, `melee`, `arc`, `reload`, `jam`, `drop_held`, `slam`, `doused`, `purse`, `vomit`) and
 blows as `hit` (`{id, by, part, r, sev, dt, dir, ev}`); the player's own weapon state as `reload`, `ammo`, `jam`, `dry`. Whatever
 glows is drawn twice (`deepOf`): its hue, deep and saturated, painted over the scene, and the light added on top - light alone is
 white against a bright wall, and a weapon's projectile colour would be lost by day.

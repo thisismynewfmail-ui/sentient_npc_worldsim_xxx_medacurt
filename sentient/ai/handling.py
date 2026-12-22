@@ -1444,9 +1444,14 @@ def counter(mgr, n, act_, dt):
     if D is not None:
         if D.on:
             n.pose, n.anim = None, "idle"
+            at = mgr.entity_pos(act_.to) if getattr(act_, "to", None) else None
+            if at is not None and math.dist(at, n.pos) < 9.0:
+                GP._turn(n, math.atan2(-(at[0] - n.pos[0]), -(at[2] - n.pos[2])), dt * 6.0)      # (to whoever they are serving)
             return True
-        act_.doing = None
+        act_.doing = act_.to = None
         n.pose = "hands_on_counter"
+        p = act_.a["p"]
+        n.yaw = math.atan2(-(p[0] + 0.5 - n.pos[0]), -(p[2] + 0.5 - n.pos[2]))                   # (and back to the counter)
         return False
     if random.random() < dt * 0.013 and n.age >= 18 and getattr(n, "gp", None) is None:
         key = act_.kw.get("building")
@@ -1477,6 +1482,7 @@ def pitch(mgr, key):
     n.hd_price = "%d coins" % round(cost) if cost else None
     n.look, n.look_t = ("ent", mgr.s.player.id), now
     n.pose = None
+    cur.to = mgr.s.player.id
     cur.doing = begin(mgr, n, s, plan(mgr, n, s, "pitch"), "pitch", loan=key, away=True)
     return True
 
@@ -1511,6 +1517,7 @@ def sold(mgr, key, inst, by=None):
     put = n.hd_over
     if getattr(n, "wdrawn", False):
         n.wdrawn, n.held, n.hw = False, None, None      # (whatever they were showing goes back)
+    cur.to = by
     cur.doing = begin(mgr, n, put, [("give", key_, None)], "sold", loan=key, away=True)
     return True
 
