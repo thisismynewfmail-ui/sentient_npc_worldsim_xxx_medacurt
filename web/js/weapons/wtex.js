@@ -186,6 +186,8 @@ export function paintFace(D, W, ox, oy, f, R, G) {
   const paint = (k, s, x, y, stray = 1) => {
     const [r, q] = run(x, y, k === mat ? 0 : 20);
     s += (r < 0.17 ? -1 : r > 0.84 ? 1 : (r - 0.5) * 0.6) * (STRAY[k] || 0.8) * stray * calm * Math.max(0.5, (R.n(k) - 1) / 6);
+    // (the palest step of copper, brass or gold is for what faces the sky: a patch of an upright side does not stray into it)
+    if (R.warm[k] && k !== 'a' && ny < 0.9) s = Math.min(s, (R.n(k) - 1) * (ny > 0.3 ? 0.89 : 0.8) + Math.max(0, tone) * 0.6);
     let c = R.at(k, Math.round(clamp(s, 0, R.n(k) - 1) * 2) / 2);
     // a run a touch redder, or a touch greyer, than the one beside it - copper: redder, or nearer to ochre
     if (R.tint[k]) {
@@ -356,10 +358,11 @@ export function paintFace(D, W, ox, oy, f, R, G) {
       if (st === 'mottle') {
         // the Hollow's great guns (concept_railgun_alien_00): patches of pale green on dark teal - more of the one toward the light,
         // more of the other beneath - and here and there one of violet
-        const by = y - (hrand(y >> 1, x >> 2, seed, 22) < 0.5 ? y & 1 : 0), r = hrand(Math.floor((x + Math.floor(hrand(by, 3, seed, 25) * 3)) / 3), by, seed, 23);
+        const by = y - (hrand(y >> 1, x >> 1, seed, 22) < 0.5 ? y & 1 : 0), wide = 1 + Math.floor(hrand(by, 5, seed, 24) * 2.6), r = hrand(Math.floor((x + Math.floor(hrand(by, 3, seed, 25) * wide)) / wide), by, seed, 23);
         const t = (ny > 0.9 ? 1 : ny < -0.9 ? 0 : h > 1 ? t0 + (t1 - t0) * (y + 0.5) / h : (t0 + t1) / 2) + belly * 0.3;
-        k = r < (mat === 's' ? 0.42 : 0.86) - t * 0.4 ? 'p' : r < (mat === 's' ? 0.88 : 0.84) ? 's' : 'm';
-        set(x, y, paint(k, lit(k, y), x, y, 0.8));
+        // (a patch of pale green has a violet or a grey one beside it as often as it has a dark)
+        k = r < (mat === 's' ? 0.44 : 0.86) - t * 0.42 ? 'p' : r < 0.92 ? 's' : 'm';
+        set(x, y, paint(k, lit(k, y) - (k === 's' && hrand(x, by, seed, 28) < 0.4 ? 1.1 : 0), x, y, 0.8));
         continue;
       }
       if (st === 'blade') {
