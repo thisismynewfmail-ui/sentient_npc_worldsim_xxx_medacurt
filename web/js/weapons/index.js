@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { buildWeapon } from './wmodel.js';
 import { landed, cry, felt } from './impact.js';
+import { Ablaze } from './ablaze.js';
 
 const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
 const hex = (c, d = 0xffe0a0) => { try { return new THREE.Color(c || d); } catch (e) { return new THREE.Color(d); } };
@@ -81,6 +82,7 @@ export class Arsenal {
     this.starTex = starTexture();
     this.smokeTex = puffTexture();
     this.listeners = new Set();      // models waiting for a spec (they rebuild when it arrives)
+    this.ablaze = new Ablaze(this);  // whoever is on fire (ablaze.js)
   }
 
   init(scene) { scene.add(this.group); }
@@ -137,6 +139,7 @@ export class Arsenal {
   update(dt) {
     const now = performance.now() / 1000;
     this._ask(now);
+    this.ablaze.step(dt);
     for (let i = this.fx.length - 1; i >= 0; i--) {
       const e = this.fx[i];
       e.t += dt;
@@ -476,6 +479,17 @@ export class Arsenal {
     }
     if (m.kind === 'jam') { const e = this._entity(m.id); weaponSound(g.audio, 'jam', this._distTo(e ? e.pos : null)); return; }
     if (m.kind === 'drop_held') { const e = this._entity(m.id); if (e && e.model && e.model.weaponDrop) e.model.weaponDrop(); }
+    // knocked into a wall (sim/struck.py reeling): the thud of it, dust off the wall, their head snapping after
+    if (m.kind === 'slam') {
+      const e = this._entity(m.id), M = e && e.model;
+      if (!M || !e.pos) return;
+      const k = m.k || 0.4, at = M.partPoint ? M.partPoint('chest') : null, P = at ? at.toArray() : [e.pos[0], e.pos[1] + 1.1, e.pos[2]];
+      weaponSound(g.audio, 'slam', this._distTo(e.pos), { k });
+      this.smoke(P, { n: 2 + Math.round(k * 4), size: 0.16 + k * 0.12, life: 0.45, grow: 1.8, color: 0xcfc6b4, rise: 0.15 });
+      if (M.rx && M.rx.kick) { M.rx.kick('nod', -0.55 * k - 0.15); M.rx.kick('bow', 0.2 * k); M.rx.kick('hz', -1.6 * k); M.rx.kick('aLx', 0.5 * k); M.rx.kick('aRx', 0.5 * k); }
+      return;
+    }
+    if (m.kind === 'doused') { const e = this._entity(m.id); if (e && e.model && e.model.skinPoint) this.ablaze.douse(m.id, e.model, this._distTo(e.pos)); }
   }
 
   // someone was struck (the server's word of it: who, where on them, how hard, with what, which way it went, what came of
@@ -508,7 +522,14 @@ export class Arsenal {
     this.sound(dt === 'blunt' || dt === 'fist' ? 'thud' : dt === 'cut' ? 'slash' : 'flesh', d);
   }
 
-  sound(kind, dist) { weaponSound(this.game.audio, kind, dist); }
+  // a body coming down (fall.js): how hard, where
+  thud(k, p, d) {
+    if (d > 60) return;
+    weaponSound(this.game.audio, 'bodyfall', d, { k });
+    if (d < 30) this.smoke([p.x, p.y - 0.08, p.z], { n: 1 + Math.round(k * 3), size: 0.14 + k * 0.14, life: 0.4, grow: 2, color: 0xc4baa6, rise: 0.12 });
+  }
+
+  sound(kind, dist, opt) { weaponSound(this.game.audio, kind, dist, opt); }
 
   // your own shot, drawn the moment you fire: from your weapon's muzzle (as you see it) along each ray to where it ended
   localShot(player, spec, res) {
@@ -563,6 +584,12 @@ export function weaponSound(audio, kind, dist = 0, opt = {}) {
     case 'whip': B(6000, 0.035, 1.0, 1.5, 'highpass', 0.18); B(2500, 0.05, 0.5, 1, 'bandpass', 0.19); B(800, 0.2, 0.12, 0.6, 'highpass'); break;
     case 'swing': B(900, 0.16, 0.18, 0.6, 'highpass'); break;
     case 'slash': B(3500, 0.08, 0.35, 1.5, 'bandpass'); B(600, 0.12, 0.3, 1, 'lowpass', 0.02); break;
+    // a body on the ground, or against a wall; somebody catching fire, burning, put out
+    case 'bodyfall': { const k = 0.35 + 0.65 * (opt.k || 0.5); B(170, 0.2, 0.85 * k, 0.9, 'lowpass'); T(58, 0.17, 0.5 * k, 'sine', 0.5); B(1500, 0.1, 0.1 * k, 0.7, 'bandpass', 0.015); B(240, 0.12, 0.35 * k, 0.9, 'lowpass', 0.09 + Math.random() * 0.05); break; }
+    case 'slam': { const k = 0.4 + 0.6 * (opt.k || 0.5); B(260, 0.16, 0.9 * k, 0.9, 'lowpass'); T(72, 0.15, 0.5 * k, 'sine', 0.5); B(900, 0.05, 0.3 * k, 1.2, 'bandpass'); break; }
+    case 'ignite': B(420, 0.5, 0.5, 0.5, 'lowpass'); B(1600, 0.4, 0.22, 0.5, 'bandpass', 0.05); break;
+    case 'crackle': { const k = 0.4 + 0.6 * (opt.k || 0.5); B(340, 0.36, 0.16 * k, 0.5, 'lowpass'); for (let i = 0; i < 3; i++) B(1800 + Math.random() * 3200, 0.014, 0.3 * k * Math.random(), 2.5, 'bandpass', Math.random() * 0.32); break; }
+    case 'hiss': B(6200, 1.1, 0.3, 0.6, 'highpass'); B(2400, 0.6, 0.18, 0.6, 'bandpass', 0.04); break;
     case 'thud': B(220, 0.14, 0.7, 1, 'lowpass'); T(70, 0.12, 0.4, 'sine', 0.5); break;
     case 'flesh': B(400, 0.12, 0.5, 1, 'lowpass'); B(1200, 0.06, 0.2, 2, 'bandpass', 0.02); break;
     // a board across a back; a lash or a fist on skin; a point going in; an axe; a bone; skin on something hot; ice

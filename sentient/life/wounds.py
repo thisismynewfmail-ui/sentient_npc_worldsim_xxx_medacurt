@@ -366,30 +366,7 @@ def apply(body, part, dmg, dt, source=None, rng=None, armor=0.0, now=None, face=
         if pain_in > 0.5:
             ev.append("cry")
     else:
-        stag = D["stag"] * min(1.5, dmg / 10.0)
-        if part == "head":
-            react = "head_snap"
-            if D["base"] in ("blunt", "fall") and dmg > 6 and rng.random() < min(0.8, dmg / 30.0):
-                body.effects.append(["concussion", round(min(1.0, dmg / 25.0), 2), 60.0 + dmg * 6])
-                ev.append("concussion")
-        elif part in ("abdomen", "pelvis"):
-            react = "double"
-            if D["base"] in ("blunt",):
-                body.stamina = max(0.0, body.stamina - min(0.6, dmg / 25.0))       # the wind knocked out of them
-        elif part in ("chest", "back"):
-            react = "stagger" if stag > 0.5 else "flinch"
-        elif part.endswith("arm") or part.endswith("hand"):
-            react = "arm_hit"
-            if (dmg > p["max"] * 0.3 or p["frac"]) and rng.random() < 0.65:
-                ev.append("drop")
-        elif part.endswith("thigh") or part.endswith("shin") or part.endswith("foot"):
-            react = "leg_hit"
-            if (p["frac"] or dmg > p["max"] * 0.45) and rng.random() < 0.7:
-                ev.append("knockdown")
-        if stag > 0.9 and react in ("stagger", "flinch", "double"):
-            ev.append("stagger")
-        if D["base"] == "firearm" and dmg > 8:
-            ev.append("cry" if rng.random() < 0.7 else "gasp")
+        react = by_force(body, part, dmg, dt, ev, rng)
     if stun > 0 and rng.random() < stun:
         body.effects.append(["sedation", 0.9, 18.0 + stun * 40.0])
         ev.append("stunned")
@@ -427,6 +404,52 @@ def apply(body, part, dmg, dt, source=None, rng=None, armor=0.0, now=None, face=
     if not body.alive:
         ev.append("death")
     return ev, {"r": react, "sev": round(max(sev, min(1.0, pain_in)), 3), "dt": dt, "dmg": round(dmg, 2), "arm": round(arm, 2)}
+
+
+def by_force(body, part, dmg, dt, ev, rng):
+    """What a blow, a blade or a bullet makes the body do, by where it lands and how hard (a current, a lash, cold, fire and
+    corrosion have their own ways: apply): the hand that opens, the leg that goes, the breath knocked out of them, the head
+    left swimming, the staggering back.  Adds to ev what came of it; returns the reaction's name."""
+    D = info(dt)
+    p = body.parts[part]
+    stag = D["stag"] * min(1.5, dmg / 10.0)
+    hard = D["base"] in ("blunt", "fall")
+    react = "flinch"
+    if part == "head":
+        react = "head_snap"
+        if hard and dmg > 2.5:
+            body.effects.append(["dazed", round(min(0.9, 0.25 + dmg / 18.0), 2), 2.0 + dmg * 0.5])
+        if hard and dmg > 6 and rng.random() < min(0.8, dmg / 30.0):
+            body.effects.append(["concussion", round(min(1.0, dmg / 25.0), 2), 60.0 + dmg * 6])
+            ev.append("concussion")
+    elif part in ("abdomen", "pelvis"):
+        react = "double"
+        if hard:
+            body.stamina = max(0.0, body.stamina - min(0.6, dmg / 25.0))       # the wind knocked out of them
+            if part == "abdomen" and dmg > 2.5:
+                body.effects.append(["winded", round(min(1.0, 0.3 + dmg / 16.0), 2), 2.5 + dmg * 0.35])
+                ev.append("winded")
+    elif part in ("chest", "back"):
+        react = "stagger" if stag > 0.5 else "flinch"
+        if hard and dmg > 7:
+            body.effects.append(["winded", round(min(0.8, dmg / 22.0), 2), 2.0 + dmg * 0.2])
+            ev.append("winded")
+    elif part.endswith("arm") or part.endswith("hand"):
+        react = "arm_hit"
+        if (dmg > p["max"] * 0.3 or p["frac"]) and rng.random() < 0.65:
+            ev.append("drop")
+    elif part.endswith("thigh") or part.endswith("shin") or part.endswith("foot"):
+        react = "leg_hit"
+        if (p["frac"] or dmg > p["max"] * 0.45) and rng.random() < 0.7:
+            ev.append("knockdown")
+    if stag > 0.9 and react in ("stagger", "flinch", "double"):
+        ev.append("stagger")
+    # (sheer force: a mace, a heavy round, a railgun's slug take them off their feet)
+    if stag > 0.75 and react in ("stagger", "double", "head_snap") and "knockdown" not in ev and rng.random() < (stag - 0.6) * 0.5:
+        ev.append("knockdown")
+    if D["base"] == "firearm" and dmg > 8:
+        ev.append("cry" if rng.random() < 0.7 else "gasp")
+    return react
 
 
 def mark_for_classic(body, part, dmg, dtype, source, now, rng, face=0, u=None, v=None, ang=None):

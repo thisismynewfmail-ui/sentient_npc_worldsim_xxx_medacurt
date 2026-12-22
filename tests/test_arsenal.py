@@ -316,10 +316,12 @@ def world(seed):
         # dropped weapons are looted by those who want them
         knife = WG.generate(seed=1234, faction="oldworld", archetype="knife", rarity=3)
         knife["value"] = 400
-        # (not the one just shocked three times: their new aversion to weapons - appeal() - would see the knife left lying)
-        greedy = next((n for n in mgr.active.values() if n.alive and n.adult() and not n.d.get("species") and not n.sleeping
-                       and not (cand and n is cand[0]) and not n.d.get("wfear") and not n.d.get("party")
-                       and not any(WG.spec(x) for x in n.inv.slots if x)), None)      # (and unarmed: one already armed wants less)
+        # (not the one just shocked three times: their new aversion to weapons - appeal() - would see the knife left lying;
+        # unarmed: one already armed wants less; and of those the one who minds weapons least: greed does not make a gentle
+        # soul pick up a knife, and who happens to be first in the street is chance)
+        greedy = min((n for n in mgr.active.values() if n.alive and n.adult() and not n.d.get("species") and not n.sleeping
+                      and not (cand and n is cand[0]) and not n.d.get("wfear") and not n.d.get("party")
+                      and not any(WG.spec(x) for x in n.inv.slots if x)), key=lambda n: (WM.aversion(n), n.id), default=None)
         if greedy:
             greedy.tags["greedy"] = 1.0
             greedy.values["honesty"] = 0.0
@@ -327,7 +329,10 @@ def world(seed):
             ticks(s, 30)
             mgr._perceive(greedy, mgr.now())
             lt = WM.loot_target(mgr, greedy)
-            check(lt is not None, "a greedy soul wants the fine knife lying there (%s)" % (lt[3] if lt else None))
+            had = next((n for n in mgr.active.values() if any((WG.spec(x) or {}).get("id") == knife["w"]["id"] for x in n.inv.slots if x)), None)
+            check(lt is not None or had is not None, "a greedy soul wants the fine knife lying there (%s; appeal %.2f, minds weapons %.2f)" % (
+                had.name + " had it already" if had else
+                lt[3] if lt else None, WM.appeal(greedy, knife, mgr), WM.aversion(greedy)))
         # off the dead: someone armed dies, their gun falls by the body, and someone who wants it walks over and takes it
         dead = next((n for n in mgr.active.values() if n.alive and n.adult() and not n.d.get("species") and not n.d.get("party")
                      and any(WG.spec(x) and WG.ARCH[x["w"]["a"]]["kind"] == "gun" for x in n.inv.slots if x)), None)
@@ -349,9 +354,17 @@ def world(seed):
             taker.values["honesty"] = 0.1
             taker.skills["firearm"] = 0.6
             taker.d.setdefault("wxp", {})
-            # (out in the street, on open ground: the town's middle, the taker a few steps off)
+            # (out in the street, on open level ground - no well, ditch or terrace for the gun to drop into: about the
+            # town's middle, the taker a few steps off)
             t_ = s.town_by_id.get(dead.town) or {}
-            at = nav.nearest_standable(w, int(t_.get("x", dead.pos[0])), int(dead.pos[1]), int(t_.get("z", dead.pos[2])), 8) if t_ else None
+            tx, tz = int(t_.get("x", dead.pos[0])), int(t_.get("z", dead.pos[2]))
+
+            def level(c):
+                y0 = (nav.node_ok(w, *c) or (-1, 0))[0]
+                return sum(1 for dx in (-2, -1, 0, 1, 2) for dz in (-2, -1, 0, 1, 2)
+                           if (nav.node_ok(w, c[0] + dx, c[1], c[2] + dz) or (-2, 0))[0] == y0)
+            spots = [nav.nearest_standable(w, tx + dx, int(dead.pos[1]), tz + dz, 6) for dx in range(-16, 17, 4) for dz in range(-16, 17, 4)] if t_ else []
+            at = max([c for c in spots if c], key=lambda c: level(c) - 0.05 * math.hypot(c[0] - tx, c[2] - tz), default=None)
             if at:
                 dead.pos = [at[0] + 0.5, at[1], at[2] + 0.5]
             # (a few steps off at street level - not up on a roof beside it)

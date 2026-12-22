@@ -195,6 +195,7 @@ async function main() {
     await page.setViewportSize({ width: 1200, height: 620 });
     await page.evaluate(async ({ reg }) => {
       const S = await import('/js/sprites.js');
+      await import('/js/itemmesh.js');             // (the arsenal's pictures come from its models)
       S.initSprites(reg, null);
       for (const el of [...document.body.children]) if (el.tagName !== 'LINK' && el.tagName !== 'STYLE') el.remove();
       document.body.style.background = '#2a2c33';

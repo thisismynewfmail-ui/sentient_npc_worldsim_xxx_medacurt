@@ -1,8 +1,11 @@
 // Procedural item icons (16x16 pixel art scaled up), isometric block icons and clothing icons.
 import { rng, hexToRgb, shade, mix, clamp } from './util.js';
 import { textureCanvas } from './textures.js';
-import { weaponIcon, weaponIconCanvas } from './weapons/wicon.js';
-import { ammoSpec } from './weapons/ammo.js';
+
+// pictures of the arsenal are drawn from its 3D models: whoever has those hands them in here (itemmesh.js). A page without the
+// 3D library - the panels on their own - shows the plain sprites
+let weaponIcon = () => null, weaponIconCanvas = () => null, ammoSpec = () => null;
+export function weaponArt(o) { ({ weaponIcon, weaponIconCanvas, ammoSpec } = o); }
 
 const S = 16;
 let REG = null, TEX = null;
@@ -438,9 +441,8 @@ export function clothIcon(inst) {
 export function itemCanvas(inst) {
   if (!inst) return null;
   const k = inst.k;
-  if (inst.w && inst.w.st) { try { return weaponIconCanvas(inst.w); } catch (e) { /* the sprite below */ } }
-  if (k.startsWith('wpn_') && DEMO.has(k)) { try { return weaponIconCanvas(DEMO.get(k)); } catch (e) { /* the sprite below */ } }
-  if (ammoSpec(k)) { try { return weaponIconCanvas(ammoSpec(k)); } catch (e) { /* the sprite below */ } }
+  const w = inst.w && inst.w.st ? inst.w : (k.startsWith('wpn_') && DEMO.get(k)) || ammoSpec(k);
+  if (w) { try { const c = weaponIconCanvas(w); if (c) return c; } catch (e) { /* the sprite below */ } }
   const d = REG && REG.items[k];
   if (k.startsWith('cloth:')) { const img = new Image(); img.src = clothIcon(inst); return img; }
   if (d && d.sprite && d.sprite.t === 'block') return blockIcon(d.sprite.b);

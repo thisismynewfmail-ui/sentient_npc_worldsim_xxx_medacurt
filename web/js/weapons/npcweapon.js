@@ -213,6 +213,23 @@ export class NpcArms {
     }
   }
 
+  // down on the ground with it (fall.js, k: how far): loose in the fist, lying flat along the ground
+  loose(k) {
+    const g = this.w && this.w.group, j = this.m.j, par = g && g.parent;
+    if (!par || k <= 0.001) return;
+    this.m.group.updateMatrixWorld(true);
+    const at = j.gripR.getWorldPosition(new THREE.Vector3()), x = at.clone().sub(j.elbowR.getWorldPosition(_v));
+    x.y *= 0.12;
+    if (x.lengthSq() < 1e-8) x.set(1, 0, 0);
+    x.normalize();
+    const z = new THREE.Vector3(0, 1, 0).addScaledVector(x, -x.y).normalize(), y = new THREE.Vector3().crossVectors(z, x);
+    const qw = new THREE.Quaternion().setFromRotationMatrix(_m.makeBasis(x, y, z)), sc = g.getWorldScale(new THREE.Vector3());
+    if (this.w.anchors.grip) at.sub(new THREE.Vector3().copy(this.w.anchors.grip.position).multiply(sc).applyQuaternion(qw));
+    par.updateWorldMatrix(true, false);
+    const pos = par.worldToLocal(at), q = par.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(qw);
+    if (k > 0.999) { g.position.copy(pos); g.quaternion.copy(q); } else { g.position.lerp(pos, k); g.quaternion.slerp(q, k); }
+  }
+
   // the last of it, once everything has moved the arms (a blow's reaction too: reactions.js): a whip's thong hangs from
   // the handle, sways, and follows through a crack
   finish() {
