@@ -360,13 +360,42 @@ def known_place(mgr, n, kind, min_w=0.22):
 
 
 # ------------------------------------------------------------------ crimes and reports
+THREAT, ROBBERY, DRAWN = "an armed threat", "robbery", "a weapon out in the street"
+FINES = {"theft": 25.0, "assault": 60.0, "murder": 400.0, "kidnapping": 150.0, "public indecency": 10.0, THREAT: 45.0, ROBBERY: 90.0, DRAWN: 15.0}
+# what somebody saw them do
+DEEDS = {"theft": "steal something", "assault": "attack %s", "murder": "kill %s", "kidnapping": "drag %s off", THREAT: "hold a weapon on %s", ROBBERY: "rob %s",
+         DRAWN: "wave a weapon about"}
+ONCE = (THREAT, ROBBERY, DRAWN)          # (seen by a whole street at once: it is one crime however many tell of it)
+
+
+def deed(mgr, crime, victim=None, teller=None):
+    """A crime as somebody tells of it: "steal something", "hold a weapon on Mira", "... on me"."""
+    d = DEEDS.get(crime)
+    if d is None:
+        return "commit %s" % crime
+    return d % ("me" if victim and victim == teller else mgr.name_of(victim) if victim else "someone") if "%s" in d else d
+
+
+def fine(mgr, crime, now, victim=None, k=1.0):
+    """The player owes the town for a crime a guard has seen or been told of."""
+    p = mgr.s.player
+    if crime in ONCE:
+        got = mgr.__dict__.setdefault("fined", {})
+        if now - got.get((crime, victim), -1e9) < 600.0:
+            return 0.0
+        got[(crime, victim)] = now
+    amt = FINES.get(crime, 30.0) * k
+    p.bounty = round(getattr(p, "bounty", 0.0) + amt, 1)
+    return amt
+
+
 def witnessed(mgr, n, crime, culprit, victim, pos, now):
     """Someone saw a crime with their own eyes: a memory, feelings, and maybe an intention to report it."""
     e = mgr.s.townreg.building_at(pos[0], pos[2])
     place = e["key"] if e else n.town
-    mem = n.mind.remember(now, "witness", "I saw %s commit %s%s" % (mgr.name_of(culprit), crime,
-                                                                    (" against " + mgr.name_of(victim)) if victim else ""),
-                          culprit, [round(v) for v in pos], -0.6, 0.75, tags=["crime", crime], about=victim, place=place)
+    text = "I saw %s %s" % (mgr.name_of(culprit), deed(mgr, crime, victim, n.id)) if crime in ONCE else \
+        "I saw %s commit %s%s" % (mgr.name_of(culprit), crime, (" against " + mgr.name_of(victim)) if victim else "")
+    mem = n.mind.remember(now, "witness", text, culprit, [round(v) for v in pos], -0.6, 0.75, tags=["crime", crime], about=victim, place=place)
     if n.profession in ("guard", "soldier"):
         return mem
     t = n.tags
@@ -440,9 +469,8 @@ def deliver_report(mgr, reporter, guard, it, now, by_phone=False):
     reporter.mind.intents.drop(it)
     reporter.mind.feel("contentment", 0.1, guard.id, "I told the guard", None, now)
     if culprit == mgr.s.player.id:
-        fine = {"theft": 25.0, "assault": 60.0, "murder": 400.0, "kidnapping": 150.0, "public indecency": 10.0}.get(data.get("crime"), 30.0)
-        mgr.s.player.bounty = round(getattr(mgr.s.player, "bounty", 0.0) + fine * trust, 1)
-        mgr.s.notify("law", "A guard has heard about your %s%s." % (data.get("crime", "crime"), " over the telephone" if by_phone else ""))
+        fine(mgr, data.get("crime"), now, data.get("victim"), trust)
+        mgr.s.notify("law", "A guard has heard about your %s%s." % (re.sub(r"^an? ", "", data.get("crime") or "crime"), " over the telephone" if by_phone else ""))
     mgr.say(guard, random.choice(["I'll look into it.", "Thank you. Leave it with me.", "Right. Where did they go?",
                                   "Understood - I'm on it."]))
 

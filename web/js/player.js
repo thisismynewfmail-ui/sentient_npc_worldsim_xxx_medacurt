@@ -372,8 +372,14 @@ export class Player {
     this._flushPlace(dt);
     // ---- the arsenal (a weapon with its own spec): its own rules for firing, aiming, reloading and striking
     if (held && held.w && held.w.st) {
-      if (this._arsenalInput(dt, held, input)) return;
-    } else this.ads = false;
+      if (this.wId !== held.w.id) { this.wId = held.w.id; this.drawn = true; }      // (taken in hand: it is out - H puts it away)
+      const used = this._arsenalInput(dt, held, input);
+      this._tellWeapon();
+      if (used) return;
+    } else {
+      this.ads = false;
+      if (this.wId) { this.wId = null; this._tellWeapon(); }
+    }
     const weapon = hd && hd.weapon;
     const ranged = weapon && (weapon.skill === 'firearm' || weapon.skill === 'bow');
     // ---- the collar chain in hand: the attack button yanks it (instead of a punch or breaking a block)
@@ -486,11 +492,21 @@ export class Player {
       if (g.entities && g.entities.predictDrop) g.entities.predictDrop(held, n);
     }
     if (input.wasPressed('holster')) {
-      this.drawn = !this.drawn;
-      g.link.send({ t: 'weapon', drawn: this.drawn });
+      this.drawn = this.drawn === false;
+      this.wTold = this.drawn ? 1 : 0;
+      g.link.send({ t: 'weapon', drawn: this.drawn, ads: false });
       g.ui.notify('combat', this.drawn ? 'Weapon drawn' : 'Weapon holstered');
     }
     if (input.wasPressed('sit') && this.target && this._interactive(this.target)) g.link.send({ t: 'use_block', x: this.target.x, y: this.target.y, z: this.target.z });
+  }
+
+  // What people can see of the weapon in hand: out or put away, and sighted (they take a gun aimed at them for what it is:
+  // sentient/ai/gunpoint.py).  Told only when it changes.
+  _tellWeapon() {
+    const k = (this.drawn !== false ? 1 : 0) | (this.ads ? 2 : 0);
+    if (k === this.wTold) return;
+    this.wTold = k;
+    this.game.link.send({ t: 'weapon', drawn: !!(k & 1), ads: !!(k & 2) });
   }
 
   // The arsenal's controls (returns true when the frame's input is used up): left mouse fires (held down: automatic
@@ -502,6 +518,7 @@ export class Player {
     const ranged = !!st.rng;
     const rmb = input.down.has('Mouse2');
     this.ads = ranged && rmb && !this.sprint;
+    if (this.ads) this.drawn = true;
     // (with a gun in hand the right mouse button aims: it neither talks nor uses - E still does)
     if (ranged) input.pressed.delete('Mouse2');
     const now = performance.now() / 1000;
@@ -509,7 +526,7 @@ export class Player {
     if (this.reloadUntil && now < this.reloadUntil) return false;
     if (!wantFire || this.cooldown > 0) return false;
     this._stopBreak();
-    if (!this.drawn) { this.drawn = true; g.link.send({ t: 'weapon', drawn: true }); }
+    this.drawn = true;
     const e = this.targetEnt;
     if (ranged) {
       if ((held.ld || 0) <= 0) {

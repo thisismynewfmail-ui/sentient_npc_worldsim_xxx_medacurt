@@ -90,6 +90,7 @@ def land(mgr, tid, by, res, now, d=(0.0, 0.0), via=False):
         mgr.hear_noise(n.pos, 0.8, "scream", tid)       # a scream: heard, and someone may come
     if n is None or not n.alive:
         return g
+    n.struck_t = now
     if by == s.player.id and HOLLOW.player_hidden(s, n):
         n.combat = True                         # creative mode: one of the Hollow struck by no one it can perceive
     else:

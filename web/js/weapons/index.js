@@ -489,6 +489,7 @@ export class Arsenal {
       if (M.rx && M.rx.kick) { M.rx.kick('nod', -0.55 * k - 0.15); M.rx.kick('bow', 0.2 * k); M.rx.kick('hz', -1.6 * k); M.rx.kick('aLx', 0.5 * k); M.rx.kick('aRx', 0.5 * k); }
       return;
     }
+    if (m.kind === 'purse') { this.coins(m.id, m.to, m.n || 4); return; }
     if (m.kind === 'doused') { const e = this._entity(m.id); if (e && e.model && e.model.skinPoint) this.ablaze.douse(m.id, e.model, this._distTo(e.pos)); }
   }
 
@@ -520,6 +521,36 @@ export class Arsenal {
     } else if (dt === 'plasma' || dt === 'burn') { this.sparks(at, dir, 0xff9040, 8); this.smoke(at, { n: 2, size: 0.25 }); } else if (dt === 'blunt' || dt === 'fist') this.smoke(at, { n: 1, size: 0.15, life: 0.4, color: 0xcfc6b4 });
     else this.blood(at, dir, Math.min(1.5, (m.sev || 0.3) * (m.n || 1)));
     this.sound(dt === 'blunt' || dt === 'fist' ? 'thud' : dt === 'cut' ? 'slash' : 'flesh', d);
+  }
+
+  // money handed over at the point of a weapon (ai/gunpoint.py hand_over): gold from their hand to whoever asked for it
+  coins(id, to, n) {
+    const g = this.game, e = this._entity(id), M = e && e.model, d = this._distTo(e ? e.pos : null);
+    if (!M || !M.j || !M.j.gripR || d > 40) return;
+    const mine = to === 'player' || to === (g.playerId || 'player');
+    const hand = (id2, v) => { const o = this._entity(id2), j = o && o.model && o.model.j; if (j && j.gripR) return j.gripR.getWorldPosition(v); return o && o.pos ? v.set(o.pos[0], o.pos[1] + 1, o.pos[2]) : null; };
+    const goal = (v) => {
+      if (!mine) return hand(to, v);
+      const c = g.player && g.player.camera; if (!c) return null;
+      return v.set(0.16, -0.42, -0.42).applyQuaternion(c.quaternion).add(c.position);
+    };
+    const geo = new THREE.BoxGeometry(0.05, 0.012, 0.05), mats = [0xffd34a, 0xd89a1e, 0xfff0a0].map((c) => new THREE.MeshBasicMaterial({ color: c }));
+    const A = hand(id, new THREE.Vector3()), Z = new THREE.Vector3();
+    if (!A) return;
+    let left = n;
+    for (let i = 0; i < n; i++) {
+      const c = new THREE.Mesh(geo, mats[i % 3]), off = new THREE.Vector3((Math.random() - 0.5) * 0.12, (Math.random() - 0.5) * 0.06, (Math.random() - 0.5) * 0.12), up = 0.16 + Math.random() * 0.2, sp = 9 + Math.random() * 14;
+      c.visible = false;
+      let rung = false;
+      this._add({ obj: c, t: -i * 0.06 - Math.random() * 0.03, dur: 0.46, dispose: () => { if (--left <= 0) { geo.dispose(); mats.forEach((q) => q.dispose()); } }, update: (f) => {
+        if (f < 0) return;
+        if (!c.visible) { c.visible = true; hand(id, A); }
+        const z = goal(Z) || Z;
+        c.position.lerpVectors(A, z, f).addScaledVector(off, Math.sin(f * Math.PI)); c.position.y += Math.sin(f * Math.PI) * up;
+        c.rotation.set(f * sp, f * sp * 0.6, 0.4);
+        if (f > 0.9 && !rung) { rung = true; weaponSound(g.audio, 'clink', d, { k: 1 - i / (n * 2) }); }
+      } });
+    }
   }
 
   // a body coming down (fall.js): how hard, where
@@ -612,6 +643,7 @@ export function weaponSound(audio, kind, dist = 0, opt = {}) {
     // loading by hand: a cylinder or a breech snapped home; spent cases ringing on the ground; powder poured; the ramrod
     case 'snap': B(1300, 0.05, 0.6, 2, 'bandpass'); B(2800, 0.03, 0.35, 4, 'bandpass', 0.03); break;
     case 'empties': for (let i = 0; i < 4; i++) T(3000 + Math.random() * 1600, 0.09, 0.07, 'sine', 0.85, 0.12 + i * 0.05 + Math.random() * 0.04); B(1800, 0.05, 0.25, 3, 'bandpass'); break;
+    case 'clink': { const q = 2900 + Math.random() * 1500; T(q, 0.13, 0.09 * (opt.k || 1), 'sine', 0.97); T(q * 1.51, 0.08, 0.05 * (opt.k || 1), 'sine', 0.97); break; }
     case 'powder': B(5200, 0.3, 0.12, 0.8, 'highpass'); break;
     case 'rod': B(2400, 0.12, 0.1, 1.5, 'bandpass'); B(420, 0.07, 0.4, 1.5, 'lowpass', 0.1); break;
     case 'spinup': T(140, 0.7, 0.2, 'sawtooth', 2.5); break;

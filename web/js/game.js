@@ -28,6 +28,9 @@ import { Arsenal, weaponSound, shotSoundKind } from './weapons/index.js';
 import { setArsenal } from './weapons/npcweapon.js';
 import { freePanel } from './hollow/devpanel.js';
 
+// what the server says of weapons, and of bodies under them: weapons/index.js shows it
+const ARSENAL_FX = new Set(['shot', 'melee', 'arc', 'reload', 'jam', 'drop_held', 'slam', 'doused', 'purse']);
+
 export class Game extends Emitter {
   constructor(boot) {
     super();
@@ -452,7 +455,7 @@ export class Game extends Emitter {
       if (burst && at) this._capsuleFx(at, false);
       return;
     }
-    if ((m.kind === 'shot' || m.kind === 'melee' || m.kind === 'arc' || m.kind === 'reload' || m.kind === 'jam' || m.kind === 'drop_held') && (m.w || m.kind !== 'shot')) {
+    if (ARSENAL_FX.has(m.kind) && (m.w || m.kind !== 'shot')) {
       this.arsenal.onFx(m);
       return;
     }

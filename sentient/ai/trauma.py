@@ -24,14 +24,16 @@ from . import display_lines as DL
 
 KINDS = {"display": "the light", "collar": "the collar", "chained": "the chain on the wall", "locked": "being locked in",
          "capsule": "the dark", "shocked": "the shocks", "whipped": "the whip", "shot": "the gunshot", "burned": "the burning",
-         "cut": "the blade", "stabbed": "the knife", "beaten": "the beating", "hurt": "what they did"}
+         "cut": "the blade", "stabbed": "the knife", "beaten": "the beating", "hurt": "what they did", "threatened": "the weapon on me"}
 # what was done to them, as the persona tells it (and as they think of whoever did it)
 DID = {"display": "held you in a column of light on a metal stand", "collar": "kept you on a chain", "chained": "kept you chained to a wall",
        "locked": "locked you in", "capsule": "pulled you into the dark", "shocked": "shocked you", "whipped": "whipped you",
-       "shot": "shot you", "burned": "burned you", "cut": "cut you", "stabbed": "stabbed you", "beaten": "beat you", "hurt": "hurt you"}
+       "shot": "shot you", "burned": "burned you", "cut": "cut you", "stabbed": "stabbed you", "beaten": "beat you", "hurt": "hurt you",
+       "threatened": "held a weapon on you"}
 THEY_DID = {"display": "held me in that column of light", "collar": "put the collar on me", "chained": "chained me to the wall",
             "locked": "locked me in", "capsule": "pulled me into the dark", "shocked": "shocked me", "whipped": "whipped me",
-            "shot": "shot me", "burned": "burned me", "cut": "cut me", "stabbed": "stabbed me", "beaten": "beat me", "hurt": "hurt me"}
+            "shot": "shot me", "burned": "burned me", "cut": "cut me", "stabbed": "stabbed me", "beaten": "beat me", "hurt": "hurt me",
+            "threatened": "held a weapon on me"}
 HALF = 72 * GAME_HOUR                     # a trauma halves in about three game days with nothing helping
 MAX_EV = 8
 CAP = 0.95

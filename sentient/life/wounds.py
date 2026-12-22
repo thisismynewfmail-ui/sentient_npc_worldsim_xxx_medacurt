@@ -54,7 +54,7 @@ DT = {
     "pellet": dict(base="firearm", tissue=1.0, bleed=1.15, frac=0.2, organ=1.1, pain=0.9, arm=0.85, mark="pellet", stag=0.25),
     "kinetic": dict(base="firearm", tissue=1.6, bleed=1.5, frac=1.6, organ=2.0, pain=1.2, arm=0.15, mark="gsw", stag=0.85, exit=0.95,
                     cavity=True),
-    "plasma": dict(base="burn", tissue=1.1, bleed=0.15, frac=0.05, organ=1.0, pain=1.35, arm=0.6, mark="burn", stag=0.4, burn=0.8),
+    "plasma": dict(base="burn", tissue=1.3, bleed=0.55, frac=0.05, organ=1.7, pain=1.5, arm=0.55, mark="burn", stag=0.45, burn=0.8),
     "burn": dict(base="burn", tissue=0.8, bleed=0.0, frac=0.0, organ=0.3, pain=1.45, arm=0.7, mark="burn", stag=0.2, burn=1.0),
     "shock": dict(base="shock", tissue=0.35, bleed=0.0, frac=0.0, organ=0.15, pain=2.4, arm=0.3, mark="shock", stag=0.9),
     "whip": dict(base="whip", tissue=0.55, bleed=0.35, frac=0.0, organ=0.0, pain=2.0, arm=0.92, mark="welt", stag=0.35),
@@ -373,8 +373,8 @@ def apply(body, part, dmg, dt, source=None, rng=None, armor=0.0, now=None, face=
     p["pain"] = min(1.0, p["pain"] + pain_in * 0.9)
     body.adrenaline = min(1.0, body.adrenaline + 0.25)
     body.sense(part, "pain", pain_in, source, {"dtype": dt})
-    if part == "head" and D["base"] in ("blunt", "firearm", "fall") and dmg > 12 and rng.random() < 0.45 and not body.immortal:
-        body.consciousness = min(body.consciousness, 0.25)
+    if part == "head" and D["base"] in ("blunt", "firearm", "fall") and dmg > 12 and rng.random() < 0.45 and not body.immortal and "knockout" not in ev:
+        out_cold(body, dmg)
         ev.append("knockout")
     # ---- the mark
     now = _f(now, 0.0)
@@ -406,6 +406,15 @@ def apply(body, part, dmg, dt, source=None, rng=None, armor=0.0, now=None, face=
     return ev, {"r": react, "sev": round(max(sev, min(1.0, pain_in)), 3), "dt": dt, "dmg": round(dmg, 2), "arm": round(arm, 2)}
 
 
+def out_cold(body, dmg):
+    """A blow to the head puts them out - for as long as it was hard (and the fog clears slowly after)."""
+    if body.immortal or body.god:
+        return
+    body.consciousness = min(body.consciousness, 0.12)
+    body.unconscious = True
+    body.effects.append(["out", 0.95, round(4.0 + min(26.0, max(0.0, dmg - 6.0) * 1.3), 1)])
+
+
 def by_force(body, part, dmg, dt, ev, rng):
     """What a blow, a blade or a bullet makes the body do, by where it lands and how hard (a current, a lash, cold, fire and
     corrosion have their own ways: apply): the hand that opens, the leg that goes, the breath knocked out of them, the head
@@ -422,6 +431,9 @@ def by_force(body, part, dmg, dt, ev, rng):
         if hard and dmg > 6 and rng.random() < min(0.8, dmg / 30.0):
             body.effects.append(["concussion", round(min(1.0, dmg / 25.0), 2), 60.0 + dmg * 6])
             ev.append("concussion")
+        if hard and dt != "fist" and dmg > 5.0 and "knockout" not in ev and not body.immortal and rng.random() < min(0.6, (dmg - 5.0) / 24.0):
+            out_cold(body, dmg)
+            ev.append("knockout")
     elif part in ("abdomen", "pelvis"):
         react = "double"
         if hard:

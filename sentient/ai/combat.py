@@ -180,10 +180,14 @@ def resolve(attacker, target, rng=None, aim_part=None, distance=1.5, world=None,
         ang_w = math.degrees(math.atan2(0.24, dist)) * 2.0
         rng_eff = st.get("rng", w.get("reach", 40))
         hits = []
+        # (an NPC's own hand on it: the whole shot goes off by so much - ai/weaponmind.py wobble)
+        wob = attacker.get("wob") or 0.0
+        off_x, off_y = (rng.gauss(0.0, wob), rng.gauss(0.0, wob * 0.75)) if wob else (0.0, 0.0)
+        stock = 0.6 if wob and spec and WG.ARCH.get(spec.get("a"), {}).get("hand") == "rifle" else 1.0
         for k in range(n_proj):
             # error of this projectile: a gaussian in the cone (sigma = half the spread), plus the aim error of the shooter
-            err_x = rng.gauss(0.0, spread * 0.5) + rng.gauss(0.0, (1.0 - skill) * 1.6 * (1.0 if k == 0 else 0.0))
-            err_y = rng.gauss(0.0, spread * 0.5)
+            err_x = rng.gauss(0.0, spread * 0.5) + rng.gauss(0.0, (1.0 - skill) * 1.6 * stock * (1.0 if k == 0 else 0.0)) + off_x
+            err_y = rng.gauss(0.0, spread * 0.5) + off_y
             if darkness > 0:
                 err_x += rng.gauss(0.0, darkness * 2.5)
             if target.get("moving"):

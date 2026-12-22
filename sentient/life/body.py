@@ -258,7 +258,10 @@ class Body:
         self.adrenaline = min(1.0, self.adrenaline + 0.25)
         self.sense(part, "pain", min(1.0, dmg / 20.0), source, {"dtype": dtype})
         if part == "head" and dmg > 12 and rng.random() < 0.45 and not self.immortal:
-            self.consciousness = min(self.consciousness, 0.25)
+            if now is None:
+                self.consciousness = min(self.consciousness, 0.25)
+            else:
+                WD.out_cold(self, dmg)
             ev.append("knockout")
         if now is not None:
             WD.mark_for_classic(self, part, dmg, dtype, source, now, rng, face, u, v, ang)
@@ -442,7 +445,7 @@ class Body:
         gh = game_hours if game_hours is not None else dt / 50.0  # 20 min day => 50 s per game hour
         ev = []
         # timed effects
-        stim = sed = calm = hall = par = 0.0
+        stim = sed = calm = hall = par = out = 0.0
         keep = []
         for e in self.effects:
             e[2] -= dt
@@ -458,6 +461,8 @@ class Body:
                     hall = max(hall, e[1])
                 elif e[0] == "paralysis":
                     par = max(par, e[1])
+                elif e[0] == "out":                       # (knocked out: a blow to the head - life/wounds.py)
+                    out = max(out, e[1])
                 elif e[0] == "concussion":
                     # a concussion: queasy, a little dazed, slow to think
                     self.nausea = min(1.0, self.nausea + e[1] * 0.004 * dt)
@@ -597,7 +602,7 @@ class Body:
         c -= max(0.0, self.blood_loss - 0.3) * 6
         c -= max(0.0, 88 - self.spo2) * 0.04
         c -= max(0.0, self.bac - 0.25) * 4
-        c -= sed * 0.8
+        c -= sed * 0.8 + out
         c -= max(0.0, 33 - self.temp) * 0.2
         if self.energy <= 0.02:
             c -= 0.6

@@ -27,6 +27,7 @@ from . import journey as JOURNEY          # explorers v2: expedition actions and
 from . import display_mind as DM          # the NPC Display Stand: witnesses of a held person, rescuers (sim/display.py)
 from . import trauma as TR                # lasting harm from being held in a field: keeping away from whoever did it
 from . import weaponmind as WM            # the arsenal in people's lives: a weapon they want, one to buy when they feel unsafe
+from . import gunpoint as GP              # ... a weapon held on them (it answers that itself: no plain running from it here)
 from ..hollow import hooks as HOLLOW      # the Hollow (sentient/hollow/): its people, and those it holds
 
 GROUPS = ["sleep", "eat", "drink", "hygiene", "work", "shop", "social", "leisure", "dress", "safety", "curiosity", "chores",
@@ -143,7 +144,9 @@ class Brain:
         protector = ctx.protector(n) if hasattr(ctx, "protector") else \
             (n.age >= 16 and b.health() > 0.4 and n.profession in ("guard", "soldier", "hunter"))
         near_beast = ctx.beast_near(n) if hasattr(ctx, "beast_near") else None
-        scared = fear > courage * 0.9 or b.health() < 0.4
+        # (once they are in a fight they bear more before they break: actions.py Fight has the same measure)
+        infight = self.current is not None and self.current.name == "fight" and getattr(self.current, "target", None) == threat
+        scared = fear > (courage + 0.3 if infight else courage * 0.9) or b.health() < (0.35 if infight else 0.4)
         fighting_fit = protector and fear < courage + 0.25 and b.health() > 0.45 and not scared
         inside = bool(near_beast) and not n.sleeping and ctx.indoors(n)
         can_shelter = bool(near_beast) and not n.sleeping and not inside
@@ -153,7 +156,7 @@ class Brain:
                 and fear < 0.75 + n.stats.get("courage", 0.5) * 0.4:
             # a rat or a scorpion is chased off with a boot, not fled from
             add(1.7, A.Fight, "Shoo! Get away!", target=threat)
-        elif threat and fear > 0.35 and not (can_shelter and ctx.is_creature(threat)):
+        elif threat and fear > 0.35 and not (can_shelter and ctx.is_creature(threat)) and not GP.handled(n, threat):
             if scared:
                 add(1.6 + fear, A.Flee, "I'm scared of %s" % ctx.name_of(threat), threat=threat)
         if protector:
@@ -172,7 +175,9 @@ class Brain:
                 cov = ctx.armed_stranger(n)
             except Exception:
                 cov = None
-            if cov:
+            cur = self.current
+            if cov and not (cur is not None and cur.name == "fight" and getattr(cur, "target", None) == cov[0]):
+                # (it has gone past words: they don't go back to them in the middle of it)
                 add(1.55 + (0.35 if cov[1] else 0.0), A.Brandish, "%s has a weapon out" % ctx.name_of(cov[0]), target=cov[0],
                     secs=16.0 + courage * 8.0, holstered=True)
         if shelter:
@@ -185,12 +190,16 @@ class Brain:
                 threat=near_beast[0], stay=True)
         bleed = b.bleeding() if hasattr(b, "bleeding") else 0.0
         if bleed > 0.2:
-            # (not out in the street with the beast that did it still about: that is done once they are in)
-            add((1.25 + min(1.0, bleed / 4.0)) * (0.6 if shelter else 1.0), A.TreatWounds, "I'm bleeding", )
+            # (not out in the street with the beast that did it still about: that is done once they are in - nor with whoever
+            # did it still at it)
+            hot = (isinstance(n.combat, str) and ctx.now() - getattr(n, "struck_t", -1e9) < 7.0 and ctx.known_pos(n, n.combat, 12.0) is not None) \
+                or (getattr(n, "gp", None) is not None and n.gp.aim == 2)
+            add((1.25 + min(1.0, bleed / 4.0)) * (0.6 if shelter else 0.35 if hot else 1.0), A.TreatWounds, "I'm bleeding", )
         anger = m.emotions.get("anger", 0.0)
         # a grudge only turns into blows from someone old enough to fight (as when cornered): a toddler who saw their
         # mother led away on a chain doesn't go for the one holding it
-        foe = ctx.grudge_target(n) if n.age >= 14 else None
+        # (nor does anyone too frightened, or too badly hurt, to keep it up for a moment)
+        foe = ctx.grudge_target(n) if n.age >= 14 and fear <= courage + 0.3 and b.health() >= 0.35 else None
         if foe:
             dislike = -m.rel_of(foe)["like"]
             # an attack happens when dislike and anger together outweigh self-control
@@ -256,7 +265,9 @@ class Brain:
                 pass
         # underdressed and minding it: they keep away from people (no company, chats, visits, outings or curiosity)
         exposed = n.modesty_exposure() > 0.25 and n.values.get("modesty", 0.5) > 0.25
-        noise = None if exposed else ctx.recent_noise(n)
+        # (nor does anyone leave the one they are fighting, or holding a weapon on, to see what the noise was)
+        busy = self.current is not None and self.current.name in ("fight", "brandish")
+        noise = None if exposed or busy else ctx.recent_noise(n)
         if noise and n.profession in ("guard", "soldier") and noise[2] in ("scream", "help", "fight", "gunshot", "shout", "bang", "alarm") \
                 and fear < 0.8:
             add(1.45, A.Investigate, "Trouble - %s" % noise[2], pos=noise[0])      # guards run toward screams
@@ -517,9 +528,9 @@ class Brain:
             add0(score, cls, why, **kw)
         # cornered: danger close and nowhere to run - the brave turn and fight, the rest make themselves small
         cor = sit.get("cornered")
-        if cor:
+        if cor and now >= getattr(n, "gp_yield", 0.0):         # (nor somebody who has just given up: ai/gunpoint.py)
             if courage + tags.get("aggressive", 0) * 0.5 > 0.75 and n.age >= 14 and n.body.health() > 0.35:
-                add(1.9 + fear * 0.3, A.Fight, "I'm cornered - I'll fight!", target=cor)
+                add(1.9 + fear * 0.3, A.Fight, "I'm cornered - I'll fight!", target=cor, cornered=True)
             else:
                 add(1.75 + fear * 0.4, A.Cower, "There's nowhere to run", threat=cor)
         if b_ < 0.3:

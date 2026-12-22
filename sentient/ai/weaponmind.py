@@ -72,6 +72,8 @@ CULTURE_TASTE = {
     "sun": {"oldworld": 0.15},
 }
 EXOTIC = {"hollow": 0.45, "proto": 0.4, "relic": 0.32, "neon": 0.22}
+# how much of an ordinary gun is plain to anybody who has grown up around them: point it, pull the trigger - no more
+EVERYDAY = {"pistol": 1.0, "revolver": 1.0, "shotgun": 1.0, "blunderbuss": 1.0, "rifle": 0.9, "smg": 0.7, "sniper": 0.55}
 
 # the trauma kinds a blow of each kind leaves (ai/trauma.py) and how hard it lands on the mind for its harm
 TRAUMA_KIND = {"shock": "shocked", "whip": "whipped", "bullet_lo": "shot", "bullet_hi": "shot", "pellet": "shot", "kinetic": "shot",
@@ -189,7 +191,9 @@ def competence(n, inst, tech=None, ctx=None):
     train = PROF_TRAIN.get(prof, 0.0)
     base = 0.14 + skill * 0.55 + fam * 0.45 + train * (0.6 if w.get("a") in PROF_ARCH.get(prof, ()) else 0.25) + (intel - 0.5) * 0.2 * cpr
     pen = cpr * (1.0 - fam) * 0.62 + gap * 1.15
-    c = base - pen
+    # where such guns are in every gunsmith's window, anybody can get one to go off - badly (an alien rifle is nothing they know)
+    common = EVERYDAY.get(w.get("a"), 0.0) * clamp((tech - float(st.get("tech", 0.4)) + 0.3) / 0.3) * (1.0 - fam) if w.get("f") not in EXOTIC else 0.0
+    c = base - pen + common * 0.19
     if kind == "melee":
         c = max(c, 0.28 + skill * 0.4)               # anyone can swing a stick (a whip is harder to use well)
         if w.get("a") == "whip":
@@ -208,6 +212,42 @@ def can_fire(n, inst, ctx=None):
     if WG.ARCH.get(w.get("a"), {}).get("kind") == "melee":
         return True
     return competence(n, inst, ctx=ctx) >= CAN_FIRE
+
+
+def wobble(n, inst, comp, fear=0.0):
+    """How far off a shot of theirs goes (degrees, one standard deviation) for want of knowing how to hold it: a pistol at arm's
+    length worst, a stock against the shoulder steadier; worse with every round of a burst they can't hold down."""
+    w = WG.spec(inst)
+    if w is None:
+        return 0.0
+    hand = WG.ARCH.get(w.get("a"), {}).get("hand", "pistol")
+    k = {"pistol": 1.0, "pistol2": 0.85, "rifle": 0.6, "heavy": 0.9}.get(hand, 0.0)
+    if not k:
+        return 0.0
+    climb = min(6, getattr(n, "burst_i", 0)) * 0.4 * max(0.05, 1.15 - comp)
+    return k * (0.3 + 5.4 * (1.0 - comp) ** 1.5 + climb + max(0.0, fear - 0.5) * 1.6)
+
+
+def rhythm(n, inst, comp, dist, rng):
+    """How long before their next shot.  One that fires by itself goes in bursts - short ones from those who know how, the
+    trigger held down by those who don't; with anything else they bring it back onto their mark first, sooner or later."""
+    st = WG.stats(inst) or {}
+    rof = max(0.15, float(st.get("rof", 1.0) or 1.0))
+    mech = 1.0 / rof
+    if st.get("auto") and rof > 3.5:
+        left = getattr(n, "burst_n", 0)
+        if left <= 0:                                     # (the first of them: how many are to go)
+            left = rng.randint(2, 4) if comp > 0.6 else rng.randint(3, 7) if comp > CLUMSY else rng.randint(5, 12)
+        left -= 1
+        n.burst_n = left
+        if left > 0:
+            n.burst_i = getattr(n, "burst_i", 0) + 1
+            return mech
+        n.burst_i = 0
+        return mech + 0.25 + (1.0 - comp) * 1.1 + min(0.5, dist * 0.015) + rng.uniform(0.0, 0.35)
+    n.burst_i = n.burst_n = 0
+    aim = 0.14 + (1.0 - comp) * 1.0 + min(0.45, dist * 0.016)
+    return max(mech * (1.0 + max(0.0, 0.5 - comp)), mech * 0.4 + aim) * rng.uniform(0.85, 1.25)
 
 
 def learn(n, inst, k=1.0):
