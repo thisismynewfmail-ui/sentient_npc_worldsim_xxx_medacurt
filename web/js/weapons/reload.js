@@ -35,12 +35,14 @@ export function feedOf(spec, parts = {}) {
 
 // rounds that go in by hand: between which moments of it
 const BY = { tube: [0.12, 0.82], cylinder: [0.2, 0.83], break: [0.24, 0.78] };
+// how many of n rounds a hand brings one at a time in that long (s): short of time, they come two and three together
+export const inHand = (feed, n, dur) => (BY[feed] ? Math.min(n, Math.max(2, Math.floor(dur * (BY[feed][1] - BY[feed][0]) / 0.27))) : n);
 // how many trips the hand makes for n rounds
 export function trips(feed, n) { return !BY[feed] ? 0 : Math.max(1, Math.min(feed === 'break' ? 4 : 6, Math.round(n || 1))); }
 // how many are in by then
 export function loaded(feed, f, n) {
   const by = BY[feed];
-  return by ? Math.floor(clamp((f - by[0]) / (by[1] - by[0])) * trips(feed, n) + 0.36) : 0;
+  return by ? Math.floor(clamp((f - by[0]) / (by[1] - by[0])) * trips(feed, n) + 0.42) : 0;
 }
 
 // the state of it at f.  part: the weapon has a magazine that comes out (else the hand carries the ammunition itself).
@@ -63,10 +65,10 @@ export function reloadAt(feed, f, n = 5, part = true, R = {}) {
     else if (f >= t1) go('well', 'rest', t1, Math.min(1, t1 + 0.14));
     else {
       const u = (f - t0) / (t1 - t0) * N, i = Math.floor(u), c = u - i;
-      if (c < 0.62) { R.a = 'belt'; R.b = 'well'; R.u = ease(c / 0.62); }
-      else if (c < 0.76 || i === N - 1) { R.a = R.b = 'well'; }
-      else { R.a = 'well'; R.b = 'belt'; R.u = ease((c - 0.76) / 0.24); }
-      if (c < 0.68) R.has = 'round';
+      if (c < 0.52) { R.a = 'belt'; R.b = 'well'; R.u = ease(c / 0.52); }
+      else if (c < 0.62 || i === N - 1) { R.a = R.b = 'well'; }
+      else { R.a = 'well'; R.b = 'belt'; R.u = ease((c - 0.62) / 0.38); }
+      if (c < 0.6) R.has = 'round';
     }
     if (feed === 'cylinder') {
       R.out = hold(f, 0.03, 0.11, 0.85, 0.91);

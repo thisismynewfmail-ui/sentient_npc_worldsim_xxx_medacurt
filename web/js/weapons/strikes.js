@@ -17,7 +17,8 @@
 //
 // A blow is told to them twice (index.js): its wind-up as it starts (npc_wind: sim/npcs.py), and that it lands, where.
 import * as THREE from 'three';
-import { BOW, LX, LZ, RX, RZ, DROP, FEET, IN, RY, clearHold, copyHold, mixHold, newHold, BODY } from './holds.js';
+import { around } from './ik.js';
+import { TW, BOW, LX, LZ, RX, RZ, DROP, FEET, IN, RY, SHR, clearHold, copyHold, mixHold, newHold, turn, BODY } from './holds.js';
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
@@ -33,9 +34,9 @@ const S = {
     e: { F: [-3.4, -1.2, -5.4], D: [-0.9, -0.28, -0.32], b: { tw: 0.62, pw: 0.25, bow: 0.24, sd: -0.06 } }, hit: 0.1, after: 0.16, back: 0.34, step: 3.2 },
   back: { via: { F: [1.8, 4.6, -7.4], D: [-0.12, 0.92, -0.38] }, w: { F: [-3.8, 4.2, -5.0], D: [-0.72, 0.52, 0.45], b: { tw: 0.66, pw: 0.25, bow: 0.05, sd: -0.05 } }, go: 'edge', lead: [0.9, -0.3, 0], on: 0.72, then: 'through',
     e: { F: [9.2, 0.6, -2.6], D: [0.93, -0.1, -0.34], b: { tw: -0.45, pw: -0.2, bow: 0.12, sd: 0.06 } }, hit: 0.1, after: 0.16, back: 0.34, step: 2.8 },
-  over: { w: { F: [6.3, 11.0, 1.0], D: [0.02, 0.5, 0.86], b: { tw: -0.28, pw: -0.1, bow: -0.16, nod: -0.12, shr: 0.4 } }, go: 'edge', lead: [0, -1, 0], on: 0.76, then: 'through',
+  over: { mid: [0.1, 0.95, -0.28], w: { F: [6.3, 11.0, 1.0], D: [0.02, 0.5, 0.86], b: { tw: -0.28, pw: -0.1, bow: -0.16, nod: -0.12, shr: 0.4 } }, go: 'edge', lead: [0, -1, 0], on: 0.76, then: 'through',
     e: { F: [1.6, -2.6, -5.4], D: [-0.18, -0.78, -0.6], b: { tw: 0.3, pw: 0.12, bow: 0.46, nod: 0.05 } }, hit: 0.11, after: 0.15, back: 0.4, step: 3.4 },
-  rise: { w: { F: [7.4, -4.0, 1.6], D: [0.34, -0.72, 0.6], b: { tw: -0.5, pw: -0.2, bow: 0.24, sd: 0.14, drop: 1.4 } }, go: 'edge', lead: [-0.6, 0.8, 0], on: 0.72, then: 'through',
+  rise: { mid: [0.42, -0.3, -0.85], w: { F: [7.4, -4.0, 1.6], D: [0.34, -0.72, 0.6], b: { tw: -0.5, pw: -0.2, bow: 0.24, sd: 0.14, drop: 1.4 } }, go: 'edge', lead: [-0.6, 0.8, 0], on: 0.72, then: 'through',
     e: { F: [-1.6, 6.0, -5.6], D: [-0.6, 0.74, -0.3], b: { tw: 0.5, pw: 0.2, bow: -0.06 } }, hit: 0.1, after: 0.17, back: 0.36, step: 2.8 },
   low: { w: { F: [8.8, 1.4, 1.8], D: [0.7, 0.05, 0.7], b: { tw: -0.6, pw: -0.25, bow: 0.3, sd: 0.1, drop: 2.6, nod: 0.05 } }, go: 'edge', lead: [-1, -0.2, 0], on: 0.78, then: 'through',
     e: { F: [-3.2, -4.0, -4.6], D: [-0.9, -0.3, -0.3], b: { tw: 0.55, pw: 0.22, bow: 0.55, drop: 2.8 } }, hit: 0.11, after: 0.17, back: 0.4, step: 3.4 },
@@ -79,6 +80,13 @@ const S = {
   kick: { foot: 1, w: { P: [4.6, 1.2, -3.6], b: { tw: -0.1, bow: 0.06, ry: 5.0, rz: 0.4, rx: 2.4, lx: -1.6, lz: 0.2, drop: 0.6 } }, go: 'foot', then: 'pull', e: { P: [4.6, 1.0, -3.8], b: { bow: 0.06, ry: 3.0, rz: -2.0, rx: 2.4, lx: -1.6, lz: 0.2, drop: 0.5 } }, hit: 0.1, after: 0.16, back: 0.3, step: 1.6, h: { bow: -0.26, tw: 0.2 } },
 };
 export const STRIKES = S;
+// ... the same with what takes both hands
+const TWO = {
+  low: { w: { F: [3.4, 0.8, -3.6], D: [0.78, -0.12, 0.6], L: 'butt', b: { tw: -0.85, pw: -0.36, bow: 0.28, sd: 0.08, drop: 2.4, nod: 0.05 } }, go: 'edge', lead: [-1, -0.2, 0], on: 0.86, then: 'through', L: 'butt',
+    e: { F: [-1.0, -2.6, -4.8], D: [-0.9, -0.28, -0.34], L: 'butt', b: { tw: 0.6, pw: 0.25, bow: 0.5, drop: 2.6 } }, hit: 0.12, after: 0.18, back: 0.42, step: 3.2, cx: 1.6 },
+  back: { w: { F: [-1.4, 3.0, -5.0], D: [-0.72, 0.5, 0.48], L: 'butt', b: { tw: 0.7, pw: 0.28, bow: 0.05, sd: -0.05 } }, go: 'edge', lead: [0.9, -0.3, 0], on: 0.8, then: 'through', L: 'butt',
+    e: { F: [3.6, 0.2, -4.8], D: [0.92, -0.12, -0.36], L: 'butt', b: { tw: -0.6, pw: -0.26, bow: 0.14, sd: 0.06 } }, hit: 0.11, after: 0.17, back: 0.38, step: 2.8, cx: 0.6 },
+};
 
 // which blows each kind of weapon has, and at what height each is good for ([name, high, middle, low]: head and neck; the
 // trunk and the arms; the legs)
@@ -113,19 +121,29 @@ export const strikeSuits = (kind, a, name, part) => (OF[a === 'baton' ? 'baton' 
 export const BARE = new Set(['punch', 'cross', 'swing', 'upper', 'shove', 'kick']);
 
 // ---------------------------------------------------------------------------------------------- one of them, in time
-const _S = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3();
+const _S = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _l = new THREE.Vector3(), _T = new THREE.Vector3(), _M = new THREE.Vector3();
 const H0 = newHold(), H1 = newHold(), H2 = newHold(), HV = newHold(), HA = newHold(), HB = newHold();
-// where a gun is held to be swung by its barrel: the hand along it, and the other nearer the muzzle
-const revAt = (M) => clamp(M.b + 10.4, 2.4, Math.max(2.4, M.f - 3.3));
+// where a gun is held to be swung by its barrel, d being how far off whoever it is for is: the hand along it (the other goes
+// nearer the muzzle) - as far down it as that allows, for what sticks out behind the hands comes round into whoever swings it
+const revAt = (M, d) => { const hi = Math.max(2.4, M.f - 3.3); return clamp(M.b + (d - 4.6) / 0.93, Math.min(hi, M.b + 10.4), hi); };
+
+const _SR = new THREE.Vector3(), _SL = new THREE.Vector3();
+// from one hold to another, the fists going round their own shoulders
+function mix(a, b, u, o) {
+  const F = _p.copy(a.F), L = a.L === 'at' && b.L === 'at' ? _d.copy(a.Lp) : null, Fb = _S.copy(b.F), Lb = L ? _l.copy(b.Lp) : null;
+  mixHold(a, b, u, o);
+  around(_SR, F, Fb, u, 1, o.F); if (L) around(_SL, L, Lb, u, -1, o.Lp);
+  return o;
+}
 
 export class Strike {
   // name; wind: how long the wind-up takes (s); auto: it lands that long from now, of itself (whether it hits anybody is told
   // as it does: hit is null until then), rather than when strike() says
   constructor(name, wind, kind, auto = false) {
-    this.name = name; this.P = S[name] || S.cut; this.t = 0; this.auto = auto; this.tw = Math.max(0.05, auto ? wind - this.P.hit + 0.03 : wind); this.go = -1;
+    this.name = name; this.P = PAIR.has(kind) && TWO[name] || S[name] || S.cut; this.t = 0; this.auto = auto; this.tw = Math.max(0.05, auto ? wind - this.P.hit + 0.03 : wind); this.go = -1;
     // (a boot or a shove from somebody with a weapon in their hands: those stay on it)
     this.limb = BARE.has(name) && kind !== 'none'; this.bare = BARE.has(name) && !this.limb;
-    this.hit = auto ? null : true; this.parry = false; this.from = null; this.done = false; this.extra = 0; this.dt = 1 / 60; this.free = 0;
+    this.hit = auto ? null : true; this.parry = false; this.from = null; this.done = false; this.extra = 0; this.room = 99; this.dt = 1 / 60; this.free = 0;
     // (what it strikes with, and what comes of it: a stick does not go on through anybody)
     const edge = this.P.go === 'edge'; this.on = !edge ? this.P.on || 1 : kind === 'club' ? 0.92 : kind === 'axe' ? 1 : this.P.on;
     // (a long gun swung by its barrel)
@@ -157,38 +175,57 @@ export class Strike {
   // from: the hold it began from
   at(o, from, T, C) {
     const P = this.P, lb = this.limb ? (this.P.both ? (PAIR.has(this.kind) ? 2 : 1) : 3) : 0;
-    pose(H0, P.w, from, P, C, this.rev, lb);
+    _SR.set(C.sx, C.sy, 0); _SL.set(-C.sx, C.sy, 0);
+    if (this.rev && this.rv === undefined) this.rv = revAt(C.M, T.distanceTo(_SR));
+    pose(H0, P.w, from, P, C, this.rv, lb);
     if (this.go < 0) {                                                                    // drawing it back - and there it waits, quivering
       const u = smooth(this.t / this.tw), q = Math.max(0, this.t - this.tw);
-      if (P.via && this.kind !== 'none' && !lb) { copyHold(HV, H0); V(HV.F, P.via.F); V(HV.D, P.via.D).normalize(); mixHold(from, HV, u, HA); mixHold(HV, H0, u, HB); mixHold(HA, HB, u, o); }      // (round in front of them, not through their own head)
-      else mixHold(from, H0, u, o);
+      if (P.via && this.kind !== 'none' && !lb) { copyHold(HV, H0); V(HV.F, P.via.F); V(HV.D, P.via.D).normalize(); mix(from, HV, u, HA); mix(HV, H0, u, HB); mix(HA, HB, u, o); }      // (round in front of them, not through their own head)
+      else mix(from, H0, u, o);
       if (q > 0) { o.F.x += Math.sin(q * 41) * 0.05; o.F.y += Math.sin(q * 37 + 1) * 0.06; }
       return o;
     }
     // (short of it, they go in further; on top of them, they give a little ground)
-    const short = this._land(H1, from, T, C);
-    if (this.go < P.hit && !this.free) this.extra = clamp(this.extra + short * (1 - Math.exp(-this.dt * 34)), -2, 6.5);
+    const short = Math.min(this._land(H1, from, T, C), this.room);
+    if (this.go < P.hit && !this.free) this.extra = clamp(this.extra + short * (1 - Math.exp(-this.dt * 34)), -2.5 - P.step * 0.62, 6.5);
     H1.b[IN] += this.extra; H1.b[P.L !== undefined || P.left ? LZ : RZ] -= this.extra * 0.9;
     if (this.go < P.hit) {                                                                // in: slow to start, then all at once
       const u = this.go / P.hit, k = u * u * (1.7 - 0.7 * u);
       const back = 1 - smooth(this.t0 === undefined ? (this.t0 = Math.min(1, this.t / this.tw)) : this.t0);
-      if (back > 0.02) { mixHold(H0, from, back, H2); copyHold(H0, H2); }                  // (caught before it was drawn right back)
-      mixHold(H0, H1, k, o);
+      if (back > 0.02) { mix(H0, from, back, H2); copyHold(H0, H2); }                  // (caught before it was drawn right back)
+      mix(H0, H1, k, o); if (P.mid && !lb) this._by(o, k);
       if (P.go === 'edge') { _d.set(P.lead[0], P.lead[1], P.lead[2]).multiplyScalar(-Math.sin(u * Math.PI) * 1.6); o.F.add(_d); o.F.z -= Math.sin(u * Math.PI) * 1.2; }
       return o;
     }
     // it has landed - or gone by
     const u = clamp((this.go - P.hit) / P.after), then = this.parry ? 'bounce' : this.hit ? this.then : P.go === 'edge' || P.go === 'reach' ? 'through' : 'past';
-    pose(H2, P.e, from, P, C, this.rev, lb);
-    if (then === 'through') { const k = 1 - (1 - u) * (1 - u); mixHold(H1, H2, k, o); if (!this.hit) { o.b[BOW] += 0.14 * Math.sin(u * Math.PI); o.b[IN] += 1.4 * Math.sin(u * Math.PI * 0.5); } }
-    else if (then === 'bounce') { const k = Math.sin(Math.min(1, u * 1.15) * Math.PI / 2); mixHold(H1, P.then === 'bounce' ? H2 : H0, P.then === 'bounce' ? k : k * 0.5, o); } else if (then === 'stick') {
+    pose(H2, P.e, from, P, C, this.rv, lb);
+    if (then === 'through') { const k = 1 - (1 - u) * (1 - u); mix(H1, H2, k, o); if (!this.hit) { o.b[BOW] += 0.14 * Math.sin(u * Math.PI); o.b[IN] += 1.4 * Math.sin(u * Math.PI * 0.5); } }
+    else if (then === 'bounce') { const k = Math.sin(Math.min(1, u * 1.15) * Math.PI / 2), own = P.then === 'bounce'; mix(H1, own ? H2 : H0, own ? k : k * 0.5, o); if (P.mid && !own && !lb) this._by(o, 1 - k * 0.5); } else if (then === 'stick') {
       // it bites, stays, is worked loose and comes away
-      const k = smooth((u - 0.45) / 0.55); mixHold(H1, from, k * 0.75, o); if (u < 0.5) { o.F.x += Math.sin(u * 40) * 0.12; o.b[BOW] += 0.05; }
-    } else if (then === 'pull') { const k = smooth((u - 0.22) / 0.78); mixHold(H1, H2, k, o); } else {
+      const k = smooth((u - 0.45) / 0.55); mix(H1, from, k * 0.75, o); if (u < 0.5) { o.F.x += Math.sin(u * 40) * 0.12; o.b[BOW] += 0.05; }
+    } else if (then === 'pull') { const k = smooth((u - 0.22) / 0.78); mix(H1, H2, k, o); } else {
       // (a thrust that met nothing: on past, off their balance)
-      const k = smooth((u - 0.4) / 0.6); mixHold(H1, H2, k, o); o.F.z -= Math.sin(u * Math.PI) * 1.4; o.b[BOW] += Math.sin(u * Math.PI) * 0.16; o.b[IN] += Math.sin(u * Math.PI) * 1.6;
+      const k = smooth((u - 0.4) / 0.6); mix(H1, H2, k, o); o.F.z -= Math.sin(u * Math.PI) * 1.4; o.b[BOW] += Math.sin(u * Math.PI) * 0.16; o.b[IN] += Math.sin(u * Math.PI) * 1.6;
     }
     return o;
+  }
+
+  // the way round for what comes at them end for end: by way of the side it is swung on, not through whoever swings it
+  _by(o, u) {
+    V(_M, this.P.mid).normalize(); if (this.rev) _M.negate();
+    turn(H0.D, _M, u, _T); turn(_M, H1.D, u, _l); turn(_T, _l, u, o.D);
+  }
+  // where the place will be, in the chest's frame, once they are in with the blow: as much nearer as they have still to go,
+  // and round to the side the shoulders have still to turn from (o: how they stand as it lands; C.b: how they stand now)
+  _there(o, T, C) {
+    const b = C.b; if (!b) return T;
+    const fw = C.fw === undefined ? 1 : C.fw, go = (o.b[IN] + this.extra - b[IN]) * fw, dn = (o.b[DROP] - b[DROP]) * fw, t0 = b[TW], t1 = o.b[TW], w1 = o.b[BOW], w = w1 - b[BOW];
+    let c = Math.cos(t0), s = Math.sin(t0), x = T.x * c + T.z * s, z = T.z * c - T.x * s, y = T.y;      // (as it is now, squared up to them)
+    c = Math.cos(w); s = Math.sin(w); [y, z] = [y * c - z * s, y * s + z * c];
+    c = Math.cos(w1); s = Math.sin(w1); y += dn * c - go * s; z += dn * s + go * c;
+    c = Math.cos(t1); s = Math.sin(t1);
+    return _T.set(x * c - z * s, y, x * s + z * c);
   }
 
   // as it lands; returns how far short of it they are (px; less than nothing: too near)
@@ -200,8 +237,14 @@ export class Strike {
     for (const k in b) o.b[BODY[k]] = b[k];
     stepIn(o, P, 1);
     if (P.go === 'reach') { V(o.F, P.to); V(o.D, P.D).normalize(); o.U.set(0, 1, 0); return 0; }
-    // (at the legs, at somebody on the ground: down there with it)
-    const deep = clamp((-7 - T.y) / 9, 0, 1.3); if (deep > 0) { o.b[BOW] += 0.42 * deep; o.b[DROP] += 3.4 * deep; }
+    // how high it is, however they are bent.  A fist, a point or what is in both hands at a head: tall for it, the shoulder lifted, not stooped; at
+    // the legs, at somebody on the ground: down there with it
+    const y0 = C.y0 === undefined ? T.y : C.y0, two = P.cx !== undefined, up = P.go === 'fist' || two || P.go === 'point' && !(P.from && P.from[1] > 4) ? clamp((y0 - 6.5) / 3) : 0, deep = clamp((-7 - y0) / 9, 0, 1.3);
+    if (up) { o.b[BOW] *= 1 - 0.85 * up; o.b[DROP] *= 1 - 0.8 * up; o.b[SHR] = 0.9 * up; }
+    if (deep) { o.b[BOW] += 0.42 * deep; o.b[DROP] += 3.4 * deep; }
+    T = this._there(o, T, C);
+    // (their faces do not meet over it: how much further in they could go)
+    const w1 = o.b[BOW]; this.room = y0 < -8 || !C.b ? 99 : 2.2 * Math.cos(w1) - (Math.max(y0, 10.7) - y0) * Math.sin(w1) - T.z - 10.2;
     // from the shoulder it is struck with to the place
     const s = P.left ? -1 : 1;
     _S.set(s * C.sx, C.sy, 0);
@@ -226,31 +269,42 @@ export class Strike {
       clear(o.F, C);
       return Math.max(0, d - R) + Math.min(0, -o.F.z - 5);
     }
-    const rv = this.rev ? revAt(M) : 0, len = this.rev ? (rv - M.b) * 0.93 : Math.max(1.5, M.tx * this.on) - (o.at || 0);
+    const rv = this.rv || 0, len = this.rev ? (rv - M.b) * 0.93 : Math.max(1.5, M.tx * this.on) - (o.at || 0);
     if (this.rev) { o.at = rv; if (o.L !== 'at') o.L = Math.min(M.f - 0.5, rv + 2.7); }
     // (an axe lands its edge, not its haft: that stands off by so much)
-    if (this.kind === 'axe' && P.lead) to.addScaledVector(V(_d, P.lead), M.ty);
+    const bit = this.kind === 'axe' && P.lead ? Math.abs(M.ty) : 0;
     if (P.go === 'edge') {
       // the fist on the way there, the weapon laid on it from the side it comes from
       _d.copy(to).sub(_S); const d = _d.length() || 1, lo = R * 0.55, off = d - len * 0.94;
       const k = Math.min(R, Math.max(lo, off));
       o.F.copy(_S).addScaledVector(_d, k / d).addScaledVector(V(_d, P.lead), -1.1);
-      if (P.cx !== undefined) o.F.x = o.F.x * 0.35 + P.cx * 0.65;
+      let by = off > R - 0.8 ? off - R + 0.8 : Math.min(0, off - lo);
+      if (two) {
+        // (both hands well out before them, no higher than the chin: how far in they go sees to the rest)
+        o.F.x = o.F.x * 0.35 + P.cx * 0.65; o.F.y = Math.min(o.F.y, C.sy + 2.8);
+        const x = o.F.x - s * C.sx, y = o.F.y - C.sy; o.F.z = -Math.min(o.F.y > 2.5 ? 7.4 : 6.4, Math.sqrt(Math.max(9, R * R - x * x - y * y)));
+      }
       clear(o.F, C);
-      o.D.copy(to).sub(o.F).normalize();
+      o.D.copy(to).sub(o.F); if (two) by = -o.D.z - Math.sqrt(Math.max(4, len * len + bit * bit - o.D.x * o.D.x - o.D.y * o.D.y));
+      o.D.normalize();
       // (its edge the way it is going)
-      V(o.U, P.lead).multiplyScalar(-1); if (Math.abs(o.U.dot(o.D)) > 0.95) o.U.set(0, 1, 0);
+      V(o.U, P.lead);
+      if (bit) { const c = len / Math.hypot(len, bit), n = bit / Math.hypot(len, bit); o.U.addScaledVector(o.D, -o.U.dot(o.D)).normalize(); _d.copy(o.D); o.D.multiplyScalar(c).addScaledVector(o.U, -n); o.U.multiplyScalar(c).addScaledVector(_d, n); }
+      o.U.negate(); if (Math.abs(o.U.dot(o.D)) > 0.95) o.U.set(0, 1, 0);
       if (this.rev) o.D.negate();
-      return off > R - 0.8 ? off - R + 0.8 : Math.min(0, off - lo);
+      return by;
     }
-    // a point: along a line that ends there
-    if (P.from) _S.add(V(_d, P.from)); else _S.set(s * C.sx * 0.72, Math.min(C.sy, C.sy * 0.4 + to.y * 0.4), -1);
+    // a point: along a line that ends there (a heavy gun's muzzle lies above its handles, or hangs below them)
+    if (P.L === 'fore') to.y -= M.my * 0.9;
+    if (P.from) { _S.add(V(_d, P.from)); if (P.L === 'fore') _S.y += clamp((to.y - 1) * 0.3, 0, 2.6); } else _S.set(s * C.sx * 0.72, Math.min(C.sy, C.sy * 0.4 + to.y * 0.4), -1);
     o.D.copy(to).sub(_S).normalize(); o.F.copy(to).addScaledVector(o.D, -len);
     clear(o.F, C);
     _S.set(s * C.sx, C.sy, 0); _d.copy(o.F).sub(_S); const d = _d.length();
     if (d > R) o.F.copy(_S).addScaledVector(_d, R / d);
     o.D.copy(to).sub(o.F).normalize(); o.U.set(0, 1, 0);
-    return Math.max(0, d - R) * 1.15 + Math.min(0, -to.z - len - 2.5);
+    // (what is carried by a handle on top of it is pushed up into a face with the palm on its side: the handle would be in their own)
+    if (P.L === 'fore' && M.fy > 4 && y0 > 1) { o.L = 'at'; o.Lp.copy(o.F).addScaledVector(o.D, 4); o.Lp.x -= 3.4; o.Lp.y += 1.4; o.pL.set(-1, -0.7, 0.2); }
+    return Math.max(0, d - R) * 1.15 + Math.min(0, -to.z - len * -o.D.z - (P.L === undefined ? 4.6 : P.L === 'fore' ? 6.4 : 5.4));
   }
 }
 
@@ -287,7 +341,7 @@ function pose(o, q, from, P, C, rev, limb = 0) {
     V(o.F, q.F); V(o.D, q.D).normalize(); if (q.U) V(o.U, q.U); else if (Math.abs(o.D.y) > 0.9) o.U.set(0, 0, 1); else o.U.set(0, 1, 0);
     o.at = q.at || 0; o.L = q.L === undefined ? 'at' : q.L === 'butt' ? Math.max(-2.7, C.M.b + 0.7) : q.L; o.pR.set(1, -0.7, 0.3);
     if (o.L === 'at') { o.Lp.set(-4.4, 0.8, -3.2); o.pL.set(-1, -0.7, 0.3); }
-    if (rev) { o.D.negate(); o.at = revAt(C.M); if (o.L !== 'at') o.L = Math.min(C.M.f - 0.5, o.at + 2.7); }
+    if (rev !== undefined) { o.D.negate(); o.at = rev; if (o.L !== 'at') o.L = Math.min(C.M.f - 0.5, o.at + 2.7); }
   }
   for (const k in q.b) o.b[BODY[k]] = q.b[k];
   stepIn(o, P, q === P.w ? -0.15 : 0.75);

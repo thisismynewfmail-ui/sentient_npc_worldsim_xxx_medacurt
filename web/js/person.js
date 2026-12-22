@@ -1250,22 +1250,23 @@ export class HumanModel {
       p.shLZ -= breathe * 0.6; p.shRZ += breathe * 0.6;
       this.fidgetT = (this.fidgetT ?? 4 + Math.random() * 6) - dt;
       if (this.fidgetT <= 0) {
-        const kinds = ['look', 'face', 'clothes', 'stretch', 'shift', 'tilt'];
+        // (with a weapon in the right hand it is the left that goes to the face, and nobody stretches with it)
+        const kinds = s.hw ? ['look', 'face', 'shift', 'tilt', 'look'] : ['look', 'face', 'clothes', 'stretch', 'shift', 'tilt'];
         if (fem > 0.5) kinds.push('hair', 'tilt', 'sway');
         this.fidget = { kind: kinds[Math.floor(Math.random() * kinds.length)], t: 0 };
         this.fidgetT = 6 + Math.random() * 9;
       }
       const f = this.fidget;
-      if (f && !s.pose && !s.wp) {
+      if (f && !s.pose && !s.wp && !s.wa) {
         f.t += dt;
         const k = Math.sin(Math.min(1, f.t / 1.8) * Math.PI);
         if (f.kind === 'look') p.headY = Math.sin(f.t * 2.2) * 0.7 * k;
-        else if (f.kind === 'face') { p.shRX = 0.03 + 1.0 * k; p.shRY = 0.6 * k; p.elR = 0.18 + 2.0 * k; }
+        else if (f.kind === 'face') { if (s.hw) { p.shLX = 0.03 + 1.0 * k; p.shLY = -0.6 * k; p.elL = 0.18 + 2.0 * k; } else { p.shRX = 0.03 + 1.0 * k; p.shRY = 0.6 * k; p.elR = 0.18 + 2.0 * k; } }
         else if (f.kind === 'clothes') { p.shLX = 0.03 + 0.35 * k; p.shRX = 0.03 + 0.35 * k; p.shLY = -0.9 * k; p.shRY = 0.9 * k; p.elL = 0.18 + 1.3 * k; p.elR = 0.18 + 1.3 * k; p.headX = 0.3 * k; }
         else if (f.kind === 'stretch') { p.shLZ = -0.05 - 2.6 * k; p.shRZ = 0.05 + 2.6 * k; p.elL = 0.3 * k; p.elR = 0.3 * k; p.chestX = -0.12 * k; p.headX = -0.2 * k; }
         else if (f.kind === 'shift') p.pelvisZ += 0.06 * k;
         else if (f.kind === 'tilt') { p.headZ = 0.22 * k; p.headX = -0.05 * k; }
-        else if (f.kind === 'hair') { p.shRX = 0.9 * k; p.shRZ = 0.05 + 0.75 * k; p.shRY = 0.6 * k; p.elR = 0.2 + 2.2 * k; p.headZ = -0.12 * k; }
+        else if (f.kind === 'hair') { if (s.hw) { p.shLX = 0.9 * k; p.shLZ = -0.05 - 0.75 * k; p.shLY = -0.6 * k; p.elL = 0.2 + 2.2 * k; p.headZ = 0.12 * k; } else { p.shRX = 0.9 * k; p.shRZ = 0.05 + 0.75 * k; p.shRY = 0.6 * k; p.elR = 0.2 + 2.2 * k; p.headZ = -0.12 * k; } }
         else if (f.kind === 'sway') { p.pelvisZ += Math.sin(f.t * 3) * 0.06 * k; p.pelvisY = Math.sin(f.t * 3) * 0.08 * k; p.headZ = Math.sin(f.t * 3 + 1) * 0.06 * k; }
         if (f.t > 1.8) this.fidget = null;
       }

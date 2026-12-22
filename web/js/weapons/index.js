@@ -568,6 +568,7 @@ export class Arsenal {
       return;
     }
     if (m.kind === 'purse') { this.coins(m.id, m.to, m.n || 4); return; }
+    if (m.kind === 'vomit') { this.sick(m.id); return; }
     if (m.kind === 'doused') { const e = this._entity(m.id); if (e && e.model && e.model.skinPoint) this.ablaze.douse(m.id, e.model, this._distTo(e.pos)); }
   }
 
@@ -638,6 +639,25 @@ export class Arsenal {
     }
   }
 
+  // sick - a blow to the head, a poison, the gut (life/body.py) -: two or three heaves of it, bent over, the last of them dry
+  sick(id) {
+    const n = 2 + (Math.random() < 0.6 ? 1 : 0);
+    let at = 0.1;
+    for (let i = 0; i < n; i++, at += 0.55 + Math.random() * 0.25) this._later(at, () => {
+      const e = this._entity(id), M = e && e.model, s = e && e.last;
+      if (!M || !M.skinPoint || !s || s.dead) return;
+      const d = this._distTo(e.pos), k = 1 - i * 0.3;
+      // (somebody held in a pose, seated, or on the ground already keeps to it)
+      if (M.rx && M.rx.kick && !s.pose && !s.sit && !s.dn && !s.uncon && !s.sleep) { M.rx.kick('bow', 0.55 * k); M.rx.kick('nod', 0.3 * k); M.rx.kick('hy', -2.2 * k); M.rx.kick('shrug', 0.7 * k); M.rx.kick('aLx', 0.3 * k); M.rx.kick('aRx', 0.3 * k); }
+      if (d < 40) weaponSound(this.game.audio, 'retch', d, { k });
+      const p = d < 40 && k > 0.5 && this.gore() ? M.skinPoint({ part: 'head', f: 0, u: 0.5, v: 0.22 }) : null;
+      if (!p) return;
+      const y = headingOf(M), dir = [-Math.sin(y), -0.35, -Math.cos(y)];
+      this.debris(p.toArray(), { n: 8, color: 0xa8a052, size: 0.03, dir, push: 1.1, speed: 0.35, life: 3 });
+      this.debris(p.toArray(), { n: 5, color: 0x86703a, size: 0.045, dir, push: 0.9, speed: 0.3, life: 3.4 });
+    });
+  }
+
   // a body coming down (fall.js): how hard, where
   thud(k, p, d) {
     if (d > 60) return;
@@ -703,6 +723,7 @@ export function weaponSound(audio, kind, dist = 0, opt = {}) {
     // a body on the ground, or against a wall; somebody catching fire, burning, put out
     case 'bodyfall': { const k = 0.35 + 0.65 * (opt.k || 0.5); B(170, 0.2, 0.85 * k, 0.9, 'lowpass'); T(58, 0.17, 0.5 * k, 'sine', 0.5); B(1500, 0.1, 0.1 * k, 0.7, 'bandpass', 0.015); B(240, 0.12, 0.35 * k, 0.9, 'lowpass', 0.09 + Math.random() * 0.05); break; }
     case 'slam': { const k = 0.4 + 0.6 * (opt.k || 0.5); B(260, 0.16, 0.9 * k, 0.9, 'lowpass'); T(72, 0.15, 0.5 * k, 'sine', 0.5); B(900, 0.05, 0.3 * k, 1.2, 'bandpass'); break; }
+    case 'retch': { const k = 0.4 + 0.6 * (opt.k || 0.5); B(480, 0.22, 0.4 * k, 1.6, 'bandpass'); T(150, 0.2, 0.16 * k, 'sawtooth', 0.7); B(900, 0.14, 0.3 * k, 0.8, 'lowpass', 0.24); break; }
     case 'ignite': B(420, 0.5, 0.5, 0.5, 'lowpass'); B(1600, 0.4, 0.22, 0.5, 'bandpass', 0.05); break;
     case 'crackle': { const k = 0.4 + 0.6 * (opt.k || 0.5); B(340, 0.36, 0.16 * k, 0.5, 'lowpass'); for (let i = 0; i < 3; i++) B(1800 + Math.random() * 3200, 0.014, 0.3 * k * Math.random(), 2.5, 'bandpass', Math.random() * 0.32); break; }
     case 'hiss': B(6200, 1.1, 0.3, 0.6, 'highpass'); B(2400, 0.6, 0.18, 0.6, 'bandpass', 0.04); break;

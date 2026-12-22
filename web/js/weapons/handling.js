@@ -40,15 +40,17 @@ const guns = (over) => ({
   // held up before them and turned to the light, one side and then the other
   admire: { long: { k: [[0, { h: 'low' }], [0.12, { F: [2.8, 1.2, -5.8], D: [-0.94, 0.22, -0.26], L: 'fore', b: SEE }], [0.36, { F: [2.8, 1.8, -6.0], D: [-0.93, 0.26, -0.24], roll: -0.85, L: 'fore', b: { eyes: E, cock: 0.16 } }], [0.62, { F: [2.8, 1.6, -5.8], D: [-0.93, 0.24, -0.26], roll: 0.95, L: 'fore', b: { eyes: E, cock: -0.14 } }], [0.82, { F: [3.2, 1.4, -5.6], D: [-0.72, 0.62, -0.3], L: 'fore', b: { eyes: E, nod: -0.05 } }], [1, { h: 'low' }]] },
     pistol: { k: [[0, { h: 'low' }], [0.14, { F: [2.2, 2.6, -6.0], D: [-0.93, 0.28, -0.22], b: SEE }], [0.38, { F: [2.2, 3.0, -6.2], D: [-0.9, 0.36, -0.22], roll: -0.9, b: { eyes: E, cock: 0.16 } }], [0.62, { F: [2.2, 2.8, -6.0], D: [-0.9, 0.3, -0.26], roll: 0.95, b: { eyes: E, cock: -0.14 } }], [0.84, { F: [3.2, 3.4, -5.8], D: [-0.5, 0.86, -0.1], b: { eyes: E } }], [1, { h: 'low' }]] } },
-  // what is this?  Round it goes, upside down; down the wrong end of it; shaken by the ear; a scratch of the head
-  puzzle: { long: { k: [[0, { h: 'low' }], [0.08, { F: [3.0, 0.4, -5.2], D: [-0.92, 0.1, -0.36], L: 'fore', b: SEE }], [0.24, { F: [2.8, 0.6, -5.4], D: [-0.93, 0.12, -0.32], roll: 2.7, L: 'fore', b: { eyes: E, cock: 0.3 } }], [0.34, { F: [2.6, 0.4, -5.4], D: [-0.9, 0.05, -0.42], roll: 0.4, L: 'fore', b: { eyes: E, cock: -0.25 } }],
-      [0.44, { F: [1.4, -3.2, -5.2], D: [-0.12, 0.95, 0.24], roll: 0.2, L: 3.4, b: { nod: 0.42, bow: 0.12 } }], [0.56, { F: [1.4, -3.0, -5.0], D: [-0.14, 0.94, 0.28], roll: -0.3, L: 3.4, b: { nod: 0.5, bow: 0.18, cock: 0.18 } }], [0.64, { F: [5.6, 1.8, -3.6], D: [-0.3, 0.92, -0.22], L: null, b: { cock: 0.3, look: -0.2 } }],
-      [0.74, { F: [5.6, 1.8, -3.6], D: [-0.3, 0.92, -0.22], L: null, b: { cock: 0.3, look: -0.2 } }], [0.8, { F: [4.2, -1.8, -4.4], D: [-0.5, -0.4, -0.77], L: 'at', Lp: [-2.6, 11.2, -1.4], pL: [-1, 0.4, 0.1], b: { eyes: 0.8, cock: -0.18 } }], [0.92, { F: [4.6, -2.2, -4.2], D: [-0.5, -0.4, -0.77], L: 'at', Lp: [-7.2, -0.8, -4.0], pL: [-0.6, -1, 0.4], b: { shr: 1, cock: 0.22 } }], [1, { h: 'low' }]],
-      more: (u, o) => { const s = u > 0.63 && u < 0.76 ? 1 : 0; if (s) { o.F.y += Math.sin(u * 420) * 0.5; } if (u > 0.77 && u < 0.87) { o.Lp.x += Math.sin(u * 300) * 0.5; o.Lp.y += Math.cos(u * 300) * 0.3; } }, ev: [[0.66, 'rattle'], [0.7, 'rattle']] },
+  // what is this?  Round it goes, upside down; shaken by the ear; stood on its nose to see what is under the butt, a hand at
+  // the chin - or a small one held by the wrong part of it and looked down; a scratch of the head, a shrug
+  puzzle: { long: { k: [[0, { h: 'low' }], [0.1, { F: [3.0, 0.4, -5.2], D: [-0.92, 0.1, -0.36], L: 'fore', b: SEE }], [0.23, { F: [2.8, 0.6, -5.4], D: [-0.93, 0.12, -0.32], roll: 2.7, L: 'fore', b: { eyes: E, cock: 0.3 } }], [0.32, { F: [2.6, 0.4, -5.4], D: [-0.9, 0.05, -0.42], roll: 0.4, L: 'fore', b: { eyes: E, cock: -0.25 } }],
+      [0.43, { F: [6.2, 1.8, -3.6], D: [-0.22, 0.95, -0.22], L: null, b: { cock: 0.3, look: -0.2 } }], [0.53, { F: [6.2, 1.8, -3.6], D: [-0.22, 0.95, -0.22], L: null, b: { cock: 0.3, look: -0.2 } }],
+      [0.65, { F: [3.6, 1.4, -6.2], D: [-0.34, -0.82, -0.46], roll: 0.3, L: 'at', Lp: [-0.9, 5.4, -6.2], pL: [-0.7, -1, -0.2], b: { eyes: 0.35, look: -0.3, nod: 0.2, cock: 0.2 } }], [0.75, { F: [3.6, 1.6, -6.2], D: [-0.34, -0.82, -0.46], roll: -0.4, L: 'at', Lp: [-0.9, 5.4, -6.2], pL: [-0.7, -1, -0.2], b: { eyes: 0.35, look: -0.3, nod: 0.24, cock: -0.2 } }],
+      [0.83, { F: [4.2, -1.8, -4.4], D: [-0.5, -0.4, -0.77], L: 'at', Lp: [-2.6, 11.2, -1.4], pL: [-1, 0.4, 0.1], b: { eyes: 0.8, cock: -0.18 } }], [0.93, { F: [4.6, -2.2, -4.2], D: [-0.5, -0.4, -0.77], L: 'at', Lp: [-7.2, -0.8, -4.0], pL: [-0.6, -1, 0.4], b: { shr: 1, cock: 0.22 } }], [1, { h: 'low' }]],
+      more: (u, o) => { if (u > 0.42 && u < 0.54) o.F.y += Math.sin(u * 420) * 0.5 * bump(u, 0.42, 0.54); if (u > 0.79 && u < 0.89) { o.Lp.x += Math.sin(u * 300) * 0.5; o.Lp.y += Math.cos(u * 300) * 0.3; } }, ev: [[0.45, 'rattle'], [0.49, 'rattle'], [0.71, 'thump']] },
     pistol: { k: [[0, { h: 'low' }], [0.1, { F: [2.2, 1.6, -5.2], D: [-0.88, 0.2, -0.42], b: SEE }], [0.24, { F: [2.0, 1.8, -5.3], D: [-0.9, 0.2, -0.36], roll: 2.8, L: 2.4, b: { eyes: E, cock: 0.3 } }], [0.36, { F: [1.8, 1.8, -5.6], D: [-0.8, 0.2, -0.56], roll: 0.4, L: 2.4, b: { eyes: E, cock: -0.24 } }],
-      [0.46, { F: [1.2, 3.0, -7.4], D: [-0.05, 0.5, 0.86], roll: 0.1, L: -0.4, b: { eyes: E, nod: 0.05, cock: 0.14 } }], [0.58, { F: [1.2, 3.4, -7.0], D: [-0.1, 0.46, 0.88], roll: -0.3, L: -0.4, b: { eyes: E, cock: -0.16 } }], [0.66, { F: [6.2, 6.0, -2.8], D: [-0.3, 0.9, -0.3], b: { cock: 0.3, look: -0.25 } }], [0.76, { F: [6.2, 6.0, -2.8], D: [-0.3, 0.9, -0.3], b: { cock: 0.3, look: -0.25 } }],
-      [0.82, { F: [5.4, -2.2, -4.2], D: [-0.2, -0.5, -0.84], L: 'at', Lp: [-2.6, 11.2, -1.4], pL: [-1, 0.4, 0.1], b: { eyes: 0.8, cock: -0.18 } }], [0.93, { F: [6.4, -0.6, -4.4], D: [-0.2, 0.2, -0.96], L: 'at', Lp: [-7.2, -0.6, -4.2], pL: [-0.6, -1, 0.4], b: { shr: 1, cock: 0.22 } }], [1, { h: 'low' }]],
-      more: (u, o) => { if (u > 0.65 && u < 0.77) o.F.y += Math.sin(u * 420) * 0.45; if (u > 0.79 && u < 0.88) { o.Lp.x += Math.sin(u * 300) * 0.5; o.Lp.y += Math.cos(u * 300) * 0.3; } }, ev: [[0.68, 'rattle'], [0.72, 'rattle']] },
+      [0.47, { F: [2.2, -2.2, -6.2], D: [-0.14, 0.95, 0.2], at: 3, ay: 0.8, roll: 0.1, b: { eyes: E, nod: 0.3, bow: 0.14, cock: 0.14 } }], [0.58, { F: [2.2, -1.9, -6.2], D: [-0.12, 0.95, 0.24], at: 3, ay: 0.8, roll: -0.4, b: { eyes: E, nod: 0.34, bow: 0.16, cock: -0.16 } }], [0.67, { F: [6.6, 6.0, -3.0], D: [-0.2, 0.95, -0.25], b: { cock: 0.3, look: -0.25 } }], [0.76, { F: [6.6, 6.0, -3.0], D: [-0.2, 0.95, -0.25], b: { cock: 0.3, look: -0.25 } }],
+      [0.83, { F: [5.4, -2.2, -4.2], D: [-0.2, -0.5, -0.84], L: 'at', Lp: [-2.6, 11.2, -1.4], pL: [-1, 0.4, 0.1], b: { eyes: 0.8, cock: -0.18 } }], [0.93, { F: [6.4, -0.6, -4.4], D: [-0.2, 0.2, -0.96], L: 'at', Lp: [-7.2, -0.6, -4.2], pL: [-0.6, -1, 0.4], b: { shr: 1, cock: 0.22 } }], [1, { h: 'low' }]],
+      more: (u, o) => { if (u > 0.65 && u < 0.77) o.F.y += Math.sin(u * 420) * 0.45 * bump(u, 0.65, 0.77); if (u > 0.79 && u < 0.89) { o.Lp.x += Math.sin(u * 300) * 0.5; o.Lp.y += Math.cos(u * 300) * 0.3; } }, ev: [[0.69, 'rattle'], [0.73, 'rattle']] },
     heavy: { k: [[0, { h: 'hang' }], [0.2, { h: 'hang', roll: 0.35, b: { eyes: E, cock: 0.25, bow: 0.12 } }], [0.45, { h: 'hang', roll: -0.35, b: { eyes: E, cock: -0.25, bow: 0.12 } }], [0.7, { h: 'hang', b: { eyes: 0.4, bow: -0.2, sd: 0.1 } }], [0.86, { h: 'hang', b: { shr: 1, cock: 0.2 } }], [1, { h: 'hang' }]] } },
   // a rag along it, up and back
   polish: { long: { k: [[0, { h: 'low' }], [0.08, { F: [4.0, -1.0, -4.7], D: [-0.95, 0.24, -0.2], L: 2, b: { eyes: 0.9, bow: 0.04 } }], [0.5, { F: [4.0, -0.8, -4.7], D: [-0.95, 0.26, -0.18], roll: 0.5, L: 2, b: { eyes: 0.9, bow: 0.04 } }], [0.92, { F: [4.0, -1.0, -4.7], D: [-0.95, 0.24, -0.2], roll: -0.4, L: 2, b: { eyes: 0.9, bow: 0.04 } }], [1, { h: 'low' }]],
@@ -99,7 +101,7 @@ const blades = {
   // a turn of the wrist, and another: showing off, or only for the feel of it
   flourish: { any: { k: [[0, { h: 'side' }], [0.14, { F: [6.6, 0.2, -4.6], D: [-0.1, 0.3, -0.95], b: { tw: 0.1 } }], [0.5, { F: [6.0, 0.8, -5.0], D: [-0.1, 0.3, -0.95], spin: -TAU, b: { tw: 0.15 } }], [0.8, { F: [6.6, 1.2, -4.6], D: [-0.1, 0.3, -0.95], spin: -TAU * 2, b: { tw: 0.05 } }], [1, { h: 'side', spin: -TAU * 2 }]], ev: [[0.24, 'whirl'], [0.44, 'whirl'], [0.62, 'whirl']] } },
   // up into the air, over, and caught
-  toss: { any: { k: [[0, { h: 'side' }], [0.2, { F: [5.4, -1.8, -5.0], D: [-0.1, 0.35, -0.93], b: { eyes: 0.6 } }], [0.32, { F: [5.4, 0.2, -5.2], D: [-0.1, 0.35, -0.93], b: { eyes: 0.8 } }], [0.74, { F: [5.4, -0.6, -5.2], D: [-0.1, 0.35, -0.93], spin: TAU * 2, b: { eyes: 0.8 } }], [0.82, { F: [5.4, -1.8, -5.0], D: [-0.1, 0.3, -0.95], spin: TAU * 2, b: { eyes: 0.4 } }], [1, { h: 'side', spin: TAU * 2 }]],
+  toss: { any: { k: [[0, { h: 'side' }], [0.2, { F: [6.8, -1.8, -5.0], D: [0.05, 0.35, -0.94], b: { eyes: 0.6 } }], [0.32, { F: [6.8, 0.2, -5.2], D: [0.05, 0.35, -0.94], b: { eyes: 0.8 } }], [0.74, { F: [6.8, -0.6, -5.2], D: [0.05, 0.35, -0.94], spin: TAU * 2, b: { eyes: 0.8 } }], [0.82, { F: [6.8, -1.8, -5.0], D: [0.05, 0.3, -0.95], spin: TAU * 2, b: { eyes: 0.4 } }], [1, { h: 'side', spin: TAU * 2 }]],
     more: (u, o) => { if (u > 0.32 && u < 0.74) { const q = (u - 0.32) / 0.42; o.air = 4 * q * (1 - q) * 8.5; o.spin = q * TAU * 2; } }, ev: [[0.33, 'whirl'], [0.75, 'smack']] } },
   // wiped clean
   wipe: { any: { k: [[0, { h: 'side' }], [0.14, { F: [4.6, -0.6, -4.8], D: [-0.93, 0.24, -0.28], L: 1.6, b: { eyes: 0.9 } }], [0.86, { F: [4.6, -0.4, -4.8], D: [-0.93, 0.24, -0.28], roll: 1.5, L: 1.6, b: { eyes: 0.9 } }], [1, { h: 'side' }]], more: (u, o, C) => { if (u > 0.14 && u < 0.88) { const q = ((u - 0.14) / 0.74 * 3) % 1; o.L = 1.8 + (q < 0.7 ? smooth(q / 0.7) : 1 - smooth((q - 0.7) / 0.3)) * (C.M.f * 0.84 - 1.8); } }, prop: (u) => (u > 0.12 && u < 0.92 ? 'cloth' : null), ev: [[0.16, 'wipe'], [0.42, 'wipe'], [0.66, 'wipe']] } },
@@ -159,7 +161,7 @@ export function actsOf(kind) {
 // a few blows at nobody
 const PRACTICE = { knife: ['stab', 'cut', 'hook'], sword: ['cut', 'back', 'over'], great: ['side', 'back', 'two'], chop: ['cut', 'back', 'over'], club: ['over', 'cut', 'back'], axe: ['two', 'side'], spear: ['thrust', 'thrust', 'high'], whip: ['crackside', 'crack'], prod: ['jab', 'lunge'] };
 
-const _H = [newHold(), newHold(), newHold()], _v = new THREE.Vector3();
+const _H = [newHold(), newHold()];
 export class Act {
   // name; dur (s); kind (holds.js); spec; v: a number of its own (0..1), sent with it
   constructor(name, dur, kind, spec, v, seed) {
@@ -169,19 +171,21 @@ export class Act {
     if (this.P.prop) this.prop = null;
     this.S = null; this.si = -1; void spec; void seed;
   }
-  step(dt, say) {
+  step(dt, say, arms) {
     const u0 = this.t / this.dur; this.t += dt; const u = this.t / this.dur, P = this.P;
     if (P.ev) for (const [at, k, a] of P.ev) if (u0 < at && u >= at) say(k, a);
     if (P.beat) for (let i = 1; i <= this.beats; i++) { const at = P.k.length > 2 ? 0.12 + 0.8 * i / this.beats : (i - 1 + (P.off || 0.99)) / this.beats; if (u0 < at && u >= at) say(P.beat); }
     if (P.R) P.R(clamp(u), this.R);
     if (P.prop) this.prop = P.prop(clamp(u));
     this.lash = P.lash ? P.lash(clamp(u)) : null;
-    if (this.practice) this._practice(dt, say);
+    if (this.practice) this._practice(dt, say, arms);
   }
-  _practice(dt, say) {
-    const L = this.practice, each = this.dur / L.length, i = Math.min(L.length - 1, Math.floor(this.t / each));
-    if (i !== this.si) { this.si = i; this.S = new Strike(L[i], each * 0.42, this.kind); }
-    const S = this.S; S.step(dt);
+  // (each is a blow like any other, from however they are standing; after it they go back on guard: npcweapon.js _which)
+  _practice(dt, say, arms) {
+    const L = this.practice, each = (this.dur - 0.36) / L.length, i = Math.min(L.length - 1, Math.floor((this.t - 0.36) / each));
+    if (i < 0) return;                                                                      // (on guard first)
+    if (i !== this.si) { this.si = i; this.S = new Strike(L[i], each * 0.42, this.kind); this.S.from = arms._asHold(newHold()); }
+    const S = this.S; if (S.done) { this.lash = null; return; } S.step(dt);
     if (S.go < 0 && S.t >= S.tw) { S.strike(false); say(this.kind === 'whip' ? 'whip' : this.kind === 'prod' ? 'swing' : 'swing'); }
     this.lash = S.P.whip ? S.phase() : null;
   }
@@ -189,12 +193,8 @@ export class Act {
   at(o, C, arms) {
     const u = clamp(this.t / this.dur), P = this.P;
     if (this.practice) {
-      const S = this.S; hold(_H[0], this.kind, 'guard', { ...C, aim: null });
-      if (!S) return copyHold(o, _H[0]);
-      _v.set(0.6, this.practice[this.si] === 'low' ? -8 : 2.4, -15);
-      S.at(o, _H[0], _v, C);
-      if (S.done) { const k = smooth((S.go - S.P.hit - S.P.after) / 0.3); copyHold(_H[1], o); mixHold(_H[1], _H[0], k, o); }
-      return o;
+      const S = this.S;
+      return S && !S.done ? S.at(o, S.from, arms.at, C) : hold(o, this.kind, 'guard', { ...C, aim: null });
     }
     const Ks = P.k; let i = 0;
     while (i < Ks.length - 2 && u > Ks[i + 1][0]) i++;

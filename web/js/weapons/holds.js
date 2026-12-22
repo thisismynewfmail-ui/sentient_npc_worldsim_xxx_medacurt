@@ -49,13 +49,13 @@ export function mixHold(a, b, u, o) {
   o.F.lerpVectors(a.F, b.F, u); if (a.L === 'at' && b.L !== 'at') o.Lp.copy(a.Lp); else if (b.L === 'at' && a.L !== 'at') o.Lp.copy(b.Lp); else o.Lp.lerpVectors(a.Lp, b.Lp, u); o.pR.lerpVectors(a.pR, b.pR, u); o.pL.lerpVectors(a.pL, b.pL, u);
   turn(a.D, b.D, u, o.D); turn(a.U, b.U, u, o.U);
   o.roll = a.roll * n + b.roll * u; o.spin = a.spin * n + b.spin * u; o.air = a.air * n + b.air * u; o.at = a.at * n + b.at * u; o.ay = a.ay * n + b.ay * u;
-  o.w = a.w * n + b.w * u; o.lv = a.lv * n + b.lv * u; o.rel.slerpQuaternions(a.rel, b.rel, u); o.L = typeof a.L === 'number' && typeof b.L === 'number' ? a.L * n + b.L * u : u < 0.3 ? a.L : b.L; o.track = a.track * n + b.track * u;
+  o.w = a.w * n + b.w * u; o.lv = a.lv * n + b.lv * u; o.rel.slerpQuaternions(a.rel, b.rel, u); o.L = typeof a.L === 'number' && typeof b.L === 'number' ? a.L * n + b.L * u : u < (b.L === null ? 0.08 : 0.3) ? a.L : b.L; o.track = a.track * n + b.track * u;
   for (let i = 0; i < NB; i++) o.b[i] = a.b[i] * n + b.b[i] * u;
   return o;
 }
 const _q0 = new THREE.Quaternion(), _q1 = new THREE.Quaternion(), _w0 = new THREE.Vector3();
 // one direction turned toward another
-function turn(a, b, u, o) {
+export function turn(a, b, u, o) {
   if (u <= 0) return o.copy(a);
   if (u >= 1) return o.copy(b);
   _q0.identity(); _q1.setFromUnitVectors(_w0.copy(a).normalize(), o.copy(b).normalize()); _q0.slerp(_q1, u);
@@ -202,7 +202,7 @@ const HOLDS = {
     },
     // it is a stone with a handle, to them
     club(o, C) {
-      V(o.F, C.cW / 2 + 2.6, 5.6, -0.8); V(o.D, 0.0, 0.92, -0.35).normalize(); o.pR.set(1, -0.9, 0); o.L = 'at'; V(o.Lp, -2.8, 2.2, -C.cD / 2 - 4.2); o.pL.set(-1, -0.8, 0.1);
+      V(o.F, C.cW / 2 + 3.6, 7.0, -1.5); V(o.D, 0.0, 0.92, -0.35).normalize(); o.pR.set(1, -0.9, 0); o.L = 'at'; V(o.Lp, -2.8, 2.2, -C.cD / 2 - 4.2); o.pL.set(-1, -0.8, 0.1);
       const b = o.b; b[TW] = -0.35; b[PW] = -0.18; b[BOW] = 0.1; feet(o, -2.7, -2.4, 2.8, 2.2, 1);
     },
     // stiff-armed, the face turned from it
@@ -273,7 +273,7 @@ const HOLDS = {
     palm(o, C) { V(o.D, -0.97, 0.12, -0.2).normalize(); V(o.F, 3.7, -1.4, -C.cD / 2 - 2.6 - C.bu * 0.5); o.L = Math.min(C.M.f - 1.8, 8); o.pR.set(1, -0.6, 0.4); o.pL.set(-1, -0.6, 0.4); },
     // drawn back over the shoulder, the other hand held out: come on then
     guard(o, C) {
-      V(o.F, C.cW / 2 + 2.8, 4.9 + Math.sin(C.t * 2) * 0.15, -0.6); V(o.D, 0.02, 0.66, 0.75).normalize(); o.pR.set(1, -0.9, 0);
+      V(o.F, C.cW / 2 + 3.9, 6.9 + Math.sin(C.t * 2) * 0.15, -0.6); V(o.D, 0.02, 0.66, 0.75).normalize(); o.pR.set(1, -0.9, 0);
       o.L = 'at'; V(o.Lp, -2.6, 2.4, -C.cD / 2 - 4.6); o.pL.set(-1, -0.8, 0.1);
       const b = o.b; b[TW] = -0.4; b[PW] = -0.2; b[BOW] = 0.1; feet(o, -2.7, -2.7, 2.9, 2.3, 1.2);
     },
@@ -305,7 +305,7 @@ const HOLDS = {
   whip: {
     side(o, C) { swung(o, C, -0.05, -0.7, -0.7); },
     guard(o, C) {
-      V(o.F, C.cW / 2 + 3.4, 4.4 + Math.sin(C.t * 1.8) * 0.3, 0.4); V(o.D, 0.18, 0.8, 0.56).normalize(); o.pR.set(1, -0.9, 0);
+      V(o.F, C.cW / 2 + 4.9, 5.8 + Math.sin(C.t * 1.8) * 0.3, 0.6); V(o.D, 0.18, 0.8, 0.56).normalize(); o.pR.set(1, -0.9, 0);
       o.L = 'at'; V(o.Lp, -4.6, 1.2, -C.cD / 2 - 3.4); o.pL.set(-1, -0.6, 0.3);
       const b = o.b; b[TW] = -0.3; b[PW] = -0.15; b[BOW] = 0.02; feet(o, -2.6, -2.3, 2.8, 2.2, 0.6);
     },

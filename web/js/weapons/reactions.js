@@ -610,7 +610,7 @@ export class BodyReact {
     const bq = (this._bq || (this._bq = new THREE.Quaternion())).copy(sh.quaternion), be = el.rotation.x;
     const q = H.src || { n: 1, part: 'chest', f: 0, u: 0.5, v: 0.5 }, t = this.t - H.t0;
     if (!H.free) {
-      const u = smooth(t / H.bt);
+      let short = 0; this._low = false;
       if (typeof H.tg === 'string') {
         const at = this._place(H, q, _p, _n), po = POLES[H.tg === 'wound' ? this._woundPole(q, H) : H.tg] || POLE;
         // what the hand does there
@@ -628,18 +628,27 @@ export class BodyReact {
           else if (mo === 'flex') at.y += Math.sin(tt * 4) * 0.35;
           else if (mo === 'wave') { at.x += Math.sin(tt * 5 + H.h) * 0.9; at.y += Math.sin(tt * 6.3 + H.h * 2) * 1.2; }
         }
-        const short = solveArm(sh, el, B, at, _pole.set(po[0] * H.h, po[1], po[2]));
-        if (this._low) this.need = Math.max(this.need, short * u * smooth(H.w));
+        short = solveArm(sh, el, B, at, _pole.set(po[0] * H.h, po[1], po[2]));
       } else {
         // an arm pose, by its angles (written for a right arm)
         const a = H.tg;
         sh.quaternion.setFromEuler(_e.set(a[0], a[1] * H.h, a[2] * H.h, 'ZXY'));
         el.rotation.x = a[3];
       }
+      // (however quick to it they are, a hand takes its time to cross to the other side of them)
+      if (H.k0 !== H.t0) { H.k0 = H.t0; const d = this._fist(H.fq, H.fe, el, _a).distanceTo(this._fist(sh.quaternion, el.rotation.x, el, _b)); H.bt = Math.max(H.bt, d * 0.0085); }
+      const u = smooth(t / H.bt);
+      if (this._low) this.need = Math.max(this.need, short * u * smooth(H.w));
       H.q.slerpQuaternions(H.fq, sh.quaternion, u); H.e = lerp(H.fe, el.rotation.x, u);
     }
     sh.quaternion.slerpQuaternions(bq, H.q, smooth(H.w));
     el.rotation.set(lerp(be, H.e, smooth(H.w)), 0, 0);
+  }
+
+  // where a fist is with the arm so (the chest's frame)
+  _fist(q, e, el, out) {
+    const l = this.m.B.lowerArm - 1.3, c = Math.cos(e), s = Math.sin(e);
+    out.set(0, el.position.y - l * c + 0.3 * s, el.position.z - l * s - 0.3 * c).applyQuaternion(q); return out;
   }
 
   _woundPole(q, H) {
