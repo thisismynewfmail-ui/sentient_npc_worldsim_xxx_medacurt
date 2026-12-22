@@ -505,7 +505,7 @@ def effectiveness(n, inst, dist=None, ctx=None):
     if kind == "melee":
         dps = st["dmg"] * st.get("spd", 1.0)
         if w["a"] == "shockstick":
-            dps = 8.0 * st.get("shk", 0.5) if rounds(inst) > 0 or ammo_for(n, inst) else 1.0
+            dps = 15.0 * st.get("shk", 0.5) if rounds(inst) > 0 or ammo_for(n, inst) else 2.5     # (few wounds, but nobody does much while it is on them; flat, it is a stick)
         reach = st.get("reach", 2.5)
         v = dps * (0.6 + 0.4 * comp)
         if dist is not None and dist > reach + 6:

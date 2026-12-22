@@ -5022,7 +5022,7 @@ class NPCManager:
             self.say(a, self.rng.choice(["Hello there!", "Hi! Got a minute?", "Oh, it's you!"]))
             return True
         bb = self.active.get(bid_)
-        if bb is None or not bb.alive or bb.sleeping:
+        if bb is None or not bb.alive or bb.sleeping or bb.body.unconscious:
             return False
         if bb.d.get("display") or a.d.get("display"):
             return False                          # held in a Display Stand's field: no small talk (sim/display.py)
@@ -5041,8 +5041,8 @@ class NPCManager:
         if bid_ == self.s.player.id:
             return False
         bb = self.active.get(bid_)
-        if bb is None or not bb.alive:
-            return False
+        if bb is None or not bb.alive or bb.body.unconscious or a.body.unconscious:
+            return False                          # (nor does anyone chat on with somebody lying there out cold)
         if bb.d.get("display") or a.d.get("display"):
             return False                          # held in a Display Stand's field: the conversation ends (sim/display.py)
         if any(getattr(q, "bout", None) is not None or getattr(q, "wp", None) is not None or HD.busy_with(self, q) is not None for q in (a, bb)):

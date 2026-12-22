@@ -273,7 +273,7 @@ class Brain:
         noise = None if exposed or busy else ctx.recent_noise(n)
         if noise and n.profession in ("guard", "soldier") and noise[2] in ("scream", "help", "fight", "gunshot", "shout", "bang", "alarm") \
                 and fear < 0.8:
-            add(1.45, A.Investigate, "Trouble - %s" % noise[2], pos=noise[0])      # guards run toward screams
+            add(1.45, A.Investigate, "Trouble - %s" % noise[2], pos=noise[0], run=noise[2] in ("scream", "help", "gunshot", "alarm"))      # guards run toward screams
         elif noise and noise[2] != "alarm" and (n.tags.get("curious", 0) > 0.3 or n.profession == "guard" or ctx.hour() > 21) \
                 and fear < 0.5:
             add(0.6 + noise[1] * 0.5 + n.tags.get("curious", 0) * 0.2, A.Investigate, "What was that %s?" % noise[2], pos=noise[0])

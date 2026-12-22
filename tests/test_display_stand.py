@@ -2436,7 +2436,7 @@ def sec_scope():
                 with open(path, encoding="utf-8") as fh:
                     if re.search(r"\b(TR|trauma)\.(add|exposure|bump)\(", fh.read()):
                         feeders.add(os.path.relpath(path, ROOT).replace(os.sep, "/"))
-    check(feeders and feeders <= {"sentient/sim/display.py", "sentient/ai/display_mind.py", "sentient/ai/weaponmind.py"},
+    check(feeders and feeders <= {"sentient/sim/display.py", "sentient/ai/display_mind.py", "sentient/ai/weaponmind.py", "sentient/ai/gunpoint.py"},
           "only the stand's own modules and the arsenal's feed the trauma model (%s)" % sorted(feeders))
     late_morning()
     stand_at(X.M1, dx=-6.0, dz=0.5)

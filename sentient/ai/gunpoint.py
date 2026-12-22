@@ -1872,6 +1872,10 @@ def spares(n, mgr, foe, now):
         elif now - getattr(n, "gp_low", now) > 0.9:
             n.gp_law, n.gp_want = None, ("law", foe)
             return True
+        else:
+            cur = mgr.brains[n.id].current if n.id in mgr.brains else None
+            if cur is not None and cur.name == "fight":
+                cur.cool = max(cur.cool, 0.3)            # (there: it is out of their hand - no more shots)
         return False
     v = mgr.active.get(foe)
     if v is None or n.d.get("species") or v.held or not (now < getattr(v, "gp_yield", 0.0) or _given_up(mgr, v)):
@@ -1907,6 +1911,9 @@ def wants(mgr, n, now):
         br.switch(A.Fight(target=x), mgr)
     elif what == "law":
         n.combat = None
+        if settled(mgr, x):                            # (they are lying there: nobody to tell to stay where they are)
+            n.hd_want = ("won", x, now, False, not mgr.entity_alive(x))
+            return
         if not _law().takes_in(mgr, n, x, now):        # (it is down; if there is still what they did with it: ai/law.py)
             br.switch(A.Brandish(target=x, secs=random.uniform(6.0, 9.0), say=False, holstered=True), mgr)
         mgr.shout(n, random.choice(LAW_DOWN), "shout")

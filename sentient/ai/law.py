@@ -23,6 +23,7 @@ from ..items import weapongen as WG
 from . import actions as A
 from . import gunpoint as GP
 from . import handling as HD
+from . import melee as ML
 from . import society as SOCIETY
 from . import weaponmind as WM
 from .gunpoint_lines import LINES
@@ -406,8 +407,8 @@ class Arrest(A.Brandish):
         self.was, self.d = (real[0], real[1], real[2]), d
         h = GP._state(ctx).get(tid)
         out = h is not None and h.out
-        if out and max(h.shot, h.hurt) > self.t0 + 0.6 and now - max(h.shot, h.hurt) < 1.5:
-            npc.gp_want = ("shoot", tid)                # (told, and they use it all the same)
+        if out and now - max(h.shot, h.hurt) < 1.5 and max(h.shot, h.hurt) > self.t0 + (0.6 if h.gun else 1.4) and ML.harm_of(h.inst) > 1:
+            npc.gp_want = ("shoot", tid)                # (told, and they use it all the same; a stick gets a shot in the air first: again())
             return "done"
         npc.look = ("ent", tid)
         npc.wdrawn = bool(npc.held)
@@ -489,7 +490,7 @@ class Arrest(A.Brandish):
         if now >= self.next:
             self.warn += 1
             self.next = now + random.uniform(3.2, 4.6)
-            if fighting and h is None and self.warn >= 2 and self.air == 0 and self.gun:
+            if fighting and (h is None or ML.harm_of(h.inst) < 2) and self.warn >= 2 and self.air == 0 and self.gun:
                 self.air, self.air_t = 1, now
                 return "run"
             HD.say(ctx, npc, "l_drop" if h is not None else "l_again", None, now, force=True, loud=True)

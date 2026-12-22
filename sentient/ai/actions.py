@@ -2544,13 +2544,14 @@ class Investigate(Action):
         p = self.kw.get("pos")
         if not p:
             return False
-        npc.crouch = ctx.is_night()
+        run = bool(self.kw.get("run"))                   # (somebody screaming, a shot: a guard does not stroll there)
+        npc.crouch = ctx.is_night() and not run
         goal = nav.nearest_standable(ctx.world, int(p[0]), int(p[1]), int(p[2]), 3)
-        return bool(goal) and self.go(npc, ctx, goal, near=3.0, max_nodes=2000)
+        return bool(goal) and self.go(npc, ctx, goal, near=3.0, max_nodes=2000, **({"run": True} if run else {}))
 
     def step(self, npc, ctx, dt):
         r = self.move(npc, ctx, dt)
-        npc.anim = "sneak" if npc.crouch else "walk"
+        npc.anim = "sneak" if npc.crouch else "run" if self.kw.get("run") else "walk"
         if r == "arrived":
             self.t += dt
             npc.anim = "look_around"
