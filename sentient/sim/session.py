@@ -22,6 +22,8 @@ from ..world.history import History
 from ..world.chunk import CS, H
 from ..items import items as I
 from ..items import clothing as C
+from ..items import weapongen as WG
+from ..ai import spoils as SPOILS
 from .world import World
 from .clock import Clock
 from .player import Player
@@ -1045,9 +1047,12 @@ class Session:
             if e.pickup_delay > 0:
                 continue
             had = e.item["n"]
+            by = SPOILS.body_by(self.npcs, e) if WG.is_weapon(e.item) and e.owner != p.id else None
             left = p.inv.add(e.item)
             if left is None:
                 self.entities.remove(e.id)
+                if by is not None:
+                    SPOILS.robbed(self.npcs, p.id, e.item, by, self.npcs.now())       # (and there may be people about who knew them)
                 if e.owner and e.owner != p.id:
                     self.npcs.witness_theft(p.id, e.owner, e.item, p.pos)
                 self.app.broadcast({"t": "pickup", "id": e.id, "by": p.id, "k": e.item["k"], "n": e.item["n"]})
@@ -1141,8 +1146,10 @@ class Session:
     def _throw(self, it):
         p = self.player
         dx, dz = -math.sin(p.yaw), -math.cos(p.yaw)
-        self.entities.drop(it, (p.pos[0] + dx * 0.6, p.pos[1] + 1.4, p.pos[2] + dz * 0.6), (dx * 4.5, 2.5, dz * 4.5), owner=None,
-                           delay=1.2, thrown_by=p.id)
+        e = self.entities.drop(it, (p.pos[0] + dx * 0.6, p.pos[1] + 1.4, p.pos[2] + dz * 0.6), (dx * 4.5, 2.5, dz * 4.5), owner=None,
+                               delay=1.2, thrown_by=p.id)
+        if WG.is_weapon(it):
+            SPOILS.put_down(self.npcs, p.id, e, self.npcs.now())      # (somebody may have asked for it back)
 
     def send_waypoint(self, conn=None):
         msg = {"t": "waypoint", "pos": self.player.waypoint}

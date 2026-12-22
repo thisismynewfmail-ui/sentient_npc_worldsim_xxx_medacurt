@@ -516,7 +516,7 @@ const legLow = (B, h, kn, d = 0) => {
 const smooth01 = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 // (at none of these are their hands at work: a weapon on them has the whole of them; and the poses one gets up from slowly)
 const IDLE_ANIMS = new Set(['idle', 'talk', 'stand_guard', 'walk', 'run', 'look_around', 'look_down', 'nod', 'sit', 'crouch', 'sneak', 'wave', 'dizzy']);
-const LOW_POSES = new Set(['beg', 'pray', 'cower', 'kneel', 'sink', 'sob', 'cradle', 'sag', 'duck', 'drop', 'rouse', 'kneelby', 'press', 'bind', 'chafe', 'helpup', 'holdhand', 'pulse']);
+const LOW_POSES = new Set(['beg', 'pray', 'cower', 'kneel', 'sink', 'sob', 'cradle', 'sag', 'duck', 'drop', 'rouse', 'kneelby', 'press', 'bind', 'chafe', 'helpup', 'holdhand', 'pulse', 'takeup']);
 
 // a phase 0..2pi from a person's appearance (its seed), for rhythms that must not differ from one browser or run to the next
 function seedPhase(app, salt = 0) {

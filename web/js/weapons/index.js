@@ -8,6 +8,7 @@ import { buildWeapon } from './wmodel.js';
 import { landed, cry, felt } from './impact.js';
 import { Ablaze } from './ablaze.js';
 import { Aid } from './aid.js';
+import { Lying, knockOf } from './lying.js';
 
 const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
 const hex = (c, d = 0xffe0a0) => { try { return new THREE.Color(c || d); } catch (e) { return new THREE.Color(d); } };
@@ -70,6 +71,7 @@ function puffTexture() {
   return t;
 }
 
+const GLINT = [0xffffff, 0xd4ffd8, 0xcfe4ff, 0xecd6ff, 0xffe6b8];     // (by how rare it is)
 const OVER = new Set(['over', 'two', 'maul', 'crack', 'ice']);      // (the blows that come down from above: strikes.js)
 // which way somebody faces in the world (they are turned by what they stand in: entities.js)
 const headingOf = (M) => { M.group.updateWorldMatrix(true, false); const e = M.group.matrixWorld.elements; return Math.atan2(e[8], e[10]); };
@@ -90,6 +92,8 @@ export class Arsenal {
     this.ablaze = new Ablaze(this);  // whoever is on fire (ablaze.js)
     this.aid = new Aid(game);        // hands on somebody else (aid.js)
     this.blows = new Map();          // a blow on its way: whose, at whom -> when it is there (ms)
+    this.up = new Map();             // a weapon just taken up off the ground: how it lay there, until it is in their hand
+    this.glints = 0;
   }
 
   init(scene) { scene.add(this.group); }
@@ -123,6 +127,52 @@ export class Arsenal {
     }
     for (const id of ids) this.want.delete(id);
     if (ids.length) { this._lastAsk = now; this.game.link.send({ t: 'wspec', ids }); }
+  }
+
+  // one that nobody has hold of (lying.js)
+  dropped(spec, id = '') { let h = 7; for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) % 997; return new Lying(spec, this, h / 9.7); }
+
+  // it comes down: the sound of it, and a little dust
+  knock(L, k, at) {
+    const d = this._distTo(at), of = knockOf(L.spec.a);
+    if (d > 45) return;
+    weaponSound(this.game.audio, 'clatter', d, { k, of });
+    if (d < 22) this.smoke([at[0], at[1] + 0.04, at[2]], { n: 1 + Math.round(k), size: 0.1 + k * 0.08, life: 0.35, grow: 1.7, color: 0xc4baa6, rise: 0.1 });
+  }
+
+  // the light on it, now and then, as it lies there
+  glint(p, spec) {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.starTex, color: new THREE.Color(GLINT[spec.r] || GLINT[0]), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
+    sp.position.copy(p); const turn = Math.random() * 0.5;
+    this._add({ obj: sp, t: 0, dur: 0.5, update: (f) => { const s = Math.sin(Math.PI * f); sp.scale.setScalar(0.03 + (0.13 + 0.03 * (spec.r || 0)) * s); sp.material.opacity = 0.9 * s; sp.material.rotation = turn + f * 0.9; } });
+  }
+
+  // Somebody takes it up.  The server's word of that is here at once, what they have in their hand a moment later (people are
+  // drawn a little behind): it stays as it lies until then, and the hand has it from there (npcweapon.js)
+  lifted(m) {
+    const e = this.game.entities.map.get(m.id), L = e && e.model;
+    if (!L || !L.lie || !L.spec || m.by === 'player' || m.by === (this.game.playerId || 'player')) return;
+    const at = new THREE.Vector3().setFromMatrixPosition(L.group.parent.matrixWorld), o = new THREE.Group();
+    o.position.copy(at); o.add(L.group); this.group.add(o); e.model = null;
+    const old = this.up.get(L.spec.id); if (old) old.end();
+    const r = { M: null, id: m.id, at, L, end: () => { if (this.up.get(L.spec.id) === r) this.up.delete(L.spec.id); if (o.parent) { o.parent.remove(o); L.dispose(); } } };
+    o.updateWorldMatrix(true, true); r.M = L.grip();
+    this.up.set(L.spec.id, r); this._later(1.0, r.end);
+  }
+  risen(wid, M) {
+    const r = this.up.get(wid);
+    if (!r) return null;
+    r.end();
+    const a = r.M.elements, b = M.group.matrixWorld.elements;
+    return Math.hypot(a[12] - b[12], a[13] - b[13], a[14] - b[14]) < 2.6 ? r.M : null;
+  }
+
+  // Somebody lets go of it: from their hand, as they had it, down to where the server has it come to lie (m.p, m.v)
+  letFall(e, m) {
+    const M = e.model, w = M.arms && M.arms.w, spec = w && M.arms.spec, E = this.game.entities;
+    const at = w && m.p && E.letFall ? w.group : null;
+    if (at) { at.updateWorldMatrix(true, false); E.letFall(this, spec, m, at.matrixWorld); }
+    M.weaponDrop();
   }
 
   // a weapon model for the world (dropped on the ground): lit by the scene, its length about `len` metres
@@ -575,7 +625,7 @@ export class Arsenal {
       return;
     }
     if (m.kind === 'jam') { const e = this._entity(m.id); weaponSound(g.audio, 'jam', this._distTo(e ? e.pos : null)); return; }
-    if (m.kind === 'drop_held') { const e = this._entity(m.id); if (e && e.model && e.model.weaponDrop) e.model.weaponDrop(); }
+    if (m.kind === 'drop_held') { const e = this._entity(m.id); if (e && e.model && e.model.weaponDrop) this.letFall(e, m); }
     // knocked into a wall (sim/struck.py reeling): the thud of it, dust off the wall, their head snapping after
     if (m.kind === 'slam') {
       const e = this._entity(m.id), M = e && e.model;
@@ -748,6 +798,20 @@ export function weaponSound(audio, kind, dist = 0, opt = {}) {
     case 'ignite': B(420, 0.5, 0.5, 0.5, 'lowpass'); B(1600, 0.4, 0.22, 0.5, 'bandpass', 0.05); break;
     case 'crackle': { const k = 0.4 + 0.6 * (opt.k || 0.5); B(340, 0.36, 0.16 * k, 0.5, 'lowpass'); for (let i = 0; i < 3; i++) B(1800 + Math.random() * 3200, 0.014, 0.3 * k * Math.random(), 2.5, 'bandpass', Math.random() * 0.32); break; }
     case 'hiss': B(6200, 1.1, 0.3, 0.6, 'highpass'); B(2400, 0.6, 0.18, 0.6, 'bandpass', 0.04); break;
+    // off the ground: a scrape, and it is in the hand
+    case 'lift': B(1500, 0.09, 0.12, 1.4, 'bandpass'); T(1900, 0.05, 0.03, 'triangle', 1.15, 0.05); B(700, 0.05, 0.14, 1, 'lowpass', 0.09); break;
+    // a weapon dropped: steel, wood or leather, once and again as it comes to lie
+    case 'clatter': {
+      const k = 0.3 + 0.7 * (opt.k || 0.5), wood = opt.of === 'wood';
+      if (opt.of === 'leather') { B(620, 0.08, 0.35 * k, 1, 'lowpass'); B(1900, 0.03, 0.12 * k, 1.5, 'bandpass', 0.02); break; }
+      for (let i = 0, de = 0; i < 3; i++, de += 0.085 - i * 0.02) {
+        const g = k * (1 - i * 0.3);
+        if (wood) { B(820, 0.04, 0.5 * g, 2, 'bandpass', de); T(260 + Math.random() * 120, 0.05, 0.22 * g, 'triangle', 0.8, de); } else {
+          B(2300 + Math.random() * 900, 0.03, 0.42 * g, 2.2, 'bandpass', de); T(2400 + Math.random() * 1500, 0.11, 0.06 * g, 'triangle', 0.97, de); B(480, 0.04, 0.28 * g, 1.4, 'lowpass', de);
+        }
+      }
+      break;
+    }
     case 'thud': B(220, 0.14, 0.7, 1, 'lowpass'); T(70, 0.12, 0.4, 'sine', 0.5); break;
     case 'flesh': B(400, 0.12, 0.5, 1, 'lowpass'); B(1200, 0.06, 0.2, 2, 'bandpass', 0.02); break;
     // a board across a back; a lash or a fist on skin; a point going in; an axe; a bone; skin on something hot; ice

@@ -43,6 +43,7 @@ from ..ai import gunpoint as GP              # ... and seen from the other end: 
 from ..ai import law as LAW                  # what a guard does about it: told to stop, covered, fined, run after - or shot at
 from ..ai import melee as ML                 # ... and at arm's length: the blow drawn back, and what the other does about it
 from ..ai import handling as HD              # ... and when it is not being used on anybody: looked over, cleaned, shown, handed on
+from ..ai import spoils as SP                # ... what the dead leave lying, and who takes it
 from ..ai import aftermath as AF             # ... and what others do for whoever it has been used on
 from ..items import weapongen as WG          # the procedural arsenal (every gun, blade, prod and whip)
 from ..life import wounds as WD              # wounds and the marks they leave
@@ -4446,10 +4447,13 @@ class NPCManager:
                     return pc["id"], inst, pc.get("owner")
         return None
 
-    def npc_pickup(self, n, eid):
+    def npc_pickup(self, n, eid, how=None):
+        """It is theirs now, if there is room for it.  how: what it is to them (ai/handling.py plan), if whoever sent them knows
+        better than can be told from here."""
         e = self.s.entities.items.get(eid)
         if not e:
             return False
+        by = SP.body_by(self, e) if WG.spec(e.item) is not None and e.owner != n.id else None
         if WG.spec(e.item) is not None and None not in n.inv.slots:
             # a weapon they wanted enough to walk over for, and a full pack: the least of what they carry (nothing they
             # treasure, wear or fight with) is set down to make room for it
@@ -4479,11 +4483,11 @@ class NPCManager:
                     n.hw = s_
                     break
             reasons = []
-            if getattr(n, "hd_fetch", None) != eid and e.owner != n.id:
+            if getattr(n, "hd_fetch", None) != eid and e.owner != n.id and how is None:
                 WM.appeal(n, e.item, self, reasons, self.now())
                 if not n.speech and self.rng.random() < 0.5:
                     self.say(n, WM.want_line(n, e.item, reasons))
-            how = "own" if e.owner == n.id else "fetched" if getattr(n, "hd_fetch", None) == eid else \
+            how = how or "own" if e.owner == n.id or how else "fetched" if getattr(n, "hd_fetch", None) == eid else \
                 "stolen" if e.owner and self.entity_alive(e.owner) else "found"
             if how == "found":
                 n.mind.remember(self.now(), "found", "I picked up %s" % WG.describe(e.item), e.owner, [round(v) for v in n.pos], 0.2, 0.35,
@@ -4506,6 +4510,8 @@ class NPCManager:
             self.witness(n.pos, "theft", n.id, e.owner)
             n.mind.feel("guilt", 0.2 * n.values.get("honesty", 0.5), e.owner, "I took something that wasn't mine", None, self.now())
         self.s.app.broadcast({"t": "pickup", "id": eid, "by": n.id, "k": k, "n": e.item["n"]})
+        if by is not None and how != "fetched":
+            SP.robbed(self, n.id, e.item, by, self.now())
         return True
 
     def drop_item(self, inst, pos):
@@ -5475,17 +5481,33 @@ class NPCManager:
             if s is not None and (s is inst or (inst.get("w") is None and s.get("k") == n.held)):
                 part = n.inv.take_slot(i, 1)
                 if part:
-                    self.s.entities.drop(part, (n.pos[0] - math.sin(n.yaw) * 0.4, n.pos[1] + 0.9, n.pos[2] - math.cos(n.yaw) * 0.4), owner=LAW.whose(self, n.id, part))
-                    self.s.app.broadcast({"t": "fx", "kind": "drop_held", "id": n.id, "k": part.get("k"), "why": why})
+                    self._let_fall(n, part, why, LAW.whose(self, n.id, part))
                 break
         else:
             if HD.off_the_shelf(self, n, inst):    # (a piece of the shop's, out of a shopkeeper's hands)
-                self.s.entities.drop(inst, (n.pos[0] - math.sin(n.yaw) * 0.4, n.pos[1] + 0.9, n.pos[2] - math.cos(n.yaw) * 0.4), owner=n.id)
-                self.s.app.broadcast({"t": "fx", "kind": "drop_held", "id": n.id, "k": inst.get("k"), "why": why})
+                self._let_fall(n, inst, why, n.id)
         n.held = None
         n.hw = None
         n.wact = None
         return True
+
+    # how a thing leaves a hand: how far it is flung, how far up, from how high, how far before them
+    FALLS = {"surrender": (0.0, 0.0, 0.14, 0.5), "fumble": (0.5, 0.5, 0.9, 0.4), "horror": (0.4, 0.2, 0.95, 0.45), "spasm": (1.7, 2.4, 1.0, 0.4),
+             "hit": (1.3, 1.5, 0.95, 0.4), "death": (0.7, 0.3, 0.85, 0.35)}
+
+    def _let_fall(self, n, part, why, owner=None):
+        """Out of their hand it goes: sprung from it in a spasm, knocked from it, let slip, laid down."""
+        k, up, h, ahead = self.FALLS.get(why, (0.8, 0.8, 0.9, 0.4))
+        s_, c_ = math.sin(n.yaw), math.cos(n.yaw)
+        x, y, z = n.pos[0] - s_ * ahead, n.pos[1] + h, n.pos[2] - c_ * ahead
+        v = self.s.world.get(int(math.floor(x)), int(math.floor(y)), int(math.floor(z)))
+        if v is None or (v > 0 and B.SOLID[v]):
+            x, z = n.pos[0], n.pos[2]              # (they stand with their face to a wall)
+        vel = (random.uniform(-k, k) - s_ * k * 0.4, up * random.uniform(0.7, 1.2), random.uniform(-k, k) - c_ * k * 0.4)
+        e = self.s.entities.drop(part, (x, y, z), vel, owner=owner)
+        self.s.app.broadcast({"t": "fx", "kind": "drop_held", "id": n.id, "k": part.get("k"), "why": why,
+                              "p": [round(x, 3), round(y, 3), round(z, 3)], "v": [round(q, 2) for q in vel]})
+        return e
 
     def player_comp(self, inst):
         """The player's competence with a weapon: their skill, and how strange the thing is."""
@@ -5890,6 +5912,7 @@ class NPCManager:
         n.body.cause_of_death = cause
         n.anim = "dead"
         n.pose = None
+        last = self._held_inst(n) if n.held else None      # (what they had in their hand to the end)
         n.held = None
         n.look = None
         n.crouch = False
@@ -5925,7 +5948,12 @@ class NPCManager:
                 # (scattered a little round the body as they fell, not all on the one spot it lies on)
                 a_ = self.rng.uniform(0.0, math.tau)
                 r_ = self.rng.uniform(0.35, 0.75)
-                self.s.entities.drop(s, (n.pos[0] + math.cos(a_) * r_, n.pos[1] + 0.5, n.pos[2] + math.sin(a_) * r_), owner=heir)
+                if s is last and s.get("n", 1) == 1:
+                    it = self._let_fall(n, s, "death", heir)
+                else:
+                    it = self.s.entities.drop(s, (n.pos[0] + math.cos(a_) * r_, n.pos[1] + 0.5, n.pos[2] + math.sin(a_) * r_), owner=heir)
+                if hasattr(it, "dead"):
+                    it.dead = n.id
         n.inv.slots = [None] * n.inv.size
         if heirs:
             share = n.wallet / len(heirs)

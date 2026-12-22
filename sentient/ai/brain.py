@@ -29,6 +29,7 @@ from . import trauma as TR                # lasting harm from being held in a fi
 from . import weaponmind as WM            # the arsenal in people's lives: a weapon they want, one to buy when they feel unsafe
 from . import gunpoint as GP              # ... a weapon held on them (it answers that itself: no plain running from it here)
 from . import handling as HD              # ... their own to look over, to clean, to show; one lying about to tell somebody of
+from . import spoils as SP                # ... and one that lies by somebody dead
 from . import aftermath as AF             # ... and somebody it has been used on, to look after
 from ..hollow import hooks as HOLLOW      # the Hollow (sentient/hollow/): its people, and those it holds
 
@@ -255,7 +256,9 @@ class Brain:
                 lt = WM.loot_target(ctx, n)
                 if lt:
                     score, eid, inst, reasons = lt
-                    add(0.55 + min(1.0, score) * 0.9, A.PickUp, WM.want_line(n, inst, reasons), item=eid)
+                    go = SP.wanted(ctx, n, eid, inst, score, reasons, ctx.now())
+                    if go:
+                        add(0.55 + min(1.0, go[1]) * 0.9, go[0], go[2], **go[3])
                 elif n.age >= 18 and n.wallet > 60 and not sch["working"] and not sch["night"]:
                     need = WM.protection_need(n)
                     armed = any(WM.WG.spec(s_) is not None for s_ in n.inv.slots if s_)

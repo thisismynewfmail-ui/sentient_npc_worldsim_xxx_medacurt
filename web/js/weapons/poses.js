@@ -450,6 +450,21 @@ const POSES = {
     P.headX = mix(-0.14, -0.6, look); P.headY = -0.8 * s * look; P.headZ = 0.12 * w; P.chestY -= 0.1 * s;
     return (0.72 + 0.03 * w) * k;
   },
+  takeup(t, f, s) {
+    // down by what lies there and over it, the one hand to the ground: on a knee, the other hand on the one that is up; on
+    // their heels, that arm held out behind them; or, with the years, on both knees and leaning on that hand
+    const v = O.v, k = smooth(t / (O.old > 0.5 ? 0.6 : 0.42)), got = O.part ? 0 : 1;
+    O.amp = 0.3;
+    armMix(s, HANG, [1.55, 0.05, 0.06, 0.1], k);
+    // (they have it: the back straightens first, then they are up)
+    if (got) { P.headX = -0.12; O.quick = 0.55; }
+    if (O.old > 0.5) { kneel2(k, 0.75); armMix(-s, HANG, [1.35, 0.1, 0.14, 0.25], k); }
+    else if (v < 0.62) { leg(-s, 1.55 * k, 1.95 * k, 0.4 * k, 0.12); leg(s, 0.32 * k, 2.3 * k, 1.1 * k, 0.05); armMix(-s, HANG, [0.95, 0.3, 0.06, 0.7], k); }
+    else { squat(k, 0.16); armMix(-s, HANG, [-0.5, 0, 0.5, 0.35], k); }
+    if (got) return (v < 0.62 || O.old > 0.5 ? 0.16 : 0.3) * k;
+    P.headX = -0.15 * k; P.spineZ += 0.1 * s * k; P.chestY += 0.14 * s * k;
+    return (v < 0.62 || O.old > 0.5 ? 0.92 : 0.8) * k;
+  },
   letsee(t, f, s) {
     // bent to it, the head on one side, then on the other
     const w = sin(O.T * 1.15 + O.v * 6);

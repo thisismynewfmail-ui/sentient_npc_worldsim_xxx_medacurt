@@ -362,10 +362,9 @@ export class Entities {
       // a weapon of the arsenal lying on the ground: its own voxel model (its spec asked for, the model made once it comes)
       const spec = this.game.arsenal.get(s.wid);
       if (!spec) { e.modelFail = performance.now() / 1000 - 4.6; return; }
-      const m = this.game.arsenal.worldModel(spec, 0.62);
-      e.model = { group: m, update: () => {}, dispose: () => { const w = m.userData.weapon; if (w) w.dispose(); },
-        setLight: (f) => { const w = m.userData.weapon; if (w) w.material.color.setScalar(f); } };
-      e.obj.add(m);
+      e.model = this.game.arsenal.dropped(spec, e.id);
+      if (e.ghost && e.ghost.q) e.model.from(e.ghost.q, s.v);        // (in the air already: letFall, predictDrop)
+      e.obj.add(e.model.group);
     } else if (s.type === 'item') {
       const m = makeItemMesh({ k: s.k, n: s.n, col: s.col }, 0.38);
       e.model = { group: m, update: () => {}, dispose: () => { if (m.userData.free) m.userData.free(); else m.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }, setLight: (f) => { m.traverse((o) => { if (o.material && o.material.color) o.material.color.setScalar(f); }); } };
@@ -512,6 +511,15 @@ export class Entities {
     return [x, y, z];
   }
 
+  // the top of the ground a weapon lies on: that, and the snow or the carpet over it
+  _lieFloor(x, y, z) {
+    const f = this._itemFloor(x, y, z), w = this.game.world;
+    if (!Number.isFinite(f) || !w) return f;
+    const by = Math.floor(f + 0.01), bx = Math.floor(x), bz = Math.floor(z), id = w.get(bx, by, bz);
+    if (!(id > 0) || !THIN_FLAT.has(T.shape[id])) return f;
+    return Math.max(f, by + (topHeight(id, w.getMeta ? w.getMeta(bx, by, bz) : 0) || 0) - 0.02);
+  }
+
   // the top of the ground under an item (what it would land on, as sentient/sim/entities.py _solid has it), or -Infinity
   _itemFloor(x, y, z) {
     const w = this.game.world;
@@ -527,18 +535,45 @@ export class Entities {
     const p = this.game.player;
     if (!p || !p.pos || !inst) return;
     const dx = -Math.sin(p.yaw), dz = -Math.cos(p.yaw);
-    let mesh = null;
-    try { mesh = makeItemMesh({ k: inst.k, n, col: inst.col }, 0.38); } catch (err) { return; }
-    const now = performance.now() / 1000;
-    const g = { k: inst.k, n, born: now, created: now, mesh, e: null, snaps: 0,
-      sim: new ItemSim([p.pos[0] + dx * 0.6, p.pos[1] + 1.4, p.pos[2] + dz * 0.6], [dx * 4.5, 2.5, dz * 4.5], this.game.world) };
-    this.group.add(mesh);
-    (this.ghosts || (this.ghosts = [])).push(g);
-    this._placeGhost(g, now);
+    let mesh = null, lie = null;
+    const now = performance.now() / 1000, v = [dx * 4.5, 2.5, dz * 4.5];
+    try {
+      if (inst.w && inst.w.st && this.game.arsenal && this.game.arsenal.dropped) {
+        // (a weapon as it is, the way you held it)
+        lie = this.game.arsenal.dropped(inst.w, inst.w.id); mesh = lie.group; lie.from(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw + Math.PI / 2), v);
+      } else mesh = makeItemMesh({ k: inst.k, n, col: inst.col }, 0.38);
+    } catch (err) { return; }
+    const g = { k: inst.k, n, born: now, created: now, mesh, lie, e: null, snaps: 0, sim: new ItemSim([p.pos[0] + dx * 0.6, p.pos[1] + 1.4, p.pos[2] + dz * 0.6], v, this.game.world) };
+    this._addGhost(g, now);
   }
 
-  _placeGhost(g, now) {
+  _addGhost(g, now) {
+    if (g.lie) { g.box = new THREE.Group(); g.box.add(g.mesh); this.group.add(g.box); } else this.group.add(g.mesh);
+    (this.ghosts || (this.ghosts = [])).push(g);
+    this._placeGhost(g, now, 0);
+  }
+
+  // somebody's hand opens (or is made to): it falls from there, as they had it, until the server's own item comes in
+  // m: the server's word of it: k: what it is, p: from where it falls, v: how; M: the weapon's own frame in their hand
+  letFall(arsenal, spec, m, M) {
+    const lie = arsenal.dropped(spec, spec.id), now = performance.now() / 1000, q = new THREE.Quaternion(), at = new THREE.Vector3();
+    M.decompose(at, q, new THREE.Vector3());
+    at.copy(lie.mid).applyMatrix4(M);
+    lie.from(q, m.v);
+    this._addGhost({ k: m.k, n: 1, born: now, created: now, mesh: lie.group, lie, e: null, snaps: 0, sim: new ItemSim(m.p, m.v, this.game.world), off: [at.x - m.p[0], at.y - m.p[1] - lie.T / 2, at.z - m.p[2]] }, now);
+  }
+
+  _placeGhost(g, now, dt = 0) {
     const pos = g.sim.at();
+    if (g.lie) {
+      // (from where it was in the hand over to where it falls)
+      const k = g.off ? Math.max(0, 1 - (now - g.born) / 0.22) : 0, w = this.game.world, L = w && w.lightAt ? w.lightAt(pos[0], pos[1] + 0.6, pos[2]) : null, day = this.game.env ? this.game.env.daylight : 1;
+      if (k > 0) for (let i = 0; i < 3; i++) pos[i] += g.off[i] * k * k;
+      g.box.position.set(pos[0], pos[1], pos[2]);
+      if (L) g.lie.setLight(clamp(Math.max(Math.pow(L[0] / 15, 1.6) * (0.12 + day * 0.98) * 1.12, Math.pow(L[1] / 15, 1.5) * 0.95), 0.06, 1.2));
+      g.lie.lie({ last: { v: g.sim.rest ? null : g.sim.v }, dist: 99 }, pos, dt, this._floorAt || (this._floorAt = (x, y, z) => this._lieFloor(x, y, z)));
+      return;
+    }
     g.mesh.position.set(pos[0], pos[1] + 0.25 + Math.sin(now * 2 + g.created) * 0.06, pos[2]);
     g.mesh.rotation.y = now * 1.5 + (g.created % 7);
   }
@@ -551,7 +586,7 @@ export class Entities {
     if (!this.ghosts || !this.ghosts.length || s.type !== 'item') return;
     let best = null, bd = 2.5;
     for (const g of this.ghosts) {
-      if (g.e || g.k !== s.k || g.snaps > GHOST_SNAPS + 5) continue;
+      if (g.e || g.k !== s.k || g.snaps > GHOST_SNAPS + 5 || (g.lie && s.wid && g.lie.spec.id !== s.wid)) continue;
       const d = Math.hypot(s.p[0] - g.sim.p0[0], s.p[1] - g.sim.p0[1], s.p[2] - g.sim.p0[2]);
       if (d < bd) { bd = d; best = g; }
     }
@@ -573,14 +608,14 @@ export class Entities {
         continue;
       }
       g.sim.advance(w, rdt);
-      if (g.mesh) this._placeGhost(g, now);
+      if (g.mesh) this._placeGhost(g, now, rdt);
     }
   }
 
   _freeGhostMesh(g) {
     if (!g.mesh) return;
     if (g.mesh.parent) g.mesh.parent.remove(g.mesh);
-    g.mesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    if (g.lie) { g.q = g.lie.q.clone(); g.lie.dispose(); if (g.box.parent) g.box.parent.remove(g.box); g.lie = null; } else g.mesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     g.mesh = null;
   }
 
@@ -742,6 +777,13 @@ export class Entities {
       // not shown before the render clock reaches its first snapshot: a thing thrown by someone would otherwise hang
       // where it left their hand for the length of the jitter buffer, then fall (a predicted drop is drawn already)
       if (e.model.group) e.model.group.visible = !!e.ghost || this.rt === undefined || this.rt >= e.snaps[0].t - 1e-6;
+      if (e.model.lie) {
+        // a weapon lies where it fell, on its side (weapons/lying.js)
+        const g = e.ghost, v = this._thing || (this._thing = { last: null, dist: 0 });
+        v.last = g && g.blend === undefined ? { v: g.sim.rest ? null : g.sim.v } : st.s; v.dist = dist;
+        e.model.lie(v, st.pos, rdt, this._floorAt || (this._floorAt = (x, y, z) => this._lieFloor(x, y, z)));
+        return null;
+      }
       e.obj.rotation.y = now * 1.5 + (e.created % 7);
       e.obj.position.y += 0.25 + Math.sin(now * 2 + e.created) * 0.06;
       return null;
@@ -985,6 +1027,7 @@ function rayCapsule(o, d, p, hgt, r, lying) {
 
 // ----------------------------------------------------------------------------- item physics (the server's, in step)
 // what a thrown thing lands on - sentient/sim/entities.py _solid: solid blocks but the thin ones; unloaded ground holds
+const THIN_FLAT = new Set(['carpet', 'layer']);
 const THIN = new Set(['carpet', 'layer', 'door', 'fence', 'pane', 'gate', 'torch', 'sign']);
 function itemSolid(w, x, y, z) {
   const id = w.get(x, y, z);

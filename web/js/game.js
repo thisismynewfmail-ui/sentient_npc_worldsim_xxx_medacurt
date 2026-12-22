@@ -349,7 +349,7 @@ export class Game extends Emitter {
     });
     on('news', (m) => this.ui.notify('news', m.item.text));
     on('news_all', (m) => { for (const n of m.news.slice(-3)) this.journal.push({ kind: 'news', text: n.text, t: Date.now() }); });
-    on('pickup', (m) => { this.entities.forget(m.id); if (m.by === 'player') this.audio.pickup(); });   // gone at once, not a snapshot later
+    on('pickup', (m) => { if (this.arsenal && this.arsenal.lifted) this.arsenal.lifted(m); this.entities.forget(m.id); if (m.by === 'player') this.audio.pickup(); });   // gone at once, not a snapshot later
     on('close', () => {});
   }
 

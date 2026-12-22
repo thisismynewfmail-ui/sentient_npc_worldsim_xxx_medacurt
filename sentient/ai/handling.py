@@ -492,7 +492,7 @@ def plan(mgr, n, inst, how):
         more = look if gun else {"whip": "crack", "prod": "crackle", "spear": "twirl", "club": "heft", "axe": "heft"}.get(kd, "flourish")
         return [("show", "h_pitch" if gun else "h_pitch_m", None), (more, None, None)]
     # come by it: found, bought, given, fetched, their own again
-    word = {"bought": "h_bought", "given": "h_given", "fetched": "h_fetched", "own": None, "stolen": None, "liked": None}.get(how, "h_mine")
+    word = {"bought": "h_bought", "given": "h_given", "fetched": "h_fetched", "own": None, "stolen": None, "liked": None, "dead": "sp_mine"}.get(how, "h_mine")
     if how == "own":
         return [("heft", None, None)] if not gun else [("check", None, None)] if kd != "heavy" else [("polish", None, None)]
     if gun:
@@ -1562,13 +1562,16 @@ def gift(mgr, n, inst, by, now):
     inst = mine(n, w["id"]) if w is not None else None
     if inst is None or n.d.get("species"):
         return False
+    from . import spoils as SP
     odd = not _works(mgr, n, inst)
     like = WM.coolness(n, WG.spec(inst))
-    say(mgr, n, "h_given_odd" if odd else "h_given", inst, now, force=True, by=by)
-    n.mind.feel("joy", 0.15 + like * 0.4, by, "%s gave me %s" % (mgr.name_of(by), WG.describe(inst)), None, now)
-    n.mind.adjust(by, like=0.03 + like * 0.08, trust=0.04)
-    n.mind.remember(now, "given", "%s gave me %s" % (mgr.name_of(by), WG.describe(inst)), by, [round(v) for v in n.pos], 0.35 + like * 0.3, 0.55, tags=["weapon", "gift"])
-    steps = [("wait", None, None, 1.6)] + [(s[0], None if s[1] == "h_given" else s[1]) + tuple(s[2:]) for s in plan(mgr, n, inst, "given")]
+    back = SP.given_back(mgr, n, inst, by, now)              # (it was somebody's of theirs, who is dead: that is another matter)
+    if back is None:
+        say(mgr, n, "h_given_odd" if odd else "h_given", inst, now, force=True, by=by)
+        n.mind.feel("joy", 0.15 + like * 0.4, by, "%s gave me %s" % (mgr.name_of(by), WG.describe(inst)), None, now)
+        n.mind.adjust(by, like=0.03 + like * 0.08, trust=0.04)
+        n.mind.remember(now, "given", "%s gave me %s" % (mgr.name_of(by), WG.describe(inst)), by, [round(v) for v in n.pos], 0.35 + like * 0.3, 0.55, tags=["weapon", "gift"])
+    steps = back or [("wait", None, None, 1.6)] + [(s[0], None if s[1] == "h_given" else s[1]) + tuple(s[2:]) for s in plan(mgr, n, inst, "given")]
     if GP._can(n) and not GP._busy(mgr, n):
         if mgr.engaged.get(n.id, 0) > now and not n.sitting:
             begin(mgr, n, inst, steps, "gift", away=True)       # (standing there talking to whoever gave it to them)

@@ -113,7 +113,15 @@ function upside(E, part, f, u, v, o) {
 }
 const wound = (E, o) => upside(E, E.part, E.f, E.u, E.v, o);
 
+const _L = new THREE.Matrix4();
 const HANDS = {
+  // the hand on what lies there, by its grip
+  takeup(E, h, o) {
+    const L = E.T.lie, at = E.T.thing;
+    if (h < 0 || !at) { o.free = true; return; }
+    if (L) { L.grip(_L); o.p.setFromMatrixPosition(_L); } else { o.p.set(at.x, at.y + 0.04, at.z); }
+    o.n.set(0, 1, 0); o.off = -0.75;
+  },
   // the heel of one hand on it, the other on top of that
   press(E, h, o) { wound(E, o); o.off = (h > 0 ? 0 : 1.9) + 0.25 * sin(E.clock * 2.4); },
   // one holds the end of it; the other goes round and round, and pulls it tight
@@ -169,7 +177,7 @@ const HANDS = {
   beheld(E, h, o) { if (h > 0 && E.f !== 1 && /thigh|shin|foot/.test(E.part)) shoulder(E, h, o, 0.02); else o.free = true; },
 };
 Object.assign(HANDS, { staunch: HANDS.press, dress: HANDS.bind, chafe: HANDS.rub });
-const DOWN = new Set(['rouse', 'kneelby', 'press', 'bind', 'chafe', 'holdhand', 'pulse']);
+const DOWN = new Set(['takeup', 'rouse', 'kneelby', 'press', 'bind', 'chafe', 'holdhand', 'pulse']);
 
 // ================================================================================ and everybody who is at it
 const _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _pole = V(), UP = new THREE.Vector3(0, 1, 0);
@@ -202,13 +210,19 @@ export class Aid {
     const ents = this.game.entities && this.game.entities.map;
     if (!ents) return;
     for (const [id, e] of ents) {
-      const s = e.last, wp = s && s.wp, M = e.model, ok = !!(M && M.j && M.B && M.wpS && M.j.shoulderR);
+      const s = e.last, M = e.model, ok = !!(M && M.j && M.B && M.wpS && M.j.shoulderR);
       let A = this.on.get(id);
-      const want = ok && wp && wp.length > 4 && HANDS[wp[0]] && M.wpS.on && M.wpS.name === wp[0] && !s.hw && !(e.dist > 34);
+      let wp = s && s.wp;
+      const up = wp && wp[0] === 'takeup';
+      // (what is newest of them is a moment ahead of what is to be seen: the hand stays on it until it has it)
+      if (A && ok && A.name === 'takeup' && A.wp && up && wp.length < 5 && M.arms && !M.arms.w && (A.over += dt) < 0.6) wp = A.wp;
+      const want = ok && wp && wp.length > 4 && HANDS[wp[0]] && M.wpS.on && M.wpS.name === wp[0] && (!s.hw || up && (wp[3] < 0 || !M.arms.w)) && !(e.dist > 34);
       if (!want && !A) continue;
       if (!ok) { this._drop(id, A); continue; }
-      if (!A) this.on.set(id, A = { R: hand(), L: hand(), G: hand(), x: 0, z: 0, turn: 0, bow: 0, back: 0, side: 0, clock: (id.length * 1.7) % 5, arm: null, name: null, cloth: null });
+      if (!A) this.on.set(id, A = { R: hand(), L: hand(), G: hand(), x: 0, z: 0, turn: 0, bow: 0, back: 0, side: 0, clock: (id.length * 1.7) % 5, arm: null, name: null, cloth: null, wp: null, over: 0 });
+      if (A.name === 'takeup' && !want && M.arms.w) { this._drop(id, A); continue; }        // (they have it: npcweapon.js goes on from there)
       try { this._one(M, want ? wp : null, A, dt, e.dist || 0); } catch (err) { if (!this.err) { this.err = 1; console.warn('a hand on somebody', err); } }
+      if (want) { A.wp = wp; if (wp === s.wp) A.over = 0; }
       if (!want && A.R.k <= 0 && A.L.k <= 0 && hypot(A.x, A.z) < 0.004 && abs(A.turn) < 0.01 && A.bow < 0.01) this._drop(id, A);
     }
     for (const [id, A] of this.on) if (!ents.has(id)) this._drop(id, A);
@@ -220,6 +234,9 @@ export class Aid {
     const g = this.game, p = g.player;
     if (id === 'player' || id === (g.playerId || 'player')) return p && p.pos ? { at: { x: p.pos.x ?? p.pos[0], y: p.pos.y ?? p.pos[1], z: p.pos.z ?? p.pos[2] }, yaw: p.yaw || 0 } : null;
     const e = g.entities.map.get(id), M = e && e.model;
+    if (e && e.type === 'item') return { thing: e.obj.position, lie: M && M.lie && M.grip ? M : null };
+    // (it is theirs already, says the server; what is to be seen of them is a moment behind that: index.js lifted)
+    if (!e && g.arsenal && g.arsenal.up) for (const r of g.arsenal.up.values()) if (r.id === id) return { thing: r.at, lie: r.L };
     return M && M.j && M.B && M.j.shoulderR ? { j: M.j, B: M.B, M, s: e.last, k: M.s } : null;
   }
 
@@ -243,6 +260,7 @@ export class Aid {
         if (!o.free) { j.chest.worldToLocal(o.p); up[h * E.lead > 0 ? 'R' : 'L'] = o; }
       }
       A.arm = E.arm;
+      if (wp[0] === 'takeup' && M.arms) M.arms.bent = { x: A.x, z: A.z, turn: A.turn, bow: A.bow };
     } else { const q = Math.exp(-dt * 5); move(A, 0, 0, 1 - q, 2 * dt); A.turn *= q; A.bow *= q; A.back *= q; A.side = 0; this._shift(M, A); }
     for (const nm of ['R', 'L']) {
       const H = A[nm], sh = j['shoulder' + nm], el = j['elbow' + nm], o = up && up[nm];
@@ -294,6 +312,10 @@ export class Aid {
         x = wx - hx; z = wz - hz;
         turn = wrap(Math.atan2(-(p.x - wx), -(p.z - wz)) - Math.atan2(-E.fwd.x, -E.fwd.z));
       }
+    } else if (name === 'takeup') {
+      // (an arm's length short of it, the shoulder it hangs from toward it)
+      const p = o.p, dx = hx - p.x, dz = hz - p.z, l = hypot(dx, dz), w = 9 * k, nx = l > 0.06 ? dx / l : -E.fwd.x, nz = l > 0.06 ? dz / l : -E.fwd.z;
+      x = p.x + nx * w - hx; z = p.z + nz * w - hz; turn = wrap(Math.atan2(nx, nz) + 0.32 * E.lead - Math.atan2(-E.fwd.x, -E.fwd.z));
     } else if (!E.up) {
       let n = 0;
       for (const [i, q] of [one, two].entries()) {
@@ -312,7 +334,7 @@ export class Aid {
       const from = i * E.lead > 0 ? E.sR : E.sL, d = hypot(h.p.x - from.x, h.p.z - from.z);
       low = max(low, from.y - h.p.y - sqrt(max(0, r * r - Math.min(d, r * 0.7) ** 2)));
     }
-    const up = _v.set(0, 1, 0).transformDirection(M.j.chest.matrixWorld).y, want = clamp(low / (9.5 * k * max(0.4, sqrt(max(0, 1 - up * up)))), 0, E.down ? 0.95 : leg ? 0.34 : 0.28);
+    const up = _v.set(0, 1, 0).transformDirection(M.j.chest.matrixWorld).y, want = clamp(low / (9.5 * k * max(0.4, sqrt(max(0, 1 - up * up)))), 0, name === 'takeup' ? max(0, 1.5 - Math.acos(clamp(up, -1, 1))) : E.down ? 0.95 : leg ? 0.34 : 0.28);
     A.bow = b0 + (want - b0) * q;
     if (A.bow > 0.005) { M.j.spine.rotation.x -= A.bow * 0.55; M.j.chest.rotation.x -= A.bow * 0.45; M.j.neck.rotation.x += A.bow * 0.55; M.j.spine.updateWorldMatrix(false, true); this._me(M, E); }
     // (and never head against head: back from it, as far as that takes)
