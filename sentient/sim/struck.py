@@ -17,6 +17,7 @@ land(); _update_npc_inner asks burning() and reeling(); _snap_arms sends lasting
 import math
 
 from ..ai import nav
+from ..ai import melee as ML
 from ..ai import weaponmind as WM
 from ..core import errors
 from ..core.rng import clamp, hash64
@@ -112,6 +113,9 @@ def land(mgr, tid, by, res, now, d=(0.0, 0.0), via=False):
     if "knockdown" in ev and not n.body.unconscious:
         down(mgr, n, now, mgr.rng.uniform(2.0, 3.6) * (1.3 if dt == "shock" else 1.0) * (1.2 - 0.45 * g))
     reel(mgr, n, now, dt, part, sev, g, d)
+    b = getattr(n, "bout", None)
+    if b is not None and b.wind and (dt == "shock" or "knockdown" in ev or "drop" in ev or getattr(n, "reel_until", 0.0) > b.due - 0.05):
+        ML.wind_off(mgr, n)                         # (a blow of their own, drawn back: it does not come now)
     return g
 
 

@@ -306,9 +306,13 @@ thinking budget - Max thinking tokens, sent as `reasoning_budget_tokens`) are in
   and where it lands (calibre, pellets, blades, clubs, lashes, fire, electricity, frost, toxins) and leave marks
   that heal over days into scars - and fear, memories and trauma that last. People are armed by trade, people,
   temper and purse (most carry nothing), want weapons for protection, for looks, for how they go with their
-  clothes or just because they are cool, buy them, loot them off the dead - and may not know how to work what they
-  find (a farm girl can't fire an alien raygun: she clubs with it). Guards cover anyone walking the streets with a
-  weapon out until it is put away. You start with a Shock Stick (hotbar 7) and two spare batteries. See
+  clothes or just because they are cool, buy them over the counter with rounds to go with them, loot them off the dead -
+  and may not know how to work what they find (a farm girl can't fire an alien raygun: she clubs with it). A weapon
+  on somebody is understood: hands up, on their knees, behind their mother, talking it down, laughing it off, by who
+  they are and whether they know what it is; those who see it stare, back off, fetch a guard. They carry rifles as
+  rifles and pistols as pistols, clean them, practise, show them off, fight at a weapon's own distance with blows that
+  can be seen coming. A guard has a word with anyone walking the streets with a weapon out, then covers them until it
+  is put away; a thief is stopped, not shot. You start with a Shock Stick (hotbar 7) and two spare batteries. See
   [docs/arsenal.md](docs/arsenal.md).
 * **Nature** — a living ecology: every species is data (diet, herd/pack/flock/pair or solitary, day,
   night or twilight, habitats, senses); herds graze together round a leader inside a home range, packs
@@ -367,10 +371,25 @@ uses the admin panel, trades stock, saves, quits and reloads (about 10 seconds).
 python tests/test_arsenal.py
 ```
 
-About 25 seconds: the weapon generator (deterministic, thousands of distinct weapons, every maker and archetype),
+About 45 seconds: the weapon generator (deterministic, thousands of distinct weapons, every maker and archetype),
 competence and taste, wounds and marks; then a live world: the player's Shock Stick, who is armed, a prod's burn
 on a forearm with the cry, the fear, the trauma, the memory and the flinch it leaves; a guard drawing, firing and
-reloading; a gunsmith's shelves and a purchase; a guard covering a drawn gun in the street; looting; saving.
+reloading; what the shops sell, a purchase handed over, loaded and sold again; a guard covering a drawn gun in the
+street; looting; saving.
+
+```bash
+python tests/test_weapon_people.py
+```
+
+A few minutes: a weapon held on people, orders, shots past them, fights at arm's length, somebody out cold let be, what
+people do with a weapon in their hands, thieves and guards.
+
+```bash
+python tests/test_weapon_client.py
+```
+
+About 35 seconds, needs Node.js: people and weapons in the browser measured frame by frame - moves, falls, poses, holds,
+blows, reloads - hands on the weapon and nothing through anybody.
 
 ```bash
 python tests/test_creative.py

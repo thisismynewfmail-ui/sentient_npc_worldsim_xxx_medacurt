@@ -309,6 +309,45 @@ export class BodyReact {
     }
   }
 
+  // a blow seen coming, in so many seconds: an arm up in front of the face, or folded up under both of them; side: the one it
+  // comes from (1 their right)
+  ward(how, secs, side = 1) {
+    this.t = this.m.t;
+    const e = secs + 0.34, T = e + 0.42, low = how === 'cower', at = Math.max(0.02, secs * 0.22), n = side < 0 ? -1 : 1;
+    const P = low ? { T, c: { bow: [at + 0.16, 0.5, e, 0.62], nod: [at + 0.14, 0.45, e, 0.5], hy: [at + 0.2, -2.6, e, -3.4], tw: [at + 0.16, -0.35, e, -0.45], look: [at + 0.16, 0.4, e, 0.5], sd: [at + 0.16, -0.12, e, -0.16], wl: [0.05, 1, e, 1], hz: [e, 1.0], shrug: [at + 0.1, 0.8, e, 0.9] },
+      n: [[at, 'crown', null, 0.15], [e, null]], f: [[at + 0.03, 'brow', null, 0.16], [e, null]], face: [[0, 'scared'], [secs, 'wince']] }
+      : { T, c: { bow: [at + 0.14, -0.06, secs, 0.04, e, 0.02], nod: [at + 0.14, 0.24, e, 0.26], hy: [at + 0.16, -0.9, e, -1.2], tw: [at + 0.14, 0.22, e, 0.26], hz: [at + 0.16, 0.8, e, 1.2], cock: [at + 0.16, -0.1, e, -0.12], shrug: [at + 0.1, 0.5, e, 0.5], wl: [0.05, 0, e, 0.2] },
+        n: [[at, 'guard', null, 0.14], [e, null]], f: [[at + 0.04, 'ward', null, 0.16], [e, null]], face: [[0, 'scared', 0.8], [secs, 'wince', 0.8]] };
+    for (const p of this.progs) p.out = true;
+    const armed = !!(this.m.arms && this.m.arms.w);
+    if (armed) { if (n > 0) P.n = []; else P.f = []; }                            // (what holds a weapon goes on holding it)
+    this.progs.push({ P, t: 0, w: 1, q: { n, s: 0.3, g: 0.5, part: 'chest', f: 0, u: 0.5, v: 0.5, cls: 'blunt', armed, ev: [] }, amp: 1 });
+    if (this.progs.length > 3) this.progs.shift();
+    this.n++;
+  }
+
+  // sick to their stomach: bent over it at each of these moments (seconds from now), a hand to the mouth, then to the belly,
+  // the other on a knee; and the mouth wiped after. What holds a weapon goes on holding it
+  retch(at) {
+    this.t = this.m.t;
+    const n = this._rnd() < 0.5 ? -1 : 1, e = at[at.length - 1] + 0.45, T = e + 1.7, armed = !!(this.m.arms && this.m.arms.w);
+    const c = { bow: [], nod: [], hy: [], shrug: [], hz: [], wl: [0.05, 1, e + 0.9, 0.8, T - 0.1, 0] };
+    at.forEach((t, i) => {
+      const k = 1 - i * 0.18, a = Math.max(0.05, t - 0.24), put = (q, x, v) => c[q].push(x, v);
+      put('bow', a, 0.2 + 0.2 * Math.min(1, i)); put('nod', a, i ? 0.1 : -0.05); put('shrug', a, 0.5 * k); put('hy', a, -0.6 - Math.min(1, i));
+      put('bow', t + 0.04, 0.74 * k); put('nod', t, 0.42 * k); put('shrug', t + 0.02, 0.95 * k); put('hy', t + 0.05, -2.8 * k); put('hz', t + 0.05, 1.5 * k);
+      put('bow', t + 0.3, 0.52 * k); put('nod', t + 0.28, 0.2); put('shrug', t + 0.3, 0.3); put('hy', t + 0.32, -2 * k);
+    });
+    c.bow.push(e + 0.7, 0.16); c.nod.push(e + 0.7, 0.14); c.hy.push(e + 0.7, -0.6); c.hz.push(e + 0.6, 0.4);
+    const P = { T, c, face: [[0, 'pain'], [at[0] - 0.1, 'winded'], [e, 'pain']],
+      n: [[0.03, 'mouth', null, 0.13], [Math.max(0.2, at[0] - 0.2), 'belly', 'press', 0.18], [e + 0.3, 'mouth', null, 0.3], [e + 1.05, null]], f: [[Math.max(0.05, at[0] - 0.15), 'knee', null, 0.22], [e + 0.45, null]] };
+    for (const p of this.progs) p.out = true;
+    if (armed) { if (n > 0) P.n = []; else P.f = []; }
+    this.progs.push({ P, t: 0, w: 1, q: { n, s: 0.4, g: 0.3, part: 'abdomen', f: 0, u: 0.5, v: 0.5, cls: 'blunt', armed, ev: [] }, amp: 1 });
+    if (this.progs.length > 3) this.progs.shift();
+    this.n++;
+  }
+
   // ---------------------------------------------------------------------------------------------- per frame
   // the springs, the moves, the aftermath: one step (before any of the hooks below). free: on their own feet or seated -
   // held in a device, or lying, a body only jerks as it is struck
@@ -593,7 +632,7 @@ export class BodyReact {
     const bq = (this._bq || (this._bq = new THREE.Quaternion())).copy(sh.quaternion), be = el.rotation.x;
     const q = H.src || { n: 1, part: 'chest', f: 0, u: 0.5, v: 0.5 }, t = this.t - H.t0;
     if (!H.free) {
-      const u = smooth(t / H.bt);
+      let short = 0; this._low = false;
       if (typeof H.tg === 'string') {
         const at = this._place(H, q, _p, _n), po = POLES[H.tg === 'wound' ? this._woundPole(q, H) : H.tg] || POLE;
         // what the hand does there
@@ -611,18 +650,27 @@ export class BodyReact {
           else if (mo === 'flex') at.y += Math.sin(tt * 4) * 0.35;
           else if (mo === 'wave') { at.x += Math.sin(tt * 5 + H.h) * 0.9; at.y += Math.sin(tt * 6.3 + H.h * 2) * 1.2; }
         }
-        const short = solveArm(sh, el, B, at, _pole.set(po[0] * H.h, po[1], po[2]));
-        if (this._low) this.need = Math.max(this.need, short * u * smooth(H.w));
+        short = solveArm(sh, el, B, at, _pole.set(po[0] * H.h, po[1], po[2]));
       } else {
         // an arm pose, by its angles (written for a right arm)
         const a = H.tg;
         sh.quaternion.setFromEuler(_e.set(a[0], a[1] * H.h, a[2] * H.h, 'ZXY'));
         el.rotation.x = a[3];
       }
+      // (however quick to it they are, a hand takes its time to cross to the other side of them)
+      if (H.k0 !== H.t0) { H.k0 = H.t0; const d = this._fist(H.fq, H.fe, el, _a).distanceTo(this._fist(sh.quaternion, el.rotation.x, el, _b)); H.bt = Math.max(H.bt, d * 0.0085); }
+      const u = smooth(t / H.bt);
+      if (this._low) this.need = Math.max(this.need, short * u * smooth(H.w));
       H.q.slerpQuaternions(H.fq, sh.quaternion, u); H.e = lerp(H.fe, el.rotation.x, u);
     }
     sh.quaternion.slerpQuaternions(bq, H.q, smooth(H.w));
     el.rotation.set(lerp(be, H.e, smooth(H.w)), 0, 0);
+  }
+
+  // where a fist is with the arm so (the chest's frame)
+  _fist(q, e, el, out) {
+    const l = this.m.B.lowerArm - 1.3, c = Math.cos(e), s = Math.sin(e);
+    out.set(0, el.position.y - l * c + 0.3 * s, el.position.z - l * s - 0.3 * c).applyQuaternion(q); return out;
   }
 
   _woundPole(q, H) {

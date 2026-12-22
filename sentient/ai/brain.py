@@ -28,6 +28,7 @@ from . import display_mind as DM          # the NPC Display Stand: witnesses of 
 from . import trauma as TR                # lasting harm from being held in a field: keeping away from whoever did it
 from . import weaponmind as WM            # the arsenal in people's lives: a weapon they want, one to buy when they feel unsafe
 from . import gunpoint as GP              # ... a weapon held on them (it answers that itself: no plain running from it here)
+from . import handling as HD              # ... their own to look over, to clean, to show; one lying about to tell somebody of
 from ..hollow import hooks as HOLLOW      # the Hollow (sentient/hollow/): its people, and those it holds
 
 GROUPS = ["sleep", "eat", "drink", "hygiene", "work", "shop", "social", "leisure", "dress", "safety", "curiosity", "chores",
@@ -198,8 +199,8 @@ class Brain:
         anger = m.emotions.get("anger", 0.0)
         # a grudge only turns into blows from someone old enough to fight (as when cornered): a toddler who saw their
         # mother led away on a chain doesn't go for the one holding it
-        # (nor does anyone too frightened, or too badly hurt, to keep it up for a moment)
-        foe = ctx.grudge_target(n) if n.age >= 14 and fear <= courage + 0.3 and b.health() >= 0.35 else None
+        # (nor does anyone too frightened, or too badly hurt, to keep it up for a moment; nor a guard, who has the law for that)
+        foe = ctx.grudge_target(n) if n.age >= 14 and fear <= courage + 0.3 and b.health() >= 0.35 and n.profession not in ("guard", "soldier") else None
         if foe:
             dislike = -m.rel_of(foe)["like"]
             # an attack happens when dislike and anger together outweigh self-control
@@ -261,8 +262,10 @@ class Brain:
                         if vend:
                             add(0.35 + need * 0.6, A.BuyAt, "I need something to protect myself", anchor=vend[1], building=vend[0],
                                 want="weapon")
-            except Exception:
-                pass
+                if hasattr(ctx, "hd_pause"):
+                    HD.candidates(ctx, n, add, sch, fear)
+            except Exception as e:
+                n.debug["arsenal_error"] = "%s: %s" % (type(e).__name__, e)
         # underdressed and minding it: they keep away from people (no company, chats, visits, outings or curiosity)
         exposed = n.modesty_exposure() > 0.25 and n.values.get("modesty", 0.5) > 0.25
         # (nor does anyone leave the one they are fighting, or holding a weapon on, to see what the noise was)
@@ -270,7 +273,7 @@ class Brain:
         noise = None if exposed or busy else ctx.recent_noise(n)
         if noise and n.profession in ("guard", "soldier") and noise[2] in ("scream", "help", "fight", "gunshot", "shout", "bang", "alarm") \
                 and fear < 0.8:
-            add(1.45, A.Investigate, "Trouble - %s" % noise[2], pos=noise[0])      # guards run toward screams
+            add(1.45, A.Investigate, "Trouble - %s" % noise[2], pos=noise[0], run=noise[2] in ("scream", "help", "gunshot", "alarm"))      # guards run toward screams
         elif noise and noise[2] != "alarm" and (n.tags.get("curious", 0) > 0.3 or n.profession == "guard" or ctx.hour() > 21) \
                 and fear < 0.5:
             add(0.6 + noise[1] * 0.5 + n.tags.get("curious", 0) * 0.2, A.Investigate, "What was that %s?" % noise[2], pos=noise[0])
@@ -752,6 +755,8 @@ class Brain:
         except Exception as e:
             n.debug["action_error"] = "%s: %s" % (act.name, e)
             st = "fail"
+        if self.current is not act:
+            return                                 # (it led straight on to something else - an arrest at the end of a chase - and that is what they do now)
         if st in ("done", "fail"):
             if st == "fail":
                 self.cooldown[act.name] = ctx.now() + 30

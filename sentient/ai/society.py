@@ -452,25 +452,47 @@ def has_phone(n):
     return any(it and it.get("k") == "smartphone" for it in n.inv.slots)
 
 
+def heard_of(mgr, crime, victim, pos, now, secs=900.0):
+    """Has the guard had this one already - seen it themselves, or from somebody else who was there?  (A whole street sees one
+    theft, and it is one theft.)"""
+    had = mgr.__dict__.setdefault("crimes_heard", {})
+    k = (crime, victim, tuple(round(v) for v in pos) if pos else None)
+    old = now - had.get(k, -1e9) < secs
+    had[k] = now
+    if len(had) > 48:
+        for x in sorted(had, key=had.get)[:24]:
+            had.pop(x)
+    return old
+
+
 def deliver_report(mgr, reporter, guard, it, now, by_phone=False):
     """A guard hears a report in person or on the telephone, believes it according to trust, and acts."""
     data = it.get("data") or {}
     culprit = it.get("target")
+    from . import law as LAW
+    if not by_phone and LAW.at_it(mgr, guard, culprit):
+        reporter.mind.intents.drop(it)                 # (they are looking at it being seen to)
+        return
     mem = reporter.mind.mem.get(it.get("about")) if it.get("about") else None
     text = (mem or {}).get("text") or "%s committed %s" % (mgr.name_of(culprit), data.get("crime", "a crime"))
     trust = max(0.2, guard.mind.rel_of(reporter.id).get("trust", 0.3) + 0.3)
     guard.mind.remember(now, "report", "%s told me: %s" % (reporter.d["first"], text), culprit, data.get("pos"), -0.5, 0.8,
                         tags=["crime", "report", data.get("crime", "crime")], about=reporter.id, src="told:" + reporter.id,
                         conf=min(1.0, trust))
-    guard.mind.intents.add("pursue", min(1.4, 0.6 + trust * 0.6), now, target=culprit, about=it.get("about"),
-                           data={"crime": data.get("crime"), "pos": data.get("pos"), "by": reporter.id}, ttl=GAME_DAY)
+    old = heard_of(mgr, data.get("crime"), data.get("victim"), data.get("pos"), now)
+    if not old:
+        guard.mind.intents.add("pursue", min(1.4, 0.6 + trust * 0.6), now, target=culprit, about=it.get("about"),
+                               data={"crime": data.get("crime"), "pos": data.get("pos"), "by": reporter.id}, ttl=GAME_DAY)
     if mem is not None:
         mem.setdefault("told", []).append(guard.id)
     reporter.mind.intents.drop(it)
     reporter.mind.feel("contentment", 0.1, guard.id, "I told the guard", None, now)
-    if culprit == mgr.s.player.id:
+    if culprit == mgr.s.player.id and not old:
         fine(mgr, data.get("crime"), now, data.get("victim"), trust)
         mgr.s.notify("law", "A guard has heard about your %s%s." % (re.sub(r"^an? ", "", data.get("crime") or "crime"), " over the telephone" if by_phone else ""))
+    if old:
+        mgr.say(guard, random.choice(["Yes, so I've heard. Thank you.", "You're not the first to tell me. It's in hand.", "I know about it. Thank you all the same."]))
+        return
     mgr.say(guard, random.choice(["I'll look into it.", "Thank you. Leave it with me.", "Right. Where did they go?",
                                   "Understood - I'm on it."]))
 

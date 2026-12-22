@@ -1250,22 +1250,23 @@ export class HumanModel {
       p.shLZ -= breathe * 0.6; p.shRZ += breathe * 0.6;
       this.fidgetT = (this.fidgetT ?? 4 + Math.random() * 6) - dt;
       if (this.fidgetT <= 0) {
-        const kinds = ['look', 'face', 'clothes', 'stretch', 'shift', 'tilt'];
+        // (with a weapon in the right hand it is the left that goes to the face, and nobody stretches with it)
+        const kinds = s.hw ? ['look', 'face', 'shift', 'tilt', 'look'] : ['look', 'face', 'clothes', 'stretch', 'shift', 'tilt'];
         if (fem > 0.5) kinds.push('hair', 'tilt', 'sway');
         this.fidget = { kind: kinds[Math.floor(Math.random() * kinds.length)], t: 0 };
         this.fidgetT = 6 + Math.random() * 9;
       }
       const f = this.fidget;
-      if (f && !s.pose && !s.wp) {
+      if (f && !s.pose && !s.wp && !s.wa) {
         f.t += dt;
         const k = Math.sin(Math.min(1, f.t / 1.8) * Math.PI);
         if (f.kind === 'look') p.headY = Math.sin(f.t * 2.2) * 0.7 * k;
-        else if (f.kind === 'face') { p.shRX = 0.03 + 1.0 * k; p.shRY = 0.6 * k; p.elR = 0.18 + 2.0 * k; }
+        else if (f.kind === 'face') { if (s.hw) { p.shLX = 0.03 + 1.0 * k; p.shLY = -0.6 * k; p.elL = 0.18 + 2.0 * k; } else { p.shRX = 0.03 + 1.0 * k; p.shRY = 0.6 * k; p.elR = 0.18 + 2.0 * k; } }
         else if (f.kind === 'clothes') { p.shLX = 0.03 + 0.35 * k; p.shRX = 0.03 + 0.35 * k; p.shLY = -0.9 * k; p.shRY = 0.9 * k; p.elL = 0.18 + 1.3 * k; p.elR = 0.18 + 1.3 * k; p.headX = 0.3 * k; }
         else if (f.kind === 'stretch') { p.shLZ = -0.05 - 2.6 * k; p.shRZ = 0.05 + 2.6 * k; p.elL = 0.3 * k; p.elR = 0.3 * k; p.chestX = -0.12 * k; p.headX = -0.2 * k; }
         else if (f.kind === 'shift') p.pelvisZ += 0.06 * k;
         else if (f.kind === 'tilt') { p.headZ = 0.22 * k; p.headX = -0.05 * k; }
-        else if (f.kind === 'hair') { p.shRX = 0.9 * k; p.shRZ = 0.05 + 0.75 * k; p.shRY = 0.6 * k; p.elR = 0.2 + 2.2 * k; p.headZ = -0.12 * k; }
+        else if (f.kind === 'hair') { if (s.hw) { p.shLX = 0.9 * k; p.shLZ = -0.05 - 0.75 * k; p.shLY = -0.6 * k; p.elL = 0.2 + 2.2 * k; p.headZ = 0.12 * k; } else { p.shRX = 0.9 * k; p.shRZ = 0.05 + 0.75 * k; p.shRY = 0.6 * k; p.elR = 0.2 + 2.2 * k; p.headZ = -0.12 * k; } }
         else if (f.kind === 'sway') { p.pelvisZ += Math.sin(f.t * 3) * 0.06 * k; p.pelvisY = Math.sin(f.t * 3) * 0.08 * k; p.headZ = Math.sin(f.t * 3 + 1) * 0.06 * k; }
         if (f.t > 1.8) this.fidget = null;
       }
@@ -1472,7 +1473,7 @@ export class HumanModel {
       if (fem > 0.5) { p.hipLZ = 0.06; p.hipRZ = -0.06; p.knL = -1.35; p.knR = -1.55; }
       if ((anim === 'idle' || anim === 'sit') && !W.on) { p.shLX = 0.35; p.shRX = 0.35; p.elL = 0.75; p.elR = 0.75; if (fem > 0.5) { p.shLY = -0.35; p.shRY = 0.35; } }
     }
-    if (s.held && !s.dead && !fixed && !choreOn && !['hammer', 'chop', 'mine', 'saw', 'build', 'eat', 'drink', 'play_music', 'dance'].includes(anim) && !s.pose && !W.on) {
+    if (s.held && !s.hw && !s.dead && !fixed && !choreOn && !['hammer', 'chop', 'mine', 'saw', 'build', 'eat', 'drink', 'play_music', 'dance'].includes(anim) && !s.pose && !W.on) {
       p.elR = Math.max(p.elR, 0.7); p.shRX = Math.max(p.shRX, 0.25);
     }
     // ---- foot planting on steps and slabs (two-bone IK on each leg)
@@ -1562,6 +1563,9 @@ export class HumanModel {
     // face and the hands further down). Held in a device, lying or dead, a body only jerks
     const rx = this.rx && (this.rx.live || s.bd) ? this.rx : null;
     const own = !fixed && !fd && c.lie < 0.35 && !s.dead && !s.uncon && !s.sleep;
+    // (a weapon in their hands first: how they stand to use it, the weight behind a blow - weapons/npcweapon.js)
+    const arms = this.arms, armed = !!arms && !fd && !fixed && (s.hw || arms.w || arms.swing || arms.ref);
+    if (armed) arms.body(dt, s, c, gw, own && !s.sit && anim !== 'jump' && !W.on);
     if (rx) { rx.step(dt, s, own); if (!fd) rx.body(s, c, gw, own && !s.sit && anim !== 'jump'); }
     else if (this.rx) this.rx.rest();
     if (fd) F.body(c);
@@ -1607,6 +1611,7 @@ export class HumanModel {
     this.headPitch = lerp(this.headPitch, hp, 1 - Math.exp(-dt * 6));
     j.neck.rotation.set(-this.headPitch * 0.35 + (c.neckX || 0), this.headYaw * 0.4, 0);     // (neckX: tipped back further)
     j.head.rotation.set(-this.headPitch * 0.65, this.headYaw * 0.6, (c.headZ || 0) + Math.sin(this.t * 0.7) * 0.015);
+    if (armed) arms.head();
     if (fd) F.head(); else if (rx) rx.head();
     // eyes: what the head can't turn to, the eyes follow (iris moves a texel left/right, up/down); a device may move them
     const ey = clamp(tyaw - hy, -0.5, 0.5), ep = clamp(tpitch - hp, -0.4, 0.4);
@@ -1677,7 +1682,7 @@ export class HumanModel {
     // ---- the arsenal: the weapon in their hands (the arms solved onto it), those holstered; then a blow's word for the
     // hands: to where it hurts
     try {
-      const A = this.arms, up = A && (s.hw || s.hol || A.w || A.hol.size || A.swing);
+      const A = this.arms, up = A && (s.hw || s.hol || A.w || A.hol.size || A.swing || A.stow);
       if (up) A.update(dt, s);
       if (fd) { F.arms(); if (A && A.w) A.loose(F.w); } else if (rx) rx.hands(!!(A && A.w));
       if (up) A.finish();
@@ -1717,7 +1722,13 @@ export class HumanModel {
     return { f: this.alien ? f * 0.7 : f, kid: grow < 0.8 };
   }
   weaponKick(rec) { if (this.arms) this.arms.kickWeapon(rec); }
-  weaponSwing(a, dt) { if (this.arms) this.arms.startSwing(a, dt); }
+  weaponSwing(a, dt, o) { return this.arms ? this.arms.startSwing(a, dt, o) : 0; }
+  // a blow seen coming at them, in so many seconds (df: 'catch' | 'arms' | 'cower' | 'slip'): p where it is going, over: from above,
+  // side: which side of them it comes to
+  weaponBrace(df, secs, p, over, side) {
+    if (df === 'catch' && this.arms && this.arms.brace(secs, p, over)) return;
+    if (this.rx) { if (df === 'slip') { this.rx.kick('hy', -1.4); this.rx.kick('bow', 0.16); } else this.rx.ward(df === 'cower' ? 'cower' : 'arms', secs, side); }
+  }
   weaponReload(time, n, sound) { if (this.arms) this.arms.startReload(time, n, sound); }
   weaponDrop() { if (this.arms) this.arms.dropped(); }
   weaponAnchor(name) { return this.arms ? this.arms.anchor(name) : null; }

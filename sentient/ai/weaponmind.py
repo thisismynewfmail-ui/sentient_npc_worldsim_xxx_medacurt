@@ -505,7 +505,7 @@ def effectiveness(n, inst, dist=None, ctx=None):
     if kind == "melee":
         dps = st["dmg"] * st.get("spd", 1.0)
         if w["a"] == "shockstick":
-            dps = 8.0 * st.get("shk", 0.5) if rounds(inst) > 0 or ammo_for(n, inst) else 1.0
+            dps = 15.0 * st.get("shk", 0.5) if rounds(inst) > 0 or ammo_for(n, inst) else 2.5     # (few wounds, but nobody does much while it is on them; flat, it is a stick)
         reach = st.get("reach", 2.5)
         v = dps * (0.6 + 0.4 * comp)
         if dist is not None and dist > reach + 6:
@@ -532,12 +532,17 @@ def effectiveness(n, inst, dist=None, ctx=None):
     return v
 
 
-def best_weapon(n, dist=None, ctx=None, kinds=None):
-    """(slot, instance) of what this person would fight with now, or (None, None) for bare hands."""
+def best_weapon(n, dist=None, ctx=None, kinds=None, upto=None):
+    """(slot, instance) of what this person would fight with now, or (None, None) for bare hands.  (upto: nothing that does
+    worse than this - ai/melee.py harm_of.)"""
     best, bv = (None, None), 2.0
+    if upto is not None and upto < 3:
+        from .melee import harm_of
     for i, s in weapon_slots(n):
         w = WG.spec(s)
         if kinds and w is not None and WG.ARCH.get(w["a"], {}).get("kind") not in kinds:
+            continue
+        if upto is not None and upto < 3 and harm_of(s) > upto:
             continue
         v = effectiveness(n, s, dist, ctx)
         if w is not None:
@@ -685,6 +690,11 @@ def upgrade_npc(n, town=None, tech=None, rng=None):
 
 
 # --------------------------------------------------------------------------------------------- the aftermath of a blow
+def _a(name):
+    """"an iron bar", "a pickaxe": a thing's name as somebody says it (or None)."""
+    return ("an " if name[:1].lower() in "aeiou" else "a ") + name.lower() if name else None
+
+
 def on_hit(mgr, n, attacker_id, res, now):
     """The mind's side of being hurt: feeling, memory, trauma, fear of the weapon, the cry, a thought."""
     if n is None or not n.alive:
@@ -694,7 +704,9 @@ def on_hit(mgr, n, attacker_id, res, now):
     sev = float(res.get("sev", 0.3))
     part = res.get("part") or "chest"
     who = mgr.name_of(attacker_id) if attacker_id else "someone"
-    wname = res.get("wdesc") or "a weapon"
+    how = res.get("how")
+    bare = how in ("kick", "shove") or (dt == "fist" and not res.get("wdesc"))
+    wname = "their bare hands" if bare else res.get("wdesc") or _a(res.get("weapon")) or "something hard"
     fk = FEAR_K.get(dt, 0.4)
     st = n.stats
     t = n.tags
@@ -714,6 +726,7 @@ def on_hit(mgr, n, attacker_id, res, now):
     what = {"shock": "shocked me", "neural": "shocked me", "whip": "whipped me", "bullet_lo": "shot me", "bullet_hi": "shot me",
             "pellet": "shot me", "kinetic": "shot me", "plasma": "burned me", "burn": "burned me", "cut": "cut me", "chop": "hacked at me",
             "pierce": "stabbed me", "blunt": "hit me", "fist": "punched me", "cryo": "froze me", "toxin": "burned me"}.get(dt, "hurt me")
+    what = {"kick": "kicked me", "shove": "shoved me", "butt": "drove the butt of a gun into me", "ram": "rammed me with their gun", "maul": "beat me with a gun"}.get(how, what)
     why = "%s %s" % (who, what)
     if attacker_id:
         m.feel("fear", fear, attacker_id, why, where, now)
@@ -726,7 +739,7 @@ def on_hit(mgr, n, attacker_id, res, now):
     if dt in ("whip",) and mgr.privacy_of(n) in ("outdoors", "public"):
         m.feel("embarrassment", 0.25, attacker_id, "being whipped in front of everyone", where, now)
     # remembered: who, with what, where on them
-    text = "%s %s with %s - my %s" % (who, what, wname, PART_WORD.get(part, "body"))
+    text = "%s %s - my %s" % (who, what, PART_WORD.get(part, "body")) if bare or how else "%s %s with %s - my %s" % (who, what, wname, PART_WORD.get(part, "body"))
     imp = min(1.0, 0.45 + sev * 0.5)
     try:
         m.remember(now, "assault", text, attacker_id, where, -0.6 - sev * 0.4, imp, tags=["violence", dt, "hurt"])

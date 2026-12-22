@@ -385,7 +385,7 @@ ARCH = {
                      noise=1.0, ammo="pistol", dur=1400, val=95, tech=0.4, len=(32, 42), nouns=["Revolver", "Six-Gun", "Wheelgun"]),
     "smg": dict(key="wpn_smg", noun="SMG", kind="gun", hand="pistol2", skill="firearm", dmg=(8, 12), dt="bullet_lo", rof=(8.0, 12.0),
                 auto=1.0, mag=(20, 40), rl=(1.8, 2.4), spr=(3.5, 5.0), rng=(24, 36), rec=(1.4, 2.2), wt=(2.2, 3.6), noise=0.95,
-                ammo="pistol", dur=1600, val=150, tech=0.55, len=(44, 62), nouns=["SMG", "Chatterer", "Machine Pistol", "Trench Gun"]),
+                ammo="pistol", dur=1600, val=150, tech=0.55, len=(44, 62), nouns=["SMG", "Chatterer", "Machine Pistol", "Trench Broom"]),
     "rifle": dict(key="wpn_rifle", noun="Rifle", kind="gun", hand="rifle", skill="firearm", dmg=(20, 30), dt="bullet_hi", rof=(4.0, 7.5),
                   auto=0.65, mag=(15, 30), rl=(2.0, 2.6), spr=(1.0, 1.8), rng=(70, 110), rec=(2.6, 4.2), wt=(3.2, 4.6), noise=1.1,
                   ammo="rifle", dur=2200, val=230, tech=0.58, len=(82, 100), nouns=["Rifle", "Carbine", "Battle Rifle", "Repeater"]),
@@ -984,6 +984,8 @@ def generate(seed=None, faction=None, archetype=None, rarity=None, tech=None, cu
     if A["kind"] != "melee":
         value *= (st["dmg"] * max(1, st["pel"]) / (sum(A["dmg"]) / 2.0 * (sum(A.get("pel", (1, 1))) / 2.0))) ** 0.6
     value *= own.get("value", 1.0)
+    if value > 900.0:
+        value = 900.0 * (value / 900.0) ** 0.62    # (the rarest things are dear, not beyond every purse there is)
     inst = {"k": A["key"], "n": 1, "d": st["dur"], "w": w, "name": nm, "value": round(max(2.0, value), 2)}
     if st.get("mag") and st.get("ammo"):
         inst["ld"] = st["mag"] if ak == "shockstick" else 0

@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { buildWeapon, poseLash } from './wmodel.js';
 import { deepOf } from './index.js';
 import { ammoSpec, ammoMesh } from './ammo.js';
-import { feedOf, reloadAt, reloadSounds, trips } from './reload.js';
+import { feedOf, inHand, reloadAt, reloadSounds, trips } from './reload.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
@@ -194,7 +194,8 @@ export class WeaponViewmodel {
     this._prop(null);
     this._settle();
     this.slideT = undefined;
-    this.anim = { kind: 'reload', feed: kind || feedOf(this.spec, this.w.parts), n: n || this.spec.st.mag || 5, t: 0, dur: Math.max(0.4, time || 2) };
+    const feed = kind || feedOf(this.spec, this.w.parts), all = n || this.spec.st.mag || 5, dur = Math.max(0.4, time || 2);
+    this.anim = { kind: 'reload', feed, all, n: inHand(feed, Math.min(6, all), dur), t: 0, dur };
   }
 
   jam() { this.anim = { kind: 'jam', t: 0, dur: 1.2 }; }
@@ -479,7 +480,7 @@ export class WeaponViewmodel {
     for (const k of reloadSounds(feed, A.f0 ?? -1, f, A.n)) {
       if (k === 'test') { this.zap = { t: 0, dur: 0.24, hit: false, target: null }; if (this.onSound) this.onSound('shock'); continue; }   // (the trigger touched, to see the prongs crackle)
       if (this.onSound) this.onSound(k);
-      if (k === 'empties') for (let i = 0; i < trips(feed, A.n); i++) this._vmCasing(feed === 'break' ? 'shell' : 'brass', feed === 'break' ? 'magwell' : 'cylAxis', feed === 'break' ? V(0.25 + Math.random() * 0.3, 1.1 + Math.random() * 0.4, 0.9 + Math.random() * 0.3) : V(-0.35 + Math.random() * 0.3, 0.1, 0.1));
+      if (k === 'empties') for (let i = 0; i < trips(feed, A.all); i++) this._vmCasing(feed === 'break' ? 'shell' : 'brass', feed === 'break' ? 'magwell' : 'cylAxis', feed === 'break' ? V(0.25 + Math.random() * 0.3, 1.1 + Math.random() * 0.4, 0.9 + Math.random() * 0.3) : V(-0.35 + Math.random() * 0.3, 0.1, 0.1));
     }
     A.f0 = f;
     const t = R.tip, pist = feed === 'mag' && !this.twoHand;

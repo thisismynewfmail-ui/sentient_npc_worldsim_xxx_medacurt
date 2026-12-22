@@ -12,8 +12,13 @@
     the sight of one;
   * gun fights: a guard draws the gun they know, fires it (rounds out of its own magazine), reloads from their pack;
     someone who can't work a gun clubs with it; dropped weapons are looted by those who want them;
-  * the world's arms: guards and hunters armed by their people's makers, most people not; gunsmiths stock guns and
-    ammunition of the town's makers; a weapon bought and sold keeps its spec;
+  * the same people live in the world as without an arsenal: its weapons are drawn from a stream of their own;
+  * what goes into them: a battery charges a prod to the full, a cell is several shots, a flintlock holds one, a double
+    gun two; a worn weapon is worth less than a new one;
+  * the world's arms: guards and hunters armed by their people's makers, most people not; every shop that sells a weapon
+    sells what goes into it (but a pawnshop), a modern town's armoury sells guns, of the town's makers;
+  * a gun and its rounds bought, loaded and sold again through the messages the browser sends, the price as shown; the
+    shopkeeper hands it over; somebody frightened buys what they can use, with rounds for it, never a farm girl a raygun;
   * marks heal by their own medicine, and marks, weapons and fear survive a save and reload.
 
     python tests/test_arsenal.py [seed]
@@ -100,6 +105,41 @@ def unit():
     copper = WG.generate(seed=9, faction="scrap", archetype="pistol")
     copper["w"]["pal"] = dict(WG.PAL["scrap_copper_plum"])
     check(WM.appeal(red, copper) > WM.appeal(blue, copper), "a copper gun appeals more to someone dressed in copper tones than in lime and jade")
+    # what goes into them
+    ss["ld"] = 0
+    used, put = WG.fill(ss, 3)
+    check((used, put) == (1, ss["w"]["st"]["mag"]), "one battery charges the prod to the full (%d used, %d charges)" % (used, put))
+    cell = next(x for x in (WG.generate(seed=k, faction="neon", tech=0.95) for k in range(400)) if x["w"]["st"].get("ammo") == "cell_energy" and x["w"]["st"]["mag"] >= 6)
+    cell["ld"] = 0
+    used, put = WG.fill(cell, 50)
+    check(put == cell["w"]["st"]["mag"] and used < put, "a cell is several shots (%s: %d cells, %d shots)" % (WG.describe(cell), used, put))
+    old = [WG.generate(seed=k, faction="oldworld", archetype=a, tech=0.4) for k in range(60) for a in ("pistol", "shotgun", "blunderbuss")]
+    check(all(x["w"]["st"]["mag"] == 1 for x in old if x["w"]["a"] == "pistol"), "a flintlock holds one")
+    dbl = [x for x in old if WG.breaks_open(x["w"])]
+    check(dbl and all(x["w"]["st"]["mag"] == WG.breaks_open(x["w"]) and WG.breaks_open(x["w"]) in (2, 4) for x in dbl), "a gun that breaks open holds as many as it has barrels (%d of them)" % len(dbl))
+    new, worn = I.value_of(pist), I.value_of(dict(pist, d=pist["d"] * 0.2))
+    check(new == pist["value"] and 0.35 * new < worn < 0.6 * new, "a worn gun is worth less than a new one (%.0f, new %.0f)" % (worn, new))
+    # the same people as without it
+    from sentient.life import npc as L
+    town = {"id": "t0", "name": "Testham", "culture": "meridian", "tech": 0.85, "wealth": 0.5}
+
+    def folk():
+        r = random.Random(99)
+        jobs = [None, "guard", "farmer", "hunter", "cook", "soldier", "gunsmith", "miner", "explorer", None]
+        out = [L.make_npc(r, "q%d" % k, town, None, profession=jobs[k % 10], age=18 + k % 50) for k in range(60)]
+        return out, r.random()
+    with_, r1 = folk()
+    real, WM.starting_weapons = WM.starting_weapons, lambda *a, **k: []
+    try:
+        without, r2 = folk()
+    finally:
+        WM.starting_weapons = real
+
+    def rest(d):
+        return json.dumps({k: v for k, v in d.items() if k not in ("inv", "wv")}, sort_keys=True, default=str)
+    armed = sum(any(x and x.get("w") for x in d["inv"]["slots"]) for d in with_)
+    check(armed >= 20 and r1 == r2 and all(rest(a) == rest(b) for a, b in zip(with_, without)),
+          "sixty people, %d of them armed: the same people as without an arsenal" % armed)
     # wounds: the prod's paired burn, the welt, the bruise that ages
     b = Body(mass=60, height=1.66, sex="f", age=26)
     ev = b.hit("r_forearm", 2.0, "shock", "p", random.Random(3), now=0.0, face=0, u=0.5, v=0.5, shk=0.6)
@@ -116,6 +156,96 @@ def unit():
     b3.hit("chest", 40, "bullet_hi", "p", random.Random(2), now=0.0)
     WD.tick(b3, 40 * WD.GAME_DAY)
     check(any(m.get("scar") for m in b3.marks), "a gunshot wound leaves a scar")
+
+
+def shops(s, conn, ws, ticks):
+    """Who sells weapons sells what goes into them; one bought, loaded and sold again as the browser does it."""
+    from sentient.items import weapongen as WG
+    from sentient.items import items as I
+    from sentient.ai import weaponmind as WM
+    from sentient.ai import actions as A
+    p, mgr, eco = s.player, s.npcs, s.economy
+    guns = lambda st: [x for x in st["inv"] if WG.spec(x) and WG.ARCH[x["w"]["a"]]["kind"] != "melee"]
+    lack, sell, own, smiths = [], 0, [0, 0], []
+    for t in s.towns:
+        for e in s.townreg.buildings.get(t["id"], []):
+            if not e.get("store") or e.get("status") != "built":
+                continue
+            st = eco.store(e["key"])
+            arms = [x for x in st["inv"] if WG.spec(x)]
+            if not arms or st["type"] == "pawnshop":
+                continue
+            sell += 1
+            have = {x["k"] for x in st["inv"]}
+            lack += [(st["name"], x["name"]) for x in arms if x["w"]["st"].get("ammo") not in have | {None, "lumen_cell"}]
+            if st["type"] in ("armory", "gunsmith") and t.get("tech", 0) >= 0.55:
+                smiths.append(st)
+                mk = WG.culture_makers(t.get("culture"))
+                own[0] += sum(x["w"]["f"] in mk for x in guns(st))
+                own[1] += len(guns(st))
+    check(sell > 20 and not lack, "all %d shops that sell weapons sell what goes into them (%s)" % (sell, lack[:3]))
+    check(smiths and sum(bool(guns(st)) for st in smiths) >= 0.9 * len(smiths) and own[0] >= 0.9 * own[1],
+          "a modern town's armourers and gunsmiths sell guns (%d of %d), of its people's makers (%d of %d)" % (sum(bool(guns(st)) for st in smiths), len(smiths), own[0], own[1]))
+    st = max(smiths, key=lambda st: len(guns(st)))
+    key, inst = st["key"], min(guns(st), key=lambda x: x["value"])
+    wid, am, mag = inst["w"]["id"], inst["w"]["st"]["ammo"], inst["w"]["st"]["mag"]
+
+    def view():
+        return [m for m in ws.out if m.get("t") == "shop"][-1]
+
+    def send(**m):
+        s._handle(conn, m)
+        return view()
+    p.wallet = 20000.0
+    slots, p.inv.slots[2] = list(p.inv.slots), None
+    # (somebody is behind the counter, and we are at it)
+    clerk = next(n for n in mgr.active.values() if n.adult() and n.alive and not n.d.get("species") and not n.sleeping and not n.d.get("party"))
+    clerk.pos = [p.pos[0] + 1.5, p.pos[1], p.pos[2]]
+    act = A.Vend(building=key, anchor={"k": "station", "p": [0, 0, 0]})
+    mgr.brains[clerk.id].current, mgr.vendors[key] = act, clerk.id
+    v = send(t="shop_open", key=key)["view"]
+    row = next(r for r in v["items"] if (r["item"].get("w") or {}).get("id") == wid)
+    w0 = p.wallet
+    send(t="shop_buy", key=key, i=row["i"], n=1)
+    slot = next((i for i, x in enumerate(p.inv.slots) if (WG.spec(x) or {}).get("id") == wid), None)
+    check(slot == 2 and abs(w0 - p.wallet - row["price"]) < 0.02 and p.inv.slots[slot]["w"] == inst["w"], "bought at the price shown (%.2f): the very weapon, spec and all (%s)" % (row["price"], row["item"]["name"]))
+    held = mgr._held_inst(clerk) if clerk.id in mgr.active else None
+    check((WG.spec(held) or {}).get("id") == wid and held is not p.inv.slots[slot] and not any(x is held for x in st["inv"]), "the shopkeeper hands it over (%s)" % ((held or {}).get("name"),))
+    mgr._drop_held(clerk)
+    check(not any((WG.spec(e.item) or {}).get("id") == wid for e in s.entities.items.values()), "... and struck from their hand it does not turn into a second one")
+    n = max(1, WG.items_for(inst["w"], mag))
+    row = max((r for r in view()["view"]["items"] if r["item"]["k"] == am), key=lambda r: r["item"]["n"])
+    send(t="shop_buy", key=key, i=row["i"], n=min(n, row["item"]["n"]))
+    had = p.inv.count(am)
+    p.hotbar, p.weapon_drawn, p.reload_until = slot, True, 0.0
+    s._handle(conn, {"t": "reload"})
+    ld = p.inv.slots[slot]["ld"]
+    check(0 < ld <= mag and p.inv.count(am) < had and p.reload_until > s.tick_n / 20.0, "its rounds bought and loaded: %d of %d, %d %s used" % (ld, mag, had - p.inv.count(am), am))
+    st["cash"] = 9000.0
+    v = send(t="shop_open", key=key)["view"]
+    offer, w0 = v["offers"][slot], p.wallet
+    v = send(t="shop_sell", key=key, slot=slot, n=1)
+    check(offer[0] == inst["k"] and v["ok"] and abs(p.wallet - w0 - offer[1]) < 0.02 and any((WG.spec(x) or {}).get("id") == wid for x in st["inv"]),
+          "sold again for what was offered (%.2f)" % offer[1])
+    p.inv.slots[:] = slots
+    p.inv._touch()
+    p.weapon_drawn, p.reload_until = False, 0.0
+    # somebody who no longer feels safe
+    buyers = [q for q in mgr.active.values() if q.adult() and q.alive and not q.d.get("species") and q is not clerk and not any(WG.spec(x) for x in q.inv.slots if x)][:6]
+    got, badly = [], []
+    for q in buyers:
+        purse, q.wallet = q.wallet, 900.0
+        if eco.npc_buy(q, key, "weapon"):
+            a = next(x for x in q.inv.slots if x and WG.spec(x))
+            got.append(a["name"])
+            if WG.ARCH[a["w"]["a"]]["kind"] != "melee" and (WM.competence(q, a, ctx=mgr) < WM.CAN_FIRE or not q.inv.count(a["w"]["st"]["ammo"])):
+                badly.append((q.name, a["name"], round(WM.competence(q, a, ctx=mgr), 2), q.inv.count(a["w"]["st"]["ammo"])))
+            q.inv.slots[:] = [x if not (x and (WG.spec(x) or x["k"] == a["w"]["st"].get("ammo"))) else None for x in q.inv.slots]
+            q.inv._touch()
+        q.wallet = purse
+    check(got and not badly, "people buy what they can use, with rounds for it (%s%s)" % (", ".join(got), " - " + str(badly) if badly else ""))
+    mgr.brains[clerk.id].finish(mgr, interrupted=True)
+    ticks(s, 2)
 
 
 def world(seed):
@@ -242,21 +372,7 @@ def world(seed):
             mgr.draw_weapon(civ, 10.0)
             if mgr._held_inst(civ) is ray:
                 check(mgr.weapon_reach(civ) < 4.0, "someone who can't work an alien raygun closes in to club with it")
-        # gunsmiths stock guns of the town's makers, and ammunition
-        stores = [e for t in s.towns for e in s.townreg.buildings.get(t["id"], []) if e.get("store") == "gunsmith" and e.get("status") == "built"]
-        if stores:
-            st = s.economy.store(stores[0]["key"])
-            guns = [x for x in st["inv"] if WG.spec(x)]
-            ammo = [x for x in st["inv"] if (I.get(x["k"]) or {}).get("cat") == "ammo"]
-            check(len(guns) >= 1 and len(ammo) >= 1, "a gunsmith stocks procedural guns (%d) and ammunition (%d)" % (len(guns), len(ammo)))
-            if guns:
-                p.wallet = 100000
-                i = st["inv"].index(guns[0])
-                wid = guns[0]["w"]["id"]
-                ok, txt = s.economy.player_buy(st["key"], i)
-                check(ok and any((WG.spec(x) or {}).get("id") == wid for x in p.inv.slots if x), "bought: the very weapon, spec and all (%s)" % txt)
-        else:
-            print("     (no gunsmith in this world's towns)")
+        shops(s, conn, ws, ticks)
         # a gun out in the street: a guard covers whoever carries it until it is put away
         gd = next((n for n in mgr.active.values() if n.profession in ("guard", "soldier") and n.alive and not n.sleeping
                    and n.town and not n.d.get("species") and not n.d.get("party")), None)

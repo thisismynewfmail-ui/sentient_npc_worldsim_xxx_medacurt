@@ -6,6 +6,10 @@ are and never says the same thing twice running.  In a line: {who} whoever holds
 {gun} the bare name of the thing, {kin} the child or partner they think of, {trade} what they do, {them} whoever it is on.
 """
 import random
+import re
+
+PLACE = re.compile(r"\{(\w+)\}")
+START = re.compile(r"(?<!\.)([.!?]\s+)([a-z])")         # (a name that comes to stand at the head of a sentence)
 
 LINES = {
     # ---- it has just come round on them
@@ -193,7 +197,7 @@ def line(n, key, rel=None, also=(), **f):
     if said is None:
         said = n.gp_said = []
     fresh = [o for o in opts if o[0] is None or o[0] not in said] or opts
-    fresh = [o for o in fresh if o[0] is None or all("{%s}" % k not in o[0] or f.get(k) for k in ("kin", "them", "w", "gun", "trade", "who"))]
+    fresh = [o for o in fresh if o[0] is None or all(f.get(k) for k in PLACE.findall(o[0]))]
     if not fresh:
         return None
     r = random.random() * sum(w for _, w in fresh)
@@ -210,7 +214,7 @@ def line(n, key, rel=None, also=(), **f):
         x = x.format(**{k: (v if v is not None else "") for k, v in f.items()})
     except (KeyError, IndexError):
         pass
-    return x[0].upper() + x[1:]
+    return START.sub(lambda m: m.group(1) + m.group(2).upper(), x[0].upper() + x[1:])
 
 
 # ------------------------------------------------------------------------------------------------- orders in plain words

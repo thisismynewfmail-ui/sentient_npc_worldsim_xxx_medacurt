@@ -710,6 +710,8 @@ class Patrol(Action):
         if r in ("arrived", "stuck"):
             self.pause = random.uniform(3.0, 7.0)         # stop, look around
             npc.look = None
+            if hasattr(ctx, "hd_pause"):                  # (now and then a look at what they carry: ai/handling.py)
+                self.pause = max(self.pause, ctx.hd_pause(npc, self.pause))
         npc.mind.needs["purpose"] = min(1.0, npc.mind.needs["purpose"] + dt * 0.001)
         return "run"
 
@@ -1173,6 +1175,8 @@ class Vend(AtAnchor):
     def perform(self, npc, ctx, dt):
         npc.mind.needs["purpose"] = min(1.0, npc.mind.needs["purpose"] + dt * 0.003)
         ctx.produce(npc, self.a, dt * 0.5)
+        if hasattr(ctx, "hd_counter") and ctx.hd_counter(npc, self, dt):
+            return "run"                          # (a piece of the stock in their hands: ai/handling.py)
         if random.random() < dt * 0.05:
             npc.pose = random.choice(["hands_on_counter", "hands_on_counter", "arms_crossed", "hands_on_hips", "arms_behind_back", idle_pose(npc), None])
         return "done" if self.t >= self.d else "run"
@@ -2277,8 +2281,9 @@ class Fight(Action):
     """Go after someone - with whatever they carry, used the way it is used.  A gun: get within its range and a clear line
     of sight, stop, aim (quickly for a practised hand, slowly and wildly for someone who barely knows the thing), fire at
     its rate, reload from their pack when the magazine runs dry (ai/weaponmind.py: the magazine is the weapon's own),
-    take out something else when there's nothing left to load.  A blade, a club, a prod, a whip: close in and strike.
-    Someone who can't work the gun they hold closes in and clubs with it.  They break off when badly hurt or too afraid."""
+    take out something else when there's nothing left to load.  A blade, a club, a prod, a whip: close in and strike - how
+    is ai/melee.py's: the distance, the blow drawn back, what the other does about it.  Someone who can't work the gun they
+    hold closes in and clubs with it.  They break off when badly hurt or too afraid."""
     name = "fight"
     label = "fighting"
     group = "combat"
@@ -2290,13 +2295,25 @@ class Fight(Action):
         self.repath = 0.0
         self.aim = 0.0
         self.lost = 0.0
+        self.bout = npc.bout = None
+        self.bulk = 0.0
         tp = ctx.known_pos(npc, self.target, 12.0) if hasattr(ctx, "known_pos") and self.target else None
         dist = math.dist(tp, npc.pos) if tp else None
-        try:
-            ctx.draw_weapon(npc, dist)
-        except TypeError:
-            ctx.draw_weapon(npc)
-        ctx.shout(npc, random.choice(["You'll regret this!", "That's it!", "Come here!", "Enough!"]), "shout")
+        if hasattr(ctx, "brains") and hasattr(ctx, "_held_inst") and not npc.d.get("species"):
+            from . import melee as ML
+            self.bout = npc.bout = ML.Bout(npc, ctx.now())
+            self.bulk = ML.bulk_of(ctx, self.target)
+            self.bout.far = ML.how_far(ctx, npc, self.target, self.bout) if self.kw.get("far") is None else self.kw["far"]
+            ctx.draw_weapon(npc, dist, upto=self.bout.far, foe=self.target)
+        else:
+            try:
+                ctx.draw_weapon(npc, dist)
+            except TypeError:
+                ctx.draw_weapon(npc)
+        if self.bout is not None:
+            ML.words(ctx, npc, "start", ctx.now(), self.bout, sure=0.85)
+        else:
+            ctx.shout(npc, random.choice(["You'll regret this!", "That's it!", "Come here!", "Enough!"]), "shout")
         return bool(self.target)
 
     def _aim_time(self, npc, ctx):
@@ -2315,18 +2332,35 @@ class Fight(Action):
         tp = ctx.known_pos(npc, self.target, 12.0) if hasattr(ctx, "known_pos") else ctx.entity_pos(self.target)
         if tp is None or not ctx.entity_alive(self.target):
             return "done"                          # out of sight long enough: lost them
+        visible = any(pc.get("id") == self.target for pc in (npc.percepts or ()))
+        bout = getattr(self, "bout", None)
+        if bout is not None:
+            from . import melee as ML
+            real = ctx.entity_pos(self.target)     # (at arm's length they know where the other is, looking that way or not)
+            if real is not None and math.dist(real, npc.pos) < 3.0:
+                tp = real
+                self.sure = True
+            else:
+                self.sure = visible
         d = math.hypot(tp[0] - npc.pos[0], tp[2] - npc.pos[2])
         reach = ctx.weapon_reach(npc)
-        ranged = reach > 4.0
+        ranged = reach > (4.0 if bout is None else 5.0)          # (a long whip or a spear reaches past four metres; no gun is used from under six)
         npc.look = ("ent", self.target)
         self.cool -= dt
         now = ctx.now() if hasattr(ctx, "now") else self.t
         if npc.held and not getattr(npc, "wdrawn", False):
             npc.wdrawn = True
+        if bout is not None and now >= bout.far_t:
+            ML.goes_further(self, npc, ctx, now, d)            # (fists until it is more than that)
         rl = getattr(npc, "reload_until", None)
         reloading = rl is not None and now < rl
-        visible = any(pc.get("id") == self.target for pc in (npc.percepts or ()))
-        if ranged:
+        if ranged and bout is not None and ML.at_the_muzzle(self, npc, ctx, dt, tp, now, reloading, visible):
+            pass                                   # (somebody right on top of the gun: off them first; or behind something to load)
+        elif ranged and bout is not None and visible and ML.is_down(ctx, self.target) and self._covered(npc, ctx, dt, tp, d, now):
+            # (on the ground, and that is enough: held there, not shot at)
+            if self.over:
+                return "done"
+        elif ranged:
             # a gun: within range with a clear line, then stand and shoot
             if d > reach * 0.95 or not visible:
                 self.aim = 0.0
@@ -2345,6 +2379,8 @@ class Fight(Action):
                 npc.vel[0] = npc.vel[2] = 0.0
                 dx, dz = tp[0] - npc.pos[0], tp[2] - npc.pos[2]
                 npc.yaw = math.atan2(-dx, -dz)
+                if bout is not None:
+                    ML.gun_feet(self, npc, ctx, dt, tp, d, now, reloading)
                 if reloading:
                     npc.anim = "reload"
                     self.aim = 0.0
@@ -2354,6 +2390,22 @@ class Fight(Action):
                     if self.cool <= 0 and self.aim >= self._aim_time(npc, ctx):
                         self.cool = ctx.attack(npc, self.target)
             npc.aim_t = self.aim
+        elif bout is not None:
+            r = ML.step(self, npc, ctx, dt, tp, now, reloading)
+            if r == "done":
+                return "done"
+            if r == "path":
+                near = max(0.9, min(ML.measure(ML.kind_of(ctx._held_inst(npc)), self.bulk)[0], 1.6))
+                self.repath -= dt
+                if (self.mover is None and self.search is None) or self.repath <= 0:
+                    self.repath = 1.0
+                    cell = (int(math.floor(tp[0])), int(math.floor(tp[1] + 0.05)), int(math.floor(tp[2])))
+                    if not self.go(npc, ctx, cell, near=near, run=True, max_nodes=1500):
+                        self.lost += 1.0
+                        if self.lost > 4.0:
+                            return "fail"
+                self.move(npc, ctx, dt)
+                npc.anim = "run" if self.mover is not None else "fight_stance"
         elif d > reach * 0.9:
             self.repath -= dt
             if (self.mover is None and self.search is None) or self.repath <= 0:
@@ -2383,7 +2435,20 @@ class Fight(Action):
         self.t += dt
         return "run"
 
+    def _covered(self, npc, ctx, dt, tp, d, now):
+        from . import melee as ML
+        ux, uz = (tp[0] - npc.pos[0]) / max(d, 1e-3), (tp[2] - npc.pos[2]) / max(d, 1e-3)
+        r = ML.downed(self, npc, ctx, dt, now, d, ux, uz, min(d, 3.2), gun=True)
+        self.over = r == "done"
+        self.aim = 0.0 if r is not None else self.aim
+        return r is not None
+
     def stop(self, npc, ctx):
+        if getattr(self, "bout", None) is not None:
+            from . import melee as ML
+            ML.wind_off(ctx, npc)
+            npc.bout = npc.brace = None
+            npc.crouch = False
         super().stop(npc, ctx)
         npc.aim_t = 0.0                            # (the weapon goes back in its holster: Action.stop)
 
@@ -2436,7 +2501,7 @@ class Brandish(Action):
         npc.look = ("ent", self.target)
         npc.wdrawn = bool(npc.held)
         reach = ctx.weapon_reach(npc)
-        npc.anim = "aim" if reach > 4.0 else "fight_stance"
+        npc.anim = "aim" if reach > (4.0 if npc.d.get("species") else 5.0) else "fight_stance"
         npc.aim_t = self.t
         return "run"
 
@@ -2479,13 +2544,14 @@ class Investigate(Action):
         p = self.kw.get("pos")
         if not p:
             return False
-        npc.crouch = ctx.is_night()
+        run = bool(self.kw.get("run"))                   # (somebody screaming, a shot: a guard does not stroll there)
+        npc.crouch = ctx.is_night() and not run
         goal = nav.nearest_standable(ctx.world, int(p[0]), int(p[1]), int(p[2]), 3)
-        return bool(goal) and self.go(npc, ctx, goal, near=3.0, max_nodes=2000)
+        return bool(goal) and self.go(npc, ctx, goal, near=3.0, max_nodes=2000, **({"run": True} if run else {}))
 
     def step(self, npc, ctx, dt):
         r = self.move(npc, ctx, dt)
-        npc.anim = "sneak" if npc.crouch else "walk"
+        npc.anim = "sneak" if npc.crouch else "run" if self.kw.get("run") else "walk"
         if r == "arrived":
             self.t += dt
             npc.anim = "look_around"

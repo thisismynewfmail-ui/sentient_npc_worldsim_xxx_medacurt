@@ -101,6 +101,9 @@ STORE_GOODS = {
     "explorers_lodge": ["map_scroll", "compass", "spyglass", "field_journal", "expedition_pack", "b:bedroll", "rope", "torch",
                         "water_flask", "ration", "bandage", "b:campfire", "@blades", "@sidearm", "@finds"],
 }
+# what else is on the shelves where people know how to make it: a modern town's armoury sells guns too (a gunsmith of its own
+# is a thing of the big cities), a village store keeps cartridges for the farms' shotguns - {store: (technology, goods)}
+MODERN_GOODS = {"armory": (0.5, ["@guns", "@guns", "@guns", "@ammo"]), "general_store": (0.3, ["@ammo"]), "bowyer": (0.42, ["@hunting", "@ammo"])}
 STALL_GOODS = {"grocer_stall": "greengrocer", "butcher_block": "butchery", "fishmonger_table": "fish_market", "florist_bench": "florist",
                "cheese_press": "creamery", "bakery_oven": "bakery", "general_counter": "general_store", "pawn_counter": "pawnshop",
                "gunsmith_bench": "gunsmith"}
@@ -241,7 +244,7 @@ class Economy:
         stype = st["type"]
         tier = st["tier"]
         t = self.s.town_by_id.get(st["tid"]) or {}
-        goods = STORE_GOODS.get(stype) or STORE_GOODS.get("general_store")
+        goods = self._goods(stype, t)
         out = []
         q_base = 1 + (4 - tier) * 0.9
         for _ in range(n):
@@ -298,16 +301,40 @@ class Economy:
             out.append(inst)
         return out
 
+    def _tech(self, t):
+        try:
+            return float(self.s.townreg.tech_of(t)) if t else 0.45
+        except Exception:
+            return float(t.get("tech", 0.45))
+
+    def _goods(self, stype, t):
+        goods = STORE_GOODS.get(stype) or STORE_GOODS.get("general_store")
+        tech, more = MODERN_GOODS.get(stype, (9.0, ()))
+        return goods + list(more) if self._tech(t) >= tech else goods
+
+    def _rounds(self, st):
+        """Nobody sells a gun without rounds for it, or a prod without a battery: what the weapons on these shelves take is on
+        them too (but for a pawnshop's, sold as they were brought in, and what only the Hollow make)."""
+        if st["type"] == "pawnshop":
+            return
+        from ..items import weapongen as WG
+        have = {i["k"] for i in st["inv"] if i}
+        for inst in list(st["inv"]):
+            w = WG.spec(inst)
+            ammo = w["st"].get("ammo") if w else None
+            if not ammo or ammo in have or ammo == "lumen_cell":
+                continue
+            have.add(ammo)
+            r = random.Random(hash64(self.s.seed, st["key"], ammo, int(self.s.clock.t // 600)))
+            st["inv"].append(I.make(ammo, r.randint(8, 30) if ammo not in ("cell_energy", "rail_slug", "battery_pack") else r.randint(2, 6)))
+
     def _arsenal(self, st, rng, g, t, tier):
         """The procedural arsenal on a shop's shelves (items/weapongen.py): what the town's own people make, at what its
         technology allows, finer the finer the shop (tier and station tier shift the rarity); ammunition that fits what is
         sold and what is carried hereabouts; a pawnshop's are second-hand and from anywhere."""
         from ..items import weapongen as WG
         culture = t.get("culture", "hearth")
-        try:
-            tech = float(self.s.townreg.tech_of(t)) if t else 0.45
-        except Exception:
-            tech = float(t.get("tech", 0.45))
+        tech = self._tech(t)
         luck = min(1.0, max(0.0, (tier - 1) * 0.18 + (self._station_tier(st) - 1) * 0.15))
         seed = rng.getrandbits(32)
         if g == "@ammo":
@@ -381,6 +408,7 @@ class Economy:
             return
         st["inv"] += self._gen_goods(st, rng, max(1, (target - have) if full else min(3, target - have)))
         st["inv"] = [i for i in st["inv"] if i and i.get("n", 0) > 0][:48]
+        self._rounds(st)
         st["restock_t"] = self.s.clock.t
 
     def store_view(self, key, for_player=True):
@@ -397,14 +425,17 @@ class Economy:
         for i, inst in enumerate(st["inv"]):
             items.append({"i": i, "item": inst, "price": round(self.price(tid, inst) * markup, 2)})
         accepts = self.accepts(st)
-        return {"key": key, "name": st["name"], "type": st["type"], "tier": st["tier"], "cash": round(st["cash"], 2), "items": items,
+        # what they would give for each thing in your pack: [slot] -> [item, price] (a weapon's own worth, a coat's quality)
+        rate = self.sell_rate(st)
+        offers = [[x["k"], round(self.price(tid, x) * rate, 2)] if x else None for x in p.inv.slots]
+        return {"key": key, "offers": offers, "name": st["name"], "type": st["type"], "tier": st["tier"], "cash": round(st["cash"], 2), "items": items,
                 "refuse": refuse, "standing": standing, "intimacy": round(p.intimacy.get(tid, 0.0), 1), "accepts": accepts,
                 "vendor": st.get("vendor"), "sell_rate": round(self.sell_rate(st), 2)}
 
     def accepts(self, st):
         if st["type"] == "pawnshop":
             return ["*"]
-        goods = STORE_GOODS.get(st["type"], [])
+        goods = self._goods(st["type"], self.s.town_by_id.get(st["tid"]) or {}) if st["type"] in STORE_GOODS else []
         cats = set()
         for g in goods:
             if g in ("@guns", "@melee", "@blades", "@prods", "@hunting", "@sidearm", "@pawnarms", "@finds"):
@@ -617,6 +648,8 @@ class Economy:
         st["sold"] += 1
         self._pay_owner(st, price * 0.35)
         self._flow(tid, inst["k"], supply=-1, demand=1)
+        from ..ai import handling as HD
+        HD.sold(self.s.npcs, st["key"], inst, by=npc.id)
         ammo = inst["w"]["st"].get("ammo")
         if ammo:
             for j, a2 in enumerate(st["inv"]):
@@ -950,9 +983,17 @@ class Economy:
         if t == "shop_open":
             view = self.store_view(msg.get("key"))
             self.s.send(conn, {"t": "shop", "view": view})
+            if view is not None and not view.get("refuse"):
+                from ..ai import handling as HD
+                HD.pitch(self.s.npcs, msg.get("key"))      # (whoever sells such things takes one down to show you)
             return True
         if t == "shop_buy":
-            ok, text = self.player_buy(msg.get("key"), int(msg.get("i", -1)), int(msg.get("n", 1)))
+            st, i = self.store(msg.get("key")), int(msg.get("i", -1))
+            it = dict(st["inv"][i]) if st is not None and 0 <= i < len(st["inv"]) and st["inv"][i].get("w") else None
+            ok, text = self.player_buy(msg.get("key"), i, int(msg.get("n", 1)))
+            if ok and it is not None:
+                from ..ai import handling as HD
+                HD.sold(self.s.npcs, msg.get("key"), it)   # (whoever is behind the counter hands it over)
             self.s.send(conn, {"t": "shop", "view": self.store_view(msg.get("key")), "msg": text, "ok": ok})
             self.s.push_inventory(conn)
             return True

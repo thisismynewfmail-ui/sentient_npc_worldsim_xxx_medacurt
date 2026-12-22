@@ -1200,6 +1200,9 @@ class AtGunpoint(A.Action):
              "shake": 1.0 * ramp(k, 0.4, 0.9), "nervous": 0.35 + T("funny", "outgoing") * 0.5, "thanks": T("pious", "spiritual") * 0.9,
              "shout": (T("proud", "aggressive", "rough") * 1.3 + max(0.0, N - 0.5) * 1.5 + npc.mind.emotions.get("anger", 0.0) * 0.5)
              * (1.0 if self.gone_d > 4.0 or N > 0.6 else 0.35) * (1.0 if npc.age > 11 else 0.0)}
+        if npc.id in getattr(ctx, "law_done", ()) and ctx.now() - ctx.law_done[npc.id] < 60.0:
+            w["shout"] *= 0.2                           # (they had it coming, and they know it: ai/law.py)
+            w["nervous"] *= 0.5
         if self.shots:
             w["pat"] = 2.2
         if self.was_kin is not None and npc.age >= 16:
@@ -1331,8 +1334,8 @@ def _notice(mgr, n, now, hid):
     if h is None or not h.out or _busy(mgr, n) or getattr(n, "wp", None) is not None:
         return
     d = math.dist(n.pos, h.pos)
-    if d > 13.0:
-        return
+    if d > 13.0 or getattr(mgr.brains[n.id].current, "name", None) in ("attend", "handle", "vend"):
+        return                                         # (they are being shown it; they have one of their own in their hands; they sell them)
     t = n.tags
     T = lambda *ks: lean(n, *ks)
     know = knows(mgr, n, h.w, h.arch)
@@ -1869,6 +1872,10 @@ def spares(n, mgr, foe, now):
         elif now - getattr(n, "gp_low", now) > 0.9:
             n.gp_law, n.gp_want = None, ("law", foe)
             return True
+        else:
+            cur = mgr.brains[n.id].current if n.id in mgr.brains else None
+            if cur is not None and cur.name == "fight":
+                cur.cool = max(cur.cool, 0.3)            # (there: it is out of their hand - no more shots)
         return False
     v = mgr.active.get(foe)
     if v is None or n.d.get("species") or v.held or not (now < getattr(v, "gp_yield", 0.0) or _given_up(mgr, v)):
@@ -1904,7 +1911,11 @@ def wants(mgr, n, now):
         br.switch(A.Fight(target=x), mgr)
     elif what == "law":
         n.combat = None
-        br.switch(A.Brandish(target=x, secs=random.uniform(6.0, 9.0), say=False, holstered=True), mgr)
+        if settled(mgr, x):                            # (they are lying there: nobody to tell to stay where they are)
+            n.hd_want = ("won", x, now, False, not mgr.entity_alive(x))
+            return
+        if not _law().takes_in(mgr, n, x, now):        # (it is down; if there is still what they did with it: ai/law.py)
+            br.switch(A.Brandish(target=x, secs=random.uniform(6.0, 9.0), say=False, holstered=True), mgr)
         mgr.shout(n, random.choice(LAW_DOWN), "shout")
     elif what == "report":
         br.switch(A.ReportCrime(intent=x), mgr)
@@ -1913,7 +1924,8 @@ def wants(mgr, n, now):
         if g is not None:
             respond(mgr, n, now, mode="away")
     elif what == "cover":
-        br.switch(A.Brandish(target=x, secs=random.uniform(9.0, 14.0), say=False, captive=True), mgr)
+        if not _law().takes_in(mgr, n, x, now):
+            br.switch(A.Brandish(target=x, secs=random.uniform(9.0, 14.0), say=False, captive=True), mgr)
         speak(mgr, n, "spare", None, now, by=n.id, force=True)
         n.combat = None
     elif what == "yield":
@@ -1953,6 +1965,16 @@ LAW_DOWN = ["Hands where I can see them! Don't move!", "Hold your fire - they've
 GUARD_AGAIN = (["I said put it away!", "Did you not hear me? Weapon away!", "I won't ask again!"],
                ["Last warning!", "Drop it, or I use this!", "Last chance. Put it down!"],
                ["That's a fine. Keep it up and it'll be a cell.", "You're making this worse for yourself."])
+
+
+def _handling():
+    from . import handling                             # (it is written on top of this one)
+    return handling
+
+
+def _law():
+    from . import law                                  # (and so is that)
+    return law
 
 
 def covering(n, mgr, act, tp, dt, now):
@@ -2001,6 +2023,7 @@ def covering(n, mgr, act, tp, dt, now):
         if now >= act.warn_t:
             act.warn, act.warn_t = act.warn + 1, now + random.uniform(3.4, 5.4)
             speak(mgr, n, "draw", None, now, by=tid, force=True)
+            _handling().warns(mgr, n, now, 0.0)
             if act.warn >= 2:
                 k = nerve(n) + lean(n, "aggressive") * 0.35 + (0.25 if n.profession in UNIFORM else 0.0) + random.uniform(-0.2, 0.2)
                 if k > 0.85 or k < 0.5:
@@ -2015,6 +2038,8 @@ def covering(n, mgr, act, tp, dt, now):
         if now >= act.warn_t:
             act.warn, act.warn_t = act.warn + 1, now + random.uniform(3.4, 5.0)
             mgr.shout(n, random.choice(GUARD_AGAIN[min(act.warn, 3) - 1]), "shout")
+            if act.warn >= 2:
+                _handling().warns(mgr, n, now, 0.0)        # (the action worked: they will not say it a fourth time)
             if act.warn >= 3:
                 if on_somebody:
                     n.gp_want = ("shoot", tid)
@@ -2027,10 +2052,21 @@ def covering(n, mgr, act, tp, dt, now):
     return None
 
 
+def settled(mgr, foe):
+    """Is there nothing more to be had from whoever it was - dead, or out cold?"""
+    if foe is None or foe is True:
+        return False
+    v = mgr.active.get(foe)
+    return not mgr.entity_alive(foe) or (v is not None and v.body.unconscious)
+
+
 def lapse(mgr, n, now):
     """A fight is over some time: whoever struck them is gone, or down, or has left it at that for a good while.  (What is left
     of it is in what they feel about whoever it was - not in being at war with them for good.)"""
     if not n.combat or n.d.get("species"):
+        return
+    if settled(mgr, n.combat):
+        n.combat, n.combat_t = None, None
         return
     br = mgr.brains.get(n.id)
     cur = br.current if br is not None else None

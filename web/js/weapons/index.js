@@ -69,6 +69,10 @@ function puffTexture() {
   return t;
 }
 
+const OVER = new Set(['over', 'two', 'maul', 'crack', 'ice']);      // (the blows that come down from above: strikes.js)
+// which way somebody faces in the world (they are turned by what they stand in: entities.js)
+const headingOf = (M) => { M.group.updateWorldMatrix(true, false); const e = M.group.matrixWorld.elements; return Math.atan2(e[8], e[10]); };
+
 export class Arsenal {
   constructor(game) {
     this.game = game;
@@ -83,6 +87,7 @@ export class Arsenal {
     this.smokeTex = puffTexture();
     this.listeners = new Set();      // models waiting for a spec (they rebuild when it arrives)
     this.ablaze = new Ablaze(this);  // whoever is on fire (ablaze.js)
+    this.blows = new Map();          // a blow on its way: whose, at whom -> when it is there (ms)
   }
 
   init(scene) { scene.add(this.group); }
@@ -400,6 +405,16 @@ export class Arsenal {
   // ---------------------------------------------------------------------------------------------- the server's events
   _entity(id) { return id ? this.game.entities.map.get(id) : null; }
 
+  // whoever stands about there (a point in the world: what somebody is looking at), as a model, but not `not` itself
+  someoneAt(p, not) {
+    let best = null, bd = 0.8;
+    for (const e of this.game.entities.map.values()) {
+      if (e.type !== 'npc' || !e.model || e.model === not || !e.pos || !e.model.j) continue;
+      const dx = e.pos[0] - p.x, dz = e.pos[2] - p.z, d = dx * dx + dz * dz; if (d < bd && Math.abs(e.pos[1] + 1.2 - p.y) < 1.6) { bd = d; best = e.model; }
+    }
+    return best;
+  }
+
   // the world position of an anchor on someone's weapon (their muzzle, their prongs), or null
   _anchorOf(id, name) {
     const g = this.game;
@@ -422,6 +437,43 @@ export class Arsenal {
     const pt = new THREE.Vector3(ndc.x, ndc.y, 0.5).unproject(cam);
     const dir = pt.sub(cam.position).normalize();
     return cam.position.clone().addScaledVector(dir, Math.min(0.9, Math.max(0.35, v.length())));
+  }
+
+  // done in so many seconds from now (a blow is told a moment before it is seen to land)
+  _later(secs, fn) { if (secs < 0.012) fn(); else this._add({ t: 0, dur: secs, dispose: fn }); }
+
+  // the place on somebody a blow is going to: () -> a point in the world, wherever that part of them is by then.  q: {part, f,
+  // u, v (on the skin, where that is known)}; miss: past them, on this side or that
+  _whereOn(id, q, miss = 0) {
+    const g = this.game, V = new THREE.Vector3();
+    if (id === 'player' || id === (g.playerId || 'player')) {
+      const low = q.part === 'head' || q.part === 'neck' ? 0.02 : /thigh|shin|foot/.test(q.part || '') ? 1.15 : /pelvis|abdomen|buttocks/.test(q.part || '') ? 0.62 : 0.42, side = /^l_/.test(q.part || '') ? -0.2 : /^r_/.test(q.part || '') ? 0.2 : 0;
+      return () => { const c = g.player.camera, y = g.player.yaw || 0; if (!c) return null; return V.set(c.position.x + Math.cos(y) * (side + miss), c.position.y - low, c.position.z - Math.sin(y) * (side + miss)); };
+    }
+    return () => {
+      const e = this._entity(id), M = e && e.model;
+      if (!M) return null;
+      const p = q.f !== undefined && q.f !== null && Number.isFinite(q.u) && Number.isFinite(q.v) && M.skinPoint ? M.skinPoint(q, V) : M.partPoint ? M.partPoint(q.part || 'chest') : null;
+      if (!p) return e.pos ? V.set(e.pos[0], e.pos[1] + 0.6, e.pos[2]) : null;
+      if (p !== V) V.copy(p);
+      if (miss) { const y = M.group ? headingOf(M) : 0; V.x += Math.cos(y) * miss; V.z -= Math.sin(y) * miss; }
+      return V;
+    };
+  }
+
+  // what people do with their own weapons (npcweapon.js, handling.js): heard, and some of it seen.  at: where, if it is to be
+  // anywhere in particular
+  handled(M, arms, kind, at, n) {
+    const p = M.group.getWorldPosition(tmpV), q = this.game.player.pos, d = Math.hypot(p.x - q[0], p.z - q[2]);
+    if (d > 42 || !M.group.visible) return;
+    if (kind === 'puff') { if (at) this.smoke(at.toArray(), { n: 2, size: 0.07, life: 0.4, grow: 2.2, rise: 0.25 }); } else if (kind === 'lashdust') {
+      const y = headingOf(M), x = p.x - Math.sin(y) * 2.1, z = p.z - Math.cos(y) * 2.1; this.smoke([x, p.y + 0.06, z], { n: 3, size: 0.16, life: 0.4, grow: 1.9, color: 0xc4baa6, rise: 0.2 }); return;
+    } else if (kind === 'spit') {
+      const pr = () => { const a = arms.anchor('prongA'), b = arms.anchor('prongB'); return a && b ? [a, b] : null; }, ab = pr();
+      if (ab) { this.arc(ab[0], ab[1], { color: '#bfe8ff', dur: 0.26, n: 2, glow: 0.3, follow: pr }); this.sparks(ab[0].toArray(), [0, 0.3, 0], 0xbfe8ff, 4); if (M.flicker && d < 26) { M.flicker(0.5); this._later(0.05, () => M.flicker(0)); } }
+      weaponSound(this.game.audio, 'shock', d * 1.6 + 6); return;
+    }
+    weaponSound(this.game.audio, kind, d, { n });
   }
 
   _distTo(p) { const q = this.game.player.pos; return p ? Math.hypot(p[0] - q[0], p[2] - q[2]) : 0; }
@@ -452,9 +504,35 @@ export class Arsenal {
       weaponSound(g.audio, shotSoundKind(m.a, m.dt, m.beam), this._distTo(from));
       return;
     }
+    // somebody drawing back to strike (sim/npcs.py wind_up): it is there in m.s seconds; 0: they think better of it
+    if (m.kind === 'npc_wind') {
+      const e = this._entity(m.by), M = e && e.model;
+      if (!M || !M.weaponSwing) return;
+      if (!m.s) { if (M.arms) M.arms.callOff(); return; }
+      const where = this._whereOn(m.tid, { part: m.part });
+      M.weaponSwing(m.a, m.dt, { wind: m.s, part: m.part, where, name: m.nm });
+      // whoever it is for sees it too
+      const T = m.df && this._entity(m.tid), TM = T && T.model;
+      if (TM && TM.weaponBrace) {
+        const S = M.arms && M.arms.swing, y = headingOf(TM), dx = e.pos[0] - T.pos[0], dz = e.pos[2] - T.pos[2];
+        TM.weaponBrace(m.df, m.s, where(), !!S && OVER.has(S.name), dx * Math.cos(y) - dz * Math.sin(y) + (S && ['back', 'punch'].includes(S.name) ? 0.7 : -0.7) > 0 ? 1 : -1);
+      }
+      if (m.dt === 'shock' && !m.flat) { const pr = () => { const a = this._anchorOf(m.by, 'prongA'), b = this._anchorOf(m.by, 'prongB'); return a && b ? [a, b] : null; }, ab = pr(); if (ab) this.arc(ab[0], ab[1], { color: '#bfe8ff', dur: m.s + 0.1, n: 2, glow: 0.22, follow: pr }); weaponSound(g.audio, 'shock', this._distTo(e.pos) + 14); }
+      return;
+    }
     if (m.kind === 'melee') {
-      const e = this._entity(m.by);
-      if (e && e.model && e.model.weaponSwing) e.model.weaponSwing(m.a, m.dt);
+      const e = this._entity(m.by), M = e && e.model, T = this._entity(m.tid), TM = T && T.model;
+      // the blow itself: it lands where it lands (or goes by), and what comes of it waits for that (onHit)
+      let wait = 0, miss = m.hit || m.parry ? 0 : (Math.random() < 0.5 ? -1 : 1) * 0.34;
+      const where = this._whereOn(m.tid, m, miss);
+      if (M && M.weaponSwing) wait = Math.min(0.24, M.weaponSwing(m.a, m.dt, { hit: !!m.hit, parry: !!m.parry, part: m.part, where, name: m.nm }) || 0);
+      if (wait > 0.012) this.blows.set(m.by + '>' + m.tid, performance.now() + wait * 1000); else this.blows.delete(m.by + '>' + m.tid);
+      if (this.blows.size > 40) for (const [k, t] of this.blows) if (t < performance.now()) this.blows.delete(k);
+      // ... caught on what they hold; or they were not there: back and aside, out of the way of it
+      if (m.parry && TM && TM.arms) {
+        const p = where(), S = M && M.arms && M.arms.swing, over = !!S && OVER.has(S.name); if (p) TM.arms.parry(p, over);
+        this._later(wait, () => { const a = TM.weaponAnchor ? (TM.weaponAnchor('muzzle') || TM.weaponAnchor('tip')) : null, h = TM.weaponAnchor && TM.weaponAnchor('grip'), at = a && h ? h.lerp(a, 0.45) : where(); if (!at) return; if (m.parry === 'wood') this.debris(at.toArray(), { n: 5, color: 0x8a6a40, size: 0.022, speed: 1.6, life: 0.6 }); else this.sparks(at.toArray(), [0, 0.5, 0], 0xffe0a0, 12); weaponSound(g.audio, m.parry === 'wood' ? 'thwack' : 'clang', this._distTo(T.pos)); if (TM.rx && TM.rx.kick) { TM.rx.kick('bow', -0.12); TM.rx.kick('hz', 1.0); } });
+      } else if (!m.hit && TM && TM.rx && TM.rx.kick && T.last && !T.last.dead && !T.last.uncon && !T.last.dn && !T.last.sleep) this._later(Math.max(0, wait - 0.1), () => { const s = miss > 0 ? 1 : -1, K = TM.rx; K.kick('sd', -0.3 * s); K.kick('hx', -1.7 * s); K.kick('hz', 1.3); K.kick('bow', /thigh|shin|foot/.test(m.part || '') ? 0.22 : -0.16); K.kick('cock', -0.2 * s); K.kick('look', 0.12 * s); });
       const d = this._distTo(e ? e.pos : null);
       if (m.dt === 'shock' && !m.flat) {
         // the prongs crackle (and, on a hit, the current leaps into them: onHit draws that)
@@ -490,6 +568,7 @@ export class Arsenal {
       return;
     }
     if (m.kind === 'purse') { this.coins(m.id, m.to, m.n || 4); return; }
+    if (m.kind === 'vomit') { this.sick(m.id); return; }
     if (m.kind === 'doused') { const e = this._entity(m.id); if (e && e.model && e.model.skinPoint) this.ablaze.douse(m.id, e.model, this._distTo(e.pos)); }
   }
 
@@ -497,11 +576,18 @@ export class Arsenal {
   // it). Their body takes it (weapons/reactions.js), what it looks and sounds like where it landed is impact.js - and so is
   // what it is like when it was you.
   onHit(m) {
+    // (a blow still on its way to them: as it gets there)
+    const key = m.by + '>' + m.id, due = m.by ? this.blows.get(key) : 0;
+    if (due) { this.blows.delete(key); const w = (due - performance.now()) / 1000; if (w > 0.012) { this._later(Math.min(w, (m.ev || []).includes('death') ? 0.06 : 0.24), () => this._struck(m)); return; } }
+    this._struck(m);
+  }
+  _struck(m) {
     const g = this.game;
     if (m.id === 'player' || m.id === (g.playerId || 'player')) { felt(this, m); return; }
     const e = this._entity(m.id), M = e && e.model;
     if (!M) return;
     const d = e.pos ? this._distTo(e.pos) : 0;
+    if (M.arms && M.arms.callOff && ((m.sev || 0.3) > 0.32 || m.dt === 'shock')) M.arms.callOff();      // (struck while drawn back to strike)
     const on = M.react ? M.react(m.r || 'flinch', m.part, m.dir || [0, 0], m.sev || 0.3, m.dt, m.ev || [], { f: m.f, u: m.u, v: m.v, g: m.g, a: m.a, n: m.n, dead: !!(e.last && e.last.dead) }) : null;
     if (on && M.skinPoint) landed(this, M, on, m, d);
     else if (M.partPoint || e.pos) {
@@ -551,6 +637,27 @@ export class Arsenal {
         if (f > 0.9 && !rung) { rung = true; weaponSound(g.audio, 'clink', d, { k: 1 - i / (n * 2) }); }
       } });
     }
+  }
+
+  // sick - a blow to the head, a poison, the gut (life/body.py) -: two or three heaves of it, bent over, the last of them dry
+  sick(id) {
+    const when = [0.42 + Math.random() * 0.15], n = 2 + (Math.random() < 0.6 ? 1 : 0);
+    while (when.length < n) when.push(when[when.length - 1] + 0.62 + Math.random() * 0.3);
+    // (somebody held in a pose, seated, or on the ground already keeps to it)
+    const M0 = (this._entity(id) || {}).model, s0 = (this._entity(id) || {}).last;
+    if (M0 && M0.rx && M0.rx.retch && s0 && !s0.dead && !s0.pose && !s0.sit && !s0.dn && !s0.uncon && !s0.sleep) M0.rx.retch(when);
+    for (let i = 0; i < n; i++) this._later(when[i], () => {
+      const e = this._entity(id), M = e && e.model, s = e && e.last;
+      if (!M || !M.skinPoint || !s || s.dead) return;
+      const d = this._distTo(e.pos), k = 1 - i * 0.3;
+      if (M.rx && M.rx.kick && !s.pose && !s.sit && !s.dn && !s.uncon && !s.sleep) { M.rx.kick('bow', 0.1 * k); M.rx.kick('nod', 0.12 * k); M.rx.kick('shrug', 0.25 * k); }
+      if (d < 40) weaponSound(this.game.audio, 'retch', d, { k });
+      const p = d < 40 && k > 0.5 && this.gore() ? M.skinPoint({ part: 'head', f: 0, u: 0.5, v: 0.22 }) : null;
+      if (!p) return;
+      const y = headingOf(M), dir = [-Math.sin(y), -0.35, -Math.cos(y)];
+      this.debris(p.toArray(), { n: 8, color: 0xa8a052, size: 0.03, dir, push: 1.1, speed: 0.35, life: 3 });
+      this.debris(p.toArray(), { n: 5, color: 0x86703a, size: 0.045, dir, push: 0.9, speed: 0.3, life: 3.4 });
+    });
   }
 
   // a body coming down (fall.js): how hard, where
@@ -618,6 +725,7 @@ export function weaponSound(audio, kind, dist = 0, opt = {}) {
     // a body on the ground, or against a wall; somebody catching fire, burning, put out
     case 'bodyfall': { const k = 0.35 + 0.65 * (opt.k || 0.5); B(170, 0.2, 0.85 * k, 0.9, 'lowpass'); T(58, 0.17, 0.5 * k, 'sine', 0.5); B(1500, 0.1, 0.1 * k, 0.7, 'bandpass', 0.015); B(240, 0.12, 0.35 * k, 0.9, 'lowpass', 0.09 + Math.random() * 0.05); break; }
     case 'slam': { const k = 0.4 + 0.6 * (opt.k || 0.5); B(260, 0.16, 0.9 * k, 0.9, 'lowpass'); T(72, 0.15, 0.5 * k, 'sine', 0.5); B(900, 0.05, 0.3 * k, 1.2, 'bandpass'); break; }
+    case 'retch': { const k = 0.4 + 0.6 * (opt.k || 0.5); B(480, 0.22, 0.4 * k, 1.6, 'bandpass'); T(150, 0.2, 0.16 * k, 'sawtooth', 0.7); B(900, 0.14, 0.3 * k, 0.8, 'lowpass', 0.24); break; }
     case 'ignite': B(420, 0.5, 0.5, 0.5, 'lowpass'); B(1600, 0.4, 0.22, 0.5, 'bandpass', 0.05); break;
     case 'crackle': { const k = 0.4 + 0.6 * (opt.k || 0.5); B(340, 0.36, 0.16 * k, 0.5, 'lowpass'); for (let i = 0; i < 3; i++) B(1800 + Math.random() * 3200, 0.014, 0.3 * k * Math.random(), 2.5, 'bandpass', Math.random() * 0.32); break; }
     case 'hiss': B(6200, 1.1, 0.3, 0.6, 'highpass'); B(2400, 0.6, 0.18, 0.6, 'bandpass', 0.04); break;
@@ -646,6 +754,20 @@ export function weaponSound(audio, kind, dist = 0, opt = {}) {
     case 'clink': { const q = 2900 + Math.random() * 1500; T(q, 0.13, 0.09 * (opt.k || 1), 'sine', 0.97); T(q * 1.51, 0.08, 0.05 * (opt.k || 1), 'sine', 0.97); break; }
     case 'powder': B(5200, 0.3, 0.12, 0.8, 'highpass'); break;
     case 'rod': B(2400, 0.12, 0.1, 1.5, 'bandpass'); B(420, 0.07, 0.4, 1.5, 'lowpass', 0.1); break;
+    // a blade into its sheath, and out of it; a gun into leather, and out; a loose part shaken; a rag along steel; something
+    // turned over and over in the air; a blade flicked with a nail; a butt struck on the ground; steel caught on steel
+    case 'sheathe': B(3600, 0.16, 0.14, 2, 'bandpass'); B(900, 0.05, 0.3, 1.5, 'bandpass', 0.15); break;
+    case 'draw_blade': B(4200, 0.18, 0.18, 2.5, 'bandpass'); T(2600, 0.35, 0.05, 'triangle', 1.12, 0.08); break;
+    case 'holster': B(500, 0.09, 0.3, 1, 'lowpass'); B(1500, 0.04, 0.2, 3, 'bandpass', 0.07); break;
+    case 'draw_gun': B(700, 0.08, 0.26, 1, 'lowpass'); B(2300, 0.035, 0.25, 3, 'bandpass', 0.06); break;
+    case 'ratchet': for (let i = 0; i < 6; i++) B(2600, 0.012, 0.22, 4, 'bandpass', i * 0.035); break;
+    case 'rattle': for (let i = 0; i < 4; i++) B(1700 + Math.random() * 900, 0.02, 0.2, 3, 'bandpass', i * 0.06 + Math.random() * 0.03); break;
+    case 'wipe': B(2600, 0.24, 0.07, 0.7, 'bandpass'); break;
+    case 'whirl': B(700, 0.14, 0.12, 0.7, 'bandpass'); break;
+    case 'ring': T(3100, 0.7, 0.07, 'sine', 0.995); T(4700, 0.45, 0.035, 'sine', 0.995); break;
+    case 'thump': B(180, 0.12, 0.6, 1, 'lowpass'); T(85, 0.09, 0.3, 'sine', 0.6); break;
+    case 'puff': B(1800, 0.3, 0.05, 0.6, 'highpass'); break;
+    case 'clang': T(1900 + Math.random() * 500, 0.4, 0.2, 'triangle', 0.98); T(3300 + Math.random() * 700, 0.28, 0.12, 'sine', 0.98); T(5200, 0.14, 0.07, 'square', 0.97); B(4000, 0.05, 0.6, 2, 'bandpass'); break;
     case 'spinup': T(140, 0.7, 0.2, 'sawtooth', 2.5); break;
     default: B(1200, 0.2, 0.6, 0.6, 'lowpass'); break;
   }

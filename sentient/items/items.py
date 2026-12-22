@@ -490,6 +490,12 @@ def value_of(inst):
     q = inst.get("q")
     if q:
         base *= {1: 1.0, 2: 0.78, 3: 0.55, 4: 0.33, 5: 0.15}.get(q, 0.5)
+    w = inst.get("w")
+    if isinstance(w, dict) and w.get("st"):
+        # a weapon of the arsenal is worth what is left of it: one worn to nothing a third of a new one
+        new = float(w["st"].get("dur") or 0)
+        if new > 0:
+            base *= 0.35 + 0.65 * min(1.0, max(0.0, float(inst.get("d", new) or 0) / new))
     return base
 
 
