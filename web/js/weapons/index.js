@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { buildWeapon } from './wmodel.js';
 import { landed, cry, felt } from './impact.js';
 import { Ablaze } from './ablaze.js';
+import { Aid } from './aid.js';
 
 const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
 const hex = (c, d = 0xffe0a0) => { try { return new THREE.Color(c || d); } catch (e) { return new THREE.Color(d); } };
@@ -87,6 +88,7 @@ export class Arsenal {
     this.smokeTex = puffTexture();
     this.listeners = new Set();      // models waiting for a spec (they rebuild when it arrives)
     this.ablaze = new Ablaze(this);  // whoever is on fire (ablaze.js)
+    this.aid = new Aid(game);        // hands on somebody else (aid.js)
     this.blows = new Map();          // a blow on its way: whose, at whom -> when it is there (ms)
   }
 
@@ -145,6 +147,7 @@ export class Arsenal {
     const now = performance.now() / 1000;
     this._ask(now);
     this.ablaze.step(dt);
+    this.aid.update(dt);
     for (let i = this.fx.length - 1; i >= 0; i--) {
       const e = this.fx[i];
       e.t += dt;

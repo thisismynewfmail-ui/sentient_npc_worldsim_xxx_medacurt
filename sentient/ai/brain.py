@@ -29,6 +29,7 @@ from . import trauma as TR                # lasting harm from being held in a fi
 from . import weaponmind as WM            # the arsenal in people's lives: a weapon they want, one to buy when they feel unsafe
 from . import gunpoint as GP              # ... a weapon held on them (it answers that itself: no plain running from it here)
 from . import handling as HD              # ... their own to look over, to clean, to show; one lying about to tell somebody of
+from . import aftermath as AF             # ... and somebody it has been used on, to look after
 from ..hollow import hooks as HOLLOW      # the Hollow (sentient/hollow/): its people, and those it holds
 
 GROUPS = ["sleep", "eat", "drink", "hygiene", "work", "shop", "social", "leisure", "dress", "safety", "curiosity", "chores",
@@ -266,6 +267,12 @@ class Brain:
                     HD.candidates(ctx, n, add, sch, fear)
             except Exception as e:
                 n.debug["arsenal_error"] = "%s: %s" % (type(e).__name__, e)
+        # somebody here has been hurt (ai/aftermath.py): those who would, go to them
+        if not threat and not shelter and fear < 0.85 and not n.sleeping and hasattr(ctx, "hd_pause"):
+            try:
+                AF.candidates(ctx, n, add)
+            except Exception as e:
+                n.debug["aftermath_error"] = "%s: %s" % (type(e).__name__, e)
         # underdressed and minding it: they keep away from people (no company, chats, visits, outings or curiosity)
         exposed = n.modesty_exposure() > 0.25 and n.values.get("modesty", 0.5) > 0.25
         # (nor does anyone leave the one they are fighting, or holding a weapon on, to see what the noise was)
@@ -273,10 +280,12 @@ class Brain:
         noise = None if exposed or busy else ctx.recent_noise(n)
         if noise and n.profession in ("guard", "soldier") and noise[2] in ("scream", "help", "fight", "gunshot", "shout", "bang", "alarm") \
                 and fear < 0.8:
-            add(1.45, A.Investigate, "Trouble - %s" % noise[2], pos=noise[0], run=noise[2] in ("scream", "help", "gunshot", "alarm"))      # guards run toward screams
+            add(1.45, A.Investigate, "Trouble - %s" % noise[2], pos=noise[0], run=noise[2] in ("scream", "help", "gunshot", "alarm"), kind=noise[2])      # guards run toward screams
+        elif noise and noise[2] in ("scream", "help") and n.profession in AF.MEDIC and not threat and fear < 0.75 and n.age >= 16:
+            add(1.4, A.Investigate, "Somebody's hurt", pos=noise[0], run=True, kind=noise[2])       # (and so do doctors)
         elif noise and noise[2] != "alarm" and (n.tags.get("curious", 0) > 0.3 or n.profession == "guard" or ctx.hour() > 21) \
                 and fear < 0.5:
-            add(0.6 + noise[1] * 0.5 + n.tags.get("curious", 0) * 0.2, A.Investigate, "What was that %s?" % noise[2], pos=noise[0])
+            add(0.6 + noise[1] * 0.5 + n.tags.get("curious", 0) * 0.2, A.Investigate, "What was that %s?" % noise[2], pos=noise[0], kind=noise[2])
         # --- body ---------------------------------------------------------
         sleepy = (1 - b.energy) ** 1.4 + (0.55 if sch["night"] else 0.0) * (1.2 - n.tags.get("impulsive", 0) * 0.3)
         bed = ctx.my_bed(n)

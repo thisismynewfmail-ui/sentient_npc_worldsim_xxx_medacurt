@@ -2093,7 +2093,24 @@ class Hide(Action):
         if goal and self.go(npc, ctx, goal, near=0.8, run=True):
             self.spots.append(tuple(goal))
             return True
+        # no way there: anywhere else they can get to - or, in a yard or a room with no way out of it, down where they are, as
+        # small as they can make themselves, for a little (and then something else gets its turn: calling out, the door)
+        if goal:
+            self.spots.append(tuple(goal))
+            goal = ctx.flee_spot(npc)
+            if goal and self.go(npc, ctx, goal, near=0.8, run=True):
+                self.spots.append(tuple(goal))
+                return True
+            now = ctx.now()
+            if now - getattr(npc, "hid_here", -1e9) > 30.0:
+                npc.hid_here = now
+                self.here = 9.0
+                self.phase = "wait"
+                self.t = 0.0
+                return True
         return False
+
+    here = None                  # (seconds, where they could get nowhere)
 
     @staticmethod
     def pressing(npc, reason="shame", entering=False):
@@ -2149,6 +2166,8 @@ class Hide(Action):
         self.t += dt
         npc.anim = "crouch" if not shame else "idle"
         npc.pose = "cover_body" if shame else "cower"
+        if self.here is not None and self.t > self.here:
+            return "done"
         if shame:
             self.cover_t += dt
             if self.cover_t > 3.0:                 # now and then: anything to put on after all?
@@ -2552,12 +2571,16 @@ class Investigate(Action):
     def step(self, npc, ctx, dt):
         r = self.move(npc, ctx, dt)
         npc.anim = "sneak" if npc.crouch else "run" if self.kw.get("run") else "walk"
+        if hasattr(ctx, "af_come") and ctx.af_come(npc, self, dt):
+            return "done"                                # (there is somebody: ai/aftermath.py)
         if r == "arrived":
             self.t += dt
             npc.anim = "look_around"
-            if random.random() < dt * 0.6:
+            if hasattr(ctx, "af_about"):
+                ctx.af_about(npc, self)
+            elif random.random() < dt * 0.6:
                 npc.look = ("yaw", npc.yaw + random.uniform(-1.5, 1.5))
-            return "done" if self.t > 4 else "run"
+            return "done" if self.t > 4.4 else "run"
         return "fail" if r == "stuck" else "run"
 
 

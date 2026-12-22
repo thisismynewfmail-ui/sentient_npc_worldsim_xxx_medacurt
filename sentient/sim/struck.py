@@ -87,6 +87,11 @@ def land(mgr, tid, by, res, now, d=(0.0, 0.0), via=False):
     if n is not None and math.hypot(d[0], d[1]) > 0.1:
         n.way = (now, _heading(d[0], d[1]))              # (if they go down, this way)
     s.app.broadcast(msg)
+    v = n if n is not None else s.player if tid == s.player.id else None
+    if v is not None:
+        old = getattr(v, "struck", None)
+        if dt != "fall" or old is None or old[4] is None or now - old[0] > 8.0:
+            v.struck = (now, dt, sev, part, by)         # (what anybody who comes to look after them goes by: ai/aftermath.py)
     if n is not None and "cry" in ev:
         mgr.hear_noise(n.pos, 0.8, "scream", tid)       # a scream: heard, and someone may come
     if n is None or not n.alive:

@@ -315,7 +315,9 @@ def tick(mgr, dt, now):
             mgr.gp_q = [e for e in q if e[0] > now]
             for _, nid, what, kw in due:
                 n = mgr.active.get(nid)
-                if n is not None and _can(n):
+                # (lying: somebody knocked down can say something too)
+                if n is not None and (_can(n) or (kw.pop("lying", False) and n.alive and not n.body.unconscious and not n.sleeping and not n.d.get("species"))):
+                    kw.pop("lying", None)
                     try:
                         what(mgr, n, now, **kw)
                     except Exception:
@@ -757,7 +759,9 @@ def snap(n, now):
     if wp[2] is not None and now > wp[2]:
         n.wp = None
         return None
-    return [wp[0], round(max(0.0, now - wp[1]), 2), round(wp[3], 2), wp[4]]
+    out = [wp[0], round(max(0.0, now - wp[1]), 2), round(wp[3], 2), wp[4]]
+    on = getattr(n, "wp_on", None)                     # (on whom, and where on them: ai/aftermath.py)
+    return out + list(on[1:]) if on is not None and on[0] == wp[0] else out
 
 
 def face(n, now):
@@ -1919,6 +1923,10 @@ def wants(mgr, n, now):
         mgr.shout(n, random.choice(LAW_DOWN), "shout")
     elif what == "report":
         br.switch(A.ReportCrime(intent=x), mgr)
+    elif what == "aid":                                # (somebody lies there: ai/aftermath.py)
+        br.switch(_after().Aid(target=x[0], role=x[1]), mgr)
+    elif what == "halt":
+        _after().halt(mgr, n, x, now)
     elif what == "back":
         n.combat = None                                # (their own put away again, and out of there)
         if g is not None:
@@ -1975,6 +1983,11 @@ def _handling():
 def _law():
     from . import law                                  # (and so is that)
     return law
+
+
+def _after():
+    from . import aftermath                            # (and that)
+    return aftermath
 
 
 def covering(n, mgr, act, tp, dt, now):
@@ -2083,7 +2096,7 @@ def lapse(mgr, n, now):
 def alarming(mgr, eid, n):
     """Would a guard draw their own over it?  A gun in the open, yes; a blade or a prod only when it is being held on somebody."""
     h = _state(mgr).get(eid)
-    return h is None or h.gun or menacing(mgr, h, n)
+    return h is None or h.gun or menacing(mgr, h, n) or _after().on_scene(n, h, mgr.now())
 
 
 def on_me(n, eid):
