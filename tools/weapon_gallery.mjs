@@ -34,25 +34,8 @@ import json, random, sys
 sys.path.insert(0, ${JSON.stringify(ROOT)})
 from sentient.items import weapongen as WG
 set_, seed = ${JSON.stringify(set)}, ${seed}
-# (picture, maker, archetype, palette, the parts it shows)
-CONCEPT = [
-    ("concept_rifle_00.png", "meridian", "rifle", "meridian_service", dict(bar="std", mz="suppressor", mag="box", stk="skeletal", sgt="iron", grp="wood", und="bayonet")),
-    ("concept_rifle_01.png", "foundry", "rifle", "foundry_copper", dict(bar="finned", mz="brake", mag="box", stk="wood", sgt="scope", grp="std", und="bayonet")),
-    ("concept_rifle_scrap_00.png", "scrap", "rifle", "scrap_molten", dict(bar="std", mz="none", mag="drum", stk="wood", sgt="iron", grp="wood", und="bayonet")),
-    ("concept_shotgun_scrap_00.png", "scrap", "shotgun", "scrap_copper_iron", dict(bar="vented", mz="brake", mag="tube", stk="wood", sgt="scope", grp="wood", und="none")),
-    ("concept_tomygun_00.png", "foundry", "smg", "foundry_blued", dict(bar="std", mz="comp", mag="drum", stk="wood", sgt="iron", grp="wood", und="none")),
-    ("concept_steampunk_00.png", "foundry", "smg", "foundry_copper", dict(bar="std", mz="none", mag="box", stk="wood", sgt="none", grp="wood", und="none")),
-    ("concept_blunderbust_00.png", "oldworld", "blunderbuss", "old_walnut_iron", dict(bar="std", mz="flare", mag="none", stk="wood", sgt="none", grp="wood", und="none")),
-    ("concept_special_shotgun_00.png", "oldworld", "shotgun", "old_black_brass", dict(bar="twin", mz="none", mag="none", stk="wood", sgt="iron", grp="wood", und="none")),
-    ("concept_pistol_scrap_00.png", "scrap", "pistol", "scrap_rust", dict(bar="std", mz="suppressor", mag="box", stk="none", sgt="iron", grp="std", und="none")),
-    ("concept_pistol_scrap_01.png", "scrap", "pistol", "scrap_bare", dict(bar="std", mz="suppressor", mag="box", stk="none", sgt="none", grp="wood", und="none")),
-    ("concept_pistol_alien_00.png", "hollow", "raygun", "hollow_crimson", dict(bar="std", mz="none", mag="none", stk="none", sgt="none", grp="std", und="none", x=["antenna", "stripes"])),
-    ("concept_sniper_alien_00.png", "hollow", "sniper", "hollow_magenta", dict(bar="long", mz="brake", mag="long", stk="chitin", sgt="none", grp="std", und="blade")),
-    ("concept_railgun_alien_00.png", "hollow", "railgun", "hollow_teal", dict(bar="std", mz="none", mag="cell", stk="skeletal", sgt="none", grp="std", und="none")),
-    ("concept_minigun_00.png", "foundry", "minigun", "foundry_copper", dict(bar="std", mz="none", mag="drum", stk="none", sgt="none", grp="std", und="none")),
-    ("concept_experiment_00.png", "proto", "projector", "proto_teal", dict(bar="coil", mz="coil_tip", mag="canister", stk="none", sgt="none", grp="std", und="none")),
-    ("concept_spear_scrap_00.png", "scrap", "spear", "scrap_bare", {}),
-]
+sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'tools'))})
+from concept_specs import concept_specs
 rng = random.Random(seed)
 out = []
 if set_ == 'makers':
@@ -61,12 +44,7 @@ if set_ == 'makers':
             out.append(WG.generate(seed=rng.getrandbits(32), faction=fk, archetype=ak, tech=0.95, rarity=rng.choice([0, 1, 2, 3]))['w'])
 elif set_ == 'concept':
     # each concept image beside the weapon it shows, as its maker builds it
-    for img, fk, ak, pk, pt in CONCEPT:
-        w = WG.generate(seed=rng.getrandbits(32), faction=fk, archetype=ak, tech=0.95, rarity=2, palette=pk)['w']
-        w['pt'].update(dict({'bdy': 0, 'hd': 0, 'x': []}, **pt))
-        w['pat'] = 'molten' if pk == 'scrap_molten' else 'plain'
-        w['wr'], w['id'], w['_img'] = 0.35, w['id'] + '_c', img
-        out.append(w)
+    out = concept_specs(seed)
 elif set_ == 'fittings':
     # one weapon for every part and every extra there is, on as many different archetypes as come up: how each is fitted
     want, guns = {}, [a for a, d in WG.ARCH.items() if d['kind'] != 'melee']
@@ -93,7 +71,28 @@ print(json.dumps(out))
 `;
 const specs = JSON.parse(execFileSync('python3', ['-c', py], { maxBuffer: 64 << 20 }).toString());
 
-// the camera of the concept pictures: a little ahead of a weapon's side (yaw) and above it (pitch), as close as it all fits
+// where each concept picture was taken from, found by matching the straight edges in it: its size, the way it looks (yaw, pitch), its focal
+// length and the place its axis meets it (its own pixels), where the eye stands (the models' units, the grip at the origin)
+const CAMS = {
+  rifle: [876, 232, 0.4858, 0.0013, 1084.6, 457.9, 20.7, [102.10, 18.42, 113.95]],
+  rifle_01: [959, 292, 0.7159, 0.0186, 1153.8, 112.6, 89.7, [90.54, 20.48, 123.33]],
+  rifle_scrap: [838, 191, 0.3988, 0.0205, 1080.0, 414.8, 41.0, [85.97, 15.04, 126.57]],
+  shotgun_scrap: [897, 249, 0.7858, 0.0002, 1094.3, 86.3, 13.7, [101.11, 20.87, 122.71]],
+  tomygun: [764, 258, 0.6011, 0.0218, 1080.2, 205.3, 8.9, [77.89, 21.11, 113.91]],
+  steampunk: [593, 256, 0.5204, 0.0032, 1082.7, 271.4, 28.9, [99.59, 20.93, 143.90]],
+  blunderbust: [580, 216, 0.5265, 0.0106, 1080.6, 284.2, -8.5, [87.05, 21.02, 118.45]],
+  special_shotgun: [513, 146, 0.5245, 0.0049, 1079.4, 417.1, -226.5, [116.86, 44.03, 120.70]],
+  pistol_scrap: [497, 208, 0.3461, 0.0353, 1080.5, 348.5, 4.5, [77.98, 22.08, 113.85]],
+  pistol_scrap_01: [532, 238, 0.2172, 0.0017, 1080.4, 478.7, -1.5, [75.07, 18.73, 119.36]],
+  pistol_alien: [573, 344, 0.5566, 0.0143, 1067.8, 229.6, -4.0, [73.17, 31.03, 98.87]],
+  sniper_alien: [799, 247, 0.7534, 0.0083, 1088.7, 37.0, 26.4, [102.82, 14.70, 137.88]],
+  railgun_alien: [605, 229, 0.5787, 0.2055, 1103.3, 285.6, 152.1, [99.58, 27.84, 114.84]],
+  minigun: [457, 303, 0.8471, 0.0709, 1087.3, 141.0, 15.8, [128.43, 12.00, 91.92]],
+  experiment: [451, 297, 0.8148, 0.1330, 1071.3, 245.8, 55.0, [106.82, 48.03, 94.59]],
+  spear_scrap: [638, 327, 0.8105, 0.0286, 1081.2, 402.2, -105.4, [157.12, 34.88, 97.21]],
+};
+
+// a three-quarter view like the concept pictures': a little ahead of a weapon's side (yaw) and above it (pitch), as close as it all fits
 function aim(THREE, bb, aspect, yaw, pitch, fov = 24) {
   const cam = new THREE.PerspectiveCamera(fov, aspect, 1, 8000), dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
   const P = [], v = new THREE.Vector3(), mid = bb.getCenter(new THREE.Vector3());
@@ -133,66 +132,52 @@ async function main() {
     for (const sp of specs) imgs[sp._img] = 'data:image/png;base64,' + fs.readFileSync(path.join(ROOT, 'weapon_concept_images', sp._img)).toString('base64');
     const per = 4;
     for (let pg = 0; pg * per < specs.length; pg++) {
-      const chunk = specs.slice(pg * per, pg * per + per);
-      const prof = await page.evaluate(async ({ chunk, imgs, W, H, AIM }) => {
+      const chunk = specs.slice(pg * per, pg * per + per).map((w) => ({ ...w, _cam: CAMS[w._img.replace('concept_', '').replace('_00.png', '').replace('.png', '')] }));
+      const said = await page.evaluate(async ({ chunk, imgs, W, H }) => {
         const THREE = await import('three');
-        const aim = new Function('return ' + AIM)();
         const M = await import('/js/weapons/wmodel.js');
-        const profiles = [];
+        const lines = [];
         document.body.innerHTML = '';
-        document.body.style.margin = '0';
-        document.body.style.background = '#2c2e34';
-        const canvas = document.createElement('canvas');
-        canvas.width = W; canvas.height = H;
-        canvas.style.cssText = 'position:absolute;left:0;top:0';
-        document.body.appendChild(canvas);
-        const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, alpha: true });
-        renderer.setScissorTest(true);
-        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        document.body.style.cssText = 'margin:0;background:#2c2e34';
+        const page = document.createElement('canvas');
+        page.width = W; page.height = H; page.style.cssText = 'position:absolute;left:0;top:0';
+        document.body.appendChild(page);
+        const g = page.getContext('2d');
+        g.imageSmoothingEnabled = false; g.font = '11px monospace';
+        const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true, alpha: true });
+        renderer.setPixelRatio(1); renderer.setClearColor(0, 0); renderer.outputColorSpace = THREE.SRGBColorSpace;
         const cw = Math.floor(W / 2), ch = Math.floor(H / 4);
         for (let i = 0; i < chunk.length; i++) {
-          const spec = chunk[i];
-          const col = 0, row = i;
-          const ix = col * cw, rx = (col + 1) * cw, cy = row * ch;
-          const im = document.createElement('img');
-          im.src = imgs[spec._img];
-          im.style.cssText = `position:absolute;left:${ix + 6}px;top:${cy + 16}px;max-width:${cw - 12}px;max-height:${ch - 22}px;image-rendering:pixelated`;
-          document.body.appendChild(im);
+          // the picture on the left; on the right ours, seen from the same place through the same lens, nothing but its own paint on it
+          const spec = chunk[i], [w, h, yaw, pitch, F, cx, cy, eye] = spec._cam, y0 = i * ch + 16;
+          const im = new Image();
+          im.src = imgs[spec._img]; await im.decode();
+          const k = Math.min((cw - 24) / w, (ch - 24) / h), pw = Math.round(w * k), ph = Math.round(h * k), m = 12;
           const scene = new THREE.Scene();
-          scene.background = new THREE.Color(0x2c2e34);
-          scene.add(new THREE.AmbientLight(0xffffff, 2.5));             // (light of pi shows a texel as it was painted)
-          const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(-0.4, 1.4, 1.2); scene.add(dl);
-          const w = M.buildWeapon(spec);
-          scene.add(w.group);
-          const bb = w.asset.bbox;
-          const cam = aim(THREE, bb, cw / ch, 0.36, 0.17);
-          renderer.setViewport(rx, H - cy - ch, cw, ch);
-          renderer.setScissor(rx, H - cy - ch, cw, ch);
-          renderer.render(scene, cam);
-          // the silhouette from the side, as for the concept images: length over height, and the height at ten stations
-          {
-            const bx = w.asset.boxes;
-            let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-            for (const b of bx) { x0 = Math.min(x0, b.a[0]); x1 = Math.max(x1, b.b[0]); y0 = Math.min(y0, b.a[1]); y1 = Math.max(y1, b.b[1]); }
-            const L = x1 - x0, st = [];
-            for (let k = 0; k < 10; k++) {
-              const x = x0 + (k + 0.5) * L / 10;
-              let lo = Infinity, hi = -Infinity;
-              for (const b of bx) if (b.a[0] <= x && b.b[0] >= x) { lo = Math.min(lo, b.a[1]); hi = Math.max(hi, b.b[1]); }
-              st.push(hi > lo ? +((hi - lo) / L).toFixed(2) : 0);
-            }
-            profiles.push(`${spec._img.padEnd(34)} L:H ${(L / (y1 - y0)).toFixed(2)}  profile [${st.join(', ')}]  (L ${L.toFixed(0)})`);
-          }
-          w.dispose();
-          const lab = document.createElement('div');
-          lab.style.cssText = `position:absolute;left:${ix + 6}px;top:${cy + 2}px;font:11px monospace;color:#ddd;text-shadow:0 1px 0 #000`;
-          lab.textContent = `${spec._img.replace('.png', '')}  ->  ${spec.f}/${spec.a} ${spec.pk} ${spec.pat}`;
-          document.body.appendChild(lab);
+          scene.add(new THREE.AmbientLight(0xffffff, Math.PI));             // (light of pi shows a texel as it was painted)
+          const model = M.buildWeapon(spec);
+          scene.add(model.group);
+          const cam = new THREE.PerspectiveCamera(), n = 10, u = (px) => (px - cx) / F * n, v = (py) => (cy - py) / F * n;
+          cam.position.set(...eye); cam.rotation.set(-pitch, yaw, 0, 'YXZ'); cam.updateMatrixWorld(true);
+          cam.projectionMatrix.makePerspective(u(-m / k), u(w + m / k), v(-m / k), v(h + m / k), n, 2000);
+          cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
+          renderer.setSize(pw + m * 2, ph + m * 2); renderer.render(scene, cam);
+          g.drawImage(im, m, y0, pw, ph); g.drawImage(renderer.domElement, cw, y0 - m);
+          // how much of the two outlines they share, and the colour of each as a whole
+          const a = document.createElement('canvas'); a.width = pw + m * 2; a.height = ph + m * 2;
+          const A = a.getContext('2d', { willReadFrequently: true }); A.imageSmoothingEnabled = false; A.drawImage(im, m, m, pw, ph);
+          const P = A.getImageData(0, 0, a.width, a.height).data; A.clearRect(0, 0, a.width, a.height); A.drawImage(renderer.domElement, 0, 0);
+          const Q = A.getImageData(0, 0, a.width, a.height).data, sum = [0, 0, 0, 0, 0, 0]; let both = 0, any = 0;
+          for (let q = 0; q < P.length; q += 4) { const x = P[q + 3] > 127, y = Q[q + 3] > 127; if (x || y) any++; if (x && y) { both++; for (let c = 0; c < 3; c++) { sum[c] += P[q + c]; sum[c + 3] += Q[q + c]; } } }
+          const hex = (c) => '#' + c.map((t) => Math.round(t / both).toString(16).padStart(2, '0')).join('');
+          const line = `${spec._img.replace('.png', '')}  ->  ${spec.f}/${spec.a} ${spec.pk} ${spec.pat}   overlap ${(both / any).toFixed(3)}   picture ${hex(sum.slice(0, 3))} ours ${hex(sum.slice(3))}`;
+          g.fillStyle = '#ddd'; g.fillText(line, 8, y0 - 5); lines.push(line);
+          model.dispose();
         }
-        return profiles;
-      }, { chunk, imgs, W, H, AIM: aim.toString() });
-      for (const l of prof) console.log('  ours: ' + l);
-      await sleep(600);
+        renderer.dispose();
+        return lines;
+      }, { chunk, imgs, W, H });
+      for (const l of said) console.log('  ' + l);
       const file = path.join(out, `gallery_concept_${pg + 1}.png`);
       await page.screenshot({ path: file });
       console.log('wrote', file);

@@ -5,8 +5,10 @@
 // With --set strip instead: every archetype's animations as strips of frames (at rest, firing or striking, reloading -
 // each kind of feed its own way), and a sheet of icons: every weapon, every ammunition, every component.
 //
-//   node tools/viewmodel_shots.mjs [--set sights|strip] [--one <archetype>] [--port 8796] [--out <dir>]
-// (--one, with strip: one archetype close up, eight frames of its shot or blow and eight of its reload)
+// With --set rest: the weapons of weapon_concept_images/ and one of every other archetype, each at rest in your hands, twelve to a page.
+//
+//   node tools/viewmodel_shots.mjs [--set sights|strip|rest] [--one <archetype>] [--port 8796] [--out <dir>]
+// (--one, with strip: one archetype close up, eight frames of its shot or blow and eight of its reload; with rest: only that archetype)
 import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -29,8 +31,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // one weapon per kind of sight, from the server's own generator (the first seed that rolls that sight)
 const py = `
 import json, sys
-sys.path.insert(0, ${JSON.stringify(ROOT)})
+sys.path[:0] = [${JSON.stringify(ROOT)}, ${JSON.stringify(path.join(ROOT, 'tools'))}]
 from sentient.items import weapongen as WG
+from concept_specs import concept_specs
 want = [("rifle", "meridian", "scope"), ("rifle", "meridian", "dot"), ("smg", "neon", "holo"), ("sniper", "relic", "crystal"),
         ("pistol", "hollow", "eye"), ("shotgun", "oldworld", "iron"), ("revolver", "oldworld", "iron"), ("sniper", "foundry", "scope")]
 out = []
@@ -40,7 +43,13 @@ for a, f, sg in want:
         if (w.get("pt") or {}).get("sgt") == sg:
             out.append(w)
             break
-print(json.dumps(out if ${JSON.stringify(args.set || 'sights')} != "strip" else list(WG.demo_specs().values())))
+set_ = ${JSON.stringify(args.set || 'sights')}
+if set_ == "strip":
+    out = list(WG.demo_specs().values())
+elif set_ == "rest":
+    out = concept_specs()
+    out += [w for w in WG.demo_specs().values() if w["a"] not in {c["a"] for c in out} or w["a"] == "pistol"]
+print(json.dumps(out))
 `;
 const specs = JSON.parse(execFileSync('python3', ['-c', py], { encoding: 'utf8' }));
 
@@ -79,8 +88,9 @@ async function main() {
     for (let x = 0; x < 64; x += 8) { g2.fillStyle = x % 16 ? '#a46c4a' : '#d9d2c2'; g2.fillRect(x, 26, 8, 14); }
     scene.background = new THREE.CanvasTexture(bg);
     scene.background.magFilter = THREE.NearestFilter;
-    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
-    const dl = new THREE.DirectionalLight(0xffffff, 0.6); dl.position.set(-1, 2, 1); scene.add(dl);
+    // (lit as player.js lights it at noon)
+    const am = new THREE.AmbientLight(0xffffff, 1), dl = new THREE.DirectionalLight(0xffffff, 1); dl.position.set(-1, 2, 1); scene.add(am, dl);
+    VM.lightView(am, dl, 1.05);
     const root = new THREE.Group();
     scene.add(root);
     const cam = new THREE.PerspectiveCamera(70, W / H, 0.01, 10);
@@ -88,6 +98,31 @@ async function main() {
     const vm = new VM.WeaponViewmodel(root, stub);
     window.__vm = { THREE, renderer, scene, cam, vm };
   }, { W, H });
+  if (args.set === 'rest') {
+    const list = typeof args.one === 'string' ? specs.filter((x) => x.a === args.one) : specs, cols = list.length < 5 ? 2 : 3, CW = cols < 3 ? 900 : 600, CH = CW * 9 / 16, per = cols < 3 ? 4 : 12;
+    await page.setViewportSize({ width: cols * CW, height: Math.ceil(Math.min(per, list.length) / cols) * CH });
+    for (let pg = 0; pg * per < list.length; pg++) {
+      await page.evaluate(({ chunk, cols, CW, CH }) => {
+        const { THREE, scene, cam, vm } = window.__vm;
+        for (const el of [...document.body.children]) if (el.tagName !== 'LINK' && el.tagName !== 'STYLE') el.remove();
+        const sheet = document.createElement('canvas'); sheet.width = cols * CW; sheet.height = Math.ceil(chunk.length / cols) * CH; sheet.style.cssText = 'position:absolute;left:0;top:0'; document.body.appendChild(sheet);
+        const g = sheet.getContext('2d'), R = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+        R.outputColorSpace = THREE.SRGBColorSpace; R.setSize(CW, CH, false); cam.aspect = CW / CH; cam.updateProjectionMatrix();
+        chunk.forEach((spec, i) => {
+          vm.set(null); vm.set({ k: 'wpn_' + spec.a, w: spec, ld: 8 });
+          for (let q = 0; q < 90; q++) vm.update({ dt: 1 / 60, moving: false, sprint: false, crouch: false, ads: false, drawn: true, lookDX: 0, lookDY: 0, bobPhase: 0, pitch: 0 });
+          R.render(scene, cam); g.drawImage(R.domElement, (i % cols) * CW, Math.floor(i / cols) * CH);
+          g.fillStyle = '#000'; g.font = '12px monospace'; g.fillText(`${spec.f} ${spec.a} ${spec.pk}`, (i % cols) * CW + 6, Math.floor(i / cols) * CH + 14);
+        });
+      }, { chunk: list.slice(pg * per, pg * per + per), cols, CW, CH });
+      await sleep(200);
+      const f = path.join(out, `vm_rest_${typeof args.one === 'string' ? args.one : pg + 1}.png`);
+      await page.screenshot({ path: f });
+      console.log('wrote', f);
+    }
+    if (errors.length) console.log('browser messages:\n  ' + [...new Set(errors)].slice(0, 12).join('\n  '));
+    await browser.close(); stop(); process.exit(0);
+  }
   if (args.set === 'strip') {
     const one = typeof args.one === 'string' ? args.one : null;
     if (one) specs.splice(0, specs.length, ...specs.filter((x) => x.a === one));
@@ -142,7 +177,7 @@ async function main() {
             if (spec.st.rng || spec.a === 'shockstick') {
               fresh();
               vm.reload(2.0);
-              const f = vm._feed();
+              const f = vm.anim.feed;
               step(0.4); shoot(4, f + ' 20%'); step(0.36); shoot(5, '38%'); step(0.44); shoot(6, '60%'); step(0.5); shoot(7, '85%');
             } else if (spec.a !== 'whip') { fresh(); vm.swing(); step(vm.anim.dur * 0.3); shoot(4, 'again 30%'); step(vm.anim.dur * 0.25); shoot(5, '55%'); }
             else { fresh(); vm.swing(); let d = vm.anim.dur; step(d * 0.5); shoot(4, 'crack 50%'); step(d * 0.12); shoot(5, '62%'); step(d * 0.13); shoot(6, '75%'); step(d * 0.15); shoot(7, '90%'); }

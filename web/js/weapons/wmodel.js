@@ -116,7 +116,8 @@ export function weaponAsset(spec) {
   for (const g of Object.values(geos)) bbox.union(g.boundingBox);
   const anchors = {};
   for (const [k, v] of Object.entries(K.anchors)) anchors[k] = [v[0] * sc, v[1] * sc, (v[2] || 0) * sc];
-  A = { key, spec, tex, gtex, geos, anchors, bbox, refs: 1, canvas: cv, boxes: K.boxes, sc, faces, atlas: size };
+  // (pt: the parts it was built with in the end - a design may do without one it has no place for; rake, fore: how the hands lie on it)
+  A = { key, spec, tex, gtex, geos, anchors, bbox, refs: 1, canvas: cv, boxes: K.boxes, sc, faces, atlas: size, pt: K.pt, rake: K.rake, fore: K.fore };
   _assets.set(key, A);
   if (_assets.size > 160) {
     for (const [k, a] of _assets) {

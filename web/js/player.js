@@ -5,7 +5,7 @@ import { moveEntity, collides, hasGround, inLiquid, onClimbable, W_HALF, STAND_H
 import { T } from './shapes.js';
 import { clamp, lerp, hexToRgb } from './util.js';
 import { makeItemMesh } from './models.js';
-import { WeaponViewmodel } from './weapons/viewmodel.js';
+import { WeaponViewmodel, lightView } from './weapons/viewmodel.js';
 import { weaponSound, shotSoundKind } from './weapons/index.js';
 
 const CROUCH_H = 1.5;
@@ -794,8 +794,7 @@ export class Player {
     const L = this.game.world.lightAt(this.pos[0], this.pos[1] + 1.2, this.pos[2]);
     const day = this.game.env ? this.game.env.daylight : 1;
     const lf = clamp(Math.max(Math.pow(L[0] / 15, 1.6) * (0.15 + day), Math.pow(L[1] / 15, 1.5)), 0.08, 1.05);
-    this.vmScene.children[0].intensity = 0.25 + lf * 0.6;
-    this.vmScene.children[1].intensity = lf * 0.6;
+    lightView(this.vmScene.children[0], this.vmScene.children[1], lf);
   }
 
   renderViewmodel(renderer) {

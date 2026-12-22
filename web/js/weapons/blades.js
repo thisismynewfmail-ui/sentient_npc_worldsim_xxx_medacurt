@@ -206,7 +206,7 @@ BLADES.axe = (K) => {
   // a stick, or a length of pipe; wound where the hands go
   if (scrap && K.pt.hl !== 1) K.dia(-14, x1, 0, 2.1, 'm'); else K.dia(-14, x1, 0, 2.3, 'w', { st: 'grain' });
   K.dia(-15.4, -12.8, 0, 3, scrap ? L.frame : 'a'); K.dia(-6, 6, 0, 2.7, 'd', { st: 'wrap' }); if (kind !== 'hatchet') K.dia(14, 21, 0, 2.7, 'd', { st: 'wrap' });
-  K.at('grip', 0, 0, 0); K.at('fore', kind === 'hatchet' ? 12 : 17.5, 0, 0);
+  K.at('grip', 0, 0, 0); K.at('fore', kind === 'hatchet' ? 12 : 17.5, 0, 0); K.at('foreFP', -12.5, 0, 0);
   const M = { ...S, m: [scrap ? S.p[0] : 'm', 0.3, 'metal', 2], h: [scrap ? S.p[0] : 'm', -0.6, 'metal', 1.3], k: ['d', 0.5, 'metal', 2.6] };
   if (kind === 'war') {
     // a bearded bit below, a spike behind

@@ -171,6 +171,7 @@ async function main() {
         const app = D.apps[(set === 'reloads' ? Math.floor(i / 6) : i) % D.apps.length];       // (a reload: one person all through it)
         const m = new M.HumanModel(app);
         scene.add(m.group);
+        m.setLight(1.0, 0);
         // a target out in front of them, at chest height (their aim)
         const look = [0.15, 1.45, -8];
         let snap;
@@ -208,7 +209,6 @@ async function main() {
           for (let t = 0; t < L[2].swing; t += 1 / 60) m.update(1 / 60, snap, { worldPos: new THREE.Vector3(0, 0, 0) });
         }
         if (set === 'reactions' && !L[1]) for (let t = 0; t < 0.2; t += 1 / 30) m.update(1 / 30, snap, { worldPos: new THREE.Vector3(0, 0, 0) });
-        m.setLight(1.0, 0);
         const cam = new THREE.PerspectiveCamera(30, cw / ch, 0.05, 100);
         const r0 = set === 'reloads' ? 4.6 : 5.6;
         // (looking a little ahead of them, so a levelled weapon is in the picture as well as the person holding it)
