@@ -41,6 +41,7 @@ from ..ai import trauma as TR                # lasting harm from a Display Stand
 from ..ai import weaponmind as WM            # the arsenal in people's lives: competence, taste, the aftermath of a blow
 from ..items import weapongen as WG          # the procedural arsenal (every gun, blade, prod and whip)
 from ..life import wounds as WD              # wounds and the marks they leave
+from . import struck as STRUCK               # what a blow does to what someone was doing: reeling, down, on fire, what is left
 from ..hollow import hooks as HOLLOW         # the Hollow (sentient/hollow/): its people and its captives
 from ..hollow import ADULT                   # (its minors' rules: audit C1)
 COLLAR_KEYS = ("npc_collar", "hollow_tether")   # the NPC Collar, and the Hollow's Tow Tether in the player's hand (works alike)
@@ -1242,6 +1243,11 @@ class NPCManager:
             p, v, og, _ = nav.move_entity(self.s.world, n.pos, n.vel, dt)
             n.pos, n.vel, n.on_ground = p, v, og
             return
+        if n.d.get("fire") and STRUCK.burning(self, n, dt, now):
+            self._feel_all(n, now)
+            return
+        if n.pose == "ablaze":
+            n.pose = None
         kd = n.d.get("kd")
         if kd is not None:
             # knocked down (a leg shot out, the current through them, a blow): on the ground for a few seconds, then up
@@ -1250,10 +1256,7 @@ class NPCManager:
                 n.vel[0] = n.vel[2] = 0.0
                 p, v, og, _ = nav.move_entity(self.s.world, n.pos, n.vel, dt)
                 n.pos, n.vel, n.on_ground = p, v, og
-                if n.body.sensations:
-                    sens, n.body.sensations = n.body.sensations, []
-                    for ev in sens:
-                        self._feel(n, ev, now)
+                self._feel_all(n, now)
                 return
             n.d.pop("kd", None)
             n.anim = "idle"
@@ -1278,12 +1281,12 @@ class NPCManager:
                 n.next_observe = now + 2.5
                 SOCIETY.observe(self, n, now)
         # touch sensations from the nervous system
-        if n.body.sensations:
-            sens, n.body.sensations = n.body.sensations, []
-            for ev in sens:
-                self._feel(n, ev, now)
+        self._feel_all(n, now)
         br = self.brains.get(n.id)
         if br is None:
+            return
+        if STRUCK.reeling(self, n, dt, now):
+            n.expression = n.mind.expression()     # (a blow has them: nothing else for a moment)
             return
         if self.engaged.get(n.id, 0) > now and (HOLLOW.player_hidden(self.s, n) or self.wont_stop_for_player(n)):
             self.engaged[n.id] = 0                 # something more pressing than the player: back to it
@@ -1334,6 +1337,12 @@ class NPCManager:
         if n.speech and now - n.speech_t > 6:
             n.speech = None
 
+    def _feel_all(self, n, now):
+        if n.body.sensations:
+            sens, n.body.sensations = n.body.sensations, []
+            for ev in sens:
+                self._feel(n, ev, now)
+
     def _track_fall(self, n):
         """Where a fall starts and where it ends.  Anyone in a ladder or scaffolding cell - climbing down it along a
         path, holding on, whatever they are doing and whatever the last step said about the ground under them - is not
@@ -1351,8 +1360,13 @@ class NPCManager:
         n.fall_start = None
         if h > 3.5:
             part = self.rng.choice(["l_shin", "r_shin", "l_foot", "r_foot", "l_thigh", "r_thigh"])
-            ev = n.body.hit(part, (h - 3.2) * 5.0, "fall", None, self.rng)
-            n.mind.feel("fear", 0.3, None, "I fell", None, self.s.clock.t)
+            now = self.s.clock.t
+            ev = n.body.hit(part, (h - 3.2) * 5.0, "fall", None, self.rng, now=now)
+            r = n.body.last_react or {}
+            if h > 5.0 and "knockdown" not in ev:
+                ev.append("knockdown")
+            STRUCK.land(self, n.id, None, {"dt": "fall", "part": part, "sev": r.get("sev", 0.4), "dmg": r.get("dmg", 0), "react": r.get("r"), "events": ev, "face": 0}, now)
+            n.mind.feel("fear", 0.3, None, "I fell", None, now)
             self.shout(n, "Argh!", "scream")
 
     def _unstick(self, n):
@@ -5366,9 +5380,6 @@ class NPCManager:
             return c.combatant()
         return None
 
-    HIT_EVENTS = ("drop", "knockdown", "cry", "shock", "stagger", "concussion", "fracture", "death", "knockout", "exit", "stunned",
-                  "arrhythmia", "burn2", "burn3", "bleeding")
-
     def attack(self, attacker, target_id, aim=None):
         """One swing, shot or prod: the weapon's own rules first (ammunition, a jam, a fumble, someone who can't work it
         clubbing with it), then the blow (ai/combat.py resolve), then what it does - the hit reaction the browser plays,
@@ -5466,47 +5477,28 @@ class NPCManager:
         self.s.app.broadcast({"t": "combat", "a": a["id"], "t2": target_id, "res": {k: v for k, v in res.items() if k not in ("events", "parts")},
                               "text": CB.describe(res, a["name"], t["name"])})
         if res.get("hit"):
-            ev = res.get("events", [])
+            ev = res.setdefault("events", [])
             tn = self.active.get(target_id)
             dx, dz = tpos[0] - a["pos"][0], tpos[2] - a["pos"][2]
             dl = math.hypot(dx, dz) or 1.0
-            self.s.app.broadcast({"t": "hit", "id": target_id, "by": a["id"], "part": res.get("part"), "r": res.get("react"),
-                                  "sev": res.get("sev", 0.3), "dt": res.get("dt"), "dir": [round(dx / dl, 3), round(dz / dl, 3)],
-                                  "ev": [e for e in ev if e.split(":")[0] in self.HIT_EVENTS][:8], "n": res.get("pellets", 1)})
-            if "cry" in ev and tn is not None:
-                self.hear_noise(tpos, 0.8, "scream", target_id)       # a scream: heard, and someone may come
-            if tn and a["id"] == self.s.player.id and HOLLOW.player_hidden(self.s, tn):
-                tn.combat = True                    # creative mode: one of the Hollow struck by no one it can perceive
-            elif tn:
-                try:
-                    WM.on_hit(self, tn, a["id"], res, now)
-                except Exception:
-                    errors.report("the arsenal: the aftermath of a blow", who=tn.id)
-                tn.combat = a["id"]
-                br = self.brains.get(target_id)
-                if br and (br.current is None or br.current.name not in ("fight", "flee", "shelter")):
-                    br.interrupt = "attacked"           # (one already running for a door keeps running)
-                if "drop" in ev and tn.held:
-                    self._drop_held(tn, "spasm" if res.get("dt") == "shock" else "hit")
-                if "knockdown" in ev and tn.alive and not tn.body.unconscious:
-                    tn.d["kd"] = round(now + self.rng.uniform(2.0, 3.6) * (1.3 if res.get("dt") == "shock" else 1.0), 2)
+            if spec is not None and ranged:
+                res["pc"] = spec.get("pc")
+            STRUCK.land(self, target_id, a["id"], res, now, (dx / dl, dz / dl))
             # a chain-arc: the current leaps to whoever stands closest
             if res.get("arc") and tn is not None:
                 near = [o for o in self.active.values() if o is not tn and o.id != a["id"] and o.alive and math.dist(o.pos, tpos) < 2.2]
                 if near:
                     o = min(near, key=lambda o: math.dist(o.pos, tpos))
                     ob = o.body
-                    ev2 = ob.hit(self.rng.choice(["chest", "l_upper_arm", "r_upper_arm", "back"]), 1.0, "shock", a["id"], self.rng,
-                                 now=now, shk=max(0.2, (res.get("shk") or 0.5) * 0.6))
+                    part2 = self.rng.choice(["chest", "l_upper_arm", "r_upper_arm", "back"])
+                    ev2 = ob.hit(part2, 1.0, "shock", a["id"], self.rng, now=now, shk=max(0.2, (res.get("shk") or 0.5) * 0.6))
                     self.s.app.broadcast({"t": "fx", "kind": "arc", "from": [round(tpos[0], 2), round(tpos[1] + 1.1, 2), round(tpos[2], 2)],
                                           "to": [round(o.pos[0], 2), round(o.pos[1] + 1.1, 2), round(o.pos[2], 2)], "tid": o.id})
-                    self.s.app.broadcast({"t": "hit", "id": o.id, "by": a["id"], "part": "chest", "r": (ob.last_react or {}).get("r", "convulse"),
-                                          "sev": (ob.last_react or {}).get("sev", 0.5), "dt": "shock", "dir": [0, 0], "ev": ev2[:6], "n": 1})
-                    try:
-                        WM.on_hit(self, o, a["id"], {"dt": "shock", "sev": (ob.last_react or {}).get("sev", 0.5), "part": "chest",
-                                                     "warch": res.get("warch"), "wdesc": res.get("wdesc"), "events": ev2}, now)
-                    except Exception:
-                        errors.report("the arsenal: a chain arc", who=o.id)
+                    lr = ob.last_react or {}
+                    STRUCK.land(self, o.id, a["id"], {"dt": "shock", "sev": lr.get("sev", 0.5), "part": part2, "react": lr.get("r", "convulse"),
+                                                      "warch": res.get("warch"), "wdesc": res.get("wdesc"), "events": ev2}, now, via=True)
+                    if "death" in ev2:
+                        self._death(o, "killed by %s" % a["name"], killer=a["id"])
             if "death" in ev:
                 if tn:
                     self._death(tn, "killed by %s" % a["name"], killer=a["id"])
@@ -6096,8 +6088,9 @@ class NPCManager:
     def _snap_arms(self, n, o, now, tick):
         """The arsenal in a snapshot: hw (the weapon in hand, drawn), hol (up to two carried: holstered, slung), wst (the
         weapon's state: reloading [total, left], aiming, held awkwardly by someone who can't work it), ko (knocked down),
-        fl (a flinch at the sight of a weapon that was used on them), mk ([version, marks]: the marks on the skin, the list
-        itself only when it changed or every second or so)."""
+        dn (down on the ground: how, for how long already, for how long still), bd (what is left of the blows they have
+        taken: sim/struck.py lasting), fi (on fire: how much), fl (a flinch at the sight of a weapon that was used on them),
+        mk ([version, marks]: the marks on the skin, the list itself only when it changed or every second or so)."""
         if not n.alive:
             o.pop("held", None)
         inst = self._held_inst(n) if n.held else None
@@ -6125,8 +6118,18 @@ class NPCManager:
                 big = [h for h in hol if h[0] == 0][:1]
                 small = [h for h in hol if h[0] == 1][:1]
                 o["hol"] = [WG.remember(h[2]) for h in big + small]
-        if n.d.get("kd") is not None and now < float(n.d["kd"]):
-            o["ko"] = 1
+        if not (n.d.get("display") or n.d.get("breeder") or n.d.get("ahold") or n.d.get("beam") or n.d.get("tether")):
+            # (held in a device or a field, the device has the body)
+            dn = STRUCK.lying(n, now)
+            if dn is not None:
+                o["dn"] = dn
+                if dn[0] == 1:
+                    o["ko"] = 1
+            bd = STRUCK.lasting(n, now)
+            if bd:
+                o["bd"] = bd
+        if n.d.get("fire"):
+            o["fi"] = round(min(1.0, float(n.d["fire"].get("k", 0.5))), 2)
         if WM.flinching(n, now):
             o["fl"] = 1
         b = n.body

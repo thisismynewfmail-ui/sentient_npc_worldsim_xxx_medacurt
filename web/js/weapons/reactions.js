@@ -684,7 +684,7 @@ export class BodyReact {
   // s.bd (npcs.py _snap_arms): {l: [left, right] how lame each leg, a: [left, right] how hurt each arm, w: [part, face, u, v,
   // kind] the wound a hand is kept on, b: 0..1 no breath, z: 0..1 dazed, t: 0..1 trembling, n: 0..1 chilled to the bone}
   _after(dt, s, free) {
-    const A = this.af, D = s.bd, k = 1 - Math.exp(-dt * 3.5);
+    const A = this.af, D = free ? s.bd : null, k = 1 - Math.exp(-dt * 3.5);
     if (!D && A.on !== true) return;
     A.on = true;
     const to = (n, v) => { A[n] += (v - A[n]) * k; if (v === 0 && A[n] < 0.004) A[n] = 0; };
@@ -701,7 +701,6 @@ export class BodyReact {
     A.dip = A.wind * 0.7 + Math.max(A.limpL, A.limpR) * 0.35;
     this._faceAfter = A.wind > 0.3 ? ['winded', 0.8] : A.daze > 0.35 ? ['dazed', 0.9] : null;
     if (!D && A.limpL + A.limpR + A.armL + A.armR + A.hold + A.wind + A.daze + A.chill + A.hunch === 0) A.on = false;
-    void free;
   }
 
   // their weight: over the good leg, or drifting
