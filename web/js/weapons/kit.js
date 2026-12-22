@@ -11,9 +11,10 @@ export function rng(seed) {
   return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-// texels painted per model unit: the concept art's pixels are about one and a half of its units across (measured from
-// weapon_concept_images/: some 35-85 texels from butt to muzzle) - chunky, as Blockbench paints them
-export const TEXEL_DENSITY = 0.62;
+// texels painted per model unit: most of the concept art's pixels are two of these units across (counted in
+// weapon_concept_images/: a rifle is some fifty texels from butt to muzzle) - chunky, as Blockbench paints them.  A design
+// after a picture whose pixels are bigger or smaller sets its own (Kit.den)
+export const TEXEL_DENSITY = 0.5;
 
 // parts that come away or move about: nothing is fixed to them
 const LOOSE = new Set(['mag', 'trigger', 'hammer', 'optic', 'bolt', 'blade', 'rod', 'prongs']);
@@ -30,15 +31,16 @@ export class Kit {
     this.wear = spec.wr || 0;
     this.pat = spec.pat || 'plain';
     this.glow = spec.gl || null;
+    this.den = TEXEL_DENSITY;
   }
   _add(b, mat, o) {
-    Object.assign(b, { mat }, o);
+    Object.assign(b, { mat, den: this.den }, o);
     if (mat === 'g') { b.mat = 'a'; b.st = b.st || 'glow'; }
     this.boxes.push(b);
     return b;
   }
   // a box from its min and max corners; mat: palette ramp (p s d m w a) or 'g' (light);
-  // o: {st, name, faces, mat2, rot, piv, rivets, marks (dark openings painted on its sides: [x, y, w, h] of the face)}
+  // o: {st, name, faces, mat2, rot, piv, rivets, marks (dark openings painted on its sides: [where along, where down: 0..1; how wide, how high])}
   box(x0, y0, z0, x1, y1, z1, mat = 'p', o = {}) {
     if (x1 < x0) [x0, x1] = [x1, x0];
     if (y1 < y0) [y0, y1] = [y1, y0];
@@ -136,13 +138,13 @@ function turner(rot, piv) {
 // of the square round it), N (its normal), w, h (texels), t0, t1 (how high its top and bottom rows are in the piece: 1 the
 // top, 0 the bottom), long (which way the piece runs on it)}
 export function solidFaces(b) {
-  const out = [];
+  const out = [], den = b.den || TEXEL_DENSITY;
   const turn = turner(b.rot, b.piv || [(b.a[0] + b.b[0]) / 2, (b.a[1] + b.b[1]) / 2, (b.a[2] + b.b[2]) / 2]);
   const push = (name, P, uv, long) => {
     const top = len(sub(P[1], P[0])), bot = uv ? top : len(sub(P[2], P[3]));
     const l = uv ? top : len(sub(P[3], P[0])), r = uv ? top : len(sub(P[2], P[1]));
     out.push({ box: b, name, P: P.map(turn), uv, long,
-      w: Math.max(1, Math.round((uv ? uv.size : Math.max(top, bot)) * TEXEL_DENSITY)), h: Math.max(1, Math.round((uv ? uv.size : Math.max(l, r)) * TEXEL_DENSITY)) });
+      w: Math.max(1, Math.round((uv ? uv.size : Math.max(top, bot)) * den)), h: Math.max(1, Math.round((uv ? uv.size : Math.max(l, r)) * den)) });
   };
   if (b.prism) {
     const { axis, c, r, r2, n } = b.prism, k = 1 / Math.cos(Math.PI / n);
