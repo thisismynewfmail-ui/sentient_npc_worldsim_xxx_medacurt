@@ -1,9 +1,12 @@
 // Items as small meshes: block items as little cubes, ammunition and its makings as their own models (weapons/ammo.js),
 // everything else as a stack of sprite planes.
 import * as THREE from 'three';
-import { itemCanvas } from './sprites.js';
+import { itemCanvas, weaponArt } from './sprites.js';
 import { REG } from './reg.js';
 import { ammoSpec, ammoMesh } from './weapons/ammo.js';
+import { weaponIcon, weaponIconCanvas } from './weapons/wicon.js';
+
+weaponArt({ weaponIcon, weaponIconCanvas, ammoSpec });
 
 const itemTexCache = new Map();
 export function makeItemMesh(inst, size = 0.4) {
