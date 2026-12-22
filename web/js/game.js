@@ -314,7 +314,7 @@ export class Game extends Emitter {
       if (m.w) {
         // the arsenal: the reload played for its time (nothing fires until it is done)
         this.player.reloadUntil = performance.now() / 1000 + (m.time || 1.5);
-        if (this.player.wvm) this.player.wvm.reload(m.time);
+        if (this.player.wvm) this.player.wvm.reload(m.time, null, m.n);
         const hw = this.player.heldItem();
         if (hw && hw.w && hw.w.id === m.w) hw.ld = m.ld;
         this.ui.updateHotbar(this.inv);

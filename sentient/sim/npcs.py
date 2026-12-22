@@ -4329,6 +4329,22 @@ class NPCManager:
         e = self.s.entities.items.get(eid)
         if not e:
             return False
+        if WG.spec(e.item) is not None and None not in n.inv.slots:
+            # a weapon they wanted enough to walk over for, and a full pack: the least of what they carry (nothing they
+            # treasure, wear or fight with) is set down to make room for it
+            worst = None
+            for i, s_ in enumerate(n.inv.slots):
+                d_ = I.get(s_["k"]) if s_ else None
+                if not s_ or s_.get("fav") or WG.spec(s_) is not None or (d_ or {}).get("cat") in ("weapon", "valuable") or s_["k"].startswith("cloth:"):
+                    continue
+                v = float((d_ or {}).get("value", 1.0)) * int(s_.get("n", 1) or 1)
+                if worst is None or v < worst[0]:
+                    worst = (v, i)
+            if worst is not None:
+                out = n.inv.slots[worst[1]]
+                n.inv.slots[worst[1]] = None
+                n.inv._touch()
+                self.s.entities.drop(out, (n.pos[0], n.pos[1] + 0.4, n.pos[2]), owner=n.id)
         left = n.inv.add(e.item)
         if left is not None:
             return False
@@ -5284,13 +5300,22 @@ class NPCManager:
         st = WG.stats(inst)
         if not st or not st.get("ammo"):
             return
-        need = int(st.get("mag", 1)) - WM.rounds(inst)
-        have = n.inv.count(st["ammo"])
-        take = min(need, have)
-        if take > 0:
-            n.inv.remove(st["ammo"], take)
-            inst["ld"] = WM.rounds(inst) + take
+        used, put = WG.fill(inst, n.inv.count(st["ammo"]))
+        if used > 0:
+            n.inv.remove(st["ammo"], used)
             WM.learn(n, inst, 0.3)
+
+    def _start_reload(self, n, inst, comp, now):
+        """They begin to load it (done in update: _finish_reload); someone clumsy takes longer.  Returns how long."""
+        spec = WG.spec(inst)
+        st = spec["st"]
+        rl = float(st.get("rl", 2.0)) * (1.0 + max(0.0, WM.CLUMSY - comp) * 1.8)
+        n.reload_until = now + rl
+        n.reload_dur = rl
+        n.anim = "reload"
+        self.s.app.broadcast({"t": "fx", "kind": "reload", "id": n.id, "w": spec["id"], "time": round(rl, 2),
+                              "n": min(int(st.get("mag") or 1) - WM.rounds(inst), WM.ammo_for(n, inst))})
+        return rl
 
     def _drop_held(self, n, why="drop"):
         """Their hand opens (a shock through the arm, a shot hand): what they held falls at their feet."""
@@ -5375,10 +5400,7 @@ class NPCManager:
             else:
                 if WM.rounds(inst) <= 0:
                     if WM.ammo_for(an, inst) > 0:
-                        rl = float(st.get("rl", 2.0)) * (1.0 + max(0.0, WM.CLUMSY - comp) * 1.8)
-                        an.reload_until = now + rl
-                        an.anim = "reload"
-                        self.s.app.broadcast({"t": "fx", "kind": "reload", "id": an.id, "w": spec["id"], "time": round(rl, 2)})
+                        rl = self._start_reload(an, inst, comp, now)
                         if self.rng.random() < 0.3 and not an.speech:
                             self.say(an, self.rng.choice(["Reloading!", "Cover me!", "Come on, come on...", "Hold on -"]))
                         return rl + 0.15
@@ -5389,6 +5411,7 @@ class NPCManager:
                     return 0.8
                 if self.rng.random() < float(st.get("jam", 0.0)) * (1.6 - comp):
                     an.reload_until = now + 1.6
+                    an.reload_dur = 1.6
                     self.s.app.broadcast({"t": "fx", "kind": "jam", "id": an.id, "w": spec["id"]})
                     if not an.speech:
                         self.say(an, self.rng.choice(["Jammed!", "Piece of junk!", "Damn it - it's stuck!"]))
@@ -5402,6 +5425,11 @@ class NPCManager:
                 if inst.get("d") is not None:
                     inst["d"] = max(1, int(inst["d"]) - 1)
         elif an is not None and spec is not None and spec.get("a") == "shockstick":
+            if WM.rounds(inst) <= 0 and WM.ammo_for(an, inst) > 0:
+                # its battery is flat: a fresh one in, before anything else
+                if self.rng.random() < 0.4 and not an.speech:
+                    self.say(an, self.rng.choice(["Flat - hold on.", "Battery's dead!", "Give me a second..."]))
+                return self._start_reload(an, inst, a.get("comp", 0.5), now) + 0.15
             WM.learn(an, inst, 0.6)
         eye = (a["pos"][0], a["pos"][1] + 1.6, a["pos"][2])
         dark = 1.0 - P.light_at(self.s.world, t["pos"], self.s.clock.daylight(), self.light_cache)
@@ -5694,7 +5722,10 @@ class NPCManager:
         heir = heirs[0] if heirs else None
         for s in n.inv.slots:
             if s:
-                self.s.entities.drop(s, (n.pos[0], n.pos[1] + 0.5, n.pos[2]), owner=heir)
+                # (scattered a little round the body as they fell, not all on the one spot it lies on)
+                a_ = self.rng.uniform(0.0, math.tau)
+                r_ = self.rng.uniform(0.35, 0.75)
+                self.s.entities.drop(s, (n.pos[0] + math.cos(a_) * r_, n.pos[1] + 0.5, n.pos[2] + math.sin(a_) * r_), owner=heir)
         n.inv.slots = [None] * n.inv.size
         if heirs:
             share = n.wallet / len(heirs)
@@ -6077,7 +6108,8 @@ class NPCManager:
             st = spec["st"]
             rl = getattr(n, "reload_until", None)
             if rl is not None and rl > now:
-                o["wst"] = ["rl", round(float(st.get("rl", 2.0)), 2), round(rl - now, 2)]
+                # (all of it, and what is left: someone clumsy takes longer than the gun needs)
+                o["wst"] = ["rl", round(max(rl - now, float(getattr(n, "reload_dur", None) or st.get("rl", 2.0))), 2), round(rl - now, 2)]
             elif WG.ARCH.get(spec["a"], {}).get("kind") in ("gun", "energy"):
                 comp = WM.competence(n, inst, ctx=self)
                 o["wst"] = ["aim" if comp >= WM.CLUMSY else "awk"]
@@ -6698,7 +6730,7 @@ class NPCManager:
                 st_ = inst["w"]["st"]
                 if st_.get("ammo") and WG.ARCH[inst["w"]["a"]]["kind"] != "melee":
                     inst["ld"] = st_["mag"]
-                    n.inv.add(I.make(st_["ammo"], min(I.stack_size(st_["ammo"]), st_["mag"] * 3)))
+                    n.inv.add(I.make(st_["ammo"], min(I.stack_size(st_["ammo"]), max(6, WG.items_for(inst["w"], st_["mag"] * 3)))))
                 if n.inv.add(inst) is not None:
                     n.inv.slots[n.inv.size - 1] = inst
                 n.skills[st_.get("skill", "firearm")] = max(n.skills.get(st_.get("skill", "firearm"), 0.1), 0.6)

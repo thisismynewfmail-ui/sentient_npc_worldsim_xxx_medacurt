@@ -2,6 +2,7 @@
 import { rng, hexToRgb, shade, mix, clamp } from './util.js';
 import { textureCanvas } from './textures.js';
 import { weaponIcon, weaponIconCanvas } from './weapons/wicon.js';
+import { ammoSpec } from './weapons/ammo.js';
 
 const S = 16;
 let REG = null, TEX = null;
@@ -260,6 +261,8 @@ export function itemIcon(inst) {
   // the procedural arsenal: the weapon's own model, projected (weapons/wicon.js)
   if (inst.w && inst.w.st) { const u = weaponIcon(inst.w); if (u) return u; }
   if (k.startsWith('wpn_') && DEMO.has(k)) { const u = weaponIcon(DEMO.get(k)); if (u) return u; }
+  // ammunition and its makings: their own little models too (weapons/ammo.js)
+  if (ammoSpec(k)) { const u = weaponIcon(ammoSpec(k)); if (u) return u; }
   const d = REG && REG.items[k];
   const key = 'i:' + k + ':' + (inst.col || '') + ':' + (inst.hue ?? '');
   if (cache.has(key)) return cache.get(key);
@@ -437,6 +440,7 @@ export function itemCanvas(inst) {
   const k = inst.k;
   if (inst.w && inst.w.st) { try { return weaponIconCanvas(inst.w); } catch (e) { /* the sprite below */ } }
   if (k.startsWith('wpn_') && DEMO.has(k)) { try { return weaponIconCanvas(DEMO.get(k)); } catch (e) { /* the sprite below */ } }
+  if (ammoSpec(k)) { try { return weaponIconCanvas(ammoSpec(k)); } catch (e) { /* the sprite below */ } }
   const d = REG && REG.items[k];
   if (k.startsWith('cloth:')) { const img = new Image(); img.src = clothIcon(inst); return img; }
   if (d && d.sprite && d.sprite.t === 'block') return blockIcon(d.sprite.b);

@@ -424,6 +424,9 @@ BASE_KEYS = {a["key"]: k for k, a in ARCH.items()}
 
 AMMO = {"pistol": "ammo_pistol", "rifle": "ammo_rifle", "heavy": "ammo_heavy", "shell": "shell", "scrap": "ammo_scrap", "shot": "lead_shot",
         "cartridge": "cartridge", "cell": "cell_energy", "lumen": "lumen_cell", "rail": "rail_slug", "battery": "battery_pack"}
+# how many shots one item of ammunition is worth: a round, a shell, a slug is one; an energy cell is several (a beam only sips
+# at it: three times as many); a battery pack charges a prod to the full, whatever it holds (0)
+PER_ITEM = {"cell_energy": 10, "lumen_cell": 8, "battery_pack": 0}
 
 # --------------------------------------------------------------------------------------------- rarity, elements, traits
 RARITY = ["common", "uncommon", "rare", "epic", "legendary"]
@@ -637,6 +640,21 @@ def _roll(rng, lo_hi, q=0.5):
 # a maker's own way with one archetype (on top of FACTION_PART_BIAS): the Consortium's trench gun on its drum
 # (concept_tomygun_00, concept_steampunk_00)
 MAKER_ARCH_PART_BIAS = {("foundry", "smg"): {"mag": {"drum": 6.0, "pan": 0.5}}}
+# ... and what it does to that kind's numbers, beyond the parts: an Old World pistol is a flintlock - one heavy ball, loaded
+# down the muzzle; a cylinder holds what a cylinder holds, however old its maker (factors; "holds": exactly so many rounds)
+MAKER_ARCH_STAT = {
+    ("oldworld", "pistol"): {"holds": 1, "dmg": 2.4, "rl": 1.5, "rec": 1.6, "noise": 1.15, "smoke": True, "value": 0.6},
+    ("oldworld", "revolver"): {"mag": 1.7},
+}
+
+
+def breaks_open(w):
+    """A double gun, or one great barrel: no magazine - broken open at the breech, a shell for each barrel (the browser draws
+    and loads it so: web/js/weapons/wmodel.js shotgun, reload.js).  How many shells it holds, or 0."""
+    pt = w.get("pt") or {}
+    if w.get("a") != "shotgun" or pt.get("mag") not in ("tube", "none") or not (pt.get("bar") == "twin" or w.get("f") == "oldworld"):
+        return 0
+    return 1 if w.get("f") == "oldworld" and w.get("pk") == "old_black_brass" else 2
 
 
 def _part(rng, fk, ak, slot):
@@ -839,6 +857,19 @@ def generate(seed=None, faction=None, archetype=None, rarity=None, tech=None, cu
         pt["mz"] = "suppressor"
     if "twin" in traits and kind == "gun" and pt.get("bar") not in ("twin",) and ak in ("shotgun", "pistol", "revolver", "rifle", "smg"):
         pt["bar"] = "twin"
+    own = MAKER_ARCH_STAT.get((fk, ak)) or {}
+    for k, v in own.items():
+        if k in st and k not in ("holds", "smoke"):
+            st[k] *= v
+    if own.get("smoke"):
+        st["smoke"] = True
+    holds = own.get("holds") or breaks_open({"a": ak, "f": fk, "pk": pal_key, "pt": pt})
+    if holds:
+        st["mag"] = holds
+        if ak == "shotgun":
+            # broken open and shut again: quicker than a tube filled shell by shell - and full loads for the few it holds
+            st["rl"] *= 0.45 if holds == 1 else 0.62
+            st["dmg"] *= 1.7 if holds == 1 else 1.15
     if el:
         E = ELEMENTS[el]
         st["el"] = el
@@ -859,6 +890,8 @@ def generate(seed=None, faction=None, archetype=None, rarity=None, tech=None, cu
         st["spr"] = max(0.05, st["spr"])
         st["ads"] = max(0.03, min(st["spr"], st.get("ads", st["spr"] * 0.55)))
     st["dur"] = int(st["dur"])
+    if st.get("ammo") and st.get("mag"):
+        st["per"] = shots_per({"st": st})
     # ---- the finish
     pat = _wpick(R, F["pats"])
     if pal_key == "scrap_molten":
@@ -908,6 +941,7 @@ def generate(seed=None, faction=None, archetype=None, rarity=None, tech=None, cu
     value = A["val"] * F["stat"].get("val", 1.0) * RARITY_VAL[r] * (0.85 + 0.3 * q)
     if A["kind"] != "melee":
         value *= (st["dmg"] * max(1, st["pel"]) / (sum(A["dmg"]) / 2.0 * (sum(A.get("pel", (1, 1))) / 2.0))) ** 0.6
+    value *= own.get("value", 1.0)
     inst = {"k": A["key"], "n": 1, "d": st["dur"], "w": w, "name": nm, "value": round(max(2.0, value), 2)}
     if st.get("mag") and st.get("ammo"):
         inst["ld"] = st["mag"] if ak == "shockstick" else 0
@@ -986,6 +1020,7 @@ def make_shock_stick(seed=None, rng=None):
     st = w["st"]
     st.update({"dmg": 2.0, "dt": "shock", "shk": 0.58, "spd": 1.35, "reach": 2.55, "mag": 24, "rl": 2.0, "ammo": AMMO["battery"],
                "wt": 1.05, "noise": 0.45, "el": "shock", "stun": 0.0, "dur": 2400, "cpr": 0.12, "skill": "melee", "hand": "prod"})
+    st["per"] = shots_per(w)                                    # (one pack fills it)
     w["mf"] = FACTIONS["foundry"]["name"]
     w["fl"] = "A Consortium livestock prod: two steel prongs, a trigger, a battery that bites. Built for cattle."
     w["nm"] = "Shock Stick"
@@ -1044,6 +1079,39 @@ def stats(inst):
 
 def is_weapon(inst):
     return spec(inst) is not None
+
+
+def shots_per(w):
+    """How many shots one item of its ammunition gives this weapon (its spec)."""
+    st = w["st"]
+    per = PER_ITEM.get(st.get("ammo"), 1)
+    if per <= 0:
+        return max(1, int(st.get("mag") or 1))
+    return per * 3 if per > 1 and st.get("beam") else per
+
+
+def items_for(w, shots):
+    """How many items of its ammunition that many shots take."""
+    return int(math.ceil(max(0, shots) / float(shots_per(w))))
+
+
+def fill(inst, have):
+    """Load a weapon as far as `have` items of its ammunition go.  Returns (items used, shots put in)."""
+    w = spec(inst)
+    st = w["st"] if w else {}
+    if not st.get("mag") or not st.get("ammo") or have <= 0:
+        return 0, 0
+    try:
+        ld = max(0, int(inst.get("ld", 0) or 0))
+    except (TypeError, ValueError):
+        ld = 0
+    need = int(st["mag"]) - ld
+    if need <= 0:
+        return 0, 0
+    used = min(int(have), items_for(w, need))
+    put = min(need, used * shots_per(w))
+    inst["ld"] = ld + put
+    return used, put
 
 
 def kind_of(inst):

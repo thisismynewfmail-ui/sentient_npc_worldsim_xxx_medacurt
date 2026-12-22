@@ -37,7 +37,7 @@ export function weaponIconCanvas(spec, size = SIZE) {
   if (!vis.length) return c;
   // the long guns on the diagonal (muzzle to the top right), the short ones level
   const w = maxX - minX, h = maxY - minY;
-  const ang = w > h * 2.2 ? -0.62 : w > h * 1.4 ? -0.32 : 0;
+  const ang = spec.lvl ? 0 : w > h * 2.2 ? -0.62 : w > h * 1.4 ? -0.32 : 0;         // (lvl: always level - ammo.js)
   const ca = Math.cos(ang), sa = Math.sin(ang);
   const rot = (s) => [s[0] * ca - s[1] * sa, s[0] * sa + s[1] * ca];
   let a0 = 1e9, b0 = 1e9, a1 = -1e9, b1 = -1e9;
@@ -47,6 +47,20 @@ export function weaponIconCanvas(spec, size = SIZE) {
   const ox = (size - (a1 - a0) * k) / 2 - a0 * k, oy = (size - (b1 - b0) * k) / 2 - b0 * k;
   const scr = (s) => { const r = rot(s); return [r[0] * k + ox, r[1] * k + oy]; };
   vis.sort((p, q) => p.depth - q.depth);
+  // (faces that look the same way are told apart by how far out they lie, not by where their middles are: a band or a
+  // plate a hair proud of the side it sits on is painted over that side, wherever on it it sits)
+  for (const v of vis) {
+    v.out = v.f.P[0][0] * v.f.N[0] + v.f.P[0][1] * v.f.N[1] + v.f.P[0][2] * v.f.N[2];
+    v.x0 = Math.min(...v.S.map((s) => s[0])); v.x1 = Math.max(...v.S.map((s) => s[0]));
+    v.y0 = Math.min(...v.S.map((s) => s[1])); v.y1 = Math.max(...v.S.map((s) => s[1]));
+  }
+  const under = (a, b) => a.out < b.out - 1e-3 && a.f.N[0] * b.f.N[0] + a.f.N[1] * b.f.N[1] + a.f.N[2] * b.f.N[2] > 0.999
+    && a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+  for (let i = vis.length - 1; i >= 0; i--) {
+    let to = -1;
+    for (let j = vis.length - 1; j > i; j--) if (under(vis[j], vis[i])) { to = j; break; }
+    if (to > i) { const [v] = vis.splice(i, 1); vis.splice(to, 0, v); }
+  }
   for (const v of vis) {
     const f = v.f;
     const P0 = scr(v.S[0]), P1 = scr(v.S[1]), P3 = scr(v.S[3]);

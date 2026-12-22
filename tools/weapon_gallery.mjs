@@ -2,7 +2,7 @@
 // server's generated specs (sentient/items/weapongen.py -> web/js/weapons/wmodel.js), side by side with their
 // inventory icons (wicon.js) - for comparing with weapon_concept_images/.
 //
-//   node tools/weapon_gallery.mjs [--port 8797] [--out <dir>] [--set makers|random|shock] [--seed N]
+//   node tools/weapon_gallery.mjs [--port 8797] [--out <dir>] [--set makers|random|shock|concept|fittings] [--seed N]
 //
 // Starts the server (menu only), opens the client in headless Chromium, draws the weapons three-quarter from the side
 // (the concept art's view) on the concept art's backdrop, and saves gallery_*.png; reports browser errors.
@@ -72,6 +72,21 @@ elif set_ == 'concept':
         w = best[1]
         w['_img'] = img
         out.append(w)
+elif set_ == 'fittings':
+    # one weapon for every part and every extra there is, on as many different archetypes as come up: how each is fitted
+    want, guns = {}, [a for a, d in WG.ARCH.items() if d['kind'] != 'melee']
+    for slot, vals in WG.PARTS.items():
+        for v in vals:
+            if v != 'none':
+                want[(slot, v)] = None
+    for i in range(6000):
+        w = WG.generate(seed=rng.getrandbits(32), faction=rng.choice(list(WG.FACTIONS)), archetype=rng.choice(guns), tech=0.95)['w']
+        pt = w.get('pt') or {}
+        for key in [(k, v) for k, v in pt.items() if k != 'x' and k != 'bdy'] + [('x', e) for e in pt.get('x') or []]:
+            if want.get(key, 0) is None or (key[0] == 'x' and key not in want):
+                want[key] = 1
+                out.append(dict(w, _lab='%s: %s' % key))
+                break
 elif set_ == 'shock':
     out.append(WG.make_shock_stick()['w'])
     for fk in ('foundry', 'meridian', 'neon', 'scrap', 'proto', 'hollow'):
@@ -215,7 +230,7 @@ async function main() {
         w.dispose();
         const lab = document.createElement('div');
         lab.style.cssText = `position:absolute;left:${cx + 6}px;top:${cy + 4}px;font:11px monospace;color:${['#ddd', '#7f7', '#8af', '#c9f', '#fb5'][spec.r]};text-shadow:0 1px 0 #000`;
-        lab.textContent = `${spec.f}/${spec.a} ${spec.pk} ${spec.pat}  ${spec.nm}`;
+        lab.textContent = `${spec._lab ? '[' + spec._lab + ']  ' : ''}${spec.f}/${spec.a} ${spec.pk} ${spec.pat}  ${spec.nm}`;
         document.body.appendChild(lab);
         const img = document.createElement('img');
         img.src = I.weaponIcon(spec);

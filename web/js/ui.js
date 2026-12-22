@@ -957,7 +957,12 @@ function weaponCard(game, it, box) {
     box.appendChild(row('Magazine', `${it.ld ?? 0}/${st.mag}`, 'reload ' + Math.round(st.rl * 10) / 10 + ' s'));
     box.appendChild(row('Accuracy', String(Math.round(100 * Math.exp(-(st.spr || 1) / 6))), 'range ' + Math.round(st.rng) + ' m'));
   }
-  if (st.ammo) box.appendChild(row('Ammo', AMMO_NAME[st.ammo] || st.ammo, `(${game.inv && game.inv.slots ? game.inv.slots.reduce((n, s) => n + (s && s.k === st.ammo ? s.n : 0), 0) : 0} carried)`));
+  if (st.ammo) {
+    const n = game.inv && game.inv.slots ? game.inv.slots.reduce((c, s) => c + (s && s.k === st.ammo ? s.n : 0), 0) : 0;
+    // (an energy cell is several shots, a battery pack a prod's whole charge)
+    const each = w.a === 'shockstick' ? ', each a full charge' : st.per > 1 ? `, ${st.per} shots each` : '';
+    box.appendChild(row('Ammo', AMMO_NAME[st.ammo] || st.ammo, `(${n} carried${each})`));
+  }
   if (w.el) box.appendChild(h('div', { class: 'tt-line', style: { color: w.pc || '#9df' } }, titleCase(w.el) + ' element'));
   for (const t of (w.tr || [])) box.appendChild(h('div', { class: 'tt-line', style: { color: '#9fd99a' } }, '+ ' + titleCase(t)));
   if (w.fl) box.appendChild(h('div', { class: 'tt-line', style: { fontStyle: 'italic', color: '#e0b070' } }, '"' + w.fl + '"'));

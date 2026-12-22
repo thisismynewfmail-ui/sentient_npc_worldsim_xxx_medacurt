@@ -13,8 +13,10 @@
 //   * someone who can't work the gun they hold (wst 'awk') holds it at the hip, wrong, the muzzle wandering;
 //   * a blade, a club, a prod or a whip sits in the right fist and moves with the arm; a swing (fx 'melee') plays a
 //     slash, a chop, a thrust, a prod's jab or a whip's crack (its thong following through);
-//   * a shot kicks the weapon back and up; a reload (wst 'rl') tips the weapon and takes the support hand to the
-//     magazine well, away and back, the magazine dropping out and going in.
+//   * a shot kicks the weapon back and up; a reload (wst 'rl') goes as the weapon feeds (reload.js, the same account of it
+//     your own hands follow): the magazine out and a fresh one in, a revolver filled round by round, a double gun broken
+//     open, a blunderbuss stood on its butt and loaded down the muzzle, a prod's battery changed - the round, the horn, the
+//     ramrod in the other hand (ammo.js).
 // Carrying: weapons not in hand are holstered - a pistol on the right hip, a blade on the left, a long gun slung across
 // the back, a spear upright on the back, a prod at the hip.
 // A blow (arsenal onHit -> react): what the body does depends on where it landed and what did it - the head snaps
@@ -23,6 +25,8 @@
 // everything rigid and trembling) and leaves a tremor; a lash or a burn makes them jerk away and clutch at it.
 import * as THREE from 'three';
 import { buildWeapon, poseLash, WEAPON_TEXELS_PER_SKIN_PX } from './wmodel.js';
+import { feedOf, reloadAt, reloadSounds, trips } from './reload.js';
+import { ammoSpec, ammoMesh } from './ammo.js';
 
 let ARS = null;
 export function setArsenal(a) { ARS = a; }
@@ -31,6 +35,8 @@ const K = 1 / WEAPON_TEXELS_PER_SKIN_PX;       // weapon texels -> skin pixels
 const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _v3 = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4();
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const _m2 = new THREE.Matrix4();
+const Q_NOSE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2);     // a round's nose along the barrel
 const LONG = new Set(['rifle', 'sniper', 'shotgun', 'blunderbuss', 'railgun', 'plasma']);
 // a weapon in the fist: across it (+X out of the front of the fist: a blade up when the forearm is raised) or along the
 // forearm (+X on out past the knuckles: a prod or a spear levelled, a blade in the line of a swing or a thrust)
@@ -102,7 +108,9 @@ export class NpcArms {
     this.hol = new Map();                   // wid -> {w, slot}
     this.kick = 0; this.kickV = 0;
     this.swing = null;                      // {style, t, dur}
-    this.reload = null;                     // {t, dur}
+    this.reload = null;                     // {t, dur, n (rounds that go in), sound(name, where, how many)}
+    this.R = {};                            // ... and where in it they are (reload.js)
+    this.prop = null; this.propKey = null;  // what the other hand is bringing to the gun
     this.reacts = [];                       // [{r, part, dir, sev, dt, t, dur}]
     this.tremor = 0;
     this.t = 0;
@@ -110,6 +118,7 @@ export class NpcArms {
   }
 
   dispose() {
+    this._prop(null);
     if (this.w) { this.w.dispose(); this.w = null; }
     for (const h of this.hol.values()) h.w.dispose();
     this.hol.clear();
@@ -120,6 +129,7 @@ export class NpcArms {
   _setWeapon(wid) {
     if (wid === this.wid && (this.w || !wid)) return;
     if (this.w) { this.w.dispose(); this.w = null; }
+    this._prop(null);
     this.wid = wid;
     if (!wid) return;
     const spec = this._spec(wid);
@@ -137,6 +147,8 @@ export class NpcArms {
       this.w.group.quaternion.copy(this.along ? Q_ALONG : Q_ACROSS);
     } else j.chest.add(this.w.group);
     this.lash = this.w.lash || null;
+    this.feed = spec.st.ammo ? feedOf(spec, this.w.parts) : null;
+    this.magWay = this.w.anchors.pan ? 1 : -1;                    // (a pan lifts off the top; the rest drop out below)
   }
 
   _setHolsters(list) {
@@ -201,7 +213,7 @@ export class NpcArms {
     const style = a === 'knife' || a === 'spear' || a === 'shockstick' ? 'thrust' : a === 'whip' ? 'whip' : a === 'axe' || a === 'mace' || a === 'club' ? 'chop' : 'slash';
     this.swing = { style, t: 0, dur: style === 'thrust' ? 0.32 : style === 'whip' ? 0.55 : 0.42 };
   }
-  startReload(time) { this.reload = { t: 0, dur: Math.max(0.5, time) }; }
+  startReload(time, n, sound) { this.reload = { t: 0, dur: Math.max(0.5, time), n, sound }; }
   dropped() { this.dropT = 0; }
   react(r, part, dir, sev, dt, ev) {
     const dur = r === 'convulse' ? 0.9 + sev * 0.8 : r === 'spasm_arm' ? 1.1 : r === 'double' ? 1.2 : r === 'arm_hit' ? 1.4 : r === 'leg_hit' || r === 'buckle' ? 1.0 : 0.55;
@@ -230,8 +242,18 @@ export class NpcArms {
     // springs
     this.kickV -= this.kick * 150 * dt; this.kickV *= Math.exp(-dt * 14); this.kick += this.kickV * dt;
     if (this.swing) { this.swing.t += dt; if (this.swing.t >= this.swing.dur) this.swing = null; }
-    if (this.reload) { this.reload.t += dt; if (this.reload.t >= this.reload.dur) this.reload = null; }
-    if (s.wst && s.wst[0] === 'rl' && !this.reload) this.reload = { t: Math.max(0, s.wst[1] - s.wst[2]), dur: s.wst[1] };
+    if (s.wst && s.wst[0] === 'rl' && !this.reload && s.wst[2] > 0.25) this.reload = { t: Math.max(0, s.wst[1] - s.wst[2]), dur: s.wst[1] };
+    const rl = this.reload;
+    if (rl) {
+      const f0 = rl.t / rl.dur;
+      rl.t += dt;
+      const f = clamp(rl.t / rl.dur), n = rl.n || (this.spec && this.spec.st.mag) || 5;
+      if (this.w && this.feed) {
+        reloadAt(this.feed, f, n, !!this.w.parts.mag, this.R);
+        if (rl.sound) for (const k of reloadSounds(this.feed, f0, f, n)) rl.sound(k === 'test' ? 'shock' : k, k === 'empties' ? this.anchor(this.feed === 'break' ? 'magwell' : 'cylAxis') : null, trips(this.feed, n));
+      }
+      if (rl.t >= rl.dur || out || !this.w || !this.feed) { this.reload = null; this._prop(null); this._settle(); }
+    }
     this.tremor = Math.max(0, this.tremor - dt);
     if (this.w) {
       this.w.material.color.setScalar(clamp(m.lightF, 0.08, 1.15));
@@ -262,7 +284,7 @@ export class NpcArms {
     const awk = s.wst && s.wst[0] === 'awk';
     const aimT = this._aimLocal(s);
     const aiming = !!aimT && !this.reload && !awk;
-    const rl = this.reload ? clamp(this.reload.t / this.reload.dur) : -1;
+    const R = this.reload ? this.R : null, rl = R ? R.tip : -1;
     // the stance: a long gun aimed turns the shoulders (the support side forward)
     const blade = (this.hold === 'long' && (aiming || rl >= 0)) ? -0.55 : this.hold === 'pistol2' && aiming ? -0.2 : 0;
     this.blade = (this.blade ?? 0) + (blade - (this.blade ?? 0)) * (1 - Math.exp(-dt * 10));
@@ -278,7 +300,7 @@ export class NpcArms {
       else if (awk) dir = new THREE.Vector3(Math.sin(this.t * 1.3) * 0.25, -0.05 + Math.sin(this.t * 0.9) * 0.1, -1).normalize();
       else dir = new THREE.Vector3(-0.35, -0.55, -0.75).normalize();
       if (awk) stockAt.set(cW / 2 - 0.5, -1.5, -cD / 2 - 1.5);             // at the hip, wrong
-      if (rl >= 0) dir = new THREE.Vector3(-0.15, 0.25, -1).normalize();
+      if (R) { dir = new THREE.Vector3(-0.35, -0.55, -0.75).normalize().lerp(new THREE.Vector3(-0.15, this.feed === 'break' ? 0.05 : 0.25, -1).normalize(), Math.max(rl, R.up)).normalize(); }
       // the stock at the shoulder: the grip is the stock's distance along the weapon from it
       const st = w.anchors.stock ? w.anchors.stock.position : new THREE.Vector3(-20, 0, 0);
       grip = stockAt.clone().addScaledVector(dir, -st.x * K).add(new THREE.Vector3(0, -st.y * K * 0.6, 0));
@@ -294,7 +316,14 @@ export class NpcArms {
         grip = new THREE.Vector3(cW / 2 - 0.5, cH - 6.5, -cD / 2 - 2.8);
         dir = new THREE.Vector3(0.05, -0.75, -0.65).normalize();
       }
-      if (rl >= 0) { grip = new THREE.Vector3(1.5, cH - 3.5, -cD / 2 - 3.5); dir = new THREE.Vector3(-0.3, 0.45, -1).normalize(); }
+      if (R) { grip.lerp(new THREE.Vector3(1.5, cH - 3.5, -cD / 2 - 3.5), Math.max(rl, R.up)); dir.lerp(new THREE.Vector3(-0.3, 0.45, -1).normalize(), Math.max(rl, R.up)).normalize(); }
+    }
+    // loaded at the muzzle: stood on its butt before them, the mouth of it at the breast
+    const mz = w.anchors.muzzle ? w.anchors.muzzle.position : null;
+    if (R && R.up > 0 && mz) {
+      const up = new THREE.Vector3(-0.1, 1, -0.16).normalize();
+      const at = new THREE.Vector3(0.6, this.hold === 'long' ? cH - 3.2 : cH - 0.6, -cD / 2 - 4).addScaledVector(up, -mz.x * K);
+      grip.lerp(at, R.up); dir.lerp(up, R.up).normalize();
     }
     // the kick: back along the weapon, the muzzle up
     const kick = this.kick;
@@ -305,37 +334,30 @@ export class NpcArms {
     const zb = new THREE.Vector3().crossVectors(dir, yb).normalize();
     _m.makeBasis(dir, yb, zb);
     w.group.quaternion.setFromRotationMatrix(_m);
-    if (rl >= 0) w.group.rotateX(Math.sin(rl * Math.PI) * 0.7);
+    if (R) w.group.rotateX(rl * (this.feed === 'break' ? 0.15 : 0.6));
     if (awk) w.group.rotateX(Math.sin(this.t * 2.1) * 0.12);
     // the right fist must reach the grip: if it can't, the weapon comes back toward them until it can
     const SR = j.shoulderR.position;
     const reach = (B.upperArm - 1.5) + Math.hypot(B.lowerArm - 1.3, 0.3) - 0.1;
     const dg = grip.distanceTo(SR);
-    if (dg > reach) grip.addScaledVector(dir, -(dg - reach) * 1.05);
+    if (dg > reach && !(R && R.up > 0)) grip.addScaledVector(dir, -(dg - reach) * 1.05);
     w.group.position.copy(grip);
     w.group.updateMatrix();
-    // the magazine out and in, during a reload
-    if (w.parts.mag) {
-      const home = w.parts.mag.userData.home;
-      if (rl >= 0) {
-        const f = rl;
-        const drop = f < 0.25 ? ease(f / 0.25) * 12 : f < 0.55 ? 40 : f < 0.8 ? (1 - ease((f - 0.55) / 0.25)) * 14 : 0;
-        w.parts.mag.position.set(home.x, home.y - drop, home.z);
-      } else w.parts.mag.position.copy(home);
+    // (stood on its butt: that hand steadies the barrel, as far down it as it can reach)
+    const gripAt = w.anchors.grip.position.clone();
+    if (R && R.up > 0 && mz && dg > reach) {
+      for (let t = 0; t <= 0.9; t += 0.05) { gripAt.copy(w.anchors.grip.position).lerp(mz, t); if (gripAt.clone().applyMatrix4(w.group.matrix).distanceTo(SR) <= reach) break; }
     }
+    if (R) this._feedParts(R);
     // the right arm onto the grip
-    const gripLocal = w.anchors.grip.position.clone().applyMatrix4(w.group.matrix);
+    const gripLocal = gripAt.applyMatrix4(w.group.matrix);
     solveArm(j.shoulderR, j.elbowR, B, gripLocal, this.hold === 'long' ? new THREE.Vector3(1, -0.45, 0.55) : new THREE.Vector3(1, -1, 0.3));
     // the left hand: the foregrip (slid back along the weapon to where the arm can reach), the magazine while reloading,
     // or (a pistol at the ready) hanging free
     const SL = j.shoulderL.position;
     let foreLocal = null;
-    if (rl >= 0) {
-      const well = (w.anchors.magwell || w.anchors.grip).position.clone().applyMatrix4(w.group.matrix);
-      const away = new THREE.Vector3(-1.5, -2.5, -cD / 2 - 1);
-      const f = rl;
-      foreLocal = f < 0.2 ? well : f < 0.45 ? well.clone().lerp(away, ease((f - 0.2) / 0.25)) : f < 0.75 ? away.clone().lerp(well, ease((f - 0.45) / 0.3)) : well;
-    } else if (this.hold !== 'pistol' || aiming) {
+    if (R) foreLocal = this._feedHand(R, w.group.matrix, reach);
+    else if (this.hold !== 'pistol' || aiming) {
       const fore = w.anchors.fore ? w.anchors.fore.position : new THREE.Vector3(-1.5, -4, -3.4);
       const gripP = w.anchors.grip.position;
       for (let t = 1; t >= 0.15; t -= 0.05) {
@@ -345,8 +367,98 @@ export class NpcArms {
       }
     }
     if (foreLocal) solveArm(j.shoulderL, j.elbowL, B, foreLocal, new THREE.Vector3(-0.8, -1, 0.2));
+    if (R) this._feedProp(R, w.group);
     // a minigun's barrels spin while it fires
     if (w.parts.drum) { this.spin = (this.spin || 0) + (this.kick > 0.02 ? 30 : 0) * dt; w.parts.drum.rotation.x = this.spin; }
+  }
+
+  // ---- a reload's moving parts, the other hand and what it brings, from where they are in it (reload.js)
+  _feedParts(R) {
+    const P = this.w.parts;
+    if (P.mag) {
+      const home = P.mag.userData.home;
+      P.mag.visible = !R.gone;
+      if (R.has !== 'mag') P.mag.position.set(home.x, home.y + this.magWay * R.drop, home.z);
+    }
+    if (P.cyl) { P.cyl.position.z = P.cyl.userData.home.z - R.out * 6.5; P.cyl.rotation.x = R.turn; }
+    if (P.brk) P.brk.rotation.z = -0.62 * R.open;
+    if (P.rod) P.rod.visible = R.has !== 'rod';
+    const act = this.feed === 'tube' ? P.pump : P.bolt || P.slide;
+    if (act) act.position.x = act.userData.home.x - R.rack * 6;
+  }
+
+  // every moving part back where it belongs
+  _settle() {
+    if (!this.w) return;
+    for (const p of Object.values(this.w.parts)) {
+      if (!p.userData.home || (this.lash && this.lash.includes(p))) continue;
+      p.position.copy(p.userData.home); p.visible = true;
+      if (p !== this.w.parts.drum) p.rotation.set(0, 0, 0);
+    }
+  }
+
+  // where the left hand is (the chest's frame), M the weapon's matrix in it
+  _feedHand(R, M, reach) {
+    const w = this.w, A = w.anchors, B = this.m.B, SL = this.m.j.shoulderL.position;
+    const on = (x, y, z) => new THREE.Vector3(x, y, z).applyMatrix4(M);
+    const well = () => { const p = (A.magwell || A.fore || A.grip).position; return on(p.x, p.y, p.z); };
+    const belt = () => new THREE.Vector3(-(B.chestW / 2) + 0.4, -1.4, -B.chestD / 2 - 1.5);
+    const grab = this.feed === 'battery' ? 0 : this.magWay * 3;
+    const place = (name) => {
+      if (name === 'belt') return belt();
+      if (name === 'well') return well();
+      if (name === 'mouth') { const m = (A.muzzle || A.tip || A.grip).position; return on(m.x + R.lift, m.y, m.z); }
+      if (name === 'mag') {
+        const mag = w.parts.mag;
+        if (!mag) return well();
+        const h = mag.userData.home;
+        return on(h.x, h.y + this.magWay * (Math.min(14, R.drop) - Math.min(0, R.lift)) + grab, h.z);
+      }
+      // where that hand was: on the foregrip, as far along it as it can reach (a pistol, a prod: down at their side)
+      const fore = A.fore && this.hold !== 'pistol' && this.hold !== 'hand' ? A.fore.position : null;
+      if (!fore) return belt();
+      let p = null;
+      for (let t = 1; t >= 0.15; t -= 0.05) { const q = A.grip.position.clone().lerp(fore, t); p = on(q.x, q.y, q.z); if (p.distanceTo(SL) <= reach) break; }
+      return p;
+    };
+    const a = place(R.a);
+    const at = R.b === R.a ? a : a.lerp(place(R.b), R.u);
+    // (no further than the arm goes)
+    const d = at.distanceTo(SL);
+    if (d > reach) at.sub(SL).multiplyScalar(reach / d).add(SL);
+    if (R.has === 'mag' && w.parts.mag) {
+      const q = at.clone().applyMatrix4(M.clone().invert());
+      w.parts.mag.position.set(q.x, q.y - grab, q.z);
+    }
+    return at;
+  }
+
+  // what that hand is bringing, in the fist
+  _feedProp(R, gun) {
+    const has = R.has;
+    this._prop(has === 'round' ? (this.feed === 'cylinder' ? 'one:round' : 'one:shell') : has === 'powder' || has === 'rod' ? 'one:' + has
+      : has === 'load' ? this.spec.st.ammo : null);
+    const o = this.prop;
+    if (!o) return;
+    if (has === 'round' || has === 'rod') {
+      // its nose the way the barrel points, whatever the forearm is doing
+      this.m.group.updateMatrixWorld(true);
+      gun.getWorldQuaternion(o.quaternion).multiply(Q_NOSE);
+      o.quaternion.premultiply(o.parent.getWorldQuaternion(_q).invert());
+    } else if (has === 'powder') o.rotation.set(-1.2 * R.pour, 0, Math.PI);
+    else o.rotation.set(0, 0, 0);
+  }
+
+  _prop(k) {
+    if (k && !ammoSpec(k)) k = null;
+    if (k === this.propKey) return;
+    if (this.prop) { if (this.prop.parent) this.prop.parent.remove(this.prop); this.prop.userData.free(); this.prop = null; }
+    this.propKey = k;
+    const fist = this.m.j && this.m.j.gripL;
+    if (!k || !fist) return;
+    const o = this.prop = ammoMesh(k, { 'one:shell': 1.7, 'one:round': 1.4, 'one:rod': 47 * K, 'one:powder': 3 }[k] || 2.6);
+    o.position.set(0, -0.9, -0.5);
+    fist.add(o);
   }
 
   _inHand(dt, s) {
@@ -375,6 +487,22 @@ export class NpcArms {
       const f = sw ? clamp(sw.t / sw.dur) : 0;
       const tilt = sw ? (f < 0.25 ? ease(f / 0.25) : f < 0.75 ? 1 : 1 - ease((f - 0.75) / 0.25)) : 0;
       w.group.quaternion.slerpQuaternions(this.along ? Q_ALONG : Q_ACROSS, Q_ALONG, this.along ? 0 : tilt * 0.9);
+    }
+    // a prod's battery changed: the prod brought up across the breast, its butt to the other hand
+    if (this.reload && this.feed && !sw) {
+      const R = this.R, k = R.tip;
+      const mix = (a, b) => a + (b - a) * k;
+      const sh = j.shoulderR, el = j.elbowR, B = this.m.B;
+      const from = guard ? G : [sh.rotation.x, sh.rotation.y, sh.rotation.z, el.rotation.x];
+      sh.rotation.set(mix(from[0], 0.55), mix(from[1], 0.55), mix(from[2], 0.05), 'ZXY');
+      el.rotation.x = mix(from[3], 1.75);
+      this._feedParts(R);
+      this.m.group.updateMatrixWorld(true);
+      const M = _m2.copy(j.chest.matrixWorld).invert().multiply(w.group.matrixWorld);
+      const at = this._feedHand(R, M, (B.upperArm - 1.5) + Math.hypot(B.lowerArm - 1.3, 0.3) - 0.1);
+      solveArm(j.shoulderL, j.elbowL, B, at, new THREE.Vector3(-0.8, -1, 0.2));
+      this._feedProp(R, w.group);
+      return;
     }
     // on guard: the forearm forward - a prod or a spear levelled at them, a blade or a club up before them; at rest the
     // arm hangs and the weapon with it

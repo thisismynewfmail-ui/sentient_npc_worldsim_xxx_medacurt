@@ -98,7 +98,12 @@ exotic, a person's tags - flashy, gothic, punk...), how it goes with their outfi
 palette against their clothes), value to the greedy, and their people's taste for its maker (`CULTURE_TASTE`), against
 aversion (the gentle, the pious, a phobia of the very thing that hurt them). Children under 16 never want a gun; under 12
 nothing but a stick. The brain turns appeal into `PickUp` (a weapon lying in view, a body's - `loot_target`) and `BuyAt`
-(a gunsmith, an armoury, a pawnshop); the reasons are spoken (`want_line`).
+(a gunsmith, an armoury, a pawnshop); the reasons are spoken (`want_line`). Nobody loots in the thick of danger: a death
+before their eyes sends people running (and someone who was just hurt by a kind of weapon may now want none at all), so
+it is later, the panic past, that the greedy, the desperate and the hard come back for what lies by a body - everything
+the dead carried falls scattered round them (`_death`). A full pack is no bar: the least of what they carry (nothing they
+treasure, wear or fight with) is set down to make room (`npc_pickup`). A gun they can't work and don't need is little
+use to anyone but the greedy (who see its price).
 
 ### Damage types and wounds
 
@@ -151,7 +156,9 @@ with the attack; the server checks them (range, line of sight) and resolves them
 The spec cache asks for unknown ids (`wspec`); snapshots carry `hw` (the weapon in hand), `hol` (up to two holstered),
 `wst`, `ko` (knocked down), `fl` (a flinch), `mk`/`mkv` (marks, sent when they change). Effects arrive as `fx` messages
 (`shot`, `melee`, `arc`, `reload`, `jam`, `drop_held`) and blows as `hit` (`{id, by, part, r, sev, dt, dir, ev}`); the
-player's own weapon state as `reload`, `ammo`, `jam`, `dry`.
+player's own weapon state as `reload`, `ammo`, `jam`, `dry`. Whatever glows is drawn twice (`deepOf`): its hue, deep and
+saturated, painted over the scene, and the light added on top - light alone is white against a bright wall, and a
+weapon's projectile colour would be lost by day.
 
 Models are boxes on a grid of units (`WEAPON_TEXELS_PER_SKIN_PX` = 5 to a skin pixel), each face painted in the style of
 the concept images (`weapon_concept_images/`) at `TEXEL_DENSITY` texels a unit (0.62: the art's chunky pixels, measured

@@ -364,7 +364,7 @@ class Economy:
         out = [inst]
         st_ = inst["w"]["st"]
         if st_.get("ammo") and WG.ARCH.get(arch, {}).get("kind") != "melee" and rng.random() < 0.6:
-            out.append(I.make(st_["ammo"], max(2, min(I.stack_size(st_["ammo"]), int(st_.get("mag", 6)) * 2))))
+            out.append(I.make(st_["ammo"], max(2, min(I.stack_size(st_["ammo"]), WG.items_for(inst["w"], max(8, int(st_.get("mag", 6)) * 2))))))
         return out
 
     def _station_tier(self, st):
@@ -621,7 +621,7 @@ class Economy:
         if ammo:
             for j, a2 in enumerate(st["inv"]):
                 if a2.get("k") == ammo:
-                    n = min(a2["n"], max(4, int(inst["w"]["st"].get("mag", 6)) * 2))
+                    n = min(a2["n"], max(1, WG.items_for(inst["w"], max(8, int(inst["w"]["st"].get("mag", 6)) * 2))))
                     cost = self.price(tid, a2) * markup * n
                     if cost <= npc.wallet:
                         part = dict(a2)

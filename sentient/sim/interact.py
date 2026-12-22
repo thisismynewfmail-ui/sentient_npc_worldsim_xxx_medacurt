@@ -1630,9 +1630,9 @@ class Interact:
             p.next_attack = now + 0.4
             self._send(conn, {"t": "dry", "w": w["id"]})
             return
-        take = min(need, have)
-        p.inv.remove(ammo, take)
-        held["ld"] = int(held.get("ld", 0) or 0) + take
+        # (a cartridge is a shot; an energy cell is several; a battery pack charges a prod to the full: weapongen.fill)
+        used, take = WG.fill(held, have)
+        p.inv.remove(ammo, used)
         comp = self.s.npcs.player_comp(held)
         rl = float(st.get("rl", 2.0)) * (1.25 - comp * 0.4)
         p.reload_until = now + rl

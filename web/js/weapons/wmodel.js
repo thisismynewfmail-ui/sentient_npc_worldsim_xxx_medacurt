@@ -19,6 +19,9 @@ function rng(seed) {
 }
 
 // ------------------------------------------------------------------------------------------------- the kit of boxes
+// parts that come away or move about: nothing is fixed to them
+const LOOSE = new Set(['mag', 'trigger', 'hammer', 'optic', 'bolt', 'blade', 'rod', 'prongs']);
+
 class Kit {
   constructor(spec) {
     this.spec = spec;
@@ -45,6 +48,16 @@ class Kit {
   // a box centred on the z axis (the weapon's mid-plane), from x0..x1, y0..y1, half-depth hz
   c(x0, x1, y0, y1, hz, mat = 'p', o = {}) { return this.box(x0, y0, -hz, x1, y1, hz, mat, o); }
   at(name, x, y, z = 0) { this.anchors[name] = [x, y, z]; }
+  // the surface of what is built so far at x along the mid-plane - its top, its underside, its side at height y - so that what
+  // is fitted to a weapon sits on it, whatever barrel, receiver or stock it was given (or: where nothing is there)
+  *_solid(x) { for (const b of this.boxes) if (!b.rot && b.a[0] <= x && b.b[0] >= x && !LOOSE.has(b.name)) yield b; }
+  // (a hair either side of the mid-plane: two barrels lie either side of it)
+  top(x, or = 0) { let v = -Infinity; for (const b of this._solid(x)) if (b.a[2] <= 0.5 && b.b[2] >= -0.5) v = Math.max(v, b.b[1]); return v > -Infinity ? v : or; }
+  bottom(x, or = 0) { let v = Infinity; for (const b of this._solid(x)) if (b.a[2] <= 0.5 && b.b[2] >= -0.5) v = Math.min(v, b.a[1]); return v < Infinity ? v : or; }
+  // (its near side; its far side's the same, but for what hangs on one of them)
+  side(x, y, or = 0) { let v = -Infinity; for (const b of this._solid(x)) if (b.a[1] <= y && b.b[1] >= y && b.a[2] < 0 && b.b[2] > 0) v = Math.max(v, b.b[2]); return v > -Infinity ? v : or; }
+  // the lowest underside anywhere between two places
+  lowest(x0, x1, or = 0) { let v = Infinity; for (const b of this.boxes) if (!b.rot && b.a[0] < x1 && b.b[0] > x0 && !LOOSE.has(b.name)) v = Math.min(v, b.a[1]); return v < Infinity ? v : or; }
   pick(...a) { return a[Math.floor(this.r() * a.length) % a.length]; }
   get primaryStyle() {
     // the receiver's look: a scrapper's copper frame round a plum panel, a relic's gold over steel, a plain service finish
@@ -103,6 +116,7 @@ function muzzle(K, x, y, r) {
     case 'comp': {
       // the open box of a trench gun's compensator (concept_tomygun_00): four walls round the barrel's end
       const R2 = r + 2, L = 6;
+      K.c(x - 1.5, x, y - R2, y + R2, R2, 'd');               // (the collar that holds it on)
       K.c(x, x + L, y + R2 - 1, y + R2, R2, 'd');
       K.c(x, x + L, y - R2, y - R2 + 1, R2, 'd');
       K.box(x, y - R2, R2 - 1, x + L, y + R2, R2, 'd');
@@ -119,6 +133,7 @@ function muzzle(K, x, y, r) {
       break;
     }
     case 'coil_tip':
+      K.c(x, x + 8, y - r * 0.55, y + r * 0.55, r * 0.55, 'd');
       for (let i = 0; i < 3; i++) K.c(x + i * 3, x + i * 3 + 2, y - r - 1.2, y + r + 1.2, r + 1.2, 'a', { st: 'coil', long: 'x' });
       K.c(x + 8, x + 11, y - r + 0.5, y + r - 0.5, Math.max(0.6, r - 0.5), 'g', { st: 'glow' });
       end = x + 11;
@@ -161,10 +176,14 @@ function magazine(K, x0, x1, y, kind) {
       return y - 2 * r;
     }
     case 'pan': {
-      const cx = (x0 + x1) / 2;
-      K.c(cx - 8, cx + 8, y + 9, y + 11, 8, 'd', { name: 'mag', st: 'metal' });
-      K.c(cx - 2, cx + 2, y + 6, y + 9, 2, 'm', { name: 'mag' });
-      K.at('magwell', cx, y + 9);
+      // a flat pan of rounds on top of the receiver, eight-sided, turning on its post (the sights are raised over it)
+      const cx = (x0 + x1) / 2, t = K.top(cx, y + 11);
+      K.c(cx - 1.6, cx + 1.6, t, t + 1.2, 1.6, 'm', { name: 'mag' });
+      K.c(cx - 8, cx + 8, t + 1, t + 3.6, 5, 'd', o);
+      K.c(cx - 5, cx + 5, t + 1, t + 3.6, 8, 'd', { name: 'mag', st: 'slots', long: 'x' });
+      K.c(cx - 2.6, cx + 2.6, t + 3.6, t + 4.6, 2.6, 'm', { name: 'mag', st: 'metal' });
+      K.at('magwell', cx, t);
+      K.at('pan', cx, t);
       return y;
     }
     case 'belt': {
@@ -205,8 +224,21 @@ function triggerGuard(K, x, y) {
 
 function sight(K, xr, xf, y) {
   const s = K.pt.sgt || 'iron';
+  const pan = !!K.anchors.pan;
+  if (pan && s !== 'eye' && s !== 'none') {
+    // (seen over a pan magazine: on a riser)
+    K.c(xr, xr + (s === 'iron' ? 2 : 7), y, y + 5, 1.4, 'd', { st: 'metal' });
+    y += 5;
+  }
   switch (s) {
-    case 'iron': K.c(xf - 1.5, xf, y, y + 2, 0.6, 'd'); K.c(xr, xr + 2, y, y + 1.6, 1.4, 'd'); K.at('sight', xr + 1, y + 1.4); break;
+    case 'iron': {
+      const f = Math.min(y, K.top(xf - 0.75, y)), r = Math.min(y, K.top(xr + 1, y));
+      if (y - f > 2) K.c(xf - 2.6, xf + 0.8, f, f + (y - f) * 0.45, 1.1, 'd');               // (a tall one on a foot)
+      K.c(xf - 1.5, xf, f, y + 2, 0.6, 'd');
+      K.c(xr, xr + 2, r, y + 1.6, 1.4, 'd');
+      K.at('sight', xr + 1, y + 1.4);
+      break;
+    }
     case 'dot': {
       K.c(xr, xr + 6, y, y + 4, 2, 'd', { st: 'metal', name: 'optic' });
       K.box(xr + 5.5, y + 1, -1, xr + 6.2, y + 3, 1, 'g', { st: 'lens', name: 'optic' });
@@ -219,7 +251,7 @@ function sight(K, xr, xf, y) {
       K.c(xr - 1, xr + 3, y + 2.5, y + 8.5, 3, 'd', { name: 'optic' });
       K.c(xr + L - 3, xr + L + 1, y + 2.5, y + 8.5, 3, 'd', { faces: { px: 'lens' }, name: 'optic' });
       K.c(xr + 5, xr + 7, y, y + 3, 1.2, 'm');
-      K.c(xr + L - 8, xr + L - 6, y, y + 3, 1.2, 'm');
+      if (!pan) K.c(xr + L - 8, xr + L - 6, y, y + 3, 1.2, 'm');
       K.c(xr + L * 0.4, xr + L * 0.4 + 3, y + 8, y + 10, 1.2, 'm');
       K.at('sight', xr + 2, y + 5.5);
       break;
@@ -254,27 +286,36 @@ function under(K, x0, x1, y) {
     case 'foregrip': K.box(x0 + 2, y - 8, -1.8, x0 + 5.5, y, 1.8, 'd', { st: 'grip', long: 'y' }); K.at('fore', x0 + 3.7, y - 4); break;
     case 'bayonet': {
       // a long blade under the barrel, past the muzzle (concept_rifle_00, concept_rifle_01)
-      K.c(x1 - 6, x1 - 2, y - 2, y, 1.2, 'm');
-      K.c(x1 - 2, x1 + 22, y - 3.2, y - 0.6, 0.45, 'a', { st: 'metal', name: 'blade' });
-      K.c(x1 + 22, x1 + 26, y - 2.6, y - 0.6, 0.45, 'a', { name: 'blade' });
-      K.at('tip', x1 + 26, y - 1.6);
+      // (its lug on the barrel, the blade clear under whatever is on the muzzle)
+      const at = K.bottom(x1 - 4, y), lo = Math.min(at, K.lowest(x1 - 2, x1 + 14, at));
+      K.c(x1 - 6, x1 - 2, lo - 2.6, at, 1.2, 'm');
+      K.c(x1 - 2, x1 + 22, lo - 3.2, lo - 0.6, 0.45, 'a', { st: 'metal', name: 'blade' });
+      K.c(x1 + 22, x1 + 26, lo - 2.6, lo - 0.6, 0.45, 'a', { name: 'blade' });
+      K.at('tip', x1 + 26, lo - 1.6);
       break;
     }
-    case 'blade':
-      // the alien sniper's teal blade (concept_sniper_alien_00)
-      K.c(x1 - 10, x1 + 30, y - 3, y - 0.5, 0.5, 's', { st: 'metal', name: 'blade' });
-      K.c(x1 + 30, x1 + 38, y - 2.2, y - 0.5, 0.5, 's', { name: 'blade' });
-      K.at('tip', x1 + 38, y - 1.4);
+    case 'blade': {
+      // the alien sniper's teal blade (concept_sniper_alien_00), clamped to the barrel's underside
+      const at = K.bottom(x1 - 8, y), lo = Math.min(at, K.lowest(x1 - 6, x1 + 14, at));
+      K.c(x1 - 11, x1 - 6, lo - 2.2, at, 1.3, 'm');
+      K.c(x1 - 10, x1 + 30, lo - 3, lo - 0.4, 0.5, 's', { st: 'metal', name: 'blade' });
+      K.c(x1 + 30, x1 + 38, lo - 2.2, lo - 0.4, 0.5, 's', { name: 'blade' });
+      K.at('tip', x1 + 38, lo - 1.4);
       break;
-    case 'light':
-      K.c(x0 + 2, x0 + 9, y - 4, y, 1.8, 'd');
-      K.box(x0 + 9, y - 3.5, -1.5, x0 + 9.6, y - 0.5, 1.5, 'g', { st: 'lens' });
+    }
+    case 'light': {
+      const at = K.bottom(x0 + 5, y);
+      K.c(x0 + 2, x0 + 9, at - 4, at, 1.8, 'd');
+      K.box(x0 + 9, at - 3.5, -1.5, x0 + 9.6, at - 0.5, 1.5, 'g', { st: 'lens' });
       break;
-    case 'bipod':
-      K.c(x1 - 8, x1 - 5, y - 2, y, 1.5, 'd');
-      K.box(x1 - 7, y - 14, 1.5, x1 - 6, y - 1, 2.5, 'm', { rot: [0.3, 0, 0], piv: [x1 - 6.5, y - 1, 2] });
-      K.box(x1 - 7, y - 14, -2.5, x1 - 6, y - 1, -1.5, 'm', { rot: [-0.3, 0, 0], piv: [x1 - 6.5, y - 1, -2] });
+    }
+    case 'bipod': {
+      const at = K.bottom(x1 - 6.5, y);
+      K.c(x1 - 8, x1 - 5, at - 2, at, 2.4, 'd');
+      K.box(x1 - 7, at - 14, 1.5, x1 - 6, at - 1, 2.5, 'm', { rot: [0.3, 0, 0], piv: [x1 - 6.5, at - 1, 2] });
+      K.box(x1 - 7, at - 14, -2.5, x1 - 6, at - 1, -1.5, 'm', { rot: [-0.3, 0, 0], piv: [x1 - 6.5, at - 1, -2] });
       break;
+    }
     case 'canister':
       // the steampunk's canister slung under the barrel (concept_steampunk_00)
       K.c(x0 + 2, x0 + 16, y - 9, y - 2, 3.5, 'm', { st: 'metal' });
@@ -347,6 +388,8 @@ function stock(K, x, y, kind) {
 
 function extras(K, x0, x1, ytop, yb, hz) {
   const xs = K.pt.x || [];
+  const top = (x) => Math.min(ytop, K.top(x, ytop)), low = (x) => K.bottom(x, yb);
+  const near = (x, y = (yb + ytop) / 2) => Math.min(hz, K.side(x, y, hz));             // its near side there
   for (const e of xs) {
     switch (e) {
       case 'horns': case 'crest': {
@@ -359,43 +402,61 @@ function extras(K, x0, x1, ytop, yb, hz) {
         }
         break;
       }
-      case 'spikes': for (let x = x0 + 4; x < x1 - 4; x += 6) K.c(x, x + 1.5, ytop, ytop + 2.5, 0.6, 'd'); break;
+      case 'spikes': for (let x = x0 + 4; x < x1 - 4; x += 6) { const y = top(x + 0.75); K.c(x, x + 1.5, y, y + 2.5, 0.6, 'd'); } break;
       case 'coils': for (let x = x0 + 4; x < x0 + 14 && x < x1; x += 3) K.c(x, x + 2, yb - 0.6, ytop + 0.6, hz + 0.6, 'a', { st: 'coil', long: 'x' }); break;
-      case 'fins': for (let x = x0 + 6; x < x1 - 6; x += 4) K.box(x, yb + 1, hz, x + 1.4, ytop - 1, hz + 1.5, 'm'); break;
+      case 'fins': for (let x = x0 + 6; x < x1 - 6; x += 4) { const z = Math.min(hz, K.side(x + 0.7, ytop - 2, hz)); K.box(x, yb + 1, z - 0.2, x + 1.4, ytop - 1, hz + 1.5, 'm'); } break;
       case 'pipes': K.box(x0 + 2, ytop - 3, hz, x1 + 6, ytop - 1.6, hz + 1.4, 'm', { st: 'metal' }); break;
-      case 'hose': K.box(x0, yb - 3, -hz - 1.6, x0 + 10, yb - 1.6, -hz, 'd', { st: 'wrap' }); break;
+      case 'hose': {
+        // out of the side by one brass coupling, slung under, and back in by another
+        const z = -Math.min(hz, K.side(x0 + 2, yb + 3, hz), K.side(x0 + 11, yb + 3, hz));
+        for (const x of [x0 + 1, x0 + 10]) { K.box(x - 0.4, yb + 1.6, z - 2, x + 2, yb + 3.8, z, 'a', { st: 'metal' }); K.box(x, yb - 2.4, z - 1.7, x + 1.6, yb + 1.6, z - 0.1, 'd', { st: 'wrap', long: 'y' }); }
+        K.box(x0 + 1, yb - 3.8, z - 1.7, x0 + 11.6, yb - 2.2, z - 0.1, 'd', { st: 'wrap', long: 'x' });
+        break;
+      }
       case 'tape': K.c(x1 - 8, x1 - 5, yb - 0.6, ytop + 0.6, hz + 0.6, 'd', { st: 'wrap' }); break;
       case 'gauge': {
-        K.box(x0 + 6, ytop, -1.6, x0 + 10, ytop + 3, 1.6, 'm');
-        K.box(x0 + 6.5, ytop + 0.5, 1.6, x0 + 9.5, ytop + 2.5, 2.0, 'g', { st: 'lens' });
+        const y = top(x0 + 8);
+        K.box(x0 + 6, y, -1.6, x0 + 10, y + 3, 1.6, 'm');
+        K.box(x0 + 6.5, y + 0.5, 1.6, x0 + 9.5, y + 2.5, 2.0, 'g', { st: 'lens' });
         break;
       }
       case 'tank': K.box(x0 + 2, yb - 5, -hz - 4, x0 + 14, yb + 2, -hz, 's', { st: 'metal', rivets: true }); break;
       case 'antenna': {
         // the alien raygun's rod (concept_pistol_alien_00): tall, thin, a knob at the top
-        K.c(x1 - 3, x1 - 2, ytop, ytop + 16, 0.5, 'm');
+        const y = top(x1 - 2.5);
+        K.c(x1 - 3, x1 - 2, y, ytop + 16, 0.5, 'm');
         K.c(x1 - 3.5, x1 - 1.5, ytop + 16, ytop + 18, 1, 'a', { st: 'crystal' });
         break;
       }
-      case 'gem': K.box(x0 + 4, (yb + ytop) / 2 - 2, hz, x0 + 8, (yb + ytop) / 2 + 2, hz + 0.6, 'a', { st: 'crystal' }); break;
-      case 'stripes': K.box(x0 + 2, yb + 1, hz, x1 - 2, yb + 2.2, hz + 0.4, 'g', { st: 'glow' }); break;
+      case 'gem': { const z = near(x0 + 6); K.box(x0 + 4, (yb + ytop) / 2 - 2, z, x0 + 8, (yb + ytop) / 2 + 2, z + 0.6, 'a', { st: 'crystal' }); break; }
+      case 'stripes': { const z = near(x0 + 6, yb + 1.6); K.box(x0 + 2, yb + 1, z, x1 - 2, yb + 2.2, z + 0.4, 'g', { st: 'glow' }); break; }
       case 'ribs': for (let x = x0 + 3; x < x1 - 3; x += 4) K.c(x, x + 1.4, yb - 0.5, ytop + 0.5, hz + 0.5, 'p', { st: 'chitin' }); break;
-      case 'veins': K.box(x0 + 2, yb + 2, hz, x1 - 4, yb + 3, hz + 0.3, 'g', { st: 'glow' }); break;
-      case 'spines': for (let x = x0 + 3; x < x1 - 2; x += 5) K.c(x, x + 1.4, ytop, ytop + 2.5 + (x % 3), 0.5, 'p', { rot: [0, 0, 0.4], piv: [x, ytop, 0] }); break;
+      case 'veins': { const z = near(x0 + 6, yb + 2.5); K.box(x0 + 2, yb + 2, z, x1 - 4, yb + 3, z + 0.3, 'g', { st: 'glow' }); break; }
+      case 'spines': for (let x = x0 + 3; x < x1 - 2; x += 5) { const y = top(x + 0.7); K.c(x, x + 1.4, y - 0.4, y + 2.5 + ((x % 3) + 3) % 3, 0.5, 'p', { rot: [0, 0, 0.4], piv: [x, y, 0] }); } break;
       case 'bands': for (let x = x0 + 6; x < x1; x += 14) K.c(x, x + 1.5, yb - 0.4, ytop + 0.4, hz + 0.4, 'a'); break;
       case 'rivets': break;           // (on the faces themselves: rivets: true)
-      case 'plates': K.box(x0 + 3, yb + 1, hz, x0 + 11, ytop - 1, hz + 0.6, 'm', { rivets: true }); break;
-      case 'teeth': for (let x = x1 - 10; x < x1; x += 3) K.c(x, x + 1.4, yb - 1.8, yb, 0.7, 'm'); break;
-      case 'chain': for (let x = x0; x < x0 + 12; x += 2.4) K.box(x, yb - 4 - (x % 3), hz, x + 1.8, yb - 3 - (x % 3), hz + 0.8, 'm'); break;
+      case 'plates': { const z = near(x0 + 7); K.box(x0 + 3, yb + 1, z, x0 + 11, Math.min(ytop, K.top(x0 + 7, ytop)) - 1, z + 0.6, 'm', { rivets: true }); break; }
+      case 'teeth': for (let x = x1 - 10; x < x1; x += 3) { const y = low(x + 0.7); K.c(x, x + 1.4, y - 1.8, y, 0.7, 'm'); } break;
+      case 'chain': {
+        // a chain slung from two rings on its side: links flat and edge-on by turns, hanging in a curve
+        const n = 9, xa = x0 + 1, w = 1.5, sag = (t) => yb + 1.6 - 4.6 * 4 * t * (1 - t);
+        const z = Math.min(hz, K.side(xa + 0.5, yb + 2, hz), K.side(xa + n * w - 1, yb + 2, hz));
+        for (const x of [xa - 0.4, xa + (n - 1) * w - 0.2]) K.box(x, yb + 0.8, z, x + 1.8, yb + 2.8, z + 0.9, 'd');
+        for (let i = 0; i < n; i++) {
+          const a = sag(i / n), b = sag((i + 1) / n), flat = i % 2 === 0;
+          K.box(xa + i * w, Math.min(a, b) - 0.45, z + (flat ? 0.35 : 0.05), xa + (i + 1) * w + 0.2, Math.max(a, b) + 0.45, z + (flat ? 0.75 : 1.05), 'm');
+        }
+        break;
+      }
       case 'buttons': break;          // (the projector's face)
-      case 'vents': K.box(x0 + 4, yb + 1, hz, x0 + 14, ytop - 1, hz + 0.3, 'd', { st: 'vent', long: 'x' }); break;
-      case 'panel': K.box(x0 + 3, yb + 1.5, hz, x1 - 6, ytop - 1.5, hz + 0.5, 's', { st: 'framed', mat2: 'p' }); break;
+      case 'vents': { const z = near(x0 + 9); K.box(x0 + 4, yb + 1, z, x0 + 14, ytop - 1, z + 0.3, 'd', { st: 'vent', long: 'x' }); break; }
+      case 'panel': { const z = near(x0 + 5); K.box(x0 + 3, yb + 1.5, z, x1 - 6, ytop - 1.5, z + 0.5, 's', { st: 'framed', mat2: 'p' }); break; }
       case 'fins_r': break;
-      case 'laser': K.box(x1 - 10, yb - 3, -1, x1 - 4, yb - 0.5, 1, 'd'); K.box(x1 - 4, yb - 2.5, -0.6, x1 - 3.5, yb - 1, 0.6, 'g', { st: 'lens' }); break;
+      case 'laser': { const y = low(x1 - 7); K.box(x1 - 10, y - 2.6, -1, x1 - 4, y, 1, 'd'); K.box(x1 - 4, y - 2.1, -0.6, x1 - 3.5, y - 0.6, 0.6, 'g', { st: 'lens' }); break; }
       case 'light': break;
-      case 'sling': K.box(x0 - 2, yb - 1, hz + 0.2, x0, yb + 1, hz + 0.8, 'd'); break;
+      case 'sling': K.box(x0 - 1.4, yb - 1, hz, x0 + 1, yb + 1.4, hz + 0.8, 'd'); break;
       case 'hammer': break;
-      case 'ramrod': K.c(x0 + 10, x1, yb - 2.4, yb - 1.4, 0.5, 'm'); break;
+      case 'ramrod': { const y = low(x1 - 2); K.c(x0 + 10, x1, y - 1, y, 0.5, 'm'); break; }
       case 'engraving': case 'inlay': break;
       case 'screen': break;
       default: break;
@@ -419,7 +480,7 @@ ARCH.flintlock = (K) => {
   K.c(8, 8 + L, yb + 2.5, yb + 6.5, 2, 'm', { st: 'metal', long: 'x', faces: { px: 'bore' } });
   K.c(8 + L * 0.5, 8 + L * 0.5 + 1.2, yb + 2, yb + 7, 2.4, 'a');                     // a brass band
   K.c(8 + L - 1.5, 8 + L, yb + 2, yb + 7, 2.4, 'a');
-  K.c(10, 8 + L - 2, yb + 1.2, yb + 2.4, 0.5, 'm');                                   // the ramrod
+  K.c(10, 8 + L - 2, yb + 1.2, yb + 2.4, 0.5, 'm', { name: 'rod' });                  // the ramrod
   K.at('muzzle', 8 + L + 0.5, yb + 4.5);
   // the grip curving down and back to a brass-capped pommel
   K.box(-8, yb - 7, -2.4, -2, yb + 2, 2.4, 'w', { st: 'grain', long: 'y', rot: [0, 0, -0.55], piv: [-4, yb, 0] });
@@ -459,8 +520,11 @@ ARCH.pistol = (K) => {
   const rake = grip(K, -2, yb, null, 14);
   triggerGuard(K, 0, yb);
   // the magazine in the grip: its base plate at the grip's foot (raked with it)
-  const fx = -2 + Math.sin(-rake) * 13.5, fy = yb - Math.cos(rake) * 13.5;
+  const fx = -2 + Math.sin(rake) * 13.5, fy = yb - Math.cos(rake) * 13.5;
   K.box(fx - 3.6, fy - 1.6, -3, fx + 3.6, fy + 0.4, 3, 'd', { name: 'mag', st: 'metal', rot: [0, 0, rake], piv: [fx, fy, 0] });
+  // (the rest of it up inside the grip, a round showing at its lips: seen when it drops out)
+  K.box(fx - 2.6, fy + 0.4, -2, fx + 2.6, fy + 11, 2, 'm', { name: 'mag', st: 'metal', long: 'y', rot: [0, 0, rake], piv: [fx, fy, 0] });
+  K.box(fx - 1.6, fy + 11, -1.2, fx + 2.6, fy + 12.4, 1.2, 'a', { name: 'mag', st: 'metal', rot: [0, 0, rake], piv: [fx, fy, 0] });
   K.at('magwell', fx, fy);
   sight(K, x0 + 1, x0 + L - 1, yt);
   under(K, x0 + 8, x0 + L, yb);
@@ -522,7 +586,8 @@ ARCH.revolver = (K) => {
   sight(K, -8, 6 + L - 1, yb + H);
   extras(K, -8, 6 + L, yb + H, yb, hz);
   K.at('fore', -2, -4, -3.4);
-  K.at('magwell', 1, yb + H / 2, hz + 1);
+  K.at('cylAxis', 1, yb + H / 2, 0);
+  K.at('magwell', 1, yb + H / 2, -(hz + 5));                       // (the cylinder swings out to the left, to the left hand)
 };
 
 ARCH.smg = (K) => {
@@ -541,9 +606,10 @@ ARCH.smg = (K) => {
     K.c(x0 + L + 18, x0 + L + 18 + bl, yb + 3, yb + H, 3.2, 'd', { st: 'metal', long: 'x', faces: { px: 'bore' } });
     mx = x0 + L + 18 + bl; my = yb + H / 2 + 1.5;
     K.at('muzzle', mx + 0.5, my);
-    K.c(x0 + L - 8, x0 + L + 16, yb - 14, yb - 3, 5.4, 'm', { st: 'metal', rivets: true });
-    K.c(x0 + L - 10, x0 + L - 8, yb - 14.5, yb - 2.5, 5.8, 'p');
-    K.c(x0 + L + 16, x0 + L + 18, yb - 14.5, yb - 2.5, 5.8, 'p');
+    // (it feeds from the canister, which comes away whole)
+    K.c(x0 + L - 8, x0 + L + 16, yb - 14, yb - 3, 5.4, 'm', { st: 'metal', rivets: true, name: 'mag' });
+    K.c(x0 + L - 10, x0 + L - 8, yb - 14.5, yb - 2.5, 5.8, 'p', { name: 'mag' });
+    K.c(x0 + L + 16, x0 + L + 18, yb - 14.5, yb - 2.5, 5.8, 'p', { name: 'mag' });
     K.at('fore', x0 + L + 4, yb - 14, -5.4);
     K.at('magwell', x0 + L + 4, yb - 2);
   } else if (trench) {
@@ -672,6 +738,8 @@ ARCH.shotgun = (K) => {
   }
   grip(K, -2, yb, null, 12);
   triggerGuard(K, 0, yb);
+  // where shells go in: a port low in the receiver's side for a tube, the open breech of a break-action
+  if (!K.anchors.magwell) { if (twin || great) K.at('magwell', x0 + L - 1, yb + H - 1, -hz - 1); else K.at('magwell', 8, yb + 2, -hz - 1); }
   stock(K, x0, yb + H - 2, K.pt.stk || 'wood');
   sight(K, x0 + 3, x0 + L + bl - 2, yb + H);
   under(K, x0 + L, x0 + L + bl, yb + 1);
@@ -679,6 +747,18 @@ ARCH.shotgun = (K) => {
   if (K.f === 'oldworld') K.c(x0 + L - 1, x0 + L + 2, yb + H - 1, yb + H + 2.5, 0.8, 'a', { st: 'metal', name: 'hammer' });
   extras(K, x0, x0 + L, yb + H, yb, hz);
   K.at('eject', x0 + 14, yb + H - 2, hz);
+  if ((twin || great) && (tube || K.pt.mag === 'none')) {
+    // broken open at the breech to load: everything ahead of the receiver swings down on the hinge (reload.js 'break'),
+    // the mouths of the chambers in its back end
+    for (const b of K.boxes) {
+      if (b.name === 'hammer') continue;
+      // (a pipe that ran on past the breech stops at it; a bayonet, a front sight go with the barrels)
+      if (b.a[0] < x0 + L - 0.01) { if (b.b[0] > x0 + L && !b.rot) b.b[0] = x0 + L; continue; }
+      b.name = 'brk';
+      if (b.a[0] < x0 + L + 0.5 && b.a[1] > yb + 1.5) b.faces = { ...(b.faces || {}), nx: 'bore' };
+    }
+    K.at('hinge', x0 + L, yb + 1);
+  }
 };
 
 ARCH.blunderbuss = (K) => {
@@ -703,7 +783,7 @@ ARCH.blunderbuss = (K) => {
   grip(K, -2, yb, 'wood', 12);
   triggerGuard(K, 0, yb);
   stock(K, -10, yb + 8, 'wood');
-  K.c(14, 12 + bl - 2, yb - 0.5, yb + 1, 0.6, 'm');      // the ramrod
+  K.c(14, 12 + bl - 2, yb - 0.5, yb + 1, 0.6, 'm', { name: 'rod' });      // the ramrod (out of its pipe while it is in use)
   K.at('fore', 18, yb + 1, -4.4);
   K.at('sight', 0, yb + 11);
   extras(K, -10, 12 + bl, yb + 12, yb, 5);
@@ -722,7 +802,7 @@ ARCH.minigun = (K) => {
     const y = cy + Math.sin(a) * R, z = Math.cos(a) * R;
     K.box(6, y - 1.8, z - 1.8, 6 + L, y + 1.8, z + 1.8, 'd', { name: 'drum', st: 'metal', faces: { px: 'bore' } });
   }
-  K.c(6, 6 + L - 2, cy - 1.5, cy + 1.5, 1.5, 'm', { name: 'drum' });                   // the spindle
+  K.c(6, 6 + L, cy - 1.5, cy + 1.5, 1.5, 'm', { name: 'drum' });                       // the spindle
   for (const x of [8, 6 + L * 0.45]) K.c(x, x + 4, cy - 8.5, cy + 8.5, 8.5, 'p', { name: 'drum', st: 'metal', rivets: true });
   // the cross-shaped front clamp, a hole through each arm
   const fx = 6 + L - 6;
@@ -738,6 +818,7 @@ ARCH.minigun = (K) => {
   grip(K, -4, yb, 'std', 12);
   magazine(K, -8, 2, yb, K.pt.mag || 'drum');
   K.at('fore', -9, yb + 25, 0);
+  K.at('foreFP', 5, yb + 2, -hz - 0.8);              // (in your own hands: the housing's far side, out of your view)
   K.at('stock', -16, yb + 9);
   K.at('sight', -4, yb + 19);
   extras(K, -14, 6, yb + 18, yb, hz);
@@ -791,6 +872,7 @@ ARCH.projector = (K) => {
   K.at('grip', 0, 0, 0);
   K.box(-3.5, yb - 12, -2.4, 2.5, yb + 1, 2.4, 'd', { st: 'grip', long: 'y', rot: [0, 0, -0.2], piv: [0, yb, 0] });
   K.at('fore', 16, yb + 24, 0);
+  K.at('foreFP', 20, yb + 2, -9.8);                  // (in your own hands: under its far side, out of your view)
   K.at('stock', -15, yb + 9);
   K.at('sight', 4, yb + 24);
   K.at('magwell', -9, yb + 10, 8);
@@ -824,14 +906,18 @@ ARCH.knife = (K) => {
   K.c(5, 6.5, -2.6, 2.6, 1.4, 'm');
   const L = 14 + hd * 2;
   blade(K, 6.5, L, 4.2, 0.55, 0);
-  if (K.f === 'scrap') for (let x = 8; x < 6.5 + L * 0.6; x += 2) K.c(x, x + 1, 2.1, 2.9, 0.4, 'm');
+  if (K.f === 'scrap') for (let x = 8, n = Math.max(3, Math.round(L / 6)); x < 6.5 + L * 0.6; x += 2) {
+    // (notches along its back, which falls away step by step toward the point: blade())
+    const back = -2.1 + 4.2 * (1 - Math.floor((x + 0.5 - 6.5) / L * n) / n * 0.25);
+    K.c(x, x + 1, back - 0.2, back + 0.8, 0.4, 'm');
+  }
 };
 
 ARCH.sword = (K) => {
   const katana = K.f === 'neon';
   handle(K, -10, 6, 1.7, katana ? 'd' : K.f === 'relic' ? 'a' : 'w', katana ? 'wrap' : 'grain');
   K.c(-12, -10, -2.2, 2.2, 2.2, K.f === 'relic' ? 'a' : 'm', { st: K.f === 'relic' ? 'crystal' : 'metal' });
-  if (katana) K.c(6, 7.5, -3.6, 3.6, 3.6, 'm');
+  if (katana) K.c(6, 8, -3.6, 3.6, 3.6, 'm');
   else K.c(6, 8, -6, 6, 1.6, K.f === 'relic' ? 'a' : 'm');
   const L = 46 + (K.pt.hd || 0) * 3;
   blade(K, 8, L, katana ? 4.2 : 5.0, 0.6, katana ? 3.0 : 0);
@@ -946,7 +1032,7 @@ ARCH.shockstick = (K) => {
   K.c(2, 4, -3.5, -1.5, 0.6, 'm', { name: 'trigger' });
   K.c(-14, -6, -1.6, 4.0, 2.4, 'd', { name: 'mag', st: 'metal', rivets: true });     // the battery housing
   K.box(-12, 0, 2.4, -8, 3, 2.8, 'g', { st: 'lens', name: 'mag' });                   // its charge light
-  K.at('magwell', -10, 1, 2.4);
+  K.at('magwell', -10, 1, -2.6);                      // (on the side of the other hand)
   if ((K.pt.x || []).includes('gauge')) { K.box(-2, 4.2, -1.4, 3, 7, 1.4, 'm'); K.box(-1.5, 4.7, 1.4, 2.5, 6.5, 1.8, 'g', { st: 'lens' }); }
   K.c(8, 8 + L, -0.6, 2.8, 1.7, baton ? 'd' : 's', { st: baton ? 'grip' : 'metal', long: 'x' });   // the shaft
   K.c(8, 12, -1.4, 3.6, 2.4, 'd', { st: 'grip', long: 'x' });                                     // the collar
@@ -986,16 +1072,26 @@ function boxFacesOf(b) {
 
 const _assets = new Map();
 
+// models that aren't weapons but are made the same way (ammo.js: rounds, cells, casings): a name and what draws its boxes
+const EXTRA = new Map();
+export function defineModel(name, draw) { EXTRA.set(name, draw); }
+
+// a weapon's boxes and anchors, unpainted (tests/test_weapon_models.py goes over thousands of them)
+export function weaponKit(spec) {
+  const K = new Kit(spec || { s: 1, pal: {}, pt: {} });
+  const fn = ARCH[spec.a] || EXTRA.get(spec.a) || ARCH.pistol;
+  try { fn(K); } catch (e) { console.warn('weapon model', spec.a, e); ARCH.pistol(K); }
+  if (!K.anchors.grip) K.at('grip', 0, 0, 0);
+  return K;
+}
+
 // the built asset of a weapon (its geometry per part group, its material, anchors and extent), shared by every model of it
 export function weaponAsset(spec) {
   const key = (spec && spec.id) || 'anon';
   let A = _assets.get(key);
   if (A) { A.refs++; return A; }
-  const K = new Kit(spec || { s: 1, pal: {}, pt: {} });
-  const fn = ARCH[spec.a] || ARCH.pistol;
-  try { fn(K); } catch (e) { console.warn('weapon model', spec.a, e); ARCH.pistol(K); }
+  const K = weaponKit(spec);
   const sc = Number.isFinite(spec.sz) ? spec.sz : 1;
-  if (!K.anchors.grip) K.at('grip', 0, 0, 0);
   // the faces, packed and painted
   const faces = [];
   for (const b of K.boxes) for (const f of boxFacesOf(b)) faces.push(f);
@@ -1121,7 +1217,7 @@ export function buildWeapon(spec, opts = {}) {
   const group = new THREE.Group();
   group.name = 'weapon:' + A.key;
   const parts = {};
-  const pivots = { mag: A.anchors.magwell, drum: A.anchors.drumAxis, cyl: A.anchors.magwell, prongs: A.anchors.tip, hammer: null };
+  const pivots = { mag: A.anchors.magwell, drum: A.anchors.drumAxis, cyl: A.anchors.cylAxis || A.anchors.magwell, prongs: A.anchors.tip, brk: A.anchors.hinge, hammer: null };
   for (const [name, geo] of Object.entries(A.geos)) {
     const m = new THREE.Mesh(geo, mat);
     m.name = name;

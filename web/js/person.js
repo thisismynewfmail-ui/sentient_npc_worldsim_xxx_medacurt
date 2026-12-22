@@ -863,7 +863,12 @@ export class HumanModel {
     if (k === this.heldKey) return;
     this.heldKey = k;
     // (its geometries and its material are its own; the texture is the item's shared one)
-    if (this.heldMesh) { this.heldMesh.parent && this.heldMesh.parent.remove(this.heldMesh); this.heldMesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); this.heldMesh = null; }
+    if (this.heldMesh) {
+      this.heldMesh.parent && this.heldMesh.parent.remove(this.heldMesh);
+      if (this.heldMesh.userData.free) this.heldMesh.userData.free();
+      else this.heldMesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); });
+      this.heldMesh = null;
+    }
     if (!k) return;
     const m = makeItemMesh({ k, n: 1 }, this.dims.H * 0.26);
     m.scale.setScalar(1 / this.s);
@@ -1523,7 +1528,7 @@ export class HumanModel {
   react(r, part, dir, sev, dt, ev) { if (this.arms) this.arms.react(r, part, dir, sev, dt, ev); }
   weaponKick(rec) { if (this.arms) this.arms.kickWeapon(rec); }
   weaponSwing(a, dt) { if (this.arms) this.arms.startSwing(a, dt); }
-  weaponReload(time) { if (this.arms) this.arms.startReload(time); }
+  weaponReload(time, n, sound) { if (this.arms) this.arms.startReload(time, n, sound); }
   weaponDrop() { if (this.arms) this.arms.dropped(); }
   weaponAnchor(name) { return this.arms ? this.arms.anchor(name) : null; }
 

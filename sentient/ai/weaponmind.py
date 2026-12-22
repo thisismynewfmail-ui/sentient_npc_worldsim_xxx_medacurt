@@ -434,10 +434,11 @@ def weapon_slots(n):
 
 
 def ammo_for(n, inst):
-    st = WG.stats(inst)
-    if not st or not st.get("ammo"):
+    """How many shots' worth of its ammunition they carry (an energy cell is several, a battery a whole charge)."""
+    w = WG.spec(inst)
+    if not w or not w["st"].get("ammo"):
         return 0
-    return n.inv.count(st["ammo"])
+    return n.inv.count(w["st"]["ammo"]) * WG.shots_per(w)
 
 
 def rounds(inst):
@@ -475,7 +476,12 @@ def effectiveness(n, inst, dist=None, ctx=None):
     have = rounds(inst) + ammo_for(n, inst)
     if have <= 0:
         return 1.2
-    dps = st["dmg"] * max(1, st.get("pel", 1)) * min(st.get("rof", 1.0), 6.0)
+    # what it does over a fight, its reloads counted in - and the first shot, if there is one in it (a loaded blunderbuss may
+    # settle the matter at once; a flintlock that must be loaded again for every ball won't win a long one)
+    shot, mag = st["dmg"] * max(1, st.get("pel", 1)), max(1, st.get("mag") or 1)
+    dps = 1.4 * shot * mag / (mag / max(0.15, min(st.get("rof", 1.0), 6.0)) + st.get("rl", 2.0))
+    if rounds(inst) > 0:
+        dps += shot * 0.2
     v = dps * (0.25 + 0.75 * comp)
     if dist is not None:
         rng_eff = st.get("rng", 40)
@@ -538,7 +544,7 @@ def _add(inv, inst, rng=None):
     inv.add(inst)
     if st and st.get("ammo") and st.get("mag"):
         mags = 1 + (rng.randint(0, 2) if rng else 1)
-        n = int(min(I.stack_size(st["ammo"]), max(2, st["mag"] * mags)))
+        n = int(min(I.stack_size(st["ammo"]), WG.items_for(inst["w"], max(6 if st["mag"] <= 2 else 2, st["mag"] * mags))))
         inv.add(I.make(st["ammo"], n))
     return inst
 
