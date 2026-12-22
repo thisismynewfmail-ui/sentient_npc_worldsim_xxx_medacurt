@@ -38,6 +38,26 @@ export function weaponKit(spec) {
   return K;
 }
 
+// its faces, packed on an atlas and painted: {faces, size, D (the colours), G (what of them shines), lit (does any)}
+export function paintKit(K, spec) {
+  const faces = [];
+  K.boxes.forEach((b, i) => { b.seed = (spec.s | 0) + i * 977; for (const f of solidFaces(b)) faces.push(f); });
+  // a finish that is on a few of its pieces only: tape round the longest of them, a laboratory's label on the biggest
+  const long = K.boxes.filter((b) => !b.name && ['p', 's', 'm', 'l', 'w'].includes(b.mat) && b.b[0] - b.a[0] > 13).sort((a, b) => (b.b[0] - b.a[0]) - (a.b[0] - a.a[0]));
+  const taped = new Set(K.pat === 'tape' ? long.slice(0, 3) : []), tagged = K.pat === 'lab' ? long.filter((b) => b.mat === 'p').sort((a, b) => (b.b[1] - b.a[1]) - (a.b[1] - a.a[1]))[0] : null;
+  const size = packFaces(faces), R = new Ramps(spec.pal || {});
+  const D = new Uint8ClampedArray(size * size * 4), G = new Uint8ClampedArray(size * size * 4);
+  let lit = K.pat === 'circuit' || K.pat === 'veins';
+  faces.forEach((f, i) => {
+    const b = f.box, st = (b.faces && b.faces[f.name]) || b.st || 'metal';
+    if (LIT.has(st)) lit = true;
+    paintFace(D, size, f.ox, f.oy, { mat: b.mat, mat2: b.mat2, st, w: f.w, h: f.h, face: f.name, N: f.N, P: f.P, t0: f.t0, t1: f.t1, long: f.long,
+      den: b.den, seed: (spec.s | 0) + i * 31, ws: spec.s | 0, bs: b.seed, wear: K.wear, pat: K.pat, calm: K.calm * (b.calm === undefined ? 1 : b.calm), marks: b.marks, tone: b.tone, even: b.even, run: b.run,
+      rivets: b.rivets, rust: b.rust, tape: taped.has(b), tag: b === tagged, glow: spec.gl }, R, G);
+  });
+  return { faces, size, D, G, lit };
+}
+
 // the built asset of a weapon (its geometry per part group, its material, anchors and extent), shared by every model of it
 export function weaponAsset(spec) {
   const key = (spec && spec.id) || 'anon';
@@ -45,25 +65,7 @@ export function weaponAsset(spec) {
   if (A) { A.refs++; return A; }
   const K = weaponKit(spec);
   const sc = Number.isFinite(spec.sz) ? spec.sz : 1;
-  // the faces, packed and painted
-  const faces = [];
-  K.boxes.forEach((b, i) => { b.seed = (spec.s | 0) + i * 977; for (const f of solidFaces(b)) faces.push(f); });
-  // a finish that is on a few of its pieces only: tape round the longest of them, a laboratory's label on the biggest
-  const long = K.boxes.filter((b) => !b.name && ['p', 's', 'm', 'l', 'w'].includes(b.mat) && b.b[0] - b.a[0] > 13).sort((a, b) => (b.b[0] - b.a[0]) - (a.b[0] - a.a[0]));
-  const taped = new Set(K.pat === 'tape' ? long.slice(0, 3) : []), tagged = K.pat === 'lab' ? long.filter((b) => b.mat === 'p').sort((a, b) => (b.b[1] - b.a[1]) - (a.b[1] - a.a[1]))[0] : null;
-  const size = packFaces(faces);
-  const R = new Ramps(spec.pal || {});
-  const D = new Uint8ClampedArray(size * size * 4);
-  const G = new Uint8ClampedArray(size * size * 4);
-  let anyGlow = false;
-  faces.forEach((f, i) => {
-    const b = f.box;
-    const st = (b.faces && b.faces[f.name]) || b.st || 'metal';
-    if (LIT.has(st) || K.pat === 'circuit' || K.pat === 'veins') anyGlow = true;
-    paintFace(D, size, f.ox, f.oy, { mat: b.mat, mat2: b.mat2, st, w: f.w, h: f.h, face: f.name, N: f.N, t0: f.t0, t1: f.t1, long: f.long,
-      den: b.den, seed: (spec.s | 0) + i * 31, bs: b.seed, wear: K.wear, pat: K.pat, marks: b.marks, tone: b.tone, rivets: b.rivets, rust: b.rust,
-      tape: taped.has(b), tag: b === tagged, glow: spec.gl }, R, G);
-  });
+  const { faces, size, D, G, lit: anyGlow } = paintKit(K, spec);
   const cv = document.createElement('canvas');
   cv.width = cv.height = size;
   cv.getContext('2d').putImageData(new ImageData(D, size, size), 0, 0);

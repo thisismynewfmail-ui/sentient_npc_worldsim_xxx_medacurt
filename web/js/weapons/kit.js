@@ -32,6 +32,7 @@ export class Kit {
     this.pat = spec.pat || 'plain';
     this.glow = spec.gl || null;
     this.den = TEXEL_DENSITY;
+    this.calm = 1;                                   // how much its surfaces stray (a laboratory's are even: guns.js)
   }
   _add(b, mat, o) {
     Object.assign(b, { mat, den: this.den }, o);
@@ -40,7 +41,8 @@ export class Kit {
     return b;
   }
   // a box from its min and max corners; mat: palette ramp (p s d m w a) or 'g' (light);
-  // o: {st, name, faces, mat2, rot, piv, rivets, marks (dark openings painted on its sides: [where along, where down: 0..1; how wide, how high])}
+  // o: {st, name, faces, mat2, rot, piv, tone, even, rivets, long (which way it runs: 'x', 'y', 'z'), calm (how much it strays: 1), marks (dark openings painted on its sides: [where along, where down: 0..1;
+  // how wide, how high])}
   box(x0, y0, z0, x1, y1, z1, mat = 'p', o = {}) {
     if (x1 < x0) [x0, x1] = [x1, x0];
     if (y1 < y0) [y0, y1] = [y1, y0];
@@ -185,7 +187,7 @@ export function solidFaces(b) {
         i[va] = name === 'py' || name === 'ny' ? vv : 1 - vv;
         return corner(i[0], i[1], i[2]);
       });
-      push(name, P, null, b.long ? (b.long === 'x' ? (ua === 0 ? 'x' : 'y') : (va === 1 ? 'y' : 'x')) : ua === 0 ? 'x' : 'y');
+      push(name, P, null, b.long === 'z' ? (va === 2 ? 'y' : 'x') : b.long ? (b.long === 'x' ? (ua === 0 ? 'x' : 'y') : (va === 1 ? 'y' : 'x')) : ua === 0 ? 'x' : 'y');
     }
   }
   // which way each faces, and how high in the piece it lies

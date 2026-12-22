@@ -21,8 +21,11 @@ function sort(K, names, list) {
 }
 
 // a flat piece drawn texel by texel, its top left at (x, y): each letter a kind of metal (key: letter -> [ramp, tone, style,
-// half-thickness]), '.' nothing.  Runs alike on neighbouring rows are one box
-export function flat(K, x, y, lines, hz, key, o = {}) {
+// half-thickness]), '.' nothing; o.t: how big a texel.  Runs alike on neighbouring rows are one box
+export function flat(K, x, y, lines, hz, key, { t = T, off, ...o } = {}) {
+  // (off: all of it moved, once it is turned: [up, toward the side the art shows])
+  let zc = 0;
+  if (off && o.rot) { const a = o.rot[0], u = off[0] * Math.cos(a) + off[1] * Math.sin(a), v = -off[0] * Math.sin(a) + off[1] * Math.cos(a); y += u; zc = v; }
   const runs = [];
   let open = new Map();
   lines.forEach((ln, r) => {
@@ -43,7 +46,7 @@ export function flat(K, x, y, lines, hz, key, o = {}) {
   });
   for (const b of runs) {
     const [mat, tone, st, h] = key[b.c] || key.a, z = h || hz;
-    K.box(x + b.i * T, y - b.r1 * T, -z, x + b.j * T, y - b.r0 * T, z, mat, { st: st || 'metal', tone: tone || 0, name: 'blade', long: 'x', ...o });
+    K.box(x + b.i * t, y - b.r1 * t, zc - z, x + b.j * t, y - b.r0 * t, zc + z, mat, { st: st || 'metal', tone: tone || 0, name: 'blade', long: 'x', den: 1 / t, ...o });
   }
 }
 const rep = (c, n) => c.repeat(Math.max(0, Math.round(n)));
@@ -220,21 +223,26 @@ BLADES.spear = (K) => {
   const f = K.f, S = steels(K), hd = K.pt.hd || 0;
   K.at('grip', 0, 0, 0); K.at('fore', 22, 0, 0);
   if (f === 'scrap') {
-    // concept_spear_scrap_00: a bar on its edge in lengths of different iron, rust at every joint; a capped block for a butt; a
-    // head like a boot, a square nose through it; and strapped above it and below, sheets of torn plate that run on past the nose
-    const rust = roles(K).cap === 'p' ? 'p' : K.spec.pk === 'scrap_rust' ? 's' : 'w';
-    const ring = (x, r = 3.1) => K.dia(x, x + 2, 0, r, rust, { st: 'plain', tone: rust === 'w' ? 0.6 : -0.6 });
-    K.c(-43, -34, -4.4, 3.4, 3.4, 'p', { marks: [[0.2, 0.5, 1.5, 1.5], [0.5, 0.5, 1.5, 1.5], [0.8, 0.5, 1.5, 1.5]] }); K.c(-44, -33.4, 3.2, 6.2, 4, 'p', { tone: 0.6 });
-    ring(-34); K.dia(-32.4, -19, 0, 2.7, 'l', { tone: -0.5 }); ring(-19.4);
-    K.dia(-18, 7, 0, 4, 'p', { tone: -0.3 }); ring(7, 3.6); K.dia(8.6, 34, 0, 3, 'l', { tone: -0.5 }); ring(20, 3.3);
+    // concept_spear_scrap_00: a bar on its edge in lengths of different iron, rust at every joint, a dark sleeve where it is held; a capped
+    // block for a butt; a head like a boot, a square nose bored through it; and stood off that on stubs, one straight up, two down
+    // and out, three sheets of torn plate that run on past the nose, stepping in to a point
+    const R = roles(K), rust = R.cap === 'p' ? 'p' : K.spec.pk === 'scrap_rust' ? 's' : 'w', t = 2.07, st = K.spec.pk === 'scrap_rust' || K.spec.pk === 'scrap_bare' ? 'b' : bare(K);
+    K.den = 1 / t;
+    const ring = (x0, x1, r) => K.dia(x0, x1, 0, r, rust, { tone: rust === 'w' ? 0.8 : -0.6 }), bar = (x0, x1, r) => K.dia(x0, x1, 0, r, 'l', { tone: -1.9, even: 0.3, calm: 1.3 });
+    K.c(-61.5, -40.8, 1, 6.4, 4, 'p', { long: 'x', tone: -1.4 }); K.c(-60.8, -41.4, 6.2, 6.8, 3.2, 'p', { long: 'x', tone: 0.6 }); K.c(-56.8, -41.8, -6.6, 1.1, 3, 'p', { long: 'x', tone: -1, marks: [[0.2, 0.5, 2.1, 2.1], [0.75, 0.5, 2.1, 2.1]] });
+    ring(-41.9, -37.7, 4.3); bar(-37.8, -17.6, 4.2); ring(-17.8, -14.2, 4.5); bar(-14.4, -11.6, 4);
+    K.dia(-11.8, 12.2, 0, 5.55, 'p', { tone: -0.8 }); ring(11.9, 15.2, 4); bar(15, 31.8, 4); ring(31.6, 33.8, 4.2); bar(33.6, 37.6, 3.8);
     // the head
-    K.c(32, 49, 1.6, 9.6, 4.2, 'p', { tone: 0.2 }); K.c(32.6, 48, -9, -1.8, 4.2, 'p', { tone: -0.2 }); K.dia(31.4, 52, 0, 6.4, 'p'); K.dia(51.6, 57, 0, 5, 'p', { tone: 0.4, ...BORE });
-    // the sheets: held off the head on studs, leaning in toward each other as they go
-    for (const x of [37.4, 45, 48]) { K.c(x, x + 1.6, 9.2, 13, 0.7, 'm'); K.c(x - 1, x + 0.6, -12, -8.6, 0.7, 'm'); }
-    const W = { a: ['m', 1.1], b: ['m', 0.2], c: ['m', -0.8] };
-    flat(K, 35, 17.6, ['..' + rep('a', 9), rep('b', 6) + rep('a', 13), rep('a', 5) + rep('b', 21), 'bb' + rep('.', 3) + chipped(K, rep('b', 22), 0.08) + 'aaaa', rep('.', 14) + rep('c', 12) + 'bbbbbb'], 0.6, W, { rot: [0, 0, -0.1], piv: [38, 14, 0] });
-    flat(K, 31, -10.6, ['..' + rep('b', 5) + 'aa' + rep('b', 4), '.' + rep('b', 4) + rep('a', 11) + rep('b', 5), rep('c', 3) + rep('b', 9) + rep('a', 16), '..' + chipped(K, rep('b', 22), 0.1) + 'aaaaaa', '....' + chipped(K, rep('c', 15), 0.2) + 'cccc'], 0.6, W, { rot: [0, 0, 0.09], piv: [36, -12, 0] });
-    K.at('tip', 86, 0);
+    K.c(37.3, 59.4, 1.5, 6.9, 4.4, 'p', { long: 'x', tone: 0.2 }); K.c(38.2, 58.6, 6.7, 7.1, 4, R.cap === 'p' ? 'p' : 'l', { long: 'x', tone: -2.2 }); K.c(38.4, 58.2, -6.5, -1.4, 4.3, 'p', { long: 'x', tone: -1 });
+    K.dia(37.2, 59.6, 0, 5.6, 'p', { tone: 0.6 }); K.dia(59.4, 60.8, 0, 4.4, 'd'); K.dia(60.6, 62, 0, 5.3, 'p', { tone: 0.8, den: 0.41, ...BORE });
+    // the sheets: a letter for how light it is - darker behind, palest at the tips, a brown stain here and there
+    const key = { a: [st, 0.8], b: [st, 0], c: [st, -1], r: ['l', -1.2] };
+    [[0, 0, 0, 0], [0.75, -1.2, -1.5, -2], [-0.75, -1.2, -1.9, 0.6]].forEach(([turn, dx, dy, dz]) => {
+      const row = (...runs) => { let q = ''; for (const [i, j] of runs) { q += rep('.', i - q.length); for (let n = i; n < j; n++) { const u = n / 23 + (K.r() - 0.5) * 0.16; q += n > i && K.r() < 0.5 ? q[n - 1] : K.r() < 0.05 ? 'r' : u < 0.34 ? 'c' : u < 0.7 ? 'b' : 'a'; } } return q; };
+      flat(K, 42.8 + dx, 14.45, [row([2, 11]), row([0, 16]), row([0, 18]), row([0, 2], [4, 5], [7, 20]), row([7, 10], [15, 23])], 0.24, key, { t, off: [dy, dz], rot: [turn * Math.PI, 0, 0], piv: [60, 0, 0] });
+    });
+    K.at('tip', 90, 5);
+    K.at('fore', 24, 0, 0);
     return;
   }
   if (f === 'relic') {
