@@ -122,7 +122,9 @@ export class Strike {
   // name; wind: how long the wind-up takes (s); auto: it lands that long from now, of itself (whether it hits anybody is told
   // as it does: hit is null until then), rather than when strike() says
   constructor(name, wind, kind, auto = false) {
-    this.name = name; this.P = S[name] || S.cut; this.t = 0; this.auto = auto; this.tw = Math.max(0.05, auto ? wind - this.P.hit + 0.03 : wind); this.go = -1; this.bare = BARE.has(name);
+    this.name = name; this.P = S[name] || S.cut; this.t = 0; this.auto = auto; this.tw = Math.max(0.05, auto ? wind - this.P.hit + 0.03 : wind); this.go = -1;
+    // (a boot or a shove from somebody with a weapon in their hands: those stay on it)
+    this.limb = BARE.has(name) && kind !== 'none'; this.bare = BARE.has(name) && !this.limb;
     this.hit = auto ? null : true; this.parry = false; this.from = null; this.done = false; this.extra = 0; this.dt = 1 / 60; this.free = 0;
     // (what it strikes with, and what comes of it: a stick does not go on through anybody)
     const edge = this.P.go === 'edge'; this.on = !edge ? this.P.on || 1 : kind === 'club' ? 0.92 : kind === 'axe' ? 1 : this.P.on;
@@ -154,11 +156,11 @@ export class Strike {
   // write into o where everything is, T being the place it lands (the chest's frame), C the holder's measures (holds.js),
   // from: the hold it began from
   at(o, from, T, C) {
-    const P = this.P;
-    pose(H0, P.w, from, P, C, this.rev);
+    const P = this.P, lb = this.limb ? (this.P.both ? (PAIR.has(this.kind) ? 2 : 1) : 3) : 0;
+    pose(H0, P.w, from, P, C, this.rev, lb);
     if (this.go < 0) {                                                                    // drawing it back - and there it waits, quivering
       const u = smooth(this.t / this.tw), q = Math.max(0, this.t - this.tw);
-      if (P.via && this.kind !== 'none') { copyHold(HV, H0); V(HV.F, P.via.F); V(HV.D, P.via.D).normalize(); mixHold(from, HV, u, HA); mixHold(HV, H0, u, HB); mixHold(HA, HB, u, o); }      // (round in front of them, not through their own head)
+      if (P.via && this.kind !== 'none' && !lb) { copyHold(HV, H0); V(HV.F, P.via.F); V(HV.D, P.via.D).normalize(); mixHold(from, HV, u, HA); mixHold(HV, H0, u, HB); mixHold(HA, HB, u, o); }      // (round in front of them, not through their own head)
       else mixHold(from, H0, u, o);
       if (q > 0) { o.F.x += Math.sin(q * 41) * 0.05; o.F.y += Math.sin(q * 37 + 1) * 0.06; }
       return o;
@@ -177,7 +179,7 @@ export class Strike {
     }
     // it has landed - or gone by
     const u = clamp((this.go - P.hit) / P.after), then = this.parry ? 'bounce' : this.hit ? this.then : P.go === 'edge' || P.go === 'reach' ? 'through' : 'past';
-    pose(H2, P.e, from, P, C, this.rev);
+    pose(H2, P.e, from, P, C, this.rev, lb);
     if (then === 'through') { const k = 1 - (1 - u) * (1 - u); mixHold(H1, H2, k, o); if (!this.hit) { o.b[BOW] += 0.14 * Math.sin(u * Math.PI); o.b[IN] += 1.4 * Math.sin(u * Math.PI * 0.5); } }
     else if (then === 'bounce') { const k = Math.sin(Math.min(1, u * 1.15) * Math.PI / 2); mixHold(H1, P.then === 'bounce' ? H2 : H0, P.then === 'bounce' ? k : k * 0.5, o); } else if (then === 'stick') {
       // it bites, stays, is worked loose and comes away
@@ -208,7 +210,11 @@ export class Strike {
       // the knuckles at the skin
       _d.copy(to).sub(_S); const d = _d.length() || 1, k = Math.min(R, Math.max(R * 0.45, d - 1.9)) / d, off = d - 1.9 > R ? d - 1.9 - R : Math.min(0, d - 1.9 - R * 0.45);
       _d.multiplyScalar(k).add(_S);
-      if (P.go === 'foot') { V(o.Lp, [-4.4, 1.6, -3.4]); o.F.set(4.8, 0.8, -3.4); o.L = 'at'; o.b[RY] = clamp(C.hipH + to.y, 1.5, 11); o.b[RX] = clamp(to.x * 0.7, 0.4, 3); o.b[RZ] = -Math.min(10.5, Math.max(5, -to.z - 1.5)); o.b[LX] = -1.6; o.b[LZ] = 0.4; o.b[FEET] = 1; return clamp(-to.z - 11.5, -2, 3); }
+      if (this.limb && P.both) {
+        if (PAIR.has(this.kind)) { cross(o, C, 1); o.F.y = clamp(to.y - 0.6, -2, 5.5); o.F.z = Math.max(to.z + 1.4, -Math.sqrt(Math.max(9, R * R - 1.5 - (o.F.y - C.sy) * (o.F.y - C.sy)))); return clamp(-to.z - 1.4 + o.F.z, -2, 4); }
+        o.F.copy(from.F); o.D.copy(from.D); o.U.copy(from.U); o.L = 'at'; o.Lp.copy(_d); o.Lp.x = Math.min(o.Lp.x, -0.6); return off;
+      }
+      if (P.go === 'foot') { if (this.limb) { o.L = from.L; o.Lp.copy(from.Lp); } else { V(o.Lp, [-4.4, 1.6, -3.4]); o.F.set(4.8, 0.8, -3.4); o.L = 'at'; } o.b[RY] = clamp(C.hipH + to.y, 1.5, 11); o.b[RX] = clamp(to.x * 0.7, 0.4, 3); o.b[RZ] = -Math.min(10.5, Math.max(5, -to.z - 1.5)); o.b[LX] = -1.6; o.b[LZ] = 0.4; o.b[FEET] = 1; return clamp(-to.z - 11.5, -2, 3); }
       if (P.both) { o.F.copy(_d); o.F.x = 2.8; o.L = 'at'; o.Lp.copy(_d); o.Lp.x = -2.8; } else if (P.left) { o.L = 'at'; o.Lp.copy(_d); o.F.set(4.0, 2.4, -4.4); } else { o.F.copy(_d); o.L = 'at'; o.Lp.set(-3.6, 2.6, -4.4); }
       return off;
     }
@@ -260,9 +266,19 @@ function stepIn(o, P, k) {
   b[LX] = -2.4; b[LZ] = 2.2; b[RX] = 2.3; b[RZ] = -1.8 - st;
   if (P.two || P.L !== undefined || P.left) { b[LX] = -2.4; b[LZ] = -1.8 - st; b[RX] = 2.7; b[RZ] = 2.4; }
 }
-// a wind-up or an ending as a hold: what it does not say is as it was
-function pose(o, q, from, P, C, rev) {
-  if (q.P) {                                                                              // (bare hands)
+// what is held in both hands, held out across them (to shove somebody off with), so far out
+const PAIR = new Set(['long', 'heavy', 'spear', 'axe', 'great']);
+function cross(o, C, k) {
+  o.F.set(4.6, 1.4, -C.cD / 2 - 2.6 - k * 4.2 - C.bu * 0.5); o.D.set(-0.95, 0.24, -0.12).normalize(); o.U.set(0.2, 1, 0); o.at = 0;
+  o.L = C.M && C.M.f > 5 ? (C.long ? 'fore' : Math.min(C.M.f - 1, 7)) : 'at'; if (o.L === 'at') o.Lp.set(-4, 1.6, -C.cD / 2 - 3 - k * 4);
+}
+// a wind-up or an ending as a hold: what it does not say is as it was.  limb: of a blow that is not the weapon's - 1 the other
+// hand's, 2 both hands' on the weapon, 3 a boot's
+function pose(o, q, from, P, C, rev, limb = 0) {
+  if (limb) {
+    copyHold(o, from); o.w = 1; o.lv = 1; o.track = 0; o.roll = 0; o.spin = 0; o.air = 0; o.b.fill(0);
+    if (limb === 2) cross(o, C, q === P.w ? 0 : 0.6); else if (limb === 1) { o.L = 'at'; V(o.Lp, q.P); o.Lp.x = -Math.abs(o.Lp.x); o.pL.set(-1, -1, 0.2); }
+  } else if (q.P) {                                                                              // (bare hands)
     clearHold(o); o.F.set(4.0, 2.2, -4.6); o.L = 'at'; o.Lp.set(-3.6, 2.6, -4.8); o.pR.set(1, -1, 0.2); o.pL.set(-1, -1, 0.2);
     if (P.left) V(o.Lp, q.P); else if (!P.foot) V(o.F, q.P);
     if (P.both) { o.F.x = Math.abs(o.F.x); V(o.Lp, q.P); o.Lp.x = -Math.abs(o.Lp.x); }

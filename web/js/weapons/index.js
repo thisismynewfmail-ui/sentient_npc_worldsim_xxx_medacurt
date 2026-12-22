@@ -69,6 +69,10 @@ function puffTexture() {
   return t;
 }
 
+const OVER = new Set(['over', 'two', 'maul', 'crack', 'ice']);      // (the blows that come down from above: strikes.js)
+// which way somebody faces in the world (they are turned by what they stand in: entities.js)
+const headingOf = (M) => { M.group.updateWorldMatrix(true, false); const e = M.group.matrixWorld.elements; return Math.atan2(e[8], e[10]); };
+
 export class Arsenal {
   constructor(game) {
     this.game = game;
@@ -401,6 +405,16 @@ export class Arsenal {
   // ---------------------------------------------------------------------------------------------- the server's events
   _entity(id) { return id ? this.game.entities.map.get(id) : null; }
 
+  // whoever stands about there (a point in the world: what somebody is looking at), as a model, but not `not` itself
+  someoneAt(p, not) {
+    let best = null, bd = 0.8;
+    for (const e of this.game.entities.map.values()) {
+      if (e.type !== 'npc' || !e.model || e.model === not || !e.pos || !e.model.j) continue;
+      const dx = e.pos[0] - p.x, dz = e.pos[2] - p.z, d = dx * dx + dz * dz; if (d < bd && Math.abs(e.pos[1] + 1.2 - p.y) < 1.6) { bd = d; best = e.model; }
+    }
+    return best;
+  }
+
   // the world position of an anchor on someone's weapon (their muzzle, their prongs), or null
   _anchorOf(id, name) {
     const g = this.game;
@@ -442,7 +456,7 @@ export class Arsenal {
       const p = q.f !== undefined && q.f !== null && Number.isFinite(q.u) && Number.isFinite(q.v) && M.skinPoint ? M.skinPoint(q, V) : M.partPoint ? M.partPoint(q.part || 'chest') : null;
       if (!p) return e.pos ? V.set(e.pos[0], e.pos[1] + 0.6, e.pos[2]) : null;
       if (p !== V) V.copy(p);
-      if (miss) { const y = (M.group && M.group.rotation.y) || 0; V.x += Math.cos(y) * miss; V.z -= Math.sin(y) * miss; }
+      if (miss) { const y = M.group ? headingOf(M) : 0; V.x += Math.cos(y) * miss; V.z -= Math.sin(y) * miss; }
       return V;
     };
   }
@@ -453,7 +467,7 @@ export class Arsenal {
     const p = M.group.getWorldPosition(tmpV), q = this.game.player.pos, d = Math.hypot(p.x - q[0], p.z - q[2]);
     if (d > 42 || !M.group.visible) return;
     if (kind === 'puff') { if (at) this.smoke(at.toArray(), { n: 2, size: 0.07, life: 0.4, grow: 2.2, rise: 0.25 }); } else if (kind === 'lashdust') {
-      const y = (M.group.rotation.y || 0), x = p.x - Math.sin(y) * 2.1, z = p.z - Math.cos(y) * 2.1; this.smoke([x, p.y + 0.06, z], { n: 3, size: 0.16, life: 0.4, grow: 1.9, color: 0xc4baa6, rise: 0.2 }); return;
+      const y = headingOf(M), x = p.x - Math.sin(y) * 2.1, z = p.z - Math.cos(y) * 2.1; this.smoke([x, p.y + 0.06, z], { n: 3, size: 0.16, life: 0.4, grow: 1.9, color: 0xc4baa6, rise: 0.2 }); return;
     } else if (kind === 'spit') {
       const pr = () => { const a = arms.anchor('prongA'), b = arms.anchor('prongB'); return a && b ? [a, b] : null; }, ab = pr();
       if (ab) { this.arc(ab[0], ab[1], { color: '#bfe8ff', dur: 0.26, n: 2, glow: 0.3, follow: pr }); this.sparks(ab[0].toArray(), [0, 0.3, 0], 0xbfe8ff, 4); if (M.flicker && d < 26) { M.flicker(0.5); this._later(0.05, () => M.flicker(0)); } }
@@ -495,7 +509,14 @@ export class Arsenal {
       const e = this._entity(m.by), M = e && e.model;
       if (!M || !M.weaponSwing) return;
       if (!m.s) { if (M.arms) M.arms.callOff(); return; }
-      M.weaponSwing(m.a, m.dt, { wind: m.s, part: m.part, where: this._whereOn(m.tid, { part: m.part }) });
+      const where = this._whereOn(m.tid, { part: m.part });
+      M.weaponSwing(m.a, m.dt, { wind: m.s, part: m.part, where, name: m.nm });
+      // whoever it is for sees it too
+      const T = m.df && this._entity(m.tid), TM = T && T.model;
+      if (TM && TM.weaponBrace) {
+        const S = M.arms && M.arms.swing, y = headingOf(TM), dx = e.pos[0] - T.pos[0], dz = e.pos[2] - T.pos[2];
+        TM.weaponBrace(m.df, m.s, where(), !!S && OVER.has(S.name), dx * Math.cos(y) - dz * Math.sin(y) + (S && ['back', 'punch'].includes(S.name) ? 0.7 : -0.7) > 0 ? 1 : -1);
+      }
       if (m.dt === 'shock' && !m.flat) { const pr = () => { const a = this._anchorOf(m.by, 'prongA'), b = this._anchorOf(m.by, 'prongB'); return a && b ? [a, b] : null; }, ab = pr(); if (ab) this.arc(ab[0], ab[1], { color: '#bfe8ff', dur: m.s + 0.1, n: 2, glow: 0.22, follow: pr }); weaponSound(g.audio, 'shock', this._distTo(e.pos) + 14); }
       return;
     }
@@ -504,12 +525,12 @@ export class Arsenal {
       // the blow itself: it lands where it lands (or goes by), and what comes of it waits for that (onHit)
       let wait = 0, miss = m.hit || m.parry ? 0 : (Math.random() < 0.5 ? -1 : 1) * 0.34;
       const where = this._whereOn(m.tid, m, miss);
-      if (M && M.weaponSwing) wait = Math.min(0.24, M.weaponSwing(m.a, m.dt, { hit: !!m.hit, parry: !!m.parry, part: m.part, where }) || 0);
+      if (M && M.weaponSwing) wait = Math.min(0.24, M.weaponSwing(m.a, m.dt, { hit: !!m.hit, parry: !!m.parry, part: m.part, where, name: m.nm }) || 0);
       if (wait > 0.012) this.blows.set(m.by + '>' + m.tid, performance.now() + wait * 1000); else this.blows.delete(m.by + '>' + m.tid);
       if (this.blows.size > 40) for (const [k, t] of this.blows) if (t < performance.now()) this.blows.delete(k);
       // ... caught on what they hold; or they were not there: back and aside, out of the way of it
       if (m.parry && TM && TM.arms) {
-        const p = where(), S = M && M.arms && M.arms.swing, over = S && ['over', 'two', 'maul', 'crack', 'ice'].includes(S.name); if (p) TM.arms.parry(p, over);
+        const p = where(), S = M && M.arms && M.arms.swing, over = !!S && OVER.has(S.name); if (p) TM.arms.parry(p, over);
         this._later(wait, () => { const a = TM.weaponAnchor ? (TM.weaponAnchor('muzzle') || TM.weaponAnchor('tip')) : null, h = TM.weaponAnchor && TM.weaponAnchor('grip'), at = a && h ? h.lerp(a, 0.45) : where(); if (!at) return; if (m.parry === 'wood') this.debris(at.toArray(), { n: 5, color: 0x8a6a40, size: 0.022, speed: 1.6, life: 0.6 }); else this.sparks(at.toArray(), [0, 0.5, 0], 0xffe0a0, 12); weaponSound(g.audio, m.parry === 'wood' ? 'thwack' : 'clang', this._distTo(T.pos)); if (TM.rx && TM.rx.kick) { TM.rx.kick('bow', -0.12); TM.rx.kick('hz', 1.0); } });
       } else if (!m.hit && TM && TM.rx && TM.rx.kick && T.last && !T.last.dead && !T.last.uncon && !T.last.dn && !T.last.sleep) this._later(Math.max(0, wait - 0.1), () => { const s = miss > 0 ? 1 : -1, K = TM.rx; K.kick('sd', -0.3 * s); K.kick('hx', -1.7 * s); K.kick('hz', 1.3); K.kick('bow', /thigh|shin|foot/.test(m.part || '') ? 0.22 : -0.16); K.kick('cock', -0.2 * s); K.kick('look', 0.12 * s); });
       const d = this._distTo(e ? e.pos : null);

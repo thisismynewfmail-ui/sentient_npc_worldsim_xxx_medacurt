@@ -1722,6 +1722,12 @@ export class HumanModel {
   }
   weaponKick(rec) { if (this.arms) this.arms.kickWeapon(rec); }
   weaponSwing(a, dt, o) { return this.arms ? this.arms.startSwing(a, dt, o) : 0; }
+  // a blow seen coming at them, in so many seconds (df: 'catch' | 'arms' | 'cower' | 'slip'): p where it is going, over: from above,
+  // side: which side of them it comes to
+  weaponBrace(df, secs, p, over, side) {
+    if (df === 'catch' && this.arms && this.arms.brace(secs, p, over)) return;
+    if (this.rx) { if (df === 'slip') { this.rx.kick('hy', -1.4); this.rx.kick('bow', 0.16); } else this.rx.ward(df === 'cower' ? 'cower' : 'arms', secs, side); }
+  }
   weaponReload(time, n, sound) { if (this.arms) this.arms.startReload(time, n, sound); }
   weaponDrop() { if (this.arms) this.arms.dropped(); }
   weaponAnchor(name) { return this.arms ? this.arms.anchor(name) : null; }

@@ -25,7 +25,7 @@ import { buildWeapon, poseLash, WEAPON_TEXELS_PER_SKIN_PX } from './wmodel.js';
 import { feedOf, reloadAt, reloadSounds, trips } from './reload.js';
 import { ammoSpec, ammoMesh } from './ammo.js';
 import { solveArm } from './ik.js';
-import { hold, holdName, kindOf, measures, newHold, copyHold, clearHold, INFIST, LONG, HEAVY, PISTOL, TW, BOW, SD, PW, LX, LZ, RX, RZ, DROP, FEET, NOD, LOOK, COCK, SHR, EYES, IN, LY, RY, NB } from './holds.js';
+import { hold, holdName, kindOf, measures, newHold, copyHold, clearHold, mixHold, INFIST, LONG, HEAVY, PISTOL, TW, BOW, SD, PW, LX, LZ, RX, RZ, DROP, FEET, NOD, LOOK, COCK, SHR, EYES, IN, LY, RY, NB } from './holds.js';
 import { Strike, strikeFor } from './strikes.js';
 import { Act } from './handling.js';
 import { footOf, legTo } from '../gait.js';
@@ -43,6 +43,10 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
 const Q_NOSE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2);     // a round's nose along the barrel
+// the other's body, as something not to be stood through: [joint, how far up it, how thick]
+const BODY = [['head', 4, 4.8], ['chest', 3, 3.6], ['hips', 2, 3.4]];
+// how far back the hand comes when somebody is right in front of it (px)
+const NEAR = { pistol: 5.4, pistol2: 4.2, long: 3.2, heavy: 1.2, knife: 2.6, sword: 3.2, great: 2, chop: 2.4, club: 2, prod: 3.6, spear: 3.2, axe: 1.5 };
 
 // a world-space weapon material lit like the person holding it (its colour scaled by their light, its glow its own)
 function weaponMaterial(A) {
@@ -212,7 +216,15 @@ export class NpcArms {
     if (!this.w || !this.m.j || this.swing && this.swing.go >= 0) return false;
     this.callOff(); this.act = null;
     const v = this.m.j.chest.worldToLocal(_v.copy(p));
-    this.guard = { t: 0, dur: 0.5, x: clamp(v.x, -5, 5), y: clamp(v.y, -4, 9), over: !!over };
+    this.guard = { t: 0, dur: 0.5, x: clamp(v.x, -5, 5), y: clamp(v.y, -4, 9), over: !!over, hit: true, up: this.guard ? this.guard.up : 0 };
+    return true;
+  }
+  // ... seen coming, in so many seconds: up it goes to meet it
+  brace(secs, p, over) {
+    if (!this.w || !this.m.j || this.swing && this.swing.go >= 0 || !p) return false;
+    this.callOff(); this.act = null;
+    const v = this.m.j.chest.worldToLocal(_v.copy(p));
+    this.guard = { t: -secs, dur: 0.3, x: clamp(v.x, -5, 5), y: clamp(v.y, -4, 9), over: !!over, hit: false, up: 1 };
     return true;
   }
   startReload(time, n, sound) { this.reload = { t: 0, dur: Math.max(0.5, time), n, sound }; this.act = null; }
@@ -258,7 +270,7 @@ export class NpcArms {
     this.shot = (this.shot || 0) * Math.exp(-dt * 7);
     // who they are, in this one's measures
     C.M = this.M; C.cW = B.chestW; C.cH = B.chestH; C.cD = B.chestD; C.bu = (B.bust || 0) * 1.1; C.R = (B.upperArm - 1.5) + Math.hypot(B.lowerArm - 1.3, 0.3) - 0.1;
-    C.sx = m.j.shoulderR.position.x; C.sy = B.chestH - 1.5; C.t = this.t; C.hipH = m.j.hips.position.y + B.hipsH + B.waistH;
+    C.long = this.kind === 'long' || this.kind === 'heavy'; C.sx = m.j.shoulderR.position.x; C.sy = B.chestH - 1.5; C.t = this.t; C.hipH = m.j.hips.position.y + B.hipsH + B.waistH;
     const sp = s.speed || 0; C.move = sp < 0.25 ? 0 : sp < 2.7 ? 1 : 2; C.step = Math.sin(m.phase || 0);
     if (this.guard) { this.guard.t += dt; if (this.guard.t >= this.guard.dur || out || !this.w) this.guard = null; }
     if (this.swing) { this.swing.step(dt); if (this.swing.done || out) { const z = this.swing; this.swing = null; this.key = ''; this.bd = z.go < 0 ? 0.3 : z.P.back; this.after = this.bd; } }
@@ -298,7 +310,7 @@ export class NpcArms {
   _which(s, dt) {
     const S = this.swing;
     let key, bd = 0.3;
-    if (S) { key = 'x' + S.n; bd = 0; } else if (!this.w) key = '-'; else if (this.guard) { key = 'parry'; bd = 0.07; } else if (this.reload && this.feed) { key = 'reload'; bd = 0.2; } else if (this.act) { key = 'a:' + this.act.name; bd = 0.28; } else {
+    if (S) { key = 'x' + S.n; bd = 0; } else if (!this.w) key = '-'; else if (this.guard) { key = 'parry'; bd = this.guard.t < -0.08 ? Math.min(0.2, -this.guard.t * 0.7) : 0.07; } else if (this.reload && this.feed) { key = 'reload'; bd = 0.2; } else if (this.act) { key = 'a:' + this.act.name; bd = 0.28; } else {
       const wst = s.wst, awk = wst && wst[0] === 'awk', seen = s.look && s.look[0] !== 'yaw';
       const at = s.anim === 'fight_stance' || s.anim === 'aim' || (seen && wst && wst[0] === 'aim');
       const stick = this.hold !== 'hand' && s.anim === 'fight_stance';             // (a gun used as a club)
@@ -335,9 +347,36 @@ export class NpcArms {
     return T;
   }
 
+  // somebody nearer in front of them than what they hold is long: a shaft is taken shorter, a long gun comes down under the arm,
+  // the hand is drawn back - and what is still too long for it goes past whoever it is, not through them: a blade's point up,
+  // a muzzle down
+  _near(o, C, dt, on) {
+    const A = C.aim, M = this.M, N = this.nr || (this.nr = { k: 0, x: 0, z: -1, d: 99 }), front = on && A && A.z < -1 && Math.abs(A.x) < -A.z * 1.6;
+    if (front) {
+      const d = Math.hypot(A.x, A.z); N.x = A.x / d; N.z = A.z / d; N.d = d - 3.7;
+      // (as they really stand: bowed over, their head is a good deal nearer than their feet)
+      const o2 = d < 46 && ARS && ARS.someoneAt ? ARS.someoneAt(this.aimW, this.m) : null;
+      if (o2) for (const [part, y, r] of BODY) { const j = o2.j[part]; if (!j) continue; this.m.j.chest.worldToLocal(j.localToWorld(_v.set(0, y, 0))); const f = _v.x * N.x + _v.z * N.z - r; if (f < N.d && f > 0) N.d = f; }
+    }
+    N.k += ((front ? 1 : 0) - N.k) * (1 - Math.exp(-dt * (on ? 9 : 26)));
+    if (N.k < 0.02 || !o.w) return;
+    const len = () => (this.lash ? Math.min(M.f, 5.7) : M.f) - o.at, along = () => o.D.x * N.x + o.D.z * N.z, over = () => (o.F.x * N.x + o.F.z * N.z + along() * len() - N.d) * N.k;
+    o.D.normalize();
+    let x = along() > 0.15 ? over() : 0;
+    if (x <= 0.05) return;
+    if (this.kind === 'spear' || this.kind === 'axe') { const c = Math.min(x, this.kind === 'spear' ? 6 : 2.5, M.f - 4.5 - o.at); if (c > 0) { o.at += c; if (typeof o.L === 'number') o.L = Math.min(o.L + c * 0.8, M.f - 3); } }
+    else if (this.kind === 'long' && this.name === 'aim') { mixHold(o, hold(this._nh || (this._nh = newHold()), 'long', 'hip', C), clamp(x / 3.5), o); o.D.normalize(); }
+    x = over(); if (x <= 0.05) return;
+    const back = Math.min(x, NEAR[this.kind] || 2.5); o.F.x -= N.x * back; o.F.z -= N.z * back;
+    x = over(); if (x <= 0.05) return;
+    const l = len(), h = along(), want = clamp(h - x / l, 0.1, 1), sx = o.D.x - N.x * h, sz = o.D.z - N.z * h;
+    _v.set(N.x * want + sx, (this.hold === 'hand' ? 1 : -1) * Math.sqrt(Math.max(0, 1 - sx * sx - sz * sz - want * want)), N.z * want + sz).normalize();
+    o.U.applyQuaternion(_q.setFromUnitVectors(o.D, _v)); o.D.copy(_v);
+  }
+
   // the weapon put between them and it: upright on the side it comes to, or across over the brow, and the shock of it up the arms
   _parryHold(o, C) {
-    const G = this.guard, j = Math.exp(-Math.max(0, G.t - 0.06) * 13) * Math.min(1, G.t / 0.06), z = -C.cD / 2 - 5.4 - C.bu * 0.4 + j * 1.9, two = !INFIST.has(this.kind) || this.kind === 'great' || this.kind === 'axe' || this.kind === 'spear';
+    const G = this.guard, j = G.hit ? Math.exp(-Math.max(0, G.t - 0.06) * 13) * clamp(G.t / 0.06) : 0, z = -C.cD / 2 - 5.4 - C.bu * 0.4 + j * 1.9, two = !INFIST.has(this.kind) || this.kind === 'great' || this.kind === 'axe' || this.kind === 'spear';
     if (this.kind === 'heavy') { hold(o, 'heavy', 'hang', C); o.F.y += 2; return; }
     clearHold(o); o.pR.set(1, -0.7, 0.2); o.pL.set(-1, -0.7, 0.1);
     if (G.over) { o.F.set(4.8, 8.6 - j * 1.1, z + 0.6); o.D.set(-0.97, 0.2, -0.15).normalize(); o.U.set(0, 0.3, -1); } else { o.F.set(clamp(G.x + 1.6, -1.6, 6.4) + j * 0.8, clamp(G.y - 3.2, -3.6, 5), z); o.D.set(-0.2 + j * 0.25, 0.95, -0.2).normalize(); o.U.set(-1, 0, -0.3); }
@@ -431,7 +470,9 @@ export class NpcArms {
       if (!this.aimOn || this.aimW.distanceToSquared(_v) > 9) this.aimW.copy(_v); else this.aimW.lerp(_v, 1 - Math.exp(-dt * 16));
       this.aimOn = true; C.aim = j.chest.worldToLocal(this.aimC.copy(this.aimW));
     } else { this.aimOn = false; C.aim = null; }
-    const T = this._hold(s, true), N = this.now, G = this._G || (this._G = { R: new THREE.Vector3(), L: new THREE.Vector3(), q: new THREE.Quaternion(), ql: new THREE.Quaternion() });
+    const T = this._hold(s, true), N = this.now, S0 = this.swing;
+    if (this.w) this._near(T, C, dt, S0 ? S0.go < 0 : !this.guard && !(this.reload && this.feed) && !this.act);
+    const G = this._G || (this._G = { R: new THREE.Vector3(), L: new THREE.Vector3(), q: new THREE.Quaternion(), ql: new THREE.Quaternion() });
     this._fist('R', G.R, G.q); this._fist('L', G.L, G.ql);
     // (it has only just come into the hand: from where the hand was)
     if (!this.placed) {

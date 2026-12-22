@@ -275,16 +275,30 @@ def _melee(res, w, d, st, spec, inst, attacker, target, skill, comp, st_a, ts, d
         chance = 0.98
     if target.get("defending"):
         chance -= 0.15 + ts.get("agility", 0.5) * 0.1
+    # what they are doing about it (ai/melee.py guard): something in its way, a step out of it - or they never saw it coming
+    G = target.get("guard") or {}
+    if G.get("blind"):
+        chance += 0.18
     chance = max(0.05, min(0.97, chance))
-    if rng.random() > chance:
-        res.update({"hit": False, "why": "missed"})
+    cat, slp = G.get("catch", 0.0) * 0.8, G.get("slip", 0.0) * 0.7
+    if G.get("gone"):
+        res.update({"hit": False, "why": G["gone"]})          # (they are not where it was meant for any more)
+        return res
+    if rng.random() > chance * (1.0 - cat) * (1.0 - slp):
+        r = rng.random() * (cat + slp + (1.0 - chance) * 0.6 + 1e-6)
+        res.update({"hit": False, "why": "parried" if r < cat else "dodged" if r < cat + slp else "missed"})
         return res
     part = aim_part or (aim or {}).get("part")
     # where the crosshair was: a prod or a blade at arm's length goes nearly where it is put; a wild swing less so
     keep = 0.35 + skill * 0.5
     if aim and aim.get("part"):
         keep = (0.82 if spec and spec.get("a") in ("shockstick", "knife", "baton", "spear") else 0.66) + skill * 0.25
-    if part is None or rng.random() > keep:
+    if aim and aim.get("near") and part is not None:
+        # (somebody who had drawn it back for that place: there, or close by)
+        if rng.random() > 0.5 + skill * 0.42:
+            from ..ai import melee as ML
+            part = ML.beside(part, rng)
+    elif part is None or rng.random() > keep:
         part = None
     if attacker.get("parts"):
         part = rng.choice(attacker["parts"])              # small things only reach legs and feet
@@ -293,6 +307,12 @@ def _melee(res, w, d, st, spec, inst, attacker, target, skill, comp, st_a, ts, d
             part = part_at(rng, rng.uniform(0.2, 0.62))   # a child, someone short: the body, the arms, the legs
         else:
             part = _random_part(rng)
+    if G.get("arms") and part in ("head", "neck", "chest", "abdomen", "l_upper_arm", "r_upper_arm") and face != 1 and rng.random() < G["arms"]:
+        # an arm up in front of it: that is what it lands on
+        from ..ai import melee as ML
+        part = ML.warded(rng, G.get("low"))
+        res["warded"] = True
+        aim = None
     dmg = w["dmg"] * attacker.get("dmg_scale", 1.0)
     dmg *= 0.65 + st_a.get("strength", 0.5) * 0.7
     dmg *= rng.uniform(0.8, 1.2) * (1.0 + skill * 0.25)
@@ -315,10 +335,13 @@ def _melee(res, w, d, st, spec, inst, attacker, target, skill, comp, st_a, ts, d
     arm = armor_for(target.get("outfit"), part)
     fu = (aim or {}).get("u") if aim and aim.get("part") == part else None
     fv = (aim or {}).get("v") if aim and aim.get("part") == part else None
+    at = fu is not None
+    if fu is None or fv is None:
+        fu, fv = round(rng.uniform(0.25, 0.75), 3), round(rng.uniform(0.2, 0.8), 3)      # (the mark, and where it is seen to land: one place)
     ang = None
     if dt in ("whip", "cut", "chop"):
         ang = rng.uniform(0.2, 1.2) if rng.random() < 0.5 else rng.uniform(1.9, 2.9)   # the stroke's line across the skin
-    ev = body.hit(part, dmg, dt, attacker.get("id"), rng, armor=arm, now=now, face=(aim or {}).get("face", face) if fu is not None else face,
+    ev = body.hit(part, dmg, dt, attacker.get("id"), rng, armor=arm, now=now, face=(aim or {}).get("face", face) if at else face,
                   u=fu, v=fv, ang=ang, shk=shk, bleed_k=st.get("bleed", 1.0), stun=st.get("stun", 0.0), pen=st.get("pen", 0.0))
     rr = body.last_react or {"r": "flinch", "sev": 0.3}
     res.update({"hit": True, "part": part, "dmg": round(rr.get("dmg", dmg), 1), "events": ev, "armor": round(arm, 2), "dt": dt,
@@ -331,7 +354,12 @@ def _melee(res, w, d, st, spec, inst, attacker, target, skill, comp, st_a, ts, d
 
 def describe(res, a_name, t_name):
     if not res.get("hit"):
-        return "%s %s %s." % (a_name, "misses" if res.get("why") == "missed" else "can't reach", t_name)
+        why = res.get("why")
+        if why == "parried":
+            return "%s catches %s's blow." % (t_name, a_name)
+        if why == "dodged":
+            return "%s steps out of %s's reach." % (t_name, a_name)
+        return "%s %s %s." % (a_name, "misses" if why in ("missed", "wide", "short") else "can't reach", t_name)
     part = res["part"].replace("l_", "left ").replace("r_", "right ").replace("_", " ")
     ev = res.get("events", [])
     dt = res.get("dt")
@@ -351,6 +379,9 @@ def describe(res, a_name, t_name):
         extra += " %s is knocked out cold." % t_name
     elif "bleeding" in ev and dt not in ("whip",):
         extra += " Blood flows."
+    how = {"kick": "kicks %s in", "shove": "shoves %s in", "butt": "drives the butt of a gun into %s,", "ram": "rams a gun into %s,", "maul": "beats %s with a gun, on"}.get(res.get("how"))
+    if how or (dt == "fist" and not res.get("wdesc")):
+        return "%s %s the %s (%s).%s" % (a_name, (how or "punches %s in") % t_name, part, res.get("dmg"), extra)
     if res.get("flat"):
         return "%s pokes %s with a dead %s." % (a_name, t_name, res.get("weapon", "prod"))
     if res.get("pellets", 1) > 1:

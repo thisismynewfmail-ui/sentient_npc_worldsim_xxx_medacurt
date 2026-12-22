@@ -40,6 +40,7 @@ from ..ai import display_lines as DL
 from ..ai import trauma as TR                # lasting harm from a Display Stand's field: kindness eases it
 from ..ai import weaponmind as WM            # the arsenal in people's lives: competence, taste, the aftermath of a blow
 from ..ai import gunpoint as GP              # ... and seen from the other end: held on them, on someone else, heard, carried
+from ..ai import melee as ML                 # ... and at arm's length: the blow drawn back, and what the other does about it
 from ..items import weapongen as WG          # the procedural arsenal (every gun, blade, prod and whip)
 from ..life import wounds as WD              # wounds and the marks they leave
 from . import struck as STRUCK               # what a blow does to what someone was doing: reeling, down, on fire, what is left
@@ -4994,6 +4995,8 @@ class NPCManager:
             return False
         if bb.d.get("display") or a.d.get("display"):
             return False                          # held in a Display Stand's field: the conversation ends (sim/display.py)
+        if any(getattr(q, "bout", None) is not None or getattr(q, "wp", None) is not None for q in (a, bb)):
+            return False                          # (at blows by now, or with a weapon on them: no time for small talk)
         speaker, listener = (a, bb) if self.convos.get(a.id, {}).get("turn", 0) % 2 == 0 else (bb, a)
         now = self.now()
         # topics from memory and intentions (news, a crime to report, something to buy) compete with small talk
@@ -5440,9 +5443,10 @@ class NPCManager:
             return c.combatant()
         return None
 
-    def attack(self, attacker, target_id, aim=None):
+    def attack(self, attacker, target_id, aim=None, how=None):
         """One swing, shot or prod: the weapon's own rules first (ammunition, a jam, a fumble, someone who can't work it
-        clubbing with it), then the blow (ai/combat.py resolve), then what it does - the hit reaction the browser plays,
+        clubbing with it), then the blow (ai/combat.py resolve; at arm's length what the other does about it: ai/melee.py) -
+        how: not with the business end of it but a 'kick', a 'shove', the 'butt' of the gun... - then what it does - the hit reaction the browser plays,
         the hand that flies open, the fall, the cry others hear, the current jumping to someone close, the mind's
         aftermath (ai/weaponmind.py on_hit), witnesses.  Returns the cooldown before the next."""
         a = self.combatant(attacker.id) if hasattr(attacker, "id") else attacker
@@ -5457,7 +5461,12 @@ class NPCManager:
         kind = WG.ARCH.get(spec["a"], {}).get("kind") if spec else None
         ranged = kind in ("gun", "energy")
         dist = math.dist(a["pos"], t["pos"])
-        if an is not None and spec is not None and ranged:
+        if how is not None:
+            # (the weapon has no say in it, but as something hard)
+            a = dict(a)
+            a["held"] = None if how in ("kick", "shove") else {"k": "club"}
+            ranged = False
+        elif an is not None and spec is not None and ranged:
             comp = a.get("comp", 0.5)
             if comp < WM.CAN_FIRE:
                 # they don't know how to work it: it's a heavy stick in their hands
@@ -5497,7 +5506,7 @@ class NPCManager:
                 WM.learn(an, inst, 1.0)
                 if inst.get("d") is not None:
                     inst["d"] = max(1, int(inst["d"]) - 1)
-        elif an is not None and spec is not None and spec.get("a") == "shockstick":
+        elif an is not None and spec is not None and spec.get("a") == "shockstick" and how is None:
             if WM.rounds(inst) <= 0 and WM.ammo_for(an, inst) > 0:
                 # its battery is flat: a fresh one in, before anything else
                 if self.rng.random() < 0.4 and not an.speech:
@@ -5506,8 +5515,21 @@ class NPCManager:
             WM.learn(an, inst, 0.6)
         eye = (a["pos"][0], a["pos"][1] + 1.6, a["pos"][2])
         dark = 1.0 - P.light_at(self.s.world, t["pos"], self.s.clock.daylight(), self.light_cache)
+        # at arm's length: how ready the other is for it; and are they still where it was meant for?
+        mk, art = None, 0.4
+        person = an is not None and not an.d.get("species")
+        if not ranged and (person or a["id"] == self.s.player.id):
+            mk = "fists" if how in ("kick", "shove") else ML.kind_of(inst)
+            art = ML.art_of(an, mk, inst, self) if person else 0.35 + 0.35 * float(a.get("comp") or 0.5)
+            t["guard"] = ML.guard(self, target_id, a["id"], mk, now, art)
+            if person:
+                gone = ML.gone(self, an, target_id, mk if how is None else how, t["pos"])
+                if gone:
+                    t["guard"] = {"gone": gone}
         res = CB.resolve(a, t, self.rng, None, dist, self.s.world, eye, t["pos"], dark * 0.6, now=now, aim=aim)
-        if spec is not None:
+        if how is not None:
+            res["how"] = how
+        elif spec is not None:
             res["warch"] = spec.get("a")
             res["wdesc"] = WG.describe(inst)
         if target_id not in self.active and target_id != self.s.player.id:
@@ -5536,11 +5558,40 @@ class NPCManager:
         else:
             GP.swung(self, a["id"], now)
             self.hear_noise(a["pos"], 0.7 if res.get("dt") != "shock" else 0.55, "fight", a["id"])
-            self.s.app.broadcast({"t": "fx", "kind": "melee", "by": a["id"], "tid": target_id, "hit": bool(res.get("hit")),
-                                  "w": spec["id"] if spec else None, "a": (spec or {}).get("a"), "dt": res.get("dt"), "part": res.get("part"),
-                                  "shk": res.get("shk"), "flat": bool(res.get("flat"))})
+            fx = {"t": "fx", "kind": "melee", "by": a["id"], "tid": target_id, "hit": bool(res.get("hit")),
+                  "w": spec["id"] if spec else None, "a": (spec or {}).get("a"), "dt": res.get("dt"), "part": res.get("part"),
+                  "shk": res.get("shk"), "flat": bool(res.get("flat"))}
+            if res.get("hit"):
+                fx.update({k: res[v] for k, v in (("f", "face"), ("u", "u"), ("v", "v")) if res.get(v) is not None})
+            else:
+                fx["why"] = res.get("why")
+                if res.get("why") == "parried":
+                    fx["parry"] = ML.ring(self, target_id, mk)
+                elif aim and aim.get("part"):
+                    fx["part"] = aim["part"]
+            if how:
+                fx["nm"] = how
+            self.s.app.broadcast(fx)
         self.s.app.broadcast({"t": "combat", "a": a["id"], "t2": target_id, "res": {k: v for k, v in res.items() if k not in ("events", "parts")},
                               "text": CB.describe(res, a["name"], t["name"])})
+        more = ML.after(self, a["id"], target_id, mk, inst, res, now, art) if mk is not None else 0.0
+        if res.get("edge") and an is not None and an.alive:
+            # (a bare fist, on the edge it was caught with)
+            part3 = self.rng.choice(["r_hand", "l_hand"])
+            ev3 = an.body.hit(part3, self.rng.uniform(1.5, 3.5), "cut", target_id, self.rng, now=now)
+            lr = an.body.last_react or {}
+            STRUCK.land(self, an.id, target_id, {"dt": "cut", "sev": lr.get("sev", 0.3), "part": part3, "react": lr.get("r", "flinch"), "events": ev3},
+                        now, via=True)
+        if res.get("thru") and target_id in self.active:
+            # (a live prod caught on steel: down the blade and into the hand that holds it)
+            tn = self.active[target_id]
+            part3 = self.rng.choice(["r_hand", "r_hand", "r_forearm"])
+            ev3 = tn.body.hit(part3, 0.6, "shock", a["id"], self.rng, now=now, shk=max(0.2, float(st.get("shk", 0.5) or 0.5) * 0.6))
+            lr = tn.body.last_react or {}
+            STRUCK.land(self, target_id, a["id"], {"dt": "shock", "sev": lr.get("sev", 0.4), "part": part3, "react": lr.get("r", "convulse"),
+                                                   "warch": res.get("warch"), "wdesc": res.get("wdesc"), "events": ev3}, now)
+            if "death" in ev3:
+                self._death(tn, "killed by %s" % a["name"], killer=a["id"])
         if res.get("hit"):
             ev = res.setdefault("events", [])
             tn = self.active.get(target_id)
@@ -5578,7 +5629,7 @@ class NPCManager:
                 self.witness(tn.pos, "assault", a["id"], target_id)
         if ranged and an is not None and spec is not None:
             return WM.rhythm(an, inst, a.get("comp", 0.5), dist, self.rng)
-        return res.get("cooldown", 1.0)
+        return res.get("cooldown", 1.0) + more
 
     # -- party, travel, misc ------------------------------------------------------------
     def follow_target(self, n):

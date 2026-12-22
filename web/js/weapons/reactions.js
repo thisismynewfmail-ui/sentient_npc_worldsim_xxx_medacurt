@@ -309,6 +309,23 @@ export class BodyReact {
     }
   }
 
+  // a blow seen coming, in so many seconds: an arm up in front of the face, or folded up under both of them; side: the one it
+  // comes from (1 their right)
+  ward(how, secs, side = 1) {
+    this.t = this.m.t;
+    const e = secs + 0.34, T = e + 0.42, low = how === 'cower', at = Math.max(0.02, secs * 0.22), n = side < 0 ? -1 : 1;
+    const P = low ? { T, c: { bow: [at + 0.16, 0.5, e, 0.62], nod: [at + 0.14, 0.45, e, 0.5], hy: [at + 0.2, -2.6, e, -3.4], tw: [at + 0.16, -0.35, e, -0.45], look: [at + 0.16, 0.4, e, 0.5], sd: [at + 0.16, -0.12, e, -0.16], wl: [0.05, 1, e, 1], hz: [e, 1.0], shrug: [at + 0.1, 0.8, e, 0.9] },
+      n: [[at, 'crown', null, 0.15], [e, null]], f: [[at + 0.03, 'brow', null, 0.16], [e, null]], face: [[0, 'scared'], [secs, 'wince']] }
+      : { T, c: { bow: [at + 0.14, -0.06, secs, 0.04, e, 0.02], nod: [at + 0.14, 0.24, e, 0.26], hy: [at + 0.16, -0.9, e, -1.2], tw: [at + 0.14, 0.22, e, 0.26], hz: [at + 0.16, 0.8, e, 1.2], cock: [at + 0.16, -0.1, e, -0.12], shrug: [at + 0.1, 0.5, e, 0.5], wl: [0.05, 0, e, 0.2] },
+        n: [[at, 'guard', null, 0.14], [e, null]], f: [[at + 0.04, 'ward', null, 0.16], [e, null]], face: [[0, 'scared', 0.8], [secs, 'wince', 0.8]] };
+    for (const p of this.progs) p.out = true;
+    const armed = !!(this.m.arms && this.m.arms.w);
+    if (armed) { if (n > 0) P.n = []; else P.f = []; }                            // (what holds a weapon goes on holding it)
+    this.progs.push({ P, t: 0, w: 1, q: { n, s: 0.3, g: 0.5, part: 'chest', f: 0, u: 0.5, v: 0.5, cls: 'blunt', armed, ev: [] }, amp: 1 });
+    if (this.progs.length > 3) this.progs.shift();
+    this.n++;
+  }
+
   // ---------------------------------------------------------------------------------------------- per frame
   // the springs, the moves, the aftermath: one step (before any of the hooks below). free: on their own feet or seated -
   // held in a device, or lying, a body only jerks as it is struck
