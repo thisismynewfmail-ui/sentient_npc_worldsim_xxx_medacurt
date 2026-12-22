@@ -363,7 +363,7 @@ export class Entities {
       if (!spec) { e.modelFail = performance.now() / 1000 - 4.6; return; }
       const m = this.game.arsenal.worldModel(spec, 0.62);
       e.model = { group: m, update: () => {}, dispose: () => { const w = m.userData.weapon; if (w) w.dispose(); },
-        setLight: (f, torch) => m.userData.setLight(f, torch) };
+        setLight: (f) => { const w = m.userData.weapon; if (w) w.material.color.setScalar(f); } };
       e.obj.add(m);
     } else if (s.type === 'item') {
       const m = makeItemMesh({ k: s.k, n: s.n, col: s.col }, 0.38);

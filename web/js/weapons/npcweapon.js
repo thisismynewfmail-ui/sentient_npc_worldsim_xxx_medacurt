@@ -27,7 +27,6 @@ import * as THREE from 'three';
 import { buildWeapon, poseLash, WEAPON_TEXELS_PER_SKIN_PX } from './wmodel.js';
 import { feedOf, reloadAt, reloadSounds, trips } from './reload.js';
 import { ammoSpec, ammoMesh } from './ammo.js';
-import { weaponMaterial, lightWeapon } from './wmat.js';
 
 let ARS = null;
 export function setArsenal(a) { ARS = a; }
@@ -55,6 +54,11 @@ const SWING_KEYS = {
 };
 const HEAVY = new Set(['minigun', 'projector']);
 const PISTOL = new Set(['pistol', 'revolver', 'raygun', 'smg']);
+
+// a world-space weapon material lit like the person holding it (its colour scaled by their light, its glow its own)
+function weaponMaterial(A) {
+  return new THREE.MeshLambertMaterial({ map: A.tex, emissiveMap: A.gtex || null, emissive: A.gtex ? new THREE.Color(1, 1, 1) : new THREE.Color(0, 0, 0) });
+}
 
 // ------------------------------------------------------------------------------------------------- two-bone IK
 // Turn a shoulder and bend its elbow so the grip point of the arm lands on `target` (in the shoulder's parent frame).
@@ -234,9 +238,7 @@ export class NpcArms {
     const out = s.dead || s.uncon || s.disp || (s.hold && typeof s.hold === 'object') || s.sleep;
     this._setWeapon(!out ? s.hw || null : null);
     this._setHolsters(s.dead ? [] : s.hol);
-    const light = clamp(m.lightF, 0.08, 1.15), torch = m.torchF || 0;                       // (they and what they carry stand in the same light)
-    for (const h of this.hol.values()) lightWeapon(h.w, light, torch);
-    if (this.prop) lightWeapon(this.prop.userData.weapon, light, torch);
+    for (const h of this.hol.values()) h.w.material.color.setScalar(clamp(m.lightF, 0.08, 1.15));
     // springs
     this.kickV -= this.kick * 150 * dt; this.kickV *= Math.exp(-dt * 14); this.kick += this.kickV * dt;
     if (this.swing) { this.swing.t += dt; if (this.swing.t >= this.swing.dur) this.swing = null; }
@@ -254,7 +256,7 @@ export class NpcArms {
     }
     this.tremor = Math.max(0, this.tremor - dt);
     if (this.w) {
-      lightWeapon(this.w, light, torch);
+      this.w.material.color.setScalar(clamp(m.lightF, 0.08, 1.15));
       if (this.hold === 'hand') this._inHand(dt, s);
       else this._gun(dt, s);
     }
@@ -454,7 +456,7 @@ export class NpcArms {
     this.propKey = k;
     const fist = this.m.j && this.m.j.gripL;
     if (!k || !fist) return;
-    const o = this.prop = ammoMesh(k, { 'one:shell': 1.7, 'one:round': 1.4, 'one:rod': 47 * K, 'one:powder': 3 }[k] || 2.6, { material: weaponMaterial });
+    const o = this.prop = ammoMesh(k, { 'one:shell': 1.7, 'one:round': 1.4, 'one:rod': 47 * K, 'one:powder': 3 }[k] || 2.6);
     o.position.set(0, -0.9, -0.5);
     fist.add(o);
   }

@@ -64,8 +64,6 @@ export class Ramps {
       this.warm[k] = k !== 'w' && c[0] > 84 && c[0] > 1.45 * c[2] && c[1] > 0.4 * c[0];
       // (whether a texel of it may be a touch redder than the next: iron, wood and copper - not what is green or blue)
       this.tint[k] = k !== 'a' && k !== 'b' && k !== 'c' && c[0] >= c[1];
-      // (skin and cloth are neither: your own hands, hands.js)
-      if (pal && pal.plain) this.warm[k] = this.tint[k] = false;
     }
     // which ramps a framed panel takes (the frame, the panel) where the palette says otherwise than primary round
     // secondary: a rust scrapper's orange edging round a dark plate (concept_pistol_scrap_00)

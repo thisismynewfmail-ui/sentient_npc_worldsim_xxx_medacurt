@@ -268,7 +268,7 @@ export function grip(K, x, y, kind, len = 13, o = {}) {
   K.box(x - 3, y - len, -hz, x + w, y + 1, hz, mat, { st, calm: o.calm, ...t });
   K.box(x - 4.4, y - len + 0.4, -hz + 0.3, x - 2.8, y + 0.4, hz - 0.3, edge, t);              // the strap down its back
   K.box(x - 4.5, y - len - 1.9, -hz - 0.15, x + w + 0.12, y - len + 0.4, hz + 0.15, edge, { ...t, long: 'x' });   // its foot
-  K.at('grip', 0, 0, 0); K.rake = rake;
+  K.at('grip', 0, 0, 0);
   return rake;
 }
 // where the foot of a raked grip is
@@ -384,7 +384,7 @@ export function under(K, x0, x1, y, len = 1, o = {}) {
       K.c(x0 + 1.6, x0 + 8.4, at - 1.2, at + 0.2, 2.2, 'd');
       K.box(x0 + 3, at - 10, -1.9, x0 + 7, at - 0.8, 1.9, w ? 'w' : 'd', { st: w ? 'grain' : 'grip', ...t });
       K.box(x0 + 2.4, at - 11.8, -2.3, x0 + 7.6, at - 9.8, 2.3, L.cap === 'c' ? 'd' : L.cap, { ...t, long: 'x' });
-      K.at('fore', x0 + 5, at - 5); K.fore = 'y';
+      K.at('fore', x0 + 5, at - 5);
       break;
     }
     case 'bayonet': {
