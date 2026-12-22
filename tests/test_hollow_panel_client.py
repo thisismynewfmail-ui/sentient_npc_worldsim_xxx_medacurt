@@ -1630,7 +1630,7 @@ def main():
     fixtures = json.loads(FIXTURES_JSON.replace("\n", ""))
     tmp = tempfile.mkdtemp(prefix="hollow_panel_client_")
     try:
-        for sub in ("", "hollow"):
+        for sub in ("", "hollow", "weapons"):
             os.makedirs(os.path.join(tmp, "js", sub), exist_ok=True)
             src = os.path.join(ROOT, "web", "js", sub)
             for name in os.listdir(src):

@@ -43,7 +43,7 @@ def _top(world, x, y, z):
 
 
 class ItemEntity:
-    __slots__ = ("id", "item", "pos", "vel", "age", "owner", "pickup_delay", "thrown_by", "rest")
+    __slots__ = ("id", "item", "pos", "vel", "age", "owner", "pickup_delay", "thrown_by", "rest", "dead")
 
     def __init__(self, item, pos, vel=None, owner=None, pickup_delay=0.6, thrown_by=None):
         self.id = "i%d" % next(_ids)
@@ -55,6 +55,7 @@ class ItemEntity:
         self.pickup_delay = pickup_delay
         self.thrown_by = thrown_by
         self.rest = False
+        self.dead = None             # (what somebody had on them when they died: who - ai/spoils.py)
 
     def step(self, world, dt):
         self.age += dt
@@ -115,6 +116,9 @@ class ItemEntity:
     def snapshot(self):
         d = {"id": self.id, "type": "item", "k": self.item["k"], "n": self.item["n"], "p": [round(c, 2) for c in self.pos],
              "col": self.item.get("col"), "q": self.item.get("q")}
+        if isinstance(self.item.get("w"), dict):
+            from ..items import weapongen as WG
+            d["wid"] = WG.remember(self.item)          # a dropped weapon: the browser draws its own model (and asks its spec)
         if not self.rest:
             # in flight or sliding: its velocity (blocks/s; gravity GRAV pulls vy down) so the browser can carry it
             # smoothly between snapshots instead of drawing straight chords and holding it in the air

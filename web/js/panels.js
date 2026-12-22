@@ -393,9 +393,10 @@ export class ShopWindow {
       const d = g.reg.items[it.k];
       const cat = it.k.startsWith('cloth:') ? 'cloth' : d ? d.cat : '';
       const ok = acc.includes('*') || acc.includes(cat);
-      const val = it.k.startsWith('cloth:') ? 0 : (d ? d.value : 0) * v.sell_rate;
+      const o = v.offers && v.offers[i];
+      const val = o && o[0] === it.k ? o[1] : it.k.startsWith('cloth:') ? 0 : (d ? d.value : 0) * v.sell_rate;
       sell.appendChild(h('div', { class: 'li' + (ok ? '' : ' no'), style: { opacity: ok ? 1 : 0.4 } }, iconBox(g, it),
-        h('span', { class: 'grow' }, itemName(g, it) + (it.n > 1 ? ' ×' + it.n : '')), val ? h('span', { class: 'price' }, '~' + fmtMoney(val)) : null,
+        h('span', { class: 'grow' }, itemName(g, it) + (it.n > 1 ? ' ×' + it.n : '')), val ? h('span', { class: 'price' }, (o ? '' : '~') + fmtMoney(val)) : null,
         h('button', { class: 'btn small', disabled: !ok || v.refuse, onclick: () => g.link.send({ t: 'shop_sell', key: v.key, slot: i, n: 1 }) }, icon('wallet'), 'Sell'),
         it.n > 1 ? h('button', { class: 'btn small', disabled: !ok || v.refuse, onclick: () => g.link.send({ t: 'shop_sell', key: v.key, slot: i, n: it.n }) }, icon('crate'), 'All') : null));
     });

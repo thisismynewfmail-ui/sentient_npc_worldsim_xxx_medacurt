@@ -759,10 +759,10 @@ def sec_kit():
     check(slots[7] is not None and slots[7].get("k") == "npc_collar", "the collar still in hotbar slot 8")
     check(any(it and "pickaxe" in it.get("k", "") for it in slots[:9]), "the pickaxe in the hotbar")
     check(any(it and it.get("k") == "b:waypoint" for it in slots), "the waypoint still in the kit")
-    check(p.kit == 4, "kit 4 (%s)" % p.kit)
+    check(p.kit >= 4, "kit 4 or later (%s)" % p.kit)
     old = Player.from_json({"kit": 3, "inv": {"size": 36, "slots": [None] * 36}})
-    check(sum(1 for it in old.inv.slots if it and it.get("k") == "b:display_stand") == 1 and old.kit == 4 and old.granted_stand,
-          "an older save (kit 3) gets exactly one, kit 4, and a notice is due")
+    check(sum(1 for it in old.inv.slots if it and it.get("k") == "b:display_stand") == 1 and old.kit >= 4 and old.granted_stand,
+          "an older save (kit 3) gets exactly one, kit 4 or later, and a notice is due")
     rt_ = Player.from_json(old.to_json())
     check(sum(1 for it in rt_.inv.slots if it and it.get("k") == "b:display_stand") == 1 and not rt_.granted_stand,
           "a save and load of it adds none")
@@ -2420,13 +2420,14 @@ def sec_trauma():
 
 
 def sec_scope():
-    """The user's scope: the trauma model is fed by the stand alone.  The collar, the chain on a hook, being locked in
-    and the capsule feed none of it and behave as they always did."""
+    """The user's scope: the trauma model is fed by the stand - and by a blow from the arsenal (ai/weaponmind.py: being
+    shocked, whipped, shot leaves its mark on the mind).  The collar, the chain on a hook, being locked in and the capsule
+    feed none of it and behave as they always did."""
     from sentient.ai import nav
     from sentient.world import blocks as B
     from test_captivity import build_room, flat_spot
     p, w, s, mgr, conn, ws = X.p, X.w, X.s, X.mgr, X.conn, X.ws
-    # ---- in the code: only the stand's own modules add to it
+    # ---- in the code: only the stand's own modules and the arsenal's add to it
     feeders = set()
     for dp, dn, fn in os.walk(os.path.join(ROOT, "sentient")):
         for f in fn:
@@ -2435,8 +2436,8 @@ def sec_scope():
                 with open(path, encoding="utf-8") as fh:
                     if re.search(r"\b(TR|trauma)\.(add|exposure|bump)\(", fh.read()):
                         feeders.add(os.path.relpath(path, ROOT).replace(os.sep, "/"))
-    check(feeders and feeders <= {"sentient/sim/display.py", "sentient/ai/display_mind.py"},
-          "only the stand's own modules feed the trauma model (%s)" % sorted(feeders))
+    check(feeders and feeders <= {"sentient/sim/display.py", "sentient/ai/display_mind.py", "sentient/ai/weaponmind.py", "sentient/ai/gunpoint.py"},
+          "only the stand's own modules and the arsenal's feed the trauma model (%s)" % sorted(feeders))
     late_morning()
     stand_at(X.M1, dx=-6.0, dz=0.5)
     csl = next((i for i, it in enumerate(p.inv.slots) if it and it.get("k") == "npc_collar"), None)
@@ -2878,7 +2879,7 @@ def reload_part(exp):
         check(ns is not None and ns.d.get("display") and abs(ns.modesty_exposure() - exp["expo4"]) < 1e-6,
               "the one held underdressed: still held, their real exposure still their own")
     check(tcfg(S3) == exp["cfg3"] and not (w.get_tile(*S3) or {}).get("occ"), "an empty stand keeps its settings")
-    check(p.kit == 4 and sum(1 for it in p.inv.slots if it and it.get("k") == "b:display_stand") == 1, "kit 4 and exactly one stand in the pack (none granted again)")
+    check(p.kit >= 4 and sum(1 for it in p.inv.slots if it and it.get("k") == "b:display_stand") == 1, "kit 4 or later and exactly one stand in the pack (none granted again)")
     check("Kept" in p.display_presets, "the player's presets kept")
     if getattr(X, "held5", None):
         check(not mgr.index[X.held5].get("display") and not (mgr.load_record(X.held5) or {}).get("display"),

@@ -39,7 +39,7 @@ them, use rougher words and rawer distress; off, they say the plain versions.
 | Jump / swim up | Space | Interact (talk, open, use) | E / right mouse |
 | Sprint | Left Shift | Attack / break | left mouse |
 | Crouch / sneak | C / Left Alt | Use item / place block (hold to keep placing) | right mouse / F |
-| Inspect NPC (inventory, mind, body) | F2 | Read thoughts | R |
+| Inspect NPC (inventory, mind, body) | F2 | Read thoughts (reload, with a gun in hand) | R |
 | Admin top-down view | F6 | Debug overlay | F7 |
 | Full NPC debug (anywhere) | F10 | Screenshot | F9 |
 | Creative mode | F4 | Capsule: catch / set down a person (creative) | J |
@@ -51,6 +51,7 @@ them, use rougher words and rawer distress; off, they say the plain versions.
 | Journal & news | J | Stock exchange | K |
 | NPC Display Stand: put someone in (creative) | J at the plate, a capsule chosen | Display Stand settings | right mouse / E on the plate |
 | Draw / holster weapon | H | Chat / speak | T / Enter |
+| Fire (hold: automatic) / strike | left mouse | Aim down the sights (a gun in hand) | right mouse |
 | Hotbar | 1–9, wheel | Drop item | Q |
 
 ## The interface
@@ -293,6 +294,27 @@ thinking budget - Max thinking tokens, sent as `reasoning_budget_tokens`) are in
   them, a stock market of town companies traded by NPC strategies, dividends and a director that
   stages festivals, raids, plagues, booms, crashes, storms, caravans, scandals and plots (barons,
   villains, traitors, a bank CEO).
+* **The arsenal** — every weapon is generated: eight makers (Ashen scrap, the Consortium's steam-age
+  brass, Meridian service arms, the Neon Prefectures' glowing kit, the Elder Keepers' gilded relics, the
+  Hearthwood flintlocks, the Lattice's prototypes and the alien Hollow's living chitin) times 22 archetypes
+  (pistols, revolvers, SMGs, rifles, snipers, shotguns, blunderbusses, miniguns, railguns, rayguns, plasma
+  repeaters, arc projectors, knives, swords, machetes, axes, spears, clubs, maces, batons, whips and shock
+  sticks), with rarities, parts, finishes, traits and elements - tens of thousands of looks, each a Blockbench-
+  style voxel model painted after the concept art, with its own icon, first-person animations (aim down the
+  sights, kick, slide, reloads per magazine, drum, cylinder, tube, cell or battery, slashes, chops, thrusts, a
+  whip's crack, a prod's arc), projectiles, beams, flashes, smoke and casings. Wounds depend on the kind of harm
+  and where it lands (calibre, pellets, blades, clubs, lashes, fire, electricity, frost, toxins) and leave marks
+  that heal over days into scars - and fear, memories and trauma that last. People are armed by trade, people,
+  temper and purse (most carry nothing), want weapons for protection, for looks, for how they go with their
+  clothes or just because they are cool, buy them over the counter with rounds to go with them, loot them off the dead -
+  and may not know how to work what they find (a farm girl can't fire an alien raygun: she clubs with it). A weapon
+  on somebody is understood: hands up, on their knees, behind their mother, talking it down, laughing it off, by who
+  they are and whether they know what it is; those who see it stare, back off, fetch a guard. They carry rifles as
+  rifles and pistols as pistols, clean them, practise, show them off, fight at a weapon's own distance with blows that
+  can be seen coming. Whoever has been hurt is seen to by whoever cares for them, or by a doctor: a hand on the wound, a
+  bandage, a pulse felt for, and *who was it?* A guard has a word with anyone walking the streets with a weapon out, then covers them until it
+  is put away; a thief is stopped, not shot. You start with a Shock Stick (hotbar 7) and two spare batteries. See
+  [docs/arsenal.md](docs/arsenal.md).
 * **Nature** — a living ecology: every species is data (diet, herd/pack/flock/pair or solitary, day,
   night or twilight, habitats, senses); herds graze together round a leader inside a home range, packs
   stalk, chase and bring down prey, prey see and hear people, NPCs and predators and flee as a group,
@@ -345,6 +367,30 @@ python tests/smoke_server.py
 
 Creates a world in a temporary folder, joins over WebSocket, streams chunks, wakes NPCs, talks to one,
 uses the admin panel, trades stock, saves, quits and reloads (about 10 seconds).
+
+```bash
+python tests/test_arsenal.py
+```
+
+About 45 seconds: the weapon generator (deterministic, thousands of distinct weapons, every maker and archetype),
+competence and taste, wounds and marks; then a live world: the player's Shock Stick, who is armed, a prod's burn
+on a forearm with the cry, the fear, the trauma, the memory and the flinch it leaves; a guard drawing, firing and
+reloading; what the shops sell, a purchase handed over, loaded and sold again; a guard covering a drawn gun in the
+street; looting; saving.
+
+```bash
+python tests/test_weapon_people.py
+```
+
+A few minutes: a weapon held on people, orders, shots past them, fights at arm's length, somebody out cold let be, what
+people do with a weapon in their hands, who goes to somebody hurt and what for, thieves and guards.
+
+```bash
+python tests/test_weapon_client.py
+```
+
+About 35 seconds, needs Node.js: people and weapons in the browser measured frame by frame - moves, falls, poses, holds,
+blows, reloads, hands on somebody's wound - hands where they belong and nothing through anybody.
 
 ```bash
 python tests/test_creative.py

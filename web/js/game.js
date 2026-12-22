@@ -24,7 +24,12 @@ import { BreederMachines } from './breeder.js';
 import { breederMenu } from './breedermenu.js';
 import { matureAck } from './mature.js';
 import { Hollow } from './hollow/index.js';
+import { Arsenal, weaponSound, shotSoundKind } from './weapons/index.js';
+import { setArsenal } from './weapons/npcweapon.js';
 import { freePanel } from './hollow/devpanel.js';
+
+// what the server says of weapons, and of bodies under them: weapons/index.js shows it
+const ARSENAL_FX = new Set(['shot', 'melee', 'arc', 'reload', 'jam', 'drop_held', 'slam', 'doused', 'purse', 'npc_wind', 'vomit']);
 
 export class Game extends Emitter {
   constructor(boot) {
@@ -38,6 +43,8 @@ export class Game extends Emitter {
     this.renderer = boot.renderer;
     this.link = new Link();
     this.inv = { slots: [], outfit: {}, hotbar: 0, wallet: 0, grid: [null, null, null, null] };
+    this.arsenal = new Arsenal(this);       // weapon specs, and the effects of every shot and blow (weapons/index.js)
+    setArsenal(this.arsenal);
     this.hud = null;
     this.tags = {};
     this.journal = [];
@@ -59,6 +66,7 @@ export class Game extends Emitter {
     this.env.init(scene, this.camera);
     this.entities = new Entities(this);
     this.entities.init(scene);
+    this.arsenal.init(scene);
     this.ui = boot_ui(this);
     this.player = new Player(this);
     this.player.init(this.camera);
@@ -168,6 +176,7 @@ export class Game extends Emitter {
     });
     on('inv', (m) => {
       this.inv.slots = m.inv.slots;
+      this.arsenal.learnInventory(m.inv.slots);
       this.inv.outfit = m.outfit || {};
       // (an inventory sent before the server heard of a slot you just picked would put the old one back - and Q would
       // then drop the wrong thing: a choice made in the last second stands)
@@ -304,7 +313,24 @@ export class Game extends Emitter {
       if (w) w.obj.refresh(m); else if (this._wantParty) { this._wantParty = false; this.openWin(new P.PartyWindow(this, m)); }
     });
     on('crafted', () => this.audio.craft());
-    on('reload', (m) => { this.ui.notify('combat', 'Reloading (' + m.n + ')'); this.audio.reload(); });
+    on('reload', (m) => {
+      if (m.w) {
+        // the arsenal: the reload played for its time (nothing fires until it is done)
+        this.player.reloadUntil = performance.now() / 1000 + (m.time || 1.5);
+        if (this.player.wvm) this.player.wvm.reload(m.time, null, m.n);
+        const hw = this.player.heldItem();
+        if (hw && hw.w && hw.w.id === m.w) hw.ld = m.ld;
+        this.ui.updateHotbar(this.inv);
+        return;
+      }
+      this.ui.notify('combat', 'Reloading (' + m.n + ')'); this.audio.reload();
+    });
+    // the arsenal: a weapon's magazine after a shot, a jam, a dry pull; the specs asked for; hits taken and given
+    on('ammo', (m) => { const it = this.inv.slots[m.slot]; if (it && it.w) { it.ld = m.ld; if (m.d !== undefined && m.d !== null) it.d = m.d; this.ui.updateHotbar(this.inv); } });
+    on('jam', () => { weaponSound(this.audio, 'jam', 0); if (this.player.wvm) this.player.wvm.jam(); });
+    on('dry', () => weaponSound(this.audio, 'dry', 0));
+    on('wspec', (m) => this.arsenal.onSpecs(m));
+    on('hit', (m) => this.arsenal.onHit(m));
     on('sleep', (m) => {
       if (m.on) { this.player.sleeping = { head: m.head, pos: m.pos }; this.ui.sleepOverlay(true); this.ui.closeAll(); }
       else { this.player.sleeping = null; this.ui.sleepOverlay(false); }
@@ -323,7 +349,7 @@ export class Game extends Emitter {
     });
     on('news', (m) => this.ui.notify('news', m.item.text));
     on('news_all', (m) => { for (const n of m.news.slice(-3)) this.journal.push({ kind: 'news', text: n.text, t: Date.now() }); });
-    on('pickup', (m) => { this.entities.forget(m.id); if (m.by === 'player') this.audio.pickup(); });   // gone at once, not a snapshot later
+    on('pickup', (m) => { if (this.arsenal && this.arsenal.lifted) this.arsenal.lifted(m); this.entities.forget(m.id); if (m.by === 'player') this.audio.pickup(); });   // gone at once, not a snapshot later
     on('close', () => {});
   }
 
@@ -427,6 +453,10 @@ export class Game extends Emitter {
       const burst = m.kind === 'display_in' || (m.kind === 'display_out' && m.why !== 'capture' && m.why !== 'death');
       const at = m.pos || (Array.isArray(m.at) ? [m.at[0] + 0.5, m.at[1], m.at[2] + 0.5] : null);
       if (burst && at) this._capsuleFx(at, false);
+      return;
+    }
+    if (ARSENAL_FX.has(m.kind) && (m.w || m.kind !== 'shot')) {
+      this.arsenal.onFx(m);
       return;
     }
     if (m.kind === 'shot') {
@@ -576,6 +606,9 @@ export class Game extends Emitter {
           break;
         }
         case 'thoughts': {
+          // with a gun (or a prod) of the arsenal in hand, R reloads it instead
+          const hw = this.player.heldItem();
+          if (hw && hw.w && hw.w.st && hw.w.st.ammo && !open) { this.link.send({ t: 'reload' }); break; }
           const t = this.player.targetEnt || this._nearestLooked();
           if (t && t.last.type === 'npc') this.link.send({ t: 'npc_action', id: t.id, a: 'thoughts' });
           else this.ui.notify('system', 'Look at someone to read their thoughts.');
@@ -669,6 +702,7 @@ export class Game extends Emitter {
     const view = this.admin.camOn ? this.admin.camera : this.camera;
     this.env.update(dt, view.position);
     this.entities.update(dt, view);
+    this.arsenal.update(dt);
     this._chains(dt);
     if (this.displays) this.displays.update(dt);     // (after the people are posed: the cuffs follow their joints)
     if (this.breeders) this.breeders.update(dt);     // (the frame's accent and the canister's lid follow the machine)

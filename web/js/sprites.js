@@ -2,11 +2,16 @@
 import { rng, hexToRgb, shade, mix, clamp } from './util.js';
 import { textureCanvas } from './textures.js';
 
+// pictures of the arsenal are drawn from its 3D models: whoever has those hands them in here (itemmesh.js). A page without the
+// 3D library - the panels on their own - shows the plain sprites
+let weaponIcon = () => null, weaponIconCanvas = () => null, ammoSpec = () => null;
+export function weaponArt(o) { ({ weaponIcon, weaponIconCanvas, ammoSpec } = o); }
+
 const S = 16;
 let REG = null, TEX = null;
 const cache = new Map();
 
-export function initSprites(reg, tex) { REG = reg; TEX = tex; cache.clear(); }
+export function initSprites(reg, tex) { REG = reg; TEX = tex; cache.clear(); if (reg && reg.weapon_demos) setDemoSpecs(reg.weapon_demos); }
 
 class Pix {
   constructor() {
@@ -245,10 +250,22 @@ D.ammo = (p, a, b) => { for (const x of [4, 7, 10]) { p.rect(x, 6, x + 1, 13, a)
 D.shield = (p, a, b) => { for (let y = 2; y < 15; y++) { const w = y < 9 ? 6 : 6 - (y - 9); p.rect(8 - w, y, 7 + w, y, a); } p.rect(7, 3, 8, 12, b || GOLD); };
 D.cheese_wheel = D.cheese;
 
+// a representative look for a procedural base key without its own spec (the creative palette): a fixed demo weapon
+const DEMO = new Map();
+export function demoSpec(k) {
+  return DEMO.get(k) || null;
+}
+export function setDemoSpecs(m) { for (const [k, v] of Object.entries(m || {})) DEMO.set(k, v); }
+
 export function itemIcon(inst) {
   if (!inst) return null;
   const k = inst.k;
   if (k.startsWith('cloth:')) return clothIcon(inst);
+  // the procedural arsenal: the weapon's own model, projected (weapons/wicon.js)
+  if (inst.w && inst.w.st) { const u = weaponIcon(inst.w); if (u) return u; }
+  if (k.startsWith('wpn_') && DEMO.has(k)) { const u = weaponIcon(DEMO.get(k)); if (u) return u; }
+  // ammunition and its makings: their own little models too (weapons/ammo.js)
+  if (ammoSpec(k)) { const u = weaponIcon(ammoSpec(k)); if (u) return u; }
   const d = REG && REG.items[k];
   const key = 'i:' + k + ':' + (inst.col || '') + ':' + (inst.hue ?? '');
   if (cache.has(key)) return cache.get(key);
@@ -424,6 +441,8 @@ export function clothIcon(inst) {
 export function itemCanvas(inst) {
   if (!inst) return null;
   const k = inst.k;
+  const w = inst.w && inst.w.st ? inst.w : (k.startsWith('wpn_') && DEMO.get(k)) || ammoSpec(k);
+  if (w) { try { const c = weaponIconCanvas(w); if (c) return c; } catch (e) { /* the sprite below */ } }
   const d = REG && REG.items[k];
   if (k.startsWith('cloth:')) { const img = new Image(); img.src = clothIcon(inst); return img; }
   if (d && d.sprite && d.sprite.t === 'block') return blockIcon(d.sprite.b);

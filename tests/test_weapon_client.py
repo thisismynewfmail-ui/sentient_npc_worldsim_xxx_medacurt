@@ -1,0 +1,693 @@
+"""People and weapons in the browser (docs/arsenal.md), run in Node.js on the browser's own modules (web/js/weapons/,
+person.js, gait.js) with a stand-in for the page's canvas: five bodies out of the server's own generator - a man, a woman, a
+big man, somebody of seventy, a child of nine - and weapons of every kind out of the generator.  Measured, frame by frame:
+
+  moves     every kind of harm x every part of the body x every side of it x how hard x how well they bear it has a move that is
+            well formed; the same arm struck by a fist, a blade, a bullet light or heavy, a current, a lash, fire, cold is
+            struck in as many different ways
+  walk      a planted foot stays where it was put, whatever the pace and the direction
+  falls     knocked down or dead, by every kind of blow on every part: the body keeps its shape, stays above the ground, comes
+            to rest lying - and those who only were knocked down stand again
+  poses     every answer to a weapon (hands up, on their knees, ears covered...) on every body: nobody in the floor or off it, no
+            part of them anywhere at once; and they stand as they did when it is over
+  holds     every kind of weapon carried, walked with, run with, aimed, held wrong: the right hand on it, the left on it where
+            it belongs, and neither the weapon nor the hands through their owner
+  worn      every kind of weapon on its owner's back or hip, standing, walking and running: neither in them nor in the ground
+  strikes   every blow of every kind of weapon lands where it is aimed, at the moment it is due
+  steady    ... from any distance, and nobody shakes as it lands
+  acts      everything people do with a weapon they are not using; drawing one and putting it away; every reload by how it feeds,
+            each click of it once, every round of it in
+  hits      a blow moves whoever it lands on, on every part, and leaves them standing as they stood; what the server says is left
+            of it (a limp, a bad arm) is to be seen for as long as it says so
+  aid       hands on somebody who is hurt - looking, pressing, winding a bandage, rubbing, shaking awake, feeling for a pulse,
+            helping up - standing, lying as they fell, out cold, dead, or you: on the place itself, on every part of every body
+  events    every effect the server can send is one the browser knows, and draws and clears away again: shots of every weapon,
+            blows, parries, misses, reloads, jams, a slam into a wall, somebody on fire put out, a purse handed over
+
+    python tests/test_weapon_client.py [--only=moves,walk,...] [-v]        (needs Node.js)
+"""
+import json
+import os
+import random
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "tests"))
+import test_hollow_people as HP  # noqa: E402  (copy_modules: the browser's modules for Node; PAGE_STUB: its canvas)
+
+FAILS = []
+
+
+def check(ok, what):
+    print(("ok   " if ok else "FAIL ") + what)
+    if not ok:
+        FAILS.append(what)
+
+
+def bodies():
+    from sentient.life.npc import NPC, make_npc
+    rng = random.Random(5)
+    town = {"id": "t", "name": "T", "culture": "meridian", "tech": 0.9, "wealth": 0.5}
+    out = []
+    for i, (sex, age) in enumerate((("m", 30), ("f", 28), ("m", 44), ("f", 71), ("f", 9))):
+        out.append(NPC(make_npc(rng, "n%d" % i, town, None, sex=sex, age=age, profession="clerk" if age > 17 else None)).appearance())
+    return out
+
+
+def weapons():
+    """Four of every archetype, from as many of its makers as there are; and the player's Shock Stick."""
+    from sentient.items import weapongen as WG
+    rng = random.Random(11)
+    out = []
+    for a in WG.ARCH:
+        makers = [f for f in WG.FACTIONS if a in WG.FACTIONS[f]["arch"]]
+        for i in range(4):
+            out.append(WG.generate(seed=rng.getrandbits(32), faction=makers[i % len(makers)], archetype=a, tech=0.95, rarity=i % 4)["w"])
+    out.append(WG.make_shock_stick(seed=7)["w"])
+    # (guns that break at the breech to load are few: two of them)
+    n = 0
+    for i in range(4000):
+        w = WG.generate(seed=1000 + i, archetype="shotgun", faction=("oldworld", "scrap")[i % 2], tech=0.6)["w"]
+        if WG.breaks_open(w):
+            out.append(w)
+            n += 1
+            if n == 2:
+                break
+    return out
+
+
+COMMON = HP.PAGE_STUB + r"""
+import fs from 'node:fs';
+for (const k of ['createRadialGradient', 'createLinearGradient', 'createPattern']) Ctx2D.prototype[k] = () => ({ addColorStop() {} });
+for (const k of ['beginPath', 'closePath', 'moveTo', 'lineTo', 'arc', 'ellipse', 'rect', 'fill', 'stroke', 'clip', 'save', 'restore', 'translate', 'rotate', 'scale', 'setTransform', 'clearRect', 'strokeRect', 'fillText', 'quadraticCurveTo', 'bezierCurveTo']) Ctx2D.prototype[k] ??= () => {};
+globalThis.Image = class { constructor() { this.width = this.height = 16; } set src(x) { this._s = x; } get src() { return this._s; } };
+const THREE = await import('three');
+const P = await import('./person.mjs'), NW = await import('./weapons/npcweapon.mjs'), ST = await import('./weapons/strikes.mjs');
+const HO = await import('./weapons/holds.mjs'), HA = await import('./weapons/handling.mjs'), RL = await import('./weapons/reload.mjs');
+const PO = await import('./weapons/poses.mjs'), MV = await import('./weapons/moves.mjs'), RX = await import('./weapons/reactions.mjs'), WM = await import('./weapons/wmodel.mjs');
+const IN = JSON.parse(fs.readFileSync(process.argv[2], 'utf8')), SEC = process.argv[3], out = {};
+const byId = {}; for (const w of IN.weapons) byId[w.id] = w;
+NW.setArsenal({ get: (id) => byId[id] || null });
+const O = new THREE.Vector3(), v = new THREE.Vector3(), u = new THREE.Vector3(), INV = new THREE.Matrix4(), TX = 1 / 5;
+const body = (app, seed) => { const m = new P.HumanModel(seed === undefined ? app : { ...app, seed }); m.t = 3; m.fidgetT = 1e9; return m; };
+const go = (m, s, secs, fps = 60, each = null, pos = O) => { const n = Math.round(secs * fps); for (let i = 0; i < n; i++) { m.update(1 / fps, s, { worldPos: pos, dist: 4 }); if (each) each(i / fps); } };
+const BOX = new Map(), box = (mesh) => { let b = BOX.get(mesh.uuid); if (!b) { mesh.geometry.computeBoundingBox(); b = mesh.geometry.boundingBox; BOX.set(mesh.uuid, b); } return b; };
+// the lowest point of the body (its own boxes: no skirt, cape or hair)
+const lowest = (m) => { let low = 9, who = ''; for (const [k, mesh] of Object.entries(m.meshes)) { const b = box(mesh); for (let i = 0; i < 8; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(mesh.matrixWorld); if (!(v.y >= low)) { low = v.y; who = k; } } } return [low, who]; };
+const JO = ['head', 'gripL', 'gripR', 'elbowL', 'elbowR', 'kneeL', 'kneeR', 'ankleL', 'ankleR', 'hips'];
+const places = (m) => { const a = []; for (const k of JO) { m.j[k].getWorldPosition(u); a.push(u.x, u.y, u.z); } return a; };
+const apart = (a, b) => { let d = 0, w = 0; for (let i = 0; i < a.length; i += 3) { const q = Math.hypot(a[i] - b[i], a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]); if (!(q <= d)) { d = q; w = i / 3; } } return [d, JO[w]]; };
+const TOP = {}, LIST = !!process.env.TOP;
+const worst = (R, k, val, at) => { if (!(val <= (R[k] ? R[k][0] : 0))) R[k] = [Number.isFinite(val) ? +val.toFixed(4) : 1e9, at]; if (LIST && val > 0) { const T = TOP[k] = TOP[k] || {}, q = at.replace(/ body\d.*| \d+\.\d+$/g, ''); if (!(T[q] >= val)) T[q] = +val.toFixed(3); } };
+const DTS = ['blunt', 'fist', 'fall', 'cut', 'chop', 'pierce', 'firearm', 'bullet_lo', 'bullet_hi', 'pellet', 'kinetic', 'plasma', 'burn', 'shock', 'whip', 'cryo', 'toxin', 'neural', 'bite'];
+const PARTS = ['head', 'neck', 'chest', 'back', 'abdomen', 'pelvis', 'buttocks', 'l_upper_arm', 'r_forearm', 'r_hand', 'l_thigh', 'r_shin', 'r_foot'];
+"""
+
+SECTIONS = {}
+
+# ------------------------------------------------------------------------------------------------ the library of moves
+SECTIONS["moves"] = r"""
+const CH = new Set(RX.CH), rs = fs.readFileSync('./weapons/reactions.mjs', 'utf8'), fc = fs.readFileSync('./face.mjs', 'utf8');
+const PL = new Set([...rs.slice(rs.indexOf('const PLACES = {'), rs.indexOf('// where the elbow goes')).matchAll(/^\s+(\w+): \(B, h/gm)].map((m) => m[1])); PL.add('wound');
+const EX = new Set([...fc.slice(fc.indexOf('EXPR = {'), fc.indexOf('export class FaceRig')).matchAll(/^\s+(\w+): \[/gm)].map((m) => m[1]));
+const ACT = new Set(['rub', 'press', 'beat', 'pat', 'wipe', 'claw', 'shake', 'flex', 'wave', 'x', null, undefined]);
+let n = 0; const bad = [], say = (...a) => { if (bad.length < 12) bad.push(a.map(String).join(' ')); }, seen = new Set(), same = {};
+for (const dt of DTS) for (const part of PARTS) for (let f = 0; f < 4; f++) for (const s of [0.1, 0.35, 0.6, 1]) for (const g of [0, 0.8]) for (let pick = 0; pick < 3; pick++) {
+  const Q = MV.moveFor({ cls: MV.classOf(dt), dt, part, f, u: 0.5, v: 0.5, side: 'R', n: 1, s, g, pr: 0, pf: -1, rapid: false, rnd: Math.random, k: 1, ev: [], pick }); n++;
+  if (!Q) { say('no move', dt, part, f); continue; }
+  seen.add(String(Q.id));
+  if (part === 'r_forearm' && f === 3 && s === 0.6 && !g && !pick) same[dt] = JSON.stringify([Q.T.toFixed(2), Object.keys(Q.c).sort(), (Q.n || []).map((e) => e[1]), (Q.f || []).map((e) => e[1])]);
+  if (!(Q.T > 0.4 && Q.T < 6)) say('T', Q.id, Q.T);
+  for (const c in Q.c) { if (!CH.has(c)) say('channel', Q.id, c); const a = Q.c[c]; if (a.length % 2) say('odd', Q.id, c);
+    for (let i = 0; i < a.length; i += 2) { if (!Number.isFinite(a[i]) || !Number.isFinite(a[i + 1])) say('nan', Q.id, c); if (i && a[i] < a[i - 2] - 1e-9) say('order', Q.id, c); if (a[i] > Q.T + 1e-6) say('late', Q.id, c); } }
+  for (const o of Q.osc || []) { if (!CH.has(o[0]) && o[0] !== 'hop' && o[0] !== 'jig') say('osc', Q.id, o[0]); if (o[2] <= o[1]) say('osc t', Q.id, o); }
+  for (const [nm, tr] of [['n', Q.n], ['f', Q.f]]) { let t = -1; for (const e of tr || []) { if (e[0] < t) say('hand order', Q.id, nm); t = e[0]; if (typeof e[1] === 'string' && !PL.has(e[1])) say('place', Q.id, e[1]); if (Array.isArray(e[1]) && e[1].length !== 4) say('arm', Q.id); if (!ACT.has(e[2])) say('act', Q.id, e[2]); } }
+  let t = -1; for (const e of Q.face || []) { if (e[0] < t) say('face order', Q.id); t = e[0]; if (!EX.has(e[1])) say('face', Q.id, e[1]); }
+}
+Object.assign(out, { n, bad, distinct: seen.size, all: MV.allMoves().length, arm: new Set(Object.values(same)).size, of: Object.keys(same).length, places: PL.size, faces: EX.size });
+"""
+
+# ------------------------------------------------------------------------------------------------ the walk
+SECTIONS["walk"] = r"""
+out.rows = [];
+for (const [b, app] of IN.apps.entries()) for (const [f, side] of [[0.7, 0], [1.4, 0], [2.6, 0], [4, 0], [5.5, 0], [-1.2, 0], [0, 1.1], [0, -1.1], [1, 1]]) {
+  if (b && Math.abs(f) > 1.5 && b !== 4) continue;
+  const m = body(app), pos = new THREE.Vector3(), dt = 1 / 60, w = [];
+  let slip = 0, n = 0, prev = null, top = 0, bot = 9;
+  for (let i = 0; i < 60 * 4; i++) {
+    pos.z -= f * dt; pos.x += side * dt; m.group.position.copy(pos);
+    m.update(dt, { anim: Math.hypot(f, side) > 3 ? 'run' : 'walk', yaw: 0, speed: Math.hypot(f, side), mv: [f, side], look: null }, { worldPos: pos }); m.group.updateMatrixWorld(true);
+    const F = ['ankleL', 'ankleR'].map((k) => { m.j[k].getWorldPosition(v); return [v.x, v.y, v.z]; }), lo = F[0][1] < F[1][1] ? 0 : 1;
+    if (i > 100) { if (prev && prev.lo === lo) w.push(Math.hypot(F[lo][0] - prev.p[0], F[lo][2] - prev.p[2]) / dt); prev = { lo, p: F[lo] }; const [l] = lowest(m); bot = Math.min(bot, l); }
+  }
+  w.sort((a, c) => a - c);
+  out.rows.push([b, f, side, +w[w.length >> 1].toFixed(3), +bot.toFixed(3)]); m.dispose();
+}
+"""
+
+# ------------------------------------------------------------------------------------------------ going down
+SECTIONS["falls"] = r"""
+const D = [[0, 1], [0, -1], [1, 0], [-1, 0]], ms = IN.apps.map((a) => { const m = body(a); go(m, { anim: 'idle', yaw: 0, speed: 0, id: 'x' }, 0.6, 30); return m; }), R = { n: 0, styles: {} };
+let k = 0;
+for (const dt of ['bullet_lo', 'bullet_hi', 'pellet', 'shock', 'blunt', 'cut', 'fall', 'plasma']) for (const part of ['head', 'chest', 'abdomen', 'l_upper_arm', 'r_forearm', 'l_thigh', 'r_shin']) for (const kind of [1, 3]) {
+  const m = ms[k % ms.length], f = (k * 7) % 4, F = m.fall, yaw = (k * 1.3) % 6.28, at = `${dt} ${part} ${kind === 3 ? 'dead' : 'down'} body${k % ms.length}`; k++;
+  F.stop(); if (m.rx) m.rx.rest(); m.t += 5;
+  const sn = { anim: 'idle', yaw, speed: 0, look: null, id: 'f' + k }; m.group.rotation.y = yaw;
+  go(m, sn, 0.4, 30); m.group.updateMatrixWorld(true);
+  const stood = m.j.head.getWorldPosition(u).y, c = Math.cos(yaw), s = Math.sin(yaw), d = D[f];
+  m.react('p', part, [d[0] * c + d[1] * s, -d[0] * s + d[1] * c], 0.75, dt, [], { f, g: 0.3 });
+  let el = 0, high = 9;
+  for (; el < 2.6; el += 1 / 60) {
+    sn.dn = [kind, el, kind === 1 ? 2.6 - el : -1, null]; if (kind === 3) sn.dead = true; else sn.anim = 'knockdown';
+    m.update(1 / 60, sn, { worldPos: O });
+    if (!F.on) { worst(R, 'off', 1, at); break; }
+    for (const [i, j, L] of F.rigid) worst(R, 'shape', Math.abs(F._d(F.X, i, j) - L) / F.S, at);
+    for (let i = 0; i < 18; i++) if (F.R[i]) worst(R, 'under', F.R[i] - F.X[i * 3 + 1], at + ' ' + el.toFixed(2));
+    high = Math.min(high, F.X[22]);
+  }
+  R.styles[F.styleName] = (R.styles[F.styleName] || 0) + 1; R.n++;
+  worst(R, 'high', high / stood, at); worst(R, 'far', Math.hypot(F.X[6], F.X[8]), at);
+  if (kind === 1) { sn.dn = null; sn.anim = 'idle'; go(m, sn, 3, 60); m.group.updateMatrixWorld(true); worst(R, 'low', 1 - m.j.head.getWorldPosition(u).y / stood, at); if (F.on) worst(R, 'still', 1, at); }
+}
+Object.assign(out, R);
+"""
+
+# ------------------------------------------------------------------------------------------------ poses
+SECTIONS["poses"] = r"""
+const R = { n: PO.WEAPON_POSES.length }, ms = IN.apps.map((a) => body(a));
+for (const name of PO.WEAPON_POSES) for (const [b, m] of ms.entries()) for (const q of [0, 1]) {
+  m.app.seed = 11 + b * 97 + q * 31; m._warm = 0;
+  const s = { anim: 'idle', yaw: 0, speed: 0, look: null, id: 'x', wp: null }, at = `${name} body${b}`; go(m, s, 1.2, 30); m.group.updateMatrixWorld(true);
+  const was = places(m); let prev = null, most = 0;
+  for (let t = 0; t < 4.4; t += 1 / 30) {
+    s.wp = t < 2.4 ? [name, t, q ? 0.95 : 0.55, q ? -1 : 1] : null; m.update(1 / 30, s, { worldPos: O }); m.group.updateMatrixWorld(true);
+    const [low, who] = lowest(m), cur = places(m); worst(R, 'under', -low, `${at} ${who} ${t.toFixed(1)}`); worst(R, 'over', low, `${at} ${t.toFixed(1)}`);
+    if (prev) { const [d, w] = apart(cur, prev); worst(R, 'fast', d * 30, `${at} ${w} ${t.toFixed(1)}`); } prev = cur;
+    if (t < 2.4) most = Math.max(most, apart(cur, was)[0]);
+  }
+  if (!(R.least && R.least[0] <= most)) R.least = [+most.toFixed(3), at]; const [d, w] = apart(prev, was); worst(R, 'after', d, `${at} ${w}`);
+}
+Object.assign(out, R);
+"""
+
+# ------------------------------------------------------------------------------------------------ one seeing to another
+SECTIONS["aid"] = r"""
+const { Aid } = await import('./weapons/aid.mjs');
+const R = { n: 0, hands: 0, cloth: 0, poses: {} }, ARMS = ['l_upper_arm', 'r_forearm', 'r_hand'], LEGS = ['l_thigh', 'r_shin', 'l_foot'], BODY = ['head', 'neck', 'chest', 'back', 'abdomen', 'pelvis'];
+const far = (p) => IN.near[p.replace(/^[lr]_/, '')] || 0.8;                              // (where the server has them stand: NEAR in ai/aftermath.py)
+// ... and where it has them kneel, told how the body lies: _stand there, the same sum
+const kneel = (at, part, how, side, held) => {
+  const E = {}; IN.ends.forEach((k, i) => { E[k] = [at[i * 2], at[i * 2 + 1]]; });
+  const [a, b, k] = IN.between[part], [hx, hz] = E.hips, [nx, nz] = E.neck, l = Math.hypot(nx - hx, nz - hz) || 1, ux = (nx - hx) / l, uz = (nz - hz) / l;
+  const px = E[a][0] + (E[b][0] - E[a][0]) * k, pz = E[a][1] + (E[b][1] - E[a][1]) * k, al = (px - hx) * ux + (pz - hz) * uz, off = (px - hx) * -uz + (pz - hz) * ux;
+  if (held && off * held < -0.36) return null;                                            // (they get up, and go round to the other side: that is another case)
+  const s = held || (Math.abs(off) > 0.16 ? Math.sign(off) : side), w = Math.max(0.54, off * s + 0.4), x = hx + ux * al - uz * s * w, z = hz + uz * al + ux * s * w;
+  return [x, z, Math.atan2(-(px - x), -(pz - z)), s];
+};
+const cases = [], short = [];
+for (const p of [...ARMS, ...LEGS, ...BODY]) {
+  for (const q of ['letsee', 'staunch', 'dress', 'steadying', ...(BODY.includes(p) ? [] : ['rub'])]) cases.push([q, p, 0], [q, p, -1]);
+  for (const q of ['kneelby', 'press', 'bind', 'helpup', ...(BODY.includes(p) ? [] : ['chafe'])]) cases.push([q, p, 1]);
+}
+for (const p of ['head', 'chest', 'l_thigh']) { for (const q of ['rouse', 'holdhand', 'press', 'bind', 'kneelby']) cases.push([q, p, 2]); cases.push(['pulse', p, 3], ['holdhand', p, 3]); }
+const mine = IN.apps.slice(0, 4).map((a) => body(a)), theirs = IN.apps.map((a) => body(a, 5));
+const mid = (m, k, o) => m.j[k].getWorldPosition(o || new THREE.Vector3());
+cases.forEach(([pose, part, how], k) => {
+  const m = mine[k % 4], t = theirs[(k * 3 + 1) % 5], you = how < 0, low = how > 0, side = k % 3 ? 1 : -1, grp = new THREE.Group(), behind = part === 'back' || part === 'buttocks';
+  const game = { entities: { map: new Map() }, player: { pos: [0, 0, 0], yaw: behind ? Math.PI : 0 }, arsenal: { group: grp } }, aid = new Aid(game), at = `${pose} ${part} ${['you', 'up', 'down', 'out', 'dead'][how + 1]} body${k % 4}+${(k * 3 + 1) % 5}`;
+  for (const q of [m, t]) { q.fall.stop(); if (q.rx) q.rx.rest(); q.t += 7; q._warm = 0; }
+  const P0 = new THREE.Vector3(low ? side * 0.82 : 0, 0, low ? -0.6 : -far(part)); let yaw = low ? side * Math.PI / 2 : Math.PI;
+  const a = { anim: 'idle', yaw, speed: 0, look: null, id: 'h', wp: null };
+  const face = you || behind || /head|neck|pelvis/.test(part) ? 0 : LEGS.includes(part) || ARMS.includes(part) ? k % 4 : [0, 0, 2, 3][k % 4];
+  const b = { anim: 'idle', yaw: low ? 0 : IN.turn[part + face], speed: 0, look: null, id: 'v' };
+  m.group.position.copy(P0); m.group.rotation.y = yaw; t.group.position.set(0, 0, 0); t.group.rotation.y = b.yaw;
+  game.entities.map.set('h', { id: 'h', model: m, obj: m.group, dist: 4, last: a, pos: P0.toArray() }); if (!you) game.entities.map.set('v', { id: 'v', model: t, obj: t.group, dist: 4, last: b, pos: [0, 0, 0] });
+  let fell = 0; const K = how, step = (dt) => { if (low) { fell += dt; const up = pose === 'helpup' && a.wp && a.wp[1] > 0.85; if (up) { delete b.dn; b.anim = 'idle'; } else { b.dn = [K, fell, K === 1 ? 9 : -1, 0]; if (K === 3) b.dead = true; else b.anim = 'knockdown'; } }
+    if (!you) t.update(dt, b, { worldPos: O, dist: 4 }); m.update(dt, a, { worldPos: P0, dist: 4 }); m.group.updateMatrixWorld(true); t.group.updateMatrixWorld(true); aid.update(dt); m.group.updateMatrixWorld(true); };
+  const of = how > 1 && !/press|bind/.test(pose) ? 'neck' : part; let sd = 0, lay = null;
+  if (low) { t.react('p', 'chest', [0, -1], 0.75, 'blunt', [], { f: 0, g: 0.3 }); }
+  for (let i = 0; i < (low ? 72 : 20); i++) step(1 / 30);
+  if (low) {
+    const at = t.fall.lies(); if (!at) { worst(R, 'nowhere', 1, `${part} ${how}`); return; }
+    const [x, z, y, s] = kneel(at, of, how, side); sd = s; P0.set(x, 0, z); yaw = a.yaw = y; m.group.position.copy(P0); m.group.rotation.y = y; for (let i = 0; i < 20; i++) step(1 / 30);
+  }
+  const was = places(m); let prev = null, cloth = 0; R.n++; R.poses[pose] = (R.poses[pose] || 0) + 1;
+  let over = pose === 'helpup' ? 1.7 : 2.8;
+  for (let T = 0; T < 5.2; T += 1 / 30) {
+    if (pose === 'helpup' && T > 0.85 && T < over) { const d = Math.hypot(P0.x, P0.z), q = Math.max(0, Math.min(1.3 / 30, Math.abs(d - 0.8))) * Math.sign(d - 0.8); P0.x -= P0.x / d * q; P0.z -= P0.z / d * q; const w = Math.atan2(P0.x, P0.z) - a.yaw; a.yaw += Math.atan2(Math.sin(w), Math.cos(w)) * 7 / 30; m.group.position.copy(P0); m.group.rotation.y = a.yaw; }
+    // (they lie still once somebody kneels by them; the browser says so, and whoever it is shuffles after them)
+    const to = low && b.dn && (lay = t.fall.lies()) ? kneel(lay, of, how, side, sd) : 0; if (to === null && T < over) { over = T; R.round = (R.round || 0) + 1; }
+    if (to) { const [x, z] = to, d = Math.hypot(x - P0.x, z - P0.z); if (d > 0.12) { P0.x += (x - P0.x) / d * Math.min(1.3 / 30, d); P0.z += (z - P0.z) / d * Math.min(1.3 / 30, d); m.group.position.copy(P0); } }
+    a.wp = T < over ? [pose, T, 0.15, k % 5 ? 1 : -1, you ? 'player' : 'v', part, face, 0.5, 0.5] : null;
+    b.wp = T < over && !low ? [ARMS.includes(part) ? 'holdout' : 'beheld', T, 0.3, part[0] === 'l' ? -1 : 1, 'h', part, face, 0.5, 0.5] : null; step(1 / 30);
+    const cur = places(m), [lo, who] = lowest(m); worst(R, 'under', -lo, `${at} ${who} ${T.toFixed(1)}`);
+    if (prev) { const [d, w] = apart(cur, prev); worst(R, 'fast', d * 30, `${at} ${w} ${T.toFixed(1)}`); } prev = cur;
+    if (T > 1.2 && T < over - 0.05) {
+      const A = aid.on.get('h'); if (!A) { worst(R, 'nothing', 1, at); continue; }
+      let any = 0; for (const nm of ['R', 'L']) { const H = A[nm]; if (H.k > 0.98) { any++; mid(m, 'grip' + nm, u); m.j.chest.worldToLocal(u); worst(R, any === 1 ? 'one' : 'both', u.distanceTo(H.p), `${at} ${nm} ${T.toFixed(1)}`); short.push(u.distanceTo(H.p)); } }
+      if (any) R.hands++; else if (pose !== 'helpup' || T < 1.6) worst(R, 'nohand', 1, at);
+      if (!you) worst(R, 'heads', 1 - mid(m, 'head').distanceTo(mid(t, 'head', u)), `${at} ${T.toFixed(1)}`);
+      cloth = Math.max(cloth, grp.children.length); worst(R, 'moved', Math.hypot(A.x, A.z), at);
+    }
+  }
+  if (cloth) R.cloth++; if ((pose === 'bind' || pose === 'dress') !== !!cloth && over > 1.6) worst(R, 'cloth?', 1, at);
+  if (aid.err) worst(R, 'error', 1, at); if (aid.on.size || grp.children.length) worst(R, 'left', 1, at);
+  if (!low) { const [d, w] = apart(prev, was); worst(R, 'after', d, `${at} ${w}`); }
+  delete b.dn; b.dead = false;
+});
+short.sort((p, q) => p - q); R.half = short[short.length >> 1]; R.most = short[Math.floor(short.length * 0.95)];
+Object.assign(out, R);
+"""
+
+# what is measured of somebody with a weapon in their hands: where the hands are on it, the weapon and the hands through them, the floor
+LOOK = r"""
+function look(m, R, at, o = {}) {
+  const A = m.arms, g = A.w && A.w.group, j = m.j; m.group.updateMatrixWorld(true);
+  const ch = j.chest, L = (q) => ch.worldToLocal(q), sc = m.group.getWorldScale(new THREE.Vector3()).y;
+  if (g) {
+    const M = A.M, Q = (x, y = 0) => L(v.set(x / TX, y / TX, 0).applyMatrix4(g.matrixWorld)).clone(), dist = (p, a, b) => { const d = b.clone().sub(a), l = d.lengthSq() || 1; return a.clone().addScaledVector(d, Math.max(0, Math.min(1, p.clone().sub(a).dot(d) / l))).distanceTo(p); };
+    const r = L(j.gripR.getWorldPosition(new THREE.Vector3())), l = L(j.gripL.getWorldPosition(new THREE.Vector3())), ay = A.now.ay || 0;
+    if (!((A.now.air || 0) > 0.05) && !A.draw && !o.loose) worst(R, 'right', Math.min(dist(r, Q(Math.min(0, M.b)), Q(M.f)), dist(r, Q(Math.min(0, M.b), ay), Q(M.f, ay))), at);
+    if (A.lon && A.lt >= 1 && !A.draw && A.Lkey !== 'feed' && !o.loose) { let d = dist(l, Q(M.b), Q(M.f)); const F = A.w.anchors.fore; if (F) d = Math.min(d, dist(l, Q(0), L(v.copy(F.position).applyMatrix4(g.matrixWorld)).clone())); worst(R, 'left', d, at); R.two = (R.two || 0) + 1; }
+    const x1 = A.lash ? Math.min(M.f, 5.7) : M.f;
+    for (const k of ['chest', 'spine', 'hips', 'head']) { const mesh = m.meshes[k]; if (!mesh) continue; const b = box(mesh); INV.copy(mesh.matrixWorld).invert();
+      for (let x = A.now.at + 2; x <= x1; x += 0.5) { v.set(x / TX, 0, 0).applyMatrix4(g.matrixWorld).applyMatrix4(INV); worst(R, 'through', Math.min(v.x - b.min.x, b.max.x - v.x, v.y - b.min.y, b.max.y - v.y, v.z - b.min.z, b.max.z - v.z), `${k} ${at}`); } }
+    if (!A.lash) for (const x of [M.f, M.b]) { v.set(x / TX, 0, 0).applyMatrix4(g.matrixWorld); worst(R, 'ground', -v.y, at); }
+  }
+  for (const s of ['L', 'R']) for (const k of ['chest', 'spine', 'hips', 'head']) { const mesh = m.meshes[k]; if (!mesh) continue; const b = box(mesh); INV.copy(mesh.matrixWorld).invert(); j['grip' + s].getWorldPosition(v).applyMatrix4(INV);
+    worst(R, 'hand', Math.min(v.x - b.min.x, b.max.x - v.x, v.y - b.min.y, b.max.y - v.y, v.z - b.min.z, b.max.z - v.z), `${s} in ${k} ${at}`); }
+  const [low, who] = lowest(m); worst(R, 'under', -low, `${who} ${at}`);
+  const cur = places(m); if (m._pv) { const [d, w] = apart(cur, m._pv); worst(R, 'fast', d * (o.fps || 60), `${w} ${at}`); } m._pv = cur;
+}
+const base = (w) => ({ anim: 'idle', yaw: 0, speed: 0, look: null, id: 'x', hw: w ? w.id : null, held: w ? 'wpn_x' : null });
+const MEL = (k) => HO.INFIST.has(k), grown = IN.apps.slice(0, 4);
+"""
+
+SECTIONS["holds"] = LOOK + r"""
+const R = { kinds: {}, n: 0 };
+for (const [i, w] of IN.weapons.entries()) for (const b of [i % 4, (i + 1) % 4]) {
+  const m = body(grown[b]), s = base(w); go(m, s, 0.5, 30); const kind = m.arms.kind, melee = MEL(kind);
+  if (!kind) { worst(R, 'none', 1, w.a); continue; }
+  (R.kinds[kind] = R.kinds[kind] || new Set()).add(w.a);
+  const L = [...(HO.CARRIES[kind] || []).map((c) => [c, null]), ['aim', 'aim']]; if (!melee) L.push(['awk', 'awk']);
+  for (const [c, how] of L) for (const [an, sp] of how ? [[melee ? 'fight_stance' : 'aim', 0]] : [['idle', 0], ['walk', 1.35], ['run', 4.2]]) {
+    Object.assign(s, { anim: an, speed: sp, wc: how ? 'low/' + c : c, wst: how === 'awk' ? ['awk', 0.7] : how ? ['aim'] : null, look: how ? [0.4, 1.45, -4] : null });
+    const RR = how === 'awk' ? (R.wrong = R.wrong || {}) : R; m._pv = null; go(m, s, 0.7, 30); go(m, s, 0.5, 60, () => look(m, RR, `${kind} ${w.a} ${c} ${an} body${b}`)); R.n++;
+  }
+  m.dispose();
+}
+for (const k in R.kinds) R.kinds[k] = [...R.kinds[k]];
+Object.assign(out, R);
+"""
+
+SECTIONS["strikes"] = LOOK + r"""
+const R = { n: 0, names: new Set() }, FAR = { knife: 0.95, sword: 1.4, great: 1.45, chop: 1.2, axe: 1.2, club: 1.15, spear: 1.6, whip: 2.6, prod: 1.45, long: 1.25, pistol: 1.05, pistol2: 1.05, heavy: 1.2, none: 0.85 }, one = {};
+for (const w of [null, ...IN.weapons]) {
+  const a = w ? w.a : 'none'; one[a] = (one[a] || 0) + 1; if (one[a] > 2) continue;
+  const m = body(grown[one[a] % 2 ? 0 : 1]), s = base(w); go(m, s, 0.5, 30); const kind = m.arms.kind || 'none';
+  for (const nm of ST.strikesOf(kind, w && w.a)) for (const part of ['trunk', 'head', 'legs']) {
+    if (!ST.strikeSuits(kind, w && w.a, nm, part)) continue;
+    const Q = ST.STRIKES[nm], d = FAR[kind] || 0.95, T = new THREE.Vector3(0.03, { trunk: 1.12, head: 1.52, legs: 0.5 }[part], -(d - 0.13)), at = `${kind} ${a} ${nm} ${part}`; Object.assign(s, { anim: 'fight_stance', look: [0, 1.45, -3] });
+    go(m, s, 0.7, 30); m._pv = null; m.arms.startSwing(w ? w.a : 'none', 0, { name: nm, wind: 0.3, auto: false, where: () => T }); go(m, s, 0.3, 60, () => look(m, R, at));
+    m.arms.startSwing(w ? w.a : 'none', 0, { hit: true, where: () => T }); go(m, s, m.arms.swing.P.hit, 120, () => look(m, R, at, { fps: 120 })); m.group.updateMatrixWorld(true);
+    let e = null; const A = m.arms, sw = A.swing;
+    if (Q.whip || Q.go === 'reach') e = null;
+    else if (A.w && !Q.foot) { const M = A.M, x = sw && sw.rev ? M.b + 0.7 : Q.go === 'butt' ? M.sx : M.tx * ((sw && sw.on) || Q.on || 1); v.set((kind === 'heavy' ? M.mx : x) / TX, Q.go === 'butt' ? M.sy / TX : kind === 'axe' ? M.ty / TX : kind === 'heavy' ? M.my / TX : 0, 0).applyMatrix4(A.w.group.matrixWorld); e = v.distanceTo(T); }
+    else if (!A.w) { e = 9; for (const k of Q.foot ? ['ankleL', 'ankleR'] : ['gripL', 'gripR', 'elbowL', 'elbowR']) { m.j[k].getWorldPosition(v); e = Math.min(e, v.distanceTo(T)); } e = Math.max(0, e - (Q.foot ? 0.16 : 0.06)); }
+    if (e !== null) worst(R, 'off', e, at); R.n++; R.names.add(nm);
+    { const P = m.arms.swing.P; go(m, s, P.after + P.back + 0.1, 60, () => look(m, R, at)); } if (m.arms.swing) worst(R, 'stuck', 1, at);
+  }
+  m.dispose();
+}
+R.names = [...R.names]; Object.assign(out, R);
+"""
+
+# what they wear of it
+SECTIONS["worn"] = r"""
+const R = { n: 0 }, one = {}, grown = IN.apps.slice(0, 4);
+for (const w of IN.weapons) for (const b of [0, 1, 2, 3]) {
+  const m = body(grown[b]), s = { anim: 'idle', yaw: 0, speed: 0, look: null, id: 'x', hw: null, hol: [w.id] }, pos = new THREE.Vector3(); one[w.a] = (one[w.a] || 0) + 1; if (one[w.a] > 8) { m.dispose(); continue; }
+  for (const [an, sp] of [['idle', 0], ['walk', 1.4], ['run', 4.5]]) for (let i = 0; i < 40; i++) {
+    Object.assign(s, { anim: an, speed: sp, mv: sp ? [sp, 0] : null }); pos.z -= sp / 40; m.update(1 / 40, s, { worldPos: pos, dist: 4 }); if (i < 14) continue; m.group.position.copy(pos); m.group.updateMatrixWorld(true);
+    const h = m.arms && m.arms.hol.get(w.id); if (!h) { worst(R, 'nowhere', 1, w.a); break; }
+    const M = HO.measures(h.w, 0.2), at = `${w.a} ${an} body${b}`, x1 = h.w.lash ? Math.min(M.f, 5.7) : M.f;
+    for (const k of ['chest', 'spine', 'hips', 'head', 'hipL', 'hipR', 'kneeL', 'kneeR']) { const mesh = m.meshes[k]; if (!mesh) continue; const q = box(mesh); INV.copy(mesh.matrixWorld).invert();
+      for (let x = M.b; x <= x1; x += 0.5) { v.set(x / TX, 0, 0).applyMatrix4(h.w.group.matrixWorld).applyMatrix4(INV); worst(R, 'through', Math.min(v.x - q.min.x, q.max.x - v.x, v.y - q.min.y, q.max.y - v.y, v.z - q.min.z, q.max.z - v.z), `${k} ${at}`); } }
+    for (const x of [M.b, x1]) { v.set(x / TX, 0, 0).applyMatrix4(h.w.group.matrixWorld); worst(R, 'ground', 0.05 - v.y, at); }
+  }
+  R.n++; m.dispose();
+}
+Object.assign(out, R);
+"""
+
+# a blow of each kind from ever further off: no hand, no head goes to and fro from one frame to the next
+SECTIONS["steady"] = LOOK + r"""
+const R = { n: 0, shaken: 0 }, a = new THREE.Vector3(), b = new THREE.Vector3(), seen = new Set();
+for (const w of [null, ...IN.weapons]) {
+  if (seen.has(w ? w.a : 'none')) continue; seen.add(w ? w.a : 'none');
+  const m = body(grown[0]), s = base(w), H = []; go(m, s, 0.5, 30); const kind = m.arms.kind || 'none';
+  for (const nm of ST.strikesOf(kind, w ? w.a : 'none')) for (const [part, y] of [['trunk', 1.12], ['head', 1.52], ['legs', 0.5]]) {
+    if (!ST.strikeSuits(kind, w ? w.a : 'none', nm, part)) continue;
+    for (const d of [0.65, 0.95, 1.3, 1.75, 2.2]) {
+      const T = new THREE.Vector3(0.03, y, -(d - 0.13)); Object.assign(s, { anim: 'fight_stance', look: [0, 1.45, -3] }); m.arms.swing = null; go(m, s, 0.4, 30);
+      m.arms.startSwing(w ? w.a : 'none', 0, { name: nm, wind: 0.3, auto: false, where: () => T }); go(m, s, 0.3, 60); m.arms.startSwing(w ? w.a : 'none', 0, { hit: true, where: () => T });
+      const P = m.arms.swing.P, last = [0, 0, 0]; let top = 0; H.length = 0;
+      go(m, s, P.hit + P.after, 60, () => { m.group.updateMatrixWorld(true); H.push([m.j.gripR, m.j.gripL, m.j.head].map((q) => q.getWorldPosition(new THREE.Vector3()))); });
+      for (let i = 2; i < H.length; i++) for (let k = 0; k < 3; k++) { a.copy(H[i][k]).sub(H[i - 1][k]); b.copy(H[i - 1][k]).sub(H[i - 2][k]); const back = -a.dot(b) / Math.max(1e-4, Math.min(a.length(), b.length())); top = Math.max(top, Math.min(back, last[k])); last[k] = back; }
+      R.n++; if (top > 0.02) R.shaken++; worst(R, 'shake', top, `${w ? w.a : 'none'} ${nm} ${part} at ${d}`);
+    }
+  }
+  m.dispose();
+}
+Object.assign(out, R);
+"""
+
+SECTIONS["acts"] = LOOK + r"""
+const R = { acts: 0 }, F = {}, one = {};
+for (const w of IN.weapons) {
+  one[w.a] = (one[w.a] || 0) + 1; const b = one[w.a] % 4, m = body(grown[b]), s = base(w); go(m, s, 0.5, 30); const kind = m.arms.kind, aim = { anim: MEL(kind) ? 'fight_stance' : 'aim', look: [0.4, 1.45, -4], wst: ['aim'] };
+  if (one[w.a] === 1) for (const nm of HA.actsOf(kind)) {
+    s.look = [0.4, 1.45, -4]; go(m, s, 0.4, 30); m._pv = null;
+    for (let t = 0; t < 3.2; t += 1 / 40) { s.wa = t < 2.6 ? [nm, t, 2.6, R.acts] : null; m.update(1 / 40, s, { worldPos: O }); look(m, R, `${kind} ${w.a} ${nm} ${t.toFixed(1)}`, { fps: 40 }); }
+    if (m.arms.act) worst(R, 'stuck', 1, `${kind} ${nm}`); R.acts++;
+  }
+  // drawn from where it is carried, and put away again
+  if (one[w.a] === 1) { s.wa = null; Object.assign(s, { hw: null, hol: [w.id], anim: 'idle' }); go(m, s, 0.8, 30); if (!m.arms.hol.has(w.id)) worst(R, 'nowhere', 1, w.a); m._pv = null; Object.assign(s, { hw: w.id, hol: [], ...aim }); go(m, s, 0.9, 60, () => look(m, R, `${kind} ${w.a} draw`)); if (!m.arms.w || m.arms.draw) worst(R, 'stuck', 1, w.a + ' draw');
+    Object.assign(s, { hw: null, hol: [w.id], anim: 'idle', wst: null }); go(m, s, 1.0, 60, () => look(m, R, `${kind} ${w.a} stow`)); if (m.arms.w || m.arms.stow) worst(R, 'stuck', 1, w.a + ' stow'); }
+  // a reload, every one of them
+  if (!w.st.ammo) { m.dispose(); continue; }
+  Object.assign(s, { hw: w.id, hol: [], wa: null, anim: 'reload', look: [0, 1.45, -4], wst: null }); go(m, s, 0.8, 30); const heard = []; let L = 0;
+  const parts = m.arms.w.parts, feed = RL.feedOf(w, parts), n = Math.min(6, w.st.mag || 1), dur = Math.max(1.2, w.st.rl || 2); m._pv = null;
+  const was = Object.fromEntries(Object.entries(parts).map(([k, p]) => [k, p.position.clone()]));
+  m.arms.startReload(dur, n, (k) => heard.push(k)); go(m, s, dur + 0.5, 60, () => { look(m, R, `${kind} ${w.a} reload ${feed}`); if (m.arms.prop) L++; });
+  const G = F[feed] = F[feed] || { n: 0, of: new Set(), heard: new Set(), prop: 0 }; G.n++; G.of.add(w.a); heard.forEach((h) => G.heard.add(h)); G.prop += L > 0;
+  if (m.arms.reload || m.arms.prop) worst(R, 'stuck', 1, w.a + ' reload');
+  if (!heard.length) worst(R, 'silent', 1, w.a); const c = heard.filter((h) => h === 'shell_in').length, want = RL.trips(feed, RL.inHand(feed, n, dur)); if (want && c !== want) worst(R, 'rounds', Math.abs(c - want), `${w.a} ${feed} ${c} of ${want}`);
+  for (const [k, p] of Object.entries(parts)) if (!k.startsWith('lash') && k !== 'drum') worst(R, 'home', p.position.distanceTo(was[k]), `${w.a} ${feed} ${k}`);
+  m.dispose();
+}
+for (const G of Object.values(F)) { G.of = [...G.of]; G.heard = [...G.heard]; }
+Object.assign(out, R, { feeds: F });
+"""
+
+# ------------------------------------------------------------------------------------------------ taking a blow
+SECTIONS["hits"] = r"""
+const R = { n: 0 }, rec = {}, D = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+for (const [d, dt] of DTS.entries()) for (const [q, part] of PARTS.entries()) {
+  const m = body(IN.apps[0], 77), s = { anim: 'idle', yaw: 0, speed: 0, look: null, id: 'x' }, at = `${dt} ${part}`, f = part === 'back' || part === 'buttocks' ? 1 : [0, 0, 2, 3][(d + q) % 4]; go(m, s, 0.8, 30); m.group.updateMatrixWorld(true);
+  const was = places(m), tr = []; let most = 0, prev = null;
+  m.react('p', part, D[f], 0.6, dt, [], { f, g: 0.3, u: 0.5, v: 0.5 });
+  for (let t = 0; t < 6; t += 1 / 30) { m.update(1 / 30, s, { worldPos: O }); m.group.updateMatrixWorld(true); const c = places(m); const [x, w] = apart(c, was); most = Math.max(most, x); if (t < 1.5) tr.push(c); const [low] = lowest(m); worst(R, 'under', -low, at); if (prev) { const [y, z] = apart(c, prev); worst(R, 'fast', y * 30, `${at} ${z} ${t.toFixed(2)}`); } prev = c; if (t > 5.9) worst(R, 'after', x, `${at} ${w}`); }
+  if (!(R.least && R.least[0] <= most)) R.least = [+most.toFixed(3), at]; (rec[part] = rec[part] || {})[dt] = tr; R.n++; m.dispose();
+}
+// the same place, two kinds of harm: how far apart the two bodies are, at the most, in the first second and a half
+const T = ['fist', 'blunt', 'cut', 'pierce', 'bullet_lo', 'bullet_hi', 'pellet', 'shock', 'whip', 'burn', 'cryo'], close = [];
+for (const part of PARTS) for (let i = 0; i < T.length; i++) for (let k = i + 1; k < T.length; k++) { const a = rec[part][T[i]], b = rec[part][T[k]]; let d = 0; for (let t = 0; t < a.length; t++) d = Math.max(d, apart(a[t], b[t])[0]); close.push([+d.toFixed(3), `${part}: ${T[i]} / ${T[k]}`]); }
+close.sort((a, b) => a[0] - b[0]); R.pairs = close.length; R.alike = close.filter((c) => c[0] < 0.06).length; R.closest = close.slice(0, 14); R.median = close[close.length >> 1][0];
+// what is left of it: what the server says of them is to be seen, for as long as it says so
+R.left = {};
+for (const [name, [bd]] of Object.entries(IN.left)) {
+  const pos = new THREE.Vector3(), mk = (b, walk) => { const m = body(IN.apps[0], 5), s = { anim: walk ? 'walk' : 'idle', yaw: 0, speed: walk ? 1.3 : 0, look: null, id: 'x', bd: b }, tr = []; pos.set(0, 0, 0); go(m, s, 1.5, 30, null, pos); for (let i = 0; i < 40; i++) { m.update(1 / 30, s, { worldPos: O }); m.group.updateMatrixWorld(true); tr.push(places(m)); } s.bd = null; go(m, s, 2.5, 30); m.group.updateMatrixWorld(true); const e = places(m); m.dispose(); return [tr, e]; };
+  let far = 0, back = 0; for (const walk of [false, true]) { const [a, ea] = mk(bd, walk), [b, eb] = mk(null, walk); for (let i = 0; i < a.length; i++) far = Math.max(far, apart(a[i], b[i])[0]); if (!walk) back = apart(ea, eb)[0]; }
+  R.left[name] = [+far.toFixed(3), +back.toFixed(3)];
+}
+Object.assign(out, R);
+"""
+
+# ------------------------------------------------------------------------------------------------ the server's events
+SECTIONS["events"] = r"""
+const AR = await import('./weapons/index.mjs'), sent = [], scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(); cam.position.set(0, 1.6, 4); let sounds = 0;
+// (a stand-in for the sound: every node of it takes everything)
+const node = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 1 : k === 'then' ? undefined : k === 'getChannelData' ? () => new Float32Array(8) : k === 'currentTime' ? 0 : k === 'sampleRate' ? 44100 : node, apply: () => { sounds++; return node; }, set: () => true, construct: () => node });
+const mk = (id, x, w, app) => { const model = body(app), last = { ...base(w), id }; model.group.position.set(x, 0, 0); scene.add(model.group); return { id, pos: [x, 0, 0], model, obj: model.group, last }; };
+const base = (w) => ({ anim: w ? 'aim' : 'idle', yaw: 0, speed: 0, look: null, hw: w ? w.id : null, held: w ? 'wpn_x' : null });
+const E = new Map([['a', mk('a', 0, IN.weapons[0], IN.apps[0])], ['b', mk('b', 1.4, null, IN.apps[1])]]), game = { scene, audio: node, link: { send: (m) => sent.push(m) }, player: { pos: [0, 0, 4], camera: cam }, settings: { gameplay: {} }, world: { get: (x, y) => y < 0 ? 1 : 0 }, playerId: 'player',
+  entities: { map: E, get: (id) => E.get(id), items: E, ents: E } };
+const ars = new AR.Arsenal(game); ars.init(scene); NW.setArsenal(ars); const errs = [], kinds = new Set(), t0 = {};
+ars._entity = ars._entity.bind(ars); if (!ars._entity('a')) ars._entity = (id) => E.get(id) || null;
+const step = (secs) => { for (let t = 0; t < secs; t += 1 / 30) { ars.update(1 / 30); for (const e of E.values()) { e.model.update(1 / 30, e.last, { worldPos: e.model.group.position, dist: 4 }); } } scene.updateMatrixWorld(true); };
+const say = (m, how = 'onFx') => { kinds.add(m.kind || m.t); try { ars[how](m); } catch (e) { if (errs.length < 6) errs.push(`${m.kind || m.t} ${m.a || ''}: ${String(e.stack || e).slice(0, 260)}`); } };
+ars.get('nobody-knows-it'); step(0.1); let most = 0;
+for (const w of IN.weapons) ars.learn(w);
+for (const w of IN.weapons) {
+  const gun = !!w.st.rng && !w.st.reach || !!w.st.rec; E.get('a').last = { ...base(w), id: 'a' }; step(0.25);
+  const m = { t: 'fx', by: 'a', tid: 'b', w: w.id, a: w.a, dt: w.st.dt, pc: w.pc, pel: w.st.pel, beam: w.st.beam, smoke: w.st.smoke, el: w.el };
+  if (HO.INFIST.has(E.get('a').model.arms.kind)) { say({ ...m, kind: 'npc_wind', s: 0.25, part: 'chest', df: 'parry' }); step(0.1); say({ ...m, kind: 'melee', hit: true, part: 'chest' }); say({ ...m, kind: 'npc_wind', s: 0.2 }); say({ ...m, kind: 'npc_wind', s: 0 }); say({ ...m, kind: 'melee', hit: false, parry: 'wood' }); say({ ...m, kind: 'melee', hit: false, why: 'dodged' }); }
+  else { say({ ...m, kind: 'shot', from: [0, 1.4, 0], to: [1.4, 1.2, 0], hit: true }); say({ ...m, kind: 'shot', from: [0, 1.4, 0], to: [9, 1, 3], hit: false }); if (gun) say({ kind: 'jam', id: 'a', w: w.id }); }
+  if (w.st.ammo) say({ kind: 'reload', id: 'a', w: w.id, time: 0.6, n: Math.min(6, w.st.mag || 1) });
+  say({ t: 'hit', id: 'b', by: 'a', part: PARTS[most % PARTS.length], r: 'p', sev: 0.5, dt: w.st.dt, dir: [1, 0], ev: ['cry'], f: 0, u: 0.5, v: 0.5, n: 1, a: w.a }, 'onHit'); most++;
+  step(0.35);
+}
+for (const dt of DTS) for (const part of ['head', 'chest', 'l_thigh']) { say({ t: 'hit', id: 'b', by: 'a', part, r: 'p', sev: 0.8, dt, dir: [1, 0], ev: ['cry'], f: 0, u: 0.5, v: 0.5, n: 2 }, 'onHit'); say({ t: 'hit', id: 'zzz', by: 'a', part, sev: 0.8, dt, dir: [1, 0], ev: [] }, 'onHit'); step(0.1); }
+say({ kind: 'arc', from: [0, 1, 0], to: [1, 1, 0] }); say({ kind: 'slam', id: 'b', k: 0.8 }); say({ kind: 'purse', id: 'b', to: 'player', n: 5 }); say({ kind: 'purse', id: 'b', to: 'a', n: 5 }); say({ kind: 'vomit', id: 'b' }); say({ kind: 'drop_held', id: 'a', k: 'wpn_club', why: 'hurt' });
+E.get('b').last.fi = 0.8; step(1.2); const burning = ars.group.children.length; say({ kind: 'doused', id: 'b' }); E.get('b').last.fi = undefined; for (const k of ['slam', 'doused', 'jam', 'reload', 'drop_held', 'purse', 'melee', 'npc_wind', 'vomit', 'shot']) say({ kind: k, id: 'gone', by: 'gone', tid: 'gone', from: [0, 0, 0], to: [1, 0, 0] });
+const busy = ars.fx.length; await new Promise((r) => setTimeout(r, 600)); step(8);
+Object.assign(out, { errs, kinds: [...kinds], sounds, busy, burning, left: ars.fx.length, children: ars.group.children.length, asked: sent.some((m) => m.t === 'wspec' && m.ids.includes('nobody-knows-it')) });
+"""
+
+
+def run(sections, verbose=False):
+    from sentient.ai import aftermath as AF
+    data = {"apps": bodies(), "weapons": weapons(), "near": AF.NEAR, "turn": {p + str(f): AF.turned(p, f) for p in AF.SPOT for f in range(4)}, "ends": AF.ENDS, "between": AF.BETWEEN}
+    data["left"] = left_over()
+    tmp = tempfile.mkdtemp(prefix="weapon_client_")
+    out, t0 = {}, time.time()
+    try:
+        HP.copy_modules(tmp)
+        with open(os.path.join(tmp, "in.json"), "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        todo, live = list(sections), {}
+        while todo or live:
+            while todo and len(live) < max(1, min(4, (os.cpu_count() or 2))):
+                s = todo.pop(0)
+                fn = os.path.join(tmp, "run_%s.mjs" % s)
+                with open(fn, "w", encoding="utf-8") as f:
+                    f.write((COMMON + "const T0 = performance.now();\ntry {" + SECTIONS[s] + "\n} catch (e) { out.error = String(e.stack || e).slice(0, 700); }\nout.ms = Math.round(performance.now() - T0);\nif (LIST) out.TOP = Object.fromEntries(Object.entries(TOP).map(([k, T]) => [k, Object.entries(T).sort((a, b) => b[1] - a[1]).slice(0, +process.env.TOP)]));\n"
+                             "fs.writeFileSync(process.argv[4], JSON.stringify(out)); process.exit(0);\n").replace("import('three')", "import('file://%s')" % HP.THREE))
+                live[s] = subprocess.Popen(["node", fn, "in.json", s, "out_%s.json" % s], cwd=tmp, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
+            for s, p in list(live.items()):
+                try:
+                    txt, _ = p.communicate(timeout=0.5)
+                except subprocess.TimeoutExpired:
+                    if time.time() - t0 > 600:
+                        p.kill()
+                    continue
+                del live[s]
+                fn = os.path.join(tmp, "out_%s.json" % s)
+                out[s] = json.load(open(fn, encoding="utf-8")) if os.path.exists(fn) else {"error": (txt or "")[-900:]}
+                if verbose and txt.strip():
+                    print("--", s, txt.strip()[:1500])
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    return out
+
+
+BLOWS = {"a leg shot through": ("l_thigh", 34, "bullet_hi", "l"), "a burnt arm": ("r_forearm", 26, "shock", "a"), "a knife in the belly": ("abdomen", 24, "pierce", "w"),
+         "winded": ("abdomen", 17, "fist", "b"), "struck on the head": ("head", 21, "blunt", "z"), "the current's tremor": ("chest", 20, "shock", "t"), "frozen": ("chest", 22, "cryo", "n")}
+
+
+def left_over():
+    """What the server really says is left of a blow, a second after it (sentient/sim/struck.py lasting): people out of the
+    generator, struck as people are struck.  -> {name: [the message, what must be in it]}"""
+    from sentient.life.npc import NPC, make_npc
+    from sentient.sim import struck as STRUCK
+    town = {"id": "t", "name": "T", "culture": "meridian", "tech": 0.9, "wealth": 0.5}
+    out = {}
+    for name, (part, dmg, dt, key) in BLOWS.items():
+        for seed in range(40):
+            n = NPC(make_npc(random.Random(seed), "n", town, None, sex="m", age=30, profession="clerk"))
+            n.body.hit(part, dmg, dt, None, random.Random(seed), now=100.0, face=0, u=0.5, v=0.5)
+            bd = STRUCK.lasting(n, 101.0) or {}
+            if key in bd and n.alive and not n.body.unconscious:
+                break
+        out[name] = [bd, key]
+    return out
+
+
+# ------------------------------------------------------------------------------------------------ what must hold
+# (lengths on people in skin pixels, 1 = 5.3 cm; heights over the ground and distances to a target in metres, speeds in m/s)
+def top(d, k):
+    v = d.get(k)
+    return (v[0], "%s: %s" % (v[0], v[1])) if v else (0, "none")
+
+
+def under(d, k, most, what):
+    v, at = top(d, k)
+    check(v <= most, "%s (at the worst %s; %s allowed)" % (what, at, most))
+
+
+def never(d, k, what):
+    check(k not in d, "%s%s" % (what, " - but: %s" % d[k][1] if k in d else ""))
+
+
+def c_moves(d):
+    check(d["n"] > 20000 and not d["bad"], "%d ways to be struck: each has a move, and it is well formed %s" % (d["n"], d["bad"][:4] or ""))
+    check(d["all"] >= 140 and d["distinct"] >= 440, "%d moves written, %d different answers" % (d["all"], d["distinct"]))
+    check(d["arm"] >= 13, "one and the same arm answers %d kinds of harm in %d different ways" % (d["of"], d["arm"]))
+
+
+def c_walk(d):
+    slow = max((r[3], r) for r in d["rows"] if abs(r[1]) < 2)
+    fast = max((r[3], r) for r in d["rows"])
+    check(slow[0] < 0.05, "a planted foot stays where it was put, walking any way (it slides %.3f m/s at the most)" % slow[0])
+    check(fast[0] < 0.65, "... and gives a little when running (%.3f m/s)" % fast[0])
+    low = min(r[4] for r in d["rows"])
+    check(low > -0.1, "nobody wades in the ground (%.3f m)" % low)
+
+
+def c_falls(d):
+    never(d, "off", "%d falls in %d styles, every one of them played" % (d["n"], len(d["styles"])))
+    check(len(d["styles"]) >= 7, "how they go down goes by what hit them and where: %s" % ", ".join(sorted(d["styles"])))
+    under(d, "shape", 0.3, "a falling body keeps its shape")
+    under(d, "under", 0.0, "... never goes below the ground")
+    under(d, "high", 0.6, "... and is down: the neck at less than 0.6 of its height")
+    under(d, "far", 1.1, "... near where it stood")
+    under(d, "low", 0.01, "who was only knocked down stands again at their full height")
+    never(d, "still", "... and is done with it")
+
+
+def c_poses(d):
+    check(d["n"] >= 50, "%d ways to answer a weapon" % d["n"])
+    under(d, "under", 0.1, "nobody in the floor")
+    under(d, "over", 0.05, "nobody off it")
+    under(d, "fast", 15.0, "no part of them is anywhere at once")
+    check(d["least"][0] > 0.08, "every one of them is to be seen (the smallest moves them %s m: %s)" % tuple(d["least"]))
+    under(d, "after", 0.09, "and they stand as they stood when it is over")
+
+
+def c_aid(d):
+    check(len(d["poses"]) == 13 and d["n"] > 170, "%d times somebody has their hands on somebody who is hurt, in %d ways" % (d["n"], len(d["poses"])))
+    never(d, "nowhere", "whoever has come to lie says where they do")
+    never(d, "nohand", "there is a hand on them all the time")
+    never(d, "nothing", "... and who it is, is known")
+    check(d["half"] < 1.4 and d["most"] < 5.0, "the hands are where it hurts: half the time within %.1f pixels, 95 of 100 within %.1f" % (d["half"], d["most"]))
+    under(d, "one", 9.0, "... the one that leads never further off")
+    under(d, "both", 11.0, "... nor the other")
+    under(d, "heads", 0.75, "never nearer, head to head, than 25 cm (counted down from a metre)")
+    under(d, "moved", 1.0, "nobody is far from where the server has them")
+    check(d["cloth"] >= 30, "a bandage is wound %d times" % d["cloth"])
+    never(d, "cloth?", "... and only when one is")
+    under(d, "under", 0.1, "nobody in the floor")
+    under(d, "fast", 9.0, "no hand is anywhere at once")
+    never(d, "error", "nothing goes wrong")
+    never(d, "left", "nothing is left of it when it is over")
+    under(d, "after", 0.09, "... and they stand as they stood")
+
+
+def c_holds(d):
+    want = {"pistol", "long", "pistol2", "heavy", "knife", "great", "sword", "chop", "axe", "spear", "club", "whip", "prod"}
+    check(set(d["kinds"]) == want, "%d holds of %d kinds of weapon" % (d["n"], len(d["kinds"])))
+    never(d, "none", "every weapon there is has a hold")
+    under(d, "right", 3.0, "the right hand is on it (or on top of one stood on the ground)")
+    under(d, "left", 1.3, "the left where it belongs, %d times" % d["two"])
+    under(d, "hand", 1.0, "no hand is in their own body")
+    under(d, "through", 0.9, "no weapon is through whoever holds it")
+    under(d, "ground", 0.03, "... or in the ground")
+    under(d, "under", 0.1, "nobody in the floor")
+    under(d, "fast", 10.0, "nothing jumps")
+    under(d["wrong"], "left", 0.6, "somebody who doesn't know how holds it wrong, but holds it")
+
+
+def c_worn(d):
+    never(d, "nowhere", "%d weapons worn: every one is to be seen on them" % d["n"])
+    under(d, "through", 1.4, "on the back, at the hip: not in them")
+    under(d, "ground", 0.05, "... and clear of the ground (counted from 5 cm above it)")
+
+
+def c_strikes(d):
+    check(d["n"] > 320 and len(d["names"]) >= 25, "%d blows, %d kinds of them" % (d["n"], len(d["names"])))
+    under(d, "off", 0.26, "each lands where it was aimed")
+    under(d, "right", 0.5, "the right hand is on the weapon all the way")
+    under(d, "left", 2.0, "... the left too, where it takes two")
+    under(d, "through", 1.9, "the weapon goes round them, not through")
+    under(d, "hand", 1.5, "... and so do their hands")
+    under(d, "under", 0.09, "nobody in the floor")
+    under(d, "fast", 25.0, "fast, but no jump")
+    never(d, "stuck", "every one of them ends")
+
+
+def c_steady(d):
+    check(d["n"] > 800 and d["shaken"] <= 5, "%d blows from 0.65 m to 2.2 m: %d of them shake" % (d["n"], d["shaken"]))
+    under(d, "shake", 0.05, "... by a hand's breadth at no time")
+
+
+def c_acts(d):
+    never(d, "stuck", "%d things done with a weapon, each draw and putting away, each reload: every one of them ends" % d["acts"])
+    never(d, "nowhere", "it hangs on them before it is drawn")
+    under(d, "right", 1.0, "the right hand is on it")
+    under(d, "left", 1.8, "... the left where it should be, %d times" % d["two"])
+    under(d, "hand", 1.8, "no hand in their own body")
+    under(d, "through", 2.1, "no weapon through them for longer than a blink")
+    under(d, "ground", 0.05, "... or in the ground")
+    under(d, "under", 0.09, "nobody in the floor")
+    under(d, "fast", 20.0, "nothing jumps")
+    want = {"mag", "cylinder", "drum", "tube", "muzzle", "belt", "cell", "battery", "break"}
+    check(set(d["feeds"]) == want, "nine ways to load a weapon: %s" % ", ".join("%s (%d)" % (k, v["n"]) for k, v in sorted(d["feeds"].items())))
+    need = {"mag": "mag_out mag_in", "drum": "mag_out mag_in", "belt": "mag_out mag_in", "cylinder": "empties shell_in", "tube": "shell_in", "break": "empties shell_in",
+            "muzzle": "powder shell_in rod", "cell": "battery", "battery": "battery"}
+    bad = {k: v["heard"] for k, v in d["feeds"].items() if not set(need.get(k, "").split()) <= set(v["heard"])}
+    check(not bad, "each of them heard as what it is %s" % (bad or ""))
+    never(d, "silent", "none of them without a sound")
+    never(d, "rounds", "each time the hand goes to it, a round goes in")
+    under(d, "home", 1e-6, "and every part of the weapon is back where it was")
+
+
+def c_hits(d):
+    under(d, "under", 0.11, "%d blows taken: nobody in the floor" % d["n"])
+    under(d, "fast", 17.0, "... no jump")
+    check(d["least"][0] > 0.15, "every blow moves them (the least of them %s m: %s)" % tuple(d["least"]))
+    under(d, "after", 0.13, "and they stand as they stood")
+    check(d["alike"] <= 2 and d["median"] > 0.4, "of %d pairs of blows on one place, %d look alike %s" % (d["pairs"], d["alike"], [c for c in d["closest"] if c[0] < 0.06]))
+    for k, (far, back) in d["left"].items():
+        check(far > 0.15 and back < 0.09, "%s: to be seen for as long as the server says so (%.2f m), and gone after it (%.2f m)" % (k, far, back))
+
+
+def c_events(d):
+    game = open(os.path.join(ROOT, "web/js/game.js"), encoding="utf-8").read()
+    known = set(re.findall(r"'(\w+)'", re.search(r"ARSENAL_FX = new Set\(\[(.*?)\]", game).group(1)))
+    check(not d["errs"], "every event of every weapon is drawn without an error %s" % (d["errs"][:2] or ""))
+    check(known <= set(d["kinds"]), "all that the page hands to the arsenal were tried %s" % (sorted(known - set(d["kinds"])) or ""))
+    sent = set()
+    for base, _, files in os.walk(os.path.join(ROOT, "sentient")):
+        for f in files:
+            if f.endswith(".py"):
+                sent |= set(re.findall(r'"t": "fx", "kind": "(\w+)"', open(os.path.join(base, f), encoding="utf-8").read()))
+    lost = sorted(k for k in sent if k not in known and "'%s'" % k not in game and not re.match(r"(hollow|display|breeder)_", k))
+    check(not lost, "there is no effect the server sends that the page doesn't know %s" % (lost or ""))
+    check(d["sounds"] > 1500, "they are heard (%d sounds made)" % d["sounds"])
+    check(d["busy"] > 20 and d["burning"] > 5, "they are seen (%d effects at once; somebody on fire: %d)" % (d["busy"], d["burning"]))
+    check(d["left"] == 0 and d["children"] == 0, "and nothing of them is left behind (%d, %d)" % (d["left"], d["children"]))
+    check(d["asked"], "a weapon the browser doesn't know is asked for")
+
+
+def main():
+    only = [a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--only=")]
+    t0, sections = time.time(), only[0] if only else list(SECTIONS)
+    if not HP.THREE or not shutil.which("node"):
+        print("skipped: Node.js and the browser's 3D library are needed")
+        return 0
+    r = run(sections, "-v" in sys.argv)
+    for k in sections:
+        d = r.get(k) or {"error": "no result"}
+        tops = d.pop("TOP", {})
+        print("\n-- %s (%.1f s)" % (k, d.get("ms", 0) / 1000.0))
+        if "-v" in sys.argv or tops:
+            print(json.dumps(d)[:2600])
+            for q, l in tops.items():
+                print("     %-8s" % q, "; ".join("%s %s" % (b, a) for a, b in l))
+        if "error" in d:
+            check(False, "%s ran to its end: %s" % (k, d["error"]))
+        else:
+            globals()["c_" + k](d)
+    print("\n%s in %.0f s" % ("ALL OK" if not FAILS else "%d FAILED:\n  " % len(FAILS) + "\n  ".join(FAILS), time.time() - t0))
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

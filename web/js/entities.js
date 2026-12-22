@@ -17,6 +17,7 @@ import { HumanModel, CreatureModel, makeItemMesh } from './models.js';
 import { h, clamp, lerp, lerpAngle, titleCase } from './util.js';
 import { topHeight, T } from './shapes.js';
 import { lineClear } from './sight.js';
+import { overlaps, inLiquid } from './physics.js';
 
 // Snapshots carry the server tick; positions are interpolated on the server's clock (not on packet
 // arrival times, which bunch up when the network or the browser hiccups). A render clock runs a
@@ -357,9 +358,16 @@ export class Entities {
     } else if (s.type === 'creature') {
       e.model = new CreatureModel(s);
       e.obj.add(e.model.group);
+    } else if (s.type === 'item' && s.wid && this.game.arsenal) {
+      // a weapon of the arsenal lying on the ground: its own voxel model (its spec asked for, the model made once it comes)
+      const spec = this.game.arsenal.get(s.wid);
+      if (!spec) { e.modelFail = performance.now() / 1000 - 4.6; return; }
+      e.model = this.game.arsenal.dropped(spec, e.id);
+      if (e.ghost && e.ghost.q) e.model.from(e.ghost.q, s.v);        // (in the air already: letFall, predictDrop)
+      e.obj.add(e.model.group);
     } else if (s.type === 'item') {
       const m = makeItemMesh({ k: s.k, n: s.n, col: s.col }, 0.38);
-      e.model = { group: m, update: () => {}, dispose: () => { m.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }, setLight: (f) => { m.traverse((o) => { if (o.material && o.material.color) o.material.color.setScalar(f); }); } };
+      e.model = { group: m, update: () => {}, dispose: () => { if (m.userData.free) m.userData.free(); else m.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }, setLight: (f) => { m.traverse((o) => { if (o.material && o.material.color) o.material.color.setScalar(f); }); } };
       e.obj.add(m);
     } else if (s.type === 'ufo') {
       // a harrow-ship: the Hollow hub makes its model (hollow/index.js ufoModel - not imported here, so the Node harnesses
@@ -503,6 +511,15 @@ export class Entities {
     return [x, y, z];
   }
 
+  // the top of the ground a weapon lies on: that, and the snow or the carpet over it
+  _lieFloor(x, y, z) {
+    const f = this._itemFloor(x, y, z), w = this.game.world;
+    if (!Number.isFinite(f) || !w) return f;
+    const by = Math.floor(f + 0.01), bx = Math.floor(x), bz = Math.floor(z), id = w.get(bx, by, bz);
+    if (!(id > 0) || !THIN_FLAT.has(T.shape[id])) return f;
+    return Math.max(f, by + (topHeight(id, w.getMeta ? w.getMeta(bx, by, bz) : 0) || 0) - 0.02);
+  }
+
   // the top of the ground under an item (what it would land on, as sentient/sim/entities.py _solid has it), or -Infinity
   _itemFloor(x, y, z) {
     const w = this.game.world;
@@ -518,18 +535,45 @@ export class Entities {
     const p = this.game.player;
     if (!p || !p.pos || !inst) return;
     const dx = -Math.sin(p.yaw), dz = -Math.cos(p.yaw);
-    let mesh = null;
-    try { mesh = makeItemMesh({ k: inst.k, n, col: inst.col }, 0.38); } catch (err) { return; }
-    const now = performance.now() / 1000;
-    const g = { k: inst.k, n, born: now, created: now, mesh, e: null, snaps: 0,
-      sim: new ItemSim([p.pos[0] + dx * 0.6, p.pos[1] + 1.4, p.pos[2] + dz * 0.6], [dx * 4.5, 2.5, dz * 4.5], this.game.world) };
-    this.group.add(mesh);
-    (this.ghosts || (this.ghosts = [])).push(g);
-    this._placeGhost(g, now);
+    let mesh = null, lie = null;
+    const now = performance.now() / 1000, v = [dx * 4.5, 2.5, dz * 4.5];
+    try {
+      if (inst.w && inst.w.st && this.game.arsenal && this.game.arsenal.dropped) {
+        // (a weapon as it is, the way you held it)
+        lie = this.game.arsenal.dropped(inst.w, inst.w.id); mesh = lie.group; lie.from(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), p.yaw + Math.PI / 2), v);
+      } else mesh = makeItemMesh({ k: inst.k, n, col: inst.col }, 0.38);
+    } catch (err) { return; }
+    const g = { k: inst.k, n, born: now, created: now, mesh, lie, e: null, snaps: 0, sim: new ItemSim([p.pos[0] + dx * 0.6, p.pos[1] + 1.4, p.pos[2] + dz * 0.6], v, this.game.world) };
+    this._addGhost(g, now);
   }
 
-  _placeGhost(g, now) {
+  _addGhost(g, now) {
+    if (g.lie) { g.box = new THREE.Group(); g.box.add(g.mesh); this.group.add(g.box); } else this.group.add(g.mesh);
+    (this.ghosts || (this.ghosts = [])).push(g);
+    this._placeGhost(g, now, 0);
+  }
+
+  // somebody's hand opens (or is made to): it falls from there, as they had it, until the server's own item comes in
+  // m: the server's word of it: k: what it is, p: from where it falls, v: how; M: the weapon's own frame in their hand
+  letFall(arsenal, spec, m, M) {
+    const lie = arsenal.dropped(spec, spec.id), now = performance.now() / 1000, q = new THREE.Quaternion(), at = new THREE.Vector3();
+    M.decompose(at, q, new THREE.Vector3());
+    at.copy(lie.mid).applyMatrix4(M);
+    lie.from(q, m.v);
+    this._addGhost({ k: m.k, n: 1, born: now, created: now, mesh: lie.group, lie, e: null, snaps: 0, sim: new ItemSim(m.p, m.v, this.game.world), off: [at.x - m.p[0], at.y - m.p[1] - lie.T / 2, at.z - m.p[2]] }, now);
+  }
+
+  _placeGhost(g, now, dt = 0) {
     const pos = g.sim.at();
+    if (g.lie) {
+      // (from where it was in the hand over to where it falls)
+      const k = g.off ? Math.max(0, 1 - (now - g.born) / 0.22) : 0, w = this.game.world, L = w && w.lightAt ? w.lightAt(pos[0], pos[1] + 0.6, pos[2]) : null, day = this.game.env ? this.game.env.daylight : 1;
+      if (k > 0) for (let i = 0; i < 3; i++) pos[i] += g.off[i] * k * k;
+      g.box.position.set(pos[0], pos[1], pos[2]);
+      if (L) g.lie.setLight(clamp(Math.max(Math.pow(L[0] / 15, 1.6) * (0.12 + day * 0.98) * 1.12, Math.pow(L[1] / 15, 1.5) * 0.95), 0.06, 1.2));
+      g.lie.lie({ last: { v: g.sim.rest ? null : g.sim.v }, dist: 99 }, pos, dt, this._floorAt || (this._floorAt = (x, y, z) => this._lieFloor(x, y, z)));
+      return;
+    }
     g.mesh.position.set(pos[0], pos[1] + 0.25 + Math.sin(now * 2 + g.created) * 0.06, pos[2]);
     g.mesh.rotation.y = now * 1.5 + (g.created % 7);
   }
@@ -542,7 +586,7 @@ export class Entities {
     if (!this.ghosts || !this.ghosts.length || s.type !== 'item') return;
     let best = null, bd = 2.5;
     for (const g of this.ghosts) {
-      if (g.e || g.k !== s.k || g.snaps > GHOST_SNAPS + 5) continue;
+      if (g.e || g.k !== s.k || g.snaps > GHOST_SNAPS + 5 || (g.lie && s.wid && g.lie.spec.id !== s.wid)) continue;
       const d = Math.hypot(s.p[0] - g.sim.p0[0], s.p[1] - g.sim.p0[1], s.p[2] - g.sim.p0[2]);
       if (d < bd) { bd = d; best = g; }
     }
@@ -564,14 +608,14 @@ export class Entities {
         continue;
       }
       g.sim.advance(w, rdt);
-      if (g.mesh) this._placeGhost(g, now);
+      if (g.mesh) this._placeGhost(g, now, rdt);
     }
   }
 
   _freeGhostMesh(g) {
     if (!g.mesh) return;
     if (g.mesh.parent) g.mesh.parent.remove(g.mesh);
-    g.mesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
+    if (g.lie) { g.q = g.lie.q.clone(); g.lie.dispose(); if (g.box.parent) g.box.parent.remove(g.box); g.lie = null; } else g.mesh.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     g.mesh = null;
   }
 
@@ -682,14 +726,19 @@ export class Entities {
     }
     // the gait follows the ground speed actually drawn (smoothed): legs move when, and as fast as, the body does
     const prev = e.drawnAt;
-    let gv = 0;
+    let gv = 0, gx = 0, gz = 0;
     if (prev && !st.jump) {
       const d = Math.hypot(st.pos[0] - prev[0], st.pos[2] - prev[1]);
-      if (d < Math.max(3, 10 * rdt)) gv = d / rdt;     // (more is a jump, not a step: a long frame - a busy browser - still is a step)
+      if (d < Math.max(3, 10 * rdt)) { gv = d / rdt; gx = (st.pos[0] - prev[0]) / rdt; gz = (st.pos[2] - prev[1]) / rdt; }     // (more is a jump, not a step: a long frame - a busy browser - still is a step)
     }
     e.drawnAt = [st.pos[0], st.pos[2]];
-    e.speed = e.speed === undefined ? 0 : e.speed + (gv - e.speed) * (1 - Math.exp(-rdt / GAIT_TAU));
+    const kv = 1 - Math.exp(-rdt / GAIT_TAU);
+    e.speed = e.speed === undefined ? 0 : e.speed + (gv - e.speed) * kv;
     if (e.speed < 0.05) e.speed = 0;
+    // ... and which way they go against the way they face: people back away, are knocked back, step aside (gait.js)
+    e.vx = (e.vx || 0) + (gx - (e.vx || 0)) * kv; e.vz = (e.vz || 0) + (gz - (e.vz || 0)) * kv;
+    const mv = e.mv || (e.mv = [0, 0]), sy = Math.sin(st.yaw), cy = Math.cos(st.yaw);
+    mv[0] = -(e.vx * sy + e.vz * cy); mv[1] = e.vx * cy - e.vz * sy;
     e.pos = st.pos;
     e.obj.position.set(st.pos[0], st.pos[1], st.pos[2]);
     e.obj.rotation.y = st.yaw;
@@ -714,7 +763,9 @@ export class Entities {
     const L = world.lightAt(st.pos[0], st.pos[1] + 1.0, st.pos[2]);
     const sky = Math.pow(L[0] / 15, 1.6) * (0.12 + daylight * 0.98), blk = Math.pow(L[1] / 15, 1.5);
     const torch = blk > 0.05 ? clamp(blk / (blk + sky * 1.3 + 0.05)) : 0;     // share of the light from lamps and fires
-    e.model.setLight && e.model.setLight(clamp(Math.max(sky * 1.12, blk * 0.95, bright ? 0.5 : 0.06), 0.06, 1.15), torch);
+    // (on fire, they light themselves)
+    const fire = st.s && st.s.fi && this.game.arsenal ? this.game.arsenal.ablaze.glow(st.s.fi) : 0;
+    e.model.setLight && e.model.setLight(clamp(Math.max(sky * 1.12, blk * 0.95, bright ? 0.5 : 0.06) + fire * 0.35, 0.06, 1.2), Math.max(torch, fire));
     if (e.model.setRot) e.model.setRot(e.last && e.last.dead ? (e.last.rot || 0) : 0);
     if (e.model.setPregnancy) e.model.setPregnancy(e.last && e.last.preg ? e.last.preg : 0);
     if (e.model.setCollar) e.model.setCollar(!!(e.last && e.last.collar));
@@ -726,6 +777,13 @@ export class Entities {
       // not shown before the render clock reaches its first snapshot: a thing thrown by someone would otherwise hang
       // where it left their hand for the length of the jitter buffer, then fall (a predicted drop is drawn already)
       if (e.model.group) e.model.group.visible = !!e.ghost || this.rt === undefined || this.rt >= e.snaps[0].t - 1e-6;
+      if (e.model.lie) {
+        // a weapon lies where it fell, on its side (weapons/lying.js)
+        const g = e.ghost, v = this._thing || (this._thing = { last: null, dist: 0 });
+        v.last = g && g.blend === undefined ? { v: g.sim.rest ? null : g.sim.v } : st.s; v.dist = dist;
+        e.model.lie(v, st.pos, rdt, this._floorAt || (this._floorAt = (x, y, z) => this._lieFloor(x, y, z)));
+        return null;
+      }
       e.obj.rotation.y = now * 1.5 + (e.created % 7);
       e.obj.position.y += 0.25 + Math.sin(now * 2 + e.created) * 0.06;
       return null;
@@ -744,6 +802,9 @@ export class Entities {
     const adt = Math.min(0.3, e.animDt);
     e.animDt = 0;
     const ctx = { worldPos: new THREE.Vector3(st.pos[0], st.pos[1], st.pos[2]), far, dist,
+      // (somebody going down: what they fall on, the water they fall in, the sound of it - weapons/fall.js)
+      boxes: (x0, y0, z0, x1, y1, z1) => overlaps(world, x0, y0, z0, x1, y1, z1), wet: (x, y, z) => inLiquid(world, x, y, z) > 0,
+      thud: (k, p) => { if (this.game.arsenal) this.game.arsenal.thud(k, p, dist); },
       ground: (side) => {
         // height of the ground under one foot relative to the body's feet
         const fx = st.pos[0] + Math.cos(st.yaw) * side * 0.12, fz = st.pos[2] - Math.sin(st.yaw) * side * 0.12;
@@ -759,9 +820,11 @@ export class Entities {
     // poses the composed hold; at work at a device, an alien gets its service target)
     const wheel = hold && hold.k === 'wheel' ? (Number.isFinite(hold.sp) ? hold.sp : 1.1) : null;
     const tendT = s.tend && hub && hub.serviceTarget ? hub.serviceTarget(s.tend, e, e._tendT || (e._tendT = {})) : null;
-    e.model.update(adt, Object.assign({}, s, { speed: wheel ?? e.speed, yaw: st.yaw, speech: this.speech.has(e.id) ? 1 : 0 },
+    e.model.update(adt, Object.assign({}, s, { speed: wheel ?? e.speed, mv: wheel === null ? e.mv : null, yaw: st.yaw, speech: this.speech.has(e.id) ? 1 : 0 },
+      s.fl ? { flinch: 1 } : null,
       hold ? { hold } : null, tendT ? { tendT } : null), ctx);
     if (hold && !e._crowd) { e._shown = true; if (e.model.group) e.model.group.visible = true; }
+    if (s.fi && s.type === 'npc' && this.game.arsenal) this.game.arsenal.ablaze.burn(e.id, e.model, s.fi, dist);
     return st;
   }
 
@@ -812,6 +875,8 @@ export class Entities {
     // (over the head as the model stands: one of the Hollow stands taller than the man its look was grown from)
     const hgt = e.model && e.model.dims ? e.model.dims.H : this.apps.get(e.id)?.h || 1.7;
     v.set(st.pos[0], st.pos[1] + hgt + 0.35, st.pos[2]);
+    // (down on the ground: over the head where it lies)
+    if (e.model && e.model.fall && e.model.fall.on) { e.model.j.head.getWorldPosition(v); v.y += 0.5; }
     v.project(lc.camera);
     if (!(v.z < 1 && v.z > -1 && Math.abs(v.x) < 1.2 && Math.abs(v.y) < 1.2)) return;
     const seen = this._seen(e, st, lc);
@@ -914,8 +979,12 @@ export class Entities {
       // frame, she still stands)
       const hold = holdOf(s), hub = this.game.hollow;
       const lying = !s.disp && (hold ? (hub && hub.holdLying ? hub.holdLying(hold) : hold.k === 'berth' || hold.k === 'cradle')
-        : !!(s.dead || s.uncon || s.sleep || s.anim === 'faint' || s.anim === 'unconscious' || (s.type === 'creature' && s.anim === 'sleep')));
-      const t = rayCapsule(origin, dir, e.pos, hgt, rad, lying);
+        : !!(s.dead || s.uncon || s.sleep || s.anim === 'faint' || s.anim === 'unconscious' || s.anim === 'knockdown' || (s.type === 'creature' && s.anim === 'sleep')));
+      // (fallen: their own limbs, however they lie)
+      const fell = e.model && e.model.fall && e.model.fall.on ? e.model.fall : null;
+      // (and face down on the ground because somebody told them to, or a shot went by: the same)
+      const prone = !fell && e.model && e.model.wpS && e.model.wpS.prone > 0.3;
+      const t = fell ? fell.ray(origin, dir, maxDist) : prone ? e.model.rayBody(origin, dir, maxDist) : rayCapsule(origin, dir, e.pos, hgt, rad, lying);
       if (t !== null && t <= maxDist && (!best || t < best.t)) best = { e, t };
     }
     return best;
@@ -958,6 +1027,7 @@ function rayCapsule(o, d, p, hgt, r, lying) {
 
 // ----------------------------------------------------------------------------- item physics (the server's, in step)
 // what a thrown thing lands on - sentient/sim/entities.py _solid: solid blocks but the thin ones; unloaded ground holds
+const THIN_FLAT = new Set(['carpet', 'layer']);
 const THIN = new Set(['carpet', 'layer', 'door', 'fence', 'pane', 'gate', 'torch', 'sign']);
 function itemSolid(w, x, y, z) {
   const id = w.get(x, y, z);

@@ -228,6 +228,49 @@ item("wooden_shield", "Wooden Shield", "weapon", stack=1, value=8, sprite=spr("s
      weapon={"dmg": 2, "type": "blunt", "skill": "melee", "reach": 2.2, "speed": 0.8, "block": 0.5})
 
 # ---------------------------------------------------------------------------
+# the procedural arsenal (items/weapongen.py): one base item per archetype - every instance carries its own generated
+# spec in "w" (maker, parts, finish, rarity, traits, stats), and make() rolls a fresh one whenever none is given
+from . import weapongen as WG
+_WSPRITE = {"pistol": ("pistol", "#3a3632", "#7a6e66"), "revolver": ("revolver", "#4a2a1a", "#8a8a90"), "smg": ("pistol", "#2a2624", "#6a625a"),
+            "rifle": ("rifle", "#3a2418", "#5a5450"), "sniper": ("rifle", "#2a1a14", "#4a4440"), "shotgun": ("shotgun", "#4a2a18", "#3a3634"),
+            "blunderbuss": ("shotgun", "#311e14", "#68605c"), "minigun": ("rifle", "#895f42", "#2b231e"),
+            "railgun": ("rifle", "#2e444b", "#26949b"), "raygun": ("pistol", "#4f1d19", "#317d8f"), "plasma": ("rifle", "#716140", "#9a5cff"),
+            "projector": ("box", "#4d5e5d", "#c02020"), "knife": ("dagger", "#b8bcc4", "#3a2a1a"), "sword": ("sword", "#c8ccd4", "#4a2a1a"),
+            "machete": ("sword", "#9a9aa0", "#2a1a10"), "axe": ("axe", "#a8b0bc", "#5a3a20"), "spear": ("spear", "#a8acb4", "#5a3a20"),
+            "club": ("club", "#6a4a2a"), "mace": ("mace", "#7a7a84", "#4a3020"), "baton": ("club", "#1c1c20"),
+            "whip": ("rope", "#4a2a18", "#2a1810"), "shockstick": ("crowbar", "#c08354")}
+for _ak, _A in WG.ARCH.items():
+    _tags = ["weapon", "procedural", _A["kind"]]
+    if _A["kind"] in ("gun", "energy"):
+        _tags.append("firearm")
+    if _A["kind"] == "energy":
+        _tags.append("energy")
+    if _ak in ("pistol", "revolver", "knife", "raygun", "baton"):
+        _tags.append("concealable")
+    if _ak == "shockstick":
+        _tags += ["shock", "tool"]
+    _s = _WSPRITE.get(_ak, ("club", "#6a6a6a"))
+    item(_A["key"], _A["noun"], "weapon", stack=1, value=float(_A["val"]), weight=round(sum(_A["wt"]) / 2.0, 2), sprite=spr(*_s),
+         tags=_tags, weapon={"dmg": round(sum(_A["dmg"]) / 2.0, 1), "type": _A["dt"], "skill": _A["skill"],
+                             "reach": round(sum(_A.get("reach", (2.6, 2.6))) / 2.0, 2) if _A["kind"] == "melee" else round(sum(_A["rng"]) / 2.0),
+                             "speed": round(sum(_A.get("spd", _A.get("rof", (1, 1)))) / 2.0, 2), "proc": True})
+# ammunition for the arsenal (shells, lead shot, cartridges and lumen cells are the older items above and the Hollow's own)
+for _a, _n, _c1, _c2, _v, _tg in (("ammo_pistol", "Pistol Rounds", "#c89a40", "#6a6a70", 0.9, "brass"),
+                                  ("ammo_rifle", "Rifle Rounds", "#d0a040", "#4a4a50", 1.6, "brass"),
+                                  ("ammo_heavy", "Heavy Rounds", "#b88a30", "#3a3a40", 3.2, "brass"),
+                                  ("ammo_scrap", "Scrap Slugs", "#7e4532", "#4a4a50", 0.5, "scrap"),
+                                  ("cell_energy", "Energy Cell", "#90774e", "#9a5cff", 7.0, "energy"),
+                                  ("rail_slug", "Rail Slug", "#636d5d", "#26949b", 6.0, "metal"),
+                                  ("battery_pack", "Shock Battery", "#2a2a2e", "#e0b830", 3.0, "electrical")):
+    item(_a, _n, "ammo", value=_v, sprite=spr("ammo" if _tg in ("brass", "scrap", "metal") else "coil", _c1, _c2), tags=["ammo", _tg])
+# and what it is made of (the gunsmith's bench: items/crafting.py)
+item("casing_brass", "Brass Casings", "material", value=0.3, sprite=spr("nails", "#d0a040"), tags=["metal", "ammo_part"])
+item("primer", "Primers", "material", value=0.3, sprite=spr("nugget", "#c0c0c8", "#7a7a80"), tags=["ammo_part", "gunpowder"])
+item("bullet_lead", "Bullets", "material", value=0.2, sprite=spr("nugget", "#6a6a74", "#4a4a50"), tags=["metal", "ammo_part"])
+item("slug_steel", "Steel Slugs", "material", value=0.6, sprite=spr("nugget", "#a8b0bc", "#606874"), tags=["metal", "ammo_part"])
+item("cell_core", "Cell Core", "material", value=3.0, sprite=spr("gem", "#9a5cff", "#ffffff"), tags=["energy", "ammo_part"])
+
+# ---------------------------------------------------------------------------
 # food and drink
 def food(key, name, nut, hyd=0, value=1.0, sprite=None, tags=(), **f):
     fd = {"nutrition": nut, "hydration": hyd}
@@ -447,6 +490,12 @@ def value_of(inst):
     q = inst.get("q")
     if q:
         base *= {1: 1.0, 2: 0.78, 3: 0.55, 4: 0.33, 5: 0.15}.get(q, 0.5)
+    w = inst.get("w")
+    if isinstance(w, dict) and w.get("st"):
+        # a weapon of the arsenal is worth what is left of it: one worn to nothing a third of a new one
+        new = float(w["st"].get("dur") or 0)
+        if new > 0:
+            base *= 0.35 + 0.65 * min(1.0, max(0.0, float(inst.get("d", new) or 0) / new))
     return base
 
 
@@ -455,6 +504,12 @@ def block_item(bid):
 
 
 def make(key, n=1, **kw):
+    if key in WG.BASE_KEYS and not isinstance(kw.get("w"), dict):
+        # a procedural weapon wanted by its base key (the creative palette, a recipe, a loot table): a fresh one is rolled
+        gen = {g: kw.pop(g) for g in ("faction", "rarity", "tech", "culture", "luck", "seed") if g in kw}
+        inst = WG.generate(archetype=WG.BASE_KEYS[key], **gen)
+        inst.update(kw)
+        return inst
     inst = {"k": key, "n": int(n)}
     inst.update(kw)
     d = ITEMS.get(key)

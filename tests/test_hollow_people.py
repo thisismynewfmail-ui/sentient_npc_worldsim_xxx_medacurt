@@ -75,8 +75,9 @@ THREE = os.path.join(ROOT, "web", "lib", "three.module.min.js").replace("\\", "/
 
 
 def copy_modules(tmp, stub_models=None):
-    """The browser's modules as .mjs in tmp (web/js/hollow in tmp/hollow), their imports pointed at each other and three."""
-    for sub in ("", "hollow"):
+    """The browser's modules as .mjs in tmp (web/js/hollow in tmp/hollow, the arsenal's web/js/weapons in tmp/weapons),
+    their imports pointed at each other and three."""
+    for sub in ("", "hollow", "weapons"):
         src = os.path.join(ROOT, "web", "js", sub)
         os.makedirs(os.path.join(tmp, sub), exist_ok=True)
         for fn in sorted(os.listdir(src)):
@@ -84,7 +85,7 @@ def copy_modules(tmp, stub_models=None):
                 continue
             with open(os.path.join(src, fn), "r", encoding="utf-8") as f:
                 txt = f.read()
-            txt = re.sub(r"from '\./hollow/([a-z_]+)\.js'", r"from './hollow/\1.mjs'", txt)
+            txt = re.sub(r"from '(\.\.?)/(hollow|weapons)/([a-z_]+)\.js'", r"from '\1/\2/\3.mjs'", txt)
             txt = re.sub(r"from '(\.\.?)/([a-z_]+)\.js'", r"from '\1/\2.mjs'", txt)
             with open(os.path.join(tmp, sub, fn[:-3] + ".mjs"), "w", encoding="utf-8") as f:
                 f.write(txt.replace("from 'three'", "from 'file://%s'" % THREE))

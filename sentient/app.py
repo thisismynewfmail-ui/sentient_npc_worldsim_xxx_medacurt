@@ -341,6 +341,7 @@ class App:
         from .items import items as I
         from .items import clothing as C
         from .items import crafting as K
+        from .items import weapongen as WG
         from .sim.creatures import SPECIES
         from .sim.player import SKILLS, REP_TAGS
         from .sim.clock import MONTHS, SEASONS
@@ -351,7 +352,8 @@ class App:
         return {"blocks": B.client_registry(), "items": I.client_registry(), "clothes": C.client_templates(),
                 "recipes": K.client_recipes(), "upgrades": [{"station": k[0], "tier": k[1], "need": v} for k, v in K.UPGRADES.items()],
                 "stations": stations, "species": species, "skills": SKILLS, "rep_tags": REP_TAGS, "slots": C.SLOTS,
-                "months": MONTHS, "seasons": SEASONS, "palettes": C.PALETTES, "version": VERSION}
+                "months": MONTHS, "seasons": SEASONS, "palettes": C.PALETTES, "version": VERSION,
+                "weapon_demos": WG.demo_specs()}
 
     # ------------------------------------------------------------------ favourite NPC on the menu
     def profile_view(self):

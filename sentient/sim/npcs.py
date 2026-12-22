@@ -38,6 +38,16 @@ from ..ai import situation as SIT
 from ..ai import display_mind as DM          # the NPC Display Stand: the held person's mind (sim/display.py is the stand)
 from ..ai import display_lines as DL
 from ..ai import trauma as TR                # lasting harm from a Display Stand's field: kindness eases it
+from ..ai import weaponmind as WM            # the arsenal in people's lives: competence, taste, the aftermath of a blow
+from ..ai import gunpoint as GP              # ... and seen from the other end: held on them, on someone else, heard, carried
+from ..ai import law as LAW                  # what a guard does about it: told to stop, covered, fined, run after - or shot at
+from ..ai import melee as ML                 # ... and at arm's length: the blow drawn back, and what the other does about it
+from ..ai import handling as HD              # ... and when it is not being used on anybody: looked over, cleaned, shown, handed on
+from ..ai import spoils as SP                # ... what the dead leave lying, and who takes it
+from ..ai import aftermath as AF             # ... and what others do for whoever it has been used on
+from ..items import weapongen as WG          # the procedural arsenal (every gun, blade, prod and whip)
+from ..life import wounds as WD              # wounds and the marks they leave
+from . import struck as STRUCK               # what a blow does to what someone was doing: reeling, down, on fire, what is left
 from ..hollow import hooks as HOLLOW         # the Hollow (sentient/hollow/): its people and its captives
 from ..hollow import ADULT                   # (its minors' rules: audit C1)
 COLLAR_KEYS = ("npc_collar", "hollow_tether")   # the NPC Collar, and the Hollow's Tow Tether in the player's hand (works alike)
@@ -838,6 +848,10 @@ class NPCManager:
         first = not d.get("spawned")
         if first:
             d["spawned"] = self.s.clock.t
+        try:
+            WM.upgrade_npc(npc, self.s.town_by_id.get(npc.town))     # a world from before the arsenal: their weapons become it
+        except Exception:
+            errors.report("the arsenal: upgrading someone's weapons", who=npc.id)
         self.active[nid] = npc
         self.brains[nid] = Brain(npc)
         sm["state"] = "active"
@@ -1064,6 +1078,11 @@ class NPCManager:
         # order rotates so nobody waits behind the same people every tick
         self.path_left = PATH_BUDGET
         self.situ_left = SITU_BUDGET
+        try:
+            GP.tick(self, dt, now)              # who has a weapon out, and on whom (ai/gunpoint.py)
+        except Exception:
+            errors.report("the arsenal: weapons held on people")
+        HD.tick(self, now)                      # who is looking one over, cleaning it, showing it... (ai/handling.py)
         items = list(self.active.items())
         if items:
             k = self.s.tick_n % len(items)
@@ -1208,6 +1227,8 @@ class NPCManager:
             if e == "faint":
                 self.say(n, None)
                 n.anim = "faint"
+            if e == "wake" and n.alive:
+                STRUCK.came_round(self, n, now)
             if e == "vomit":
                 n.anim = "vomit"
                 self.s.app.broadcast({"t": "fx", "kind": "vomit", "id": n.id})
@@ -1218,6 +1239,12 @@ class NPCManager:
             if n.age >= 25.0 and not self.s.aging:
                 n.age = 25.0
         if int(now) % 5 == 0 and int(now - dt) % 5 != 0:
+            if getattr(n.body, "marks", None):
+                WD.tick(n.body, now)              # bruises colour and fade, burns scab, cuts scar (life/wounds.py)
+            if n.d.get("wfear"):
+                WM.tick_fear(n, now)              # the flinch at a prod's sight fades with the days
+            if n.combat:
+                GP.lapse(self, n, now)            # a fight is over some time
             self.outgrow(n)                       # grown out of their clothes (a newborn's at two)?  A few lookups, mostly
             ctx_flags = self._need_ctx(n)
             n.mind.tick_needs(5 * self.s.clock.scale / 50.0, ctx_flags)
@@ -1225,12 +1252,38 @@ class NPCManager:
             if n.body.pregnant and now >= n.body.pregnant.get("due", 1e18):
                 self.birth_q.append({"mother": n.id, "father": n.body.pregnant.get("father"), "t": now})
                 n.body.pregnant = None
+        if n.d.get("fire") and STRUCK.burning(self, n, dt, now):
+            self._feel_all(n, now)
+            return
         if n.body.unconscious:
             n.anim = "unconscious"
             n.vel[0] = n.vel[2] = 0.0
             p, v, og, _ = nav.move_entity(self.s.world, n.pos, n.vel, dt)
             n.pos, n.vel, n.on_ground = p, v, og
+            if not n.sleeping:
+                STRUCK.goes_down(n, now)
+                STRUCK.settle(self, n, dt, now)
             return
+        if n.pose == "ablaze":
+            n.pose = None
+        kd = n.d.get("kd")
+        if kd is None and getattr(n, "fell_t", None) is not None:
+            n.fell_t = None                           # (on their feet again)
+        if kd is not None:
+            # knocked down (a leg shot out, the current through them, a blow): on the ground for a few seconds, then up
+            if now < float(kd):
+                n.anim = "knockdown"
+                n.vel[0] = n.vel[2] = 0.0
+                p, v, og, _ = nav.move_entity(self.s.world, n.pos, n.vel, dt)
+                n.pos, n.vel, n.on_ground = p, v, og
+                STRUCK.settle(self, n, dt, now)
+                self._feel_all(n, now)
+                return
+            n.d.pop("kd", None)
+            n.anim = "idle"
+        rl = getattr(n, "reload_until", None)
+        if rl is not None and now >= rl:
+            self._finish_reload(n)
         # senses
         if now >= n.next_perceive:
             n.next_perceive = now + SIT.perceive_mod(n)[2]          # quicker looks while frantic
@@ -1249,12 +1302,12 @@ class NPCManager:
                 n.next_observe = now + 2.5
                 SOCIETY.observe(self, n, now)
         # touch sensations from the nervous system
-        if n.body.sensations:
-            sens, n.body.sensations = n.body.sensations, []
-            for ev in sens:
-                self._feel(n, ev, now)
+        self._feel_all(n, now)
         br = self.brains.get(n.id)
         if br is None:
+            return
+        if STRUCK.reeling(self, n, dt, now):
+            n.expression = n.mind.expression()     # (a blow has them: nothing else for a moment)
             return
         if self.engaged.get(n.id, 0) > now and (HOLLOW.player_hidden(self.s, n) or self.wont_stop_for_player(n)):
             self.engaged[n.id] = 0                 # something more pressing than the player: back to it
@@ -1272,6 +1325,10 @@ class NPCManager:
                 br.decide(self, force=bool(br.interrupt))
                 br.interrupt = None
             br.step(self, dt)
+            if getattr(n, "gp_want", None) is not None:
+                GP.wants(self, n, now)             # (a weapon drawn, laid down, run from: what they had settled on)
+            if getattr(n, "hd_want", None) is not None:
+                HD.wants(self, n, now)             # (a look at what they have come by; their own up off the ground again)
         if br.current is None or (br.current and br.current.mover is None and br.current.name not in ("sleep", "sit")):
             # gravity when standing still
             if not n.sitting and not n.sleeping and getattr(n, "clinging", False):
@@ -1295,6 +1352,7 @@ class NPCManager:
             n.expression = face
         elif getattr(n.body, "cold_stress", 0) > 0.7 and n.expression[1] < 0.4:
             n.expression = ("uneasy", 0.6)
+        n.expression = GP.face(n, now) or n.expression
         # ducking when the ceiling is low
         c = (int(math.floor(n.pos[0])), int(math.floor(n.pos[1] + 0.05)), int(math.floor(n.pos[2])))
         s_ = n.pos[1]
@@ -1304,6 +1362,12 @@ class NPCManager:
             n.crouch = True
         if n.speech and now - n.speech_t > 6:
             n.speech = None
+
+    def _feel_all(self, n, now):
+        if n.body.sensations:
+            sens, n.body.sensations = n.body.sensations, []
+            for ev in sens:
+                self._feel(n, ev, now)
 
     def _track_fall(self, n):
         """Where a fall starts and where it ends.  Anyone in a ladder or scaffolding cell - climbing down it along a
@@ -1322,8 +1386,13 @@ class NPCManager:
         n.fall_start = None
         if h > 3.5:
             part = self.rng.choice(["l_shin", "r_shin", "l_foot", "r_foot", "l_thigh", "r_thigh"])
-            ev = n.body.hit(part, (h - 3.2) * 5.0, "fall", None, self.rng)
-            n.mind.feel("fear", 0.3, None, "I fell", None, self.s.clock.t)
+            now = self.s.clock.t
+            ev = n.body.hit(part, (h - 3.2) * 5.0, "fall", None, self.rng, now=now)
+            r = n.body.last_react or {}
+            if h > 5.0 and "knockdown" not in ev:
+                ev.append("knockdown")
+            STRUCK.land(self, n.id, None, {"dt": "fall", "part": part, "sev": r.get("sev", 0.4), "dmg": r.get("dmg", 0), "react": r.get("r"), "events": ev, "face": 0}, now)
+            n.mind.feel("fear", 0.3, None, "I fell", None, now)
             self.shout(n, "Argh!", "scream")
 
     def _unstick(self, n):
@@ -1467,6 +1536,18 @@ class NPCManager:
                 pc["pack"] = True
         n.percepts = seen
         appraise_sight(n, [x for x in seen if x["kind"] in ("person", "weapon_aimed", "corpse", "fire", "beauty", "creature")], now)
+        if not n.d.get("species"):
+            for pc in seen:
+                if pc.get("kind") not in ("person", "weapon_aimed") or not pc.get("wid"):
+                    continue
+                inst = self._weapon_of(pc["id"])
+                if inst is not None:
+                    try:
+                        # (one that is on them: how frightened they are of it is ai/gunpoint.py's)
+                        WM.sees_weapon(self, n, pc["id"], inst, (pc.get("kind") == "weapon_aimed" or pc.get("aimed")) and not GP.handled(n, pc["id"]), now)
+                        GP.seen_with(self, n, pc, inst, now)
+                    except Exception:
+                        errors.report("the arsenal: seeing a weapon", who=n.id)
         for pc in seen:
             if n.d.get("species"):
                 continue                            # one of the Hollow: what it sees is its own business (hollow/alien_mind.py)
@@ -1481,7 +1562,11 @@ class NPCManager:
                     errors.report("seeing someone in a Display Stand", who=n.id)
         # hearing: directional, louder for the anxious and at night
         sens = 1.0 + n.tags.get("anxious", 0) * 0.4 + n.mind.stress * 0.5 + (0.35 if self.s.clock.is_night() else 0.0) + keen
-        heard = []
+        heard, shots = [], []
+        cur = self.brains[n.id].current if n.id in self.brains else None
+        foe = getattr(cur, "target", None) if cur is not None and cur.name in ("fight", "brandish") else None
+        beat = getattr(n, "hd_beat", None)              # (who they put on the ground a moment ago)
+        beat = beat[0] if beat is not None and now - beat[1] < 40.0 else None
         for nz in self.noises:
             if nz.src == n.id or now - nz.t > 3.0 or (hide_p and (nz.src == p.id or (nz.data or {}).get("by") == p.id)):
                 continue                            # (its own, stale - or, creative mode, the player's, a door they moved
@@ -1492,23 +1577,31 @@ class NPCManager:
                 if nz.src and lvl > 0.2 and not (lkp.get(nz.src) and lkp[nz.src][2] and now - lkp[nz.src][1] < 2.0):
                     lkp[nz.src] = ([round(nz.pos[0], 2), round(nz.pos[1], 2), round(nz.pos[2], 2)], now, False)
                 if nz.kind in ("gunshot", "explosion"):
-                    n.mind.feel("fear", 0.35 * lvl * (1.2 - n.stats.get("courage", 0.5)), nz.src, "I heard a %s" % nz.kind, None, now)
-                    br = self.brains.get(n.id)
-                    if br:
-                        br.interrupt = "noise"
+                    if n.d.get("species"):
+                        n.mind.feel("fear", 0.35 * lvl * (1.2 - n.stats.get("courage", 0.5)), nz.src, "I heard a %s" % nz.kind, None, now)
+                        br = self.brains.get(n.id)
+                        if br:
+                            br.interrupt = "noise"
+                    elif self._fresh_call(n, nz):
+                        shots.append((lvl, nz.t, nz))      # (each is heard once: ai/gunpoint.py bang)
                 elif nz.kind in ("scream", "help"):
                     # someone screaming (or calling for help) is in trouble, not the trouble: the fear has no face, only a
                     # place.  A call for help is one call: it frightens - and turns heads - once, not on every look round
                     # for the seconds it hangs in the air; calls come again every few seconds for as long as someone is
                     # shut in, and heard eight times over each they left a whole neighbourhood too frightened to move
-                    fresh = nz.kind != "help" or self._fresh_call(n, nz)
+                    # (nor does the cry of the very one they are fighting frighten them, or anybody's turn them from it; and to
+                    # a guard a scream is a call as well)
+                    fresh = ((nz.kind != "help" and n.profession not in ("guard", "soldier")) or self._fresh_call(n, nz)) \
+                        and (nz.src is None or nz.src not in (foe, beat))
                     if fresh:
                         n.mind.feel("fear", 0.18 * lvl * (1.2 - n.stats.get("courage", 0.5)), None,
                                     "someone screamed" if nz.kind == "scream" else "someone was calling for help", nz.pos, now)
+                    if nz.src and lvl > 0.2:
+                        AF.voice(self, n, nz.src, now)
                     if nz.kind == "help" and nz.src:
                         n.d.setdefault("help_heard", {})[nz.src] = [round(nz.pos[0], 1), round(nz.pos[1], 1), round(nz.pos[2], 1), now]
                     br = self.brains.get(n.id)
-                    if fresh and br and lvl > 0.25:
+                    if fresh and br and lvl > 0.25 and foe is None:
                         br.interrupt = "noise"
                 elif nz.kind == "alarm" and lvl > 0.08:
                     self._heard_alarm(n, nz, lvl, now)   # "Rad hounds! Get inside!": where the danger is, and a fright
@@ -1525,6 +1618,12 @@ class NPCManager:
                     n.look = ("pos", (nz.pos[0], nz.pos[1] + 1.5, nz.pos[2]))
                     n.look_t = now
         n.heard = heard[-6:]
+        if shots:
+            top = max(shots, key=lambda x: x[:2])
+            try:
+                GP.bang(self, n, top[2], top[0], now, len(shots))
+            except Exception:
+                errors.report("the arsenal: a shot heard", who=n.id)
         # self-awareness: what am I wearing, where am I, and whose eyes are on me?  Shame comes from being
         # seen - by anyone, other people as much as the player - not merely from being out of doors
         expo = n.modesty_exposure()
@@ -1690,19 +1789,24 @@ class NPCManager:
             return pc
         if tid == self.s.player.id:
             p = self.s.player
-            aimed = False
-            if p.armed() > 0 and p.weapon_drawn:
+            aimed, far = False, 0.0
+            if not n.d.get("species"):
+                far = GP.on_me(n, p.id)                    # (the line of it, how long it has been there, what they make of it)
+                aimed = far > 0.0
+            elif p.armed() > 0 and p.weapon_drawn:
                 fx, fz = -math.sin(p.yaw), -math.cos(p.yaw)
                 dx, dz = n.pos[0] - p.pos[0], n.pos[2] - p.pos[2]
                 d = math.hypot(dx, dz) or 1
                 aimed = (dx * fx + dz * fz) / d > 0.97 and d < 30
+            held = p.held()
+            wid = (WG.spec(held) or {}).get("id") if p.weapon_drawn and held else None
             if aimed:
-                return {"kind": "weapon_aimed", "id": p.id, "name": p.name, "pos": tpos, "dist": dist}
+                return {"kind": "weapon_aimed", "id": p.id, "name": p.name, "pos": tpos, "dist": dist, "wid": wid, "f": round(far, 2)}
             tid_town = self.s.townreg.town_at(n.pos[0], n.pos[2])
             st = p.standing(tid_town["id"]) if tid_town else "stranger"
             return {"kind": "person", "id": p.id, "name": p.name, "pos": tpos, "dist": dist, "immodest": p.modesty(),
                     "public": self.privacy_of(n) in ("outdoors", "public"), "armed": p.armed() > 0 and p.weapon_drawn,
-                    "hostile_rep": st in ("hated", "hunted"), "player": True, "age": 30}
+                    "hostile_rep": st in ("hated", "hunted"), "player": True, "age": 30, "wid": wid}
         o = self.active.get(tid)
         if o is None:
             return {"kind": "person", "id": tid, "pos": tpos, "dist": dist}
@@ -1710,9 +1814,16 @@ class NPCManager:
             r = n.mind.rel.get(tid, {})
             return {"kind": "corpse", "id": tid, "name": o.name, "pos": tpos, "dist": dist, "kin": bool(r.get("kin")),
                     "loved": r.get("romance", 0) > 0.4 or r.get("like", 0) > 0.6}
+        hw = self._held_inst(o) if getattr(o, "wdrawn", False) and o.held else None
+        hw = hw if WG.spec(hw) is not None else None
+        ob = self.brains.get(tid)
+        covering = hw is not None and ob is not None and ob.current is not None and ob.current.name == "brandish" \
+            and getattr(ob.current, "target", None) == n.id
         pc = {"kind": "person", "id": tid, "name": o.d["first"], "pos": tpos, "dist": dist, "immodest": o.modesty_exposure(),
-              "public": self.privacy_of(o) in ("outdoors", "public"), "armed": bool(o.combat), "hostile_rep": False, "age": o.age,
-              "collared": (o.d.get("collar") or {}).get("by"), "displayed": (o.d.get("display") or {}).get("by")}
+              "public": self.privacy_of(o) in ("outdoors", "public"), "armed": bool(o.combat) or hw is not None, "hostile_rep": False,
+              "age": o.age, "collared": (o.d.get("collar") or {}).get("by"), "displayed": (o.d.get("display") or {}).get("by"),
+              "wid": (WG.spec(hw) or {}).get("id") if hw is not None else None,
+              "aimed": bool(hw is not None and (o.combat == n.id or covering))}
         if o.d.get("species") or o.d.get("ahold") or o.d.get("tether") or o.d.get("crown") or o.d.get("taken"):
             HOLLOW.percept(self, n, o, pc)          # one of the Hollow, or someone they hold (hollow/hooks.py)
         return pc
@@ -1750,7 +1861,12 @@ class NPCManager:
                 pass                                   # bitten on the way in (or a guard in the fight): keep at it
             elif beast and not n.sleeping and not self.indoors(n) and self.shelter_spot(n, src) is not None:
                 br.switch(A.Shelter(threat=src), self)   # bitten in town: indoors, the door shut behind them
-            elif n.mind.emotions.get("anger", 0) > n.stats.get("self_control", 0.5) and n.stats.get("courage", 0.5) > 0.4:
+            elif cur == "fight" and br.current.target == src and n.body.health() >= 0.35:
+                pass                                   # (in the thick of it: whether it is enough is for Fight to say)
+            elif cur == "flee" and br.current.threat == src and now - br.started_t < 6.0:
+                pass                                   # (running already)
+            elif n.mind.emotions.get("anger", 0) > n.stats.get("self_control", 0.5) and n.stats.get("courage", 0.5) > 0.4 \
+                    and n.mind.emotions.get("fear", 0) <= n.stats.get("courage", 0.5) + 0.3 and n.body.health() >= 0.35:
                 br.switch(A.Fight(target=src), self)
             else:
                 br.switch(A.Flee(threat=src), self)
@@ -1779,6 +1895,7 @@ class NPCManager:
         sees it acts.  Nobody else learns of it except by being told."""
         now = self.s.clock.t
         seen_by = []
+        by_guard = False
         co = self.active.get(culprit) if culprit else None
         cloak = HOLLOW.cloak_of(co) if co is not None and co.d.get("species") == "hollow" else 0.0   # (a Stalker's cloak)
         for n in self.active.values():
@@ -1801,20 +1918,24 @@ class NPCManager:
             SOCIETY.witnessed(self, n, crime, culprit, victim, pos, now)
             seen_by.append(n)
             if n.profession in ("guard", "soldier") and n.id in self.brains:
-                # a guard who saw it with their own eyes acts at once
-                self.brains[n.id].switch(A.Fight(target=culprit), self)
-                if culprit == self.s.player.id:
-                    fine = {"theft": 25.0, "assault": 60.0, "murder": 400.0, "kidnapping": 150.0}.get(crime, 30.0)
-                    self.s.player.bounty = round(getattr(self.s.player, "bounty", 0.0) + fine, 1)
+                # a guard who saw it with their own eyes acts at once (ai/law.py: not everything is a fight)
+                if not LAW.answer(self, n, culprit, crime, now):
+                    self.brains[n.id].switch(A.Fight(target=culprit), self)
+                if culprit == self.s.player.id and not by_guard:
+                    SOCIETY.fine(self, crime, now, victim)
+                by_guard = True
+        if by_guard:
+            SOCIETY.heard_of(self, crime, victim, pos, now)
         if culprit == self.s.player.id and seen_by:
             # a reputation only suffers as far as people actually saw it (and later, as far as the story travels)
             town = self.s.townreg.town_at(pos[0], pos[2])
-            tag = {"theft": "thief", "assault": "thug", "murder": "murderer", "kidnapping": "kidnapper"}.get(crime, "enemy")
+            tag = {"theft": "thief", "assault": "thug", "murder": "murderer", "kidnapping": "kidnapper", "robbery": "robber"}.get(crime, "enemy")
             k = min(1.0, 0.35 + 0.15 * len(seen_by))
             self.s.player.add_rep([town["id"] if town else None, (town or {}).get("civ")],
-                                  {"theft": -4, "assault": -8, "murder": -30, "kidnapping": -14}.get(crime, -5) * k, tag, 0.2 * k)
+                                  {"theft": -4, "assault": -8, "murder": -30, "kidnapping": -14, "robbery": -9}.get(crime, -5) * k, tag, 0.2 * k)
 
     def witness_theft(self, thief, owner, item, pos):
+        LAW.took(self, thief, item, owner, self.now())
         self.witness(pos, "theft", thief, owner)
 
     # ================================================================== context API used by actions / brain / social
@@ -2030,13 +2151,19 @@ class NPCManager:
                 best = pc["id"]
             if pc["kind"] == "person" and pc.get("armed") and n.mind.rel.get(pc["id"], {}).get("like", 0) < -0.3:
                 best = best or pc["id"]
-        if n.combat:
-            return n.combat
+        if n.combat and n.combat is not True:
+            if n.d.get("species") or not GP.settled(self, n.combat):
+                return n.combat
+            n.combat = None                            # (dead, or out cold: nobody runs from that)
+        if n.combat:                                   # (a weapon out, nobody named: whoever they have it out for)
+            cur = self.brains[n.id].current if n.id in self.brains else None
+            if cur is not None and cur.name in ("fight", "brandish") and getattr(cur, "target", None):
+                return cur.target
         fear_src = n.mind.sources.get("fear") or []
         for s in reversed(fear_src):
             src = s.get("src")
             kp = self.known_pos(n, src, 30.0) if src else None
-            if src and kp and math.dist(kp, n.pos) < 20 and self.s.clock.t - s["t"] < 30 and self._dangerous(n, src):
+            if src and kp and math.dist(kp, n.pos) < 20 and self.s.clock.t - s["t"] < 30 and self._dangerous(n, src) and not GP.settled(self, src):
                 return src
         return best
 
@@ -2273,6 +2400,31 @@ class NPCManager:
     def npc(self, nid):
         return self.active.get(nid)
 
+    # -- a weapon on someone (ai/gunpoint.py), as the actions ask about it ----------------------------------
+    def gp_over(self, n, foe):
+        """In a fight: do they give up - or let the other, who has?  (Then gp_want says what they do instead.)"""
+        now = self.now()
+        return GP.gives_up(n, self, foe, now) or GP.spares(n, self, foe, now)
+
+    def gp_covering(self, n, act, tp, dt):
+        return GP.covering(n, self, act, tp, dt, self.now())
+
+    # -- ... and a weapon on nobody (ai/handling.py)
+    def af_come(self, n, act, dt):
+        return AF.come(self, n, act, dt)
+
+    def af_about(self, n, act):
+        AF.about(self, n, act)
+
+    def hd_pause(self, n, secs):
+        return HD.pause(self, n, secs)
+
+    def hd_counter(self, n, act, dt):
+        return HD.counter(self, n, act, dt)
+
+    def crime_deed(self, crime, victim=None, teller=None):
+        return SOCIETY.deed(self, crime, victim, teller)
+
     def has_phone(self, n):
         return SOCIETY.has_phone(n)
 
@@ -2343,6 +2495,9 @@ class NPCManager:
     def confront(self, guard, tid, it):
         """A guard catches up with a suspect."""
         crime = (it.get("data") or {}).get("crime") or "a crime"
+        for x in list(guard.mind.intents.of("pursue")):
+            if x.get("target") == tid:
+                guard.mind.intents.drop(x)             # (however many people told them of it, it is said once)
         if tid == self.s.player.id:
             p = self.s.player
             owed = round(getattr(p, "bounty", 0.0), 1)
@@ -2368,8 +2523,13 @@ class NPCManager:
             except Exception:
                 errors.report("a guard finding someone in a Display Stand", who=guard.id)
             return
+        if not o.d.get("species") and (o.age < 14 or LAW.dealt_with(self, tid, self.now())):
+            LAW.answer(self, guard, tid, crime, self.now(), seen=False)
+            return                                     # (a child gets a talking-to; and what has been seen to has been seen to)
         self.say(guard, "%s! You're under arrest for %s!" % (o.d["first"], "being one of the Hollow" if crime == "hollow" else crime))
         o.mind.feel("fear", 0.4, guard.id, "a guard came for me", None, self.now())
+        if LAW.answer(self, guard, tid, crime, self.now(), seen=False):
+            return                                     # (what comes of it: ai/law.py)
         br = self.brains.get(guard.id)
         if br:
             br.switch(A.Fight(target=tid), self)
@@ -2382,6 +2542,11 @@ class NPCManager:
             SOCIETY.on_action_end(self, n, act, ok)
         except Exception:
             errors.report("the end of an action", who=n.id)
+        if ok and act.name == "fight":
+            try:
+                HD.after_fight(self, n, act)
+            except Exception:
+                errors.report("the end of a fight", who=n.id)
 
     def is_vermin(self, eid, n=None):
         """A small hostile animal (rat, scorpion, crab...) that people shoo away rather than flee - unless (n given)
@@ -2461,7 +2626,12 @@ class NPCManager:
     def recent_noise(self, n):
         if not n.heard:
             return None
-        pos, lvl, kind, src, yaw = max(n.heard, key=lambda h: h[1])
+        won = getattr(n, "hd_beat", None)              # (who they have just put on the ground: that scream they know)
+        own = (n.id, won[0]) if won is not None and self.now() - won[1] < 40.0 else (n.id,)
+        heard = [h for h in n.heard if h[3] not in own]
+        if not heard:
+            return None
+        pos, lvl, kind, src, yaw = max(heard, key=lambda h: h[1])
         if kind in ("voice", "music", "thunder"):
             return None
         return (pos, lvl, kind)
@@ -2813,7 +2983,8 @@ class NPCManager:
                     return (e["key"], a)
         best = None
         types = {"food": ("bakery", "greengrocer", "butchery", "eatery", "general_store", "market_hall", "fish_market", "creamery", "tavern"),
-                 "drink": ("tavern", "brewery", "eatery"), "clothes": ("clothier", "boutique", "pawnshop")}.get(want, ())
+                 "drink": ("tavern", "brewery", "eatery"), "clothes": ("clothier", "boutique", "pawnshop"),
+                 "weapon": ("gunsmith", "armory", "pawnshop", "smithy", "hunting_lodge", "explorers_lodge", "bowyer")}.get(want, ())
         for e in self.s.townreg.buildings.get(t, []):
             st = e.get("store") or ("market_hall" if e.get("kind") in ("market_hall", "plaza") else None)
             if st not in types or e["status"] != "built":
@@ -4267,6 +4438,8 @@ class NPCManager:
             if not d:
                 continue
             k = inst["k"]
+            if WG.spec(inst) is not None:
+                continue                          # (a weapon is wanted or not as the person is: weaponmind.loot_target)
             if k in ("stick", "rock", "pebble", "feather", "flower_item") or d["cat"] in ("valuable", "gem", "food", "weapon", "tool") or k.startswith("cloth:"):
                 if not HOLLOW.item_ok(self, n, pc.get("owner")):
                     continue                      # the hive's goods on its belts: nobody's to take
@@ -4274,16 +4447,54 @@ class NPCManager:
                     return pc["id"], inst, pc.get("owner")
         return None
 
-    def npc_pickup(self, n, eid):
+    def npc_pickup(self, n, eid, how=None):
+        """It is theirs now, if there is room for it.  how: what it is to them (ai/handling.py plan), if whoever sent them knows
+        better than can be told from here."""
         e = self.s.entities.items.get(eid)
         if not e:
             return False
+        by = SP.body_by(self, e) if WG.spec(e.item) is not None and e.owner != n.id else None
+        if WG.spec(e.item) is not None and None not in n.inv.slots:
+            # a weapon they wanted enough to walk over for, and a full pack: the least of what they carry (nothing they
+            # treasure, wear or fight with) is set down to make room for it
+            worst = None
+            for i, s_ in enumerate(n.inv.slots):
+                d_ = I.get(s_["k"]) if s_ else None
+                if not s_ or s_.get("fav") or WG.spec(s_) is not None or (d_ or {}).get("cat") in ("weapon", "valuable") or s_["k"].startswith("cloth:"):
+                    continue
+                v = float((d_ or {}).get("value", 1.0)) * int(s_.get("n", 1) or 1)
+                if worst is None or v < worst[0]:
+                    worst = (v, i)
+            if worst is not None:
+                out = n.inv.slots[worst[1]]
+                n.inv.slots[worst[1]] = None
+                n.inv._touch()
+                self.s.entities.drop(out, (n.pos[0], n.pos[1] + 0.4, n.pos[2]), owner=n.id)
         left = n.inv.add(e.item)
         if left is not None:
             return False
         self.s.entities.remove(eid)
         n.held = e.item["k"]
         k = e.item["k"]
+        if WG.spec(e.item) is not None:
+            # (the very instance that went into the pack: the one they hold)
+            for s_ in n.inv.slots:
+                if s_ is not None and (WG.spec(s_) or {}).get("id") == e.item["w"].get("id"):
+                    n.hw = s_
+                    break
+            reasons = []
+            if getattr(n, "hd_fetch", None) != eid and e.owner != n.id and how is None:
+                WM.appeal(n, e.item, self, reasons, self.now())
+                if not n.speech and self.rng.random() < 0.5:
+                    self.say(n, WM.want_line(n, e.item, reasons))
+            how = how or "own" if e.owner == n.id or how else "fetched" if getattr(n, "hd_fetch", None) == eid else \
+                "stolen" if e.owner and self.entity_alive(e.owner) else "found"
+            if how == "found":
+                n.mind.remember(self.now(), "found", "I picked up %s" % WG.describe(e.item), e.owner, [round(v) for v in n.pos], 0.2, 0.35,
+                                tags=["weapon"])
+            n.hd_fetch = None
+            n.wdrawn = n.age >= 14
+            HD.received(self, n, n.hw, how, None, self.now())          # (they look it over: ai/handling.py)
         if k in ("stick", "rock", "pebble", "feather") and (n.age < 14 or n.tags.get("curious", 0) > 0.5) and self.rng.random() < 0.35:
             # it becomes a favourite: a special rock, the best stick
             for s in n.inv.slots:
@@ -4295,9 +4506,12 @@ class NPCManager:
                     self.say(n, self.rng.choice(["This is the best %s ever." % k, "I'm keeping this one.", "Look what I found!"]))
                     break
         if e.owner and e.owner != n.id:
+            LAW.took(self, n.id, e.item, e.owner, self.now())
             self.witness(n.pos, "theft", n.id, e.owner)
             n.mind.feel("guilt", 0.2 * n.values.get("honesty", 0.5), e.owner, "I took something that wasn't mine", None, self.now())
         self.s.app.broadcast({"t": "pickup", "id": eid, "by": n.id, "k": k, "n": e.item["n"]})
+        if by is not None and how != "fetched":
+            SP.robbed(self, n.id, e.item, by, self.now())
         return True
 
     def drop_item(self, inst, pos):
@@ -4823,15 +5037,15 @@ class NPCManager:
             self.say(a, self.rng.choice(["Hello there!", "Hi! Got a minute?", "Oh, it's you!"]))
             return True
         bb = self.active.get(bid_)
-        if bb is None or not bb.alive or bb.sleeping:
+        if bb is None or not bb.alive or bb.sleeping or bb.body.unconscious:
             return False
         if bb.d.get("display") or a.d.get("display"):
             return False                          # held in a Display Stand's field: no small talk (sim/display.py)
         if bb.d.get("ahold") or a.d.get("ahold") or HOLLOW.is_hollow(bb) and not HOLLOW.masked(bb):
             return False                          # held in a Hollow device, or one of them in its true form
         br = self.brains.get(bid_)
-        if br and br.current and br.current.group in ("work", "safety", "combat"):
-            return False
+        if br and br.current and (br.current.group in ("work", "safety", "combat") or HD.busy_with(self, bb) is not None or br.current.name == "attend"):
+            return False                          # (nor with a weapon in pieces in their hands, or somebody showing them one)
         if self.wont_stop_for_player(bb):
             return False                          # hiding, scared, freezing...: in no state for small talk
         self.convos[a.id] = {"with": bid_, "turn": 0}
@@ -4842,10 +5056,12 @@ class NPCManager:
         if bid_ == self.s.player.id:
             return False
         bb = self.active.get(bid_)
-        if bb is None or not bb.alive:
-            return False
+        if bb is None or not bb.alive or bb.body.unconscious or a.body.unconscious:
+            return False                          # (nor does anyone chat on with somebody lying there out cold)
         if bb.d.get("display") or a.d.get("display"):
             return False                          # held in a Display Stand's field: the conversation ends (sim/display.py)
+        if any(getattr(q, "bout", None) is not None or getattr(q, "wp", None) is not None or HD.busy_with(self, q) is not None for q in (a, bb)):
+            return False                          # (at blows by now, or with a weapon on them, or seeing to one: no time for small talk)
         speaker, listener = (a, bb) if self.convos.get(a.id, {}).get("turn", 0) % 2 == 0 else (bb, a)
         now = self.now()
         # topics from memory and intentions (news, a crime to report, something to buy) compete with small talk
@@ -4869,8 +5085,8 @@ class NPCManager:
         elif topic == "report":
             it = speaker.mind.intents.top("report")
             crime = (it.get("data") or {}).get("crime", "do something terrible")
-            self.say(speaker, "Guard, I saw %s %s." % (self.name_of(it.get("target")),
-                                                       "- he's one of the Hollow" if crime == "hollow" else crime))
+            self.say(speaker, "Guard, I saw %s %s." % (self.name_of(it.get("target")), "- he's one of the Hollow" if crime == "hollow" else
+                                                       SOCIETY.deed(self, crime, (it.get("data") or {}).get("victim"), speaker.id)))
             SOCIETY.deliver_report(self, speaker, listener, it, now)
             react = None
         elif topic == "trade":
@@ -4947,6 +5163,8 @@ class NPCManager:
             if conn is not None:
                 self.s.send(conn, {"t": "notify", "kind": "info", "text": "%s doesn't notice you." % self.name_of(n.id)})
             return
+        if GP.hears(self, n, text, conn, self.now()):
+            return                                  # (a weapon on them: an order, or an answer from where they stand)
         why = self.wont_stop_for_player(n)
         if why in ("hide", "flee", "busy"):
             # running or hiding: a word over the shoulder, no conversation, no stopping
@@ -5140,65 +5358,373 @@ class NPCManager:
         self.s.app.llm.request(msgs, done, max_tokens=120, json_mode=True)
 
     # -- combat ------------------------------------------------------------------------
-    def draw_weapon(self, n):
+    def draw_weapon(self, n, dist=None, kinds=None, upto=None, foe=None):
+        """Take out what they would fight with now (ai/weaponmind.py best_weapon: what works best for them at this distance,
+        as well as they can work it - their favourite, all else equal), or nothing: bare hands.  (upto, foe: how far they go
+        with this one - ai/melee.py how_far.)"""
+        if upto is not None and kinds is None:
+            i, inst = ML.takes_out(self, n, foe, dist, upto)
+        else:
+            i, inst = WM.best_weapon(n, dist, self, kinds)
+        n.held = inst["k"] if inst else None
+        n.hw = inst
+        n.wdrawn = inst is not None
+        n.loan = n.wact = None                     # (whatever they were doing with one: this is in earnest)
+        if n.combat is None or n.combat is False:
+            n.combat = True
+
+    def _held_inst(self, n):
+        """The instance in their hand (the weapon they drew, still in their pack) - or a stand-in for an item by its key."""
+        hw = getattr(n, "hw", None)
+        if hw is not None:
+            its = any(s is hw for s in n.inv.slots) or HD.on_loan(self, n, hw)      # (or the shop's, that they are minding)
+            if its and n.held and hw.get("k") == n.held:
+                return hw
+            if not its:
+                n.hw = None                        # (dropped, given away, sold, stolen)
+                if hw.get("k") == n.held and not any(s and s.get("k") == n.held for s in n.inv.slots):
+                    n.held = None
+        return {"k": n.held} if n.held else None
+
+    def armed_stranger(self, n):
+        """(id, aiming, distance) of whoever this guard can see in the streets of their own town with a weapon out - not a
+        fellow guard, not someone already fighting (that is a fight, not this), not kin or a friend, not someone another
+        guard is already covering - or None."""
+        if not n.town or self.privacy_of(n) not in ("outdoors", "public"):
+            return None
+        t = self.s.townreg.town_at(n.pos[0], n.pos[2])
+        if not t or t.get("id") != n.town:
+            return None
+        covered = set()
+        for oid, br in self.brains.items():
+            if oid != n.id and br.current is not None and br.current.name == "brandish":
+                covered.add(getattr(br.current, "target", None))
         best = None
-        for i, s in enumerate(n.inv.slots):
-            d = I.get(s["k"]) if s else None
-            if d and d.get("weapon") and d["cat"] in ("weapon", "tool"):
-                v = d["weapon"]["dmg"]
-                if best is None or v > best[0]:
-                    best = (v, s)
-        n.held = best[1]["k"] if best else None
-        n.combat = True
+        p = self.s.player
+        for pc in n.percepts:
+            if pc.get("kind") not in ("person", "weapon_aimed") or not pc.get("wid") or pc.get("dist", 99) > 22:
+                continue
+            oid = pc["id"]
+            if oid in covered:
+                continue
+            o = self.active.get(oid)
+            if o is not None and (o.profession in ("guard", "soldier") or o.combat or o.age < 14 or HD.at_ease(self, o, n)):
+                continue                            # (looking at one, cleaning it, showing it: a word about it first - ai/handling.py)
+            rel = n.mind.rel.get(oid, {})
+            if rel.get("kin") or rel.get("like", 0) > 0.55:
+                continue
+            if n.d.get("party") and (oid == p.id or (o is not None and o.d.get("party"))):
+                continue                            # (their own party: the one they follow, the others along with them)
+            aiming = pc.get("kind") == "weapon_aimed" or bool(pc.get("aimed")) or (oid == p.id and bool(getattr(p, "aiming", False)))
+            if not aiming and not GP.alarming(self, oid, n):
+                continue                            # (a blade or a prod in the hand, on nobody: an eye kept on them, no more)
+            if best is None or (aiming, -pc["dist"]) > (best[1], -best[2]):
+                best = (oid, aiming, pc["dist"])
+        return best
+
+    def _weapon_of(self, eid):
+        """The weapon instance someone has out (the player's held item, an NPC's drawn weapon), or None."""
+        p = self.s.player
+        if eid == p.id:
+            h = p.held()
+            return h if (p.weapon_drawn and WG.spec(h) is not None) else None
+        o = self.active.get(eid)
+        if o is None or not getattr(o, "wdrawn", False):
+            return None
+        inst = self._held_inst(o)
+        return inst if WG.spec(inst) is not None else None
 
     def weapon_reach(self, n):
-        w, d = CB.weapon_of({"k": n.held} if n.held else None)
-        return w.get("reach", 2.0) if w["type"] != "firearm" and w["skill"] != "bow" else min(25.0, w.get("reach", 20))
+        inst = self._held_inst(n)
+        w, d = CB.weapon_of(inst)
+        if w.get("ranged"):
+            if WG.spec(inst) is not None and not WM.can_fire(n, inst, self):
+                return 2.4                         # they can't work it: they'll club with it
+            return min(28.0, max(6.0, w.get("reach", 20) * 0.6))
+        return w.get("reach", 2.0)
+
+    def _finish_reload(self, n):
+        """The magazine in: rounds from their pack into the weapon in their hand."""
+        n.reload_until = None
+        if getattr(n, "jammed", False):
+            n.jammed = False                       # (cleared: what was in it is in it still)
+            return
+        inst = self._held_inst(n)
+        st = WG.stats(inst)
+        if not st or not st.get("ammo"):
+            return
+        used, put = WG.fill(inst, n.inv.count(st["ammo"]))
+        if used > 0:
+            n.inv.remove(st["ammo"], used)
+            WM.learn(n, inst, 0.3)
+
+    def _start_reload(self, n, inst, comp, now):
+        """They begin to load it (done in update: _finish_reload); someone clumsy takes longer.  Returns how long."""
+        spec = WG.spec(inst)
+        st = spec["st"]
+        rl = float(st.get("rl", 2.0)) * (1.0 + max(0.0, WM.CLUMSY - comp) * 1.8)
+        n.reload_until = now + rl
+        n.reload_dur = rl
+        n.jammed = False
+        n.anim = "reload"
+        self.s.app.broadcast({"t": "fx", "kind": "reload", "id": n.id, "w": spec["id"], "time": round(rl, 2),
+                              "n": min(int(st.get("mag") or 1) - WM.rounds(inst), WM.ammo_for(n, inst))})
+        GP.opening(self, n.id, "reload", rl, now)
+        return rl
+
+    def _drop_held(self, n, why="drop"):
+        """Their hand opens (a shock through the arm, a shot hand): what they held falls at their feet."""
+        inst = self._held_inst(n)
+        if not inst or not n.held:
+            return None
+        for i, s in enumerate(n.inv.slots):
+            if s is not None and (s is inst or (inst.get("w") is None and s.get("k") == n.held)):
+                part = n.inv.take_slot(i, 1)
+                if part:
+                    self._let_fall(n, part, why, LAW.whose(self, n.id, part))
+                break
+        else:
+            if HD.off_the_shelf(self, n, inst):    # (a piece of the shop's, out of a shopkeeper's hands)
+                self._let_fall(n, inst, why, n.id)
+        n.held = None
+        n.hw = None
+        n.wact = None
+        return True
+
+    # how a thing leaves a hand: how far it is flung, how far up, from how high, how far before them
+    FALLS = {"surrender": (0.0, 0.0, 0.14, 0.5), "fumble": (0.5, 0.5, 0.9, 0.4), "horror": (0.4, 0.2, 0.95, 0.45), "spasm": (1.7, 2.4, 1.0, 0.4),
+             "hit": (1.3, 1.5, 0.95, 0.4), "death": (0.7, 0.3, 0.85, 0.35)}
+
+    def _let_fall(self, n, part, why, owner=None):
+        """Out of their hand it goes: sprung from it in a spasm, knocked from it, let slip, laid down."""
+        k, up, h, ahead = self.FALLS.get(why, (0.8, 0.8, 0.9, 0.4))
+        s_, c_ = math.sin(n.yaw), math.cos(n.yaw)
+        x, y, z = n.pos[0] - s_ * ahead, n.pos[1] + h, n.pos[2] - c_ * ahead
+        v = self.s.world.get(int(math.floor(x)), int(math.floor(y)), int(math.floor(z)))
+        if v is None or (v > 0 and B.SOLID[v]):
+            x, z = n.pos[0], n.pos[2]              # (they stand with their face to a wall)
+        vel = (random.uniform(-k, k) - s_ * k * 0.4, up * random.uniform(0.7, 1.2), random.uniform(-k, k) - c_ * k * 0.4)
+        e = self.s.entities.drop(part, (x, y, z), vel, owner=owner)
+        self.s.app.broadcast({"t": "fx", "kind": "drop_held", "id": n.id, "k": part.get("k"), "why": why,
+                              "p": [round(x, 3), round(y, 3), round(z, 3)], "v": [round(q, 2) for q in vel]})
+        return e
+
+    def player_comp(self, inst):
+        """The player's competence with a weapon: their skill, and how strange the thing is."""
+        st = WG.stats(inst)
+        if not st:
+            return 1.0
+        p = self.s.player
+        sk = p.skills.get(st.get("skill", "melee"), 0.15)
+        if st.get("skill") == "energy":
+            sk = max(p.skills.get("energy", 0.15), p.skills.get("firearm", 0.15) * 0.6)
+        return round(clamp(0.5 + sk * 0.5 - float(st.get("cpr", 0.4)) * 0.18), 3)
 
     def combatant(self, eid):
         p = self.s.player
         if eid == p.id:
+            held = p.held()
             return {"id": p.id, "skills": p.skills, "stats": {"agility": 0.55, "strength": 0.55}, "body": p.body, "outfit": p.outfit,
-                    "held": p.held(), "pos": p.pos, "name": p.name}
+                    "held": held, "pos": p.pos, "name": p.name, "yaw": p.yaw, "crouch": p.crouch, "height": 1.78,
+                    "comp": self.player_comp(held), "moving": math.hypot(p.vel[0], p.vel[2]) > 1.0, "aiming": bool(getattr(p, "aiming", False))}
         n = self.active.get(eid)
         if n:
-            return {"id": n.id, "skills": n.skills, "stats": n.stats, "body": n.body, "outfit": n.outfit, "held": {"k": n.held} if n.held else None,
-                    "pos": n.pos, "name": n.d["first"], "unconscious": n.body.unconscious, "asleep": n.sleeping}
+            inst = self._held_inst(n)
+            comp = WM.competence(n, inst, ctx=self) if WG.spec(inst) is not None else 1.0
+            fear = n.mind.emotions.get("fear", 0.0)
+            return {"id": n.id, "skills": n.skills, "stats": n.stats, "body": n.body, "outfit": n.outfit, "held": inst,
+                    "pos": n.pos, "name": n.d["first"], "unconscious": n.body.unconscious, "asleep": n.sleeping, "yaw": n.yaw,
+                    "crouch": n.crouch, "height": (n.phen or {}).get("height", 1.7), "comp": comp,
+                    "moving": math.hypot(n.vel[0], n.vel[2]) > 0.8, "aiming": getattr(n, "aim_t", 0.0) > 0.6,
+                    "shake": max(0.0, fear - 0.4) * 0.8 + n.body._effect("tremor") * 0.8, "wob": WM.wobble(n, inst, comp, fear)}
         c = self.s.creatures.get(eid)
         if c:
             return c.combatant()
         return None
 
-    def attack(self, attacker, target_id):
+    def attack(self, attacker, target_id, aim=None, how=None):
+        """One swing, shot or prod: the weapon's own rules first (ammunition, a jam, a fumble, someone who can't work it
+        clubbing with it), then the blow (ai/combat.py resolve; at arm's length what the other does about it: ai/melee.py) -
+        how: not with the business end of it but a 'kick', a 'shove', the 'butt' of the gun... - then what it does - the hit reaction the browser plays,
+        the hand that flies open, the fall, the cry others hear, the current jumping to someone close, the mind's
+        aftermath (ai/weaponmind.py on_hit), witnesses.  Returns the cooldown before the next."""
         a = self.combatant(attacker.id) if hasattr(attacker, "id") else attacker
         t = self.combatant(target_id)
         if not a or not t:
             return 1.0
+        now = self.now()
+        an = self.active.get(a["id"])
+        inst = a.get("held")
+        spec = WG.spec(inst)
+        st = spec["st"] if spec else {}
+        kind = WG.ARCH.get(spec["a"], {}).get("kind") if spec else None
+        ranged = kind in ("gun", "energy")
         dist = math.dist(a["pos"], t["pos"])
+        if how is not None:
+            # (the weapon has no say in it, but as something hard)
+            a = dict(a)
+            a["held"] = None if how in ("kick", "shove") else {"k": "club"}
+            ranged = False
+        elif an is not None and spec is not None and ranged:
+            comp = a.get("comp", 0.5)
+            if comp < WM.CAN_FIRE:
+                # they don't know how to work it: it's a heavy stick in their hands
+                a = dict(a)
+                a["held"] = {"k": "club"}
+                ranged = False
+                if not getattr(an, "said_cant", False):
+                    an.said_cant = True
+                    self.say(an, self.rng.choice(["How does this thing even fire?!", "I don't know how to use this!",
+                                                  "Which end - never mind!", "Work, damn you!"]))
+            else:
+                if WM.rounds(inst) <= 0:
+                    if WM.ammo_for(an, inst) > 0:
+                        rl = self._start_reload(an, inst, comp, now)
+                        if self.rng.random() < 0.3 and not an.speech:
+                            self.say(an, self.rng.choice(["Reloading!", "Cover me!", "Come on, come on...", "Hold on -"]))
+                        return rl + 0.15
+                    # dry, and nothing to load: they stare at it a moment - then something else, or bare hands
+                    if getattr(an, "dry_w", None) != spec["id"] and not an.d.get("species"):
+                        an.dry_w = spec["id"]
+                        GP.opening(self, an.id, "dry", 2.0, now)
+                        HD.act(self, an, "dry", 1.1, now, inst)
+                        if not an.speech:
+                            self.say(an, self.rng.choice(["Click. Of course.", "No, no, no -", "Empty?!", "Don't do this to me now..."]))
+                        return 1.05
+                    an.dry_w = None
+                    GP.opening(self, an.id, "dry", 2.0, now)
+                    self.draw_weapon(an, dist, kinds={"melee"})
+                    if not an.speech:
+                        self.say(an, self.rng.choice(["I'm out!", "Out of ammo!", "Empty!"]))
+                    return 0.8
+                if self.rng.random() < float(st.get("jam", 0.0)) * (1.6 - comp):
+                    an.reload_until = now + 1.6
+                    an.reload_dur = 1.6
+                    an.jammed = True
+                    if not HD.act(self, an, "jam", 1.6, now, inst):          # (an act of its own, with its own noise)
+                        self.s.app.broadcast({"t": "fx", "kind": "jam", "id": an.id, "w": spec["id"]})
+                    GP.opening(self, an.id, "jam", 1.6, now)
+                    if not an.speech:
+                        self.say(an, self.rng.choice(["Jammed!", "Piece of junk!", "Damn it - it's stuck!"]))
+                    return 1.8
+                if comp < WM.CLUMSY and self.rng.random() < (WM.CLUMSY - comp) * 0.07:
+                    self._drop_held(an, "fumble")
+                    self.say(an, self.rng.choice(["Ah - no!", "It slipped!", "Damn it!"]))
+                    return 1.4
+                inst["ld"] = WM.rounds(inst) - 1
+                WM.learn(an, inst, 1.0)
+                if inst.get("d") is not None:
+                    inst["d"] = max(1, int(inst["d"]) - 1)
+        elif an is not None and spec is not None and spec.get("a") == "shockstick" and how is None:
+            if WM.rounds(inst) <= 0 and WM.ammo_for(an, inst) > 0:
+                # its battery is flat: a fresh one in, before anything else
+                if self.rng.random() < 0.4 and not an.speech:
+                    self.say(an, self.rng.choice(["Flat - hold on.", "Battery's dead!", "Give me a second..."]))
+                return self._start_reload(an, inst, a.get("comp", 0.5), now) + 0.15
+            WM.learn(an, inst, 0.6)
         eye = (a["pos"][0], a["pos"][1] + 1.6, a["pos"][2])
         dark = 1.0 - P.light_at(self.s.world, t["pos"], self.s.clock.daylight(), self.light_cache)
-        res = CB.resolve(a, t, self.rng, None, dist, self.s.world, eye, t["pos"], dark * 0.6)
+        # at arm's length: how ready the other is for it; and are they still where it was meant for?
+        mk, art = None, 0.4
+        person = an is not None and not an.d.get("species")
+        if not ranged and (person or a["id"] == self.s.player.id):
+            mk = "fists" if how in ("kick", "shove") else ML.kind_of(inst)
+            art = ML.art_of(an, mk, inst, self) if person else 0.35 + 0.35 * float(a.get("comp") or 0.5)
+            t["guard"] = ML.guard(self, target_id, a["id"], mk, now, art)
+            if person:
+                gone = ML.gone(self, an, target_id, mk if how is None else how, t["pos"])
+                if gone:
+                    t["guard"] = {"gone": gone}
+        res = CB.resolve(a, t, self.rng, None, dist, self.s.world, eye, t["pos"], dark * 0.6, now=now, aim=aim)
+        if how is not None:
+            res["how"] = how
+        elif spec is not None:
+            res["warch"] = spec.get("a")
+            res["wdesc"] = WG.describe(inst)
         if target_id not in self.active and target_id != self.s.player.id:
             self.s.creatures.attacked(target_id, a["id"], res)      # an animal struck at fights back or runs
-        if res.get("noise"):
-            self.hear_noise(a["pos"], res["noise"], "gunshot", a["id"])
-            self.s.app.broadcast({"t": "fx", "kind": "shot", "from": a["pos"], "to": t["pos"], "hit": res.get("hit")})
+        # ---- what everyone sees and hears
+        tpos = t["pos"]
+        hit_y = tpos[1] + (t.get("height") or 1.7) * 0.62
+        if ranged or res.get("ranged"):
+            noise = float(st.get("noise", res.get("noise", 1.0)) or 0.0)
+            self.hear_noise(a["pos"], noise, "gunshot" if noise > 0.45 else "twang", a["id"])
+            fwd = (tpos[0] - a["pos"][0], tpos[2] - a["pos"][2])
+            fl = math.hypot(*fwd) or 1.0
+            if res.get("hit"):
+                to = [round(tpos[0], 2), round(hit_y, 2), round(tpos[2], 2)]
+            else:
+                off = self.rng.uniform(-1.2, 1.2)
+                to = [round(tpos[0] + fwd[0] / fl * 6 - fwd[1] / fl * off, 2), round(hit_y + self.rng.uniform(-0.8, 0.6), 2),
+                      round(tpos[2] + fwd[1] / fl * 6 + fwd[0] / fl * off, 2)]
+            self.s.app.broadcast({"t": "fx", "kind": "shot", "from": [round(eye[0] + fwd[0] / fl * 0.6, 2), round(eye[1] - 0.25, 2),
+                                                                      round(eye[2] + fwd[1] / fl * 0.6, 2)],
+                                  "to": to, "hit": bool(res.get("hit")), "by": a["id"], "tid": target_id, "w": spec["id"] if spec else None,
+                                  "pc": (spec or {}).get("pc"), "dt": res.get("dt"), "pel": int(st.get("pel", 1) or 1), "a": (spec or {}).get("a"),
+                                  "el": res.get("el"), "beam": bool(st.get("beam")), "smoke": bool(st.get("smoke")), "part": res.get("part")})
+            if noise > 0.2:
+                GP.shot(self, a["id"], eye, to, target_id if res.get("hit") else None, now)      # (close by others on its way)
         else:
-            self.hear_noise(a["pos"], 0.7, "fight", a["id"])
-        self.s.app.broadcast({"t": "combat", "a": a["id"], "t2": target_id, "res": {k: v for k, v in res.items() if k != "events"},
+            GP.swung(self, a["id"], now)
+            self.hear_noise(a["pos"], 0.7 if res.get("dt") != "shock" else 0.55, "fight", a["id"])
+            fx = {"t": "fx", "kind": "melee", "by": a["id"], "tid": target_id, "hit": bool(res.get("hit")),
+                  "w": spec["id"] if spec else None, "a": (spec or {}).get("a"), "dt": res.get("dt"), "part": res.get("part"),
+                  "shk": res.get("shk"), "flat": bool(res.get("flat"))}
+            if res.get("hit"):
+                fx.update({k: res[v] for k, v in (("f", "face"), ("u", "u"), ("v", "v")) if res.get(v) is not None})
+            else:
+                fx["why"] = res.get("why")
+                if res.get("why") == "parried":
+                    fx["parry"] = ML.ring(self, target_id, mk)
+                elif aim and aim.get("part"):
+                    fx["part"] = aim["part"]
+            if how:
+                fx["nm"] = how
+            self.s.app.broadcast(fx)
+        self.s.app.broadcast({"t": "combat", "a": a["id"], "t2": target_id, "res": {k: v for k, v in res.items() if k not in ("events", "parts")},
                               "text": CB.describe(res, a["name"], t["name"])})
+        more = ML.after(self, a["id"], target_id, mk, inst, res, now, art) if mk is not None else 0.0
+        if res.get("edge") and an is not None and an.alive:
+            # (a bare fist, on the edge it was caught with)
+            part3 = self.rng.choice(["r_hand", "l_hand"])
+            ev3 = an.body.hit(part3, self.rng.uniform(1.5, 3.5), "cut", target_id, self.rng, now=now)
+            lr = an.body.last_react or {}
+            STRUCK.land(self, an.id, target_id, {"dt": "cut", "sev": lr.get("sev", 0.3), "part": part3, "react": lr.get("r", "flinch"), "events": ev3},
+                        now, via=True)
+        if res.get("thru") and target_id in self.active:
+            # (a live prod caught on steel: down the blade and into the hand that holds it)
+            tn = self.active[target_id]
+            part3 = self.rng.choice(["r_hand", "r_hand", "r_forearm"])
+            ev3 = tn.body.hit(part3, 0.6, "shock", a["id"], self.rng, now=now, shk=max(0.2, float(st.get("shk", 0.5) or 0.5) * 0.6))
+            lr = tn.body.last_react or {}
+            STRUCK.land(self, target_id, a["id"], {"dt": "shock", "sev": lr.get("sev", 0.4), "part": part3, "react": lr.get("r", "convulse"),
+                                                   "warch": res.get("warch"), "wdesc": res.get("wdesc"), "events": ev3}, now)
+            if "death" in ev3:
+                self._death(tn, "killed by %s" % a["name"], killer=a["id"])
         if res.get("hit"):
-            ev = res.get("events", [])
+            ev = res.setdefault("events", [])
             tn = self.active.get(target_id)
-            if tn and a["id"] == self.s.player.id and HOLLOW.player_hidden(self.s, tn):
-                tn.combat = True                    # creative mode: one of the Hollow struck by no one it can perceive
-            elif tn:
-                tn.mind.feel("fear", 0.3, a["id"], "%s attacked me" % a["name"], None, self.now())
-                tn.mind.adjust(a["id"], like=-0.3, trust=-0.4, fear=0.2)
-                tn.combat = a["id"]
-                br = self.brains.get(target_id)
-                if br and (br.current is None or br.current.name not in ("fight", "flee", "shelter")):
-                    br.interrupt = "attacked"           # (one already running for a door keeps running)
+            dx, dz = tpos[0] - a["pos"][0], tpos[2] - a["pos"][2]
+            dl = math.hypot(dx, dz) or 1.0
+            if spec is not None and ranged:
+                res["pc"] = spec.get("pc")
+            STRUCK.land(self, target_id, a["id"], res, now, (dx / dl, dz / dl))
+            GP.hurt(self, a["id"], target_id, (spec or {}).get("a"), now)
+            # a chain-arc: the current leaps to whoever stands closest
+            if res.get("arc") and tn is not None:
+                near = [o for o in self.active.values() if o is not tn and o.id != a["id"] and o.alive and math.dist(o.pos, tpos) < 2.2]
+                if near:
+                    o = min(near, key=lambda o: math.dist(o.pos, tpos))
+                    ob = o.body
+                    part2 = self.rng.choice(["chest", "l_upper_arm", "r_upper_arm", "back"])
+                    ev2 = ob.hit(part2, 1.0, "shock", a["id"], self.rng, now=now, shk=max(0.2, (res.get("shk") or 0.5) * 0.6))
+                    self.s.app.broadcast({"t": "fx", "kind": "arc", "from": [round(tpos[0], 2), round(tpos[1] + 1.1, 2), round(tpos[2], 2)],
+                                          "to": [round(o.pos[0], 2), round(o.pos[1] + 1.1, 2), round(o.pos[2], 2)], "tid": o.id})
+                    lr = ob.last_react or {}
+                    STRUCK.land(self, o.id, a["id"], {"dt": "shock", "sev": lr.get("sev", 0.5), "part": part2, "react": lr.get("r", "convulse"),
+                                                      "warch": res.get("warch"), "wdesc": res.get("wdesc"), "events": ev2}, now, via=True)
+                    if "death" in ev2:
+                        self._death(o, "killed by %s" % a["name"], killer=a["id"])
             if "death" in ev:
                 if tn:
                     self._death(tn, "killed by %s" % a["name"], killer=a["id"])
@@ -5210,7 +5736,10 @@ class NPCManager:
                     self.witness(tn.pos, "murder", a["id"], target_id)
             elif a["id"] == self.s.player.id and tn:
                 self.witness(tn.pos, "assault", a["id"], target_id)
-        return res.get("cooldown", 1.0)
+            LAW.struck(self, a["id"], target_id, "death" in ev, now)      # (who began it, and who saw that: ai/law.py)
+        if ranged and an is not None and spec is not None:
+            return WM.rhythm(an, inst, a.get("comp", 0.5), dist, self.rng)
+        return res.get("cooldown", 1.0) + more
 
     # -- party, travel, misc ------------------------------------------------------------
     def follow_target(self, n):
@@ -5377,11 +5906,13 @@ class NPCManager:
                 pass
         if lying:
             n.pos = lying                          # died in bed: the body stays in the bed
+        STRUCK.goes_down(n, self.now())        # (which way - already lying there, the way they lie)
         n.state = "dead"
         n.body.alive = False
         n.body.cause_of_death = cause
         n.anim = "dead"
         n.pose = None
+        last = self._held_inst(n) if n.held else None      # (what they had in their hand to the end)
         n.held = None
         n.look = None
         n.crouch = False
@@ -5399,7 +5930,7 @@ class NPCManager:
             p.party.remove(n.id)
         n.d["party"] = False
         now = self.now()
-        n.d["corpse"] = {"t": round(now, 1), "pos": [round(v, 3) for v in n.pos], "yaw": round(n.yaw, 3)}
+        n.d["corpse"] = {"t": round(now, 1), "pos": [round(v, 3) for v in n.pos], "yaw": round(n.yaw, 3), "way": n.fell}
         sm = self.index.get(n.id)
         if sm:
             sm["alive"] = False
@@ -5414,7 +5945,15 @@ class NPCManager:
         heir = heirs[0] if heirs else None
         for s in n.inv.slots:
             if s:
-                self.s.entities.drop(s, (n.pos[0], n.pos[1] + 0.5, n.pos[2]), owner=heir)
+                # (scattered a little round the body as they fell, not all on the one spot it lies on)
+                a_ = self.rng.uniform(0.0, math.tau)
+                r_ = self.rng.uniform(0.35, 0.75)
+                if s is last and s.get("n", 1) == 1:
+                    it = self._let_fall(n, s, "death", heir)
+                else:
+                    it = self.s.entities.drop(s, (n.pos[0] + math.cos(a_) * r_, n.pos[1] + 0.5, n.pos[2] + math.sin(a_) * r_), owner=heir)
+                if hasattr(it, "dead"):
+                    it.dead = n.id
         n.inv.slots = [None] * n.inv.size
         if heirs:
             share = n.wallet / len(heirs)
@@ -5440,6 +5979,8 @@ class NPCManager:
         b = self.s.world.get(int(math.floor(n.pos[0])), int(math.floor(n.pos[1] - 0.3)), int(math.floor(n.pos[2])))
         if b and B.FURNITURE[b] == "bed":
             on_bed = True
+        if on_bed != bool(c.get("bed")):
+            c["bed"] = on_bed
         if not on_bed:
             n.vel[0] = n.vel[2] = 0.0
             n.vel[1] = max(-20.0, n.vel[1] - 20.0 * dt)
@@ -5447,9 +5988,12 @@ class NPCManager:
             n.pos, n.vel, n.on_ground = pos, v, og
             if og:
                 n.vel[1] = 0.0
+            STRUCK.settle(self, n, dt, now)
         c["pos"] = [round(v, 3) for v in n.pos]
         days = (now - c.get("t", now)) / SOCIETY.GAME_DAY
         n.rot = max(0.0, min(1.0, days / self.CORPSE_GREY))
+        if n.d.get("fire"):
+            STRUCK.smoulder(n, dt)
         if days >= self.CORPSE_GONE:
             self._remove_corpse(n)
 
@@ -5739,6 +6283,10 @@ class NPCManager:
                     out[-1]["hook"] = list(hk["at"]) + [hk["face"]] + list(hk["block"])   # the chain runs from here, not a hand
                     if getattr(n, "tugging", False) and not out[-1]["pose"] and n.anim in ("walk", "idle"):
                         out[-1]["pose"] = "dragged"                              # straining at the end of the chain
+            try:
+                self._snap_arms(n, out[-1], now, tick)
+            except Exception:
+                errors.report("the arsenal: a snapshot", who=n.id)
             if getattr(n, "preg", 0.0) > 0.0 and n.alive:
                 out[-1]["preg"] = round(n.preg, 3)
                 if n.preg > 0.55 and not out[-1]["pose"] and out[-1]["anim"] in ("idle", "talk") and not n.sitting:
@@ -5777,6 +6325,74 @@ class NPCManager:
                 out[-1]["dbg"] = self._debug_view(n, br)
         self._snap_last = seen
         return out
+
+    def _snap_arms(self, n, o, now, tick):
+        """The arsenal in a snapshot: hw (the weapon in hand, drawn), hol (up to two carried: holstered, slung), wst (the
+        weapon's state: reloading [total, left], aiming, held awkwardly by someone who can't work it - and how badly), wc (how
+        they carry it, and aim it: ai/handling.py), wa (what they are doing with it that is not using it), ko (knocked down),
+        dn (down on the ground: how, for how long already, for how long still), bd (what is left of the blows they have
+        taken: sim/struck.py lasting), fi (on fire: how much), fl (a flinch at the sight of a weapon that was used on them),
+        mk ([version, marks]: the marks on the skin, the list itself only when it changed or every second or so)."""
+        if not n.alive:
+            o.pop("held", None)
+        inst = self._held_inst(n) if n.held else None
+        spec = WG.spec(inst)
+        drawn = spec is not None and bool(getattr(n, "wdrawn", False)) and n.alive
+        if drawn:
+            o["hw"] = WG.remember(inst)
+            st = spec["st"]
+            rl = getattr(n, "reload_until", None)
+            comp = WM.competence(n, inst, ctx=self)
+            cur = getattr(self.brains.get(n.id), "current", None)
+            if rl is not None and rl > now and not getattr(n, "jammed", False):
+                # (all of it, and what is left: someone clumsy takes longer than the gun needs)
+                o["wst"] = ["rl", round(max(rl - now, float(getattr(n, "reload_dur", None) or st.get("rl", 2.0))), 2), round(rl - now, 2)]
+            elif (isinstance(n.combat, str) or n.anim in ("aim", "fight_stance", "reload") or (cur is not None and cur.name in ("fight", "brandish"))) \
+                    and WG.ARCH.get(spec["a"], {}).get("kind") in ("gun", "energy"):
+                o["wst"] = ["aim"] if comp >= WM.CLUMSY else ["awk", HD.badness(comp)]
+            if not n.d.get("species"):
+                o["wc"] = HD.carry(self, n, inst, comp)
+                wa = HD.snap(n, now)
+                if wa is not None:
+                    o["wa"] = wa
+        hol = []
+        if n.alive and not n.d.get("display") and not n.d.get("breeder"):
+            for _, s_ in WM.weapon_slots(n):
+                w = WG.spec(s_)
+                if w is None or (drawn and s_ is inst):
+                    continue
+                hol.append((0 if WG.ARCH.get(w["a"], {}).get("hand") in ("rifle", "heavy", "polearm") else 1, w["id"], s_))
+            if hol:
+                hol.sort(key=lambda h: h[0])
+                big = [h for h in hol if h[0] == 0][:1]
+                small = [h for h in hol if h[0] == 1][:1]
+                o["hol"] = [WG.remember(h[2]) for h in big + small]
+        if not (n.d.get("display") or n.d.get("breeder") or n.d.get("ahold") or n.d.get("beam") or n.d.get("tether")):
+            # (held in a device or a field, the device has the body)
+            dn = STRUCK.lying(n, now)
+            if dn is not None:
+                o["dn"] = dn
+                if dn[0] == 1:
+                    o["ko"] = 1
+            bd = STRUCK.lasting(n, now)
+            if bd:
+                o["bd"] = bd
+        if n.d.get("fire"):
+            o["fi"] = round(min(1.0, float(n.d["fire"].get("k", 0.5))), 2)
+        if WM.flinching(n, now):
+            o["fl"] = 1
+        if n.alive and getattr(n, "wp", None) is not None:
+            wp = GP.snap(n, now)
+            if wp is not None:
+                o["wp"] = wp
+        b = n.body
+        if getattr(b, "marks", None):
+            mv = int(getattr(b, "mark_v", 0) or 0)
+            o["mkv"] = mv
+            if getattr(n, "_mk_sent", None) != mv or tick - getattr(n, "_mk_t", -999) >= 20:
+                n._mk_sent = mv
+                n._mk_t = tick
+                o["mk"] = WD.client_marks(b, now)
 
     def _debug_view(self, n, br):
         """Everything the F7 'Full NPC Debug' overlay draws: vision cone, hearing, awareness, path, drives."""
@@ -5983,6 +6599,9 @@ class NPCManager:
             except Exception:
                 pass
             return True
+        if t == "lies":
+            AF.lies(self, msg.get("id"), msg.get("at"))      # (the browser lets them fall, and says how they have come to lie)
+            return True
         if t == "npc_interact":
             n = self.active.get(msg.get("id"))
             if not n:
@@ -6005,6 +6624,13 @@ class NPCManager:
                                    "emotions": n.mind.dominant(4), "mood": n.mind.mood(), "activity": n.d.get("activity"),
                                    "store": None, "thought": n.mind.thoughts[-1][1] if n.mind.thoughts else None,
                                    "log": n.d.get("chat_log", [])[-40:], "unaware": True})
+                return True
+            gm = GP.menu(self, n)
+            if gm is not None:
+                # the player has a weapon on them: what they can be told to do (ai/gunpoint.py)
+                self.s.send(conn, {"t": "npc_menu", "id": n.id, "name": n.name, "menu": gm[0], "labels": gm[1], "rel": self.rel_view(n),
+                                   "emotions": n.mind.dominant(4), "mood": n.mind.mood(), "activity": n.d.get("activity"), "store": None,
+                                   "thought": n.mind.thoughts[-1][1] if n.mind.thoughts else None, "log": n.d.get("chat_log", [])[-40:]})
                 return True
             why = self.wont_stop_for_player(n)
             if why:
@@ -6053,6 +6679,14 @@ class NPCManager:
             return True
         if t == "npc_inspect":   # F2: inventory and full state
             self.s.send(conn, {"t": "npc_inspect", "data": self.detail(msg.get("id"))})
+            return True
+        if t == "wspec":
+            # the browser asks for the specs of weapons it has seen by id (in a hand, on a hip, on the ground)
+            out = {}
+            for wid in msg.get("ids", [])[:40]:
+                if isinstance(wid, str):
+                    out[wid] = WG.lookup(wid)
+            self.s.send(conn, {"t": "wspec", "specs": out})
             return True
         if t == "npc_app":
             out = {}
@@ -6137,6 +6771,13 @@ class NPCManager:
                 return
         elif a in ("free", "device"):
             return
+        if isinstance(a, str) and a.startswith("gp_"):
+            GP.order(self, n, a[3:], now, conn)        # told what to do at the point of a weapon
+            self.s.send(conn, {"t": "npc_rel", "id": n.id, "rel": self.rel_view(n), "emotions": n.mind.dominant(4)})
+            return
+        if GP.holding(self, n, p.id) and a in ("compliment", "flirt", "ask_follow", "hug", "touch_arm", "touch", "trade"):
+            self.s.send(conn, {"t": "notify", "kind": "info", "text": "Not with a weapon on them."})
+            return
         if not hid and not self.wont_stop_for_player(n):
             self.engaged[n.id] = now + 12
         if a == "compliment":
@@ -6164,6 +6805,8 @@ class NPCManager:
             n.mind.adjust(p.id, like=-0.15)
         elif a == "attack":
             self.attack(p, n.id)
+        elif a == "give" and HD.unwanted(self, n, p, int(msg.get("slot", p.hotbar)), now):
+            pass                                   # (a weapon, and they won't have it: it stays with the player)
         elif a == "give":
             slot = int(msg.get("slot", p.hotbar))
             it = p.inv.take_slot(slot, 1)
@@ -6186,7 +6829,8 @@ class NPCManager:
                 n.mind.feel("gratitude", 0.3, p.id, "%s gave me %s" % (p.name, I.name_of(it)), None, now)
                 if n.d.get("trauma"):
                     TR.kindness(n, p.id, 1.0)      # someone once held in a field: kindness eases it (not from the one who did it)
-                self.say(n, self.rng.choice(["For me? Thank you!", "That's so thoughtful.", "Oh! You shouldn't have."]))
+                if not HD.gift(self, n, it, p.id, now):
+                    self.say(n, self.rng.choice(["For me? Thank you!", "That's so thoughtful.", "Oh! You shouldn't have."]))
                 self.s.push_inventory(conn)
         elif a == "favorite":
             for nid in [x for x, sm in self.index.items() if sm.get("fav")]:
@@ -6351,6 +6995,30 @@ class NPCManager:
             n.mind.feel("surprise", 0.8, None, "I was somewhere else a moment ago", None, now)
             n.d["placed"] = {"t": now, "by": None if HOLLOW.player_hidden(self.s, n) else p.id, "how": "hand"}
             SIT.mark(n)
+        elif op == "arm":
+            # F6 / the harness: a weapon of the arsenal for them (an archetype, a maker), drawn - and held on the player
+            arch, fk = msg.get("arch"), msg.get("faction")
+            if arch in WG.ARCH or fk in WG.FACTIONS:
+                t = self.s.town_by_id.get(n.town) or {}
+                inst = WG.generate(seed=self.rng.getrandbits(32), faction=fk if fk in WG.FACTIONS else None,
+                                   archetype=arch if arch in WG.ARCH else None, culture=t.get("culture"), tech=0.95,
+                                   rarity=msg.get("rarity"))
+                st_ = inst["w"]["st"]
+                if st_.get("ammo") and WG.ARCH[inst["w"]["a"]]["kind"] != "melee":
+                    inst["ld"] = st_["mag"]
+                    n.inv.add(I.make(st_["ammo"], min(I.stack_size(st_["ammo"]), max(6, WG.items_for(inst["w"], st_["mag"] * 3)))))
+                if n.inv.add(inst) is not None:
+                    n.inv.slots[n.inv.size - 1] = inst
+                n.skills[st_.get("skill", "firearm")] = max(n.skills.get(st_.get("skill", "firearm"), 0.1), 0.6)
+                n.d.setdefault("wxp", {})[inst["w"]["a"]] = 40
+            br = self.brains.get(n.id)
+            if br is not None and msg.get("aim", True):
+                br.switch(A.Brandish(target=self.s.player.id, secs=float(msg.get("secs", 60)), say=False), self, unpin=True)
+        elif op == "hold_still":
+            # F6 / the harnesses: they stay where they stand, facing the player, for a while
+            br = self.brains.get(n.id)
+            if br is not None:
+                br.switch(A.Stay(face=self.s.player.id, secs=float(msg.get("secs", 30))), self)
         elif op == "command":
             text = str(msg.get("text", ""))[:300]
             n.mind.feel("surprise", 0.2, None, "a voice in my head said: %s" % text, None, now)
