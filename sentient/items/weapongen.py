@@ -42,40 +42,53 @@ def _r(*c):
 
 PAL = {
     # Ashen Scrapworks (concept_weapons_scrap_00): copper frames over plum panels, charcoal grips and magazines
-    "scrap_copper_plum": {"p": _r("#3e2016", "#572d20", "#673828", "#7e4532", "#a65f47", "#c27a5c"),
+    "scrap_copper_plum": {"p": _r("#3e1a16", "#572620", "#682e25", "#7a3e30", "#8d5039", "#a26644", "#c88f58"),
                           "s": _r("#241617", "#311e23", "#3c242c", "#462531", "#542c3b", "#70444c"),
                           "d": _r("#151314", "#1f1d1f", "#2a2a2e", "#38383c", "#4a4a50", "#5c5c62"),
                           "m": _r("#241f1d", "#302926", "#413935", "#584e48", "#6e655e", "#8a8079"),
                           "w": _r("#1f110a", "#2c1812", "#3a2016", "#4a2a1c", "#5a3424"),
-                          "a": _r("#8a7268", "#af958c", "#d7cbc8"), "g": None},
+                          "a": _r("#8a7268", "#af958c", "#d7cbc8"), "l": _r("#332a27", "#453936", "#594a46", "#6d5c57", "#83706a", "#9c8780", "#b8a29a"),
+                          "g": None},
+    # (concept_shotgun_scrap_00): the same copper, gold where the light is on it and red beneath, on black iron
+    "scrap_copper_iron": {"p": _r("#4e2420", "#5c2a20", "#6e372d", "#7d4c31", "#88573d", "#93683f", "#ab7f4a", "#f6c476"),
+                          "s": _r("#1b1714", "#26211d", "#332c27", "#443a33", "#5a4e46"),
+                          "d": _r("#0f0e0d", "#171413", "#201c19", "#2b2521", "#39322d"),
+                          "m": _r("#1b1714", "#2e2722", "#423730", "#54483f", "#62554e", "#786a61"),
+                          "w": _r("#170a06", "#220f0a", "#2c1610", "#371e15", "#47291d"),
+                          "a": _r("#a5573e", "#c28a53", "#e8b468"), "g": None},
     # (concept_pistol_scrap_00): gunmetal with burnt-orange rust panels
-    "scrap_rust": {"p": _r("#1b130f", "#2d2723", "#433831", "#52463e", "#68564b", "#a0806e"),
-                   "s": _r("#4a1a08", "#732d13", "#a44c1f", "#c45a22", "#d8702e"),
-                   "d": _r("#120c0a", "#1b130f", "#2a201b", "#3a2e27"),
-                   "m": _r("#2d2723", "#433831", "#52463e", "#68564b", "#86705f"),
-                   "w": _r("#1f110a", "#301c14", "#42261a", "#53301f"),
-                   "a": _r("#a44c1f", "#d05818", "#e8783a"), "g": None, "fr": ["s", "p"]},
+    "scrap_rust": {"p": _r("#1c1917", "#262321", "#322b28", "#423936", "#524842", "#5f554e", "#766a62"),
+                   "s": _r("#561a10", "#6a2117", "#7f2c08", "#8f3a14", "#a24a1a", "#bf602c", "#dc8040"),
+                   "d": _r("#141110", "#1b1816", "#24201d", "#2e2926", "#3b3430"),
+                   "m": _r("#262321", "#322b28", "#423936", "#524842", "#655a52", "#7c7067"),
+                   "w": _r("#1b110d", "#271610", "#331d15", "#40261b", "#503224"),
+                   "a": _r("#a44c1f", "#d05818", "#e8783a"), "l": _r("#3b2d25", "#4e433b", "#654d3f", "#7d5e4e", "#8e7363", "#a58272", "#c09c88"),
+                   "g": None, "fr": ["s", "p"]},
     # (concept_rifle_scrap_00): black iron split by glowing slag
-    "scrap_molten": {"p": _r("#120e0c", "#1a1310", "#241b18", "#302a27", "#3b3531", "#584e48"),
-                     "s": _r("#1a1310", "#241b18", "#2e2420", "#3b3531"),
-                     "d": _r("#0e0b0a", "#161210", "#201a17", "#2c2420"),
-                     "m": _r("#1a1310", "#292422", "#3b3531", "#584e48"),
-                     "w": _r("#240d08", "#401f18", "#5a2a1c", "#6a3220"),
-                     "a": _r("#701b07", "#b8320c", "#ff5a1a", "#ffa040"), "g": "#ff5a1a"},
+    "scrap_molten": {"p": _r("#1a1715", "#24201d", "#292522", "#302b28", "#37312d", "#45403b", "#5b5350"),
+                     "s": _r("#1a1715", "#24201d", "#302b28", "#3f3a37"),
+                     "d": _r("#110f0e", "#181513", "#211d1b", "#2a2522", "#35302c"),
+                     "m": _r("#24201d", "#302b28", "#3f3a37", "#4c4741", "#5b5350", "#766c67"),
+                     "w": _r("#200e0a", "#2f1510", "#3e1d15", "#4c251a", "#5c2f20"),
+                     "a": _r("#5e0a02", "#7f0a00", "#a02a08", "#c85a18"), "l": _r("#302b28", "#3f3a37", "#4c4741", "#534941", "#5b5350", "#766c67", "#8a7f79"),
+                     "g": "#ff5a1a"},
     # (concept_spear_scrap_00): bare scavenged steel and bone
-    "scrap_bare": {"p": _r("#1b1715", "#2a231f", "#38312d", "#473f3a", "#504843", "#655e5a"),
-                   "s": _r("#2a231f", "#38312d", "#504843", "#655e5a", "#7e7976"),
-                   "d": _r("#120f0e", "#1b1715", "#2a231f", "#38312d"),
-                   "m": _r("#473f3a", "#555250", "#655e5a", "#7e7976", "#9c9894"),
-                   "w": _r("#2c1812", "#3a2016", "#4a2a1c", "#5a3424"),
-                   "a": _r("#605148", "#8a7a6a", "#b0a090"), "g": None},
+    "scrap_bare": {"p": _r("#1a1715", "#201c19", "#26221f", "#2e2622", "#3a312c", "#453932", "#56473f"),
+                   "s": _r("#26221f", "#322b27", "#453932", "#56473f", "#6a5a50"),
+                   "d": _r("#110f0e", "#181513", "#201c19", "#2a2521", "#352e2a"),
+                   "m": _r("#302a26", "#3c3632", "#4d4946", "#5e5956", "#746f6b", "#8d8783"),
+                   "w": _r("#1b110d", "#281711", "#371f17", "#442720", "#56332a"),
+                   "a": _r("#605148", "#8a7a6a", "#b0a090"), "l": _r("#332d29", "#493c36", "#5a4b42", "#6b5a50", "#806c60", "#9c8476", "#b89a8a"),
+                   "g": None},
     # Consortium Foundry (concept_minigun_00, concept_steampunk_00): tan copper, black iron, oxblood wood
-    "foundry_copper": {"p": _r("#5a3a26", "#74422e", "#895f42", "#a16944", "#b67351", "#ca8956", "#f7b770"),
-                       "s": _r("#1d1814", "#2b231e", "#3a302a", "#52463f", "#665850"),
-                       "d": _r("#120e0c", "#1d1814", "#2b231e", "#3a302a"),
-                       "m": _r("#221e1a", "#312520", "#36302b", "#4a3933", "#5e4a42"),
-                       "w": _r("#2e150f", "#4a2018", "#5e2a1e", "#74382a", "#884434"),
-                       "a": _r("#8e6546", "#c08354", "#e0a26a"), "g": None},
+    "foundry_copper": {"p": _r("#5c2a20", "#6e372d", "#7b4231", "#85503a", "#8f6040", "#9b7146", "#b98550", "#f2ba72"),
+                       "s": _r("#2e2722", "#44403d", "#504843", "#62554e", "#746d68", "#8d8680"),
+                       "d": _r("#131110", "#1a1715", "#221e1b", "#2c2723", "#38322d"),
+                       "m": _r("#201c18", "#2a2521", "#35302c", "#453c37", "#584c44", "#6c6058"),
+                       "w": _r("#1c0c08", "#2a120c", "#371810", "#461f16", "#58291c", "#6a3424"),
+                       "a": _r("#91683e", "#c28a53", "#fdcc7c"), "l": _r("#221f1d", "#332e2b", "#44403d", "#574f4a", "#6c645f", "#847d77", "#a09890"),
+                       "b": _r("#1e1717", "#2a2122", "#352e30", "#453f43", "#565057", "#6a636a", "#7f787e"),
+                       "g": None},
     "foundry_steam": {"p": _r("#3a2a22", "#4a3933", "#6a483a", "#8e6546", "#a87650", "#c08354"),
                       "s": _r("#19110f", "#221e1a", "#312520", "#36302b", "#4a4038"),
                       "d": _r("#120c0a", "#19110f", "#221e1a", "#312520"),
@@ -83,25 +96,28 @@ PAL = {
                       "w": _r("#2e150f", "#40201a", "#552c22", "#6a382a"),
                       "a": _r("#a87650", "#c08354", "#e8b070"), "g": None},
     # (concept_tomygun_00): blued gunmetal and dark walnut
-    "foundry_blued": {"p": _r("#0b0a09", "#1f1b19", "#25211e", "#312924", "#3e3630", "#4e443e"),
-                      "s": _r("#1f1b19", "#2c2622", "#3a332e", "#4e443e"),
-                      "d": _r("#0b0a09", "#181514", "#1f1b19", "#2a2420"),
-                      "m": _r("#181514", "#25211e", "#312924", "#4e443e", "#625650"),
-                      "w": _r("#170f0c", "#1b110d", "#291611", "#3a2016", "#4a2a1c"),
-                      "a": _r("#5e5048", "#8a7a6e", "#a89888"), "g": None},
+    "foundry_blued": {"p": _r("#1a1716", "#24201d", "#2a2625", "#302a27", "#3a3430", "#49413b", "#5e534b"),
+                      "s": _r("#201c19", "#2a2625", "#37312f", "#4b4440"),
+                      "d": _r("#0f0e0d", "#161312", "#1e1b1a", "#272321", "#322c29", "#3f3835"),
+                      "m": _r("#201c19", "#2e2a28", "#3e3835", "#504741", "#665a52"),
+                      "w": _r("#170f0c", "#22120e", "#2d1711", "#391e16", "#4a281c"),
+                      "a": _r("#5e5048", "#8a7a6e", "#a89888"), "l": _r("#1e1a18", "#2a2523", "#38312d", "#4a4039", "#5c5048", "#71635a", "#88796f"),
+                      "g": None},
     # Meridian Arms (concept_rifle_00, concept_rifle_01): service gunmetal, dark red wood, copper accents
-    "meridian_service": {"p": _r("#1a1715", "#231f1c", "#312b28", "#3c3530", "#453e39", "#635f5d"),
-                         "s": _r("#1a1715", "#231f1c", "#2c2724", "#38322e"),
-                         "d": _r("#100e0d", "#17100d", "#1a1715", "#24201d"),
-                         "m": _r("#231f1c", "#312b28", "#453e39", "#5a5450", "#7a7672", "#8c8884"),
-                         "w": _r("#17100d", "#251310", "#2c1812", "#331e17", "#44261c"),
-                         "a": _r("#635f5d", "#7c7876", "#9a9692"), "g": None},
+    "meridian_service": {"p": _r("#1a1716", "#24201d", "#2c2724", "#35302d", "#443c37", "#554a44", "#6a5e56"),
+                         "s": _r("#1a1716", "#24201d", "#2e2a28", "#3a3430"),
+                         "d": _r("#100e0e", "#171413", "#1e1a18", "#262220", "#312c29"),
+                         "m": _r("#24201d", "#332e2b", "#423b37", "#524a45", "#625953", "#766e69"),
+                         "w": _r("#1b110d", "#251210", "#2e1812", "#371e16", "#46281c"),
+                         "a": _r("#635f5d", "#7c7876", "#9a9692"), "l": _r("#181513", "#262321", "#332d29", "#403935", "#4c4039", "#5a4c42", "#6c5d52"),
+                         "g": None},
     "meridian_copper": {"p": _r("#18110e", "#1f1c18", "#28211e", "#312824", "#4b3835", "#5e4844"),
                         "s": _r("#6a4530", "#8d6045", "#a87452", "#c08a62"),
                         "d": _r("#150a06", "#18110e", "#1f1c18", "#28211e"),
                         "m": _r("#1a1614", "#251e1c", "#312824", "#4b3835", "#625050"),
                         "w": _r("#150a06", "#28140f", "#34190f", "#42221a"),
-                        "a": _r("#8d6045", "#c08a62", "#e0aa80"), "g": None},
+                        "a": _r("#8d6045", "#c08a62", "#e0aa80"), "b": _r("#1e1717", "#2a2122", "#352e30", "#453f43", "#565057", "#6a636a", "#7f787e"),
+                        "g": None},
     "meridian_polymer": {"p": _r("#141516", "#1c1d1f", "#242628", "#2e3033", "#3a3d40"),
                          "s": _r("#3a3a2e", "#4a4a3a", "#5a5a46", "#6c6c54"),
                          "d": _r("#0e0f10", "#141516", "#1c1d1f", "#242628"),
@@ -159,24 +175,27 @@ PAL = {
                     "w": _r("#463d2b", "#564b33", "#62573a"),
                     "a": _r("#a89d68", "#d8b048", "#f0d070"), "g": "#7ad8e8"},
     # Hollow Bioforge (concept_pistol_alien_00, concept_railgun_alien_00, concept_sniper_alien_00)
-    "hollow_crimson": {"p": _r("#1d0909", "#2a0d0c", "#3c1312", "#4f1a19", "#5e1f1e", "#702626", "#7e2e2c"),
-                       "s": _r("#161412", "#1e1b19", "#292624", "#36322f"),
+    "hollow_crimson": {"p": _r("#1e0b0b", "#2a0a0a", "#361111", "#481919", "#5a2020", "#722929", "#8c3836"),
+                       "s": _r("#131110", "#1c1918", "#262322", "#322e2c"),
                        "d": _r("#0e0c0b", "#161412", "#1e1b19", "#292624"),
                        "m": _r("#161412", "#292624", "#3a3634", "#4a4644"),
                        "w": _r("#1d0a0a", "#290c0b", "#3a1110"),
-                       "a": _r("#6e4420", "#9c622f", "#c88a40", "#e0aa50"), "g": "#38b8d8"},
-    "hollow_teal": {"p": _r("#04191c", "#0f2e31", "#1c3a40", "#2e444b", "#3e545a"),
-                    "s": _r("#3e4a3c", "#4e5a4a", "#636d5d", "#7a8670", "#94a08a"),
+                       "a": _r("#3a2507", "#674312", "#8a5d20", "#ae7c37", "#d29c4c"), "c": _r("#0c2a0c", "#143c12", "#1e5219", "#2e6a26"),
+                       "g": "#3a93ac"},
+    "hollow_teal": {"p": _r("#0a1216", "#0e1f23", "#123034", "#153c3d", "#1e4e50", "#2c6062"),
+                    "s": _r("#39443c", "#4d5c52", "#616950", "#70755d", "#868a72", "#a6ac8c"),
                     "d": _r("#03100f", "#091419", "#0f1e22", "#152a2e"),
-                    "m": _r("#0f2e31", "#2e444b", "#4a6066", "#636d5d"),
+                    "m": _r("#121b20", "#223040", "#344658", "#45586a", "#5a6c7c"),
                     "w": _r("#0f2e31", "#1c3a40", "#2e444b"),
-                    "a": _r("#1a7078", "#26949b", "#4ac0c8", "#7ae4ea"), "g": "#5ad8e8"},
-    "hollow_magenta": {"p": _r("#1a0c12", "#2a151e", "#3b1e2a", "#532437", "#6a2e46", "#7e3a56"),
+                    "a": _r("#1a7078", "#26949b", "#4ac0c8", "#7ae4ea"), "l": _r("#1f1c1b", "#2c2826", "#3a3532", "#4a423f", "#5c5452", "#70675f", "#857a72"),
+                    "g": "#1d9ca4"},
+    "hollow_magenta": {"p": _r("#21121a", "#2d1721", "#371d28", "#422030", "#4e2436", "#5f293f", "#743650"),
                        "s": _r("#131314", "#1b1a1a", "#242827", "#393e3c", "#4e5452"),
-                       "d": _r("#0e0e0f", "#131314", "#1b1a1a", "#242827"),
-                       "m": _r("#1b1a1a", "#242827", "#393e3c", "#4e5452"),
+                       "d": _r("#101010", "#181717", "#211f20", "#2c2a2c", "#393638", "#484444"),
+                       "m": _r("#191817", "#252426", "#333234", "#444244", "#5a5655"),
                        "w": _r("#2a151e", "#3b1e2a", "#532437"),
-                       "a": _r("#8a6a20", "#c8901e", "#e8b040", "#f8d070"), "g": "#48c8a0"},
+                       "a": _r("#5a3c10", "#8a6420", "#b08424", "#cc9a34", "#e4b650"), "b": _r("#0a201c", "#102f29", "#1c3c37", "#2a4e47", "#3a6b62", "#54857c", "#74a298"),
+                       "g": "#48c8a0"},
     "hollow_bone": {"p": _r("#5e5648", "#76705e", "#8e8874", "#a8a28c", "#c0baa2"),
                     "s": _r("#1a201d", "#24302a", "#2e3c35", "#3a4a42"),
                     "d": _r("#0e1210", "#141a17", "#1a201d", "#24302a"),
@@ -209,13 +228,13 @@ PAL = {
                      "w": _r("#5a3e24", "#6e4c2e", "#82603c", "#96724a", "#aa8658"),
                      "a": _r("#8a7650", "#a89060", "#c8aa70"), "g": None},
     # Prototype (concept_experiment_00): teal instrument steel, a leather pack, a grid of red buttons
-    "proto_teal": {"p": _r("#232a2a", "#2c3636", "#364141", "#4d5e5d", "#5e7270", "#768886"),
-                   "s": _r("#1f0d08", "#31160f", "#42201a", "#53291c", "#663624"),
+    "proto_teal": {"p": _r("#232828", "#2c3333", "#384444", "#445656", "#566969", "#6d8585", "#8fafaf"),
+                   "s": _r("#1e0e0a", "#2b160e", "#351b13", "#3f2319", "#502d21", "#683d2b"),
                    "d": _r("#161110", "#1a1b1b", "#232323", "#2c2f2e"),
                    "m": _r("#2c2f2e", "#364141", "#4d5e5d", "#768886"),
                    "w": _r("#31160f", "#42201a", "#53291c"),
-                   "a": _r("#801010", "#b01818", "#e02828", "#ff5050"), "g": "#ff3a30",
-                   "c": _r("#6a3a20", "#8a4424", "#b85c30", "#d0703c", "#e88a4a")},
+                   "a": _r("#4a0808", "#6e0c0c", "#8e1212", "#ae1e1e", "#c83636"), "g": "#ff3a30",
+                   "c": _r("#5c3a1a", "#7a5228", "#96683a", "#b08040", "#cfa058")},
     "proto_hazard": {"p": _r("#5a4a14", "#7a6418", "#9a7e1c", "#b89822", "#d4b030"),
                      "s": _r("#161616", "#1e1e1e", "#2a2a2a", "#363636"),
                      "d": _r("#101010", "#161616", "#1e1e1e"),
@@ -235,7 +254,7 @@ FACTIONS = {
         "cultures": {"ashen": 1.0, "iron": 0.12, "frost": 0.08, "hearth": 0.04, "meridian": 0.05},
         "arch": {"pistol": 1.0, "revolver": 0.45, "smg": 0.9, "rifle": 0.8, "shotgun": 1.0, "minigun": 0.22, "blunderbuss": 0.35,
                  "knife": 0.7, "machete": 1.0, "spear": 0.8, "club": 1.0, "axe": 0.6, "mace": 0.4, "whip": 0.35, "shockstick": 0.3},
-        "pals": {"scrap_copper_plum": 2.0, "scrap_rust": 0.8, "scrap_molten": 0.22, "scrap_bare": 0.45},
+        "pals": {"scrap_copper_plum": 1.5, "scrap_copper_iron": 0.8, "scrap_rust": 0.8, "scrap_molten": 0.22, "scrap_bare": 0.45},
         "stat": {"dmg": 1.12, "spr": 1.35, "jam": 0.03, "wt": 1.15, "rl": 1.1, "mag": 0.9, "val": 0.62, "dur": 0.7, "rec": 1.3},
         "cpr": 0.2, "tech": 0.45, "el": {"fire": 0.5, "toxin": 0.3, "shock": 0.2}, "el_p": 0.12,
         "pc": ["#ffb050", "#ff8a3a", "#ffd070"],
@@ -469,6 +488,26 @@ TRAITS = {
     "longreach": dict(name="Long", kinds={"melee"}, reach=1.12, desc="longer than most"),
 }
 
+# what each maker calls its own: the word is also what the model is built as (web/js/weapons/blades.js: a Plank is a plank with
+# nails in it, a Katana has the Neonworks' long blade, a Stun Baton is held straight through the fist)
+MAKER_NOUNS = {
+    ("oldworld", "pistol"): ["Flintlock", "Duelling Pistol", "Pistol"], ("oldworld", "shotgun"): ["Shotgun", "Double Gun", "Scattergun"],
+    ("scrap", "knife"): ["Shank", "Shank", "Knife"], ("foundry", "knife"): ["Trench Knife", "Knife"], ("meridian", "knife"): ["Knife", "Combat Knife", "Dagger"],
+    ("neon", "knife"): ["Knife", "Dirk"], ("relic", "knife"): ["Dagger", "Dirk"], ("oldworld", "knife"): ["Knife", "Hunting Knife", "Dagger", "Dirk"],
+    ("neon", "sword"): ["Katana", "Katana", "Blade"], ("relic", "sword"): ["Sword", "Blade"],
+    ("oldworld", "sword"): ["Sword", "Longsword", "Sabre", "Cutlass", "Blade"],
+    ("meridian", "machete"): ["Machete"],
+    ("scrap", "spear"): ["Spear", "Pike"], ("relic", "spear"): ["Spear", "Lance"], ("hollow", "spear"): ["Spear", "Lance"],
+    ("scrap", "club"): ["Pipe", "Bat", "Plank", "Club", "Rebar"], ("foundry", "club"): ["Cudgel", "Pipe", "Club"],
+    ("oldworld", "club"): ["Club", "Bat", "Cudgel"],
+    ("foundry", "baton"): ["Truncheon", "Baton"], ("meridian", "baton"): ["Baton", "Baton", "Nightstick"], ("neon", "baton"): ["Baton"],
+    ("oldworld", "baton"): ["Truncheon", "Baton"],
+    ("scrap", "whip"): ["Lash", "Whip"], ("hollow", "whip"): ["Lash", "Whip"],
+    ("foundry", "shockstick"): ["Shock Stick", "Prod", "Goad"], ("scrap", "shockstick"): ["Prod", "Goad", "Shock Stick"],
+    ("meridian", "shockstick"): ["Stun Baton", "Stun Baton", "Shock Stick"], ("neon", "shockstick"): ["Stun Baton", "Shock Stick", "Prod"],
+    ("hollow", "shockstick"): ["Goad", "Prod"], ("proto", "shockstick"): ["Prod", "Shock Stick"],
+}
+
 # --------------------------------------------------------------------------------------------- legendaries
 LEGENDARY = {
     ("oldworld", "blunderbuss"): ("Grandmother's Thunder", "She kept it over the hearth for forty years and only took it down twice."),
@@ -609,7 +648,8 @@ ARCH_PALS = {("foundry", "minigun"): {"foundry_copper": 1.0, "foundry_steam": 0.
              ("hollow", "railgun"): {"hollow_teal": 1.0}, ("hollow", "sniper"): {"hollow_magenta": 1.0, "hollow_teal": 0.25},
              ("hollow", "raygun"): {"hollow_crimson": 1.0, "hollow_bone": 0.3}, ("proto", "projector"): {"proto_teal": 1.0, "proto_hazard": 0.4},
              ("oldworld", "blunderbuss"): {"old_walnut_iron": 1.0, "old_black_brass": 0.4}, ("oldworld", "shotgun"): {"old_black_brass": 1.0,
-             "old_walnut_iron": 0.6}, ("scrap", "spear"): {"scrap_bare": 1.0, "scrap_rust": 0.4}, ("meridian", "rifle"): {"meridian_service": 1.0,
+             "old_walnut_iron": 0.6}, ("scrap", "spear"): {"scrap_bare": 1.0, "scrap_rust": 0.4},
+             ("scrap", "shotgun"): {"scrap_copper_iron": 1.0, "scrap_copper_plum": 0.6, "scrap_rust": 0.4, "scrap_molten": 0.12, "scrap_bare": 0.25}, ("meridian", "rifle"): {"meridian_service": 1.0,
              "meridian_copper": 0.6, "meridian_polymer": 0.5, "meridian_desert": 0.3}}
 PATTERNS = ["plain", "rust", "molten", "hazard", "tape", "riveted", "engraved", "soot", "camo", "two_tone", "worn", "circuit",
             "lacquer", "glyph", "veins", "chitin", "grain", "lab"]
@@ -910,9 +950,8 @@ def generate(seed=None, faction=None, archetype=None, rarity=None, tech=None, cu
     # ---- the name
     leg = LEGENDARY.get((fk, ak)) if r == 4 else None
     model = R.choice(F["models"])
-    noun = R.choice(A["nouns"])
-    if ak == "club" and fk == "scrap":
-        noun = R.choice(["Pipe", "Bat", "Plank", "Club", "Rebar"])
+    nouns = MAKER_NOUNS.get((fk, ak)) or A["nouns"]
+    noun = R.choice(nouns)
     if leg:
         nm = leg[0]
         fl = leg[1]
@@ -922,7 +961,7 @@ def generate(seed=None, faction=None, archetype=None, rarity=None, tech=None, cu
             pre = ELEMENTS[el]["name"]
         # never the same root twice in a name ("Widow's Widowmaker", "Choir-Tuned Choir-Spike")
         if _roots(model) & _roots(noun):
-            alts = [x for x in A["nouns"] if not (_roots(model) & _roots(x))]
+            alts = [x for x in nouns if not (_roots(model) & _roots(x))]
             if alts:
                 noun = R.choice(alts)
         if pre and _roots(pre) & (_roots(model) | _roots(noun)):
@@ -937,7 +976,7 @@ def generate(seed=None, faction=None, archetype=None, rarity=None, tech=None, cu
     wid = "%08x" % (hash64(seed, fk, ak, r, round(tech, 2), nm) & 0xFFFFFFFF)
     w = {"v": GEN_VERSION, "id": wid, "s": seed, "f": fk, "a": ak, "r": r, "lv": round(tech, 3),
          "pal": {k: v for k, v in pal.items()}, "pk": pal_key, "pt": pt, "pat": pat, "wr": wear, "sz": sz, "el": el, "tr": traits,
-         "pc": pc, "gl": glow, "st": st, "nm": nm, "mf": F["name"], "fl": fl, "len": round(_roll(R, (lo_len, hi_len), 0.5) * sz, 1)}
+         "pc": pc, "gl": glow, "st": st, "nm": nm, "nn": noun, "mf": F["name"], "fl": fl, "len": round(_roll(R, (lo_len, hi_len), 0.5) * sz, 1)}
     value = A["val"] * F["stat"].get("val", 1.0) * RARITY_VAL[r] * (0.85 + 0.3 * q)
     if A["kind"] != "melee":
         value *= (st["dmg"] * max(1, st["pel"]) / (sum(A["dmg"]) / 2.0 * (sum(A.get("pel", (1, 1))) / 2.0))) ** 0.6
@@ -1023,7 +1062,7 @@ def make_shock_stick(seed=None, rng=None):
     st["per"] = shots_per(w)                                    # (one pack fills it)
     w["mf"] = FACTIONS["foundry"]["name"]
     w["fl"] = "A Consortium livestock prod: two steel prongs, a trigger, a battery that bites. Built for cattle."
-    w["nm"] = "Shock Stick"
+    w["nm"] = w["nn"] = "Shock Stick"
     inst["name"] = "Shock Stick"
     inst["d"] = st["dur"]
     inst["ld"] = st["mag"]
