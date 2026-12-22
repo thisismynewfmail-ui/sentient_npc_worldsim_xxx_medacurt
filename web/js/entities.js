@@ -690,14 +690,19 @@ export class Entities {
     }
     // the gait follows the ground speed actually drawn (smoothed): legs move when, and as fast as, the body does
     const prev = e.drawnAt;
-    let gv = 0;
+    let gv = 0, gx = 0, gz = 0;
     if (prev && !st.jump) {
       const d = Math.hypot(st.pos[0] - prev[0], st.pos[2] - prev[1]);
-      if (d < Math.max(3, 10 * rdt)) gv = d / rdt;     // (more is a jump, not a step: a long frame - a busy browser - still is a step)
+      if (d < Math.max(3, 10 * rdt)) { gv = d / rdt; gx = (st.pos[0] - prev[0]) / rdt; gz = (st.pos[2] - prev[1]) / rdt; }     // (more is a jump, not a step: a long frame - a busy browser - still is a step)
     }
     e.drawnAt = [st.pos[0], st.pos[2]];
-    e.speed = e.speed === undefined ? 0 : e.speed + (gv - e.speed) * (1 - Math.exp(-rdt / GAIT_TAU));
+    const kv = 1 - Math.exp(-rdt / GAIT_TAU);
+    e.speed = e.speed === undefined ? 0 : e.speed + (gv - e.speed) * kv;
     if (e.speed < 0.05) e.speed = 0;
+    // ... and which way they go against the way they face: people back away, are knocked back, step aside (gait.js)
+    e.vx = (e.vx || 0) + (gx - (e.vx || 0)) * kv; e.vz = (e.vz || 0) + (gz - (e.vz || 0)) * kv;
+    const mv = e.mv || (e.mv = [0, 0]), sy = Math.sin(st.yaw), cy = Math.cos(st.yaw);
+    mv[0] = -(e.vx * sy + e.vz * cy); mv[1] = e.vx * cy - e.vz * sy;
     e.pos = st.pos;
     e.obj.position.set(st.pos[0], st.pos[1], st.pos[2]);
     e.obj.rotation.y = st.yaw;
@@ -767,7 +772,7 @@ export class Entities {
     // poses the composed hold; at work at a device, an alien gets its service target)
     const wheel = hold && hold.k === 'wheel' ? (Number.isFinite(hold.sp) ? hold.sp : 1.1) : null;
     const tendT = s.tend && hub && hub.serviceTarget ? hub.serviceTarget(s.tend, e, e._tendT || (e._tendT = {})) : null;
-    e.model.update(adt, Object.assign({}, s, { speed: wheel ?? e.speed, yaw: st.yaw, speech: this.speech.has(e.id) ? 1 : 0 },
+    e.model.update(adt, Object.assign({}, s, { speed: wheel ?? e.speed, mv: wheel === null ? e.mv : null, yaw: st.yaw, speech: this.speech.has(e.id) ? 1 : 0 },
       s.fl ? { flinch: 1 } : null,
       hold ? { hold } : null, tendT ? { tendT } : null), ctx);
     if (hold && !e._crowd) { e._shown = true; if (e.model.group) e.model.group.visible = true; }

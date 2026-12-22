@@ -40,6 +40,7 @@ import { holdPose, holdGroup, holdOf, holdSpeed, holdLying } from './hollow/pose
 import { chorePose, CHORE_TOOLS, NEAR_FACE } from './hollow/chores.js';
 import { NpcArms } from './weapons/npcweapon.js';            // weapons in hand and holstered, hit reactions (weapons/)
 import { paintMarks } from './weapons/marks.js';            // bruises, welts, burns, wounds and scars on the skin
+import { Gait, legTo } from './gait.js';                    // the walk: the feet planted under them whichever way they go
 
 const sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 
@@ -480,6 +481,9 @@ class Skirt {
   }
 }
 
+// the legs' joints, as the pose targets name them (the walk is laid over them after the smoothing)
+const LEG_KEYS = ['hipLX', 'hipRX', 'hipLZ', 'hipRZ', 'knL', 'knR', 'anL', 'anR'], LEG_OUT = [0, 0, 0];
+
 // a phase 0..2pi from a person's appearance (its seed), for rhythms that must not differ from one browser or run to the next
 function seedPhase(app, salt = 0) {
   const sd = Math.abs(Number(app && app.seed)) || 7;
@@ -500,6 +504,8 @@ export class HumanModel {
     this.opts = opts;
     this.t = Math.random() * 10;
     this.phase = 0;
+    this.gait = new Gait(); this._gaitO = { f: 0, r: 0, drop: 0, short: 1, limpL: 0, limpR: 0, fem: 0, turn: 0, weary: 0 };
+    this.dropS = 0; this.yawV = 0; this._yaw = undefined; this.legC = null;
     this.blinkT = 1.5 + Math.random() * 3;
     this.blink = 0;
     this.cur = {};
@@ -1155,7 +1161,25 @@ export class HumanModel {
     // a hushed woman walking a Carillon call (s.called, audit 2 #5): the dazed, obedient walk - shorter steps
     const called = !!s.called && !hold && !s.disp && !s.dead && !s.uncon;
     const stride = this.dims.legLen * 1.15 * (called ? 0.7 : 1);
-    this.phase += dt * speed / Math.max(0.2, stride) * Math.PI;
+    // the walk (gait.js): the feet planted under them whichever way they go - ahead, back or to the side (s.mv, metres a
+    // second in their own frame) - at its own pace; held in a device, the step in place as before
+    const G = this.gait, mv = s.mv;
+    const walks = !hold && !s.disp && !s.sit && anim !== 'down' && anim !== 'sleep' && anim !== 'jump' && !s.fall;
+    if (!walks) this.phase += dt * speed / Math.max(0.2, stride) * Math.PI;
+    if (Number.isFinite(s.yaw)) {
+      const dy = this._yaw === undefined ? 0 : angleDiff(this._yaw, s.yaw) / Math.max(dt, 1e-3);
+      this._yaw = s.yaw;
+      this.yawV = (this.yawV || 0) + (clamp(dy, -12, 12) - (this.yawV || 0)) * (1 - Math.exp(-dt * 9));
+    }
+    const turns = walks && !moving && Math.abs(this.yawV || 0) > 0.5;
+    if (walks) {
+      G.ph = (this.phase - Math.PI / 2) / (Math.PI * 2);
+      const o = this._gaitO;
+      o.f = !moving ? 0 : mv ? mv[0] : speed; o.r = moving && mv ? mv[1] : 0; o.drop = this.dropS || 0; o.short = called ? 0.7 : 1;
+      o.fem = fem; o.turn = turns ? this.yawV : 0;
+      G.step(dt, B, S, o);
+      this.phase = G.ph * Math.PI * 2 + Math.PI / 2;
+    }
     // at work at a device (hollow/chores.js): where its hands go - the hub's service target, or the chore's anchor
     const tendT = anim === 'work' && !hold && !s.disp && !s.dead && !s.sit && (s.tendT || s.tend) ? this._tendTarget(s, ctx) : null;
     let choreOn = false;
@@ -1206,20 +1230,24 @@ export class HumanModel {
     if (anim !== 'despair') this.despT = 0;
     // ---- gaits
     if (moving && !s.sit && anim !== 'down' && anim !== 'sleep') {
-      const run = speed > 3.2;
-      const A = (run ? 0.78 : clamp(speed / 3, 0.22, 0.5)) * (called ? 0.7 : 1);
-      p.hipLX = w * A; p.hipRX = -w * A;
-      p.knL = -Math.max(0, -wc) * (run ? 1.3 : 0.8) - 0.05; p.knR = -Math.max(0, wc) * (run ? 1.3 : 0.8) - 0.05;
-      p.anL = Math.max(0, w) * 0.2; p.anR = Math.max(0, -w) * 0.2;
+      // (the legs themselves come after the smoothing, planted; what the rest of the body does with each step is here)
+      const run = walks ? G.run > 0.5 : speed > 3.2;
+      const ahead = mv ? clamp(mv[0] / Math.max(0.2, speed), -1, 1) : 1;
+      const A = (run ? 0.78 : clamp(speed / 3, 0.22, 0.5)) * (called ? 0.7 : 1) * (ahead < 0.3 ? 0.55 : 1);
+      if (!walks) {
+        p.hipLX = w * A; p.hipRX = -w * A;
+        p.knL = -Math.max(0, -wc) * (run ? 1.3 : 0.8) - 0.05; p.knR = -Math.max(0, wc) * (run ? 1.3 : 0.8) - 0.05;
+        p.anL = Math.max(0, w) * 0.2; p.anR = Math.max(0, -w) * 0.2;
+      }
       const armA = A * (0.85 - fem * 0.3 + kid * 0.2) * (called ? 0.45 : 1);
       p.shLX = -w * armA; p.shRX = w * armA;
       p.elL = 0.2 + (run ? 0.9 : 0.15 + fem * 0.25) + Math.max(0, -w) * 0.3; p.elR = 0.2 + (run ? 0.9 : 0.15 + fem * 0.25) + Math.max(0, w) * 0.3;
-      bob = Math.abs(wc) * px(run ? 0.04 : kid * 0.02);         // walking rises and falls through the planted legs
-      lean = run ? 0.18 : 0.04;
+      if (!walks) bob = Math.abs(wc) * px(run ? 0.04 : kid * 0.02);         // walking rises and falls through the planted legs
+      lean = (run ? 0.2 : 0.045) * (ahead < 0 ? ahead * 0.6 : ahead);
       p.chestY = w * 0.06;
       if (fem > 0 && !run) {
         // a softer walk: feet placed toward the midline, hips sway and roll with the stride
-        p.hipLZ = 0.035 * fem; p.hipRZ = -0.035 * fem;
+        if (!walks) { p.hipLZ = 0.035 * fem; p.hipRZ = -0.035 * fem; }
         p.pelvisY = w * 0.13 * fem; p.pelvisZ = -wc * 0.06 * fem;
         p.chestY = -w * 0.07 * fem;
         p.shLZ -= 0.1 * fem; p.shRZ += 0.1 * fem;
@@ -1327,7 +1355,7 @@ export class HumanModel {
         p.hipLX = 1.35 * k - 0.2 * f; p.hipRX = 1.35 * k - 0.2 * f; p.knL = -2.6 * k; p.knR = -2.6 * k; p.anL = 1.2 * k; p.anR = 1.2 * k;
         lean = 0.25 * k + 0.85 * f;
         // arms: first to the face, then down to the floor in front of the knees (palms on the ground)
-        p.shLX = lerp(1.5, -1.25, f) + sob * 0.05 * (1 - f); p.shRX = lerp(1.5, -1.25, f); p.elL = lerp(2.3, 0.1, f); p.elR = lerp(2.3, 0.1, f);
+        p.shLX = lerp(1.5, 1.35, f) + sob * 0.05 * (1 - f); p.shRX = lerp(1.5, 1.35, f); p.elL = lerp(2.3, 0.1, f); p.elR = lerp(2.3, 0.1, f);
         p.shLY = -0.5 * (1 - f); p.shRY = 0.5 * (1 - f); p.shLZ = -0.1 * f; p.shRZ = 0.1 * f;
         p.headX = 0.5 + sob * 0.08; p.chestX = 0.1 + sob * 0.06;
         break;
@@ -1353,15 +1381,27 @@ export class HumanModel {
     // ---- poses (server-chosen or idle) - never on the dead, who lie straight and still
     if (!s.dead) this._pose(p, s.pose, B);
     else { p.shLZ = -0.25; p.shRZ = 0.25; p.elL = 0.2; p.elR = 0.25; p.headZ = 0.25; p.knL = -0.1; p.knR = -0.05; }
+    // ---- everything up to here speaks of the torso as people do: a positive lean, spineX or chestX bows it forward. The
+    // joints turn the other way about (positive tips the torso back - the sense the Hollow's poses, the chores and the
+    // Display Stand's are written in), so it is turned over here, once; the feelings and the flinch below, written the
+    // same way, are turned over round their own additions
+    const tip = () => { lean = -lean; p.chestX = -p.chestX; p.spineX = -p.spineX; };
+    if (!choreOn && !hold && !s.disp) tip();
     // ---- the true form's stance (hollow/alien.js): bent forward by its caste's hunch, the head raised, arms held off
     if (this.alien && !s.dead && !s.disp && !hold && !lieDown && !s.sit) alienPosture(p, this.alien, this.t);
     // ---- the body shows the feeling: posture, tension and tremble layered over whatever they are doing
     const busyAnim = ['cheer', 'giddy', 'cry', 'despair', 'rage', 'sulk', 'dance', 'sleep', 'down', 'dead', 'faint', 'unconscious', 'fight_stance'].includes(anim);
-    if (!lieDown && !busyAnim) this._emotionLayer(p, s, B, moving, (o) => { if (o.lean) lean += o.lean; if (o.dy) hipsY += o.dy; });
+    // (someone held in a device keeps the posture her device was fitted to)
+    if (!lieDown && !busyAnim) {
+      const own = !hold && !s.disp;
+      if (own) tip();
+      this._emotionLayer(p, s, B, moving, (o) => { if (o.lean) lean += o.lean; if (o.dy) hipsY += o.dy; });
+      if (own) tip();
+    }
     // ---- a flinch (a blow, a fright): the head jerks back, the shoulders come up and in
     if (s.flinch > 0.01 && !lieDown) {
       const f = clamp(s.flinch);
-      p.headX = (p.headX || 0) - 0.3 * f; p.headZ = (p.headZ || 0) + 0.1 * f; p.chestX -= 0.12 * f;
+      p.headX = (p.headX || 0) - 0.3 * f; p.headZ = (p.headZ || 0) + 0.1 * f; p.chestX += (hold || s.disp ? -0.12 : 0.12) * f;
       p.shLZ += 0.14 * f; p.shRZ -= 0.14 * f; p.elL = Math.max(p.elL, 0.6 * f); p.elR = Math.max(p.elR, 0.6 * f);
     }
     // ---- held in a Display Stand's field (display_pose.js): the cuffs pose the floating body, the person's own state
@@ -1372,7 +1412,7 @@ export class HumanModel {
     if (s.disp) { const o = displayPose(this, p, s, dt); lieDown = 0; hipsY = o.hipsY; lean = o.lean; }
     else if (hold) { ho = holdPose(this, p, s, hold, dt); lieDown = ho.lie ? 1 : 0; hipsY = ho.hipsY; lean = ho.lean; if (ho.spin) spin = ho.spin; }
     const fixed = !!(s.disp || hold);      // (held: never crouching, sitting, holding something or planting the feet)
-    if ((s.crouch || s.duck) && !fixed) { p.hipLX += 0.7; p.hipRX += 0.7; p.knL -= 1.2; p.knR -= 1.2; p.anL += 0.45; p.anR += 0.45; lean += s.duck ? 0.45 : 0.3; }
+    if ((s.crouch || s.duck) && !fixed) { p.hipLX += 0.7; p.hipRX += 0.7; p.knL -= 1.2; p.knR -= 1.2; p.anL += 0.45; p.anR += 0.45; lean -= s.duck ? 0.45 : 0.3; }
     if (s.sit && !lieDown && !fixed) {
       hipsY = px(0.04) + B.legD * 0.3; p.hipLX = 1.5; p.hipRX = 1.5; p.knL = -1.45; p.knR = -1.45; p.anL = 0; p.anR = 0;
       if (fem > 0.5) { p.hipLZ = 0.06; p.hipRZ = -0.06; p.knL = -1.35; p.knR = -1.55; }
@@ -1399,24 +1439,46 @@ export class HumanModel {
     if (!s.sit && !lieDown && (!fixed || (ho && ho.follow)) && anim !== 'jump') {
       const low = (h, kn) => { const ky = -B.thighLen * Math.cos(h); return Math.min(ky, ky - B.shinLen * Math.cos(h + kn)); };
       const lowest = Math.min(low(p.hipLX, p.knL), low(p.hipRX, p.knR));
+      // (how much lower than upright the pose stands: the walk goes that much lower too)
+      this.dropS = lerp(this.dropS || 0, Math.max(0, B.legLen + lowest), 1 - Math.exp(-dt * 10));
       hipsY = -lowest + (hipsY - B.legLen);           // keep extra offsets (dance bounce, stance) on top
-    }
+    } else this.dropS = 0;
     // ---- smoothing towards the targets
     const k = 1 - Math.exp(-dt * 12);
     const c = this.cur;
+    // (the legs' own targets are smoothed apart: c holds them as drawn, the walk's steps in them)
+    const legC = this.legC || (this.legC = {});
+    for (const key of LEG_KEYS) if (legC[key] !== undefined) c[key] = legC[key];
     for (const key in p) c[key] = c[key] === undefined ? p[key] : lerp(c[key], p[key], k);
     for (const key in c) if (!(key in p) && typeof c[key] === 'number' && !['lie', 'hipsY', 'lean', 'spin'].includes(key)) c[key] = lerp(c[key], 0, k);
     const j = this.j;
     c.lie = lerp(c.lie || 0, lieDown, 1 - Math.exp(-dt * 4));
     c.hipsY = lerp(c.hipsY ?? hipsY, hipsY - bob, k);
     c.lean = lerp(c.lean || 0, lean, k);
-    j.hips.position.y = lerp(c.hipsY, px(this.dims.H * 0.09), c.lie);
+    for (const key of LEG_KEYS) legC[key] = c[key] || 0;
+    // the walk takes the legs as they set off and gives them back as they stop
+    const walkOn = walks && (moving || turns) && !lieDown;
+    G.w = clamp(G.w + (walkOn ? 1 : -1) * dt * (walkOn ? 8 : 5));
+    const gw = walks ? G.w * G.w * (3 - 2 * G.w) : 0;
+    j.hips.position.set(G.sway * gw, lerp(lerp(c.hipsY, G.h + (c.hipsY - B.legLen + (this.dropS || 0)) * 0.5, gw), px(this.dims.H * 0.09), c.lie), 0);
     this.spinA = spin ? ((this.spinA || 0) + spin * dt) % (Math.PI * 2) : (this.spinA || 0) + angleDiff(this.spinA || 0, 0) * k;
     // lying down (sleep, fainting, death): turn over and lie back, head toward the facing (the pillow), face up,
     // resting on the back rather than sinking into the bed or the ground
     this.root.rotation.set(-c.lie * Math.PI / 2, this.spinA + c.lie * Math.PI, 0);
     this.root.position.y = c.lie * (B.hipsD / 2 + B.hipsZ + 0.1) * S;
     j.hips.rotation.set(0, c.pelvisY || 0, c.pelvisZ || 0);
+    if (gw > 0.001 && c.lie < 0.5) {
+      const Q = j.hips.quaternion, O = LEG_OUT;
+      for (let sd = -1; sd < 2; sd += 2) {
+        const f = sd < 0 ? G.footL : G.footR, P = sd < 0 ? G.L : G.R, n = sd < 0 ? 'L' : 'R';
+        legTo(B, j.hips.position, Q, sd, f[0], f[1], f[2], O);
+        // the sole flat while it is down, the heel up as it pushes off, the toes up as it comes through
+        const flat = -(O[0] + O[2]);
+        const an = P[2] < 1 ? flat - Math.max(0, P[2] - 0.72) * 1.3 * (mv && mv[0] < 0 ? 0 : 1) : lerp(flat, 0.12, 0.7);
+        c['hip' + n + 'X'] = lerp(c['hip' + n + 'X'], O[0], gw); c['hip' + n + 'Z'] = lerp(c['hip' + n + 'Z'] || 0, O[1], gw);
+        c['kn' + n] = lerp(c['kn' + n], O[2], gw); c['an' + n] = lerp(c['an' + n], clamp(an, -0.6, 0.55), gw);
+      }
+    }
     j.spine.rotation.set(c.lean * 0.6 + (c.spineX || 0), -(c.pelvisY || 0) * 0.5, c.spineZ || 0);
     j.chest.rotation.set(c.lean * 0.4 + (c.chestX || 0), c.chestY || 0, c.chestZ || 0);
     j.shoulderL.rotation.set(c.shLX, c.shLY || 0, c.shLZ); j.shoulderR.rotation.set(c.shRX, c.shRY || 0, c.shRZ);
@@ -1444,17 +1506,24 @@ export class HumanModel {
     // ---- look-at with neck and head limits; the server turns the body when the target leaves the cone
     // pitch: positive bows the head (looks down). A device that holds the head (the memory loom's halo, the organ's
     // plate, the chrysalis) ignores a look target; lying in a berth the head may still turn from side to side.
+    // (a torso bowed forward - running, crouched, bent to something - and the head raised again by as much to look ahead;
+    // what a device, a chore or a true form's hunch does with the head is reckoned in their own poses)
     let tyaw = 0, tpitch = c.headX || 0;
+    const upright = !fixed && !choreOn && !this.alien, bowed = -(j.spine.rotation.x + j.chest.rotation.x);
     if (s.look && s.look[0] !== 'yaw' && ctx.worldPos && !(ho && !ho.look)) {
       const eye = ctx.worldPos.clone(); eye.y += this.dims.H * 0.9;
       const dx = s.look[0] - eye.x, dy = s.look[1] - eye.y, dz = s.look[2] - eye.z;
       const yawTo = Math.atan2(-dx, -dz);
       tyaw = angleDiff((s.yaw || 0) + (this.spinA || 0), yawTo);
       tpitch = -Math.atan2(dy, Math.hypot(dx, dz)) + (c.headX || 0) * 0.5;
-    } else if (c.headY) tyaw = c.headY;
+      if (upright) tpitch -= bowed;
+    } else {
+      if (c.headY) tyaw = c.headY;
+      if (upright && (moving || s.crouch || s.duck || anim === 'crouch' || anim === 'sneak' || anim === 'fight_stance')) tpitch -= bowed * 0.85;
+    }
     if (c.lie > 0.3) { tpitch = 0; if (!(ho && ho.headLying)) tyaw = 0; }     // lying down: the head rests
     const lim = 1.22;  // ~70 degrees
-    const hy = clamp(tyaw, -lim, lim), hp = clamp(tpitch, -0.5, 0.6);
+    const hy = clamp(tyaw, -lim, lim), hp = clamp(tpitch, upright && bowed > 0 ? -0.5 - Math.min(0.45, bowed * 0.6) : -0.5, 0.6);
     this.headYaw = lerp(this.headYaw, hy, 1 - Math.exp(-dt * 6));
     this.headPitch = lerp(this.headPitch, hp, 1 - Math.exp(-dt * 6));
     j.neck.rotation.set(-this.headPitch * 0.35 + (c.neckX || 0), this.headYaw * 0.4, 0);     // (neckX: tipped back further)
@@ -1497,10 +1566,19 @@ export class HumanModel {
       this.face.update({ expr: [closed && !s.dead && !shut ? 'sleepy' : en, ei], open, gaze: g, talk, blush, closed: closed && !(shut && en === 'pain'), dead: s.dead });
     }
     // ---- hair, tails and capes sway with movement (a true form's dorsal tubes drift on their own, slowly)
+    // (they stream out behind someone running, hang straight down from a back that is bent - lying on it, never through it -
+    // and swing on as the head or the shoulders are jerked)
+    const back = j.spine.rotation.x + j.chest.rotation.x, ahead = mv ? clamp(mv[0] / Math.max(0.2, speed), -1, 1) : 1;
+    const nape = back + j.neck.rotation.x + j.head.rotation.x;
     for (const h of this.hinges) {
-      const tgt = h.cape ? 0.2 + clamp(speed * 0.12, 0, 0.7) : clamp(speed * 0.07, 0, 0.35) * h.sway;
       const wob = Math.sin(this.t * (moving ? 6 : 1.6) + h.k) * (moving ? 0.07 : 0.025) * h.sway + (h.drift ? Math.sin(this.t * 0.8 + h.k) * h.drift : 0);
-      h.piv.rotation.x = lerp(h.piv.rotation.x, tgt + wob - (c.lean || 0) * 0.5, 1 - Math.exp(-dt * 6));
+      let at;
+      if (fixed) at = (h.cape ? 0.2 : 0) + wob - (c.lean || 0) * 0.5;               // (held: as her device was fitted)
+      else {
+        const stream = (h.cape ? 0.1 + clamp(speed * 0.12, 0, 0.7) * Math.max(0, ahead) : clamp(speed * 0.07, 0, 0.35) * h.sway * Math.max(0, ahead));
+        at = clamp(-(h.piv.parent === j.head ? nape : back) * 0.9, -1.1, h.side ? 0.5 : 0.05) - stream + wob;
+      }
+      h.piv.rotation.x = lerp(h.piv.rotation.x, at, 1 - Math.exp(-dt * 6));
       if (h.swing) h.piv.rotation.z = lerp(h.piv.rotation.z, Math.sin(this.t * 1.3 + h.k) * 0.06 + (c.pelvisY || 0) * 0.3 * h.side, 1 - Math.exp(-dt * 5));
       // (the figure turned on its side - curled in a cradle: hanging hair falls the way the ground is)
       if (this.holdTurn && !h.drift) h.piv.rotation.z = lerp(h.piv.rotation.z, -this.holdTurn.rz * 0.9, 1 - Math.exp(-dt * 5));
