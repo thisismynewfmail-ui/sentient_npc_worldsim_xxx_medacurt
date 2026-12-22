@@ -250,7 +250,7 @@ export class NpcArms {
       return S.until();
     }
     const nm = o.name || strikeFor(kind, a, o.part), N = new Strike(nm, o.wind || 0.12, kind, !!o.wind && o.auto !== false);
-    N.told = !o.wind; N.parry = !!o.parry; N.where = o.where || null; N.n = this.nSwing = (this.nSwing || 0) + 1;
+    N.told = !o.wind || !!o.sure; if (o.sure) N.hit = true; N.parry = !!o.parry; N.where = o.where || null; N.n = this.nSwing = (this.nSwing || 0) + 1;
     N.from = this._asHold(newHold());
     this.swing = N; this.act = null;
     if (!o.wind) N.strike(o.hit !== false);
@@ -483,7 +483,7 @@ export class NpcArms {
         const edge = B.shinD * 0.5 * Math.abs(Math.sin(O[0] + O[2]));
         if (fy < edge) legTo(B, p, j.hips.quaternion, sd, fx, edge, fz, O);
         const hip = j['hip' + nm], flat = -(O[0] + O[2]);
-        hip.rotation.set(O[0], 0, O[1]); j['knee' + nm].rotation.x = O[2]; j['ankle' + nm].rotation.x = clamp(y > 1 ? 0.35 : flat, -0.75, 0.8);
+        hip.rotation.set(O[0], 0, O[1]); j['knee' + nm].rotation.x = O[2]; j['ankle' + nm].rotation.x = clamp(y > 0.5 ? lerp(flat, z > 0.5 ? lerp(0.35, -0.5, clamp((z - 0.5) / 3)) : 0.35, clamp((y - 0.5) / 1.6)) : flat, -0.75, 0.8);
         c['hip' + nm + 'X'] = O[0]; c['hip' + nm + 'Z'] = O[1]; c['kn' + nm] = O[2]; c['an' + nm] = j['ankle' + nm].rotation.x;
       }
     }

@@ -815,7 +815,8 @@ def guard(mgr, tid, by, kind, now, art=0.4):
     v.brace = None
     if g["m"] == "cower":
         return {"arms": g["p"], "low": True}
-    return {g["m"]: g["p"]}
+    w = getattr(v, "wp", None)
+    return {g["m"]: g["p"] * (0.35 if w is not None and w[0] == "takeup" else 1.0)}             # (bent down after something: that is what it costs)
 
 
 def warded(rng, low=False):

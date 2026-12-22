@@ -16,9 +16,12 @@ law.py; docs/arsenal.md, "Weapons in people's lives"):
   * the law: a thief is told to stop, gives it back, pays and is let go, and nobody fires at them; a child who took a loaf
     gets a word, and no weapon comes out; one crime told by many is fined once; blow after blow with a club brings a shot
     over their heads before anything else;
+  * what lies on the ground: a hard one kneels by somebody dead and takes the pistol and the rounds, the pious let it lie, a
+    guard takes it into keeping; their own people see you take it, say so, and thank you when they get it back; whoever has
+    their weapon struck out of their hand goes down for it, and whoever still has theirs may send it off with a boot;
   * every pose, act and carry the server names is one the browser can draw (Node.js).
 
-    python tests/test_weapon_people.py [seed] [--only=held,orders,child,past,arms,cold,far,hands,law,names]
+    python tests/test_weapon_people.py [seed] [--only=held,orders,child,past,arms,cold,far,aimed,hands,law,hurt,spoils,names]
 """
 import ast
 import collections
@@ -139,6 +142,15 @@ def grown(k=1, guard=False):
     if len(r) < k:                                        # (everybody has had a turn: the first ones again, if they are well)
         X.used.clear()
         r = [n for n in m.active.values() if fit(n) and n.body.health() > 0.8]
+    if len(r) < k:                                        # (a small town, and some of them have died in here: more of them out of doors)
+        t = min(X.s.towns, key=lambda t: math.hypot(t["x"] - X.p.pos[0], t["z"] - X.p.pos[2]))
+        for nid in list(m.by_town.get(t["id"], [])):
+            sm = m.index.get(nid) or {}
+            if len(r) < k and sm.get("alive") and nid not in m.active and not sm.get("exp") and 18 <= sm.get("age", 0) < 64 and (sm.get("prof") in ("guard", "soldier")) == guard:
+                m.activate(nid, at=[X.p.pos[0] + 2.0, X.p.pos[1], X.p.pos[2]])
+                if nid in m.active and nid in m.brains and fit(m.active[nid]):
+                    m.active[nid].sleeping = False
+                    r.append(m.active[nid])
     r = r[:k]
     for n in r:
         X.used.add(n.id)
@@ -1172,6 +1184,187 @@ def sec_hurt():
             g.mind.intents.drop(x)
 
 
+def sec_spoils():
+    """A weapon beside somebody dead; and one that lies there in the middle of a fight."""
+    from sentient.ai import spoils as SP
+    from sentient.items import weapongen as WG
+    m, s, p = X.mgr, X.s, X.p
+
+    seeds = itertools.count(11)
+
+    def dies(v):
+        """Somebody dies in an open place, and what they had on them lies round them: (the weapon on the ground, the weapon)."""
+        a, b = spots(2, 5.0, away=12.0)
+        put(v, a, b)
+        w = arm(v, "pistol", "foundry", ld=4, ammo=12, seed=next(seeds))
+        v.body.hit("chest", 500, "pierce", None, m.rng, now=m.now() - 60.0, face=0, u=0.5, v=0.4)
+        m._death(v, "shot")
+        return next(e for e in s.entities.items.values() if (WG.spec(e.item) or {}).get("id") == w["w"]["id"]), w, b
+
+    def another(v):
+        """Another one of theirs, beside them."""
+        w = WG.generate(seed=next(seeds), faction="foundry", archetype="pistol", rarity=1)
+        e = s.entities.drop(w, [v.pos[0] + 0.5, v.pos[1] + 0.2, v.pos[2] + 0.2], [0.0, 0.0, 0.0])
+        e.dead = v.id
+        return e, w
+
+    def like(n, honesty, **tags):
+        """What sort of person this is, as far as it matters here."""
+        for k in ("pious", "spiritual", "kind", "empathetic", "gentle", "lawful", "greedy", "aggressive", "menacing", "rough", "tough", "rebellious", "curious"):
+            n.tags.pop(k, None)
+        n.tags.update(tags)
+        n.values["honesty"] = honesty
+
+    def finds(n, v, w, at, secs):
+        """They come upon the body, and nobody else about: (they have it, their poses, what they said)."""
+        for q in m.active.values():
+            if q.alive and q is not n and math.dist(q.pos, v.pos) < 16.0 and q.id in m.brains and not getattr(m.brains[q.id].current, "pinned", False):
+                calm(q)
+                put(q, [X.home[0] + random.uniform(-4.0, 4.0), X.home[1], X.home[2] + random.uniform(-4.0, 4.0)] if math.dist(X.home, v.pos) > 20.0 else [v.pos[0] + 24.0, v.pos[1], v.pos[2] + 14.0])
+        put(n, at, v.pos)
+        p.pos = [v.pos[0] - 34.0, v.pos[1], v.pos[2] - 34.0]
+        n.mind.rel.pop(v.id, None)
+        n.__dict__.setdefault("af_was", {})[v.id] = m.now()                 # (they have looked, there was nothing to be done)
+        i0, did = len(X.msgs), set()
+        for _ in range(int(secs * 20)):
+            ticks(1)
+            did.add((getattr(n, "wp", None) or [None])[0])
+            has = any((WG.spec(x) or {}).get("id") == w["w"]["id"] for x in n.inv.slots if x)
+            if (has and doing(n)[0] != "loot") or SP._not(n).get(w["w"]["id"], 0.0) > m.now():
+                break
+        return has, did, said(i0, n.id)
+
+    # a hard one, and three who would not
+    for _ in range(3):                                   # (whoever it is may have something else on their mind)
+        v, n = grown(2)
+        like(n, 0.05, greedy=0.9, aggressive=0.7)
+        e, w, at = dies(v)
+        had = n.inv.count(w["w"]["st"]["ammo"])
+        has, did, words = finds(n, v, w, at, 40)
+        rounds = n.inv.count(w["w"]["st"]["ammo"]) - had
+        if has:
+            break
+    memo = [x["text"] for x in n.mind.mem.items if x["kind"] == "looted"]
+    check(has and "takeup" in did and memo, "a hard one gets down by the body and takes the pistol up (%s; %s)" % (memo[-1:], words[:3]))
+    check(rounds >= 10, "and the rounds for it (%d of 12)" % rounds)
+    left, v = [], grown(1)[0]
+    e, w, at = dies(v)
+    for n in people(3):
+        like(n, 0.95, pious=0.9, kind=0.8)
+        if e.id not in s.entities.items:
+            e, w = another(v)
+        has, did, words = finds(n, v, w, at, 16)
+        left.append((not has, words[:1]))
+        calm(n)
+    check(sum(x for x, _ in left) >= 2, "of three who hold the dead in honour at least two let it lie (%s)" % left)
+    kid = next((n for n in m.active.values() if 6 <= n.age < 18 and n.alive and not n.d.get("species")), None)
+    if e.id not in s.entities.items:
+        e, w = another(v)
+    if kid is not None:
+        check(SP.body_by(m, e) is v and SP.wanted(m, kid, e.id, e.item, 1.0, [], m.now()) is None, "nobody under eighteen would so much as think of it (%.0f)" % kid.age)
+    # their own people, and you
+    k = grown(1)[0]
+    k.mind.rel_of(v.id).update(kin="sister", like=0.8, familiarity=0.9)
+    k.mind.rel.pop(p.id, None)
+    calm(k)
+    i0 = len(X.msgs)
+    put(k, [v.pos[0] + (at[0] - v.pos[0]) * 0.6, v.pos[1], v.pos[2] + (at[2] - v.pos[2]) * 0.6], v.pos)
+    put(p, e.pos)
+    ticks(4)
+    slot = next((i for i, x in enumerate(p.inv.slots) if (WG.spec(x) or {}).get("id") == w["w"]["id"]), None)
+    ticks(60)
+    l0 = k.mind.rel_of(p.id)["like"]
+    check(slot is not None and l0 < -0.1 and said(i0, k.id), "you take it from under their eyes: they say whose it was (%s; liked %.2f)" % (said(i0, k.id)[:2], l0))
+    i0 = len(X.msgs)
+    if slot is not None:
+        put(p, [k.pos[0] + 1.1, k.pos[1], k.pos[2]])
+        m.on_message(X.conn, {"t": "npc_action", "id": k.id, "a": "give", "slot": slot})
+        ticks(60)
+    l1 = k.mind.rel_of(p.id)["like"]
+    memo = [x["text"] for x in k.mind.mem.items if x["kind"] == "given back"]
+    check(memo and l1 > l0 + 0.2, "give it back, and it is remembered as well (%s; liked %.2f; %s)" % (memo[-1:], l1, said(i0, k.id)[:2]))
+    # the guard
+    g = watchman()
+    if g is not None:
+        for _ in range(2):
+            e, w = another(v)
+            put(g, at, v.pos)
+            p.pos = [v.pos[0] - 34.0, v.pos[1], v.pos[2] - 34.0]
+            g.__dict__.setdefault("af_was", {})[v.id] = m.now()
+            i0 = len(X.msgs)
+            for _ in range(900):
+                ticks(1)
+                memo = [x["text"] for x in g.mind.mem.items if x["kind"] == "secured"]
+                if memo:
+                    break
+            if memo:
+                break
+            calm(g)
+        check(memo, "a guard takes it into keeping (%s; %s)" % (memo[-1:], said(i0, g.id)[-2:]))
+        calm(g)
+        bare(g)
+        stay(g, secs=99999)
+        m.brains[g.id].current.pinned = True
+        put(g, [X.home[0] + 26.0, X.home[1], X.home[2] + 26.0])
+
+    # struck out of their hand
+    def duel(gap=2.0):
+        a, b = grown(2)
+        x, y = spots(2, gap, away=8.0)
+        put(a, x, y)
+        put(b, y, x)
+        p.pos = [x[0] - 30.0, x[1], x[2] - 30.0]
+        arm(a, "sword", "relic")
+        a.body.immortal = b.body.immortal = True
+        a.stats["courage"], b.stats["courage"] = 0.8, 0.8
+        return a, b
+    got = []
+    for _ in range(4):
+        a, b = duel()
+        w = arm(b, "machete", "scrap")
+        fight(a, b.id, far=2)
+        fight(b, a.id, far=2)
+        ticks(12)
+        t0 = m.now()
+        if b.held:
+            m._drop_held(b, "hit")
+        bent, back = False, None
+        for _ in range(100):
+            ticks(1)
+            bent = bent or (getattr(b, "wp", None) or [None])[0] == "takeup"
+            if (WG.spec(m._held_inst(b)) or {}).get("id") == w["w"]["id"] and b.wdrawn:
+                back = m.now() - t0
+                break
+        got.append((bent, back and round(back, 1)))
+        for n in (a, b):
+            calm(n)
+            n.body.immortal = False
+        if sum(1 for x, y in got if x and y) >= 2:
+            break
+    check(sum(1 for x, y in got if x and y) >= 2, "a machete struck out of somebody's hand: down they go for it, and have it again (%s)" % got)
+    # ... and out of reach
+    a, b = duel()
+    stay(b, a.id, 60)
+    fight(a, b.id, far=2)
+    i0, gone_ = len(X.msgs), []
+    for k in range(7):
+        r = a.yaw + math.pi * 0.5
+        e = s.entities.drop(WG.generate(seed=40 + k, archetype="revolver", rarity=1), [a.pos[0] - math.sin(r) * 0.8, a.pos[1] + 0.05, a.pos[2] - math.cos(r) * 0.8], [0.0, 0.0, 0.0])
+        at = None
+        for _ in range(60):
+            ticks(1)
+            if at is None and since(i0, "kicked"):
+                at = list(e.pos)
+        if at is not None:
+            gone_.append(round(math.dist(at, e.pos), 1))
+            i0 = len(X.msgs)
+            if gone_[-1] > 1.0:
+                break
+        s.entities.items.pop(e.id, None)
+    check(gone_ and max(gone_) > 1.0, "whoever still has theirs sends it out of the other one's reach with a boot (%s m)" % gone_)
+    a.body.immortal = b.body.immortal = False
+
+
 def sec_names():
     """What the server calls things, the browser can draw."""
     names = set(X.poses)
@@ -1180,7 +1373,7 @@ def sec_names():
         if isinstance(a, ast.IfExp):
             return lits(a.body) | lits(a.orelse)
         return {x.value for x in (ast.walk(a) if isinstance(a, ast.Call) else [a]) if isinstance(x, ast.Constant) and isinstance(x.value, str)}
-    for fn in ("gunpoint", "handling", "law", "melee", "society", "aftermath"):
+    for fn in ("gunpoint", "handling", "law", "melee", "society", "aftermath", "spoils"):
         with open(os.path.join(ROOT, "sentient", "ai", fn + ".py"), encoding="utf-8") as f:
             tree = ast.parse(f.read())
         for c in ast.walk(tree):
@@ -1228,7 +1421,7 @@ const o = { poses: P.WEAPON_POSES, acts: {}, carries: L.CARRIES }; for (const k 
 SECTIONS = [("a weapon held on them", "held", sec_held), ("told what to do", "orders", sec_orders), ("a child", "child", sec_child), ("a shot past them", "past", sec_past),
             ("at arm's length", "arms", sec_arms), ("the other one is down", "cold", sec_cold), ("how far it goes", "far", sec_far),
             ("where it was aimed", "aimed", sec_aimed), ("nobody to fight", "hands", sec_hands), ("the law", "law", sec_law), ("somebody is hurt", "hurt", sec_hurt),
-            ("names", "names", sec_names)]
+            ("what lies on the ground", "spoils", sec_spoils), ("names", "names", sec_names)]
 
 
 def main():

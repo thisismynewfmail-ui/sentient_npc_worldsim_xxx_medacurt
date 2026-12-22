@@ -1208,6 +1208,12 @@ def _lying(mgr, n, add, now):
         if uni:
             o = mgr.active.get(pc.get("owner")) if pc.get("owner") else None
             if mgr.s.townreg.town_at(pc["pos"][0], pc["pos"][2]) is not None and (o is None or not o.alive or math.dist(o.pos, pc["pos"]) > 6.0):
+                from . import spoils as SP
+                e = mgr.s.entities.items.get(eid)
+                v = SP.body_by(mgr, e) if e is not None and hasattr(mgr, "gp_h") else None
+                if v is not None:                       # (beside somebody dead: not as one picks up a hat - ai/spoils.py)
+                    add(1.05, SP.FromTheDead, "That can't be left lying about", item=eid, body=v.id, qualm=0.0)
+                    return
                 n.hd_fetch = eid
                 add(1.05, A.PickUp, "That can't be left lying about", item=eid)
                 return

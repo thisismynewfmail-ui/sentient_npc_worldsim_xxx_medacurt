@@ -29,7 +29,7 @@ import { setArsenal } from './weapons/npcweapon.js';
 import { freePanel } from './hollow/devpanel.js';
 
 // what the server says of weapons, and of bodies under them: weapons/index.js shows it
-const ARSENAL_FX = new Set(['shot', 'melee', 'arc', 'reload', 'jam', 'drop_held', 'slam', 'doused', 'purse', 'npc_wind', 'vomit']);
+const ARSENAL_FX = new Set(['shot', 'melee', 'arc', 'reload', 'jam', 'drop_held', 'kicked', 'slam', 'doused', 'purse', 'npc_wind', 'vomit']);
 
 export class Game extends Emitter {
   constructor(boot) {

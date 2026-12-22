@@ -21,6 +21,9 @@ big man, somebody of seventy, a child of nine - and weapons of every kind out of
             of it (a limp, a bad arm) is to be seen for as long as it says so
   aid       hands on somebody who is hurt - looking, pressing, winding a bandage, rubbing, shaking awake, feeling for a pulse,
             helping up - standing, lying as they fell, out cold, dead, or you: on the place itself, on every part of every body
+  lying     a weapon nobody has hold of: dropped on level ground, by a wall, in a corner, at a step, over an edge, in snow, it comes
+            to rest flat on its side and nowhere in anything; struck out of a hand it is the same one that falls; whoever takes one up
+            has their hand on it where it lies and it comes up with them; kicked, it goes when the boot is there, and spins
   events    every effect the server can send is one the browser knows, and draws and clears away again: shots of every weapon,
             blows, parries, misses, reloads, jams, a slam into a wall, somebody on fire put out, a purse handed over
 
@@ -445,8 +448,8 @@ for (const w of IN.weapons) {
   step(0.35);
 }
 for (const dt of DTS) for (const part of ['head', 'chest', 'l_thigh']) { say({ t: 'hit', id: 'b', by: 'a', part, r: 'p', sev: 0.8, dt, dir: [1, 0], ev: ['cry'], f: 0, u: 0.5, v: 0.5, n: 2 }, 'onHit'); say({ t: 'hit', id: 'zzz', by: 'a', part, sev: 0.8, dt, dir: [1, 0], ev: [] }, 'onHit'); step(0.1); }
-say({ kind: 'arc', from: [0, 1, 0], to: [1, 1, 0] }); say({ kind: 'slam', id: 'b', k: 0.8 }); say({ kind: 'purse', id: 'b', to: 'player', n: 5 }); say({ kind: 'purse', id: 'b', to: 'a', n: 5 }); say({ kind: 'vomit', id: 'b' }); say({ kind: 'drop_held', id: 'a', k: 'wpn_club', why: 'hurt' });
-E.get('b').last.fi = 0.8; step(1.2); const burning = ars.group.children.length; say({ kind: 'doused', id: 'b' }); E.get('b').last.fi = undefined; for (const k of ['slam', 'doused', 'jam', 'reload', 'drop_held', 'purse', 'melee', 'npc_wind', 'vomit', 'shot']) say({ kind: k, id: 'gone', by: 'gone', tid: 'gone', from: [0, 0, 0], to: [1, 0, 0] });
+say({ kind: 'arc', from: [0, 1, 0], to: [1, 1, 0] }); say({ kind: 'slam', id: 'b', k: 0.8 }); say({ kind: 'purse', id: 'b', to: 'player', n: 5 }); say({ kind: 'purse', id: 'b', to: 'a', n: 5 }); say({ kind: 'vomit', id: 'b' }); say({ kind: 'drop_held', id: 'a', k: 'wpn_club', why: 'hurt' }); say({ kind: 'kicked', by: 'a', id: 'i9', s: 0.34, p: [0.5, 0, 0] });
+E.get('b').last.fi = 0.8; step(1.2); const burning = ars.group.children.length; say({ kind: 'doused', id: 'b' }); E.get('b').last.fi = undefined; for (const k of ['slam', 'doused', 'jam', 'reload', 'drop_held', 'kicked', 'purse', 'melee', 'npc_wind', 'vomit', 'shot']) say({ kind: k, id: 'gone', by: 'gone', tid: 'gone', from: [0, 0, 0], to: [1, 0, 0] });
 const busy = ars.fx.length; await new Promise((r) => setTimeout(r, 600)); step(8);
 Object.assign(out, { errs, kinds: [...kinds], sounds, busy, burning, left: ars.fx.length, children: ars.group.children.length, asked: sent.some((m) => m.t === 'wspec' && m.ids.includes('nobody-knows-it')) });
 """
@@ -509,6 +512,104 @@ def left_over():
         out[name] = [bd, key]
     return out
 
+
+# ------------------------------------------------------------------------------------------------ on the ground
+SECTIONS["lying"] = LOOK + r"""
+const { Entities, ItemSim } = await import('./entities.mjs'), AR = await import('./weapons/index.mjs'), LY = await import('./weapons/lying.mjs'), shapes = await import('./shapes.mjs');
+shapes.setup([{ name: 'air', shape: 'none' }, { name: 'stone', shape: 'cube', solid: true }, { name: 'snow', shape: 'layer', solid: true }]);
+const clock = globalThis.performance; let NOW = 0; Object.defineProperty(globalThis, 'performance', { value: { now: () => NOW * 1000 }, configurable: true, writable: true });
+class El { constructor() { this.style = {}; this.childNodes = []; } appendChild(c) { this.childNodes.push(c); return c; } removeChild() {} remove() {} replaceChildren() {} set textContent(v) {} get textContent() { return ''; } }
+globalThis.window = { innerWidth: 800, innerHeight: 600 };
+const node = new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 1 : k === 'then' ? undefined : k === 'getChannelData' ? () => new Float32Array(8) : k === 'currentTime' ? 0 : k === 'sampleRate' ? 44100 : node, apply: () => node, construct: () => ({}), set: () => true });
+const one = [...new Map(IN.weapons.map((w) => [w.a, w])).values()], corner = (b, i) => v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z), whole = (p) => p.map((c) => +c.toFixed(2)); let n = 0;
+const stage = (get, Y, cam) => { const scene = new THREE.Scene(), game = { scene, audio: node, link: { send() {} }, world: { get, getMeta: () => 1, lightAt: () => [15, 0] }, env: { daylight: 1 }, settings: { gameplay: { show_names: false } }, admin: { active: false }, player: { pos: [0, Y, 4], yaw: 0, camera: cam } };
+  NOW = 0; const E = game.entities = new Entities(game); E.labels = new El(); if (!E.group.parent) scene.add(E.group); return { scene, game, E }; };
+// ---- let fall, on every kind of ground
+{
+  const R = out.fall = {}, cam = new THREE.PerspectiveCamera(70, 1.33, 0.05, 300); cam.position.set(0, 62, -8); cam.lookAt(0, 60, 0); cam.updateMatrixWorld();
+  const G = { level: (x, y) => (y < 60 ? 1 : 0), wall: (x, y) => (y < 60 || (x >= 1 && y < 63) ? 1 : 0), corner: (x, y, z) => (y < 60 || ((x >= 1 || z >= 1) && y < 63) ? 1 : 0), step: (x, y) => (y < 60 || (x >= 1 && y < 61) ? 1 : 0), edge: (x, y) => (y < (x >= 1 ? 57 : 60) ? 1 : 0), snow: (x, y) => (y < 60 ? 1 : y === 60 ? 2 : 0) };
+  for (const [wn, wf] of Object.entries(G)) for (const w of one) for (let k = 0; k < 2; k++) {
+    const { game, E } = stage(wf, 60, cam); let knocks = 0, q0 = null, p0 = null, t = 0, tick = 0;
+    const ars = game.arsenal = { get: () => w, dropped: (s) => new LY.Lying(s, ars, k * 1.7 + n * 0.31), knock: () => { knocks++; }, glint: () => {}, glints: 0 };
+    const a = n * 2.399, x = wn === 'level' ? 0.5 : 0.35 + 0.5 * ((n * 0.618) % 1), z = wn === 'corner' ? 0.3 + 0.5 * ((n * 0.381) % 1) : 0.5, sim = new ItemSim([x, 61, z], [Math.sin(a) * 1.3, 1.5, Math.cos(a) * 1.3], game.world), at = `${w.a} ${wn} #${k}`; n++;
+    const free = (x, y, z) => { const by = Math.floor(y), c = wf(Math.floor(x), by, Math.floor(z)); return c === 0 || c === 2 && y - by >= 0.104; };
+    const deep = (x, y, z) => { if (free(x, y, z)) return 0; for (let d = 0.01; d < 1.2; d += 0.01) if (free(x, y + d, z) || free(x + d, y, z) || free(x - d, y, z) || free(x, y, z + d) || free(x, y, z - d) || free(x - d, y, z - d)) return d; return 1.2; };
+    for (let f = 0; f < 200; f++) {
+      NOW += 1 / 60; t += 1 / 60;
+      for (; tick * 0.05 < t; tick++) { sim.advance(game.world, 0.05); if (tick % 2 === 0) { const s = { id: 'i1', type: 'item', k: 'wpn_' + w.a, n: 1, wid: w.id, p: whole(sim.p) }; if (!sim.rest) s.v = whole(sim.v); E.onSnapshot({ t: 'ents', tick, list: [s] }); } }
+      E.update(1 / 60, cam); const e = E.map.get('i1'), L = e && e.model; if (!L || !L.lie || !L.group.visible) continue;
+      const g = L.w.group; g.updateWorldMatrix(true, true); const q = L.group.getWorldQuaternion(new THREE.Quaternion()), p = L.group.getWorldPosition(new THREE.Vector3());
+      if (q0) { worst(R, wn === 'edge' ? 'deep' : 'jump', p.distanceTo(p0) * 60, at + ' ' + t.toFixed(2)); worst(R, 'turn', q.angleTo(q0) * 60, at + ' ' + t.toFixed(2)); } q0 = q; p0 = p;
+      if (f < 199) continue;
+      let dp = 0, lo = 9; const b = L.w.asset.bbox;
+      for (let i = 0; i < 8; i++) { if (w.a === 'whip') v.copy(L.mid).add(u.set(i & 1 ? 20 : -20, i & 2 ? 10 : -10, i & 4 ? 1.5 : -1.5)); else corner(b, i); v.applyMatrix4(g.matrixWorld); dp = Math.max(dp, deep(v.x, v.y + 0.012, v.z)); const fl = E._lieFloor(v.x, v.y + 0.3, v.z); if (Number.isFinite(fl)) lo = Math.min(lo, v.y - fl); }
+      worst(R, 'in', dp, at); worst(R, 'over', lo, at); worst(R, 'tilt', 1 - Math.abs(v.set(0, 0, 1).applyQuaternion(q).y), at); if (L.down < 1) worst(R, 'restless', 1, at); if (knocks !== 1) worst(R, 'knocks', Math.abs(knocks - 1), at + ' ' + knocks);
+    }
+  }
+  R.n = n;
+}
+// ---- struck out of a hand, taken up, booted: the arsenal itself, and the page's own people and things
+const cam = new THREE.PerspectiveCamera(70, 1.33, 0.05, 300); cam.position.set(0, 1.6, -4); cam.lookAt(0, 0.6, 0); cam.updateMatrixWorld();
+const flat = (x, y) => (y < 0 ? 1 : 0), SELF = NW.arsenal;
+const run = (w, o, app, secs, each) => {
+  const S = stage(flat, 0, cam), ars = S.game.arsenal = new AR.Arsenal(S.game); ars.init(S.scene); NW.setArsenal(ars); ars.learn(w); if (o) ars.learn(o); S.E.onApps({ a: app }); S.ars = ars; S.t = 0; let tick = 0;
+  while (S.t < secs) { NOW += 1 / 60; S.t += 1 / 60; for (; tick * 0.05 < S.t; tick++) { const l = each.tick(S, tick * 0.05, tick); if (tick % 2 === 0) S.E.onSnapshot({ t: 'ents', tick, list: l }); } S.E.update(1 / 60, cam); ars.update(1 / 60); S.scene.updateMatrixWorld(true); const e = S.E.map.get('a'); if (e && e.model && e.model.j) each.frame(S, e.model); }
+  return S;
+};
+const lies = (S, id) => { const i = S.E.map.get(id); return i && i.model && i.model.lie ? i.model : null; }, npc = (yaw, w, more) => ({ id: 'a', type: 'npc', p: [0, 0, 0], yaw, anim: 'idle', hw: w ? w.id : null, held: w ? 'wpn_' + w.a : null, look: null, wc: 'low', ...more });
+const thing = (w, p, vel) => { const s = { id: 'i1', type: 'item', k: 'wpn_' + w.a, n: 1, wid: w.id, p: whole(p) }; if (vel) s.v = whole(vel); return s; };
+{
+  const R = out.struck = {}; let k = 0;
+  for (const w of one) {
+    const T0 = 0.8, at = w.a; let sim = null, prev = null, sent = false; k++;
+    run(w, null, IN.apps[k % 4], 2.6, { tick(S, st, tick) {
+      if (st >= T0 && !sent) { sent = true; const p = [0.35, 1.0, -0.4], vel = [Math.sin(k) * 1.2, 1.4, Math.cos(k) * 1.2]; sim = new ItemSim(p, vel, S.game.world); S.ars.onFx({ t: 'fx', kind: 'drop_held', id: 'a', k: 'wpn_' + w.a, why: 'hit', p, v: vel }); } else if (sim) sim.advance(S.game.world, 0.05);
+      const l = [npc(0, st < T0 + 0.05 ? w : null)]; if (sim && st > T0 + 0.1) l.push(thing(w, sim.p, sim.rest ? null : sim.v)); return l; },
+    frame(S, m) {
+      const L = lies(S, 'i1'), G = (S.E.ghosts || []).filter((g) => g.mesh && g.lie), seen = (m.arms.w ? 1 : 0) + (L && L.group.visible ? 1 : 0) + G.length; if (S.t > 0.4 && seen !== 1) worst(R, 'seen', 1 + Math.abs(seen - 1), `${at} ${S.t.toFixed(2)}: ${seen}`);
+      const g = m.arms.w ? m.arms.w.group : L ? L.w.group : G.length ? G[0].lie.w.group : null; if (!g || S.t < T0 - 0.1) return; g.updateWorldMatrix(true, false);
+      const p = v.copy(G.length ? G[0].lie.mid : L ? L.mid : v.set(0, 0, 0)).applyMatrix4(g.matrixWorld).clone(); if (prev && prev.id === (m.arms.w ? 1 : 2)) worst(R, 'jump', p.distanceTo(prev.p) * 60, `${at} ${S.t.toFixed(2)}`); prev = { p, id: m.arms.w ? 1 : 2 }; } });
+  }
+}
+{
+  const R = out.taken = {}; let k = 0;
+  for (const w of IN.weapons) {
+    const ang = k * 2.399, d0 = 0.3 + 0.42 * ((k * 0.618) % 1), item = [Math.sin(ang) * d0, 0.001, -Math.cos(ang) * d0], yaw = Math.atan2(-item[0], -item[2]), at = `${w.a} body${k % 4}`, T0 = 0.8, T1 = T0 + 0.85, T2 = T1 + 0.6; let got = null, prev = null, picked = false; k++;
+    const S = run(w, null, IN.apps[(k - 1) % 4], T2 + 1.0, { tick(S, st) {
+      if (st >= T1 && !picked) { picked = true; S.ars.lifted({ t: 'pickup', id: 'i1', by: 'a', k: 'wpn_' + w.a, n: 1 }); S.E.forget('i1'); }
+      const l = [npc(yaw, picked ? w : null, { wp: st < T0 || st >= T2 ? null : st < T1 ? ['takeup', +(st - T0).toFixed(2), 0, 1, 'i1', 'item', 0, 0.5, 0.5] : ['takeup', +(st - T0).toFixed(2), 0, 1] })]; if (!picked) l.push(thing(w, item)); return l; },
+    frame(S, m) {
+      const L = lies(S, 'i1'), up = [...S.ars.up.values()][0], A = m.arms, M = A.w ? A.w.group.matrixWorld : L ? L.w.group.matrixWorld : up ? up.M : null, h = m.j.gripR.getWorldPosition(new THREE.Vector3()), q = `${at} ${S.t.toFixed(2)}`;
+      if (!M) { if (picked) worst(R, 'nowhere', 1, q); return; }
+      const p = new THREE.Vector3().setFromMatrixPosition(M); if (prev && S.t > T0) { worst(R, 'jump', p.distanceTo(prev[0]) * 60, q); worst(R, 'hand', h.distanceTo(prev[1]) * 60, q); } prev = [p, h];
+      if (A.w && !got) { got = S.t; worst(R, 'off', h.distanceTo(p), at); if (!A.draw) worst(R, 'popped', 1, at); }
+      if (A.w && !A.lash) for (let i = 0; i < 8; i++) worst(R, 'in', -corner(A.w.asset.bbox, i).applyMatrix4(M).y, q);
+      const [low, who] = lowest(m); worst(R, 'body', -low, `${who} ${q}`); } });
+    if (!got) worst(R, 'never', 1, at); if (S.ars.up.size) worst(R, 'left', 1, at);
+  }
+  R.n = k;
+}
+{
+  const R = out.boot = {}; let k = 0, least = [9, '']; const D = 0.45, BOOT = 0.34;
+  for (const o of IN.weapons.filter((w, i) => i % 2 === 0 && w.a !== 'whip')) {
+    const w = IN.weapons[(k * 7 + 5) % IN.weapons.length], bare = k % 5 === 4, ang = k * 2.399, item = [Math.sin(ang) * D, 0.001, -Math.cos(ang) * D], first = item.slice(), yaw = Math.atan2(-item[0], -item[2]), T0 = 0.8, at = `${o.a} by ${bare ? 'nothing' : w.a}`; let vel = null, went = false, sent = false, moved = null, near = [9, 0], q0 = null, spun = 0; k++;
+    run(w, o, IN.apps[k % 4], T0 + 2.2, { tick(S, st) {
+      if (st >= T0 && !sent) { sent = true; S.ars.onFx({ t: 'fx', kind: 'kicked', by: 'a', id: 'i1', s: BOOT, p: whole(item) }); }
+      if (st >= T0 + BOOT && !went) { went = true; vel = [Math.sin(ang) * 6.4, 0.9, -Math.cos(ang) * 6.4]; }
+      if (vel) { vel[1] -= 1.1; for (const q of [0, 2]) item[q] += vel[q] * 0.05; const y = item[1] + vel[1] * 0.05; if (y <= 0.001) { item[1] = 0.001; vel[1] = 0; const s = Math.hypot(vel[0], vel[2]), g = s > 0.3 ? Math.max(0, s - 0.25) / s : 0; vel[0] *= g; vel[2] *= g; if (!g) vel = null; } else item[1] = y; }
+      return [npc(yaw, bare ? null : w, { anim: 'fight_stance' }), thing(o, item, vel)]; },
+    frame(S, m) {
+      const L = lies(S, 'i1'), q = `${at} ${S.t.toFixed(2)}`; if (!L) { if (S.t > 0.4) worst(R, 'gone', 1, q); return; }
+      const g = L.w.group, b = L.w.asset.bbox, toe = m.j.ankleR.localToWorld(new THREE.Vector3(0, -0.6, -2.6)), d = g.localToWorld(b.clampPoint(g.worldToLocal(toe.clone()), new THREE.Vector3())).distanceTo(toe), P = S.E.map.get('i1').obj.position;
+      if (S.t > T0 && d < near[0]) near = [d, S.t]; if (moved === null && Math.hypot(P.x - first[0], P.z - first[2]) > 0.04) moved = S.t;
+      if (S.t > T0) { let lo = 9; for (let i = 0; i < 8; i++) lo = Math.min(lo, corner(b, i).applyMatrix4(g.matrixWorld).y); worst(R, 'in', -lo, q); worst(R, 'over', lo, q); const Q = L.group.quaternion.clone(); if (q0) spun += Q.angleTo(q0); q0 = Q; }
+      const [low, who] = lowest(m); worst(R, 'body', -low, `${who} ${q}`); } });
+    worst(R, 'gap', near[0], at); if (moved === null) worst(R, 'stays', 1, at); else worst(R, 'apart', Math.abs(moved - near[1]), at); if (spun < least[0]) least = [+spun.toFixed(2), at];
+  }
+  R.n = k; R.spun = least;
+}
+NW.setArsenal({ get: (id) => byId[id] || null }); Object.defineProperty(globalThis, 'performance', { value: clock, configurable: true, writable: true });
+"""
 
 # ------------------------------------------------------------------------------------------------ what must hold
 # (lengths on people in skin pixels, 1 = 5.3 cm; heights over the ground and distances to a target in metres, speeds in m/s)
@@ -646,6 +747,34 @@ def c_hits(d):
     check(d["alike"] <= 2 and d["median"] > 0.4, "of %d pairs of blows on one place, %d look alike %s" % (d["pairs"], d["alike"], [c for c in d["closest"] if c[0] < 0.06]))
     for k, (far, back) in d["left"].items():
         check(far > 0.15 and back < 0.09, "%s: to be seen for as long as the server says so (%.2f m), and gone after it (%.2f m)" % (k, far, back))
+
+
+def c_lying(d):
+    f, s, t, b = d["fall"], d["struck"], d["taken"], d["boot"]
+    under(f, "in", 0.07, "%d weapons let fall: at rest none of them is in the ground, a wall or a step" % f["n"])
+    under(f, "over", 0.03, "... nor over it")
+    under(f, "tilt", 0.02, "... each flat on its side")
+    never(f, "restless", "they all come to rest")
+    never(f, "knocks", "with one knock each")
+    under(f, "jump", 9.0, "and none of them jumps on the way")
+    under(f, "deep", 14.0, "... nor over an edge, three metres down")
+    never(s, "seen", "struck out of a hand: there is always the one weapon to be seen, no second one and no gap")
+    under(s, "jump", 9.0, "... which goes on from where it was")
+    for k, what in (("nowhere", "taken up, it is always somewhere"), ("popped", "it doesn't pop into the hand"), ("never", "everybody has it in the end"), ("left", "nothing of it is left on the ground")):
+        never(t, k, what)
+    under(t, "off", 0.17, "%d taken up: the hand is on it where it lies" % t["n"])
+    under(t, "jump", 10.0, "... and it comes up with the hand")
+    under(t, "hand", 10.0, "... no hand jumps")
+    under(t, "in", 0.11, "... no end of it goes into the ground")
+    under(t, "body", 0.11, "... nor they themselves")
+    never(b, "gone", "sent off with a boot, it stays in sight")
+    under(b, "gap", 0.05, "%d of them booted: the boot is at the thing" % b["n"])
+    never(b, "stays", "... which goes")
+    under(b, "apart", 0.07, "... at that moment")
+    under(b, "in", 0.02, "... along the ground")
+    under(b, "over", 0.03, "... not over it")
+    under(b, "body", 0.11, "... whoever does it stays on it as well")
+    check(b["spun"][0] > 2.0, "... and it spins as it goes (the least of them %s rad: %s)" % tuple(b["spun"]))
 
 
 def c_events(d):

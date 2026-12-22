@@ -2373,7 +2373,9 @@ class Fight(Action):
             ML.goes_further(self, npc, ctx, now, d)            # (fists until it is more than that)
         rl = getattr(npc, "reload_until", None)
         reloading = rl is not None and now < rl
-        if ranged and bout is not None and ML.at_the_muzzle(self, npc, ctx, dt, tp, now, reloading, visible):
+        if bout is not None and self._ground(npc, ctx, dt, tp, d, now):
+            pass                                   # (a weapon lying there: for it, or away with it - ai/spoils.py)
+        elif ranged and bout is not None and ML.at_the_muzzle(self, npc, ctx, dt, tp, now, reloading, visible):
             pass                                   # (somebody right on top of the gun: off them first; or behind something to load)
         elif ranged and bout is not None and visible and ML.is_down(ctx, self.target) and self._covered(npc, ctx, dt, tp, d, now):
             # (on the ground, and that is enough: held there, not shot at)
@@ -2454,6 +2456,10 @@ class Fight(Action):
         self.t += dt
         return "run"
 
+    def _ground(self, npc, ctx, dt, tp, d, now):
+        from . import spoils as SP
+        return SP.at_hand(self, npc, ctx, dt, tp, d, now)
+
     def _covered(self, npc, ctx, dt, tp, d, now):
         from . import melee as ML
         ux, uz = (tp[0] - npc.pos[0]) / max(d, 1e-3), (tp[2] - npc.pos[2]) / max(d, 1e-3)
@@ -2468,6 +2474,9 @@ class Fight(Action):
             ML.wind_off(ctx, npc)
             npc.bout = npc.brace = None
             npc.crouch = False
+            if self.__dict__.get("grab") is not None:
+                from . import spoils as SP
+                SP.end_up(npc)
         super().stop(npc, ctx)
         npc.aim_t = 0.0                            # (the weapon goes back in its holster: Action.stop)
 

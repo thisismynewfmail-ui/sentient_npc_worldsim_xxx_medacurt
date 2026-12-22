@@ -625,6 +625,15 @@ export class Arsenal {
       return;
     }
     if (m.kind === 'jam') { const e = this._entity(m.id); weaponSound(g.audio, 'jam', this._distTo(e ? e.pos : null)); return; }
+    if (m.kind === 'kicked') {
+      // somebody's boot, at a weapon on the ground (ai/spoils.py): what lies there is drawn a moment behind, so is the boot
+      if (!m.p) return;
+      const e = this._entity(m.by), M = e && e.model, s = (m.s || 0.3) + 0.1, at = new THREE.Vector3(...m.p);
+      const where = () => { const i = this.game.entities.map.get(m.id); return i && i.obj ? at.copy(i.obj.position) : at; };
+      if (M && M.weaponSwing) M.weaponSwing(null, 'blunt', { wind: s, part: 'item', where, name: 'boot', sure: true });
+      this._later(s, () => { weaponSound(g.audio, 'scrape', this._distTo(m.p)); this.smoke([m.p[0], m.p[1] + 0.05, m.p[2]], { n: 2, size: 0.055, life: 0.35, grow: 1.7, color: 0xc4baa6, rise: 0.1 }); });
+      return;
+    }
     if (m.kind === 'drop_held') { const e = this._entity(m.id); if (e && e.model && e.model.weaponDrop) this.letFall(e, m); }
     // knocked into a wall (sim/struck.py reeling): the thud of it, dust off the wall, their head snapping after
     if (m.kind === 'slam') {
@@ -801,6 +810,7 @@ export function weaponSound(audio, kind, dist = 0, opt = {}) {
     // off the ground: a scrape, and it is in the hand
     case 'lift': B(1500, 0.09, 0.12, 1.4, 'bandpass'); T(1900, 0.05, 0.03, 'triangle', 1.15, 0.05); B(700, 0.05, 0.14, 1, 'lowpass', 0.09); break;
     // a weapon dropped: steel, wood or leather, once and again as it comes to lie
+    case 'scrape': B(900, 0.05, 0.2, 1, 'lowpass'); B(2600, 0.5, 0.1, 2.2, 'bandpass', 0.03); T(1400, 0.05, 0.05, 'triangle', 0.8, 0.02); break;
     case 'clatter': {
       const k = 0.3 + 0.7 * (opt.k || 0.5), wood = opt.of === 'wood';
       if (opt.of === 'leather') { B(620, 0.08, 0.35 * k, 1, 'lowpass'); B(1900, 0.03, 0.12 * k, 1.5, 'bandpass', 0.02); break; }

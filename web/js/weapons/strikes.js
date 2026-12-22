@@ -78,6 +78,8 @@ const S = {
   upper: { w: { P: [5.6, -4.2, -0.6], b: { tw: -0.45, pw: -0.18, bow: 0.3, sd: 0.12, drop: 2.0 } }, go: 'fist', from: [0.6, -5.5, 1.5], then: 'through', e: { P: [2.6, 7.4, -5.2], b: { tw: 0.45, pw: 0.2, bow: -0.12 } }, hit: 0.1, after: 0.14, back: 0.3, step: 3.0, h: { tw: 0.35, pw: 0.16, bow: 0.04 } },
   shove: { both: 1, w: { P: [3.4, 1.6, -2.2], b: { tw: 0, bow: 0.02, drop: 0.6 } }, go: 'fist', then: 'pull', e: { P: [3.6, 1.4, -4.4], b: { bow: 0.14 } }, hit: 0.09, after: 0.16, back: 0.26, step: 4.2, h: { bow: 0.4 } },
   kick: { foot: 1, w: { P: [4.6, 1.2, -3.6], b: { tw: -0.1, bow: 0.06, ry: 5.0, rz: 0.4, rx: 2.4, lx: -1.6, lz: 0.2, drop: 0.6 } }, go: 'foot', then: 'pull', e: { P: [4.6, 1.0, -3.8], b: { bow: 0.06, ry: 3.0, rz: -2.0, rx: 2.4, lx: -1.6, lz: 0.2, drop: 0.5 } }, hit: 0.1, after: 0.16, back: 0.3, step: 1.6, h: { bow: -0.26, tw: 0.2 } },
+  // (at what lies on the ground - somebody's weapon, sent out of their reach: the leg back, and through along the floor)
+  boot: { foot: 1, low: 1, w: { P: [4.6, 1.2, -3.6], b: { tw: 0.16, bow: 0.12, sd: -0.06, nod: 0.3, ry: 2.4, rz: 4.8, rx: 2.4, lx: -1.5, lz: -0.6, drop: 0.5 } }, go: 'foot', then: 'through', e: { P: [4.6, 1.0, -3.8], b: { tw: -0.2, bow: -0.04, sd: -0.04, nod: 0.16, ry: 3.4, rz: -9.6, rx: 1.4, lx: -1.5, lz: -0.2, drop: 0.2 } }, hit: 0.1, after: 0.2, back: 0.34, step: 1.4, h: { tw: -0.05, bow: 0.1, nod: 0.3 } }
 };
 export const STRIKES = S;
 // ... the same with what takes both hands
@@ -118,7 +120,7 @@ export const strikesOf = (kind, a) => (OF[a === 'baton' ? 'baton' : kind] || OF.
 export const strikeSuits = (kind, a, name, part) => (OF[a === 'baton' ? 'baton' : kind] || OF.club).some((e) => e[0] === name && e[BAND(part) + 1] >= 0.2);
 
 // (what is unarmed about it: the fists, the feet)
-export const BARE = new Set(['punch', 'cross', 'swing', 'upper', 'shove', 'kick']);
+export const BARE = new Set(['punch', 'cross', 'swing', 'upper', 'shove', 'kick', 'boot']);
 
 // ---------------------------------------------------------------------------------------------- one of them, in time
 const _S = new THREE.Vector3(), _d = new THREE.Vector3(), _p = new THREE.Vector3(), _l = new THREE.Vector3(), _T = new THREE.Vector3(), _M = new THREE.Vector3();
@@ -241,7 +243,7 @@ export class Strike {
     // the legs, at somebody on the ground: down there with it
     const y0 = C.y0 === undefined ? T.y : C.y0, two = P.cx !== undefined, up = P.go === 'fist' || two || P.go === 'point' && !(P.from && P.from[1] > 4) ? clamp((y0 - 6.5) / 3) : 0, deep = clamp((-7 - y0) / 9, 0, 1.3);
     if (up) { o.b[BOW] *= 1 - 0.85 * up; o.b[DROP] *= 1 - 0.8 * up; o.b[SHR] = 0.9 * up; }
-    if (deep) { o.b[BOW] += 0.42 * deep; o.b[DROP] += 3.4 * deep; }
+    if (deep && !P.low) { o.b[BOW] += 0.42 * deep; o.b[DROP] += 3.4 * deep; }
     T = this._there(o, T, C);
     // (their faces do not meet over it: how much further in they could go)
     const w1 = o.b[BOW]; this.room = y0 < -8 || !C.b ? 99 : 2.2 * Math.cos(w1) - (Math.max(y0, 10.7) - y0) * Math.sin(w1) - T.z - 10.2;
@@ -257,7 +259,9 @@ export class Strike {
         if (PAIR.has(this.kind)) { cross(o, C, 1); o.F.y = clamp(to.y - 0.6, -2, 5.5); o.F.z = Math.max(to.z + 1.4, -Math.sqrt(Math.max(9, R * R - 1.5 - (o.F.y - C.sy) * (o.F.y - C.sy)))); return clamp(-to.z - 1.4 + o.F.z, -2, 4); }
         o.F.copy(from.F); o.D.copy(from.D); o.U.copy(from.U); o.L = 'at'; o.Lp.copy(_d); o.Lp.x = Math.min(o.Lp.x, -0.6); return off;
       }
-      if (P.go === 'foot') { if (this.limb) { o.L = from.L; o.Lp.copy(from.Lp); } else { V(o.Lp, [-4.4, 1.6, -3.4]); o.F.set(4.8, 0.8, -3.4); o.L = 'at'; } o.b[RY] = clamp(C.hipH + to.y, 1.5, 11); o.b[RX] = clamp(to.x * 0.7, 0.4, 3); o.b[RZ] = -Math.min(10.5, Math.max(5, -to.z - 1.5)); o.b[LX] = -1.6; o.b[LZ] = 0.4; o.b[FEET] = 1; return clamp(-to.z - 11.5, -2, 3); }
+      if (P.go === 'foot') { if (this.limb) { o.L = from.L; o.Lp.copy(from.Lp); } else { V(o.Lp, [-4.4, 1.6, -3.4]); o.F.set(4.8, 0.8, -3.4); o.L = 'at'; } o.b[RY] = clamp(C.hipH + to.y, 1.5, 11); o.b[RX] = clamp(to.x * 0.7, 0.4, 3); o.b[RZ] = -Math.min(10.5, Math.max(5, -to.z - 1.5)); o.b[LX] = -1.6; o.b[LZ] = 0.4; o.b[FEET] = 1;
+        if (P.low) { o.b[RY] = 0.3; o.b[RZ] = -clamp(-to.z - 3.0, 3.4, 8.6); o.b[LZ] = -0.6; return clamp(-to.z - 9.6, -1.4, 2); }
+        return clamp(-to.z - 11.5, -2, 3); }
       if (P.both) { o.F.copy(_d); o.F.x = 2.8; o.L = 'at'; o.Lp.copy(_d); o.Lp.x = -2.8; } else if (P.left) { o.L = 'at'; o.Lp.copy(_d); o.F.set(4.0, 2.4, -4.4); } else { o.F.copy(_d); o.L = 'at'; o.Lp.set(-3.6, 2.6, -4.4); }
       return off;
     }

@@ -100,7 +100,7 @@ export class Lying {
   // e: {last: its newest snapshot (v: how it flies), dist}; at: where it is; floor(x, y, z): the top of the ground under a place
   lie(e, at, dt, floor) {
     const g = this.group, q = this.q, v = e.last && e.last.v; at = this._beside(at, floor);
-    const ground = floor(at[0], at[1] + 0.3, at[2]), up = Number.isFinite(ground) ? at[1] - ground : 0, S = this.off;
+    const ground = floor(at[0], at[1] + 0.3, at[2]), up = Number.isFinite(ground) ? at[1] - ground : v ? 9 : 0, S = this.off;            // (no ground anywhere near under it: it is falling)
     const air = up > 0.06 || (!!v && abs(v[1]) > 0.9);
     if (!this.met) {
       this.met = true;
@@ -116,9 +116,21 @@ export class Lying {
         const k = 1 - exp(-dt * 15 * near);
         this._rest([at[0], ground, at[2]], floor); q.slerp(this.flat, k); S[0] += (this.rest.dx - S[0]) * k; S[1] += (this.rest.dz - S[1]) * k; this.rest = null;
       }
-      g.position.set(S[0], max(this.T / 2, this._low(q) - up), S[1]); g.quaternion.copy(q);
+      // (over an edge the ground is gone from under it all at once: it is not let down all at once)
+      const y = max(this.T / 2, this._low(q) - up); this.lift = max(y, (this.lift ?? y) - 2.5 * dt);
+      g.position.set(S[0], this.lift, S[1]); g.quaternion.copy(q);
       return;
     }
+    // (sent along the ground with a boot: round and round, flat on its side)
+    const sp = v ? hypot(v[0], v[2]) : 0;
+    if (sp > 0.35 && (this.down > 0.3 || this.skids) && !this.air) {
+      if (!this.skids) { this.skids = v[0] * cos(this.seed) + v[2] * sin(this.seed) > 0 ? 1 : -1; if (this.down > 1) { q.copy(this.flat); } }
+      q.premultiply(_q2.setFromAxisAngle(Y1, this.skids * min(13, sp * (2.2 / (0.45 + this.L))) * dt));
+      S[0] *= exp(-dt * 6); S[1] *= exp(-dt * 6); this.rest = null; this.down = 0.8; this.hard = 0.15;
+      g.quaternion.copy(q); g.position.set(S[0], this.lift = max(this.T / 2, this._low(q)) - clamp(up, -0.5, 0.06), S[1]);
+      return;
+    }
+    this.skids = 0;
     if (this.air) { this.air = false; this.down = 0; this.hard = clamp((this.fell - 0.6) / 5, 0.15, 1); if (this.arsenal && this.arsenal.knock) this.arsenal.knock(this, this.hard, at); }
     this._rest(at, floor);
     const R = this.rest, y0 = R.y - clamp(up, -0.5, 0.06);
@@ -131,6 +143,7 @@ export class Lying {
       g.quaternion.copy(q).multiply(_q.setFromAxisAngle(X1, r));
       g.position.set(S[0], y0 + max(this.T / 2, this._low(g.quaternion) - this.L * 0.5 * abs(_v.copy(X1).applyQuaternion(this.flat).y)), S[1]);
     } else { g.quaternion.copy(this.flat); g.position.set(R.dx, y0 + this.T / 2, R.dz); }
+    this.lift = g.position.y;
     // a glint of light along it
     this.wait -= dt;
     if (this.wait <= 0) {

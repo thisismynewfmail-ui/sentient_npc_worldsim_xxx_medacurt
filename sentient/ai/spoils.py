@@ -5,7 +5,9 @@ rounds there are for it besides.  Most look round first; many kneel by whoever i
 as that, and cannot do it.  Few do it with others looking on - and those who do look on have something to say about it, to you
 as to anybody else: most of all whoever was fond of the dead, who wants it put back (and it may be).
 
-Taking a weapon up off the ground at all is here as well (take_up): down on a knee, the hand on it where it lies, and up with it."""
+Taking a weapon up off the ground at all is here as well (take_up): down on a knee, the hand on it where it lies, and up with it.
+And so is one that lies there in the middle of a fight (at_hand): whoever has nothing in their hands goes for it, if they think
+they will get there; whoever still has theirs sends it out of the other's reach with a boot."""
 import math
 import random
 
@@ -73,6 +75,187 @@ def end_up(n, act=None):
     n.wp_on = None
     if act is not None and getattr(act, "want", None) is not None:
         n.hd_want, act.want = act.want, None
+
+
+# ================================================================== in the middle of a fight
+NEAR = 6.0                                    # how far off anybody goes for one with somebody at them (m)
+BOOT = 0.34                                   # seconds until the boot is at it
+
+
+def _clear_to(mgr, n, pos):
+    return P.raycast_visibility(mgr.s.world, [n.pos[0], n.pos[1] + 1.62, n.pos[2]], [pos[0], pos[1] + 0.12, pos[2]]) > 0.4
+
+
+def _lying(mgr, n, d, far, have, now, tp=None, down=False):
+    """The best for them of what lies about, in the fight they are in (d: how far off the other is, far: how far this goes - ai/melee.py):
+    (how much sense it makes to go for it, the thing) - or None."""
+    from . import melee as ML
+    best = None
+    for e in mgr.s.entities.near(n.pos, NEAR):
+        w = WG.spec(e.item)
+        if w is None or e.pickup_delay > 0.3 or abs(e.pos[1] - n.pos[1]) > 1.1 or ML.harm_of(e.item) > far or _not(n).get(w["id"], -1e9) > now:
+            continue
+        di = math.dist(e.pos, n.pos)
+        if e.owner != n.id and di > 1.5 and not (_clear_to(mgr, n, e.pos) if di < 3.6 else _sees(mgr, n, e.pos, NEAR)):
+            continue                                    # (what lies close by they have taken in, whichever way they look now; not what is behind a wall)
+        v = WM.effectiveness(n, e.item, d, mgr)
+        if v < have * 1.5:
+            continue
+        k = 0.25 + min(0.5, (v / have - 1.5) * 0.15) + GP.nerve(n) * 0.25 - di * 0.11 + (0.15 if e.owner == n.id else 0.0)
+        if tp is not None:
+            k += 0.3 if down else (-0.35 if math.dist(e.pos, tp) < di - 0.4 else 0.0) - (0.2 if d < 1.6 else 0.0)
+        if best is None or k > best[0]:
+            best = (k, e)
+    return best
+
+
+def at_hand(act, n, mgr, dt, tp, d, now):
+    """One step of a fight with a weapon lying there.  True: that is what they are busy with."""
+    g = act.__dict__.get("grab")
+    if g is not None:
+        return (_booting if g["kick"] else _grabbing)(act, n, mgr, g, dt, tp, d, now)
+    b = act.bout
+    if now < act.__dict__.get("grab_t", 0.0) or n.age < ADULT or b.wind or b.slip is not None:
+        return False
+    act.grab_t = now + random.uniform(0.25, 0.45)
+    if now < max(getattr(n, "reel_until", 0.0), getattr(n, "reload_until", None) or 0.0):
+        return False
+    from . import melee as ML
+    held = mgr._held_inst(n) if n.held else None
+    down = bool(ML.is_down(mgr, act.target))
+    spare = WM.best_weapon(n, d, mgr, upto=b.far)[1]
+    have = max([2.0] + [WM.effectiveness(n, x, d, mgr) for x in (held, spare) if x is not None])
+    best = _lying(mgr, n, d, b.far, have, now, tp, down)
+    if best is not None and best[0] + random.uniform(-0.1, 0.1) > 0.3:
+        act.grab = {"kick": False, "id": best[1].id, "t": now, "last": now, "stuck": 0.0, "hit": False, "has": False}
+        act.mover = act.search = None
+        n.held = n.hw = n.wact = None                   # (whatever that was in their hand, it was no use to them)
+        n.wdrawn = False
+        if random.random() < 0.5:
+            _word(mgr, n, "sp_dive", by=act.target, now=now, loud=True)
+        return True
+    if held is None and spare is not None:
+        # (they have another one on them)
+        mgr.draw_weapon(n, d, upto=b.far, foe=act.target)
+        act.cool, b.wait = max(act.cool, 0.8), max(b.wait, 0.2)
+        if random.random() < 0.6:
+            _word(mgr, n, "sp_other", by=act.target, now=now, loud=True)
+        return False
+    if held is not None and ML.harm_of(held) and mgr._weapon_of(act.target) is None:
+        been = act.__dict__.setdefault("booted", set())
+        for e in mgr.s.entities.near(n.pos, 1.7):
+            if e.id in been or WG.spec(e.item) is None or e.owner == n.id or not e.rest or abs(e.pos[1] - n.pos[1]) > 0.5 or math.dist(e.pos, tp) > 4.5:
+                continue
+            been.add(e.id)                              # (they think of it once)
+            if random.random() < 0.5 + GP.lean(n, "calm", "disciplined", "clever") * 0.3 + (0.3 if n.profession in UNIFORM else 0.0):
+                act.grab = {"kick": True, "id": e.id, "t": now, "at": None}
+                act.mover = act.search = None
+                return True
+    return False
+
+
+def _let_be(act, n, mgr, d, now):
+    act.grab, act.grab_t, act.up_id = None, now + 1.5, None
+    end_up(n)
+    if not n.held:
+        mgr.draw_weapon(n, d, upto=act.bout.far, foe=act.target)
+    return False
+
+
+def _grabbing(act, n, mgr, g, dt, tp, d, now):
+    from . import melee as ML
+    e = mgr.s.entities.items.get(g["id"])
+    late, g["last"] = now - g["last"] > 0.3, now
+    if late and not g["has"]:                           # (knocked about in the middle of it: from the beginning)
+        act.up_id = None
+        end_up(n)
+    hurt = not g["hit"] and getattr(n, "struck_t", -1e9) > g["t"]
+    g["hit"] = g["hit"] or hurt
+    if not g["has"]:
+        if e is None or now - g["t"] > 4.0 or (hurt and random.random() < 0.5):
+            return _let_be(act, n, mgr, d, now)
+        dx, dz = e.pos[0] - n.pos[0], e.pos[2] - n.pos[2]
+        di = math.hypot(dx, dz)
+        if di > 1.0 and act.__dict__.get("up_id") != g["id"]:
+            GP._turn(n, math.atan2(-dx, -dz), min(1.0, dt * 12.0))
+            n.anim, n.look = "run", ("pos", tuple(e.pos))
+            q = min(n.walk_speed() * 2.3, max(1.2, di * 4.5))
+            g["stuck"] += 0.0 if ML._go(n, mgr, dx / di * q, dz / di * q) else dt
+            return True if g["stuck"] < 0.5 else _let_be(act, n, mgr, d, now)
+    r = take_up(mgr, n, act, g["id"], dt, how="grabbed")
+    if r == "fail":
+        return _let_be(act, n, mgr, d, now)
+    if act.got is not None and not g["has"]:
+        g["has"], act.want = True, None                 # (no time to look it over)
+        inst = getattr(n, "hw", None)
+        mgr.draw_weapon(n, d, upto=max(act.bout.far, ML.harm_of(inst) if inst is not None else 0), foe=act.target)
+        act.cool, act.aim = max(act.cool, 0.4), 0.0
+        if random.random() < 0.75:
+            _word(mgr, n, "sp_armed", by=act.target, now=now, loud=True)
+    if r == "done":
+        act.grab, act.grab_t = None, now + 1.0
+        return False
+    return True
+
+
+def _booting(act, n, mgr, g, dt, tp, d, now):
+    """The other one's weapon, out of the other one's reach."""
+    from . import melee as ML
+    e = mgr.s.entities.items.get(g["id"])
+    if e is None or now - g["t"] > 1.8 or now < getattr(n, "reel_until", 0.0):
+        act.grab = None
+        return False
+    dx, dz = e.pos[0] - n.pos[0], e.pos[2] - n.pos[2]
+    di = math.hypot(dx, dz) or 1e-3
+    n.vel[0] = n.vel[2] = 0.0
+    n.anim = "fight_stance"
+    if g["at"] is None:
+        GP._turn(n, math.atan2(-dx, -dz), min(1.0, dt * 13.0))
+        n.look = ("pos", tuple(e.pos))
+        turned = math.cos(math.atan2(-dx, -dz) - n.yaw) > 0.9
+        if abs(di - 0.45) > 0.12 and not (turned and now - g["t"] > 0.7 and di < 0.8):
+            v = max(-2.2, min(2.8, (di - 0.45) * 7.0))
+            ML._go(n, mgr, dx / di * v, dz / di * v)
+        elif turned:
+            g["at"], g["gone"] = now, False
+            mgr.s.app.broadcast({"t": "fx", "kind": "kicked", "by": n.id, "id": e.id, "s": BOOT, "p": [round(x, 2) for x in e.pos]})
+        return True
+    if not g["gone"] and now - g["at"] >= BOOT:
+        # away from both of them; with the other one right behind it, off to one side
+        g["gone"] = True
+        ax, az = e.pos[0] - tp[0], e.pos[2] - tp[2]
+        al = math.hypot(ax, az) or 1e-3
+        x, z = dx / di * 0.7 + ax / al, dz / di * 0.7 + az / al
+        if math.hypot(x, z) < 0.6:
+            s = random.choice((-1.0, 1.0))
+            x, z = dx / di * 0.35 - dz / di * s, dz / di * 0.35 + dx / di * s
+        k = random.uniform(5.6, 7.2) / math.hypot(x, z)
+        e.vel, e.rest, e.skid, e.pickup_delay = [x * k, 0.9, z * k], False, True, 0.4
+        if random.random() < 0.7:
+            _word(mgr, n, "sp_kick", by=act.target, now=now)
+    if now - g["at"] > BOOT + 0.38:
+        act.grab = None
+        return False
+    return True
+
+
+def turns_on(mgr, n, tid):
+    """Somebody has struck them, they have nothing in their hands, and there lies something: do they go for it, rather than run?"""
+    from . import melee as ML
+    now = mgr.now()
+    if n.age < ADULT or n.d.get("species") or not hasattr(mgr, "gp_h") or now < getattr(n, "gp_yield", 0.0) or n.body.health() < 0.45 or not GP._can(n):
+        return False
+    tp = mgr.entity_pos(tid)
+    if tp is None:
+        return False
+    E = n.mind.emotions
+    if n.stats.get("courage", 0.5) * 0.7 + E.get("anger", 0.0) * 0.4 + GP.lean(n, "aggressive", "rough", "menacing") * 0.25 - E.get("fear", 0.0) * 0.45 < 0.32:
+        return False
+    d = math.dist(tp, n.pos)
+    far = 3 if mgr.is_creature(tid) else ML.how_far(mgr, n, tid)
+    spare = WM.best_weapon(n, d, mgr, upto=far)[1]
+    best = _lying(mgr, n, d, far, max(2.0, WM.effectiveness(n, spare, d, mgr) if spare is not None else 0.0), now, tp, bool(ML.is_down(mgr, tid)))
+    return best is not None and best[0] > 0.35
 
 
 # ================================================================== whose it was
@@ -610,6 +793,11 @@ GL.LINES.update({
     "sp_thanks": {"any": ["...Thank you.", "Thank you. It was {them}'s. It's all I have of them.", "I'm sorry I shouted. Thank you."], "kin": ["Thank you. {them} would have... thank you."],
                   "proud": ["You did the right thing."], "rough": ["Right. Good. ...Thanks."], "anxious": ["Oh, thank you. Thank you."], "old": ["There's some decency left, then."]},
     "sp_kept": {"any": ["I'll keep it safe.", "It still has the marks of their hand.", None], "kin": ["I'll look after it. I promise."], "rough": ["Stupid thing. Look at it."]},
+    "sp_dive": {"any": ["No you don't!", "Get away from that!", None, None], "anxious": ["Please, please, please -"], "rough": ["Mine!"]},
+    "sp_armed": {"any": ["Now then.", "My turn.", "Come on, then!", "Back! Get back!"], "anxious": ["Stay back! I'll use it! I'll USE it!"], "rough": ["Now we're talking."], "proud": ["That's better."],
+                 "uniform": ["Down! On the ground!"], "calm": ["That will do."]},
+    "sp_other": {"any": ["I've got another.", "Did you think that was all?", None], "rough": ["Plenty more where that came from."], "proud": ["I never carry just the one."]},
+    "sp_kick": {"any": ["You won't be needing that.", "Forget it.", "Don't even think about it."], "rough": ["Fetch."], "uniform": ["Leave it. Hands where I can see them."], "proud": ["Looking for this?"]},
     "sp_rounds": {"any": ["And the rounds.", "Any more for it? ...There.", "You had some to spare. Good.", None], "rough": ["All of it."], "greedy": ["Every last one."]},
     "sp_watched": {"any": ["I was only... seeing if they were breathing.", "I was just looking.", "Somebody ought to cover them up."], "anxious": ["I wasn't going to take anything!"],
                    "proud": ["What? I was paying my respects."], "pious": ["I was only praying for them."], "teen": ["I didn't touch it! I didn't touch anything!"]},

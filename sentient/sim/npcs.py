@@ -1868,6 +1868,8 @@ class NPCManager:
             elif n.mind.emotions.get("anger", 0) > n.stats.get("self_control", 0.5) and n.stats.get("courage", 0.5) > 0.4 \
                     and n.mind.emotions.get("fear", 0) <= n.stats.get("courage", 0.5) + 0.3 and n.body.health() >= 0.35:
                 br.switch(A.Fight(target=src), self)
+            elif SP.turns_on(self, n, src):
+                br.switch(A.Fight(target=src), self)   # (nothing in their hands - but there lies something: ai/spoils.py)
             else:
                 br.switch(A.Flee(threat=src), self)
         elif reaction == "welcome":
@@ -4453,7 +4455,7 @@ class NPCManager:
         e = self.s.entities.items.get(eid)
         if not e:
             return False
-        by = SP.body_by(self, e) if WG.spec(e.item) is not None and e.owner != n.id else None
+        by = SP.body_by(self, e) if WG.spec(e.item) is not None and e.owner != n.id and how != "grabbed" else None
         if WG.spec(e.item) is not None and None not in n.inv.slots:
             # a weapon they wanted enough to walk over for, and a full pack: the least of what they carry (nothing they
             # treasure, wear or fight with) is set down to make room for it
@@ -4505,7 +4507,7 @@ class NPCManager:
                     n.mind.feel("joy", 0.25, None, "found a %s" % s["name"].lower(), None, self.now())
                     self.say(n, self.rng.choice(["This is the best %s ever." % k, "I'm keeping this one.", "Look what I found!"]))
                     break
-        if e.owner and e.owner != n.id:
+        if e.owner and e.owner != n.id and how != "grabbed":           # (in the middle of a fight, that is not theft)
             LAW.took(self, n.id, e.item, e.owner, self.now())
             self.witness(n.pos, "theft", n.id, e.owner)
             n.mind.feel("guilt", 0.2 * n.values.get("honesty", 0.5), e.owner, "I took something that wasn't mine", None, self.now())
