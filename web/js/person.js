@@ -38,7 +38,8 @@ import { displayPose } from './display_pose.js';
 import { alienLook, alienBody, alienPosture, isMaskApp, MaskTells, darkness, HOLLOW_GREEN } from './hollow/alien.js';
 import { holdPose, holdGroup, holdOf, holdSpeed, holdLying } from './hollow/poses.js';
 import { chorePose, CHORE_TOOLS, NEAR_FACE } from './hollow/chores.js';
-import { NpcArms } from './weapons/npcweapon.js';            // weapons in hand and holstered, hit reactions (weapons/)
+import { NpcArms } from './weapons/npcweapon.js';            // weapons in hand and holstered (weapons/)
+import { BodyReact, skinAt } from './weapons/reactions.js';  // how their body takes a blow, and what is left of it after
 import { paintMarks } from './weapons/marks.js';            // bruises, welts, burns, wounds and scars on the skin
 import { Gait, legTo } from './gait.js';                    // the walk: the feet planted under them whichever way they go
 
@@ -515,7 +516,8 @@ export class HumanModel {
     this.lightF = 1;
     this.heldKey = null; this.heldMesh = null;
     this.toolKey = null; this.toolMesh = null;
-    this.arms = null;                 // the arsenal: the weapon in their hands, those holstered, how they take a blow
+    this.arms = null;                 // the arsenal: the weapon in their hands, those holstered
+    this.rx = null;                   // ... and how they take a blow (weapons/reactions.js)
     // at work (hollow/chores.js): the chore's state (kept: nothing made a frame), published as this.chore while it runs;
     // the point at a chore's anchor where no device answers for it
     this._co = {}; this.chore = null; this._choreOn = false;
@@ -772,6 +774,7 @@ export class HumanModel {
     // the arsenal's state is rebuilt with the body (the weapon finds its new hands next frame); marks are painted again
     if (this.arms) this.arms.dispose();
     this.arms = new NpcArms(this);
+    if (!this.rx) this.rx = new BodyReact(this);         // (a change of clothes doesn't cut short what a blow has started)
     this._marksKey = null;
   }
 
@@ -891,7 +894,7 @@ export class HumanModel {
   }
   _applyLight() {
     for (const m of this.gearMats ? this.materials.concat(this.gearMats) : this.materials) {
-      m.userData.uLight.value = this.lightF;
+      m.userData.uLight.value = this.lightF + (this.flickF || 0);
       if (m.userData.uTorch) m.userData.uTorch.value = this.torchF || 0;
     }
   }
@@ -1177,6 +1180,7 @@ export class HumanModel {
       const o = this._gaitO;
       o.f = !moving ? 0 : mv ? mv[0] : speed; o.r = moving && mv ? mv[1] : 0; o.drop = this.dropS || 0; o.short = called ? 0.7 : 1;
       o.fem = fem; o.turn = turns ? this.yawV : 0;
+      if (this.rx) { o.limpL = this.rx.af.limpL; o.limpR = this.rx.af.limpR; o.weary = this.rx.af.wind; }
       G.step(dt, B, S, o);
       this.phase = G.ph * Math.PI * 2 + Math.PI / 2;
     }
@@ -1486,6 +1490,12 @@ export class HumanModel {
     j.hipL.rotation.set(c.hipLX, 0, c.hipLZ || 0); j.hipR.rotation.set(c.hipRX, 0, c.hipRZ || 0);
     j.kneeL.rotation.x = c.knL; j.kneeR.rotation.x = c.knR;
     j.ankleL.rotation.x = c.anL; j.ankleR.rotation.x = c.anR;
+    // ---- a blow, and what is left of one: the back, the pelvis, the legs under it (weapons/reactions.js; the head, the
+    // face and the hands further down). Held in a device, lying or dead, a body only jerks
+    const rx = this.rx && (this.rx.live || s.bd) ? this.rx : null;
+    const own = !fixed && c.lie < 0.35 && !s.dead && !s.uncon && !s.sleep;
+    if (rx) { rx.step(dt, s, own); rx.body(s, c, gw, own && !s.sit && anim !== 'jump'); }
+    else if (this.rx) this.rx.rest();
     // ---- skirts follow the legs
     if (this.skirts.length) {
       const fwd = Math.max(0, c.hipLX, c.hipRX), back = Math.max(0, -Math.min(c.hipLX, c.hipRX));
@@ -1528,13 +1538,14 @@ export class HumanModel {
     this.headPitch = lerp(this.headPitch, hp, 1 - Math.exp(-dt * 6));
     j.neck.rotation.set(-this.headPitch * 0.35 + (c.neckX || 0), this.headYaw * 0.4, 0);     // (neckX: tipped back further)
     j.head.rotation.set(-this.headPitch * 0.65, this.headYaw * 0.6, (c.headZ || 0) + Math.sin(this.t * 0.7) * 0.015);
+    if (rx) rx.head();
     // eyes: what the head can't turn to, the eyes follow (iris moves a texel left/right, up/down); a device may move them
     const ey = clamp(tyaw - hy, -0.5, 0.5), ep = clamp(tpitch - hp, -0.4, 0.4);
     const gz = ho && ho.gaze;
     this.eyeYaw = lerp(this.eyeYaw, (gz ? gz[0] * 0.22 : ey) + Math.sin(this.t * 0.37) * 0.05, 1 - Math.exp(-dt * 18));
     this.eyePitch = lerp(this.eyePitch, gz ? gz[1] * 0.22 : ep, 1 - Math.exp(-dt * 18));
     // ---- face: blinking, expression, talking
-    const [en, ei] = (ho && ho.expr) || s.expr || ['neutral', 0];
+    const [en, ei] = (ho && ho.expr) || (rx && own && rx.face()) || s.expr || ['neutral', 0];
     // (held in a field, the eyes follow the person's state too: squeezed shut enduring it, half-lidded hanging limp)
     // (a portrait sets the lids itself: half-lidded and tired, shut asleep - upright, not lying down)
     // (held in a device: the lids the server sends, or the mode's)
@@ -1593,17 +1604,42 @@ export class HumanModel {
     this.chore = co;                                // (a device's frame times its reaction to it: CLIENT 7.4)
     // ---- the Hollow's gear and looks: the crown, the hive mark, the throat clamp; the cloak and the glow; a Mask's glint
     this._gear(s, dt, ctx, ctx.far ? 0 : open);
-    // ---- the arsenal: the weapon in their hands (the arms solved onto it), those holstered, a blow's reaction
-    if (this.arms && (s.hw || s.hol || this.arms.w || this.arms.hol.size || this.arms.reacts.length || this.arms.tremor > 0 || this.arms.swing)) {
-      try { this.arms.update(dt, s); } catch (e) { if (!this._armsErr) { this._armsErr = 1; console.warn('weapon pose', e); } }
-    }
+    // ---- the arsenal: the weapon in their hands (the arms solved onto it), those holstered; then a blow's word for the
+    // hands: to where it hurts
+    try {
+      const A = this.arms, up = A && (s.hw || s.hol || A.w || A.hol.size || A.swing);
+      if (up) A.update(dt, s);
+      if (rx) rx.hands(!!(A && A.w));
+      if (up) A.finish();
+    } catch (e) { if (!this._armsErr) { this._armsErr = 1; console.warn('weapon pose', e); } }
     // ---- marks on the skin (repainted only when they changed)
     if (s.mkv !== undefined && s.mk) this.setMarks(s.mk, s.mkv);
     else if (s.mkv === undefined && this._marksKey) this.setMarks([], null);
   }
 
   // ------------------------------------------------------------------ the arsenal's hooks (weapons/)
-  react(r, part, dir, sev, dt, ev) { if (this.arms) this.arms.react(r, part, dir, sev, dt, ev); }
+  // a blow: what the body did (r), where, which way it went (the world's x and z), how hard, what kind of harm (dt), what
+  // came of it (ev); o: {f, u, v (where on the part), g (how well they bear it), a (with what), n (how many at once)}
+  // - where on their skin it landed: {part, f, u, v}
+  react(r, part, dir, sev, dt, ev, o) { return this.rx ? this.rx.hit({ ...o, r, part, dir, sev, dt, ev }) : null; }
+  // such a place as a point in the world (and which way is out of the skin there)
+  skinPoint(q, out = new THREE.Vector3(), n = null) {
+    if (!this.j) return null;
+    const S = skinAt(this.B, q.part, q.f, q.u, q.v), o = this.j[S.j];
+    if (!o) return null;
+    o.updateWorldMatrix(true, false);
+    out.copy(S.p).applyMatrix4(o.matrixWorld);
+    if (n) n.copy(S.n).transformDirection(o.matrixWorld);
+    return out;
+  }
+  // lit for an instant by something on them (a current's flashes: weapons/impact.js): that much more light than there is
+  flicker(k) { if (k !== (this.flickF || 0)) { this.flickF = k; this._applyLight(); } }
+  // the voice they cry out in: its pitch by sex, size and who they are
+  voice() {
+    const a = this.app || {}, r = ((a.seed || 7) % 97) / 97, grow = this.B.grow ?? 1, fem = this.B.fem > 0.5;
+    const f = grow < 0.8 ? 330 - grow * 60 + r * 50 : fem ? 200 + r * 60 : 105 + r * 50;
+    return { f: this.alien ? f * 0.7 : f, kid: grow < 0.8 };
+  }
   weaponKick(rec) { if (this.arms) this.arms.kickWeapon(rec); }
   weaponSwing(a, dt) { if (this.arms) this.arms.startSwing(a, dt); }
   weaponReload(time, n, sound) { if (this.arms) this.arms.startReload(time, n, sound); }
@@ -1675,7 +1711,7 @@ export class HumanModel {
       p.chestX += 0.06 * s.cold + sh; p.headX = (p.headX || 0) + 0.12 * s.cold;
       if (free && !moving) { p.shLX = 0.7; p.shRX = 0.7; p.shLY = -1.05; p.shRY = 1.05; p.elL = 2.0; p.elR = 2.0; p.shLZ = 0.18 + sh; p.shRZ = -0.18 - sh; }
     }
-    if (s.pain > 0.45) { p.chestX += 0.1 * s.pain; set({ lean: 0.08 * s.pain }); if (free && !moving) { p.shRX = 0.9; p.elR = 1.4; } }
+    if (s.pain > 0.45 && !s.bd) { p.chestX += 0.1 * s.pain; set({ lean: 0.08 * s.pain }); if (free && !moving) { p.shRX = 0.9; p.elR = 1.4; } }
     if (!emo || k < 0.15) return;
     switch (emo) {
       case 'joy': case 'contentment': case 'gratitude': case 'hope': {

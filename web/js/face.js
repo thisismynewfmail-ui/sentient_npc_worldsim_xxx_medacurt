@@ -35,6 +35,16 @@ const EXPR = {
   playful: ['wink', [1, 0], 'grin'],
   dreamy: ['lidded', [1, 1], 'smile'],
   humming: ['lidded', [0, 1], 'o'],          // the Choir Organ's captive: the mouth held open on the hum (hollow/poses.js)
+  // what a blow does to a face (weapons/moves.js)
+  agony: ['squeeze', [0, 1], 'scream'],      // the eyes screwed shut, the mouth wide on a cry
+  scream: ['wide', [1, 1], 'scream'],        // ... and wide open: terror
+  gritted: ['squint', [-1, -1], 'clench'],   // bearing it: the teeth bared, the eyes narrowed
+  wince: ['wince', [0, 1], 'grit'],          // one eye shut on it
+  gasp: ['wide', [1, 1], 'gasp'],            // the breath gone in: disbelief
+  seized: ['wide', [0, 1], 'clench'],        // the current: the jaw locked, the eyes staring
+  winded: ['squint', [0, 1], 'gasp'],        // no air
+  dazed: ['lidded', [0, 1], 'slack'],        // nobody quite home
+  rolled: ['rolled', [0, 1], 'slack'],       // the eyes gone up under the lids
 };
 
 export class FaceRig {
@@ -122,6 +132,7 @@ export class FaceRig {
       let shape = s.shape;
       if (shape === 'wink' && side > 0) shape = 'smile';
       else if (shape === 'wink') shape = 'soft';
+      if (shape === 'wince') shape = side > 0 ? 'squeeze' : 'squint';
       if (shape === 'closed' || shape === 'smile' || shape === 'squeeze') {
         // closed eyes: a lash line; smiling eyes curve up (^), squeezed eyes point inward (> <)
         for (let i = 0; i < W; i++) {
@@ -151,7 +162,7 @@ export class FaceRig {
       ix = clamp(ix, x0, x0 + W - iw);
       if (s.shape === 'down') ix = clamp(x0 + Math.floor((W - iw) / 2), x0, x0 + W - iw);
       const iy0 = wide ? T + 1 : T + 1 + (s.gy < 0 ? 0 : 0);
-      const iy1 = wide ? T + H - 2 : T + H - 1 - (s.gy < 0 ? 1 : 0);
+      const iy1 = shape === 'rolled' ? iy0 : wide ? T + H - 2 : T + H - 1 - (s.gy < 0 ? 1 : 0);
       const irisC = this.glow || this.iris;
       for (let y = iy0; y <= iy1; y++) {
         for (let k = 0; k < iw; k++) {
@@ -216,6 +227,15 @@ export class FaceRig {
       case 'small': S(7, y, lip); S(8, y, lip, 0.7); break;
       case 'smirk': S(7, y, lip); S(8, y, lip); S(9, y - 1, lip); break;
       case 'o': S(7, y, dark); S(8, y, dark); S(7, y + 1, dark); S(8, y + 1, shade(dark, 1.3)); S(6, y, lip, 0.5); S(9, y, lip, 0.5); break;
+      // a cry, as wide as the mouth goes; the teeth clenched and bared; a breath caught; the jaw hanging
+      case 'scream':
+        for (let x = 6; x <= 9; x++) { S(x, y - 1, x === 6 || x === 9 ? lip : teeth); S(x, y, dark); S(x, y + 1, x === 6 || x === 9 ? lip : tongue); }
+        S(5, y, lip, 0.7); S(10, y, lip, 0.7); break;
+      case 'clench':
+        for (let x = 6; x <= 9; x++) { S(x, y - 1, x % 2 ? teeth : shade(teeth, 0.82)); S(x, y, x % 2 ? shade(teeth, 0.86) : shade(teeth, 0.7)); }
+        S(5, y - 1, lip); S(5, y, lip); S(10, y - 1, lip); S(10, y, lip); break;
+      case 'gasp': for (let k = -1; k <= 1; k++) { S(7, y + k, dark); S(8, y + k, shade(dark, k > 0 ? 1.4 : 1)); } S(6, y, lip, 0.8); S(9, y, lip, 0.8); break;
+      case 'slack': S(6, y, lip, 0.8); S(7, y, dark); S(8, y, dark); S(9, y, lip, 0.8); S(7, y + 1, lip); S(8, y + 1, lip); break;
       case 'frown': S(6 - w, y + 1, lip); S(7, y, lip); S(8, y, lip); S(9 + w, y + 1, lip); break;
       case 'cry': S(6, y + 1, lip); S(7, y, dark); S(8, y, dark); S(9, y + 1, lip); S(7, y + 1, lip, 0.6); S(8, y + 1, lip, 0.6); break;
       case 'grit': for (let x = 6; x <= 9; x++) S(x, y, x % 2 ? teeth : shade(teeth, 0.75)); S(5, y, lip, 0.6); S(10, y, lip, 0.6); break;

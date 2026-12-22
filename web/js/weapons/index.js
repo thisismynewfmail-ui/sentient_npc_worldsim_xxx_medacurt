@@ -1,10 +1,11 @@
 // The arsenal in the browser: the specs of the weapons this browser has seen (its own pack's, a shop's, those in people's
 // hands, on their hips and on the ground - asked of the server by id: 'wspec'), and every effect a weapon makes in the
-// world: tracers and bolts and beams (in the weapon's own projectile colour), the electric arc between a prod's prongs and
-// into whatever it touches, muzzle flashes, black-powder smoke, casings spat out of the ejection port, sparks off stone,
-// blood off flesh (Settings > Gameplay > gore), and the sounds of them all.
+// world: tracers and bolts and beams (in the weapon's own projectile colour), the electric arc between a prod's prongs,
+// muzzle flashes, black-powder smoke, casings spat out of the ejection port, sparks off stone, blood off flesh (Settings >
+// Gameplay > gore), and the sounds of them all. What is seen and heard where a blow lands on someone is impact.js.
 import * as THREE from 'three';
 import { buildWeapon } from './wmodel.js';
+import { landed, cry, felt } from './impact.js';
 
 const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
 const hex = (c, d = 0xffe0a0) => { try { return new THREE.Color(c || d); } catch (e) { return new THREE.Color(d); } };
@@ -326,16 +327,17 @@ export class Arsenal {
 
   smoke(pos, opt = {}) {
     // a cloud of black-powder smoke: grows, rises, drifts, thins
-    const n = opt.n || 5;
+    // (opt: color - or a warm grey -, rise m/s, life: how long against a cloud's, grow: how many times wider it ends)
+    const n = opt.n || 5, k = opt.life || 1, up = opt.rise ?? 0.42, wide = opt.grow ?? 3;
     for (let i = 0; i < n; i++) {
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.smokeTex, color: new THREE.Color().setHSL(0.09, 0.05, 0.66 + Math.random() * 0.14, THREE.SRGBColorSpace), transparent: true, opacity: 0.7, depthWrite: false,
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.smokeTex, color: opt.color !== undefined ? new THREE.Color(opt.color) : new THREE.Color().setHSL(0.09, 0.05, 0.66 + Math.random() * 0.14, THREE.SRGBColorSpace), transparent: true, opacity: 0.7, depthWrite: false,
         rotation: Math.floor(Math.random() * 4) * Math.PI / 2 }));
-      const p = new THREE.Vector3(...pos);
-      const v = new THREE.Vector3((Math.random() - 0.5) * 0.5, 0.25 + Math.random() * 0.35, (Math.random() - 0.5) * 0.5);
+      const p = new THREE.Vector3(...pos), w = Math.min(1, (opt.size || 0.5) * 2);
+      const v = new THREE.Vector3((Math.random() - 0.5) * 0.5 * w, up * (0.6 + Math.random() * 0.8), (Math.random() - 0.5) * 0.5 * w);
       if (opt.dir) v.addScaledVector(new THREE.Vector3(...opt.dir), 1.2 + Math.random());
       sp.position.copy(p);
       const s0 = (opt.size || 0.5) * (0.6 + Math.random() * 0.6);
-      this._add({ obj: sp, t: 0, dur: 1.6 + Math.random() * 1.4, update: (f, dt) => { sp.position.addScaledVector(v, dt); v.multiplyScalar(1 - dt * 1.2); sp.scale.setScalar(s0 * (1 + f * 3)); sp.material.opacity = 0.55 * (1 - f); } });
+      this._add({ obj: sp, t: 0, dur: (1.6 + Math.random() * 1.4) * k, update: (f, dt) => { sp.position.addScaledVector(v, dt); v.multiplyScalar(1 - dt * 1.2); sp.scale.setScalar(s0 * (1 + f * wide)); sp.material.opacity = 0.55 * (1 - f); } });
     }
   }
 
@@ -476,47 +478,37 @@ export class Arsenal {
     if (m.kind === 'drop_held') { const e = this._entity(m.id); if (e && e.model && e.model.weaponDrop) e.model.weaponDrop(); }
   }
 
+  // someone was struck (the server's word of it: who, where on them, how hard, with what, which way it went, what came of
+  // it). Their body takes it (weapons/reactions.js), what it looks and sounds like where it landed is impact.js - and so is
+  // what it is like when it was you.
   onHit(m) {
     const g = this.game;
-    const isMe = m.id === 'player' || m.id === (g.playerId || 'player');
-    const e = isMe ? null : this._entity(m.id);
-    // where on them: the part's centre, from their model
-    let at = null;
-    if (e && e.model && e.model.partPoint) at = e.model.partPoint(m.part);
-    if (!at && e && e.pos) at = new THREE.Vector3(e.pos[0], e.pos[1] + 1.1, e.pos[2]);
-    const dir = m.dir ? [m.dir[0], 0.15, m.dir[1]] : [0, 0, 0];
-    if (e && e.model && e.model.react) e.model.react(m.r || 'flinch', m.part, m.dir || [0, 0], m.sev || 0.3, m.dt, m.ev || []);
-    const dt = m.dt;
-    if (at) {
-      if (dt === 'shock' || dt === 'neural') {
-        // the current into the body: from the prongs (if the one who did it is drawn) to the point it touched
-        const A = this._anchorOf(m.by, 'tip') || this._anchorOf(m.by, 'prongA');
-        if (A) this.arc(A, at, { color: '#cfeeff', dur: 0.45, n: 3, jag: 0.14, glow: 0.3 });
-        this.sparks(at.toArray(), dir, 0xbfe8ff, 10);
-      } else if (dt === 'plasma' || dt === 'burn') {
-        this.sparks(at.toArray(), dir, 0xff9040, 8);
-        this.smoke(at.toArray(), { n: 2, size: 0.25 });
-      } else if (dt === 'blunt' || dt === 'fist') {
-        if ((m.sev || 0) > 0.35) this.debris(at.toArray(), { n: 3, color: 0xd0c8b8, size: 0.02, dir, push: 1, speed: 1, life: 0.3 });
-      } else if (dt === 'whip') {
-        // a lash: no gout of blood - a spray of sweat and, struck again on a welt, a little
-        if ((m.sev || 0) > 0.5) this.blood(at.toArray(), dir, 0.2);
-      } else {
-        this.blood(at.toArray(), dir, Math.min(2, (m.sev || 0.3) * (m.n || 1)));
-      }
-      const fl = ['bullet_lo', 'bullet_hi', 'pellet', 'kinetic', 'cut', 'chop', 'pierce'].includes(dt);
-      weaponSound(g.audio, fl ? 'flesh' : dt === 'blunt' || dt === 'fist' ? 'thud' : dt === 'cut' ? 'slash' : 'flesh', this._distTo(at.toArray()));
+    if (m.id === 'player' || m.id === (g.playerId || 'player')) { felt(this, m); return; }
+    const e = this._entity(m.id), M = e && e.model;
+    if (!M) return;
+    const d = e.pos ? this._distTo(e.pos) : 0;
+    const on = M.react ? M.react(m.r || 'flinch', m.part, m.dir || [0, 0], m.sev || 0.3, m.dt, m.ev || [], { f: m.f, u: m.u, v: m.v, g: m.g, a: m.a, n: m.n, dead: !!(e.last && e.last.dead) }) : null;
+    if (on && M.skinPoint) landed(this, M, on, m, d);
+    else if (M.partPoint || e.pos) {
+      const at = M.partPoint ? M.partPoint(m.part) : null;
+      this._plain(at ? at.toArray() : [e.pos[0], e.pos[1] + 0.6, e.pos[2]], m, d);
     }
-    if (isMe) {
-      // you: a flash of red, a shake of the view, the hurt
-      g.audio && g.audio.hurt && g.audio.hurt();
-      const p = g.player;
-      p.camKick = (p.camKick || 0) - 0.04 * (0.5 + (m.sev || 0.3));
-      p.camKickYaw = (p.camKickYaw || 0) + (Math.random() - 0.5) * 0.06 * (m.sev || 0.3);
-      const v = document.getElementById('hurt-flash');
-      if (v) { v.style.opacity = String(Math.min(0.75, 0.25 + (m.sev || 0.3) * 0.6)); v.style.background = dt === 'shock' ? 'radial-gradient(transparent 40%, rgba(120,200,255,0.55))' : 'radial-gradient(transparent 40%, rgba(160,0,0,0.6))'; setTimeout(() => { v.style.opacity = '0'; }, 140); }
-    }
+    if (M.voice && !(e.last && (e.last.dead || e.last.uncon)) && !(m.ev || []).includes('death')) cry(g.audio, M.voice(), m, d);
   }
+
+  // (an animal, anything without a person's body)
+  _plain(at, m, d) {
+    const dir = m.dir ? [m.dir[0], 0.15, m.dir[1]] : [0, 0, 0], dt = m.dt;
+    if (dt === 'shock' || dt === 'neural') {
+      const A = this._anchorOf(m.by, 'tip') || this._anchorOf(m.by, 'prongA');
+      if (A) this.arc(A, at, { color: '#cfeeff', dur: 0.45, n: 3, jag: 0.14, glow: 0.3 });
+      this.sparks(at, dir, 0xbfe8ff, 10);
+    } else if (dt === 'plasma' || dt === 'burn') { this.sparks(at, dir, 0xff9040, 8); this.smoke(at, { n: 2, size: 0.25 }); } else if (dt === 'blunt' || dt === 'fist') this.smoke(at, { n: 1, size: 0.15, life: 0.4, color: 0xcfc6b4 });
+    else this.blood(at, dir, Math.min(1.5, (m.sev || 0.3) * (m.n || 1)));
+    this.sound(dt === 'blunt' || dt === 'fist' ? 'thud' : dt === 'cut' ? 'slash' : 'flesh', d);
+  }
+
+  sound(kind, dist) { weaponSound(this.game.audio, kind, dist); }
 
   // your own shot, drawn the moment you fire: from your weapon's muzzle (as you see it) along each ray to where it ended
   localShot(player, spec, res) {
@@ -573,6 +565,14 @@ export function weaponSound(audio, kind, dist = 0, opt = {}) {
     case 'slash': B(3500, 0.08, 0.35, 1.5, 'bandpass'); B(600, 0.12, 0.3, 1, 'lowpass', 0.02); break;
     case 'thud': B(220, 0.14, 0.7, 1, 'lowpass'); T(70, 0.12, 0.4, 'sine', 0.5); break;
     case 'flesh': B(400, 0.12, 0.5, 1, 'lowpass'); B(1200, 0.06, 0.2, 2, 'bandpass', 0.02); break;
+    // a board across a back; a lash or a fist on skin; a point going in; an axe; a bone; skin on something hot; ice
+    case 'thwack': B(1500, 0.05, 0.7, 1.2, 'bandpass'); B(330, 0.12, 0.7, 1.2, 'lowpass', 0.004); T(180, 0.07, 0.3, 'triangle', 0.6); break;
+    case 'smack': B(2400, 0.035, 0.7, 0.9, 'bandpass'); B(700, 0.07, 0.4, 1, 'lowpass', 0.004); break;
+    case 'stab': B(900, 0.05, 0.4, 1.5, 'bandpass'); B(320, 0.12, 0.35, 1, 'lowpass', 0.02); B(4200, 0.05, 0.12, 2, 'bandpass'); break;
+    case 'chop': B(650, 0.09, 0.8, 1, 'lowpass'); B(2100, 0.05, 0.45, 1.5, 'bandpass', 0.01); break;
+    case 'crack': B(2600, 0.022, 0.8, 2.5, 'bandpass'); B(1500, 0.03, 0.7, 2.5, 'bandpass', 0.028); T(240, 0.06, 0.2, 'triangle', 0.5); break;
+    case 'sizzle': B(5200, 0.7, 0.16, 0.7, 'highpass'); for (let i = 0; i < 9; i++) B(3500 + Math.random() * 3500, 0.02, 0.12 + Math.random() * 0.1, 3, 'bandpass', Math.random() * 0.6); break;
+    case 'frost': B(7000, 0.35, 0.18, 1, 'highpass'); for (let i = 0; i < 6; i++) T(2600 + Math.random() * 2600, 0.07, 0.06, 'triangle', 0.9, Math.random() * 0.25); break;
     case 'ricochet': T(2400 + Math.random() * 1500, 0.25, 0.12, 'sine', 0.4); B(5000, 0.05, 0.2, 2, 'highpass'); break;
     case 'dry': audio._tone(1800, 0.02, 0.25, 'square'); break;
     case 'jam': B(400, 0.08, 0.5, 2, 'bandpass'); B(900, 0.06, 0.35, 3, 'bandpass', 0.07); break;
