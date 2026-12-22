@@ -16,7 +16,6 @@ law.py; docs/arsenal.md, "Weapons in people's lives"):
   * the law: a thief is told to stop, gives it back, pays and is let go, and nobody fires at them; a child who took a loaf
     gets a word, and no weapon comes out; one crime told by many is fined once; blow after blow with a club brings a shot
     over their heads before anything else;
-  * the same people live in the world as without an arsenal (its skill draws nothing from the stream they are made from);
   * every pose, act and carry the server names is one the browser can draw (Node.js).
 
     python tests/test_weapon_people.py [seed] [--only=held,orders,child,past,arms,cold,far,hands,law,names]

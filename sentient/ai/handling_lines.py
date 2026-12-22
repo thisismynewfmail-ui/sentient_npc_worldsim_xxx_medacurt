@@ -111,6 +111,16 @@ LINES = {
                 "old": ["I've sold these for forty years. This is a good one."], "trade_guns": ["{w}. I've fired it myself. {price}."]},
     "h_pitch_m": {"any": ["{w}. Keeps its edge. {price}.", "Heft that. Go on. {maker} work.", "{w}. {price}, and I'll throw in the oil.", "You won't find another like it in {town}."],
                   "greedy": ["{w}. {price}, and I'm robbing myself."]},
+    # ---- one sold, across the counter
+    "h_over": {"any": ["There you are. {w}.", "All yours. Mind how you carry it.", "Treat it kindly and it'll do the same for you.", "Not in the street, and not in here."],
+               "trade_guns": ["It isn't loaded. Keep it that way until you're outside.", "Clean it after every time. Every time."], "greedy": ["Sold. And I don't take things back."],
+               "kind": ["I hope you never need it."], "calm": ["{w}. Look after it."], "old": ["That one will outlive me. Look after it."]},
+    "h_over_rounds": {"any": ["It's empty, mind. You'll want rounds for it.", "It won't do much without rounds. I've got those too.", "Rounds are extra.", "And rounds? It doesn't come with any."],
+                      "trade_guns": ["It's empty. I've the right rounds for it, if you're asking."], "greedy": ["Rounds? Those cost you too."]},
+    "h_over_new": {"any": ["Ever held one before? Keep the end away from your face.", "Finger off the trigger until you mean it.", "Take it out of town before you try it, will you?", "Get somebody to show you. Please."],
+                   "trade_guns": ["Both hands. Breathe out. And never point it at what you want to keep."], "kind": ["Be careful with it. I mean it."]},
+    "h_over_m": {"any": ["There. All yours.", "Mind yourself with that.", "Keep it dry and oiled.", "Not in here, though."], "greedy": ["Sold. And I don't take things back."], "kind": ["I hope it's only for show."]},
+    "h_over_prod": {"any": ["The other end is the one that bites.", "Keep it off yourself. And off me.", "It's charged. Don't try it on your hand - everybody does.", "One touch is plenty."]},
     # ---- selling one
     "h_sell": {"any": ["What'll you give me for {w}?", "I've no use for this. Are you buying?", "Take it off my hands?"], "greedy": ["{w}. And don't tell me it's worthless."]},
     "h_buying": {"any": ["Let me see... {price}.", "{price}. That's my best.", "Hm. It's seen some use. {price}.", "For {w}? {price}, and that's being kind."], "trade_guns": ["{maker}, eh? {price}."],

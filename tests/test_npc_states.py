@@ -124,8 +124,8 @@ def main():
             for d in (3, 4, 5, 6, 7):
                 x, z = n.pos[0] + math.cos(math.radians(ang)) * d, n.pos[2] + math.sin(math.radians(ang)) * d
                 c = nav.nearest_standable(w, int(math.floor(x)), int(math.floor(n.pos[1])), int(math.floor(z)), 0)
-                if c and P.raycast_visibility(w, eye, (c[0] + 0.5, c[1] + 1.2, c[2] + 0.5)) == 0.0 \
-                        and P.raycast_visibility(w, eye, (c[0] + 0.5, c[1] + 1.6, c[2] + 0.5)) == 0.0:
+                # (hidden at the heights sight itself looks at, _perceive's: the head at 1.6, the chest at 1.1 - and between)
+                if c and all(P.raycast_visibility(w, eye, (c[0] + 0.5, c[1] + h, c[2] + 0.5)) == 0.0 for h in (1.1, 1.2, 1.6)):
                     found = c
                     break
             if found:

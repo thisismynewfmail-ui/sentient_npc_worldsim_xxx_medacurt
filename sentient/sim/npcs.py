@@ -2974,7 +2974,7 @@ class NPCManager:
         best = None
         types = {"food": ("bakery", "greengrocer", "butchery", "eatery", "general_store", "market_hall", "fish_market", "creamery", "tavern"),
                  "drink": ("tavern", "brewery", "eatery"), "clothes": ("clothier", "boutique", "pawnshop"),
-                 "weapon": ("gunsmith", "armory", "pawnshop", "smithy")}.get(want, ())
+                 "weapon": ("gunsmith", "armory", "pawnshop", "smithy", "hunting_lodge", "explorers_lodge", "bowyer")}.get(want, ())
         for e in self.s.townreg.buildings.get(t, []):
             st = e.get("store") or ("market_hall" if e.get("kind") in ("market_hall", "plaza") else None)
             if st not in types or e["status"] != "built":

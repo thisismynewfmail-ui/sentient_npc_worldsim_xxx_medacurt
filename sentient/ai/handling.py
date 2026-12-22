@@ -103,11 +103,13 @@ def put_away(n):
         n.held, n.wdrawn = None, False
     if getattr(n, "loan", None) is not None:
         n.hw = None
-    n.loan = n.wact = None
+    n.loan = n.wact = n.hd_over = None
 
 
 def on_loan(mgr, n, inst):
     """Is that the shop's own, that they are minding: still on its shelves, and in their hand?"""
+    if inst is not None and inst is getattr(n, "hd_over", None):
+        return True                                     # (sold, and on its way across the counter: sold())
     key = getattr(n, "loan", None)
     st = mgr.s.economy.store(key) if key else None
     return st is not None and any(s is inst for s in st["inv"])
@@ -266,7 +268,7 @@ class Doing:
             if secs:
                 break
         if st[1]:
-            say(mgr, n, st[1], self.inst, now, price=getattr(n, "hd_price", None), force=self.how in ("pitch", "sell", "given"))
+            say(mgr, n, st[1], self.inst, now, price=getattr(n, "hd_price", None), force=self.how in ("pitch", "sell", "sold", "given"))
         self.until, self.out = now + secs + random.uniform(0.1, 0.45), st[2]
         return True
 
@@ -1479,8 +1481,45 @@ def pitch(mgr, key):
     return True
 
 
+def sold(mgr, key, inst, by=None):
+    """A weapon has been bought (by: an NPC's id, or the player): whoever is behind the counter hands it over, with a word -
+    that it is empty and wants rounds, how to hold it if it is strange to them, or that they should mind the edge."""
+    w = WG.spec(inst)
+    n = mgr.active.get(mgr.vendors.get(key))
+    br = mgr.brains.get(n.id) if n is not None else None
+    cur = br.current if br is not None else None
+    p = mgr.s.player
+    by = by or p.id
+    at = mgr.entity_pos(by)
+    if w is None or cur is None or cur.name != "vend" or n.id == by or n.age < 18 or not GP._can(n) or getattr(n, "gp", None) is not None \
+            or at is None or math.dist(n.pos, at) > 7.0:
+        return False
+    now = mgr.now()
+    who = mgr.active.get(by)
+    inv = who.inv if who is not None else p.inv
+    knows = WM.competence(who, inst, ctx=mgr) if who is not None else mgr.player_comp(inst) - 0.12
+    kd, am = kind_of(w), w["st"].get("ammo")
+    if kd in GUNS:
+        key_ = "h_over_rounds" if am and not inv.count(am) and random.random() < 0.75 else "h_over_new" if knows < 0.45 else "h_over"
+    else:
+        key_ = {"prod": "h_over_prod"}.get(kd, "h_over_m")
+    # (the thing itself is in the buyer's pack already: what goes across the counter is its likeness)
+    n.hd_over = dict(inst, n=1)
+    n.hd_pitch = max(getattr(n, "hd_pitch", 0.0), now + 25.0)
+    n.look, n.look_t = ("ent", by), now
+    n.pose = None
+    put = n.hd_over
+    if getattr(n, "wdrawn", False):
+        n.wdrawn, n.held, n.hw = False, None, None      # (whatever they were showing goes back)
+    cur.doing = begin(mgr, n, put, [("give", key_, None)], "sold", loan=key, away=True)
+    return True
+
+
 def off_the_shelf(mgr, n, inst):
     """Something that was the shop's falls out of a shopkeeper's hand: it is no longer on the shelf."""
+    if inst is getattr(n, "hd_over", None):
+        n.hd_over = None                                # (that one is the buyer's, and has it)
+        return False
     if not on_loan(mgr, n, inst):
         return False
     st = mgr.s.economy.store(n.loan)
