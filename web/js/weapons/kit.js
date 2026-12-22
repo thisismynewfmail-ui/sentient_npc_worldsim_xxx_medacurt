@@ -33,6 +33,9 @@ export class Kit {
     this.glow = spec.gl || null;
     this.den = TEXEL_DENSITY;
     this.calm = 1;                                   // how much its surfaces stray (a laboratory's are even: guns.js)
+    // how your hands lie on it (hands.js): how far what the right one holds leans back from upright (a grip -0.36, a straight wrist
+    // -1.2), and what the left one is on: a fore-end (null: it lies under it), an upright handle 'y', a bar across it 'z', its haft 'x'
+    this.rake = null; this.fore = null;
   }
   _add(b, mat, o) {
     Object.assign(b, { mat, den: this.den }, o);

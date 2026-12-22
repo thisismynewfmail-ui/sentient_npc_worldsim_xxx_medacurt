@@ -11,10 +11,12 @@
 //   belt box, a prod's battery;
 //   melee: a slash, an overhead chop, a thrust, the crack of a whip (its thong following through, segment by segment);
 //   the shock stick: a jab, the current crackling between its prongs (and into whoever it touched).
-// Model space -> view space: the weapon's +X (muzzle) is the view's -Z; the arms are boxes from off-screen to the hand.
+// Model space -> view space: the weapon's +X (muzzle) is the view's -Z.  Your hands (hands.js) are models of their own, laid on the
+// weapon in its frame - a fist closed round the grip, the other under the fore-end - and a forearm runs back from each, out of view.
 import * as THREE from 'three';
 import { buildWeapon, poseLash } from './wmodel.js';
 import { deepOf } from './index.js';
+import { buildHand, buildArm, turnFist } from './hands.js';
 import { ammoSpec, ammoMesh } from './ammo.js';
 import { feedOf, reloadAt, reloadSounds, trips } from './reload.js';
 
@@ -23,17 +25,24 @@ const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 
-// how each archetype is held in first person: [scale per texel, the grip's place in view space, yaw, pitch]
+// how each archetype is held in first person: [its scale (a unit of its model, in the view), where the grip is, and how it is turned
+// there: yaw (its muzzle in toward the middle, so that more of its side shows), pitch, roll].  A gun points where the sights do
 const HOLD = {
-  pistol: [0.0085, V(0.2, -0.21, -0.44)], revolver: [0.0085, V(0.2, -0.21, -0.44)], raygun: [0.0085, V(0.2, -0.2, -0.44)],
-  smg: [0.0074, V(0.17, -0.2, -0.36)], rifle: [0.0068, V(0.16, -0.2, -0.32)], sniper: [0.0062, V(0.16, -0.2, -0.3)],
-  shotgun: [0.0068, V(0.16, -0.21, -0.32)], blunderbuss: [0.0068, V(0.16, -0.21, -0.32)], minigun: [0.0066, V(0.17, -0.3, -0.34)],
-  railgun: [0.0062, V(0.16, -0.2, -0.3)], plasma: [0.0068, V(0.16, -0.2, -0.32)], projector: [0.0072, V(0.2, -0.3, -0.4)],
-  knife: [0.0095, V(0.26, -0.27, -0.42)], sword: [0.0078, V(0.27, -0.3, -0.42)], machete: [0.0085, V(0.27, -0.29, -0.42)],
-  axe: [0.0078, V(0.27, -0.3, -0.42)], spear: [0.0065, V(0.24, -0.3, -0.38)], club: [0.0085, V(0.27, -0.29, -0.42)],
-  mace: [0.0085, V(0.27, -0.29, -0.42)], baton: [0.009, V(0.27, -0.29, -0.42)], whip: [0.0095, V(0.26, -0.27, -0.42)],
-  shockstick: [0.0074, V(0.22, -0.25, -0.38)],
+  pistol: [0.0094, V(0.2, -0.205, -0.44), 0.09, 0.05], revolver: [0.0094, V(0.2, -0.205, -0.44), 0.09, 0.05], raygun: [0.0088, V(0.2, -0.2, -0.45), 0.09, 0.03],
+  smg: [0.0078, V(0.18, -0.2, -0.38), 0.08, 0.03], rifle: [0.0072, V(0.17, -0.2, -0.34), 0.07, 0.03], sniper: [0.0068, V(0.17, -0.2, -0.33), 0.07, 0.03],
+  shotgun: [0.0072, V(0.17, -0.2, -0.34), 0.07, 0.03], blunderbuss: [0.0074, V(0.18, -0.2, -0.36), 0.08, 0.03], minigun: [0.0066, V(0.24, -0.2, -0.38), 0.06, 0.05],
+  railgun: [0.0068, V(0.17, -0.2, -0.33), 0.07, 0.03], plasma: [0.0072, V(0.17, -0.2, -0.34), 0.07, 0.03], projector: [0.0066, V(0.2, -0.32, -0.44), 0.05, 0.05],
+  knife: [0.0095, V(0.27, -0.24, -0.42), 0.5, 0.5, 0.2], sword: [0.0078, V(0.3, -0.27, -0.44), 0.5, 0.95, 0.2], machete: [0.0085, V(0.3, -0.27, -0.44), 0.5, 0.8, 0.2],
+  axe: [0.0078, V(0.28, -0.3, -0.44), 0.5, 0.95, 0.2], spear: [0.0068, V(0.22, -0.24, -0.34), 0.12, 0.06, 0], club: [0.0085, V(0.3, -0.27, -0.44), 0.5, 0.8, 0.2],
+  mace: [0.0085, V(0.3, -0.27, -0.44), 0.5, 0.85, 0.2], baton: [0.009, V(0.3, -0.27, -0.44), 0.5, 0.75, 0.2], whip: [0.0095, V(0.27, -0.25, -0.42), 0.2, 0.3, 0],
+  shockstick: [0.0078, V(0.22, -0.23, -0.38), 0.14, 0.06, 0],
 };
+// (its paint is dark - gunmetal, oxblood, plum - and is shown a little lighter than the hands that hold it: wmat.js does the same out in the world)
+const LIFT = 1.25;
+// the light in the viewmodel's scene - an ambient one and a sun behind your left shoulder - by how light it is where you stand (0.08 .. 1.05):
+// at noon what faces the sky shows as it is painted, what faces you a shade darker, what faces away half as light
+export function lightView(ambient, sun, lf) { ambient.intensity = 0.2 + lf * 1.5; sun.intensity = lf * 1.65; }
+
 // the reticle seen through an optic (the optic's own boxes are hidden while aimed through: the back of a sight shows
 // nothing): a red dot, a holographic ring, a crystal's diamond, the Hollow's eye; a scope fills the view, black past its
 // glass, its crosshair ruled with mil dots
@@ -54,13 +63,16 @@ const RETICLE = {
 };
 const RETICLE_COL = { dot: '#ff3b2e', holo: '#ff4d3a', crystal: '#7fffd4', eye: '#5dff8a', scope: '#ff3b2e' };
 
+// where a pistol's other hand is: closed over the fingers of the first (its units, from the grip)
+const CUP = [2.6, -1.8, -2.4];
+// which way each elbow lies from its wrist, out of view: down and out behind you
+// (a straight wrist: under the stock, not over it; a handle on top or out to the side, a pole, a haft: the left comes in from beside you)
+const ELBOW_R = V(0.2, -0.36, 0.34), ELBOW_STOCK = V(0.07, -0.42, 0.2), ELBOW_L = V(-0.22, -0.36, 0.3), ELBOW_WIDE = V(-0.4, -0.27, 0.2), ELBOW_FEED = V(-0.27, -0.36, 0.13), X_BACK = V(-1, 0, 0), _d = V(0, 0, 0);
 // where on a magazine the hand takes it, by feed (else by its size: _grab)
 const A_GRAB = { battery: 0, cell: -4 };
 const A_MOUTH = new Set(['mouth']);
 // a round's nose (its model's +Y) along the barrel (+X)
 const Q_NOSE = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -Math.PI / 2);
-
-const MELEE_PITCH = { knife: 0.15, sword: 0.75, machete: 0.6, axe: 0.75, club: 0.7, mace: 0.75, baton: 0.65, whip: 0.2, spear: 0.05, shockstick: 0.04 };
 
 export class WeaponViewmodel {
   constructor(root, arsenal) {
@@ -70,10 +82,8 @@ export class WeaponViewmodel {
     this.root.add(this.holder);
     this.w = null;
     this.key = null;
-    this.armMatSkin = new THREE.MeshLambertMaterial({ color: 0xd8b090 });
-    this.armMatSleeve = new THREE.MeshLambertMaterial({ color: 0x5a6a7a });
-    this.arms = { R: this._arm(), L: this._arm() };
-    for (const a of Object.values(this.arms)) this.root.add(a.g);
+    this.skin = '#d8b090'; this.sleeve = null;     // your colours (setColors)
+    this.hands = null;                      // {R, L (fists), U (the left under a fore-end), armR, armL}: hands.js, made for each weapon
     this.t = 0;
     this.kick = 0; this.kickV = 0;
     this.draw = 0;                          // 0 holstered/away .. 1 up
@@ -87,18 +97,21 @@ export class WeaponViewmodel {
     this.visible = false;
   }
 
-  _arm() {
-    const g = new THREE.Group();
-    const skin = new THREE.Mesh(new THREE.BoxGeometry(0.105, 0.105, 1), this.armMatSkin);
-    const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 1), this.armMatSleeve);
-    g.add(skin, sleeve);
-    return { g, skin, sleeve };
+  // your hands and forearms, laid on the weapon in hand (its units, its frame) - made again when your colours change
+  _hands(on) {
+    const H = this.hands;
+    if (H) { for (const h of Object.values(H)) h.dispose(); this.hands = null; }
+    if (!on || !this.w) return;
+    const N = this.hands = { R: buildHand('R', this.skin), L: buildHand('L', this.skin), U: buildHand('U', this.skin), armR: buildArm(this.skin, this.sleeve), armL: buildArm(this.skin, this.sleeve) };
+    for (const k of ['R', 'L', 'U']) this.w.group.add(N[k].group);
+    for (const k of ['armR', 'armL']) { N[k].group.scale.setScalar(this.scale); this.root.add(N[k].group); }
   }
 
   setColors(skinCol, sleeveCol, sleeveOn) {
-    if (skinCol) this.armMatSkin.color.copy(skinCol);
-    if (sleeveCol) this.armMatSleeve.color.copy(sleeveCol);
-    this.sleeveOn = sleeveOn;
+    const skin = '#' + skinCol.getHexString(), sleeve = sleeveOn ? '#' + sleeveCol.getHexString() : null;
+    if (skin === this.skin && sleeve === this.sleeve) return;
+    this.skin = skin; this.sleeve = sleeve;
+    if (this.hands) this._hands(true);
   }
 
   // the weapon in hand (an inventory instance with its spec "w"), or null for none
@@ -106,6 +119,7 @@ export class WeaponViewmodel {
     const key = inst && inst.w ? inst.w.id : null;
     if (key === this.key) return;
     this.key = key;
+    this._hands(false);
     if (this.w) { this.w.dispose(); this.w = null; }
     for (const f of this.fx) { if (f.obj.parent) f.obj.parent.remove(f.obj); }
     this.fx = [];
@@ -113,18 +127,21 @@ export class WeaponViewmodel {
     this.lash = null;
     this._prop(null);
     this._reticle(null);
-    if (!key) { this.visible = false; this.holder.visible = false; for (const a of Object.values(this.arms)) a.g.visible = false; return; }
+    if (!key) { this.visible = false; this.holder.visible = false; return; }
     const spec = inst.w;
     this.spec = spec;
     this.arch = spec.a;
     const hold = HOLD[spec.a] || HOLD.pistol;
     this.scale = hold[0];
     this.gripAt = hold[1];
+    this.turn = [hold[2] || 0, hold[3] || 0, hold[4] || 0];
     this.w = buildWeapon(spec);
+    this.w.material.color.setScalar(LIFT);
     this.w.group.scale.setScalar(this.scale);
     // model +X -> view -Z
     this.w.group.rotation.set(0, Math.PI / 2, 0);
     this.holder.add(this.w.group);
+    this._hands(true);
     this.holder.visible = true;
     this.visible = true;
     this.draw = 0;
@@ -135,7 +152,7 @@ export class WeaponViewmodel {
     this.R = {};
     // an optic (its own part): the reticle it shows, in its glow where it has one
     this.optic = this.w.parts.optic || null;
-    this.sightKind = (spec.pt && spec.pt.sgt) || 'iron';
+    this.sightKind = (this.w.asset.pt && this.w.asset.pt.sgt) || 'iron';
     const glowy = spec.gl && ['neon', 'relic', 'hollow', 'proto'].includes(spec.f);
     this.retCol = glowy ? spec.gl : (RETICLE_COL[this.sightKind] || '#ff3b2e');
     this.anim = { kind: 'draw', t: 0, dur: 0.35 };
@@ -363,8 +380,7 @@ export class WeaponViewmodel {
     // the base hold
     const g = this.gripAt;
     const pos = g.clone();
-    const rot = new THREE.Euler(0, 0, 0, 'YXZ');
-    if (this.melee) rot.x = MELEE_PITCH[this.arch] ?? 0.4;
+    const up = 1 - this.adsF, rot = new THREE.Euler(this.turn[1] * up, this.turn[0] * up, this.turn[2] * up, 'YXZ');
     // aim down the sights: the sight anchor onto the axis of view
     if (this.adsF > 0.001 && this.w.anchors.sight) {
       const sp = this.w.anchors.sight.position;
@@ -417,7 +433,7 @@ export class WeaponViewmodel {
     if (this.optic) this.optic.visible = !thru;
     const scoped = thru && this.sightKind === 'scope';
     this.holder.visible = this.visible && !scoped;
-    if (scoped) for (const a of Object.values(this.arms)) a.g.visible = false;
+    if (scoped && this.hands) this.hands.armR.group.visible = this.hands.armL.group.visible = false;
     this._reticle(thru && RETICLE[this.sightKind] ? this.sightKind : null);
     // a whip's thong hangs from the handle under its own weight (the world's down, seen from where they look), sways,
     // and follows through a crack
@@ -525,38 +541,53 @@ export class WeaponViewmodel {
     }
   }
 
-  // the arms: boxes from off-screen to the hands on the weapon's grip and foregrip (the left hand at the magwell and
-  // away out of view while it reloads)
+  // the hands on the weapon and the arms behind them: the right on the grip; the left on the fore-end, cupped round the other on a
+  // pistol, at the feed and away out of view while it reloads
   _arms() {
-    const w = this.w;
+    const w = this.w, H = this.hands, A = this.anim, G = w.group;
+    if (!H) return;
     this.root.updateMatrixWorld(true);
-    const R = new THREE.Vector3(), L = new THREE.Vector3();
-    w.anchors.grip.getWorldPosition(R);
+    const two = this.twoHand, busy = A && A.kind === 'reload', rl = busy ? this.R : null;
+    // where the left is when it is at rest (or nowhere: a one-handed blade's is down at your side)
     const fa = w.anchors.foreFP || w.anchors.fore;
-    let fore = fa ? fa.getWorldPosition(new THREE.Vector3()) : null;
-    const A = this.anim;
-    // (a pistol's other hand rests cupped under and behind the firing hand)
-    if (!this.twoHand && !this.melee) fore = R.clone().add(V(-0.045, -0.035, 0.03));
-    // (a one-handed prod's other hand is down out of sight until it is needed)
-    if (this.melee && !this.twoHand) fore = A && A.kind === 'reload' ? V(-0.3, -0.62, -0.18) : null;
-    const rl = A && A.kind === 'reload' ? this.R : null;
+    let fore = two && fa ? fa.getWorldPosition(new THREE.Vector3()) : !this.melee ? G.localToWorld(V(...CUP)) : busy ? V(-0.3, -0.62, -0.18) : null, at = 'rest';
     if (rl) {
       const a = this._place(rl.a, rl, fore), b = rl.b === rl.a ? a : this._place(rl.b, rl, fore);
       fore = a.clone().lerp(b, rl.u);
+      at = rl.u < 0.5 ? rl.a : rl.b;
       // the magazine in the hand goes where the hand goes
       const mag = w.parts.mag;
-      if (rl.has === 'mag' && mag) { mag.position.copy(w.group.worldToLocal(fore.clone())); mag.position.y -= this._grab(); }
+      if (rl.has === 'mag' && mag) { mag.position.copy(G.worldToLocal(fore.clone())); mag.position.y -= this._grab(); }
     }
-    this._placeArm(this.arms.R, R, V(0.18, -0.34, 0.32));
-    // (busy at a feed, the forearm comes in from the side and below, not from beside the eye: the work stays in view)
-    if (fore && (!this.melee || (A && A.kind === 'reload'))) this._placeArm(this.arms.L, fore, A && A.kind === 'reload' ? V(-0.27, -0.36, 0.13) : V(-0.2, -0.36, 0.3));
-    else this.arms.L.g.visible = false;
-    if (this.melee && (this.twoHand || this.arch === 'spear') && fore) this._placeArm(this.arms.L, fore, V(-0.2, -0.36, 0.3));
+    const rake = w.asset.rake ?? -0.36, on = this.visible;
+    H.R.group.position.copy(w.anchors.grip.position); turnFist(H.R.group.quaternion, this.melee ? 'x' : 'y', this.melee ? 0 : rake);
+    this._forearm(H.armR, H.R, on, two && !this.melee && rake < -0.6 ? ELBOW_STOCK : ELBOW_R);
+    // the left: under the fore-end at rest, a fist about anything else
+    const rest = at === 'rest' || at === undefined, lies = rest && two && !this.melee && !w.asset.fore, h = lies ? H.U : H.L;
+    H.U.group.visible = H.L.group.visible = false;
+    H.armL.group.visible = false;
+    if (fore) {
+      h.group.visible = on;
+      h.group.position.copy(G.worldToLocal(fore.clone()));
+      if (lies) h.group.quaternion.identity();
+      else if (rest) turnFist(h.group.quaternion, this.melee ? 'x' : two ? w.asset.fore : 'y', two ? 0 : rake, true);
+      else turnFist(h.group.quaternion, rl && (rl.has === 'rod' || rl.has === 'round') ? 'x' : 'y', 0, true);
+      // (busy at a feed, the forearm comes in from the side and below, not from beside the eye: the work stays in view)
+      this._forearm(H.armL, h, on, busy ? ELBOW_FEED : two && (this.melee || w.asset.fore === 'z') ? ELBOW_WIDE : ELBOW_L);
+    }
     // what that hand is bringing: the round, the powder, the ball, the ramrod, the cell
     const has = rl && fore ? rl.has : null;
     this._prop(has === 'round' ? (A.feed === 'cylinder' ? 'one:round' : 'one:shell') : has === 'powder' || has === 'rod' ? 'one:' + has
       : has === 'load' ? this.spec.st.ammo : null, fore, has, rl);
-    L.set(0, 0, 0);
+  }
+
+  // a forearm from a hand's wrist back toward where its elbow is
+  _forearm(arm, hand, on, elbow) {
+    arm.group.visible = on;
+    if (!on) return;
+    hand.group.updateWorldMatrix(true, true);
+    hand.anchors.wrist.getWorldPosition(arm.group.position);
+    arm.group.quaternion.setFromUnitVectors(X_BACK, _d.copy(elbow).normalize());
   }
 
   // where the other hand goes, by reload.js's names for the places, in view space
@@ -605,22 +636,9 @@ export class WeaponViewmodel {
     else { o.position.add(V(0.03, 0.055, 0.01)); o.rotation.set(0.35, 0.5, 0.2); }
   }
 
-  _placeArm(arm, hand, back) {
-    const elbow = hand.clone().add(back);
-    const len = hand.distanceTo(elbow);
-    arm.g.visible = this.visible;
-    arm.g.position.copy(hand).add(elbow).multiplyScalar(0.5);
-    arm.g.lookAt(hand);
-    arm.skin.scale.set(1, 1, len);
-    // the sleeve over the back half of the forearm
-    arm.sleeve.visible = !!this.sleeveOn;
-    arm.sleeve.scale.set(1, 1, len * 0.55);
-    arm.sleeve.position.set(0, 0, -len * 0.22);
-  }
-
   dispose() {
+    this._hands(false);
     if (this.w) this.w.dispose();
     this.w = null;
-    for (const a of Object.values(this.arms)) { if (a.g.parent) a.g.parent.remove(a.g); }
   }
 }
