@@ -2430,11 +2430,11 @@ class NPCManager:
     def has_phone(self, n):
         return SOCIETY.has_phone(n)
 
-    def any_guard(self, n):
-        return SOCIETY.any_guard(self, n)
+    def any_guard(self, n, but=None):
+        return SOCIETY.any_guard(self, n, but)
 
-    def nearest_guard(self, n):
-        return SOCIETY.nearest_guard(self, n)
+    def nearest_guard(self, n, but=None):
+        return SOCIETY.nearest_guard(self, n, but=but)
 
     def deliver_report(self, reporter, guard, it, by_phone=False):
         SOCIETY.deliver_report(self, reporter, guard, it, self.now(), by_phone)
@@ -4495,6 +4495,9 @@ class NPCManager:
                 n.mind.remember(self.now(), "found", "I picked up %s" % WG.describe(e.item), e.owner, [round(v) for v in n.pos], 0.2, 0.35,
                                 tags=["weapon"])
             n.hd_fetch = None
+            if e.owner and e.owner != n.id and (how == "fetched" or how == "dead" and n.profession in ("guard", "soldier")):
+                # (seen to, not stolen: whose it is gets it back - ai/law.py)
+                LAW.keep(self, n, n.hw, e.owner, self.now(), by)
             n.wdrawn = n.age >= 14
             HD.received(self, n, n.hw, how, None, self.now())          # (they look it over: ai/handling.py)
         if k in ("stick", "rock", "pebble", "feather") and (n.age < 14 or n.tags.get("curious", 0) > 0.5) and self.rng.random() < 0.35:
@@ -4507,7 +4510,8 @@ class NPCManager:
                     n.mind.feel("joy", 0.25, None, "found a %s" % s["name"].lower(), None, self.now())
                     self.say(n, self.rng.choice(["This is the best %s ever." % k, "I'm keeping this one.", "Look what I found!"]))
                     break
-        if e.owner and e.owner != n.id and how != "grabbed":           # (in the middle of a fight, that is not theft)
+        if e.owner and e.owner != n.id and how not in ("grabbed", "fetched") and not (how == "dead" and n.profession in ("guard", "soldier")):
+            # (in the middle of a fight, that is not theft; nor is taking a weapon in that lies about)
             LAW.took(self, n.id, e.item, e.owner, self.now())
             self.witness(n.pos, "theft", n.id, e.owner)
             n.mind.feel("guilt", 0.2 * n.values.get("honesty", 0.5), e.owner, "I took something that wasn't mine", None, self.now())

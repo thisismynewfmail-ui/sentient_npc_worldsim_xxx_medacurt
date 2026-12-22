@@ -1920,6 +1920,10 @@ def wants(mgr, n, now):
         if not _law().takes_in(mgr, n, x, now):        # (it is down; if there is still what they did with it: ai/law.py)
             br.switch(A.Brandish(target=x, secs=random.uniform(6.0, 9.0), say=False, holstered=True), mgr)
         mgr.shout(n, random.choice(LAW_DOWN), "shout")
+    elif what == "assault":
+        if not _law().answer(mgr, n, x, "assault", now):
+            n.combat, n.gp_law, n.gp_low = x, x, now
+            br.switch(A.Fight(target=x), mgr)
     elif what == "report":
         br.switch(A.ReportCrime(intent=x), mgr)
     elif what == "aid":                                # (somebody lies there: ai/aftermath.py)
@@ -1984,6 +1988,11 @@ def _law():
     return law
 
 
+def _melee():
+    from . import melee
+    return melee
+
+
 def _after():
     from . import aftermath                            # (and that)
     return aftermath
@@ -2044,8 +2053,12 @@ def covering(n, mgr, act, tp, dt, now):
         return None
     if kw.get("holstered") and out:
         on_somebody = menacing(mgr, h, n)
+        deadly = h.gun or _melee().harm_of(h.inst) > 1
         if hot and on_somebody:
-            n.gp_want = ("shoot", tid)
+            # (a shot fired at somebody, or a blade used although they have been told: that is met with the same.  What was
+            # done before anybody said a word, and a club or a prod: an arrest - ai/law.py)
+            fired, told = h.shot >= h.hurt, now - act.t + 0.8
+            n.gp_want = ("shoot" if deadly and (fired or h.hurt > told) else "assault", tid)
             return "done"
         if now >= act.warn_t:
             act.warn, act.warn_t = act.warn + 1, now + random.uniform(3.4, 5.0)
@@ -2054,7 +2067,7 @@ def covering(n, mgr, act, tp, dt, now):
                 _handling().warns(mgr, n, now, 0.0)        # (the action worked: they will not say it a fourth time)
             if act.warn >= 3:
                 if on_somebody:
-                    n.gp_want = ("shoot", tid)
+                    n.gp_want = ("shoot" if deadly else "assault", tid)
                     return "done"
                 if tid == mgr.s.player.id:
                     SOCIETY.fine(mgr, SOCIETY.DRAWN, now)

@@ -312,8 +312,9 @@ thinking budget - Max thinking tokens, sent as `reasoning_budget_tokens`) are in
   they are and whether they know what it is; those who see it stare, back off, fetch a guard. They carry rifles as
   rifles and pistols as pistols, clean them, practise, show them off, fight at a weapon's own distance with blows that
   can be seen coming. Whoever has been hurt is seen to by whoever cares for them, or by a doctor: a hand on the wound, a
-  bandage, a pulse felt for, and *who was it?* A guard has a word with anyone walking the streets with a weapon out, then covers them until it
-  is put away; a thief is stopped, not shot. You start with a Shock Stick (hotbar 7) and two spare batteries. See
+  bandage, a pulse felt for, and *who was it?* A weapon let fall lies where it fell until somebody gets down for it - by a body,
+  where their own people will mind, or in the middle of a fight, if nobody kicks it away first. A guard has a word with anyone
+  walking the streets with a weapon out, then covers them until it is put away; a thief is stopped, not shot. You start with a Shock Stick (hotbar 7) and two spare batteries. See
   [docs/arsenal.md](docs/arsenal.md).
 * **Nature** — a living ecology: every species is data (diet, herd/pack/flock/pair or solitary, day,
   night or twilight, habitats, senses); herds graze together round a leader inside a home range, packs
@@ -383,13 +384,14 @@ python tests/test_weapon_people.py
 ```
 
 A few minutes: a weapon held on people, orders, shots past them, fights at arm's length, somebody out cold let be, what
-people do with a weapon in their hands, who goes to somebody hurt and what for, thieves and guards.
+people do with a weapon in their hands, who goes to somebody hurt and what for, what becomes of a weapon by a body or in
+the middle of a fight, thieves and guards.
 
 ```bash
 python tests/test_weapon_client.py
 ```
 
-About 35 seconds, needs Node.js: people and weapons in the browser measured frame by frame - moves, falls, poses, holds,
+About a minute, needs Node.js: people and weapons in the browser measured frame by frame - moves, falls, poses, holds,
 blows, reloads, hands on somebody's wound - hands where they belong and nothing through anybody.
 
 ```bash

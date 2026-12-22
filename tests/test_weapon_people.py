@@ -13,9 +13,10 @@ law.py; docs/arsenal.md, "Weapons in people's lives"):
   * a weapon in their hands when nobody is being fought: a farmhand puzzles over an alien rifle; a jam is worked free
     without filling the magazine; what the shopkeeper takes down to show you is back in the shop's stock afterwards; what
     slips out of their fingers is picked up again; no child ever has a weapon drawn, and one offered to a child is refused;
-  * the law: a thief is told to stop, gives it back, pays and is let go, and nobody fires at them; a child who took a loaf
+  * the law: a thief is told to stop, gives it back, pays and is let go, and nobody fires at them; a child who took a watch
     gets a word, and no weapon comes out; one crime told by many is fined once; blow after blow with a club brings a shot
-    over their heads before anything else;
+    over their heads before anything else, and so does a prod used under the guard's gun, but not a blade; a weapon left
+    lying about is kept, and given back; nobody is told tales about themselves;
   * what lies on the ground: a hard one kneels by somebody dead and takes the pistol and the rounds, the pious let it lie, a
     guard takes it into keeping; their own people see you take it, say so, and thank you when they get it back; whoever has
     their weapon struck out of their hand goes down for it, and whoever still has theirs may send it off with a boot;
@@ -845,6 +846,7 @@ def sec_hands():
 
 def sec_law():
     """A guard, and somebody who has done something."""
+    from sentient.ai import actions as A
     from sentient.ai import law as LAW
     from sentient.ai import society as SOCIETY
     from sentient.items import weapongen as WG
@@ -868,10 +870,10 @@ def sec_law():
             g.mind.intents.drop(x)
         see(g, v.id)
 
-    def got_back(o, i0):
+    def got_back(o, i0, k="bread"):
         """From the guard, or up off the ground themselves (not by counting loaves: they may be eating one)."""
         return any(x.get("kind") == "given" and "back for me" in (x.get("text") or "") for x in o.mind.mem.items) \
-            or any(x.get("t") == "pickup" and x.get("by") == o.id and x.get("k") == "bread" for t, x in X.msgs[i0:])
+            or any(x.get("t") == "pickup" and x.get("by") == o.id and x.get("k") == k for t, x in X.msgs[i0:])
 
     # a loaf of bread
     ok = fined = shot = tried = 0
@@ -904,7 +906,8 @@ def sec_law():
     if kid is not None:
         o = grown(1)[0]
         scene(kid, o)
-        e = s.entities.drop({"k": "bread", "n": 1}, [kid.pos[0], kid.pos[1] + 0.2, kid.pos[2]], owner=o.id)
+        # (a watch, not a loaf: that may have been eaten before anybody can say a word)
+        e = s.entities.drop({"k": "pocket_watch", "n": 1}, [kid.pos[0], kid.pos[1] + 0.2, kid.pos[2]], owner=o.id)
         i0, drawn = len(X.msgs), [False]
         saw, g.look = m.known_pos(g, kid.id, 1.0) is not None, None
         took = m.npc_pickup(kid, e.id)
@@ -912,8 +915,8 @@ def sec_law():
         def each(i):
             drawn[0] |= bool(getattr(g, "wdrawn", False)) and getattr(m.brains[g.id].current, "target", None) == kid.id
         ticks(160, each)
-        check(not drawn[0], "a child who took a loaf: no weapon comes out")
-        back = got_back(o, i0)
+        check(not drawn[0], "a child who pocketed a watch: no weapon comes out")
+        back = got_back(o, i0, "pocket_watch")
         check(bool(said(i0, g.id)) and back, "a word, and it goes back (%s)%s" % (
             (said(i0, g.id) + said(i0, kid.id))[:2], "" if back else " [%s took it: %s; seen by the guard: %s, who is %s; the child %s]" % (kid.name, took, saw, doing(g), doing(kid))))
     # told of it three times
@@ -925,29 +928,136 @@ def sec_law():
     again = [SOCIETY.heard_of(m, "theft", o.id, pos, now + k) for k in (5.0, 60.0)]
     check(not first and all(again) and p.bounty == b0, "one theft told by many people is one theft (%s, %s)" % (first, again))
     # a club, again and again
-    v, o = grown(2)
-    bare(v)
-    arm(v, "club")
-    scene(v, o, 6.0)
-    o.body.immortal = v.body.immortal = True
-    stay(o, v.id)
-    i0 = len(X.msgs)
-    fight(v, o.id, far=3)
-    air, at = [], []
+    for _ in range(3):
+        v, o = grown(2)
+        bare(v)
+        arm(v, "club")
+        scene(v, o, 6.0)
+        o.body.immortal = v.body.immortal = True
+        stay(o, v.id)
+        i0 = len(X.msgs)
+        fight(v, o.id, far=3)
+        air, at = [], []
 
-    def each(i):
-        c = m.brains[g.id].current
-        if not air and isinstance(c, LAW.Arrest) and c.air == 2:
-            air.append(i)
-    ticks(420, each)
-    at = [t for t, x in since(i0, "shot") if x.get("by") == g.id and x.get("hit")]
-    m.brains[o.id].current and setattr(m.brains[o.id].current, "pinned", False)
-    words = said(i0, g.id)
+        def each(i):
+            c = m.brains[g.id].current
+            if not air and isinstance(c, LAW.Arrest) and c.air == 2:
+                air.append(i)
+        ticks(420, each)
+        at = [t for t, x in since(i0, "shot") if x.get("by") == g.id and x.get("hit")]
+        m.brains[o.id].current and setattr(m.brains[o.id].current, "pinned", False)
+        words = said(i0, g.id)
+        if words or [1 for t, x in since(i0, "melee") if x.get("by") == v.id]:
+            break                                          # (one who has thought better of it at the sight of the uniform: another one)
     check(bool(words), "somebody is being clubbed: the guard steps in (%s)" % words[:3])
     check(not at or air, "and if it comes to shots, the first goes over their heads (%s in the air, %d at them)" % (len(air), len(at)))
     o.body.immortal = v.body.immortal = g.body.immortal = False
     calm(v)
     calm(o)
+    calm(g)
+
+    # the guard's gun on somebody, told to put theirs away - and they use it all the same
+    def used_it(arch):
+        """(what the guard does next, [1] a shot in the air first or [0] at them, how often they hit somebody meanwhile)"""
+        v, o = grown(2)
+        bare(v)
+        arm(v, arch)
+        scene(v, o)
+        o.body.immortal = v.body.immortal = True
+        stay(o, v.id)
+        m.brains[g.id].switch(A.Brandish(target=v.id, secs=40.0, say=False, holstered=True), m)
+        ticks(24)
+        i0, then, air = len(X.msgs), [], []
+        fight(v, o.id, far=3)
+
+        def each(i):
+            c = m.brains[g.id].current
+            what = "arrest" if isinstance(c, LAW.Arrest) else "fight" if c is not None and c.name == "fight" else None
+            if what and what not in then:
+                then.append(what)
+            if isinstance(c, LAW.Arrest) and c.air == 2:
+                air.append(1)
+            if what == "fight" and not air:
+                air.append(0)                              # (at them, with no warning)
+        for _ in range(16):
+            ticks(20, each)
+            if air or not v.held and v.combat is None:
+                break
+        m.brains[o.id].current and setattr(m.brains[o.id].current, "pinned", False)
+        o.body.immortal = v.body.immortal = False
+        for q in (v, o, g):
+            calm(q)
+        return then, air[:1], sum(1 for t, x in since(i0, "melee") if x.get("by") == v.id and x.get("hit"))
+    prod, blade = used_it("shockstick"), used_it("sword")
+    check(prod[0][:1] == ["arrest"] and prod[1] != [0], "told to put a prod away, and they use it: an arrest, a shot in the air before any other (%s, %s, %d hits)" % prod)
+    check(blade[0] and blade[1] != [1] and (blade[0][-1] == "fight" or blade[2] < 2), "... a blade, and again: no shot in the air (%s, %d hits)" % (blade[0], blade[2]))
+
+    # a weapon that lies about: into keeping, and back to whoever left it there
+    def kept(who, back):
+        """The guard has been sent for it; then here they come: (taken in, nobody calls that a theft, given back, what was said)."""
+        a, b = spots(2, 4.0, away=9.0)
+        e = s.entities.drop(WG.generate(seed=71, faction="foundry", archetype="revolver", rarity=1), [a[0] + 0.6, a[1] + 0.1, a[2]], [0.0, 0.0, 0.0], owner=who.id)
+        wid, i0 = e.item["w"]["id"], len(X.msgs)
+        m.law_done.clear()
+        m.law_open.clear()
+        calm(g)
+        put(g, a, b)
+        g.hd_fetch = e.id
+        m.brains[g.id].switch(A.PickUp(item=e.id), m)
+        ticks(110)
+        r = m.law_kept.get(wid) or {}
+        blamed = [n.name for n in m.active.values() if any(x.get("target") == g.id for k in ("report", "pursue") for x in n.mind.intents.of(k))]
+        if r.get("by") != g.id:
+            s.entities.items.pop(e.id, None)
+            return False, not blamed, False, said(i0, g.id)
+        r["t"] -= LAW.COOL                                 # (a while later)
+        calm(g)
+        put(g, a, b)
+        if who is not p:
+            calm(who)
+            who.look = ("ent", g.id)
+            m.brains[who.id].switch(A.Idle(dur=12.0), m)
+        put(who, b, a)
+        see(g, who.id)
+        trail = []
+        for _ in range(400):
+            ticks(1)
+            st = (doing(g)[0], doing(who)[0] if who is not p else None)
+            if not trail or trail[-1][1:] != st:
+                trail.append((round(m.now() - r["t"], 1),) + st)
+            if any((WG.spec(x) or {}).get("id") == wid for x in who.inv.slots if x):
+                break
+        ticks(10)
+        got = any((WG.spec(x) or {}).get("id") == wid for x in who.inv.slots if x)
+        for q in (g, who):                                 # (the next one is a scene of its own)
+            for i, x in enumerate(q.inv.slots):
+                if x and (WG.spec(x) or {}).get("id") == wid:
+                    q.inv.slots[i] = None
+        g.held = g.hw = None
+        return True, not blamed, got, said(i0, g.id) + (said(i0, who.id) if who is not p else []) + ([] if got else [(r, trail)])
+    away()
+    for who, name in ((grown(1)[0], "one of the townspeople"), (p, "you")):
+        for _ in range(3):
+            if who is not p:
+                bare(who)
+            in_, clean, got, words = kept(who, True)
+            if in_ and got:
+                break
+        check(in_ and clean, "a revolver %s left lying about goes into the guard's keeping, and nobody calls that a theft" % name)
+        check(got, "... and back to them, when they come by (%s)" % words[-3:])
+    # a tale about a guard is not told to that guard
+    v = grown(1)[0]
+    a, b = spots(2, 3.0, away=8.0)
+    put(g, a, b)
+    put(v, b, a)
+    see(v, g.id)
+    ask = m.nearest_guard(v), m.nearest_guard(v, but=g.id), m.any_guard(v, but=g.id)
+    it = v.mind.intents.add("report", 1.0, m.now(), target=g.id, data={"crime": "theft", "pos": list(a), "victim": v.id}, ttl=600)
+    SOCIETY.deliver_report(m, v, g, it, m.now())
+    v.mind.intents.drop(it)
+    check(ask[0] is not None and ask[1] != ("guard", g.id) and getattr(ask[2], "id", None) != g.id and not [x for x in g.mind.intents.of("pursue") if x.get("target") == g.id],
+          "whoever has something to tell of a guard goes to another one, and no guard is after themselves (%s)" % (ask[:2],))
+    calm(v)
     calm(g)
 
 

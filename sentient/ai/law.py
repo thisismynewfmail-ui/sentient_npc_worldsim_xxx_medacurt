@@ -9,6 +9,7 @@ talking-to, and no weapon comes out for that.
 
     answer(mgr, guard, who, crime, now)   what this guard does about it (False: nothing here fits, and it is a fight)
     took(mgr, who, item, owner, now)      somebody has taken what was not theirs (so that it can be taken back)
+    keep(mgr, guard, inst, owner, now)    a weapon that lay about, taken in: it goes back to whoever it belongs to (Returns)
     struck(mgr, a, v, dead, now)          one of the townspeople has hit another: who began it, and who saw it?
     Arrest                                the action (a Brandish: everything that knows a weapon held on somebody knows this one)
 
@@ -64,12 +65,27 @@ LINES.update({
     "l_sorry": {"any": ["I'm sorry. I'm sorry.", "It won't happen again.", "I don't know what came over me.", "Take it. Please. Just take it."],
                 "proud": ["Do you know who I am?", "You'll hear about this."], "rebellious": ["Whatever.", "Yeah, yeah."], "rough": ["Whatever.", "Are we done?"],
                 "calm": ["Fair enough.", "All right. I had that coming."], "anxious": ["Please don't lock me up..."], "greedy": ["But... all of it?"]},
+    # ---- a weapon that lay about, and whoever left it there
+    "l_wait": {"any": ["You there! A moment!", "Hold up - I've something of yours.", "Wait a moment!"], "rough": ["Oi! You! Hold up!"], "calm": ["One moment, please."],
+               "kin": ["Wait! I've something of yours."]},
+    "l_yours": {"any": ["This is yours, isn't it? It was lying about.", "I think you dropped this.", "Lost something?", "I kept this for you."],
+                "uniform": ["Yours, I believe. Next time I keep it.", "You left this lying in the street. Anybody could have had it.", "I've had this in keeping for you.", "Lost something?"]},
+    "l_yours_hot": {"any": ["You can have this back. Have you calmed down?"],
+                    "uniform": ["You can have this back. Once.", "I've had this in keeping. Are we going to have any more trouble?", "Here. It stays on your belt, or it stays with me.",
+                                "Cooled down, have you? Then take it."]},
+    "l_yours_dead": {"any": ["This was {them}'s. It ought to be with you.", "I kept this for you. It was {them}'s.", "I'm sorry about {them}. This is yours now."]},
+    "l_mine": {"any": ["That's where it was! Thank you.", "I looked everywhere for that!", "Oh - thank you. I thought it was gone for good."], "proud": ["About time somebody found it."],
+               "rough": ["Ha! There you are. Thanks."], "anxious": ["Oh thank goodness. I was so worried who had it."], "greedy": ["All there? ...Yes. Thank you."], "calm": ["Kind of you. Thank you."]},
+    "l_mine_hot": {"any": ["No trouble. I promise.", "It won't happen again.", "Thank you. ...I lost my head."], "rough": ["Yeah, yeah. Thanks."], "proud": ["I should think so."],
+                   "anxious": ["Yes. Yes! I mean no. No trouble."], "calm": ["Understood. Thank you."]},
+    "l_full": {"any": ["Come and see me when you've a hand free.", "You've no room for it. It'll keep."]},
 })
 
 
 def _st(mgr):
     if getattr(mgr, "law_done", None) is None:
         mgr.law_done, mgr.law_took, mgr.law_began, mgr.law_open = {}, {}, {}, {}     # who has been dealt with, when; what they took; who struck whom first; what they are wanted for
+        mgr.law_kept = {}                                 # weapons somebody has taken in: {weapon: who has it, whose it is, since when, was there trouble, whose body it lay by}
     return mgr
 
 
@@ -283,7 +299,103 @@ def give_back(mgr, g, v, now):
         o.mind.adjust(g.id, like=0.08, trust=0.1)
     elif g.inv.add(part) is not None:
         mgr.s.entities.drop(part, (g.pos[0], g.pos[1] + 0.3, g.pos[2]))
+    elif wid:
+        keep(mgr, g, HD.mine(g, wid), owner, now)
     return what
+
+
+# ---- taken in, and given back
+COOL, HOT = 15.0, 240.0                                   # (how long it is kept: from somebody who only lost it, from somebody there was trouble with)
+
+
+def keep(mgr, g, inst, owner, now, body=None):
+    """Somebody has taken a weapon in that lay about (a guard; or whoever was sent for it by a child): it is not theirs, and
+    they know whose it is."""
+    w = WG.spec(inst)
+    if w is None or not owner or owner == g.id:
+        return
+    K = _st(mgr).law_kept
+    K[w["id"]] = {"by": g.id, "to": owner, "t": now, "hot": dealt_with(mgr, owner, now) or case(mgr, owner, now) is not None, "dead": body.id if body is not None else None}
+    _keep(K, 40, lambda k: K[k]["t"])
+    if body is None:                                      # (what lay by somebody dead: ai/spoils.py remembers that)
+        g.mind.remember(now, "secured", "I took charge of %s that %s had left lying about" % (WG.describe(inst), mgr.name_of(owner)), owner, [round(x) for x in g.pos], 0.0, 0.35,
+                        tags=["weapon", "law"])
+
+
+def returns(mgr, g, add, now):
+    """Here comes whoever it belongs to."""
+    K = getattr(mgr, "law_kept", None)
+    for wid, r in list(K.items()) if K else ():
+        if r["by"] != g.id or now - r["t"] < (HOT if r["hot"] else COOL):
+            continue
+        if HD.mine(g, wid) is None:
+            K.pop(wid, None)                              # (sold, or lost again)
+            continue
+        p, o = mgr.s.player, mgr.active.get(r["to"])
+        if not any(pc.get("id") == r["to"] and pc.get("dist", 99) < 14.0 for pc in g.percepts if pc.get("kind") == "person"):
+            continue
+        if (r["to"] == p.id and not p.sleeping and getattr(p, "bounty", 0.0) < 1.0) or (o is not None and o.alive and o.age >= 18 and HD._free(mgr, o, True)):
+            add(1.2, Returns, "That belongs to %s" % mgr.name_of(r["to"]), wid=wid, other=r["to"])
+            return
+
+
+@A.register
+class Returns(HD.WithSomebody):
+    """What was taken in off the street, to whoever left it there; what lay by somebody dead, to theirs."""
+    name = "giveback"
+    label = "giving somebody their weapon back"
+    secs = 6.4
+    gap = 1.35
+    calls = "l_wait"
+
+    def beats(self, npc, ctx, o):
+        wid, inst, you = self.kw.get("wid"), self.inst, isinstance(o, HD.You)
+        r = _st(ctx).law_kept.get(wid) or {}
+        hot, dead, what = r.get("hot"), r.get("dead"), WG.describe(inst)
+
+        def offer(n, mgr, o, now):
+            HD.act(mgr, n, "give", 3.6, now, inst)
+            HD.say(mgr, n, "l_yours_dead" if dead else "l_yours_hot" if hot else "l_yours", inst, now, force=True, by=o.id, them=dead)
+
+        def take(n, mgr, o, now):
+            if not you:
+                HD.say(mgr, o, "sp_thanks" if dead else "l_mine_hot" if hot else "l_mine", inst, now, force=True, by=n.id, them=dead)
+                self.at.take = (self.at.t, self.at.t + 1.4)
+
+        def over(n, mgr, o, now):
+            if not (_to_you(mgr, n, inst) if you else HD.pass_on(mgr, n, o, inst, "back", now)):
+                r["t"] = now + 60.0                       # (no room for it: another time)
+                HD.say(mgr, n, "l_full", inst, now, force=True, by=o.id)
+                return False
+            _st(mgr).law_kept.pop(wid, None)
+            name = o.p.name if you else o.d["first"]
+            n.mind.remember(now, "gave", "I gave %s back %s" % (name, what), o.id, [round(x) for x in n.pos], 0.2, 0.3, tags=["weapon", "law"])
+            n.mind.feel("contentment", 0.12, o.id, "%s has it back" % name, None, now)
+            if you:
+                mgr.s.notify("law", "%s gave you back %s." % (n.d["first"], what))
+                return False
+            o.mind.remember(now, "given back", "%s gave me back %s%s" % (mgr.name_of(n.id), what, " that was %s's" % mgr.name_of(dead) if dead else ""), n.id, [round(x) for x in o.pos], 0.4, 0.5,
+                            tags=["weapon", "law"])
+            o.mind.adjust(n.id, like=0.06 if hot else 0.12, trust=0.15)
+            o.mind.feel("gratitude", 0.2 if hot else 0.4, n.id, "%s kept it for me" % n.d["first"], None, now)
+            self.at.secs = self.at.t + 0.9                # (a look at it, and it goes where it belongs)
+            return False
+        return [(0.8, offer), (2.4, take), (3.4, over)]
+
+
+def _to_you(mgr, n, inst):
+    p = mgr.s.player
+    i = next((i for i, s in enumerate(n.inv.slots) if s is inst), None)
+    part = n.inv.take_slot(i, 1) if i is not None and None in p.inv.slots else None
+    if part is None:
+        return False
+    if p.inv.add(dict(part)) is not None:
+        n.inv.add(part)
+        return False
+    HD.put_away(n)
+    n.hw = None
+    mgr.s.push_inventory()
+    return True
 
 
 def tell(mgr, g, v, now, warned=0, shot=False):
@@ -428,8 +540,12 @@ class Arrest(A.Brandish):
         h = GP._state(ctx).get(tid)
         out = h is not None and h.out
         if out and now - max(h.shot, h.hurt) < 1.5 and max(h.shot, h.hurt) > self.t0 + (0.6 if h.gun else 1.4) and ML.harm_of(h.inst) > 1:
-            npc.gp_want = ("shoot", tid)                # (told, and they use it all the same; a stick gets a shot in the air first: again())
+            npc.gp_want = ("shoot", tid)                # (told, and they use it all the same)
             return "done"
+        if out and h.hurt > self.told + 1.4 and now - h.hurt < 1.0 and self.air != 1:
+            self.again(npc, ctx, "assault", now)        # (a club or a prod: a shot in the air first, and only then at them)
+            if self.over:
+                return "done"
         npc.look = ("ent", tid)
         npc.wdrawn = bool(npc.held)
         if self.air == 1 and self._airs(npc, ctx, v, tp, now):

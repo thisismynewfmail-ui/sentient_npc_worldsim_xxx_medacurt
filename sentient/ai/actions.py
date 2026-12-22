@@ -389,14 +389,14 @@ class ReportCrime(Action):
         if not self.it:
             return False
         if ctx.has_phone(npc):
-            g = ctx.any_guard(npc)
+            g = ctx.any_guard(npc, but=self.it.get("target"))
             if g is not None:
                 self.phone = g
                 self.phase = "call"
                 npc.vel[0] = npc.vel[2] = 0.0
                 ctx.say(npc, "Hello? Guard? I need to report something.")
                 return True
-        tgt = ctx.nearest_guard(npc)
+        tgt = ctx.nearest_guard(npc, but=self.it.get("target"))
         if tgt is None:
             npc.mind.intents.bump("report", None, -0.25)          # nobody to tell: the urge fades
             return False
@@ -418,7 +418,7 @@ class ReportCrime(Action):
         if self.t > 120:
             return "fail"
         if self.tgt[0] == "place":
-            g = ctx.nearest_guard(npc)
+            g = ctx.nearest_guard(npc, but=self.it.get("target"))
             if g and g[0] == "guard":
                 self.tgt = g
                 self.mover = self.search = None
@@ -491,7 +491,7 @@ class Pursue(Action):
 
     def start(self, npc, ctx):
         self.it = self.kw.get("intent")
-        if not self.it or not ctx.entity_pos(self.it.get("target")):
+        if not self.it or self.it.get("target") == npc.id or not ctx.entity_pos(self.it.get("target")):
             return False
         self.repath = 0.0
         ctx.draw_weapon(npc)

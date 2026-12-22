@@ -430,7 +430,7 @@ class Brain:
             add(0.45 + rep["w"] * 0.7, A.ReportCrime, "Someone needs to know what %s did" % ctx.name_of(rep.get("target")), intent=rep)
         if n.profession in ("guard", "soldier"):
             pur = m.intents.top("pursue")
-            if pur and ctx.entity_pos(pur.get("target")):
+            if pur and pur.get("target") != n.id and ctx.entity_pos(pur.get("target")):
                 add(0.7 + pur["w"] * 0.8, A.Pursue, "I'm after %s" % ctx.name_of(pur.get("target")), intent=pur)
         ans = m.intents.top("answer")
         if ans and not n.sleeping and (ans.get("data") or {}).get("pos") and not exposed:

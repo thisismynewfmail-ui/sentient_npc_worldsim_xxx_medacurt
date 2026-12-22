@@ -496,10 +496,11 @@ def plan(mgr, n, inst, how):
     if how == "own":
         return [("heft", None, None)] if not gun else [("check", None, None)] if kd != "heavy" else [("polish", None, None)]
     if gun:
+        fill = "loaded" if how != "fetched" else None      # (somebody else's, only looked after: nobody puts their own rounds into that)
         if k < WM.CLUMSY:
-            return [(look, "h_check_low", "loaded"), ("sight", word, None)] if kd != "heavy" else [("polish", word, None)]
+            return [(look, "h_check_low", fill), ("sight", word, None)] if kd != "heavy" else [("polish", word, None)]
         o = [("admire", "h_admire", None)] if cool > 0.45 and kd != "heavy" else []
-        o += [(look, word or "h_check", "loaded")] + ([("sight", "h_sight", None)] if kd != "heavy" and R() < 0.7 else [])
+        o += [(look, word or "h_check", fill)] + ([("sight", "h_sight", None)] if kd != "heavy" and R() < 0.7 else [])
         return o + ([("twirl", None, None)] if kd == "pistol" and k > 0.4 and T("flashy", "rebellious") * R() > 0.3 else [])
     o = [("admire", "h_admire", None)] if cool > 0.45 else []
     o.append(("crackle", word or "h_crackle", None) if kd == "prod" else ("coil", word, None) if kd == "whip" else ("heft", word or "h_heft", None))
@@ -546,8 +547,8 @@ def at_ease(mgr, o, g=None):
         return False
     br = mgr.brains.get(o.id)
     cur = br.current if br is not None else None
-    if g is not None and getattr(cur, "other", None) == g.id:
-        return True                                     # (it is them it is being handed to)
+    if g is not None and g.id in (getattr(cur, "other", None), getattr(cur, "who", None)):
+        return True                                     # (it is them it is being handed to, or who has just put it in their hand)
     if getattr(cur, "stubborn", False):
         return False
     return busy_with(mgr, o) is not None or (cur is not None and cur.name in EASY)
@@ -650,36 +651,53 @@ class Handle(A.Action):
 # ================================================================== with somebody else
 @A.register
 class Attend(A.Action):
-    """Somebody has something to show them, or to say: they stop and look."""
+    """Somebody has something to show them, or to say: they stop and look (called=True: they were walking off, and somebody has
+    called after them - they turn round, and come back a few steps)."""
     name = "attend"
     label = "looking at what someone has"
     group = "social"
+    interruptible = False                               # (a few seconds, and whatever else there is to do can wait; a blow cannot)
 
     def start(self, npc, ctx):
         self.who = self.kw.get("who")
         self.secs = float(self.kw.get("secs", 6.0))
         self.take = None                                # (when their hand comes out for it)
+        self.called, self.turns, self.re = bool(self.kw.get("called")), random.uniform(0.7, 1.3), 0.0
         npc.vel[0] = npc.vel[2] = 0.0
         return bool(self.who)
 
     def step(self, npc, ctx, dt):
         self.t += dt
         p = ctx.entity_pos(self.who)
-        if p is None or self.t > self.secs or math.dist(p, npc.pos) > 5.0:
+        d = math.dist(p, npc.pos) if p is not None else 99.0
+        if self.t > self.secs or d > (14.0 if self.called else 5.0):
             return "done"
+        npc.look = ("ent", self.who)
+        if self.called and self.t > self.turns and d > 1.9:
+            if self.mover is None and self.search is None and self.t > self.re:
+                self.re = self.t + 1.5
+                self.go(npc, ctx, (int(math.floor(p[0])), int(math.floor(p[1] + 0.05)), int(math.floor(p[2]))), near=1.6, max_nodes=900)
+            if self.move(npc, ctx, dt) == "moving":
+                npc.anim = "walk"
+                return "run"
+        if self.mover is not None or self.search is not None:
+            if self.mover is not None:
+                self.mover.release_doors(ctx.world, npc)
+            self.mover = self.search = None
         npc.vel[0] = npc.vel[2] = 0.0
         GP._turn(npc, math.atan2(-(p[0] - npc.pos[0]), -(p[2] - npc.pos[2])), min(1.0, dt * 7.0))
-        npc.look = ("ent", self.who)
         npc.anim = "reach" if self.take is not None and self.take[0] <= self.t <= self.take[1] else "idle"
         return "run"
 
 
-def _free(mgr, o):
-    """In a state to be spoken to about it."""
+def _free(mgr, o, pressing=False):
+    """In a state to be spoken to about it (pressing: also somebody on their way to a fire)."""
     br = mgr.brains.get(o.id)
     cur = br.current if br is not None else None
     if br is None or not GP._can(o) or o.sitting or getattr(o, "wp", None) is not None or getattr(o, "bout", None) is not None or mgr.engaged.get(o.id, 0) > mgr.now():
         return False
+    if pressing and cur is not None and cur.name == "warm_up" and cur.phase != "do":
+        return not o.d.get("collar") and not mgr.threat_of(o) and o.mind.emotions.get("fear", 0.0) <= 0.6
     if cur is not None and (not cur.interruptible or getattr(cur, "pinned", False) or cur.group in ("sleep", "safety", "combat", "hygiene") or cur.name == "attend" or cur.name in EASY[:6]
                             or (cur.name == "socialize" and cur.phase == "talk")):
         return False
@@ -706,8 +724,10 @@ class WithSomebody(A.Action):
     gap = 1.75                                          # (how near they come)
     out = True                                          # (they have it in their hand for this)
     haste = False
+    calls = None                                        # (what they call after somebody who is walking off; None: they let them go)
 
     def start(self, npc, ctx):
+        self.was, self.ov, self.lag, self.re, self.called = None, 0.0, 0.0, 0.0, False
         self.other = self.kw.get("other")
         self.inst = mine(npc, self.kw.get("wid")) if self.kw.get("wid") else None
         self.doing = self.at = None
@@ -734,11 +754,14 @@ class WithSomebody(A.Action):
         if self.phase == "go":
             r = self.move(npc, ctx, dt)
             if d < self.gap and abs(o.pos[1] - npc.pos[1]) < 1.2:
-                if not you:
+                if self.at is not None and ctx.brains[o.id].current is self.at:
+                    self.at.called, self.at.secs = False, self.at.t + self.secs + 1.0           # (they have been waiting)
+                elif not you:
                     self.at = Attend(who=npc.id, secs=self.secs + 1.0)
-                    if not _free(ctx, o) or not ctx.brains[o.id].switch(self.at, ctx):
+                    if not _free(ctx, o, bool(self.calls)) or not ctx.brains[o.id].switch(self.at, ctx):
                         self.at = None
                         return "fail"
+                if not you:
                     if self.out:
                         GP._saw(o, (npc.id, WG.spec(self.inst)["id"]), now, 0.0)      # (it is being shown to them: no need to stop and stare)
                 if self.mover:
@@ -753,6 +776,8 @@ class WithSomebody(A.Action):
                 self.tries += 1
                 if self.tries > 3 or self.t > 22.0 or not self._after(npc, ctx, o):
                     return "fail"
+            elif not self._catches_up(npc, ctx, o, d, dt, now, you):
+                return "fail"
             return "run"
         if d > 4.0 or (self.doing is not None and not self.doing.on):
             return "done"
@@ -768,6 +793,31 @@ class WithSomebody(A.Action):
             if b(npc, ctx, o, now) is False:
                 return "done"
         return "done" if self.t >= self.secs else "run"
+
+    def _catches_up(self, npc, ctx, o, d, dt, now, you):
+        """The other one is on their way somewhere: the way to them thought over again, a brisker step - and a word after them, or
+        it isn't worth it.  False: they let them go."""
+        p = o.pos
+        if self.was is not None and dt > 0.0:
+            self.ov += (min(math.hypot(p[0] - self.was[0], p[2] - self.was[1]) / dt, 6.0) - self.ov) * min(1.0, dt * 4.0)
+        self.was = (p[0], p[2])
+        if self.ov > 0.6:
+            self.lag += dt
+        if self.mover is not None and not self.haste:
+            self.mover.speed = npc.walk_speed() * (1.5 if self.ov > 0.6 and self.lag > 0.5 and d > self.gap + 0.4 else 1.0)
+        if now >= self.re and self.goal and math.hypot(p[0] - self.goal[0] - 0.5, p[2] - self.goal[2] - 0.5) > 1.6:
+            self.re = now + 0.9
+            self._after(npc, ctx, o)
+        if self.calls is None:
+            return self.lag < 5.0
+        if not self.called and d < 11.0 and (self.lag > 0.9 or self.t > 7.0):
+            self.called = True
+            say(ctx, npc, self.calls, self.inst, now, force=True, by=o.id)
+            if not you and _free(ctx, o, True):
+                self.at = Attend(who=npc.id, secs=9.0, called=True)
+                if not ctx.brains[o.id].switch(self.at, ctx):
+                    self.at = None
+        return True
 
     def beats(self, npc, ctx, o):
         return []
@@ -917,6 +967,9 @@ def pass_on(mgr, a, b, inst, how, now):
                     break
     put_away(a)
     a.hw = None
+    kept = (getattr(mgr, "law_kept", None) or {}).get(w["id"])
+    if kept is not None:
+        kept["by"] = b.id                               # (somebody else has it in keeping now)
     got = mine(b, w["id"])
     if got is not None:
         take_out(b, got)                                # (out of one hand into the other)
@@ -931,6 +984,7 @@ class HandOver(WithSomebody):
     label = "handing something over"
     secs = 7.0
     gap = 1.3
+    calls = "h_wait"
 
     def beats(self, npc, ctx, o):
         what = WG.describe(self.inst)
@@ -1055,7 +1109,7 @@ class SellArm(A.AtAnchor):
 def received(mgr, n, inst, how, by, now):
     """A weapon has come to them (picked up, bought, given): they look at it as soon as they have a moment."""
     w = WG.spec(inst)
-    if w is None or n.age < 14:
+    if w is None or n.age < 14 or how == "back":        # (their own again, out of a guard's hand, in the street: that goes on their belt)
         return
     n.hd_new = (w["id"], now, how, by)
     if how != "stolen":
@@ -1071,6 +1125,9 @@ def candidates(mgr, n, add, sch, fear):
     _lying(mgr, n, add, now)
     if n.age < 14:
         return
+    if getattr(mgr, "law_kept", None):
+        from . import law as LAW
+        LAW.returns(mgr, n, add, now)
     new = getattr(n, "hd_new", None)
     if new is not None:
         if now - new[1] > 90.0 or mine(n, new[0]) is None:
@@ -1206,8 +1263,8 @@ def _lying(mgr, n, add, now):
             continue
         eid = pc["id"]
         if uni:
-            o = mgr.active.get(pc.get("owner")) if pc.get("owner") else None
-            if mgr.s.townreg.town_at(pc["pos"][0], pc["pos"][2]) is not None and (o is None or not o.alive or math.dist(o.pos, pc["pos"]) > 6.0):
+            o = mgr.entity_pos(pc["owner"]) if pc.get("owner") and mgr.entity_alive(pc["owner"]) else None      # (still there: they will see to it themselves)
+            if mgr.s.townreg.town_at(pc["pos"][0], pc["pos"][2]) is not None and (o is None or math.dist(o, pc["pos"]) > 6.0):
                 from . import spoils as SP
                 e = mgr.s.entities.items.get(eid)
                 v = SP.body_by(mgr, e) if e is not None and hasattr(mgr, "gp_h") else None
