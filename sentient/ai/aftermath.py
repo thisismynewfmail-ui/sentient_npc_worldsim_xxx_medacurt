@@ -51,7 +51,8 @@ SPOT = {"head": "head", "neck": "neck", "chest": "chest", "back": "back", "abdom
 GL.LINES.update({
     # ---- on the way
     "a_coming": {"any": ["Hold on! I'm coming!", "Stay there! Don't move!", "I've got you! Hold on!", "Somebody's hurt!"],
-                 "medic": ["Let me through! I'm a doctor!", "Doctor coming through!", "Don't move them! I'm on my way!"], "uniform": ["Stay down! I'm coming to you!"],
+                 "medic": ["Let me through! I'm a doctor!", "Doctor coming through!", "I'm a doctor! I'm on my way!"], "uniform": ["Stay where you are! I'm coming to you!"],
+                 "lying": ["Stay down! I'm coming to you!", "Don't get up! Don't move!", "Somebody's down!"], "lying_medic": ["Don't move them! I'm on my way!", "Nobody move them! I'm a doctor!"],
                  "kin": ["{who}! {who}, I'm coming!", "No, no, no - {who}!"], "friend": ["{who}! Hold on!"], "teen": ["Oh no. Oh no. Hang on!"]},
     "a_wait": {"any": ["Wait! You're hurt!", "Come back! Let me look at it!", "I only want to help!", "It's all right! They've gone!"], "bleed": ["Stop - you're bleeding!", "You're leaving a trail! Stop!"],
                "medic": ["Stop! I'm a doctor! Let me see that!"], "kin": ["{who}! It's me! Stop!"], "friend": ["{who}, wait! It's only me!"]},
@@ -167,6 +168,37 @@ def low(v):
     return v.body.unconscious or not v.body.alive or (d is not None and (not getattr(v, "alive", True) or d.get("kd") is not None))
 
 
+# how somebody lies: which way a body falls the server says (sim/struck.py), how it comes to rest only the browser knows, which
+# lets it fall (web/js/weapons/fall.js) - and tells: where each end of them is
+ENDS = ("hips", "neck", "head", "l_elbow", "r_elbow", "l_hand", "r_hand", "l_knee", "r_knee", "l_foot", "r_foot")
+# (a part of the body is between two of those: so far from the one to the other)
+BETWEEN = {"head": ("head", "neck", 0.0), "neck": ("neck", "head", 0.2), "chest": ("neck", "hips", 0.3), "back": ("neck", "hips", 0.35), "abdomen": ("neck", "hips", 0.7),
+           "pelvis": ("hips", "neck", 0.0), "buttocks": ("hips", "neck", 0.0)}
+for _s in "lr":
+    BETWEEN.update({_s + "_upper_arm": ("neck", _s + "_elbow", 0.65), _s + "_forearm": (_s + "_elbow", _s + "_hand", 0.5), _s + "_hand": (_s + "_hand", _s + "_elbow", 0.0),
+                    _s + "_thigh": ("hips", _s + "_knee", 0.5), _s + "_shin": (_s + "_knee", _s + "_foot", 0.5), _s + "_foot": (_s + "_foot", _s + "_knee", 0.0)})
+
+
+def lies(mgr, vid, at):
+    """The browser's word for it: x, z of each of ENDS."""
+    v = mgr.active.get(vid)
+    if v is None or not low(v) or not isinstance(at, (list, tuple)) or len(at) != 2 * len(ENDS):
+        return
+    try:
+        xs = [float(x) for x in at]
+    except (TypeError, ValueError):
+        return
+    if any(not math.isfinite(x) or abs(x - v.pos[2 * (i % 2)]) > 3.5 for i, x in enumerate(xs)):
+        return
+    v.lain = (mgr.now(), {k: (xs[2 * i], xs[2 * i + 1]) for i, k in enumerate(ENDS)})
+
+
+def lain(v):
+    """Where each end of them lies: {end: (x, z)}, or None (nobody has said: no browser looks on, or they are still falling)."""
+    l, t = getattr(v, "lain", None), getattr(v, "fell_t", None)
+    return l[1] if l is not None and low(v) and (t is None or l[0] >= t) else None
+
+
 # ================================================================== what is the matter
 def need(mgr, v, now):
     """(how bad, 0..1, and what: "dead", "out" cold, "down", "bleed", "hurt"), as anyone can see it - or None: nothing, or nothing
@@ -260,11 +292,23 @@ def danger(mgr, n, vid, pos, now):
     return None
 
 
+def beast(mgr, n):
+    """Is there a dangerous animal about, and this one not somebody who stands up to it?"""
+    return bool(hasattr(mgr, "beast_near") and mgr.beast_near(n) is not None and not mgr.protector(n))
+
+
 def fit(mgr, n, now):
     """Are they in a state to look after somebody else?"""
     if n.d.get("species") or n.sleeping or not GP._can(n) or getattr(n, "gp", None) is not None or n.body.health() < 0.55 or n.body.bleeding() > 0.25:
         return False
     return now - getattr(n, "struck_t", -1e9) > 25.0
+
+
+def voice(mgr, n, src, now):
+    """A scream, or somebody calling for help, round the corner or behind their back: their own they know by the voice."""
+    r = n.mind.rel.get(src)
+    if src != n.id and r and (r.get("kin") or r.get("like", 0.0) >= 0.3 or r.get("romance", 0.0) > 0.4) and src in mgr.active:
+        n.cry = (src, now)
 
 
 def candidates(mgr, n, add):
@@ -274,7 +318,13 @@ def candidates(mgr, n, add):
         return
     best = None
     pid = mgr.s.player.id
-    for pc in n.percepts or ():
+    wild = None
+    pcs = n.percepts or ()
+    cry = getattr(n, "cry", None)
+    if cry is not None and now - cry[1] < 6.0 and cry[0] in mgr.active and not any(pc["id"] == cry[0] for pc in pcs):
+        at = mgr.active[cry[0]].pos
+        pcs = [*pcs, {"kind": "person", "id": cry[0], "pos": tuple(at), "dist": math.dist(at, n.pos)}]
+    for pc in pcs:
         if pc.get("kind") not in ("person", "corpse") or pc.get("dist", 99.0) > 24.0:
             continue
         vid = pc["id"]
@@ -298,6 +348,10 @@ def candidates(mgr, n, add):
         medic, uni = n.profession in MEDIC, n.profession in UNIFORM and n.age >= 18
         role, was = "tend", n.__dict__.setdefault("af_was", {}).get(vid, -1e9)
         near = rel.get("kin") or rel.get("romance", 0.0) > 0.4
+        if wild is None:
+            wild = beast(mgr, n)
+        if wild and not (near and bad > 0.7):
+            continue                                    # (whatever bit them is about still: those who stand up to such things, and their own)
         busy = r["by"] not in (None, n.id) and now - r["t"] < 3.0
         if busy or (how == "out" and s[0] < r["done"] and now - r["done"] < 90.0):
             # somebody is at it, or has done what there was to do
@@ -317,13 +371,15 @@ def candidates(mgr, n, add):
         k = care(mgr, n, vid, how)
         if vid == pid:
             # the player: only somebody who knows them, or whose work it is
-            if (rel.get("like", 0.0) < 0.15 and not medic and not uni) or rel.get("like", 0.0) < -0.1 or v.body.health() > 0.85 and how == "hurt" or now - s[0] < 4.0:
+            if (rel.get("like", 0.0) < 0.15 and not medic and not uni) or rel.get("like", 0.0) < -0.1 or v.body.health() > 0.85 and how == "hurt" or now - s[0] < 1.2:
                 continue
         if k < 0.45:
             continue
         if k < 1.1 and not uni and danger(mgr, n, vid, pc["pos"], now) is not None:
             continue
         sc = 0.55 + min(1.4, k) * 0.7 + bad * 0.55 - pc["dist"] * 0.012
+        if role == "tend" and not uni and (near or rel.get("like", 0.0) > 0.4):
+            sc += 0.2                                   # (one of their own: to them first, and to the guard after that)
         if best is None or sc > best[0]:
             best = (sc, vid, role, how)
     if best is not None:
@@ -350,7 +406,7 @@ def _word(mgr, n, key, by=None, sort=None, loud=False, now=None, them=None, **f)
     who = _call(mgr, n, by)
     also = [sort] if sort else []
     if n.profession in MEDIC:
-        also.append("medic")
+        also += ["medic", "%s_medic" % sort]
     text = GL.line(n, key, r, also=also, kin=who if r and r.get("kin") else None, who=who, them=_call(mgr, n, them) or (mgr.name_of(them) if them else None), **f)
     if not text:
         return False
@@ -411,6 +467,7 @@ def treat(mgr, n, v, part, sort, now):
     if m.emotions.get("anxiety", 0.0) > 0.05:
         m.emotions["anxiety"] *= 0.7
     m.feel("gratitude", 0.45, n.id, "%s looked after me" % who, None, now)
+    v.bound = now                                       # (they leave it alone for a while: brain.py)
     m.adjust(n.id, like=0.12, trust=0.16)
     m.remember(now, "helped", "%s %s when I was hurt - my %s" % (who, "saw to me" if medic else "looked after me", SPOT.get(part, "body")), n.id, [round(x) for x in v.pos], 0.45, 0.55,
                tags=["kindness", "hurt"])
@@ -578,7 +635,25 @@ def tells(mgr, o, now, g=None, it=None):
 # ================================================================== seeing to them
 # (how long each thing they do lasts: seconds, from and to)
 # how near they stand to somebody who is on their feet (an arm is held out to them; a shin they kneel before)
-NEAR = {"arm": 1.0, "hand": 1.05, "leg": 0.95, "foot": 1.0, "hip": 0.9}
+NEAR = {"upper_arm": 0.82, "forearm": 0.9, "hand": 0.96, "thigh": 0.74, "shin": 0.86, "foot": 0.92, "pelvis": 0.8, "buttocks": 0.8}
+# ... and how far that one turns, to have the side that is hurt before them (radians)
+TURN = {"upper_arm": 0.75, "forearm": 0.35, "hand": 0.3, "thigh": 0.3, "shin": 0.12, "foot": 0.1}
+
+
+def bare(part):
+    """(which arm, or which leg, left out)"""
+    return part[2:] if part[1:2] == "_" else part
+
+
+def turned(part, face=0):
+    """How far round from facing them somebody stands who has that seen to (radians, on top of the way to whoever is at it)."""
+    if part in ("back", "buttocks") or face == 1 and SPOT.get(part) not in ("arm", "hand"):
+        return math.pi
+    if part[1:2] == "_":
+        return TURN.get(part[2:], 0.0) * (-1.0 if part[0] == "l" else 1.0)
+    return {2: -1.0, 3: 1.0}.get(face, 0.0) * (0.5 if part in ("head", "neck") else 0.95)
+
+
 SECS = {"press": (1.8, 2.8), "staunch": (1.8, 2.8), "bind": (3.6, 5.2), "dress": (3.6, 5.2), "rub": (3.4, 4.8), "chafe": (3.4, 4.8), "steadying": (3.0, 4.4),
         "letsee": (2.2, 3.4), "kneelby": (2.2, 3.4)}
 
@@ -616,7 +691,7 @@ class Aid(A.Action):
         d = math.dist(v.pos, npc.pos)
         self._to("go")
         if d > 5.0 and self.role != "ask":
-            _word(ctx, npc, "a_coming" if self.role != "child" else "k_up", by=self.vid, loud=True, now=now)
+            _word(ctx, npc, "a_coming" if self.role != "child" else "k_up", by=self.vid, sort="lying" if low(v) else None, loud=True, now=now)
         return self._walk(npc, ctx, v)
 
     over = None
@@ -709,6 +784,14 @@ class Aid(A.Action):
         self.lead = 1 if sum(map(ord, npc.id)) % 5 else -1
         npc.look, npc.look_t = ("ent", self.vid), now
         self._stand(npc, ctx, v)
+        self._begin(npc, ctx, v, now)
+        if self.spot is not None and self.phase in ("look", "stay", "pulse", "weep") and math.hypot(self.spot[0] - npc.pos[0], self.spot[2] - npc.pos[2]) > 0.55:
+            said, self.then = self.said, self.phase
+            self._to("round")
+            self.held = said
+        return "run"
+
+    def _begin(self, npc, ctx, v, now):
         br = ctx.brains.get(self.vid)
         if self.over:
             _word(ctx, npc, "a_takeover", by=self.over, now=now)
@@ -728,20 +811,135 @@ class Aid(A.Action):
                     _word(ctx, v, "v_no", by=npc.id, now=now)
                     GP.overlay(v, "ward" if v.mind.emotions.get("fear", 0.0) > 0.4 else "away", 1.8, 0.6, now)
                     self._to("letbe")
-                    return "run"
+                    return
                 br.switch(Tended(by=npc.id, part=self.part), ctx)
                 if binding:
                     self.said.add("look")
                     self._to("look")
                     self.said.add("look")
                     _word(ctx, npc, "a_let", by=self.vid, now=now)
-                    return "run"
+                    return
             self._to("look")
+
+    # ---- round them, on their feet, to where they can get at it
+    def _round(self, npc, ctx, v, dt, now):
+        if not low(v) or self.spot is None or self.pt > 6.0 or math.dist(npc.pos, v.pos) > 5.0:
+            return self._there()
+        self._stand(npc, ctx, v)
+        npc.wp_on = None
+        npc.anim, npc.pose = "idle", None
+        x, z = self.spot[0], self.spot[2]
+        if self.line is not None:
+            hx, hz, ux, uz, l, s = self.line
+            dx, dz = npc.pos[0] - hx, npc.pos[2] - hz
+            a, o = dx * ux + dz * uz, (dx * -uz + dz * ux) * s
+            if o < 0.25:
+                # (not over them: round by their head or by their feet, whichever is nearer)
+                end = l + 0.75 if a > (l - 1.0) / 2.0 else -1.3
+                past = a > l + 0.45 if end > 0.0 else a < -1.0
+                o = 0.5 if past else min(o, -0.55)
+                x, z = hx + ux * end - uz * o * s, hz + uz * end + ux * o * s
+        dx, dz = x - npc.pos[0], z - npc.pos[2]
+        d = math.hypot(dx, dz)
+        if math.hypot(self.spot[0] - npc.pos[0], self.spot[2] - npc.pos[2]) < 0.22:
+            return self._there()
+        GP._slide(ctx, npc, dx / (d or 1.0), dz / (d or 1.0), min(2.0, 0.5 + d * 2.2))
+        if d > 0.7:
+            GP._turn(npc, math.atan2(-dx, -dz), min(1.0, dt * 8.0))
+        else:
+            GP._turn(npc, math.atan2(-(self.mid[0] - npc.pos[0]), -(self.mid[2] - npc.pos[2])), min(1.0, dt * 6.0))
+        npc.look = ("ent", self.vid)
+        self._keep(v, ctx)
         return "run"
 
+    def _there(self):
+        self._to(self.then)
+        self.said = self.held
+        return "run"
+
+    # ---- something between them that cannot be stepped over: the last bit on foot, round it
+    shut, tries = 0.0, 0
+
+    def _barred(self, ok, off, dt):
+        """The steps up to them don't go (ok False, and off m to go): after a moment, the way round.  True: that is what is done now."""
+        self.shut = self.shut + dt if not ok and off > 0.5 else 0.0
+        if self.shut < 0.35 or self.tries > 2 or self.phase not in ("look", "tend", "stay", "pulse", "weep"):
+            return False
+        self.shut, self.tries = 0.0, self.tries + 1
+        said, self.then = self.said, self.phase
+        self._to("closer")
+        self.held = said
+        return True
+
+    def _closer(self, npc, ctx, v, dt, now):
+        npc.wp_on = None
+        npc.pose = None
+        at = self.spot if low(v) and self.spot is not None else v.pos
+        d = math.hypot(at[0] - npc.pos[0], at[2] - npc.pos[2])
+        near = 0.35 if at is self.spot else 0.95
+        if self._once("walk") and not self.go(npc, ctx, A._cell_of(at), near=near, max_nodes=900):
+            return self._there() if d < 1.6 else self._lost()
+        res = self.move(npc, ctx, dt)
+        npc.anim = "walk" if self.mover is not None else "idle"
+        npc.look = ("ent", self.vid)
+        if low(v):
+            self._keep(v, ctx)
+        if d < near + 0.1 or res in ("arrived", "stuck") or self.pt > 6.0:
+            self.mover = self.search = None
+            npc.vel[0] = npc.vel[2] = 0.0
+            return self._there() if math.dist(npc.pos, v.pos) < 1.9 else self._lost()
+        return "run"
+
+    def _keep(self, v, ctx):
+        """(they don't get up yet: they are being seen to)"""
+        kd = v.d.get("kd") if not self.me else None
+        if kd is not None and self.t < 24.0:
+            v.d["kd"] = max(float(kd), round(ctx.now() + 0.7, 2))
+
     # ---- where to be: beside somebody on the ground, before somebody on their feet
+    line = None                  # (as they lie: their hips, which way their head is, how far off, and on which side of that this one is)
+
+    def _place(self):
+        """What of them this one kneels at, just now."""
+        phase = self.then if self.phase == "round" else self.phase
+        if self.how == "dead" or phase in ("pulse", "stay", "weep") or self.role != "tend" or (self.how == "out" and phase != "tend"):
+            return "neck"
+        return self.part
+
     def _stand(self, npc, ctx, v):
+        self.stood, self.stood_for, self.line = ctx.now(), self._place(), None
         if not low(v):
+            self.spot = None
+            return
+        r = rec(ctx, self.vid)
+        o = ctx.active.get(r["by"]) if self.role in ("side", "child") else None         # (across from whoever is at it)
+        lay = lain(v)
+        if lay is not None and math.dist(lay["hips"], lay["neck"]) > 0.15:
+            # as they really lie: square to them at the place that is hurt, and on the side of them where that is
+            (hx, hz), (nx, nz) = lay["hips"], lay["neck"]
+            l = math.hypot(nx - hx, nz - hz)
+            ux, uz = (nx - hx) / l, (nz - hz) / l
+
+            def at(part):
+                a, b, k = BETWEEN.get(part, BETWEEN["chest"])
+                x, z = lay[a][0] + (lay[b][0] - lay[a][0]) * k, lay[a][1] + (lay[b][1] - lay[a][1]) * k
+                return x, z, (x - hx) * ux + (z - hz) * uz, (x - hx) * -uz + (z - hz) * ux
+
+            def by(q):
+                return 1.0 if (q[0] - hx) * -uz + (q[2] - hz) * ux >= 0.0 else -1.0
+            px, pz, along, off = at(self._place())
+            hurt = at(self.part)[3] if self.role == "tend" and self.how != "dead" else 0.0
+            side = getattr(self, "side", None)
+            if side is None or hurt * side < -0.36:         # (an arm has come to lie on the other side of them: round to it)
+                side = -by(o.pos) if o is not None else (1.0 if hurt > 0.0 else -1.0) if abs(hurt) > 0.16 else by(npc.pos)
+            self.mid = (px, v.pos[1] + 0.2, pz)
+            for s, more in ((side, 0.0), (-side, 0.0), (side, -0.35), (side, 0.35), (-side, -0.35)):
+                w = max(0.54, off * s + 0.4)
+                x, z = hx + ux * (along + more) - uz * s * w, hz + uz * (along + more) + ux * s * w
+                ok = nav.node_ok(ctx.s.world, int(math.floor(x)), int(math.floor(v.pos[1] + 0.05)), int(math.floor(z)))
+                if ok and abs(ok[0] - v.pos[1]) < 0.6:
+                    self.spot, self.side, self.line = (x, v.pos[1], z), s, (hx, hz, ux, uz, l, s)
+                    return
             self.spot = None
             return
         h = getattr(v, "fell", None)
@@ -751,12 +949,9 @@ class Aid(A.Action):
         if self.how in ("dead", "out"):
             k = 0.7
         side = 1.0 if (npc.pos[0] - v.pos[0]) * -uz + (npc.pos[2] - v.pos[2]) * ux >= 0.0 else -1.0
-        r = rec(ctx, self.vid)
-        if self.role in ("side", "child"):
-            o = ctx.active.get(r["by"])
-            if o is not None:                           # (across from whoever is at it)
-                side = -1.0 if (o.pos[0] - v.pos[0]) * -uz + (o.pos[2] - v.pos[2]) * ux >= 0.0 else 1.0
-                k += 0.15
+        if o is not None:
+            side = -1.0 if (o.pos[0] - v.pos[0]) * -uz + (o.pos[2] - v.pos[2]) * ux >= 0.0 else 1.0
+            k += 0.15
         self.mid = (v.pos[0] + ux * k, v.pos[1] + 0.2, v.pos[2] + uz * k)
         for s, kk in ((side, k), (-side, k), (side, k - 0.4), (side, k + 0.4), (-side, k - 0.4)):
             x, z = v.pos[0] + ux * kk - uz * s * 0.82, v.pos[2] + uz * kk + ux * s * 0.82
@@ -769,19 +964,25 @@ class Aid(A.Action):
     def _hold(self, npc, ctx, v, dt, reach=None):
         """Stay there, and face it: shuffled into place, not walked."""
         if reach is None:
-            reach = NEAR.get(SPOT.get(self.part), 0.8)
+            reach = NEAR.get(bare(self.part), 0.8)
         npc.anim, npc.pose = "idle", None
         npc.vel[0] = npc.vel[2] = 0.0
         if low(v):
-            if self.spot is None:
+            if self.spot is None or getattr(v, "lain", (0.0,))[0] > self.stood or self.stood_for != self._place():
+                was = getattr(self, "side", None)
                 self._stand(npc, ctx, v)
+                if was is not None and self.spot is not None and self.side != was and self.phase in ("look", "tend", "stay"):
+                    said, self.then = self.said, self.phase
+                    self._to("round")
+                    self.held = said
+                    return True
             at = getattr(self, "mid", v.pos)
             to = self.spot
             if to is not None:
                 dx, dz = to[0] - npc.pos[0], to[2] - npc.pos[2]
                 d = math.hypot(dx, dz)
-                if d > 0.12:
-                    GP._slide(ctx, npc, dx / d, dz / d, min(1.3, d * 2.5))
+                if d > 0.12 and self._barred(GP._slide(ctx, npc, dx / d, dz / d, min(1.3, d * 2.5)), d, dt):
+                    return True
         else:
             at = v.pos
             dx, dz = at[0] - npc.pos[0], at[2] - npc.pos[2]
@@ -790,13 +991,13 @@ class Aid(A.Action):
                 return False
             if abs(d - reach) > 0.12:
                 s = 1.0 if d > reach else -1.0
-                GP._slide(ctx, npc, dx / d * s, dz / d * s, min(1.3, abs(d - reach) * 2.5))
+                if self._barred(GP._slide(ctx, npc, dx / d * s, dz / d * s, min(1.3, abs(d - reach) * 2.5)), d - reach, dt):
+                    return True
         GP._turn(npc, math.atan2(-(at[0] - npc.pos[0]), -(at[2] - npc.pos[2])), min(1.0, dt * 7.0))
         npc.look = ("ent", self.vid)
         npc.gp_face = (("worried", 0.45 + 0.4 * self.bad), ctx.now() + 0.6)
-        kd = v.d.get("kd") if not self.me else None
-        if kd is not None and self.t < 24.0 and self.phase in ("look", "tend"):
-            v.d["kd"] = max(float(kd), round(ctx.now() + 0.7, 2))          # (not yet: they are being seen to)
+        if self.phase in ("look", "tend"):
+            self._keep(v, ctx)
         return True
 
     def _pose(self, npc, name, now, fear=0.15):
@@ -1106,9 +1307,10 @@ class Tended(A.Action):
         npc.vel[0] = npc.vel[2] = 0.0
         npc.anim, npc.pose = "idle", None
         at_it = cur.phase in ("look", "tend")
-        # (turned to them - or their back to them, if that is where it is)
-        behind = at_it and (self.part in ("back", "buttocks") or cur.f == 1 and SPOT.get(self.part) not in ("arm", "hand"))
-        GP._turn(npc, math.atan2(-(h.pos[0] - npc.pos[0]), -(h.pos[2] - npc.pos[2])) + (math.pi if behind else 0.0), min(1.0, dt * 5.0))
+        # (turned to them - or their side, or their back, if that is where it is)
+        way = turned(self.part, cur.f) if at_it else 0.0
+        behind = way > 3.0
+        GP._turn(npc, math.atan2(-(h.pos[0] - npc.pos[0]), -(h.pos[2] - npc.pos[2])) + way, min(1.0, dt * 5.0))
         if at_it:
             limb = SPOT.get(self.part) in ("arm", "hand")
             pose = "holdout" if limb else "beheld"
@@ -1143,6 +1345,10 @@ def on_scene(n, h, now):
 
 
 def _sees(mgr, n, at, y=1.3):
+    """(they have to look that way: whoever has their back to it turns round first)"""
+    a = math.atan2(-(at[0] - n.pos[0]), -(at[2] - n.pos[2])) - mgr._view_yaw(n)
+    if abs(math.atan2(math.sin(a), math.cos(a))) > 1.2:
+        return False
     eye = (n.pos[0], n.pos[1] + 1.62, n.pos[2])
     return P.raycast_visibility(mgr.s.world, eye, (at[0], at[1] + y, at[2])) > 0.25
 
@@ -1150,7 +1356,7 @@ def _sees(mgr, n, at, y=1.3):
 def come(mgr, n, act, dt):
     """On the way to where the noise was, and there: who is it?  True: there is somebody, and what to do about them has been
     settled (n.gp_want)."""
-    act.eyes = getattr(act, "eyes", 0.0) - dt
+    act.eyes = getattr(act, "eyes", 0.45) - dt          # (nobody knows in the same moment)
     if act.eyes > 0.0 or n.d.get("species") or n.age < ADULT:
         return False
     act.eyes = 0.3
@@ -1185,6 +1391,8 @@ def come(mgr, n, act, dt):
             else:
                 n.gp_want = ("halt", h.id)
                 return True
+    if beast(mgr, n):
+        return False
     # whoever it was that cried out
     best = None
     for v in mgr.active.values():

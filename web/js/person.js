@@ -1801,7 +1801,7 @@ export class HumanModel {
     } else W.name = null;
     const o = W.o, age = (this.app && this.app.age) ?? 30;
     o.T = this.t; o.t = W.t; o.f = W.f; o.s = W.s; o.v = seedPhase(this.app, 0.53) / (Math.PI * 2); o.kid = 1 - this.B.grow; o.old = age > 64 ? 1 : 0;
-    o.moving = moving; o.busy = busy; o.dy = 0; o.quick = 1; o.prop = null; o.low = false; o.part = (wp && wp[5]) || null;
+    o.moving = moving; o.busy = busy; o.dy = 0; o.quick = 1; o.prop = null; o.low = false; o.part = (wp && wp[5]) || null; o.face = (wp && wp[6]) || 0;
     // face down on the ground: a way to go, and the way back
     const down = !!wp && (wp[0] === 'flat' || wp[0] === 'dive') && !moving && !s.sit && !off;
     o.dive = down ? wp[0] === 'dive' : o.dive;

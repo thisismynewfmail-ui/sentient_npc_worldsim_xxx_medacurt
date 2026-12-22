@@ -191,7 +191,8 @@ class Brain:
             add(1.6 + fear - dire * 2.0, A.Shelter, "%s out there - I'm staying in" % ctx.name_of(near_beast[0]).capitalize(),
                 threat=near_beast[0], stay=True)
         bleed = b.bleeding() if hasattr(b, "bleeding") else 0.0
-        if bleed > 0.2:
+        if bleed > (1.2 if ctx.now() - getattr(n, "bound", -1e9) < 60.0 else 0.2):
+            # (somebody has just seen to it: they don't take that off again)
             # (not out in the street with the beast that did it still about: that is done once they are in - nor with whoever
             # did it still at it)
             hot = (isinstance(n.combat, str) and ctx.now() - getattr(n, "struck_t", -1e9) < 7.0 and ctx.known_pos(n, n.combat, 12.0) is not None) \

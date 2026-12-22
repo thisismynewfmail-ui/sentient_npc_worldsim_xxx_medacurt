@@ -311,7 +311,8 @@ thinking budget - Max thinking tokens, sent as `reasoning_budget_tokens`) are in
   on somebody is understood: hands up, on their knees, behind their mother, talking it down, laughing it off, by who
   they are and whether they know what it is; those who see it stare, back off, fetch a guard. They carry rifles as
   rifles and pistols as pistols, clean them, practise, show them off, fight at a weapon's own distance with blows that
-  can be seen coming. A guard has a word with anyone walking the streets with a weapon out, then covers them until it
+  can be seen coming. Whoever has been hurt is seen to by whoever cares for them, or by a doctor: a hand on the wound, a
+  bandage, a pulse felt for, and *who was it?* A guard has a word with anyone walking the streets with a weapon out, then covers them until it
   is put away; a thief is stopped, not shot. You start with a Shock Stick (hotbar 7) and two spare batteries. See
   [docs/arsenal.md](docs/arsenal.md).
 * **Nature** — a living ecology: every species is data (diet, herd/pack/flock/pair or solitary, day,
@@ -382,14 +383,14 @@ python tests/test_weapon_people.py
 ```
 
 A few minutes: a weapon held on people, orders, shots past them, fights at arm's length, somebody out cold let be, what
-people do with a weapon in their hands, thieves and guards.
+people do with a weapon in their hands, who goes to somebody hurt and what for, thieves and guards.
 
 ```bash
 python tests/test_weapon_client.py
 ```
 
 About 35 seconds, needs Node.js: people and weapons in the browser measured frame by frame - moves, falls, poses, holds,
-blows, reloads - hands on the weapon and nothing through anybody.
+blows, reloads, hands on somebody's wound - hands where they belong and nothing through anybody.
 
 ```bash
 python tests/test_creative.py

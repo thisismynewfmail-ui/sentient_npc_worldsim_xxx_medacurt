@@ -183,6 +183,8 @@ const GROUND = {
   dazed: [[0, 'loose', 0.01, 2, null], [1.2, 'half', 0.014, 1.6, 'head'], [2.8, 'loose', 0.012, 1.5, 'head']],
   prop: [[0, 'half', 0.02, 5, null], [0.8, 'prop', 0.03, 4, null], [2.4, 'half', 0.02, 3, 'wound', 0.6]],
   roll: [[0, 'log', 0.03, 8, null]],
+  // (somebody is kneeling by them and has their hands on it: they lie still for that)
+  still: [[0, 'half', 0.008, 1.6, null]],
 };
 const pickGround = (cls, part, g, sev, r) => {
   const p = part || 'chest';
@@ -353,6 +355,17 @@ export class Fall {
     return l;
   }
 
+  hush(secs = 0.6) { this.hushed = this.t + secs; }
+
+  // Where they have come to lie: x and z in the world of their hips, neck, head, elbows, hands, knees and feet (left before
+  // right) - or null: they are still going down, or on their way up.  (The server only knows which way they went, and whoever
+  // goes to them wants to kneel where they are: index.js _lying, ai/aftermath.py)
+  lies() {
+    if (!this.on || this.up || !(this.lain > 0.3)) return null;
+    const o = []; for (const i of [PT, NK, HD, EL, ER, GL, GR, KL, KR, AL, AR]) o.push(+(this.A[0] + this.X[i * 3]).toFixed(2), +(this.A[2] + this.X[i * 3 + 2]).toFixed(2));
+    return o;
+  }
+
   // ---------------------------------------------------------------------------------------------- the beginning
   // dn: [how, for how long already, for how long still, which way (the world's heading, radians; null: anyhow)]
   _begin(dn, s, ctx) {
@@ -361,7 +374,7 @@ export class Fall {
     const wp = ctx.worldPos, S = this.S;
     this.A = [wp ? wp.x : 0, wp ? wp.y : 0, wp ? wp.z : 0];
     this.yaw = s.yaw || 0;
-    this.on = true; this.w = 1; this.up = null; this.t = 0; this.acc = 0; this.asleep = false; this.still = 0; this.lain = -1; this.thud = 0;
+    this.on = true; this.w = 1; this.up = null; this.t = 0; this.acc = 0; this.asleep = false; this.still = 0; this.lain = -1; this.thud = 0; this.hushed = -1;
     this.kind = dn[0]; this.id = s.id; this.box = null; this.gp = null; this.wound = null; this.hx = 0; this.lost = 0;
     const L = this.last, recent = L && m.t - L.t < 0.9 ? L : null;
     const way = Number.isFinite(dn[3]) ? dn[3] : null;
@@ -467,7 +480,7 @@ export class Fall {
     if (!alive) return;
     const k0 = this.lain < 0 ? 0 : clamp(this.lain / 0.35);
     if (k0 > 0 && this.prog) {
-      const P = GROUND[this.fire ? 'roll' : this.prog] || GROUND.clutch, T = P[P.length - 1][0] + 1.0;
+      const P = GROUND[this.fire ? 'roll' : this.t < this.hushed ? 'still' : this.prog] || GROUND.clutch, T = P[P.length - 1][0] + 1.0;
       const u = this.lain % T;
       let e = P[0];
       for (const x of P) if (u >= x[0]) e = x;

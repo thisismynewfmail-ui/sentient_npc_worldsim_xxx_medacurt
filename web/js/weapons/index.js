@@ -148,6 +148,7 @@ export class Arsenal {
     this._ask(now);
     this.ablaze.step(dt);
     this.aid.update(dt);
+    this._lying(now);
     for (let i = this.fx.length - 1; i >= 0; i--) {
       const e = this.fx[i];
       e.t += dt;
@@ -159,6 +160,21 @@ export class Arsenal {
         continue;
       }
       if (e.update) e.update(f, dt);
+    }
+  }
+
+  // how somebody has come to lie is worked out here (fall.js); the server is told, for whoever goes to them (ai/aftermath.py)
+  _lying(now) {
+    const g = this.game, L = this.lain || (this.lain = new Map());
+    if (now < (this._lieT || 0) || !g.link || !g.entities || !g.entities.map) return;
+    this._lieT = now + 0.25;
+    for (const id of L.keys()) if (!g.entities.map.has(id)) L.delete(id);
+    for (const [id, e] of g.entities.map) {
+      const F = e.model && e.model.fall;
+      if (!F || !F.on) { L.delete(id); continue; }
+      const at = F.lies(), was = L.get(id);
+      if (!at || (was && !at.some((v, i) => Math.abs(v - was[i]) > (i < 6 ? 0.15 : 0.3)))) continue;
+      L.set(id, at); g.link.send({ t: 'lies', id, at });
     }
   }
 

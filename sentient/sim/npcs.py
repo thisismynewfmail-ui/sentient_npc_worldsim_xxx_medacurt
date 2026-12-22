@@ -1595,6 +1595,8 @@ class NPCManager:
                     if fresh:
                         n.mind.feel("fear", 0.18 * lvl * (1.2 - n.stats.get("courage", 0.5)), None,
                                     "someone screamed" if nz.kind == "scream" else "someone was calling for help", nz.pos, now)
+                    if nz.src and lvl > 0.2:
+                        AF.voice(self, n, nz.src, now)
                     if nz.kind == "help" and nz.src:
                         n.d.setdefault("help_heard", {})[nz.src] = [round(nz.pos[0], 1), round(nz.pos[1], 1), round(nz.pos[2], 1), now]
                     br = self.brains.get(n.id)
@@ -6568,6 +6570,9 @@ class NPCManager:
                 msg["cb"](msg["w"], msg["reason"])
             except Exception:
                 pass
+            return True
+        if t == "lies":
+            AF.lies(self, msg.get("id"), msg.get("at"))      # (the browser lets them fall, and says how they have come to lie)
             return True
         if t == "npc_interact":
             n = self.active.get(msg.get("id"))
