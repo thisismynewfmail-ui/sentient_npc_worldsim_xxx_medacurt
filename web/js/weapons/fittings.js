@@ -124,10 +124,10 @@ export function muzzle(K, B) {
       end = x + 7.2;
       break;
     case 'suppressor': {
-      const l = (B.can || 12) + Math.floor(K.r() * (B.can ? 3 : 5)), R2 = r + (B.can ? 3 : 2.4), m = K.f === 'scrap' ? bare(K) : 'l';
+      const l = (B.can || B.long || 12) + Math.floor(K.r() * (B.can ? 3 : 4)), R2 = r + (B.can ? 2.1 : B.fat || 2), m = K.f === 'scrap' ? bare(K) : 'l';
       if (B.can) {
         // a long can behind a pale plate as tall as itself, its own end the mouth (concept_rifle_00)
-        K.dia(x - 2.4, x - 0.2, y, R2 - 0.2, 'm', { tone: 0.6 }); K.dia(x - 0.4, x + 0.8, y, r + 1, 'd'); K.dia(x + 0.6, x + l - 2.4, y, R2, m, { st: 'metal' }); K.dia(x + l - 2.6, x + l, y, R2 + 0.05, m, { tone: 0.8, ...BORE });
+        K.dia(x - 2.4, x - 0.2, y, R2 + 0.3, 'm', { tone: 0.6 }); K.dia(x - 0.4, x + 0.8, y, r + 1, 'd'); K.dia(x + 0.6, x + l - 2.4, y, R2, m, { st: 'metal' }); K.dia(x + l - 2.6, x + l, y, R2 + 0.05, m, { tone: 0.8, ...BORE });
         end = x + l;
         break;
       }
@@ -214,8 +214,8 @@ export function magazine(K, x0, x1, y, kind) {
     }
     case 'drum': {
       // a drum slung along the gun, its round face forward, between the trigger's guard and the fore-end (concept_tomygun_00)
-      const big = K.f === 'foundry' || K.f === 'oldworld', r = big ? 8 : 6.8, l = big ? 12.4 : 11, m = big || K.f === 'meridian' ? 'm' : L.mag;
-      const a = cx > 4 ? Math.max(cx - l / 2, 11.4) : cx - l / 2, top = Math.max(y - 4, Math.min(y, K.lowest(a, a + l, y) + 1.4)), cy = top - r + 0.8;
+      const big = K.f === 'foundry' || K.f === 'oldworld', r = big ? 8 : 5.9, l = big ? 12.4 : 10, m = big || K.f === 'meridian' ? 'm' : L.mag;
+      const a = cx > 4 ? Math.max(cx - l / 2, 10.4) : cx - l / 2, top = Math.max(y - 4, Math.min(y, K.lowest(a, a + l, y) + 1.4)), cy = top - r + 0.8;
       K.prism('x', a, a + l, [cy, 0], r, m, { name: 'mag', st: 'metal' }); K.prism('x', a + l - 0.1, a + l + 1, [cy, 0], r * 0.42, 'd', { name: 'mag' });
       K.c(a + 1, a + 7, top - 3, y + 0.6, hz + 0.3, 'd', { name: 'mag' });
       K.at('magwell', a + l / 2, y);
@@ -265,8 +265,8 @@ export function grip(K, x, y, kind, len = 13, o = {}) {
   const edge = o.edge || ((K.f === 'scrap' && L.cap === 'p') || steel ? 'p' : 'd');
   const t = { rot: [0, 0, rake], piv: [x, y, 0], long: 'y' }, w = o.w || 3;
   K.box(x - 3, y - len, -2.6, x + w, y + 1, 2.6, mat, { st, ...t });
-  K.box(x - 4.4, y - len + 0.4, -2.2, x - 2.8, y + 0.4, 2.2, edge, t);              // the strap down its back
-  K.box(x - 4.6, y - len - 1.8, -2.9, x + w + 0.4, y - len + 0.4, 2.9, edge, { ...t, long: 'x' });      // its foot
+  K.box(x - 4.4, y - len + 0.4, -2.3, x - 2.8, y + 0.4, 2.3, edge, t);              // the strap down its back
+  K.box(x - 4.5, y - len - 1.9, -2.75, x + w + 0.12, y - len + 0.4, 2.75, edge, { ...t, long: 'x' });   // its foot
   K.at('grip', 0, 0, 0);
   return rake;
 }
@@ -296,11 +296,11 @@ export function sight(K, xr, xf, y) {
     case 'iron': {
       // two slanting ears behind (concept_rifle_00), a post before them on a foot, ringed on a military gun (concept_tomygun_00)
       const f = Math.min(y, K.top(xf - 0.75, y)), r = Math.min(y, K.top(xr + 1.2, y));
-      K.c(xr - 0.6, xr + 3.2, r, y + 0.9, 1.9, 'd');
-      both((q) => K.box(xr - 0.4, y + 0.6, q > 0 ? 0.6 : -1.8, xr + 1.4, y + 3, q > 0 ? 1.8 : -0.6, 'd', { rot: [0, 0, 0.35], piv: [xr + 0.4, y + 0.6, 0] }));
+      K.c(xr - 0.6, xr + 3.2, r, y + 0.7, 1.9, 'd');
+      both((q) => K.box(xr - 0.4, y + 0.4, q > 0 ? 0.6 : -1.8, xr + 1.4, y + 2.4, q > 0 ? 1.8 : -0.6, 'd', { rot: [0, 0, 0.35], piv: [xr + 0.4, y + 0.4, 0] }));
       const m = L.band === 's' ? 'd' : L.band;
       K.c(xf - 2.2, xf + 1, f, Math.max(f + 0.9, f + (y - f) * 0.5), 1.1, m);
-      if (K.f === 'foundry' || K.f === 'meridian') { K.c(xf - 1.4, xf + 0.2, f, y + 0.9, 0.5, 'd'); K.c(xf - 1.4, xf - 0.7, y + 0.9, y + 3.2, 0.5, 'd'); K.c(xf - 0.5, xf + 0.2, y + 0.9, y + 3.2, 0.5, 'd'); K.c(xf - 1.4, xf + 0.2, y + 2.6, y + 3.2, 0.5, 'd'); }
+      if (K.f === 'foundry' || K.f === 'meridian') { K.c(xf - 1.4, xf + 0.2, f, y + 0.6, 0.5, 'd'); K.c(xf - 1.4, xf - 0.8, y + 0.4, y + 2.3, 0.5, 'd'); K.c(xf - 0.4, xf + 0.2, y + 0.4, y + 2.3, 0.5, 'd'); K.c(xf - 1.4, xf + 0.2, y + 1.8, y + 2.4, 0.5, 'd'); }
       else K.c(xf - 1.2, xf, f, y + 3, 0.5, m);
       K.at('sight', xr + 1, y + 2.4);
       break;
@@ -319,17 +319,16 @@ export function sight(K, xr, xf, y) {
       if (K.f === 'scrap' && K.spec.pk !== 'scrap_bare') {
         // a slab of a thing off some machine, on a block, two bolts standing behind it (concept_shotgun_scrap_00)
         const x = xr + 4;
-        K.c(x + 3, x + l + 3, t, y + 1.8, 1.8, 'd'); K.c(x, x + l + 6, y + 1.8, y + 5.6, 3.1, 'd', { name: 'optic', st: 'metal', faces: { px: 'lens' } });
-        K.c(x + l + 2, x + l + 7, y + 0.8, y + 5.6, 2.6, 'd', { name: 'optic', faces: { px: 'lens' } });
-        for (const q of [xr - 1.6, xr + 1.8]) { K.c(q, q + 1.6, Math.min(t, y), y + 4.6, 0.8, 'd'); K.c(q - 0.7, q + 2.3, y + 4.4, y + 5.8, 1.4, 'd'); }
+        K.c(x + 3, x + l + 3, t, y + 1.8, 1.8, 'd'); K.c(x, x + l + 6, y + 1.8, y + 6, 3.1, 'd', { name: 'optic', st: 'metal', long: 'x', faces: { px: 'lens' } });
+        for (const q of [xr - 3.4, xr + 1.8]) { K.c(q, q + 1.6, Math.min(t, y), y + 4.6, 0.8, 'd'); K.c(q - 0.7, q + 2.3, y + 4.4, y + 5.8, 1.4, 'd'); }
         K.at('sight', xr + 4, y + 3.8);
         break;
       }
       // a tube on its edge between two bells, ringed, a turret on it (concept_rifle_01)
-      const cy = y + 5.6, m = K.f === 'foundry' || K.f === 'meridian' ? 'm' : 'd';
+      const cy = y + 5, m = K.f === 'foundry' || K.f === 'meridian' ? 'm' : 'd';
       K.dia(xr + 2, xr + l - 3, cy, 3.1, m, { name: 'optic', st: 'metal' });
       K.dia(xr - 1, xr + 2.4, cy, 3.9, m, { name: 'optic' });
-      hollow(K, xr + l - 5.6, xr + l + 1.4, cy, 4.6, 1, m, { name: 'optic', floor: 'lens' });
+      hollow(K, xr + l - 5.6, xr + l + 0.6, cy, 4.4, 0.9, m, { name: 'optic', floor: 'lens' });
       K.dia(xr + l * 0.42, xr + l * 0.42 + 2.2, cy, 3.8, m === 'm' ? 'd' : 'm', { name: 'optic' });
       K.c(xr + l * 0.42 - 0.3, xr + l * 0.42 + 2.5, cy + 2.4, cy + 5, 1.2, 'd', { name: 'optic' });
       K.c(xr + 1, xr + l - 2, Math.min(t, t2, y), y + 0.9, 1.8, 'd');
@@ -389,7 +388,7 @@ export function under(K, x0, x1, y, len = 1) {
       const px = x1 - 4, at = K.bottom(px, y), lo = Math.min(at, K.lowest(x1 - 2, x1 + 14, at)) - 3.4, m = K.f === 'scrap' ? bare(K) : 'b', st = { st: m === 'b' ? 'blade' : 'metal', name: 'blade', long: 'x' };
       K.c(px - 1.7, px + 1.7, lo - 2.2, at + 0.4, 1.5, 'm', { tone: 0.4 });
       if (K.bottom(px - 9, y) > lo + 1.6) { K.dia(px - 12, px + 4, lo + 0.4, 1.5, 'd'); K.dia(px - 7.6, px - 5.4, lo + 0.4, 2.6, 'd'); }
-      const l = 34 * len;
+      const l = 38 * len;
       K.c(px + 1.4, px + 1.6 + l, lo + 0.1, lo + 2.1, 0.6, m, st); K.c(px + 1.4, px - 3.4 + l, lo - 1.9, lo + 0.2, 0.55, m, { ...st, tone: -0.9 });
       K.at('tip', px + 1.6 + l, lo + 1);
       break;
@@ -455,9 +454,9 @@ export function stock(K, x, y, kind) {
     case 'skeletal': {
       // a block of a butt held off the receiver by two joints (concept_rifle_00)
       const m = k === 'p' ? 'p' : K.f === 'meridian' && K.spec.pk !== 'meridian_service' && K.spec.pk !== 'meridian_copper' ? 'p' : 'w';
-      K.wedge(x - 19.6, x - 6.6, [y - 13.6, y + 0.6, 3.1], [y - 10, y + 0.6, 2.8], m, { st: m === 'w' ? 'grain' : 'metal' });
+      K.wedge(x - 19.6, x - 6.6, [y - 16, y + 0.6, 3.1], [y - 10, y + 0.6, 2.8], m, { st: m === 'w' ? 'grain' : 'metal' });
       K.c(x - 19, x - 6, y + 0.4, y + 2, 2.4, 'd'); K.c(x - 18, x - 9, y - 5, y + 0.8, 3.5, 'd', { st: 'ribbed', long: 'y' });
-      plate(x - 19.6, y - 14.2, y + 1.4);
+      plate(x - 19.6, y - 16.6, y + 1.4);
       for (const q of [y - 2, y - 7.6]) { K.dia(x - 6.8, x - 4.2, q, 2.5, 'm'); K.dia(x - 4.4, x + 0.4, q, 1.4, 'd'); K.dia(x - 1.2, x + 0.6, q, 2.1, 'm'); }
       K.at('stock', x - 21.2, y - 6);
       return x - 21.2;
@@ -492,12 +491,16 @@ export function stock(K, x, y, kind) {
     default: {
       if (K.f === 'meridian' || K.f === 'foundry') {
         // straight: its top level with the receiver, its foot falling away to the butt (concept_rifle_01, concept_tomygun_00)
-        K.wedge(x - 7.4, x + 0.2, [y - 8.4, y + 0.2, 2.8], [y - 6.6, y + 0.4, 2.7], 'w', { st: 'grain' });
-        K.wedge(x - 21.4, x - 7.4, [y - 13.8, y + 0.6, 3.2], [y - 8.4, y + 0.2, 2.8], 'w', { st: 'grain' });
-        plate(x - 21.4, y - 14.4, y + 1.2);
-        if (K.spec.pk === 'foundry_blued') K.c(x - 8.6, x - 6.6, y - 8.8, y + 0.9, 3.1, 'd');
-        else { K.c(x - 20.8, x - 9.6, y - 4.8, y + 1.8, 3.6, 'd', { st: 'ribbed', long: 'y' }); emblem(K, x - 17, y - 9.2, 3.1, 2.2, L.gem); }
-        K.at('stock', x - 23, y - 6);
+        if (K.spec.pk === 'foundry_blued') {
+          K.wedge(x - 7.4, x + 0.2, [y - 8.4, y, 2.8], [y - 9.8, y + 1.9, 3.3], 'w', { st: 'grain' }); K.wedge(x - 25, x - 7.4, [y - 14.4, y + 0.6, 3.2], [y - 8.4, y, 2.8], 'w', { st: 'grain' });
+          plate(x - 25, y - 15, y + 1); K.c(x - 8.8, x - 6.8, y - 8.8, y + 0.5, 3.1, 'd'); K.at('stock', x - 26.6, y - 6);
+          return x - 26.6;
+        }
+        K.wedge(x - 7.4, x + 0.2, [y - 9.4, y + 0.2, 2.8], [y - 6.8, y + 0.4, 2.7], 'w', { st: 'grain' });
+        K.wedge(x - 21.4, x - 7.4, [y - 16.4, y + 0.6, 3.2], [y - 9.4, y + 0.2, 2.8], 'w', { st: 'grain' });
+        plate(x - 21.4, y - 17, y + 1.2);
+        K.c(x - 20.8, x - 9.6, y - 6, y + 1.8, 3.6, 'd', { st: 'ribbed', long: 'y' }); emblem(K, x - 17.6, y - 10.8, 3.1, 2.2, L.gem);
+        K.at('stock', x - 23, y - 7);
         return x - 23;
       }
       // dropped: down through a narrow wrist, then up to the comb (concept_shotgun_scrap_00, concept_blunderbust_00)

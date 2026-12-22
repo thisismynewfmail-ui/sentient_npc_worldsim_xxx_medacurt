@@ -26,7 +26,8 @@ function slot(K, x0, x1, y, hz, o = {}) {
   if (o.gem) {
     // (the Neonworks' and the Keepers': a square knob on its corner, on a strut)
     K.box(x1 - 3, y - 0.6, z - 0.2, x1 - 1.6, y + 0.8, z + 1.4, m, { name: 'bolt' }); K.gem(x1 - 2.2, y + 1, z + 1.2, 2.3, 1.3, m, { name: 'bolt' });
-  } else K.box(x1 - 3.6, y - 1.1, z - 0.2, x1 - 0.2, y + 1.1, z + 2.1, m, { name: 'bolt' });
+  } else if (o.flush) K.box(x1 - 4, y - h + 0.2, z - 0.3, x1 - 0.1, y + h - 0.2, z + 0.3, m, { name: 'bolt', st: 'metal' });
+  else K.box(x1 - 3.6, y - 1.1, z - 0.2, x1 - 0.2, y + 1.1, z + 2.1, m, { name: 'bolt' });
   K.at('eject', (x0 + x1) / 2, y, z + 0.6);
 }
 
@@ -122,7 +123,7 @@ function milled(K, x0, x1, y0, y1, hz, o = {}) {
 // the grip and what goes with it, as every pistol has them
 function pistolGrip(K, x, y, o = {}) {
   const len = o.len || 13, rake = grip(K, x, y, o.kind, len, o);
-  if (o.guard !== false) triggerGuard(K, x + 3.6, o.gy === undefined ? y : o.gy, o.guardMat);
+  if (o.guard !== false) triggerGuard(K, o.gx === undefined ? x + 3.6 : o.gx, o.gy === undefined ? y : o.gy, o.guardMat);
   if (o.mag !== false) gripMagazine(K, x, y, rake, len, { out: K.pt.mag === 'long' ? 4 : 0 });
   K.at('fore', -1.5, -4, -3.4);
   return rake;
@@ -131,9 +132,9 @@ function pistolGrip(K, x, y, o = {}) {
 // concept_pistol_scrap_00: a rust-panelled receiver under a rail on posts, a bar of gunmetal for a barrel, a block slung under
 // it that ends in a point - and, silenced, a great pale can banded in orange
 function shroudedPistol(K) {
-  const L = roles(K), yb = 6, y1 = 15.4, cy = 12, l = reach(K, 21);
+  const L = roles(K), yb = 6, y1 = 15.4, cy = 12, l = reach(K, 23);
   K.den = 0.54;
-  K.c(-4, 10.6, yb + 0.6, y1, 3.5, L.panel, skin(K, { long: 'x', marks: [[0.25, 0.42, 6.5, 5]] })); K.c(-3, 11, yb - 0.6, yb + 0.8, 3, 'm', { long: 'x', tone: -0.6 });
+  K.c(-4, 10.6, yb + 0.6, y1, 3.5, L.panel, skin(K, { long: 'x', marks: [[0.22, 0.42, 4.6, 3.8]] })); K.c(-3, 11, yb - 0.6, yb + 0.8, 3, 'm', { long: 'x', tone: -0.6 });
   K.dia(-8, -3.8, cy - 0.6, 3.6, 'm'); K.c(-5.4, -3.6, yb + 1.6, y1 + 0.2, 3.1, 'd');
   K.c(10, 12.6, yb - 0.6, y1 + 1, 3.9, 'd');
   const B = barrel(K, 12, 12 + l, cy, 3.4, { bare: true, plain: true });
@@ -141,10 +142,10 @@ function shroudedPistol(K) {
   K.dia(12, 23, yb + 3, 2.2, L.panel); K.c(11.6, 22.6, yb - 3.6, yb + 2, 3, 'w', { st: 'metal', long: 'x' }); K.c(20.8, 23.6, yb - 4, yb + 2.2, 3.1, 'd'); K.dia(23.4, 27.4, yb - 0.4, 2.9, 'm');
   K.c(21, 23, yb + 1, y1 + 1, 2.9, 'd');
   K.c(-1.6, 24, y1 + 1, y1 + 2.3, 1.3, 'd', { long: 'x' }); K.c(-1, 1, y1 - 0.3, y1 + 1.2, 1.3, 'd');
-  slot(K, -2, 5.6, cy + 0.8, 3.5, { mat: 'd', h: 3 });
+  slot(K, 3.4, 9.6, y1 - 1.4, 3.5, { mat: 'm', h: 1.8, flush: true });
   K.pt.mz = K.pt.mz === 'none' ? 'brake' : K.pt.mz;
   muzzle(K, B);
-  pistolGrip(K, 1.2, yb + 0.8, { gy: yb + 0.8, edge: 'd', w: 2.7 });
+  pistolGrip(K, 1, yb + 0.8, { gx: 3.4, gy: yb, edge: 'd', w: 2, len: 12, rake: -0.34 });
   sight(K, -1, 23.6, y1 + 2.3);
   extras(K, -4, 11, y1, yb + 0.6, 3.5);
 }
@@ -152,22 +153,22 @@ function shroudedPistol(K) {
 // concept_pistol_scrap_01: one dark stepped casting from the hammer to the trigger, a ladder of a rail over a gunmetal barrel,
 // a wooden pad under it, a lanyard ring at the foot of a wood-panelled grip
 function ladderPistol(K) {
-  const L = roles(K), yb = 5.4, y1 = 16, cy = 11.6, l = reach(K, 19);
+  const L = roles(K), yb = 6, y1 = 16, cy = 11.6, l = reach(K, 18);
   K.den = 0.54;
-  K.c(-4.4, 12.6, yb + 1.4, y1, 3.7, 'p', skin(K, { long: 'x' })); K.c(-2, 9.4, yb - 1.4, yb + 1.6, 3.3, 'p', skin(K, { long: 'x' })); K.c(-6.4, -4.2, yb + 2.6, y1 - 2, 3.3, 'p', skin(K, { tone: -0.5 }));
-  K.c(-3.4, 3.4, y1 - 0.2, y1 + 2.2, 2.6, 'p', skin(K)); K.c(3.2, 7, y1 - 0.2, y1 + 1.4, 1.8, 'd'); K.c(8.6, 10.6, yb + 1, y1 + 1, 4, 'p', { long: 'y' });
+  K.c(-4.4, 12.6, yb + 1.4, y1, 3.7, 'p', skin(K, { long: 'x' })); K.c(-2, 9.4, yb, yb + 1.6, 3.3, 'p', skin(K, { long: 'x' })); K.c(-6.4, -4.2, yb + 2.6, y1 - 2, 3.3, 'p', skin(K, { tone: -0.5 }));
+  K.c(-3.4, 3.4, y1 - 0.2, y1 + 1.8, 2.6, 'p', skin(K)); K.c(3.2, 7, y1 - 0.2, y1 + 1.4, 1.8, 'd'); for (const x of [-1.6, 1.2, 9]) K.c(x, x + 1.6, yb + 3, y1 + 0.2, 3.85, 'p', { long: 'y', tone: 1 });
   K.c(12, 14.4, yb + 2, y1 - 1, 3.3, 'd');
-  const B = barrel(K, 13, 13 + l, cy, 3.3, { bare: true, plain: true, mat: 'm' });
-  rib(K, 7, 12 + l, y1 - 1, y1 + 2.6, 'd', 0.9);
-  K.c(14, 23, yb + 0.6, cy - 1.6, 2.4, 'w', { st: 'grain', long: 'x' }); K.c(22.6, 26, yb, cy - 1.6, 2.6, 'd');
+  const B = barrel(K, 13, 13 + l, cy, 3, { bare: true, plain: true, mat: 'p' });
+  rib(K, 7, 9.4 + l, y1 - 1, y1 + 1.8, 'd', 0.9);
+  K.c(14, 23, yb + 0.8, cy - 1.4, 2.4, 'w', { st: 'grain', long: 'x' }); K.c(22.6, 26, yb + 0.4, cy - 1.4, 2.6, 'd');
   K.box(-10, y1 - 4, -1, -5.4, y1 - 0.6, 1, 'd', { name: 'hammer', rot: [0, 0, -0.35], piv: [-5.6, y1 - 3, 0] });
-  slot(K, -2.4, 5, cy + 2.4, 3.7, { mat: 'd', h: 2 });
-  emblem(K, 9.6, yb + 2.4, 3.9, 1.9, 'd', 'metal');
+  slot(K, 4, 8.4, y1 - 1.8, 3.7, { mat: 'p', h: 1.8, flush: true });
+  emblem(K, 7, yb + 2.4, 3.9, 1.7, 'd', 'metal');
   if (K.pt.mz === 'none') K.pt.mz = 'brake';
-  muzzle(K, B);
-  const rake = pistolGrip(K, 1, yb + 0.4, { kind: 'wood', edge: 'd', gy: yb - 1.2, w: 2.7 });
-  const [fx, fy] = gripFoot(1, yb + 0.4, rake, 14.6);
-  for (const [a, b, c, d] of [[-4.6, -4.8, -3.2, 0.4], [-4.6, -4.8, 0.8, -3.4], [-0.6, -4.8, 0.8, 0.4]]) K.box(fx + a, fy + b, -0.6, fx + c, fy + d, 0.6, 'd', { rot: [0, 0, rake], piv: [fx, fy, 0] });
+  muzzle(K, { ...B, fat: 1.7, can: 0, long: 17 });
+  const rake = pistolGrip(K, 0.6, yb + 0.6, { kind: 'wood', edge: 'd', gx: 1.6, gy: yb + 0.4, w: 2.6, rake: -0.36 });
+  const [fx, fy] = gripFoot(0.6, yb + 0.6, rake, 14.6);
+  for (const [a, b, c, d] of [[-4.2, -3.4, -3, 0.4], [-4.2, -3.4, 0.2, -2.2], [-1, -3.4, 0.2, 0.4]]) K.box(fx + a, fy + b, -0.6, fx + c, fy + d, 0.6, 'd', { rot: [0, 0, rake], piv: [fx, fy, 0] });
   sight(K, -3, 11 + l, y1 + 2.2);
   extras(K, -5, 12, y1, yb + 1.4, 3.7);
 }
@@ -397,9 +398,10 @@ function wheelPistol(K) {
 // (concept_blunderbust_00)
 function flintLock(K, x, y, z, r = 4.6) {
   emblem(K, x + r * 0.95, y + r * 0.3, z - 0.6, r * 0.9, 'm', 'metal', 1); emblem(K, x, y, z - 0.2, r, 'm', 'stud', 1.4);
-  // the hammer: a straight bar up and back off the plate's shoulder, a link over at its top, the flint hung from that by a corner
-  const a = r * 0.55, b = a + r * 1.7, w = r * 0.24, t = { name: 'hammer', st: 'metal', rot: [0, 0, -Math.PI / 4], piv: [x, y, 0] };
-  for (const s of [1, -1]) for (const [x0, y0, x1, y1] of [[-b, -w, -a, w], [-b, w - 0.1, -b + w * 2, w * 3], [-b + w * 2, w * 3 - 0.1, -b + w * 4, w * 5]]) K.box(x + x0, y + y0, s > 0 ? z + 0.3 : -z - 1.7, x + x1, y + y1, s > 0 ? z + 1.7 : -z - 0.3, 'm', t);
+  // the hammer: a straight bar up and back from the plate, a texel wide, a link turned over at its top, the flint hung from that by
+  // its corner
+  const w = r * 0.23, a = r * 0.62, b = a + r * 1.42, t = { name: 'hammer', st: 'metal', rot: [0, 0, -Math.PI / 4], piv: [x, y, 0] };
+  for (const s of [1, -1]) for (const [x0, y0, x1, y1] of [[-b, -w, -a, w], [-b, w - 0.05, -b + w * 2, w * 3], [-b + w * 2, w * 3, -b + w * 4, w * 5]]) K.box(x + x0, y + y0, s > 0 ? z + 0.2 : -z - 1.2, x + x1, y + y1, s > 0 ? z + 1.2 : -z - 0.2, 'm', t);
   // the pan and its steel, ahead of it
   K.box(x + 2, y + r * 0.62, z - 0.4, x + 5.6, y + r * 0.62 + 1.6, z + 1.2, 'm'); K.box(x + 4.6, y + r * 0.62 + 1, z - 0.2, x + 5.8, y + r * 0.62 + 4, z + 1, 'l');
 }
@@ -465,10 +467,10 @@ GUNS.revolver = (K) => {
 // ------------------------------------------------------------------------------------------------- machine pistols and submachine guns
 // concept_tomygun_00: gunmetal and walnut, a pale barrel, an open cage on its end, the drum under the front of the receiver
 function trenchGun(K) {
-  const yb = 6, y1 = 18, x0 = -4.4, x1 = 23, cy = 13.2, l = 25 + Math.floor(K.r() * 4), mg = K.pt.mag || 'drum';
+  const yb = 6, y1 = 18, x0 = 1, x1 = 23, cy = 13.2, l = 25 + Math.floor(K.r() * 4), mg = K.pt.mag || 'drum';
   K.den = 0.42;
   milled(K, x0, x1, yb, y1, 3.9);
-  slot(K, 2.4, 13.4, y1 - 3.8, 3.9, { mat: 'm' });
+  slot(K, 5, 13.4, y1 - 3.8, 3.9, { mat: 'm', flush: true });
   const save = K.pt.bar;
   if (!['finned', 'vented', 'heavy', 'shroud'].includes(save)) K.pt.bar = 'std';
   const B = barrel(K, x1, x1 + l, cy, 3.8, { mat: 'l', plain: true });
@@ -476,14 +478,14 @@ function trenchGun(K) {
   K.dia(x1 + l - 2.6, x1 + l + 0.4, cy, 4.7, 'l', { tone: 0.5 });
   if (!K.pt.mz || K.pt.mz === 'none') K.pt.mz = 'comp';
   muzzle(K, B);
-  foreEnd(K, x1 + (mg === 'drum' ? 1.8 : -0.6), x1 + 15, yb - 3, yb + 3.2, 3, { mat: 'w', name: undefined });
+  foreEnd(K, x1 + (mg === 'drum' ? 1.4 : -0.6), x1 + 14.4, yb - 2, yb + 3.4, 3, { mat: 'w', name: undefined });
   // the gas rod, back from a block under the barrel
-  K.dia(x1 + 14.6, x1 + l - 1, yb + 0.8, 1.7, 'l'); K.c(x1 + l - 4, x1 + l - 1.4, yb - 0.6, cy - 1.8, 1.2, 'd'); K.dia(x1 + l - 1.6, x1 + l + 1, yb + 0.8, 2.3, 'd');
+  K.dia(x1 + 14, x1 + l - 3.4, yb, 1.7, 'l'); K.c(x1 + l - 6, x1 + l - 3.6, yb - 1.4, cy - 1.8, 1.2, 'd', { tone: 1 }); K.dia(x1 + l - 4, x1 + l - 1.6, yb, 2.3, 'd');
   grip(K, 0.8, yb + 0.8, 'wood', 13.6); triggerGuard(K, 3.6, yb + 0.4);
   if (mg === 'pan') magazine(K, 7, 15, yb, 'pan'); else magazine(K, mg === 'drum' ? 13 : 12, mg === 'drum' ? 21 : 20, yb + 0.6, mg);
   stock(K, x0, y1 - 2, ['fold', 'wire', 'skeletal'].includes(K.pt.stk) ? K.pt.stk : 'wood');
-  sight(K, x0 + 4, x1 - 1, y1 + 1.1);
-  if (K.pt.und === 'foregrip' || K.pt.und === 'light') under(K, x1 + 2, x1 + l, yb - 3);
+  sight(K, x0 + 2.4, x1 - 2.6, y1 + 1.1);
+  if (K.pt.und === 'foregrip' || K.pt.und === 'light') under(K, x1 + 2, x1 + l, yb - 2);
   extras(K, x0 + 2, x1, y1, yb + 0.8, 3.9);
 }
 
@@ -514,17 +516,17 @@ function steamGun(K) {
   cross(K, x1 - 0.4, x1 + l, cy, 6, 2.5, 'p', 'm', [x1 + 0.6, x1 + l * 0.36]);
   K.at('muzzle', x1 + l + 5, cy);
   // the canister on its edge, capped in copper, and its pipe-work (it comes away whole)
-  const t = { name: 'mag', rot: [0, 0, -0.07], piv: [21, yb - 10, 0] }, c = yb - 9.6;
-  K.box(12.6, c - 4, -4, 29.4, c + 4, 4, 'l', { ...t, st: 'metal', long: 'x', rot: [Math.PI / 4, 0, -0.07] }); for (const x of [10.8, 29]) K.box(x, c - 4.6, -4.6, x + 2.2, c + 4.6, 4.6, 'p', { ...t, long: 'x', rot: [Math.PI / 4, 0, -0.07] });
-  K.prism('x', 31, 35, [c, 0], 3, 'd', t); K.box(34.4, c - 4.2, -3.2, 40, c + 4.2, 3.2, 'p', { st: 'metal', ...t });
-  K.c(11.6, 13.8, c + 3, yb, 1, 'd'); K.c(17.6, 22, yb - 3.6, yb - 0.4, 2.6, 'p');
+  const t = { name: 'mag', rot: [0, 0, -0.1], piv: [21, yb - 10, 0] }, u = { ...t, long: 'x', rot: [Math.PI / 4, 0, -0.1] }, c = yb - 9.8;
+  K.box(14, c - 3.7, -3.7, 29.4, c + 3.7, 3.7, 'd', { ...u, st: 'framed', mat2: 'l' }); for (const x of [12.6, 29]) K.box(x, c - 4.1, -4.1, x + 1.7, c + 4.1, 4.1, 'p', u);
+  K.prism('x', 30.6, 34.4, [c, 0], 2.8, 'd', t); K.box(34, c - 4, -3.2, 39.4, c + 4, 3.2, 'p', { st: 'metal', ...t });
+  K.c(11.6, 13.8, c + 2, yb, 1, 'd'); K.dia(10.6, 13, c, 2.4, 'd'); K.c(17.6, 22, yb - 3.6, yb - 0.4, 2.6, 'p');
   K.dia(20, 36, yb - 1.6, 1.6, 'l'); K.dia(19.4, 22, yb - 1.6, 2.4, 'd'); K.dia(34.6, 38, yb - 1.6, 2.4, 'd'); K.c(35.4, 37.2, c + 3, yb - 2, 1, 'd');
   K.at('magwell', 21, yb - 2); K.at('fore', 21, c - 2.6, -4.4);
-  grip(K, 0.6, yb - 0.4, 'wood', 13, { edge: 'd' }); triggerGuard(K, 4.2, yb - 1);
+  grip(K, 1, yb - 0.4, 'wood', 11.2, { edge: 'd' }); triggerGuard(K, 4.4, yb - 1);
   // the butt: a slab of oxblood wood on two joints
-  K.c(-22, -14, yb - 4.6, yb + 11.4, 3.5, 'w', { st: 'grain', long: 'y' }); K.c(-23.6, -21.8, yb - 5.4, yb + 12, 3.8, 'd');
+  K.c(-23, -14.6, yb - 5, yb + 11, 3.5, 'w', { st: 'grain', long: 'y' });
   K.dia(-15.4, -13.6, yb + 7.4, 4.6, 'p'); K.dia(-13.8, -10, yb + 7.4, 3.2, 'm'); K.dia(-14.4, -10.8, yb + 0.6, 1.6, 'd'); K.c(-15, -13, yb - 1.2, yb + 2.4, 2.5, 'p'); K.c(-11.2, -6, yb - 2.4, yb - 0.6, 2.4, 'p');
-  K.at('stock', -23.6, yb + 4);
+  K.at('stock', -23, yb + 4);
   sight(K, -8, x1 + 4, yb + 14.6);
   K.at('eject', 0, yb + 9, 4.4);
   extras(K, -9, 4, yb + 13, yb + 2, 4.4);
@@ -653,14 +655,14 @@ GUNS.smg = (K) => {
 // concept_rifle_01: a copper slab in a black collar, a black diamond and two capped plates on its side, a finned barrel out to a
 // turned copper plate, wood under the barrel's root
 function slabRifle(K) {
-  const L = roles(K), yb = 6, y1 = 17.6, x0 = -9, x1 = 17, cy = 13.2, l = reach(K, 33);
+  const L = roles(K), yb = 6, y1 = 17.6, x0 = -9, x1 = 21, cy = 13.2, l = reach(K, 30);
   slab(K, x0, x1, yb, y1, 3.9);
   K.c(x0 - 0.6, x0 + 3, yb + 0.6, y1 - 2, 3.4, 'p', skin(K)); K.c(x0 + 0.8, x0 + 4, yb + 5, y1 - 2.4, 3.95, 'd');
   both((s) => K.gem(x0 + 8, (yb + y1) / 2 + 0.8, s > 0 ? 3.8 : -4.8, 4.4, 1, 'd', { st: 'metal', tone: 1.2 }));
   // two iron plates on its side, a lever cocked over each
-  for (const x of [x0 + 12.4, x0 + 18]) both((s) => {
+  for (const x of [x0 + 13.4, x0 + 19.4]) both((s) => {
     const z = (a, b) => (s > 0 ? [a, b] : [-b, -a]), [a, b] = z(3.7, 5), [c, d] = z(3.8, 4.8);
-    K.box(x, yb + 1.4, a, x + 4.2, y1 - 1.6, b, 'd', { long: 'y', tone: 1 }); K.box(x + 1.4, y1 - 1.8, c, x + 3, y1 + 0.6, d, 'd');
+    K.box(x, yb + 1.4, a, x + 4.8, y1 - 1.6, b, 'd', { long: 'y', tone: 1 }); K.box(x + 1.4, y1 - 1.8, c, x + 3, y1 + 0.6, d, 'd');
     if (s > 0) K.box(x + 2, y1 + 0.2, c, x + 4, y1 + 4.4, d, 'd', { rot: [0, 0, -0.3], piv: [x + 3, y1 + 0.2, 0] });
   });
   const save = K.pt.bar;
@@ -670,16 +672,16 @@ function slabRifle(K) {
   if (['none', 'brake', 'flash', undefined].includes(K.pt.mz)) {
     // the last of it an open cage of rails, a small square plate on the end
     const x = B.x, r = B.r + 0.5;
-    cage(K, x - 1, x + 8, cy, r, 'd', { ring: 1.6, rail: 1.5 }); K.dia(x - 1, x + 8, cy, 1.2, 'd'); K.dia(x + 7.8, x + 11, cy, r + 1.8, L.cap, BORE); K.at('muzzle', x + 11.4, cy);
+    cage(K, x - 1, x + 7.6, cy, r - 0.3, 'd', { ring: 1.6, rail: 1.4 }); K.dia(x - 1, x + 7.6, cy, 1.1, 'd'); K.dia(x + 7.4, x + 10.4, cy, r + 0.9, L.cap, BORE); K.at('muzzle', x + 10.8, cy);
   } else muzzle(K, B);
   foreEnd(K, x1 + 0.4, x1 + 18, yb - 2, yb + 5, 3.3);
   K.c(x1 + 17.6, x1 + 22, yb + 1, yb + 3, 1.4, 'd'); K.c(x1 + 20, x1 + 22.4, yb + 1, cy - 1.6, 1.2, 'd');
-  magazine(K, 9, 19, yb + 0.6, K.pt.mag);
-  grip(K, 0.2, yb + 0.8, null, 13.4); triggerGuard(K, 3.6, yb + 0.4);
+  magazine(K, 12.6, 21.6, yb + 0.6, K.pt.mag);
+  grip(K, 0.2, yb + 0.8, null, 13.8, { rake: -0.34 }); triggerGuard(K, 3.6, yb + 0.4);
   stock(K, x0 - 0.4, y1 - 1.6, K.pt.stk);
   sight(K, x0 + 6, x1 + l * 0.8, y1 + 1.2);
-  under(K, x1 + 3, x1 + 3 + l * 0.8, yb - 1);
-  slot(K, x0 + 15, x0 + 25, y1 - 1.1, 3.9, { h: 1.6 });
+  under(K, x1 + 3, x1 + 3 + l * 0.86, yb - 1);
+  slot(K, x0 + 15, x0 + 25, y1 - 1.1, 3.9, { h: 1.6, mat: 'd', flush: true });
   K.at('eject', x0 + 18, y1 - 1, 4.6);
   extras(K, x0 + 3, x1, y1, yb, 3.9);
 }
@@ -687,7 +689,7 @@ function slabRifle(K) {
 // concept_rifle_00: gunmetal, the slot in its side, walnut above the barrel and below it with a steel rod between, square joints on
 // the barrel - and silenced, a long can
 function serviceRifle(K) {
-  const L = roles(K), yb = 6, y1 = 18.4, x0 = -9.6, x1 = 17.4, cy = 13.6, can = K.pt.mz === 'suppressor', l = can ? 9 : reach(K, 22), w = L.fore;
+  const L = roles(K), yb = 6, y1 = 18.4, x0 = -9.6, x1 = 17.4, cy = 13.6, can = K.pt.mz === 'suppressor', l = can ? 8.4 : reach(K, 22), w = L.fore;
   K.den = 0.48;
   milled(K, x0, x1, yb, y1, 3.9);
   slot(K, 4, 11, y1 - 5.6, 3.9, { mat: 'm', h: 2.2 });
@@ -702,13 +704,13 @@ function serviceRifle(K) {
   const mg = K.pt.mag;
   if (mg === 'box' || mg === 'long') {
     // a deep steel well, the magazine a little narrower below it, on a broad foot
-    const b = yb - (mg === 'long' ? 15.4 : 10.4);
+    const b = yb - (mg === 'long' ? 14.4 : 9.2);
     K.c(7.4, 17, yb - 5, yb + 1.4, 3.3, 'm', { long: 'y', tone: -0.8 }); K.c(8.2, 16.4, b, yb + 1, 2.7, 'm', { name: 'mag', long: 'y', tone: -0.4 }); K.c(7.4, 17.2, b - 2.2, b + 0.3, 3.3, 'd', { name: 'mag' }); K.at('magwell', 12.2, yb - 4);
   } else { if (mg !== 'pan' && mg !== 'drum') K.c(7.4, 17, yb - 3, yb + 1.4, 3.3, 'm', { long: 'y' }); magazine(K, 8.6, 16, mg === 'pan' || mg === 'drum' ? yb + 0.6 : yb - 2.4, mg); }
-  grip(K, 0.2, yb + 0.8, w === 'w' ? K.pt.grp || 'wood' : K.pt.grp, 13.4); triggerGuard(K, 3.4, yb + 0.4);
+  grip(K, -0.2, yb + 0.8, w === 'w' ? K.pt.grp || 'wood' : K.pt.grp, 12.8, { rake: -0.34 }); triggerGuard(K, 3, yb + 0.4);
   stock(K, x0, y1 - 1.8, K.pt.stk || 'skeletal');
-  sight(K, x0 + 4, x1 + 1, y1 + 1.1);
-  under(K, x1 + (can ? 14 : 19), x1 + 18 + (can ? 8 : l), yb + 1);
+  sight(K, x0 + 4, x1 - 0.6, y1 + 1.1);
+  under(K, x1 + (can ? 14 : 19), x1 + 18 + (can ? 8.6 : l), yb + 1, can ? 1.2 : 1);
   extras(K, x0 + 2, x1, y1, yb + 0.8, 3.9);
 }
 
@@ -721,25 +723,25 @@ function slagRifle(K) {
   K.c(x0 + 2, x1, yb, y1 - 2.4, 3.9, 'p', { ...o, long: 'x' }); K.c(x0 - 0.4, x0 + 2.4, yb + 1, y1 - 3.2, 3.6, 'd', { long: 'y', tone: 1 });
   K.wedge(x0 + 2, x0 + 8.4, [y1 - 3, y1 - 2.2, 3.2], [y1 - 3, y1 + 0.5, 3.2], 'd'); K.c(x0 + 8, x1, y1 - 2.6, y1 + 0.4, 3.5, 'p', { ...o, long: 'x' });
   K.c(x0 + 6, x1 - 1, yb - 0.6, yb + 0.6, 3.3, 'd', { long: 'x' }); K.c(x1 - 1, x1 + 3, yb - 0.6, y1 + 0.4, 4.3, 'd', { long: 'y', tone: 0.8 });
-  slot(K, -0.6, 6.4, y1 - 4.4, 3.9, { mat: 'm', h: 1.8 }); both((s) => K.box(10, yb + 3, s > 0 ? 3.6 : -4.05, 16.4, yb + 6.8, s > 0 ? 4.05 : -3.6, 'd', { st: 'hole' }));
+  slot(K, -0.6, 6.4, y1 - 4.4, 3.9, { mat: 'p', h: 1.8, flush: true }); both((s) => K.box(10, yb + 3, s > 0 ? 3.6 : -4.05, 16.4, yb + 6.8, s > 0 ? 4.05 : -3.6, 'd', { st: 'hole' }));
   // the shroud, slotted; over its root a block, under it a keel the slag has got into; a collar at its end
-  K.dia(x1 + 2, x1 + l, cy, 4.8, 'p', { st: 'slots', ...BORE }); K.c(x1 + 2, x1 + 12, cy + 2.8, cy + 5.4, 2.5, 'd', { long: 'x' }); K.c(x1 + 2.6, x1 + l * 0.68, yb - 1.8, cy - 2, 3.2, 'p', { ...o, long: 'x' });
+  K.dia(x1 + 2, x1 + l, cy, 4.8, 'p', { st: 'slots', ...BORE }); K.c(x1 + 2, x1 + 12, cy + 2.8, cy + 5.4, 2.5, 'd', { long: 'x' }); K.c(x1 + 2.6, x1 + l * 0.7, yb - 1.8, cy - 2, 3.2, 'p', { ...o, long: 'x', run: [0.2, 0.95] });
   K.c(x1 + l - 7.4, x1 + l - 0.8, cy - 4.4, cy + 5.2, 3.5, 'd', { long: 'y', tone: 0.6 }); K.at('fore', x1 + 12, yb - 1, -3.7);
-  const B = { x: x1 + l + 2.2, y: cy, r: 3.2 };
-  K.dia(x1 + l - 1, x1 + l + 2.2, cy, 4.3, 'd', { tone: 0.8, ...BORE });
+  const B = { x: x1 + l + 3.4, y: cy, r: 3.2 };
+  K.dia(x1 + l - 1, x1 + l + 3.4, cy, 4, 'd', { tone: 1, ...BORE });
   if (K.pt.mz === 'none') K.at('muzzle', B.x + 0.4, cy); else muzzle(K, B);
-  magazine(K, mg === 'drum' ? 12 : 9.4, mg === 'drum' ? 20 : 17.6, yb + 0.6, mg);
-  grip(K, 0.4, yb + 0.8, K.pt.grp || 'wood', 13, { edge: 'd' }); triggerGuard(K, 3.6, yb + 0.6);
+  magazine(K, mg === 'drum' ? 11.6 : 9.4, mg === 'drum' ? 19.6 : 17.6, yb + 0.6, mg);
+  grip(K, 0, yb + 0.8, K.pt.grp || 'wood', 11, { edge: 'd', w: 2.6 }); triggerGuard(K, 3.2, yb + 0.6);
   if (K.pt.stk === 'wood' || !K.pt.stk) {
     // straight, out of an iron socket: its comb level with the breech, its foot falling away to the butt
-    const x = x0, y = y1 - 3;
-    K.c(x - 3, x + 0.4, y - 9.4, y - 0.4, 3.3, 'd', { long: 'y', tone: 1.4 }); K.wedge(x - 17.6, x - 2.8, [y - 14.6, y - 0.4, 3.3], [y - 9, y - 0.4, 3], 'w', { st: 'grain' });
-    K.c(x - 18.8, x - 17.2, y - 14.8, y - 0.2, 3.5, 'd', { long: 'y' }); emblem(K, x - 14.8, y - 11, 3.1, 1.9, 'm'); K.at('stock', x - 18.8, y - 6);
+    const x = x0, y = y1 - 2.6;
+    K.c(x - 5, x + 0.4, y - 7.6, y - 0.4, 3.3, 'd', { long: 'y', tone: 1.4 }); K.wedge(x - 18, x - 4.8, [y - 12.8, y, 3.3], [y - 7.8, y, 3], 'w', { st: 'grain' });
+    K.c(x - 19, x - 17.8, y - 13, y + 0.1, 3.5, 'd', { long: 'y' }); emblem(K, x - 15.4, y - 9.6, 3.1, 1.9, 'm'); K.at('stock', x - 19, y - 6);
   } else stock(K, x0, y1 - 3, K.pt.stk);
   sight(K, x0 + 9, x1 + 2, y1 + 0.4);
   if (K.pt.und === 'bayonet') {
     // hung from the muzzle on a post, its edge broken: four rows of texels, none of them the length of the next
-    const bx = x1 + l - 4, by = yb - 5.4, m = { name: 'blade', long: 'x' };
+    const bx = x1 + l - 2.4, by = yb - 5.2, m = { name: 'blade', long: 'x' };
     K.c(bx - 1.9, bx + 1.9, by - 1, cy - 3, 1.8, 'd', { long: 'y', tone: 0.6 });
     K.c(bx - 6, bx + 24, by, by + 2, 0.8, 'l', m); K.c(bx - 4.8, bx + 21.6, by - 2, by + 0.1, 0.8, 'l', { ...m, tone: -0.8 }); K.c(bx + 1.6, bx + 17, by - 3.9, by - 1.9, 0.6, 'l', { ...m, tone: -1.6 }); K.c(bx + 4.2, bx + 10, by + 1.9, by + 3.9, 0.6, 'l', { ...m, tone: 0.8 }); K.c(bx - 4.8, bx - 1, by + 1.9, by + 3.4, 0.7, 'l', { ...m, tone: -1 });
     K.at('tip', bx + 24, by + 1);
@@ -853,26 +855,26 @@ GUNS.rifle = (K) => {
 function hollowSniper(K) {
   const yb = 1, cy = 9.6, l = reach(K, 27), g = skin(K);
   K.den = 0.53;
-  K.wedge(-6, 8, [-6.4, 2, 2.9], [yb, 12.4, 3.6], 'p', g); K.wedge(-24, -6, [-15, -1.2, 3.6], [-6.4, 2, 2.9], 'p', g);
-  K.c(-23, -10, -8, 1.2, 4.1, 'd', { st: 'ribbed', long: 'y' }); K.c(-25.8, -23.8, -15.8, -0.4, 4, 'd'); K.at('grip', 0, 0, 0); K.at('stock', -25.8, -7);
-  K.c(0, 11, yb + 4, 14, 4, 'p', { ...g, long: 'x' }); K.c(-3, 1, yb + 6.6, 12.6, 3.6, 'p', g);
-  emblem(K, 4.6, 9.4, 3.8, 4, 'd', 'metal', 0.8); emblem(K, 4.6, 9.4, 4.5, 2.8, 'a', 'crystal', 0.7);
+  K.wedge(-6, 8, [-6.4, 2.4, 2.9], [yb, 12.4, 3.6], 'p', g); K.wedge(-24, -6, [-15, 0.4, 3.6], [-6.4, 2.4, 2.9], 'p', g);
+  K.c(-23, -10, -7, 2.8, 4.1, 'd', { st: 'ribbed', long: 'y' }); K.c(-25.8, -23.8, -15.8, -0.4, 4, 'd'); K.at('grip', 0, 0, 0); K.at('stock', -25.8, -7);
+  K.c(0, 11, yb + 4, 14, 4, 'p', { ...g, long: 'x' }); K.c(-3, 1, yb + 4.4, 13.4, 3.6, 'p', g); K.c(-4.4, -2.8, yb + 6, 12, 3, 'p', g);
+  emblem(K, 4.6, 9.4, 3.8, 4, 'd', 'metal', 0.8); emblem(K, 4.6, 9.4, 4.5, 2.8, 'a', 'crystal', 0.7); K.boxes.slice(-2).forEach((b) => { b.tone = -1; });
   // the shroud, slots slanting through it
   K.dia(9, 9 + l, cy, 4.9, 'd', { st: 'slots', ...BORE }); K.dia(8 + l * 0.45, 9.6 + l * 0.45, cy, 5.5, 'm'); K.dia(8 + l, 10 + l, cy, 5.4, 'm');
-  K.c(2, 11 + l, cy + 5.4, cy + 7.2, 1, 'd', { long: 'x' }); for (const x of [2.4, 9 + l * 0.6, 8 + l]) K.c(x, x + 2, cy + 3, cy + 5.8, 1, 'd'); K.c(10 + l, 13 + l, cy + 5, cy + 7.6, 1.3, 'm');
-  if (K.pt.mz === 'none' || K.pt.mz === 'brake') { K.dia(10 + l, 14 + l, cy, 3.4, 'd'); K.dia(14 + l, 17.4 + l, cy, 5.6, 'm', BORE); K.at('muzzle', 17.8 + l, cy); } else muzzle(K, { x: 10 + l, y: cy, r: 3.4 });
-  K.wedge(8, 30, [yb - 1.4, cy - 2.6, 3.7], [yb + 0.6, cy - 2.6, 3.4], 'p', g); K.c(28, 31.6, yb + 0.2, cy - 2.8, 3.8, 'p', g); K.at('fore', 22, yb, -4); K.dia(31, 12 + l, yb + 3.4, 1.4, 'd');
+  K.c(2, 11 + l, cy + 5.4, cy + 7.2, 1, 'd', { long: 'x' }); for (const x of [2.4, 9 + l * 0.6, 8 + l]) K.c(x, x + 2, cy + 3, cy + 5.8, 1, 'd');
+  if (K.pt.mz === 'none' || K.pt.mz === 'brake') { K.dia(10 + l, 14 + l, cy, 3.4, 'd'); K.dia(14 + l, 17 + l, cy, 5.4, 'm', BORE); K.at('muzzle', 17.8 + l, cy); } else muzzle(K, { x: 10 + l, y: cy, r: 3.4 });
+  K.wedge(8, 20, [yb + 0.6, cy - 2.6, 3.7], [yb - 1.4, cy - 2.6, 4], 'p', g); K.wedge(19.8, 27, [yb - 1.6, cy - 2.6, 4.2], [yb - 1, cy - 2.6, 4.1], 'p', { ...g, tone: 0.8 }); K.wedge(26.8, 32, [yb - 0.4, cy - 2.6, 3.9], [yb + 0.8, cy - 2.8, 3.6], 'p', g); K.at('fore', 22, yb, -4); K.dia(31, 12 + l, yb + 3.4, 1.4, 'd');
   const mg = K.pt.mag;
-  if (mg === 'box' || mg === 'long') { K.c(11, 18.6, yb - (mg === 'long' ? 16 : 12.4), yb + 4, 2.9, 'd', { name: 'mag', st: 'ribbed', long: 'y' }); const b = yb - (mg === 'long' ? 16 : 12.4); K.c(10.2, 19.4, b - 2, b + 0.4, 3.5, 'd', { name: 'mag' }); K.at('magwell', 14.8, yb); } else magazine(K, 11, 18.6, yb, mg);
+  if (mg === 'box' || mg === 'long') { K.c(11, 18.6, yb - (mg === 'long' ? 13.8 : 11), yb + 4, 2.9, 'd', { name: 'mag', st: 'ribbed', long: 'y' }); const b = yb - (mg === 'long' ? 13.8 : 11); K.c(10.2, 19.4, b - 2, b + 0.4, 3.5, 'd', { name: 'mag' }); K.at('magwell', 14.8, yb); } else magazine(K, 11, 18.6, yb, mg);
   // the trigger's loop, link by link
   for (const [x, y] of [[-0.6, -4], [0.8, -6], [3, -7], [5.4, -7], [7.6, -6], [9, -4]]) K.c(x, x + 2.3, y - 0.6, y + 1.5, 0.55, 'd');
   K.c(1.4, 3, -2.6, yb, 0.5, 'd'); K.c(9.4, 11, -4, yb, 0.6, 'd'); K.c(4.6, 5.8, -3, yb + 0.6, 0.5, 'm', { name: 'trigger' });
   if (K.pt.sgt === 'scope' || K.pt.sgt === 'crystal') sight(K, 3, 9 + l, cy + 7.2); else { sight(K, 3, 9 + l, cy + 7.2); }
   if (K.pt.und === 'none') K.pt.und = 'blade';
   if (K.pt.und === 'blade') {
-    K.c(10.4 + l, 13.4 + l, yb - 3.4, cy, 1.3, 'd'); K.c(12 + l, 45 + l, yb - 3.4, yb - 0.8, 0.55, 'b', { st: 'metal', name: 'blade', long: 'x' }); K.c(12 + l, 49.6 + l, yb - 1, yb + 1.6, 0.6, 'b', { st: 'metal', name: 'blade', long: 'x' }); K.at('tip', 49.6 + l, yb);
+    K.c(10.4 + l, 13.4 + l, yb - 3.4, cy, 1.3, 'd'); K.c(12 + l, 46 + l, yb - 3.4, yb - 0.8, 0.55, 'b', { st: 'metal', name: 'blade', long: 'x', tone: -1.6 }); K.c(12 + l, 51.4 + l, yb - 1, yb + 1.6, 0.6, 'b', { st: 'metal', name: 'blade', long: 'x', tone: -0.4 }); K.at('tip', 51.4 + l, yb);
   } else under(K, 20, 9 + l, yb);
-  slot(K, 12, 21, cy + 1, 4, { h: 2, mat: 'm' });
+  slot(K, 12, 21, cy + 1, 4, { h: 2, mat: 'm', flush: true });
   extras(K, -2, 11, 14, yb + 4, 4);
 }
 
@@ -905,27 +907,29 @@ GUNS.sniper = (K) => {
 // concept_shotgun_scrap_00: a gold-bright slab with two ports, a black slotted barrel as thick as the receiver is deep, a great square
 // plate on its end, a dark tray under the breech, the stock falling away through a wrist
 function slottedShotgun(K, W) {
-  const L = roles(K), yb = W ? -2.4 : 6, x0 = W ? 2 : -8.6, x1 = x0 + 31, y1 = yb + 13.6, cy = yb + 7.6, l = reach(K, 43), r = 6.9, tube = (K.pt.mag || 'tube') === 'tube' || K.pt.mag === 'none';
+  // (with its wrist: the breech long, and high over the fist, the wrist run in beneath it)
+  const L = roles(K), yb = W ? 1.4 : 6, x0 = W ? -6 : -8.6, x1 = W ? 31.6 : x0 + 31, y1 = yb + 13.6, cy = yb + 7.6, l = reach(K, 43), r = 6.9, tube = (K.pt.mag || 'tube') === 'tube' || K.pt.mag === 'none', f = W ? x0 + 14 : x0 + 11;
   K.den = 0.48;
-  K.c(x0 + 5, x1, yb, y1, 4.2, 'p', skin(K, { long: 'x', marks: [[0.12, 0.26, 5, 3.4], [0.8, 0.62, 11, 4]], rivets: K.has('rivets') })); K.c(x0, x0 + 5.2, yb + 1.4, y1 - 2.4, 3.9, 'p', skin(K, { long: 'x' }));
+  K.c(x0 + 5, x1, yb, y1, 4.2, 'p', skin(K, { long: 'x', marks: [[0.17, 0.3, 5.4, 3.6], [0.72, 0.62, 11, 4.4]], rivets: K.has('rivets') })); K.c(x0, x0 + 5.2, yb + (W ? 2.6 : 1.4), y1 - 2.4, 3.9, 'p', skin(K, { long: 'x', marks: [[0.4, 0.2, 2, 2.6]] }));
   K.c(x0 + 6, x1 - 0.4, y1 - 0.2, y1 + 1.2, 2.8, 'd', { long: 'x' });
-  both((s) => K.box(x0 + 18, yb + 6.6, s > 0 ? 4 : -4.8, x0 + 26.4, yb + 8.2, s > 0 ? 4.8 : -4, 'p', { st: 'metal', tone: 1 }));
-  K.dia(x1 - 1.4, x1 + 3.4, cy, r + 0.9, 'd'); K.c(x1 - 2.4, x1 + 1.6, yb - 0.4, y1 + 0.4, 4.8, 'd');
+  both((s) => K.box(x1 - 15, yb + 6.6, s > 0 ? 4 : -4.6, x1 - 5.6, yb + 8.4, s > 0 ? 4.6 : -4, 'p', { st: 'metal', tone: 0.6 }));
+  K.dia(x1 - 1.4, x1 + 3.4, cy, r + 0.9, 'd'); K.c(x1 - 2.4, x1 + 1.6, yb - 0.4, y1 + 0.4, 4.8, 'd'); K.c(x1 - 4, x1 + 7, yb - 1.4, yb + 0.8, 3.7, 'p', skin(K, { long: 'x', tone: -1 }));
   const S = K.pt.bar;
   K.dia(x1 + 3, x1 + 3 + l, cy, r, 'm', { st: S === 'pipe' || S === 'heavy' ? 'metal' : 'slots', ...BORE });
   if (S === 'heavy' || S === 'pipe') for (const t of [0.3, 0.62]) K.dia(x1 + 3 + l * t, x1 + 6 + l * t, cy, r + 0.7, 'd');
   if (S === 'finned') for (const t of [0.2, 0.4, 0.6, 0.8]) K.dia(x1 + 3 + l * t, x1 + 5 + l * t, cy, r + 1.8, 'd');
   const e = x1 + 3 + l;
-  if (['none', 'brake', undefined].includes(K.pt.mz)) { K.dia(e - 0.4, e + 2.6, cy, 3, 'd'); K.dia(e + 2.4, e + 4.8, cy, r + 0.5, L.cap === 'd' ? 'm' : L.cap, BORE); K.at('muzzle', e + 5.2, cy); } else muzzle(K, { x: e, y: cy, r: r - 1.6 });
+  if (['none', 'brake', undefined].includes(K.pt.mz)) { K.dia(e - 0.4, e + 2.6, cy, 3, 'd'); K.dia(e + 2.4, e + 5.2, cy, r + 0.5, L.cap === 'd' ? 'm' : L.cap, BORE); K.at('muzzle', e + 5.6, cy); } else muzzle(K, { x: e, y: cy, r: r - 1.6 });
   // the tray, and the wood let into it (the pump of a tube-fed one)
+  K.c(f, x1 + (W ? 1 : 3), yb - 1.4, yb + 0.6, 3.6, 'd', { long: 'x' });
   if (tube) {
-    K.c(x0 + 11, x1 + 3, yb - 1.4, yb + 0.6, 3.6, 'd', { long: 'x' }); K.c(x0 + 12.4, x1 - 0.6, yb - 5.6, yb - 1.2, 3, 'w', { st: 'grain', long: 'x', name: 'pump' }); K.c(x1 - 1, x1 + 3, yb - 6.4, yb - 1.2, 3.4, 'd', { name: 'pump' }); K.c(x0 + 11.6, x0 + 13.4, yb - 5.4, yb - 1.2, 3.3, 'd', { name: 'pump' });
-    K.at('fore', x0 + 20, yb - 4.4, -3.4); K.at('magwell', x0 + 15, yb + 1.6, -5); K.at('eject', x0 + 11, y1 - 3, 4.6);
-  } else { K.c(x0 + 11, x1 + 3, yb - 1.4, yb + 0.6, 3.6, 'd', { long: 'x' }); magazine(K, x0 + 13, x0 + 21, yb - 1, K.pt.mag); K.at('fore', x1 + 10, cy - 5.6, -4); K.c(x1 + 1.6, x1 + 16, cy - r - 1.4, cy - r + 2.4, 2.6, 'w', { st: 'grain', long: 'x' }); slot(K, x0 + 6, x0 + 15, y1 - 1.4, 4.2, { h: 1.6 }); }
-  if (W) { wristStock(K, x0 + 0.6, yb, y1 - 4); triggerGuard(K, x0 + 3, yb + 0.4, 'd'); } else { grip(K, 0.4, yb + 0.8, null, 13); triggerGuard(K, 3.8, yb + 0.4); stock(K, x0, y1 - 3, K.pt.stk); }
+    K.c(f + 1.4, x1 - 3, yb - 5, yb - 1.2, 3, 'w', { st: 'grain', long: 'x', name: 'pump' }); K.c(x1 - 3.4, x1 + 1.4, yb - 5.8, yb - 1.2, 3.4, 'd', { name: 'pump' }); K.c(f + 0.4, f + 2, yb - 4.8, yb - 1.2, 3.3, 'd', { name: 'pump' });
+    K.at('fore', f + 9.4, yb - 4, -3.4); K.at('magwell', f + 4, yb + 1.6, -5); K.at('eject', f, y1 - 3, 4.6);
+  } else { magazine(K, f + 2, f + 10, yb - 1, K.pt.mag); K.at('fore', x1 + 10, cy - 5.6, -4); K.c(x1 + 1.6, x1 + 16, cy - r - 1.4, cy - r + 2.4, 2.6, 'w', { st: 'grain', long: 'x' }); slot(K, x0 + 6, x0 + 15, y1 - 1.4, 4.2, { h: 1.6, mat: 'd', flush: true }); }
+  if (W) { wristStock(K, 6, yb - 5, yb + 1); triggerGuard(K, 3.4, yb - 1.4, 'd'); } else { grip(K, 0.4, yb + 0.8, null, 13); triggerGuard(K, 3.8, yb + 0.4); stock(K, x0, y1 - 3, K.pt.stk); }
   const sg = K.pt.sgt;
-  sight(K, x0 + 7, x1 + l - 4, y1 + 1.2);
-  { const y = K.top(x1 + l - 6, cy + r); K.c(x1 + l - 11, x1 + l - 2, y - 0.6, y + 1, 1.2, 'd', { long: 'x' }); if (sg === 'scope') { K.c(x1 + l - 6.4, x1 + l - 2.8, y + 0.8, y + 4.6, 1.3, 'd'); K.c(x1 + l - 6, x1 + l - 3.2, y + 4.4, y + 10, 1, 'd'); } }
+  sight(K, x0 + (W ? 13 : 9), x1 + l - 4, y1 + 1.2);
+  { const y = K.top(x1 + l - 6, cy + r); K.c(x1 + l - 9, x1 + l + 0.4, y - 0.6, y + 1, 1.2, 'd', { long: 'x' }); if (sg === 'scope') { K.c(x1 + l - 4, x1 + l - 0.4, y + 0.8, y + 5, 1.3, 'd'); K.c(x1 + l - 3.6, x1 + l - 0.8, y + 4.8, y + 11, 1, 'd'); } }
   if (K.pt.und && K.pt.und !== 'none') under(K, x1 + 4, x1 + 2 + l, cy - r + 0.7);
   extras(K, x0 + 3, x1, y1, yb, 4.2);
 }
@@ -978,21 +982,22 @@ function pumpShotgun(K) {
 // away through a wrist to the butt, a brass guard
 function doubleShotgun(K, W) {
   K.den = 0.5;
-  const great = K.spec.pk === 'old_black_brass', yb = W ? -0.6 : 6, x0 = W ? 3 : -8, x1 = x0 + 11, y1 = yb + 11, cy = yb + 7.4, l = reach(K, great ? 34 : 42);
+  const great = K.spec.pk === 'old_black_brass', yb = W ? -0.6 : 6, x0 = W ? 3 : -8, x1 = x0 + 11, y1 = yb + 11, cy = yb + 7.4, l = reach(K, great ? 39 : 42);
   const r = great ? 5.2 : 3.8, zz = r * 0.98, m = great ? 'p' : K.spec.pk === 'old_walnut_iron' || K.f === 'foundry' ? 'l' : 'm', brass = great || K.f !== 'oldworld' ? 'a' : 'l';
   K.c(x0, x1, yb + 1, y1, 4.2, great ? 'd' : 'p', skin(K, { long: 'x' })); K.c(x0 - 1, x0 + 1, yb + 0.6, y1 - 1, 3.6, brass); K.c(x0 + 1.6, x1 - 0.6, y1 - 0.2, y1 + 1.4, 2.6, 'd', { long: 'x' });
   both((s) => {
     K.dia(x1 - 0.2, x1 + l, cy, r, m, { ...skin(K), ...BORE }, s * zz);
-    // the cap: a thin plate of brass on its corner - a great gun's four-bored
-    K.dia(x1 + l - 0.4, x1 + l + (great ? 2 : 2.4), cy, r + (great ? 0.9 : 0.7), brass, great ? { faces: { px: 'quad' } } : BORE, s * zz);
+    // the cap: a thin plate of brass on its corner - a great gun's has two bores in it, along its outer edge
+    K.dia(x1 + l - 0.4, x1 + l + 2.4, cy, r + (great ? 0.9 : 0.7), brass, great ? { faces: { px: 'quad' }, bores: s > 0 ? ['1,1', '3,1'] : ['3,1', '3,3'] } : BORE, s * zz);
     if (!great) K.dia(x1 + l * 0.5, x1 + l * 0.5 + 2, cy, r + 0.4, brass, {}, s * zz);
   });
-  K.c(x1 - 4, x1 + 15, cy + r * 0.5, cy + r * 0.92, 1.7, 'w', { st: 'grain', long: 'x' }); K.c(x1, x1 + l - 1, cy - r + 0.8, cy + r * 0.52, 0.9, 'd', { long: 'x' });
-  K.c(x1 - 0.4, x1 + 17, yb - 2.6, cy - r * 0.45, 3.7, 'w', { st: 'grain', long: 'x' }); K.c(x1 + 16.6, x1 + 18.6, yb - 2, cy - r * 0.5, 3.4, 'd');
+  K.c(x1 - 5, x1 + 14, cy + r * 0.5, cy + r * (great ? 1.08 : 0.92), 2, 'w', { st: 'grain', long: 'x', tone: 1.2 }); if (great) { K.c(x1 + 1, x1 + 4, cy + r, cy + r * 1.14, 2.1, 'd'); K.c(x1 + 13.4, x1 + 21, cy + r * 0.5, cy + r * 1.24, 2.2, 'd', { long: 'x', tone: 1 }); K.c(x1 + 17, x1 + 18, cy + r * 1.2, cy + r * 1.24 + 1.8, 0.4, 'd'); } K.c(x1, x1 + l - 1, cy - r + 0.8, cy + r * 0.52, 0.9, 'd', { long: 'x' });
+  if (great) { K.c(x1 - 0.4, x1 + 12, yb - 2.8, cy - r * 0.45, 3.7, 'w', { st: 'grain', long: 'x' }); K.c(x1 + 11.6, x1 + 25, yb - 1.4, cy - r * 0.45, 3.4, 'w', { st: 'grain', long: 'x', tone: 0.4 }); for (const x of [x1 + 17, x1 + 23]) K.c(x, x + 1.8, yb - 1.7, cy - r * 0.5, 3.6, 'd'); } else { K.c(x1 - 0.4, x1 + 17, yb - 2.6, cy - r * 0.45, 3.7, 'w', { st: 'grain', long: 'x' }); K.c(x1 + 16.6, x1 + 18.6, yb - 2, cy - r * 0.5, 3.4, 'd'); }
   K.at('fore', x1 + 8, yb - 1.4, -4); K.at('magwell', x1 - 1, cy + 1, -r - 3.6); K.at('muzzle', x1 + l + (great ? 2.4 : 2.8), cy); K.at('eject', x1 - 2, y1, 3);
-  K.c(x1 + 2, x1 + 4, cy + r * 0.6, cy + r + 2.6, 0.7, 'd'); K.c(x1 + l - 5, x1 + l - 3.6, cy + r * 0.4, cy + r + 1.6, 0.6, 'd');
+  if (!great) K.c(x1 + 2, x1 + 4, cy + r * 0.6, cy + r + 2.6, 0.7, 'd'); K.c(x1 + l - 4, x1 + l - 3, cy + r * 0.4, cy + r + (great ? 0.6 : 1.6), 0.5, 'd');
   if (W) { wristStock(K, x0 + 0.4, yb, y1 - 2.4, { pad: great ? 'm' : 'd', gem: K.has('inlay') }); triggerGuard(K, x0 + 1.4, yb + 1.2, great ? 'a' : 'm'); } else { grip(K, 0.4, yb + 1.6, null, 13); triggerGuard(K, 3.6, yb + 1.2); stock(K, x0 - 0.6, y1 - 1.4, K.pt.stk); }
-  both((s) => { K.box(x0 + 1, y1 - 1, s > 0 ? 2 : -3.4, x0 + 3.4, y1 + 2.2, s > 0 ? 3.4 : -2, great ? 'a' : 'm', { name: 'hammer', tone: great ? -1.6 : 0 }); });
+  if (great) { K.c(x0 + 1.4, x0 + 5.4, y1 + 1.2, y1 + 2, 1.7, 'a', { name: 'hammer', tone: -1 }); K.c(x0 + 2, x0 + 4.6, y1 + 1.9, y1 + 3.6, 0.5, 'd', { name: 'hammer' }); both((s) => K.box(x0 + 2.4, yb + 1.6, s > 0 ? 4 : -r - 1.4, x1 + 0.6, y1 - 0.6, s > 0 ? r + 1.4 : -4, 'd', { st: 'metal', long: 'y', tone: 0.8 })); }
+  else both((s) => { K.box(x0 + 1, y1 - 1, s > 0 ? 2 : -3.4, x0 + 3.4, y1 + 2.2, s > 0 ? 3.4 : -2, 'm', { name: 'hammer' }); });
   if (K.pt.sgt === 'dot' || K.pt.sgt === 'scope') sight(K, x0 + 3, x1 + 14, y1 + 1.4); else K.at('sight', x0 + 4, y1 + 3.4);
   if (K.pt.und && K.pt.und !== 'none') under(K, x1 + 18, x1 + l, yb - 1);
   extras(K, x0, x1, y1, yb + 1, 4.2);
@@ -1069,16 +1074,16 @@ GUNS.blunderbuss = (K) => {
   const yb = -2, cy = 8, l = 24 + (K.pt.bar === 'long' ? 7 : 0) + Math.floor(K.r() * 4), x1 = 12, bb = K.spec.pk === 'old_black_brass', m = bb ? 'p' : 'l', cap = bb ? 'a' : m, wide = 8.2;
   K.den = 0.38;
   wristStock(K, 6, yb - 1, 6.4, { pad: 'm', gem: false });
-  K.c(5, x1 + 25, yb - 2.6, cy - 2.4, 3.4, 'w', { st: 'grain', long: 'x' }); K.c(2.6, x1 + 0.6, cy - 3.4, cy + 4.6, 3, 'm', { long: 'x' }); K.c(3, x1, cy + 4.4, cy + 5.8, 1.8, 'd', { long: 'x' });
-  K.dia(x1, x1 + l, cy, 5.2, m); K.dia(x1 + l * 0.6, x1 + l * 0.6 + 2.8, cy, 5.45, 'd'); K.c(x1 + l * 0.6 + 0.2, x1 + l * 0.6 + 2.6, yb - 3.4, cy - 2, 3.7, 'd');
+  K.c(5, x1 + 24, yb - 1.4, cy - 2.4, 3.4, 'w', { st: 'grain', long: 'x' }); K.c(2.6, x1 + 0.6, cy - 3.4, cy + 4.6, 3, 'm', { long: 'x' }); K.c(3, x1, cy + 4.4, cy + 5.8, 1.8, 'd', { long: 'x' });
+  K.dia(x1, x1 + l, cy, 5.2, m); K.dia(x1 + l * 0.6, x1 + l * 0.6 + 2.8, cy, 5.45, 'm', { tone: -2.4 }); K.c(x1 + l * 0.6 + 0.2, x1 + l * 0.6 + 2.6, yb - 2.4, cy - 2, 3.7, 'm', { tone: -3 });
   // the bell: a square bar on its edge like the barrel, half as thick again, stepped straight off it
   const e = K.pt.mz === 'flare' || !K.pt.mz || K.pt.mz === 'none' ? x1 + l + 11.4 : x1 + l;
   if (e > x1 + l) { K.dia(x1 + l - 0.4, e, cy, wide, cap, BORE); K.at('muzzle', e + 0.6, cy); } else muzzle(K, { x: x1 + l, y: cy, r: 5.2 });
-  flintLock(K, 6.4, 4.2, 3.4, 5.6);
-  K.dia(14, x1 + l + 2, yb - 3.8, 1.2, 'd', { name: 'rod' }); K.dia(x1 + l - 7, x1 + l + 4.4, yb - 3.8, 2.1, m, { name: 'rod' });
+  flintLock(K, 5, 4.4, 3.4, 5.4);
+  K.dia(14, x1 + l + 2, yb - 2.4, 1.2, 'd', { name: 'rod' }); K.dia(x1 + l - 7, x1 + l + 3.4, yb - 2.4, 2, m, { name: 'rod' });
   // the loop of flat iron slung under the wrist
-  const t = { rot: [0, 0, Math.PI / 4], piv: [-2.4, -3.4, 0] };
-  K.box(-7.6, -8.8, -0.8, 5.2, -7, 0.8, m, { ...t, tone: -0.6 }); K.box(-7.8, -8.8, -0.8, -6, 1.6, 0.8, m, t);
+  const t = { rot: [0, 0, Math.PI / 4], piv: [-6, -3, 0] };
+  K.box(-11.2, -8.4, -3.3, 1.6, -6.8, 3.3, 'm', { ...t, tone: -0.6, long: 'x' }); K.box(-11.4, -8.4, -3.4, -9.4, 1.2, 3.4, 'm', { ...t, long: 'y' });
   triggerGuard(K, 5.4, yb - 1.8, 'm');
   K.at('fore', x1 + 9, yb - 1.4, -3.8); K.at('sight', 3, cy + 7); K.at('eject', 7, cy + 4, 3);
   if (K.pt.sgt === 'iron') sight(K, 4, e - 3, cy + 5.8);
@@ -1126,19 +1131,19 @@ function hollowRailgun(K) {
   K.den = 0.5;
   K.c(x0 + 4, x1, yb, y1 - 1.6, 4.4, 'p', { ...o, long: 'x' }); K.c(x0 + 6, x1, y1 - 1.8, y1, 3.4, 's', { ...o, long: 'x' }); K.c(x0, x0 + 4.4, yb + 3, y1 - 1, 3.8, 'p', o); K.c(x0 + 1.4, x0 + 9, yb + 7, y1 - 2.4, 4.7, 's', { ...o, long: 'x' });
   // the rails, and the slats between
-  K.c(x1 - 0.4, x1 + l, y1 - 4.6, y1 - 0.4, 3.9, 's', { ...o, long: 'x' }); K.c(x1 - 0.4, x1 + l, yb + 0.6, yb + 5.2, 4.1, 'p', { ...o, long: 'x' });
-  for (let x = x1 + 2.4; x < x1 + l - 3; x += 4.4) K.c(x, x + 2.2, yb + 5, y1 - 4.4, 3, x % 2 < 1 ? 's' : 'p', { ...o, long: 'y' });
+  K.c(x1 - 0.4, x1 + l, y1 - 3.8, y1 - 0.4, 3.9, 's', { ...o, long: 'x' }); K.c(x1 - 0.4, x1 + l, yb + 0.6, yb + 4, 4.1, 'p', { ...o, long: 'x' });
+  for (let x = x1 + 2.6; x < x1 + l - 3; x += 4.6) both((q) => K.box(x, yb + 3.8, q > 0 ? 2.2 : -3.6, x + 2.2, y1 - 3.6, q > 0 ? 3.6 : -2.2, 's', { st: 'metal', long: 'y' }));
   emblem(K, x1 - 4, yb + 7, 4.3, 4.4, 's', 'stud', 0.9);
   const e = x1 + l;
   K.dia(e - 1.4, e + 6, (yb + y1) / 2, 6.9, 'p', { ...o, ...BORE }); K.dia(e + 4, e + 8.4, (yb + y1) / 2, 7.4, 's', { ...o, ...BORE });
   if (K.pt.mz === 'crystal' || K.pt.mz === 'coil_tip') { K.dia(e + 8, e + 11, (yb + y1) / 2, 4, 'g', { st: 'crystal_glow' }); K.at('muzzle', e + 11.6, (yb + y1) / 2); } else K.at('muzzle', e + 9, (yb + y1) / 2);
   // the cells
   for (let i = 0; i < 3; i++) {
-    const x = x1 + 2.6 + i * 10, mg = i === 0 ? 'mag' : undefined;
-    K.c(x + 1, x + 6.4, yb - 1.8, yb + 1, 3, 'd', { name: mg }); K.c(x, x + 7.4, yb - 8.8, yb - 1.6, 3.7, 'g', { st: 'glow', name: mg });
+    const x = x1 + 3 + i * 9.8, mg = i === 0 ? 'mag' : undefined;
+    K.c(x + 0.8, x + 6, yb - 1.8, yb + 1, 3, 'd', { name: mg }); K.c(x, x + 6.8, yb - 8.8, yb - 1.6, 3.7, 'g', { st: 'glow', name: mg, tone: -0.6 });
   }
   K.at('magwell', x1 + 6.3, yb - 1);
-  K.c(4.6, x1 + 31, yb - 12, yb - 8.6, 2.2, 'p', { ...o, long: 'x' }); for (const x of [9.4, 12.8, 16.2]) K.c(x, x + 1.8, yb - 9, yb + 0.4, 1.7, 's', o);
+  K.c(2.6, x1 + 33, yb - 12, yb - 8.6, 2.2, 'p', { ...o, long: 'x' }); for (const x of [9.4, 12.8, 16.2]) K.c(x, x + 1.8, yb - 9, yb + 0.4, 1.7, 's', o);
   K.at('fore', x1 + 3, yb + 0.4, -4.4);
   grip(K, 0.2, yb + 0.8, K.pt.grp || 'chitin', 12.6, { edge: 'p', mat: 's', st: pale }); K.box(1.6, yb - 7.6, -3, 6, yb - 1, 3, 's', { st: pale, long: 'y', rot: [0, 0, -0.3], piv: [0.2, yb + 0.8, 0] }); K.c(4.4, 5.6, yb - 3.4, yb + 0.2, 0.5, 'd', { name: 'trigger' }); K.c(3.4, 9.8, yb - 6.4, yb - 5.2, 0.6, 'd', { long: 'x' });
   if (K.pt.stk === 'none') K.at('stock', x0, yb + 6);
@@ -1262,35 +1267,42 @@ function protoCaster(K) {
   extras(K, -8, 19, y1, yb, 5);
 }
 
-// concept_experiment_00: a box of instrument steel, its edges taken off, three slots in its side, a plate on its face with nine red studs;
-// a leather satchel behind with a brass ring, a screen cocked on an arm, a roll of leather in iron cheeks for a handle
+// concept_experiment_00: a box of instrument steel, three slots in its side, a framed plate on its face with nine red studs on black; a
+// neck behind it with a screen cocked on an arm, and a handle out to the left - a grey block with two keys, a roll of leather, a steel
+// cheek; a leather satchel slung on its right, a brass ring on the flap
 GUNS.projector = (K) => {
   const yb = 1, y1 = 21, hz = 8.6, x1 = 32;
-  K.den = 0.6;
-  K.c(8, x1, yb + 2, y1 - 2, hz, 'p', { long: 'x', st: 'metal', marks: [[0.2, 0.34, 3, 6.5], [0.46, 0.34, 3, 6.5], [0.72, 0.34, 3, 6.5]] }); K.c(8, x1, yb, y1, hz - 2, 'p', { long: 'x', st: 'metal' });
-  for (const x of [11, 24]) both((s) => K.box(x, y1 - 0.2, s > 0 ? 2 : -6, x + 5, y1 + 0.7, s > 0 ? 6 : -2, 'd'));
-  // the face: a square plate, a dark pad, the studs
-  K.c(x1 - 0.4, x1 + 5, yb - 0.6, y1 + 0.6, hz + 0.7, 'p', { st: 'metal', long: 'y' }); K.c(x1 + 4.8, x1 + 5.8, yb + 3.4, y1 - 3.4, hz - 2.8, 'd');
-  for (const y of [-4.6, 0, 4.6]) for (const z of [-3.9, 0, 3.9]) K.box(x1 + 5.4, (yb + y1) / 2 + y - 1.3, z - 1.3, x1 + 7.4, (yb + y1) / 2 + y + 1.3, z + 1.3, 'a', { st: 'metal' });
-  K.at('muzzle', x1 + 8, (yb + y1) / 2);
-  // the breech behind the box, and the satchel
-  K.c(-2, 8.4, yb + 2, y1 + 1.4, hz - 1.4, 'p', { st: 'metal', long: 'y' }); K.c(3, 5.4, yb + 5, y1 - 3, hz - 0.6, 'd');
-  K.c(-17, -1.6, yb - 1.4, y1 - 4, hz - 0.6, 's', { st: 'grain', long: 'y' }); K.wedge(-17, -1.6, [y1 - 4.2, y1 - 2.4, hz - 1.6], [y1 - 4.2, y1 + 0.4, hz - 1.6], 's', { st: 'grain' });
-  K.c(-17.8, -1.4, y1 - 9.6, y1 - 4.6, hz, 's', { st: 'grain', long: 'x' }); both((s) => { const z = s > 0 ? hz - 0.1 : -hz - 0.7; K.box(-12, y1 - 9.4, z, -6.6, y1 - 4.4, z + 0.8, 'c'); K.box(-10.6, y1 - 8, s > 0 ? z + 0.6 : z - 0.1, -8, y1 - 5.8, s > 0 ? z + 0.95 : z + 0.2, 'd', { st: 'hole' }); });
-  // the screen on its arm
-  K.box(-5, y1 - 2.4, -0.9, -3.2, y1 + 6.4, 0.9, 'd', { rot: [0, 0, 0.32], piv: [-4, y1 - 2, 0] });
-  const t = { rot: [0, 0, 0.12], piv: [-7, y1 + 6, 0] };
-  K.box(-15, y1 + 4.8, -5.4, -0.6, y1 + 7.4, 5.4, 'd', t); K.box(-13.4, y1 + 7.2, -4.2, -2.2, y1 + 7.8, 4.2, 'd', { faces: { py: 'screen' }, ...t });
-  // the handle
-  K.c(9, 11.6, y1 - 0.4, y1 + 5.4, 2.6, 'm'); K.c(22.4, 25, y1 - 0.4, y1 + 5.4, 2.6, 'm'); K.prism('x', 11, 23, [y1 + 3.4, 0], 2.4, 's', { st: 'grain' });
+  K.den = 0.6; K.calm = 0.62;
+  // the box: its foot dark, its upper edge standing out a little at the back
+  K.c(8, x1, yb + 3, y1, hz, 'p', { long: 'x', st: 'metal', marks: [[0.17, 0.26, 3, 7], [0.42, 0.26, 3, 7], [0.66, 0.26, 3, 7]] }); K.c(8, x1, yb, yb + 3.2, hz, 'd', { long: 'x', tone: 1.6 });
+  K.box(11, y1 - 0.3, -6, 16, y1 + 0.3, -2, 'd'); K.box(13, y1 - 0.3, 3, 19, y1 + 0.3, 5.6, 'd'); K.box(24, y1 - 0.3, 5, 28, y1 + 0.3, 7.4, 'd'); K.box(25.4, y1 - 0.2, -3.4, 28.4, y1 + 2, -0.6, 'd', { tone: 1 });
+  // the face: a plate, a gap, a frame round a black pad, the studs
+  K.c(x1 - 0.2, x1 + 1.6, yb - 0.2, y1 + 0.4, hz + 0.5, 'p', { long: 'y', tone: 0.6 }); K.c(x1 + 1.4, x1 + 2.8, yb + 0.8, y1 - 0.6, hz - 0.6, 'd');
+  K.c(x1 + 2.6, x1 + 5.4, yb - 0.4, y1 + 0.6, hz + 0.6, 'p', { st: 'metal', long: 'y', mat2: 'd', faces: { px: 'framed' } });
+  for (const y of [-4.8, 0, 4.8]) for (const z of [-4, 0, 4]) K.box(x1 + 5, (yb + y1) / 2 + y - 1.4, z - 1.4, x1 + 7, (yb + y1) / 2 + y + 1.4, z + 1.4, 'a', { st: 'metal', tone: -1.2 });
+  K.at('muzzle', x1 + 7.6, (yb + y1) / 2);
+  // the neck behind the box
+  K.c(0.6, 6.4, yb + 1.4, y1 + 0.6, hz - 0.4, 'p', { st: 'metal', long: 'y' }); K.c(-2, 8.4, yb + 2, y1 - 0.6, hz - 1.8, 'd', { long: 'y', tone: 1 }); K.c(-2.4, 0.8, yb + 3, y1 - 0.2, hz - 1.4, 'p', { st: 'metal', long: 'y' });
+  both((s) => K.box(6, yb + 9, s > 0 ? hz - 2 : -hz + 0.6, 8.6, yb + 12, s > 0 ? hz - 0.6 : -hz + 2, 'd', { tone: 1.4 }));
+  // the satchel: a deep bag, a flap over it that stands out all round, its top sloping up to the neck; the ring
+  K.box(-17, yb - 1.4, -hz + 1.4, -2.2, y1 - 6.6, hz + 8, 's', { st: 'grain', long: 'y' }); K.box(-18, y1 - 12, -hz + 0.8, -1.4, y1 - 4.4, hz + 8.8, 's', { st: 'grain', long: 'x', tone: 0.4 });
+  K.wedge(-18, -1.4, [y1 - 4.6, y1 - 3.6, hz - 0.8], [y1 - 4.6, y1 + 0.2, hz - 0.8], 's', { st: 'grain', tone: 0.4 }); K.box(-17.4, y1 - 4.6, hz - 1, -2, y1 - 3.4, hz + 8, 's', { st: 'grain', tone: 0.4 });
+  for (const z of [hz + 8.7, -hz + 0.1]) { K.box(-13, y1 - 11.4, z, -6.6, y1 - 5.4, z + 0.8, 'c', { tone: -1 }); K.box(-11, y1 - 9.6, z > 0 ? z + 0.6 : z - 0.12, -8.6, y1 - 7.4, z > 0 ? z + 0.92 : z + 0.2, 'd', { st: 'hole' }); }
+  // the screen on its arm, turned to whoever holds it
+  K.box(-3.2, y1 - 2, -1, -1, y1 + 5, 1, 'd', { rot: [0, 0, 0.3], piv: [-2, y1 - 2, 0], tone: 1 });
+  const t = { rot: [0.2, 0, 0.3], piv: [-6, y1 + 6, 0] };
+  K.box(-14.4, y1 + 4.6, -6.6, 0.4, y1 + 7.6, 6.6, 'd', { ...t, tone: 1.4 }); K.box(-12.6, y1 + 7.4, -5, -1.4, y1 + 7.9, 5, 'd', { faces: { py: 'screen' }, ...t });
+  // the handle, out to the left
+  K.box(8.6, y1 - 0.2, -7.4, 13.2, y1 + 4.2, 1.6, 'm', { tone: -0.6 }); for (const z of [-4.6, -1]) K.box(10, y1 + 4, z - 1, 12, y1 + 5, z + 1, 'm', { tone: 1 });
+  K.prism('z', -16.4, -7.2, [11, y1 + 2.6], 2.5, 's', { st: 'grain' }); K.box(8.4, y1 - 0.4, -18.4, 13.4, y1 + 5.4, -16.2, 'm', { tone: -0.6 });
   grip(K, 0.4, yb + 0.6, 'std', 12.4, { edge: 'd', rake: -0.2 }); triggerGuard(K, 3.6, yb + 0.4);
   // what it burns: in a cradle under the box
-  K.c(13, 27, yb - 2, yb + 0.4, 4.6, 'd', { long: 'x' });
-  if (K.pt.mag === 'canister') { K.prism('x', 13.6, 26.4, [yb - 5.4, 0], 3.8, 's', { name: 'mag', st: 'grain' }); for (const x of [12, 26.4]) K.prism('x', x, x + 1.8, [yb - 5.4, 0], 4.3, 'm', { name: 'mag' }); }
-  else { K.c(14, 26, yb - 7.6, yb - 1.8, 3.8, 'g', { name: 'mag', st: 'glow' }); K.c(13.4, 26.6, yb - 9.4, yb - 7.4, 4.2, 'd', { name: 'mag' }); }
-  K.at('magwell', 20, yb - 2);
-  K.at('fore', 16, y1 + 3.4, 0); K.at('foreFP', 20, yb + 2, -hz - 1); K.at('stock', -17.8, yb + 9); K.at('sight', 4, y1 + 3.6); K.at('eject', 4, y1, 6);
-  if (K.pt.sgt === 'holo') sight(K, 0, 7, y1 + 1.4);
-  extras(K, 9, x1 - 1, y1, yb + 2, hz);
+  K.c(13, 27, yb - 1.4, yb + 0.4, 4.6, 'd', { long: 'x' });
+  if (K.pt.mag === 'canister') { K.prism('x', 13.6, 26.4, [yb - 4.6, 0], 3.6, 's', { name: 'mag', st: 'grain' }); for (const x of [12, 26.4]) K.prism('x', x, x + 1.8, [yb - 4.6, 0], 4.1, 'm', { name: 'mag', tone: -1 }); }
+  else { K.c(14, 26, yb - 7.6, yb - 1.2, 3.8, 'g', { name: 'mag', st: 'glow' }); K.c(13.4, 26.6, yb - 9.4, yb - 7.4, 4.2, 'd', { name: 'mag' }); }
+  K.at('magwell', 20, yb - 1.6);
+  K.at('fore', 11, y1 + 2.6, -11.8); K.at('foreFP', 11, y1 + 2.6, -11.8); K.at('stock', -18, yb + 9); K.at('sight', 4, y1 + 3.6); K.at('eject', 4, y1, 6);
+  if (K.pt.sgt === 'holo') sight(K, 16, 23, y1 + 0.2);
+  extras(K, 14, x1 - 1, y1, yb + 3, hz);
 };
 

@@ -32,6 +32,7 @@ export class Kit {
     this.pat = spec.pat || 'plain';
     this.glow = spec.gl || null;
     this.den = TEXEL_DENSITY;
+    this.calm = 1;                                   // how much its surfaces stray (a laboratory's are even: guns.js)
   }
   _add(b, mat, o) {
     Object.assign(b, { mat, den: this.den }, o);

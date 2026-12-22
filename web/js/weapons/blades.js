@@ -21,8 +21,8 @@ function sort(K, names, list) {
 }
 
 // a flat piece drawn texel by texel, its top left at (x, y): each letter a kind of metal (key: letter -> [ramp, tone, style,
-// half-thickness]), '.' nothing.  Runs alike on neighbouring rows are one box
-export function flat(K, x, y, lines, hz, key, o = {}) {
+// half-thickness]), '.' nothing; o.t: how big a texel.  Runs alike on neighbouring rows are one box
+export function flat(K, x, y, lines, hz, key, { t = T, ...o } = {}) {
   const runs = [];
   let open = new Map();
   lines.forEach((ln, r) => {
@@ -43,7 +43,7 @@ export function flat(K, x, y, lines, hz, key, o = {}) {
   });
   for (const b of runs) {
     const [mat, tone, st, h] = key[b.c] || key.a, z = h || hz;
-    K.box(x + b.i * T, y - b.r1 * T, -z, x + b.j * T, y - b.r0 * T, z, mat, { st: st || 'metal', tone: tone || 0, name: 'blade', long: 'x', ...o });
+    K.box(x + b.i * t, y - b.r1 * t, -z, x + b.j * t, y - b.r0 * t, z, mat, { st: st || 'metal', tone: tone || 0, name: 'blade', long: 'x', den: 1 / t, ...o });
   }
 }
 const rep = (c, n) => c.repeat(Math.max(0, Math.round(n)));
@@ -221,20 +221,22 @@ BLADES.spear = (K) => {
   K.at('grip', 0, 0, 0); K.at('fore', 22, 0, 0);
   if (f === 'scrap') {
     // concept_spear_scrap_00: a bar on its edge in lengths of different iron, rust at every joint; a capped block for a butt; a
-    // head like a boot, a square nose through it; and strapped above it and below, sheets of torn plate that run on past the nose
+    // head like a boot, a square nose through it; and stood off it on studs, a third of the way round from each other, three sheets
+    // of torn plate that run on past the nose, stepping in to a point
     const rust = roles(K).cap === 'p' ? 'p' : K.spec.pk === 'scrap_rust' ? 's' : 'w';
-    const ring = (x, r = 3.1) => K.dia(x, x + 2, 0, r, rust, { st: 'plain', tone: rust === 'w' ? 0.6 : -0.6 });
+    const ring = (x, r = 3.4) => K.dia(x, x + 2, 0, r, rust, { st: 'plain', tone: rust === 'w' ? 0.6 : -0.6 });
     K.c(-43, -34, -4.4, 3.4, 3.4, 'p', { marks: [[0.2, 0.5, 1.5, 1.5], [0.5, 0.5, 1.5, 1.5], [0.8, 0.5, 1.5, 1.5]] }); K.c(-44, -33.4, 3.2, 6.2, 4, 'p', { tone: 0.6 });
-    ring(-34); K.dia(-32.4, -19, 0, 2.7, 'l', { tone: -0.5 }); ring(-19.4);
-    K.dia(-18, 7, 0, 4, 'p', { tone: -0.3 }); ring(7, 3.6); K.dia(8.6, 34, 0, 3, 'l', { tone: -0.5 }); ring(20, 3.3);
+    ring(-34); K.dia(-32.4, -19, 0, 3.1, 'l', { tone: -0.5 }); ring(-19.4);
+    K.dia(-18, 7, 0, 4.8, 'p', { tone: -0.3 }); ring(7, 4.2); K.dia(8.6, 31.8, 0, 3.6, 'l', { tone: -0.5 }); ring(26, 3.9);
     // the head
-    K.c(32, 49, 1.6, 9.6, 4.2, 'p', { tone: 0.2 }); K.c(32.6, 48, -9, -1.8, 4.2, 'p', { tone: -0.2 }); K.dia(31.4, 52, 0, 6.4, 'p'); K.dia(51.6, 57, 0, 5, 'p', { tone: 0.4, ...BORE });
-    // the sheets: held off the head on studs, leaning in toward each other as they go
-    for (const x of [37.4, 45, 48]) { K.c(x, x + 1.6, 9.2, 13, 0.7, 'm'); K.c(x - 1, x + 0.6, -12, -8.6, 0.7, 'm'); }
-    const W = { a: ['m', 1.1], b: ['m', 0.2], c: ['m', -0.8] };
-    flat(K, 35, 17.6, ['..' + rep('a', 9), rep('b', 6) + rep('a', 13), rep('a', 5) + rep('b', 21), 'bb' + rep('.', 3) + chipped(K, rep('b', 22), 0.08) + 'aaaa', rep('.', 14) + rep('c', 12) + 'bbbbbb'], 0.6, W, { rot: [0, 0, -0.1], piv: [38, 14, 0] });
-    flat(K, 31, -10.6, ['..' + rep('b', 5) + 'aa' + rep('b', 4), '.' + rep('b', 4) + rep('a', 11) + rep('b', 5), rep('c', 3) + rep('b', 9) + rep('a', 16), '..' + chipped(K, rep('b', 22), 0.1) + 'aaaaaa', '....' + chipped(K, rep('c', 15), 0.2) + 'cccc'], 0.6, W, { rot: [0, 0, 0.09], piv: [36, -12, 0] });
-    K.at('tip', 86, 0);
+    K.c(30.4, 49, 1.6, 9.4, 4.4, 'p', { tone: 0.2 }); K.c(32.6, 47, -8.4, -1.8, 4, 'p', { tone: -0.6 }); K.dia(29.4, 51, 0, 6.4, 'p', { tone: 0.2 }); K.dia(50.6, 52.6, 0, 7, 'd'); K.dia(52.4, 57, 0, 5.4, 'p', { tone: 0.4, ...BORE });
+    // the sheets
+    const W = { a: ['m', 0.6], b: ['m', -0.4], c: ['m', -1.6], s: ['m', -1] };
+    [0, 1, 2].forEach((i) => {
+      const o = { t: 2, rot: [i * Math.PI * 2 / 3, 0, 0], piv: [40, 0, 0] }, u = i ? 0.4 : -0.4;
+      flat(K, 36, 15.6, ['..' + rep('a', 8), 'bbbb' + chipped(K, rep('b', 5), 0.1) + rep('a', 6), 'ss..s.' + rep('b', 8) + rep('a', 3), 'ss..s..sscc' + rep('b', 5) + 'aaa', 'ss..s..ss....ccbbaaaaa', '.......ss'], 0.35, { a: ['m', 0.6 + u], b: ['m', -0.4 + u], c: ['m', -1.6 + u], s: W.s }, o);
+    });
+    K.at('tip', 80, 6);
     return;
   }
   if (f === 'relic') {

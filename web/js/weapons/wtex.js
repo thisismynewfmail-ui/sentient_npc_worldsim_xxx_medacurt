@@ -6,14 +6,14 @@
 //     says how high in its piece each row of a face is, however the piece is turned), what faces the sky lightest of all,
 //   * and along it: lightest toward the middle of its length, both its ends in shadow - a barrel, a drum, most of all a blade,
 //   * in patches, not speckle: a texel or two or three alike along the piece, some a shade up or down, some a touch redder or
-//     greener than the one beside them,
+//     greyer than the one beside them (copper: redder, or nearer to ochre),
 //   * openings in its sides (marks): dark, darker under their upper lip, a lit lip below,
 //   * its style: framed (a border of the primary ramp round an inner panel of the secondary - the scrap guns' copper
 //     frames round plum panels), slots and vent (upright openings cut through it), bore (the dark square of a muzzle), quad
 //     (four of them in one plate), stud (one dark hole at its heart), grain (wood along the long axis, knots), grip (checkering / ridges), wrap (diagonal tape
 //     bands), rivets (bolt heads with a highlight), coil (copper rings), hazard (diagonal yellow-black stripes), chitin (dark
 //     plates, pale seams, veins), crystal (facets), glow (light, with its own emissive map), molten (black iron split by
-//     glowing slag), eye (the alien pistol's), hole (a slot cut through), lens, buttons (the prototype's red ones), screen,
+//     streams of slag that run on from one piece to the next), eye (the alien pistol's), hole (a slot cut through), lens, buttons (the prototype's red ones), screen,
 //   * wear: scratches, grime in the corners, rust bloom (more on scrap and old pieces),
 //   * the finish (pattern): engraved scrollwork, camo blotches, circuit traces, glyphs, soot, hazard stripes, tape, rivets,
 //     paint rubbed to the metal, lacquer, figured wood...
@@ -89,11 +89,42 @@ const STRAY = { p: 0.95, s: 0.9, m: 0.9, a: 0.6, w: 1.0, d: 0.8, c: 0.5, b: 0.6,
 // green, gold, a pale glint, black round them in a rim of the body's own colour: ramp and step of it (0..1)
 const EYE = [['p0.9', 'p0.6', 'p0.4', 'p0.2', 'p0.4'], ['p0.6', 'a0.6', 'a0.35', 'l0.45', 'p0.2'], ['p0.4', 'c0.35', 'd0.7', 'd0.4', 'p0.1'], ['p0.2', 'c0', 'd0.4', 'd0.2', 'p0'], ['p0.1', 'p0.1', 'p0.2', 'p0', 'p0']];
 
+// slag: streams of it running down a weapon, a texel or two wide, wandering, every hand's breadth or so - from the top of it to its
+// foot, over whatever pieces are in the way - or one along the length of a piece (f.run); what is beside them scorched
+// (concept_rifle_scrap_00).  -> a face's texels: 3 red hot, 2 cooling to orange, 1 scorched
+function slag(f, w, h, den, ny) {
+  const C = new Uint8Array(w * h), ws = f.ws | 0, [A, B, , D] = f.P, every = 10.5;
+  const at = (x, y, i) => A[i] + (B[i] - A[i]) * (x + 0.5) / w + (D[i] - A[i]) * (y + 0.5) / h;
+  const lo = Math.min(A[0], B[0], D[0]), hi = Math.max(A[0], B[0], D[0]);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    // where it is: along the weapon, and how far down it (what faces the sky goes on up from its near edge)
+    const X = at(x, y, 0), Y = at(x, y, 1) + (Math.abs(ny) > 0.9 ? ny * Math.min(y + 0.5, h - y - 0.5) / den : 0), row = Math.floor(Y * den);
+    let d = 9, i = 0, wide = 1;
+    if (f.run) {
+      // along it: from its upper edge behind down toward its foot in front
+      const u = (X - lo) / (hi - lo || 1), top = Math.max(A[1], D[1]), foot = Math.min(A[1], D[1]);
+      if (u > f.run[0] && u < f.run[1]) { i = 99; d = (top - 1 / den - (top - foot - 1.6 / den) * (u - f.run[0]) / (f.run[1] - f.run[0]) + (hrand(Math.floor(X * den / 2), 4, ws, 45) - 0.5) / den - Y) * den; wide = 1.7; d = Math.abs(d); }
+    } else for (let k = Math.floor((X - 20) / every); k <= Math.ceil((X + 20) / every); k++) {
+      if (hrand(k, 5, ws, 43) < 0.14) continue;
+      const dir = hrand(k, 3, ws, 46) < 0.72 ? -1 : 0.7, c = (k + 0.15 + hrand(k, 1, ws, 44) * 0.7) * every + dir * (0.35 + 0.35 * hrand(k, 2, ws, 47)) * (Y - 12) + (hrand(row >> 1, k, ws, 48) - 0.5) * 2.4 / den;
+      const q = (X - c) * den;
+      if (Math.abs(q) < Math.abs(d)) { d = q; i = k; wide = hrand(row, k, ws, 49) < 0.6 ? 1 : 0.55; }
+    }
+    d = Math.abs(d);
+    const r = hrand(Math.floor(X * den), row, ws, 50);
+    C[y * w + x] = d < wide ? (r < 0.62 ? 3 : 2) : d < wide + 0.9 && r < 0.42 ? 1 : 0;
+  }
+  return C;
+}
+
 // paint one face (w x h texels) into ImageData-like buffer d at (ox, oy) of an atlas of width W
 // f: {mat, mat2, st, w, h, face ('px','nx','py','ny','pz','nz': before the piece was turned), N (its normal as it lies),
 //     t0, t1 (how high its top and bottom rows are in the piece: 1..0), long (which axis of the face the piece runs along), den
-//     (texels a unit), seed, bs (its solid's own seed: what runs round a corner), wear, pat, marks, tone (all of it a shade up
-//     or down: +1, -0.5), glow, rivets, rust, tape (a turn of it round this piece), tag (a label on it)}
+//     (texels a unit), P (its corners on the weapon), seed, bs (its solid's own seed: what runs round a corner), ws (the
+//     weapon's: what runs from one piece to the next), wear, pat, calm (how much its texels stray: 1), marks, tone (all of it a
+//     shade up or down: +1, -0.5), run (slag that runs along it, not down),
+//     bores (which mouths a quad has), glow, rivets, rust, tape (a turn of it round this
+//     piece), tag (a label on it)}
 export function paintFace(D, W, ox, oy, f, R, G) {
   const { w, h } = f;
   const seed = f.seed | 0;
@@ -108,7 +139,7 @@ export function paintFace(D, W, ox, oy, f, R, G) {
   const t0 = f.t0 === undefined ? 1 : f.t0, t1 = f.t1 === undefined ? 0 : f.t1;
   const alongX = f.long !== 'y';
   const tone = f.tone || 0;
-  const den = f.den || 0.5;
+  const den = f.den || 0.5, calm = f.calm === undefined ? 1 : f.calm;
   const set = (x, y, c, glow) => {
     if (x < 0 || y < 0 || x >= w || y >= h) return;
     const i = ((oy + y) * W + (ox + x)) * 4;
@@ -139,6 +170,7 @@ export function paintFace(D, W, ox, oy, f, R, G) {
       const t = h > 1 ? t0 + (t1 - t0) * (y + 0.5) / h : (t0 + t1) / 2;
       s = 0.45 + (t - 0.5) * (warm ? Math.max(WARM, DEPTH[k] || 0) : DEPTH[k] || 0.4) + ny * SLOPE + along - (nx > 0.6 ? 0.07 : 0);
       if (h > 2) { if (y === 0) s += 0.03; if (y === h - 1) s -= 0.06; }
+      if (warm) s = Math.min(s, ny > 0.3 ? 0.86 : 0.76);          // (the palest of it is for what faces the sky)
     }
     return s * n + tone * n / 6;
   };
@@ -148,10 +180,10 @@ export function paintFace(D, W, ox, oy, f, R, G) {
   // a texel of ramp k at step s (+ its run's stray and tint): the plain painted surface
   const paint = (k, s, x, y, stray = 1) => {
     const [r, q] = run(x, y, k === mat ? 0 : 20);
-    s += (r < 0.17 ? -1 : r > 0.84 ? 1 : (r - 0.5) * 0.6) * (STRAY[k] || 0.8) * stray * Math.max(0.5, (R.n(k) - 1) / 6);
+    s += (r < 0.17 ? -1 : r > 0.84 ? 1 : (r - 0.5) * 0.6) * (STRAY[k] || 0.8) * stray * calm * Math.max(0.5, (R.n(k) - 1) / 6);
     let c = R.at(k, Math.round(clamp(s, 0, R.n(k) - 1) * 2) / 2);
-    // a run a touch redder, or a touch greener, than the one beside it
-    if (k !== 'a' && k !== 'b' && k !== 'c') c = q < 0.3 ? [c[0] * 1.05, c[1] * 0.97, c[2] * 0.94] : q > 0.74 ? [c[0] * 0.95, c[1] * 1.0, c[2] * 0.97] : c;
+    // a run a touch redder, or a touch greyer, than the one beside it - copper: redder, or nearer to ochre
+    if (k !== 'a' && k !== 'b' && k !== 'c') c = q < 0.3 ? [c[0] * 1.03, c[1] * 0.96, c[2] * 0.93] : q > 0.72 ? (R.warm[k] ? [c[0] * 0.98, c[1] * 1.06, c[2] * 0.98] : [c[0] * 0.98, c[1] * 1.0, c[2] * 1.05]) : c;
     return c;
   };
   const glowCol = f.glow ? hexToRgb(f.glow) : R.glow;
@@ -164,24 +196,7 @@ export function paintFace(D, W, ox, oy, f, R, G) {
       return [f.face === 'nz' ? w - W2 - X : X, Math.max(1, Math.round(v * (h - H2))), W2, H2];
     }).filter((m) => m[2] > 0 && m[3] > 0);
   }
-  if (st === 'molten' && w >= 3 && h >= 2) {
-    // streams of slag run down it from its top edge, a texel or two wide, wandering; what is beside them scorched
-    // (concept_rifle_scrap_00).  3 red hot, 2 cooling to orange, 1 scorched
-    const C = new Uint8Array(w * h), L = alongX ? w : h, A = alongX ? h : w, put = (a, c, v) => { if (a >= 0 && c >= 0 && a < L && c < A) { const i = alongX ? c * w + a : a * w + c; if (C[i] < v) C[i] = v; } };
-    const n = Math.max(1, Math.round(L / 9));
-    for (let i = 0; i < n; i++) {
-      if (hrand(i, 5, seed, 43) < 0.2) continue;
-      let a = Math.floor((i + 0.15 + hrand(i, 1, seed, 44) * 0.7) * L / n);
-      const dir = hrand(i, 3, seed, 46) < 0.7 ? 1 : -1, end = hrand(i, 4, seed, 47) < 0.6 ? A : Math.ceil(A * 0.6);
-      for (let c = 0; c < end; c++) {
-        const two = hrand(i, c, seed, 48) < 0.55;
-        put(a, c, hrand(i, c, seed, 49) < 0.62 ? 3 : 2); if (two) put(a + dir, c, hrand(i, c, seed, 50) < 0.5 ? 3 : 2);
-        for (const d of [-1, two ? 2 * dir : 1]) if (hrand(i, c * 3 + d, seed, 51) < 0.45) put(a + d, c, 1);
-        const r = hrand(i, c, seed, 52); if (r < 0.5) a += dir; else if (r > 0.92) a -= dir;
-      }
-    }
-    f._cracks = C;
-  }
+  if (st === 'molten' && f.P && f.P.length === 4) f._cracks = slag(f, w, h, den, ny);
   // ---- the styles
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -208,8 +223,8 @@ export function paintFace(D, W, ox, oy, f, R, G) {
         // (a sight's glass: dark, the sky in its upper left; an alien's, or a lamp's, lit from within)
         const lamp = !!(f.glow || R.lit);
         let col = rim ? R.at('d', 1) : lamp ? mulc(mixc(glowCol, [255, 255, 255], clamp(0.35 - (cx + cy) * 0.7, 0, 0.6)), 0.8 + (nz(x, y, 3) - 0.5) * 0.12)
-          : mixc([22, 27, 32], [74, 90, 100], clamp(0.3 - (cx + cy) * 0.8, 0, 1));
-        if (!rim && x === Math.floor(w * 0.35) && y === Math.floor(h * 0.35)) col = lamp ? [255, 255, 255] : [128, 146, 156];
+          : mixc([17, 20, 24], [54, 66, 75], clamp(0.3 - (cx + cy) * 0.8, 0, 1));
+        if (!rim && w * h > 8 && x === Math.floor(w * 0.35) && y === Math.floor(h * 0.35)) col = lamp ? [255, 255, 255] : [104, 120, 130];
         set(x, y, col, rim || !lamp ? null : mulc(col, 0.5));
         continue;
       }
@@ -249,9 +264,10 @@ export function paintFace(D, W, ox, oy, f, R, G) {
         }
       }
       if (st === 'quad') {
-        // a plate with four mouths, two over two (concept_special_shotgun_00's brass)
+        // a plate with four mouths, two over two - or those of them f.bores says (concept_special_shotgun_00's brass: two along its
+        // outer edge)
         const cx = Math.floor((x + 0.5) / w * 5), cy = Math.floor((y + 0.5) / h * 5);
-        if (cx % 2 && cy % 2) { set(x, y, mulc(R.at('d', 1), 0.8)); continue; }
+        if (cx % 2 && cy % 2 && (!f.bores || f.bores.includes(cx + ',' + cy))) { set(x, y, mulc(R.at('d', 1), 0.8)); continue; }
         set(x, y, paint(mat, N * (0.72 - 0.42 * ((1 - (x + 0.5) / w) * 0.5 + (y + 0.5) / h * 0.5)) + (cx === 4 || cy === 0 ? 0.5 : 0) - (cy === 4 ? 0.8 : 0), x, y, 0.5));
         continue;
       }
@@ -437,7 +453,7 @@ export function paintFace(D, W, ox, oy, f, R, G) {
       // ---- wear: a scratch (a lighter texel or two), grime at the foot, rust where the paint is gone
       if (wear > 0) {
         const r2 = hrand(x >> 1, y, seed, 91);
-        if (r2 < wear * 0.035) c = mixc(c, [210, 200, 190], 0.25);
+        if (r2 < wear * 0.035) c = [c[0] * 1.25 + 8, c[1] * 1.23 + 7, c[2] * 1.2 + 6];
         if (y === h - 1 && r2 > 1 - wear * 0.4) c = mulc(c, 0.8);
         if ((pat === 'rust' || f.rust) && mat !== 'a' && mat !== 'b' && mat !== 'd') {
           const edge = Math.min(x, y, w - 1 - x, h - 1 - y);
