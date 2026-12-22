@@ -224,7 +224,7 @@ BLADES.spear = (K) => {
     // head like a boot, a square nose through it; and strapped above it and below, sheets of torn plate that run on past the nose
     const rust = roles(K).cap === 'p' ? 'p' : K.spec.pk === 'scrap_rust' ? 's' : 'w';
     const ring = (x, r = 3.1) => K.dia(x, x + 2, 0, r, rust, { st: 'plain', tone: rust === 'w' ? 0.6 : -0.6 });
-    K.c(-43, -34, -4.4, 3.4, 3.4, 'p', { marks: [[0.2, 0.5, 1, 1], [0.5, 0.5, 1, 1], [0.8, 0.5, 1, 1]] }); K.c(-44, -33.4, 3.2, 6.2, 4, 'p', { tone: 0.6 });
+    K.c(-43, -34, -4.4, 3.4, 3.4, 'p', { marks: [[0.2, 0.5, 1.5, 1.5], [0.5, 0.5, 1.5, 1.5], [0.8, 0.5, 1.5, 1.5]] }); K.c(-44, -33.4, 3.2, 6.2, 4, 'p', { tone: 0.6 });
     ring(-34); K.dia(-32.4, -19, 0, 2.7, 'l', { tone: -0.5 }); ring(-19.4);
     K.dia(-18, 7, 0, 4, 'p', { tone: -0.3 }); ring(7, 3.6); K.dia(8.6, 34, 0, 3, 'l', { tone: -0.5 }); ring(20, 3.3);
     // the head

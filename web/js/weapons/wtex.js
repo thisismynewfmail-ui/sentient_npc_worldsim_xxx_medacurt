@@ -1,20 +1,22 @@
-// Weapon textures: Minecraft / Blockbench-style pixel art, painted per face at one texel per model unit, so every
-// face of every part of a weapon has the same texel density (no stretched pixels) - the look of weapon_concept_images/.
+// Weapon textures: Minecraft / Blockbench-style pixel art, painted per face in square texels, every face of a weapon at the
+// same density (no stretched pixels) - the look of weapon_concept_images/.
 //
 // A face is painted from its material's ramp (palette ramps run dark -> light: items/weapongen.py PAL), as the concept art is:
 //   * from the top of the piece to its foot: near the ramp's warm end where the light falls, down into its shadow (kit.js
 //     says how high in its piece each row of a face is, however the piece is turned), what faces the sky lightest of all,
-//   * in patches, not speckle: runs of two to four texels alike along the piece, some a shade up or down, some a touch
-//     redder or greener than the one beside them,
+//   * and along it: lightest toward the middle of its length, both its ends in shadow - a barrel, a drum, most of all a blade,
+//   * in patches, not speckle: a texel or two or three alike along the piece, some a shade up or down, some a touch redder or
+//     greener than the one beside them,
 //   * openings in its sides (marks): dark, darker under their upper lip, a lit lip below,
 //   * its style: framed (a border of the primary ramp round an inner panel of the secondary - the scrap guns' copper
-//     frames round plum panels), vent (dark slots with a lit lip), bore (the dark square of a muzzle), grain (wood
-//     along the long axis, knots), grip (checkering / ridges), wrap (diagonal tape bands), rivets (bolt heads with a
-//     highlight), coil (copper rings), hazard (diagonal yellow-black stripes), chitin (dark plates, pale seams, veins),
-//     crystal (facets), glow (unlit light: drawn with its own unlit material), molten (black iron split by glowing slag),
-//     stripes (the alien's cyan bands), hole (a slot cut through), lens, buttons (the prototype's red ones), screen,
+//     frames round plum panels), slots and vent (upright openings cut through it), bore (the dark square of a muzzle), quad
+//     (four of them in one plate), stud (one dark hole at its heart), grain (wood along the long axis, knots), grip (checkering / ridges), wrap (diagonal tape
+//     bands), rivets (bolt heads with a highlight), coil (copper rings), hazard (diagonal yellow-black stripes), chitin (dark
+//     plates, pale seams, veins), crystal (facets), glow (light, with its own emissive map), molten (black iron split by
+//     glowing slag), eye (the alien pistol's), hole (a slot cut through), lens, buttons (the prototype's red ones), screen,
 //   * wear: scratches, grime in the corners, rust bloom (more on scrap and old pieces),
-//   * the finish (pattern): engraved scrollwork, camo blotches, circuit traces, glyphs, soot...
+//   * the finish (pattern): engraved scrollwork, camo blotches, circuit traces, glyphs, soot, hazard stripes, tape, rivets,
+//     paint rubbed to the metal, lacquer, figured wood...
 // Every texel is a pure function of (seed, face, x, y): a weapon looks the same every time it is built.
 
 export function hexToRgb(h) {
@@ -35,6 +37,9 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const mulc = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 
+// a ramp for something that shines, from its colour: deep in its own shadow, pale where it is brightest (concept_railgun_alien_00's cells)
+const lightRamp = (c) => [mulc(c, 0.42), mulc(c, 0.58), mulc(c, 0.74), mulc(c, 0.9), c, mixc(c, [255, 255, 255], 0.2), mixc(mulc(c, 1.3), [255, 255, 255], 0.16)];
+
 export class Ramps {
   constructor(pal) {
     this.r = {};
@@ -44,12 +49,17 @@ export class Ramps {
     }
     // coils (copper windings: the palette's own, or its accent where that is copper) and blade steel (dark, worn: concept_rifle_00's bayonet)
     const cu = this.r.a[this.r.a.length >> 1], red = cu[0] > cu[1] * 1.3 && cu[1] > cu[2] * 1.05 && cu[1] > 60;
+    this.own = { c: !!(pal && pal.c) };
     this.r.c = pal && pal.c ? pal.c.map(hexToRgb) : red ? this.r.a : ['#6a3420', '#8a4424', '#b85c30', '#d0703c', '#e88a4a'].map(hexToRgb);
     this.r.b = ((pal && pal.b) || ['#322b28', '#3e3835', '#4c4744', '#595554', '#66615f', '#767270', '#8c8784']).map(hexToRgb);
     // pale iron: the bare barrels, cans and locks of the gunsmiths' work (concept_blunderbust_00, concept_tomygun_00)
-    this.r.l = ((pal && pal.l) || ['#2d2724', '#3f3734', '#4e4542', '#5c5452', '#6b6561', '#827771', '#988e87']).map(hexToRgb);
+    this.r.l = ((pal && pal.l) || ['#231e1c', '#312a27', '#3e3936', '#4e4542', '#5c5452', '#6b6561', '#827771']).map(hexToRgb);
     this.glow = pal && pal.g ? hexToRgb(pal.g) : [120, 220, 255];
+    this.r.g = lightRamp(this.glow);
     this.lit = !!(pal && pal.g);
+    // copper, brass, gold, khaki: a warm metal, that runs the length of its ramp from its lit edge to its foot
+    this.warm = {};
+    for (const k of Object.keys(this.r)) { const c = this.r[k][this.r[k].length >> 1]; this.warm[k] = k !== 'w' && c[0] > 84 && c[0] > 1.45 * c[2] && c[1] > 0.4 * c[0]; }
     // which ramps a framed panel takes (the frame, the panel) where the palette says otherwise than primary round
     // secondary: a rust scrapper's orange edging round a dark plate (concept_pistol_scrap_00)
     this.fr = pal && Array.isArray(pal.fr) && pal.fr.length === 2 ? pal.fr : null;
@@ -65,14 +75,25 @@ export class Ramps {
   n(k) { return (this.r[k] || this.r.p).length; }
 }
 
-// how far each ramp runs from the top of a piece to its foot (1: all of it) - and how much its texels stray
-const DEPTH = { p: 1, s: 0.9, m: 0.85, a: 0.85, w: 0.75, d: 0.6, c: 0.7, b: 0.8, l: 0.9 };
-const STRAY = { p: 0.95, s: 0.9, m: 0.85, a: 0.6, w: 1.0, d: 0.75, c: 0.5, b: 0.6, l: 0.95 };
+// how the light lies on a surface, in parts of its ramp (0 its darkest step, 1 its lightest) - measured on the pictures:
+//   * DEPTH: from the top of an upright side to its foot.  Copper, brass and khaki run all the way, gold down to a deep red
+//     (concept_shotgun_scrap_00, concept_rifle_01); gunmetal, wood and plum hardly change (concept_rifle_00, concept_sniper_alien_00);
+//   * SLOPE: what is turned up to the light against what is turned away - the two faces of a bar on its edge are that far apart;
+//   * BELLY: the middle of a piece against its ends;
+//   * STRAY: how far its texels stray from all that, in steps of a ramp of seven
+const DEPTH = { p: 0.4, s: 0.4, m: 0.4, a: 0.62, w: 0.26, d: 0.3, c: 0.5, b: 0.3, l: 0.4, g: 0.6 }, WARM = 0.74;
+const SLOPE = 0.27;
+const BELLY = { p: 0.12, s: 0.12, m: 0.14, a: 0.07, w: 0.13, d: 0.1, c: 0.06, b: 0.3, l: 0.15, g: 0.06 };
+const STRAY = { p: 0.95, s: 0.9, m: 0.9, a: 0.6, w: 1.0, d: 0.8, c: 0.5, b: 0.6, l: 0.9, g: 0.7 };
+// the alien pistol's eye, let into the side of its head (concept_pistol_alien_00): a square on its corner, read down its left edge -
+// green, gold, a pale glint, black round them in a rim of the body's own colour: ramp and step of it (0..1)
+const EYE = [['p0.9', 'p0.6', 'p0.4', 'p0.2', 'p0.4'], ['p0.6', 'a0.6', 'a0.35', 'l0.45', 'p0.2'], ['p0.4', 'c0.35', 'd0.7', 'd0.4', 'p0.1'], ['p0.2', 'c0', 'd0.4', 'd0.2', 'p0'], ['p0.1', 'p0.1', 'p0.2', 'p0', 'p0']];
 
 // paint one face (w x h texels) into ImageData-like buffer d at (ox, oy) of an atlas of width W
 // f: {mat, mat2, st, w, h, face ('px','nx','py','ny','pz','nz': before the piece was turned), N (its normal as it lies),
-//     t0, t1 (how high its top and bottom rows are in the piece: 1..0), long (which axis of the face the piece runs along),
-//     seed, wear, pat, marks, tone (all of it a shade up or down: +1, -0.5), glow, rivets, rust}
+//     t0, t1 (how high its top and bottom rows are in the piece: 1..0), long (which axis of the face the piece runs along), den
+//     (texels a unit), seed, bs (its solid's own seed: what runs round a corner), wear, pat, marks, tone (all of it a shade up
+//     or down: +1, -0.5), glow, rivets, rust, tape (a turn of it round this piece), tag (a label on it)}
 export function paintFace(D, W, ox, oy, f, R, G) {
   const { w, h } = f;
   const seed = f.seed | 0;
@@ -87,6 +108,7 @@ export function paintFace(D, W, ox, oy, f, R, G) {
   const t0 = f.t0 === undefined ? 1 : f.t0, t1 = f.t1 === undefined ? 0 : f.t1;
   const alongX = f.long !== 'y';
   const tone = f.tone || 0;
+  const den = f.den || 0.5;
   const set = (x, y, c, glow) => {
     if (x < 0 || y < 0 || x >= w || y >= h) return;
     const i = ((oy + y) * W + (ox + x)) * 4;
@@ -97,66 +119,65 @@ export function paintFace(D, W, ox, oy, f, R, G) {
     }
   };
   const nz = (x, y, k = 0) => hrand(x + ox * 3, y + oy * 7, seed, k);
-  // the grain of a painted surface: runs of two to four texels alike along the piece, now and then two rows deep - never
-  // single texels (the concept art's surfaces are calm: patches, not speckle).  -> [its shade, its tint] 0..1
+  // the grain of a painted surface: a texel or two or three alike along the piece, now and then two rows deep (the concept
+  // art's surfaces are calm: patches, not speckle).  -> [its shade, its tint] 0..1
   const run = (x, y, k = 0) => {
     const a = alongX ? x : y;
     let r = alongX ? y : x;
     if (hrand(r, 7, seed, 101 + k) < 0.36) r -= 1;
-    const l = 2 + Math.floor(hrand(r, 1, seed, 102 + k) * 3);
+    const l = 1 + Math.floor(hrand(r, 1, seed, 102 + k) * 2.99);
     const c = Math.floor((a + Math.floor(hrand(r, 2, seed, 103 + k) * l)) / l);
     return [hrand(c, r, seed, 104 + k), hrand(c, r, seed, 105 + k)];
   };
-  // where a texel lies in the light: the top of a piece near its ramp's warm end, its foot in the ramp's shadow; the last
-  // step of a ramp is kept for what faces the sky
+  // where a texel lies in the light -> a step of ramp k
   const lit = (k, y) => {
-    const n = R.n(k), lo = 0.3, hi = n - 1.6;
-    if (ny > 0.9) return n - 1.2 + tone;
-    if (ny < -0.9) return lo + tone;
-    const t = h > 1 ? t0 + (t1 - t0) * (y + 0.5) / h : (t0 + t1) / 2;
-    let s = lo + (hi - lo) * (0.52 + (t - 0.5) * (DEPTH[k] || 0.8));
-    s += ny * 0.55 - (nx > 0.6 ? 0.45 : 0);
-    if (h > 2) { if (y === 0) s += 0.3; if (y === h - 1) s -= 0.3; }
-    if (w > 5 && (x0edge || x1edge)) s -= 0.25;
-    return s + tone;
+    const n = R.n(k) - 1, warm = R.warm[k], along = belly * (BELLY[k] === undefined ? 0.1 : BELLY[k]);
+    let s;
+    if (ny > 0.9) s = (warm ? 0.9 : 0.74) + along;
+    else if (ny < -0.9) s = 0.06 + along * 0.5;
+    else {
+      const t = h > 1 ? t0 + (t1 - t0) * (y + 0.5) / h : (t0 + t1) / 2;
+      s = 0.45 + (t - 0.5) * (warm ? Math.max(WARM, DEPTH[k] || 0) : DEPTH[k] || 0.4) + ny * SLOPE + along - (nx > 0.6 ? 0.07 : 0);
+      if (h > 2) { if (y === 0) s += 0.03; if (y === h - 1) s -= 0.06; }
+    }
+    return s * n + tone * n / 6;
   };
-  let x0edge = false, x1edge = false;
+  // (along it: 1 at its brightest, somewhere about the middle, to -1 at an end)
+  const mid = 0.5 + (hrand(3, 5, f.bs === undefined ? seed : f.bs, 109) - 0.5) * 0.3, full = nx > 0.6 || w < 4 ? 0 : Math.min(1, w / 9);
+  let belly = 0;
   // a texel of ramp k at step s (+ its run's stray and tint): the plain painted surface
   const paint = (k, s, x, y, stray = 1) => {
     const [r, q] = run(x, y, k === mat ? 0 : 20);
-    s += (r < 0.17 ? -1 : r > 0.84 ? 1 : (r - 0.5) * 0.6) * (STRAY[k] || 0.8) * stray;
+    s += (r < 0.17 ? -1 : r > 0.84 ? 1 : (r - 0.5) * 0.6) * (STRAY[k] || 0.8) * stray * Math.max(0.5, (R.n(k) - 1) / 6);
     let c = R.at(k, Math.round(clamp(s, 0, R.n(k) - 1) * 2) / 2);
     // a run a touch redder, or a touch greener, than the one beside it
     if (k !== 'a' && k !== 'b' && k !== 'c') c = q < 0.3 ? [c[0] * 1.05, c[1] * 0.97, c[2] * 0.94] : q > 0.74 ? [c[0] * 0.95, c[1] * 1.0, c[2] * 0.97] : c;
     return c;
   };
   const glowCol = f.glow ? hexToRgb(f.glow) : R.glow;
-  // dark openings in a side: [where along it, where down it (0..1 of the face), texels wide, texels high]
+  // dark openings in a side: [where along it, where down it (0..1 of the face), how wide, how high (units)]
   let marks = null;
   if (f.marks && side && !(f.N && Math.abs(f.N[2]) < 0.6)) {
     marks = f.marks.map(([u, v, mw, mh]) => {
-      const W2 = Math.min(mw, w - 2), H2 = Math.min(mh, h - 2);
+      const W2 = Math.min(Math.max(1, Math.round(mw * den)), w - 2), H2 = Math.min(Math.max(1, Math.round(mh * den)), h - 2);
       const X = Math.round(u * (w - W2));
       return [f.face === 'nz' ? w - W2 - X : X, Math.max(1, Math.round(v * (h - H2))), W2, H2];
     }).filter((m) => m[2] > 0 && m[3] > 0);
   }
-  if (st === 'molten' && w >= 3 && h >= 3) {
-    // two to four cracks walk in from the edges, wandering; the texels beside them scorched
-    const C = new Uint8Array(w * h);
-    const n = 1 + Math.floor(hrand(w, h, seed, 43) * (1 + Math.min(3, w * h / 40)));
-    for (let c = 0; c < n; c++) {
-      let x = Math.floor(hrand(c, 1, seed, 44) * w), y = Math.floor(hrand(c, 2, seed, 45) * h * 0.5);
-      const dirX = hrand(c, 3, seed, 46) < 0.5 ? 1 : -1;
-      const len = Math.floor((w + h) * (0.3 + hrand(c, 4, seed, 47) * 0.45));
-      for (let i = 0; i < len; i++) {
-        if (x < 0 || y < 0 || x >= w || y >= h) break;
-        C[y * w + x] = 2;
-        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const xx = x + dx, yy = y + dy;
-          if (xx >= 0 && yy >= 0 && xx < w && yy < h && !C[yy * w + xx]) C[yy * w + xx] = 1;
-        }
-        const r = hrand(i >> 1, c, seed, 48);
-        if (r < 0.46) x += dirX; else if (r < 0.94) y += 1; else y -= 1;            // (running down, as slag does)
+  if (st === 'molten' && w >= 3 && h >= 2) {
+    // streams of slag run down it from its top edge, a texel or two wide, wandering; what is beside them scorched
+    // (concept_rifle_scrap_00).  3 red hot, 2 cooling to orange, 1 scorched
+    const C = new Uint8Array(w * h), L = alongX ? w : h, A = alongX ? h : w, put = (a, c, v) => { if (a >= 0 && c >= 0 && a < L && c < A) { const i = alongX ? c * w + a : a * w + c; if (C[i] < v) C[i] = v; } };
+    const n = Math.max(1, Math.round(L / 9));
+    for (let i = 0; i < n; i++) {
+      if (hrand(i, 5, seed, 43) < 0.2) continue;
+      let a = Math.floor((i + 0.15 + hrand(i, 1, seed, 44) * 0.7) * L / n);
+      const dir = hrand(i, 3, seed, 46) < 0.7 ? 1 : -1, end = hrand(i, 4, seed, 47) < 0.6 ? A : Math.ceil(A * 0.6);
+      for (let c = 0; c < end; c++) {
+        const two = hrand(i, c, seed, 48) < 0.55;
+        put(a, c, hrand(i, c, seed, 49) < 0.62 ? 3 : 2); if (two) put(a + dir, c, hrand(i, c, seed, 50) < 0.5 ? 3 : 2);
+        for (const d of [-1, two ? 2 * dir : 1]) if (hrand(i, c * 3 + d, seed, 51) < 0.45) put(a + d, c, 1);
+        const r = hrand(i, c, seed, 52); if (r < 0.5) a += dir; else if (r > 0.92) a -= dir;
       }
     }
     f._cracks = C;
@@ -164,17 +185,16 @@ export function paintFace(D, W, ox, oy, f, R, G) {
   // ---- the styles
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      x0edge = x === 0; x1edge = x === w - 1;
+      { const u = (x + 0.5) / w - mid; belly = full * (1 - 2 * Math.pow(Math.abs(u) / (u < 0 ? mid : 1 - mid), 1.4)); }
       let g = null;
       let k = mat, base = null, stray = 1;
       if (st === 'glow' || st === 'crystal_glow') {
-        // light in a block of glass: pale at its top edge, deepening down, a patch of it brighter
-        const [r] = run(x, y, 40);
-        const t = h > 1 ? t0 + (t1 - t0) * (y + 0.5) / h : (t0 + t1) / 2;
-        let col = mixc(glowCol, [255, 255, 255], clamp((ny > 0.9 ? 0.3 : t * 0.2) + (r > 0.8 ? 0.12 : 0) + (y === 0 || x === 0 ? 0.1 : 0), 0, 0.7));
-        col = mulc(col, 0.72 + 0.28 * t - (r < 0.2 ? 0.1 : 0));
-        if (st === 'crystal_glow' && (x + y) % 5 === 0) col = mixc(col, [255, 255, 255], 0.2);
-        set(x, y, col, mulc(col, 0.5));                           // (the light on it does the rest: both whole, it burns out white)
+        // light in a block of glass, painted like anything else of its colour: pale at its top edge, deep at its foot and on its ends
+        // (concept_railgun_alien_00); a crystal cut, a facet of it brighter here and there
+        let s = lit('g', y) + (st === 'crystal_glow' ? 0.6 + ((x + 2 * y) % 5 === 0 ? 0.8 : 0) : 0.3) - (nx > 0.6 ? 0.8 : 0);
+        if (f.glow) { const G7 = f._g || (f._g = lightRamp(glowCol)), [r] = run(x, y, 40); s = clamp(Math.round((s + (r < 0.17 ? -1 : r > 0.84 ? 1 : 0) * 0.8) * 2) / 2, 0, 6); const a = Math.floor(s), b = Math.min(6, a + 1); const col = mixc(G7[a], G7[b], s - a); set(x, y, col, mulc(col, 0.45)); continue; }
+        const col = paint('g', s, x, y, 0.8);
+        set(x, y, col, mulc(col, 0.45));                          // (the light on it does the rest: both whole, it burns out white)
         continue;
       }
       if (st === 'hole') {
@@ -188,8 +208,8 @@ export function paintFace(D, W, ox, oy, f, R, G) {
         // (a sight's glass: dark, the sky in its upper left; an alien's, or a lamp's, lit from within)
         const lamp = !!(f.glow || R.lit);
         let col = rim ? R.at('d', 1) : lamp ? mulc(mixc(glowCol, [255, 255, 255], clamp(0.35 - (cx + cy) * 0.7, 0, 0.6)), 0.8 + (nz(x, y, 3) - 0.5) * 0.12)
-          : mixc([34, 44, 52], [150, 168, 178], clamp(0.3 - (cx + cy) * 0.8, 0, 1));
-        if (!rim && x === Math.floor(w * 0.35) && y === Math.floor(h * 0.35)) col = lamp ? [255, 255, 255] : [206, 216, 222];
+          : mixc([22, 27, 32], [74, 90, 100], clamp(0.3 - (cx + cy) * 0.8, 0, 1));
+        if (!rim && x === Math.floor(w * 0.35) && y === Math.floor(h * 0.35)) col = lamp ? [255, 255, 255] : [128, 146, 156];
         set(x, y, col, rim || !lamp ? null : mulc(col, 0.5));
         continue;
       }
@@ -219,14 +239,26 @@ export function paintFace(D, W, ox, oy, f, R, G) {
         }
       }
       if ((st === 'vent' || st === 'slots') && Math.abs(ny) < 0.9 && nx < 0.6) {
-        // openings cut through its sides, every few texels: upright ones (vent), or slanting (slots: concept_shotgun_scrap_00)
-        const a = alongX ? x : y, c = alongX ? y : x, L = alongX ? w : h, A = alongX ? h : w;
-        const per = 4, ph = ((st === 'slots' ? a + c : a) % per + per) % per;
-        const deep = A <= 3 ? c < A - 1 || A < 2 : c >= 1 && c < A - 1 && (st === 'vent' || c <= Math.ceil(A * 0.62));
-        if (deep && a > 0 && a < L - 1) {
-          if (ph === 0 || ph === 1) { set(x, y, paint('d', ph === 0 ? 0 : 0.6, x, y, 0.3)); continue; }
-          if (ph === 3) { set(x, y, paint(k, lit(k, y) + 0.7, x, y, 0.4)); continue; }
+        // openings cut through its sides, upright and as wide as the metal left between them: all of its height (vent), or the
+        // upper half of it (slots: concept_shotgun_scrap_00, concept_sniper_alien_00)
+        const a = alongX ? x : y, c = alongX ? y : x, L = alongX ? w : h, A = alongX ? h : w, q = Math.max(1, Math.round(den * 2.4));
+        const lo = A > 3 ? 1 : 0, hi = st === 'vent' ? A - 1 - lo : Math.max(lo, Math.floor(A / 2)), i = a - q;
+        if (c >= lo && c <= hi && i >= 0 && a < L - q) {
+          if (Math.floor(i / q) % 2 === 0) { set(x, y, paint('d', c === lo ? 0 : 0.5, x, y, 0.3)); continue; }
+          if (i % q === q - 1) { set(x, y, paint(k, lit(k, y) + 0.5, x, y, 0.8)); continue; }
         }
+      }
+      if (st === 'quad') {
+        // a plate with four mouths, two over two (concept_special_shotgun_00's brass)
+        const cx = Math.floor((x + 0.5) / w * 5), cy = Math.floor((y + 0.5) / h * 5);
+        if (cx % 2 && cy % 2) { set(x, y, mulc(R.at('d', 1), 0.8)); continue; }
+        set(x, y, paint(mat, N * (0.72 - 0.42 * ((1 - (x + 0.5) / w) * 0.5 + (y + 0.5) / h * 0.5)) + (cx === 4 || cy === 0 ? 0.5 : 0) - (cy === 4 ? 0.8 : 0), x, y, 0.5));
+        continue;
+      }
+      if (st === 'eye') {
+        const e = EYE[Math.min(4, Math.floor((y + 0.5) / h * 5))][Math.min(4, Math.floor((x + 0.5) / w * 5))], q = e[0] === 'c' && !R.own.c ? 'g' : e[0];
+        set(x, y, R.at(q, (+e.slice(1)) * (R.n(q) - 1)));
+        continue;
       }
       if (st === 'bore') {
         // the muzzle: a dark square hole with a ring of lit metal round it
@@ -241,8 +273,8 @@ export function paintFace(D, W, ox, oy, f, R, G) {
         // wood: patches a texel or two long, some redder, a darker streak running through, a knot now and then
         const a = alongX ? x : y, c = alongX ? y : x;
         k = 'w';
-        base = lit('w', y) + (hrand(c, 0, seed, 11) < 0.25 ? -0.7 : 0.1);
-        if (hrand(Math.floor(a / 5), Math.floor(c / 3), seed, 13) > 0.93) base -= 1.2;
+        base = lit('w', y) + (hrand(c, 0, seed, 11) < 0.16 ? -0.5 : 0);
+        if (hrand(Math.floor(a / 4), Math.floor(c / 2), seed, 13) > 0.93) base -= 1;
       }
       if (st === 'grip') {
         // ribs down the grip, or across it: every other pair of texels in shadow
@@ -273,16 +305,6 @@ export function paintFace(D, W, ox, oy, f, R, G) {
         base = lit(k, y);
         stray = 0.5;
       }
-      if (st === 'stripes') {
-        // the alien raygun's bands: cyan over black along the barrel
-        const q = (alongX ? x : y) % 5;
-        if (q === 1 || q === 2) {
-          const col = mulc(mixc(glowCol, [255, 255, 255], 0.1 + (nz(x, y, 9) - 0.5) * 0.12), 0.78 + 0.22 * (h > 1 ? 1 - y / h : 1));
-          set(x, y, col, mulc(col, 0.4));
-          continue;
-        }
-        k = 'd';
-      }
       if (st === 'chitin') {
         // the Hollow's work: plates that overlap down the piece, pale seams, faint veins of light
         const a = alongX ? x : y, c = alongX ? y : x;
@@ -295,24 +317,27 @@ export function paintFace(D, W, ox, oy, f, R, G) {
         // the Hollow's great guns (concept_railgun_alien_00): patches of pale green on dark teal - more of the one toward the light,
         // more of the other beneath - and here and there one of violet
         const by = y - (hrand(y >> 1, x >> 2, seed, 22) < 0.5 ? y & 1 : 0), r = hrand(Math.floor((x + Math.floor(hrand(by, 3, seed, 25) * 3)) / 3), by, seed, 23);
-        const t = ny > 0.9 ? 1 : ny < -0.9 ? 0 : h > 1 ? t0 + (t1 - t0) * (y + 0.5) / h : (t0 + t1) / 2, v = mat === 's' ? 0.2 : mat === 'p' ? -0.08 : 0;
-        k = r < 0.62 - t * 0.42 - v ? 'p' : r < 0.9 ? 's' : 'm';
+        const t = (ny > 0.9 ? 1 : ny < -0.9 ? 0 : h > 1 ? t0 + (t1 - t0) * (y + 0.5) / h : (t0 + t1) / 2) + belly * 0.3;
+        k = r < (mat === 's' ? 0.42 : 0.86) - t * 0.4 ? 'p' : r < (mat === 's' ? 0.88 : 0.84) ? 's' : 'm';
         base = lit(k, y);
         stray = 0.7;
       }
       if (st === 'blade') {
-        // steel: the back pale, the edge a step darker, patches of shine along it
+        // steel: pale along the middle of its back, dark toward its guard and its point (concept_rifle_00, concept_sniper_alien_00)
         k = 'b';
-        const nb = R.n('b');
-        base = (side ? nb * 0.4 + (h > 1 ? (1 - (y + 0.5) / h) : 0.6) * nb * 0.42 : nb * (ny > 0.9 ? 0.86 : 0.4)) + tone;
-        if (side && h >= 3 && y === h - 1) base = nb - 1.0;      // (the ground edge catches the light)
+        base = lit('b', y) + (side ? 0.3 : 0);
+        if (side && h >= 3 && y === h - 1) base += 1.3;          // (the ground edge catches the light)
       }
       if (st === 'crystal') {
-        // a cut gem: facets lit from the top left
+        // a cut stone, or a stud: four facets, the uppermost (it stands on its corner) brightest, the lowest in shadow
         const cx = (x + 0.5) / w - 0.5, cy = (y + 0.5) / h - 0.5;
-        k = 'a';
-        base = R.n('a') * [0.85, 0.5, 0.98, 0.3][(cx < 0 ? 1 : 0) + (cy < 0 ? 2 : 0)] - 0.3 + (Math.abs(cx) + Math.abs(cy) < 0.2 ? 0.8 : 0);
+        base = (R.n(k) - 1) * [0.55, 0.22, 0.95, 0.72][(cx < 0 ? 1 : 0) + (cy < 0 ? 2 : 0)];
         stray = 0.4;
+      }
+      if (st === 'stud') {
+        // a plate with a dark hole at its heart (concept_blunderbust_00's lock, the medallion on concept_railgun_alien_00)
+        if (x === w >> 1 && y === h >> 1) { set(x, y, mulc(R.at('d', 0.4), 0.8)); continue; }
+        base = lit(k, y) + (x === 0 || y === 0 ? 0.8 : x === w - 1 || y === h - 1 ? -0.6 : 0);
       }
       if (st === 'inlay') {
         // an iron emblem let into the side: a paler heart, a dark rim
@@ -320,14 +345,6 @@ export function paintFace(D, W, ox, oy, f, R, G) {
         k = f.mat2 || 'd';
         base = R.n(k) * (Math.max(Math.abs(cx), Math.abs(cy)) < 0.22 ? 0.85 : 0.35);
         stray = 0.6;
-      }
-      if (st === 'diamonds') {
-        // worked brass: a lattice of raised diamonds, each lit on its upper left (concept_special_shotgun_00's muzzle cap)
-        const u = (x + 0.5) / 3, v = (y + 0.5) / 3;
-        const inD = Math.abs((u % 1) - 0.5) + Math.abs((v % 1) - 0.5) < 0.42;
-        k = 'a';
-        base = inD ? R.n('a') * ((u % 1) < 0.5 && (v % 1) < 0.5 ? 0.95 : 0.7) : R.n('a') * 0.25;
-        stray = 0.3;
       }
       if (st === 'buttons') {
         // the prototype's grid of red buttons
@@ -349,35 +366,46 @@ export function paintFace(D, W, ox, oy, f, R, G) {
         k = 'd';
       }
       if (st === 'molten' && f._cracks) {
-        const v = f._cracks[y * w + x];
-        // (deep red, orange where it runs hottest)
-        if (v === 2) { const q = hrand(x >> 1, y, seed, 41), hot = q > 0.72 ? [206, 98, 26] : q > 0.4 ? [160, 44, 10] : [134, 14, 4]; set(x, y, hot, mulc(hot, 0.62)); continue; }
-        if (v === 1 && hrand(x, y, seed, 42) > 0.55) { const c = mixc(R.at(mat, 1.5), [112, 26, 8], 0.55); set(x, y, c, mulc(c, 0.25)); continue; }
+        const v = f._cracks[y * w + x], q = hrand(x, y, seed, 41);
+        if (v === 3) { const hot = q > 0.82 ? [179, 29, 0] : q > 0.4 ? [146, 20, 9] : [127, 10, 0]; set(x, y, hot, mulc(hot, 0.62)); continue; }
+        if (v === 2) { const hot = q > 0.5 ? [144, 62, 10] : [122, 46, 5]; set(x, y, hot, mulc(hot, 0.55)); continue; }
+        if (v === 1) { const c = q > 0.5 ? [101, 11, 3] : q > 0.25 ? [74, 33, 24] : [110, 46, 40]; set(x, y, c, mulc(c, 0.25)); continue; }
       }
       // ---- the plain surface
-      const s = base === null ? lit(k, y) : base;
+      let s = base === null ? lit(k, y) : base;
+      if (pat === 'lacquer' && (k === 'p' || k === 's')) {
+        // lacquered: calm, deep, one long shine under its upper edge
+        stray *= 0.3;
+        s += side || ny > 0.3 ? (y === (h > 3 ? 1 : 0) && belly > -0.35 ? 1.5 : -0.45) : 0;
+      } else if (pat === 'grain' && k === 'w') {
+        // figured wood: dark bands wandering along the grain, bright between
+        const a = alongX ? x : y, c = alongX ? y : x, q = Math.sin(c * 1.9 + Math.sin(a * 0.45 + seed % 7) * 1.7);
+        s += q > 0.45 ? -1.3 : q < -0.5 ? 0.9 : 0;
+        stray *= 0.5;
+      }
       let c = paint(k, s, x, y, stray);
-      // ---- rivets: bolt heads near the corners of bigger faces, each with its shadow
-      if (f.rivets && side && w >= 7 && h >= 5) {
-        const rx = [1, w - 2], ry = [1, h - 2];
-        if (rx.includes(x) && ry.includes(y)) c = R.at(k === 's' ? 'p' : 'm', R.n(k === 's' ? 'p' : 'm') - 1.2);
-        else if (rx.includes(x) && ry.includes(y - 1)) c = mulc(c, 0.66);
+      // ---- rivets: bolt heads near the corners of bigger faces, each with its shadow - a riveted finish has a row of them along
+      // the top of a plate and another along its foot
+      if (side && w >= 6 && h >= 4 && (f.rivets || ((pat === 'riveted' || pat === 'lab') && k === 'p'))) {
+        const row = pat === 'riveted' && w >= 9, at = row ? (x - 1) % 3 === 0 && x < w - 1 : x === 1 || x === w - 2, m = k === 's' ? 'p' : 'm';
+        if (at && (y === 1 || y === h - 2)) c = R.at(m, R.n(m) - 1.1);
+        else if (at && (y === 2 || y === h - 1)) c = mulc(c, 0.66);
       }
       // ---- the finish
-      if (pat === 'engraved' && w >= 8 && h >= 5 && (mat === 'p' || mat === 'm') && side) {
+      if (pat === 'engraved' && w >= 6 && h >= 4 && (mat === 'p' || mat === 'm') && side) {
         // an inset line round the face, and a curl of scrollwork every so often along it
         const inset = (x === 1 || x === w - 2) && y >= 1 && y <= h - 2 || (y === 1 || y === h - 2) && x >= 1 && x <= w - 2;
         const cx = x % 8, cy = y - Math.floor(h / 2);
-        const curl = w >= 12 && h >= 6 && x > 2 && x < w - 3 && ((cx === 3 && Math.abs(cy) <= 1) || (cx === 4 && cy === -1) || (cx === 5 && cy === 0) ||
+        const curl = w >= 10 && h >= 6 && x > 2 && x < w - 3 && ((cx === 3 && Math.abs(cy) <= 1) || (cx === 4 && cy === -1) || (cx === 5 && cy === 0) ||
           (cx === 4 && cy === 1)) && hrand(Math.floor(x / 8), 0, seed, 72) > 0.4;
         if (inset || curl) c = mixc(c, R.at('a', R.n('a') * 0.35 + (h - y) / h * R.n('a') * 0.4), curl ? 0.9 : 0.62);
       } else if (pat === 'camo' && (mat === 'p' || mat === 's')) {
-        const b = hrand(Math.floor(x / 5), Math.floor(y / 4), seed, 51) + hrand(Math.floor((x + 2) / 4), Math.floor((y + 1) / 5), seed, 52);
+        const b = hrand(Math.floor(x / 4), Math.floor(y / 3), seed, 51) + hrand(Math.floor((x + 2) / 3), Math.floor((y + 1) / 4), seed, 52);
         if (b > 1.35) c = mixc(c, R.at('s', R.n('s') - 1), 0.55); else if (b < 0.55) c = mixc(c, R.at('d', 1), 0.5);
-      } else if (pat === 'circuit' && (mat === 'p' || mat === 's') && w >= 6 && h >= 4) {
-        const line = (y % 4 === 2 && hrand(Math.floor(x / 6), y, seed, 61) > 0.4) || (x % 7 === 3 && hrand(x, Math.floor(y / 5), seed, 62) > 0.6);
+      } else if (pat === 'circuit' && (mat === 'p' || mat === 's') && w >= 5 && h >= 4) {
+        const line = (y % 4 === 2 && hrand(Math.floor(x / 5), y, seed, 61) > 0.4) || (x % 6 === 3 && hrand(x, Math.floor(y / 5), seed, 62) > 0.6);
         if (line) { c = mixc(c, glowCol, 0.4); g = mulc(glowCol, 0.18); }
-      } else if (pat === 'glyph' && (mat === 'p' || mat === 's') && w >= 8 && h >= 5) {
+      } else if (pat === 'glyph' && (mat === 'p' || mat === 's') && w >= 6 && h >= 5) {
         const gx = x % 6, gy = y % 5;
         const on = ['..X..', 'X.X.X', '.XXX.', 'X.X.X', '..X..'][gy] && ['..X..', 'X.X.X', '.XXX.', 'X.X.X', '..X..'][gy][gx] === 'X';
         if (on && hrand(Math.floor(x / 6), Math.floor(y / 5), seed, 71) > 0.55) c = R.at('a', R.n('a') - 1.2);
@@ -389,6 +417,22 @@ export function paintFace(D, W, ox, oy, f, R, G) {
         const col = mixc(glowCol, c, 0.5);
         set(x, y, col, mulc(col, 0.4));
         continue;
+      } else if (pat === 'hazard' && k === 'p' && side && w >= 7 && h >= 4 && y >= h - 2 && hrand(x, y, seed, 73) > 0.12) {
+        // a band of warning stripes along the foot of its plates, chipped
+        c = Math.floor((x + (h - 1 - y)) / 2) % 2 ? mulc([206, 164, 44], 0.72 + 0.12 * belly + (y === h - 2 ? 0.14 : 0)) : [26, 24, 22];
+      } else if (pat === 'worn' && (k === 'p' || k === 's')) {
+        // rubbed to the bare metal along its edges, and here and there on the flat
+        const rim = x === 0 || y === 0 || x === w - 1 || y === h - 1, r = run(x, y, 80)[0];
+        if (r < (rim ? 0.34 : 0.05)) c = mixc(R.at('l', (R.n('l') - 1) * (0.55 + 0.25 * (ny > 0.3 || y === 0 ? 1 : 0))), c, 0.25);
+      } else if (pat === 'lab' && f.tag && side && w >= 7 && h >= 4) {
+        // the laboratory's label: pale, two lines of small print
+        const q = f.face === 'nz' ? w - 1 - x : x, u = q - (w - 6), v = y - 1;
+        if (u >= 0 && u < 4 && v >= 0 && v < 2) c = v === 1 && u !== 3 ? [92, 96, 92] : [178, 184, 174];
+      }
+      if (f.tape && w >= 7 && nx < 0.6) {
+        // a turn or two of silver tape round it, its end torn
+        const q = f.face === 'nz' ? w - 1 - x : x, u = q - 1 - Math.floor(hrand(1, 2, f.bs | 0, 74) * (w - 5));
+        if (u >= 0 && u < 3 && (u < 2 || hrand(y, 3, seed, 75) > 0.55)) c = mulc([150, 148, 142], (0.5 + 0.34 * clamp((s + 1) / N)) * (u === 1 ? 0.88 : 1) * (hrand(q, y, seed, 76) < 0.16 ? 0.8 : 1));
       }
       // ---- wear: a scratch (a lighter texel or two), grime at the foot, rust where the paint is gone
       if (wear > 0) {

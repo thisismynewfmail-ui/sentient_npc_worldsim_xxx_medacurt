@@ -10,7 +10,7 @@
 //   * one atlas and one material per weapon (an emissive map lights its glowing parts: crystals, cells, lenses, slag).
 // Model space: +X forward (muzzle), +Y up, +Z the side the concept art shows; the origin is the grip (where the right
 // fist closes).  WEAPON_TEXELS_PER_SKIN_PX units make one skin pixel of a person; each face is painted at
-// TEXEL_DENSITY texels a unit (kit.js).
+// TEXEL_DENSITY texels a unit, or its design's own (kit.js).
 import * as THREE from 'three';
 import { Ramps, paintFace, packFaces } from './wtex.js';
 import { Kit, solidFaces } from './kit.js';
@@ -22,7 +22,7 @@ export const WEAPON_TEXELS_PER_SKIN_PX = 5;
 const ARCH = { ...GUNS, ...BLADES };
 
 // painted light: what needs an emissive map
-const LIT = new Set(['glow', 'crystal_glow', 'lens', 'stripes', 'molten', 'buttons', 'screen', 'chitin']);
+const LIT = new Set(['glow', 'crystal_glow', 'lens', 'molten', 'buttons', 'screen', 'chitin']);
 const _assets = new Map();
 
 // models that aren't weapons but are made the same way (ammo.js: rounds, cells, casings): a name and what draws its boxes
@@ -47,7 +47,10 @@ export function weaponAsset(spec) {
   const sc = Number.isFinite(spec.sz) ? spec.sz : 1;
   // the faces, packed and painted
   const faces = [];
-  for (const b of K.boxes) for (const f of solidFaces(b)) faces.push(f);
+  K.boxes.forEach((b, i) => { b.seed = (spec.s | 0) + i * 977; for (const f of solidFaces(b)) faces.push(f); });
+  // a finish that is on a few of its pieces only: tape round the longest of them, a laboratory's label on the biggest
+  const long = K.boxes.filter((b) => !b.name && ['p', 's', 'm', 'l', 'w'].includes(b.mat) && b.b[0] - b.a[0] > 13).sort((a, b) => (b.b[0] - b.a[0]) - (a.b[0] - a.a[0]));
+  const taped = new Set(K.pat === 'tape' ? long.slice(0, 3) : []), tagged = K.pat === 'lab' ? long.filter((b) => b.mat === 'p').sort((a, b) => (b.b[1] - b.a[1]) - (a.b[1] - a.a[1]))[0] : null;
   const size = packFaces(faces);
   const R = new Ramps(spec.pal || {});
   const D = new Uint8ClampedArray(size * size * 4);
@@ -58,7 +61,8 @@ export function weaponAsset(spec) {
     const st = (b.faces && b.faces[f.name]) || b.st || 'metal';
     if (LIT.has(st) || K.pat === 'circuit' || K.pat === 'veins') anyGlow = true;
     paintFace(D, size, f.ox, f.oy, { mat: b.mat, mat2: b.mat2, st, w: f.w, h: f.h, face: f.name, N: f.N, t0: f.t0, t1: f.t1, long: f.long,
-      seed: (spec.s | 0) + i * 31, wear: K.wear, pat: K.pat, marks: b.marks, tone: b.tone, rivets: b.rivets, rust: b.rust, glow: spec.gl }, R, G);
+      den: b.den, seed: (spec.s | 0) + i * 31, bs: b.seed, wear: K.wear, pat: K.pat, marks: b.marks, tone: b.tone, rivets: b.rivets, rust: b.rust,
+      tape: taped.has(b), tag: b === tagged, glow: spec.gl }, R, G);
   });
   const cv = document.createElement('canvas');
   cv.width = cv.height = size;
