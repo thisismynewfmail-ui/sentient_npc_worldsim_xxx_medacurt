@@ -516,7 +516,7 @@ const legLow = (B, h, kn, d = 0) => {
 const smooth01 = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 // (at none of these are their hands at work: a weapon on them has the whole of them; and the poses one gets up from slowly)
 const IDLE_ANIMS = new Set(['idle', 'talk', 'stand_guard', 'walk', 'run', 'look_around', 'look_down', 'nod', 'sit', 'crouch', 'sneak', 'wave', 'dizzy']);
-const LOW_POSES = new Set(['beg', 'pray', 'cower', 'kneel', 'sink', 'sob', 'cradle', 'sag', 'duck', 'drop', 'rouse', 'kneelby', 'press', 'bind', 'chafe', 'helpup', 'holdhand', 'pulse']);
+const LOW_POSES = new Set(['beg', 'pray', 'cower', 'kneel', 'sink', 'sob', 'cradle', 'sag', 'duck', 'drop', 'rouse', 'kneelby', 'press', 'bind', 'chafe', 'helpup', 'holdhand', 'pulse', 'takeup']);
 
 // a phase 0..2pi from a person's appearance (its seed), for rhythms that must not differ from one browser or run to the next
 function seedPhase(app, salt = 0) {
@@ -1801,7 +1801,7 @@ export class HumanModel {
     } else W.name = null;
     const o = W.o, age = (this.app && this.app.age) ?? 30;
     o.T = this.t; o.t = W.t; o.f = W.f; o.s = W.s; o.v = seedPhase(this.app, 0.53) / (Math.PI * 2); o.kid = 1 - this.B.grow; o.old = age > 64 ? 1 : 0;
-    o.moving = moving; o.busy = busy; o.dy = 0; o.quick = 1; o.prop = null; o.low = false; o.part = (wp && wp[5]) || null;
+    o.moving = moving; o.busy = busy; o.dy = 0; o.quick = 1; o.prop = null; o.low = false; o.part = (wp && wp[5]) || null; o.face = (wp && wp[6]) || 0;
     // face down on the ground: a way to go, and the way back
     const down = !!wp && (wp[0] === 'flat' || wp[0] === 'dive') && !moving && !s.sit && !off;
     o.dive = down ? wp[0] === 'dive' : o.dive;

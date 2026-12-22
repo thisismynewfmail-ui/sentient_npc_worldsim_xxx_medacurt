@@ -73,6 +73,17 @@ const newWay = () => ({ k: 0, Q: new THREE.Quaternion(), b: new THREE.Vector3() 
 const newPlace = () => ({ F: new THREE.Vector3(), Q: new THREE.Quaternion(), at: 0, ay: 0, air: 0, L: new THREE.Vector3(), pR: new THREE.Vector3(1, -0.7, 0.5), pL: new THREE.Vector3(-0.8, -1, 0.2) });
 
 // ------------------------------------------------------------------------------------------------- the person's arms
+// moved, turned and bowed so much further than their own pose has them, as whatever they had their hands on needed it (aid.js)
+const _bq = new THREE.Quaternion(), _bv = new THREE.Vector3(), UP1 = new THREE.Vector3(0, 1, 0);
+export function bentTo(M, A, k = 1) {
+  const h = M.j.hips;
+  if (Math.hypot(A.x, A.z) > 0.004 || Math.abs(A.turn) > 0.004) {
+    h.parent.getWorldQuaternion(_bq).invert();
+    h.position.add(_bv.set(A.x * k, 0, A.z * k).applyQuaternion(_bq).divideScalar(M.s)); h.quaternion.premultiply(_bq.setFromAxisAngle(UP1, A.turn * k));
+  }
+  if (A.bow > 0.005) { M.j.spine.rotation.x -= A.bow * 0.55 * k; M.j.chest.rotation.x -= A.bow * 0.45 * k; }
+}
+
 export class NpcArms {
   constructor(model) {
     this.m = model;
@@ -133,8 +144,12 @@ export class NpcArms {
     if (this.stow) { this.stow.w.dispose(); this.stow = null; }
     // out of wherever it was carried
     if (was) was.w.group.updateMatrix();
-    this.draw = was && this.f >= 0 ? { t: 0, reach: 0.15, dur: this.hold === 'long' || this.kind === 'spear' ? 0.42 : 0.3, h: { F: new THREE.Vector3(), Q: new THREE.Quaternion() }, on: was.w.group.parent, x: was.w.group.position.x, M: was.w.group.matrix.clone(), A: { F: new THREE.Vector3(), Q: null }, at: 0, gap: new THREE.Vector3() } : null;
-    if (this.draw) this._say(this.hold === 'hand' ? 'draw_blade' : 'draw_gun');
+    // (up off the ground, where it lay: ground)
+    const up = !was && ARS && ARS.risen ? ARS.risen(wid, this.m) : null;
+    if (up && this.bent) this.bend = { ...this.bent, t: 0 };
+    this.bent = null;
+    this.draw = up ? { t: 0, reach: 0, dur: this.hold === 'long' || this.kind === 'spear' ? 0.6 : 0.46, h: { F: new THREE.Vector3(), Q: new THREE.Quaternion() }, on: { matrixWorld: up }, x: 0, M: new THREE.Matrix4(), A: { F: new THREE.Vector3(), Q: null }, at: 0, gap: new THREE.Vector3(), ground: true } : was && this.f >= 0 ? { t: 0, reach: 0.15, dur: this.hold === 'long' || this.kind === 'spear' ? 0.42 : 0.3, h: { F: new THREE.Vector3(), Q: new THREE.Quaternion() }, on: was.w.group.parent, x: was.w.group.position.x, M: was.w.group.matrix.clone(), A: { F: new THREE.Vector3(), Q: null }, at: 0, gap: new THREE.Vector3() } : null;
+    if (this.draw) this._say(up ? 'lift' : this.hold === 'hand' ? 'draw_blade' : 'draw_gun');
     (this.hold === 'hand' ? this.m.j.gripR : this.m.j.chest).add(this.w.group);
     this.lash = this.w.lash || null;
     this.feed = spec.st.ammo ? feedOf(spec, this.w.parts) : null;
@@ -147,6 +162,7 @@ export class NpcArms {
   _reaching(o) {
     const d = this.draw, z = !d && this.stow, h = z ? this.hol.get(z.wid) : null; o[0] = o[1] = o[2] = 0;
     if (!d && !h) return o;
+    if (d && d.ground) return o;
     const t = d ? d.t / (d.reach + d.dur) : z.t / z.dur, k = d ? t < 0.3 ? ease(t / 0.3) : 1 - ease((t - 0.3) / 0.6) : t < 0.6 ? ease(t / 0.6) : 1 - ease((t - 0.6) / 0.4);
     const back = (d ? d.on : h.w.group.parent) === this.m.j.chest, R = back ? GO.back : (d ? d.x : h.w.group.position.x) < 0 ? GO.across : GO.hip;
     for (let i = 0; i < 3; i++) o[i] = R[i] * k;
@@ -259,7 +275,11 @@ export class NpcArms {
     return true;
   }
   startReload(time, n, sound) { this.reload = { t: 0, dur: Math.max(0.5, time), n, sound }; this.act = null; }
-  dropped() { this.act = null; this.reload = null; this.swing = null; this.stow = null; this.guard = null; }
+  // (the snapshots have it in their hand a moment longer: not any more)
+  dropped() {
+    this.act = null; this.reload = null; this.swing = null; this.stow = null; this.guard = null;
+    if (this.w) { this.gone = { wid: this.wid, until: this.t + 0.7 }; this._setWeapon(null, null); this._settle(); }
+  }
 
   // the world position of one of the drawn weapon's anchors
   anchor(name) {
@@ -288,7 +308,8 @@ export class NpcArms {
     const m = this.m, B = m.B, C = this.C;
     this.t += dt;
     const out = this.out = !!(s.dead || s.uncon || s.disp || (s.hold && typeof s.hold === 'object') || s.sleep);
-    this._setWeapon(!out ? s.hw || null : null, !out && s.hol);
+    if (this.gone && (this.t > this.gone.until || s.hw !== this.gone.wid)) this.gone = null;
+    this._setWeapon(!out && !this.gone ? s.hw || null : null, !out && s.hol);
     if (out && this.stow) { this.stow.w.dispose(); this.stow = null; }
     this._setHolsters(s.dead ? [] : s.hol);
     this.f = m.t;
@@ -431,6 +452,8 @@ export class NpcArms {
   body(dt, s, c, gw, own2) {
     this._begin(dt, s);
     const b = this.b;
+    // (up off the ground with it: bent to it as they were, and straightening as it comes)
+    if (this.bend) { const d = this.bend; d.k = 1 - ease(d.t / 0.55); d.t += dt; if (d.k > 0) bentTo(this.m, d, d.k); else this.bend = null; }
     if (this.w || this.swing) { this._hold(s); const u = ease(this.bodyT), B0 = this.bf, B1 = this.T.b; for (let i = 0; i < NB; i++) b[i] = lerp(B0[i], B1[i], u); } else { const k = Math.exp(-dt * 9); for (let i = 0; i < NB; i++) b[i] = Math.abs(b[i]) < 1e-3 ? 0 : b[i] * k; }
     this.ref = true;
     const j = this.m.j, B = this.m.B, st = 1 - gw, sh = this.shot;
@@ -475,6 +498,7 @@ export class NpcArms {
   head() {
     if (!this.ref) return;
     const j = this.m.j, b = this.b, sh = this.shot;
+    if (this.bend) j.neck.rotation.x += this.bend.bow * 0.55 * this.bend.k;
     let nod = b[NOD] - sh * 0.08, look = b[LOOK] - (this.turned || 0);
     const cock = b[COCK], e = clamp(b[EYES]);
     if (e > 0.01) {
@@ -561,16 +585,20 @@ export class NpcArms {
       _m.copy(j.chest.matrixWorld).invert().multiply(d.on.matrixWorld).multiply(d.M).decompose(d.h.F, d.h.Q, _v3);
       // (by whatever part of the grip is nearest; until the hand is on it, it stays where it hung)
       _x.set(1, 0, 0).applyQuaternion(d.h.Q); const A = d.A; A.Q = d.h.Q;
-      if (!d.way) d.at = clamp(_v.copy(j.shoulderR.position).sub(d.h.F).dot(_x), Math.max(this.M.b + 0.6, -3.6), 0.6);
+      if (!d.way) d.at = d.ground ? 0 : clamp(_v.copy(j.shoulderR.position).sub(d.h.F).dot(_x), Math.max(this.M.b + 0.6, -3.6), 0.6);
       A.F.copy(d.h.F).addScaledVector(_x, d.at);
       if (d.t < d.reach) { const e = ease(d.t / d.reach); if (!d.F0) d.F0 = G.R.clone(); N.F.lerpVectors(d.F0, A.F, e); N.Q.copy(d.h.Q); N.at = d.at; N.ay = 0; N.L.copy(G.L); }
       else {
         // (what is on the back comes round the side of them, or over the shoulder)
         const e = ease((d.t - d.reach) / d.dur); if (!d.way) { d.way = newWay(); this._route(d.way, A, N, FAR); }
+        if (d.ground) this._level(N, 1);
         this._along(d.way, A, N, e, N); N.at = lerp(d.at, N.at, e); N.ay *= e;
+        if (d.ground) this._level(N, 0.35 + 0.65 * e);
       }
       solveR = true;
     }
+    const near = this.w && (d ? d.ground : m.wpS.down || this.bend) ? 1 : 0;
+    if (near && !d) this._level(N, 1);
     // (bare hands go back to what the arms were doing)
     const S = this.swing, loose = S && S.free ? ease(S.free) : 0;
     if (loose) N.F.lerp(G.R, loose);
@@ -581,7 +609,7 @@ export class NpcArms {
       this._clear(N, loose || up ? 0 : 1, dt);
       const dist = N.F.distanceTo(SR);
       if (dist > R && !up) { if (this.kind === 'long' && this.aiming && !S) { _x.set(1, 0, 0).applyQuaternion(N.Q); N.F.addScaledVector(_x, -(dist - R) * 1.05); if (N.F.distanceTo(SR) > R + 0.3) N.F.sub(SR).setLength(R).add(SR); } else N.F.sub(SR).multiplyScalar(R / dist).add(SR); }
-      if (this.w) { this._turn(N, loose || up || this.kind === 'long' && this.aiming && !S && !this.act ? 0 : 1, dt); this._rolls(N, dt); }
+      if (this.w) { this._turn(N, loose || up || this.kind === 'long' && this.aiming && !S && !this.act ? 0 : 1, dt); this._rolls(N, dt); if (near) this._level(N, d ? 0.35 + 0.65 * ease((d.t - d.reach) / d.dur) : 1); }
     }
     this._leftTo(T, N, G, R, dt, solveR);
     if (loose) N.L.lerp(G.L, loose);
@@ -591,6 +619,7 @@ export class NpcArms {
       else {
         // (still where it hung; and if the hand could not quite reach it there, it comes to the hand)
         const g = d.gap, P = this._P || (this._P = newPlace());
+        if (d.ground && !d.met) { d.met = true; g.copy(d.A.F).sub(N.F); }
         if (d.t < d.reach) { _v.copy(d.A.F).sub(N.F); g.copy(_v); P.F.copy(d.h.F); P.at = 0; } else { g.multiplyScalar(Math.exp(-dt * 16)); P.F.copy(N.F).add(g); P.at = N.at; }
         P.Q.copy(d.t < d.reach ? d.h.Q : N.Q); P.ay = N.ay; P.air = 0; this._put(this.w.group, P);
       }
@@ -632,6 +661,21 @@ export class NpcArms {
     W.copy(j.chest.matrixWorld).invert().multiply(j.head.matrixWorld); this.hq.setFromRotationMatrix(W); H.set(0, 4, 0).applyMatrix4(W); W.invert();
     return H;
   }
+  // on their knees with it, or bent to the ground: neither end of it goes in there
+  _level(N, on) {
+    const M = this.M, h = this._high(N.F), U = this.up, f = (this.lash ? Math.min(M.f, 5) : M.f) - N.at, b = M.b - N.at, least = 1.2 * on, B = this.w.asset.bbox;
+    if (h > Math.max(f, -b) + 4) return;
+    if (h < least) N.F.addScaledVector(U, least - h);
+    const H = Math.max(h, least), X = _x.set(1, 0, 0).applyQuaternion(N.Q), s = clamp(X.dot(U), -1, 1);
+    const lo = f > 0.5 ? clamp((least - H) / f, -1, 0) : -1, hi = b < -0.5 ? clamp((least - H) / b, 0, 1) : 1, t = clamp(s, lo, hi);
+    if (Math.abs(t - s) > 1e-3) { _y.crossVectors(X, U); if (_y.lengthSq() > 1e-6) N.Q.premultiply(_q.setFromAxisAngle(_y.normalize(), Math.asin(t) - Math.asin(s))); }
+    if (this.lash) return;
+    // (nor what hangs under it)
+    let low = this._high(N.F), i = 0;
+    for (const A of [_x.set(1, 0, 0), _y.set(0, 1, 0), _z.set(0, 0, 1)]) { const u = A.applyQuaternion(N.Q).dot(U), o = i ? i > 1 ? 0 : N.ay : N.at; low += Math.min((B.min.getComponent(i) * K - o) * u, (B.max.getComponent(i) * K - o) * u); i++; }
+    if (low < 0.1 * on) N.F.addScaledVector(U, (0.1 * on - low) * on);
+  }
+
   // how far off the ground a place is (px), and which way is up
   _high(p) {
     const e = this.m.j.chest.matrixWorld.elements, U = this.up || (this.up = new THREE.Vector3()), s = Math.hypot(e[1], e[5], e[9]) || 1; U.set(e[1], e[5], e[9]).multiplyScalar(1 / s);

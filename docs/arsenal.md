@@ -28,6 +28,7 @@ at any prod) afterwards.
 | `sentient/ai/gunpoint.py`, `gunpoint_lines.py` | a weapon seen from the other end of it, from the side, and heard round the corner; the player's orders at gunpoint; what is said (some 400 lines, by who they are) |
 | `sentient/ai/melee.py` | fighting at arm's length: distance, the blow drawn back, guard and dodge, how far a quarrel goes, somebody down |
 | `sentient/ai/handling.py`, `handling_lines.py` | what people do with a weapon they are not using on anybody: how they carry it, look it over, clean it, practise, show it, give it, sell it, tell of one lying about |
+| `sentient/ai/aftermath.py` | what other people do for whoever has been hurt: who goes, what they look at, press on, bind, ask and tell the guard; the dead; who comes running to a scream (actions `Aid`, `Tended`) |
 | `sentient/ai/law.py` | what a guard does about a theft, a brawl, somebody with a weapon out: `answer`, `took`, `struck`, the action `Arrest` |
 | `sentient/ai/actions.py` | `Fight` (keeps range with a gun, aims, reloads; asks `melee.py` up close), `Brandish` (a weapon held on someone) |
 | `sentient/ai/brain.py` | the candidates: looting a weapon, buying one, a guard covering whoever walks the streets with one out |
@@ -55,7 +56,8 @@ In the browser, all in `web/js/weapons/`:
 | `strikes.js` | the blows: 26 of them, drawn back, driven in to the place they land, and what the weapon does then |
 | `handling.js` | 28 things people do with a weapon in their hands: check the action, sight along it, try the edge, toss it, wipe it, clear a jam, show it, hold it out, puzzle over it |
 | `reactions.js`, `moves.js` | how a body takes a blow: the jolt (springs), the move (144 of them, by what did the harm and where), what is left of it |
-| `fall.js` | going down, lying there, getting up again |
+| `fall.js` | going down, lying there, getting up again; where they have come to lie (`lies`) |
+| `aid.js` | hands on somebody else: on the wound, round the arm with a bandage, on the neck for a pulse, wherever the other one's body has got to |
 | `poses.js` | what people do about a weapon on them, beside them or heard: hands up, on their knees, behind somebody, ears covered... |
 | `impact.js` | what a blow looks and sounds like where it lands, by the kind of harm; the cry; what you feel of one |
 | `ablaze.js` | somebody on fire: flames, smoke, steam |
@@ -211,6 +213,18 @@ it would. Now and then one never comes: a feint. **How far they go**: a quarrel 
 other one has something in their hand, when it is their life, or when they have lost their temper altogether. Somebody down is let
 be, or stood over; going on with somebody who lies there senseless takes hatred or fury, and most never do it.
 
+**Somebody is hurt** (`aftermath.py`). Whoever sees it - somebody bleeding, down, out cold, shaking from a current - may go to them:
+the kind and those who are fond of them, a doctor or a guard because it is their work, nobody who is too frightened, hurt themselves,
+or would have to go past the one who did it or the beast that bit them (their own go all the same). They kneel by one who lies there,
+on the side the wound is on; one on their feet holds out the arm, gives them the leg, turns their back. A look, a hand pressed on it,
+a bandage out of their own bag or a strip of cloth, some warmth rubbed into an arm a current has left numb, a splint from whoever has
+one; it stops the bleeding by as much as they know and have, takes some of the fear and the pain, and both remember it. Somebody out
+cold is shaken, spoken to, comes round; a doctor takes over from whoever got there first; those who run are run after ("I only want to
+help!") and may stop for it; some won't be touched. Then: *who was it?* - and they say what they know, to a guard what makes it a
+crime. The dead are felt for a pulse, mourned by their own, found and reported. You are helped the same way by anyone who likes you.
+A child of theirs kneels by them and calls for help; no child tends a wound. A guard who comes running to a scream deals with whoever
+stands there with a weapon, and otherwise asks. What is said is in `aftermath.py` itself (added to `gunpoint_lines.LINES`), by who they are.
+
 **Using it.** `draw_weapon(n, dist)` picks the best weapon for the distance (`best_weapon`: effectiveness by competence, range and
 ammunition) and sets it in hand (`held`, `hw`, `wdrawn`). `Fight` keeps a gunman at range with a line of sight, aims (longer for
 the clumsy and the frightened), fires through `attack`, reloads from the pack when empty (`reload_until`), switches to a blade
@@ -254,11 +268,15 @@ The spec cache asks for unknown ids (`wspec`). A snapshot carries, of the arsena
 | `hw`, `hol` | the weapon in hand, drawn; up to two carried (holstered, slung) |
 | `wst` | its state: `["rl", all, left]` reloading, `["aim"]`, `["awk", how badly]` |
 | `wc`, `wa` | how they carry it (`holds.js`); what they are doing with it that is not using it: `[act, seconds in, of, its number]` (`handling.js`) |
-| `wp` | what they do about a weapon: `[pose, seconds, fear, side]` (`poses.js`) |
+| `wp` | what they do about a weapon: `[pose, seconds, fear, side]` (`poses.js`); hands on somebody who is hurt, or somebody whose hurt is being seen to: and `whom, part, face, u, v` (`aid.js`) |
 | `dn`, `ko` | down on the ground: knocked down, out cold or dead, for how long already, for how long still, which way they went |
 | `bd` | what is left of the blows they have taken (`struck.py lasting`) |
 | `fi`, `fl` | on fire, how much of them; a flinch |
 | `mk`, `mkv` | the marks on the skin, sent when they change |
+
+One thing goes the other way: how somebody comes to lie is worked out in the browser (`fall.js`), so it tells the server once they do
+(`{"t": "lies", id, at}`: hips, neck, head, elbows, hands, knees and feet, x and z of each), and whoever goes to them kneels where
+they are. Without a browser looking on the server goes by the way they fell.
 
 Effects arrive as `fx` messages (`npc_wind`, `shot`, `melee`, `arc`, `reload`, `jam`, `drop_held`, `slam`, `doused`, `purse`, `vomit`) and
 blows as `hit` (`{id, by, part, r, sev, dt, dir, ev}`); the player's own weapon state as `reload`, `ammo`, `jam`, `dry`. Whatever
@@ -330,7 +348,7 @@ can draw every name the server uses, `tests/test_weapon_client.py` that nobody s
 * **The tick is shared.** Perception calls `sees_weapon` for every person with a weapon out in view: keep it cheap (it
   remembers what it saw for 25 s).
 * **The Hollow's castes fight with their own lash and claws** (hollow/alien_actions.py); the arsenal does not arm them, and none of
-  `struck.py`, `gunpoint.py`, `melee.py`, `handling.py` or `law.py` applies to anyone with a `species`.
+  `struck.py`, `gunpoint.py`, `melee.py`, `handling.py`, `aftermath.py` or `law.py` applies to anyone with a `species`.
 * **An action's own keyword arguments** may not be called `why`, `score` or `cls` (`Brain.add` takes those), and the brain swallows
   what an action raises into `n.debug["action_error"]`: look there when nothing happens.
 * **`web/js/entities.js` must not import from `web/js/weapons/`**: it is tested without three.js.

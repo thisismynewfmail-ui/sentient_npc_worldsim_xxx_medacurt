@@ -22,6 +22,7 @@ law.py; docs/arsenal.md, "Weapons in people's lives"):
 """
 import ast
 import collections
+import itertools
 import json
 import math
 import os
@@ -52,7 +53,7 @@ class X:
     app = s = conn = mgr = p = None
     msgs = []                     # (time, message) of everything broadcast
     poses, acts, carries = set(), set(), set()     # names the server has sent
-    armed_kids, errors = set(), []
+    armed_kids, helping_kids, errors = set(), set(), []
     used = set()
 
 
@@ -71,6 +72,7 @@ def world(seed):
     X.s, X.conn, _ = join(app, 3)
     X.mgr, X.p = X.s.npcs, X.s.player
     X.p.body.immortal = True
+    X.s.explorers.step = lambda dt: None                                     # (and nobody sets out for the hills in the middle of it)
     X.s.clock.t = ((X.s.clock.day + 11 / 24.0) - 0.25) * 1200.0
     bc = app.broadcast
 
@@ -112,6 +114,8 @@ def ticks(n, each=None):
                 continue
             if q.age < 14 and getattr(q, "wdrawn", False) and WG.spec(m._held_inst(q)) is not None:
                 X.armed_kids.add(q.name)
+            if q.age < 14 and doing(q)[0] == "aid" and m.brains[q.id].current.role != "child":
+                X.helping_kids.add(q.name)
             w = getattr(q, "wp", None)
             if w:
                 X.poses.add(w[0])
@@ -121,7 +125,7 @@ def ticks(n, each=None):
                 X.acts.add((WG.spec(m._held_inst(q)) or {}).get("a") and (WG.spec(m._held_inst(q))["a"], o["wa"][0]))
             if o.get("wc"):
                 X.carries.add(((WG.spec(m._held_inst(q)) or {}).get("a"), o["wc"]))
-            for k in ("action_error", "arsenal_error"):
+            for k in ("action_error", "arsenal_error", "aftermath_error"):
                 if q.debug.get(k):
                     X.errors.append("%s: %s" % (q.name, q.debug.pop(k)))
 
@@ -180,6 +184,10 @@ def quiet():
             n.body.full_heal()
             calm(n)
             n.d.pop("kd", None)
+            for r in n.mind.rel.values():                   # (whoever fought in one scene goes on with it in the next, otherwise)
+                r["like"], r["fear"] = max(r.get("like", 0.0), 0.0), 0.0
+            for x in list(n.mind.intents.of("report")):
+                n.mind.intents.drop(x)
         if n.alive and n.profession in ("guard", "soldier"):
             n.body.immortal = True
             stay(n, secs=99999)                         # (a guard comes to every shot and every cry, and into every scene)
@@ -311,6 +319,59 @@ def face(n):
     p = X.p
     p.yaw = math.atan2(-(n.pos[0] - p.pos[0]), -(n.pos[2] - p.pos[2]))
     p.pitch = math.atan2(n.pos[1] + 1.1 - p.pos[1] - 1.62, math.dist(n.pos, p.pos))
+
+
+def strike(v, arch, part):
+    """A blow of the player's, there, as the browser sends it: the player steps up to them, and it is repeated until it lands."""
+    m, p = X.mgr, X.p
+    draw(arch, aim=False, faction="foundry")
+    p.pos = [v.pos[0] - math.sin(v.yaw) * 1.5, v.pos[1], v.pos[2] - math.cos(v.yaw) * 1.5]
+    face(v)
+    for _ in range(30):
+        v.struck = None
+        m.attack(p, v.id, aim={"part": part, "face": 0, "u": 0.5, "v": 0.5})
+        if v.struck is not None and v.struck[3] == part:
+            break
+        v.body.full_heal()
+    v.d.pop("kd", None)
+    return v.struck
+
+
+def gone(v):
+    """... and is gone."""
+    away()
+    X.p.pos = [v.pos[0] - 34.0, v.pos[1], v.pos[2] - 34.0]
+
+
+def laid_out(v):
+    """Out cold, by a knock on the head."""
+    m = X.mgr
+    v.body.hit("head", 8, "blunt", X.p.id, m.rng, now=m.now(), face=0, u=0.5, v=0.4)
+    v.body.consciousness, v.body.unconscious = 0.1, True
+    v.struck = (m.now(), "blunt", 0.8, "head", X.p.id)
+
+
+def watchman():
+    """The guard of the town we are in: here, if they are anywhere, and with a revolver."""
+    m, s, p = X.mgr, X.s, X.p
+    t = min(s.towns, key=lambda t: math.hypot(t["x"] - p.pos[0], t["z"] - p.pos[2]))
+    g = next((q for q in m.active.values() if q.alive and q.adult() and q.profession in ("guard", "soldier") and not q.d.get("exp")), None)
+    for nid in m.by_town.get(t["id"], []) if g is None else ():
+        sm = m.index.get(nid) or {}
+        if sm.get("alive") and sm.get("prof") in ("guard", "soldier") and nid not in m.active and not sm.get("exp"):
+            m.activate(nid, at=[p.pos[0] + 2.0, p.pos[1], p.pos[2]])
+            g = m.active.get(nid)
+            break
+    if g is None:
+        print("     (no guard in this town: not looked at)")
+        return None
+    ticks(4)
+    calm(g)
+    bare(g)
+    arm(g, "revolver", "foundry", ld=6)
+    for x in list(g.mind.intents.of("pursue")):
+        g.mind.intents.drop(x)
+    return g
 
 
 def doing(n):
@@ -776,21 +837,9 @@ def sec_law():
     from sentient.ai import society as SOCIETY
     from sentient.items import weapongen as WG
     m, s, p = X.mgr, X.s, X.p
-    t = min(s.towns, key=lambda t: math.hypot(t["x"] - p.pos[0], t["z"] - p.pos[2]))
-    g = next((q for q in m.active.values() if q.alive and q.adult() and q.profession in ("guard", "soldier") and not q.d.get("exp")), None)
-    for nid in m.by_town.get(t["id"], []) if g is None else ():
-        sm = m.index.get(nid) or {}
-        if sm.get("alive") and sm.get("prof") in ("guard", "soldier") and nid not in m.active and not sm.get("exp"):
-            m.activate(nid, at=[p.pos[0] + 2.0, p.pos[1], p.pos[2]])
-            g = m.active.get(nid)
-            break
+    g = watchman()
     if g is None:
-        print("     (no guard in this town: not looked at)")
         return
-    ticks(4)
-    calm(g)
-    bare(g)
-    arm(g, "revolver", "foundry", ld=6)
     p.weapon_drawn = False
 
     def scene(v, o, gap=5.0):
@@ -890,23 +939,256 @@ def sec_law():
     calm(g)
 
 
+def sec_aimed():
+    """A blow of yours lands where you put it, or beside it; and somebody frightened, with nowhere to run to."""
+    from sentient.ai import actions as A
+    from sentient.ai import melee as ML
+    from sentient.world import blocks as BK
+    m, p, w = X.mgr, X.p, X.s.world
+    for arch, part in (("shockstick", "r_hand"), ("knife", "l_shin"), ("club", "chest")):
+        v = grown(1)[0]
+        a, b = spots(2, 1.6, away=6.0)
+        put(v, a, b)
+        stay(v, p.id)
+        v.body.immortal = True
+        draw(arch, aim=False, faction="foundry")
+        put(p, b, a)
+        face(v)
+        got = collections.Counter()
+        for _ in range(40):
+            v.struck = None
+            m.attack(p, v.id, aim={"part": part, "face": 0, "u": 0.5, "v": 0.5})
+            if v.struck is not None:
+                got[v.struck[3]] += 1
+            v.body.full_heal()
+            v.d.pop("kd", None)
+        n_ = sum(got.values())
+        check(n_ >= 15 and got[part] >= n_ * 0.6 and set(got) - {part} <= set(ML.BESIDE[part]),
+              "a %s aimed at the %s lands there or beside it (%s)" % (arch, part, dict(got)))
+        v.body.immortal = False
+        m.brains[v.id].current.pinned = False
+        calm(v)
+        away()
+    # four walls and a roof, and no way out of them
+    n = grown(1)[0]
+    br = next(BK.BY_NAME[k]["id"] for k in ("bricks", "stone_bricks", "stone") if k in BK.BY_NAME)
+    cx, cy, cz = int(X.home[0]), int(X.home[1]) + 30, int(X.home[2])
+    room = [(x, y, z) for x in range(cx - 2, cx + 3) for z in range(cz - 2, cz + 3) for y in range(cy - 1, cy + 4)]
+    was = {c: w.get(*c) for c in room}
+    try:
+        for x, y, z in room:
+            w.set(x, y, z, br if y in (cy - 1, cy + 3) or abs(x - cx) == 2 or abs(z - cz) == 2 else 0)
+        n.pos, n.vel, n.hid_here = [cx + 0.5, float(cy), cz + 0.5], [0.0, 0.0, 0.0], -1e9
+        n.mind.emotions["fear"] = 0.9
+        ok = m.brains[n.id].switch(A.Hide(reason="fear"), m)
+        down = [0]
+
+        def each(i):
+            down[0] += doing(n)[0] == "hide" and n.pose == "cower"
+        ticks(80, each)
+        check(ok and down[0] >= 50, "frightened, with no way out: down where they are, as small as they can (%s, %.1f s of 4)" % (ok, down[0] / 20.0))
+        calm(n)
+    finally:
+        for c, k in was.items():
+            w.set(c[0], c[1], c[2], k)
+        n.pos = list(X.home)
+
+
+def sec_hurt():
+    """Somebody has been hurt: who comes, and what they do for them."""
+    from sentient.ai import aftermath as AF
+    from sentient.sim import struck as STRUCK
+    m, s, p = X.mgr, X.s, X.p
+
+    def watch(h, v, secs, each=None, till_done=False):
+        """What the one does for the other, until it is done: (their poses with a hand on them, the other's, how far off at the most).
+        till_done: whoever has just been hurt may run from everybody at first, and be gone to a second time - or by somebody
+        else, who was nearer, or is a doctor: whoever it is (X.helper)."""
+        mine, theirs, far, t0, at = collections.Counter(), collections.Counter(), 0.0, m.now(), False
+        X.helper = h
+        for i in range(int(secs * 20)):
+            if each is not None:
+                each(i)
+            ticks(1)
+            if till_done and AF.rec(m, v.id)["by"] in m.active and m.active[AF.rec(m, v.id)["by"]] is not h:
+                h = X.helper = m.active[AF.rec(m, v.id)["by"]]
+                mine, theirs, far = collections.Counter(), collections.Counter(), 0.0
+            on, by = getattr(h, "wp_on", None), getattr(v, "wp_on", None)
+            if on and on[1] == v.id:
+                mine[on[0]] += 1
+                if on[0] not in ("letsee", "rouse", "kneelby"):              # (still stepping up to them)
+                    far = max(far, math.dist(h.pos, v.pos))
+            if by and by[1] == h.id:
+                theirs[by[0]] += 1
+            at = at or doing(h)[0] == "aid"
+            if at and doing(h)[0] != "aid" and i > 100 and (not till_done or AF.rec(m, v.id)["done"] > t0):
+                break
+        return mine, theirs, far, m.now() - t0
+
+    def meet(v, h, gap=5.0):
+        a, b = spots(2, gap, away=11.0)
+        put(v, a, b)
+        put(h, b, a)
+
+    def friends():
+        """Two who are fond of one another, and one of them somebody who would go to the other."""
+        for v, h in itertools.combinations(grown(6), 2):
+            for one, other in ((v, h), (h, v)):
+                r = one.mind.rel_of(other.id)
+                r["like"] = r["familiarity"] = r["trust"] = 0.7
+            if AF.care(m, h, v.id, "bleed") > 0.55:                          # (there are those who would not go to their own brother)
+                break
+        meet(v, h)
+        return v, h
+
+    # a cut, and somebody who cares
+    v, h = friends()
+    was = {k: r.get("like", 0.0) for k, r in v.mind.rel.items()}
+    i0 = len(X.msgs)
+    strike(v, "knife", "l_forearm")
+    b0 = v.body.bleeding()
+    gone(v)
+    mine, theirs, far, secs = watch(h, v, 90, till_done=True)
+    b1 = v.body.bleeding()
+    check(b0 > 0.3 and b1 < b0 * 0.25, "a cut in the arm: a friend goes to them and binds it (bleeding %.2f, then %.2f, %.0f s; %s)" % (b0, b1, secs, said(i0, X.helper.id)[:3]))
+    check(set(mine) & {"staunch", "dress", "press", "bind"} and far < 1.6, "with their hands on the place itself (%s, from %.2f m at the most)" % (dict(mine), far))
+    check("holdout" in theirs or "press" in mine, "which is held out to them (%s)" % dict(theirs))
+    kept = [x["text"] for x in v.mind.mem.items if "looked after me" in x["text"] or "saw to me" in x["text"]]
+    h = X.helper
+    like, now_ = was.get(h.id, 0.0), v.mind.rel_of(h.id)["like"]
+    check(kept and now_ > like, "and it is not forgotten (%s; liked %.2f, now %.2f)" % (kept[:1], like, now_))
+    # somebody who won't be touched
+    v, h = friends()
+    keep, AF.won_t = AF.won_t, lambda *a: True
+    try:
+        i0 = len(X.msgs)
+        strike(v, "knife", "r_upper_arm")
+        gone(v)
+        mine, theirs, far, secs = watch(h, v, 40)
+        check(not mine and not theirs and said(i0, v.id), "somebody who won't be touched is let be (%s; %s)" % (said(i0, v.id)[-3:], said(i0, h.id)[-2:]))
+    finally:
+        AF.won_t = keep
+    # you, and a doctor who has never seen you before
+    h = grown(1)[0]
+    prof, h.d["profession"] = h.d.get("profession"), "doctor"
+    a, b = spots(2, 6.0, away=9.0)
+    put(h, b, a)
+    away()
+    put(p, a, b)
+    h.mind.rel.pop(p.id, None)
+    see(h, p.id)
+    p.body.immortal = False
+    ev = p.body.hit("l_thigh", 9, "cut", None, m.rng, now=m.now(), face=0, u=0.5, v=0.5)
+    STRUCK.land(m, p.id, None, {"dt": "cut", "sev": 0.5, "part": "l_thigh", "events": ev}, m.now())
+    p.body.immortal = True
+    b0, i0 = p.body.bleeding(), len(X.msgs)
+    mine, _, far, secs = watch(h, p, 40)
+    check(b0 > 0.2 and p.body.bleeding() < b0 * 0.3, "you, bleeding in the street: a doctor sees to it (%.2f, then %.2f, %.0f s; %s)" % (b0, p.body.bleeding(), secs, said(i0, h.id)[:3]))
+    p.body.full_heal()
+    h.d["profession"] = prof
+    calm(h)
+    # a child, and their mother lying there
+    kid = next((n for n in m.active.values() if 5 <= n.age < 13 and n.alive and not n.d.get("species")), None)
+    if kid is not None:
+        v = grown(1)[0]
+        calm(kid)
+        meet(v, kid, 4.0)
+        r = kid.mind.rel_of(v.id)
+        old = dict(r)
+        r["kin"], r["like"] = "mother", 0.9
+        gone(v)
+        laid_out(v)
+        i0, roles, wept = len(X.msgs), set(), [0]
+
+        def each(i):
+            v.body.consciousness = min(v.body.consciousness, 0.12)
+            c = m.brains[kid.id].current
+            if c is not None and c.name == "aid":
+                roles.add(c.role)
+                wept[0] += c.phase == "weep"
+        watch(kid, v, 25, each)
+        check(roles == {"child"} and wept[0] > 40 and said(i0, kid.id), "a child whose mother won't get up kneels by her and calls (%s)" % said(i0, kid.id)[:3])
+        r.clear()
+        r.update(old)
+        v.body.full_heal()
+        calm(kid)
+        calm(v)
+    # the guard
+    g = watchman()
+    if g is None:
+        return
+    told, note = [], s.notify
+    s.notify = lambda k, t, *a, **q: (told.append(t), note(k, t, *a, **q))[1]
+    well = {}
+    try:
+        # (up to three of them: hurt, some run a long way, and scream again where nobody stands with anything in their hand;
+        # and some run from the guard as well)
+        for stays, _ in itertools.product((True, False), range(3)):
+            if well.get(stays, ("",))[0] is True:
+                continue
+            v = grown(1)[0]
+            a, b = spots(2, 9.0, away=8.0)
+            calm(g)
+            put(v, a, b)
+            put(g, b, [2 * b[0] - a[0], b[1], 2 * b[2] - a[2]])              # (their back to it)
+            for x in list(g.mind.intents.of("pursue")):
+                g.mind.intents.drop(x)
+            g.mind.rel.pop(p.id, None)
+            v.mind.rel_of(g.id).update(like=0.8, trust=0.7)                  # (hurt, they may run at first: from this one not for long)
+            p.bounty, i0, t0, at = 0.0, len(X.msgs), m.now(), None
+            del told[:]
+            strike(v, "shockstick", "r_forearm")
+            stay(g, secs=0.1)
+            m.brains[g.id].current.pinned = False
+            if not stays:
+                gone(v)
+            for i in range(900):
+                ticks(1)
+                c = m.brains[g.id].current
+                if stays and c is not None and c.name == "brandish" and getattr(c, "target", None) == p.id:
+                    at = m.now() - t0
+                    break
+                if not stays and any("assault" in x or "threat" in x for x in told):
+                    break
+            if stays:
+                well[stays] = (at is not None, "a scream, and you stand there with a prod in your hand: the guard comes, and has you put it away (%s s; %s)" % (
+                    at and round(at, 1), said(i0, g.id)[:2]))
+                away()
+                ticks(20)
+            else:
+                crimes = [x for x in told if "heard about" in x]
+                well[stays] = (len(crimes) == 1 and "assault" in crimes[0],
+                               "with you gone they ask who it was, and what they are told of is an assault (%s; %s)" % (crimes, said(i0, g.id)[:3]))
+                if len(crimes) > 1:                                          # (told of more than there was: no second try)
+                    break
+            calm(v)
+            p.bounty = 0.0
+        for good, what in well.values():
+            check(good, what)
+    finally:
+        s.notify = note
+        calm(g)
+        for x in list(g.mind.intents.of("pursue")):
+            g.mind.intents.drop(x)
+
+
 def sec_names():
     """What the server calls things, the browser can draw."""
     names = set(X.poses)
-    for fn in ("gunpoint", "handling", "law", "melee", "society"):
+
+    def lits(a):
+        if isinstance(a, ast.IfExp):
+            return lits(a.body) | lits(a.orelse)
+        return {x.value for x in (ast.walk(a) if isinstance(a, ast.Call) else [a]) if isinstance(x, ast.Constant) and isinstance(x.value, str)}
+    for fn in ("gunpoint", "handling", "law", "melee", "society", "aftermath"):
         with open(os.path.join(ROOT, "sentient", "ai", fn + ".py"), encoding="utf-8") as f:
             tree = ast.parse(f.read())
         for c in ast.walk(tree):
-            if isinstance(c, ast.Call) and getattr(c.func, "attr", getattr(c.func, "id", "")) in ("overlay", "show") and len(c.args) > 1:
-                a = c.args[1]
-                if isinstance(a, ast.IfExp):
-                    todo = [a.body, a.orelse]
-                elif isinstance(a, ast.Call):
-                    todo = list(ast.walk(a))
-                else:
-                    todo = [a]
-                names |= {x.value for x in todo if isinstance(x, ast.Constant) and isinstance(x.value, str)}
+            if isinstance(c, ast.Call) and getattr(c.func, "attr", getattr(c.func, "id", "")) in ("overlay", "show", "_pose") and len(c.args) > 1:
+                names |= lits(c.args[1])
+    from sentient.ai import aftermath as AF
     from sentient.ai import handling as HD
+    names |= set(AF.SECS) | {"holdout", "beheld"}
     node = shutil.which("node")
     if node is None:
         print("     (no Node.js: the browser's names not looked at)")
@@ -945,7 +1227,8 @@ const o = { poses: P.WEAPON_POSES, acts: {}, carries: L.CARRIES }; for (const k 
 
 SECTIONS = [("a weapon held on them", "held", sec_held), ("told what to do", "orders", sec_orders), ("a child", "child", sec_child), ("a shot past them", "past", sec_past),
             ("at arm's length", "arms", sec_arms), ("the other one is down", "cold", sec_cold), ("how far it goes", "far", sec_far),
-            ("nobody to fight", "hands", sec_hands), ("the law", "law", sec_law), ("names", "names", sec_names)]
+            ("where it was aimed", "aimed", sec_aimed), ("nobody to fight", "hands", sec_hands), ("the law", "law", sec_law), ("somebody is hurt", "hurt", sec_hurt),
+            ("names", "names", sec_names)]
 
 
 def main():
@@ -976,6 +1259,7 @@ def main():
             away()
             print("     %.0f s" % (time.time() - t1), flush=True)
         check(not X.armed_kids, "in all that time no child had a weapon drawn (%s)" % sorted(X.armed_kids))
+        check(not X.helping_kids, "nor had to see to anybody's wounds (%s)" % sorted(X.helping_kids))
         check(not X.errors, "nothing they did failed (%s)" % X.errors[:3])
         check(not errors.counts(), "no error in the game loop (%s)" % (errors.counts(),))
     finally:

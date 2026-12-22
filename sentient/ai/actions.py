@@ -2639,9 +2639,29 @@ class PickUp(Action):
         p = ctx.item_pos(self.eid)
         if not p:
             return False
+        self.arm = None
+        if hasattr(ctx, "gp_h") and not npc.d.get("species") and npc.age >= 14:
+            from . import spoils as SP
+            if SP.on_the_ground(ctx, self.eid):
+                self.arm = SP                          # (a weapon: down to it, and the hand on it where it lies)
         return self.go(npc, ctx, (int(math.floor(p[0])), int(math.floor(p[1] + 0.05)), int(math.floor(p[2]))), near=1.2, max_nodes=1500)
 
+    def stop(self, npc, ctx):
+        if self.__dict__.get("arm") is not None:
+            self.arm.end_up(npc, self)
+        super().stop(npc, ctx)
+
     def step(self, npc, ctx, dt):
+        if self.arm is not None:
+            p = ctx.item_pos(self.eid)
+            if self.__dict__.get("up") is None:
+                r = self.move(npc, ctx, dt)
+                if r == "stuck" or p is None:
+                    return "fail"
+                if r != "arrived" and math.dist(p, npc.pos) > 1.05:
+                    return "run"
+                self.mover = self.search = None
+            return self.arm.take_up(ctx, npc, self, self.eid, dt)
         r = self.move(npc, ctx, dt)
         if r == "stuck":
             return "fail"

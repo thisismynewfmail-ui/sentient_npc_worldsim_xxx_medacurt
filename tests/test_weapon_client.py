@@ -19,6 +19,8 @@ big man, somebody of seventy, a child of nine - and weapons of every kind out of
             each click of it once, every round of it in
   hits      a blow moves whoever it lands on, on every part, and leaves them standing as they stood; what the server says is left
             of it (a limp, a bad arm) is to be seen for as long as it says so
+  aid       hands on somebody who is hurt - looking, pressing, winding a bandage, rubbing, shaking awake, feeling for a pulse,
+            helping up - standing, lying as they fell, out cold, dead, or you: on the place itself, on every part of every body
   events    every effect the server can send is one the browser knows, and draws and clears away again: shots of every weapon,
             blows, parries, misses, reloads, jams, a slam into a wall, somebody on fire put out, a purse handed over
 
@@ -191,6 +193,75 @@ for (const name of PO.WEAPON_POSES) for (const [b, m] of ms.entries()) for (cons
   }
   if (!(R.least && R.least[0] <= most)) R.least = [+most.toFixed(3), at]; const [d, w] = apart(prev, was); worst(R, 'after', d, `${at} ${w}`);
 }
+Object.assign(out, R);
+"""
+
+# ------------------------------------------------------------------------------------------------ one seeing to another
+SECTIONS["aid"] = r"""
+const { Aid } = await import('./weapons/aid.mjs');
+const R = { n: 0, hands: 0, cloth: 0, poses: {} }, ARMS = ['l_upper_arm', 'r_forearm', 'r_hand'], LEGS = ['l_thigh', 'r_shin', 'l_foot'], BODY = ['head', 'neck', 'chest', 'back', 'abdomen', 'pelvis'];
+const far = (p) => IN.near[p.replace(/^[lr]_/, '')] || 0.8;                              // (where the server has them stand: NEAR in ai/aftermath.py)
+// ... and where it has them kneel, told how the body lies: _stand there, the same sum
+const kneel = (at, part, how, side, held) => {
+  const E = {}; IN.ends.forEach((k, i) => { E[k] = [at[i * 2], at[i * 2 + 1]]; });
+  const [a, b, k] = IN.between[part], [hx, hz] = E.hips, [nx, nz] = E.neck, l = Math.hypot(nx - hx, nz - hz) || 1, ux = (nx - hx) / l, uz = (nz - hz) / l;
+  const px = E[a][0] + (E[b][0] - E[a][0]) * k, pz = E[a][1] + (E[b][1] - E[a][1]) * k, al = (px - hx) * ux + (pz - hz) * uz, off = (px - hx) * -uz + (pz - hz) * ux;
+  if (held && off * held < -0.36) return null;                                            // (they get up, and go round to the other side: that is another case)
+  const s = held || (Math.abs(off) > 0.16 ? Math.sign(off) : side), w = Math.max(0.54, off * s + 0.4), x = hx + ux * al - uz * s * w, z = hz + uz * al + ux * s * w;
+  return [x, z, Math.atan2(-(px - x), -(pz - z)), s];
+};
+const cases = [], short = [];
+for (const p of [...ARMS, ...LEGS, ...BODY]) {
+  for (const q of ['letsee', 'staunch', 'dress', 'steadying', ...(BODY.includes(p) ? [] : ['rub'])]) cases.push([q, p, 0], [q, p, -1]);
+  for (const q of ['kneelby', 'press', 'bind', 'helpup', ...(BODY.includes(p) ? [] : ['chafe'])]) cases.push([q, p, 1]);
+}
+for (const p of ['head', 'chest', 'l_thigh']) { for (const q of ['rouse', 'holdhand', 'press', 'bind', 'kneelby']) cases.push([q, p, 2]); cases.push(['pulse', p, 3], ['holdhand', p, 3]); }
+const mine = IN.apps.slice(0, 4).map((a) => body(a)), theirs = IN.apps.map((a) => body(a, 5));
+const mid = (m, k, o) => m.j[k].getWorldPosition(o || new THREE.Vector3());
+cases.forEach(([pose, part, how], k) => {
+  const m = mine[k % 4], t = theirs[(k * 3 + 1) % 5], you = how < 0, low = how > 0, side = k % 3 ? 1 : -1, grp = new THREE.Group(), behind = part === 'back' || part === 'buttocks';
+  const game = { entities: { map: new Map() }, player: { pos: [0, 0, 0], yaw: behind ? Math.PI : 0 }, arsenal: { group: grp } }, aid = new Aid(game), at = `${pose} ${part} ${['you', 'up', 'down', 'out', 'dead'][how + 1]} body${k % 4}+${(k * 3 + 1) % 5}`;
+  for (const q of [m, t]) { q.fall.stop(); if (q.rx) q.rx.rest(); q.t += 7; q._warm = 0; }
+  const P0 = new THREE.Vector3(low ? side * 0.82 : 0, 0, low ? -0.6 : -far(part)); let yaw = low ? side * Math.PI / 2 : Math.PI;
+  const a = { anim: 'idle', yaw, speed: 0, look: null, id: 'h', wp: null };
+  const face = you || behind || /head|neck|pelvis/.test(part) ? 0 : LEGS.includes(part) || ARMS.includes(part) ? k % 4 : [0, 0, 2, 3][k % 4];
+  const b = { anim: 'idle', yaw: low ? 0 : IN.turn[part + face], speed: 0, look: null, id: 'v' };
+  m.group.position.copy(P0); m.group.rotation.y = yaw; t.group.position.set(0, 0, 0); t.group.rotation.y = b.yaw;
+  game.entities.map.set('h', { id: 'h', model: m, obj: m.group, dist: 4, last: a, pos: P0.toArray() }); if (!you) game.entities.map.set('v', { id: 'v', model: t, obj: t.group, dist: 4, last: b, pos: [0, 0, 0] });
+  let fell = 0; const K = how, step = (dt) => { if (low) { fell += dt; const up = pose === 'helpup' && a.wp && a.wp[1] > 0.85; if (up) { delete b.dn; b.anim = 'idle'; } else { b.dn = [K, fell, K === 1 ? 9 : -1, 0]; if (K === 3) b.dead = true; else b.anim = 'knockdown'; } }
+    if (!you) t.update(dt, b, { worldPos: O, dist: 4 }); m.update(dt, a, { worldPos: P0, dist: 4 }); m.group.updateMatrixWorld(true); t.group.updateMatrixWorld(true); aid.update(dt); m.group.updateMatrixWorld(true); };
+  const of = how > 1 && !/press|bind/.test(pose) ? 'neck' : part; let sd = 0, lay = null;
+  if (low) { t.react('p', 'chest', [0, -1], 0.75, 'blunt', [], { f: 0, g: 0.3 }); }
+  for (let i = 0; i < (low ? 72 : 20); i++) step(1 / 30);
+  if (low) {
+    const at = t.fall.lies(); if (!at) { worst(R, 'nowhere', 1, `${part} ${how}`); return; }
+    const [x, z, y, s] = kneel(at, of, how, side); sd = s; P0.set(x, 0, z); yaw = a.yaw = y; m.group.position.copy(P0); m.group.rotation.y = y; for (let i = 0; i < 20; i++) step(1 / 30);
+  }
+  const was = places(m); let prev = null, cloth = 0; R.n++; R.poses[pose] = (R.poses[pose] || 0) + 1;
+  let over = pose === 'helpup' ? 1.7 : 2.8;
+  for (let T = 0; T < 5.2; T += 1 / 30) {
+    if (pose === 'helpup' && T > 0.85 && T < over) { const d = Math.hypot(P0.x, P0.z), q = Math.max(0, Math.min(1.3 / 30, Math.abs(d - 0.8))) * Math.sign(d - 0.8); P0.x -= P0.x / d * q; P0.z -= P0.z / d * q; const w = Math.atan2(P0.x, P0.z) - a.yaw; a.yaw += Math.atan2(Math.sin(w), Math.cos(w)) * 7 / 30; m.group.position.copy(P0); m.group.rotation.y = a.yaw; }
+    // (they lie still once somebody kneels by them; the browser says so, and whoever it is shuffles after them)
+    const to = low && b.dn && (lay = t.fall.lies()) ? kneel(lay, of, how, side, sd) : 0; if (to === null && T < over) { over = T; R.round = (R.round || 0) + 1; }
+    if (to) { const [x, z] = to, d = Math.hypot(x - P0.x, z - P0.z); if (d > 0.12) { P0.x += (x - P0.x) / d * Math.min(1.3 / 30, d); P0.z += (z - P0.z) / d * Math.min(1.3 / 30, d); m.group.position.copy(P0); } }
+    a.wp = T < over ? [pose, T, 0.15, k % 5 ? 1 : -1, you ? 'player' : 'v', part, face, 0.5, 0.5] : null;
+    b.wp = T < over && !low ? [ARMS.includes(part) ? 'holdout' : 'beheld', T, 0.3, part[0] === 'l' ? -1 : 1, 'h', part, face, 0.5, 0.5] : null; step(1 / 30);
+    const cur = places(m), [lo, who] = lowest(m); worst(R, 'under', -lo, `${at} ${who} ${T.toFixed(1)}`);
+    if (prev) { const [d, w] = apart(cur, prev); worst(R, 'fast', d * 30, `${at} ${w} ${T.toFixed(1)}`); } prev = cur;
+    if (T > 1.2 && T < over - 0.05) {
+      const A = aid.on.get('h'); if (!A) { worst(R, 'nothing', 1, at); continue; }
+      let any = 0; for (const nm of ['R', 'L']) { const H = A[nm]; if (H.k > 0.98) { any++; mid(m, 'grip' + nm, u); m.j.chest.worldToLocal(u); worst(R, any === 1 ? 'one' : 'both', u.distanceTo(H.p), `${at} ${nm} ${T.toFixed(1)}`); short.push(u.distanceTo(H.p)); } }
+      if (any) R.hands++; else if (pose !== 'helpup' || T < 1.6) worst(R, 'nohand', 1, at);
+      if (!you) worst(R, 'heads', 1 - mid(m, 'head').distanceTo(mid(t, 'head', u)), `${at} ${T.toFixed(1)}`);
+      cloth = Math.max(cloth, grp.children.length); worst(R, 'moved', Math.hypot(A.x, A.z), at);
+    }
+  }
+  if (cloth) R.cloth++; if ((pose === 'bind' || pose === 'dress') !== !!cloth && over > 1.6) worst(R, 'cloth?', 1, at);
+  if (aid.err) worst(R, 'error', 1, at); if (aid.on.size || grp.children.length) worst(R, 'left', 1, at);
+  if (!low) { const [d, w] = apart(prev, was); worst(R, 'after', d, `${at} ${w}`); }
+  delete b.dn; b.dead = false;
+});
+short.sort((p, q) => p - q); R.half = short[short.length >> 1]; R.most = short[Math.floor(short.length * 0.95)];
 Object.assign(out, R);
 """
 
@@ -382,7 +453,8 @@ Object.assign(out, { errs, kinds: [...kinds], sounds, busy, burning, left: ars.f
 
 
 def run(sections, verbose=False):
-    data = {"apps": bodies(), "weapons": weapons()}
+    from sentient.ai import aftermath as AF
+    data = {"apps": bodies(), "weapons": weapons(), "near": AF.NEAR, "turn": {p + str(f): AF.turned(p, f) for p in AF.SPOT for f in range(4)}, "ends": AF.ENDS, "between": AF.BETWEEN}
     data["left"] = left_over()
     tmp = tempfile.mkdtemp(prefix="weapon_client_")
     out, t0 = {}, time.time()
@@ -487,6 +559,25 @@ def c_poses(d):
     under(d, "fast", 15.0, "no part of them is anywhere at once")
     check(d["least"][0] > 0.08, "every one of them is to be seen (the smallest moves them %s m: %s)" % tuple(d["least"]))
     under(d, "after", 0.09, "and they stand as they stood when it is over")
+
+
+def c_aid(d):
+    check(len(d["poses"]) == 13 and d["n"] > 170, "%d times somebody has their hands on somebody who is hurt, in %d ways" % (d["n"], len(d["poses"])))
+    never(d, "nowhere", "whoever has come to lie says where they do")
+    never(d, "nohand", "there is a hand on them all the time")
+    never(d, "nothing", "... and who it is, is known")
+    check(d["half"] < 1.4 and d["most"] < 5.0, "the hands are where it hurts: half the time within %.1f pixels, 95 of 100 within %.1f" % (d["half"], d["most"]))
+    under(d, "one", 9.0, "... the one that leads never further off")
+    under(d, "both", 11.0, "... nor the other")
+    under(d, "heads", 0.75, "never nearer, head to head, than 25 cm (counted down from a metre)")
+    under(d, "moved", 1.0, "nobody is far from where the server has them")
+    check(d["cloth"] >= 30, "a bandage is wound %d times" % d["cloth"])
+    never(d, "cloth?", "... and only when one is")
+    under(d, "under", 0.1, "nobody in the floor")
+    under(d, "fast", 9.0, "no hand is anywhere at once")
+    never(d, "error", "nothing goes wrong")
+    never(d, "left", "nothing is left of it when it is over")
+    under(d, "after", 0.09, "... and they stand as they stood")
 
 
 def c_holds(d):

@@ -834,6 +834,9 @@ def flinching(n, now):
 
 
 # --------------------------------------------------------------------------------------------- the brain's options
+NONE = {}
+
+
 def loot_target(mgr, n):
     """(score, item entity id, instance, reasons) of the most wanted weapon lying in view (on the ground: dropped, or by a
     body), or None.  Never while in danger, never a child's gun."""
@@ -849,8 +852,8 @@ def loot_target(mgr, n):
         inst = pc.get("item")
         if WG.spec(inst) is None:
             continue
-        if math.dist(pc["pos"], n.pos) > 14:
-            continue
+        if math.dist(pc["pos"], n.pos) > 14 or getattr(n, "sp_not", NONE).get(WG.spec(inst)["id"], -1e9) > now:
+            continue                                    # (nor one they have thought better of: ai/spoils.py)
         reasons = []
         a = appeal(n, inst, mgr, reasons, now)
         # someone with something as good already isn't going to bother, the honest leave others' things where they are

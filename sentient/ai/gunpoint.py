@@ -1232,8 +1232,7 @@ def lay_down(mgr, n):
         if s is not None and s is inst and WG.spec(s) is not None:
             part = n.inv.take_slot(i, 1)
             if part:
-                mgr.s.entities.drop(part, (n.pos[0] - math.sin(n.yaw) * 0.5, n.pos[1] + 0.35, n.pos[2] - math.cos(n.yaw) * 0.5), owner=n.id)
-                mgr.s.app.broadcast({"t": "fx", "kind": "drop_held", "id": n.id, "k": part.get("k"), "why": "surrender"})
+                mgr._let_fall(n, part, "surrender", n.id)
                 return True
     return False
 
