@@ -5,7 +5,6 @@
 // blood off flesh (Settings > Gameplay > gore), and the sounds of them all.
 import * as THREE from 'three';
 import { buildWeapon } from './wmodel.js';
-import { weaponMaterial, lightWeapon } from './wmat.js';
 
 const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
 const hex = (c, d = 0xffe0a0) => { try { return new THREE.Color(c || d); } catch (e) { return new THREE.Color(d); } };
@@ -116,9 +115,9 @@ export class Arsenal {
     if (ids.length) { this._lastAsk = now; this.game.link.send({ t: 'wspec', ids }); }
   }
 
-  // a weapon model for the world (dropped on the ground), lit as people are (wmat.js), its length about `len` metres
+  // a weapon model for the world (dropped on the ground): lit by the scene, its length about `len` metres
   worldModel(spec, len = 0.8) {
-    const w = buildWeapon(spec, { material: weaponMaterial });
+    const w = buildWeapon(spec);
     const L = Math.max(10, w.length);
     w.group.scale.setScalar(len / L);
     const bb = w.asset.bbox;
@@ -128,7 +127,6 @@ export class Arsenal {
     w.group.position.set(-cx * len / L, -cy * len / L, 0);
     holder.add(w.group);
     holder.userData.weapon = w;
-    holder.userData.setLight = (f, torch) => lightWeapon(w, f, torch);
     return holder;
   }
 

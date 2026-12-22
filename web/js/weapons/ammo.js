@@ -201,10 +201,9 @@ def('gunpowder', { w: WOOD, m: ['#17181b', '#26282c', '#383b40', '#4c5056', '#62
 export function ammoSpec(k) { return SPECS[k] || null; }
 export const AMMO_KEYS = Object.keys(SPECS).filter((k) => !k.includes(':'));
 
-// its model for the world or a hand: standing on its middle, its longest side `size`; o.stand: standing on its base; o.material: what
-// makes its material (wmat.js weaponMaterial out in the world; the viewmodel's own otherwise)
+// its model for the world or a hand: standing on its middle, its longest side `size`; o.stand: standing on its base
 export function ammoMesh(k, size = 0.3, o = {}) {
-  const w = buildWeapon(SPECS[k], o.material ? { material: o.material } : {});
+  const w = buildWeapon(SPECS[k]);
   const bb = w.asset.bbox, ext = bb.max.clone().sub(bb.min), c = bb.max.clone().add(bb.min).multiplyScalar(0.5);
   const sc = size / Math.max(ext.x, ext.y, ext.z);
   if (SPECS[k].grip) c.fromArray(SPECS[k].grip);          // (held by one end, not by its middle)

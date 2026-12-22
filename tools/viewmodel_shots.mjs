@@ -90,7 +90,7 @@ async function main() {
     scene.background.magFilter = THREE.NearestFilter;
     // (lit as player.js lights it at noon)
     const am = new THREE.AmbientLight(0xffffff, 1), dl = new THREE.DirectionalLight(0xffffff, 1); dl.position.set(-1, 2, 1); scene.add(am, dl);
-    VM.lightView(am, dl, 1.05);
+    am.intensity = 0.88; dl.intensity = 0.63;
     const root = new THREE.Group();
     scene.add(root);
     const cam = new THREE.PerspectiveCamera(70, W / H, 0.01, 10);
