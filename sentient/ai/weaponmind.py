@@ -532,12 +532,17 @@ def effectiveness(n, inst, dist=None, ctx=None):
     return v
 
 
-def best_weapon(n, dist=None, ctx=None, kinds=None):
-    """(slot, instance) of what this person would fight with now, or (None, None) for bare hands."""
+def best_weapon(n, dist=None, ctx=None, kinds=None, upto=None):
+    """(slot, instance) of what this person would fight with now, or (None, None) for bare hands.  (upto: nothing that does
+    worse than this - ai/melee.py harm_of.)"""
     best, bv = (None, None), 2.0
+    if upto is not None and upto < 3:
+        from .melee import harm_of
     for i, s in weapon_slots(n):
         w = WG.spec(s)
         if kinds and w is not None and WG.ARCH.get(w["a"], {}).get("kind") not in kinds:
+            continue
+        if upto is not None and upto < 3 and harm_of(s) > upto:
             continue
         v = effectiveness(n, s, dist, ctx)
         if w is not None:

@@ -40,6 +40,7 @@ from ..ai import display_lines as DL
 from ..ai import trauma as TR                # lasting harm from a Display Stand's field: kindness eases it
 from ..ai import weaponmind as WM            # the arsenal in people's lives: competence, taste, the aftermath of a blow
 from ..ai import gunpoint as GP              # ... and seen from the other end: held on them, on someone else, heard, carried
+from ..ai import law as LAW                  # what a guard does about it: told to stop, covered, fined, run after - or shot at
 from ..ai import melee as ML                 # ... and at arm's length: the blow drawn back, and what the other does about it
 from ..ai import handling as HD              # ... and when it is not being used on anybody: looked over, cleaned, shown, handed on
 from ..items import weapongen as WG          # the procedural arsenal (every gun, blade, prod and whip)
@@ -1890,6 +1891,7 @@ class NPCManager:
         sees it acts.  Nobody else learns of it except by being told."""
         now = self.s.clock.t
         seen_by = []
+        by_guard = False
         co = self.active.get(culprit) if culprit else None
         cloak = HOLLOW.cloak_of(co) if co is not None and co.d.get("species") == "hollow" else 0.0   # (a Stalker's cloak)
         for n in self.active.values():
@@ -1912,10 +1914,14 @@ class NPCManager:
             SOCIETY.witnessed(self, n, crime, culprit, victim, pos, now)
             seen_by.append(n)
             if n.profession in ("guard", "soldier") and n.id in self.brains:
-                # a guard who saw it with their own eyes acts at once
-                self.brains[n.id].switch(A.Fight(target=culprit), self)
-                if culprit == self.s.player.id:
+                # a guard who saw it with their own eyes acts at once (ai/law.py: not everything is a fight)
+                if not LAW.answer(self, n, culprit, crime, now):
+                    self.brains[n.id].switch(A.Fight(target=culprit), self)
+                if culprit == self.s.player.id and not by_guard:
                     SOCIETY.fine(self, crime, now, victim)
+                by_guard = True
+        if by_guard:
+            SOCIETY.heard_of(self, crime, victim, pos, now)
         if culprit == self.s.player.id and seen_by:
             # a reputation only suffers as far as people actually saw it (and later, as far as the story travels)
             town = self.s.townreg.town_at(pos[0], pos[2])
@@ -1925,6 +1931,7 @@ class NPCManager:
                                   {"theft": -4, "assault": -8, "murder": -30, "kidnapping": -14, "robbery": -9}.get(crime, -5) * k, tag, 0.2 * k)
 
     def witness_theft(self, thief, owner, item, pos):
+        LAW.took(self, thief, item, owner, self.now())
         self.witness(pos, "theft", thief, owner)
 
     # ================================================================== context API used by actions / brain / social
@@ -2478,6 +2485,9 @@ class NPCManager:
     def confront(self, guard, tid, it):
         """A guard catches up with a suspect."""
         crime = (it.get("data") or {}).get("crime") or "a crime"
+        for x in list(guard.mind.intents.of("pursue")):
+            if x.get("target") == tid:
+                guard.mind.intents.drop(x)             # (however many people told them of it, it is said once)
         if tid == self.s.player.id:
             p = self.s.player
             owed = round(getattr(p, "bounty", 0.0), 1)
@@ -2503,8 +2513,13 @@ class NPCManager:
             except Exception:
                 errors.report("a guard finding someone in a Display Stand", who=guard.id)
             return
+        if not o.d.get("species") and (o.age < 14 or LAW.dealt_with(self, tid, self.now())):
+            LAW.answer(self, guard, tid, crime, self.now(), seen=False)
+            return                                     # (a child gets a talking-to; and what has been seen to has been seen to)
         self.say(guard, "%s! You're under arrest for %s!" % (o.d["first"], "being one of the Hollow" if crime == "hollow" else crime))
         o.mind.feel("fear", 0.4, guard.id, "a guard came for me", None, self.now())
+        if LAW.answer(self, guard, tid, crime, self.now(), seen=False):
+            return                                     # (what comes of it: ai/law.py)
         br = self.brains.get(guard.id)
         if br:
             br.switch(A.Fight(target=tid), self)
@@ -4478,6 +4493,7 @@ class NPCManager:
                     self.say(n, self.rng.choice(["This is the best %s ever." % k, "I'm keeping this one.", "Look what I found!"]))
                     break
         if e.owner and e.owner != n.id:
+            LAW.took(self, n.id, e.item, e.owner, self.now())
             self.witness(n.pos, "theft", n.id, e.owner)
             n.mind.feel("guilt", 0.2 * n.values.get("honesty", 0.5), e.owner, "I took something that wasn't mine", None, self.now())
         self.s.app.broadcast({"t": "pickup", "id": eid, "by": n.id, "k": k, "n": e.item["n"]})
@@ -5327,10 +5343,14 @@ class NPCManager:
         self.s.app.llm.request(msgs, done, max_tokens=120, json_mode=True)
 
     # -- combat ------------------------------------------------------------------------
-    def draw_weapon(self, n, dist=None, kinds=None):
+    def draw_weapon(self, n, dist=None, kinds=None, upto=None, foe=None):
         """Take out what they would fight with now (ai/weaponmind.py best_weapon: what works best for them at this distance,
-        as well as they can work it - their favourite, all else equal), or nothing: bare hands."""
-        i, inst = WM.best_weapon(n, dist, self, kinds)
+        as well as they can work it - their favourite, all else equal), or nothing: bare hands.  (upto, foe: how far they go
+        with this one - ai/melee.py how_far.)"""
+        if upto is not None and kinds is None:
+            i, inst = ML.takes_out(self, n, foe, dist, upto)
+        else:
+            i, inst = WM.best_weapon(n, dist, self, kinds)
         n.held = inst["k"] if inst else None
         n.hw = inst
         n.wdrawn = inst is not None
@@ -5685,6 +5705,7 @@ class NPCManager:
                     self.witness(tn.pos, "murder", a["id"], target_id)
             elif a["id"] == self.s.player.id and tn:
                 self.witness(tn.pos, "assault", a["id"], target_id)
+            LAW.struck(self, a["id"], target_id, "death" in ev, now)      # (who began it, and who saw that: ai/law.py)
         if ranged and an is not None and spec is not None:
             return WM.rhythm(an, inst, a.get("comp", 0.5), dist, self.rng)
         return res.get("cooldown", 1.0) + more

@@ -12,6 +12,9 @@
                     hands, steps out of it, gets an arm up in front of their face (it is the forearm that takes it then), folds
                     up and covers their head - or lets it come and strikes all the same.  Nobody does any of that about a blow
                     from behind, lying down, or with another one still ringing in them
+  how far they go   a quarrel is settled with fists.  Whoever has a weapon keeps it where it is until the other one has something
+                    in their hand, or it is their life, or the one in front of them has killed somebody - or until they
+                    have lost their temper altogether; and then it comes out, in the middle of it
   afterwards        one caught or gone by leaves its owner open, and the other knows it.  Current runs down a steel blade into
                     the hand that holds it.  Somebody down is let be, or stood over, or is not let be: it depends on who it is
 
@@ -110,7 +113,7 @@ def art_of(n, kind, inst=None, ctx=None):
 # ================================================================== one fight, from their side of it
 class Bout:
     __slots__ = ("press", "wait", "side", "side_t", "wind", "due", "secs", "part", "feint", "kind", "direct", "direct_t", "open", "lost", "still", "mercy", "words",
-                 "near_t", "slip", "n", "how", "last", "gone")
+                 "near_t", "slip", "n", "how", "last", "gone", "far", "far_t", "known", "blood")
 
     def __init__(self, n, now):
         T = lambda *k: GP.lean(n, *k)
@@ -127,10 +130,103 @@ class Bout:
         self.words, self.last = now + random.uniform(1.5, 5.0), None
         self.slip = None                                                  # stepping out of a blow: (from, until, x, z)
         self.n = 0
+        self.far, self.far_t, self.known, self.blood = 3, now + 1.0, None, random.uniform(-0.12, 0.12)       # how far they go with this one (how_far)
 
 
 def bout_of(n):
     return getattr(n, "bout", None)
+
+
+# ================================================================== how far they go
+def harm_of(inst):
+    """What using this on somebody comes to: 0 nothing in the hand, 1 bruises and burns, 2 it cuts, 3 it is a gun."""
+    w = WG.spec(inst)
+    if w is not None:
+        if WG.ARCH.get(w.get("a"), {}).get("kind") != "melee":
+            return 3
+        return 2 if w["a"] in ("knife", "sword", "machete", "axe", "spear") else 1
+    if not inst:
+        return 0
+    wd = (I.get(inst.get("k")) or {}).get("weapon") or {}
+    if wd.get("type") in ("firearm", "bullet", "energy", "plasma") or wd.get("ammo") or wd.get("skill") in ("bow", "firearms", "guns"):
+        return 3
+    return 2 if wd.get("type") in ("cut", "pierce", "stab", "slash", "chop") else 1
+
+
+def _known(n, tid):
+    """What they know this one to have done (3 killed somebody, 2 robbed or carried somebody off, 1 hurt somebody of theirs)."""
+    worst = 0
+    for m in n.mind.mem.items:
+        if m.get("who") != tid:
+            continue
+        tags = m.get("tags") or ()
+        if "murder" in tags:
+            return 3
+        if "kidnapping" in tags or "robbery" in tags:
+            worst = 2
+        elif "assault" in tags and worst < 1 and m.get("about"):
+            r = n.mind.rel.get(m["about"]) or {}
+            if r.get("kin") or r.get("like", 0.0) > 0.5:
+                worst = 1
+    return worst
+
+
+def how_far(mgr, n, tid, b=None):
+    """How far somebody goes with somebody else: 0 their fists, 1 a club or a prod, 2 a blade, 3 whatever they have.  One step
+    further than what the other has in their hand; all the way for their life, or with a killer; and further than that when
+    their temper is what it is, or gone.  (Guards have their own rules, ai/law.py; nobody holds back with a wolf.)"""
+    v = mgr.active.get(tid)
+    if n.d.get("species") or n.profession in GP.UNIFORM or (v is None and tid != mgr.s.player.id) or (v is not None and v.d.get("species")):
+        return 3
+    T = lambda *k: GP.lean(n, *k)
+    em, body = n.mind.emotions, n.body
+    mild = T("kind", "gentle", "empathetic")
+    known = b.known if b is not None else None
+    if known is None:
+        known = _known(n, tid)
+        if b is not None:
+            b.known = known
+    h = GP._state(mgr).get(tid)
+    has = harm_of(h.inst) if h is not None and h.out else 0
+    far = known if known >= 2 else 0
+    if has:
+        far = max(far, has + (0 if mild > 0.6 and em.get("fear", 0.0) < 0.5 else 1))
+    hp = body.health()
+    if hp < (0.55 if mild > 0.6 else 0.68) and mgr.now() - getattr(n, "struck_t", -1e9) < 25.0:
+        far = 3                                                   # (it is their life now)
+    hot = (T("aggressive", "menacing", "rough") * 0.5 + (n.values.get("violence", 0.2) - 0.2) * 0.9 + T("impulsive") * 0.2 - mild * 0.35
+           - T("lawful", "disciplined", "calm") * 0.25 - (n.stats.get("self_control", 0.5) - 0.5) * 0.4 + em.get("anger", 0.0) * 0.6
+           + min(0.5, body.bac * 2.0) + (0.2 if known == 1 else 0.0) + (b.blood if b is not None else 0.0))
+    return min(3, far + (hot > 0.38) + (hot > 0.68) + (hot > 1.0))
+
+
+def takes_out(mgr, n, tid, dist, far):
+    """What they would fight this one with, going that far: (slot, instance), or (None, None) for bare hands."""
+    i, inst = WM.best_weapon(n, dist, mgr, upto=far)
+    if inst is None and 0 < far < 3:
+        h = GP._state(mgr).get(tid)
+        if h is not None and h.out and harm_of(h.inst):
+            return WM.best_weapon(n, dist, mgr)                    # (nothing of the kind on them, and the other one is armed: what there is)
+    return i, inst
+
+
+def goes_further(act, n, ctx, now, d):
+    """In the middle of it: is it still what it was a moment ago?  It has gone further, and out comes what they had left where it was."""
+    b = act.bout
+    if now < b.far_t or b.wind or getattr(n, "wdrawn", False) and harm_of(ctx._held_inst(n)) >= 3:
+        return False
+    b.far_t = now + random.uniform(0.5, 0.9)
+    far = how_far(ctx, n, act.target, b)
+    if far <= b.far:
+        return False
+    b.far = far
+    i, inst = takes_out(ctx, n, act.target, d, far)
+    if inst is None or harm_of(inst) <= harm_of(ctx._held_inst(n)):
+        return False
+    ctx.draw_weapon(n, d, upto=far, foe=act.target)
+    act.cool, b.wait = max(act.cool, 0.7), max(b.wait, 0.2)
+    words(ctx, n, "more", now, b, sure=0.9)
+    return True
 
 
 def _face(n, dx, dz, k=1.0):
@@ -816,6 +912,9 @@ LINES = {
     "start": {"hot": ["You'll regret this!", "That's it!", "Come here!", "Enough!", "Right - you asked for it!", "Let's go, then!"],
               "cold": ["Have it your way.", "So be it.", "You were warned.", "Enough.", "This ends now."],
               "scared": ["Stay away from me!", "Get back! I'll hurt you, I swear!", "Don't make me do this!", "Leave me alone!"]},
+    "more": {"hot": ["You asked for it!", "Right. No more playing!", "Now you've done it!", "Let's see how you like this!", "I've had enough of you!"],
+             "cold": ["Enough of this.", "Look at it. Think about it.", "I didn't want to do this.", "Last chance."],
+             "scared": ["I'll use it! I swear I'll use it!", "Get off me! Get OFF!", "Stay back! Look! Look what I've got!"]},
     "load": {"hot": ["Loading!", "Give me a second!", "Don't go anywhere!"], "cold": ["Loading.", "Moving - loading!"], "scared": ["I'm empty - I'm empty!", "Come on, come on..."]},
     "hit": {"hot": ["How's that?!", "Had enough?!", "There's more where that came from!", "Feel that?!", "That's for starters!"],
             "cold": ["Stop this. Now.", "I warned you.", "Again?", "Stay back."],

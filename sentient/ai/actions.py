@@ -2297,16 +2297,19 @@ class Fight(Action):
         self.lost = 0.0
         self.bout = npc.bout = None
         self.bulk = 0.0
+        tp = ctx.known_pos(npc, self.target, 12.0) if hasattr(ctx, "known_pos") and self.target else None
+        dist = math.dist(tp, npc.pos) if tp else None
         if hasattr(ctx, "brains") and hasattr(ctx, "_held_inst") and not npc.d.get("species"):
             from . import melee as ML
             self.bout = npc.bout = ML.Bout(npc, ctx.now())
             self.bulk = ML.bulk_of(ctx, self.target)
-        tp = ctx.known_pos(npc, self.target, 12.0) if hasattr(ctx, "known_pos") and self.target else None
-        dist = math.dist(tp, npc.pos) if tp else None
-        try:
-            ctx.draw_weapon(npc, dist)
-        except TypeError:
-            ctx.draw_weapon(npc)
+            self.bout.far = ML.how_far(ctx, npc, self.target, self.bout) if self.kw.get("far") is None else self.kw["far"]
+            ctx.draw_weapon(npc, dist, upto=self.bout.far, foe=self.target)
+        else:
+            try:
+                ctx.draw_weapon(npc, dist)
+            except TypeError:
+                ctx.draw_weapon(npc)
         if self.bout is not None:
             ML.words(ctx, npc, "start", ctx.now(), self.bout, sure=0.85)
         else:
@@ -2347,6 +2350,8 @@ class Fight(Action):
         now = ctx.now() if hasattr(ctx, "now") else self.t
         if npc.held and not getattr(npc, "wdrawn", False):
             npc.wdrawn = True
+        if bout is not None and now >= bout.far_t:
+            ML.goes_further(self, npc, ctx, now, d)            # (fists until it is more than that)
         rl = getattr(npc, "reload_until", None)
         reloading = rl is not None and now < rl
         if ranged and bout is not None and ML.at_the_muzzle(self, npc, ctx, dt, tp, now, reloading, visible):

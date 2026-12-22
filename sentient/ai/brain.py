@@ -199,8 +199,8 @@ class Brain:
         anger = m.emotions.get("anger", 0.0)
         # a grudge only turns into blows from someone old enough to fight (as when cornered): a toddler who saw their
         # mother led away on a chain doesn't go for the one holding it
-        # (nor does anyone too frightened, or too badly hurt, to keep it up for a moment)
-        foe = ctx.grudge_target(n) if n.age >= 14 and fear <= courage + 0.3 and b.health() >= 0.35 else None
+        # (nor does anyone too frightened, or too badly hurt, to keep it up for a moment; nor a guard, who has the law for that)
+        foe = ctx.grudge_target(n) if n.age >= 14 and fear <= courage + 0.3 and b.health() >= 0.35 and n.profession not in ("guard", "soldier") else None
         if foe:
             dislike = -m.rel_of(foe)["like"]
             # an attack happens when dislike and anger together outweigh self-control
@@ -755,6 +755,8 @@ class Brain:
         except Exception as e:
             n.debug["action_error"] = "%s: %s" % (act.name, e)
             st = "fail"
+        if self.current is not act:
+            return                                 # (it led straight on to something else - an arrest at the end of a chase - and that is what they do now)
         if st in ("done", "fail"):
             if st == "fail":
                 self.cooldown[act.name] = ctx.now() + 30

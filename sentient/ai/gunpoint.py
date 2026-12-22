@@ -1200,6 +1200,9 @@ class AtGunpoint(A.Action):
              "shake": 1.0 * ramp(k, 0.4, 0.9), "nervous": 0.35 + T("funny", "outgoing") * 0.5, "thanks": T("pious", "spiritual") * 0.9,
              "shout": (T("proud", "aggressive", "rough") * 1.3 + max(0.0, N - 0.5) * 1.5 + npc.mind.emotions.get("anger", 0.0) * 0.5)
              * (1.0 if self.gone_d > 4.0 or N > 0.6 else 0.35) * (1.0 if npc.age > 11 else 0.0)}
+        if npc.id in getattr(ctx, "law_done", ()) and ctx.now() - ctx.law_done[npc.id] < 60.0:
+            w["shout"] *= 0.2                           # (they had it coming, and they know it: ai/law.py)
+            w["nervous"] *= 0.5
         if self.shots:
             w["pat"] = 2.2
         if self.was_kin is not None and npc.age >= 16:
@@ -1904,7 +1907,8 @@ def wants(mgr, n, now):
         br.switch(A.Fight(target=x), mgr)
     elif what == "law":
         n.combat = None
-        br.switch(A.Brandish(target=x, secs=random.uniform(6.0, 9.0), say=False, holstered=True), mgr)
+        if not _law().takes_in(mgr, n, x, now):        # (it is down; if there is still what they did with it: ai/law.py)
+            br.switch(A.Brandish(target=x, secs=random.uniform(6.0, 9.0), say=False, holstered=True), mgr)
         mgr.shout(n, random.choice(LAW_DOWN), "shout")
     elif what == "report":
         br.switch(A.ReportCrime(intent=x), mgr)
@@ -1913,7 +1917,8 @@ def wants(mgr, n, now):
         if g is not None:
             respond(mgr, n, now, mode="away")
     elif what == "cover":
-        br.switch(A.Brandish(target=x, secs=random.uniform(9.0, 14.0), say=False, captive=True), mgr)
+        if not _law().takes_in(mgr, n, x, now):
+            br.switch(A.Brandish(target=x, secs=random.uniform(9.0, 14.0), say=False, captive=True), mgr)
         speak(mgr, n, "spare", None, now, by=n.id, force=True)
         n.combat = None
     elif what == "yield":
@@ -1958,6 +1963,11 @@ GUARD_AGAIN = (["I said put it away!", "Did you not hear me? Weapon away!", "I w
 def _handling():
     from . import handling                             # (it is written on top of this one)
     return handling
+
+
+def _law():
+    from . import law                                  # (and so is that)
+    return law
 
 
 def covering(n, mgr, act, tp, dt, now):

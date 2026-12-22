@@ -339,11 +339,23 @@ def _solve(mgr, n, D, now):
     return None
 
 
+def discharge(mgr, n, inst, eye, to, now):
+    """One round out of it that is meant for nobody: seen, heard, and felt by whoever it goes close by."""
+    w = WG.spec(inst)
+    st = w["st"]
+    noise = float(st.get("noise", 1.0) or 0.0)
+    mgr.s.app.broadcast({"t": "fx", "kind": "shot", "from": [round(v, 2) for v in eye], "to": to, "hit": False, "by": n.id, "tid": None, "w": w["id"],
+                         "pc": w.get("pc"), "dt": st.get("dt"), "pel": int(st.get("pel", 1) or 1), "a": w["a"], "el": w.get("el"), "beam": bool(st.get("beam")),
+                         "smoke": bool(st.get("smoke"))})
+    mgr.hear_noise(n.pos, noise, "gunshot" if noise > 0.45 else "twang", n.id)
+    if noise > 0.2:
+        GP.shot(mgr, n.id, eye, to, None, now)
+
+
 def goes_off(mgr, n, inst, now):
     """It goes off in their hands: at the ground, a few steps off, where nobody is.  (False: there was no such place, and it
     did not.)"""
     w = WG.spec(inst)
-    st = w["st"]
     folk = [o.pos for o in mgr.active.values() if o is not n and o.alive and math.dist(o.pos, n.pos) < 7.0] + [mgr.s.player.pos]
     for off in (0.0, 0.7, -0.7, 1.3, -1.3):
         yaw = n.yaw + off
@@ -357,14 +369,8 @@ def goes_off(mgr, n, inst, now):
     r = random.uniform(2.4, 4.0)
     eye = (n.pos[0] + ux * 0.5, n.pos[1] + 1.05, n.pos[2] + uz * 0.5)
     to = [round(n.pos[0] + ux * r, 2), round(n.pos[1] + 0.05, 2), round(n.pos[2] + uz * r, 2)]
-    noise = float(st.get("noise", 1.0) or 0.0)
     what = WG.describe(inst)
-    mgr.s.app.broadcast({"t": "fx", "kind": "shot", "from": [round(v, 2) for v in eye], "to": to, "hit": False, "by": n.id, "tid": None, "w": w["id"],
-                         "pc": w.get("pc"), "dt": st.get("dt"), "pel": int(st.get("pel", 1) or 1), "a": w["a"], "el": w.get("el"), "beam": bool(st.get("beam")),
-                         "smoke": bool(st.get("smoke"))})
-    mgr.hear_noise(n.pos, noise, "gunshot" if noise > 0.45 else "twang", n.id)
-    if noise > 0.2:
-        GP.shot(mgr, n.id, eye, to, None, now)
+    discharge(mgr, n, inst, eye, to, now)
     WM.learn(n, inst, 3.0)
     GP.learn_of(n, w["a"], 0.6)
     GP.overlay(n, "jolt", 1.2, 0.6, now)
