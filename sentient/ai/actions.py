@@ -710,6 +710,8 @@ class Patrol(Action):
         if r in ("arrived", "stuck"):
             self.pause = random.uniform(3.0, 7.0)         # stop, look around
             npc.look = None
+            if hasattr(ctx, "hd_pause"):                  # (now and then a look at what they carry: ai/handling.py)
+                self.pause = max(self.pause, ctx.hd_pause(npc, self.pause))
         npc.mind.needs["purpose"] = min(1.0, npc.mind.needs["purpose"] + dt * 0.001)
         return "run"
 
@@ -1173,6 +1175,8 @@ class Vend(AtAnchor):
     def perform(self, npc, ctx, dt):
         npc.mind.needs["purpose"] = min(1.0, npc.mind.needs["purpose"] + dt * 0.003)
         ctx.produce(npc, self.a, dt * 0.5)
+        if hasattr(ctx, "hd_counter") and ctx.hd_counter(npc, self, dt):
+            return "run"                          # (a piece of the stock in their hands: ai/handling.py)
         if random.random() < dt * 0.05:
             npc.pose = random.choice(["hands_on_counter", "hands_on_counter", "arms_crossed", "hands_on_hips", "arms_behind_back", idle_pose(npc), None])
         return "done" if self.t >= self.d else "run"

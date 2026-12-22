@@ -950,6 +950,9 @@ class Economy:
         if t == "shop_open":
             view = self.store_view(msg.get("key"))
             self.s.send(conn, {"t": "shop", "view": view})
+            if view is not None and not view.get("refuse"):
+                from ..ai import handling as HD
+                HD.pitch(self.s.npcs, msg.get("key"))      # (whoever sells such things takes one down to show you)
             return True
         if t == "shop_buy":
             ok, text = self.player_buy(msg.get("key"), int(msg.get("i", -1)), int(msg.get("n", 1)))

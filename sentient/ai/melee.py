@@ -376,8 +376,9 @@ def step(act, n, ctx, dt, tp, now, reloading=False):
     s = b.side * (0.35 + 0.35 * b.press) * (0.35 if ready else 1.0) * (0.0 if away > 1.5 else 1.0)
     if not _go(n, ctx, ux * r - uz * s, uz * r + ux * s, climb=ready):
         b.side = -b.side
-        if ready or r < 0:
-            _go(n, ctx, ux * r - uz * s * -1.0, uz * r + ux * s * -1.0)
+        if (ready or r < 0) and not _go(n, ctx, ux * r - uz * s * -1.0, uz * r + ux * s * -1.0) and r < 0:
+            q = b.side * max(1.2, -r)                         # (a wall at their back: out along it, one way or the other)
+            _go(n, ctx, -uz * q, ux * q) or _go(n, ctx, uz * q, -ux * q)
     # (up on something, behind something: they cannot get at them from here)
     if ready and d > far + 0.12 and abs(n.vel[0]) + abs(n.vel[2]) < 0.1:
         b.lost += dt
@@ -386,6 +387,9 @@ def step(act, n, ctx, dt, tp, now, reloading=False):
             return "path"
     if now >= b.words and random.random() < dt * 0.35:
         words(ctx, n, "wait", now, b)
+    elif act.cool > 1.0 and d > far + 0.3 and not reloading and hasattr(ctx, "hd_pause"):
+        from . import handling as HD
+        HD.taunts(ctx, n, now, min(1.6, act.cool))
     return "run"
 
 
@@ -591,6 +595,7 @@ def aim_for(n, ctx, tid, kind, art, b):
 def wind_up(mgr, n, tid, kind, inst, b, art, now):
     """It is drawn back: seen by whoever is looking, and by the one it is for."""
     w = WG.spec(inst)
+    n.wact = None                                             # (whatever else they were doing with it)
     st = getattr(mgr, "winds", None)
     if st is None:
         st = mgr.winds = {}

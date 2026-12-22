@@ -28,6 +28,7 @@ from . import display_mind as DM          # the NPC Display Stand: witnesses of 
 from . import trauma as TR                # lasting harm from being held in a field: keeping away from whoever did it
 from . import weaponmind as WM            # the arsenal in people's lives: a weapon they want, one to buy when they feel unsafe
 from . import gunpoint as GP              # ... a weapon held on them (it answers that itself: no plain running from it here)
+from . import handling as HD              # ... their own to look over, to clean, to show; one lying about to tell somebody of
 from ..hollow import hooks as HOLLOW      # the Hollow (sentient/hollow/): its people, and those it holds
 
 GROUPS = ["sleep", "eat", "drink", "hygiene", "work", "shop", "social", "leisure", "dress", "safety", "curiosity", "chores",
@@ -261,8 +262,10 @@ class Brain:
                         if vend:
                             add(0.35 + need * 0.6, A.BuyAt, "I need something to protect myself", anchor=vend[1], building=vend[0],
                                 want="weapon")
-            except Exception:
-                pass
+                if hasattr(ctx, "hd_pause"):
+                    HD.candidates(ctx, n, add, sch, fear)
+            except Exception as e:
+                n.debug["arsenal_error"] = "%s: %s" % (type(e).__name__, e)
         # underdressed and minding it: they keep away from people (no company, chats, visits, outings or curiosity)
         exposed = n.modesty_exposure() > 0.25 and n.values.get("modesty", 0.5) > 0.25
         # (nor does anyone leave the one they are fighting, or holding a weapon on, to see what the noise was)

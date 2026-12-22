@@ -1331,8 +1331,8 @@ def _notice(mgr, n, now, hid):
     if h is None or not h.out or _busy(mgr, n) or getattr(n, "wp", None) is not None:
         return
     d = math.dist(n.pos, h.pos)
-    if d > 13.0:
-        return
+    if d > 13.0 or getattr(mgr.brains[n.id].current, "name", None) in ("attend", "handle", "vend"):
+        return                                         # (they are being shown it; they have one of their own in their hands; they sell them)
     t = n.tags
     T = lambda *ks: lean(n, *ks)
     know = knows(mgr, n, h.w, h.arch)
@@ -1955,6 +1955,11 @@ GUARD_AGAIN = (["I said put it away!", "Did you not hear me? Weapon away!", "I w
                ["That's a fine. Keep it up and it'll be a cell.", "You're making this worse for yourself."])
 
 
+def _handling():
+    from . import handling                             # (it is written on top of this one)
+    return handling
+
+
 def covering(n, mgr, act, tp, dt, now):
     """Someone with their own weapon on somebody (actions.py Brandish): what comes of it.  A guard who has told them to put
     theirs away says so again, comes closer, and in the end does what they said they would; somebody who drew because one was
@@ -2001,6 +2006,7 @@ def covering(n, mgr, act, tp, dt, now):
         if now >= act.warn_t:
             act.warn, act.warn_t = act.warn + 1, now + random.uniform(3.4, 5.4)
             speak(mgr, n, "draw", None, now, by=tid, force=True)
+            _handling().warns(mgr, n, now, 0.0)
             if act.warn >= 2:
                 k = nerve(n) + lean(n, "aggressive") * 0.35 + (0.25 if n.profession in UNIFORM else 0.0) + random.uniform(-0.2, 0.2)
                 if k > 0.85 or k < 0.5:
@@ -2015,6 +2021,8 @@ def covering(n, mgr, act, tp, dt, now):
         if now >= act.warn_t:
             act.warn, act.warn_t = act.warn + 1, now + random.uniform(3.4, 5.0)
             mgr.shout(n, random.choice(GUARD_AGAIN[min(act.warn, 3) - 1]), "shout")
+            if act.warn >= 2:
+                _handling().warns(mgr, n, now, 0.0)        # (the action worked: they will not say it a fourth time)
             if act.warn >= 3:
                 if on_somebody:
                     n.gp_want = ("shoot", tid)
@@ -2027,10 +2035,21 @@ def covering(n, mgr, act, tp, dt, now):
     return None
 
 
+def settled(mgr, foe):
+    """Is there nothing more to be had from whoever it was - dead, or out cold?"""
+    if foe is None or foe is True:
+        return False
+    v = mgr.active.get(foe)
+    return not mgr.entity_alive(foe) or (v is not None and v.body.unconscious)
+
+
 def lapse(mgr, n, now):
     """A fight is over some time: whoever struck them is gone, or down, or has left it at that for a good while.  (What is left
     of it is in what they feel about whoever it was - not in being at war with them for good.)"""
     if not n.combat or n.d.get("species"):
+        return
+    if settled(mgr, n.combat):
+        n.combat, n.combat_t = None, None
         return
     br = mgr.brains.get(n.id)
     cur = br.current if br is not None else None
