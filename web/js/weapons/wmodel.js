@@ -52,7 +52,7 @@ export function paintKit(K, spec) {
     const b = f.box, st = (b.faces && b.faces[f.name]) || b.st || 'metal';
     if (LIT.has(st)) lit = true;
     paintFace(D, size, f.ox, f.oy, { mat: b.mat, mat2: b.mat2, st, w: f.w, h: f.h, face: f.name, N: f.N, P: f.P, t0: f.t0, t1: f.t1, long: f.long,
-      den: b.den, seed: (spec.s | 0) + i * 31, ws: spec.s | 0, bs: b.seed, wear: K.wear, pat: K.pat, calm: K.calm, marks: b.marks, tone: b.tone, run: b.run, bores: b.bores,
+      den: b.den, seed: (spec.s | 0) + i * 31, ws: spec.s | 0, bs: b.seed, wear: K.wear, pat: K.pat, calm: K.calm, marks: b.marks, tone: b.tone, run: b.run,
       rivets: b.rivets, rust: b.rust, tape: taped.has(b), tag: b === tagged, glow: spec.gl }, R, G);
   });
   return { faces, size, D, G, lit };

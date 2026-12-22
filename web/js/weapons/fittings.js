@@ -35,7 +35,7 @@ export function roles(K) {
 export function both(fn) { fn(1); fn(-1); }
 // a scrapper's bare steel: the palette's pale accent, where that isn't rust or slag
 export const bare = (K) => (K.spec.pk === 'scrap_copper_plum' ? 'a' : 'l');
-export function emblem(K, x, y, z, r, mat, st = 'crystal', t = 0.8) { both((s) => K.gem(x, y, s > 0 ? z : -z - t, r, t, mat, { st })); }
+export function emblem(K, x, y, z, r, mat, st = 'crystal', t = 0.8, o = {}) { both((s) => K.gem(x, y, s > 0 ? z : -z - t, r, t, mat, { st, ...o })); }
 
 // a square tube turned on its edge and opened on all four sides: a rail along each edge, a ring at each end
 export function cage(K, x0, x1, y, r, mat = 'd', o = {}) {
@@ -124,19 +124,20 @@ export function muzzle(K, B) {
       end = x + 7.2;
       break;
     case 'suppressor': {
-      const l = (B.can || B.long || 12) + Math.floor(K.r() * (B.can ? 3 : 4)), R2 = r + (B.can ? 2.1 : B.fat || 2), m = K.f === 'scrap' ? bare(K) : 'l';
+      const l = B.can || B.long || 12 + Math.floor(K.r() * 4), R2 = r + (B.can ? 2.1 : B.fat || 2), m = K.f === 'scrap' ? bare(K) : 'l';
       if (B.can) {
         // a long can behind a pale plate as tall as itself, its own end the mouth (concept_rifle_00)
         K.dia(x - 3.2, x - 1.2, y, R2, 'm', { tone: 0.6 }); K.dia(x - 1.4, x + 0.1, y, r + 0.6, 'm'); K.dia(x - 0.4, x + 0.8, y, r + 1, 'd'); K.dia(x + 0.6, x + l - 2.4, y, R2, m, { st: 'metal' }); K.dia(x + l - 2.6, x + l, y, R2 + 0.05, m, { tone: 0.8, ...BORE });
         end = x + l;
         break;
       }
-      // a fat pale one, a peg under it, ringed behind - and before it a cap, or a dark plate on a neck (concept_pistol_scrap_00, _01)
-      const plate = K.spec.pk === 'scrap_bare' || L.cap === 'd';
-      K.dia(x - 2, x + 0.4, y, plate ? R2 + 0.1 : R2 * 0.78, L.cap); K.dia(x + 0.4, x + l, y, R2, m, { st: 'metal' });
-      if (plate) { K.dia(x + l - 0.2, x + l + 2.6, y, R2 * 0.66, 'd'); K.dia(x + l + 2.4, x + l + 5, y, R2 + 0.1, L.cap, BORE); } else K.dia(x + l - 0.2, x + l + 3.8, y, R2 * 0.74, L.cap, BORE);
-      K.c(x + l * 0.45, x + l * 0.45 + 2, y - R2 - 1.4, y - R2 + 1, 0.8, m);
-      end = x + l + (plate ? 5 : 3.8);
+      // a fat pale one behind a ring, a clip on its side - and before it a cap, or a dark plate on a neck (concept_pistol_scrap_00, _01)
+      const plate = K.spec.pk === 'scrap_bare' || L.cap === 'd', a = plate ? x - 1.5 : x;
+      K.dia(a - 0.1, a + 1.6, y, plate ? R2 + 0.05 : R2 * 0.78, L.cap); K.dia(a + 1.5, a + 1.5 + l, y, R2, m, { st: 'metal' });
+      const f = a + 1.5 + l;
+      if (plate) { K.dia(f - 0.1, f + 2.2, y, R2 * 0.72, 'd', { tone: 0.6 }); K.dia(f + 1.8, f + 4.2, y, R2 + 0.35, L.cap, BORE); } else K.dia(f - 0.1, f + 2.3, y, R2 * 0.735, L.cap, BORE);
+      K.box(a + l * 0.6, y - R2 * 1.04, R2 * 0.6, a + l * 0.6 + 2.2, y - R2 * 0.2, R2 * 0.9, m, { long: 'y', tone: -1 });
+      end = f + (plate ? 4.2 : 2.3);
       break;
     }
     case 'comp':
@@ -263,10 +264,10 @@ export function grip(K, x, y, kind, len = 13, o = {}) {
   const mat = o.mat ? o.mat : g === 'wood' || (g === 'std' && (K.f === 'scrap' || K.f === 'foundry' || K.f === 'oldworld')) ? 'w' : g === 'bone' ? 'a' : g === 'chitin' ? 'p' : steel ? 's' : 'd';
   const st = o.st ? o.st : mat === 'w' ? 'grain' : g === 'wrapped' ? 'wrap' : g === 'chitin' ? 'chitin' : steel ? 'metal' : 'grip';
   const edge = o.edge || ((K.f === 'scrap' && L.cap === 'p') || steel ? 'p' : 'd');
-  const t = { rot: [0, 0, rake], piv: [x, y, 0], long: 'y' }, w = o.w === undefined ? 3 : o.w;
-  K.box(x - 3, y - len, -2.6, x + w, y + 1, 2.6, mat, { st, ...t });
-  K.box(x - 4.4, y - len + 0.4, -2.3, x - 2.8, y + 0.4, 2.3, edge, t);              // the strap down its back
-  K.box(x - 4.5, y - len - 1.9, -2.75, x + w + 0.12, y - len + 0.4, 2.75, edge, { ...t, long: 'x' });   // its foot
+  const t = { rot: [0, 0, rake], piv: [x, y, 0], long: 'y' }, w = o.w === undefined ? 3 : o.w, hz = o.hz || 2.6;
+  K.box(x - 3, y - len, -hz, x + w, y + 1, hz, mat, { st, ...t });
+  K.box(x - 4.4, y - len + 0.4, -hz + 0.3, x - 2.8, y + 0.4, hz - 0.3, edge, t);              // the strap down its back
+  K.box(x - 4.5, y - len - 1.9, -hz - 0.15, x + w + 0.12, y - len + 0.4, hz + 0.15, edge, { ...t, long: 'x' });   // its foot
   K.at('grip', 0, 0, 0);
   return rake;
 }
