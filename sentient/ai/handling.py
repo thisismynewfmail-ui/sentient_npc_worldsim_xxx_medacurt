@@ -57,7 +57,7 @@ ACTS = {
     "heavy": {k: v for k, v in _GUN.items() if k not in ("check", "sight", "admire")},
     "knife": _EDGE, "sword": _EDGE, "chop": _EDGE, "club": _EDGE, "axe": _EDGE,
     "spear": {**_EDGE, "stamp": (1.5, 2.0), "twirl": (1.5, 2.0)},
-    "whip": {**_ARM, "crack": (1.2, 1.5), "coil": (2.2, 3.0)},
+    "whip": {**{k: v for k, v in _ARM.items() if k != "wipe"}, "crack": (1.2, 1.5), "coil": (2.2, 3.0)},
     "prod": {**_EDGE, "crackle": (1.8, 2.4), "startle": (2.0, 2.4)},
 }
 UNIFORM = GP.UNIFORM
@@ -1263,6 +1263,9 @@ def after_fight(mgr, n, act_):
     n.hd_want = ("won", tid, mgr.now(), beast, not live)
 
 
+CAN_WAIT = ("warm_up", "report", "investigate", "treat_wounds", "ask_clothes", "put_on")     # (all that can wait until their own knife is off the ground)
+
+
 def wants(mgr, n, now):
     """What they had set their mind on: a look at what they have just come by, their own thing up off the ground again, the one
     they were told of, a moment to themselves after a fight.  (npcs.py, after they have done what they were doing.)"""
@@ -1272,7 +1275,8 @@ def wants(mgr, n, now):
     n.hd_want = None
     br = mgr.brains.get(n.id)
     cur = br.current if br is not None else None
-    if br is None or not GP._can(n) or (cur is not None and (cur.group == "combat" or getattr(cur, "pinned", False) or (cur.group == "safety" and w[0] != "fetch"))):
+    if br is None or not GP._can(n) or (cur is not None and (cur.group == "combat" or getattr(cur, "pinned", False) or (
+            cur.group == "safety" and w[0] != "fetch" and not (w[0] == "mine" and cur.name in CAN_WAIT)))):
         return
     if w[0] == "look":
         inst = mine(n, w[1])
@@ -1282,7 +1286,9 @@ def wants(mgr, n, now):
         for eid, e in mgr.s.entities.items.items():
             s = WG.spec(e.item)
             if s is not None and s["id"] == w[1] and math.dist(e.pos, n.pos) < 6.0:
-                br.switch(A.PickUp(item=eid), mgr)
+                if not (cur is not None and cur.name == "pickup" and getattr(cur, "eid", None) == eid) and not br.switch(A.PickUp(item=eid), mgr):
+                    return
+                br.current.interruptible = False       # (their own, right there at their feet: that first, whatever comes to mind)
                 return
     elif w[0] == "fetch":
         if w[1] in mgr.s.entities.items:

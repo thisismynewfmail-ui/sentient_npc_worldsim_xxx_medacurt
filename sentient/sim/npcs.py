@@ -5466,7 +5466,7 @@ class NPCManager:
             if s is not None and (s is inst or (inst.get("w") is None and s.get("k") == n.held)):
                 part = n.inv.take_slot(i, 1)
                 if part:
-                    self.s.entities.drop(part, (n.pos[0] - math.sin(n.yaw) * 0.4, n.pos[1] + 0.9, n.pos[2] - math.cos(n.yaw) * 0.4), owner=n.id)
+                    self.s.entities.drop(part, (n.pos[0] - math.sin(n.yaw) * 0.4, n.pos[1] + 0.9, n.pos[2] - math.cos(n.yaw) * 0.4), owner=LAW.whose(self, n.id, part))
                     self.s.app.broadcast({"t": "fx", "kind": "drop_held", "id": n.id, "k": part.get("k"), "why": why})
                 break
         else:

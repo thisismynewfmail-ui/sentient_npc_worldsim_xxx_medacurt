@@ -89,6 +89,15 @@ def took(mgr, who, item, owner, now):
     _keep(mgr.law_took, 24, lambda k: mgr.law_took[k][4])
 
 
+def whose(mgr, who, item):
+    """Whose is this thing that somebody has in their hands: theirs - unless it is what they took from somebody."""
+    r = getattr(mgr, "law_took", {}).get(who)
+    if r is None or not item:
+        return who
+    w = WG.spec(item)
+    return (r[3] or who) if (w["id"] == r[0] if w is not None else r[0] is None and item.get("k") == r[1]) else who
+
+
 def struck(mgr, aid, vid, dead, now):
     """Somebody has hit somebody.  Hitting back is no crime, nor is a guard's own work; whoever saw who began it does what
     people do who see a thing like that (npcs.py witness: for the player's blows it has been told already).  Whoever goes
@@ -241,7 +250,18 @@ def give_back(mgr, g, v, now):
             HD.put_away(v)
         part = v.inv.take_slot(i, min(n, v.inv.slots[i].get("n", 1)))
     else:                                               # (thrown down when they were told to let go of it)
-        e = next((e for e in mgr.s.entities.items.values() if same(e.item) and math.dist(e.pos, v.pos) < 8.0), None)
+        near = sorted((math.dist(e.pos, v.pos), e.id) for e in mgr.s.entities.items.values()
+                      if same(e.item) and math.dist(e.pos, v.pos) < (60.0 if e.owner in (owner, v.id) else 8.0))
+        e = mgr.s.entities.items.get(near[0][1]) if near else None
+        if e is not None and near[0][0] > 8.0:
+            # (let go of on the way, a good deal back: it lies there, and whose it is will see to that)
+            e.owner = owner
+            o = mgr.active.get(owner) if owner else None
+            if o is not None and o.alive and math.dist(o.pos, e.pos) < 40.0:
+                o.hd_want = ("fetch", e.id, now + random.uniform(1.0, 2.5))
+            elif owner == p.id:
+                mgr.s.notify("law", "Your %s lies where they let go of it." % str(I.name_of(e.item)).lower())
+            return None
         part = e.item if e is not None else None
         if e is not None:
             mgr.s.entities.remove(e.id)

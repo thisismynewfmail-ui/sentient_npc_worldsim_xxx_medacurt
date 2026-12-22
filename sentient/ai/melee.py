@@ -275,19 +275,24 @@ def is_down(ctx, tid):
     return 2 if v.body.unconscious else 1 if v.d.get("kd") is not None else 0
 
 
-def _mercy(n, ctx, tid, b):
-    """Somebody they are fighting is on the ground: do they let them be ('spare'), stand over them ('over'), or go on ('on')?"""
+def _mercy(n, ctx, tid, b, helpless=False):
+    """Somebody they are fighting is on the ground: do they let them be ('spare'), stand over them ('over'), or go on ('on')?
+    A kick at somebody who is down is a matter of what sort of person this is.  A blade, a bullet, or anything at all for
+    somebody who lies there senseless (helpless) is a killing: that takes hatred or fury besides, and most never do it."""
+    k = 1 if helpless else 0
     if b.mercy is None:
-        T = lambda *k: GP.lean(n, *k)
-        like = (n.mind.rel.get(tid) or {}).get("like", 0.0)
-        hard = T("aggressive") * 0.45 + T("menacing") * 0.5 + n.mind.emotions.get("anger", 0.0) * 0.35 + max(0.0, -like) * 0.45 - T("kind", "gentle", "empathetic") * 0.5 \
-            - T("disciplined", "calm") * 0.2 - n.mind.emotions.get("fear", 0.0) * 0.1 + random.uniform(-0.2, 0.2)
-        if n.profession in GP.UNIFORM:
-            hard -= 0.4
+        b.mercy = [None, None]
+    if b.mercy[k] is None:
+        T = lambda *q: GP.lean(n, *q)
+        hate, anger = max(0.0, -(n.mind.rel.get(tid) or {}).get("like", 0.0)), n.mind.emotions.get("anger", 0.0)
+        soft = T("kind", "gentle", "empathetic") * 0.5 + T("disciplined", "calm") * 0.2 + n.mind.emotions.get("fear", 0.0) * 0.1 + random.uniform(-0.2, 0.2) \
+            + (0.4 if n.profession in GP.UNIFORM else 0.0)
+        hard = T("aggressive") * 0.45 + T("menacing") * 0.5 + anger * 0.35 + hate * 0.45 - soft
+        on = hard > 0.85 if not helpless else T("aggressive") * 0.3 + T("menacing") * 0.35 + anger * 0.5 + hate * 0.6 - soft > 1.25
         if tid not in getattr(ctx, "active", {}) and tid != ctx.s.player.id:
-            hard = 1.0                                       # (an animal that came at them)
-        b.mercy = "on" if hard > 0.62 else "over" if hard > 0.12 else "spare"
-    return b.mercy
+            on = True                                        # (an animal that came at them)
+        b.mercy[k] = "on" if on else "over" if hard > 0.12 else "spare"
+    return b.mercy[k]
 
 
 def downed(act, n, ctx, dt, now, d, ux, uz, goal, gun=False):
@@ -298,7 +303,7 @@ def downed(act, n, ctx, dt, now, d, ux, uz, goal, gun=False):
     if not fallen:
         b.still = 0.0
         return None
-    m = _mercy(n, ctx, act.target, b)
+    m = _mercy(n, ctx, act.target, b, fallen == 2 or gun or harm_of(ctx._held_inst(n)) >= 2)
     if m == "on":
         return None
     b.still += dt
