@@ -93,7 +93,7 @@ AFTER = {
     "shout": ("shout", "shouting after them", ("angry", 0.9), "after_anger", (3.0, 4.4)),
     "comfort": ("comfort", "holding someone close", ("worried", 0.4), "after_kin", (4.0, 6.5)),
     "pat": ("pat", "feeling themselves for a wound", ("worried", 0.8), "pat", (2.6, 3.4)),
-    "thanks": ("pray", "giving thanks", ("content", 0.4), "relief", (3.0, 4.5)),
+    "thanks": ("thanks", "giving thanks", ("content", 0.4), "relief", (3.0, 4.5)),
 }
 LABEL_ORDER = {"gp_hands": "Hands up!", "gp_drop": "Drop your weapon!", "gp_flat": "Get down on the ground!", "gp_kneel": "On your knees!",
                "gp_money": "Your money. Now.", "gp_go": "Go. Get out of here.", "gp_ease": "Easy - I'm putting it away"}
@@ -1155,6 +1155,8 @@ class AtGunpoint(A.Action):
             pose, self.label, fc, line, secs = AFTER[a]
             self.mt, self.until, self.amode, self.fc = 0.0, random.uniform(*secs), a, fc
             npc.d["activity"] = self.label
+            if a == "comfort" and self.was_kin is not None and getattr(self.was_kin[0], "age", 30) < 10:
+                pose = "cradle"                        # (down on a knee to hold a little one)
             show(npc, pose, self.peak, now, self.side)
             kin = ctx.name_of(self.was_kin[0].id) if self.was_kin is not None else None
             speak(ctx, npc, line, None, now, by=self.over_by, kin=kin, force=a in ("shout", "comfort"))
@@ -1611,7 +1613,7 @@ class Bystander(A.Action):
 STARTS = {
     "jump": ("jump", "startled", ("surprised", 0.9), (0.9, 1.4)),
     "duck": ("duck", "ducking", ("scared", 0.8), (1.3, 2.6)),
-    "dive": ("flat", "down on the ground", ("scared", 0.9), (3.0, 6.5)),
+    "dive": ("dive", "down on the ground", ("scared", 0.9), (3.0, 6.5)),
     "ears": ("ears", "covering their ears", ("scared", 0.7), (1.6, 3.0)),
     "look": ("lookout", "looking round for the shot", ("worried", 0.6), (1.8, 3.4)),
     "ready": ("ready", "looking for the shooter", ("angry", 0.4), (1.6, 3.0)),
@@ -2141,6 +2143,7 @@ def hand_over(mgr, n, g, now):
         p.add_rep([town["id"] if town else None], -8.0, "robber", 0.2)
     elif h.n is not None:
         h.n.wallet = round(h.n.wallet + amt, 2)
+        mgr.s.app.broadcast({"t": "fx", "kind": "purse", "id": n.id, "to": h.id, "n": min(12, 3 + int(amt / 12))})
     n.mind.feel("anger", 0.35 * (0.5 + lean(n, "proud")), h.id, "I was robbed", None, now)
     mgr.witness(n.pos, ROBBERY, h.id, n.id)
 

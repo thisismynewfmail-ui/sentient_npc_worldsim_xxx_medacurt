@@ -1093,20 +1093,23 @@ export class Fall {
   }
 
   // a ray against the body as it lies (metres): how far along it, or null; the joints are where they were last drawn
-  ray(o, d, max) {
-    const j = this.m.j, S = this.S, B = this.B;
-    if (!this.on || !j) return null;
-    let best = null;
-    const P = (n, x, y, z, out) => out.set(x, y, z).applyMatrix4(j[n].matrixWorld);
-    const cap = (a, b, r) => { const t = rayCap(o, d, a, b, r); if (t !== null && t <= max && (best === null || t < best)) best = t; };
-    cap(P('hips', 0, 0.5, 0, _v), P('chest', 0, B.chestH - 1, 0, _v1), 3.6 * S);
-    P('head', 0, 4, 0, _v); cap(_v, _v1.copy(_v).addScalar(0.001), 4.4 * S);
-    for (const n of ['L', 'R']) {
-      cap(P('hip' + n, 0, 0, 0, _v), P('knee' + n, 0, 0, 0, _v1), 2.2 * S); cap(P('knee' + n, 0, 0, 0, _v), P('ankle' + n, 0, 0, 0, _v1), 2 * S);
-      cap(P('shoulder' + n, 0, 0, 0, _v), P('elbow' + n, 0, 0, 0, _v1), 1.9 * S); cap(P('elbow' + n, 0, 0, 0, _v), P('elbow' + n, 0, -B.lowerArm, 0, _v1), 1.8 * S);
-    }
-    return best;
+  ray(o, d, max) { return this.on ? rayJoints(this.m, o, d, max) : null; }
+}
+
+// a ray against somebody's own limbs (metres), however they are bent: how far along it, or null
+export function rayJoints(m, o, d, max) {
+  const j = m.j, S = m.s, B = m.B;
+  if (!j) return null;
+  let best = null;
+  const P = (n, x, y, z, out) => out.set(x, y, z).applyMatrix4(j[n].matrixWorld);
+  const cap = (a, b, r) => { const t = rayCap(o, d, a, b, r); if (t !== null && t <= max && (best === null || t < best)) best = t; };
+  cap(P('hips', 0, 0.5, 0, _v), P('chest', 0, B.chestH - 1, 0, _v1), 3.6 * S);
+  P('head', 0, 4, 0, _v); cap(_v, _v1.copy(_v).addScalar(0.001), 4.4 * S);
+  for (const n of ['L', 'R']) {
+    cap(P('hip' + n, 0, 0, 0, _v), P('knee' + n, 0, 0, 0, _v1), 2.2 * S); cap(P('knee' + n, 0, 0, 0, _v), P('ankle' + n, 0, 0, 0, _v1), 2 * S);
+    cap(P('shoulder' + n, 0, 0, 0, _v), P('elbow' + n, 0, 0, 0, _v1), 1.9 * S); cap(P('elbow' + n, 0, 0, 0, _v), P('elbow' + n, 0, -B.lowerArm, 0, _v1), 1.8 * S);
   }
+  return best;
 }
 
 const _w = new THREE.Vector3(), _w1 = new THREE.Vector3(), _w2 = new THREE.Vector3(), _qa = new THREE.Quaternion(), _qb = new THREE.Quaternion(), _qc = new THREE.Quaternion();

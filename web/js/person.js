@@ -41,7 +41,7 @@ import { chorePose, CHORE_TOOLS, NEAR_FACE } from './hollow/chores.js';
 import { NpcArms } from './weapons/npcweapon.js';            // weapons in hand and holstered (weapons/)
 import { BodyReact, skinAt } from './weapons/reactions.js';  // how their body takes a blow, and what is left of it after
 import { Fall } from './weapons/fall.js';                    // going down, lying there, getting up again
-import { ablazePose } from './weapons/poses.js';            // what else a body does about weapons
+import { ablazePose, weaponPose, pronePose } from './weapons/poses.js';            // what else a body does about weapons
 import { paintMarks } from './weapons/marks.js';            // bruises, welts, burns, wounds and scars on the skin
 import { Gait, legTo } from './gait.js';                    // the walk: the feet planted under them whichever way they go
 
@@ -370,11 +370,13 @@ function segFaces(part, layer, r0, r1) {
 }
 
 // ----------------------------------------------------------------------------- skirts
-// A tapered tube in three rings (waist, thigh, hem) whose lower rings follow the legs.
+// A tapered tube whose lower rings follow the legs: waist and hem, and for a long one two more, above the knees and below
+// them, so that the cloth makes a lap over bent thighs and falls from the knees (it used to run straight from the waist to
+// a point under the knee, and seated or crouched the knees stood out through it).
 class Skirt {
   constructor(p, mat, B) {
     this.p = p; this.B = B;
-    const segs = p.len - p.topY > B.thighLen + 0.6 ? 2 : 1;
+    const segs = p.len - p.topY > B.thighLen + 0.6 ? 3 : 1;
     this.segs = segs;
     this.geo = new THREE.BufferGeometry();
     const quads = 4 * segs * 2;
@@ -385,8 +387,8 @@ class Skirt {
     // uv layout: strip right | front | left | back, rows split at the thigh ring
     const X = p.o[0], Y = p.o[1], sw = p.sw, sd = p.sd;
     const cols = [[X, sd], [X + sd, sw], [X + sd + sw, sd], [X + 2 * sd + sw, sw]];
-    const r1 = segs === 2 ? clamp(p.topY + B.thighLen, 1, p.len - 0.5) : p.len;
-    const rows = segs === 2 ? [[0, r1], [r1, p.len]] : [[0, p.len]];
+    const r1 = segs === 3 ? clamp(p.topY + B.thighLen, 1, p.len - 0.5) : p.len, kr = this.kr = Math.min(0.5, (p.len - r1) / 2);
+    const rows = segs === 3 ? [[0, r1 - kr], [r1 - kr, r1 + kr], [r1 + kr, p.len]] : [[0, p.len]];
     let q = 0;
     for (let s = 0; s < segs; s++) {
       for (let f = 0; f < 4; f++) {
@@ -422,7 +424,7 @@ class Skirt {
     const [w0, d0] = flare(0);
     rings.push({ y: [p.topY, p.topY], zf: -d0 + p.z, zb: d0 + p.z, w: w0 });
     // ring 1 at the hem (short skirts) or at the knees; front pushed by the forward leg, back by the back leg
-    const k1 = this.segs === 2 ? (p.topY + thigh) / total : 1;
+    const k1 = this.segs === 3 ? (p.topY + thigh) / total : 1;
     const [w1, d1] = flare(k1);
     const legHalf = B.legD / 2 + 0.45;
     const fz = -Math.max(d1 - p.z, thigh * Math.sin(fwd) + legHalf * Math.cos(fwd) + 0.2) + p.z;
@@ -432,11 +434,27 @@ class Skirt {
     let by = -thigh * Math.cos(back);
     if (fwd > 1.0) by = lerp(by, -legHalf * 0.6, clamp((fwd - 1.0) / 0.4));      // seated: the back rests on the seat
     rings.push({ y: [fy - (fwd > 0.9 ? legHalf * 0.8 : 0), by], zf: fz, zb: bz, w: w1 + spread * thigh * 0.6 });
-    if (this.segs === 2) {
+    if (this.segs === 3) {
       const rest = below - thigh;
       const [w2, d2] = flare(1);
       const shinF = clamp(a.shin || 0, -1.6, 1.6);
-      rings.push({ y: [rings[1].y[0] - rest * Math.cos(shinF * 0.5), by - rest], zf: Math.min(fz - (d2 - d1), fz - rest * Math.sin(Math.max(0, shinF)) * 0.6), zb: bz + (d2 - d1) * (1 - flat), w: w2 + spread * below * 0.5 });
+      const R0 = rings[0], K = rings.pop();
+      const H = { y: [K.y[0] - rest * Math.cos(shinF * 0.5), by - rest], zf: Math.min(fz - (d2 - d1), fz - rest * Math.sin(Math.max(0, shinF)) * 0.6), zb: bz + (d2 - d1) * (1 - flat), w: w2 + spread * below * 0.5 };
+      const mix = (A, C, k) => ({ y: [lerp(A.y[0], C.y[0], k), lerp(A.y[1], C.y[1], k)], zf: lerp(A.zf, C.zf, k), zb: lerp(A.zb, C.zb, k), w: lerp(A.w, C.w, k) });
+      const over = mix(R0, K, 1 - this.kr / (p.topY + thigh)), under = mix(K, H, this.kr / Math.max(this.kr, rest));
+      // the thighs up: over the top of them, round the front of the knees, and down (as much of it as there is left)
+      const th = clamp(a.fwd || 0, 0, 2.5), bent = smooth01((th - 0.7) / 0.45) * (1 - flat);
+      if (bent > 0) {
+        const sg = clamp(a.shin || 0, -2.2, 1.2), sT = Math.sin(th), cT = Math.cos(th), sS = Math.sin(sg), cS = Math.cos(sg), g = legHalf + 0.15;
+        const ay = -(thigh + g * 0.8) * cT + g * sT, az = -(thigh + g * 0.8) * sT - g * cT;       // (past the end of the thigh)
+        const cy = -thigh * cT + g * sS + g * 0.4 * cS, cz = -thigh * sT - g * cS + g * 0.4 * sS;    // (before the shin, a little above the joint)
+        R0.y = [lerp(R0.y[0], Math.max(R0.y[0], g * sT - cT * (-g * cT - R0.zf) / sT + 0.1), bent), R0.y[1]];      // (gathered up where thighs meet belly)
+        const left = clamp(total - Math.hypot(ay - R0.y[0], az - R0.zf) - Math.hypot(cy - ay, cz - az), 0.6, rest + 3), out = Math.max(0, sg);
+        over.y[0] = lerp(over.y[0], ay, bent); over.zf = lerp(over.zf, az, bent);
+        under.y[0] = lerp(under.y[0], cy, bent); under.zf = lerp(under.zf, cz, bent);
+        H.y[0] = lerp(H.y[0], cy - left * Math.cos(out), bent); H.zf = lerp(H.zf, cz - left * Math.sin(out), bent);
+      }
+      rings.push(over, under, H);
     }
     // the floor under her (a.floor: in the hips' frame, skin px - person.update passes her soles' plane): no ring passes
     // through it - what would hang below lies on it, the cloth carried out along the floor instead (front forward, back
@@ -488,7 +506,17 @@ class Skirt {
 const DOWN_ANIMS = new Set(['knockdown', 'faint', 'unconscious', 'dead', 'down']);
 const ABLAZE = ['scream', 1];
 // the legs' joints, as the pose targets name them (the walk is laid over them after the smoothing)
-const LEG_KEYS = ['hipLX', 'hipRX', 'hipLZ', 'hipRZ', 'knL', 'knR', 'anL', 'anR'], LEG_OUT = [0, 0, 0];
+const LEG_KEYS = ['hipLX', 'hipRX', 'hipLZ', 'hipRZ', 'knL', 'knR', 'anL', 'anR'], LEG_OUT = [0, 0, 0], LEG_SET = new Set(LEG_KEYS);
+// how far below the hip joint a leg bent so (thigh h, knee kn) reaches: its foot, or its knee (d: half as thick as it is,
+// for a shin or a thigh that lies along the ground)
+const legLow = (B, h, kn, d = 0) => {
+  const ky = -B.thighLen * Math.cos(h), t = d * Math.abs(Math.sin(h + kn)), q = Math.min(ky, ky - B.shinLen * Math.cos(h + kn));
+  return d ? Math.min(q - t * smooth01((t / d - 0.5) * 2), -d * smooth01((Math.sin(h) - 0.6) * 4)) : q;
+};
+const smooth01 = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
+// (at none of these are their hands at work: a weapon on them has the whole of them; and the poses one gets up from slowly)
+const IDLE_ANIMS = new Set(['idle', 'talk', 'stand_guard', 'walk', 'run', 'look_around', 'look_down', 'nod', 'sit', 'crouch', 'sneak', 'wave', 'dizzy']);
+const LOW_POSES = new Set(['beg', 'pray', 'cower', 'kneel', 'sink', 'sob', 'cradle', 'sag', 'duck', 'drop']);
 
 // a phase 0..2pi from a person's appearance (its seed), for rhythms that must not differ from one browser or run to the next
 function seedPhase(app, salt = 0) {
@@ -522,6 +550,7 @@ export class HumanModel {
     this.heldKey = null; this.heldMesh = null;
     this.toolKey = null; this.toolMesh = null;
     this.arms = null;                 // the arsenal: the weapon in their hands, those holstered
+    this.wpS = { on: false, name: null, t: 0, f: 0, s: 1, prone: 0, turn: 0, quick: 1, prop: null, low: 0, down: false, dy: 0, fol: 0, o: {} };   // ... what they do with one on them (weapons/poses.js)
     this.rx = null;                   // ... and how they take a blow (weapons/reactions.js)
     this.fall = null;                 // ... and go down, and get up (weapons/fall.js)
     // at work (hollow/chores.js): the chore's state (kept: nothing made a frame), published as this.chore while it runs;
@@ -1227,7 +1256,7 @@ export class HumanModel {
         this.fidgetT = 6 + Math.random() * 9;
       }
       const f = this.fidget;
-      if (f && !s.pose) {
+      if (f && !s.pose && !s.wp) {
         f.t += dt;
         const k = Math.sin(Math.min(1, f.t / 1.8) * Math.PI);
         if (f.kind === 'look') p.headY = Math.sin(f.t * 2.2) * 0.7 * k;
@@ -1397,6 +1426,15 @@ export class HumanModel {
     if (!s.dead) this._pose(p, s.pose, B);
     else { p.shLZ = -0.25; p.shRZ = 0.25; p.elL = 0.2; p.elR = 0.25; p.headZ = 0.25; p.knL = -0.1; p.knR = -0.05; }
     if (s.fi && !s.dead && !hold && !s.disp && !fd && !lieDown) lean += ablazePose(p, this.t, seedPhase(this.app, 0.37));
+    // ---- a weapon on them, or on someone else, or heard: what the body says to that (weapons/poses.js; which, and how
+    // frightened: ai/gunpoint.py)
+    const wp = s.wp && !s.dead && !s.uncon && !s.sleep && !s.fi && !hold && !s.disp && !fd && !lieDown && !this.alien ? s.wp : null;
+    const W = this.wpS;
+    W.on = !!wp;
+    if (wp || W.prone > 0) {
+      const o = this._weaponPose(p, wp, s, dt, lean, moving, choreOn || !IDLE_ANIMS.has(anim), fd || !!hold || !!s.disp || !!s.dead);
+      lean = o.lean; hipsY += o.dy;
+    } else { W.name = null; W.turn = 0; W.quick = 1; W.prop = null; W.down = false; W.low = Math.max(0, W.low - dt); }
     // ---- everything up to here speaks of the torso as people do: a positive lean, spineX or chestX bows it forward. The
     // joints turn the other way about (positive tips the torso back - the sense the Hollow's poses, the chores and the
     // Display Stand's are written in), so it is turned over here, once; the feelings and the flinch below, written the
@@ -1432,9 +1470,9 @@ export class HumanModel {
     if (s.sit && !lieDown && !fixed) {
       hipsY = px(0.04) + B.legD * 0.3; p.hipLX = 1.5; p.hipRX = 1.5; p.knL = -1.45; p.knR = -1.45; p.anL = 0; p.anR = 0;
       if (fem > 0.5) { p.hipLZ = 0.06; p.hipRZ = -0.06; p.knL = -1.35; p.knR = -1.55; }
-      if (anim === 'idle' || anim === 'sit') { p.shLX = 0.35; p.shRX = 0.35; p.elL = 0.75; p.elR = 0.75; if (fem > 0.5) { p.shLY = -0.35; p.shRY = 0.35; } }
+      if ((anim === 'idle' || anim === 'sit') && !W.on) { p.shLX = 0.35; p.shRX = 0.35; p.elL = 0.75; p.elR = 0.75; if (fem > 0.5) { p.shLY = -0.35; p.shRY = 0.35; } }
     }
-    if (s.held && !s.dead && !fixed && !choreOn && !['hammer', 'chop', 'mine', 'saw', 'build', 'eat', 'drink', 'play_music', 'dance'].includes(anim) && !s.pose) {
+    if (s.held && !s.dead && !fixed && !choreOn && !['hammer', 'chop', 'mine', 'saw', 'build', 'eat', 'drink', 'play_music', 'dance'].includes(anim) && !s.pose && !W.on) {
       p.elR = Math.max(p.elR, 0.7); p.shRX = Math.max(p.shRX, 0.25);
     }
     // ---- foot planting on steps and slabs (two-bone IK on each leg)
@@ -1452,25 +1490,33 @@ export class HumanModel {
     }
     // ---- keep the feet (or a kneeling knee) on the ground: the pelvis height follows the lowest point of the legs
     // (a device's standing and kneeling poses too: a frame's sag, the wheel's step, the echo's knees)
+    let follow = null;
     if (!s.sit && !lieDown && (!fixed || (ho && ho.follow)) && anim !== 'jump') {
-      const low = (h, kn) => { const ky = -B.thighLen * Math.cos(h); return Math.min(ky, ky - B.shinLen * Math.cos(h + kn)); };
-      const lowest = Math.min(low(p.hipLX, p.knL), low(p.hipRX, p.knR));
+      const thick = W.on || W.low > 0 ? B.legD / 2 : 0;
+      const lowest = Math.min(legLow(B, p.hipLX, p.knL, thick), legLow(B, p.hipRX, p.knR, thick));
+      follow = hipsY - B.legLen;
       // (how much lower than upright the pose stands: the walk goes that much lower too)
       this.dropS = lerp(this.dropS || 0, Math.max(0, B.legLen + lowest), 1 - Math.exp(-dt * 10));
       hipsY = -lowest + (hipsY - B.legLen);           // keep extra offsets (dance bounce, stance) on top
     } else this.dropS = 0;
-    // ---- smoothing towards the targets
-    const k = 1 - Math.exp(-dt * 12);
+    // ---- smoothing towards the targets (a fright is quicker than that; and nobody springs up off their knees)
+    const k = 1 - Math.exp(-dt * 12 * W.quick), kl = W.low > 0 && !W.down && !moving ? 1 - Math.exp(-dt * 4.5) : k;
     const c = this.cur;
     // (the legs' own targets are smoothed apart: c holds them as drawn, the walk's steps in them)
     const legC = this.legC || (this.legC = {});
     for (const key of LEG_KEYS) if (legC[key] !== undefined) c[key] = legC[key];
-    for (const key in p) c[key] = c[key] === undefined ? p[key] : lerp(c[key], p[key], k);
+    for (const key in p) c[key] = c[key] === undefined ? p[key] : lerp(c[key], p[key], kl !== k && LEG_SET.has(key) ? kl : k);
     for (const key in c) if (!(key in p) && typeof c[key] === 'number' && !['lie', 'hipsY', 'lean', 'spin'].includes(key)) c[key] = lerp(c[key], 0, k);
     const j = this.j;
     c.lie = lerp(c.lie || 0, lieDown, 1 - Math.exp(-dt * 4));
-    c.hipsY = lerp(c.hipsY ?? hipsY, hipsY - bob, k);
-    c.lean = lerp(c.lean || 0, lean, k);
+    c.hipsY = lerp(c.hipsY ?? hipsY, hipsY - bob, kl);
+    if (follow !== null && !fixed && (W.on || W.low > 0)) {
+      // (down on their knees and up again: the height goes with the legs as they are on the way, not as they are to be)
+      W.dy += (follow - W.dy) * k;
+      const at = -Math.min(legLow(B, c.hipLX, c.knL, B.legD / 2), legLow(B, c.hipRX, c.knR, B.legD / 2)) + W.dy;
+      W.fol = Math.min(1, W.fol + dt * 6); c.hipsY = lerp(c.hipsY, at, W.fol);
+    } else { W.dy = 0; W.fol = 0; }
+    c.lean = lerp(c.lean || 0, lean, kl);
     for (const key of LEG_KEYS) legC[key] = c[key] || 0;
     // the walk takes the legs as they set off and gives them back as they stop
     const walkOn = walks && (moving || turns) && !lieDown;
@@ -1482,6 +1528,7 @@ export class HumanModel {
     // resting on the back rather than sinking into the bed or the ground
     this.root.rotation.set(-c.lie * Math.PI / 2, this.spinA + c.lie * Math.PI, 0);
     this.root.position.y = c.lie * (B.hipsD / 2 + B.hipsZ + 0.1) * S;
+    this.root.position.z = 0;
     j.hips.rotation.set(0, c.pelvisY || 0, c.pelvisZ || 0);
     if (gw > 0.001 && c.lie < 0.5) {
       const Q = j.hips.quaternion, O = LEG_OUT;
@@ -1497,6 +1544,15 @@ export class HumanModel {
     }
     j.spine.rotation.set(c.lean * 0.6 + (c.spineX || 0), -(c.pelvisY || 0) * 0.5, c.spineZ || 0);
     j.chest.rotation.set(c.lean * 0.4 + (c.chestX || 0), c.chestY || 0, c.chestZ || 0);
+    if (W.turn > 0) {
+      // face down (weapons/poses.js pronePose): the whole of them turned over about the knees, the pelvis where it was (never
+      // further than the back has straightened by then: the face would go through the floor)
+      const th = Math.min(W.turn * Math.PI / 2, Math.max(0, 1.56 + Math.min(0, j.spine.rotation.x + j.chest.rotation.x))), h = j.hips.position.y;
+      const w8 = clamp(th * 5), flat = Math.max(B.hipsD / 2 - B.hipsZ, B.chestD / 2 + B.bust * 0.7) + 0.3;
+      this.root.rotation.x -= th;
+      this.root.position.y += w8 * (flat * (1 - Math.cos(th)) + (B.thighLen + 2 - h) * Math.cos(th)) * S;
+      this.root.position.z = h * Math.sin(th) * S;
+    }
     j.shoulderL.rotation.set(c.shLX, c.shLY || 0, c.shLZ); j.shoulderR.rotation.set(c.shRX, c.shRY || 0, c.shRZ);
     j.elbowL.rotation.x = c.elL; j.elbowR.rotation.x = c.elR;
     j.hipL.rotation.set(c.hipLX, 0, c.hipLZ || 0); j.hipR.rotation.set(c.hipRX, 0, c.hipRZ || 0);
@@ -1523,7 +1579,7 @@ export class HumanModel {
       // holdGroup's rz 1.45: the plane under her soles would be sideways, and the cloth carried along it flared out)
       const ht = this.holdTurn;
       const turned = !!hold && (holdLying(hold) || !!(ht && (Math.abs(ht.rz) > 0.5 || Math.abs(ht.rx) > 0.5)));
-      const flat = fd ? F.flat : c.lie, floor = flat > 0.5 || turned || fd ? null : Math.min(soleL, soleR);
+      const flat = fd ? F.flat : Math.max(c.lie, W.turn), floor = flat > 0.5 || turned || fd ? null : Math.min(soleL, soleR);
       for (const sk of this.skirts) sk.update({ fwd, back, spread, shin, lie: flat, floor, roll: c.pelvisZ || 0 });
     }
     // ---- look-at with neck and head limits; the server turns the body when the target leaves the cone
@@ -1533,7 +1589,7 @@ export class HumanModel {
     // what a device, a chore or a true form's hunch does with the head is reckoned in their own poses)
     let tyaw = 0, tpitch = c.headX || 0;
     const upright = !fixed && !choreOn && !this.alien, bowed = -(j.spine.rotation.x + j.chest.rotation.x);
-    if (s.look && s.look[0] !== 'yaw' && ctx.worldPos && !(ho && !ho.look)) {
+    if (s.look && s.look[0] !== 'yaw' && ctx.worldPos && !(ho && !ho.look) && !(W.prone > 0.3)) {
       const eye = ctx.worldPos.clone(); eye.y += this.dims.H * 0.9;
       const dx = s.look[0] - eye.x, dy = s.look[1] - eye.y, dz = s.look[2] - eye.z;
       const yawTo = Math.atan2(-dx, -dz);
@@ -1601,7 +1657,7 @@ export class HumanModel {
       else if (fd) at = F.hang(h.piv.parent === j.head, h.side);                      // (down on the ground: whichever way that is)
       else {
         const stream = (h.cape ? 0.1 + clamp(speed * 0.12, 0, 0.7) * Math.max(0, ahead) : clamp(speed * 0.07, 0, 0.35) * h.sway * Math.max(0, ahead));
-        at = clamp(-(h.piv.parent === j.head ? nape : back) * 0.9, -1.1, h.side ? 0.5 : 0.05) - stream + wob;
+        at = clamp(-(h.piv.parent === j.head ? nape : back) * 0.9 + W.turn * 1.5, -1.1, h.side ? 0.5 : 0.05) - stream + wob;
       }
       h.piv.rotation.x = lerp(h.piv.rotation.x, at, 1 - Math.exp(-dt * 6));
       if (h.swing) h.piv.rotation.z = lerp(h.piv.rotation.z, Math.sin(this.t * 1.3 + h.k) * 0.06 + (c.pelvisY || 0) * 0.3 * h.side, 1 - Math.exp(-dt * 5));
@@ -1612,7 +1668,7 @@ export class HumanModel {
     // changes and shown from the grasp to the setting down (_propShow: in place, nothing made) - else what the snapshot says
     // it holds; never anything while held in a device or a field
     const co = choreOn ? this._co : null;
-    const inHand = co && co.prop ? co.prop : (fixed || s.hw ? null : s.held || null);
+    const inHand = co && co.prop ? co.prop : (fixed || s.hw ? null : s.held || W.prop);
     if (inHand && TOOL_SET.has(inHand)) { this.setHeld(null); this.setTool(inHand); } else { this.setTool(null); this.setHeld(inHand); }
     this._propShow(co && co.prop ? !!co.show : true, dt);
     this.chore = co;                                // (a device's frame times its reaction to it: CLIENT 7.4)
@@ -1721,10 +1777,35 @@ export class HumanModel {
   }
 
   // emotional body language. s.em = [strongest feeling, intensity], s.cold = cold stress, s.pain = pain
+  // the pose for a weapon (wp: [which, how long already, how frightened, which side leads], from the server; null: getting up
+  // again): laid over p; returns {lean, dy, ...}
+  _weaponPose(p, wp, s, dt, lean, moving, busy, off) {
+    const W = this.wpS;
+    if (wp) {
+      if (W.name !== wp[0] || wp[1] < W.t - 0.35 || wp[1] > W.t + 0.8) { W.t = wp[1] || 0; W.name = wp[0]; } else W.t += dt;
+      W.f += ((wp[2] || 0) - W.f) * (1 - Math.exp(-dt * 5)); W.s = wp[3] < 0 ? -1 : 1;
+    } else W.name = null;
+    const o = W.o, age = (this.app && this.app.age) ?? 30;
+    o.T = this.t; o.t = W.t; o.f = W.f; o.s = W.s; o.v = seedPhase(this.app, 0.53) / (Math.PI * 2); o.kid = 1 - this.B.grow; o.old = age > 64 ? 1 : 0;
+    o.moving = moving; o.busy = busy; o.dy = 0; o.quick = 1; o.prop = null;
+    // face down on the ground: a way to go, and the way back
+    const down = !!wp && (wp[0] === 'flat' || wp[0] === 'dive') && !moving && !s.sit && !off;
+    o.dive = down ? wp[0] === 'dive' : o.dive;
+    W.prone = off || s.sit ? 0 : clamp(W.prone + (down ? dt * (o.dive ? 2.5 : 0.85) : -dt * (moving ? 2.6 : 1.05)));
+    if (wp && !down) lean += weaponPose(p, wp[0], o);
+    W.turn = 0;
+    if (W.prone > 0) { const r = pronePose(p, W.prone, o, lean); lean = r[0]; W.turn = r[1]; }
+    W.quick = o.quick; W.prop = o.prop;
+    W.down = W.prone > 0 || LOW_POSES.has(W.name);
+    W.low = W.down ? 0.9 : Math.max(0, W.low - dt);
+    o.lean = lean;
+    return o;
+  }
+
   _emotionLayer(p, s, B, moving, set) {
     const [emo, xi] = s.em || [null, 0];
     const k = clamp(xi);
-    const free = !s.pose && !s.sit && !this._choreOn;   // arms are free unless a pose, a seat or a chore already uses them
+    const free = !s.pose && !s.sit && !this._choreOn && !this.wpS.on;   // arms are free unless a pose, a seat or a chore already uses them
     const t = this.t;
     if (s.cold > 0.4) {                               // shivering: a fast fine tremble, arms in when standing
       const sh = Math.sin(t * 34) * 0.03 * s.cold;

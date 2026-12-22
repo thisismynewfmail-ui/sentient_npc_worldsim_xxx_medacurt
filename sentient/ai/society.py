@@ -470,7 +470,7 @@ def deliver_report(mgr, reporter, guard, it, now, by_phone=False):
     reporter.mind.feel("contentment", 0.1, guard.id, "I told the guard", None, now)
     if culprit == mgr.s.player.id:
         fine(mgr, data.get("crime"), now, data.get("victim"), trust)
-        mgr.s.notify("law", "A guard has heard about your %s%s." % (data.get("crime", "crime"), " over the telephone" if by_phone else ""))
+        mgr.s.notify("law", "A guard has heard about your %s%s." % (re.sub(r"^an? ", "", data.get("crime") or "crime"), " over the telephone" if by_phone else ""))
     mgr.say(guard, random.choice(["I'll look into it.", "Thank you. Leave it with me.", "Right. Where did they go?",
                                   "Understood - I'm on it."]))
 
