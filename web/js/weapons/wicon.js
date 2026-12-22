@@ -6,6 +6,9 @@ import { weaponFaces } from './wmodel.js';
 
 const cache = new Map();
 const SIZE = 64;
+// is a face's fourth corner where a parallelogram's would be (the side of a block that tapers isn't one: it is drawn on the
+// one its first three corners make, and cut to its own)
+const flatQuad = (S) => S.length === 4 && Math.hypot(S[0][0] + S[2][0] - S[1][0] - S[3][0], S[0][1] + S[2][1] - S[1][1] - S[3][1]) < 0.05;
 
 export function weaponIconCanvas(spec, size = SIZE) {
   const A = weaponFaces(spec);
@@ -30,7 +33,7 @@ export function weaponIconCanvas(spec, size = SIZE) {
     const n = view(f.N);
     if (n[2] <= 0.02) continue;
     const S = f.P.map(view);
-    const depth = (S[0][2] + S[1][2] + S[2][2] + S[3][2]) / 4;
+    const depth = S.reduce((a, s) => a + s[2], 0) / S.length;
     vis.push({ f, S, depth, light: n });
     for (const s of S) { minX = Math.min(minX, s[0]); maxX = Math.max(maxX, s[0]); minY = Math.min(minY, s[1]); maxY = Math.max(maxY, s[1]); }
   }
@@ -63,7 +66,16 @@ export function weaponIconCanvas(spec, size = SIZE) {
   }
   for (const v of vis) {
     const f = v.f;
-    const P0 = scr(v.S[0]), P1 = scr(v.S[1]), P3 = scr(v.S[3]);
+    // (the rectangle its texels lie on: itself, or for an eight-sided end the square round it, cut to its corners)
+    const Q = f.rect ? f.rect.map(view) : v.S;
+    const P0 = scr(Q[0]), P1 = scr(Q[1]), P3 = scr(Q[3]);
+    g.save();
+    if (f.rect || !flatQuad(v.S)) {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.beginPath();
+      v.S.forEach((s, i) => { const p = scr(s); if (i) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); });
+      g.closePath(); g.clip();
+    }
     const a = (P1[0] - P0[0]) / f.w, b = (P1[1] - P0[1]) / f.w, cc = (P3[0] - P0[0]) / f.h, d = (P3[1] - P0[1]) / f.h;
     g.setTransform(a, b, cc, d, P0[0] - a * f.ox - cc * f.oy, P0[1] - b * f.ox - d * f.oy);
     // (a hair of overlap closes the seams between faces)
@@ -72,6 +84,7 @@ export function weaponIconCanvas(spec, size = SIZE) {
     const n = v.light;
     const dark = n[1] < -0.5 ? 0.0 : Math.abs(n[0]) > 0.6 ? 0.28 : n[2] > 0.7 ? 0.0 : 0.12;
     if (dark > 0) { g.fillStyle = 'rgba(0,0,0,' + dark + ')'; g.fillRect(f.ox, f.oy, f.w, f.h); }
+    g.restore();
   }
   g.setTransform(1, 0, 0, 1, 0, 0);
   // a dark outline round the silhouette (the icons' house style)

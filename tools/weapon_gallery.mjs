@@ -34,23 +34,24 @@ import json, random, sys
 sys.path.insert(0, ${JSON.stringify(ROOT)})
 from sentient.items import weapongen as WG
 set_, seed = ${JSON.stringify(set)}, ${seed}
+# (picture, maker, archetype, palette, the parts it shows)
 CONCEPT = [
-    ("concept_blunderbust_00.png", "scrap", "blunderbuss", "scrap_bare", {}),
-    ("concept_experiment_00.png", "proto", "projector", "proto_teal", {}),
-    ("concept_minigun_00.png", "foundry", "minigun", "foundry_copper", {}),
-    ("concept_pistol_alien_00.png", "hollow", "raygun", "hollow_crimson", {}),
-    ("concept_pistol_scrap_00.png", "scrap", "pistol", "scrap_rust", {}),
-    ("concept_pistol_scrap_01.png", "scrap", "pistol", "scrap_bare", {}),
-    ("concept_railgun_alien_00.png", "hollow", "railgun", "hollow_teal", {}),
-    ("concept_rifle_00.png", "oldworld", "rifle", "old_walnut_iron", {}),
-    ("concept_rifle_01.png", "foundry", "rifle", "foundry_copper", {"sgt": "scope"}),
-    ("concept_rifle_scrap_00.png", "scrap", "rifle", "scrap_molten", {}),
-    ("concept_shotgun_scrap_00.png", "scrap", "shotgun", "scrap_copper_plum", {"sgt": "scope"}),
-    ("concept_sniper_alien_00.png", "hollow", "sniper", "hollow_magenta", {}),
+    ("concept_rifle_00.png", "meridian", "rifle", "meridian_service", dict(bar="std", mz="suppressor", mag="box", stk="skeletal", sgt="iron", grp="wood", und="bayonet")),
+    ("concept_rifle_01.png", "foundry", "rifle", "foundry_copper", dict(bar="finned", mz="brake", mag="box", stk="wood", sgt="scope", grp="std", und="bayonet")),
+    ("concept_rifle_scrap_00.png", "scrap", "rifle", "scrap_molten", dict(bar="std", mz="none", mag="drum", stk="wood", sgt="iron", grp="wood", und="bayonet")),
+    ("concept_shotgun_scrap_00.png", "scrap", "shotgun", "scrap_copper_iron", dict(bar="vented", mz="brake", mag="tube", stk="wood", sgt="scope", grp="wood", und="none")),
+    ("concept_tomygun_00.png", "foundry", "smg", "foundry_blued", dict(bar="std", mz="comp", mag="drum", stk="wood", sgt="iron", grp="wood", und="none")),
+    ("concept_steampunk_00.png", "foundry", "smg", "foundry_copper", dict(bar="std", mz="none", mag="box", stk="wood", sgt="none", grp="wood", und="none")),
+    ("concept_blunderbust_00.png", "oldworld", "blunderbuss", "old_walnut_iron", dict(bar="std", mz="flare", mag="none", stk="wood", sgt="none", grp="wood", und="none")),
+    ("concept_special_shotgun_00.png", "oldworld", "shotgun", "old_black_brass", dict(bar="twin", mz="none", mag="none", stk="wood", sgt="iron", grp="wood", und="none")),
+    ("concept_pistol_scrap_00.png", "scrap", "pistol", "scrap_rust", dict(bar="std", mz="suppressor", mag="box", stk="none", sgt="iron", grp="std", und="none")),
+    ("concept_pistol_scrap_01.png", "scrap", "pistol", "scrap_bare", dict(bar="std", mz="suppressor", mag="box", stk="none", sgt="none", grp="wood", und="none")),
+    ("concept_pistol_alien_00.png", "hollow", "raygun", "hollow_crimson", dict(bar="std", mz="none", mag="none", stk="none", sgt="none", grp="std", und="none", x=["antenna", "stripes"])),
+    ("concept_sniper_alien_00.png", "hollow", "sniper", "hollow_magenta", dict(bar="long", mz="brake", mag="long", stk="chitin", sgt="none", grp="std", und="blade")),
+    ("concept_railgun_alien_00.png", "hollow", "railgun", "hollow_teal", dict(bar="std", mz="none", mag="cell", stk="skeletal", sgt="none", grp="std", und="none")),
+    ("concept_minigun_00.png", "foundry", "minigun", "foundry_copper", dict(bar="std", mz="none", mag="drum", stk="none", sgt="none", grp="std", und="none")),
+    ("concept_experiment_00.png", "proto", "projector", "proto_teal", dict(bar="coil", mz="coil_tip", mag="canister", stk="none", sgt="none", grp="std", und="none")),
     ("concept_spear_scrap_00.png", "scrap", "spear", "scrap_bare", {}),
-    ("concept_special_shotgun_00.png", "oldworld", "shotgun", "old_black_brass", {}),
-    ("concept_steampunk_00.png", "foundry", "smg", "foundry_copper", {}),
-    ("concept_tomygun_00.png", "foundry", "smg", "old_walnut_iron", {}),
 ]
 rng = random.Random(seed)
 out = []
@@ -59,18 +60,12 @@ if set_ == 'makers':
         for ak in F['arch']:
             out.append(WG.generate(seed=rng.getrandbits(32), faction=fk, archetype=ak, tech=0.95, rarity=rng.choice([0, 1, 2, 3]))['w'])
 elif set_ == 'concept':
-    # each concept image beside its nearest look-alike: (image, maker, archetype, palette, parts forced)
+    # each concept image beside the weapon it shows, as its maker builds it
     for img, fk, ak, pk, pt in CONCEPT:
-        best = None
-        for i in range(400):
-            w = WG.generate(seed=rng.getrandbits(32), faction=fk, archetype=ak, tech=0.95, rarity=2, palette=pk)['w']
-            score = sum(1 for k, v in (pt or {}).items() if (w.get('pt') or {}).get(k) == v)
-            if best is None or score > best[0]:
-                best = (score, w)
-            if score == len(pt or {}):
-                break
-        w = best[1]
-        w['_img'] = img
+        w = WG.generate(seed=rng.getrandbits(32), faction=fk, archetype=ak, tech=0.95, rarity=2, palette=pk)['w']
+        w['pt'].update(dict({'bdy': 0, 'hd': 0, 'x': []}, **pt))
+        w['pat'] = 'molten' if pk == 'scrap_molten' else 'plain'
+        w['wr'], w['id'], w['_img'] = 0.35, w['id'] + '_c', img
         out.append(w)
 elif set_ == 'fittings':
     # one weapon for every part and every extra there is, on as many different archetypes as come up: how each is fitted
@@ -98,6 +93,27 @@ print(json.dumps(out))
 `;
 const specs = JSON.parse(execFileSync('python3', ['-c', py], { maxBuffer: 64 << 20 }).toString());
 
+// the camera of the concept pictures: a little ahead of a weapon's side (yaw) and above it (pitch), as close as it all fits
+function aim(THREE, bb, aspect, yaw, pitch, fov = 24) {
+  const cam = new THREE.PerspectiveCamera(fov, aspect, 1, 8000), dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+  const P = [], v = new THREE.Vector3(), mid = bb.getCenter(new THREE.Vector3());
+  for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) P.push([x, y, z]);
+  let dist = 40;
+  for (let k = 0; k < 60; k++) {
+    let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+    cam.position.copy(mid).addScaledVector(dir, dist); cam.lookAt(mid); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    for (const p of P) { v.set(...p).project(cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+    // (centred on what is seen of it)
+    const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1), h = Math.tan(fov * Math.PI / 360) * dist;
+    mid.addScaledVector(right, (x0 + x1) / 2 * h * aspect).addScaledVector(up, (y0 + y1) / 2 * h);
+    const fit = Math.max((x1 - x0) / 2, (y1 - y0) / 2) / 0.92;
+    if (Math.abs(fit - 1) < 0.004 && Math.abs(x0 + x1) < 0.01) break;
+    dist *= Math.min(1.5, Math.max(0.6, fit));
+  }
+  cam.position.copy(mid).addScaledVector(dir, dist); cam.lookAt(mid);
+  return cam;
+}
+
 async function main() {
   const srv = spawn('python3', ['main.py', '--no-browser', '--port', String(port), '--data', data], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
   const stop = () => { try { srv.kill('SIGTERM'); } catch (e) { /* gone */ } };
@@ -115,11 +131,12 @@ async function main() {
   if (set === 'concept') {
     const imgs = {};
     for (const sp of specs) imgs[sp._img] = 'data:image/png;base64,' + fs.readFileSync(path.join(ROOT, 'weapon_concept_images', sp._img)).toString('base64');
-    const per = 8;
+    const per = 4;
     for (let pg = 0; pg * per < specs.length; pg++) {
       const chunk = specs.slice(pg * per, pg * per + per);
-      const prof = await page.evaluate(async ({ chunk, imgs, W, H }) => {
+      const prof = await page.evaluate(async ({ chunk, imgs, W, H, AIM }) => {
         const THREE = await import('three');
+        const aim = new Function('return ' + AIM)();
         const M = await import('/js/weapons/wmodel.js');
         const profiles = [];
         document.body.innerHTML = '';
@@ -132,10 +149,10 @@ async function main() {
         const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: true, alpha: true });
         renderer.setScissorTest(true);
         renderer.outputColorSpace = THREE.SRGBColorSpace;
-        const cw = Math.floor(W / 4), ch = Math.floor(H / 4);
+        const cw = Math.floor(W / 2), ch = Math.floor(H / 4);
         for (let i = 0; i < chunk.length; i++) {
           const spec = chunk[i];
-          const col = (i % 2) * 2, row = Math.floor(i / 2);
+          const col = 0, row = i;
           const ix = col * cw, rx = (col + 1) * cw, cy = row * ch;
           const im = document.createElement('img');
           im.src = imgs[spec._img];
@@ -143,17 +160,12 @@ async function main() {
           document.body.appendChild(im);
           const scene = new THREE.Scene();
           scene.background = new THREE.Color(0x2c2e34);
-          scene.add(new THREE.AmbientLight(0xffffff, 1.05));
-          const dl = new THREE.DirectionalLight(0xffffff, 1.35); dl.position.set(-0.4, 1.4, 1.2); scene.add(dl);
+          scene.add(new THREE.AmbientLight(0xffffff, 2.5));             // (light of pi shows a texel as it was painted)
+          const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(-0.4, 1.4, 1.2); scene.add(dl);
           const w = M.buildWeapon(spec);
           scene.add(w.group);
           const bb = w.asset.bbox;
-          const len = Math.max(bb.max.x - bb.min.x, (bb.max.y - bb.min.y) * 2.2);
-          const cam = new THREE.PerspectiveCamera(20, cw / ch, 1, 4000);
-          const mid = new THREE.Vector3((bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, 0);
-          const dist = len * 2.05;
-          cam.position.set(mid.x + dist * 0.12, mid.y + dist * 0.16, dist * 0.98);
-          cam.lookAt(mid);
+          const cam = aim(THREE, bb, cw / ch, 0.36, 0.17);
           renderer.setViewport(rx, H - cy - ch, cw, ch);
           renderer.setScissor(rx, H - cy - ch, cw, ch);
           renderer.render(scene, cam);
@@ -178,7 +190,7 @@ async function main() {
           document.body.appendChild(lab);
         }
         return profiles;
-      }, { chunk, imgs, W, H });
+      }, { chunk, imgs, W, H, AIM: aim.toString() });
       for (const l of prof) console.log('  ours: ' + l);
       await sleep(600);
       const file = path.join(out, `gallery_concept_${pg + 1}.png`);
@@ -193,8 +205,9 @@ async function main() {
   const cols = 6, rows = 4, per = cols * rows;
   for (let pg = 0; pg * per < specs.length; pg++) {
     const chunk = specs.slice(pg * per, pg * per + per);
-    await page.evaluate(async ({ chunk, cols, rows, W, H }) => {
+    await page.evaluate(async ({ chunk, cols, rows, W, H, AIM }) => {
       const THREE = await import('three');
+      const aim = new Function('return ' + AIM)();
       const M = await import('/js/weapons/wmodel.js');
       const I = await import('/js/weapons/wicon.js');
       document.body.innerHTML = '';
@@ -213,17 +226,12 @@ async function main() {
         const cx = (i % cols) * cw, cy = Math.floor(i / cols) * ch;
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x3c3f48);
-        scene.add(new THREE.AmbientLight(0xffffff, 1.05));
-        const dl = new THREE.DirectionalLight(0xffffff, 1.35); dl.position.set(-0.4, 1.4, 1.2); scene.add(dl);
+        scene.add(new THREE.AmbientLight(0xffffff, 2.5));
+        const dl = new THREE.DirectionalLight(0xffffff, 0.9); dl.position.set(-0.4, 1.4, 1.2); scene.add(dl);
         const w = M.buildWeapon(spec);
         scene.add(w.group);
         const bb = w.asset.bbox;
-        const len = Math.max(bb.max.x - bb.min.x, (bb.max.y - bb.min.y) * 1.6);
-        const cam = new THREE.PerspectiveCamera(22, cw / ch, 1, 4000);
-        const mid = new THREE.Vector3((bb.min.x + bb.max.x) / 2, (bb.min.y + bb.max.y) / 2, 0);
-        const dist = len * 2.9;
-        cam.position.set(mid.x + dist * 0.22, mid.y + dist * 0.2, dist * 0.95);
-        cam.lookAt(mid);
+        const cam = aim(THREE, bb, cw / ch, 0.36, 0.17);
         renderer.setViewport(cx, H - cy - ch, cw, ch);
         renderer.setScissor(cx, H - cy - ch, cw, ch);
         renderer.render(scene, cam);
@@ -237,7 +245,7 @@ async function main() {
         img.style.cssText = `position:absolute;left:${cx + cw - 70}px;top:${cy + ch - 70}px;width:64px;height:64px;image-rendering:pixelated;background:#2a2c33;border:1px solid #555`;
         document.body.appendChild(img);
       }
-    }, { chunk, cols, rows, W, H });
+    }, { chunk, cols, rows, W, H, AIM: aim.toString() });
     await sleep(400);
     const file = path.join(out, `gallery_${set}_${pg + 1}.png`);
     await page.screenshot({ path: file });
