@@ -20,3 +20,4 @@
 - 09:52 UTC MISTAKE: copied factory-next over scratchpad/tree, which the d6-mimic and d1-lung builders share; also replaced mimic's sync.sh. Not restored (lung is editing it live); reported to main. Mimic's cantor2 + controls_fuzz runs of 09:51:56-09:53:00 are void. I use ONLY scratchpad/d2-somnarium-private from now on. Goes into report.md.
 - 09:56 UTC: row, module, klines, tests/kinds drafted; panel gate 0 fails; own checks 23/23 (private tree). Next: kind_/pose_somnarium.js.
 - 10:15 UTC: stubs landed (4bf2378), ff-merged, drafts laid over, two signed commits. Runner taken from fp/wp31r into the private tree only.
+- 10:26 UTC: finished. live=True, owncheck clean, review.md, report.md, doc_delta.md, needs.md, builder_report.json written.
