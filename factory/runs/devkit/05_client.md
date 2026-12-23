@@ -1,6 +1,6 @@
 # 05 The model: `kind_<key>.js`
 
-Read on `factory-next` dd46038 (the 33 stubs; `kitc`'s service points, `layoutOf`, `also`, dark when broken, suites with `--kind`): **an older branch merges it first** (not 4d83f02, b7de72e or f8acb99: their devices.js does not parse). `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your own worktree.
+Read on `factory-next` ecde7dd (the 33 stubs; `kitc`'s service points, `layoutOf`, `also`, dark when broken, suites with `--kind`, no block drawn under a model): **an older branch merges it first** (not 4d83f02, b7de72e or f8acb99: their devices.js does not parse). `F` = `/tmp/claude-0/s/700943689241/scratchpad/factory`, `DK` = `$F/runs/devkit`, `W` = your own worktree.
 `file:line` = in `web/js/hollow/` unless it says `tests/`; `dev:` = `devices.js`. **(run)** = proven by a run here; everything else was read at the line given; what is neither says "(unverified)".
 Metres, radians, seconds; colours linear. Her pose, the art direction, the pictures: `06_look.md`. This section is the machine.
 
@@ -97,31 +97,31 @@ Listed in your deck's aggregator (the stub's line; never edit it): `import * as 
 | field | type, meaning | default | read by |
 |---|---|---|---|
 | `tier` | `'hero' 'standard' 'row' 'fixture'`: budget class and radii (2.3) | standard | manager, suites, gallery |
-| `at` | `[x,y,z]` the machine's middle: distances, tiers, the light it stands in, sound and fx go by it | 0,0,0 | dev:2882 |
+| `at` | `[x,y,z]` the machine's middle: distances, tiers, the light it stands in, sound and fx go by it | 0,0,0 | dev:2915 |
 | `low` | lowest y (negative for a hanging body): the F6 cutaway | 0 | manager |
-| `origin` | the point of YOUR model that the tile's `g.ax` names (2.2). **Two or more places: the mean of your `seats`, x, y AND z** (the hub, gut, spire or wheel centre where the layout has one). Wrong = the machine stands metres off, or a seat's height in the air | 0,0,0 | `_place` dev:2866 |
-| `atOf(dev, out, D)` | the middle when it depends on `dev.g` (a swing, a height): `out` holds the world middle, write a WORLD point. At placing, not per frame | - | dev:2885, in a try |
-| `layoutOf(dev, at)` | what follows the hive's LAYOUT: returns any of `{pick, beacons, service}` for THIS device (a bowl at `dev.g.h`, the far end of a row), each in its field's own form; what is left out is the kind's. `at([x,y,z])` turns a place given as `dev.g` gives it into the model's frame. At placing, not per frame | - | dev:2899 `_fit`, in a try |
-| `variant(dev)` | string from `dev.g`: another static geometry (`parts(q, variant)`), another batch. A new `g` that changes it rebuilds the device | '' | `_kvOf` dev:2841 |
-| `parts(q, variant)` | returns `{ part: { material: [geometry, ...] } }`. Called at q 1 and, with `far`, at q .45; once per kind and variant, never per device. The lists are merged and disposed. Only `base` is placed for you | required | `_mergeKind` dev:2785 |
+| `origin` | the point of YOUR model that the tile's `g.ax` names (2.2). **Two or more places: the mean of your `seats`, x, y AND z** (the hub, gut, spire or wheel centre where the layout has one). Wrong = the machine stands metres off, or a seat's height in the air | 0,0,0 | `_place` dev:2899 |
+| `atOf(dev, out, D)` | the middle when it depends on `dev.g` (a swing, a height): `out` holds the world middle, write a WORLD point. At placing, not per frame | - | dev:2918, in a try |
+| `layoutOf(dev, at)` | what follows the hive's LAYOUT: returns any of `{pick, beacons, service}` for THIS device (a bowl at `dev.g.h`, the far end of a row), each in its field's own form; what is left out is the kind's. `at([x,y,z])` turns a place given as `dev.g` gives it into the model's frame. At placing, not per frame | - | dev:2932 `_fit`, in a try |
+| `variant(dev)` | string from `dev.g`: another static geometry (`parts(q, variant)`), another batch. A new `g` that changes it rebuilds the device | '' | `_kvOf` dev:2874 |
+| `parts(q, variant)` | returns `{ part: { material: [geometry, ...] } }`. Called at q 1 and, with `far`, at q .45; once per kind and variant, never per device. The lists are merged and disposed. Only `base` is placed for you | required | `_mergeKind` dev:2818 |
 | `far` | `true`: draw `parts(.45)` beyond `full`. Without it the far tier draws the near geometry (and fails the 40 % rule) | false | |
-| `batch` | `true`: two or more on a deck share one draw per material of `base` (lit materials and `glow` only) | false | dev:3651 |
-| `build(D, dev, v)` | the device's living parts, once when it comes near (≤ 6 builds or 3 ms a frame, nearest first). Allocate here | no-op | dev:3676 |
-| `frame(D, dev, v, f)` | near (L0) every frame, far (L1) every third with the time gone by (`f.dt` ≤ .3). **Not run** while `st.broken`, while growing (`st.gr` < .95), beyond `any`, on a hidden deck. Allocate nothing | no-op | dev:3608 |
-| `ownGlow` | `true`: YOU drive `v.gdv.uI` (the `glow` material of `parts`); else the manager eases it to `.8*glowK` | false | dev:3576 |
+| `batch` | `true`: two or more on a deck share one draw per material of `base` (lit materials and `glow` only) | false | dev:3688 |
+| `build(D, dev, v)` | the device's living parts, once when it comes near (≤ 6 builds or 3 ms a frame, nearest first). Allocate here | no-op | dev:3713 |
+| `frame(D, dev, v, f)` | near (L0) every frame, far (L1) every third with the time gone by (`f.dt` ≤ .3). **Not run** while `st.broken`, while growing (`st.gr` < .95), beyond `any`, on a hidden deck. Allocate nothing | no-op | dev:3645 |
+| `ownGlow` | `true`: YOU drive `v.gdv.uI` (the `glow` material of `parts`); else the manager eases it to `.8*glowK` | false | dev:3613 |
 | `seats` | `[[x,y,z,yaw], ...]`: `seat(x,y,z,yaw=0)` (0 = facing -z), `rowSeats(n,pitch,y,z,yaw,x0)`, `ringSeats(n,R,y,f0)`. **Count = the row's `slots`**; the tile's `g.sc[s]` wins | [] | stand-ins, gallery, suites |
 | `pose` | the hold name of the slots: a string or one per seat = the row's `pose` | the key | stand-ins, suites |
 | `standin` | the crowd's modes: `{on, off, night, mix: [[mode, share]], crowned, sa(dev,s)}` | on endure, off watch, night doze, mix despair .15, listen .1 | standins 632 |
-| `hx(D, dev, v, s, out, f)` | per seat after each `frame`: write numbers into `out` (one reused object a seat): her pose reads them as `C.hold.<key>`, live woman and crowd alike. The hold's own names win over yours: `k m s f at sg sa ey kick ka` and whatever your server's `snap()` returns (`u`, `sp`) | - | dev:3615, in a try |
-| `carried` + `slotFrame(D, dev, s, out)` | she moves with the machine: write `out.p.x/y/z` (WORLD) and `out.yaw` | - | dev:3124, in a try |
+| `hx(D, dev, v, s, out, f)` | per seat after each `frame`: write numbers into `out` (one reused object a seat): her pose reads them as `C.hold.<key>`, live woman and crowd alike. The hold's own names win over yours: `k m s f at sg sa ey kick ka` and whatever your server's `snap()` returns (`u`, `sp`) | - | dev:3652, in a try |
+| `carried` + `slotFrame(D, dev, s, out)` | she moves with the machine: write `out.p.x/y/z` (WORLD) and `out.yaw` | - | dev:3159, in a try |
 | `beacons` | `[[x,y,z,size,colour,src(dev)]]`: the points of light at 80-180 m. colour `'glow'` or `'#rrggbb'`; `src` 0..1.6 (≤ .1 when broken or dormant), default `glowK`. **`src` also runs when `dev.vis` is null**: read `dev.st`, `dev.glowK` only | [] | dev:2495 |
-| `pick` | `[[x0,y0,z0,x1,y1,z1]]` local boxes: click a tall or hanging body. Read today by gallery and suite only (`pickDevice` dev:3177 has no caller in `player.js`): declare it all the same | [] | |
+| `pick` | `[[x0,y0,z0,x1,y1,z1]]` local boxes: click a tall or hanging body. Read today by gallery and suite only (`pickDevice` dev:3212 has no caller in `player.js`): declare it all the same | [] | |
 | `service` | where a chore's hands go (2.10). Without it every unit only stands and watches | watched | index 293 |
 | `crown` | `{at:[x,y,z], n: 1 or 2, spread, slack 1.02..1.6 (1.1), follow: null 'x' 'z', solids}`: `tether.js` draws the cable to a crowned woman; you draw the socket. **Declaring it crowns every STAND-IN here** (standins 639): leave it out where the women wear none | - | index 281 |
-| `sound` | `{r, fn, landmark}` + `export function sound` (2.12) | silent | dev:4183 |
-| `lamp(D, dev, out)` | asks for one of the 6 shared world lamps within 40 m: `out.x/y/z` (world), `out.want` 0..1, `out.col` (a THREE.Color of yours) | - | dev:4130, in a try |
-| `sig(D, dev, out)` | writes `out.breath` / `out.beat` 0..1 for the whole hall (the Lung, the Heart: nobody else) | - | dev:3260, in a try |
-| `onFx(D, dev, v, m)` | an effect of the server near you (2.11) | - | dev:3152, in a try |
+| `sound` | `{r, fn, landmark}` + `export function sound` (2.12) | silent | dev:4220 |
+| `lamp(D, dev, out)` | asks for one of the 6 shared world lamps within 40 m: `out.x/y/z` (world), `out.want` 0..1, `out.col` (a THREE.Color of yours) | - | dev:4167, in a try |
+| `sig(D, dev, out)` | writes `out.breath` / `out.beat` 0..1 for the whole hall (the Lung, the Heart: nobody else) | - | dev:3296, in a try |
+| `onFx(D, dev, v, m)` | an effect of the server near you (2.11) | - | dev:3187, in a try |
 | `span` | truthy: the body spans a well; it is seen from the decks that well joins | - | decks 380 |
 | `lod` | your own radii over the tier's `{build,full,any,free,imp,crowd}` (kept in order; `imp <= any` = no beacons) | the tier's | common 40 |
 | `budget` | `{draws, drawsFar, tris, verts, farVerts}` you promise, inside the class. A `batch` kind's default `drawsFar` is 2: **declare 4** if a lone device needs more (2.3) | the class | gallery, `run.py` |
@@ -174,7 +174,7 @@ A draw = one mesh on screen: each material of each part is one; an `_inst`, `_fl
 | `_worldQuat(obj, out)`, `_face(mesh, group, cam)`, `_cuffPoints(m, v)` | rotation without decompose; a billboard; her wrists and ankles with radii |
 | `_v[0..11]`, `_q _q2 _q3`, `_m`, `_e`, `_col` | scratch, yours until the hook returns |
 
-`D.S.g` shared shapes (never dispose): `sphere quad disc unitCyl openCyl unitBox ring gem crystal rod bell pod basin lens halo tread ...` (dev:2699-2751); `D.S.tex` `panes glyphs bio`; `D.S.m` the materials, `D.S.m.mv(name, 'BREATHE')` a variant.
+`D.S.g` shared shapes (never dispose): `sphere quad disc unitCyl openCyl unitBox ring gem crystal rod bell pod basin lens halo tread ...` (dev:2732-2784); `D.S.tex` `panes glyphs bio`; `D.S.m` the materials, `D.S.m.mv(name, 'BREATHE')` a variant.
 `kinds_common.js`: `seat rowSeats ringSeats`; **`glowStep(d)`** (clamps to ±.2), `glowTo(cur, want)`; **`pulseStep(dev, hz, f)`** moves `dev.ph` on (≤ 2 Hz, scaled by the Looks), `pulsePhase`; `TIER_LOD TIER_BUDGET VIEW DETAIL CAM STANDIN`; `stubKind`.
 
 ### 2.5 `biomech.js`: the shapes and what they cost
@@ -259,7 +259,7 @@ Any other define gives the plain material without a word; two joined (`'BREATHE+
 | your `st` keys | a new value now and then: it JUMPS | ease with `x += (want - x) * (1 - Math.exp(-dt * rate))`, rate .5-2 for levels, 8-14 for a stop |
 | power failing, gone | `dev.pw` < .3 falters, 0 = none | `live * pwK`, `lit`: dimmer and slower, at 0 dead still and all but dark |
 | a fault | `st.fault` | the manager stutters `f.dt` and shows an amber ember at `at`; you show WHERE it is (a slack cord, a dry glass) |
-| broken / growing / dormant | `st.broken`, `st.gr` 0..1, `st.dorm` | the manager's (dev:3519), nothing to do in your file: `frame` is not called (growing: until .95; run). Broken, dormant: frozen where it stood (only a liquid's and a thread's own current runs on), silent, every `uI uInner uGlowI` of your meshes, the beacons and the lamp down to .1 in about half a second (run: .90 -> .10), back when mended; dormant also small. Growing: scaled from its root |
+| broken / growing / dormant | `st.broken`, `st.gr` 0..1, `st.dorm` | the manager's (dev:3556), nothing to do in your file: `frame` is not called (growing: until .95; run). Broken, dormant: frozen where it stood (only a liquid's and a thread's own current runs on), silent, every `uI uInner uGlowI` of your meshes, the beacons and the lamp down to .1 in about half a second (run: .90 -> .10), back when mended; dormant also small. Growing: scaled from its root |
 | resting, eased, asleep | nothing of its own. Your row may ADD a key when the drawing would lie without it (`LESSONS.md`, "State keys") | slower, dimmer, a cord laid by: never the same picture as "off" |
 | sabotage | your row's keys (`jam`, a level at 0, a cut line) | the part itself: a wheel that strains, a hose that hangs |
 | somebody at work | `f.tend.model.chore` = `{style, k 0..1, n, prop, show, lean, reach, named}` or null | react to phase `k`: a lever is down for `k` < .32, a canister pours to `k` .5 and holds to .75 |
@@ -275,7 +275,7 @@ Any other define gives the plain material without a word; two joined (`'BREATHE+
 - **Rule of the project**: a hand points at a valve, slab, port, buckle, or at her wrist or shoulder: never at chest, belly, hips or the place she occupies. `_` catches the jobs that lead her in and out (`put take keep meet wake round tonic`): its point is on the machine, well clear of her.
 
 ### 2.11 Effects
-Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occupants of exactly that cell flinch (index 335), and `onFx` goes to the nearest kind that has one within 4 m of the effect, measured to its middle or its anchor (dev:3152). One effect at several devices: `also: [[x,y,z], ...]` in the message, further anchors (at most 7): each device there hears it once, everybody held there flinches, bolt and sound play once at `pos`. `fx.js` has already SOUNDED it: draw only.
+Your server code sends `hollow_<name>` with `pos` = **the anchor cell**: the occupants of exactly that cell flinch (index 335), and `onFx` goes to the nearest kind that has one within 4 m of the effect, measured to its middle or its anchor (dev:3187). One effect at several devices: `also: [[x,y,z], ...]` in the message, further anchors (at most 7): each device there hears it once, everybody held there flinches, bolt and sound play once at `pos`. `fx.js` has already SOUNDED it: draw only.
 
 | `hollow_` | heard to | drawn by | her kick |
 |---|---|---|---|
@@ -367,15 +367,15 @@ The server half: `tests/test_hollow_kind.py --kind <key>` (its U5 plays every `h
 1. *Bytes a frame, no `new` in sight.* A number passed to or returned from a call V8 does not inline is a 16-byte object. `biomech.c01` in a frame: 50 bytes (run); the one-line `k01`: 0. Also: `Math.hypot`, `Euler.set`, a `let` merged from several branches, a value chosen by `?:` and stored, `for..of`, spreads, closures, template strings, `Math.random`,
    emptying an array to length 0, `setHex`, `world.lightAt`. Write vector components one by one; keep numbers in fields first made as fractions, or in a `Float64Array` on `v`. `run.py` prints the function and line.
 2. *A throw in `frame` is caught, once a frame, for ever*: the body freezes, her crowd double and `hx` stop, 5 kB of garbage a frame (run). `run.py` prints the first errors.
-3. *A throw in `build`* leaves the bare `base` and then an error EVERY frame at dev:3585 (run). *A throw in `parts(1)`*: nothing drawn, `parts` run again every frame, 61 times in 60 (run). *In `parts(.45)`*: one error, an EMPTY far model: the machine vanishes at 48 m (run).
-4. *A throw in `sound` silences every machine after yours, every frame; one in a beacon's `src` freezes everybody's beacons* (one try for all: dev:3243, 3238; run). Guard what may be null.
+3. *A throw in `build`* leaves the bare `base` and then an error EVERY frame at dev:3622 (run). *A throw in `parts(1)`*: nothing drawn, `parts` run again every frame, 61 times in 60 (run). *In `parts(.45)`*: one error, an EMPTY far model: the machine vanishes at 48 m (run).
+4. *A throw in `sound` silences every machine after yours, every frame; one in a beacon's `src` freezes everybody's beacons* (one try for all: dev:3279, 3274; run). Guard what may be null.
 5. *One NaN in a shared value is everyone's trouble.* Tile values through `k01` before they reach a uniform, a matrix or a lamp.
 
 **Drawing**
 6. *The machine's glass vanishes when a second one stands on the deck.* A batched `base` holds lit materials and `glow` only; glass, skin, fluid belong in `build` (run).
 7. *A part is there near and gone far*: a material or part missing from `parts(.45)` is not drawn far. Leave out on purpose only.
 8. *Nothing breathes or sways*: the geometry came through `parts()` (channels dropped), or the define is not in 2.7's table (no error).
-9. *A stool inside the stool*: the terrain draws your anchor block too, in its shape: `stool` and sockets .625 m high, `cube` a metre, `chair`, `carpet` a plate. Swallow it. It will soon not be drawn under the 33 (`LESSONS.md` 70): never let it BE your seat, step or base. On a `stool` anchor seat her at ≥ .63, the same number in `seats`, the server's `body_at` and the pose.
+9. *A stool inside the stool, or suddenly nothing to stand on*: the terrain draws your anchor block and the sockets of further places only until the first model of your kind stands, and again when a build fails (dev:2699; a stub never hides them). For the feet, the pick and the outline they stay what they are: `stool` and sockets .625 m high, `cube` a metre, `chair`, `carpet` a plate. So never let a block BE your seat, step or base: model every one of them. On a `stool` anchor seat her at ≥ .63, the same number in `seats`, the server's `body_at` and the pose.
 10. *Over budget and nobody knows why*: studs, claws, vertebrae, throne, bellows (2.5). Lower q to .75 first, then the count, then the far model. A lone batched kind draws its own base: `budget.drawsFar: 4`.
 11. *The machine stands 3 m off, or floats a seat's height, in a real hive*, and right in the gallery: the layout sends `g.ax`, your `origin` is not the mean of your seats (2.1; run: two places at .63 m lift it .63 m).
 12. *Not seen from the deck above*: a body in a well needs `span`.
@@ -425,7 +425,7 @@ The server half: `tests/test_hollow_kind.py --kind <key>` (its U5 plays every `h
 
 | what | where to look |
 |---|---|
-| **The anchor block and the hall's sockets** will not be drawn under the 33 kinds any more; stool blocks' height | `kitc`, `LESSONS.md` 70 |
+| **The rail, its racks and loading arms** (`out`, `in`: 2.1): who reads them, which side the arm needs free | `$F/design/transport.md` 8, `LESSONS.md` 137, 138 |
 | **The galleries show default seats**, never the hive's layout (`g`): a wrong `origin`, a service point or pick box that should follow the layout shows only in a hive. Real layouts, `demo.g`, walls round an alcove are coming. Tiles that come with their chunk carry no `g` yet either (`devices.TILE_V2` is False) | `$F/runs/kitc/READY.md` |
 | A new machine's `cfg` is `{}`: your row's Looks defaults do not reach the browser yet. A second colour of yours: `dev.cfg.<key>` with that default behind it, never a bare constant | `kitd`, `LESSONS.md` 69 |
 | Seat pads as hide on ribs (`fp/pads`), the old kinds clear of their women (`fp/clip`): use `seatGeo` as it is, it gets better by itself | their branches |

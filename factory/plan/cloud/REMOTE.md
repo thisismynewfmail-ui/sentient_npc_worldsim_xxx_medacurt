@@ -18,6 +18,8 @@ F = /tmp/claude-0/s/700943689241/scratchpad/factory (the same path as on the mai
    that said plainly (Workflow args: have {build:true, verdict:'FAIL'} after writing your finding into F/runs/<id>/verdict.json in the same form).
 6. **Allowed pushes**: only claude/bold-tesla-5qkxg2-wip/<your package ids> (with -b2.. when a branch was amended), claude/bold-tesla-5qkxg2-wip/<id>-notes and claude/bold-tesla-5qkxg2-wip/farm-<your number>. Never the branches factory, factory-next, coord,
    claude/bold-tesla-5qkxg2 or main; never force; no pull requests, no comments, no new branches elsewhere.
+   **Packages you were given later** (kitd, kitp, kitm, kitw, ways1 to ways4, d7-*) need no new branch and no new permission: `bash F/plan/cloud/carrier.sh <your number> <id> [<id>...]` puts their code and their reports on your own farm-<number> as one
+   carrier commit (its parents are the packages' heads). Write `<your number> <id> <id>...` into F/farm_extra.txt (one line) and farm_loop.sh does it every twelve minutes; do not name them to push_pkg.sh. The main coordinator's watcher reads the carriers.
 7. **Attribution**: commits are signed and end with `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>` and `Claude-Session: <your session's URL>`; no other model names anywhere. The owner's name and e-mail address never appear anywhere.
 8. **The end**: when every package of yours has its final PASS (or its rounds are used up): push, send one closing message with verdicts, commits and open points, and stop. Do not start other work, do not archive anything.
 

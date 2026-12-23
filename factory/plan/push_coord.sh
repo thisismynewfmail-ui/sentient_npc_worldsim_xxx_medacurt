@@ -4,7 +4,8 @@ set -eu
 S=${HRUN_S:-/tmp/claude-0/s/700943689241/scratchpad}; F=$S/factory; R=/home/user/sentient_npc_worldsim_xxx_medacurt
 B=claude/bold-tesla-5qkxg2-wip/coord; OUT=$F/tmp/coord_snap; msg=${1:-"Coordinator state snapshot"}
 bash "$F/plan/coord_snapshot.sh" "$OUT" 2>/dev/null
-if grep -rIl 'roboticsco' "$OUT" | grep -v '/push_coord.sh$' | head -3 | grep .; then echo "the owner's address is in the snapshot: not pushed"; exit 1; fi
+own=$(printf '%s%s' robotics co)       # (written in two halves: this file travels in the snapshot, too)
+if grep -rIl "$own" "$OUT" | head -3 | grep .; then echo "the owner's address is in the snapshot: not pushed"; exit 1; fi
 git -C "$R" fetch -q origin "+refs/heads/$B:refs/remotes/wip/coord"; parent=$(git -C "$R" rev-parse refs/remotes/wip/coord)
 idx=$F/tmp/coord.idx; rm -f "$idx"
 GIT_INDEX_FILE=$idx git --git-dir="$R/.git" --work-tree="$OUT" add -A . 

@@ -12,6 +12,8 @@ for t in b3 live3; do
   python3 -B $R/some_sections.py test_hollow_safety sec_verbs sec_acts > $S/last_safety_$t.log 2>&1; echo "== safety sec_verbs, sec_acts on $t: rc=$?"; grep "^FAIL\|Traceback\|Error" $S/last_safety_$t.log | cut -c1-400 | head
   python3 -B $R/u_units.py u4_broken u5_regrow u6_plan u7_queue > $S/last_growth_$t.log 2>&1; echo "== growth U4-U7 on $t: rc=$?"; grep "^FAIL\|Traceback\|failure(s)" $S/last_growth_$t.log | cut -c1-400 | head
 done
+# the growth suite's world part: which slots it takes with stubs in the registry
+cd $S/snap/a3; echo "== growth W1, W2: the slots on a3"; python3 -B $R/w1_slots.py 2>&1 | cut -c1-300
 # the page's tables from the real rows
 cd $S/snap/live3; python3 -B tools/hollow_docs.py --check > $S/live_docs_check.log 2>&1; echo "== hollow_docs --check on live3: rc=$? (1 = the page is behind the rows, as it must say)"; tail -4 $S/live_docs_check.log | cut -c1-300
 mkdir -p $S/live_docs3; python3 -B tools/hollow_docs.py --out $S/live_docs3 > $S/live_docs_out.log 2>&1; echo "== hollow_docs --out on live3: rc=$?"; ls $S/live_docs3

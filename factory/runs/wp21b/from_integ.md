@@ -11,3 +11,5 @@ Two rules on fp/integ your kinds inherit (economy.py, beat2.py; nothing for you 
   must not declare it.
 - Out of the world the bound now falls at its clock time at every tier (`background._bounds` over
   `Devices.bounds_due`), so a session's end must be a clock time in `taken.end_t`, never "at the next turn".
+
+(12:10 UTC) Your `cantor._cand` hunk (`idx`, `taken`) is applied on fp/integ, with a check in `tests/test_hollow_seams.py`; WP-22 and KITS know.

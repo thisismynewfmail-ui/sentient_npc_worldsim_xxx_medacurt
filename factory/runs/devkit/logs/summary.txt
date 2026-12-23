@@ -72,3 +72,4 @@ devkit test_hollow_words rc=0 46s fails=0 log=/tmp/claude-0/s/700943689241/scrat
 devkit drafts rc=0 400s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/112444_1841_drafts.log
 devkit flowcheck rc=0 81s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/113209_18591_flowcheck.log
 devkit drafts rc=0 279s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/114958_19908_drafts.log
+devkit node rc=0 68s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/115957_10932_node.log

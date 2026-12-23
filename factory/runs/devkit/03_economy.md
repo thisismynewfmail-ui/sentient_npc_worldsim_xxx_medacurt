@@ -330,7 +330,11 @@ It reads LIVE rows only (compiled in `alloc.py:736-811`). A decision: exits firs
 | `recovery` | `{treats, prio, rates}`: lowest `prio` first for a failing vital; never staffed by need. The row's `rates` are a game HOUR's, `dev_cradle.drift(med, hours, rates)` wants a game DAY's: x 24. Your `tick` and `bg` apply them |
 | `doctrine.wants` | want x 1.3 in that hive, a floor of .3 while its product is under .9 of the cap, and `shed` + 1 |
 
-**What a rule can see** (`v_exit_ctx.py`): `med.*`, `notes.*`, `held_h`, `hive.*` always. Of the device only `id kind deck hall slots free on jam fault broken`: `dev.st.*`, `dev.proc.*`, `dev.tray`, `dev.wear` are not there, so such an exit never fires (with `is False` or `!=`: at once); `dev.p.<dial>` reads the hive's setting there, never the player's (`v_kitd2.py`). `ah.*` reads **0.0** out of the world (`<=` rules fire at once, `>=` never). `body.*` and `mind.*` out of the world: in an `entry` as a body at rest ("rested, warm" holds, "foul, afraid" does not), in `exit` and `stops` False; `["world", "==", 1]` asks where she is. So: decide by `med.*`, or count with `CANTOR.note`. **A key that is not there**: `==`, `<`, `>` are False, but `is False`, `!=` and `not in` are True (`v_when.py`): the row check refuses that for `dev.proc.*`, not for a `dev.st.*` key your `st0` leaves out. `dev.st.on` missing reads True.
+**What a rule can see** (`v_exit_ctx.py`, `v_exit_dial.py`): `med.*`, `notes.*`, `held_h`, `hive.*` always. The rest has holes, so decide by `med.*`, or count with `CANTOR.note`:
+- Of the device only `id kind deck hall slots free on jam fault broken`. An `exit` or `entry` by `dev.st.*`, `dev.proc.*`, `dev.tray`, `dev.wear` never fires (with `is False` or `!=`: at once), and `dev.p.<dial>` gives the hive's setting, never the player's. (Dead for this on the drafts of 12:00 UTC: murmur's `dev.proc.restless`, mimic's `dev.st.rec`.)
+- `ah.*` reads **0.0** out of the world (`<=` rules fire at once, `>=` never): what leaves by an `ah.*` in the world needs `lower_end` or `CANTOR.ask_v2` in your `bg`. `["world", "==", 1]` asks where she is.
+- `body.*` and `mind.*` out of the world: in an `entry` as a body at rest ("rested, warm" holds, "foul, afraid" does not), in `exit` and `stops` False.
+- **A key that is not there**: `==`, `<`, `>` are False, but `is False`, `!=` and `not in` are True (`v_when.py`). The row check refuses that for `dev.proc.*`, not for a `dev.st.*` key your `st0` leaves out. `dev.st.on` missing reads True.
 
 ### 2.11 The Cantor: what you call, and when
 

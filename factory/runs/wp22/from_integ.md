@@ -27,3 +27,12 @@ holds well before its session's end.
 
 Nothing in `alloc.py` or `cantor.py` was changed on fp/integ for this: it is inside your package. `hivetwin.py`'s
 self-test now plants its own harmful answer, and prints this one without judging it.
+
+---
+**Second note (12:10 UTC): one line of `cantor._cand` is done on fp/integ, please do not write it again.** WP-21b proved that the
+candidate `_cand` builds for alloc carries neither `idx` nor `taken`, so every rule on `idx.*` / `taken.*` read the DSL's default: the Memory
+Loom's exit "read" never held, and a woman already read was sent back to it (33 of 200 decisions). fp/integ puts, right after
+`"town": ..., "world": world,`: `"idx": tk, "taken": (n.d.get("taken") if world else None) or None,` (with a comment). A check of it is in
+`tests/test_hollow_seams.py` (new, mine), not in your suite. It reaches factory-next with my next merge.
+And your R2 (a full hive's exits, F1(2)) is the finding above: a pen on a lit deck as the last destination is right; I measure it with
+`tests/hivetwin.py` once yours is on the preview.
