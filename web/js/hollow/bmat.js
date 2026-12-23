@@ -244,14 +244,16 @@ in float vR;
 in vec4 vA;
 in vec3 vGC;
 #endif`;
-// What the hive seats or lays a captive on (PADS): the hide stretched over a pad's ribs and the tendons across it, each a
-// living tissue of its own in whatever lit material the pad is drawn with (the vertices say which: aP, biomech.js TISSUE).
-// Matte, in dark bone, amber and ichor: its colour slack (between the ribs) and taut (over them, where the rib shows
-// through), dark the hide's veins and the gaps between a tendon's strands; gloss and rough as uGloss and uSurf.y are,
-// relief as uBump, through the light a thin hide lets by. Never glossy, never pink or red (test_hollow_biomech.py reads it)
+// What the hive seats or lays a captive on (PADS): the hide stretched over a pad's ribs, the tendons across it and the horn
+// of a pad's own ribs, each a living tissue in whatever lit material the pad is drawn with (the vertices say which: aP,
+// biomech.js TISSUE). Matte, in dark bone, amber and ichor: its colour slack (between the ribs) and taut (over them, where
+// the rib shows through; a horn's worn ends), dark the hide's veins and the gaps between a tendon's strands; gloss and
+// rough as uGloss and uSurf.y are, relief as uBump, through the light a thin hide lets by. Never glossy, never pink or red
+// (test_hollow_biomech.py reads it)
 export const PADS = Object.freeze({
   hide: Object.freeze({ slack: [0.235, 0.163, 0.082], taut: [0.5, 0.418, 0.272], dark: [0.028, 0.066, 0.05], gloss: 0.12, rough: 0.86, f0: 0.012, relief: 0.9, through: 0.12 }),
-  tendon: Object.freeze({ slack: [0.36, 0.3, 0.185], taut: [0.6, 0.53, 0.38], dark: [0.12, 0.096, 0.055], gloss: 0.18, rough: 0.76, f0: 0.02, relief: 0.7, through: 0 }),
+  tendon: Object.freeze({ slack: [0.36, 0.3, 0.185], taut: [0.6, 0.53, 0.38], dark: [0.12, 0.096, 0.055], gloss: 0.18, rough: 0.76, f0: 0.02, relief: 0.7 }),
+  horn: Object.freeze({ slack: [0.13, 0.095, 0.055], taut: [0.46, 0.38, 0.24], dark: [0.05, 0.038, 0.024], gloss: 0.2, rough: 0.72, f0: 0.02, relief: 0.8 }),
 });
 const glf = (x) => (Array.isArray(x) ? `vec3(${x.map((v) => v.toFixed(4)).join(', ')})` : x.toFixed(4));
 // surfaces lit like the world: chitin (glossy black plates, a dim seam of light in each groove, a thin-film sheen), bone,
@@ -291,26 +293,36 @@ void main() {
   vec4 tx = texture(uBio, vec3(vUv * uTexS, uLayer));
   float hgt = tx.a;
   base = mix(base, base * tx.rgb * 2.2, uTexK);
-  // a pad's own tissue in place of all that (0: no pad, 1 its hide, 2 its tendon), its place on it in its own uv - so it
-  // never swims on a pad that moves
-  float pad = floor(vP * 0.5 + 0.01), taut = clamp(vP - 2.0 * pad, 0.0, 1.0);
+  // a pad's own tissue in place of all that (0: no pad, 1 its hide, 2 its tendon, 3 its horn), its place on it in its own
+  // uv - so it never swims on a pad that moves (its layers read at a level taken here, outside the branch)
+  float pad = floor(vP * 0.5), taut = clamp(vP - 2.0 * pad - 0.5, 0.0, 1.0), fine = length(fwidth(vUv)) * 32.0;
   if (pad > 0.5) {
     pat = 7.0 + pad; wrapK = 0.0; iriK = 0.0;
-    if (pad < 1.5) {                                                 // the hide: fibres drawn from rib to rib, veins branching through it
-      vec2 wv = (texture(uBio, vec3(vUv * 1.3 + 0.31, 19.0)).rg - 0.5) * 0.09;
-      vec2 p1 = vUv + wv, p2 = mat2(0.62, 0.78, -0.78, 0.62) * (vUv + wv.yx * 0.7);
-      float fib = texture(uBio, vec3(vUv * vec2(9.0, 3.0), 6.0)).a;
-      float vein = max(smoothstep(0.4, 0.85, texture(uBio, vec3(p1 * vec2(5.2, 4.0), 17.0)).a), 0.75 * smoothstep(0.42, 0.9, texture(uBio, vec3(p2 * 9.5, 17.0)).a));
-      vein *= 1.0 - 0.55 * smoothstep(0.6, 1.0, taut);               // (pressed flat where a rib is under it)
-      hgt = clamp(0.35 + 0.3 * fib + 0.45 * vein, 0.0, 1.0);
-      base = mix(${glf(PADS.hide.slack)}, ${glf(PADS.hide.taut)}, smoothstep(0.2, 1.0, taut)) * (0.72 + 0.56 * fib);
+    if (pad < 1.5) {                                                 // the hide: fibres drawn from rib to rib, veins wandering through it
+      vec2 p = vUv + (vec2(cNoise(vUv * 3.3 + 7.7), cNoise(vUv * 3.3 + 31.3)) - 0.5) * 0.24 + (textureLod(uBio, vec3(vUv * 1.3 + 0.31, 19.0), log2(max(1.0, fine * 1.3))).rg - 0.5) * 0.05;
+      float fib = textureLod(uBio, vec3(vUv * vec2(9.0, 3.0), 6.0), log2(max(1.0, fine * 9.0))).a, deep = cNoise(vUv * 5.1 + 19.0);
+      // (a great vein lies near the skin in one place and deep in the next, the small ones clearest where it is deep)
+      float great = smoothstep(0.46, 0.9, textureLod(uBio, vec3(p * vec2(4.3, 3.4), 17.0), log2(max(1.0, fine * 4.3))).a) * smoothstep(0.2, 0.55, deep);
+      vec2 p2 = mat2(0.62, 0.78, -0.78, 0.62) * p;
+      float small = smoothstep(0.44, 0.9, textureLod(uBio, vec3(p2 * vec2(10.5, 9.0), 17.0), log2(max(1.0, fine * 10.5))).a) * (1.0 - 0.6 * smoothstep(0.45, 0.8, deep));
+      float press = 1.0 - 0.55 * smoothstep(0.5, 1.0, taut), vein = max(great, 0.62 * small) * press;       // (pressed flat where a rib is under it)
+      // (its relief as below: each part of it only where a pixel is finer than its own texels)
+      float near4 = 1.0 - smoothstep(0.3, 0.9, fine * 4.3), near10 = 1.0 - smoothstep(0.3, 0.9, fine * 10.5);
+      hgt = 0.35 + 0.3 * fib * near10 + 0.4 * max(great * near4, 0.62 * small * near10) * press;
+      base = mix(${glf(PADS.hide.slack)}, ${glf(PADS.hide.taut)}, taut) * (0.72 + 0.56 * fib);
       base = mix(base, ${glf(PADS.hide.dark)}, vein * 0.82);
       glossK = ${glf(PADS.hide.gloss)}; roughK = ${glf(PADS.hide.rough)}; f0 = ${glf(PADS.hide.f0)}; bumpK = ${glf(PADS.hide.relief)}; thruK = ${glf(PADS.hide.through)};
-    } else {                                                         // a tendon: strands drawn along it
-      float st = texture(uBio, vec3(vUv * vec2(26.0, 2.5), 6.0)).a;
-      hgt = st;
-      base = mix(${glf(PADS.tendon.dark)}, mix(${glf(PADS.tendon.slack)}, ${glf(PADS.tendon.taut)}, taut), smoothstep(0.12, 0.6, st));
-      glossK = ${glf(PADS.tendon.gloss)}; roughK = ${glf(PADS.tendon.rough)}; f0 = ${glf(PADS.tendon.f0)}; bumpK = ${glf(PADS.tendon.relief)}; thruK = ${glf(PADS.tendon.through)};
+    } else {                                                         // a tendon, or horn: strands drawn along it
+      bool horn = pad > 2.5;
+      float st = textureLod(uBio, vec3(vUv * (horn ? vec2(13.0, 1.5) : vec2(26.0, 2.5)), 6.0), log2(max(1.0, fine * (horn ? 13.0 : 26.0)))).a;
+      hgt = st * (1.0 - smoothstep(0.3, 0.9, fine * (horn ? 13.0 : 26.0))); thruK = 0.0;
+      if (horn) {
+        base = mix(${glf(PADS.horn.dark)}, mix(${glf(PADS.horn.slack)}, ${glf(PADS.horn.taut)}, taut), smoothstep(0.08, 0.55, st));
+        glossK = ${glf(PADS.horn.gloss)}; roughK = ${glf(PADS.horn.rough)}; f0 = ${glf(PADS.horn.f0)}; bumpK = ${glf(PADS.horn.relief)};
+      } else {
+        base = mix(${glf(PADS.tendon.dark)}, mix(${glf(PADS.tendon.slack)}, ${glf(PADS.tendon.taut)}, taut), smoothstep(0.12, 0.6, st));
+        glossK = ${glf(PADS.tendon.gloss)}; roughK = ${glf(PADS.tendon.rough)}; f0 = ${glf(PADS.tendon.f0)}; bumpK = ${glf(PADS.tendon.relief)};
+      }
     }
   }
   vec3 dpx = dFdx(vWorld), dpy = dFdy(vWorld);
@@ -395,9 +407,9 @@ void main() {
     base *= (0.92 + 0.16 * n) * mix(vec3(1.0, 0.8, 0.8), vec3(0.94, 1.0, 1.06), smoothstep(0.3, 0.7, hgt));
     base = mix(base, base * vec3(1.0, 0.5, 0.52), vnet * 0.5);
     gloss *= 1.1 + 0.6 * smoothstep(0.4, 0.8, hgt);
-  } else {                                                           // a pad's hide or tendon: matte, nothing of the hall mirrored in it
+  } else {                                                           // a pad's hide, tendon or horn: matte, nothing of the hall mirrored in it
     base *= 0.82 + 0.36 * n;
-    sh = pat < 8.5 ? 0.68 + 0.32 * smoothstep(0.0, 0.55, taut) : 0.8 + 0.2 * taut;      // (the hide lies deep between its ribs)
+    sh = pat < 8.5 ? 0.7 + 0.3 * smoothstep(0.0, 0.45, taut) : 0.8 + 0.2 * taut;      // (the hide lies deep between its ribs)
     gloss *= 0.5 + 0.5 * taut;
     envK = 0.0;
     cav = 0.0;
@@ -1027,7 +1039,7 @@ export function shaderMaterial(U, frag, per, o = {}) {
     blending: o.blending || THREE.NormalBlending, side: o.side !== undefined ? o.side : THREE.FrontSide });
   // (a part without aP is no pad: three hands a program the default of an attribute its geometry lacks - set when the
   // geometry is first drawn with it, so a value left by another program's default, 0 or 1, may stand in its place later:
-  // a tissue's code is 2 or more, never one of those)
+  // a pad's aP is over 2, never one of those)
   if (m.defaultAttributeValues) m.defaultAttributeValues.aP = [0];
   m.userData.per = per;
   RECIPE.set(m, { U, frag, per, o });
