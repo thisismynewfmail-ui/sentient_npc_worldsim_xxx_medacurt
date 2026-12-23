@@ -16,7 +16,6 @@ import csv
 import io
 import json
 import os
-import random
 import shutil
 import subprocess
 import sys
@@ -31,7 +30,7 @@ from sentient.hollow import alloc as AL, background as BG, economy as ECO, growt
 
 SEED = 3
 WIDE = 3                            # (what more movers would have been sent to do: asked every third time they ran out)
-BUDGET = 10.0                       # seconds of a quiet core (audit 3.3; Pace: whatever else the machine does)
+BUDGET = 10.0                       # seconds of a quiet core (audit 3.3; hollowstand.Pace: whatever else the machine does)
 PAGES, SLOW = "--pages" in sys.argv, "--slow" in sys.argv
 fails, excused, took = [], [], {}
 
@@ -43,45 +42,13 @@ def check(ok, what):
     return bool(ok)
 
 
-class Pace:
-    """How fast this machine is just now: a fixed piece of plain Python of the kind the game's code is made of - small dicts
-    read in no order, calls, floats, a sort, a text - timed between the runs.  A machine full of other work stretches it as
-    it stretches them (the same work takes up to twice the processor time beside busy neighbours), a slower game does not:
-    so the suite's cost is told in seconds of a quiet core, and only the game's own code can make it too long."""
-    QUIET = 0.0050                  # CPU s a round: the slow end of the quickest rounds its timed lane shows (4.2-5.1 ms)
-
-    def __init__(self):
-        rng = random.Random(1)
-        self.rows = [{"id": "n%d" % i, "med": {"strain": rng.random(), "plasma": rng.random()}, "taken": {"dev": "d%d" % (
-            i % 97)}} for i in range(6000)]
-        rng.shuffle(self.rows)
-        self.got = []
-
-    @staticmethod
-    def _one(r, k):
-        return min(1.0, max(0.0, float((r.get("med") or {}).get(k, 0.0)) * 0.97 + 0.01))
-
-    def take(self, n=2):
-        for _ in range(n):
-            t, by = time.process_time(), {}
-            for r in self.rows:
-                d = (r.get("taken") or {}).get("dev")
-                by[d] = by.get(d, 0.0) + self._one(r, "strain") - self._one(r, "plasma")
-            ",".join("%s:%.3f" % x for x in sorted(by.items(), key=lambda x: (-x[1], x[0])))
-            self.got.append(time.process_time() - t)
-
-    def slowed(self):
-        """How many times longer this machine takes now than a quiet one."""
-        return sum(self.got) / len(self.got) / self.QUIET
-
-
-pace = Pace()
+pace = E.HS.Pace(4)                 # (how fast this machine is just now, looked at between the runs: hollowstand)
 
 
 def guarded(fn):
     """A section: an exception in it is a failure of its own; what it took of the processor is told at the end."""
     def run(*a, **kw):
-        t, own = time.process_time(), sum(pace.got)
+        t, own = time.process_time(), sum(pace.ms)
         try:
             return fn(*a, **kw)
         except Exception as e:
@@ -89,8 +56,8 @@ def guarded(fn):
             traceback.print_exc()
             check(False, "%s raised %s: %s" % (fn.__name__, type(e).__name__, e))
         finally:
-            took[fn.__name__[4:]] = time.process_time() - t - (sum(pace.got) - own)
-            pace.take(4)
+            took[fn.__name__[4:]] = time.process_time() - t - (sum(pace.ms) - own) / 1000.0
+            pace.tick(8)
     return run
 
 
@@ -172,7 +139,7 @@ def sec_cells():
     for size in E.SIZES:
         for doc in ("labor", "harvest"):
             r = out[size, doc] = E.run_cell(size, doc, SEED, 3.0, rule="short", wide=WIDE)
-            pace.take(4)
+            pace.tick(8)
             told(r, "%s %s, %d women of %d places, %d devices" % (size, doc, r["women0"], r["capacity"], r["devices"]))
     keys = {e["key"] for r in out.values() for e in r["checks"] if e["decides"]}
     want = {"E0", "D0", "H1.debt", "H1.fed", "H2.cap", "H2.spill", "H4", "H5.half", "H7", "H9.load", "H9.late"}
@@ -553,21 +520,21 @@ def sec_tool():
             rc = E.main(list(argv))
         return rc, o.getvalue(), e.getvalue()
     try:
-        base = ["--size", "small", "--doctrine", "harvest", "--days", "0.25", "--seed", "5", "--no-h13"]
+        base = ["--size", "small", "--doctrine", "harvest", "--days", "0.25", "--seed", str(SEED), "--no-h13"]
         rc, text, _ = main(*(base + ["--out", out]))
-        name = os.path.join(out, "eco_small_harvest_5_steady")
+        name = os.path.join(out, "eco_small_harvest_%d_steady" % SEED)
         with open(name + ".json") as f:
             j = json.load(f)
         with open(name + ".csv", newline="") as f:
             rows = list(csv.DictReader(f))
         lines = text.splitlines()
-        check(rc == 0 and j["seed"] == 5 and len(rows) == 6 and {"bank1", "band3", "lumen", "torque", "S_gel", "women",
+        check(rc == 0 and j["seed"] == SEED and len(rows) == 6 and {"bank1", "band3", "lumen", "torque", "S_gel", "women",
                                                                  "moves_made", "oldest_order"} <= set(rows[0])
               and all({"id", "value", "bound", "pass"} <= set(e) for e in j["checks"]) and "rows" not in j,
               "a run writes its JSON (%d checks, each with its value and pass or fail) and its CSV (a row a game hour: "
               "%d columns)" % (len(j["checks"]), len(rows[0])))
         wide = max(len(x) for x in lines[:-1])
-        check(len(lines) <= 60 and wide <= 118 and "seed 5" in lines[0] and any(x.startswith("first wrong:") for x in lines),
+        check(len(lines) <= 60 and wide <= 118 and "seed %d " % SEED in lines[0] and any(x.startswith("first wrong:") for x in lines),
               "its page is one screen (%d lines, %d wide), names its seed and what went wrong first" % (len(lines), wide))
         old = copy.deepcopy(j)                          # (as if the run before it had been another: a tuner's last number)
         old["means"]["bank1"][0], old["cell"] = 0.123, "code 0123456789ab"
@@ -594,7 +561,7 @@ def sec_tool():
         check(rcs == [2, 2, 2] and not os.path.exists(os.path.join(ROOT, "eco")),
               "an --out inside the repository, a scenario of no such name and a step of 0 are refused (%s)" % rcs)
         sc = [s for s in E.SCENARIOS if E.Scenario(s, 1).skip()][:1]
-        m = ["--matrix", "--sizes", "small", "--doctrines", "harvest", "--seeds", "5", "--days", "0.25", "--out", out,
+        m = ["--matrix", "--sizes", "small", "--doctrines", "harvest", "--seeds", str(SEED), "--days", "0.25", "--out", out,
              "--scenarios", ",".join(["steady"] + sc)]
         c0 = time.process_time()
         one = main(*m)
@@ -648,7 +615,7 @@ def main():
     sec_broken()
     sec_can_fail(E.run_cell("small", "harvest", SEED, 0.5, rule="full", keep=True))
     sec_tool()
-    cpu, slow = time.process_time() - T0 - sum(pace.got), pace.slowed()
+    cpu, slow = time.process_time() - T0 - sum(pace.ms) / 1000.0, pace.slow()
     parts = ", ".join("%s %.1f" % (k, v / slow) for k, v in took.items())
     check(cpu / slow < BUDGET, "the suite takes %.1f s of a quiet core (< %g s; it was %.1f s of this one, %.2f times as "
                                "slow): %s" % (cpu / slow, BUDGET, cpu, slow, parts))
