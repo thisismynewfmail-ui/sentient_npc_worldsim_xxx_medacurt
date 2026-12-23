@@ -178,7 +178,11 @@ const KIND = {
     }
     // ---- what moves
     // the lids over the eyes: petals of horn hung from the crown's rim (the group is drawn down over them)
-    const lids = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + 0.13; lids.push(ribBand([ring(a, 0.53, 0.07), ring(a + 0.02, 0.605, 0.03), ring(a, 0.612, -0.05), ring(a, 0.57, -0.11)], 0.15, { q: far ? 0.3 : 0.45, segs: 14, k: 0.12, keel: 0.6, keelSide: 1, twist: 0, up: out3(a, 0), width: (t) => 0.7 + 0.3 * sm(t * 3) - 0.6 * sm((t - 0.72) / 0.28) })); }
+    const lids = [];
+    for (let i = 0; i < 12; i++) {
+      const a = i / 12 * TAU + 0.13;
+      lids.push(sheet(far ? 2 : 6, far ? 1 : 3, (u, v) => { const b = 2 * u - 1, e = b * b; return ring(a + b * (0.27 - 0.07 * v * v) * 0.7, 0.597 + 0.034 * Math.sin(0.4 + 2.2 * v) + 0.014 * (1 - Math.abs(b)), 0.085 - v * (0.2 - 0.07 * e) - 0.02 * e); }));
+    }
     // the shade: bands of scutes, each over the next, let down outside the ribs
     const nb = far ? 5 : 7, shade = sheet(far ? 10 : 22, nb * 2 - 1, (u, v) => {
       const a = u * TAU, j = Math.round(v * (nb * 2 - 1)), b = Math.floor(j / 2), low = j % 2, y = 2.13 - 1.98 * Math.min(1, (b + (low ? 1.12 : 0)) / nb);
