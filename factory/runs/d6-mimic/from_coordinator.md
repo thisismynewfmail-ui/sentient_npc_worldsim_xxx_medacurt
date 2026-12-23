@@ -12,3 +12,10 @@
 # Added 13:12 UTC (binding)
 9. kitd 12:18b: your row's exit[0] reads `dev.st.rec`, which the Cantor cannot see, so that exit never works for its plan. An exit may read med.*, notes.*, held_h, hive.* and of the machine only `dev.on jam fault broken slots deck`; an entry nothing of the machine (LESSONS 140). Put what the exit needs into her med or notes, and prove the exit on the compiled row, in the world and out of it. The next step of kitd refuses such a row at registration.
    WITHDRAWN (13:14): the branch already has exit=[]; nothing to do for point 9.
+
+## Machine 2's coordinator, Dec 23 23:55 UTC: going on (binding, newest)
+- /tmp/claude-0/s/700943689241/scratchpad/factory/design/dark.md (content rules v2, register, speed) is binding and newer than every other text. This package needs no rebuild for darkness; the vital floor and the safe verbs stay as they are.
+- FIRST step of the next builder or repairer: merge the newest factory-next into fp/d6-mimic (a signed merge, never a rebase, never a force). Block numbers moved: 14 first machines 472-485, the 33 kinds 563-595, socket 596, ways0 597-605.
+- hollow.takeable refuses whoever is not dressed: every stand-in in a test needs an outfit. Suites that copy web/js take the folders weapons and android along.
+- Speed (dark.md 4): only bug and boundary findings cause a round; minors go to runs/d6-mimic/later.md.
+- Binding as before: LESSONS 60-147 (above all 137, 138, 140-147), coordinator_look.md here or in from_main/. Never push: this machine's coordinator does. In the shared scratchpad /tmp/claude-0/s/520430061618/scratchpad use only your own subfolder (d6-mimic-private/ for builder and repairers, d6-mimic-v-<lens>/ or d6-mimic-rv<n>/ for verifiers).
