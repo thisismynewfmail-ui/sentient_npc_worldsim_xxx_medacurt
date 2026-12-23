@@ -1,0 +1,11 @@
+# d2-orchard: doc delta
+- Kinds: the Replenishment Orchard is live (gen 2, deck 2, recovery; six couches). Page: docs/hollow-kinds/orchard.md.
+- Row: `eats.haem` 0.0 instead of 1.0 (a unit is drawn when a transfusion begins, `ECO.draw`); mode `whisper` instead of the design's `talk` (hold.m stays `talk`); row `verbs`/`effects` name the framework's `dial` and `override`.
+- Row state keys: dr, fr, tx, warm of the stub and three new: `ln` (bit k: the line of couch k is out of her arm), `up` (1 while the trunk lifts broth), `po` (0..99, one more for every pour: the browser sends a swell up the trunk at once).
+- Row `med` no longer names `tone` (it stays in recovery.rates): WP-28's rule for a row that names it would stop her tone from falling.
+- Looks: `fruit` #f28f29, `veins` 0.5 (the browser's LOOK is the same).
+- Service points: cup (0.05, 0.92, 3.22) and valve (0.3, 0.98, 3.3) in the model's frame, 0.8 m from the stand; a feed root leads there.
+- Pour: 0.04 gel a point of nutrition, a drip flask 0.2.
+- Panel: the places' cards show drip, warmth, plasma; 'The line' for the 'Left forearm' gauge.
+- Seat height 0.68 (the layout's sockets are 0.625 high), couches on a ring of 2.1 m round the middle of the six cells.
+- The stay is capped at 20 game hours; a drip stay at 1.5 L.

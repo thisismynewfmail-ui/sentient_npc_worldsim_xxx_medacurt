@@ -1,0 +1,76 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d2-orchard",
+   "title": "WP-D2.4 `orchard` - Replenishment Orchard",
+   "device": "orchard",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d2-orchard",
+ "run": "wf_3ba74d21-3c9",
+ "started": "2026-12-23T09:39:32.736Z",
+ "now": "repair 2",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": [
+   {
+    "repair": true,
+    "verdict": "FAIL"
+   }
+  ]
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a3e0c55f4e98da208",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "ab1141252d1500cb8",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "a8ba353c5f124ace5",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a6471e25e3378b5ce",
+   "done",
+   null
+  ],
+  [
+   "re-verify",
+   null,
+   "a0c0ee8c95699e8e5",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair2",
+   null,
+   "a9fd6b450afc2ba86",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d2-orchard",
+ "head": "ab07f301eae29c0bd5f1b6f987fabaea297b9328",
+ "uncommitted": 2,
+ "as_of": "2026-12-23T12:38Z"
+}
