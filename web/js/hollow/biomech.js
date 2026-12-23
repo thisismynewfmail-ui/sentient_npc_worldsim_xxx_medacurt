@@ -452,9 +452,10 @@ export function vertebralArch(path, o = {}) {
 // radians and flaring outward toward its tip; barrel-shaped (the middle ribs widest), each sloping down toward the front;
 // axis 'z' lays it on its back (the spine along z on the floor's side, the ribs rising round a trough or over a bed).
 // Bone: one geometry (ribs aK = rib index, the spine's vertebrae after them). WP-10b: each rib is a ribBand - broad, flat,
-// twisting, keeled, its head knobbed at the spine - on a spine of the new vertebrae, no heavier than WP-10's cage at
-// either quality (a band's rings follow its shape, not its length). o.style 'tube' (or 'v1') makes WP-10's cage exactly:
-// round-sectioned ribs on WP-10's vertebrae; o.vert: options for the spine's vertebrae (vertebra's)
+// twisting, keeled, its head knobbed at the spine - on a spine of the new vertebrae, no rib and no vertebra heavier than
+// WP-10's at any quality, however small the cage (a band's rings follow its shape, not its length, and give way to WP-10's
+// count). o.style 'tube' (or 'v1') makes WP-10's cage exactly: round-sectioned ribs on WP-10's vertebrae; o.vert: options
+// for the spine's vertebrae (vertebra's)
 export function ribCage(o = {}) {
   const q = o.q === undefined ? 1 : o.q, h = pos(o.h, 1.8), w = pos(o.w, 1.0), d = pos(o.d, 0.8), n = Math.min(64, pos(o.n, 6)), v1 = o.style === 'tube' || o.style === 'v1';
   const open = num(o.open, 0.9), r0 = pos(o.r0, 0.045), r1 = pos(o.r1, 0.014), flare = num(o.flare, 0.25);
@@ -471,7 +472,8 @@ export function ribCage(o = {}) {
         pts.push([sx * Math.sin(ph) * wi * fl, y + drop * 0.18 * Math.sin(Math.min(1, f * 2.5) * Math.PI) - drop * Math.pow(f, 1.6), Math.cos(ph) * di * fl]);
       }
       pts.unshift([0, y + 0.01, di + 0.02]);
-      if (!v1) list.push(ribBand(pts, r0 * 1.75, { k: 0.3, head: 1.0, tip: Math.max(0.2, r1 / r0 * 0.8), keel: 0.3, keelSide: sx, up: [0, 1, 0], aK: i, q, segs: 8, radial: 8, twist: 0.45 * sx }));
+      const most = [qn(6, q, 3), clampI(Math.round(pathLength(pts) * 10 * q), 4, 96)];        // (the round rib below: its sides and its rings)
+      if (!v1) list.push(ribBand(pts, r0 * 1.75, { k: 0.3, head: 1.0, tip: Math.max(0.2, r1 / r0 * 0.8), keel: 0.3, keelSide: sx, up: [0, 1, 0], aK: i, q, segs: 8, radial: 8, most, twist: 0.45 * sx }));
       else list.push(sweep(pts, (t) => r0 + (r1 - r0) * Math.pow(t, 0.8), { profile: FLAT(0.58), radial: 6, segs: 10, cap: true, aK: i, q, up: [0, 1, 0] }));
     }
   }
@@ -1516,12 +1518,14 @@ export function boneKnot(at, r, o = {}) {
 // A vertebra of the Hollow's (vertebra's default since WP-10b; same frame and options: on +y, its back +z, the foramen
 // along y): a waisted body with a lip at each rim (near only), a neural ring taller than it is thick, a long spinous
 // process raking back and down to a point as a blade, transverse processes ending in tubercles, and (near, with
-// o.artic: spineColumn's) the articular processes over and under the ring that lock a column together. No heavier than
-// WP-10's vertebra at any quality (so no spine, cage, arch or seat built of it is). aK 0
+// o.artic: spineColumn's) the articular processes over and under the ring that lock a column together. Without those no
+// heavier than WP-10's vertebra at any quality (so no spine, cage, arch or seat built of it is): its body has two bands
+// more near, and as many sides as WP-10's triangles pay for. aK 0
 function vertebraX(o = {}) {
   const q = o.q === undefined ? 1 : o.q, r = pos(o.r, 0.09), h = pos(o.h, 0.07), proc = pos(o.proc, 0.12), trans = pos(o.trans, 0.1), hero = isHero(q);
+  const n5 = qn(5, q), paid = 12 * qn(12, q, 4) + 2 * n5 * (qn(12, q, 6) - qn(9, q, 6)) + 4 * n5 * (qn(4, q, 2) - qn(3, q, 2));     // (WP-10's body, and what its longer ring and sides cost over these)
   const body = latheX(hero ? [[0, -h / 2], [r * 0.84, -h / 2], [r, -h * 0.42], [r * 0.95, -h * 0.3], [r * 0.8, 0], [r * 0.95, h * 0.3], [r, h * 0.42], [r * 0.84, h / 2], [0, h / 2]]
-    : [[0, -h / 2], [r * 0.86, -h / 2], [r, -h * 0.36], [r * 0.8, 0], [r, h * 0.36], [r * 0.86, h / 2], [0, h / 2]], { seg: hero ? 11 : 4, q });
+    : [[0, -h / 2], [r * 0.86, -h / 2], [r, -h * 0.36], [r * 0.8, 0], [r, h * 0.36], [r * 0.86, h / 2], [0, h / 2]], { seg: hero ? Math.min(qn(11, q), Math.floor(paid / 16)) : 4 });
   const ringR = r * 0.5, cz = r * 0.84 + ringR;
   const ring = sweep(pathArc([0, 0, cz], ringR, 0, TAU, 12), r * 0.16, { closed: true, radial: 5, nseg: qn(9, q, 6), q, profile: FLAT(0.62) });
   const spine = sweep([[0, h * 0.2, cz + ringR * 0.75], [0, -h * 0.05, cz + ringR + proc * 0.45], [0, -h * 0.6, cz + ringR + proc * 0.9], [0, -h * 1.25, cz + ringR + proc * 1.12]],
@@ -1568,7 +1572,8 @@ export function spineColumn(path, o = {}) {
 // (1.3), tip (its width over w at the tip, 0.3), keel (0.25), keelSide (+1 or -1: which face carries it), twist (rad end
 // to end, 0.35), up, radial (8; 4 at the far quality: the band's edges and faces), segs (rings a metre, 14) up to maxSegs
 // rings in all (24: the band's shape is smooth, so a long rib needs no more rings than a short one), packed toward the
-// head near (its knob), aK, width ((t) => its width over w along it, instead of a rib's)
+// head near (its knob), most ([sides, bands]: at most the triangles and the vertices of a capped tube of so many - its
+// rings give way first, then its sides), aK, width ((t) => its width over w along it, instead of a rib's)
 export function ribBand(path, w, o = {}) {
   path = solidPath(path); w = pos(w, 0.04);
   const q = o.q === undefined ? 1 : o.q, k = Math.min(1, pos(o.k, 0.34)), head = Math.max(0, num(o.head, 1.3)), tipW = Math.max(0.01, num(o.tip, 0.3));
@@ -1578,9 +1583,15 @@ export function ribBand(path, w, o = {}) {
     const kk = k + (1 - k) * Math.exp(-((t / 0.05) ** 2)), c = Math.cos(a), sn = Math.sin(a);
     return width(t) * (1 / Math.sqrt(c * c + (sn / kk) ** 2) + keel * kk * bumpA(a, side * Math.PI / 2, 0.32));
   };
-  const nr = clampI(Math.round(Math.min(L * (o.segs || 14), o.maxSegs || 24) * q * (hero ? 1 : 0.8)), hero ? 4 : 3, 160), ts = [];
+  const few = hero ? 4 : 3, ts = [];
+  let radial = qn(cnt(o.radial, 8, 4, 32), q, hero ? 6 : 4), nr = clampI(Math.round(Math.min(L * (o.segs || 14), o.maxSegs || 24) * q * (hero ? 1 : 0.8)), few, 160);
+  if (Array.isArray(o.most)) {
+    const m = pos(o.most[0], 3), n = pos(o.most[1], 4), dear = () => radial * (nr + 1) > m * (n + 1) || (radial + 1) * (nr + 3) > (m + 1) * (n + 3);
+    while (nr > few && dear()) nr--;
+    while (radial > 3 && dear()) radial--;
+  }
   for (let i = 0; i <= nr; i++) { const u = i / nr; ts.push(hero ? u - 0.5 * u * Math.pow(1 - u, 4) : u); }   // (near: rings twice as close at the head)
-  return tubeGrid(path, rad, { ts, radial: cnt(o.radial, 8, 4, 32), minRadial: hero ? 6 : 4, q, cap: true, up: o.up, twist: num(o.twist, 0.35) / L, grain: o.grain, aK: o.aK || 0, aW: () => 0 });
+  return tubeGrid(path, rad, { ts, radial, minRadial: 3, cap: true, up: o.up, twist: num(o.twist, 0.35) / L, grain: o.grain, aK: o.aK || 0, aW: () => 0 });
 }
 // A vessel that is not a bottle: a lobed, leaning glass body blown long into a tapering neck, standing in a socket of
 // bone, gripped by knuckled claws that climb its belly and close on a bone ferrule round the neck, the neck rising into a

@@ -49,15 +49,15 @@ def check(ok, what):
 # from the amended table fails here; the suite prints every part's count at both qualities
 # WP-10b (the art pass): the vertebra's default is the new one (rims and processes near; no heavier than WP-10's at any
 # quality - vertebra 301 -> 288, vertebralArch 4816 -> 4608, ribArch 5900 -> 5469); the ribCage's ribs are ribBands by
-# default (broad, flat, twisting, keeled; their rings follow the shape, not the length: 5155 -> 5442, and the lung's
-# cage lighter than WP-10's). WP-10's shapes stay reachable exactly (WP10_FP below): vertebra({style: 'v1'})
+# default (broad, flat, twisting, keeled; their rings follow the shape, not the length, and no rib costs more than
+# WP-10's: 5155 -> 5280). WP-10's shapes stay reachable exactly (WP10_FP below): vertebra({style: 'v1'})
 # (vertebraV1, 301) and ribCage({style: 'tube'}) (ribCageTube, WP-10's 5526). The forms are pinned after them; the piston
 # and the bellows re-pinned when they were reworked (a carapace body held by clamps and a feed hose; pleats quilted by
 # sinew straps, knuckled plates); the repair re-pinned the knuckles (seeded tubercles of their own sizes and spacing, some
 # fused), the flask's top (a ferrule, a short banded sleeve with a ring of scales, one feed tube down its side) and the
 # parts that carry knuckles.
 COUNTS = {
-    "sweep": 386, "sweepClosed": 1150, "ribTube": 712, "vertebra": 288, "vertebralArch": 4608, "ribCage": 5442, "ribCageZ": 5442,
+    "sweep": 386, "sweepClosed": 1150, "ribTube": 712, "vertebra": 288, "vertebralArch": 4608, "ribCage": 5280, "ribCageZ": 5280,
     "sac": 315, "sacVeins": 387, "pistonBody": 471, "pistonRod": 57, "pistonGasket": 119, "bellows": 759, "vesselGlass": 147,
     "vesselFluid": 189, "vesselCap": 85, "ringTube": 539, "glandBulb": 391, "glandDuct": 175, "tendril": 68, "tendrilBundle": 354,
     "plates": 2016, "spar": 152, "cable": 2864, "cableSheath": 198, "glyphBand": 130, "glyphFlat": 130, "lampBulb": 133,
@@ -286,7 +286,16 @@ out.v1 = G(() => {
       return r;
     });
   }
-  return { fps, cost };
+  // and at every quality between, for what the rest is built of: a vertebra, a spar, the ribs of a cage however small
+  const more = {}, cage = (c) => (o) => B.ribCage(Object.assign({ spine: false }, c, o)); let tried = 0;
+  for (const [k, f, old] of [['vertebra', (o) => B.vertebra(o), { style: 'v1' }], ['spar', (o) => B.spar([0, 0, 0], [0.3, 1, 0.1], o), { end: 'plain' }],
+    ['ribs', cage({}), { style: 'tube' }], ['ribs of a small cage', cage({ h: 0.6, w: 0.5, d: 0.4 }), { style: 'tube' }], ['ribs of a tiny cage', cage({ h: 0.3, w: 0.25, d: 0.2, n: 5 }), { style: 'tube' }]]) {
+    for (let i = 15; i <= 50; i++) {
+      const q = i / 50, a = f({ q }), b = f(Object.assign({ q }, old)), c = [a.index.count / 3, b.index.count / 3, a.attributes.position.count, b.attributes.position.count];
+      tried++; if (c[0] > c[1] || c[2] > c[3]) (more[k] = more[k] || []).push([q, ...c]);
+    }
+  }
+  return { fps, cost, more, tried };
 });
 
 // ---------------------------------------------------------------------------------------------- 1c. the ends of a bone
@@ -783,6 +792,10 @@ def main():
     check(not heavier, "the art pass's defaults cost no more than WP-10's at either quality - triangles and vertices of the new vertebra, "
           "spines, band-ribbed cages (the Choir Lung's, the Root Bloom's trough), arches and spined seats (%s)"
           % (heavier or ", ".join("%s %d/%d tris (WP-10 %d/%d)" % (k, cost[k][0][0], cost[k][0][1], t[0], t[1]) for k, (t, _) in WP10_COST.items())))
+    more = v1.get("more")
+    check(v1.get("tried") == 180 and more == {}, "nor at any quality between (0.3 to 1 by 0.02), for what the rest is built of: a vertebra, a spar, the ribs of "
+          "the standard cage, of a small and of a tiny one (%s)" % ({k: "%d of 36, first q %g: tris %d/%d, verts %d/%d" % ((len(v),) + tuple(v[0])) for k, v in more.items()} if more
+                                                                  else "%s pairs" % v1.get("tried")))
 
     # 1c. the ends of a bone: knobs and a groove from most sides, and from none a smooth round head. Where the two knobs stand
     # in line the outline is an uneven one; a far spar's four or five sides are its two knobs only, in line a gable
