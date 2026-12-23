@@ -1,24 +1,21 @@
 # d2-palate: what other packages need to change
 
-## Expectations written for "no factory kind is live yet" (each fails only once `palate` is live)
-- tests/test_hollow_minds2.py: "no factory kind is live yet: the MindSpec tables hold only a test's kinds".
-- tests/test_hollow_growth.py U6: "a non-live kind is never grown".
-- tests/test_hollow_captive_mind.py: "every device kind's every mode is reached": its generic scene has no set-up for
-  `palate.nausea` and `palate.remember` (both reached in tests/kinds/palate.py by REACH).
-- tests/test_hollow_chores.py: "the hub's fallback" counts every kind with a named service table (18 now).
-- tests/test_hollow_factory_client.py N-5b: asserts exactly 40 cases; a live holding kind adds 4 (moved: none).
-
-## wp31r (the runner)
-- U-W compares "out of the world" (every flag at mind.bg) with a twin where only the flag under test is pinned and the
-  others are 0. With two flags on one product (palate: refuse 0.15, feign 0.05) `feign` misses by the other flag's 10 %.
-  Pinning the others at bg makes it pass (0.01736 against 0.01702); shown with a private copy of the runner.
-- U4 asks for every word of mind.events to come through the device's event list; `phrase` (and `tap`) reach her by
-  ah["phrase_ev"] and captive_mind._heard. tests/kinds/palate.py proves the row works.
-
-## kits / kitc
-- Devices.geometry publishes g.ax = the gut's centre. The model must stand at its own anchor: when TILE_V2 turns on,
-  leave `ax` out for `palate` (tests/kinds/palate.py fails until then, on purpose).
-- A wrong lock answer has no noise hook.
-
-## The feeding side (framework)
-- Home gel hushing the women fed with it, and gel_q lowering refusals of meals, are not read by the feeding code.
+1. **sentient/hollow/kindspec.py:958** (registry suite, "kindspec in a clean interpreter loads nothing of the game but its
+   rows"): `from ..life.mind import EMOTIONS` runs as soon as a live row has mind events, so the first live kind breaks the
+   check. Clean factory-next passes; the same tree with palate live fails. Carry the names in kindspec, or allow the modules.
+2. **tests/test_hollow_kind.py U-W** (wp31r): "out of the world" has every flag at mind.bg, but the in-world twin pins only the
+   flag under test and leaves the others at 0. palate's `refuse` (0.15) and `feign` (0.05) act on one product, so `feign`
+   misses by 9 %. With the others pinned at bg it passes: 0.01736 against 0.01702 (private copy of the runner).
+3. **tests/test_hollow_chores.py** "the hub's fallback": counts every kind with a named service table (18 with palate).
+4. **tests/test_hollow_growth.py U6** "a non-live kind is never grown": written for no live factory kind (last run before the
+   final merge).
+5. **tests/test_hollow_ground.py days**: one seed, and its loom mark (14.8 looks) lies at the ten-seed mean (13 to 17) with
+   or without palate, so any new live kind can tip it. Its bank check fails on clean factory-next too. Judge several seeds.
+6. **tests/test_hollow_aliens.py**: not repeatable at one seed. Clean factory-next failed twice in two runs at edca05be.
+7. **Devices.geometry / devices.js TILE_V2** (kits, kitc): `g.ax` is the gut's centre; the model must stand at its anchor.
+   Leave `ax` out for `palate` before TILE_V2 turns on (tests/kinds/palate.py fails until then, on purpose).
+8. **alloc.wants**: a kind is wanted by the hive's need for its first product. The Palate makes gel without a taster, so the
+   hive seats women for gel they do not add. An idle gut now rests; a working one still draws them for gel, not for gel_q.
+9. The feeding side: home gel hushing the women fed with it, and gel_q lowering refused meals, are read by nothing yet.
+10. A wrong lock answer has no noise hook.
+11. docs/hollow.md's tables need tools/hollow_docs.py run at the wave's close.
