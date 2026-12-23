@@ -27,3 +27,16 @@ d6-lexicon test_hollow_people rc=0 55s fails=0
 d6-lexicon test_hollow_chores rc=1 11s fails=1 
 FAIL the hub's fallback (no row, the device's middle) with no near face given is watched - every job, every caste, all round (2 named; [])
 d6-lexicon test_hollow_devices rc=0 4s fails=0 
+d6-lexicon test_hollow_growth rc=1 158s fails=8 
+FAIL U6 the bloom cap under three (no Root Bloom): no growth planned - 'next: a fourth Labor Loom, the Loom Hall'
+FAIL U6 at most two queued (2)
+FAIL W1 a growth of a mimic into grow:mimic:1 (a loaded chunk, the player on the surface over it): paid, started, its record and hive['grown']
+FAIL W1 ... its blocks and tile in the world at once (block 0, tile None)
+FAIL W1 ... written as a Wright's tracked edit ([])
+FAIL W1 the bud steps to the browser on 0.05 steps: 0 ([] .. [])
+FAIL W1 the hollow_grow effect ([])
+FAIL W1 its tile pushed (hdev_state x0); the slot no longer a bud in the plan message
+d6-lexicon test_hollow_decks rc=2 0s fails=0 
+d6-lexicon test_hollow_economy rc=2 0s fails=0 
+d6-lexicon test_hollow_saves rc=2 0s fails=0 
+d6-lexicon test_hollow_site2 rc=2 0s fails=0 

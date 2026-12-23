@@ -1,0 +1,51 @@
+d6-lexicon test_hollow_registry rc=0 5s fails=0 log=105548_19573_test_hollow_registry.log
+d6-lexicon test_hollow_kind rc=1 4s fails=9 log=105553_19615_test_hollow_kind.log
+FAIL U4   'phrase' of mind.events never reached anyone in 19 scenes, nor in 90 s of REACH['phrase']
+FAIL U5   it makes food: 0.000 in 48 game hours
+FAIL U5   it makes tools: 0.000 in 48 game hours
+FAIL U5   it makes medicine: 0.000 in 48 game hours
+FAIL U5   fx hollow_where is named in its module and never sent in 19 scenes
+FAIL U5   no file under web/js names hollow_where: nobody will see it
+FAIL U6   a woman in it:  ['hive.devices.h1:lexicon:1.st.clue (new) {"plaques": [1, 2, 3, 0, 4]}']
+FAIL U6   stopped:  ['hive.devices.h1:lexicon:1.st.clue (new) {"plaques": [1, 2, 3, 0, 4]}']
+FAIL lexicon (seed 1043816555): 127 ok, 8 failed, 4 skipped, 2.8 s (U4 0.72, U5 0.45, OWN 0.34)
+d6-lexicon test_hollow_panel rc=0 1s fails=0 log=105557_19653_test_hollow_panel.log
+d6-lexicon test_hollow_controls_fuzz rc=1 6s fails=5 log=105558_19691_test_hollow_controls_fuzz.log
+FAIL F-8: the up-dials were set to their caps (0 of [('tk_lab', 'warm'), ('tk_ward', 'lamp')])
+FAIL I-PREFIX ran on 0 prefixes (a table with a release sequence is among the kinds)
+FAIL the twin world offers verbs to judge (0: [])
+FAIL I-CARE (the verb's own effect, the hive's decisions held): 0 verbs, each against its twin over its window (1-4 game hours) - no captive anywhere worse, never more held hours or women (0.0 s)
+FAIL S4 ran (AttributeError: module 'sentient.hollow.economy' has no attribute '_fail')
+d6-lexicon test_hollow_lines rc=0 0s fails=0 log=105605_19743_test_hollow_lines.log
+d6-lexicon test_hollow_captive_mind rc=0 4s fails=0 log=105605_19780_test_hollow_captive_mind.log
+d6-lexicon test_hollow_words rc=0 7s fails=0 log=105610_19823_test_hollow_words.log
+d6-lexicon test_hollow_minds2 rc=1 55s fails=1 log=105617_19863_test_hollow_minds2.log
+FAIL no factory kind is live yet: the MindSpec tables hold only a test's kinds (('lexicon',))
+d6-lexicon test_hollow_cantor2 rc=1 7s fails=5 log=105712_20218_test_hollow_cantor2.log
+FAIL A6 never below rested-lite: out of the world refused
+FAIL finding 4: out of the world the row's body clauses give way to heart_ok's reading - the Heart refilled in an unwatched hive ([('hN', 'heart1', 'bg')])
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (no Somnarium): 4.061 ms <= 3.0 ms (the median of 7 rounds' medians: 3.725, 3.819, 3.756, 4.061, 4.597, 4.658, 4.733; wall 4.599 ms)
+FAIL A12 a decision at 60 candidates x 47 kinds, the special allocations included (a Somnarium): 4.172 ms <= 3.0 ms (the median of 7 rounds' medians: 3.657, 3.527, 3.438, 4.172, 4.375, 4.466, 4.269; wall 4.174 ms)
+FAIL the pure sections run in under 3 s (4.33 s)
+d6-lexicon test_hollow_factory_client rc=0 14s fails=0 log=105719_20270_test_hollow_factory_client.log
+d6-lexicon test_hollow_people rc=0 27s fails=0 log=105733_20377_test_hollow_people.log
+d6-lexicon test_hollow_chores rc=1 7s fails=1 log=105800_20639_test_hollow_chores.log
+FAIL the hub's fallback (no row, the device's middle) with no near face given is watched - every job, every caste, all round (3 named; [])
+d6-lexicon test_hollow_devices rc=0 2s fails=0 log=105807_20691_test_hollow_devices.log
+d6-lexicon test_hollow_safety rc=1 61s fails=5 log=105810_20774_test_hollow_safety.log
+FAIL the existing verbs migrated: free (release) on every holding kind, the frame's halt and the dynamo's jam (sabotage), the dynamo's unjam the hive's own, nothing on the fixtures
+FAIL every v2 table (the legacy adapter's) offers only wave 0's declared player's verbs, free on every holding kind ({'arbour': ['free'], 'bellows': ['free'], 'berth': ['free'], 'bloom': ['free'], 'carousel': ['free'], 'cocoon': ['free'], 'consoler':
+FAIL lexicon: nothing undeclared, unoffered, ill-argued or out of phase reaches it - no act, no free, nothing changed
+FAIL each refusal is counted (('dynamo', 'unjam', "not a declared player's verb"): 0) and logged once - one line for each kind and reason
+FAIL sec_world ran (ValueError: min() iterable argument is empty)
+d6-lexicon test_hollow_decks rc=0 4s fails=0 log=105911_21046_test_hollow_decks.log
+d6-lexicon test_hollow_logistics rc=1 1s fails=5 log=105916_21137_test_hollow_logistics.log
+FAIL no Lung built: the goods post rides on pneuma's founding value without wearing it down
+FAIL a Lung built, pneuma 0.6: 14 units leave deck 2's gullet in one goods capsule of 3 crates (6, 6, 2), 0.004 pneuma a crate, riding 8 s; nothing banked yet, all in the pipeline ({'plates': 8.0, 'gems': 2.0})
+FAIL care draws 2.5 cells with chest 1 closed: at the next tick it offers only the 3 above the reserve (the reserve as it stood at the last pass, no pass over the devices)
+FAIL take(lumen): only the whole cells above the care reserve (1 of 10; the battery 8.50 >= 7.68)
+FAIL a game day's catch-up sends a capsule a ride, at most 200 crates in one beat (18 capsules, 0.000 s)
+d6-lexicon test_hollow_framework2 rc=1 2s fails=1 log=105917_21180_test_hollow_framework2.log
+FAIL a stand-in kind's bodies sit on its spec's slot cells (Kind.body_at: each cell's floor centre, facing its f): 0 bodies, 0 devices of several places spread over their cells (every one)
+d6-lexicon test_hollow_standins rc=0 4s fails=0 log=105919_21215_test_hollow_standins.log
+d6-lexicon test_hollow_panel_client rc=0 4s fails=0 log=105923_21315_test_hollow_panel_client.log
