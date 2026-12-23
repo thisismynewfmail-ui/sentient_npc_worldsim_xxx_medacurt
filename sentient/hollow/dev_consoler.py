@@ -414,8 +414,9 @@ class Consoler(Kind):
 
     def _place(self, H, ah):
         """The hive she is in, by its name (what her feelings are about)."""
-        got = H.devices.get(ah.get("dev"))
-        return (got[0] or {}).get("name") if got else None
+        find = getattr(getattr(H, "devices", None), "get", None)
+        got = find(ah.get("dev")) if callable(find) else None
+        return (got[0] or {}).get("name") if isinstance(got, tuple) else None
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
         """The false comfort, both ways: warmth and the shame of it; pride and the cold of it."""
