@@ -27,6 +27,7 @@ suites (their additions go in their own files).
 
 Python is run as PYTHONDONTWRITEBYTECODE=1 python3 -B (never -I); nothing here writes into the repository.
 """
+import contextlib
 import copy
 import json
 import os
@@ -126,6 +127,20 @@ class Pace:
 
     def bound(self, ms):
         return ms * self.slow()
+
+
+class SuiteClock:
+    """A suite's own time: made as it starts, judged as it ends - the processor's seconds, as a quiet machine would have
+    spent them (children - Node - counted where asked, by the clock on the wall they shared)."""
+
+    def __init__(self):
+        self.pace, self.t0, self.c0 = Pace(8), time.time(), time.process_time()
+
+    def judge(self, check, limit, what="the suite", extra=0.0):
+        dt, dc = time.time() - self.t0, time.process_time() - self.c0 - extra
+        self.pace.tick(8)
+        return check(dc < self.pace.bound(limit), "%s ran in %.2f s of the processor (< %g s on a quiet machine, this one %.2f times as "
+                     "slow; %.2f s by the clock on the wall)" % (what, dc, limit, self.pace.slow(), dt))
 
 
 # ====================================================================== the session
@@ -397,6 +412,28 @@ def v2_hive(H, plan=None, hid="h1", at=(0, 60, 0), kinds=None):
     H.hives[hid] = hive
     H.devices.index_hive(hive)
     return hive
+
+
+def first_kinds():
+    """The fourteen the Hollow began with (a row of generator 1).  A suite that proves a mechanism on a hive of a known make
+    asks v2_hive for these: what the factory's machines add to a hive - pneuma of a Lung, a Relay's nerve, the Heart's flow -
+    is then not in its sums, however many of them are live."""
+    from sentient.hollow import kindspec as KS
+    return tuple(k for k in KS.BLOCK_ORDER if 1 in KS.SPECS[k]["gen"])
+
+
+@contextlib.contextmanager
+def only_first_kinds():
+    """Within: no factory kind is live (a hive neither plans nor grows one), whatever the registry says today."""
+    from sentient.hollow import kindspec as KS
+    first = set(first_kinds())
+    saved = {k: r for k, r in KS.SPECS.items() if k not in first and r["live"]}
+    try:
+        for k, r in saved.items():
+            KS.SPECS[k] = dict(r, live=False)
+        yield
+    finally:
+        KS.SPECS.update(saved)
 
 
 def v1_hive(H, hid="h1", doctrine="labor", size="small", at=(0, 60, 0), **kw):

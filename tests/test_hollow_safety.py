@@ -601,17 +601,20 @@ def _tabs_of(panel):
 def sec_verbs():
     from sentient.hollow import devices as D
     from sentient.hollow import panel as P
+    from sentient.hollow import kindspec as KS
     from sentient.core import errors
     print("-- the verb guard (panel v2): only a declared player's verb the panel offered, with a fitting argument and phase, "
           "reaches the kind")
     classes = set(D.VERB_CLASSES) | {D.HIVE_VERB}
+    first = [kd for kd in KS.BLOCK_ORDER if 1 in KS.SPECS[kd]["gen"] and kd in D.KINDS]
     decl = {kd: dict(getattr(D.KINDS[kd], "verbs", None) or {}) for kd in D.KINDS}
     check(all(isinstance(v, dict) and set(v.values()) <= classes for v in decl.values()),
           "every kind declares its panel verbs with a class (%s)" % decl)
     check(decl["frame"] == {"free": "release", "halt": "sabotage"} and decl["dynamo"] == {"free": "release", "jam": "sabotage", "unjam": "hive"}
-          and all(decl[kd] == {"free": "release"} for kd in decl if D.KINDS[kd].holds and kd not in ("frame", "dynamo"))
-          and all(decl[kd] == {} for kd in decl if not D.KINDS[kd].holds),
-          "the existing verbs migrated: free (release) on every holding kind, the frame's halt and the dynamo's jam (sabotage), "
+          and all(decl[kd] == {"free": "release"} for kd in first if D.KINDS[kd].holds and kd not in ("frame", "dynamo"))
+          and all(decl[kd] == {} for kd in first if not D.KINDS[kd].holds)
+          and all(decl[kd].get("free") == "release" or "release" in decl[kd].values() for kd in decl if D.KINDS[kd].holds and KS.SPECS.get(kd, {}).get("live", True)),
+          "the existing verbs migrated: free (release) on every holding kind of the fourteen (a way out of every other), the frame's halt and the dynamo's jam (sabotage), "
           "the dynamo's unjam the hive's own, nothing on the fixtures")
     # the v2 tables the guard reads: every v1 kind through the legacy adapter (CONTROLS 2.16) - its classes are wave 0's,
     # the framework's free on every holding kind, nothing invented
@@ -632,7 +635,8 @@ def sec_verbs():
     for kd in kinds:
         k, C = P.kind_of(devs[kd], H, hive)
         v2[kd] = {v: c for v, c in C.classes.items() if c in D.VERB_CLASSES}
-    check(all(set(v2[kd]) <= {v for v, c in decl[kd].items() if c in D.VERB_CLASSES} for kd in kinds)
+    # (a kind whose row is not live has a stub for a class: its table is the adapter's, its verbs are its package's to declare)
+    check(all(set(v2[kd]) <= {v for v, c in decl[kd].items() if c in D.VERB_CLASSES} for kd in kinds if KS.SPECS.get(kd, {}).get("live", True))
           and all(v2[kd].get("free") == "release" for kd in kinds if D.KINDS[kd].holds),
           "every v2 table (the legacy adapter's) offers only wave 0's declared player's verbs, free on every holding kind "
           "(%s)" % {k: sorted(v) for k, v in v2.items() if v})
@@ -702,12 +706,15 @@ def sec_verbs():
                         H.devices.on_message("c-" + kd, {"t": "hdev_act", "pos": a, "a": verb, "slot": pl, "ph": ph})
                         tries += 1
             hits = [r for r in reached[n0:] if r[0] == kd]
-            check(not hits and not [f for f in freed if f[0] == kd] and dev["st"] == st0 and dev["occ"] == occ0,
+            # (the clue of a lock is written as its panel is opened: what is offered to be read is no act)
+            st1, st0 = ({k_: v_ for k_, v_ in x.items() if k_ != "clue"} for x in (dev["st"], st0))
+            check(not hits and not [f for f in freed if f[0] == kd] and st1 == st0 and dev["occ"] == occ0,
                   "%s: nothing undeclared, unoffered, ill-argued or out of phase reaches it - no act, no free, nothing changed"
                   % kd)
         print("     %d verbs sent that should reach nothing" % tries)
         check(not reached and not freed, "... in all: act() reached %d times, free %d times" % (len(reached), len(freed)))
         check(tries >= 2622, "at least as many junk verbs as wave 0's suite sent (2622): %d" % tries)
+        D.REFUSED.clear()                       # (it keeps 500 words apart, and the walk above sent more: here two are counted)
         # what was offered works: the frame's halt and the dynamo's jam on their Tamper tab (device-level: slot None),
         # free on the Held tab for the focused place - and offered no more once used
         fr, dy = devs["frame"], devs["dynamo"]

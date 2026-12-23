@@ -105,7 +105,7 @@ def stand(wrights=2, women=0, kinds=("frame", "berth"), plan=None, seed=1):
     """A stand-in H and a v2 hive (the fixture plan, or `plan`) with `wrights` Wrights and `women` held out of the
     world; H.plans holds its plan, H.grow_device / place_blocks / send_bud are the record-only stand-ins below."""
     H = HS.stand_h()
-    hive = HS.v2_hive(H, plan=plan)
+    hive = HS.v2_hive(H, plan=plan, kinds=HS.first_kinds())
     H.plans = {hive["id"]: plan if plan is not None else HS.load_plan()}
     for i in range(wrights):
         add_unit(H, hive, "wr%d" % i, "wright")
@@ -496,6 +496,20 @@ def u6_plan():
     check(shells and all(not K.live(k) for a in shells for k in a["kinds"]) and
           all(q["slot"] not in {a["id"] for a in shells} for q in g["queue"]),
           "U6 a non-live kind is never grown (%d shells of factory kinds left alone)" % len(shells))
+    # ... and once it is live, and the hive has built one or holds a design, its shell is an alcove like any other
+    kind = next((k for a in shells for k in a["kinds"] if G._growable(k) or (K.SPECS[k].get("makes") and k in G._kinds())), None)
+    if kind is not None:
+        H, hive, ids = stand(plan=small_plan(), women=4)
+        g = G._g(hive)
+        bloom_store(H, hive)
+        hive["eco"]["stock"].update({"bloom": 3.0, "plates": 30.0, "silk": 10.0, "gems": 5.0, "designs": 1.0})
+        g["need"] = {r: 0.9 for r in K.SPECS[kind]["makes"]}
+        row, K.SPECS[kind] = K.SPECS[kind], dict(K.SPECS[kind], live=True)
+        try:
+            e = G.plan(H, hive, H.now())
+        finally:
+            K.SPECS[kind] = row
+        check(e is not None and e["kind"] == kind and e["design"], "U6 a factory kind that is live is grown in its alcove by a design (%s: %s)" % (kind, e))
     # a live alcove kind made non-live is never planned either
     H, hive, ids = stand(plan=small_plan(), women=4)
     g = G._g(hive)
@@ -976,16 +990,16 @@ UNIT = (("U1 wear", u1_wear), ("U2 fault", u2_fault), ("U3 repair", u3_repair), 
 
 
 def unit():
-    t0 = time.time()
+    clock = HS.SuiteClock()
     for name, fn in UNIT:
         print("-- " + name, flush=True)
         try:
-            fn()
+            with HS.only_first_kinds():        # (the sums of these sections are of the fourteen's hive; U6 has a factory kind live itself)
+                fn()
         except Exception:
             traceback.print_exc()
             check(False, "%s: the checks ran to the end" % name)
-    dt = time.time() - t0
-    check(dt < 5.0, "the stand-in sections in %.2f s (< 5 s)" % dt)
+    clock.judge(check, 5.0, "the stand-in sections")
 
 
 def main():

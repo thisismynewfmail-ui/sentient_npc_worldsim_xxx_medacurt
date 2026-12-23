@@ -74,6 +74,16 @@ def check(ok, what):
     return ok
 
 
+def first_only(fn):
+    """The section's hive has the fourteen's kinds and its stand-ins: no factory kind is live in it (a live rest kind that a
+    hive has not built is no place to go: alloc.rest_for)."""
+    def run(*a, **kw):
+        with _hs().only_first_kinds():
+            return fn(*a, **kw)
+    run.__name__, run.__doc__ = fn.__name__, fn.__doc__
+    return run
+
+
 def guarded(fn):
     """A section that fails as a whole (an exception) is one FAIL, not a crash."""
     def run(*a, **kw):
@@ -2438,6 +2448,7 @@ def w_orders():
 
 
 @guarded
+@first_only
 def w_capsule_f3():
     """Audit F3: a woman docked in a capsule (a transit kind) has her decision re-opened at 1 gh - asked done, her
     standing order dropped - and not before."""
@@ -2919,6 +2930,7 @@ def _heart_case(case):
 
 
 @guarded
+@first_only
 def w_heart_stops():
     """The verifier's finding 5: a departure the Cantor arranged is never a heart stop - (a) her row's exit, (b) the
     floor's soft ask, (c) her session's end while a tag lasts, (d) her session's end while the next heart is on her
@@ -2942,6 +2954,7 @@ def w_heart_stops():
 
 
 @guarded
+@first_only
 def w_heart_oow():
     """Finding 4 and 8 out of the world: a vacant Heart is refilled in an unwatched hive (heart_fit's out-of-world
     reading); a handover out of the world goes in turn - the outgoing heart's pending move (why handover: no stop),
