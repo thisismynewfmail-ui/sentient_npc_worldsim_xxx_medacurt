@@ -183,16 +183,19 @@ function resin(dev, v, f) {
   const lit = (0.3 + 0.42 * s.hum) * glow;
   bd.uInner += glowStep(lit - bd.uInner); hd.uInner += glowStep(lit * (1 + 0.5 * s.vc) + 0.12 * s.say * glow - hd.uInner);
 }
-// one instance's colour a step nearer COL (the light rule holds for each of them)
+// one instance's light a step nearer COL at the strength GAIN (in an array: a number handed on is boxed each frame): the strength is in the colours, for the light rule holds for what is
+// seen, and two numbers stepping in one frame would step further together. (Their common uI stays 1; the framework's hand
+// alone lowers it, on a broken machine.)
+const GAIN = new Float64Array(1);
 function paint(v, i) {
-  const a = v.reeds.instanceColor.array, k = i * 3;
-  a[k] += glowStep(COL.r - a[k]); a[k + 1] += glowStep(COL.g - a[k + 1]); a[k + 2] += glowStep(COL.b - a[k + 2]);
+  const a = v.reeds.instanceColor.array, k = i * 3, I = GAIN[0];
+  a[k] += glowStep(COL.r * I - a[k]); a[k + 1] += glowStep(COL.g * I - a[k + 1]); a[k + 2] += glowStep(COL.b * I - a[k + 2]);
 }
 function reeds(dev, v, f) {
   const st = dev.st, s = v.s, am = v.amber, t = Math.min(1, s.say * 2.2), top = 1.2 - 0.62 * t;
   // 2. the reeds: each with its own place in the hum; steadier and brighter in a voice she knows; violet, all of them, when
   // somebody speaks through it (deep, not bright: a bright one reads white). Jammed, one burns on where the note stuck
-  v.glowDv.uI += glowStep(dev.glowK * (0.12 + 0.88 * Math.max(s.live, s.jam)) - v.glowDv.uI);
+  GAIN[0] = dev.glowK * (0.12 + 0.88 * Math.max(s.live, s.jam));
   for (let i = 0; i < REEDS; i++) {
     const wave = 0.5 + 0.5 * Math.sin(s.tick - i * 0.9);
     let k = 0.12 * s.live + (0.5 + 0.3 * s.vc) * s.hum * (0.45 + 0.4 * s.vc + (0.55 - 0.4 * s.vc) * wave) + 0.4 * s.say;
@@ -460,7 +463,7 @@ const KIND = {
     const sk = D._mesh(S.g.conBones, S.m.mv('bone', 'SKIN'), v.boneDv, near);
     sk.frustumCulled = false;
     // the throat's reeds, the stops on them and the seam of light under the bench: one draw
-    v.glowDv = { uColor: rawCol(1, 1, 1), uI: 0.01 };
+    v.glowDv = { uColor: rawCol(1, 1, 1), uI: 1 };
     v.reeds = D._inst(S.g.conReed, S.m.glow, v.glowDv, GLOWS, v.grp, true);
     v.reeds.renderOrder = 10; v.reeds.instanceColor.array.fill(0.01);
     for (let i = 0; i < REEDS; i++) v.reeds.setMatrixAt(i, MX.makeScale(0.0085, reedL(i), 0.0085).setPosition(reedX(i), REED_Y, reedZ(i)));
