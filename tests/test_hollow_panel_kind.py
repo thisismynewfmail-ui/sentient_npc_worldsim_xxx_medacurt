@@ -360,8 +360,9 @@ def sec_size(k, C, S):
             json.dump(m, open(os.path.join(A.dump, "%s_%s.json" % (KIND, tab)), "w"))
     check(worst[0] <= P.SPEC_MAX, "spec size: %d bytes at most (%s tab, every place occupied) <= %d" % (worst + (P.SPEC_MAX,)))
     print("     widgets whose value is None now (a dash): %s" % {t: x for t, x in dash.items() if x})
-    ms, calls, vals0, budget = {}, [0], type(k).vals, P.values_budget(dev["slots"])
+    ms, calls, vals0, budget, pace = {}, [0], type(k).vals, P.values_budget(dev["slots"]), HS.Pace(4)
     for tab in S.tabs:
+        pace.tick()                                              # (CPU time beside a fixed piece of work: the machine is shared)
         best = TP.pass_ms(lambda: P.values(H, hive, dev, 0, tab, H.devices), budget)
         type(k).vals = lambda self, *a: (calls.__setitem__(0, calls[0] + 1), vals0(self, *a))[1]
         try:
@@ -373,8 +374,8 @@ def sec_size(k, C, S):
             else:
                 del type(k).vals
         ms[tab] = (round(best, 3), calls[0])
-    check(max(x[0] for x in ms.values()) <= budget, "values: a pass <= %.2f ms of CPU (%d places); {tab: (ms, how often vals() ran)} %s" % (
-        budget, dev["slots"], ms))
+    check(max(x[0] for x in ms.values()) <= pace.bound(budget), "values: a pass <= %.2f ms of CPU (%d places) on a quiet machine, this one %.2f times as "
+          "slow; {tab: (ms, how often vals() ran)} %s" % (budget, dev["slots"], pace.slow(), ms))
     FZ.view(W, conn, dev, 0, "machine" if "machine" in S.tabs else S.tabs[0])
     for tab in ("held", "machine"):
         if tab not in S.tabs:
