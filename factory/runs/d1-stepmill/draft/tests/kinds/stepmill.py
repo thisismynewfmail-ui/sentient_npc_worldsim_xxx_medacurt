@@ -1,0 +1,164 @@
+"""Endless Stair (WP-D1.4): torque by who climbs and how, a spent woman's stall, the jam with six women aboard (the trap rule,
+audit F6), the crown on every way out, the rail, the restart that waits for a kindness."""
+from sentient.hollow import economy as ECO
+from sentient.items import items as I
+
+TORQUE, HEAT = 0.15, 0.04
+
+
+def _pulse(bed, her, t):
+    her.pin(resist=1.0)
+
+
+def _collapse(bed, her, t):
+    her.set(energy=0.07 if t < 5 else 0.5)
+
+
+def _still(bed, her, t):
+    if int(t) == 3:
+        bed.act("stopstall", slot=her.slot)
+    elif int(t) == 8:
+        bed.k.place(bed.dev, her.slot)["still"] = None
+
+
+def _beside(bed, her, t):
+    if int(t) == 0 and not bed.dev["occ"][her.slot ^ 1]:
+        bed.put("rested", slot=her.slot ^ 1)
+    her.pin(resist=0.0)
+    her.set(energy=0.9, fear=0.0, outgoing=1.0, kind=1.0)
+
+
+REACH = {"pulse": _pulse, "resist": _pulse, "collapse": _collapse, "slump": _collapse, "stilled": _still, "moved": _still,
+         "instep": _beside, "whisper": _beside,
+         "stumble": lambda bed, her, t: her.set(energy=0.2, strain=0.5),
+         "count": lambda bed, her, t: her.set(fear=0.0, disciplined=1.0, intellectual=1.0),
+         "despair": lambda bed, her, t: her.set(hope=0.0, sadness=1.0, fear=0.2)}
+
+
+def _units(bed, women):
+    return sum((0.7 + 0.3 * min(1.0, h.med.get("tone", 0.8))) for h in women)
+
+
+def _run(bed, secs):
+    """secs of the hive, her energy and her legs kept fresh (a whole shift at full pace is under six game hours)."""
+    for _ in range(int(secs // 50) + 1):
+        for _, nid in bed.D.occupants(bed.dev):
+            n = bed.H.s.npcs.active[nid]
+            n.body.energy = 0.9
+            n.d["med"]["strain"] = min(0.1, n.d["med"].get("strain", 0.0))
+        bed.run(min(50, secs))
+        secs -= 50
+        if secs <= 0:
+            break
+
+
+def checks(ctx):
+    k = ctx.k
+    # ---- the torque: 0.15 a climber x her muscle x the crown's hold x how hard she climbs
+    bed = ctx.bed(mind=False)
+    six = bed.fill("rested")
+    for h in six:
+        h.pin(resist=0.0)
+    _run(bed, 200)
+    ctx.near("torque of six willing climbers", bed.line("torque"), TORQUE * _units(bed, six), rel=0.02)
+    ctx.near("the drum turns at the hive's speed", bed.dev["st"]["w"], 0.9, rel=0.02)
+    six[0].med["tone"], six[1].med["tone"] = 0.0, 1.0
+    _run(bed, 150)
+    ctx.near("a wasted leg gives 0.7 of a climber, a hard one 1.0", bed.line("torque"), TORQUE * _units(bed, six), rel=0.02)
+    bed = ctx.bed(mind=False)
+    six = bed.fill("rested")
+    for h in six:
+        h.pin(resist=1.0)
+    _run(bed, 200)
+    ctx.near("six who drag their heels give 0.4 of it", bed.line("torque"), TORQUE * 0.4 * _units(bed, six), rel=0.03)
+    # ---- a stopped stall: hers stands, the others climb on
+    for h in six:
+        h.pin(resist=0.0)
+    for h in six:
+        h.pin(resist=0.0)
+    bed.run(10)
+    got = bed.act("stopstall", slot=2)
+    s0, e0 = six[2].med.get("strain", 0.0), k.place(bed.dev, 2)["steps"]
+    ctx.check(got.ok and bed.dev["st"]["stall"] == 4 and bed.snap(six[2])["sp"] == 0.0 and bed.snap(six[1])["sp"] > 0.3,
+              "stopping her stall stops hers alone (bits %s, her pace %s, her neighbour's %s)" % (bed.dev["st"]["stall"], bed.snap(six[2]).get("sp"), bed.snap(six[1]).get("sp")))
+    bed.run(20)
+    ctx.check(six[2].med.get("strain", 0.0) == s0 and k.place(bed.dev, 2)["steps"] == e0, "a stopped stall takes nothing of her")
+    ctx.check("restart" not in bed.open_chores() and not bed.do("restart"), "the hive does not undo it at once")
+    bed.run(30)
+    ctx.check("restart" in bed.open_chores() and bed.do("restart") and bed.dev["st"]["stall"] in (0, 4) and not k.look(bed.dev, 2)["still"],
+              "half a game hour later a Wright lets her stall go again")
+    # ---- the trap rule: the jam with six women aboard
+    bed = ctx.bed(mind=False)
+    six = bed.fill("rested")
+    for h in six:
+        h.pin(resist=0.0)
+    end = [h.ah.get("end_t") for h in six]
+    _run(bed, 50)
+    bed.H.s.player.inv.add(I.make("iron_knife", 1))
+    got = bed.act("jam")
+    ctx.check(got.ok and bed.dev["st"]["jam"] == 1 and bed.fx("hollow_jam"), "the drum is wedged with six women on it (%s)" % (got.code,))
+    bed.run(6)
+    ctx.check(bed.dev["st"]["w"] < 0.01 and all(bed.snap(h)["sp"] == 0.0 for h in six), "a wedged drum is at rest within 6 s (%.4f)" % bed.dev["st"]["w"])
+    ctx.check([h.ah.get("end_t") for h in six] == end, "the wedge lengthens nobody's session")
+    offers = {v for v, _ in bed.offers(0)}
+    ctx.check("crown" in offers and "free" not in offers, "on a wedged drum the crown can be prised off at once (%s)" % sorted(offers))
+    ctx.check(bed.act("crown", slot=0).ok and bed.act("free", slot=0).ok and not six[0].held, "crown, then down: she is out of a wedged stair")
+    ctx.check(bed.release(six[1]) and not six[1].held, "the whole release sequence works on a wedged drum")
+    _run(bed, 60)
+    ctx.check(bed.line("torque") < 0.3, "the belts stop: torque %.2f < 0.30" % bed.line("torque"))
+    ctx.check(not k.unjam(bed.H, bed.hive, bed.dev, by="p"), "the player's hand cannot start it")
+    ctx.check(bed.do("unjam") and not bed.dev["st"]["jam"], "a Wright draws the wedge")
+    _run(bed, 80)
+    ctx.check(bed.line("torque") > 0.3 and bed.dev["st"]["w"] > 0.5, "and the four who are left turn it again (torque %.2f)" % bed.line("torque"))
+    # ---- a woman without her crown is never driven
+    bed.act("stopstall", slot=3)
+    bed.act("crown", slot=3)
+    _run(bed, 60)
+    ctx.check("restart" not in bed.open_chores() and k.look(bed.dev, 3)["still"] == "hand", "no hand starts a stall under a bare head")
+    # ---- spent: her stall stops at 0.08; driven up again at 0.35
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    her.set(energy=0.081)
+    bed.run(12)
+    ctx.check(k.look(bed.dev, her.slot)["still"] == "slump" and her.body.energy > 0.05, "spent at %.3f, her step has stopped under her" % her.body.energy)
+    ctx.check("restart" not in bed.open_chores(), "nobody restarts a spent woman's stall")
+    her.set(energy=0.4)
+    bed.run(3)
+    ctx.check(not k.look(bed.dev, her.slot)["still"], "rested to 0.40, the crown drives her up again")
+    # ---- her heels are heard
+    her.pin(resist=1.0)
+    n0 = len([e for e in bed.events if e[2] == "pulse"])
+    bed.run(60)
+    n = len([e for e in bed.events if e[2] == "pulse"]) - n0
+    ctx.check(3 <= n <= 8, "a minute of dragging her heels is punished %d times (one in 8 s at most)" % n)
+    # ---- the rail set true spares her
+    a, b = ctx.beds(2, mind=False)
+    for x in (a, b):
+        x.put("rested").pin(resist=0.0)
+    b.dev["proc"]["fit"] = 1.0
+    a.run(100), b.run(100)
+    sa, sb = (x.D.occupants(x.dev)[0][1] for x in (a, b))
+    ga, gb = (x.H.s.npcs.active[i].d["med"]["strain"] for x, i in ((a, sa), (b, sb)))
+    ctx.near("a true rail spares 15 % of the strain", gb / ga, 0.85, rel=0.02)
+    # ---- the crown comes off on every way to freedom; a dead or broken drum lets her stand, still the hive's (devices.power_fail,
+    # as at the loom and the wheel: only a hand, a rescue, the floor or the session's bound takes a crown), and never drives her
+    for way in ctx.WAYS:
+        if way == "transfer":
+            continue
+        bed = ctx.bed(mind=False, others=ctx.CARE)
+        her = bed.put("rested")
+        bed.run(2)
+        had = bool(her.n.d.get("crown"))
+        out = bed.let_out(her, way)
+        d = her.n.d if her.n is not None else (her.rec or {})
+        kept = way in ("dark", "broken")
+        ctx.check(had and out and bool(d.get("crown")) == kept and k.look(bed.dev, 0)["steps"] == 0.0,
+                  "let out by %s: she is off the stair, %s" % (way, "her crown still the hive's" if kept else "no crown on her"))
+    # ---- the pawl, the shaft
+    bed = ctx.bed(mind=False)
+    bed.fill("rested")
+    _run(bed, 100)
+    bed.effect("slip")
+    _run(bed, 100)
+    ctx.check(bed.line("torque") < 0.05 and ECO.running(bed.dev), "with the shaft unshipped they climb for nothing (torque %.2f)" % bed.line("torque"))
+    return ctx.results

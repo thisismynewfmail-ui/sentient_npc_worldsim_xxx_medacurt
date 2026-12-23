@@ -45,7 +45,7 @@ KIND_H = 0.5                 # game hours a stall stopped by a hand stands befor
 MARK = 0.3                   # torque: the belts stop below it
 UNSEEN_H = {"unjam": 2.0, "restart": 3.0}
 CAM = [[True, False, False, True, False, False], [False, True, False, False, True, False], [False, False, True, False, False, True]]
-FRESH = {"still": None, "still_t": 0.0, "e": None, "steps": 0.0, "fit": 0.0}
+FRESH = {"still": None, "still_t": 0.0, "e": None, "steps": 0.0, "c": 0.0, "crown": True}
 
 
 def _ready(H, ah, key, gap):
@@ -56,6 +56,16 @@ def _ready(H, ah, key, gap):
         return False
     ah[key] = round(t, 2)
     return True
+
+
+def _toll_still(c):
+    lst = (c.dev.get("proc") or {}).get("s") or ()
+    s = lst[c.slot] if c.slot is not None and c.slot < len(lst) else {}
+    return bool(s.get("still")) or not ECO.running(c.dev)
+
+
+def _toll_rate(c):
+    return 1.0 - FIT_K * clamp(f_((c.dev.get("proc") or {}).get("fit")))
 
 
 @register
@@ -81,10 +91,14 @@ class Stepmill(Kind):
         return s[slot]
 
     def _resist(self, ah):
-        return KS.will(ah, "resist", RESIST_BG)
+        return clamp(f_(ah.get("resist"))) if ah is not None else RESIST_BG
 
     def _drag(self, dev):
         return clamp(f_(P.dial(dev, "drum"), 1.0))
+
+    def _ease_f(self, dev):
+        """What a rail set true leaves of the strain."""
+        return 1.0 - FIT_K * clamp(f_((dev.get("proc") or {}).get("fit")))
 
     def climb(self, dev, slot, ah, power=1.0):
         """How hard this stall's segment is climbed now, 0..1.  ah: her hold in the world, None out of it."""
@@ -104,7 +118,7 @@ class Stepmill(Kind):
             return 0.0, 0.0, 0.0
         use = DRAIN_H * c + own
         h = min(h, (energy - COLLAPSE) / use) if use > 0 else h
-        s = min(STRAIN_H * c * (1.0 - FIT_K * self.look(dev, slot)["fit"]) * h, max(0.0, STRAIN_CAP - strain))
+        s = min(STRAIN_H * c * self._ease_f(dev) * h, max(0.0, STRAIN_CAP - strain))
         return s, DRAIN_H * c * h, h * GH
 
     def eco_units(self, hive, dev, res, occ):
@@ -127,11 +141,19 @@ class Stepmill(Kind):
 
     def on_free(self, H, hive, dev, slot, nid, n, by, how):
         self.place(dev, slot).update(FRESH)
+        st, left = dev.setdefault("st", {}), [o for i, o in enumerate(dev.get("occ") or ()) if o and i != slot]
+        st.update(stall=int(st.get("stall") or 0) & ~(1 << slot), n=len(left))
 
     def tick(self, H, hive, dev, slot, n, ah, dtc, now):
         b, med, p, evs = n.body, med_of(n), self.place(dev, slot), []
         e = f_(b.energy, 1.0)
-        if p["still"] == "slump" and e >= RISE and n.d.get("crown") and not b.collapsed and not b.unconscious:
+        if n.d.get("crown"):
+            ah["cr"] = 1
+        elif ah.get("cr"):
+            p["crown"] = False                                  # (it came off her some other way: nothing drives her now)
+            if p["still"] is None:
+                p.update(still="hand", still_t=round(now, 2))
+        if p["still"] == "slump" and e >= RISE and p["crown"] and not b.collapsed and not b.unconscious:
             p["still"] = None                                   # (the crown stands her up; the step takes her weight again)
             evs.append("moved")
         elif p["still"] is None and (e < COLLAPSE or b.collapsed or b.unconscious):
@@ -144,6 +166,8 @@ class Stepmill(Kind):
                 evs.append("stilled")
             elif told == "hand":
                 evs.append("moved")
+        occ = dev.get("occ") or ()
+        ah["beside"] = 1 if any(0 <= i < len(occ) and occ[i] for i in (slot - 1, slot + 1)) else 0
         c = self.climb(dev, slot, ah, self._power(hive, dev))
         strain = f_(med.get("strain"))
         if c > 0.0:
@@ -160,7 +184,7 @@ class Stepmill(Kind):
             miss = (0.004 + 0.02 * strain + (0.03 if b.energy < 0.3 else 0.0)) * max(1.0, dtc)
             if random.random() < min(0.5, miss) and _ready(H, ah, "trip_r", 8.0):
                 evs.append("stumble")
-            elif r < 0.1 and now - f_(ah.get("step_t"), now - 60.0) >= 90.0 and self._beside(H, dev, slot) and _ready(H, ah, "step_r", 30.0):
+            elif r < 0.1 and now - ah.setdefault("step_t", now - 60.0) >= 90.0 and self._beside(H, dev, slot) and _ready(H, ah, "step_r", 30.0):
                 ah["step_t"] = round(now, 2)
                 evs.append("instep")
         for part in ("l_foot", "r_foot"):
@@ -190,6 +214,7 @@ class Stepmill(Kind):
             p["steps"] += W_HIVE * self.climb(dev, slot, None, pw) * secs * PADDLES / math.tau
         if p["still"] is None and e <= COLLAPSE + 1e-9:
             p.update(still="slump", still_t=round(now, 2))
+            self._turn(H, hive, dev, dtc - secs, now)            # (the drum runs down for what is left of the step)
 
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
         super().catch_up(H, hive, dev, slot, n, ah, dtc, now)
@@ -198,29 +223,36 @@ class Stepmill(Kind):
             n.body.energy = min(n.body.energy, max(0.05, e))
 
     # ================================================================================================ the drum
-    def work(self, H, hive, dev, dtc, now):
-        st, pr = dev.setdefault("st", {}), dev.setdefault("proc", {})
-        mgr, occ, pw = H.s.npcs, dev.get("occ") or [], self._power(hive, dev)
+    def _turn(self, H, hive, dev, dtc, now):
+        """Every stall as it stands, and the drum's speed eased toward its climbers' for dtc seconds (closed form).
+        -> the stalls a hand stopped that the hive may start again."""
+        st, act, occ, pw = dev.setdefault("st", {}), H.s.npcs.active, dev.get("occ") or [], self._power(hive, dev)
         bits = n = idle = 0
         go = []
         for i, nid in enumerate(occ):
             if not nid:
                 continue
             n += 1
-            o = mgr.active.get(nid)
+            o = act.get(nid)
+            p = self.place(dev, i)
             c = self.climb(dev, i, (o.d.get("ahold") or {}) if o is not None else None, pw)
+            p["c"] = round(c, 2)
             if c > 0.0:
                 go.append(c)
-            p = self.look(dev, i)
             if p["still"]:
                 bits |= 1 << i
-                if p["still"] == "hand" and self._crowned(H, nid) and now - f_(p["still_t"]) >= KIND_H * GH:
+                if p["still"] == "hand" and p["crown"] and now - f_(p["still_t"]) >= KIND_H * GH:
                     idle += 1
         want = W_HIVE * sum(go) / len(go) if go else 0.0
         jam = bool(st.get("jam") or dev.get("jam"))
-        w = want + (f_(st.get("w")) - want) * math.exp(-max(0.0, dtc) / (BRAKE_TAU if jam or not ECO.running(dev) else SPIN_TAU))
+        w = want + (f_(st.get("w")) - want) * math.exp(-max(0.0, dtc) / (SPIN_TAU if ECO.running(dev) and not jam else BRAKE_TAU))
         st.update(w=0.0 if w < 1e-4 else w, jam=1 if jam else 0, stall=bits, n=n)
-        pr["idle_n"] = idle
+        return idle
+
+    def work(self, H, hive, dev, dtc, now):
+        pr = dev.setdefault("proc", {})
+        pr["idle_n"] = idle = self._turn(H, hive, dev, dtc, now)
+        jam = bool(dev["st"]["jam"])
         for job, on in (("unjam", jam), ("restart", idle > 0)):
             if not on:
                 pr.pop(job + "_t", None)
@@ -235,10 +267,6 @@ class Stepmill(Kind):
                 H.devices.log(dev, "cascade", 1, t="%.2f" % q, what="the belts")
             pr["low"] = q < MARK
         return shown(dev, {"w": 0.05, "jam": 0, "stall": 0, "n": 0})
-
-    def _crowned(self, H, nid):
-        n = H.s.npcs.active.get(nid)
-        return n is None or bool(n.d.get("crown"))
 
     def _first(self, H, dev, slot):
         occ = dev.get("occ") or ()
@@ -283,7 +311,7 @@ class Stepmill(Kind):
             if not ECO.running(dev) and not dev.get("jam") and not (dev.get("st") or {}).get("jam"):
                 did = bool(ECO.resume(dev, by, hive=hive))
             for i, nid in enumerate(dev.get("occ") or ()):
-                if nid and self._crowned(H, nid) and self.look(dev, i)["still"] == "hand":
+                if nid and self.look(dev, i)["crown"] and self.look(dev, i)["still"] == "hand":
                     self.place(dev, i)["still"] = None
                     did = True
             dev.setdefault("proc", {})["idle_n"] = 0
@@ -293,16 +321,16 @@ class Stepmill(Kind):
     # ================================================================================================ her mind
     def scores(self, c, d, cm, now):
         pulsed = now - cm.get("pulse_t", -1e9) < 30.0
-        near = [f for f in c["fel"] if f[1] <= 1.6]
-        return {"climb": 0.35 + 0.3 * c["grip"] + 0.4 * c["quell"],
+        return {"climb": 0.3 + 0.25 * c["grip"] + 0.4 * c["quell"],
                 "count": 0.2 + 0.35 * c["disciplined"] + 0.3 * c["intellectual"] + 0.2 * c["calm"] - 0.3 * c["F"],
                 "resist": d["resist"] * (1.0 - 0.45 * c["grip"]) + 0.1 * c["stub"] - (0.5 if pulsed else 0.0),
-                "whisper": (0.25 + 0.35 * c["outgoing"] + 0.25 * c["kind"] + 0.3 * c["ties"][1]) if near else -1.0,
-                "stumble": 0.5 * c["tired"] - 0.25,
+                "whisper": (0.35 + 0.35 * c["outgoing"] + 0.2 * c["kind"] + 0.3 * c["ties"][1]) if cm.get("beside") or any(f[1] <= 2.5 for f in c["fel"]) else -1.0,
+                "stumble": 0.5 * c["tired"] - 0.25 + (0.6 if c["new"] else 0.0),       # (she has not learned its step yet)
                 "slump": 1.1 * c["tired"] + 0.8 * c["strain"] - 0.55,
                 "despair": d["despair"]}
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
+        cm["beside"] = 1 if ah.get("beside") else 0             # (she cannot see past the partition: she hears the feet)
         w = n.d.get("hollow_where")
         if c["strain"] > 0.2:
             n.mind.approach("discomfort", 0.2 + 0.5 * c["strain"], 0.04, None, "my feet are raw and the steps keep coming", w, now)
@@ -342,29 +370,31 @@ class Stepmill(Kind):
         st, pr, now = dev.get("st") or {}, dev.get("proc") or {}, H.now()
         occ = dev.get("occ") or []
         run, w, q = ECO.running(dev), f_(st.get("w")), f_(((hive.get("eco") or {}).get("line") or {}).get("torque"))
-        cs, crowned = [], []
+        drag = self._drag(dev)
+        ps = [self.look(dev, i) for i in range(len(occ))]
+        cs = []
         for i, nid in enumerate(occ):
             o = H.s.npcs.active.get(nid) if nid else None
-            cs.append(self.climb(dev, i, (o.d.get("ahold") or {}) if o is not None else None) if nid else 0.0)
-            crowned.append(bool(nid) and (o is None or bool(o.d.get("crown"))))
+            ah1 = (o.d.get("ahold") or {}) if o is not None else None
+            cs.append(0.0 if not nid or not run or ps[i]["still"] or (ah1 or {}).get("ease") else drag * (1.0 - RESIST_K * self._resist(ah1)))
         held = slot is not None and slot < len(occ) and bool(occ[slot])
-        p = self.look(dev, slot)
+        p = ps[slot] if held else dict(FRESH)
         c = cs[slot] if held else 0.0
         ah = (n.d.get("ahold") or {}) if n is not None else None
         med = ((n.d.get("med") if n is not None else (sm or {}).get("med")) or {}) if held else {}
         strain, e = f_(med.get("strain")), f_(n.body.energy) if n is not None else f_(p["e"], 0.85) if held else 0.0
         stopped = bool(p["still"]) or not run
         resist = self._resist(ah) if held else 0.0
-        crown = n is not None and bool(n.d.get("crown"))
-        up = STRAIN_H * c * (1.0 - FIT_K * p["fit"])
+        crown = held and bool(p["crown"])
+        up = STRAIN_H * c * self._ease_f(dev)
         belts = 0.0 if q < MARK else clamp(0.4 + q)
         word = ("Nobody climbs here." if not held else "The drum is wedged. Every step stands." if not run else
                 "She hangs on the rail. The step has stopped under her." if p["still"] == "slump" else
                 "Her step stands still." if p["still"] else
                 "She drags her heels, and the whole shaft feels it." if resist > 0.2 else "She climbs. The step comes down to meet her.")
         return {
-            "still": stopped, "hand": p["still"] == "hand", "jam": not run, "crown": crown, "rate": (1.0 - FIT_K * p["fit"]) if held else 0.0,
-            "strain": strain, "fit": p["fit"], "cover": bool(pr.get("cover")), "bled": bool(pr.get("cover")) and now - f_(pr.get("cover_t"), now) >= 3.0,
+            "still": stopped, "hand": p["still"] == "hand", "jam": not run, "crown": crown,
+            "strain": strain, "fit": f_(pr.get("fit")), "cover": bool(pr.get("cover")), "bled": bool(pr.get("cover")) and now - f_(pr.get("cover_t"), now) >= 3.0,
             "slipped": self._slipped(hive, dev), "climb": round(c, 2), "will": round(resist, 2),
             "steps": "%d" % p["steps"], "metres": "%d m" % (p["steps"] * RISE_MS / (W_HIVE * PADDLES / math.tau)),
             "left": T.held_words((0.55 - strain) / up * GH) if up > 0 and strain < 0.55 else "at the mark" if strain >= 0.55 else "at rest",
@@ -375,24 +405,26 @@ class Stepmill(Kind):
             "tread": {"pts": [[i, round(min(STRAIN_CAP, strain + up * i), 3)] for i in range(0, 9)], "now": 0},
             "ring": {"angle": round(now * w % math.tau, 2), "cells": [round(x, 2) for x in cs]},
             "segs": [round(x, 2) for x in cs],
-            "crowns": [1.0 if x else 0.0 for x in crowned],
+            "crowns": [1.0 if nid and ps[i]["crown"] else 0.0 for i, nid in enumerate(occ)],
             "map": {"e": {"drum": round(clamp(w / W_HIVE), 2), "belt": round(belts, 2), "wheel": round(belts, 2), "ring": round(belts, 2),
                           "wash": round(belts, 2), "spark": round(belts, 2)}, "n": {"shaft": 0 if q >= MARK else 2}},
             "cam": CAM, "gear": "wedged" if st.get("jam") else "slipped" if self._slipped(hive, dev) else "meshed" if w > 0.05 else "still",
-            "roll": [{"who": P._txt(H.name_of(nid)), "steps": "%d" % self.look(dev, i)["steps"],
-                      "at": "stopped" if self.look(dev, i)["still"] or not run else "climbing"} for i, nid in enumerate(occ) if nid]}
+            "roll": [{"who": P._txt(H.name_of(nid)), "steps": "%d" % ps[i]["steps"],
+                      "at": "stopped" if ps[i]["still"] or not run else "climbing"} for i, nid in enumerate(occ) if nid]}
 
     # ------------------------------------------------------------------------------------------- what the player's hand does
     def do_stopstall(self, H, hive, dev, slot, arg, by, conn):
         self.place(dev, slot).update(still="hand", still_t=round(H.now(), 2))
-        self.work(H, hive, dev, 0.0, H.now())
+        self._turn(H, hive, dev, 0.0, H.now())
 
     def do_crown(self, H, hive, dev, slot, arg, by, conn):
         n = H.s.npcs.active.get(dev["occ"][slot])
-        if n is None or not n.d.get("crown"):
-            return "There is no crown on her."
-        from . import holds as HOLDS
-        HOLDS.crown_off(H, n, why="released", by=by, conn=conn)
+        self.place(dev, slot)["crown"] = False
+        if n is None:                                           # (out of the world her record keeps it until she is down:
+            return P.Done("The crown goes slack. It will come away with her.")     # the framework's release hands it over)
+        if n.d.get("crown"):
+            from . import holds as HOLDS
+            HOLDS.crown_off(H, n, why="released", by=by, conn=conn)
 
     def do_salve(self, H, hive, dev, slot, arg, by, conn):
         nid = dev["occ"][slot]
@@ -401,8 +433,8 @@ class Stepmill(Kind):
         med["strain"] = max(0.0, f_(med.get("strain")) - 0.03)
 
     def do_guide(self, H, hive, dev, slot, arg, by, conn):
-        p = self.place(dev, slot)
-        p["fit"] = max(p["fit"], clamp(f_(arg)))
+        pr = dev.setdefault("proc", {})                         # (an align lock is no gate: arg is the quality of the set)
+        pr["fit"] = max(f_(pr.get("fit")), clamp(f_(arg)))
 
     def do_cover(self, H, hive, dev, slot, arg, by, conn):
         dev.setdefault("proc", {}).update(cover=True, cover_t=round(H.now(), 2))
@@ -426,17 +458,17 @@ class Stepmill(Kind):
                 W.section("body", "What the stair takes", [
                     W.meter("strain", "Strain in her legs", src="med.strain", lo=0, hi=1, marks=[(0.55, "the shift should end", 1), (STRAIN_CAP, "she is taken off", 2)]),
                     W.bars("climbing", "The climb", items=[("climb", "Her climbing", "fn:climb"), ("will", "Dragging her heels", "fn:will"),
-                                                           ("fit", "Rail set to her", "fn:fit")], scope="slot"),
+                                                           ("fit", "Rail set true", "fn:fit")], scope="slot"),
                     W.bones("legs", "Shins and feet", ["l_shin", "r_shin", "l_foot", "r_foot"], src="fn:legs", scope="slot"),
                     W.face("face", "Her face", src="fn:face", scope="slot")]),
-                W.wave("step", "Her step", src="fn:wave", shape="pulse", scope="slot"),
+                W.wave("step", "Her step", src="fn:wave", shape="beat", scope="slot"),
                 W.readout("count", "Her count", rows=[("steps", "Steps climbed", "fn:steps"), ("metres", "Height climbed", "fn:metres"),
                                                       ("left", "To the mark", "fn:left")], scope="slot"),
                 W.curve("tread", "If she climbs on", src="fn:tread", xhi=8, yhi=1, xunit="h", marks=[(0.55, "the mark", 1)], scope="slot"),
                 W.note("word", "Now", src="fn:word", scope="slot"),
-                W.lock("rail"), W.seq("out"), W.phrases("speak"), W.phrases("tap")],
+                W.seq("out"), W.phrases("speak"), W.phrases("tap")],
             "machine": [
-                W.dial("drum"),
+                W.dial("drum"), W.lock("handrail"),
                 W.ring("ring", "The drum, end on", n=6, src="fn:ring"),
                 W.series("segs", "The six segments", n=6, src="fn:segs"),
                 W.strip("crowns", "Crowns lit", n=6, src="fn:crowns"),
@@ -459,7 +491,7 @@ class Stepmill(Kind):
                  when=lambda c: "Her stall is still." if c.v["hand"] else "The drum is jammed." if c.v["jam"] else None),
             Verb("salve", "care", on="slot", label="Salve her feet", cd=60.0, draws={"gel": 0.2}, cap_gh=2,
                  when=lambda c: None if c.v["strain"] > 0.01 else "Her feet are rested."),
-            Verb("guide", "care", on="slot", label="Set the rail to her height"),
+            Verb("guide", "care", label="Set the rail true", tip="A rail at the right height spares their legs, all six."),
             Verb("speak", "care", on="slot", label="Speak to her", fx="phrase", arg=ArgSpec.keys("help", "hold", "name", "look")),
             Verb("tap", "care", on="slot", label="Tap the rail", fx="tap", arg=ArgSpec.keys("hope", "together", "wait")),
             Verb("crown", "release", on="slot", label="Prise the crown off", hold=2.0,
@@ -482,12 +514,12 @@ class Stepmill(Kind):
                   Step("cover", done=lambda v: v["cover"] or v["slipped"]),
                   Step(None, done=lambda v: v["bled"] or v["slipped"], run=lambda v: v["cover"], prog=lambda v: 0.5, label="The grease runs out"),
                   Step("slip", done=lambda v: v["slipped"], ready=lambda v: v["bled"], why="Let the grease run out first.")])],
-        locks=[Lock("rail", "align", on="slot", label="The rail under her hands", verb="guide"),
+        locks=[Lock("handrail", "align", label="The rail under their hands", verb="guide"),
                Lock("cams", "pins", label="The stall cams", verb="cams"),
                Lock("bolts", "match", label="The stall bolts", verb="bolts", ok_text="The bolts drop.", bad_text="They slide back.")],
-        toll={"rate": "fn:rate", "still": "fn:still"},
+        toll={"rate": _toll_rate, "still": _toll_still},       # (functions: the slotmap asks for all six places a pass)
         override="Spring her stall", overload=True, hive_verbs=("unjam", "restart"),
-        slotmap={"layout": "row6", "fields": [("energy", "Energy", "", "body.energy"), ("strain", "Strain", "", "med.strain"), ("climb", "Climb", "", "fn:climb")],
+        slotmap={"layout": "row6", "fields": [("energy", "Energy", "", "vit.energy"), ("strain", "Strain", "", "med.strain"), ("climb", "Climb", "", "s.c")],
                  "names": ["first", "second", "third", "fourth", "fifth", "sixth"]},
         vit=("hr", "pain", "stress", "energy", "con"), states={"resting": ("Resting", 1)},
         cos=[Cos("drum", "color", "Drum light", "#a8ffc0"), Cos("rail", "swatch", "Rail inlay", "#d8c8a0", choices=["#d8c8a0", "#8fd0c0", "#c08a6a"]),

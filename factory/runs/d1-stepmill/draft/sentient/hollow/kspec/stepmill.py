@@ -53,7 +53,7 @@ ROW = dict(
         "pains": "stepmill", "persona": "stepmill",
         "lines": ("enter", "climb", "count", "resist", "whisper", "stumble", "slump", "despair", "pulse", "collapse", "stilled", "moved",
                   "instep")},
-    social={"adjacent": "row", "range": 1.6, "channel": "whisper"},
+    social={"adjacent": "string", "range": 1.6, "channel": "whisper"},
     amb={"sight": True, "adds": ()},
     doctrine={"wants": {"labor": 1.3}, "gate": None},
     live=True, distressing=True,
