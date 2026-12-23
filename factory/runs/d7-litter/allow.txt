@@ -1,0 +1,7 @@
+sentient/hollow/kspec/litter.py
+sentient/hollow/dev_litter.py
+sentient/hollow/klines/litter.py
+tests/kinds/litter.py
+web/js/hollow/kind_litter.js
+web/js/hollow/pose_litter.js
+docs/hollow-kinds/litter.md
