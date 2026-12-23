@@ -20,8 +20,8 @@ with K.as_live("consoler"):
             if way!="stay": b.let_out(h,way)
         except Exception as e: print(way,"EXC",type(e).__name__,e)
         b.come(h)
-        if way=="stay": b.run(1)
-        print(way,"held",h.held,"before",f0,"cf due",cf,"after",fearof(b,h),"proc",{q:v for q,v in b.dev["proc"].items() if q in("s","vo")})
+        b.run(1)
+        print(way,"held",h.held,"before",f0,"cf due",cf,"after",fearof(b,h),"proc",{q:v for q,v in b.dev["proc"].items() if q in("s","vo","owed")})
     print("== steps: 1x vs many, both turns; near then far then near")
     for steps in (1,7,200):
         b=x.bed(mind=False); h=b.put("rested",fear=0.9); h.n.mind.stress=0.8; b.run(5); b.leave(h); b.far(GH,steps); b.come(h); b.run(1); print(steps,fearof(b,h))
