@@ -1,65 +1,49 @@
-# Twin Yoke (`yoke`)
+# The Twin Yoke (`yoke`)
 
-Status: planned, wave D2 (WP-D2.1). Its row (`sentient/hollow/kspec/yoke.py`) is a stub with `live=False`: no hive
-builds one, and its modules hold only the bones every kind starts from. The package that builds the kind replaces this
-page with how it works.
-
-The Hollow call it Eshoul-Kael, "the two who lift".
+*Eshoul-Kael, "the two who lift". Engine Deck, the well hall. Two places, twelve metres apart, on one bone.*
 
 ## What it is
+Something long dead lies buried to the brows in the floor of the well hall. Its skull is the pivot. Out of the crown rises a neck of vertebrae, and on the neck rocks a beam of
+black bone twelve metres long. At each end a jawbone hangs from two cords and lies across a woman's shoulders. When one bends her knees the other rises. The beam works the
+skull's own lower jaw, the jaw pumps, water falls from its teeth into a trough and runs through two ribbed throats to three caged cisterns behind it. Everything in the hive that drinks, drinks this.
 
-A beam of black bone rocking on a pivot like a skull, with a yoke at each end. Two women who care for each other work
-it, one down as the other rises, and lift the hive's water from the rock.
+## The procedure
+The Cantor yokes two rested women who care for each other (a tie of 0.5 or more, or kin). One rule moves the beam, and her body, the water, the panel and the model all read it:
 
-The factory's water. A rocking beam 12 blocks long of black bone on a pivot like an animal's skull, a woman at each end
-with a yoke-bar curved like a jawbone across her shoulders: as one steps down the other rises, and the pivot drives the
-well's piston into the cisterns. No crown: the hive pairs women by what it knows of their bonds (kin, friends from one
-town - the Memory Loom's profiles), because pairs who care lift most, and its lever is the bond itself - a defiant pair
-is parted. When one tires the other may carry for both; both may rest; both may defy. The most sentient machine in the
-factory: it runs on two women's care for each other.
-
-## Where and how
-
-* **Place:** deck 3 (the Engine Deck): the Well Hall over the aquifer (wet green-lit walls, cisterns of translucent
-  bladders); the water main rises through the column.
-* **Places and pose:** 2, standing (at the beam's ends, the yoke-bar across the shoulders, hands on its grips in soft
-  loops, stepping in place, facing each other).
-* **Tended by:** Keepers (pair them; part a defiant pair), Wrights (the valve), Drones (water carried by hand when it
-  fails), the Cantor (staffs it below cistern 0.4).
-
-## What it never does
-
-No crown - the choice to carry, rest or defy is theirs; the beam locks level when either one's energy falls under 0.1;
-water always at hand; sessions at most 8 game hours; bonds are kinship and friendship only.
-
-## The row
+    stroke = (1 - 0.5 (defy a + defy b)) x (1 - 0.5 (rest a + rest b))
 
 | | |
 |---|---|
-| block | 510 `hdev_yoke` "Twin Yoke", cube, light 4 |
-| decks, halls | 3: `well_hall` |
-| tier | A |
-| places | 2, pose `yoke` |
-| release | "Unyoke her" |
-| power | draws none |
-| makes a game hour | water 8, heat 0.08 |
-| uses a game hour | nothing |
-| holds | adds room for water 20 |
-| wanted most by | the labor doctrine |
+| water | 8 a game hour a beam x the stroke x (0.7 + 0.3 their bond) x (0.7 + 0.3 their mean tone) x (0.5 + 0.5 bias) x the lung's rhythm |
+| strain | +0.05 a game hour x bias x (1 + 0.5 her own carry) x (1 - 0.5 the other's carry); never past 0.6 |
+| energy | -0.05 a game hour x bias, on top of what standing awake costs |
+| shift | 8 game hours, then the night ward |
 
-How the rates are read: a beam with both ends worked.
+The beam stands level, with no water and no strain, while an end is empty, a hand has locked it, either woman is worn out (energy under 0.1), eased or past her session, both rest, both refuse, or the
+valve is fouled. Nobody ever carries it alone. A shared rest holds half a game hour; then the beam's own weight swings it on, at half a stroke.
 
-The tile's state (`tile.st`), each key with the least change worth a push (0: any change):
-
-| key | step | what it says |
+## The people on it
+| mode | when | the beam |
 |---|---|---|
-| `sr` | 1 | strokes a minute |
-| `lock` | 0 | the beam locked |
-| `car` | 0 | who carries for both, 0..2 |
-| `cis` | 0.05 | the cisterns, 0..1 |
-| `vlv` | 0 | the water main shut |
-| `bias` | 0.25 | the pivot's bias, 0..1 |
+| lift | the work | goes |
+| carry | the other is spent, and she is kind or loves her | her strain x 1.5, the other's x 0.5; `st.car` says who |
+| answer | she calls down the bone to the other end | goes |
+| rest | both are tired | one: half a stroke; both: level |
+| defy | she has had enough, and more so when the other has | one: half a stroke; both: level |
+| wait, despair | the beam is level; hope is gone | - |
 
-Its files: `sentient/hollow/kspec/yoke.py`, `sentient/hollow/dev_yoke.py`, `sentient/hollow/klines/yoke.py`,
-`web/js/hollow/kind_yoke.js`, `web/js/hollow/pose_yoke.js`, `tests/kinds/yoke.py`. The design: plan.md WP-D2.1,
-controls.md 4.3.4, client_arch.md 6.26, integration.md 2.1-2.3 (docs/factory-design/design/).
+A woman who has carried a full hour for the other deepens the tie between them, and the water comes easier for it. A pair that refuses together for a game hour of a shift is parted by the Cantor and
+never yoked together again. Nothing harsher follows. The empty beam raises the hive's want of water: vines and mist stop first, drinking never.
+
+## At the panel
+* **Care**: lock the beam level (an hour), ease the bias (x1 to x0.4), draw water for her, set the bars true (align lock: strain x 0.8), speak, tap the beam.
+* **Release**: unyoke her, once the beam is level; release both; show the latch a sigil.
+* **Sabotage**: foul the check valve (dry until a Wright clears it), turn the bar's latch (nobody yoked for two hours; the skull's pattern lock), set the counter's cam (the hive believes in water it never had), break the governor.
+* **Loot**: the light from a socket, salt scale from the trough.
+* **Looks**: cistern glow, light in the sockets, the swing you see, the creak.
+
+## What to watch for
+The jaw works but nothing falls from the teeth: the valve is foul. The beads under the beam dim: it stands level. One woman bends deeper than the other: she is carrying. A bar hanging still: somebody got away.
+
+## Files
+`kspec/yoke.py` the row - `dev_yoke.py` the rule, the panel - `klines/yoke.py` her words - `kind_yoke.js`, `pose_yoke.js` the model and her pose - `tests/kinds/yoke.py` its own checks.
