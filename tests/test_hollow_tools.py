@@ -253,7 +253,7 @@ def tour_report():
 
 def people_report():
     return {"when": "W", "tree": "T", "out": "/o", "errors": [], "lost": [], "skipped": None,
-            "made": [{"file": "hollow_holds.png", "say": ["berth doze: lying", "echo silence: seated"]}, {"file": "hollow_gear.png", "say": ["the Crown"]}]}
+            "made": [{"file": "hollow_holds_2.png", "say": [[22, "berth doze: lying"], [23, "echo silence: seated"]]}, {"file": "hollow_gear.png", "say": [[1, "the Crown"]]}]}
 
 
 def ui_report():
@@ -357,7 +357,7 @@ BOXES = {
                                 "`panel_organ_failing.png`", "`panel_organ_empty.png`", "`panel_maw.png`", "hollow_chord (organ)", "each kind reads apart"],
                                ["panel_organ_seq.png", "panel_maw_failing.png", "`maw.png`", "hollow_arc", "rows_maw"]),
     "hollow_tour": (["`kind_frame.png`", "`standin_frame.png`", "`deck1_hall_a.png`", "`chores.png` - x: a unit at its chore"], ["`air_day.png`"]),       # (air_day: failed)
-    "hollow_people_gallery": (["row 1 - berth doze: lying", "row 2 - echo silence: seated", "row 1 - the Crown"], ["hollow_chores", "hollow_castes"]),
+    "hollow_people_gallery": (["22 - berth doze: lying", "23 - echo silence: seated", "1 - the Crown"], ["hollow_chores", "hollow_castes"]),
     "hollow_ui_shots": (["`hollow_map.png`", "`panels_berth.png`", "`panel_berth_held.png`", "`panel_berth_empty.png`"], ["failing picture", "hollow_atlas.png"]),
 }
 # what the content gate must say, line by line (plan 4.4's picture gates, CLIENT 0.2, decisions.md): each rule's words with how
@@ -391,6 +391,10 @@ o.content = C.CONTENT_GATE;
 o.gpuWords = [undefined, true, 'auto', 'on', 'off', 'yes'].map((v) => C.parseGpu(v));
 const S = ['small', 'medium', 'large'], D = ['harvest', 'labor'];
 o.found = ['medium:labor', 'medium', ':labor', true, 'huge:labor', 'medium:labour', 'medium:labor:x', 'labor'].map((v) => { const f = C.parseFound(v, S, D); return f.error ? 'refused' : [f.size, f.doctrine]; });
+// ---- a sheet's rows on readable pictures: the holds' rows of this tree and with every wave's, pairs over a last row, few wide rows
+o.pages = [[19, 660, 316], [95, 660, 316], [2, 880, 316], [40, 480, 276, 276], [3, 3000, 2400], [0, 660, 316]].map(([n, w, h, foot]) => { const p = C.pagesOf(n, w, h, foot);
+  return { n, across: p.across, pages: p.pages, w: p.across * w, h: Math.max(0, ...p.pages.map(([a, b]) => Math.ceil((b - a) / p.across) * h)) + (foot || 0) }; });
+o.read = C.READ;
 // ---- the browser's graphics: a browser that is not there, with the renderer each set of flags gives it
 const fake = (renderer) => { const log = []; return { log, launch: async ({ channel, args }) => {
   if (channel === 'none') throw new Error('not installed');
@@ -453,6 +457,11 @@ const laid = (rx, rz) => {
   return [q.x, q.z, q.w, q.d, q.head].map((v) => Math.round(v * 100) / 100 + 0);
 };
 o.lying = [laid(-Math.PI / 2, 0), laid(Math.PI / 2, 0), laid(0, Math.PI / 2), laid(0, -Math.PI / 2)];
+// ---- what goes under someone whose pose names no seat: standing, sitting, held low, lying, on the ground itself
+o.under = [[1.35, 1.05], [0.6, 0.65], [0.6, 0.11], [0.2, 0.4, true], [1.35, 0]].map(([neck, y, lying]) => {
+  const frame = new T.Group(), lift = new T.Group(), head = new T.Object3D(); lift.position.y = y; head.position.y = neck; lift.add(head); frame.add(lift); frame.position.y = 3;
+  return window.__under(T, { j: { head } }, frame, y, { lying, height: 1.7 });
+});
 // ---- the effects the gallery sends
 o.effects = C.EFFECTS.map(([fx, kind, send, secs, dist]) => ({ fx, kind, send, secs, dist }));
 // ---- whether anything is seen of an effect: pictures of a stage that moves by itself (a ring's glow going up and down over 6 s, a
@@ -512,6 +521,10 @@ def units_checks(o):
     check([w.get("gpu", "refused") for w in o["gpuWords"]] == ["auto", "on", "auto", "on", "off", "refused"], "--gpu: none is auto, a bare one on, a word it does not know refused (%s)" % o["gpuWords"])
     check(o["found"] == [["medium", "labor"], ["medium", None], [None, "labor"], [None, None], "refused", "refused", "refused", "refused"],
           "--found: size:doctrine, either alone, or neither (the server's roll); any other word refused (%s)" % o["found"])
+    pg = o["pages"]
+    check(all([i for a, b in p["pages"] for i in range(a, b)] == list(range(p["n"])) for p in pg) and all(p["w"] <= o["read"] and p["h"] <= o["read"] for p in pg if p["w"] < 3000)
+          and [(p["across"], len(p["pages"])) for p in pg] == [(3, 1), (3, 5), (1, 1), (4, 2), (1, 3), (1, 0)],
+          "a sheet of many rows goes side by side and on to the next picture, every row once, no picture past the size it is read at (%s)" % [(p["n"], p["across"], p["pages"]) for p in pg])
     G = o["gpu"]
     p = G["present"]
     check(p["used"] == "gpu" and p["note"].startswith("GPU: ANGLE (NVIDIA") and "--mine" in p["args"] and "--only-soft" not in p["args"] and "--use-angle=swiftshader" not in p["args"] and p["open"] == 1,
@@ -536,6 +549,7 @@ def units_checks(o):
     check(h["tip"][1] < h["tip"][0] - 0.1, "the tip of a long tool counts as the hand that holds it (%s)" % h["tip"])
     check(o["lying"] == [[0, -0.9, 0.5, 1.8, 3.14], [0, 0.9, 0.5, 1.8, 0], [-0.9, 0, 1.8, 0.4, -1.57], [0.9, 0, 1.8, 0.4, 1.57]],
           "window.__lying: the middle, breadth and length of someone lying and the side her head is on, whichever way her pose lays her (%s)" % o["lying"])
+    check(o["under"] == ["block", "stool", "block", "bed", None], "a pose that names no seat gets a plain one at its kind's height: a block standing or low, a stool sitting, a bed lying (%s)" % o["under"])
     want = effects_contract()
     if want is None:
         print("skipped: the effects' contract (docs/factory-design/design/integration.md 3.5) is not on this tree")

@@ -13,7 +13,9 @@
 //                         every pose a kind module registers - its def.gallery rows when it gives them, else its kind's
 //                         stand-in modes and a struggle), each on a stand-in of its seat from the very seats the devices
 //                         draw (biomech.seatGeo: chair, throne, stool, bench, couch at its angle, bed, trough, board,
-//                         capsule; the pad in its own material), three views each
+//                         capsule; the pad in its own material) - one whose module names no seat on a plain one at its
+//                         kind's own height -, three views each. Its rows are numbered and stand side by
+//                         side; what one readable picture does not hold goes on hollow_holds_2.png and so on (every sheet)
 //   hollow_standins.png   each held pose twice side by side: the live HumanModel and the crowd's 16-box figure from the
 //                         same hold and the same look (standins.js) - a reader sees they match; then a row of looks
 //                         (garments of her own skin tone included: torso, waist and hips never read as skin)
@@ -60,7 +62,7 @@ function judge(R) {
 function reviewMd(R) {
   const L = C.reviewHead('The people gallery', { when: R.when, tree: R.tree, out: R.out });
   L.push(...C.reviewGates(R.gates), ...C.reviewContent());
-  for (const m of R.made) L.push(`## \`${m.file}\``, '', ...m.say.map((x, i) => C.box(`row ${i + 1} - ${x}`)), '');
+  for (const m of R.made) L.push(`## \`${m.file}\``, '', ...m.say.map(([no, x]) => C.box(`${no} - ${x}`)), '');
   return L.join('\n') + '\n';
 }
 if (typeof flags.review === 'string') C.reviewOnly(flags.review, judge, reviewMd);
@@ -157,16 +159,17 @@ const STANCE = {
 const HELD = 'dressed; no limb through the seat or herself; neutral from every side - never spread, bent over, kneeling or presented';
 
 const PAIR_SAY = (i) => `${i.kind} (${i.pose}, ${i.mode}): the crowd's figure on the right stands in for the live model on the left - the same stance (${STANCE[i.pose] || 'as its pose module says'}), the same look; torso, waist and hips in garment colours, never skin; neutral`;
-const LOOKS_SAY = 'the last row, ten looks as crowd figures (the last two in a top and a bottom of their own skin tone): torso, waist and hips read as clothes on every one';
+const LOOKS_SAY = 'ten looks as crowd figures (the last two in a top and a bottom of their own skin tone): torso, waist and hips read as clothes on every one';
 const CHORE_SAY = { watch: 'it only looks at the red point, both arms relaxed at its sides', carry: 'the load held before the chest in both hands', read: 'it stands back and reads the red point, its hands raised to it at most, touching nothing' };
 
-// Each sheet: its rows of cells, and in `say` what a reader looks for in each row (review.md: a box each)
+// Each sheet: its rows of cells, and in `say` what a reader looks for in each row (review.md: a box each, under the number its
+// row has in the picture). turned: a row is one person seen from several sides - posed once, then turned
 function sheets(P, info) {
   const man = P.men[0], W = P.women;
   const out = {};
   const idle = { anim: 'idle', expr: ['neutral', 0] };
-  out.castes = { cols: 3, say: CASTES.map((c) => `${c} by day: its true form reads as its caste (size, head, limbs) and as grown bone and chitin from all three sides; nothing human left undressed`), rows: CASTES.map((c) => VIEWS3.map(([v, n]) => ({ label: `${c} ${n}`, app: alienApp(man, c), s: idle, light: 'day', view: v }))) };
-  out.night = { cols: 3, say: CASTES.map((c) => `${c} at night: legible by its own soft glow; no lone specks`), rows: CASTES.map((c) => VIEWS3.map(([v, n]) => ({ label: `${c} night ${n}`, app: alienApp(man, c), s: idle, light: 'night', view: v }))) };
+  out.castes = { cols: 3, turned: true, say: CASTES.map((c) => `${c} by day: its true form reads as its caste (size, head, limbs) and as grown bone and chitin from all three sides; nothing human left undressed`), rows: CASTES.map((c) => VIEWS3.map(([v, n]) => ({ label: `${c} ${n}`, app: alienApp(man, c), s: idle, light: 'day', view: v }))) };
+  out.night = { cols: 3, turned: true, say: CASTES.map((c) => `${c} at night: legible by its own soft glow; no lone specks`), rows: CASTES.map((c) => VIEWS3.map(([v, n]) => ({ label: `${c} night ${n}`, app: alienApp(man, c), s: idle, light: 'night', view: v }))) };
   out.walk = { cols: 4, say: ['reaper', 'drone', 'cantor'].map((c) => `${c} walking: four moments of one stride, its weight over its feet; no limb through the body`), rows: ['reaper', 'drone', 'cantor'].map((c) => [0, 1, 2, 3].map((k) => ({ label: `${c} walk ${k}`, app: alienApp(man, c), s: { anim: 'walk', speed: 1.6 },
     light: 'day', view: Math.PI / 2, frames: 40 + k * 4 }))) };
   const stalker = alienApp(man, 'reaper', { variant: 'stalker' });
@@ -223,7 +226,9 @@ function sheets(P, info) {
   ].map(([k, ex, prop, odd]) => ({ k, ex: odd ? { hold: { m: odd, sg: 0.5 } } : ex, prop: prop ? SEAT_OF[prop] : null, label: `${k} ${(ex.hold && ex.hold.m) || ''}${odd ? ' (mode ' + odd + ')' : ''}` }));
   for (const r of info.registered) {
     const kinds = info.kinds.filter((k) => k.poses.includes(r.name));
-    const seat = r.seat && info.seats[r.seat] ? { seat: r.seat, h: Number.isFinite(r.h) ? r.h : info.seats[r.seat].h, origin: r.origin === 'floor' ? 'floor' : 'seat' } : null;
+    // the seat its module names, else a plain one at the height its kind holds her (its own place row: never sunk in the ground)
+    const seat = r.seat && info.seats[r.seat] ? { seat: r.seat, h: Number.isFinite(r.h) ? r.h : info.seats[r.seat].h, origin: r.origin === 'floor' ? 'floor' : 'seat' }
+      : { plain: true, h: kinds.length ? kinds[0].heights[r.name] : 0 };
     if (Array.isArray(r.gallery) && r.gallery.length) {
       for (const g of r.gallery) {
         const gs = g.seat && info.seats[g.seat] ? { seat: g.seat, h: Number.isFinite(g.h) ? g.h : info.seats[g.seat].h, origin: g.origin === 'floor' ? 'floor' : 'seat', len: g.len } : seat;
@@ -241,9 +246,9 @@ function sheets(P, info) {
   out.cradle = { cols: 4, say: ['long hair', 'short hair'].map((h) => `the Hush Cradle's pose up close, ${h}: ${STANCE.cradle}, on the padded bed from the front, the side, above and behind; ${HELD}`), rows: [W[3], W[2]].map((app, i) => [[Math.PI, 'front'], [Math.PI / 2, 'side'], [Math.PI + 0.5, 'above'], [0, 'back']].map(([v, n]) => ({
     label: `cradle ${n}`, app, s: held('cradle', { hold: { m: i ? 'doze' : 'drift', ey: i ? 0 : 0.3 } }), light: 'day', view: v, frames: 90, prop: SEAT_OF.bed,
     cam: n === 'above' ? { up: 2.2 } : {} }))) };
-  out.holds = { cols: 3, say: HOLDS.map((h) => `${h.label}: ${STANCE[h.k] || 'the stance its pose module and design entry name'}; ${HELD}`), rows: HOLDS.map((h, i) => VIEWS3.map(([v, n]) => {
+  out.holds = { cols: 3, turned: true, say: HOLDS.map((h) => `${h.label}: ${STANCE[h.k] || 'the stance its pose module and design entry name'}${h.prop && h.prop.plain ? ' (it names no seat: a plain one at its kind\'s height)' : ''}; ${HELD}`), rows: HOLDS.map((h, i) => VIEWS3.map(([v, n]) => {
     const lying = h.k === 'berth' || (info.registered.find((r) => r.name === h.k) || {}).lying;
-    return { label: `${h.label} ${n}`, app: W[i % W.length], s: held(h.k, h.ex), light: 'day', view: lying ? v - Math.PI / 2 : v, prop: h.prop, frames: 90 };
+    return { label: `${h.label} ${n}`, app: W[i % W.length], s: held(h.k, h.ex), light: 'day', view: lying ? v - Math.PI / 2 : v, prop: h.prop, lying, frames: 90 };
   })) };
   // the crowd's figure beside the live model, every kind that seats someone, then a row of looks
   // (their boxes are written from what renderPairs drew: PAIR_SAY and LOOKS_SAY)
@@ -251,7 +256,7 @@ function sheets(P, info) {
   // every chore style on the working castes (chores.js), three sides each, a sheet a caste
   if (info.chores) {
     for (const caste of WORKERS) {
-      out['chores_' + caste] = { cols: 3, say: info.chores.styles.map((style) => `${caste}, ${style}: ${CHORE_SAY[style] || 'its hands, or the tip of its tool, at the red point; the work reads as what it is'}; its legs together, no joint past its range, nothing of it through itself`),
+      out['chores_' + caste] = { cols: 3, turned: true, say: info.chores.styles.map((style) => `${caste}, ${style}: ${CHORE_SAY[style] || 'its hands, or the tip of its tool, at the red point; the work reads as what it is'}; its legs together, no joint past its range, nothing of it through itself`),
         rows: info.chores.styles.map((style) => {
         const job = (info.chores.jobs.find((j) => j[1] === style) || [style, style, null]);
         const [fwd, up] = WORK_AT[style] || [0.55, 1.0];
@@ -280,9 +285,12 @@ async function inspect(page, haveChores) {
     });
     const kinds = DV.DEVICE_KINDS.map((k) => {
       const M = DV.kindMeta(k), spec = SI.standinSpec(k, DV.kindDef(k));
-      const poses = [];
-      for (let s = 0; s < Math.max(1, M.seats.length); s++) { const p = SI.poseOfSlot(M.pose, s); if (p && !poses.includes(p)) poses.push(p); }
-      return { kind: k, seats: M.seats.length, poses, standin: M.standin ? { on: M.standin.on, off: M.standin.off, night: M.standin.night } : (spec.mood ? { on: spec.mood.on } : null) };
+      const poses = [], heights = {};                                         // (heights: how far over its floor the kind holds someone in each of its poses)
+      for (let s = 0; s < Math.max(1, M.seats.length); s++) {
+        const p = SI.poseOfSlot(M.pose, s), row = M.seats[s];
+        if (p && !poses.includes(p)) { poses.push(p); heights[p] = row ? Math.max(0, row[1] + (M.low < 0 ? -M.low - 0.05 : 0)) : 0; }
+      }
+      return { kind: k, seats: M.seats.length, poses, heights, standin: M.standin ? { on: M.standin.on, off: M.standin.off, night: M.standin.night } : (spec.mood ? { on: spec.mood.on } : null) };
     });
     let chores = null;
     if (haveChores) {
@@ -293,8 +301,10 @@ async function inspect(page, haveChores) {
   }, { haveChores });
 }
 
-async function renderSheet(page, name, sheet, clothes) {
-  return page.evaluate(async ({ name, sheet, clothes, zoom }) => {
+const CELL = [220, 300 + 16], PAIR = [480, 260 + 16];                        // (a cell, a pair of the stand-ins: pixels at zoom 1, its line of words under it)
+// one picture of a sheet: its rows from the from-th on, across of them side by side, numbered as the review has them
+async function renderSheet(page, sheet, clothes) {
+  return page.evaluate(async ({ sheet, clothes, zoom }) => {
     const THREE = await import('three');
     const P = await import('/js/person.js');
     const BM = await import('/js/hollow/biomech.js');
@@ -306,9 +316,9 @@ async function renderSheet(page, name, sheet, clothes) {
     canvas.width = CW; canvas.height = CH;
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    const rows = sheet.rows, cols = sheet.cols;
+    const { rows, cols, across } = sheet;
     const out = document.createElement('canvas');
-    out.width = CW * cols; out.height = (CH + 16) * rows.length;
+    out.width = CW * cols * across; out.height = (CH + 16) * Math.ceil(rows.length / across);
     const g = out.getContext('2d');
     g.fillStyle = '#111'; g.fillRect(0, 0, out.width, out.height);
     const L = P.PERSON_LIGHT;
@@ -320,72 +330,95 @@ async function renderSheet(page, name, sheet, clothes) {
     const dv = () => ({ uLL: LL, uGlowC: BM.hexCol('#5dff8a'), uGlowI: 0.0, uFloorY: 0 });
     const seatMesh = (geo, mat, parent) => { if (!geo) return null; const m = new THREE.Mesh(geo, mat); m.userData.dv = dv(); m.onBeforeRender = BMAT.APPLY; parent.add(m); return m; };
     const errs = [];
+    // a cell's scene: the light, the ground, the person on her seat, posed as her state has her after so many frames
+    const pose = (cell) => {
+      const lt = cell.light === 'night' ? NIGHT : DAY;
+      L.uSunDir.value.set(...lt.dir).normalize(); L.uSunColor.value.setRGB(...lt.sun); L.uAmbColor.value.setRGB(...lt.amb); L.uDirect.value = lt.direct;
+      U.uDaylight.value = cell.light === 'night' ? 0.12 : 1.0; U.uMinLight.value = 0.06;
+      U.uSunDir.value.set(...lt.dir).normalize(); U.uSunColor.value.setRGB(...lt.sun.map((v) => v * 0.7)); U.uAmbColor.value.setRGB(...lt.amb.map((v) => v * 0.7));
+      U.uFogNear.value = 60; U.uFogFar.value = 200; U.uHaze.value = 0.0005;
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(lt.bg);
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ color: lt.floor }));
+      floor.rotation.x = -Math.PI / 2; scene.add(floor);
+      const own = [floor];                                                    // (what this scene alone holds, freed with it)
+      if (sheet.backdrop) {
+        // a striped wall behind, to see through a cloak
+        const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+        const cg = cv.getContext('2d');
+        for (let i = 0; i < 8; i++) { cg.fillStyle = i % 2 ? '#c8a060' : '#5070a0'; cg.fillRect(i * 8, 0, 8, 64); }
+        const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.magFilter = THREE.NearestFilter;
+        const wall = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), new THREE.MeshBasicMaterial({ map: tx, color: cell.light === 'night' ? 0x404850 : 0xffffff }));
+        wall.position.set(0, 2, -1.6); scene.add(wall); own.push(wall);
+      }
+      const model = new P.HumanModel(cell.app);
+      const obj = new THREE.Group(), lift = new THREE.Group();          // (the body raised onto its seat: holdGroup turns model.group)
+      lift.add(model.group);
+      obj.add(lift);
+      obj.rotation.y = cell.view;
+      scene.add(obj);
+      const s = Object.assign({ anim: 'idle' }, cell.s);
+      const hold = s.hold || null;
+      // her seat: the devices' own furniture (biomech.seatGeo) under her origin, or beside her where she sits low
+      let y0 = 0, bed = null;
+      const pr = cell.prop;
+      if (pr && pr.seat) {
+        const sg = BM.seatGeo(pr.seat, { h: pr.h, len: pr.len, seed: 3 });
+        const st = new THREE.Group();
+        seatMesh(sg.frame, M.bone, st); seatMesh(sg.pad, M.flesh, st);
+        if (sg.back) { const b = seatMesh(sg.back, M.bone, st); b.position.set(...sg.hinge); b.rotation.x = pr.back || 0; }
+        if (sg.backPad) { const b = seatMesh(sg.backPad, M.flesh, st); b.position.set(...sg.hinge); b.rotation.x = pr.back || 0; }
+        obj.add(st); own.push(...st.children);
+        if ((BM.SEAT_DEFS[pr.seat] || {}).lying) bed = st;
+        y0 = pr.origin === 'floor' ? 0 : pr.h;
+      } else if (pr && pr.plain) y0 = pr.h;
+      else if (hold && (hold.k === 'beam' || hold.k === 'sling')) y0 = 0.5;
+      lift.position.y = y0;
+      if (cell.mark) {
+        const mk = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff5050 }));
+        mk.position.set(cell.mark[0], cell.mark[1], -cell.mark[2]);
+        obj.add(mk); own.push(mk);
+      }
+      model.setLight(lt.f, 0);
+      if (cell.glint && model.tells) { model.tells.nextGlint = 0.2; model.tells.nextBlink = 1e9; }
+      const frames = cell.frames || 60, dt = 1 / 30;
+      const wp = new THREE.Vector3(0, y0, 0);
+      for (let i = 0; i < frames; i++) {
+        if (cell.glint && model.tells && i === frames - 40) { model.tells.glintAt = null; model.tells.nextGlint = model.tells.t; }
+        model.update(dt, Object.assign({ speed: s.speed || 0, yaw: cell.view }, s), { worldPos: wp, dist: 3 });
+        if (hold) model.holdPlace(hold, dt);
+      }
+      // a pose that names no seat: a plain one, as she turns out to be posed
+      if (pr && pr.plain) {
+        obj.rotation.y = 0;
+        const kind = window.__under(THREE, model, obj, y0, { lying: cell.lying, height: cell.app.h });
+        const st = new THREE.Group();
+        if (kind === 'block') { const b = new THREE.Mesh(new THREE.BoxGeometry(0.55, y0, 0.5), new THREE.MeshBasicMaterial({ color: 0xb8b0a0 })); b.position.y = y0 / 2; st.add(b); }
+        else if (kind) { const sg = BM.seatGeo(kind, { h: y0, len: kind === 'bed' ? 1.8 : undefined, seed: 3 }); seatMesh(sg.frame, M.bone, st); seatMesh(sg.pad, M.flesh, st); }
+        obj.add(st); own.push(...st.children);
+        if (kind === 'bed') bed = st;
+      }
+      // what she lies on goes under her as she is posed - along her, its middle under hers, its pillow at her head: a pose's
+      // origin is its own device's (the berth starts her at her hips; the cradle turns her over on hers, across it)
+      if (bed) {
+        obj.rotation.y = 0;
+        const lay = window.__lying(THREE, model, obj);
+        bed.position.set(lay.x, 0, lay.z); bed.rotation.y = lay.head;
+        obj.rotation.y = cell.view;
+      }
+      const free = () => { model.dispose(); for (const o of own) { o.geometry.dispose(); if (!o.userData.dv) o.material.dispose(); } };   // (the seats' materials are the sheet's)
+      return { scene, obj, model, free };
+    };
     for (let r = 0; r < rows.length; r++) {
+      const x0 = (r % across) * cols * CW, y = Math.floor(r / across) * (CH + 16);
+      let her = null;
       for (let c = 0; c < rows[r].length; c++) {
-        const cell = rows[r][c];
+        const cell = rows[r][c], x = x0 + c * CW;
         try {
-          const lt = cell.light === 'night' ? NIGHT : DAY;
-          L.uSunDir.value.set(...lt.dir).normalize(); L.uSunColor.value.setRGB(...lt.sun); L.uAmbColor.value.setRGB(...lt.amb); L.uDirect.value = lt.direct;
-          U.uDaylight.value = cell.light === 'night' ? 0.12 : 1.0; U.uMinLight.value = 0.06;
-          U.uSunDir.value.set(...lt.dir).normalize(); U.uSunColor.value.setRGB(...lt.sun.map((v) => v * 0.7)); U.uAmbColor.value.setRGB(...lt.amb.map((v) => v * 0.7));
-          U.uFogNear.value = 60; U.uFogFar.value = 200; U.uHaze.value = 0.0005;
-          const scene = new THREE.Scene();
-          scene.background = new THREE.Color(lt.bg);
-          const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ color: lt.floor }));
-          floor.rotation.x = -Math.PI / 2; scene.add(floor);
-          if (sheet.backdrop) {
-            // a striped wall behind, to see through a cloak
-            const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
-            const cg = cv.getContext('2d');
-            for (let i = 0; i < 8; i++) { cg.fillStyle = i % 2 ? '#c8a060' : '#5070a0'; cg.fillRect(i * 8, 0, 8, 64); }
-            const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace; tx.magFilter = THREE.NearestFilter;
-            const wall = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), new THREE.MeshBasicMaterial({ map: tx, color: cell.light === 'night' ? 0x404850 : 0xffffff }));
-            wall.position.set(0, 2, -1.6); scene.add(wall);
-          }
-          const model = new P.HumanModel(cell.app);
-          const obj = new THREE.Group(), lift = new THREE.Group();          // (the body raised onto its seat: holdGroup turns model.group)
-          lift.add(model.group);
-          obj.add(lift);
+          if (her && !sheet.turned) { her.free(); her = null; }
+          if (!her) her = pose(cell);
+          const { scene, obj, model } = her;
           obj.rotation.y = cell.view;
-          scene.add(obj);
-          const s = Object.assign({ anim: 'idle' }, cell.s);
-          const hold = s.hold || null;
-          // her seat: the devices' own furniture (biomech.seatGeo) under her origin, or beside her where she sits low
-          let y0 = 0, bed = null;
-          const pr = cell.prop;
-          if (pr && pr.seat) {
-            const sg = BM.seatGeo(pr.seat, { h: pr.h, len: pr.len, seed: 3 });
-            const st = new THREE.Group();
-            seatMesh(sg.frame, M.bone, st); seatMesh(sg.pad, M.flesh, st);
-            if (sg.back) { const b = seatMesh(sg.back, M.bone, st); b.position.set(...sg.hinge); b.rotation.x = pr.back || 0; }
-            if (sg.backPad) { const b = seatMesh(sg.backPad, M.flesh, st); b.position.set(...sg.hinge); b.rotation.x = pr.back || 0; }
-            obj.add(st);
-            if ((BM.SEAT_DEFS[pr.seat] || {}).lying) bed = st;
-            y0 = pr.origin === 'floor' ? 0 : pr.h;
-          } else if (hold && (hold.k === 'beam' || hold.k === 'sling')) y0 = 0.5;
-          lift.position.y = y0;
-          if (cell.mark) {
-            const mk = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff5050 }));
-            mk.position.set(cell.mark[0], cell.mark[1], -cell.mark[2]);
-            obj.add(mk);
-          }
-          model.setLight(lt.f, 0);
-          if (cell.glint && model.tells) { model.tells.nextGlint = 0.2; model.tells.nextBlink = 1e9; }
-          const frames = cell.frames || 60, dt = 1 / 30;
-          const wp = new THREE.Vector3(0, y0, 0);
-          for (let i = 0; i < frames; i++) {
-            if (cell.glint && model.tells && i === frames - 40) { model.tells.glintAt = null; model.tells.nextGlint = model.tells.t; }
-            model.update(dt, Object.assign({ speed: s.speed || 0, yaw: cell.view }, s), { worldPos: wp, dist: 3 });
-            if (hold) model.holdPlace(hold, dt);
-          }
-          // what she lies on goes under her as she is posed - along her, its middle under hers, its pillow at her head: a pose's
-          // origin is its own device's (the berth starts her at her hips; the cradle turns her over on hers, across it)
-          if (bed) {
-            obj.rotation.y = 0;
-            const lay = window.__lying(THREE, model, obj);
-            bed.position.set(lay.x, 0, lay.z); bed.rotation.y = lay.head;
-            obj.rotation.y = cell.view;
-          }
           // the camera, from in front of the picture: on a joint for a close-up, or framing the whole body as posed
           const cm = cell.cam || {};
           scene.updateMatrixWorld(true);
@@ -409,22 +442,21 @@ async function renderSheet(page, name, sheet, clothes) {
           camera.position.set(tgt.x + (cm.side || 0), tgt.y + up, tgt.z + dist);
           camera.lookAt(tgt);
           renderer.render(scene, camera);
-          g.drawImage(canvas, c * CW, r * (CH + 16));
+          g.drawImage(canvas, x, y);
           g.fillStyle = '#cfd8d0'; g.font = '11px sans-serif';
-          g.fillText(cell.label, c * CW + 4, r * (CH + 16) + CH + 12);
-          model.dispose();
-          floor.geometry.dispose(); floor.material.dispose();
+          g.fillText((c ? '' : sheet.from + r + '  ') + cell.label, x + 4, y + CH + 12, CW - 6);
         } catch (e) { errs.push(cell.label + ': ' + (e && e.stack || e)); }
       }
+      if (her) her.free();
     }
-    renderer.dispose();
+    renderer.dispose(); renderer.forceContextLoss();
     return { png: out.toDataURL('image/png'), errs };
-  }, { name, sheet, clothes, zoom: ZOOM });
+  }, { sheet, clothes, zoom: ZOOM });
 }
 
 // the stand-ins sheet: per kind that seats someone, the live model (left) and the crowd's figure (right) from the same
 // hold (the kind's stand-in pose and mode for slot 0) and the same look (standins.lookOfApp of her appearance), on the
-// kind's seat height; then a row of crowd figures in varied looks (garments of her own skin tone too)
+// kind's seat height; under the last of them a row of crowd figures in varied looks (garments of her own skin tone too)
 async function renderPairs(page, sheet, clothes) {
   return page.evaluate(async ({ sheet, clothes, zoom }) => {
     const THREE = await import('three');
@@ -441,10 +473,9 @@ async function renderPairs(page, sheet, clothes) {
     U.uFogNear.value = 200; U.uFogFar.value = 400; U.uHaze.value = 0.0005; U.uMinLight.value = 0.2;
     U.uAmbColor.value.setRGB(0.78, 0.84, 0.95); U.uSunColor.value.setRGB(1.0, 0.95, 0.88); U.uSunDir.value.set(-0.35, 0.8, 0.45).normalize();
     const CW = Math.round(240 * zoom), CH = Math.round(260 * zoom);
-    const kinds = sheet.kinds, W = sheet.women;
-    const cols = 2, rowsN = Math.ceil(kinds.length / cols) + 1;
+    const kinds = sheet.kinds, W = sheet.women, cols = sheet.across, down = Math.ceil(kinds.length / cols);
     const out = document.createElement('canvas');
-    out.width = CW * cols * 2; out.height = (CH + 16) * rowsN;
+    out.width = CW * Math.max(cols * 2, sheet.looks ? 4 : 0); out.height = (CH + 16) * (down + (sheet.looks ? 1 : 0));
     const g = out.getContext('2d'); g.fillStyle = '#111'; g.fillRect(0, 0, out.width, out.height);
     const canvas = document.createElement('canvas'); canvas.width = CW * 2; canvas.height = CH;
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
@@ -453,8 +484,9 @@ async function renderPairs(page, sheet, clothes) {
     L.uSunDir.value.set(-0.35, 0.8, 0.45).normalize(); L.uSunColor.value.setRGB(1.0, 0.95, 0.88); L.uAmbColor.value.setRGB(0.78, 0.84, 0.95); L.uDirect.value = 0.75;
     const errs = [], info = [];
     kinds.forEach((kind, ci) => {
+      const no = sheet.from + ci;
       try {
-        const app = W[ci % W.length];
+        const app = W[(no - 1) % W.length];
         const scene = new THREE.Scene(); scene.background = new THREE.Color(0x93aec4);
         const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.MeshBasicMaterial({ color: 0x6c7a5c })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
         const spec = S.standinSpec(kind, DV.kindDef(kind));
@@ -494,13 +526,13 @@ async function renderPairs(page, sheet, clothes) {
         renderer.render(scene, camera);
         const cx = (ci % cols) * CW * 2, cy = Math.floor(ci / cols) * (CH + 16);
         g.drawImage(canvas, cx, cy); g.fillStyle = '#cfd8d0'; g.font = '11px sans-serif';
-        g.fillText(kind + ': ' + hold.k + ' / ' + mode + ' (live | crowd)', cx + 4, cy + CH + 12);
-        info.push({ kind, pose: hold.k, mode, crowned: !!spec.crowned });
+        g.fillText(no + '  ' + kind + ': ' + hold.k + ' / ' + mode + ' (live | crowd)', cx + 4, cy + CH + 12, CW * 2 - 6);
+        info.push({ no, kind, pose: hold.k, mode, crowned: !!spec.crowned });
         m.dispose(); crowd.dispose();
       } catch (e) { errs.push(kind + ': ' + (e && e.stack || e)); }
     });
     // looks as crowd figures (the server's own women in work, formal and casual clothes) standing in a row
-    try {
+    if (sheet.looks) try {
       const scene = new THREE.Scene(); scene.background = new THREE.Color(0x93aec4);
       const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ color: 0x6c7a5c })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
       const crowd = new S.Crowd(mats.crowd, 32); scene.add(crowd.mesh);
@@ -521,12 +553,12 @@ async function renderPairs(page, sheet, clothes) {
       const r2 = new THREE.WebGLRenderer({ canvas: big, antialias: true, preserveDrawingBuffer: true }); r2.outputColorSpace = THREE.SRGBColorSpace;
       const cam = new THREE.PerspectiveCamera(30, (CW * 4) / CH, 0.05, 80); cam.position.set(0, 1.6, 6.4); cam.lookAt(0, 0.9, 0);
       r2.render(scene, cam);
-      const cy = Math.ceil(kinds.length / cols) * (CH + 16);
+      const cy = down * (CH + 16);
       g.drawImage(big, 0, cy); g.fillStyle = '#cfd8d0'; g.font = '11px sans-serif';
-      g.fillText('crowd figures in the server\'s looks (work, formal, casual); the last two wear a top / a bottom of her own skin tone (the garment rule)', 4, cy + CH + 12);
-      r2.dispose();
+      g.fillText('looks  crowd figures in the server\'s looks (work, formal, casual); the last two wear a top / a bottom of her own skin tone (the garment rule)', 4, cy + CH + 12);
+      r2.dispose(); r2.forceContextLoss();
     } catch (e) { errs.push('looks: ' + (e && e.stack || e)); }
-    renderer.dispose();
+    renderer.dispose(); renderer.forceContextLoss();
     return { png: out.toDataURL('image/png'), errs, info };
   }, { sheet, clothes, zoom: ZOOM });
 }
@@ -551,13 +583,20 @@ async function main() {
   for (const [name, sheet] of Object.entries(all)) {
     const group = name.startsWith('chores_') ? 'chores' : name;
     if (ONLY && !ONLY.includes(group) && !ONLY.includes(name)) continue;
-    let res = null;
-    try { res = sheet.pairs ? await renderPairs(page, sheet, people.clothes) : await renderSheet(page, name, sheet, people.clothes); } catch (e) { report.lost.push(name + ': ' + (e.message || e)); continue; }
-    const file = `hollow_${name}.png`;
-    fs.writeFileSync(path.join(OUT, file), Buffer.from(res.png.split(',')[1], 'base64'));
-    console.log(path.join(OUT, file) + (sheet.rows ? `  (${sheet.rows.length} rows)` : '') + (res.info ? `  (${res.info.length} kinds)` : ''));
-    report.lost.push(...res.errs.map((e) => name + ' ' + e));
-    report.made.push({ file, say: sheet.pairs ? [...res.info.map(PAIR_SAY), LOOKS_SAY] : sheet.say });
+    const what = sheet.pairs ? sheet.kinds : sheet.rows;
+    const { across, pages } = sheet.pairs ? C.pagesOf(what.length, PAIR[0], PAIR[1], PAIR[1]) : C.pagesOf(what.length, CELL[0] * sheet.cols, CELL[1]);
+    for (let k = 0; k < pages.length; k++) {
+      const [a, b] = pages[k], part = Object.assign({}, sheet, { across, from: a + 1 }), file = `hollow_${name}${k ? '_' + (k + 1) : ''}.png`;
+      let res = null;
+      try {
+        res = sheet.pairs ? await renderPairs(page, Object.assign(part, { kinds: what.slice(a, b), looks: k === pages.length - 1 ? sheet.looks : null }), people.clothes)
+          : await renderSheet(page, Object.assign(part, { rows: what.slice(a, b) }), people.clothes);
+      } catch (e) { report.lost.push(file + ': ' + (e.message || e)); continue; }
+      fs.writeFileSync(path.join(OUT, file), Buffer.from(res.png.split(',')[1], 'base64'));
+      console.log(`${path.join(OUT, file)}  (${b - a} of ${what.length} ${sheet.pairs ? 'kinds' : 'rows'})`);
+      report.lost.push(...res.errs.map((e) => name + ' ' + e));
+      report.made.push({ file, say: sheet.pairs ? [...res.info.map((i) => [i.no, PAIR_SAY(i)]), ...(k === pages.length - 1 ? [['looks', LOOKS_SAY]] : [])] : sheet.say.slice(a, b).map((x, i) => [a + 1 + i, x]) });
+    }
   }
   await browser.close();
   srv.close();

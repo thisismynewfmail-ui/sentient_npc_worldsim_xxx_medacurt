@@ -153,6 +153,16 @@ export function reviewGates(gates, title = '## The automatic gates') {
 export function reviewContent(extra = []) {
   return ['## The content gate (every picture)', '', ...[...CONTENT_GATE, ...extra].map(box), ''];
 }
+// A sheet of many rows, laid out so that it can be read: a picture is seen at its own size up to about 2,200 pixels a side,
+// past that shrunk. Its rows go side by side, as many as fit and are needed, and what one picture does not hold goes on the
+// next (read along, then down). foot: the pixels kept free under them. -> {across, pages: [[first, past the last], ...]}
+export const READ = 2240;
+export function pagesOf(count, width, height, foot = 0) {
+  const down = Math.max(1, Math.floor((READ - foot) / height)), across = Math.max(1, Math.min(Math.floor(READ / width), Math.ceil(count / down)));
+  const pages = [];
+  for (let i = 0; i < count; i += across * down) pages.push([i, Math.min(count, i + across * down)]);
+  return { across, pages };
+}
 // --review <report.json>: the gates judged again and the checklist printed from an earlier run's own numbers - no browser,
 // nothing written (the review.md beside the pictures carries its reader's ticks) - with the exit code those gates give.
 // judge fills the report's gates and returns them all; reviewMd is the tool's checklist: both read the report alone.
@@ -318,6 +328,9 @@ export function installHands() {
 // {x, z}, its breadth and length along the frame's axes {w, d}, and head: the turn about y that brings a thing's +z end to the
 // side her head is on. A pose's origin is its own device's - the berth's lies along z from her hips, the cradle's across it, on
 // her side - so whatever a picture puts under her is laid by this, never by the origin.
+// And window.__under(T, model, frame, y, {lying, height}) - what goes under someone whose pose names no seat, held y metres over
+// the ground: 'bed' lying; 'stool' sitting (her neck low over where she is held); 'block' standing, or held near the ground;
+// null on the ground itself.
 export function installLying() {
   window.__lying = (T, model, frame) => {
     frame.updateMatrixWorld(true);
@@ -331,6 +344,13 @@ export function installLying() {
     const at = frame.getWorldPosition(new T.Vector3()), mid = body.getCenter(new T.Vector3()), size = body.getSize(new T.Vector3());
     const crown = model.j.head.getWorldPosition(new T.Vector3()).sub(mid), across = size.x > size.z;
     return { x: mid.x - at.x, z: mid.z - at.z, w: size.x, d: size.z, head: across ? (crown.x > 0 ? Math.PI / 2 : -Math.PI / 2) : crown.z > 0 ? 0 : Math.PI };
+  };
+  window.__under = (T, model, frame, y, { lying = false, height = 1.65 } = {}) => {
+    if (!(y > 0.02)) return null;
+    if (lying) return 'bed';
+    frame.updateMatrixWorld(true);
+    const neck = model.j.head.getWorldPosition(new T.Vector3()).y - frame.getWorldPosition(new T.Vector3()).y - y;
+    return neck < 0.6 * height && y >= 0.3 ? 'stool' : 'block';
   };
 }
 
