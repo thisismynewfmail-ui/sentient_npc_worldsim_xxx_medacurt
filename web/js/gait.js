@@ -69,14 +69,15 @@ export function legTo(B, H, Q, side, x, y, z, out) {
 
 // ------------------------------------------------------------------------------------------------- the stride
 // one leg's foot along its travel (px, + ahead) and off the floor, at phase q (cycles) of a leg planted for D of it
-function footAt(q, D, F, lift, run, out) {
+// (kk: how high the heel is thrown up behind as it comes off, over and above the lift: an android's walk)
+function footAt(q, D, F, lift, run, out, kk = 0) {
   q -= Math.floor(q);
   if (q < D) { const u = q / D; out[0] = F * (1 - 2 * u); out[1] = 0; out[2] = u; return out; }
   // through the air: leaving and meeting the ground at the ground's own speed (a cubic between), so nothing jerks
   const w = (q - D) / (1 - D), w2 = w * w, w3 = w2 * w;
   const m = Math.max(-2 * F * (1 - D) / D, -3.4 * F);
   out[0] = (2 * w3 - 3 * w2 + 1) * -F + (w3 - 2 * w2 + w) * m + (-2 * w3 + 3 * w2) * F + (w3 - w2) * m;
-  out[1] = lift * Math.sin(Math.PI * Math.pow(w, run > 0.5 ? 0.78 : 0.9));
+  out[1] = lift * Math.sin(Math.PI * Math.pow(w, run > 0.5 ? 0.78 : 0.9)) + (kk ? kk * Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(w, 0.62))), 1.35) : 0);
   out[2] = 1 + w;
   return out;
 }
@@ -91,7 +92,9 @@ export class Gait {
   }
 
   // o: {f, r: metres a second forward and to the right, drop: skin px lower than standing (crouched), short: shorter steps
-  // (0..1 of the usual), limpL, limpR: 0..1 how hurt each leg is, turn: how fast they turn on the spot (rad/s), weary: 0..1}
+  // (0..1 of the usual), limpL, limpR: 0..1 how hurt each leg is, turn: how fast they turn on the spot (rad/s), weary: 0..1;
+  // and of an android's (android/moves.js style): narrow: 0..1 how near to one line the feet are set down, kick: 0..1 the heel
+  // thrown up behind, hips: how many times as far the weight goes over}
   step(dt, B, S, o) {
     const L = B.thighLen + B.shinLen, Lm = L * S;
     const f = o.f || 0, r = o.r || 0, sp = Math.sqrt(f * f + r * r);
@@ -120,9 +123,9 @@ export class Gait {
     this.ph += dt * rate;
     const DL = D * (1 - 0.34 * (o.limpL || 0)), DR = D * (1 - 0.34 * (o.limpR || 0));
     const lift = sp < 0.12 ? L * 0.06 : L * lerp(0.075 - 0.02 * back + 0.02 * side, 0.36, run);
-    const st = sp < 0.12 ? 0 : 1;
-    footAt(this.ph, DL, F * (DL / D) * st, lift * (1 - 0.35 * (o.limpL || 0)), run, this.L);
-    footAt(this.ph + 0.5, DR, F * (DR / D) * st, lift * (1 - 0.35 * (o.limpR || 0)), run, this.R);
+    const st = sp < 0.12 ? 0 : 1, kk = (o.kick || 0) * st * (1 - side) * (1 - back) * L * lerp(0.25, 0.2, run) * Math.min(1, vn * 3), nw = (o.narrow || 0) * st * (1 - side);
+    footAt(this.ph, DL, F * (DL / D) * st, lift * (1 - 0.35 * (o.limpL || 0)), run, this.L, kk * (1 - (o.limpL || 0)));
+    footAt(this.ph + 0.5, DR, F * (DR / D) * st, lift * (1 - 0.35 * (o.limpR || 0)), run, this.R, kk * (1 - (o.limpR || 0)));
     // walking, lowest with both feet down and apart; running, lowest in the middle of a step and highest in the air
     const ds = L - Math.sqrt(Math.max(1, L * L - F * F));
     let h = hTop - (1 - run) * ds * 0.5 * (0.5 + 0.5 * Math.cos(2 * TAU * (this.ph - (D - 0.5) / 2)));
@@ -136,12 +139,12 @@ export class Gait {
     this.h = h;
     // the weight over whichever foot is down
     const sL = this.L[2] < 1 ? Math.sin(Math.PI * this.L[2]) : 0, sR = this.R[2] < 1 ? Math.sin(Math.PI * this.R[2]) : 0;
-    this.sway = (sR - sL) * B.legX * 0.22 * (1 - run * 0.5) * (sp >= 0.12 || turn ? 1 : 0);
+    this.sway = (sR - sL) * B.legX * 0.22 * (1 - run * 0.5) * (sp >= 0.12 || turn ? 1 : 0) * (o.hips || 1);
     // sideways the feet part and close, never crossing: the leading foot works out to that side, the other comes after it
     const shift = side * F * 0.9;
     for (let sd = -1; sd < 2; sd += 2) {
       const P = sd < 0 ? this.L : this.R, foot = sd < 0 ? this.footL : this.footR;
-      foot[0] = sd * B.legX * (1 - 0.18 * (o.fem || 0) * (1 - side)) + dr * (P[0] + (dr * sd > 0 ? shift : -shift));
+      foot[0] = sd * B.legX * (1 - 0.18 * (o.fem || 0) * (1 - side)) * (1 - nw * (P[2] < 1 ? 1 : 1 - 0.6 * Math.sin(Math.PI * (P[2] - 1)))) + dr * (P[0] + (dr * sd > 0 ? shift : -shift));      // (one foot past the other: round it)
       foot[1] = P[1];
       foot[2] = -df * P[0];
     }

@@ -4,7 +4,10 @@
 //   stance   how it holds itself: a Basic square and still, its joints going from one stop to the next; a labor robot wide
 //            and heavy; a fembot's weight on one hip; a nandroid's elbows in, hands before her, toes together - and what she
 //            does with herself when nobody needs anything (attitudes: a hand offered, hands behind her, a finger to the chin)
-//   work     what androids do that people don't: sweep, dust, read aloud, curtsey, stand on the charger, fit a limb, beg
+//   work     what androids do that people don't: sweep, dust, read aloud, curtsey, stand on the charger, fit a limb, beg - and what
+//            keeping a place asks of them: wipe, stamp, water, stoke, make a bed, reach up, offer, point, wring their hands
+//   walk     a doll's and a fembot's: the feet nearly on one line, the hips over each leg in turn, a heel thrown up behind, the chest
+//            up and turned against the hips, the arms held out and always a little late; run, and down off a jump
 //   gaits    on one leg; on two hands; on tracks
 //   after    what a current, a flat cell, a failing joint does to all of it (over the finished pose, so nothing hides it)
 //
@@ -31,6 +34,12 @@ const ATTITUDES = {
   tiptoe: { p: (p, t) => { const k = Math.max(0, Math.sin(t * 2.4)); arms(p, [-0.2, 0.1, 0.34, 0.24], [-0.2, 0.1, 0.34, 0.24]); p.headX = (p.headX || 0) - 0.12 * k; p.headY = Math.sin(t * 1.3) * 0.5; }, dy: (t) => 0.5 * Math.max(0, Math.sin(t * 2.4)), h: [0, 0, -0.5], c: 0.05 },
   crossed: { p: (p) => { arms(p, [0.42, 1.25, 0, 1.95], [0.42, 1.25, 0, 1.85]); p.pelvisZ += 0.07; p.headZ = 0.08; }, h: [0, 0, 0.3], c: 0.6 },
 };
+// how each of them walks.  roll, turn: the hips tipped and turned (radians); arm: how far the arms swing, out: how far from her sides, el:
+// how bent; lean: how far into it she leans; narrow, kick, hips: gait.js's
+const GAIT = {
+  nandroid: { roll: 0.13, turn: 0.17, back: 0.1, arm: 0.36, out: 0.3, el: 0.46, lean: 0.11, up: 0.15, narrow: 0.8, kick: 0.92, hips: 1.5 },
+  fembot: { roll: 0.17, turn: 0.21, back: 0.09, arm: 0.42, out: 0.15, el: 0.24, lean: 0.05, up: 0.1, narrow: 0.92, kick: 0.5, hips: 2.0 },
+};
 const WHO = { nandroid: ['clasped', 'behind', 'offer', 'chin', 'cuffs', 'apron', 'tiptoe'], fembot: ['crossed', 'behind', 'chin', 'clasped'] };
 
 export class Moves {
@@ -41,6 +50,20 @@ export class Moves {
     this.rest = 3 + (m.app && m.app.seed || 1) % 7; this.att = null; this.step = {}; this.prop = null; this.o = { lean: 0, dy: 0, lie: 0, spin: 0 };
   }
 
+  // what is its own about the stride (gait.js)
+  style(o) { const q = GAIT[this.cls]; o.narrow = q ? q.narrow : this.cls === 'labor' ? -0.12 : 0; o.kick = q ? q.kick : 0; o.hips = q ? q.hips : this.cls === 'labor' ? 1.7 : 0.4; }
+
+  // the rest of the body with each step
+  walk(p, s, q) {
+    const m = this.m, G = m.gait, f = m.phase || 0, run = G.run, ahead = s.mv ? clamp(s.mv[0] / Math.max(0.2, s.speed || 0), -1, 1) : 1, k = smooth((s.speed || 0) / 0.8) * (ahead < 0 ? 0.4 : 1), lo = (x) => (x[2] < 1 ? Math.sin(Math.PI * x[2]) : 0), load = lo(G.R) - lo(G.L);
+    // (the pose follows its targets a moment late: the hips are asked for early, the arms are let be late)
+    const w = Math.sin(f + 0.4), a = Math.sin(f - 0.12), b = Math.sin(f - 0.75), T = (n, v) => { p[n] = lerp(p[n] || 0, v, k); }, A = lerp(q.arm, 0.6, run), out = lerp(q.out, 0.42, run), sweep = -0.5 * run;
+    T('pelvisZ', load * q.roll * (1 - run * 0.55)); T('spineZ', -load * q.roll * 0.95 * (1 - run * 0.55)); T('chestZ', -load * 0.035); T('pelvisY', -w * q.turn); T('chestY', w * (q.turn * 0.5 + q.back + run * 0.08));
+    T('shLX', -a * A + sweep); T('shRX', a * A + sweep); T('shLZ', Math.min(p.shLZ, -out - Math.max(0, a) * 0.05)); T('shRZ', Math.max(p.shRZ, out + Math.max(0, -a) * 0.05)); T('elL', q.el + Math.max(0, -b) * 0.34 + run * 0.3); T('elR', q.el + Math.max(0, b) * 0.34 + run * 0.3);
+    p.chestX -= q.up * k * (1 - run * 0.4); const H = this.hand; H.L[0] = -0.42 - b * 0.22; H.R[0] = -0.42 + b * 0.22; if (this.cls === 'nandroid') { H.L[2] = 0.24; H.R[2] = -0.24; } H.cL = Math.max(H.cL, 0.12); H.cR = Math.max(H.cR, 0.12);
+    return lerp(q.lean, 0.3, run) * k * Math.max(0, ahead);
+  }
+
   // the gait the body has: null walks as people do
   shape(l, whole) { this.gait = whole && (l === 'hop' || l === 'crawl' || l === 'track') ? l : null; }
 
@@ -49,7 +72,8 @@ export class Moves {
     this.t += dt;
     const o = this.o, t = this.t, H = this.hand, m = this.m, B = m.B, nan = this.cls === 'nandroid';
     o.lean = o.dy = o.lie = o.spin = 0; H.L[0] = H.L[1] = H.L[2] = H.R[0] = H.R[1] = H.R[2] = 0; H.cL = H.cR = 0.32; this.prop = null;
-    if (this.act !== anim) { this.act = anim; this.at = 0; } else this.at += dt;
+    if (this.act !== anim) { if (this.act === 'jump') this.land = 0.46; this.act = anim; this.at = 0; } else this.at += dt;
+    if (this.land > 0) this.landing(p, o, dt);
     const a = this.at, S1 = (f, k) => Math.sin(t * f) * k;
     switch (anim) {
       case 'sweep': {
@@ -78,6 +102,43 @@ export class Moves {
       }
       case 'carry': arms(p, [0.92, 0.34, 0.06, 0.92 + w * 0.02], [0.92, 0.34, 0.06, 0.92 - w * 0.02]); p.chestX -= 0.1; H.cL = H.cR = 0.7; H.L[1] = -1.2; H.R[1] = 1.2; break;
       case 'wave': H.cR = 0.05; H.R[2] = S1(9, 0.3); break;
+      case 'jump': {
+        // up: the arms thrown out to either side, the toes let go
+        const k = smooth(a / 0.16); arms(p, [0.12, 0, 1.42, 0.18], [0.12, 0, 1.42, 0.18], k); p.chestX -= 0.12 * k; p.headX = -0.14 * k; p.hipLX = 0.2 * k; p.knL = -0.42 * k; p.anL = -0.4 * k; p.anR = -0.4 * k; H.cL = H.cR = 0.06; break;
+      }
+      case 'wipe': {
+        // a cloth under the flat of the hand, round and round and along; the other hand on the edge
+        const r = t * 5.4, al = Math.sin(t * 0.9) * 0.3; arms(p, [0.62, 0.1, 0.24, 0.5], [0.98 + Math.sin(r) * 0.16, 0.16 + Math.cos(r) * 0.24 + al, 0.1, 0.62 - Math.sin(r) * 0.22]); p.chestY = -al * 0.4; p.headX = 0.46; p.headY = -al * 0.4; o.lean = 0.3; H.R[0] = -0.75; H.cR = 0.1; H.L[0] = -0.6; this.prop = 'cloth'; break;
+      }
+      case 'stamp': {
+        // ink; paper; the next one: bang, and a look at it
+        const c = (t * 1.15) % 1, dn = pulse(c, 0.52, 0.62, 0.7, 0.86), ink = pulse(c, 0.05, 0.18, 0.28, 0.42); arms(p, [0.72, 0.4, 0.04, 1.05 + pulse(c, 0.86, 0.92, 0.95, 1) * 0.2], [0.9 - dn * 0.18, 0.15 - ink * 0.6, 0.06, 1.32 - dn * 0.62 - ink * 0.4]); p.headX = 0.42; o.lean = 0.14 + dn * 0.04; H.cR = 1.2; H.cL = 0.2; H.L[0] = -0.4; this.prop = 'stamp'; break;
+      }
+      case 'water': {
+        const k = Math.sin(t * 1.7); arms(p, [0.3, 0.4, 0.02, 0.9], [0.98, 0.1 + k * 0.2, 0.18, 0.62 + k * 0.05]); p.headX = 0.4; p.headY = -0.1 - k * 0.12; p.headZ = 0.08; o.lean = 0.12; H.cR = 1.3; H.R[0] = 0.5 + k * 0.08; this.prop = 'can'; break;
+      }
+      case 'stoke': {
+        // down to it, the poker in and turned, the face away from the heat
+        const k = pulse((t * 0.8) % 1, 0.1, 0.35, 0.55, 0.85); arms(p, [0.5, 0.3, 0.1, 0.9], [0.72 + k * 0.32, 0.12, 0.05, 1.15 - k * 0.7]); p.hipLX = 0.95; p.hipRX = 0.6; p.knL = -1.35; p.knR = -1.3; p.anL = 0.42; p.anR = 0.7; p.headY = 0.24; p.headX = 0.2; o.lean = 0.26 + k * 0.08; H.cR = 1.4; H.R[2] = k * 0.6; this.prop = 'poker'; break;
+      }
+      case 'make_bed': {
+        // taken by the hem, up and out over it, smoothed to either side, the corner tucked
+        const c = (t * 0.42) % 1, up = pulse(c, 0.02, 0.16, 0.24, 0.4), sm = c > 0.4 && c < 0.8 ? Math.sin((c - 0.4) / 0.4 * TAU) : 0; arms(p, [0.72 + up * 0.9, 0.2 - Math.abs(sm) * 0.5, 0.08 + Math.abs(sm) * 0.3, 0.5 + up * 0.2], [0.72 + up * 0.9, 0.2 - Math.abs(sm) * 0.5, 0.08 + Math.abs(sm) * 0.3, 0.5 + up * 0.2]); p.chestY = sm * 0.35; p.headX = 0.42 - up * 0.3; o.lean = 0.5 - up * 0.28; H.cL = H.cR = up > 0.2 ? 1.2 : 0.1; H.L[0] = H.R[0] = -0.5; break;
+      }
+      case 'reach_up': {
+        const k = smooth(a / 0.5), q = Math.sin(t * 2.2) * 0.05; arms(p, [-0.1, 0.1, 0.24, 0.5], [2.45 + q, 0.12, 0.06, 0.28 - q], k); p.headX = -0.34 * k; p.chestX -= 0.1 * k; p.anL = p.anR = -0.36 * k; o.dy = (nan ? 0.85 : 0.5) * k; H.cR = 0.5 + Math.max(0, Math.sin(t * 2.2)) * 0.6; break;
+      }
+      case 'offer': {
+        // both hands out with it, a little bow, the eyes up again to see whether it is right
+        const k = smooth(a / 0.45), b2 = pulse(a, 0.3, 0.8, 1.1, 1.7); arms(p, [0.92, 0.34, 0.02, 0.86], [0.92, 0.34, 0.02, 0.86], k); p.headX = b2 * 0.34 - 0.04; p.headZ = 0.08 * k; o.lean = 0.05 + b2 * 0.16; H.cL = H.cR = 0.35; H.L[1] = -1.2; H.R[1] = 1.2; break;
+      }
+      case 'point': {
+        const k = smooth(a / 0.3), q = Math.sin(a * 7) * 0.05 * Math.exp(-a); arms(p, [0.06, 0.2, 0.12, 0.7], [1.42 + q, -0.06, 0.12, 0.1], k); p.chestY = 0.12 * k; p.headX = -0.03; H.cR = 0.22; H.cL = 0.6; break;
+      }
+      case 'fret': {
+        // wringing her hands, a step this way, a step that way, a look at it and away
+        const q = S1(6.4, 0.06), side = Math.sin(t * 1.9); arms(p, [0.82 + q, 1.0, 0.02, 1.5 - q], [0.82 - q, 1.0, 0.02, 1.5 + q]); p.pelvisZ += side * 0.07; p.spineZ -= side * 0.06; if (side > 0) p.knL -= 0.26 * side; else p.knR += 0.26 * side; p.headY = Math.sin(t * 1.3) * 0.42; p.headX = 0.14 + S1(2.7, 0.06); p.headZ = side * 0.07; H.cL = H.cR = 0.9 + S1(6.4, 0.3); H.L[2] = S1(6.4, 0.3); H.R[2] = S1(6.4, 0.3); break;
+      }
       case 'cry': case 'cower': case 'pray': H.cL = H.cR = 0.5; break;
       case 'rage': case 'fight_stance': case 'mine': case 'hammer': case 'chop': case 'build': case 'saw': H.cL = H.cR = 1.5; break;
       case 'idle': case 'talk': case 'stand_guard': if (!moving && !s.pose && !s.sit && !s.wp && !s.hw && !this.flat && WHO[this.cls]) this.attitude(p, s, dt, o); break;
@@ -88,6 +149,12 @@ export class Moves {
     if (this.gait === 'hop') this.onOneLeg(p, s, dt, moving, o);
     void B;
     return o;
+  }
+
+  // down off a jump: taken up in the knees, the arms coming down after
+  landing(p, o, dt) {
+    this.land = Math.max(0, this.land - dt); const u = 1 - this.land / 0.46, k = Math.sin(Math.PI * Math.min(1, u * 1.15)) * (u < 0.87 ? 1 : 0.4), up = 1 - smooth(u * 1.3);
+    p.hipLX += 0.72 * k; p.hipRX += 0.72 * k; p.knL -= 1.3 * k; p.knR -= 1.3 * k; p.anL += 0.56 * k; p.anR += 0.56 * k; o.lean += 0.26 * k; p.shLZ = Math.min(p.shLZ, -0.3 - up * 0.9); p.shRZ = Math.max(p.shRZ, 0.3 + up * 0.9); p.shLX -= 0.3 * k; p.shRX -= 0.3 * k;
   }
 
   // what she does with herself when there is nothing to do: one thing for a while, then arms at her sides, then another
@@ -118,8 +185,9 @@ export class Moves {
       const a = this.m.arm.R || this.m.arm.L, L = a ? a.U + a.L : 8, x = this.m.j.shoulderR.position.x, k = Math.asin(clamp((this.m.wide + 0.55 - x) / L, 0, 0.7));
       if (p.shLX < 0.9 && p.elL < 0.9) p.shLZ = Math.min(p.shLZ, -k); if (p.shRX < 0.9 && p.elR < 0.9) p.shRZ = Math.max(p.shRZ, k);
     }
+    const G = GAIT[c]; if (G && moving && !this.gait && !s.sit && !s.crouch && !s.duck && !s.called) return this.walk(p, s, G);
     if (c === 'nandroid') {
-      if (moving && !this.gait) { p.shLZ -= 0.12; p.shRZ += 0.12; p.elL = Math.max(p.elL, 0.42); p.elR = Math.max(p.elR, 0.42); this.hand.L[0] = this.hand.R[0] = -0.5; this.hand.cL = this.hand.cR = 0.12; p.chestX -= 0.03; }
+      if (moving) { p.shLZ -= 0.12; p.shRZ += 0.12; }
       else if (!s.sit && !this.att && !s.pose) { p.shLZ -= 0.05; p.shRZ += 0.05; this.hand.L[2] = 0.35; this.hand.R[2] = -0.35; this.hand.cL = this.hand.cR = 0.14; }
       if (!moving && !s.sit && !this.gait) { p.hipLZ = (p.hipLZ || 0) + 0.035; p.hipRZ = (p.hipRZ || 0) - 0.035; p.headZ = (p.headZ || 0) + Math.sin(t * 0.43 + 1) * 0.05; }
       return 0;
