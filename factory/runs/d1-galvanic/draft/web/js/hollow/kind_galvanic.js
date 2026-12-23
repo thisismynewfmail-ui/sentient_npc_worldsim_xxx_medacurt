@@ -14,15 +14,18 @@
 import * as THREE from 'three';
 import { c01, rawCol, mergeX, sweep, latheX, rootFlare, boneKnot, tendonWrap, webbing, ribBand, vertebralArch, seatGeo } from './biomech.js';
 import { TAU } from './anchors.js';
-import { seat, glowStep, pulseStep } from './kinds_common.js';
+import { seat, pulseStep } from './kinds_common.js';
 import { PLATE, SEAT, STEP } from './pose_galvanic.js';
 
 // ---- the plan, in metres: the origin on the floor in the middle of the eight seats, x to a sitter's right, y up, z toward her
 // back. The hive builds it facing either way (its places come in tile.g.sc), so the row runs toward +x (S 1) or -x (S -1).
-const N = 8, PITCH = 2, PILE_X = 10, PILE_R = 0.46, PILE_Y = [0.34, 2.3], DISCS = 9;
+const N = 8, PITCH = 2, PILE_X = 10, PILE_R = 0.46, PILE_Y = [0.34, 2.3], DISCS = 11, ARCS = 5;
 const slotX = (k) => PITCH * k - 7;                 // times S
 const colX = (k) => PITCH * k - 6;                  // the column after shell k
+const BY = [0.76, 0.5, -0.26];                      // her bypass: this far to one side of her, its height, its depth
 const colH = (k) => 1.3 + 0.155 * k;                // the staircase
+const plates = (k) => 6 + k;                        // its gaps: one more for every cell that is added
+const colY = (k, j) => 0.3 + (colH(k) - 0.42) * j / plates(k);
 const CORD_Z = -0.12, RAIL = [3.04, -0.34];         // the cord's depth; the bob's rail (y, z)
 const KNIFE = [0, 1.1, -0.36];                      // the knife-switch's hinge, on the middle column: x 0, so one service point suits both
 const seats8 = (S) => { const out = []; for (let k = 0; k < N; k++) out.push(seat(S * slotX(k), SEAT.h, SEAT.z)); return out; };
@@ -36,9 +39,9 @@ const cordPath = (S) => {
 const spinePath = (S) => [[S * -8.5, -0.02, 0.66], [S * -8.66, 0.9, 0.78], [S * -8.2, 2.1, 0.8], [S * -6.4, 2.96, 0.7], [S * -2.2, 3.06, 0.72], [S * 2, 3.2, 0.7], [S * 5.8, 3.36, 0.72],
   [S * 8.3, 3.92, 0.5], [S * 9.9, 4.05, 0.2], [S * 10.55, 3.5, 0.02], [S * 10.2, 2.86, 0]];
 
-// one wing-case's two edges: beside the keel, and the free rim (d: -1 her left, 1 her right; t: how tall this shell grew)
-const INNER = [[0.05, 0.03, 0.5], [0.055, 0.9, 0.56], [0.06, 1.7, 0.54], [0.11, 2.24, 0.38], [0.19, 2.6, 0.08], [0.31, 2.86, -0.26]];
-const OUTER = [[0.42, 0.03, 0.42], [0.7, 0.72, 0.36], [0.84, 1.45, 0.2], [0.76, 2.06, 0.03], [0.54, 2.52, -0.15], [0.33, 2.88, -0.29]];
+// one wing-case's two edges: beside the keel, and the free rim; the pair stands open, its tips apart, wide at the floor (d: -1 her left, 1 her right; t: how tall this shell grew)
+const INNER = [[0.05, 0.03, 0.5], [0.055, 0.9, 0.56], [0.075, 1.7, 0.54], [0.18, 2.22, 0.38], [0.36, 2.6, 0.08], [0.55, 2.88, -0.24]];
+const OUTER = [[0.64, 0.03, 0.4], [0.79, 0.72, 0.34], [0.87, 1.45, 0.2], [0.86, 2.06, 0.03], [0.74, 2.5, -0.14], [0.58, 2.91, -0.28]];
 const edge = (E, x, d, t, n = E.length) => E.slice(0, n).map((p) => [x + d * p[0], p[1] * (1 + t), p[2]]);
 const TALL = [0, 0.035, -0.02, 0.03, 0.01, 0.05, -0.01, 0.045];      // no two shells alike
 const MENDED = 5, BROKEN = 2;                                        // one wing-case replaced in pale cartilage, one with its tip gone
@@ -52,11 +55,13 @@ const PADDED = (a) => [0.5 * Math.cos(a), 1.05 * Math.sin(a)];
 // where a forearm lies behind its plate (from her seat, her right side; her left is its mirror)
 const REST = [[0.31, 0.305, -0.18], [0.33, 0.285, -0.12], [0.345, 0.26, -0.06]];
 // three strands laid together: the cord's section
+const SLAB = [[0.12, -1], [0.12, 1], [-0.12, 1], [-0.12, -1]];
+const BLADE = [[0.3, -1], [0.3, 1], [-0.3, 1], [-0.3, -1]];
 const BRAID = (a) => { const r = 0.72 + 0.28 * Math.cos(3 * a); return [r * Math.cos(a), r * Math.sin(a)]; };
 // a pile's section: discs with a waist between them (n of them from y0 to y1)
 function discs(r, n, y0, y1, waist, o) {
   const p = [], h = (y1 - y0) / n;
-  for (let i = 0; i < n; i++) { const y = y0 + i * h, w = r * (1 + 0.06 * Math.sin(i * 2.7)); p.push([waist * r, y], [w, y + h * 0.2], [w, y + h * 0.62], [waist * r, y + h * 0.8]); }
+  for (let i = 0; i < n; i++) { const y = y0 + i * h, w = r * (1 - 0.02 * i + 0.09 * Math.sin(i * 2.7)); p.push([waist * r, y], [w, y + h * 0.1], [w * 1.02, y + h * 0.6], [waist * r, y + h * 0.68]); }
   return latheX(p, o);
 }
 
@@ -70,18 +75,25 @@ function lightPlan(S) {
   for (let j = 0; j < n; j++) {
     C.getPointAt(j / n, a); C.getPointAt((j + 0.9) / n, b);
     const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, l = Math.hypot(dx, dy, dz);
-    rows.push([(a.x + b.x) / 2, (a.y + b.y) / 2 + 0.012, (a.z + b.z) / 2 - 0.05, l, 0.013, 0.013, Math.atan2(-dz, dx), Math.asin(dy / l), (S * (a.x + b.x) / 2 + 7) / 2, 0, 1, j / n * L]);
+    rows.push([(a.x + b.x) / 2, (a.y + b.y) / 2 + 0.012, (a.z + b.z) / 2 - 0.05, l, 0.024, 0.022, Math.atan2(-dz, dx), Math.asin(dy / l), (S * (a.x + b.x) / 2 + 7) / 2, 0, 1, j / n * L]);
   }
   for (let k = 0; k < N; k++) {
     const x = S * slotX(k), t = 1 + TALL[k];
     // kind 1: under the lifted shell, over her head, in the split beside the keel; kind 2: the far edge of each plate
-    for (const d of [-1, 1]) rows.push([x + d * 0.105, 2.4 * t, 0.27, 0.016, 0.34, 0.016, 0, 0.9, k, 1, 0.9, 0], [x + d * PLATE.x, SEAT.h + PLATE.y - PLATE.under - 0.018, SEAT.z + PLATE.z - 0.132, 0.13, 0.009, 0.009, 0, 0, k, 2, 0.55, 0]);
+    for (const d of [-1, 1]) {
+      const I = edge(INNER, x, d, t - 1);
+      for (const [u0, u1] of [[0.62, 0.7], [0.72, 0.85]]) {
+        const p = at(I, u0), o = at(I, u1), dx = o[0] - p[0], dy = o[1] - p[1], dz = o[2] - p[2], l = Math.hypot(dx, dy, dz);
+        rows.push([(p[0] + o[0]) / 2 + d * 0.012, (p[1] + o[1]) / 2, (p[2] + o[2]) / 2 - 0.028, l, 0.012, 0.02, Math.atan2(-dz, dx), Math.asin(dy / l), k, 1, 0.8, 0]);
+      }
+      rows.push([x + d * PLATE.x, SEAT.h + PLATE.y - PLATE.under - 0.018, SEAT.z + PLATE.z - 0.132, 0.15, 0.012, 0.012, 0, 0, k, 2, 0.7, 0]);
+    }
     // kind 3: between a column's plates
-    const h = colH(k), m = 4 + (k >> 1);
-    for (let j = 0; j < m; j++) rows.push([S * colX(k), 0.32 + (h - 0.36) * (j + 0.5) / m, CORD_Z, 0.17, 0.014, 0.17, 0.4 * j, 0, k + 0.5, 3, 0.75, j / m]);
+    const m = plates(k);
+    for (let j = 0; j < m; j++) rows.push([S * colX(k), (colY(k, j) + colY(k, j + 1)) / 2, CORD_Z, 0.15, 0.022, 0.15, 0.4 * j, 0, k + 0.5, 3, 0.75, j / m]);
   }
   // kind 4: between the pile's discs, from the bottom up
-  for (let j = 0; j < DISCS; j++) rows.push([S * PILE_X, PILE_Y[0] + (PILE_Y[1] - PILE_Y[0]) * (j + 0.9) / DISCS, 0, PILE_R * 1.36, 0.02, PILE_R * 1.36, 0.35 * j, 0, 9, 4, 0.95, (j + 0.5) / DISCS]);
+  for (let j = 0; j < DISCS; j++) for (const y of [0, Math.PI / 4]) rows.push([S * PILE_X, PILE_Y[0] + (PILE_Y[1] - PILE_Y[0]) * (j + 0.9) / DISCS, 0, PILE_R * 1.36, 0.024, PILE_R * 1.36, 0.35 * j + y, 0, 9, 4, 0.95, (j + 0.5) / DISCS]);
   return (LIGHTS[i] = rows.map((r) => Float32Array.from(r)));
 }
 
@@ -101,12 +113,12 @@ function shapes(g) {
     }
     g[S > 0 ? 'galvWebs' : 'galvWebsM'] = mergeX(webs);
   }
-  // the bypass plate (a slab with folded ends), its long side along x, hinged at its lower edge
-  g.galvPlate = mergeX([sweep([[-0.11, 0.05, 0], [-0.085, 0.05, 0.012], [0.085, 0.05, 0.012], [0.11, 0.05, 0]], 0.05, { profile: [[0.1, -1], [0.1, 1], [-0.1, 1], [-0.1, -1]], nseg: 6, cap: true })]);
-  // the knife: a blade and a crossbar of bone, standing on its hinge
-  g.galvKnife = mergeX([ribBand([[0, 0, 0], [0, 0.2, 0], [0, 0.46, 0]], 0.035, { tip: 0.7, keel: 0.4, q: 0.7 }), sweep([[-0.11, 0.4, -0.02], [0, 0.42, -0.05], [0.11, 0.4, -0.02]], 0.017, { radial: 4, nseg: 4, cap: true }), boneKnot([0, 0, 0], 0.045, { q: 0.5 })]);
-  // the bob: a weight of three collars on a claw, hung from the rail
-  g.galvBob = mergeX([latheX([[0, -0.44], [0.05, -0.4], [0.1, -0.31], [0.045, -0.27], [0.08, -0.22], [0.035, -0.18], [0.055, -0.14], [0.018, -0.1], [0.014, 0]], { seg: 9 }), sweep([[0, -0.02, 0.03], [0, 0.045, 0.02], [0, 0.03, -0.035], [0, -0.02, -0.03]], 0.012, { radial: 4, nseg: 6, cap: true })]);
+  // the bypass plate (a slab with folded ends), its long side along x, hinged at its back edge
+  g.galvPlate = mergeX([sweep([[-0.15, -0.012, -0.05], [-0.12, 0, -0.05], [0.12, 0, -0.05], [0.15, -0.012, -0.05]], 0.055, { profile: [[0.1, -1], [0.1, 1], [-0.1, 1], [-0.1, -1]], nseg: 6, cap: true })]);
+  // the knife: twin blades and a crossbar of bone, standing on their axle
+  g.galvKnife = mergeX([...[-1, 1].map((d) => sweep([[d * 0.06, -0.03, 0], [d * 0.06, 0.24, -0.008], [d * 0.05, 0.47, 0.01]], 0.03, { q: 1, profile: BLADE, nseg: 3, cap: true })), sweep([[-0.15, 0.42, -0.02], [0, 0.4, -0.065], [0.15, 0.42, -0.02]], 0.018, { radial: 4, nseg: 4, cap: true }), sweep([[-0.1, 0, 0], [0.1, 0, 0]], 0.022, { radial: 4, nseg: 1, cap: true })]);
+  // the bob: a flat arrowhead of bone on a claw, hung from the rail, pointing down
+  g.galvBob = mergeX([sweep([[0, 0, 0], [0, -0.16, 0], [0, -0.2, 0], [0, -0.42, 0]], (u) => (u < 0.4 ? 0.014 : u < 0.5 ? 0.12 : 0.004 + 0.232 * (1 - u)), { q: 1, profile: SLAB, nseg: 10, cap: true }), sweep([[0, -0.02, 0.03], [0, 0.045, 0.02], [0, 0.03, -0.035], [0, -0.02, -0.03]], 0.012, { radial: 4, nseg: 6, cap: true })]);
 }
 
 const parts = (q, variant) => {
@@ -115,22 +127,23 @@ const parts = (q, variant) => {
   // ---- the spine: rooted outside the first seat, along the wall over the shells, curled over the pile and gripping it
   if (far) bone.push(sweep(spine, (t) => 0.15 - 0.02 * t, { q: 1, radial: 4, nseg: 26, knot: 0.7 }));
   else {
-    bone.push(vertebralArch(spine, { q: 0.4, pitch: 0.64, scale: (t) => 1.15 - 0.3 * t, vert: { r: 0.14, h: 0.42, proc: 0.26, trans: 0.13 }, back: [0, 1, 0.4] }));
+    bone.push(vertebralArch(spine, { q: 0.4, pitch: 0.68, scale: (t) => 1.15 - 0.3 * t, vert: { r: 0.14, h: 0.42, proc: 0.26, trans: 0.13 }, back: [0, 1, 0.4] }));
     chitin.push(sweep(spine, 0.085, { radial: 5, nseg: 44 }));
   }
   bone.push(rootFlare([S * -8.5, 0, 0.66], [0, 1, 0], 0.16, { q: far ? 0.45 : 0.55, seed: 7, spread: 2.6, h: 0.5, roots: 7 }));
-  // ---- the pile in the tail's curl: discs of metal and bone, three claws, a flat capital, a foot of roots
-  metal.push(discs(PILE_R, DISCS, PILE_Y[0], PILE_Y[1], 0.72, { seg: far ? 8 : 18, q: 1 }).translate(S * PILE_X, 0, 0));
-  bone.push(latheX([[0.2, 2.62], [0.36, 2.58], [0.5, 2.44], [0.5, 2.34], [0.36, 2.3]], { seg: far ? 7 : 16, q: 1 }).translate(S * PILE_X, 0, 0), rootFlare([S * PILE_X, 0, 0], [0, 1, 0], 0.44, { q: far ? 0.45 : 0.55, seed: 11, spread: 1.7, h: 0.34, roots: 6 }));
+  // ---- the pile in the tail's curl: discs of metal and bone, three claws, a dish of bone on top that the cord dips into, a foot of roots
+  metal.push(discs(PILE_R, DISCS, PILE_Y[0], PILE_Y[1], 0.6, { seg: far ? 8 : 18, q: 1 }).translate(S * PILE_X, 0, 0));
+  bone.push(latheX([[0.0, 2.36], [0.26, 2.38], [0.52, 2.5], [0.56, 2.47], [0.34, 2.32], [0.2, 2.28]], { seg: far ? 7 : 16, q: 1 }).translate(S * PILE_X, 0, 0), rootFlare([S * PILE_X, 0, 0], [0, 1, 0], 0.44, { q: far ? 0.45 : 0.55, seed: 11, spread: 2.1, h: 0.3, roots: 6 }));
   for (let i = 0; i < 3; i++) {
     const a = 0.5 + i * TAU / 3, c = Math.cos(a), s = Math.sin(a), X = S * PILE_X;
-    bone.push(ribBand([[X + S * 0.2 * c, 2.9, 0.2 * s], [X + 0.62 * c, 2.5, 0.62 * s], [X + 0.6 * c, 1.6 - 0.2 * i, 0.6 * s], [X + 0.5 * c, 1.1 - 0.3 * i, 0.5 * s]], 0.055, { q: far ? 0.3 : 0.6, tip: 0.2, keelSide: 1, up: [0, 1, 0] }));
+    bone.push(ribBand([[X + S * 0.25 + 0.05 * c, 3.05, 0.1 * s], [X + 0.5 * c, 2.95, 0.5 * s], [X + 0.72 * c, 2.45, 0.72 * s], [X + 0.66 * c, 1.7 - 0.25 * i, 0.66 * s], [X + 0.47 * c, 1.2 - 0.3 * i, 0.47 * s]], 0.09, { q: far ? 0.3 : 0.6, tip: 0.2, keelSide: 1, up: [0, 1, 0] }));
   }
   // ---- the cord: braided, slung from shell to shell, down onto each column between them
   if (far) chitin.push(sweep(cord, 0.05, { q: 1, radial: 3, nseg: 48 }));
   else {
-    sinew.push(sweep(cord, 0.052, { q: 1, profile: BRAID, radial: 9, nseg: 98, twist: 6 }));
-    sinew.push(sweep([[-7.7, RAIL[0] + 0.05, RAIL[1] + 0.05], [-3.5, RAIL[0], RAIL[1]], [0, RAIL[0] + 0.01, RAIL[1]], [3.5, RAIL[0], RAIL[1]], [7.7, RAIL[0] + 0.05, RAIL[1] + 0.05]], 0.011, { radial: 3, nseg: 16 }));
+    sinew.push(sweep(cord, 0.052, { q: 1, profile: BRAID, radial: 9, nseg: 90, twist: 6 }));
+    sinew.push(sweep([[S * -7.6, 2.5, 0.72], [S * -7.6, RAIL[0] - 0.06, 0.1], [S * -7.3, RAIL[0], RAIL[1]], [S * -3.5, RAIL[0], RAIL[1]], [0, RAIL[0] + 0.01, RAIL[1]], [S * 3.5, RAIL[0], RAIL[1]], [S * 7.3, RAIL[0], RAIL[1]], [S * 7.7, 3.3, 0.02], [S * 7.9, 3.82, 0.5]], 0.013, { radial: 3, nseg: 26 }));
+    for (const x of [-3.9, 0.1, 4.1]) cart.push(sweep([[S * x, 3.12 + 0.02 * x, 0.62], [S * x, 3.2, 0.15], [S * x, RAIL[0] + 0.012, RAIL[1]]], 0.014, { q: 1, radial: 3, nseg: 5 }));
   }
   for (let k = 0; k < N; k++) {
     const x = S * slotX(k), t = TALL[k], keel = [[x, 0, 0.54], [x, 0.9, 0.62], [x, 1.75, 0.6], [x, 2.4 * (1 + t), 0.46], [x, 2.95 + 0.04 * k, 0.6]];
@@ -170,16 +183,21 @@ const parts = (q, variant) => {
       sinew.push(sweep(REST.map((r) => [x + d * r[0], SEAT.h + r[1], SEAT.z + r[2]]), (u) => 0.05 * (0.75 + 0.3 * Math.sin(Math.PI * u)), { q: 1, radial: 6, nseg: 3, cap: true, profile: PADDED }));
     }
     // her bypass: a small box at the shell's right foot, its two contacts; the plate itself moves (build)
-    metal.push(sweep([[x - S * 0.79, 0.66, 0.14], [x - S * 0.79, 0.66, -0.02]], 0.06, { q: 1, profile: SQ, radial: 8, nseg: 1, cap: true }));
-    bone.push(sweep([[x - S * 0.79, 0.62, 0.12], [x - S * 0.72, 0.5, 0.3], [x - S * 0.62, 0.55, 0.42]], 0.02, { q: 1, radial: 4, nseg: 4 }));
+    metal.push(sweep([[x - S * 0.76, BY[1], BY[2] + 0.08], [x - S * 0.76, BY[1], BY[2] - 0.08]], 0.05, { q: 1, profile: SQ, radial: 8, nseg: 1, cap: true }));
+    bone.push(sweep([[x - S * 0.76, BY[1] - 0.03, BY[2] + 0.05], [x - S * 0.78, BY[1] - 0.12, 0.05], [x - S * 0.7, 0.2, 0.38]], 0.022, { q: 1, radial: 4, nseg: 4 }));
+    for (const d of [-1, 1]) bone.push(sweep([[x - S * 0.76 + d * 0.085, BY[1] + 0.02, BY[2]], [x - S * 0.76 + d * 0.105, BY[1] + 0.085, BY[2]]], 0.02, { q: 1, radial: 4, nseg: 1, cap: true }));
   }
   // ---- the columns: stacked plates on a stem, each taller than the last
   for (let k = 0; k < N; k++) {
-    const x = S * colX(k), h = colH(k), n = 4 + (k >> 1);
-    metal.push(discs(0.125, n, 0.32, h - 0.04, far ? 0.6 : 0.5, { seg: far ? 4 : 6, q: 1 }).translate(x, 0, CORD_Z));
-    if (far) continue;
-    bone.push(latheX([[0.05, h + 0.08], [0.12, h + 0.02], [0.13, h - 0.05], [0.07, h - 0.08]], { seg: 9, q: 1 }).translate(x, 0, CORD_Z), latheX([[0.08, 0.36], [0.1, 0.24], [0.17, 0.08], [0.27, 0]], { seg: 9, q: 1 }).translate(x, 0, CORD_Z));
-    chitin.push(sweep([[x, 0.12, CORD_Z], [x - S * 0.5, 0.06, 0.16], [x - S * 0.95, 0.2, 0.5]], (u) => 0.055 - 0.015 * u, { q: 1, radial: 5, nseg: 6 }));      // (a root from the shell's foot)
+    const x = S * colX(k), h = colH(k), n = plates(k);
+    if (far) { metal.push(sweep([[x, 0, CORD_Z], [x, h, CORD_Z]], 0.13, { q: 1, radial: 4, nseg: 1 })); continue; }
+    // flat square plates, none quite over the last, in a split stem of two bone blades that fork to hold the cord
+    for (let j = 0; j <= n; j++) {
+      const y = colY(k, j), a = 0.55 * Math.sin(j * 2.3 + k), c = Math.cos(a), z = Math.sin(a), w = 0.135 * (1 + 0.16 * Math.sin(j * 1.9 + k * 2.1));
+      metal.push(sweep([[x - w * c, y, CORD_Z - w * z], [x + w * c, y + (j === 3 ? 0.02 : 0), CORD_Z + w * z]], 0.115, { q: 1, profile: SLAB, nseg: 1, cap: true }));
+    }
+    for (const d of [-1, 1]) bone.push(sweep([[x + d * 0.2, 0, CORD_Z + 0.09 * d], [x + d * 0.09, 0.2, CORD_Z + 0.04 * d], [x + d * 0.05, 0.5, CORD_Z], [x + d * 0.045, h - 0.12, CORD_Z], [x + d * 0.12, h + 0.02, CORD_Z], [x + d * 0.1, h + 0.2 + 0.05 * d, CORD_Z - 0.03]], (u) => 0.036 - 0.018 * u, { q: 1, radial: 4, nseg: 9, cap: true }));
+    chitin.push(sweep([[x, 0.33, CORD_Z], [x - S * 0.06, 0.08, 0.02], [x - S * 0.5, 0.05, 0.2], [x - S * 0.95, 0.2, 0.5]], (u) => 0.055 - 0.015 * u, { q: 1, radial: 5, nseg: 6 }));      // (a root from the shell's foot)
   }
   if (!far) {
     // ---- the switch, on the middle column: the hinge's bracket, two jaws above it; a funnel for the brine
@@ -193,6 +211,50 @@ const parts = (q, variant) => {
 
 const weakest = (q, cells) => { let b = -1, m = 9; for (let k = 0; k < N; k++) if ((cells >> k) & 1 && q[k] < m) { m = q[k]; b = k; } return b; };
 const ZERO8 = Object.freeze([0, 0, 0, 0, 0, 0, 0, 0]);
+
+// the lights, one frame: every number it needs is in s (a double handed to a call may be a new object each)
+function lightsStep(v, s, q, cells, stop, whole) {
+  const dt = s.dt, G = s.G, ph = s.ph, breath = 0.92 + 0.08 * Math.sin(ph), P = v.plan, C = v.lights.instanceColor.array, L = v.lv, col = whole ? 1 : 0;
+  for (let i = 0; i < P.length; i++) {
+    const r = P[i], u = r[8], kind = r[9];
+    let w = 0;
+    if (kind === 0) {
+      // the light stands dull where it can go no further; past the break it has drained
+      if (u < stop) { const x = (r[11] - s.head) / 2.4, d = (x - Math.floor(x) - 0.5) * 2.4; w = whole ? s.run * (0.26 + 0.74 * Math.exp(-d * d / 0.1)) : 0.28; }
+    } else if (kind === 4) w = c01((s.pile - r[11]) * DISCS * 0.6 + 0.6) * (0.3 + 0.5 * s.pile + 0.2 * s.crack);
+    else {
+      const k = Math.floor(u), closed = (cells >> k) & 1;
+      if (kind === 3) w = col * (k < stop ? 1 : 0) * s.run * (0.5 + 0.5 * Math.sin(ph * 2 - r[11] * 3 - k * 0.8)) * 0.6 + col * s.run * 0.3;
+      else w = closed ? (whole ? 0.25 + 0.75 * c01(q[k]) : 0.1) * (kind === 1 ? s.run : 0.7 * s.run + 0.1) : 0;
+    }
+    // (drains slowly, rises faster; never more than 0.12 a frame)
+    const want = w * r[10] * G * breath, dl = want - L[i], cap = dl > 0 ? 0.12 : -Math.min(0.12, 1.1 * dt + (kind === 0 ? 0.03 : 0));
+    L[i] += dl > 0 ? (dl < cap ? dl : cap) : dl > cap ? dl : cap;
+    C[i * 3] = L[i]; C[i * 3 + 1] = L[i]; C[i * 3 + 2] = L[i];
+  }
+  v.lights.instanceColor.needsUpdate = true;
+}
+// the arcs on the pile: each lives three to five seconds
+function arcsStep(v, s, S) {
+  const k2 = s.pile * s.G;
+  let d = Math.min(0.8, 0.9 * k2 + 0.3 * s.crack) - v.arcDv.uI;
+  v.arcDv.uI += d > 0.2 ? 0.2 : d < -0.2 ? -0.2 : d;                       // (glowStep, written out)
+  s.arcT += s.dt; if (s.arcT > 1000) s.arcT = 0.01;
+  for (let i = 0; i < ARCS; i++) {
+    const life = 2.6 + 0.7 * i, n = Math.floor(s.arcT / life + i * 0.37), ph = s.arcT / life + i * 0.37 - n, h1 = Math.abs(Math.sin(n * 12.9 + i * 78.2)) * 43.7 % 1, h2 = Math.abs(Math.sin(n * 39.3 + i * 11.1)) * 91.3 % 1;
+    // (it runs up out of a point and is drawn in again after itself)
+    const z0 = ph < 0.7 ? 0 : (ph - 0.7) / 0.3, z1 = ph > 0.25 ? 1 : ph * 4;
+    if (z1 - z0 < 0.03 || k2 < 0.03) { for (let j = 0; j < 7; j++) v.arc.hide(i * 7 + j); continue; }
+    const a0 = h1 * TAU + s.arcT * 0.3 * (i & 1 ? 1 : -1), y0 = PILE_Y[0] + 0.08 + h2 * 1.3;
+    for (let j = 0; j <= 7; j++) {
+      const z = z0 + (z1 - z0) * j / 7, a = a0 + (i & 1 ? 0.8 : -0.6) * z + 0.13 * Math.sin(z * 34 + n * 3 + s.arcT * 2.3), rad = PILE_R * 1.07 + 0.05 * Math.sin(Math.PI * z) + 0.03 * Math.sin(z * 47 + s.arcT * 3.1), y = y0 + 0.5 * z + 0.05 * Math.sin(z * 39 + n + s.arcT * 2.7);
+      const p = j & 1 ? v.b : v.a;
+      p.x = S * PILE_X + Math.cos(a) * rad; p.y = y; p.z = Math.sin(a) * rad;
+      if (j) v.arc.set(i * 7 + j - 1, j & 1 ? v.a : v.b, p, 0, 0.008);
+    }
+  }
+  v.arc.commit();
+}
 
 const KIND = {
   tier: 'hero', at: [0, 1.5, 0], far: true, origin: [0, SEAT.h, SEAT.z],
@@ -225,7 +287,7 @@ const KIND = {
     v.lights.renderOrder = 10;
     const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YZX'), P = new THREE.Vector3(), C = new THREE.Vector3();
     plan.forEach((r, i) => {
-      if (r[9] === 1) E.set(-r[7], 0, 0, 'YZX'); else E.set(0, r[6], r[7], 'YZX');
+      E.set(0, r[6], r[7], 'YZX');
       v.lights.setMatrixAt(i, M.compose(P.set(r[0], r[1], r[2]), Q.setFromEuler(E), C.set(r[3], r[4], r[5])));
     });
     v.lights.instanceMatrix.needsUpdate = true;
@@ -237,11 +299,11 @@ const KIND = {
     v.plates = D._inst(S.g.galvPlate, S.m.metal, dev.u, N, near);
     v.knife = D._mesh(S.g.galvKnife, S.m.bone, dev.u, near); v.knife.position.set(KNIFE[0], KNIFE[1], KNIFE[2]);
     v.bob = D._mesh(S.g.galvBob, S.m.bone, dev.u, near); v.bob.position.set(0, RAIL[0], RAIL[1]);
-    // the arcs on the pile: three, of six short lengths each
-    v.arcDv = { uColor: rawCol(0.62, 1, 0.8), uI: 0 };
-    v.arc = D._flex(18, 1, 3, S.m.glow, v.arcDv, near);
+    // the arcs on the pile, of seven short lengths each
+    v.arcDv = { uColor: rawCol(0.3, 1, 0.58), uI: 0 };
+    v.arc = D._flex(ARCS * 7, 1, 3, S.m.glow, v.arcDv, near);
     v.a = new THREE.Vector3(); v.b = new THREE.Vector3(); v.m = new THREE.Matrix4(); v.e = new THREE.Euler(); v.qt = new THREE.Quaternion(); v.p = new THREE.Vector3(); v.one = new THREE.Vector3(1, 1, 1);
-    v.s = { cur: 0.01, pile: 0.01, run: 0.01, head: 0.01, knife: 0.01, bob: 0.01, bobV: 0.01, swing: 0.01, crack: 0.01, arcT: 0.01 };
+    v.s = { cur: 0.01, pile: 0.01, run: 0.01, head: 0.01, knife: 0.01, bob: 0.01, bobV: 0.01, swing: 0.01, crack: 0.01, arcT: 0.01, G: 0.01, ph: 0.01, dt: 0.01 };
     v.br = new Float32Array(N).fill(-1);
     v.heard = false;
   },
@@ -253,7 +315,7 @@ const KIND = {
     let stop = N + 3;
     if (!on) stop = 0;
     else for (let k = 0; k < N; k++) if (!((cells >> k) & 1) && !((br >> k) & 1)) { stop = k; break; }
-    const whole = on && stop > N && !st.open, run = whole ? 0.32 + 0.68 * Math.sqrt(cur) : 0;
+    const whole = on === 1 && stop > N && !st.open, run = whole ? 0.32 + 0.68 * Math.sqrt(cur) : 0.0;
     s.run += (run - s.run) * (1 - Math.exp(-dt * (whole ? 1.1 : 2)));
     s.pile += (c01(st.pile) - s.pile) * (1 - Math.exp(-dt * 0.9));
     s.crack *= Math.exp(-dt * 1.6);
@@ -261,29 +323,13 @@ const KIND = {
     s.head += dt * (0.7 + 1.7 * s.run) * (whole ? 1 : 0.15);
     if (s.head > 560) s.head -= 560;
     pulseStep(dev, 0.16, f);
-    const G = dev.glowK, breath = 0.92 + 0.08 * Math.sin(dev.ph), P = v.plan, C = v.lights.instanceColor.array, L = v.lv, col = whole ? 1 : 0;
-    for (let i = 0; i < P.length; i++) {
-      const r = P[i], u = r[8], kind = r[9];
-      let w = 0;
-      if (kind === 0) {
-        // the light stands dull where it can go no further; past the break it has drained
-        if (u < stop) { const x = (r[11] - s.head) / 2.4, d = (x - Math.floor(x) - 0.5) * 2.4; w = whole ? s.run * (0.26 + 0.74 * Math.exp(-d * d / 0.1)) : 0.13; }
-      } else if (kind === 4) w = c01((s.pile - r[11]) * DISCS * 0.6 + 0.6) * (0.3 + 0.5 * s.pile + 0.2 * s.crack);
-      else {
-        const k = Math.floor(u), closed = (cells >> k) & 1;
-        if (kind === 3) w = col * (k < stop ? 1 : 0) * s.run * (0.5 + 0.5 * Math.sin(dev.ph * 2 - r[11] * 3 - k * 0.8)) * 0.6 + col * s.run * 0.3;
-        else w = closed ? (whole ? 0.25 + 0.75 * c01(q[k]) : 0.1) * (kind === 1 ? s.run : 0.7 * s.run + 0.1) : 0;
-      }
-      // (drains slowly, rises faster; never more than 0.12 a frame)
-      const want = w * r[10] * G * breath, dl = want - L[i], cap = dl > 0 ? 0.12 : -Math.min(0.12, 1.1 * dt + (kind === 0 ? 0.03 : 0));
-      L[i] += dl > 0 ? (dl < cap ? dl : cap) : dl > cap ? dl : cap;
-      C[i * 3] = L[i]; C[i * 3 + 1] = L[i]; C[i * 3 + 2] = L[i];
-    }
-    v.lights.instanceColor.needsUpdate = true;
+    s.G = dev.glowK; s.ph = dev.ph; s.dt = dt;
+    lightsStep(v, s, q, cells, stop, whole);
     if (!f.full) return;
     // 3. the membranes: a slow breath, light from behind with the current
     v.webDv.uPh = dev.ph; v.webDv.uAmp = 0.008 + 0.018 * s.run;
-    v.webDv.uInner += glowStep(0.34 * s.run * G - v.webDv.uInner);
+    let d = 0.34 * s.run * s.G - v.webDv.uInner;
+    v.webDv.uInner += d > 0.2 ? 0.2 : d < -0.2 ? -0.2 : d;                 // (glowStep, written out)
     // 4. the bypass plates: laid across the contacts (bridged) or standing on their hinge
     let moved = false;
     for (let k = 0; k < N; k++) {
@@ -291,8 +337,8 @@ const KIND = {
       if (was === want) continue;
       v.br[k] = was < 0 ? want : want > was ? Math.min(want, was + dt * 2.2) : Math.max(want, was - dt * 2.2);
       const e = v.br[k];
-      v.p.set(S * slotX(k) - S * 0.79, 0.72 + 0.012, 0.115);
-      v.e.set(-1.5 * e * e * (3 - 2 * e) - 0.05, 0, 0); v.qt.setFromEuler(v.e);
+      v.p.set(S * slotX(k) - S * 0.76, BY[1] + 0.092, BY[2] + 0.05);
+      v.e.set(1.75 * (1 - e * e * (3 - 2 * e)), 0, 0); v.qt.setFromEuler(v.e);
       v.plates.setMatrixAt(k, v.m.compose(v.p, v.qt, v.one));
       moved = true;
     }
@@ -307,24 +353,8 @@ const KIND = {
     s.bob += s.bobV * dt;
     s.swing += (-s.bobV * 0.5 - s.swing) * (1 - Math.exp(-dt * 1.4));
     v.bob.position.x = s.bob; v.bob.rotation.z = s.swing + 0.05 * Math.sin(f.t * 1.9) * (0.25 + Math.abs(s.bobV));
-    // 7. the arcs crawl over the pile's rims: each lives three to five seconds, thin at both ends of its life
-    const k2 = s.pile * G;
-    v.arcDv.uI += glowStep(Math.min(0.8, 0.9 * k2 + 0.3 * s.crack) - v.arcDv.uI);
-    s.arcT += dt; if (s.arcT > 1000) s.arcT = 0.01;
-    for (let i = 0; i < 3; i++) {
-      const life = 3.1 + 0.9 * i, n = Math.floor(s.arcT / life + i * 0.37), ph = s.arcT / life + i * 0.37 - n, h1 = Math.abs(Math.sin(n * 12.9 + i * 78.2)) * 43.7 % 1, h2 = Math.abs(Math.sin(n * 39.3 + i * 11.1)) * 91.3 % 1;
-      // (it runs up out of a point and is drawn in again after itself)
-      const z0 = ph < 0.7 ? 0 : (ph - 0.7) / 0.3, z1 = ph > 0.25 ? 1 : ph * 4;
-      if (z1 - z0 < 0.03 || k2 < 0.03) { for (let j = 0; j < 6; j++) v.arc.hide(i * 6 + j); continue; }
-      const a0 = h1 * TAU + s.arcT * 0.25 * (i - 1), y0 = PILE_Y[0] + 0.12 + h2 * 1.1;
-      for (let j = 0; j <= 6; j++) {
-        const z = z0 + (z1 - z0) * j / 6, a = a0 + 0.55 * z + 0.11 * Math.sin(z * 28 + n * 3 + s.arcT * 2.3), rad = PILE_R * 1.07 + 0.09 * Math.sin(Math.PI * z) + 0.025 * Math.sin(z * 42 + s.arcT * 3.1), y = y0 + 0.62 * z + 0.035 * Math.sin(z * 32 + n + s.arcT * 2.7);
-        const p = j & 1 ? v.b : v.a;
-        p.x = S * PILE_X + Math.cos(a) * rad; p.y = y; p.z = Math.sin(a) * rad;
-        if (j) v.arc.set(i * 6 + j - 1, j & 1 ? v.a : v.b, p, 0, 0.006);
-      }
-    }
-    v.arc.commit();
+    // 7. the arcs crawl over the pile's rims
+    arcsStep(v, s, S);
   },
 
   // her carriage: how far she has slumped (the snapshot's own number wins) and whether her palms are up, holding the string open

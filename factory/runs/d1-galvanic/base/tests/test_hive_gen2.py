@@ -1,0 +1,821 @@
+"""Generator v2 (sentient/hollow/hive_gen2.py): every size and doctrine built, checked and walked (layout.md 21.2).
+
+    python tests/test_hive_gen2.py            the matrix: 3 sizes x 5 doctrines x 2 seeds (~50 s on two cores)
+    python tests/test_hive_gen2.py --quick    one doctrine per size (small choir, medium harvest, large transport; ~12 s)
+    python tests/test_hive_gen2.py --jobs=1   in one process (the matrix ~95 s); --jobs=N: N worker processes (default 2)
+
+Every plan is proved twice over, as the stamp leaves it (stamp.compile_hive2 writes a device's own blocks only for the
+devices in the hive's record): "today" - the parts of the kinds the registry has (the 14 old kinds); every other planned
+placement an empty bay - and "full": every built device's parts, the new kinds' blocks by stand-ins of the same shape (the
+factory as it will be once every kind has its block).  For each:
+
+  a  determinism: two builds identical (grid, meta, tiles, plan); a build well under 1.5 s
+  b  header gen 2, w 60, d 60, skirt 6, seed, doctrine, size; all but grid/tiles/columns JSON-friendly
+  c  extent: every defined cell inside EXTENT_BOX, plan["extent"] the tight box, y in [-39, 20], every room in its deck's
+     band, outside the core and skirt nothing defined above -8 (the land covers the halls: siting's contract)
+  d  static: ids real, tiles on blocks that take them, every anchor its block and its tile, ids unique, capacity, counts
+     equal to the doctrine x size table for every kind, slots, fixtures 0, footprints, slot cells, panel reach (7 m),
+     consoles, alcoves, stations, display stands as v1, no device standing on another's part
+  e  lining: every open cell below the surface has six defined neighbours (the land's own caves never open into a hall)
+  f  the walk (nav's moves and walkcheck's): every stand, walk-in anchor, walker, pen, vault, gullet, dock, gate, pad,
+     stair end, post, patrol point, spawn point, growth slot, rest niche, console's stand and the nexus: a standing cell,
+     reached from the gate with the key, with a way back; no trapped cell, no hop, both walkers agree
+  g  every reached cell below the surface in a named room or on stairs
+  h  rails: no edge with a fall of 2 or more unrailed, nobody standing on bars, no duck spot
+  i  keys and doors: nothing inside the walls without the key; from deck 3 with the seal-doors locked never the surface,
+     with them forced the gate; every pen holds its captive (nav and walkcheck)
+  j  light: the browser's flood leaves no walked cell under 5 (4 above ground)
+  k  logistics geometry: belts in flow order into their gullets with air over them, a vault beside deck 1's gullet,
+     tanks clear of walkers, tube vertices out of every walked cell's headroom, growth alcoves carved and empty
+  l  the walk per deck, printed
+  m  integration K-1: the Somnarium's rows 2 / 3 / 5 (labour +1), caps 2 / 4 / 6 and no growth slot of its own; a large
+     labour hive's sixth row stand reached, with a way back
+  n  PD-1 (the coordinator's decision): every plan - every size, every doctrine, both seeds - builds every one of the 33
+     new kinds at least once (size and doctrine change the counts, never which kinds exist), and the table says so for
+     every size x doctrine
+
+Seed 77 differs from seed 1234 only in dressing (the lining's flesh, the gallery's taste, the spawn shuffle): its grid is
+checked to be seed 1234's but for flesh/carapace/bone (so every walk proof holds for it) and its own points walked.
+"""
+import collections
+import json
+import math
+import os
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, ROOT)
+sys.path.insert(0, HERE)
+
+import hivewalk as HW                                         # noqa: E402
+from sentient.ai import nav                                   # noqa: E402
+from sentient.hollow import DOCTRINES                         # noqa: E402
+from sentient.hollow import hive_gen2 as G2                   # noqa: E402
+from sentient.hollow.hive2 import table as T                  # noqa: E402
+from sentient.hollow.hive2 import build as HB                 # noqa: E402
+from sentient.hollow.hive2.graph import RoomIndex             # noqa: E402
+from sentient.hollow.hive2.grid import UNDEF, AIR             # noqa: E402
+from sentient.sim import display_cfg as DC                    # noqa: E402
+from sentient.world import blocks as B                        # noqa: E402
+
+FAILS = collections.Counter()
+EXAMPLES = {}
+SEEDS = (1234, 77)
+OLD_COUNTED = ("frame", "cocoon", "loom", "organ", "cradle", "dynamo", "stand", "memory", "echo", "skinvat", "nexus", "maw",
+               "vine")
+DRESS = {B.HOLLOW_FLESH, B.HOLLOW_CARAPACE, B.HOLLOW_BONE}
+FIXTURES = ("tally", "censer", "carillon")
+CPU = time.process_time        # budgets in the process's own CPU time: another job on the same cores is no slowness of ours
+
+
+def fail(key, what):
+    FAILS[key] += 1
+    EXAMPLES.setdefault(key, what)
+
+
+def check(cond, key, what=""):
+    if not cond:
+        fail(key, what)
+    return cond
+
+
+def configs(plan):
+    """(name, world, grid) for "today" and "full"."""
+    out = []
+    today = G2.overlay(plan)
+    full = G2.overlay(plan, present=lambda s: not s["id"].startswith("grow:"), standins=True, tanks=True)
+    for name, cells in (("today", today), ("full", full)):
+        g = G2.materialize(plan, cells)
+        out.append((name, HW.World(g, plan["columns"], plan["y_max"]), g, cells))
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------- a, b, c
+def check_header(plan, tag, seed, doctrine, size):
+    check(plan["gen"] == 2 and plan["w"] == 60 and plan["d"] == 60 and plan["skirt"] == 6 and plan["seed"] == seed
+          and plan["doctrine"] == doctrine and plan["size"] == size, "header fields wrong", tag)
+    rest = {k: v for k, v in plan.items() if k not in ("grid", "tiles", "columns")}
+    try:
+        json.dumps(rest)
+        json.dumps(list(plan["tiles"].values()))
+    except (TypeError, ValueError) as e:
+        fail("not JSON-friendly", "%s %s" % (tag, e))
+
+
+def check_extent(plan, tag):
+    g = plan["grid"]
+    ex = G2.EXTENT_BOX[plan["size"]]
+    xs, zs = [], []
+    nz, ny = g.nz, g.ny
+    for i in range(g.nx):
+        for k in range(nz):
+            base = (i * nz + k) * ny
+            col = g.ids[base:base + ny]
+            if col.count(UNDEF) == ny:
+                continue
+            x, z = i + g.x0, k + g.z0
+            xs.append(x)
+            zs.append(z)
+            if not (-6 <= x <= 65 and -6 <= z <= 65):
+                hi = max(j for j in range(ny) if col[j] != UNDEF) + g.y0
+                lo_def = [j + g.y0 for j in range(ny) if col[j] != UNDEF and j + g.y0 < 0]
+                if lo_def:
+                    check(max(lo_def) <= -8, "a defined cell above -8 outside the core and skirt (the land's cover)",
+                          "%s %s top %d" % (tag, (x, z), max(lo_def)))
+                check(hi < 0, "a defined cell above ground outside the core and skirt", "%s %s" % (tag, (x, z)))
+            for j in range(0, HB.Y_MIN2 - g.y0):
+                check(col[j] == UNDEF, "a defined cell below -39", "%s %s" % (tag, (x, j + g.y0, z)))
+    tight = [min(xs), min(zs), max(xs), max(zs)]
+    check(plan["extent"] == tight, "plan extent is not the tight box of its cells", "%s %s %s" % (tag, plan["extent"], tight))
+    check(ex[0] <= tight[0] and ex[1] <= tight[1] and tight[2] <= ex[2] and tight[3] <= ex[3], "a cell outside EXTENT_BOX",
+          "%s %s %s" % (tag, tight, ex))
+    bands = {d["id"]: d["band"] for d in plan["decks"]}
+    for name, r in plan["rooms"].items():
+        b = r["box"]
+        if r["deck"]:
+            lo, hi = bands[r["deck"]]
+            check(lo - 2 <= b[1] - 1 and b[4] + 1 <= hi + 2 or r["kind"] in ("stair", "shaft"),
+                  "a room outside its deck's band", "%s %s %s" % (tag, name, b))
+    return tight
+
+
+# ---------------------------------------------------------------------------------------------------------- d
+def _box_cells(b):
+    return [(x, y, z) for x in range(b[0], b[3] + 1) for y in range(b[1], b[4] + 1) for z in range(b[2], b[5] + 1)]
+
+
+def check_static(plan, tag, today_grid, today_cells):
+    g = plan["grid"]
+    boxes = [r["box"] for r in plan["rooms"].values()]
+    nb = B.NUM_BLOCKS
+    bad = [v for v in set(g.ids) if v != UNDEF and not (0 <= v < nb)]
+    check(not bad, "a block id outside the registry", "%s %s" % (tag, bad[:3]))
+    devs = plan["devices"]
+    ids = [d["id"] for d in devs] + [al["id"] for al in plan["alcoves"]]
+    check(len(ids) == len(set(ids)), "duplicate device or alcove ids", tag)
+    built = collections.Counter(d["kind"] for d in devs)
+    check(built == collections.Counter(plan["counts"]), "plan counts disagree with its devices", tag)
+    size, doc = plan["size"], plan["doctrine"]
+    for k in T.NEW_KINDS + OLD_COUNTED:
+        check(built[k] == T.count(k, size, doc), "a kind's count differs from the doctrine x size table",
+              "%s %s %d != %d" % (tag, k, built[k], T.count(k, size, doc)))
+    check(sum(1 for p in plan["pens"] if p.get("surface")) == T.count("pen_up", size, doc) and
+          sum(1 for p in plan["pens"] if not p.get("surface")) == T.count("pen_down", size, doc), "pens not as the table", tag)
+    check(len(plan["vaults"]) == T.VAULTS[size], "vaults not as the table", tag)
+    for k in T.NEW_KINDS:
+        n_slots = built[k] + sum(1 for al in plan["alcoves"] if al["spec"] and al["spec"]["kind"] == k)
+        check(n_slots <= T.cap(k, size), "more slots of a kind than its cap", "%s %s" % (tag, k))
+    # n  PD-1: every one of the 33 new kinds built in this plan, whatever its size and doctrine
+    missing = [k for k in T.NEW_KINDS if built[k] < 1]
+    check(len(set(T.NEW_KINDS)) == 33 and not missing, "PD-1: a new kind this plan does not build", "%s %s" % (tag, missing))
+    keep = set(T.KEEPING)
+    cap = sum(int(d["slots"]) for d in devs if d["kind"] in keep)
+    check(cap == plan["capacity"] and cap > 0, "capacity doesn't match the devices", "%s %d %d" % (tag, cap, plan["capacity"]))
+    parts_of = {}
+    for spec in G2.specs_of(plan):
+        for p in spec["parts"]:
+            c = tuple(p[:3])
+            check(c not in parts_of, "two placements share a part's cell", "%s %s %s %s" % (tag, c, spec["id"], parts_of.get(c)))
+            parts_of[c] = spec["id"]
+    for t in plan["tanks"]:
+        for p in t["parts"]:
+            check(tuple(p[:3]) not in parts_of, "a tank on a device's part", "%s %s" % (tag, p))
+    for d in devs:
+        for key in ("id", "kind", "a", "f", "slots", "stand", "room", "deck"):
+            check(key in d, "a device record without %s" % key, "%s %s" % (tag, d.get("id")))
+        check(d["room"] in plan["rooms"], "a device in a room the plan doesn't list", "%s %s %s" % (tag, d["id"], d["room"]))
+        if d["kind"] in ("pen", "stand"):
+            continue
+        check(d["slots"] == T.slots(d["kind"]) and (d["slots"] == 0) == (d["kind"] in FIXTURES), "a device's slots",
+              "%s %s %s" % (tag, d["id"], d["slots"]))
+        check(d["parts"][0][:3] == d["a"] and d["parts"][0][3] == "hdev_" + d["kind"] and d["parts"][0][4] == d["f"],
+              "a device's first part is not its anchor", "%s %s" % (tag, d["id"]))
+        st = tuple(d["stand"])
+        check(st not in parts_of, "a device's stand on a part (its own or another's)", "%s %s %s" % (tag, d["id"], st))
+        a = d["a"]
+        bid = B.HOLLOW_DEVICE.get(d["kind"])
+        t = plan["tiles"].get(tuple(a)) or {}
+        check(t.get("type") == "hdev" and t.get("kind") == d["kind"] and t.get("dev") == d["id"] and t.get("f") == d["f"]
+              and t.get("occ") == [None] * d["slots"] and t.get("v") == 1 and t.get("pw") == 1.0 and t.get("st") == {}
+              and t.get("cfg") == {}, "an hdev tile that doesn't match its device", "%s %s %s" % (tag, d["id"], t))
+        if bid is not None:
+            check((today_grid.get(*a), today_grid.get_meta(*a)) == (bid, d["f"]), "a device of a kind the game has without its block",
+                  "%s %s" % (tag, d["id"]))
+        else:
+            check(today_grid.get(*a) in (AIR, None) or tuple(a) not in today_cells, "a placement of a kind the game lacks stamped",
+                  "%s %s" % (tag, d["id"]))
+        fp = d.get("fp")
+        if fp:
+            check(fp[0] <= fp[3] and fp[1] <= fp[4] and fp[2] <= fp[5], "a footprint not normalised", "%s %s" % (tag, d["id"]))
+            out = [c for c in _box_cells(fp) if not any(b[0] - 1 <= c[0] <= b[3] + 1 and b[1] - 1 <= c[1] <= b[4] + 1 and
+                                                         b[2] - 1 <= c[2] <= b[5] + 1 for b in boxes)]
+            check(not out, "a footprint outside the hive's rooms", "%s %s %s" % (tag, d["id"], out[:2]))
+    reserved_ids = {r["id"] for r in plan["reserved"]}
+
+    for d in devs:
+        if d["kind"] in ("pen", "stand"):
+            continue
+        check((d["id"] in reserved_ids) == (B.HOLLOW_DEVICE.get(d["kind"]) is None), "plan reserved list wrong",
+              "%s %s" % (tag, d["id"]))
+    for c in plan["consoles"]:
+        dev = next((d for d in G2.specs_of(plan) if d["id"] == c["dev"]), None)
+        check(dev is not None, "a console of no placement", "%s %s" % (tag, c))
+        if dev is not None and c["cell"] != dev["a"]:
+            check(any(p[:3] == c["cell"] and p[3] == HB.SOCKET_NAME for p in dev["parts"]), "a console that is no socket of its device",
+                  "%s %s" % (tag, c))
+    built_tw = {d["id"] for d in devs if d["kind"] == "throatway"}
+    check({s["dev"] for s in plan["stations"]} == built_tw, "stations not the built Throatways", tag)
+    for al in plan["alcoves"]:
+        if al["spec"]:
+            check(al["spec"]["id"] == al["id"] and al["id"].startswith("grow:%s:" % al["spec"]["kind"]),
+                  "a growth slot's ids", "%s %s" % (tag, al["id"]))
+        else:
+            check(al["id"].startswith("grow:alcove:") and al["kinds"], "a growth alcove's id or kinds", "%s %s" % (tag, al["id"]))
+            for c in al["cells"]:
+                check(g.get(*c) == AIR and g.get(c[0], c[1] + 1, c[2]) == AIR, "a growth alcove not carved", "%s %s %s" % (tag, al["id"], c))
+    # display stands (v1's room rule) and their cfg
+    w = HW.World(today_grid, plan["columns"], plan["y_max"])
+    for d in devs:
+        if d["kind"] != "stand":
+            continue
+        x, y, z = d["a"]
+        check(today_grid.get(x, y, z) == B.DISPLAY_STAND, "a display stand record without its block", "%s %s" % (tag, d["id"]))
+        for yy in range(y + 1, y + 4):
+            check(not nav.block_boxes(w, x, yy, z), "a display stand with less than three clear over it", "%s %s" % (tag, d["a"]))
+        for dx in (-1, 0, 1):
+            for dz in (-1, 0, 1):
+                if dx or dz:
+                    for yy in range(y, y + 4):
+                        check(not nav.block_boxes(w, x + dx, yy, z + dz), "a block at body height beside a display stand",
+                              "%s %s" % (tag, (x + dx, yy, z + dz)))
+        cfg = plan["tiles"][(x, y, z)]["cfg"]
+        check(DC.clean_cfg(cfg)[0] == cfg and DC.strain(cfg)[0] < 0.15, "a display cfg that isn't clean and neutral", tag)
+    # tiles on blocks that take them (in the full view, every built device present)
+    for p_, t in plan["tiles"].items():
+        ty = t.get("type")
+        v = g.get(*p_)
+        if ty == "chest":
+            check(v is not None and B.CONTAINER[v] and t.get("inv") == [None] * B.CONTAINER[v] and t.get("plot") == "hive",
+                  "a container without an empty hive chest tile", "%s %s" % (tag, p_))
+        elif ty == "display":
+            check(v == B.DISPLAY_STAND, "a display tile off its stand", "%s %s" % (tag, p_))
+        elif ty in ("hdev", "hpart"):
+            check(parts_of.get(tuple(p_)) == t.get("dev"), "a device tile off its device's parts", "%s %s" % (tag, p_))
+        else:
+            fail("a tile of an unknown type", "%s %s %s" % (tag, p_, ty))
+    # doors: locked, both halves
+    for d in plan["doors"]:
+        for (x, y, z) in d["cells"]:
+            m = g.get_meta(x, y, z)
+            check(g.get(x, y, z) == B.HOLLOW_DOOR and m & B.DOOR_LOCKED, "a door that isn't a locked seal-door", "%s %s" % (tag, d["id"]))
+
+
+# ---------------------------------------------------------------------------------------------------------- e
+def check_lining(grid, world, plan, tag, cfg):
+    g = grid
+    cols = plan["columns"]
+    OPAQUE, SHAPE = B.OPAQUE, B.SHAPE
+    n = 0
+    nz, ny = g.nz, g.ny
+    for i in range(g.nx):
+        x = g.x0 + i
+        for k in range(nz):
+            z = g.z0 + k
+            base = (i * nz + k) * ny
+            for j in range(0, -g.y0):
+                v = g.ids[base + j]
+                if v == UNDEF or (v and OPAQUE[v] and SHAPE[v] == "cube"):
+                    continue
+                y = g.y0 + j
+                n += 1
+                for q in ((x + 1, y, z), (x - 1, y, z), (x, y + 1, z), (x, y - 1, z), (x, y, z + 1), (x, y, z - 1)):
+                    if g.defined(*q):
+                        continue
+                    c = cols.get((q[0], q[2]))
+                    if c is not None and (c[0] - 6 <= q[1] <= c[0] or c[1] <= q[1]):
+                        continue
+                    fail("an open cell below the surface next to the land's own (%s)" % cfg, "%s %s -> %s" % (tag, (x, y, z), q))
+                    break
+    return n
+
+
+# ---------------------------------------------------------------------------------------------------------- f .. k
+def targets(plan, cells, alcove_stands=True):
+    """Every cell someone must be able to walk to and from: (what, cell).  A walk-in anchor only where its device is
+    present (`cells`: the parts written over the grid)."""
+    out = []
+    for d in plan["devices"]:
+        out.append(("%s stand" % d["kind"], tuple(d["stand"])))
+        if d["kind"] in T.WALK_IN2 and (d["kind"] == "pen" or tuple(d["a"]) in cells):
+            out.append(("%s anchor" % d["kind"], tuple(d["a"])))
+        for c in d.get("walk", ()):
+            out.append(("%s walker" % d["kind"], tuple(c)))
+    for p in plan["pens"]:
+        out.append(("pen outside", tuple(p["outside"])))
+        out.append(("pen inside", tuple(p["inside"])))
+    for a in plan["anchors"]:
+        if a["k"] in ("vault", "gullet", "gate", "pad"):
+            out.append((a["k"], tuple(a["s"])))
+    for gl in plan["gullets"]:
+        out.append(("gullet stand", tuple(gl["s"])))
+        out.append(("gullet dock", tuple(gl["dock"])))
+    for s in plan["stairs"]:
+        out.append(("stair %s top" % s["id"], tuple(s["top"])))
+        out.append(("stair %s bottom" % s["id"], tuple(s["bottom"])))
+    out.append(("gate inside", tuple(plan["gate"]["inside"])))
+    out.append(("pad", tuple(plan["pad"])))
+    out.append(("nexus", tuple(plan["nexus"])))
+    for r in plan["rest"]:
+        out.append(("rest niche", tuple(r)))
+    for p in plan["posts"]:
+        out.append(("post %s" % p["k"], tuple(p["p"])))
+    for dk, pts in enumerate(plan["patrols"]):
+        for p in pts:
+            out.append(("patrol d%d" % dk, tuple(p)))
+    for p in plan["spawn"]:
+        out.append(("spawn", tuple(p)))
+    for c in plan["consoles"]:
+        out.append(("console stand", tuple(c["stand"])))
+    if alcove_stands:
+        for al in plan["alcoves"]:
+            out.append(("growth slot stand", tuple(al["stand"])))
+    return out
+
+
+def deck_of(y):
+    return 0 if y >= -3 else 1 if y >= -15 else 2 if y >= -26 else 3
+
+
+def walk_plan(plan, tag, name, world, grid, cells, full_checks=True):
+    g = grid
+    allow = HW.in_box((g.x0 + 1, g.x0 + g.nx - 2, g.z0 + 1, g.z0 + g.nz - 2))
+    start = tuple(plan["gate"]["outside"])
+    t0 = CPU()
+    edges = {}
+    R = HW.nav_reach(world, start, allow, keys=True, edges=edges)
+    t_nav = CPU() - t0
+    if not check(start in R, "the gate's outside isn't a standing cell", tag):
+        return {}
+    back = HW.back_reach(edges, start)
+    t0 = CPU()
+    Rw, st = HW.wc_reach(world, start, allow)
+    t_wc = CPU() - t0
+    for what, c in targets(plan, cells):
+        if not check(nav.node_ok(world, *c), "%s: not a standing cell (nav, %s)" % (what, name), "%s %s" % (tag, c)):
+            continue
+        check(c in R, "%s: unreachable from the gate (nav, %s)" % (what, name), "%s %s" % (tag, c))
+        check(c in back, "%s: no way back to the gate (nav, %s)" % (what, name), "%s %s" % (tag, c))
+        if world.get(*c) != B.DISPLAY_STAND and st(*c):
+            check(c in Rw, "%s: unreachable from the gate (walkcheck, %s)" % (what, name), "%s %s" % (tag, c))
+    rix = RoomIndex(plan["rooms"])
+    rc, rl = HB.COLUMN[plan["size"]]
+    # every slot cell (where a body is held) in its device's footprint, on one of its own seats (a part), or a standing cell
+    for d in plan["devices"]:
+        fp = d.get("fp")
+        seats = {tuple(p[:3]) for p in d.get("parts", ())}
+        for c in d.get("sc", ()):
+            q = tuple(int(math.floor(v)) for v in c[:3])
+            inside = fp and fp[0] <= q[0] <= fp[3] and fp[1] <= q[1] <= fp[4] and fp[2] <= q[2] <= fp[5]
+            check(inside or q in seats or nav.node_ok(world, *q),
+                  "a slot cell neither in its footprint, a seat nor a standing cell (%s)" % name, "%s %s %s" % (tag, d["id"], q))
+    # the panel opens within 7 m of the anchor's centre (devices.open_panel: USE_R + 1): a reached cell that near
+    for what, a in [("%s anchor" % d["kind"], d["a"]) for d in plan["devices"] if d["kind"] not in ("pen", "stand")] + \
+            [("console", c["cell"]) for c in plan["consoles"]]:
+        ac = (a[0] + 0.5, a[1] + 0.5, a[2] + 0.5)
+        near = any((a[0] + dx, a[1] + dy, a[2] + dz) in R and
+                   math.dist(ac, (a[0] + dx + 0.5, a[1] + dy, a[2] + dz + 0.5)) <= 7.0
+                   for dx in range(-7, 8) for dy in range(-7, 8) for dz in range(-7, 8))
+        check(near, "%s: no reached cell within the panel's 7 m (%s)" % (what, name), "%s %s" % (tag, a))
+    # a present device's footprint (the browser draws into it) holds no walker above its own floor: the walk round a big
+    # machine is on the footprint's lowest level (the browser leaves that floor clear), never inside the model's raised
+    # parts (a catwalk, a balcony, a tier over it)
+    others = {tuple(c) for e in plan["devices"] for c in (e["a"], e["stand"])}     # (devices sharing room by design)
+    for d in plan["devices"]:
+        fp = d.get("fp")
+        if not fp or tuple(d["a"]) not in cells:
+            continue
+        own = others | {tuple(int(math.floor(v)) for v in c[:3]) for c in d.get("sc", ())}
+        wk = [c for c in R if fp[0] <= c[0] <= fp[3] and fp[1] < c[1] <= fp[4] and fp[2] <= c[2] <= fp[5] and c not in own
+              and not (rc < math.hypot(c[0] + 0.5 - 30.0, c[2] + 0.5 - 30.0) <= rl)]   # (a model in the core: the landing round it)
+        check(not wk, "a walked cell inside a device's footprint, above its floor (%s)" % name,
+              "%s %s %d e.g. %s" % (tag, d["id"], len(wk), sorted(wk)[:3]))
+    trapped = [c for c in R if c not in back]
+    check(not trapped, "cells with no way back to the gate (%s)" % name, "%s %d e.g. %s" % (tag, len(trapped), sorted(trapped)[:3]))
+    hops = [c for c, (s, how) in R.items() if how == "hop"]
+    check(not hops, "a hop up a ledge (%s)" % name, "%s %d e.g. %s" % (tag, len(hops), sorted(hops)[:3]))
+    only_nav = sorted(c for c in R if c not in Rw and world.get(*c) != B.DISPLAY_STAND)
+    only_wc = sorted(c for c in Rw if c not in R and nav.node_ok(world, *c))
+    check(not only_nav, "cells nav reaches and walkcheck doesn't (%s)" % name, "%s %d e.g. %s" % (tag, len(only_nav), only_nav[:4]))
+    check(not only_wc, "cells walkcheck reaches and nav doesn't (%s)" % name, "%s %d e.g. %s" % (tag, len(only_wc), only_wc[:4]))
+    # g: named rooms
+    for c in R:
+        if c[1] >= 1:
+            continue
+        below = world.get(c[0], c[1] - 1, c[2])
+        if below and B.SHAPE[below] == "stairs":
+            continue
+        r = rix.room_of(c)
+        check(r is not None, "a reached cell below ground in no named room (%s)" % name, "%s %s" % (tag, c))
+    # h: rails, bars, headroom
+    for (x, y, z) in R:
+        if y >= 1:
+            continue
+        hr = nav.node_ok(world, x, y, z)
+        check(hr and hr[1] >= nav.STAND_H, "a duck spot (%s)" % name, "%s %s" % (tag, (x, y, z)))
+        check(world.get(x, y - 1, z) != B.HOLLOW_BARS, "a reached cell standing on bars (%s)" % name, "%s %s" % (tag, (x, y, z)))
+        for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            nx_, nz_ = x + dx, z + dz
+            f0 = world.get(nx_, y, nz_)
+            if f0 and (_collides(f0) or B.SHAPE[f0] == "stairs"):
+                continue
+            f1 = world.get(nx_, y + 1, nz_)
+            if f1 and _collides(f1):
+                continue
+            if nav.node_ok(world, nx_, y, nz_) or _collides(world.get(nx_, y - 1, nz_)):
+                continue
+            yl = next((yy for yy in range(y - 1, y - 40, -1) if nav.node_ok(world, nx_, yy, nz_)), None)
+            drop = None if yl is None else y - yl
+            check(drop is not None and drop <= 1, "an unrailed edge with a fall of 2 or more (%s)" % name,
+                  "%s from %s over %s fall %s" % (tag, (x, y, z), (nx_, nz_), drop))
+    # i: keys (the gate keeps the keyless out)
+    R0 = HW.nav_reach(world, start, allow, keys=False)
+    inner = [c for c in R0 if 2 <= c[0] <= 57 and 2 <= c[2] <= 57]
+    check(not inner, "the compound can be entered without the key (%s)" % name, "%s %s" % (tag, inner[:3]))
+    # k: tubes and tanks
+    for t in plan["tubes"]:
+        for p in t["pts"]:
+            c = (int(math.floor(p[0])), int(math.floor(p[1])), int(math.floor(p[2])))
+            hit = [k for k in range(0, 3) if (c[0], c[1] - k, c[2]) in R]
+            check(not hit, "a tube's vertex in a walked cell's headroom (%s)" % name, "%s %s %s" % (tag, t["id"], c))
+    if name == "full":
+        for t in plan["tanks"]:
+            b = t["box"]
+            w_ = [c for c in R if b[0] <= c[0] <= b[3] and b[1] <= c[1] <= b[4] and b[2] <= c[2] <= b[5]]
+            check(not w_, "a walked cell in a tank's box", "%s %s %s" % (tag, t["id"], w_[:2]))
+    # j: light
+    if full_checks:
+        lit = HW.light_map(g, world, (g.x0, g.y0, g.z0), (g.x0 + g.nx - 1, 21, g.z0 + g.nz - 1))
+        dark = [(c, lit.get(c, 0)) for c in R if (c[1] < 0 and lit.get(c, 0) < 5) or
+                (c[1] >= 0 and 0 <= c[0] < 60 and 0 <= c[2] < 60 and lit.get(c, 0) < 4)]
+        check(not dark, "a walked cell left dark (%s)" % name, "%s %d e.g. %s" % (tag, len(dark), sorted(dark)[:3]))
+    by = collections.Counter(deck_of(c[1]) for c in R)
+    return {"R": R, "back": back, "edges": edges, "nav_s": t_nav, "wc_s": t_wc, "by": by}
+
+
+def _collides(b):
+    return bool(b) and B.SOLID[b] and B.SHAPE[b] not in ("carpet", "layer")
+
+
+def check_pens(plan, world, grid, tag):
+    g = grid
+    allow = HW.in_box((g.x0 + 1, g.x0 + g.nx - 2, g.z0 + 1, g.z0 + g.nz - 2))
+    for p in plan["pens"]:
+        cells = {tuple(c) for c in p["cells"]}
+        Rp = HW.nav_reach(world, tuple(p["inside"]), allow, keys=False)
+        out = [c for c in Rp if c not in cells]
+        check(cells <= set(Rp), "a pen's own cells not all reachable from inside it", "%s %s" % (tag, p["id"]))
+        check(not out, "a captive can walk out of a pen with its door locked (nav)", "%s %s %s" % (tag, p["id"], out[:3]))
+        door = tuple(p["door"])
+        w2 = HW.World(g, plan["columns"], plan["y_max"], shut=(door, (door[0], door[1] + 1, door[2])))
+        Rw, _st = HW.wc_reach(w2, tuple(p["inside"]), allow)
+        outw = [c for c in Rw if c not in cells]
+        check(not outw, "a captive can walk out of a pen with its door shut (walkcheck)", "%s %s %s" % (tag, p["id"], outw[:3]))
+
+
+def check_escape(plan, world, grid, tag):
+    """From deck 3 without the key: with the seal-doors locked never the surface; with them forced, the gate's inside."""
+    g = grid
+    allow = HW.in_box((g.x0 + 1, g.x0 + g.nx - 2, g.z0 + 1, g.z0 + g.nz - 2))
+    starts = [tuple(d["stand"]) for d in plan["devices"] if d["kind"] in ("galley", "somnarium", "galvanic", "cocoon")][:2]
+    for s in starts:
+        R = HW.nav_reach(world, s, allow, keys=False)
+        check(R and not any(c[1] >= 1 for c in R), "a keyless walker from deck 3 reaches the surface past locked seal-doors",
+              "%s %s" % (tag, s))
+    forced = {}
+    for d in plan["doors"]:
+        if d.get("sap"):
+            for (x, y, z) in d["cells"]:
+                forced[(x, y, z)] = (AIR, 0)
+                forced[(x, y + 1, z)] = (AIR, 0)
+    over = dict(world.overlay or {})
+    over.update(forced)
+    w2 = HW.World(g, plan["columns"], plan["y_max"], overlay=over)
+    for s in starts:
+        R = HW.nav_reach(w2, s, allow, keys=False)
+        check(tuple(plan["gate"]["inside"]) in R, "with the seal-doors forced a walker from deck 3 can't reach the gate",
+              "%s %s" % (tag, s))
+
+
+def check_logistics(plan, tag, grid):
+    g = grid
+    for ln in plan["belt_lines"]:
+        cells = ln["cells"]
+        check(len(cells) >= 8, "a short belt line", "%s %s" % (tag, ln["id"]))
+        for i, (x, y, z, f) in enumerate(cells):
+            check(g.get(x, y, z) == B.HOLLOW_BELT and g.get_meta(x, y, z) == f, "a belt cell without its belt", "%s %s" % (tag, (x, y, z)))
+            check(g.get(x, y + 1, z) == AIR, "a belt without air over it", "%s %s" % (tag, (x, y, z)))
+            dx, dz = B.DIRS[f]
+            nxt = [x + dx, y, z + dz]
+            if i + 1 < len(cells):
+                check(cells[i + 1][:3] == nxt, "belts not in flow order", "%s %s" % (tag, (x, y, z)))
+            else:
+                check(nxt == ln["gullet"], "a belt line that doesn't end at its gullet", "%s %s" % (tag, ln["id"]))
+        check(g.get(*ln["gullet"]) == B.HOLLOW_GULLET, "no gullet block at a line's gullet", "%s %s" % (tag, ln["id"]))
+    check(plan["belts"] == [c for ln in plan["belt_lines"] for c in ln["cells"]], "a['belts'] is not every line's cells", tag)
+    g1 = tuple(plan["gullet"])
+    check(g.get(*g1) == B.HOLLOW_GULLET, "no gullet block at deck 1's gullet", tag)
+    vs = {tuple(v) for v in plan["vaults"]}
+    check(any((g1[0] + dx, g1[1], g1[2] + dz) in vs for dx, dz in B.DIRS), "no vault beside deck 1's gullet", tag)
+    for v in vs:
+        check(g.get(*v) == B.HOLLOW_VAULT, "a vault record without its block", "%s %s" % (tag, v))
+    check(len(plan["tanks"]) == 6, "not all six tanks placed", "%s %s" % (tag, [t["kind"] for t in plan["tanks"]]))
+
+
+def check_compile(plan, tag, rots=(0, 1, 2, 3)):
+    """stamp.compile_hive2 at each rotation, applied into fresh chunks: every defined cell of the plan - with the parts of
+    the devices in the record (today's kinds) and nothing of the others - lands in the world turned with the hive; the
+    budgets of layout.md 17 (compile time, the writes' memory, a chunk's apply time).  Returns the figures."""
+    import gc
+    import tracemalloc
+    from sentient.hollow import stamp as ST
+    from sentient.world.chunk import Chunk, H
+    present = {d["id"] for d in plan["devices"] if d.get("parts") and B.HOLLOW_DEVICE.get(d["kind"]) is not None}
+    over = G2.overlay(plan)
+    g = plan["grid"]
+    figs = []
+    for rot in rots:
+        hive = {"id": "h9", "x": 1000, "z": 2000, "y": 60, "rot": rot, "devices": {"h9:" + i: {} for i in present}}
+        t_c = 1e9
+        for _ in range(2):                                    # (the faster of two: a busy machine's hiccup is no budget)
+            t0 = CPU()
+            writes = ST.compile_hive2(hive, plan)
+            t_c = min(t_c, CPU() - t0)
+        gc.collect()
+        tracemalloc.start()
+        writes = ST.compile_hive2(hive, plan)
+        mem, _peak = tracemalloc.get_traced_memory()
+        tracemalloc.stop()
+        chunks = {}
+        worst = (0.0, 0.0, 0)
+        for key, e in writes.items():
+            dt = t_runs = 1e9
+            for _ in range(2):                                # (the faster of two, as above)
+                c = Chunk(*key)
+                t0 = CPU()
+                ST._apply_runs(c, e.runs)
+                t_runs = min(t_runs, CPU() - t0)
+                c = Chunk(*key)
+                t0 = CPU()
+                ST.apply(c, e)
+                dt = min(dt, CPU() - t0)
+            worst = max(worst, (dt, t_runs, sum(len(r[1]) for r in e.runs)))
+            chunks[key] = c
+        to_world, _r = ST.transform(hive, plan)
+        bad = []
+        nz, ny = g.nz, g.ny
+        for i in range(g.nx):
+            for k in range(nz):
+                base = (i * nz + k) * ny
+                for j in range(ny):
+                    v = g.ids[base + j]
+                    if v == UNDEF:
+                        continue
+                    x, y, z = g.x0 + i, g.y0 + j, g.z0 + k
+                    bid, m = over.get((x, y, z)) or (v, g.meta[base + j])
+                    X, Y, Z = to_world(x, y, z)
+                    c = chunks[(X >> 4, Z >> 4)]
+                    ix = (((X & 15) << 4) | (Z & 15)) * H + Y
+                    if c.ids[ix] != bid or c.meta[ix] != (ST.world_meta(bid, m, rot) & 255 if bid else 0):
+                        bad.append((x, y, z))
+        check(not bad, "the stamp's cells differ from the plan (rot %d)" % rot, "%s %d e.g. %s" % (tag, len(bad), bad[:3]))
+        for d in plan["devices"]:
+            if not d.get("parts"):
+                continue
+            X, Y, Z = to_world(*d["a"])
+            t = chunks[(X >> 4, Z >> 4)].tiles.get((((X & 15) << 4) | (Z & 15)) * H + Y)
+            if d["id"] in present:
+                check(t is not None and t.get("dev") == "h9:" + d["id"] and t.get("f") == (d["f"] + rot) & 3,
+                      "a recorded device's tile missing from the stamp", "%s %s rot %d" % (tag, d["id"], rot))
+            else:
+                check(t is None, "a tile stamped for a device not in the record", "%s %s" % (tag, d["id"]))
+        figs.append((rot, t_c, len(writes), sum(len(e.runs) for e in writes.values()), mem, worst))
+        check(t_c < 0.35, "compile_hive2 over its budget (0.35 s)", "%s rot %d %.2f s" % (tag, rot, t_c))
+        check(mem < 8e6, "compiled writes over their budget (8 MB)", "%s %.1f MB" % (tag, mem / 1e6))
+        check(worst[1] < 0.001, "a chunk's runs over their budget (1 ms)", "%s %.2f ms" % (tag, worst[1] * 1000))
+        check(worst[0] < 0.005, "applying a chunk's writes over its budget (5 ms)", "%s %.2f ms" % (tag, worst[0] * 1000))
+    return figs
+
+
+class _FakeWorld:
+    def __init__(self):
+        import threading
+        self.chunks = {}
+        self.lock = threading.RLock()
+        self.payload_cache = {}
+        self.prepare = []
+
+    def nav_invalidate_chunk(self, cx, cz):
+        pass
+
+
+class _FakeSession:
+    def __init__(self, pos):
+        import types
+        self.world = _FakeWorld()
+        self.chunk_hooks = []
+        self.sent = []
+        self.app = types.SimpleNamespace(broadcast=self.sent.append)
+        self.player = types.SimpleNamespace(pos=list(pos))
+        self.weather = None
+        self.displays = None
+
+
+def check_queue(plan, tag):
+    """The Stamper's queue (off the critical path): loaded chunks a new hive reaches are stamped nearest the player
+    first - the one she stands in at once - a few each step within the budget, every one in the end, each as apply()
+    leaves it; the browsers told."""
+    from sentient.hollow import stamp as ST
+    from sentient.world.chunk import Chunk
+    present = {d["id"] for d in plan["devices"] if d.get("parts") and B.HOLLOW_DEVICE.get(d["kind"]) is not None}
+    hive = {"id": "h9", "x": 1000, "z": 2000, "y": 60, "rot": 1, "devices": {"h9:" + i: {} for i in present}}
+    writes = ST.compile_hive2(hive, plan)
+    sess = _FakeSession((1010.5, 61.0, 2003.5))
+    st = ST.Stamper(sess)
+    st.publish("h9", writes)
+    for key in writes:
+        sess.world.chunks[key] = Chunk(*key)
+    here = (1010 >> 4, 2003 >> 4)
+    st.queue_loaded(list(writes))
+    c0 = sess.world.chunks[here]
+    check("hive:h9" in (c0.structures or ()), "the chunk the player stands in not stamped at once", tag)
+    steps = 0
+    while st.queue and steps < 1000:
+        t0 = time.perf_counter()
+        done = st.step_queue()
+        steps += 1
+        check(done, "a queue step that stamps nothing", tag)
+        check(time.perf_counter() - t0 < ST.QUEUE_BUDGET + 0.02, "a queue step far over its budget", "%s %.1f ms"
+              % (tag, (time.perf_counter() - t0) * 1000))
+    check(not st.queue and all("hive:h9" in (sess.world.chunks[k].structures or ()) for k in writes),
+          "the queue left chunks unstamped", tag)
+    for key, e in list(writes.items())[:8]:
+        c = Chunk(*key)
+        ST.apply(c, e)
+        w = sess.world.chunks[key]
+        check(w.ids == c.ids and w.meta == c.meta, "a queued chunk differs from apply()", "%s %s" % (tag, key))
+    told = {tuple(k) for m in sess.sent if m.get("t") == "chunks_refresh" for k in m.get("list") or ()}
+    check(told == set(writes), "the browsers not told of every stamped chunk", tag)
+    return steps, len(writes)
+
+
+def check_k1(plan, tag, info):
+    """Integration K-1: the Somnarium's rows are 2 / 3 / 5 (labour +1 in medium and large), caps 2 / 4 / 6 with no growth
+    slot of its own (GROW 0) - a bed for every worker of the sleeping shift; the Night Ward's vault unchanged; a large
+    labour hive fills its sixth row, whose stand is walked to and from like any other."""
+    size, doc = plan["size"], plan["doctrine"]
+    want = {"small": 2, "medium": 3, "large": 5}[size] + (1 if doc == "labor" and size != "small" else 0)
+    som = sorted((d for d in plan["devices"] if d["kind"] == "somnarium"), key=lambda d: (d["a"][2], d["a"][0]))
+    check(len(som) == want and T.count("somnarium", size, doc) == want, "K-1: the Somnarium's rows",
+          "%s %d (table %d) != %d" % (tag, len(som), T.count("somnarium", size, doc), want))
+    check(T.cap("somnarium", size) == {"small": 2, "medium": 4, "large": 6}[size] and T.GROW["somnarium"] == 0,
+          "K-1: the Somnarium's cap", "%s %d" % (tag, T.cap("somnarium", size)))
+    empty = sum(1 for al in plan["alcoves"] if al["spec"] and al["spec"]["kind"] == "somnarium")
+    check(empty == T.cap("somnarium", size) - want, "K-1: the Night Ward's unbuilt rows (growth slots)", "%s %d" % (tag, empty))
+    if len(som) == 6:
+        st = tuple(som[-1]["stand"])
+        for name in ("today", "full"):
+            R, back = info[name].get("R", {}), info[name].get("back", set())
+            check(st in R and st in back, "K-1: the Somnarium's sixth row: its stand unreached (%s)" % name,
+                  "%s %s" % (tag, st))
+
+
+def same_but_dressing(a, b):
+    """Two grids alike but for flesh / carapace / bone (the seed's dressing): the same walks, the same light."""
+    if a.box != b.box:
+        return False, "boxes differ"
+    if a.meta != b.meta:
+        return False, "meta differs"
+    if a.ids == b.ids:
+        return True, ""
+    for i, (u, v) in enumerate(zip(a.ids, b.ids)):
+        if u != v and not (u in DRESS and v in DRESS):
+            return False, "cell %d: %s vs %s" % (i, B.block_name(u) if u != UNDEF else "-", B.block_name(v) if v != UNDEF else "-")
+    return True, ""
+
+
+def run_pair(size, doctrine, quick=False):
+    """Every check of one size and doctrine (both seeds).  Returns (fails, examples, row)."""
+    FAILS.clear()
+    EXAMPLES.clear()
+    tag = "%s/%s" % (size, doctrine)
+    t0 = CPU()
+    p = G2.build_hive2(SEEDS[0], doctrine, size, strict=True)
+    tb = CPU() - t0
+    t0 = CPU()
+    p2 = G2.build_hive2(SEEDS[0], doctrine, size)
+    tb = min(tb, CPU() - t0)                                  # (the faster of the two builds)
+    same = p["grid"].ids == p2["grid"].ids and p["grid"].meta == p2["grid"].meta and p["tiles"] == p2["tiles"]
+    m1 = {k: v for k, v in p.items() if k not in ("grid", "tiles", "columns", "stats")}
+    m2 = {k: v for k, v in p2.items() if k not in ("grid", "tiles", "columns", "stats")}
+    check(same and json.dumps(m1, sort_keys=True) == json.dumps(m2, sort_keys=True), "not deterministic", tag)
+    check(tb < 1.5, "build_hive2 too slow", "%s %.2f s" % (tag, tb))
+    check_header(p, tag, SEEDS[0], doctrine, size)
+    check_extent(p, tag)
+    cf = configs(p)
+    name0, w0, g0, cells0 = cf[0]
+    check_static(p, tag, g0, cells0)
+    check_logistics(p, tag, g0)
+    info = {}
+    for name, world, grid, cells in cf:
+        check_lining(grid, world, p, tag, name)
+        info[name] = walk_plan(p, tag, name, world, grid, cells)
+        check_pens(p, world, grid, tag)
+    check_k1(p, tag, info)
+    nf, wf, gf, cf_ = cf[1]
+    if doctrine in ("harvest", "transport") or quick:
+        check_escape(p, wf, gf, tag)
+    # seed 77: the same geometry, other dressing; its own points on seed 1234's walks
+    q = G2.build_hive2(SEEDS[1], doctrine, size)
+    ok, why = same_but_dressing(p["grid"], q["grid"])
+    check(ok, "seed 77's geometry differs from seed 1234's (more than dressing)", "%s %s" % (tag, why))
+    check(q["seed"] == SEEDS[1] and len(q["devices"]) == len(p["devices"]), "seed 77's header or devices", tag)
+    for name in ("today", "full"):
+        R, back = info[name].get("R", {}), info[name].get("back", set())
+        for c in q["spawn"]:
+            check(tuple(c) in R and tuple(c) in back, "seed 77: a spawn point unreached (%s)" % name, "%s %s" % (tag, c))
+    if doctrine == "harvest" or quick:
+        figs = check_compile(p, tag, rots=(0, 1, 2, 3) if size == "large" else (0, 1))
+        qsteps, qn = check_queue(p, tag)
+        print("     %-17s the queue stamped %d loaded chunks in %d steps of %.0f ms" % (tag, qn, qsteps, 3.0))
+        g = p["grid"]
+        print("     %-17s grid %d x %d x %d = %.1f MB; compile %s" % (tag, g.nx, g.nz, g.ny, (len(g.ids) * 2 + len(g.meta)) / 1e6,
+              "; ".join("rot %d %.3fs %d chunks %d runs %.1f MB, worst chunk %.2f ms (its runs %.3f ms, %d cells)"
+                        % (r, t, n, nr, m / 1e6, w[0] * 1000, w[1] * 1000, w[2]) for (r, t, n, nr, m, w) in figs)))
+    by = info["full"].get("by", {})
+    new33 = sum(1 for k in T.NEW_KINDS if p["counts"].get(k, 0) >= 1)
+    check(q["counts"] == p["counts"], "PD-1: seed 77's plan builds other counts than seed 1234's", tag)
+    row = (tag, tb, len(p["devices"]), new33, len(p["alcoves"]), p["capacity"], len(info["today"].get("R", ())),
+           len(info["full"].get("R", ())), info["full"].get("nav_s", 0), info["full"].get("wc_s", 0),
+           [by.get(k, 0) for k in range(4)], p["stats"]["cells"])
+    return dict(FAILS), dict(EXAMPLES), row
+
+
+def _run(args):
+    return run_pair(*args)
+
+
+def main():
+    quick = "--quick" in sys.argv
+    jobs = 2
+    for a in sys.argv[1:]:
+        if a.startswith("--jobs="):
+            jobs = max(1, int(a.split("=", 1)[1]))
+    t_start = time.time()
+    pairs = [(s, d) for s in T.SIZES for d in DOCTRINES]
+    if quick:
+        pairs = [("small", "choir"), ("medium", "harvest"), ("large", "transport")]
+    args = [(s, d, quick) for (s, d) in pairs]
+    if jobs > 1:
+        import multiprocessing
+        with multiprocessing.get_context("fork").Pool(jobs) as pool:
+            results = pool.map(_run, args, chunksize=1)
+    else:
+        results = [_run(a) for a in args]
+    fails, examples = collections.Counter(), {}
+    for f, ex, row in results:
+        fails.update(f)
+        for k, v in ex.items():
+            examples.setdefault(k, v)
+        print("ok   %-17s build %.2fs  %3d devices (%d of the 33 new kinds)  %2d growth slots  capacity %3d  walked today "
+              "%5d full %5d (nav %.2fs, walkcheck %.2fs)  per deck %s  %d cells" % row)
+    FAILS.clear()
+    EXAMPLES.clear()
+    FAILS.update(fails)
+    EXAMPLES.update(examples)
+    # n  PD-1 in the table itself: every size x doctrine builds every one of the 33 new kinds at least once
+    gaps = [(sz, d, k) for sz in T.SIZES for d in DOCTRINES for k in T.NEW_KINDS if T.count(k, sz, d) < 1]
+    check(len(T.NEW_KINDS) == 33 and not gaps, "PD-1: the table leaves a new kind out of a size and doctrine", str(gaps[:4]))
+    if not gaps:
+        print("ok   PD-1: the table builds every one of the 33 new kinds in every size x doctrine (%d x %d); the plans above "
+              "each built all 33" % (len(T.SIZES), len(DOCTRINES)))
+    # unknown arguments fall back; blocks=False is the same meta without the grid
+    h = G2.build_hive2(9, "nonsense", "huge", blocks=False)
+    check(h["doctrine"] == "harvest" and h["size"] == "medium" and h["grid"] is None, "unknown doctrine/size not defaulted", "")
+    h2 = G2.build_hive2(9, "harvest", "medium")
+    m1 = {k: v for k, v in h.items() if k not in ("grid", "tiles", "columns", "stats")}
+    m2 = {k: v for k, v in h2.items() if k not in ("grid", "tiles", "columns", "stats")}
+    check(json.dumps(m1, sort_keys=True) == json.dumps(m2, sort_keys=True), "blocks=False meta differs", "")
+    print()
+    if FAILS:
+        for k, n in sorted(FAILS.items()):
+            print("FAIL %-78s x%d   e.g. %s" % (k, n, EXAMPLES[k]))
+        print("\n%d kinds of failure (%.1f s)" % (len(FAILS), time.time() - t_start))
+        return 1
+    print("all v2 blueprint checks passed (%d plans, %.1f s)" % (len(pairs) * 2, time.time() - t_start))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

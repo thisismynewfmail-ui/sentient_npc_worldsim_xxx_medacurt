@@ -1,0 +1,18 @@
+# WP-08 v1 boundary fixes, server (plan.md section 1, WP-08 "Files")
+sentient/hollow/dev_basic.py
+sentient/hollow/dev_maw.py
+sentient/hollow/dev_memory.py
+sentient/hollow/dev_echo.py
+sentient/hollow/dev_cradle.py
+sentient/hollow/captive_lines.py
+sentient/hollow/hooks.py
+sentient/sim/display.py
+sentient/sim/display_cfg.py
+tests/test_hollow_lines.py
+tests/test_display_stand.py
+# after MG1 (WP-02 holds them; minimal, well-separated hunks - coordinator note)
+sentient/hollow/captive_mind.py
+tests/test_hollow.py
+tests/test_hollow_captive_mind.py
+# ownership amendment (decisions.md, coordinator, approved): its Memory Loom and Maw checks only
+tests/test_hollow_work_devices.py

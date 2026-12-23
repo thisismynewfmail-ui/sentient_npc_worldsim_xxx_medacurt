@@ -1,0 +1,125 @@
+{
+ "verdict": "FAIL",
+ "findings": [
+  {
+   "kind": "boundary",
+   "problem": "Audit D3 (MUST) / boundary 6: a Vault Hall take can loot the lumen care reserve. logistics.py _debit() falls back to ECO.draw(hive, res, more, care=True) for whatever is not above the reserve, and the chest the player holds open is never rewritten (nor any chest between two 5-s passes), so cells offered above the reserve can be taken after a dark deck's care has drawn the battery under it - a non-care draw on care's reserve. Lumen in the vaults is the builder's own addition (deviation 2: 2.8's VAULT_LAYOUT has no lumen; integration 3.6 lists no vault as a lumen_cell source).",
+   "evidence": "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15/verify/probe_d3_full.py: reserve 7.20 cells, chest 1 showed 32 cells (a full lumen_cell stack), held open while care drew the battery to 6.70, every shown cell taken -> battery 0.00 (the whole reserve looted, no debt). /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15/verify/probe_d3.py: 3 shown, chest open: 6.70 -> 3.70; chest not open, a care draw inside the 5-s window: 0.5 cell of the reserve. The suite's D3 check covers only the static case.",
+   "fix": "On a reconcile never debit a reserved stock (lumen, salt, haem, gel, water) under reserve_of: non-care draw only, count the rest (e.g. eco['stats']['looted_short']). Stop stale offers: when a chest (the open one too - close it for the player or rewrite it and resend the container) shows more of a stock than is free, take the excess back at the next pass; or drop lumen from VAULT_LAYOUT. Add a check: chest open + care drains under the reserve + every shown cell taken -> battery >= min(before, reserve)."
+  },
+  {
+   "kind": "bug",
+   "problem": "Conservation: the same stale offer duplicates goods of stocks without a reserve. A chest held open keeps showing what the hive has since used; on the take only what is left is debited, the rest is made from nothing. Repeatable (close, reopen, wait), up to a stack per stock key (gems, plates, silk...) per open session - goods appear from nowhere, against 'nothing teleports or is faked'.",
+   "evidence": "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15/verify/probe_mirror.py P-C: chest 1 open showing 10 plates, the hive draws 9 meanwhile, the player takes all 10 -> the stock is debited 1: 9 plates duplicated. Builder's deviation 12 names the case but not its effect.",
+   "fix": "A chest never keeps offering more than the stock holds: at each pass compare what a chest shows of each stock with what is there, and rewrite it (the open one: close or rewrite and resend the container) when it shows more; add a test that holds a chest open across a consumer draw."
+  },
+  {
+   "kind": "minor",
+   "problem": "Test gaps (the code is right today): 8 of the verifier's 18 extra mutations pass the suite - V1 reconcile debits the hoard by key instead of identity, V8 no _unroute (router-moved goods taken twice), V13 a product taken from a hoard chest debits its stock, V15 the mirror runs far from the Vault Hall (the 'then nothing' assertion cannot fail: no stock changes while far), V18 the open chest not reconciled, plus V11 (a healing poison as medicine), V14 (kept stacks free for the router), V17 (a care debt on stones).",
+   "evidence": "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15/verify/vmutate.py (log runs/wp15-v/logs/024518_10289_vmutate.log): 'not caught: 8 of 18'. Probes P-A, P-B, P-D in probe_mirror.py show the current code right on V1, V8, V15. The builder's 19 mutations: 19/19 caught (rerun).",
+   "fix": "One check each: identity kept when the player takes one of two same-key hoard stacks (V1); goods routed between write and take debited from where they went (V8); a product taken from a hoard chest comes out of the hoard (V13); a stock changed while the player is far gives 0 writes (V15); a take from the open chest is booked at the next pass (V18)."
+  },
+  {
+   "kind": "minor",
+   "problem": "Junk-save robustness, against the report's claim 'absurd counts clamped to UNITS_MAX': _clean does not bound eco.logi.gems_q / geodes_q and _mix trims one stone per loop; hoard_add appends one stack at a time before trimming to Q_MAX.",
+   "evidence": "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15/verify/probe_junk.py: gems_q {gem_ruby: 1e7} -> 2.1 s per stock_items/mirror; 1e300 -> still running after 3 s (the game thread hangs in stock_items, mirror, take); hoard_add of 1e9 ropes -> hang and memory growth.",
+   "fix": "Clamp mix counts to UNITS_MAX in _clean, trim _mix by subtraction (not one stone a loop), clamp n in hoard_add and append at most Q_MAX stacks."
+  },
+  {
+   "kind": "minor",
+   "problem": "Design deviation not listed: a gem taken from a person (owner/from identity) is classed 'product' by klass() and banked into S['gems'] by the router; ECONOMY 2.8 lists gems with the valuables the hoard keeps as the Masks' lure bait (O-4: the bait leaves with its identity). Deviation 7 names only 'the hive's own products'.",
+   "evidence": "klass({'k':'gem_ruby','owner':'w3','from':'strip'}) == 'product' (ring_gold -> 'bait'); hoard_route banks it into the gems stock and it can no longer be taken as bait.",
+   "fix": "A gem that carries an owner/from identity is bait; an untagged one is the hive's product - or list the choice as a deviation and hand it to WP-22."
+  },
+  {
+   "kind": "minor",
+   "problem": "Visible transport: after a pneuma outage the whole backlog leaves in one beat - up to 200 crates with 200 simultaneous hollow_capsule fx from one Spine station - though one Throatway carries one capsule a trip (5-20 s).",
+   "evidence": "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15/verify/probe_mirror.py P-G: 3000 plates waiting at deck 2's gullet, pneuma 1.0, the player by the station: one beat launched 200 crates and sent 200 hollow_capsule fx at once.",
+   "fix": "At most one capsule (and fx) per station per TRIP_S; the rest wait at the gullet (they stay in pipeline())."
+  },
+  {
+   "kind": "minor",
+   "problem": "Performance: for a gen-2 hive (with or without a ledger - every new hive in today's game) Logistics.step calls ents.near once per belt line and once per gullet every tick (5 full scans and sorts of every item entity) and recomputes the static sweeps each tick.",
+   "evidence": "/tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15/verify/probe_steptime.py, 300 item entities: gen-2 hive 0.624 ms a step vs 0.173 ms on base f66bdc4 (x3.6); a v1 hive unchanged (0.185 vs 0.201 ms).",
+   "fix": "Cache sweeps() per hive (static plan data) and gather candidates in one pass over the item entities with a cheap per-sweep box test, no sort."
+  }
+ ],
+ "checked_ok": [
+  "Post-pause reruns on 604632a first: test_hollow.py rc 0 (ALL OK, 105 checks, 130 s); test_hollow_creative.py rc 0 (85 checks, 35 s)",
+  "12 commits read in full; 12/12 signed (gpgsig); 12/12 end with the two attribution lines",
+  "owncheck --base f66bdc4 --head 604632a: CLEAN (sentient/hollow/logistics.py, tests/test_hollow_logistics.py); worktrees clean, no .pyc",
+  "git merge-tree with factory 5cd005b: clean (tree 6637c93); light suites on that merged tree all rc 0",
+  "v1 paths: every removed base line replaced only by a v2 branch or WP-02's hand-off; a v1 hive keeps watch radius 96, the 60 m sweep and 1.1 b/s; test_hive_v1_pin rc 0; E11 in test_hollow_economy rc 0",
+  "WP-02 hand-off hunk adopted (watch_r = max(96, r + 30), per-line sweeps) and extended with every deck's gullet (+3)",
+  "No real hive is v2 yet (economy.init_eco called only by stand-ins), so the world suites exercise the v1 paths + hand-off",
+  "ECONOMY 2.8 / E8 behaviours on stand-ins: trays + TRAY_MAX + spill, fluids by vein, belts (0.4 + torque) x (0.9 + 0.1 rhythm) standing under 0.3, a gullet a deck (deck 1 home), capsules by pneuma with ride times, Drones' stairs out of sight, mirror written only when as last written, reconcile + looted + attribution tags, loot alarm through alarm.raise_alarm at most once per 30 real s and silent in creative mode, gifts become the hive's, hoard FIFO 400 by identity, router classes, vault-read API",
+  "Reconcile by identity (P-B), router-moved goods debited from where they went (P-A), nothing written far away (P-D) - correct today",
+  "Save and reload mid-session (probe_reload.py): state round-trips through JSON; capsules land once; no double booking; no alarm; the standing line and sorted pointer kept",
+  "hollow_capsule payload {id, from, to, dur, cargo, nid} matches integration 3.5; station dev ids are hive-prefixed as manager._found writes them",
+  "Content: every new string read (docstrings, the log line 'Goods are missing from the vaults of %s.', stat keys, the doc delta); 'strips' names manager.strip (carried items, never clothes); nothing sexual, reproductive, wet, gory or harmful; test_hollow_words rc 0",
+  "Builder's 19 guard mutations rerun: 19/19 caught"
+ ],
+ "tests": [
+  {
+   "name": "tests/test_hollow.py (604632a, hrun heavy)",
+   "result": "PASS rc 0, ALL OK, 105 checks, 130 s"
+  },
+  {
+   "name": "tests/test_hollow_creative.py (604632a, hrun heavy)",
+   "result": "PASS rc 0, 85 checks, 35 s"
+  },
+  {
+   "name": "tests/test_hollow_logistics.py (604632a and merged 6637c93)",
+   "result": "PASS rc 0, 86 checks, 0.35 s"
+  },
+  {
+   "name": "tests/test_hollow_economy.py, tests/hivetwin.py --self-test, tests/test_hollow_words.py, tests/test_hollow_registry.py (604632a and merged)",
+   "result": "PASS rc 0 each"
+  },
+  {
+   "name": "tests/test_hive_v1_pin.py (604632a)",
+   "result": "PASS rc 0 (34 pinned digests)"
+  },
+  {
+   "name": "tools/hollow_economy.py --size small --doctrine labor --days 1 (merged)",
+   "result": "PASS rc 0"
+  },
+  {
+   "name": "tests/test_hollow_body_devices.py (604632a, heavy)",
+   "result": "PASS rc 0, 25 s"
+  },
+  {
+   "name": "tests/test_hollow_aliens.py (604632a x3 vs f66bdc4 x2, hash seeds random/11/23)",
+   "result": "FAIL both: section 2 x3 on base and tip (pre-existing); tip also section 10 (random, 11) or section 5 (23) - known flaky reds seen without WP-15 (runs/wp02, wp08-v, wp13 logs; coordinator's seed 777 section 5); not attributed to WP-15"
+  },
+  {
+   "name": "runs/wp15/mutate.py (builder's 19 mutations)",
+   "result": "19/19 caught"
+  },
+  {
+   "name": "runs/wp15/verify/vmutate.py (verifier's 18 mutations)",
+   "result": "10 caught, 8 not caught (finding 3)"
+  },
+  {
+   "name": "runs/wp15/verify/probe_d3.py, probe_d3_full.py",
+   "result": "FAIL: care reserve looted (finding 1)"
+  },
+  {
+   "name": "runs/wp15/verify/probe_mirror.py",
+   "result": "P-A/P-B/P-D correct; P-C duplication (finding 2); P-G 200 fx burst (finding 6)"
+  },
+  {
+   "name": "runs/wp15/verify/probe_junk.py",
+   "result": "hangs on junk gems_q and huge hoard_add n (finding 4)"
+  },
+  {
+   "name": "runs/wp15/verify/probe_reload.py",
+   "result": "PASS (save/reload mid-session)"
+  },
+  {
+   "name": "runs/wp15/verify/probe_steptime.py",
+   "result": "gen-2 step 0.624 vs 0.173 ms base (finding 7)"
+  }
+ ],
+ "notes": "FAIL: one boundary finding (D3 care reserve looted through a stale vault offer - worst case the whole reserve, probe_d3_full.py) and one conservation bug (the same stale offer duplicates goods), plus five minors (test gaps, junk-save hangs, a person's gem banked instead of kept as bait, a 200-capsule burst, a 3.6x step cost for gen-2 hives). Everything else holds: the post-pause reruns of test_hollow.py and test_hollow_creative.py on 604632a are green; signatures, trailers, ownership and the merge with factory are clean; the v1 paths are unchanged (v1 pin, E11); E8's behaviours are implemented and tested; save/reload is sound; strings are clean. test_hollow_aliens.py reds are pre-existing/flaky (section 2 fails on base f66bdc4 too; sections 5/10 are known flaky checks seen in other branches' logs) - the wave gate should still compare it on the merged tip over a few seeds after finding 7. Full write-up: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15/verdict.md; probes and mutations under /tmp/claude-0/s/700943689241/scratchpad/factory/runs/wp15/verify/; logs under runs/wp15-v/logs and runs/wp15-vbase/logs. Verifier worktrees removed after the run."
+}

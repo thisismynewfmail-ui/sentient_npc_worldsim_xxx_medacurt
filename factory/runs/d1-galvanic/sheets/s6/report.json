@@ -1,0 +1,107 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T10:15:29.733Z",
+ "size": [
+  720,
+  520
+ ],
+ "kinds": {
+  "galvanic": {
+   "label": "Galvanic String",
+   "live": true,
+   "kind": "galvanic",
+   "tier": "hero",
+   "v1": false,
+   "stub": false,
+   "batch": false,
+   "budget": {
+    "draws": 13,
+    "drawsFar": 4,
+    "tris": 30000,
+    "verts": 32000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 96,
+    "full": 60,
+    "any": 110,
+    "free": 120,
+    "imp": 180,
+    "crowd": 28
+   },
+   "cells": [
+    {
+     "label": "bypass 1 laid",
+     "bad": false
+    },
+    {
+     "label": "bypass 2 standing",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 664.4,
+    "withKg": true
+   },
+   "mergeMs": 599.5,
+   "gates": [
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 664.4 ms (with its geometry merge); merges 599.5 ms"
+    }
+   ]
+  }
+ },
+ "rows": {},
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.137,
+  "updateP95": 0.2,
+  "frameMs": 0.143,
+  "crowdFigures": 8,
+  "draws": 11,
+  "tris": 31300,
+  "programs": 40
+ },
+ "layouts": {
+  "galvanic.png": {
+   "cols": 2,
+   "rows": 1,
+   "cw": 720,
+   "ch": 520,
+   "labels": [
+    "bypass 1 laid",
+    "bypass 2 standing"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 720,
+   "ch": 520,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 40,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 6
+ }
+}
