@@ -69,6 +69,10 @@ def drum(ctx):
               "the score-drum's seven rows have 2 to 4 pins each, any two at least two pins apart (%d)" % apart)
     ctx.check(DC.rows_of(dict(hive)) == rows and bed.k.pins(bed.H, hive, bed.dev, "drum") == [rows[p] for p in DC.PATTERNS[:3]],
               "a hive's score is its own for ever, and the lock shows its three busiest rows")
+    bed.dev["st"]["clue"] = 0                             # (as the row founds it)
+    bed.k.work(bed.H, hive, bed.dev, 1.0, bed.now)
+    clue = bed.dev["st"]["clue"]
+    ctx.check(isinstance(clue, dict) and len(clue.get("drum") or ()) > 0, "a new Carillon's drum wears its pins though nobody has opened its panel (%s)" % (clue,))
     seqs = {p: DC.seq_of(hive, p) for p in DC.PATTERNS}
     ctx.check(all(4 <= len(s) <= 12 and all(0 <= t < 16 for t in s) for s in seqs.values()), "each pattern strikes 4 to 12 of the sixteen tubes")
     ctx.check(len({tuple(s) for s in seqs.values()}) == 7, "no two patterns sound the same")

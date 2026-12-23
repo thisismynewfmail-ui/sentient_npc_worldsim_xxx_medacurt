@@ -39,7 +39,7 @@ from .devices import Kind, hive_hand, register, stepped      # (first: it loads 
 from .dev_basic import from_spec
 from . import dev_cradle as DCR
 from .dev_cradle import clamp, f_, fx
-from .panel import Alarm, ArgSpec, Controls, Cos, Lock, Seq, Step, Verb
+from .panel import Alarm, ArgSpec, Controls, Cos, Lock, Seq, Step, Verb, ensure_clues
 from .panel import Wd as W
 
 GH, DAY = KS.GAME_HOUR, KS.GAME_DAY
@@ -508,6 +508,8 @@ class Carillon(Kind):
             pr.pop("rows", None)
         if "spin_t" in pr and now >= f_(pr["spin_t"]):
             pr.pop("spin_t")
+        if not isinstance(st.get("clue"), dict):        # (the drum wears its own pins before any panel opens: the devices' publishing
+            ensure_clues(H, hive, dev)                  # cuts a clue only where the record has none, and this row's begins as 0)
         # 2. the alarm: one round of stillness, then none until it is over
         alarm = f_(hive.get("alarm")) >= ALARM_STILL
         if alarm and not pr.get("still"):
