@@ -1,0 +1,57 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory-next",
+  "item": {
+   "id": "d6-lexicon",
+   "title": "WP-D6.3 `lexicon` - Lexicon Well",
+   "device": "lexicon",
+   "notes": true,
+   "extra": "EARLY START: read /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/EARLY_START.md right after the coordinator notes. You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one)."
+  }
+ },
+ "id": "d6-lexicon",
+ "run": "wf_eb1ce71e-171",
+ "started": "2026-12-23T09:39:13.227Z",
+ "now": "repair 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": []
+ },
+ "agents": [
+  [
+   "build",
+   null,
+   "a4b0d800969d8ef3c",
+   "done",
+   null
+  ],
+  [
+   "verify",
+   "server",
+   "aebdfdbd2b919866f",
+   "done",
+   "FAIL"
+  ],
+  [
+   "verify",
+   "client",
+   "af57970ac227589e8",
+   "done",
+   "FAIL"
+  ],
+  [
+   "repair",
+   null,
+   "a1986173aacb7cac6",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/d6-lexicon",
+ "head": "3ed1c9f3972c266970800da8fe4368423312e0f2",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T12:38Z"
+}
