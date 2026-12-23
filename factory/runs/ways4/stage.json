@@ -10,22 +10,22 @@
   }
  },
  "id": "ways4",
- "run": "wf_0b206995-b45",
- "started": "2026-12-23T11:44:18.597Z",
+ "run": "wf_07e00d28-aeb",
+ "started": "2026-12-23T12:43:30.101Z",
  "now": "build",
  "have": {},
  "agents": [
   [
    "build",
    null,
-   "a1eb0d6c508e6a75f",
+   "a2a2820dc2362297f",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/ways4",
- "head": "85f72328034e491f6652472288817911cd4319ac",
- "uncommitted": 0,
- "as_of": "2026-12-23T12:38Z"
+ "head": "fb3d93de27e67d3da54c68bfb2374e4ea4088f69",
+ "uncommitted": 4,
+ "as_of": "2026-12-23T12:51Z"
 }
