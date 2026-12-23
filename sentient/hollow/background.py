@@ -420,6 +420,8 @@ def work_one(H, hive, dev, now, stop=None, on_step=None, steps=None):
         except Exception:
             errors.report("a Hollow device at work", who=dev.get("id"))
         for slot, nid, sm, s0, e in out:
+            if i and not (slot < len(dev.get("occ") or ()) and dev["occ"][slot] == nid):
+                continue                            # (let go in an earlier step of this turn: no more of it for her)
             lo = s0 if i == 0 else max(t0, s0)      # (a clock behind the device's runs from its own time)
             hi = min(t1, e)
             if hi - lo > 1e-9:
@@ -584,10 +586,40 @@ def ready(H, hive, dtc, now):
             _land(H, hive, now)
         except Exception:
             errors.report("the Hollow (background): landing the moves", who=hive.get("id"))
+        try:
+            _bounds(H, hive, now)
+        except Exception:
+            errors.report("the Hollow (background): the session clock's bounds", who=hive.get("id"))
         last = LAST.setdefault(hive.get("id"), {})
         rec["land"] = list(last.get("land") or ())
         last["turns"] = _t(now)                     # (this beat's window takes the stepped devices' turns: the
     return rec                                      #  cursor passes over them)
+
+
+def _bounds(H, hive, now):
+    """The session clock's bounds due by now (devices.Devices.bounds_due: audit F3, her end + HELD_BOUND with no move
+    under way) at their clock times, in time order: her place worked up to the bound holding her (work_to - her bg's own
+    bound sets her down at that very moment), the leaving noted for the settle (LAST["land"]: (t, her place, None, nid,
+    failing) - the window counts her in her place until t).  So the bound falls at its clock time at every cadence, as
+    a landing does at its ETA.  Returns how many were set down."""
+    from . import devices as D
+    fn = getattr(H.devices, "bounds_due", None)
+    if not callable(fn):
+        return 0
+    rec = LAST.setdefault(hive.get("id"), {})
+    stepped = set(_turned(hive))                    # (a power maker or a maker of cells takes its turns in the
+    n = 0                                           #  ledger's window at fixed clock times at every cadence: its own
+    for t, nid, did in fn(hive, now):               #  turn sets her down there, never one taken ahead of the ledger)
+        hv, dev = H.devices.get(did)
+        if dev is None or hv is not hive or did in stepped:
+            continue
+        fl = bool(D.failing(H, nid))
+        work_to(H, hive, dev, t)
+        tk = (H.s.npcs.index.get(nid) or {}).get("taken") or {}
+        if tk.get("dev") != did:
+            rec.setdefault("land", []).append((round(t, 3), did, None, nid, fl))
+            n += 1
+    return n
 
 
 def _held_at(H, nid, sm=None):

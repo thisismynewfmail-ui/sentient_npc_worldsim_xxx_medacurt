@@ -13,7 +13,7 @@
        clock s within B-EQ's tolerances (stocks 15 %, staffing 10 % - the staffing by the spans each place worked, not
        a count at a beat's end; after a 4.8 gh start-up, reported), and at the end every stock, output and session
        within 1 %, the banks and lines 0.01 (remote 0.05), the bodies 0.005 (0.03); the same women in the same places,
-       every move done within one beat of its ETA; the remote hive lives its day (not frozen).  The player stays away
+       their bodies mending by themselves for the same hours, every move done within one beat of its ETA; the remote hive lives its day (not frozen).  The player stays away
        in every run: EQ compares the beats, not the near tier's gallery or the ambient and social switches (WP-24's;
        the world's B-EQ is WP-30's)
   B-EQ the design's horizon (ECONOMY 9.5, 11): D6's hive for 3 game days near, far (20 s) and remote (120 s) - stocks
@@ -83,6 +83,7 @@ import hollowstand as HS                                    # noqa: E402
 from sentient.hollow import background as BG               # noqa: E402
 from sentient.hollow import beat2                          # noqa: E402
 from sentient.hollow import cantor as CANTOR               # noqa: E402
+from sentient.hollow import dev_cradle as DCR              # noqa: E402
 from sentient.hollow import devices as D                   # noqa: E402
 from sentient.hollow import economy as ECO                 # noqa: E402
 
@@ -288,6 +289,18 @@ def held_in(H, hive):
 def where(H, nid):
     tk = (H.s.npcs.index.get(nid) or {}).get("taken") or {}
     return tk.get("dev")
+
+
+def outlast(H, secs):
+    """Every session out of the world made to outlast the next `secs` clock s.  The session clock (integration F-1,
+    audit F3: WP-21) eases a woman at her session's end and, nobody moving her - the Cantor is held off here - sets her
+    down at the device's stand HELD_BOUND later: a v2 loom's shift is the roster's 8 gh, an Echo Cistern's session one.
+    A section about the cursor or the moves keeps its women held to the end; the clock itself is
+    tests/test_hollow_panel.py's (sec_clock, sec_bg_clock)."""
+    for sm in H.s.npcs.index.values():
+        tk = sm.get("taken") if isinstance(sm, dict) else None
+        if isinstance(tk, dict) and tk.get("dev") and tk.get("end_t") is not None:
+            tk["end_t"] = round(max(float(tk["end_t"]), H.now() + secs), 1)
 
 
 # ====================================================================== snapshots and comparisons
@@ -498,6 +511,7 @@ def sec_b2():
     # where the stub is off: the loom's and the Dynamo's strain, rounded to 1e-4 at each 1 s call, lose the drift's
     # fraction; the slices keep the closed form ((0.05 - 0.2 / 24) a game hour on the loom)
     H1, hive1, ids1 = small_hive(n=30, seed=5)
+    outlast(H1, 700.0)                              # (her 8 gh shift would end the closed form at 8 gh)
     loom = sorted(H1.devices.devices_of(hive1, "loom"), key=lambda d: d["id"])[0]
     nid = loom["occ"][0]
     hrs = 600.0 / GH
@@ -602,11 +616,43 @@ def run_eq(H0, dt, script, ids, days=1.0):
         if abs(rel / EQ_SAMPLE - round(rel / EQ_SAMPLE)) < 1e-6:
             log["along"].append((round(rel, 1), stocks(hv), staff.at(hv, now), held_in(H_, hv),
                                  list(hv["eco"]["power"]["band"])))
-    with Frozen(), Staffing(H) as staff:
+    with Frozen(), Staffing(H) as staff, Mending(H) as mend:
         HS.run(H, hive, days * DAY, dt=dt, beat=beat)
         BG.flush(H, hive, H.now())
         log["staff"] = staff.at(hive, H.now())
+        log["mend"] = mend.hours
     return H, hive, snap(H, hive, ids), log
+
+
+class Mending:
+    """The game hours each woman's body mended by itself (dev_cradle.drift on her index record), counted where it
+    happens: {nid: hours}."""
+    def __init__(self, H):
+        self.idx, self.hours, self.by = H.s.npcs.index, {}, {}
+
+    def __enter__(self):
+        self.saved = DCR.drift
+
+        def drift(med, hours, *a):
+            nid = self.by.get(id(med))
+            if nid is None or self.idx[nid].get("med") is not med:
+                nid = next((n for n, sm in self.idx.items() if sm.get("med") is med), None)
+                self.by[id(med)] = nid
+            if nid is not None:
+                self.hours[nid] = self.hours.get(nid, 0.0) + hours
+            return self.saved(med, hours, *a)
+        DCR.drift = drift
+        return self
+
+    def __exit__(self, *a):
+        DCR.drift = self.saved
+
+
+def mend_gap(logs, ids):
+    """The widest gap between the cadences in a woman's hours of mending: (game hours, nid, {cadence: hours})."""
+    got = [{t: log["mend"].get(nid, 0.0) for t, log in logs.items()} for nid in ids]
+    return max((max(h.values()) - min(h.values()), nid, {t: round(x, 2) for t, x in h.items()})
+               for nid, h in zip(ids, got))
 
 
 class Staffing:
@@ -717,6 +763,12 @@ def sec_eq():
     check(places["near"] == places["far"] == places["remote"] and max(sd.values()) <= BEQ_STAFF,
           "EQ: the same women in the same places at the end; the staffing of every kind within 10 %% (B-EQ) - worst "
           "%.2f %% far, %.2f %% remote" % (100 * sd["far"], 100 * sd["remote"]))
+    gap = mend_gap(logs, ids)
+    left = sum(1 for nid in ids if where(H0, nid) and not where(runs["near"][0], nid))
+    check(gap[0] <= 1.5 / GH and left >= 3,
+          "EQ: every woman's body mends by itself for the same hours at every cadence, whoever moved within a beat, came "
+          "or was set down (%d by their sessions' ends) and whatever kind held her - widest gap %.3f gh (%s %s)"
+          % (left, gap[0], gap[1], gap[2]))
     late = []
     for t in cad:
         lg = logs[t]
@@ -757,6 +809,10 @@ def sec_beq():
                                                               bands["near"],
                                                               " (the three runs took %.2f s)" % took
                                                               if t == "remote" else ""))
+    gap = mend_gap(logs, ids)
+    check(gap[0] <= 2.5 / GH,
+          "B-EQ over 3 game days: every woman's body mends by itself for the same hours at every cadence, the decks "
+          "browning out and letting people go within the beats - widest gap %.3f gh (%s %s)" % gap)
 
 
 # ====================================================================== B3 the I/O queue
@@ -957,6 +1013,7 @@ def sec_b3():
 def sec_b4():
     print("-- B4 pending moves: the ETA, the landing, the clock, the world first, the refusals")
     H, hive, ids = small_hive(n=30, kinds=EQ_KINDS, extra=EQ_EXTRA + (("bx_press", 2),))
+    outlast(H, DAY)                                 # (the refusals below use the loom, full, and the echo's woman)
     devs = hive["devices"]
     spare_cr = sorted(d for d in devs if ":cradle:8" in d)
     spare_be = sorted(d for d in devs if ":berth:8" in d)
@@ -1505,6 +1562,16 @@ def sec_d6():
             beat2.run(H, hive, DAY, t)
     held = [(nid, where(H, nid)) for nid in ids if where(H, nid)]
     bad = []
+    # (the session clock - integration F-1, audit F3: WP-21 - set the women of the session kinds down at their
+    #  devices' stands HELD_BOUND past their sessions' ends, the Cantor held off: they come back into the world too)
+    bound = [nid for nid in ids if not where(H, nid) and (H.s.npcs.index[nid].get("taken") or {}).get("stage") == "loose"
+             and ((H.s.npcs.load_record(nid) or {}).get("placed") or {}).get("how") == "hollow"]
+    for nid in bound:
+        n = activate(H, nid)
+        lvl, vital = D.vital_level(n.body)
+        if not n.alive or lvl >= 2:
+            bad.append((nid, "set down", "vital", vital))
+        H.s.npcs.active.pop(nid, None)
     for nid, did in held:
         BG.on_return(H, nid, H.now())
         n = activate(H, nid)
@@ -1526,12 +1593,12 @@ def sec_d6():
     alive = all(H.s.npcs.index[nid].get("alive") for nid in ids)
     stage = [(H.s.npcs.index[nid].get("taken") or {}).get("stage") for nid in ids]
     loose, penned = stage.count("loose"), stage.count("pen")
-    check(tier == "remote" and len(held) + loose + penned == 30 and len(held) >= 5 and alive and not bad,
+    check(tier == "remote" and len(held) + loose + penned == 30 and len(held) + len(bound) >= 5 and alive and not bad,
           "D6: three one-day steps at the remote tier, then the %d women still held brought back into the world "
-          "(catch_up; %d were set down when their deck went dark or a brown-out let them go, %d moved to a pen on a lit "
-          "deck once the care reserve was spent): nobody dead, no vital past a hard mark, the frame's women at or under "
-          "its stop (%.2f blood lost), every body value in range (%s)"
-          % (len(held), loose, penned, STOP_LOSS, bad[:3]))
+          "(catch_up) and the %d the session clock set down at their stands (%d set down in all, the others when their "
+          "deck went dark or a brown-out let them go; %d moved to a pen on a lit deck once the care reserve was spent): "
+          "nobody dead, no vital past a hard mark, the frame's women at or under its stop (%.2f blood lost), every body "
+          "value in range (%s)" % (len(held), len(bound), loose, penned, STOP_LOSS, bad[:3]))
     # care first at every step: nothing generating, the decks failing - the wards' women kept on the care reserve for
     # its N game hours at one 6 gh step as at 18 steps of 20 s; the frames' women set down; nobody dead
     out = []
