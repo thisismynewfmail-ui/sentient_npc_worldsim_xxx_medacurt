@@ -27,5 +27,5 @@ ROW = dict(
     effects={"spindle": "(step)", "wedge": "stop", "muffle": "-", "pins": "lockout:24"},
     amb={"sight": False, "adds": ("bell",)},
     doctrine={"wants": {}, "gate": None},
-    live=False, distressing=False,
+    live=True, distressing=False,
 )
