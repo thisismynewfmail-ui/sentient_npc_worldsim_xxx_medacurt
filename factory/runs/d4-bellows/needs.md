@@ -24,3 +24,6 @@
    `service` out of those two checks. Its rule that matters (no hand within 0.3 m of her) holds with the Bellows among the kinds: 0.448 m at the closest.
 10. `tests/test_hollow_controls_fuzz.py --kinds <one kind>`: F-8 counts up-dials of kinds the filter leaves out ("0 of tk_lab, tk_ward"); red for `--kinds frame` on factory-next too.
 11. `tests/test_hollow_cantor2.py` A12 (3.0 ms) and `test_hollow_economy.py`'s 3 s are timing reds on this machine, the same on factory-next (5.2 / 4.9 ms against 5.0 / 4.4 ms here, run in turns).
+
+
+**NEW, Dec 23 10:58 UTC, binding: read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows/from_coordinator.md` before you report** (the per-kind runner is in factory-next; LESSONS 60-105).

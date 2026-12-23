@@ -1,0 +1,12 @@
+# From the main coordinator, Dec 23, 10:55 UTC (builder, verifier and repairer: read before you report)
+
+1. **The per-kind runner is in `factory-next`** (1418ad4): `tests/test_hollow_kind.py --kind bellows`. These no longer count against a kind: phrase/tap, head pain, pins locks, `st.clue`, resting machines, the framework's
+   record I/O. The branch's builder or repairer merges `factory-next` (`--no-ff`, signed), runs it, and removes work-rounds that are no longer needed. Only G4 (a pregnant woman is refused) stays red, until `kitd` lands: a known red,
+   not this package's fault. `--world` follows later.
+2. `factory-next` also has: service points in the MODEL's frame and `layoutOf`; one effect for several galleries (`also: [...]`); `economy.usable` and "a machine at rest is a place"; entry rules out of the world (LESSONS 81-88).
+3. **LESSONS 60-105** (`/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/LESSONS.md`): go through them one by one BEFORE you report (a repairer: beside its findings).
+   Every machine checked so far failed its first check, mostly for: a head or skirt through the bed or ribs; tall and broad women; no pictures without power / off / jammed / broken; looks that do nothing; a round knob on a shaft; parts that
+   hang on nothing; a life that differs near and far; the mode read from `C.m`. Two faults came from the handbook's own demo: machines that run on without power (LESSON 103, two lines to copy) and the catch-all service row
+   `_: ['probe', p, 'wand']` (LESSON 104: write `_: ['tend', p]`).
+4. **The mind gate** takes a second, from the worktree root: `PYTHONDONTWRITEBYTECODE=1 python3 -B /tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/demo/mind/check_mind.py --kind bellows`
+   Run by this machine at 10:58 on the worktree: 0 failures.

@@ -9,3 +9,6 @@
 - [x] stubs landed -> ff merge -> lay over -> commit
 - [x] tests, pictures, live=True, report
 - open for others: kind --world, floor2, balance (no suite yet)
+
+
+**NEW, Dec 23 10:58 UTC, binding: read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows/from_coordinator.md` before you report** (the per-kind runner is in factory-next; LESSONS 60-105).
