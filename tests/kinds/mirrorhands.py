@@ -36,6 +36,8 @@ REACH = {
 # The real machine (devices.js) round real women (person.js), every trade, true and false, tall and small, slim and broad, in
 # her moods: how deep a sleeve goes into her, how near the two sleeves come, where the tendons end, what stops without power.
 FIT = r"""
+let rnd = DATA.seed >>> 0;                                  // (her fidgets and blinks: the same for the same seed)
+Math.random = () => { rnd = (rnd + 0x6d2b79f5) >>> 0; let t = Math.imul(rnd ^ (rnd >>> 15), 1 | rnd); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 class Ctx2D { constructor(c) { this.c = c; }
   getImageData(x, y, w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; }
   createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4), width: w, height: h }; } putImageData() {} }
@@ -361,7 +363,7 @@ def checks(ctx):
     ctx.check(tuple(js["beat"]) == tuple(M.HZ), "the panel's waves beat as her hands do")
 
     # ---- the sleeves on every woman, at every trade
-    r = ctx.node(FIT, {"three": "file://" + os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "web", "lib", "three.module.min.js")}, timeout=240)
+    r = ctx.node(FIT, {"three": "file://" + os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "web", "lib", "three.module.min.js"), "seed": ctx.seed}, timeout=240)
     if r is not None:
         ctx.check(not r["errors"] and r["rows"] > 400, "the machine ran round every woman (%d sleeves looked at) %s" % (r["rows"], r["errors"][:2]))
         ctx.check(r["deep"] <= 0.02, "no sleeve goes into her chest, her face or her thighs (%.1f cm, %s)" % (100 * r["deep"], r.get("where")))

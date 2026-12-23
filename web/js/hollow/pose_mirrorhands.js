@@ -93,9 +93,9 @@ registerPose('mirrorhands', {
       } else {                                                                     // strings: the left high on the neck, the right over the hole
         lx = -0.01 + 0.012 * Math.sin(w * 0.37); ly = 0.045; lz = 0.02 + 0.018 * Math.sin(w * 0.25); rx = -0.02; ry = -0.05 * Math.abs(s); rz = 0.05;
       }
-      // the wrong turn she puts into it: slow, small, never on the beat
+      // the wrong turn she puts into it: slow, small, never on the beat (outward: the sleeves stay apart)
       const fd = h.fd, bad = Number.isFinite(fd) ? c01((0.9 - fd) * 1.4) : 0, e = bad * Math.max(0, Math.sin(w * 0.31 + 1.3));
-      lx = lx * k + 0.03 * e; ly = ly * k; lz = lz * k + 0.02 * e; rx = rx * k; ry = ry * k + 0.035 * e; rz = rz * k;
+      lx = lx * k - 0.03 * e; ly = ly * k; lz = lz * k + 0.02 * e; rx = rx * k; ry = ry * k + 0.035 * e; rz = rz * k;
       const off = sg * Math.max(0, s) * 0.015;                                     // (fighting: she draws them back an inch, now and again)
       const B = C.B, S = C.S, big = S > 0.056 ? Math.min(1.16, S / 0.056) : 1;
       const wide = Math.max(0.2, (B.chestW + B.armW) * 0.5 * S);
