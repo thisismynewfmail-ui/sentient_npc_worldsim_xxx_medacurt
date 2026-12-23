@@ -142,7 +142,7 @@ DONE = {
     ("yoke", "sigil"): "The latch reads the sigil and lets go.",
     ("yoke", "latch"): "The latch turns over. Nobody will be yoked here for two hours.",
     ("yoke", "miscount"): "The counter skips. The hive believes in water it never had.",
-    ("yoke", "lamp"): "The light in the left socket goes out in your hand.",
+    ("yoke", "lamp"): "A cell of light comes loose from deep behind the left socket.",
     ("yoke", "scale"): "White scale comes off the trough in one piece.",
 }
 LOG = {

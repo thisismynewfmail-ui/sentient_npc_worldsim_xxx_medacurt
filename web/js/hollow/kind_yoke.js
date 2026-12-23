@@ -119,6 +119,8 @@ const FLOOR_FAR = [0.66, 5.34, 5.5].map((x) => (x - 0.66) / 4.84);
 const RIB = (a) => [1.15 * Math.cos(a), 0.6 * Math.sin(a)];
 const BLADE = (a) => [0.34 * Math.cos(a), 1.25 * Math.sin(a)];
 const FORK_Y = 0.42;                                // where the fork is notched for the stays (over the beam's axis)
+// the Looks as dev_yoke.py declares them: what a machine nobody has touched is drawn with
+const LOOKS = { cistern: '#80e0c0', orbit: '#6fd08a' };
 const TIP_Y = BY + dip(END);
 const FLATTISH = (a) => [Math.cos(a) * 1.5, 0.42 * Math.sin(a) * (1 + 0.35 * Math.cos(a * 5))];
 
@@ -312,10 +314,11 @@ const KIND = {
     D._static(dev, v, 'jaw', v.jaw);
     v.rod = new THREE.Group(); v.rod.position.set(WELL[0], 0, WELL[2]); near.add(v.rod);
     D._static(dev, v, 'rod', v.rod);
-    v.tint = rawCol(...w[1]); v.hex = '';
+    v.tint = setHex(new THREE.Color(), (dev.cfg && dev.cfg.cistern) || LOOKS.cistern); v.want = new THREE.Color().copy(v.tint); v.hex = '';
+    v.eye = setHex(new THREE.Color(), (dev.cfg && dev.cfg.orbit) || LOOKS.orbit); v.eyeTo = new THREE.Color().copy(v.eye); v.eyeHex = ''; v.gdv.uColor = v.eye;
     v.water = { uLL: dev.u.uLL, uC0: rawCol(...w[0]), uC1: v.tint, uC2: rawCol(...w[2]), uLevel: 0.05, uFlow: 0.1, uBub: 0.1, uI: 0, uMode: 0, uSeed: dev.seed % 7, uAlpha: 0.92 };
     D._farGeo(v, D._mesh(S.g.yokeWater, S.m.fluid, v.water, v.grp), S.g.yokeWaterFar);
-    v.fallDv = { uLL: dev.u.uLL, uC0: rawCol(...w[0]), uC1: rawCol(...w[1]), uC2: rawCol(...w[2]), uLevel: 1.1, uFlow: 1, uBub: 0.6, uI: 0, uMode: 0, uSeed: dev.seed % 5, uAlpha: 0.7 };
+    v.fallDv = { uLL: dev.u.uLL, uC0: rawCol(...w[0]), uC1: v.tint, uC2: rawCol(...w[2]), uLevel: 1.1, uFlow: 1, uBub: 0.6, uI: 0, uMode: 0, uSeed: dev.seed % 5, uAlpha: 0.7 };
     v.fall = D._mesh(S.g.yokeSpurt, S.m.fluid, v.fallDv, near); v.fall.position.set(MOUTH[0], MOUTH[1], MOUTH[2]); v.fall.visible = false;
     v.bars = D._inst(S.g.yokeBar, S.m.bone, dev.u, 2, near);
     v.cords = D._flex(4, 7, 5, S.m.sinew, dev.u, near);
@@ -341,9 +344,11 @@ const KIND = {
     s.cis += (c01(st.cis) - s.cis) * (1 - Math.exp(-dt * 0.6));
     v.water.uLevel = 0.03 + 0.95 * s.cis; v.water.uFlow = 0.05 + 0.25 * s.amp; v.water.uBub = 0.05 + 0.35 * s.amp * (st.vlv ? 0 : 1);
     v.water.uI += glowStep((0.2 + 0.35 * s.cis) * dev.glowK - v.water.uI);
-    const hex = dev.cfg && dev.cfg.cistern;
-    if (hex && hex !== v.hex) { v.hex = hex; setHex(v.want || (v.want = new THREE.Color()), hex); }
-    if (v.want) { const k = 1 - Math.exp(-dt * 1.2); v.tint.r += (v.want.r - v.tint.r) * k; v.tint.g += (v.want.g - v.tint.g) * k; v.tint.b += (v.want.b - v.tint.b) * k; }
+    const hex = (dev.cfg && dev.cfg.cistern) || LOOKS.cistern, eye = (dev.cfg && dev.cfg.orbit) || LOOKS.orbit, kc = 1 - Math.exp(-dt * 1.2);
+    if (hex !== v.hex) { v.hex = hex; setHex(v.want, hex); }
+    if (eye !== v.eyeHex) { v.eyeHex = eye; setHex(v.eyeTo, eye); }
+    v.tint.r += (v.want.r - v.tint.r) * kc; v.tint.g += (v.want.g - v.tint.g) * kc; v.tint.b += (v.want.b - v.tint.b) * kc;
+    v.eye.r += (v.eyeTo.r - v.eye.r) * kc; v.eye.g += (v.eyeTo.g - v.eye.g) * kc; v.eye.b += (v.eyeTo.b - v.eye.b) * kc;
     pulseStep(dev, 0.16, f);
     v.gdv.uI += glowStep((go ? 0.85 : 0.4) * dev.glowK * (0.88 + 0.12 * Math.sin(dev.ph)) - v.gdv.uI);
     if (!f.full) return;

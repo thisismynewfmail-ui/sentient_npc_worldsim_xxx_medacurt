@@ -573,7 +573,7 @@ class Yoke(Kind):
                  tip="The pump lifts nothing until a Wright clears it. The reserve stays."),
             Verb("latch", "sabotage", label="Turn the bar's latch", effect="lockout:2"),
             Verb("miscount", "sabotage", label="Set the counter's cam", effect="stale:ledger"),
-            Verb("lamp", "loot", label="Take the light from a socket", gives=("lumen_cell", 1), when=lambda c: None if c.v["lampcell"] else "The socket is dark."),
+            Verb("lamp", "loot", label="Take the light from a socket", gives=("lumen_cell", 1), when=lambda c: None if c.v["lampcell"] else "Nothing more comes loose from that socket yet."),
             Verb("scale", "loot", label="Chip salt from the trough", effect="take:salt:1", cap_gh=1)],
         seqs=[Seq("out", "release", on="slot", label="Unyoke her", steps=[
             Step("level", done=lambda v: v["level"], label="Lock the beam level"),
