@@ -1,0 +1,27 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>hollow devices gallery</title><style>
+body{background:#111;color:#ddd;font:13px monospace;margin:16px} h2{color:#cfe8d0;margin:22px 0 6px} .bad{color:#ff7070} .ok{color:#8fe08f}
+img{max-width:100%;border:1px solid #333} table{border-collapse:collapse} td{padding:2px 8px;border-bottom:1px solid #222;vertical-align:top}</style></head><body>
+<h1>The devices gallery</h1><p>2026-12-23T23:53:05.338Z - a0cf0c1c - SwiftShader (software): every ms is an upper bound for a GPU</p>
+<h2 id="somnarium">somnarium - Somnarium</h2><table>
+<tr><td class="ok">PASS</td><td>near (L0, occupied, in its batch): 6 draws &lt;= 7, 7950 tris &lt;= 8000 (alone: 6 draws, 1988 tris)</td></tr>
+<tr><td class="ok">PASS</td><td>far (L1, tier 1): 2 draws &lt;= 2</td></tr>
+<tr><td class="ok">PASS</td><td>far triangles 2794 &lt;= 40 % of near 7950</td></tr>
+<tr><td class="ok">PASS</td><td>static vertices 4375 &lt;= 20000, far 1660 &lt;= 6000</td></tr>
+<tr><td class="ok">PASS</td><td>drawn: 4.50 % of its night cell changes (&gt; 0.5 %)</td></tr>
+<tr><td class="bad">FAIL</td><td>glow hue 165 within 25 degrees of its declared palette #a8c8ff (off by 53)</td></tr>
+<tr><td class="ok">PASS</td><td>the light rule: the largest glow step over 180 frames of power and state flips 0.2 &lt;= 0.25</td></tr>
+<tr><td class="ok">PASS</td><td>stand-ins: 4 crowd figures for 4 occupied places</td></tr>
+<tr><td class="ok">PASS</td><td>occupants posed by their kind's hold (somnarium/doze, somnarium/doze, somnarium/doze, somnarium/doze)</td></tr>
+<tr><td class="ok">PASS</td><td>no device errors (none)</td></tr>
+<tr><td class="ok">PASS</td><td>first build 75.7 ms (with its geometry merge); merges 68.3 ms</td></tr>
+</table>
+<img src="somnarium.png" loading="lazy">
+<img src="rows_somnarium.png" loading="lazy">
+<img src="panel_somnarium.png" loading="lazy" style="max-width:640px">
+<img src="panel_somnarium_failing.png" loading="lazy" style="max-width:640px">
+<img src="panel_somnarium_empty.png" loading="lazy" style="max-width:640px">
+<img src="panel_somnarium_seq.png" loading="lazy" style="max-width:640px">
+<img src="panel_somnarium_hold.png" loading="lazy" style="max-width:640px">
+<h2>effects</h2><img src="fx.png" loading="lazy">
+<h2>every kind together</h2><img src="together.png" loading="lazy">
+</body></html>

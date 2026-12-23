@@ -7,12 +7,12 @@
    "title": "WP-D2.2 `somnarium` - Somnarium",
    "device": "somnarium",
    "notes": true,
-   "extra": "You work on a helper machine of the build farm: /tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md says how it keeps in step (its loop moves factory-next and the handbook; the branch fp/<other package> is always the newest pushed one). BINDING for builder, repairer and every verifier, read in full: runs/d2-somnarium/from_coordinator.md and runs/d2-somnarium/from_main/coordinator_look.md (the main coordinator's look at the pictures: each point is fixed, or is a finding), and LESSONS 60-147 in runs/devkit/LESSONS.md, above all 137 and 138 (a machine that has a person in it, not a seat with ornaments: goods in, making in stages, the piece leaving are SEEN) and 140-147. The session scratchpad /tmp/claude-0/s/520430061618/scratchpad is shared by every agent on this machine: work only in your own subfolder of it (d2-somnarium-private/ for builder and repairers, d2-somnarium-v-<lens>/ or d2-somnarium-rv<n>/ for verifiers), never at its top level or in another agent's folder. Never push: this machine's coordinator does."
+   "extra": "You work on a helper machine of the build farm (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md; its loop moves factory-next, the handbook and fp/<other package>). BINDING, read in full: runs/d2-somnarium/from_coordinator.md (its LAST section is the newest: merge factory-next first, new block numbers, speed) and runs/d2-somnarium/from_main/coordinator_look.md (each point is fixed, or is a finding), and LESSONS 60-147 in runs/devkit/LESSONS.md, above all 137, 138 (a machine that has a person in it, not a seat with ornaments: goods in, making in stages, the piece leaving are SEEN) and 140-147. Shared scratchpad /tmp/claude-0/s/520430061618/scratchpad: work only in your own subfolder (d2-somnarium-private/ for builder and repairers, d2-somnarium-v-<lens>/ or d2-somnarium-rv<n>/ for verifiers). Never push: this machine's coordinator does."
   }
  },
  "id": "d2-somnarium",
- "run": "wf_97ea954a-4dd",
- "started": "2026-12-23T12:42:54.281Z",
+ "run": "wf_b8e78006-dde",
+ "started": "2026-12-23T23:50:44.685Z",
  "now": "repair 2",
  "have": {
   "build": true,
@@ -28,14 +28,14 @@
   [
    "repair2",
    null,
-   "a4e04cb936f07a3e6",
+   "a7100d76552346e50",
    "open",
    null
   ]
  ],
  "post": false,
  "branch": "fp/d2-somnarium",
- "head": "280fd5e763da0fdbe63fc27c38241e6465764ed6",
- "uncommitted": 1,
- "as_of": "2026-12-23T13:20Z"
+ "head": "a0cf0c1c4ab35a642bd1f17421e28ad86e63b57d",
+ "uncommitted": 0,
+ "as_of": "2026-12-23T23:59Z"
 }

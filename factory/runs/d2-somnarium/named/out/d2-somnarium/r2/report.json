@@ -1,0 +1,328 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T11:03:06.796Z",
+ "size": [
+  960,
+  720
+ ],
+ "kinds": {
+  "somnarium": {
+   "label": "Somnarium",
+   "live": true,
+   "kind": "somnarium",
+   "tier": "row",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 7,
+    "drawsFar": 2,
+    "tris": 8000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 40,
+    "any": 72,
+    "free": 80,
+    "imp": 140,
+    "crowd": 20
+   },
+   "cells": [
+    {
+     "label": "somnarium occupied - day",
+     "bad": false
+    },
+    {
+     "label": "somnarium occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "somnarium occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "somnarium empty - night",
+     "bad": false
+    },
+    {
+     "label": "somnarium working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "somnarium stand-ins at night (4/4 figures)",
+     "bad": false
+    },
+    {
+     "label": "somnarium occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "somnarium occupied - 70 m (tier 1, 1 beacons)",
+     "bad": false
+    },
+    {
+     "label": "somnarium close look - day",
+     "bad": false
+    },
+    {
+     "label": "somnarium close look - night",
+     "bad": false
+    },
+    {
+     "label": "somnarium hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "somnarium a chore: wright, wake (guide)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "somnarium_p0",
+     "k": "somnarium",
+     "m": "doze",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "somnarium_p1",
+     "k": "somnarium",
+     "m": "doze",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "somnarium_p2",
+     "k": "somnarium",
+     "m": "doze",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "somnarium_p3",
+     "k": "somnarium",
+     "m": "doze",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.0365,
+    "hue": 169,
+    "n": 25209,
+    "declared": "#a8c8ff",
+    "glow": "#5dff8a",
+    "hueDiff": 49,
+    "coverageOk": true,
+    "hueOk": false
+   },
+   "standins": {
+    "places": 4,
+    "drawn": [
+     "standin",
+     "standin",
+     "standin",
+     "standin"
+    ],
+    "figures": 4
+   },
+   "near": {
+    "draws": 8,
+    "tris": 7928,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 8,
+     "tris": 7928
+    }
+   },
+   "staticVerts": 4716,
+   "farVerts": 2038,
+   "far": {
+    "draws": 4,
+    "tris": 2922,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 4,
+     "tris": 2922
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "wake",
+    "style": "guide",
+    "prop": "wand",
+    "chorePose": true,
+    "tendT": {
+     "style": "guide",
+     "fwd": 0.6,
+     "up": 1
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 183.1,
+    "withKg": true
+   },
+   "mergeMs": 149.9,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied, in its batch): 5 draws <= 7, 7928 tris <= 8000 (alone: 5 draws, 1692 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 1 draws <= 2"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 2922 <= 40 % of near 7928"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 4716 <= 20000, far 2038 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 3.65 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": false,
+     "what": "glow hue 169 within 25 degrees of its declared palette #a8c8ff (off by 49)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 4 crowd figures for 4 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (somnarium/doze, somnarium/doze, somnarium/doze, somnarium/doze)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 183.1 ms (with its geometry merge); merges 149.9 ms"
+    }
+   ]
+  }
+ },
+ "rows": {
+  "somnarium": {
+   "kind": "somnarium",
+   "near": {
+    "calls": 44,
+    "tris": 51304,
+    "batched": true
+   },
+   "far": {
+    "calls": 51,
+    "tris": 49896,
+    "batched": true
+   },
+   "own": {
+    "near": {
+     "draws": 5,
+     "tris": 1692,
+     "batched": true,
+     "batchTris": 6236,
+     "tier": 0,
+     "gpu": {
+      "draws": 5,
+      "tris": 1692
+     }
+    },
+    "far": {
+     "draws": 1,
+     "tris": 448,
+     "batched": true,
+     "batchTris": 2474,
+     "tier": 1,
+     "gpu": {
+      "draws": 1,
+      "tris": 448
+     }
+    }
+   }
+  }
+ },
+ "panels": {},
+ "fx": null,
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.106,
+  "updateP95": 0.2,
+  "frameMs": 0.145,
+  "crowdFigures": 4,
+  "draws": 9,
+  "tris": 14376,
+  "programs": 45
+ },
+ "layouts": {
+  "somnarium.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 960,
+   "ch": 720,
+   "labels": [
+    "somnarium occupied - day",
+    "somnarium occupied - hive night",
+    "somnarium occupied - night, another side",
+    "somnarium empty - night",
+    "somnarium working state, close (demo.st2)",
+    "somnarium stand-ins at night (4/4 figures)",
+    "somnarium occupied - 30 m (tier 0)",
+    "somnarium occupied - 70 m (tier 1, 1 beacons)",
+    "somnarium close look - day",
+    "somnarium close look - night",
+    "somnarium hive power failing (pw 0.1)",
+    "somnarium a chore: wright, wake (guide)"
+   ]
+  },
+  "rows_somnarium.png": {
+   "cols": 2,
+   "rows": 1,
+   "cw": 960,
+   "ch": 720,
+   "labels": [
+    "somnarium row down the row from 4 m: 44 draws, 51k tris (batched)",
+    "somnarium row from 40 m: 51 draws, 50k tris (batched)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 960,
+   "ch": 720,
+   "labels": [
+    "every kind together"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 45,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 15
+ }
+}

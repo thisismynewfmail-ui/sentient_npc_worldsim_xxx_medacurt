@@ -1,0 +1,582 @@
+{
+ "tool": "hollow_devices_gallery",
+ "when": "2026-12-23T23:53:05.338Z",
+ "size": [
+  900,
+  675
+ ],
+ "kinds": {
+  "somnarium": {
+   "label": "Somnarium",
+   "live": true,
+   "kind": "somnarium",
+   "tier": "row",
+   "v1": false,
+   "stub": false,
+   "batch": true,
+   "budget": {
+    "draws": 7,
+    "drawsFar": 2,
+    "tris": 8000,
+    "verts": 20000,
+    "farVerts": 6000
+   },
+   "lod": {
+    "build": 64,
+    "full": 40,
+    "any": 72,
+    "free": 80,
+    "imp": 140,
+    "crowd": 20
+   },
+   "cells": [
+    {
+     "label": "somnarium occupied - day",
+     "bad": false
+    },
+    {
+     "label": "somnarium occupied - hive night",
+     "bad": false
+    },
+    {
+     "label": "somnarium occupied - night, another side",
+     "bad": false
+    },
+    {
+     "label": "somnarium empty - night",
+     "bad": false
+    },
+    {
+     "label": "somnarium working state, close (demo.st2)",
+     "bad": false
+    },
+    {
+     "label": "somnarium stand-ins at night (4/4 figures)",
+     "bad": false
+    },
+    {
+     "label": "somnarium occupied - 30 m (tier 0)",
+     "bad": false
+    },
+    {
+     "label": "somnarium occupied - 70 m (tier 1, 1 beacons)",
+     "bad": false
+    },
+    {
+     "label": "somnarium close look - day",
+     "bad": false
+    },
+    {
+     "label": "somnarium close look - night",
+     "bad": false
+    },
+    {
+     "label": "somnarium hive power failing (pw 0.1)",
+     "bad": false
+    },
+    {
+     "label": "somnarium a chore: wright, wake (guide)",
+     "bad": false
+    }
+   ],
+   "notes": [],
+   "people": [
+    {
+     "id": "somnarium_p0",
+     "k": "somnarium",
+     "m": "doze",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "somnarium_p1",
+     "k": "somnarium",
+     "m": "doze",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "somnarium_p2",
+     "k": "somnarium",
+     "m": "doze",
+     "crowd": false,
+     "shown": true
+    },
+    {
+     "id": "somnarium_p3",
+     "k": "somnarium",
+     "m": "doze",
+     "crowd": false,
+     "shown": true
+    }
+   ],
+   "pixels": {
+    "coverage": 0.045,
+    "hue": 165,
+    "n": 27310,
+    "declared": "#a8c8ff",
+    "glow": "#5dff8a",
+    "hueDiff": 53,
+    "coverageOk": true,
+    "hueOk": false
+   },
+   "standins": {
+    "places": 4,
+    "drawn": [
+     "standin",
+     "standin",
+     "standin",
+     "standin"
+    ],
+    "figures": 4
+   },
+   "near": {
+    "draws": 9,
+    "tris": 7950,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 0,
+    "gpu": {
+     "draws": 9,
+     "tris": 7950
+    }
+   },
+   "staticVerts": 4375,
+   "farVerts": 1660,
+   "far": {
+    "draws": 5,
+    "tris": 2794,
+    "batched": false,
+    "batchTris": 0,
+    "tier": 1,
+    "gpu": {
+     "draws": 5,
+     "tris": 2794
+    }
+   },
+   "lightStep": 0.2,
+   "lightOk": true,
+   "chore": {
+    "job": "wake",
+    "style": "guide",
+    "prop": "wand",
+    "chorePose": true,
+    "tendT": {
+     "style": "guide",
+     "fwd": 0.6,
+     "up": 1
+    }
+   },
+   "deviceErrors": [],
+   "firstBuild": {
+    "ms": 75.7,
+    "withKg": true
+   },
+   "mergeMs": 68.3,
+   "gates": [
+    {
+     "ok": true,
+     "what": "near (L0, occupied, in its batch): 6 draws <= 7, 7950 tris <= 8000 (alone: 6 draws, 1988 tris)"
+    },
+    {
+     "ok": true,
+     "what": "far (L1, tier 1): 2 draws <= 2"
+    },
+    {
+     "ok": true,
+     "what": "far triangles 2794 <= 40 % of near 7950"
+    },
+    {
+     "ok": true,
+     "what": "static vertices 4375 <= 20000, far 1660 <= 6000"
+    },
+    {
+     "ok": true,
+     "what": "drawn: 4.50 % of its night cell changes (> 0.5 %)"
+    },
+    {
+     "ok": false,
+     "what": "glow hue 165 within 25 degrees of its declared palette #a8c8ff (off by 53)"
+    },
+    {
+     "ok": true,
+     "what": "the light rule: the largest glow step over 180 frames of power and state flips 0.2 <= 0.25"
+    },
+    {
+     "ok": true,
+     "what": "stand-ins: 4 crowd figures for 4 occupied places"
+    },
+    {
+     "ok": true,
+     "what": "occupants posed by their kind's hold (somnarium/doze, somnarium/doze, somnarium/doze, somnarium/doze)"
+    },
+    {
+     "ok": true,
+     "what": "no device errors (none)"
+    },
+    {
+     "ok": true,
+     "what": "first build 75.7 ms (with its geometry merge); merges 68.3 ms"
+    }
+   ]
+  }
+ },
+ "rows": {
+  "somnarium": {
+   "kind": "somnarium",
+   "near": {
+    "calls": 51,
+    "tris": 51158,
+    "batched": true
+   },
+   "far": {
+    "calls": 60,
+    "tris": 49664,
+    "batched": true
+   },
+   "own": {
+    "near": {
+     "draws": 6,
+     "tris": 1988,
+     "batched": true,
+     "batchTris": 5962,
+     "tier": 0,
+     "gpu": {
+      "draws": 6,
+      "tris": 1988
+     }
+    },
+    "far": {
+     "draws": 2,
+     "tris": 624,
+     "batched": true,
+     "batchTris": 2170,
+     "tier": 1,
+     "gpu": {
+      "draws": 2,
+      "tris": 624
+     }
+    }
+   }
+  }
+ },
+ "panels": {
+  "somnarium": {
+   "full": {
+    "ok": true,
+    "pv": 2,
+    "state": "full"
+   },
+   "failing": {
+    "ok": true,
+    "pv": 2,
+    "state": "failing"
+   },
+   "empty": {
+    "ok": true,
+    "pv": 2,
+    "state": "empty"
+   },
+   "seq": {
+    "ok": true,
+    "pv": 2,
+    "state": "seq",
+    "widget": "seq.out"
+   },
+   "lock": {
+    "ok": false,
+    "pv": 2,
+    "state": "lock",
+    "why": "no glyph lock in this panel"
+   },
+   "hold": {
+    "ok": true,
+    "pv": 2,
+    "state": "hold",
+    "widget": "free_all"
+   }
+  }
+ },
+ "fx": [
+  {
+   "fx": "hollow_arc",
+   "kind": "ignition",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_peal",
+   "kind": "carillon",
+   "device": true,
+   "peak": 1.6,
+   "changed": 0.0029,
+   "baseline": 0.0038,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_haze",
+   "kind": "censer",
+   "device": true,
+   "peak": 30,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_startle",
+   "kind": "carousel",
+   "device": true,
+   "peak": 0.4,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_capsule",
+   "kind": null,
+   "device": null,
+   "peak": 4,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_bobbin",
+   "kind": "spinneret",
+   "device": true,
+   "peak": 0.8,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_flask",
+   "kind": "orrery",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_heart",
+   "kind": "inmost",
+   "device": true,
+   "peak": 0.4,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_strike",
+   "kind": "lung",
+   "device": true,
+   "peak": 0.5,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_scream",
+   "kind": "ganglion",
+   "device": true,
+   "peak": 0.5,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_seen",
+   "kind": "vigil",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_missing",
+   "kind": "tally",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0.0664,
+   "baseline": 0.0525,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_vent",
+   "kind": null,
+   "device": null,
+   "peak": 0.8,
+   "changed": 0.0126,
+   "baseline": 0,
+   "drawn": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_jam",
+   "kind": "stepmill",
+   "device": true,
+   "peak": 0.5,
+   "changed": 0.0002,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_grow",
+   "kind": null,
+   "device": null,
+   "peak": 0.8,
+   "changed": 0,
+   "baseline": 0,
+   "drawn": false,
+   "error": null
+  },
+  {
+   "fx": "hollow_gem",
+   "kind": "frame",
+   "device": true,
+   "peak": 0.5,
+   "changed": 0.0007,
+   "baseline": 0,
+   "drawn": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_chord",
+   "kind": "organ",
+   "device": true,
+   "peak": 0.6,
+   "changed": 0.0024,
+   "baseline": 0,
+   "drawn": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_crack",
+   "kind": "cocoon",
+   "device": true,
+   "peak": 0.4,
+   "changed": 0.0032,
+   "baseline": 0,
+   "drawn": true,
+   "error": null
+  },
+  {
+   "fx": "hollow_pulse",
+   "kind": "loom",
+   "device": true,
+   "peak": 0.4,
+   "changed": 0.0007,
+   "baseline": 0.0006,
+   "drawn": false,
+   "error": null
+  }
+ ],
+ "together": {
+  "kinds": 1,
+  "built": 1,
+  "updateMs": 0.073,
+  "updateP95": 0.1,
+  "frameMs": 0.077,
+  "crowdFigures": 4,
+  "draws": 10,
+  "tris": 14398,
+  "programs": 44
+ },
+ "layouts": {
+  "somnarium.png": {
+   "cols": 3,
+   "rows": 4,
+   "cw": 900,
+   "ch": 675,
+   "labels": [
+    "somnarium occupied - day",
+    "somnarium occupied - hive night",
+    "somnarium occupied - night, another side",
+    "somnarium empty - night",
+    "somnarium working state, close (demo.st2)",
+    "somnarium stand-ins at night (4/4 figures)",
+    "somnarium occupied - 30 m (tier 0)",
+    "somnarium occupied - 70 m (tier 1, 1 beacons)",
+    "somnarium close look - day",
+    "somnarium close look - night",
+    "somnarium hive power failing (pw 0.1)",
+    "somnarium a chore: wright, wake (guide)"
+   ]
+  },
+  "rows_somnarium.png": {
+   "cols": 2,
+   "rows": 1,
+   "cw": 900,
+   "ch": 675,
+   "labels": [
+    "somnarium row down the row from 4 m: 51 draws, 51k tris (batched)",
+    "somnarium row from 40 m: 60 draws, 50k tris (batched)"
+   ]
+  },
+  "together.png": {
+   "cols": 1,
+   "rows": 1,
+   "cw": 900,
+   "ch": 675,
+   "labels": [
+    "every kind together"
+   ]
+  },
+  "fx.png": {
+   "cols": 4,
+   "rows": 5,
+   "cw": 900,
+   "ch": 675,
+   "labels": [
+    "hollow_arc at ignition @0.6 s - nothing drawn",
+    "hollow_peal at carillon @1.6 s - nothing drawn",
+    "hollow_haze at censer @30 s - nothing drawn",
+    "hollow_startle at carousel @0.4 s - nothing drawn",
+    "hollow_capsule @4 s - nothing drawn",
+    "hollow_bobbin at spinneret @0.8 s - nothing drawn",
+    "hollow_flask at orrery @0.6 s - nothing drawn",
+    "hollow_heart at inmost @0.4 s - nothing drawn",
+    "hollow_strike at lung @0.5 s - nothing drawn",
+    "hollow_scream at ganglion @0.5 s - nothing drawn",
+    "hollow_seen at vigil @0.6 s - nothing drawn",
+    "hollow_missing at tally @0.6 s - nothing drawn",
+    "hollow_vent @0.8 s",
+    "hollow_jam at stepmill @0.5 s - nothing drawn",
+    "hollow_grow @0.8 s - nothing drawn",
+    "hollow_gem at frame @0.5 s",
+    "hollow_chord at organ @0.6 s",
+    "hollow_crack at cocoon @0.4 s",
+    "hollow_pulse at loom @0.4 s - nothing drawn"
+   ]
+  }
+ },
+ "summary": {
+  "programs": 59,
+  "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+  "frameNote": "SwiftShader (software): every ms is an upper bound for a GPU",
+  "shaderErrors": [],
+  "deviceErrors": [],
+  "notes": [],
+  "hub": true,
+  "chores": true,
+  "seconds": 21
+ }
+}

@@ -1,0 +1,1 @@
+d2-somnarium rv2_t4 rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d2-somnarium/logs/115424_17224_rv2_t4.log
