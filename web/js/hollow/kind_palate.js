@@ -56,10 +56,10 @@ const curveOf = (path) => new THREE.CatmullRomCurve3(path.map((p) => new THREE.V
 
 // the spine: from the floor behind the couch, up between the runs, over the topmost and down to the crop's collar
 const SPINE = [[0, -0.03, 0.66], [0.02, 0.5, 0.74], [0, 1.1, 0.96], [-0.02, 1.75, 1.0], [0, 2.45, 1.06], [0.1, 2.96, 0.76], [0.36, 3.02, 0.2], [0.72, 2.72, -0.16], [0.95, 2.36, -0.2]];
-// the four ribs that grip the coils, spread from the spine's foot like a cage broken open in front; her left outer one is
+// the four ribs that grip the coils, spread like a cage broken open in front, their tips sunk into the topmost run; her left outer one is
 // short: it cracked once and is bound with tendon
-const RIB_IN = [[1.0, -0.02, 0.0], [1.4, 0.5, 0.12], [1.68, 1.25, 0.17], [1.6, 2.0, 0.1], [1.34, 2.66, 0.2], [1.12, 2.92, 0.62]];
-const RIB_OUT = [[1.72, -0.02, 0.04], [2.24, 0.5, 0.13], [2.52, 1.25, 0.17], [2.36, 2.0, 0.12], [1.98, 2.58, 0.24], [1.72, 2.76, 0.66]];
+const RIB_IN = [[1.0, -0.02, 0.0], [1.4, 0.5, 0.12], [1.68, 1.25, 0.17], [1.6, 2.0, 0.08], [1.36, 2.66, 0.24], [1.12, 2.5, 0.6]];
+const RIB_OUT = [[1.72, -0.02, 0.04], [2.24, 0.5, 0.13], [2.52, 1.25, 0.17], [2.36, 2.0, 0.1], [2.0, 2.52, 0.24], [1.74, 2.34, 0.6]];
 const side = (p, s, k = 1) => p.map((q) => [q[0] * s, q[1] * k, q[2]]);
 const RIBS = [[side(RIB_IN, 1), 0.085], [side(RIB_IN, -1, 0.99), 0.09], [side(RIB_OUT, 1), 0.075], [side(RIB_OUT, -1).slice(0, 3).concat([[-2.5, 1.72, 0.12]]), 0.07]];
 
@@ -138,14 +138,16 @@ function shapes(g, seg) {
   g.palateArm = mergeX(pc);
 }
 
-// the couch's foot and back: a fold of the same muscle as the gut, roped and ringed, close round the block in front (her
-// calves go down past it) and drawn with the gut's own wall (aW 0: no bulge rolls through it)
+// the couch: a fold of the gut itself, drawn with its wall (aW 0: no bulge rolls through it). A stalk of five twisted cords
+// of muscle comes up out of the floor and draws in under the cushion (a long skirt hangs down past it on every side); her
+// back is a tongue of the same muscle, grown forward out of the lowest run and up behind her
 function couchWall(far) {
-  const foot = [[0.52, -0.4], [0.52, 0.4], [0.38, 0.5], [-0.3, 0.5], [-0.442, 0.445], [-0.442, -0.445], [-0.3, -0.5], [0.38, -0.5]];      // [z, x]
-  const back = [[0.125, 0.3], [0.09, 0.53], [-0.09, 0.53], [-0.1, 0.3], [-0.1, -0.3], [-0.09, -0.53], [0.09, -0.53], [0.125, -0.3]];
-  const o = { cap: true, up: [0, 0, 1], aR: true, aW: () => 0 };
-  return [sweep([[0, 0.0, 0], [0, 0.505, 0]], (t) => 1.0 + 0.2 * (1 - t) ** 2 + 0.09 * Math.abs(Math.sin(t * Math.PI * 4)) * (1 - 0.6 * t), { ...o, profile: foot, nseg: far ? 1 : 10 }),
-    sweep([[0, 0.46, 0.42], [0, 0.97, 0.42]], (t) => 1 + (far ? 0 : 0.06 * Math.abs(Math.sin(t * Math.PI * 4))), { ...o, profile: back, nseg: far ? 1 : 6 })];
+  const o = { cap: true, aR: true, aW: () => 0 };
+  const cords = (a) => { const k = 1 + 0.17 * Math.cos(5 * a) + 0.05 * Math.cos(2 * a + 1); return [Math.cos(a) * k, Math.sin(a) * k]; };
+  const tongue = [[0.5, -0.05], [0.53, 0.0], [0.44, 0.075], [0.22, 0.1], [0, 0.065], [-0.22, 0.1], [-0.44, 0.075], [-0.53, 0.0], [-0.5, -0.05], [-0.22, -0.09], [0, -0.05], [0.22, -0.09]];
+  return [sweep([[0.03, -0.03, -0.17], [0, 0.505, -0.186]], (t) => 0.206 + 0.25 * (1 - t) ** 2.3 + 0.02 * t ** 6, { ...o, up: [0, 0, 1], radial: far ? 5 : 15, profile: far ? undefined : cords, twist: 1.5, nseg: far ? 2 : 6 }),
+    sweep([[0, 0.4, 1.0], [0, 0.26, 0.74], [0, 0.36, 0.5], [0, 0.66, 0.41], [0, 0.97, 0.43]], (t) => (0.72 + 0.28 * Math.sin(Math.min(1, t * 1.25) * Math.PI * 0.5)) * (t > 0.85 ? 1 - 3.2 * (t - 0.85) ** 1.5 : 1),
+      { ...o, up: [1, 0, 0], profile: far ? tongue.filter((_, k) => k % 3 === 0) : tongue, nseg: far ? 3 : 6 })];
 }
 // the mesentery: thin sheets hung from run to run, gathered at their ties. (Each sheet twice, once a side: one draw)
 function webs(path) {
@@ -209,7 +211,7 @@ const KIND = {
     const turn = (g, t) => { const p = C.getPointAt(t), d = C.getTangentAt(t); return g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UPV, d)).translate(p.x, p.y, p.z); };
     const lip = (t) => {
       const k = gutR(t); if (far) return hoop(t, k * 0.985, 0.055);
-      const out = WINDOWS.some((w) => Math.abs(w[0] - t) < 1e-6) ? -1 : 1, g = [latheX([[k * 0.93, -0.065], [k + 0.045, -0.045], [k + 0.075, 0], [k + 0.045, 0.045], [k * 0.93, 0.065]], { seg: 9, q: 1 })];
+      const out = WINDOWS.some((w) => Math.abs(w[0] - t) < 1e-6) ? -1 : 1, g = [latheX([[k * 0.93, -0.065], [k + 0.045, -0.045], [k + 0.075, 0], [k + 0.045, 0.045], [k * 0.93, 0.065]], { seg: 8, q: 1 })];
       for (let j = 0; j < 5; j++) { const a = j * 1.257 + t * 9, c = Math.cos(a), d = Math.sin(a), e = 0.05 * (j % 2 ? 1 : -1); g.push(sweep([[c * (k + 0.06), -out * 0.03, d * (k + 0.06)], [c * (k + 0.075) - d * e, out * 0.07, d * (k + 0.075) + c * e], [c * k * 1.0 - d * e * 2, out * 0.17, d * k * 1.0 + c * e * 2]], 0.013, { radial: 3, nseg: 2 })); }
       return turn(mergeX(g), t);
     };
@@ -223,13 +225,13 @@ const KIND = {
     // the couch, grown from the spine: the library's seat, its back let down to her lean, a ribbed step under her soles
     // (the block's own seat and back are swallowed by a fold of the gut's own wall: couchWall, drawn with the gut)
     const sq = [[1, 1], [-1, 1], [-1, -1], [1, -1]], oct = [[1, 0.6], [0.6, 1], [-0.6, 1], [-1, 0.6], [-1, -0.6], [-0.6, -1], [0.6, -1], [1, -0.6]];
-    const c = far ? null : seatGeo('couch', { q: 0.42, arm: null }), H = c ? c.hinge : [0, 0, 0], lean = new THREE.Matrix4().makeRotationX(0.4).setPosition(H[0], H[1], H[2] + SEAT[2] + 0.02).scale(new THREE.Vector3(1, 0.62, 1));
+    const c = far ? null : seatGeo('couch', { q: 0.42, arm: null }), H = c ? c.hinge : [0, 0, 0], lean = new THREE.Matrix4().makeRotationX(0.4).setPosition(H[0], H[1] + 0.06, H[2] + SEAT[2] + 0.045).scale(new THREE.Vector3(1, 0.54, 1));
     // (its legs and tray would stand unseen inside the root; its back ends under her nape, where her head needs the room)
-    if (c) { c.frame.dispose(); bone.push(c.back.applyMatrix4(lean)); chitin.push(at(c.pad.scale(1, 1, 0.74), [0, 0, SEAT[2] - 0.065]), c.backPad.applyMatrix4(lean)); }
-    // a yoke of bone behind her head, on the spine; two ribs of the fold laid round the couch's flanks, out of its foot
+    if (c) { c.frame.dispose(); bone.push(c.back.applyMatrix4(lean)); chitin.push(at(c.pad.scale(1, 1, 0.62), [0, 0, SEAT[2] - 0.1]), c.backPad.applyMatrix4(lean)); }
+    // a yoke of bone behind her head, on the spine; two haunches of bone from the tongue's flanks down to the floor
     bone.push(ribBand([[-0.4, 1.2, 0.48], [-0.24, 1.15, 0.64], [0, 1.13, 0.68], [0.24, 1.15, 0.64], [0.4, 1.2, 0.48]], 0.045, { q: qb, segs: 9, radial: 5, tip: 0.5, keel: 0, up: [0, 1, 0] }));
     if (!far) bone.push(rod([0, 1.13, 0.69], [0, 1.18, 0.9], 0.035));
-    for (const s of [-1, 1]) bone.push(ribBand([[s * 0.2, 0.02, 0.62], [s * 0.6, 0.24, 0.36], [s * 0.6, 0.34, -0.04], [s * 0.38, 0.22, -0.34]], 0.05, { q: far ? 0.3 : 0.6, segs: 8, radial: 5, tip: 0.2, keel: 0.3, up: [0, 1, 0] }));
+    for (const s of [-1, 1]) bone.push(ribBand([[s * 0.5, 0.6, 0.47], [s * 0.53, 0.36, 0.36], [s * 0.46, 0.16, 0.1], [s * 0.36, 0.0, -0.32]], 0.05, { q: far ? 0.3 : 0.6, segs: 8, radial: 5, tip: 0.2, keel: 0.3, up: [0, 1, 0] }));
     // what her soles rest on: a shallow hollow of ribs that rises toward her toes, short legs and long ones alike
     const treads = far ? [[0.44, -0.6]] : [[0.451, -0.512], [0.4185, -0.588], [0.4185, -0.68], [0.45, -0.76], [0.52, -0.83]];
     for (const [y, z] of treads) bone.push(sweep([[-0.28, y - 0.005, z], [0, y - 0.005, z], [0.28, y - 0.005, z]], 0.021, { radial: 5, nseg: 2, cap: true }));
@@ -237,9 +239,9 @@ const KIND = {
     // the troughs under her forearms, on struts out of the couch's flanks, a loose cuff over each wrist
     for (const s of [-1, 1]) {
       // (her forearm comes down to it at a slant: the board faces up along the arm; the cuff is a wide hook laid over it from outside)
-      const g = [s * TROUGH.x, SEAT[1] + TROUGH.y, SEAT[2] + TROUGH.z], pr = [[0.045, 0.125], [0.05, 0.1], [0, 0.075], [0, -0.075], [0.05, -0.1], [0.045, -0.125], [-0.018, -0.09], [-0.018, 0.09]];
+      const g = [s * TROUGH.x, SEAT[1] + TROUGH.y, SEAT[2] + TROUGH.z], pr = [[0.045, 0.108], [0.05, 0.088], [0, 0.066], [0, -0.066], [0.05, -0.088], [0.045, -0.108], [-0.018, -0.08], [-0.018, 0.08]];
       bone.push(sweep([[g[0], g[1] - 0.153, g[2] + 0.13], [g[0], g[1] - 0.133, g[2]], [g[0], g[1] - 0.048, g[2] - 0.13]], (t) => 0.85 + 0.2 * Math.sin(t * Math.PI), { profile: pr, nseg: far ? 1 : 5, up: [0, 1, 0], cap: true }));
-      bone.push(rod([s * 0.42, 0.42, SEAT[2] + 0.2], [g[0], g[1] - 0.145, g[2] + 0.06], 0.032));
+      bone.push(rod([s * 0.41, 0.46, 0.47], [g[0], g[1] - 0.145, g[2] + 0.06], 0.032));
       if (!far) chitin.push(sweep(steps(0, 1, 9).map((u) => { const a = -1.4 + 3.35 * u, k = Math.sin(a) * 0.225; return [g[0] + s * Math.cos(a) * 0.225, g[1] + 0.05 + k * 0.72, g[2] + 0.055 - k * 0.69]; }), 0.024, { profile: [[0.35, 1], [-0.35, 1], [-0.35, -1], [0.35, -1]], nseg: 8, cap: true, up: [0, 0.7, 0.7] }));
     }
 
@@ -307,7 +309,7 @@ const KIND = {
     v.raw = { uLL: LL, uC0: rawCol(0.16, 0.09, 0.045), uC1: rawCol(0.36, 0.21, 0.085), uC2: rawCol(0.78, 0.62, 0.34), uLevel: 1, uSep: 1.6, uFlow: 0, uBub: 1, uI: 0, uMode: 2, uSeed: 3.3 + dev.seed % 5, uAlpha: 0.95, uBT: 0.2, uBT2: 0.7, uBA: 0.05, uBW: 0.021 };
     D._mesh(S.g['palateRaw' + seg], S.m.mv('fluid', 'PERI'), v.raw, near);
     // the mesentery
-    v.web = { uLL: LL, uTint: rawCol(0.36, 0.4, 0.3), uAlpha: 0.5, uVeinC: rawCol(0.34, 0.1, 0.09), uVein: 0.9, uInnerC: dev.u.uGlowC, uInner: 0, uSeed: dev.seed % 9 };
+    v.web = { uLL: LL, uTint: rawCol(0.2, 0.17, 0.12), uAlpha: 0.62, uVeinC: rawCol(0.46, 0.13, 0.09), uVein: 1, uInnerC: dev.u.uGlowC, uInner: 0, uSeed: dev.seed % 9 };
     D._mesh(S.g['palateWeb' + seg], S.m.membF, v.web, near).renderOrder = 8;
     // two small lights in one draw: the one that shows the valves' order, and the warm lamp at the cup
     v.light = { uColor: rawCol(1, 1, 1), uI: 0 };

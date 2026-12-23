@@ -56,7 +56,7 @@ service opens the crop and sets the valves back.
 * **Place:** deck 3, the Gut Hall at the Vital Column's foot (`landing_d3`), two or three in a hive, each with its back
   to the great gut. A chair-shaped block, a stand cell in front, one place.
 * **Model:** one organism: a coil of roped, banded muscle, sheets of mesentery between its runs, stitched lips round its
-  lit panes, a fold of the same muscle with the seat in it, two troughs with loose hooks, a jointed arm with the cup and
+  lit panes, a couch of the same muscle (a twisted stalk under the cushion, a tongue of the lowest run behind her), two troughs with loose hooks, a jointed arm with the cup and
   its small warm lamp, a crop with three valves. Food goes in at the hopper on her left and is brown in the first panes;
   after the crop's turn it is green; the salt drops into the dish on her right, cake by cake, and crusts on the ribs. All
   of it is drawn from the machine's real state, and without power all of it stands still. Far away it is a plain hull of
