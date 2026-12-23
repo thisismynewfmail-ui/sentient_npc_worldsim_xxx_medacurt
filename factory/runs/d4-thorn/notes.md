@@ -43,3 +43,5 @@ My seven files only (allow.txt). Out: /tmp/claude-0/s/700943689241/scratchpad/fa
 
 ## FROM THE COORDINATOR (Dec 23, 10:39)
 The handbook is now complete except 03 (runs/devkit/01, 02, 04, 05, 06). runs/devkit/LESSONS.md points 1, 2 and 42 were CORRECTED and 50-59 added: stocks and knowledge are put by the kind's own work(); a new tile has no st.on until the first stop, so test st.on !== false. Check your files against them before the final gate.
+
+READ runs/d4-thorn/from_coordinator.md (10:57 UTC): the per-kind runner is in, LESSONS 60-105, what to do before you report.
