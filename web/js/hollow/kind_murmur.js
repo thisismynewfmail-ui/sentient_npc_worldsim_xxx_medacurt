@@ -8,7 +8,7 @@
 //
 // WHAT EACH PART SHOWS (a part that shows nothing is not drawn): the light running from the bell up the rings into the veins -
 // a phrase of hers (st.ph); how bright it stands - how much voice is in the horn now (st.say: none when she is silent, at
-// rest, let be, asleep, the cowl up, the machine stopped or without power: an ember); its colour - whose words they are
+// rest, let be, worn out, asleep, the cowl up, the machine stopped or without power: an ember); its colour - whose words they are
 // (st.hope: the hive's, or gold, her own); a dark vein - cut (st.cut, a bit a deck); the script on the inside of the hood's lip -
 // what the hive wants said: it moves while she reads it, stands when she does not and pales when she leaves it; the hood -
 // its ribs fold back one after another when the player lifts it (hold.cw); the horn - swung away from her then, drawn back
@@ -43,6 +43,13 @@ const curve = (pts) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vecto
 const CC = curve(CROOK), CP = curve(PIPE), PLEN = CP.getLength();
 const at = (c, t) => { const p = c.getPointAt(t < 0 ? 0 : t > 1 ? 1 : t); return [p.x, p.y, p.z]; };
 const part = (c, a, b, n) => { const out = []; for (let i = 0; i <= n; i++) out.push(at(c, a + (b - a) * i / n)); return out; };
+// how much voice is in the horn, for the lights: the server's own word (st.say, quarters), nothing where nobody sits or the machine
+// stands still. The far lights have no model to ask (or one whose frame() rests, its last word stale): they show the voice between
+// two phrases, and the model's own swell while it runs
+const sayOf = (d) => (!(d.occ && d.occ[0]) || d.st.on === false ? 0 : Number.isFinite(d.st.say) ? k01(d.st.say / 4) : 1);
+const talkAt = (say) => (say > 0 ? 0.3 + 0.25 * say : 0);
+const talkOf = (d) => (d.vis && d.vis.s && d.tierN < 2 ? d.vis.s.talk : talkAt(sayOf(d)));
+const alive = (d) => (d.st.on === false ? 0 : 1);
 const pipeR = (t) => NECK + (LIP - NECK) * Math.exp(-t * 15) * (1 + 0.12 * Math.exp(-t * 150)) + (t > BELL ? 0.012 * Math.sin((t - BELL) / (1 - BELL) * Math.PI) : 0);
 const J = at(CP, JOINT);
 
@@ -242,8 +249,8 @@ const KIND = {
   reads: ['ph', 'hope', 'cut', 'say'], palette: VIOLET,
   budget: { draws: 9, drawsFar: 4, tris: 14000 },
   view: [1.35, 4.3, 0.06, 0.62, 2.5], detail: [-0.35, 1.3, -0.55, 1.75, 0.75, 0.1], cam: [4.2, 1.7, -0.12],
-  beacons: [[PIPE[0][0], PIPE[0][1], PIPE[0][2], 0.45, VIOLET, (d) => (d.vis && d.vis.s ? 0.12 + 0.95 * d.vis.s.talk : 0.9) * d.glowK],
-    [CROWN[0], CROWN[1], CROWN[2], 0.55, VIOLET, (d) => (d.vis && d.vis.s ? 0.1 + 0.7 * d.vis.s.talk : 0.7) * d.glowK]],
+  beacons: [[PIPE[0][0], PIPE[0][1], PIPE[0][2], 0.45, VIOLET, (d) => (0.12 * alive(d) + 0.95 * talkOf(d)) * d.glowK],
+    [CROWN[0], CROWN[1], CROWN[2], 0.55, VIOLET, (d) => (0.1 * alive(d) + 0.7 * talkOf(d)) * d.glowK]],
   pick: [[-1.4, 0, -1.2, 0.5, 2.9, 0.5]],
   // a unit's hands: on the horn's bend, the point nearest where it stands (her side of the machine is never theirs)
   service: { service: ['probe', [-0.6, 0.93, -1.06], 'wand'], _: ['tend', [-0.6, 0.93, -1.06]] },
@@ -368,13 +375,13 @@ const KIND = {
 
   // (cut into short pieces, everything handed on through fields of v.s: a number passed along is boxed every frame)
   frame(D, dev, v, f) {
-    const st = dev.st, s = v.s;
+    const s = v.s;
     const e = f.occ[0], hold = e && e.last ? e.last.hold : null, there = dev.occ && dev.occ[0] ? 1 : 0;
     const up = hold && hold.cw > 0.5 ? 1 : 0, rest = hold && hold.rs > 0.5 ? 1 : 0, mute = hold && hold.m === 'silence' ? 1 : 0, low = hold && hold.m === 'sag' ? 1 : 0;
     // how much voice is in the horn: the server's own word (st.say, quarters), nothing where nobody sits or the machine stands
     // still; what her hold shows sooner than the tile is believed at once
-    if (!there || st.on === false || up || rest || mute) s.say = 0; else s.say = Number.isFinite(st.say) ? k01(st.say / 4) : 1;
-    s.live = st.on === false ? 0 : 1;
+    s.say = up || rest || mute ? 0 : sayOf(dev);
+    s.live = alive(dev);
     this._voice(dev, v, f);
     this._colour(dev, v, f);
     pulseStep(dev, 0.16, f);
@@ -396,7 +403,7 @@ const KIND = {
     const rise = s.run > 1.2 ? 1 : 0;
     s.swell += (rise - s.swell) * (1 - Math.exp(-dt * (rise ? 9 : 2.6)));
     if (s.front > -1) { s.front += 2.4 * dt; if (s.front > PLEN + 1.6) s.front = -9.01; }
-    s.talk += ((s.say > 0 ? 0.3 + 0.25 * s.say + 0.45 * s.swell : 0) - s.talk) * (1 - Math.exp(-dt * (s.say > 0 ? 3 : 1.6)));
+    s.talk += ((s.say > 0 ? talkAt(s.say) + 0.45 * s.swell : 0) - s.talk) * (1 - Math.exp(-dt * (s.say > 0 ? 3 : 1.6)));
   },
 
   // whose words: the hive's hue or gold, her own (the player reads it; the hive only hears that there is a voice). The veins'

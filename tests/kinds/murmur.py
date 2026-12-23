@@ -77,6 +77,9 @@ def checks(ctx):
     blame(ctx)
     ambient(ctx)
     barred(ctx)
+    let_be(ctx)
+    worn(ctx)
+    far_lights(ctx)
     panel(ctx)
     return ctx.results
 
@@ -310,6 +313,108 @@ def barred(ctx):
     bed.k.tick(bed.H, bed.hive, bed.dev, 0, her.n, her.ah, 1.0, bed.now)
     b, r = says(), bed.act("water")
     ctx.check(b == ("mute", "0.00 a game hour", 0, False) and not r.ok, "asleep: nothing taken (%s), and no water for one who cannot swallow (%s)" % (b, r.text or r.code))
+
+
+def _state(bed, her):
+    """What the machine says of itself, all of it at one moment: (panel's lamp, load, st.say, the ledger's units > 0)."""
+    from sentient.hollow import economy as ECO
+    v = bed.panel(0, "held").vals
+    bed.k.work(bed.H, bed.hive, bed.dev, 0.0, bed.now)
+    return (v["whose"], v["cost"]["rate"], bed.dev["st"]["say"],
+            bed.k.eco_units(bed.hive, bed.dev, "calm", ECO.occ_of(bed.H, bed.dev)[bed.dev["id"]]) > 0)
+
+
+def let_be(ctx):
+    """Her body failing, her hours done: nothing is asked of her, near and far alike."""
+    for out in (False, True):
+        where = "out of the world" if out else "in the world"
+        bed = ctx.bed(mind=False, near=False)
+        bed.eco["line"]["calm"] = [0.0] * 3
+        her = bed.put("rested", out=out)
+        her.med["hoarse"] = 0.2
+        if out:
+            her.sm["failing"] = {"v": "water", "t": bed.now}
+
+        def ill(bed):                                       # (past the floor's soft mark, short of its hard one, and staying there)
+            if her.body is not None:
+                her.body.blood = 0.62 * her.body.blood_max
+        ill(bed)
+        ph = bed.dev["st"]["ph"]
+        bed.run(140.0, every=2.0, until=ill)
+        got = (her.med["hoarse"], bed.dev["st"]["ph"] - ph, bed.dev["proc"].get("restless", 0.0), _noted(bed, her))
+        ctx.check(her.held and got == (0.2, 0, 0.0, 0.0), "%s, her body failing: no wear, no phrase, no blame (%s)" % (where, got))
+        a = _state(bed, her)
+        ctx.check(a == ("eased", "0.00 a game hour", 0, False), "... and the panel, st.say and the ledger say so (%s)" % (a,))
+        bed.k.place(bed.dev)["rest_t"] = bed.now + 30.0
+        bed.run(4.0, every=2.0, until=ill)
+        ctx.check(abs(her.med["hoarse"] - (0.2 - 0.04 * 4 / GH)) < 1e-3, "... a rest given to her goes on giving (%.4f)" % her.med["hoarse"])
+        bed.k.place(bed.dev)["rest_t"] = None
+        _anew(bed, her)
+        if out:
+            del her.sm["failing"]
+        else:
+            her.body.blood = her.body.blood_max
+        bed.run(4.0, every=1.0)
+        ph = bed.dev["st"]["ph"]
+        bed.eco["line"]["calm"] = [0.0] * 3
+        bed.run(30.0, every=1.0, until=lambda b: b.eco["line"].update(calm=[0.0] * 3))
+        ctx.check(bed.dev["st"]["ph"] > ph and bed.dev["proc"].get("restless", 0.0) == 0.0,
+                  "... well again she reads, and halls still restless have an hour to settle (%.2f)" % bed.dev["proc"].get("restless", 0.0))
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    _flags(her, hope=0.0, silence=0.0)
+    bed.run(4.0)
+    her.ah["end_t"] = bed.now
+    ph = bed.dev["st"]["ph"]
+    bed.run(9.0)                                            # (nobody has come for her yet)
+    a = _state(bed, her)
+    ctx.check(her.held and a[:3] == ("done", "0.00 a game hour", 0) and bed.dev["st"]["ph"] <= ph + 1,
+              "past her session's end the horn is done with her: panel and light say so till she is moved (%s)" % (a,))
+
+
+def worn(ctx):
+    """At her stop (hoarse 0.6) the machine tells one story, near and far; a rest gives the voice back."""
+    for out in (False, True):
+        where = "out of the world" if out else "in the world"
+        bed = ctx.bed(mind=False, near=False)
+        her = bed.put("rested", out=out)
+        if not out:
+            _flags(her, hope=0.0, silence=0.0)
+        bed.run(4.0)
+        her.med["hoarse"] = 0.6
+        ph = bed.dev["st"]["ph"]
+        bed.run(130.0, every=2.0)
+        a = _state(bed, her)
+        ctx.check(a == ("worn", "0.00 a game hour", 0, False) and bed.dev["st"]["ph"] == ph, "%s, her voice at its stop: %s, not a phrase" % (where, a))
+        ctx.check(max(_calm(bed)) < 0.1 and bed.dev["proc"].get("restless", 0.0) == 0.0 and _noted(bed, her) == 0.0,
+                  "... the halls hear nothing (%.2f) and none of it is hers" % max(_calm(bed)))
+        _anew(bed, her)
+        her.med["hoarse"] = 0.6
+        r = bed.act("rest") if not out else None
+        if r is not None:
+            bed.run(20.0)
+            ctx.check(r.ok and her.med["hoarse"] < 0.6 - 0.01, "... a worn voice can be rested, and mends (%.3f)" % her.med["hoarse"])
+
+
+def far_lights(ctx):
+    """The two far lights (the model gone, or its frame() resting) say what st.say says."""
+    r = ctx.node("""
+import KIND from './js/hollow/kind_murmur.js';
+const st = (o) => Object.assign({ ph: 3, hope: 0, cut: 0, say: 4, on: true }, o);
+const lit = (o) => KIND.beacons.map((b) => +b[5](Object.assign({ occ: ['w'], st: st({}), glowK: 1, vis: null, tierN: 2 }, o)).toFixed(3));
+const stale = { s: { talk: 0.9 } };
+console.log(JSON.stringify({ full: lit({}), half: lit({ st: st({ say: 2 }) }), silent: lit({ st: st({ say: 0 }) }), empty: lit({ occ: [null] }),
+  off: lit({ st: st({ on: false }) }), stale: lit({ vis: stale, st: st({ say: 0 }) }), near: lit({ vis: stale, tierN: 1 }), old: lit({ st: { ph: 1 } }) }));
+""")
+    if r is None:
+        ctx.check(True, "far lights: not judged, Node is not installed")
+        return
+    ember = [0.12, 0.1]
+    ctx.check(r["silent"] == r["empty"] == r["stale"] == ember, "far off, silent or empty, two embers - a sleeping model's last word is not believed (%s, %s, %s)"
+              % (r["silent"], r["empty"], r["stale"]))
+    ctx.check(all(f > h > 2 * e for f, h, e in zip(r["full"], r["half"], ember)) and r["off"] == [0.0, 0.0] and all(math.isfinite(x) for x in r["old"]),
+              "... the fuller her voice the brighter (%s, half %s), switched off none (%s)" % (r["full"], r["half"], r["off"]))
+    ctx.check(r["near"][0] > r["full"][0], "... and near by they follow the model's own swell (%s)" % r["near"])
 
 
 def panel(ctx):

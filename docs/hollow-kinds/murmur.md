@@ -26,8 +26,8 @@ The Cantor seats women who are not badly frightened (out of the world, where nob
 nerve choose among them. A session is three game hours. She goes to the shelfward sooner when her voice is worn to 0.6, or when the halls she reaches have been restless (calm under 0.2) for a game
 hour. The Cantor notes that, and does not hurry to seat her again. Nothing harsher follows.
 
-**She answers only for her own silence.** One rule (`bars()`) says what keeps the horn from her voice: an empty seat, the power gone, a woman asleep or unconscious, the cowl up, a rest, her body let be. While any of
-these holds, or every vein is cut, the halls' unrest is not hers and no hour of it is counted. The count starts a game hour after the horn last began to take her voice.
+**She answers only for her own silence.** One rule (`bars()`) says what keeps the horn from her voice: an empty seat, the power gone, a woman asleep or unconscious, the cowl up, a rest, her body let be, her voice worn to 0.6, her hours done. It is the
+same rule while the player is near and while nobody is. As long as any of these holds, or every vein is cut, the halls' unrest is not hers and no hour of it is counted. The count starts a game hour after the horn last began to take her voice.
 
 ## What she does with it
 | mode | what it is | the halls |
@@ -53,8 +53,8 @@ Hope and silence are will flags (`mind.will`), read in one place, `Murmur.voice`
 The player never speaks through it. Its veins reach crowned women too; hope raised there from outside would be answered with pain, and a lever for that has no place on a panel.
 
 ## What to watch for
-* **The light** is her voice. Violet rings run from the horn up the pipe with every phrase; the fuller her voice, the brighter. Gold: the words are her own. Only an ember: she is silent, at rest, asleep, let be, or the
-  cowl is up. No light at all: the machine is switched off. It sinks with the hive's power.
+* **The light** is her voice. Violet rings run from the horn up the pipe with every phrase; the fuller her voice, the brighter. Gold: the words are her own. Only an ember: she is silent, at rest, worn out, asleep, let be, or the
+  cowl is up. From far off the two lights of the pipe and the crown say the same. No light at all: the machine is switched off. It sinks with the hive's power.
 * **The horn** leans a little closer when she keeps silent or whispers, draws back while she rests, swings aside when the cowl is up.
 * **The cowl** glows while she speaks. Lifted, its ribs fold back one after another, the lip first.
 * **The script** moves as she reads, stands still when she stops, pales when she leaves it for words of her own.
