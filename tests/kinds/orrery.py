@@ -340,6 +340,61 @@ def checks(ctx):
     b.run(1.0)
     ctx.check(was > 200.0 and was <= _rec(b)["ml"] <= was + 3.0, "her measure outlives a lost record (%.0f ml, then %.0f)" % (was, _rec(b)["ml"]))
 
+    # the same out of the world, just after she passed out of it, and when she comes back into it
+    for way in ("far", "leaves", "returns"):
+        b = ctx.bed(mind=False)
+        h = b.put("rested", out=way != "leaves")
+        (b.run if way == "leaves" else b.far)(4.0 * 50.0)
+        was = _rec(b)["ml"]
+        if way == "leaves":
+            b.leave(h)
+        b.dev["proc"] = {}
+        if way == "returns":
+            b.come(h)
+            b.run(2.0)
+        else:
+            b.far(1.0)
+        now = _rec(b)["ml"]
+        ctx.check(was > 200.0 and was <= now <= was + 4.0, "a lost record, %s: %.0f ml, then %.0f" % (way, was, now))
+
+    # a second session starts at nothing, wherever the first ran and however it ended; the hive gets its haem from her again
+    for first, way, second in (("far", "freed", "far"), ("far", "freed", "world"), ("world", "freed", "world"), ("world", "transfer", "far"),
+                               ("far", "transfer", "far"), ("far", "stale", "far"), ("world", "stale", "world"),
+                               ("far", "wrecked", "far")):
+        what = "%s, %s, then %s" % (first, way, second)
+        b = ctx.bed(mind=False)
+        h = b.put("rested", out=first == "far")
+        (b.far if first == "far" else b.run)(4.0 * 50.0)
+        was = _rec(b)["ml"]
+        b.let_out(h, "freed" if way in ("stale", "wrecked") else way)
+        ctx.check("drawn" not in (h.sm.get("taken") or {}), "%s: her measure ends with her session" % what)
+        if h.held:
+            b.let_out(h, "freed")
+        if way == "stale":                                          # (a save of the version that never let go of the number)
+            h.sm.setdefault("taken", {})["drawn"] = 2.9
+        elif way == "wrecked":                                      # (another Orrery's note: that machine is gone, nothing let her go)
+            h.sm.setdefault("taken", {})["drawn"] = ["another", 2.9]
+        if h.n is not None and second == "far":
+            b.leave(h)
+        elif h.n is None and second == "world":
+            b.come(h)
+        b.tray("haem", 0.0)
+        for m in [h.sm.get("med")] + ([h.n.d.get("med")] if h.n is not None else []):
+            if isinstance(m, dict):                                 # (days of rest)
+                m.update(hb=0.0, bl=0.0)
+        if h.n is not None:
+            h.n.body.blood = h.n.body.blood_max
+        with b._registry():
+            why = b.D.put(h.n, b.dev["id"], 0, b.BY) if h.n is not None else b.D.put_record(h.nid, b.dev["id"], 0, by=b.BY)
+        (b.far if second == "far" else b.run)(20.0)
+        at20 = _rec(b)["ml"]
+        if second == "world":
+            b.leave(h)
+        b.far(50.0, 5)
+        r = _rec(b)
+        ctx.check(why is None and was > 200.0 and 15.0 < at20 < 30.0 and 65.0 < r["ml"] < 90.0 and not r["stop"] and b.tray("haem") > 0.5,
+                  "%s: %.0f ml the first time, then from nothing: %.0f, %.0f%s" % (what, was, at20, r["ml"], ", " + str(why or r["stop"]) if why or r["stop"] else ""))
+
     # junk in a save heals: she is drawn, returned and let up like anybody
     for junk in ("proc", None, ["x"], [None], {"a": 1}, [{"who": 0, "bowl": 1e9, "ml": "NaN", "cap": None}]):
         b = ctx.bed(mind=False)

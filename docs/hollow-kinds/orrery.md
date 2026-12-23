@@ -38,7 +38,8 @@ of these stops: whatever would have ended the draw then sends the bowl home. How
 beat of the clock is, no draw takes her past the 0.12.
 
 Whoever is clamped, stopped or waited for costs the hive no salt and no heat and counts for no haem (`Orrery.eco_units`). Her
-own hold keeps the count of what was drawn, so a damaged save never starts her measure over.
+own hold keeps the count of what was drawn, near and far, so a save that lost the machine's record does not start her
+measure over. The count ends with her session: the next one, whenever it is, begins at nothing.
 
 One function (`Orrery.take`) says what the next stretch of time takes. The gauge, the projection, the exposure, the
 tick and the far step all read it, so the panel cannot promise less than the machine does. The Draw gauge and the rings

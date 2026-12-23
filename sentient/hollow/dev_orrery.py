@@ -168,9 +168,22 @@ class Orrery(Kind):
         return self.rate(hive, dev, s["tense"]) if s["flow"] and not s["wait"] else 0.0
 
     @staticmethod
-    def recall(s, drawn):
-        """Her own hold says too how much was drawn this session (units): a record a save has lost never starts her measure over."""
-        s["ml"] = clamp(max(f_(s["ml"]), f_(drawn) * UNIT_ML), 0.0, CAP_ML)
+    def recall(dev, s, sm, ah=None):
+        """What is with her says too how much was drawn this session: a record a save has lost never starts her measure
+        over.  In the world her hold's own `drawn` (units), out of it the index's note [this machine's id, units]; the note
+        is written anew when she is laid in and goes when she leaves (on_enter, on_free), so no session reads another's."""
+        note = ((sm or {}).get("taken") or {}).get("drawn") if isinstance((sm or {}).get("taken"), dict) else None
+        far = f_(note[1]) if isinstance(note, (list, tuple)) and len(note) == 2 and note[0] == dev.get("id") else 0.0
+        s["ml"] = clamp(max(f_(s["ml"]), max(far, f_((ah or {}).get("drawn"))) * UNIT_ML), 0.0, CAP_ML)
+
+    @staticmethod
+    def remember(dev, s, sm, ah=None):
+        """The measure so far, written where recall() reads it: in both worlds, so that whichever comes next knows it."""
+        units = f_(s["ml"]) / UNIT_ML
+        if ah is not None:
+            ah["drawn"] = units
+        if isinstance((sm or {}).get("taken"), dict):
+            sm["taken"]["drawn"] = [dev.get("id"), units]
 
     @staticmethod
     def room(s, hb):
@@ -281,7 +294,8 @@ class Orrery(Kind):
         s = self.place(dev, slot, n.id)
         s.clear()
         s.update(FRESH, who=n.id, flow=True)
-        ah["drawn"], ah["hr130_s"] = 0.0, 0.0
+        ah["hr130_s"] = 0.0
+        self.remember(dev, s, H.s.npcs.index.get(n.id), ah)
         mirror(n, med_of(n), now)
         P.ensure_clues(H, hive, dev)                     # (the petals light their catches while she lies there, panel or no panel)
 
@@ -309,7 +323,8 @@ class Orrery(Kind):
         dtc = max(0.0, f_(dtc))
         bmax = max(1.0, b.blood_max)
         s["tense"] = tense = self.tense(ah)
-        self.recall(s, ah.get("drawn"))
+        sm = H.s.npcs.index.get(n.id)
+        self.recall(dev, s, sm, ah)
         # her heart: over 130 the draw waits; a minute of it and it is over.  (The count itself holds the latch down to 122,
         # not the waiting: a clamped draw has nothing to wait with, and its bowl must come home by the same minute)
         hot = b.hr > (HR_BACK if s["hr_s"] > 0.0 else HR_STOP)
@@ -323,7 +338,8 @@ class Orrery(Kind):
         r = self.rate(hive, dev, tense)
         out, home, _ = self.step(r, dev, s, med, dtc, b.blood_loss, bmax, now)
         b.blood = min(b.blood_max, b.blood - out + home)
-        ah["drawn"], ah["hr130_s"], ah["warm"] = f_(s["ml"]) / UNIT_ML, round(f_(s["hr_s"]), 1), bool(s["warm"])
+        self.remember(dev, s, sm, ah)
+        ah["hr130_s"], ah["warm"] = round(f_(s["hr_s"]), 1), bool(s["warm"])
         mirror(n, med, now)
         # what she notices
         if bowl0 < BOWL_ML - 1e-6 <= f_(s["bowl"]) or int(ml0 / 50.0) < int(f_(s["ml"]) / 50.0):
@@ -372,14 +388,16 @@ class Orrery(Kind):
     def catch_up(self, H, hive, dev, slot, n, ah, dtc, now):
         settle(H, n, now, dtc, regen=True)
         s = self.place(dev, slot, n.id, run=True)
-        ah["drawn"] = f_(s["ml"]) / UNIT_ML
+        sm = H.s.npcs.index.get(n.id)
+        self.recall(dev, s, sm, ah)
+        self.remember(dev, s, sm, ah)
 
     # ----------------------------------------------------------------------------------- a woman out of the world
     def bg(self, H, hive, dev, slot, nid, sm, dtc, now):
         med, dtc = sm_med(sm), max(0.0, f_(dtc))
         s = self.place(dev, slot, nid, run=True)
         s["tense"] = tense = self.tense(None)
-        self.recall(s, (sm.get("taken") or {}).get("drawn") if isinstance(sm.get("taken"), dict) else 0.0)
+        self.recall(dev, s, sm)
         bmax = max(1000.0, f_(med.get("bmax"), BMAX0))
         loss = f_(blood_now(med, now - dtc))
         r = self.rate(hive, dev, tense)
@@ -387,9 +405,7 @@ class Orrery(Kind):
         loss = max(0.0, loss + out / bmax - REGEN * dtc / GH)     # (what her body makes back meanwhile)
         blood_mark(med, clamp(loss - home / bmax), now)
         stamp(med, now)
-        tk = sm.get("taken")
-        if isinstance(tk, dict):
-            tk["drawn"] = f_(s["ml"]) / UNIT_ML
+        self.remember(dev, s, sm)
         if s["stop"] and not s.get("told"):
             self.stopped(H, hive, dev, slot, nid, s, med, now)
         self.bank(H, hive, dev)
@@ -560,6 +576,9 @@ class Orrery(Kind):
         rows = self.notes(dev).get("s")
         if isinstance(rows, list) and slot < len(rows):
             rows[slot] = dict(FRESH)
+        tk = (H.s.npcs.index.get(nid) or {}).get("taken")
+        if isinstance(tk, dict):
+            tk.pop("drawn", None)                        # (this session's measure ends with it: recall)
         self.show(hive, dev, H.now())
 
     # --------------------------------------------------------------------------------------------- the panel reads
