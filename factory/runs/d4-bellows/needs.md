@@ -1,0 +1,26 @@
+# d4-bellows: needs
+
+## For everyone
+* `web/js/hollow/poses_all.js` imports the pose modules as `import './pose_x.js';`. `tests/test_hollow_people.py`'s copier only rewrites `from '...'` forms, so the suite is red on factory-next itself (it cannot find
+  pose_carousel.js). `export {} from './pose_x.js';` works in both the browser and the copier (tried in a scratch tree).
+* `tests/test_hollow_factory_client.py` imports only `poses.js`, so every kind that is no stub any more fails "every holding kind's pose is in HOLD_KINDS". Fix: import `poses_all.js` in its RUN_JS (the devkit's client/run.py does so).
+* The same suite's heap bound (256 B a frame, all kinds) is already at 224 B with the stubs. A number read out of a mixed array (`[Vector3, Vector3, 0.09]`) and then reassigned is boxed at each write (16 B): keep such numbers in a
+  Float64Array, and split a long `frame()` into functions that take no numbers.
+* `Kind.vals` must look at `ah["ease"]`: while the framework eases her, `tick` is not called, so a rate reckoned in vals is a lie ("35 ml an hour" on a woman whose bed stands slack).
+
+## Shared code (not mine to change)
+1. `tests/test_hollow_controls_fuzz.py` S4 calls `ECO._fail`, which sentient/hollow/economy.py no longer has. Red on factory-next for any `--kinds`. With a five-line stand-in for `_fail` (bank and band 0, failed, power_fail) S4 is
+   green for this kind.
+2. `tests/test_hollow_minds2.py`: "no factory kind is live yet" fails as soon as one kind has a row with a mind. The check has done its work; drop it.
+3. `tests/test_hollow_registry.py`: the checks that hold the tables to 14 kinds (KINDS, SPECS, CROWNED, CAPTIVE_KINDS, KEEPING, live_kinds, draw_kinds, doctrine_wants, prefill_fav, flow_graph, dump) are red with the stubs, some
+   more once a kind is live. (Known to the coordinator.)
+4. `tests/test_hollow_framework2.py`: "a stand-in kind's bodies sit on its spec's slot cells: 0 bodies, 0 devices" is red on factory-next.
+5. `sentient/hollow/economy.py`, effect `stock_spoil:<fluid>:tray`: for a fluid it empties the tray and spoils nothing of the bank. `Bellows.do_backflush` moves the crown's ml into the tray for that moment so that they are booked
+   as spoiled.
+6. The panel gate (I-GUARD) calls the `align` lock of an EMPTY place usable (LESSONS 30): one known red line for `seat`.
+7. controls_fuzz and the panel gate have no way to fill a kind's own store first, so `vials` ("No flask is full") is never offered there. It is proven in tests/kinds/bellows.py.
+8. `tests/test_hollow_factory_client.py` N-5b expects exactly 40 cases of the v1 kinds; each live holding kind adds four (44 now, "moved []").
+9. `tests/test_hollow_chores.py` (fp/wp23) section K expects that no kind has a service row (`named == 0`) and that no hand comes over a footprint; a kind with a `service` table has named points on itself. Leave kinds with
+   `service` out of those two checks. Its rule that matters (no hand within 0.3 m of her) holds with the Bellows among the kinds: 0.448 m at the closest.
+10. `tests/test_hollow_controls_fuzz.py --kinds <one kind>`: F-8 counts up-dials of kinds the filter leaves out ("0 of tk_lab, tk_ward"); red for `--kinds frame` on factory-next too.
+11. `tests/test_hollow_cantor2.py` A12 (3.0 ms) and `test_hollow_economy.py`'s 3 s are timing reds on this machine, the same on factory-next (5.2 / 4.9 ms against 5.0 / 4.4 ms here, run in turns).

@@ -42,8 +42,16 @@ ROW = dict(
         {"job": "collect", "caste": ("drone", "wright"), "when": [["dev.proc.crown", ">=", 60.0]], "w": 0.9,
          "dur": 4.0, "anim": "work", "needs": {}, "fn": "collect", "unseen_h": 2.0, "claim": "dev", "ttl": 60.0},
     ],
-    # (the panel's own table writes verbs and effects at registration: dev_bellows.Bellows.controls)
-    verbs={"free": "release"}, effects={}, harsh={"on": "up", "wv": "up", "pr": "up"},
+    # (what the panel's own table, dev_bellows.Bellows.controls, writes here at registration: the same, so that a tool that
+    # reads the rows alone sees every verb)
+    verbs={"retlast": "care", "drip": "care", "seat": "care", "speak": "care", "tap": "care", "dial": "care",
+           "valve": "release", "withdraw": "release", "free": "release", "sigil": "release", "override": "release",
+           "puncture": "sabotage", "backflush": "sabotage", "cam": "sabotage", "rings": "sabotage", "ov_open": "sabotage",
+           "ov_push": "sabotage", "vials": "loot", "rekey": "hive", "restart": "hive", "retune": "hive"},
+    effects={"sigil": "lockout:3", "puncture": "stock_spoil:ichor:150", "backflush": "stock_spoil:ichor:tray",
+             "cam": "jam", "rings": "lockout:3", "vials": "take:ichor_vial:2", "override": "stop", "ov_open": "(step)",
+             "ov_push": "break"},
+    harsh={"on": "up", "wv": "up", "pr": "up"},
     mind={
         "modes": ("endure", "drift", "plead", "struggle", "despair", "watch"),
         "hm": {}, "spec": {}, "class": {"struggle": "resisting", "drift": "quiet"},
@@ -67,5 +75,5 @@ ROW = dict(
     social={"adjacent": "row", "range": 3.0, "channel": None},
     amb={"sight": True, "adds": ()},
     doctrine={"wants": {"harvest": 1.3}, "gate": None},
-    live=False, distressing=True,
+    live=True, distressing=True,
 )

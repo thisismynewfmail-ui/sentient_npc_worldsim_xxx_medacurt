@@ -1,0 +1,1 @@
+d4-bellows-v test_hollow_kind rc=1 13s fails=6 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-v/logs/102348_9971_test_hollow_kind.log

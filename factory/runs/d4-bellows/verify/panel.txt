@@ -1,0 +1,1 @@
+d4-bellows-v test_hollow_panel rc=0 4s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d4-bellows-v/logs/102348_9968_test_hollow_panel.log

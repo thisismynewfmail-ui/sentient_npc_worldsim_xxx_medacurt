@@ -1,0 +1,130 @@
+# Ichor Bellows (`bellows`)
+
+Status: built (WP-D4.4). `sentient/hollow/dev_bellows.py` runs it, `web/js/hollow/kind_bellows.js` draws it.
+
+The Hollow call it Uloura-Seth, "the breathing sleeves".
+
+## What it is
+
+An open ribbed bed. Dark sleeves over bone hoops press her arms and lower legs in slow waves, over her clothes; a fine
+line draws plasma, the hive's ichor is filtered from it, and the rest goes back.
+
+The Hollow mend in a bath of ichor - the clear fraction of human plasma, carrying a trace of lumen. Rows of women lie on
+open ribbed beds while segmented sleeves of dark membrane over bone hoops - like huge ribbed caterpillars - breathe in
+slow travelling waves from wrist to shoulder and from ankle to knee, over the clothes; a single fine line in the inner
+elbow draws plasma that a membrane filters into ichor, the rest returned, and glinting droplets race up hair-fine
+capillaries into a crown of faintly green flasks at the bed's head. Rows of beds pulsing out of step: a hall that
+breathes. The aliens' own healing, the Spinneret's gland, the Bloom's flasks and the Arbour's resin drink it; a wounded
+alien mends more slowly while ichor is short, and the hive's ichor target never rises with its wounds - fighting the
+Hollow never draws more from the women.
+
+## Where and how
+
+* **Place:** deck 2 (the Sanguine Works): the Lower Ward off the Sanguine Hall, beside the aliens' Mending Hall (rest
+  niches): rows of six to ten beds head to head.
+* **It may also grow** in an empty alcove of the lower decks (`ring_alcove_*`, `root_alcove_*`) when the hive gives
+  itself a new machine.
+* **Places and pose:** 1, lying (supine, a bolster under the knees, arms and lower legs in the sleeves over her
+  clothes).
+* **Tended by:** Drones (flasks to the niches), Keepers, Wrights; wounded units at the niches.
+
+* **Where she lies:** the anchor block is the bed's head. Whatever her height, the top of her head lies at the same place
+  under the flasks and her feet over the next cell (`Bellows.body_at`: her hips 0.7425 of her height, less 0.45 m, toward
+  the foot), so nothing of her stands out of the bed.
+
+## How it works
+
+One rule, `Bellows.ahead()`, moves her body, the hive's ledger and the panel's promise of what is still to come. It is a
+closed form, so a second near the player, a turn of the ledger far away and a whole game day in one step agree. Rates are
+a game hour's (50 clock seconds).
+
+* **The draw.** 35 ml of ichor, times the ledger's rate (power, the cisterns' water, the hall's beat, its blood and its
+  skill), times the wave dial, times (1 - 0.4 tense): a woman who holds her arms stiff against the sleeves gives up to 0.4
+  less. Every ml costs her 0.024 / 35 of plasma deficit. 150 ml is a cell of lumen.
+* **The end.** The draw ends for good at the first of: 300 ml in the session, plasma deficit 0.45, thirst 0.7, a systolic
+  pressure under 95. Her session is then over and the hive moves her on (an orchard, a cradle, a berth).
+* **The drip.** The full draw makes her thirsty by 0.04 a game hour and the drip gives it all back while the cisterns are
+  full. A half-dry cistern slows the draw by half and leaves her half of that thirst.
+* **The bladder.** While the pump runs, up to 100 ml of her own blood stands in the bladder under the bed (less with the
+  pressure dial), counted in her blood loss. It is hers. When the pump stops for any reason it runs back within 20 clock
+  seconds, and on every way out of the bed whatever is left is given back at once.
+* **The crown.** Ichor goes by vein into the hive's bank as it is drawn. The five flasks at the bed's head (60 ml each) are
+  a view of the last of it: a Drone lifts the full ones and carries them to the Mending Hall, and nothing is counted twice. When
+  the bank runs low (the wounded bathe, the tank is holed) the crown sinks with it.
+
+## What a hand can do
+
+| act | class | what it does |
+|---|---|---|
+| Pressure governor, Sleeve wave rate | care | down to 0.3 of the hive's. Slower waves draw less, and her session still ends when it would have |
+| Return the last draw | care | the bladder runs back and stays empty for the rest of her session |
+| Open the drip a little | care | her thirst down by 0.12, from the cisterns |
+| Settle the line in her elbow | care | an align lock; the better it sits, the less it troubles her |
+| Free her | release | open the bleed valve, let the bladder empty, withdraw the line, open the four latches |
+| Spring the latches | release | the override: all of that at once, loudly |
+| Puncture the ichor tank | sabotage | 150 ml of the bank lost, once, until a Wright patches it |
+| Back-flush the pump | sabotage | only with no line in anyone: the crown bursts and what stood in it is lost from the bank |
+| Catch the sleeve cam | sabotage | a timing lock: the pump jams until a Wright frees it |
+| Turn the foot plate's rings, or show it a sigil | sabotage, release (the sigil) | the bed takes nobody for three game hours |
+| Take ichor vials | loot | up to two full flasks, 50 ml a vial, out of the bank |
+
+A bed stopped by the valve stays still until a Wright closes it (`restart`, 3 game hours at the latest) or a Keeper puts
+someone in. A burst crown is mended by the restart, a holed tank by a Wright's service (or unseen, after 6 game hours).
+The hive's own work here: a Wright restarts it (`restart`) and retunes the dials, tank and crown (`retune`); a Drone, or a
+Wright, carries the full flasks (`collect`, from 60 ml up). The looks: the glow, the sleeves' membrane, the bone, how bright
+the drops run, how loud it wheezes; none of them touches her.
+
+None of the player's acts starts the pump, raises a dial or moves the end of her session later.
+
+## Her
+
+Six modes: `endure`, `drift` (the slow waves lull her), `plead` (a dry mouth), `struggle` (her arms held stiff: the flasks
+fill slower), `despair`, `watch` (she follows the drops up into the flasks). Words for five events: a wave, a flask
+filled, the sleeves going slack, her blood running back, a dry mouth. Her words: `klines/bellows.py`, under `bellows.<mode or
+event>` and `sight.bellows`. Her will: `tense`.
+
+## The model
+
+One long-bodied thing lying on its back: a knuckled spine that creeps out of the floor at the foot, runs under the bed and
+rears up behind her head as the crest that holds the flasks; ten ribs standing open on both sides, one of them short and
+bound; a black pleated back to lie on. The four sleeves and the bladder are one ring shape drawn once, 65 instances: the
+wave is a squeeze that climbs each limb a quarter behind the last. Near: 6 draws, under 8,000 triangles. Far: the body and
+the fluid of the flasks. The thread to her elbow is drawn only while the line is in. Heard close by: two reeds that breathe
+with the wave and a low heave from the bladder; the effects are `hollow_flask` (flasks lifted or burst) and `hollow_jam`.
+
+## What it never does
+
+No lymph cannula and no needle fields: one fine needle line in the inner elbow draws plasma that is filtered and
+returned; the sleeves press only over the clothes and are capped; thirst 0.7, a plasma floor or blood pressure under 95
+stops it.
+
+## The row
+
+| | |
+|---|---|
+| block | 500 `hdev_bellows` "Ichor Bellows", carpet, light 4 |
+| decks, halls | 2: `lower_ward`, `sanguine` |
+| tier | A |
+| places | 1, pose `bellows` |
+| release | "Open the four limb latches" |
+| power | 0.005 a place at work, let go third when a deck runs short |
+| makes a game hour | ichor 35, lumen 0.23 |
+| uses a game hour | water 0.04; heat 0.005 |
+| holds | adds room for ichor 300; no tray (ichor goes straight into the bank) |
+| wanted most by | the harvest doctrine |
+
+How the rates are read: ml of ichor; the water is what the draw takes, given back at her lips.
+
+The tile's state (`tile.st`), each key with the least change worth a push (0: any change):
+
+| key | step | what it says |
+|---|---|---|
+| `wv` | 0.1 | the wave's pace, 0..1 |
+| `pr` | 0.1 | its pressure, 0..1 |
+| `fl` | 0.05 | the crown of flasks, 0..1 (each of the five is a fifth) |
+| `punct` | 0 | the tank holed |
+| `back` | 0 | the crown burst |
+
+Its files: `sentient/hollow/kspec/bellows.py`, `sentient/hollow/dev_bellows.py`, `sentient/hollow/klines/bellows.py`,
+`web/js/hollow/kind_bellows.js`, `web/js/hollow/pose_bellows.js`, `tests/kinds/bellows.py`. The design: plan.md WP-D4.4,
+controls.md 4.2.4, client_arch.md 6.16, integration.md 2.1-2.3 (docs/factory-design/design/).
