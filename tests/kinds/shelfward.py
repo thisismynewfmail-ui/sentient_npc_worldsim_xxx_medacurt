@@ -1,6 +1,7 @@
 """What is the Shelf Ward's alone (docs/factory-design/design/plan.md, WP-D3.3; tests/test_hollow_kind.py runs it after its
 own checks of every kind): the springs wound by walking, the grilles that hold on them in the dark, the women who lie still
 on purpose, the thread that goes from hand to hand, the hanging grilles, the jammed niche."""
+import math
 
 
 def _mode(her, m):
@@ -163,7 +164,38 @@ def _noise(ctx):
     ctx.check("shelfward.knock" in said and "shelfward.sing" in said, "the whisper log heard both (%s)" % said)
 
 
+def _board(ctx):
+    """The panel tells the truth about her, and what is said through the bars reaches her."""
+    bed = ctx.bed()
+    her = bed.put("rested")
+    bed.run(2)
+    v = bed.panel(her.slot).vals["toll"]
+    ctx.check(v["v"] < 0.5 and v["x"]["temp"] > 36.0, "the load the panel shows is her body's, not the air's (%s)" % v)
+    ok = bed.act("speak", her.slot, "help")
+    hope = her.feel("hope")
+    bed.run(3)
+    ctx.check(bool(ok) and her.ah.get("phrase_ev") is None and her.feel("hope") > hope,
+              "words said to her through the bars are heard (hope %.2f to %.2f)" % (hope, her.feel("hope")))
+
+
+def _place(ctx):
+    """Ten places two metres apart, each behind its grille, on the walls of both sides."""
+    bed = ctx.bed(mind=False)
+    k, bad = bed.k, []
+    for f in range(4):
+        dev = {"a": [0, 0, 0], "f": f, "kind": "shelfward"}
+        at = [k.body_at(dev, s) for s in range(10)]
+        mid = [sum(p[i] for p, _ in at) / 10.0 for i in range(3)]
+        for (p, yaw), (q, _) in zip(at, at[1:]):
+            if abs(math.dist(p, q) - 2.0) > 1e-6:
+                bad.append((f, p, q))
+        dx, dz = math.sin(yaw), math.cos(yaw)              # (behind her: she faces -z at yaw 0)
+        if abs((mid[0] - 0.5) * dx + (mid[2] - 0.5) * dz - 0.4) > 1e-6 or abs(mid[1] - 0.08) > 1e-6:
+            bad.append((f, mid))
+    ctx.check(not bad, "her place is 0.4 m behind the middle of her niche's front cell at every facing (%s)" % (bad[:2] or "40 places"))
+
+
 def checks(ctx):
-    for part in (_springs, _still, _dark, _grilles, _thread, _word, _noise):
+    for part in (_springs, _still, _dark, _grilles, _thread, _word, _noise, _board, _place):
         part(ctx)
     return ctx.results

@@ -748,6 +748,8 @@ class Shelfward(Kind):
         presets={"Hive": {"hue": "#ffb36b"}, "Embers": {"hue": "#ff7a3a"}, "Pale": {"hue": "#e8e0c8"}},
         logs={"knock": "Knocking along tier {tier}", "song": "A song along the tier", "dry": "The spouts ran dry",
               "grille": "A grille raised at niche {n}", "open": "The springs ran out: the tier stands open"},
+        # (the load on her is her own: her body's warmth, hunger and thirst - never the air of the niche)
+        toll={"temp": "vit.temp", "hunger": "vit.hunger", "thirst": "vit.thirst", "lamp": "p.lamp"},
         exposure=("cold", "hunger", "thirst"))
 
     def snap(self, H, dev, slot, n, ah):
