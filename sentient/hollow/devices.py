@@ -211,10 +211,11 @@ def _session_bg(fn):
 
 
 # ---------------------------------------------------------------------- her med record: the framework's marks
-# What a kind's procedure does to her med record is the kind's; two things about it no kind may get wrong are the
+# What a kind's procedure does to her med record is the kind's; three things about it no kind may get wrong are the
 # framework's, set round every step of every kind, in the world (_update_held) and out of it (_marked_bg):
 #   med["draw_t"]  the clock time of her last draw - of whatever machine: stamped while a kind of kindspec.draw_kinds()
 #                  raises plasma, hb or plt.  The daily draw budget stands on it (audit D6: kindspec.DRAW_RULE).
+#   its row's caps in a factory hive nothing its row's `med` names goes past the cap the row gives it (_row_caps).
 #   med["tone_r"]  what a game day where she is held does to her muscle tone (kindspec.tone_day) - the drift
 #                  (dev_cradle.drift) moves her tone at it wherever it runs; off again when she leaves the place.  Only
 #                  in a factory hive: her tone starts there at kindspec's default; a hive of the first generator knows none.
@@ -250,12 +251,47 @@ def _place(hive, dev, med):
         med["tone_r"] = r
 
 
+def _row_levels(hive, dev, med):
+    """What a factory hive's kind may move by its row (its med fields, body.* apart: the floor's and the feeding's), as it
+    stands before a step of it: {field: value} - None in a hive of the first generator (its kinds stay as they were)."""
+    kind = (dev or {}).get("kind")
+    if gen_of(hive) < 2 or kind not in KS.SPECS:
+        return None
+    med = med if isinstance(med, dict) else {}
+    return {f: med.get(f) for f in KS.field(kind, "med", 2) if "." not in f}
+
+
+def _row_caps(kind, med, before):
+    """The med half of the ladder (economy_minds.md 8.1; its row's `med` is the fuzz's bound): after a step, whatever its
+    kind's own arithmetic did, no field its row names stands past the row's cap - or, past it already when the step
+    began, past where it was."""
+    if before is None or not isinstance(med, dict):
+        return
+    rows = KS.field(kind, "med", 2)
+    for f, was in before.items():
+        cap, v = rows[f].get("cap"), med.get(f)
+        if cap is None or isinstance(v, bool) or not isinstance(v, (int, float)):
+            continue
+        was = was if isinstance(was, (int, float)) else None
+        if rows[f]["in"] < 0:                       # (one it takes: her bone, down to its floor)
+            low = cap if was is None else min(cap, was)
+            if v < low:
+                med[f] = low
+        elif v > (cap if was is None else max(cap, was)):
+            med[f] = cap if was is None else max(cap, was)
+
+
 def _marked_bg(k, fn, H, hive, dev, slot, nid, sm, dtc, now):
-    """One step of a kind's bg on her index mirror, the framework's marks round it (her tone's rate, her last draw)."""
+    """One step of a kind's bg on her index mirror, the framework's marks round it: her tone's rate, her last draw, its
+    row's caps."""
     med = sm.get("med")
     _place(hive, dev, med)
-    lv = _draw_levels(med) if KS.draws((dev or {}).get("kind")) else None
+    kind = (dev or {}).get("kind")
+    lv = _draw_levels(med) if KS.draws(kind) else None
+    lim = _row_levels(hive, dev, med)
     out = fn(k, H, hive, dev, slot, nid, sm, dtc, now)
+    if lim:
+        _row_caps(kind, sm.get("med"), lim)
     if lv is not None:
         _drew(k, sm.get("med"), lv, now, dtc)
     return out
@@ -1365,7 +1401,7 @@ class _SavedBody:
 # once.  It ends when she is in a place of recovery; once her body is clear, in any device, pen or stand; when she is out
 # of the hive's hands, or dead.
 TENDED_OUT = ("floor", "power", "bound")     # the ways out that are the hive's own doing: tended, whatever her body
-FETCHED_OUT = TENDED_OUT + ("gone",)         # ... the ways out after which the hive sends a Keeper for her while she fails
+FETCHED_OUT = TENDED_OUT + ("gone", "intake")     # ... the ways out after which the hive sends a Keeper for her while she fails
 TEND_EVERY = 30.0             # clock s between two orders for a let-out woman whose body is failing
 TEND_STEP = 25.0              # clock s: the longest step of her body reckoned with (200x is 10 a tick, a device's two)
 TEND_SHORT = {"blood": 0.02, "water": 0.02, "food": 0.02, "air": 2.0, "cold": 2.0, "heat": 1.5}     # short of lethal
@@ -2808,6 +2844,7 @@ class Devices:
                 n.d["med"] = {}
             _place(hive, dev, n.d["med"])            # (the framework's marks on her med record: _marked_bg's, in the world)
             lv = _draw_levels(n.d["med"]) if KS.draws(dev["kind"]) else None
+            lim = _row_levels(hive, dev, n.d["med"])
             try:
                 # (her body failing - the vital floor's soft mark - or her session over: the kind's ease instead of its
                 #  procedure; either held to the marks by run_hook - never past a hard mark in one call, never a wound)
@@ -2822,6 +2859,8 @@ class Devices:
                                                         dtc - work, now) or [])
             except Exception:
                 errors.report("a Hollow device: the procedure", who=n.id)
+            if lim:
+                _row_caps(dev["kind"], n.d.get("med"), lim)
             if lv is not None:
                 _drew(k, n.d.get("med"), lv, now, dtc)
             if n.d.get("ahold") is not ah:
