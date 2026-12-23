@@ -40,3 +40,14 @@ All in 32 bits (`M = 0xFFFFFFFF`), `i` = the way's index in `plan["ways"]`, `k` 
 As design section 10, and: `slot_at(hive, way, s)`, `cut(H, hive, way, by, why)`, `tip(H, hive, way, slot, by)`,
 `missort(H, hive, way, by, hours)`, `need(hive)`, `jobs(H, hive, caste, now)`, `do_job(H, hive, job, by, now, **kw)`, `CHORES`,
 `hall_of(hive, way)` (the halls it passes, in order).
+
+## 5. For whoever merges fp/wp23 (chores.py): `runs/ways2/chores_seam.patch`
+`chores.py` is not in factory-next, so its hunk could not be committed on fp/ways2. Apply the patch (`git apply`) once fp/wp23
+and fp/ways2 are together. Tried on fp/wp23 at 344ad5cc merged with fp/ways2: section W11 of tests/test_hollow_transit.py and
+tests/test_hollow_chores.py pass. It adds the jobs `unjam`, `grease` and `rack` with `dev` None (kw `way`, `tray`, `cell`),
+their two WHY entries, and `_tray_waits` asks `ways.serves`. Without the patch the game still runs: near the player nobody
+walks to a jam, which then stands until the player is out of sight for a game hour; a "hand" station waits one game hour.
+
+## 6. For ways5 / ways6 (kinds of the Works)
+`stacks`, `decanter`, `sorter`, `hoist` are read by kind key: `mult(hive, "cap:<stock>")` (already in economy._caps, follows the
+broken flag), `mult(hive, "sort")`; a broken or stopped `hoist` device stops the lift and the capsules take everything.

@@ -1,0 +1,1 @@
+ways2-v test_hollow_economy rc=1 33s fails=1 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways2-v/logs/121553_7928_test_hollow_economy.log

@@ -1,0 +1,74 @@
+{
+ "commits": [
+  "1607c546346e82c3d4af28fc82a020bd4916c52c",
+  "70c8864dba8639f7bff6a34dc4c71fbb1b8cadb7",
+  "4fecd1c201be337932ccc9e1eb55e95c9ee2c6e8",
+  "529691dcb390ebcd71b5d5f15ea72c21df30a84b"
+ ],
+ "summary": "The ways run on the server: closed-form motion, racks that show the hive's store, tray goods riding named slots to the gullet, the hoist beside the capsules, wear, jams and mending, the player's acts, the ways message, the Cantor's need `ways`, and women who count and feel the racks. All section 10 doors exist. Proved on the stand-in hive with a synthetic four-way plan of my own, because ways1 has delivered no plan yet; not yet seen in the real game on a real plan. The chores.py hunk is a tested patch, not a commit.",
+ "acceptance": [
+  {
+   "name": "conservation over a random year (test_hollow_transit W4)",
+   "result": "pass: about 1000 random steps of jams, halts, cuts, loot, tips, saves, plan changes and power failures; made - used - spilt - taken equals what is there within the 0.02 unit tolerance"
+  },
+  {
+   "name": "near and far course within 5 %",
+   "result": "pass, narrowly: 100 units home near, 105 far (4.8 %); the 5 are probably goods still in transit when the count stops, which I did not separate out"
+  },
+  {
+   "name": "closed form over long steps",
+   "result": "pass: 30 days in one step, in 97 s and in 1000 s steps give the same metres and jams, wear within 0.01"
+  },
+  {
+   "name": "a jam is felt and mended",
+   "result": "pass on the stand-in: trays fill and spill, the need rises from 0.25 to 0.45, needs_of reports it, a Wright's job opens, mending clears it. A Wright walking there on his own was not tested"
+  },
+  {
+   "name": "creative mode: no alarm, no count",
+   "result": "pass"
+  },
+  {
+   "name": "v1 hive untouched",
+   "result": "pass: test_hive_v1_pin.py, and W2 (not a byte written)"
+  },
+  {
+   "name": "junk saves and plans",
+   "result": "pass: 300 spoilt saves and plans, nothing raised"
+  },
+  {
+   "name": "message at most 1.5 KB",
+   "result": "pass: longest 1461 bytes with 64 ways and 40 rides"
+  },
+  {
+   "name": "at least 60 lines in klines/ways.py",
+   "result": "pass: 289 lines and 96 thoughts through the lines suite's word scans; split by temper, while her mode only decides when she speaks and whether she counts or listens"
+  },
+  {
+   "name": "test_hollow.py",
+   "result": "pass after the merge of factory-next (315 s)"
+  },
+  {
+   "name": "test_hollow_cantor2, _chores, _captive_mind, _lines, _minds2",
+   "result": "pass; _chores and _minds2 were run before the merge of factory-next and not again"
+  },
+  {
+   "name": "test_hollow_logistics.py",
+   "result": "FAILS 5 checks (two on the goods post's pneuma, two on the lumen care reserve, the game day's catch-up); the same 5 fail on factory-next without my work"
+  },
+  {
+   "name": "test_hollow_economy.py",
+   "result": "FAILS E11 (the v1 _hive_beat recording); fails the same way on factory-next at ecde7dd3 without my work, and did not fail before I merged it"
+  },
+  {
+   "name": "owncheck",
+   "result": "CLEAN (10 files)"
+  },
+  {
+   "name": "chores seam (W11)",
+   "result": "pass in a scratch merge of fp/wp23 and fp/ways2 with the patch applied; in fp/ways2 itself the section is skipped, as chores.py is not there"
+  }
+ ],
+ "deviations": "1) chores.py is only on fp/wp23, so its hunk is runs/ways2/chores_seam.patch, to be applied once both branches are merged. 2) Rides in the message carry two extra trailing numbers (metres to the loading and to the dropping station); speeds are in real seconds; `w` may be partial and S is modulo len. 3) Extra doors: cut, tip, missort, need, jobs, do_job, hall_of. 4) mix32 and the vessel table are my own proposal, in interface.md, for ways1, ways3 and ways4 to share. 5) Goods hung on a missorted way go round once more; they are not delivered to a wrong hall.",
+ "blocked": "Nothing stops this package. Waiting on others: ways1's plan and ways_path.py (only the mix32 import is prepared; the path maths in ways.py is its own and has not been compared with ways1's vectors); fp/wp23 for the chores patch. Until that patch is in, nobody walks to a jam near the player: it stands until the player has been out of sight.",
+ "notes": "For the coordinator: factory-next at ecde7dd3 fails test_hollow_economy E11 and the five logistics checks by itself. Its head may have moved since; I merged only up to ecde7dd3. fp/wp30 conflicts with factory-next in manager.py and background.py, also without my branch. test_hollow_castes2 reports 'a small factory hive founded (None)' in a scratch clone of plain fp/wp23 too, so it says nothing about the patch. The room test for halls uses plan['rooms'][key]['box']."
+}
