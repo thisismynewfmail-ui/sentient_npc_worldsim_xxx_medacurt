@@ -93,8 +93,10 @@ function shapes(g) {
   g.stepWedge = merge([ribBand([[0, -0.12, 0], [0, 0.12, 0.02], [0, 0.32, 0.09], [0, 0.44, 0.2]], 0.062, { q: 0.6, radial: 6, segs: 8, tip: 0.35, up: [1, 0, 0] }), cyl(0.012, 0.075, 0.3, 5, [0, -0.16, 0], [Math.PI, 0, 0.1])]);
 }
 
+const FAR_SIDE = { unjam: ['tap', [-2.14, 1.25, -2.5], null], restart: ['tap', [-2.14, 1.25, -2.5], null], _: ['probe', [-2.14, 1.0, -2.5], 'wand'] };
+
 const KIND = {
-  tier: 'hero', far: true,
+  tier: 'hero', far: true, ownGlow: true,
   at: [0.2, 1.2, -3.5], low: 0,                     // (what is under 0 stands in the floor's blocks)
   origin: [1, FEET, -3.5],                          // (tile.g.ax: the middle of the six places)
   seats: [0, 1, 2, 3, 4, 5].map((i) => [1, FEET, -6 + i, Math.PI / 2]), pose: 'stepmill',
@@ -107,6 +109,8 @@ const KIND = {
   beacons: [[0.2, 1.6, -3.5, 1.5, 'glow', (d) => (0.35 + 0.65 * (d.vis && d.vis.s ? d.vis.s[4] : 0)) * d.glowK]],
   pick: [[-2.5, 0, -7, 1.7, 3.1, 0.6]],
   service: { unjam: ['lever', [1.72, 1.18, -2.72]], restart: ['lever', [1.72, 1.18, -2.72]], _: ['probe', [1.6, 0.85, -2.6], 'wand'] },     // (the brake, below)
+  // the second drum of a labour hive has its stand on the drum's far side: there the Wright works at a rib's foot, whose tendon is the brake's
+  layoutOf(dev) { return dev.g && dev.g.var === 1 ? { service: FAR_SIDE } : null; },
   sound: { r: 26 },
 
   parts(q) {
@@ -224,6 +228,7 @@ const KIND = {
     const st = dev.st, s = v.s, dt = f.dt, jam = c01(st.jam), stall = num(st.stall) | 0;
     // live: 1 running, 0 switched off or without power (no `on` in the tile yet: it runs); every motor and light goes by it
     const live = st.on !== false ? c01(dev.pw * 5) : 0, lit = (0.25 + 0.75 * live) * dev.glowK;
+    v.gdv.uI += glowStep(0.8 * lit - v.gdv.uI);
     const want = jam > 0.5 ? 0 : num(st.w) * live;
     s[0] += (want - s[0]) * (1 - Math.exp(-dt * (jam > 0.5 ? 2.2 : 1.6)));        // (a wedged drum comes to rest in two seconds: never a jerk)
     s[2] += (jam - s[2]) * (1 - Math.exp(-dt * 6));
