@@ -1040,8 +1040,13 @@ def u_exp(kind, seed):
         return None, []
     k = DV.KINDS[kind]
     ah = n.d["ahold"]
-    ah["end_t"] = H.now() + 4 * GH                      # (the session runs past the hour: the horizon is the hour)
-    exp = {c: v for c, v in P.exposure(H, hive, dev, 0, k).items() if c in EXP_MEASURE and math.isfinite(v)}
+    ah["end_t"] = H.now() + 4 * GH                      # (the session runs past the hour measured here)
+    day, PM.GAME_DAY = PM.GAME_DAY, GH                  # (a kind says what it does up to her projected exit, at most a
+    try:                                                # game day - panel.horizon_s, audit F4 -, or an hour of it: asked
+        exp = P.exposure(H, hive, dev, 0, k)            # for the hour here, both say the same)
+    finally:
+        PM.GAME_DAY = day
+    exp = {c: v for c, v in exp.items() if c in EXP_MEASURE and math.isfinite(v)}
     if not exp:
         return {}, []
     s0 = her_state(n)
