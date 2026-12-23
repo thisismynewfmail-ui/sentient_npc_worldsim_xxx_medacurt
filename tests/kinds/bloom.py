@@ -39,7 +39,24 @@ def _cut(bed, her, t):
         bed.k.cut(bed.H, bed.hive, bed.dev, by="hive")
 
 
-REACH = {"ache": _ribs, "flask": _flask, "hollow_flask": _cut, "verb:ret": _flask, "verb:withdraw": _flask}
+def _ripe(bed, her, t):
+    """One flask ripe, one half grown."""
+    if t == 0:
+        bed.dev["proc"]["fl"] = [1.0, 0.5, 0.0, 0.0, 0.0]
+        bed.dev["proc"]["ripe"] = 1
+        bed.dev["st"]["fl"] = [1.0, 0.5, 0.0, 0.0, 0.0]
+
+
+def _paid(bed, her, t):
+    """A growth the hive has paid for and nobody has started."""
+    from sentient.hollow import growth as G
+    if t == 0:
+        G._g(bed.hive)["queue"].append({"slot": "grow:loom:0", "kind": "loom", "t": bed.now, "paid": True, "paid_t": bed.now, "t0": None,
+                                        "gr": 0.0, "gr_t": None, "by": None, "design": False, "flaw": None})
+
+
+REACH = {"ribs": _ribs, "flask": _flask, "hollow_flask": _cut, "verb:ret": _flask, "verb:withdraw": _flask, "verb:flask": _ripe, "verb:wither": _ripe,
+         "verb:chill": _ripe, "chore:cut": _ripe, "chore:grow": _paid}
 
 
 def checks(ctx):
@@ -88,7 +105,7 @@ def checks(ctx):
         worst = max(worst, a)
         if her.med["mob"].get("bar"):
             after.append(a)
-    ctx.check(bed.words().count("ache") == 1 if isinstance(bed.words(), list) else "ache" in bed.words(), "the rib ache comes once")
+    ctx.check(bed.words().count("ribs") == 1 if isinstance(bed.words(), list) else "ribs" in bed.words(), "the rib ache comes once")
     ctx.check(her.med["mob"]["bar"] and bed.dev["proc"]["s"][0]["h"] <= 0.51, "it stops the draw and bars her")
     ctx.check(worst <= 0.351 and after == sorted(after, reverse=True), "her pain never rises after it (at most %.2f)" % worst)
     ctx.check(B.visit(her.med, bed.now + 99 * DAY) == "wait", "a barred woman is never asked again")
@@ -100,6 +117,18 @@ def checks(ctx):
     bed.let_out(her, "freed")
     ctx.check(had > 0.19 and her.body.parts["back"]["pain"] <= back0 + 0.02, "released in mid-cycle, her back stops aching (%.2f before)" % had)
     ctx.check(ml > 100 and her.body.blood_loss < 0.02 and her.med["mob"]["t"] is None, "with her blood back in her and nothing left mobilising")
+
+    # -- the player's own way out, step by step on the panel, in the middle of a draw
+    bed = ctx.bed(mind=False)
+    her = donor(bed)
+    bed.run(60)
+    ml = bed.dev["proc"]["s"][0]["ml"]
+    ctx.check(ml > 100 and bed.release(her) and not her.held and her.body.blood_loss < 0.02 and her.body.parts["back"]["pain"] <= back0 + 0.02,
+              "return, withdraw, free: she is out with her %.0f ml back in her and no ache" % ml)
+    bed = ctx.bed(mind=False)
+    her = bed.put("rested")
+    bed.dev["proc"]["s"][0]["ret"] = True
+    ctx.check(not bed.do("tonic") and not her.med.get("mob", {}).get("t"), "once someone is letting her out, no tonic is given")
 
     # -- her arms and the clamp slow it
     a, b = ctx.beds(2, mind=False)
