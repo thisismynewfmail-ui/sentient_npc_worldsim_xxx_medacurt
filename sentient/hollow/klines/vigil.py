@@ -102,7 +102,7 @@ THOUGHTS = {
     "sight.vigil": ["Is she watching me, or is it?", "She shook her head. I'm sure she shook her head.", "I'd rather have the dark."],
 }
 
-PERSONA = ("You stand, clothed, in a tall cylinder of dark green glass where two of the hive's halls meet. A net of fine filaments lies over your "
+PERSONA = ("You stand, clothed, in a tall bell of dark green glass where two of the hive's halls meet. A net of fine filaments lies over your "
            "sleeves and shoulders and glows with whatever you feel: calm is steady, hope is bright, despair is dim, and you cannot hide it. Behind your "
            "head is a rest of bone, above you a ring of small lenses that looks where you look, and sends it to the thing that rules this place, a few "
            "seconds late. It strains your eyes; now and then a hood comes down and lets them be. What is yours is where you look: you can keep watch, "

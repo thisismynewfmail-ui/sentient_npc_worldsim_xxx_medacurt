@@ -142,7 +142,7 @@ const KIND = {
     if (!far) for (const [a0, a1, lo, hi] of [[0.86, JAMB, 0.4, 0.26], [-0.86, -JAMB, 0.33, 0.3], [JAMB, TAU - JAMB, 0.004, 0.07], [0.86, 0.2, 0.75, 0.3], [-0.86, -0.2, 0.62, 0.34]]) {
       const arch = (u) => Math.pow(Math.abs(2 * u - 1), 1.7), rag = (u) => arch(u) + 0.3 * Math.pow(Math.sin(u * 9.42), 2);
       if (lo) chitin.push(sheet(6, 2, (u, v) => at(a0 + (a1 - a0) * u, 0.09 + v * (0.1 + lo * arch(u)), 0.028 + 0.012 * Math.sin(u * 19))));
-      sinew.push(sheet(6, 2, (u, v) => at(a0 + (a1 - a0) * u, 2.17 - v * (0.05 + hi * rag(u)), 0.03 + 0.01 * Math.sin(u * 19))));
+      (lo > 0.6 ? sinew : chitin).push(sheet(6, 2, (u, v) => at(a0 + (a1 - a0) * u, 2.17 - v * (0.05 + hi * rag(u)), 0.03 + 0.01 * Math.sin(u * 19))));
     }
     // the dark behind her: two panels of ribbed black skin against the glass's back, the spine seen between them
     for (const s of (far ? [] : [-1, 1])) sinew.push(sheet(7, 5, (u, v) => { const a = s * (0.17 + 0.62 * u), y = 0.1 + 2.0 * v; return at(a, y, 0.024 - (i7(u) ? 0.014 : 0) - 0.005 * Math.sin(v * 9 + s)); }));

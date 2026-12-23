@@ -3,7 +3,7 @@ audit E4: the rest is behind her head).  Plain data; what it means is in dev_vig
 
 ROW = dict(
     key="vigil", name="Vigil Lantern", label="Vigil Lantern", noun="the vigil lantern",
-    describe="A cylinder of dark green glass at a junction, and a woman standing in it. A net of filaments over her sleeves "
+    describe="A bell of dark green glass at a junction, and a woman standing in it. A net of filaments over her sleeves "
              "turns her into the hall's lamp, and a ring of small lenses above shows the Cantor what she sees.",
     alien=("Ithirn-Esk", "the lamp that sees"), gen=(2,), tier="A", module="dev_vigil", hooks=(),
     deck=(0, 1, 2, 3),

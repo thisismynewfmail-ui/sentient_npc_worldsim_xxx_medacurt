@@ -1,4 +1,4 @@
-"""The Vigil Lantern (docs/hollow-kinds/vigil.md): a cylinder of dark green glass at a junction and a woman standing in it, a
+"""The Vigil Lantern (docs/hollow-kinds/vigil.md): a bell of dark green glass at a junction and a woman standing in it, a
 net of filaments over her sleeves, a ring of small lenses above.  She is the hall's lamp and the Cantor's eye.
 
 Her light is what she feels (st.lt: 11 calm, 7 asleep, 6 despairing, 8-14 wavering with fear and hope, 0 when nobody lights it or
@@ -657,6 +657,8 @@ class Vigil(Kind):
         word = self.lamp_word(dev, s, occ, H)
         sends = word == "sending"
         lt, charge = num(st.get("lt")), clamp(num((dev.get("tray") or {}).get("lumen")))
+        if occ and pr.get("lt_t") is None and word == "sending":
+            lt = CALM                                           # (she stands there and nothing has been worked out yet: what she begins with)
         end = self.end_of(H, occ) if occ else now
         shift = clamp(end - now, 0.0, 8.0 * GH)
         eye, saw, lit = self.left(dev, s, now, shift) if occ else (0.0, 0.0, 0.0)
@@ -859,8 +861,7 @@ class Vigil(Kind):
             Verb("free", "release", on="slot", label="Open the glass", hold=1.0, fx="free", when=lambda c: None if c.v["seal"] >= 2 else "Break the seals first."),
             Verb("shade", "sabotage", label="Lower the shade", alarm=Alarm(found=0.03), effect="-", when=lambda c: "The shade is down." if c.v["st.shade"] else None),
             Verb("junction", "sabotage", label="Open the junction", hold=2.0, effect="(step)", when=lambda c: T.WHY["lock_open"] if c.v["jn"] >= 1 else None),
-            Verb("catch", "sabotage", label="Catch the frame", effect="(step)",
-                 when=lambda c: "Open the junction first." if c.v["jn"] < 1 else T.WHY["lock_open"] if c.v["jn"] >= 2 else None),
+            Verb("catch", "sabotage", label="Catch the frame", effect="(step)"),      # (do_catch says why not: a lock shows no reason of its own)
             Verb("close", "sabotage", label="Seal the junction", effect="-", alarm=Alarm(found=0.05),
                  when=lambda c: "Catch the frame first." if c.v["jn"] < 2 else T.WHY["latched"] if c.v["st.loop"] else None),
             Verb("blind", "sabotage", label="Blind the relay", effect="-", alarm=Alarm(now=0.10, why="blind"),

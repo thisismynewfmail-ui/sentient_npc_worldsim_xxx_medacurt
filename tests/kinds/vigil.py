@@ -359,6 +359,11 @@ def checks(ctx):
     _at(bed, 7.0)
     her = bed.put("calm")
     v = k.vals(bed.H, bed.hive, bed.dev, 0, her.n, her.sm)
+    raw = ctx.bed()
+    _at(raw, 7.0)
+    w = raw.put("calm")
+    raw.dev["proc"], raw.dev["st"] = {}, k.st0(raw.dev)
+    ctx.check(k.vals(raw.H, raw.hive, raw.dev, 0, w.n, w.sm)["lt"] == 11.0, "her light reads right before anything was worked out")
     ctx.check(v["lt"] == 11.0, "she has just stepped in: her light reads %.1f" % v["lt"])
     bed.run(5)
     bed.dev["st"]["on"] = False
