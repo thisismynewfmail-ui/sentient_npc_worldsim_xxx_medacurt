@@ -72,3 +72,6 @@ the builders before you found out; read it before you code and again before your
 
 ## Added on helper machine 7, Dec 23 ~10:00 UTC (binding)
 The session scratchpad /tmp/claude-0/s/066931837401/scratchpad is shared by every builder and verifier on this machine. Keep scratch files only in /tmp/claude-0/s/066931837401/scratchpad/d6-mindseye/ (verifiers: /tmp/claude-0/s/066931837401/scratchpad/d6-mindseye-v-<lens>/); never delete or change anything there outside your own folder.
+
+## Read also (binding)
+/tmp/claude-0/s/700943689241/scratchpad/factory/runs/d6-mindseye/from_coordinator.md
