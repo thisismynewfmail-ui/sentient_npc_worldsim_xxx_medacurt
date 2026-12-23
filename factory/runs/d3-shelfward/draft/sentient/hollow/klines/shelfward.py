@@ -94,6 +94,13 @@ LINES = {
         ("I've tied mine. Pass it on, gently.", "I've tied mine. Pass it on, and don't you bloody drop it."),
         ("This one's a sailor's knot. Somebody here knows ropes.", "A sailor's knot, damn me. Somebody here knows ropes."),
     ],
+    "shelfward.learn": [
+        ("It's us. It clicks when we walk. We're winding it.", "It's us. We walk and we wind the bloody thing."),
+        ("Listen. I stop, it stops. Do you see what that means?", "I stop, it stops. Damn them, do you see what that means?"),
+        ("Tell the next one: the floor winds the bars.", "Tell the next one, damn it: the floor winds the bars."),
+        ("All that walking. We've been locking our own doors.", "Gods. All that walking, and we've locked our own bloody doors."),
+        ("I had a clock like that. You had to wind it, or it let go.", "I had a clock like that. Leave the damned thing and it lets go."),
+    ],
     "shelfward.phrase": [
         ("That was no voice of theirs. Say it again.", "That was none of those bastards. Say it again."),
         ("There's someone out on the walk. A person. Pass it down.", "There's a person on the walk. Gods, pass it down."),
@@ -123,6 +130,7 @@ THOUGHTS = {
     "shelfward.call": ["Hold on to the bars.", "It sounds like being fetched home. It isn't.", "Bite your tongue and count."],
     "shelfward.dark": ["Tick. Tick. Slower.", "I know the way to the end of the walk.", "If it opens I take her hand first."],
     "shelfward.thread": ["Red wool. Somebody's shawl.", "Mine's the small neat one.", "The first knots are worn quite smooth."],
+    "shelfward.learn": ["So that is what they feed on. Our restlessness.", "Tell her. Tell the next. Quietly.", "Then what if none of us walked?"],
     "shelfward.phrase": ["Someone out there has a name for us.", "Keep the words. Share them out.", "They stood still to say it."],
     "sight.shelfward": ["How long has she been looking out?", "One of them saw me.", "They know each other's names. I could tell."],
 }

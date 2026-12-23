@@ -43,6 +43,8 @@ SAP_LIFT = 0.25            # under this the sap cannot lift one
 OPEN_S = 30.0              # clock s a grille stands open after a lift
 EAT_TO, EAT_H = 0.25, 0.2  # hunger and thirst at a running basin: eased to this, this much a game hour
 BAR_S = 36.0               # clock s an opened key bar stands before the springs have crept it back
+SLEEP_H = 0.19             # energy a game hour asleep on the ribs (0.14 net, a bed's rate: life/body.py)
+LEARN_S = 90.0             # clock s of pacing until the click underfoot means something to her (a quick mind: half)
 TONE_H = 0.1 / 24.0        # tone lost in a game hour lying still
 TONE_MIN = 0.3             # ... never under this here
 DQ_TAU = 120.0             # clock s: the disquiet's smoothing
@@ -92,13 +94,13 @@ class Shelfward(Kind):
     def tread(self, ah, mode=None):
         """What her treadle gives the spring, -1.5..1 of WIND_H: her steps, less the dead weight of a woman who lies still
         on purpose (ah None: out of the world, the row's constant)."""
-        still = KS.will(ah, "still", STILL_BG)
+        still = STILL_BG if ah is None else clamp(f_(ah.get("still")))
         feet = 1.0 if mode is None or mode in FEET else WIND_REST if mode != "still" else 1.0
         return feet * (1.0 - STILL_K * still)
 
     def din(self, ah, mode=None):
         """(what she adds to the disquiet, what her voice takes off it)."""
-        knock = KS.will(ah, "knock", KNOCK_BG)
+        knock = KNOCK_BG if ah is None else clamp(f_(ah.get("knock")))
         return (DIN_BG if mode is None else DIN.get(mode, 0.3)) + DQ_KNOCK * knock, CALM.get(mode, 0.0)
 
     def _tone(self, med, h):
@@ -115,6 +117,8 @@ class Shelfward(Kind):
         h = max(0.0, f_(dtc)) / GH
         if m != "pace":
             self._tone(med_of(n), h)
+        if m == "rest" and n.body.energy < 1.0:                       # (nothing keeps her from sleeping here)
+            n.body.energy = min(1.0, n.body.energy + SLEEP_H * h)
         ah["tread"] = round(self.tread(ah, m), 4)
         b, sp = n.body, int(f_((dev.get("st") or {}).get("sp")))           # (she eats and drinks at the basin while it runs)
         if sp & 1 and b.hunger > EAT_TO:
@@ -136,6 +140,8 @@ class Shelfward(Kind):
             th["k"] = int(th.get("k", 0)) + 1
             th["t"] = round(now, 1)
             evs.append("thread")
+        if self._learn(H, dev, slot, n, ah, m, max(0.0, f_(dtc)), now):
+            evs.append("learn")
         self._voice(H, dev, slot, n, ah, m, now)
         return evs
 
@@ -143,6 +149,24 @@ class Shelfward(Kind):
         ah["tread"], ah["din"], ah["calm"] = 0.0, 0.05, 0.0          # (a failing woman: the floor under her is let down)
         ah["seen"] = round(now, 3)
         return []
+
+    def _learn(self, H, dev, slot, n, ah, m, dtc, now):
+        """What the clicking is: each works it out on her own feet, or hears it from a neighbour who has (True: just now).
+        The grilles held in the dark by nothing else than the springs' ticking teach it to everyone at once."""
+        if ah.get("wise"):
+            return False
+        if m == "pace":
+            ah["paced"] = round(f_(ah.get("paced")) + dtc, 1)
+        told = any((o.d.get("ahold") or {}).get("wise") and _mode(o) in ("whisper", "comfort", "still") for o in self._beside(H, dev, slot))
+        quick = f_(ah.get("quick"), 0.5)
+        if not told and f_(ah.get("paced")) < LEARN_S * (1.5 - quick):
+            return False
+        if told:
+            ah["heard"] = round(f_(ah.get("heard")) + dtc, 1)
+            if ah["heard"] < 8.0:
+                return False
+        ah["wise"] = 1
+        return True
 
     def _voice(self, H, dev, slot, n, ah, m, now):
         """What of hers is heard along the tier, once each time she takes a mode up: the whisper log, the hive's log, and
@@ -260,6 +284,7 @@ class Shelfward(Kind):
                 g |= 1 << int(k)
         self._owe(pr)
         st["g"] = g
+        self._bar_niche(dev)                                           # (a sweep of old reservations may have cleared it)
         # 3. what the tier sounds and smells like
         n_in = len(women)
         want = clamp(turn / n_in - calm) if n_in else 0.0
@@ -415,36 +440,40 @@ class Shelfward(Kind):
 
     # ================================================================================================ her mind
     def scores(self, c, d, cm, now):
-        near = [f for f in c["fel"] if f[1] < 3.0]
-        afraid = 0.0
-        npcs = getattr(self, "_act", None) or {}
-        for f in near:
-            o = npcs.get(f[0])
-            em = getattr(getattr(o, "mind", None), "emotions", None) or {}
-            afraid = max(afraid, f_(em.get("fear")), f_(em.get("sadness")))
+        # (feel() says who is beside her; a mind run without a device has only what she sees)
+        near, afraid, wise = c.get("beside") or (sum(1 for f in c["fel"] if f[1] < 3.0), 0.5, 1)
         q, tie = c["quell"], f_((c.get("ties") or (0, 0))[1])
-        w = f_((c.get("st") or {}).get("w"))
+        w = f_(c.get("wind"), 0.5)
         out = {
             "rest": 0.2 + 0.6 * c["tired"] + (0.35 if c["night"] else 0.0) + 0.3 * q + 0.15 * c["calm"] - 0.4 * c["F"],
-            "pace": 0.3 + 0.35 * c["F"] + 0.3 * c["Ag"] + 0.2 * c["anxious"] + 0.15 * min(1.0, c["held_d"] / 600.0)
+            "pace": 0.42 + 0.35 * c["F"] + 0.3 * c["Ag"] + 0.2 * c["anxious"] + 0.15 * min(1.0, c["held_d"] / 600.0)
                     - 0.7 * c["tired"] - 0.4 * q,
             "knock": 0.1 + 0.35 * d["resist"] + 0.35 * c["Ag"] + 0.2 * c["outgoing"] + (0.3 if c["hu"] else 0.0)
                      - (0.4 if c["al_d"] < 6.0 else 0.0) - 0.3 * q,
             "whisper": (0.3 + 0.3 * c["outgoing"] + 0.2 * c["kind"] + 0.3 * tie + 0.2 * c["hope"]
                         - (0.35 if c["al_d"] < 5.0 else 0.0) - 0.3 * q) if near else -1.0,
-            "sing": 0.05 + 0.3 * c["cheerful"] + 0.25 * c["pious"] + 0.2 * c["calm"] + 0.2 * c["kind"] - 0.5 * c["F"]
+            "sing": 0.3 + 0.15 * c["hope"] + 0.3 * c["cheerful"] + 0.25 * c["pious"] + 0.2 * c["calm"] + 0.2 * c["kind"] - 0.5 * c["F"]
                     - (0.3 if c["al_d"] < 5.0 else 0.0),
             "comfort": (0.05 + 0.6 * c["kind"] + 0.6 * afraid + 0.2 * tie - 0.5 * c["F"] - 0.3 * q) if afraid > 0.35 else -1.0,
             # she has seen the springs: worth lying still for only while there is wind left to starve
-            "still": 0.6 * d["resist"] + 0.4 * c.get("nres", 0.0) + (0.1 if w > 0.05 else -0.2) + 0.1 * c["intellectual"],
+            "still": (0.55 * d["resist"] + 0.4 * f_(c.get("nres")) + 0.15 * c["hope"] + (0.1 if w > 0.05 else -0.3)
+                      - 0.2 * c["Ag"]) if wise else -1.0,
         }
         return out
 
     def feel(self, H, n, ah, rt, cm, c, now, dt):
-        self._act = H.s.npcs.active                                    # (what scores reads her neighbours by)
-        _, dev = H.devices.get(ah.get("dev"))
+        get = getattr(H.devices, "get", None)
+        dev = get(ah.get("dev"))[1] if get else None
         if dev is None:
             return
+        # the women on her two sides, for scores: heard and touched through the bars, never seen (so not among her percepts)
+        side = [o for o in self._beside(H, dev, ah.get("slot", 0)) if o.alive and not o.body.unconscious]
+        worst = 0.0
+        for o in side:
+            em = getattr(o.mind, "emotions", None) or {}
+            worst = max(worst, f_(em.get("fear")), f_(em.get("sadness")))
+        c["beside"], c["wind"] = (len(side), worst, 1 if ah.get("wise") else 0), f_((dev.get("st") or {}).get("w"))
+        ah["quick"] = round(f_(c.get("intellectual"), 0.5), 2)
         pr, w = dev.get("proc") or {}, n.d.get("hollow_where")
         t = f_(pr.get("temp"), CARE_C)
         ap = n.mind.approach
@@ -456,7 +485,7 @@ class Shelfward(Kind):
             ap("disgust", 0.3, 0.01, None, "ten of us, and one air to breathe", w, now)
         if c["held_d"] > 600.0:
             ap("boredom", 0.35, 0.01, None, "two paces, turn, two paces", w, now)
-        sing = any(f_((o.d.get("ahold") or {}).get("calm")) > 0.1 for o in self._beside(H, dev, ah.get("slot", 0)))
+        sing = any(f_((o.d.get("ahold") or {}).get("calm")) > 0.1 for o in side)
         if sing:
             ap("contentment", 0.25, 0.02, None, "somebody next to me is humming", w, now)
 
@@ -591,13 +620,23 @@ class Shelfward(Kind):
             return "Someone is in it: use the tumblers."
         dev["st"]["jam"] = _bits(dev["st"].get("jam")) | 1 << i
         dev["st"]["g"] = _bits(dev["st"].get("g")) | 1 << i
-        res = dev.get("res")
-        if not isinstance(res, list) or len(res) < SLOTS:
-            res = dev["res"] = (list(res) if isinstance(res, list) else []) + [None] * SLOTS
-            del res[SLOTS:]
-        res[i] = JAMMED                                               # (no hand of the hive's puts anyone there)
+        self._bar_niche(dev)
         self._pr(dev)["lift_t"], self._pr(dev)["lift_s"] = round(H.now(), 3), i
         return P.Done("The grille of niche %d leans and bites. It will not come down." % (i + 1))
+
+    @staticmethod
+    def _bar_niche(dev):
+        """A niche whose grille will not come down is kept for nobody: no hand of the hive's puts anyone there."""
+        jam, res = _bits((dev.get("st") or {}).get("jam")), dev.get("res")
+        if not jam:
+            return
+        res = (list(res) if isinstance(res, list) else []) + [None] * SLOTS
+        res = res[:SLOTS]
+        for i in range(SLOTS):
+            if jam >> i & 1 and not res[i]:
+                res[i] = JAMMED
+        if res != dev.get("res"):
+            dev["res"] = res
 
     @staticmethod
     def jam_slot(dev):

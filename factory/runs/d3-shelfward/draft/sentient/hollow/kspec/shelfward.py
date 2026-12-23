@@ -21,7 +21,9 @@ ROW = dict(
     # disquiet, bled the pawl pulled, jam grilles jammed open (10 bits), clue the tumblers' glyphs
     st={"g": 0, "w": 0.1, "sp": 0, "lamp": 0.25, "dq": 0.1, "bled": 0, "jam": 0, "clue": 0},
     session={"kind": "hold"}, exit=[], entry=None, fit={},
-    med={"tone": {"in": -0.004167, "cap": 1.0}},              # -0.1 a game day lying still; none lost while she paces
+    med={"tone": {"in": -0.004167, "cap": 1.0},              # -0.1 a game day lying still; none lost while she paces
+         "body.hunger": {"in": 0.0, "cap": 0.45}, "body.thirst": {"in": 0.0, "cap": 0.45},
+         "body.energy": {"in": 0.0, "cap": 1.0}},                  # (eased at a running basin; slept back while she rests)
     stops=[],
     body={"fed": True, "warmth": 1.0, "exertion": 0.1, "temp_band": (35.9, 37.7), "touches": (), "stasis": False,
           "conscious_floor": 0.0, "posture": "free"},
@@ -60,6 +62,8 @@ ROW = dict(
                      ("The power failed, and in the dark we heard the springs begin to run down", -0.2, 0.6)),
             "thread": (None, 0.0, "%s.thread", [("affection", 0.1, "somebody's hand through the bars with a knotted thread")],
                        ("A thread full of knots came along the tier from hand to hand, and I tied mine", 0.5, 0.6)),
+            "learn": ("still", 6.0, "%s.learn", [("hope", 0.12, "the springs run on our own feet"), ("defiance", 0.1, "I know what the clicking is")],
+                      ("It is our walking that winds the springs that keep the grilles shut", 0.4, 0.8)),
             "phrase": ("watch", 4.0, "%s.phrase", [("trust", 0.1, "words from outside the walls")], None),
         },
         "will": {"still": "still", "knock": "knock"},
@@ -73,7 +77,7 @@ ROW = dict(
                   "still": "lying still on purpose", "despair": "curled up with her face to the wall"},
         "pains": "shelfward", "persona": "shelfward",
         "lines": ("enter", "rest", "pace", "knock", "whisper", "sing", "comfort", "still", "despair", "grille", "bowl", "call",
-                  "dark", "thread", "phrase"),
+                  "dark", "thread", "learn", "phrase"),
     },
     social={"adjacent": "tier", "range": 4.6, "channel": None}, amb={"sight": True, "adds": ()},
     doctrine={"wants": {"transport": 1.3}, "gate": None},
