@@ -788,7 +788,9 @@ class Lattice(Kind):
             "ringrow": lambda: {"cells": V["shares"]},
             "minds": lambda: "%d of 6" % sum(on), "towns": lambda: size("known"), "places": lambda: size("known_places"),
             "de": lambda: round(energy_rate(dev, slot, eff) if mine else 0.0, 3),
-            "consw": lambda: ("silent" if not any(on) else "at odds" if cons < 0.35 else "agreeing" if cons < 0.75 else "of one mind"),
+            "consw": lambda: ("silent" if not any(on) else
+                              "falling into step" if cons < sum(1.0 - DISSENT_K * q["di"] for q, k in zip(rows, on) if k) / N - 0.15 else
+                              "at odds" if cons < 0.35 else "agreeing" if cons < 0.75 else "of one mind"),
             "sumw": lambda: sum_words(last) if last else "No sum agreed yet.",
             "nextw": nextw,
             "oddsw": lambda: ("The hive reckons its missions %d in 100 better for this ring." % round(50 * rk)) if rk >= 0.01 else
