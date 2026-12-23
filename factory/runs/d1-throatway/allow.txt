@@ -1,0 +1,7 @@
+sentient/hollow/kspec/throatway.py
+sentient/hollow/dev_throatway.py
+sentient/hollow/klines/throatway.py
+tests/kinds/throatway.py
+web/js/hollow/kind_throatway.js
+web/js/hollow/pose_throatway.js
+docs/hollow-kinds/throatway.md

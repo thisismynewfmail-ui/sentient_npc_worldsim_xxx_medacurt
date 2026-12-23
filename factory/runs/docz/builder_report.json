@@ -1,0 +1,59 @@
+{
+ "commits": [
+  "cff2924 docs: the registry, the panel's maths, the v2 economy and the decided v1 kinds (deltas of WP-03 to WP-09, WP-15, WP-17 and the economy closer)",
+  "ed66190 docs: the panel engine and its browser half, framework v2, the factory's plan message, the renderer manager and the crowd (deltas of WP-10 to WP-14, WP-18 to WP-20)",
+  "d9b3b77 docs: every Hollow suite has its row (deltas of WP-10 to WP-14, WP-18, WP-19, WP-20 and the harrow-ship suite's hand-off)",
+  "08d3878 docs: the kinds table has one row a kind; the index names the Hollow's factory and its design set",
+  "1b267d3 docs: two small slips in the Hollow page",
+  "17a9ecc docs: the hive plan tool and the two shared test helpers",
+  "05fa2d0 docs: the browser file list opens as it did, and the panel suite's count is its own",
+  "958feb7 docs: what a hive's beat and a player's take can still do to each other",
+  "83ef321 docs: a hold's lasting harm is to her mind, never her skin",
+  "86216be docs: the safety suite's row says the same of the crown's harm",
+  "a1bce12 docs: the lasting harm's sentence keeps the words a pending delta quotes",
+  "8fdab6e docs: the files table names every module of the Hollow",
+  "31b4939 docs: the allocator's time is judged on seven rounds, as its suite does"
+ ],
+ "summary": "The doc deltas of every package merged in phases I-A to I-C are in docs/hollow.md, docs/client.md, docs/testing.md and docs/README.md, except three pieces that belong in files that are not mine. The words suite passes. The registry suite's R-9 check passes; the suite as a whole is red here on its two wall-clock limits only, on a machine at load 42. One step could not be done: tools/hollow_docs.py does not exist on any branch, so there are no generated tables. Every delta, with what became of it and why, is in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/docz/report.md, section 3.",
+ "acceptance": [
+  {
+   "name": "tests/test_hollow_words.py",
+   "result": "PASS: rc=0, 0 failures, on 8fdab6e (the last commit that touches docs/hollow.md; the one after it changes one row of docs/testing.md, which the suite does not read)"
+  },
+  {
+   "name": "tests/test_hollow_registry.py (R-9)",
+   "result": "R-9 PASS (the 32 modes are the page's). Suite rc=1 on 8fdab6e: 358 checks pass, 2 wall-clock limits fail under load: R-11's fixtures 9.50 s (limit 1.5 s), the suite 17.67 s (limit 3 s), with 3.6 s of processor time in 19.1 s. The same code took 2.0 to 2.2 s on a quiet machine on 19 December. It still needs one quiet run on this branch"
+  },
+  {
+   "name": "R-9's two table conditions (kinds table = SPECS keys, hold.k covers the poses)",
+   "result": "Both hold, checked by a scratch script; the suite does not have these checks yet (WP-31)"
+  },
+  {
+   "name": "Every merged delta applied, merged or skipped with the reason",
+   "result": "Done, checked sentence by sentence. Skipped only what belongs in files that are not mine: WP-08 section 16, WP-04 section 5, WP-18's CLIENT amendments"
+  },
+  {
+   "name": "tools/hollow_docs.py tables pasted",
+   "result": "NOT DONE: the tool does not exist on any branch"
+  },
+  {
+   "name": "Content boundaries in every sentence",
+   "result": "The words suite's own scan, run over all four pages, finds nothing not allowed in docs/hollow.md; in the text added to the other three it flags one word, 'wetness', in the words suite's own row (it names what that suite looks for). I also read all the changed text"
+  },
+  {
+   "name": "The rows of docs/testing.md are true",
+   "result": "All 33 new or changed rows compared with what the suites print or with their code; two wrong numbers corrected (59 bad tables, 7 rounds)"
+  },
+  {
+   "name": "owncheck.py",
+   "result": "CLEAN, 4 files"
+  },
+  {
+   "name": "Commits signed, with both attribution lines",
+   "result": "13 of 13; worktree clean; nothing pushed"
+  }
+ ],
+ "deviations": "1. No generated tables: tools/hollow_docs.py is WP-31's to build and is on no branch yet. 2. R-9 runs only in part in today's suite; I checked its other two conditions by script. 3. Thirteen commits where the brief says one or a few: three carry the deltas, ten are small follow-ups. Not squashed, because a copy of the branch at 08d3878 is already on the remote (not pushed by me). 4. Text beyond the deltas (report section 4): rows for two suites that had none, one kinds-table row for each kind, files-table rows for cantor.py, holds.py, gallery.py and hooks.py, 'not wired yet' sentences where no code calls the thing today, paragraphs on tools/hive_plans.py and the test helpers, the README rows, and that a hold's lasting harm is on her mind and not on her skin. 5. WP-03's section 2 stands after the rules for running the suite, because the line it names as its anchor is about something else. 6. Suites whose rows I wrote but did not run myself, among them test_hollow_shaders.py (browser lane) and four whose queued runs I stopped, were compared with the trunk's own logs instead.",
+ "blocked": "Only the generated tables, until WP-31 delivers tools/hollow_docs.py.",
+ "notes": "Points 1 to 4 have their details in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/docz/doc_delta.md, the rest is in report.md beside it (sections 4 and 6). (1) Text still to go into other files: docs/npc-mind.md (runs/wp08/doc_delta.md section 16), docs/factory-design/design/errata.md (runs/wp04/doc_delta.md section 5), docs/factory-design/design/client_arch.md (runs/wp18/doc_delta.md, CLIENT part; two of its items are marked for the coordinator's decision). (2) The docs say 'not wired yet' in several places; each package that wires something must change its sentence. Section 2 lists them by package (WP-16, 21a, 22, 24, 25, 26, 30, 31). (3) Unmerged deltas, not applied: wp14-r2, wp14r3, wp15r3, wp16, wp21a, wp22, wp24, wp25, wp26, wp27, v1img. Section 3 lists where their anchors changed. wp14-r2's four changes must go in before wp14r3's. (4) tests/data/words_allow.txt has four entries that match nothing any more: lines 347, 349, 353, 355. (5) v1 residues in code that is not mine: nothing in the browser draws the snapshot's 'band'; tether.js hangs the Memory Loom's filaments from a fixed ring and does not ask haloOf; where no Maw stands, alien_actions._maw still sets a glyph on her hand. (6) Suites outside the Hollow with no row in docs/testing.md: test_admin_inventory.py, test_admin_inventory_browser.py, test_structures_v2.py, test_world_v2.py. (7) test_hollow_capsule_place.py has a row now; it is red on main too, on one check ('pinned exactly where the device holds her')."
+}

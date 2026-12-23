@@ -1,0 +1,485 @@
+seed 20261214
+ok   GAME_HOUR is the game's (50.0)
+ok   the doctrines are the hive's
+ok   the verb classes are the guard's
+ok   the castes are the hive's
+ok   the vitals are the vital floor's (blood, water, food, air, cold, heat)
+ok   the 32 documented hold.m modes are docs/hollow.md's (32)
+ok   the 33 factory keys are distinct and new
+ok   kspec.KINDS: the 14 v1 kinds, then the factory's 33 in the selection's order
+ok   SPECS holds the 47 rows
+ok   berth: its row validates strictly (live) and is what SPECS holds
+ok   berth: live, every strict field declared
+ok   berth: every field a holding kind needs declared
+ok   berth: conscious_floor 0, posture lying
+ok   berth: free, session, mind
+ok   berth: verb free's class release is known
+ok   frame: its row validates strictly (live) and is what SPECS holds
+ok   frame: live, every strict field declared
+ok   frame: every field a holding kind needs declared
+ok   frame: conscious_floor 0, posture standing
+ok   frame: free, session, mind
+ok   frame: verb free's class release is known
+ok   frame: verb halt's class sabotage is known
+ok   cocoon: its row validates strictly (live) and is what SPECS holds
+ok   cocoon: live, every strict field declared
+ok   cocoon: every field a holding kind needs declared
+ok   cocoon: conscious_floor 0, posture standing
+ok   cocoon: free, session, mind
+ok   cocoon: verb free's class release is known
+ok   loom: its row validates strictly (live) and is what SPECS holds
+ok   loom: live, every strict field declared
+ok   loom: every field a holding kind needs declared
+ok   loom: conscious_floor 0, posture seated
+ok   loom: free, session, mind
+ok   loom: verb free's class release is known
+ok   memory: its row validates strictly (live) and is what SPECS holds
+ok   memory: live, every strict field declared
+ok   memory: every field a holding kind needs declared
+ok   memory: conscious_floor 0, posture reclined
+ok   memory: free, session, mind
+ok   memory: verb free's class release is known
+ok   cradle: its row validates strictly (live) and is what SPECS holds
+ok   cradle: live, every strict field declared
+ok   cradle: every field a holding kind needs declared
+ok   cradle: conscious_floor 0, posture curled
+ok   cradle: free, session, mind
+ok   cradle: verb free's class release is known
+ok   organ: its row validates strictly (live) and is what SPECS holds
+ok   organ: live, every strict field declared
+ok   organ: every field a holding kind needs declared
+ok   organ: conscious_floor 0, posture standing
+ok   organ: free, session, mind
+ok   organ: verb free's class release is known
+ok   dynamo: its row validates strictly (live) and is what SPECS holds
+ok   dynamo: live, every strict field declared
+ok   dynamo: every field a holding kind needs declared
+ok   dynamo: conscious_floor 0, posture walking
+ok   dynamo: free, session, mind
+ok   dynamo: verb free's class release is known
+ok   dynamo: verb jam's class sabotage is known
+ok   dynamo: verb unjam's class hive is known
+ok   maw: its row validates strictly (live) and is what SPECS holds
+ok   maw: live, every strict field declared
+ok   maw: every field a holding kind needs declared
+ok   maw: conscious_floor 0, posture standing
+ok   maw: free, session, mind
+ok   maw: verb free's class release is known
+ok   vine: its row validates strictly (live) and is what SPECS holds
+ok   vine: live, every strict field declared
+ok   vine: a fixture: no slots, capacity, body or mind
+ok   echo: its row validates strictly (live) and is what SPECS holds
+ok   echo: live, every strict field declared
+ok   echo: every field a holding kind needs declared
+ok   echo: conscious_floor 0, posture seated
+ok   echo: free, session, mind
+ok   echo: verb free's class release is known
+ok   skinvat: its row validates strictly (live) and is what SPECS holds
+ok   skinvat: live, every strict field declared
+ok   skinvat: a fixture: no slots, capacity, body or mind
+ok   rest: its row validates strictly (live) and is what SPECS holds
+ok   rest: live, every strict field declared
+ok   rest: a fixture: no slots, capacity, body or mind
+ok   nexus: its row validates strictly (live) and is what SPECS holds
+ok   nexus: live, every strict field declared
+ok   nexus: a fixture: no slots, capacity, body or mind
+ok   block ids 471-517 in KINDS order
+ok   carousel: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   tally: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   shelfward: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   censer: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   carillon: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   lavage: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   drover: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   consoler: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   mimic: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   lexicon: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   ignition: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   lung: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   orrery: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   spinneret: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   thorn: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   bellows: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   bloom: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   orchard: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   arbour: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   inmost: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   lattice: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   murmur: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   galvanic: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   stepmill: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   galley: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   yoke: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   palate: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   somnarium: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   mindseye: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   mirrorhands: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   throatway: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   vigil: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   ganglion: its row validates (a stub, leniently) and is what SPECS holds (every field)
+ok   the pin holds the 485 ids 0..484, one name each
+ok   the registry keeps at least the 485 (519)
+ok   every one of the 485 blocks keeps its id (all)
+ok   the factory's 34 after them: 485-517 the 33 anchors in the selection's order, 518 the console socket (every one; 519 blocks in all)
+ok   the console socket is part of a device (hdev), no device kind of its own, as hard to break as an anchor
+ok   berth: the anchor block is the row's (471, Transport Rack Berth, carpet)
+ok   frame: the anchor block is the row's (472, Harvest Frame, carpet)
+ok   cocoon: the anchor block is the row's (473, Lithic Cocoon Root, carpet)
+ok   loom: the anchor block is the row's (474, Labor Loom Seat, stool)
+ok   memory: the anchor block is the row's (475, Memory Loom, chair)
+ok   cradle: the anchor block is the row's (476, Hush Cradle Cord, chain)
+ok   organ: the anchor block is the row's (477, Choir Organ Alcove, carpet)
+ok   dynamo: the anchor block is the row's (478, Lumen Dynamo Axle, cube)
+ok   maw: the anchor block is the row's (479, Sorting Maw, carpet)
+ok   vine: the anchor block is the row's (480, Nutrient Vine, chain)
+ok   echo: the anchor block is the row's (481, Echo Cistern, carpet)
+ok   skinvat: the anchor block is the row's (482, Skin Vat, cube)
+ok   rest: the anchor block is the row's (483, Rest Niche, carpet)
+ok   nexus: the anchor block is the row's (484, Cantor's Dais, carpet)
+ok   carousel: the anchor block is the row's (485, Grading Carousel, cube)
+ok   tally: the anchor block is the row's (486, Tally Spindle, cube)
+ok   shelfward: the anchor block is the row's (487, Shelf Ward Tier, carpet)
+ok   censer: the anchor block is the row's (488, Lull Censer, cube)
+ok   carillon: the anchor block is the row's (489, Calling Carillon, cube)
+ok   lavage: the anchor block is the row's (490, Lavage Colonnade, carpet)
+ok   drover: the anchor block is the row's (491, Drover's Ring, cube)
+ok   consoler: the anchor block is the row's (492, Consoler, stool)
+ok   mimic: the anchor block is the row's (493, Mimic Glass, stool)
+ok   lexicon: the anchor block is the row's (494, Lexicon Well, chair)
+ok   ignition: the anchor block is the row's (495, Spark Gallery, stool)
+ok   lung: the anchor block is the row's (496, Choir Lung, chair)
+ok   orrery: the anchor block is the row's (497, Haem Orrery, carpet)
+ok   spinneret: the anchor block is the row's (498, Clot Spinneret, carpet)
+ok   thorn: the anchor block is the row's (499, Fever Thorn, chair)
+ok   bellows: the anchor block is the row's (500, Ichor Bellows, carpet)
+ok   bloom: the anchor block is the row's (501, Root Bloom, carpet)
+ok   orchard: the anchor block is the row's (502, Replenishment Orchard, chair)
+ok   arbour: the anchor block is the row's (503, Mending Arbour, carpet)
+ok   inmost: the anchor block is the row's (504, Inmost Heart, cube)
+ok   lattice: the anchor block is the row's (505, Reckoning Lattice, chair)
+ok   murmur: the anchor block is the row's (506, Murmur Conduit, stool)
+ok   galvanic: the anchor block is the row's (507, Galvanic String, stool)
+ok   stepmill: the anchor block is the row's (508, Endless Stair, cube)
+ok   galley: the anchor block is the row's (509, Galley, stool)
+ok   yoke: the anchor block is the row's (510, Twin Yoke, cube)
+ok   palate: the anchor block is the row's (511, Palate, chair)
+ok   somnarium: the anchor block is the row's (512, Somnarium, carpet)
+ok   mindseye: the anchor block is the row's (513, Mind's-Eye Lathe, chair)
+ok   mirrorhands: the anchor block is the row's (514, Mirror Hands, stool)
+ok   throatway: the anchor block is the row's (515, Throatway Station, carpet)
+ok   vigil: the anchor block is the row's (516, Vigil Lantern, carpet)
+ok   ganglion: the anchor block is the row's (517, Ganglion, stool)
+ok   the frame's raw row validates
+ok   refused: an unknown field (kindspec frame: unknown field(s) colour)
+ok   refused: a `place` row (integration N-16: counts live in the generator's table, hive2/table.py, never in a KindSpec) (kindspec frame: unknown field(s) place)
+ok   refused: a `counts` field (kindspec frame: unknown field(s) counts)
+ok   refused: an unknown DSL path 'med.nonsense' (kindspec frame.entry: unknown DSL path 'med.nonsense')
+ok   refused: an unknown DSL path 'body.soul' (kindspec frame.entry: unknown DSL path 'body.soul')
+ok   refused: an unknown DSL path 'dev.st' (kindspec frame.entry: unknown DSL path 'dev.st')
+ok   refused: an unknown DSL path 'hive.line.nonsense' (kindspec frame.entry: unknown DSL path 'hive.line.nonsense' (no line 'nonsense'))
+ok   refused: an unknown DSL path 'dev.tray.gold' (kindspec frame.entry: unknown DSL path 'dev.tray.gold' (no resource 'gold'))
+ok   refused: an unknown DSL path 'foo.bar' (kindspec frame.entry: unknown DSL path 'foo.bar')
+ok   refused: an unknown DSL path 'hive.stock.parts' (kindspec frame.entry: unknown DSL path 'hive.stock.parts' (no stock 'parts'))
+ok   refused: an unknown DSL path 'med.grade' (kindspec frame.entry: unknown DSL path 'med.grade')
+ok   refused: an unknown DSL path 'Med.hb' (kindspec frame.entry: unknown DSL path 'Med.hb')
+ok   refused: an unknown DSL path 'dev.st.a.b' (kindspec frame.entry: unknown DSL path 'dev.st.a.b')
+ok   refused: an unknown DSL op (kindspec frame.exit[0].rule: unknown DSL op '~' in ['med.plasma', '~', 0.5])
+ok   refused: an ordered op on a word (kindspec frame.exit[0].rule: '>=' compares with a number, not 'much')
+ok   refused: 'is' with a number (kindspec frame.entry: 'is' needs True or False, not 1)
+ok   refused: 'in' without a list (kindspec frame.entry: 'in' needs a list, not 'labor')
+ok   refused: an empty any (kindspec frame.entry: an 'any' rule must be {'any': [rule, ...]} with at least one rule: {'any': []})
+ok   refused: a rule nested without 'any' (kindspec frame.entry: a clause is [path, op, value], not [['med.hb', '<', 1]])
+ok   refused: an unknown resource (makes) (kindspec frame.makes key: unknown resource 'gold')
+ok   refused: an unknown resource (eats) (kindspec frame.eats key: unknown resource 'plasma')
+ok   refused: an unknown resource (tray) (kindspec frame.tray key: unknown resource 'pearls')
+ok   refused: an unknown volume cap (kindspec frame.session.cap_vol key: 'blood' is not one of anatomy, bloom, brine, calm, census, charge, clotsil)
+ok   refused: a verb class outside the classes (kindspec frame.verbs.pump: 'harm' is not one of info, care, sabotage, release, loot, cosmetic, hive)
+ok   refused: the class 'player' (kindspec frame.verbs.halt: 'player' is not one of info, care, sabotage, release, loot, cosmetic, hive)
+ok   the hive's own class is accepted
+ok   refused: an unknown effect key (kindspec frame.effects.halt: unknown effect key 'explode' (integration 3.9))
+ok   refused: an effect for an undeclared verb (kindspec frame.effects: an effect for the undeclared verb 'gem')
+ok   refused: a line_zero at no place (kindspec frame.effects.halt: unknown effect key 'line_zero:sap@moon:2' (integration 3.9))
+ok   refused: an effect amount that is not finite (kindspec frame.effects.halt: unknown effect key 'lockout:inf' (integration 3.9))
+ok   refused: the effect key 'take:serum_vial:N' (kindspec frame.effects.halt: unknown effect key 'take:serum_vial:N' (integration 3.9))
+ok   refused: the effect key 'take:serum_vial:0' (kindspec frame.effects.halt: unknown effect key 'take:serum_vial:0' (integration 3.9))
+ok   refused: the effect key 'take:serum_vial:-1' (kindspec frame.effects.halt: unknown effect key 'take:serum_vial:-1' (integration 3.9))
+ok   refused: the effect key 'take:serum_vial:1.5' (kindspec frame.effects.halt: unknown effect key 'take:serum_vial:1.5' (integration 3.9))
+ok   refused: the effect key 'take::n' (kindspec frame.effects.halt: unknown effect key 'take::n' (integration 3.9))
+ok   refused: the effect key 'take:Serum:n' (kindspec frame.effects.halt: unknown effect key 'take:Serum:n' (integration 3.9))
+ok   refused: the effect key 'take:serum_vial' (kindspec frame.effects.halt: unknown effect key 'take:serum_vial' (integration 3.9))
+ok   refused: the effect key 'take:serum_vial:n:2' (kindspec frame.effects.halt: unknown effect key 'take:serum_vial:n:2' (integration 3.9))
+ok   every effect key integration 2.2 writes is accepted (54 keys; take:<item>:n - every unit ready - included) (none refused)
+ok   refused: a nested path in an open namespace (kindspec frame.entry: unknown DSL path 'ah.a.b')
+ok   refused: a clause comparing with a dict (kindspec frame.entry: a clause compares with plain values (a word, a number, True, False, None): ['hive.doctri)
+ok   refused: a list holding NaN (kindspec frame.entry: a clause compares with plain values (a word, a number, True, False, None): ['hive.doctri)
+ok   refused: a v2 override that drops a holding kind's session (kindspec frame.v2: a live holding kind declares its session, body and mind)
+ok   refused: conscious_floor 0.2 (kindspec frame.body.conscious_floor: must be 0.0: no device keeps a woman awake (F-4), not 0.2)
+ok   refused: conscious_floor NaN (kindspec frame.body.conscious_floor: must be 0.0: no device keeps a woman awake (F-4), not nan)
+ok   refused: a posture outside the neutral list (kindspec frame.body.posture: 'kneeling' is not one of standing, seated, reclined, lying, curled, walking, work)
+ok   refused: a live holding body without its posture (kindspec frame.body: a live holding kind's body declares posture)
+ok   refused: a touch past 1 (kindspec frame.body.touches[0]: 1.5 is out of 0.0..1.0)
+ok   refused: a temperature band upside down (kindspec frame.body.temp_band: (low, high) with low < high, not (38.0, 37.0))
+ok   refused: slots != len(pose) (kindspec frame.pose: one pose a slot: 1 poses for 2 slots)
+ok   refused: a holding kind without a pose (kindspec frame.pose: a kind that holds has a pose)
+ok   refused: a live fixture with a body, session and mind (kindspec frame: a fixture holds nobody: no body, session or mind)
+ok   refused: an unknown block shape (kindspec frame.block.shape: 'sphere' is not one of cube, carpet, stool, chair, chain)
+ok   refused: an rgb past 255 (kindspec frame.block.rgb[0]: 300 is out of 0..255)
+ok   refused: a fourth deck (kindspec frame.deck[0]: 4 is not one of 0, 1, 2, 3)
+ok   refused: an unknown tier (kindspec frame.tier: 'D' is not one of A, B, C, old)
+ok   refused: an unknown generator (kindspec frame.gen[0]: 3 is not one of 1, 2)
+ok   refused: an unknown caste (kindspec frame.chores[0].caste[0]: 'overseer' is not one of cantor, mask, pilot, seeker, reaper, keeper, wrigh)
+ok   refused: a job declared twice (kindspec frame.chores: a job is declared twice: ['restart', 'restart'])
+ok   refused: a chore's own score for a caste it does not name (kindspec frame.chores[0].score key: 'drone' is not one of wright)
+ok   refused: a chore's score that is not a pair (kindspec frame.chores[0].score.wright: a caste's score is (base, a tend), not (0.8,))
+ok   a chore's own score for one of its castes is accepted
+ok   refused: a chore reading a tile key the row does not publish (kindspec frame.chores[0].when: 'dev.st.glow': the row publishes no tile key 'glow' (st))
+ok   refused: a will mode that is not a mode (kindspec frame.mind.will: the will mode 'sulk' is not one of the kind's modes)
+ok   refused: a hold.m outside the 32 documented (kindspec frame.mind.hm.count: 'kneel' is not one of struggle, panic, plead, call, defiant, endure, watch, talk)
+ok   refused: a reads flag that is not a will flag (kindspec frame.mind.reads: 'sulk' is not one of the kind's will flags [])
+ok   refused: '@wants' not leading (kindspec frame.exit[0].to: '@wants' may only lead the destinations)
+ok   refused: a v2 override of the key (kindspec frame.v2: 'key' cannot be overridden for gen-2 hives)
+ok   refused: a v2 override with an unknown path (kindspec frame.v2.entry: unknown DSL path 'med.nonsense')
+ok   refused: a recovery need that is not a need (kindspec frame.recovery.treats[0]: 'sorrow' is not one of blood, water, food, air, cold, heat, plasma, hb, plt)
+ok   refused: a live holding row without a session (kindspec frame: a live row must declare session)
+ok   refused: a live row without `distressing` (D8) (kindspec frame: a live row must declare distressing)
+ok   a stub validates leniently (live False, defaults filled, label = name)
+ok   refused: a stub without st (kindspec testkind: a stub row must declare st)
+ok   refused: a stub without its pose (kindspec testkind: a stub row must declare pose)
+ok   refused: a stub's pose tuple one short (kindspec testkind.pose: one pose a slot: 1 poses for 2 slots)
+ok   refused: a stub's unknown field (kindspec testkind: unknown field(s) colour)
+ok   refused: a v2 override on a factory-only kind (kindspec testkind.v2: only a kind of both generators (gen (1, 2)) overrides fields for gen-2 hives)
+ok   refused: a stub row marked live (the strict mode) (kindspec testkind: a live row must declare label, hooks, crowned, care, draw, idle, needs_power, shed, makes, )
+ok   refused: a live factory kind without its alien name (kindspec testkind.alien: a live factory kind names its alien designation (CONTROLS 2.4's header))
+ok   a clause compares her med
+ok   missing med reads its default
+ok   clauses AND
+ok   'any' ORs rules
+ok   None and [] always hold
+ok   == != in and 'not in' compare as JSON: a bool equals only a bool (st.on == False is v1's `is False`); 'is' is truthiness
+ok   out of the world (no body, no mind) a body or feeling clause is False, whatever its op
+ok   in the world: her body (with the derived bleeding, head pain and fracture) and her feelings
+ok   junk (NaN, a word, None) reads as the documented default in an ordered comparison
+ok   a clause after a failed one is never evaluated: no roll drawn
+ok   a roll draws exactly one number
+ok   no rng: nothing is rolled under
+ok   a waived path's clause holds (F-11)
+ok   the derived med paths (hours since a draw, the strongest call, marrow, days since a cycle, grades)
+ok   never drawn: a long time since
+ok   the hive's lines (per deck at the device's deck), stocks, banks and bands; the device's derived fields
+ok   the device's deck (F-7): 1-3 its own, anything else - missing, a word, NaN, an infinity a save can hold - deck 1, never an error (hive.pw, hive.band, hive.line.*; test and compile_rule) (13 decks)
+ok   test() refuses an unknown path
+ok   compile_rule refuses a malformed rule with a ValueError (every one)
+ok   compile_rule(rule)(ctx) == test(rule, ctx) on 2000 seeded rules and contexts, the same random draws (822 hold; 1.24 s)
+ok   the seeded rules hold and fail both (822 of 2000 hold)
+ok   compiled once: the same closure for the same rule
+ok   R-2 berth: the registered kind is its row, exactly (label, noun, describe, slots, pose, verbs, harsh, touches, body, power, module, hooks, st)
+ok   R-2 frame: the registered kind is its row, exactly (label, noun, describe, slots, pose, verbs, harsh, touches, body, power, module, hooks, st)
+ok   R-2 cocoon: the registered kind is its row, exactly (label, noun, describe, slots, pose, verbs, harsh, touches, body, power, module, hooks, st)
+ok   R-2 loom: the registered kind is its row, exactly (label, noun, describe, slots, pose, verbs, harsh, touches, body, power, module, hooks, st)
+ok   R-2 memory: the registered kind is its row, exactly (label, noun, describe, slots, pose, verbs, harsh, touches, body, power, module, hooks, st)
+ok   R-2 cradle: the registered kind is its row, exactly (label, noun, describe, slots, pose, verbs, harsh, touches, body, power, module, hooks, st)
+ok   R-2 organ: the registered kind is its row, exactly (label, noun, describe, slots, pose, verbs, harsh, touches, body, power, module, hooks, st)
+ok   R-2 dynamo: the registered kind is its row, exactly (label, noun, describe, slots, pose, verbs, harsh, touches, body, power, module, hooks, st)
+ok   R-2 maw: the registered kind is its row, exactly (label, noun, describe, slots, pose, verbs, harsh, touches, body, power, module, hooks, st)
+ok   R-2 vine: the registered kind is its row, exactly (label, noun, describe, slots, pose, verbs, harsh, touches, body, power, module, hooks, st)
+ok   R-2 echo: the registered kind is its row, exactly (label, noun, describe, slots, pose, verbs, harsh, touches, body, power, module, hooks, st)
+ok   R-2 skinvat: the registered kind is its row, exactly (label, noun, describe, slots, pose, verbs, harsh, touches, body, power, module, hooks, st)
+ok   R-2 rest: the registered kind is its row, exactly (label, noun, describe, slots, pose, verbs, harsh, touches, body, power, module, hooks, st)
+ok   R-2 nexus: the registered kind is its row, exactly (label, noun, describe, slots, pose, verbs, harsh, touches, body, power, module, hooks, st)
+ok   echo (gen 1): the decided describe and touches - it names seated and jaw; none of 24 removed words; every touch a pressure on head <= 0.1 (1 touches)
+ok   echo (gen 2): the decided describe and touches - it names seated and jaw; none of 24 removed words; every touch a pressure on head <= 0.1 (1 touches)
+ok   maw (gen 1): the decided describe and touches - it names pockets and band; none of 24 removed words; every touch a pressure on l_hand <= 0.2, r_hand <= 0.2 (2 touches)
+ok   maw (gen 2): the decided describe and touches - it names pockets and band; none of 24 removed words; every touch a pressure on l_hand <= 0.2, r_hand <= 0.2 (2 touches)
+ok   memory (gen 1): the decided describe and touches - it names filaments and hair; none of 24 removed words; every touch a pressure on head <= 0.1, l_forearm <= 0.1, r_forearm <= 0.1 (3 touches)
+ok   memory (gen 2): the decided describe and touches - it names filaments and hair; none of 24 removed words; every touch a pressure on head <= 0.1, l_forearm <= 0.1, r_forearm <= 0.1 (3 touches)
+ok   the Echo Cistern seated in both generators (decisions.md)
+ok   frame: session ml: 800.0 (the module's 800.0)
+ok   frame: the blood-loss stop: 0.32 (the module's 0.32)
+ok   frame: the faint stop: 0.3 (the module's 0.3)
+ok   frame: unseen restart (game hours): 150.0 (the module's 150.0)
+ok   frame: session deficit cap: 0.6 (the module's 0.6)
+ok   frame: thirst a ml x 250: 0.05 (the module's 0.05)
+ok   cocoon: leach: 0.03 (the module's 0.03)
+ok   cocoon: bone floor: 0.6 (the module's 0.6)
+ok   cocoon: growth hours: 48.0 (the module's 48.0)
+ok   cocoon: ripe: 0.95 (the module's 0.95)
+ok   loom: strain a game hour: 0.05 (the module's 0.05)
+ok   loom: unseen delivery: 3.0 (the module's 3.0)
+ok   loom: tray: 4 (the module's 4)
+ok   loom: v1 parts in all: 1.0 (the module's 1.0)
+ok   organ: hoarse a game hour: 0.06 (the module's 0.06)
+ok   dynamo: strain a game hour: 0.07 (the module's 0.07)
+ok   dynamo: collapse: 0.08 (the module's 0.08)
+ok   cradle: hush a game hour: 0.04 (the module's 0.04)
+ok   memory: session hours: 1.0 (the module's 1.0)
+ok   memory: background shield: 0.25 (the module's 0.25)
+ok   echo: session hours: 1.0 (the module's 1.0)
+ok   echo: background silence: 0.25 (the module's 0.25)
+ok   cradle: recovery plasma a game hour: -0.03125 (the module's -0.03125)
+ok   cradle: recovery strain a game hour: -0.025 (the module's -0.024999999999999998)
+ok   cradle: recovery hoarse a game hour: -0.025 (the module's -0.024999999999999998)
+ok   cradle: recovery hush a game hour: 0.04 (the module's 0.04)
+ok   cradle: recovery bone a game hour: 0.012083 (the module's 0.012083333333333333)
+ok   the loom's v1 makes are dev_loom.PARTS' shares ({'plates': 0.35, 'silk': 0.45, 'lumen': 0.2})
+ok   the frame's halt stops it, the dynamo's jam jams it (3.9's keys)
+ok   berth: its MindSpec names the v1 branch - KIND_MODES, hm {'muffled': 'call', 'wake': 'panic'} (SPEC, HM_OVER), 10 line keys of 'berth' in LINES and THOUGHTS (R-6), PAINS, P_DEVICE (all there)
+ok   frame: its MindSpec names the v1 branch - KIND_MODES, hm {'watch_gems': 'watch', 'dizzy': 'sag', 'cold': 'endure'} (SPEC, HM_OVER), 13 line keys of 'frame' in LINES and THOUGHTS (R-6), PAINS, P_DEVICE (all there)
+ok   cocoon: its MindSpec names the v1 branch - KIND_MODES, hm {'muffled': 'call', 'numb': 'drift'} (SPEC, HM_OVER), 9 line keys of 'cocoon' in LINES and THOUGHTS (R-6), PAINS, P_DEVICE (all there)
+ok   loom: its MindSpec names the v1 branch - KIND_MODES, hm {'weep': 'despair', 'whisper': 'talk'} (SPEC, HM_OVER), 7 line keys of 'loom' in LINES and THOUGHTS (R-6), PAINS, P_DEVICE (all there)
+ok   memory: its MindSpec names the v1 branch - KIND_MODES, hm - (SPEC, HM_OVER), 10 line keys of 'memory' in LINES and THOUGHTS (R-6), PAINS, P_DEVICE (all there)
+ok   cradle: its MindSpec names the v1 branch - KIND_MODES, hm {'wake_panic': 'panic'} (SPEC, HM_OVER), 6 line keys of 'cradle' in LINES and THOUGHTS (R-6), PAINS, P_DEVICE (all there)
+ok   organ: its MindSpec names the v1 branch - KIND_MODES, hm {'weep': 'hum', 'breathless': 'sag'} (SPEC, HM_OVER), 7 line keys of 'organ' in LINES and THOUGHTS (R-6), PAINS, P_DEVICE (all there)
+ok   dynamo: its MindSpec names the v1 branch - KIND_MODES, hm {'stumble': 'resist', 'collapse': 'faint'} (SPEC, HM_OVER), 6 line keys of 'wheel' in LINES and THOUGHTS (R-6), PAINS, P_DEVICE (all there)
+ok   maw: its MindSpec names the v1 branch - KIND_MODES, hm - (SPEC, HM_OVER), 0 line keys of 'maw' in LINES and THOUGHTS (R-6), PAINS, P_DEVICE (all there)
+ok   echo: its MindSpec names the v1 branch - KIND_MODES, hm {'rage': 'struggle'} (SPEC, HM_OVER), 5 line keys of 'echo' in LINES and THOUGHTS (R-6), PAINS, P_DEVICE (all there)
+ok   every hold.m a v1 kind shows is one of the 32 documented (29)
+ok   the will flags are captive_mind._will's five
+ok   loom: Loom.tick reads the will flag resist (R-5: WILL_READS)
+ok   memory: Memory.tick reads the will flag shield (R-5: WILL_READS)
+ok   organ: Organ.tick reads the will flag break (R-5: WILL_READS)
+ok   echo: Echo.tick reads the will flag silence (R-5: WILL_READS)
+ok   _stock's choices: the registry's exits (+ the failing rule) give the v1 orders on 6000 seeded women, with the same random draws
+ok   the seeded women reach every branch (None, drained, failing, leached, needed, read, rested, spent, voice kept, voiceless)
+ok   _staff's kinds: V1['staff'] gives the v1 list on 3000 seeded hives, the same random draws
+ok   cantor._rested's limits == rested(med, CROWNED) == rested(med, ('staff',)) on 4000 women
+ok   gallery._rested's limits == rested(med, ('show',)) on 4027 women - a bone of 0 whole, as v1's `or 1.0` (every one)
+ok   first_station's order == first_order_v1 on 3000 women
+ok   fallback_for(gen 1) == first_station's order on 2000 women and orders (HollowLead, _bg_orders: the v1 fallback, whatever the order carries)
+ok   first_station's kinds have no entry gate in a v1 hive: ECONOMY 4.5's gate filter changes no v1 choice (berth, cocoon, cradle, echo, frame, memory, organ)
+ok   first_station_v1(doctrine) is the doctrine's list
+ok   _prefill's favourites == prefill_fav(d, 1)
+ok   DOCTRINE_WANTS == doctrine_wants(d, 1), duplicates kept (None for an unknown doctrine)
+ok   holds._work_devs' order == crown_order(power) on 215 powers - the wheel first under 0.6, a falsy power (None, 0, '') as low as v1's `or 0.0`, a hive without one not low (every one)
+ok   CROWNED == devices.CROWNED; in a v1 hive the crown walks her to ('loom', 'dynamo') + the feeders (cantor._order)
+ok   recovery_for(vital) == devices.RECOVERY for every vital (the cradle, then the berth)
+ok   update_held's flags from the posture == v1's from the pose (every kind)
+ok   the Echo Cistern seated (decisions.md) sits - the one flag that changes, with WP-08's seat
+ok   F-11: a purged cradle waives the hush mark - and nothing else
+ok   F-11: a drained woman stays, purged or not
+ok   _hive_beat's makers: kinds_making('power', 1) ('dynamo',), kinds_making('reach', 1) ('organ',)
+ok   _hive_beat's power: makes.power x the walkers on their feet == v1's on 4000 devices
+ok   _hive_beat's reach: 0.25 + makes.reach (0.15) a voice, the Cantor alive
+ok   _stock's pens: a failing woman to the menders ('cradle',), the rest where the doctrine wants
+ok   _rested's sources: staff_sources(1) ('berth', 'cradle') - the stores, then the menders (the score its index)
+ok   the stores ('berth',): the gallery's specimens, the Keeper's 'choir_store'
+ok   the Wright's 'a machine looked over': machines(1), every kind but ('rest', 'nexus')
+ok   the feeders: kinds_with_hook('serve') == kinds_with_hook('bowl') == ('vine',)
+ok   update_held's faint anim: flags()['lies'] (lying, curled) == v1's idle poses (berth, cradle)
+ok   _wright's and _drone's machine jobs == the chores' when and score on 6000 devices (705 jobs)
+ok   _skin_jobs: the skin vat's skin chore, w 1.1 for a Wright
+ok   HollowTend: every v1 chore's dur and anim are its job's (collect, crack, restart, skin, unjam)
+ok   every kind_ext / ext a site calls names a hook of its kind's row (18 calls)
+ok   gallery._rested at the show marks == its v1 form on 672 women (64 fit): every one
+ok   gallery._rested: a rested woman is shown; failing or fainted, never
+ok   R-1: blocks.HOLLOW_DEVICE names exactly the rows (47)
+ok   R-1: each anchor block's id, label, shape, colour and light are its row's (all)
+ok   R-2: devices.KINDS names exactly the rows (the 47)
+ok   R-2: dev_basic's bones repeat no row value - every one @register @from_spec, no class literal of 22 row attributes (none)
+ok   R-2: from_spec copies the row onto the class (a changed row changes the class; a changed class attribute never moves the row)
+ok   R-2: from_spec of a kind without a row raises KeyError (never silently the defaults)
+ok   R-2: Kind.sp is the kind's row (None for the base) (all 47)
+ok   R-10: devices.CROWNED == kindspec.CROWNED ('loom', 'dynamo', 'stepmill', 'galley')
+ok   R-10: v1 hive_gen.CAPTIVE_KINDS (the stock) are the v1 rows that hold and count ['berth', 'cocoon', 'cradle', 'dynamo', 'echo', 'frame', 'loom', 'memory', 'organ']
+ok   integration 2.1: the kinds that hold and do not count are the passing and the care kinds ['arbour', 'carousel', 'consoler', 'drover', 'lavage', 'maw', 'orchard', 'somnarium', 'throatway']
+ok   the factory layout's places (hive2/table.KEEPING, a plan's `capacity`) are every kind that holds but the Maw, with the stands and the pens (agrees)
+ok   R-10: Devices.capacity counts the places of the rows that hold and count (75)
+ok   economy_minds.md 4.5: cantor.py names no kind in its code - the registry does (none)
+ok   economy_minds.md 4.5: gallery.py names no kind in its code - the registry does (none)
+ok   R-11: cantor._stock and _staff (the registry's exits, recovery kinds, wants, stores, staffing) == the frozen v1 code on 12 recorded fixture hives - the same orders (18 standing), puts (48 moved), pens, records, logs and random draws (identical)
+ok   R-11: manager.first_station == the frozen v1 first_station for 828 records (every one)
+ok   R-11: manager._prefill == the frozen v1 _prefill on 2 seeded hives - the same women in the same places (identical)
+ok   R-11: every pre-filled captive wears the Maw's band (med.band), never v1's mark (all banded)
+ok   R-11's fixture hives take under 90 times the fixed work (51.1: 1.99 s of the processor)
+ok   spec() of an unknown kind raises KeyError (never silently empty)
+ok   live(): a kind's flag (a stub's False); anything else False
+ok   live_kinds(): the 14
+ok   exit_rules: the frame's drained exit, to the Orchard first in a v2 hive
+ok   entry_rule: no gate on the v1 frame, ECONOMY R3's in a v2 hive
+ok   session_of: the loom's v1 session, a shift in a v2 hive
+ok   field(): a gen-2 hive reads a kind's v2 override (the loom's part split, the frame's exits), a gen-1 hive the row
+ok   field(): the Maw bands her in both generators (decisions.md: the v1 Maw's removable band) - no v2 override
+ok   field() needs the hive's generator (no default: a v1 hive's kind is never read as a factory's)
+ok   resolve_to: the doctrine's wants, else the defaults
+ok   recovery_for: by need and generator (a v2 berth takes no air)
+ok   chores_for(k, 2): the kind's own, then repair and regrow - and service where there is a sabotage verb
+ok   repair's materials: + a gem for the dynamo, + silk for the memory loom
+ok   chores_for(k, 1): the v1 jobs only
+ok   kinds_making(res, 2): reach, power, the vine's gel
+ok   kinds_making() needs the hive's generator (no default, as field())
+ok   flow_graph() needs the hive's generator (no default, as field())
+ok   draw_kinds(): of v1's, the frame (audit D6's budget)
+ok   will(): her flag in the world (0..1), the background constant out of it
+ok   doctrine_wants(d, 2): the doctrine's weighted kinds, never recovery
+ok   prefill_fav(d, 2): the wanted kinds, the most built first
+ok   worst_need: the med field nearest its mark
+ok   fallback_for(gen 2): a drained woman to recovery first, never to a draw
+ok   fallback_for(gen 2): the order's own fallbacks, then the first stations
+ok   fallback_for(gen 2): a failing body to the recovery kinds for her vital only (no berth for air)
+ok   fallback_for(gen 1): v1's order - condition-blind as today, the order's fb unread
+ok   flow_graph: the makes and eats graph
+ok   D8: every v1 holding kind counts toward the after-effect record (as today), the fixtures not
+ok   the rows' words pass the content scans (434 strings; none)
+ok   ... words by their beginnings: every one of the 24 is caught by itself and with an ending, and grading carousel, a cluster of drapes, the scraper, caulked seams are no hits
+ok   klines.KINDS lists the 33 word modules, once each
+ok   the four client aggregators import their kinds: fold 12, works 10, engine 8, every 3
+ok   poses_all.js imports the pose of every kind that holds anyone, in the registry's order (30)
+ok   carousel (a stub): row, class, words, tests, client, pose and page agree (tier A, 6 places)
+ok   tally (a stub): row, class, words, tests, client, pose and page agree (tier A, a fixture)
+ok   shelfward (a stub): row, class, words, tests, client, pose and page agree (tier A, 10 places)
+ok   censer (a stub): row, class, words, tests, client, pose and page agree (tier A, a fixture)
+ok   carillon (a stub): row, class, words, tests, client, pose and page agree (tier B, a fixture)
+ok   lavage (a stub): row, class, words, tests, client, pose and page agree (tier B, 4 places)
+ok   drover (a stub): row, class, words, tests, client, pose and page agree (tier B, 6 places)
+ok   consoler (a stub): row, class, words, tests, client, pose and page agree (tier C, 1 places)
+ok   mimic (a stub): row, class, words, tests, client, pose and page agree (tier C, 1 places)
+ok   lexicon (a stub): row, class, words, tests, client, pose and page agree (tier C, 1 places)
+ok   ignition (a stub): row, class, words, tests, client, pose and page agree (tier A, 4 places)
+ok   lung (a stub): row, class, words, tests, client, pose and page agree (tier A, 6 places)
+ok   orrery (a stub): row, class, words, tests, client, pose and page agree (tier A, 1 places)
+ok   spinneret (a stub): row, class, words, tests, client, pose and page agree (tier A, 1 places)
+ok   thorn (a stub): row, class, words, tests, client, pose and page agree (tier A, 1 places)
+ok   bellows (a stub): row, class, words, tests, client, pose and page agree (tier A, 1 places)
+ok   bloom (a stub): row, class, words, tests, client, pose and page agree (tier A, 1 places)
+ok   orchard (a stub): row, class, words, tests, client, pose and page agree (tier A, 6 places)
+ok   arbour (a stub): row, class, words, tests, client, pose and page agree (tier A, 2 places)
+ok   inmost (a stub): row, class, words, tests, client, pose and page agree (tier A, 1 places)
+ok   lattice (a stub): row, class, words, tests, client, pose and page agree (tier C, 6 places)
+ok   murmur (a stub): row, class, words, tests, client, pose and page agree (tier C, 1 places)
+ok   galvanic (a stub): row, class, words, tests, client, pose and page agree (tier A, 8 places)
+ok   stepmill (a stub): row, class, words, tests, client, pose and page agree (tier A, 6 places)
+ok   galley (a stub): row, class, words, tests, client, pose and page agree (tier A, 8 places)
+ok   yoke (a stub): row, class, words, tests, client, pose and page agree (tier A, 2 places)
+ok   palate (a stub): row, class, words, tests, client, pose and page agree (tier A, 1 places)
+ok   somnarium (a stub): row, class, words, tests, client, pose and page agree (tier A, 4 places)
+ok   mindseye (a stub): row, class, words, tests, client, pose and page agree (tier C, 1 places)
+ok   mirrorhands (a stub): row, class, words, tests, client, pose and page agree (tier C, 1 places)
+ok   throatway (a stub): row, class, words, tests, client, pose and page agree (tier A, 1 places)
+ok   vigil (a stub): row, class, words, tests, client, pose and page agree (tier A, 1 places)
+ok   ganglion (a stub): row, class, words, tests, client, pose and page agree (tier B, 1 places)
+ok   the live kinds: v1's 14 and 0 of the factory's 33
+ok   the browser's item drawings read (134)
+ok   haem_flask: Haem Flask, drawn, of no use on a person (valuable)
+ok   clot_silk: Clot-Silk Bobbin, drawn, stop_bleeding and heal_part (medical)
+ok   ichor_vial: Ichor Vial, drawn, heal_part and pain (medical)
+ok   serum_vial: Serum Vial, drawn, cure_poison (medical)
+ok   bloom_flask: Bloom Flask, drawn, of no use on a person (valuable)
+ok   hush_resin: Hush Resin, drawn, of no use on a person (material)
+ok   hive_band: Hive Band, drawn, of no use on a person (goods)
+ok   mimic_reel: Mimic Reel, drawn, of no use on a person (goods)
+ok   design_slate: Design Slate, drawn, of no use on a person (valuable)
+ok   hand_spool: Hand-Pattern Spool, drawn, of no use on a person (valuable)
+ok   drip_flask: Drip Flask, drawn, food (food)
+ok   home_gel: Gel of Home, drawn, food (food)
+ok   voice_reed: Voice-Reed, drawn, of no use on a person (goods)
+ok   the ledger's loot table (economy.LOOT) takes each of the 13 from the hive, and gives nothing that is no item (22 kinds of loot)
+ok   dump(): JSON that round-trips, every kind
+ok   dump(): tuples as lists, the v2 overrides kept
+ok   tools/dump_kindspec.py --out <scratch>/kindspec.json: valid JSON equal to dump() (dump_kindspec: 47 kinds (14 live) -> /tmp/claude-0/s/700943689241/scratchpad/factory/tmp/devkit/wp03_dump__1zjkv4c/kindspec.json)
+ok   a path inside the repository is refused (exit 2, nothing written)
+ok   the repository's root as the out directory is refused too
+ok   a path inside any other git working tree (a checkout above a worktree) is refused, nothing written
+ok   an out path ending in a separator is a directory (made, kindspec.json in it)
+ok   kindspec in a clean interpreter loads nothing of the game but its rows (51 modules)
+ok   the suite takes under 175 times the fixed work (102.6: 3.94 s of the processor, the game's imports with it)
+
+0 failure(s)  (26.5 s)

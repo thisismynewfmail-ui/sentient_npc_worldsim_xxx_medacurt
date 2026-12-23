@@ -1,0 +1,22 @@
+# every file an item needs, one line each with the item (fnmatch patterns); see coordinator_notes.md
+tools/hollow_devices_gallery.mjs
+tools/hollow_people_gallery.mjs
+# items 2, 3, 4, A, B, C, the gullet, 5 (client half): the device manager, the hub, the effects
+web/js/hollow/devices.js
+web/js/hollow/index.js
+web/js/hollow/fx.js
+# the gullet: the block's own painting (a shaft, no second iris under the drawn one)
+web/js/textures.js
+# their checks, and three checks the stubs broke (poses_all's imports, lists of poses, live kinds counted)
+tests/test_hollow_devices.py
+tests/test_hollow_factory_client.py
+tests/test_hollow_standins.py
+tests/test_hollow_chores.py
+tests/test_hollow_ufo_client.py
+tests/test_hollow_people.py
+# item 1 and E: the generator's layouts and the galleries' real places
+tools/hollow_layouts.*
+tests/test_hollow_layouts.py
+# N4 (wp30): a chest's contents sent again; person.js: a held walker's pace is given her model
+web/js/game.js
+web/js/person.js

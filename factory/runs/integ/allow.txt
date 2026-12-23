@@ -1,0 +1,14 @@
+# INTEG: every file a cross-package failure needed, one line each with its reason (fnmatch patterns).
+# (the brief: any file under sentient/hollow, web/js/hollow and tests - listed only once it is really touched)
+# WP-17's: the session clock's bounds (WP-21a) land at their clock times in the beat's timeline (WP-21a's hand-over)
+sentient/hollow/background.py
+# WP-ECONZ's: the window counts a woman set down at her bound; the vines read the halls' heat over the beat; her body's drift
+sentient/hollow/economy.py
+# WP-05/ECONZ's: the beat's drift for a woman who changed places within it (the settle's "own")
+sentient/hollow/beat2.py
+# WP-17's suite: WP-21a's session clock (hand-over patch), the drift's hours checked at the three cadences
+tests/test_hollow_background.py
+# WP-05's twin: its self-test plants its own harmful answer (WP-22's Cantor no longer has the v1 habit it relied on)
+tests/hivetwin.py
+# WP-21a's bounds_due, called by the beat every time: the cheap test first (same answers)
+sentient/hollow/devices.py

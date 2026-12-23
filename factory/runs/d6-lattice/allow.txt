@@ -1,0 +1,7 @@
+sentient/hollow/kspec/lattice.py
+sentient/hollow/dev_lattice.py
+sentient/hollow/klines/lattice.py
+tests/kinds/lattice.py
+web/js/hollow/kind_lattice.js
+web/js/hollow/pose_lattice.js
+docs/hollow-kinds/lattice.md
