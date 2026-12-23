@@ -290,23 +290,23 @@ export function midVessels() {
 }
 
 // ------------------------------------------------------------------------------------------------- the racks
-// the near rack in its two matters. chitin: the trolley (a carapace of three overlapping plates with a slit of light, four
-// hooked legs over the beams), the two sinews it hangs by, three shelves; bone: a keel under the sinews, seven ribs a side
-// closing round the load to a keel below, a spur at each end
+// the near rack in its two matters. chitin: the trolley (a carapace of three overlapping plates, four hooked legs over the
+// beams), which keeps to the rail; bone and gristle: what swings under it - two pairs of sinews, a spine, seven ribs a side
+// closing round the load to a keel below, a strut at each end, three shelves
 export function rackGeo(low = false) {
-  const L = RACK.len / 2, W = RACK.half, q = low ? 0.4 : 0.7, ch = [], bo = [];
+  const L = RACK.len / 2, W = RACK.half, q = low ? 0.4 : 0.7, ch = [], bo = [];           // (ch: the trolley, bo: the rack)
   for (let i = 0; i < 3; i++) {
     const z = (i - 1) * 0.2, h = i === 1 ? 0.13 : 0.1;
     ch.push(tubeGrid([[0, -0.15 - h * 0.35, z - 0.17], [0, -0.13 - h * 0.2, z], [0, -0.17 - h * 0.35, z + 0.17]], (t, a) => (0.05 + 0.1 * Math.sin(Math.PI * Math.min(1, t * 0.8 + 0.12))) * (1 + 0.35 * Math.abs(Math.cos(a))), { nseg: 5, radial: 8, q: 1, cap: true, up: [0, 1, 0] }));
   }
   for (const sx of [-1, 1]) for (const z of [-0.23, 0.23]) ch.push(sweep([[sx * 0.09, -0.2, z * 0.8], [sx * 0.255, -0.13, z], [sx * 0.225, 0.075, z * 1.1], [sx * 0.12, 0.085, z * 1.12], [sx * 0.1, 0.045, z * 1.12]], (t) => 0.026 * (1 - 0.72 * t), { radial: 5, nseg: 7, q: 1, cap: true }));
   for (const s of [-1, 1]) {
-    ch.push(sweep([[0, -0.24, s * 0.16], [s * 0.02, -0.42, s * 0.25], [0, RACK.top, s * 0.36]], (t) => 0.02 + 0.016 * Math.abs(t - 0.5) * 2, { radial: 5, nseg: 5, q: 1 }));
-    ch.push(sweep([[0.02, -0.25, s * 0.13], [-s * 0.02, -0.44, s * 0.3], [-0.02, RACK.top, s * 0.4]], 0.011, { radial: 4, nseg: 4, q: 1 }));
+    bo.push(sweep([[0, -0.24, s * 0.16], [s * 0.02, -0.42, s * 0.25], [0, RACK.top, s * 0.36]], (t) => 0.02 + 0.016 * Math.abs(t - 0.5) * 2, { radial: 5, nseg: 5, q: 1 }));
+    bo.push(sweep([[0.02, -0.25, s * 0.13], [-s * 0.02, -0.44, s * 0.3], [-0.02, RACK.top, s * 0.4]], 0.011, { radial: 4, nseg: 4, q: 1 }));
   }
   for (const y of RACK.shelf) {
-    ch.push(box(W * 1.3, 0.018, L * 1.86, [0, y, 0]));
-    for (const sx of [-1, 1]) ch.push(sweep([[sx * W * 0.7, y + 0.012, -L * 0.98], [sx * W * 0.76, y + 0.02, 0], [sx * W * 0.7, y + 0.012, L * 0.98]], 0.016, { radial: 4, nseg: 4, q: 1 }));
+    bo.push(box(W * 1.3, 0.018, L * 1.86, [0, y, 0]));
+    for (const sx of [-1, 1]) bo.push(sweep([[sx * W * 0.7, y + 0.012, -L * 0.98], [sx * W * 0.76, y + 0.02, 0], [sx * W * 0.7, y + 0.012, L * 0.98]], 0.016, { radial: 4, nseg: 4, q: 1 }));
   }
   bo.push(tubeGrid([[0, RACK.top - 0.05, -L - 0.03], [0, RACK.top, -L * 0.4], [0, RACK.top, L * 0.4], [0, RACK.top - 0.05, L + 0.03]], (t, a) => 0.034 * (1 + 0.45 * Math.pow(Math.abs(Math.sin(t * Math.PI * 7)), 6)) * (1 + 0.3 * Math.max(0, Math.sin(a))), { nseg: 28, radial: 6, q: 1, cap: true, up: [0, 1, 0] }));
   bo.push(tubeGrid([[0, RACK.foot + 0.06, -L], [0, RACK.foot, 0], [0, RACK.foot + 0.06, L]], (t) => 0.03 * (0.55 + 0.45 * Math.sin(Math.PI * t)), { nseg: 6, radial: 5, q: 1, cap: true, up: [0, 1, 0] }));
@@ -318,7 +318,7 @@ export function rackGeo(low = false) {
     bo.push(sweep([[0, RACK.top - 0.05, s * L], [0, -0.95, s * (L + 0.045)], [0, -1.5, s * (L + 0.05)], [0, RACK.foot + 0.06, s * L]], (t) => 0.02 + 0.01 * Math.cos(t * 9), { radial: 5, nseg: 6, q: 1 }));
     bo.push(boneKnot([0, RACK.top, s * 0.38], 0.048, { q: 0.4, seed: 5 + s, lobes: 4 }));
   }
-  return { chitin: mergeX(ch), bone: mergeX(bo) };
+  return { trolley: mergeX(ch), rack: mergeX(bo) };
 }
 // the same rack at middle distance, in one matter: trolley, sinews, shelves, four ribs a side
 export function rackMid() {
@@ -359,7 +359,7 @@ export function seamGeo() { return mergeX([box(0.012, 0.03, SEG, [0, 0.135, 0]),
 // A blade of horn from (0, 0, 0) down to (0, -1, 0), one across and one deep, a ridge down each face: a link of the tendon chain,
 // a sinew to the vault, a leaf of baleen, a tooth of a hatch - whatever its matrix stretches it to
 export function bladeGeo() {
-  const R = [[0, 0.5], [0.06, 0.82], [0.35, 1], [0.7, 0.84], [0.92, 0.6], [1, 0.2]], S = [[0.5, 0], [0.24, 0.32], [0, 0.5], [-0.24, 0.32], [-0.5, 0], [-0.24, -0.32], [0, -0.5], [0.24, -0.32]];
+  const R = [[0, 0.8], [0.04, 1], [0.5, 0.96], [0.94, 1], [1, 0.55]], S = [[0.5, 0], [0.24, 0.32], [0, 0.5], [-0.24, 0.32], [-0.5, 0], [-0.24, -0.32], [0, -0.5], [0.24, -0.32]];
   const g = new THREE.BufferGeometry(), p = [], n = [], u = [], ix = [];
   R.forEach(([t, k], i) => S.forEach(([x, z], j) => {
     p.push(x * k, -t, z * k); const l = Math.hypot(x, z) || 1; n.push(x / l, 0, z / l); u.push(j / 8 * 0.5, t);
