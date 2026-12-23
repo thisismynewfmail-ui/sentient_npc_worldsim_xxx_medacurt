@@ -22,7 +22,8 @@ import { ANY, ROOMS } from './halls_rooms.js';
 const BUILD_MS = 3;                                  // the most a frame spends building
 const NEAR = 62, FAR = 78;                           // a hall within NEAR metres is built, one drawn beyond FAR is not
 const FREE_R = 260, FREE_S = 20;                     // a hive this far for this long gives its halls back
-const WAY_V = 14000;                                 // the vertices a deck's ways may keep (up to which their shared pieces are merged, a draw saved for each)
+const PRICE = 600;                                   // (vertices stored to save a draw: a small part drawn at several places is laid into the hall's merged ones as long as its copies cost no more)
+const WAY_V = 14000;                                 // the vertices a deck's ways may keep (up to which their shared pieces are merged)
 const AFAR = 17;                                      // (metres from a hall's box, a storey counting double: beyond it a hall goes without its small parts)
 const HOLD_S = 2.5, LOOK_CELLS = 2500;               // a room once seen counts as seen this long; so many cells of line of sight are followed a frame
 const DIM_S = 1.6;                                   // a deck's power takes this long to leave (or come back to) the halls' glows
@@ -133,7 +134,7 @@ export class Halls {
     this.m = opts.materials || (D && D.S && D.S.m) || makeMaterials(this.U, deviceTextures());
     this.group = new THREE.Group(); this.group.name = 'hollow-halls';
     if (game && game.scene) game.scene.add(this.group);
-    this.on = true; this.only = null; this.log = false; this.whole = false; this.tune = { ms: BUILD_MS };        // (whole: a tool wants every way drawn, seen or not)
+    this.on = true; this.only = null; this.log = false; this.whole = false; this.tune = { ms: BUILD_MS, v: 1, price: PRICE };        // (whole: a tool wants every way drawn, seen or not)
     this.hives = new Map(); this.list = [];          // hive id -> { P, F, group, halls: [hall], sight, far }; and the same in an array
     this.job = null; this._errs = new Set(); this._table = null; this._v = -1; this._n = 0;
     this.ms = { build: 0, frame: 0, most: 0 };
@@ -210,7 +211,7 @@ export class Halls {
       B.room = h.recs.indexOf(r); yield* B.join(); yield* B.light(); for (const E of lib.values()) if (E.by === B) for (const [n, p] of E.mine) if (p.nv && !p.glow) yield* B._bake(p);
       Bs.push(B); yield;
     }
-    if (Bs.length) { const all = yield* gather(Bs, lib, low ? WAY_V * 0.4 : WAY_V); M = all.meter; for (const B of Bs) if (B !== all) { M.dropped += B.meter.dropped; for (const k in B.meter.why) M.why[k] = (M.why[k] || 0) + B.meter.why[k]; } yield* all.emit(mk); }
+    if (Bs.length) { const all = yield* gather(Bs, lib, (low ? WAY_V * 0.4 : WAY_V) * this.tune.v); M = all.meter; for (const B of Bs) if (B !== all) { M.dropped += B.meter.dropped; for (const k in B.meter.why) M.why[k] = (M.why[k] || 0) + B.meter.why[k]; } yield* all.emit(mk); }
     // (the old dress goes as the new one comes)
     this._clear(h); h.fine = true;
     for (const m of made) { h.group.add(m); m.updateMatrixWorld(true); h.meshes.push(m); }
@@ -226,7 +227,7 @@ export class Halls {
     if (dress.own) fitBays(H); else if (!H.bays.length && !H.round && !dress.free) return null;
     const mask = new Mask(cells);
     yield* this._mask(H, cells, mask, P, F, dress); H.lift = liftOf(H);
-    const B = new Builder(H, cells, mask, { q: low ? 0.45 : 1, glow: dress.glow || NEW, vmax: h.way ? Infinity : (dress.vmax || 9000) * (low ? 0.4 : 1) });
+    const B = new Builder(H, cells, mask, { q: low ? 0.45 : 1, glow: dress.glow || NEW, vmax: h.way ? Infinity : (dress.vmax || 9000) * (low ? 0.4 : 1) * this.tune.v, price: this.tune.price });
     B.log = log; B.lib = lib; B.room = h.recs.indexOf(rec); B.rnd = seeded(hashKey(P.id + rec.id)); H.rnd = B.rnd; H.P0 = P; H.frame = F; H.mask = mask; H.low = B.low; H.q = B.q; H.seed = hashKey(rec.id);
     B.devs = (kind) => H.devs.filter((d) => d[3] === kind);
     if (dress.own) B.within(H);

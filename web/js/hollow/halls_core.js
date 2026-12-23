@@ -680,6 +680,7 @@ export function mat(p, rot = null, s = 1) {
 }
 // is some of a stretch of a cross piece (u, y, s) under the height where its wall begins on that side: cut = [the low wall's, the high wall's, the hall's middle]
 function under(p, v0, v1, cut) { for (let v = v0; v < v1; v++) { const x = p.P[v * 3], y = p.P[v * 3 + 1]; if (y < (x < cut[2] ? cut[0] : cut[1])) return true; } return false; }
+const SAVE = 420;                                    // (the vertices a draw must save to be worth it)
 export class Builder {
   // hall: shapeHall's; cells, mask; o: { q (1 | 0.45), glow [r, g, b] (the hall's seam and rim colour), amb (the light nothing takes away) }
   constructor(hall, cells, mask, o = {}) {
@@ -687,7 +688,7 @@ export class Builder {
     this.q = o.q === undefined ? 1 : o.q; this.low = this.q < 0.7;
     this.glow = o.glow || [0.3, 1, 0.55]; this.gi = 0; this.amb = o.amb === undefined ? 0.05 : o.amb; this.kv = o.kv === undefined ? 1 : o.kv;
     this.lamps = []; this.piles = new Map(); this.kits = new Map(); this.meshes = [];
-    this.vmax = o.vmax || 9000;                       // (stored vertices up to which small parts are merged, a draw saved for each)
+    this.vmax = o.vmax || 9000; this.price = o.price || 1e9;       // (stored vertices up to which small parts are merged, a draw saved for each; and the most such a draw may cost)
     this.meter = { draws: 0, tris: 0, verts: 0, inst: 0, dropped: 0, ms: 0, why: {} };
     this.frames = null;                               // (a module's own places: the light is taken as their mean)
     this.grp = 0; this.ties = 0;
@@ -958,40 +959,51 @@ export class Builder {
       this.frames = some; mine = this.piles = new Map(); try { yield* fn(this); } finally { this.piles = real; this.frames = null; }
       if (this.lib && o.share) { this.lib.set(o.share, E = { mine, by: this, key, at: [] }); for (const p of mine.values()) p.seen = some; }
     }
-    const cuts = [];
+    const L = [];
     for (const m of places) {
       if (o.hold && !this.held(o.hold, m)) { this._no(key, WHY.ROCK, m); continue; }
       let w = 0;
       if (!o.force) for (const p of mine.values()) if ((w = this.mask.pile(p, m, o.step || 1) || this.mask.faces(p, m))) break;
-      if (!w && !m.cut) { keep.push(m); yield; continue; }
+      if (!w && !m.cut) { keep.push(m); L.push({ m, r: this.room, st: null, ends: null }); yield; continue; }
       if (o.whole) { this._no(key, w, m); yield; continue; }
       yield;
-      const c = yield* this._place(key, mine, m, o, w); if (c) cuts.push(c);
+      const c = yield* this._place(key, mine, m, o, w); if (c) L.push(c);
       yield;
     }
-    yield* this._cuts(key, mine, cuts);
-    if (E) for (const m of keep) E.at.push([this.room, m]);
-    else if (keep.length) for (const [n, p] of mine) if (p.nv) { p.places = keep; p.seen = keep.length > 3 ? [keep[0], keep[keep.length >> 1], keep[keep.length - 1]] : keep; real.set(n + '@' + key, p); }
-    return keep;
+    if (E) E.at.push(...L); else yield* this._sort(key, mine, L);
+    this._shoes(L); return keep;
   }
   // one split skin or loft drawn straight into the hall: laid like a module's at one place
   _alone(name, draw) {
     const real = this.piles, mine = this.piles = new Map(), m = this.T; this.frames = [m];
     try { draw(); } finally { this.piles = real; this.frames = null; }
-    const it = this._place(name, mine, m, {}, 0); let r = it.next(); while (!r.done) r = it.next(); if (r.value) for (const s of this._cuts(name, mine, [r.value])) void s; return true;
+    const run = (it) => { let r = it.next(); while (!r.done) r = it.next(); return r.value; }, c = run(this._place(name, mine, m, {}, 0)); if (c) { run(this._sort(name, mine, [c])); this._shoes([c]); } return true;
   }
-  // the places of a module that lost some of it: those that lost the same parts share one trimmed copy (a draw, where it saves enough vertices), the others are laid
-  *_cuts(key, mine, L) {
-    const G = new Map(); for (const c of L) { let k = ''; for (const s of c.st.values()) for (let i = 0; i < s.length; i++) k += s[i] ? '1' : '0'; const g = G.get(k); if (g) g.push(c); else G.set(k, [c]); }
-    let i = 0; const real = this.piles;
-    for (const g of G.values()) {
-      let v = 0; for (const [n, p] of mine) { const s = g[0].st.get(n); for (let k = 0; k < s.length; k++) if (!s[k]) { const [a, b] = p.part(k); v += b - a; } }
-      if (!v) continue; const one = (g.length - 1) * v > 420, at = one ? [new M4()] : g.map((c) => c.m), sub = one ? new Map() : real;
-      this.piles = sub; try { for (const m of at) { for (const [n, p] of mine) { const s = g[0].st.get(n); for (let k = 0; k < s.length; k++) if (!s[k]) this._lay(n, p, m, ...p.part(k)); } } } finally { this.piles = real; }
-      if (one) { const P = g.map((c) => c.m); for (const [n, p] of sub) if (p.nv) { p.places = P; p.seen = P.length > 3 ? [P[0], P[P.length >> 1], P[P.length - 1]] : P; real.set(n + '@' + key + '~' + i, p); } i++; }
+  _shoes(L) { const T = this.T; this.T = null; try { for (const c of L) for (const e of c.ends || []) this._shoe(e); } finally { this.T = T; } }
+  // a module's places by what of it stands there: the parts that the same places have are one set, { P: name -> pile, at: [places of L], v: its vertices }, the largest first.
+  // L: [{ m, st: null (all of it) | name -> a byte a part (0 stays) }]
+  *_sets(mine, L) {
+    const G = new Map(), real = this.piles, I = new M4(), size = (g) => { g.v = 0; for (const p of g.P.values()) g.v += p.nv; return g; };
+    if (L.every((c) => !c.st)) return L.length ? [size({ P: mine, at: L })] : [];
+    for (const [n, p] of mine) {
+      const S = L.map((c) => (c.st ? c.st.get(n) : null));
+      for (let k = 0; k < p.parts.length; k++) {
+        let s = '', c = 0; for (const q of S) if (!q || !q[k]) { s += '1'; c++; } else s += '0'; if (!c) continue;
+        let g = G.get(s); if (!g) G.set(s, g = { P: new Map(), at: L.filter((_, i) => s[i] === '1'), runs: new Map() }); let R = g.runs.get(n); if (!R) g.runs.set(n, R = []);
+        const [a, b, i0, i1] = p.part(k), z = R[R.length - 1]; if (z && a <= z[1] && i0 === z[3]) { z[1] = Math.max(z[1], b); z[3] = i1; } else R.push([a, b, i0, i1]);     // (stretches side by side share their ring)
+      }
       yield;
     }
-    const T = this.T; this.T = null; try { for (const c of L) for (const e of c.ends) this._shoe(e); } finally { this.T = T; }
+    for (const g of G.values()) { this.piles = g.P; try { for (const [n, R] of g.runs) for (const r of R) this._lay(n, mine.get(n), I, ...r); } finally { this.piles = real; } size(g); yield; }
+    return [...G.values()].filter((g) => g.v).sort((a, b) => b.v * b.at.length - a.v * a.at.length);
+  }
+  // those sets into the hall: copies at their places, or - where that saves less than a draw is worth - laid into the merged parts
+  *_sort(key, mine, L) {
+    let i = 0;
+    for (const g of yield* this._sets(mine, L)) {
+      const P = g.at.map((c) => c.m); if ((P.length - 1) * g.v <= SAVE) { for (const m of P) { for (const [n, p] of g.P) if (p.nv) this._lay(n, p, m); yield; } continue; }
+      for (const [n, p] of g.P) if (p.nv) { p.places = P; p.seen = P.length > 3 ? [P[0], P[P.length >> 1], P[P.length - 1]] : P; this.piles.set(n + '@' + key + (i ? '~' + i : ''), p); } i++;
+    }
   }
   // a module at a place where some of it stands in the way: its parts one by one. What is split along its length (an arch, a keel) may be cut: its loose
   // ends are mended (_mend), and what hung on a lost stretch goes with it. What stays is told ({ m, st: a byte a part, 0 stays, ends }): _cuts lays it
@@ -1010,7 +1022,7 @@ export class Builder {
     const ends = lost && chain ? this._mend(mine, st, m) : []; yield;
     // (o.most: a piece that would lose more than this share of itself stays away as a whole)
     if (o.most !== undefined) { let a = 0, b = 0; for (const [n, p] of mine) { const s = st.get(n); b += p.nv; for (let k = 0; k < s.length; k++) if (!s[k]) { const [v0, v1] = p.part(k); a += v1 - v0; } } if (a < b * (1 - o.most)) { this._no(key, w || WHY.HEAD, m); return null; } }
-    return { m, st, ends };
+    return { m, r: this.room, st, ends };
   }
   // the loose ends of what was cut: a run of stretches that hangs in the vault between two cuts, or is held by one wall, stays where a rod can hold each of its
   // ends from the rock over it; otherwise it goes. st: a byte a part: 0 stays, 1 refused, 2 lost with another, 3 under where its wall begins (a sleeve is there)
@@ -1111,7 +1123,7 @@ export class Builder {
     const L = [...it.values()]; for (const q of L) q.more = q.own * (q.n - 1);
     L.sort((x, y) => x.more - y.more);
     for (const q of L) {
-      if (!all && used + q.more > this.vmax) break;
+      if (!all && (used + q.more > this.vmax || q.more > this.price)) break;
       if (!all && !base.has(q.b) && !L.some((o) => o !== q && o.b === q.b && used + q.more + o.more <= this.vmax)) continue;
       used += q.more; base.add(q.b);
       if (!q.k) { for (const [n, name, p] of q.L) { this.piles.delete(n); for (const m of p.places) { this._lay(name, p, m); yield; } } continue; }
@@ -1159,25 +1171,25 @@ export class Builder {
 // the ways of a deck, each room dressed by a builder of its own (Bs, joined and lit) with the pieces they share (lib): one pile of everything, room after room, and
 // the pieces used most often as copies, as long as it stays within vmax vertices. A pile's .rooms: [room, first, end, ...] - its indices, or its copies
 export function* gather(Bs, lib, vmax) {
-  const L = [...lib.values()].filter((E) => E.at.length), out = Bs[0]; let used = 0;
+  const L = [], out = Bs[0]; let used = 0;
   for (const B of Bs) for (const p of B.piles.values()) used += p.nv;
-  for (const E of L) {
-    const G = new Map(); for (const [n, p] of E.mine) { if (!p.nv) continue; const b = litOf(n) ? 'lit' : n, q = G.get(b); if (q) q.append(p); else G.set(b, p); }
-    E.G = G; E.own = 0; for (const p of G.values()) E.own += p.nv; E.more = E.own * (E.at.length - 1); used += E.own;
+  for (const E of lib.values()) for (const g of yield* out._sets(E.mine, E.at)) {
+    const G = new Map(); for (const [n, p] of g.P) { if (!p.nv) continue; const b = litOf(n) ? 'lit' : n, q = G.get(b); if (q) q.append(p); else G.set(b, p); }
+    L.push({ key: E.key, G, at: g.at, more: g.v * (g.at.length - 1), in: false }); used += g.v;
   }
-  L.sort((a, b) => a.more - b.more); for (const E of L) if ((E.in = used + E.more <= vmax || E.at.length < 3)) used += E.more;
+  L.sort((a, b) => a.more - b.more); for (const E of L) if ((E.in = used + E.more <= vmax || E.more <= SAVE)) used += E.more;
   const all = new Map(), rooms = Bs.map((B) => B.piles); out.piles = all; yield;
   for (let i = 0; i < Bs.length; i++) {
     const r = Bs[i].room, was = new Map(); for (const [n, p] of all) was.set(n, p.ni);
     for (const [n, p] of rooms[i]) if (p.nv) { const q = all.get(n); if (q) q.append(p); else { all.set(n, p); was.set(n, 0); p.rooms = []; } }
     yield;
-    for (const E of L) if (E.in) for (const [k, m] of E.at) if (k === r) for (const [n, p] of E.G) { const q = out.pile(n); if (!q.rooms) { q.rooms = []; was.set(n, 0); } out._lay(n, p, m); yield; }
+    for (const E of L) if (E.in) for (const c of E.at) if (c.r === r) for (const [n, p] of E.G) { const q = out.pile(n); if (!q.rooms) { q.rooms = []; was.set(n, 0); } out._lay(n, p, c.m); yield; }
     for (const [n, p] of all) if (p.ni > was.get(n)) p.rooms.push(r, was.get(n), p.ni);
   }
   let i = 0;
   for (const E of L) if (!E.in) {
-    const R = []; E.at.forEach(([r], k) => { if (R.length && R[R.length - 3] === r) R[R.length - 1] = k + 1; else R.push(r, k, k + 1); });
-    for (const [n, p] of E.G) { p.places = E.at.map((q) => q[1]); p.rooms = R; all.set(n + '@' + E.key + i, p); } i++;
+    const R = []; E.at.forEach(({ r }, k) => { if (R.length && R[R.length - 3] === r) R[R.length - 1] = k + 1; else R.push(r, k, k + 1); });
+    for (const [n, p] of E.G) { p.places = E.at.map((q) => q.m); p.rooms = R; all.set(n + '@' + E.key + i, p); } i++;
   }
   return out;
 }
