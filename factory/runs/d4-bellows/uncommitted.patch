@@ -34,7 +34,7 @@ index 6f14c7c1..74b66771 100644
      ctx.check(not soft, "the hide yields under her by a hand's breadth at most, and ends short of her head (%s)" % (soft or r["hide"]))
      ctx.check(r["line"] == 0 and r["lineX"] < -150, "her line goes through no part of her and stays at her left side (%d mm %s; x up to %d mm)" % (r["line"], r.get("lineAt", "clear"), r["lineX"]))
 diff --git a/web/js/hollow/kind_bellows.js b/web/js/hollow/kind_bellows.js
-index 915894b8..30bb0270 100644
+index 915894b8..157c3ddf 100644
 --- a/web/js/hollow/kind_bellows.js
 +++ b/web/js/hollow/kind_bellows.js
 @@ -4,7 +4,7 @@
@@ -160,7 +160,7 @@ index 915894b8..30bb0270 100644
 -        if (ju && u > 0.34) { const c = u < 0.66 ? (u - 0.34) / 0.32 : 1; v.q.x = 0; v.q.y = -up * (0.92 - 1.3 * (u - 0.5)); v.q.z = 0; ju.localToWorld(v.q); p.lerp(v.q, c); }
 -        D._toLocal(dev, p, p);
 +        A[0] = from + (to - from) * u;
-+        if (arm) { along(D, dev, v, jl, ju, B.upperArm); X[i] = r * (wz < 1e3 ? 0.96 : 0.88); Y[i] = wz < 1e3 ? 1.42 : 1.24; v.q.x += (l & 1 ? 1 : -1) * (wz < 1e3 ? 0.021 : 0.012 * u); }       // (narrow toward her side, and a little out from it)
++        if (arm) { along(D, dev, v, jl, ju, B.upperArm); X[i] = r * (wz < 1e3 ? 0.98 : 0.88); Y[i] = wz < 1e3 ? 1.42 : 1.24; v.q.x += (l & 1 ? 1 : -1) * (wz < 1e3 ? 0.021 : 0.012 * u); }       // (narrow toward her side, and a little out from it)
 +        else { shins(D, dev, v, m); X[i] = A[1] * 1.3 + 0.012; Y[i] = (A[2] * 1.62 + 0.012) / X[i]; }
 +        p.copy(v.q);
        }
@@ -198,7 +198,7 @@ index 915894b8..30bb0270 100644
      const w = 1 - 0.06 * ((i * 3) % 4), e = i === 0 || i === ROLL - 1 ? 0.8 : 1;
      a.x = (i / ROLL - 0.5) * 0.7; b.x = ((i + 1) / ROLL - 0.5) * 0.7;
 diff --git a/web/js/hollow/pose_bellows.js b/web/js/hollow/pose_bellows.js
-index aab24598..1bceac99 100644
+index aab24598..d98ac4d4 100644
 --- a/web/js/hollow/pose_bellows.js
 +++ b/web/js/hollow/pose_bellows.js
 @@ -13,9 +13,9 @@ registerPose('bellows', {
@@ -209,7 +209,7 @@ index aab24598..1bceac99 100644
 +    const pull = 0.055 * sg * Math.sin(C.t * 2.6 + C.ph), pull2 = 0.055 * sg * Math.sin(C.t * 2.1 + C.ph + 2.0);
      p.shLX = 0.05 + a + 0.06 * sg; p.shRX = 0.05 + b + 0.06 * sg;
 -    p.shLZ = -0.2 + pull; p.shRZ = 0.2 + pull2;
-+    p.shLZ = -0.37 + pull; p.shRZ = 0.37 + pull2;                 // (room for a sleeve between arm and side)
++    p.shLZ = -0.41 + pull; p.shRZ = 0.41 + pull2;                 // (room for a sleeve between arm and side)
      p.elL = 0.1 + a + 0.1 * sg; p.elR = 0.1 + b + 0.1 * sg;
      p.chestY = 0.08 * sg * Math.sin(C.t * 2.6 + C.ph);
      flinch(p, kickEnv(h, 'start', 0.06, 0.15, 0.7)); flinch(p, kickEnv(h, 'jolt', 0.05, 0.1, 0.5));
