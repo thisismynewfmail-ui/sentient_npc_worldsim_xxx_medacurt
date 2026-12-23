@@ -6,6 +6,7 @@ deck-3 console."""
 import math
 
 from . import common as C
+from . import yard
 from .build import (B, AIR, BONE, NORTH, EAST, SOUTH, WEST, AX, FEET, face_to)
 from .grid import box
 
@@ -70,6 +71,7 @@ def place(h):
     censers(h)
     second_lavage(h)
     seal_doors(h)
+    yard.door(h)
     for deck in (2, 3):
         ring_alcoves(h, deck)
     tanks(h)

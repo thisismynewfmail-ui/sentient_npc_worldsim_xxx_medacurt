@@ -61,6 +61,8 @@ def patrols(h):
             a = math.radians(22.5 + 45 * k)
             pts.append([int(math.floor(AX[0] + 28 * math.cos(a))), y, int(math.floor(AX[1] + 28 * math.sin(a)))])
         pts += [[29, y, 12], [46, y, 29], [29, y, 46], [12, y, 29]]
+        x0, z0, x1 = h.yard["box"][:3]                  # and a look into the Marshalling Yard, on its own floor of it
+        pts.append([(x0 + x1) // 2, y, z0 + (1 if deck == 2 else 0)])
         out.append(pts)
     return out
 
@@ -91,7 +93,7 @@ def posts(h, R, rix):
 
     add("sentinel", 0, (29, 1, 3), NORTH, "courtyard", exact=True)
     for d in h.doors:
-        if d.get("role") in ("tower", "ramp", "stair", "crown"):
+        if d.get("role") in ("tower", "ramp", "stair", "crown", "yard"):
             cells = d["cells"]
             mx, my, mz = cells[len(cells) // 2]
             dx, dz = ((0, -1), (1, 0), (0, 1), (-1, 0))[d["f"]]
@@ -110,6 +112,11 @@ def posts(h, R, rix):
         add("wright", 3, (4, -36, -12), NORTH, "wright_studio")
     add("wright", 3, (40, -36, 13), SOUTH, "mill_hall")
     add("wright", 3, (-6, -36, 10), WEST, "galley_hall")
+    x0, z0, x1, z1 = h.yard["box"]                      # the Marshalling Yard: those who tend the ways and those who load them
+    add("wright", 2, (x1 - 1, -25, (z0 + z1) // 2), WEST, "yard_gallery")
+    add("wright", 3, ((x0 + x1) // 2, -36, z0 + 1), SOUTH, "yard")
+    add("drone", 3, (x0 + 4, -36, h.yard["bay"] - 2), SOUTH, "yard")
+    add("drone", 3, (x1 - 5, -36, h.yard["bay"] - 2), SOUTH, "yard")
     for g in h.gullets:
         add("drone", g["deck"], g["dock"], WEST, g["id"], exact=True)
     return out

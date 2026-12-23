@@ -24,7 +24,8 @@ from .build import AX
 SEG_MAX = 24
 DOOR_SEG = "door@"                # a door's own segment: "door@gate", "door@pen:1", "door@door:3"
 SEES = (("bell_well", "shelf_n"), ("bell_well", "shelf_s"), ("shelf_n", "shelf_s"), ("sanguine", "sanguine_catwalk"),
-        ("paddock", "hub"), ("loom_hall", "atelier_hands"), ("courtyard", "paddock"), ("courtyard", "light_shaft"))
+        ("paddock", "hub"), ("loom_hall", "atelier_hands"), ("courtyard", "paddock"), ("courtyard", "light_shaft"),
+        ("yard", "yard_gallery"))
 
 
 class RoomIndex:

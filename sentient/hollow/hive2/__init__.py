@@ -7,6 +7,7 @@
               their overlay cells, the seal pass, lights
     common    the skeleton shared by decks 2 and 3 (the Long Throat ring, the spokes, niches, the Spine's stations)
     deck1, deck2, deck3   the decks' halls, their structures and their devices
+    yard      the Marshalling Yard: the hall two decks tall where every way meets, its gallery, stair and passages
     spots     the kinds spread through the factory (Vigils, Throatway stations, the Ganglion, Consolers, Censers), the
               Keepers' Hall, the seal-doors, the growth alcoves off the rings, the tanks
     walk      nav.py's own moves over a dense plan (the build's reach, the coverage pass, spawn points, the portal graph)
@@ -40,6 +41,7 @@ ROOM_TITLES = {
     "coil_hall": "The Coil Hall", "mill_hall": "The Mill Hall", "loom_hall": "The Loom Hall",
     "atelier_hands": "The Atelier of Hands", "wright_studio": "The Wrights' Studio", "galley_hall": "The Galley Hall",
     "well_hall": "The Well Hall", "night_ward": "The Night Ward", "deep_rock": "The Deep Rock",
+    "yard": "The Marshalling Yard", "yard_gallery": "The Yard Gallery",
     "quarters_d3": "The Lower Quarters", "throat_d3": "The Long Throat (third deck)",
 }
 _SIDES = {"n": "North", "e": "East", "s": "South", "w": "West", "se": "South-East", "sw": "South-West", "ne": "North-East",

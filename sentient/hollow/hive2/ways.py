@@ -14,6 +14,7 @@ from .. import ways_path as WP
 from ...world import blocks as B
 from .graph import RoomIndex
 from .grid import UNDEF, AIR
+from .yard import TOP as TOP_YARD
 
 # (half width, from, to) about the rail's line, by method
 ENV = {
@@ -21,7 +22,7 @@ ENV = {
     "rope": ((0.40, -1.6, 0.35),),
     "belt": ((0.45, -0.25, 0.5),),
     "post": ((0.15, -0.15, 0.15),),
-    "hoist": ((0.75, 0.0, 0.0),),
+    "hoist": ((0.60, -0.5, 0.5),),
     "auger": ((0.45, -0.1, 0.1),),
     "lane": ((0.60, 0.05, 1.9),),
     "bridge": ((0.35, -0.6, 0.3),),
@@ -39,7 +40,8 @@ HULL = {"dynamo": (3.62, -3.05, 4.05), "cradle": (1.3, -3.92, 1.5), "vine": (0.5
         "echo": (0.74, 0.0, 2.7), "nexus": (1.0, 0.0, 3.0), "stand": (1.0, 0.0, 3.0)}
 NAMED = ("hall", "landing", "quarters", "mezzanine", "throat", "stair", "yard")
 PASSAGE = ("corridor", "spoke")
-HATCH = {"rack": (1.6, 2.8, 2.25), "rope": (1.2, 2.2, 1.7), "belt": (1.3, 1.0, 0.35), "post": (0.6, 0.6, 0.3)}
+HATCH = {"rack": (1.6, 2.8, 2.25), "rope": (1.2, 2.2, 1.7), "belt": (1.3, 1.0, 0.35), "post": (0.6, 0.6, 0.3),
+         "hoist": (1.6, 1.6, 0.8)}
 #        (the frame: how wide, how high, how far its lower edge lies under the line)
 EPS = 1e-6
 
@@ -210,6 +212,7 @@ def sweep(way, path=None):
     ds = ln / n
     rock = way.get("rock") or ()
     last = (1.0, 0.0)
+    thick = max(e[0] for e in ENV[way["m"]])
     level = all(q[1] == way["pts"][0][1] for q in way["pts"]) if "pts" in way else False
     for i in range(n):
         s = (i + 0.5) * ds
@@ -219,6 +222,10 @@ def sweep(way, path=None):
         h = math.hypot(p[3], p[5])
         if h > 0.05:
             last = (p[3] / h, p[5] / h)
+        if h < 0.3 and thick:                           # (upright: what hangs on it is as deep as it is wide)
+            q0, q1 = WP.at(path, s - ds / 2 + 1e-9), WP.at(path, s + ds / 2 - 1e-9)
+            yield s, p, last, thick, min(q0[1], q1[1]), max(q0[1], q1[1])
+            continue
         if level:
             yield s, p, last, ds / 2 * h + 0.004, p[1], p[1]
             continue
@@ -227,7 +234,8 @@ def sweep(way, path=None):
 
 
 def prove(sp, way, path=None):
-    """Every fault of a way against the rules of transport.md 3.1 (clearance, headroom, climb): [(rule, s, what), ...]."""
+    """Every fault of a way against the rules of transport.md 3.1 (clearance, headroom, climb): [(rule, s, what), ...].
+    (`own`: the kind of machine whose body the way itself is a part of.)"""
     out = []
     m = way["m"]
     env, head = env_of(way), HEAD.get(m)
@@ -253,6 +261,8 @@ def prove(sp, way, path=None):
                     seen.update(sp.near.get((gx, gz), ()))
             for i in seen:
                 b = sp.boxes[i]
+                if way.get("own") and b[6].split(":")[-2 if b[6][-1:].isdigit() else -1] == way["own"]:
+                    continue
                 if b[1] < y1 - EPS and b[4] > y0 + EPS and _box_hit(b, p[0], p[2], tx, tz, hl, hw):
                     out.append(("body", round(s, 2), b[6]))
             for a, b, r, tid in sp.tubes:
@@ -362,6 +372,8 @@ def prove_rock(sp, way, path=None):
     need = {"rack": (1.6, 2.4)}.get(way["m"], (0.0, 0.0))
     for q in way["hatch"]:
         (x, y, z), n = q["p"], q["n"]
+        if n == [0, 0]:
+            continue
         p = WP.at(path, q["s"])
         if abs(p[3] * n[0] + p[5] * n[1]) < math.cos(math.radians(25)):
             out.append(("hatch", q["s"], "met aslant"))
@@ -436,6 +448,16 @@ def hatches(sp, way, path=None):
                 prev = c
                 s += sgn * 0.05
             t = (p[3] * sgn, p[5] * sgn)                # the way into the rock
+            if abs(p[4]) > 0.7:                         # a slot in a ceiling or a floor: n is none, `up` tells which
+                up = p[4] * sgn > 0
+                c = (c[0], int(math.floor(p[1])), c[2])
+                while up and not sp.solid(*c):
+                    c = (c[0], c[1] + 1, c[2])
+                while up and sp.solid(c[0], c[1] - 1, c[2]):
+                    c = (c[0], c[1] - 1, c[2])
+                out.append({"s": round(s % path["len"], 3), "p": [round(p[0], 3), float(c[1] if up else c[1] + 1), round(p[2], 3)],
+                            "n": [0, 0], "up": -1 if up else 1, "w": w, "h": w, "drop": w / 2.0})
+                continue
             if abs(t[0]) >= abs(t[1]):
                 n = [-1 if t[0] > 0 else 1, 0]
                 q = [float(c[0] if t[0] > 0 else c[0] + 1), p[1], p[2]]
@@ -724,7 +746,7 @@ def _halls(h):
         way("d3.post.palates", "post", 3, lane(6.6, F3 + 6.6, ()), 0.8, [["food", 3], ["salt", 2], ["gel", 2]],
             ("landing_d3",))
     b_ = R["deep_rock"]["box"]
-    way("d3.deep", "rope", 3, rect(35, 64, 53, b_[5] - 2, F3 + 5.5, 1.2), 0.6, [["geodes", 5], ["resin", 1]], ("deep_rock",))
+    way("d3.deep", "rope", 3, rect(35, 64, 50.4, b_[5] - 2, F3 + 5.5, 1.2), 0.6, [["geodes", 5], ["resin", 1]], ("deep_rock",))
     # screws that lift what is loose: the Deep Rock's grit, the salt cake at the gel tank
     for wid, x, z, top, res in (("d3.screw.deep", 33.7, 62.7, 5.8, "resin"), ("d3.screw.gut", 46.4, 46.4, 5.4, "salt")):
         way(wid, "auger", 3, [[x, F3 + 0.3, z, 0], [x, F3 + top, z, 0]], 0.5, [[res, 1]], (), loop=False,
@@ -769,10 +791,52 @@ def _halls(h):
     x = b_[3] - 2.5                                     # and a small throat from there over the link into the Deep Pens
     way("d1.post.pens", "post", 1, [[x, F1 + 3.3, b_[5] - 0.5, 0], [x, F1 + 3.3, 34.6, 0]], 0.5, [["medicine", 2], ["resin", 2]],
         ("pens_d1",), loop=False, ends=[(0.0, "load", ["medicine", "resin"])])
+    if getattr(h, "yard", None):
+        _yard(h, way)
     # the Packers' lanes: the floor of the two rings
     for d, f in ((2, F2), (3, F3)):
         way("d%d.lane" % d, "lane", d, lane(28.0, f, ()), 0.6, [["food", 2], ["tools", 1], ["resin", 1], ["plates", 1]], ())
     return out
+
+
+def _yard(h, way):
+    """The Marshalling Yard's own ways (yard.py): racks on four levels between hatches in all its walls, the Marrow Hoist
+    from its floor to the Vault Hall, the Reachers' girder under its crown, a rope, a belt and a small throat."""
+    y = h.yard
+    x0, z0, x1, z1 = y["box"]
+    small, both = h.size == "small", ("yard", "yard_gallery")
+    solid = [["plates", 3], ["silk", 2], ["salt", 2], ["geodes", 1], ["resin", 1]]
+    care = [["haem", 3], ["gel", 2], ["serum", 2], ["medicine", 1], ["food", 1]]
+    l1, l2, l3, l4 = F3 + 5.3, F3 + 8.7, F2 + 1.8, F2 + 5.15             # the four levels of the rail
+    zi = 65.4 if small else 70.4                        # (the middle's last row north of the stair)
+    way("yard.sort", "rack", 3, rect(65.5 if small else 67, z0 - 1.5, 75 if small else 76.2, zi, l1), 0.8, solid, both)
+    way("yard.cross", "rack", 3, rect(x0 - 1.5, z0 + (0.7 if small else 1.2), x1 + 3, zi, l2, 1.3), 1.0, care + [["hoard", 1]], both)
+    if not small:
+        way("yard.east", "rack", 3, rect(78.2, 65.6, x1 + 3, zi, l1), 0.7, [["lumen", 3], ["crowns", 1], ["tools", 1]], both)
+        way("yard.stacks", "rack", 2, rect(67, z1, x1 + 2, z1 + 4, l3, 1.0), 0.9, solid + [["hoard", 3]], both)
+    way("yard.high", "rack", 2, rect(68 if small else 67.5, z0 - 1.5, 74.5 if small else 75.9, z1 + 3, l4), 1.0,
+        [["gems", 2], ["designs", 1], ["bloom", 2], ["ichor", 2], ["haem", 2], ["clotsilk", 2]], both)
+    # the Marrow Hoist: up by the bay's west end, through the crown, over the South-East Tower's shoulder in the rock, into
+    # the Atelier under the Vault Hall's stair, round a wheel and home: its two strands lie over one another where it runs level
+    a, b, z, zv = x0 + 0.7, x0 + 2.2, z1 - 0.1 if not small else z1, 19.6
+    f, t = F3 + 0.75, F1 + 1.6
+    way("yard.hoist", "hoist", 3, [[a, t, z, 0.7], [67, t, z, 0.7], [67, t, zv, 0.7], [62.4, t, zv, 0.7], [62.4, F1 + 6.4, zv, 0.7],
+                                   [55.2, F1 + 6.4, zv, 0.7], [55.2, F1 + 5.0, zv, 0.7], [61, F1 + 5.0, zv, 0.7], [61, t - 1.4, zv, 0.7],
+                                   [67, t - 1.4, zv, 0.7], [67, t - 1.4, z, 0.7], [b, t - 1.4, z, 0.7], [b, f, z, 0.75], [a, f, z, 0.75]],
+        0.6, solid + [["hoard", 1], ["food", 1], ["tools", 1]], (), own="hoist", decks=[1, 2, 3],
+        ends=[((a, F3 + 1.6, z), "load", ["plates", "silk", "salt"], "d3"), ((a, F2 + 1.2, z), "both", ["plates", "clotsilk"], "d2"),
+              ((55.2, F1 + 5.7, zv), "drop", ["plates", "silk", "salt", "hoard"], "d1")])
+    c0, c1 = z0 + 2, y["bay"] + (0 if small else 1)
+    way("yard.crane", "bridge", 2, [[x0 + 3.6, TOP_YARD - 0.3, (c0 + c1) / 2.0, 0], [x1 - (2.5 if small else 4.9), TOP_YARD - 0.3, (c0 + c1) / 2.0, 0]],
+        0.5, [["plates", 2], ["geodes", 1], ["hoard", 1]], (), loop=False, span=(c1 - c0) / 2.0)
+    if y["door"]:                                       # stone by the bucket from the Deep Rock, over its door
+        x = h.rooms[y["door"]]["box"][3]
+        way("yard.geodes", "rope", 3, rect(x - 1.8, z0 + 1.45, x0 + 1.4, z0 + 2.5, F3 + 4.6, 0.52), 0.6, [["geodes", 5], ["resin", 1]], ())
+    way("yard.belt", "belt", 3, rect(x0 + 0.7, 67.6, x0 + 1.8, y["bay"] - 3.6, F3 + 3.1, 0.55), 0.8,
+        [["plates", 2], ["resin", 1], ["tools", 1]], ()) if not small else None
+    way("yard.post", "post", 2, [[x0 + 0.4, F2 + 1.5, 62.6, 0], [x0 + 0.4, F2 + 4.5, 62.6, 0.4], [56.2, F2 + 4.5, 62.6, 0.5],
+                                 [56.2, F2 + 4.5, 50.5, 0.5], [53, F2 + 3.6, 50.5, 0.3], [51.4, F2 + 3.6, 50.5, 0.2], [51.4, F2 + 1.5, 50.5, 0]],
+        0.9, [["designs", 3], ["gems", 1]], (), loop=False, ends=[(0.0, "load", ["designs"]), (1.0, "drop", ["designs"])])
 
 
 def wheels(path):
@@ -851,11 +915,15 @@ def place(h):
                 path = WP.fillet(pts, loop)
                 w["len"] = path["len"]
                 w["rock"] = bore(sp, w, path)
-        w["hatch"] = hatches(sp, w, path) if w["rock"] and m not in ("auger", "hoist") else []
-        w["wheels"] = wheels(path) if ".ring" in wid else []
-        for s, do, res in ends or ():                   # a mouth nobody's machine stands at
+        w["hatch"] = hatches(sp, w, path) if w["rock"] and m != "auger" else []
+        w["wheels"] = wheels(path) if ".ring" in wid or m == "hoist" else []
+        for e in ends or ():                            # a mouth nobody's machine stands at: a share of the length, or a place
+            (s, do, res), name = e[:3], e[3] if len(e) > 3 else "in" if e[1] == "load" else "out"
+            if isinstance(s, tuple):
+                n_ = max(1, int(path["len"] * 4))
+                s = min((math.dist(WP.at(path, (i + 0.5) * path["len"] / n_)[:3], s), (i + 0.5) / n_) for i in range(n_))[1]
             q = WP.at(path, s * path["len"])
-            w["st"].append({"id": "%s/%s" % (wid, "in" if do == "load" else "out"), "s": round(s * path["len"], 3), "dev": None,
+            w["st"].append({"id": "%s/%s" % (wid, name), "s": round(s * path["len"], 3), "dev": None,
                             "do": do, "res": list(res), "p": [round(v, 3) for v in q[:3]], "stand": None, "arm": "hand"})
         out.append(w)
         done.append((w, path, halls))

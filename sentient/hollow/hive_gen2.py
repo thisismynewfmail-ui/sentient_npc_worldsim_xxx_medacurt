@@ -27,7 +27,7 @@ from . import hive_gen as V1
 from . import kindspec as KS
 from .hive2 import table as T
 from .hive2 import build as HB
-from .hive2 import deck1, deck2, deck3, spots, people, graph, tubes, walk, ways
+from .hive2 import deck1, deck2, deck3, spots, people, graph, tubes, walk, ways, yard
 from .hive2.grid import UNDEF, AIR
 
 SIZES = T.SIZES
@@ -232,6 +232,7 @@ def build(seed, doctrine="harvest", size="medium", grown=(), strict=False):
     deck1.build(h)                          # each deck: its rooms, structures and devices, then its rails step
     deck2.build(h)
     deck3.build(h)
+    yard.build(h)                           # the Marshalling Yard behind the South-East Tower (transport.md 5)
     h.surface()                             # v1's compound (+ the v2 changes)
     spots.place(h)                          # the kinds spread through the factory, the seal-doors, alcoves, tanks
     _grow(h, grown)
