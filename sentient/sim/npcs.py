@@ -568,6 +568,9 @@ class NPCManager:
         if sm is None:
             return
         sm.update(self._summary(n.d))
+        # (her pregnancy from the living body: n.d["body"] is only as new as the last full dump of it, and what the index
+        #  says is what her town's life goes by once she is out of the world)
+        sm["preg"] = dict(n.body.pregnant) if n.body.pregnant else None
         sm["needs"] = {"hunger": n.body.hunger, "thirst": n.body.thirst, "energy": n.body.energy,
                        "social": n.mind.needs["social"], "fun": n.mind.needs["fun"], "affection": n.mind.needs["affection"],
                        "purpose": n.mind.needs["purpose"]}
@@ -1097,7 +1100,7 @@ class NPCManager:
         while self.birth_q:
             ev = self.birth_q.pop(0)
             if self._birth_held(ev):
-                continue                        # (her mother stands in one of the Hollow's hives or its pad: it waits)
+                continue                        # (the Hollow has her, or she stands in a hive or its pad: it waits)
             self._birth(ev)
 
     def _install_hooks(self):
@@ -5512,6 +5515,8 @@ class NPCManager:
         return n
 
     def _birth(self, ev):
+        if (self.index.get(ev["mother"]) or {}).get("ax") and self._birth_held(ev):
+            return                              # (never while the Hollow has her, whatever queued it: it waits on her)
         mrec = self.active[ev["mother"]].to_json() if ev["mother"] in self.active else self.load_record(ev["mother"])
         frec = self.load_record(ev.get("father")) if ev.get("father") else None
         if not mrec:
@@ -5532,6 +5537,16 @@ class NPCManager:
             d["name"] = "%s %s" % (d["first"], d["last"])
         d["sched"] = {"wake": 7.0, "bed": 20.0, "work": (9.0, 15.0)}
         d["loc"] = {"kind": "home", "key": (mrec.get("home") or {}).get("key")}
+        # one pregnancy, one child: it is over on her wherever it is written - on her body, or (out of the world) in the
+        # record she comes back into the world from - and in the index
+        m = self.active.get(mrec["id"])
+        if m is None:
+            if (mrec.get("body") or {}).get("pregnant"):
+                mrec["body"]["pregnant"] = None
+        elif m.body.pregnant and m.body.pregnant.get("due", 1e18) <= max(ev["t"], self.s.clock.t):
+            m.body.pregnant = None
+        if self.index.get(mrec["id"]) is not None:
+            self.index[mrec["id"]]["preg"] = dict(m.body.pregnant) if m is not None and m.body.pregnant else None
         for parent in ((mrec,) if unknown else (mrec, frec)):
             parent.setdefault("family", {}).setdefault("children", []).append(nid)
             if parent["id"] in self.active:
@@ -5584,29 +5599,35 @@ class NPCManager:
             return False
 
     def birth_waits(self, n):
-        """Decisions (no pregnancy and no birth anywhere in the Hollow): no one is born in one of its hives or its pad - a
-        due pregnancy waits while its mother stands in a hive or within route.MINOR_PAD round it (anyone, captive or
-        not: one held in a device never comes due there at all, devices.update_held) and comes once she is clear, at the
-        next look at it (every 5 s, _update_npc)."""
-        return not self.clear_of_hives(n.pos)
+        """Decisions (no pregnancy and no birth anywhere in the Hollow): no one is born in one of its hives or its pad, nor
+        to anyone it has (the index's ax: held, in a pen, led away, loose but not yet out of its reach) - a due pregnancy
+        waits while the Hollow has its mother, and while she stands in a hive or within route.MINOR_PAD round it (anyone,
+        captive or not).  It comes once she is free and clear, at the next look at it (every 5 s, _update_npc; one held in
+        a device has no such look there - devices.update_held - so none comes while she is held)."""
+        return bool((self.index.get(n.id) or {}).get("ax")) or not self.clear_of_hives(n.pos)
 
     def _birth_held(self, ev):
-        """A birth queued for a mother in the world who stands in one of the Hollow's hives or its pad - one due on the
-        road and come at a journey's end before a hive's gate (sim/travel.py), one of her background life's for a woman
-        come into the world since, a step into the pad in the very tick - waits as a due pregnancy does (birth_waits):
-        her pregnancy goes back on her as it was, due, and comes once she is clear.  True when it was held."""
-        m = self.active.get(ev.get("mother"))
-        if m is None or not m.alive or not self.birth_waits(m):
+        """A birth queued for a mother the Hollow has, or who stands in one of its hives or its pad - one due on the road
+        and come at a journey's end before a hive's gate (sim/travel.py), a step into the pad in the very tick, one of her
+        background life's for a woman out of the world whose last place lies in one - waits as a due pregnancy does
+        (birth_waits): her pregnancy goes back on her as it was, due - on her body, or (out of the world) in the index,
+        which her body and her town's life take it from - and comes once she is clear.  True when it was held."""
+        nid = ev.get("mother")
+        m, sm = self.active.get(nid), self.index.get(nid)
+        if m is not None:
+            if not m.alive or not self.birth_waits(m):
+                return False
+        elif sm is None or not sm.get("alive", True) or \
+                (not sm.get("ax") and self.clear_of_hives(sm.get("pos") if sm.get("pos_valid") else None)):
             return False
-        if not m.body.pregnant:
-            bp = ev.get("preg")
-            if not isinstance(bp, dict):
-                due = float(ev.get("t", self.s.clock.t))
-                bp = {"father": ev.get("father"), "t0": due - self.s.clock.months_to_seconds(9), "due": due}
+        bp = (m.body.pregnant if m is not None else None) or ev.get("preg")
+        if not isinstance(bp, dict):
+            due = float(ev.get("t", self.s.clock.t))
+            bp = {"father": ev.get("father"), "t0": due - self.s.clock.months_to_seconds(9), "due": due}
+        if m is not None and not m.body.pregnant:
             m.body.pregnant = dict(bp)
-        sm = self.index.get(m.id)
         if sm is not None:
-            sm["preg"] = m.body.pregnant
+            sm["preg"] = dict(bp)
         return True
 
     # ================================================================== background simulation
@@ -5702,6 +5723,7 @@ class NPCManager:
 
     def _merge_bg(self, res):
         tid = res["tid"]
+        carried = {}                               # (whose life this job lived, and the pregnancy she had when it came back)
         for nid, upd in res["npcs"].items():
             if nid in self.active:
                 continue  # the active simulation owns this NPC now
@@ -5709,6 +5731,8 @@ class NPCManager:
             if sm is None or sm.get("resume") or sm.get("pinned") or sm.get("state") == "capsule" or sm.get("exp") or sm.get("ax"):
                 continue  # waiting to come back exactly as they were (or held where they are, in a capsule, on an expedition)
             old_loc = dict(sm.get("loc") or {})
+            if sm.get("preg"):
+                carried[nid] = sm["preg"]
             sm.update(upd)
             new_loc = sm.get("loc") or {}
             if new_loc != old_loc and new_loc.get("kind") != "travel":
@@ -5728,7 +5752,16 @@ class NPCManager:
         for ev in res.get("events", []):
             k = ev["kind"]
             if k == "birth":
-                self.birth_q.append({"mother": ev["mother"], "father": ev["father"], "t": ev["t"]})
+                # only for a woman whose life this job lived (above), still with that pregnancy: one taken by the Hollow or
+                # come into the world since the job went out (in a capsule, held, away...) has it on her yet, due, and it
+                # comes in its own time - and one who has had her child meanwhile has no second
+                bp = carried.get(ev["mother"])
+                if bp is None:
+                    continue
+                if bp.get("due", 0.0) > ev["t"]:
+                    self.index[ev["mother"]]["preg"] = bp       # (put off since the job went out: not due yet after all)
+                    continue
+                self.birth_q.append({"mother": ev["mother"], "father": ev["father"], "t": ev["t"], "preg": dict(bp)})
             elif k == "death":
                 nid = ev["id"]
                 if (self.index.get(nid) or {}).get("ax"):
