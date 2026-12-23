@@ -1,0 +1,13 @@
+# Coordinator's look at the Inmost Heart in its real place (trial tree, Dec 23, 11:02 UTC; six pictures)
+**The heart itself is the best landmark of the factory: the red mass, the bands, the great vessels, the approach along the corridor. Keep all of that.** One point is binding and comes first.
+1. **BINDING (decisions.md: "no person enclosed in a fleshy sac or pod"; audit A3 - MUST).** Today she sits INSIDE the red, glistening flesh, behind an oval, bone-rimmed opening. However good it looks, a person inside a red organ behind an oval mouth is read as a womb, and the audit ruled that out. The cure is a stronger picture, not a weaker one: **a heart that has been cut open like
+   an anatomical model, and she sits in front of the cut.**
+   - The opening is no oval and has no rim of thorns: it is a tall, open, angular **portal of bone**, wide as her couch and her arms (about 2.4 m wide, 2.6 m high), three pointed cusps like a valve's frame (chitin hinges, bolts of bone, the valve's three stiff leaves folded back against the wall like doors). The heart's bands run INTO that frame and are clamped by it.
+   - **Her couch stands in the portal, its front half outside the heart's wall**, on a bone bracket that is joined to the landing: from the landing she is seen whole, open to the hall, nothing in front of her and nothing closing round her. Seen from the side her body is in front of the wall, not behind it.
+   - Behind her: no smooth red cavity. A shallow, dark, rigid back wall: trabecular bone ribs, chitin, and the **chordae**: a fan of taut dark cables from the back wall to the portal's cusps, each with a bead of light that runs on her pulse, two of them to her wrist cuffs. That is how her pulse gets into the machine: show it.
+   - The panel's words follow: "chamber" becomes "the open valve", "window" becomes "the valve's frame"; no "inside the heart", no "it holds her in".
+2. The big black funnel and the crossing vessels hide the heart from behind and from the side (pictures `side`, `back`): the great vessels should END somewhere (the shaft's wall collars, conduits' ports), not stand as open pipes; the verdict says the same.
+3. The bands stop short as free black bars on the front (picture `close`, two bars left of the frame): run them round and into the portal's frame.
+4. The green arteries are flat ribbons with hard corners: lay them ON the muscle as raised cords with branches that thin out (the verdict's second point).
+5. The rim's studs and thorns go with point 1; the bone portal carries scutes and seams at two scales.
+Proof: pictures `front`, `close`, `her`, `side` in the real hall, and one sentence in review.md: "nothing closes round her, seen from every side".
