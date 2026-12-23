@@ -43,7 +43,7 @@ const SPINE = [[0, 0.1, 0.42], [0, 0.7, 0.45], [0, 1.3, 0.43], [0, 1.85, 0.46], 
 // the ribs: [height on the spine, where its bend and its tip lie on the knot's skin (polar, azimuth), its half-width]
 const RIBS = [[1.42, 2.35, 2.12, 0.72, 0.052], [1.68, 1.95, 1.72, 0.98, 0.06], [1.94, 1.4, 1.22, 0.86, 0.052]];
 // the crown: the socket the cap closes, turned up and forward, and the rod in its cradle beside it
-const CROWN = skin(0.86, -Math.PI / 2, 1.0), CROWN_N = new THREE.Vector3(0, 0.66, -0.75).normalize();
+const CROWN = skin(1.06, -Math.PI / 2, 1.0), CROWN_N = new THREE.Vector3(0, 0.5, -0.866).normalize();
 const HINGE = [CROWN[0] - 0.13, CROWN[1] + 0.04, CROWN[2] - 0.02];
 const ROD_AT = skin(1.78, -1.16, 1.1), ROD_LEN = 0.5;
 // the hoses from the roots to the plates, past the sides of the seat
