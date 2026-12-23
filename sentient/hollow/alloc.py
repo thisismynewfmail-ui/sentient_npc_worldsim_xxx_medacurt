@@ -1306,7 +1306,7 @@ class _Decision(object):
                 strs = False
             if c.get("dev") is None and (c.get("preg") or getattr(c.get("body"), "pregnant", None)):
                 continue                            # (hollow.takeable: no machine takes her, so none is planned for her)
-            if c.get("st") == "sess" and (c.get("ask") == "done" or _num(c.get("end_t"), self.now + 1.0) <= (
+            if c.get("st") == "sess" and (c.get("ask") == "done" or _num(c.get("end_t"), math.inf) <= (
                     self.now if c.get("world", c.get("body") is not None) else self.till)):
                 c = dict(c, st="done")              # (F-1: at end_t her session is over - she is a finished one)
             women.append(c)
@@ -2362,9 +2362,14 @@ def allocate(snap, now=None, rng=None, D=None):
     hands = _Movers(D, budget, [e[4] for e in done_later if e[1] not in moved])
     D.shift_over = _waiting(D, snap.get("shift_wait"), hands, moves, moved)
 
-    # 1d. the women in holding their kind's exit sends to work ("needed"), with the movers the finished ones leave
+    # 1d. the women in holding their kind's exit sends to work ("needed"), with the movers the finished ones leave -
+    #     but whoever still waits for her seat on the shift is the line's
+    sw = snap.get("shift_wait")
+    sw = sw.get("q") if isinstance(sw, dict) else None
+    lined = {e[0] for e in sw if isinstance(e, (list, tuple)) and e and _hashable(e[0])} - D.shift_over \
+        if isinstance(sw, (list, tuple)) else ()
     for prio, nid, to, why, c in wanted:
-        if nid not in moved and hands.via(c) is not None:
+        if nid not in moved and nid not in lined and hands.via(c) is not None:
             left = dict(hands.spare)
             if _exit_move(D, left, moves, moved, prio, nid, to, why, c):
                 hands.spend(c, moves[-1].via)
