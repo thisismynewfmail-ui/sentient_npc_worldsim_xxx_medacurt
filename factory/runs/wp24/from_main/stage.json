@@ -1,0 +1,34 @@
+{
+ "launch": {
+  "script": "fp_packages.js",
+  "base": "factory",
+  "item": {
+   "id": "wp24",
+   "title": "WP-24 Captive mind v2: MindSpec, the ambient record, social life (MINDS, I-D)",
+   "notes": true
+  }
+ },
+ "id": "wp24",
+ "run": "wf_55b07e71-1b1",
+ "started": "2026-12-23T08:46:53.964Z",
+ "now": "repair 1",
+ "have": {
+  "build": true,
+  "verdict": "FAIL",
+  "rounds": []
+ },
+ "agents": [
+  [
+   "repair",
+   null,
+   "a80328e2ffcdf7a99",
+   "open",
+   null
+  ]
+ ],
+ "post": false,
+ "branch": "fp/wp24",
+ "head": "81d5b2d3d2769c254930a1957e0160490079e065",
+ "uncommitted": 4,
+ "as_of": "2026-12-23T12:35Z"
+}

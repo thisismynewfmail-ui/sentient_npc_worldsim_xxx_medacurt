@@ -1,0 +1,77 @@
+{
+ "commits": [
+  "680656b captive_lines: the factory's ambient words, whispered rumours and plans; the klines loader",
+  "5f14b6c Captive mind v2: MindSpec tables, the ambient record, social life",
+  "5760107 WP-24 tests: test_hollow_minds2.py (M1-M8, R2, D4, D8, a world section); the 30 s mode check; device keys from the dump",
+  "eebfa6f test_hollow_minds2: the world section calls the v2 beat's step 8 until WP-30 wires it; a hive without its economy is heard from its single deck",
+  "2baa9bd test_hollow_minds2: hold the social and ambient checks to the design's numbers, and prove the kind's scores hook",
+  "3ad6490 Step 8 within its budget near: the ambient scan every 5 s, the social pass gathered; ties and knowing kept to six places",
+  "c2d6df8 test_hollow_minds2: a spectacle kind standing idle leaves the record's sights at the next scan"
+ ],
+ "summary": "WP-24 built on fp/wp24 (base 380301b, final HEAD c2d6df8, 7 signed commits, exactly the plan's 8 files, owncheck CLEAN, worktree clean; factory is still at 380301b so the branch merges cleanly). captive_mind.py: MindSpec tables built at import from every KindSpec row with a mind field (KIND_MODES, per-kind SPEC overlays shown as the 32 documented hold.m, classes, events, will flags, words, scores/feel/body_text hooks; the ten v1 kinds keep their v1 branches and their rows are checked to agree), a klines/<key>.py loader (validated, ValueError naming the module), context and drives v2 (tone, hb, plt, titre, fever, calls, the ambient record, the social context), one will formula read through kindspec.will, the player's phrases and taps (PHRASE_FX/TAP_FX, habituation, help phrases born as rumours, taps passed on as a strike's sign), D8 (lasting harm counts only distressing kinds), D4 (Memory Loom gaps only through gaps_now), the one-voice hold (a pre-existing red on 5 of 12 base seeds, now 21 of 21 seeds pass), and the routed fixes: the 30 s mode check, HollowEscape held over Brain._captive's away-escape inside a hive (ESC_HOLD), ambient/social gated by background.ambient_on/social_mode. ambient.py: the per-deck record (band, dark/light, alarm, shift, sights, disquiet, foreign keys kept; the device scan every 5 clock s), the precedence words pulled by minds one per 20 real s in the world only, on_return. social.py: ties, rumours, knowing, world whispers into Devices.say, background passes by device-group adjacency, contagion, plans with windows, caps, v1 hives stepped by their minds; never writes notes/orders/moves/device records (F2). captive_lines.py: amb/soc/plan lines and phrase/tap thoughts, klines loader; klines/__init__.py new. Tests: test_hollow_minds2.py (new; synthetic MindSpec kind on a ring of four plus the v1 kinds; M1-M8, R2, D4, D8, a world section), test_hollow_captive_mind.py (30 s check), test_hollow_lines.py (device keys from the KindSpec dump). All four acceptance suites green on the final HEAD; 23 of 23 mutations caught. Late in the work two flaws of my own were found and fixed: step 8 cost 0.40 ms of a near beat (now 0.10) and four-place rounding erased a near pass's tie fade (now six places, checked).",
+ "acceptance": [
+  {
+   "name": "test_hollow_minds2.py --no-world (light)",
+   "result": "PASS rc 0, 4 s (084730_31145)"
+  },
+  {
+   "name": "test_hollow_minds2.py world, seed 777 (heavy)",
+   "result": "PASS ALL OK 37 s (084730_31131): M1 all 7 modes of the MindSpec kind + v1 sample; M2 events, phrases (hope 0.766->0.916, habituation 0.084/0.047/0.046), taps 9/40; M3 falter flag x0.650 vs documented x0.65, bg constant 0.15; M4 hold.m documented, v1 rows agree, scores hook used and junk score refused, klines loader; M5 near-only record, precedence, 20 s gaps, brave/timid, on_return once, sights and idle rescan, first sight once; M6 closed forms (0.1813/0.1812), fades 0.4900/0.4900/0.4899 (near one-second beats), q 0.233 vs 0.264, world 144 vs 130 in 2,000 s (within 20%), caps 32/8/12/8 exact, plan life, contagion +0.32, F2; R2 2.52 vs 2.07, 0/5000 swaps (4365/5000 without); D4/D8; M8 0.0057 ms (<= 0.05); W 2 hives 16 held no new errors; M7 3538 texts + 407 new strings clean"
+  },
+  {
+   "name": "test_hollow_captive_mind.py --no-world (light)",
+   "result": "PASS rc 0 (084734_31173); seeds 1-21 all pass incl. the one-voice check on the final HEAD (090425_8559); the base fails seeds 1,5,7,11,12 of 12 (083452_21798)"
+  },
+  {
+   "name": "test_hollow_captive_mind.py world (heavy)",
+   "result": "PASS rc 0, 25 s (084807_32132): every mind chooses within 30 s and every held captive changes modes (1 kept endure by her own choosing past 30 s, changed 1 s later); 0.0106 ms per held person per tick; base 073735_31640 rc 1"
+  },
+  {
+   "name": "test_hollow_lines.py (light)",
+   "result": "PASS rc 0 (084736_31227); device keys from KS.dump() (83 keys, 10 kinds) cover the old v1 table"
+  },
+  {
+   "name": "test_hollow_words.py (light)",
+   "result": "PASS rc 0 (084736_31250)"
+  },
+  {
+   "name": "Routed 1: 30 s mode check for v2 hives, not weakened",
+   "result": "DONE: a mind must choose within 30 s and every captive must change modes, with up to 90 s more only for one whose mode her mind kept choosing"
+  },
+  {
+   "name": "Routed 2: away-escape replacing HollowEscape inside a hive",
+   "result": "DONE in captive_mind._candidates (ESC_HOLD 0.45 over 0.95+0.8b+0.4 frantic); R2: 0 of 5000 forced decisions swap, 4365 of 5000 without the fix"
+  },
+  {
+   "name": "Routed 3: ambient.update only when background.ambient_on; social.bg by background.social_mode",
+   "result": "DONE; M5 far-record check and M6 near/far runs; mutation 3 caught"
+  },
+  {
+   "name": "Mutations (out/wp24/mut/run_mut.py)",
+   "result": "23 of 23 caught (084508_28354, 084711_30939); the first run had missed 6 until the tests were held to the design's numbers"
+  },
+  {
+   "name": "owncheck --base 380301b --head fp/wp24",
+   "result": "CLEAN (8 files)"
+  },
+  {
+   "name": "Signatures / tree",
+   "result": "all 7 commits gpgsig; git status clean (no .pyc)"
+  },
+  {
+   "name": "Regression sweep (light)",
+   "result": "rc 0: registry, economy, people --no-browser (final HEAD); panel --unit, cantor2 --pure, safety --unit, work_devices --unit, logistics, panel_math, hive_v1_pin"
+  },
+  {
+   "name": "Regression sweep (heavy)",
+   "result": "rc 0: test_hollow (153 s), holds, creative, safety, body_devices, work_devices; town_watch 1 FAIL once = WP-14's known follower flake (postverdict D), base rc 0, rerun on branch rc 0; aliens 777: only the 3 known WP-23 section-2 cradle-order fails"
+  },
+  {
+   "name": "test_hollow_background.py (B6 timings)",
+   "result": "rc 0 on an idle machine (084206_26070, 084252_26522; base 084233_26213, equal numbers: near 2.42/2.45 ms); under load avg 4+ base and branch both fail its timing checks alternately (084940_962, 085024_1335 base; 085001_1124, 085045_1556, 084902_32765 branch)"
+  }
+ ],
+ "deviations": "1) sm['soc'] adds tt/kt timestamps beside ties/know for closed-form fades (ties stay {nid: float} for WP-22). 2) v1 hives' social life is stepped by their minds every 20 s; v1 Loom adjacency from a fallback social.V1_SOCIAL. 3) beat2 is not wired into the manager and real v2 hives have no eco (WP-30): the minds2 world section calls step 8 itself and accepts the single-deck record. 4) No sanction for dissolved plans (F2). 5) Crowned scream breakthrough left as cm['scream_heard'] for holds.py (WP-23). 6) One voice enforced mind-side (_voice_hold) with captive_mind.may_speak offered for dev_echo.py (WP-21); dev_echo untouched. 7) The dark word's forced mode only for kinds with panic/watch. 8) Phrase habituation window HEARD_H = 4 game hours (one game hour is shorter than her line spacing). 9) tone default 0.8 adds 0.04 tiredness to all (design formula). 10) Ambient look-back capped at 5 real s per pull. 11) Step 8 near: ambient device scan every 5 clock s (SCAN_S, and at once when devices change), social passes gathered every 5 clock s (STEP_S), closed form - door truth, power-band windows and plan dissolving seen up to 5 s later; ambient 0.037 ms and social 0.061 ms a near beat (budget 0.2/0.3). 12) Ties and knowing kept to six decimal places (four erased a near pass's fade).",
+ "blocked": "",
+ "notes": "Kind hook conventions for the wave packages: mind.scores -> kind.<name>(c, d, cm, now) -> {mode: score} (finite numbers only); mind.feel -> (H, n, ah, rt, cm, c, now, dt); mind.body_text -> (n, now); amb.adds -> kind.amb(H, hive, dev, rec, now); text modules in sentient/hollow/klines/<key>.py listed in klines/__init__.py KINDS. Known reds not mine and unchanged: test_hollow_aliens 777 sec 2 (and 5) / 4242 sec 8 (WP-23), test_hollow_plan_msg sec_place, test_display_stand guard/wall, test_hollow_capsule_place, the town-watch follower flake. test_hollow_background's timing checks measure machine load (base fails them too under load). A final rerun of test_hollow.py waited 11 min for a heavy lane behind other packages and was stopped; the world-suite code changed since its green run only in social rounding and the unwired step 8. Per-tick cost of the held mind roughly doubled (0.0068 -> ~0.01 ms, limit 0.25). Files: runs/wp24/report.md, runs/wp24/doc_delta.md (docs/hollow.md captive's mind section + Files; docs/testing.md rows incl. minds2), runs/wp24/builder_report.json."
+}

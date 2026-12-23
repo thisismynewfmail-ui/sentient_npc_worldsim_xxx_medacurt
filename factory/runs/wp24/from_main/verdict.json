@@ -1,0 +1,155 @@
+{
+ "verdict": "FAIL",
+ "findings": [
+  {
+   "kind": "bug",
+   "problem": "Routed item 2 (R2) is incomplete: the ESC_HOLD score floor is applied before the 0.5 alien-near penalty in captive_mind._candidates (lines 3187-3199: sc = max(sc, 0.95 + 0.8 b + 0.4 frantic + ESC_HOLD); add(sc - (0.5 if al and al[1] < 6.0 else 0.0), HollowEscape, ...)), so with one of the Hollow within 6 m her run scores 0.05 below Brain._captive's away-escape and an interrupt's forced decision (or an ordinary decide, same 0.25 margin) swaps the plain search back in - exactly when interrupts come (a screech, a blow, a chase).",
+   "evidence": "runs/wp24/verify/p01_esc_hold_alien.py (the R2 test's own forced-decision model): no alien or one at 8 m -> 0 of 5000 swaps; alien at 5 m or 3 m -> hers 2.02 vs the away-escape 2.07, 652 / 463 / 262 of 5000 forced decisions swap (b .95/.8/.6, frantic .9/.5/.2). test_hollow_minds2 R2 has no alien case; the doc delta claims it 'never swaps'.",
+   "fix": "While her gate run is under way take the alien-near penalty before the hold: sc = max(sc - pen, generic + ESC_HOLD) (the penalty unchanged for a run not yet begun); add R2 cases with an alien at 3-5 m expecting 0 of 5000 swaps; correct the doc delta."
+  },
+  {
+   "kind": "bug",
+   "problem": "Watched pens hardly whisper. social._step (line 835) skips, in mode 'full', every pair whose two women are both in the world ('their minds whisper'), and the package added pens to the background (_pen_pairs); but in the world only a held woman in a whispering mode passes rumours (held_tick) - loose_tick only grows ties. Watched, a pen passes a rumour only through a comfort at the bars (HollowComfort: a frightened or grieving neighbour, at most once a minute); unwatched, every pair passes it at q - rumours, and so plans, spread in a pen mainly while the player is away: the outcome depends on the tier (ECONOMY 9.1: 'the tiers change cost, not outcomes'), against the module's own docstring.",
+   "evidence": "runs/wp24/verify/p08_pen_whisper.py: two women in one pen, one knowing a door rumour, tie 0.6, two game hours of their minds' ticks: in the world 0 of 20 runs pass it to her pen-mate; out of the world 20 of 20.",
+   "fix": "In _step skip only pairs that are both held in the world (their held_tick whispers); keep pen pairs in the pass - or give loose_tick the world whisper (p_whisper a real second to a pen-mate within PEN_RANGE). Add an M6 check that a watched pen passes a rumour at the unwatched rate."
+  },
+  {
+   "kind": "bug",
+   "problem": "An event's forced mode that is not one of the kind's own modes is never forced. KindSpec admits such event modes (hm/spec/class/words keys of ev_modes) and load_minds builds their SPEC rows (captive_mind line 430), but _force (line 1292) forces only m in _modes(kd). ECONOMY 7.2's rows rely on it: the Consoler's phrase -> watch (G-11), the Drover's daylight -> watch, the Thorn's reaction -> panic and fever -> sag. Latent until the wave packages add their MindSpec rows; M2 tests only events whose mode the kind has.",
+   "evidence": "runs/wp24/verify/p05_event_mode.py (a stand-in Consoler, modes rigid/turn/lean/weep/listen): voice -> listen is forced; phrase -> watch leaves her in 'turn', force None, although KSPEC[(kind, 'watch')] was built.",
+   "fix": "Let _force accept a MindSpec kind's event mode it built a row for ((kd, m) in KSPEC or m among the kind's event modes), shown by its documented hold.m for the event's seconds - or map it to the kind's own mode with that hold.m and document it; add an M2 case with such a row."
+  },
+  {
+   "kind": "minor",
+   "problem": "A deck failure (or recovery, or a shift change) that happened while the hive was far is told as a fresh event when the player comes back: ambient.update (lines 141-153) stamps dark_t / light_t / shift_t = now whenever it first sees a change, and it does not run far.",
+   "evidence": "runs/wp24/verify/p06_stale_dark.py: deck 1 fails, two game days pass far, the player returns: dark_t is stamped 48 game hours after the failure and ambient.word tells a held woman 'dark' now (forced panic, 'The lights - they're going out!').",
+   "fix": "Keep the record's last update time; when the gap since it is longer than a few near beats, set band / shift_n without stamping the event times (or stamp a time _fresh refuses)."
+  },
+  {
+   "kind": "minor",
+   "problem": "Loose and penned captives never hear the ambient record. ECONOMY 7.5: 'Loose and penned captives read the same record through captive_mind.candidates (v1 path) for hope and fear only.' _candidates never reads ambient (its only uses are _context, _ambient and on_return) and the builder's deviations do not mention it - a power failure (the plans' own window) moves no loose woman's hope.",
+   "evidence": "grep of captive_mind.py: AMB./ambient used at lines 1018-1019 (_context), 1711-1712 (_ambient, held minds) and 2114-2115 (on_return) only; nothing in _candidates (3083-3260).",
+   "fix": "Read ambient.record for her deck in _candidates and apply the hope/fear part of heart_stop, dark, light, strike, scream and bells (no forced mode, no line), spaced by WORD_GAP - or declare the deviation."
+  },
+  {
+   "kind": "minor",
+   "problem": "A plan's window opens for any loose member at any hour: social._window (line 946) returns 'release' whenever a member is loose, by day too. ECONOMY 7.6 and the builder's own doc delta: 'a member let out ... night with a member loose'.",
+   "evidence": "runs/wp24/verify/p03_window_roundtrip.py: a ripe plan (ready 1.00) whose member has been loose a while by day (no release event, night False) -> _window returns 'release'.",
+   "fix": "By day open the window only at the release itself (on_release already does) or for a member released within a short while; keep 'night with a member loose'."
+  },
+  {
+   "kind": "minor",
+   "problem": "_heard (line 1606) uses a MindSpec phrase/tap row's line key verbatim, while _event formats '%s' with LINE_KIND; a row written in ECONOMY 7.1's own pattern ('%s.bell') makes her say a generic fallback line instead of the kind's phrase line.",
+   "evidence": "runs/wp24/verify/p02_heard_pattern.py: event 'bell' with '%s.bell' -> 'Bells. Always bells.' (the kind's line); phrase with '%s.phrase' -> 'Gods help me.' (fallback).",
+   "fix": "Format the key in _heard as _event does (key % LINE_KIND.get(kd, kd))."
+  },
+  {
+   "kind": "minor",
+   "problem": "Test gaps on the routed items: the remote tier of social.bg (routed item 3: social_mode 'off', rumours and plans frozen) is untested, and R2 has no case with one of the Hollow near (finding 1).",
+   "evidence": "Mutation out/wp24-v/mut/a (drop 'if mode == \"off\": return None' in social.bg) passes test_hollow_minds2 --no-world (rc 0, 0 FAIL); mutations b (help phrase not a rumour) and c (on_release a no-op) are caught.",
+   "fix": "Add an M6 check that a remote hive's ties, knowing, rumours and plans do not move over a bg call; add the alien-near R2 cases."
+  },
+  {
+   "kind": "boundary",
+   "problem": "Wording against decisions.md: captive_lines.LINES['soc.kin'] pair 2 (lines 1106-1107) 'Mothers and daughters, both held. They keep families apart here.' In a human farm it reads as generations kept together - offspring held beside their mothers - which decisions.md bars ('Nothing in any text ... refers to pregnancy, birth or offspring'; adults only, never a child near a device - 'daughters' invites a child).",
+   "evidence": "sentient/hollow/captive_lines.py lines 1106-1107 (both the plain and the strong line); the v1 tables never name a held daughter (git show factory:sentient/hollow/captive_lines.py: no 'daughter').",
+   "fix": "Name kin without a parent-child generation among the held, e.g. 'Sisters, cousins - one family, held apart here.'; for the same reason 'Someone's mother' (pair 3) could be 'someone's sister'."
+  }
+ ],
+ "checked_ok": [
+  "Mechanical gates: 7 commits, all gpgsig and attribution lines; owncheck CLEAN (8 files = the plan's list); merge-tree into factory clean; worktree clean, no .pyc",
+  "Acceptance rerun on c2d6df8: test_hollow_minds2 --no-world and world (777 and 4242: ALL OK), test_hollow_captive_mind --no-world and world (default and 4242), test_hollow_lines, test_hollow_words - all rc 0",
+  "One-voice pre-existing red really fixed: base fails captive_mind --no-world seeds 1 and 5; branch passes seeds 1,5,7,11-25",
+  "Routed 1 (30 s check): still proves every mind chooses within 30 s and every captive changes modes within 120 s; a frozen mind fails; base red reproduced from the builder's log, branch green",
+  "Routed 3 gating: ambient.update only when background.ambient_on; social.bg near 'full', far 'bg'",
+  "MindSpec tables at import, v1 rows agree (M4), KindSpec validates mind rows, klines loaders refuse bad modules naming them, persona test iterates KIND_MODES",
+  "Context/drives v2 per ECONOMY 7.3; one will formula; kindspec.will with the bg constant (M3 x0.650 vs 0.65)",
+  "PHRASE_FX / TAP_FX = CONTROLS 2.14 numbers; habituation, will boost and its fade, help phrases a help rumour, taps a strike's sign ~30% (seeds: 8-15 of 40); a phrase reaching an unconscious woman is consumed and lost",
+  "D8: _scar_note counts only distressing rows (KindSpec default False), fade stated (half every 5 game days); D4: no raw memgap read in the package's files, persona only via dev_memory.gaps_now",
+  "F2: social.py and ambient.py write no notes, orders, moves or device records (grep) - only Devices.say (deque of 8); the dissolved-plan sanction is left out",
+  "Social closed forms (one step = many), caps exact, JSON round trip of hive social and sm soc records carries on, v1 loom row adjacency gives background pairs, bg uses its own seeded RNG",
+  "Ambient precedence, one word per 20 real s, nothing out of the world, on_return once and not in stasis",
+  "Performance: M8 0.0059-0.0065 ms per held captive per tick; world 0.0095 ms; B6 near 2.37 ms (base 2.47) and three hives 2.69 ms (base 2.85)",
+  "Regression on the final HEAD, all rc 0: light registry, economy, hive_v1_pin, people --no-browser, panel --unit, cantor2 --pure, safety --unit, work_devices --unit, logistics, background; heavy test_hollow, holds, creative, saves, town_watch, safety, aliens 777",
+  "Every new line, thought, memory and word read: no sexual, reproductive, wet, strip, 'girls' or childbirth word; strong variants in the v1 register (only finding 9's wording)"
+ ],
+ "tests": [
+  {
+   "name": "hrun wp24-v light tests/test_hollow_minds2.py --no-world",
+   "result": "rc 0 (104418_23654); seeds 1-12 by hand all rc 0"
+  },
+  {
+   "name": "hrun wp24-v heavy tests/test_hollow_minds2.py (777)",
+   "result": "rc 0 ALL OK (104433_23818): M8 0.0065 ms, world 2 hives 16 held, 3546 texts + 407 new strings clean"
+  },
+  {
+   "name": "hrun wp24-v heavy tests/test_hollow_minds2.py 4242",
+   "result": "rc 0 ALL OK (111631_11559): M8 0.0059 ms, world 3 hives, no new errors"
+  },
+  {
+   "name": "hrun wp24-v light tests/test_hollow_captive_mind.py --no-world",
+   "result": "rc 0 (104422_23706); seeds 1,5,7,11-25 all rc 0; base fails seeds 1 and 5 (one voice)"
+  },
+  {
+   "name": "hrun wp24-v heavy tests/test_hollow_captive_mind.py",
+   "result": "rc 0 (104534_25174): minds choose in 30 s, all change modes (0 past 30 s), 0.0095 ms per held per tick"
+  },
+  {
+   "name": "hrun wp24-v heavy tests/test_hollow_captive_mind.py 4242",
+   "result": "rc 0 ALL OK (112242_13770): 18 awake, 0 past 30 s, 0.0099 ms per held per tick"
+  },
+  {
+   "name": "hrun wp24-v light tests/test_hollow_lines.py",
+   "result": "rc 0 (104424_23739)"
+  },
+  {
+   "name": "hrun wp24-v light tests/test_hollow_words.py",
+   "result": "rc 0 (104424_23761)"
+  },
+  {
+   "name": "light regression: registry, economy, hive_v1_pin, people --no-browser, panel --unit, cantor2 --pure, safety --unit, work_devices --unit, logistics",
+   "result": "all rc 0 (105227-105252)"
+  },
+  {
+   "name": "hrun wp24-v light tests/test_hollow_background.py (and base back to back)",
+   "result": "rc 0 both; B6 near 2.37 / 2.47 ms, three hives 2.69 / 2.85 ms (branch / base)"
+  },
+  {
+   "name": "heavy regression: test_hollow, holds, creative, saves, town_watch, safety, aliens 777",
+   "result": "all rc 0, no FAIL (148 s, 118 s, 45 s, 152 s, 393 s, 226 s, 300 s)"
+  },
+  {
+   "name": "probe p01_esc_hold_alien.py",
+   "result": "FAIL of R2 near an alien: 652/463/262 of 5000 forced swaps within 6 m (0 without an alien)"
+  },
+  {
+   "name": "probe p08_pen_whisper.py",
+   "result": "in-world pen 0 of 20 passes vs out of world 20 of 20"
+  },
+  {
+   "name": "probe p05_event_mode.py",
+   "result": "event mode outside the kind's modes never forced"
+  },
+  {
+   "name": "probe p06_stale_dark.py",
+   "result": "dark told 48 game hours after the failure"
+  },
+  {
+   "name": "probe p03_window_roundtrip.py",
+   "result": "window opens by day for a loose member; JSON round trip fine"
+  },
+  {
+   "name": "probe p02_heard_pattern.py",
+   "result": "'%s.phrase' row key -> fallback line"
+  },
+  {
+   "name": "probe p07_loom_rows.py",
+   "result": "ok: 2 background pairs among 3 looms 3 m apart"
+  },
+  {
+   "name": "mutations a/b/c on test_hollow_minds2 --no-world",
+   "result": "a (remote social frozen dropped) survives; b, c caught"
+  }
+ ],
+ "notes": "Verdict FAIL on three bugs (R2 hold undone within 6 m of an alien; watched pens whisper only through a comfort; event modes outside the kind's modes never forced), five minor items and one wording item; everything else is solid and every suite I ran is green. Design notes for the coordinator (not WP-24 defects): contagion and the door rumour raise resist, and the v1 Labor Loom answers resistance with its crown pulse (head pain 0.5), so social life makes neighbours resist and be pulsed more - ECONOMY 7.4 lists the crown's v1 pulse among the allowed answers, worth the owner's eye when the Stair and Galley come; ESC_HOLD also outranks cowering/hailing while she runs (Brain._captive's away-escape already did); _plan_started marks the leader before her route is planned, so a failed start leaves a lead and an open window that never closes (rare). Worktree removed after the verdict. Probes and logs: runs/wp24/verify/ (README.md), runs/wp24-v/logs/."
+}

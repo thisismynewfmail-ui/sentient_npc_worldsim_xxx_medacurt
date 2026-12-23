@@ -1,0 +1,3 @@
+# Where the earlier agent stopped: WP-24 Captive mind v2: MindSpec, the ambient record, social life (MINDS, I-D)
+
+the repairer was stopped by the weekly usage limit (Dec 19, ~12:51 UTC) after committing fixes for findings 1-9 (a14e368 .. a9f7230: git log c2d6df8..HEAD) plus a signed WIP 03b2374 holding its uncommitted HollowEscape change (a plan starts only once her way is found, _go_for) - unproved. Review the WIP and every fix against its finding (keep what is right, fix what is wrong), then the acceptance runs through hrun, the mutations, owncheck, report.md's repair section, doc_delta and runs/wp24/repair_report.json.
