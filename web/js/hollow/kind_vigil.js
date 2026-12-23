@@ -144,7 +144,7 @@ const KIND = {
     for (let i = 0; i < 4; i++) v.pole.push(D._toWorld(dev, new THREE.Vector3((i & 1 ? 1 : -1) * (i < 2 ? 0.3 : 0.38), 2.13, i < 2 ? 0.22 : -0.12)));
     // (all begun as fractions)
     v.s = { lt: 0.01, L: 0.01, fl: 0.01, hope: 0.01, fear: 0.01, net: 0.01, pool: 0.01, back: 0.01, roof: 0.01, bead: 0.01, clue: 0.01, heart: 0.01, run: -0.01, wait: 3.5,
-      perch: 0.01, shade: 0.01, hood: 0.01, open: 0.01, step: 0.01, turn: 0.01, ripple: 0.01, duck: 0.01, gd: 0.01, scrub: 0.01, openAt: -0.01, turnAt: -0.01, perchAt: -0.51 };
+      perch: 0.01, shade: 0.01, hood: 0.01, open: 0.01, step: 0.01, turn: 0.01, ripple: 0.01, duck: 0.01, gd: 0.01, scrub: 0.01, k: 0.01, lit: 0.01, on1: 0.01, sh: 0.99, openAt: -0.01, turnAt: -0.01, perchAt: -0.51 };
     v.steps = 0; v.heard = 0; v.rang = 0.01; v.tint = '';
   },
 
@@ -181,37 +181,8 @@ const KIND = {
     const mc = v.glassDv.uMistC; mc.r = c.r * 0.8; mc.g = c.g * 0.8; mc.b = c.b * 0.8;
     const hex = dev.cfg && dev.cfg.glass;
     if (typeof hex === 'string' && hex !== v.tint) { v.tint = hex; setHex(v.glassDv.uTint, hex); v.glassDv.uTint.multiplyScalar(1.6); }
-    // 4. the light (every step through glowStep)
-    s.ripple *= Math.exp(-dt * 1.4);
-    const work = f.tend && f.tend.model && f.tend.model.chore && f.tend.model.chore.style === 'scrape' ? 1 : 0;
-    s.scrub += (work - s.scrub) * (1 - Math.exp(-dt * 0.4));
-    v.glassDv.uMist += ((0.05 + 0.2 * k * lit + 0.12 * s.ripple) * (1 - 0.8 * s.scrub) * dev.look.hazeK * (0.4 + 0.6 * lit) - v.glassDv.uMist) * e2;
-    v.netDv.uI += glowStep((0.25 + 0.55 * k) * 3.4 * on1 * sh - v.netDv.uI);
-    v.gdv.uI += glowStep((0.18 + 0.5 * on1) * dev.glowK - v.gdv.uI);
-    v.eyesDv.uI += glowStep((st.rel === 2 || shut ? 0.03 : st.rel === 1 ? 0.15 : 0.3 + 0.5 * k * lit) * dev.glowK - v.eyesDv.uI);
-    s.pool += glowStep((0.5 + 0.9 * k) * on1 * sh - s.pool);
-    s.back += glowStep((0.9 + 1.5 * k) * on1 * sh - s.back);
-    s.roof += glowStep((0.6 + 0.9 * k) * on1 * sh - s.roof);
-    s.heart += glowStep((0.15 + 0.4 * k) * on1 - s.heart);
-    pulseStep(dev, 0.3, f);
-    // the bead: every eight seconds while the relay sends, at once when a sighting goes
-    if (s.run < 0) { if (st.rel === 0 && !still && !shut && st.lt > 0) { s.wait -= dt; if (s.wait <= 0) { s.wait = 8; s.run = 0; } } } else { s.run += dt / 2.4; if (s.run > 1) s.run = -0.01; }
-    s.bead += glowStep((s.run >= 0 ? 0.9 * Math.min(1, s.run * 8, (1 - s.run) * 8) * dev.glowK : 0) - s.bead);
-    const arr = v.soft.instanceMatrix.array, i0 = Math.min(15, Math.floor(Math.max(0, s.run) * 16)), fr = Math.max(0, s.run) * 16 - i0, p0 = v.bead[i0], p1 = v.bead[i0 + 1];
-    arr[48 + 12] = p0.x + (p1.x - p0.x) * fr; arr[48 + 13] = p0.y + (p1.y - p0.y) * fr; arr[48 + 14] = p0.z + (p1.z - p0.z) * fr - 0.08;
-    const size = 2 * (0.6 + k); arr[0] = size; arr[6] = -size;                        // (the pool: laid flat, so its second column is -z)
-    // the junction's clue: the ring breathes on the server's time, dimmest where the frame is loose
-    const cl = st.clue && typeof st.clue === 'object' ? st.clue.loop : null;
-    if (typeof cl === 'number') {
-      const P = D.hub && D.hub.panel, T = P && P.rtOff !== null && P.rtNow ? P.rtNow() : f.t;
-      s.clue += glowStep((still ? 0.3 : 0.5 * timingGlow(T, cl)) * dev.glowK - s.clue);
-    } else s.clue += glowStep(-s.clue);
-    const col = v.soft.instanceColor.array;
-    for (let i = 0; i < 6; i++) {
-      const g = i === 0 ? s.pool : i === 1 ? s.back : i === 2 ? s.roof : i === 3 ? s.bead : i === 4 ? s.clue : s.heart, j = i * 3;
-      if (i === 5) { col[j] = g; col[j + 1] = g * 0.55; col[j + 2] = g * 0.18; } else { col[j] = c.r * g; col[j + 1] = c.g * g; col[j + 2] = c.b * g; }
-    }
-    v.soft.instanceMatrix.needsUpdate = true; v.soft.instanceColor.needsUpdate = true;
+    s.k = k; s.lit = lit; s.on1 = on1; s.sh = sh;
+    lights(D, dev, v, f);
     // 5. her eyes and head, for her pose
     s.duck += ((st.rel === 1 ? 1 : 0) - s.duck) * e2;
     s.gd += ((st.gd | 0) - s.gd) * (1 - Math.exp(-dt * 5));
@@ -278,6 +249,43 @@ function laceNet(m, v, N) {
     a.fromArray(P, (18 + i) * 6); (i & 1 ? m.j.shoulderR : m.j.shoulderL).localToWorld(a);
     N.set(18 + i, a, v.pole[i], TIE, W1, NO_UP);
   }
+}
+// the second half of a frame: her light, its sheets and the bead (its own function: in one the calls to glowStep outgrow
+// what V8 inlines, and each then makes a number)
+function lights(D, dev, v, f) {
+  const st = dev.st, s = v.s, dt = f.dt, k = s.k, lit = s.lit, on1 = s.on1, sh = s.sh, still = st.loop ? 1 : 0, shut = st.hood ? 1 : 0;
+  const c = v.netDv.uColor, e2 = 1 - Math.exp(-dt * 2);
+  // 4. the light (every step through glowStep)
+  s.ripple *= Math.exp(-dt * 1.4);
+  const work = f.tend && f.tend.model && f.tend.model.chore && f.tend.model.chore.style === 'scrape' ? 1 : 0;
+  s.scrub += (work - s.scrub) * (1 - Math.exp(-dt * 0.4));
+  v.glassDv.uMist += ((0.05 + 0.2 * k * lit + 0.12 * s.ripple) * (1 - 0.8 * s.scrub) * dev.look.hazeK * (0.4 + 0.6 * lit) - v.glassDv.uMist) * e2;
+  v.netDv.uI += glowStep((0.25 + 0.55 * k) * 3.4 * on1 * sh - v.netDv.uI);
+  v.gdv.uI += glowStep((0.18 + 0.5 * on1) * dev.glowK - v.gdv.uI);
+  v.eyesDv.uI += glowStep((st.rel === 2 || shut ? 0.03 : st.rel === 1 ? 0.15 : 0.3 + 0.5 * k * lit) * dev.glowK - v.eyesDv.uI);
+  s.pool += glowStep((0.5 + 0.9 * k) * on1 * sh - s.pool);
+  s.back += glowStep((0.9 + 1.5 * k) * on1 * sh - s.back);
+  s.roof += glowStep((0.6 + 0.9 * k) * on1 * sh - s.roof);
+  s.heart += glowStep((0.15 + 0.4 * k) * on1 - s.heart);
+  pulseStep(dev, 0.3, f);
+  // the bead: every eight seconds while the relay sends, at once when a sighting goes
+  if (s.run < 0) { if (st.rel === 0 && !still && !shut && st.lt > 0) { s.wait -= dt; if (s.wait <= 0) { s.wait = 8; s.run = 0; } } } else { s.run += dt / 2.4; if (s.run > 1) s.run = -0.01; }
+  s.bead += glowStep((s.run >= 0 ? 0.9 * Math.min(1, s.run * 8, (1 - s.run) * 8) * dev.glowK : 0) - s.bead);
+  const arr = v.soft.instanceMatrix.array, i0 = Math.min(15, Math.floor(Math.max(0, s.run) * 16)), fr = Math.max(0, s.run) * 16 - i0, p0 = v.bead[i0], p1 = v.bead[i0 + 1];
+  arr[48 + 12] = p0.x + (p1.x - p0.x) * fr; arr[48 + 13] = p0.y + (p1.y - p0.y) * fr; arr[48 + 14] = p0.z + (p1.z - p0.z) * fr - 0.08;
+  const size = 2 * (0.6 + k); arr[0] = size; arr[6] = -size;                        // (the pool: laid flat, so its second column is -z)
+  // the junction's clue: the ring breathes on the server's time, dimmest where the frame is loose
+  const cl = st.clue && typeof st.clue === 'object' ? st.clue.loop : null;
+  if (typeof cl === 'number') {
+    const P = D.hub && D.hub.panel, T = P && P.rtOff !== null && P.rtNow ? P.rtNow() : f.t;
+    s.clue += glowStep((still ? 0.3 : 0.5 * timingGlow(T, cl)) * dev.glowK - s.clue);
+  } else s.clue += glowStep(-s.clue);
+  const col = v.soft.instanceColor.array;
+  for (let i = 0; i < 6; i++) {
+    const g = i === 0 ? s.pool : i === 1 ? s.back : i === 2 ? s.roof : i === 3 ? s.bead : i === 4 ? s.clue : s.heart, j = i * 3;
+    if (i === 5) { col[j] = g; col[j + 1] = g * 0.55; col[j + 2] = g * 0.18; } else { col[j] = c.r * g; col[j + 1] = c.g * g; col[j + 2] = c.b * g; }
+  }
+  v.soft.instanceMatrix.needsUpdate = true; v.soft.instanceColor.needsUpdate = true;
 }
 export default KIND;
 
