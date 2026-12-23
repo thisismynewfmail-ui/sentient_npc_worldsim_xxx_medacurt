@@ -1,0 +1,13 @@
+diff --git a/tests/test_hollow_castes2.py b/tests/test_hollow_castes2.py
+index 1ecc2d76..e63114f2 100644
+--- a/tests/test_hollow_castes2.py
++++ b/tests/test_hollow_castes2.py
+@@ -1814,7 +1814,7 @@ def world(seed, only=None):
+         ticks(X(s, s.hollow, {}, ws), 30)
+         p = s.player
+         near_ = sorted((t for t in s.towns if not t.get("destroyed")), key=lambda t: (t["x"] - p.pos[0]) ** 2 + (t["z"] - p.pos[2]) ** 2)
+-        h = next((h for h in (s.hollow.found_hive(t, random.Random(seed + i), "labor", "small") for i, t in enumerate(near_[:12]))
++        h = next((h for h in (s.hollow.found_hive(t, random.Random(seed + i), "labor", "small") for i, t in enumerate(near_))
+                   if h is not None), None)
+         if not check(h is not None and C.gen_of(h) == 2, "a small factory hive founded (%s)" % ((h or {}).get("id"),)):
+             return

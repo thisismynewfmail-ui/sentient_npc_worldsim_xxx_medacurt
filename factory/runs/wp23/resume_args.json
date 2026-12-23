@@ -1,0 +1,13 @@
+{
+ "base": "factory-next",
+ "packages": [
+  {
+   "id": "wp23",
+   "title": "WP-23 Castes v2 (MINDS, I-D)",
+   "notes": true,
+   "have": {},
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKKN9bh53uAQsvsiXdr"
+}
