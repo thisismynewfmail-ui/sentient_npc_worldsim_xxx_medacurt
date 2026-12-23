@@ -820,10 +820,10 @@ class Arbour(Kind):
                        nodes=[{"id": "board", "label": "Board", "x": 0, "y": 0.5, "kind": "bone"},
                               {"id": "ribs", "label": "Sap ribs", "x": 0.35, "y": 0.1, "kind": "gland"},
                               {"id": "rack", "label": "Tray", "x": 0.35, "y": 0.9, "kind": "bone"},
-                              {"id": "stool", "label": "Healer", "x": 0.8, "y": 0.9, "kind": "bone"},
+                              {"id": "step", "label": "Healer", "x": 0.8, "y": 0.9, "kind": "bone"},
                               {"id": "cage", "label": "Cage", "x": 0.8, "y": 0.3, "kind": "gland"}],
                        edges=[{"id": "sap", "a": "ribs", "b": "board", "res": "sap"}, {"id": "resin", "a": "ribs", "b": "cage", "res": "ichor"},
-                              {"id": "silk", "a": "rack", "b": "board", "res": "plasma"}, {"id": "craft", "a": "stool", "b": "cage", "res": "calm"}]),
+                              {"id": "silk", "a": "rack", "b": "board", "res": "plasma"}, {"id": "craft", "a": "step", "b": "cage", "res": "calm"}]),
                 W.curve("curve", "The knit, hours ahead", src="fn:curve", xhi=8, yhi=1, xunit="h", marks=[(KNIT_OK, "holds", 0)]),
                 W.spark("kn", "Knit, the last minutes", src="st.knit", n=60, every=2.0),
                 W.strip("splints", "Splints on the rack", n=2, src="fn:splints"), W.strip("silks", "Dressings", n=4, src="fn:silks")],
@@ -869,7 +869,7 @@ class Arbour(Kind):
 
     # ------------------------------------------------------------------------------------------------ her mind
     def scores(self, c, d, cm, now):
-        """The patient's modes on the board, the healer's on the stool: each rules the other's out."""
+        """The patient's modes on the board, the healer's at her step: each rules the other's out."""
         F, Ag, pain = num(c["F"]), num(c["Ag"]), num(c["pain"])
         if cm.get("slot") is None:                             # (her first moment in it: she has not looked round yet)
             return {m: 0.3 if m in ("endure", "watch") else -1.0 for m in KS.spec("arbour")["mind"]["modes"]}

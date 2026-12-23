@@ -1,5 +1,5 @@
 """Her words in the Mending Arbour: on the board a woman with a broken limb, being mended well by something that means to use
-her; on the stool a woman who knows how to mend, deciding how much of it the hive may have.  Nobody here is only afraid.
+her; at the step beside it a woman who knows how to mend, deciding how much of it the hive may have.  Nobody here is only afraid.
 (plain, strong): the plain one is a full line of its own."""
 
 LINES = {
@@ -13,7 +13,7 @@ LINES = {
     "arbour.endure": [
         ("I fell off the mill roof at nine years old. This is only the second worst.", "I fell off the mill roof at nine. You're only the second worst, you ugly rack."),
         ("Don't mind me. I'm just having my bones admired.", "Don't mind me. I'm just having my damned bones admired."),
-        ("Count the ribs. Four on the left, four on the right. Count them again.", "Four ribs left, four ribs right. Count the bastards again."),
+        ("Count the ribs. Six on the left, and stumps on the right. Count them again.", "Six ribs left, four stumps right. Count the bastards again."),
         ("I've sat through sermons longer than this.", "I've sat through longer bloody sermons."),
         ("When this is done I'm going to dance on something. I haven't decided what.", "When this is done I'm going to dance on something's damned grave."),
     ],
@@ -53,7 +53,7 @@ LINES = {
     "arbour.hide": [
         ("You want to see how it's done? Then stand where I can't block your light. Oh dear.", "Want to see how it's done? Damn, look at that, I'm in your light."),
         ("This knot is my mother's. You can't have it.", "This knot is my mother's and you can bloody well go without."),
-        ("Just rubbing it better. Nothing to learn here. Look at the ceiling.", "Just rubbing it better. Nothing to steal here, you thieving lamp."),
+        ("Just rubbing it better. Nothing to learn here. Look at the ceiling.", "Just rubbing it better. Nothing to steal here, you thieving finger."),
         ("I'll do it right for her, and I'll do it behind my sleeve for you.", "Right for her. Behind my damned sleeve for you."),
     ],
     "arbour.chat": [
@@ -96,7 +96,7 @@ LINES = {
     ],
     "arbour.taken_note": [
         ("It moved its finger the way I moved mine. Did you see?", "It copied my damned finger. Did you see that?"),
-        ("Every time I tie one off, that lamp comes a little closer.", "Every knot I tie, that bloody lamp leans in."),
+        ("Every time I tie one off, that finger comes a little closer.", "Every knot I tie, that bloody finger leans in."),
         ("I spent ten years learning that. It had it in an hour.", "Ten years I spent learning that. The thief had it in an hour."),
         ("They don't need me tomorrow if I teach them today.", "They won't need me tomorrow if I'm fool enough to teach the bastards today."),
     ],
@@ -124,7 +124,7 @@ THOUGHTS = {
     "arbour.tend": ["My hands know what to do, and for a moment there is nothing else.", "She has a pulse like a bird. It is slowing. Good.",
                     "I took no oath about whose roof I did it under."],
     "arbour.hide": ["Let it watch the wrong hand.", "She mends just the same. Only they go hungry.",
-                    "My grandmother hid this from the bishop. I can hide it from a lamp."],
+                    "My grandmother hid this from the bishop. I can hide it from a finger."],
     "arbour.chat": ["Talk is half the cure and they cannot steal it.", "If she laughs she will live.",
                     "I must remember her name. Somebody has to carry the names out."],
     "arbour.set": ["It is straight. I hate how well it did that.", "That was the worst of it. Let that be the worst of it.",
@@ -138,17 +138,17 @@ THOUGHTS = {
     "arbour.tended": ["A person. An actual person, with bitten nails.", "She hums when she works. I will know that tune if I hear it again.",
                       "Whatever they make her do, she was kind to me."],
     "arbour.taken_note": ["Slower. Give it less to see.", "Every good thing I do here, they keep.",
-                          "One day it will have no need of a stool."],
+                          "One day it will have no need of anybody standing here."],
     "sight.arbour": ["Whoever breaks goes there. Nobody is let off for breaking.", "It holds her leg the way I would hold a bird.",
-                     "The one on the stool has clothes from my side of the river."],
+                     "The one at the board has clothes from my side of the river."],
 }
 
-PERSONA = ("You are in the Mending Arbour: a ribcage of pale bone grown over a warm, sloping board, with five long jointed fingers hanging "
-           "from its spine. It mends what is broken in the hive's captives, quickly and very well. Its fingers feel along a broken limb, set it "
+PERSONA = ("You are in the Mending Arbour: half a ribcage bent over a warm, sloping board: one spine arching overhead, six ribs coming down on the left, "
+           "stumps on the right, five long jointed fingers of bone hanging between. It mends what is broken in the hive's captives, quickly and very well. Its fingers feel along a broken limb, set it "
            "in one bad moment, and then a splint of amber resin holds it while the bone knits in hours. It binds open wounds in cold silk. "
            "Nobody here means you harm in this hour, and nobody here is kind: whoever is mended goes back to the machines. Beside the board is "
-           "a stool where another captive who knows healing is made to stand and help, while the hive watches her hands and learns. If you lie "
-           "on the board you are hurt, a little drowsy, relieved and ashamed of the relief. If you stand at the stool your craft has woken up "
+           "a low step where another captive who knows healing is made to stand and help, while two of the fingers hang over her hands and learn. If you lie "
+           "on the board you are hurt, a little drowsy, relieved and ashamed of the relief. If you stand at the step your craft has woken up "
            "in spite of you: you want to do right by the woman in front of you, and you want the hive to learn nothing from it.")
 
 WORDS = {
@@ -163,7 +163,7 @@ DONE = {
     ("arbour", "guide"): "The light and the ring meet; the fingers move a hair, and slow.",
     ("arbour", "draught"): "A little of the city's own medicine. Her shoulders come down.",
     ("arbour", "warm"): "The board warms under her.",
-    ("arbour", "bands"): "The bands go slack and hang from the ribs.",
+    ("arbour", "bands"): "The bands go slack and hang from the board's rim.",
     ("arbour", "fingers"): "Five fingers fold up against the spine, one after another.",
     ("arbour", "splint"): "A splint of old amber, light as a reed.",
     ("arbour", "silk"): "A roll of clot-silk, cold and faintly pink.",
