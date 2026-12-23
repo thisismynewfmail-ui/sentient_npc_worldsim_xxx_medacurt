@@ -52,8 +52,10 @@ const KIND = {
   view: [1.42, 4.5, 0.05, 0.45, 2.5], detail: [0.1, 1.75, -0.1, 1.9, 0.75, 0.02], cam: [4, 1.7, -0.14],
   beacons: [[0, 1.2, 0, 1.0, '#bfffd2', (d) => c01((d.st.lt - 2) / 12) * d.glowK]],
   pick: [[-0.5, 0, -0.5, 0.5, 2.7, 0.62]],
-  service: { glass: ['scrape', [0.2, 2.13, -0.5], 'scraper'], repair: ['scrape', [0.2, 2.13, -0.5], 'scraper'], stalk: ['reach_up', [0, 2.2, -0.45]], service: ['reach_up', [0, 2.2, -0.45]],
-    water: ['pour', [0.5, 1.0, -0.42], 'canister'], put: ['guide', [0, 0, -0.8]], take: ['guide', [0, 0, -0.8]], _: ['probe', [0.36, 1.95, -0.4], 'wand'] },
+  // where a unit's hand works, all of it machine, over her head or at the sill: the crown's rim, its lenses, the foot of the
+  // stalk's knot, the gland her spout drinks from.  A job without a row (a round, a hand to her) is only watched
+  service: { glass: ['scrape', [0.2, 2.13, -0.5], 'scraper'], repair: ['scrape', [0.2, 2.13, -0.5], 'scraper'], stalk: ['thread', [0.2, 2.13, -0.5]],
+    service: ['thread', [0.2, 2.13, -0.5]], water: ['low', [0.42, 0.2, -0.5], 'canister'] },
   sound: { r: 10, fn: 'vigil' },
   ownGlow: true,
 

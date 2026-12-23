@@ -660,19 +660,22 @@ class Vigil(Kind):
         dev.setdefault("proc", {})["jn"] = 1
 
     def do_catch(self, H, hive, dev, slot, arg, by, conn):
-        dev.setdefault("proc", {})["jn"] = 2
+        jn = int(num(dev.setdefault("proc", {}).get("jn")))
+        if jn != 1:
+            return "Open the junction first." if jn < 1 else T.WHY["lock_open"]
+        dev["proc"]["jn"] = 2
 
-    def do_seal(self, H, hive, dev, slot, arg, by, conn):
+    def do_close(self, H, hive, dev, slot, arg, by, conn):
         dev["st"]["loop"] = 1
         dev["proc"]["loop_t"] = round(H.now(), 1)
 
     def do_blind(self, H, hive, dev, slot, arg, by, conn):
         dev["st"]["rel"] = 2
 
-    def do_seal1(self, H, hive, dev, slot, arg, by, conn):
+    def do_latch1(self, H, hive, dev, slot, arg, by, conn):
         self.now_to(H, dev)["seal"] = 1
 
-    def do_seal2(self, H, hive, dev, slot, arg, by, conn):
+    def do_latch2(self, H, hive, dev, slot, arg, by, conn):
         self.now_to(H, dev)["seal"] = 2
 
     def do_cell(self, H, hive, dev, slot, arg, by, conn):
@@ -733,26 +736,25 @@ class Vigil(Kind):
             Verb("water", "care", on="slot", label="Give her water", cd=20.0 / 60.0 * GH),
             Verb("hood", "care", on="slot", label="Hood her eyes", when=lambda c: "Her eyes are hooded." if c.v["st.hood"] else None,
                  tip="She rests and reports nothing. The hive notices a blank eye after an hour."),
-            Verb("seal1", "release", on="slot", label="Break the first seal", hold=1.0, when=lambda c: T.WHY["latched"] if c.v["seal"] >= 1 else None),
-            Verb("seal2", "release", on="slot", label="Break the second seal", hold=1.0,
+            Verb("latch1", "release", on="slot", label="Break the first seal", hold=1.0, when=lambda c: T.WHY["latched"] if c.v["seal"] >= 1 else None),
+            Verb("latch2", "release", on="slot", label="Break the second seal", hold=1.0,
                  when=lambda c: "Break the first seal first." if c.v["seal"] < 1 else T.WHY["latched"] if c.v["seal"] >= 2 else None),
             Verb("free", "release", on="slot", label="Open the glass", hold=1.0, fx="free", when=lambda c: None if c.v["seal"] >= 2 else "Break the seals first."),
             Verb("shade", "sabotage", label="Lower the shade", alarm=Alarm(found=0.03), effect="-", when=lambda c: "The shade is down." if c.v["st.shade"] else None),
             Verb("junction", "sabotage", label="Open the junction", hold=2.0, effect="(step)", when=lambda c: T.WHY["lock_open"] if c.v["jn"] >= 1 else None),
-            Verb("catch", "sabotage", label="Catch the frame", effect="(step)",
-                 when=lambda c: "Open the junction first." if c.v["jn"] < 1 else T.WHY["lock_open"] if c.v["jn"] >= 2 else None),
-            Verb("seal", "sabotage", label="Seal the junction", effect="-", alarm=Alarm(found=0.05),
+            Verb("catch", "sabotage", label="Catch the frame", effect="(step)"),      # (do_catch says why not: a lock shows no reason of its own)
+            Verb("close", "sabotage", label="Seal the junction", effect="-", alarm=Alarm(found=0.05),
                  when=lambda c: "Catch the frame first." if c.v["jn"] < 2 else T.WHY["latched"] if c.v["st.loop"] else None),
             Verb("blind", "sabotage", label="Blind the relay", effect="-", alarm=Alarm(now=0.10, why="blind"),
                  when=lambda c: "The relay is cut." if c.v["st.rel"] == 2 else None),
             Verb("cell", "loot", label="Take the charge", gives=("lumen_cell", 1), effect="take:lumen_cell:1",
                  when=lambda c: None if c.v["full"] else "Her charge is not full.")],
         seqs=[Seq("out", "release", on="slot", label="Free her", steps=[
-                  Step("seal1", done=lambda v: v["seal"] >= 1), Step("seal2", done=lambda v: v["seal"] >= 2, ready=lambda v: v["seal"] >= 1, why="Break the first seal first."),
+                  Step("latch1", done=lambda v: v["seal"] >= 1), Step("latch2", done=lambda v: v["seal"] >= 2, ready=lambda v: v["seal"] >= 1, why="Break the first seal first."),
                   Step("free", done=lambda v: v["occ"] is None, ready=lambda v: v["seal"] >= 2, why="Break the seals first.")]),
               Seq("loop", "sabotage", on="device", label="Loop the frame", tab="tamper", steps=[
                   Step("junction", done=lambda v: v["jn"] >= 1), Step("catch", done=lambda v: v["jn"] >= 2, ready=lambda v: v["jn"] >= 1, why="Open the junction first."),
-                  Step("seal", done=lambda v: v["ring"] == "still", ready=lambda v: v["jn"] >= 2, why="Catch the frame first.")])],
+                  Step("close", done=lambda v: v["ring"] == "still", ready=lambda v: v["jn"] >= 2, why="Catch the frame first.")])],
         locks=[Lock("loop", "timing", label="Catch the frame", verb="catch", ok_text="The frame is caught.", bad_text="The picture jumps.", tab="tamper")],
         overload=True, vit=("energy", "hr", "stress", "con"),
         cos=[Cos("glass", "swatch", "Glass tint", "#1e4a32", choices=["#1e4a32", "#2a2a2a", "#4a3a18", "#1a3a4a", "#3a1f2a", "#38401c"])],

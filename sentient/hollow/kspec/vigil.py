@@ -27,11 +27,11 @@ ROW = dict(
           "touches": (("l_forearm", "pressure", 0.1), ("r_forearm", "pressure", 0.1), ("head", "pressure", 0.1)),
           "stasis": False, "conscious_floor": 0.0, "posture": "standing"},
     chores=[{"job": "water", "caste": ("drone",), "when": [["hive.line.water", "<", 0.25], ["dev.occ", ">", 0], ["dev.proc.spout", "is", False]],
-             "w": 1.2, "dur": 8.0, "anim": "work", "needs": {"water": 1}, "fn": "water", "unseen_h": 0.5, "claim": "dev", "ttl": 60.0}],
+             "w": 1.2, "dur": 8.0, "anim": "work", "needs": {}, "fn": "water", "unseen_h": 0.5, "claim": "dev", "ttl": 60.0}],
     verbs={"perch": "care", "vent": "care", "water": "care", "hood": "care", "shade": "sabotage", "junction": "sabotage",
-           "catch": "sabotage", "seal": "sabotage", "blind": "sabotage", "seal1": "release", "seal2": "release",
+           "catch": "sabotage", "close": "sabotage", "blind": "sabotage", "latch1": "release", "latch2": "release",
            "free": "release", "cell": "loot", "ov_open": "sabotage", "ov_push": "sabotage"},
-    effects={"shade": "-", "junction": "(step)", "catch": "(step)", "seal": "-", "blind": "-", "cell": "take:lumen_cell:1"},
+    effects={"shade": "-", "junction": "(step)", "catch": "(step)", "close": "-", "blind": "-", "cell": "take:lumen_cell:1"},
     harsh={"on": "up", "perch": "down", "hood": "down"},
     mind={
         "modes": ("watch", "avert", "guide", "flare", "doze", "despair"),
@@ -61,5 +61,5 @@ ROW = dict(
         "lines": ("enter", "watch", "avert", "guide", "flare", "doze", "despair", "panic", "sight", "blink", "dark"),
     },
     social={"adjacent": None, "range": 0.0, "channel": None}, amb={"sight": True, "adds": ()},
-    doctrine={"wants": {"archive": 1.3}, "gate": None}, live=False, distressing=True,
+    doctrine={"wants": {"archive": 1.3}, "gate": None}, live=True, distressing=True,
 )

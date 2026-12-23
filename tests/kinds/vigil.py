@@ -168,7 +168,7 @@ def checks(ctx):
         ctx.check(r.ok, "the junction opens (%s)" % r.text)
     bed.D.log(bed.dev, "seen", who="Someone", place="the vestibule")
     bed.dev["proc"]["jn"] = 2
-    r = bed.act("seal")
+    r = bed.act("close")
     ctx.check(r.ok and bed.dev["st"]["loop"] == 1, "sealed over a caught frame, the picture loops (%s)" % r.text)
     bed.run(2.2 * GH, scale=5.0)
     ctx.check(bed.dev["st"]["loop"] == 0, "and lives again two game hours later")

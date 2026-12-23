@@ -122,10 +122,10 @@ DONE = {
     ("vigil", "hood"): "The lids close over the lenses. She shuts her eyes.",
     ("vigil", "shade"): "The sleeve comes down. This stretch of hall is dark.",
     ("vigil", "junction"): "The ring lies open. A pulse runs round it.",
-    ("vigil", "seal"): "The picture stands still. An empty hall, over and over.",
+    ("vigil", "close"): "The picture stands still. An empty hall, over and over.",
     ("vigil", "blind"): "The stalk goes black, knot by knot.",
-    ("vigil", "seal1"): "The first seal cracks.",
-    ("vigil", "seal2"): "The second seal cracks. The glass is loose.",
+    ("vigil", "latch1"): "The first seal cracks.",
+    ("vigil", "latch2"): "The second seal cracks. The glass is loose.",
     ("vigil", "free"): "The glass slides aside. The net falls from her sleeves.",
     ("vigil", "cell"): "The charge comes away, warm as a hand.",
 }
