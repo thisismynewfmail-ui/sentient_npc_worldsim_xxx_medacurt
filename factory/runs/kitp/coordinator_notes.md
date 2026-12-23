@@ -48,4 +48,4 @@ Every control stays what decisions.md allows: inspect, care, sabotage, release, 
 ## Added 11:45 UTC
 25. **FIRST of what is left**: d1-galley's needs.md (git show refs/remotes/wip/d1-galley-notes:factory/runs/d1-galley/needs.md) asks for a panel budget a kind of eight places can meet (0.3 ms a pass, 1536 bytes for the held tab): settle it, with the measurement behind the number, before the other open items.
 Merge factory-next at edca05b or later (4d83f02, b7de72e, f8acb99 do not parse).
-26. `tests/test_hollow_panel_demo.py` run alone fails with "ModuleNotFoundError: sentient": it sets no `sys.path`; one line at its top.
+26. `tests/test_hollow_panel_demo.py` run alone fails with "ModuleNotFoundError: sentient": it sets no `sys.path`; one line at its top. (Merged preview: it now finds the game by itself; do only what is left. For 25 the coordinator measured the values pass of tk_ward at about 1.2 ms against 0.3.)

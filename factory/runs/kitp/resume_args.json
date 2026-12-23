@@ -1,0 +1,18 @@
+{
+ "base": "factory-next",
+ "packages": [
+  {
+   "id": "kitp",
+   "title": "KITP The control panels' shared ground",
+   "notes": true,
+   "extra": "A coordinator package: /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp/coordinator_notes.md is the whole brief (there is no plan section). You work on a helper machine of the build farm (/tmp/claude-0/s/700943689241/scratchpad/factory/plan/cloud/REMOTE.md); its loop moves factory-next, the handbook and the other packages' branches (fp/<id>, to read). Deliver step by step: a line in /tmp/claude-0/s/700943689241/scratchpad/factory/runs/kitp/READY.md for every finished, green, signed commit.",
+   "have": {
+    "build": true,
+    "verdict": "FAIL",
+    "rounds": []
+   },
+   "resume": true
+  }
+ ],
+ "session": "https://claude.ai/code/session_01LFebKKwT4ttPuLwQENziDB"
+}
