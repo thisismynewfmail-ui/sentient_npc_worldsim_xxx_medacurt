@@ -614,7 +614,11 @@ G('kicks', () => {
   hub.onFx({ kind: 'hollow_capsule', id: 'cap3', from: 'st1', to: 'st2', dur: 'soon', cargo: 1, nid: 'k1' });
   cap.dock3 = steps(1600, () => e._hold.kick === 'dock');
   cap.docksLeft = hub._docks ? hub._docks.size : 0;
-  return { extras, fascOk, joltOk, ka, afterDrop, nAt, standinKick, arc, also, kicks: PO.KICKS, cap };
+  // the pace her machine gives (hx.sp), for the live woman and the stand-in alike; none, once it gives none
+  const paces = () => { steps(2); const F3 = hub.standins.figureAt(D2.key, 0); return [e._hold.sp, F3 && F3.hold.sp].map((v) => (typeof v === 'number' && v === v ? v : null)); };
+  D.hx = [{ sp: 0.4 }]; D2.hx = [{ sp: 0.4 }]; const pace = [paces()];
+  D.hx = [{ tmp: 1 }]; D2.hx = [{ tmp: 1 }]; pace.push(paces());
+  return { extras, fascOk, joltOk, ka, afterDrop, nAt, standinKick, arc, also, kicks: PO.KICKS, cap, pace };
 });
 
 // ================================================================== N. a far captive's speech bubble
@@ -721,6 +725,16 @@ G('alloc', () => {
   return { figs, threeMade, arrays, perFrame: m1.perFrame, median: m1.median, samples: m1.samples, base: m1.base, managed,
     oneMesh: C.mesh.isInstancedMesh === true, count: C.mesh.count, high: C.high, boxes: S.BOXES, cap: S.CROWD_FIG, capFigs: W2.hub.standins.figs.size, capErr,
     meshesInScene: (() => { let n = 0; W.game.scene.traverse((o) => { if (o.isMesh) n++; }); return n; })() };
+});
+
+// ================================================================== C'. the live figure's shut face
+// (after the measure of the heap: a pose handed objects of another shape than the game's would make holdPose slower for good)
+G('shutLive', () => {
+  // what she feels, the pose's own face, the hum's - each with its closed-mouthed face; without `shut` the face is hers
+  PO.registerPose('zz_shutown', { pose(p, o, C) { PO.stand(p); PO.arms(p, 0.08); o.follow = true; PO.face(o, 'surprised', 0.6); }, shut: true });
+  const live = (k, m, expr) => { const o = PO.holdPose({ B: { legLen: 13, legD: 4, thighLen: 6.5, shinLen: 6.5 }, s: 0.055, t: 1 }, {}, { expr }, { k, m, s: 0 }, 1 / 60); return o.expr && [...o.expr]; };
+  return [live('zz_shutface', 'panic', ['scared', 0.9]), live('zz_shutface', 'calm', ['content', 0.5]), live('zz_shutface', 'calm', null), live('zz_shutown', 'panic', ['scared', 0.9]),
+    live('zz_shutface', 'hum', ['scared', 0.9]), live('zz_openface', 'panic', ['scared', 0.9]), PO.POSE_ERRORS.filter((e) => e.startsWith('zz_shut'))];
 });
 
 // ================================================================== J. stand-ins' moods
@@ -1197,6 +1211,9 @@ def main():
         check(not R["closedOpen"] and not R["fearWrong"], "the face follows her state: eyes closed when her lids are below %.2f, the afraid face only in "
               "the modes of fear, never from her seed (%s %s; faces %s)" % (Fc["lidsAt"], R["closedOpen"][:2], R["fearWrong"][:2], R["counts"]))
         check(Fc["reg"] == {"shut": 1, "open": 3}, "a registered pose that shuts her face (shut: as the echo's) never wears the afraid face (%s)" % Fc["reg"])
+        live = res.get("shutLive")
+        check(live == [["worried", 0.9], ["content", 0.5], ["neutral", 0], ["curious", 0.6], ["uneasy", 0.7], None, []],
+              "... nor does the live figure: what she feels, the pose's own face and the hum's with a closed mouth; without shut the face is hers (%s)" % (live,))
         be, bf = Fc["bufs"]["echo"], Fc["bufs"]["frame"]
         check(len(be) == 32 and all(v != ["none"] and len(v) == 1 and v[0] != 3 for v in be.values()),
               "in the crowd's buffers: eight echo stand-ins of eight seeds wear one face per mode, never the open-mouthed one, in all 32 modes (%s)"
@@ -1274,6 +1291,7 @@ def main():
               "on, 4..25 s (integration 3.5); a trip of no length docks nobody (%s)" % cp)
         check(H["nAt"] == 2 and H["standinKick"] == ["start", "start"] and H["arc"] == "jolt",
               "kickAt reaches the live occupant and a device's stand-in; the arc's fx kicks its device's occupants (%s, %s, %s)" % (H["nAt"], H["standinKick"], H["arc"]))
+        check(H["pace"] == [[0.4, 0.4], [None, None]], "the pace a machine gives (hx.sp) is her walk, live or a stand-in (%s)" % H["pace"])
         al = H["also"]
         check(al["before"] == [None, None] and al["live"] == "jolt" and al["standin"] == "jolt"
               and al["kicked"] == ["9,66,-9 null jolt", "0,60,-6 null jolt", "3,60,-6 null jolt"],

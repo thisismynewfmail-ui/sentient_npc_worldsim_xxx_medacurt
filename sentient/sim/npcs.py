@@ -39,8 +39,8 @@ from ..ai import display_mind as DM          # the NPC Display Stand: the held p
 from ..ai import display_lines as DL
 from ..ai import trauma as TR                # lasting harm from a Display Stand's field: kindness eases it
 from ..hollow import hooks as HOLLOW         # the Hollow (sentient/hollow/): its people and its captives
-from ..hollow import ADULT                   # (its minors' rules: audit C1)
 from ..hollow import route as HROUTE         # (where a hive and its pad lie: no one under 18 there, no one born there)
+from ..hollow import ADULT                   # (its minors' rules: audit C1)
 COLLAR_KEYS = ("npc_collar", "hollow_tether")   # the NPC Collar, and the Hollow's Tow Tether in the player's hand (works alike)
 from . import background as BG
 from ..persist import writer
