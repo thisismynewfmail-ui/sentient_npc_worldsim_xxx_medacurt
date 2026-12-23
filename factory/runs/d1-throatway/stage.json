@@ -15,7 +15,10 @@
  "started": "2026-12-23T12:42:46.058Z",
  "now": "verify",
  "have": {
-  "build": true
+  "build": true,
+  "lens": {
+   "client": "FAIL"
+  }
  },
  "agents": [
   [
@@ -29,13 +32,13 @@
    "verify",
    "client",
    "acf4a595e19b1ea45",
-   "open",
-   null
+   "done",
+   "FAIL"
   ]
  ],
  "post": false,
  "branch": "fp/d1-throatway",
  "head": "f350f1578165b219ae43ed52dd2f273857fc775a",
  "uncommitted": 0,
- "as_of": "2026-12-23T12:51Z"
+ "as_of": "2026-12-23T13:00Z"
 }
