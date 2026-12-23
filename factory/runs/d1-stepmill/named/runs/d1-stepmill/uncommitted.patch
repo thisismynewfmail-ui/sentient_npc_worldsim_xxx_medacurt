@@ -1,0 +1,194 @@
+diff --git a/docs/hollow-kinds/stepmill.md b/docs/hollow-kinds/stepmill.md
+index eaacfe88..dcded9d5 100644
+--- a/docs/hollow-kinds/stepmill.md
++++ b/docs/hollow-kinds/stepmill.md
+@@ -14,7 +14,9 @@ drum's axle drives the hive's line shaft, and every belt in the hive hangs on th
+ 
+ ## One rule
+ 
+-    climb = running x power x drag dial x (1 - 0.6 resist)      (0 in a stall that stands still)
++    climb = drag dial x (1 - 0.6 resist)      (0 in a stall that stands still, under a bare head, on a drum that does not run or has no power)
++
++Power is on or off here: with a low bank she climbs as before, and the shaft gets less (the ledger books that, once).
+ 
+ `Stepmill.climb` is the only place it is written. From it come:
+ 
+@@ -22,8 +24,8 @@ drum's axle drives the hive's line shaft, and every belt in the hive hangs on th
+ |---|---|
+ | torque, waste heat | `eco_units`: the sum over the climbers of tone x crown grip x climb; 0.15 and 0.04 a game hour each |
+ | her body | `ahead`, a closed form: strain +0.07 x climb (cap 0.6), energy -0.06 x climb a game hour; her feet ache 0.1 + 0.4 strain |
+-| the drum's speed `st.w` | eases to 0.9 rad/s x the climbers' mean climb (3 s; 0.7 s when jammed: it brakes, nobody is thrown) |
+-| what the browser shows | her segment and her gait run at 0.25 m/s x climb; the wheels and the shaft at `st.w` |
++| the drum's speed `st.w` | the drum's drive: eases to 0.9 x the climbers' mean climb (3 s; 0.7 s when jammed: it brakes, nobody is thrown). It is not the drawn angle's speed: the lips move at 0.2 m/s at 0.9 |
++| what the browser shows | her own segment and her own gait at 0.2 m/s x her climb (`st.c`, `sp`): a woman who drags her heels has a slower step than her neighbour; the wheels and the shaft at `st.w` |
+ 
+ `tick` (in the world), `bg` (out of it) and `exposure` (what the panel's monitor weighs) all call `ahead`, so an hour in one
+ step equals an hour in seconds. Out of the world her `resist` is the constant 0.15.
+@@ -31,7 +33,7 @@ step equals an hour in seconds. Out of the world her `resist` is the constant 0.
+ ## Her stall stops
+ 
+ * by a hand (`stopstall`, or the emergency stop): it stands until the hive starts it again (`restart`, no sooner than half a game
+-  hour later, and only under a woman who still wears her crown);
++  hour later, and by its own clock, and only under a woman who still wears her crown);
+ * by exhaustion: under energy 0.08 the step stops under her and she hangs on the rail; at 0.35 the crown drives her on;
+ * with the whole drum, when it is wedged or without power.
+ 
+@@ -43,7 +45,8 @@ Her shift ends at strain 0.6 or energy 0.12 (then the Somnarium), and after 8 ga
+   counts as stopped, so the way out is open at once.
+ * **Care:** stop her stall, salve her feet, set the rail true (15 % less strain for all six at best), speak, tap the rail.
+ * **Drag on the drum:** down only, to 0.4: slower for all six.
+-* **Sabotage:** wedge the drum; lift the gear box cover, let the grease run out, unship the shaft (no torque for three game hours); the
++* **Sabotage:** wedge the drum; lift the cover off the two wheels (its sinew draws it shut again within a game hour), let the grease run out, unship the shaft (no torque for three game hours: its
++  wheel is drawn out of mesh and runs down); the
+   stall cams; the stall bolts (nobody new for two game hours).
+ * **Looks:** `drum` (the light behind the steps' lips), `rail` (the inlay of the rail), `clunk` (how loud the paddles are for you).
+ 
+@@ -59,14 +62,17 @@ A hero kind with its own far form: at most 12 draw calls and 30 000 triangles ne
+ the row, z = 0 under their feet, -z to the drum) and the device's (the anchor's cell, facing down the axle); `M_ROW` turns the
+ one into the other. The places are the layout's (`hive2/deck3.py`), not the frame CLIENT 6.24 sketches.
+ 
+-* The drum (`DRUM` in `pose_stepmill.js`): its axle 0.7 m under the floor, its lips on a radius of 1.74 m, 68 steps 0.161 m apart along it
+-  (`STEP_M` in `dev_stepmill.py` counts by it), each 0.14 m higher than the last. Only the arc over the floor is made; a segment
++* The drum (`DRUM` in `pose_stepmill.js`): its axle 1.6 m under the floor, its lips on a radius of 2.33 m, 86 steps 0.17 m apart along it
++  (`STEP_M` in `dev_stepmill.py` counts by it), each 0.12 m higher than the last under her feet, as steep as a steep stair. Only the arc over the floor is made; a segment
+   turns by less than one step and starts again.
+ * Her feet stand on those very steps: `hx` tells the pose how far the step under her has sunk (`ph`), and the pose sets the bearing foot on
+-  it and carries the other over the next lip, for every length of leg. Switched off or without power the drum comes to rest and its
++  it and carries the other over the next lip, for every length of leg; she stands on the balls of her feet. Switched off or without power the drum comes to rest and its
+   lights go down.
+ * A second drum (`var` 1) has its stand on the far side; `layoutOf` gives the Wright a point there.
+-* The drum's ring, the idler and the shaft's wheel have one pitch of tooth. A wedge of bone sits between them while `jam` is set.
++* The drum's ring (58 teeth), the idler (17) and the shaft's wheel (8) have one pitch of tooth and are turned by one count of teeth, so they mesh for ever.
++* The gear box shows what is done to it: a broken claw between ring and idler while `jam` is set (the drum kicks back against it); in `box` the
++  cover of scutes that swings up and the thread of grease under it, the shaft's wheel 16 cm out of mesh, the caged lamp that is dark while its cell is gone.
++* The axle's end is one closed hull of banded chitin with scutes and claws, the spine rooted in it.
+ * The rail and its loops are drawn from `RAIL` in `pose_stepmill.js`, so a hand and its loop never part.
+ 
+ ## The row
+@@ -90,6 +96,8 @@ The tile's state (`tile.st`), each key with the least change worth a push (0: an
+ | `jam` | 0 | the drum is wedged |
+ | `stall` | 0 | stalls that stand still (6 bits) |
+ | `n` | 0 | climbers, 0..6 |
++| `c` | 0 | each stall's own pace, a digit 0..9 a stall, the first stall's the lowest |
++| `box` | 0 | the gear box: 1 its cover is up, 2 the shaft is out of mesh, 4 its lamp has no cell |
+ 
+ Its files: `sentient/hollow/kspec/stepmill.py`, `sentient/hollow/dev_stepmill.py`, `sentient/hollow/klines/stepmill.py`,
+ `web/js/hollow/kind_stepmill.js`, `web/js/hollow/pose_stepmill.js`, `tests/kinds/stepmill.py`. The design: plan.md
+diff --git a/web/js/hollow/kind_stepmill.js b/web/js/hollow/kind_stepmill.js
+index e782e295..2f9a3bd0 100644
+--- a/web/js/hollow/kind_stepmill.js
++++ b/web/js/hollow/kind_stepmill.js
+@@ -46,6 +46,28 @@ const ribPath = (x, k) => { const b = 0.05 * Math.sin(k * 2.3); return [[x, -0.0
+ const alongPath = (pts, u) => { const f = u * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(f)), t = f - i; return [0, 1, 2].map((c) => pts[i][c] + (pts[i + 1][c] - pts[i][c]) * t); };
+ const strutPath = (x) => [[x, 0.0, 0.2], [x, 0.5, 0.0], [x, 1.04, -0.36], [x, 1.42, -0.78], [x, 1.95, -1.12], [x, 2.88, -1.15]];
+ const RIB_W = [0.14, 0.085, 0.115, 0.075, 0.125, 0.09, 0.13];
++// a stall's wall, flat, between the rib's back half and the strut; at her shoulder it has a gill, and before the gill hangs a leaf of hide
++// (`stepLeaf`, one a wall) that gives way when a woman broader than her stall leans against it
++const GILL = [1.31, 0.01, 0.22, 0.215], LEAF = 0.46;                         // [its middle y, z; half its height, its width]; m from her middle to her sleeve that a stall takes
++const around = (n, k, f) => { const o = []; for (let i = 0; i < n; i++) { const a = (i + 0.5) / n * TAU, c = Math.cos(a), sn = Math.sin(a), q = k * Math.pow(c ** 4 + sn ** 4, -0.25); o.push(f(GILL[0] + GILL[2] * sn * q, GILL[1] + GILL[3] * c * q)); } return o; };
++function wall(x, a, b, flip) {
++  const line = (p, n) => new THREE.CatmullRomCurve3(p.map((v) => new THREE.Vector3(v[2], v[1], 0)), false, 'centripetal').getSpacedPoints(n).map((v) => new THREE.Vector2(v.x, v.y));
++  const sh = new THREE.Shape([...line(a, 9), ...line(b, 9).reverse()]); sh.holes.push(new THREE.Path(around(12, 1, (y, z) => new THREE.Vector2(z, y))));
++  const g = new THREE.ShapeGeometry(sh), ix = g.index.array;                     // (drawn in (z, y): turned to the row's (x, y, z))
++  const p = g.attributes.position.array, n = g.attributes.normal.array;
++  for (let i = 0; i < p.length; i += 3) { p[i + 2] = p[i]; p[i] = x; n[i] = flip ? 1 : -1; n[i + 1] = n[i + 2] = 0; }
++  const u = [ix[0], ix[1], ix[2]].map((i) => [p[i * 3 + 1], p[i * 3 + 2]]), up = (u[1][0] - u[0][0]) * (u[2][1] - u[0][1]) - (u[1][1] - u[0][1]) * (u[2][0] - u[0][0]) > 0;      // (up: its winding looks to +x)
++  if (up !== flip) for (let i = 0; i < ix.length; i += 3) { const t = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = t; }
++  return g;
++}
++// the leaf at x = 0: a shallow scale, both its sides
++function leaf() {
++  const pos = [], ix = [], N1 = 12, ring = (k, x) => around(N1, k, (y, z) => pos.push(x, y, z));
++  for (const s of [1, -1]) { const v = pos.length / 3; pos.push(0.016, GILL[0], GILL[1]); ring(0.7, 0.014); ring(1.2, 0.004);
++    for (let i = 0; i < N1; i++) { const j = (i + 1) % N1, a = v + 1 + i, b = v + 1 + j, t = [v, a, b, a, a + N1, b, b, a + N1, b + N1]; for (let q = 0; q < 9; q += 3) ix.push(t[q], t[q + (s > 0 ? 2 : 1)], t[q + (s > 0 ? 1 : 2)]); } }
++  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(pos.flatMap((q, i) => (i % 3 ? [q] : [])), 2)); g.setIndex(ix); g.computeVertexNormals();
++  return g;
++}
+ // the hull over the axle's end: H(t, a, d) = the point at t along it (0: beside the last stall, 1: at the works' edge), a round it (0 on top, < 0 the
+ // outer side), d over its skin. High where the spine roots in it, low where the wheels come out of it
+ const HX = -1.09, HZ0 = -0.24, HZ1 = -2.86, HW = 0.6, clampU = (u) => (u < 0 ? 0 : u > 1 ? 1 : u);
+@@ -136,6 +158,7 @@ function shapes(g) {
+   const grease = sweep([[0, 0, 0], [-0.03, -0.12, 0.02], [-0.02, -0.3, -0.02], [-0.045, -0.52, 0.015], [-0.03, -0.8, 0.0]], (t) => 0.022 - 0.012 * t + 0.012 * Math.exp(-(((t - 0.93) / 0.05) ** 2)), { radial: 5, nseg: 12, cap: true });
+   g.stepWorks = mergeX([piece([merge(ring)], 0), piece([toothed(IR, IT, 0.13, 1, 5, A_IDL)], 1), piece([merge(sh)], 2), piece([mergeX(wedge)], 3), piece([mergeX(keels)], 4)]);
+   g.stepCover = mergeX([piece(lid, 0), piece([grease], 1)]);
++  g.stepLeaf = leaf();
+   g.stepLamp = cyl(0.03, 0.022, 0.085, 6);
+ }
+ 
+@@ -187,10 +210,10 @@ const KIND = {
+       // (the wall is flat: a broad woman's sleeves have a finger's room on either side of her; its seams are cords)
+       if (!far) for (const [u, v] of [[0.2, 0.16], [0.42, 0.4], [0.62, 0.63], [0.82, 0.84]]) {
+         const P = alongPath(a, u), Q = alongPath(b, v);
+-        sinew.push(sweep([P, [x, (P[1] + Q[1]) / 2 - 0.07, (P[2] + Q[2]) / 2], Q], (t) => 0.011 + 0.012 * Math.abs(2 * t - 1) ** 3, { radial: 3, nseg: 5 }));
++        sinew.push(sweep([P, [x, (P[1] + Q[1]) / 2 - 0.07, (P[2] + Q[2]) / 2], Q], (t) => 0.011 + 0.012 * Math.abs(2 * t - 1) ** 3, { radial: 3, nseg: 4 }));
+       }
+-      for (const flip of far ? [false] : [false, true]) chitin.push(webbing(a, b, { q: far ? 0.45 : 1, nu: 9, nv: 3, sag: 0, ties: 0, flip }));
+-      if (far) chitin.push(webbing(a, b, { q: 0.45, nu: 8, nv: 3, sag: 0, ties: 0, flip: true }));
++      if (!far) chitin.push(wall(x, a, b, false), wall(x, a, b, true));
++      else for (const flip of [false, true]) chitin.push(webbing(a, b, { q: 0.45, nu: 8, nv: 3, sag: 0, ties: 0, flip }));
+       if (!far) glow.push(sweep(st.slice(0, 5).map((p) => [p[0], p[1] + 0.05, p[2] + 0.045]), 0.007, { radial: 3, nseg: 6 }));
+     }
+     // the drum's two cheeks: domed shells over its open ends, rayed with bone
+@@ -228,7 +251,7 @@ const KIND = {
+         (t) => 0.02 + 0.02 * Math.pow(Math.abs(2 * t - 1), 5) + 0.007 * Math.cos((t - 0.5) * 4 * TAU), { radial: 6, nseg: 14 }));
+       for (const s of [-1, 1]) sinew.push(torus(0.046, 0.012, [i + s * RAIL.x, ry - 0.005, rz], [0, Math.PI / 2, 0], 3, 9), cyl(0.034, 0.034, 0.05, 6, [i + s * RAIL.x, ry + 0.02, rz - 0.02], [0, 0, Math.PI / 2]));
+       // what the crown's cable comes out of: a stalk off the spine over her, ending in a bud
+-      sinew.push(sweep([[i, 2.96, -1.14], [i, 2.92, -0.86], [i, 2.72, -0.62], [i, 2.55, -0.55]], (t) => 0.042 - 0.014 * t, { radial: 6, nseg: 9 }));
++      sinew.push(sweep([[i, 2.96, -1.14], [i, 2.92, -0.86], [i, 2.72, -0.62], [i, 2.55, -0.55]], (t) => 0.042 - 0.014 * t, { radial: 5, nseg: 8 }));
+       bone.push(boneKnot([i, 2.52, -0.55], 0.055, { q: 0.5, seed: 70 + i }));
+       glow.push(torus(0.05, 0.008, [i, 2.485, -0.55], [Math.PI / 2, 0, 0], 3, 8));
+     }
+@@ -277,6 +300,8 @@ const KIND = {
+     const near = D._nearGroup(v, v.row);
+     v.pads = D._inst(g.stepPad, S.m.chitin, dev.u, N, v.row); D._farGeo(v, v.pads, g.stepPadFar);
+     v.lips = D._inst(g.stepLip, S.m.sinew, dev.u, N, near);
++    v.leaf = D._inst(g.stepLeaf, S.m.chitin, dev.u, N + 1, near); v.push = new Float64Array(N + 1); v.lean = new Float64Array(N + 1);
++    for (let k = 0; k <= N; k++) v.leaf.setMatrixAt(k, D._m.makeTranslation(k - 0.5, 0, 0));
+     v.lightC = setHex(new THREE.Color(), '#a8ffc0'); v.lightHex = '';
+     v.lightU = { uColor: v.lightC, uI: 0.99 }; v.lights = D._inst(g.stepLight, S.m.glow, v.lightU, N, near, true);
+     v.railC = setHex(new THREE.Color(), '#d8c8a0'); v.railHex = '';
+@@ -342,7 +367,21 @@ const KIND = {
+     v.railU.uI += glowStep(0.4 * lit - v.railU.uI);
+     v.lightU.uI += glowStep(0.25 + 0.75 * live - v.lightU.uI);
+     v.g[6] = lit; this.gears(dev, v, f);
+-    for (let i = 0; i < f.occ.length; i++) D._raise(D._model(f.occ[i]), live > 0.5 ? 0.42 : 0.14);           // (the grooves light her from below and before her)
++    const lean = v.lean, push = v.push; lean.fill(0);
++    for (let i = 0; i < f.occ.length; i++) {
++      const m = D._model(f.occ[i]), x = N - 1 - num(f.occ[i].last.hold.s);
++      D._raise(m, live > 0.5 ? 0.42 : 0.14);           // (the grooves light her from below and before her)
++      if (!m || !m.dims || !(x >= 0 && x < N)) continue;
++      const B = m.dims.B, wide = (B.chestW / 2 + B.armW) * m.dims.s - LEAF;
++      if (wide > 0) { lean[x] -= wide; lean[x + 1] += wide; }                    // (two broad neighbours: it hangs between them)
++    }
++    let moved = 0;
++    for (let k = 0; k <= N; k++) {
++      const d = (lean[k] - push[k]) * (1 - Math.exp(-dt * 6));
++      if (Math.abs(d) < 1e-5) continue;
++      push[k] += d; moved = 1; M.identity(); M.elements[12] = k - 0.5 + push[k]; v.leaf.setMatrixAt(k, M);
++    }
++    if (moved) v.leaf.instanceMatrix.needsUpdate = true;
+   },
+ 
+   // the works at the axle's end. Everything that turns goes by one count of teeth (g[0]); the unshipped shaft runs down by itself and is brought
+diff --git a/web/js/hollow/pose_stepmill.js b/web/js/hollow/pose_stepmill.js
+index 5cd5c832..e1ba83af 100644
+--- a/web/js/hollow/pose_stepmill.js
++++ b/web/js/hollow/pose_stepmill.js
+@@ -16,6 +16,8 @@ export const RAIL = Object.freeze({ x: 0.32, y: 1.06, z: -0.4 });
+ const drum = (under, r, pads, foot, ball) => Object.freeze({ under, r, pads, foot, ball, ay: 0.0625 - r * Math.sin(under), az: foot - ball - r * Math.cos(under) });
+ export const DRUM = drum(0.785, 2.33, 86, 0.1, 0.08);
+ const STEP = TAU / DRUM.pads, UNDER = DRUM.under, Y0 = DRUM.r * Math.sin(UNDER), Z0 = DRUM.r * Math.cos(UNDER) - DRUM.foot;
++// the line of the lips before her, for a long hem to lie on (person.js, needs.md 5): [its height at her hips' z, m; its rise a metre to her front]
++const STAIR = Object.freeze([(DRUM.foot - DRUM.ball) / Math.tan(UNDER), 1 / Math.tan(UNDER)]);
+ const FULL = 0.08;           // m/s: from here on she climbs step by step; slower, both feet come to rest on one
+ 
+ // ---- a hand on a point (the demo's closed form for person.js's arm; the torso must be set first). HAND[0..2]: the point for
+@@ -118,7 +120,7 @@ registerPose('stepmill', {
+     if (left) { p.hipRX = FOOT[2]; p.knR = FOOT[3]; } else { p.hipLX = FOOT[2]; p.knL = FOOT[3]; }
+     p.hipLZ = -0.015; p.hipRZ = 0.015;
+     p.anL = 0.04 - 0.25 * (p.hipLX + p.knL); p.anR = 0.04 - 0.25 * (p.hipRX + p.knR);
+-    o.hipsY = FOOT[4] / C.S; o.follow = false;
++    o.hipsY = FOOT[4] / C.S; o.follow = false; o.stair = STAIR;
+     // (a stall is a metre wide: a broad woman, half a metre from her middle to her sleeve, keeps her elbows in and her chest straight)
+     let wide = (B.chestW / 2 + B.armW) * C.S - 0.41;
+     if (wide < 0) wide = 0; else if (wide > 0.12) wide = 0.12;
