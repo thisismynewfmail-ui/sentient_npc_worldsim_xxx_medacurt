@@ -23,3 +23,6 @@ crossing, a way that dives through a hatch and comes out one hall further at ano
 **Step 4: the placements** of the nine kinds (table.py: a WORKS table of its own beside the 33, counts per size as in section 6; spots; consoles; `fp`; growth slots), behind the stubs of package ways0 (branch fp/ways0; until it is merged guard by B.bid's existence).
 Each step: commit, test, READY.md. Existing rooms, devices and tubes stay cell for cell the same (prove it: the same plan without your additions).
 **Speed**: a plan may take at most 10 % longer to build; the test suite for all 15 size x doctrine plans must share the plan cache of tests/test_hive_gen2.py if it has one. The machine is very full (load 45): build plans rarely, in the light lane, one size at a time; work on dumped plans (pickle your own) as much as you can.
+
+
+**NEWEST (binding): read `/tmp/claude-0/s/700943689241/scratchpad/factory/runs/ways1/from_coordinator.md` too: the ring rails have new numbers.**
