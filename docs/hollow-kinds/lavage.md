@@ -99,7 +99,8 @@ the lane, ten throats with a crown of small teeth, glowing cores in the warm arc
 entry to exit every four seconds, and runs down when the floor stands. Jammed, one scale by the entry stands up on the
 shard wedged under it and trembles. The scales are real plates; their group slides by one pitch, over and over. `laneAt` is
 the server's `stand_at`, checked at every metre by `tests/kinds/lavage.py`; `slotFrame` places live women and stand-ins
-with it. Her soles are on the scales wherever a foot of hers can still be over them, and on the deck beyond (`height`). Haze never above 0.12, in the Looks' vapour hue, warmer with `vw`; the arch glow
+with it. Her soles are on the scales wherever a foot of hers can still be over them, and on the deck beyond (`height`). Each arch's vapour thickens while
+somebody walks under it. Haze never above 0.12, in the Looks' vapour hue, warmer with `vw`; the arch glow
 sets the cores and the throats. Near 12 draws (13 jammed) and under 30,000 triangles, far 4 draws. The pillars leave a metre
 between them: nothing of the machine stands nearer the middle than 0.47 m below shoulder height.
 
