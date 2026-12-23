@@ -26,6 +26,7 @@ ap.add_argument("--slot", type=int, default=0)
 ap.add_argument("--modes", default="endure,struggle:1,panic:1,despair:0:1", help="mode[:sg[:sa]],...")
 ap.add_argument("--heights", default="1.5,1.67,1.92")
 ap.add_argument("--allow", type=float, default=0.02, help="how deep a pad may press into her, m")
+ap.add_argument("--ms", action="store_true", help="where the time goes")
 a = ap.parse_args()
 key = re.sub(r"^kind_|\.js$", "", os.path.basename(a.kind))
 fails = []
@@ -69,7 +70,7 @@ finally:
 if not r or r.get("err"):
     sys.exit("FAIL " + (r or {}).get("err", "no result"))
 check(not r["errors"], "the kind builds and runs, the pose is registered (%s)" % ("; ".join(r["errors"][:3]) or "no errors"))
-print("     %d points of the machine within her reach, %d moments; seat at (%.2f, %.2f, %.2f)" % (r["points"], r["moments"], *r["seat"]))
+print("     %d points of the machine within her reach, %d moments; seat at (%.2f, %.2f, %.2f)%s" % (r["points"], r["moments"], *r["seat"], "  " + str({k: round(v) for k, v in r["ms"].items()}) if a.ms else ""))
 bad = [(k, v) for k, v in r["hits"] if not k.startswith("att:") and v["v"] > a.allow]
 check(not bad, "no solid part of the machine deeper than %.0f mm inside her body%s" % (a.allow * 1000, "".join(
     "\n       %-34s %5.1f cm at (%.2f, %.2f, %.2f)   %.2f m, %s, %s; %d points" % (k, v["v"] * 100, *v["at"], *v["where"], v["n"]) for k, v in bad[:14])))

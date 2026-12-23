@@ -16,6 +16,7 @@ if git -C "$R" rev-parse -q --verify refs/heads/factory-gen >/dev/null && \
    ! git -C "$R" merge-base --is-ancestor factory-gen factory 2>/dev/null; then pairs="$pairs factory-gen:wp02"; fi
 for b in $(git -C "$R" for-each-ref --format='%(refname:short)' refs/heads/fp/); do
   git -C "$R" merge-base --is-ancestor "$b" factory 2>/dev/null && continue    # merged (or untouched): the trunk holds it
+  [ "$b" = fp/wp28 ] && { pairs="$pairs $b:wp28-b2"; continue; }     # (wip/wp28 is the owner's own unrelated branch: never push there)
   case "$b" in fp/d[1-6]-*) [ -f "$(dirname "$0")/cloud/FARM_ON" ] && continue;; esac     # (the build farm owns the device branches on GitHub)
   pairs="$pairs $b:${b#fp/}"
 done

@@ -8,7 +8,7 @@ F = /tmp/claude-0/s/700943689241/scratchpad/factory (the same path as on the mai
    without an id tells it) into F/farm_session.txt: one line, nothing else. Make one empty signed test commit in a scratch worktree if you doubt that signing works; never push an unsigned commit.
 2. **Keep in step**: start `bash F/plan/cloud/farm_loop.sh` as a background command (timeout 7200000 ms) and start it again whenever it ends while packages are in work. It brings the main coordinator's newest preview, handbook, lessons and
    other packages' branches every four minutes and pushes your packages every twelve.
-3. **Build**: call the Workflow tool with scriptPath F/plan/fp_packages.js once per package of yours, all of them at the same time, each with the args printed by
+3. **Build**: call the Workflow tool with a copy of F/plan/fp_packages.js in your own session's scratchpad (the tool refuses a path outside your own directories) once per package of yours, all of them at the same time, each with the args printed by
    `python3 -B F/plan/cloud/farm_args.py <package id>` (pass the JSON object itself, not a string). This is an explicit request to run these workflows. Each builds the package, verifies it with two adversarial lenses side by side
    (server and mind; browser and pictures), repairs and re-verifies, up to three rounds. Their agents find all their rules in the files. Do not start them twice; if a run stops half-way (an error, a restart), resume it with resumeFromRunId.
 4. **While they run**: end your turn; their notifications wake you. On each: look at F/runs/<id>/ (reports, verdicts, needs.md), run `bash F/plan/cloud/push_pkg.sh <id>`, and tell the main coordinator what matters with send_message to

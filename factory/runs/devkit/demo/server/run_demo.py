@@ -221,15 +221,24 @@ w = M.come(H, "w")
 M.ticks(H, 1.2, 1.0, work=False)
 check(near(w.d["med"]["strain"] - s0, 0.04 * 21 / 50, .001), "20 s away (no catch_up): the background's strain kept (%+.4f)" % (w.d["med"]["strain"] - s0))
 
-# ---------------------------------------------------------------- 10. stopped and started again by the hive's hand alone
-ECO.sabotage(H, hive2, dev2, "stop", "p")
+# ---------------------------------------------------------------- 10. the player's hand, and the hive's
+r = M.press(H, dev2, "dial", "machine", arg=["pace", 0.6]), M.press(H, dev2, "dial", "machine", arg=["pace", 0.9])
+check(r[0][0] == "ok" and r[1][0] == "nothing" and P.dial(dev2, "pace") == 0.6, "the dial turned down to 0.6 (%r), never up again (%r)" % (r[0][1], r[1][1]))
+r = M.press(H, dev2, "halt", "tamper")
 s0 = w.d["med"]["strain"]
 M.ticks(H, 5.0, 1.0)
-check(w.d["med"]["strain"] <= s0 and dev2["st"]["beat"] == 0.0, "stopped: nothing is done to her")
+check(r[0] == "ok" and not dev2["st"]["on"] and w.d["med"]["strain"] <= s0 and dev2["st"]["beat"] == 0.0 and hive2["alarm"] > 0 and "halt" in dev2["sab"],
+      "halted at the panel (%r): nothing is done to her, the hive has heard it, its record is on the bench" % r[1])
 check(not k.restart(H, hive2, dev2, "p") and not k.restart(H, hive2, dev2, None) and k.restart(H, hive2, dev2, "hive") and dev2["st"]["on"],
       "restart: refused to the player and to nobody, done by the hive")
-P_exp = P.exposure(H, hive2, dev2, 0)
-check(P_exp["strain"] > 0 and P_exp["draw_ml"] == 0 and P_exp["held_s"] > 0, "exposure up to her exit: %s" % {a: round(b, 3) for a, b in P_exp.items()})
+H_, hv, dv_ = M.stand()
+o = M.person(H_, "o", seed=4, world=False)
+HS.hold_out(H_, hv, dv_, o)
+said, s0 = P.exposure(H_, hv, dv_, 0), H_.s.npcs.index["o"]["med"].get("strain", 0.0)
+H_.s.clock.t += 220.0
+H_.devices.work(hv, 220.0, H_.now())
+check(near(said["strain"], H_.s.npcs.index["o"]["med"]["strain"] - s0, .1 * said["strain"]) and said["draw_ml"] == 40.0 and said["held_s"] == 200.0,
+      "exposure said %s; her session did strain %.3f" % ({a: round(b, 3) for a, b in said.items()}, H_.s.npcs.index["o"]["med"]["strain"] - s0))
 
 # ---------------------------------------------------------------- 11. mended: every med field back to normal
 H.devices.release(w, "freed", by="p")

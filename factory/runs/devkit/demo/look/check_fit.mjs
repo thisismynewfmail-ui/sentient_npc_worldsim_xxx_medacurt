@@ -41,17 +41,22 @@ cam.position.set(dev.mid.x + 2.5, dev.mid.y + 1, dev.mid.z - 3); cam.lookAt(dev.
 const SOFT = new Set(['glow', 'glowSoft', 'corona', 'haze', 'glyph', 'fluid']), nameOf = (o) => { const u = o.material.userData || {}; return (u.variantOf || Object.keys(D.S.m).find((k) => D.S.m[k] === o.material) || o.material.type); };
 const cache = new Map();
 function points(geo, h) {                             // [x, y, z, aK, ...]: every triangle, a point each h metres
-  if (cache.has(geo.uuid)) return cache.get(geo.uuid);
-  const pa = geo.attributes.position, ix = geo.index, aK = geo.attributes.aK, n = Math.min(ix ? ix.count : pa.count, Number.isFinite(geo.drawRange.count) ? geo.drawRange.count : 1e9), L = [];
+  const live = geo.attributes.position.usage === THREE.DynamicDrawUsage;      // (a flex tube: its points move, never kept)
+  if (!live && cache.has(geo.uuid)) return cache.get(geo.uuid);
+  const pa = geo.attributes.position, ix = geo.index, aK = geo.attributes.aK, n = Math.min(ix ? ix.count : pa.count, Number.isFinite(geo.drawRange.count) ? geo.drawRange.count : 1e9), L = [], had = new Set();
   const A = [0, 0, 0], B = [0, 0, 0], C = [0, 0, 0], rd = (i, o) => { o[0] = pa.getX(i); o[1] = pa.getY(i); o[2] = pa.getZ(i); }, d = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
   for (let t = 0; t + 2 < n; t += 3) {
     const i0 = ix ? ix.getX(t) : t, k = aK ? aK.getX(i0) : 0;
     rd(i0, A); rd(ix ? ix.getX(t + 1) : t + 1, B); rd(ix ? ix.getX(t + 2) : t + 2, C);
     const N = Math.max(1, Math.min(90, Math.ceil(Math.max(d(A, B), d(A, C), d(B, C)) / h)));
-    for (let i = 0; i <= N; i++) for (let j = 0; i + j <= N; j++) L.push(A[0] + (B[0] - A[0]) * i / N + (C[0] - A[0]) * j / N, A[1] + (B[1] - A[1]) * i / N + (C[1] - A[1]) * j / N, A[2] + (B[2] - A[2]) * i / N + (C[2] - A[2]) * j / N, k);
+    for (let i = 0; i <= N; i++) for (let j = 0; i + j <= N; j++) {
+      const x = A[0] + (B[0] - A[0]) * i / N + (C[0] - A[0]) * j / N, y = A[1] + (B[1] - A[1]) * i / N + (C[1] - A[1]) * j / N, z = A[2] + (B[2] - A[2]) * i / N + (C[2] - A[2]) * j / N;
+      const key = (((k * 4096 + Math.floor(x / h) + 2048) * 4096) + Math.floor(y / h) + 2048) * 4096 + Math.floor(z / h) + 2048;
+      if (!had.has(key)) { had.add(key); L.push(x, y, z, k); }                         // (one point a cube of h: a dense mesh weighs no more than a coarse one)
+    }
   }
   const P4 = Float32Array.from(L);
-  cache.set(geo.uuid, P4);
+  if (!live) cache.set(geo.uuid, P4);
   return P4;
 }
 const V = new THREE.Vector3(), M4 = new THREE.Matrix4(), I4 = new THREE.Matrix4(), CELL = 0.05, seatW = new THREE.Vector3();
@@ -147,7 +152,7 @@ function clothOf(G, m, fn) {
 
 // ---- the women: three heights, four builds and outfits; her modes; both shown states
 const woman = (h, x) => Object.assign({ sex: 'f', age: 28, h, w: 60, fat: 0.2, skin: '#e2b896', eye: '#5a7a40', hair: '#5a3a22', hairstyle: { style: 'braid' }, face: {}, outfit: {}, seed: 909, form: 'slim' }, x);
-const LOOKS = { slim: {}, 'broad, long hair': { fat: 0.6, form: 'classic', face: { hips: 1.8, bust: 1.5, waist: 0 }, hairstyle: { style: 'long_straight' } },
+const LOOKS = { slim: {}, 'broad and long-haired': { fat: 0.6, form: 'classic', face: { hips: 1.8, bust: 1.5, waist: 0 }, hairstyle: { style: 'long_straight' } },
   'long skirt': { outfit: { outer_bottom: { k: 'clothes:long_skirt', col: '#5a3a48' }, inner_top: { k: 'clothes:blouse', col: '#d8d0c0' } }, hairstyle: { style: 'twin_tails' } },
   dress: { outfit: { outer_top: { k: 'clothes:work_dress', col: '#4a5a3a' } }, hairstyle: { style: 'high_ponytail' } } };
 const MODES = CFG.modes.map((m) => (Array.isArray(m) ? m : [m, 0, 0])), hits = new Map(), cloth = new Map(), rest = [];
@@ -155,6 +160,7 @@ const note = (map, key, v, extra) => { const o = map.get(key); if (!o || v > o.v
 const DT = 1 / 20, obj = new THREE.Group(), e = { id: 'w', model: null, obj, pos: [0, 0, 0], em: ['fear', 0.8], last: { name: 'Mara', hold: null } };
 game.scene.add(obj); game.entities.map.set('w', e);
 let G0 = null, moments = 0;
+const T = {}, tick = (k, t0) => { T[k] = (T[k] || 0) + performance.now() - t0; };
 for (const h of CFG.heights) for (const look in LOOKS) {
   const m = new P.HumanModel(woman(h, LOOKS[look]));
   obj.clear(); obj.add(m.group); e.model = m;
@@ -167,18 +173,20 @@ for (const h of CFG.heights) for (const look in LOOKS) {
     for (let i = 0; i < 44; i++) {
       const y = D.seatOf(dev, slot, seatW); obj.position.copy(seatW); obj.rotation.y = Number.isFinite(y) ? y : yaw0 || 0;
       const hold = Object.assign({}, dev.hx ? dev.hx[slot] : null, raw, sg && i === 24 ? { kick: 'jolt', ka: 0.1 } : { kick: null, ka: -1 });
-      m.holdPlace(hold, DT); m.update(DT, { anim: 'idle', pose: 'hold', expr: ['scared', 0.5], em: e.em, hold }, { worldPos: obj.position, dist: 4 });
-      D.update(DT, cam);
+      let t0 = performance.now(); m.holdPlace(hold, DT); m.update(DT, { anim: 'idle', pose: 'hold', expr: ['scared', 0.5], em: e.em, hold }, { worldPos: obj.position, dist: 4 }); tick('model', t0);
+      t0 = performance.now(); D.update(DT, cam); tick('device', t0);
       if (i < 20 || i % 4) continue;
       game.scene.updateMatrixWorld(true);
       if (!boxes) boxes = boxesOf(m);
+      t0 = performance.now();
       if (!G0) { G0 = grid(); lay(G0, dev.vis.grp, true, ''); }
       const G1 = grid(); lay(G1, dev.vis.grp, false, '');
-      const G2 = grid(); lay(G2, dev.vis.att, false, 'att:');
+      const G2 = grid(); lay(G2, dev.vis.att, false, 'att:'); tick('lay', t0); t0 = performance.now();
       moments++;
       const where = [h, look, mode], pt = (G, k) => [G.xyz[k * 3], G.xyz[k * 3 + 1], G.xyz[k * 3 + 2]].map((v) => +v.toFixed(2));
       for (const G of [G0, G1, G2]) for (const bx of boxes) near(G, m, bx, 0, (k, d) => { if (d > 0.002) note(hits, names[G.who[k]] + ' | ' + bx.part, d, { at: pt(G, k), where }); });
       for (const G of [G0, G1]) clothOf(G, m, (k, wall) => note(cloth, names[G.who[k]] + ' | ' + wall, 1, { at: pt(G, k), where }));
+      tick('test', t0);
       // what she rests on, calm: from each hand, the soles and the back to the nearest solid thing
       if (mode === MODES[0][0] && i === 40 && look === 'slim') {
         const r = { h, st: st === demo.st2 ? 2 : 1 };
@@ -196,5 +204,5 @@ for (const h of CFG.heights) for (const look in LOOKS) {
 }
 const flat = (map) => [...map].map(([k, v]) => [k, v]).sort((a, b) => b[1].v - a[1].v || b[1].n - a[1].n);
 out.hits = flat(hits); out.cloth = flat(cloth).sort((a, b) => b[1].n - a[1].n); out.rest = rest; out.moments = moments; out.points = G0 ? G0.who.length : 0; out.names = names;
-out.errors.push(...D._errs.keys()); out.seat = [seat0.x, seat0.y, seat0.z];
+out.ms = T; out.errors.push(...D._errs.keys()); out.seat = [seat0.x, seat0.y, seat0.z];
 console.log(JSON.stringify(out));

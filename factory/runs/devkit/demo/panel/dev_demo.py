@@ -11,6 +11,7 @@ import math
 
 from sentient.core.rng import clamp
 from sentient.hollow import devices as DV
+from sentient.hollow import economy as ECO
 from sentient.hollow import panel as P
 from sentient.hollow import panel_math as PM
 from sentient.hollow import panel_text as T
@@ -131,6 +132,16 @@ class Demo(DV.Kind):
         it hold something of her body?  H.devices.give_back(hive, dev, slot, "override") here, as the default does.)"""
         self.keep_ends(H, hive, dev)
         self.place(dev, slot).update(still=True, band=False)
+
+    def restart(self, H, hive, dev, by=None, push=True):
+        """A Wright's hand after a stop or a jam.  The framework's default does NOTHING: without this one the bench stays still
+        for good.  Never the player: hive_hand."""
+        if not DV.hive_hand(H, hive, by) or dev.get("broken") or dev["st"].get("on", True):
+            return False
+        ECO.resume(dev, by, hive)                      # (st.on, the jam, its holds)
+        if push:
+            H.devices.touch(dev, now=True)
+        return True
 
     def pins(self, H, hive, dev, lid):
         return CAM

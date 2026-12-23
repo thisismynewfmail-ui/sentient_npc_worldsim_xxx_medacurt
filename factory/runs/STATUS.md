@@ -385,3 +385,6 @@ Rule for bootstrap.sh: change it only BELOW the line that copies the snapshot (a
 
 New packages here (09:50): `kits` (shared server code: N1/N2 staffing out of the world, the lost argument of sabotage effects, study decay and readers, nerve hook, launch asks the spire, spinneret row ...) and `kitc` (galleries with real layouts,
 service points per layout, `also` anchors, tile layouts): run wf_c6c11ffc-729, task wrg9q8gr1; they list finished items in runs/<id>/READY.md, to be merged into factory-next step by step.
+
+**09:57 UTC** state: all eight machines build (their builders already test drafts mounted over the tree); waiting for wp31s' stubs (generated, 2 of 7 suites green, 12 registry expectations to update). When STUBS_READY appears: merge into factory-next, light suites,
+push factory-next + coord. Halls: T's sheet tool is ready (runs/halls/TOOL_READY). Monitors: watch_runs.py, watch_farm.py, machine_watch.py (30 min each: re-arm); backup loop until ~10:50.

@@ -6,7 +6,7 @@ def checks(ctx):
     bed = ctx.bed(mind=False)
     her = bed.put("rested", blood_loss=0.1)
     b0 = her.body.blood
-    bed.run(12.6)
+    bed.run(14.0)
     ctx.near("ml of her blood in the loop after a quarter hour", bed.dev["proc"]["loop"][her.slot]["ml"], 40.0, tol=0.5)
     b1, out = her.body.blood, bed.let_out(her, "freed")
     ctx.near("ml back on her way out", her.n.body.blood - b1, 40.0, tol=0.5)
@@ -15,5 +15,5 @@ def checks(ctx):
     a, z = two.fill("rested")
     a.pin(fidget=1.0)
     two.run(50.0)
-    ctx.near("salt of an hour, one of two fidgeting", two.made("salt"), 0.5 * (0.65 + 1.0), rel=0.03)
+    ctx.near("salt of an hour, one of two fidgeting", two.gained("salt"), 0.5 * (0.65 + 1.0), rel=0.03)
     return ctx.results
