@@ -85,6 +85,7 @@ HARM_WORDS = frozenset(("start", "restart", "resume", "unjam", "unstop", "increa
                         "drain", "pump", "bleed", "leach", "squeeze", "crush", "on", "go", "load", "lock", "clamp", "seal",
                         "put", "insert"))
 REFUSED = {}                  # (kind, verb, why) -> times a player's verb was refused (each logged once: errors.note)
+REFUSED_WORDS = 40            # distinct (verb, why) counted apart for one kind; the rest under "..."
 GUARDED = {}                  # (kind, hook, what) -> times the guard put back what a kind's code did (Devices: run_hook, _act_kept)
 
 # The vital floor: no device kills.  Every body a device holds is watched for each way the body model can die in a step
@@ -128,6 +129,9 @@ def harm_word(verb):
     return not v or v.lower() in HARM_WORDS or any(w in HARM_WORDS for w in words)
 
 
+_TWICE = set()                # the dev_<kind> modules load_kinds loaded over a first import still under way
+
+
 def register(cls):
     """Class decorator: one instance of a device kind, under its `kind`.
 
@@ -141,6 +145,8 @@ def register(cls):
     kind without one.  Its bg - its own, one it inherits from a base that was never registered, or Kind's own no-op - is
     held to her session's end (_session_bg: F-1, the session clock out of the world: her end, the ask, the bound),
     wrapped once on the registered class."""
+    if getattr(cls, "__module__", None) in _TWICE:
+        return cls                                      # (load_kinds: this module has been loaded whole meanwhile)
     kind = getattr(cls, "kind", "?")
     for t in getattr(cls, "touches", None) or ():
         if not touchable(t[0]):                         # (the hard rule, said at once: at run time it is only never done)
@@ -149,6 +155,12 @@ def register(cls):
     lost = KS.dials_read(KS.SPECS[kind]) - set(C.dials if C is not None else ()) if kind in KS.SPECS else ()
     if lost:
         raise ValueError("%s's row reads dials its table has not: %s" % (kind, ", ".join(sorted(lost))))
+    row = KS.SPECS.get(kind)
+    if row is not None and row["live"] and row["gen"] == (2,) and cls.session_s is Kind.session_s:
+        ses = row["session"] or {}                      # (the Harvest Frame, older than the rule, stops by its own volume)
+        if ses.get("cap_vol") and not ses.get("cap_h"):
+            raise ValueError("%s's session is capped by volume alone and it has no session_s of its own: nothing would ever "
+                             "end her session (Kind.session_s turns the volume into clock seconds)" % kind)
     if C is not None:
         judge = lambda v, c: PANEL.harm_name(v, c)      # noqa: E731
     else:
@@ -768,7 +780,9 @@ def heal_hold(D, nid, d):
         ah = d["ahold"] = {}
     slot, did = ah.get("slot"), ah.get("dev")
     hive, dev = D.get(did) if isinstance(did, str) else (None, None)
-    if dev is None or not isinstance(slot, int) or isinstance(slot, bool) or slot < 0:
+    if dev is not None and nid in dev["occ"]:
+        ah["slot"] = dev["occ"].index(nid)          # (the place that has her is hers, whatever number her hold says)
+    elif dev is None or not isinstance(slot, int) or isinstance(slot, bool) or slot < 0:
         tk = (D.s.npcs.index.get(nid) or {}).get("taken")
         did = tk.get("dev") if isinstance(tk, dict) else None
         hive, dev = D.get(did) if isinstance(did, str) else (None, None)
@@ -901,6 +915,7 @@ def lower_end(H, nid, t, now=None):
     f = _num(t, None)
     if f is None or not nid:
         return None
+    f = math.floor(f * 10.0 + 1e-6) / 10.0          # (a tenth of a second, never up: an end asked for is never passed)
     try:
         npcs = H.s.npcs
     except Exception:
@@ -911,12 +926,12 @@ def lower_end(H, nid, t, now=None):
     ah = n.d.get("ahold") if n is not None else None
     if isinstance(ah, dict) and ah.get("end_t") is not None:
         if f < _num(ah["end_t"], math.inf):
-            ah["end_t"] = round(f, 1)
+            ah["end_t"] = f
         out = ah["end_t"]
     tk = sm.get("taken") if isinstance(sm.get("taken"), dict) else None
     if tk is not None and tk.get("end_t") is not None:
         if f < _num(tk["end_t"], math.inf):
-            tk["end_t"] = round(f, 1)
+            tk["end_t"] = f
         out = tk["end_t"] if out is None else min(out, tk["end_t"])
     return out
 
@@ -1109,10 +1124,15 @@ def vital_clear(b):
     return all(need[k] <= FLOOR[k][0] for k in FLOOR)
 
 
+BODY_STEP = 10.0              # the longest step a held body takes, clock seconds: a fifth of a game hour (Devices._body)
+
+
 def lethal_step(b, step, exertion=0.0):
     """The vital one body step of `step` clock seconds could carry to its lethal line, else None - judged on the worst:
     bleeding on at its rate for the whole step, thirst and hunger at full at once, the oxygen falling straight to where
-    the blood loss sends it.  (The core temperature cannot: the halls clamp it before and after every step.)"""
+    the blood loss sends it.  (The core temperature is held elsewhere: the halls clamp it before and after every step,
+    and in the BODY_STEP clock seconds a step has at most no body drifts from the band to 28 or 43 C - in a step twenty
+    times as long it would.)"""
     gh = max(0.0, step) / GAME_HOUR
     bmax = max(1.0, _f(b.blood_max, 1.0))
     loss = clamp(_f(b.blood_loss) + max(0.0, _f(b.total_bleed())) * max(0.0, step) / bmax)
@@ -2831,11 +2851,12 @@ class Devices:
     def update_held(self, n, dt, gh, now):
         """The whole update of someone held in a device (NPCManager._update_npc_inner hands them here): the body first,
         then the mind - each part may fail on its own without the body moving.  Ten times a second (every other tick,
-        half the held on each): the body is pinned, and the browser hears of them only every other tick anyway."""
+        half the held on each): the body is pinned, and the browser hears of them only every other tick anyway.  What a
+        skipped tick leaves over is never saved up past BODY_STEP: that much runs at once, whichever tick it is."""
         rt = getattr(n, "ahold_rt", None)
         if rt is not None:
             rt["dt"] = rt.get("dt", 0.0) + dt
-            if (self.s.tick_n + rt.setdefault("par", hash(n.id) & 1)) & 1:
+            if (self.s.tick_n + rt.setdefault("par", hash(n.id) & 1)) & 1 and rt["dt"] * self.s.clock.scale < BODY_STEP:
                 ah = n.d.get("ahold")
                 if ah:
                     self._pin(n, ah)
@@ -2990,15 +3011,14 @@ class Devices:
             evs = []
             # (her session's clock, F-1: past its end nothing more is done to her - the kind's ease, the hive asked to
             #  move her on; half a game hour on with no move she is set down at the stand, audit F3)
-            over, end = self._session_over(n, k, hive, dev, ah, now)
-            if over == "bound":
-                self._bound_out(n, k, hive, dev, ah, now)
-                return
+            end = None if getattr(k, "recovery", False) or ah.get("end_t") is None else _num(ah["end_t"], now)
+            over = end is not None and now >= end
             eased = bool(ah.get("ease")) and not getattr(k, "recovery", False)
             work = dtc
             if over:
                 work = 0.0 if eased else max(0.0, min(dtc, end - (now - dtc)))   # (the part of this step before it)
-            try:
+            told = None                                 # (what the session clock says, asked once her work is done: the
+            try:                                        #  kind's session_done is the last its procedure hears of her)
                 # (her body failing - the vital floor's soft mark - or her session over: the kind's ease instead of its
                 #  procedure; either held to the marks by run_hook - never past a hard mark in one call, never a wound)
                 if eased:
@@ -3007,13 +3027,18 @@ class Devices:
                     if work > 0.0:
                         evs = run_hook(k, "tick", n, k.tick, self.H, hive, dev, ah["slot"], n, ah, work,
                                        min(now, end) if over else now) or []
-                    if over and n.d.get("ahold") is ah and dtc - work > 0.0:
+                    if n.d.get("ahold") is ah:
+                        told = self._session_over(n, k, hive, dev, ah, now)[0]
+                    if over and told == "ended" and n.d.get("ahold") is ah and dtc - work > 0.0:
                         evs = list(evs) + list(run_hook(k, "ease", n, k.ease, self.H, hive, dev, ah["slot"], n, ah,
                                                         dtc - work, now) or [])
             except Exception:
                 errors.report("a Hollow device: the procedure", who=n.id)
             if n.d.get("ahold") is not ah:
                 return                              # (the procedure moved her on: the Maw's intake)
+            if (told or self._session_over(n, k, hive, dev, ah, now)[0]) == "bound":
+                self._bound_out(n, k, hive, dev, ah, now)
+                return
             if self._floor(n, k, hive, dev, ah, rt, 0.0, now):
                 return                              # (what the procedure did to her took her to a hard mark: let go)
             n.d["med"] = n.d.get("med") or {}
@@ -3067,12 +3092,24 @@ class Devices:
             return                                   # (frozen: nothing can fall, the floor has nothing to watch)
         # (the floor and the feeding are called on the class: _body also runs with a stand-in self that has only .s - the
         #  body-device tests - and they need nothing more of it until she must be let go)
-        step = dt * self.s.clock.scale
+        # A long stretch goes by in steps of BODY_STEP at most, each held to the band and watched: what a body does in one
+        # step is a straight line, and a line long enough leaves any band before a clamp after it can help.
+        left = dt * self.s.clock.scale
+        while True:
+            step = min(left, BODY_STEP)
+            left -= step
+            if Devices._body_step(self, n, k, hive, dev, ah, rt, step, now) or left <= 1e-9:
+                return
+
+    def _body_step(self, n, k, hive, dev, ah, rt, step, now):
+        """One step of a living body in the device, `step` clock seconds (BODY_STEP at most).  True when it is no longer the
+        device's: let go by the floor, or dead."""
+        b = n.body
         lo, hi = temp_band(dev.get("kind"), gen_of(hive))   # (the kind's band, F-9: the halls' 35.9-37.7 unless its own)
         b.temp = clamp(b.temp, lo, hi)               # (the halls' warmth, and the device's feeding, come before the floor)
         Devices._feed(self, n, k, hive, rt)
         if Devices._floor(self, n, k, hive, dev, ah, rt, step, now):
-            return
+            return True
         env = dict(HIVE_ENV)
         env["warmth"] = max(C.outfit_warmth(n.outfit), k.warmth)
         env["exertion"] = k.exertion
@@ -3088,12 +3125,12 @@ class Devices:
                 errors.note(("hollow-death-in-device", dev.get("kind")), "[hollow] a body died in a %s despite the vital "
                             "floor (%s) - a framework bug" % (dev.get("kind"), b.cause_of_death))
                 self.s.npcs._death(n, b.cause_of_death or "the Hollow's machine")
-                return
+                return True
             if e == "faint":
                 rt.setdefault("ev", []).append("faint")
             if e == "vomit":
                 self.s.app.broadcast({"t": "fx", "kind": "vomit", "id": n.id})
-        Devices._floor(self, n, k, hive, dev, ah, rt, 0.0, now)
+        return bool(Devices._floor(self, n, k, hive, dev, ah, rt, 0.0, now))
 
     def _feed(self, n, k, hive, rt):
         """A kind that feeds (fed True): hunger and thirst held under FED_MAX, starvation and dehydration at 0.2 at most.
@@ -3578,12 +3615,13 @@ class Devices:
         return None
 
     def _refused(self, k, a, why):
-        """Count a refused verb (REFUSED, bounded: past 500 distinct words the rest count as one) and log it once per
+        """Count a refused verb (REFUSED, bounded: past REFUSED_WORDS distinct words at one kind its rest count as one, so
+        junk sent to one kind never hides another's) and log it once per
         kind and reason (errors.note: a line, not a traceback - a browser sending junk cannot flood the console)."""
         kd = getattr(k, "kind", "?")
         word = (a if isinstance(a, str) else repr(a))[:40]
         key = (kd, word, why)
-        if key not in REFUSED and len(REFUSED) >= 500:
+        if key not in REFUSED and sum(1 for x in REFUSED if x[0] == kd) >= REFUSED_WORDS:
             key = (kd, "...", why)
         REFUSED[key] = REFUSED.get(key, 0) + 1
         errors.note(("hollow-verb", kd, why), "[hollow] a panel verb refused on %s (%s): %r - and any more like it, counted "
@@ -3762,9 +3800,19 @@ class Devices:
 # ====================================================================== the kinds
 def load_kinds():
     """Import the device kinds: dev_basic (every kind's bones) first, then every dev_<kind>.py module, which registers its
-    full kind over the basic one.  A module that fails to import is reported and its basic kind stays."""
+    full kind over the basic one.  A module that fails to import is reported and its basic kind stays.
+
+    When a dev_ module is the first of the Hollow anyone imports, this runs in the middle of that import: the module, and
+    dev_basic it may have come by, stand half made in sys.modules, and every kind that takes a name from them would fail.
+    So the half made are set aside and loaded anew with the rest; the first import then runs to its end on a copy nobody
+    keeps (importlib hands out what sys.modules holds), and what that copy registers is not taken (_TWICE)."""
     import importlib
     import os
+    import sys
+    half = [m for m, mod in list(sys.modules.items()) if m.startswith(__package__ + ".dev_")
+            and getattr(getattr(mod, "__spec__", None), "_initializing", False)]
+    for m in half:
+        del sys.modules[m]
     try:
         importlib.import_module(__package__ + ".dev_basic")
     except Exception:
@@ -3779,6 +3827,7 @@ def load_kinds():
     for kind in KS.SPECS:
         if kind not in KINDS:
             _husk(kind)
+    _TWICE.update(half)
 
 
 class Husk(Kind):

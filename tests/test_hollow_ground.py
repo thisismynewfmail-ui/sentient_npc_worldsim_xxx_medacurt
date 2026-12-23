@@ -13,6 +13,10 @@ proved by a check that failed before its repair.  No world: the stand-in H of te
     touches     no row and no class names an intimate or unknown part (kindspec.TOUCHABLE)
     recovery    a hive is offered recovery of its own generator (kindspec.recovery_for)
     aptitudes   an aptitude the Cantor has not is refused at the row; a wrong row leaves a stub, and the others go on
+    first_import  any dev_ module may be the first of the Hollow anyone imports
+    small       lower_end never rounds up; devices.REFUSED keeps its words by kind
+    last_word   no tick after session_done; a session capped by volume alone is refused
+    long_step   a held body steps BODY_STEP at most, whatever time was saved up
 
     PYTHONDONTWRITEBYTECODE=1 python3 -B tests/test_hollow_ground.py [section ...]
 """
@@ -779,6 +783,149 @@ def aptitudes():
     finally:
         K.SPECS["loom"] = was
     check(_refused(K._row, "loom", {k: v for k, v in raw.items() if k != "block"}), "(without its block nothing can stand in: raised)")
+
+
+@section
+def first_import():
+    """Any module of a kind may be the first of the Hollow anyone imports."""
+    import subprocess
+    code = ("import sys; import sentient.hollow.%s as M; import sentient.hollow.devices as D, sentient.hollow.kindspec as K; "
+            "k = '%s'; print(len(D.KINDS), sum(isinstance(v, D.Husk) for v in D.KINDS.values()), sum(not r['live'] for r in K.SPECS.values()), "
+            "all(sys.modules[type(v).__module__].__dict__ is next((f.__globals__ for f in vars(type(v)).values() if hasattr(f, '__globals__') "
+            "and f.__module__ == type(v).__module__), sys.modules[type(v).__module__].__dict__) for v in D.KINDS.values()), "
+            "M is sys.modules[M.__name__] and all(m.__name__ != M.__name__ or m is M for m in list(sys.modules.values()) if hasattr(m, '__name__')))")
+    want = None
+    for name in ("devices", "dev_basic", "dev_cradle", "dev_frame", "dev_memory", "dev_tally"):
+        r = subprocess.run([sys.executable, "-B", "-c", code % (name, name)], cwd=ROOT, capture_output=True, text=True, timeout=120)
+        got = r.stdout.strip().splitlines()[-1:] if r.returncode == 0 else [r.stderr.strip()[-200:]]
+        want = want or got
+        check(got == want and got[0].endswith("True True") and got[0].split()[1] == "0",
+              "%s first: kinds, husks, not live, each kind of the module everyone sees: %s" % (name, got))
+
+
+@section
+def small():
+    """The end of a session is never put later by its rounding; one kind's junk never fills another's count."""
+    H = HS.stand_h()
+    hive = HS.v2_hive(H, kinds=())
+    dev = HS.device(H, hive, "frame")
+    n = person(H)
+    H.devices.put(n, dev["id"], None, "a1")
+    bad = []
+    tk = H.s.npcs.index["w"]["taken"]
+    for i in range(400):
+        n.d["ahold"]["end_t"] = tk["end_t"] = 1e9
+        t = 5000.0 + i * 0.0373
+        got = D.lower_end(H, "w", t)
+        if not (t - 0.1001 < got <= t + 1e-6) or n.d["ahold"]["end_t"] != got or tk["end_t"] != got:
+            bad.append((t, got))
+    check(not bad, "an end lowered to t is at t or a tenth before it, in her hold and the index: %d bad %s" % (len(bad), bad[:3]))
+    was = dict(D.REFUSED)
+    try:
+        D.REFUSED.clear()
+        for i in range(3000):
+            H.devices._refused(D.KINDS["frame"], "junk%d" % i, "unknown")
+        H.devices._refused(D.KINDS["loom"], "crush", "unknown")
+        got = [k for k in D.REFUSED if k[0] == "loom"]
+        check(got == [("loom", "crush", "unknown")], "a word refused at the loom is counted by name, whatever the frame was sent: %s" % got)
+        check(sum(D.REFUSED.values()) == 3001 and len(D.REFUSED) < 100, "and every refusal is counted, in %d words" % len(D.REFUSED))
+    finally:
+        D.REFUSED.clear()
+        D.REFUSED.update(was)
+
+
+@section
+def last_word():
+    """session_done is the last a kind's procedure hears of her: nothing it empties is filled again after it."""
+    log = []
+
+    class Emptied(D.Kind):
+        def session_s(self, H, hive, dev, slot, med):
+            return 20.35
+
+        def tick(self, H, hive, dev, slot, n, ah, dtc, now):
+            log.append(("tick", round(dtc, 2)))
+            pr = dev.setdefault("proc", {})
+            pr["cup"] = pr.get("cup", 0.0) + dtc
+
+        def session_done(self, H, hive, dev, slot, nid, n, sm, now):
+            log.append(("done", round(dev.setdefault("proc", {}).get("cup", 0.0), 1)))
+            dev["proc"]["cup"] = 0.0
+    HS.standin_kind("emptied", Emptied, slots=1, holds=True, pose="emptied")
+    try:
+        for scale in (1.0, 7.0):
+            del log[:]
+            H = HS.stand_h()
+            hive = HS.v2_hive(H, kinds=())
+            dev = HS.device(H, hive, "emptied")
+            n = person(H)
+            H.devices.put(n, dev["id"], None, "a1")
+            for _ in range(int(60 / scale)):
+                step(H, 1.0, scale=scale)
+            at = [i for i, x in enumerate(log) if x[0] == "done"]
+            check(len(at) == 1 and at[0] == len(log) - 1 and dev["proc"]["cup"] == 0.0,
+                  "clock x%g: done once, no tick after it, the cup empty (%s, then %s)" % (scale, log[-2:], dev["proc"]["cup"]))
+            check(abs(log[-1][1] - 20.35) < 0.35, "... and all her work was in the cup by then (%s of 20.35 s)" % (log[-1:],))
+    finally:
+        HS.forget_kind("emptied")
+    try:
+        HS.standin_kind("vols", slots=1, holds=True, pose="vols", session={"kind": "session", "cap_vol": {"ml": 300.0}})
+        K.SPECS["vols"]["live"] = True                          # (a stub's module may be empty yet; a live kind's not)
+        m = _refused(D.register, type("Vols", (D.Kind,), {"kind": "vols"}))
+        check(m and "session_s" in m, "a live kind capped by volume alone, and no session_s: refused, for it would never end (%s)" % m)
+        m = _refused(D.register, type("Vols", (D.Kind,), {"kind": "vols", "session_s": lambda self, H, hive, dev, slot, med: 100.0}))
+        check(m is None, "with one it passes (%s)" % m)
+    finally:
+        HS.forget_kind("vols")
+
+
+@section
+def long_step():
+    """No body leaves its band in one step, however much time was saved up (a walk that ended in a fever of 43 C)."""
+    from sentient.life import body as BD
+    tick0, seen, most = BD.Body.tick, [], getattr(D, "BODY_STEP", 10.0)
+
+    def tick(self, dt, env, *a, **kw):
+        r = tick0(self, dt, env, *a, **kw)
+        seen.append((dt, self.temp, self.alive))
+        return r
+    worked = [k for k, r in K.SPECS.items() if r["live"] and r["holds"] and not r["body"]["stasis"]]
+    BD.Body.tick = tick
+    try:
+        for kind in worked:
+            for par in (0, 1):
+                H = HS.stand_h()
+                hive = HS.v2_hive(H, kinds=())
+                dev = HS.device(H, hive, kind)
+                n = person(H)
+                H.devices.put(n, dev["id"], None, "a1")
+                step(H, 1.2)
+                if not n.d.get("ahold"):
+                    continue
+                n.ahold_rt["par"] = par
+                del seen[:]
+                for _ in range(40):                          # (each on the tick her parity skips, and a clock that runs fast)
+                    H.s.tick_n += 2
+                    H.s.clock.scale = 600.0
+                    H.s.clock.t += 0.05 * 600.0
+                    if n.d.get("ahold"):
+                        H.devices.update_held(n, 0.05, 0.6, H.now())
+                ran = sum(x[0] for x in seen)
+                top = max([x[0] for x in seen] or [0.0])
+                hot = max([x[1] for x in seen] or [37.0])
+                ok = seen and top <= most + 1e-6 and hot < 41.0 and all(x[2] for x in seen) and n.alive
+                if not ok or par == 1:
+                    check(ok, "%s, parity %d: %d steps, %.0f clock s, the longest %.1f s, the hottest %.2f C" % (kind, par, len(seen), ran, top, hot))
+        # the worst a step can do: hot, exerted, wrapped up
+        b = BD.Body(sex="f", age=30.0)
+        b.temp, b.adrenaline = 37.7, 1.0
+        tick0(b, most, dict(D.HIVE_ENV, warmth=2.0, exertion=1.0), most / 50.0)
+        check(b.temp < 41.0, "the hottest work, one step of BODY_STEP: %.2f C" % b.temp)
+        b.temp = 35.9
+        tick0(b, most, dict(D.HIVE_ENV, warmth=0.0, exertion=0.0, temp_c=-10.0), most / 50.0)
+        check(b.temp > 30.0, "the coldest: %.2f C" % b.temp)
+    finally:
+        BD.Body.tick = tick0
 
 
 def main():
