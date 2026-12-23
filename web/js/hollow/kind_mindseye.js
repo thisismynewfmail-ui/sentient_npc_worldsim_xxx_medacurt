@@ -356,7 +356,7 @@ const pad = (c, r, a, q, y = 0) => sac({ r, seg: 14, ring: 8, stalk: 0, sq: [0.3
 const SHOWN = ['iron_hoe', 'iron_shovel', 'iron_pickaxe', 'compass'];
 const KIND = {
   tier: 'standard', at: [0, 1.3, -0.7], far: true, ownGlow: true,
-  seats: [seat(SEAT[0], SEAT[1], SEAT[2])], pose: 'mindseye', palette: SLATE,
+  seats: [seat(SEAT[0], SEAT[1], SEAT[2])], pose: 'mindseye',
   standin: { on: 'engaged', off: 'doze', mix: [['endure', 0.2]] },
   demo: { st: { on: 1, des: 0.84, rest: 0, smear: 0, tools: SHOWN, kind: 'orchard', clue: { frags: [1, 0, 2] } },
     st2: { on: 1, des: 1, rest: 0, smear: 0, tools: SHOWN, kind: 'orchard', clue: { frags: [2, 1, 0] } }, occ: 1, hold: { wh: 1, rs: 0 } },
@@ -441,8 +441,9 @@ const KIND = {
     if (!far) bone.push(boneKnot([0.62, 0.42, -0.5], 0.052, { q: 0.45, seed: 6 }));
     chitin.push(sweep([[SHELF[0], SHELF[1], SHELF[2] - 0.3], [SHELF[0], SHELF[1] - 0.012, SHELF[2]], [SHELF[0], SHELF[1], SHELF[2] + 0.3]], (t) => 0.15 + 0.03 * Math.sin(Math.PI * t), { q: Q, radial: 10, segs: 10, cap: true, up: [0, 1, 0], profile: (a) => [0.16 * Math.sin(a), Math.cos(a)] }));
     if (!far) for (let i = 0; i < 5; i++) { const z = SHELF[2] - 0.26 + i * 0.13; bone.push(ribBand([[SHELF[0] + 0.05, SHELF[1], z], [SHELF[0] + 0.16, SHELF[1] + 0.08, z], [SHELF[0] + 0.14, SHELF[1] + 0.24, z]], 0.02, { q: 0.4, segs: 8, up: [0, 0, 1] })); }
-    // the seams: light in the joints of the spine, from the stem's root along the floor to the horns (it goes out when the slab is not fed)
-    if (!far) for (const s of SIDE) glow.push(sweep(STEM.slice(1, 5).map((p) => [s * 0.088, p[1], p[2] + 0.03]), 0.006, { radial: 3, segs: 4, q: 1 }), sweep(KEEL.slice(1).map((p) => [s * 0.07, p[1] + 0.012, p[2]]), 0.005, { radial: 3, segs: 4, q: 1 }),
+    // the seams: light along the rim's lip, in the spine's joints on the floor and on the horns (it goes out when the slab is not fed;
+    // none on the stem: it would shine through the resin, over the drawing)
+    if (!far) for (const s of SIDE) glow.push(sweep([-0.95, -0.45, 0.05, 0.6, 1.1].map((a) => { const [x, y] = edge(a); return inSlab(s * (x + 0.006), y, 0.034); }), 0.006, { radial: 3, segs: 4, q: 1 }), sweep(KEEL.slice(1).map((p) => [s * 0.07, p[1] + 0.012, p[2]]), 0.005, { radial: 3, segs: 4, q: 1 }),
       sweep([[s * 0.3, K[1] + 0.155, K[2] + 0.02], [s * 0.545, K[1] + 0.245, 0.9], [s * 0.55, HORN[1] + 0.085, 0.52], [s * HORN[0], HORN[1] + 0.014, HORN[2] - 0.005]], 0.004, { radial: 3, segs: 6, q: 1 }));
     return { base: far ? { bone, chitin } : { bone, chitin, sinew, glow } };
   },
