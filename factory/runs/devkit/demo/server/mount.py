@@ -116,3 +116,20 @@ def halted():
         def work(self, *a, **k):
             return False
     return Halted()
+
+
+def press(H, dev, verb, tab, slot=None, arg=None, hold=0.0):
+    """The player's hand on a verb, through the real door: the panel opened on its tab (only what is on it is offered: held,
+    machine, hive, tamper), the verb pressed - or held for `hold` real seconds."""
+    conn, a = "conn", list(dev["a"])
+    H.devices.on_message(conn, {"t": "hdev_open", "pos": a, "focus": slot, "tab": tab})
+    msg = {"t": "hdev_act", "pos": a, "a": verb, "slot": slot, "rid": 1}
+    if hold:
+        H.devices.on_message(conn, dict(msg, ph="down"))
+        ticks(H, hold + 0.2, 1.0, work=False)
+        msg.update(ph="up", rid=2)
+    elif arg is not None:
+        msg["arg"] = arg
+    H.devices.on_message(conn, msg)
+    got = [m for c, m in H.s.sent if isinstance(m, dict) and m.get("t") == "hdev_result"]
+    return (got[-1].get("code"), got[-1].get("text")) if got else ("no answer", None)

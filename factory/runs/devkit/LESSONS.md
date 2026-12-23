@@ -42,3 +42,25 @@ Words
 ## Branch names (09:50 UTC)
 `claude/bold-tesla-5qkxg2-wip/wp28` on GitHub is not a package of this build: it holds the owner's own, unrelated work under that name. Never read, merge or build on it. WP-28 (recovery, the floor ladder) is `wp28-b2`; the machines' loop makes
 `fp/wp28` point there from now on (thanks to d4-orrery's builder for noticing). Take shared work only from `factory-next`.
+
+## More framework facts (10:00 UTC, from the first builders' needs.md; read in the code, few proven)
+16. **Your real place first.** Before you draw, print the 27+ cells round your anchor in the kind's OWN frame (-z facing, +x right): `runs/d5-consoler/scratch/alcoves.py`, `runs/d5-censer/columns.py` (on your machine under runs/<that id>/) do it in one light
+    run; change the kind's name. The generator (hive2/deck*.py, spots.py) wins over every number in CLIENT and LAYOUT.
+17. **Stool blocks and hollow_sockets are 0.625 m high** as drawn; `SEATS.stool.h` is 0.48: seat her at >= 0.63, the same number in `seats`, `body_at` and the pose (`kitc` settles it once).
+18. `KIND.origin` = the local centroid of the seats (the model is placed by `g.ax`). With places on two facing walls read a slot's local x from `dev.g.sc`: one model fits both walls.
+19. **Service points** turn about the anchor cell, not `g.ax`: off by metres for kinds whose places come from `sc` (being fixed by `kitc` to the model's frame `dev.ox/oy/oz`): write yours in the MODEL's frame.
+20. Never name a mode `talk` (captive_mind reads the name): use `answer` with the same hold.m.
+21. The monitor weighs a player's act over ALL occupied places: exposure from the machine's own rate, never from what a neighbour's share takes off her. Freeing one may leave nobody else worse.
+22. `eats` takes plain numbers only and is drawn per head-hour: a per-event cost (a geode a fracture) is 0.0 in the row and paid by a chore's `needs` or `ECO.draw`. `chores.do` spends a chore's `needs` itself after your effect returned True: do not draw them again.
+23. A new device has NO chore open at birth (the castes' suite checks it): supply trays start stocked.
+24. Fluids (haem, ichor, gel) and knowledge (hands, lexicon ...) never ride in a tray: `logistics.put/collect` ignore them; give the chore its own fn. `ECO.learn` writes no statistics.
+25. `align` locks never fail, but still go into the alarm's record: `found=0.0`. A care verb's lock too.
+26. Exits read `ah.*` as None out of the world: decide exits by `med.*`. In `release_record` only `sm["med"]` survives what `give_back` writes.
+27. A lit material's base colour is per material, not per device: "turns from grey to gold" is a second part (GROW) or the crystal material. Membranes have only the BREATHE variant.
+28. The fuzz suite takes `--kinds <key>`, the others `--kind <key>`.
+
+## Decisions of the coordinator (binding)
+- **State keys**: your own `kspec` row may add `st` keys the stub lacks when the drawing would otherwise lie (drover's `rest`, lavage's `o`): publish only what the browser needs, inside the budget of the live message; name each in doc_delta.md. Never rename or drop a stub's key.
+- **Words follow the machine**: where a design text promises what the mechanism does not do (lavage: "the arches keep breathing warm air" on `stop`), make both true or change the text; a player must be able to trust every sentence.
+- **`doing it myself`**: a gap listed as "being fixed" here (kits, kitc, wp23, wp28, wp31r) is worked round only where your kind would not run without it; mark the place `# until kits: ...`, and remove the work-round when the fix is in `factory-next`
+  (runs/kits/READY.md and runs/kitc/READY.md say what has landed).

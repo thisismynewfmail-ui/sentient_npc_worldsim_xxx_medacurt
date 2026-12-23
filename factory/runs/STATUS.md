@@ -364,3 +364,24 @@ ends and after every container restart (after recover.sh). Never delete the back
   (v1img not merged; berth occupant's head and hand through the berth's head-end cap); the content gate narrowed A3 - fixes
   in its repair). Route: berth occupant clipping through its head-end cap -> devices.js/poses owner (WP-21b's client side or a
   client follow-up "clip": check every v1 kind's occupant against its static parts, as v1img did for the cocoon).
+
+
+## THE BUILD FARM (Dec 23, 09:36 UTC) - eight helper sessions, opened at the owner's request ("Open 8 extra sessions")
+All 33 device packages moved there; the 33 local device workflows were stopped at 09:52 (their notes, designs, drafts: runs/d*/ here, `runs/<id>/from_main/` on the machines). Each machine runs plan/fp_packages.js once per package, pushes
+`wip/<id>` and `wip/<id>-notes`, merges nothing. Setup and rules: plan/cloud/{bootstrap.sh,farm_loop.sh,push_pkg.sh,farm_args.py,REMOTE.md,machines.json}; their loop pulls wip/coord (briefs, handbook, LESSONS.md) and factory-next every 4 minutes.
+| machine | session | packages |
+|---|---|---|
+| 1 | session_01LFebKGuwDYn3iCBqoiVEvf | d1-inmost d2-yoke d4-orrery d5-murmur |
+| 2 | session_01LFebKKjYTpshxeWXmi2kvw | d1-lung d2-somnarium d4-thorn d6-mimic |
+| 3 | session_01LFebKM8zdWjrDd8mdkbX2x | d1-galvanic d2-palate d4-bloom d6-lexicon |
+| 4 | session_01LFebKKwT4ttPuLwQENziDB | d1-stepmill d2-vigil d3-lavage d5-censer |
+| 5 | session_01LFebKLS71AZcAyixTCzdqK | d1-galley d2-arbour d3-carousel d6-mirrorhands |
+| 6 | session_01LFebKLjgRYFGwtw8PV6nH1 | d1-throatway d4-spinneret d6-lattice d3-tally |
+| 7 | session_01LFebKLg2Qt8rtaEfsLsQH1 | d2-orchard d3-shelfward d5-ganglion d6-mindseye |
+| 8 | session_01LFebKHdKN6vpL9YxWHKqxX | d3-drover d3-carillon d5-ignition d4-bellows d5-consoler |
+Watching: plan/tools/watch_farm.py (mirrors their notes into F/farm/<id>/, prints commits, verdicts, needs). Steering: mcp send_message to the session ids. Merging stays here, in wave order.
+Rule for bootstrap.sh: change it only BELOW the line that copies the snapshot (a running copy reads on at the same byte).
+`wip/wp28` on GitHub is the OWNER'S own unrelated work: never touch, read or merge it; our WP-28 is backed up as wip/wp28-b2.
+
+New packages here (09:50): `kits` (shared server code: N1/N2 staffing out of the world, the lost argument of sabotage effects, study decay and readers, nerve hook, launch asks the spire, spinneret row ...) and `kitc` (galleries with real layouts,
+service points per layout, `also` anchors, tile layouts): run wf_c6c11ffc-729, task wrg9q8gr1; they list finished items in runs/<id>/READY.md, to be merged into factory-next step by step.

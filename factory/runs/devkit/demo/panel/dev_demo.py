@@ -293,7 +293,7 @@ class Demo(DV.Kind):
                   Step("slip", done=lambda v: v["st.slipped"], why="Let the leaves settle first.")])],
         locks=[Lock("tumblers", "match", label="The housing's tumblers", verb="turn", sigil="sigil", ok_text="The tumblers drop.", bad_text="They slip back."),
                Lock("toggles", "order", label="The rack's toggles", verb="order", n=3), Lock("beat", "timing", label="The pendulum's catch", verb="catch"),
-               Lock("cams", "pins", label="The cam's pins", verb="cams"), Lock("pad", "align", on="slot", label="The pad under her palm", verb="guide")],
+               Lock("cams", "pins", label="The cam's pins", verb="cams"), Lock("pad", "align", on="slot", label="The pad under her palm", verb="guide", found=0.0)],
         override="Trip the bench", overload=True, hive_verbs=("restart", "retune", "rekey"), find={"modes": ("name", "town", "kin"), "acts": ("dimband",)},
         slotmap={"layout": "row3", "fields": [("turns", "Turns", "", "s.turns"), ("strain", "Hand", "", "med.strain")], "names": ["left", "middle", "right"]},
         vit=("hr", "pain", "stress", "energy", "con"), states={"resting": ("Resting", 1)},

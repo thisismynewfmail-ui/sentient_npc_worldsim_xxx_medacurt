@@ -27,6 +27,8 @@ def sec_birth_clear():
     first = next((o for o in pool if o.sex == "f" and not o.sleeping), None)
     print("     [ages] at the start of sec_birth_clear the first woman of the list is %s, aged %s" % (
         getattr(first, "id", None), round(first.age, 2) if first is not None else None), flush=True)
+    print("     [ages] ... and women of 18 to 45 in that list, awake: %s" % [
+        (o.id, round(o.age, 1)) for o in pool if o.sex == "f" and 18.0 <= o.age <= 45.0 and not o.sleeping][:8], flush=True)
     return real_b()
 
 

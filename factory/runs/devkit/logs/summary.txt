@@ -14,3 +14,4 @@ devkit test_hollow_registry rc=1 20s fails=10 log=/tmp/claude-0/s/700943689241/s
 devkit node rc=0 54s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/094840_25401_node.log
 devkit proofs rc=0 14s fails=2 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/094747_19180_proofs.log
 devkit heat rc=0 22s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/095037_11055_heat.log
+devkit heat rc=2 1s fails=0 log=/tmp/claude-0/s/700943689241/scratchpad/factory/runs/devkit/logs/095210_21696_heat.log

@@ -46,3 +46,6 @@ sentient/hollow/kspec/rest.py
 sentient/hollow/kspec/nexus.py
 # the registry suite's three checks that pinned the frame's old two verbs
 tests/test_hollow_registry.py
+# one line: the bones leave a row's harm-named machine part (the berth's `drain`) to the module's table, or register() says
+# at every start that it demoted it (its last owner, WP-13, is done; nobody else edits it)
+sentient/hollow/dev_basic.py
