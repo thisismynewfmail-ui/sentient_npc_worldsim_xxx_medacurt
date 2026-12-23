@@ -4,8 +4,8 @@ BASE="/tmp/claude-0/s/700943689241/scratchpad/factory/runs/"
 sys.path.insert(0,BASE+"devkit/demo/mind")
 from mount import mount
 WT="/home/user/sentient_npc_worldsim_xxx_medacurt/.claude/worktrees/fp-d6-lexicon"
-DR=BASE+"d6-lexicon/draft"
-mount("lexicon",tree=WT,draft=DR)
+DR=WT
+mount("lexicon",tree=WT)
 src=open(BASE+"d6-lexicon/kinds_init_preview.py").read()
 src=src.replace("os.path.dirname(os.path.abspath(__file__))","%r"%(WT+"/tests/kinds")) if False else src
 m=types.ModuleType("kinds"); m.__file__=WT+"/tests/kinds/__init__.py"; m.__path__=[DR+"/tests/kinds"]

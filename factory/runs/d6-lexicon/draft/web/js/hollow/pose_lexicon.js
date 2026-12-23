@@ -6,9 +6,9 @@ import { c01, seat, flinch, kickEnv, gaze, registerPose } from './poses.js';
 
 // Her seat in the DEVICE's frame (the server's body_at says the same two numbers): over the anchor's chair block (its seat
 // 0.5 high, its front at z -0.44) and far enough forward that her shins hang clear of it.
-export const SEAT_Y = 0.54, SEAT_Z = -0.18;
+export const SEAT_Y = 0.56, SEAT_Z = -0.28;
 // The plates under her hands in HER SEAT'S frame, metres: kind_lexicon.js draws them from these numbers.
-export const PLATE = Object.freeze({ x: 0.25, y: 0.36, z: -0.27 });
+export const PLATE = Object.freeze({ x: 0.25, y: 0.43, z: -0.35 });
 
 // a hand on a point: closed form for person.js's arm, after the torso is set. HAND[0..2] the point for the grip (seat frame,
 // m), HAND[3] how far the elbow stands out (rad); side -1 her left, 1 her right; HAND[4] how far the grip stays off (m).
@@ -61,8 +61,9 @@ registerPose('lexicon', {
     p.chestY = 0.14 * sg * Math.sin(C.t * 2.4 + C.ph);
     // her eyes on the thing; toward the ear at her left cheek as she answers it, the other way when she will not
     p.headX = (p.headX || 0) + (shut ? 0.2 : lie ? -0.04 : raw ? 0.2 : 0.12) + 0.08 * sa;
-    p.headY = (p.headY || 0) + (shut ? -0.42 : C.md.talk ? 0.24 * ear : lie ? 0.16 * ear : 0.05 * ear);
+    p.headY = (p.headY || 0) + (shut ? -0.42 : C.md.talk || m === 'answer' ? 0.24 * ear : lie ? 0.16 * ear : 0.05 * ear);
     if (shut) gaze(o, 0.35, -0.3); else if (lie) gaze(o, -0.3, 0.05); else gaze(o, 0, -0.4);
+    if (m === 'answer' || lie) { const w = 0.35 + 0.35 * Math.sin(C.t * 2.3 + C.ph) + 0.2 * Math.sin(C.t * 5.7); if (!(o.talk > w)) o.talk = w > 0 ? w : 0; }     // (a word, a stop, a word)
     // both hands on their plates; pulling, one and then the other lifts off and comes back; talking, a finger's lift
     const wL = Math.sin(C.t * 1.9 + C.ph), wR = Math.sin(C.t * 1.7 + C.ph + 2.2);
     HAND[3] = 0.1;
