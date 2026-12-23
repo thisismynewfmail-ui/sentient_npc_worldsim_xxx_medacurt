@@ -32,7 +32,7 @@ from . import panel_text as T
 from . import social as SOCIAL
 from .dev_basic import from_spec
 from .dev_cradle import f_, has_caste, med_of, shown, sm_med, unseen
-from .devices import Kind, ache, hive_hand, register, sense, yaw_of
+from .devices import DIRS, Kind, ache, hive_hand, register, sense, yaw_of
 from .kspec.galley import ROW
 from .panel import Alarm, ArgSpec, Cos, Dial, Lock, Seq, Step, Verb
 from .panel import Wd as W
@@ -56,7 +56,8 @@ PULSE_GAP, PULSE_RT = 8.0, 4.0                 # clock and real s between two of
 STROKE_GAP, STROKE_RT = 90.0, 25.0             # ... between two times the drum gets through to her
 IN_TIME = 0.015                                # (of a stroke) two oars this close bite together
 UNSEEN_H = {c["job"]: c["unseen_h"] for c in ROW["chores"]}
-FRESH = {"ship": None, "limp": False, "bare": False, "wrap": False, "grease": False, "pad": False, "sing": False, "ev": []}
+FRESH = {"ship": None, "limp": False, "had": False, "bare": False, "wrap": False, "grease": False, "pad": False, "sing": False,
+         "ev": []}
 SHIPPED = {"hand": "shipped", "spent": "slid home by itself", "bare": "shipped"}
 
 
@@ -230,13 +231,15 @@ class Galley(Kind):
 
     # ------------------------------------------------------------------------------------------------ where, and what it is
     def body_at(self, dev, slot, n=None):
-        """On the bench's seat (0.46 over the floor), facing the drum."""
+        """On the bench's seat (0.46 over the floor), facing the drum: the cell its hall gave the place, else the hull's own
+        benches (2 m off the keel, a row every 2 m)."""
         sc = dev.get("sc")
         if isinstance(sc, list) and 0 <= slot < len(sc):
             c = sc[slot]
             return [c[0] + 0.5, c[1] + 0.46, c[2] + 0.5], yaw_of(int(c[3] if len(c) > 3 else dev.get("f", 0)))
-        a = dev["a"]
-        return [a[0] + 0.5, a[1] + 0.46, a[2] + 0.5], yaw_of(dev.get("f", 0))
+        a, f = dev["a"], int(dev.get("f", 0))
+        (dx, dz), x, z = DIRS[f & 3], -2.0 if slot % 2 else 2.0, 2.0 * (slot >> 1) - 3.0       # (x to her right, z aft)
+        return [a[0] + 0.5 - x * dz - z * dx, a[1] + 0.46, a[2] + 0.5 + x * dx - z * dz], yaw_of(f)
 
     def st0(self, dev):
         return {"on": True, "sr": 0, "sap": 0.0, "ship": 0, "cpl": 1, "rel": 0.0}
@@ -267,7 +270,9 @@ class Galley(Kind):
         evs, s["ev"] = list(s.get("ev") or ()), []
         s["limp"] = bool(b.unconscious or b.collapsed)
         s["sing"] = (getattr(n, "ahold_rt", None) or {}).get("cm") == "sing"
-        if not n.d.get("crown") and not s["bare"]:        # (her crown is gone, whoever took it: nothing drives the oar)
+        if n.d.get("crown"):
+            s["had"] = True
+        elif s["had"] and not s["bare"]:                  # (her crown is gone, whoever took it: nothing drives the oar)
             s["bare"] = True
             s["ship"] = s["ship"] or "bare"
             self.tile(H, dev)
@@ -501,9 +506,9 @@ class Galley(Kind):
         return {"strain": round(clamp(f_(self.med(n, sm).get("strain"))), 2)}
 
     def exposure(self, H, hive, dev, slot, n, sm):
-        """What her arms and her strength will still be asked for, up to her exit."""
-        ah = (n.d.get("ahold") or {}) if n is not None else None
-        h = load(hive, dev, slot, ah) * P.horizon_s(H, hive, dev, slot, self, n, sm) / GH
+        """What her arms and her strength will be asked for in the next game hour, or up to her exit if that is sooner - at
+        most: nothing she holds back is counted on."""
+        h = load(hive, dev, slot, {}) * min(1.0, P.horizon_s(H, hive, dev, slot, self, n, sm) / GH)
         v = f_(self.med(n, sm).get("strain"))
         return {"strain": max(0.0, min(STRAIN_CAP - v, STRAIN_H * h)), "energy": ENERGY_H * h}
 
@@ -639,20 +644,19 @@ class Galley(Kind):
         return None                                      # (its effect bars the benches to new rowers)
 
     def do_crown(self, H, hive, dev, slot, arg, by, conn):
-        """The crown off, gently: slack first (no oar to drive), then lifted.  It is the player's, and inert."""
+        """The crown off, gently: slack first (no oar to drive), then lifted.  It is the player's, and inert.  (Someone sat
+        here without one: nothing to lift, and the loops may open.)"""
         from . import holds as HOLDS
         nid = dev["occ"][slot]
         mgr = H.s.npcs
         n = mgr.active.get(nid)
         if n is not None:
-            if not n.d.get("crown"):
-                return "There is no crown on her."
-            HOLDS.crown_off(H, n, why="released", by=by, conn=conn)
+            if n.d.get("crown"):
+                HOLDS.crown_off(H, n, why="released", by=by, conn=conn)
         else:
             rec = mgr.load_record(nid)
-            if not HOLDS.crown_off_record(H, rec, why="released", by=by, conn=conn):
-                return "There is no crown on her."
-            mgr._write(rec)
+            if HOLDS.crown_off_record(H, rec, why="released", by=by, conn=conn):
+                mgr._write(rec)
         place(dev, slot)["bare"] = True
         H.devices.log(dev, "crown", 1, name=_first(H, nid))
 
