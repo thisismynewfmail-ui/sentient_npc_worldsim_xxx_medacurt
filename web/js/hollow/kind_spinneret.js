@@ -126,7 +126,7 @@ function along(D, M, a, b) {
 
 // what the server says, eased (the parts of a frame are functions of their own: V8 compiles each whole, and nothing is boxed)
 function easing(D, dev, v, f) {
-  const st = dev.st, s = v.s, dt = f.dt, run = st.on ? dev.pwK : 0, seal = st.seal ? 1 : 0, snarl = st.snarl ? 1 : 0;
+  const st = dev.st, s = v.s, dt = f.dt, run = st.on !== false && st.on !== 0 ? dev.pwK : 0, seal = st.seal ? 1 : 0, snarl = st.snarl ? 1 : 0;
   // 1. the state, eased: a wheel this heavy starts slowly and winds down; a tangle bites it
   s.sp += (c01(st.sp) * run - s.sp) * (1 - Math.exp(-dt * (snarl ? 3 : 0.9)));
   s.bob += (c01(st.bob) - s.bob) * (1 - Math.exp(-dt * 1.2));
@@ -270,16 +270,16 @@ const KIND = {
   tier: 'standard', at: [0, 1.6, 0.1], far: true, batch: true, ownGlow: true,
   seats: [seat(0, 0.06, 0)], pose: 'spinneret',
   standin: { on: 'endure', off: 'watch', mix: [['talk', 0.2], ['sag', 0.1]] },
-  demo: { st: { on: 1, sp: 0.6, bob: 0.4, drip: 0.6, ten: 0.75, seal: false, snarl: false, rk: 2, rest: false, clue: { seal: [1, 2, 0] } },
-    st2: { on: 1, sp: 1, bob: 0.9, drip: 1, ten: 0.35, seal: false, snarl: true, rk: 6, rest: true, clue: { seal: [1, 2, 0] } }, occ: 1 },
+  demo: { st: { sp: 0.6, bob: 0.4, drip: 0.6, ten: 0.75, seal: false, snarl: false, rk: 2, rest: false, clue: { seal: [1, 2, 0] } },
+    st2: { sp: 1, bob: 0.9, drip: 1, ten: 0.35, seal: false, snarl: true, rk: 6, rest: true, clue: { seal: [1, 2, 0] } }, occ: 1 },
   reads: ['on', 'sp', 'bob', 'drip', 'ten', 'seal', 'snarl', 'rk', 'rest', 'clue'],
   budget: { draws: 9, drawsFar: 4, tris: 14000 },
   view: [1.95, 5.6, 0.06, 0.4, 2.5], detail: [-0.78, 1.45, -0.1, 1.9, 0.5, 0.08], cam: [4.6, 1.9, -0.1],
   beacons: [[LIP[0] - 0.2, 1.05, -0.2, 0.55, 'silk', (d) => c01(d.st.sp) * 0.8 * d.glowK], [MARK[0], MARK[1], MARK[2], 0.35, 'glow']],
   pick: [[-1.42, 0.8, -0.3, -0.6, 2.6, 0.3], [-0.6, 0, -0.35, 0.65, 2.0, 0.5], [0.3, 1.9, -0.1, 1.45, 3.85, 0.4], [0.65, 0, -0.1, 1.45, 0.9, 0.5]],
   // a unit's hands: at the trough's lip, at the gland, at the rack, at the rocker - all on the machine, none within reach of her body
-  service: { unjam: ['probe', [-1.02, 0.98, -0.24], 'wand'], collect: ['reach', [-1.2, 1.9, -0.12], 'spool'], restart: ['lever', [1.16, 0.62, 0.02]],
-    _: ['probe', [-1.02, 0.98, -0.24], 'wand'] },
+  service: { unjam: ['probe', [-1.02, 0.98, -0.24], 'wand'], collect: ['reach_up', [-1.2, 1.9, -0.12]], restart: ['lever', [1.16, 0.62, 0.02]],
+    regrow: ['probe', [-1.02, 0.98, -0.24], 'wand'], repair: ['probe', [-1.02, 0.98, -0.24], 'wand'], service: ['probe', [-1.02, 0.98, -0.24], 'wand'] },   // (any other job: watched)
   sound: { r: 16, fn: 'spinneret' },
 
   parts(q) {
